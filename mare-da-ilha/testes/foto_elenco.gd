@@ -1,30 +1,43 @@
 extends Node
 ## Fichas do elenco: rosto e corpo inteiro. --ids=a,b --out= --modo=rosto|corpo
 func _ready() -> void:
-	var a := {"ids": "", "out": "/tmp/e", "modo": "rosto", "m": "0"}
+	var a := {"ids": "", "out": "/tmp/e", "modo": "rosto", "m": "0", "ang": "0", "perto": "0"}
 	for x in OS.get_cmdline_user_args():
 		if x.begins_with("--") and "=" in x:
 			a[x.substr(2).get_slice("=", 0)] = x.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(a["out"])
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.32, 0.42, 0.5)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.62, 0.72, 0.85)
-	e.ambient_light_energy = 0.35
-	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	# luz de fim de tarde na praia: céu de verdade em volta, sol de lado e um rebatedor fraco
+	var ce := ProceduralSkyMaterial.new()
+	ce.sky_top_color = Color(0.22, 0.42, 0.66); ce.sky_horizon_color = Color(0.72, 0.80, 0.86)
+	ce.ground_bottom_color = Color(0.50, 0.42, 0.32); ce.ground_horizon_color = Color(0.72, 0.66, 0.56)
+	ce.sky_curve = 0.25
+	var sk := Sky.new(); sk.sky_material = ce
+	e.sky = sk
+	e.background_mode = Environment.BG_SKY
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.6
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_white = 8.0
+	e.tonemap_exposure = 0.78
 	e.ssao_enabled = true
 	we.environment = e
 	add_child(we)
 	var sol := DirectionalLight3D.new()
-	sol.rotation_degrees = Vector3(-38, 38, 0)
+	sol.rotation_degrees = Vector3(-34, 46, 0)
 	sol.light_energy = 1.25
 	sol.light_color = Color(1, 0.95, 0.88)
 	sol.shadow_enabled = true
 	add_child(sol)
+	var reb := DirectionalLight3D.new()      # rebatedor: a areia clara devolve luz por baixo
+	reb.rotation_degrees = Vector3(28, -120, 0)
+	reb.light_energy = 0.22
+	reb.light_color = Color(1.0, 0.9, 0.78)
+	add_child(reb)
 	var cam := Camera3D.new()
 	add_child(cam)
+	HumanBuilder.warm_up()
 	var ids: Array = Array(str(a["ids"]).split(",", false))
 	if ids.is_empty():
 		ids = Dados.surfistas.map(func(s: Dictionary) -> String: return s["id"])
@@ -42,7 +55,9 @@ func _ready() -> void:
 		c.molhado(float(a["m"]), 0.0)
 		var h := c.alt
 		if a["modo"] == "rosto":
-			cam.fov = 24; cam.position = Vector3(0.32, h - 0.09, 0.95); cam.look_at(Vector3(0, h - 0.13, 0.03))
+			cam.fov = 17 if a["perto"] == "0" else 13
+			var an2 := deg_to_rad(18.0 + float(a["ang"]))
+			cam.position = Vector3(sin(an2) * 1.15, h - 0.08, 0.03 + cos(an2) * 1.15); cam.look_at(Vector3(0, h - 0.135, 0.03))
 		else:
 			cam.fov = 30; cam.position = Vector3(1.3, h * 0.6, 3.6); cam.look_at(Vector3(0, h * 0.50, 0))
 		for i in 4:

@@ -36,6 +36,7 @@ var _seco_h := 0.0
 func montar(f: Dictionary) -> void:
 	for c in get_children():
 		c.queue_free()
+	HumanBuilder.warm_up()          # texturas da pele prontas antes do primeiro corpo
 	var r := HumanBuilder.build(f)
 	var raiz := HumanBuilder.assemble(r)
 	add_child(raiz)

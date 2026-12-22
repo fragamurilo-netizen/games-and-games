@@ -89,7 +89,7 @@ void vertex() {
 		// rolo: do alto da crista ao pé, depois que o lábio toca
 		float dentro = smoothstep(C_A, C_A + 8.0, col) * smoothstep(1.75, 1.45, f.p);
 		float pe = 20.0 * textureLod(ruido, vec2(x * 0.11, t_mar * 0.12), 0.0).g;   // o pé avança em línguas
-		float r = smoothstep(mix(0.92, 1.18, dentro), mix(1.30, 1.62, dentro), f.p) * smoothstep(C_A - 26.0, C_A - 4.0, col) * smoothstep(C_B + 8.0 - pe, C_B - 8.0 - pe, col);
+		float r = smoothstep(mix(0.92, 1.18, dentro), mix(1.24, 1.62, dentro), f.p) * smoothstep(C_A - 34.0, C_A - 14.0, col) * smoothstep(C_B + 8.0 - pe, C_B - 8.0 - pe, col);
 		float arco = S - perfil(f.cam, f.p, C_A).z * hx;
 		float dpe = S - perfil(f.cam, f.p, C_B - 14.0).z * hx;
 		v_rolo = vec3(arco, smoothstep(1.25, 1.8, f.p) * smoothstep(-0.35 * f.H, 0.0, dpe) * exp(-max(dpe, 0.0) / (0.75 * f.H + 0.4)), q.y);
@@ -197,6 +197,8 @@ void fragment() {
 	if (mar_aberto < 0.5 && v_molha < -0.02 && v_pos.y > -2.0 && v_pos.z > costa(v_pos.x).x - 2.5) discard;
 	float p = v_onda.x, col = v_onda.y;
 	bool na_onda = v_esp.w > 0.5;
+	// o avesso do lábio nunca se vê de fora: onde o relevo da espuma o empurra para cima da crista, some
+	if (na_onda && submersa < 0.5 && !FRONT_FACING && p > 0.9 && col > C_A - 6.0) discard;
 	float curva = na_onda ? smoothstep(-0.6, 0.1, p) : 0.0;
 	// ---- marola em três escalas, na coordenada da água (sobe a parede junto com ela)
 	vec2 m = v_mat;
@@ -262,9 +264,9 @@ void fragment() {
 		if (dist < 40.0) t3 = mix(tufos(qr, 0.95, cb * 0.7, 1.3, -1.0), vec4(0.5), smoothstep(14.0, 40.0, dist));
 	}
 	float tur = tem_rolo ? t1.r * 0.45 + t2.r * 0.35 + t3.r * 0.20 : texture(espuma, uvr).b * 0.6 + texture(espuma, uvr2).b * 0.4;
-	float costas = na_onda && col < C_A ? 1.0 - smoothstep(1.3, 1.9, p) * 0.6 : 0.0;
+	float costas = na_onda ? smoothstep(C_A - 12.0, C_A - 30.0, col) * (1.0 - smoothstep(1.3, 1.9, p) * 0.6) : 0.0;
 	float rolo = smoothstep(0.02, 0.34, v_esp.x * (0.62 + tur * 0.9) - 0.12);
-	rolo *= mix(1.0, renda(vec2(m.x / 2.6, m.y / 4.2), clamp(v_esp.x * 0.80, 0.0, 0.86)), costas);
+	rolo *= mix(1.0, renda(vec2(m.x / 2.6, m.y / 4.2), clamp(v_esp.x * 1.10, 0.0, 0.92)), costas);
 	rolo = max(rolo, smoothstep(0.30, 0.62, v_esp.x + (t2.r - 0.5) * 0.5) * (1.0 - costas) * 0.97);   // miolo do espumeiro é todo branco
 	// lábio: a borda se desfia em branco
 	float ponta = 0.0;

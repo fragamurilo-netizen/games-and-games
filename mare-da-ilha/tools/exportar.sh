@@ -12,6 +12,7 @@ GODOT="${GODOT:-godot}"
 tar -C "$JOGO" --exclude=./.godot --exclude=./testes --exclude=./tools --exclude=./pacote-agua --exclude='*.import' --exclude='*.md' -cf - . | tar -C "$COPIA" -xf -
 CRUAS="ondas texturas telas som musica fontes marca flora"
 for p in $CRUAS; do
+	[ -d "$COPIA/assets/$p" ] || continue
 	find "$COPIA/assets/$p" -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.ogg' -o -name '*.woff2' -o -name '*.svg' \) -print0 2>/dev/null |
 		while IFS= read -r -d '' f; do printf '[remap]\n\nimporter="keep"\n' > "$f.import"; done
 done

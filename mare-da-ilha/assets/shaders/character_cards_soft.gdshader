@@ -7,11 +7,18 @@ render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_burley, specular
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float alpha_cut = 0.42;
-uniform float base_rough = 0.48;
-uniform float base_spec = 0.38;
+uniform float base_rough = 0.50;
+uniform float base_spec = 0.30;
 uniform float aniso = 0.55;
+uniform float fio_k = 1.0;      // 0 onde o fio da textura não corre na vertical (tranças)
 
 varying vec2 tuv;
+float ruido1(float x) {
+	float i = floor(x);
+	float f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(fract(sin(i * 12.9898) * 43758.5453), fract(sin((i + 1.0) * 12.9898) * 43758.5453), f);
+}
 void vertex() {
 	tuv = UV2;
 }
@@ -20,14 +27,17 @@ void fragment() {
 	vec4 t = texture(tex, tuv);
 	// a textura é cinza normalizado (média 160): a cor vem do personagem
 	vec3 tint = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
-	ALBEDO = tint * t.rgb / 0.351;
+	// fios: cada um pega a luz num ângulo um pouco diferente, com mechas mais claras de sol
+	float fio = ruido1(tuv.x * 620.0);
+	float mecha = ruido1(tuv.x * 46.0 + 3.7) * 0.6 + ruido1(tuv.x * 110.0) * 0.4;
+	float perto = clamp(1.4 - fwidth(tuv.x) * 620.0, 0.0, 1.0) * fio_k;
+	mecha = mix(0.5, mecha, fio_k);
+	tint = mix(vec3(dot(tint, vec3(0.30, 0.59, 0.11))), tint, 0.84);
+	ALBEDO = max(tint, vec3(0.008, 0.006, 0.005)) * mix(vec3(1.0), t.rgb / 0.351, 0.55) * mix(1.0, 0.74 + 0.52 * fio, perto) * (0.80 + 0.40 * mecha);
 	if (t.a >= alpha_cut || t.a < 0.03) {
 		discard;
 	}
 	ALPHA = t.a / alpha_cut * 0.85;
-	if (!FRONT_FACING) {
-		NORMAL = -NORMAL;
-	}
 	// direção do fio pela derivada da coordenada v da textura
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
@@ -36,6 +46,9 @@ void fragment() {
 	vec3 strand = dpx * duy.x - dpy * dux.x;
 	if (dot(strand, strand) > 1e-14) {
 		vec3 tg = normalize(strand - NORMAL * dot(strand, NORMAL));
+		vec3 lado = cross(NORMAL, tg);
+		NORMAL = normalize(NORMAL + lado * ((fio - 0.5) * 0.45 * perto + (mecha - 0.5) * 0.22));
+		tg = normalize(tg - NORMAL * dot(tg, NORMAL));
 		TANGENT = tg;
 		BINORMAL = normalize(cross(NORMAL, tg));
 		ANISOTROPY = aniso;
@@ -43,6 +56,7 @@ void fragment() {
 	ROUGHNESS = base_rough;
 	SPECULAR = base_spec;
 	// raiz um pouco mais escura que as pontas (oclusão entre os fios)
+	BACKLIGHT = ALBEDO * 0.30;
 	AO = mix(0.55, 1.0, t.a);
 	AO_LIGHT_AFFECT = 0.4;
 }

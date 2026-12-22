@@ -594,8 +594,32 @@ void fragment() {
 		vec4 sd = texture(skin_detail, vec3(suv.x, 1.0 - suv.y, skin_layer));
 		vec3 ratio = pow(max(sd.rgb * 2.0, vec3(0.0)), vec3(2.2));
 		c *= mix(vec3(1.0), ratio, skin_detail_k);
-		h += (sd.a - 0.5) * 0.55 * fade;
-		rough += (0.5 - sd.a) * 0.25;
+		h += (sd.a - 0.5) * 0.10 * fade;
+		rough += (0.5 - sd.a) * 0.18;
+	}
+	if (m == 0 && mid == 0) {
+		// pele viva: sangue nas maçãs, nariz, orelha e queixo; testa e nariz oleosos; olheira;
+		// manchinhas e sardas de sol; poros de perto
+		float mel = 1.0 - smoothstep(0.05, 0.42, dot(c, vec3(0.3, 0.6, 0.1)));
+		float bl = vnoise(puv * 34.0) * 0.6 + vnoise(puv * 81.0) * 0.4;
+		c *= mix(vec3(1.0), vec3(1.10, 0.74, 0.70), clamp(lb.r * (0.55 + 0.7 * bl), 0.0, 1.0) * (1.0 - 0.6 * mel) * 0.75);
+		c *= mix(vec3(1.0), vec3(0.80, 0.70, 0.70), lb.a * 0.45);
+		c *= 0.94 + 0.12 * bl;
+		float sa = smoothstep(0.70, 0.80, vnoise(puv * 430.0)) * smoothstep(0.35, 0.65, vnoise(puv * 60.0 + 7.0));
+		c *= mix(vec3(1.0), vec3(0.74, 0.58, 0.48), sa * (0.18 + 0.55 * lb.r) * (1.0 - mel) * fd(2000.0, fw));
+		float po = vnoise(puv * 1500.0) * 0.6 + vnoise(puv * 2900.0) * 0.4;
+		h += (po - 0.5) * 0.075 * fade * fd(5000.0, fw);
+		rough = mix(rough, 0.40, lb.g * 0.65) + (po - 0.5) * 0.10 * fd(4000.0, fw);
+		spec = mix(spec, 0.42, lb.g);
+		if (lb.b > 0.02) {
+			// sobrancelha: fios curtos deitados para fora por baixo do cartão
+			vec2 sq = vec2(puv.x * 300.0 + puv.y * 260.0, puv.y * 1250.0 - puv.x * 260.0);
+			float fs = vnoise(sq) * 0.6 + vnoise(sq * vec2(1.7, 2.1) + 3.0) * 0.4;
+			float ds = smoothstep(0.10, 0.75, lb.b);
+			float cs = mix(ds * 0.75, smoothstep(0.62 - ds * 0.42, 0.86 - ds * 0.30, fs), fd(1500.0, fw)) * smoothstep(0.02, 0.2, lb.b);
+			c = mix(c, pow(max(lt.rgb, vec3(0.0)), vec3(2.2)) * 0.55, clamp(cs, 0.0, 0.92));
+			rough = mix(rough, 0.7, cs);
+		}
 	}
 	if ((lay & 2048) != 0 && m == 7) {
 		// CUSTOM1.g = acabamento; b = x em repouso e a = direção frontal.
@@ -615,6 +639,17 @@ void fragment() {
 			h += 0.15 * strip;
 		}
 	}
+	if (m == 0 && mid == 0 && lt.a > -0.03) {
+		// couro cabeludo: a raiz dos fios vai rareando até a testa, sem borda reta
+		float fio = vnoise(puv * 1500.0) * 0.55 + vnoise(puv * 2700.0 + 5.0) * 0.45;
+		float dens = smoothstep(-0.006, 0.007, lt.a + (vnoise(puv * 210.0) - 0.5) * 0.006);
+		float cob = mix(dens, smoothstep(0.80 - 0.75 * dens, 1.02 - 0.60 * dens, fio + 0.12), fd(2600.0, fw));
+		cob = clamp(cob * smoothstep(0.0, 0.3, dens), 0.0, 1.0);
+		vec3 raiz = pow(max(lt.rgb, vec3(0.0)), vec3(2.2)) * (0.42 + 0.35 * fio);
+		c = mix(c, raiz, cob * 0.94);
+		rough = mix(rough, 0.72, cob);
+		spec = mix(spec, 0.22, cob);
+	}
 	float barba = (lay & 4096) != 0 && m == 0 ? 1.0 - COLOR.a : 0.0;
 	if (barba > 0.02) {
 		// fios curtos: pontos escuros alongados para baixo, com densidade pela barba
@@ -622,8 +657,9 @@ void fragment() {
 		float fio = smoothstep(0.32, 0.78, vnoise(bq) * 0.65 + vnoise(bq * 2.1 + 9.0) * 0.35 + (barba - 0.5) * 0.62);
 		fio = mix(barba * 0.75, fio, fd(1500.0, fw));
 		c *= mix(1.0, 0.24, fio * smoothstep(0.0, 0.35, barba));
-		rough = mix(rough, 0.72, barba);
-		h += fio * barba * 0.5 * fade;
+		rough = mix(rough, 0.80, barba);
+		spec = mix(spec, 0.15, barba);
+		h += fio * barba * 0.07 * fade;
 	}
 	// A trama ainda existe no mip, mas o relevo subpixel deve desaparecer à distância.
 	dn *= 1.0 - smoothstep(0.0015, 0.014, fw);
@@ -637,13 +673,11 @@ void fragment() {
 		// barra: dobra do tecido um pouco mais escura e levantada, com a linha da costura
 		float hem = 1.0 - smoothstep(0.008, 0.0125, edge);
 		float stitch = (1.0 - smoothstep(0.0006, 0.0014, abs(edge - 0.0115))) * fd(900.0, fw);
-		c *= 1.0 - 0.1 * hem - 0.22 * stitch;
-		h += hem * 0.6 - stitch * 0.5;
+		c *= 1.0 - 0.06 * hem - 0.22 * stitch;
 	}
 #ifdef WEAR
 	if (!FRONT_FACING) {
-		// avesso da peça
-		NORMAL = -NORMAL;
+		// avesso da peça (o motor já vira a normal)
 		c *= 0.5;
 		rough = 0.95;
 	}
