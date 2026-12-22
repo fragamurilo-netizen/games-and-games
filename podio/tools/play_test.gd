@@ -8,6 +8,7 @@ func _ready() -> void:
 	for s in OS.get_cmdline_user_args():
 		if "=" in s:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
+	TvCam.mode = int(a.get("cam", 0))
 	var ids: PackedStringArray = str(a.get("ev", "100m")).split(",")
 	var bad := 0
 	for id in ids:
@@ -57,6 +58,9 @@ func _run(id: String, a: Dictionary) -> bool:
 		await _snap("%s_%s_intro.jpg" % [a.get("out", "/tmp/s"), id])
 		Ctl.bot_on = true
 	while res[0] == null and tt < mx:
+		# só anima perto da foto: o resto da prova passa depressa
+		if photo and not a.has("anim"):
+			Sport.draw_anim = k < shots.size() and s.t + (s.pt if s.phase == "fim" else 0.0) > float(shots[k]) - 1.5
 		Ctl.poll()
 		s.step(1.0 / 60.0)
 		hud._process(1.0 / 60.0)

@@ -43,6 +43,7 @@ func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 	cam = TvCam.new()
 	add_child(cam)
 	cam.make_current()
+	cam.follow = _chase
 
 
 ## Uniforme de cada atleta: [[pessoa, tipo, fora?], ...]. Padrão: um corpo por pessoa.
@@ -69,6 +70,19 @@ func build() -> void:
 	_setup()
 	_intro_cam(0.0)
 	cam.cut(cam.pos, cam.at, cam.zoom)
+
+
+## Quem a câmera "No atleta" segue: [posição, giro, distância, altura].
+func _chase() -> Array:
+	if ath.is_empty() or phase == "intro":
+		return []
+	var a := A()
+	return [a.global_position, a.global_rotation.y, 4.2, 2.3]
+
+
+## Folga extra nas janelas de tempo (opção de acessibilidade).
+static func ease_k() -> float:
+	return [1.0, 1.35, 1.75][clampi(int(Save.opt("janela")), 0, 2)]
 
 
 func P(i := -1) -> Dictionary:
@@ -115,6 +129,11 @@ func help() -> Array:
 func step(dt: float) -> void:
 	dt *= slow
 	pt += dt
+	if Ctl.hit("cam") and not cam.locked:
+		TvCam.mode = (TvCam.mode + 1) % TvCam.MODES.size()
+		Save.d["opcoes"]["cam"] = TvCam.mode
+		Save.write()
+		hud.pop("CÂMERA: " + str(TvCam.MODES[TvCam.mode]).to_upper(), Hud.WHITE)
 	if phase == "intro":
 		_intro_cam(clampf(pt / intro_len, 0, 1))
 		if (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):

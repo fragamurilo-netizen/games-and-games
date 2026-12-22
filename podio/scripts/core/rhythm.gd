@@ -25,6 +25,8 @@ func _init(g: Callable, j: Callable, f := 2.0) -> void:
 	gen = g
 	on_judge = j
 	freq = f
+	window *= Sport.ease_k()
+	perfect *= Sport.ease_k()
 
 
 func _fill() -> void:

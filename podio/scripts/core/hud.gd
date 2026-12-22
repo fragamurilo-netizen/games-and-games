@@ -15,6 +15,10 @@ const WHITE := Color("#FFFFFF")
 const DIM := Color("#A9B5D6")
 
 static var F := {}
+static var contrast := false       # alto contraste
+static var voice := false          # lê menus e avisos em voz alta
+static var _voice_id := ""
+var captions: Array = []           # legendas dos sons: [texto, tempo]
 
 var W := 1600.0
 var H := 900.0
@@ -29,6 +33,7 @@ var clickables: Array = []         # [Rect2, id] do quadro atual (menus com mous
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_to_group("legendas")
 	if F.is_empty():
 		for n: String in ["titulo", "destaque", "numero", "texto", "texto_forte"]:
 			F[n] = load("res://assets/fonts/%s.ttf" % n)
@@ -41,6 +46,9 @@ func _process(dt: float) -> void:
 	_msgs = _msgs.filter(func(m: Dictionary) -> bool: return m["t"] < m["len"])
 	for m: Dictionary in _pops:
 		m["t"] += dt
+	for c: Array in captions:
+		c[1] += dt
+	captions = captions.filter(func(c: Array) -> bool: return c[1] < 2.2)
 	_pops = _pops.filter(func(m: Dictionary) -> bool: return m["t"] < 1.1)
 	queue_redraw()
 
@@ -57,13 +65,40 @@ func _draw() -> void:
 		c.a = 1.0 - smoothstep(0.6, 1.0, u)
 		var s := 34.0 * (1.0 + 0.35 * maxf(0.0, 1.0 - u * 7.0)) * float(m["k"])
 		text((m["pos"] as Vector2) + Vector2(0, -60 * u), m["text"], s, c, "destaque", 0, 6)
+	for i in captions.size():
+		var tw := text_w("[ %s ]" % captions[i][0], 24, "texto_forte") + 36
+		rect(Rect2(W - 40 - tw, H * 0.42 + i * 42, tw, 36), Color(0, 0, 0, 0.82), 6)
+		text(Vector2(W - 40 - tw * 0.5, H * 0.42 + i * 42 + 18), "[ %s ]" % captions[i][0], 24, WHITE, "texto_forte")
 	if not _msgs.is_empty():
 		_draw_msg(_msgs[-1])
 
 
 # ------------------------------------------------------------------ avisos
 
+## Fala um texto com a voz do sistema, se a opção estiver ligada.
+static func speak(s: String) -> void:
+	if not voice or DisplayServer.get_name() == "headless" or not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		return
+	if _voice_id == "":
+		var l := DisplayServer.tts_get_voices_for_language("pt")
+		if l.is_empty():
+			return
+		_voice_id = l[0]
+	DisplayServer.tts_stop()
+	DisplayServer.tts_speak(s, _voice_id)
+
+
+## Legenda de um som importante ("apito", "trave").
+func caption(s: String) -> void:
+	for c: Array in captions:
+		if c[0] == s:
+			c[1] = 0.0
+			return
+	captions.append([s, 0.0])
+
+
 func say(t: String, sub := "", color := WHITE, dur := 1.8) -> void:
+	speak(t + ". " + sub)
 	_msgs.append({"t": 0.0, "len": dur, "text": t, "sub": sub, "color": color})
 
 
@@ -109,6 +144,8 @@ static func ease_out(x: float) -> float:
 func slab(r: Rect2, c: Color, skew := 14.0) -> void:
 	if r.size.x < 1.0 or r.size.y < 1.0:
 		return
+	if contrast and c.a > 0.5:
+		c = Color(c.darkened(0.25) if c.get_luminance() < 0.5 else c, 1.0)
 	var s := minf(skew, r.size.x * 0.4) * r.size.y / 60.0 if r.size.y < 60.0 else minf(skew, r.size.x * 0.4)
 	draw_colored_polygon(PackedVector2Array([r.position + Vector2(s, 0), r.position + Vector2(r.size.x + s * 0.0, 0), r.end - Vector2(s, 0), r.position + Vector2(0, r.size.y)]), c)
 
@@ -144,8 +181,11 @@ func text(p: Vector2, s: String, sz: float, c := WHITE, font := "texto", align :
 		w = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz)).x
 	var x := p.x - (w * 0.5 if align == 0 else (w if align > 0 else 0.0))
 	var y := p.y + (f.get_ascent(int(sz)) - f.get_descent(int(sz))) * 0.5
+	if contrast and c.get_luminance() > 0.3:
+		c = Color(c.lerp(WHITE, 0.45), c.a)
+		outline = maxi(outline, 7)
 	if outline > 0:
-		draw_string_outline(f, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz), outline, Color(NAVY, c.a * 0.85))
+		draw_string_outline(f, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz), outline, Color(NAVY if not contrast else Color.BLACK, c.a * (0.85 if not contrast else 1.0)))
 	draw_string(f, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz), c)
 	return w
 

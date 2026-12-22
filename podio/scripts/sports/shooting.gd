@@ -36,6 +36,7 @@ var station := 0
 
 
 func _setup() -> void:
+	cam.locked = true
 	kind = str(ev["p"]["tipo"])
 	tries = int(ev["p"]["tiros"])
 	sum_mode = true

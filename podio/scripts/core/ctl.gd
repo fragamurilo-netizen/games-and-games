@@ -45,6 +45,10 @@ static var keys := {}              # teclas em uso
 static var pads := {}              # botões em uso
 static var bind := {}              # troca de botão em andamento: {act, pad}
 static var bound := ""             # ação que acabou de ser trocada
+static var toggle := false         # arrancar liga e desliga em vez de segurar
+static var auto_run := false       # corre sozinho quando a direção está no máximo
+static var _tog := {"r": false, "l": false}
+static var _raw := {"r": false, "l": false}
 static var _hold := false          # espera soltar tudo antes de ler de novo
 static var _now := {}
 static var _prev := {}
@@ -193,6 +197,18 @@ static func poll(dt := 1.0 / 60.0) -> void:
 			_now["l"] = _now["l"] or _pad_on(LT)
 		if not RT in pads.values():
 			_now["r"] = _now["r"] or _pad_on(RT)
+		for k: String in ["r", "l"]:
+			var on: bool = _now[k]
+			if toggle:
+				if on and not _raw[k]:
+					_tog[k] = not _tog[k]
+				if dir.length() < 0.2:
+					_tog[k] = false
+				_now[k] = _tog[k]
+			_raw[k] = on
+		if auto_run and dir.length() > 0.95:
+			_now["r"] = true
+		_now["cam"] = _key([KEY_V]) or _pad_on(JOY_BUTTON_RIGHT_STICK)
 		_now["ok"] = _key([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]) or _pad_on(JOY_BUTTON_A)
 		_now["back"] = _key([KEY_ESCAPE, KEY_BACKSPACE]) or _pad_on(JOY_BUTTON_B)
 		if _click:

@@ -44,6 +44,7 @@ var bounced := false
 
 
 func _setup() -> void:
+	cam.locked = true
 	intro_len = 5.0
 	hype_base = 0.08
 	Stage.sky(self, "dia", 40.0)

@@ -2029,6 +2029,13 @@ func _intro_cam(u: float) -> void:
 	cam.to(Vector3(lerpf(-HW * 0.9, 0, u), lerpf(float(c[0]) * 1.3, float(c[0]), u), lerpf(HL * 0.7, float(c[1]), u)), Vector3(0, 0, -2), 42, 3.0)
 
 
+## Câmera no atleta: sempre virada para o ataque, para os comandos não trocarem de lado.
+func _chase() -> Array:
+	if ctl == null or st in ["gol", "pen", "conv", "try"]:
+		return []
+	return [ctl.p, PI, 6.0, 3.0] if kind != "polo" else [ctl.p, PI, 5.0, 2.4]
+
+
 func _cams() -> void:
 	var c: Array = C["cam"]
 	var f := own.p if own != null else bp

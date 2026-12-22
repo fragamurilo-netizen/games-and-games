@@ -5,7 +5,7 @@ extends RefCounted
 const PATH := "user://podio.json"
 static var dry := false            # testes não gravam o progresso
 static var d := {"opcoes": {"dif": 1, "quality": 2, "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0, "vibra": 0.8, "stick": 1.0, "dead": 0.18, "invert": false, "icons": 0,
-	"dur": 1, "cam": 0, "tremor": 1.0, "ritmo": 1.0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "flash": true}, "controles": {}, "recordes": {}, "jogos": {}, "total": {}}
+	"dur": 1, "cam": 0, "tremor": 1.0, "ritmo": 1.0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false}, "controles": {}, "recordes": {}, "jogos": {}, "total": {}}
 
 
 static func read() -> void:
@@ -41,6 +41,13 @@ static func apply() -> void:
 	Ctl.dead = float(opt("dead"))
 	Ctl.invert = bool(opt("invert"))
 	Ctl.icons = int(opt("icons"))
+	Ctl.toggle = bool(opt("alterna"))
+	Ctl.auto_run = bool(opt("corre"))
+	TvCam.mode = clampi(int(opt("cam")), 0, TvCam.MODES.size() - 1)
+	TvCam.shake_k = float(opt("tremor"))
+	Hud.contrast = bool(opt("contraste"))
+	Hud.voice = bool(opt("voz"))
+	Sfx.captions = bool(opt("legenda"))
 	Ctl.load_map(d["controles"])
 	if DisplayServer.get_name() != "headless":
 		# qualidade baixa e média desenham em resolução menor e esticam com nitidez (FSR)

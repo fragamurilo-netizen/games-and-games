@@ -19,6 +19,8 @@ var job := -1
 var results: Array = []
 var mode := "livre"                # livre ou jogos
 var paused := false
+var filt: ColorRect
+var _said := ""
 var show_fps := false              # F3
 var psel := 0
 var flash_rec := false
@@ -47,9 +49,26 @@ func _ready() -> void:
 	AthleteBody.warm_up()
 	Clips.load_all()
 	_backdrop()
+	var fl := CanvasLayer.new()
+	fl.layer = 10
+	add_child(fl)
+	filt = ColorRect.new()
+	filt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	filt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fm := ShaderMaterial.new()
+	fm.shader = load("res://assets/shaders/daltonismo.gdshader")
+	filt.material = fm
+	fl.add_child(filt)
+	_access()
 	Sfx.music("tema")
 	Sfx.crowd(0.25)
 	Input.joy_connection_changed.connect(_joy)
+
+
+## Filtro de cores e tamanho da interface, conforme as opções de acessibilidade.
+func _access() -> void:
+	filt.visible = int(Save.opt("cores")) > 0
+	(filt.material as ShaderMaterial).set_shader_parameter("tipo", int(Save.opt("cores")))
 
 
 ## Controle ligado ou desligado no meio do jogo: avisa e pausa a prova se era o que estava em uso.
@@ -354,6 +373,9 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	t += dt
 	notice_t = maxf(0.0, notice_t - dt)
+	var big := float(Save.opt("texto")) if state == "prova" and not paused else 1.0
+	if not is_equal_approx(get_tree().root.content_scale_factor, big):
+		get_tree().root.content_scale_factor = big
 	if Ctl.pad and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	elif not Ctl.pad and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
@@ -375,7 +397,7 @@ func _process(dt: float) -> void:
 		elif paused:
 			_pause_menu()
 		elif sport != null:
-			sport.step(dt)
+			sport.step(dt * float(Save.opt("ritmo")))
 	else:
 		if state != "carrega":
 			Ctl.poll(dt)
@@ -559,24 +581,23 @@ func _menus(dt: float) -> void:
 			sel = clampi(_nav(DB.sports.size(), sel) + _wheel * 2, 0, DB.sports.size() - 1)
 			if _back():
 				_open("menu")
-		"opcoes":
-			sel = _nav(OPTS.size() + 2, sel)
+		"opcoes", "acesso":
+			var L: Array = OPTS if state == "opcoes" else ACCESS
+			var bt: Array = ["controles", "acesso", "menu"] if state == "opcoes" else ["opcoes"]
+			sel = _nav(L.size() + bt.size(), sel)
 			var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
 			if _clicked and _hover.is_valid_int():
 				d = 1
 				sel = int(_hover)
-			if sel == OPTS.size():
+			if sel >= L.size():
 				if _ok():
-					_open("controles")
+					_open(bt[sel - L.size()])
 				elif _back():
-					_open("menu")
-			elif sel == OPTS.size() + 1:
-				if _ok() or _back():
-					_open("menu")
-			elif d != 0 or (Ctl.hit("ok") and OPTS[sel][2] == "b"):
-				_opt(sel, d if d != 0 else 1)
+					_open(bt[-1])
+			elif d != 0 or Ctl.hit("ok"):
+				_opt(L[sel], d if d != 0 else 1)
 			elif _back():
-				_open("menu")
+				_open(bt[-1])
 		"controles":
 			_controls()
 		"resultado":
@@ -620,14 +641,26 @@ func filters() -> Array:
 	return f
 
 
-const OPTS := [["Dificuldade", "dif", "d"], ["Qualidade gráfica", "quality", "q"], ["Tela cheia", "full", "b"], ["Volume dos efeitos", "fx", "v"], ["Volume da música", "music", "v"], ["Volume da torcida", "crowd", "v"], ["Sensibilidade do mouse", "mouse", "m"]]
+## [nome, chave, tipo, valores]. Tipos: l lista de nomes, n lista de números, b sim ou não, v volume, m sensibilidade.
+const OPTS := [["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"]], ["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa"]], ["Câmera", "cam", "l", ["TV", "Próxima", "Alta", "No atleta"]],
+	["Qualidade gráfica", "quality", "l", ["Baixa", "Média", "Alta"]], ["Tela cheia", "full", "b"], ["Volume dos efeitos", "fx", "v"], ["Volume da música", "music", "v"], ["Volume da torcida", "crowd", "v"], ["Sensibilidade do mouse", "mouse", "m"]]
+const ACCESS := [["Velocidade do jogo", "ritmo", "n", [1.0, 0.85, 0.7, 0.55]], ["Tempo para apertar", "janela", "l", ["Normal", "Maior", "Bem maior"]], ["Arrancar", "alterna", "l", ["Segurar o botão", "Apertar uma vez"]],
+	["Correr sozinho", "corre", "b"], ["Tremor da câmera", "tremor", "v"], ["Tamanho da interface", "texto", "n", [1.0, 1.15, 1.3]], ["Alto contraste", "contraste", "b"],
+	["Cores para daltonismo", "cores", "l", ["Desligado", "Protanopia", "Deuteranopia", "Tritanopia"]], ["Legendas dos sons", "legenda", "b"], ["Ler menus e avisos em voz alta", "voz", "b"]]
 
 
-func _opt(i: int, d: int) -> void:
-	var o: Array = OPTS[i]
+func _opt(o: Array, d: int) -> void:
 	var v: Variant = Save.opt(o[1])
 	match o[2]:
-		"d", "q": v = posmod(int(v) + d, 3)
+		"l":
+			var n := posmod(int(v) + d, (o[3] as Array).size())
+			v = n == 1 if v is bool else n
+		"n":
+			var i := 0
+			for k in (o[3] as Array).size():
+				if absf(float(o[3][k]) - float(v)) < 0.01:
+					i = k
+			v = o[3][posmod(i + d, (o[3] as Array).size())]
 		"b": v = not bool(v)
 		"v":
 			v = float(v) + d * 0.1
@@ -638,7 +671,17 @@ func _opt(i: int, d: int) -> void:
 	Save.d["opcoes"][o[1]] = v
 	Save.apply()
 	Save.write()
+	_access()
 	Sfx.play("ui_ok")
+	_said = ""
+
+
+static func opt_text(o: Array) -> String:
+	var v: Variant = Save.opt(o[1])
+	match o[2]:
+		"l": return o[3][int(v)]
+		"b": return "Sim" if v else "Não"
+	return "%d%%" % int(round(float(v) * 100))
 
 
 # ------------------------------------------------------------------ telas
@@ -652,7 +695,8 @@ func _hud(h: Hud) -> void:
 		"quadro", "quadro_livre", "final": _table(h)
 		"lista": _list(h)
 		"recordes": _records(h)
-		"opcoes": _options(h)
+		"opcoes": _options(h, "Opções", OPTS, ["Controles e botões", "Acessibilidade", "Voltar"])
+		"acesso": _options(h, "Acessibilidade", ACCESS, ["Voltar"])
 		"controles": _pads(h)
 		"carrega": _card(h, 1.0)
 		"prova":
@@ -712,7 +756,10 @@ func _menu(h: Hud) -> void:
 	logo(h, Vector2(370, 150), 100)
 	h.text(Vector2(92, 236), "JOGOS MUNDIAIS 2028 · LOS ANGELES", 24, Hud.GOLD, "texto_forte", -1)
 	var on := not games().is_empty()
-	var it := [["Os Jogos", ("Dia %d de %d com %s" % [mini(int(games()["dia"]) + 1, DAYS), DAYS, Person.country(games()["pais"])["nome"]]) if on else "Escolha um país e dispute o quadro de medalhas"], ["Prova livre", "Qualquer uma das %d provas" % DB.sports.size()], ["Recordes", "Suas marcas e as mundiais"], ["Opções", "Dificuldade, gráficos e som"], ["Sair", ""]]
+	var it := [["Os Jogos", ("Dia %d de %d com %s" % [mini(int(games()["dia"]) + 1, DAYS), DAYS, Person.country(games()["pais"])["nome"]]) if on else "Escolha um país e dispute o quadro de medalhas"], ["Prova livre", "Qualquer uma das %d provas" % DB.sports.size()], ["Recordes", "Suas marcas e as mundiais"], ["Opções", "Dificuldade, câmera, som e acessibilidade"], ["Sair", ""]]
+	if str(it[sel][0]) != _said:
+		_said = it[sel][0]
+		Hud.speak("%s. %s" % [it[sel][0], it[sel][1]])
 	for i in it.size():
 		var y := 320.0 + i * 96
 		_button(h, Rect2(70, y, 500 - i * 14, 80), it[i][0], it[i][1], i == sel, str(i))
@@ -874,6 +921,9 @@ func _list(h: Hud) -> void:
 		h.rect(Rect2(782, 160 + (per * 58.0 - bh) * scroll / maxf(1, l.size() - per), 6, bh), Color(1, 1, 1, 0.4), 3)
 	if sel < l.size():
 		var e: Dictionary = l[sel]
+		if str(e["id"]) != _said:
+			_said = str(e["id"])
+			Hud.speak("%s, %s" % [e["prova"], e["esporte"]])
 		var x := h.W - 560.0
 		h.slab(Rect2(x, 90, 500, 58), Hud.CORAL, 14)
 		h.text(Vector2(x + 30, 119), str(e["prova"]).to_upper(), 36, Hud.WHITE, "destaque", -1, 0, 440)
@@ -958,26 +1008,26 @@ func _records(h: Hud) -> void:
 	h.hint("{back} volta", -1, 24)
 
 
-func _options(h: Hud) -> void:
-	_side(h, 860)
-	_head(h, "Opções")
-	for i in OPTS.size():
-		var o: Array = OPTS[i]
-		var r := Rect2(70, 150 + i * 70, 720 - i * 12, 60)
+func _options(h: Hud, title: String, L: Array, bt: Array) -> void:
+	_side(h, 900)
+	_head(h, title)
+	for i in L.size():
+		var o: Array = L[i]
+		var r := Rect2(70, 130 + i * 58, 760 - i * 9, 51)
 		h.clickables.append([r, str(i)])
 		h.slab(r, Hud.CORAL if i == sel else Color(1, 1, 1, 0.07), 14)
-		h.text(r.position + Vector2(32, 30), o[0], 28, Hud.WHITE, "texto_forte", -1)
-		var v: Variant = Save.opt(o[1])
-		var s := ""
-		match o[2]:
-			"d": s = ["Fácil", "Normal", "Difícil"][int(v)]
-			"q": s = ["Baixa", "Média", "Alta"][int(v)]
-			"b": s = "Sim" if v else "Não"
-			"v", "m": s = "%d%%" % int(round(float(v) * 100))
-		h.text(Vector2(r.end.x - 40, r.position.y + 30), s, 30, Hud.GOLD if i != sel else Hud.WHITE, "numero", 1)
-	_button(h, Rect2(70, 150 + OPTS.size() * 70 + 10, 420, 60), "Controles e botões", "", sel == OPTS.size(), str(OPTS.size()))
-	_button(h, Rect2(520, 150 + OPTS.size() * 70 + 10, 210, 60), "Voltar", "", sel == OPTS.size() + 1, str(OPTS.size() + 1))
+		h.text(r.position + Vector2(32, 26), o[0], 27, Hud.WHITE, "texto_forte", -1)
+		h.text(Vector2(r.end.x - 40, r.position.y + 26), opt_text(o), 27, Hud.GOLD if i != sel else Hud.WHITE, "numero", 1)
+	var x := 70.0
+	for i in bt.size():
+		var w: float = [300.0, 230.0, 150.0][i] if bt.size() > 1 else 230.0
+		_button(h, Rect2(x, 130 + L.size() * 58 + 14, w, 58), bt[i], "", sel == L.size() + i, str(L.size() + i))
+		x += w + 14
 	h.hint("{left}{right} muda  ·  {back} volta", -1, 24)
+	var say: String = "%s, %s" % [L[sel][0], opt_text(L[sel])] if sel < L.size() else str(bt[sel - L.size()])
+	if say != _said:
+		_said = say
+		Hud.speak(say)
 
 
 const PAD_OPTS := [["Vibração", "vibra", "v"], ["Sensibilidade da alavanca", "stick", "m"], ["Zona morta", "dead", "z"], ["Inverter mira vertical", "invert", "b"], ["Desenho dos botões", "icons", "i"]]
