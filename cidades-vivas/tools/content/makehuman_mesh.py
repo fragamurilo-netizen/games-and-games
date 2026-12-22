@@ -4,6 +4,10 @@ Usa NumPy, SciPy e fast-simplification. Recebe o JSON de referência exportado p
 check_makehuman, a pasta de fontes HM08 e o caminho de destino (ver docs/ESTILO.md).
 A ordem dos vértices e os quadriláteros do grupo body do OBJ são preservados, só
 triangulados no sentido horário do Godot. Os LODs só fazem colapsos de aresta.
+`atlas` diz de onde vem a pele de cada vértice: 0 corpo, 1 recorte da cabeça, 2 interior
+da boca e das órbitas. As coordenadas de textura do OBJ entram em `uv`: os vértices das costuras ganham
+cópias no fim da lista (`dup` aponta o original) e a ilha da cabeça é remapeada
+para o recorte que tools/content/makehuman_pele.py grava em resolução cheia.
 """
 from pathlib import Path
 import json
@@ -15,19 +19,24 @@ from scipy import sparse
 from scipy.interpolate import RBFInterpolator
 from scipy.spatial import cKDTree
 
-from makehuman import frame
+from makehuman import frame, head_rect
 
 ref = json.loads(Path(sys.argv[1]).read_text())
 folder = Path(sys.argv[2])
 out = Path(sys.argv[3])
-verts, groups = [], {}
+verts, coords, groups, corners = [], [], {}, {}
 for line in (folder / "base.obj").read_text().splitlines():
     if line.startswith("v "):
         verts.append([float(x) for x in line.split()[1:]])
+    elif line.startswith("vt "):
+        coords.append([float(x) for x in line.split()[1:3]])
     elif line.startswith("g "):
         group = groups.setdefault(line[2:], [])
+        corner = corners.setdefault(line[2:], [])
     elif line.startswith("f "):
         group.extend(int(x.split("/")[0]) - 1 for x in line.split()[1:])
+        corner.extend(int(x.split("/")[1]) - 1 for x in line.split()[1:])
+coords = np.asarray(coords)
 v = np.asarray(verts)
 for origin in ("african", "asian", "caucasian"):
     t = np.loadtxt(folder / f"{origin}-male-young.target")
@@ -35,6 +44,7 @@ for origin in ("african", "asian", "caucasian"):
 src = {k[6:]: v[np.unique(ids)].mean(axis=0)
        for k, ids in groups.items() if k.startswith("joint-")}
 quad = np.array(groups["body"]).reshape(-1, 4)
+quad_uv = np.array(corners["body"]).reshape(-1, 4)
 v = v[:quad.max() + 1]
 assert len(v) == 13380 and len(quad) == 13378
 faces = quad[:, [0, 2, 1, 0, 3, 2]].reshape(-1, 3)
@@ -177,6 +187,81 @@ for k in range(4):
     local[np.arange(len(native)), native[:, k]] += native_w[:, k]
 transferred = np.einsum("ij,ijk->ik",mix,local[ids])
 weights[parts <= 1] = transferred[parts <= 1]
+
+# --- boca que abre. O molde do jogo tem a boca fechada e daria o mesmo peso aos dois lábios,
+# que esticariam juntos. A costura entre o rosto e o interior da boca marca a linha de contato:
+# dali para baixo (lábio, gengiva e fundo) vai com a mandíbula, dali para cima fica na cabeça,
+# com a mudança diluída em quatro anéis de faces e nos cantos da boca.
+uv_edges = np.vstack([quad_uv[:, [k, (k+1) % 4]] for k in range(4)])
+_, isle_vt = sparse.csgraph.connected_components(
+    sparse.csr_matrix((np.ones(len(uv_edges)), uv_edges.T), shape=(len(coords), len(coords))), directed=False)
+isles = [set() for _ in range(count)]
+for q, t in zip(quad.ravel().tolist(), quad_uv.ravel().tolist()):
+    isles[q].add(int(isle_vt[t]))
+face_isle = isle_vt[quad_uv[np.argmax(v[quad].mean(axis=1)[:, 1]), 0]]
+inner = {i for i in set(isle_vt[quad_uv.ravel()].tolist()) if i != face_isle
+         and all(parts[q] == 1 for q, t in zip(quad.ravel(), quad_uv.ravel()) if isle_vt[t] == i)}
+bag = max(inner, key=lambda i: np.ptp(v[[q for q in range(count) if i in isles[q]], 0]))
+lip_line = np.array([q for q in range(count) if bag in isles[q] and face_isle in isles[q]])
+neighbors = [[] for _ in range(count)]
+for a, b in edges.tolist():
+    neighbors[a].append(b)
+    neighbors[b].append(a)
+ring = np.full(count, 99)
+ring[lip_line] = 0
+front = lip_line.tolist()
+for step in range(1, 5):
+    front = [b for a in front for b in neighbors[a] if ring[b] == 99 and bag not in isles[b]]
+    ring[front] = step
+ring[[q for q in range(count) if bag in isles[q]]] = 0
+half = np.abs(v[lip_line, 0]).max()
+# A linha de contato é um laço: de um canto da boca ao outro, um caminho corre pelo lábio de
+# cima e o outro pelo de baixo. Com a boca fechada os dois têm quase a mesma altura, então o
+# lado sai da ligação da malha (dois caminhos entre os cantos), não da altura de cada vértice.
+on_line = set(lip_line.tolist())
+
+
+def path(start, goal, blocked):
+    parent = {start: start}
+    queue = [start]
+    for a in queue:
+        for b in neighbors[a]:
+            if b in on_line and b not in parent and b not in blocked:
+                parent[b] = a
+                queue.append(b)
+    assert goal in parent, "linha dos lábios aberta"
+    out = [goal]
+    while out[-1] != start:
+        out.append(parent[out[-1]])
+    return out
+
+
+left, right = lip_line[np.argmin(v[lip_line, 0])], lip_line[np.argmax(v[lip_line, 0])]
+first = path(left, right, set())
+second = path(left, right, set(first[1:-1]))
+
+
+# A costura fica por dentro dos lábios, onde eles já se afastam: o caminho mais alto é o de cima.
+upper, lower = (first, second) if v[first, 1].mean() > v[second, 1].mean() else (second, first)
+assert v[upper, 1].mean() - v[lower, 1].mean() > .1 * np.ptp(v[lip_line, 1])
+side = np.zeros(count, dtype=int)
+side[upper[1:-1]] = 1
+side[lower[1:-1]] = -1
+queue = upper[1:-1] + lower[1:-1]
+for a in queue:
+    for b in neighbors[a]:
+        if side[b] == 0:
+            side[b] = side[a]
+            queue.append(b)
+below = side < 0
+amount = np.array([1, 1, 1, .7, .35] + [0] * 95)[ring] * np.sqrt(np.clip(1 - (np.abs(v[:, 0]) / half) ** 2, 0, 1))
+both = weights[:, 4] + weights[:, 19]
+jaw = weights[:, 19] + (np.where(below, .92 * both, 0) - weights[:, 19]) * amount
+weights[:, 19] = jaw
+weights[:, 4] = both - jaw
+# Sombra de dentro da boca: a face interna dos lábios escurece até a linha de contato.
+shade = np.array([.8, .6, .3] + [0] * 97)[ring] * (ring < 99)
+shade[[q for q in range(count) if bag in isles[q] and face_isle not in isles[q]]] = 0
 bones = np.argsort(-weights,axis=1)[:, :4]
 weights = np.take_along_axis(weights,bones,axis=1)
 weights /= weights.sum(axis=1,keepdims=True)
@@ -193,6 +278,88 @@ def lod(ratio):
     return result[(result[:, 0] != result[:, 1]) & (result[:, 0] != result[:, 2]) & (result[:, 1] != result[:, 2])]
 
 
+# --- costuras da textura. O primeiro par (vértice, vt) fica no índice original e
+# os demais viram cópias no fim. `tex[i]` é o vt de cada entrada da lista final.
+pair = {}
+source = list(range(count))
+tex = [-1] * count
+for q, t in zip(quad.ravel().tolist(), quad_uv.ravel().tolist()):
+    if (q, t) in pair:
+        continue
+    if tex[q] < 0:
+        tex[q] = t
+        pair[(q, t)] = q
+    else:
+        pair[(q, t)] = len(source)
+        source.append(q)
+        tex.append(t)
+assert min(tex) >= 0
+edges_uv = np.vstack([quad_uv[:, [k, (k+1) % 4]] for k in range(4)])
+_, island_of_vt = sparse.csgraph.connected_components(
+    sparse.csr_matrix((np.ones(len(edges_uv)), edges_uv.T), shape=(len(coords), len(coords))), directed=False)
+island = island_of_vt[tex].tolist()
+variants = [[i] for i in range(count)]
+for i in range(count, len(source)):
+    variants[source[i]].append(i)
+split = np.array([pair[(q, t)] for q, t in zip(quad.ravel().tolist(), quad_uv.ravel().tolist())]).reshape(-1, 4)
+faces_split = split[:, [0, 2, 1, 0, 3, 2]].reshape(-1, 3)
+borrowed = {}
+trees = {}
+
+
+def borrow(vertex, isle):
+    """Vértice sem cópia na ilha do triângulo: usa a coordenada do vizinho mais perto dela."""
+    if (vertex, isle) not in borrowed:
+        if isle not in trees:
+            members = np.array([i for i in range(len(source)) if island[i] == isle])
+            trees[isle] = (members, cKDTree(v[[source[i] for i in members]]))
+        members, tree = trees[isle]
+        near = int(members[tree.query(v[vertex])[1]])
+        borrowed[(vertex, isle)] = len(source)
+        variants[vertex].append(len(source))
+        source.append(vertex)
+        tex.append(tex[near])
+        island.append(isle)
+    return borrowed[(vertex, isle)]
+
+
+def textured(tris):
+    """Escolhe a cópia de cada canto para o triângulo de um LOD ficar numa ilha só."""
+    out = []
+    for tri in tris.tolist():
+        best, cost = None, 1e9
+        for a in variants[tri[0]]:
+            for b in variants[tri[1]]:
+                for c in variants[tri[2]]:
+                    ua, ub, uc = coords[tex[a]], coords[tex[b]], coords[tex[c]]
+                    k = np.abs(ua-ub).sum() + np.abs(ub-uc).sum() + np.abs(uc-ua).sum()
+                    k += 10 * (len({island[a], island[b], island[c]}) - 1)
+                    if k < cost:
+                        best, cost = [a, b, c], k
+        isles = [island[i] for i in best]
+        if len(set(isles)) > 1:
+            main = max(set(isles), key=isles.count)
+            best = [i if island[i] == main else borrow(source[i], main) for i in best]
+        out.append(best)
+    return np.array(out)
+
+
+levels = (faces_split, textured(lod(.56)), textured(lod(.84)))
+source = np.array(source)
+uv = coords[tex] * [1, -1] + [0, 1]
+top = int(np.argmax(v[:, 1]))
+rect = head_rect(coords[island_of_vt == island[top]])
+atlas = (np.array(island) == island[top]).astype(int)
+uv[atlas == 1] = (uv[atlas == 1] - rect[:2]) / (rect[2:] - rect[:2])
+ids, mix, rest, parts = ids[source], mix[source], (shape - fitted)[source], parts[source]
+shade = shade[source]
+# Ilhas soltas dentro da cabeça (céu da boca e fundo das órbitas): 2, pintadas de escuro no jogo.
+for isle in set(island):
+    members = np.array(island) == isle
+    if isle != island[top] and (parts[members] == 1).all():
+        atlas[members] = 2
+bones, weights = bones[source], weights[source]
+
 lines = ['[gd_resource type="Resource" format=3]', '', '[resource]']
 def add(name,kind,data):
     values = ", ".join(str(x) for x in data.astype(np.int32).ravel()) if kind in ("Int32","Byte") else ", ".join(f"{x:.7g}" for x in data.ravel())
@@ -201,16 +368,20 @@ def add(name,kind,data):
 
 add("ids","Int32",ids)
 add("mix","Vector3",mix)
-add("rest","Vector3",shape - fitted)
+add("rest","Vector3",rest)
 add("parts","Byte",parts)
 add("bones","Int32",bones)
 add("weights","Float32",weights)
-for level,indices in enumerate((faces,lod(.56),lod(.84))):
+add("uv","Vector2",uv)
+add("atlas","Byte",atlas)
+add("shade","Float32",shade)
+add("dup","Int32",source[count:])
+for level,indices in enumerate(levels):
     mask = parts[indices]
     fixed = (mask != 0).all(axis=1)
     feet = (mask == 3).all(axis=1)
     add(f"fixed{level}","Int32",indices[fixed & ~feet])
     add(f"feet{level}","Int32",indices[feet])
     add(f"body{level}","Int32",indices[~fixed])
-    print(level, len(indices), np.bincount(parts), shape.min(axis=0), shape.max(axis=0))
+    print(level, len(indices), np.bincount(parts), shape.min(axis=0), shape.max(axis=0), len(source), len(borrowed))
 out.write_text("\n".join(lines) + "\n")

@@ -1,0 +1,48 @@
+{
+ "tarefas": [
+  {
+   "acao": "Conferir as notas do mês",
+   "pergunta": "A soma das notas fiscais dá R$ {reserva}, mas o lançamento no sistema está em R$ {extra}. O que fazer?",
+   "opcoes": [
+    "Revisar nota por nota e corrigir o lançamento",
+    "Manter o valor do sistema",
+    "Apagar o lançamento"
+   ],
+   "min": 40,
+   "retorno": "O lançamento precisa bater com os documentos. Confira cada nota antes de corrigir."
+  },
+  {
+   "acao": "Atender a recepção",
+   "pergunta": "Um fornecedor chega para entregar um contrato e pede para falar com a diretora, que está em reunião. Como agir?",
+   "opcoes": [
+    "Receber o documento com protocolo e avisar a diretora depois",
+    "Interromper a reunião",
+    "Pedir para ele voltar outro dia sem receber"
+   ],
+   "min": 20,
+   "retorno": "Protocole o recebimento com data e hora e entregue a mensagem no fim da reunião."
+  },
+  {
+   "acao": "Organizar o arquivo",
+   "pergunta": "Há pastas de clientes antigos misturadas com as do ano. Qual a ordem certa?",
+   "opcoes": [
+    "Separar por ano e por cliente e mandar o antigo para o arquivo morto",
+    "Jogar fora o que é antigo",
+    "Guardar tudo na mesma gaveta"
+   ],
+   "min": 35,
+   "retorno": "Documento fiscal tem prazo de guarda. Separe por ano e cliente."
+  },
+  {
+   "acao": "Fechar o expediente",
+   "pergunta": "Um boleto de um cliente vence hoje e ainda não foi enviado. O que fazer?",
+   "opcoes": [
+    "Enviar agora e confirmar o recebimento por telefone",
+    "Mandar amanhã",
+    "Mudar a data de vencimento sozinho"
+   ],
+   "min": 15,
+   "retorno": "Boleto que vence hoje precisa sair hoje, com confirmação do cliente."
+  }
+ ]
+}

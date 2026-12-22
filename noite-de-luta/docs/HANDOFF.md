@@ -2,7 +2,7 @@
 
 ## Rodada 201 de 22/12/2026 — CagePulse MMA 3.87.0 (versionCode 234) — Luta 3D: arena em tamanho real, captura de movimento e entradas novas
 
-Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em tamanho real do UFC, entradas e movimentação realistas, mais dano e sangue, estilos, rostos, cabelos, barbas e tatuagens reais. Inclui a 3.80.0 (Rodada 198) e a 3.82.0 (Rodada 200), que ainda estavam em PR. Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).
+Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em tamanho real do UFC, entradas e movimentação realistas, mais dano e sangue, estilos, rostos, cabelos, barbas e tatuagens reais. Inclui a 3.80.0 (Rodada 198) e a 3.82.1 (Rodada 200). Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).
 
 - **Arena em tamanho real.** `ArenaBowl` (`arena_bowl.gd`): octógono de 30 pés (25 no Apex), plataforma, piso com cadeiras, arquibancada em volta, camarotes, anel de LED, treliça e teto. Apex, ginásio, estádio e ringue de boxe têm medidas próprias. 1 metro são 4,66 U.
 - **Movimento capturado.** Guarda, socos e passada de entrada saem da captura da Universidade Carnegie Mellon (`capture_layer.gd`, `gait_3d.gd`, `data/corpo3d/captura.bin`, assada por `tools/captura/`). A base de destro e canhoto foi corrigida e a dupla guarda a distância real de luta.
@@ -18,9 +18,9 @@ Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em
 - **Conferir:** `tools/fight_strip.gd -- --3d --case=vitrine` (também `maos`, `pernas`, `castigo`), `--cam=` para câmera livre (900 ou 901 seguem o rosto), `--sede=` e `--boxe`; entradas em `tools/walkout_sheet.gd`.
 - **Limites.** Chutes, quedas e levantadas ainda são animação própria, sem captura. O elenco fora da lista de 33 usa a guarda da escola dele. Sem teste em aparelho Android físico.
 
-## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.0 (versionCode 229) — Rosto e corpo dos atletas medidos nas fotos
+## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.1 (versionCode 231) — Rosto e corpo dos atletas medidos nas fotos
 
-Pedido do dono: "temos que MELHORAR MUITO MAIS os atletas, quero que pareçam de vdd com os lutadores tipo scans" e "o corpo tbm tem que ser com base na vida real". Feita sobre a 3.79.0. Só entram no jogo números e escolhas medidos nas fotos. As fotos ficaram fora do repositório, do save e do APK.
+Pedido do dono: "temos que MELHORAR MUITO MAIS os atletas, quero que pareçam de vdd com os lutadores tipo scans" e "o corpo tbm tem que ser com base na vida real". Feita sobre a 3.79.0 e entregue como 3.82.0 / 229. A 3.82.1 / 231 é a mesma rodada junta com a 3.80.0 (Rodada 198, abaixo); o código 230 está reservado para a frente 3D. Só entram no jogo números e escolhas medidos nas fotos. As fotos ficaram fora do repositório, do save e do APK.
 
 - **Molde do rosto.** `FaceMould` (`scripts/generation/face_mould.gd`) desloca a malha do retrato por atleta, numa grade de 19 × 22 pontos. `data/world/moldes_rosto.bin` tem 1.805 atletas, medidos em 478 pontos da foto contra o retrato do jogo (`tools/modelagem/molde.py`). Em 323 conferidos, o erro médio caiu de 0,058 para 0,023 da distância entre as pupilas. O `.bin` precisa estar no `include_filter` da exportação.
 - **Tons.** Chaves novas no visual, lidas por `RosterLook`: `tm` (força da sobrancelha, claridade e vermelho do lábio), `pm` (cabelo e barba), `ps` (pele), `ey` (cor dos olhos) e `ex` (expressão). Medidas em 929 fotos oficiais por `tools/modelagem/rosto_medidas.py`, em passadas: desenha, mede, soma o que falta.

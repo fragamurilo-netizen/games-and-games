@@ -1,0 +1,14 @@
+{
+ "_doc": "Escolha de onde e quando começar a partida nova (scripts/ui/start_picker.gd, depois do criador de personagem). 'id' é lido pelo game_root (_start_point / _start_extras): praca = praça do bairro (o começo de sempre), casa = porta de casa, rodoviaria e praia = a mais perto da fatia. 'hora' é a hora do relógio do jogo no primeiro dia.",
+ "lugares": [
+  {"id": "praca", "nome": "Praça do bairro", "icone": "praca", "texto": "O começo de sempre: uma praça movimentada de Porto Aurora, com comércio, ponto de ônibus e gente indo ao trabalho."},
+  {"id": "casa", "nome": "Porta de casa", "icone": "casa", "texto": "Na calçada do seu apartamento, na parte antiga da cidade. A chave já está no bolso."},
+  {"id": "rodoviaria", "nome": "Rodoviária", "icone": "onibus", "texto": "Recém-chegado de viagem, com a mochila nas costas e a cidade inteira por conhecer."},
+  {"id": "praia", "nome": "Orla", "icone": "praia", "texto": "Na areia, perto do calçadão. Bom para quem quer começar pelo mar, pelo surfe ou pela pesca."}
+ ],
+ "horarios": [
+  {"id": "manha", "nome": "Manhã", "hora": 7, "icone": "sol"},
+  {"id": "tarde", "nome": "Tarde", "hora": 14, "icone": "nuvem"},
+  {"id": "noite", "nome": "Noite", "hora": 20, "icone": "lua"}
+ ]
+}

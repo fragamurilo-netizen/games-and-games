@@ -7,7 +7,7 @@ global uniform float cv_wet;
 global uniform vec4 cv_breeze;
 global uniform float cv_wind; // vento do clima em m/s (Weather), 0 a ~17
 
-uniform int mode = 0; // 0 copa, 1 folha de palmeira (usa UV), 2 touceira de capim (usa UV)
+uniform int mode = 0; // 0 copa, 1 folha de palmeira (usa UV), 2 touceira de capim (usa UV), 3 lâmina inteira (cana, taboa)
 uniform vec4 leaf_a : source_color = vec4(0.22, 0.42, 0.16, 1.0);
 uniform vec4 leaf_b : source_color = vec4(0.45, 0.6, 0.2, 1.0);
 uniform float wind = 1.0;
@@ -88,6 +88,13 @@ void fragment() {
 		alpha = step(UV.y, hgt) * step(across, (1.0 - UV.y / max(hgt, 0.01)) * 0.9 + 0.2);
 		n = h2(vec2(bi, 1.3)) * 0.7 + UV.y * 0.3;
 		shade = 0.57 + 0.48 * smoothstep(0.0, 0.53, UV.y);
+	} else if (mode == 3) {
+		// lâmina inteira: nervura clara, estrias finas, pé na sombra e ponta queimada
+		float u = abs(UV.x - 0.5) * 2.0;
+		float fine = 1.0 - smoothstep(0.02, 0.12, fwidth(UV.x));
+		float rib = (1.0 - smoothstep(0.03, 0.16, u)) * fine;
+		n = 0.30 + 0.45 * UV.y + 0.07 * sin(UV.x * 60.0) * fine + rib * 0.35;
+		shade = (0.46 + 0.62 * smoothstep(0.0, 0.55, UV.y)) * (1.0 - 0.14 * u);
 	} else {
 		float along = UV.y;
 		float across = abs(UV.x - 0.5) * 2.0;
@@ -103,7 +110,12 @@ void fragment() {
 		discard;
 	}
 	vec3 col = mix(leaf_a.rgb, leaf_b.rgb, clamp(n * 1.1 + COLOR.r * 0.3 - 0.15, 0.0, 1.0));
+	if (mode == 3) {
+		col = mix(col, dot(leaf_b.rgb, vec3(0.42)) * vec3(1.3, 0.95, 0.5), smoothstep(0.86, 1.0, UV.y + 0.1 * COLOR.r));
+	}
 	ALBEDO = col * (0.75 + 0.35 * COLOR.g) * shade * (1.0 - cv_wet * 0.10);
-	ROUGHNESS = 0.81 - 0.30 * cv_wet;
+	// mesma aspereza de ramo.gdshader: o contorno não risca folha por folha
+	ROUGHNESS = mode == 0 ? 0.81 - 0.30 * cv_wet : 70.0 / 127.0;
+	SPECULAR = 0.3;
 	BACKLIGHT = col * 0.33 * shade;
 }

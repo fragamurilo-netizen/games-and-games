@@ -18,6 +18,7 @@ extends RefCounted
 const Bn = preload("res://scripts/actors/body/bones.gd")
 const MakeHuman = preload("res://scripts/actors/body/makehuman.gd")
 const MO = preload("res://scripts/actors/body/mesh_out.gd")
+const Parts = preload("res://scripts/actors/body/hm08_parts.gd")
 
 const NC := 64          # colunas: as mesmas do anel do topo do pescoço
 const WARP := 0.66      # quanto as colunas se juntam na frente (mais detalhe no rosto)
@@ -842,6 +843,18 @@ static func _orbits(q: Dictionary, M: PackedVector3Array, nr: int, lidw: PackedF
 # ------------------------------------------------------------------ pintura (parâmetros do shader)
 
 ## Parâmetros da pintura do rosto para o shader (uniformes por instância), em medida real.
+## Cor da sobrancelha: a do cabelo um pouco mais escura; cabelo claro ou branco puxa para o castanho.
+## `gray` = parte dos fios brancos do cabelo: a sobrancelha embranquece junto, mais devagar.
+static func brow_color(hair: Color, gray := 0.0) -> Color:
+	var base := hair.darkened(0.15)
+	if hair.get_luminance() > 0.55:
+		if hair.s < 0.14:
+			# cabelo branco ou cinza: sobrancelha grisalha, não castanha
+			return hair.darkened(0.32)
+		base = hair.darkened(0.4).lerp(Color(0.35, 0.3, 0.26), 0.4)
+	return base.lerp(Color(0.6, 0.59, 0.57), 0.75 * smoothstep(0.25, 0.95, gray))
+
+
 static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictionary:
 	var skin: Color = lk["skin"]
 	var hair: Color = lk["hair"]
@@ -852,9 +865,7 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 	if not male_adult:
 		beard = "nenhuma"
 	var receding := receding_of(j)
-	var brow_col := hair.darkened(0.15)
-	if hair.get_luminance() > 0.55:
-		brow_col = hair.darkened(0.4).lerp(Color(0.35, 0.3, 0.26), 0.4)
+	var brow_col := brow_color(hair, float(lk.get("gray", 0.0)))
 	var stubble := 0.0
 	if male_adult:
 		stubble = 0.16 if beard == "nenhuma" else (0.55 if beard == "rala" else 0.0)
@@ -895,6 +906,7 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 		"face_j": Vector4(q["eye_hu"], q["eye_hl"], q["eye_crease"], lash),
 		"face_k": Vector4(q["rl"], q["dm"], _gene(j, "sobrancelha_osso"), _gene(j, "olhos_incl")),
 		"face_l": lk.get("details", Vector4.ZERO),
+		"face_m": Parts.brow_box(float(lk.get("brow", 0.0))),
 	}
 
 
@@ -924,7 +936,9 @@ static func _edir(a: float, b: float, s: int) -> Vector3:
 	return Vector3(sin(ar) * cos(br) * s, sin(br), cos(ar) * cos(br))
 
 
-static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int) -> void:
+## `wear` (opcional) recebe os cílios como tiras de fios com transparência; sem ele, a pálpebra
+## de cima leva só uma aba escura.
+static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int, wear: MO = null) -> void:
 	var re: float = q["re"]
 	var rl: float = q["rl"]
 	var eb := Bn.OLHO_E if s == 1 else Bn.OLHO_D
@@ -963,13 +977,17 @@ static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int) ->
 	var fem: float = j["fdev"]
 	var makeup := float(lk.get("makeup", 0.0))
 	var lash := (lk["hair"] as Color).darkened(0.6).lerp(Color(0.035, 0.03, 0.028), 0.7)
-	var rim := skin.darkened(0.12).lerp(Color(0.72, 0.42, 0.4), 0.35)
+	var rim := skin.darkened(0.2).lerp(Color(0.62, 0.38, 0.36), 0.22)
+	var lash_layer := float(Parts.PARTS.get_meta("lash_layer"))
+	var lash_len := rl * (0.26 + 0.16 * fem + 0.3 * makeup) * lerpf(0.6, 1.0, float(q["mat"]))
 	var na := 22
 	var len_k := (0.035 + 0.05 * fem + 0.07 * makeup) * lerpf(0.6, 1.0, float(q["mat"]))
 	for upper: bool in [true, false]:
 		var r_out := PackedInt32Array()
 		var r_in := PackedInt32Array()
 		var r_lash := PackedInt32Array()
+		var w_root := PackedInt32Array()
+		var w_tip := PackedInt32Array()
 		var sg := 1.0 if upper else -1.0
 		var bones := [[lb, 1.0]] if upper else [[Bn.CABECA, 1.0]]
 		for k in na + 1:
@@ -984,7 +1002,20 @@ static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int) ->
 			var d_in := _edir(a, be - sg * (2.6 if upper else 1.0) * tp, s)
 			r_out.append(o.add(org + (c + d_out * (rl - 0.0025)) * hh, d_out, col, M_SKIN, Vector2.ZERO, bones))
 			r_in.append(o.add(org + (c + d_in * (re - 0.004)) * hh, d_in, col.darkened(0.25), M_SKIN, Vector2.ZERO, bones))
-			if upper:
+			if wear != null:
+				# Cílios: da borda da pálpebra para a frente (de frente parecem curtos, colados
+				# à pálpebra; é de perfil que se vê o comprimento), os de cima virados para o alto e mais
+				# compridos do meio para o canto de fora; os de baixo curtos e ralos.
+				var reach := pow(sin(PI * clampf(u, 0.03, 0.97)), 0.5) * lerpf(0.7, 1.15, u) * (1.0 if upper else 0.45)
+				var root := c + d_out * (rl - 0.0015)
+				var way := (d_out * 0.9 + Vector3(0.12 * s * (u - 0.3), 0.26 * sg, 0.22)).normalized()
+				var ir := wear.add(org + root * hh, Vector3(0, 0.3, 0.95), lash, Parts.M_FIBER, Vector2.ZERO, bones)
+				var it := wear.add(org + (root + way * lash_len * reach) * hh, Vector3(0, 0.3, 0.95), lash, Parts.M_FIBER, Vector2.ZERO, bones)
+				wear.set_tex(ir, Vector2(u, 0.5 - 0.004 * sg), lash_layer)
+				wear.set_tex(it, Vector2(u, 0.5 - 0.47 * sg), lash_layer)
+				w_root.append(ir)
+				w_tip.append(it)
+			elif upper:
 				var wsh := pow(sin(PI * clampf(u, 0.0, 1.0)), 0.6) * lerpf(0.7, 1.2, u)
 				var d_l := _edir(a, be + 1.4 * tp + 4.0 * wsh, s)
 				r_lash.append(o.add(org + (c + d_l * rl * (1.0 + len_k * wsh)) * hh, Vector3(0, -0.6, 0.8), lash, M_HAIR, Vector2(a * 0.004, 0), bones))
@@ -992,11 +1023,14 @@ static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int) ->
 			var nrm := Vector3(0, -sg, 0.4)
 			o.tri_n(r_out[k], r_in[k], r_out[k + 1], nrm)
 			o.tri_n(r_out[k + 1], r_in[k], r_in[k + 1], nrm)
-			if upper:
+			if wear != null:
+				wear.tri_n(w_root[k], w_tip[k], w_root[k + 1], Vector3(0, 0.3, 0.95))
+				wear.tri_n(w_root[k + 1], w_tip[k], w_tip[k + 1], Vector3(0, 0.3, 0.95))
+			elif upper:
 				o.tri_n(r_out[k], r_lash[k], r_out[k + 1], Vector3(0, -0.5, 0.85))
 				o.tri_n(r_out[k + 1], r_lash[k], r_lash[k + 1], Vector3(0, -0.5, 0.85))
 	# carúncula: o cantinho rosado de dentro, entre a pálpebra e o globo
-	var pink := Color(0.74, 0.43, 0.41)
+	var pink := Color(0.6, 0.36, 0.33)
 	var ca := am + 4.5
 	var cb: float = float(q["eye_bm"]) + 0.3
 	var cd := _edir(ca, cb, s)
