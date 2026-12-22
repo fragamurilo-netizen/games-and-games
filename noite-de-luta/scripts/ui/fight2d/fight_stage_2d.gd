@@ -9497,6 +9497,12 @@ func _step_into_kick(rig: Rig2D, p: float, at: float, lead: bool) -> void:
 		if under > step.y:
 			step.y = minf(under, 3.8 * rig.height_k)
 			_act["kick_step"] = step
+	elif spatial_view and not lead:
+		# Em volume quem chuta no corpo ou na coxa também pisa sob a própria bacia antes de soltar a perna.
+		var under := (rig.px - step.x) * rig.dir - 0.50 * rig.height_k
+		if under > step.y:
+			step.y = minf(under, 3.0 * rig.height_k)
+			_act["kick_step"] = step
 	if step.y < 0.06:
 		return
 	var phase := smoothstep(0.05, at * (0.68 if high else 0.55), p)
