@@ -13,7 +13,7 @@ const UPPER := 12
 ## Guarda de cada escola: trechos gravados, inclinação do tronco, perfil do corpo e onde as mãos
 ## moram em relação às da gravação (frente, cima, fora), em alturas de cabeça.
 const STYLES := {
-	"mma": {"idle": ["solto_a", "boxe_b"], "lean": 0.0, "blade": 0.0, "lead": Vector3(0.10, -0.04, 0.0), "rear": Vector3(0.02, 0.0, 0.0), "speed": 1.0},
+	"mma": {"idle": ["solto_b", "boxe_b"], "lean": 0.0, "blade": 0.0, "lead": Vector3(0.10, -0.04, 0.0), "rear": Vector3(0.02, 0.0, 0.0), "speed": 1.0},
 	"boxe": {"idle": ["boxe_a", "boxe_c"], "lean": 1.0, "blade": 5.0, "lead": Vector3(0.0, 0.0, 0.0), "rear": Vector3(0.0, 0.06, 0.0), "speed": 1.05},
 	"thai": {"idle": ["firme_a", "firme_b"], "lean": -5.0, "blade": -16.0, "lead": Vector3(0.24, 0.30, 0.04), "rear": Vector3(0.16, 0.24, 0.08), "speed": 0.92},
 	"kick": {"idle": ["solto_a", "boxe_c"], "lean": -1.0, "blade": 0.0, "lead": Vector3(0.05, 0.12, 0.0), "rear": Vector3(0.0, 0.08, 0.0), "speed": 1.05},
@@ -22,10 +22,10 @@ const STYLES := {
 	"karate": {"idle": ["solto_a", "firme_b"], "lean": -4.0, "blade": 18.0, "lead": Vector3(0.55, -0.62, 0.0), "rear": Vector3(0.18, -0.72, 0.0), "speed": 1.25},
 	"tkd": {"idle": ["solto_a"], "lean": -4.0, "blade": 20.0, "lead": Vector3(0.10, -1.15, 0.10), "rear": Vector3(0.10, -0.52, 0.0), "speed": 1.3},
 	"capoeira": {"idle": ["solto_a", "baixo_a"], "lean": 6.0, "blade": 4.0, "lead": Vector3(0.20, -0.55, 0.10), "rear": Vector3(0.15, -0.95, 0.20), "speed": 1.2},
-	"wrestler": {"idle": ["baixo_a", "boxe_b"], "lean": 9.0, "blade": -10.0, "lead": Vector3(0.42, -0.42, 0.02), "rear": Vector3(0.36, -0.38, 0.04), "speed": 0.95},
+	"wrestler": {"idle": ["baixo_a", "baixo_b"], "lean": 9.0, "blade": -10.0, "lead": Vector3(0.42, -0.42, 0.02), "rear": Vector3(0.36, -0.38, 0.04), "speed": 0.95},
 	"greco": {"idle": ["baixo_a"], "lean": 5.0, "blade": -20.0, "lead": Vector3(0.40, -0.40, 0.08), "rear": Vector3(0.40, -0.40, 0.08), "speed": 0.85},
 	"judo": {"idle": ["firme_b", "baixo_a"], "lean": 0.0, "blade": -10.0, "lead": Vector3(0.60, -0.16, 0.03), "rear": Vector3(0.42, -0.28, 0.05), "speed": 0.85},
-	"sambo": {"idle": ["baixo_a", "boxe_b"], "lean": 4.0, "blade": -4.0, "lead": Vector3(0.32, -0.20, 0.0), "rear": Vector3(0.08, -0.06, 0.0), "speed": 0.95},
+	"sambo": {"idle": ["baixo_b", "boxe_b"], "lean": 4.0, "blade": -4.0, "lead": Vector3(0.32, -0.20, 0.0), "rear": Vector3(0.08, -0.06, 0.0), "speed": 0.95},
 	"sumo": {"idle": ["baixo_a"], "lean": 14.0, "blade": -24.0, "lead": Vector3(0.42, -0.62, 0.10), "rear": Vector3(0.42, -0.62, 0.10), "speed": 0.75},
 	"bjj": {"idle": ["firme_b", "solto_a"], "lean": 4.0, "blade": -5.0, "lead": Vector3(0.48, -0.10, 0.02), "rear": Vector3(0.32, -0.12, 0.05), "speed": 0.88},
 }
@@ -328,7 +328,9 @@ static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: flo
 	if off.length_squared() * free > 0.0001:
 		var goal := wr + world(off * u * free, r.dir, south)
 		var line := goal - shoulder
-		var dist := clampf(line.length(), absf(a - b) + 0.05 * u, (a + b) * 0.995)
+		# Mão de guarda não estica até o fim nem passa da cabeça de quem está na frente.
+		var span := minf((a + b) * lerpf(0.995, 0.80, free), maxf(1.15 * u, float(cap.get("gap", INF)) - 0.75 * u) if not hitting else INF)
+		var dist := clampf(line.length(), absf(a - b) + 0.05 * u, span)
 		var d := line.normalized()
 		var k := (a * a - b * b + dist * dist) / (2.0 * dist)
 		var pole := (el - shoulder) - d * d.dot(el - shoulder)

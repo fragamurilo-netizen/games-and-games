@@ -29,10 +29,10 @@ GOLPES = {
 }
 # nome: (arquivo, início, fim) em quadros de 30 fps; o fim volta ao começo
 GINGA = {
-    "boxe_a": ("13_17", 707, 813), "boxe_b": ("13_17", 1035, 1099), "boxe_c": ("13_17", 346, 419),
-    "solto_a": ("13_18", 123, 216),
-    "firme_a": ("15_13", 97, 151), "firme_b": ("15_13", 1869, 1919),
-    "baixo_a": ("14_02", 1176, 1226),
+    "boxe_a": ("13_17", 1014, 1098), "boxe_b": ("13_17", 686, 733), "boxe_c": ("13_17", 364, 406),
+    "solto_a": ("13_18", 134, 170), "solto_b": ("14_01", 292, 330),
+    "firme_a": ("15_13", 341, 376), "firme_b": ("15_13", 844, 879),
+    "baixo_a": ("14_02", 1176, 1226), "baixo_b": ("17_10", 438, 476),
 }
 PASSO = {
     "calmo": ("12_01", 26, 64), "firme": ("82_09", 215, 256), "largo": ("08_05", 24, 58),
@@ -194,8 +194,8 @@ def main():
     for nome, (arq, a, b) in GINGA.items():
         c = Clip(pasta, arq)
         a, b = a * 2 + 3, b * 2 + 3
-        x = c.quadros(a, b + 16, "olhar")
-        y = fechar(x, 16, False)
+        x = c.quadros(a, b + 20, "olhar")
+        y = fechar(x, 20, False)
         pr, pl = y[:, 57], y[:, 69]  # tornozelos à frente
         if pr.mean() > pl.mean():
             y = espelhar(y)

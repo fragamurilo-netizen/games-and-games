@@ -1181,6 +1181,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				if held > 0.001:
 					taken = held * _capture_arm(r, motion, cap, sd)
 					if taken > 0.001:
+						cap.gap = absf((pair.head as Vector3).x - (chain[0] as Vector3).x)
 						var real := Capture.arm(r, cap, sd.left(1) == r.lead(), chain[0], Uh)
 						chain[2] = (chain[2] as Vector3).lerp(real[1], taken)
 						var hinge := (chain[1] as Vector3).lerp(real[0], taken)
