@@ -9,7 +9,7 @@ const FOCUS := {
 	"delt":Vector2(0.267,0.277), "forearm":Vector2(0.319,0.449),
 	"neck":Vector2(0.057,0.179), "clav":Vector2(0.101,0.211),
 	"pec":Vector2(0.087,0.259), "chest":Vector2(0,0.26), "sternum":Vector2(0,0.295),
-	"flank":Vector2(0.127,0.361), "thigh":Vector2(0.138,0.655), "calf":Vector2(0.169,0.831)}
+	"belly":Vector2(0,0.378), "flank":Vector2(0.127,0.361), "thigh":Vector2(0.138,0.655), "calf":Vector2(0.169,0.831)}
 var _actor: Fighter
 var _zone := "delt"
 var _side := 1.0

@@ -730,7 +730,7 @@ func _update_preview() -> void:
 		var side := 1.0 if _rig.rig.lead() == "n" else -1.0
 		if _ink_zone == "back":
 			_rig.rig.pose.tw = 32.0 - 66.0 * side
-		elif _ink_zone in ["pec", "chest", "clav", "sternum"]:
+		elif _ink_zone in ["pec", "chest", "clav", "sternum", "belly"]:
 			_rig.rig.pose.tw = 32.0 + 59.0 * side
 	if _rig.close_up:
 		for key in ["head", "torso", "na_s", "fa_s", "na_e", "fa_e"]:

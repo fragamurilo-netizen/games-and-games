@@ -14,7 +14,7 @@ const FOREARM_W := {"waves": 1.4, "tribal": 1.0, "geo": 1.0, "mandala": 0.9, "ro
 const BACK_W := {"rose": 1.0, "skull": 0.9, "compass": 0.8, "clock": 0.8, "mandala": 1.0, "lion": 1.0, "cross": 1.0, "sun": 0.8, "snake": 0.6,
 	"dagger": 0.5, "anchor": 0.5, "swallow": 0.5, "tribal": 0.6}
 ## Largura sobre altura do lugar visto de lado: o braço é estreito e a manga dá a volta nele.
-const ASP_2D := {"sleeve": 0.5, "forearm": 0.45, "thigh": 0.91, "calf": 0.58, "flank": 0.59, "delt": 0.95, "back": 1.0, "neck": 0.75, "pec": 1.0, "sternum": 0.55}
+const ASP_2D := {"sleeve": 0.5, "forearm": 0.45, "thigh": 0.91, "calf": 0.58, "flank": 0.59, "belly": 1.5, "delt": 0.95, "back": 1.0, "neck": 0.75, "pec": 1.0, "sternum": 0.55}
 ## Borda suave do traço e do preenchimento, em pixels (da tela do jogo, como o resto da figura).
 const FEATHER := 1.0
 ## Teto de vértices por peça: acima dele os pontos ficam mais espaçados e os detalhes menores somem.
@@ -81,7 +81,7 @@ static func motif(pc: Dictionary) -> Array:
 	var piece := pc.duplicate()
 	var zone := String(pc["z"])
 	piece["asp"] = float(ASP_2D.get(zone, InkArt.ZONE_ASP.get(zone, 1.0)))
-	if zone == "chest" and String(pc["m"]) in ["wings", "eagle", "pine_wings"]:
+	if zone == "chest" and String(pc["m"]) in InkStudio.TALL:
 		# As asas de lado a lado no peito: no tronco visto de lado a curva já as estreita.
 		piece["asp"] = 2.2
 	if zone == "forearm":

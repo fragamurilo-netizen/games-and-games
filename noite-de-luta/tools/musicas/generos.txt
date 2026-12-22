@@ -1,0 +1,117 @@
+# Repertório por gênero para quem não tem música conhecida (atletas gerados e reais sem registro).
+# gênero | música | artista
+funk | Rap das Armas | Cidinho & Doca
+funk | Baile de Favela | MC João
+funk | Deu Onda | MC G15
+funk | Vai Malandra | Anitta
+funk | Glamurosa | MC Marcinho
+funk | Rap do Silva | MC Bob Rum
+rap nacional | Vida Loka, Pt. 2 | Racionais MC's
+rap nacional | Negro Drama | Racionais MC's
+rap nacional | Capítulo 4, Versículo 3 | Racionais MC's
+rap nacional | Muleque de Vila | Projota
+rap nacional | Tô Voando Alto | MC Poze do Rodo
+pagode | Deixa Acontecer | Grupo Revelação
+pagode | Tá Vendo Aquela Lua | Exaltasamba
+pagode | Cheia de Manias | Raça Negra
+pagode | Camarão que Dorme a Onda Leva | Zeca Pagodinho
+sertanejo | Evidências | Chitãozinho & Xororó
+sertanejo | Ai Se Eu Te Pego | Michel Teló
+sertanejo | Boate Azul | Bruno & Marrone
+sertanejo | Pagode em Brasília | Tião Carreiro & Pardinho
+forró | Asa Branca | Luiz Gonzaga
+forró | Eu Tenho a Senha | João Gomes
+forró | Xote das Meninas | Luiz Gonzaga
+samba-rock | Mas Que Nada | Jorge Ben Jor
+samba-rock | Taj Mahal | Jorge Ben Jor
+samba-rock | País Tropical | Jorge Ben Jor
+rock | Thunderstruck | AC/DC
+rock | Eye of the Tiger | Survivor
+rock | Welcome to the Jungle | Guns N' Roses
+rock | Seven Nation Army | The White Stripes
+rock | We Will Rock You | Queen
+rock | Paint It, Black | The Rolling Stones
+rock | Immigrant Song | Led Zeppelin
+rock | Bad to the Bone | George Thorogood
+rock | Believer | Imagine Dragons
+metal | Enter Sandman | Metallica
+metal | Walk | Pantera
+metal | Down With the Sickness | Disturbed
+metal | Bodies | Drowning Pool
+metal | Iron Man | Black Sabbath
+metal | Roots Bloody Roots | Sepultura
+metal | Raining Blood | Slayer
+metal | The Trooper | Iron Maiden
+punk | Blitzkrieg Bop | Ramones
+punk | I'm Shipping Up To Boston | Dropkick Murphys
+punk | Breaking the Law | Judas Priest
+hip-hop | Lose Yourself | Eminem
+hip-hop | X Gon' Give It To Ya | DMX
+hip-hop | Till I Collapse | Eminem
+hip-hop | Many Men (Wish Death) | 50 Cent
+hip-hop | Hail Mary | 2Pac
+hip-hop | Remember the Name | Fort Minor
+hip-hop | Shook Ones, Pt. II | Mobb Deep
+hip-hop | Ambitionz Az A Ridah | 2Pac
+rap | Dreams and Nightmares | Meek Mill
+rap | HUMBLE. | Kendrick Lamar
+rap | DNA. | Kendrick Lamar
+trap | SICKO MODE | Travis Scott
+trap | Mask Off | Future
+trap | goosebumps | Travis Scott
+country | God's Gonna Cut You Down | Johnny Cash
+country | Folsom Prison Blues | Johnny Cash
+country | Chattahoochee | Alan Jackson
+country | Friends in Low Places | Garth Brooks
+country | The Devil Went Down to Georgia | The Charlie Daniels Band
+country | Tennessee Whiskey | Chris Stapleton
+reggaeton | Gasolina | Daddy Yankee
+reggaeton | Bandoleros | Don Omar
+reggaeton | Danza Kuduro | Don Omar
+reggaeton | Titi Me Preguntó | Bad Bunny
+trap latino | Jugador Franquicia | Myke Towers
+trap latino | Monaco | Bad Bunny
+rock latino | El Matador | Los Fabulosos Cadillacs
+rock latino | De Música Ligera | Soda Stereo
+rock latino | Oye Cómo Va | Santana
+cumbia | La Chona | Los Tucanes de Tijuana
+cumbia | Nunca Es Suficiente | Los Ángeles Azules
+cumbia | Como la Flor | Selena
+corrido | El Rey | Vicente Fernández
+corrido | Ella Baila Sola | Eslabon Armado
+corrido | El Mariachi Loco | Mariachi Vargas de Tecalitlán
+corrido | Jefe de Jefes | Los Tigres Del Norte
+música do Cáucaso | Lezginka | Folclore do Cáucaso | 2328966025
+música do Cáucaso | Artsakh | Ara Gevorgyan
+música do Cáucaso | Чёрные глаза | Айдамир Мугу
+canto de guerra | Гимн | Тимур Муцураев
+canto de guerra | Helvegen | Wardruna
+rap russo | Положение | Скриптонит
+rap russo | Застрахуй | Ноггано
+rap russo | Моя игра | Баста
+rock russo | Группа крови | Кино
+rock russo | Кукушка | Кино
+rock russo | Давай за... | Любэ
+eletrônica | Sandstorm | Darude
+eletrônica | Titanium | David Guetta
+eletrônica | Animals | Martin Garrix
+eletrônica | Clubbed to Death | Rob Dougan
+eletrônica | Firestarter | The Prodigy
+eletrônica | Levels | Avicii
+eletrônica | Lethal Industry | Tiësto
+tambores | O-Daiko | Kodo
+tambores | The Hunted | Kodo
+afrobeat | Last Last | Burna Boy
+afrobeat | Essence | Wizkid
+afrobeat | Water No Get Enemy | Fela Kuti
+afrobeat | Calm Down | Rema
+dancehall | Welcome To Jamrock | Damian Marley
+dancehall | Get Busy | Sean Paul
+dancehall | Bam Bam | Sister Nancy
+gospel | O Hino | Fernandinho
+gospel | Efésios 6 | Anderson Freire
+gospel | Still Rolling Stones | Lauren Daigle
+instrumental | The Ecstasy of Gold | Ennio Morricone
+instrumental | Time | Hans Zimmer
+instrumental | Lux Aeterna | Clint Mansell
+instrumental | Gonna Fly Now | Bill Conti

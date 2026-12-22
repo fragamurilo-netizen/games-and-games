@@ -138,9 +138,9 @@ func build(parent: Node3D, budget: int) -> Array[Transform3D]:
 	var r := 22.0 + depth * 12.8
 	var unit := TAU * r / float(bays)
 	var deck := 6.0 * rise
-	var metal := seats.darkened(0.72)
-	var wall := seats.darkened(0.44)
-	var glow := light.darkened(0.18)
+	var metal := seats.darkened(0.84)
+	var wall := seats.darkened(0.70)
+	var glow := light.darkened(0.22)
 	for i in bays:
 		var a := TAU * (float(i) + 0.5) / bays
 		var frame := Transform3D(Basis(Vector3.UP, a), Vector3(sin(a), 0, cos(a))*r)
@@ -157,7 +157,7 @@ func build(parent: Node3D, budget: int) -> Array[Transform3D]:
 			for k in windows:
 				var window := unit / windows
 				var x := -unit*0.5 + (k+0.5)*window
-				element.call(x,deck+2.7,0,window*0.85,1.79,0.2,seats.lightened(0.08 if k%3 else 0.015))
+				element.call(x,deck+2.7,0,window*0.85,1.79,0.2,seats.darkened(0.42 if k%3 else 0.55))
 			element.call(0,deck+1.55,-0.08,unit*0.88,0.12,0.22,glow)
 			element.call(0,deck+8.4,-3.0,0.26,0.43,7.6,metal)
 		else:
@@ -169,7 +169,7 @@ func build(parent: Node3D, budget: int) -> Array[Transform3D]:
 				element.call(0,y,-0.65,unit*0.967,0.18,0.14,glow if i%4!=0 else light.darkened(0.56))
 				for j in windows:
 					var dx := (j+0.5-windows*0.5)*unit/windows
-					element.call(dx,y+1.02,0.14,unit*0.85/windows,0.78,0.25,seats.lightened(0.13 if posmod(j+3*i,7)==1 else 0.024))
+					element.call(dx,y+1.02,0.14,unit*0.85/windows,0.78,0.25,seats.darkened(0.12 if posmod(j+3*i,7)==1 else 0.55))
 		if kind == BRIDGE:
 			element.call(0,deck+2.4,-5.7,width*0.85,0.72,3.7,metal)
 			element.call(0,deck+2.34,-7.58,width*0.85,0.12,0.12,glow)

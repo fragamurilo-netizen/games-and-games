@@ -947,6 +947,8 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	f.wear = f.fights() * 0.03 + float(f.record.ko_l) * 0.12
 	# O arquivo traz a ficha descritiva e os controles opcionais do editor.
 	# O que a pessoa ajustou tem prioridade sobre os padrões do perfil.
+	# 3.64: corpo, cabelo, barba e tatuagens conferidos na foto. O que o editor mudou vem por cima.
+	RealPhotos.wear_seen(f)
 	RosterLook.apply(e, f)
 	# Cinturões do UFC só os da história real (History), nunca os do gerado.
 	f.titles_won = 0
@@ -1329,6 +1331,11 @@ static func _profile(f: Fighter, e: Dictionary, level: float) -> void:
 	r.seed = hash(["mundo real", f.first, f.last])
 	if e.has("etnia"):
 		f.eth = NameGenerator.ethnicity_index(String(e["etnia"]))
+	else:
+		# 3.64: país com gente de várias origens (Doumbé é francês e saía europeu).
+		var origin := RealPhotos.seen_origin(f)
+		if origin >= 0:
+			f.eth = origin
 	# Pontos fortes e fracos.
 	var perfil := String(e.get("perfil", ""))
 	if perfil != "":

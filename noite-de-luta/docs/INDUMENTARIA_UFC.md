@@ -35,6 +35,8 @@ Os motivos são liso ou sem ornamento equivalente (`v`), escamas (`s`), asa (`a`
 - `Wardrobe.fight_kit` resolve o conjunto para ficha, retrato e palcos sem gravar no atleta. Ajustes de cor, corte, estampa, tinta, tecido, espessura e uniforme de título continuam disponíveis. Oito figuras tinham conjuntos preliminares incorporados a `mundo_real.json`. O resolvedor só desconsidera os conjuntos que ainda coincidam integralmente com as nove posições de `LEGACY` em `ufc_fightwear.gd` e não tenham banco de roupas salvo. Uma alteração em qualquer dessas posições mantém a seleção do jogador.
 - A consulta exige o marcador `vida.real`, exclui o espelho e atletas vinculados a outras organizações. No início, 19 ex-UFC podem exibir a peça de arquivo. Os dois já transferidos seguem as novas organizações. A grafia usada para cruzar a tabela é a da ficha do jogo, como `weili-zhang` e `sean-omalley`.
 
+Desde a 3.73.0, só as 30 peças de coleção usam a tinta da tabela. Nas outras a estampa sai tom sobre tom. O sobrenome e a bandeira aparecem na coxa, com letras próprias do jogo.
+
 ## Verificação
 
 Na pasta do projeto, execute `godot --headless --script res://tools/ufc_fightwear_probe.gd`. A sonda confere os índices e as cores, abre o Editor com o mundo real selecionado, inicia uma carreira e testa controles manuais, campeões, transferências, isolamento do espelho e preservação do estado aleatório da carreira. O teste trabalha apenas com dados.

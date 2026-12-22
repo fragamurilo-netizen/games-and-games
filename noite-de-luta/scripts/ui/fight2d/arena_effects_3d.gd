@@ -68,38 +68,6 @@ static func dress(body: Body3D, r: Rig2D) -> ShaderMaterial:
 	return mat
 
 
-## O motor só emite "hit" quando houve contato geométrico com a pele.
-## Os deslocamentos são medidos no mesmo referencial de _skin_frame.
-static func _pressure(r: Rig2D, events: Array, index: int, lead: float) -> Vector4:
-	if index < 0 or AppSettings.reduce_motion:
-		return Vector4.ZERO
-	for k in range(events.size()-1,-1,-1):
-		var hit: Dictionary = events[k]
-		if hit.kind != "hit" or int(hit.get("side",-1)) != index or not hit.has("local"):
-			continue
-		var pt: Vector2 = hit.local
-		var depth := r.dir * 0.138
-		match String(hit.get("z","")):
-			"head":
-				pt.y += r.torso_length + r.neck_length + Rig2D.R_HEAD
-			"body":
-				pt.y += r.torso_length * 0.55
-			"leg":
-				pt.y -= r.thigh_length * 0.7
-				depth = lead*0.36
-			"calf":
-				pt.y -= r.thigh_length + r.shin_length * 0.5
-				depth = lead*0.36
-			_:
-				continue
-		var power := clampf(float(hit.pw),0.0,1.37)
-		var t := float(hit.t)
-		# Compressão curta seguida por uma recuperação menor em sentido oposto.
-		var response := (1.0-smoothstep(0.007,0.071,t))-0.21*exp(-pow((t-0.078)/0.024,2))
-		return Vector4(pt.x,pt.y,depth,power*response)
-	return Vector4.ZERO
-
-
 ## Mesma resposta regional da vista lateral, sem depender do passe do Rig2D.
 static func edema(r: Rig2D) -> float:
 	var level := AppSettings.damage_scale()
@@ -109,7 +77,7 @@ static func edema(r: Rig2D) -> float:
 	return level*smoothstep(0.037,0.914,r.swelling*smoothstep(0.0,0.43,strain)+0.315*strain)
 
 
-static func skin(mat: ShaderMaterial, r: Rig2D, events: Array, index: int) -> void:
+static func skin(mat: ShaderMaterial, r: Rig2D) -> void:
 	var level := AppSettings.damage_scale()
 	var marks := r.face_marks
 	if marks.x < 0.0:
@@ -117,7 +85,6 @@ static func skin(mat: ShaderMaterial, r: Rig2D, events: Array, index: int) -> vo
 	var leg := r.thigh_dmg if r.calf_dmg+r.thigh_dmg > 0.0 else r.leg_dmg
 	var lead := r.dir if r.lead() == "n" else -r.dir
 	var transfer := r.smear if AppSettings.injuries == 0 else 0.0
-	mat.set_shader_parameter("pressure_at",_pressure(r,events,index,lead))
 	mat.set_shader_parameter("face_marks",marks*level)
 	mat.set_shader_parameter("body_marks",Vector4(r.body_dmg,leg,r.calf_dmg,r.guard_load)*level)
 	var phase := 0.0 if AppSettings.reduce_motion else r.sweat_phase
