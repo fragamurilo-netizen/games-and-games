@@ -1,5 +1,5 @@
 extends RefCounted
-## Banco de rostos dos retratos realistas (3.72). Guarda o índice das pessoas
+## Banco de rostos dos retratos realistas (3.81). Guarda o índice das pessoas
 ## de referência, a malha comum e os campos de deslocamento das medidas.
 ## As imagens ficam em WebP dentro de poucos arquivos e só são abertas, na
 ## thread dos retratos, quando um atleta usa aquela pessoa.

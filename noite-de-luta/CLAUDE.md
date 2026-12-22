@@ -32,7 +32,7 @@ git switch -c claude/cagepulse-continuacao
 cd noite-de-luta
 ```
 
-## Retratos realistas (3.72.0)
+## Retratos realistas (3.81.0)
 
 - O modo Realista sem foto é montado por `scripts/generation/studio_portrait.gd`
   com dois bancos: `face_bank.gd` (rostos numa malha comum) e `body_bank.gd`
@@ -44,6 +44,10 @@ cd noite-de-luta
   valor em `StudioPortrait._measures`. Não volte a deformar a foto no shader.
 - Pessoa ou corpo novo: `tools/retratos_hd/LEIAME.md`. O número das pessoas é
   permanente (`studio_cast` está nos saves).
+- Lutador real: `portrait_likeness.gd` lê `data/world/scan_rostos.json` (só
+  números medidos em fotos, nunca a foto) e fixa malha, doadores, tom, cabelo e
+  barba. No modo Realista ele aparece assim no lugar da silhueta. Corte ou barba
+  trocados na carreira voltam a seguir a ficha. Rosto mexido no editor também.
 - Mudou banco, receita ou shader: suba `Portraits.VERSION`.
 
 ## O que já funciona na 3.11.0

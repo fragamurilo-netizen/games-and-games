@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// Rosto da 3.74. Cada vértice da malha já está no lugar deste atleta; UV é a
+// Rosto da 3.81. Cada vértice da malha já está no lugar deste atleta; UV é a
 // posição na cabeça média, onde olhos, nariz e boca de todos os doadores
 // coincidem. Por isso as partes se misturam sem recorte: a luz larga vem da
 // base e só o detalhe fino (poros, cílios, contorno) vem de cada doador.

@@ -1,6 +1,6 @@
 # Retratos realistas do CagePulse
 
-Desde a 3.72.0 o retrato realista é uma malha 2D com textura de foto. As
+Desde a 3.81.0 o retrato realista é uma malha 2D com textura de foto. As
 imagens ficam em `data/retratos/` e a montagem em
 `scripts/generation/studio_portrait.gd`.
 
@@ -13,15 +13,18 @@ imagens ficam em `data/retratos/` e a montagem em
 - **Pessoas novas, corpos e cinturões**: gerados para o jogo com RealVisXL V5.0
   Lightning (licença CreativeML Open RAIL++-M). São adultos fictícios em roupa
   de luta ou de treino.
-- Nenhuma foto do elenco, do aparelho ou da internet entra neste banco. Atleta
-  real sem foto continua em silhueta, e a foto do aparelho nunca vai para o save.
+- Nenhuma foto do elenco, do aparelho ou da internet entra neste banco. Fotos
+  oficiais serviram só de referência para medir os lutadores reais, e o jogo
+  leva apenas os números (`data/world/scan_rostos.json`). Sem medida, o atleta
+  real sem foto continua em silhueta. A foto do aparelho nunca vai para o save.
 
 ## Ferramentas usadas no preparo
 
 GFPGAN 1.4 (Apache 2.0) e 4xNomosWebPhoto RealPLKSR, de Philip Hofmann
 (CC BY 4.0), ampliaram as bases. MediaPipe (Apache 2.0) marcou rosto e corpo,
 `jonathandinu/face-parsing` separou cabelo, orelhas e pescoço, e o CLIP
-ViT-L/14 (MIT) ajudou a classificar textura de cabelo e aparência. Só rodam no
+ViT-L/14 (MIT) ajudou a classificar textura de cabelo e aparência. ArcFace (InsightFace
+`buffalo_s`, uso de pesquisa) e ResNet18 serviram de juiz da semelhança. Só rodam no
 computador de quem prepara o banco. O APK leva o resultado, sem nenhuma rede.
 
 ## Como refazer o banco
@@ -31,6 +34,7 @@ Os passos estão em `tools/retratos_hd/LEIAME.md`.
 ## Verificação
 
 ```
+godot --headless --script res://tools/portrait_likeness_test.gd
 godot --headless --script res://tools/portrait_cast_probe.gd -- --mundos
 godot --audio-driver Dummy --script res://tools/design_shots.gd -- --runner=studio_portrait_runner --out=/tmp/retratos --lote --pesos
 godot --audio-driver Dummy --script res://tools/design_shots.gd -- --runner=studio_pose_runner --out=/tmp/poses

@@ -1,5 +1,5 @@
 extends RefCounted
-## Retrato realista. Desde a 3.72 o rosto é uma malha com textura de foto: a
+## Retrato realista. Desde a 3.81 o rosto é uma malha com textura de foto: a
 ## pele, os olhos, o nariz e a boca podem vir de pessoas de referência
 ## diferentes (FaceBank) e se encaixam na mesma cabeça média; cabelo e barba são
 ## camadas próprias. O genoma da ficha move os pontos da malha, e o corpo vem
@@ -410,13 +410,21 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var goal := _luma(pigment)
 	var cap := _cap(person, grooming, goal)
 	var beard := _whiskers(person, grooming)
-	# Corte ou barba trocados na carreira voltam a seguir a ficha.
-	if not scan.is_empty():
-		if scan.cap >= 0 and scan.hs == int(grooming.style):
-			cap = scan.cap
-		if scan.beard >= 0 and scan.bd == int(grooming.beard) and beard >= 0:
-			beard = scan.beard
 	var cut: Dictionary = PortraitView.STYLE_P[int(grooming.style)]
+	var bp: Dictionary = FaceGen.BEARD_PARTS[clampi(int(grooming.beard), 0, FaceGen.BEARD_PARTS.size() - 1)]
+	# Corte ou barba trocados na carreira voltam a seguir a ficha. Quando a
+	# ficha não diz qual é, vale o que se viu na foto.
+	if not scan.is_empty():
+		if scan.cap > -2 and not look.has("hs"):
+			cap = scan.cap
+			cut = {}
+		elif scan.cap >= 0 and scan.hs == int(grooming.style):
+			cap = scan.cap
+		if scan.beard > -2 and not look.has("bd") and not fem:
+			beard = scan.beard
+			bp = {}
+		elif scan.beard >= 0 and scan.bd == int(grooming.beard) and beard >= 0:
+			beard = scan.beard
 	# Couro raspado: sombra dos fios na pele, mais forte quanto maior a máquina.
 	var stubble_scalp := 0.0
 	if cap < 0:
@@ -425,7 +433,6 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 			stubble_scalp = 0.05 + 0.10 * float(hash([person, "careca"]) % 100) / 100.0
 	elif int(cut.get("fd", 0)) >= 1:
 		stubble_scalp = 0.20
-	var bp: Dictionary = FaceGen.BEARD_PARTS[clampi(int(grooming.beard), 0, FaceGen.BEARD_PARTS.size() - 1)]
 	var stubble := beard >= 0 and int(bp.get("tx", 1)) == 0
 	var density := clampf(float(grooming.get("beard_dens", 1.0)) * float(bp.get("op", 0.92)), 0.35, 1.0)
 	if stubble:

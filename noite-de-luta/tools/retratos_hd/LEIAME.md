@@ -15,12 +15,35 @@ segmentador multiclasse). Precisa de `torch`, `diffusers`, `transformers`,
 | `1_novos.py` | marca e recorta as pessoas geradas |
 | `2_marcos.py` | alinha, segmenta e mede orelhas e pescoço |
 | `3_camadas.py 0 1` | separa pele limpa, cabelo e barba na cabeça média |
-| `4_molde.py` | malha, 45 medidas, máscaras de região e de relevo |
+| `4_molde.py` | malha, 57 medidas, máscaras de região e de relevo |
 | `5_fichas.py` | aparência, idade, tom e medidas de cabelo e barba |
 | `6_empacota.py` | grava `rostos.json`, `rostos_N.bin` e `molde.bin` |
 | `7_corpos.py` | recorta o corpo, tira a cabeça, mede juntas, cós e pescoço |
 | `9_cintos.py` | recorta os cinturões |
 | `8_empacota_corpos.py` | grava `corpos.json` e `corpos_N.bin` |
+
+## Medir os lutadores reais
+
+O retrato de um lutador real é o banco acima ajustado às medidas dele. As fotos
+são só referência de quem prepara: ficam em `SCAN` (padrão `/opt/scan`), fora do
+repositório, e o jogo recebe apenas números em `data/world/scan_rostos.json`.
+Precisa também de `onnxruntime`, `torchvision` e do modelo de reconhecimento
+`mbf.onnx` (InsightFace `buffalo_s`) em `MODELOS`.
+
+| Passo | O que faz |
+|---|---|
+| `retratos_elenco.gd` (em `tools/`) | escreve `SCAN/elenco.json` com corte, barba e tom da ficha |
+| `10_fotos.py` | lê `SCAN/fotos/<atleta>.png` ou `.jpg`: marcos 3D, alinhamento e máscara |
+| `10_formas.py` | forma de todo o elenco e as 12 medidas extras `scan_1` a `scan_12` |
+| `11_scan.py banco` | miniaturas dos doadores. Refaça se o banco mudar |
+| `11_scan.py mede R M` | medidas, doadores, cabelo, barba e tom de cada atleta |
+| `11_scan.py junta` | grava `scan_rostos.json` |
+
+O `mede` alinha os 478 pontos da foto em 3D, resolve as medidas por mínimos
+quadrados e escolhe os quatro doadores pela semelhança do rosto montado com a
+foto. Cabelo sai da silhueta, da textura e da cor. A barba sai das regiões
+escuras, dosadas pela ficha. Para refazer um atleta:
+`python3 11_scan.py mede 0 1 nome-do-atleta && python3 11_scan.py junta`.
 
 Regras:
 

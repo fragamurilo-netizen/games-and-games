@@ -1,6 +1,6 @@
 class_name PortraitLikeness
 extends RefCounted
-## Semelhança com o lutador real (3.74). `data/world/scan_rostos.json` guarda
+## Semelhança com o lutador real (3.81). `data/world/scan_rostos.json` guarda
 ## só números, medidas tiradas de fotos oficiais usadas como referência: as
 ## pessoas do banco que emprestam pele, olhos, nariz e boca, o quanto cada
 ## medida da malha se desloca, e o cabelo e a barba mais próximos. Nenhuma foto
@@ -63,8 +63,9 @@ static func key_for(f: Fighter, w: GameWorld = null) -> String:
 
 
 ## {parts, values: {medida: valor}, hs, cap, bd, beard, tone, hair, fuzz}.
-## `parts` com -1 e `cap`/`beard` com -2 deixam a escolha para a ficha. `hs` e
-## `bd` são o corte e a barba da ficha em que `cap` e `beard` valem.
+## `parts` com -1 e `cap`/`beard` com -2 deixam a escolha para a ficha, e -1 em
+## `cap`/`beard` é cabeça ou rosto raspado. `hs` e `bd` são o corte e a barba
+## da ficha em que `cap` e `beard` valem.
 static func recipe(key: String) -> Dictionary:
 	if not has(key):
 		return {}
