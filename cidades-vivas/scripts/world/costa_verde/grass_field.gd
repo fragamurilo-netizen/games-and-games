@@ -377,7 +377,7 @@ func _city_tile(key: Vector2i) -> PackedFloat32Array:
 		if kind == "" and terrain and terrain.surface_at(p.x, p.y) == "terra":
 			y = terrain.height(p.x, p.y)
 			# o começo do morro ainda é terra e rua: só onde o relevo já saiu do plano
-			if y > 0.6:
+			if y > 0.3:
 				kind = "morro"
 		if kind == "":
 			continue

@@ -49,6 +49,7 @@ static func add_parts(b: MeshBatch, xf: Transform3D, def: Dictionary, vi: int, f
 
 ## De longe (far) a peça miúda sai, as quinas ficam vivas e os cilindros têm metade dos lados.
 const TINY := 0.13
+const FAR_MAT := {"p": "liso", "a": "#ffffff", "r": 0.75, "v": 0.5}
 
 
 static func _reach(p: Dictionary) -> float:
@@ -94,31 +95,46 @@ static func _part(b: MeshBatch, xf: Transform3D, def: Dictionary, p: Dictionary,
 	var pxf := xf * Transform3D(basis, t)
 	var col := DB.col(p.get("c", "#ffffff"))
 	var m: Variant = resolve_mat(def, p.get("m", "#cccccc"), vi)
+	var mat: Material
+	if not f in ["glass", "emit", "emit_cyl", "copa", "palma", "ref"]:
+		var spec: Dictionary = Mats._resolve(m)
+		if far and not spec.has("e") and spec.get("p", "") != "casca":
+			# De longe todas as peças dividem um material só, com a cor no vértice: um lote por objeto.
+			mat = Mats.surface(FAR_MAT)
+			col *= DB.col(spec.get("a", "#cccccc")).srgb_to_linear()
+		else:
+			mat = Mats.surface(m)
 	match f:
 		"box":
-			b.box(pxf, DB.v3(p.get("s", [1, 1, 1])), Mats.surface(m), col)
+			b.box(pxf, DB.v3(p.get("s", [1, 1, 1])), mat, col)
 		"rbox":
 			if far:
-				b.box(pxf, DB.v3(p.get("s", [1, 1, 1])), Mats.surface(m), col)
+				b.box(pxf, DB.v3(p.get("s", [1, 1, 1])), mat, col)
 			else:
-				b.rbox(pxf, DB.v3(p.get("s", [1, 1, 1])), float(p.get("r", 0.03)), Mats.surface(m), col, int(p.get("seg", 2)))
+				b.rbox(pxf, DB.v3(p.get("s", [1, 1, 1])), float(p.get("r", 0.03)), mat, col, int(p.get("seg", 2)))
 		"cyl":
-			b.cyl(pxf, float(p.get("r", 0.1)), float(p.get("r2", p.get("r", 0.1))), float(p.get("h", 1.0)), Mats.surface(m), col, _seg(p, "seg", 14, far))
+			b.cyl(pxf, float(p.get("r", 0.1)), float(p.get("r2", p.get("r", 0.1))), float(p.get("h", 1.0)), mat, col, _seg(p, "seg", 14, far))
 		"sph":
 			var rr := DB.v3(p.get("s", [0.2, 0.2, 0.2]))
-			b.sphere(pxf, rr, Mats.surface(m), col, _seg(p, "anel", 8, far), _seg(p, "seg", 14, far), float(p.get("y0", -1.0)), float(p.get("y1", 1.0)), bool(p.get("dentro", false)))
+			b.sphere(pxf, rr, mat, col, _seg(p, "anel", 8, far), _seg(p, "seg", 14, far), float(p.get("y0", -1.0)), float(p.get("y1", 1.0)), bool(p.get("dentro", false)))
 		"prisma":
 			# perfil [x, z] que afina para cima: "topo" = quanto sobra da largura e do fundo no alto
 			var top: Array = p.get("topo", [1.0, 1.0])
-			b.taper(pxf, _points(p.get("poly", [])), Vector2(top[0], top[1]), float(p.get("h", 1.0)), Mats.surface(m), col)
+			b.taper(pxf, _points(p.get("poly", [])), Vector2(top[0], top[1]), float(p.get("h", 1.0)), mat, col)
 		"txt":
 			# letras de verdade, viradas para +z; "alt" = altura da letra em metros
-			_text(b, pxf, p, Mats.surface(m))
+			_text(b, pxf, p, mat)
 		"pedra":
 			var rng := RandomNumberGenerator.new()
 			rng.seed = int(p.get("semente", 5))
 			var stone := MeshBatch.new()
-			TreeMesh.rock(stone, Mats.surface(m), Vector3.ZERO, DB.v3(p.get("s", [0.2, 0.2, 0.2])), rng, 4 if far else 6, 6 if far else 9)
+			TreeMesh.rock(stone, mat, Vector3.ZERO, DB.v3(p.get("s", [0.2, 0.2, 0.2])), rng, 4 if far else 6, 6 if far else 9)
+			# TreeMesh.rock guarda o musgo na cor do vértice, que aqui é tinta
+			for part: Dictionary in stone._surfs.values():
+				var tint := PackedColorArray()
+				tint.resize((part["c"] as PackedColorArray).size())
+				tint.fill(col)
+				part["c"] = tint
 			b.append_mesh(pxf, stone.commit())
 		"glass":
 			b.box(pxf, DB.v3(p.get("s", [1, 1, 0.02])), Mats.glass(DB.col(p.get("tint", "#8fb6c4")), float(p.get("op", 0.35))), col)
@@ -127,7 +143,7 @@ static func _part(b: MeshBatch, xf: Transform3D, def: Dictionary, p: Dictionary,
 		"emit_cyl":
 			b.cyl(pxf, float(p.get("r", 0.1)), float(p.get("r2", p.get("r", 0.1))), float(p.get("h", 0.05)), Mats.emissive(DB.col(p.get("cor", "#fff1d6")), float(p.get("e", 3.0))), col)
 		"ext":
-			b.extrude(pxf, _points(p.get("poly", [])), float(p.get("d", 0.1)), Mats.surface(m), col, 0.0 if far else float(p.get("bevel", 0.0)))
+			b.extrude(pxf, _points(p.get("poly", [])), float(p.get("d", 0.1)), mat, col, 0.0 if far else float(p.get("bevel", 0.0)))
 		"tube":
 			var pts := PackedVector3Array()
 			var rs := PackedFloat32Array()
@@ -137,7 +153,7 @@ static func _part(b: MeshBatch, xf: Transform3D, def: Dictionary, p: Dictionary,
 				rs.append(float(q))
 			while rs.size() < pts.size():
 				rs.append(rs[rs.size() - 1] if rs.size() > 0 else 0.05)
-			b.tube(pts, rs, Mats.surface(m), col, _seg(p, "seg", 10, far))
+			b.tube(pts, rs, mat, col, _seg(p, "seg", 10, far))
 		"copa":
 			_canopy(b, pxf, p, far)
 		"palma":
