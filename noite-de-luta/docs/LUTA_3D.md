@@ -20,6 +20,8 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 | Chutes gravados: perna, pé de apoio e mira | `kick_layer_3d.gd` (o trecho e o tronco saem de `Capture.kick`) |
 | Últimos centímetros da canela e da luva | `shin_contact.gd`, `strike_contact_3d.gd` |
 | Corpo solto no nocaute e no knockdown | `loose_body_3d.gd` |
+| Chão: encaixe, postura, golpes, aperto | `mat_3d.gd`, com as fichas em `mat_positions.gd` e `mat_fins.gd` |
+| Levantada gravada de quem estava de costas | `rise_3d.gd` |
 | Entrada: passada, corredor, câmeras | `gait_3d.gd`, `walk_set_3d.gd`, `walkout.gd` |
 | Malha, medidas do corpo, rosto medido | `human_3d.gd`, `human_fit.gd`, `human_scan.gd` |
 | Pele, cabelo, roupa, luva | `human_dress.gd`, `human_locks.gd`, `human_*.gdshader` |
@@ -38,6 +40,21 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
   continuam com a velocidade que o corpo tinha.
 - Para ver um golpe raro: `footwork_3d_probe.gd -- --golpes=chute_alto:head --fotos=4,6,6 --tira=a.png` (com tela).
   `--out=` grava os pontos por quadro. `tools/captura/comparar.py` compara com a gravação.
+
+## Como o chão funciona
+
+- A transmissão 2D diz a posição, quem está por cima e o lance. `FightView3D._floor` (`mat_3d.gd`) monta os dois
+  corpos por cima disso e devolve os 17 pontos do corpo solto, mais a inclinação da bacia e do peito e a abertura
+  das mãos. Tudo vai para `Capture.tape`, então a reprise repete o mesmo quadro.
+- As fichas usam o quadro do par, em U: X do quadril à cabeça de quem está por baixo, Y para cima, Z à esquerda dele.
+  Mão e pé podem mirar um ponto da lona ou uma parte do corpo (`["F.che", ...]` do outro, `["M.wr0", ...]` do
+  próprio). O encaixe sai certo para corpos de tamanhos diferentes.
+- `by` diz quem troca para aquela postura, `hit` de onde saem os golpes e `hold` quanto ela dura (a ponte cai logo).
+- Finalização: `pre` é a entrada, `lock` o encaixe, `pull` o que muda no aperto e `tap` onde a mão bate. A chave é o
+  nome da cena de `sub_scenes.gd`; `frontal` atende quem pegou o pescoço na defesa da queda.
+- Para conferir: `mat_sheet.gd -- --pos=guarda --postura=0,1`, `--lance=soco`, `--passa=meia` e
+  `--fin=triangulo:b:guarda` (com tela). Com a luta inteira: `fight_strip.gd -- --3d --case=fins --subs=mata_leao:t:costas:fim`.
+- Queda e levantada continuam nos caminhos delas; `Mat.over` mistura a passagem e `Mat.brake` segura os saltos.
 
 ## Cuidados
 
