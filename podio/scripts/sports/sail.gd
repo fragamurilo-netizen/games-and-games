@@ -288,7 +288,7 @@ func _tick(dt: float) -> void:
 				else:
 					r["z"] = 0.5
 	elif g0 < 0.0 and int(floorf(g0)) != int(floorf(gun)) and gun > -4.0:
-		Sfx.play("ui_move", 0.7)
+		Sfx.play("bipe", 0.6)
 	_gusts(dt)
 	for i in run.size():
 		if i == me:
