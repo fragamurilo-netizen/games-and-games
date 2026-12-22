@@ -1,5 +1,18 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 190 de 22/12/2026 — CagePulse MMA 3.76.0 (versionCode 223) — Organizações completas, entrada e saída do UFC, crescimento e queda
+
+- **Organizações.** `Houses` (`scripts/systems/houses.gd`) dá às casas do Mundo real fora do UFC contrato por número de lutas (`Fighter.vida.casa`), elenco com alvo por categoria, ranking próprio, cinturão linear e interino, reinados, histórico, mercado e calendário. ONE e PFL continuam em `Leagues` e ganham linhagem e movimentações. As regras por casa ficam em `data/world/casas.json`: nível 1 (KSW, OKTAGON, ACA, RIZIN) só libera no fim do contrato, nível 2 é vitrine com saída para o UFC, nível 3 é casa pequena sem exclusividade. O estado mora em `w.leagues.houses`. Fora do Mundo real nada muda (`Houses.active`).
+- **Campeões de verdade.** `data/world/cinturoes_ligas.json` guarda a linhagem conferida em dezembro de 2026 e `tools/cinturoes_ligas.py aplicar` passa campeões e interinos para `elenco_regional.json`. No primeiro dia, quem é de uma casa começa nela: ONE e PFL não contratam atletas das outras na abertura.
+- **Cinturão vago.** Os três primeiros da fila esperam a disputa, uma luta da ponta já marcada pode passar a valer o cinturão e, sem dois nomes prontos, a casa contrata alguém embalado da região (`_with_outsider`). Campeão sem defender por muito tempo perde o posto (`STRIP`) e campeão machucado abre interino.
+- **UFC.** O campeão de vitrine é chamado por sorteio a cada defesa (`PIPE`). O Contender Series contrata perto do ritmo real. Renovação e dispensa olham sequência, idade, interrupções e ranking. Quem sai vai para uma casa de verdade, e a origem e o destino aparecem em Movimentações.
+- **Carreira.** `Development`: crescimento por idade (`GROWTH`), força e velocidade caem mais depois dos 35 e mais cedo nos pesos leves, técnica cai por último. Aposentadoria mais rara para quem tem contrato.
+- **Telas.** `house_book.gd` monta campeões, ranking, linhagem, atletas e chegadas e saídas na página de cada organização, com as cores do site dela. Cinturões mostra os campeões das outras organizações.
+- **Números.** NUMEROS
+- **Saves.** Carreira do Mundo real em andamento abre as casas na primeira semana: quem já está numa delas recebe contrato e o campeão continental assina com a casa do cinturão. Os 12 saves de `tests/saves` abrem.
+- **Ferramentas.** `tools/organizacoes_probe.gd -- --anos=N` imprime o livro de cada casa, as entradas e saídas e as vitórias por idade. `tools/casas_test.gd` entrou no CI. Referência de 26 semanas regravada, porque a curva de idade muda o mundo de propósito.
+- Sem teste em aparelho Android físico.
+
 ## Rodada 185 de 21/12/2026 — CagePulse MMA 3.67.0 (versionCode 214) — Os dados de todos os atletas reais
 
 - **Históricos.** `data/world/carreiras.json` traz a carreira inteira de 2.133 atletas reais (38.123 lutas), do UFC e das outras ligas, com data, adversário, golpe, round, tempo e evento. `RealBouts.career` abre só a lista pedida. As lutas reais passaram de 43% para 97% dos cartéis (UFC de 41% para 99%, ACA de 8% para 91%). `fit_record`: no UFC vale o cartel publicado no site quando ele cobre a lista inteira. Em 42 atletas a lista passa do site (estreante com o cartel só do UFC, luta recente fora da ficha) e vale a soma das lutas. `ufc_start_probe` confere as duas situações. Nas outras ligas vale a lista. Os 10.097 elos entre atletas do elenco contam a mesma noite nos dois lados.

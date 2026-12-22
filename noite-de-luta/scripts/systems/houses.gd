@@ -34,8 +34,8 @@ const STRIP := {1: 82, 2: 62, 3: 90}
 const OUT_WEEKS := 18
 ## O quanto o UFC corre atrás do campeão de cada vitrine: LFA e Cage Warriors perdem quase todos em
 ## duas ou três defesas.
-const PIPE := {"lfa": 0.6, "cw": 0.5, "cffc": 0.5, "fury": 0.5, "jungle": 0.35, "shooto": 0.35, "lux": 0.35, "uaew": 0.3, "eternal": 0.3,
-	"ares": 0.25, "brave": 0.25, "roadfc": 0.2, "fen": 0.2, "efc": 0.2, "deep": 0.2}
+const PIPE := {"lfa": 0.4, "cw": 0.3, "cffc": 0.35, "fury": 0.35, "jungle": 0.25, "shooto": 0.25, "lux": 0.25, "uaew": 0.2, "eternal": 0.2,
+	"ares": 0.2, "brave": 0.2, "roadfc": 0.15, "fen": 0.15, "efc": 0.15, "deep": 0.15}
 const HIST_KEEP := 16
 ## Quanto do alvo de cada elenco as casas menores já têm no primeiro dia.
 const FILL := 0.8
@@ -307,7 +307,7 @@ static func holds_belt(w: GameWorld, f: Fighter) -> bool:
 static func called_up(w: GameWorld, f: Fighter) -> bool:
 	var code := RealOrgs.roster_code(w, f)
 	var r := reign_of(w, code, f.division)
-	return _roll(w, [f.id, code, int(r.get("s", 0)), int(r.get("d", 0)), "chamado"]) < float(PIPE.get(code, 0.2 if level_of(code) == 3 else 0.35))
+	return _roll(w, [f.id, code, int(r.get("s", 0)), int(r.get("d", 0)), "chamado"]) < float(PIPE.get(code, 0.15 if level_of(code) == 3 else 0.25))
 
 
 static func reign_of(w: GameWorld, code: String, div: String, is_interim := false) -> Dictionary:

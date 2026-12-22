@@ -108,7 +108,9 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	var intensity := Camp.intensity_for(f) if w.is_user_fighter(f) else 1
 	var focus: Dictionary = (FOCUS.get(String(f.training.get("focus", "equilibrado")), FOCUS["equilibrado"]) as Dictionary)["w"]
 	# 3.65: quem está longe do teto não dispara mais. O caminho dos 20 aos 29 leva os nove anos.
-	var gap := clampf((f.potential - f.level()) / 14.0, 0.0, 1.5)
+	# Os últimos pontos até o teto mantêm o passo antigo: sem isso a elite envelhecia sem reposição.
+	var left := f.potential - f.level()
+	var gap := clampf(maxf(left / 14.0, minf(left / 8.0, 0.4)), 0.0, 1.5)
 	var base: float = 0.13 * growth_k(age) * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
 	# O ritmo de aprendizado varia com a experiência no cage. Evita disparar
 	# a nota de um novato sem competir ou após um longo afastamento.

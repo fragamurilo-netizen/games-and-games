@@ -21,6 +21,21 @@ static func _name(value: String, color: Color, px: int) -> Label:
 	return l
 
 
+## Em página escura o recorte ganha um fundo próprio: a silhueta preta de quem está sem foto sumia.
+static func _face(w: GameWorld, f: Fighter, px: int, ink: Color) -> Control:
+	var cut := FightKit.cutout(w, f, px)
+	if ink.get_luminance() < 0.5:
+		return cut
+	var back := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(ink, 0.14)
+	back.add_theme_stylebox_override("panel", box)
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(cut)
+	return back
+
+
 static func _line(ink: Color) -> Control:
 	var line := ColorRect.new()
 	line.color = Color(ink, 0.12)
@@ -141,7 +156,7 @@ static func _holder(w: GameWorld, code: String, div: String, f: Fighter, is_inte
 	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var next := booked(w, code, div)
 	if f != null:
-		row.add_child(FightKit.cutout(w, f, 84))
+		row.add_child(_face(w, f, 84, ink))
 		copy.add_child(_name(f.display_name(), ink, 27))
 		copy.add_child(_text(reign_line(w, code, div, is_interim), Color(ink, 0.72), 20))
 	else:
@@ -173,7 +188,7 @@ static func ranking(w: GameWorld, code: String, div: String, ink: Color, accent:
 		num.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(num)
-		row.add_child(FightKit.cutout(w, f, 76))
+		row.add_child(_face(w, f, 76, ink))
 		var copy := UIKit.vbox(3)
 		copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -206,7 +221,7 @@ static func athlete(w: GameWorld, f: Fighter, line: String, place: String, ink: 
 		num.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(num)
-	row.add_child(FightKit.cutout(w, f, 84))
+	row.add_child(_face(w, f, 84, ink))
 	var copy := UIKit.vbox(3)
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
