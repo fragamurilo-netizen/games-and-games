@@ -1,5 +1,19 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 197 de 22/12/2026 — CagePulse MMA 3.79.0 (versionCode 226) — Luta 2D com física de impacto, dano e sangue
+
+Pedido do dono: "Melhore AINDA mais as lutas, gráficos, etc... a meta é algo proximo do UFC Undisputed 3, estude profundamente", com golpes, dano, sangue, física e animações. Esta rodada é só a luta 2D, sobre a 3.73.0. A 3D (3.78.0) e o motor (3.75.0) seguem em frentes próprias. O que não está na lista abaixo não mudou: regras, resultados, saves e retratos são os mesmos.
+
+- **Reação física.** `HitReaction` soma à pose um corpo de molas por atleta. O golpe chega primeiro na parte atingida e passa para as outras com atraso: cabeça, coluna, tronco, guarda e pernas. Golpe em sequência acumula, bloqueio empurra a guarda e a pele do rosto se desloca no contato. Fica fora da vista 3D, do replay (que repete a pose gravada) e de "reduzir movimento".
+- **Passada do soco.** O quadril de quem batia descia até 1,2 U porque os pés ficavam parados. Agora o pé da frente avança e o de trás vem junto (`Rig2D.lunge`, `step_feet`).
+- **Queda pelo lugar do golpe.** O "kd" aceita `z` "body" (dobra e vai ao joelho com a mão nas costelas) e "leg"/"legs" (a perna cede). Sem `z` é o knockdown na cabeça de antes. O motor ainda não manda esse campo, a frente da simulação vai mandar. O nocaute sai do corpo como o golpe deixou (`_keep_yield`), sem voltar à guarda antes de cair.
+- **Dano.** `BodyWear` guarda vergões por zona, lado e força. Aparecem vermelhos e escurecem com o tempo.
+- **Sangue.** Desce do rosto para pescoço, peito e calção, respinga em quem bate e fica na luva. O córner limpa a pele entre os rounds, o calção continua manchado. A lona guarda até 72 manchas numa malha só.
+- **Imagem.** Pele menos plástica, contraluz menor, plateia mais escura e sem cor. Rastro do golpe com a cor do membro e zoom de impacto proporcional à força.
+- **Desempenho.** No servidor, sem placa de vídeo, a troca de golpes ficou entre 69,6 e 81,6 ms por quadro contra 69,7 e 77,8 ms na 3.73.0 (qualidade 0 e 2), com 7% menos chamadas de desenho. Uma medição por caso.
+- **Conferir:** `tools/hit_reaction_probe.gd` (nova, também no CI) e `tools/fight_strip.gd` com `--case=castigo`, `kd_corpo` ou `kd_perna` e `--sangue=0..1`.
+- **Verificação.** Passaram localmente as 39 provas da luta, a nova e as de transmissão, replay, intervalo, interrupção, boxe e sala de combate. A `impact_probe` lê agora a quantidade de gotas e o limite de manchas do próprio jogo, porque os dois aumentaram. Sem teste em aparelho Android físico. `Portraits.VERSION` 93.
+
 ## Rodada 191 de 21/12/2026 — CagePulse MMA 3.73.0 (versionCode 220) — Atletas fiéis nas três vistas e a luta 3D nova
 
 Pedido do dono: juntar a 3.70.0 com os atletas "ainda mais fiéis, com rostos, corpos, calções reais", refletidos no corpo da ficha, no boneco 2D e no 3D, com altura, peso, envergadura, cabelo e barba. "Desenvolva tecnologia pra isso". Inclui a 3.70.0 (Rodada 188, abaixo) e a frente da luta 3D nova (`claude/project-thread-gkazk2`): corpo humano em malha única, arena, torcida, entradas e música.
