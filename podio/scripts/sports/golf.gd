@@ -48,8 +48,8 @@ func _setup() -> void:
 	intro_len = 5.0
 	hype_base = 0.08
 	Stage.sky(self, "dia", 40.0)
-	Stage.ground(self, "mato", Vector2(1600, 1600), Vector3(200, 0, 0), {"col": Color("#4f8f45"), "col2": Color("#478540")})
-	Stage.hills(self, 760, 90, Color("#6d9a62"))
+	Stage.ground(self, "mato", Vector2(1600, 1600), Vector3(200, 0, 0), {"col": Color("#4d7f44"), "col2": Color("#45753d")})
+	Stage.hills(self, 760, 90, Color("#68905e"))
 	ball = Gear.ball("golfe", 1.6)
 	add_child(ball)
 	trail = Trail.new(0.10, Color(1, 1, 1, 0.75), 40)
@@ -86,12 +86,12 @@ func _load_hole(n: int) -> void:
 	for f: Array in H["fw"]:
 		var p := _blob(f[0], f[1], f[2], f[3], n + 1)
 		polys.append(["fairway", p])
-		Stage.patch(root, "grama", p, 0.03 + 0.012 * polys.size(), {"col": Color("#6cb854"), "col2": Color("#63ad4d")})
+		Stage.patch(root, "grama", p, 0.03 + 0.012 * polys.size(), {"col": Color("#62a04f"), "col2": Color("#5a9649")})
 	var col := _blob(L, off, 19, 16, n + 4)
 	polys.append(["fairway", col])
-	Stage.patch(root, "grama", col, 0.075, {"col": Color("#6cb854"), "col2": Color("#63ad4d")})
+	Stage.patch(root, "grama", col, 0.075, {"col": Color("#62a04f"), "col2": Color("#5a9649")})
 	greens = _blob(L, off, 14.5, 12, n + 4)
-	Stage.patch(root, "grama", greens, 0.10, {"col": Color("#8fd873"), "col2": Color("#86cf6b")})
+	Stage.patch(root, "grama", greens, 0.10, {"col": Color("#7dbb68"), "col2": Color("#75b261")})
 	for w: Array in H["agua"]:
 		var p := _blob(w[0], w[1], w[2], w[3], n + 7)
 		polys.append(["agua", p])
