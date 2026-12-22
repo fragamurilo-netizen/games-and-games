@@ -8,11 +8,15 @@ const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 static func prepare(pair: Array) -> int:
 	for i in pair.size():
 		var motion: Motion = pair[i].motion
-		if maxf(motion.contact, motion.travel) <= 0.001 or not (motion.landed or motion.blocked):
-			continue
-		if motion.part not in ["a","l","k"] or pair[i].grapple:
+		if maxf(motion.contact, motion.travel) <= 0.001 or motion.part not in ["a","l","k"] or pair[i].grapple:
 			continue
 		var surface := {}
+		if not (motion.landed or motion.blocked):
+			if motion.part == "a":
+				pair[i].past = surface
+				pair[1-i].receive = surface
+				return 1-i
+			continue
 		pair[i].aim = surface
 		pair[1-i].receive = surface
 		return 1-i
@@ -77,6 +81,36 @@ static func lunge(r: Rig2D, pair: Dictionary, shoulder: Vector3) -> Vector3:
 	var flat := sqrt(maxf(0.0, reach * reach - line.y * line.y))
 	var lack := clampf(absf(line.x) - sqrt(maxf(0.0, flat * flat - line.z * line.z)), 0.0, 1.15 * u)
 	return Vector3(signf(line.x) * lack * m.travel, 0.0, 0.0)
+
+
+## O soco que errou passa rente: a luva e o antebraço contornam a cabeça que saiu da linha.
+static func pass_by(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> void:
+	var m: Motion = pair.motion
+	var surface: Dictionary = pair.past
+	if m.part != "a" or side != m.strike_side or not surface.has("head"):
+		return
+	var u := m.u
+	var hand := r.hand_near if side == "n" else r.hand_far
+	var glove := 0.463 * (1.0-0.093*clampf(hand.z,0.0,1.0)) * clampf(r.hand_size,0.93,1.12)*u
+	var head: Vector3 = surface.head
+	var room := 0.56 * float(pair.foe_u)
+	var elbow: Vector3 = chain[1]
+	var wrist: Vector3 = chain[2]
+	var line := elbow.direction_to(wrist)
+	var close := Geometry3D.get_closest_point_to_segment(head, elbow, wrist + line * glove)
+	var gap := close - head
+	if gap.length() >= room:
+		return
+	# Abre para o lado em que o braço já passava, sem esticar nem encolher o soco.
+	var out := gap.slide(line)
+	if out.length() < 0.04 * u:
+		out = (Vector3.BACK if side == "n" else Vector3.FORWARD).slide(line)
+	var goal := wrist + out.normalized() * (room - gap.length()) * 1.12
+	var a := r.upper_arm*u*r.reach_k
+	var b := r.forearm*u*r.reach_k
+	var locked := Motion.solve(chain[0], elbow, goal, elbow - (chain[0] as Vector3).lerp(wrist, 0.5), a, b, 0.1, 1.0)
+	chain[1] = locked[0]
+	chain[2] = locked[1]
 
 
 ## O comprimento do antebraço inclui provisoriamente o acolchoamento

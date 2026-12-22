@@ -12,6 +12,7 @@ var arrivals := 0
 var positions := 0
 var steps := 0
 var drift := 0.0
+var slid := 0.0
 var old: Array = []
 
 
@@ -38,10 +39,11 @@ func _measure(cue: Dictionary) -> void:
 	var kick := String(cue.code).ends_with("l")
 	# O lado que gira é diferente no jab e no gancho da frente.
 	var leg := (guard if kick else (actor.rear() if cue.k=="jab" else attack))+"l"
-	var ankle: Vector2 = j[leg+"_an"]
-	var tip: Vector2 = j[leg+"_toe"]
-	var pin := float(actor.feet[leg])
-	var support := float(actor.feet_up[leg])<0.003 and float(actor._free_w[leg])<0.006 and ankle.y>-0.27 and tip.y>-0.038
+	# O pé de apoio é o que está na tela: a bola do pé do corpo 3D, enquanto ninguém o tira da lona.
+	var side := 0 if (leg == "nl") == (actor.dir > 0.0) else 1
+	var ball: Vector3 = f.body.skel.get_bone_pose_position(Human3D.B_BALL + side)
+	var pin := Vector2(ball.x, ball.z)
+	var support: bool = arena._capture.resting(0, 1 if leg.begins_with(actor.lead()) else 0) and float(actor.feet_up[leg])<0.003 and float(actor._free_w[leg])<0.006 and ball.y<0.35
 	var room := Vector2((glove2-j.head).length(),glove3.distance_to(head))/unit
 	if phase>=-0.212 and phase<=0.257:
 		var exposure := Vector2(maxf(0.0,room.x-0.79),maxf(0.0,room.y-1.029))
@@ -51,9 +53,12 @@ func _measure(cue: Dictionary) -> void:
 			arrivals += 1
 			print("%-16s distância da guarda = %s" % [cue.k,room.snappedf(0.01)])
 	if not old.is_empty():
-		if support and old[3] and absf(old[2]-pin)<0.0001:
+		if support and old[3]:
 			steps += 1
-			drift = maxf(drift,absf(tip.x-float(old[4]))/unit)
+			drift = maxf(drift,pin.distance_to(old[2])/unit)
+			slid += pin.distance_to(old[2])/unit
+			if "--detail" in OS.get_cmdline_user_args() and pin.distance_to(old[2]) > 0.02:
+				print("PIS ",cue.k," p=",snappedf(cue.p,0.001)," ",leg," ",(pin-Vector2(old[2])).snappedf(0.001)," firme=",snappedf(arena._capture._firm[0],0.01))
 		if not kick:
 			var move := Vector2(shot2.distance_to(old[0]),shot3.distance_to(old[1]))/unit
 			if phase<=0.008:
@@ -62,7 +67,7 @@ func _measure(cue: Dictionary) -> void:
 				return_peak = return_peak.max(move)
 			if "--detail" in OS.get_cmdline_user_args():
 				print(cue.k," ",snappedf(cue.p,0.01)," Δ=",move.snappedf(0.01)," punho=",Vector2((shot2-j.head)/unit).snappedf(0.01)," 3D=",((shot3-head)/unit).snappedf(0.01))
-	old = [shot2,shot3,pin,support,tip.x]
+	old = [shot2,shot3,pin,support]
 	positions += 1
 
 
@@ -165,10 +170,10 @@ func _run() -> void:
 	# permitir que a mão avance uma cabeça inteira entre quadros.
 	_check(launch_peak.x<0.865 and launch_peak.y<0.95,"Salto na extensão da luva")
 	_check(return_peak.x<0.76 and return_peak.y<0.85,"Salto ao soltar o contato")
-	_check(steps>=32 and drift<0.012,"Deslizamento do apoio no giro")
+	_check(steps>=32 and slid/maxi(1,steps)<0.011 and drift<0.09,"Deslizamento do apoio no giro")
 	_check(guard_frames>=36 and guard_gap.x<0.016*guard_frames and guard_gap.y<0.013*guard_frames,"Mão livre longe da guarda")
 	print("Pico na volta ",return_peak.snappedf(0.001))
-	print("quadros=%d contatos=%d guarda=%s pico=%s apoios=%d deslizamento=%.6f falhas=%d" % [positions,arrivals,(guard_gap/maxi(1,guard_frames)).snappedf(0.0001),launch_peak.snappedf(0.0001),steps,drift,errors])
+	print("quadros=%d contatos=%d guarda=%s pico=%s apoios=%d deslizamento=%.4f médio=%.4f falhas=%d" % [positions,arrivals,(guard_gap/maxi(1,guard_frames)).snappedf(0.0001),launch_peak.snappedf(0.0001),steps,drift,slid/maxi(1,steps),errors])
 	stage.free()
 	arena.free()
 	quit(1 if errors else 0)
