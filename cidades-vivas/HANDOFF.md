@@ -750,6 +750,25 @@ Terceira etapa (22/12, mesma branch, PR 255): lugares grandes e cidade com lógi
   depois de um cruzamento em 3110,-1790: degrau de 0,9 m em 8 m na entrada da ponte). Falta suavizar
   a rampa quando a ponte começa colada no cruzamento. `physics_test` falha também na main (não é do mapa).
 
+- Fim do dia 22/12 (Murilo pediu para encerrar e seguir depois):
+  - Estrada do Capim-Santo estava 745 m acima do chão: o perfil das rodovias agora usa só o trecho
+    dentro do recorte (túneis caíram de 64 km para 3,7 km).
+  - Arquibancada da reta oposta do autódromo recuada para (0,-262) local, 25 m do eixo (o fio dos
+    carros, PR 264, achou ela fechando a pista; conferir com `--tool=corrida_test --so=mapa`).
+  - Praças: `cityplan.spot(max_relief=4)` evita ladeira e `level_plazas()` nivela num plano de
+    até 3% (12 niveladas). O desenho de dentro das praças é do fio "Refazer os parques e praças"
+    (`praca_render.gd`); este fio só decide lugar e tamanho.
+  - `revestimentos_test` e `natureza_test` (das texturas) estavam com pontos do mapa antigo:
+    o de revestimentos agora procura calçada perto do centro de 5 bairros; o de natureza exige
+    mata, pasto, mangue e areia (o recorte não tem amazônia, cerrado, cana nem restinga). Os dois
+    passam. drive_test do último bake não terminou (interrompido no encerramento): rodar de novo.
+  - Texturas do PC: o branch `claude/cv-costa-capricho` (a33fc69c) foi enviado ao GitHub em
+    22/12 com o aval do Murilo; o fio das texturas decide o que entra (a PR 273 também refez ruas
+    e calçadas). O commit 4b24bc35 (autódromo etc. no mapa antigo) não deve entrar.
+  - Campo: o recorte tem pouco pasto (quase tudo mata/eucalipto na serra) e só ~10 sítios.
+    Próximo passo: fazendas e cidadezinhas no norte do recorte, restinga atrás das praias de fora
+    da cidade, lagoa e cachoeira com nome dentro do recorte (hoje só fora), depois trilhas.
+
 Falta (em ordem): bairros com cara própria (mais nuance por estilo); orla e praias; campo com
 fazendas e cidadezinhas; trilhas, cachoeiras, rios e lagos (o bake já planta 353 trilhas e 38
 cachoeiras: conferir nas fotos); viadutos em cruzamentos de avenida. Sem pesar mais.

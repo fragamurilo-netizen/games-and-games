@@ -57,16 +57,17 @@ func _ready() -> void:
 	get_tree().quit(1 if failures else 0)
 
 
-## Um ponto dentro da calçada em cada cidade. Verifica a geometria gerada
-## e o material que o atlas escolhe naquele ponto com o filtro bilinear.
+## Uma calçada em cada bairro de referência. Os pontos não são fixos (o mapa recortado é gerado
+## de novo a cada etapa): o teste procura, em volta do centro do bairro, um ponto de calçada nas
+## ruas e avenidas e confere a geometria e o material que o atlas escolhe ali com o filtro bilinear.
 func _streets(world: CostaVerde, grid: Vector4) -> void:
 	const Fixtures := preload("res://tools/estradas_test.gd")
 	const PLACES := {
-		Vector2(873.3, -946.5): "roseta",
-		Vector2(4408.0, -11717.1): "faixas",
-		Vector2(-6674.7, -8385.7): "basalto",
-		Vector2(-2848.9, -31786.0): "espinha",
-		Vector2(104.5, -22232.3): "portico",
+		"Centro Velho": "roseta",
+		"Orla da Aurora": "ondas",
+		"Jardim Marapé": "tijoleira",
+		"Distrito Naval": "oficina",
+		"Morro do Farol": "reparos",
 	}
 	var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/revestimentos.json"))
 	var raw := FileAccess.get_file_as_bytes("res://data/world/revestimentos.dat")
@@ -76,16 +77,63 @@ func _streets(world: CostaVerde, grid: Vector4) -> void:
 	var size := Vector2(width, height)
 	world.veg.load_defs()
 	WorldCell.prepare_services(world.data)
-	for spot: Vector2 in PLACES:
-		var key := CostaVerde.cell_of(Vector3(spot.x, 0.0, spot.y))
-		var cell := WorldCell.build(world.data, world.veg, key.x, key.y)
-		var layers := Fixtures._layers_at(cell.roads, spot)
-		_check(layers.has(20), "calçada em %s, classes %s" % [spot, layers])
-		var q := (spot + Vector2(grid.x, grid.y)) * Vector2(grid.z, grid.w) * size - Vector2(0.5, 0.5)
-		var found := true
-		for x in [floori(q.x), ceili(q.x)]:
-			for y in [floori(q.y), ceili(q.y)]:
-				var index: int = 4 * ((y + height) * width + x)
-				var weight := maxi(bytes[index], maxi(bytes[index + 1], bytes[index + 2]))
-				found = found and weight > 0 and profiles["padroes"][bytes[index + 3]] == PLACES[spot]
-		_check(found, "%s no passeio em %s" % [PLACES[spot], spot])
+	var centers := {}
+	for d: Dictionary in world.data.districts:
+		centers[String(d["nome"])] = Vector2(float(d["c"][0]), float(d["c"][1]))
+	for name: String in PLACES:
+		if not centers.has(name):
+			_check(false, "bairro %s não está no mapa" % name)
+			continue
+		var want: String = PLACES[name]
+		var home := CostaVerde.cell_of(Vector3(centers[name].x, 0.0, centers[name].y))
+		var hit := Vector2.INF
+		var sidewalk := false
+		for ring in 3:
+			for dz in range(-ring, ring + 1):
+				for dx in range(-ring, ring + 1):
+					if hit != Vector2.INF or maxi(absi(dx), absi(dz)) != ring:
+						continue
+					var key := Vector2i(home.x + dx, home.y + dz)
+					var cell := WorldCell.build(world.data, world.veg, key.x, key.y)
+					var rect := Rect2(cell.ox, cell.oz, WorldCell.CELL, WorldCell.CELL)
+					for rd: Dictionary in world.data.roads_in_cell(key.x, key.y):
+						var cls := int(rd["cls"])
+						if hit != Vector2.INF or not (cls == WorldData.RUA or cls == WorldData.AVENIDA):
+							continue
+						var hw := 5.2 if cls == WorldData.RUA else 8.5
+						var pts: PackedVector3Array = rd["pts"]
+						for i in range(0, pts.size() - 1, 2):
+							var a := Vector2(pts[i].x, pts[i].z)
+							var b := Vector2(pts[i + 1].x, pts[i + 1].z)
+							if a.distance_to(b) < 1.0:
+								continue
+							var m := (a + b) * 0.5
+							var n := (b - a).normalized().orthogonal()
+							for off: float in [hw + 1.0, -(hw + 1.0), hw + 2.0, -(hw + 2.0)]:
+								var spot := m + n * off
+								if not rect.grow(-2.0).has_point(spot):
+									continue
+								if not Fixtures._layers_at(cell.roads, spot).has(20):
+									continue
+								sidewalk = true
+								if _pattern_at(bytes, width, height, size, grid, spot, profiles) == want:
+									hit = spot
+									break
+							if hit != Vector2.INF:
+								break
+		_check(sidewalk, "calçada perto do centro de %s" % name)
+		_check(hit != Vector2.INF, "%s no passeio de %s" % [want, name])
+
+
+func _pattern_at(bytes: PackedByteArray, width: int, height: int, size: Vector2, grid: Vector4, spot: Vector2, profiles: Dictionary) -> String:
+	var q := (spot + Vector2(grid.x, grid.y)) * Vector2(grid.z, grid.w) * size - Vector2(0.5, 0.5)
+	var found := ""
+	for x in [floori(q.x), ceili(q.x)]:
+		for y in [floori(q.y), ceili(q.y)]:
+			var index: int = 4 * ((y + height) * width + x)
+			var weight := maxi(bytes[index], maxi(bytes[index + 1], bytes[index + 2]))
+			var pat: String = profiles["padroes"][bytes[index + 3]]
+			if weight == 0 or (found != "" and pat != found):
+				return ""
+			found = pat
+	return found
