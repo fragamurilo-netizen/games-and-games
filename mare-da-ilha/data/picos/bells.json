@@ -1,0 +1,113 @@
+{
+ "id": "bells",
+ "ordem": 9,
+ "nome": "Bells Beach",
+ "lugar": "Victoria, Austrália",
+ "pais": "AUS",
+ "lat": -38.371,
+ "lon": 144.283,
+ "rumo": 318,
+ "declinacao": 5,
+ "hora": 9.5,
+ "lado": -1,
+ "altura": 2.7,
+ "periodo": 14,
+ "vento": 4,
+ "z_pico": -95,
+ "corrida": 7.4,
+ "corrida_tras": 11,
+ "alcance": 200,
+ "alcance_tras": 45,
+ "arredonda": 12,
+ "tipo": 1.15,
+ "tubos": [
+  [
+   120,
+   20,
+   1.7
+  ]
+ ],
+ "secoes": [
+  [
+   80,
+   -0.2,
+   14
+  ]
+ ],
+ "variacao": 0.4,
+ "tubo_dura": 2.0,
+ "declive": 0.045,
+ "gama": 0.88,
+ "plato": 0.45,
+ "coral": 0.25,
+ "areia_declive": 0.095,
+ "areia_topo": 3.2,
+ "obliquo": 0.05,
+ "agua": {
+  "absorve": [
+   0.46,
+   0.095,
+   0.08
+  ],
+  "espalha": [
+   0.0038,
+   0.0135,
+   0.014
+  ]
+ },
+ "nuvens": 0.66,
+ "areia_tinta": [
+  1.45,
+  1.2,
+  0.88
+ ],
+ "praia_funda": 30,
+ "terra": {
+  "mata": [
+   0.07,
+   0.085,
+   0.045
+  ],
+  "capim": [
+   0.2,
+   0.2,
+   0.1
+  ],
+  "pedra": [
+   0.62,
+   0.4,
+   0.22
+  ],
+  "verde": 0.7,
+  "folha": [
+   0.85,
+   0.88,
+   0.85
+  ],
+  "folha_seca": [
+   1.15,
+   1.05,
+   0.85
+  ]
+ },
+ "flora": {
+  "coqueiro": 0,
+  "arvore": 0.5,
+  "arbusto": 1.9,
+  "capim": 1.2
+ },
+ "flora_inicio": 52,
+ "cenario": {
+  "recuo": 22,
+  "casas": 0,
+  "estilo": "branca",
+  "torcida": 60,
+  "guarda_sois": 0
+ },
+ "texto": "O campeonato mais antigo do circuito. Parede longa e cheia, paredão ocre e água gelada. Quem ganha toca o sino.",
+ "fundo_txt": "Pedra e areia",
+ "melhor": "Sudoeste, março a setembro",
+ "perigo": 2,
+ "frio": 1,
+ "tubarao": 0.25
+}

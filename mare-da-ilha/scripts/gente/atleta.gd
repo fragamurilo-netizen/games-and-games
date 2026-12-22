@@ -285,26 +285,25 @@ func _corda(dt: float) -> void:
 				_cp[i] = prancha.global_transform * q
 	var im := cordinha.mesh as ImmediateMesh
 	im.clear_surfaces()
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var K := 5
-	for lad in K:
-		var a0 := TAU * lad / K
-		var a1 := TAU * (lad + 1) / K
-		for i in NC:
-			var t := (_cp[mini(i + 1, NC - 1)] - _cp[maxi(i - 1, 0)]).normalized()
-			var u := t.cross(Vector3(0.3, 1, 0.2)).normalized()
-			var w := t.cross(u)
-			var r := 0.0034
-			for ang: float in [a0, a1]:
-				var n := u * cos(ang) + w * sin(ang)
+	var aneis: Array = []
+	for i in NC:
+		var t := (_cp[mini(i + 1, NC - 1)] - _cp[maxi(i - 1, 0)]).normalized()
+		var u := t.cross(Vector3(0.3, 1, 0.2)).normalized()
+		var w := t.cross(u)
+		var an := PackedVector3Array()
+		for k in K + 1:
+			var g := TAU * k / K
+			an.append(u * cos(g) + w * sin(g))
+		aneis.append(an)
+	const R := 0.0034
+	for i in NC - 1:
+		for k in K:
+			for q: Array in [[i, k], [i + 1, k], [i, k + 1], [i, k + 1], [i + 1, k], [i + 1, k + 1]]:
+				var n: Vector3 = aneis[q[0]][q[1]]
 				im.surface_set_normal(n)
-				im.surface_add_vertex(_cp[i] + n * r)
-		if lad < K - 1:
-			im.surface_add_vertex(_cp[NC - 1])
-			var t2 := (_cp[1] - _cp[0]).normalized()
-			var u2 := t2.cross(Vector3(0.3, 1, 0.2)).normalized()
-			im.surface_set_normal(u2)
-			im.surface_add_vertex(_cp[0] + (u2 * cos(a1) + t2.cross(u2) * sin(a1)) * 0.0034)
+				im.surface_add_vertex(_cp[q[0]] + n * R)
 	im.surface_end()
 
 

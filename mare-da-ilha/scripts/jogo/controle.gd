@@ -1,0 +1,127 @@
+class_name Controle
+extends RefCounted
+## Teclado, mouse e controle (Xbox, PlayStation e genéricos) viram o mesmo Comando.
+
+static var com_controle := false      # último aparelho usado, para os desenhos dos botões
+static var marca := "xbox"            # xbox, ps, switch
+var s: Surfista
+var cam: Cinegrafista
+var ativo := true
+var _sinal := 1.0
+var _pulo := 0.0
+var _rm := Vector2.ZERO
+
+const ACOES := {
+	"esq": [KEY_A, KEY_LEFT], "dir": [KEY_D, KEY_RIGHT], "cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN],
+	"levanta": [KEY_SPACE], "tubo": [KEY_SHIFT], "fura": [KEY_C, KEY_CTRL], "usa": [KEY_E], "festa": [KEY_F],
+	"camera": [KEY_V], "replay": [KEY_R], "gira_e": [KEY_Q], "gira_d": [KEY_X], "pausa": [KEY_ESCAPE], "foto": [KEY_P], "senta": [KEY_Z],
+}
+const BOTOES := {
+	"levanta": JOY_BUTTON_A, "tubo": JOY_BUTTON_X, "fura": JOY_BUTTON_B, "usa": JOY_BUTTON_Y, "gira_e": JOY_BUTTON_LEFT_SHOULDER, "gira_d": JOY_BUTTON_RIGHT_SHOULDER,
+	"camera": JOY_BUTTON_RIGHT_STICK, "festa": JOY_BUTTON_DPAD_UP, "replay": JOY_BUTTON_DPAD_DOWN, "pausa": JOY_BUTTON_START, "foto": JOY_BUTTON_BACK, "senta": JOY_BUTTON_LEFT_STICK,
+}
+const DESENHO := {
+	"xbox": {"levanta": "A", "tubo": "X", "fura": "B", "usa": "Y", "gira_e": "LB", "gira_d": "RB", "camera": "R3", "festa": "▲", "replay": "▼", "pausa": "≡", "foto": "⧉", "senta": "L3"},
+	"ps": {"levanta": "✕", "tubo": "□", "fura": "○", "usa": "△", "gira_e": "L1", "gira_d": "R1", "camera": "R3", "festa": "▲", "replay": "▼", "pausa": "≡", "foto": "⧉", "senta": "L3"},
+	"teclado": {"levanta": "ESPAÇO", "tubo": "SHIFT", "fura": "C", "usa": "E", "gira_e": "Q", "gira_d": "X", "camera": "V", "festa": "F", "replay": "R", "pausa": "ESC", "foto": "P", "senta": "Z"},
+}
+
+
+static func registrar() -> void:
+	for a: String in ACOES:
+		if InputMap.has_action(a):
+			continue
+		InputMap.add_action(a, 0.3)
+		for k: int in ACOES[a]:
+			var e := InputEventKey.new()
+			e.physical_keycode = k
+			InputMap.action_add_event(a, e)
+		if BOTOES.has(a):
+			var b := InputEventJoypadButton.new()
+			b.button_index = BOTOES[a]
+			b.device = -1
+			InputMap.action_add_event(a, b)
+	for q: Array in [["esq", JOY_AXIS_LEFT_X, -1.0], ["dir", JOY_AXIS_LEFT_X, 1.0], ["cima", JOY_AXIS_LEFT_Y, -1.0], ["baixo", JOY_AXIS_LEFT_Y, 1.0], ["tubo", JOY_AXIS_TRIGGER_RIGHT, 1.0]]:
+		var m := InputEventJoypadMotion.new()
+		m.axis = q[1]
+		m.axis_value = q[2]
+		m.device = -1
+		InputMap.action_add_event(q[0], m)
+
+
+## Chame no _input da cena: descobre o aparelho em uso.
+static func observar(e: InputEvent) -> void:
+	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf((e as InputEventJoypadMotion).axis_value) > 0.5):
+		com_controle = true
+		var n := Input.get_joy_name(e.device).to_lower()
+		marca = "ps" if n.contains("dualsense") or n.contains("dualshock") or n.contains("ps4") or n.contains("ps5") or n.contains("sony") else "xbox"
+	elif e is InputEventKey or e is InputEventMouseButton:
+		com_controle = false
+
+
+static func tecla(a: String) -> String:
+	return str((DESENHO[marca if com_controle else "teclado"] as Dictionary).get(a, a))
+
+
+static func vibrar(fraco: float, forte: float, t: float) -> void:
+	if com_controle and bool(Perfil.d.get("vibra", true)):
+		for j in Input.get_connected_joypads():
+			Input.start_joy_vibration(j, fraco, forte, t)
+
+
+func mouse(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_rm += (e as InputEventMouseMotion).relative
+
+
+func passo(dt: float) -> void:
+	var c := s.cmd
+	if not ativo:
+		c.lado = 0.0; c.peso = 0.0; c.remar = 0.0; c.andar = Vector2.ZERO
+		c.levantar = false; c.tubo = false; c.furar = false; c.agarrar = false; c.girar = 0.0; c.sentar = false; c.mergulhar = false; c.subir = false; c.correr = false
+		return
+	var v := Input.get_vector("esq", "dir", "baixo", "cima", 0.12)
+	# a borda que o jogador quer enterrar depende de onde a câmera olha
+	if cam != null and cam.modo != Cinegrafista.PRIMEIRA:
+		var d := cam.global_transform.basis.x.dot(s.direita())
+		if absf(d) > 0.25:
+			_sinal = signf(d)
+	else:
+		_sinal = 1.0
+	c.lado = v.x * _sinal
+	c.peso = v.y
+	c.remar = maxf(v.y, 0.0)
+	c.levantar = Input.is_action_pressed("levanta") if s.estado in [Surfista.SURFANDO, Surfista.VOANDO] else Input.is_action_just_pressed("levanta") or _pulo > 0.0
+	# apertou um pouco cedo: vale por 0,25 s
+	if Input.is_action_just_pressed("levanta") and s.estado == Surfista.REMANDO:
+		_pulo = 0.25
+	_pulo = maxf(_pulo - dt, 0.0)
+	if s.estado != Surfista.REMANDO:
+		_pulo = 0.0
+	c.tubo = Input.is_action_pressed("tubo")
+	c.agarrar = c.tubo
+	c.furar = Input.is_action_just_pressed("fura")
+	c.mergulhar = Input.is_action_pressed("fura")
+	c.subir = Input.is_action_pressed("levanta")
+	c.correr = Input.is_action_pressed("tubo")
+	c.sentar = Input.is_action_just_pressed("senta") or (v.y < -0.6 and s.estado == Surfista.REMANDO)
+	c.girar = Input.get_axis("gira_e", "gira_d") * _sinal
+	if cam != null and s.estado in [Surfista.TERRA, Surfista.NADANDO, Surfista.MERGULHO]:
+		var b := cam.global_transform.basis
+		var fr := Vector3(-b.z.x, 0, -b.z.z).normalized()
+		var di := Vector3(b.x.x, 0, b.x.z).normalized()
+		var w := di * v.x + fr * v.y
+		c.andar = Vector2(w.x, w.z).limit_length(1.0)
+		c.lado = 0.0
+	if cam != null:
+		var r := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+		if r.length() < 0.15:
+			r = Vector2.ZERO
+		var sens := float(Perfil.d.get("sensibilidade", 1.0))
+		var ru := dt / maxf(Engine.time_scale, 0.05)
+		cam.giro += (-r * 2.4 * ru + -_rm * 0.0028) * Vector2(1, -1 if bool(Perfil.d.get("inverte_y", false)) else 1) * sens
+		_rm = Vector2.ZERO
+		cam.giro.y = clampf(cam.giro.y, -0.6, 0.9)
+		# solto na onda, a câmera volta para trás do surfista
+		if s.estado == Surfista.SURFANDO and r == Vector2.ZERO:
+			cam.giro = cam.giro.lerp(Vector2.ZERO, 1.0 - exp(-dt * 1.6))

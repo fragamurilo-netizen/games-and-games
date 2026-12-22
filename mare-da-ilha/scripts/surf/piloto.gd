@@ -76,7 +76,7 @@ func x_pico() -> float:
 
 func _escolher() -> void:
 	if alvo != null:
-		if alvo.zc > s.pos.z + 6.0 or alvo not in s.mar.ondas:
+		if alvo.zc > s.pos.z + 6.0 or alvo not in s.mar.ondas or not pode_ir.call(alvo):
 			alvo = null
 		return
 	for o in s.mar.ondas:

@@ -1,0 +1,121 @@
+{
+ "id": "jbay",
+ "ordem": 5,
+ "nome": "Jeffreys Bay",
+ "lugar": "Supertubes, África do Sul",
+ "pais": "AFS",
+ "lat": -34.033,
+ "lon": 24.933,
+ "rumo": 300,
+ "declinacao": 20,
+ "hora": 8.5,
+ "lado": -1,
+ "altura": 2.8,
+ "periodo": 14,
+ "vento": 5,
+ "z_pico": -80,
+ "corrida": 8.8,
+ "corrida_tras": 12,
+ "alcance": 235,
+ "alcance_tras": 40,
+ "arredonda": 8,
+ "tipo": 1.75,
+ "tubos": [
+  [
+   70,
+   30,
+   2.35
+  ],
+  [
+   150,
+   30,
+   2.5
+  ]
+ ],
+ "secoes": [
+  [
+   110,
+   -0.2,
+   14
+  ],
+  [
+   190,
+   -0.25,
+   12
+  ]
+ ],
+ "variacao": 0.3,
+ "tubo_dura": 2.4,
+ "declive": 0.06,
+ "gama": 0.95,
+ "plato": 0.55,
+ "coral": 0.35,
+ "areia_declive": 0.085,
+ "areia_topo": 3.6,
+ "obliquo": 0.12,
+ "agua": {
+  "absorve": [
+   0.42,
+   0.085,
+   0.07
+  ],
+  "espalha": [
+   0.004,
+   0.015,
+   0.015
+  ]
+ },
+ "nuvens": 0.35,
+ "areia_tinta": [
+  1.5,
+  1.42,
+  1.28
+ ],
+ "terra": {
+  "mata": [
+   0.075,
+   0.085,
+   0.04
+  ],
+  "capim": [
+   0.22,
+   0.21,
+   0.11
+  ],
+  "pedra": [
+   0.34,
+   0.28,
+   0.22
+  ],
+  "verde": 0.55,
+  "folha": [
+   0.9,
+   0.85,
+   0.85
+  ],
+  "folha_seca": [
+   1.25,
+   1.05,
+   0.8
+  ]
+ },
+ "flora": {
+  "coqueiro": 0,
+  "arvore": 0.25,
+  "arbusto": 1.8,
+  "capim": 1.6
+ },
+ "cenario": {
+  "recuo": 34,
+  "casas": 16,
+  "estilo": "branca",
+  "torcida": 70,
+  "guarda_sois": 6
+ },
+ "texto": "A melhor direita do mundo. Mais de 200 m de parede que não acaba, com água fria e tubarão de verdade por perto.",
+ "fundo_txt": "Pedra e areia",
+ "melhor": "Sudoeste, junho a agosto",
+ "perigo": 3,
+ "frio": 1,
+ "tubarao": 0.6
+}

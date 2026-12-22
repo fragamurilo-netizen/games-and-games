@@ -1,0 +1,488 @@
+class_name Sessao
+extends Node3D
+## Uma sessão no pico: free surf, bateria, demonstração do menu ou replay. Junta mundo, gente,
+## câmera, regra, gravação e tela.
+
+signal terminou(resultado: Dictionary)
+signal pediu(oque: String)          # "pausa", "loja"...
+
+var cfg := {}
+var mundo: Mundo
+var mar: Mar
+var atletas: Array[Atleta] = []
+var pilotos: Array = []             # Piloto ou null (jogador)
+var eu: Surfista = null
+var meu: Atleta = null
+var meu_i := -1
+var cam: Cinegrafista
+var ctrl: Controle
+var hud: Hud
+var bateria: Bateria = null
+var juiz: Juiz = null
+var grava := Gravador.new()
+var melhores: Array = []            # {g: Gravador, nota, nome, i}
+var titulo := ""
+var demo := false
+var rep := {}                       # replay em andamento
+var _camada: CanvasLayer
+var _volta := {}                    # atleta -> segundos até voltar ao pico
+var _lento := 1.0
+var _lento_alvo := 1.0
+var _t_onda := {}
+var _dic := []
+var _pausado := false
+var _acel := false
+var som: Node = null
+var ultima := {}
+var rng := RandomNumberGenerator.new()
+
+
+## cfg: modo (livre|bateria|demo), pico, cond, jogador (ficha), prancha, rivais [ids], tempo, titulo
+func montar(c: Dictionary) -> void:
+	cfg = c
+	rng.randomize()
+	demo = c.get("modo", "livre") == "demo"
+	mundo = Mundo.new()
+	add_child(mundo)
+	var pico: Dictionary = c["pico"] if c["pico"] is Dictionary else Dados.pico(c["pico"])
+	mundo.montar(pico, c.get("cond", {}))
+	mar = mundo.mar
+	mar.set_process(false)
+	titulo = str(c.get("titulo", pico.get("nome", "")))
+	if c.get("modo") == "bateria":
+		bateria = Bateria.new()
+		bateria.total = float(c.get("tempo", 480.0))
+		bateria.tempo = bateria.total
+		bateria.nota_saiu.connect(_nota)
+		bateria.aviso.connect(func(t: String) -> void: hud.avisar(t))
+		bateria.acabou.connect(_fim_bateria)
+	var cores := ["vermelho", "azul", "branco", "amarelo"]
+	if c.has("jogador"):
+		_entra(c["jogador"], c.get("prancha", (c["jogador"] as Dictionary).get("prancha", {})), cores[0], true)
+	var k := 0
+	for id: String in c.get("rivais", []):
+		var f := Dados.surfista(id)
+		_entra(f, f.get("prancha", {}), cores[(atletas.size()) % 4], false, k)
+		k += 1
+	cam = Cinegrafista.new()
+	add_child(cam)
+	cam.ligar(mundo, meu if meu != null else atletas[0])
+	cam.diretor = demo
+	cam.modo = int(Perfil.d.get("camera", 0)) if not demo else Cinegrafista.CANAL
+	if eu != null:
+		ctrl = Controle.new()
+		ctrl.s = eu
+		ctrl.cam = cam
+	_camada = CanvasLayer.new()
+	add_child(_camada)
+	hud = Hud.new()
+	_camada.add_child(hud)
+	hud.ligar(self)
+	hud._fade = 1.0
+	hud.cortina(func() -> void: pass)
+	hud.oculta = demo
+	if bateria == null and juiz != null:
+		juiz.manobra.connect(_manobra)
+	elif bateria != null and meu_i >= 0:
+		(bateria.gente[meu_i]["juiz"] as Juiz).manobra.connect(_manobra)
+
+
+func _entra(f: Dictionary, pr: Dictionary, cor: String, jogador: bool, linha := 0) -> void:
+	var s := Surfista.new()
+	add_child(s)
+	s.id = atletas.size()
+	s.humano = jogador
+	s.montar(mar, f, pr)
+	s.assist = float(Perfil.d.get("assistencia", 0.6)) if jogador else 0.85
+	s.dano.ligado = bool(Perfil.d.get("dano", true)) if jogador else false
+	var ff := f.duplicate()
+	if bateria != null:
+		ff["blusa"] = "lycra_longa" if ff.get("sexo", "m") == "f" else "lycra"
+		ff["cor_blusa"] = "#" + (Tema.CAMISAS[cor] as Color).to_html(false)
+	var a := Atleta.new()
+	add_child(a)
+	a.montar(s, ff, pr)
+	atletas.append(a)
+	var i := atletas.size() - 1
+	if jogador:
+		eu = s
+		meu = a
+		meu_i = i
+		pilotos.append(null)
+	else:
+		var p := Piloto.new()
+		p.ligar(s, 7 + i * 13 + int(cfg.get("semente", 0)))
+		p.linha = i % 3
+		pilotos.append(p)
+	if bateria != null:
+		bateria.entrar(f, cor, s)
+		bateria.gente[i]["piloto"] = pilotos[i]
+		if not jogador:
+			(pilotos[i] as Piloto).pode_ir = func(o: Mar.Onda) -> bool: return bateria.pode(i, o)
+	elif jogador:
+		juiz = Juiz.new()
+		juiz.ligar(s)
+	s.evento.connect(func(n: String, d: Dictionary) -> void: _evento(i, n, d))
+	s.por(_lugar(i), Vector3(0, 0, -1), Surfista.SENTADO)
+	if jogador and cfg.get("comeca", "") == "praia":
+		var x := float(mar.lado) * 12.0
+		s.por(Vector3(x, 0, mar.praia_z(x) + 14.0), Vector3(0, 0, -1), Surfista.TERRA)
+
+
+func _lugar(i: int) -> Vector3:
+	var l := float(mar.lado)
+	var x := (3.0 + i * 4.5) * l
+	var z := mar.z_pico - mar.altura * 1.2 - 3.0 + mar.cb * absf(x) / float(mar.pico.get("corrida", 7.0)) * 0.6
+	return Vector3(x, 0, z)
+
+
+# ------------------------------------------------------------------ passo
+
+func _process(d: float) -> void:
+	if _pausado:
+		return
+	var real := d / maxf(Engine.time_scale, 0.05)
+	_lento = lerpf(_lento, _lento_alvo, 1.0 - exp(-real * 9.0))
+	if not rep.is_empty():
+		_replay(d, real)
+		return
+	Engine.time_scale = _lento * (6.0 if _acel and _lento > 0.95 else 1.0)
+	var n := clampi(ceili(d / 0.0105), 1, 12)
+	var dt := d / n
+	if ctrl != null:
+		ctrl.passo(d)
+	mar.foco = cam.alvo.s.pos if cam.alvo != null else Vector3.ZERO
+	for i in n:
+		mar.avancar(dt)
+		for k in atletas.size():
+			var s := atletas[k].s
+			if pilotos[k] != null:
+				if s.estado in [Surfista.SURFANDO, Surfista.VOANDO, Surfista.SUBINDO] or i == 0:
+					(pilotos[k] as Piloto).passo(dt if n == 1 or s.estado in [Surfista.SURFANDO, Surfista.VOANDO, Surfista.SUBINDO] else d)
+			# sentado ou remando longe de onda não precisa de passo fino
+			if s.estado in [Surfista.SENTADO, Surfista.TERRA, Surfista.NADANDO, Surfista.MERGULHO] or (s.estado == Surfista.REMANDO and s.onda == null):
+				if i == 0:
+					s.passo(minf(d, 0.05))
+			else:
+				s.passo(dt)
+		if bateria != null:
+			bateria.passo(dt)
+		elif juiz != null:
+			juiz.passo(dt)
+	for k in atletas.size():
+		atletas[k].passo(d)
+	for k: int in _volta.keys():
+		_volta[k] -= d
+		if _volta[k] <= 0.0:
+			_volta.erase(k)
+			_leva(k)
+	grava.gravar(d, mar, atletas)
+	_camera_lenta()
+	cam.passo(real if _lento < 0.9 else d)
+	if demo:
+		_demo()
+	if som != null:
+		som.call("passo", d)
+
+
+func _camera_lenta() -> void:
+	_lento_alvo = 1.0
+	if eu == null or not bool(Perfil.d.get("lenta_auto", true)) or demo:
+		return
+	# aéreo alto: segura o tempo no ponto mais alto
+	if eu.estado == Surfista.VOANDO and eu.t_ar > 0.22 and absf(eu.vel.y) < 2.6 and eu.pos.y > eu.agua_y + 1.0:
+		_lento_alvo = 0.38
+
+
+func _demo() -> void:
+	# a câmera procura quem está na onda
+	var melhor: Atleta = cam.alvo
+	for a in atletas:
+		if a.s.estado in [Surfista.SURFANDO, Surfista.VOANDO, Surfista.SUBINDO]:
+			melhor = a
+			break
+	if melhor != cam.alvo and not (cam.alvo.s.estado in [Surfista.SURFANDO, Surfista.VOANDO, Surfista.SUBINDO, Surfista.CAINDO]):
+		cam.alvo = melhor
+		cam.cortar(Cinegrafista.CANAL)
+
+
+func _leva(k: int) -> void:
+	var a := atletas[k]
+	var f := func() -> void:
+		a.s.carona(_lugar(k))
+		if pilotos[k] != null:
+			(pilotos[k] as Piloto).alvo = null
+		if a.s.dano.quebrada or a.s.dano.solta:
+			a.s.dano.reparar(int(a.s.prancha.get("n_quilhas", 3)))
+		if cam.alvo == a:
+			cam.cortar()
+	if a == meu:
+		hud.cortina(f)
+	else:
+		f.call()
+
+
+func voltar_ao_pico() -> void:
+	if meu_i >= 0 and eu.estado in [Surfista.REMANDO, Surfista.SENTADO, Surfista.NADANDO, Surfista.TERRA]:
+		_volta.erase(meu_i)
+		_leva(meu_i)
+
+
+# ------------------------------------------------------------------ eventos
+
+func _evento(i: int, n: String, d: Dictionary) -> void:
+	var a := atletas[i]
+	match n:
+		"em_pe":
+			_t_onda[i] = mar.t - 2.6
+		"fim":
+			_guarda(i, false)
+			if i != meu_i:
+				_volta[i] = 2.6
+		"caiu":
+			a.leque.jato(a.s.pos + Vector3(0, 0.2, 0), 1.0)
+			if cam.alvo == a:
+				cam.tremer(clampf(float(d["forca"]) * 0.8, 0.2, 1.0))
+			if i == meu_i:
+				Controle.vibrar(0.5, clampf(float(d["forca"]), 0.3, 1.0), 0.45)
+				_fala_do_dano(d.get("dano", {}))
+			_guarda(i, true)
+		"voltou":
+			if i != meu_i:
+				_volta[i] = 1.2
+		"decola":
+			if i == meu_i:
+				grava.marcos.append({"t": mar.t, "nome": "aereo"})
+		"tubo_entra":
+			grava.marcos.append({"t": mar.t, "nome": "tubo"})
+			if i == meu_i:
+				Controle.vibrar(0.25, 0.0, 0.3)
+		"aereo", "tubo_sai":
+			if pilotos[i] != null and float(d.get("tempo", 0.0)) > 1.2:
+				_comemora(i, 0.9)
+		"mergulhou", "emergiu":
+			a.leque.jato(a.s.pos, 0.6)
+	if som != null:
+		som.call("evento", i, n, d)
+
+
+func _comemora(i: int, atraso := 0.0) -> void:
+	var q := int((atletas[i].ficha.get("estilo", {}) as Dictionary).get("comemora", 1))
+	if q > 0:
+		get_tree().create_timer(atraso).timeout.connect(func() -> void:
+			atletas[i].anima.comemora = q
+			atletas[i].anima.t_come = 0.0)
+
+
+func festejar(q: int) -> void:
+	if meu != null:
+		meu.anima.comemora = q
+		meu.anima.t_come = 0.0
+
+
+func _fala_do_dano(d: Dictionary) -> void:
+	if d.is_empty():
+		return
+	if str(d.get("prancha", "")) != "":
+		hud.avisar("Sua prancha %s" % d["prancha"] if not str(d["prancha"]).begins_with("a ") else "A cordinha arrebentou")
+	elif d.get("corte", false):
+		hud.avisar("Corte: %s. Cuidado com o sangue na água" % Dano.NOME[d["parte"]])
+	elif str(d.get("parte", "")) != "":
+		hud.avisar("Pancada: %s" % Dano.NOME[d["parte"]])
+
+
+func _manobra(m: Dictionary) -> void:
+	hud.manobra(m)
+	Controle.vibrar(0.15, clampf(float(m["valor"]) / 6.0, 0.1, 0.8), 0.16)
+	if som != null:
+		som.call("manobra", m)
+
+
+## Fecha o recorte da onda para o replay e os melhores momentos.
+func _guarda(i: int, queda: bool) -> void:
+	if not _t_onda.has(i):
+		return
+	var t0: float = _t_onda[i]
+	_t_onda.erase(i)
+	var fim := 1.4 if not queda else 2.6
+	get_tree().create_timer(fim).timeout.connect(func() -> void:
+		var g := grava.recorte(t0, mar.t)
+		if g.quadros.size() < 10:
+			return
+		var nota := 0.0
+		var j: Juiz = bateria.gente[i]["juiz"] if bateria != null else (juiz if i == meu_i else null)
+		if j != null:
+			nota = j.nota_bruta(not queda)
+		var r := {"g": g, "nota": nota, "i": i, "nome": str(atletas[i].ficha.get("nome", "")), "queda": queda}
+		if i == meu_i:
+			ultima = r
+		if not demo:
+			melhores.append(r)
+			melhores.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["nota"] > y["nota"])
+			if melhores.size() > 6:
+				melhores.pop_back())
+	if bateria == null and i == meu_i and juiz != null:
+		var r2 := juiz.nota_final(not queda)
+		hud.nota(r2, str(atletas[i].ficha.get("nome", "")), Tema.CORAL, true)
+		cfg["notas"] = cfg.get("notas", []) + [r2["nota"]]
+		pediu.emit("nota")
+		if float(r2["nota"]) >= 7.5 and not queda:
+			_comemora(i, 0.3)
+
+
+func _nota(i: int, r: Dictionary) -> void:
+	var p: Dictionary = bateria.gente[i]
+	hud.nota(r, str(p["nome"]), Tema.CAMISAS[p["cor"]], i == meu_i)
+	if float(r["nota"]) >= 7.0 and not r["queda"]:
+		_comemora(i, 0.3)
+	if som != null:
+		som.call("nota", i, r)
+
+
+func _fim_bateria() -> void:
+	hud.avisar("Fim da bateria")
+	if som != null:
+		som.call("sirene")
+	get_tree().create_timer(6.5).timeout.connect(func() -> void:
+		terminou.emit({"bateria": bateria, "melhores": melhores, "meu": meu_i}))
+
+
+# ------------------------------------------------------------------ dicas na tela
+
+func dicas() -> Array:
+	if eu == null:
+		return []
+	var s := eu
+	match s.estado:
+		Surfista.TERRA:
+			if s.na_mao and s.agua_y - mar.chao(s.pos.x, s.pos.z) > 0.25:
+				return [["cima", "Entre no mar"]]
+			return []
+		Surfista.SENTADO:
+			return [["cima", "Remar"], ["replay", "Replay"]] if not ultima.is_empty() else [["cima", "Remar"], ["usa", "Acelerar o tempo"]]
+		Surfista.REMANDO:
+			if s.pegou():
+				return [["levanta", "Fique em pé", true]]
+			for o in mar.ondas:
+				var d := s.pos.z - o.zc
+				if d > 0.0 and d < 9.0 and s.frente.z < 0.0 and mar.estado(o, s.pos.x).p > -0.4:
+					return [["fura", "Furar a onda", true]]
+				if d > 6.0 and d < 34.0 and o.serie and s.frente.z < 0.5:
+					return [["esq", "Vire para a praia"], ["cima", "e reme"]]
+			if s.pos.z > mar.z_pico + 24.0:
+				return [["usa", "Voltar ao pico de jet-ski"]]
+		Surfista.NADANDO:
+			return [["fura", "Mergulhar"], ["usa", "Voltar ao pico"]]
+		Surfista.MERGULHO:
+			return [["levanta", "Subir"]]
+		Surfista.SURFANDO:
+			if s.t_estado < 3.0 and int(Perfil.d.get("ondas", 0)) < 6:
+				return [["tubo", "Entubar"], ["levanta", "Saltar"]]
+	return []
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	Controle.observar(e)
+	if ctrl != null:
+		ctrl.mouse(e)
+	if not rep.is_empty():
+		if e.is_action_pressed("replay") or e.is_action_pressed("pausa") or e.is_action_pressed("fura"):
+			parar_replay()
+		elif e.is_action_pressed("camera"):
+			rep["dir"] = false
+			cam.diretor = false
+			cam.proxima()
+		elif e.is_action_pressed("tubo"):
+			rep["lento"] = not bool(rep.get("lento", false))
+		return
+	if demo or eu == null:
+		return
+	if e.is_action_pressed("pausa"):
+		pediu.emit("pausa")
+	elif e.is_action_pressed("camera"):
+		cam.proxima()
+		Perfil.d["camera"] = cam.modo
+		hud.legenda("Câmera: %s" % Cinegrafista.NOMES[cam.modo])
+	elif e.is_action_pressed("replay") and not ultima.is_empty() and eu.estado in [Surfista.SENTADO, Surfista.REMANDO, Surfista.NADANDO, Surfista.TERRA]:
+		tocar_replay(ultima["g"])
+	elif e.is_action_pressed("festa"):
+		festejar(1 + rng.randi() % 6)
+	elif e.is_action_pressed("usa"):
+		if eu.estado == Surfista.SENTADO:
+			_acel = true
+		elif eu.estado in [Surfista.REMANDO, Surfista.NADANDO] and absf(eu.pos.z - _lugar(0).z) > 14.0:
+			voltar_ao_pico()
+		else:
+			pediu.emit("usa")
+	elif e.is_action_released("usa"):
+		_acel = false
+	elif e.is_action_pressed("foto"):
+		pediu.emit("foto")
+
+
+# ------------------------------------------------------------------ replay
+
+func tocar_replay(g: Gravador, ao_fim := Callable()) -> void:
+	if g.quadros.size() < 4 or not rep.is_empty():
+		return
+	Engine.time_scale = 1.0
+	var antes := Gravador.Quadro.new()
+	antes.t = mar.t
+	antes.ondas = mar.ondas.duplicate()
+	for a in atletas:
+		antes.gente.append(Gravador.fotografa(a))
+	rep = {"g": g, "t": g.quadros[0].t, "antes": antes, "modo": cam.modo, "fim": ao_fim, "alvo": cam.alvo, "dir": true, "lento": false}
+	cam.diretor = true
+	cam.cortar(Cinegrafista.CANAL)
+	hud.replay = true
+
+
+func _replay(d: float, real: float) -> void:
+	var g: Gravador = rep["g"]
+	var v := 1.0
+	for m: Dictionary in g.marcos:
+		var q := float(rep["t"]) - float(m["t"])
+		if q > -0.15 and q < 1.0:
+			v = 0.30
+	if rep["lento"]:
+		v = 0.25
+	Engine.time_scale = lerpf(Engine.time_scale, v, 1.0 - exp(-real * 8.0))
+	hud.replay_lento = Engine.time_scale < 0.7
+	rep["t"] += d
+	mar.foco = cam.alvo.s.pos
+	g.ir(rep["t"], d, mar, atletas)
+	cam.passo(real)
+	if som != null:
+		som.call("passo", d)
+	if float(rep["t"]) >= g.quadros[g.quadros.size() - 1].t - 0.05:
+		parar_replay()
+
+
+func parar_replay() -> void:
+	if rep.is_empty():
+		return
+	var a: Gravador.Quadro = rep["antes"]
+	var fim: Callable = rep["fim"]
+	mar.ir_para(a.t, a.ondas)
+	for i in atletas.size():
+		Gravador.aplica(atletas[i], a.gente[i], a.gente[i], 0.0, 0.001, mar)
+	cam.alvo = rep["alvo"]
+	cam.diretor = demo
+	cam.cortar(rep["modo"])
+	rep = {}
+	Engine.time_scale = 1.0
+	hud.replay = false
+	if fim.is_valid():
+		fim.call()
+
+
+func pausar(p: bool) -> void:
+	_pausado = p
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	for e in mundo.spray.emis:
+		e.speed_scale = 0.0 if p else 1.0
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0

@@ -1,0 +1,83 @@
+{
+ "id": "cloudbreak",
+ "ordem": 8,
+ "nome": "Cloudbreak",
+ "lugar": "Tavarua, Fiji",
+ "pais": "FIJ",
+ "lat": -17.886,
+ "lon": 177.188,
+ "rumo": 50,
+ "declinacao": 15,
+ "hora": 10.0,
+ "lado": 1,
+ "altura": 3.6,
+ "periodo": 16,
+ "vento": 4,
+ "z_pico": -140,
+ "corrida": 8.6,
+ "corrida_tras": 12,
+ "alcance": 230,
+ "alcance_tras": 45,
+ "arredonda": 8,
+ "tipo": 2.25,
+ "tubos": [
+  [
+   70,
+   26,
+   2.6
+  ],
+  [
+   160,
+   34,
+   2.85
+  ]
+ ],
+ "secoes": [
+  [
+   120,
+   -0.25,
+   12
+  ]
+ ],
+ "variacao": 0.25,
+ "tubo_dura": 2.7,
+ "declive": 0.15,
+ "gama": 1.1,
+ "plato": 0.85,
+ "coral": 1.0,
+ "areia_declive": 0.02,
+ "areia_topo": 0.05,
+ "obliquo": 0.04,
+ "agua": {
+  "absorve": [
+   0.27,
+   0.038,
+   0.026
+  ],
+  "espalha": [
+   0.0018,
+   0.0178,
+   0.0255
+  ]
+ },
+ "nuvens": 0.42,
+ "areia_tinta": [
+  1.4,
+  1.3,
+  1.1
+ ],
+ "terra": {
+  "verde": 0.9
+ },
+ "flora": {},
+ "cenario": {
+  "sem_praia": true
+ },
+ "barcos": 5,
+ "texto": "Um recife no meio do oceano. Sem praia, sem abrigo, só barcos e uma esquerda que acelera sem parar.",
+ "fundo_txt": "Recife de coral",
+ "melhor": "Sudoeste, maio a outubro",
+ "perigo": 4,
+ "frio": 0,
+ "tubarao": 0.2
+}

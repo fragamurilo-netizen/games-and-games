@@ -47,6 +47,7 @@ var fundo_ondas: Array[Vector4] = []
 var mat: ShaderMaterial
 var malha: MeshInstance3D
 var foco := Vector3.ZERO
+var relevo: Relevo = null
 var rng := RandomNumberGenerator.new()
 var _prox_id := 0
 var _prox_t := 0.0
@@ -179,6 +180,8 @@ func chao(x: float, z: float) -> float:
 		var h := r * decl
 		var topo := float(pico.get("areia_topo", 3.2))
 		h = topo * (1.0 - exp(-h / topo))
+		if relevo != null and (r > 50.0 or absf(x) > 200.0):
+			return maxf(relevo.altura(x, z), 0.0)
 		return h
 	var zb := _am(quebra_z, x)
 	var larg := maxf(zs - zb, 8.0)
@@ -263,6 +266,23 @@ func avancar(delta: float) -> void:
 	_atualiza(delta)
 
 
+## Leva o mar para um instante gravado (replay) ou de volta para o presente.
+func ir_para(quando_: float, lista: Array) -> void:
+	for o in ondas:
+		if o not in lista and _tem_linha(o):
+			_livre.append(o.linha)
+			o.remove_meta("ok")
+	if quando_ < t:
+		for o: Onda in lista:
+			o.remove_meta("toque")
+	ondas.assign(lista)
+	t = quando_
+	var pt := _prox_t
+	_prox_t = 1e12               # no passado não nasce onda nova
+	_atualiza(0.0)
+	_prox_t = pt
+
+
 func _atualiza(delta: float) -> void:
 	t += delta
 	while _prox_t < t + 160.0:
@@ -275,6 +295,7 @@ func _atualiza(delta: float) -> void:
 		if o.zc > fim:
 			if _tem_linha(o):       # onda que nasceu já passada nunca teve linha
 				_livre.append(o.linha)
+				o.remove_meta("ok")
 		else:
 			vivos.append(o)
 	ondas = vivos
@@ -300,7 +321,7 @@ func _atualiza(delta: float) -> void:
 		mat.set_shader_parameter("linhas", _tex_linhas)
 	var arr: Array = []
 	for i in MAXO:
-		if i < ondas.size():
+		if i < ondas.size() and _tem_linha(ondas[i]):
 			var o := ondas[i]
 			arr.append(Vector4(o.zc, t - o.chegada, o.linha, o.vao))
 		else:

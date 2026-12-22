@@ -8,7 +8,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	var m := Mundo.new()
 	add_child(m)
-	var c := {}
+	var c := {"festa": true}
 	if a["hora"] != "":
 		c["hora"] = float(a["hora"])
 	m.montar(Dados.pico(a["pico"]), c)
@@ -58,6 +58,15 @@ func _ready() -> void:
 			"areia":
 				var zs := mar.praia_z(0)
 				cam.fov = 60; cam.position = Vector3(0, mar.chao(0, zs + 16) + 1.7, zs + 16); cam.look_at(Vector3(xb * 0.6, 0.0, alvo.zc))
+			"cena":
+				var x := l * 62.0
+				var zs := mar.praia_z(x)
+				cam.fov = 62; cam.position = Vector3(x, mar.chao(x, zs + 20) + 2.2, zs + 18); cam.look_at(Vector3(-l * 40, 5.0, zs + 40))
+			"vila":
+				var zs := mar.praia_z(0)
+				cam.fov = 58; cam.position = Vector3(-l * 32, mar.chao(-l * 32, zs + 26) + 1.9, zs + 26); cam.look_at(Vector3(-l * 42, 5.0, zs + 60))
+			"terra":
+				cam.fov = 64; cam.position = Vector3(l * 40, 9.0, alvo.zc - 60); cam.look_at(Vector3(-l * 10, 26.0, 200))
 			"drone":
 				cam.fov = 60; cam.position = Vector3(xb + l * 20, 34, alvo.zc + 55); cam.look_at(Vector3(xb - l * 4, 0, alvo.zc - 14))
 		mar.foco = Vector3(xb, 0, alvo.zc)

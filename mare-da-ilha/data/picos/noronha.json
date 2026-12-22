@@ -1,0 +1,101 @@
+{
+ "id": "noronha",
+ "ordem": 6,
+ "nome": "Cacimba do Padre",
+ "lugar": "Fernando de Noronha, Pernambuco",
+ "pais": "BRA",
+ "lat": -3.849,
+ "lon": -32.442,
+ "rumo": 140,
+ "declinacao": -20,
+ "hora": 9.0,
+ "lado": -1,
+ "altura": 2.3,
+ "periodo": 13,
+ "vento": 4,
+ "z_pico": -70,
+ "corrida": 7.4,
+ "corrida_tras": 8.0,
+ "alcance": 80,
+ "alcance_tras": 75,
+ "arredonda": 6,
+ "tipo": 2.3,
+ "tubos": [
+  [
+   20,
+   16,
+   2.8
+  ],
+  [
+   -20,
+   14,
+   2.7
+  ]
+ ],
+ "secoes": [],
+ "variacao": 0.4,
+ "tubo_dura": 2.2,
+ "declive": 0.05,
+ "gama": 1.1,
+ "plato": 0.35,
+ "coral": 0.3,
+ "areia_declive": 0.1,
+ "areia_topo": 3.6,
+ "obliquo": 0.0,
+ "agua": {
+  "absorve": [
+   0.27,
+   0.036,
+   0.026
+  ],
+  "espalha": [
+   0.002,
+   0.0185,
+   0.027
+  ]
+ },
+ "nuvens": 0.36,
+ "areia_tinta": [
+  1.6,
+  1.42,
+  1.15
+ ],
+ "terra": {
+  "mata": [
+   0.045,
+   0.085,
+   0.022
+  ],
+  "capim": [
+   0.16,
+   0.2,
+   0.06
+  ],
+  "pedra": [
+   0.2,
+   0.16,
+   0.13
+  ],
+  "verde": 0.85
+ },
+ "flora": {
+  "coqueiro": 0.4,
+  "arvore": 1.0,
+  "arbusto": 1.3,
+  "capim": 0.6
+ },
+ "cenario": {
+  "recuo": 34,
+  "casas": 3,
+  "estilo": "tropical",
+  "torcida": 60,
+  "guarda_sois": 8,
+  "irmaos": true
+ },
+ "texto": "Tubos quadrados em água transparente, com o Morro Dois Irmãos na moldura. A sua ilha.",
+ "fundo_txt": "Areia e pedra",
+ "melhor": "Norte, dezembro a março",
+ "perigo": 3,
+ "frio": 0,
+ "tubarao": 0.35
+}

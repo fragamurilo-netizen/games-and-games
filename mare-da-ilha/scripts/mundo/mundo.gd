@@ -11,6 +11,8 @@ var ceu: ShaderMaterial
 var fundo_mat: ShaderMaterial
 var areia: Areia
 var spray: Spray
+var relevo: Relevo
+var cenario: Cenario
 var hora := 9.5
 var _t_ceu := -9999.0
 var _dia := 0.0
@@ -33,6 +35,18 @@ func montar(p: Dictionary, c := {}) -> void:
 	areia = Areia.new()
 	add_child(areia)
 	areia.montar(self)
+	if not bool(c.get("so_mar", false)):
+		relevo = Relevo.new()
+		add_child(relevo)
+		relevo.carregar(p, mar)
+		relevo.montar()
+		mar.relevo = relevo if relevo.tem else null
+		cenario = Cenario.new()
+		add_child(cenario)
+		cenario.montar(relevo, p, bool(c.get("festa", false)))
+		var fl := Flora.new()
+		add_child(fl)
+		fl.montar(relevo, p, cenario.livres)
 	luz(hora)
 
 
@@ -169,7 +183,11 @@ func _fundo() -> void:
 	for zr in rs:
 		for xx in xs:
 			var z := mar.praia_z(xx) + zr
-			v.append(Vector3(xx, mar.chao(xx, z), z))
+			var yy := mar.chao(xx, z)
+			# fora do trecho da praia quem manda é o relevo de verdade
+			if zr > -6.0:
+				yy -= 9.0 * smoothstep(300.0, 380.0, absf(xx)) + 2.0 * smoothstep(48.0, 66.0, zr)
+			v.append(Vector3(xx, yy, z))
 	var nx := xs.size()
 	var nor := PackedVector3Array(); nor.resize(v.size())
 	for j in rs.size():
