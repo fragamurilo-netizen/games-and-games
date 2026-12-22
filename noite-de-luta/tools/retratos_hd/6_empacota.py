@@ -122,6 +122,21 @@ def arredonda_topo(im):
     return im
 
 
+def tira_soltos(im):
+    """Fio que ficou solto no ar, longe do corte, vira sujeira ao lado do pescoço."""
+    a = im[..., 3]
+    n, r, st, _ = cv2.connectedComponentsWithStats((a > 24).astype(np.uint8))
+    if n > 2:
+        maior = st[1:, 4].max()
+        for q in range(1, n):
+            if st[q, 4] < .04 * maior:
+                a[r == q] = 0
+    # A franja transparente dos pedaços que saíram vai junto.
+    perto = cv2.dilate((a > 24).astype(np.uint8), np.ones((9, 9), np.uint8))
+    im[..., 3] = a * perto
+    return im
+
+
 def apara_barba(im):
     """Sobra de sombra do pescoço vira um risco: a barba termina no queixo, ou na ponta quando é comprida."""
     y = np.mgrid[0:im.shape[0], 0:im.shape[1]][0] * 1024 / im.shape[0]
@@ -167,7 +182,7 @@ def main():
             if os.path.exists(f) and not d.get("sem_" + parte):
                 im = reduz(f)
                 if parte == "cabelo":
-                    im = arredonda_topo(im)
+                    im = tira_soltos(arredonda_topo(im))
                 if parte == "barba":
                     im = apara_barba(im)
                     w = im[..., 3] > 140

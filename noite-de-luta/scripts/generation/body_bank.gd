@@ -220,6 +220,11 @@ static func material(body: Dictionary, view: Rect2, neck: float, look: Dictionar
 	var own := (float(b.pescoco[3]) - float(b.pescoco[2])) * 0.5 / un
 	var shoulder := (_joint(b, 0).y + _joint(b, 1).y) * 0.5
 	m.set_shader_parameter(&"build", Vector4(clampf(neck / scale / maxf(0.05, own), 0.74, 1.36), body.shoulders, body.waist, body.tall))
+	if look.has("jaw"):
+		var jaw: Vector2 = look.jaw / scale
+		var top := (float(b.pescoco[1]) - float(b.pescoco[0])) * 0.5 / un
+		var off := ((float(b.pescoco[0]) + float(b.pescoco[1])) * 0.5 - axis) / un * (-1.0 if body.mirror else 1.0)
+		m.set_shader_parameter(&"jaw", Vector4(jaw.x, jaw.y, off, top))
 	m.set_shader_parameter(&"drop", Vector2(body.get("slope", 0.0), body.get("arms", 0.0)))
 	m.set_shader_parameter(&"levels", Vector4(shoulder, (float(b.cos) - float(b.queixo[1])) / un, absf(_joint(b, 0).x), _joint(b, 2).y))
 	m.set_shader_parameter(&"tint", _tone(b))

@@ -34,6 +34,21 @@ def extensao(folha, d):
     return [int(xs.min()), int(xs.max())], [round(max(x0, centro - meia), 1), round(min(x1, centro + meia), 1)]
 
 
+def topo_do_pescoco(folha, d):
+    """Onde o pescoço está na última linha inteira da foto: daí para cima o shader continua a pele."""
+    eixo, achado = int(sum(d["pescoco"][2:]) / 2), []
+    for h in (-.012, .06):
+        linha = folha[int(d["queixo"][1] + h * d["un"]), :, 3] > 127
+        x0 = x1 = eixo
+        while x0 > 0 and linha[x0 - 1]:
+            x0 -= 1
+        while x1 < len(linha) - 1 and linha[x1 + 1]:
+            x1 += 1
+        achado.append((x1 - x0, x0, x1))
+    largura, x0, x1 = min(achado)
+    return [float(x0), float(x1)] if largura > .2 * d["un"] else d["pescoco"][:2]
+
+
 def main():
     for f in glob.glob(f"{e.SAIDA}/corpos_*.bin"):
         os.remove(f)
@@ -48,6 +63,7 @@ def main():
         m = cv2.imread(f"{OBRA}/corpo/{i}_m.png")
         d = dict(d, id=i)
         d["largura"], d["cintura"] = extensao(folha, d)
+        d["pescoco"] = topo_do_pescoco(folha, d) + d["pescoco"][2:]
         d["folha"] = P.poe(e.webp(folha, 84))
         d["recorte"] = P.poe(e.webp(cv2.resize(busto, None, fx=.857, fy=.857, interpolation=cv2.INTER_AREA), 80))
         # Vermelho top, verde calção, azul pele.

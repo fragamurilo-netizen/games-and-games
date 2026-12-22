@@ -23,6 +23,7 @@ uniform vec3 trim = vec3(0.7, 0.2, 0.2);
 uniform vec3 thread = vec3(0.9);
 uniform vec4 finish = vec4(0.0, 0.0, 0.0, 1.0);   // sardas, faixa do cós, listra, luz
 uniform vec2 cloth_level = vec2(0.2);            // claridade média do top e do calção na foto
+uniform vec4 jaw = vec4(0.0);                      // ângulo do maxilar (meia largura, altura), pescoço no topo da foto (centro, meia largura)
 uniform vec4 shadow = vec4(0.0, 0.05, 0.24, 0.13); // sombra do queixo: centro e raio
 
 float luma(vec3 c) {
@@ -53,6 +54,17 @@ void fragment() {
 	// O braço engrossa em volta do próprio eixo, por fora do peito.
 	at.x -= sign(at.x) * drop.y * smoothstep(levels.z * 0.92, levels.z * 1.35, ax) * bell(at.y - mix(levels.x, levels.w, 0.55), 0.5);
 	at.x /= mix(1.0, build.x, neck) * mix(1.0, build.y, upper) * mix(1.0, build.z, middle);
+	float hide = 1.0;
+	if (jaw.x > 0.0) {
+		// A foto termina logo acima do queixo. Daí para cima o pescoço continua,
+		// afinando até sumir atrás do maxilar, sem quina ao lado do rosto.
+		float side = p.x / min(build.x, jaw.x * 0.95 / max(0.05, jaw.w)) + jaw.z;
+		at.x = mix(side, at.x, smoothstep(0.0, 0.20, p.y));
+		at.y = max(at.y, -0.012);
+		hide = smoothstep(jaw.y - 0.07, jaw.y - 0.01, p.y);
+		// Ao lado do pescoço só pode haver resto de cabelo ou de orelha da foto.
+		hide *= 1.0 - (1.0 - smoothstep(0.03, 0.10, p.y)) * smoothstep(jaw.w * 1.03, jaw.w * 1.10, abs(at.x - jaw.z));
+	}
 	vec2 px = frame.xy + vec2(at.x * frame.w, at.y) * frame.z;
 	vec2 uv = px / sheet;
 	vec4 c = texture(body_map, uv);
@@ -104,5 +116,5 @@ void fragment() {
 	vec2 d = (p - shadow.xy) / shadow.zw;
 	color *= 1.0 - 0.36 * exp(-dot(d, d));
 	color *= finish.w;
-	COLOR = vec4(clamp(color, 0.0, 1.0), c.a);
+	COLOR = vec4(clamp(color, 0.0, 1.0), c.a * hide);
 }

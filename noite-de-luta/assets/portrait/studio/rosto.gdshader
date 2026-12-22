@@ -143,6 +143,15 @@ void fragment() {
 	float flesh = 1.0 - 0.93 * globe;
 	vec3 skin = repaint(c, tint_base, pigment, flesh * (1.0 - 0.28 * lip));
 	field = repaint(field, tint_base, pigment, 1.0);
+	// Mancha larga de luz colorida na foto do doador: o matiz volta ao do atleta,
+	// e a sombra larga perde um pouco de força. Poros e contorno ficam.
+	float wide = max(0.02, luma(field));
+	float tone = max(0.02, luma(pigment));
+	vec3 even = wide < tone ? pigment * wide / tone : mix(pigment, vec3(1.0, 0.955, 0.915), (wide - tone) / max(0.02, 0.96 - tone));
+	even *= pow(tone / wide, 0.16);
+	vec3 settle = mix(vec3(1.0), clamp(even / max(field, vec3(0.012)), 0.6, 1.6), 0.62 * flesh * (1.0 - 0.9 * lip));
+	skin = clamp(skin * settle, 0.0, 1.0);
+	field *= settle;
 	c = skin;
 	if (fiber > 0.0) {
 		vec3 strand = brow_tone.rgb * (0.55 + 1.1 * luma(c));

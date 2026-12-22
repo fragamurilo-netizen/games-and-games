@@ -433,7 +433,8 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		if cut.is_empty() and not fem:
 			stubble_scalp = 0.05 + 0.10 * float(hash([person, "careca"]) % 100) / 100.0
 	elif int(cut.get("fd", 0)) >= 1:
-		stubble_scalp = 0.20
+		# Lado passado na máquina: no moicano a pele raspada fica à mostra.
+		stubble_scalp = 0.42 if String((Bank.people[cap].cabeleira as Dictionary).get("tipo", "")) == "moicano" else 0.20
 	var stubble := beard >= 0 and int(bp.get("tx", 1)) == 0
 	var density := clampf(float(grooming.get("beard_dens", 1.0)) * float(bp.get("op", 0.92)), 0.35, 1.0)
 	if stubble:

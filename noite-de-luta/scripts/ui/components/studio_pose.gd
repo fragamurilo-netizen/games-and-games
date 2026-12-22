@@ -68,6 +68,7 @@ static func parameters(spec: Dictionary) -> Dictionary:
 	var mesh := Studio.mesh_of(params)
 	params["chin"] = mesh[152] / Bank.LADO
 	params["neck"] = (mesh[487].x - mesh[486].x) * 0.5 / Bank.LADO
+	params["jaw"] = Vector2((mesh[397].x - mesh[172].x) * 0.5, (mesh[397].y + mesh[172].y) * 0.5 - mesh[152].y) / Bank.LADO
 	return params
 
 
