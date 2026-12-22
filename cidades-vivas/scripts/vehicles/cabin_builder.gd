@@ -103,7 +103,7 @@ static func build(p: VehicleBuilder.Parts, room: Room, def: Dictionary, color: C
 	_console(b, room, r, t)
 	_pedals(b, room, r, t)
 	_seats(b, room, r, t)
-	_overhead(b, room, r, t)
+	_overhead(b, room, r, t, def.get("conversivel", false))
 	_extras(p, b, room, r, t)
 	var near := MeshInstance3D.new()
 	near.name = "interior"
@@ -230,6 +230,8 @@ static func _shell_in(b: MeshBatch, m: Room, t: Trim, def: Dictionary) -> void:
 		var h0 := m.wall(m.z_back, m.belt)
 		var h1 := m.wall(za, m.belt)
 		b.quad(Vector3(-h0, m.belt - 0.015, m.z_back), Vector3(h0, m.belt - 0.015, m.z_back), Vector3(h1, m.belt - 0.005, za), Vector3(-h1, m.belt - 0.005, za), Vector3.UP, t.carpet)
+	if def.get("conversivel", false):
+		return
 	# forro do teto e das colunas de trás
 	var z_rf := float(m.sh.cab[1][0]) * m.sh.L
 	var roof: Array = []
@@ -777,7 +779,7 @@ static func _bench(b: MeshBatch, m: Room, z: float, y: float, xs: Array, kind: S
 
 # ------------------------------------------------------------------ teto e detalhes
 
-static func _overhead(b: MeshBatch, m: Room, r: Dictionary, t: Trim) -> void:
+static func _overhead(b: MeshBatch, m: Room, r: Dictionary, t: Trim, open_top: bool) -> void:
 	var z_rf := float(m.sh.cab[1][0]) * m.sh.L
 	var y := m.sh.yroof(z_rf) - 0.045
 	for x: float in [m.x_d, -m.x_d]:
@@ -785,14 +787,15 @@ static func _overhead(b: MeshBatch, m: Room, r: Dictionary, t: Trim) -> void:
 		b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.10), Vector3(x, y - 0.004, z_rf - 0.075)), Vector3(0.34, 0.016, 0.145), 0.007, t.lining)
 		# alça de teto do lado do passageiro e atrás
 	for q: Vector2 in [Vector2(-1, m.z_d - 0.05), Vector2(1, m.z_d - 0.85), Vector2(-1, m.z_d - 0.85)]:
-		if q.y < m.z_back + 0.1:
+		if open_top or q.y < m.z_back + 0.1:
 			continue
 		var g := m.sh.glass_pt(q.y, VehicleBuilder.ROOF_T if q.x > 0.0 else PI - VehicleBuilder.ROOF_T)
 		var o := Vector3(g.x * 0.93, g.y - 0.035, q.y)
 		b.tube(PackedVector3Array([o + Vector3(0, 0.02, 0.09), o + Vector3(0, -0.018, 0.075), o + Vector3(0, -0.022, 0), o + Vector3(0, -0.018, -0.075), o + Vector3(0, 0.02, -0.09)]), PackedFloat32Array([0.008, 0.009, 0.009, 0.009, 0.008]), t.lining, Color.WHITE, 8)
 	# luz de teto
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, y - 0.002, z_rf - 0.10)), Vector3(0.13, 0.022, 0.09), 0.008, t.lining)
-	b.box_at(Vector3(0, y - 0.0145, z_rf - 0.10), Vector3(0.07, 0.003, 0.045), Mats.painted(Color(0.92, 0.91, 0.86), 0.3))
+	if not open_top:
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, y - 0.002, z_rf - 0.10)), Vector3(0.13, 0.022, 0.09), 0.008, t.lining)
+		b.box_at(Vector3(0, y - 0.0145, z_rf - 0.10), Vector3(0.07, 0.003, 0.045), Mats.painted(Color(0.92, 0.91, 0.86), 0.3))
 	# retrovisor preso no alto do para-brisa
 	var zm := z_rf + 0.055
 	var ym := m.sh.yroof(zm) - 0.075
