@@ -323,7 +323,7 @@ func _intrusion(b: Building, unit: String, forced: bool) -> void:
 		if p.home_unit != slot or not p.alive() or p.goal.get("act", "") in ["nocaute", "caido_chao"]:
 			continue
 		if id >= 0:
-			if p.state != Person.AWAY or int(p.get_meta("predio_atual", -1)) != id:
+			if not HomeLife.is_in(p, id):
 				if p.is_adult():
 					absent.append(p.id)
 				continue
@@ -332,7 +332,7 @@ func _intrusion(b: Building, unit: String, forced: bool) -> void:
 				absent.append(p.id)
 			continue
 		# No mapa regional o morador em casa é uma presença lógica, sem corpo no corredor.
-		var saw := not forced if id >= 0 else sees(p, pos)
+		var saw := (sees(p, pos) if HomeLife.busy_inside(p) and p.state != Person.AWAY else not forced) if id >= 0 else sees(p, pos)
 		if not saw and not forced:
 			continue
 		if saw:
@@ -372,7 +372,7 @@ func _check_doors(_hour: int) -> void:
 			if not p or not p.alive() or not p.is_adult():
 				continue
 			if p.has_meta("regiao"):
-				if p.state != Person.AWAY or int(p.get_meta("predio_atual", -1)) != int(p.get_meta("predio")):
+				if not HomeLife.is_in(p, int(p.get_meta("predio"))):
 					continue
 			else:
 				if p.state == Person.AWAY or p.bid != p.home_bid:
@@ -681,6 +681,8 @@ func locate_partner() -> String:
 	var w: SimWorld = game.life.world_of(p)
 	if w is RegionSim:
 		var region := w as RegionSim
+		if region.home_life and HomeLife.busy_inside(p):
+			region.home_life.release(p)     # sai do interior pela porta, como quem estava em casa
 		var exit_id := int(p.get_meta("predio_atual", -1)) if p.state == Person.AWAY else -1
 		p.set_meta("predio_atual", -1)
 		p.state = Person.WALK

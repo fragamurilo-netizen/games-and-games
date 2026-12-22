@@ -120,16 +120,23 @@ func _division(w: GameWorld, div: String) -> Control:
 	# Fora do UFC: os cinturões dos circuitos continentais (o campeão de lá entra na fila do UFC).
 	if Promotions.ready(w):
 		var cont: Array = []
-		for confed: String in (DataDB.mma()["continental"] as Dictionary):
+		var houses := Houses.active(w)
+		for code: String in (["one", "pfl"] + Houses.codes() if houses else []):
+			# As grandes e as seis casas continentais; as outras ficam na página de cada uma.
+			if Houses.level_of(code) == 1 or RealOrgs.CONFED_BELT.has(code):
+				var hc := Houses.champion(w, code, div)
+				if hc != null:
+					cont.append([Houses.name_of(code), hc])
+		for confed: String in ({} if houses else DataDB.mma()["continental"] as Dictionary):
 			var cc := Promotions.cont_champ(w, confed, div)
 			if cc != null:
-				cont.append([confed, cc])
+				cont.append([Promotions.circuit_name(confed), cc])
 		if not cont.is_empty():
-			card.add_child(UIKit.label("Cinturões continentais", "Caps"))
+			card.add_child(UIKit.label("Campeões das outras organizações" if houses else "Cinturões continentais", "Caps"))
 			for c2: Array in cont:
 				var cf: Fighter = c2[1]
 				var cfid := cf.id
-				var kv := UIKit.kv(Promotions.circuit_name(String(c2[0])), "%s · %s" % [cf.short_name(), cf.record_text()], UIColors.GOLD if w.is_user_fighter(cf) else UIColors.TEXT)
+				var kv := UIKit.kv(String(c2[0]), "%s · %s" % [cf.short_name(), cf.record_text()], UIColors.GOLD if w.is_user_fighter(cf) else UIColors.TEXT)
 				kv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				var row := UIKit.hbox(8)
 				var eb := FightKit.portrait(w,cf,58)

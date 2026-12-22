@@ -185,7 +185,7 @@ func _recenter() -> void:
 
 
 func _zoom(factor: float) -> void:
-	zoom = clampf(zoom * factor, MIN_ZOOM, MAX_ZOOM)
+	zoom = clampf(zoom * factor, _min_zoom(), MAX_ZOOM)
 	queue_redraw()
 
 
@@ -212,7 +212,7 @@ func _process(delta: float) -> void:
 		return
 	center += ls * 700.0 * delta / maxf(zoom, MIN_ZOOM)
 	if absf(z) >= 0.1:
-		zoom = clampf(zoom * pow(2.2, z * delta), MIN_ZOOM, MAX_ZOOM)
+		zoom = clampf(zoom * pow(2.2, z * delta), _min_zoom(), MAX_ZOOM)
 	_hover = costa.place_name(Vector3(center.x, 0, center.y))
 	queue_redraw()
 
@@ -251,7 +251,7 @@ func _gui_input(ev: InputEvent) -> void:
 		if k != 1.0:
 			# o ponto embaixo do mouse fica parado
 			var before := _to_world(mb.position)
-			zoom = clampf(zoom * k, MIN_ZOOM, MAX_ZOOM)
+			zoom = clampf(zoom * k, _min_zoom(), MAX_ZOOM)
 			center += before - _to_world(mb.position)
 			queue_redraw()
 	elif ev is InputEventMouseMotion:
@@ -276,8 +276,30 @@ func _to_world(s: Vector2) -> Vector2:
 
 # ------------------------------------------------------------------ desenho
 
+## Menor zoom em que o mapa ainda cobre a tela inteira.
+func _min_zoom() -> float:
+	var d := costa.data
+	if d == null or d.w <= 0 or size.x <= 0.0:
+		return MIN_ZOOM
+	return maxf(MIN_ZOOM, maxf(size.x / (d.w * d.res), size.y / (d.h * d.res)))
+
+
+## A tela do mapa nunca mostra o que fica fora do mapa: trava o zoom e o centro na borda.
+func _clamp_view() -> void:
+	var d := costa.data
+	if d == null or d.w <= 0 or size.x <= 0.0:
+		return
+	zoom = clampf(zoom, _min_zoom(), MAX_ZOOM)
+	var lo := Vector2(d.x0, d.z0)
+	var hi := lo + Vector2(d.w, d.h) * d.res
+	var half := size * 0.5 / zoom
+	center.x = clampf(center.x, lo.x + half.x, hi.x - half.x) if hi.x - lo.x > half.x * 2.0 else (lo.x + hi.x) * 0.5
+	center.y = clampf(center.y, lo.y + half.y, hi.y - half.y) if hi.y - lo.y > half.y * 2.0 else (lo.y + hi.y) * 0.5
+
+
 func _draw() -> void:
 	var d := costa.data
+	_clamp_view()
 	draw_rect(Rect2(Vector2.ZERO, size), SEA)
 	var x0 := _to_screen(Vector2(d.x0, d.z0))
 	draw_texture_rect(tex, Rect2(x0, Vector2(d.w, d.h) * d.res * zoom), false)
@@ -319,7 +341,7 @@ func _draw() -> void:
 				draw_texture_rect(local.tex, Rect2(_to_screen(local.origin), local.tex.get_size() * zoom), false)
 	_occupied.clear()
 	if game.hud.gps.target.is_finite():
-		_occupied.append(Rect2(24, 94, 370, 146))
+		_occupied.append(Rect2(24, 94, 370, 172))
 	_draw_labels()
 	if zoom > 1.1:
 		_draw_streets()
@@ -631,7 +653,7 @@ func pin_world() -> Vector2:
 
 
 func _ui_blocks(sp: Vector2) -> bool:
-	if game.hud.gps.target.is_finite() and Rect2(30, 100, 354, 134).has_point(sp):
+	if game.hud.gps.target.is_finite() and Rect2(30, 100, 354, 160).has_point(sp):
 		return true
 	if sp.y > size.y - FOOTER or sp.y < 84.0:
 		return true
@@ -1634,7 +1656,7 @@ func fit_route() -> void:
 	var usable := Rect2(430, 158, size.x - 522, size.y - FOOTER - 226)
 	if usable.size.x < 300:
 		usable = Rect2(56, 268, size.x - 112, size.y - FOOTER - 330)
-	zoom = clampf(minf(usable.size.x / maxf(1, area.size.x), usable.size.y / maxf(1, area.size.y)), MIN_ZOOM, MAX_ZOOM)
+	zoom = clampf(minf(usable.size.x / maxf(1, area.size.x), usable.size.y / maxf(1, area.size.y)), _min_zoom(), MAX_ZOOM)
 	center = area.get_center() - (usable.get_center() - size * 0.5) / zoom
 	queue_redraw()
 
@@ -1644,7 +1666,7 @@ func _draw_navigation() -> void:
 	if not gps.target.is_finite():
 		return
 	var x0 := Vector2(30, 100)
-	draw_style_box(_nav_card, Rect2(x0, Vector2(354,134)))
+	draw_style_box(_nav_card, Rect2(x0, Vector2(354, 160 if gps.eta_left > 0.0 else 134)))
 	var mode := "A PÉ" if gps.foot else "CARRO"
 	if gps.has_ferry:
 		mode += "  +  BALSA"
@@ -1652,6 +1674,10 @@ func _draw_navigation() -> void:
 	draw_string(f_body, x0 + Vector2(40,31), mode, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("6de4ce"))
 	if gps.remaining > 0:
 		draw_string(f_title, x0 + Vector2(180,34), gps.distance_text(gps.remaining), HORIZONTAL_ALIGNMENT_RIGHT, 154, 26, Color("fff5e4"))
+		if gps.eta_left > 0.0:
+			# hora de chegada pelo relógio do jogo
+			var txt: String = gps.eta_text(gps.eta_left) + "  ·  " + gps.arrival_text()
+			draw_string(f_body, x0 + Vector2(18,138), txt, HORIZONTAL_ALIGNMENT_LEFT, 318, 18, Color("9ef0ea"))
 	draw_string(f_title, x0 + Vector2(18,74), gps.instruction, HORIZONTAL_ALIGNMENT_LEFT, 318, 32, Color("fff5e4"))
 	var name_road: String = game.hud.gps_road()
 	if game.hud.waypoint.is_finite() and String(game.hud.waypoint_name) != "":
