@@ -30,6 +30,44 @@ const STYLES := {
 	"bjj": {"idle": ["firme_b", "solto_a"], "lean": 4.0, "blade": -5.0, "lead": Vector3(0.48, -0.10, 0.02), "rear": Vector3(0.32, -0.12, 0.05), "speed": 0.88},
 }
 
+## Guarda de quem todo mundo reconhece, por cima da escola dele: o que muda é só o que se vê na
+## transmissão (altura das mãos, quanto mostra o peito, inclinação e ritmo).
+const OWN := {
+	"ilia-topuria": {"idle": ["boxe_a", "boxe_b"], "lean": 4.0, "blade": 2.0, "lead": Vector3(-0.04, 0.10, -0.04), "rear": Vector3(-0.02, 0.10, -0.04), "speed": 0.96},
+	"max-holloway": {"idle": ["solto_b", "boxe_c"], "lean": -3.0, "blade": 6.0, "lead": Vector3(0.16, -0.26, 0.02), "rear": Vector3(0.05, -0.10, 0.04), "speed": 1.22},
+	"alex-pereira": {"idle": ["firme_a"], "lean": -4.0, "blade": -8.0, "lead": Vector3(0.36, -0.22, 0.02), "rear": Vector3(0.02, 0.06, 0.02), "speed": 0.72},
+	"israel-adesanya": {"idle": ["solto_a", "firme_b"], "lean": -6.0, "blade": 10.0, "lead": Vector3(0.28, -0.66, 0.05), "rear": Vector3(0.05, -0.24, 0.02), "speed": 1.05},
+	"conor-mcgregor": {"idle": ["solto_a"], "lean": -5.0, "blade": 22.0, "lead": Vector3(0.62, -0.42, 0.0), "rear": Vector3(0.12, -0.46, 0.0), "speed": 1.12},
+	"jon-jones": {"idle": ["firme_b", "solto_a"], "lean": 2.0, "blade": 4.0, "lead": Vector3(0.85, 0.02, 0.0), "rear": Vector3(0.22, -0.18, 0.06), "speed": 0.82},
+	"islam-makhachev": {"idle": ["firme_a", "boxe_b"], "lean": 0.0, "blade": -2.0, "lead": Vector3(0.34, -0.04, 0.0), "rear": Vector3(0.04, 0.04, 0.0), "speed": 0.9},
+	"sean-omalley": {"idle": ["solto_a", "solto_b"], "lean": -4.0, "blade": 18.0, "lead": Vector3(0.30, -0.72, 0.06), "rear": Vector3(0.08, -0.34, 0.0), "speed": 1.28},
+	"charles-oliveira": {"idle": ["firme_b", "boxe_b"], "lean": -2.0, "blade": -14.0, "lead": Vector3(0.26, 0.20, 0.02), "rear": Vector3(0.14, 0.18, 0.05), "speed": 0.98},
+	"dustin-poirier": {"idle": ["boxe_b", "boxe_a"], "lean": 3.0, "blade": 4.0, "lead": Vector3(-0.02, 0.14, -0.05), "rear": Vector3(-0.04, 0.12, -0.05), "speed": 0.98},
+	"justin-gaethje": {"idle": ["boxe_c", "baixo_b"], "lean": 6.0, "blade": -14.0, "lead": Vector3(-0.06, 0.18, -0.06), "rear": Vector3(-0.06, 0.18, -0.06), "speed": 1.08},
+	"merab-dvalishvili": {"idle": ["solto_b", "baixo_b"], "lean": 5.0, "blade": 0.0, "lead": Vector3(0.30, -0.52, 0.04), "rear": Vector3(0.20, -0.40, 0.04), "speed": 1.35},
+	"khamzat-chimaev": {"idle": ["baixo_a", "boxe_b"], "lean": 7.0, "blade": -8.0, "lead": Vector3(0.36, -0.34, 0.02), "rear": Vector3(0.20, -0.22, 0.02), "speed": 1.05},
+	"dricus-du-plessis": {"idle": ["firme_b", "solto_b"], "lean": 2.0, "blade": -12.0, "lead": Vector3(0.38, -0.36, 0.08), "rear": Vector3(0.20, -0.34, 0.12), "speed": 0.98},
+	"sean-strickland": {"idle": ["firme_a"], "lean": -9.0, "blade": 14.0, "lead": Vector3(0.10, -0.66, -0.16), "rear": Vector3(0.18, 0.02, -0.08), "speed": 0.92},
+	"tom-aspinall": {"idle": ["boxe_c", "solto_b"], "lean": 0.0, "blade": 4.0, "lead": Vector3(0.14, -0.20, 0.0), "rear": Vector3(0.02, 0.0, 0.0), "speed": 1.15},
+	"ciryl-gane": {"idle": ["solto_a", "solto_b"], "lean": -4.0, "blade": 10.0, "lead": Vector3(0.32, -0.46, 0.04), "rear": Vector3(0.10, -0.22, 0.0), "speed": 1.15},
+	"leon-edwards": {"idle": ["boxe_c", "firme_b"], "lean": -1.0, "blade": 8.0, "lead": Vector3(0.30, 0.02, 0.0), "rear": Vector3(0.02, 0.06, 0.0), "speed": 0.96},
+	"kamaru-usman": {"idle": ["boxe_b", "firme_a"], "lean": 2.0, "blade": 0.0, "lead": Vector3(0.24, -0.02, 0.0), "rear": Vector3(0.04, 0.04, 0.0), "speed": 0.9},
+	"alexander-volkanovski": {"idle": ["boxe_a", "boxe_c"], "lean": 4.0, "blade": 2.0, "lead": Vector3(0.10, -0.06, 0.0), "rear": Vector3(0.0, 0.04, -0.02), "speed": 1.22},
+	"petr-yan": {"idle": ["boxe_c", "boxe_b"], "lean": 2.0, "blade": -8.0, "lead": Vector3(-0.06, 0.20, -0.06), "rear": Vector3(-0.06, 0.18, -0.06), "speed": 0.96},
+	"cory-sandhagen": {"idle": ["solto_a", "solto_b"], "lean": -3.0, "blade": 6.0, "lead": Vector3(0.28, -0.40, 0.04), "rear": Vector3(0.12, -0.24, 0.04), "speed": 1.22},
+	"robert-whittaker": {"idle": ["solto_a"], "lean": -1.0, "blade": 16.0, "lead": Vector3(0.38, -0.40, 0.0), "rear": Vector3(0.08, -0.24, 0.0), "speed": 1.25},
+	"stephen-thompson": {"idle": ["solto_a"], "lean": -5.0, "blade": 26.0, "lead": Vector3(0.44, -0.86, 0.04), "rear": Vector3(0.14, -0.70, 0.0), "speed": 1.3},
+	"valentina-shevchenko": {"idle": ["firme_b", "boxe_c"], "lean": -1.0, "blade": 8.0, "lead": Vector3(0.22, -0.12, 0.0), "rear": Vector3(0.04, -0.02, 0.0), "speed": 1.0},
+	"weili-zhang": {"idle": ["boxe_c", "solto_b"], "lean": 2.0, "blade": 4.0, "lead": Vector3(0.12, -0.12, 0.0), "rear": Vector3(0.0, 0.0, 0.0), "speed": 1.25},
+	"rose-namajunas": {"idle": ["solto_a", "solto_b"], "lean": 0.0, "blade": 10.0, "lead": Vector3(0.20, -0.34, 0.0), "rear": Vector3(0.05, -0.16, 0.0), "speed": 1.25},
+	"carlos-prates": {"idle": ["firme_a", "firme_b"], "lean": -6.0, "blade": -2.0, "lead": Vector3(0.32, -0.30, 0.04), "rear": Vector3(0.10, -0.14, 0.04), "speed": 0.8},
+	"diego-lopes": {"idle": ["boxe_b", "solto_b"], "lean": 1.0, "blade": -2.0, "lead": Vector3(0.14, -0.10, 0.02), "rear": Vector3(0.04, -0.02, 0.02), "speed": 1.05},
+	"jiri-prochazka": {"idle": ["solto_a", "baixo_a"], "lean": 1.0, "blade": 6.0, "lead": Vector3(0.34, -0.92, 0.12), "rear": Vector3(0.22, -0.80, 0.14), "speed": 1.12},
+	"magomed-ankalaev": {"idle": ["firme_a", "boxe_b"], "lean": 0.0, "blade": 4.0, "lead": Vector3(0.24, -0.06, 0.0), "rear": Vector3(0.02, 0.02, 0.0), "speed": 0.84},
+	"alexandre-pantoja": {"idle": ["boxe_b", "solto_b"], "lean": 3.0, "blade": -4.0, "lead": Vector3(0.12, -0.10, 0.02), "rear": Vector3(0.04, -0.04, 0.02), "speed": 1.12},
+	"paddy-pimblett": {"idle": ["firme_b", "solto_b"], "lean": -3.0, "blade": 4.0, "lead": Vector3(0.28, -0.30, 0.04), "rear": Vector3(0.10, -0.10, 0.06), "speed": 1.05},
+}
+
 static var _raw := PackedByteArray()
 static var _from := 0
 static var _wide := 73
@@ -186,7 +224,7 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float) -> D
 		return {}
 	var style: Dictionary = r.capture_style
 	if style.is_empty():
-		style = STYLES.get(r.family(), STYLES.mma)
+		style = OWN.get(String(r.face.get("real_key", "")), STYLES.get(r.family(), STYLES.mma))
 	var beat := now * 60.0 * float(style.speed)
 	var idle: Array = style.idle
 	var seed := float(r.manner.phase)

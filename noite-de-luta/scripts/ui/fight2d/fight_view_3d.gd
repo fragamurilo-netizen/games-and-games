@@ -47,6 +47,7 @@ const FILL := 0.62
 var _dimmed := false
 var _walk_hidden: Array[Node3D] = []
 var _walk_last := -1
+var _ref_back := 0.0
 const WalkoutFlag := preload("res://scripts/ui/fight2d/walkout_flag_3d.gd")
 var _flags := {}
 var _ground_shadow: Texture2D
@@ -1623,12 +1624,16 @@ func _stage_cast() -> void:
 	if not _ref_fig.is_empty():
 		_ref_fig.root.visible = not walk and not brain._loc_on() and not corner
 		if _ref_fig.root.visible:
-			var back := 1.25 if brain._ended else 4.21
+			# O árbitro circula a uns dois metros da dupla e fecha a distância no chão e na parada.
+			var back := 1.25
+			if not brain._ended:
+				back = {"chao": 5.2, "clinch": 6.4}.get(String(brain.st.get("pos", "solto")), 8.6)
 			if check >= 0:
 				back = 0.15
 			elif brain._intro_p() >= 0.54:
 				back = 1.64
-			_pose_fighter(_ref_fig, -back)
+			_ref_back = back if _snap or _ref_back <= 0.0 else move_toward(_ref_back, back, _dt * 9.0)
+			_pose_fighter(_ref_fig, -_ref_back)
 	if walk:
 		var who := brain._wk.who()
 		for pole: WalkoutFlag in _flags.values():
