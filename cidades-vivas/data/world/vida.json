@@ -96,7 +96,9 @@
     "escritorio_despachante": ["despachante", "auxiliar"],
     "escritorio_banco_regional": ["analista de crédito", "gerente regional"],
     "rodoviaria": ["atendente de guichê", "fiscal de plataforma", "faxineira", "segurança"],
-    "aeroporto": ["agente de aeroporto", "agente de proteção", "auxiliar de rampa", "policial federal", "atendente de locadora"]
+    "aeroporto": ["agente de aeroporto", "agente de proteção", "auxiliar de rampa", "policial federal", "atendente de locadora"],
+    "autodromo": ["mecânico de equipe", "engenheiro de pista", "fiscal de pista", "cronometrista"],
+    "zoologico": ["tratador", "veterinário", "bióloga", "bilheteira"]
   },
   "emprego_longe": ["pedreiro", "diarista", "vendedor ambulante", "motorista de aplicativo", "técnico de manutenção", "cozinheiro"],
   "_intervalos": "Uma saída por adulto livre, sorteio por mil. Horas locais, durações em minutos e alcance a pé em metros. O que sobrar fica sem saída extra.",

@@ -1,0 +1,111 @@
+{
+ "_doc": "Cômodos do autódromo, do zoológico e do hangar (tools/content/lugares.py).",
+ "box_equipe": {
+  "min": 6,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "sala_telemetria": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "sala_equipe": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "hospitalidade": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffe9c8"
+ },
+ "sala_imprensa": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#f4f8ff"
+ },
+ "direcao_prova": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "sala_cronometragem": {
+  "min": 3,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "sala_comissarios": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "circulacao_arquibancada": {
+  "min": 3,
+  "janela": "nao",
+  "privado": 0,
+  "luz": "#f4f8ff"
+ },
+ "camarote": {
+  "min": 6,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffe9c8"
+ },
+ "bilheteria": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#f4f8ff"
+ },
+ "loja_lembrancas": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#f4f8ff"
+ },
+ "consultorio_veterinario": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "centro_cirurgico_veterinario": {
+  "min": 3,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "quarentena": {
+  "min": 3,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "cozinha_animais": {
+  "min": 3,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "hangar_manutencao": {
+  "min": 6,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "oficina_componentes": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ }
+}

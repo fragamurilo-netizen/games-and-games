@@ -64,6 +64,8 @@ jobs:
         run: bash tools/ci_run.sh office_test
       - name: Rodoviária e aeroporto por dentro (passagem, raio-x, portão e viagem)
         run: bash tools/ci_run.sh terminal_test
+      - name: Autódromo, zoológico e hangar (boxes, torre, camarotes, veterinária, ingresso e dia de pista)
+        run: bash tools/ci_run.sh venue_test
       - name: Lugares marcantes do mapa (cada um acha lugar no relevo e a obra fica de pé)
         run: bash tools/ci_run.sh marcos_test
       - name: Mobília da rua e das praças no mapa (ponto de ônibus, orelhão, placa, parquinho)

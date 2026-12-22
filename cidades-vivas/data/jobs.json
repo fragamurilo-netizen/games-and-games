@@ -1100,5 +1100,14 @@
  {"id": "agente_seguranca_aeroporto", "nome": "Agente de proteção da aviação", "atividade": "trabalhar_servico", "turno": [5, 23], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 125, "uniforme": "", "idade": [20, 55]},
  {"id": "policial_federal", "nome": "Policial federal", "atividade": "trabalhar_mesa", "turno": [0, 24], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 420, "uniforme": "", "idade": [23, 60]},
  {"id": "operador_bagagem", "nome": "Auxiliar de rampa", "atividade": "trabalhar_servico", "turno": [5, 23], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 95, "uniforme": "", "idade": [18, 50]},
- {"id": "atendente_locadora", "nome": "Atendente de locadora", "atividade": "trabalhar_balcao", "turno": [6, 23], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 95, "uniforme": "", "idade": [18, 55]}
+ {"id": "atendente_locadora", "nome": "Atendente de locadora", "atividade": "trabalhar_balcao", "turno": [6, 23], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 95, "uniforme": "", "idade": [18, 55]},
+ {"id": "mecanico_corrida", "nome": "Mecânico de equipe de corrida", "atividade": "trabalhar_servico", "turno": [7, 19], "dias": [2, 3, 4, 5, 6, 0], "salario": 180, "uniforme": "", "idade": [20, 55]},
+ {"id": "engenheiro_pista", "nome": "Engenheiro de pista", "atividade": "trabalhar_mesa", "turno": [8, 19], "dias": [2, 3, 4, 5, 6, 0], "salario": 320, "uniforme": "", "idade": [24, 60]},
+ {"id": "diretor_prova", "nome": "Diretor de prova", "atividade": "trabalhar_mesa", "turno": [8, 18], "dias": [5, 6, 0], "salario": 380, "uniforme": "social", "idade": [30, 66]},
+ {"id": "cronometrista", "nome": "Cronometrista", "atividade": "trabalhar_mesa", "turno": [8, 18], "dias": [5, 6, 0], "salario": 160, "uniforme": "", "idade": [20, 60]},
+ {"id": "fiscal_pista", "nome": "Fiscal de pista", "atividade": "trabalhar_servico", "turno": [7, 18], "dias": [5, 6, 0], "salario": 110, "uniforme": "", "idade": [18, 60]},
+ {"id": "veterinario", "nome": "Médico veterinário", "atividade": "trabalhar_servico", "turno": [7, 17], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 260, "uniforme": "", "idade": [24, 64]},
+ {"id": "tratador", "nome": "Tratador de animais", "atividade": "trabalhar_servico", "turno": [6, 16], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 95, "uniforme": "", "idade": [18, 58]},
+ {"id": "biologo", "nome": "Biólogo", "atividade": "trabalhar_mesa", "turno": [8, 17], "dias": [1, 2, 3, 4, 5], "salario": 210, "uniforme": "", "idade": [23, 64]},
+ {"id": "mecanico_aeronaves", "nome": "Mecânico de aeronaves", "atividade": "trabalhar_servico", "turno": [0, 24], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 240, "uniforme": "", "idade": [20, 60]}
 ]

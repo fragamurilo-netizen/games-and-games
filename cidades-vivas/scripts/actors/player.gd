@@ -1399,6 +1399,10 @@ func _find_interaction() -> Array:
 	var cs := CivicService.prompt(self, best, idx)
 	if not cs.is_empty():
 		return cs
+	# autódromo e zoológico: ingresso, dia de pista, calendário de corridas e mapa do parque
+	var vs := VenueService.prompt(self, best, idx)
+	if not vs.is_empty():
+		return vs
 	# rodoviária e aeroporto: passagem, check-in, raio-x, painel e portão de embarque
 	var ts := TerminalService.prompt(self, best, idx)
 	if not ts.is_empty():

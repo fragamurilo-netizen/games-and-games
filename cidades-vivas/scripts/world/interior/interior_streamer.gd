@@ -32,6 +32,7 @@ const SIGNS := {
 	"creche": ["#f4f6f8", "#2f6b3a"], "hotel": ["#1d2a3a", "#f2d27a"], "pousada": ["#5a3a24", "#f6e6c8"],
 	"supermercado": ["#b3261e", "#ffffff"], "atacarejo": ["#f2c230", "#1d2a3a"],
 	"rodoviaria": ["#1d3b6a", "#ffffff"], "aeroporto": ["#f4f6f8", "#1d3b6a"],
+	"autodromo": ["#111418", "#f2c230"], "zoologico": ["#2f5a2a", "#f6efd8"],
 }
 ## cidade -> região e clima (para mobília, time do coração, fogão a lenha...)
 const REGIONS := {
@@ -47,6 +48,7 @@ var costa: CostaVerde
 var civic: CivicPlan
 var commerce: CommercePlan
 var offices: OfficePlan
+var venues: VenuePlan       ## autódromo, zoológico e aeroporto marcados pelo mapa
 var index: WorldIndex
 var focus := Vector3.ZERO
 var night := false
@@ -75,6 +77,7 @@ func setup(c: CostaVerde, idx: WorldIndex) -> void:
 	civic = CivicPlan.of(c.data, REGIONS)
 	commerce = CommercePlan.of(c.data, civic)
 	offices = OfficePlan.of(c.data, civic)
+	venues = VenuePlan.of(c.data)
 
 
 func _exit_tree() -> void:
@@ -131,11 +134,12 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ escolha
 
 func supported(bd: Dictionary) -> bool:
-	if not USES.has(int(bd["kind"])):
+	var venue := venues != null and venues.by_id.has(int(bd["id"]))
+	if not venue and not USES.has(int(bd["kind"])):
 		return false
 	var big := (civic != null and civic.by_id.has(int(bd["id"]))) or (commerce != null and commerce.by_id.has(int(bd["id"])))
 	var side := MAX_SIDE_CIVIC if big else MAX_SIDE
-	if int(bd["kind"]) == WorldCell.K_TERMINAL:
+	if int(bd["kind"]) == WorldCell.K_TERMINAL or venue:
 		side = MAX_SIDE_TERMINAL
 	if int(bd["floors"]) > MAX_FLOORS or float(bd["w"]) > side or float(bd["d"]) > side:
 		return false
@@ -177,7 +181,7 @@ func spec_for(bd: Dictionary) -> Dictionary:
 	var id: int = bd["id"]
 	var kind: int = bd["kind"]
 	var pal: int = bd["pal"]
-	var uso: String = USES[kind]
+	var uso: String = USES.get(kind, "galpao")
 	var floors := maxi(1, int(bd["floors"]))
 	if kind == WorldCell.K_PREDIO and (int(bd["flags"]) & WorldCell.FL_GLASS) != 0:
 		uso = "escritorio"
@@ -205,6 +209,10 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 	## Prédios de serviço (CivicPlan) e o padrão dos prédios de morar pelo bairro.
 	var id: int = bd["id"]
 	var kind: int = bd["kind"]
+	var vi: Dictionary = venues.info(id) if venues != null else {}
+	if not vi.is_empty():
+		_venue_spec(bd, spec, di, vi)
+		return
 	var ci: Dictionary = civic.info(id) if civic != null else {}
 	if not ci.is_empty():
 		spec["uso"] = ci["uso"]
@@ -263,9 +271,31 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 			spec.erase("loja_terreo")
 
 
-func _terminal_spec(bd: Dictionary, spec: Dictionary, di: Dictionary) -> void:
+func _venue_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, vi: Dictionary) -> void:
+	## Prédio de um lugar marcado pelo mapa: o uso vem da lista da área; terminal de área de
+	## aeroporto é sempre aeroporto.
+	var uso := String(vi["uso"])
+	if uso == "terminal":
+		_terminal_spec(bd, spec, di, String(vi["lugar"]) == "aeroporto")
+		spec["nome"] = vi["nome"]
+		(spec["fachada"] as Dictionary)["letreiro"] = vi["nome"]
+		return
+	spec["uso"] = uso
+	spec["nome"] = vi["nome"]
+	spec["lugar"] = vi["lugar"]
+	spec["lugar_nome"] = vi["lugar_nome"]
+	spec["classe"] = "B"
+	spec.erase("loja_terreo")
+	var fac: Dictionary = spec["fachada"]
+	fac["letreiro"] = vi["lugar_nome"]
+	var sg: Array = SIGNS.get(String(vi["lugar"]), ["#1d2a3a", "#ffffff"])
+	fac["letreiro_fundo"] = sg[0]
+	fac["letreiro_cor"] = sg[1]
+
+
+func _terminal_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, force_air := false) -> void:
 	## Terminal comprido (mais de 150 m) é aeroporto; o resto é rodoviária. O nome vem da cidade.
-	var air := maxf(float(bd["w"]), float(bd["d"])) >= 150.0
+	var air := force_air or maxf(float(bd["w"]), float(bd["d"])) >= 150.0
 	var uso := "aeroporto" if air else "rodoviaria"
 	var city := String(di.get("cidade", ""))
 	if city == "":

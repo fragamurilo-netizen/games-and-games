@@ -233,8 +233,8 @@ static func _occ(c: InteriorGen.Ctx, rm: InteriorGen.Room) -> Occ:
 	o.g = c.grids[rm.fi]
 	var area := rm.area()
 	o.r = 0.1 if area <= 110 else 0.2
-	if area > 150 and c.tags.has("terminal"):
-		o.r = 0.4    # terminal: cômodos enormes; com a grade fina o aeroporto leva 15 s para mobiliar
+	if area > 150 and (c.tags.has("terminal") or c.tags.has("grande")):
+		o.r = 0.4    # terminal, arquibancada, hangar: com a grade fina o aeroporto levava 15 s para mobiliar
 	o.x0 = rm.rect.position.x - 0.5 + T * 0.5
 	o.z0 = rm.rect.position.y - 0.5 + T * 0.5
 	o.x1 = rm.rect.end.x + 0.5 - T * 0.5

@@ -1258,11 +1258,39 @@ trabalho, pessoas de terno trabalhando de verdade").
 - Teste: `-- --tool=terminal_test [--v]` (na verificação). Usa os terminais do mapa e, se o mapa
   não tiver aeroporto (recorte novo), uma planta de exemplo do mesmo tamanho.
 
+**Autódromo, zoológico e hangar** (6ª etapa, 22/12/2026).
+- Marcação combinada com o fio do mapa: área do mundo.json com `tipo` "autodromo", "zoologico"
+  ou "aeroporto" e a lista opcional `"predios": [{"uso": ..., "c": [x, z]}]`. Usos: boxes,
+  torre_controle, arquibancada, centro_medico, bilheteria, veterinaria, terminal, hangar.
+  `VenuePlan` (`scripts/world/costa_verde/venue_plan.gd`, `VenuePlan.of(data)`) liga cada ponto
+  ao prédio de centro mais perto (até 60 m) e dá o nome ("Boxes · Autódromo Internacional de
+  {cidade}"). O streamer aceita esses prédios de qualquer tipo (`_venue_spec`); terminal de área
+  de aeroporto é sempre aeroporto.
+- Plantas (`CivicGen`): `_boxes` (um box por equipe com portão largo, elevador de carro, pneus
+  nas mantas, ferramentas, tanque e painel da equipe; telemetria e sala da equipe atrás;
+  hospitalidade e imprensa em cima), `_control_tower` (direção de prova no último andar),
+  `_grandstand` (lanchonetes, bares, enfermaria embaixo; camarotes em cima), `_track_medical`,
+  `_ticket_office` (guichês, catracas, loja de lembranças), `_vet_hospital` (consultórios,
+  cirurgia, quarentena, cozinha dos animais, laboratório), `_hangar`. Marca "grande" usa a grade
+  de 40 cm no furnisher, como o terminal.
+- Conteúdo: `tools/content/objetos_lugares.py` → `data/objects/lugares.json` (17 móveis) e
+  `tools/content/lugares.py` → `comodos/arranjos.lugares.json`, `data/world/lugares.json`
+  (nomes, 14 equipes, calendário de corridas, ingressos, dia de pista, alimentação dos animais),
+  9 empregos.
+- Uso (`scripts/world/venue_service.gd`, no `player.gd` antes do TerminalService): bilheteria do
+  zoológico (fecha às segundas) e do autódromo (arquibancada ou camarote, com a corrida do dia);
+  painel da equipe no box inscreve no dia de pista (terça a sexta, 9h às 17h;
+  `VenueService.has_track_day(player)` é para o fio dos carros liberar a pista); direção de
+  prova e telão mostram o calendário; mapa do parque, os horários da alimentação.
+- Teste: `-- --tool=venue_test [--v]` (na verificação). Põe um autódromo de teste no mapa
+  carregado para conferir a ligação ponto → prédio → interior.
+
 **Próximos passos**
 1. Dar ao morador do mapa o setor da empresa (`OfficePlan.company(id, andar)`) — fio dos
    moradores; o `RegionSim.is_office` já usa o OfficePlan (PR 263).
 2. Avião e ônibus de verdade saindo do pátio/plataforma (hoje o embarque é corte de cena).
-3. Zoológico e boxes/arquibancada do autódromo quando o fio do mapa mandar as posições.
+3. Conferir com as áreas reais do mapa quando a PR 255 trouxer as listas "predios"; recintos
+   internos do zoológico (serpentário, aquário) se o mapa marcar esses prédios.
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
 Pedido do Murilo (2026-12-16): rodar liso com o mapa inteiro (~343 mil prédios, milhares de
