@@ -62,6 +62,11 @@ static func observar(e: InputEvent) -> void:
 		com_controle = false
 
 
+## Apertou agora? No gatilho e no analógico, `is_action_pressed` do evento responde sim a cada tremor.
+static func apertou(e: InputEvent, a: String) -> bool:
+	return e.is_action_pressed(a) and (not e is InputEventJoypadMotion or Input.is_action_just_pressed_by_event(a, e))
+
+
 static func tecla(a: String) -> String:
 	return str((DESENHO[marca if com_controle else "teclado"] as Dictionary).get(a, a))
 

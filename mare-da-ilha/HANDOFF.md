@@ -8,7 +8,7 @@ antigo "Maré da Ilha", por isso a pasta ainda se chama `mare-da-ilha/`.
 - **Surfistas (corpo, rosto, cabelo, Tripo):** leia também [HANDOFF-SURFISTAS.md](HANDOFF-SURFISTAS.md).
 - **Abrir:** `mare-da-ilha/project.godot` no Godot 4.7.2. Na primeira vez o editor importa tudo (os
   `.import` não vão para o git).
-- **Atualizado em:** 22/12/2026, versão 0.11.0. O dono pediu para fechar como está, com exe e handoff. Grama 3D,
+- **Atualizado em:** 22/12/2026, versão 0.11.1 (menus: um toque anda um item). O dono pediu para fechar como está, com exe e handoff. Grama 3D,
   casas e jipe entraram e funcionam; o que ficou sem polir está em "O que falta" e "Problemas conhecidos".
 
 ## O que o dono pediu
@@ -59,7 +59,7 @@ cd mare-da-ilha
 godot --path .                                                  # jogar
 godot --headless --import --path .                              # importar e ver erro de script
 godot --headless --fixed-fps 20 --path . -- --tool=teste_fluxo --parte=PARTE
-#   PARTE: telas, ilha, jipe, tubarao, livre, facil, mergulho, bateria, circuito (cerca de meio minuto cada)
+#   PARTE: telas, controle, ilha, jipe, tubarao, livre, facil, mergulho, bateria, circuito (cerca de meio minuto cada)
 godot --headless --path . -- --tool=teste_facil --pico=noronha --jeito=novato --seg=300   # robô no controle fácil
 #   jeito: novato, parado, aereo, errado
 godot --path . --resolution 1600x900 -- --tool=foto_praia --pico=noronha --t=12.3 --gente=1 --cam=anda,lado --out=/tmp
@@ -124,6 +124,14 @@ onda: −1 a 0 armando, 0 a 1 lábio caindo, 1 a 2 tubo, 2 a 3 espumeiro. `mar.v
 - `scripts/jogo/aula.gd` é a primeira aula, em 7 passos; `sessao.gd` cuida de combo, volta ao pico e dicas.
 - `scripts/mundo/vida.gd` é a vida marinha e as conchas. `surfista.gd` `_nadar()` nada para onde a câmera
   olha, com fôlego; `largar()` e `montar_de_novo()` soltam e pegam a prancha.
+
+## Controle nos menus
+
+- `menu.gd` junta analógico, direcional e teclado em `_rumo()`: uma direção por vez, com folga entre ligar e soltar
+  o analógico. Os tempos de repetição são as constantes `ESPERA` e `PASSO_*`.
+- **Não use `e.is_action_pressed()` para gatilho ou analógico:** ele responde sim a cada tremor. Use
+  `Controle.apertou(e, acao)`.
+- O direcional navega nos menus, então `festa` e `replay` não servem de atalho de tela.
 
 ## Água na areia e areia 3D
 

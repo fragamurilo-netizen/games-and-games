@@ -639,7 +639,7 @@ func quiver(na_loja := false) -> Dictionary:
 		"ao_voltar": func() -> void:
 			m.pilha.pop_back()
 			m.abrir(quiver(na_loja)),
-		"atalhos": [["tubo", "Consertar", func() -> void: _conserta()], ["festa", "Vender", func() -> void: _vende()]]}
+		"atalhos": [["tubo", "Consertar", func() -> void: _conserta()], ["usa", "Vender", func() -> void: _vende()]]}
 	if not na_loja:
 		t["voltar"] = func() -> void:
 			j.vitrine(false)

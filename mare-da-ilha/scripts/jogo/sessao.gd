@@ -705,7 +705,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			rep["dir"] = false
 			cam.diretor = false
 			cam.proxima()
-		elif e.is_action_pressed("tubo"):
+		elif Controle.apertou(e, "tubo"):
 			rep["lento"] = not bool(rep.get("lento", false))
 		return
 	if demo or eu == null:

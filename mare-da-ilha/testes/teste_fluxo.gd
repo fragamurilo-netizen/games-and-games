@@ -1,13 +1,13 @@
 extends Node
 ## Sem tela: joga pelos mesmos caminhos do jogador e confere o que saiu.
-## bash: godot --headless --fixed-fps 20 --path . -- --tool=teste_fluxo --parte=telas,ilha,jipe,tubarao,livre,facil,mergulho,bateria,circuito
+## bash: godot --headless --fixed-fps 20 --path . -- --tool=teste_fluxo --parte=telas,controle,ilha,jipe,tubarao,livre,facil,mergulho,bateria,circuito
 var j: Jogo
 var erros := 0
 var feitos := 0
 
 
 func _ready() -> void:
-	var a := {"parte": "telas,ilha,jipe,tubarao,livre,facil,mergulho,bateria,circuito", "pico": "noronha"}
+	var a := {"parte": "telas,controle,ilha,jipe,tubarao,livre,facil,mergulho,bateria,circuito", "pico": "noronha"}
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and "=" in s:
 			a[s.substr(2).get_slice("=", 0)] = s.get_slice("=", 1)
@@ -82,6 +82,84 @@ func _telas(_p: String) -> void:
 	await _mexe("ranking")
 	m.voltar()
 	m.voltar()
+
+
+func _eixo(eixo: int, v: float, ap := 0) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.device = ap
+	e.axis = eixo
+	e.axis_value = v
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+func _botao(b: int, sim: bool) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = b
+	e.pressed = sim
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+func _tecla(k: int, sim: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.pressed = sim
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+## Um toque anda um item, no analógico, no direcional e no teclado; segurar repete devagar.
+func _controle(_p: String) -> void:
+	var m := j.menu
+	var conta := [0, 0]
+	var itens: Array = []
+	for i in 40:
+		itens.append({"k": "b", "t": "Item %d" % i, "f": func() -> void: conta[0] += 1})
+	m.trocar({"id": "teste", "titulo": "Teste", "itens": itens, "atalhos": [["tubo", "Atalho", func() -> void: conta[1] += 1]]})
+	var sel := func() -> int: return int(m.tela()["sel"])
+	for v: float in [0.2, 0.4, 0.7, 0.9, 1.0, 0.98, 1.0, 0.6, 0.5, 0.58, 0.45, 0.6]:
+		_eixo(JOY_AXIS_LEFT_Y, v)
+		_eixo(JOY_AXIS_LEFT_X, 0.1 * v)
+		_eixo(JOY_AXIS_LEFT_Y, 0.02, 1)                # outro controle parado, tremendo
+	confere(sel.call() == 1, "um toque no analógico andou %d itens" % sel.call())
+	for v: float in [0.3, 0.1, -0.2, 0.0]:
+		_eixo(JOY_AXIS_LEFT_Y, v)
+	await _espera(1.0)
+	confere(sel.call() == 1, "andou sozinho depois de soltar: %d" % sel.call())
+	_eixo(JOY_AXIS_LEFT_Y, 1.0)
+	await _espera(0.35)
+	confere(sel.call() == 2, "repetiu cedo demais: %d" % sel.call())
+	await _espera(1.15)
+	confere(sel.call() >= 6 and sel.call() <= 9, "segurar 1,5 s foi parar no item %d" % sel.call())
+	# abrir outra tela com a alavanca ainda presa não anda nela
+	m.abrir({"id": "teste2", "titulo": "Teste", "itens": itens.duplicate()})
+	await _espera(1.0)
+	confere(sel.call() == 0, "a tela nova andou sozinha: %d" % sel.call())
+	_eixo(JOY_AXIS_LEFT_Y, 0.0)
+	m.voltar()
+	m.tela()["sel"] = 10
+	for q: Array in [[JOY_BUTTON_DPAD_DOWN, 11], [JOY_BUTTON_DPAD_DOWN, 12], [JOY_BUTTON_DPAD_UP, 11]]:
+		_botao(q[0], true)
+		_botao(q[0], false)
+		confere(sel.call() == q[1], "direcional: item %d, esperado %d" % [sel.call(), q[1]])
+	for q: Array in [[KEY_DOWN, 12], [KEY_S, 13], [KEY_W, 12]]:
+		_tecla(q[0], true)
+		_tecla(q[0], false)
+		confere(sel.call() == q[1], "teclado: item %d, esperado %d" % [sel.call(), q[1]])
+	for v: float in [0.2, 0.5, 0.8, 1.0, 0.97, 1.0, 0.0]:
+		_eixo(JOY_AXIS_TRIGGER_RIGHT, v)
+	confere(conta[1] == 1, "o gatilho disparou o atalho %d vezes" % conta[1])
+	_botao(JOY_BUTTON_A, true)
+	_botao(JOY_BUTTON_A, false)
+	confere(conta[0] == 1, "o botão A escolheu %d vezes" % conta[0])
+	m.perguntar("Teste", "", "Sim", func() -> void: pass)
+	for v: float in [0.5, 0.8, 1.0, 0.95, 1.0]:
+		_eixo(JOY_AXIS_LEFT_X, v)
+	confere(int(m._pergunta["i"]) == 0, "a pergunta trocou de botão mais de uma vez")
+	_eixo(JOY_AXIS_LEFT_X, 0.0)
+	m._pergunta = {}
+	m.trocar(j.telas.inicio())
 
 
 func _mexe(nome: String) -> void:
