@@ -90,6 +90,8 @@ vec2 walk_pom(vec2 p, vec3 view, float px, out float sunk) {
 	return q;
 }
 
+#include "res://assets/shaders/praca.gdshaderinc"
+
 vec3 sidewalk_at(vec2 p, float px, float mid, float fine, out float joint, out vec2 relief, out float rough) {
 	vec4 district = cv_region(p, 1.0);
 	float fade;
@@ -204,7 +206,12 @@ void fragment() {
 	float metal = 0.0;
 	float paint_mask = 1.0 - smoothstep(0.1, 0.6, junction);
 
-	if (cls == 20) {
+	if (cls >= 24) { // pisos de praça
+		praca_floor(cls, p, UV, UV2.y, COLOR, px, mid, fine, col, rough, relief, h);
+		basin = -0.05;
+		col *= 1.0 - 0.22 * cv_wet;
+		rough = mix(rough, 0.45, cv_wet);
+	} else if (cls == 20) {
 		float joint;
 		float sunk;
 		p = walk_pom(p, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), px, sunk);

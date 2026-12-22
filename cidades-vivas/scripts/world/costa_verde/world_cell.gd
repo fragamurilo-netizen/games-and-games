@@ -75,6 +75,8 @@ var trails_buf := GeoBuf.new()        # trilhas e caminhos de terra (WildBuilder
 var falls_buf := GeoBuf.new()         # lâminas e espuma das cachoeiras
 var waters: Array = []                # [{poly: PackedVector2Array, y, kind, flow?}] lagoas e poços
 var fires: Array = []                 # Vector3 de fogueiras (chama e fumaça)
+var gardens: Array = []                # PracaPlan das praças que tocam a célula
+var roofs: Array = []                  # [GeoBuf, centro, raio] cobertura que some com alguém embaixo
 var mists: Array = []                 # Vector3 de névoa no pé das quedas
 var signs: Array = []                 # [Transform3D, texto, cor do texto, tamanho do pixel, id do prédio ou -1] letreiro dos prédios de serviço
 var _svc_col := ""                    # parede do prédio de serviço em montagem ("" = a cor do tipo)
@@ -170,7 +172,9 @@ func _run() -> void:
 		var tipo := String(a["tipo"])
 		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio" or LUGARES.OCUPA.has(tipo):
 			_occ_rect(a["x"], a["z"], float(a["w"]) + 1.0, float(a["d"]) + 1.0, a["rot"])
-		if int(floor(float(a["x"]) / CELL)) == cx and int(floor(float(a["z"]) / CELL)) == cz:
+		if tipo == "praca":
+			PracaRender.build(self, a)     # cada célula tocada monta a parte dela
+		elif int(floor(float(a["x"]) / CELL)) == cx and int(floor(float(a["z"]) / CELL)) == cz:
 			_area(a)
 	for bp: Dictionary in data.beach_points_in_cell(cx, cz):
 		_beach(bp)
@@ -1732,72 +1736,6 @@ static func _ints(a: Array) -> Array:
 	return out
 
 
-func _praca_kit(a: Dictionary, xf: Transform3D, hw: float, hd: float, seed_v: float) -> void:
-	## Praça grande: parquinho no areião, academia ao ar livre, mesas de jogo com pergolado,
-	## quiosque de lanches com bicicletário e coleta seletiva, e a placa na entrada. Cada canto
-	## fica no triângulo entre o caminho do meio, a diagonal e a calçada de fora (sem banco ali).
-	var pk: Dictionary = (DB.street.get("mapa_gerado", {}) as Dictionary).get("praca", {})
-	if pk.is_empty() or hw * 2.0 < float(pk.get("largura_min", 42.0)) or hd * 2.0 < 30.0:
-		return
-	var r := RandomNumberGenerator.new()
-	r.seed = int(a["id"]) * 7919 + 13
-	var b := xf.basis
-	# círculo que cabe no triângulo (0,0) (0,hd) (hw,hd), descontada a largura dos caminhos
-	var rin := (hw + hd - sqrt(hw * hw + hd * hd)) * 0.5
-	var room := rin - 1.3
-	if room < 3.0:
-		return
-	var s := minf(3.4, room * 0.75)
-	var grid: Array = [Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(-0.5, 0, 0.5), Vector3(0.5, 0, 0.5)]
-	var quads: Array = [Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)]
-	var roles: Array = ["parquinho", "academia", "mesas", "quiosque"]
-	for k in range(roles.size() - 1, 0, -1):
-		var j := r.randi() % (k + 1)
-		var tmp = roles[k]
-		roles[k] = roles[j]
-		roles[j] = tmp
-	for q in 4:
-		var c := Vector3(quads[q].x * rin, 0, quads[q].y * (hd - rin))
-		var role: String = roles[q]
-		var cw := xf * c
-		if not _occ_free(cw.x, cw.z) or not _in_cell(cw, 4.0):
-			continue
-		# clareira em volta do canto: a copa de uma árvore plantada depois não cobre o brinquedo
-		_occ_rect(cw.x, cw.z, s + 9.0, s + 9.0, float(a["rot"]))
-		match role:
-			"parquinho", "academia":
-				var items: Array = pk.get(role, [])
-				if items.is_empty():
-					continue
-				if role == "parquinho":
-					var sand := xf * Transform3D(Basis.IDENTITY, c)
-					sand.origin.y = _ground(sand.origin.x, sand.origin.z) - 0.02
-					structs.box(sand, Vector3(s + 2.6, 0.08, s + 2.6), Color(String(pk.get("areia", "#d9c49a"))), S_PLAIN, S_PLAIN, 30.0 + seed_v, sand.origin.y)
-				for k in mini(items.size(), 4):
-					_kit_prop(String(items[k]), xf, c + (grid[k] as Vector3) * s, b * Basis(Vector3.UP, PI * 0.5 * float(r.randi() % 4)), r.randi())
-			"mesas":
-				_kit_prop(String(pk.get("mesas", "")), xf, c + Vector3(-0.55 * s, 0, -0.5 * s), b, r.randi())
-				_kit_prop(String(pk.get("mesas", "")), xf, c + Vector3(0.55 * s, 0, -0.5 * s), b, r.randi())
-				_kit_prop(String(pk.get("pergolado", "")), xf, c + Vector3(0, 0, 0.55 * s), b, r.randi())
-			"quiosque":
-				# quiosque com o balcão virado para o caminho do meio
-				if r.randf() < float(pk.get("quiosque_chance", 0.5)):
-					_kit_prop(String(pk.get("quiosque", "")), xf, c + Vector3(0, 0, 0.35 * s), b * Basis(Vector3.UP, -PI * 0.5 * quads[q].x), r.randi())
-				_kit_prop(String(pk.get("bicicletario", "")), xf, c + Vector3(-0.4 * s * quads[q].x, 0, -0.95 * s), b, r.randi())
-				_kit_prop(String(pk.get("coleta", "")), xf, c + Vector3(0.62 * s * quads[q].x, 0, -0.95 * s), b, r.randi())
-	# placa na entrada do caminho do meio, virada para quem chega
-	_kit_prop(String(pk.get("placa", "")), xf, Vector3(2.0, 0, -hd + 1.9), b * Basis(Vector3.UP, PI), 0, true)
-
-
-func _kit_prop(obj: String, xf: Transform3D, local: Vector3, basis: Basis, vi: int, check := false) -> void:
-	if obj == "":
-		return
-	var p := xf * local
-	if not _in_cell(p, 1.5) or (check and not _occ_free(p.x, p.z)):
-		return
-	_prop(obj, Transform3D(basis, Vector3(p.x, _ground(p.x, p.z), p.z)), vi)
-
-
 func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, own := -1) -> void:
 	## Postes de concreto com braço para a rua nos dois lados, alternados (um lado começa meio
 	## vão depois do outro), a cada `poste_cada` metros de cada lado. Nunca no cruzamento (a
@@ -2904,63 +2842,6 @@ func _area(a: Dictionary) -> void:
 	var hd := d * 0.5
 	var corners: Array[Vector3] = [xf * Vector3(-hw, 0, -hd), xf * Vector3(hw, 0, -hd), xf * Vector3(hw, 0, hd), xf * Vector3(-hw, 0, hd)]
 	match tipo:
-		"praca":
-			var stone := Color("#d8d2c4")
-			# calçada em volta, dois caminhos em cruz e dois em diagonal
-			for k in 4:
-				_strip(corners[k], corners[(k + 1) % 4], 2.4, stone, S_PLAIN, seed_v)
-			_strip(xf * Vector3(-hw, 0, 0), xf * Vector3(hw, 0, 0), 2.2, stone, S_PLAIN, seed_v)
-			_strip(xf * Vector3(0, 0, -hd), xf * Vector3(0, 0, hd), 2.2, stone, S_PLAIN, seed_v)
-			if w > 40.0:
-				_strip(corners[0], corners[2], 1.8, stone, S_PLAIN, seed_v)
-				_strip(corners[1], corners[3], 1.8, stone, S_PLAIN, seed_v)
-			var gy := origin.y
-			if w < 34.0:
-				# pracinha de comunidade: só o cruzeiro e os bancos
-				facades.box(Transform3D(basis, Vector3(x, gy + 0.3, z)), Vector3(1.6, 0.6, 1.6), Color("#bdb7aa"), S_PLAIN, S_PLAIN, seed_v, gy)
-				facades.box(Transform3D(basis, Vector3(x, gy + 2.1, z)), Vector3(0.2, 3.0, 0.2), Color("#e9e6de"), S_PLAIN, S_PLAIN, seed_v, gy)
-				facades.box(Transform3D(basis, Vector3(x, gy + 2.9, z)), Vector3(1.3, 0.2, 0.2), Color("#e9e6de"), S_PLAIN, S_PLAIN, seed_v, gy)
-			elif pick % 3 == 0:
-				# coreto
-				structs.cyl(Vector3(x, gy - 0.3, z), 3.6, 1.2, 8, Color("#cfc9bb"), Vector2(S_PLAIN, 30.0 + seed_v))
-				for k in 8:
-					var ang := TAU * k / 8.0
-					structs.cyl(Vector3(x + cos(ang) * 3.2, gy + 0.9, z + sin(ang) * 3.2), 0.09, 2.7, 6, Color("#2f4f3a"), Vector2(S_PLAIN, 30.0 + seed_v), false)
-				facades.gable(Transform3D(basis, Vector3(x, gy + 3.6, z)), 7.6, 7.6, 1.5, 0.4, Color("#8f4a2f"), S_TELHA, seed_v, true)
-				boxes.append([Transform3D(basis, Vector3(x, gy + 0.3, z)), Vector3(6.4, 1.2, 6.4)])
-			elif pick % 3 == 1:
-				# chafariz
-				structs.cyl(Vector3(x, gy - 0.3, z), 4.2, 0.85, 14, Color("#c9c4b8"), Vector2(S_PLAIN, 30.0 + seed_v))
-				structs.cyl(Vector3(x, gy + 0.5, z), 3.8, 0.08, 14, Color("#3aa6c9"), Vector2(S_POOL, 30.0 + seed_v))
-				structs.cyl(Vector3(x, gy + 0.5, z), 0.5, 1.9, 8, Color("#c9c4b8"), Vector2(S_PLAIN, 30.0 + seed_v))
-				structs.cyl(Vector3(x, gy + 2.3, z), 1.2, 0.18, 10, Color("#c9c4b8"), Vector2(S_PLAIN, 30.0 + seed_v))
-				boxes.append([Transform3D(basis, Vector3(x, gy + 0.3, z)), Vector3(7.6, 1.2, 7.6)])
-			else:
-				# monumento: pedestal e obelisco
-				facades.box(Transform3D(basis, Vector3(x, gy + 0.6, z)), Vector3(2.6, 1.6, 2.6), Color("#b9b3a6"), S_STONE, S_PLAIN, seed_v, gy)
-				facades.box(Transform3D(basis, Vector3(x, gy + 4.2, z)), Vector3(0.9, 5.6, 0.9), Color("#cfcac0"), S_STONE, S_PLAIN, seed_v, gy)
-				boxes.append([Transform3D(basis, Vector3(x, gy + 1.0, z)), Vector3(2.6, 2.4, 2.6)])
-			# bancos ao longo do caminho principal e postes nos cantos
-			var nb := int(w / 9.0)
-			for k in nb:
-				var lx := -hw + 4.0 + (w - 8.0) * (k + 0.5) / nb
-				if absf(lx) < 6.0:
-					continue
-				for s: float in [-1.0, 1.0]:
-					var bp := xf * Vector3(lx, 0, s * 1.9)
-					var by := _ground(bp.x, bp.z)
-					facades.box(Transform3D(basis, Vector3(bp.x, by + 0.42, bp.z)), Vector3(1.7, 0.1, 0.5), Color("#7a5a3c"), S_WOOD, S_WOOD, seed_v)
-					facades.box(Transform3D(basis, Vector3(bp.x, by + 0.2, bp.z)), Vector3(1.5, 0.4, 0.12), Color("#55595c"), S_PLAIN, S_PLAIN, seed_v)
-					var back := xf.basis * Vector3(0, 0, s * 0.24)
-					facades.box(Transform3D(basis, Vector3(bp.x + back.x, by + 0.72, bp.z + back.z)), Vector3(1.7, 0.4, 0.07), Color("#7a5a3c"), S_WOOD, S_WOOD, seed_v)
-			for k in 4:
-				var lp: Vector3 = corners[k].lerp(origin, 0.28)
-				if _on_other_road(Vector2(lp.x, lp.z), -1, 0.5):
-					continue
-				lamps.append(Transform3D(Basis(Vector3.UP, float(a["rot"]) + k * PI * 0.5), Vector3(lp.x, _ground(lp.x, lp.z) + 0.1, lp.z)))
-				lights.append(Vector3(lp.x, _ground(lp.x, lp.z) + 6.4, lp.z))
-				glows.append(Vector3(lp.x, _ground(lp.x, lp.z), lp.z))
-			_praca_kit(a, xf, hw, hd, seed_v)
 		"campo_terra", "campo_grama":
 			var grass := tipo == "campo_grama"
 			var gmin := 1e9

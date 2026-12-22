@@ -219,7 +219,7 @@ func _source(key: Vector2i) -> Dictionary:
 	var cell: CostaVerde.Cell = costa.cells.get(CostaVerde.cell_of(Vector3(middle.x, 0.0, middle.y)))
 	if cell == null or cell.occupied.is_empty():
 		return {}
-	return {"heights": cell.heights, "side": cell.side, "step": cell.step, "occ": cell.occupied, "origin": Vector2(cell.key) * WorldCell.CELL}
+	return {"heights": cell.heights, "side": cell.side, "step": cell.step, "occ": cell.occupied, "gardens": cell.gardens, "origin": Vector2(cell.key) * WorldCell.CELL}
 
 
 func _task(key: Vector2i, src: Dictionary) -> void:
@@ -340,7 +340,8 @@ func _map_tile(key: Vector2i, src: Dictionary) -> PackedFloat32Array:
 		var z := corner.y + gz * gap
 		var lx := x - origin.x
 		var lz := z - origin.y
-		if occ[mini(int(lz / WorldCell.OCC_RES), WorldCell.OCC_N - 1) * WorldCell.OCC_N + mini(int(lx / WorldCell.OCC_RES), WorldCell.OCC_N - 1)] != 0:
+		var taken := occ[mini(int(lz / WorldCell.OCC_RES), WorldCell.OCC_N - 1) * WorldCell.OCC_N + mini(int(lx / WorldCell.OCC_RES), WorldCell.OCC_N - 1)]
+		if taken == 1 or (taken == 2 and not _on_lawn(src.gardens, x, z)):
 			continue
 		var fx := lx / step
 		var fz := lz / step
@@ -354,6 +355,14 @@ func _map_tile(key: Vector2i, src: Dictionary) -> PackedFloat32Array:
 		used += 1
 	out.resize(used * FLOATS)
 	return out
+
+
+## Praça desenhada (PracaPlan): a relva só cresce no gramado, nunca no piso, no canteiro ou na água.
+static func _on_lawn(gardens: Array, x: float, z: float) -> bool:
+	for plan: PracaPlan in gardens:
+		if not plan.lawn(Vector3(x, 0, z)):
+			return false
+	return true
 
 
 func _city_tile(key: Vector2i) -> PackedFloat32Array:

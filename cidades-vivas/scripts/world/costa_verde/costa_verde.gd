@@ -70,6 +70,8 @@ class Cell:
 	var lights: Array = []
 	var storefronts: PackedVector4Array
 	var sign_bids: Array = []   ## prédios com letreiro de parede nesta célula
+	var gardens: Array = []     ## PracaPlan das praças desta célula
+	var roofs: Array = []       ## [malha, centro, raio] do telhado de coreto
 	var outdoor_gym: Array = []  ## aparelhos realmente instalados nas praças
 
 
@@ -612,6 +614,7 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 	c.side = wc.n
 	c.step = wc.step
 	c.occupied = wc.occ
+	c.gardens = wc.gardens
 	if not wc._road_grid.is_empty():
 		var bucket := WorldCell.ROAD_BUCKET
 		for z in range(floori(wc.oz / bucket), ceili((wc.oz + WorldCell.CELL) / bucket)):
@@ -635,6 +638,8 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 		_mesh(c.root, "estruturas", wc.structs.to_mesh(m_facade), true)
 	if not wc.facades.is_empty():
 		_mesh(c.root, "predios", wc.facades.to_mesh(m_facade), true)
+	for r: Array in wc.roofs:
+		c.roofs.append([_mesh(c.root, "cobertura", (r[0] as GeoBuf).to_mesh(m_facade), true), r[1], r[2]])
 	_wild_meshes(c, wc)
 	for sg: Array in wc.signs:
 		var lbl := _sign_label(sg)
@@ -748,6 +753,17 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 	cells[k] = c
 	stats["cells"] += 1
 	stats["ms_inst"] += (Time.get_ticks_usec() - t0) / 1000.0
+
+
+## O telhado do coreto vira só sombra enquanto alguém (o jogador) está debaixo dele.
+func open_roofs(at: Vector3) -> void:
+	var cell: Cell = cells.get(cell_of(at))
+	if cell == null:
+		return
+	for r: Array in cell.roofs:
+		var off := at - (r[1] as Vector3)
+		var under := Vector2(off.x, off.z).length() < float(r[2]) and off.y < 3.2
+		(r[0] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if under else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func _sign_label(sg: Array) -> Label3D:

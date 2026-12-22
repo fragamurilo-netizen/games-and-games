@@ -262,24 +262,6 @@ static func _area(c: WorldCell, a: Dictionary) -> void:
 	var id: int = a["id"]
 	var col := _accent(c, a["dist"], id * 307)
 	match a["tipo"]:
-		"praca":
-			if w < 34.0:
-				for side in 4:
-					var plinth := f.rotated_local(Vector3.UP, side * PI * 0.5)
-					_frieze(g, plinth.translated_local(Vector3(0, 0, 0.8)), 1.58, 0.33, col)
-			elif id % 3 == 0:
-				# O octógono do coreto em WorldCell._area está alinhado aos eixos do mundo.
-				for i in 8:
-					var edge := Transform3D(Basis(Vector3.UP, (i + 0.5) * PI / 4.0), f.origin)
-					_box(g, edge, Vector3(0, 3.43, 2.96), Vector3(2.45, 0.33, 0.12), col)
-					_frieze(g, edge.translated_local(Vector3(0, 0, 3.02)), 2.35, 3.43, col)
-			elif id % 3 == 1:
-				_fountain(g, f)
-			else:
-				for side in 4:
-					var wall := f.rotated_local(Vector3.UP, side * PI * 0.5)
-					_box(g, wall, Vector3(0, 0.84, 1.33), Vector3(1.08, 0.78, 0.08), Color("#765835"))
-					_rosette(g, wall.translated_local(Vector3(0, 0.84, 1.37)), 0.33, col)
 		"escola":
 			var pole := f.translated_local(Vector3(-w * 0.3, 0, d * 0.5 - 5.0))
 			pole.origin.y = c._ground(pole.origin.x, pole.origin.z) + 6.94
@@ -334,24 +316,6 @@ static func _banner(g: GeoBuf, f: Transform3D, col: Color) -> void:
 				var bottom := top + Vector3.DOWN * 0.39
 				g.quad(a + top, b + top, b + bottom, a + bottom, n * side, IVORY if j == 1 else col,
 					Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN, T)
-
-
-static func _fountain(g: GeoBuf, f: Transform3D) -> void:
-	# A lâmina no topo e os oito jatos usam o mesmo material animado da bacia.
-	var water := Vector2(WorldCell.S_POOL, 30.0)
-	g.cyl(f.origin + Vector3.UP * 2.48, 1.06, 0.045, 14, Color.WHITE, water)
-	for i in 8:
-		var jet := f.rotated_local(Vector3.UP, i * PI / 4.0)
-		var a := jet * Vector3(0, 2.51, 0.94)
-		var span := jet.basis.x * 0.047
-		for j in range(1, 8):
-			var u := float(j) / 7.0
-			var b := jet * Vector3(0, 2.51 + 1.35 * u - 3.31 * u * u, 0.94 + 1.78 * u)
-			var normal := (b - a).cross(span).normalized()
-			for side: float in [-1.0, 1.0]:
-				g.quad(a - span, a + span, b + span, b - span, normal * side, Color.WHITE,
-					Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN, water)
-			a = b
 
 
 static func _countryside(c: WorldCell) -> void:

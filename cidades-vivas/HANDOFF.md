@@ -1792,3 +1792,28 @@ empurra o adulto) e, às vezes, `teleport_test` (um teleporte de 11 a 15 s). `na
 `detalhes_test` e `revestimentos_test` ainda não estão no fluxo do GitHub.
 
 Falta: medir na placa de vídeo do Murilo; refazer `longe.png` se entrarem espécies novas.
+
+## Praças refeitas (22/12/2026, em andamento)
+
+Pedido do Murilo: refazer a praça do coreto (começo da partida) e as outras. Parou no meio, a pedido
+dele. Branch `claude/project-thread-xmre84`, que já contém as PRs 255 (mapa) e 273 (texturas). Sem PR.
+
+**Pronto:** as 43 praças do mapa saem de um desenho (`praca_plan.gd`, só dados) montado por
+`praca_render.gd`, com cinco tipos em `data/world/pracas.json`: jardim, matriz, bairro, moderna e
+largo. Peças em `data/objects/pracas.json` (geradas por `tools/content/objetos_pracas.py`), 12 plantas
+novas em `vegetacao.json` e pisos em `assets/shaders/praca.gdshaderinc` (classes 24 a 34 do
+`road.gdshader`). Fotos: `--tool=preview_pracas --praca=23,31 --vistas=alto,jogo,rua,topo`; `--lista`
+mostra todas. A praça 23 é a do começo da partida.
+
+**Não testado:** nenhum teste do jogo rodou depois da troca; só as fotos de 23, 30, 31, 37, 45 e 86.
+
+**Próximo passo, nesta ordem:**
+1. Ajustar o que as fotos mostraram: jacarandá e flamboyant saturados e numerosos demais, árvores
+   muito juntas na praça de bairro, guia solta atravessando a emenda do caminho com o centro.
+2. Chamar `CostaVerde.open_roofs(posição do jogador)` a cada quadro (o telhado do coreto ainda não
+   some) e começar a partida em `PracaPlan.inicio` (`_start_point` em `game_root.gd` usa o centro).
+3. `plaza_life.gd` ainda usa a regra antiga (id % 3): ligar em `bando` e `fonte`. Rotina, roda de
+   conversa e caminhada: `gather`, `settle` e `pista`. Mapa: `state_map.gd` ainda desenha a praça velha.
+4. Teste próprio das praças e os da área: check, mobilia, natureza, densidade, rotina, detalhes,
+   play_test, mapa. Conferir as praças íngremes (88, 26, 64, 65, 38, 78); o fio do mapa ficou de nivelar.
+5. Fotos de antes e depois e PR.

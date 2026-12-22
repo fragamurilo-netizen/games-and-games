@@ -1,0 +1,56 @@
+{
+  "_doc": "Praças do mapa gerado (PracaPlan e praca_render.gd). 'temas' = desenhos possíveis por estilo de bairro (sorteados pela posição da praça); terreno com menos de 'largo_max' metros vira largo. Em cada desenho: 'piso' = [material, motivo, cor] do passeio, do caminho e do centro; materiais: mosaico (pedra portuguesa; motivos 0 onda, 1 losango, 2 faixas, 3 escama, 4 liso), saibro, placas, bloco, borracha. 'arvores' são de sombra, 'destaque' é a que floresce, 'flores' e 'cerca' enchem os canteiros (espécies de vegetacao.json).",
+  "largo_max": 34.0,
+  "temas": {
+    "orla_alta": ["jardim"],
+    "residencial_medio": ["jardim", "bairro"],
+    "condominio": ["jardim"],
+    "mansoes": ["jardim"],
+    "centro_historico": ["matriz"],
+    "vila": ["matriz"],
+    "torres": ["moderna"],
+    "casas": ["bairro", "jardim", "matriz"],
+    "conjunto": ["bairro", "jardim"],
+    "favela": ["largo"],
+    "": ["bairro", "jardim"]
+  },
+  "desenhos": {
+    "jardim": {
+      "piso": {"passeio": ["mosaico", 0, "#ffffff"], "caminho": ["saibro", 0, "#d8b98c"], "centro": ["mosaico", 1, "#ffffff"]},
+      "arvores": ["oiti", "sibipiruna", "figueira", "mangueira"], "destaque": ["jacaranda", "flamboyant", "ipe_amarelo"], "palmeira": "coqueiro",
+      "flores": ["flor_vermelha", "flor_branca", "flor_lilas", "flor_amarela"], "cerca": "buxinho", "baixa": "moreia",
+      "luz": "lampiao_praca", "banco": "banco_praca", "espaco_arvores": 7.0,
+      "cantos": ["parquinho", "mesas", "quiosque", "academia"]
+    },
+    "matriz": {
+      "piso": {"passeio": ["mosaico", 2, "#ffffff"], "caminho": ["mosaico", 4, "#ffffff"], "centro": ["mosaico", 3, "#ffffff"]},
+      "arvores": ["oiti", "sibipiruna", "figueira"], "destaque": ["ipe_amarelo", "ipe_roxo", "jacaranda"], "palmeira": "palmeira_imperial",
+      "flores": ["flor_vermelha", "flor_amarela", "flor_branca"], "cerca": "buxinho", "baixa": "moreia",
+      "luz": "lampiao_praca", "banco": "banco_praca", "espaco_arvores": 8.0,
+      "cantos": ["mesas", "quiosque", "parquinho", "academia"]
+    },
+    "bairro": {
+      "piso": {"passeio": ["bloco", 0, "#b9b2a6"], "caminho": ["bloco", 0, "#a8583f"], "centro": ["bloco", 0, "#c9a878"]},
+      "arvores": ["oiti", "mangueira", "sibipiruna", "mata_media"], "destaque": ["flamboyant", "ipe_roxo", "ipe_amarelo"], "palmeira": "coqueiro",
+      "flores": ["flor_amarela", "flor_vermelha"], "cerca": "buxinho", "baixa": "moreia",
+      "luz": "luminaria_led", "banco": "banco_praca", "espaco_arvores": 6.5,
+      "cantos": ["parquinho", "academia", "mesas", "quiosque"]
+    },
+    "moderna": {
+      "piso": {"passeio": ["placas", 0, "#b8b4ac"], "caminho": ["placas", 0, "#d6d0c4"], "centro": ["placas", 0, "#5d5e60"]},
+      "arvores": ["oiti", "sibipiruna"], "destaque": ["jacaranda", "ipe_amarelo"], "palmeira": "palmeira_imperial",
+      "flores": ["flor_branca", "flor_lilas"], "cerca": "buxinho", "baixa": "moreia",
+      "luz": "luminaria_led", "banco": "banco_ripado", "espaco_arvores": 6.0,
+      "cantos": ["mesas", "quiosque", "academia", "parquinho"]
+    },
+    "largo": {
+      "piso": {"passeio": ["bloco", 0, "#a9a39a"], "caminho": ["bloco", 0, "#a9a39a"], "centro": ["borracha", 0, "#c8603c"]},
+      "arvores": ["mangueira", "oiti", "flamboyant"], "destaque": ["flamboyant", "ipe_amarelo"], "palmeira": "coqueiro",
+      "flores": ["flor_vermelha", "flor_amarela"], "cerca": "buxinho", "baixa": "moreia",
+      "luz": "luminaria_led", "banco": "banco_ripado", "espaco_arvores": 6.0,
+      "cantos": []
+    }
+  },
+  "tintas": ["#d9a441", "#3f7f8f", "#c4553a", "#5f8f58", "#e3d3a8"],
+  "quadra": {"fundo": ["#2f6f8f", "#3c7a56", "#a34a34"], "faixa": "#d98a3c"}
+}
