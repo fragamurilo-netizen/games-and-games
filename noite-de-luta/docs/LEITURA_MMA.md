@@ -9,7 +9,7 @@ A criação das carreiras Real e Espelho passa pela mesma leitura esportiva. O j
 | 0 | Cartel, medidas e campos escritos no elenco | Sem lutas datadas, não se atribui uma série de resultados |
 | 1 | UFCStats em `lutas_ufc.json` e `perfis_ufc.json` | Lutas de UFC e estatísticas de golpes por posição, vinculadas por ID |
 | 2 | ESPN em `lutas_ligas.json` | Histórico por identidade da liga, às vezes parcial |
-| 3 | Sherdog em `lutas_ligas.json` | Mesmo critério da ESPN, sem somar fichas sobrepostas |
+| 3 | Sherdog em `carreiras.json` (desde a 3.67) e em `lutas_ligas.json` | A carreira inteira, da estreia à última luta, com o UFCStats por cima nas noites de UFC |
 | 4 | Últimos resultados da ficha de `ufc_ativos.json` | Somente na ausência das lutas do UFCStats |
 | 5 | Sherdog em `arquivo_mma.json` | Veteranos e lendas identificados pela chave do arquivo histórico |
 
@@ -18,6 +18,8 @@ Os totais de métodos de vitória do ONE em `perfis_ligas.json` usam o número d
 A descrição da ficha cita técnicas que encerraram duas ou mais vitórias com detalhe identificável. Um resultado que informa somente socos não permite escolher entre jab e cruzado. Lesões, cortes médicos, desistências no córner e desclassificações não indicam potência. Reencontros só contam com identificador do adversário. Empates e lutas sem resultado ficam separados de vitórias e derrotas.
 
 ## O que o jogo calcula
+
+Desde a 3.67 esta conta vale para quem não tem ficha refinada (elenco importado e mexido, atleta sem carreira encontrada). Os outros 2.133 chegam com nível, atributos, artes e traços prontos em `atletas_refino.json`, descritos em [ATLETAS_REFINO.md](ATLETAS_REFINO.md).
 
 A leitura combina a escola, a ficha de atributos já existente, os últimos dez resultados e os padrões observados durante a carreira. O ajuste novo considera experiência, decisões, desempenho em confrontos longos, formas de derrota e armas recorrentes. Uma amostra de controle equivalente a cinco resultados modera os desvios de frequência. Para golpes por posição, a referência é de 220 acertos. O ajuste novo fica limitado a quatro pontos por atributo antes da leitura de forma recente e do equilíbrio da escola. Os parâmetros são decisões de design, sem pretensão de medir habilidade real com precisão clínica.
 
