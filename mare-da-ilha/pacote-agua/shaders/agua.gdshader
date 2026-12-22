@@ -207,6 +207,7 @@ void fragment() {
 	float forca = 0.55 + abs(vento) * 0.10;
 	float lisa = mix(1.0, vento >= 0.0 ? 0.62 : 0.95, curva);   // terral alisa a parede
 	vec2 incl = ((a.rg - 0.5) * 1.6 * 0.9 + (b.gr - 0.5) * 1.6 * 0.55 * smoothstep(260.0, 40.0, dist) + (c.rg - 0.5) * 1.6 * 0.42 * smoothstep(90.0, 10.0, dist)) * forca * lisa;
+	vec2 incl_g = incl;      // sem o arrepio miúdo: é o que entorta o que está debaixo d'água
 	vec4 c2 = marola_em(m.yx / 0.83 + vec2(0.21, 0.73), t * 2.6);
 	incl += (c2.gr - 0.5) * 1.6 * 0.36 * smoothstep(30.0, 3.0, dist) * forca * mix(1.0, lisa, 0.5);
 	vec4 c3 = marola_em(m / 0.31 + vec2(0.43, 0.09), t * 3.4);
@@ -223,7 +224,7 @@ void fragment() {
 	float encolhe = mix(mix(0.62, 0.30, smoothstep(15.0, 160.0, dist)), 1.0, smoothstep(0.03, 0.42, raso));
 	float ruga = length(incl);
 	float perdido = ruga * (1.0 - encolhe);
-	incl *= encolhe;
+	incl *= encolhe; incl_g *= encolhe;
 	vec3 T = normalize((INV_VIEW_MATRIX * vec4(TANGENT, 0.0)).xyz), B = normalize((INV_VIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz);
 	vec3 n = normalize(Ng - T * incl.x * (FRONT_FACING ? 1.0 : -1.0) - B * incl.y);
 	{ float nv = dot(n, V); n = normalize(n + V * (0.5 * (sqrt(nv * nv + 0.012) - nv))); }
@@ -300,7 +301,7 @@ void fragment() {
 		vec4 w = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, d0, 1.0); zlin = -w.z / w.w;
 	}
 	float atras = max(zlin + VERTEX.z, 0.0);
-	vec3 nv = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	vec3 nv = normalize((VIEW_MATRIX * vec4(normalize(Ng - T * incl_g.x * (FRONT_FACING ? 1.0 : -1.0) - B * incl_g.y), 0.0)).xyz);
 	vec2 desv = (nv.xy - normalize((VIEW_MATRIX * vec4(Ng, 0.0)).xyz).xy) * 0.16 * clamp(atras * 0.35, 0.0, 1.0) / max(1.0, dist * 0.10);
 	vec2 bq = smoothstep(vec2(0.0), vec2(0.10), suv) * smoothstep(vec2(1.0), vec2(0.90), suv);
 	desv *= bq.x * bq.y;

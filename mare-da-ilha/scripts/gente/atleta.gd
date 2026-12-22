@@ -345,6 +345,7 @@ func _terra(dt: float) -> void:
 	terra.set_pose("andar" if v > 0.12 else "em_pe")
 	if v > 2.6:
 		terra.set_pose("correr")
+	terra.bracos_quietos = s.na_mao
 	terra.update(dt)
 	corpo.ventar(dt)
 	for i in Bones.MAIN:
@@ -363,10 +364,9 @@ const Bones = preload("res://scripts/actors/body/bones.gd")
 ## Prancha no braço direito, bico para a frente, deck para fora.
 func _debaixo_do_braco() -> void:
 	var sk := corpo.sk
-	var pq := corpo._p[Bones.PEITO]
 	var gq := corpo._g[Bones.COLUNA]
-	var alvo := corpo._p[0] + gq * Vector3(-0.27, -0.02, 0.04)
-	var ik := corpo._dois_ossos(Bones.BRACO_D, Bones.ANTEBRACO_D, Bones.MAO_D, corpo._p[Bones.BRACO_D], alvo, gq * Vector3(-0.55, 0, -1), Vector3(0, 0, -1))
+	var alvo := corpo._p[0] + gq * Vector3(-0.300, -0.03, 0.04)
+	var ik := corpo._dois_ossos(Bones.BRACO_D, Bones.ANTEBRACO_D, Bones.MAO_D, corpo._p[Bones.BRACO_D], alvo, gq * Vector3(-1.5, 0, -0.7), Vector3(0, 0, -1))
 	var gp := corpo._g[Bones.OMBRO_D]
 	sk.set_bone_pose_rotation(Bones.BRACO_D, gp.inverse() * (ik[0] as Quaternion))
 	sk.set_bone_pose_rotation(Bones.ANTEBRACO_D, (ik[0] as Quaternion).inverse() * (ik[1] as Quaternion))
@@ -375,6 +375,5 @@ func _debaixo_do_braco() -> void:
 		for g in 3:
 			sk.set_bone_pose_rotation(Bones.finger(-1, f, g), Quaternion(corpo._eixo_dedo[1], deg_to_rad([30.0, 38.0, 24.0][g])))
 	var b := Basis(Vector3(0, 1, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1))      # deck para fora
-	var loc := Transform3D(Basis(gq) * Basis(Vector3.RIGHT, 0.10) * b, corpo._p[0] + gq * Vector3(-0.205, 0.10, 0.10))
+	var loc := Transform3D(Basis(gq) * Basis(Vector3.RIGHT, 0.10) * Basis(Vector3.BACK, -0.24) * b, corpo._p[0] + gq * Vector3(-0.212, 0.07, 0.10))      # borda de cima encostada na costela
 	prancha.global_transform = corpo.global_transform * loc
-	pq = pq

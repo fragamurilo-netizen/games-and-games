@@ -238,7 +238,7 @@ func _linha_atleta(c: Menu, q: Rect2, f: Dictionary, cor: Color, sub: String, a:
 	var x := q.position.x + 18
 	if ft != null:
 		var h := q.size.y
-		c.draw_texture_rect_region(ft, Rect2(x, q.position.y, h, h), Rect2(ft.get_width() * 0.5 - ft.get_height() * 0.42, ft.get_height() * 0.02, ft.get_height() * 0.84, ft.get_height() * 0.84), Color(1, 1, 1, a))
+		c.draw_texture_rect_region(ft, Rect2(x, q.position.y, h, h), Rect2(ft.get_width() * 0.15, ft.get_height() * 0.25, ft.get_width() * 0.73, ft.get_height() * 0.73), Color(1, 1, 1, a))
 	else:
 		c.draw_circle(Vector2(x + q.size.y * 0.5, q.position.y + q.size.y * 0.5), 26, Color(Tema.LAGOA, 0.25 * a), true, -1, true)
 		Tema.texto(c, Vector2(x + q.size.y * 0.5, q.position.y + q.size.y * 0.5 + 10), str(f["nome"]).left(1), "num", 30, Color(Tema.ESPUMA, a), 0.5)

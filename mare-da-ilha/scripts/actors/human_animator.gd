@@ -32,6 +32,7 @@ var hold := ""
 var aiming := false
 var aim_pitch := 0.0           # graus (+ = mira para cima)
 var recoil := 1.0              # força do coice da arma atual (escala da ficha)
+var bracos_quietos := false     # segurando algo grande (prancha): sem cruzar os braços nem olhar o relógio
 var limp := 0.0                # 0..1: perna ferida (manca)
 var arm_hurt := 0.0            # 0..1: braço ferido (a mira treme)
 
@@ -980,7 +981,7 @@ func _listen(r: Array) -> void:
 ## Parado de pé: alterna entre braços soltos, cruzados, mãos para trás e olhar o relógio.
 func _idle_arms(r: Array) -> void:
 	var f := _fidget(9.0, 6.0, 4)
-	var kind: int = f[0]
+	var kind: int = 3 if bracos_quietos and f[0] >= 0 else f[0]
 	var w: float = f[1]
 	var rest: Array = [2, 5, 10, 0, 0]
 	if _mocap_ok():
