@@ -8,10 +8,10 @@ Pedido do dono: "melhorar ainda mais o 2d, movimentação, animação, golpes, q
 - **Clinch.** Braços dobrados e mãos nas costas, na nuca e na cintura, disputa por dentro e cabeça baixa de quem está perdendo a pegada.
 - **Quedas.** Duas pernas, uma perna, suplex, levantamento, quadril e arremessos num arco só, sem corte. O defensor segura a nuca ou as costas de quem entrou, apoia a mão na lona e a cabeça chicoteia na chegada.
 - **Movimentação e golpes.** `guard_capture.gd` leva para o 2D o balanço da guarda e o quadril do soco das gravações da Carnegie Mellon que o 3D já usava. No 3D fica desligado, porque lá a captura chega pelo `capture_layer.gd`.
-- **Apoio e alcance.** No chute alto o pé de apoio era arrastado até 0,43 U depois do contato; agora pousa contando com a entrada e não sai do lugar. O golpe que vem de longe demora um pouco mais (`_act.step`), em vez de a mão disparar.
+- **Apoio e alcance.** No chute alto o pé de apoio era arrastado até 0,43 U depois do contato; agora pousa contando com a entrada e não sai do lugar. O golpe que vem de longe demora um pouco mais, em vez de a mão disparar; a conta é pela distância do motor (`dist`), para o 2D e o 3D ficarem no mesmo instante do lance (`range_response_probe`).
 - **Ensaios.** `ragdoll_probe` agora cobra que o joelho chegue antes do tronco em quem desaba e acompanha por mais tempo quem bate de peito na grade. `sole_contact_probe` mede o chute alto em mais seis instantes. `fight_strip` ganhou o caso `pegadas` e `--tds=`.
 - **Verificação.** Os 40 ensaios da luta (movimento, física, juntas, apoio, luvas, tecido, luz, arena, reprise, boxe) e as telas do CI (tela cheia 2D e 3D, intervalo, interrupção, corner, boxe, canais, prévia), `fight_soak` com 60 lutas e `check_scripts`: 0 falhas. Custo por quadro igual ao da 3.89.0.
-- **Limites.** O arranque do jab no 3D continua mais rápido que no 2D (frente do 3D). Sem teste em aparelho Android físico.
+- **Limites.** `duel_space_test` (fora do CI) já falhava na 3.89.0, em equivalência 2D/3D, e continua igual. Sem teste em aparelho Android físico.
 
 ## Rodada 204 de 22/12/2026 — CagePulse MMA 3.89.0 (versionCode 236) — Retratos mais naturais, cabeça na proporção
 

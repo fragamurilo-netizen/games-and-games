@@ -2718,10 +2718,11 @@ func _process(delta: float) -> void:
 		if bool(_act.get("intro", false)) and _ufc() and float(_act["p"]) > 0.56 and float(_act["p"]) < 0.8:
 			# Transmissão do UFC: a encarada segura mais, com a ficha técnica na tela.
 			adv *= 0.5
-		if not spatial_view and _act["type"] == "golpe" and not bool(_act["hit"]):
+		if _act["type"] == "golpe" and not bool(_act["hit"]):
 			# De longe o corpo tem mais chão para vencer: o golpe demora um pouco mais a chegar, em vez
-			# de a mão disparar mais rápido que um soco de verdade.
-			adv /= 1.0 + 0.2 * clampf(float(_act.get("step", 0.0)), 0.0, 1.5)
+			# de a mão disparar mais rápido que um soco de verdade. A conta é pela distância do motor,
+			# para o 2D e o 3D ficarem no mesmo instante do lance.
+			adv /= [1.12, 1.07, 1.0][clampi(int(st.get("dist", 1)), 0, 2)]
 		_act["p"] = float(_act["p"]) + adv
 		if not bool(_act["hit"]) and _act["type"] in ["golpe", "gnp"] and float(_act["p"]) >= _contact_time(String(_act["b"].get("k", ""))):
 			# Mesmo a 30 Hz, desenha a extensão exata. Devolve o resto do passo no próximo quadro.
