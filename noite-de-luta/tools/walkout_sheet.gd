@@ -1,6 +1,7 @@
 extends SceneTree
 ## Folha de quadros da entrada em 3D, com o tempo da caminhada marcado à mão.
 ## xvfb-run -a godot --audio-driver Dummy --path . --script res://tools/walkout_sheet.gd -- --out=X.png
+## --filme=de,até grava esse trecho da caminhada com --write-movie X.avi --fixed-fps 30, sem montar a folha.
 ##   [--at=0.6,2.4,4.5,7.2,9.8] [--w=390 --h=560] [--cols=3] [--q=2] [--quem=0,1] [--seed=5] [--real=alex-pereira,jon-jones] [--org=ufc] [--fem]
 
 
@@ -60,6 +61,17 @@ func _run() -> void:
 	if not st._walk_on():
 		print("ERRO a caminhada não começou")
 		quit(1)
+		return
+	var film := _arg("filme", "")
+	if film != "":
+		for who in _arg("quem", "0,1").split(","):
+			st._wk.t = st._wk.order.find(int(who)) * Walkout.WALK_S + float(film.get_slice(",", 0))
+			view._snap = true
+			for i in int((float(film.get_slice(",", 1)) - float(film.get_slice(",", 0))) * 30.0):
+				st._process(1.0 / 60.0)
+				st._process(1.0 / 60.0)
+				await process_frame
+		quit()
 		return
 	var shots: Array[Image] = []
 	for who in _arg("quem", "0,1").split(","):

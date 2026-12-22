@@ -1665,6 +1665,7 @@ var _shot_n := 0
 var _last_kd := false
 var _shot_age := 0.0
 var _last_ground := false
+var _struck := 1 ## quem recebeu o golpe do replay
 
 
 func _pick_shot() -> String:
@@ -1760,6 +1761,51 @@ func _follow_pair(delta: float, cut: bool, yaw: float, aspect: float) -> void:
 	_cam_pos = _above_crowd(_cam_look + axis * _live_distance)
 
 
+## Replay do golpe: a primeira tomada é baixa, na beira da grade, com a dupla inteira; a segunda
+## passa ao lado do ombro de quem bateu e fecha no rosto de quem recebeu, que a lente segue até a lona.
+func _follow_replay(delta: float, cut: bool, aspect: float) -> void:
+	var cue := brain.motion_cue()
+	if brain._ended and brain._winner in [0, 1]:
+		_struck = 1 - brain._winner
+	elif String(cue.get("type", "")) in ["golpe", "kd"] and int(cue.get("side", -1)) in [0, 1]:
+		_struck = 1 - int(cue.side)
+	var tight := brain.replay_take() > 0
+	var f: Dictionary = _figs[_struck]
+	var h := float(f.rig.height_k)
+	var drift := 0.0 if AppSettings.reduce_motion else smoothstep(0.0, 4.5, _shot_age)
+	var yaw := float(f.rig.dir) * ((1.02 - 0.16 * drift) if tight else (0.46 + 0.14 * drift))
+	var pitch := deg_to_rad(4.0 if tight else 2.4)
+	var head: Vector3 = f.frame_head
+	var hip: Vector3 = f.frame_hip
+	_cam.fov = 21.0 if tight else 27.0
+	var tv := tan(deg_to_rad(_cam.fov * 0.5))
+	var axis := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var up := axis.cross(right)
+	var aim := head.lerp(hip, 0.30)
+	var dist := (4.7 - 0.5 * drift) * h / (2.0 * tv)
+	if tight:
+		# Deitado, o corpo ocupa a largura: a lente abre até caberem cabeça e quadril.
+		dist = maxf(dist, (absf((head - hip).dot(right)) + 1.9 * h) / (tv * aspect * 1.7))
+	else:
+		aim = (_figs[0].frame_hip + _figs[1].frame_hip) * 0.5
+		var top := maxf(float(_figs[0].frame_head.y), float(_figs[1].frame_head.y)) + 0.7 * h
+		aim.y = top * 0.5
+		dist = 0.0
+		for g: Dictionary in _figs:
+			for key: String in FRAME_RADII:
+				var p: Vector3 = g[key] - aim
+				var radius := float(FRAME_RADII[key]) * float(g.rig.height_k)
+				dist = maxf(dist, p.dot(axis) + maxf((absf(p.dot(up)) + radius) / 0.93, (absf(p.dot(right)) + radius) / (aspect * 0.93)) / tv)
+	# O operador chega um instante depois do corpo: a cabeça sai do centro no impacto e a lente busca.
+	var ease := 1.0 if cut else 1.0 - exp(-(3.4 if tight else 5.0) * delta)
+	_cam_look = _cam_look.lerp(aim, ease)
+	_live_distance = dist if cut or _live_distance <= 0.0 else lerpf(_live_distance, dist, ease)
+	_cam_pos = _cam_look + axis * _live_distance
+	_cam_pos.y = maxf(_cam_pos.y, 0.7)
+	_cam_pos = _above_crowd(_cam_pos)
+
+
 func _direct(delta: float) -> void:
 	var cut := _snap or _scene != _last_scene
 	_last_scene = _scene
@@ -1805,6 +1851,9 @@ func _direct(delta: float) -> void:
 		_shot = want
 		cut = true
 	_shot_age = 0.0 if cut else _shot_age + delta
+	if rep and _scene == "luta" and _figs.size() == 2 and String(brain.st.get("pos", "solto")) == "solto" and _figs[0].has("frame_head"):
+		_follow_replay(delta, cut, maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y))))
+		return
 	var sp: Dictionary = SHOTS[_shot]
 	var c := box.get_center()
 	var yaw := float(sp["yaw"])
