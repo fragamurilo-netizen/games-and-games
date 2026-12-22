@@ -58,22 +58,22 @@ canoagem, ciclismo de estrada, keirin, triatlo, tiro com arco, tiro (3), golfe, 
 ornamentais (3), trampolim, ginástica, rítmica, nado artístico, boxe (2), taekwondo, esgrima, judô (2), luta, tênis (2),
 tênis de mesa, badminton, squash, vôlei (2) e vôlei de praia (2).
 
-**10 provas em andamento** (`scripts/sports/team.gd`): futebol, handebol, hóquei, polo aquático e lacrosse, masculino e
-feminino. Uma prova de cada esporte já roda do começo ao fim em 3 sementes, com goleiro, passe, chute, desarme, IA,
-laterais, escanteios e gol de ouro. Falta nelas:
+**10 provas de time prontas** (`scripts/sports/team.gd`): futebol, handebol, hóquei, polo aquático e lacrosse, masculino e
+feminino. Os cinco esportes passaram pelo robô em 3 sementes, com placares equilibrados. Falta conferir de perto, em foto, o
+gesto do chute e o mergulho do goleiro.
 
-- Futebol com `hora: "tarde"` fica escuro; trocar para `dia` em `data/esportes.json`.
-- As laterais dos campos abertos mostram uma parede escura no lugar das placas. Suspeita: elas estão de costas; inverter
-  os dois pontos em `_venue()`.
-- O hóquei se arrastou na prorrogação em uma semente (placar parado até 197 s, limite normal 120 s). Causa não achada.
-- O adversário finaliza menos que o robô do jogador. Calibrar `_quality`, `_ai_owner` e o campo `roubo` de `CFG`.
-- Conferir em foto o lacrosse, o gesto de chute, o mergulho do goleiro, os tacos e a comemoração.
-- As linhas com `DBG` em `team.gd` são diagnóstico; podem sair quando estiver calibrado.
+**4 provas em andamento** (`scripts/sports/basket.gd`, subclasse de `team.gd`): basquete 5x5 e 3x3, masculino e feminino.
+Rodam do começo ao fim em 2 sementes, com arremesso no tempo, bandeja, enterrada, toco, relógio de posse e a regra de sair do
+arco no 3x3. Falta conferir em foto e calibrar o aproveitamento, que está baixo (0 a 15 pontos por time).
+
+Para criar outro esporte de time, estenda `TeamSport`: `_rules()` define números e formações, e dá para trocar `_venue`,
+`_end_line` (o que acontece na linha de fundo), `_shoot`, `_quality` (quando a IA chuta) e `_cams`. Com `DBG=1` cada partida
+imprime placar, chutes e posse; sem isso, nada aparece.
 
 ## O que falta, na ordem
 
-1. Terminar os cinco esportes acima.
-2. Basquete 5x5 e 3x3, rugby 7 e flag, como subclasses de `team.gd`. Uniformes de basquete e rugby já existem.
+1. Terminar o basquete e o 3x3.
+2. Rugby 7 e flag, como subclasses de `team.gd`. O uniforme de rugby já existe; o de flag, não.
 3. Surfe com `AguaSurf`: `AguaSurf.novo(self, "teahupoo", {"sol": sol, "altura": 2.4})`, `avancar(dt)`, `seguir(pos)`,
    `proxima()`, `x_da_quebra(o)`, `lugar(o, x, coluna)`.
 4. Vela, skate street e park, escalada, hipismo (precisa de um cavalo), beisebol, softbol e críquete.

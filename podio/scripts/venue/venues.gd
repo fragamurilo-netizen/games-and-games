@@ -100,7 +100,7 @@ static func _scoreboard(w: Node3D, p: Vector3, yaw: float) -> void:
 static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}) -> AguaPiscina:
 	var ceu := Stage.sky(w, "interno", 30.0)
 	var b := Build.new()
-	var tile := Color("#e4eaee")
+	var tile := Color("#8fa3b0")
 	var hx := L * 0.5
 	var hz := W * 0.5
 	var ox := float(o.get("deck_x", 9.0))
