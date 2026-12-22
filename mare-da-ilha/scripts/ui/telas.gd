@@ -974,11 +974,14 @@ func ajustes() -> Dictionary:
 		sn.call("Machucados e prancha que quebra", "dano"), sn.call("Tubarões", "tubarao"), sn.call("Câmera lenta nos aéreos", "lenta_auto"),
 		s("Som"), vol.call("Volume geral", "vol_geral"), vol.call("Mar e efeitos", "vol_mar"), vol.call("Música", "vol_musica"),
 		s("Imagem"),
+		sn.call("Baixar a qualidade se o jogo ficar lento", "auto"),
 		e("Qualidade", ["Leve", "Média", "Alta", "Máxima"], Perfil.d["qualidade"], func(i: int) -> void:
 			Perfil.d["qualidade"] = i
+			Perfil.d["auto"] = false
 			Perfil.aplicar_qualidade()),
 		r("Resolução interna", Perfil.d["escala"], 0.5, 1.0, 0.05, func(v: float) -> void:
 			Perfil.d["escala"] = v
+			Perfil.d["auto"] = false
 			Perfil.aplicar_qualidade(), pc),
 		sn.call("Tela cheia", "tela_cheia", Perfil.aplicar_tela), sn.call("Sincronia vertical", "vsync", Perfil.aplicar_tela),
 		s("Controle"), r("Sensibilidade da câmera", Perfil.d["sensibilidade"], 0.3, 2.0, 0.1, func(v: float) -> void: Perfil.d["sensibilidade"] = v, pc), sn.call("Inverter câmera na vertical", "inverte_y"), sn.call("Vibração", "vibra")],

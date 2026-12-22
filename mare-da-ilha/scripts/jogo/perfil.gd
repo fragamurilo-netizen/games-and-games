@@ -4,7 +4,7 @@ extends Node
 const ARQ := "user://swellborn.json"
 const PADRAO := {
 	"versao": 1, "assistencia": 0.6, "dificuldade": 1, "dano": true, "tubarao": true, "lenta_auto": true, "camera": 0, "ondas": 0, "vibra": true, "sensibilidade": 1.0, "inverte_y": false,
-	"vol_geral": 0.9, "vol_mar": 0.9, "vol_musica": 0.6, "vol_voz": 0.8, "qualidade": 2, "escala": 1.0, "tela_cheia": true, "vsync": true,
+	"vol_geral": 0.9, "vol_mar": 0.9, "vol_musica": 0.6, "vol_voz": 0.8, "qualidade": 2, "escala": 1.0, "auto": true, "tela_cheia": true, "vsync": true,
 	"dinheiro": 3000, "surfista": "medina", "criados": [], "pranchas": [], "prancha": -1, "recordes": {}, "desafios": {}, "titulos": [], "temporada": {}, "pico": "pipeline", "tutorial": false,
 }
 var d := PADRAO.duplicate(true)
@@ -55,6 +55,19 @@ func aplicar_qualidade() -> void:
 	v.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 2 else Viewport.SCREEN_SPACE_AA_DISABLED
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096, 8192][q], q < 2)
 	v.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][q]
+
+
+const DEGRAUS := [[2, 1.0], [2, 0.75], [1, 0.75], [1, 0.6], [0, 0.6], [0, 0.5]]
+
+## Próximo degrau mais leve do ajuste automático.
+func descer_qualidade() -> void:
+	for g: Array in DEGRAUS:
+		if int(g[0]) < int(d["qualidade"]) or (int(g[0]) == int(d["qualidade"]) and float(g[1]) < float(d["escala"]) - 0.01):
+			d["qualidade"] = g[0]
+			d["escala"] = g[1]
+			aplicar_qualidade()
+			salvar()
+			return
 
 
 ## Ficha do surfista escolhido (do circuito ou criado).

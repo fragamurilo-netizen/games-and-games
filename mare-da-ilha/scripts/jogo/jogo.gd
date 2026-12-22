@@ -14,6 +14,8 @@ var circ := false                 # a sessão atual vale pelo circuito
 var seq := 0                      # ondas seguidas sem cair
 var _ondas_livres: Array = []
 var _ultimo_cfg := {}
+var _med_n := -90
+var _med_t := 0
 const DICAS := ["Reme com força quando a onda levantar a rabeta e só então fique em pé.", "No tubo, segure a linha alta: descer demais tira a prancha da parede.", "Manobra repetida vale menos. Varie para agradar aos juízes.",
 	"Fure a onda antes de o espumeiro chegar: a hora certa é quando ele está a uns três metros.", "Quem pega a onda perde a prioridade. Espere a melhor da série.", "Prancha com mais volume rema melhor; com menos, vira mais rápido.",
 	"Corte na pele chama atenção de tubarão. Trate no quiosque.", "Quilha grande segura no tubo; quilha pequena solta a rabeta.", "Aperte R depois da onda para ver o replay."]
@@ -37,6 +39,21 @@ func _ready() -> void:
 	if not Perfil.salvar_ligado:
 		return                      # os testes chamam o que precisam
 	await abrir_menu(true)
+
+
+## Mede os quadros por segundo e desce um degrau de cada vez enquanto o PC não dá conta.
+func _process(_dt: float) -> void:
+	if not Perfil.salvar_ligado or not Perfil.d["auto"] or se == null or not menu.carregando.is_empty() or not get_window().has_focus():
+		_med_n = -90                     # espera assentar (sombreadores, troca de cena)
+		return
+	_med_n += 1
+	if _med_n == 0:
+		_med_t = Time.get_ticks_usec()
+	elif _med_n >= 120 or (_med_n > 20 and Time.get_ticks_usec() - _med_t > 4000000):
+		var fps := _med_n * 1e6 / maxf(Time.get_ticks_usec() - _med_t, 1.0)
+		_med_n = -90
+		if fps < 42.0:
+			Perfil.descer_qualidade()
 
 
 func _notification(q: int) -> void:
