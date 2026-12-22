@@ -306,10 +306,10 @@
    "camada": "baixo",
    "tecido": "tecido",
    "cos": 1.62,
-   "perna": 2.6,
+   "perna": 1.45,
    "folga": 0.01,
    "reto": 0.9,
-   "largura": 0.96,
+   "largura": 0.88,
    "solto": true
   },
   "lycra": {

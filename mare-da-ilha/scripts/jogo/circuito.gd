@@ -1,12 +1,15 @@
 class_name Circuito
 extends RefCounted
-## Temporada: dez etapas pelo mundo. Homens em chave de 16 (primeira fase de quatro, quartas, semi e
-## final); mulheres em chave de 8. Quem não está na água tem a bateria simulada pelos atributos.
+## Temporada: dez etapas pelo mundo. Homens e mulheres em chave de 16 (primeira fase com baterias de
+## quatro, quartas, semi e final), completada com convidados. Quem não está na água tem a bateria simulada pelos atributos.
 
 const PONTOS := {"campeao": 10000, "final": 7800, "semi": 6085, "quartas": 4745, "primeira": 3320}
 const PREMIO := {"campeao": 20000, "final": 11000, "semi": 7000, "quartas": 4000, "primeira": 1500}
 const FASES := {"primeira": "Primeira fase", "quartas": "Quartas de final", "semi": "Semifinal", "final": "Final"}
-const CONVIDADOS := [["Kai Nakoa", "florence", "HAV"], ["Rafa Tostes", "pupo", "BRA"], ["Manu Teihotu", "vaast", "FRA"], ["Dylan Mabry", "colapinto", "EUA"]]
+## Quatro convidados homens e, a partir de CONVIDADAS, as mulheres.
+const CONVIDADAS := 4
+const CONVIDADOS := [["Kai Nakoa", "florence", "HAV"], ["Rafa Tostes", "pupo", "BRA"], ["Manu Teihotu", "vaast", "FRA"], ["Dylan Mabry", "colapinto", "EUA"],
+	["Leilani Makoa", "sakura", "HAV"], ["Inês Varela", "luana", "POR"], ["Maeva Tehani", "bryan", "FRA"]]
 
 static func t() -> Dictionary:
 	return Perfil.d["temporada"]
@@ -39,14 +42,11 @@ static func nova(surfista: String) -> void:
 	for s: Dictionary in Dados.surfistas:
 		if s["sexo"] == sexo and s["id"] != surfista:
 			ids.append(s["id"])
-	if sexo == "m":
-		var i := 0
-		while ids.size() < 16:
-			ids.append("conv%d" % i)
-			i += 1
-		ids = ids.slice(0, 16)
-	else:
-		ids = ids.slice(0, 8)
+	var i := 0 if sexo == "m" else CONVIDADAS
+	while ids.size() < 16:
+		ids.append("conv%d" % i)
+		i += 1
+	ids = ids.slice(0, 16)
 	var pt := {}
 	for id: String in ids:
 		pt[id] = 0
