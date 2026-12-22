@@ -14,6 +14,8 @@ uniform float verde = 0.8;         // quanto do chão é mata
 uniform float praia_alt = 3.4;     // até onde vai a areia
 uniform float chuva = 0.0;
 uniform float rocha_em = 0.20;     // inclinação em que o mato cede à pedra
+uniform sampler2D verde_t : filter_linear, repeat_disable;     // r: grama, g: estrada, b: terreiro (Relevo.plantar)
+uniform vec4 verde_a = vec4(0.0);                              // x0, z0, 1/largura, 1/fundura
 varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; }
 // duas leituras giradas em escalas sem múltiplo comum: a mata não repete desenho
@@ -38,6 +40,19 @@ void fragment() {
 	vec3 cr = tri(rocha, wp, w, 0.035); cr = cr * 1.4 * tri(rocha, wp, w, 0.21) * 1.9 * pedra * mix(0.7, 1.35, r2.r) * 2.6;
 	vec3 ca = texture(areia, wp.xz * 0.35).rgb * mix(1.0, 0.86, r2.g) * areia_tinta;
 	vec3 c = mix(cc, cm, ma); c = mix(c, cr, ro); c = mix(c, ca, ar);
+	// estrada de terra: dois sulcos batidos, faixa de mato no meio e beira que se desfaz
+	if (verde_a.z > 0.0) {
+		vec2 uv = (wp.xz - verde_a.xy) * verde_a.zw;
+		if (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
+			vec4 vd = texture(verde_t, uv);
+			float de = (1.0 - vd.g) * 8.0 + (r3.g - 0.5) * 0.9;
+			float leito = smoothstep(3.3, 2.5, de), sulco = smoothstep(0.55, 0.15, abs(de - 0.95));
+			vec3 ct = ch * mix(vec3(1.15, 0.95, 0.72), vec3(0.95, 0.78, 0.60), sulco) * mix(0.9, 1.15, r2.r);
+			c = mix(c, ct, leito * mix(1.0, 0.45, smoothstep(0.45, 0.10, de) * step(0.4, r3.r)));
+			c = mix(c, ch * vec3(1.05, 0.90, 0.72), vd.b * 0.6 * (1.0 - ar) * smoothstep(0.35, 0.6, r3.b + 0.2));
+			ma *= 1.0 - max(leito, vd.b);
+		}
+	}
 	// linha escura molhada perto d'água
 	c *= mix(0.55, 1.0, smoothstep(0.15, 0.9, wp.y + (nn - 0.5) * 0.5));
 	vec3 nt = n;

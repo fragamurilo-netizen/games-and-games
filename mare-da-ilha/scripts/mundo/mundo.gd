@@ -69,6 +69,7 @@ func montar(p: Dictionary, c := {}, conta := Callable()) -> void:
 		cenario = Cenario.new()
 		add_child(cenario)
 		cenario.montar(relevo, p, bool(c.get("festa", false)))
+		relevo.plantar(cenario.livres)
 		await _respira(conta, 0.64)
 		var fl := Flora.new()
 		add_child(fl)

@@ -355,6 +355,8 @@ func _casas(n: int, r: float, estilo: String) -> void:
 		if absf(x + l * 30.0) < 13.0:
 			continue
 		var o := _chao(x, r + rng.randf_range(0.0, 26.0) + (10.0 if i % 2 == 0 else 0.0))
+		if rel.estrada_r > 0.0:
+			o = _chao(x, rel.estrada_r + 14.0 + rng.randf_range(0.0, 20.0) + (9.0 if i % 2 == 0 else 0.0))
 		if o.y < 2.0:
 			continue
 		var dif := absf(rel.altura(o.x + 6, o.z) - rel.altura(o.x - 6, o.z)) if rel.tem else 0.0
