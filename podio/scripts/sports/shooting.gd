@@ -123,9 +123,9 @@ func _range_skeet() -> void:
 	var b := Build.new()
 	for s: float in [-1.0, 1.0]:
 		b.color(Color("#e8e2d2"), 0.8)
-		b.box(Vector3(18.4 * s, 1.7 if s < 0 else 1.0, 0), Vector3(2.4, 3.4 if s < 0 else 2.0, 2.4))
+		b.box(Vector3(21.0 * s, 1.7 if s < 0 else 1.0, 0), Vector3(2.4, 3.4 if s < 0 else 2.0, 2.4))
 		b.color(Stage.CORAL if s < 0 else Stage.TEAL, 0.7)
-		b.box(Vector3(18.4 * s, 3.6 if s < 0 else 2.2, 0), Vector3(3.0, 0.4, 3.0))
+		b.box(Vector3(21.0 * s, 3.6 if s < 0 else 2.2, 0), Vector3(3.0, 0.4, 3.0))
 	b.color(Color("#c8c8c2"), 0.9)
 	for i in 8:
 		var p := _station(i)
@@ -143,7 +143,7 @@ func _station(i: int) -> Vector3:
 	if i >= 7:
 		return Vector3(0, 0, -0.5)
 	var a := PI - PI * i / 6.0
-	return Vector3(cos(a) * 17.0, 0, sin(a) * 3.0 + 0.4)
+	return Vector3(cos(a) * 14.0, 0, sin(a) * 4.0 + 0.4)
 
 
 func _target(p: Vector3, R: float, k: String) -> Node3D:
@@ -249,7 +249,7 @@ func _rig() -> void:
 			var hr := Vector3(-0.72 * h, (1.44 - 0.45 * (1.0 - draw)) * h, 0.08)
 			a.set_rig({"hip": Vector3(0, a.hip_h * 0.985, 0), "spine": Vector3(0, -8, -4), "head": Vector3(0, -66, 0), "fl": Vector3(0.17, 0.085, 0), "fr": Vector3(-0.17, 0.085, 0.03), "flf": Vector3(0.3, 0, 1), "frf": Vector3(-0.4, 0, 1),
 				"hr": hr, "hrp": Vector3(0, -1, 0), "hrf": Vector3(-1, -0.2, 0), "hrn": Vector3(0, -0.3, 1), "hl": Vector3(0.21, 0.93 * h, 0.1), "hlp": Vector3(1, 0, -0.5), "hlf": Vector3(-0.2, -0.8, 0.4), "hln": Vector3(-1, 0, 0)}, 0.25)
-			a.grip = [0.4, 0.85]
+			a.grip = [0.4, 1.0]
 			var d := Vector3(-1, -0.6 * (1.0 - draw), 0).normalized()
 			var zb := Basis(Vector3.UP.cross(d).normalized(), d.cross(Vector3.UP.cross(d).normalized()), d)
 			gun_node.transform = Transform3D(zb * Basis(Vector3.RIGHT, -recoil * 0.25), hr)
@@ -420,7 +420,7 @@ func _launch(from_left: bool, delay: float) -> void:
 	n.scale = Vector3.ONE * 1.9
 	add_child(n)
 	var s := -1.0 if from_left else 1.0
-	var p := Vector3(18.0 * s, 3.05 if from_left else 1.2, -0.6)
+	var p := Vector3(19.8 * s, 3.05 if from_left else 1.2, -0.6)
 	var v := Vector3(-19.5 * s, 9.2 if from_left else 11.4, -7.5 + rng.randf_range(-0.6, 0.6))
 	clays.append({"n": n, "p": p, "v": v, "d": delay, "ok": 0})
 	n.position = p
