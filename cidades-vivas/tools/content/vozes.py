@@ -14,7 +14,7 @@ Formato .voz: "CVV1", u32 tamanho do índice, índice JSON {"voz": ..., "falas":
 tamanho, ms]}} e, em cada posição (contada depois do índice), u16 n, n bytes de abertura da boca
 (25 por segundo, 0 a 255) e o som em Ogg Vorbis mono de 24 kHz.
 """
-import argparse, io, json, os, struct, sys
+import argparse, io, json, os, re, struct, sys
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -33,6 +33,17 @@ KID = KID_ONLY | {"casa/estudar", "casa/cafe", "casa/deitar", "casa/acordar", "f
                   "lines/fome", "lines/escola", "lines/panico", "lines/agredido", "lines/esbarrao",
                   "lines/esbarrao_desculpa", "lines/esbarrao_tudo_bem", "lines/empurrado_carro",
                   "lines/resgatado", "lines/fuga_onda", "lines/susto_travessia", "lines/agradecer_travessia"}
+
+
+# Vogal sozinha o sintetizador soletra ("ó circunflexo"), e número longo ele emenda.
+SPOKEN = [(r"\bô\b", "oh"), (r"\bÔ\b", "Oh"), (r"\bê\b", "êh"), (r"\bÊ\b", "Êh"), (r", é\?", ", éh?"),
+          (r"\b42\b", "quarenta e dois"), (r"\b102\b", "cento e dois")]
+
+
+def spoken(text):
+    for a, b in SPOKEN:
+        text = re.sub(a, b, text)
+    return text
 
 
 def load(rel):
@@ -145,7 +156,7 @@ def _speak(job):
     tone = float(bank.get("tom", 1.0))
     # criança: fala mais devagar e depois sobe o tom, para o timbre encolher sem acelerar
     speed = float(bank.get("ritmo", 1.0)) * (1.06 if text.endswith("!") else 1.0) / tone
-    a, sr = K.create(text, voice=style, speed=max(speed, 0.5), lang="pt-br")
+    a, sr = K.create(spoken(text), voice=style, speed=max(speed, 0.5), lang="pt-br")
     a = np.asarray(a, dtype=np.float32).ravel()
     if tone != 1.0:
         a = resample_poly(a, 100, round(100 * tone)).astype(np.float32)
@@ -173,6 +184,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--modelo", help="pasta com kokoro-v1.0.onnx e voices-v1.0.bin")
     ap.add_argument("--conferir", action="store_true")
+    ap.add_argument("--refazer", metavar="REGEX", help="grava de novo as falas que combinam")
     ap.add_argument("--processos", type=int, default=os.cpu_count() or 1)
     a = ap.parse_args()
     lines = collect()
@@ -181,7 +193,7 @@ def main():
     for b in banks:
         voice, old = read_pack(OUT / f"{b['id']}.voz")
         want = wanted(b, lines)
-        keep = {t: old[t] for t in want if t in old} if voice == recipe(b) else {}
+        keep = {t: old[t] for t in want if t in old and not (a.refazer and re.search(a.refazer, t))} if voice == recipe(b) else {}
         packs[b["id"]] = keep
         missing = [t for t in want if t not in keep]
         jobs += [(b, t) for t in missing]
