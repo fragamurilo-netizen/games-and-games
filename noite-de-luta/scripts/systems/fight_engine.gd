@@ -479,6 +479,7 @@ var beats: Array = []
 const Reel := preload("res://scripts/systems/fight_reel.gd")
 var reel: Reel
 var ko_factor := 1.0
+var sub_factor := 1.0
 var incidents: Incidents
 ## Qualidade do córner de cada lado (Corner.quality) e quem decide a toalha: no lado do jogador o
 ## motor nunca desiste por ele.
@@ -545,6 +546,11 @@ const LINK_VOLUME := 0.44
 ## cheio por mais tempo, a mão continua pesada nos rounds do fim.
 const HIT_FORCE := 0.745
 const MAT_FORCE := 0.50
+## Nível dos dois, medido a partir de 62 pontos: no topo todo mundo sabe absorver, clinchar e tirar o
+## pescoço, então a mesma mão machuca menos e o mesmo encaixe fecha menos. Embaixo é o contrário, como
+## no circuito regional. Sem isto, o mundo que amadurece perde as decisões ano a ano (decade_gate).
+static var CLASS_HIT := 0.0
+static var CLASS_SUB := 0.0
 ## Fôlego de luta de verdade: no UFC o atleta médio solta mais golpes no terceiro round do que no
 ## primeiro (43 contra 39 tentativas por lado), porque estuda no começo e mira mais a cabeça no
 ## fim. O motor esvaziava o tanque no segundo round e o volume caía 30%. Aqui o gasto é menor, o
@@ -672,6 +678,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	# reduza o bônus adicional das categorias acima da referência.
 	var category := float(opts.get("ko", 1.0)) - 1.0
 	ko_factor = (1.0 + category * (0.19 if category > 0.0 else 0.5)) * float(KO_TUNE.get(fa.division, 1.0))
+	var grade := clampf(((fa.level() + fb.level()) * 0.5 - 62.0) / 20.0, -0.7, 1.0)
+	ko_factor *= 1.0 - CLASS_HIT * grade
+	sub_factor = 1.0 - CLASS_SUB * grade
 	plans = [FightPlan.suggest(fa, fb), FightPlan.suggest(fb, fa)]
 	tells = [FightTells.of(fa), FightTells.of(fb)]
 	_reread()
@@ -1402,7 +1411,7 @@ func _shot_bias(i: int) -> float:
 ## O especialista em finalização caça mais do que a média; quem não sabe pegar quase não tenta.
 func _sub_bias(i: int) -> float:
 	var base := lerpf(0.7, 1.7, smoothstep(45.0, 85.0, _at(i, "finalizacao")))
-	return base * (1.0 + 0.56 * maxf(0.0, _late_risk[i]))
+	return base * sub_factor * (1.0 + 0.56 * maxf(0.0, _late_risk[i]))
 
 
 func _tick_standing(dt: float) -> void:

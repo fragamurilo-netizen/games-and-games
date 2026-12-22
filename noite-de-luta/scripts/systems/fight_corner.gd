@@ -20,9 +20,14 @@ const CARE := {
 static func quality(team: Team) -> Dictionary:
 	if team == null:
 		return {"gas": 0.35, "cut": 0.35, "tac": 0.35, "men": 0.35}
-	var head := maxf(team.staff_quality("striking"), maxf(team.staff_quality("wrestling"), team.staff_quality("jiujitsu")))
-	return {"gas": team.staff_quality("fisico") / 100.0, "cut": team.staff_quality("fisio") / 100.0, "tac": head / 100.0,
-		"men": clampf(0.4 * head / 100.0 + 0.6 * team.staff_quality("psicologo") / 100.0, 0.0, 1.0)}
+	# Fora da casa a qualidade sai da reputação, que muda a cada resultado da semana. Em faixas de dez
+	# pontos ela não obriga a correr de novo as lutas já simuladas (ver Career.fight_inputs).
+	var q := func(role: String) -> float:
+		var v := team.staff_quality(role)
+		return (v if team.is_user else snappedf(v, 10.0)) / 100.0
+	var head: float = maxf(q.call("striking"), maxf(q.call("wrestling"), q.call("jiujitsu")))
+	return {"gas": q.call("fisico"), "cut": q.call("fisio"), "tac": head,
+		"men": clampf(0.4 * head + 0.6 * float(q.call("psicologo")), 0.0, 1.0)}
 
 
 ## Quanto cada cuidado faz falta agora (0 a 1). O córner da CPU pega os dois primeiros e a tela
