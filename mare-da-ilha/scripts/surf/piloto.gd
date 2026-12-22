@@ -8,6 +8,7 @@ var alvo: Mar.Onda = null
 var ajuste_z := -3.0
 var linha := 0                # variação de posição no pico
 var t_fase := 0.0
+var fase_entrada := -0.35      # quanto a onda já armou quando ele fica em pé (0 = vertical)
 var fase := "linha"           # linha, cavar, subir, bater, voltar, tubo
 var rng := RandomNumberGenerator.new()
 var pode_ir: Callable = func(_o: Mar.Onda) -> bool: return true
@@ -98,17 +99,28 @@ func _remar(dt: float) -> void:
 				c.furar = d < 3.5 + m.cb * 0.35
 				c.remar = 1.0
 				return
-	if alvo != null and s.pos.z > pico_z() + 9.0 and s.pos.z - alvo.zc > 25.0:
-		alvo = null
 	if alvo != null:
-		var d := s.pos.z - alvo.zc
-		var e := m.estado(alvo, s.pos.x)
-		c.lado = _virar_para(Vector3(0.25 * m.lado, 0, 1).normalized())
-		var tempo := d / maxf(m.cb - s.vel.z, 0.5)
-		c.remar = 1.0 if tempo < 4.8 else 0.0
+		# onde e quando esta onda fica em pé neste ponto da linha
+		var t_ent := m.quando(alvo, s.pos.x, fase_entrada)
+		var z_ent := m.z_da_crista(t_ent - alvo.chegada) + alvo.forca * m.altura * 0.45
+		var falta := t_ent - m.t
+		var praia := Vector3(0.12 * m.lado, 0, 1).normalized()
+		if falta < -1.6 or (falta > 3.0 and absf(z_ent - s.pos.z) > falta * 1.7 + 4.0):
+			alvo = null
+			return
+		if falta > 5.2:
+			# ajusta a posição: rema para fora ou deixa vir
+			var dz := z_ent - 5.0 - s.pos.z
+			var dirp := Vector3(x_pico() - s.pos.x, 0, dz)
+			if absf(dz) > 1.5:
+				c.lado = _virar_para(dirp.normalized())
+				c.remar = 1.0 if s.frente.dot(dirp.normalized()) > 0.2 else 0.2
+			return
+		c.lado = _virar_para(praia)
+		c.remar = 1.0 if s.frente.z > 0.3 and falta < 3.4 else 0.0
 		if s.onda == alvo and s.pegou():
 			_t_pop += dt
-			if _t_pop > 0.06:
+			if _t_pop > 0.05:
 				c.levantar = true
 				_t_pop = 0.0
 				fase = "cavar"
@@ -143,53 +155,50 @@ func _surfar(dt: float) -> void:
 	var ef := m.estado(s.onda, s.pos.x + l * 7.0)
 	var atras := m.estado(s.onda, s.pos.x - l * 4.0)
 	var cav := e.cam
-	var quer := Vector3(l, 0, 0.0)
+	var quer := s.rumo_para(0.45)
 	match fase:
 		"cavar":
 			# desce a face e cava apontando para a parede
-			quer = Vector3(l * 0.75, 0, 0.75) if h > 0.30 else Vector3(l * 0.95, 0, -0.25)
-			if t_fase > 0.9 or h < 0.16:
+			quer = s.rumo_para(0.12, 1.0, 5.0) if t_fase < 0.55 else s.rumo_para(0.45)
+			if t_fase > 1.0 or h < 0.20:
 				fase = "linha"; t_fase = 0.0
 		"linha":
-			var z := (0.45 - h) * 1.5
-			quer = Vector3(l, 0, -z)
 			c.peso = 0.9 if e.p > -0.5 or v < 6.0 else 0.35
 			if e.p < -1.0 and v > 4.5:
 				fase = "voltar"; t_fase = 0.0
-			elif t_fase > 0.5 and v > 5.0 and ef.p < 0.2:
-				if cav > 1.65 and e.p > -0.25 and rng.randf() < 0.55 + gosta("tubo") * 0.4:
+			elif t_fase > 0.45 and v > 5.0 and ef.p < 0.2:
+				if cav > 1.65 and e.p > -0.35 and rng.randf() < 0.55 + gosta("tubo") * 0.4:
 					fase = "tubo"
 				else:
 					fase = "subir"
 				t_fase = 0.0
 			if ef.p > 0.55:           # seção fechando à frente: acelera por baixo
-				quer = Vector3(l, 0, 0.35); c.peso = 1.0
+				quer = s.rumo_para(0.22); c.peso = 1.0
 		"subir":
-			quer = Vector3(l * 0.45, 0, -0.9)
+			quer = s.rumo_para(0.98, 1.0, 5.5)
 			c.peso = 0.2
-			if h > 0.80 or t_fase > 1.0:
+			if h > 0.74 or t_fase > 1.2:
 				fase = "bater"; t_fase = 0.0
-				_querer["_ar"] = rng.randf() < gosta("aereo") * 0.45 and v > 6.0
+				_querer["_ar"] = rng.randf() < gosta("aereo") * 0.45 and v > 6.5
 				_querer["_giro"] = -l if rng.randf() < 0.75 else 0.0
 				_querer["_giro_max"] = 3.3 if rng.randf() < 0.5 else 6.1
 		"bater":
 			if _querer.get("_ar", false) and t_fase < 0.35:
-				quer = Vector3(l * 0.55, 0, -0.85); c.levantar = true; c.peso = 0.3
+				quer = s.rumo_para(1.2, 1.0, 7.0); c.levantar = true; c.peso = 0.3
 			else:
-				quer = Vector3(l * 0.25, 0, 0.97)
+				quer = s.rumo_para(0.15, 0.25, 9.0)
 				c.peso = -0.75 * (0.5 + gosta("forca") * 0.6)
-				if s.frente.z > 0.62 or t_fase > 0.9:
-					fase = "cavar"; t_fase = 0.25
+				if h < 0.55 or t_fase > 0.9:
+					fase = "cavar"; t_fase = 0.3
 		"voltar":
 			# passou da parede: cutback até perto da espuma
-			quer = Vector3(-l * 0.8, 0, 0.5)
+			quer = s.rumo_para(0.5, -1.0, 3.0)
 			c.peso = -0.45
-			if s.frente.x * l < -0.45 or t_fase > 1.4 or atras.p > 0.7:
+			if (s.frente.x * l < -0.45 and t_fase > 0.7) or t_fase > 1.6 or atras.p > 0.7:
 				fase = "cavar"; t_fase = 0.3
 		"tubo":
 			c.tubo = true
-			var z2 := (0.30 - h) * 1.4
-			quer = Vector3(l, 0, -z2)
+			quer = s.rumo_para(0.34)
 			# espera o lábio cobrir, foge antes de fechar
 			if e.p < 0.05:
 				c.peso = -0.5
@@ -199,5 +208,4 @@ func _surfar(dt: float) -> void:
 				c.peso = 0.25
 			if e.p < -0.6 or t_fase > 7.0:
 				fase = "subir"; t_fase = 0.0
-	quer = (quer - s.normal * quer.dot(s.normal)).normalized()
 	c.lado = _virar_para(quer, 2.6)

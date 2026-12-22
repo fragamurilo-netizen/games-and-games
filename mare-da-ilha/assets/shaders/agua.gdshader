@@ -210,8 +210,9 @@ void fragment() {
 	vec4 en = texture(espuma_n, uvr), en2 = texture(espuma_n, uvr2);
 	float tur = texture(espuma, uvr).b * 0.6 + texture(espuma, uvr2).b * 0.4;
 	float costas = na_onda && col < C_A ? 1.0 - smoothstep(1.3, 1.9, p) * 0.6 : 0.0;
-	float rolo = smoothstep(0.02, 0.42, v_esp.x * (0.55 + tur * 0.9) - 0.12);
+	float rolo = smoothstep(0.02, 0.34, v_esp.x * (0.62 + tur * 0.9) - 0.12);
 	rolo *= mix(1.0, renda(vec2(m.x / 2.6, m.y / 4.2), clamp(v_esp.x * 0.80, 0.0, 0.86)), costas);
+	rolo = max(rolo, smoothstep(0.35, 0.75, v_esp.x) * (1.0 - costas) * 0.94);   // miolo do espumeiro é todo branco
 	// lábio: a borda se desfia em branco
 	float ponta = 0.0;
 	if (na_onda && p > 0.06) {
@@ -287,7 +288,7 @@ void fragment() {
 	vec3 nesp = normalize(mix(nfl, nf, rolo));
 	float fundo_t = smoothstep(0.28, 0.80, tur) * (0.75 + 0.25 * bol);
 	float cav = mix(0.72 + 0.28 * bol, 0.16 + 0.84 * fundo_t, rolo);
-	ALBEDO = vec3(0.66, 0.70, 0.72) * F * cav;
+	ALBEDO = mix(vec3(0.66, 0.70, 0.72), vec3(0.80, 0.83, 0.845), rolo) * F * cav;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(n, nesp, F)), 0.0)).xyz);
 	float micro = clamp(ruga * 0.12 + 0.045 + 0.13 * curva + smoothstep(20.0, 500.0, dist) * 0.16, 0.03, 0.35);
 	ROUGHNESS = mix(micro, 0.92, F);
@@ -295,7 +296,9 @@ void fragment() {
 	METALLIC = 0.0;
 	AO = ao; AO_LIGHT_AFFECT = 0.55;
 	EMISSION = agua * (1.0 - F) * (1.0 - 0.02) * mix(1.0, 0.72, tubo);
-	EMISSION += F * brilho * 0.35;
+	EMISSION += F * brilho * 0.35 * (1.0 - rolo);
+	// espuma fina do lábio vista por baixo: a luz atravessa e ela continua branca
+	EMISSION += ponta * (1.0 - rolo) * (sol_cor * 0.30 + ceu_cor * 0.34) * vec3(0.86, 1.0, 1.0) * (FRONT_FACING ? 0.35 : 1.0) * (1.0 - tubo * 0.5);
 	ALBEDO *= mix(vec3(1.0), vec3(0.45, 0.72, 0.80), tubo);
 	EMISSION += F * tubo * (sol_cor * 0.07 + ceu_cor * 0.05) * vec3(0.35, 0.95, 1.0) * tur;
 	BACKLIGHT = vec3(0.25) * F;

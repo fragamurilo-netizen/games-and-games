@@ -15,9 +15,9 @@ func montar(m: Mar, q := 1.0) -> void:
 	qualidade = q
 	# modo, quantidade, vida, tipo de desenho, opacidade, crescimento, escala
 	_emissor(0, 1100, 0.75, RESPINGO, 0.42, 1.2, 0.62)
-	_emissor(1, 1700, 0.95, RESPINGO, 0.50, 1.6, 0.90)
-	_emissor(2, 2200, 0.80, RESPINGO, 0.42, 1.2, 0.80)
-	_emissor(1, 420, 1.5, NEVOA, 0.22, 3.6, 1.6)
+	_emissor(1, 2600, 1.05, RESPINGO, 0.55, 1.7, 0.95)
+	_emissor(2, 3600, 0.95, RESPINGO, 0.46, 1.4, 0.85)
+	_emissor(1, 700, 1.7, NEVOA, 0.24, 3.8, 1.7)
 	_emissor(4, 700, 1.7, NEVOA, 0.16, 3.2, 1.2)
 	_emissor(3, 500, 0.9, NEVOA, 0.45, 3.5, 1.0)
 	_emissor(5, 6500, 1.15, GOTA, 0.9, 0.0, 1.0)

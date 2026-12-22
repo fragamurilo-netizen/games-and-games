@@ -467,6 +467,17 @@ func fase_p(tr: float, H: float, cam: float) -> float:
 	return minf(2.0 + (tr - to - tc) / t_bo, 3.0)
 
 
+## Instante em que a onda chega à fase `p` (negativa = armando) no ponto x, e onde a crista estará.
+func quando(o: Onda, x: float, p: float) -> float:
+	var f := _ix(x)
+	var i := int(f)
+	f -= i
+	var H := maxf(lerpf(o.h[i], o.h[i + 1], f), 0.05)
+	var cam := lerpf(o.cam[i], o.cam[i + 1], f)
+	var tp := Perfis.por_camada(Perfis.T_PRE, cam) * sqrt(maxf(H, 0.15) / G) * 1.25
+	return o.chegada + lerpf(o.tb[i], o.tb[i + 1], f) + p * tp
+
+
 func estado(o: Onda, x: float) -> Est:
 	var e := Est.new()
 	var f := _ix(x)

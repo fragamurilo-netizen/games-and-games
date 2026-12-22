@@ -54,6 +54,8 @@ var _bico_t := 0.0
 var _ult_borda := 0.0
 var _t_livre := 0.0
 var _vant := Vector3.ZERO
+var _qd: Array = []           # ponto, tangentes, normal e velocidade da superfície neste passo
+var _vw := Vector3.ZERO
 var acel := Vector3.ZERO      # aceleração suavizada (para a animação)
 
 # coeficientes da prancha (calculados pela ficha)
@@ -87,7 +89,7 @@ func usar_prancha(pr: Dictionary) -> void:
 	var nq := int(pr.get("n_quilhas", 3))
 	var razao := vol / maxf(massa * 0.36, 1.0)     # litros por quilo contra o ideal
 	raio_min = lerpf(1.55, 4.6, clampf((comp - 1.65) / 1.25, 0.0, 1.0)) * lerpf(1.12, 0.88, rock)
-	k_atrito = lerpf(0.0078, 0.0112, rock) * lerpf(1.0, 0.86, clampf((comp - 1.7) / 1.2, 0.0, 1.0))
+	k_atrito = lerpf(0.0125, 0.0175, rock) * lerpf(1.0, 0.86, clampf((comp - 1.7) / 1.2, 0.0, 1.0))
 	k_plan = lerpf(0.118, 0.082, clampf((larg - 0.44) / 0.12, 0.0, 1.0))
 	aderencia = lerpf(1.75, 2.55, quil) * (0.72 if nq <= 1 else (0.9 if nq == 2 else 1.0))
 	vel_remada = 1.62 + clampf(razao - 0.85, -0.2, 0.9) * 0.62 + (comp - 1.83) * 0.35
@@ -203,6 +205,8 @@ func _agua(dt: float) -> void:
 		vw = mar.vel_agua(onda, pos.x, col, est)
 		fase = est.p
 	altura_parede = clampf(1.0 - (col - Perfis.C_A) / float(Perfis.C_B - Perfis.C_A), 0.0, 1.0) if onda != null and col > Perfis.C_A else (1.0 if onda != null and fase > -1.5 and col > 50.0 else 0.0)
+	_qd = q
+	_vw = vw
 	var u := vel - vw
 	u -= normal * u.dot(normal)
 	var uf := u.dot(frente)
@@ -265,7 +269,8 @@ func _agua(dt: float) -> void:
 	vel += a * dt
 	# contato com a água: tira o que entra na superfície; o que sai é segurado só até certo ponto
 	var wn := (vel - Vs).dot(n)
-	var sucao := (5.0 if estado == SURFANDO else 30.0) * dt
+	# só o alto da parede solta a prancha: no meio dela a água segura
+	var sucao := (lerpf(34.0, 5.0, smoothstep(0.62, 0.80, altura_parede)) if estado == SURFANDO and not cmd.tubo else 34.0) * dt
 	var antes := wn
 	if wn < 0.0 or wn < sucao or onda == null:
 		vel -= n * wn
@@ -303,6 +308,23 @@ func _agua(dt: float) -> void:
 	_transicoes(dt, fase, uf, n)
 
 
+## Rumo da prancha para levar o corpo a uma altura da parede. A água sobe a face o tempo todo: para
+## andar reto o bico tem que apontar um pouco para baixo, e quanto depende da velocidade.
+## `sentido` = 1 para a frente da onda, -1 de volta à espuma; `pressa` em m/s parede acima ou abaixo.
+func rumo_para(alt: float, sentido := 1.0, pressa := 5.0) -> Vector3:
+	if onda == null or _qd.is_empty():
+		return frente
+	var ec: Vector3 = (_qd[1] as Vector3).normalized()
+	var ex := normal.cross(ec)
+	if ex.x * mar.lado < 0.0:
+		ex = -ex
+	var parede := est.H * est.A * 1.5
+	var taxa := clampf((altura_parede - alt) * parede * 2.2, -pressa, pressa)
+	var corre := (_vw - (_qd[4] as Vector3)).dot(ec)
+	var sn := clampf((taxa - corre) / maxf(vel_rel, 2.5), -0.96, 0.96)
+	return (ec * sn + ex * sqrt(1.0 - sn * sn) * sentido).normalized()
+
+
 func _virar_parado(dt: float, k: float) -> void:
 	var w := cmd.lado * k
 	frente = (frente + direita() * w * dt).normalized()
@@ -315,12 +337,9 @@ func _pilotar(dt: float, fase: float, uf: float) -> void:
 	# assistência: sem comando, mantém a linha na altura boa da parede
 	if absf(lado) < 0.12 and assist > 0.0 and onda != null and fase > -2.4 and fase < 1.0:
 		var along := frente.x * mar.lado
-		var alvo_h := 0.40 if not cmd.tubo else 0.30
-		var sobe := clampf((alvo_h - altura_parede) * 1.6, -0.55, 0.55)
-		var quer := (Vector3(mar.lado, 0, 0) * (1.0 - absf(sobe)) + Vector3(0, 0, -1) * sobe)
-		quer = (quer - normal * quer.dot(normal)).normalized()
 		if along > -0.2:
-			lado = clampf(quer.dot(direita()) * 1.5, -0.6, 0.6) * assist
+			var quer := rumo_para(0.45 if not cmd.tubo else 0.34)
+			lado = clampf(quer.dot(direita()) * 2.2, -0.75, 0.75) * assist
 	var resp := 4.2 + 4.5 * at("curva")
 	rolagem = lerpf(rolagem, lado, 1.0 - exp(-dt * resp))
 	var raio := raio_min * lerpf(2.6, 1.0, clampf(0.45 - peso * 0.6, 0.0, 1.0)) * lerpf(1.15, 0.85, at("curva"))
@@ -352,6 +371,7 @@ func _transicoes(dt: float, fase: float, uf: float, n: Vector3) -> void:
 				_muda(FURANDO)
 				evento.emit("joelhinho", {})
 			elif cmd.levantar and pegou():
+				_dropar(_quadro(pos.x, col)[1])
 				_muda(SUBINDO)
 				evento.emit("drop", {"fase": fase, "altura": est.H})
 			elif cmd.sentar and uf < 2.0:
@@ -390,9 +410,21 @@ func _furar(dt: float) -> void:
 		_muda(REMANDO)
 
 
-## A onda já leva a prancha? (velocidade de onda e bico para baixo na face)
+## Dá para ficar em pé agora? Tem que estar na parede (não atrás da crista), com ela já inclinada,
+## de bico para a praia e embalado. Cedo demais a onda passa por baixo; tarde demais o lábio leva.
 func pegou() -> bool:
-	return estado == REMANDO and onda != null and (vel.z > mar.cb * 0.93 or (normal.z > 0.45 and vel.z > mar.cb * 0.8)) and normal.z > 0.12 and est.p < 0.95 and est.p > -1.7 and frente.z > 0.25
+	if estado != REMANDO or onda == null or est == null:
+		return false
+	return normal.z > 0.30 and frente.z > 0.2 and est.p > -1.1 and est.p < 0.55 and col > Perfis.C_A + 5.0 and altura_parede > 0.25 and vel.z > mar.cb * lerpf(0.62, 0.45, assist)
+
+
+## Primeiro empurrão: mãos na borda, prancha solta parede abaixo já apontando para a linha.
+func _dropar(Tc: Vector3) -> void:
+	var desce := Tc.normalized()
+	var quer := (2.2 + 1.2 * at("drop")) * lerpf(0.75, 1.0, assist)
+	var tem := (vel - Vector3(0, 0, mar.cb)).dot(desce)
+	if tem < quer:
+		vel += desce * (quer - tem)
 
 
 func _raso() -> void:
@@ -447,7 +479,7 @@ func _na_onda(dt: float, fase: float, uf: float, n: Vector3) -> void:
 				cair("bico")
 				return
 	# voou?
-	if _t_livre > 0.05 and vel.dot(n) > 0.4 and uf > 2.0:
+	if _t_livre > 0.05 and vel.dot(n) > 0.5 and uf > 2.0 and (altura_parede > 0.66 or onda == null or _t_livre > 0.25):
 		t_ar = 0.0
 		giro_ar = 0.0
 		_muda(VOANDO)

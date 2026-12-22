@@ -51,8 +51,8 @@ void fragment() {
 	float mu = dot(-olha, L);
 	float fase_l = 0.62 + 0.38 * mu * mu + 1.5 * pow(clamp(mu, 0.0, 1.0), 8.0) * (1.0 - a * 0.6);
 	float dens = tipo == 2 ? 0.0 : a;
-	float sombra = mix(0.30, 1.0, clamp(alto * 0.85 + (acaso - 0.5) * 0.55 + (0.5 - UV.y) * 0.45, 0.0, 1.0));
-	vec3 cor = sol_cor * 0.98 * clamp(L.y * 1.5 + 0.15, 0.0, 1.0) * fase_l * sombra + ceu_cor * vec3(0.34, 0.38, 0.41) * (0.6 + 0.4 * alto);
+	float sombra = mix(0.42, 1.0, clamp(alto * 0.85 + (acaso - 0.5) * 0.55 + (0.5 - UV.y) * 0.45, 0.0, 1.0));
+	vec3 cor = sol_cor * 2.3 * clamp(L.y * 1.2 + 0.35, 0.0, 1.0) * fase_l * sombra + ceu_cor * vec3(0.95, 1.0, 1.02) * (0.6 + 0.4 * alto);
 	cor *= mix(1.0, 0.82, dens * (1.0 - alto));
 	ALBEDO = cor;
 	ALPHA = clamp(a * opaco * some * suave * smoothstep(0.0, 0.06, vida) * (tipo == 2 ? 1.0 - vida * vida * vida : (1.0 - vida) * (1.0 + vida * 0.6)), 0.0, 1.0);

@@ -42,3 +42,10 @@ anti_aliasing/quality/use_debanding=true
 textures/default_filters/anisotropic_filtering_level=4
 environment/ssao/quality=2
 textures/vram_compression/import_etc2_astc=false
+
+[shader_globals]
+
+cv_wet={
+"type": "float",
+"value": 0.0
+}

@@ -1,7 +1,7 @@
 extends Node
 ## Sem tela: a IA surfa `n` ondas no pico e mostra o que saiu. --pico= --seg= --detalhe=1
 func _ready() -> void:
-	var a := {"pico": "pipeline", "seg": "240", "detalhe": "0", "sem": "1", "aj": "-3"}
+	var a := {"pico": "pipeline", "seg": "240", "detalhe": "0", "sem": "1", "aj": "-0.35"}
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and "=" in s:
 			a[s.substr(2).get_slice("=", 0)] = s.get_slice("=", 1)
@@ -14,7 +14,7 @@ func _ready() -> void:
 	s.dano.ligado = false
 	var p := Piloto.new()
 	p.ligar(s, int(a["sem"]))
-	p.ajuste_z = float(a["aj"])
+	p.fase_entrada = float(a["aj"])
 	s.por(Vector3(p.x_pico(), 0, p.pico_z()), Vector3(0, 0, -1), Surfista.SENTADO)
 	var j := Juiz.new()
 	j.ligar(s)

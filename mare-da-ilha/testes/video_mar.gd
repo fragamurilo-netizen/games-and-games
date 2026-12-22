@@ -93,7 +93,10 @@ func _ready() -> void:
 				var x := _toque(1.10) - l * 0.2
 				var e := mar.estado(alvo, x)
 				var c2 := mar.ponto(alvo, x, 135.0, e).lerp(mar.ponto(alvo, x, 94.0, e), 0.45)
-				cam.fov = 84; cam.position = Vector3(x, c2.y - 0.1, c2.z); cam.look_at(cam.position + Vector3(l * 10, -0.4 + 0.2 * sin(s * 1.7), 2.0))
+				cam.fov = 80; cam.position = Vector3(x, c2.y - 0.1, c2.z); cam.look_at(cam.position + Vector3(l * 10, -0.4 + 0.2 * sin(s * 1.7), 2.0))
+			"dia":    # o dia passando: da tarde ao anoitecer
+				m.luz(lerpf(float(a.get("de", "16.4")), float(a.get("ate", "18.7")), clampf(float(k - ini) / maxf(n, 1), 0.0, 1.0)))
+				cam.fov = 64; cam.position = Vector3(l * 8, 3.4, 12); cam.rotation = Vector3(deg_to_rad(11), deg_to_rad(float(a.get("rumo", "38"))), 0)
 			"areia":
 				var zs := mar.praia_z(0)
 				cam.fov = 58; cam.position = Vector3(0, mar.chao(0, zs + 13) + 1.6, zs + 13); cam.look_at(Vector3(l * 14, 0.2, zs - 40))

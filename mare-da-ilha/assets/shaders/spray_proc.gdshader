@@ -42,10 +42,10 @@ void start() {
 		P = vec3(x, q.y * f.H * f.A + mare, ondas[k].x + q.x * f.H * f.st);
 		float a = r1(s), b = r1(s), c = r1(s);
 		if (modo == 0) { V = vec3((a - 0.5) * 1.6 + lado * 0.8, 0.4 + b * 1.6 * sqrt(f.H), cb * (0.75 + 0.35 * c)); V.z -= max(vento, 0.0) * 0.45; tam = 0.25 + 0.55 * c * c; }
-		else if (modo == 1) { V = vec3((a - 0.5) * 3.0 + lado * u * 0.25 * b, u * (0.35 + 0.75 * b * b), cb * 1.05 + (c - 0.25) * u * 0.55); tam = 0.5 + 0.9 * a; P.y = max(P.y, -0.35 * f.H); }
-		else if (modo == 2) { V = vec3((a - 0.5) * 2.0, u * (0.10 + 0.42 * b * b * b) , cb * (0.85 + 0.3 * c)); tam = 0.35 + 0.8 * a; }
+		else if (modo == 1) { V = vec3((a - 0.5) * 3.6 + lado * u * 0.25 * b, u * (0.40 + 1.05 * b * b), cb * 1.02 + (c - 0.3) * u * 0.6); tam = 0.35 + 0.8 * a * a; P.y = max(P.y, -0.35 * f.H); }
+		else if (modo == 2) { V = vec3((a - 0.5) * 2.0, u * (0.14 + 0.62 * b * b * b), cb * (0.85 + 0.3 * c)); tam = 0.35 + 0.9 * a * a; }
 		else if (modo == 3) { V = vec3(lado * u * (1.3 + a), 0.3 + b, cb + (c - 0.3) * 2.0); tam = 1.0 + a; }
-		else if (modo == 5) { float g = a * 6.283; float r = u * (0.15 + 0.55 * c); V = vec3(cos(g) * r * 0.8 + lado * u * 0.2, u * (0.25 + 1.15 * b * b), cb + sin(g) * r * 0.6 + u * 0.25); tam = 0.008 + 0.028 * c * c * c; P.y = max(P.y, -0.35 * f.H); }
+		else if (modo == 5) { float g = a * 6.283; float r = u * (0.15 + 0.55 * c); V = vec3(cos(g) * r * 0.8 + lado * u * 0.2, u * (0.35 + 1.45 * b * b), cb + sin(g) * r * 0.6 + u * 0.25); tam = 0.008 + 0.028 * c * c * c; P.y = max(P.y, -0.35 * f.H); }
 		else if (modo == 6) { V = vec3((a - 0.5) * 2.0 + lado * 0.6, 0.6 + b * 2.4 * sqrt(f.H), cb * (0.70 + 0.5 * c) - max(vento, 0.0) * 0.3); tam = 0.006 + 0.018 * a * a; }
 		else if (modo == 7) { V = vec3((a - 0.5) * 3.4, u * (0.15 + 0.65 * b * b), cb * (0.8 + 0.45 * c)); tam = 0.007 + 0.024 * a * a * a; }
 		else { V = vec3((a - 0.5) * 0.8, 0.5 + 1.2 * b, cb * 0.55 - max(vento, 0.0) * (0.5 + 0.4 * c)); tam = 0.3 + 0.7 * c; }

@@ -8,6 +8,7 @@ global uniform float cv_wet;
 // Molhado pela água (Swimmer): quanto e até que altura do corpo, em metros a partir dos pés.
 instance uniform float soak = 0.0;
 instance uniform float soak_h = 0.0;
+instance uniform float suor = 0.0;    // 0..1 gotinhas de suor e brilho na testa, peito e costas
 // Altura em repouso para estampas ancoradas na roupa, independente da estatura.
 instance uniform float body_height = 1.7;
 // Rosto (material 10): medidas e cores da pessoa, na unidade da cabeça (HeadMesh._face_params).
@@ -649,6 +650,31 @@ void fragment() {
 		c *= mix(1.0, cloth ? 0.5 : ((m == 4 || m == 15) ? 0.7 : 0.94), sw);
 		rough = mix(rough, cloth ? 0.55 : 0.22, sw);
 		spec = mix(spec, 0.6, sw);
+	}
+	// água na pele: filme brilhante, gotas paradas e fios que escorrem; suor são gotas menores
+	bool pele = m == 0 || m == 10 || m == 14;
+	float agua_p = pele ? max(sw, suor * 0.8 * smoothstep(0.42, 0.62, body_y / body_height)) : 0.0;
+	if (agua_p > 0.01) {
+		float gh = 0.0;
+		for (int gi = 0; gi < 2; gi++) {
+			float esc = gi == 0 ? 95.0 : 210.0;
+			vec2 gq = puv * esc + float(gi) * 17.3; vec2 gc = floor(gq); vec2 gf = fract(gq) - 0.5;
+			float gr = hash12(gc + 3.1); vec2 gd = (vec2(hash12(gc + 7.7), hash12(gc + 11.9)) - 0.5) * 0.45;
+			float raio = 0.10 + 0.24 * gr * gr;
+			float tem = step(1.0 - 0.62 * agua_p, hash12(gc + 23.0));
+			float g1 = smoothstep(raio, 0.0, length((gf - gd) * vec2(1.0, 0.82))) * tem;
+			gh = max(gh, g1 * (gi == 0 ? 1.0 : 0.5) * fd(esc * 6.0, fw));
+		}
+		// fio d'água descendo
+		float fx = puv.x * 38.0; float fc = floor(fx); float fr = hash12(vec2(fc, 5.0));
+		float cam = (fract(fx) - 0.5) + 0.22 * sin(puv.y * 60.0 + fr * 40.0);
+		float desce = fract(puv.y * 1.7 - TIME * (0.05 + 0.12 * fr) * sign(1.0) + fr * 9.0);
+		float fio = smoothstep(0.13, 0.03, abs(cam)) * step(0.55, fr) * smoothstep(0.0, 0.05, desce) * smoothstep(0.75, 0.1, desce) * step(0.35, sw);
+		gh = max(gh, fio * 0.7 * fd(300.0, fw));
+		h += gh * 1.15 * agua_p;
+		rough = mix(rough, mix(0.30, 0.07, gh), agua_p * 0.85);
+		spec = mix(spec, 0.55, agua_p);
+		c *= 1.0 - 0.07 * agua_p;
 	}
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
