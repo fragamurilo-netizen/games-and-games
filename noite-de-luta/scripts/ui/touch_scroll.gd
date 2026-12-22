@@ -13,12 +13,16 @@ extends Node
 ## Na horizontal (abas, faixas) o limiar é maior: arrastar de lado é raro e tremer de lado não.
 const DRAG_THRESHOLD := 18.0
 const DRAG_THRESHOLD_H := 28.0
+## Arrasto lateral que troca a seção da tela (BaseScreen.swipe), ou um tranco mais curto e rápido.
+const SWIPE := 96.0
+const SWIPE_FAST := 900.0
 ## Desaceleração da inércia (maior = para mais rápido).
 const FRICTION := 3.2
 const MAX_SPEED := 7000.0
 const MIN_SPEED := 30.0
 
 var _pressing := false
+var _swiping: BaseScreen = null
 var _dragging := false
 var _injecting := false
 var _start := Vector2.ZERO
@@ -26,6 +30,7 @@ var _candidates: Array[ScrollContainer] = []
 var _target: ScrollContainer = null
 var _vertical := true
 var _velocity := 0.0
+var _travel := 0.0
 var _last_usec := 0
 var _fling := 0.0
 var _fling_target: ScrollContainer = null
@@ -57,6 +62,7 @@ func _input(event: InputEvent) -> void:
 func _on_press(pos: Vector2) -> void:
 	_stop_fling()
 	_dragging = false
+	_swiping = null
 	_target = null
 	_candidates.clear()
 	_pressing = true
@@ -77,11 +83,16 @@ func _on_motion(event: InputEventMouseMotion) -> void:
 		_candidates = _scrolls_at(_start)
 		_vertical = vert
 		_target = _pick(_vertical)
-		if _target == null:
+		if _target == null and not vert:
+			_swiping = _swipe_screen()
+		if _target == null and _swiping == null:
 			_pressing = false
 			return
 		_dragging = true
 		_cancel_gui_press()
+	if _swiping != null:
+		_on_swipe(event)
+		return
 	if not is_instance_valid(_target) or not _target.is_visible_in_tree():
 		_pressing = false
 		_dragging = false
@@ -103,6 +114,9 @@ func _on_release() -> void:
 	if not _dragging:
 		return
 	_dragging = false
+	if _swiping != null:
+		_end_swipe()
+		return
 	# Dedo parado antes de soltar = sem inércia.
 	if Time.get_ticks_usec() - _last_usec > 90000:
 		_velocity = 0.0
@@ -111,6 +125,44 @@ func _on_release() -> void:
 		_fling_target = _target
 		set_process(true)
 	get_viewport().set_input_as_handled()
+
+
+## A tela à vista, se o toque começou no conteúdo dela e ela tem seções para folhear.
+func _swipe_screen() -> BaseScreen:
+	if UIManager.main == null or UIManager.has_modal():
+		return null
+	var cur := UIManager.current()
+	if not is_instance_valid(cur) or not cur.has_swipe() or cur.scroll() == null:
+		return null
+	return cur if cur.scroll().get_global_rect().has_point(_start) else null
+
+
+func _on_swipe(event: InputEventMouseMotion) -> void:
+	get_viewport().set_input_as_handled()
+	if not is_instance_valid(_swiping):
+		_pressing = false
+		_dragging = false
+		_swiping = null
+		return
+	var now := Time.get_ticks_usec()
+	var dt := maxf(float(now - _last_usec) / 1000000.0, 0.001)
+	_last_usec = now
+	_velocity = lerpf(_velocity, clampf(event.relative.x / dt, -MAX_SPEED, MAX_SPEED), 0.35)
+	_travel = event.position.x - _start.x
+	_swiping.swipe_follow(_travel)
+
+
+func _end_swipe() -> void:
+	var screen := _swiping
+	_swiping = null
+	get_viewport().set_input_as_handled()
+	if not is_instance_valid(screen):
+		return
+	var quick := absf(_velocity) > SWIPE_FAST and signf(_velocity) == signf(_travel) and Time.get_ticks_usec() - _last_usec < 90000
+	screen.swipe_release()
+	if absf(_travel) >= SWIPE or (quick and absf(_travel) > DRAG_THRESHOLD_H * 1.5):
+		# Puxar para a esquerda traz a seção seguinte.
+		screen.swipe(-signi(int(_travel)))
 
 
 func _process(delta: float) -> void:

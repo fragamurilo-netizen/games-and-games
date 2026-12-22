@@ -48,6 +48,17 @@ func _tap(text: String) -> void:
 	_check(false, "Ação ausente " + text)
 
 
+## 3.92: no celular a categoria e o sexo ficam na folha aberta pelo nome da categoria.
+func _pick(text: String) -> void:
+	var picker := UIManager.current().find_child("DivisionPicker", true, false) as Button
+	if picker != null:
+		picker.pressed.emit()
+		await _frames(4)
+	await _tap(text)
+	UIManager.close_all_modals()
+	await _frames(4)
+
+
 func _ready() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
@@ -100,15 +111,15 @@ func _ranks_and_events() -> void:
 	await _tap("Cards")
 	await _capture("cards")
 	await _tap("Lista")
-	await _tap("BMF")
+	await _pick("BMF")
 	await _capture("bmf")
-	await _tap("Peso por peso")
+	await _pick("Peso por peso")
 	await _capture("p4p-lista")
 	await _tap("TV")
 	await _capture("p4p")
 	await _tap("Ver pontos")
 	await _tap("Fechar")
-	await _tap("Feminino")
+	await _pick("Feminino")
 	await _capture("feminino")
 	UIManager.goto("events")
 	await _capture("eventos")

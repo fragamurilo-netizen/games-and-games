@@ -75,6 +75,12 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.92.0 (código 239)
+
+Rodada 207 do HANDOFF. Navegação dos menus: abas que encostam no alto e trocam com arrasto, filtros em
+folha, Rankings e Mercado com duas linhas de filtro, edição do atleta num botão só, avisos embaixo.
+As regras estão em "Abas, filtros e ajustes" no [AGENTS.md](AGENTS.md).
+
 ## O que entrou na 3.91.0 (código 238)
 
 Rodada 206 do HANDOFF. Movimento da luta 3D: as pernas andam por gravação (`footwork_3d.gd`, `passada.bin`), os

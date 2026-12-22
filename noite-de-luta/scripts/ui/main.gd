@@ -62,11 +62,10 @@ func _ready() -> void:
 	_insets.draw.connect(_draw_insets)
 	add_child(_insets)
 	move_child(_insets, _night.get_index() + 1)
-	# Avisos no alto da tela, por cima da barra: embaixo eles cobriam o botão principal.
+	# O lugar dos avisos muda com a tela: ver place_toasts.
 	toast_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	toast_host.alignment = BoxContainer.ALIGNMENT_BEGIN
 	var tb := toast_host.get_parent() as MarginContainer
-	tb.add_theme_constant_override(&"margin_bottom", 0)
 	tb.add_theme_constant_override(&"margin_left", 24)
 	tb.add_theme_constant_override(&"margin_right", 24)
 	add_child(TouchScroll.new())
@@ -89,6 +88,7 @@ func _ready() -> void:
 	_update_layout()
 	top_bar.back_pressed.connect(func(): UIManager.handle_back())
 	top_bar.mail_pressed.connect(func(): UIManager.push("inbox"))
+	top_bar.money_pressed.connect(UIManager.open_cash)
 	top_bar.menu_pressed.connect(func(): UIManager.push("secoes"))
 	bottom_nav.tab_selected.connect(_on_tab)
 	GameManager.world_changed.connect(func(): UIManager.refresh_chrome())
@@ -335,12 +335,33 @@ func _update_safe_area() -> void:
 		tbox.add_theme_constant_override(&"margin_top", int(top) + 10)
 		tbox.add_theme_constant_override(&"margin_left", int(left) + side)
 		tbox.add_theme_constant_override(&"margin_right", int(right) + side)
+		place_toasts()
 	for entry in [[&"margin_top", top], [&"margin_bottom", bottom], [&"margin_left", left], [&"margin_right", right]]:
 		var value := int(entry[1])
 		if safe_area.get_theme_constant(entry[0]) != value:
 			safe_area.add_theme_constant_override(entry[0], value)
 	if _insets != null:
 		_insets.queue_redraw()
+
+
+## Onde os avisos aparecem. Nos menus, logo acima do rodapé ou da navegação: no alto eles tapavam
+## o título e o botão de voltar. Na noite, com janela aberta e no PC, no alto.
+func place_toasts() -> void:
+	var tbox := toast_host.get_parent() as MarginContainer
+	var cur := UIManager.current()
+	var low := desktop == null and not _is_night and not UIManager.has_modal() and is_instance_valid(cur) and cur.scroll() != null
+	toasts_low = low
+	toast_host.size_flags_vertical = Control.SIZE_SHRINK_END if low else Control.SIZE_SHRINK_BEGIN
+	toast_host.alignment = BoxContainer.ALIGNMENT_END if low else BoxContainer.ALIGNMENT_BEGIN
+	var below := 0
+	if low:
+		var sc := cur.scroll()
+		below = int(maxf(0.0, get_viewport_rect().size.y - (screen_host.global_position.y + sc.global_position.y - cur.global_position.y + sc.size.y))) + 12
+	tbox.add_theme_constant_override(&"margin_bottom", below)
+
+
+## Os avisos estão embaixo (menus) ou no alto (noite, janela aberta, PC).
+var toasts_low := false
 
 
 func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
@@ -397,6 +418,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 			count = preload("res://scripts/systems/athlete_career.gd").pending(GameManager.world) if GameManager.world.role == "atleta" else Inbox.pending(GameManager.world).size()
 		top_bar.set_mail(team != null and screen.show_nav, count)
 		top_bar.set_menu(GameManager.has_career() and screen.show_nav and not UIManager.is_night(screen))
+	place_toasts.call_deferred()
 	bottom_nav.set_role(GameManager.world.role if GameManager.has_career() else "empresario")
 	bottom_nav.select(UIManager.area)
 	bottom_nav.queue_redraw()

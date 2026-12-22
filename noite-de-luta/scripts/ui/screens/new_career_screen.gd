@@ -62,9 +62,9 @@ func refresh() -> void:
 		for column: Control in [c, details]:
 			column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			split.add_child(column)
-	c.add_child(UIKit.segment([["livre", "Carreira livre"], ["cenario", "Cenário"]], _mode, func(k: String):
+	sections([["livre", "Carreira livre"], ["cenario", "Cenário"]], _mode, func(k: String):
 		_mode = k
-		refresh()))
+		refresh(), c)
 	if _mode == "cenario":
 		_scenarios(c)
 		return
@@ -88,16 +88,13 @@ func refresh() -> void:
 		GameManager.rev += 1
 		refresh()))
 	if _real:
-		if Promotions.licensed():
-			c.add_child(UIKit.button("Consultar elenco do UFC", "GhostButton", UIManager.push.bind("ufc_roster"), "users"))
-		c.add_child(UIKit.label(I18n.t("UFC, PFL, ONE e as demais organizações."), "Small", true))
-		c.add_child(UIKit.segment([["local", I18n.t("Retratos locais")], ["web", I18n.t("Baixar fotos")]], "web" if _download_photos else "local", func(k: String):
+		c.add_child(UIKit.setting("Retratos", UIKit.segment([["local", I18n.t("Do jogo")], ["web", I18n.t("Baixar fotos")]], "web" if _download_photos else "local", func(k: String):
 			_download_photos = k == "web"
-			refresh()))
+			refresh())))
 		if _download_photos:
 			c.add_child(UIKit.label(I18n.t("Usa internet e preserva suas fotos."), "Small", true))
-	else:
-		c.add_child(UIKit.label(I18n.t("AFC, SCL e KAI lideram o circuito mundial."), "Small", true))
+		if Promotions.licensed():
+			c.add_child(UIKit.button("Consultar elenco do UFC", "GhostButton", UIManager.push.bind("ufc_roster"), "users"))
 	if _role == "atleta":
 		var route := UIKit.card("Card")
 		route.add_child(UIKit.label("Ponto de partida", "Section"))
@@ -296,20 +293,16 @@ func _headquarters(c: VBoxContainer, pres: bool, cities: Array) -> void:
 
 
 func _initial(c: VBoxContainer, pres: bool) -> void:
-	# Caixa inicial
-	c.add_child(UIKit.section_header("Caixa inicial"))
-	if pres:
-		c.add_child(UIKit.segment([["0", "US$ 6 mi"], ["1", "US$ 12 mi"], ["2", "US$ 25 mi"]], str(_funds), func(k: String):
-			_funds = int(k)))
-		c.add_child(UIKit.label("Padrão: US$ 12 mi.", "Small", true))
-	else:
-		c.add_child(UIKit.segment([["0", "US$ 100 mil"], ["1", "US$ 250 mil"], ["2", "US$ 500 mil"]], str(_funds), func(k: String):
-			_funds = int(k)))
-		c.add_child(UIKit.label("Padrão: US$ 250 mil.", "Small", true))
-	c.add_child(UIKit.section_header("Primeiros passos"))
-	c.add_child(UIKit.segment([["1", "Ligado"], ["0", "Desligado"]], "1" if _tutorial else "0", func(k: String):
+
+	var amounts := [["0", "US$ 6 mi"], ["1", "US$ 12 mi"], ["2", "US$ 25 mi"]] if pres else [["0", "US$ 100 mil"], ["1", "US$ 250 mil"], ["2", "US$ 500 mil"]]
+	c.add_child(UIKit.setting("Caixa", UIKit.segment(amounts, str(_funds), func(k: String):
+		_funds = int(k))))
+	c.add_child(_first_steps())
+
+
+func _first_steps() -> Control:
+	return UIKit.setting("Guia inicial", UIKit.segment([["1", "Ligado"], ["0", "Desligado"]], "1" if _tutorial else "0", func(k: String):
 		_tutorial = k == "1"))
-	c.add_child(UIKit.label("Seis passos no Início. Dá para pular.", "Small", true))
 
 
 ## Presidente do UFC: o cartão da organização (logo oficial, Las Vegas), caixa e primeiros passos.
@@ -338,15 +331,11 @@ func _ufc_block(c: VBoxContainer) -> void:
 	prev.add_child(ph)
 	c.add_child(UIKit.card_panel(prev))
 	if _real:
-		c.add_child(UIKit.section_header(I18n.t("Presidente")))
-		c.add_child(UIKit.segment([["dana","Dana White"], ["player",I18n.t("Eu mesmo")]], "dana" if _dana else "player", func(k: String):
-			_dana = k == "dana"))
-	c.add_child(UIKit.section_header("Caixa inicial"))
-	c.add_child(UIKit.segment([["0", "US$ 25 mi"], ["1", "US$ 50 mi"], ["2", "US$ 100 mi"]], str(_funds), func(k: String):
-		_funds = int(k)))
-	c.add_child(UIKit.section_header("Primeiros passos"))
-	c.add_child(UIKit.segment([["1", "Ligado"], ["0", "Desligado"]], "1" if _tutorial else "0", func(k: String):
-		_tutorial = k == "1"))
+		c.add_child(UIKit.setting("Presidente", UIKit.segment([["dana","Dana White"], ["player",I18n.t("Eu mesmo")]], "dana" if _dana else "player", func(k: String):
+			_dana = k == "dana")))
+	c.add_child(UIKit.setting("Caixa", UIKit.segment([["0", "US$ 25 mi"], ["1", "US$ 50 mi"], ["2", "US$ 100 mi"]], str(_funds), func(k: String):
+		_funds = int(k))))
+	c.add_child(_first_steps())
 	var f := footer()
 	UIKit.clear(f)
 	f.add_child(UIKit.button("Assumir o UFC" if _real else "Assumir a AFC", "PrimaryButton", _start))
