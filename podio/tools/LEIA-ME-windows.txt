@@ -1,4 +1,4 @@
-PÓDIO - prévia 0.2 para Windows
+PÓDIO - prévia 0.3 para Windows
 
 1. Extraia o arquivo zip e abra Podio.exe.
 2. O programa não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador".
