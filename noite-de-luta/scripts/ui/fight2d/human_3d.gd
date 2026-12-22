@@ -415,7 +415,7 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 
 
 ## Deslocamento das expressões para os vértices de uma parte.
-func _shapes(d: HumanData, key: String) -> Array:
+func _shapes(d: HumanData, key: String, ns: PackedVector3Array) -> Array:
 	var span: Array = d.info.parts[key]
 	var a := int(span[0])
 	var n := int(span[1]) - a
@@ -425,6 +425,12 @@ func _shapes(d: HumanData, key: String) -> Array:
 		if not where.has(q):
 			where[q] = []
 		where[q].append(i)
+	# A normal da expressão é a do próprio rosto. Um vetor nulo aqui volta da compactação apontando
+	# sempre para o mesmo lado e o rosto inteiro perdia a luz ao fazer força.
+	var same := PackedVector3Array()
+	same.resize(n)
+	for i in n:
+		same[i] = ns[d.rpos[a + i]]
 	var out := []
 	var zero := PackedVector3Array()
 	zero.resize(n)
@@ -437,7 +443,7 @@ func _shapes(d: HumanData, key: String) -> Array:
 			if where.has(ids[i]):
 				for k: int in where[ids[i]]:
 					dv[k] = off[i] * unit
-		out.append([dv, zero, null])
+		out.append([dv, same, null])
 	return out
 
 
@@ -474,7 +480,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	for name: String in EXPR:
 		face.add_blend_shape(name)
 	for key: String in ["head", "teeth", "tongue"]:
-		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, p, ns), _shapes(d, key), {}, FMT)
+		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, p, ns), _shapes(d, key, ns), {}, FMT)
 	face.surface_set_material(0, surface)
 	face.surface_set_material(1, dress.teeth())
 	face.surface_set_material(2, dress.tongue())
@@ -674,6 +680,51 @@ func damage(events: Array, index: int) -> void:
 	const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
 	Effects.skin(surface, rig)
 	surface.set_shader_parameter("pressure_at", _press_point(events, index))
+	_wear()
+
+
+## Vergões do tamanho e no lugar de cada golpe, e o sangue que desceu do rosto para o peito e o calção.
+## O registro é o mesmo da luta 2D (`BodyWear`); aqui cada marca ganha um ponto no molde.
+func _wear() -> void:
+	var level := AppSettings.damage_scale()
+	var gore := AppSettings.injuries == 0
+	var most: int = [4, 6, 10, 12][clampi(HumanDress.Quality.current(), 0, 3)]
+	var order := range(rig.wear.welts.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return rig.wear.welts[a].w > rig.wear.welts[b].w)
+	var spots := PackedVector4Array()
+	var ages := PackedFloat32Array()
+	var lead := 1.0 if rig.lead() == "n" else -1.0
+	lead *= rig.dir
+	for i: int in order.slice(0, most):
+		var w := rig.wear.welts[i]
+		if w.w < 0.05:
+			continue
+		var side := 1.0 if fposmod(sin(w.y * 41.3 + w.z * 17.7) * 43758.5, 1.0) > 0.42 else -1.0
+		var turn := clampf(0.95 - w.z * 1.5, 0.25, 1.75)
+		var at := Vector3.ZERO
+		match int(w.x):
+			Rig2D.BodyWear.TRUNK:
+				at = Vector3(0.15 + 1.05 * cos(turn), 3.4 + (w.y - 1.315) * 2.1, side * rig.dir * 1.25 * sin(turn))
+			Rig2D.BodyWear.THIGH:
+				at = Vector3(0.2 + 0.75 * cos(turn), 0.486 - 2.2 * w.y, lead * (1.25 + 0.75 * sin(turn)))
+			Rig2D.BodyWear.CALF:
+				at = Vector3(0.1 + 0.5 * cos(turn), 0.486 - 2.2 * w.y, lead * (1.85 + 0.5 * sin(turn)))
+			_:
+				continue
+		spots.append(Vector4(at.x, at.y, at.z, minf(1.0, w.w * 1.25) * level))
+		ages.append(rig.wear.settled(i))
+	var count := spots.size()
+	while spots.size() < 12:
+		spots.append(Vector4.ZERO)
+		ages.append(0.0)
+	surface.set_shader_parameter("welts", spots)
+	surface.set_shader_parameter("welt_age", ages)
+	surface.set_shader_parameter("welt_count", count)
+	var run := rig.wear.blood if gore else Vector4.ZERO
+	surface.set_shader_parameter("spill", run)
+	surface.set_shader_parameter("spill_wet", clampf(rig.bleed * 1.8, 0.0, 1.0))
+	if cloth_mat != null:
+		cloth_mat.set_shader_parameter("soak", Vector4(maxf(run.z, rig.smear * 0.42 if gore else 0.0), maxf(run.w * 0.8, rig.smear * 0.7 if gore else 0.0), run.y, float(int(rig.face.get("texture_seed", 0)) % 43)))
 
 
 ## O golpe chega medido no esqueleto da luta; aqui vira um ponto no molde.

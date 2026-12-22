@@ -3,8 +3,8 @@ extends RefCounted
 ## replay. Não avança relógios nem consome números aleatórios do simulador.
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const WATER_LIMIT := 96
-const BLOOD_LIMIT := 38
-const FLOOR_LIMIT := 48
+const BLOOD_LIMIT := 90
+const FLOOR_LIMIT := 72
 var _water: MultiMesh
 var _water_limit := WATER_LIMIT
 static var _print_cache: Texture2D
@@ -125,7 +125,7 @@ func setup(parent: Node) -> void:
 	var stain := StandardMaterial3D.new()
 	stain.vertex_color_use_as_albedo = true
 	stain.albedo_texture = _imprint()
-	stain.roughness = 0.74
+	stain.roughness = 0.48
 	stain.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	stain.render_priority = 4
 	_floor = _batch(parent,plane,stain,FLOOR_LIMIT)
@@ -153,7 +153,7 @@ static func _bead(batch: MultiMesh, index: int, point: Vector3, tail: Vector3, w
 ## partida da mancha. Ela toca a lona no local registrado pelo replay.
 func _blood(e: Dictionary, index: int) -> int:
 	var drip: bool = e.kind == "drip"
-	var count := 1 if drip else 2+floori(5.0*float(e.pw))
+	var count := 1 if drip else FightStage2D._drop_count(e)
 	var origin := Vector3(float(e.x),float(e.y),-float(e.get("depth",0.0)))
 	for i in count:
 		if index >= BLOOD_LIMIT:
@@ -236,11 +236,15 @@ func _marks(stains: Array) -> void:
 		var velocity := float(m.get("speed",0.0))
 		var jitter := FightStage2D._hash01(int(m.seed),69)-0.5
 		var direction := atan2(jitter,velocity)+jitter*lerpf(3.5,0.54,smoothstep(0.0,2.7,absf(velocity)))
-		var width := float(m.w)*3.95*lerpf(0.55,1.0,smoothstep(0.0,0.074,age))
+		var pool := bool(m.get("pool",false))
+		var width := float(m.w)*(5.2 if pool else 3.95)*lerpf(0.55,1.0,smoothstep(0.0,0.074,age))
 		var center := Vector3(float(m.x),0.040+0.00019*i,-float(m.get("depth",0.0)))
 		var stretch := 1.0+0.91*smoothstep(0.18,3.7,absf(velocity))
 		var basis := Basis(Vector3.UP,direction).scaled_local(Vector3(width*stretch,1,width/sqrt(stretch)))
 		var ink := Color("#8E0B16").lerp(Color("#461118"),smoothstep(0.54,23.0,age))
+		if pool:
+			# A poça embaixo da cabeça continua escura e molhada.
+			ink = Color("#7A0912").lerp(Color("#3A0A0F"),smoothstep(2.0,40.0,age))
 		_floor.set_instance_transform(i,Transform3D(basis,center))
 		_floor.set_instance_color(i,ink)
 

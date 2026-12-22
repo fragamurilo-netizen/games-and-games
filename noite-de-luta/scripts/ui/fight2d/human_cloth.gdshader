@@ -18,6 +18,7 @@ uniform float dm = .44;
 uniform vec4 cloth_a; // encurtamento, viés da barra, bolsa, ondulação
 uniform vec4 cloth_b;
 uniform vec3 pull = vec3(0.);
+uniform vec4 soak = vec4(0.); // sangue que desceu do cós, respingos, peito e semente do atleta
 varying vec4 cc;
 varying vec3 rest;
 varying vec2 around;
@@ -172,6 +173,18 @@ void fragment() {
 	float weave = cn(rest.xy / dm * 40.) * .5 + cn(rest.zy / dm * 40.) * .5;
 	float px = length(fwidth(rest)) / dm;
 	weave = mix(weave, .5, smoothstep(.01, .05, px));
+	if (soak.x + soak.y > .03 && part <= 1 && !shoes) {
+		// O pano absorve: a mancha abre nas fibras, desce em línguas e seca marrom.
+		float along = part == 1 ? t : -.14 + (t - cut.w) * .5;
+		float ahead = smoothstep(-.1, .55, around.x);
+		vec2 q = vec2(ang_z * 1.6 + cc.w * 3.1, along * 3.) + soak.w;
+		float tongue = .30 * cn(vec2(q.x * 1.9, soak.w)) + .12 * cn(q * 3.);
+		float wetness = smoothstep(.04, -.05, along + .20 - soak.x * (.45 + 1.1 * tongue)) * smoothstep(.02, .2, soak.x);
+		float drops = smoothstep(.90 - .20 * soak.y, .94, cn(q * vec2(7., 9.))) * smoothstep(.05, .4, soak.y);
+		float k = max(wetness * (.72 + .28 * cn(q * 9.)), drops * .9) * ahead;
+		col = mix(col, mix(vec3(.17, .010, .012), col * vec3(.55, .10, .10), .28), k * .88);
+		rough = mix(rough, .46, k * .5);
+	}
 	col *= .88 + .22 * weave;
 	col *= 1. - .35 * seam;
 	col *= 1. + .16 * h * step(.5, float(part <= 1));

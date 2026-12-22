@@ -39,6 +39,11 @@ uniform vec4 wet; // suor, fase, sangue de contato, inchaço
 uniform vec4 pose = vec4(1., 1., 0., 0.); // lado próximo, perna da frente, clarão e peso das lesões
 uniform vec4 pressure_at; // ponto no molde e compressão do golpe
 uniform vec4 trace[4];
+uniform vec4 welts[12]; // vergões: ponto no molde e força
+uniform float welt_age[12]; // 0 acabou de levar, 1 hematoma formado
+uniform int welt_count = 0;
+uniform vec4 spill = vec4(0.); // sangue no pescoço, no peito, no calção e respingos
+uniform float spill_wet = 0.;
 
 varying vec3 tp;
 varying float gore;
@@ -326,11 +331,68 @@ void fragment() {
 			}
 		}
 	}
+	// Vergões: a faixa inclinada do punho ou da canela, vermelha no começo e funda depois.
+	float fresh_red = 0.;
+	float pale = 0.;
+	for (int i = 0; i < welt_count; i++) {
+		vec4 w = welts[i];
+		vec3 d = tp - w.xyz;
+		if (dot(d, d) > 1.1) continue;
+		float turn = sin(w.y * 9. + w.z * 5.) * .7;
+		vec2 along = vec2(length(d.xz) * sign(d.z * w.x - d.x * w.z), d.y);
+		along = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * along;
+		float ragged = .82 + .5 * hn(tp * 6.5 + w.y);
+		float body = spot(along, vec2(.46, .27) * (.75 + .5 * w.w) * ragged);
+		float old = welt_age[i] * smoothstep(.2, .6, w.w);
+		bruise += body * w.w * (.30 + .62 * old);
+		fresh_red = max(fresh_red, body * smoothstep(.03, .4, w.w) * (1. - .75 * old));
+		pale = max(pale, spot(along, vec2(.17, .08)) * (1. - min(1., old * 2.2)) * w.w);
+		// Pontos de sangue preso sob a pele castigada mais de uma vez.
+		bruise += smoothstep(.70, .86, hn(tp * 17. + 3.)) * body * w.w * .6 * near;
+	}
+	// Sangue que desce do rosto: pescoço, sulco do peito e abdome, com filetes presos ao corpo.
+	if (spill.x + spill.w > .02 && COLOR.g < .5 && COLOR.r < .5 && tp.y > -.2) {
+		float seed_p = skin_phase * 41.;
+		float ahead = smoothstep(.15, .55, tp.x);
+		float low = mix(5.75, .35, smoothstep(.0, 1., spill.y));
+		float film = 0.;
+		for (int i = 0; i < 5; i++) {
+			float fi = float(i);
+			float gate = smoothstep(.05 + .15 * fi, .30 + .15 * fi, spill.x);
+			float lane = (fract(sin(seed_p + fi * 12.9) * 437.5) - .5) * .95;
+			// Contorna o peitoral, entra no meio e segue reto até o umbigo.
+			lane = mix(lane, lane * .35, smoothstep(5.0, 3.7, tp.y));
+			lane += .05 * sin(tp.y * 3.1 + seed_p + fi) + .025 * sin(tp.y * 9. + fi * 3.);
+			float stop = low + 1.6 * fract(sin(seed_p * 1.7 + fi * 7.3) * 91.7) * (1. - spill.y);
+			float width = (.026 + .034 * spill.x) * (.7 + .5 * hn(vec3(fi, tp.y * 2.2, seed_p)));
+			float run = (1. - smoothstep(width * .55, width + px, abs(tp.z - lane))) * smoothstep(stop, stop + .12, tp.y) * smoothstep(6.55, 6.2, tp.y);
+			film = max(film, run * gate);
+		}
+		// A barba, o queixo e o pescoço ficam lavados; no peito sobra a película esfregada pela guarda.
+		float smearing = smoothstep(.46, .82, hn(tp * vec3(3.5, 5., 6.5) + seed_p) * (.55 + .75 * spill.x)) * smoothstep(5.0 - 1.6 * spill.y, 6.1, tp.y) * smoothstep(6.75, 6.3, tp.y);
+		film = max(film, smearing * .62 * smoothstep(.12, .5, spill.x));
+		float dots = smoothstep(.86 - .16 * spill.w, .90, hn(tp * 15. + seed_p)) * smoothstep(.1, .5, spill.w) * smoothstep(1.4, 3.4, tp.y);
+		film = max(film * ahead, dots * .85 * ahead);
+		stain = max(stain, film);
+		fresh = max(fresh, film * spill_wet * .55);
+	}
+	// O rosto cortado por muito tempo fica com a máscara de sangue, puxada para baixo.
+	if (spill.x > .15 && tp.y > 6.05 && tp.x > .6) {
+		float grain_f = hn(tp * vec3(5., 3.2, 7.) + 9.) * .65 + hn(tp * vec3(16., 6., 18.)) * .35;
+		float side_f = mix(.55, 1., smoothstep(-.35, .25, tp.z * pose.x));
+		float mask = smoothstep(.72, .40, grain_f + .35 * smoothstep(7.0, 7.9, tp.y) - .42 * spill.x * side_f);
+		mask *= smoothstep(.15, .8, spill.x) * smoothstep(.6, 1., tp.x);
+		mask *= 1. - spot(vec2(abs(tp.z) - .31, tp.y - 7.283), vec2(.17, .075));
+		stain = max(stain, mask * .72);
+		fresh = max(fresh, mask * .30 * spill_wet);
+	}
 	float mottled = clamp(bruise * (.75 + .6 * hn(tp * 7.)), 0., 1.);
 	vec3 flush = base * vec3(1.04, .50, .47) + vec3(.012, .001, .003);
 	vec3 plum = base * vec3(.40, .20, .33) + vec3(.012, .002, .010);
 	float hurt = clamp(pose.w, 0., 1.);
 	base = mix(base, mix(flush, plum, smoothstep(.35, 1., mottled + .25 * swell_tint)), .85 * hurt * smoothstep(0., .75, mottled));
+	base = mix(base, base * vec3(1.10, .60, .56) + vec3(.010, 0., 0.), fresh_red * .80 * hurt);
+	base = mix(base, tone.rgb * 1.12, pale * .35 * hurt);
 	base *= mix(vec3(1.), vec3(1.08, .80, .76), pose.z * .7);
 
 	// --- Suor ---

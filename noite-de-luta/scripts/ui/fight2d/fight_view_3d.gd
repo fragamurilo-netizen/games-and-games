@@ -1812,6 +1812,9 @@ func _direct(delta: float) -> void:
 		yaw += brain._azimuth
 	elif _shot == "replay2":
 		yaw += minf(_shot_age,3.5) * 0.055
+	if _scene == "luta" and not rep and not brain._ended and _shot != "cima":
+		# O operador acompanha a roda da luta em volta da grade, então os dois rostos aparecem.
+		yaw += 0.42 * sin(_t * 0.19) + 0.22 * sin(_t * 0.083 + 1.3)
 	if AppSettings.reduce_motion:
 		yaw = 0.0
 	var pitch := deg_to_rad(float(sp["pitch"]))
