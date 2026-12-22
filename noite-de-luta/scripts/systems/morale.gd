@@ -206,6 +206,16 @@ static func after_fight(w: GameWorld, f: Fighter, b: Bout, res_code: String, met
 			d2 -= 8.0
 			why2 = "Perdeu o cinturão"
 		bump(w, f, d2, why2)
+		if String(b.result.get("detail", "")) == "desistência no corner" and b.result.has("towel"):
+			# A toalha do jogador (3.63): quem apanhou muito agradece; quem ainda se sentia na luta
+			# cobra. O guerreiro cobra mais.
+			var hurt := float(b.result["towel"])
+			if hurt >= 1.7:
+				bump(w, f, 5.0, "O córner parou na hora certa")
+			else:
+				bump(w, f, -5.0 - (4.0 if Persona.has(f, "guerreiro") else 0.0), "O córner parou a luta cedo")
+	elif res_code == "SR":
+		bump(w, f, -2.0, "Luta sem resultado")
 	else:
 		bump(w, f, -1.0, "Empate")
 

@@ -1,8 +1,8 @@
 # CagePulse MMA — nota de passagem
 
-## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.0 (versionCode 229) — Rosto e corpo dos atletas medidos nas fotos
+## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.1 (versionCode 231) — Rosto e corpo dos atletas medidos nas fotos
 
-Pedido do dono: "temos que MELHORAR MUITO MAIS os atletas, quero que pareçam de vdd com os lutadores tipo scans" e "o corpo tbm tem que ser com base na vida real". Feita sobre a 3.79.0. Só entram no jogo números e escolhas medidos nas fotos. As fotos ficaram fora do repositório, do save e do APK.
+Pedido do dono: "temos que MELHORAR MUITO MAIS os atletas, quero que pareçam de vdd com os lutadores tipo scans" e "o corpo tbm tem que ser com base na vida real". Feita sobre a 3.79.0 e entregue como 3.82.0 / 229. A 3.82.1 / 231 é a mesma rodada junta com a 3.80.0 (Rodada 198, abaixo); o código 230 está reservado para a frente 3D. Só entram no jogo números e escolhas medidos nas fotos. As fotos ficaram fora do repositório, do save e do APK.
 
 - **Molde do rosto.** `FaceMould` (`scripts/generation/face_mould.gd`) desloca a malha do retrato por atleta, numa grade de 19 × 22 pontos. `data/world/moldes_rosto.bin` tem 1.805 atletas, medidos em 478 pontos da foto contra o retrato do jogo (`tools/modelagem/molde.py`). Em 323 conferidos, o erro médio caiu de 0,058 para 0,023 da distância entre as pupilas. O `.bin` precisa estar no `include_filter` da exportação.
 - **Tons.** Chaves novas no visual, lidas por `RosterLook`: `tm` (força da sobrancelha, claridade e vermelho do lábio), `pm` (cabelo e barba), `ps` (pele), `ey` (cor dos olhos) e `ex` (expressão). Medidas em 929 fotos oficiais por `tools/modelagem/rosto_medidas.py`, em passadas: desenha, mede, soma o que falta.
@@ -14,6 +14,28 @@ Pedido do dono: "temos que MELHORAR MUITO MAIS os atletas, quero que pareçam de
 - **Quem tem visual feito à mão na ficha** (Alex Pereira, Charles, Islam, Topuria e outros) recebe molde e tons enquanto o jogador não editar o rosto (`fab`). O cabelo do Alex Pereira passou ao da foto atual.
 - **Para acertar um atleta:** `tools/modelagem/acertos_atletas.txt` (`slug {chaves}`) ou `notas_atletas.txt`, e rodar `python3 tools/modelagem/atletas_reais.py`.
 - **Limites.** O retrato continua desenhado, não é um scan literal. Cerca de 290 atletas não têm foto legível e seguem pela origem. Cabelo comprido solto ainda sai penteado para trás. As tatuagens usam motivos do catálogo. Sem teste em aparelho Android físico. `Portraits.VERSION` 101.
+
+## Rodada 198 de 22/12/2026 — CagePulse MMA 3.80.0 (versionCode 227) — Luta mais fiel e córner que decide
+
+Feita sobre a 3.60.0 com o número 3.63.0 (depois 3.75.0) e renumerada ao juntar a 3.79.0, que traz a luta 2D com física, as organizações completas, os atletas e o 3D novo.
+
+- **Fôlego.** Na 3.60, 56% dos atletas chegavam vazios ao fim do segundo round e o volume de golpes caía 30% até o terceiro. No UFC ele sobe. `TANK_IDLE`, `TANK_WORK` e `TANK_REST` substituem o gasto e o descanso antigos, `ROUND_PACE` e `ROUND_AIM` dão o estudo do primeiro round e a cabeça como alvo nos seguintes. `HIT_FORCE`, `MAT_FORCE`, `ROUND_DANGER`, `SHOT_VOLUME`, `LINK_VOLUME` e `SUB_VOLUME` foram recalibrados juntos: mudar um pede rodar `incident_probe` de novo.
+- **Alvo da calibragem.** UFCStats, últimos 420 eventos (5.058 lutas). `tools/incident_probe.gd` imprime o jogo ao lado do UFC: golpes por minuto, alvos, quedas, controle, fins por round, faltas e lesões. Aceita `--n`, `--seed`, `--parte=k/m` (para rodar em paralelo) e `--check`.
+- **Faltas e lesões.** `FightIncidents` (`scripts/systems/fight_incidents.gd`), com sorteio próprio derivado da semente da luta. Dedo no olho, golpe baixo, grade, nuca, golpe ilegal e choque de cabeças, com advertência, ponto, desclassificação, luta sem resultado ou decisão técnica pelas Regras Unificadas. Mão, pé, joelho, costela, nariz e ombro pesam nos atributos até o fim da luta e viram a lesão do atleta depois dela (`Health`). Em torneio a papeleta sempre decide.
+- **Resultado.** Sem resultado é `method` "SR". Desclassificação e decisão técnica continuam "DEC", com `detail` próprio e o round e o tempo da parada: use `Bout.full_time` para saber se a luta foi até o gongo. `result.fouls` traz [round, segundo, lado, tipo, pontos] e `result.hurts` as lesões por lado.
+- **Intervalo.** `FightCorner` (`scripts/systems/fight_corner.gd`): cinco cuidados, tempo para dois. A comissão técnica define quanto cada um rende. Vale para os dois lados e para lutas simuladas. Na tela, `corner_minute.gd` traz os dois mais urgentes marcados.
+- **Durante o round.** O atleta pode não ouvir o grito (balançado, no calor da briga, excesso de ordens, sem gás, contrariado) e a narração diz por quê. O córner vê aberturas no rival, uma vez por tipo e round. A toalha da equipe do jogador só é jogada por ele; a moral depende de quanto o atleta já tinha apanhado.
+- **Palco.** Os lances `falta` e `lesao` são novos. A falta que para o relógio traz o árbitro para o meio; a advertência corre com a luta. Nada mais mudou no desenho.
+- **Zebra.** A forma do dia passou de 6,0 para 7,6 de desvio: com o fôlego novo o favorito ganhava mais do que as cotações diziam. `odds_calib_probe --weeks=0` fecha a no máximo 9 pontos da cotação em todas as faixas.
+- **Nível e perigo.** `CLASS_HIT` e `CLASS_SUB` reduzem o dano e o encaixe entre atletas de elite e aumentam embaixo. Sem isso o mundo que amadurece perdia as decisões ano a ano (51% no ano 1, 40% no ano 8) e o `decade_gate` reprovava.
+- **Córner em faixas.** A qualidade do córner da CPU sai da reputação da equipe, que muda a cada resultado. Exata, ela obrigava a refazer metade das lutas da semana (`Career.fight_inputs`). `FightCorner.quality` arredonda de dez em dez.
+- **Save.** `finalize` grava da mesa só `id` e `name`: os critérios dos juízes eram um décimo das lutas guardadas e o save do presidente passava do limite de 900 KB por ano.
+- **Corpo e perna que cedem.** `_folds`, `_leg_gives` e `_give_way`: um golpe limpo no fígado dobra o atleta e a perna castigada cede. É o beat `kd` com `z` "body" ou "legs" (sem `z` é na cabeça) e `next_guard` vazio quando quem bateu manda levantar. O árbitro para se ele não volta a se defender. Substituem os antigos sorteios por dano acumulado.
+- **Corte.** O córner estanca cada ponto do rosto (`flows`); antes o total baixava e voltava no segundo seguinte. O choque de cabeças marca o lugar da pancada.
+- **Avisos.** Lesão e advertência sem parada (`_runs_on`) são só legenda no palco 2D, não viram lance.
+- **Lesão leve.** Mão machucada e joelho torcido (`mao_leve`, `joelho_leve`) saram em semanas e não deixam sequela. Só a lesão séria tira atributo.
+- **Melhores momentos.** `FightReel.pack` guarda duas casas decimais; o encaixe do corpo no chão e a física do impacto (`FINE`) continuam com três.
+- **Verificação.** `check_scripts` 875 scripts, 0 erros. `incident_probe` (1.440 lutas, semente 21): KO/TKO 31,7%, finalização 16,5%, decisão 51,2%; 4,01 golpes por minuto e atleta (UFC 3,93), quedas 2,43 de 5,95 por luta (2,04 de 5,63), fins em três rounds 47/34/19 (51/33/16), knockdown 0,42 por luta (0,44), dedo no olho em 7,6% (7,5%). Ficam acima do UFC as tentativas de finalização (0,82 contra 0,59) e os golpes no corpo (25% contra 21%). `round_tv_runner` procura sozinho a luta que serve de exemplo. `fight_consistency` já falhava na main. Sem teste em aparelho Android físico.
 
 ## Rodada 197 de 22/12/2026 — CagePulse MMA 3.79.0 (versionCode 226) — Luta 2D com física de impacto, dano e sangue
 

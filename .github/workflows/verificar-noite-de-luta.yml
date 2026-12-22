@@ -16,7 +16,6 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-24.04
-    # Leva uns 23 minutos na máquina rápida e passou de 30 na lenta. O mesmo teto dos trabalhos longos.
     timeout-minutes: 45
     defaults:
       run:
@@ -36,6 +35,10 @@ jobs:
         run: bash tools/ci_run.sh compilar res://tools/check_scripts.gd
       - name: Lutas (amostra do motor)
         run: bash tools/ci_run.sh lutas res://tools/fight_soak.gd -- --n=60
+      - name: Faltas, lesões, fôlego e córner
+        run: |
+          bash tools/ci_run.sh incidentes res://tools/incident_probe.gd -- --n=40 --check
+          bash tools/ci_run.sh corner res://tools/design_shots.gd -- --runner=corner_minute_runner
       - name: Mundo por um ano (empresário)
         run: bash tools/ci_run.sh mundo-empresario res://tools/world_sim.gd -- --weeks=52
       - name: Mundo por um ano (presidente)
@@ -137,7 +140,7 @@ jobs:
       - name: Apoios, músculos e transferência de impacto
         run: |
           bash tools/ci_run.sh apoio res://tools/footwork_probe.gd
-          bash tools/ci_run.sh passos res://tools/gait_probe.gd -- --secs=40 --seeds=2
+          bash tools/ci_run.sh passos res://tools/gait_probe.gd -- --secs=40 --seeds=5
           bash tools/ci_run.sh musculatura res://tools/muscle_probe.gd
           bash tools/ci_run.sh alcance res://tools/strike_reach_probe.gd
           bash tools/ci_run.sh luvas res://tools/glove_probe.gd

@@ -1,0 +1,141 @@
+{
+ "_doc": "Salões e salas dos andares de escritório (tools/content/escritorios.py).",
+ "secretaria_juridica": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "open_space_contabil": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "atendimento_seguros": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "atendimento_imoveis": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "call_center": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "open_space_ti": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "open_space_engenharia": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "coworking": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "open_space_criativo": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "espera_clinica": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "atendimento_rh": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "secretaria_idiomas": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "open_space_escritorio": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "andar_vazio": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "lobby_escritorio": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "sala_advogado": {
+  "min": 2,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#ffe2b8"
+ },
+ "sala_servidores": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#eef6ff"
+ },
+ "consultorio_medico": {
+  "min": 2,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#eef6ff"
+ },
+ "sala_treinamento": {
+  "min": 2,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#eef6ff"
+ },
+ "supervisao": {
+  "min": 2,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#eef6ff"
+ },
+ "biblioteca_juridica": {
+  "min": 2,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#ffe2b8"
+ },
+ "sala_aula_idiomas": {
+  "min": 2,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#eef6ff"
+ },
+ "arquivo_morto": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#eef6ff"
+ }
+}
