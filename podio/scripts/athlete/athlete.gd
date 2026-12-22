@@ -1,0 +1,572 @@
+class_name Athlete
+extends Node3D
+## Um atleta em cena: corpo, uniforme e animação.
+##
+## A pose de cada quadro sai de uma destas fontes, com passagem suave entre elas:
+##  * play("clipe")  movimento capturado (Clips), com velocidade, trecho e espelho;
+##  * rig = {...}    marionete: quadril, tronco, mãos e pés colocados em metros (para remo,
+##                   bicicleta, barra, natação...), direto ou por quadros-chave com play_keys().
+## Depois entram os ajustes por cima (layers) e o encaixe de mãos e pés em alvos (ik).
+## Pés em y = 0, frente +Z, esquerda +X.
+
+const Bn = preload("res://scripts/athlete/bones.gd")
+const UPPER := [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+const ARMS := [5, 6, 7, 8, 9, 10, 11, 12]
+
+signal clip_finished(name: String)
+
+var spec: Dictionary = {}
+var kit: Dictionary = {}
+var body: Dictionary = {}
+var sk: Skeleton3D
+var info: Dictionary = {}          # nome, país, atributos (Person)
+var hip_h := 0.95                  # altura do quadril em pé (m)
+var gp: Array = []                 # posição de repouso de cada osso
+
+var pose := Pose.new()
+var _tmp := Pose.new()
+var _from := Pose.new()
+var _blend_t := 0.0
+var _blend_len := 0.0
+
+var clip := "parado"
+var clip_t := 0.0
+var speed := 1.0
+var clip_end := -1.0
+var clip_loop := true
+var mirror := false
+var root_motion := false           # aplica o deslocamento horizontal do clipe no quadril
+var paused := false
+var _done := false
+
+var mode := 0                      # 0 clipe, 1 marionete, 2 quadros-chave
+var rig: Dictionary = {}
+var _keys: Array = []
+var key_t := 0.0
+var key_speed := 1.0
+var keys_loop := false
+
+var layers: Dictionary = {}        # osso -> Vector3 (graus) somado ao giro local
+var hip_offset := Vector3.ZERO     # metros, somado ao quadril
+var hip_turn := Quaternion.IDENTITY
+var ik: Dictionary = {}            # "mao_e","mao_d","pe_e","pe_d" -> {pos, w, polo, dedos, palma} em espaço do atleta
+var look: Variant = null           # Vector3 no mundo para onde a cabeça olha
+var overlay := ""                  # clipe do tronco por cima do movimento das pernas
+var overlay_t := 0.0
+var overlay_speed := 1.0
+var overlay_w := 0.0
+var overlay_target := 0.0
+var overlay_mirror := false
+var _grip := [-1.0, -1.0]
+var grip := [0.3, 0.3]             # dedos: 0 abertos, 1 fechados (esquerda, direita)
+var _blink := 0.0
+
+
+## Monta o atleta já com malha (rápido se `built` veio de AthleteBody.build em outra thread).
+static func create(p_spec: Dictionary, p_kit: Dictionary, built: Dictionary = {}) -> Athlete:
+	AthleteBody.warm_up()
+	Clips.load_all()
+	var a := Athlete.new()
+	a.spec = p_spec
+	if built.is_empty():
+		built = AthleteBody.build(p_spec)
+	a.body = AthleteBody.assemble(built, p_spec)
+	a.sk = a.body["skeleton"]
+	a.add_child(a.sk)
+	a.gp = a.body["bones"]
+	a.hip_h = (a.gp[0] as Vector3).y
+	a.dress(p_kit)
+	a._blink = randf() * 4.0
+	Clips.sample("parado", randf() * 2.0, a.pose)
+	a.clip_t = randf() * 2.0
+	a._apply()
+	return a
+
+
+func dress(k: Dictionary) -> void:
+	kit = k
+	AthleteBody.dress(body, k)
+
+
+func height() -> float:
+	return float(spec.get("altura", 1.75))
+
+
+# ------------------------------------------------------------------ comandos
+
+func _snap(blend: float) -> void:
+	if blend <= 0.0:
+		_blend_len = 0.0
+		return
+	_from.copy_from(pose)
+	_blend_len = blend
+	_blend_t = 0.0
+
+
+## Toca um movimento capturado. o: {speed, blend, from, to, loop, mirror, root}
+func play(c: String, o: Dictionary = {}) -> void:
+	if not Clips.has(c):
+		push_error("movimento inexistente: " + c)
+		return
+	_snap(float(o.get("blend", 0.2)))
+	mode = 0
+	clip = c
+	clip_loop = bool(o.get("loop", Clips.meta[c]["laco"]))
+	speed = float(o.get("speed", 1.0))
+	clip_t = float(o.get("from", 0.0))
+	clip_end = float(o.get("to", Clips.length(c)))
+	mirror = bool(o.get("mirror", false))
+	root_motion = bool(o.get("root", false))
+	_done = false
+
+
+## Troca o ciclo de pernas sem perder a fase (andar, trotar, correr).
+func locomote(c: String, spd: float) -> void:
+	if mode != 0 or clip != c:
+		var ph := 0.0
+		if mode == 0 and clip_loop and Clips.stride(clip) > 0.5 and Clips.stride(c) > 0.5:
+			ph = fposmod(clip_t / Clips.length(clip), 1.0)
+		play(c, {"blend": 0.22, "from": ph * Clips.length(c)})
+	speed = spd
+
+
+## Escolhe andar, trote ou corrida pela velocidade (m/s) e acerta a passada para o pé não patinar.
+func run_at(v: float) -> void:
+	if v < 0.25:
+		if clip != "parado" or mode != 0:
+			play("parado", {"blend": 0.25})
+		speed = 1.0
+		return
+	var c := "andar" if v < 2.2 else ("corrida_leve" if v < 5.0 else "corrida")
+	var per := Clips.stride(c) * hip_h
+	locomote(c, clampf(v / per * Clips.length(c), 0.4, 2.6))
+
+
+## Usa a marionete: r fica valendo a cada quadro até outra ordem (ver Rig em pose_rig).
+func set_rig(r: Dictionary, blend := 0.2) -> void:
+	if mode != 1:
+		_snap(blend)
+		mode = 1
+	rig = r
+
+
+## Quadros-chave da marionete: [[tempo, {rig}], ...], passagem cúbica entre eles.
+func play_keys(keys: Array, o: Dictionary = {}) -> void:
+	_snap(float(o.get("blend", 0.2)))
+	mode = 2
+	_keys = keys
+	key_t = float(o.get("from", 0.0))
+	key_speed = float(o.get("speed", 1.0))
+	keys_loop = bool(o.get("loop", false))
+	_done = false
+
+
+func keys_length() -> float:
+	return float(_keys[-1][0]) if not _keys.is_empty() else 0.0
+
+
+func is_done() -> bool:
+	return _done
+
+
+## Movimento de tronco e braços por cima das pernas.
+func play_overlay(c: String, o: Dictionary = {}) -> void:
+	overlay = c
+	overlay_t = float(o.get("from", 0.0))
+	overlay_speed = float(o.get("speed", 1.0))
+	overlay_mirror = bool(o.get("mirror", false))
+	overlay_target = 1.0
+
+
+func stop_overlay() -> void:
+	overlay_target = 0.0
+
+
+# ------------------------------------------------------------------ quadro a quadro
+
+func _process(dt: float) -> void:
+	advance(dt)
+
+
+func advance(dt: float) -> void:
+	if not paused:
+		_step(dt)
+	_apply()
+
+
+func _step(dt: float) -> void:
+	match mode:
+		0:
+			clip_t += dt * speed
+			if not clip_loop and clip_t >= clip_end:
+				clip_t = clip_end
+				if not _done:
+					_done = true
+					clip_finished.emit(clip)
+			Clips.sample(clip, clip_t, pose, mirror)
+			if not root_motion:
+				pose.hip.x = 0.0
+				pose.hip.z = 0.0
+		1:
+			solve_rig(rig, pose)
+		2:
+			key_t += dt * key_speed
+			var total := keys_length()
+			if key_t >= total:
+				if keys_loop:
+					key_t = fposmod(key_t, maxf(total, 0.01))
+				else:
+					key_t = total
+					if not _done:
+						_done = true
+						clip_finished.emit("keys")
+			solve_rig(sample_keys(_keys, key_t, keys_loop), pose)
+	if overlay != "":
+		overlay_t += dt * overlay_speed
+		if not bool(Clips.meta[overlay]["laco"]) and overlay_t > Clips.length(overlay) - 0.15:
+			overlay_target = 0.0
+		overlay_w = move_toward(overlay_w, overlay_target, dt * 7.0)
+		if overlay_w > 0.0:
+			Clips.sample(overlay, overlay_t, _tmp, overlay_mirror)
+			pose.blend_bones(_tmp, smoothstep(0.0, 1.0, overlay_w), UPPER)
+		elif overlay_target <= 0.0:
+			overlay = ""
+	if _blend_len > 0.0:
+		_blend_t += dt
+		if _blend_t >= _blend_len:
+			_blend_len = 0.0
+		else:
+			var w := smoothstep(0.0, 1.0, _blend_t / _blend_len)
+			_tmp.copy_from(pose)
+			pose.copy_from(_from)
+			pose.blend_to(_tmp, w)
+	for b: int in layers:
+		var e: Vector3 = layers[b]
+		pose.q[b] = pose.q[b] * Quaternion.from_euler(e * (PI / 180.0))
+	_blink -= dt
+	if _blink < -0.13:
+		_blink = randf_range(1.5, 5.0)
+
+
+## Aplica pose, alvos e dedos no esqueleto.
+func _apply() -> void:
+	var hip := pose.hip * hip_h + hip_offset
+	var q0 := hip_turn * pose.q[0]
+	if not ik.is_empty() or look != null:
+		_solve_ik(hip, q0)
+	sk.set_bone_pose_position(0, hip)
+	sk.set_bone_pose_rotation(0, q0)
+	for i in range(1, 19):
+		sk.set_bone_pose_rotation(i, pose.q[i])
+	sk.set_bone_pose_rotation(28, pose.q[28])
+	sk.set_bone_pose_rotation(29, pose.q[29])
+	for s in 2:
+		if absf(_grip[s] - grip[s]) > 0.01:
+			_grip[s] = grip[s]
+			_fingers(s, grip[s])
+
+
+func _fingers(s: int, g: float) -> void:
+	var sg := -1.0 if s == 0 else 1.0
+	for f in 5:
+		for k in 3:
+			var b := Bn.finger(1 if s == 0 else -1, f, k)
+			if f == 0:
+				var e := Vector3([-10.0, -8.0, -12.0][k] * g, 0.0, sg * [18.0, 22.0, 30.0][k] * g)
+				sk.set_bone_pose_rotation(b, Quaternion.from_euler(e * (PI / 180.0)))
+			else:
+				var a: float = [78.0, 95.0, 62.0][k] * g + (4.0 * (f - 1) if k == 0 else 0.0) * (1.0 - g)
+				sk.set_bone_pose_rotation(b, Quaternion(Vector3(0, 0, 1), deg_to_rad(sg * a)))
+
+
+# ------------------------------------------------------------------ cinemática
+
+## Giro e posição globais (no espaço do atleta) dos ossos principais da pose atual.
+func fk(hip: Vector3, q0: Quaternion) -> Dictionary:
+	var Q: Array[Quaternion] = []
+	var P := PackedVector3Array()
+	Q.resize(30)
+	P.resize(30)
+	Q[0] = q0
+	P[0] = hip
+	for i in range(1, 19):
+		var p: int = Bn.PARENTS[i]
+		Q[i] = Q[p] * pose.q[i]
+		P[i] = P[p] + Q[p] * ((gp[i] as Vector3) - (gp[p] as Vector3))
+	for i: int in [28, 29]:
+		var p2: int = Bn.PARENTS[i]
+		Q[i] = Q[p2] * pose.q[i]
+		P[i] = P[p2] + Q[p2] * ((gp[i] as Vector3) - (gp[p2] as Vector3))
+	return {"Q": Q, "P": P}
+
+
+## Posição (mundo) de um osso no quadro desenhado.
+func bone_pos(b: int) -> Vector3:
+	return global_transform * sk.get_bone_global_pose(b).origin
+
+
+func bone_xf(b: int) -> Transform3D:
+	return global_transform * sk.get_bone_global_pose(b)
+
+
+## Centro da palma no mundo. s: 0 esquerda, 1 direita.
+func palm(s: int) -> Vector3:
+	var b := Bn.MAO_E if s == 0 else Bn.MAO_D
+	var t := bone_xf(b)
+	return t * palm_local(s)
+
+
+func palm_local(s: int) -> Vector3:
+	var b := Bn.MAO_E if s == 0 else Bn.MAO_D
+	var f := Bn.finger(1 if s == 0 else -1, 2, 0)
+	var d := (gp[f] as Vector3) - (gp[b] as Vector3)
+	return d * 0.9 + Vector3((-0.03 if s == 0 else 0.03), 0, 0)
+
+
+static func _basis_from(d: Vector3, h: Vector3) -> Basis:
+	var x := d.normalized()
+	var y := (h - x * h.dot(x))
+	if y.length_squared() < 1e-8:
+		y = x.cross(Vector3(0.31, 0.52, 0.79))
+	y = y.normalized()
+	return Basis(x, y, x.cross(y))
+
+
+func _solve_ik(hip: Vector3, q0: Quaternion) -> void:
+	var f := fk(hip, q0)
+	var Q: Array[Quaternion] = f["Q"]
+	var P: PackedVector3Array = f["P"]
+	if look != null:
+		var t: Vector3 = global_transform.affine_inverse() * (look as Vector3)
+		var d := (t - P[4]).normalized()
+		var fwd := Q[2] * Vector3(0, 0, 1)
+		var ang := clampf(fwd.angle_to(d), 0.0, 1.15)
+		if fwd.angle_to(d) > 0.01:
+			var turn := Quaternion(fwd.cross(d).normalized(), ang)
+			var up_fix := Quaternion.IDENTITY
+			var want := turn * Q[2] * up_fix
+			var ql := Q[2].inverse() * want
+			pose.q[3] = Quaternion.IDENTITY.slerp(ql, 0.45)
+			pose.q[4] = Quaternion.IDENTITY.slerp(ql, 0.55)
+	for key: String in ik:
+		var g: Dictionary = ik[key]
+		var w := float(g.get("w", 1.0))
+		if w <= 0.001:
+			continue
+		var arm := key.begins_with("mao")
+		var left := key.ends_with("_e")
+		var a: int = (Bn.BRACO_E if left else Bn.BRACO_D) if arm else (Bn.COXA_E if left else Bn.COXA_D)
+		_limb(a, g, w, Q, P, arm, left)
+
+
+## Dois ossos até o alvo. Dobra: cotovelo e joelho com o eixo certo do corpo.
+func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVector3Array, arm: bool, left: bool) -> void:
+	var b := a + 1
+	var c := a + 2
+	var par: int = Bn.PARENTS[a]
+	var ra: Vector3 = (gp[b] as Vector3) - (gp[a] as Vector3)
+	var rb: Vector3 = (gp[c] as Vector3) - (gp[b] as Vector3)
+	var l1 := ra.length()
+	var l2 := rb.length()
+	var S := P[a]
+	var T: Vector3 = g["pos"]
+	var hand_q: Quaternion
+	var has_hand := g.has("dedos")
+	if has_hand:
+		# orientação pedida da mão (ou do pé): para onde os dedos apontam e para onde a palma olha
+		var rf: Vector3
+		var rn: Vector3
+		if arm:
+			rf = (gp[Bn.finger(1 if left else -1, 2, 0)] as Vector3) - (gp[c] as Vector3)
+			rn = Vector3(-1 if left else 1, 0, 0)
+		else:
+			rf = Vector3(0, 0, 1)
+			rn = Vector3(0, -1, 0)
+		var BT := _basis_from(g["dedos"], g.get("palma", Vector3.DOWN))
+		var BR := _basis_from(rf, rn)
+		hand_q = (BT * BR.transposed()).get_rotation_quaternion()
+	if arm and bool(g.get("palma_no_alvo", true)):
+		# o alvo é o centro da palma, não o punho
+		if has_hand:
+			T -= hand_q * palm_local(0 if left else 1)
+	if w < 1.0:
+		T = P[c].lerp(T, w)
+	var to := T - S
+	var dist := clampf(to.length(), absf(l1 - l2) + 0.01, (l1 + l2) * 0.9995)
+	var dir := to.normalized() if to.length() > 1e-4 else Vector3.DOWN
+	var pole: Vector3
+	if g.has("polo"):
+		pole = g["polo"]
+	else:
+		pole = (P[b] - S) - dir * (P[b] - S).dot(dir)
+		if pole.length() < 0.02:
+			pole = Q[par] * (Vector3(0.3 if left else -0.3, -0.3, -1) if arm else Vector3(0, 0, 1))
+	pole = pole - dir * pole.dot(dir)
+	if pole.length_squared() < 1e-6:
+		pole = Q[par] * Vector3(0, 0, -1 if arm else 1)
+		pole = pole - dir * pole.dot(dir)
+	pole = pole.normalized()
+	var ca := clampf((l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist), -1.0, 1.0)
+	var elbow := S + dir * (l1 * ca) + pole * (l1 * sqrt(maxf(1.0 - ca * ca, 0.0)))
+	var tip := S + dir * dist
+	var d1 := (elbow - S).normalized()
+	var d2 := (tip - elbow).normalized()
+	# eixo da dobra: cotovelo dobra para a frente (-X em repouso), joelho para trás (+X)
+	var h := pole.cross(dir)
+	var h0 := Vector3(-1, 0, 0) if arm else Vector3(1, 0, 0)
+	h = -h if not arm else h
+	if arm:
+		h = dir.cross(pole) * -1.0
+	var q1 := (_basis_from(d1, h) * _basis_from(ra, h0).transposed()).get_rotation_quaternion()
+	var q2 := (_basis_from(d2, h) * _basis_from(rb, h0).transposed()).get_rotation_quaternion()
+	if has_hand and arm:
+		# metade do giro da mão acontece no antebraço
+		var rel := q2.inverse() * hand_q
+		var ax := rb.normalized()
+		var tw := 2.0 * atan2(Vector3(rel.x, rel.y, rel.z).dot(ax), rel.w)
+		tw = wrapf(tw, -PI, PI)
+		q2 = q2 * Quaternion(ax, tw * 0.5)
+	pose.q[a] = Q[par].inverse() * q1
+	pose.q[b] = q1.inverse() * q2
+	if has_hand:
+		pose.q[c] = q2.inverse() * hand_q if w >= 1.0 else pose.q[c].slerp(q2.inverse() * hand_q, w)
+	elif not arm and not g.has("solto"):
+		# pé mantém a direção que tinha no mundo
+		pose.q[c] = q2.inverse() * Q[c]
+	Q[a] = q1
+	Q[b] = q2
+	Q[c] = q2 * pose.q[c]
+	P[b] = elbow
+	P[c] = tip
+
+
+## Marionete -> pose. Chaves (metros e graus, espaço do atleta):
+##  hip: Vector3, rot: Vector3 (inclina p/ frente +, gira p/ esquerda +, tomba p/ direita +)
+##  spine: Vector3 total do tronco, head: Vector3 (relativo ao tronco)
+##  hl, hr: palmas; hlp/hrp: polo do cotovelo; hlf/hrf: direção dos dedos; hln/hrn: direção da palma
+##  fl, fr: tornozelos; flp/frp: polo do joelho; flf/frf: direção da ponta do pé
+##  sh: Vector2 elevação dos ombros (e, d) em graus
+func solve_rig(r: Dictionary, p: Pose) -> void:
+	for i in Pose.N:
+		p.q[i] = Quaternion.IDENTITY
+	p.hip = (r.get("hip", Vector3(0, hip_h, 0)) as Vector3) / hip_h
+	p.q[0] = _eul(r.get("rot", Vector3.ZERO))
+	var sp: Vector3 = r.get("spine", Vector3.ZERO)
+	p.q[1] = _eul(sp * 0.55)
+	p.q[2] = _eul(sp * 0.45)
+	var hd: Vector3 = r.get("head", Vector3.ZERO)
+	p.q[3] = _eul(hd * 0.4)
+	p.q[4] = _eul(hd * 0.6)
+	if r.has("sh"):
+		var s: Vector2 = r["sh"]
+		p.q[5] = _eul(Vector3(0, 0, s.x))
+		p.q[9] = _eul(Vector3(0, 0, -s.y))
+	# braços soltos por ângulos quando não há alvo: al/ar = (frente, abre, giro), el/er = dobra
+	for side: Array in [["hl", "al", "el", 6, 1.0], ["hr", "ar", "er", 10, -1.0]]:
+		if not r.has(side[0]):
+			var an: Vector3 = r.get(side[1], Vector3(5, 8, 0))
+			var bi: int = side[3]
+			p.q[bi] = Quaternion(Vector3(0, 0, 1), deg_to_rad(an.y * side[4])) * Quaternion(Vector3(1, 0, 0), deg_to_rad(-an.x)) * Quaternion(Vector3(0, 1, 0), deg_to_rad(an.z * side[4]))
+			p.q[bi + 1] = Quaternion(Vector3(1, 0, 0), deg_to_rad(-float(r.get(side[2], 15.0))))
+	for side: Array in [["fl", "tl", "kl", 13, 1.0], ["fr", "tr", "kr", 16, -1.0]]:
+		if not r.has(side[0]):
+			var an: Vector3 = r.get(side[1], Vector3(0, 3, 0))
+			var bi: int = side[3]
+			p.q[bi] = Quaternion(Vector3(0, 0, 1), deg_to_rad(an.y * side[4])) * Quaternion(Vector3(1, 0, 0), deg_to_rad(-an.x)) * Quaternion(Vector3(0, 1, 0), deg_to_rad(an.z * side[4]))
+			p.q[bi + 1] = Quaternion(Vector3(1, 0, 0), deg_to_rad(float(r.get(side[2], 5.0))))
+			p.q[bi + 2] = Quaternion(Vector3(1, 0, 0), deg_to_rad(float(r.get("a" + str(side[1])[1] + "k", 0.0))))
+	var keep := pose
+	pose = p
+	var goals := {}
+	for g: Array in [["hl", "mao_e"], ["hr", "mao_d"], ["fl", "pe_e"], ["fr", "pe_d"]]:
+		var k: String = g[0]
+		if not r.has(k):
+			continue
+		var t := {"pos": r[k], "w": 1.0}
+		if r.has(k + "p"):
+			t["polo"] = r[k + "p"]
+		if r.has(k + "f"):
+			t["dedos"] = r[k + "f"]
+			if r.has(k + "n"):
+				t["palma"] = r[k + "n"]
+		elif k[0] == "h":
+			t["palma_no_alvo"] = false
+		else:
+			t["dedos"] = Vector3(0, 0, 1)
+		goals[g[1]] = t
+	if not goals.is_empty():
+		var f := fk(p.hip * hip_h, p.q[0])
+		for key: String in goals:
+			var arm := key.begins_with("mao")
+			var left := key.ends_with("_e")
+			var a: int = (Bn.BRACO_E if left else Bn.BRACO_D) if arm else (Bn.COXA_E if left else Bn.COXA_D)
+			_limb(a, goals[key], 1.0, f["Q"], f["P"], arm, left)
+	pose = keep
+
+
+static func _eul(v: Vector3) -> Quaternion:
+	return Quaternion(Vector3(0, 1, 0), deg_to_rad(v.y)) * Quaternion(Vector3(1, 0, 0), deg_to_rad(v.x)) * Quaternion(Vector3(0, 0, 1), deg_to_rad(-v.z))
+
+
+## Interpola quadros-chave de marionete (Catmull-Rom por tempo).
+static func sample_keys(keys: Array, t: float, loop := false) -> Dictionary:
+	var n := keys.size()
+	if n == 1:
+		return keys[0][1]
+	var i := 0
+	while i < n - 2 and t >= float(keys[i + 1][0]):
+		i += 1
+	var t1 := float(keys[i][0])
+	var t2 := float(keys[i + 1][0])
+	var u := clampf((t - t1) / maxf(t2 - t1, 1e-4), 0.0, 1.0)
+	var k1: Dictionary = keys[i][1]
+	var k2: Dictionary = keys[i + 1][1]
+	var i0 := i - 1 if i > 0 else (n - 2 if loop else 0)
+	var i3 := i + 2 if i + 2 < n else (1 if loop else n - 1)
+	var k0: Dictionary = keys[i0][1]
+	var k3: Dictionary = keys[i3][1]
+	var total := float(keys[-1][0])
+	var t0 := float(keys[i0][0]) - (total if i == 0 and loop else 0.0)
+	var t3 := float(keys[i3][0]) + (total if i + 2 >= n and loop else 0.0)
+	var out := {}
+	for k: String in k1:
+		var b: Variant = k1[k]
+		if not k2.has(k):
+			if u < 0.5:
+				out[k] = b
+			continue
+		var c: Variant = k2[k]
+		var a: Variant = k0.get(k, b)
+		var d: Variant = k3.get(k, c)
+		if b is Vector3:
+			out[k] = (b as Vector3).cubic_interpolate_in_time(c, a, d, u, t2 - t1, minf(t0 - t1, -1e-3), maxf(t3 - t1, t2 - t1 + 1e-3))
+		elif b is Vector2:
+			out[k] = (b as Vector2).lerp(c, smoothstep(0.0, 1.0, u))
+		elif b is float or b is int:
+			out[k] = cubic_interpolate_in_time(float(b), float(c), float(a), float(d), u, t2 - t1, minf(t0 - t1, -1e-3), maxf(t3 - t1, t2 - t1 + 1e-3))
+		else:
+			out[k] = b
+	for k: String in k2:
+		if not k1.has(k) and u >= 0.5:
+			out[k] = k2[k]
+	return out
+
+
+## Prende um objeto num osso. Devolve o ponto de fixação.
+func attach(b: int, node: Node3D, xf := Transform3D.IDENTITY) -> Node3D:
+	var at := BoneAttachment3D.new()
+	at.bone_idx = b
+	sk.add_child(at)
+	at.add_child(node)
+	node.transform = xf
+	return node
+
+
+## Prende na palma com o cabo saindo pelo lado do polegar (raquete, espada, bastão).
+func hold(s: int, node: Node3D, extra := Transform3D.IDENTITY) -> Node3D:
+	# eixos do suporte: Y = cabo para o lado do polegar (frente em repouso), Z = para fora da palma
+	var b := Bn.MAO_E if s == 0 else Bn.MAO_D
+	var out := Vector3(1 if s == 0 else -1, 0, 0)
+	var y := Vector3(0, 0, 1)
+	var base := Basis(y.cross(out), y, out)
+	return attach(b, node, Transform3D(base, palm_local(s)) * extra)
