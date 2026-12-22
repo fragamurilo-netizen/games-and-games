@@ -32,6 +32,7 @@ var passo_dia := 0.0            ## horas de jogo por segundo; 0 = tempo parado
 
 ## `conta` (0..1) avisa a tela de carregar; sem ela tudo acontece de uma vez.
 func montar(p: Dictionary, c := {}, conta := Callable()) -> void:
+	set_process(false)
 	pico = p
 	cond = c
 	festa = bool(c.get("festa", false))
@@ -72,6 +73,7 @@ func montar(p: Dictionary, c := {}, conta := Callable()) -> void:
 	tempo.montar(self, float(c.get("chuva", 0.0)))
 	_molhar_tudo(float(c.get("chuva", 0.0)))
 	luz(hora)
+	set_process(true)
 
 
 func _respira(conta: Callable, f: float) -> void:

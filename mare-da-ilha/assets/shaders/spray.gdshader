@@ -26,7 +26,7 @@ void vertex() {
 		float larg = INSTANCE_CUSTOM.z;
 		float minimo = -o.z * 0.0011;   // nunca menor que um pixel: perde força em vez de piscar
 		some = clamp(larg / minimo, 0.12, 1.0); larg = max(larg, minimo);
-		float comp = larg + length(vv.xy) * 0.011;
+		float comp = larg + length(vv.xy) * 0.006;
 		VERTEX = o.xyz + vec3(dir * VERTEX.y * comp + vec2(-dir.y, dir.x) * VERTEX.x * larg, 0.0);
 	} else {
 		float tam = INSTANCE_CUSTOM.z * (0.45 + cresce * sqrt(vida));

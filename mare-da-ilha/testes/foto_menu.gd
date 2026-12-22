@@ -55,11 +55,6 @@ func _ready() -> void:
 				m.trocar(j.telas.ajustes())
 			"controles":
 				m.trocar(j.telas.controles())
-		if t == "inicio":
-			j.se.set_process(false)
-			for i in int(float(a["avanca"]) / 0.05):
-				j.se._process(0.05)
-			j.se.set_process(true)
 		for i in 7:
 			await get_tree().process_frame
 		m.preto = 0.0

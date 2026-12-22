@@ -96,6 +96,9 @@ func abrir_menu(primeiro := false) -> void:
 	for f: Dictionary in todos.slice(0, 4):
 		ids.append(f["id"])
 	await _por_sessao({"modo": "demo", "pico": p, "rivais": ids, "cond": {"hora": [7.2, 9.0, 16.6][randi() % 3], "festa": true}})
+	se.set_process(false)
+	await se.adiantar(70.0, func(f: float) -> void: menu.carregando["f"] = 0.90 + 0.09 * f)
+	se.set_process(true)
 	vit = Vitrine.new()
 	se.add_child(vit)
 	vit.montar(se)

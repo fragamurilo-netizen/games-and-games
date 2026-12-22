@@ -97,6 +97,24 @@ func montar(c: Dictionary, conta := Callable()) -> void:
 	_pausado = false
 
 
+## Corre o relógio sem desenhar até alguém estar na onda (o menu e as fotos abrem na ação).
+func adiantar(max_s := 60.0, conta := Callable()) -> void:
+	var t := 0.0
+	var k := 0
+	while t < max_s:
+		_process(0.05)
+		t += 0.05
+		k += 1
+		if conta.is_valid() and k % 60 == 0:
+			conta.call(t / max_s)
+			await get_tree().process_frame
+		for a in atletas:
+			if a.s.estado == Surfista.SURFANDO and a.s.t_estado > 0.4:
+				cam.alvo = a
+				cam.cortar(Cinegrafista.CANAL)
+				return
+
+
 func _entra(f: Dictionary, pr: Dictionary, cor: String, jogador: bool, linha := 0) -> void:
 	var s := Surfista.new()
 	add_child(s)

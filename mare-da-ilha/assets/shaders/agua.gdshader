@@ -6,6 +6,7 @@ render_mode cull_disabled, depth_draw_always, shadows_disabled, specular_schlick
 uniform sampler2D marola : filter_linear, repeat_disable;
 uniform sampler2D espuma : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D espuma_n : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rolo_t : filter_linear_mipmap_anisotropic, repeat_enable; // tufos do espumeiro
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tela : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D prof : hint_depth_texture, filter_nearest, repeat_disable;
@@ -25,6 +26,7 @@ uniform vec3 ceu_cor = vec3(0.45, 0.6, 0.8);
 uniform sampler2D rastro : filter_linear, repeat_disable; // esteira das pranchas: x,z relativos ao centro
 uniform vec4 rastro_area = vec4(0.0, 0.0, 0.0, 1.0);
 
+uniform float dbg = 0.0;
 varying vec3 v_pos;       // mundo
 varying vec2 v_mat;       // coordenada material (x, z da água)
 varying vec2 v_mat2;      // idem medida pelas costas
@@ -33,6 +35,7 @@ varying vec4 v_onda;      // p, coluna, H*A, camada
 varying vec4 v_esp;       // rolo, espuma velha, idade, dentro da onda
 varying float v_molha;    // limite do varrido (negativo = fora)
 varying float v_extra;
+varying vec3 v_rolo;      // arco a partir da crista (m), espuma à frente do pé, altura relativa
 
 vec4 marola_em(vec2 uv, float t) {
 	// atlas 8x6 de quadros em laço
@@ -44,13 +47,24 @@ vec4 marola_em(vec2 uv, float t) {
 	return mix(textureLod(marola, (ca + m) / vec2(8.0, 6.0), 0.0), textureLod(marola, (cbq + m) / vec2(8.0, 6.0), 0.0), k);
 }
 
+vec2 a2(float n) { return fract(sin(vec2(n * 12.9898, n * 78.233) + 1.7) * 43758.5453); }
+/// Espumeiro em movimento: q = (x, arco) em metros. Desce pela frente mais rápido que a onda e ferve:
+/// duas fases que se revezam, cada uma com um pedaço novo da textura.
+vec4 tufos(vec2 q, float esc, float vel, float ritmo, float lod) {
+	float T = t_mar * ritmo + esc; float f0 = fract(T), f1 = fract(T + 0.5);
+	vec2 u0 = (q - vec2(0.0, (f0 - 0.5) * vel / ritmo)) / esc + a2(floor(T)), u1 = (q - vec2(0.0, (f1 - 0.5) * vel / ritmo)) / esc + a2(floor(T + 0.5) + 37.0);
+	float w = abs(f0 * 2.0 - 1.0);
+	vec4 a = lod < 0.0 ? texture(rolo_t, u0) : textureLod(rolo_t, u0, lod), b = lod < 0.0 ? texture(rolo_t, u1) : textureLod(rolo_t, u1, lod);
+	return (mix(a, b, w) - 0.5) / sqrt(w * w + (1.0 - w) * (1.0 - w)) + 0.5;
+}
+
 void vertex() {
 	float tipo = VERTEX.y, par = VERTEX.z;
 	float x = VERTEX.x + centro_x;
 	vec3 cs = costa(x);
 	float zs = cs.x;
 	vec3 P; vec3 N = vec3(0.0, 1.0, 0.0);
-	v_onda = vec4(-3.0, 0.0, 0.0, 1.0); v_esp = vec4(0.0); v_extra = 0.0; v_mistura = 0.0;
+	v_onda = vec4(-3.0, 0.0, 0.0, 1.0); v_esp = vec4(0.0); v_extra = 0.0; v_mistura = 0.0; v_rolo = vec3(0.0);
 	int ant = -1;  // última onda que passou por aqui
 	if (tipo >= -0.5 && tipo < 99.0) {
 		int k = int(tipo + 0.5);
@@ -74,19 +88,23 @@ void vertex() {
 		ant = col >= C_A ? k - 1 : k;
 		// rolo: do alto da crista ao pé, depois que o lábio toca
 		float dentro = smoothstep(C_A, C_A + 8.0, col) * smoothstep(1.75, 1.45, f.p);
-		float r = smoothstep(mix(0.92, 1.18, dentro), mix(1.30, 1.62, dentro), f.p) * smoothstep(C_A - 26.0, C_A - 4.0, col) * smoothstep(C_B + 3.0, C_B - 12.0, col);
+		float pe = 20.0 * textureLod(ruido, vec2(x * 0.11, t_mar * 0.12), 0.0).g;   // o pé avança em línguas
+		float r = smoothstep(mix(0.92, 1.18, dentro), mix(1.30, 1.62, dentro), f.p) * smoothstep(C_A - 26.0, C_A - 4.0, col) * smoothstep(C_B + 8.0 - pe, C_B - 8.0 - pe, col);
+		float arco = S - perfil(f.cam, f.p, C_A).z * hx;
+		float dpe = S - perfil(f.cam, f.p, C_B - 14.0).z * hx;
+		v_rolo = vec3(arco, smoothstep(1.25, 1.8, f.p) * smoothstep(-0.35 * f.H, 0.0, dpe) * exp(-max(dpe, 0.0) / (0.75 * f.H + 0.4)), q.y);
 		// crista esfarelando na onda gorda e na ponta do lábio
 		float gordo = smoothstep(1.0, 0.2, f.cam);
 		r = max(r, smoothstep(-0.15, 0.5, f.p) * gordo * smoothstep(C_A - 12.0, C_A, col) * smoothstep(C_A + 14.0 + 90.0 * smoothstep(0.0, 1.0, f.p), C_A + 2.0, col));
 		v_esp.x = r; v_esp.w = 1.0;
 		// volume do espumeiro: borbulha para fora
 		if (r > 0.01) {
-			vec2 uvt = vec2(x, S * 1.0) / 5.5;
 			// níveis de detalhe casados com o passo da malha (0,34 m): sem bicos de triângulo
-			float b = textureLod(espuma, uvt + vec2(t_mar * 0.05, -t_mar * 0.34), 6.0).b * 0.6 + textureLod(espuma, uvt * 0.45 + vec2(0.31, -t_mar * 0.11), 5.0).b * 0.4;
+			float g1 = tufos(vec2(x, arco), 9.0, cb * 0.5, 0.45, 5.4).r, g2 = tufos(vec2(x + 3.0, arco), 3.4, cb * 0.65, 0.8, 7.2).r;
 			float jog = textureLod(ruido, vec2(x * 0.035 + v_extra * 7.0, t_mar * 0.25), 0.0).r;
-			P += N * r * hy * ((b - 0.745) * 1.25 + 0.16 + (jog - 0.5) * 0.40);
-			P.y += r * hy * 0.05;
+			P += N * r * hy * ((g1 - 0.42) * 0.55 + (g2 - 0.45) * 0.22 + 0.05 + (jog - 0.5) * 0.36);
+			// jatos que saltam da crista do rolo
+			P.y += r * hy * (0.03 + 0.15 * smoothstep(0.35, 1.0, g2 * 0.5 + g1 * 0.5) * smoothstep(34.0, 4.0, abs(col - C_A - 8.0)) * (1.0 - dentro));
 		}
 	} else if (tipo < 0.0) {
 		Fase f = fase(0, x);
@@ -215,6 +233,7 @@ void fragment() {
 	velha *= 1.0 - 0.45 * smoothstep(40.0, 220.0, dist);
 	float cob = clamp(velha * (0.86 + (man - 0.5) * 2.1 + (man2 - 0.5) * 1.3), 0.0, 0.94);
 	cob = mix(cob, cob * cob, 0.6);
+	cob = max(cob, clamp(v_rolo.y * (0.62 + (man2 - 0.5) * 1.2), 0.0, 0.92));
 	// a parede estica a espuma velha em fios
 	vec2 uvp = mix(uvf, vec2(m.x / 3.4, m.y / 9.0) + torce * 0.4, parede);
 	float perto1 = smoothstep(70.0, 12.0, dist), perto2 = smoothstep(22.0, 4.0, dist);
@@ -232,12 +251,21 @@ void fragment() {
 	// rolo
 	vec2 uvr = vec2(m.x, m.y) / 5.5 + vec2(t * 0.05, -t * 0.34);
 	vec2 uvr2 = uvr * 2.7 + vec2(0.0, -t * 0.28);
-	vec4 en = texture(espuma_n, uvr), en2 = texture(espuma_n, uvr2);
-	float tur = texture(espuma, uvr).b * 0.6 + texture(espuma, uvr2).b * 0.4;
+	vec4 t1 = vec4(0.5), t2 = vec4(0.5), t3 = vec4(0.5); float t2s = 0.5;
+	bool tem_rolo = v_esp.x > 0.01 || (na_onda && p > 0.06 && p < 1.9 && abs(col - C_A) < 28.0);
+	vec3 Lq = normalize(sol_dir);
+	if (tem_rolo) {
+		vec2 qr = vec2(m.x, v_rolo.x);
+		t1 = tufos(qr, 9.0, cb * 0.5, 0.45, -1.0); t2 = tufos(qr + vec2(3.0, 0.0), 3.4, cb * 0.65, 0.8, -1.0);
+		vec2 ls = vec2(dot(Lq, normalize((INV_VIEW_MATRIX * vec4(TANGENT, 0.0)).xyz)), dot(Lq, normalize((INV_VIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz)));
+		t2s = tufos(qr + vec2(3.0, 0.0) + ls * 0.16, 3.4, cb * 0.65, 0.8, -1.0).r;
+		if (dist < 40.0) t3 = mix(tufos(qr, 0.95, cb * 0.7, 1.3, -1.0), vec4(0.5), smoothstep(14.0, 40.0, dist));
+	}
+	float tur = tem_rolo ? t1.r * 0.45 + t2.r * 0.35 + t3.r * 0.20 : texture(espuma, uvr).b * 0.6 + texture(espuma, uvr2).b * 0.4;
 	float costas = na_onda && col < C_A ? 1.0 - smoothstep(1.3, 1.9, p) * 0.6 : 0.0;
 	float rolo = smoothstep(0.02, 0.34, v_esp.x * (0.62 + tur * 0.9) - 0.12);
 	rolo *= mix(1.0, renda(vec2(m.x / 2.6, m.y / 4.2), clamp(v_esp.x * 0.80, 0.0, 0.86)), costas);
-	rolo = max(rolo, smoothstep(0.35, 0.75, v_esp.x) * (1.0 - costas) * 0.94);   // miolo do espumeiro é todo branco
+	rolo = max(rolo, smoothstep(0.30, 0.62, v_esp.x + (t2.r - 0.5) * 0.5) * (1.0 - costas) * 0.97);   // miolo do espumeiro é todo branco
 	// lábio: a borda se desfia em branco
 	float ponta = 0.0;
 	if (na_onda && p > 0.06) {
@@ -247,6 +275,9 @@ void fragment() {
 		// fios brancos caindo pela cortina
 		float cort = smoothstep(C_A - 24.0, C_A, col) * smoothstep(C_A + 26.0, C_A + 2.0, col) * smoothstep(0.3, 1.0, p);
 		ponta = max(ponta, cort * smoothstep(0.62, 0.95, texture(espuma, vec2(m.x / 2.7, m.y / 11.0)).a) * 0.75);
+		// a ponta se rasga em tufos e gotas, não é um cano liso
+		float ras = t2.r * 0.55 + t3.r * 0.45;
+		ponta *= mix(1.0, smoothstep(0.26, 0.58, ras + 0.10 * smoothstep(0.4, 1.0, p)), smoothstep(60.0, 20.0, dist) * 0.9);
 	}
 	float beira = v_molha < 0.999 ? smoothstep(1.1, 0.05, v_molha) * smoothstep(0.35, 0.75, texture(espuma, v_pos.xz / 2.3).g + 0.25 * man) : 0.0;
 	float rasa = v_molha < 0.999 ? renda(v_pos.xz / 3.2, 0.42 * smoothstep(6.0, 1.0, v_molha)) * 0.8 : 0.0;
@@ -305,10 +336,12 @@ void fragment() {
 	// ---- oclusão dentro do tubo
 	float tubo = 0.0;
 	if (na_onda) tubo = smoothstep(0.15, 0.95, p) * smoothstep(C_A + 1.0, C_A + 16.0, col) * smoothstep(C_B + 14.0, C_B - 30.0, col) * smoothstep(0.8, 1.6, v_onda.w) * (1.0 - smoothstep(1.7, 2.0, p));
+	tubo *= 1.0 - smoothstep(0.15, 0.55, max(rolo, v_esp.x));   // tubo que desabou virou espumeiro: não há mais sombra lá dentro
 	float ao = 1.0 - tubo * 0.72;
 	// ---- saída
 	float bol = texture(espuma, m / 0.9).g * 0.5 + texture(espuma, m / 0.31).g * 0.5;
-	vec3 nf = normalize(Ng + T * ((en.r - 0.5) * 2.2 + (en2.r - 0.5) * 1.7) + B * ((en.g - 0.5) * 2.2 + (en2.g - 0.5) * 1.7));
+	vec2 ir = (t1.ba - 0.5) * 1.5 + (t2.ba - 0.5) * 1.7 + (t3.ba - 0.5) * 1.5;
+	vec3 nf = normalize(Ng - T * ir.x - B * ir.y);
 	vec3 nfl = normalize(Ng + (T * (texture(espuma_n, uvp).b - 0.5) + B * (texture(espuma_n, uvp).a - 0.5)) * 0.9);
 	vec3 nesp = normalize(mix(nfl, nf, rolo));
 	float fundo_t = smoothstep(0.28, 0.80, tur) * (0.75 + 0.25 * bol);
@@ -328,6 +361,27 @@ void fragment() {
 	ALBEDO *= mix(vec3(1.0), vec3(0.45, 0.72, 0.80), tubo);
 	EMISSION += F * tubo * (sol_cor * 0.07 + ceu_cor * 0.05) * vec3(0.35, 0.95, 1.0) * tur;
 	BACKLIGHT = vec3(0.25) * F;
+	// lençol do lábio: fino, com a luz passando por dentro
+	float labio = na_onda && p < 1.95 ? smoothstep(30.0, 9.0, abs(col - C_A)) * smoothstep(0.05, 0.35, p) : 0.0;
+	float branco = max(rolo, labio);
+	if (branco > 0.001) {
+		// espuma espessa: a luz entra, espalha e sai em volta. Sombra macia e azulada nos vãos, nunca preta
+		float hr = clamp(tur, 0.0, 1.0);
+		float dl = max(dot(nf, L) * 0.70 + 0.30, 0.40);
+		float som = clamp(1.0 - (t2s - t2.r) * 1.5, 0.45, 1.0);
+		float vao = smoothstep(0.24, 0.70, hr);
+		float baixo = mix(0.70, 1.0, smoothstep(-0.05, 0.75, v_rolo.z));
+		float so_labio = labio * (1.0 - rolo);
+		baixo = mix(baixo, 1.0, so_labio); vao = mix(vao, 1.0, so_labio * 0.5); som = mix(som, 1.0, so_labio * 0.6); dl = mix(dl, max(dl, 0.50), so_labio);
+		vec3 le = sol_cor * 2.3 * dl * max(mix(0.42, 1.0, vao) * som * baixo, 0.50) + ceu_cor * (0.62 + 0.38 * nf.y) * mix(0.50, 1.0, vao) * baixo;
+		le += (sol_cor * 0.40 * solh + ceu_cor * 0.20) * vec3(0.55, 0.90, 1.0) * (1.0 - vao);
+		// salpico miúdo: grão de gota branca
+		float gr = smoothstep(0.62, 0.86, t3.g) * smoothstep(40.0, 8.0, dist);
+		le *= mix(vec3(0.80, 0.925, 0.97), vec3(1.0), vao) * (0.74 + 0.20 * gr);
+		float qr = branco * F;
+		ALBEDO *= 1.0 - qr; SPECULAR *= 1.0 - qr; BACKLIGHT *= 1.0 - qr;
+		EMISSION = mix(EMISSION, le * mix(ao, 1.0, labio), qr);
+	}
 	if (submersa > 0.5) {
 		// olhando de baixo: dentro do cone de 48,6 graus aparece o céu; fora, a superfície vira espelho do fundo
 		vec3 nb = dot(n, V) < 0.0 ? -n : n; float ci = clamp(dot(nb, V), 0.0, 1.0);
@@ -342,6 +396,7 @@ void fragment() {
 		c0 = mix(c0, (sol_cor * 0.34 * solh + ceu_cor * 0.30) * vec3(0.62, 0.95, 1.0) * (0.45 + 0.8 * tur), clamp(F, 0.0, 1.0) * 0.88);
 		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; EMISSION = c0; BACKLIGHT = vec3(0.0); AO = 1.0;
 	}
+	if (dbg > 0.5) { ALBEDO = vec3(0.0); SPECULAR = 0.0; BACKLIGHT = vec3(0.0); EMISSION = vec3(col / 224.0, p / 3.0, tubo) * 1.5; }
 	if (v_molha < 0.999) {
 		float fim = smoothstep(0.0, 0.10, v_molha);
 		ALPHA = 1.0;

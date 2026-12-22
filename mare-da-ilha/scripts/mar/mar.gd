@@ -446,6 +446,7 @@ func _malha() -> void:
 	mat.set_shader_parameter("decl_areia", float(pico.get("areia_declive", 0.085)))
 	mat.set_shader_parameter("mar_aberto", 1.0 if aberto else 0.0)
 	mat.set_shader_parameter("costa_tex", _tex_costa())
+	mat.set_shader_parameter("rolo_t", Texturas.mar("rolo"))
 	for n: String in ["marola", "espuma", "espuma_n", "ruido"]:
 		mat.set_shader_parameter(n, Texturas.mar(n))
 	var cor: Dictionary = pico.get("agua", {})

@@ -35,6 +35,10 @@ func _ready() -> void:
 			break
 	var l := mar.lado
 	print("onda ", alvo.id, " tr ", tr, " xb ", xb, " zc ", alvo.zc, " H ", mar.estado(alvo, xb).H)
+	if a.has("sem_spray"):
+		m.spray.visible = false
+	if a.has("dbg"):
+		mar.mat.set_shader_parameter("dbg", 1.0)
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.far = 9000
@@ -45,8 +49,16 @@ func _ready() -> void:
 		match q:
 			"lado":
 				cam.fov = 45; cam.position = Vector3(xb + l * 22, 1.6, alvo.zc + 10); cam.look_at(Vector3(xb, H * 0.35, alvo.zc))
+			"impacto":
+				cam.fov = 26; cam.position = Vector3(xb + l * 14, 2.6, alvo.zc + 14); cam.look_at(Vector3(xb - l * 8, H * 0.45, alvo.zc + 2))
 			"frente":
 				cam.fov = 40; cam.position = Vector3(xb + l * 8, 2.2, alvo.zc + 24); cam.look_at(Vector3(xb + l * 4, H * 0.3, alvo.zc))
+			"espuma":
+				var x := -l * 14.0
+				cam.fov = 60; cam.position = Vector3(x, 1.4, alvo.zc + H * 2.0 + 9.0); cam.look_at(Vector3(x + l * 3.0, H * 0.35, alvo.zc))
+			"espuma_praia":
+				var zs := mar.praia_z(0)
+				cam.fov = 40; cam.position = Vector3(-l * 20, mar.chao(-l * 20, zs + 12) + 1.7, zs + 12); cam.look_at(Vector3(-l * 14, 1.4, alvo.zc))
 			"tubo":
 				var x := xb - l * 0.6
 				var e := mar.estado(alvo, x)

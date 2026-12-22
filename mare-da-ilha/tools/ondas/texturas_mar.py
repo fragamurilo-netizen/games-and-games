@@ -1,5 +1,5 @@
 """Gera as texturas do mar: marola animada em laço (espectro direcional com dispersão real),
-renda de espuma, turbulência do espumeiro e atlas de respingos. Uso: python3 texturas_mar.py SAIDA"""
+renda de espuma, turbulência do espumeiro. Uso: python3 texturas_mar.py SAIDA"""
 import numpy as np, sys, os
 from concurrent.futures import ThreadPoolExecutor
 from scipy.spatial import cKDTree
@@ -60,24 +60,14 @@ def espuma(N=1024):
     gx2=(np.roll(r*.5+bub*.3,-1,1)-np.roll(r*.5+bub*.3,1,1))*N/220; gy2=(np.roll(r*.5+bub*.3,-1,0)-np.roll(r*.5+bub*.3,1,0))*N/220
     nn=np.stack([np.clip(gx*.5+.5,0,1),np.clip(gy*.5+.5,0,1),np.clip(gx2*.5+.5,0,1),np.clip(gy2*.5+.5,0,1)],-1)
     Image.fromarray((nn*255).astype(np.uint8),'RGBA').save(out+'/espuma_n.png')
-def respingo(N=256):
-    """atlas 4x4: jatos de gotas simuladas (balística com arrasto), borradas pelo movimento"""
-    A=np.zeros((4*N,4*N),np.float32)
-    for q in range(16):
-        r=np.random.default_rng(100+q); im=np.zeros((N,N),np.float32); sheet=q%4
-        n=[5200,2600,7000,1500][sheet]; ang=r.normal(-np.pi/2,[.55,.9,1.4,.5][sheet],n); sp=np.abs(r.normal(.62,.26,n)); sz=r.exponential(.9,n)+.35
-        # ligamentos: gotas agrupadas
-        cl=r.integers(0,60,n); ca=r.normal(0,.55,60); ang=ang*.45+(-np.pi/2+ca[cl])*.55; sp=sp*.6+.4*np.abs(r.normal(.6,.25,60))[cl]
-        T=r.uniform(.55,.8)
-        for s in np.linspace(0,.05,7):
-            t=T+s; dr=(1-np.exp(-1.2*t/ (sz+.3)))/(1.2/(sz+.3)); x=.5+np.cos(ang)*sp*dr*.75; y=.80+np.sin(ang)*sp*dr*1.0+.42*t*t*.6
-            i=(x*N).astype(int); j=(y*N).astype(int); m=(i>=2)&(i<N-2)&(j>=2)&(j<N-2); np.add.at(im,(j[m],i[m]),(sz[m]**1.5)*.16)
-        im=.75*gaussian_filter(im,.6)+1.3*gaussian_filter(im,2.2)+2.6*gaussian_filter(im,9)
-        yy,xx=np.mgrid[0:N,0:N]/N-.5; im=1-np.exp(-im*1.25); im*=np.clip(1.25-2.5*np.maximum(np.abs(xx),np.abs(yy)),0,1)**.7
-        A[(q//4)*N:(q//4+1)*N,(q%4)*N:(q%4+1)*N]=im
-    Image.fromarray((np.clip(A,0,1)*255).astype(np.uint8),'L').save(out+'/respingo.png')
 def nevoa(N=256):
-    y,x=np.mgrid[0:N,0:N]/N-.5; r=np.hypot(x,y)*2; n=tnoise(N,2,50,1.7); im=np.clip(1-r,0,1)**1.4*np.clip(.65+.33*n,0,1.4); Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8),'L').save(out+'/nevoa.png')
+    """nuvem de gotículas: bordas rasgadas por turbulência torcida, sem miolo liso"""
+    y,x=np.mgrid[0:N,0:N]/N-.5; w1,w2=tnoise(N,2,50,2.0),tnoise(N,2,51,2.0); c=[(np.arange(N)[:,None]+w1*16)%N,(np.arange(N)[None]+w2*16)%N]
+    n=map_coordinates(tnoise(N,3,52,1.35),c,order=1,mode='wrap'); f=map_coordinates(tnoise(N,12,53,.9),c,order=1,mode='wrap'); r=np.hypot(x*1.05,y)*2*(1+.16*w1)
+    im=np.clip(np.clip(1-r,0,1)**.8*1.25+n*.20+f*.06-.42,0,1)*np.clip(1.12-r,0,1)**.5; Image.fromarray((np.clip(im*1.25,0,1)*255).astype(np.uint8),'L').save(out+'/nevoa.png')
 def ruido():
     ch=[tnoise(512,b,60+i,a) for i,(b,a) in enumerate(((2,1.9),(6,1.7),(3,1.25),(2,2.4)))]; im=np.stack([np.clip(c*.16+.5,0,1) for c in ch],-1); Image.fromarray((im*255).astype(np.uint8),'RGBA').save(out+'/ruido.png')
-hs=marola(); open(out+'/marola.txt','w').write(str(hs)); espuma(); respingo(); nevoa(); ruido()
+so=sys.argv[2:]                     # nomes para refazer só alguns
+if not so or 'marola' in so: hs=marola(); open(out+'/marola.txt','w').write(str(hs))
+for f in (espuma,nevoa,ruido):
+    if not so or f.__name__ in so: f()
