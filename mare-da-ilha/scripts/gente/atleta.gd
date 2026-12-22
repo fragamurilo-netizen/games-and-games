@@ -365,9 +365,7 @@ func _terra(dt: float) -> void:
 	_y_terra = lerpf(_y_terra, s.pos.y, 1.0 - exp(-dt * 6.0)) if absf(_y_terra - s.pos.y) < 0.6 else s.pos.y
 	corpo.global_transform = Transform3D(Basis(Vector3.UP, yaw_terra), Vector3(s.pos.x, _y_terra, s.pos.z))
 	terra.speed = v
-	terra.set_pose("andar" if v > 0.12 else "em_pe")
-	if v > 2.6:
-		terra.set_pose("correr")
+	terra.set_pose("correr" if v > 2.6 else ("andar" if v > 0.12 else "em_pe"))     # uma vez só: trocar de pose recomeça a transição
 	terra.update(dt)
 	_le_ossos()
 	pes.passo(dt, corpo, s.mar, v)

@@ -45,6 +45,40 @@ func rumo(b: Pose, k_corpo: float, k_mao: float, k_pe: float) -> void:
 		dedos[i] = lerpf(dedos[i], b.dedos[i], k_mao)
 
 
+## Como rumo(), mas o quadril e as mãos têm massa: chegam com velocidade, passam um pouco e voltam.
+## `wc`, `wm`, `wp` são frequências (rad/s) do corpo, das mãos e dos pés.
+var v_quadril := Vector3.ZERO
+var v_mao := [Vector3.ZERO, Vector3.ZERO]
+
+func mola(b: Pose, dt: float, wc: float, wm: float, wp: float) -> void:
+	var q0 := quadril
+	var m0 := [mao[0], mao[1]]
+	rumo(b, 1.0 - exp(-dt * wc), 1.0 - exp(-dt * wm), 1.0 - exp(-dt * wp))
+	quadril = q0
+	mao = m0
+	var resta := dt
+	while resta > 1e-5:                     # passo curto: não explode com o jogo lento
+		var h := minf(resta, 1.0 / 120.0)
+		resta -= h
+		var w := wc * 1.5
+		v_quadril += ((b.quadril - quadril) * w * w - v_quadril * 2.0 * 0.80 * w) * h
+		quadril += v_quadril * h
+		var wj := wm * 1.7
+		for i in 2:
+			v_mao[i] += (((b.mao[i] as Vector3) - mao[i]) * wj * wj - (v_mao[i] as Vector3) * 2.0 * 0.62 * wj) * h
+			mao[i] += v_mao[i] * h
+
+
+func parar() -> void:
+	v_quadril = Vector3.ZERO
+	v_mao = [Vector3.ZERO, Vector3.ZERO]
+
+
+## Mistura com `b`: k = 0 fica esta, k = 1 vira `b` (tudo por igual).
+func misturar(b: Pose, k: float) -> void:
+	rumo(b, k, k, k)
+
+
 static func _dir(a: Vector3, b: Vector3, k: float) -> Vector3:
 	var r := a.normalized().lerp(b.normalized(), k)
 	return r.normalized() if r.length_squared() > 1e-5 else b.normalized()
