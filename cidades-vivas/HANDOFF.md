@@ -1307,6 +1307,111 @@ Pedido: "prédios com função" no mapa reduzido (Porto Aurora, Capim-Santo, orl
 2. Posto de combustível (kind 22) com loja de conveniência por dentro; igreja e serralheria
    ainda sem balcão de serviço (o uso é o culto e o trabalho de quem está lá).
 3. Fotos por dentro de uma padaria, oficina e agência (`preview_building`).
+
+**Escritórios do centro** (4ª etapa, 22/12/2026, pedido "centro com arranha-céus funcionais, com
+trabalho, pessoas de terno trabalhando de verdade").
+- `scripts/world/costa_verde/office_plan.gd` (`OfficePlan.of(data, civic)`): prédio ou torre de
+  vidro, e a fração por estilo de bairro de `vida.json` → "escritorios" (regra do fio dos
+  moradores, mesmo sorteio), sem serviço público nem loja do CommercePlan. Cada prédio ganha nome
+  ("Centro Empresarial Atlântico") e cada andar acima do térreo uma empresa de um dos 16 setores
+  de `data/world/escritorios.json` (advocacia, contabilidade, seguradora, imobiliária, call
+  center, TI, construtora, agência marítima perto do porto, consultórios, coworking,
+  publicidade, RH, idiomas, despachante, sede regional de banco, andar vago). Empresa grande
+  ocupa andares seguidos; setor repetido no mesmo prédio pesa menos (`repeticao`); rede com
+  várias unidades vira "… · Unidade {bairro}". API: `info(id)`, `company(id, andar)`,
+  `companies_of(setores)`.
+- Streamer: `uso = escritorio`, nome, `empresas` e letreiro no spec. `InteriorGen._offices`
+  (VERSION 5): térreo `lobby_escritorio` (portaria, catracas, quadro de empresas); cada andar
+  com o salão do setor (`call_center`, `secretaria_juridica`, `open_space_ti`…) e a faixa de
+  salas do setor (sala de advogado, consultório, servidores, treinamento…); o cômodo leva
+  `empresa` e `setor` no def. Prédio com 5 andares ou mais (escritório e apartamento) tem porta
+  de elevador no hall de cada andar (`cond_extra.elevador`, regra no fim de `arranjos.hall`).
+- Conteúdo: `tools/content/objetos_escritorios.py` → `data/objects/escritorios.json` (17
+  móveis) e `tools/content/escritorios.py` → `comodos/arranjos.escritorios.json`,
+  `escritorios.json`, tarefas `data/life/carreiras/{call_center,escritorio,advocacia}.json`;
+  anexa empregos (jobs.json), rótulos `escritorio_<setor>` (vida.json) e 3 carreiras.
+- Uso (`scripts/world/office_service.gd`, chamado no `player.gd` antes do BusinessService):
+  elevador abre a lista de andares (`scripts/ui/choice_panel.gd`, teclas 1–9, Esc fecha) e leva
+  ao mesmo ponto do hall no outro andar; quadro de empresas e portaria mostram quem está em cada
+  andar; a recepção da empresa atende no horário do setor: seguro do carro (30 dias; na oficina
+  o conserto cai para a franquia), consulta particular (cura), imposto de renda, licenciamento,
+  idiomas, coworking, "ver vagas" (abre Carreiras no celular).
+- Carreiras do jogador com `setores` em vez de `usos`: a vaga é a empresa do setor mais perto e
+  o ponto é batido no andar dela (`careers._nearest_office`, `base.andar`).
+- Teste: `-- --tool=office_test [--v]` (na verificação).
+- Combinado com o fio dos moradores (PR 263): quem trabalha e em que prédio é dele
+  (`region_sim._work_in`); a planta e a empresa de cada andar são deste fio.
+
+**Rodoviária e aeroporto** (5ª etapa, 22/12/2026).
+- O prédio `terminal` do mapa (tipo 17) passa a ter interior: com mais de 150 m é aeroporto
+  (320x60, 3 andares), senão rodoviária (86x34, 2 andares). Streamer: `_terminal_spec` dá uso,
+  nome ("Aeroporto de {cidade}", "Terminal Rodoviário de {cidade}") e letreiro; lado máximo
+  `MAX_SIDE_TERMINAL` (330 m).
+- Planta (`CivicGen._rodoviaria`, `_aeroporto`): saguão comprido no meio. Rodoviária: guichês
+  com o nome de cada viação, lanchonete, farmácia, banca, guarda-volumes, sala de embarque com
+  portas para a plataforma, sala dos motoristas; em cima restaurante e administração.
+  Aeroporto: check-in com balcões em fileira e três portas na fachada, lojas, locadora,
+  Polícia Federal; do lado do pátio raio-x, sala de embarque com portões e restituição de
+  bagagem; 1º andar praça de alimentação, sala VIP, mirante; 2º administração e centro de
+  operações. Lojas são unidades `loja_N` com tipo do comércio (atendem pelo BusinessService).
+- Conteúdo: `tools/content/objetos_terminais.py` → `data/objects/terminais.json` (11 móveis) e
+  `tools/content/terminais.py` → `comodos/arranjos.terminais.json`, `data/world/viagens.json`
+  (viações, companhias aéreas, preço por km, horários, destinos fora do mapa), 6 empregos.
+  Peça única com `n` [a, b] coloca uma só (o furnisher não repete a peça na regra): o gerador
+  troca por `"n": "encher"` com `max`.
+- Uso (`scripts/world/terminal_service.gd`, no `player.gd` antes do OfficeService): guichê ou
+  check-in abre a lista de destinos (ChoicePanel) e cobra; a passagem fica no meta `passagem` do
+  jogador com a hora da próxima saída. No aeroporto o raio-x é obrigatório: arma de fogo,
+  explosivo ou arma proibida é apreendida e vira ocorrência (1 estrela). O portão espera até a
+  hora e embarca: ônibus para outra cidade do mapa leva à rodoviária ou praça de lá
+  (`game.teleport_player`); destino fora do mapa é ida e volta (passa a viagem e os dias, volta
+  ao mesmo terminal). Painel mostra as próximas partidas.
+- Desempenho: o aeroporto (149 cômodos) mobilia em ~5 s numa tarefa de fundo. As faixas são
+  completadas com lojas e salas de tamanho normal (`_fill_shops`, `_fill_rooms`) e cômodo de
+  terminal com mais de 150 m² usa grade de 40 cm no furnisher. Com cômodo gigante e grade de
+  20 cm levava 15 s e travava o `teleport_test` no CI (a célula de chegada esperava na fila).
+- Teste: `-- --tool=terminal_test [--v]` (na verificação). Usa os terminais do mapa e, se o mapa
+  não tiver aeroporto (recorte novo), uma planta de exemplo do mesmo tamanho.
+
+**Autódromo, zoológico e hangar** (6ª etapa, 22/12/2026).
+- Marcação combinada com o fio do mapa: área do mundo.json com `tipo` "autodromo", "zoologico"
+  ou "aeroporto" e a lista opcional `"predios": [{"uso": ..., "c": [x, z]}]`. Usos: boxes,
+  torre_controle, arquibancada, centro_medico, bilheteria, veterinaria, terminal, hangar.
+  `VenuePlan` (`scripts/world/costa_verde/venue_plan.gd`, `VenuePlan.of(data)`) liga cada ponto
+  ao prédio de centro mais perto (até 60 m) e dá o nome ("Boxes · Autódromo Internacional de
+  {cidade}"). O streamer aceita esses prédios de qualquer tipo (`_venue_spec`); terminal de área
+  de aeroporto é sempre aeroporto.
+- Plantas (`CivicGen`): `_boxes` (um box por equipe com portão largo, elevador de carro, pneus
+  nas mantas, ferramentas, tanque e painel da equipe; telemetria e sala da equipe atrás;
+  hospitalidade e imprensa em cima), `_control_tower` (direção de prova no último andar),
+  `_grandstand` (lanchonetes, bares, enfermaria embaixo; camarotes em cima), `_track_medical`,
+  `_ticket_office` (guichês, catracas, loja de lembranças), `_vet_hospital` (consultórios,
+  cirurgia, quarentena, cozinha dos animais, laboratório), `_hangar`. Marca "grande" usa a grade
+  de 40 cm no furnisher, como o terminal.
+- Conteúdo: `tools/content/objetos_lugares.py` → `data/objects/lugares.json` (17 móveis) e
+  `tools/content/lugares.py` → `comodos/arranjos.lugares.json`, `data/world/lugares.json`
+  (nomes, 14 equipes, calendário de corridas, ingressos, dia de pista, alimentação dos animais),
+  9 empregos.
+- Uso (`scripts/world/venue_service.gd`, no `player.gd` antes do TerminalService): bilheteria do
+  zoológico (fecha às segundas) e do autódromo (arquibancada ou camarote, com a corrida do dia);
+  painel da equipe no box inscreve no dia de pista (terça a sexta, 9h às 17h;
+  `VenueService.has_track_day(player)` é para o fio dos carros liberar a pista); direção de
+  prova e telão mostram o calendário; mapa do parque, os horários da alimentação.
+- Camping (áreas "camping" do mapa, usos "recepcao" e "banheiro" viram `recepcao_camping` e
+  `banheiros_camping`): recepção com diária, mapa das trilhas e mercadinho; bloco de banheiros
+  com chuveiros. Torre de área de aeroporto é torre de tráfego aéreo; uso de comércio
+  ("lanchonete") monta o salão de vendas do tipo. O nome da área do mapa vale sobre o padrão.
+- Conferido com o mapa da PR 255 (commit a01f98d1): os 19 pontos das 5 áreas acham prédio e
+  todos ganham interior.
+- Teste: `-- --tool=venue_test [--v]` (na verificação). Põe um autódromo de teste no mapa
+  carregado para conferir a ligação ponto → prédio → interior.
+
+**Próximos passos**
+1. Dar ao morador do mapa o setor da empresa (`OfficePlan.company(id, andar)`) — fio dos
+   moradores; o `RegionSim.is_office` já usa o OfficePlan (PR 263).
+2. Avião e ônibus de verdade saindo do pátio/plataforma (hoje o embarque é corte de cena).
+3. Conferir com as áreas reais do mapa quando a PR 255 trouxer as listas "predios"; recintos
+   internos do zoológico (serpentário, aquário) se o mapa marcar esses prédios.
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
 Pedido do Murilo (2026-12-16): rodar liso com o mapa inteiro (~343 mil prédios, milhares de
