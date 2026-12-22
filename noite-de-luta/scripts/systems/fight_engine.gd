@@ -3892,9 +3892,15 @@ func _judge_view(j: int, extra: float) -> float:
 	return jr.randfn(0.0, 1.0)
 
 
+## A mesa que fica na ficha da luta: só quem julgou. Os critérios de cada juiz já decidiram e pesavam
+## um décimo do save de um presidente com anos de carreira.
+func _panel() -> Array:
+	return judges.map(func(j: Dictionary) -> Dictionary: return {"id": j.get("id", ""), "name": j.get("name", "")})
+
+
 func finalize() -> Dictionary:
 	if finished:
-		result["judges"] = judges.duplicate(true)
+		result["judges"] = _panel()
 		result["stats"] = [s[0]["total"], s[1]["total"]]
 		if not (cards[0] as Array).is_empty():
 			result["rcards"] = cards.duplicate(true)
@@ -3945,7 +3951,7 @@ func finalize() -> Dictionary:
 	if whole_fight() and winner >= 0:
 		detail += " (luta inteira)"
 	result = {"winner": winner, "method": method, "detail": detail, "round": rounds, "time": ROUND_S,
-		"judges": judges.duplicate(true), "stats": [s[0]["total"], s[1]["total"]]}
+		"judges": _panel(), "stats": [s[0]["total"], s[1]["total"]]}
 	if whole_fight():
 		result["ballots"] = ballots
 	else:

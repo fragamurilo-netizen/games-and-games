@@ -2487,12 +2487,9 @@ func _start(b: Dictionary) -> void:
 			else:
 				_say("O médico interrompe a luta." if b.get("stop", false) else "O médico libera a volta.", 2.0)
 		"falta":
-			var call: String = {"olho": "DEDO NO OLHO", "baixa": "GOLPE BAIXO", "grade": "SEGUROU A GRADE", "nuca": "GOLPE NA NUCA",
-				"ilegal": "JOELHADA ILEGAL", "cabeca": "CHOQUE DE CABEÇAS"}.get(k, "FALTA")
-			var taken := int(b.get("pts", 0))
-			_say(call if taken == 0 else "%s  −%d" % [I18n.t(call), taken], 2.6 if _foul_stops(b) else 1.6, taken > 0)
+			_say_foul(b)
 			if _foul_stops(b):
-				_crowd_react("vaia" if taken > 0 else "aplauso", -14.0)
+				_crowd_react("vaia" if int(b.get("pts", 0)) > 0 else "aplauso", -14.0)
 		"finta":
 			# Finta não ganha legenda (a transmissão não escreve isso na tela): quem lê é o corpo de
 			# quem caiu nela, que fecha a guarda e recua.
@@ -2779,6 +2776,13 @@ func _process(delta: float) -> void:
 					var hit_at := _ko_hit_at(at)
 					_start_replay(_hist.duplicate(), [[at - 1.5, minf(_rec_clock, at + 2.8), 0.5, hit_at], [at - 0.55, at + 1.15, 0.25, hit_at, true]])
 				_caption_t = 0.0
+	# A lesão e a falta que o árbitro só avisa correm com a luta: legenda, sem virar um lance que
+	# cortaria a passada dos dois.
+	while _act.is_empty() and _queue.size() > 0 and _runs_on(_queue[0]):
+		var aside: Dictionary = _queue.pop_front()
+		_apply_state(aside, false)
+		if aside.type == "falta":
+			_say_foul(aside)
 	if _act.is_empty() and _queue.size() > 0:
 		_start(_queue.pop_front())
 		if not outgoing.is_empty():
@@ -6802,6 +6806,17 @@ func decision(side: int) -> void:
 	_end_t = 3.4
 	_keep_best()
 	_play_reel()
+
+
+func _say_foul(b: Dictionary) -> void:
+	var call: String = {"olho": "DEDO NO OLHO", "baixa": "GOLPE BAIXO", "grade": "SEGUROU A GRADE", "nuca": "GOLPE NA NUCA",
+		"ilegal": "JOELHADA ILEGAL", "cabeca": "CHOQUE DE CABEÇAS"}.get(String(b.get("k", "")), "FALTA")
+	var taken := int(b.get("pts", 0))
+	_say(call if taken == 0 else "%s  −%d" % [I18n.t(call), taken], 2.6 if _foul_stops(b) else 1.6, taken > 0)
+
+
+static func _runs_on(b: Dictionary) -> bool:
+	return b.type == "lesao" or (b.type == "falta" and not _foul_stops(b))
 
 
 ## A falta que para o relógio (a advertência por segurar a grade corre com a luta).
