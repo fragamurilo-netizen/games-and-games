@@ -43,6 +43,8 @@ const DUR := {"finta": 0.46, "medico": 1.8, "falta": 0.05, "lesao": 0.05, "golpe
 const RISE_S := 1.9
 ## No 3D a queda leva o tempo de uma queda de verdade: baixar, entrar, carregar e cair.
 const FALL_S := 1.75
+## No 3D o golpe no chão sobe com o tronco inteiro e desce com o peso dele: um braço de verdade leva este tempo.
+const POUND_S := 0.50
 ## Apresentação do round 1: duração e onde cada um espera (no seu canto), em U.
 const INTRO_S := 11.2
 ## Na encarada, a distância de cada um até o centro (testa quase na testa).
@@ -2420,6 +2422,8 @@ func _start(b: Dictionary) -> void:
 		d = RISE_S
 	elif type == "queda" and spatial_view and not boxing and not AppSettings.reduce_motion:
 		d = FALL_S
+	elif type == "gnp" and spatial_view and not boxing and not AppSettings.reduce_motion:
+		d = POUND_S
 	if type in ["golpe", "gnp"]:
 		# A duração vem do atleta naquele momento. O quadro de contato
 		# permanece na fase da técnica, inclusive na reprodução lenta.

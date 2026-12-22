@@ -35,15 +35,16 @@ func start(shown: PackedVector3Array) -> void:
 		_ahead = Vector2(line.x, line.z)
 
 
-## `goal` é a pose desenhada deste instante. O quadril para em pé em `to`, de frente para `dir`.
-func pose(goal: PackedVector3Array, r: Rig2D, body: Human3D, p: float, to: Vector3, dir: float, u: float) -> Dictionary:
+## `goal` é a pose desenhada deste instante. O quadril para em pé em `to`, de frente para `dir`; `spin` é a
+## parte do lance em que ele se vira.
+func pose(goal: PackedVector3Array, r: Rig2D, body: Human3D, p: float, to: Vector3, dir: float, u: float, spin := Vector2(0.12, 0.58)) -> Dictionary:
 	var c := Capture.clip(CLIP)
 	var t := _frame(p)
 	var now := Capture.read(c, t, false, 20)
 	var south := (r.lead() == "n") == (r.dir > 0.0)
 	# Ele pode estar virado para qualquer lado. Quando senta já vai girando para o outro.
 	var turn := -Vector2(dir, 0.0).angle_to(_ahead)
-	var yaw := turn * (1.0 - smoothstep(0.12, 0.58, p))
+	var yaw := turn * (1.0 - smoothstep(spin.x, spin.y, p))
 	var at := func(v: Vector3) -> Vector3: return Capture.world(v, dir, south, yaw)
 	var legs := (r.thigh_length + r.shin_length) * u
 	var first := Capture.world(Capture.read(c, _frame(0.0), false, 1)[0] * legs, dir, south, turn)

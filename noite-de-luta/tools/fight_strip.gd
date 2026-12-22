@@ -393,13 +393,15 @@ func _fins(spec: String) -> Array:
 			out.append(_b("passa", 0 if on_top else 1, pos))
 			out.append({"wait": 0.6})
 		out.append(_b("fin", 0, pos, {"sub": sub, "lock": how != "solta"}))
-		if how == "fim":
-			out.append(_b("fim", 0, pos, {"m": "FIN"}))
+		if how in ["fim", "apaga"]:
+			for n in 2:
+				out.append(_b("aperta", 0, pos, {"sub": sub, "n": n + 1, "of": 2, "tension": 0.5 * (n + 1), "leverage": 0.2}))
+			out.append(_b("fim", 0, pos, {"m": "FIN", "how": "sleep" if how == "apaga" else "tap"}))
 			out.append({"wait": 3.0})
 		elif how != "solta":
 			out.append(_b("escapa", 1, pos, {"sub": sub}))
 		out.append({"wait": 0.5})
-		if how != "fim":
+		if how not in ["fim", "apaga"]:
 			out.append(_b("levanta", 1, "solto"))
 			out.append({"wait": 0.5})
 	return out
