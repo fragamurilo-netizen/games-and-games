@@ -1,7 +1,7 @@
 extends Node
-## Fichas do elenco: rosto e corpo inteiro. --ids=a,b --out= --modo=rosto|corpo
+## Fichas do elenco: rosto e corpo inteiro. --ids=a,b --out= --modo=rosto|corpo --ang=graus --cartao=penteado
 func _ready() -> void:
-	var a := {"ids": "", "out": "/tmp/e", "modo": "rosto", "m": "0", "ang": "0", "perto": "0"}
+	var a := {"ids": "", "out": "/tmp/e", "modo": "rosto", "m": "0", "ang": "0", "perto": "0", "cartao": ""}
 	for x in OS.get_cmdline_user_args():
 		if x.begins_with("--") and "=" in x:
 			a[x.substr(2).get_slice("=", 0)] = x.get_slice("=", 1)
@@ -42,7 +42,9 @@ func _ready() -> void:
 	if ids.is_empty():
 		ids = Dados.surfistas.map(func(s: Dictionary) -> String: return s["id"])
 	for id: String in ids:
-		var f := Dados.surfista(id)
+		var f := Dados.surfista(id).duplicate(true)
+		if a["cartao"] != "":
+			f["cartao"] = a["cartao"]
 		var c := Corpo.new()
 		add_child(c)
 		var t0 := Time.get_ticks_msec()
