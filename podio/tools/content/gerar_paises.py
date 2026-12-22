@@ -1,5 +1,5 @@
 import json,shutil,os
-P='/home/claude/games-and-games/podio/'
+RAIZ=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))+'/'; P=RAIZ+''
 # código|iso|nome|nomes|cores (1,2,3)|aparência|nível|fortes
 T='''BRA|br|Brasil|br|#ffd21f,#0b8a3e,#1546a0|la5 af3 eu2|3|volei volei_praia futebol judo skate surfe vela ginastica
 USA|us|Estados Unidos|us|#1c2b5e,#c8102e,#ffffff|eu5 af4 la1 as1|5|natacao atletismo basquete ginastica tiro luta softbol flag golfe

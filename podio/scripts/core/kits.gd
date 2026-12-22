@@ -110,6 +110,19 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			var gk := Color("#d8ff3a") if a.g < 0.75 else Color("#ff7a1a")
 			k.merge({"top_sleeve": 0.92, "top_hem": -0.07, "top_col": gk, "top_pattern": 0, "bot_leg": 0.42, "bot_waist": 0.3, "bot_col": gk.darkened(0.25), "sock": 0.85, "sock_col": gk, "number": number(1, 3), "text_col": Color("#101426"),
 				"glove": 1.0, "glove_col": Color("#f4f4f4"), "code": code("", 0)}, true)
+		"hoquei":
+			sp.merge({"folga_cima": 0.9, "folga_baixo": 0.9 if not fem else 0.0}, true)
+			k.merge({"top_sleeve": 0.32 if not fem else -1.0, "top_hem": -0.06, "top_pattern": pat, "bot_leg": 0.36 if not fem else 0.12, "bot_waist": 0.3, "bot_col": b if b.get_luminance() < 0.85 else c, "sock": 0.85, "sock_col": a, "number": number(p["num"], 3), "code": code("", 0)}, true)
+			if fem:
+				sp["saia"] = -0.24
+				k["skirt_hem"] = -0.24
+		"polo":
+			sp.merge({"tenis": false, "cabelo": ""}, true)
+			if fem:
+				k.merge({"top_sleeve": -1.0, "top_hem": -0.3, "top_neck": Vector4(0.12, 0, 0.42, 0.66), "top_cut": 0.16, "bot_on": 0.0, "top_pattern": 0}, true)
+			else:
+				k.merge({"top_on": 0.0, "bot_leg": 0.10, "bot_waist": 0.19, "code": code("", 0)}, true)
+			k.merge({"top_col": a if a.get_luminance() < 0.75 else c, "bot_col": a if a.get_luminance() < 0.75 else c, "wet": 1.0, "cloth_gloss": 0.5, "cap": 1.0, "cap_col": a}, true)
 		"rugby":
 			sp.merge({"folga_cima": 0.4, "folga_baixo": 0.7}, true)
 			k.merge({"top_sleeve": 0.3, "top_hem": -0.07, "top_pattern": pat, "bot_leg": 0.28, "bot_waist": 0.3, "bot_col": b, "sock": 0.8, "sock_col": a, "number": number(p["num"], 2)}, true)

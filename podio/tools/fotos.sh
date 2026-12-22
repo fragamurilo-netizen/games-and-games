@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Fotos de provas em paralelo e uma grade com todas. Precisa de xvfb, Vulkan (lavapipe serve) e Pillow.
+# G=3 bash tools/fotos.sh "fut_m 9,16,24" "tenis_m 12,20 2"     ("prova segundos [semente]")
+cd "$(dirname "$0")/.."; O=$(mktemp -d); export O
+bash tools/chk.sh | tail -4
+printf '%s\n' "$@" | xargs -P 4 -L1 bash -c 'RES=${R:-1280x720} TMO=200 bash tools/run.sh --foto play_test --ev=$0 --sd=${2:-1} --fotos=$1 --out="$O/n" 2>&1 | grep -vE "^OK|Killed"'
+python3 - "${G:-2}" "$O" <<'P'
+import sys, glob
+from PIL import Image
+n, d = int(sys.argv[1]), sys.argv[2]
+fs = sorted(glob.glob(d + "/n_*.jpg"))
+w = 1700 // n; h = w * 9 // 16
+g = Image.new("RGB", (w * n, h * max(1, (len(fs) + n - 1) // n)))
+for i, f in enumerate(fs):
+    g.paste(Image.open(f).resize((w, h)), (i % n * w, i // n * h))
+g.save(d + "/grade.jpg", quality=85)
+print(len(fs), "fotos; grade em", d + "/grade.jpg")
+P

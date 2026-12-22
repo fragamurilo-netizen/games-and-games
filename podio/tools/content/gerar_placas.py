@@ -1,5 +1,6 @@
+import os
 from PIL import Image,ImageDraw,ImageFont
-P='/home/claude/games-and-games/podio/assets/'
+RAIZ=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))+'/'; P=RAIZ+'assets/'
 f=lambda s,n='destaque.ttf': ImageFont.truetype(P+'fonts/'+n,s)
 W,H=2048,128
 cols=['#0B1437','#FF5A4E','#FFC83D','#17C3B2','#6C3BD1']
