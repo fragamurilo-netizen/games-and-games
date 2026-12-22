@@ -5,6 +5,7 @@ extends RefCounted
 
 var s: Surfista
 var alvo: Mar.Onda = null
+var ajuste_z := -3.0
 var linha := 0                # variação de posição no pico
 var t_fase := 0.0
 var fase := "linha"           # linha, cavar, subir, bater, voltar, tubo
@@ -26,7 +27,7 @@ func gosta(k: String, d := 0.5) -> float:
 
 ## Onde esperar: um pouco fora de onde a série quebra, no começo da parede.
 func pico_z() -> float:
-	return s.mar.z_pico - 9.0 - s.mar.altura * 2.0 + s.mar.cb * absf(x_pico()) / float(s.mar.pico.get("corrida", 7.0)) * 0.6
+	return s.mar.z_pico + ajuste_z - s.mar.altura * 1.2 + s.mar.cb * absf(x_pico()) / float(s.mar.pico.get("corrida", 7.0)) * 0.6
 
 
 func passo(dt: float) -> void:
@@ -105,9 +106,9 @@ func _remar(dt: float) -> void:
 		c.lado = _virar_para(Vector3(0.25 * m.lado, 0, 1).normalized())
 		var tempo := d / maxf(m.cb - s.vel.z, 0.5)
 		c.remar = 1.0 if tempo < 4.8 else 0.0
-		if s.onda == alvo and s.vel_rel > 2.7 and s.normal.z > 0.14 and s.frente.z > 0.5:
+		if s.onda == alvo and s.pegou():
 			_t_pop += dt
-			if _t_pop > 0.10:
+			if _t_pop > 0.06:
 				c.levantar = true
 				_t_pop = 0.0
 				fase = "cavar"

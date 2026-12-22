@@ -130,6 +130,8 @@ func passo(dt: float) -> void:
 			_nadar(dt)
 		CAINDO:
 			_cair(dt)
+		FURANDO:
+			_furar(dt)
 		VOANDO:
 			_voar(dt)
 		_:
@@ -240,8 +242,6 @@ func _agua(dt: float) -> void:
 		SENTADO:
 			a -= u * 1.6
 			_virar_parado(dt, 1.3)
-		FURANDO:
-			a -= u * 0.35
 		REMANDO:
 			# deitado: remada empurra até a velocidade de cruzeiro; planando na parede o arrasto cai
 			var al := vel_remada * (0.85 + 0.3 * at("remada")) * lerpf(0.72, 1.0, energia)
@@ -351,7 +351,7 @@ func _transicoes(dt: float, fase: float, uf: float, n: Vector3) -> void:
 			if cmd.furar:
 				_muda(FURANDO)
 				evento.emit("joelhinho", {})
-			elif cmd.levantar and onda != null and uf > 2.6 and n.z > 0.10 and fase < 1.0:
+			elif cmd.levantar and pegou():
 				_muda(SUBINDO)
 				evento.emit("drop", {"fase": fase, "altura": est.H})
 			elif cmd.sentar and uf < 2.0:
@@ -361,16 +361,38 @@ func _transicoes(dt: float, fase: float, uf: float, n: Vector3) -> void:
 			if cmd.remar > 0.1 or cmd.furar:
 				_muda(REMANDO)
 			energia = minf(energia + dt * 0.05, 1.0)
-		FURANDO:
-			prof = lerpf(prof, 1.15 if t_estado < 1.5 else 0.0, 1.0 - exp(-dt * 4.0))
-			folego = maxf(folego - dt * 0.05, 0.0)
-			if t_estado > 2.0:
-				prof = 0.0
-				_muda(REMANDO)
-			if onda != null and fase > 0.8 and fase < 1.8 and prof < 0.45 and col > Perfis.C_A - 10.0 and col < Perfis.C_B:
-				cair("espumeiro")
 		SURFANDO:
 			_na_onda(dt, fase, uf, n)
+
+
+## Joelhinho: afunda a prancha e passa por baixo; perto da superfície a espuma ainda arrasta.
+func _furar(dt: float) -> void:
+	prof = lerpf(prof, 1.25 if t_estado < 1.45 else -0.05, 1.0 - exp(-dt * 4.5))
+	folego = maxf(folego - dt * 0.05, 0.0)
+	onda = null
+	col = -1.0
+	est = null
+	var turb := mar.turbulencia(pos.x, pos.z)
+	var arr := turb * smoothstep(1.0, 0.25, prof)
+	vel = vel.lerp(Vector3(frente.x, 0, frente.z).normalized() * 1.25 * (1.0 - arr) + Vector3(0, 0, mar.cb * 0.7) * arr, 1.0 - exp(-dt * 3.0))
+	pos += Vector3(vel.x, 0, vel.z) * dt
+	agua_y = mar.altura_em(pos.x, pos.z)
+	pos.y = agua_y
+	normal = normal.slerp(Vector3.UP, 1.0 - exp(-dt * 6.0)).normalized()
+	frente = (frente - normal * frente.dot(normal)).normalized()
+	if t_estado > 0.5 and prof < 0.45 and turb > 0.8:
+		var o := mar.onda_em(pos.x, pos.z)
+		if o != null and mar.estado(o, pos.x).H > 1.2 and absf(o.zc - pos.z) < 2.0:
+			cair("espumeiro")
+			return
+	if t_estado > 1.9:
+		prof = 0.0
+		_muda(REMANDO)
+
+
+## A onda já leva a prancha? (velocidade de onda e bico para baixo na face)
+func pegou() -> bool:
+	return estado == REMANDO and onda != null and (vel.z > mar.cb * 0.93 or (normal.z > 0.45 and vel.z > mar.cb * 0.8)) and normal.z > 0.12 and est.p < 0.95 and est.p > -1.7 and frente.z > 0.25
 
 
 func _raso() -> void:
@@ -509,6 +531,15 @@ func _pousar(n: Vector3, c: float, o: Mar.Onda) -> void:
 		_muda(SURFANDO)
 		t_estado = 0.7
 		evento.emit("aereo", d)
+
+
+## Volta ao pico de carona no jet-ski (a tela cobre a viagem).
+func carona(p: Vector3) -> void:
+	por(p, Vector3(0, 0, -1), SENTADO)
+	prof = 0.0
+	normal = Vector3.UP
+	energia = maxf(energia, 0.8)
+	equilibrio = 1.0
 
 
 # ------------------------------------------------------------------ queda, nado e mergulho

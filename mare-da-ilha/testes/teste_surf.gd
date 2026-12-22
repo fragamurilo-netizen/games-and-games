@@ -1,7 +1,7 @@
 extends Node
 ## Sem tela: a IA surfa `n` ondas no pico e mostra o que saiu. --pico= --seg= --detalhe=1
 func _ready() -> void:
-	var a := {"pico": "pipeline", "seg": "240", "detalhe": "0", "sem": "1"}
+	var a := {"pico": "pipeline", "seg": "240", "detalhe": "0", "sem": "1", "aj": "-3"}
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and "=" in s:
 			a[s.substr(2).get_slice("=", 0)] = s.get_slice("=", 1)
@@ -14,6 +14,7 @@ func _ready() -> void:
 	s.dano.ligado = false
 	var p := Piloto.new()
 	p.ligar(s, int(a["sem"]))
+	p.ajuste_z = float(a["aj"])
 	s.por(Vector3(p.x_pico(), 0, p.pico_z()), Vector3(0, 0, -1), Surfista.SENTADO)
 	var j := Juiz.new()
 	j.ligar(s)
@@ -29,12 +30,19 @@ func _ready() -> void:
 			print("        nota %.2f  %.1fs  %.0f km/h  %.0f m  %s" % [nf["nota"], nf["tempo"], nf["vel"], nf["dist"], ", ".join((nf["manobras"] as Array).map(func(q: Dictionary) -> String: return "%s %.1f" % [q["nome"], q["valor"]]))])
 			j.t = 0.0)
 	var dt := 1.0 / 120.0
+	var tv := [0.0]
+	s.evento.connect(func(n: String, _d: Dictionary) -> void:
+		if n in ["fim", "voltou"]: tv[0] = 3.0)
 	for i in int(float(a["seg"]) / dt):
 		m.foco = s.pos
 		m.avancar(dt)
 		p.passo(dt)
 		s.passo(dt)
 		j.passo(dt)
+		if tv[0] > 0.0:
+			tv[0] -= dt
+			if tv[0] <= 0.0:
+				s.carona(Vector3(p.x_pico(), 0, p.pico_z())); p.alvo = null
 		if a["detalhe"] == "1" and i % 18 == 0 and s.estado >= 4 and s.estado < 7:
 			print("  %.2f %s %s x%.1f z%.1f y%.2f col%.0f h%.2f p%.2f v%.1f us%.1f g%.1f eq%.2f f(%.2f %.2f %.2f) n(%.2f %.2f %.2f) tb%.1f" % [m.t, Surfista.NOMES[s.estado], p.fase, s.pos.x, s.pos.z, s.pos.y, s.col, s.altura_parede, s.est.p if s.est != null else -9.0, s.vel_rel, s.deslize, s.carga, s.equilibrio, s.frente.x, s.frente.y, s.frente.z, s.normal.x, s.normal.y, s.normal.z, s.no_tubo])
 		elif a["detalhe"] == "2" and i % 60 == 0:

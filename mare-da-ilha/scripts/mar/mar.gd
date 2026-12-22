@@ -480,6 +480,8 @@ func vel_agua(o: Onda, x: float, col: float, e: Est = null) -> Vector3:
 		e = estado(o, x)
 	var q := Perfis.ponto(e.cam, e.p, col)
 	var k := cb / Perfis.por_camada(Perfis.C_W, e.cam)
+	# antes de quebrar a água anda bem menos que a onda; atrás da crista também
+	k *= lerpf(0.5, 1.0, smoothstep(-1.1, 0.05, e.p)) * lerpf(0.55, 1.0, smoothstep(Perfis.C_A - 22.0, Perfis.C_A - 2.0, col))
 	return Vector3(0.0, q.w * k * e.A, q.z * k * e.A / maxf(e.st, 1.0))
 
 
