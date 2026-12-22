@@ -676,6 +676,16 @@ Terceira etapa (22/12, mesma branch, PR 255): lugares grandes e cidade com lógi
   geração (leito no meio e nenhuma calçada). `drive_test --ids=1,2,3` repete só as vias que falharam.
 - `calendar_events.gd`: índice do bairro é 1-based (dava erro fora da lista com 23 bairros).
 
+- Orla (22/12, depois): `cityplan._beira_mar` traça a avenida beira-mar acompanhando a praia (linha
+  da costa suavizada, deslocada `beach_w + 16 m` para dentro; só em bairro de orla/residencial, sem
+  costão, longe 120 m de outra avenida). Esquina de bairro residencial vira comércio (38%).
+  Os morros da fatia feita à mão continuam para fora dela (`info["pa_morro"]`: sem cidade, bioma
+  mata); antes a cidade gerada aplainava tudo e deixava um degrau reto na divisa da fatia. Na foto
+  o morro de fora ainda sai com cor de terra (material do chão em ladeira, frente das texturas).
+- drive_test (22/12, último bake): 1 de 21 vias com batida leve (via 3277, ponte de rua curta logo
+  depois de um cruzamento em 3110,-1790: degrau de 0,9 m em 8 m na entrada da ponte). Falta suavizar
+  a rampa quando a ponte começa colada no cruzamento. `physics_test` falha também na main (não é do mapa).
+
 Falta (em ordem): bairros com cara própria (mais nuance por estilo); orla e praias; campo com
 fazendas e cidadezinhas; trilhas, cachoeiras, rios e lagos (o bake já planta 353 trilhas e 38
 cachoeiras: conferir nas fotos); viadutos em cruzamentos de avenida. Sem pesar mais.

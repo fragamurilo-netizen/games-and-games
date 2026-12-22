@@ -10,7 +10,7 @@ from scipy.spatial import cKDTree
 
 from numba import njit
 
-from geo import km, fractal, catmull, Grid, FieldAcc
+from geo import km, fractal, catmull, resample, Grid, FieldAcc
 from noise import smoothstep
 import streets as streetgen
 from nomes import StreetNamer
@@ -187,6 +187,9 @@ class CityPlan:
                 self._play = np.ones(self.g.shape(), bool)
             else:
                 self._play = ndimage.distance_transform_edt(st) * self.g.res > 250.0
+            pm = self.info.get("pa_morro")
+            if pm is not None:
+                self._play = self._play & ~pm
         return self._play
 
     def _inner(self):
@@ -435,6 +438,58 @@ class CityPlan:
             nome = self.namer.name("avenida", did, self.districts[did - 1]["estilo"])
             avs.append({"nome": nome, "pontos": [list(pa / 1000.0), list(mid / 1000.0), list(pb / 1000.0)]})
         return self._authored_avenues({"avenidas": avs, "id": "_arterias"})
+
+    ORLA_OK = ("orla_alta", "residencial_medio", "casas", "casas_nobres", "mansoes", "condominio", "vila",
+               "centro_alto", "torres", "centro_historico", "conjunto", "chales")
+
+    def _beira_mar(self, city, taken):
+        """Avenida beira-mar de verdade: corre atrás da areia, acompanhando a praia (o calçadão e os
+        quiosques ficam entre ela e a areia), como em toda orla urbana brasileira. Onde já existe
+        avenida autoral a menos de 120 m, não duplica; no costão (sem areia) ela não vai."""
+        from scipy.ndimage import gaussian_filter1d
+        coast = self.info.get("coast")
+        if coast is None or "beach_w" not in self.info:
+            return []
+        g = self.g
+        m = city["mask"]
+        pts = resample(np.asarray(coast, np.float64), 10.0)
+        if len(pts) < 50:
+            return []
+        sm = np.stack([gaussian_filter1d(pts[:, 0], 10, mode="nearest"), gaussian_filter1d(pts[:, 1], 10, mode="nearest")], 1)
+        tg = np.gradient(sm, axis=0)
+        tg /= np.maximum(np.linalg.norm(tg, axis=1), 1e-6)[:, None]
+        nrm = np.stack([-tg[:, 1], tg[:, 0]], 1)
+        dl = self.info["d_land"]
+        bw = g.nearest(self.info["beach_w"], sm[:, 0], sm[:, 1]).astype(np.float64)
+        off = (bw + 16.0)[:, None]
+        qa, qb = sm + nrm * off, sm - nrm * off
+        q = np.where((g.nearest(dl, qa[:, 0], qa[:, 1]) > g.nearest(dl, qb[:, 0], qb[:, 1]))[:, None], qa, qb)
+        q = np.stack([gaussian_filter1d(q[:, 0], 4, mode="nearest"), gaussian_filter1d(q[:, 1], 4, mode="nearest")], 1)
+        mu = m.astype(np.uint8)
+        did = g.nearest(self.district_map, q[:, 0], q[:, 1])
+        okst = np.array([d > 0 and self.districts[d - 1]["estilo"] in self.ORLA_OK for d in did])
+        ok = (g.nearest(mu, q[:, 0], q[:, 1]) > 0) & okst
+        ok &= g.nearest(self.water_u8, q[:, 0], q[:, 1]) == 0
+        ok &= g.nearest(self.slope, q[:, 0], q[:, 1]) < 0.12
+        ok &= ~self._in_pa(q[:, 0], q[:, 1], pad=30.0)
+        ok &= g.nearest(self._inner().astype(np.uint8), q[:, 0], q[:, 1]) > 0
+        if taken:
+            tree = cKDTree(np.vstack(taken))
+            ok &= tree.query(q)[0] > 120.0
+        # passo regular: sem dobra onde a praia faz curva fechada
+        step = np.r_[10.0, np.linalg.norm(np.diff(q, axis=0), axis=1)]
+        ok &= step > 4.0
+        out = []
+        runs = np.split(np.arange(len(q)), np.nonzero(np.diff(ok.astype(np.int8)) != 0)[0] + 1)
+        for r in runs:
+            if not ok[r[0]] or len(r) < 30:
+                continue
+            seg = resample(q[r], 10.0)
+            d0 = int(np.bincount(did[r]).argmax())
+            nome = self.namer.name("avenida", d0, self.districts[d0 - 1]["estilo"])
+            out.append({"pts": seg, "cls": "avenida", "nome": nome, "dist": 0, "autoral": True,
+                        "orla": True, "bridge": np.zeros(len(seg), np.uint8)})
+        return out
 
     def _authored_avenues(self, c):
         out = []
@@ -752,6 +807,10 @@ class CityPlan:
                         kind = "comercio"
                     elif r_ < 0.65 and any(k == "predio" for k, _ in st["lots"]):
                         kind = "predio"
+                # esquina de bairro residencial: padaria, bar, mercadinho, farmácia
+                elif kind in ("casa", "sobrado") and (s < 16.0 or s > L[-1] - 24.0) \
+                        and d["estilo"] in ("casas", "residencial_medio", "vila", "centro_historico") and self.rng.random() < 0.38:
+                    kind = "comercio"
                 w = self.rng.uniform(*st["front"])
                 dd = self.rng.uniform(*st["depth"])
                 if kind == "igreja":
@@ -1141,6 +1200,7 @@ class CityPlan:
             if city["def"] is not None:
                 city_streets += self._authored_avenues(city["def"])
                 city_streets += self._arterials(city)
+                city_streets += self._beira_mar(city, [s_["pts"] for s_ in city_streets if s_.get("cls") == "avenida"])
             # rodovias que cruzam a cidade também ocupam
             for hw in self.highways:
                 if hw.get("elevado"):

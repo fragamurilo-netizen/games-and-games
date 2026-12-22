@@ -185,6 +185,11 @@ def build_terrain(src, g, nz, rng, pa_def):
     dpa = np.hypot(dx, dz)
     wpa = smoothstep(260.0, 40.0, dpa)
     h = h * (1 - wpa) + pa * wpa
+    # os morros da fatia continuam para fora dela como morro de verdade (mata, sem cidade em cima),
+    # em vez de a cidade gerada aplainar tudo e deixar um degrau reto na divisa da fatia
+    flat_pa = dict(pa_def["relevo"], morros=[])
+    hills = (pa - pa_height(X, Z, flat_pa)) * wpa
+    info["pa_morro"] = (hills > 5.0) & (dpa > 0.0)
 
     # morros com nome (gaussianas, como as de Porto Aurora)
     for m in src["relevo"]["morros"]:
@@ -1499,6 +1504,10 @@ def main():
             continue
         m = lugares.reserve_mask(g, [a], 12.0) & (biome != OCEANO) & (biome != LEITO)
         biome[m] = PARQUE if a["tipo"] == "zoologico" else PASTO
+    # morros da fatia que saem dela: mata atlântica, como os morros de uma cidade da costa
+    pm = info.get("pa_morro")
+    if pm is not None:
+        biome[pm & (biome != OCEANO) & (biome != LEITO) & (biome != AREIA) & ~urban.astype(bool)] = MATA
     log("biomas")
     beaches = build_beaches(g, h, info, biome, plan, rng)
     log("praias: %d (%.1f km de areia, %d urbanas)" % (len(beaches), sum(len(b["pts"]) for b in beaches) * BEACH_STEP / 1000.0,
