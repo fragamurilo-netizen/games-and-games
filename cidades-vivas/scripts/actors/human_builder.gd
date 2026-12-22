@@ -16,6 +16,7 @@ const Hair = preload("res://scripts/actors/body/hair_mesh.gd")
 const Wear = preload("res://scripts/actors/body/wear.gd")
 const Hand = preload("res://scripts/actors/body/hand_mesh.gd")
 const Foot = preload("res://scripts/actors/body/foot_mesh.gd")
+const Parts = preload("res://scripts/actors/body/hm08_parts.gd")
 
 const RAIZ := Bn.RAIZ
 const COLUNA := Bn.COLUNA
@@ -68,6 +69,9 @@ static func material() -> ShaderMaterial:
 
 
 const TEXTURES := ["pele", "malha", "jeans", "tecido", "moletom", "couro", "cabelo", "cachos"]
+## Pele do MakeHuman preparada por tools/content/makehuman_pele.py: corpo inteiro e recorte da cabeça.
+const SKIN_SETS := ["corpo", "rosto"]
+const SKIN_LAYERS := 8
 static var _tex_cache: Dictionary = {}
 
 
@@ -92,7 +96,43 @@ static func _textures(m: ShaderMaterial) -> void:
 		return
 	for n: String in TEXTURES:
 		m.set_shader_parameter("tex_" + n, _tex_cache[n])
+	for n: String in SKIN_SETS:
+		if not _tex_cache.has(n):
+			var set := _texture_array("res://assets/textures/gente/pele/%s_%%d.jpg" % n, SKIN_LAYERS)
+			if set == null:
+				return
+			_tex_cache[n] = set
+		m.set_shader_parameter("tex_pele_" + n, _tex_cache[n])
+	if not _tex_cache.has("fios"):
+		var strands := _texture_array("res://assets/textures/gente/fios/fios_%d.png", int(Parts.PARTS.get_meta("layers")), Image.FORMAT_LA8)
+		if strands == null:
+			return
+		_tex_cache["fios"] = strands
+	m.set_shader_parameter("tex_fios", _tex_cache["fios"])
+	m.set_shader_parameter("brow_layer", float(Parts.PARTS.get_meta("brow_layer")))
+	m.set_shader_parameter("lash_layer", float(Parts.PARTS.get_meta("lash_layer")))
 	m.set_shader_parameter("use_tex", true)
+
+
+## Junta os arquivos numerados de `pattern` num vetor de texturas com mipmaps.
+static func _texture_array(pattern: String, count: int, format := Image.FORMAT_RGBA8) -> Texture2DArray:
+	var images: Array[Image] = []
+	for k in count:
+		var path := pattern % k
+		if not ResourceLoader.exists(path):
+			return null
+		var img: Image = (load(path) as Texture2D).get_image()
+		if img == null or img.is_empty():
+			return null
+		if img.is_compressed():
+			img.decompress()
+		img.convert(format)
+		img.generate_mipmaps()
+		images.append(img)
+	var out := Texture2DArray.new()
+	if out.create_from_images(images) != OK:
+		return null
+	return out
 
 
 ## Material das peças por cima do corpo (roupa, cabelo, calçado): o mesmo shader, dupla face.
@@ -254,7 +294,6 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	for i in nv2:
 		coords[i] = Vector2(uvk[i] * H, -Vn[i].y)
 	ob.uv2s = coords
-	_skin_paint(ob, j, look, Vn)
 	_tight_layers(ob, j, look, fit_d, Vn)
 	# --- roupa: cascas na superfície vestida
 	var hidden := PackedByteArray()
@@ -310,19 +349,45 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 			Wear.belt(ow, j, Vc, Nc, float(bottom.get("cos", 1.85)), Color(0.07, 0.06, 0.055), look["coldre"])
 	# --- molde da cabeça e peças externas. Só a HM08 gera triângulos da pele.
 	var head := Head.build(ob, j, look, Cage.row(Cage.FAM_T, 0, 12.0), Vn, true)
-	Hair.build(ow, head, j, look, Vn)
+	# Cabelo: os cortes do acervo entram depois da pele, presos a ela. Os demais são do jogo.
+	var hair_piece := Parts.hair_for(look["hair_style"], look["textura"], (look["details"] as Vector4).x)
+	if hair_piece.is_empty():
+		Hair.build(ow, head, j, look, Vn)
 	_hat(ow, j, look)
 	_glasses(ow, j, look)
 	look["shoe"] = fit_d["shoe"]
 	for s: int in [1, -1]:
 		Foot.build(ob, ow, j, look, g, s, Cage.row(Cage.FAM_L, s, 8.0), true)
 	var joints := all_joints(j)
-	ob = HM08.build(ob, j, look, head, joints, hidden)
+	ob = HM08.build(ob, j, look, head, joints, hidden, ow)
+	var hh: float = j["head_h"]
+	var center := head_center(j)
+	# Dentes e língua, para a boca que abre ao falar.
+	Parts.add_solid(ob, "dentes", ob.verts, hh / 0.2244, Parts.M_TOOTH)
+	Parts.add_solid(ob, "lingua", ob.verts, hh / 0.2244, Parts.M_TOOTH)
+	if not hair_piece.is_empty():
+		var press := INF if look["hat"] == "" else center.y + 0.1 * hh
+		var grown := clampf(float(look["hair_growth_mm"]), 0.0, 85.0) * 0.001
+		Parts.add(ow, hair_piece["name"], ob.verts, H / 1.7, hh / 0.2244, look["hair"], center, hair_piece["volume"], press,
+				0.0, grown, hair_piece.get("hang", 0.0), hair_piece.get("fall", 0.0))
+		if hair_piece.get("bun", false) and look["hat"] == "":
+			Hair.bun(ow, head["q"], look["hair"], look["textura"], grown / hh)
 	ow.normals_from_tris()
-	var surfaces: Array = [{"arrays": ob.to_arrays(), "lods": {0.012 * H: ob.lod1, 0.03 * H: ob.lod2}, "wear": false}]
+	var surfaces: Array = [{"arrays": ob.to_arrays(), "lods": _lods(ob, H), "wear": false}]
 	if ow.verts.size() > 0:
-		surfaces.append({"arrays": ow.to_arrays(), "lods": {0.012 * H: ow.lod1, 0.03 * H: ow.lod2}, "wear": true})
+		surfaces.append({"arrays": ow.to_arrays(), "lods": _lods(ow, H), "wear": true})
 	return {"surfaces": surfaces, "j": j, "joints": joints, "face": head.get("face", {})}
+
+
+## Níveis de detalhe de uma superfície. O motor só aceita nível menor que a malha cheia e com
+## algum triângulo: pessoa sem roupa e sem cabelo fica só com os cílios, iguais em todos.
+static func _lods(o: MO, H: float) -> Dictionary:
+	var out := {}
+	if o.lod1.size() > 0 and o.lod1.size() < o.idx.size():
+		out[0.012 * H] = o.lod1
+	if o.lod2.size() > 0 and o.lod2.size() < o.idx.size():
+		out[0.03 * H] = o.lod2
+	return out
 
 
 static func instantiate(p: Dictionary) -> Node3D:
@@ -383,6 +448,13 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 		"lips": skin.darkened(0.25).lerp(Color(0.55, 0.2, 0.2), 0.3 + 0.25 * j["fem"]),
 		"eye_col": _c((j["f"] as Dictionary).get("olhos_cor", "#5a3a22")), "textura": j["textura"],
 	}
+	# Textura de pele: tom claro ou escuro, mulher ou homem (crianças usam a mais lisa),
+	# mistura com a pele idosa pela idade. Menores de idade levam a marca que tira o
+	# detalhe anatômico do tronco no shader.
+	var age: float = j["age"]
+	lk["brow"] = float(features.get("sobrancelha_grossa", 0.0)) + (0.3 if j["mdev"] > 0.5 else -0.15) - 0.5 * float(j["kid"])
+	lk["skin_layer"] = (2.0 if skin.get_luminance() < 0.44 else 0.0) + (0.0 if j["fem"] > 0.5 or age < 13.0 else 1.0)
+	lk["skin_mode"] = 1.0 + 0.99 * smoothstep(27.0, 74.0, age) + (2.0 if age < 18.0 else 0.0)
 	if p.has("desvio_nariz") or p.has("desvio_queixo") or p.has("desvio_boca"):
 		lk["assimetria"] = Vector3(p.get("desvio_nariz", 0.0), p.get("desvio_queixo", 0.0), p.get("desvio_boca", 0.0)).clampf(-1.0, 1.0)
 	if p.get("heterocromia", false):
@@ -470,43 +542,6 @@ static func _under_color(p: Dictionary) -> String:
 
 
 ## Tons da pele no corpo: umbigo, aréola (só adulto), joelho e cotovelo um pouco mais escuros.
-static func _skin_paint(o: MO, j: Dictionary, lk: Dictionary, V: PackedVector3Array) -> void:
-	var T := Cage.topo()
-	var fam: PackedFloat32Array = T["fam"]
-	var skin: Color = lk["skin"]
-	var navel := skin.darkened(0.3)
-	var adult: bool = float(j["age"]) >= 18.0
-	var areola := skin.darkened(0.22).lerp(Color(0.5, 0.25, 0.22), 0.35)
-	var joint := skin.darkened(0.1).lerp(Color(0.6, 0.35, 0.3), 0.06)
-	for i: int in (T["v_torso"] as PackedInt32Array):
-		var m := fam[i * 9]
-		if m < 0.5:
-			continue
-		var s := fam[i * 9 + 1]
-		var a := absf(fam[i * 9 + 2])
-		var nv := exp(-pow((s - 2.96) / 0.09, 2.0) - pow(a / 0.07, 2.0))
-		if nv > 0.01:
-			o.cols[i] = skin.lerp(navel, nv * m)
-		elif adult and s > 5.3 and s < 6.7 and a < 0.8:
-			var ar := exp(-pow((s - 5.95) / 0.13, 2.0) - pow((a - 0.44) / 0.085, 2.0))
-			if ar > 0.01:
-				o.cols[i] = skin.lerp(areola, minf(ar * 1.3, 1.0))
-	for i: int in (T["v_arm"] as PackedInt32Array):
-		if fam[i * 9 + 3] < 0.5:
-			continue
-		var s := fam[i * 9 + 4]
-		var w := exp(-pow((s - 5.0) / 0.5, 2.0)) * maxf(-cos(fam[i * 9 + 5]), 0.0)
-		if w > 0.02:
-			o.cols[i] = skin.lerp(joint, w)
-	for i: int in (T["v_leg"] as PackedInt32Array):
-		if fam[i * 9 + 6] < 0.5:
-			continue
-		var s := fam[i * 9 + 7]
-		var w := exp(-pow((s - 4.0) / 0.45, 2.0)) * maxf(cos(fam[i * 9 + 8]), 0.0)
-		if w > 0.02:
-			o.cols[i] = skin.lerp(joint, w)
-
-
 ## Peças justas pintadas na pele (roupa de baixo, banho): cor e distância até a borda em CUSTOM0
 ## (parte de cima) e CUSTOM1 (parte de baixo); o shader corta a borda por pixel.
 static func _tight_layers(o: MO, j: Dictionary, lk: Dictionary, od: Dictionary, V: PackedVector3Array) -> void:

@@ -75,6 +75,8 @@ por trecho no shader do jogo. As fontes seguem a licença OFL.
 | Fontes Barlow / Barlow Condensed | Google Fonts | OFL (`assets/fonts/OFL.txt`) |
 | Malha `assets/characters/hm08.tres` e perfis `assets/characters/makehuman.tres` | [MakeHuman HM08, base.obj](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj) e [24 alvos de idade e sexo](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails) | [CC0 1.0](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.ASSETS.md), Data Collection AB, Joel Palmius, Jonas Hauquier |
 | Pesos da malha HM08 | [default_weights.mhw do MakeHuman](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/rigs/default_weights.mhw) | CC0, Data Collection AB, Joel Palmius, Jonas Hauquier |
+| Pele dos moradores, `assets/textures/gente/pele/` (8 camadas: jovem e idoso, pele clara e escura, mulher e homem) | Pacote oficial `makehuman_system_assets_cc0.zip` do MakeHuman Community (files.makehumancommunity.org), SHA-256 `b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107`: peles `young_` e `old_` `caucasian` e `african`, `female` e `male` | CC0 1.0 (declarada no cabeçalho de cada arquivo do pacote), Data Collection AB, Joel Palmius, Jonas Hauquier |
+| Cabelos em mechas, dentes e língua, `assets/characters/hm08_pecas.tres` e `assets/textures/gente/fios/` | Mesmo pacote: cabelos `afro01`, `bob01`, `bob02`, `braid01`, `long01`, `ponytail01` e `short01` a `short04`; sobrancelhas `eyebrow001`, `005`, `009` e `012`; `teeth_base`; `tongue01` | CC0 1.0, Data Collection AB, Joel Palmius, Jonas Hauquier |
 
 
 ### Personagens e retratos
@@ -87,7 +89,7 @@ arestas, antes da remoção das faces ocultas pelas roupas e pelo calçado fecha
 
 A adaptação leva a pose de referência do MakeHuman aos 60 ossos do jogo e transfere os
 pesos do molde de roupa para que as peças acompanhem a pele. As falanges usam os pesos
-do MakeHuman. Os globos oculares, as bordas das pálpebras, o cabelo, os acessórios, o
+do MakeHuman. Os globos oculares, as bordas das pálpebras, os acessórios, o
 guarda-roupa, as animações e os materiais PBR são do jogo. A malha do corpo, inclusive
 rosto, mãos e pés, mantém a topologia HM08 nas diferentes idades. O molde de controle
 fica fora da cena e interpola os volumes por idade, sexo e genes.
@@ -104,6 +106,29 @@ godot --headless --path . -- --tool=check_makehuman --molde=/tmp/molde.json
 python3 tools/content/makehuman_mesh.py /tmp/molde.json /tmp/mh assets/characters/hm08.tres
 godot --headless --path . -- --tool=check_makehuman
 ```
+
+A pele, o cabelo, as sobrancelhas, os dentes e a língua vêm do pacote de sistema do
+MakeHuman (tabela acima), aberto em `/tmp/mh/pacote`. A pele entra como textura de detalhe:
+cada camada é a textura do acervo dividida pelo tom médio do tronco, então a cor continua
+sendo a da ficha de cada morador e a textura só acrescenta poros, lábios, dobras e rugas. O
+rosto usa a ilha da cabeça na resolução original; o corpo, o atlas inteiro em 1024. O
+conversor apaga o cabelo pintado no couro cabeludo e a região íntima; em menores de 18 anos
+o shader ainda deixa o tronco liso, só com a cor da pessoa. Cada cabelo é preso de novo à
+pele HM08 do jogo e acompanha a cabeça, a idade e o crescimento do fio de cada pessoa; a
+textura dele guarda só luminância e recorte, e a cor é a do cabelo do morador. As
+sobrancelhas são desenhos aplicados na pele pelo shader do rosto. Os cílios são desenhados
+pelo próprio conversor. Para a boca abrir ao falar, `makehuman_mesh.py` separa os pesos do
+lábio de cima e do de baixo pela costura entre o rosto e o interior da boca.
+
+```bash
+godot --headless --path . -- --tool=check_makehuman --pele=/tmp/pele.json
+python3 tools/content/makehuman_pele.py /tmp/pele.json /tmp/mh /tmp/mh/pacote/skins
+python3 tools/content/makehuman_pecas.py /tmp/pele.json /tmp/mh /tmp/mh/pacote
+godot --headless --path . --import
+```
+
+Esses dois conversores pedem também Pillow. Rode `makehuman_mesh.py` antes deles sempre
+que a malha mudar, porque as peças são presas à pele pronta.
 
 Os 192 retratos são ilustrações originais geradas com `tools/content/retratos.cjs`
 a partir de `data/personagens.json`. As quatro expressões usam os mesmos atributos de

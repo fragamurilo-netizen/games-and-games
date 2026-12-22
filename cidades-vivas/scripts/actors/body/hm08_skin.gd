@@ -5,10 +5,13 @@ extends RefCounted
 const MO = preload("res://scripts/actors/body/mesh_out.gd")
 const Head = preload("res://scripts/actors/body/head_mesh.gd")
 const SKIN := preload("res://assets/characters/hm08.tres")
-const SIZE := 13380
+## Vértices do OBJ; depois deles vêm as cópias das costuras da textura.
+const BASE := 13380
+static var SIZE: int = (SKIN.get_meta("parts") as PackedByteArray).size()
 const HEAD := 1
 const HAND := 2
 const FOOT := 3
+const CAVITY := Color(0.2, 0.065, 0.06)
 
 
 static func _indices(level: int, hide: PackedByteArray, shoes: bool) -> PackedInt32Array:
@@ -32,7 +35,8 @@ static func _indices(level: int, hide: PackedByteArray, shoes: bool) -> PackedIn
 	return t
 
 
-static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, joints: Array, hidden: PackedByteArray) -> MO:
+## `wear` recebe os cílios (fios com transparência, na superfície de dupla face).
+static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, joints: Array, hidden: PackedByteArray, wear: MO = null) -> MO:
 	var o := MO.new()
 	var ids: PackedInt32Array = SKIN.get_meta("ids")
 	var mix: PackedVector3Array = SKIN.get_meta("mix")
@@ -71,6 +75,14 @@ static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, join
 	top.resize(SIZE * 4)
 	top.fill(-1.0)
 	var bottom := top.duplicate()
+	# Textura de pele: a camada vem do tom e do sexo, a mistura com a pele idosa vem da idade.
+	var atlas: PackedByteArray = SKIN.get_meta("atlas")
+	var skin_uv: PackedVector2Array = SKIN.get_meta("uv")
+	var shade: PackedFloat32Array = SKIN.get_meta("shade")
+	var layer: float = lk.get("skin_layer", 0.0)
+	var mode: float = lk.get("skin_mode", 1.0)
+	var tex := PackedFloat32Array()
+	tex.resize(SIZE * 4)
 	var src_uv := src.uvs
 	var src_uv2 := src.uv2s
 	var src_colors := src.cols
@@ -86,6 +98,15 @@ static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, join
 		p += rest[i] * (head_scale if part == HEAD else scale)
 		positions[i] = p
 		var k := i * 4
+		tex[k] = skin_uv[i].x
+		tex[k + 1] = skin_uv[i].y
+		tex[k + 2] = layer + 4.0 * atlas[i]
+		tex[k + 3] = mode
+		if atlas[i] == 2:
+			# Interior da boca e fundo das órbitas: carne escura, sem textura nem pintura do rosto.
+			tex[k + 3] = 0.0
+			colors[i] = CAVITY
+			continue
 		if part == HEAD:
 			var local := (p - origin) / hh
 			# A superfície da pálpebra precisa ficar por cima da córnea do jogo.
@@ -105,6 +126,8 @@ static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, join
 					asymmetry.z * 0.014 * mouth * clampf(local.x * 10.0, -1.0, 1.0), 0)
 				positions[i] += shift * hh * front
 			uv[i] = Vector2(10, 0) if local.y > 0.04 else Vector2.ZERO
+			# Face interna dos lábios: o alfa da cor leva a sombra de dentro da boca ao shader.
+			colors[i].a = 1.0 - shade[i]
 			uv2[i] = Vector2(atan2(local.x, local.z) * 0.3 * hh, -p.y)
 			top[k] = local.x
 			top[k + 1] = local.y
@@ -137,6 +160,7 @@ static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, join
 	o.uv2s = uv2
 	o.lay_top = top
 	o.lay_bot = bottom
+	o.tex = tex
 	o.idx = _indices(0, hide, shoes)
 	o.lod1 = _indices(1, hide, shoes)
 	o.lod2 = _indices(2, hide, shoes)
@@ -145,6 +169,17 @@ static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, join
 		if s == -1 and lk.has("olho_direito"):
 			eye_look = lk.duplicate()
 			eye_look.eye_col = lk.olho_direito
-		Head._eye(o, q, j, eye_look, s)
+		Head._eye(o, q, j, eye_look, s, wear)
 	o.normals_from_tris()
+	# As cópias das costuras da textura dividem a normal com o vértice original.
+	var dup: PackedInt32Array = SKIN.get_meta("dup")
+	var normals := o.norms
+	var total := normals.slice(0, BASE)
+	for k in dup.size():
+		total[dup[k]] += normals[BASE + k]
+	for k in dup.size():
+		var n := total[dup[k]].normalized()
+		normals[dup[k]] = n
+		normals[BASE + k] = n
+	o.norms = normals
 	return o

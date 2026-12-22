@@ -3,7 +3,15 @@
 Checklist vivo do GDD, por marco (cap. 8.2) e por sistema. **Atualizado a cada entrega**:
 quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda não completo.
 
-Última atualização em 20/12/2026.
+Última atualização em 21/12/2026.
+
+## Personagens: pele, cabelo e boca · branch `claude/project-thread-s5owp6`
+
+- [x] Pele com textura de verdade (poros, lábios, dobras, rugas de idade) em pele clara e escura, sem mudar a cor da ficha de cada morador.
+- [x] Cabelos em mechas no lugar do volume liso: curto, topete, chanel, médio, longo, rabo, coque, tranças e crespo. Crescem com o tempo e assentam debaixo do chapéu.
+- [x] Sobrancelha em fios, cílios, branco do olho neutro e anel na íris.
+- [x] A boca abre ao falar, com dentes e língua.
+- [~] Falta: sorriso que mostra os dentes, rosto de criança próprio, barba em fios, balanço do cabelo, terno e gravata.
 
 ## Fauna, vegetação, trânsito e surfe · PR #245
 
