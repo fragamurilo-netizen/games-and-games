@@ -592,3 +592,71 @@ static func diamond(w: Node3D, o: Dictionary, sky := "dia") -> void:
 	w.add_child(city)
 	Stage.skyline(city, Vector3.ZERO, 360.0, 34, 5)
 	Stage.hills(w, 640, 80)
+
+
+## Campo oval de críquete: centro em (cx, 0), corda no raio R, faixa de jogo de x = 0 a x = pl.
+static func cricket(w: Node3D, cx: float, R: float, pl: float, sky := "dia") -> void:
+	Stage.sky(w, sky, -58.0)
+	Stage.ground(w, "mato", Vector2(1400, 1400), Vector3(cx, -0.06, 0))
+	var disc := func(r: float, n := 72) -> PackedVector2Array:
+		var o := PackedVector2Array()
+		for i in n:
+			o.append(Vector2(cx + cos(TAU * i / n) * r, sin(TAU * i / n) * r))
+		return o
+	Stage.patch(w, "grama", disc.call(R + 9.0), 0.0, {"col": Color("#416f2f"), "col2": Color("#4c7d37")})
+	Stage.patch(w, "grama", disc.call(27.4), 0.006, {"col": Color("#497a35"), "col2": Color("#54883e")})
+	# faixas de terra batida: a do jogo no meio e as vizinhas mais verdes
+	for i: int in [-2, -1, 1, 2]:
+		var z := i * 3.6
+		Stage.patch(w, "grama", PackedVector2Array([Vector2(-2.2, z - 1.6), Vector2(pl + 2.2, z - 1.6), Vector2(pl + 2.2, z + 1.6), Vector2(-2.2, z + 1.6)]), 0.010, {"col": Color("#6d8748"), "col2": Color("#6d8748")})
+	Stage.patch(w, "terra", PackedVector2Array([Vector2(-2.4, -1.52), Vector2(pl + 2.4, -1.52), Vector2(pl + 2.4, 1.52), Vector2(-2.4, 1.52)]), 0.014, {"col": Color("#c4ab7c"), "col2": Color("#b89d6c"), "rel_m": 1.6, "rel_k": 0.14, "rel_a": 0.12})
+	# linhas: boleio (nas estacas), popping (1,22 m à frente) e as de retorno
+	var L: Array = []
+	for e in 2:
+		var x := pl * e
+		var s := 1.0 if e == 0 else -1.0
+		L.append(["l", x, -1.32, x, 1.32])
+		L.append(["l", x + s * 1.22, -1.83, x + s * 1.22, 1.83])
+		for k: float in [-1.0, 1.0]:
+			L.append(["l", x + s * 1.22, k * 1.32, x - s * 1.22, k * 1.32])
+			L.append(["l", x, k * 0.89, x + s * 1.22, k * 0.89])
+	Stage.lines(w, L, 0.05, Color(0.97, 0.97, 0.95), 0.020)
+	# círculo interno de discos brancos e corda do limite
+	var dots: Array = []
+	for i in 36:
+		dots.append(["d", cx + cos(TAU * i / 36) * 27.4, sin(TAU * i / 36) * 27.4, 0.18])
+	Stage.lines(w, dots, 0.05, Color.WHITE, 0.022)
+	var b := Build.new()
+	for i in 72:
+		var a0 := TAU * i / 72
+		var a1 := TAU * (i + 1) / 72
+		b.color(Color("#f4f4f0") if i % 6 != 0 else Stage.CORAL, 0.7)
+		b.tube([Vector3(cx + cos(a0) * R, 0.09, sin(a0) * R), Vector3(cx + cos(a1) * R, 0.09, sin(a1) * R)], 0.10, 6)
+	# telas de fundo escuras atrás dos dois lados: a bola branca aparece melhor
+	for s: float in [-1.0, 1.0]:
+		var x := cx + s * (R + 5.2)
+		b.color(Color("#12161f"), 0.95)
+		b.box(Vector3(x, 3.2, 0), Vector3(0.3, 5.6, 15.0))
+		b.color(Color("#8c93a2"), 0.4)
+		for k in 4:
+			b.box(Vector3(x + s * 0.5, 0.25, (k - 1.5) * 4.4), Vector3(1.4, 0.5, 0.2))
+	w.add_child(b.node(null, true))
+	var N := 24
+	for i in N:
+		var a0 := TAU * i / N
+		var a1 := TAU * (i + 1) / N
+		if absf(sin((a0 + a1) * 0.5)) < 0.16:
+			continue
+		var q := func(a: float) -> Vector3: return Vector3(cx + cos(a) * (R + 6.4), 0, sin(a) * (R + 6.4))
+		Stage.boards(w, q.call(a1), q.call(a0), 0.95, i)
+	var c := Node3D.new()
+	c.position = Vector3(cx, 0, 0)
+	w.add_child(c)
+	Stage.bowl(c, 1.0, R + 9.5, 16, {"base": 1.6, "segs": 14, "roof": false})
+	_scoreboard(w, Vector3(cx + R + 30, 17, 42), -90.0 - 25.0)
+	Stage.hills(w)
+	var city := Node3D.new()
+	city.position = Vector3(430, 0, 90)
+	city.rotation.y = PI / 2
+	w.add_child(city)
+	Stage.skyline(city, Vector3.ZERO, 380.0, 34, 9)

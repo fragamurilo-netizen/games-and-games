@@ -124,37 +124,51 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 		"bone":
 			# boné de tecido: copa justa, aba curva e botão
 			b.color(c, 0.9)
+			o += Vector3(0, -r * 0.26, -r * 0.16)
+			r *= 1.08
 			var pc: Array = []
 			for i in 9:
-				var t := deg_to_rad(lerpf(2, 90, i / 8.0))
-				pc.append([cos(t) * r * 1.07, sin(t) * r * 1.02])
-			b.lathe(o + Vector3(0, r * 0.12, 0), pc, 24, Vector3(0.86, 0.90, 1.08))
+				var t := deg_to_rad(lerpf(-6, 90, i / 8.0))
+				pc.append([cos(t) * r * 1.16, sin(t) * r * 1.12])
+			b.at(Transform3D(Basis(Vector3.RIGHT, -0.04), o + Vector3(0, r * 0.08, 0)))
+			b.lathe(Vector3.ZERO, pc, 24, Vector3(0.94, 0.99, 1.20))
+			b.at(Transform3D.IDENTITY)
 			b.color(c.darkened(0.3), 0.9)
-			b.ball(o + Vector3(0, r * 1.05, 0), r * 0.07, 8)
+			b.ball(o + Vector3(0, r * 1.13, -r * 0.16), r * 0.07, 8)
 			for i in 9:
 				var x := (i - 4) / 4.0
-				var z1 := r * (1.12 + 0.62 * sqrt(maxf(0.0, 1.0 - x * x * 0.92)))
-				b.tube([o + Vector3(x * r * 0.74, r * (0.16 - 0.10 * x * x), r * (0.60 + 0.40 * sqrt(1.0 - x * x * 0.8))), o + Vector3(x * r * 0.72, r * (0.08 - 0.12 * x * x), z1)], r * 0.10, 6)
+				var z1 := r * (1.36 + 0.62 * sqrt(maxf(0.0, 1.0 - x * x * 0.92)))
+				b.tube([o + Vector3(x * r * 0.74, r * (0.06 - 0.08 * x * x), r * (0.92 + 0.44 * sqrt(1.0 - x * x * 0.8))), o + Vector3(x * r * 0.72, r * (-0.04 - 0.12 * x * x), z1)], r * 0.13, 6)
 		"bike", "skate", "hipismo", "beisebol", "cricket":
 			b.color(c, 0.35)
-			var sc := Vector3(0.86, 0.92, 1.12) if kind != "skate" else Vector3(0.92, 0.98, 1.06)
+			var sc := Vector3(0.93, 0.98, 1.20) if kind != "skate" else Vector3(0.92, 0.99, 1.12)
+			# o crânio fica atrás do eixo da cabeça: casco centrado nele e folgado para o cabelo caber
+			o += Vector3(0, -r * 0.20, -r * 0.20)
+			r *= 1.08
 			var prof: Array = []
-			for i in 9:
-				var t := deg_to_rad(lerpf(-8 if kind == "bike" else -20, 90, i / 8.0))
-				prof.append([cos(t) * r * 1.13, sin(t) * r * 1.13])
-			b.lathe(o, prof, 22, sc)
+			for i in 11:
+				var t := deg_to_rad(lerpf(-4 if kind == "bike" else -24, 90, i / 10.0))
+				prof.append([cos(t) * r * 1.22, sin(t) * r * 1.22])
+			# borda sobe na testa e desce na nuca
+			b.at(Transform3D(Basis(Vector3.RIGHT, -0.05), o))
+			b.lathe(Vector3.ZERO, prof, 26, sc)
+			b.at(Transform3D.IDENTITY)
 			if kind == "bike":
 				b.color(c.darkened(0.75), 0.6)
 				for k: float in [-0.55, 0.0, 0.55]:
 					b.box(o + Vector3(k * r * 0.75, r * (0.98 - absf(k) * 0.42), 0.0), Vector3(r * 0.16, r * 0.1, r * 1.3), Basis(Vector3.FORWARD, k * 0.9))
 			if kind in ["hipismo", "beisebol", "cricket"]:
 				b.color(c.darkened(0.25), 0.45)
-				b.box(o + Vector3(0, -r * 0.18, r * 1.42), Vector3(r * 1.25, r * 0.09, r * 0.62), Basis(Vector3.RIGHT, 0.2))
+				b.box(o + Vector3(0, -r * 0.30, r * 1.58), Vector3(r * 1.25, r * 0.09, r * 0.62), Basis(Vector3.RIGHT, 0.2))
 			if kind == "cricket":
 				b.color(Color("#c8ccd4"), 0.3)
 				for k in 5:
-					var y := -r * (0.45 + k * 0.22)
-					b.tube([o + Vector3(-r * 0.95, y, r * 0.55), o + Vector3(-r * 0.5, y, r * 1.4), o + Vector3(r * 0.5, y, r * 1.4), o + Vector3(r * 0.95, y, r * 0.55)], 0.004, 5)
+					var y := -r * (0.62 + k * 0.24)
+					b.tube([o + Vector3(-r * 1.0, y, r * 0.5), o + Vector3(-r * 0.6, y, r * 1.6), o + Vector3(r * 0.6, y, r * 1.6), o + Vector3(r * 1.0, y, r * 0.5)], 0.004, 5)
+				# protetores de orelha
+				b.color(c, 0.35)
+				for k: float in [-1.0, 1.0]:
+					b.ball(o + Vector3(k * r * 0.98, -r * 0.62, r * 0.10), r * 0.52, 12, Vector3(0.22, 0.85, 0.85))
 		"integral":
 			b.color(c, 0.3)
 			var pr: Array = []

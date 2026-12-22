@@ -215,7 +215,7 @@ static func build(spec: Dictionary) -> Dictionary:
 	var hair := str(spec.get("cabelo", "curto2"))
 	var hc: Color = _c(spec.get("cabelo_cor", "#1a120d"))
 	if HAIRS.has(hair) and MhBase._cards.has(HAIRS[hair]):
-		surf.append(_proxy(P, J, MhBase._cards[HAIRS[hair]], hc, [], true, "cartao_" + str(HAIRS[hair])))
+		surf.append(_proxy(P, J, MhBase._cards[HAIRS[hair]], hc, [], true, "cartao_" + str(HAIRS[hair]), float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
 	var bc := hc.darkened(0.15).lerp(_c(spec.get("pele", "#c98")), 0.12)
 	var brow := "sobrancelha_fina" if fem > 0.5 else "sobrancelha"
 	surf.append(_proxy(P, J, MhBase._cards[brow], bc, [], true, "cartao_" + brow))
@@ -451,7 +451,7 @@ static func _eyes(P: PackedVector3Array, _J: Dictionary) -> Dictionary:
 
 
 ## Peça presa à malha (cabelo, sobrancelha, tênis), no formato .mhclo.
-static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: Color, parts: Array, round_n: bool, mat: String) -> Dictionary:
+static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: Color, parts: Array, round_n: bool, mat: String, casco := 0.0) -> Dictionary:
 	var pk := _packed(cd)
 	var refs_i: PackedInt32Array = pk["ri"]
 	var refs_w: PackedFloat32Array = pk["rw"]
@@ -471,6 +471,17 @@ static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: 
 	var pv: PackedInt32Array = pk["pv"]
 	var tri: PackedInt32Array = pk["tri"]
 	var part_of: PackedInt32Array = pk["parte"]
+	if casco > 0.0:
+		# capacete ou boné: o cabelo que passaria do casco (medidas de Gear.helmet) é achatado para dentro
+		var hd: Vector3 = J["head"]
+		var r := (casco - hd.y) * 0.48
+		var o := hd + Vector3(0, r * 1.09, 0.012 - r * 0.20)
+		var e := Vector3(1.10, 1.12, 1.34) * r
+		for i in nv:
+			var d := vp[i] - o
+			var u := (d / e).length()
+			if u > 1.0 and d.y > -r * 0.20 and part_ok(pk, i):
+				vp[i] = o + d / u
 	var center: Vector3 = (J["head"] as Vector3) + Vector3(0, 0.03, 0)
 	var n := pv.size()
 	var nrm := PackedVector3Array()
@@ -516,6 +527,11 @@ static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: 
 	a[Mesh.ARRAY_COLOR] = col
 	a[Mesh.ARRAY_CUSTOM0] = cu
 	return {"arrays": a, "lods": _lod(mat, a) if not "sobrancelha" in mat else {}, "mat": mat, "fmt": Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT}
+
+
+## Falso para mechas com volume próprio (coque e trança saem por baixo do casco).
+static func part_ok(pk: Dictionary, i: int) -> bool:
+	return (pk["parte"] as PackedInt32Array)[i] != 9
 
 
 static func _packed(cd: Dictionary) -> Dictionary:

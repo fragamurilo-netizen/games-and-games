@@ -180,11 +180,13 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 				sp["folga_baixo"] = 0.9
 			k.merge({"top_sleeve": -1.0, "top_hem": 0.02 if not fem else 0.12, "elastico": 1.0, "top_pattern": pat, "bot_waist": 0.3, "bot_leg": 0.5 if not fem else 0.9, "bot_col": c if c.get_luminance() < 0.8 else a.darkened(0.3), "code": code(cod, 2)}, true)
 		"beisebol":
-			if str((p.get("spec", {}) as Dictionary).get("cabelo", "")) == "afro":
+			if str((p.get("spec", {}) as Dictionary).get("cabelo", "")) in ["afro", "topete", "baguncado"]:
 				sp["cabelo"] = "curto1"        # não cabe debaixo do boné nem do capacete
 			sp.merge({"folga_cima": 1.1, "folga_baixo": 0.9}, true)
 			k.merge({"top_sleeve": 0.45, "top_hem": -0.2, "top_pattern": 0, "bot_leg": 0.8, "bot_col": Color("#f0f0ee"), "bot_pattern": 20, "sock": 0.6, "sock_col": a, "belt": 1.0, "belt_col": Color("#15151a"), "number": number(p["num"], 2)}, true)
 		"cricket":
+			if str((p.get("spec", {}) as Dictionary).get("cabelo", "")) in ["afro", "topete", "baguncado"]:
+				sp["cabelo"] = "curto1"
 			sp.merge({"folga_cima": 1.0, "folga_baixo": 1.1}, true)
 			k.merge({"top_sleeve": 0.4, "top_hem": 0.0, "tela": 1.0, "top_pattern": pat, "bot_leg": 0.95, "bot_col": a, "number": number(p["num"], 2)}, true)
 		"arbitro":
@@ -192,6 +194,8 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			k.merge({"top_sleeve": 0.34, "top_hem": 0.0, "top_col": Color("#17c3b2"), "top_pattern": 0, "bot_leg": 0.95, "bot_col": Color("#0b1437"), "code": code("", 0)}, true)
 		_:
 			push_error("uniforme desconhecido: " + kind)
+	if kind in ["beisebol", "cricket", "ciclismo", "vela", "hipismo"]:
+		sp["casco"] = true
 	# medidas da roupa para o molde: barra, manga, perna e faixa na cintura
 	if float(sp.get("folga_cima", 0.0)) > 0.0:
 		sp["barra"] = k["top_hem"]

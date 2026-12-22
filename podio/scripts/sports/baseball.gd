@@ -1140,12 +1140,12 @@ func _hud(h: Hud) -> void:
 				s += "  ·  {%s} %s" % [BTN[i], str(PT[i][0]).to_lower()]
 			h.hint(s)
 		elif st == "gesto":
-			h.ring((wind_rel - wind) / 0.55, absf(wind - wind_rel) < 0.09, "a", "SOLTE", Vector2(h.W * 0.5, h.H - 190))
+			h.ring(1.0 - (wind_rel - wind) / 0.55, absf(wind - wind_rel) < 0.09, "a", "SOLTE", Vector2(h.W * 0.5, h.H - 190))
 			h.hint("{a} no instante da soltura")
 		elif st == "vivo" and holder == null and thr.is_empty() and pend.is_empty() and not take.is_empty():
 			var m: Mover = take["m"]
 			var c := spt(m.p + Vector3(0, 2.4, 0))
-			h.ring((float(take["t"]) - lt) / 0.6, absf(float(take["t"]) - lt) < 0.15, "a", "", c)
+			h.ring(1.0 - (float(take["t"]) - lt) / 0.6, absf(float(take["t"]) - lt) < 0.15, "a", "", c)
 			h.hint("{a} pega na hora certa  ·  segure {right} 1ª  {up} 2ª  {left} 3ª  {down} casa para escolher o arremesso")
 	if st == "morta" and last_msg in ["bola", "k", "bb"] and pit.has("kmh"):
 		var c := spt(ball_at(float(pit["F"])))
