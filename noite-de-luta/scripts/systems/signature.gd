@@ -183,21 +183,6 @@ const GENRES := {
 	"eur": ["metal", "rock", "eletrônica", "hip-hop", "punk"],
 	"*": ["rock", "hip-hop", "eletrônica", "metal"],
 }
-## Palavras do título (com o gênero, para o artigo e o adjetivo concordarem) e as formas do título.
-const SONG_WORDS := {"Noite": "f", "Tempestade": "f", "Ferro": "m", "Fogo": "m", "Trovão": "m", "Rua": "f", "Guerra": "f",
-	"Coração": "m", "Leão": "m", "Lobo": "m", "Correnteza": "f", "Madrugada": "f", "Estrada": "f", "Montanha": "f", "Ouro": "m",
-	"Raio": "m", "Sombra": "f", "Gelo": "m", "Pedra": "f", "Vento": "m", "Asfalto": "m", "Quebrada": "f", "Fé": "f", "Glória": "f"}
-const SONG_FORMS := ["{1} de {2}", "Sem {1}", "Dono {d} {1}", "{1} Brav{o}", "Filho {d} {1}", "{1} e {2}", "{U} Últim{o} {1}",
-	"Pé {n} {1}", "{1} Alt{o}", "Hino {d} {1}", "Rei {d} {1}", "{1} Sem Fim"]
-const ARTIST_PRE := ["MC", "DJ", "Os", "Banda", "Grupo", "Trio", "Coletivo", "Bonde"]
-const ARTIST_WORDS := {"MC": ["Faísca", "Trovão", "Brasa", "Zé Ventania", "Pimenta", "Navalha", "Cometa"],
-	"DJ": ["Malandro", "Turbina", "Eclipse", "Satélite", "Vulcão"],
-	"Os": ["Inquietos", "Barulhentos", "Sem Freio", "Invisíveis", "Insones", "Teimosos"],
-	"Banda": ["Ferrugem", "Asfalto Quente", "Cão Bravo", "Nove Vidas", "Concreto"],
-	"Grupo": ["Raiz de Aço", "Tambor Novo", "Fim de Tarde"],
-	"Trio": ["Martelo", "Sangue Bom", "Pé de Vento"],
-	"Coletivo": ["Norte", "Oitava Rua", "Ponto Cego"],
-	"Bonde": ["do Tatame", "da Madrugada", "do Leão"]}
 
 
 static func _rng(f: Fighter, salt: String) -> RandomNumberGenerator:
@@ -242,7 +227,7 @@ static func _faith(f: Fighter) -> String:
 	return ""
 
 
-## Tudo o que é dele na noite da luta: {song, artist, genre, entrance, ritual, voice, phrase}.
+## Tudo o que é dele na noite da luta: {song, artist, music, genre, entrance, ritual, voice, phrase}.
 static func night(f: Fighter) -> Dictionary:
 	var r := _rng(f, "noite")
 	var land := _land(f)
@@ -252,21 +237,14 @@ static func night(f: Fighter) -> Dictionary:
 		genre = "gospel" if _faith(f) == "cruz" else "instrumental"
 	elif Persona.has(f, "frio") and r.randf() < 0.3:
 		genre = "instrumental"
-	# Título: uma forma com uma ou duas palavras (o artigo e o adjetivo concordam com a primeira).
-	var form := String(SONG_FORMS[r.randi() % SONG_FORMS.size()])
-	var words: Array = SONG_WORDS.keys()
-	var w1 := String(words[r.randi() % words.size()])
-	var w2 := String(words[r.randi() % words.size()])
-	if w2 == w1:
-		w2 = String(words[(words.find(w1) + 7) % words.size()])
-	var fem := String(SONG_WORDS[w1]) == "f"
-	var title := form.replace("{1}", w1).replace("{2}", w2).replace("{d}", "da" if fem else "do").replace("{o}", "a" if fem else "o") \
-		.replace("{U}", "A" if fem else "O").replace("{n}", "na" if fem else "no")
-	var pre := String(ARTIST_PRE[r.randi() % ARTIST_PRE.size()])
-	if pre in ["MC", "Bonde"] and land != "BRA":
-		pre = ["DJ", "Os", "Banda", "Grupo", "Trio", "Coletivo"][r.randi() % 6]
-	var aw: Array = ARTIST_WORDS[pre]
-	var artist := "%s %s" % [pre, String(aw[r.randi() % aw.size()])]
+	# Os sorteios do título inventado de antes continuam aqui, sem uso: tirá-los mudaria a entrada,
+	# o ritual e a voz de todo mundo nas carreiras em andamento.
+	for i in 3:
+		r.randi()
+	if r.randi() % 8 in [0, 7] and land != "BRA":
+		r.randi()
+	r.randi()
+	var music := EntranceMusic.pick(f, genre)
 	# Entrada: a personalidade decide; o resto é sorte (sempre a mesma).
 	var ent: String = ["concentrado", "concentrado", "bandeira", "intimidador", "agitado", "festa", "capuz", "oracao"][r.randi() % 8]
 	if Persona.has(f, "showman") or Persona.has(f, "festeiro"):
@@ -332,7 +310,7 @@ static func night(f: Fighter) -> Dictionary:
 			patterns.append_array(["esquiva", "esquiva"])
 		ent = patterns[variety.randi() % patterns.size()]
 	var pl: Array = PHRASES[voice]
-	return {"song": title, "artist": artist, "genre": genre, "entrance": ent, "ritual": rit, "voice": voice,
+	return {"song": music.get("song", ""), "artist": music.get("artist", ""), "music": music, "genre": genre, "entrance": ent, "ritual": rit, "voice": voice,
 		"phrase": String(pl[r.randi() % pl.size()])}
 
 

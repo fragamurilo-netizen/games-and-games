@@ -52,6 +52,23 @@ func _initialize() -> void:
 		var rect := Rect2(6, 6 + (i / 6 + (1 if n != "wings" else 0) * 0) * (px + 6), px * 6 + 30, px * 0.6)
 		rect.position.y = 6 + 4 * (px + 6) + ["wings", "eagle", "blackletter"].find(n) * (px * 0.6 + 6)
 		sh.cells.append({"r": rect, "h": px * 0.25, "name": n, "items": InkArt.motif({"z": "chest", "m": n, "sd": 5, "asp": 6.0})})
+	if "--murais" in OS.get_cmdline_user_args():
+		# 3.64: as peças fechadas em cada lugar do corpo, com várias sementes.
+		sh.cells.clear()
+		i = 0
+		for row: Array in [["sleeve", 0.5], ["forearm", 0.45], ["pec", 1.0], ["chest", 2.3]]:
+			for k in 6:
+				var w := 290.0 if row[0] != "chest" else 590.0
+				if row[0] == "chest" and k >= 3:
+					continue
+				var rect := Rect2(6 + k * (w + 6), 6 + i * 300, w, 294)
+				sh.cells.append({"r": rect, "h": 132.0, "name": "%s %d" % [row[0], k],
+					"items": InkArt.motif({"z": row[0], "m": "muralc" if k % 3 == 2 else "mural", "sd": 31 + k * 7 + i, "asp": row[1], "col": true})})
+			i += 1
+		i = 0
+		for n: String in ["portrait", "virgin", "band", "tribal"]:
+			sh.cells.append({"r": Rect2(6 + i * 296, 1206, 290, 290), "h": 125.0, "name": n, "items": InkArt.motif({"z": "pec", "m": n, "sd": 4, "asp": 1.0})})
+			i += 1
 	root.add_child(sh)
 	await process_frame
 	await process_frame
