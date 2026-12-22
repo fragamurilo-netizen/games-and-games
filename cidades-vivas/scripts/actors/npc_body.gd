@@ -356,6 +356,28 @@ func _face(p: Person, pose: String, delta: float) -> void:
 	anim.talking = talking
 
 
+## Saindo do lugar de quem dirige porque alguém tomou o veículo: rendido, com as mãos para o alto;
+## arrancado, uma mão ainda procura o volante e a outra protege o rosto.
+func _leave_seat(v: Vehicle, st: Dictionary, progress: float) -> void:
+	var up := String(v.get_meta("driver_mood", "arrancado")) == "rendido"
+	var brace := sin(PI * progress)
+	var out := smoothstep(0.35, 0.85, progress)
+	var hands := {}
+	var h := float(st["h"])
+	for s: int in [1, -1]:
+		if up:
+			var y := lerpf(minf(h + 0.74, float(st.get("ceiling", 9.0)) - 0.16), 1.62, out)
+			hands[s] = [Vector3(s * lerpf(0.24, 0.32, out), y, lerpf(0.30, 0.16, out)), Vector3(0, 1, 0.12), Vector3(-s, 0, 0), 1.0, Vector3(s, -0.6, 0.2)]
+		else:
+			var grab: Vector3 = st.get("wheel_center", Vector3(0, h + 0.5, 0.4)) + Vector3(s * 0.17, 0.02, -0.08)
+			var guard := Vector3(s * 0.10 + 0.05, lerpf(h + 0.62, 1.42, out), 0.34)
+			hands[s] = [grab.lerp(guard, smoothstep(0.08, 0.4, progress)), Vector3(0, 0.8, 0.7), Vector3(-s, 0.2, 0), 1.0 - 0.55 * smoothstep(0.75, 1.0, progress), Vector3(s, -0.8, 0)]
+	if st.has("moto"):
+		anim.mount_moto(st, -float(v.get_meta("boarding_side", 1.0)), 1.0 - progress, -14.0 * brace if not up else 0.0, hands, 0.0)
+	else:
+		anim.car_transition(st, 1.0, 1.0 - progress, 0.0 if up else brace, 0.0 if up else brace * 0.48, 0.0, hands)
+
+
 ## Dentro de um veículo: o corpo vai preso ao lugar (banco do motorista, do passageiro, em pé
 ## no corredor do ônibus), na pose do lugar, sem colisão própria (quem bate é o veículo).
 func _ride_tick(delta: float) -> void:
@@ -377,8 +399,7 @@ func _ride_tick(delta: float) -> void:
 		if progress >= 0.0:
 			global_transform = VehicleCrew.exit_transform(v, st, progress)
 			_last_pos = global_position
-			var brace := sin(PI * progress)
-			anim.car_transition(st, 1.0, 1.0 - progress, brace, brace * 0.48)
+			_leave_seat(v, st, progress)
 			anim.update(delta)
 			return
 	global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])

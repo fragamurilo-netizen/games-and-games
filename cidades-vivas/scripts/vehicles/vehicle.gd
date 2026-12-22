@@ -78,6 +78,8 @@ var _spin := 0.0               # giro extra de uma batida fora do centro (rad/s)
 var _coast := Vector3.ZERO     # sem motorista e empurrado: desliza até parar
 var _smoke: GPUParticles3D     # fumaça do motor quando a lataria está ruim
 var _smoke_h := 100.0
+var _alarm_t := 0.0
+var _alarm_beep := 0.0
 ## Bicicleta e skate andam pela perna (BikeRide/SkateRide); prancha é carregada e vai para a
 ## água com o jogador (SurfRide). O jogador preenche ride_jump/ride_sprint antes de drive().
 var ride: RefCounted
@@ -99,6 +101,43 @@ func set_front_door(side: float, amount: float) -> void:
 		_doors = FrontDoors.new()
 	if _doors.move(parts, signf(side), clampf(amount, 0.0, 1.0)):
 		_doors = null
+
+
+## Estoura o vidro da porta da frente (1 esquerda, -1 direita). Falso se ela não tem vidro.
+func break_window(side: float) -> bool:
+	if not parts or def.get("classe") != "carro" or is_zero_approx(side):
+		return false
+	var shut := _doors == null
+	if shut:
+		_doors = FrontDoors.new()
+	var pane := _doors.break_glass(parts, signf(side))
+	if not pane.is_empty() and is_inside_tree():
+		var body := parts.body.global_transform
+		var at := body * Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), pane["at"])
+		GlassBurst.burst(get_parent(), at, pane["size"], 0.7, global_position.y + 0.01, (body * Vector3(0, parts.front_door_sill, 0)).y)
+		CarSounds.play(self, "vidro", 2.0)
+		Bus.noise.emit(global_position, 16.0, "vidro", self)
+	if shut and _doors.move(parts, signf(side), 0.0):
+		_doors = null
+	return not pane.is_empty()
+
+
+## Alarme de fábrica: buzina em pulsos e pisca-alerta por `seconds`.
+func start_alarm(seconds := 14.0) -> void:
+	if _alarm_t <= 0.0:
+		set_signal(HAZARD)
+		_alarm_beep = 0.0
+	_alarm_t = maxf(_alarm_t, seconds)
+
+
+func stop_alarm() -> void:
+	if _alarm_t > 0.0:
+		_alarm_t = 0.0
+		set_signal(0)
+
+
+func alarm_on() -> bool:
+	return _alarm_t > 0.0
 
 
 ## Malha inteira da lataria, com as portas fechadas (é a que amassa e a que a oficina troca).
@@ -253,9 +292,14 @@ func set_mode(m: int) -> void:
 
 ## Moto parada sem ninguém: descanso no chão, corpo deitado para a esquerda e guidão virado.
 func _kickstand(down: bool) -> void:
-	parts.stand.rotation = Vector3.ZERO if down else MotoBuilder.STAND_UP
-	parts.root.rotation.z = MotoBuilder.PARK_LEAN if down else 0.0
-	steer = 0.75 if down else 0.0
+	lean_on_stand(1.0 if down else 0.0)
+
+
+## Entre em pé (0) e apoiada no descanso (1): quem monta endireita a moto antes de recolhê-lo.
+func lean_on_stand(k: float) -> void:
+	parts.stand.rotation = MotoBuilder.STAND_UP * (1.0 - smoothstep(0.0, 0.35, k))
+	parts.root.rotation.z = MotoBuilder.PARK_LEAN * k
+	steer = 0.75 * k
 	_aim_front()
 
 
@@ -398,6 +442,15 @@ func front_angle() -> float:
 
 
 func _process(delta: float) -> void:
+	if _alarm_t > 0.0:
+		_alarm_t -= delta
+		_alarm_beep -= delta
+		if _alarm_beep <= 0.0:
+			_alarm_beep = 1.0
+			CarSounds.play(self, "alarme", -4.0, 0.92 + float(hash(kind) % 17) * 0.01)
+			Bus.noise.emit(global_position, 26.0, "alarme", self)
+		if _alarm_t <= 0.0:
+			set_signal(0)
 	if health != _smoke_h:
 		_smoke_h = health
 		_update_smoke()

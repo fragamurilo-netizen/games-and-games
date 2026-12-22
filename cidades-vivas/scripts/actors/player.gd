@@ -21,7 +21,6 @@ var _walk_shape: CapsuleShape3D
 
 enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN, RIDE, FISH, BOARDING }
 
-const CarAccess := preload("res://scripts/actors/car_access.gd")
 var _access: CarAccess
 
 const WALK := 1.55
@@ -1677,7 +1676,7 @@ func _passenger_seat(v: Vehicle) -> int:
 
 func _start_access(v: Vehicle, feet: Vector3, entering: bool, taxi := false) -> void:
 	var index := _passenger_seat(v) if taxi else 0
-	_access = CarAccess.new(v, feet, rotation.y, entering, taxi, index)
+	_access = MotoAccess.new(v, feet, rotation.y, entering, _firearm()) if v.def.get("classe") == "moto" else CarAccess.new(v, feet, rotation.y, entering, taxi, index, _firearm())
 	if not _riding:
 		_body_rest = body.transform
 	mode = BOARDING
@@ -1691,7 +1690,7 @@ func _start_access(v: Vehicle, feet: Vector3, entering: bool, taxi := false) -> 
 		binoculars = false
 		binoculars_changed.emit(false)
 	if held:
-		held.visible = false
+		held.visible = _access.method == CarAccess.RENDER
 	body.visible = true
 	_collide(false)
 	_update_prompt()
@@ -1730,7 +1729,7 @@ func _access_tick(delta: float) -> void:
 		return
 	if not seq.entering:
 		# Um pedestre pode ter chegado à porta enquanto o jogador descia.
-		var safe := _car_exit(seq.car, seq.side < 0.0)
+		var safe := seq.outside if seq is MotoAccess else _car_exit(seq.car, seq.side < 0.0)
 		if not safe.is_finite() or safe.distance_to(seq.outside) > 0.45:
 			game.hud.toast("A passagem ficou bloqueada. Tente sair de novo.", "info")
 			_clear_access()
@@ -1783,6 +1782,9 @@ func _try_enter_vehicle() -> void:
 			game.hud.toast("Entre pelo lado do passageiro." if taxi else "Vá até a porta do motorista.", "info")
 			return
 		_start_access(v, global_position, true, taxi)
+		return
+	if v.def.get("classe") == "moto" and v.parts.seats[0].has("moto"):
+		_start_access(v, global_position, true)
 		return
 	if taxi:
 		_board_taxi(v)
@@ -1842,6 +1844,12 @@ func _exit_vehicle(force := false) -> void:
 			elif not force:
 				game.hud.toast("Portas bloqueadas. Estacione em outro lugar.", "info")
 				return
+		elif vehicle.def.get("classe") == "moto" and not force and vehicle.parts.seats[0].has("moto"):
+			if not vehicle.can_board():
+				game.hud.toast("Reduza a velocidade para descer.", "info")
+				return
+			_start_access(vehicle, out, false)
+			return
 	_finish_exit(out)
 
 

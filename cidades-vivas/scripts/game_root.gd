@@ -183,6 +183,7 @@ func _build() -> void:
 	sim.setup(city, nav)
 	traffic.bus_at_stop.connect(sim.on_bus_at_stop)
 	await _stage("moradores", "tripulacao")
+	CarSounds.warm()
 	crew = VehicleCrew.new()
 	add_child(crew)
 	crew.setup(sim, traffic, costa.data.districts if costa else city.def.get("bairros", []))

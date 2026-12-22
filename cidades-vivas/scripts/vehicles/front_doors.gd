@@ -63,6 +63,47 @@ func _show_cabin(parts: VehicleBuilder.Parts, far: float) -> void:
 					(g as MeshInstance3D).visibility_range_end = far
 
 
+## Estoura o vidro da porta: a malha inteira passa a não ter aquele vidro, e continua assim depois de
+## fechar. Devolve a moldura {"at", "size"} no espaço da carroceria, ou {} se a porta não tem vidro.
+func break_glass(parts: VehicleBuilder.Parts, side: float) -> Dictionary:
+	if not closed:
+		_mount(parts)
+	var index := 0 if side > 0.0 else 1
+	var cut: Array = closed.get_meta(CACHE)
+	var box := AABB()
+	var whole := ArrayMesh.new()
+	for si in closed.get_surface_count():
+		var mat := closed.surface_get_material(si)
+		var arrays := closed.surface_get_arrays(si)
+		if _is_glass(mat):
+			var surface := CutSurface.new()
+			_cut(surface, arrays, parts, true)
+			var gone := surface.left if index == 0 else surface.right
+			for i in gone:
+				box = AABB(surface.vertices[i], Vector3.ZERO) if box.size == Vector3.ZERO and box.position == Vector3.ZERO else box.expand(surface.vertices[i])
+			var kept := surface.fixed.duplicate()
+			kept.append_array(surface.right if index == 0 else surface.left)
+			arrays = surface.packed(arrays, kept)
+			if kept.is_empty():
+				continue
+		whole.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		whole.surface_set_material(whole.get_surface_count() - 1, mat)
+	if box.size.length() < 0.2:
+		return {}
+	var panel := ArrayMesh.new()
+	var old: ArrayMesh = cut[index + 1]
+	for si in old.get_surface_count():
+		if not _is_glass(old.surface_get_material(si)):
+			panel.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, old.surface_get_arrays(si))
+			panel.surface_set_material(panel.get_surface_count() - 1, old.surface_get_material(si))
+	var next := cut.duplicate()
+	next[index + 1] = panel
+	whole.set_meta(CACHE, next)
+	closed = whole
+	panels[index].mesh = panel
+	return {"at": box.get_center(), "size": Vector2(box.size.z, box.size.y)}
+
+
 func _unmount(parts: VehicleBuilder.Parts) -> void:
 	_show_cabin(parts, CabinBuilder.NEAR)
 	parts.body.mesh = closed
@@ -96,21 +137,29 @@ func _mount(parts: VehicleBuilder.Parts) -> void:
 		panels.append(panel)
 
 
+static func _is_glass(mat: Material) -> bool:
+	return mat is ShaderMaterial and mat.shader == preload("res://assets/shaders/vehicle_glass.gdshader")
+
+
 func _split(parts: VehicleBuilder.Parts) -> Array:
-	var hinge := parts.front_door_hinge
-	var roof := parts.front_door_roof
 	var meshes := [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]
 	for si in closed.get_surface_count():
 		var mat := closed.surface_get_material(si)
-		var glass: bool = mat is ShaderMaterial and mat.shader == preload("res://assets/shaders/vehicle_glass.gdshader")
-		# No vidro o recorte vai até a calha. Na chapa, para na cintura
-		# para deixar as colunas, o painel e o teto presos à carroceria.
+		var arrays := closed.surface_get_arrays(si)
 		var surface := CutSurface.new()
-		surface.split(closed.surface_get_arrays(si), meshes, mat,
-			roof.x - 0.018 if glass else hinge.x * 0.84,
-			parts.front_door_sill, roof.y + 0.012 if glass else hinge.y + 0.014,
-			parts.front_door_rear + 0.012, hinge.z)
+		_cut(surface, arrays, parts, _is_glass(mat))
+		surface.emit(arrays, meshes, mat)
 	return meshes
+
+
+## No vidro o recorte vai até a calha. Na chapa, para na cintura para deixar as colunas, o painel e
+## o teto presos à carroceria.
+static func _cut(surface: CutSurface, arrays: Array, parts: VehicleBuilder.Parts, glass: bool) -> void:
+	var hinge := parts.front_door_hinge
+	var roof := parts.front_door_roof
+	surface.split(arrays, roof.x - 0.018 if glass else hinge.x * 0.84,
+		parts.front_door_sill, roof.y + 0.012 if glass else hinge.y + 0.014,
+		parts.front_door_rear + 0.012, hinge.z)
 
 
 ## Divide só os triângulos de fronteira e interpola os atributos no corte.
@@ -125,7 +174,7 @@ class CutSurface:
 	var left := PackedInt32Array()
 	var right := PackedInt32Array()
 
-	func split(arrays: Array, meshes: Array, mat: Material, x: float, y0: float, y1: float, z0: float, z1: float) -> void:
+	func split(arrays: Array, x: float, y0: float, y1: float, z0: float, z1: float) -> void:
 		vertices = arrays[Mesh.ARRAY_VERTEX]
 		normals = arrays[Mesh.ARRAY_NORMAL]
 		colors = arrays[Mesh.ARRAY_COLOR]
@@ -165,6 +214,14 @@ class CutSurface:
 				if poly.is_empty():
 					break
 			_emit(poly, left if positive else right)
+
+	func emit(arrays: Array, meshes: Array, mat: Material) -> void:
+		_add(meshes[0], packed(arrays, fixed), mat)
+		_panel_mesh(meshes[1], left, mat)
+		_panel_mesh(meshes[2], right, mat)
+
+	## Os atributos já cortados com estes índices, no lugar dos originais.
+	func packed(arrays: Array, idx: PackedInt32Array) -> Array:
 		arrays[Mesh.ARRAY_VERTEX] = vertices
 		arrays[Mesh.ARRAY_TANGENT] = null  # o Godot recalcula para a nova contagem de vértices
 		arrays[Mesh.ARRAY_NORMAL] = normals
@@ -172,10 +229,8 @@ class CutSurface:
 		arrays[Mesh.ARRAY_TEX_UV] = uv
 		if not uv2.is_empty():
 			arrays[Mesh.ARRAY_TEX_UV2] = uv2
-		arrays[Mesh.ARRAY_INDEX] = fixed
-		_add(meshes[0], arrays, mat)
-		_panel_mesh(meshes[1], left, mat)
-		_panel_mesh(meshes[2], right, mat)
+		arrays[Mesh.ARRAY_INDEX] = idx
+		return arrays
 
 	func _clip(poly: PackedInt32Array, plane: Plane) -> PackedInt32Array:
 		var inside := PackedInt32Array()

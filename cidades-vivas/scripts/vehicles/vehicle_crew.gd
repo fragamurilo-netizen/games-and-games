@@ -299,7 +299,7 @@ func _leave(cr: Dictionary, _why: String) -> void:
 ## A entrega do carro ao jogador e a próxima atualização da tripulação podem
 ## estar em quadros diferentes. Não deixe o condutor voltar ao banco neste intervalo.
 static func driver_exit(v: Vehicle, p: Person, st: Dictionary) -> float:
-	if st.get("papel") != "motorista" or not st.has("ceiling"):
+	if st.get("papel") != "motorista" or not (st.has("ceiling") or st.has("moto")):
 		return -1.0
 	if v.mode == Vehicle.PLAYER and p.ride.has("exiting"):
 		return 1.0
@@ -313,11 +313,51 @@ static func driver_exit(v: Vehicle, p: Person, st: Dictionary) -> float:
 static func exit_transform(v: Vehicle, st: Dictionary, progress: float) -> Transform3D:
 	var seat: Vector3 = st["p"]
 	var start := v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), seat)
+	if st.has("moto"):
+		# empurrado para o lado contrário de quem chegou
+		var away := -float(v.get_meta("boarding_side", 1.0))
+		var off := v.global_transform * Transform3D(Basis(Vector3.UP, away * 0.7), Vector3(away * 0.95, 0, seat.z - 0.05))
+		var over := start.interpolate_with(off, smoothstep(0.1, 1.0, progress))
+		over.origin.y = lerpf(start.origin.y, off.origin.y, smoothstep(0.4, 1.0, progress))
+		return over
 	# Sai pela esquerda, alinhado ao banco. O jogador espera 65 cm atrás.
 	var end := v.global_transform * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(v.width * 0.5 + 0.7, 0, seat.z))
 	var xf := start.interpolate_with(end, smoothstep(0.0, 1.0, progress))
 	xf.origin.y = lerpf(start.origin.y, end.origin.y, smoothstep(0.38, 0.97, progress))
 	return xf
+
+
+## Quem dirigia acabou de ser posto para fora: já não faz parte da tripulação. Arrancado à força cai
+## no chão e corre quando levanta; rendido, sai correndo na hora.
+func throw_out(v: Vehicle, from: Vector3, forced: bool) -> void:
+	var cr: Dictionary = crews.get(v.get_instance_id(), {})
+	for id: int in cr.get("ids", []):
+		var p: Person = sim.people[id]
+		var st: Dictionary = v.parts.seats[int(p.ride.get("seat", 0))] if p.state == Person.RIDE else {}
+		if st.get("papel") != "motorista":
+			continue
+		var xf := exit_transform(v, st, 1.0)
+		(cr["ids"] as Array).erase(id)
+		p.pos = xf.origin
+		p.yaw = xf.basis.get_euler().y
+		p.ride = {}
+		p.seat = 0.0
+		p.pose = "em_pe"
+		p.bid = -1
+		p.state = Person.IDLE
+		p.fear = 1.0
+		p.remember(Clock.minutes, "Teve o veículo tomado na rua")
+		v.driver_id = -1
+		if not forced:
+			sim.flee(p, from)
+			return
+		sim.fall_down(p, 3.0)
+		p.goal["fugir_de"] = from
+		var nb: NpcBody = traffic.game.npcs.body_of(p) if traffic and traffic.game else null
+		if nb:
+			var push := (p.pos - v.global_position).slide(v.global_basis.z).slide(Vector3.UP).normalized()
+			nb.knock_down((push + Vector3.UP * 0.12) * 34.0)
+		return
 
 
 func _eject(cr: Dictionary, v: Vehicle, stolen: bool) -> void:
