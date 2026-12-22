@@ -77,6 +77,69 @@ func _grass_mesh(id: String, mesh: ArrayMesh) -> void:
 	_check(roots == 2 * tips and tips - shoots == int(spec.folhas + spec.espigas), "folha incompleta " + id)
 
 
+func _near() -> void:
+	## Malhas de perto: mesmas exigências das de longe, e a troca não pode mudar o tamanho da planta.
+	for id: String in plants.near:
+		var m: ArrayMesh = plants.near[id]
+		for i in m.get_surface_count():
+			var a := m.surface_get_arrays(i)
+			for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
+				_check(p.is_finite(), "posição inválida de perto em " + id)
+			for n: Vector3 in a[Mesh.ARRAY_NORMAL]:
+				_check(n.is_finite() and is_equal_approx(n.length(), 1.0), "normal inválida de perto em " + id)
+		var tall := m.get_aabb().end.y
+		var other := (plants.meshes[id] as ArrayMesh).get_aabb().end.y
+		_check(absf(tall - other) < maxf(0.35, other * 0.12), "altura muda na troca de %s: %.2f e %.2f" % [id, tall, other])
+
+
+func _turf() -> void:
+	## Capim em volta da câmera: pé no chão, fora de prédio, rua e água, e com custo limitado.
+	var costa := CostaVerde.new()
+	costa.data = data
+	costa.veg = plants
+	var field := GrassField.new()
+	field.costa = costa
+	field._load_defs()
+	for level: ArrayMesh in field._meshes:
+		_check(level.surface_get_array_index_len(0) / 3 <= 130, "touceira pesada demais")
+	var total := 0
+	var spent := 0
+	var tiles := 0
+	for at: Vector2 in [Vector2(-2960, -3960), Vector2(-1380, -1500), Vector2(-4280, -6300), Vector2(-700, -200)]:
+		var key := Vector2i((at / WorldCell.CELL).floor())
+		var wc := WorldCell.build(data, plants, key.x, key.y)
+		var cell := CostaVerde.Cell.new()
+		cell.key = key
+		cell.heights = wc.terrain.heights
+		cell.side = wc.n
+		cell.step = wc.step
+		cell.occupied = wc.occ
+		costa.cells[key] = cell
+		var middle := Vector2i((at / field._side).floor())
+		for z in 4:
+			for x in 4:
+				var spot := middle + Vector2i(x, z)
+				var src := field._source(spot)
+				if src.is_empty() or src.has("city"):
+					continue
+				var t0 := Time.get_ticks_usec()
+				var buffer := field._map_tile(spot, src)
+				spent += Time.get_ticks_usec() - t0
+				tiles += 1
+				total += buffer.size() / GrassField.FLOATS
+				for i in range(0, buffer.size(), GrassField.FLOATS * 5):
+					var p := Vector3(buffer[i + 3], buffer[i + 7], buffer[i + 11])
+					_check(absf(p.y - wc.grid_h(p.x, p.z)) < 0.03, "capim denso fora do chão")
+					_check(wc._occ_free(p.x, p.z) and not wc._inside_building(p, 0.0), "capim denso em construção")
+					_check(p.y > data.sea_level, "capim denso na água")
+	_check(total > 5000, "capim denso não nasceu no pasto")
+	print("Capim denso: %d touceiras em %d ladrilhos, %.1f ms por ladrilho (fora da thread principal)." % [total, tiles, spent / 1000.0 / maxi(tiles, 1)])
+	costa.cells.clear()
+	field.free()
+	costa.data = WorldData.new()
+	costa.free()
+
+
 func _sample() -> void:
 	var points := {}
 	var c := WorldCell.new()
@@ -117,6 +180,8 @@ func _run() -> void:
 	if not data.load_all():
 		get_tree().quit(1)
 		return
+	_near()
+	_turf()
 	_sample()
 	_coast()
 	data.wilds.data = null

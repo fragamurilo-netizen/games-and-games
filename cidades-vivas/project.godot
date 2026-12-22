@@ -73,6 +73,62 @@ limits/global_shader_variables/buffer_size=262144
 
 [shader_globals]
 
+nat_grama_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/grama_cor.jpg"
+}
+nat_grama_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/grama_relevo.jpg"
+}
+nat_folhico_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/folhico_cor.jpg"
+}
+nat_folhico_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/folhico_relevo.jpg"
+}
+nat_terra_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/terra_cor.jpg"
+}
+nat_terra_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/terra_relevo.jpg"
+}
+nat_rocha_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/rocha_cor.jpg"
+}
+nat_rocha_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/rocha_relevo.jpg"
+}
+nat_casca_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/casca_cor.jpg"
+}
+nat_casca_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/casca_relevo.jpg"
+}
+nat_palmeira_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/palmeira_cor.jpg"
+}
+nat_palmeira_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/palmeira_relevo.jpg"
+}
+nat_folhas={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/folhas.png"
+}
+nat_folhas_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/folhas_relevo.png"
+}
 cv_hide_a0={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

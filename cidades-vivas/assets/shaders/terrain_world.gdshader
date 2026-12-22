@@ -53,43 +53,48 @@ float fbm(vec2 p) {
 }
 
 // cor (rgb), altura do relevo fino (a) e rugosidade de um bioma
-vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out float rough) {
+vec4 biome_col(int b, vec2 p, vec4 gd, float big, float mid, float fine, float fw, out float rough, out vec2 slope) {
 	rough = 0.92;
+	slope = vec2(0.0);
 	vec3 c;
 	float h = fine;
 	if (b == 2 || b == 13 || b == 9) { // pasto, parque, quintal urbano
 		vec3 g1 = b == 13 ? vec3(0.088, 0.205, 0.052) : vec3(0.128, 0.215, 0.051);
 		vec3 g2 = b == 13 ? vec3(0.235, 0.420, 0.097) : vec3(0.335, 0.413, 0.108);
 		float dry = b == 13 ? 0.0 : smoothstep(0.6, 0.85, mid) * 0.35;
-		vec4 g = g_grass(p, fw, mix(g1, g2, smoothstep(0.3, 0.7, big) * 0.4), g2, dry, b == 13 ? 0.75 : (b == 2 ? 1.3 : 1.0), rough);
+		vec4 g = g_grass(p, gd, fw, mix(g1, g2, smoothstep(0.3, 0.7, big) * 0.4), g2, dry, b == 13 ? 0.75 : (b == 2 ? 1.3 : 1.0), rough, slope);
 		c = g.rgb;
 		h = g.a;
 		if (b == 13) { // grama aparada com faixas de corte
 			c = mix(c, c * (0.9 + 0.12 * step(0.5, fract(p.x / 6.0))), 0.6);
 		}
-		if (b == 9) { // quintal: grama gasta, terra, cimentado
+		if (b == 9) { // quintal: grama gasta e terra batida
 			float bare = smoothstep(0.45, 0.7, fbm(p * 0.09 + 3.0));
 			float rd;
-			vec4 d = g_dirt(p, fw, vec3(0.52, 0.42, 0.31), vec3(0.45, 0.36, 0.27), rd);
-			c = mix(c, d.rgb, bare * 0.7);
-			h = mix(h, d.a, bare * 0.7);
-			float slab = smoothstep(0.62, 0.68, fbm(p * 0.05 - 7.0));
-			c = mix(c, vec3(0.34, 0.32, 0.29) * (0.9 + 0.1 * fine), slab * 0.8);
-			h = mix(h, 0.8, slab * 0.8);
+			vec2 sd;
+			vec4 d = g_dirt(p, gd, fw, vec3(0.36, 0.27, 0.185), vec3(0.29, 0.215, 0.15), rd, sd);
+			bare = smoothstep(0.15, 0.75, bare + (d.a - h) * 0.5);
+			c = mix(c, d.rgb, bare);
+			h = mix(h, d.a, bare);
+			slope = mix(slope, sd, bare);
+			rough = mix(rough, rd, bare);
 		}
 	} else if (b == 101) { // favela e palafita: terra batida, cimento rachado, pouco mato
 		vec3 dirt = mix(vec3(0.56, 0.39, 0.27), vec3(0.45, 0.32, 0.23), mid);
 		float slab = smoothstep(0.48, 0.56, fbm(p * 0.11 + 2.0));
 		vec3 cem = vec3(0.37, 0.35, 0.32) * (0.88 + 0.16 * vnoise(p * 1.7));
 		float crack = smoothstep(0.03, 0.0, abs(vnoise(p * 0.9) - 0.5)) * slab;
-		c = mix(dirt, cem, slab * 0.85) * (0.86 + 0.22 * fine) - crack * 0.12;
+		float rs;
+		vec4 d = g_dirt(p, gd, fw, dirt * 0.74, dirt * 0.62, rs, slope);
+		slope *= 1.0 - slab * 0.85;
+		c = mix(d.rgb, cem, slab * 0.85) * (0.92 + 0.12 * fine) - crack * 0.12;
 		float weed = smoothstep(0.66, 0.8, fbm(p * 0.21 - 4.0)) * (1.0 - slab);
 		c = mix(c, vec3(0.36, 0.45, 0.2) * (0.8 + 0.3 * fine), weed * 0.7);
 		float stain = smoothstep(0.7, 0.85, vnoise(p * 0.35 + 9.0));
 		c *= 1.0 - stain * 0.18;
 		h = fine * 0.5 + slab * 0.2;
 	} else if (b == 102) { // gramado bem cuidado (casas nobres, campus, eixo, superquadra)
-		vec4 g = g_grass(p, fw, vec3(0.15, 0.33, 0.10), vec3(0.29, 0.47, 0.14), 0.0, 0.7, rough);
+		vec4 g = g_grass(p, gd, fw, vec3(0.15, 0.33, 0.10), vec3(0.29, 0.47, 0.14), 0.0, 0.7, rough, slope);
 		c = mix(g.rgb, g.rgb * (0.92 + 0.1 * step(0.5, fract((p.x + p.y) / 5.0))), 0.6);
 		h = g.a;
 	} else if (b == 103) { // centro: calçamento de concreto em placas e pedra
@@ -115,15 +120,17 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 	} else if (b == 3 || b == 11 || b == 16 || b == 17) { // chão de mata e de plantio: folhiço
 		vec3 la = b == 16 ? vec3(0.34, 0.27, 0.18) : vec3(0.17, 0.11, 0.055);
 		vec3 lb = b == 16 ? vec3(0.52, 0.40, 0.26) : vec3(0.40, 0.23, 0.09);
-		vec4 g = g_litter(p, fw, la, lb, rough);
+		vec4 g = g_litter(p, gd, fw, la, lb, rough, slope);
 		c = g.rgb;
 		h = g.a;
 	} else if (b == 4 || b == 14) { // cerrado e campo de altitude: capim ralo sobre terra vermelha
 		float rd;
-		vec4 soil = g_dirt(p, fw, vec3(0.46, 0.21, 0.11), vec3(0.38, 0.17, 0.09), rd);
-		vec4 gr = g_grass(p, fw, b == 4 ? vec3(0.26, 0.235, 0.065) : vec3(0.18, 0.25, 0.083), b == 4 ? vec3(0.49, 0.411, 0.153) : vec3(0.36, 0.412, 0.172), b == 4 ? 0.38 : 0.17, 1.3, rough);
+		vec2 sd;
+		vec4 soil = g_dirt(p, gd, fw, vec3(0.40, 0.19, 0.10), vec3(0.32, 0.145, 0.078), rd, sd);
+		vec4 gr = g_grass(p, gd, fw, b == 4 ? vec3(0.26, 0.235, 0.065) : vec3(0.18, 0.25, 0.083), b == 4 ? vec3(0.49, 0.411, 0.153) : vec3(0.36, 0.412, 0.172), b == 4 ? 0.38 : 0.17, 1.3, rough, slope);
 		float g = smoothstep(0.15, 0.5, mid + fine * 0.3) * (b == 4 ? 0.85 : 0.95);
-		g *= smoothstep(0.0, 0.2, gr.a);
+		g = smoothstep(0.25, 0.65, g + (gr.a - soil.a) * 0.45);
+		slope = mix(sd, slope, g);
 		c = mix(soil.rgb, gr.rgb, g);
 		h = mix(soil.a * 0.6, gr.a, g);
 		rough = mix(rd, rough, g);
@@ -137,8 +144,13 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 		vec3 crop = b == 5 ? vec3(0.42, 0.58, 0.22) : vec3(0.40, 0.55, 0.20);
 		float stage = hash12(cell + 7.0);
 		if (b == 6 && stage < 0.3) crop = soil * 1.12; // arado
-		c = mix(crop, soil, stripe * 0.75) * (0.88 + 0.22 * fine);
-		h = stripe;
+		float rs;
+		vec4 d = g_dirt(p, gd, fw, soil * 0.72, soil * 0.56, rs, slope);
+		// sulco e camalhão do arado; a sombra das plantas fica na linha
+		c = d.rgb * (0.74 + 0.34 * stripe);
+		c = mix(c, crop * 0.42 * d.rgb / max(soil * 0.64, vec3(0.05)), (1.0 - stripe) * smoothstep(0.03, 0.14, fw) * 0.85);
+		h = d.a * 0.6 + 0.4 * stripe;
+		rough = rs;
 	} else if (b == 1 || b == 12 || b == 0) { // areia, restinga, fundo do mar
 		// areia de praia: seca e clara em cima (fofa, cheia de pegadas e pequenas dunas), linha de
 		// maré com conchas, alga e gravetos, faixa molhada escura e lisa que brilha, marcas de
@@ -168,25 +180,33 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 		c = sand;
 		if (b == 12) {
 			float scrub = smoothstep(0.42, 0.62, fbm(p * 0.35));
-			c = mix(sand, mix(vec3(0.40, 0.50, 0.24), vec3(0.55, 0.56, 0.30), vnoise(p * 1.3)), scrub * 0.85);
+			float rs;
+			vec4 g = g_grass(p, gd, fw, vec3(0.16, 0.21, 0.075), vec3(0.33, 0.35, 0.145), 0.25, 1.2, rs, slope);
+			scrub = smoothstep(0.3, 0.7, scrub + (g.a - 0.5) * 0.6);
+			slope *= scrub;
+			c = mix(sand, g.rgb, scrub * 0.95);
 		}
 		h = mix(g_sand_h(p, fw), rip * 0.55, wet);
 	} else if (b == 7) { // rocha
-		vec4 g = g_rock(p, wpos.y, fw, vec3(0.58, 0.55, 0.50), vec3(0.40, 0.38, 0.35), rough);
+		vec4 g = g_rock(p, wpos.y, gd, fw, vec3(0.40, 0.375, 0.335), vec3(0.265, 0.25, 0.225), rough, slope);
 		c = g.rgb;
 		h = g.a;
 	} else if (b == 8) { // mangue: lama escura e brilhante
-		c = mix(vec3(0.23, 0.20, 0.15), vec3(0.32, 0.30, 0.22), mid) * (0.85 + 0.2 * fine);
-		rough = 0.35;
-		h = fine * 0.3;
+		float rs;
+		vec4 d = g_dirt(p, gd, fw, vec3(0.115, 0.098, 0.072), vec3(0.165, 0.15, 0.108), rs, slope);
+		c = d.rgb;
+		rough = mix(0.30, 0.62, smoothstep(0.3, 0.7, d.a));
+		h = d.a;
 	} else if (b == 15) { // terra batida
-		vec4 g = g_dirt(p, fw, vec3(0.60, 0.40, 0.26), vec3(0.50, 0.33, 0.22), rough);
+		vec4 g = g_dirt(p, gd, fw, vec3(0.44, 0.285, 0.18), vec3(0.35, 0.225, 0.145), rough, slope);
 		c = g.rgb;
 		h = g.a;
 	} else { // leito de rio e lago
-		c = mix(vec3(0.36, 0.31, 0.24), vec3(0.47, 0.42, 0.33), mid) * (0.85 + 0.2 * fine);
+		float rs;
+		vec4 d = g_dirt(p, gd, fw, vec3(0.255, 0.215, 0.16), vec3(0.34, 0.295, 0.225), rs, slope);
+		c = d.rgb;
 		rough = 0.6;
-		h = fine * 0.4;
+		h = d.a;
 	}
 	return vec4(c, h);
 }
@@ -282,6 +302,8 @@ void fragment() {
 	float under = 1.0 - smoothstep(sea_level - 0.6, sea_level - 0.05, wpos.y);
 	float glen = bm == 13 ? 0.75 : (bm == 102 ? 0.7 : ((bm == 2 || bm == 4 || bm == 14) ? 1.3 : 1.0));
 	if (kind != G_GRASS) glen = 1.0;
+	// O gradiente vem do plano de cima: o desvio do parallax não borra a borda.
+	vec4 gd = vec4(dFdx(p0), dFdy(p0));
 	vec2 p = g_pom(kind, p0, V, fw, wpos.y, glen, g_pom_amount(fw) * (1.0 - under));
 	// Até quatro amostras do mapa por pixel, geralmente todas do mesmo
 	// bioma. Somar os pesos antes de calcular o material evita até três
@@ -299,10 +321,13 @@ void fragment() {
 	float rough = 0.0;
 	float sand_mix = 0.0;
 	float paving_mix = 0.0;
+	vec2 slope_xz = vec2(0.0);
 	for (int j = 0; j < 4; j++) {
 		if (weights[j] > 0.0) {
 			float r;
-			c += weights[j] * biome_col(biomes[j], p, big, mid, fine, fw, r);
+			vec2 sl;
+			c += weights[j] * biome_col(biomes[j], p, gd, big, mid, fine, fw, r, sl);
+			slope_xz += weights[j] * sl;
 			rough += weights[j] * r;
 			if (biomes[j] == 1 || biomes[j] == 0) sand_mix += weights[j];
 			if (biomes[j] == 12) sand_mix += weights[j] * 0.35;
@@ -316,7 +341,17 @@ void fragment() {
 	col = mix(col, vec3(0.55, 0.48, 0.38) * (0.85 + 0.25 * fine), via * 0.35 * smoothstep(0.3, 0.7, mid));
 	if (rk > 0.001) {
 		float rr;
-		vec4 rock = g_rock(p, wpos.y, fw, vec3(0.55, 0.52, 0.47), vec3(0.38, 0.36, 0.33), rr);
+		vec2 rs;
+		// Na parede quase em pé o plano xz esticaria a pedra: projeta de lado.
+		vec2 rp = p;
+		vec4 rgd = gd;
+		vec3 an = abs(wnrm);
+		if (an.y < 0.62) {
+			rp = an.x > an.z ? wpos.zy : wpos.xy;
+			rgd = vec4(dFdx(rp), dFdy(rp));
+		}
+		vec4 rock = g_rock(rp, wpos.y, rgd, fw, vec3(0.40, 0.375, 0.335), vec3(0.265, 0.25, 0.225), rr, rs);
+		slope_xz = mix(slope_xz, rs, rk);
 		col = mix(col, rock.rgb, rk);
 		h = mix(h, rock.a, rk);
 		rough = mix(rough, rr, rk);
@@ -346,21 +381,11 @@ void fragment() {
 	rough = mix(rough, 0.24, damp * (bm == 103 || bm == 104 ? 0.85 : 0.57));
 	col *= 1.0 - damp * 0.28;
 
-	// Usar a altura final do material, incluindo a mistura de solo, vegetação e
-	// pedra. Os vizinhos do pixel já a calcularam. A derivada evita reavaliar
-	// três vezes o mesmo ruído e elimina o salto da normal na troca de bioma.
-	float depth = kind == 0 ? 0.016 : g_depth(kind) * glen;
-	depth *= bump_strength * (1.0 - smoothstep(0.06, 0.32, fw)) * (0.5 + 0.5 * wm);
-	depth *= smoothstep(0.09, 0.40, incidence);
-	vec3 dx = dFdx(VERTEX);
-	vec3 dy = dFdy(VERTEX);
-	vec3 r1 = cross(dy, NORMAL);
-	vec3 r2 = cross(NORMAL, dx);
-	float det = dot(dx, r1);
-	vec3 grad = (dFdx(h) * r1 + dFdy(h) * r2) * sign(det);
-	vec3 normal_bump = abs(det) * NORMAL - grad * depth;
-	float len2 = dot(normal_bump, normal_bump);
-	if (len2 > 1e-24) NORMAL = normal_bump * inversesqrt(len2);
+	// Inclinação fina das folhas e pedras, somada à normal da malha. Some onde o
+	// pixel já não enxerga a folha, para não virar chiado.
+	float relief = bump_strength * (1.0 - smoothstep(0.02, 0.30, fw) * 0.8) * (1.0 - under * 0.6);
+	vec3 grain_n = mat3(VIEW_MATRIX) * vec3(slope_xz.x, 0.0, slope_xz.y);
+	NORMAL = normalize(NORMAL + (grain_n - NORMAL * dot(grain_n, NORMAL)) * relief);
 	if (coverage > 0.001) {
 		vec3 grain = mat3(VIEW_MATRIX) * vec3(paving_relief.x, 0.0, -paving_relief.y);
 		NORMAL = normalize(NORMAL + coverage * grain * bump_strength);
@@ -380,6 +405,6 @@ void fragment() {
 	AO = occlusion;
 	AO_LIGHT_AFFECT = 0.5;
 	if (kind == G_GRASS) {
-		BACKLIGHT = col * 0.3 * h;
+		BACKLIGHT = col * 0.22 * h;
 	}
 }

@@ -94,6 +94,8 @@ func _run() -> void:
 		_measure_cells(costa)
 		get_tree().quit()
 		return
+	var turf := GrassField.attach(costa, res)
+	turf.set_process(false)
 	if _local:
 		costa.set_process(false)
 	var rig := CameraRig.new()
@@ -204,6 +206,7 @@ func _run() -> void:
 		for nd in costa.find_children("*", "Node3D", true, false):
 			if String(nd.name) in _hide:
 				(nd as Node3D).visible = false
+		turf.fill(rig.cam, f)
 		if _weather.is_empty():
 			await _shot("%s/%s.png" % [_out, nm])
 		else:

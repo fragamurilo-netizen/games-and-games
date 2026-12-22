@@ -9,6 +9,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 global uniform float cv_wet;
 #include "res://assets/shaders/asphalt.gdshaderinc"
 #include "res://assets/shaders/paving.gdshaderinc"
+#include "res://assets/shaders/ground.gdshaderinc"
 uniform sampler2D gravel_base : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D gravel_rough : filter_linear_mipmap, repeat_enable;
@@ -45,6 +46,46 @@ float dash(float s, float on, float period) {
 // A largura do pixel vem de fora das bifurcações por bairro.
 float paving_joint(vec2 p, vec2 cell, float width, float px) {
 	return max(paving_stripe(p.x, width, cell.x, px), paving_stripe(p.y, width, cell.y, px));
+}
+
+// Juntas do calçamento de cada bairro, sem as cores: é o relevo que o parallax percorre.
+// Mesmas medidas de sidewalk_at.
+float walk_groove(vec2 p, int style, float px) {
+	if (style == 1) return paving_joint(p, vec2(0.125), 0.010, px);
+	if (style == 2) return paving_joint(p, vec2(0.3), 0.007, px);
+	if (style == 3) return paving_joint(vec2(p.x + p.y, p.y - p.x) * 0.70710678, vec2(0.55, 1.1), 0.012, px);
+	if (style == 4 || style == 5) {
+		vec2 size = style == 4 ? vec2(0.48, 0.32) : vec2(0.36, 0.18);
+		return paving_joint(vec2(p.x + mod(floor(p.y / size.y), 2.0) * size.x * 0.5, p.y), size, 0.016, px);
+	}
+	if (style == 6) return paving_joint(p, vec2(0.4), 0.01, px);
+	if (style == 9) return paving_joint(vec2(p.x, p.y + abs(mod(p.x, 1.8) - 0.9)), vec2(0.45, 0.225), 0.013, px);
+	return paving_joint(p, vec2(1.2), 0.018, px);
+}
+
+// O raio da câmera desce até a face da pedra ou o fundo da junta. sunk = quanto está no fundo.
+vec2 walk_pom(vec2 p, vec3 view, float px, out float sunk) {
+	sunk = 0.0;
+	float amount = clamp((0.016 - px) / 0.010, 0.0, 1.0);
+	if (amount <= 0.0 || view.y < 0.02) {
+		return p;
+	}
+	int style = int(round(cv_region(p, 1.0).a * 255.0));
+	vec2 dir = -view.xz / max(view.y, 0.22) * 0.015 * amount;
+	float soft = max(px, 0.003);
+	vec2 q = p;
+	float cur = 0.0;
+	float hd = walk_groove(q, style, soft);
+	for (int i = 0; i < 6; i++) {
+		if (cur >= hd) {
+			break;
+		}
+		q += dir / 6.0;
+		cur += 1.0 / 6.0;
+		hd = walk_groove(q, style, soft);
+	}
+	sunk = hd * amount;
+	return q;
 }
 
 vec3 sidewalk_at(vec2 p, float px, float mid, float fine, out float joint, out vec2 relief, out float rough) {
@@ -151,8 +192,11 @@ void fragment() {
 
 	if (cls == 20) {
 		float joint;
+		float sunk;
+		p = walk_pom(p, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), px, sunk);
 		col = sidewalk_at(p, px, mid, fine, joint, relief, rough);
 		col *= 1.0 - 0.19 * cv_wet;
+		col *= 1.0 - 0.35 * sunk;
 		h = fine * 0.28 - joint * 0.35;
 		basin = -0.068 + joint * 0.11;
 		rough = mix(rough, 0.46, cv_wet);
@@ -163,11 +207,21 @@ void fragment() {
 		cv_weathering(cv_region(p, 0.0), 1.0 + mid * 0.29, cv_wet, col, rough);
 		h = fine * 0.4 - joint * 0.35;
 	} else if (cls == 5 || cls == 8) { // terra
+		// Terra pisada com o mesmo relevo do chão em volta; o cascalho solto fica fora das trilhas.
+		vec4 gd = vec4(dFdx(p), dFdy(p));
+		vec3 view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		p = g_pom(G_DIRT, p, view, px, wpos.y, 1.0, g_pom_amount(px));
+		float loose = 1.0 - min(1.0, line(x, -1.15, 0.9) + line(x, 1.15, 0.9));
+		vec2 slope;
+		vec4 soil = g_dirt(p, gd, px, vec3(0.44, 0.30, 0.20), vec3(0.35, 0.235, 0.155), rough, slope);
 		vec2 st = p * 0.5;
-		vec3 gravel = texture(gravel_base, st).rgb;
-		relief = (texture(gravel_normal, st).rg * 2.0 - 1.0) * 0.52;
-		rough = texture(gravel_rough, st).r;
-		col = gravel * (cls == 5 ? vec3(1.35, 1.24, 1.22) : vec3(1.29, 1.39, 1.5)) * (0.81 + 0.38 * mid);
+		vec3 gravel = textureGrad(gravel_base, st, gd.xy * 0.5, gd.zw * 0.5).rgb;
+		vec2 stones = textureGrad(gravel_normal, st, gd.xy * 0.5, gd.zw * 0.5).rg * 2.0 - 1.0;
+		float cover = (0.18 + 0.34 * loose) * smoothstep(0.35, 0.65, mid + (soil.a - 0.5) * 0.4);
+		relief = mix(vec2(slope.x, -slope.y), stones * 0.52, cover);
+		rough = mix(rough, textureGrad(gravel_rough, st, gd.xy * 0.5, gd.zw * 0.5).r, cover);
+		col = mix(soil.rgb, gravel * vec3(1.32, 1.27, 1.28), cover) * (0.84 + 0.32 * mid);
+		h = soil.a;
 		cv_weathering(cv_region(p, 0.0), 0.71 + mid * 0.47, cv_wet, col, rough);
 		float rut = line(x, -1.15, 0.7) + line(x, 1.15, 0.7);
 		col = mix(col, col * 0.82, rut * 0.6);
@@ -175,7 +229,7 @@ void fragment() {
 		basin = rut * 0.17 - 0.035;
 		col *= 1.0 - cv_wet * 0.3;
 		rough = mix(rough, 0.38, cv_wet);
-		h = fine * 0.6 + rut * 0.3;
+		h = h * 0.4 + rut * 0.3;
 	} else if (cls == 6) { // ferrovia: brita e dormentes
 		float gravel = mix(0.5, vnoise(p * 18.0), near22);
 		col = vec3(0.48, 0.46, 0.43) * (0.75 + 0.4 * gravel);

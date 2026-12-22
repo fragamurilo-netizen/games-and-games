@@ -1407,30 +1407,18 @@ func _sidewalk_life(pts: PackedVector3Array, fl: PackedByteArray, normals: Array
 
 
 func _bench(p: Vector3, basis: Basis) -> void:
-	var wood := Color("#6e5340")
-	var iron := Color("#3c3e40")
-	var xf := Transform3D(basis, p)
-	# comprimento ao longo da rua (Z local), fundo para a calçada (X local)
-	structs.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.22, 0)), Vector3(0.46, 0.44, 0.08), iron, S_PLAIN, S_PLAIN, 0.2, p.y)
-	structs.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.22, 1.35)), Vector3(0.46, 0.44, 0.08), iron, S_PLAIN, S_PLAIN, 0.2, p.y)
-	structs.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.46, 0.67)), Vector3(0.42, 0.06, 1.5), wood, S_WOOD, S_WOOD, 0.3, p.y)
-	structs.box(xf * Transform3D(Basis.IDENTITY, Vector3(-0.18, 0.78, 0.67)), Vector3(0.05, 0.42, 1.5), wood, S_WOOD, S_WOOD, 0.3, p.y)
-	boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.4, 0.67)), Vector3(0.5, 0.8, 1.5)])
+	# comprimento ao longo da rua (Z local), encosto para a calçada (-X local)
+	_prop("banco_praca", Transform3D(basis * Basis(Vector3.UP, PI * 0.5), p + basis.z * 0.67))
 
 
 func _bin(p: Vector3) -> void:
-	var green := Color("#2f6a45")
-	structs.cyl(p, 0.22, 0.85, 8, green, Vector2(S_PLAIN, 30.0), true)
-	structs.cyl(p + Vector3(0, 0.85, 0), 0.24, 0.06, 8, Color("#1e1f20"), Vector2(S_PLAIN, 30.0), true)
-	boxes.append([Transform3D(Basis.IDENTITY, p + Vector3(0, 0.45, 0)), Vector3(0.5, 0.9, 0.5)])
+	_prop("lixeira", Transform3D(Basis(Vector3.UP, fposmod(p.x + p.z, TAU)), p))
 
 
 func _sign(p: Vector3, basis: Basis, side: float) -> void:
-	var xf := Transform3D(basis, p)
-	structs.cyl(p, 0.045, 2.3, 6, Color("#c8c4ba"), Vector2(S_PLAIN, 30.0), false)
-	var plate := Color("#c0392b") if int(p.x + p.z) % 2 == 0 else Color("#1e4e8c")
-	structs.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 2.15, side * 0.04)), Vector3(0.55, 0.55, 0.04), plate, S_PLAIN, S_PLAIN, 0.4, p.y)
-	trunks.append([p, 0.08, 2.2])
+	const PLATES := ["placa_proibido_estacionar", "placa_velocidade_40", "placa_proibido_estacionar", "placa_lombada"]
+	var turn := Basis(Vector3.UP, 0.0 if side > 0.0 else PI)
+	_prop(PLATES[posmod(int(p.x + p.z), PLATES.size())], Transform3D(basis * turn, p))
 
 
 func _portal(out_p: Vector3, in_p: Vector3, hw: float) -> void:

@@ -174,7 +174,30 @@ static func _build_forest(r: Result) -> void:
 			groups[k] = []
 		groups[k].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.35)), p - Vector3(0, 0.1, 0)))
 	for k in groups:
-		_multimesh(r.root, "mata_" + k, ObjectBuilder.mesh_for(k, 0), groups[k])
+		_blocks(r.root, "mata_" + k, k, 0, groups[k], 60.0, 85.0)
+
+
+## Árvores e mobiliário em blocos: perto da câmera a malha inteira; de longe e na sombra, a
+## simples. As duas ocupam as mesmas posições.
+static func _blocks(parent: Node3D, nm: String, id: String, vi: int, xfs: Array, block: float, near: float) -> void:
+	var blocks := {}
+	for xf: Transform3D in xfs:
+		var key := Vector2i((Vector2(xf.origin.x, xf.origin.z) / block).floor())
+		if not blocks.has(key):
+			blocks[key] = []
+		blocks[key].append(xf)
+	for key: Vector2i in blocks:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = ObjectBuilder.mesh_for(id, vi, true)
+		mm.instance_count = (blocks[key] as Array).size()
+		var places := CostaVerde._pack(blocks[key])
+		mm.buffer = places
+		var far := MultiMeshInstance3D.new()
+		far.name = "%s_%d_%d" % [nm, key.x, key.y]
+		far.multimesh = mm
+		parent.add_child(far)
+		CostaVerde._plants_near(parent, far, ObjectBuilder.mesh_for(id, vi), near, places)
 
 
 static func _multimesh(parent: Node3D, nm: String, mesh: Mesh, xfs: Array, shadows := true) -> MultiMeshInstance3D:
@@ -708,7 +731,8 @@ static func _build_street_furniture(r: Result) -> void:
 					t += palm_every
 	r.street_items = groups
 	for obj in groups:
-		_multimesh(r.root, "rua_" + obj, ObjectBuilder.mesh_for(obj, 0), groups[obj])
+		var tree: bool = DB.objects[obj]["partes"].any(func(p: Dictionary) -> bool: return p.get("f", "") in ["copa", "palma"])
+		_blocks(r.root, "rua_" + obj, obj, 0, groups[obj], 60.0 if tree else 120.0, 85.0 if tree else 125.0)
 	# lâmpadas acesas à noite (o brilho; a luz de verdade vem do StreetLights)
 	var bulbs: Array = []
 	for p: Vector3 in r.lamps:
