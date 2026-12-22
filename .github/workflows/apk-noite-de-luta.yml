@@ -19,6 +19,11 @@ on:
         type: boolean
         required: false
         default: false
+      separado:
+        description: Gerar como outro aplicativo (CagePulse Teste), que instala ao lado do jogo sem substituir (só fora da main)
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -78,9 +83,17 @@ jobs:
           KS_ALIAS: ${{ secrets.NDL_KEY_ALIAS }}
           NAME: ${{ steps.v.outputs.name }}
           CODE: ${{ steps.v.outputs.code }}
+          SEPARADO: ${{ inputs.separado && github.ref != 'refs/heads/main' }}
         run: |
           mkdir -p build
           apk="build/NoiteDeLuta-$NAME.apk"
+          pacote=com.noitedeluta.mma
+          if [[ "$SEPARADO" == true ]]; then
+            # Outro identificador: o Android trata como outro aplicativo, com saves próprios.
+            pacote=com.noitedeluta.mma.teste
+            apk="build/CagePulse-Teste-$NAME.apk"
+            sed -i -e "s/^package\/unique_name=.*/package\/unique_name=\"$pacote\"/" -e 's/^package\/name=.*/package\/name="CagePulse Teste"/' export_presets.cfg
+          fi
           if [[ -n "$KS_B64" && -n "$KS_PASS" && -n "$KS_ALIAS" ]]; then
             printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/ndl.keystore"
             export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/ndl.keystore"
@@ -101,7 +114,8 @@ jobs:
           fi
           bt="$ANDROID_HOME/build-tools/34.0.0"
           "$bt/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
-          "$bt/aapt" dump badging "$apk" | sed -n '1p' | grep -F "versionCode='$CODE' versionName='$NAME'"
+          "$bt/aapt" dump badging "$apk" | sed -n '1p' | grep -F "name='$pacote' versionCode='$CODE' versionName='$NAME'"
+          "$bt/aapt" dump badging "$apk" | grep -E "^application(-label)?:"
           cert=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -1)
           echo "cert=$cert" >> "$GITHUB_OUTPUT"
           echo "apk=noite-de-luta/$apk" >> "$GITHUB_OUTPUT"
@@ -126,10 +140,16 @@ jobs:
           FIXA: ${{ steps.apk.outputs.fixa }}
           CERT: ${{ steps.apk.outputs.cert }}
           APK: ${{ steps.apk.outputs.apk }}
+          SEPARADO: ${{ inputs.separado }}
         run: |
           set -euo pipefail
           tag="noite-de-luta-v$NAME-teste.$CODE-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           file="CagePulse-MMA-$NAME.apk"
+          title="CagePulse MMA $NAME — Prévia Android $CODE"
+          if [[ "$SEPARADO" == true ]]; then
+            file="CagePulse-Teste-$NAME.apk"
+            title="CagePulse Teste $NAME — instala ao lado do jogo"
+          fi
           cp "$APK" "$RUNNER_TEMP/$file"
           cd "$RUNNER_TEMP"
           sha256sum "$file" > "$file.sha256"
@@ -137,14 +157,17 @@ jobs:
           {
             echo "[Baixar APK para Android]($url) · Versão $NAME · código $CODE"
             echo
-            if [[ "$FIXA" != true ]]; then
+            if [[ "$SEPARADO" == true ]]; then
+              echo 'Aplicativo separado, com o nome **CagePulse Teste**. Instala ao lado do CagePulse MMA, sem substituir o jogo nem mexer nas carreiras dele.'
+              echo
+            elif [[ "$FIXA" != true ]]; then
               echo '**Assinatura de teste nova.** Exporte suas carreiras e elencos e guarde os arquivos fora do aplicativo antes de desinstalar a versão anterior.'
               echo
             fi
             echo "Certificado SHA-256 \`$CERT\`"
           } > notas.md
           gh release create "$tag" "$file" "$file.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --latest=false --title "CagePulse MMA $NAME — Prévia Android $CODE" --notes-file notas.md
+            --prerelease --latest=false --title "$title" --notes-file notas.md
           echo "[Baixar APK]($url)" >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar a Release
         if: github.ref == 'refs/heads/main'
