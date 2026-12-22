@@ -133,8 +133,10 @@ vec3 kit_pattern(int id, vec3 a, vec3 b, vec3 c) {
 	float aa = max(fwidth(c0.x), 0.002) * 1.2;
 	float at = max(fwidth(t), 0.002) * 1.2;
 	bool arm = c0.z > 0.5;
-	if (id == 1) { // laterais
-		float s = arm ? 0.0 : smoothstep(0.78 - aa, 0.78 + aa, ax - 0.12 * smoothstep(0.9, 0.2, t) - 0.10 * smoothstep(0.25, -0.05, t));
+	if (id == 1) { // laterais: faixa reta na costura do lado, da cava até a barra, com a mesma largura em qualquer corpo
+		float dz = abs(c0.y - 0.012);
+		float az = max(fwidth(c0.y), 0.0005) * 1.2;
+		float s = arm ? 0.0 : (1.0 - smoothstep(0.042 - az, 0.042 + az, dz)) * smoothstep(0.45, 0.55, ax) * (1.0 - smoothstep(0.80, 0.84, t));
 		return mix(a, b, s);
 	}
 	if (id == 2) { // faixa no peito

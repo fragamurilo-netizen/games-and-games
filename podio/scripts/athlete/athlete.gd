@@ -12,6 +12,9 @@ extends Node3D
 const Bn = preload("res://scripts/athlete/bones.gd")
 const UPPER := [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 const ARMS := [5, 6, 7, 8, 9, 10, 11, 12]
+## Movimentos de espera: o original vem com as pernas muito abertas e os braços arqueados.
+## Valor: quanto os braços descem para o lado do corpo (0 deixa o gesto do movimento).
+const STAND := {"parado": 0.8, "falando": 0.0}
 
 signal clip_finished(name: String)
 
@@ -216,6 +219,8 @@ func _step(dt: float) -> void:
 			if not root_motion:
 				pose.hip.x = 0.0
 				pose.hip.z = 0.0
+			if STAND.has(clip):
+				_stand(float(STAND[clip]))
 		1:
 			solve_rig(rig, pose)
 		2:
@@ -255,6 +260,47 @@ func _step(dt: float) -> void:
 	_blink -= dt
 	if _blink < -0.13:
 		_blink = randf_range(1.5, 5.0)
+
+
+## Postura de espera natural: pés na largura do quadril, joelhos quase retos e braços soltos ao lado do corpo.
+## Mantém o balanço e a respiração do movimento original.
+func _stand(arms: float) -> void:
+	var u := hip_h / 0.95
+	var f := fk(pose.hip * hip_h, pose.q[0])
+	var P: PackedVector3Array = f["P"]
+	var Q: Array[Quaternion] = f["Q"]
+	var goal: Array = []
+	var drop := INF
+	for s in 2:
+		var left := s == 0
+		var a: int = Bn.COXA_E if left else Bn.COXA_D
+		var sg := 1.0 if left else -1.0
+		var len := ((gp[a + 1] as Vector3) - (gp[a] as Vector3)).length() + ((gp[a + 2] as Vector3) - (gp[a + 1] as Vector3)).length()
+		var t := Vector3(sg * 0.108 * u + P[a + 2].x * 0.12, (gp[a + 2] as Vector3).y, P[a + 2].z * 0.45 + sg * 0.012 * u)
+		var hz := Vector2(t.x - P[a].x, t.z - P[a].z).length()
+		var reach := len * 0.992
+		drop = minf(drop, t.y + sqrt(maxf(reach * reach - hz * hz, 0.01)) - P[a].y)
+		goal.append(t)
+	# quadril na altura em que a perna mais esticada quase fecha o joelho
+	pose.hip.y += drop / hip_h
+	f = fk(pose.hip * hip_h, pose.q[0])
+	P = f["P"]
+	Q = f["Q"]
+	for s in 2:
+		var left := s == 0
+		var sg := 1.0 if left else -1.0
+		_limb(Bn.COXA_E if left else Bn.COXA_D, {"pos": goal[s], "polo": Vector3(sg * 0.12, 0, 1), "dedos": Vector3(sg * 0.16, 0, 1)}, 1.0, Q, P, false, left)
+	if arms <= 0.0:
+		return
+	for s in 2:
+		var left := s == 0
+		var a: int = Bn.BRACO_E if left else Bn.BRACO_D
+		var sg := 1.0 if left else -1.0
+		var len := ((gp[a + 1] as Vector3) - (gp[a] as Vector3)).length() + ((gp[a + 2] as Vector3) - (gp[a + 1] as Vector3)).length()
+		var t := P[a] + Vector3(sg * 0.075 * u, -len * 0.965, 0.045 * u)
+		_limb(a, {"pos": t, "polo": Vector3(sg * 0.35, 0.0, -1), "palma_no_alvo": false}, arms, Q, P, true, left)
+		# punho solto, palma virada para a coxa
+		pose.q[a + 2] = pose.q[a + 2].slerp(Quaternion.IDENTITY, arms)
 
 
 ## Aplica pose, alvos e dedos no esqueleto.
@@ -421,11 +467,10 @@ func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVecto
 	var d1 := (elbow - S).normalized()
 	var d2 := (tip - elbow).normalized()
 	# eixo da dobra: cotovelo dobra para a frente (-X em repouso), joelho para trás (+X)
+	# o eixo sai do polo e da direção do membro; com o sinal trocado a coxa e a canela giravam meia volta
+	# em torno de si mesmas e a malha torcia no quadril e no tornozelo
 	var h := pole.cross(dir)
 	var h0 := Vector3(-1, 0, 0) if arm else Vector3(1, 0, 0)
-	h = -h if not arm else h
-	if arm:
-		h = dir.cross(pole) * -1.0
 	var q1 := (_basis_from(d1, h) * _basis_from(ra, h0).transposed()).get_rotation_quaternion()
 	var q2 := (_basis_from(d2, h) * _basis_from(rb, h0).transposed()).get_rotation_quaternion()
 	if has_hand and arm:

@@ -9,6 +9,7 @@ uniform float seed = 0.0;
 uniform float tela = 0.0;           // painéis de tela nas axilas e nas costas
 uniform float brilho = 0.0;         // cristais do collant
 uniform float elastico = 0.0;       // cós largo de elástico na peça de baixo
+uniform float belt_bot = 0.0;       // cinto com passadores na calça (beisebol)
 // Casca do uniforme: UV2.x = 0 peça de cima, 1 peça de baixo, 2 saia; UV2.y = folga (dobras aparecem mais)
 
 void fragment() {
@@ -18,14 +19,15 @@ void fragment() {
 	if (d < 0.0) {
 		discard;
 	}
-	if (bottom && top_on > 0.5 && cover_top() > 0.012 + 0.03 * UV2.y && top_hem < bot_waist - 0.02) {
+	if (bottom && top_on > 0.5 && cover_top() > (skirt ? 0.004 : 0.012 + 0.03 * UV2.y) && top_hem < bot_waist - 0.02) {
 		discard;
 	}
 	vec3 c;
 	if (bottom) {
 		c = kit_pattern(bot_pattern, bot_col, bot_col2, trim_col);
-		if (bot_pattern == 20) { // friso lateral na perna
-			c = mix(bot_col, bot_col2, smoothstep(0.9, 0.94, abs(c0.x)));
+		if (bot_pattern == 20) { // friso lateral na perna: faixa reta na costura de fora, igual em qualquer quadril
+			float fz = max(fwidth(c0.y), 0.0005) * 1.2;
+			c = mix(bot_col, bot_col2, (1.0 - smoothstep(0.020 - fz, 0.020 + fz, abs(c0.y - 0.008))) * smoothstep(0.50, 0.60, abs(c0.x)));
 		}
 	} else {
 		c = kit_pattern(top_pattern, top_col, top_col2, top_col3);
@@ -40,11 +42,22 @@ void fragment() {
 	// cós: elástico franzido e cordão
 	if (elastico > 0.0 && bottom && !skirt) {
 		float wd = (bot_waist - c1.z) * torso_m;
-		float el = 1.0 - smoothstep(0.030, 0.032, wd);
-		c = mix(c, bot_col * 0.82, el);
+		// cós largo de outra cor (boxe) quando elastico = 2
+		float ew = elastico > 1.5 ? 0.072 : 0.030;
+		float el = 1.0 - smoothstep(ew, ew + 0.002, wd);
+		c = mix(c, elastico > 1.5 ? trim_col : bot_col * 0.82, el);
 		c *= 1.0 - 0.22 * el * (0.5 + 0.5 * sin(c0.x * 0.19 * 900.0)) * fc0;
 		float cord = step(0.0, c0.y) * (1.0 - smoothstep(0.0022, 0.0034, abs(abs(c0.x * 0.19) - 0.012 - 0.05 * max(wd - 0.02, 0.0)))) * step(0.018, wd) * step(wd, 0.085);
 		c = mix(c, trim_col, cord);
+	}
+	if (belt_bot > 0.5 && bottom && !skirt) {
+		float wd2 = (bot_waist - c1.z) * torso_m;
+		float bb = step(0.008, wd2) * step(wd2, 0.040);
+		float loop_ = step(abs(fract(c0.x * 2.2 + 0.5) - 0.5), 0.035) * step(0.002, wd2) * step(wd2, 0.046);
+		float buckle = step(abs(c0.x), 0.085) * step(0.0, c0.y) * bb;
+		c = mix(c, bot_col * 0.9, loop_);
+		c = mix(c, belt_col, bb);
+		c = mix(c, vec3(0.75, 0.72, 0.62), buckle * step(0.014, wd2) * step(wd2, 0.034));
 	}
 	float buraco = 0.0;
 	if (tela > 0.0 && !bottom) {

@@ -197,6 +197,7 @@ static func _pack(a: Athlete, x: Transform3D, d: PackedFloat32Array) -> void:
 		_row(d, W[i].translated_local(-(gp[i] as Vector3)))
 	_row(d, x.affine_inverse())
 	var u := a.height() / 1.75
-	for q: Array in [[13, 0.110], [14, 0.098], [16, 0.110], [17, 0.098]]:
+	# coxas medidas num corpo de atleta; mais largas que isso empurravam a barra da camisa para fora
+	for q: Array in [[13, 0.097], [14, 0.082], [16, 0.097], [17, 0.082]]:
 		var p := W[q[0]].origin
 		d.append_array([p.x, p.y, p.z, float(q[1]) * u])

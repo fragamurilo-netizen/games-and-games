@@ -222,7 +222,12 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var d := Vector2(p.x, p.z - cz)
 			var th := atan2(d.y, d.x)
 			var body := _radius(pr["quadril"], th)
-			var rad := lerpf(maxf(_radius(pr["borda"], th), d.length() + 0.004), body + (0.004 + 0.005 * slack) * u, smoothstep(0.0, 0.30, k)) + 0.004 * u * slack * k
+			# o primeiro anel continua de onde o corte da camisa deixou a borda, sem degrau para fora
+			var tb := (p.y - crotch) / torso
+			var tube0 := _radius(pr["peito"], th) * lerpf(1.0, 0.985, smoothstep(0.68, 0.2, tb)) + 0.006 * u * slack
+			var fit0 := d.length() + (0.007 + 0.011 * slack) * u
+			var edge := lerpf(d.length(), lerpf(fit0, maxf(tube0, fit0), clampf(0.10 + 0.30 * (slack - 0.4), 0.06, 0.75)), 0.9 * clampf(slack, 0.0, 1.0)) + 0.004 * u
+			var rad := maxf(lerpf(edge, body + (0.006 + 0.006 * slack) * u, smoothstep(0.0, 0.6, k)), d.length() * (1.0 - k) + 0.003) + 0.003 * u * slack * k
 			if part == 2:
 				rad = body + (0.006 + 0.052 * k) * u + 0.009 * u * sin(th * 18.0) * smoothstep(0.15, 0.8, k)
 			elif belt:
@@ -230,7 +235,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			C[r] = Vector3(cos(th) * rad, y, cz + sin(th) * rad)
 			c0[r] = Vector4(C[r].x / float(L["sh_x"]), C[r].z - float(L["neck_z"]), 0, 0)
 			c1[r] = Vector4(0, 0, (y - crotch) / torso, 0)
-			ex[r] = Vector2((0.035 + 0.10 * k * clampf(slack, 0.6, 1.4)) * u, 1.0 + 8.0 * k)
+			ex[r] = Vector2((0.022 + 0.055 * k * clampf(slack, 0.6, 1.6)) * u, 1.0 + 8.0 * k)
 			continue
 		var cc := AthleteBody.customs(i, p, L)
 		c0[r] = cc[0]
@@ -245,8 +250,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				var on := AthleteBody._axis_point(p, L["sh_" + s], L["el_" + s], L["wr_" + s])
 				var dv := p - on
 				var rr := dv.length()
-				# manga: abre até a boca; as compridas afinam um pouco no punho
-				var want := lerpf(0.060, 0.070, smoothstep(0.02, maxf(minf(sleeve, 0.5), 0.1), al)) * u * (0.72 + 0.38 * slack) * (1.0 - 0.14 * smoothstep(0.55, 1.0, al))
+				# manga: abre até a boca; as compridas afinam até o punho, menos as de quimono
+				var taper := lerpf(0.44, 0.10, smoothstep(1.2, 1.6, slack))
+				var want := lerpf(0.058, 0.066, smoothstep(0.02, maxf(minf(sleeve, 0.5), 0.1), al)) * u * (0.72 + 0.28 * slack) * (1.0 - taper * smoothstep(0.5, 1.0, al))
 				if rr > 1e-4 and rr < want:
 					q = on + dv / rr * lerpf(rr + 0.004, want, smoothstep(0.0, 0.16, al))
 				free = smoothstep(0.0, maxf(minf(sleeve, 0.7), 0.12), al) * (0.012 + 0.026 * slack)
@@ -255,12 +261,16 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				var rr2 := d.length()
 				var th := atan2(d.y, d.x)
 				if t < 0.68 and rr2 > 1e-4:
-					var want2 := _radius(pr["peito"], th) * lerpf(1.0, 0.985, smoothstep(0.68, 0.2, t)) + 0.006 * u * slack
+					# corte da camisa: entre o corpo com folga e o tubo reto que desce do peito.
+					# Quanto mais larga a peça, mais perto do tubo; as justas acompanham a cintura.
+					var tube := _radius(pr["peito"], th) * lerpf(1.0, 0.985, smoothstep(0.68, 0.2, t)) + 0.006 * u * slack
+					var fit := rr2 + (0.007 + 0.011 * slack) * u
+					var want2 := lerpf(fit, maxf(tube, fit), clampf(0.10 + 0.30 * (slack - 0.4), 0.06, 0.75))
 					want2 = maxf(want2, rr2 + 0.004)
 					if belt:
 						want2 = lerpf(rr2 + 0.006, want2, smoothstep(0.02, 0.22, absf(t - 0.24)))
 					q = q.lerp(Vector3(d.x / rr2 * want2, p.y, cz + d.y / rr2 * want2), smoothstep(0.68, 0.50, t) * clampf(slack, 0.0, 1.0) * 0.9)
-				free = smoothstep(0.80, 0.25, t) * (0.012 + 0.032 * slack) + 0.004 * smoothstep(0.95, 0.8, t)
+				free = smoothstep(0.80, 0.25, t) * (0.010 + 0.022 * slack) + 0.004 * smoothstep(0.95, 0.8, t)
 				if belt:
 					free *= smoothstep(0.03, 0.20, absf(t - 0.24))
 			elif part == 2:
