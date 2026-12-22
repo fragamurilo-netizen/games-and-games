@@ -34,7 +34,14 @@ func _bracket() -> void:
 ## Quem entra em cena por um competidor: [[pessoa, uniforme, fora], ...].
 func _side(p: Dictionary, fora: bool) -> Array:
 	var k := str(ev["kit"])
-	return [[p, k + "_azul" if fora and k in ["boxe", "judogi"] else k, fora and not k in ["boxe", "judogi"]]]
+	return [[p, k + "_azul" if fora and k in ["boxe", "judogi"] else k, fora and not k in ["boxe", "judogi"] and swap_kit(p)]]
+
+
+## O adversário usa a cor que mais se afasta da nossa camisa: titular (false) ou reserva (true).
+func swap_kit(p: Dictionary) -> bool:
+	var m := Person.col(P()["pais"], 0)
+	var d := func(c: Color) -> float: return Vector3(c.r - m.r, c.g - m.g, c.b - m.b).length()
+	return d.call(Person.col(p["pais"], 1)) > d.call(Person.col(p["pais"], 0))
 
 
 func _casting() -> Array:
