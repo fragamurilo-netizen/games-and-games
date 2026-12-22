@@ -1,0 +1,37 @@
+extends Node
+## Foto da mobília de Props num estúdio: bash tools/run.sh --foto props_shot   (sai em /tmp/props.jpg)
+func _ready() -> void:
+	var w := Node3D.new()
+	add_child(w)
+	Stage.sky(w, "dia", 30.0)
+	Stage.ground(w, "concreto", Vector2(30, 20))
+	Sport.draw_anim = true
+	var b := Build.new()
+	Props.people(w, Props.table(b, Props.xf(Vector3(-4.5, 0, 0)), 3.2), true)
+	Props.people(w, Props.bench(b, Props.xf(Vector3(0, 0, 0)), 3.3, Props.TEAL, true), true, 3)
+	Props.stool(b, Props.xf(Vector3(2.6, 0, 0.5)))
+	Props.bucket(b, Props.xf(Vector3(3.1, 0, 0.6)))
+	Props.cooler(b, Props.xf(Vector3(4.2, 0, 0)))
+	Props.bag(b, Props.xf(Vector3(3.0, 0, 1.4), 30))
+	Props.steps(b, Props.xf(Vector3(6.0, 0, -0.5)), 1.4, 0.9)
+	Props.barrier(b, Vector3(-6, 0, 2.6), Vector3(0.6, 0, 2.6))
+	Props.rope_posts(b, [Vector3(1.5, 0, 2.6), Vector3(3.2, 0, 2.6), Vector3(4.9, 0, 2.6)])
+	Props.people(w, [Props.tv_cam(b, Props.xf(Vector3(-7.2, 0, 0.5), 20))], false, 2)
+	Props.people(w, [Props.cam_tower(b, Props.xf(Vector3(8.6, 0, -1.5), -20), 1.8)], false, 4)
+	Props.people(w, Props.photo_row(b, Vector3(-3, 0, 4.2), Vector3(3, 0, 4.2), 5, Vector3(0, 0, 12)), true, 8)
+	w.add_child(b.node())
+	var sb := Props.scoreboard(w, Props.xf(Vector3(-1.5, 0, -3.5)), 3.6, 1.7, 1.5, "LUTA LIVRE · 86 KG")
+	Props.board_text(sb, "a", "BRA  4", Vector2(-0.24, -0.02), 0.3, Props.CORAL)
+	Props.board_text(sb, "b", "2  USA", Vector2(0.24, -0.02), 0.3, Color("#58a6ff"))
+	Props.board_text(sb, "t", "2:14", Vector2(0, -0.34), 0.2)
+	var j := Props.jumbotron(w, Vector3(5.5, 5.2, -5.0), 3.4)
+	Props.jumbo_text(j, "a", "SEMIFINAL", Vector2(0, 0.0), 0.2)
+	var cam := Camera3D.new()
+	w.add_child(cam)
+	cam.position = Vector3(0.5, 3.4, 11.5)
+	cam.fov = 50
+	cam.look_at(Vector3(0.5, 1.4, 0))
+	for i in 12:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_jpg("/tmp/props.jpg", 0.9)
+	OS.kill(OS.get_process_id())
