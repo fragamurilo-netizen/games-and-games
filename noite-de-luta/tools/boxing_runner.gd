@@ -97,8 +97,13 @@ func _ready() -> void:
 	_check(ring._paused and ring._clock == time, "Mapa mantém a pausa")
 	ring._expand()
 	await _shot("06b-ampliado",ring)
-	_check(ring._stage.size.x > ring._stage.size.y and ring._stage.bug.r == 1, "Placar em tela ampla")
+	_check(ring._stage.size.x >= ring._stage.size.y and ring._stage.bug.r == 1, "Placar em tela ampla")
+	_check(ring._stage.theater and ring._theater.awake(), "Tela cheia com placar pequeno e comandos")
+	ring._theater.press("score")
+	_check(not ring._stage.theater_score, "Boxe sem placar")
+	ring._theater.press("score")
 	ring._expand()
+	_check(not ring._stage.theater and ring._theater == null, "Volta aos painéis")
 	ring._pause()
 	if headless:
 		ring._speed = 2

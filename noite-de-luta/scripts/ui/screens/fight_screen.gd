@@ -15,6 +15,9 @@ const Desk := preload("res://scripts/ui/components/fight_desk.gd")
 const Minute := preload("res://scripts/ui/components/corner_minute.gd")
 const Corner := preload("res://scripts/systems/fight_corner.gd")
 const RoundTV := preload("res://scripts/ui/fight2d/round_broadcast.gd")
+const Theater := preload("res://scripts/ui/components/fight_theater.gd")
+## Quem só assiste em tela cheia não precisa tocar a cada intervalo: o round seguinte vem sozinho.
+const NEXT_S := [9.0, 5.0, 3.0]
 const TABS := [["lances", "Lances"], ["numeros", "Números"], ["placar", "Placar"]]
 ## Gritos do corner durante o round: [chave, texto do botão, o que muda no plano, o que volta ao soltar].
 const SHOUTS := {
@@ -89,7 +92,13 @@ var _stage_holder: MarginContainer
 var _view3d: FightView3D
 var _desk: Desk
 var _desk_stats: FightHud.StatPanel
+## Tela cheia: `_cinema_want` é a escolha de quem assiste, `_cinema` é o que está na tela agora
+## (o intervalo de quem comanda um atleta e o resultado voltam aos painéis).
 var _cinema := false
+var _cinema_want := false
+var _theater: Theater
+var _next_left := 0.0
+var _next_button: Button
 var _desk_paused := false
 var _bi := 0
 var _cue_i := 0
@@ -127,6 +136,7 @@ func setup(p: Dictionary) -> void:
 	screen_title = "Luta"
 	intro_enabled = false
 	_speed = AppSettings.fight_speed
+	_cinema_want = AppSettings.fight_theater
 	# O que estava para salvar vai para o arquivo agora, para a gravação não cair no meio da luta.
 	GameManager.flush()
 
@@ -177,6 +187,34 @@ func _ready() -> void:
 	_start_round()
 
 
+func on_hide() -> void:
+	_rest_cinema()
+
+
+func _exit_tree() -> void:
+	_rest_cinema()
+
+
+## Sair da tela devolve o aparelho e o quadro dos menus ao normal.
+func _rest_cinema() -> void:
+	Theater.lie_down(false)
+	if _cinema:
+		Theater.spread(_body, false)
+
+
+func on_show() -> void:
+	super.on_show()
+	_sync_cinema()
+
+
+## Voltar do Android e Esc saem da tela cheia antes de sair da luta.
+func editor_back() -> bool:
+	if not _cinema:
+		return false
+	_leave_cinema()
+	return true
+
+
 ## O palco 2D está na tela (ele toca os sons dos lances); no texto quem toca é a tela.
 func _stage_audible() -> bool:
 	return _stage != null and _stage_holder != null and _stage_holder.is_visible_in_tree() and _stage.is_visible_in_tree()
@@ -193,6 +231,12 @@ func refresh() -> void:
 func _layout() -> void:
 	var land := (UILayout.is_landscape() or _desk != null) and _stage_holder != null
 	if not _laid or land != _land:
+		# Deitar o aparelho abre a luta inteira; levantar volta aos painéis.
+		if _desk == null and _stage_holder != null:
+			if land:
+				_cinema_want = true
+			elif _laid:
+				_cinema_want = AppSettings.fight_theater
 		_laid = true
 		_land = land
 		for n: Control in [_board_holder, _stage_holder, _tabs_holder, _scroll_node, _footer_node]:
@@ -242,10 +286,183 @@ func _layout() -> void:
 		_stage_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL if _land else Control.SIZE_FILL
 		_stage_holder.add_theme_constant_override(&"margin_bottom", UITokens.S2 if _land else 0)
 		_size_stage()
+	_sync_cinema()
+
+
+# --- Tela cheia ---------------------------------------------------------------------------
+
+## A luta ocupa a tela enquanto há luta para ver: os rounds, a reprise, o intervalo de quem só
+## assiste e a comemoração de quem venceu antes do gongo.
+func _cinema_fits() -> bool:
+	if not _cinema_want or _stage == null or _stage_holder == null:
+		return false
+	match _state:
+		"round", "recap":
+			return true
+		"corner":
+			return _spectator
+		"done":
+			return _cinema and _e != null and not Bout.full_time(_b.result)
+	return false
+
+
+func _sync_cinema() -> void:
+	if not _laid or not is_inside_tree():
+		return
+	var on := _cinema_fits()
+	var fresh := on != _cinema
+	_cinema = on
+	# Só trava deitado quem escolheu a tela cheia no botão. Quem virou o aparelho desvira quando quiser.
+	Theater.lie_down(_cinema_want and AppSettings.fight_theater and _state != "done" and _stage != null)
+	if on and _theater == null:
+		_theater = Theater.new()
+		_theater.action.connect(_theater_action)
+		add_child(_theater)
+	elif not on and _theater != null:
+		remove_child(_theater)
+		_theater.queue_free()
+		_theater = null
+		_next_button = null
+	var body_edge := Theater.spread(_body, on)
+	_board_holder.visible = not on
+	if _side_col != null:
+		_side_col.visible = not on
+	_scroll_node.visible = not on
+	_tabs_holder.visible = not on and _state == "round"
+	if _stage_holder != null:
+		_stage_holder.add_theme_constant_override(&"margin_top", 0 if on else UITokens.S2)
+		_stage_holder.add_theme_constant_override(&"margin_bottom", UITokens.S2 if _land and not on else 0)
+		_stage_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL if _land or on else Control.SIZE_FILL
+	if _stage != null:
+		_stage.set_theater(on, AppSettings.theater_score, body_edge.position)
+	if _desk != null:
+		_desk.visible = _state == "round" and not on
+	if fresh:
+		if _desk == null:
+			show_top = not on
+			UIManager.refresh_chrome()
+		if _state == "round":
+			_controls()
+	_footer_node.visible = not on and _footer_box.get_child_count() > 0
+	if on:
+		_theater_buttons()
+	_size_stage()
+
+
+func _set_cinema(on: bool) -> void:
+	_cinema_want = on
+	AppSettings.fight_theater = on
+	AppSettings.save_settings()
+	if on and AppSettings.fight_view == "texto":
+		AppSettings.fight_view = "2d"
+		AppSettings.save_settings()
+		_mount_view()
+	if not on and _desk_paused:
+		_hold(false)
+	_sync_cinema()
+
+
+func _leave_cinema() -> void:
+	if _state == "done":
+		# Só fecha a imagem: a próxima luta continua abrindo do jeito escolhido.
+		_cinema_want = false
+		_sync_cinema()
+		return
+	_set_cinema(false)
+
+
+## A bandeja muda com o momento: luta, reprise, intervalo e fim.
+func _theater_buttons() -> void:
+	if _theater == null:
+		return
+	var items: Array = []
+	match _state:
+		"round":
+			items = [["pause", "", I18n.t("Continuar") if _desk_paused else I18n.t("Pausar")],
+				["speed", "", "%d×" % int(AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, 2)])],
+				["view", "", "2D" if _view3d != null else "3D"],
+				["score", "", "Placar"],
+				["skip", "", "Pular"]]
+		"recap":
+			items = [["recap_pause", "", I18n.t("Continuar") if _recap_pause else I18n.t("Pausar")],
+				["recap_skip", "", I18n.t("Pular reprise")]]
+	items.append(["exit", "", "Painéis"])
+	_theater.set_buttons(items)
+	_theater.pin((_state == "round" and _desk_paused) or (_state == "recap" and _recap_pause))
+	if _state != "round":
+		UIKit.clear(_theater.extra)
+		_theater.extra.visible = false
+		UIKit.clear(_theater.cue)
+	_next_button = null
+	if _state == "corner":
+		if _next_left <= 0.0:
+			_next_left = NEXT_S[clampi(_speed, 0, 2)]
+		set_process(true)
+		_next_button = UIKit.button("", "PrimaryButton", _start_round)
+		_theater.cue.add_child(_next_button)
+		_tick_next(0.0)
+	elif _state == "done":
+		_theater.cue.add_child(UIKit.button("Ver resultado", "PrimaryButton", _leave_cinema))
+
+
+func _theater_action(command: String) -> void:
+	match command:
+		"exit":
+			_leave_cinema()
+		"recap_pause":
+			_pause_recap()
+			_theater_buttons()
+		"recap_skip":
+			_leave_recap()
+		"score":
+			AppSettings.theater_score = not AppSettings.theater_score
+			AppSettings.save_settings()
+			_sync_cinema()
+		"pause":
+			_hold(not _desk_paused)
+			_theater_buttons()
+		"speed":
+			_speed = (_speed + 1) % AppSettings.FIGHT_SPEEDS.size()
+			AppSettings.fight_speed = _speed
+			AppSettings.save_settings()
+			_theater_buttons()
+		"view":
+			AppSettings.fight_view = "2d" if _view3d != null else "octagon3d"
+			AppSettings.save_settings()
+			_mount_view()
+			if _desk_paused:
+				_hold(true)
+		"skip":
+			_hold(false)
+			_clock = 99999.0
+			_skip = true
+
+
+## Para e solta a luta inteira: relógio, palco e câmera.
+func _hold(on: bool) -> void:
+	_desk_paused = on
+	if _stage != null:
+		_stage.set_process(not on)
+	if _view3d != null:
+		_view3d.set_process(not on)
+	if _desk != null:
+		_sync_desk()
+
+
+## Contagem do intervalo de quem só assiste.
+func _tick_next(delta: float) -> void:
+	if not is_instance_valid(_next_button):
+		return
+	_next_left -= delta
+	_next_button.text = "%s  ·  %d" % [(I18n.t("%dº round") % (_e.round_no + 1)).to_upper(), maxi(1, ceili(_next_left))]
+	if _next_left <= 0.0:
+		_start_round()
 
 
 ## Em pé, o palco encolhe quando a luta acaba: o resultado precisa do espaço.
 func _stage_h() -> float:
+	if _cinema:
+		return 0.0
 	if _land:
 		return 220.0
 	var h := FightStage2D.stage_height()
@@ -554,12 +771,13 @@ func _mount_view() -> void:
 	if _desk != null:
 		_desk_stats.visible = text_only
 		if text_only:
-			_cinema = false
+			_cinema_want = false
 			_refresh_live()
 		_sync_desk()
 	if _board_matchup != null:
 		_board_matchup.visible = _stage == null or _stage.broadcast_profile() == "neutral"
 	_size_stage()
+	_sync_cinema()
 
 
 func _feed_stage() -> void:
@@ -754,8 +972,9 @@ func _start_round() -> void:
 	_ctx = "pe"
 	_mini.visible = false
 	_pos_lbl.visible = false
-	_size_stage(true)
 	_controls()
+	_sync_cinema()
+	_size_stage(true)
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S)
 	_feed_stage()
 	set_process(true)
@@ -816,6 +1035,9 @@ func _controls() -> void:
 	var foot := footer()
 	UIKit.clear(foot)
 	_shout_row = null
+	if _theater != null:
+		UIKit.clear(_theater.extra)
+		UIKit.clear(_theater.cue)
 	if _side >= 0:
 		# O corner grita e o lutador muda o jeito de lutar dali em diante.
 		_cue_row = UIKit.hbox(UITokens.S1)
@@ -823,8 +1045,14 @@ func _controls() -> void:
 		_cue_key = ""
 		foot.add_child(_cue_row)
 		_shout_row = UIKit.hbox(UITokens.S1)
+		_shout_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		foot.add_child(_shout_row)
 		_fill_shouts()
+		if _theater != null:
+			# O corner continua valendo: os gritos na bandeja, a janela e a toalha sempre à vista.
+			_cue_row.reparent(_theater.cue, false)
+			_shout_row.reparent(_theater.extra, false)
+			_theater.extra.visible = true
 	if _desk != null:
 		_sync_desk()
 		foot.add_child(UIKit.button("Pular round", "GhostButton", _desk_action.bind("skip")))
@@ -833,11 +1061,20 @@ func _controls() -> void:
 		var modes: Array = []
 		for i in AppSettings.FIGHT_VIEWS.size():
 			modes.append([AppSettings.FIGHT_VIEWS[i], AppSettings.FIGHT_VIEW_NAMES[i]])
-		foot.add_child(UIKit.segment(modes,AppSettings.fight_view,func(k: String):
+		var views := UIKit.hbox(UITokens.S2)
+		var picker := UIKit.segment(modes,AppSettings.fight_view,func(k: String):
 			if AppSettings.fight_view != k:
 				AppSettings.fight_view = k
 				AppSettings.save_settings()
-				_mount_view()))
+				_mount_view()
+				(func():
+					if _state == "round":
+						_controls()).call_deferred())
+		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		views.add_child(picker)
+		if _stage != null:
+			views.add_child(UIKit.button("Tela cheia", "GhostButton", _set_cinema.bind(true)))
+		foot.add_child(views)
 	var row := UIKit.hbox(UITokens.S2)
 	var items: Array = []
 	for i in AppSettings.FIGHT_SPEED_NAMES.size():
@@ -879,14 +1116,13 @@ func _input(event: InputEvent) -> void:
 
 func _sync_desk() -> void:
 	var live := _state == "round"
-	_desk.visible = live
-	_side_col.visible = not _cinema
-	_board_holder.visible = not _cinema
+	_desk.visible = live and not _cinema
 	_desk.sync(_desk_paused, _cinema, _speed, AppSettings.fight_view)
 	if _stage != null:
 		_stage.set_process(not _desk_paused)
 	if _view3d != null:
 		_view3d.set_process(not _desk_paused)
+	_theater_buttons()
 
 
 func _desk_action(command: String) -> void:
@@ -897,7 +1133,10 @@ func _desk_action(command: String) -> void:
 			_desk_paused = not _desk_paused
 		"tv":
 			if _stage != null:
-				_cinema = not _cinema
+				_cinema_want = not _cinema_want
+				AppSettings.fight_theater = _cinema_want
+				AppSettings.save_settings()
+				_sync_cinema()
 		"skip":
 			_desk_paused = false
 			_clock = 99999.0
@@ -1064,6 +1303,9 @@ func _process(delta: float) -> void:
 	if _state == "recap":
 		_update_recap()
 		return
+	if _state == "corner" and is_instance_valid(_next_button) and not _paused and not UIManager.has_modal():
+		_tick_next(delta)
+		return
 	if _state != "round" or _paused or _desk_paused:
 		return
 	# Na apresentação dos lutadores (round 1, vista 2D) o relógio espera; "Pular" passa por cima.
@@ -1149,9 +1391,6 @@ func _add_line(ev: Dictionary) -> void:
 func _end_round() -> void:
 	if _desk != null:
 		_desk.visible = false
-		_cinema = false
-		_side_col.visible = true
-		_board_holder.visible = true
 	if not _stage_audible() and not _e.finished:
 		Sfx.play("sino_fim", -6.0)
 	if not _e.finished and _e.round_no < _e.rounds:
@@ -1215,6 +1454,7 @@ func _begin_recap() -> void:
 	c.add_child(stats)
 	_recap_controls()
 	_update_recap()
+	_sync_cinema()
 	set_process(true)
 
 
@@ -1329,7 +1569,10 @@ func _corner() -> void:
 	_size_stage(true)
 	if _spectator:
 		_corner_both()
+		_next_left = NEXT_S[clampi(_speed, 0, 2)]
+		_sync_cinema()
 		return
+	_sync_cinema()
 	var rs: Array = _e.round_stats.back()
 	var c := reset()
 	_feed = null
@@ -1463,6 +1706,7 @@ func _finish() -> void:
 	_mini.visible = true
 	_size_stage(true)
 	_show_result(true)
+	_sync_cinema()
 
 
 ## Guarda os lances principais da luta para rever no perfil.

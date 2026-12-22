@@ -5913,11 +5913,11 @@ func _camera(delta: float, snap: bool = false) -> void:
 	if tracking and not AppSettings.reduce_motion and not down:
 		# Compensa a aproximação da sola sem um zoom a cada passada.
 		var pan_floor := smoothstep(0.05, 0.33, foremost)
-		var clearance := 0.092 if bug.is_empty() else 0.116
+		var clearance := 0.116 if _low_bug() else 0.092
 		vy = lerpf(vy, minf(vy, clearance - (foremost + 0.099) * _vz / hk), pan_floor)
 	if standing:
 		# Manter a mesma folga sobre a cabeça com ou sem o placar.
-		var floor_ratio := 0.88 if bug.is_empty() else (0.792 if bug.get("title", "") != "" or (_broadcast.style == CompetitionTV.TICKET and not _ufc()) else 0.834)
+		var floor_ratio := 0.88 if not _low_bug() else (0.792 if bug.get("title", "") != "" or (_broadcast.style == CompetitionTV.TICKET and not _ufc()) else 0.834)
 		var margin := 0.084 if _plan == 0 else 0.055
 		vy = clampf(top * _vz / hk + margin - floor_ratio, 0.0, maxf(0.0, 0.965 - floor_ratio - foremost * _vz / hk))
 	_vy = vy if snap else lerpf(_vy, vy, 1.0 - exp(-8.0 * delta))
@@ -10712,9 +10712,9 @@ func _frame_setup() -> bool:
 	# dois lutadores caberem, e o que sobra em cima é o teto escuro do ginásio.
 	_U = minf(h / 9.6, w / 12.5)
 	var tall_score: bool = bug.get("title", "") != "" or (_broadcast.style == CompetitionTV.TICKET and not _ufc())
-	_ground = h * ((0.827 if tall_score else 0.851) if not bug.is_empty() else 0.88)
+	_ground = h * ((0.827 if tall_score else 0.851) if _low_bug() else 0.88)
 	# Reserva a faixa inferior do placar para a ponta do pé mais próximo.
-	if not spatial_view and not boxing and not bug.is_empty() and replay.is_empty():
+	if not spatial_view and not boxing and _low_bug() and replay.is_empty():
 		_ground -= h * (0.035 if tall_score else 0.017)
 		_U *= 0.959 if tall_score else 0.978
 	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
@@ -11438,6 +11438,15 @@ func _draw_graphics(w: float, h: float, _interval: float) -> void:
 	if _wipe > 0.0:
 		_draw_wipe(w, h)
 		return
+	if theater and not replay.is_empty() and String(replay.get("pend", "")) != "start":
+		if theater_score:
+			var word := I18n.t("REPLAY")
+			var size_r := maxi(12, roundi(21.0 * clampf(minf(w, h) / 600.0, 0.55, 1.6)))
+			var spot := theater_inset + Vector2(size_r, size_r) * 0.6
+			var word_w := BroadcastScore.TITLE.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size_r).x
+			_ci.draw_rect(Rect2(spot, Vector2(word_w + size_r, size_r * 1.4)), Color(0.03, 0.035, 0.045, 0.62))
+			_ci.draw_string(BroadcastScore.TITLE, spot + Vector2(size_r * 0.5, size_r * 1.04), word, HORIZONTAL_ALIGNMENT_LEFT, -1, size_r, Color.WHITE)
+		return
 	if not replay.is_empty() and String(replay.get("pend", "")) != "start":
 		var bar := h * REPLAY_MATTE
 		_ci.draw_rect(Rect2(0, 0, w, bar), Color(0, 0, 0, 0.92))
@@ -11467,8 +11476,14 @@ func _draw_graphics(w: float, h: float, _interval: float) -> void:
 	if not replay.is_empty():
 		return
 	var count := _act.has("count") and _boxing_count() >= 1.0
+	if theater and _score_visible():
+		if theater_score:
+			_draw_theater_score(w, h)
+		if count:
+			_draw_boxing_count(w)
+		return
 	var caption := _caption_t > 0 and _caption != ""
-	if not count and not caption:
+	if not count and not caption and not theater:
 		_draw_bug(w, h)
 	_draw_scorebug(w, h)
 	# A mesma câmera comanda a placa, as estatísticas e as instruções nos
@@ -11600,6 +11615,59 @@ func set_clock(round_no: int, clock: String) -> void:
 ## Aba de números do round ao lado do relógio do UFC.
 var _stab: Dictionary = {}
 const STAB_S := 6.0
+
+
+## Tela cheia: durante a luta fica só a imagem e, se a pessoa quiser, um placar pequeno no canto
+## (`theater_score`). Apresentação, intervalo e resultado seguem com as placas da transmissão.
+var theater := false
+var theater_score := true
+## Bordas reservadas pelo sistema (esquerda, topo): o placar fica para dentro delas.
+var theater_inset := Vector2.ZERO
+
+
+func set_theater(on: bool, score: bool = true, inset: Vector2 = Vector2.ZERO) -> void:
+	theater = on
+	theater_score = score
+	theater_inset = inset
+	queue_redraw()
+
+
+## O placar largo ocupa o rodapé e a câmera abre espaço para ele. Na tela cheia não há rodapé.
+func _low_bug() -> bool:
+	return not bug.is_empty() and not theater
+
+
+## Nomes, relógio e fôlego em duas linhas, no alto à esquerda.
+func _draw_theater_score(w: float, h: float) -> void:
+	var k := clampf(minf(w, h) / 600.0, 0.55, 1.6)
+	var fs := maxi(12, roundi(26.0 * k))
+	var row := 36.0 * k
+	var pad := 9.0 * k
+	var font := BroadcastScore.TITLE
+	var names := [String(bug.get("a", "")).to_upper(), String(bug.get("b", "")).to_upper()]
+	var name_w := 0.0
+	for i in 2:
+		names[i] = BroadcastScore.fit_text(font, names[i], fs, 250.0 * k).text
+		name_w = maxf(name_w, font.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var clock_w := 82.0 * k
+	var at := theater_inset + Vector2(12.0, 12.0) * k
+	var left := name_w + pad * 2.0 + 4.0 * k
+	_ci.draw_rect(Rect2(at, Vector2(left + clock_w, row * 2.0)), Color(0.03, 0.035, 0.045, 0.62))
+	for i in 2:
+		var y := at.y + row * i
+		var tint := UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
+		_ci.draw_rect(Rect2(at.x, y, 4.0 * k, row), tint)
+		_ci.draw_string(font, Vector2(at.x + 4.0 * k + pad, y + row * 0.5 + fs * 0.33), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		if not archive_clip:
+			# Fôlego: um fio embaixo do nome, que fica vermelho quando o atleta esvazia.
+			var gas := clampf(float(stamina[i]), 0.0, 1.0)
+			var line := Rect2(at.x + 4.0 * k, y + row - 3.0 * k, left - 4.0 * k, 2.4 * k)
+			_ci.draw_rect(line, Color(1, 1, 1, 0.14))
+			_ci.draw_rect(Rect2(line.position, Vector2(line.size.x * gas, line.size.y)), UIColors.RED if gas <= 0.25 else Color(1, 1, 1, 0.78))
+	var clock := String(bug.get("clock", ""))
+	var box := Rect2(at + Vector2(left, 0), Vector2(clock_w, row * 2.0))
+	BroadcastScore.text(_ci, Rect2(box.position + Vector2(0, 2.0 * k), Vector2(clock_w, row * 1.15)), clock, BroadcastScore.NUM, 0.78)
+	BroadcastScore.text(_ci, Rect2(box.position + Vector2(0, row * 1.12), Vector2(clock_w, row * 0.8)), "R%d" % int(bug.get("r", 1)), font, 0.74, Color(1, 1, 1, 0.72))
 
 
 ## A faixa de nomes e tempo não divide o rodapé com apresentação, replay ou intervalo.
