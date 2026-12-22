@@ -30,6 +30,8 @@ var carga := 1.0              # força normal em g
 var deslize := 0.0            # derrapagem lateral (m/s)
 var equilibrio := 1.0
 var folego := 1.0
+var _saltou := false          # saiu do lábio por vontade (vale como aéreo); senão só descolou da parede
+var _revira := 0.0            # rad que faltam para a prancha voltar de bico depois de pousar de rabeta
 var teto := 0.0               # 0..1 quanto a parede debaixo da prancha passou da vertical
 var no_tubo := 0.0            # 0..1 quanto está coberto
 var t_tubo := 0.0
@@ -224,8 +226,13 @@ func _agua(dt: float) -> void:
 	match estado:
 		SURFANDO:
 			_pilotar(dt, fase, uf)
+			if _revira != 0.0:
+				var g := minf(absf(_revira), dt * 8.5) * signf(_revira)
+				frente = frente.rotated(normal, g)
+				_revira = 0.0 if absf(_revira) <= dt * 8.5 else _revira - g
 			# parede que passou da vertical: ninguém surfa no teto do tubo, o peso traz a prancha de volta
-			teto = smoothstep(0.22, -0.12, n.y) if onda != null and fase > 0.1 else 0.0
+			# (antes de o lábio virar ainda é batida ou aéreo: aí a prancha pode passar da vertical)
+			teto = smoothstep(0.10, -0.22, n.y) * smoothstep(0.38, 0.62, fase) if onda != null else 0.0
 			if teto > 0.0:
 				var desce: Vector3 = (q[1] as Vector3).normalized()
 				a += desce * G * 2.2 * teto
@@ -244,9 +251,11 @@ func _agua(dt: float) -> void:
 			var lim := aderencia * G * minf(g_ef, 1.6) * (0.75 + 0.35 * at("curva"))
 			if fase > 1.0 and col > Perfis.C_A - 6.0:
 				lim *= 0.55
+			if _revira != 0.0:
+				lim *= 0.15           # quilhas soltas: a prancha escorrega enquanto termina o giro
 			var as_ := clampf(us * (2.6 + absf(uf) * 1.5), -lim, lim)
 			a -= r * as_
-			if absf(us) > 2.4:
+			if absf(us) > 2.4 and _revira == 0.0:
 				equilibrio -= dt * (absf(us) - 2.4) * 0.28 / (0.6 + at("equilibrio"))
 			_rasto(us, uf)
 		SUBINDO:
@@ -478,6 +487,8 @@ func _na_onda(dt: float, fase: float, uf: float, n: Vector3) -> void:
 	# engolido pelo espumeiro
 	if onda != null and fase > 1.35 and col > Perfis.C_A - 4.0 and col < Perfis.C_B:
 		var f := smoothstep(1.35, 1.9, fase) * est.H * est.A
+		# de lado a espuma derruba; de bico para a praia ela só empurra
+		f *= lerpf(1.0, 0.25, smoothstep(0.45, 0.88, frente.z))
 		equilibrio -= dt * clampf(f, 0.0, 3.0) * 0.55 / (0.5 + at("equilibrio"))
 		vel = vel.lerp(Vector3(vel.x * 0.6, vel.y, mar.cb), dt * 1.8)
 	# bico enterrado: a frente da prancha entra na água na transição
@@ -493,17 +504,31 @@ func _na_onda(dt: float, fase: float, uf: float, n: Vector3) -> void:
 			if equilibrio <= 0.0:
 				cair("bico")
 				return
+	# salto no lábio: com impulso, no alto da parede e antes de ele cair, a prancha sai por cima da crista
+	if cmd.levantar and onda != null and t_estado > 0.4 and uf > 4.2 and altura_parede > 0.74 and fase > -1.0 and fase < 0.55 and n.y > -0.35 and vel.y > 0.3:
+		t_ar = 0.0
+		giro_ar = 0.0
+		_muda(VOANDO)
+		# a parede vira rampa: parte da velocidade ao longo dela vira altura, e o corpo segue com a onda
+		vel.y += 0.9 + 1.5 * at("aereo") + 0.10 * (uf - 4.2)
+		vel.z = maxf(vel.z, mar.cb + 0.5)
+		normal = normal.slerp(Vector3.UP, 0.35).normalized()
+		_saltou = true
+		evento.emit("decola", {"vy": vel.y})
+		return
 	# voou?
 	if _t_livre > 0.05 and vel.dot(n) > 0.5 and uf > 2.0 and (altura_parede > 0.66 or onda == null or _t_livre > 0.25):
 		t_ar = 0.0
 		giro_ar = 0.0
 		_muda(VOANDO)
-		if cmd.levantar:
-			vel += Vector3.UP * (1.0 + 1.3 * at("aereo"))
-		evento.emit("decola", {"vy": vel.y})
+		_saltou = vel.y > 1.2 and n.y > -0.35
+		if _saltou:
+			if cmd.levantar:
+				vel += Vector3.UP * (1.0 + 1.3 * at("aereo"))
+			evento.emit("decola", {"vy": vel.y})
 		return
-	# saiu por trás ou a onda acabou
-	if onda == null or col < Perfis.C_A - 34.0 or (fase < -2.2 and uf < 2.4) or (uf < 1.0 and t_estado > 1.0):
+	# saiu por trás, a onda acabou ou ele quis parar
+	if (cmd.sentar and t_estado > 0.6) or onda == null or col < Perfis.C_A - 34.0 or (fase < -2.2 and uf < 2.4) or (uf < 1.0 and t_estado > 1.0 and _revira == 0.0):
 		_t_livre += 0.0
 		if t_estado > 0.6:
 			evento.emit("fim", {"limpo": true})
@@ -536,6 +561,7 @@ func _voar(dt: float) -> void:
 	var y := -1e9
 	var c := -1.0
 	var n := Vector3.UP
+	var vs := Vector3.ZERO        # a parede anda para a praia: o tranco do pouso é contra ela
 	if o != null:
 		var e := mar.estado(o, pos.x)
 		c = mar.coluna_perto(o, pos.x, pos.z, pos.y, -1.0, e)
@@ -543,23 +569,25 @@ func _voar(dt: float) -> void:
 		est = e
 		var q := _quadro(pos.x, c)
 		n = q[3]
-		if (pos - (q[0] as Vector3)).dot(n) < 0.0 and vel.dot(n) < 0.5:
+		vs = q[4]
+		if (pos - (q[0] as Vector3)).dot(n) < 0.0 and (vel - vs).dot(n) < 0.5:
 			y = 1.0
 	else:
 		y = 1.0 if pos.y < mar.altura_em(pos.x, pos.z) else -1e9
 	if t_ar > 0.12 and y > 0.0:
-		_pousar(n, c, o)
+		_pousar(n, c, o, vs)
 	elif t_ar > 4.0:
 		cair("aereo")
 
 
-func _pousar(n: Vector3, c: float, o: Mar.Onda) -> void:
-	var bate := -vel.dot(n)
-	var vt := vel - n * vel.dot(n)
+func _pousar(n: Vector3, c: float, o: Mar.Onda, vs := Vector3.ZERO) -> void:
+	var rel := vel - vs
+	var bate := maxf(-rel.dot(n), 0.0)
+	var vt := rel - n * rel.dot(n)
 	var f := (frente - n * frente.dot(n)).normalized()
 	var alinh := f.dot(vt.normalized()) if vt.length() > 1.0 else 1.0
 	var troca := alinh < -0.35       # caiu de rabeta: de "fakie", dá para salvar
-	var custo := maxf(bate - 3.2, 0.0) * 0.13 + (1.0 - absf(alinh)) * 0.95 + (0.18 if troca else 0.0)
+	var custo := maxf(bate - 2.8, 0.0) * 0.20 + (1.0 - absf(alinh)) * 1.35 + (0.18 if troca else 0.0)
 	custo *= 1.35 - 0.75 * at("aereo")
 	normal = n
 	frente = f
@@ -568,16 +596,22 @@ func _pousar(n: Vector3, c: float, o: Mar.Onda) -> void:
 	carga = clampf(1.0 + bate * 0.35, 1.0, 5.0)
 	compressao = 1.0
 	_t_livre = 0.0
+	# pousou de rabeta (reverse): a prancha termina o giro escorregando na água
+	_revira = f.signed_angle_to(vt.normalized(), n) if troca else 0.0
+	if troca and absf(giro_ar) > 0.5 and signf(_revira) == signf(giro_ar):
+		_revira -= TAU * signf(_revira)
 	var d := {"tempo": t_ar, "giro": rad_to_deg(giro_ar), "agarrou": agarrando, "bate": bate}
 	agarrando = false
 	equilibrio -= custo
 	if equilibrio <= 0.0:
-		evento.emit("aereo_errado", d)
-		cair("aereo")
+		if _saltou:
+			evento.emit("aereo_errado", d)
+		cair("aereo" if _saltou else "equilibrio")
 	else:
 		_muda(SURFANDO)
 		t_estado = 0.7
-		evento.emit("aereo", d)
+		if _saltou:
+			evento.emit("aereo", d)
 
 
 ## Volta ao pico de carona no jet-ski (a tela cobre a viagem).

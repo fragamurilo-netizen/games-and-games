@@ -6,7 +6,7 @@ antigo "Maré da Ilha", por isso a pasta ainda se chama `mare-da-ilha/`.
 - **Branch:** `claude/project-thread-0ego41` (ainda sem PR; o PR vai para `main`)
 - **Abrir:** `mare-da-ilha/project.godot` no Godot 4.7.2. Na primeira vez o editor importa tudo (os
   `.import` não vão para o git).
-- **Atualizado em:** 22/12/2026, depois da prévia de Windows 0.9.0.
+- **Atualizado em:** 22/12/2026, depois da prévia de Windows 0.9.1.
 
 ## O que o dono pediu
 
@@ -113,7 +113,7 @@ godot --headless --fixed-fps 20 --path . -- --tool=video_surf --so_mede=1 --eu=s
 ## Prévia de Windows
 
 `bash tools/exportar.sh /tmp/saida windows` gera `Swellborn.exe` e `Swellborn.pck` com o LEIA-ME (cerca de um minuto). A 0.9.0
-foi entregue ao dono em 22/12/2026 para ele testar no PC. O mesmo pacote para Linux abre até o menu; o .exe
+e a 0.9.1 foram entregues ao dono em 22/12/2026 para ele testar no PC. O mesmo pacote para Linux abre até o menu; o .exe
 ainda não rodou em Windows por aqui (o Wine deste ambiente fecha sozinho).
 
 O jogo mede os quadros por segundo e desce a qualidade sozinho abaixo de 42 (`jogo.gd` `_process`,
@@ -147,7 +147,7 @@ O que ainda pode deixar o Swellborn atrás: **sensação do controle** (só foi 
 2. Conferir em imagem: mergulho, nado, aéreo, 1ª pessoa, ragdoll, melhores momentos, resultado da bateria
    e do circuito, oficina de prancha, ajustes, tela de controles.
 3. Ouvir a trilha (regerada em 22/12 com a mixagem nova; aqui só dá para medir volume e espectro).
-4. Mandar ao dono as fotos do menu e do criador de surfista e um vídeo com o surfista na onda (prometidos).
+4. Fotos dos menus e vídeo com surfista na onda: entregues em 22/12.
 5. Comparar lado a lado com Virtual Surfing e Barton Lynch Pro Surfing e abrir o PR para `main`.
 6. Confirmar os números de lycra de Lindblad, Peterson, Nichols e Erostarbe e a altura e o peso da Erostarbe
    (estimados; ver `_doc` em `data/surfistas.json`).

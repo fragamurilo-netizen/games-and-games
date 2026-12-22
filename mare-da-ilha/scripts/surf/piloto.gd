@@ -3,6 +3,9 @@ extends RefCounted
 ## IA que surfa com as mesmas regras do jogador: escolhe a onda, rema, dropa, lê a parede e
 ## encaixa manobras do repertório do atleta (estilo em data/surfistas.json).
 
+static var BAIXO := 0.26       # altura da linha sob um lábio curto; no tubo largo fica mais alta, longe de onde ele cai
+static var RETO := 1.35
+static var TP := 0.35          # até que fase da onda ainda dá tempo de subir para manobrar
 var s: Surfista
 var alvo: Mar.Onda = null
 var ajuste_z := -3.0
@@ -156,6 +159,7 @@ func _surfar(dt: float) -> void:
 	var atras := m.estado(s.onda, s.pos.x - l * 4.0)
 	var cav := e.cam
 	var quer := s.rumo_para(0.45)
+	var baixo := lerpf(BAIXO, 0.34, smoothstep(1.3, 1.7, cav))
 	match fase:
 		"cavar":
 			# desce a face e cava apontando para a parede
@@ -166,7 +170,7 @@ func _surfar(dt: float) -> void:
 			c.peso = 0.9 if e.p > -0.5 or v < 6.0 else 0.35
 			if e.p < -1.0 and v > 4.5:
 				fase = "voltar"; t_fase = 0.0
-			elif t_fase > 0.45 and v > 5.0 and ef.p < 0.2:
+			elif t_fase > 0.45 and v > 5.0 and ef.p < 0.2 and (e.p < TP or cav > 1.65):
 				if cav > 1.65 and e.p > -0.35 and rng.randf() < 0.55 + gosta("tubo") * 0.4:
 					fase = "tubo"
 				else:
@@ -174,22 +178,29 @@ func _surfar(dt: float) -> void:
 				t_fase = 0.0
 			if ef.p > 0.55:           # seção fechando à frente: acelera por baixo
 				quer = s.rumo_para(0.22); c.peso = 1.0
+			elif e.p > TP:          # o lábio já vem: corre para a parede aberta antes de subir
+				quer = s.rumo_para(0.34); c.peso = 1.0
 		"subir":
 			quer = s.rumo_para(0.98, 1.0, 5.5)
 			c.peso = 0.2
-			if h > 0.74 or t_fase > 1.2:
+			if e.p > 0.55:            # chegou tarde, o teto fechou: desce e corre
+				fase = "tubo" if cav > 1.4 else "linha"; t_fase = 0.0
+			elif h > 0.74 or t_fase > 1.2:
 				fase = "bater"; t_fase = 0.0
 				_querer["_ar"] = rng.randf() < gosta("aereo") * 0.45 and v > 6.5
 				_querer["_giro"] = -l if rng.randf() < 0.75 else 0.0
-				_querer["_giro_max"] = 3.3 if rng.randf() < 0.5 else 6.1
+				# nem todo giro sai redondo: quem é menos aerialista erra mais o ponto de parar
+				_querer["_giro_max"] = (3.3 if rng.randf() < 0.5 else 6.1) + rng.randfn(0.0, 1.25 * (1.45 - s.at("aereo")))
 		"bater":
 			if _querer.get("_ar", false) and t_fase < 0.35:
 				quer = s.rumo_para(1.2, 1.0, 7.0); c.levantar = true; c.peso = 0.3
 			else:
-				quer = s.rumo_para(0.15, 0.25, 9.0)
-				c.peso = -0.75 * (0.5 + gosta("forca") * 0.6)
+				# com folga joga a rabeta e desce; com o lábio chegando a batida sai correndo na linha
+				var aperto := smoothstep(-0.10, 0.25, e.p)
+				quer = s.rumo_para(lerpf(0.15, 0.38, aperto), lerpf(0.25, 1.0, aperto), 9.0)
+				c.peso = lerpf(-0.75 * (0.5 + gosta("forca") * 0.6), 0.5, aperto)
 				if h < 0.55 or t_fase > 0.9:
-					fase = "cavar"; t_fase = 0.3
+					fase = "cavar" if aperto < 0.5 else "linha"; t_fase = 0.3
 		"voltar":
 			# passou da parede: cutback até perto da espuma
 			quer = s.rumo_para(0.5, -1.0, 3.0)
@@ -198,7 +209,8 @@ func _surfar(dt: float) -> void:
 				fase = "cavar"; t_fase = 0.3
 		"tubo":
 			c.tubo = true
-			quer = s.rumo_para(0.34)
+			# quanto mais o lábio cobre, mais baixa a linha: a cabeça precisa caber debaixo dele
+			quer = s.rumo_para(lerpf(0.34, baixo, smoothstep(0.35, 0.65, e.p)))
 			# espera o lábio cobrir, foge antes de fechar
 			if e.p < 0.05:
 				c.peso = -0.5
@@ -208,4 +220,20 @@ func _surfar(dt: float) -> void:
 				c.peso = 0.25
 			if e.p < -0.6 or t_fase > 7.0:
 				fase = "subir"; t_fase = 0.0
+	# lábio em cima da cabeça: agacha e protege, mesmo sem ter vindo pelo tubo
+	if e.p > 0.42 and e.p < 1.7:
+		c.tubo = true
+		if fase in ["linha", "cavar"]:
+			quer = s.rumo_para(baixo); c.peso = 1.0
+	# a espuma alcançou: vira de bico para a praia, aguenta o tranco e encerra a onda em pé
+	if e.p > RETO and h < 0.62:
+		if fase != "reto":
+			fase = "reto"; t_fase = 0.0
+		c.tubo = false
+		c.peso = 0.0
+		var praia := Vector3(0.25 * l, 0, 1.0)
+		quer = (praia - s.normal * praia.dot(s.normal)).normalized()
+		c.sentar = t_fase > 1.5
+	elif fase == "reto":
+		fase = "linha"; t_fase = 0.0
 	c.lado = _virar_para(quer, 2.6)
