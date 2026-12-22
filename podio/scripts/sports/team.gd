@@ -13,9 +13,9 @@ const CFG := {
 	"hoquei": {"n": 11, "HL": 40.0, "HW": 25.0, "gw": 1.83, "gh": 2.14, "gd": 1.2, "bola": "hoquei", "modo": "taco", "run": 5.3, "sprint": 7.4, "passe": 17.0, "chute": 28.0,
 		"alcance": 15.0, "area": 0.0, "min": 60, "gk": 1.6, "R": 0.05, "corpo": "equipe", "kit": "hoquei", "defesa": 0.74, "craque": 9, "roubo": 0.8, "cam": [11.5, 16.0, 32.0]},
 	"polo": {"n": 7, "HL": 12.5, "HW": 9.0, "gw": 1.5, "gh": 0.95, "gd": 0.8, "bola": "polo", "modo": "agua", "run": 1.5, "sprint": 2.3, "passe": 10.0, "chute": 18.0,
-		"alcance": 8.5, "area": 2.0, "min": 32, "gk": 0.6, "R": 0.11, "corpo": "nado", "kit": "polo", "defesa": 0.54, "craque": 3, "roubo": 0.32, "cam": [6.4, 9.0, 38.0]},
+		"alcance": 9.5, "area": 2.0, "min": 32, "gk": 0.6, "R": 0.11, "corpo": "nado", "kit": "polo", "defesa": 0.54, "craque": 3, "roubo": 0.32, "cam": [6.4, 9.0, 38.0]},
 	"lacrosse": {"n": 6, "HL": 28.0, "HW": 16.0, "gw": 0.92, "gh": 1.83, "gd": 1.6, "bola": "lacrosse", "modo": "rede", "run": 5.3, "sprint": 7.5, "passe": 18.0, "chute": 30.0,
-		"alcance": 13.0, "area": 3.0, "min": 32, "gk": 0.9, "R": 0.05, "corpo": "equipe", "kit": "hoquei", "defesa": 0.60, "craque": 4, "roubo": 0.55, "cam": [10.0, 13.0, 36.0]},
+		"alcance": 14.5, "area": 3.0, "min": 32, "gk": 0.9, "R": 0.05, "corpo": "equipe", "kit": "hoquei", "defesa": 0.60, "craque": 4, "roubo": 0.55, "cam": [10.0, 13.0, 36.0]},
 }
 ## Posições: x de -1 a 1, y de 0 (nosso gol) a 1 (gol deles). O primeiro é o goleiro.
 const FORM := {
@@ -136,8 +136,8 @@ func _venue() -> void:
 			var sx := HW + 9.0
 			var sz := HL + 10.0
 			Stage.stand(self, Vector3(sx, 0, -sz), Vector3(-sx, 0, -sz), rows, {"seed": 4})
-			Stage.stand(self, Vector3(-sx, 0, -sz), Vector3(-sx, 0, sz), rows, {"seed": 5, "inv": true})
-			Stage.stand(self, Vector3(sx, 0, sz), Vector3(sx, 0, -sz), rows, {"seed": 6, "inv": true})
+			Stage.stand(self, Vector3(-sx, 0, -sz), Vector3(-sx, 0, sz), rows, {"seed": 5})
+			Stage.stand(self, Vector3(sx, 0, sz), Vector3(sx, 0, -sz), rows, {"seed": 6})
 			for q: Array in [[Vector3(-sx, 0, -sz + 0.1), Vector3(sx, 0, -sz + 0.1)], [Vector3(-sx + 0.1, 0, sz), Vector3(-sx + 0.1, 0, -sz)], [Vector3(sx - 0.1, 0, -sz), Vector3(sx - 0.1, 0, sz)]]:
 				Stage.boards(self, q[0], q[1], 1.0, rng.randi() % 4)
 			Stage.hills(self)
@@ -1101,13 +1101,14 @@ func _tackle(m: Mover, slide := false) -> void:
 	if m.data["s"] == 1:
 		ch *= byd(0.55, 0.8, 1.0)
 	else:
-		ch *= byd(1.35, 1.12, 0.95)
+		ch *= byd(1.35, 1.12, 0.95) if m == ctl else 0.75
 	if rng.randf() < ch:
 		Sfx.play("chute" if C["modo"] == "pe" else "quique", 0.6)
 		cam.shake = maxf(cam.shake, 0.12)
 		o.data["stun"] = 0.55
 		if rng.randf() < 0.55:
 			_take(m)
+			safe = 0.8
 		else:
 			own = null
 			last = m
@@ -1320,7 +1321,7 @@ func _quality(m: Mover) -> float:
 	q *= lerpf(0.45, 1.0, smoothstep(0.3, 1.3, _lane(m, g)))
 	# ataque demorado: o juiz marca jogo passivo, então o time arrisca
 	if DEF.has(kind):
-		q += smoothstep(5.0, 13.0, float(poss[s])) * 0.5 * (1.0 - smoothstep(0.9, 1.3, ang))
+		q += smoothstep(4.0, 10.0, float(poss[s])) * 0.5 * (1.0 - smoothstep(0.9, 1.3, ang))
 	return clampf(q, 0.0, 1.0)
 
 
@@ -1527,7 +1528,7 @@ func _cams() -> void:
 	if st == "gol" and st_t > 0.25:
 		var z := dz(int(shot["s"]))
 		var w := scorer_pos()
-		cam.to(w + Vector3(3.2, 1.9, -z * 5.2 if absf(w.z) < HL - 3 else -z * 6.0), w + Vector3(0, 1.1 if kind != "polo" else 0.3, 0), 40, 3.4)
+		cam.to(w + Vector3(3.2, 1.9, -z * 5.2 if absf(w.z) < HL - 3 else -z * 6.0), w + Vector3(0, 1.75 if kind != "polo" else 0.7, 0), 42, 3.4)
 		return
 	var x := clampf(f.x, -HW * 0.72, HW * 0.72)
 	var away_att := 1.0 if (own != null and own.data["s"] == 1) else 0.0
