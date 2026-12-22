@@ -109,13 +109,13 @@ func _plan(row: Array) -> Dictionary:
 	var key := RealPhotos.slug(first, last)
 	var slugs := Catalog.slugs(key, hint)
 	var preferred := RealPhotos.official_source(key)
-	var sources := ["ufc", "pfl", "one", "espn", "sherdog", "wiki", "banco", "web"]
+	var sources := ["ufc", "pfl", "one", "espn", "sherdog", "fighthub", "wiki", "banco", "web"]
 	if preferred != "":
 		sources.erase(preferred)
 		sources.push_front(preferred)
 	elif RealPhotos.from_other_league(key):
 		# 3.27: KSW, Oktagon, ACA, RIZIN e afins: a ficha da ESPN tem o retrato de estúdio.
-		sources = ["espn", "sherdog", "one", "wiki", "banco", "web"]
+		sources = ["espn", "sherdog", "fighthub", "one", "wiki", "banco", "web"]
 	# As ligas com ficha própria têm prioridade sobre busca por texto.
 	var home := RealPhotos.sports_league(key)
 	if home == "ksw" or RealPhotos.aca_page(key) != "":

@@ -15,7 +15,7 @@ func _initialize() -> void:
 			continue
 		var origin := name.get_slice("_", 0)
 		var item := {}
-		if origin in ["ufc", "pfl", "one", "espn", "sherdog", "wiki", "banco"]:
+		if origin in ["ufc", "pfl", "one", "espn", "sherdog", "fighthub", "wiki", "banco"]:
 			item = {"source": origin, "credit": "teste", "page": ""}
 		var key := name.get_basename()
 		var err := RealPhotos.save_for("teste", key, img, Rect2i(), item)
