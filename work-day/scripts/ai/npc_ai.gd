@@ -52,6 +52,7 @@ var stats := {"disfarces": 0, "nervosos": 0, "iniciativas": 0, "conversas": 0, "
 var _next_scan: Dictionary = {}
 var _last_global_talk := -9999.0
 var _chat_after: Dictionary = {}     # id -> "depois" acumulado na conversa
+var _sic_after := {}                 # id -> quem a pessoa topou ir enfrentar quando a conversa acabar
 
 
 func setup(s: OfficeSim) -> void:
@@ -115,6 +116,8 @@ func decide_bonus(e: Employee, act_id: String) -> float:
 		b += 1.8 if act_id == "descansar" or (act_id == "almocar" and e.v("fome") > 0.6) else 0.6
 	if act_id == "conversar" and e.mente.has("peer_plan"):
 		b += float(e.mente.peer_plan.bonus)
+	if act_id == "conversar":
+		b += sim.rumors.itch(e)
 	for it: Dictionary in e.mente.get("agenda", []):
 		if it["feito"] or it["atividade"] != act_id:
 			continue
@@ -279,6 +282,8 @@ func tick(dm: float) -> void:
 			_individuality.arrived(e)
 		if not e.present() or e.status == "saindo" or e.mente.has("casualty"):
 			continue
+		if sim.brawls.holds(e):
+			continue          # no meio de uma briga ninguém lembra da agenda
 		life.tick(e, dm)
 		if e.mente.has("chat_review"):
 			Chat.tick(sim, e)
@@ -622,6 +627,9 @@ func chat(id: String, typed: String) -> Dictionary:
 
 func _respond(e: Employee, typed: String) -> Dictionary:
 	var id := e.id
+	var tale := _tell_tale(e, typed)
+	if not tale.is_empty():
+		return tale
 	typed = papo.resolve(e, typed)
 	var topic: String = e.mente.get("conversa", {}).get("tema", "")
 	var parsed := Chat.prepare(sim, e, typed) if topic == "" else {}
@@ -784,6 +792,30 @@ func _warm_line(e: Employee, bond: Dictionary, free: Dictionary) -> void:
 	sim._say(e, line)
 
 
+## Alguém veio dedurar um colega: você ouve ou corta.
+func _tell_tale(e: Employee, typed: String) -> Dictionary:
+	var ab: Dictionary = e.mente.get("abordagem", {})
+	if ab.get("tipo", "") != "dedurar" or not ab.has("boato"):
+		return {}
+	var r := sim.rumors.by_id(int(ab.boato))
+	e.mente.erase("abordagem")
+	dialogue.set_topic(e, "")
+	if e.doing("abordar_chefe"):
+		e.act_left = minf(e.act_left, 4.0)
+	if r.is_empty():
+		return {}
+	var norm := " " + Language.strip(typed) + " "
+	var post := NpcMind.posture(e, sim.day)
+	var words: Dictionary = sim.rumors.data.dedura
+	for no: String in ["nao quero saber", "nao me conta", "agora nao", "nao conta", "deixa pra la", "para de fofoca", "nao gosto de fofoca", "nao me interessa", "volta pro trabalho", "volta a trabalhar", "cuida da sua vida", "sai daqui", "nao precisa"]:
+		if (" " + no + " ") in norm:
+			e.add("respeito", 3)
+			e.add("simpatia", -3)
+			return _free_reply(e, typed, {"act": "dedura_nao", "sure": 1.0, "line": papo.polish(papo.choose(words.nega, e, post, "dedura_nega"), e), "emo": "surpresa"}, {})
+	var line := sim.rumors.boss_line(e, r) + " " + str(papo.choose(words.depois, e, post, "dedura_depois"))
+	return _free_reply(e, typed, {"act": "dedura", "sure": 1.0, "line": papo.polish(line, e), "emo": "preocupada", "boato_dito": r.id, "alvo": r.sobre if sim.by_id.has(r.sobre) else "", "ef": {"simpatia": 3}, "porque": "alguém tinha que te contar"}, {})
+
+
 func _free_reply(e: Employee, typed: String, r: Dictionary, p: Dictionary) -> Dictionary:
 	var post := NpcMind.posture(e, sim.day)
 	var task := {"acao": "", "alvo": e.id}
@@ -820,6 +852,10 @@ func _free_reply(e: Employee, typed: String, r: Dictionary, p: Dictionary) -> Di
 		sim.errands.drop(e)
 	if r.has("job"):
 		_errand(e, r, out)
+	if r.get("fight", "") == Brawls.BOSS:
+		sim.brawls.simmer(e, true)
+	elif r.get("fight", "") != "":
+		_sic_after[e.id] = r.fight
 	if float(r.get("dinheiro", 0.0)) > 0.0:
 		out.fala = _pay(e, minf(float(r.dinheiro), 20000.0), post)
 	if valence > 0.0 and NpcMind.count(e, "papo", sim.day, 0) < 3:
@@ -940,6 +976,11 @@ func end_chat(id: String) -> void:
 	if e.gone():
 		_chat_after.erase(id)
 		return
+	if _sic_after.has(id):
+		var foe: Employee = sim.by_id.get(_sic_after[id])
+		_sic_after.erase(id)
+		if foe != null:
+			sim.brawls.provoke(e, foe, "mandado", 0.4)
 	var after := str(_chat_after.get(id, ""))
 	_chat_after.erase(id)
 	if after != "" and (sim.boss["task"] as Dictionary).is_empty():
@@ -1108,6 +1149,8 @@ func _caught(w: Employee, what: String, with_e: Employee) -> void:
 	caught.emit(w.id, what)
 	var about := with_e.apelido if with_e != null else ""
 	sim._feed("%s flagrou %s." % [w.apelido, "você com " + about if with_e != null else "você num momento constrangedor"], "ruim", w.id)
+	if with_e != null:
+		sim.rumors.start("chefe_beijo", with_e.id, {"forca": 1.0, "sabem": [w.id]})
 	# a fofoca corre: amigos de quem viu ficam sabendo
 	for o: Employee in sim.active_staff():
 		if o == w or o == with_e:

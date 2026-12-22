@@ -401,8 +401,8 @@ func dismiss(id: String, justa_causa := false, style := "apoio") -> Dictionary:
 		return {"why": "Essa pessoa não trabalha mais aqui."}
 	if not Campanha.role.can("demitir"):
 		return {"why": "Você não pode demitir funcionários."}
-	if justa_causa and e.segredos_resolvidos.is_empty():
-		return {"why": "Justa causa exige uma confissão."}
+	if justa_causa and not has_cause(e):
+		return {"why": "Justa causa exige confissão, agressão ou três advertências em 30 dias."}
 	var talk := {}
 	if dismissal_provider.is_valid():
 		talk = dismissal_provider.call(e, justa_causa)
@@ -424,6 +424,42 @@ func dismiss(id: String, justa_causa := false, style := "apoio") -> Dictionary:
 
 
 # ------------------------------------------------------------------ salvar
+
+## O que sustenta uma justa causa: confissão, agressão registrada ou três advertências no mês.
+func has_cause(e: Employee) -> bool:
+	return not e.segredos_resolvidos.is_empty() or e.mente.get("justa_causa", "") != "" or warnings(e) >= 3
+
+
+## Advertência por escrito. A terceira em 30 dias sustenta uma justa causa.
+func warn(e: Employee, why: String) -> int:
+	var list: Array = e.mente.get("advertencias", [])
+	list.append({"dia": sim.day, "motivo": why})
+	e.mente.advertencias = list
+	for k: Array in [["respeito", 3], ["medo", 7], ["simpatia", -7], ["estresse", 8], ["satisfacao", -4]]:
+		e.add(k[0], k[1])
+	e.lembrar(sim.day, "Recebeu advertência por %s." % why)
+	sim._feed("%s recebeu advertência por %s. É a %dª." % [e.apelido, why, warnings(e)], "ruim", e.id)
+	return warnings(e)
+
+
+func warnings(e: Employee) -> int:
+	return (e.mente.get("advertencias", []) as Array).filter(func(w: Dictionary) -> bool: return sim.day - int(w.dia) <= 30).size()
+
+
+## Suspensão: vai para casa agora, não recebe pelos dias e volta com a cara fechada.
+func suspend(e: Employee, days: int, why: String) -> void:
+	e.mente.suspenso = why
+	e.mente.return_day = sim.day + days + 1
+	for k: Array in [["respeito", 2], ["medo", 9], ["simpatia", -12], ["satisfacao", -9]]:
+		e.add(k[0], k[1])
+	sim.money += e.salario / float(DB.cfg("tempo.dias_no_mes", 22)) * days
+	e.lembrar(sim.day, "Foi suspenso(a) por %s." % why)
+	sim._feed("%s foi para casa: suspensão até o dia %d por %s." % [e.apelido, int(e.mente.return_day), why], "ruim", e.id)
+	if e.status == "presente":
+		sim._release(e)
+		e.sai_cedo = true
+		sim._go_home(e)
+
 
 func to_save() -> Dictionary:
 	var roster := {}

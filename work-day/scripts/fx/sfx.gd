@@ -9,7 +9,7 @@ static var _rng := RandomNumberGenerator.new()
 
 
 const ALL := ["boing", "pum", "grito", "grito2", "ai", "susto", "risada", "riso", "tapa", "palma", "palmas", "toque", "baque", "vento",
-	"papel", "creme", "cafe", "metal", "xixi", "sirene", "meta", "combo", "clique", "batida"]
+	"papel", "creme", "cafe", "metal", "xixi", "sirene", "meta", "combo", "clique", "batida", "soco", "bronca"]
 static var _lock := Mutex.new()
 
 
@@ -45,6 +45,8 @@ static func _make(id: String) -> AudioStreamWAV:
 		"risada": s = _laugh(5, 215.0, 0.85)
 		"riso": s = _laugh(4, 330.0, 0.5)
 		"tapa": s = _mix(_noise(0.16, 900.0, 5000.0, 30.0, 1.0), _tone(0.1, 420.0, 160.0, 34.0, 0.5))
+		"soco": s = _mix(_tone(0.2, 165.0, 52.0, 21.0, 1.1), _noise(0.07, 400.0, 2600.0, 46.0, 1.0))
+		"bronca": s = _mutter()
 		"palma": s = _noise(0.13, 700.0, 3600.0, 34.0, 0.9)
 		"palmas": s = _applause()
 		"toque": s = _tone(0.13, 180.0, 90.0, 27.0, 0.7)
@@ -123,6 +125,21 @@ static func _voice(seconds: float, from: float, to: float, f1: float, f2: float,
 		var b := x + 2.0 * r * cos(TAU * f2 / RATE) * y2.x - r * r * y2.y
 		y2 = Vector2(b, y2.x)
 		s[i] = clampf((a + 0.6 * b) * gain, -1.0, 1.0) * minf(1.0, t * 40.0) * smoothstep(0.0, 0.25, 1.0 - u)
+	return s
+
+
+## Bate-boca ao longe: sílabas curtas e ásperas, com altura e vogal mudando.
+static func _mutter() -> PackedFloat32Array:
+	var s := _buf(1.25)
+	var at := 0
+	for k in 6:
+		var len := _rng.randf_range(0.10, 0.19)
+		var hz := _rng.randf_range(165.0, 235.0) * (1.12 if k % 3 == 0 else 1.0)
+		var one := _voice(len, hz * 1.1, hz * 0.9, _rng.randf_range(420.0, 820.0), _rng.randf_range(1050.0, 1900.0), 0.75, 19.0)
+		for i in one.size():
+			if at + i < s.size():
+				s[at + i] += one[i]
+		at += int((len + _rng.randf_range(0.02, 0.05)) * RATE)
 	return s
 
 

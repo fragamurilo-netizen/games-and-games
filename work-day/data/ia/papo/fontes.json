@@ -474,5 +474,113 @@
  "tempo_abafado": [
   "Lá fora eu não sei. Aqui dentro tá um forno, liga esse ar.",
   "Não sei lá fora, mas eu tô suando aqui parado(a). E o ar?"
+ ],
+ "boato": [
+  "{noticia}",
+  "Você não ouviu de mim. {noticia}",
+  "Fecha a porta. {noticia}",
+  "+Só te conto porque é você. {noticia}",
+  "!Achei que você nunca ia perguntar! {noticia}",
+  "-Já que você quer saber: {noticia_min}"
+ ],
+ "boato_nao": [
+  "Eu? Eu não sei de nada. E se soubesse, também não.",
+  "Eu escuto, mas não repito. É assim que eu ainda tenho amigos aqui.",
+  "Prefiro não falar de quem não tá na conversa.",
+  "-Se eu contar, amanhã eu sou a fofoca.",
+  "+Olha, eu gosto de você. Mas isso eu não conto."
+ ],
+ "ferido_ganhou": [
+  "Você precisava ver o outro lado.",
+  "Isso aqui? {alvo_briga} e eu tivemos uma divergência. Física.",
+  "Foi {alvo_briga}. E eu faria de novo. Com luva, da próxima vez.",
+  "-Eu ganhei. É só o que importa."
+ ],
+ "ferido_perdeu": [
+  "Foi {alvo_briga}. Dói quando eu rio, então hoje tá tranquilo.",
+  "Eu tava distraído(a). Distraído(a) com o punho de {alvo_briga} no meu rosto.",
+  "-Prefiro não falar. Minha boca tá inchada de qualquer jeito.",
+  "+Tá doendo mais no orgulho. {alvo_briga} me pegou de jeito."
+ ],
+ "ferido_chefe": [
+  "Foi você. Você não lembra?",
+  "-Você me bateu. E agora pergunta?"
+ ],
+ "ferido_nada": [
+  "Meu rosto? É esse mesmo, de nascença.",
+  "Tá tudo inteiro aqui. Por quê, tem alguma coisa na minha cara?"
+ ],
+ "briga_foi": [
+  "Foi por causa de {motivo_briga}. Dito assim parece pouco. Era muito.",
+  "{alvo_briga} começou. Eu só terminei.",
+  "-Pergunta pra {alvo_briga}. Eu já dei meu depoimento.",
+  "Eu perdi a cabeça. Era {motivo_briga} e virou tudo o que eu engoli no ano."
+ ],
+ "briga_comecei": [
+  "Fui eu que comecei. Era {motivo_briga}. Eu devia ter respirado.",
+  "Eu fui tirar satisfação com {alvo_briga} e não consegui parar.",
+  "-Comecei, sim. E tava com a razão."
+ ],
+ "briga_paz": [
+  "A gente se resolveu. Eu e {alvo_briga}. Nem eu acreditei.",
+  "Passou. Foi {motivo_briga}, a gente gritou, a gente riu depois."
+ ],
+ "briga_nada": [
+  "Briga? Eu? Minha última briga foi com a impressora.",
+  "Comigo não. Eu brigo só com o despertador."
+ ],
+ "briga_andar": [
+  "{noticia}",
+  "A última foi feia. {noticia}"
+ ],
+ "briga_andar_nada": [
+  "Que eu saiba, ninguém brigou. Hoje.",
+  "Tá todo mundo se aguentando. É quase poesia."
+ ],
+ "fama_boato": [
+  "Quer mesmo saber? {noticia}",
+  "Eu vou falar e você não vai perguntar quem disse. {noticia}",
+  "Tá na boca do povo, já que você perguntou. {noticia}",
+  "-Você perguntou. {noticia}"
+ ],
+ "fama_boa": [
+  "Falam bem. Quando falam mal, falam baixo, e eu quase não ouço.",
+  "Que você é justo. Exigente, mas justo.",
+  "+Gostam de você. Mais do que você imagina."
+ ],
+ "fama_media": [
+  "Depende do dia. E da reunião.",
+  "Dizem que você tem dias bons. Hoje eu ainda não sei."
+ ],
+ "fama_ruim": [
+  "Eu preferia não responder com a porta aberta.",
+  "-O que falam de você? Quanto tempo você tem?",
+  "Que você some quando dá certo e aparece quando dá errado."
+ ],
+ "fama_nao": [
+  "Eu não levo recado de corredor. Nem pra você.",
+  "Se eu contar, acaba a minha fonte."
+ ],
+ "briga_quem": [
+  "Com {alvo_briga}. O andar inteiro viu.",
+  "{alvo_briga}. Achei que você já tinha visto o vídeo.",
+  "Eu e {alvo_briga}. Não me orgulho. Muito."
+ ],
+ "briga_porque": [
+  "Por causa de {motivo_briga}. Dito assim parece pouco. Era muito.",
+  "Era {motivo_briga} e virou tudo o que eu engoli no ano.",
+  "{Motivo_briga}. É, eu sei como soa.",
+  "-{Motivo_briga}. Quer que eu desenhe?"
+ ],
+ "briga_outro": [
+  "{alvo_briga} começou. Eu só terminei.",
+  "-Pergunta pra {alvo_briga}. Eu já dei meu depoimento.",
+  "Quem começou foi {alvo_briga}. Tem testemunha. Tem até trilha sonora."
+ ],
+ "briga_semfim": [
+  "Ainda não. E eu não vou primeiro.",
+  "A gente se cumprimenta. Com a testa franzida.",
+  "-Com {alvo_briga}? Só no fim do mundo. E de longe.",
+  "+Eu queria. Mas não sei por onde começar com {alvo_briga}."
  ]
 }

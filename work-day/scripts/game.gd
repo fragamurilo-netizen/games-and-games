@@ -46,6 +46,7 @@ var improv: CanvasLayer
 var breaks: CanvasLayer
 var agenda: CanvasLayer
 var play: Control            # ações livres, metas e caos
+var brawl: Control           # conflito em andamento e o que a chefia pode fazer
 var coach: Control           # tutorial, dicas e ajuda
 var free_fx: Node3D
 var dinner_visit: CanvasLayer
@@ -183,6 +184,8 @@ func _start(company_id: String, resume := false) -> void:
 	free_fx.bind(self)
 	play = preload("res://scripts/ui/play_panel.gd").new()
 	play.bind(self)
+	brawl = preload("res://scripts/ui/brawl_panel.gd").new()
+	brawl.bind(self)
 	coach = preload("res://scripts/ui/coach.gd").new()
 	coach.bind(self)
 	hud.play = play
@@ -758,7 +761,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			coach.toggle_help()
 			get_viewport().set_input_as_handled()
 			return
-		if play.key((e as InputEventKey).keycode):
+		if brawl.key((e as InputEventKey).keycode) or play.key((e as InputEventKey).keycode):
 			get_viewport().set_input_as_handled()
 			return
 		match (e as InputEventKey).keycode:
@@ -900,6 +903,7 @@ func _process(delta: float) -> void:
 		for w: Worker in workers.values():
 			w.tick(anim_dt if w.chat_performance.is_empty() else delta, delta)
 	play.step(delta)
+	brawl.step(delta)
 	coach.step(delta)
 	boss_w.tick(delta if lift.is_offsite() or not boss_w.chat_performance.is_empty() else anim_dt, delta)
 	free_fx.sync(delta)

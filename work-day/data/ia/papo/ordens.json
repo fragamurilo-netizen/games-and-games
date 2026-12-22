@@ -775,16 +775,41 @@
    ]
   },
   {
-   "id": "brigar",
+   "id": "bater",
    "v": [
     "brigar",
     "bater",
     "socar",
     "chutar",
     "empurrar",
+    "estapear"
+   ],
+   "alvo": true,
+   "luta": true,
+   "custo": 1.0,
+   "etica": 0.5,
+   "sim": [
+    "Com prazer. Segura o meu crachá.",
+    "!Finalmente uma tarefa que eu entendo.",
+    "Eu ia fazer isso de graça. {alvo} que me aguarde.",
+    "-Só porque eu também quero."
+   ],
+   "nao": [
+    "Eu bato ponto. Em gente, não.",
+    "Você quer que eu bata em {alvo}? Bebe uma água, chefe.",
+    "Não. E eu vou fingir que não ouvi, pra gente poder continuar se olhando.",
+    "-Se quer brigar com {alvo}, a mão é sua."
+   ],
+   "topa": "temperamento * 0.55 + (1.0 - etica) * 0.5 - amizade * 1.1 + estresse * 0.15 + medo * 0.1 + respeito * 0.12 - empatia * 0.35",
+   "corte": 0.62
+  },
+  {
+   "id": "brigar",
+   "v": [
     "matar",
     "machucar",
-    "espancar"
+    "espancar",
+    "esfaquear"
    ],
    "alvo": true,
    "custo": 2.0,
@@ -2002,5 +2027,21 @@
     "Não vou {inf}, não. Mas gostei da criatividade."
    ]
   }
+ },
+ "desafio": {
+  "_": "alguém é desafiado pela chefia a bater nela",
+  "sim": [
+   "Você pediu. Na frente de todo mundo, você pediu.",
+   "Repete. Só mais uma vez.",
+   "-Há três anos eu espero essa frase."
+  ],
+  "nao": [
+   "Eu tenho aluguel, chefe. Não vou cair nessa.",
+   "Bater em você? O plano de saúde nem cobre.",
+   "+Para com isso. Eu gosto de você. Quase todo dia.",
+   "-Não me tenta."
+  ],
+  "topa": "temperamento * 0.6 + estresse * 0.4 + raiva * 0.6 - medo * 0.35 - simpatia * 0.4 - etica * 0.2",
+  "corte": 0.52
  }
 }

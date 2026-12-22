@@ -1,5 +1,5 @@
 {
- "_doc": "O que o chefe conta sobre um colega. `se`: verbos/palavras; `eu`: exige que fale da própria pessoa; `rel`: quanto muda a amizade com o colega citado se ela acredita; `humor`/`raiva`: na hora; `boato`: tema que ela pode espalhar; `atrito`: guarda motivo de briga. Falas por reação: cre, duvida, amiga (gosta muito do colega).",
+ "_doc": "O que o chefe conta sobre um colega. `se`: verbos/palavras; `eu`: exige que fale da própria pessoa; `rel`: quanto muda a amizade com o colega citado se ela acredita; `humor`/`raiva`: na hora; `boato`: tema que ela pode espalhar; `atrito`: guarda motivo de briga. Falas por reação: cre, duvida, amiga (gosta muito do colega). `motivo`: motivo de briga em ia/brigas.json; `tipo`: boato que nasce em ia/boatos.json.",
  "intrigas": [
   {
    "id": "falou_mal",
@@ -45,7 +45,9 @@
    "amiga": [
     "{Alvo} é gente minha. Se falou, falou brincando. E chefe não devia fazer isso.",
     "Não. {Alvo}, não. A gente se conhece há anos."
-   ]
+   ],
+   "motivo": "fofoca",
+   "tipo": "fala_mal"
   },
   {
    "id": "falou_bem",
@@ -81,7 +83,9 @@
    "amiga": [
     "Eu sei. {Alvo} é daqueles que falam bem até quando a gente não tá.",
     "A gente se ajuda. Fico feliz que ele(a) diga isso em voz alta."
-   ]
+   ],
+   "motivo": "",
+   "tipo": ""
   },
   {
    "id": "a_fim",
@@ -123,7 +127,9 @@
    ],
    "amiga": [
     "{Alvo}?! A gente é amigo. Ou... não? Nossa, agora você me bagunçou."
-   ]
+   ],
+   "motivo": "",
+   "tipo": ""
   },
   {
    "id": "roubou_credito",
@@ -163,7 +169,9 @@
    ],
    "amiga": [
     "Deve ter sido engano. {Alvo} não faria isso comigo. ...Faria?"
-   ]
+   ],
+   "motivo": "credito",
+   "tipo": "credito"
   },
   {
    "id": "ganha_mais",
@@ -193,7 +201,9 @@
    ],
    "amiga": [
     "Fico feliz por {alvo}. E triste por mim. Dá pra sentir os dois."
-   ]
+   ],
+   "motivo": "salario",
+   "tipo": "aumento"
   },
   {
    "id": "quer_seu_lugar",
@@ -233,7 +243,9 @@
    ],
    "amiga": [
     "Se for pra perder pra alguém, que seja pra {alvo}. Mas não vai ser hoje."
-   ]
+   ],
+   "motivo": "vaga",
+   "tipo": "puxa_saco"
   },
   {
    "id": "traiu",
@@ -268,7 +280,9 @@
    ],
    "amiga": [
     "Isso é problema dele(a), não nosso. E eu não ouvi."
-   ]
+   ],
+   "motivo": "",
+   "tipo": "traicao"
   },
   {
    "id": "vagabundo",
@@ -304,7 +318,9 @@
    ],
    "amiga": [
     "Olha, {alvo} segura muita coisa que você não vê. Eu defendo."
-   ]
+   ],
+   "motivo": "entrega",
+   "tipo": "jogando"
   }
  ],
  "destinos": [
@@ -320,7 +336,17 @@
     "desligar",
     "dispensar",
     "cortar o",
-    "cortar a"
+    "cortar a",
+    "vai ser demitido",
+    "vai ser demitida",
+    "vai ser mandado embora",
+    "vai ser mandada embora",
+    "vai rodar",
+    "ta na lista de corte",
+    "vai pra rua",
+    "vai ser cortado",
+    "vai ser cortada",
+    "ta com os dias contados"
    ],
    "rel": 0,
    "humor": -4,
@@ -341,7 +367,8 @@
     "Olha... eu não vou fingir que choro.",
     "Demorou. Mas eu nunca disse isso.",
     "-Já devia ter ido no mês passado."
-   ]
+   ],
+   "tipo": "na_mira"
   },
   {
    "id": "promover",
@@ -351,7 +378,13 @@
     "fazer chefe",
     "virar gerente",
     "virar chefe",
-    "dar um cargo"
+    "dar um cargo",
+    "vai ser promovido",
+    "vai ser promovida",
+    "vai virar chefe",
+    "vai subir de cargo",
+    "vai ser gerente",
+    "vai ganhar promocao"
    ],
    "rel": 0,
    "humor": 0,
@@ -368,7 +401,8 @@
    "rival": [
     "{Alvo}? Sério? Eu tô aqui antes, faço mais e reclamo menos. Quase menos.",
     "-Se {alvo} virar meu chefe, eu atualizo meu currículo na hora do almoço."
-   ]
+   ],
+   "tipo": "cotado"
   },
   {
    "id": "aumentar",
@@ -378,7 +412,11 @@
     "aumentar o salario",
     "dar um bonus",
     "dar bonus",
-    "dar uma bonificacao"
+    "dar uma bonificacao",
+    "vai ganhar aumento",
+    "vai receber aumento",
+    "vai ganhar mais",
+    "vai ter aumento"
    ],
    "rel": 0,
    "humor": 0,
@@ -396,7 +434,8 @@
    "rival": [
     "Aumento? Pra ele(a)? Olha a minha cara de feliz.",
     "-Claro. Quem grita mais leva."
-   ]
+   ],
+   "tipo": "aumento"
   },
   {
    "id": "transferir",
@@ -405,7 +444,12 @@
     "mudar de setor",
     "trocar de setor",
     "mudar de mesa",
-    "trocar de mesa"
+    "trocar de mesa",
+    "vai mudar de setor",
+    "vai ser transferido",
+    "vai ser transferida",
+    "vai mudar de area",
+    "vai pra outra area"
    ],
    "rel": 0,
    "humor": 0,
@@ -421,7 +465,8 @@
    ],
    "rival": [
     "Pra longe? Eu ajudo a carregar a cadeira."
-   ]
+   ],
+   "tipo": ""
   }
  ]
 }

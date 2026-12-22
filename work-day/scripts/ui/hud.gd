@@ -895,7 +895,7 @@ func _fill_panel(force: bool) -> void:
 	_profile_strip.queue_redraw()
 	var doing := "em casa"
 	if e.status == "hospital":
-		doing = "no hospital até o dia %d" % int(e.mente.get("return_day", sim.day))
+		doing = ("em suspensão até o dia %d" if e.mente.has("suspenso") else "no hospital até o dia %d") % int(e.mente.get("return_day", sim.day))
 	elif e.mente.has("casualty"):
 		doing = "aguardando socorro"
 	elif e.gone():
@@ -1390,7 +1390,7 @@ func over_ui(p: Vector2) -> bool:
 	if is_instance_valid(coach) and ((coach.card.is_visible_in_tree() and coach.card.get_global_rect().has_point(p)) or coach.sheet.is_visible_in_tree()):
 		return true
 	if is_instance_valid(play):
-		for c: Control in play.rects():
+		for c: Control in play.rects() + play.game.brawl.rects():
 			if c.is_visible_in_tree() and c.get_global_rect().has_point(p):
 				return true
 	if is_instance_valid(agenda) and agenda.ticket.is_visible_in_tree() and agenda.ticket.get_global_rect().has_point(p):

@@ -4,8 +4,8 @@ extends Node3D
 const B = preload("res://scripts/actors/body/bones.gd")
 const Stream = preload("res://scripts/actors/prank_stream.gd")
 const COMIC := preload("res://assets/fonts/BarlowCondensed-ExtraBoldItalic.ttf")
-const COLORS := {"papel": Color("f7f1de"), "creme": Color("fff3d6"), "cafe": Color("6b3d1e"), "metal": Color("ffd27a"), "baque": Color("ffe1b0")}
-const LOUD := {"grito": 3.0, "grito2": 0.0, "pum": 2.0, "tapa": 3.0, "sirene": 0.0, "batida": 0.0, "riso": -7.0, "ai": -6.0, "vento": -7.0, "papel": -4.0, "boing": -3.0, "palmas": -6.0}
+const COLORS := {"soco": Color("fff0c2"), "papel": Color("f7f1de"), "creme": Color("fff3d6"), "cafe": Color("6b3d1e"), "metal": Color("ffd27a"), "baque": Color("ffe1b0")}
+const LOUD := {"soco": 3.0, "bronca": -4.0, "grito": 3.0, "grito2": 0.0, "pum": 2.0, "tapa": 3.0, "sirene": 0.0, "batida": 0.0, "riso": -7.0, "ai": -6.0, "vento": -7.0, "papel": -4.0, "boing": -3.0, "palmas": -6.0}
 
 var sim: OfficeSim
 var game: Node
@@ -308,7 +308,7 @@ func _burst(kind: String, at: Vector3, text: String) -> void:
 		return
 	_sound(kind, at)
 	if text != "":
-		pop(text, at + Vector3.UP * 0.35, 1.35 if kind in ["sirene", "tapa", "creme"] else 1.0)
+		pop(text, at + Vector3.UP * 0.35, 1.35 if kind in ["sirene", "tapa", "creme", "soco"] else 1.0)
 	match kind:
 		"onda":
 			shake = maxf(shake, 1.0)
@@ -316,8 +316,8 @@ func _burst(kind: String, at: Vector3, text: String) -> void:
 				_ring(at, 0.13 * i)
 		"nuvem":
 			_puff(at - Vector3(sin(sim.boss.yaw), 0, cos(sim.boss.yaw)) * 0.25)
-		"tapa", "baque", "sirene":
-			shake = maxf(shake, 0.75)
+		"tapa", "baque", "sirene", "soco":
+			shake = maxf(shake, 0.75 if kind != "soco" else 0.9)
 		"palma":
 			_spray(at, Color("ffe27a"), 9, 0.012, 1.8)
 	if COLORS.has(kind):

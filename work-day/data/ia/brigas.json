@@ -1,0 +1,735 @@
+{
+ "_doc": "Conflitos entre colegas (e contra a chefia). `motivos`: faísca do dia a dia; `peso` é fórmula com traços de quem começa (t_*), estado (humor, estresse, energia), amizade (-1..1) e contexto (manha, almoco, tarde). `{nome}` é o outro, `{coisa}` sai de `coisas`, `<o|a>` concorda com o outro e `(a)` com quem fala. `falas` sobem com o calor da discussão.",
+ "ritmo": {
+  "turno": [
+   1.5,
+   2.0
+  ],
+  "max_turnos": 11,
+  "alcance": 1.15,
+  "alcance_soco": 0.88,
+  "espera": 26,
+  "cada": 21,
+  "por_dia": 2,
+  "intervalo": 110,
+  "deixa_disso": 7.5,
+  "chance_dia": 0.075,
+  "cobrar": 0.34,
+  "tregua": 3,
+  "explode": 0.62
+ },
+ "calor": {
+  "inicio": "0.16 + temperamento * 0.26 + estresse * 0.2 + atrito * 0.28 - amizade * 0.12",
+  "turno": "-0.012 + temperamento * 0.115 + estresse * 0.065 + atrito * 0.05 - empatia * 0.1 - etica * 0.045 - medo * 0.04",
+  "ceder": "0.05 + empatia * 0.32 + medo * 0.22 + etica * 0.12 - orgulho * 0.26 - calor * 0.3 + amizade * 0.14",
+  "empurra": 0.6,
+  "soco": 0.8,
+  "acerta": "0.52 + energia * 0.2 - medo * 0.18 + temperamento * 0.12",
+  "derruba": 0.13,
+  "separar": "0.38 + respeito * 0.42 + medo * 0.22 - calor * 0.32"
+ },
+ "coisas": {
+  "geladeira": [
+   "iogurte",
+   "marmita",
+   "pudim",
+   "sanduíche",
+   "pedaço de torta",
+   "suco de caju"
+  ],
+  "cadeira": [
+   "cadeira",
+   "grampeador",
+   "carregador",
+   "mouse",
+   "caneca",
+   "tesoura"
+  ],
+  "cheiro": [
+   "peixe no micro-ondas",
+   "esse perfume doce",
+   "esse tênis sem meia",
+   "o ovo cozido das dez",
+   "essa vitamina de couve"
+  ],
+  "barulho": [
+   "esse teclado",
+   "essa ligação no viva-voz",
+   "essa perna balançando na mesa",
+   "esse chiclete",
+   "essa risada"
+  ],
+  "entrega": [
+   "a planilha",
+   "o relatório",
+   "a aprovação do cliente",
+   "a parte final do arquivo",
+   "a revisão"
+  ],
+  "divida": [
+   "cinquenta reais",
+   "o Uber de sexta",
+   "a vaquinha do presente",
+   "o lanche do mês passado",
+   "cem reais"
+  ]
+ },
+ "motivos": [
+  {
+   "id": "geladeira",
+   "nome": "comida roubada da geladeira",
+   "peso": "0.5 + almoco * 0.6 + temperamento * 0.3",
+   "abre": [
+    "{nome}, cadê meu {coisa}? Tinha meu nome. Em letra de forma.",
+    "Quem comeu meu {coisa}? Eu tô olhando pra você, {nome}.",
+    "{nome}, o pote tá na sua mesa. O pote do MEU {coisa}.",
+    "Eu etiquetei, {nome}. Eu coloquei data. E você comeu o meu {coisa}."
+   ],
+   "nega": [
+    "Achei que era da empresa. Tava ali, sozinho, me olhando.",
+    "E eu com isso? Põe um cadeado.",
+    "Era seu? Tava até meio passado, viu.",
+    "Eu não comi nada. E tava sem sal."
+   ],
+   "aperta": [
+    "Você ainda reclama do tempero?!",
+    "É a terceira vez este mês, {nome}!",
+    "Eu acordo às cinco pra fazer comida, não pra alimentar marmanj<o|a>."
+   ],
+   "volta": [
+    "Tudo isso por comida? Te pago no pix, pronto.",
+    "Vai querer que eu devolva agora?",
+    "Você deixa apodrecendo e a culpa é minha?"
+   ]
+  },
+  {
+   "id": "ar",
+   "nome": "temperatura do ar-condicionado",
+   "peso": "0.45 + estresse * 0.4 + tarde * 0.2",
+   "abre": [
+    "Quem botou o ar em dezesseis? {nome}, foi você?",
+    "{nome}, larga esse controle. Eu tô de casaco em pleno verão.",
+    "Você desligou o ar de novo, {nome}? Tem gente derretendo aqui.",
+    "{nome}, isso aqui é escritório, não é frigorífico."
+   ],
+   "nega": [
+    "Põe um casaco. Eu não posso tirar mais roupa.",
+    "Eu tenho calor. Isso é um crime?",
+    "Fui eu. E vou fazer de novo.",
+    "Vinte e três é temperatura de aquário, sabia?"
+   ],
+   "aperta": [
+    "Tem outras vinte pessoas aqui, {nome}!",
+    "Meu nariz tá escorrendo na planilha!",
+    "Você não é don<o|a> do prédio."
+   ],
+   "volta": [
+    "Então chama o síndico.",
+    "Você reclama até de vento.",
+    "Senta do outro lado, ué."
+   ]
+  },
+  {
+   "id": "cafe_vazio",
+   "nome": "garrafa de café vazia",
+   "peso": "0.55 + (1.0 - energia) * 0.6 + manha * 0.3",
+   "abre": [
+    "{nome}, você acabou com o café e devolveu a garrafa VAZIA?",
+    "Quem termina faz outro, {nome}. É a única lei daqui.",
+    "Dois dedos de café frio. Dois dedos, {nome}. Pra não ter que passar outro."
+   ],
+   "nega": [
+    "Tinha um pouquinho ainda.",
+    "Eu tava com pressa. Você tem braço.",
+    "Não fui eu. Fui eu semana passada. Hoje não."
+   ],
+   "aperta": [
+    "Um pouquinho não molha nem a língua!",
+    "Eu passo café todo dia nesta empresa e você nunca lavou uma colher."
+   ],
+   "volta": [
+    "Quer um troféu de barista?",
+    "É café, não é sangue. Calma."
+   ]
+  },
+  {
+   "id": "barulho",
+   "nome": "barulho na mesa ao lado",
+   "peso": "0.5 + disciplina * 0.35 + estresse * 0.4",
+   "abre": [
+    "{nome}, eu tô tentando pensar e só ouço {coisa}.",
+    "Dá pra parar com {coisa}? Há duas horas, {nome}.",
+    "{nome}, eu vou contar até três e {coisa} vai parar."
+   ],
+   "nega": [
+    "Compra um fone.",
+    "Tá te incomodando? Que pena.",
+    "Eu trabalho assim. Você trabalha reclamando."
+   ],
+   "aperta": [
+    "Eu errei a mesma conta quatro vezes por sua causa!",
+    "Ninguém aqui fala porque tem pena. Eu não tenho."
+   ],
+   "volta": [
+    "Quatro vezes é talento seu.",
+    "Vai trabalhar na biblioteca."
+   ]
+  },
+  {
+   "id": "cadeira",
+   "nome": "objeto que sumiu da mesa",
+   "peso": "0.45 + orgulho * 0.3",
+   "abre": [
+    "{nome}, minha {coisa}. Devolve.",
+    "Engraçado. Minha {coisa} sumiu e apareceu aí com você, {nome}.",
+    "Eu coloquei fita na minha {coisa} justamente por sua causa, {nome}."
+   ],
+   "nega": [
+    "Tava largada. Achado não é roubado.",
+    "Isso é da empresa. Mostra a nota.",
+    "Peguei emprestado. Em março."
+   ],
+   "aperta": [
+    "Você é cleptomaníac<o|a> ou só folgad<o|a>?",
+    "Eu quero ela agora, e limpa."
+   ],
+   "volta": [
+    "Quer? Vem pegar.",
+    "Você conta seus clipes também?"
+   ]
+  },
+  {
+   "id": "entrega",
+   "nome": "entrega atrasada que travou o colega",
+   "peso": "0.5 + disciplina * 0.5 + prazo * 0.7",
+   "abre": [
+    "{nome}, eu tô esperando {coisa} desde ontem. Desde ONTEM.",
+    "Eu levei bronca por sua causa, {nome}. Cadê {coisa}?",
+    "{nome}, você marcou {coisa} como pronta e não tem nada lá."
+   ],
+   "nega": [
+    "Eu tenho outras dez coisas. A sua é a décima primeira.",
+    "Você pediu errado. Eu fiz o que você pediu.",
+    "Te mandei. Olha o spam. Olha direito."
+   ],
+   "aperta": [
+    "O nome no atraso é o MEU, {nome}!",
+    "Você passou a manhã no celular. Eu vi."
+   ],
+   "volta": [
+    "Se você explicasse direito, tava pronto.",
+    "Reclama com quem fez esse prazo ridículo."
+   ]
+  },
+  {
+   "id": "time",
+   "nome": "provocação de futebol",
+   "peso": "0.35 + sociabilidade * 0.3 + times * 0.8 + manha * 0.25",
+   "abre": [
+    "{nome}, e o seu time ontem? Tomou café da manhã com três gols.",
+    "Bom dia, {nome}! Ou não, né. Vi o placar.",
+    "{nome}, trouxe um lencinho. É pra você e pra sua torcida."
+   ],
+   "nega": [
+    "Fala do meu time de novo e você vai ver.",
+    "Seu time não ganha nada desde o disquete.",
+    "Foi roubado. E você sabe que foi roubado."
+   ],
+   "aperta": [
+    "Chora mais que hidrata, {nome}!",
+    "Roubado foi o ingresso que você pagou."
+   ],
+   "volta": [
+    "Lava a boca pra falar do meu manto.",
+    "Você nem sabe a regra do impedimento!"
+   ]
+  },
+  {
+   "id": "ciume",
+   "nome": "ciúme",
+   "peso": "0.0",
+   "abre": [
+    "{nome}, que conversinha era aquela?",
+    "Eu vi você se derretendo, {nome}. Eu não sou cego(a).",
+    "Sai de perto, {nome}. Você sabe muito bem de quem eu tô falando."
+   ],
+   "nega": [
+    "Era sobre trabalho. Procura um terapeuta.",
+    "Conversa é crime agora?",
+    "Se tá tão insegur<o|a>, o problema não sou eu."
+   ],
+   "aperta": [
+    "Trabalho com a mão no ombro?!",
+    "Você acha que eu sou idiota?"
+   ],
+   "volta": [
+    "Quem pergunta demais já sabe a resposta.",
+    "Cresce. Aqui não é quinta série."
+   ]
+  },
+  {
+   "id": "divida",
+   "nome": "dinheiro emprestado",
+   "peso": "0.35 + (1.0 - etica) * 0.2 + orgulho * 0.2",
+   "abre": [
+    "{nome}, e {coisa}? Você disse sexta. Qual sexta?",
+    "Vi sua foto na praia, {nome}. Cadê {coisa} que você me deve?",
+    "{nome}, eu vou perguntar pela última vez: {coisa}."
+   ],
+   "nega": [
+    "Caiu errado aqui, te mando amanhã.",
+    "Você vai me cobrar na frente de todo mundo?",
+    "Que feio cobrar amigo."
+   ],
+   "aperta": [
+    "Feio é tênis novo devendo pra colega!",
+    "Amanhã é o nome do seu banco?"
+   ],
+   "volta": [
+    "Pega de volta e engole, então.",
+    "Por essa merreca? Que miséria."
+   ]
+  },
+  {
+   "id": "cheiro",
+   "nome": "cheiro forte no ambiente",
+   "peso": "0.4 + almoco * 0.3 + disciplina * 0.2",
+   "abre": [
+    "{nome}, com todo respeito: {coisa} tá matando a sala.",
+    "Que cheiro é esse? {nome}... é {coisa}, não é?",
+    "{nome}, ou some {coisa} ou sumo eu."
+   ],
+   "nega": [
+    "É cheiro de gente que trabalha.",
+    "Meu nariz não sentiu nada. O seu é que tá perto da boca.",
+    "Abre a janela, então."
+   ],
+   "aperta": [
+    "A janela não abre! É vidro fixo!",
+    "Teve gente lacrimejando, {nome}!"
+   ],
+   "volta": [
+    "Você fala de cheiro? Você?",
+    "Reclama com o RH, então."
+   ]
+  },
+  {
+   "id": "sala",
+   "nome": "sala de reunião ocupada",
+   "peso": "0.3 + ambicao * 0.35 + prazo * 0.3",
+   "abre": [
+    "{nome}, a sala era minha das dez às onze. Tava na agenda.",
+    "Você tomou a minha sala pra ligar pra sua mãe, {nome}?",
+    "Meu cliente ficou em pé no corredor, {nome}. Em pé."
+   ],
+   "nega": [
+    "Agenda? Aquilo é decoração.",
+    "Era urgente. Mais urgente que o seu powerpoint.",
+    "Cinco minutinhos. Você faz drama por tudo."
+   ],
+   "aperta": [
+    "Quarenta minutos! Eu cronometrei!",
+    "Você faz isso porque ninguém te enfrenta."
+   ],
+   "volta": [
+    "Cronometra seu trabalho, que rende mais.",
+    "Tá me enfrentando agora? Que medo."
+   ]
+  },
+  {
+   "id": "encarando",
+   "nome": "implicância",
+   "peso": "0.25 + temperamento * 0.6 + estresse * 0.6 - amizade * 0.5",
+   "abre": [
+    "Tá olhando o quê, {nome}?",
+    "{nome}, você tem algum problema comigo?",
+    "Ri de novo, {nome}. Ri mais uma vez pra você ver."
+   ],
+   "nega": [
+    "Tô olhando a hora de você parar de achar que é importante.",
+    "Com você? Eu nem lembro que você existe.",
+    "Tava lendo o relógio atrás de você. Se enxerga."
+   ],
+   "aperta": [
+    "Fala na minha cara, então!",
+    "Você é assim com todo mundo ou eu sou especial?"
+   ],
+   "volta": [
+    "Eu tô falando na sua cara.",
+    "Especial é uma palavra boa."
+   ]
+  },
+  {
+   "id": "fofoca",
+   "nome": "fofoca pelas costas",
+   "peso": "0.0",
+   "abre": [
+    "{nome}, fiquei sabendo o que você anda falando de mim.",
+    "Repete na minha frente, {nome}. Aquilo que você falou por aí.",
+    "Então é isso que eu sou pra você, {nome}? Chegou no meu ouvido, viu."
+   ],
+   "nega": [
+    "Quem te contou isso? Eu quero o nome.",
+    "Eu falei? Falei. E falo de novo.",
+    "Você acredita em qualquer coisa que te contam."
+   ],
+   "aperta": [
+    "Todo mundo confirma, {nome}. Todo mundo!",
+    "Você me abraçou na festa e fala isso pelas costas?!"
+   ],
+   "volta": [
+    "Se a carapuça serviu, usa.",
+    "E falei pouco."
+   ]
+  },
+  {
+   "id": "credito",
+   "nome": "crédito roubado",
+   "peso": "0.0",
+   "abre": [
+    "{nome}, aquela ideia era MINHA. E você apresentou como se fosse sua.",
+    "Engraçado o seu nome no meu trabalho, {nome}.",
+    "Você teve a coragem de assinar o que eu fiz, {nome}?"
+   ],
+   "nega": [
+    "Eu melhorei. Tava cru.",
+    "Ideia todo mundo tem. Eu fiz acontecer.",
+    "Você devia ter falado na reunião."
+   ],
+   "aperta": [
+    "Eu falei! Você me cortou!",
+    "Eu virei a noite naquilo, {nome}!"
+   ],
+   "volta": [
+    "Virou a noite e ficou ruim daquele jeito?",
+    "Chora no travesseiro, colega."
+   ]
+  },
+  {
+   "id": "salario",
+   "nome": "salário do colega",
+   "peso": "0.0",
+   "abre": [
+    "{nome}, quanto você ganha? Porque eu ouvi um número.",
+    "Então é você que leva mais pra fazer metade, {nome}.",
+    "Me explica uma coisa, {nome}: por que você vale mais que eu?"
+   ],
+   "nega": [
+    "Porque eu negociei. Tenta.",
+    "Isso não é da sua conta.",
+    "Pergunta pra quem assina o cheque."
+   ],
+   "aperta": [
+    "Eu te ensinei a usar o sistema!",
+    "Você chega às dez, {nome}. Às DEZ."
+   ],
+   "volta": [
+    "E mesmo assim entrego antes de você.",
+    "Inveja dá ruga, sabia?"
+   ]
+  },
+  {
+   "id": "vaga",
+   "nome": "disputa pelo cargo",
+   "peso": "0.0",
+   "abre": [
+    "{nome}, ouvi dizer que você quer o meu lugar.",
+    "Tá medindo minha cadeira, {nome}? Eu ainda tô sentado(a) nela.",
+    "Você foi falar de mim lá em cima, {nome}?"
+   ],
+   "nega": [
+    "Quem não quer crescer?",
+    "Seu lugar? Eu quero um melhor.",
+    "Se você fizesse direito, não tinha vaga."
+   ],
+   "aperta": [
+    "Você sorri pra mim todo dia, falsidade ambulante!",
+    "Eu treinei você!"
+   ],
+   "volta": [
+    "Obrigado(a) pelo treinamento.",
+    "Então aprende a perder também."
+   ]
+  },
+  {
+   "id": "mandado",
+   "nome": "provocação encomendada",
+   "peso": "0.0",
+   "abre": [
+    "{nome}. Nada pessoal. Mentira, é pessoal sim.",
+    "Faz tempo que eu queria uma desculpa, {nome}.",
+    "{nome}, levanta. A gente vai conversar do jeito antigo."
+   ],
+   "nega": [
+    "Que é isso? Você bebeu?",
+    "Comigo? Sério? Hoje?",
+    "Quem te mandou fazer isso?"
+   ],
+   "aperta": [
+    "Levanta, {nome}!",
+    "Agora você ficou quietinh<o|a>, né?"
+   ],
+   "volta": [
+    "Vai se arrepender.",
+    "Vem, então. Vem!"
+   ]
+  }
+ ],
+ "falas": {
+  "irrita": [
+   "Abaixa esse dedo.",
+   "Não levanta a voz comigo.",
+   "Você não sabe com quem tá falando.",
+   "Tá gritando por quê? Eu escuto.",
+   "Respira antes de falar comigo.",
+   "Ah, pronto. Virou novela."
+  ],
+  "insulto1": [
+   "Você é muito folgad<o|a>.",
+   "Que pessoa insuportável, meu Deus.",
+   "Você é chat<o|a> assim em casa também?",
+   "Cara de pau é pouco pra você.",
+   "Se preguiça desse dinheiro, você era don<o|a> do prédio."
+  ],
+  "insulto2": [
+   "Você é um<|a> idiota, isso sim!",
+   "Vai catar coquinho, {nome}! Mas vai longe!",
+   "Babaca! Falei!",
+   "Você é a pessoa mais inútil deste andar!",
+   "Vai à merda, {nome}!"
+  ],
+  "insulto3": [
+   "Vai se foder, {nome}!",
+   "Seu merda! Sempre foi!",
+   "Vai tomar no cu, {nome}!",
+   "Cala a boca, porra! Cala a boca!",
+   "Você é um<|a> fodid<o|a> de um<|a> covarde!"
+  ],
+  "empurra": [
+   "Sai da minha frente!",
+   "Encosta em mim de novo!",
+   "Quer ver? Quer ver?!",
+   "Tira a mão!"
+  ],
+  "apanha": [
+   "Ai! Meu nariz!",
+   "Você me bateu?! VOCÊ ME BATEU?!",
+   "Meu óculos, desgraçad<o|a>!",
+   "Ai, minha boca!"
+  ],
+  "bate": [
+   "Toma!",
+   "Isso é por todas as segundas-feiras!",
+   "Faz ano que eu quero fazer isso!",
+   "Aprende!"
+  ],
+  "erra": [
+   "Errou, trouxa!",
+   "Nem isso você faz direito!",
+   "Bateu no ar!"
+  ],
+  "caiu": [
+   "Ai... meu cóccix...",
+   "Tá tudo girando.",
+   "Eu... tô bem. Eu acho."
+  ],
+  "cede": [
+   "Tá. Chega. Eu passei do ponto.",
+   "Quer saber? Não vale a pena.",
+   "Desculpa. Eu tô num dia péssimo.",
+   "Eu devo uma pra você. Foi mal.",
+   "A gente tá brigando por isso mesmo? Que vergonha."
+  ],
+  "aceita": [
+   "Tá. Desculpa também.",
+   "Eu também falei demais.",
+   "Vamos tomar uma água.",
+   "Beleza. Mas não faz de novo."
+  ],
+  "esfria": [
+   "Vou voltar pra minha mesa antes que eu faça besteira.",
+   "Não acabou, viu?",
+   "Eu não falo mais com você.",
+   "Falou, então. Falou."
+  ],
+  "deixa_disso": [
+   "Ei, ei, ei! Para com isso!",
+   "Gente! Pelo amor de Deus!",
+   "Separa! Separa!",
+   "Calma! Vocês são adultos!",
+   "Segura aí! Segura!"
+  ],
+  "segura": [
+   "Respira. Olha pra mim. Respira.",
+   "Não vale o seu emprego, vem cá.",
+   "Larga, larga, já deu!",
+   "Vem beber uma água comigo."
+  ],
+  "solta": [
+   "Me solta! Me SOLTA!",
+   "Tô calmo(a)! Me larga que eu tô calmo(a)!",
+   "Deixa, deixa! Eu quero ver!"
+  ],
+  "torcida": [
+   "BRIGA! BRIGA! BRIGA!",
+   "Eita!",
+   "Alguém filma isso!",
+   "Cinquenta no {a}!",
+   "Meu Deus do céu...",
+   "Vou chamar alguém!",
+   "Isso é melhor que a reunião.",
+   "Eu não vi nada."
+  ],
+  "depois_ruim": [
+   "Eu ainda tô tremendo.",
+   "Esse lugar virou um ringue.",
+   "Eu vou no RH. Eu juro que vou."
+  ]
+ },
+ "chefe": {
+  "ameaca": [
+   "Repete. Repete olhando pra mim.",
+   "Você acha que crachá te protege?",
+   "Eu aguentei muito tempo calado(a).",
+   "Hoje não. Hoje você vai me ouvir."
+  ],
+  "ataca": [
+   "TOMA!",
+   "Isso é por todo mundo daqui!",
+   "Me manda embora agora, manda!"
+  ],
+  "arrepende": [
+   "Eu... eu não devia ter feito isso.",
+   "Meu Deus. Eu bati no chefe.",
+   "Pode chamar o RH. Eu assino."
+  ],
+  "recua": [
+   "Você não vale o processo.",
+   "Tá bom. Tá bom. Eu vou respirar.",
+   "Sai da minha frente antes que eu me arrependa."
+  ]
+ },
+ "intervir": [
+  {
+   "id": "separar",
+   "nome": "Entrar no meio",
+   "dica": "Você se mete entre os dois. Pode sobrar soco."
+  },
+  {
+   "id": "gritar",
+   "nome": "Gritar CHEGA!",
+   "dica": "Funciona com quem respeita ou teme você."
+  },
+  {
+   "id": "conversar",
+   "nome": "Pedir calma",
+   "dica": "Mais lento, mas esfria sem humilhar ninguém."
+  },
+  {
+   "id": "apostar",
+   "nome": "Apostar R$ 50",
+   "dica": "O pessoal adora. O RH, não."
+  },
+  {
+   "id": "filmar",
+   "nome": "Filmar",
+   "dica": "Vai virar assunto. E prova."
+  },
+  {
+   "id": "incentivar",
+   "nome": "Botar lenha",
+   "dica": "BRIGA! BRIGA! Todo mundo vai lembrar disso."
+  }
+ ],
+ "evento": {
+  "titulo": "Depois da briga",
+  "texto_leve": "{a} e {b} bateram boca na frente de todo mundo. Motivo: {motivo}. O escritório inteiro finge trabalhar enquanto espera você fazer alguma coisa.",
+  "texto_forte": "{a} e {b} trocaram socos no meio do expediente. Motivo: {motivo}. Tem gente assustada, tem gente rindo e já tem vídeo no grupo.",
+  "escolhas": [
+   {
+    "id": "mediar",
+    "texto": "Chamar {a} e {b} para conversar, os três",
+    "resultado": "Foi estranho, foi demorado e funcionou mais ou menos.",
+    "custo_min": 18
+   },
+   {
+    "id": "advertir",
+    "texto": "Advertência por escrito para os dois",
+    "resultado": "Os dois assinaram sem olhar um para o outro."
+   },
+   {
+    "id": "culpado",
+    "texto": "Suspender só quem começou: {a}",
+    "resultado": "{a} pegou a mochila e saiu sem falar nada."
+   },
+   {
+    "id": "demitir",
+    "texto": "Demitir {a} por justa causa",
+    "resultado": "Agressão no trabalho dá justa causa. O resto da equipe entendeu o recado.",
+    "forte": true
+   },
+   {
+    "id": "fingir",
+    "texto": "Fingir que não viu",
+    "resultado": "Você olhou para o teto. O teto não ajudou."
+   }
+  ]
+ },
+ "evento_chefe": {
+  "titulo": "{a} partiu para cima de você",
+  "texto_leve": "{a} parou a centímetros do seu rosto, na frente de todo mundo. Agora a sala inteira espera a sua reação.",
+  "texto_forte": "{a} bateu em você no meio do escritório. A mão dele(a) ainda está tremendo. A sua também.",
+  "escolhas": [
+   {
+    "id": "demitir",
+    "texto": "Demitir por justa causa, agora",
+    "resultado": "Ninguém discutiu. {a} saiu de cabeça baixa."
+   },
+   {
+    "id": "policia",
+    "texto": "Registrar ocorrência e afastar {a}",
+    "resultado": "Virou boletim, virou afastamento, virou assunto do prédio.",
+    "forte": true
+   },
+   {
+    "id": "mediar",
+    "texto": "Sentar com {a} e ouvir até o fim",
+    "resultado": "Doeu mais ouvir do que apanhar."
+   },
+   {
+    "id": "relevar",
+    "texto": "Engolir e seguir o dia",
+    "resultado": "Você voltou para a mesa. A mesa parecia maior."
+   }
+  ]
+ },
+ "defesa": [
+  {
+   "id": "desviar",
+   "nome": "Desviar",
+   "dica": "Abaixe no instante do soco. Dá para repetir."
+  },
+  {
+   "id": "revidar",
+   "nome": "Revidar",
+   "dica": "Resolve a briga e cria um processo."
+  },
+  {
+   "id": "recuar",
+   "nome": "Pedir desculpa",
+   "dica": "Baixa a mão e a temperatura. Uma vez só."
+  },
+  {
+   "id": "gritar",
+   "nome": "Gritar CHEGA!",
+   "dica": "Funciona com quem respeita ou teme você."
+  }
+ ],
+ "fases": {
+  "indo": "Foi tirar satisfação",
+  "frente": "Cara a cara",
+  "bate_boca": "Bate-boca",
+  "briga": "BRIGA",
+  "separa": "Turma do deixa-disso"
+ }
+}

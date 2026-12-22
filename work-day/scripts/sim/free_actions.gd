@@ -17,6 +17,7 @@ var combo := 0
 var shots: Array[Dictionary] = []      # no ar: {id, what, from, to, start, flight, by, target, hit}
 var marks: Array[Dictionary] = []      # no chão até o fim do dia: {id, what, at, yaw}
 var stains: Dictionary = {}            # pessoa -> {kind, until}
+var moods: Dictionary = {}             # pessoa -> {emo, until}: rosto que a última cena deixou
 var war_until := -1.0
 var _acts: Dictionary = {}             # pessoa -> gesto em curso
 var _later: Array[Dictionary] = []     # reações com atraso: {at, call}
@@ -48,6 +49,7 @@ func new_day() -> void:
 	shots.clear()
 	marks.clear()
 	stains.clear()
+	moods.clear()
 	_acts.clear()
 	_later.clear()
 	_next.clear()
@@ -113,6 +115,16 @@ func visual(id: String) -> Dictionary:
 	if a.who != "":
 		at = position(a.who)
 	return {"kind": a.kind, "time": time, "dur": a.dur, "style": a.style, "at": at, "holding": a.get("holding", ""), "from": a.start}
+
+
+## Emoção que a cena deixou no rosto da pessoa por alguns minutos (briga, fofoca, vergonha).
+func mood(id: String, emotion: String, minutes: float) -> void:
+	moods[id] = {"emo": emotion, "until": sim.abs_min + minutes}
+
+
+func mood_of(id: String) -> String:
+	var m: Dictionary = moods.get(id, {})
+	return m.emo if not m.is_empty() and m.until > sim.abs_min else ""
 
 
 func position(id: String) -> Vector3:

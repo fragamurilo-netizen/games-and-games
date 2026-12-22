@@ -1,0 +1,1868 @@
+{
+ "_doc": "O que cada um faz de verdade no computador. 'apps' são sites, jogos e janelas (peso e duração por perfil); 'rende' é a fração do trabalho que ainda sai. As telas são desenhadas em scripts/computer/leisure_screens.gd e os jogos rodam em scripts/computer/pc_games.gd. Site adulto aparece sempre borrado.",
+ "ritmo": {
+  "cada": [
+   6,
+   12
+  ],
+  "tentacao": "0.02 + 0.3 * (1.0 - disciplina) + 0.16 * (1.0 - motivacao) + 0.12 * maxf(0.0, estresse - 0.55) + 0.12 * excessos + 0.07 * m_celular + 0.14 * vicio - 0.3 * chefe_perto * (0.4 + medo) - 0.18 * pressao * disciplina - 0.22 * monitora * (0.4 + medo)",
+  "nota": "0.32 + 0.6 * de_frente + 0.28 * medo - 0.24 * imerso - 0.18 * fone - 0.26 * sorrateiro",
+  "esconde": "0.32 + medo * 0.5 + grave * 0.6 + (1.0 - orgulho) * 0.12 - excessos * 0.12",
+  "avisa": "0.1 + sociabilidade * 0.25 + lealdade * 0.2 + amizade * 0.45 - respeito * 0.22",
+  "volta": "0.7 - medo * 0.5 - disciplina * 0.35",
+  "reage": [
+   0.12,
+   0.75
+  ],
+  "alcance": 3.5,
+  "flagra": 0.3,
+  "vista": 4.6,
+  "encadeia": 0.2,
+  "quieto": 95,
+  "passa": 3.0,
+  "mostrar": 0.32,
+  "assistir": [
+   3,
+   6
+  ],
+  "virus": {
+   "adulto": 0.16,
+   "aposta": 0.06,
+   "teoria": 0.05,
+   "rede": 0.008
+  },
+  "virus_dura": 45,
+  "ganha": 0.14,
+  "gol": 0.05
+ },
+ "categorias": {
+  "redes": [
+   "Redes sociais",
+   -2.0
+  ],
+  "video": [
+   "Vídeos e séries",
+   -2.5
+  ],
+  "jogos": [
+   "Jogos",
+   -2.5
+  ],
+  "compras": [
+   "Lojas e viagens",
+   -1.2
+  ],
+  "noticias": [
+   "Notícias e curiosidades",
+   -0.8
+  ],
+  "conversa": [
+   "Zapinho Web",
+   -4.0
+  ],
+  "apostas": [
+   "Apostas e bolsa",
+   -1.0
+  ],
+  "vagas": [
+   "Sites de vaga",
+   -3.0
+  ],
+  "paquera": [
+   "Paquera",
+   -1.0
+  ],
+  "adulto": [
+   "Site adulto",
+   -0.4
+  ]
+ },
+ "apps": {
+  "rede": {
+   "nome": "Fuxico",
+   "url": "fuxico.com/inicio",
+   "cat": "redes",
+   "tela": "feed",
+   "peso": "0.5 + sociabilidade * 0.5 + m_celular * 0.4",
+   "dur": [
+    5,
+    14
+   ],
+   "rende": 0.15,
+   "corpo": "rolar",
+   "grave": 0.12,
+   "mostra": 0.35,
+   "boato": "jogando",
+   "x": "rede social",
+   "efeitos": {
+    "humor": 0.12,
+    "estresse": -0.12,
+    "social": -0.2
+   },
+   "itens": [
+    [
+     "Tia Sônia",
+     "Bom dia, família! Quem tem fé não toma remédio, toma café. Mas toma o remédio também.",
+     "praia",
+     212,
+     48
+    ],
+    [
+     "Condomínio Solar",
+     "Senhores, alguém deixou uma GALINHA no elevador social. De novo.",
+     "bicho",
+     540,
+     317
+    ],
+    [
+     "Marcelo da Academia",
+     "Treino das 5 da manhã. Enquanto você dorme, eu durmo no trabalho.",
+     "treino",
+     96,
+     12
+    ],
+    [
+     "Prefeitura",
+     "Obra da avenida será entregue em breve. (publicado há 6 anos)",
+     "carro",
+     1480,
+     902
+    ],
+    [
+     "Ex da Paula",
+     "Solteiro e feliz!!! Muito feliz!!! Alguém quer sair hoje? Qualquer um?",
+     "festa",
+     7,
+     1
+    ],
+    [
+     "Padaria Real",
+     "SONHO DE CREME em dobro até as 11h. Motoboy leva até na firma.",
+     "comida",
+     388,
+     71
+    ],
+    [
+     "Gatos em Cargos",
+     "Este é o Bolinha. Ele é gerente regional e nunca respondeu um e-mail.",
+     "gato",
+     9120,
+     640
+    ],
+    [
+     "Primo Wesley",
+     "Larguei o emprego pra vender curso de como largar o emprego.",
+     "foguete",
+     33,
+     58
+    ],
+    [
+     "Clube do Vinho",
+     "Harmonize: segunda-feira combina com qualquer coisa acima de 13%.",
+     "comida",
+     274,
+     39
+    ],
+    [
+     "Vizinha do 42",
+     "Alguém sabe por que a polícia tá aqui embaixo? Não é fofoca, é segurança.",
+     "carro",
+     66,
+     143
+    ],
+    [
+     "Colégio Santa Cruz 2009",
+     "Reencontro da turma! Tragam foto antiga e dignidade.",
+     "festa",
+     120,
+     88
+    ],
+    [
+     "Dicas do Zé",
+     "Molhou o celular? Coloca no arroz. Se não resolver, pelo menos tem arroz.",
+     "comida",
+     803,
+     95
+    ]
+   ]
+  },
+  "crush": {
+   "nome": "Fuxico",
+   "url": "fuxico.com/thiago/fotos",
+   "cat": "redes",
+   "tela": "feed",
+   "peso": "s_queda_thiago * 0.75",
+   "dur": [
+    6,
+    12
+   ],
+   "rende": 0.05,
+   "corpo": "suspira",
+   "grave": 0.2,
+   "mostra": 0.0,
+   "boato": "",
+   "x": "",
+   "efeitos": {
+    "humor": 0.15
+   },
+   "itens": [
+    [
+     "Thiago",
+     "Sexta é dia de fechar negócio. E a camisa também, um botão a menos.",
+     "praia",
+     41,
+     9
+    ],
+    [
+     "Thiago",
+     "Churrasco com a galera. Quem trouxe o violão vai embora com ele.",
+     "festa",
+     57,
+     14
+    ],
+    [
+     "Thiago",
+     "Corrida de domingo. Não parece, mas eu tô quase morrendo nessa foto.",
+     "treino",
+     63,
+     6
+    ]
+   ],
+   "segredo": "queda_thiago"
+  },
+  "video": {
+   "nome": "ViVídeo",
+   "url": "vivideo.com/assistir",
+   "cat": "video",
+   "tela": "video",
+   "peso": "0.45 + g_series * 0.3 + (1 - disciplina) * 0.3",
+   "dur": [
+    5,
+    16
+   ],
+   "rende": 0.1,
+   "corpo": "assiste",
+   "grave": 0.15,
+   "mostra": 0.7,
+   "boato": "jogando",
+   "x": "vídeo",
+   "efeitos": {
+    "humor": 0.2,
+    "estresse": -0.16
+   },
+   "itens": [
+    [
+     "Gato derruba 14 copos em 30 segundos (o último é de cristal)",
+     "gato",
+     "Bichos do Caos",
+     "8,1 mi"
+    ],
+    [
+     "Ele tentou consertar o chuveiro SOZINHO. Olha no que deu",
+     "conserto",
+     "Faça Você e Chore",
+     "2,4 mi"
+    ],
+    [
+     "GOLAÇO do goleiro aos 49 do segundo tempo",
+     "gol",
+     "Várzea Total",
+     "990 mil"
+    ],
+    [
+     "Cachorro ouve a palavra BANHO em 7 idiomas",
+     "bicho",
+     "Bichos do Caos",
+     "5,6 mi"
+    ],
+    [
+     "Casamento: noivo cai no lago durante o SIM",
+     "praia",
+     "Vexame Diário",
+     "3,3 mi"
+    ],
+    [
+     "Lasanha de 4 kg em 20 minutos (nutricionista chorando)",
+     "comida",
+     "Fome de Madrugada",
+     "1,2 mi"
+    ],
+    [
+     "Como sair mais cedo do trabalho SEM ser notado",
+     "carro",
+     "Vida Mansa",
+     "740 mil"
+    ],
+    [
+     "Tio dança no aniversário e quebra a mesa de doces",
+     "danca",
+     "Vexame Diário",
+     "6,9 mi"
+    ],
+    [
+     "Reagi ao vídeo do cara que reagiu ao meu vídeo",
+     "festa",
+     "ReageMais",
+     "412 mil"
+    ],
+    [
+     "Estacionamento impossível: 40 tentativas, 1 fusca",
+     "carro",
+     "Vexame Diário",
+     "2,2 mi"
+    ]
+   ]
+  },
+  "serie": {
+   "nome": "SofáPlay",
+   "url": "sofaplay.com/ao-vivo",
+   "cat": "video",
+   "tela": "serie",
+   "peso": "0.12 + g_series * 0.65",
+   "dur": [
+    12,
+    28
+   ],
+   "rende": 0.05,
+   "corpo": "assiste",
+   "grave": 0.2,
+   "mostra": 0.3,
+   "boato": "jogando",
+   "x": "novela",
+   "efeitos": {
+    "humor": 0.2,
+    "estresse": -0.2
+   },
+   "itens": [
+    [
+     "Laços de Aluguel · cap. 112",
+     "novela",
+     [
+      "Rodolfo... esse filho não é seu.",
+      "É do JARDINEIRO?!",
+      "Pior. É do contador.",
+      "Então as notas fiscais...",
+      "Todas frias, Rodolfo. TODAS."
+     ]
+    ],
+    [
+     "Delegada Fontes · T3 E7",
+     "explosao",
+     [
+      "O corpo foi achado na sala de reunião.",
+      "Causa da morte?",
+      "Apresentação de noventa slides.",
+      "Meu Deus. Ele não teve chance.",
+      "Isolem o projetor."
+     ]
+    ],
+    [
+     "O Herdeiro Trocado · final",
+     "novela",
+     [
+      "Vovó, a senhora está VIVA?",
+      "Eu só estava de férias.",
+      "Nós vendemos a sua casa!",
+      "E eu vendi a sua, meu amor.",
+      "(música de suspense)"
+     ]
+    ],
+    [
+     "Paixão no Cartório · ep. 5",
+     "novela",
+     [
+      "Preciso do seu reconhecimento.",
+      "De firma ou de sentimentos?",
+      "Autenticado, por favor.",
+      "São cinco e quarenta.",
+      "O amor?",
+      "A cópia."
+     ]
+    ],
+    [
+     "Perseguição em Contagem · filme",
+     "explosao",
+     [
+      "Ele está fugindo de patinete!",
+      "Então pega o OUTRO patinete!",
+      "Senhor, precisa baixar o aplicativo.",
+      "NÃOOOO!",
+      "Cadastro recusado."
+     ]
+    ]
+   ]
+  },
+  "futebol": {
+   "nome": "Placar Já",
+   "url": "placarja.com/ao-vivo",
+   "cat": "video",
+   "tela": "placar",
+   "peso": "0.08 + g_futebol * 1.0",
+   "dur": [
+    10,
+    24
+   ],
+   "rende": 0.2,
+   "corpo": "torce",
+   "grave": 0.12,
+   "mostra": 0.6,
+   "boato": "jogando",
+   "x": "jogo de futebol",
+   "efeitos": {
+    "humor": 0.1
+   },
+   "itens": [
+    "Bola na área... e o zagueiro isola pro estacionamento.",
+    "Cartão amarelo. O técnico discorda com o corpo todo.",
+    "Escanteio curto. Muito curto. Curto demais.",
+    "O juiz foi olhar no monitor. E gostou do que viu.",
+    "Substituição: sai o cansado, entra o que não quer jogar.",
+    "Falta perigosa na entrada da área.",
+    "O goleiro saiu do gol pra discutir com a torcida."
+   ]
+  },
+  "compras": {
+   "nome": "CarrinhoCheio",
+   "url": "carrinhocheio.com/ofertas",
+   "cat": "compras",
+   "tela": "loja",
+   "peso": "0.28 + orgulho * 0.15 + estresse * 0.2",
+   "dur": [
+    5,
+    13
+   ],
+   "rende": 0.1,
+   "corpo": "rolar",
+   "grave": 0.12,
+   "mostra": 0.25,
+   "boato": "jogando",
+   "x": "loja virtual",
+   "efeitos": {
+    "humor": 0.12,
+    "estresse": -0.08
+   },
+   "itens": [
+    [
+     "Cadeira gamer com LED",
+     "899,00",
+     "cadeira"
+    ],
+    [
+     "Fritadeira 12 litros",
+     "549,90",
+     "forno"
+    ],
+    [
+     "Meia com dedo (kit 5)",
+     "39,90",
+     "meia"
+    ],
+    [
+     "Luminária de lua cheia",
+     "79,00",
+     "lua"
+    ],
+    [
+     "Tênis que promete corrida",
+     "329,90",
+     "tenis"
+    ],
+    [
+     "Massageador de nuca",
+     "119,00",
+     "massa"
+    ],
+    [
+     "Caneca: 'não é preguiça, é modo econômico'",
+     "44,90",
+     "caneca"
+    ],
+    [
+     "Mini geladeira de mesa",
+     "459,00",
+     "gelo"
+    ],
+    [
+     "Relógio que julga o seu sono",
+     "699,00",
+     "relogio"
+    ],
+    [
+     "Violão para iniciante eterno",
+     "389,00",
+     "violao"
+    ],
+    [
+     "Capa de chuva para cachorro",
+     "59,90",
+     "capa"
+    ],
+    [
+     "Kit churrasco 23 peças",
+     "149,90",
+     "faca"
+    ]
+   ]
+  },
+  "viagem": {
+   "nome": "VoaLonge",
+   "url": "voalonge.com/promo",
+   "cat": "compras",
+   "tela": "viagem",
+   "peso": "0.08 + g_viagem * 0.6 + estresse * 0.22",
+   "dur": [
+    5,
+    12
+   ],
+   "rende": 0.08,
+   "corpo": "rolar",
+   "grave": 0.12,
+   "mostra": 0.3,
+   "boato": "jogando",
+   "x": "site de passagem",
+   "efeitos": {
+    "humor": 0.14,
+    "estresse": -0.18
+   },
+   "itens": [
+    [
+     "Porto de Areia Branca",
+     "R$ 389 ida",
+     "praia",
+     "Só hoje! (igual ontem)"
+    ],
+    [
+     "Serra do Frio",
+     "R$ 212 ida",
+     "montanha",
+     "Leve casaco e um motivo"
+    ],
+    [
+     "Ilha do Sossego",
+     "R$ 940 ida",
+     "praia",
+     "Sem sinal de celular. Nem de chefe."
+    ],
+    [
+     "Capital Distante",
+     "R$ 2.180 ida",
+     "cidade",
+     "3 conexões, 1 choro"
+    ],
+    [
+     "Termas do Vô",
+     "R$ 160 ida",
+     "montanha",
+     "Água quente e bingo"
+    ]
+   ]
+  },
+  "paciencia": {
+   "nome": "Paciência",
+   "url": "",
+   "cat": "jogos",
+   "tela": "cartas",
+   "peso": "0.26 + velho * 0.55",
+   "dur": [
+    7,
+    18
+   ],
+   "rende": 0.05,
+   "corpo": "joga",
+   "grave": 0.15,
+   "mostra": 0.1,
+   "boato": "jogando",
+   "x": "paciência",
+   "efeitos": {
+    "estresse": -0.2,
+    "humor": 0.05
+   },
+   "itens": []
+  },
+  "minas": {
+   "nome": "Campo Minado",
+   "url": "",
+   "cat": "jogos",
+   "tela": "minas",
+   "peso": "0.12 + velho * 0.25 + g_games * 0.15",
+   "dur": [
+    5,
+    13
+   ],
+   "rende": 0.05,
+   "corpo": "joga",
+   "grave": 0.15,
+   "mostra": 0.25,
+   "boato": "jogando",
+   "x": "campo minado",
+   "efeitos": {
+    "estresse": -0.08,
+    "humor": 0.08
+   },
+   "itens": []
+  },
+  "cobrinha": {
+   "nome": "Cobrinha",
+   "url": "",
+   "cat": "jogos",
+   "tela": "cobra",
+   "peso": "0.2 + g_games * 0.35 + (1 - disciplina) * 0.15",
+   "dur": [
+    6,
+    15
+   ],
+   "rende": 0.0,
+   "corpo": "joga",
+   "grave": 0.18,
+   "mostra": 0.6,
+   "boato": "jogando",
+   "x": "cobrinha",
+   "efeitos": {
+    "estresse": -0.12,
+    "humor": 0.16
+   },
+   "itens": []
+  },
+  "blocos": {
+   "nome": "Blocos",
+   "url": "",
+   "cat": "jogos",
+   "tela": "blocos",
+   "peso": "0.22 + g_games * 0.55 + (1 - disciplina) * 0.15",
+   "dur": [
+    7,
+    18
+   ],
+   "rende": 0.0,
+   "corpo": "joga",
+   "grave": 0.18,
+   "mostra": 0.65,
+   "boato": "jogando",
+   "x": "joguinho de blocos",
+   "efeitos": {
+    "estresse": -0.1,
+    "humor": 0.16
+   },
+   "itens": []
+  },
+  "aposta": {
+   "nome": "Capivara da Sorte",
+   "url": "capivaradasorte.bet",
+   "cat": "apostas",
+   "tela": "caca",
+   "peso": "0.03 + excessos * 0.3 + s_divida_apostas * 1.5 + vicio * 0.7",
+   "dur": [
+    6,
+    18
+   ],
+   "rende": 0.0,
+   "corpo": "aposta",
+   "grave": 0.6,
+   "mostra": 0.2,
+   "boato": "aposta",
+   "x": "",
+   "efeitos": {
+    "estresse": 0.12,
+    "energia": -0.05
+   },
+   "itens": [],
+   "segredo": "divida_apostas"
+  },
+  "broker": {
+   "nome": "Home Broker Tubarão",
+   "url": "tubaraoinvest.com/mesa",
+   "cat": "apostas",
+   "tela": "grafico",
+   "peso": "0.02 + g_investimentos * 0.95 + ambicao * 0.08",
+   "dur": [
+    8,
+    20
+   ],
+   "rende": 0.05,
+   "corpo": "aposta",
+   "grave": 0.3,
+   "mostra": 0.3,
+   "boato": "aposta",
+   "x": "",
+   "efeitos": {
+    "estresse": 0.15
+   },
+   "itens": [
+    "PETROBOLO4",
+    "VALETUDO3",
+    "BANCODOVO11",
+    "CAFEZIN3",
+    "MAGAZÃO11",
+    "TELETOMBO4"
+   ]
+  },
+  "vagas": {
+   "nome": "VagaJá",
+   "url": "vagaja.com/perto-de-voce",
+   "cat": "vagas",
+   "tela": "vagas",
+   "peso": "maxf(0.0, 0.6 - satisfacao) * 1.7 + s_proposta_concorrencia * 0.45 + humilhado * 0.6",
+   "dur": [
+    6,
+    15
+   ],
+   "rende": 0.0,
+   "corpo": "le",
+   "grave": 0.55,
+   "mostra": 0.0,
+   "boato": "vaga",
+   "x": "",
+   "efeitos": {
+    "motivacao": -0.05
+   },
+   "itens": [
+    [
+     "Agência Horizonte",
+     "Ambiente leve, chefe que bate na porta."
+    ],
+    [
+     "Grupo Pinheiro",
+     "Vale-refeição que dá pra uma refeição."
+    ],
+    [
+     "Studio Mil",
+     "Home office de verdade."
+    ],
+    [
+     "Banco Aurora",
+     "Plano de saúde a partir do primeiro dia."
+    ],
+    [
+     "Nuvem & Cia",
+     "Sexta curta o ano inteiro."
+    ],
+    [
+     "Lopes Associados",
+     "Banco de horas que devolve as horas."
+    ],
+    [
+     "Mercado Boa Praça",
+     "Ninguém grita. Está no contrato."
+    ],
+    [
+     "Rádio Central",
+     "Café bom. Não é força de expressão."
+    ]
+   ],
+   "segredo": "proposta_concorrencia"
+  },
+  "curriculo": {
+   "nome": "Curriculo_FINAL_agora_vai.doc",
+   "url": "",
+   "cat": "vagas",
+   "tela": "cv",
+   "peso": "maxf(0.0, 0.52 - satisfacao) * 1.5 + s_proposta_concorrencia * 0.3",
+   "dur": [
+    8,
+    18
+   ],
+   "rende": 0.0,
+   "corpo": "digita",
+   "grave": 0.55,
+   "mostra": 0.0,
+   "boato": "vaga",
+   "x": "",
+   "efeitos": {},
+   "itens": [
+    "Inglês avançado (the book is on the table).",
+    "Pacote de escritório: domino. Principalmente a pasta de fotos.",
+    "Trabalho bem sob pressão. É a única que eu conheço.",
+    "Liderança: organizei três vaquinhas.",
+    "Pretensão salarial: sim.",
+    "Resolução de conflitos: já presenciei vários.",
+    "Proativo(a): comecei este currículo no horário de trabalho.",
+    "Motivo da saída: ver foto do meu chefe."
+   ]
+  },
+  "freela": {
+   "nome": "Projeto_do_Beto_v7",
+   "url": "",
+   "cat": "freela",
+   "tela": "freela",
+   "peso": "0.03 + ambicao * 0.2 + (1 - etica) * 0.26 + salario_baixo * 0.25",
+   "dur": [
+    10,
+    24
+   ],
+   "rende": 0.0,
+   "corpo": "digita",
+   "grave": 0.6,
+   "mostra": 0.0,
+   "boato": "freela",
+   "x": "",
+   "efeitos": {
+    "energia": -0.06
+   },
+   "itens": [
+    [
+     "Pet Shop Au-Au",
+     "logotipo",
+     450
+    ],
+    [
+     "Pizzaria do Beto",
+     "cardápio",
+     380
+    ],
+    [
+     "Dra. Célia Odonto",
+     "site",
+     1200
+    ],
+    [
+     "Academia Ferro Velho",
+     "banner",
+     260
+    ],
+    [
+     "Igreja da Colina",
+     "convite",
+     180
+    ],
+    [
+     "Bar Último Gole",
+     "letreiro",
+     520
+    ]
+   ]
+  },
+  "adulto": {
+   "nome": "Site adulto",
+   "url": "www.████████.xxx",
+   "cat": "adulto",
+   "tela": "adulto",
+   "peso": "maxf(0.0, excessos * 0.62 - etica * 0.28 - 0.05) * reservado",
+   "dur": [
+    4,
+    10
+   ],
+   "rende": 0.0,
+   "corpo": "disfarca",
+   "grave": 0.9,
+   "mostra": 0.08,
+   "boato": "site_adulto",
+   "x": "",
+   "efeitos": {
+    "estresse": -0.1
+   },
+   "itens": []
+  },
+  "paquera": {
+   "nome": "Combina",
+   "url": "combina.app/perto",
+   "cat": "paquera",
+   "tela": "par",
+   "peso": "0.03 + solteiro * 0.32 + solteiro * romantismo * 0.25 + (1 - solteiro) * maxf(0.0, 0.5 - lealdade) * 0.6",
+   "dur": [
+    4,
+    11
+   ],
+   "rende": 0.05,
+   "corpo": "rolar",
+   "grave": 0.2,
+   "mostra": 0.45,
+   "boato": "",
+   "x": "",
+   "efeitos": {
+    "humor": 0.1,
+    "social": -0.15
+   },
+   "itens": [
+    [
+     "Rafa, 31",
+     "Procuro alguém pra dividir a conta e a culpa.",
+     0.2
+    ],
+    [
+     "Dani, 34",
+     "Se você também conversa com o cachorro, já é meio caminho.",
+     0.6
+    ],
+    [
+     "Téo, 38",
+     "Divorciado, resolvido, com sofá novo.",
+     0.1
+    ],
+    [
+     "Bia, 29",
+     "Meu signo é sono.",
+     0.8
+    ],
+    [
+     "Alê, 36",
+     "Foto antiga. Eu também.",
+     0.45
+    ],
+    [
+     "Nando, 41",
+     "Gosto de trilha. Mentira, gosto do pastel no fim da trilha.",
+     0.3
+    ],
+    [
+     "Lívia, 33",
+     "Só respondo depois do expediente. Oi.",
+     0.7
+    ]
+   ]
+  },
+  "grupo": {
+   "nome": "Zapinho Web",
+   "url": "web.zapinho.com",
+   "cat": "conversa",
+   "tela": "zap",
+   "peso": "0.38 + sociabilidade * 0.5 + m_fofoqueiro * 0.5 + boato_quente * 0.7",
+   "dur": [
+    5,
+    15
+   ],
+   "rende": 0.3,
+   "corpo": "digita",
+   "grave": 0.15,
+   "mostra": 0.0,
+   "boato": "",
+   "x": "",
+   "efeitos": {
+    "social": -0.35,
+    "humor": 0.08
+   },
+   "itens": {
+    "grupo": [
+     "Só nós (sem a chefia)",
+     "Firma dos sofridos",
+     "Bolão & Lamentos",
+     "Café às 15h",
+     "Aqui é seguro"
+    ],
+    "abre": [
+     "gente",
+     "alguém acordado?",
+     "vcs viram isso",
+     "não falem em voz alta",
+     "apaga depois de ler"
+    ],
+    "meio": [
+     "mds",
+     "kkkkkkk",
+     "eu to rindo de nervoso",
+     "NÃO",
+     "print ou não aconteceu",
+     "e o RH sabe?",
+     "tô passada",
+     "alguém me conta do começo",
+     "cuidado que a chefia passa aí"
+    ],
+    "chefe": [
+     "a chefia tá com uma cara hoje...",
+     "reunião surpresa de novo, aposto",
+     "será que sai o aumento?",
+     "sorri que lá vem",
+     "eu juro que ouvi a cadeira ranger, corre"
+    ],
+    "fim": [
+     "voltando a trabalhar (mentira)",
+     "muda de assunto que tem gente atrás de mim",
+     "alguém quer café?",
+     "bloqueia a tela aí",
+     "depois eu conto pessoalmente"
+    ]
+   }
+  },
+  "caso": {
+   "nome": "Zapinho Web",
+   "url": "web.zapinho.com",
+   "cat": "conversa",
+   "tela": "zap",
+   "peso": "(s_caso_juliana + s_caso_thiago) * 0.8",
+   "dur": [
+    5,
+    12
+   ],
+   "rende": 0.1,
+   "corpo": "digita",
+   "grave": 0.7,
+   "mostra": 0.0,
+   "boato": "caso",
+   "x": "",
+   "efeitos": {
+    "humor": 0.2
+   },
+   "itens": {
+    "grupo": [
+     "{par} (NÃO ABRIR)"
+    ],
+    "abre": [
+     "oi",
+     "tá aí?",
+     "consegue falar?"
+    ],
+    "meio": [
+     "ninguém pode saber",
+     "apaga essa conversa",
+     "você tá com aquele perfume hoje",
+     "saudade e você tá a dez metros",
+     "hoje no almoço?",
+     "finge que me pediu um relatório"
+    ],
+    "chefe": [
+     "a chefia olhou estranho",
+     "disfarça"
+    ],
+    "fim": [
+     "apaguei tudo",
+     "te vejo na escada",
+     "te amo. apaga."
+    ]
+   },
+   "segredo": "caso"
+  },
+  "astral": {
+   "nome": "Astral do Dia",
+   "url": "astraldodia.com",
+   "cat": "noticias",
+   "tela": "artigo",
+   "peso": "0.08 + romantismo * 0.14 + g_religiao * 0.05",
+   "dur": [
+    3,
+    8
+   ],
+   "rende": 0.1,
+   "corpo": "le",
+   "grave": 0.05,
+   "mostra": 0.4,
+   "boato": "",
+   "x": "",
+   "efeitos": {
+    "humor": 0.08
+   },
+   "itens": [
+    [
+     "Seu signo hoje: evite reuniões, contratos e pessoas",
+     "A Lua entrou em conflito com o setor financeiro. Pedidos de aumento feitos depois das 15h terão resposta poética. Cor do dia: bege-desânimo. Número da sorte: ramal 9.",
+     "lua"
+    ],
+    [
+     "Mercúrio retrógrado explica por que a impressora te odeia",
+     "Especialistas dizem que equipamentos sentem medo. Respire, aceite o toner e não chore em cima do papel. Amor: alguém do trabalho repara em você. É o vigia.",
+     "lua"
+    ]
+   ]
+  },
+  "receita": {
+   "nome": "Panela Velha",
+   "url": "panelavelha.com/hoje",
+   "cat": "noticias",
+   "tela": "artigo",
+   "peso": "0.05 + g_culinaria * 0.65 + fome * 0.22",
+   "dur": [
+    4,
+    9
+   ],
+   "rende": 0.1,
+   "corpo": "le",
+   "grave": 0.05,
+   "mostra": 0.45,
+   "boato": "",
+   "x": "",
+   "efeitos": {
+    "fome": 0.1,
+    "humor": 0.06
+   },
+   "itens": [
+    [
+     "Strogonoff que salva casamento em 25 minutos",
+     "Doure a carne sem mexer. Não mexa. Eu vi você mexendo. Creme de leite só com o fogo baixo e a autoestima alta. Sirva com batata palha até cobrir os problemas.",
+     "comida"
+    ],
+    [
+     "Pudim sem furinhos: a verdade que esconderam de você",
+     "Banho-maria com água fria e fé. Se fizer furinho, chame de textura. Rende oito porções ou uma, dependendo da terça-feira.",
+     "comida"
+    ],
+    [
+     "Bolo de caneca para fazer na copa do trabalho",
+     "Quatro colheres de farinha, uma de chocolate, um ovo e dois minutos no micro-ondas. Negue tudo se alguém sentir o cheiro.",
+     "comida"
+    ]
+   ]
+  },
+  "teoria": {
+   "nome": "Eles Não Querem Que Você Saiba",
+   "url": "elesnaoquerem.info",
+   "cat": "noticias",
+   "tela": "artigo",
+   "peso": "0.05 + g_politica * 0.5 + (1 - empatia) * 0.1",
+   "dur": [
+    4,
+    12
+   ],
+   "rende": 0.05,
+   "corpo": "le",
+   "grave": 0.15,
+   "mostra": 0.55,
+   "boato": "",
+   "x": "",
+   "efeitos": {
+    "estresse": 0.05
+   },
+   "itens": [
+    [
+     "Pombos são drones: repare que ninguém vê pombo filhote",
+     "Fontes ligadas a um primo confirmam. O carregador deles é o fio do poste. Compartilhe antes que apaguem. (página atualizada em 2011)",
+     "ovni"
+    ],
+    [
+     "O ar-condicionado do escritório lê seus pensamentos",
+     "Por que ele esfria quando você sente frio? Coincidência? O controle remoto sumiu. Quem ganha com isso? A loja de casacos.",
+     "ovni"
+    ],
+    [
+     "Segunda-feira foi INVENTADA em 1954 por uma fábrica de despertador",
+     "Antes disso o domingo durava dois dias. Os documentos estão em um cofre. O cofre está em outro cofre.",
+     "ovni"
+    ]
+   ]
+  },
+  "politica": {
+   "nome": "Boca no Trombone",
+   "url": "bocanotrombone.net/comentarios",
+   "cat": "noticias",
+   "tela": "artigo",
+   "peso": "0.02 + g_politica * 0.7",
+   "dur": [
+    6,
+    14
+   ],
+   "rende": 0.05,
+   "corpo": "digita",
+   "grave": 0.15,
+   "mostra": 0.1,
+   "boato": "",
+   "x": "",
+   "efeitos": {
+    "estresse": 0.25,
+    "humor": -0.08
+   },
+   "itens": [
+    [
+     "Vereador propõe rotatória dentro da rotatória",
+     "{eu}, você está respondendo a 'Patriota do Asfalto 77'. Seu comentário tem 14 parágrafos. O site sugere beber água.",
+     "carro"
+    ]
+   ]
+  },
+  "robo": {
+   "nome": "Robô Escriba",
+   "url": "roboescriba.ia/conversa",
+   "cat": "atalho",
+   "tela": "robo",
+   "peso": "0.14 + (1 - disciplina) * 0.28 + ambicao * 0.14",
+   "dur": [
+    5,
+    14
+   ],
+   "rende": 1.35,
+   "corpo": "le",
+   "grave": 0.3,
+   "mostra": 0.25,
+   "boato": "robo",
+   "x": "",
+   "efeitos": {
+    "estresse": -0.12
+   },
+   "itens": [
+    [
+     "faz esse relatório pra mim como se eu tivesse feito",
+     "Claro! Segue um relatório de 40 páginas com tom levemente cansado, dois erros de digitação propositais e uma piada na página 12."
+    ],
+    [
+     "escreve um e-mail educado dizendo NÃO",
+     "Prezados, agradeço o convite e registro, com carinho, a minha ausência espiritual. Deseja uma versão mais passivo-agressiva?"
+    ],
+    [
+     "resume essa reunião de 2 horas",
+     "Resumo: podia ter sido um e-mail. Próximos passos: marcar outra reunião."
+    ],
+    [
+     "inventa uma desculpa boa pra atraso",
+     "Sugestões: 1) pneu furado; 2) manifestação de gansos; 3) a verdade. A opção 3 tem baixa aceitação."
+    ]
+   ]
+  },
+  "bolao": {
+   "nome": "bolao_da_firma.xls",
+   "url": "",
+   "cat": "apostas",
+   "tela": "bolao",
+   "peso": "0.08 + g_futebol * 0.45 + sociabilidade * 0.1",
+   "dur": [
+    4,
+    10
+   ],
+   "rende": 0.1,
+   "corpo": "digita",
+   "grave": 0.15,
+   "mostra": 0.7,
+   "boato": "",
+   "x": "",
+   "efeitos": {
+    "humor": 0.12,
+    "social": -0.2
+   },
+   "itens": []
+  },
+  "soneca": {
+   "nome": "Tela de Trabalho 10 HORAS (sem anúncio)",
+   "url": "vivideo.com/tela-de-trabalho",
+   "cat": "video",
+   "tela": "soneca",
+   "peso": "maxf(0.0, 0.4 - energia) * 1.8 + s_atende_dormindo * tarde * 0.8",
+   "dur": [
+    8,
+    20
+   ],
+   "rende": 0.0,
+   "corpo": "dorme",
+   "grave": 0.35,
+   "mostra": 0.0,
+   "boato": "dormindo",
+   "x": "",
+   "efeitos": {
+    "energia": 0.7,
+    "estresse": -0.2
+   },
+   "itens": [],
+   "segredo": "atende_dormindo"
+  },
+  "emails": {
+   "nome": "Correio · caixa de OUTRA pessoa",
+   "url": "servidor/caixas",
+   "cat": "espia",
+   "tela": "espia",
+   "peso": "s_le_emails * 1.0 + ti * maxf(0.0, 0.5 - etica) * 0.8",
+   "dur": [
+    6,
+    14
+   ],
+   "rende": 0.0,
+   "corpo": "le",
+   "grave": 0.85,
+   "mostra": 0.0,
+   "boato": "",
+   "x": "",
+   "efeitos": {
+    "humor": 0.08
+   },
+   "itens": [
+    "Re: Re: Re: o ar-condicionado",
+    "Comprovante da vaquinha (faltam 12 pessoas)",
+    "Fatura vencida · TERCEIRO aviso",
+    "Convite: chá de bebê",
+    "Exame: seu resultado está disponível",
+    "Você esqueceu itens no carrinho",
+    "Sobre ontem...",
+    "Currículo recebido com sucesso",
+    "Senha alterada para 123456",
+    "Foto do gato (última, prometo)"
+   ],
+   "segredo": "le_emails"
+  },
+  "maquia": {
+   "nome": "qualidade_AJUSTADA.xls",
+   "url": "",
+   "cat": "fraude",
+   "tela": "maquia",
+   "peso": "(s_maquia_meta + s_comissao_inflada) * 0.55",
+   "dur": [
+    6,
+    13
+   ],
+   "rende": 0.0,
+   "corpo": "digita",
+   "grave": 0.85,
+   "mostra": 0.0,
+   "boato": "",
+   "x": "",
+   "efeitos": {
+    "estresse": 0.12
+   },
+   "itens": [],
+   "segredo": "fraude"
+  },
+  "banco": {
+   "nome": "Banco Discreto",
+   "url": "bancodiscreto.com/particular",
+   "cat": "fraude",
+   "tela": "banco",
+   "peso": "s_honorario_por_fora * 0.6 + s_testamento * 0.25",
+   "dur": [
+    5,
+    11
+   ],
+   "rende": 0.0,
+   "corpo": "le",
+   "grave": 0.85,
+   "mostra": 0.0,
+   "boato": "",
+   "x": "",
+   "efeitos": {},
+   "itens": [],
+   "segredo": "banco"
+  }
+ },
+ "chefia": {
+  "fingir": {
+   "nome": "Fingir que não viu",
+   "dica": "Ganha simpatia, perde um pouco de respeito"
+  },
+  "piada": {
+   "nome": "Fazer piada",
+   "dica": "Depende do humor dos dois"
+  },
+  "explicar": {
+   "nome": "Pedir explicação",
+   "dica": "Pode vir a verdade. Ou não"
+  },
+  "bronca": {
+   "nome": "Dar bronca",
+   "dica": "Volta a trabalhar. Com raiva"
+  },
+  "juntar": {
+   "nome": "Puxar uma cadeira",
+   "dica": "Assiste ou joga junto"
+  },
+  "print": {
+   "nome": "Fotografar a tela",
+   "dica": "Vira prova"
+  },
+  "cabo": {
+   "nome": "Puxar o cabo da tomada",
+   "dica": "Apaga tudo. Tudo mesmo"
+  },
+  "anunciar": {
+   "nome": "Contar pro andar inteiro",
+   "dica": "Humilha. Pode ir parar no RH"
+  },
+  "advertir": {
+   "nome": "Advertência por escrito",
+   "dica": "Três em 30 dias dão justa causa"
+  },
+  "ajudar": {
+   "nome": "Oferecer ajuda",
+   "dica": "Para quem não consegue parar de apostar"
+  },
+  "segurar": {
+   "nome": "Perguntar o que falta",
+   "dica": "Antes que a pessoa vá embora"
+  },
+  "comissao": {
+   "nome": "Quero 30%",
+   "dica": "Você vira sócio do bico"
+  },
+  "historico": {
+   "nome": "Ver o histórico",
+   "dica": "Descobre o que estava aberto antes"
+  }
+ },
+ "fala_chefia": {
+  "piada": {
+   "_": [
+    "Isso aí conta como hora extra?",
+    "Me chama quando for trabalhar, que eu quero assistir.",
+    "Que relatório bonito. Tem até anúncio."
+   ],
+   "jogos": [
+    "Tá ganhando, pelo menos?",
+    "Se perder, a derrota vai pro seu relatório.",
+    "Cuidado que essa fase é difícil. O fim do mês também."
+   ],
+   "video": [
+    "Volta uns segundos que eu perdi.",
+    "Tem pipoca ou eu busco?"
+   ],
+   "apostas": [
+    "Se ganhar, metade é da firma.",
+    "Aposta no prazo de sexta, que paga melhor."
+   ],
+   "adulto": [
+    "Isso não é o servidor da firma. Ou é?",
+    "Espero que seja pesquisa de mercado."
+   ],
+   "vagas": [
+    "Tão contratando chefe também?",
+    "Se eles pagarem bem, me avisa."
+   ],
+   "paquera": [
+    "Curte aquele ali, tem cara de quem paga boleto.",
+    "Tira essa foto de carnaval do perfil."
+   ],
+   "compras": [
+    "Compra dois, que o seu salário não aguenta.",
+    "Entrega na firma, né? Claro."
+   ]
+  },
+  "explicar": [
+   "O que é isso na sua tela?",
+   "Me explica o que eu tô vendo.",
+   "Eu vou perguntar uma vez só: o que é isso?"
+  ],
+  "bronca": [
+   "Fecha isso. Agora.",
+   "Eu te pago pra isso? Fecha essa tela e volta pro trabalho.",
+   "É a última vez que eu vejo isso aberto. Fecha."
+  ],
+  "juntar": [
+   "Chega pra lá. Deixa eu ver isso.",
+   "Volta do começo que eu quero ver.",
+   "Minha vez depois."
+  ],
+  "print": [
+   "Sorria.",
+   "Só mais uma pro arquivo.",
+   "Não mexe. Vai ficar ótima."
+  ],
+  "cabo": [
+   "Opa. Caiu a luz só aqui.",
+   "Problema técnico.",
+   "Desliguei. De nada."
+  ],
+  "anunciar": [
+   "GENTE! {nome} tá em '{app}'! Vem ver!",
+   "Atenção, andar inteiro: {nome} trabalhando duro em '{app}'!"
+  ],
+  "ajudar": [
+   "Isso aí tá te fazendo mal. Vamos resolver junto.",
+   "Quanto você já perdeu nisso? Fala comigo."
+  ],
+  "segurar": [
+   "Você tá procurando emprego. O que falta aqui?",
+   "Antes de você mandar isso: o que eu preciso mudar?"
+  ],
+  "comissao": [
+   "Bico no meu computador? Trinta por cento.",
+   "Bonito trabalho. Minha parte é quanto?"
+  ],
+  "historico": [
+   "Deixa eu ver o que tava aberto antes.",
+   "Abre o histórico pra mim. Sem pressa."
+  ],
+  "advertir": [
+   "Isso vai por escrito.",
+   "Assina aqui. É uma advertência."
+  ]
+ },
+ "reacao": {
+  "percebeu": [
+   "Tava só fechando essa planilha.",
+   "Oi! Eu tava... conferindo.",
+   "Nossa, que susto. Oi. Números, né?",
+   "Já ia te mandar isso aqui. Isso. O relatório."
+  ],
+  "susto": [
+   "AI! Bate na porta! Não tem porta. Bate na mesa!",
+   "Há quanto tempo você tá aí atrás?",
+   "Não é o que parece. É exatamente o que parece."
+  ],
+  "nem_ai": [
+   "Só um minuto que eu tô quase passando de fase.",
+   "Oi, chefe. Quer ver também?",
+   "Tô no meu intervalo. Mental."
+  ],
+  "fingiu": [
+   "Ufa.",
+   "Viu e não falou nada. Isso é pior.",
+   "Obrigad(a) por não ver o que você viu.",
+   "Acho que não percebeu. Ou percebeu?"
+  ],
+  "riu": [
+   "KKKK para. Já fechei.",
+   "Tá, essa foi boa. Fechando.",
+   "Justo. Muito justo."
+  ],
+  "sem_graca": [
+   "Ha. Ha. Já vou fechar.",
+   "Entendi o recado.",
+   "Essa doeu mais que bronca."
+  ],
+  "obedece": [
+   "Fechei. Desculpa.",
+   "Tá fechado. Não acontece de novo hoje.",
+   "Sim, chefe. Já voltei."
+  ],
+  "retruca": [
+   "Dois minutos! Eu produzo mais que metade desse andar.",
+   "Eu entreguei tudo ontem às nove da noite. Isso você não viu, né?",
+   "Vai olhar a tela dos outros também ou é só a minha?"
+  ],
+  "juntou": [
+   "Senta aí. Mas não conta pra ninguém.",
+   "Sério? Puxa a cadeira.",
+   "Olha essa parte. Olha, olha, OLHA."
+  ],
+  "fim_junto": [
+   "Tá, chega. Senão os dois são demitidos.",
+   "Melhor momento do meu dia. Vamos trabalhar.",
+   "Amanhã no mesmo horário?"
+  ],
+  "foto": [
+   "Você tirou uma FOTO?",
+   "Apaga isso. Por favor. Apaga isso.",
+   "Isso é legal? No sentido da lei?"
+  ],
+  "cabo": [
+   "NÃO! Eu não tinha salvo!",
+   "Eu tava com OITO MIL PONTOS!",
+   "Tinha trabalho aberto aí também, sabia?"
+  ],
+  "anunciado": [
+   "Para com isso. Tá todo mundo olhando.",
+   "Que vergonha. Que vergonha. Que vergonha.",
+   "Precisava disso? Precisava?"
+  ],
+  "advertido": [
+   "Por causa disso? Sério?",
+   "Tá. Me dá a caneta.",
+   "Eu assino. Mas não concordo."
+  ],
+  "aceita_ajuda": [
+   "Eu não consigo parar. Falei. Pronto, falei.",
+   "Já foi mais do que eu devia. Obrigad(a) por perguntar.",
+   "Bloqueia esse site pra mim? Só pra mim."
+  ],
+  "nega_ajuda": [
+   "Tá sob controle. Eu paro quando quiser. Sexta eu paro.",
+   "É só diversão. Quase não dói."
+  ],
+  "falta_dinheiro": [
+   "Falta salário no fim do mês. O resto eu aguento.",
+   "Eles pagam mais. Não é pessoal. É boleto."
+  ],
+  "falta_respeito": [
+   "Falta me tratar como gente. Só isso.",
+   "Lá ninguém grita. Eu perguntei na entrevista."
+  ],
+  "falta_futuro": [
+   "Eu tô parad(a) no mesmo lugar faz tempo. Lá tem pra onde subir.",
+   "Quero aprender alguma coisa nova antes de me aposentar aqui."
+  ],
+  "falta_folga": [
+   "Eu tô cansad(a). Só queria uma semana que coubesse na semana.",
+   "Aqui eu durmo e acordo pensando em prazo."
+  ],
+  "topa_dividir": [
+   "Trinta? ...Vinte e a gente nunca teve essa conversa.",
+   "Justo. Você nem viu nada mesmo."
+  ],
+  "nao_divide": [
+   "Trinta por cento de quê? Eu fiz sozinh(a)!",
+   "Aí não, chefe. Eu fecho e fica por isso."
+  ],
+  "historico_limpo": [
+   "Tá limpo, pode olhar. Eu acho.",
+   "Ué, só tem planilha. Eu avisei."
+  ],
+  "historico_sujo": [
+   "O histórico eu apag... ah. Não apaguei.",
+   "Isso aí foi o estagiário. Eu SOU o estagiário? Então foi ninguém."
+  ]
+ },
+ "desculpa": {
+  "_": [
+   "Abriu sozinho.",
+   "É pesquisa. Pro projeto. Um projeto aí.",
+   "Foi o anúncio. Eu cliquei sem querer. Três vezes.",
+   "Tava esperando o sistema carregar."
+  ],
+  "jogos": [
+   "Tô testando o reflexo do mouse.",
+   "Isso aqui treina raciocínio. Tá provado. Por alguém.",
+   "É pra saber se o computador aguenta gráfico pesado."
+  ],
+  "video": [
+   "É um tutorial.",
+   "Tô estudando o concorrente. O concorrente é um gato.",
+   "Era só o começo. São só mais quarenta minutos."
+  ],
+  "redes": [
+   "Tô vendo o que falam da nossa marca.",
+   "Entrei pra dar parabéns pra minha tia."
+  ],
+  "apostas": [
+   "Isso é investimento.",
+   "É um simulador. De perder dinheiro."
+  ],
+  "vagas": [
+   "É pro meu primo.",
+   "Tô vendo o mercado. Pra valorizar o que eu tenho aqui."
+  ],
+  "adulto": [
+   "É VÍRUS. Eu juro que é vírus.",
+   "Alguém usou meu computador no almoço.",
+   "Digitei errado. Uma letra só."
+  ],
+  "freela": [
+   "É... um cliente novo nosso. Ainda não te contei.",
+   "É voluntário. Eu acho."
+  ],
+  "paquera": [
+   "Tô procurando fornecedor.",
+   "Aplicativo da firma. De... engajamento."
+  ],
+  "compras": [
+   "Cotação. Pra copa.",
+   "Tava vendo presente pra você. Estragou a surpresa."
+  ],
+  "conversa": [
+   "É o cliente. Ele manda figurinha."
+  ],
+  "noticias": [
+   "Tô me informando. Profissional informado rende mais."
+  ],
+  "atalho": [
+   "Eu só pedi uma revisãozinha. O texto é quase meu."
+  ],
+  "espia": [
+   "Tô fazendo manutenção na caixa de e-mail.",
+   "Backup. De... olhar."
+  ],
+  "fraude": [
+   "São ajustes de arredondamento.",
+   "Essa planilha é um rascunho. Um rascunho criativo."
+  ]
+ },
+ "confessa": {
+  "_": [
+   "Tava enrolando. Pronto, falei.",
+   "Não tem desculpa. Eu cansei e abri.",
+   "Eu devia estar trabalhando. Você sabe, eu sei."
+  ],
+  "jogos": [
+   "Eu ia parar na próxima fase. Faz umas vinte fases.",
+   "Tava jogando. Meu recorde é bom, se ajuda."
+  ],
+  "video": [
+   "Abri um. O um chamou outro. Quando eu vi já tinha gente dançando."
+  ],
+  "apostas": [
+   "Tava apostando. E tava perdendo, se te consola.",
+   "Eu tenho um problema com isso. Não ri."
+  ],
+  "vagas": [
+   "Tô procurando, sim. Faz umas semanas.",
+   "É currículo. Eu ia te contar. Depois de assinar."
+  ],
+  "adulto": [
+   "Era isso mesmo que você viu. Me mata.",
+   "Não tenho nem roupa pra explicar isso. Desculpa, péssima frase."
+  ],
+  "freela": [
+   "É um bico. Meu salário acaba no dia 20."
+  ],
+  "paquera": [
+   "Tô solteir(a), chefe. A vida não espera o expediente."
+  ],
+  "conversa": [
+   "Era o grupo sem você. Desculpa. Tem um grupo sem você."
+  ],
+  "atalho": [
+   "O robô escreveu. Eu só coloquei meu nome e uma vírgula."
+  ],
+  "espia": [
+   "Eu leio. Eu sei que é errado. Mas você não faz ideia do que tem ali."
+  ],
+  "fraude": [
+   "Eu mexi nos números. A meta era impossível."
+  ]
+ },
+ "entre_eles": {
+  "chama": [
+   "{nome}, vem ver isso. Rápido.",
+   "{nome}! Corre aqui, corre.",
+   "Psiu, {nome}. Olha a minha tela.",
+   "{nome}, você PRECISA ver isso."
+  ],
+  "vendo": {
+   "_": [
+    "KKKKK volta, volta!",
+    "Não acredito.",
+    "Manda pra mim. Manda agora.",
+    "Isso é montagem. É montagem, né?"
+   ],
+   "jogos": [
+    "Vai pela esquerda! A ESQUERDA!",
+    "Você joga muito mal. Me dá aqui.",
+    "Quase! De novo, de novo!",
+    "Meu recorde é maior, só dizendo."
+   ],
+   "video": [
+    "De novo a parte do tombo!",
+    "Meu Deus, coitado. Volta.",
+    "Eu tô chorando.",
+    "Olha a cara dele!"
+   ],
+   "apostas": [
+    "Dobra! Não, para. Dobra!",
+    "Eu coloco cinco reais nisso.",
+    "Você já perdeu quanto? QUANTO?"
+   ],
+   "adulto": [
+    "Desliga isso. Tem gente almoçando.",
+    "Eu não vi nada. Eu NÃO vi nada.",
+    "Aqui, {nome}? AQUI?",
+    "Vou lavar o olho e já volto."
+   ],
+   "paquera": [
+    "Curte esse. Curte!",
+    "Não, esse tem cara de que coleciona faca.",
+    "Deu match! Responde alguma coisa! Não, isso não!"
+   ],
+   "compras": [
+    "Compra. Você merece. O cartão que discorde.",
+    "Tem em azul?"
+   ],
+   "noticias": [
+    "Pera, isso é sério?",
+    "Eu sabia. Eu SEMPRE soube."
+   ],
+   "redes": [
+    "Quem é essa pessoa?",
+    "Vocês estudaram juntos e ela tá ASSIM?"
+   ],
+   "atalho": [
+    "Pede pra ele fazer o meu também.",
+    "Ele escreve melhor que o chefe."
+   ]
+  },
+  "nojo": [
+   "Que isso? Fecha essa tela!",
+   "Você tá na firma, criatura.",
+   "Eu vou no RH. Agora."
+  ],
+  "avisa": [
+   "Psiu. Chefe.",
+   "Cof, cof. COF.",
+   "Olha a planilha, {nome}. A PLANILHA.",
+   "Código vermelho.",
+   "BOM DIA, CHEFE! (viu, {nome}?)"
+  ],
+  "agradece": [
+   "Te devo um café.",
+   "Valeu. Ufa.",
+   "Salvou minha vida."
+  ],
+  "deixa": [
+   "Nem me avisou que a chefia vinha, né, {nome}?",
+   "Valeu pelo aviso. Só que não."
+  ],
+  "gol": [
+   "GOOOOOL!",
+   "É GOL! É GOL, É GOL!",
+   "GOL! Desculpa. Gol, em voz baixa."
+  ],
+  "sofre_gol": [
+   "Ah, não. NÃO. Goleiro!",
+   "Eu vou parar de torcer. Já parei. Voltei."
+  ],
+  "ganhou": [
+   "GANHEI! GANHEEEI!",
+   "EU TÔ RIC(A)! Mais ou menos ric(a)!",
+   "DEU! DEU! DEU CAPIVARA!"
+  ],
+  "perdeu": [
+   "Só mais uma. Juro que é a última.",
+   "Não, não, não, não.",
+   "Era o dinheiro da luz.",
+   "Eu recupero. Eu recupero agora."
+  ],
+  "recorde": [
+   "RECORDE! Desculpa. Recorde.",
+   "Passei o recorde do andar!",
+   "Ninguém nunca chegou nessa fase. Ninguém!"
+  ],
+  "morreu": [
+   "Droga! Por pouco.",
+   "A cobra travou. Foi o mouse.",
+   "De novo. Agora vai."
+  ],
+  "virus": [
+   "Por que a tela tá piscando? POR QUE A TELA TÁ PISCANDO?",
+   "Eu só cliquei em 'aceitar tudo'!",
+   "Alguém de TI? Rápido? Em silêncio?",
+   "Tá tocando música. Como desliga a música?"
+  ],
+  "ti_chega": [
+   "O que você clicou?",
+   "Afasta. Afasta do computador.",
+   "Vocês sempre dizem que não clicaram em nada."
+  ],
+  "ti_resolve": [
+   "Pronto. E para de entrar nesses sites.",
+   "Limpei. Achei coisa ali que eu não vou esquecer."
+  ],
+  "adulto_visto": [
+   "{nome}? O que é ISSO?",
+   "Tem gente atrás de você, sabia?",
+   "Ai, meu Deus. {nome}. Não."
+  ],
+  "bloqueou": [
+   "Bloquearam o {app}. Fim da alegria.",
+   "Site bloqueado? Então vai no celular mesmo.",
+   "Quem foi que bloqueou isso? Eu sei quem foi."
+  ]
+ },
+ "virus": {
+  "janelas": [
+   [
+    "PARABÉNS!",
+    "Você é o visitante nº 1.000.000"
+   ],
+   [
+    "AVISO GRAVE",
+    "Seu computador tem 417 vírus"
+   ],
+   [
+    "HERANÇA",
+    "Um príncipe precisa da sua conta"
+   ],
+   [
+    "OFERTA",
+    "Baixe mais memória grátis"
+   ],
+   [
+    "SOLTEIROS",
+    "Tem alguém a 3 m de você. É o chefe"
+   ],
+   [
+    "CLIQUE AQUI",
+    "(não clique)"
+   ],
+   [
+    "CAVALO DE TROIA",
+    "Frete incluso"
+   ],
+   [
+    "ATUALIZAR?",
+    "Agora / Já / Imediatamente"
+   ],
+   [
+    "CURSO",
+    "Fique rico dormindo. Módulo 1: dormir"
+   ]
+  ]
+ },
+ "politica": {
+  "bloquear": "{app} bloqueado na rede da firma.",
+  "liberar": "{app} liberado na rede da firma.",
+  "aviso": "A equipe foi avisada de que as telas são monitoradas.",
+  "secreto": "O monitoramento das telas está ligado. Ninguém foi avisado.",
+  "desligar": "O monitoramento das telas foi desligado.",
+  "vazou": "Descobriram que você espia as telas. O clima azedou."
+ },
+ "placar": {
+  "lances": 0
+ }
+}

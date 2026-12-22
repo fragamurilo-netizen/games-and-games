@@ -1,0 +1,985 @@
+{
+ "_doc": "Rádio-corredor: o que uma pessoa conta para a outra pelas costas. `{sobre}` é o assunto, `{com}` quem mais entra na história, `{x}` o detalhe, `{nome}` quem ouve, `{semana}` o dia. `<o|a>` concorda com {sobre}; `(a)` com quem fala. `picante`: vontade de contar; `pudor`: quanto a ética segura; `rel`/`rel_com`: amizade que muda para quem acredita; `efeito`: estado de quem ouve; `chefe`: respeito/simpatia/medo da chefia; `vida`: dias até esfriar; `reacoes`: jeito de quem ouve (respostas em `reage`); `inventa`: peso de surgir do nada.",
+ "ritmo": {
+  "chance": "-0.08 + sociabilidade * 0.32 + (1.0 - etica) * 0.24 + picante * 0.34 - pudor * etica * 0.5 + amizade * 0.12",
+  "conta_ao_citado": "0.12 + amizade * 0.75 + etica * 0.3 - medo * 0.15",
+  "acredita": "0.34 + amizade * 0.3 - amigo_do_citado * 0.45 + (1.0 - etica) * 0.16 + confianca * 0.2",
+  "dedura": "-0.55 + respeito * 0.45 + ambicao * 0.4 + simpatia * 0.35 - amigo_do_citado * 0.6 - empatia * 0.3 + (1.0 - etica) * 0.12 + grave * 0.35",
+  "inventa": 0.16,
+  "cada": 33,
+  "maximo": 18,
+  "por_dia_inventado": 1,
+  "por_dia_dedurado": 1,
+  "caixa_corte": 0.8,
+  "caixa_calote": 0.32
+ },
+ "tipos": {
+  "briga": {
+   "nome": "a briga de {sobre} e {com}",
+   "picante": 0.95,
+   "pudor": 0.1,
+   "rel": -5,
+   "rel_com": -4,
+   "efeito": {
+    "humor": 2
+   },
+   "vida": 5,
+   "grave": 0.4,
+   "reacoes": [
+    "choca",
+    "ri",
+    "ja_sabia"
+   ],
+   "abre": [
+    "Você viu {sobre} e {com} no soco? Eu larguei o café e fui assistir.",
+    "{sobre} e {com} se pegaram de verdade. Teve até barulho.",
+    "Dizem que a briga de {sobre} com {com} foi por {x}. Por ISSO!",
+    "{nome}, eu perdi a briga de {sobre} com {com}. Me conta que eu te conto o que eu sei."
+   ]
+  },
+  "bate_boca": {
+   "nome": "o bate-boca de {sobre} com {com}",
+   "picante": 0.6,
+   "pudor": 0.2,
+   "rel": -3,
+   "rel_com": -3,
+   "efeito": {},
+   "vida": 3,
+   "grave": 0.1,
+   "reacoes": [
+    "choca",
+    "ri",
+    "ja_sabia"
+   ],
+   "abre": [
+    "{sobre} e {com} não estão nem se olhando. Foi feio.",
+    "Ouviu a gritaria de {sobre} com {com}? Eu aprendi dois palavrões novos.",
+    "Não senta entre {sobre} e {com} hoje. Vai por mim."
+   ]
+  },
+  "briga_chefe": {
+   "nome": "o soco na chefia",
+   "picante": 1.0,
+   "pudor": 0.0,
+   "rel": 4,
+   "efeito": {
+    "humor": 4,
+    "medo": 3
+   },
+   "chefe": {
+    "respeito": -5
+   },
+   "vida": 7,
+   "grave": 0.8,
+   "reacoes": [
+    "choca",
+    "ri"
+   ],
+   "abre": [
+    "{sobre} partiu pra cima da chefia. Eu queria ter filmado.",
+    "{sobre} fez o que metade do andar sonha. Na cara da chefia.",
+    "Eu nunca mais vou reclamar de {semana}. Você viu {sobre} com a chefia?"
+   ]
+  },
+  "caso": {
+   "nome": "o romance de {sobre} com {com}",
+   "picante": 0.9,
+   "pudor": 0.45,
+   "rel": -1,
+   "rel_com": -1,
+   "efeito": {
+    "humor": 3
+   },
+   "vida": 8,
+   "grave": 0.0,
+   "inventa": 0.5,
+   "reacoes": [
+    "choca",
+    "ri",
+    "ja_sabia",
+    "duvida"
+   ],
+   "abre": [
+    "Não fui eu que te contei: {sobre} e {com}. Juntos. Eu vi no elevador.",
+    "{sobre} chegou com o mesmo perfume de {com}. Faz as contas.",
+    "{sobre} e {com} pedem almoço no mesmo aplicativo, na mesma hora, para o mesmo endereço.",
+    "Repara quando {com} levanta: em dois minutos {sobre} levanta também."
+   ]
+  },
+  "traicao": {
+   "nome": "a traição de {sobre}",
+   "picante": 0.95,
+   "pudor": 0.55,
+   "rel": -8,
+   "rel_com": -5,
+   "efeito": {},
+   "vida": 8,
+   "grave": 0.0,
+   "reacoes": [
+    "choca",
+    "defende",
+    "duvida"
+   ],
+   "abre": [
+    "{sobre} tem alguém em casa, né? Então quem era no carro ontem? Era {com}.",
+    "Eu não sou de julgar. Mas {sobre} e {com}, com aliança no dedo...",
+    "{sobre} atende o telefone como quem esconde um corpo. O corpo é {com}."
+   ]
+  },
+  "chefe_flerte": {
+   "nome": "a conversinha de {sobre} com a chefia",
+   "picante": 0.85,
+   "pudor": 0.3,
+   "rel": -6,
+   "efeito": {
+    "satisfacao": -1
+   },
+   "chefe": {
+    "respeito": -4,
+    "simpatia": -1
+   },
+   "vida": 6,
+   "grave": 0.0,
+   "reacoes": [
+    "raiva",
+    "ri",
+    "choca",
+    "duvida"
+   ],
+   "abre": [
+    "{sobre} tá de conversinha com a chefia. Eu não tô insinuando. Eu tô afirmando.",
+    "A chefia não tira o olho de {sobre}. Daqui a pouco sai promoção.",
+    "Você já reparou no tom que a chefia usa com {sobre}? Comigo é 'cadê o relatório'."
+   ]
+  },
+  "chefe_beijo": {
+   "nome": "{sobre} e a chefia juntos",
+   "picante": 1.0,
+   "pudor": 0.35,
+   "rel": -10,
+   "efeito": {
+    "satisfacao": -2
+   },
+   "chefe": {
+    "respeito": -8,
+    "simpatia": -3
+   },
+   "vida": 10,
+   "grave": 0.0,
+   "reacoes": [
+    "choca",
+    "raiva",
+    "ri"
+   ],
+   "abre": [
+    "{sobre} e a chefia. Juntos. JUNTOS, {nome}.",
+    "Sabe aquela porta que ficou fechada? {sobre} e a chefia estavam lá dentro.",
+    "{sobre} saiu da sala da chefia ajeitando a roupa. Eu só tô relatando."
+   ]
+  },
+  "choro": {
+   "nome": "o choro de {sobre}",
+   "picante": 0.5,
+   "pudor": 0.6,
+   "rel": 2,
+   "efeito": {
+    "estresse": 2
+   },
+   "vida": 3,
+   "grave": 0.1,
+   "reacoes": [
+    "pena",
+    "pena",
+    "ja_sabia"
+   ],
+   "abre": [
+    "{sobre} saiu do banheiro com o olho inchado. Não era alergia.",
+    "Acho que {sobre} tava chorando. Ninguém perguntou nada. Nem eu.",
+    "{sobre} não tá bem. Eu ouvi pela porta."
+   ]
+  },
+  "demissao": {
+   "nome": "a demissão de {sobre}",
+   "picante": 0.9,
+   "pudor": 0.05,
+   "rel": 0,
+   "efeito": {
+    "medo": 6,
+    "estresse": 5
+   },
+   "chefe": {
+    "simpatia": -2,
+    "medo": 3
+   },
+   "vida": 6,
+   "grave": 0.0,
+   "reacoes": [
+    "medo",
+    "pena",
+    "choca"
+   ],
+   "abre": [
+    "{sobre} foi mandad<o|a> embora. A mesa já tá vazia. A caneca ainda tá lá.",
+    "Cortaram {sobre}. Quem é a próxima vítima?",
+    "{sobre} levou uma caixa de papelão pra casa hoje. Você sabe o que isso quer dizer."
+   ]
+  },
+  "na_mira": {
+   "nome": "a demissão que vem aí para {sobre}",
+   "picante": 0.95,
+   "pudor": 0.25,
+   "rel": 2,
+   "efeito": {
+    "medo": 7,
+    "estresse": 6
+   },
+   "chefe": {
+    "simpatia": -3,
+    "medo": 3
+   },
+   "vida": 5,
+   "grave": 0.0,
+   "reacoes": [
+    "choca",
+    "pena",
+    "medo"
+   ],
+   "abre": [
+    "A chefia vai cortar {sobre}. Me contaram com a boca cheia.",
+    "{sobre} tá na lista. Eu não devia saber, você não devia saber e {sobre} não sabe.",
+    "Não empresta nada pra {sobre}. Acho que não volta. Nem a coisa, nem {sobre}."
+   ]
+  },
+  "cotado": {
+   "nome": "a promoção que vem aí para {sobre}",
+   "picante": 0.7,
+   "pudor": 0.1,
+   "rel": -5,
+   "efeito": {
+    "satisfacao": -2,
+    "motivacao": -1
+   },
+   "vida": 5,
+   "grave": 0.0,
+   "reacoes": [
+    "raiva",
+    "choca",
+    "duvida"
+   ],
+   "abre": [
+    "{sobre} tá cotad<o|a> pra subir. Já reparou como anda mais ret<o|a>?",
+    "A chefia vai promover {sobre}. Eu ouvi isso com estes ouvidos.",
+    "Prepara o parabéns falso: vem promoção pra {sobre}."
+   ]
+  },
+  "suspensao": {
+   "nome": "a suspensão de {sobre}",
+   "picante": 0.7,
+   "pudor": 0.1,
+   "rel": -2,
+   "efeito": {
+    "medo": 3
+   },
+   "vida": 4,
+   "grave": 0.0,
+   "reacoes": [
+    "choca",
+    "ri",
+    "ja_sabia"
+   ],
+   "abre": [
+    "{sobre} pegou suspensão. Vai ver série a semana inteira.",
+    "Suspenderam {sobre}. Sem pagar, viu? Sem pagar."
+   ]
+  },
+  "aumento": {
+   "nome": "o aumento de {sobre}",
+   "picante": 0.75,
+   "pudor": 0.15,
+   "rel": -7,
+   "efeito": {
+    "satisfacao": -3,
+    "motivacao": -2
+   },
+   "chefe": {
+    "simpatia": -2
+   },
+   "vida": 6,
+   "grave": 0.0,
+   "reacoes": [
+    "raiva",
+    "raiva",
+    "choca"
+   ],
+   "abre": [
+    "{sobre} ganhou aumento. Eu ganhei um tapinha nas costas.",
+    "Sabe quem tá recebendo mais? {sobre}. Eu vi a cara de quem viu o extrato.",
+    "{sobre} pediu e levou. A gente aqui pedindo desculpa por existir."
+   ]
+  },
+  "promocao": {
+   "nome": "a promoção de {sobre}",
+   "picante": 0.75,
+   "pudor": 0.05,
+   "rel": -5,
+   "efeito": {
+    "satisfacao": -2
+   },
+   "vida": 6,
+   "grave": 0.0,
+   "reacoes": [
+    "raiva",
+    "choca",
+    "ja_sabia"
+   ],
+   "abre": [
+    "{sobre} agora é {x}. Já mudou até o jeito de andar.",
+    "Promoveram {sobre}. Eu treinei <esse|essa> criatura.",
+    "{sobre} foi promovid<o|a>. Vai começar a dizer 'vamos alinhar'."
+   ]
+  },
+  "site_adulto": {
+   "nome": "a tela de {sobre}",
+   "picante": 1.0,
+   "pudor": 0.3,
+   "rel": -5,
+   "efeito": {
+    "humor": 5
+   },
+   "vida": 7,
+   "grave": 0.6,
+   "reacoes": [
+    "ri",
+    "choca",
+    "choca"
+   ],
+   "abre": [
+    "Passei atrás de {sobre} e a tela era... educativa. Muito educativa.",
+    "{sobre} tá vendo site adulto no computador da firma. Com som, {nome}. COM SOM.",
+    "{sobre} minimizou a janela tão rápido que derrubou o mouse. Eu vi. Eu vi TUDO."
+   ]
+  },
+  "jogando": {
+   "nome": "o joguinho de {sobre}",
+   "picante": 0.4,
+   "pudor": 0.1,
+   "rel": -2,
+   "efeito": {
+    "motivacao": -1
+   },
+   "vida": 3,
+   "grave": 0.35,
+   "reacoes": [
+    "ri",
+    "raiva",
+    "ja_sabia"
+   ],
+   "abre": [
+    "{sobre} tá há duas horas no mesmo joguinho e chama de 'análise'.",
+    "Sabe por que {sobre} não respondeu? Tava passando de fase."
+   ]
+  },
+  "aposta": {
+   "nome": "as apostas de {sobre}",
+   "picante": 0.6,
+   "pudor": 0.35,
+   "rel": -2,
+   "efeito": {},
+   "vida": 5,
+   "grave": 0.45,
+   "reacoes": [
+    "pena",
+    "choca",
+    "defende"
+   ],
+   "abre": [
+    "{sobre} tá apostando no computador da firma. E perdendo. Dá pra ver pela nuca.",
+    "{sobre} pediu dinheiro emprestado de novo. É aposta, {nome}. É aposta."
+   ]
+  },
+  "vaga": {
+   "nome": "o currículo de {sobre}",
+   "picante": 0.65,
+   "pudor": 0.4,
+   "rel": 0,
+   "efeito": {
+    "motivacao": -2
+   },
+   "vida": 6,
+   "grave": 0.55,
+   "inventa": 0.6,
+   "reacoes": [
+    "choca",
+    "medo",
+    "defende"
+   ],
+   "abre": [
+    "{sobre} tá mandando currículo. No expediente. Na impressora da firma.",
+    "{sobre} veio de roupa social numa {semana}. Isso é entrevista.",
+    "{sobre} tá de saída. Já parou até de reclamar do ar. Quem para de reclamar já foi embora."
+   ]
+  },
+  "acidente": {
+   "nome": "o acidente de {sobre}",
+   "picante": 0.9,
+   "pudor": 0.6,
+   "rel": -1,
+   "efeito": {
+    "humor": 3
+   },
+   "vida": 6,
+   "grave": 0.0,
+   "reacoes": [
+    "pena",
+    "ri",
+    "choca"
+   ],
+   "abre": [
+    "Eu não queria contar, mas {sobre} não chegou a tempo no banheiro.",
+    "Aquela poça? {sobre}. Coitad<o|a>. Mas também, hein.",
+    "{sobre} foi embora com um casaco amarrado na cintura. Você entendeu."
+   ]
+  },
+  "banheiro": {
+   "nome": "o estrago de {sobre} no banheiro",
+   "picante": 0.85,
+   "pudor": 0.3,
+   "rel": -3,
+   "efeito": {
+    "humor": 4
+   },
+   "vida": 4,
+   "grave": 0.0,
+   "inventa": 0.4,
+   "reacoes": [
+    "ri",
+    "ri",
+    "choca"
+   ],
+   "abre": [
+    "Alguém entupiu o banheiro e saiu assobiando. Foi {sobre}. Eu conheço o assobio.",
+    "{sobre} entrou no banheiro às dez e saiu às dez e quarenta. O banheiro não é mais o mesmo.",
+    "Não vai no banheiro agora. {sobre} acabou de sair de lá."
+   ]
+  },
+  "cheiro": {
+   "nome": "o cheiro de {sobre}",
+   "picante": 0.5,
+   "pudor": 0.45,
+   "rel": -3,
+   "efeito": {},
+   "vida": 4,
+   "grave": 0.0,
+   "inventa": 0.45,
+   "reacoes": [
+    "ri",
+    "defende",
+    "ja_sabia"
+   ],
+   "abre": [
+    "Alguém precisa avisar {sobre} sobre o desodorante. Não vai ser eu.",
+    "{sobre} passou por mim e a planta murchou."
+   ]
+  },
+  "credito": {
+   "nome": "a ideia roubada",
+   "picante": 0.6,
+   "pudor": 0.15,
+   "rel": -10,
+   "rel_com": 3,
+   "efeito": {},
+   "vida": 6,
+   "grave": 0.2,
+   "inventa": 0.3,
+   "reacoes": [
+    "raiva",
+    "choca",
+    "duvida"
+   ],
+   "abre": [
+    "Sabe a ideia de {sobre} que todo mundo aplaudiu? Era de {com}. Todo mundo sabe. Quase todo mundo.",
+    "{sobre} apresentou o trabalho de {com} e ainda agradeceu 'à equipe'."
+   ]
+  },
+  "fala_mal": {
+   "nome": "o que {sobre} fala de {com}",
+   "picante": 0.75,
+   "pudor": 0.25,
+   "rel": -6,
+   "efeito": {},
+   "vida": 5,
+   "grave": 0.0,
+   "inventa": 0.5,
+   "reacoes": [
+    "choca",
+    "defende",
+    "ja_sabia"
+   ],
+   "abre": [
+    "{sobre} anda falando de {com} por aí. E não é bem não.",
+    "Você precisava ouvir o que {sobre} disse de {com} no elevador.",
+    "{sobre} sorri pra {com} e depois faz imitação. Boa, aliás."
+   ]
+  },
+  "atestado": {
+   "nome": "o atestado de {sobre}",
+   "picante": 0.55,
+   "pudor": 0.35,
+   "rel": -3,
+   "efeito": {},
+   "vida": 5,
+   "grave": 0.45,
+   "inventa": 0.35,
+   "reacoes": [
+    "ri",
+    "raiva",
+    "defende"
+   ],
+   "abre": [
+    "{sobre} tava de atestado. Eu vi a foto na praia. Com caldo de cana.",
+    "Virose de {sobre} só dá em véspera de feriado. Que vírus educado."
+   ]
+  },
+  "divida": {
+   "nome": "as dívidas de {sobre}",
+   "picante": 0.45,
+   "pudor": 0.45,
+   "rel": -3,
+   "efeito": {},
+   "vida": 6,
+   "grave": 0.1,
+   "inventa": 0.35,
+   "reacoes": [
+    "pena",
+    "ja_sabia",
+    "defende"
+   ],
+   "abre": [
+    "{sobre} deve pra meio andar. Pra mim também.",
+    "Se {sobre} te chamar de 'meu querido', segura a carteira."
+   ]
+  },
+  "puxa_saco": {
+   "nome": "o puxa-saquismo de {sobre}",
+   "picante": 0.45,
+   "pudor": 0.1,
+   "rel": -5,
+   "efeito": {},
+   "vida": 4,
+   "grave": 0.0,
+   "inventa": 0.45,
+   "reacoes": [
+    "ri",
+    "raiva",
+    "ja_sabia"
+   ],
+   "abre": [
+    "{sobre} riu da piada da chefia antes de a piada acabar.",
+    "{sobre} levou café na mesa da chefia. Com biscoito. Com guardanapo dobrado."
+   ]
+  },
+  "dedo_duro": {
+   "nome": "{sobre} contou para a chefia",
+   "picante": 0.8,
+   "pudor": 0.0,
+   "rel": -14,
+   "efeito": {
+    "medo": 2
+   },
+   "vida": 7,
+   "grave": 0.0,
+   "reacoes": [
+    "raiva",
+    "raiva",
+    "choca"
+   ],
+   "abre": [
+    "Foi {sobre} que contou pra chefia. Eu vi sair da sala com cara de anjo.",
+    "Cuidado com o que você fala perto de {sobre}. Vai direto pra sala da chefia."
+   ]
+  },
+  "corte": {
+   "nome": "o corte que vem aí",
+   "picante": 0.8,
+   "pudor": 0.0,
+   "rel": 0,
+   "efeito": {
+    "medo": 8,
+    "estresse": 8,
+    "motivacao": -4
+   },
+   "chefe": {
+    "simpatia": -3
+   },
+   "vida": 4,
+   "grave": 0.3,
+   "empresa": true,
+   "reacoes": [
+    "medo",
+    "medo",
+    "duvida"
+   ],
+   "abre": [
+    "Ouvi que vai ter corte. De quem? Olha em volta.",
+    "Viu a cara do financeiro? Vem corte aí, {nome}.",
+    "Cancelaram o papel higiênico bom. É assim que começa."
+   ]
+  },
+  "calote": {
+   "nome": "o salário que pode atrasar",
+   "picante": 0.75,
+   "pudor": 0.0,
+   "rel": 0,
+   "efeito": {
+    "medo": 5,
+    "estresse": 6,
+    "satisfacao": -3
+   },
+   "chefe": {
+    "respeito": -3
+   },
+   "vida": 4,
+   "grave": 0.3,
+   "empresa": true,
+   "reacoes": [
+    "medo",
+    "raiva"
+   ],
+   "abre": [
+    "Dizem que o caixa tá no osso. Já separei a planilha dos boletos.",
+    "Se o salário atrasar, eu levo o monitor. Tô avisando."
+   ]
+  },
+  "chefe_xixi": {
+   "nome": "o xixi da chefia",
+   "picante": 1.0,
+   "pudor": 0.0,
+   "rel": 0,
+   "efeito": {
+    "humor": 5
+   },
+   "chefe": {
+    "respeito": -9,
+    "medo": 2
+   },
+   "vida": 9,
+   "grave": 0.0,
+   "empresa": true,
+   "reacoes": [
+    "choca",
+    "ri",
+    "ri"
+   ],
+   "abre": [
+    "A chefia mijou no meio do escritório. No MEIO. E depois pediu o relatório.",
+    "Eu assinei contrato, plano de saúde e agora isso. Você viu o que a chefia fez no chão?"
+   ]
+  },
+  "chefe_coco": {
+   "nome": "o que a chefia deixou no chão",
+   "picante": 1.0,
+   "pudor": 0.0,
+   "rel": 0,
+   "efeito": {
+    "humor": 4,
+    "estresse": 3
+   },
+   "chefe": {
+    "respeito": -14,
+    "medo": 4
+   },
+   "vida": 12,
+   "grave": 0.0,
+   "empresa": true,
+   "reacoes": [
+    "choca",
+    "choca",
+    "ri"
+   ],
+   "abre": [
+    "Aquilo no chão não é brownie, {nome}. Foi a chefia.",
+    "Eu vi uma coisa hoje que nenhum plano de carreira paga. Foi a chefia."
+   ]
+  },
+  "chefe_bate": {
+   "nome": "a agressão da chefia contra {com}",
+   "picante": 0.9,
+   "pudor": 0.0,
+   "rel": 0,
+   "rel_com": 5,
+   "efeito": {
+    "medo": 7,
+    "estresse": 5
+   },
+   "chefe": {
+    "respeito": -8,
+    "simpatia": -8,
+    "medo": 7
+   },
+   "vida": 9,
+   "grave": 0.0,
+   "reacoes": [
+    "choca",
+    "medo",
+    "raiva"
+   ],
+   "abre": [
+    "A chefia bateu em {com}. Bateu, {nome}. Isso dá processo.",
+    "{com} levou da chefia na frente de todo mundo. Quem é o próximo?"
+   ]
+  },
+  "chefe_festa": {
+   "nome": "o show da chefia",
+   "picante": 0.55,
+   "pudor": 0.0,
+   "rel": 0,
+   "efeito": {
+    "humor": 5
+   },
+   "chefe": {
+    "simpatia": 3,
+    "respeito": -1
+   },
+   "vida": 3,
+   "grave": 0.0,
+   "empresa": true,
+   "reacoes": [
+    "ri",
+    "ri",
+    "ja_sabia"
+   ],
+   "abre": [
+    "A chefia dançou na frente de todo mundo. Eu não sabia se ria ou se pedia promoção.",
+    "Você viu a chefia hoje? Alguém trocou o café por outra coisa."
+   ]
+  },
+  "cagueta_chefe": {
+   "nome": "a bronca que {sobre} levou",
+   "picante": 0.55,
+   "pudor": 0.25,
+   "rel": 1,
+   "efeito": {
+    "medo": 3
+   },
+   "chefe": {
+    "simpatia": -2,
+    "medo": 2
+   },
+   "vida": 3,
+   "grave": 0.0,
+   "reacoes": [
+    "pena",
+    "ri",
+    "medo"
+   ],
+   "abre": [
+    "A chefia acabou com {sobre}. Deu pra ouvir daqui.",
+    "{sobre} levou uma bronca que descascou a parede."
+   ]
+  }
+ },
+ "reage": {
+  "choca": [
+   "Não. NÃO. Para.",
+   "Fala baixo! ...Mentira. Continua.",
+   "Eu saio cinco minutos e perco tudo.",
+   "Com {sobre}? Eu tô passado(a).",
+   "Gente do céu. E eu aqui preenchendo planilha."
+  ],
+  "ri": [
+   "Ai, eu não devia rir disso.",
+   "Isso acabou de salvar a minha {semana}.",
+   "Eu PAGARIA pra ter visto.",
+   "Para que eu vou engasgar!"
+  ],
+  "defende": [
+   "{sobre} é gente boa. Deixa <ele|ela> em paz.",
+   "Você viu ou te contaram? Porque tem diferença.",
+   "E se fosse com você, {nome}?",
+   "Todo mundo tem um dia ruim. Muda de assunto."
+  ],
+  "duvida": [
+   "Quem te contou isso? Porque essa pessoa aumenta.",
+   "Hum. Metade disso é invenção sua.",
+   "Você disse a mesma coisa do estagiário e era mentira."
+  ],
+  "ja_sabia": [
+   "Isso é notícia velha, {nome}. Eu sei desde cedo.",
+   "Só agora que chegou em você?",
+   "Eu tava lá. Foi pior do que estão contando."
+  ],
+  "medo": [
+   "Eu acabei de parcelar uma geladeira, {nome}.",
+   "Você acha que eu tô na lista?",
+   "Pronto. Hoje eu não durmo.",
+   "Não brinca com isso."
+  ],
+  "raiva": [
+   "E eu aqui comendo bolacha murcha.",
+   "Justo? Nada aqui é justo.",
+   "Ah, tá. Entendi como funciona, então.",
+   "Me segura que eu vou lá falar."
+  ],
+  "pena": [
+   "Coitad<o|a>. Alguém falou com <ele|ela>?",
+   "Nossa. Eu vou levar uma água.",
+   "Poxa. E ninguém fez nada?"
+  ],
+  "medo_chefe": [
+   "Fala baixo que a chefia tem ouvido."
+  ]
+ },
+ "fecha": {
+  "choca": [
+   "Eu não te falei nada, hein.",
+   "Guarda isso. Por uns dez minutos, pelo menos.",
+   "Se perguntarem, você sonhou."
+  ],
+  "ri": [
+   "Tá, volta a trabalhar, que eu tô rindo sozinho(a).",
+   "Se um dia rirem assim de mim, me avisa.",
+   "Para, que tem gente olhando."
+  ],
+  "defende": [
+   "Tá, tá. Eu só comentei.",
+   "Você tem razão. Foi mal.",
+   "Nossa, que santidade. Tá bom."
+  ],
+  "duvida": [
+   "Tô só repassando o que me falaram.",
+   "Depois você vai ver.",
+   "Acredita se quiser."
+  ],
+  "ja_sabia": [
+   "Então me conta a parte que eu não sei.",
+   "Ninguém me avisa nada nesta empresa.",
+   "Você soube antes e não me falou?!"
+  ],
+  "medo": [
+   "Calma. Por enquanto é só conversa.",
+   "Atualiza o currículo. Eu já atualizei.",
+   "Finge que trabalha com vontade hoje."
+  ],
+  "raiva": [
+   "Eu falei que você ia ficar assim.",
+   "Respira. E não conta que fui eu.",
+   "Pois é. Pois é."
+  ],
+  "pena": [
+   "Vai lá. Você tem mais jeito que eu.",
+   "Só não fala que fui eu que contei.",
+   "Depois a gente chama pra um café."
+  ]
+ },
+ "aviso": {
+  "abre": [
+   "{nome}, senta. Estão falando de você por aí.",
+   "Eu só vou te contar porque eu gosto de você: corre uma história com o seu nome.",
+   "{nome}, melhor você ouvir de mim: estão comentando {assunto}."
+  ],
+  "responde": [
+   "Quem? Me fala QUEM.",
+   "Falando O QUÊ?",
+   "Eu sabia que aquele silêncio na copa era sobre mim.",
+   "Ah, não. Hoje eu mato alguém."
+  ],
+  "fecha": [
+   "Eu ouvi de {fonte}. Mas não fui eu que te contei.",
+   "{fonte} tá espalhando. Faz o que você quiser com isso.",
+   "Começou com {fonte}. Respira antes de ir lá."
+  ],
+  "fecha_sem_fonte": [
+   "Não sei quem começou. Só sei que tá todo mundo sabendo.",
+   "Já rodou o andar inteiro. Cabeça erguida."
+  ]
+ },
+ "flagra": {
+  "quem_ve": [
+   "Shhh. Olha quem vem aí.",
+   "Disfarça. DISFARÇA.",
+   "...e aí eu coloquei o orégano. Oi, {sobre}!"
+  ],
+  "citado": [
+   "Por que vocês pararam de falar?",
+   "Podem continuar. Era sobre mim, né?",
+   "Que silêncio gostoso."
+  ]
+ },
+ "chefia_perto": {
+  "avisa": [
+   "Sujou.",
+   "Chefia às suas costas.",
+   "Trabalha, trabalha, trabalha.",
+   "Então, como eu dizia: o RELATÓRIO."
+  ],
+  "disfarca": [
+   "Isso! O relatório! Que relatório lindo.",
+   "Exato. Vou ver isso agora mesmo.",
+   "Concordo com a planilha. Digo, com você."
+  ]
+ },
+ "dedura": {
+  "abre": [
+   "Chefe, eu não queria falar nada. Mas é sobre {sobre}.",
+   "Não fui eu que te contei. Mas você precisa saber de uma coisa sobre {sobre}.",
+   "Tem dois minutos? É sobre {assunto}."
+  ],
+  "conta": {
+   "site_adulto": "{sobre} passa o dia em site adulto no computador da firma. Com a tela virada pro corredor.",
+   "jogando": "{sobre} tá jogando no expediente. Todo dia. Eu já decorei a música do jogo.",
+   "aposta": "{sobre} tá apostando no horário de trabalho. E pedindo dinheiro pros colegas.",
+   "vaga": "{sobre} tá mandando currículo daqui de dentro. Vai sair a qualquer hora.",
+   "atestado": "O atestado de {sobre} era de praia. Tem foto.",
+   "briga": "{sobre} e {com} ainda não acabaram aquela briga. Vai ter segundo tempo.",
+   "bate_boca": "{sobre} e {com} estão a um bom-dia de sair no tapa.",
+   "corte": "O pessoal tá apavorado com corte. Metade não trabalha, só cochicha.",
+   "calote": "Tão falando que o salário vai atrasar. Se não for verdade, alguém tem que dizer.",
+   "credito": "{sobre} apresentou coisa que era de {com}. Todo mundo viu e ninguém falou.",
+   "choro": "{sobre} não tá bem. Eu ouvi choro no banheiro. Acho que você devia conversar.",
+   "divida": "{sobre} deve dinheiro pra metade da equipe. Uma hora isso explode.",
+   "_": "Tão comentando {assunto}. Achei melhor você saber por mim."
+  },
+  "nega": [
+   "Tá. Eu não falei nada. Eu nem tava aqui.",
+   "Você que sabe. Depois não diz que eu não avisei.",
+   "Entendi. Eu volto pra minha mesa e pra minha consciência."
+  ],
+  "depois": [
+   "Você não ouviu isso de mim.",
+   "Eu só tô falando porque é o certo. E porque eu não aguento guardar.",
+   "Pronto, falei. Agora eu preciso de uma água."
+  ]
+ },
+ "cobra": [
+  "Eu fiquei sabendo o que andam falando.",
+  "Se tem alguém contando história com o meu nome, eu quero saber quem é."
+ ],
+ "moral": {
+  "alta": "o andar conversa de futebol",
+  "media": "o andar cochicha",
+  "baixa": "o andar só fala de ir embora"
+ },
+ "acoes": {
+  "dar_aumento": "aumento",
+  "promover": "promocao",
+  "humilhar": "cagueta_chefe",
+  "xingar": "cagueta_chefe",
+  "ameacar": "cagueta_chefe",
+  "flertar": "chefe_flerte",
+  "sair_junto": "chefe_flerte"
+ },
+ "livres": {
+  "dancar": "chefe_festa",
+  "xixi_canto": "chefe_xixi",
+  "tapa": "chefe_bate",
+  "empurrar": "chefe_bate",
+  "sapato": "chefe_bate",
+  "grampeador": "chefe_bate",
+  "torta": "chefe_bate"
+ },
+ "confrontos": {
+  "punch": "chefe_bate",
+  "shoot": "chefe_bate",
+  "prank": "chefe_xixi"
+ }
+}

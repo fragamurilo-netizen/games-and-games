@@ -4,7 +4,7 @@ extends RefCounted
 ## Medidas das mãos em fração da altura; +X é a esquerda da pessoa e +Z a frente.
 const B = preload("res://scripts/actors/body/bones.gd")
 ## Usam o corpo todo: precisam de alguém de pé e parado.
-const FULL := ["jump", "dance", "pee", "stagger", "scare"]
+const FULL := ["jump", "dance", "pee", "stagger", "scare", "punch", "hurt", "hold", "held", "fall", "squat"]
 ## Ações com as pernas livres: dá para fazer andando ou sentado.
 const LEGS := ["jump"]
 
@@ -86,6 +86,26 @@ func _face(a: HumanAnimator) -> void:
 			brow = 1.0
 			lid = -11.0
 			mouth = 10.0 * _pulse(time, 0.0, 0.1, 0.5, 1.1)
+		"argue", "held":
+			# A boca acompanha a fala; aqui só o rosto fechado e os dentes no pico do gesto.
+			var bark := maxf(0.0, sin(time * (7.3 if kind == "argue" else 11.0)))
+			smile = -0.55
+			brow = -0.75
+			furrow = 1.0
+			lid = -4.0
+			mouth = 4.0 + 9.0 * bark
+		"punch", "hold":
+			smile = -0.35
+			brow = -0.65
+			furrow = 1.0
+			lid = 6.0
+			mouth = 3.0
+		"hurt", "fall":
+			smile = -0.9
+			brow = 0.35
+			furrow = 0.85
+			lid = 24.0 * _pulse(time, 0.0, 0.09, 0.45, 1.2)
+			mouth = 13.0 * _pulse(time, 0.0, 0.12, 0.5, dur * 0.7)
 		"cry":
 			smile = -1.0
 			brow = 0.9
@@ -183,6 +203,16 @@ func pose(a: HumanAnimator, r: Array, root: Vector3) -> Vector3:
 			for s: int in [1, -1]:
 				_hand(a, r, off, s, Vector3(0.032 * s, 0.50, 0.098), 62, -25)
 			off.z += 0.03 * held
+		"argue":
+			_argue(a, r, off)
+		"punch":
+			off += _punch(a, r, off)
+		"hurt":
+			off += _hurt(a, r, off)
+		"hold", "held":
+			off += _grapple(a, r, off)
+		"fall":
+			off += _fall(a, r, off)
 		"stagger":
 			var k := _pulse(t, 0.0, 0.16, 0.34, 1.25)
 			var step := sin(clampf(t / 0.9, 0.0, 1.0) * PI)
@@ -260,6 +290,125 @@ func pose(a: HumanAnimator, r: Array, root: Vector3) -> Vector3:
 		for i in B.MAIN:
 			r[i] = (base[i] as Quaternion).slerp(r[i], weight)
 	return root.lerp(off, weight)
+
+
+## Bate-boca: o dedo que aponta, as palmas para cima, o peito aberto ou o punho na palma.
+func _argue(a: HumanAnimator, r: Array, root: Vector3) -> void:
+	var beat := sin(time * 7.3)
+	var jab := maxf(0.0, beat)
+	var sway := sin(time * 2.1 + a._var * 5.0)
+	match style:
+		0:
+			_torso(a, r, 9.0 + 5.0 * jab, -9.0 + 7.0 * jab, 0.0, -4.0 - 4.0 * jab, yaw + 3.0 * sway)
+			_hand(a, r, root, -1, Vector3(-0.075, 0.795 + 0.02 * jab, 0.205 + 0.085 * jab), 118 + 8 * jab, -8)
+			_hand(a, r, root, 1, Vector3(0.155, 0.575, 0.02), 62, -90)
+			grip = Vector2(0.35, 0.8)
+		1:
+			_torso(a, r, 5.0 + 4.0 * jab, 5.0 * sway, 0.0, -7.0 * jab, yaw + 5.0 * sin(time * 9.0) * (1.0 - jab))
+			for s: int in [1, -1]:
+				_hand(a, r, root, s, Vector3((0.155 + 0.05 * jab) * s, 0.655 + 0.075 * jab, 0.205), 82, 112)
+			r[B.OMBRO_E] = a.qz(7.0 * jab)
+			r[B.OMBRO_D] = a.qz(-7.0 * jab)
+			grip = Vector2(0.12, 0.12)
+		2:
+			# Cresce para cima do outro: peito aberto, braços para baixo e para fora.
+			_torso(a, r, -5.0 + 9.0 * jab, 4.0 * sway, 2.0 * sway, -5.0 + 5.0 * jab, yaw)
+			for s: int in [1, -1]:
+				_hand(a, r, root, s, Vector3((0.235 + 0.03 * jab) * s, 0.545 + 0.055 * jab, 0.10 + 0.05 * jab), 46, 66)
+			grip = Vector2(0.3 + 0.4 * jab, 0.3 + 0.4 * jab)
+		_:
+			var slam := pow(jab, 3.0)
+			_torso(a, r, 8.0 + 3.0 * slam, 3.0 * sway, 0.0, -3.0 - 3.0 * slam, yaw)
+			_hand(a, r, root, 1, Vector3(0.028, 0.655, 0.20), 78, 118)
+			_hand(a, r, root, -1, Vector3(-0.03, 0.80 - 0.115 * slam, 0.205), 98 - 14 * slam, -30)
+			grip = Vector2(0.1, 0.95)
+
+
+## O punho sai de trás do ombro e chega em t = 0,42 s, com o quadril e o pé acompanhando.
+func _punch(a: HumanAnimator, r: Array, root: Vector3) -> Vector3:
+	var s := -1 if style == 0 else 1
+	var wind := _pulse(time, 0.0, 0.22, 0.29, 0.42)
+	var hit := _pulse(time, 0.29, 0.42, 0.47, 0.86)
+	var off := Vector3.ZERO
+	_torso(a, r, 4.0 - 5.0 * wind + 14.0 * hit, (-29.0 * wind + 31.0 * hit) * -s, 4.0 * hit * s, -3.0, yaw)
+	var guard := Vector3(0.10 * s, 0.80, 0.13)
+	_hand(a, r, root, s, guard.lerp(Vector3(0.20 * s, 0.815, -0.02), wind).lerp(Vector3(-0.015 * s, 0.895, 0.365), hit), 136 - 34 * hit, -20 + 60 * hit)
+	_hand(a, r, root, -s, Vector3(-0.085 * s, 0.815, 0.15), 146, -12)
+	if not seated:
+		off.y = _bend(a, r, 13.0 + 9.0 * hit, 15.0 + 5.0 * wind)
+		off.z = 0.10 * hit - 0.035 * wind
+	grip = Vector2(0.98, 0.98)
+	return off
+
+
+## Levou no rosto: a cabeça gira antes do tronco, o pé de trás segura e a mão vai conferir o nariz.
+func _hurt(a: HumanAnimator, r: Array, root: Vector3) -> Vector3:
+	var s := 1.0 if style == 0 else -1.0
+	var snap := _pulse(time, 0.0, 0.07, 0.13, 0.55)
+	var body := _pulse(time, 0.03, 0.17, 0.27, 0.95)
+	var check := _pulse(time, 0.4, 0.72, dur - 0.35, dur)
+	var off := Vector3.ZERO
+	_torso(a, r, -11.0 * body + 17.0 * check, 25.0 * body * s, 9.0 * body * s, 9.0 * check - 8.0 * snap, 46.0 * snap * s + yaw * (1.0 - snap) * 0.5)
+	_hand(a, r, root, -1, Vector3(-0.21, 0.70 + 0.10 * body, 0.13).lerp(Vector3(-0.02, 0.872, 0.105), check), 112 + 48 * check, -44 * check)
+	_hand(a, r, root, 1, Vector3(0.22, 0.69 + 0.07 * body, 0.12).lerp(Vector3(0.12, 0.70, 0.17), check), 104)
+	if not seated:
+		off.y = _bend(a, r, 11.0 + 14.0 * body, 15.0 + 10.0 * body)
+		off.z = -0.13 * body
+	grip = Vector2(0.45, 0.4)
+	return off
+
+
+## Quem segura passa os braços pela frente do outro; quem é segurado se debate e se inclina à frente.
+func _grapple(a: HumanAnimator, r: Array, root: Vector3) -> Vector3:
+	var k := _pulse(time, 0.0, 0.3, dur - 0.35, dur)
+	var tug := sin(time * 8.7 + a._var * 3.0) * k
+	var off := Vector3.ZERO
+	if kind == "hold":
+		_torso(a, r, -9.0 * k + 3.0 * tug, 6.0 * tug, 0.0, 9.0 * k, 17.0 * k)
+		for s: int in [1, -1]:
+			_hand(a, r, root, s, Vector3((0.07 + 0.02 * s) * s, 0.72 + 0.035 * s, 0.335 + 0.012 * tug), 88, -78, k)
+		if not seated:
+			off.y = _bend(a, r, 17.0 * k, 23.0 * k)
+			off.z = -0.045 * k + 0.02 * tug
+		grip = Vector2(0.6, 0.6)
+		return off
+	_torso(a, r, 17.0 * k + 5.0 * tug, 15.0 * tug, 4.0 * tug, -15.0 * k, yaw + 9.0 * tug)
+	for s: int in [1, -1]:
+		var flail := sin(time * 10.4 + s * 1.7)
+		_hand(a, r, root, s, Vector3((0.17 + 0.035 * flail) * s, 0.62 + 0.11 * maxf(0.0, flail), 0.17 + 0.09 * flail), 86 + 26 * flail, 0.0, k)
+	if not seated:
+		var kick := maxf(0.0, sin(time * 5.1)) * k
+		off.y = _bend(a, r, 12.0 * k, 16.0 * k)
+		a._leg(r, 1, 12.0 + 21.0 * kick, 26.0 + 9.0 * kick, -7.0, 6.0)
+		off.z = 0.06 * k
+	grip = Vector2(0.85, 0.85)
+	return off
+
+
+## Perde o apoio, cai sentado, fica zonzo e se levanta com a mão no chão.
+func _fall(a: HumanAnimator, r: Array, root: Vector3) -> Vector3:
+	var t := time
+	var up := smoothstep(dur - 1.55, dur - 0.35, t)
+	var drop := smoothstep(0.20, 0.62, t) * (1.0 - up)
+	var reel := _pulse(t, 0.0, 0.13, 0.25, 0.7)
+	var bump := _pulse(t, 0.58, 0.66, 0.70, 0.95)
+	var daze := _pulse(t, 0.9, 1.5, dur - 2.0, dur - 1.3)
+	var hip := float(a.j.get("hip", a.H * 0.527))
+	var off := Vector3(0.0, -(hip - 0.115) * drop + 0.02 * bump, -0.36 * smoothstep(0.1, 0.62, t) * (1.0 - up))
+	_torso(a, r, -19.0 * reel - 21.0 * drop + 9.0 * bump + 27.0 * _pulse(t, dur - 1.6, dur - 1.1, dur - 0.7, dur), 7.0 * sin(t * 1.9) * daze, 6.0 * sin(t * 2.3) * daze, 19.0 * reel + 15.0 * daze, 12.0 * sin(t * 2.7) * daze)
+	# Sentado no chão: um joelho dobrado, a outra perna quase esticada.
+	a._leg(r, 1, lerpf(15.0 * reel, 121.0, drop), lerpf(24.0 * reel, 68.0, drop), lerpf(0.0, -14.0, drop), 11.0 * drop + 3.0)
+	a._leg(r, -1, lerpf(26.0 * reel, 99.0, drop), lerpf(30.0 * reel, 22.0, drop), lerpf(0.0, -12.0, drop), 13.0 * drop + 3.0)
+	var ground := (0.055 - off.y) / a.H
+	for s: int in [1, -1]:
+		var flail := Vector3(0.25 * s, 0.80, 0.14)
+		var prop := Vector3(0.155 * s, ground, -0.13)
+		var at := Vector3(0.14 * s, 0.56, 0.06).lerp(flail, reel).lerp(prop, drop)
+		if s == -1:
+			at = at.lerp(Vector3(-0.035, 0.90, 0.09), daze)          # esfrega a testa
+		_hand(a, r, root + off, s, at, 70 + 60 * reel - 60 * drop * (1.0 - (daze if s == -1 else 0.0)) + (80.0 * daze if s == -1 else 0.0), 0.0, maxf(maxf(reel, drop), daze))
+	grip = Vector2(0.15, 0.2)
+	return off
 
 
 func _jump(a: HumanAnimator, r: Array, root: Vector3) -> Vector3:

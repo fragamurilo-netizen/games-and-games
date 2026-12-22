@@ -267,6 +267,7 @@ func _impact(e: Employee) -> void:
 	sim.perception.record(senses, e.pos, sim.abs_min, true)
 	sim.ai.world.notice("incident", e, {"kind": active.id, "outcome": active.outcome, "people": active.witnesses})
 	_reply(e, active.reaction)
+	sim.rumors.after_confrontation(active.id, e)
 	sim.response.report(active.id, e, active.outcome, active.witnesses, active.position)
 
 

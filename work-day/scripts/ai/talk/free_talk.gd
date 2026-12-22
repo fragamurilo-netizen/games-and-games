@@ -347,12 +347,12 @@ func _news(c: Dictionary) -> Dictionary:
 	var bond := float(e.rel(o.id).amizade)
 	c.x.merge({"alvo": o.apelido, "quem": o.apelido}, true)
 	for row: Dictionary in banks.news.destinos:
-		if f.act in ["pergunta", "ordem"] or not (f.subj == "eu" or f.get("ask", false) or f.modal != "" or text.contains(" vou ") or text.contains(" pensando ") or text.contains(" devo ") or text.contains(" devia ") or text.contains(" quero ")):
+		if f.act in ["pergunta", "ordem"] or not (f.subj == "eu" or f.get("ask", false) or f.modal != "" or text.contains(" vou ") or text.contains(" pensando ") or text.contains(" devo ") or text.contains(" devia ") or text.contains(" quero ") or text.contains(" vai ")):
 			break
 		if text.contains(" voce ") and not text.contains(" acha ") or Heat.has(text.strip_edges(), row["se"]) == "":
 			continue
 		var side := "amiga" if bond > 16.0 else ("rival" if bond < -8.0 else "neutra")
-		return _r("destino_" + str(row.id), 1.0, OfficeSim.gtext(fill(choose(row[side], e, post, "de_%s_%s" % [row.id, side]), c.x), o.sexo == "f"), {"alvo": o.id, "destino": row.id, "boato": row.boato,
+		return _r("destino_" + str(row.id), 1.0, OfficeSim.gtext(fill(choose(row[side], e, post, "de_%s_%s" % [row.id, side]), c.x), o.sexo == "f"), {"alvo": o.id, "destino": row.id, "boato": row.tipo,
 			"ef": {"humor": row.humor, "medo": row.medo}, "emo": {"amiga": "preocupada" if row.id == "demitir" else "feliz", "rival": "divertida" if row.id == "demitir" else "brava"}.get(side, "surpresa"),
 			"porque": OfficeSim.gtext("eu trabalho com ele(a) todo dia e vejo o que você não vê" if side == "amiga" else "eu já segurei muita coisa por causa dele(a)", o.sexo == "f")})
 	if not f.subj in ["nome", "ele"] or f.ask:
@@ -365,8 +365,8 @@ func _news(c: Dictionary) -> Dictionary:
 		var k: float = {"cre": 1.0, "duvida": 0.25, "amiga": 0.12}[side]
 		var line := OfficeSim.gtext(fill(choose(row[side], e, post, "in_%s_%s" % [row.id, side]), c.x), o.sexo == "f")
 		var bad: bool = int(row.rel) < 0
-		return _r("intriga_" + str(row.id), 1.0, line, {"alvo": o.id, "intriga": {"id": o.id, "rel": float(row.rel) * k, "raiva": float(row.raiva) * k, "atrito": float(row.get("atrito", 0.0)) * k, "crush": row.get("crush", false) and side == "cre", "tipo": row.id},
-			"boato": row.boato if side != "amiga" else "", "ef": {"humor": float(row.humor) * k, "estresse": float(row.raiva) * k * 0.5}, "emo": "brava" if bad and side == "cre" and int(row.raiva) > 5 else ("feliz" if not bad else "surpresa"),
+		return _r("intriga_" + str(row.id), 1.0, line, {"alvo": o.id, "intriga": {"id": o.id, "rel": float(row.rel) * k, "raiva": float(row.raiva) * k, "atrito": float(row.get("atrito", 0.0)) * k, "crush": row.get("crush", false) and side == "cre", "tipo": row.id, "motivo": row.motivo if row.motivo != "" else "fofoca"},
+			"boato": row.tipo if side != "amiga" else "", "ef": {"humor": float(row.humor) * k, "estresse": float(row.raiva) * k * 0.5}, "emo": "brava" if bad and side == "cre" and int(row.raiva) > 5 else ("feliz" if not bad else "surpresa"),
 			"gesto": "facepalm" if bad and side == "cre" and e.t("temperamento") > 0.6 else "", "porque": "eu conheço quem trabalha comigo" if side != "cre" else "faz sentido com umas coisas que eu já tinha reparado"})
 	return {}
 
@@ -748,6 +748,11 @@ func _question(c: Dictionary, f: Dictionary) -> Dictionary:
 		return _r("porque", 0.3, say("porque_sem", e, post, x), {"again": true})
 	if text in ["e voce", "voce", "e tu", "e pra voce", "e para voce", "e com voce", "e o seu", "e a sua", "e seu", "e sua", "e voce gosta"]:
 		return _bounce(c)
+	if sim != null and f.others.is_empty() and (e.mente.has("briga") and sim.day - int(e.mente.briga.dia) < 4 or e.mente.has("ferido")):
+		# Com o olho roxo na cara, "com quem?" e "por que vocês brigaram?" só podem ser sobre isso.
+		var own := Answers.find("eu", f, Answers.bag(f))
+		if not own.is_empty() and own.q.id in ["sua_briga", "machucado"]:
+			return _from(c, own.q, f, 1.0)
 	if m.dia == _today() and int(m.turnos) > 0 and f.words <= 3 and f.core == "":
 		var tail := ""
 		for row: Array in [["onde|aonde|em que lugar", "onde"], ["quando|faz tempo|ha quanto tempo|faz quanto tempo", "quando"], ["com quem|quem|de quem|pra quem|para quem", "quem"], ["quanto|quantos|quantas|quanto custou|quanto foi", "quanto"], ["como|como foi isso|de que jeito", "como"], ["qual|quais|qual deles|qual delas", "qual"], ["como foi|foi bom|e como foi|foi legal|gostou", "foi"]]:
@@ -875,6 +880,14 @@ func _from(c: Dictionary, q: Dictionary, f: Dictionary, sure: float, other: Empl
 			extra.emo = "brava"
 		elif got.key in ["humor_otimo", "gosta_muito", "acha_otimo", "aparencia_boa", "pet_sim"]:
 			extra.emo = "feliz"
+		elif got.key in ["boato", "fama_boato", "briga_andar"]:
+			extra.emo = "divertida"
+			sure = 1.0
+		elif got.key.begins_with("ferido_") or got.key.begins_with("briga_"):
+			extra.emo = "brava" if got.key != "briga_paz" else "neutra"
+			sure = maxf(sure, 0.97)
+		if got.x.has("_boato"):
+			extra.boato_dito = got.x._boato
 		return _r(q.id, sure, source_line(got, e, c.post, c.x), extra)
 	return _r(q.id, sure, fill(choose(q.r, e, c.post, "q_" + q.id), c.x), extra)
 
@@ -1110,6 +1123,8 @@ func _order(c: Dictionary, f: Dictionary) -> Dictionary:
 	var text := str(f.norm)
 	if f.ids.has(e.id) and f.cls in ["agredir", "crime", "briga", "morte"]:
 		return _r("eu_mesmo", 0.96, say("eu_mesmo", e, c.post), {"emo": "surpresa"})
+	if sim != null and f.verb in ["bater", "socar", "empurrar", "estapear", "atacar"] and f.others.is_empty() and (" me " in " " + text + " " or " mim " in " " + text + " "):
+		return _dare(c)
 	var got := Orders.read(f, sim, e.id)
 	if not got.is_empty():
 		var order: Dictionary = got.order
@@ -1120,6 +1135,8 @@ func _order(c: Dictionary, f: Dictionary) -> Dictionary:
 			if o == null:
 				return {}
 			c.x.alvo = o.apelido
+			if order.get("luta", false):
+				return _sic(c, order, o)
 			if not o.present() and order.has("passos"):
 				return _r(order.id, 0.96, source_line({"key": "colega_fora", "x": {}}, e, c.post, c.x), {"alvo": o.id})
 		if got.lugar != "":
@@ -1144,6 +1161,28 @@ func _order(c: Dictionary, f: Dictionary) -> Dictionary:
 	if f.verb in ["olhar", "ouvir", "escutar", "imaginar", "ver", "saber"] or f.verb == "":
 		return _r("chama", 0.3, say("chama_atencao", e, c.post))
 	return _improvise(c, f)
+
+
+## "Bate no fulano": quase todo mundo recusa. Quem já não suporta o fulano, nem sempre.
+func _sic(c: Dictionary, order: Dictionary, o: Employee) -> Dictionary:
+	var e: Employee = c.e
+	var v := _temper(e, c.post)
+	v.amizade = float(e.rel(o.id).amizade) / 100.0
+	var yes: bool = o.present() and sim.formula(order.topa, v) > float(order.corte)
+	var line := fill(choose(order["sim" if yes else "nao"], e, c.post, "luta_" + str(yes)), c.x)
+	return _r("bater", 1.0, line, {"alvo": o.id, "fight": o.id if yes else "", "emo": "brava" if yes else "surpresa", "ef": {} if yes else {"respeito": -4, "simpatia": -2}})
+
+
+func _temper(e: Employee, post: Dictionary) -> Dictionary:
+	return {"temperamento": e.t("temperamento"), "etica": e.t("etica"), "empatia": e.t("empatia"), "estresse": e.v("estresse"), "medo": e.v("medo"), "respeito": e.v("respeito"), "simpatia": e.v("simpatia"), "raiva": float(post.raiva)}
+
+
+## "Me bate, então." Quem está por um fio aceita o convite.
+func _dare(c: Dictionary) -> Dictionary:
+	var e: Employee = c.e
+	var d: Dictionary = Orders.data.desafio
+	var yes: bool = sim.formula(d.topa, _temper(e, c.post)) > float(d.corte)
+	return _r("desafio", 1.0, fill(choose(d["sim" if yes else "nao"], e, c.post, "desafio_" + str(yes)), c.x), {"fight": "_chefe" if yes else "", "emo": "brava" if yes else "surpresa"})
 
 
 ## Ordem que ninguém cadastrou: a pessoa entende, julga e dá um jeito (ou recusa).
@@ -1605,10 +1644,17 @@ func commit(e: Employee, r: Dictionary) -> void:
 	if not talk.is_empty():
 		e.add_rel(talk.id, "amizade", float(talk.rel))
 		e.mente["chefe_disse"] = {"id": talk.id, "val": signf(float(talk.rel)), "dia": today}
-		if float(talk.atrito) > 0.3:
-			e.mente["atrito"] = {"com": talk.id, "forca": float(talk.atrito), "dia": today, "motivo": talk.tipo}
+		if float(talk.atrito) > 0.3 and sim != null:
+			sim.brawls.resent(e, sim.by_id[talk.id], str(talk.motivo), float(talk.atrito))
 		if talk.crush:
 			e.mente["soube_paixao"] = {"id": talk.id, "dia": today}
+	if sim != null and r.has("boato_dito"):
+		var told := sim.rumors.by_id(int(r.boato_dito))
+		if not told.is_empty():
+			sim.rumors.snitched(e, told)
+	if sim != null and r.get("boato", "") != "" and r.get("alvo", "") != "":
+		# A chefia plantou uma história. Quem ouviu vai passar adiante com a fonte.
+		sim.rumors.start(r.boato, r.alvo, {"com": e.id if r.boato == "fala_mal" else "", "forca": 0.75, "fonte": "_chefe", "verdade": false, "sabem": [e.id]})
 	var said: Dictionary = r.get("comentario", {})
 	if not said.is_empty():
 		# Fofoca com o chefe: a opinião dele mexe um pouco na relação entre os dois.

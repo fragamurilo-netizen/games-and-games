@@ -762,11 +762,11 @@ static func flip(toks: Array, subj := "") -> String:
 		elif t.pos in ["s", "nome"] and t.get("lean", "") != "v" and (i == 0 or toks[i - 1].pos in ["det", "poss", "conj"]) and i + 1 < toks.size() and toks[i + 1].get("lean", "") == "v":
 			who = "ele"
 		if t.get("lean", "") == "v" and t.has("verb"):
-			var a := _best(t.verb, ["3s"] if who in ["voce", "ele"] else ["1s", "1p", "3s"])
+			var a := _best(t.verb, ["3s"] if who in ["voce", "ele"] else (["3p"] if who == "voces" else ["1s", "1p", "3s"]))
 			if a[1] in ["inf", "ger", "part"]:
 				out.append(Language.spell(t))
 				continue
-			var to: String = {"1s": "3s", "1p": "3p", "3s": "1s" if who == "voce" else "3s"}.get(a[2], a[2])
+			var to: String = "3s" if who == "voces" else {"1s": "3s", "1p": "3p", "3s": "1s" if who == "voce" else "3s"}.get(a[2], a[2])      # "vocês brigaram" → "a gente brigou"
 			out.append(Language.conj(a[0], a[1], to))
 			if who == "voce":
 				who = "voce"

@@ -16,6 +16,7 @@ var head_h := 1.7
 var selected := false
 ## O chat usa o mesmo contrato de OfficeSim.encounter, com tempo local.
 var chat_performance: Dictionary = {}
+var _scene_mood := ""                # rosto que uma cena do andar deixou (briga, fofoca)
 
 var _job: HumanBuilder.BuildJob
 var _bubble: Label3D
@@ -310,6 +311,12 @@ func tick(delta: float, real_delta: float) -> void:
 	var yr := angle_difference(_prev_yaw, _yaw) / maxf(real_delta, 0.0001) if real_delta > 0.0 else 0.0
 	anim.yaw_rate = lerpf(anim.yaw_rate, clampf(yr, -4.0, 4.0), 1.0 - exp(-8.0 * maxf(real_delta, 0.0)))
 	_prev_yaw = _yaw
+	if chat_performance.is_empty() and emp != null:
+		var left := sim.free.mood_of(emp.id)
+		if left != _scene_mood:
+			_scene_mood = left
+			expr.forced = left
+			expr.forced_intensity = 0.85
 	expr.update(emp, sim.abs_min, real_delta)
 	if rebuilt or reset_display:
 		expr.snap()

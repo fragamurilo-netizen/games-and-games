@@ -317,6 +317,9 @@ static func guess_verb(n: String) -> Array:
 			elif e[1] == "ar" and stem.ends_with("gu"):
 				stem = stem.left(-1)
 			var inf: String = stem + str(e[1])
+			# Verbo novo em português termina em -ar. "poker" e "laser" não são verbos.
+			if e[1] != "ar" and not table.has(inf) and RegEx.create_from_string("^[^kwy]+(ec|sc|[eo]nd|ced|met|olv|uz|clu|tru|fer|vert|prim|sum|un|ib)[ei]r$").search(inf) == null:
+				return []
 			if not table.has(inf):
 				_conjugate(inf, inf, {}, "")
 				verb_class[inf] = "outro"

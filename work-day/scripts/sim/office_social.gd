@@ -13,6 +13,7 @@ const Awareness := preload("res://scripts/ai/office_awareness.gd")
 var world: Awareness
 const PersonalLife := preload("res://scripts/ai/personal_life.gd")
 var life: PersonalLife
+var rumors: Rumors
 var feelings := preload("res://scripts/sim/feelings.gd").new()
 var peers := preload("res://scripts/sim/peer_bonds.gd").new()
 var records: Dictionary = {}
@@ -72,6 +73,8 @@ func weighted_partner(e: Employee, o: Employee, _now: float) -> float:
 	if feeling.blocked or feeling.sympathy <= feelings.rules.hate:
 		return -2.0
 	var personal := life.peer_weight(e, o) if life != null else 0.0
+	if rumors != null:
+		personal += rumors.urge(e, o)
 	return personal + float(feeling.sympathy) + float(feeling.interest) * e.t("romantismo") + trust * 0.0015 + respect * 0.002
 
 
@@ -130,6 +133,11 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 		if kind in ["peer_friend", "peer_support"]:
 			return _scene(active[e.id], e, o, interest, recent)
 		return peers.line(kind, "open", e, o)
+	if rumors != null and receptive and kind in ["break", "project", "common_interest", "resume"]:
+		var gossip := rumors.exchange(e, o)
+		if not gossip.is_empty():
+			active[e.id].merge({"personal": gossip, "topic": "", "recall": false, "mood": gossip.mood}, true)
+			return gossip.open
 	if world != null and kind in ["break", "project", "common_interest", "resume"]:
 		var report := world.share(e, o)
 		if not report.is_empty():
@@ -158,6 +166,8 @@ func advance(e: Employee, o: Employee, day: int, now: float) -> Dictionary:
 		current["turn"] = 1
 		current["next_at"] = now + 2.1
 		var answer: String = world.answer(o, current) if current.kind == "world" else exchange.answer
+		if exchange.has("boato"):
+			rumors.landed(e, o, exchange)
 		return {"speaker": o.id, "line": answer, "closed": false}
 	var line: String = world.conclude(e, o, current) if current.kind == "world" else exchange.close
 	var response := {"speaker": e.id, "line": line, "closed": true}

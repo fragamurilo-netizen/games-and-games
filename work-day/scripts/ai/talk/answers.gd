@@ -293,6 +293,66 @@ static func _world(id: String, e: Employee, f: Dictionary, post: Dictionary, sim
 			x.n = str(sim.active_staff().size())
 			x.presentes = str(sim.active_staff().filter(func(w: Employee) -> bool: return w.present()).size())
 			key = "quantos"
+		"fofoca":
+			var r: Dictionary = sim.rumors.for_boss(e, o.id if o != null else "")
+			key = "rolando_nada"
+			if not r.is_empty():
+				key = "boato_nao"
+				if e.t("sociabilidade") * 0.45 + e.v("simpatia") * 0.4 + float(post.confia) * 0.5 - e.t("etica") * 0.42 + (0.12 if r.verdade else 0.2) > 0.34:
+					key = "boato"
+					x.noticia = sim.rumors.boss_line(e, r)
+					x._boato = r.id
+			elif o != null:
+				key = "opiniao_media"
+		"fama":
+			var r: Dictionary = sim.rumors.about_boss(e)
+			if e.v("medo") * 0.6 + e.t("etica") * 0.2 - float(post.confia) * 0.6 - e.v("simpatia") * 0.3 > 0.22:
+				key = "fama_nao"
+			elif not r.is_empty():
+				key = "fama_boato"
+				x.noticia = sim.rumors.boss_line(e, r)
+			else:
+				var s := 0.0
+				var n := 0
+				for w: Employee in sim.active_staff():
+					s += w.v("respeito") * 0.5 + w.v("simpatia") * 0.5
+					n += 1
+				s /= maxf(1.0, n)
+				key = "fama_boa" if s > 0.6 else ("fama_media" if s > 0.42 else "fama_ruim")
+		"ferido", "briga":
+			var last: Dictionary = e.mente.get("briga", {})
+			var hurt: Dictionary = e.mente.get("ferido", {})
+			if last.is_empty() or sim.day - int(last.dia) > 6:
+				key = "ferido_nada" if id == "ferido" else "briga_nada"
+				if not hurt.is_empty() and hurt.get("por", "") == Brawls.BOSS:
+					key = "ferido_chefe"
+			else:
+				x.alvo_briga = "você" if last.com == Brawls.BOSS else str(sim.by_id[last.com].apelido if sim.by_id.has(last.com) else "aquela pessoa")
+				x.motivo_briga = str(sim.brawls._motive(last.motivo).nome)
+				if id == "ferido" and not hurt.is_empty():
+					key = "ferido_chefe" if last.com == Brawls.BOSS else ("ferido_ganhou" if int(last.get("deu", 0)) >= int(last.get("levou", 0)) else "ferido_perdeu")
+				else:
+					var peace: bool = last.fim == "paz" or float(sim.by_id[last.com].rel(e.id).amizade) > 5.0 if sim.by_id.has(last.com) else false
+					var said := " " + str(f.get("norm", "")) + " "
+					if "acert" in said or "entend" in said or "resolv" in said or "pazes" in said:
+						key = "briga_paz" if peace else "briga_semfim"
+					elif "comec" in said:
+						key = "briga_comecei" if last.get("comecou", false) else "briga_outro"
+					elif "por que" in said or "porque" in said or "motivo" in said:
+						key = "briga_porque"
+					elif "quem" in said:
+						key = "briga_quem"
+					else:
+						key = "briga_paz" if peace else ("briga_comecei" if last.get("comecou", false) else "briga_foi")
+		"briga_andar":
+			key = "briga_andar_nada"
+			for r: Dictionary in sim.rumors.list:
+				if r.tipo in ["briga", "bate_boca", "briga_chefe", "chefe_bate"] and sim.rumors.knows(e.id, r) and r.sobre != e.id and r.com != e.id:
+					key = "briga_andar"
+					x.noticia = sim.rumors.boss_line(e, r)
+					x._boato = r.id
+			if key == "briga_andar_nada" and not e.mente.get("briga", {}).is_empty() and sim.day - int(e.mente.briga.dia) < 4:
+				return source("briga", e, f, post, sim, o)
 		"rolando":
 			key = "rolando_nada"
 			for row: Dictionary in sim.log:

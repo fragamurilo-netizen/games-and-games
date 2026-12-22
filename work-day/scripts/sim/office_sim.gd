@@ -64,6 +64,8 @@ var agency_flow := preload("res://scripts/sim/office_agency_flow.gd").new()   # 
 var free := preload("res://scripts/sim/free_actions.gd").new()               # o chefe faz o que quiser
 var goals := preload("res://scripts/sim/daily_goals.gd").new()               # metas do dia e nível de caos
 var errands := Errands.new()   # o que foi pedido em conversa e a pessoa levantou para fazer
+var brawls := Brawls.new()     # discussão, empurrão e briga entre colegas (e contra a chefia)
+var rumors := Rumors.new()     # o que o andar comenta e quem já sabe
 var persistent := false       # campanha de verdade (o jogo), não uma simulação de teste
 var restored := false
 var perception := OfficePerception.new()
@@ -119,6 +121,8 @@ func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := fal
 	free.setup(self)
 	goals.setup(self)
 	errands.setup(self)
+	brawls.setup(self)
+	rumors.setup(self)
 	confrontation.setup(self)
 	breaks.setup(self)
 	bonds.setup(self)
@@ -253,6 +257,8 @@ func tick(dm: float) -> void:
 	climate.tick(self, dm)
 	lounge.tick(self, dm)
 	free.tick(dm)
+	brawls.tick()
+	rumors.tick()
 	ai.tick(dm)
 	if abs_min >= _next_check and boss.task.get("acao") != "break_time" and visit.guest.is_empty() and not response.serving() and improv.active.is_empty() and confrontation.active.is_empty() and not improv.released:
 		_next_check = abs_min + 20.0
@@ -285,6 +291,8 @@ func _start_day(first := false) -> void:
 	free.new_day()
 	goals.new_day()
 	errands.new_day()
+	brawls.new_day()
+	rumors.new_day()
 	confrontation.new_day()
 	_arrived_today.clear()
 	_departed_today.clear()
@@ -304,6 +312,7 @@ func _start_day(first := false) -> void:
 			e.status = "hospital"
 			continue
 		e.mente.erase("return_day")
+		e.mente.erase("suspenso")
 		e.status = "casa"
 		e.mente.erase("improv_today")
 		e.mente.erase("listener")
@@ -397,6 +406,8 @@ func _update(e: Employee, dm: float) -> void:
 		e.mente.erase("listener")
 	if _coffee_active() and coffee_order["employee"] == e.id and coffee_order["state"] != "solicitado":
 		_coffee_update(e, dm)
+		return
+	if brawls.holds(e) and brawls.update(e, dm):
 		return
 	if errands.jobs.has(e.id) and errands.update(e, dm):
 		return
@@ -582,7 +593,7 @@ func _go_home(e: Employee) -> void:
 
 
 func _decide(e: Employee) -> void:
-	if errands.hold(e):
+	if brawls.holds(e) or errands.hold(e):
 		return
 	_release(e)
 	if e.status == "saindo" or e.gone():
@@ -1779,6 +1790,7 @@ func apply_boss_action(e: Employee, a: Dictionary, task: Dictionary, override: D
 		else:
 			w.lembrar(day, "Ouviu uma conversa no escritório sem ver quem estava lá.")
 	ai.on_boss_action(e, a, not wit.is_empty(), senses)
+	rumors.after_boss(aid, e, senses.keys())
 	social.feelings.after_manager(e, aid)
 	if override.get("silencioso", false):
 		return {}
@@ -1956,6 +1968,7 @@ func _consequence(e: Employee, c: String, task: Dictionary, a: Dictionary) -> vo
 				w.add("medo", -2)
 			e.add("medo", -6)
 			estilo -= 0.5
+			brawls.simmer(e)
 		"chora":
 			task["depois"] = "chora"
 		"sai_cedo":
@@ -2072,13 +2085,14 @@ func _quit(e: Employee, why: String) -> void:
 func _fire(e: Employee, with_feed: bool, use_cause := true) -> void:
 	if e.gone():
 		return
-	var just := use_cause and not e.segredos_resolvidos.is_empty()
+	var just := use_cause and hr.has_cause(e)
 	var cost := float(hr.rescission_estimate(e, just)["total"])
 	money -= cost
 	report["custos"] = float(report["custos"]) + cost
 	report["saidas"].append("%s (demitido%s)" % [e.nome, ", justa causa" if just else ""])
 	if with_feed:
 		_feed("%s foi demitido(a). Rescisão: R$ %s." % [e.apelido, _money(cost)], "ruim", e.id)
+	rumors.start("demissao", e.id, {"forca": 0.9, "sabem": perception.gather(layout, staff, e.pos, e.id).keys()})
 	_leave_staff(e, "demitido")
 	hr.dismissed.emit(e.id, cost)
 
@@ -2386,6 +2400,8 @@ func choose(index: int) -> String:
 		_settle(ev["processo"], int(index))
 	ai.world.decision(ev, ch)
 	_apply_event_effects(ch.get("efeitos", []), ev["roles"], ev.get("oferta", {}))
+	if ch.has("fazer"):
+		ch.fazer.call()
 	var res := str(ch.get("resultado", ""))
 	_feed("%s %s" % [ev["titulo"] + ":", res if res != "" else ch["texto"]], "evento", ev.get("quem", ""))
 	return res

@@ -714,8 +714,8 @@
     "quem chato aqui",
     "@irritar quem",
     "problema com alguem",
-    "com quem @brigar",
-    "quem @suportar"
+    "quem @suportar",
+    "com quem !voces @brigar aqui"
    ],
    "fonte": "rival"
   },
@@ -881,6 +881,38 @@
     "vontade @largar tudo/emprego"
    ],
    "fonte": "sair"
+  },
+  {
+   "id": "machucado",
+   "p": [
+    "olho roxo",
+    "@acontecer rosto/olho/boca/nariz/cara/labio",
+    "que @ser isso rosto/olho/boca/nariz/cara/labio",
+    "@machucar",
+    "quem @bater voce/te",
+    "rosto/olho/nariz/labio/boca inchado/machucado/roxo/sangrando/inchada/machucada",
+    "@apanhar"
+   ],
+   "fonte": "ferido"
+  },
+  {
+   "id": "sua_briga",
+   "p": [
+    "@brigar com quem",
+    "quem @brigar voce/com",
+    "por que voces/voce @brigar",
+    "voce @brigar",
+    "@acontecer entre voces/voce",
+    "quem @comecar",
+    "que @acontecer briga",
+    "sua briga/discussao",
+    "@discutir com quem",
+    "voces @acertar/@entender/@resolver",
+    "@acertar voces",
+    "se acertaram/entenderam/resolveram/falaram",
+    "@fazer pazes"
+   ],
+   "fonte": "briga"
   }
  ],
  "chefe": [
@@ -967,6 +999,18 @@
     "Você é a pessoa que assina meu ponto. Impossível esquecer.",
     "{nome_chefe}, né? Tá na porta da sala."
    ]
+  },
+  {
+   "id": "fama",
+   "p": [
+    "@falar de mim",
+    "@falar mal de mim",
+    "@pensar de mim pessoal/equipe/todos/galera/eles",
+    "@achar de mim pessoal/equipe/todos/galera/eles",
+    "minha fama",
+    "fofoca/boato sobre/de mim"
+   ],
+   "fonte": "fama"
   }
  ],
  "colega": [
@@ -1082,6 +1126,21 @@
    "r": [
     "Acho que {alvo} tem uns {alvo_idade}. Mas não pergunta na frente dos outros."
    ]
+  },
+  {
+   "id": "boato",
+   "p": [
+    "que @saber",
+    "@saber algo/alguma/coisa",
+    "fofoca/babado/boato/boatos/fofocas",
+    "@aprontar",
+    "@contar sobre/de",
+    "@fazer errado",
+    "que @falar de",
+    "@haver errado",
+    "suspeito/suspeita/estranho/estranha"
+   ],
+   "fonte": "fofoca"
   }
  ],
  "empresa": [
@@ -1151,12 +1210,28 @@
    "id": "fofoca",
    "p": [
     "@saber alguma fofoca",
-    "fofoca",
-    "fofocas",
+    "fofoca/fofocas/babado/babados/boato/boatos",
     "@falar de quem",
-    "que @estar falando"
+    "que @estar falando",
+    "que andam/povo/pessoal/galera falando/fala/falam/comentando/comenta",
+    "@contar babado/fofoca/novidade",
+    "quem @aprontar",
+    "@saber de alguma coisa"
    ],
-   "fonte": "rolando"
+   "fonte": "fofoca"
+  },
+  {
+   "id": "brigas",
+   "p": [
+    "quem @brigar",
+    "quem briga/brigou/brigaram",
+    "@acontecer briga",
+    "que @ser aquela briga",
+    "quem @bater em quem",
+    "briga/brigas aqui/empresa/ontem/hoje",
+    "@brigar aqui/ontem/hoje"
+   ],
+   "fonte": "briga_andar"
   },
   {
    "id": "horas",

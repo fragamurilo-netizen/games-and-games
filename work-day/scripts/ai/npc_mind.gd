@@ -17,6 +17,9 @@ static func remember(e: Employee, day: int, minute: float, kind: String, valence
 	e.mente["episodios"] = eps
 
 
+const PEER := ["briga"]      # aconteceu entre colegas: azeda o dia, mas não é culpa da chefia
+
+
 static func episodes(e: Employee) -> Array:
 	return e.mente.get("episodios", [])
 
@@ -36,6 +39,9 @@ static func posture(e: Employee, day: int) -> Dictionary:
 	var last_pos := ""
 	for ep: Dictionary in episodes(e):
 		var w := float(ep["forca"]) * decay(e, ep, day) * (1.5 if ep["publico"] and float(ep["val"]) < 0.0 else 1.0)
+		if str(ep["tipo"]) in PEER:
+			neg += maxf(0.0, -float(ep["val"])) * w * 0.2
+			continue
 		if float(ep["val"]) < 0.0:
 			neg += -float(ep["val"]) * w
 			if last_neg == "":
