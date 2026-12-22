@@ -6,6 +6,7 @@ extends RefCounted
 ## Roda numa thread: só lê WorldData/Vegetation e devolve arrays; a cena é montada depois.
 
 const ARCHITECTURE := preload("res://scripts/world/costa_verde/cities/architecture.gd")
+const LUGARES := preload("res://scripts/world/costa_verde/lugares_render.gd")
 const CELL := 250.0
 const FH := 3.0
 
@@ -167,7 +168,7 @@ func _run() -> void:
 		_doors.append(Vector2(float(b["x"]) + fr.x, float(b["z"]) + fr.z))
 	for a: Dictionary in data.areas_in_cell(cx, cz):
 		var tipo := String(a["tipo"])
-		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio":
+		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio" or LUGARES.OCUPA.has(tipo):
 			_occ_rect(a["x"], a["z"], float(a["w"]) + 1.0, float(a["d"]) + 1.0, a["rot"])
 		if int(floor(float(a["x"]) / CELL)) == cx and int(floor(float(a["z"]) / CELL)) == cz:
 			_area(a)
@@ -428,6 +429,8 @@ func _road(rd: Dictionary, mine: bool) -> void:
 	var profiled := cls in WorldData.PROFILED
 	var city := cls == WorldData.RUA or cls == WorldData.AVENIDA
 	var sw: float = WorldData.SIDEWALK[cls]
+	if cls == WorldData.PISTA_AVIAO:
+		LUGARES.pista(self, rd, pts, fl)
 	# ocupação (plantas não nascem no leito)
 	# As pontas de algumas vias ficam muito longe da célula. Manter também
 	# uma casa extra da grade, pois int() trunca valores negativos para zero.
@@ -2850,6 +2853,8 @@ func _fence(a: Vector3, b: Vector3, height: float, thick: float, col: Color, sty
 
 
 func _area(a: Dictionary) -> void:
+	if LUGARES.area(self, a):
+		return
 	var tipo := String(a["tipo"])
 	var x: float = a["x"]
 	var z: float = a["z"]

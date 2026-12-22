@@ -35,6 +35,7 @@ from geo import Grid, km, catmull, resample, fractal, meander, FieldAcc  # noqa:
 from noise import Noise, smoothstep  # noqa: E402
 import maprender  # noqa: E402
 import ligar_pontas  # noqa: E402
+import lugares  # noqa: E402
 import gps  # noqa: E402
 import revestimentos  # noqa: E402
 
@@ -1362,6 +1363,13 @@ def main():
     def levels_fn(pts):
         return np.maximum(g.nearest(wl_grid, pts[:, 0], pts[:, 1]), -1e8)
 
+    # lugares grandes feitos à mão (autódromo, aeroporto, zoológico, campings): chão nivelado
+    lug = lugares.load(src)
+    h = lugares.flatten(g, h, lug, water_any)
+    plan.lugares = lug
+    if lug:
+        log("lugares: " + ", ".join("%s (%.0f m)" % (a["nome"], a["nivel"]) for a in lug))
+
     # rodovias, ferrovia, pistas de pouso
     highways = []
     for r in src["rodovias"]:
@@ -1375,6 +1383,8 @@ def main():
                 a, b = km([e["de"]])[0], km([e["ate"]])[0]
                 highways.append({"nome": e["nome"], "cls": "pista_aviao", "pts": resample(np.array([a, b]), 25.0), "largura": e["largura"]})
     highways += build_links(src, g, h, info, plan, water_any, highways, rng)
+    for a in lug:
+        highways += lugares.roads(a)
     block = (water_any | plan.city_mask.astype(bool) | (info["wpa"] > 0.3)).astype(np.uint8)
     vic = gen_vicinais(src, g, h, info, block, rng, nz, [r for r in highways if r["cls"] in ("rodovia", "rodovia_dupla", "estrada_terra")])
     if src.get("recorte"):
@@ -1433,6 +1443,16 @@ def main():
     plan.h = h
     farms = plan.build_farms(vic)
     buildings += farms
+    # lugares fora das cidades (campings na serra e na orla)
+    for a in lug:
+        if a.get("feito"):
+            continue
+        a["dist"] = 0
+        lugares.settle(g, h, a, streets, buildings, water_any, others=[o for o in lug if o is not a])
+        bs, ars = lugares.contents(a, cityplan.K, cityplan.FL_GLASS)
+        hit = lugares.blocked(g, [a], np.array([[b["x"], b["z"]] for b in buildings]).reshape(-1, 2), 10.0) if buildings else []
+        buildings = [b for b, k in zip(buildings, hit) if not k] + bs
+        plan.areas.extend(ars)
     log("ruas: %d, prédios: %d (sítios %d)" % (len(streets), len(buildings), len(farms)))
     from collections import Counter
     cnt = Counter(cityplan.KIND_NAMES[b["kind"]] for b in buildings)
@@ -1457,6 +1477,7 @@ def main():
         win = h[r0:r1, c0:c1]
         level = float((win * m).sum() / m.sum())
         h[r0:r1, c0:c1] = np.where(water_any[r0:r1, c0:c1], win, win * (1 - m) + level * m)
+    h = lugares.flatten(g, h, lug, water_any, again=True)
     h, n_mouth = fix_tunnel_mouths(g, h, profiled)
     if n_mouth:
         log("bocas de túnel: %d pontos rasos viraram corte aberto" % n_mouth)
@@ -1472,6 +1493,12 @@ def main():
                          "districts": [{"nome": d["nome"], "c": d["c"], "estilo": d["estilo"]} for d in plan.districts]}, f)
     urban, parks = plan.urban_masks(streets, buildings)
     biome, flags = build_biomes(src, g, nz, h, info, river_acc, water_lr, urban, parks, corridor, rng, plan=plan, creek_acc=creek_acc)
+    # dentro dos lugares grandes o chão é gramado aberto (sem eucaliptal nem mata em cima da pista)
+    for a in lug:
+        if a["tipo"] == "camping":
+            continue
+        m = lugares.reserve_mask(g, [a], 12.0) & (biome != OCEANO) & (biome != LEITO)
+        biome[m] = PARQUE if a["tipo"] == "zoologico" else PASTO
     log("biomas")
     beaches = build_beaches(g, h, info, biome, plan, rng)
     log("praias: %d (%.1f km de areia, %d urbanas)" % (len(beaches), sum(len(b["pts"]) for b in beaches) * BEACH_STEP / 1000.0,
@@ -1591,8 +1618,9 @@ def main():
         "marcos": [{"nome": m["nome"], "c": [m["c"][0] * 1000, m["c"][1] * 1000], "tipo": m.get("tipo", "")} for m in src["marcos"]],
         "balsas": [{"nome": b["nome"], "de": [b["de"][0] * 1000, b["de"][1] * 1000], "ate": [b["ate"][0] * 1000, b["ate"][1] * 1000]} for b in src["balsas"]],
         "rodovias": [{"id": r.get("id", ""), "nome": r["nome"], "cls": r["cls"], "c": [round(float(v), 1) for v in r["pts"][len(r["pts"]) // 2]]} for r in highways],
-        "areas": [{"tipo": a["tipo"], "c": [round(a["x"], 1), round(a["z"], 1)], "w": round(a["w"], 1), "d": round(a["d"], 1),
-                   "rot": round(a["rot"], 3), "bairro": a["dist"]} for a in plan.areas],
+        "areas": [dict({"tipo": a["tipo"], "c": [round(a["x"], 1), round(a["z"], 1)], "w": round(a["w"], 1), "d": round(a["d"], 1),
+                        "rot": round(a["rot"], 3), "bairro": a["dist"]},
+                       **{k: a[k] for k in ("nome", "predios", "especie", "lago", "coberta") if k in a}) for a in plan.areas],
         "praias": beaches,
         "contagem": {"predios": len(buildings), "vias": len(chunks)},
     }

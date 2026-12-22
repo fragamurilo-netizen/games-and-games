@@ -645,9 +645,40 @@ Segunda etapa (22/12, mesma branch, PR 255):
   O fio dos prédios (PR 266) faz o aeroporto por dentro a partir de um prédio "terminal" (17) com
   ~320x60 m e 3 andares.
 
-Falta (em ordem): lugares grandes dentro do recorte (autódromo, aeroporto, zoológico, campings);
-bairros com cara própria; orla e praias; campo com fazendas e cidadezinhas; trilhas, cachoeiras,
-rios e lagos; viadutos em cruzamentos de avenida. Sem pesar mais (o Murilo reclamou de peso).
+Terceira etapa (22/12, mesma branch, PR 255): lugares grandes e cidade com lógica de cidade real.
+- Fonte: lista `lugares` em `costa_verde.json` (tipo, nome, rua, centro em km, w/d em km, rot).
+  Código do gerador em `tools/world/lugares.py`: `flatten` (aplaina, duas passadas: antes das vias
+  e no fim do bake), `roads` (pistas), `contents` (prédios e áreas), `settle` (lugar fora da cidade
+  procura chão plano num raio de 1,5 km, longe de vias e dos outros lugares). Dentro da cidade quem
+  monta é `cityplan._lugares` (reserva o retângulo, avenida em volta com o nome de `rua`).
+- Autódromo (Ponta Dourada, centro 5000,-280): traçado de 3,9 km com curvas de raio real
+  (`TRACADO` + `_fillet_loop`), classe PISTA_AVIAO com largura 15 m (hw 7 no jogo), Pista dos Boxes,
+  4 boxes, torre, centro médico, paddock, largada (4950,50), 6 arquibancadas (áreas). Sentido da
+  corrida: +x na reta dos boxes.
+- Aeroporto (oeste, centro -3750,-1300): pista de 45 m ao longo de z, taxiway, pátio com aviões e
+  fingers, terminal tipo 17 de 320x60 m e 3 andares, torre, 4 hangares, estacionamento. A CV-101E
+  agora começa a leste do aeroporto.
+- Zoológico (-1450,-3300): muro, portão, caminhos, 8 recintos (`especie`, `lago`), bilheteria,
+  veterinária e lanchonete. Campings Recanto da Serra e Pedra do Sol (barracas, mesas, fogueiras).
+- No jogo: `scripts/world/costa_verde/lugares_render.gd` desenha as áreas desses tipos e a pista
+  (zebras, caixa de brita, guard-rail com colisão, pintura de pista de pouso). `world_cell._area`
+  chama `LUGARES.area()` primeiro; `_road` chama `LUGARES.pista()` na classe PISTA_AVIAO.
+- Contrato com o fio dos prédios: área grande com `nome` e lista `predios` [{uso, c}]. Arquibancada
+  é área, não prédio.
+- Cidade real (pedido do Murilo, 22/12): `cityplan._arterials` liga os centros de bairro com
+  avenidas (árvore mínima da triangulação + 1/3 dos atalhos; não sobe favela, não cruza água larga
+  nem ladeira). Lote em avenida vira comércio (45%) ou prédio (20%, se o bairro tem prédio).
+  Bairro novo **Centro Empresarial** (`torres`, 550,-720, no fim da lista para não mudar os ids) e
+  campo `centro` da cidade: a altura dos prédios cai com a distância do centro (`cbds`, 1,4 km).
+  Avenida autoral não passa da divisa jogável (`_inner`, 60 m). Perfil de acabamento do bairro novo
+  em `data/world/cidades/porto_aurora.json` (o `revestimentos.py` exige um por bairro).
+- `estradas_test`: os pontos fixos do mapa antigo saíram; agora confere os cruzamentos da própria
+  geração (leito no meio e nenhuma calçada). `drive_test --ids=1,2,3` repete só as vias que falharam.
+- `calendar_events.gd`: índice do bairro é 1-based (dava erro fora da lista com 23 bairros).
+
+Falta (em ordem): bairros com cara própria (mais nuance por estilo); orla e praias; campo com
+fazendas e cidadezinhas; trilhas, cachoeiras, rios e lagos (o bake já planta 353 trilhas e 38
+cachoeiras: conferir nas fotos); viadutos em cruzamentos de avenida. Sem pesar mais.
 
 ### Próximos passos (na ordem)
 

@@ -14,12 +14,16 @@ var _fails := 0
 var _n_roads := 14
 var _verbose := false
 var _only := ""          # --so=patio|fatia|costa
+var _ids: Array[int] = []  # --ids=451,2170: só estas vias da costa (para repetir as que falharam)
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--vias="):
 			_n_roads = int(a.substr(7))
+		elif a.begins_with("--ids="):
+			for t in a.substr(6).split(",", false):
+				_ids.append(int(t))
 		elif a == "--verbose":
 			_verbose = true
 		elif a.begins_with("--so="):
@@ -459,6 +463,10 @@ func _costa_test() -> void:
 			pick.append(rd)
 	while pick.size() < _n_roads + n_b + n_t and not plain.is_empty():
 		pick.append(plain[rng.randi() % plain.size()])
+	if not _ids.is_empty():
+		pick.clear()
+		for id in _ids:
+			pick.append(data.road(id))
 	var v: Vehicle = g.traffic.make_vehicle("sedan")
 	v.set_mode(Vehicle.PLAYER)
 	v.driver_id = -2

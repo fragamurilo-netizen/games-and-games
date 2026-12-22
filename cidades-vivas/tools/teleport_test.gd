@@ -46,8 +46,8 @@ func _run() -> void:
 	var centro := _spot("cidades", "Porto Aurora")
 	var morro := _spot("bairros", "Morro do Farol")
 	var costa := _spot("bairros", "Orla da Aurora")
-	var rural := _spot("cidades", "Buriti Alto")
-	var serra := _spot("cidades", "Serra Azul")
+	var rural := _spot("cidades", "Capim-Santo")
+	var serra := _spot("cidades", "Porto Aurora")
 	await _from_inside(centro)
 	await _from_vehicle(morro)
 	await _go("costa", costa, 180.0)
@@ -83,10 +83,10 @@ func _check_button() -> void:
 	sm.press_teleport()
 	if sm.teleport_armed:
 		_fail("o segundo clique no botão não cancelou o modo")
-	sm.center = _spot("cidades", "Serra Azul")
+	sm.center = _spot("cidades", "Capim-Santo")
 	sm.zoom = 0.08
 	sm._map_click(sm._to_screen(sm.center))
-	if not sm.destination_text().contains("Serra Azul"):
+	if not sm.destination_text().contains("Capim-Santo"):
 		_fail("clique no nome da cidade não marcou o destino: " + sm.destination_text())
 	sm.close()
 	if sm.visible or get_tree().paused:

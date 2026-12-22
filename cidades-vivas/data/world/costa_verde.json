@@ -2241,6 +2241,16 @@
      "classe": "D",
      "estilo": "vila",
      "ang": 5
+    },
+    {
+     "nome": "Centro Empresarial",
+     "estilo": "torres",
+     "classe": "A/B",
+     "c": [
+      0.55,
+      -0.72
+     ],
+     "ang": 8
     }
    ],
    "avenidas": [
@@ -2382,6 +2392,10 @@
       ]
      ]
     }
+   ],
+   "centro": [
+    0.55,
+    -0.72
    ]
   },
   {
@@ -4300,19 +4314,15 @@
    "_sobre": "Via elevada sobre Porto Aurora: sai da Rodovia Litorânea no oeste, fura o Morro do Farol em túnel, passa em viaduto sobre o Largo do Rosário e o Centro Velho e desce no porto, onde volta à Rodovia Litorânea. As ruas continuam por baixo.",
    "pontos": [
     [
-     -3.8,
-     0.2
+     -2.52,
+     -0.05
     ],
     [
-     -3.95,
-     -0.45
+     -2.5,
+     -0.55
     ],
     [
-     -3.3,
-     -0.95
-    ],
-    [
-     -2.45,
+     -2.42,
      -1.0
     ],
     [
@@ -4540,6 +4550,69 @@
     12.6,
     -6.9
    ]
+  }
+ ],
+ "lugares": [
+  {
+   "tipo": "autodromo",
+   "nome": "Autódromo Internacional de Porto Aurora",
+   "rua": "Av. do Autódromo",
+   "c": [
+    5.0,
+    -0.28
+   ],
+   "w": 1.4,
+   "d": 0.95,
+   "rot": 0.0,
+   "_sobre": "pista de 3,9 km (traçado em tools/world/lugares.py), boxes, torre, arquibancadas e paddock"
+  },
+  {
+   "tipo": "aeroporto",
+   "nome": "Aeroporto Comandante Heitor Valadares",
+   "rua": "Av. Comandante Heitor Valadares",
+   "c": [
+    -3.75,
+    -1.3
+   ],
+   "w": 0.75,
+   "d": 2.3,
+   "rot": 0.0,
+   "_sobre": "pista de pouso de 2,16 km no pé da serra, pista de táxi, terminal, torre, hangares e pátio"
+  },
+  {
+   "tipo": "zoologico",
+   "nome": "Parque Zoológico de Porto Aurora",
+   "rua": "Rua do Zoológico",
+   "c": [
+    -1.45,
+    -3.3
+   ],
+   "w": 0.5,
+   "d": 0.4,
+   "rot": 0.0,
+   "_sobre": "oito recintos de fauna brasileira, bilheteria, veterinária e lanchonete"
+  },
+  {
+   "tipo": "camping",
+   "nome": "Camping Recanto da Serra",
+   "c": [
+    -1.2,
+    -5.7
+   ],
+   "w": 0.16,
+   "d": 0.11,
+   "rot": 0.3
+  },
+  {
+   "tipo": "camping",
+   "nome": "Camping Pedra do Sol",
+   "c": [
+    5.75,
+    0.15
+   ],
+   "w": 0.16,
+   "d": 0.11,
+   "rot": 0.0
   }
  ],
  "fronteira": {
