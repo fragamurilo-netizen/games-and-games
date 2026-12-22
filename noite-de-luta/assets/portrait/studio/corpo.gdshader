@@ -24,6 +24,7 @@ uniform vec3 thread = vec3(0.9);
 uniform vec4 finish = vec4(0.0, 0.0, 0.0, 1.0);   // sardas, faixa do cós, listra, luz
 uniform vec2 cloth_level = vec2(0.2);            // claridade média do top e do calção na foto
 uniform vec4 jaw = vec4(0.0);                      // ângulo do maxilar (meia largura, altura), pescoço no topo da foto (centro, meia largura)
+uniform float brim = 0.4;                         // meia largura do corpo onde a pele espelhada começa
 uniform float rise = 0.0;                         // quanto o corpo sobe para o trapézio ficar na altura real
 uniform vec4 shadow = vec4(0.0, 0.05, 0.24, 0.13); // sombra do queixo: centro e raio
 
@@ -78,7 +79,10 @@ void fragment() {
 		// O limite abre na curva do trapézio, sem degrau nos corpos muito largos.
 		float t = max(0.0, p.y + 0.01);
 		float room = jaw.w * 1.03 + 1.3 * t + 13.0 * t * t;
-		hide *= 1.0 - smoothstep(room, room + 0.012 + 0.10 * t, abs(at.x - jaw.z)) * max(filled, 1.0 - smoothstep(0.10, 0.16, p.y)) * max(filled, 1.0 - smoothstep(0.55, 0.75, abs(at.x - jaw.z)));
+		// Na parte espelhada o trapézio desce do pescoço até a largura do próprio corpo.
+		float line = max(0.02, (0.045 - rise) * build.w);
+		room = rise < 0.0 && p.y < line ? min(room, mix(jaw.w * 1.03, max(brim, jaw.w * 1.03), pow(clamp(t / line, 0.0, 1.0), 1.7))) : room;
+		hide *= 1.0 - smoothstep(room, room + 0.012 + (rise < 0.0 ? 0.02 : 0.10) * t, abs(at.x - jaw.z)) * max(filled, 1.0 - smoothstep(0.20, 0.26, p.y)) * max(filled, 1.0 - smoothstep(0.55, 0.75, abs(at.x - jaw.z)));
 	}
 	vec2 px = frame.xy + vec2(at.x * frame.w, at.y) * frame.z;
 	vec2 uv = px / sheet;

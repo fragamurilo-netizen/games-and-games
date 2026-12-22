@@ -109,7 +109,7 @@ static func _proportion(body: Dictionary, b: Dictionary, fem: bool, kg: float, m
 		if a < goal and c >= goal:
 			at = (i - 1 + clampf((goal - a) / maxf(0.001, c - a), 0.0, 1.0)) * 0.02 * scale
 			break
-	body["rise"] = clampf(at - 0.12, -0.11, 0.20)
+	body["rise"] = clampf(at - 0.12, -0.11 if at < 0.0 else 0.0, 0.20)
 	body["neck"] = (lerpf(0.184, 0.197, weight) if fem else lerpf(0.204, 0.226, weight)) + (muscle - 0.55) * 0.02 + rng.randf_range(-0.007, 0.007)
 
 
@@ -252,6 +252,7 @@ static func material(body: Dictionary, view: Rect2, neck: float, look: Dictionar
 		var jaw: Vector2 = look.jaw / scale
 		var off := ((float(b.pescoco[0]) + float(b.pescoco[1])) * 0.5 - axis) / un * (-1.0 if body.mirror else 1.0)
 		m.set_shader_parameter(&"jaw", Vector4(jaw.x, jaw.y, off, top))
+	m.set_shader_parameter(&"brim", lerpf(float(b.perfil[2]), float(b.perfil[3]), 0.25))
 	m.set_shader_parameter(&"rise", float(body.get("rise", 0.0)) / scale)
 	m.set_shader_parameter(&"drop", Vector2(body.get("slope", 0.0), body.get("arms", 0.0)))
 	m.set_shader_parameter(&"levels", Vector4(shoulder, (float(b.cos) - float(b.queixo[1])) / un, absf(_joint(b, 0).x), _joint(b, 2).y))
