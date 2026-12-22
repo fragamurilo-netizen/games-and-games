@@ -153,7 +153,7 @@ func _cases() -> Dictionary:
 			_b("passa", 0, "chao:costas:0"), {"wait": 2.0},
 		],
 		"fins": _fins(subs_arg),
-		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
+		"quedas": _tds(tds_arg.split(",")),
 		# Queda que não entra: o outro sprawla (no meio e na grade), e o clinch na grade.
 		"sprawl": [_b("queda", 0, "solto", {"td": "duas_pernas", "ok": false}), {"wait": 1.0},
 			_b("queda", 0, "solto", {"td": "single", "ok": false}), {"wait": 1.0},
@@ -236,6 +236,19 @@ func _cases() -> Dictionary:
 			_b("clinch", 0, "clinch::-1:cage"),
 			_b("golpe", 0, "clinch::-1:cage", {"k": "joelhada", "z": "body", "hit": true, "dmg": 0.6}),
 			_b("solta", 0, S),
+		],
+		# Cada pegada do clinch com tempo para ver a briga por dentro: colar, tranca na cintura,
+		# nuca, joelhos, cotovelo e a pressão na grade.
+		"pegadas": [
+			_b("clinch", 0, "clinch"), {"wait": 1.4},
+			_b("clinch", 0, "clinch", {"control": 0, "grip": "cintura", "tie": 0.7}), {"wait": 1.4},
+			_b("golpe", 0, "clinch", {"control": 0, "grip": "cintura", "k": "soco_curto", "z": "head", "hit": true, "dmg": 0.43}), {"wait": 0.6},
+			_b("clinch", 1, "clinch", {"control": 1, "grip": "nuca", "tie": 0.6, "switch": true}), {"wait": 1.2},
+			_b("golpe", 1, "clinch", {"control": 1, "grip": "nuca", "k": "joelhada_curta", "z": "body", "hit": true, "dmg": 0.56}), {"wait": 0.6},
+			_b("golpe", 1, "clinch", {"control": 1, "grip": "nuca", "k": "cotovelada", "z": "head", "hit": true, "dmg": 0.6}), {"wait": 0.6},
+			_b("clinch", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "tie": 0.8}), {"wait": 1.6},
+			_b("golpe", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "k": "joelhada_coxa", "z": "leg", "hit": true, "dmg": 0.3}), {"wait": 0.8},
+			_b("solta", 0, S), {"wait": 0.6},
 		],
 		"chao": [
 			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}),
@@ -357,6 +370,7 @@ func _cases() -> Dictionary:
 
 
 var subs_arg := "mata_leao:t:costas"
+var tds_arg := "duas_pernas,single,suplex,quadril,uchi_mata,seoi,trip,puxar_guarda"
 
 
 ## Finalizações: "sub:t|b:posição[:fim|solta|sprawl]", separadas por vírgula. Cada uma parte da
@@ -517,6 +531,8 @@ func _initialize() -> void:
 			ptypes = Array(a.substr(8).split(","))
 		elif a.begins_with("--only="):
 			only = a.substr(7)
+		elif a.begins_with("--tds="):
+			tds_arg = a.substr(6)
 		elif a.begins_with("--subs="):
 			subs_arg = a.substr(7)
 		elif a == "--fem":
