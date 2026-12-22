@@ -11,7 +11,7 @@ extends Node
 
 const TICK := 0.1
 const POOL_REUSE := 10           ## com tantos livres de fora, reaproveita em vez de criar
-const UNIFORMED := ["policial", "socorrista", "bombeiro", "gari", "vigilante", "motorista_onibus", "cobrador", "taxista", "motorista_caminhao", "marinheiro"]
+const UNIFORMED := ["policial", "socorrista", "bombeiro", "gari", "vigilante", "motorista_onibus", "cobrador", "taxista", "motorista_caminhao", "marinheiro", "piloto"]
 const PRIVATE_JOBS := ["trabalho_fora", "trabalho_fora", "trabalho_fora", "", "caminhoneiro", "entregador", "motorista_particular"]
 
 var sim: SimWorld

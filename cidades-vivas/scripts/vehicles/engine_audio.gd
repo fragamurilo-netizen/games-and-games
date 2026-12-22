@@ -97,7 +97,7 @@ func _process(delta: float) -> void:
 	var ear: Vector3 = game.player.global_position
 	for vc in _others:
 		var amp := 0.0
-		if is_instance_valid(vc.car) and vc.car.mode == Vehicle.AI:
+		if is_instance_valid(vc.car) and (vc.car.mode == Vehicle.AI or vc.car.mode == Vehicle.RACE):
 			var pt := vc.car.power
 			pt.follow(vc.car.speed, 0.25 if vc.car.braking else 0.6, delta)
 			amp = 0.24 * pow(clampf(1.0 - vc.car.global_position.distance_to(ear) / HEAR, 0.0, 1.0), 1.6)
@@ -111,6 +111,8 @@ func _pick(mine: Vehicle) -> void:
 	var flows: Array = [game.traffic.cars if game.get("traffic") else []]
 	if game.get("region_traffic"):
 		flows.append(game.region_traffic.cars)
+	if game.get("race"):
+		flows.append(game.race.cars)
 	for list: Array in flows:
 		for c: Variant in list:
 			if not is_instance_valid(c.v) or c.v == mine:

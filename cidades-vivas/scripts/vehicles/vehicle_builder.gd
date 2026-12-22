@@ -163,6 +163,8 @@ static func build(def: Dictionary, color: Color, extra := {}) -> Parts:
 			_truck(p, b, def, color, L, W, H)
 		"moto":
 			MotoBuilder.build(p, b, def, color)
+		"formula":
+			FormulaBuilder.build(p, b, color, extra)
 		"bicicleta":
 			_bike(p, b, color, L, String(def.get("estilo", "")))
 		"skate":

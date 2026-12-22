@@ -21,6 +21,8 @@ var gearbox := "manual"           ## manual, automatico ou direto
 var drive := "dianteira"          ## dianteira, traseira ou integral
 var front_weight := 0.58          ## parte do peso no eixo da frente
 var tire := 1.0                   ## aderência do pneu em relação ao de passeio
+var rear_tire := 1.0              ## aderência de trás em relação à da frente (pneu traseiro mais largo)
+var downforce := 0.0              ## aderência que o ar soma na velocidade máxima, em fração do pneu parado
 var suspension := 1.0             ## firmeza: macia abaixo de 1, esportiva acima
 var abs_brakes := true
 var stability := 0.6              ## controle de estabilidade e tração (0 = carro antigo, sem ajuda)
@@ -65,6 +67,8 @@ func setup(def: Dictionary, mass: float) -> void:
 	drive = String(s.get("tracao", drive))
 	front_weight = float(s.get("peso_frente", front_weight))
 	tire = float(s.get("pneu", tire))
+	rear_tire = float(s.get("pneu_tras", 1.0))
+	downforce = float(s.get("pressao", 0.0))
 	suspension = float(s.get("suspensao", suspension))
 	abs_brakes = bool(s.get("abs", abs_brakes))
 	stability = float(s.get("estabilidade", stability))
@@ -102,6 +106,12 @@ func _force(g: int, speed: float) -> float:
 ## Resistência do ar e dos pneus (m/s²).
 func resistance(speed: float) -> float:
 	return 0.12 + _drag * speed * speed
+
+
+## Quanto as asas multiplicam a aderência a `speed` m/s (cresce com o quadrado da velocidade).
+func wing(speed: float) -> float:
+	var x := minf(absf(speed) / _vmax, 1.0)
+	return 1.0 + downforce * x * x
 
 
 ## Freio-motor com o pé fora do acelerador (m/s²): mais forte em marcha curta e giro alto.

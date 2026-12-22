@@ -16,6 +16,7 @@
   "minivan": {"suspensao": 0.86}
  },
  "modelos": {
+  "formula": {"cv": 900, "cilindros": 6, "giro_max": 12000, "marchas": 8, "cambio": "automatico", "primeira": 0.27, "tracao": "traseira", "peso_frente": 0.45, "suspensao": 3.4, "pneu": 1.72, "pneu_tras": 1.14, "pressao": 1.25, "estabilidade": 0.85, "abs": true},
   "conversivel": {"cv": 231, "cambio": "automatico", "marchas": 7, "tracao": "traseira", "peso_frente": 0.51, "suspensao": 1.2, "pneu": 1.08, "estabilidade": 0.8},
   "cupe_v8": {"cv": 330, "cilindros": 8, "giro_max": 5600, "marchas": 4, "tracao": "traseira", "peso_frente": 0.57, "suspensao": 0.85, "pneu": 0.92, "abs": false, "estabilidade": 0.0},
   "hatch_corisco": {"cv": 300, "giro_max": 7000, "marchas": 6, "tracao": "integral", "peso_frente": 0.59, "suspensao": 1.6, "pneu": 1.17, "estabilidade": 0.6},

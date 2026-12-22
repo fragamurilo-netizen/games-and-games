@@ -93,6 +93,8 @@ func _run() -> void:
 					a2.update(0.5)
 			elif st.has("ceiling"):
 				anim.sit_in_car(st)
+				if st.get("capacete", false):
+					RiderHelmet.put_on(driver, 2)
 			else:
 				anim.seat_h = float(st.get("h", 0.45))
 				anim.set_pose(String(st.get("pose", "sentado")), 0.0)

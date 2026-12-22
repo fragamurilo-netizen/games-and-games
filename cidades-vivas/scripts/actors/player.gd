@@ -272,6 +272,8 @@ func _ride_body() -> void:
 	body.global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
 	if st.has("ceiling"):
 		anim.wheel_turn = v.steering_angle() if v.parts.steering else 0.0
+		if st.get("capacete", false):
+			RiderHelmet.put_on(body, 0, false, "#e9eaea")
 		anim.sit_in_car(st)
 		return
 	if st.has("moto"):
@@ -461,6 +463,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 			game.college.interact()
 			get_viewport().set_input_as_handled()
 			return
+	if ev.is_action_pressed("interagir") and game and mode == FOOT and game.get("race") and game.race.prompt() != "":
+		game.race.interact()
+		get_viewport().set_input_as_handled()
+		return
 	if ev.is_action_pressed("interagir") and game and mode == FOOT and game.get("dealers") and game.dealers.prompt() != "":
 		game.dealers.interact()
 		get_viewport().set_input_as_handled()
@@ -1307,6 +1313,10 @@ func _find_interaction() -> Array:
 		var task: String = game.careers.prompt()
 		if task != "":
 			return [task, game.careers.interact]
+	if game.get("race"):
+		var grid: String = game.race.prompt()
+		if grid != "":
+			return [grid, game.race.interact]
 	if game.get("dealers"):
 		var offer: String = game.dealers.prompt()
 		if offer != "":
@@ -1785,7 +1795,7 @@ func _try_enter_vehicle() -> void:
 		game.hud.toast("Cadeado cortado. Você levou a %s." % String(v.def.get("nome", "bicicleta")).to_lower() if v.def.get("classe", "") == "bicicleta" else "Você pegou o skate de alguém.", "crime")
 		v.locked = false
 	var taxi: bool = v.is_taxi and v.mode == Vehicle.AI and _cab_desk(v) != null
-	if v.def.get("classe") == "carro" and not v.parts.seats.is_empty():
+	if v.def.get("classe") == "carro" and not v.def.get("cockpit", false) and not v.parts.seats.is_empty():
 		if v.mode == Vehicle.AI and (v.to_local(global_position).x > 0.0) == taxi:
 			game.hud.toast("Entre pelo lado do passageiro." if taxi else "Vá até a porta do motorista.", "info")
 			return
@@ -1846,7 +1856,7 @@ func _exit_vehicle(force := false) -> void:
 			var safe := _car_exit(vehicle)
 			if safe.is_finite():
 				out = safe
-				if not force and not vehicle.parts.seats.is_empty():
+				if not force and not vehicle.def.get("cockpit", false) and not vehicle.parts.seats.is_empty():
 					_start_access(vehicle, out, false)
 					return
 			elif not force:

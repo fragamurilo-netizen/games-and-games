@@ -406,6 +406,8 @@ func _ride_tick(delta: float) -> void:
 	_last_pos = global_position
 	if st.has("ceiling"):
 		anim.wheel_turn = v.steering_angle() if v.parts.steering else 0.0
+		if st.get("capacete", false):
+			RiderHelmet.put_on(body, p.id, false, String(p.get_meta("capacete", "")))
 		anim.sit_in_car(st)
 		anim.update(delta)
 		return

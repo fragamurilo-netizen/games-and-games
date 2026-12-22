@@ -666,6 +666,18 @@ func roads_in_cell(cx: int, cz: int) -> Array:
 	return out
 
 
+## Ids de todas as vias com este nome.
+func roads_named(nm: String) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var at := road_names.find(nm)
+	if at < 0:
+		return out
+	for id in _vias_offs.size():
+		if _vias.decode_u16(_vias_body + _vias_offs[id] + 2) == at:
+			out.append(id)
+	return out
+
+
 func road(id: int) -> Dictionary:
 	var p := _vias_body + _vias_offs[id]
 	var cls := _vias.decode_u8(p)

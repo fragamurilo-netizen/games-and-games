@@ -32,6 +32,7 @@ var daily: Node
 var director: Node3D
 var household: Node
 var dealers: Dealerships          ## concessionárias do mapa
+var race: RaceDay                 ## corridas no autódromo
 var npcs: NpcManager
 var crime: CrimeSystem
 var fx: Fx
@@ -335,6 +336,10 @@ func _build() -> void:
 		dealers.name = "Concessionarias"
 		add_child(dealers)
 		dealers.setup(self)
+		race = RaceDay.new()
+		race.name = "Corridas"
+		add_child(race)
+		race.setup(self)
 	consequences = preload("res://scripts/life/consequences.gd").new()
 	consequences.name = "Consequencias"
 	add_child(consequences)

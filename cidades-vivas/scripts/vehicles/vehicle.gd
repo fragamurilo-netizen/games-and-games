@@ -7,7 +7,7 @@ extends CharacterBody3D
 ##            derrapagem lateral, batidas que tiram velocidade e lataria).
 ## Frente = +Z. Lanchas só andam onde é água.
 
-enum { PARKED, AI, PLAYER }
+enum { PARKED, AI, PLAYER, RACE }     ## RACE: adversário de corrida, dirigido com a física completa
 
 const LAYER_VEHICLE := 4
 const LAYER_TRAFFIC := 32
@@ -287,7 +287,7 @@ func set_mode(m: int) -> void:
 		collision_mask = 0
 	else:
 		collision_layer = LAYER_VEHICLE
-		collision_mask = 1 | LAYER_VEHICLE | LAYER_TRAFFIC | 2 if m == PLAYER else 0
+		collision_mask = 1 | LAYER_VEHICLE | LAYER_TRAFFIC | 2 if m == PLAYER or m == RACE else 0
 
 
 ## Moto parada sem ninguém: descanso no chão, corpo deitado para a esquerda e guidão virado.
@@ -678,7 +678,8 @@ func _turn_wheel(steer_in: float, lock: float, vmax: float, handbrake: bool, boa
 	var cap := chassis.steer_limit(absf(speed)) / maxf(lock, 0.2)
 	var drift := chassis.drift_angle(speed)
 	var target := steer_in * cap
-	if absf(drift) > 0.06 and not air_borne():
+	# carro com asa anda normalmente com mais deriva; o adversário corrige sozinho o volante
+	if mode != RACE and absf(drift) > 0.06 + 0.04 * power.downforce and not air_borne():
 		if steer_in * drift > 0.0:
 			target = steer_in * minf(cap + absf(drift), 0.7)
 		target += drift * (0.3 if handbrake else 0.35 + 0.3 * power.stability)
@@ -798,7 +799,7 @@ func _hit_person(nb: NpcBody, nh: Vector3, u: float, v: Vector3, at: Vector3) ->
 
 ## Velocidade atual, seja quem for que move o veículo.
 func moving_velocity() -> Vector3:
-	if mode == PLAYER:
+	if mode == PLAYER or mode == RACE:
 		return velocity
 	if mode == AI:
 		return global_transform.basis.z * speed
@@ -812,7 +813,7 @@ func knock(dv: Vector3, at: Vector3, by: Object) -> void:
 		return
 	dv.y = 0.0
 	var amount := dv.length()
-	if mode == PLAYER:
+	if mode == PLAYER or mode == RACE:
 		var fwd := global_transform.basis.z
 		velocity += dv
 		speed += dv.dot(fwd)

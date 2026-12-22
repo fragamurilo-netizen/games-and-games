@@ -76,7 +76,7 @@ func setup(vehicle: Vehicle) -> void:
 		a = maxf(zf, 0.1)
 		b = maxf(-zr, 0.1)
 	track = maxf(v.width - 0.26, 0.3)
-	cg_h = float(v.def.get("alt", 1.45)) * 0.38
+	cg_h = float(v.def.get("centro_massa", float(v.def.get("alt", 1.45)) * 0.38))
 	power = v.power
 	cg_f = (a + b) * (1.0 - power.front_weight)
 	cg_r = (a + b) * power.front_weight
@@ -186,7 +186,7 @@ func sample(delta: float) -> void:
 	# Usa o mesmo reservatório das poças do shader. A poça drena após a chuva.
 	var water := Weather.current.puddles if Weather.current else 0.0
 	var lift := smoothstep(14.0, 33.0, absf(v.speed)) * water * _paved
-	grip = _surface_grip * (1.0 - 0.35 * lift)
+	grip = _surface_grip * (1.0 - 0.35 * lift) * power.wing(v.speed)
 
 
 ## Limita o quanto a velocidade pode mudar neste quadro pelo atrito do chão (tração e
@@ -232,7 +232,8 @@ func lateral(speed: float, steer: float, accel: float, handbrake: bool, delta: f
 	var lr := cg_r
 	var inertia := m * (lf * lf + lr * lr) * 0.55
 	var weight := m * G * cos(ground_pitch)
-	var transfer := accel + G * sin(ground_pitch)
+	# o ar aperta os dois eixos por igual: quanto mais asa, menor a parte que a freada transfere
+	var transfer := (accel + G * sin(ground_pitch)) / power.wing(vx)
 	var nf := clampf(weight * lr / L - m * transfer * cg_h / L, weight * 0.15, weight * 0.85)
 	var nr := weight - nf
 	# Elipse de atrito. A frenagem deixa uma pequena reserva para o volante.
@@ -250,6 +251,7 @@ func lateral(speed: float, steer: float, accel: float, handbrake: bool, delta: f
 	var floor_k := 0.09 if power.abs_brakes or drive >= 0 else 0.02
 	var mu_f := mu * (1.0 if handbrake else sqrt(maxf(floor_k, 1.0 - df * df)))
 	var mu_r := mu * (0.42 if handbrake else sqrt(maxf(floor_k, 1.0 - dr * dr)))
+	mu_r *= power.rear_tire
 	var cs := cos(steer)
 	var sn := sin(steer)
 	var h := delta / SUBSTEPS
