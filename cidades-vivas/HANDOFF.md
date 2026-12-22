@@ -615,9 +615,39 @@ Ele escolheu o recorte A (GTA 5 ~80 km²): Porto Aurora, Capim-Santo, orla e ser
 - `dunas.py` aceitava só grade de 20 m; agora qualquer `res`.
 - Assado: ~2 min, 83 mil prédios (Porto Aurora + Capim-Santo), 3.075 ruas, 16 praias.
   `--tool=check` e `--tool=region_test` passam.
-Falta (em ordem): impedir o jogador de sair da divisa no jogo; tirar estradas vicinais e
-ligações na margem; subir o detalhe dentro do recorte (marcos únicos, centro com torres,
-orla, porto, morros com favela, serra com mirantes e trilhas); `drive_test` no mapa novo.
+
+Segunda etapa (22/12, mesma branch, PR 255):
+- Divisa no jogo: `mundo.json` meta `divisa` (polilinha a cada 40 m) e `world_cell._border_wall()`
+  (parede invisível de 900 m). Rodovias cortadas 60 m antes da divisa, nunca dentro de túnel;
+  vicinais só com 90% dentro.
+- **Via Expressa da Aurora** (CV-101E, `elevado: true` no JSON): `road_profile(elevado=True)` põe o
+  tabuleiro 9 m acima do chão (`ELEVADO_VAO`), rampa de 320 m nas pontas, vira túnel onde o perfil
+  corta o morro (Morro do Farol, ~390 m). 7,6 km, 6,5 km elevados. Prédios a menos de hw+6 m do eixo
+  saem (958). O `cityplan` ignora a elevada (rua passa por baixo).
+- Bocas de túnel: `refine_tunnel_mouths()` põe pontos a cada 5 m na boca e o túnel começa onde o
+  morro tem 7 m (`PORTAL_COBERTURA`) em cima; `fix_tunnel_mouths()` depois de todo o mexe-mexe no
+  chão vira corte aberto o que ficou raso. No jogo: rampa de colisão do asfalto até o piso do túnel
+  (o piso ficava 11 cm acima e o carro batia) e `_in_tunnel` sem o círculo em volta das pontas
+  (abria buraco no corte depois da boca).
+- `terrace_lots()`: chão de cada lote num patamar (porta alta na ladeira caiu de 13,5% para 8,1%
+  dos prédios com mais de 2 m). Ponte de rua: rampa sai 0,4 m de dentro do chão.
+- Fatia ligada ao mapa: ruas de `porto_aurora.json` vão até a borda do retângulo da fatia e
+  `cityplan._slice_exits()` puxa uma rua de 160 m para fora em cada saída (mesmo nome);
+  `ligar_pontas` aceita rua (não só avenida) na emenda. As 10 saídas ligam (ver `ligacoes.json`).
+- `gps_test`: pontos do mapa antigo trocados pelas saídas da fatia.
+- Testes verdes em 22/12: check, play_test, gps_test, drive_test (fatia e Costa Verde, 4 túneis
+  e 3 pontes da via expressa). O erro de índice em `calendar_events.gd:31` no log é de outra frente.
+- O Murilo pediu (21/12) autódromo de F1, aeroporto, zoológico, campings, fazendas, cidadezinhas,
+  bairros com cara própria, orla e praias caprichadas, trilhas, cachoeiras, rios e lagos. Uma sessão
+  no PC dele fez autódromo/aeroportos/zoológico/campings no branch local `claude/cv-costa-capricho`
+  (commit 4b24bc35, sem push), mas sobre o mapa inteiro: autódromo e aeroportos ficaram perto de
+  Nova Paulânia e Planalto, fora do recorte. Se esse branch subir, trazer os lugares para dentro.
+  O fio dos prédios (PR 266) faz o aeroporto por dentro a partir de um prédio "terminal" (17) com
+  ~320x60 m e 3 andares.
+
+Falta (em ordem): lugares grandes dentro do recorte (autódromo, aeroporto, zoológico, campings);
+bairros com cara própria; orla e praias; campo com fazendas e cidadezinhas; trilhas, cachoeiras,
+rios e lagos; viadutos em cruzamentos de avenida. Sem pesar mais (o Murilo reclamou de peso).
 
 ### Próximos passos (na ordem)
 

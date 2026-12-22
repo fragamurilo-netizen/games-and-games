@@ -539,6 +539,7 @@ func _drive_road(v: Vehicle, costa: CostaVerde, rd: Dictionary) -> Dictionary:
 		hits[0] += 1
 		if _verbose:
 			print("    batida contra %s em %s" % [o, v.global_position])
+			_dump_near(v)
 	v.crashed.connect(cb)
 	var vt := 16.0 if cls in [WorldData.RODOVIA, WorldData.RODOVIA_DUPLA] else 10.0
 	var seg := 0
@@ -600,3 +601,21 @@ func _drive_road(v: Vehicle, costa: CostaVerde, rd: Dictionary) -> Dictionary:
 			stuck = 0.0
 	v.crashed.disconnect(cb)
 	return {"dist": dist, "len": L, "hits": hits[0], "dmg": 100.0 - v.health, "stuck": stuck > 5.0, "off_y": off_y}
+
+
+## (--verbose) o que tem de colisão em volta do carro na hora da batida
+func _dump_near(v: Vehicle) -> void:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(3.0, 1.6, 6.0)
+	q.shape = sh
+	q.transform = Transform3D(v.global_transform.basis, v.global_position + Vector3(0, 1.0, 0))
+	q.exclude = [v.get_rid()]
+	for r: Dictionary in v.get_world_3d().direct_space_state.intersect_shape(q, 16):
+		var o := r["collider"] as CollisionObject3D
+		if o == null:
+			continue
+		var own := o.shape_find_owner(int(r["shape"]))
+		var s: Shape3D = o.shape_owner_get_shape(own, 0)
+		var gx := o.global_transform * o.shape_owner_get_transform(own)
+		print("      %s %s %s em %s" % [o.name, s.get_class(), (s as BoxShape3D).size if s is BoxShape3D else "", gx.origin])

@@ -377,6 +377,37 @@ class CityPlan:
             for r in runs:
                 if ok[r[0]] and len(r) >= 3:
                     out.append({"pts": pts[r], "cls": "avenida", "nome": av["nome"], "dist": 0, "autoral": True, "bridge": np.where(bridge[r], 2, 0).astype(np.uint8)})
+        if c.get("id") == "porto_aurora":
+            out += self._slice_exits()
+        return out
+
+    def _slice_exits(self):
+        """Continuação das ruas da fatia feita à mão: cada rua dela que chega na borda ganha um
+        trecho reto do lado de fora (mesmo nome, mesma direção), e a malha gerada cresce a partir
+        dele. Sem isso só a avenida da orla e uma rua do norte ligavam a fatia ao resto da cidade
+        e o entorno virava um parque com ruas terminando na beira."""
+        import json
+        from pathlib import Path
+        f = Path(__file__).resolve().parents[2] / "data/cities/porto_aurora.json"
+        if not f.exists():
+            return []
+        city = json.loads(f.read_text())
+        x0, z0, x1, z1 = self.pa_rect
+        out = []
+        for st in city.get("ruas", []):
+            for q, other in ((st["de"], st["ate"]), (st["ate"], st["de"])):
+                d_edge = min(abs(q[0] - x0), abs(q[0] - x1), abs(q[1] - z0), abs(q[1] - z1))
+                if d_edge > 12.0:
+                    continue
+                q = np.array(q, np.float64)
+                aim = q - np.array(other, np.float64)
+                aim /= max(np.linalg.norm(aim), 1e-6)
+                # começa logo fora da folga da fatia e anda 160 m para fora
+                start = q + aim * (d_edge + 6.0)
+                pts = start + np.outer(np.arange(0.0, 161.0, 10.0), aim)
+                big = sum(st.get("faixas", [1, 1])) >= 4
+                out.append({"pts": pts, "cls": "avenida" if big else "rua", "nome": st["nome"], "dist": 0, "autoral": True,
+                            "bridge": np.zeros(len(pts), np.uint8)})
         return out
 
     def _reserve(self, city, occ):
@@ -995,13 +1026,15 @@ class CityPlan:
                 city_streets += self._authored_avenues(city["def"])
             # rodovias que cruzam a cidade também ocupam
             for hw in self.highways:
+                if hw.get("elevado"):
+                    continue          # via elevada: a cidade continua embaixo dela
                 p = hw["pts"]
                 inb = (p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > z0) & (p[:, 1] < z1)
                 if inb.any():
                     occ.mark_line(p[inb], 14.0 if hw["cls"] != "pista_aviao" else hw.get("largura", 50) * 0.5 + 30)
             pre = list(city_streets)
             for hw in self.highways:
-                if hw["cls"] in ("rodovia", "rodovia_dupla", "estrada_terra"):
+                if hw["cls"] in ("rodovia", "rodovia_dupla", "estrada_terra") and not hw.get("elevado"):
                     p = hw["pts"]
                     inb = (p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > z0) & (p[:, 1] < z1)
                     if inb.sum() >= 2:
@@ -1072,7 +1105,7 @@ class CityPlan:
         g = self.g
         out = []
         for hw in self.highways:
-            if hw["cls"] not in ("rodovia", "rodovia_dupla"):
+            if hw["cls"] not in ("rodovia", "rodovia_dupla") or hw.get("elevado"):
                 continue
             p = hw["pts"]
             L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]

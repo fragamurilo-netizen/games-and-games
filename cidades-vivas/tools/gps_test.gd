@@ -52,22 +52,17 @@ func _ready() -> void:
 		if not r.is_empty():
 			_check(GPS._flat(r.line[-1] - end).length() < 5, "Emenda da orla %s" % end)
 			_check(absf(r.left[0] - from.distance_to(end)) < 5, "Desvio na orla")
-	# Os dois lados da quadra precisam ser acessíveis nas duas direções,
-	# mesmo quando a via muda de largura e de nome no cruzamento.
-	for pair in [[Vector3(-10, 5.6, -381.9), Vector3(125, 5.1, -385.4)],
-			[Vector3(10, 7, -293), Vector3(135, 5.8, -301)]]:
-		var west: Vector3 = pair[0]
-		var east: Vector3 = pair[1]
-		for r in [_route(west, east), _route(east, west), _route(west, east, true)]:
+	# As saídas da fatia continuam nas ruas geradas do mapa (recorte A): da rua da fatia até a
+	# rua que segue para fora, o caminho é reto, nas duas direções e a pé.
+	for pair in [[Vector3(235, 0, -45), Vector3(390, 0, -45)],
+			[Vector3(-235, 0, -125), Vector3(-390, 0, -125)],
+			[Vector3(-100, 0, -235), Vector3(-100, 0, -390)],
+			[Vector3(100, 0, -235), Vector3(100, 0, -390)]]:
+		var inner: Vector3 = pair[0]
+		var outer: Vector3 = pair[1]
+		for r in [_route(inner, outer), _route(outer, inner), _route(inner, outer, true)]:
 			if not r.is_empty():
-				_check(absf(r.left[0] - east.distance_to(west)) < 2.5, "Interrupção na transversal de %s" % west)
-	# A Travessa 130 era acessível por uma rede menor. São aproximadamente
-	# 60 m até o primeiro quarteirão da Rua 42, acompanhando a curva.
-	var corner := Vector3(5997.01, 785.38, -14527.04)
-	var street := Vector3(5963.95, 785.05, -14513.04)
-	for r in [_route(corner, street), _route(street, corner), _route(corner, street, true)]:
-		if not r.is_empty():
-			_check(r.left[0] > 40 and r.left[0] < 68, "Curva da Travessa 130")
+				_check(absf(r.left[0] - outer.distance_to(inner)) < 2.5, "Saída da fatia em %s" % inner)
 	var n := Vector3(35, 0, -115)
 	var s := Vector3(35, 0, 20)
 	var up := _route(s, n)
