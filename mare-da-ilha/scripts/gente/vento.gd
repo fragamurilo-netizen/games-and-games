@@ -190,7 +190,7 @@ static func tique() -> void:
 		v["dt"] = 0.0
 		var x := c.sk.global_transform
 		var quadril := x * c.sk.get_bone_pose_position(0)
-		if quadril.distance_to(v["o"]) > 0.6 + 26.0 * dt or x.basis.z.dot((v["b"] as Basis).z) < 0.0:
+		if quadril.distance_to(v["o"]) > 0.6 + 26.0 * dt or x.basis.z.dot((v["b"] as Basis).z) < 0.0 or dt > 0.2:
 			v["novo"] = true            # corte de cena: começa de novo no lugar certo
 		v["o"] = quadril
 		v["b"] = x.basis

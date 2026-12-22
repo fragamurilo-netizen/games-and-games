@@ -8,6 +8,7 @@ var pil: Piloto
 var cam: Camera3D
 var vis := false
 var _volta := 0.0
+var _tique := 0.0
 
 func _ready() -> void:
 	for x in OS.get_cmdline_user_args():
@@ -47,6 +48,10 @@ func _anda(dt: float, piloto := true) -> void:
 			s.carona(Vector3(pil.x_pico(), 0, pil.pico_z())); pil.alvo = null
 	if vis:
 		at.passo(dt)
+		_tique += dt
+		if _tique > 1.0 / 61.0:
+			_tique = 0.0
+			Vento.tique()          # o vento anda junto mesmo sem desenhar o quadro
 
 
 func _vai() -> void:

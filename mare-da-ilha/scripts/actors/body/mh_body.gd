@@ -75,6 +75,7 @@ static var _fisb := PackedInt32Array()
 static var _viz_cartao: Dictionary = {}
 static var _trava := Mutex.new()
 ## Quanto o penteado se segura: [rigidez entre pontos vizinhos, volta ao penteado]. Vale para a ponta.
+const FIO_ESC := {"long01": 3.2, "ponytail01": 1.5}
 const FIOS := {
 	"long01": [0.030, 0.004], "ponytail01": [0.045, 0.006], "braid01": [0.16, 0.008], "tranca_francesa": [0.16, 0.008],
 	"bob01": [0.08, 0.02], "bob02": [0.08, 0.02], "blunt_bob": [0.08, 0.02], "blunt_bob_franja": [0.08, 0.02], "bob_curvo": [0.10, 0.025], "bob_invertido": [0.10, 0.025],
@@ -551,7 +552,9 @@ static func card_material(name: String) -> ShaderMaterial:
 			m.set_shader_parameter("alpha_cut", 0.5)
 			if name in ["braid01", "tranca_francesa", "coque_solto"]:
 				m.set_shader_parameter("fio_k", 0.45)
+			m.set_shader_parameter("fio_esc", FIO_ESC.get(name, 1.0))
 			var soft := ShaderMaterial.new()
+			soft.set_shader_parameter("fio_esc", FIO_ESC.get(name, 1.0))
 			soft.shader = load("res://assets/shaders/character_cards_soft.gdshader")
 			soft.set_shader_parameter("tex", m.get_shader_parameter("tex"))
 			soft.set_shader_parameter("alpha_cut", 0.5)
@@ -696,7 +699,7 @@ static func _borda_do_cartao(P: PackedVector3Array, J: Dictionary, p: Dictionary
 			continue
 		var az := rad_to_deg(atan2(d.x, d.z))
 		var ch := Vector2i(int(floor(az / 6.0)), int(floor(rad_to_deg(asin(clampf(d.y / d.length(), -1.0, 1.0))) / 6.0)))
-		if d.length() - float(pele.get(ch, 0.0)) < 0.010:
+		if d.length() - float(pele.get(ch, 0.0)) < 0.016:
 			var k := clampi(int(absf(az) / 5.0), 0, 23)
 			out[k] = minf(out[k], q.y)
 	return out

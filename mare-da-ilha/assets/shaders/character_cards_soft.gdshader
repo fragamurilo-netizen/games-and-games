@@ -12,6 +12,7 @@ uniform float base_spec = 0.30;
 uniform float aniso = 0.55;
 instance uniform float soak = 0.0;
 uniform float fio_molha = 1.0;
+uniform float fio_esc = 1.0;    // cartões com pouca largura de textura por mecha pedem fios mais juntos
 uniform float fio_k = 1.0;      // 0 onde o fio da textura não corre na vertical (tranças)
 
 uniform sampler2D solto_tex : filter_nearest, repeat_disable, hint_default_black;
@@ -39,12 +40,13 @@ void fragment() {
 	// a textura é cinza normalizado (média 160): a cor vem do personagem
 	vec3 tint = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	// fios: cada um pega a luz num ângulo um pouco diferente, com mechas mais claras de sol
-	float fio = ruido1(tuv.x * 620.0);
-	float mecha = ruido1(tuv.x * 46.0 + 3.7) * 0.6 + ruido1(tuv.x * 110.0) * 0.4;
-	float perto = clamp(1.4 - fwidth(tuv.x) * 620.0, 0.0, 1.0) * fio_k;
+	float fx = tuv.x * fio_esc;
+	float fio = ruido1(fx * 620.0);
+	float mecha = ruido1(fx * 38.0 + 3.7) * 0.40 + ruido1(fx * 97.0) * 0.35 + ruido1(fx * 230.0) * 0.25;
+	float perto = clamp(1.4 - fwidth(fx) * 620.0, 0.0, 1.0) * fio_k;
 	mecha = mix(0.5, mecha, fio_k);
 	tint = mix(vec3(dot(tint, vec3(0.30, 0.59, 0.11))), tint, 0.84);
-	ALBEDO = max(tint, vec3(0.008, 0.006, 0.005)) * mix(vec3(1.0), t.rgb / 0.351, 0.55) * mix(1.0, 0.74 + 0.52 * fio, perto) * (0.80 + 0.40 * mecha);
+	ALBEDO = max(tint, vec3(0.008, 0.006, 0.005)) * mix(vec3(1.0), t.rgb / 0.351, 0.55) * mix(1.0, 0.74 + 0.52 * fio, perto) * mix(0.52, 1.42, smoothstep(0.12, 0.88, mecha));
 	if (t.a >= alpha_cut || t.a < 0.03) {
 		discard;
 	}
@@ -58,7 +60,7 @@ void fragment() {
 	if (dot(strand, strand) > 1e-14) {
 		vec3 tg = normalize(strand - NORMAL * dot(strand, NORMAL));
 		vec3 lado = cross(NORMAL, tg);
-		NORMAL = normalize(NORMAL + lado * ((fio - 0.5) * 0.45 * perto + (mecha - 0.5) * 0.22));
+		NORMAL = normalize(NORMAL + lado * ((fio - 0.5) * 0.45 * perto + (mecha - 0.5) * 0.55));
 		tg = normalize(tg - NORMAL * dot(tg, NORMAL));
 		TANGENT = tg;
 		BINORMAL = normalize(cross(NORMAL, tg));

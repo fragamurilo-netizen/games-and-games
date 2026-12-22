@@ -714,11 +714,11 @@ void fragment() {
 	if (agua_p > 0.01) {
 		float gh = 0.0;
 		for (int gi = 0; gi < 2; gi++) {
-			float esc = gi == 0 ? 95.0 : 210.0;
+			float esc = gi == 0 ? 130.0 : 290.0;
 			vec2 gq = puv * esc + float(gi) * 17.3; vec2 gc = floor(gq); vec2 gf = fract(gq) - 0.5;
 			float gr = hash12(gc + 3.1); vec2 gd = (vec2(hash12(gc + 7.7), hash12(gc + 11.9)) - 0.5) * 0.45;
 			float raio = 0.10 + 0.24 * gr * gr;
-			float tem = step(1.0 - 0.62 * agua_p, hash12(gc + 23.0));
+			float tem = step(1.0 - 0.42 * agua_p, hash12(gc + 23.0));
 			float g1 = smoothstep(raio, 0.0, length((gf - gd) * vec2(1.0, 0.82))) * tem;
 			gh = max(gh, g1 * (gi == 0 ? 1.0 : 0.5) * fd(esc * 6.0, fw));
 		}
@@ -728,7 +728,7 @@ void fragment() {
 		float desce = fract(puv.y * 1.7 - TIME * (0.05 + 0.12 * fr) * sign(1.0) + fr * 9.0);
 		float fio = smoothstep(0.13, 0.03, abs(cam)) * step(0.55, fr) * smoothstep(0.0, 0.05, desce) * smoothstep(0.75, 0.1, desce) * step(0.35, sw);
 		gh = max(gh, fio * 0.7 * fd(300.0, fw));
-		h += gh * 1.15 * agua_p;
+		h += gh * 0.55 * agua_p;
 		rough = mix(rough, mix(0.30, 0.07, gh), agua_p * 0.85);
 		spec = mix(spec, 0.55, agua_p);
 		c *= 1.0 - 0.07 * agua_p;

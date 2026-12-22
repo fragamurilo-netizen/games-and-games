@@ -305,7 +305,9 @@ void fragment() {
 	vec2 suv2 = clamp(suv + desv, 0.001, 0.999);
 	float d1 = textureLod(prof, suv2, 0.0).r;
 	vec4 w1 = INV_PROJECTION_MATRIX * vec4(suv2 * 2.0 - 1.0, d1, 1.0); float zl1 = -w1.z / w1.w;
-	if (zl1 < -VERTEX.z) { suv2 = suv; zl1 = zlin; }
+	// o desvio não pode buscar coisa que está na frente ou acima da água (a prancha escorria na parede)
+	vec3 am = (INV_VIEW_MATRIX * vec4(w1.xyz / w1.w - VERTEX, 0.0)).xyz;
+	if (zl1 < -VERTEX.z || (dot(am, Ng) > -0.24 && dot(am, am) < 16.0)) { suv2 = suv; zl1 = zlin; }
 	float cam_k = dist / max(-VERTEX.z, 0.01);
 	float caminho = max(zl1 + VERTEX.z, 0.0) * cam_k;
 	// espessura do lábio: fino na ponta, cresce para a crista e para a parede
