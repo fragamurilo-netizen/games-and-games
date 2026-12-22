@@ -30,12 +30,11 @@ func _check_framing(f: Dictionary) -> void:
 
 
 func _check_light(f: Dictionary) -> void:
-	var mat: ShaderMaterial = f.surface
-	for key: StringName in [&"fist_a",&"fist_b"]:
-		var point: Vector3 = mat.get_shader_parameter(key)
+	for key: int in [Human3D.B_HAND, Human3D.B_HAND + 1]:
+		var point: Vector3 = f.body.skel.get_bone_pose_position(key)
 		if not point.is_finite() or point.is_zero_approx():
 			errors += 1
-		var grip := str(f.rig.get_instance_id())+key
+		var grip := str(f.rig.get_instance_id())+str(key)
 		if _last.has(grip) and point.distance_to(_last[grip]) > 0.015:
 			_travels += 1
 		_last[grip] = point

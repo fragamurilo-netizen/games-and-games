@@ -1,0 +1,68 @@
+# Origem (a mesma chave "etnia" do elenco) de quem o país sozinho não diz. "=PAÍS etnia" é o padrão do país.
+=USA nor
+=ENG nor
+=FRA eur
+=GER nor
+=NED nor
+=BEL eur
+=SUI nor
+=AUT nor
+=SWE nor
+=CAN nor
+=AUS nor
+=NZL nor
+=RSA nor
+=RUS cau
+=BHR cau
+=POR eur
+=IRL cel
+=DEN nor
+=NOR nor
+=FIN nor
+=SCO cel
+=WAL cel
+=NIR cel
+=ITA med
+=ESP med
+=CUB lat
+=SUR afr
+=ARU mix
+=BRA med
+afr alvin-hines anthony-wint billy-elekana bryan-battle chidi-njokuani chris-curtis christian-edwards corey-anderson dakota-hope damien-anderson damon-blackshear darian-weeks darrius-flowers dedrek-sanders denzel-freeman dilano-taylor dontale-mayes donte-johnson elijah-smith elisha-ellison eric-mcconico impa-kasanganay jacobe-smith jamall-emmers jeremiah-wells kendly-st-louis khaos-williams king-green malcolm-wellmaker mansur-abdul-malik michael-johnson raufeon-stots sedriques-dumas stan-dorsainvil terrance-chatman terrance-mckinney timmy-cuamba tommy-gantt torrez-finney tresean-gore treston-vines trey-waters robert-watley tony-johnson alex-lohore gregory-babene abraham-bably fabian-edwards linton-vassell omar-frederick emilio-quissua endy-semeleer olutobi-ayodeji-kalejaiye bolaji-oki boris-atangana losene-keita patrick-habirora nils-goitom mandel-nallo donegi-abena kenny-mokhonoana simon-biyong robelis-despaigne
+mix marquel-mederos miles-johns sean-king-iii sean-woodson biaggio-ali-walsh aj-mckee julius-walker ramon-taveras joshua-pereira mike-davis morgan-charriere noah-gugnon taylor-lapilus danny-roberts jai-herbert shanelle-dyer rafael-xavier denise-kielholtz alain-van-de-merckt lance-gibson-jr sabrinna-de-sousa gustavo-oliveira jamie-cordero
+lat alex-apodaca adrian-yanez alex-perez andrew-sanchez angel-pacheco anthony-romero carlos-calderon chepe-mariscal chris-gutierrez chris-padilla christian-natividad christian-rodriguez christopher-alvidrez danny-silva elias-rodriguez ernesto-rodriguez gilbert-nakatani gilbert-urbina hector-saenz isaac-moreno israel-galvan jacob-rosales jaeleen-robledo jay-alderete john-castaneda john-garza jorge-masvidal joseph-morales juan-archuleta justin-vazquez kevin-rosas luis-gurule luis-hernandez melissa-amaya miguel-sevasin mitch-ramirez noah-hermosillo oscar-jurado-sanchez ozzy-diaz richie-miranda ricky-simon roman-puga sergio-pettis vince-morales zachary-borrego alexander-hernandez julio-arce andrew-valdina natalie-salcedo mia-grawe luke-fernandez ty-flores john-simon teo-saldana-smith jesse-medina hecher-sosa
+pac punahele-soriano brad-tavares kai-kamaka cheyden-leialoha junior-tafa paiariki-cook jay-jay-wilson isi-fitikefu
+sea hyder-amil steven-nguyen asa-ten-pow karson-koe kim-tran raymart-quintana tobiasz-le
+eas sumiko-inaba christian-lee chance-ikei dom-mar-fan
+arb bassil-hafez austin-bashi aziz-taifur firas-daud khalid-taha omar-amasha zafar-mohsen zemaray-afzali abdullah-sultani ahmad-halimson agy-sardari josef-al-zubeidy abdelrahman-essam jamie-siraj jacob-malkoun mohamed-alsameea abdul-hussein omran-chaaban mohammad-yahya hamza-kooheji elias-jakobi
+naf adam-meskini amin-ayoub asael-adjoudj fares-ziam laid-zerhouni michael-aljarouj nacim-belhouachi sofian-bougamoun jessin-ayari mohammed-sadok-trabelsi ottman-azaitar yousri-belgaroui youssef-boughanem karim-henniene souheil-kaouchen badreddine-diani
+sas haider-khan imran-hassan kenu-suthakaran shoaib-yousaf hassan-kayani mansher-khera sajid-raihan
+cas sakhi-qambari yasubey-enomoto ezher-olchonov igor-olchonov renat-ondar mukharem-yakubov muhammad-saidov shodmon-pirimshoev
+bal ramiz-brahimaj xhelal-lleshi arijan-topallaj benny-bajrami daniel-solaja zoran-solaja endrit-brajshori gjoni-palokaj kristopher-ustijanovski brando-pericic damir-hadzovic
+med nikolaos-serbezis anastasia-nikolakakos daniel-mercurio joseph-larcinese jonathan-micallef sean-gauci michael-barber
+eur josh-silveira liz-carmouche kade-ruotolo mafalda-carmona pedro-carvalho
+nor gino-van-steenis costello-van-steenis
+cau edmen-shahbazyan leon-shahbazyan abdoul-abdouraguimov aboubakar-younousov adam-masaev baissangour-chamsoudinov baris-adiguzel ramzan-jembiev temerlan-azizov ibragim-ibragimov muhammad-mokaev ali-gunduz aslan-bagaev attila-korkmaz cihad-akipa deniz-ilbay emir-can-al firat-sabaz harun-kurt harun-uzun islam-dulatov khamzat-akhmadov muslim-tulshaev niko-samsonidse ozan-aslaner tamerlan-dulatov umut-birdal yusup-magomedov alvi-dasuyev khamzat-abaev movsar-ibragimov ismail-naurdiev mochamed-machaev abdurahman-nasrutdinov kaan-ofli torpal-merjoev omar-tugarev ruslan-satiev
+slv davyd-titorenko serhiy-sidey mariusz-ksiazkiewicz cristian-brinzan alexander-matmuratov alexander-sarnavskiy alexander-shabliy alexey-efremov alexey-makhno alexey-polpudnikov alexey-shurkevich anatoly-boyko anatoly-kondratiev andrei-koshkin andrey-goncharov andrey-pulyaev anton-vyazigin artem-dushenko artem-frolov artur-astakhov daria-zhelezniakova denis-goltsov dmitry-bikrev dmitry-kireev dmitry-klimov evgeniy-galochkin evgeniy-goncharov evgeniy-ignatiev evgeniy-morozov evgeny-erokhin gleb-khabibulin grigory-popov ivan-bogdanov ivan-gnizditskiy ivan-shtyrkov ivan-soloviev kirill-kornilov mark-vologdin maxim-grishin mikhail-dolgov mikhail-doroshenko mikhail-egorov nikita-prikhodko oleg-borisov oleg-olenichev oleg-popov pavel-gordeev pavel-vitruk roman-ogulchansky sergei-bilostenniy sergey-kalinin sergey-romanov stanislav-vlasenko stepan-gorshechnikov tatiana-postarnakova vadim-nemkov valentin-moldavsky vener-galiev viktor-kolesnik vitaly-bigdash vitaly-slipenko vladimir-palchenkov vladimir-vasilyev yuriy-fedorov
+# Tom de pele visto na foto, para quem a luz engana a medida (0 clara a 10 retinta).
+~9.4 amaury-wako-zabo aymard-guih kunle-lawal asiashu-tshitamba el-hadji-ndiaye jean-do-santos jaures-dea-gomez moses-deng moustapha-diakhate richard-muzaan styve-ngono isaac-muluh kenneth-thomas edson-machavane cornel-thompson ruan-miqueias simbarashe-hokonya nicholas-hwende morgann-gbolou solomon-simon wasi-adeshina bokang-masunyane
+~8.6 aboubakar-tounkara abdul-kamara cedric-doumbe cedric-lushima hafeni-nafuka henry-fadipe joel-batobo joel-kouadja jorick-montagnac jordan-zebo jawany-scott clyde-brunswijk emilios-dassi elton-armindo dominique-wooding demarte-pena nkosi-ndebele kevin-munje quincy-evans reese-watkins frans-mlambo franklin-esoe thimna-mhlauli tshilomba-mikixi trevor-makengo tumelo-manyamala xavier-lessou yahaya-yahuza wagner-reis omiel-brown rivaldo-pereira peace-nguphane shawn-tillman dauda-rajabu julio-cesar-neves boule-godogo shido-boris-esperanca wildemar-souza-santos brittney-cloudy jordan-fongno
+~7.6 alioune-nahaye alain-majorique aldin-bates ammari-diedrick assane-sall damien-lapilus cleverson-silva diego-bandu jixie-molapo hascen-neri-gelezi khanyo-maqam levi-rigters nathan-jones kevin-pease steve-collins taiga-orii terrence-born vinicius-cruz willians-nogueira yan-teixeira zaakir-badat marcelo-medeiros badreddine-diani gustavo-sousa justin-robinson fabricio-jonas-da-silva-martins gabriel-ramos roland-dunlap isabella-araujo leonardo-de-oliveira-barbosa
+~6.2 abderrahman-errachidy alexis-nicolas angel-alvarez antonio-cesar bruno-azevedo caio-bittencourt cassio-junior charles-henrique elicarlos-paraense-pinheiro ernane-pimenta fabricio-andrade faeez-jacobs harlysson-nunes-souza herbert-batista hussein-salem lincoln-puig leandro-solano luciano-palhano mahio-campanella mansher-khera marcos-rodrigues mateus-gloria maurice-abevi michael-deiga-scheck rafael-pereira rodolfo-dos-santos roy-meyer sajid-raihan souheil-kaouchen tye-ruotolo tyjani-beztati tyrone-pfeifer welisson-paiva king-edokpolo laura-vasconcelos ingrid-silva hamza-kooheji raiane-vinuto edson-dos-anjos myron-dennis paulo-victor-santos-silva peter-danesoe renata-mascena john-simon elismar-lima shawn-marcos-da-silva samuel-silva isi-fitikefu diego-barroso gabriel-vinicius mileide-simplicio xiomara-piriz leidiane-fernandes daniel-oliveira saul-tijerina paulo-oliveira
+afr amaury-wako-zabo aymard-guih kunle-lawal asiashu-tshitamba el-hadji-ndiaye jean-do-santos jaures-dea-gomez moses-deng moustapha-diakhate richard-muzaan styve-ngono isaac-muluh kenneth-thomas edson-machavane cornel-thompson ruan-miqueias simbarashe-hokonya nicholas-hwende morgann-gbolou solomon-simon wasi-adeshina bokang-masunyane aboubakar-tounkara abdul-kamara cedric-doumbe cedric-lushima hafeni-nafuka henry-fadipe joel-batobo joel-kouadja jorick-montagnac jordan-zebo jawany-scott clyde-brunswijk emilios-dassi elton-armindo dominique-wooding demarte-pena nkosi-ndebele kevin-munje quincy-evans reese-watkins frans-mlambo franklin-esoe thimna-mhlauli tshilomba-mikixi trevor-makengo tumelo-manyamala xavier-lessou yahaya-yahuza wagner-reis omiel-brown rivaldo-pereira peace-nguphane shawn-tillman dauda-rajabu julio-cesar-neves boule-godogo shido-boris-esperanca wildemar-souza-santos brittney-cloudy jordan-fongno alioune-nahaye alain-majorique aldin-bates ammari-diedrick assane-sall damien-lapilus cleverson-silva diego-bandu jixie-molapo hascen-neri-gelezi khanyo-maqam levi-rigters nathan-jones kevin-pease steve-collins terrence-born vinicius-cruz willians-nogueira yan-teixeira zaakir-badat marcelo-medeiros gustavo-sousa justin-robinson fabricio-jonas-da-silva-martins gabriel-ramos roland-dunlap isabella-araujo leonardo-de-oliveira-barbosa
+mix taiga-orii alexis-nicolas angel-alvarez antonio-cesar bruno-azevedo caio-bittencourt cassio-junior charles-henrique elicarlos-paraense-pinheiro ernane-pimenta fabricio-andrade faeez-jacobs harlysson-nunes-souza herbert-batista lincoln-puig luciano-palhano mahio-campanella marcos-rodrigues mateus-gloria maurice-abevi michael-deiga-scheck rafael-pereira rodolfo-dos-santos roy-meyer tye-ruotolo tyjani-beztati tyrone-pfeifer welisson-paiva king-edokpolo laura-vasconcelos ingrid-silva raiane-vinuto edson-dos-anjos myron-dennis paulo-victor-santos-silva renata-mascena elismar-lima shawn-marcos-da-silva samuel-silva diego-barroso gabriel-vinicius mileide-simplicio leidiane-fernandes daniel-oliveira paulo-oliveira
+# Tom visto a olho no elenco do UFC (a luz de estúdio clareia a pele escura)
+~8.2 derrick-lewis damian-pinas jared-cannonier
+~7.8 israel-adesanya
+~7.4 curtis-blaydes khalil-rountree-jr jalin-turner montel-jackson aljamain-sterling oumar-sy manel-kape neil-magny
+~7 alonzo-menifield ryan-spann kevin-holland leon-edwards lerone-murphy geoff-neal jamahal-hill jailton-almeida angela-hill
+~6.4 waldo-cortes-acosta tyrell-fortune christian-leroy-duncan gregory-rodrigues ciryl-gane vinicius-oliveira alexia-thainara joselyne-edwards gabriella-fernandes
+~5.4 charles-johnson raoni-barcelos deiveson-figueiredo marcus-mcghee gilbert-burns
+~4.6 iasmin-lucindo karine-silva jacqueline-cavalcanti viviane-araujo amanda-nunes jafel-filho johnny-walker gabriel-bonfim
+~3.8 amanda-lemos denise-gomes jessica-andrade virna-jandiroba patricio-pitbull alexandre-pantoja carlos-prates vitor-petrino paulo-costa kyler-phillips
+~3 michel-pereira marcos-rogerio-de-lima jean-silva mauricio-ruffy vicente-luque loneer-kavanagh caio-borralho mayra-bueno-silva ketlen-vieira luana-pinheiro
+~2.4 norma-dumont luana-santos marina-rodriguez matheus-nicolau karol-rosa amanda-ribas eduarda-moura diego-lopes
+~6.4 mike-davis michael-johnson miles-johns taylor-lapilus shanelle-dyer
+~5.6 jai-herbert lance-gibson-jr noah-gugnon morgan-charriere danny-roberts aj-mckee
+~5 julius-walker marquel-mederos sean-woodson imanol-rodriguez
+~3.4 tai-tuivasa navajo-stirling brad-tavares max-holloway ozzy-diaz gilbert-urbina ramon-taveras dan-ige julio-arce vince-morales robert-whittaker chris-gutierrez danny-silva

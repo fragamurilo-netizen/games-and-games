@@ -84,6 +84,8 @@ func refresh() -> void:
 			AppSettings.music_volume = int(k)
 			AppSettings.save_settings()
 			Sfx.apply_volumes()))
+		sound.add_child(_toggle("Música real nas entradas (internet)", AppSettings.real_music, func(on: bool):
+			AppSettings.real_music = on))
 	if pc == null:
 		sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
 			AppSettings.vibration = on
