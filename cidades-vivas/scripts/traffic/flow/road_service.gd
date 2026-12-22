@@ -570,7 +570,7 @@ func _steer_cab(cab: Cab) -> void:
 			bd = d
 			best = n
 	if best >= 0:
-		var path := _graph.astar.get_id_path(c.b, best)
+		var path := traffic._path_ahead(c, best)
 		if path.size() >= 2 and path[1] != c.a:
 			c.route = path
 			c.ri = 0

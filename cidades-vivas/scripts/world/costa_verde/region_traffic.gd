@@ -918,9 +918,21 @@ func _straight_arm(j: LaneNet.Junction, from: int) -> int:
 	return best
 
 
+## Caminho até `dest` dando a volta no quarteirão, sem retorno no meio da rua.
+func _path_ahead(c: RCar, dest: int) -> PackedInt64Array:
+	if dest == c.a:
+		return PackedInt64Array()
+	_graph.astar.set_point_disabled(c.a, true)
+	var path := _graph.astar.get_id_path(c.b, dest)
+	_graph.astar.set_point_disabled(c.a, false)
+	return path
+
+
 ## Manda o carro para um nó de destino (viagem de morador). Devolve falso se não há caminho.
 func route_to(c: RCar, dest: int) -> bool:
-	var path := _graph.astar.get_id_path(c.b, dest)
+	var path := _path_ahead(c, dest)
+	if path.is_empty():
+		path = _graph.astar.get_id_path(c.b, dest)      # só dando meia-volta
 	if path.size() < 2:
 		return false
 	c.route = path
@@ -1272,6 +1284,8 @@ func _drive(c: RCar, dt: float, near: bool) -> void:
 		v0 = minf(v0, sqrt(pow(_curve_speed(c.a, c.b, c.nxt, r_in), 2.0) + 2.0 * bcomf * dist))
 	if c.bypass:
 		v0 = minf(v0, 5.0)
+	if c.pull_out:
+		v0 = minf(v0, 3.0)
 	if c.filtering:
 		v0 = minf(v0, float(cfg.get("corredor_moto", {}).get("vel_max", 7.0)))
 	if c.yielding:
@@ -1560,7 +1574,7 @@ func locate(at: Vector3, reach := 45.0, fwd := Vector3.ZERO) -> Dictionary:
 func route_through(c: RCar, a: int, b: int) -> bool:
 	if c.a == a and c.b == b:
 		return true
-	var path := _graph.astar.get_id_path(c.b, a)
+	var path := _path_ahead(c, a)
 	if path.is_empty():
 		return false
 	path.append(b)
@@ -1594,7 +1608,8 @@ static func wants_bypass(static_lead: bool, blocked: float, dist_line: float, tu
 
 func _sense(c: RCar, near: bool, sdt: float) -> void:
 	var look := clampf(c.spd * 3.5 + 14.0, 18.0, 75.0)
-	var res := _scan(c, c.shift, look, c.filtering)
+	# saindo da vaga olha para a faixa em que vai entrar, não para o carro parado na frente
+	var res := _scan(c, c.shift_target if c.pull_out else c.shift, look, c.filtering)
 	if int(res[2]) >= K_PED and c.lead_kind < K_PED and float(res[0]) < 25.0:
 		stats["preferencia_pedestre"] += 1
 	c.gap = res[0]
@@ -2083,7 +2098,7 @@ func _place(c: RCar, delta: float, near: bool) -> void:
 		# desliza até o centro da faixa e até o desvio pedido
 		var want := net.lane_off(c.a, c.b, c.lane)
 		c.lat = move_toward(c.lat, want, minf(1.3, c.spd * 0.45) * delta)
-		var steer_rate := minf(1.6, c.spd * (1.2 if c.bypass else (0.75 if c.dock_a >= 0 else 0.6)))
+		var steer_rate := minf(1.6, c.spd * (1.2 if c.bypass or c.pull_out else (0.75 if c.dock_a >= 0 else 0.6)))
 		c.shift = move_toward(c.shift, c.shift_target, steer_rate * delta)
 		at = net.point(c.a, c.b, c.s, c.lat + c.shift)
 		d = net.dir(c.a, c.b)
