@@ -615,6 +615,16 @@ void fragment() {
 			h += 0.15 * strip;
 		}
 	}
+	float barba = (lay & 4096) != 0 && m == 0 ? 1.0 - COLOR.a : 0.0;
+	if (barba > 0.02) {
+		// fios curtos: pontos escuros alongados para baixo, com densidade pela barba
+		vec2 bq = puv * vec2(900.0, 420.0) + vec2(vnoise(puv * 160.0) * 1.2, 0.0);
+		float fio = smoothstep(0.32, 0.78, vnoise(bq) * 0.65 + vnoise(bq * 2.1 + 9.0) * 0.35 + (barba - 0.5) * 0.62);
+		fio = mix(barba * 0.75, fio, fd(1500.0, fw));
+		c *= mix(1.0, 0.24, fio * smoothstep(0.0, 0.35, barba));
+		rough = mix(rough, 0.72, barba);
+		h += fio * barba * 0.5 * fade;
+	}
 	// A trama ainda existe no mip, mas o relevo subpixel deve desaparecer à distância.
 	dn *= 1.0 - smoothstep(0.0015, 0.014, fw);
 	if (mid == 10) {

@@ -312,7 +312,7 @@
   "lycra": {
    "camada": "cima",
    "tecido": "elastano",
-   "gola": "redonda",
+   "gola": "alta",
    "manga": 2.7,
    "barra": 0.95,
    "folga": 0.0022,
@@ -322,7 +322,7 @@
   "lycra_longa": {
    "camada": "cima",
    "tecido": "elastano",
-   "gola": "redonda",
+   "gola": "alta",
    "manga": 7.6,
    "barra": 0.95,
    "folga": 0.002,

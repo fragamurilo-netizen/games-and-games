@@ -440,7 +440,8 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var NT := _normals(P, ["justa"])
 	_garments(ow, P, NT, J, j, lk, fit_shell, cover)
 	_skirt(ow, P, j, lk, fit_shell)
-	_hair(ow, P, N, J, j, lk)
+	if not str(p.get("cartao", "")) in ["long01", "braid01", "tranca_francesa"]:
+		_hair(ow, P, N, J, j, lk)
 	_glasses(ow, J, j, lk)
 	_accessories(ow, P, NT, J, j, lk, fit, g, not plan.is_empty() and (plan[0] as Dictionary)["slot"] == "top")
 	ob.normals_from_tris()
@@ -464,7 +465,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var face := {}
 	if _skin_arr != null:
 		var age := float(p.get("idade", 30))
-		var band := 0 if age < 36.0 else (1 if age < 56.0 else 2)
+		var band := 0 if age < 46.0 else (1 if age < 56.0 else 2)
 		face["skin_layer"] = float(band * 2 + (1 if str(p.get("sexo", "f")) == "m" else 0))
 	return {"surfaces": surfaces, "j": j, "face": face, "bones": g}
 
@@ -637,14 +638,16 @@ static func _card_list(p: Dictionary, lk: Dictionary) -> Array:
 	var hair: Color = lk["hair"]
 	var style := str(lk.get("hair_style", "curto"))
 	var opts: Array = HAIR_CARDS.get(style, [])
-	if str(p.get("sexo", "")) == "f" and style == "curto":
+	if p.has("cartao"):
+		opts = [str(p["cartao"])]
+	elif str(p.get("sexo", "")) == "f" and style == "curto":
 		opts = ["short03"]
 	if not opts.is_empty():
 		var pick: String = opts[absi(str(p.get("nome", "")).hash()) % opts.size()]
 		if _cards.has(pick):
 			out.append([pick, hair])
 	var thin := str(p.get("sexo", "")) == "f"
-	out.append(["sobrancelha_fina" if thin else "sobrancelha", hair.darkened(0.2).lerp(lk["skin"], 0.1)])
+	out.append(["sobrancelha_fina" if thin else "sobrancelha", hair.darkened(0.42)])
 	out.append(["cilios", Color(0.05, 0.04, 0.035)])
 	return out
 
@@ -1004,6 +1007,8 @@ static func _neckline(p: Vector3, neck_y: float, neck_z: float, gola: String, H:
 			base -= front * 0.035 * (1.0 - smoothstep(0.0, 0.025, absf(p.x)))
 		"regata", "alca":
 			base -= front * 0.06 + 0.01
+		"alta":
+			base += 0.050 * H / 1.7 - front * 0.016
 		_:
 			base -= front * 0.025
 	return base - p.y
@@ -1034,6 +1039,7 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 	var hb: PackedByteArray = cover.get("hide_base", PackedByteArray())
 	var brows := _brow_lines(P)
 	var beard := str(lk.get("beard", "nenhuma"))
+	var bf := _beard_frame(P)
 	for r in v.size():
 		var i := v[r]
 		var c := skin
@@ -1045,15 +1051,18 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 			c = c.darkened(0.06 * smoothstep(0.2, 0.8, mlid[r]))
 		var bw := _brow_weight(P[i], brows)
 		if bw > 0.0:
-			c = c.lerp(brow_col, bw * (0.45 if _cards.has("sobrancelha") else 0.85))
+			c = c.lerp(brow_col, bw * (0.22 if _cards.has("sobrancelha") else 0.85))
+		var bd := 0.0
 		if beard != "nenhuma" and beard != "":
-			c = c.lerp(hair.darkened(0.1), _beard_weight(P[i], P, beard) * 0.8)
+			bd = _beard_weight(P[i], bf, beard) * (1.0 - (smoothstep(0.10, 0.45, mlip[r]) if mlip.size() > r else 0.0))
+			c = c.lerp(hair.darkened(0.1), bd * 0.50)
 		var bwv := []
 		for k in 4:
 			var w := _weights[i * 4 + k]
 			if w > 0.0:
 				bwv.append([_bones[i * 4 + k], w])
-		var sv := o.add(P[i], N[i], c, M_SKIN, uv[r] * 1.9, bwv)
+		c.a = 1.0 - bd      # o shader desenha os fios da barba onde o alfa cai
+		var sv := o.add(P[i] + N[i] * bd * float({"cheia": 0.005, "cavanhaque": 0.003}.get(beard, 0.0)), N[i], c, M_SKIN, uv[r] * 1.9, bwv)
 		if _skin_arr != null:
 			o.uvs[sv] = Vector2(M_SKIN, 4096.0)
 		var cov := -1.0
@@ -1106,8 +1115,45 @@ static func _brow_weight(p: Vector3, lines: Array) -> float:
 	return best
 
 
-static func _beard_weight(p: Vector3, P: PackedVector3Array, kind: String) -> float:
-	return 0.0
+## Referências do rosto para a barba: boca, olhos e largura.
+static func _beard_frame(P: PackedVector3Array) -> Array:
+	var cl: int = _vref.get("risorius03.L.tail", -1)
+	var cr: int = _vref.get("risorius03.R.tail", -1)
+	var ol: int = _vref.get("oculi01.L.head", -1)
+	if cl < 0 or cr < 0 or ol < 0:
+		return []
+	return [(P[cl] + P[cr]) * 0.5, minf(absf(P[cl].x - P[cr].x) * 0.5, 0.027), P[ol].y]
+
+
+## Quanto de barba tem neste ponto da pele (0..1). A linha sobe da boca até a costeleta.
+static func _beard_weight(p: Vector3, f: Array, kind: String) -> float:
+	if f.is_empty():
+		return 0.0
+	var m: Vector3 = f[0]
+	var mw: float = f[1]
+	var ey: float = f[2] - 0.022
+	var x := absf(p.x)
+	var y := p.y - m.y
+	if p.z < m.z - 0.105 or y > ey - m.y or y < -0.085:
+		return 0.0
+	# bigode: entre o nariz e o lábio
+	var big := smoothstep(0.004, 0.009, y) * (1.0 - smoothstep(0.015, 0.021, y)) * (1.0 - smoothstep(mw * 1.0, mw * 1.35, x)) * smoothstep(m.z - 0.03, m.z - 0.015, p.z)
+	# contorno de cima da barba no lado do rosto
+	var t := clampf((x - mw) / 0.036, 0.0, 1.0)
+	var topo := lerpf(0.004, ey - m.y, pow(t, 2.6))
+	var corpo := (1.0 - smoothstep(topo - 0.012, topo + 0.003, y)) * smoothstep(-0.080, -0.055, y)
+	corpo *= smoothstep(m.z - 0.105, m.z - 0.088, p.z)
+	match kind:
+		"bigode":
+			return big
+		"cavanhaque":
+			return maxf(big, corpo * (1.0 - smoothstep(mw * 1.05, mw * 1.5, x)))
+		"sombra":
+			return maxf(big, corpo) * 0.38
+		"curta":
+			return maxf(big, corpo) * 0.72
+		_:
+			return maxf(big, corpo)
 
 
 static func _eyes(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary) -> void:

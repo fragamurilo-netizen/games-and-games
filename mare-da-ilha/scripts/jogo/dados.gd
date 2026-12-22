@@ -35,4 +35,4 @@ func surfista(id: String) -> Dictionary:
 	for p: Dictionary in surfistas:
 		if p["id"] == id:
 			return p
-	return {}
+	return surfistas[0] if not surfistas.is_empty() else {}
