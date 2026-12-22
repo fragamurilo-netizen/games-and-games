@@ -334,3 +334,17 @@ func medal(c: Vector2, i: int, r := 16.0) -> void:
 	draw_circle(c, r, k.darkened(0.28), true, -1, true)
 	draw_circle(c, r * 0.8, k, true, -1, true)
 	text(c, str(i + 1), r * 1.2, k.darkened(0.6), "numero")
+
+
+## Anel que fecha: u vai de 0 (longe) a 1 (hora certa) e passa. ok acende quando está na hora.
+func ring(u: float, ok: bool, b := "a", label := "", c := Vector2(-1, -1)) -> void:
+	if u < 0.0 or u > 1.35:
+		return
+	if c.x < 0.0:
+		c = Vector2(W * 0.5, H - 250)
+	draw_circle(c, 40, Color(NAVY, 0.55), true, -1, true)
+	draw_arc(c, 40, 0, TAU, 40, WHITE, 4, true)
+	draw_arc(c, 40 + 95 * maxf(0, 1 - u), 0, TAU, 48, TEAL if ok else GOLD, 8, true)
+	text(c, Ctl.label(b), 25, TEAL if ok else WHITE, "destaque", 0, 5, 74)
+	if label != "":
+		text(c + Vector2(0, -70), label, 28, WHITE, "destaque", 0, 6)

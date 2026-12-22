@@ -14,6 +14,7 @@ void vertex() {
 float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 void fragment() {
 	ALBEDO = col * (1.0 - wear * h(floor(wp.xz * 60.0)));
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
 }

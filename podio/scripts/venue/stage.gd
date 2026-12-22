@@ -45,8 +45,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.2
 	var P := {
-		"dia": [52.0, 1.75, Color(1, 0.965, 0.89), 0.95, {}],
-		"manha": [28.0, 1.6, Color(1, 0.9, 0.76), 0.9, {"top_col": Color("#4d8fd6"), "mid_col": Color("#a9cfee"), "hor_col": Color("#ffe9cf")}],
+		"dia": [52.0, 1.5, Color(1, 0.965, 0.89), 0.95, {}],
+		"manha": [28.0, 1.4, Color(1, 0.9, 0.76), 0.9, {"top_col": Color("#4d8fd6"), "mid_col": Color("#a9cfee"), "hor_col": Color("#ffe9cf")}],
 		"tarde": [17.0, 1.7, Color(1, 0.75, 0.48), 0.85, {"top_col": Color("#3b5fa8"), "mid_col": Color("#e8a27c"), "hor_col": Color("#ffcf8f"), "cloud_col": Color("#ffd9b8"), "shade_col": Color("#b0708a")}],
 		"noite": [60.0, 1.35, Color(0.93, 0.96, 1.0), 0.75, {"top_col": Color("#050a1e"), "mid_col": Color("#0d1a3e"), "hor_col": Color("#2a3560"), "cloud_col": Color("#27305a"), "shade_col": Color("#141a38"), "cloud_amt": 0.4, "stars": 1.0, "ground_col": Color("#10131f")}],
 	}
@@ -97,7 +97,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 # ------------------------------------------------------------------ pisos e linhas
 
 const FLOORS := {
-	"liso": [0, "#888888", "#777777"], "tartan": [1, "#b8432f", "#9c3222"], "tartan_azul": [1, "#2f6fb8", "#245a9c"], "grama": [2, "#3f8f35", "#4aa03e"],
+	"liso": [0, "#888888", "#777777"], "tartan": [1, "#a83c2c", "#90301f"], "tartan_azul": [1, "#2f6fb8", "#245a9c"], "grama": [2, "#3f8f35", "#4aa03e"],
 	"madeira": [3, "#d29a5c", "#b57c42"], "areia": [4, "#e6cf9c", "#cfb27a"], "concreto": [5, "#b4b4b0", "#9c9c98"], "terra": [6, "#a5764a", "#86592f"],
 	"tatame": [7, "#e8c23a", "#e8c23a"], "lona": [8, "#dfe6ee", "#c8d2de"], "mato": [9, "#5d9440", "#7fa552"], "quadra_azul": [1, "#2a63b0", "#24569c"],
 	"quadra_verde": [1, "#2f8a5c", "#27784f"], "asfalto": [5, "#55585e", "#484b52"],
@@ -327,7 +327,6 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 	var fa := Vector3(a.x, 0, a.z)
 	var fb := Vector3(b.x, 0, b.z)
 	bd.quad(fa, fa + Vector3.UP * (a.y + h0), fb + Vector3.UP * (b.y + h0), fb)
-	bd.quad(fb, fb + Vector3.UP * (b.y + h0), fa + Vector3.UP * (a.y + h0), fa)
 	for r in rows:
 		var y := a.y + h0 - 0.35 + r * rise
 		var a0 := a + na * (r * depth) + Vector3.UP * (y - a.y)
@@ -361,8 +360,7 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 	var ty := a.y + h0 - 0.35 + rows * rise
 	var ta := a + na * (rows * depth)
 	var tb := b + nb * (rows * depth)
-	bd.quad(Vector3(ta.x, ty, ta.z), Vector3(ta.x, ty + 1.0, ta.z), Vector3(tb.x, ty + 1.0, tb.z), Vector3(tb.x, ty, tb.z))
-	bd.quad(Vector3(tb.x, 0, tb.z), Vector3(tb.x, ty + 1.0, tb.z), Vector3(ta.x, ty + 1.0, ta.z), Vector3(ta.x, 0, ta.z))
+	bd.quad(Vector3(ta.x, 0, ta.z), Vector3(ta.x, ty + 1.0, ta.z), Vector3(tb.x, ty + 1.0, tb.z), Vector3(tb.x, 0, tb.z))
 	return seats
 
 
@@ -405,7 +403,6 @@ static func bowl(parent: Node3D, L: float, R: float, rows: int, o: Dictionary = 
 			var qo: Vector3 = (q[0] as Vector3) + (q[1] as Vector3) * (depth + 2.0) + Vector3.UP * y
 			rb.color(Color(0.93, 0.94, 0.97), 0.6)
 			rb.quad(pi, po, qo, qi)
-			rb.quad(qi, qo, po, pi)
 			rb.color([CORAL, GOLD, TEAL, VIOLET][i % 4], 0.6)
 			rb.tube([pi, qi], 0.35, 6)
 			rb.color(Color(0.8, 0.82, 0.86), 0.5)
@@ -500,7 +497,6 @@ static func trees(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void
 				var w0 := 0.4 * sin(PI * (0.12 + 0.75 * k / 4.0))
 				var w1 := 0.4 * sin(PI * (0.12 + 0.75 * u))
 				b.quad(prev - sd2 * w0, nx - sd2 * w1, nx + sd2 * w1, prev + sd2 * w0)
-				b.quad(prev + sd2 * w0, nx + sd2 * w1, nx - sd2 * w1, prev - sd2 * w0)
 				prev = nx
 	elif kind == "pinheiro":
 		b.color("#6a4a30", 0.95)
@@ -603,7 +599,6 @@ static func arena(parent: Node3D, hw: float, hd: float, rows := 14, o: Dictionar
 		bd.quad(w[1], w[1] + Vector3.UP * H, w[0] + Vector3.UP * H, w[0])
 	bd.color(Color("#0d1228"), 1.0)
 	bd.quad(Vector3(-W, H, -D), Vector3(-W, H, D), Vector3(W, H, D), Vector3(W, H, -D))
-	bd.quad(Vector3(W, H, -D), Vector3(W, H, D), Vector3(-W, H, D), Vector3(-W, H, -D))
 	bd.color(Color("#39415f"), 0.6)
 	var nt := int(W * 2 / 7.0)
 	for i in nt + 1:

@@ -206,3 +206,8 @@ static func num(v: float, dec := 2) -> String:
 ## Força de um rival nesta prova (0..1), já com a dificuldade.
 func power(i: int) -> float:
 	return clampf(float(people[i]["forca"]) + [-0.12, 0.0, 0.1][dif], 0.15, 1.1)
+
+
+## Valor pela dificuldade (fácil, normal, difícil).
+func byd(a: float, b: float, c: float) -> float:
+	return a if dif == 0 else (b if dif == 1 else c)
