@@ -1355,6 +1355,16 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
 - Por script andando (com 264/272/273): region_sim 6–10 ms (fila de famílias 2, agenda 1,4,
   `_bodies` 1,1, perto 0,9), region_traffic 3,5, sim_world 2,5–3, npc_body 1,6–2, traffic 1,7,
   player 1,2. Física em thread própria segue pendente: ~70 consultas em 27 arquivos.
+- Teleporte que às vezes travava 11–15 s (teleport_test no CI, "fatia"/"mar" depois de "rural"):
+  a célula de destino já tinha sido pedida antes pelo streaming normal, como tarefa de baixa
+  prioridade, e `_claim_cell` esperava por ela. A fila de baixa prioridade da WorkerThreadPool
+  usa só ~30 % das threads (1 thread num runner de 4 núcleos) e é dividida com corpos de
+  morador, interiores, GPS e trovões. Agora `preload_around` pede de novo na frente (alta
+  prioridade) e a tarefa de fundo vira órfã, esperada quando acaba (`_orphans`). Reproduzido
+  enchendo a fila com 30 tarefas de 400 ms: 11.034 ms antes, ~900 ms depois. Se passar de 2 s
+  esperando uma célula, `costa_verde.gd` imprime quanto foi fila e quanto foi montagem.
+- O streaming normal de células continua em baixa prioridade; se o chão demorar a aparecer
+  andando rápido, a mesma fila é a primeira suspeita.
 
 ### Próximos passos (na ordem)
 1. Picos andando (~200 ms): `StreetGraph.build` ao trocar de célula (~60 ms) e `_refresh`
