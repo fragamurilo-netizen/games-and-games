@@ -288,6 +288,136 @@ const BALLS := {
 }
 
 
+## Prancha de surfe: bico em +Z, deque para cima, quilhas embaixo do rabo.
+static func surfboard(c: Color, L := 1.86, W := 0.49) -> Node3D:
+	var b := Build.new()
+	var n := 30
+	var m := 6
+	var sec := func(i: int) -> Array:
+		var u := i / float(n)
+		var z := (u - 0.5) * L
+		var w := W * 0.5 * pow(maxf(sin(PI * pow(clampf(u * 0.90 + 0.085, 0, 1), 0.86)), 0.0), 0.62)
+		if i == n:
+			w = 0.004
+		var rock := 0.11 * pow(maxf(0.0, u * 2.0 - 1.0), 2.4) + 0.035 * pow(maxf(0.0, 1.0 - u * 2.0), 2.2)
+		var th := 0.030 * pow(maxf(0.05, sin(PI * clampf(u * 0.94 + 0.03, 0, 1))), 0.5)
+		var top: Array = []
+		var bot: Array = []
+		for j in m + 1:
+			var x := lerpf(-1.0, 1.0, j / float(m))
+			var e := sqrt(maxf(0.0, 1.0 - pow(absf(x), 3.2)))
+			top.append(Vector3(x * w, rock + th * e, z))
+			bot.append(Vector3(x * w, rock - th * 0.8 * e, z))
+		return [top, bot]
+	for i in n:
+		var A: Array = sec.call(i)
+		var B: Array = sec.call(i + 1)
+		for j in m:
+			var u := i / float(n)
+			var stripe := absf(j - 2.5) < 1.0
+			b.color(c if (u > 0.60 and u < 0.70) or (stripe and u > 0.70) else (Color("#22262e") if u < 0.20 and u > 0.03 else Color("#f6f5ef")), 0.22 if u >= 0.20 else 0.8)
+			b.quad(A[0][j], B[0][j], B[0][j + 1], A[0][j + 1])
+			b.color(Color("#f2f1ea") if u < 0.5 else c.lerp(Color.WHITE, 0.25), 0.2)
+			b.quad(A[1][j], A[1][j + 1], B[1][j + 1], B[1][j])
+	b.color(Color("#1c2028"), 0.4)
+	for q: Array in [[0.0, -0.80], [0.13, -0.66], [-0.13, -0.66]]:
+		var o := Vector3(q[0], 0.0, q[1] * L / 1.86)
+		for sx: float in [-1.0, 1.0]:
+			b.quad(o + Vector3(sx * 0.004, 0.01, 0.06), o + Vector3(sx * 0.004, 0.01, -0.05), o + Vector3(sx * 0.002, -0.11, -0.09), o + Vector3(sx * 0.002, -0.10, -0.04))
+			b.quad(o + Vector3(sx * 0.002, -0.10, -0.04), o + Vector3(sx * 0.002, -0.11, -0.09), o + Vector3(sx * 0.004, 0.01, -0.05), o + Vector3(sx * 0.004, 0.01, 0.06))
+	return b.node()
+
+
+## Vela triangular em pé: testa em z = 0, retranca para -Z. A barriga vem do parâmetro "camber".
+static func sail(h: float, foot: float, y0: float, code: String, c: Color, roach := 0.10, clear := 0.0) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nu := 10
+	var nv := 18
+	for j in nv + 1:
+		for i in nu + 1:
+			var u := i / float(nu)
+			var v := j / float(nv)
+			var w := foot * (1.0 - v) + foot * roach * 4.0 * v * (1.0 - v) + 0.10 * v
+			st.set_uv(Vector2(u, v))
+			st.set_normal(Vector3.RIGHT)
+			st.add_vertex(Vector3(0, y0 + v * h - 0.14 * u * (1.0 - v), -u * w))
+	for j in nv:
+		for i in nu:
+			var k := j * (nu + 1) + i
+			for q: int in [k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1]:
+				st.add_index(q)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/sail.gdshader")
+	m.set_shader_parameter("col", c)
+	m.set_shader_parameter("clear_", clear)
+	m.set_shader_parameter("flag", Stage.flag_tex(code))
+	mi.material_override = m
+	mi.extra_cull_margin = 1.0
+	return mi
+
+
+## Casco de monotipo com popa reta, proa em +Z.
+static func dinghy(c: Color, L := 4.2, W := 1.36, H := 0.36) -> Node3D:
+	var b := Build.new()
+	var n := 24
+	var m := 8
+	var ring := func(i: int) -> Array:
+		var u := i / float(n)
+		var w := W * 0.5 * minf(1.0, 0.80 + 0.55 * u) * pow(maxf(0.0, 1.0 - pow(u, 3.4)), 0.72)
+		var out: Array = []
+		var keel := 0.22 * pow(u, 5.0)
+		for j in m + 1:
+			var t := PI * j / m
+			out.append(Vector3(cos(t) * w, lerpf(H + 0.05 * u, keel, pow(sin(t), 0.62)), (u - 0.5) * L))
+		return out
+	for i in n:
+		var A: Array = ring.call(i)
+		var B: Array = ring.call(i + 1)
+		b.color(Color("#f4f6f8"), 0.18)
+		for j in m:
+			if j == 0 or j == m - 1:
+				b.color(c, 0.2)
+			else:
+				b.color(Color("#f4f6f8"), 0.18)
+			b.quad(A[j], A[j + 1], B[j + 1], B[j])
+		var zc := ((i + 0.5) / n - 0.5) * L
+		var pit := zc > -1.45 and zc < 0.32
+		var sg := [1.0, -1.0]
+		for s: float in sg:
+			var a0: Vector3 = A[0] if s > 0 else A[m]
+			var b0: Vector3 = B[0] if s > 0 else B[m]
+			var ia := Vector3(0.30 * s if pit else 0.0, a0.y + 0.035, a0.z)
+			var ib := Vector3(0.30 * s if pit else 0.0, b0.y + 0.035, b0.z)
+			b.color(Color("#e9edf0"), 0.35)
+			if s > 0:
+				b.quad(a0, b0, ib, ia)
+			else:
+				b.quad(a0, ia, ib, b0)
+			if pit:
+				var da := Vector3(ia.x * 0.9, 0.13, ia.z)
+				var db := Vector3(ib.x * 0.9, 0.13, ib.z)
+				if s > 0:
+					b.quad(ia, ib, db, da)
+				else:
+					b.quad(ia, da, db, ib)
+				b.color(Color("#d4d9de"), 0.6)
+				if s > 0:
+					b.quad(da, db, Vector3(0, 0.13, db.z), Vector3(0, 0.13, da.z))
+				else:
+					b.quad(da, Vector3(0, 0.13, da.z), Vector3(0, 0.13, db.z), db)
+	var S: Array = ring.call(0)
+	b.color(Color("#e4e8ec"), 0.3)
+	for j in m:
+		b.tri(S[j], Vector3(0, H, -L * 0.5), S[j + 1])
+	b.color(Color("#22262e"), 0.7)
+	b.box(Vector3(0, 0.22, -0.55), Vector3(0.06, 0.02, 1.5))
+	b.box(Vector3(0, -0.28, 0.30), Vector3(0.035, 0.75, 0.38))
+	return b.node()
+
+
 ## Bola oval de rugby ou de futebol americano, com o eixo comprido em Z.
 static func oval(flag := false) -> MeshInstance3D:
 	var b := Build.new()

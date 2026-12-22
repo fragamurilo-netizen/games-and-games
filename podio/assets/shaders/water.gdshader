@@ -8,6 +8,8 @@ uniform float wave_s = 1.0;
 uniform float clarity = 0.75;     // 1 = fundo da piscina bem visível
 uniform vec4 wakes[16];           // xz, força, raio
 uniform int n_wakes = 0;
+uniform vec4 gusts[10];           // rajadas de vento: xz, raio, força
+uniform int n_gusts = 0;
 uniform vec2 flow = vec2(0.0);
 uniform float chop = 0.0;
 varying vec3 wp;
@@ -48,6 +50,14 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	vec3 c = mix(shallow, deep, clamp(0.35 + fr * 0.6 - a * 0.12, 0.0, 1.0));
+	// rajada: água mais escura e encrespada
+	float gu = 0.0;
+	for (int i = 0; i < n_gusts; i++) {
+		vec2 q = (p - gusts[i].xy) / gusts[i].z;
+		q.y *= 0.72;
+		gu = max(gu, gusts[i].w * smoothstep(1.05, 0.35, length(q) + (n(p * 0.09) - 0.5) * 0.7));
+	}
+	c = mix(c, c * vec3(0.42, 0.52, 0.62), gu * (0.65 + 0.35 * n(p * vec2(1.1, 3.0) + TIME * 2.0)));
 	// rede de luz
 	float ca = abs(sin(n(p * 1.7 + TIME * 0.25) * 9.0 + TIME * 0.4)) * abs(sin(n(p * 2.1 - TIME * 0.2 + 5.0) * 8.0));
 	c += vec3(0.10, 0.18, 0.18) * pow(1.0 - ca, 6.0) * clarity * fade;
@@ -55,7 +65,7 @@ void fragment() {
 	fo = max(fo, chop * smoothstep(0.62, 0.8, n(p * 0.7 * wave_s + TIME * 0.3) * 0.6 + a * 0.3 + n(p * 6.0) * 0.25));
 	c = mix(c, foam, fo * 0.9);
 	ALBEDO = c;
-	ROUGHNESS = mix(0.08, 0.7, fo);
+	ROUGHNESS = mix(0.08 + 0.22 * gu, 0.7, fo);
 	METALLIC = 0.0;
 	SPECULAR = 0.6;
 	ALPHA = clamp(mix(1.0 - clarity * 0.62, 1.0, fr) + fo, 0.0, 1.0);

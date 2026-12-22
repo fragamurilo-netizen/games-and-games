@@ -151,6 +151,8 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		"neoprene":
 			sp["tenis"] = false
 			k.merge({"top_sleeve": 0.3, "top_hem": 0.03, "top_pattern": pat, "bot_leg": 0.42, "wet": 0.7, "cloth_gloss": 0.5, "number": number(p["num"] % 9 + 1, 3), "code": code("", 0)}, true)
+		"vela":
+			k.merge({"top_sleeve": 0.92, "top_hem": -0.06, "top_pattern": 0, "bot_leg": 0.92, "bot_col": Color("#1d2430"), "shoe_col": Color("#1d2430"), "cloth_gloss": 0.35, "wet": 0.25, "glove": 1.0, "glove_col": Color("#1d2430"), "code": code(cod, 3)}, true)
 		"mira":
 			sp.merge({"folga_cima": 0.9, "folga_baixo": 1.0}, true)
 			k.merge({"top_sleeve": 0.34, "top_hem": -0.07, "top_pattern": pat, "bot_leg": 0.95, "bot_col": Color("#1c2438"), "code": code(cod, 3)}, true)
