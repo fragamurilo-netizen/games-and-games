@@ -245,6 +245,7 @@ func _grava(o: Onda) -> void:
 	if _livre.is_empty():
 		return
 	o.linha = _livre.pop_back()
+	o.set_meta("ok", true)
 	var b := o.linha * N * 4
 	for i in N:
 		_img[b + i * 4] = o.tb[i]
@@ -272,15 +273,15 @@ func _atualiza(delta: float) -> void:
 		o.zc = z_da_crista(t - o.chegada)
 		var fim := praia_z(foco.x) + cb * 7.0 + 30.0
 		if o.zc > fim:
-			_livre.append(o.linha)
+			if _tem_linha(o):       # onda que nasceu já passada nunca teve linha
+				_livre.append(o.linha)
 		else:
 			vivos.append(o)
 	ondas = vivos
 	# as MAXO mais próximas da praia têm linha na textura (a lista já está em ordem de chegada)
 	for i in mini(ondas.size(), MAXO):
-		if ondas[i].zc_ant == -9999.0 or not _tem_linha(ondas[i]):
+		if not _tem_linha(ondas[i]):
 			_grava(ondas[i])
-			ondas[i].set_meta("ok", true)
 		var esp := 400.0
 		if i > 0:
 			esp = minf(esp, ondas[i - 1].zc - ondas[i].zc)
@@ -307,9 +308,33 @@ func _atualiza(delta: float) -> void:
 	mat.set_shader_parameter("ondas", arr)
 	mat.set_shader_parameter("n_ondas", mini(ondas.size(), MAXO))
 	mat.set_shader_parameter("t_mar", t)
-	var cel := 0.5
+	var cel := 0.34   # mesmo passo da malha perto do foco: os vértices não escorregam
 	mat.set_shader_parameter("centro_x", roundf(foco.x / cel) * cel)
 	mat.set_shader_parameter("centro", foco)
+
+
+## Pontos onde o lábio está tocando a água nas ondas mais próximas: x do lado direito e do esquerdo
+## do pico, por onda. 9999 = ainda não quebrou. Os respingos nascem em volta deles.
+func quebras() -> PackedVector2Array:
+	var r := PackedVector2Array()
+	for k in 4:
+		var v := Vector2(9999, 9999)
+		if k < ondas.size() and t - ondas[k].chegada > -4.0:
+			var o := ondas[k]
+			if not o.has_meta("toque"):
+				if estado(o, 0.0).p >= 1.0:
+					o.set_meta("toque", Vector2(-0.5, 0.5))
+			if o.has_meta("toque"):
+				v = o.get_meta("toque")
+				var n := 0
+				while n < 60 and v.y < 300.0 and estado(o, v.y).p > 1.0:
+					v.y += 0.5; n += 1
+				n = 0
+				while n < 60 and v.x > -300.0 and estado(o, v.x).p > 1.0:
+					v.x -= 0.5; n += 1
+				o.set_meta("toque", v)
+		r.append(v)
+	return r
 
 
 func _tem_linha(o: Onda) -> bool:

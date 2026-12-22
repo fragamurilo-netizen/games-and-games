@@ -12,6 +12,9 @@ var fundo_mat: ShaderMaterial
 var areia: Areia
 var spray: Spray
 var hora := 9.5
+var _t_ceu := -9999.0
+var _dia := 0.0
+var passo_dia := 0.0            ## horas de jogo por segundo; 0 = tempo parado
 
 
 func montar(p: Dictionary, c := {}) -> void:
@@ -39,7 +42,9 @@ func _ceu() -> void:
 	var s := Sky.new()
 	ceu = ShaderMaterial.new()
 	ceu.shader = load("res://assets/shaders/ceu.gdshader")
-	ceu.set_shader_parameter("ruido", Texturas.mar("ruido"))
+	ceu.set_shader_parameter("nuvem3d", Texturas.volume("nuvem3d"))
+	ceu.set_shader_parameter("cobertura", Texturas.mar("cobertura"))
+	ceu.set_shader_parameter("chuva", float(cond.get("chuva", 0.0)))
 	ceu.set_shader_parameter("nuvens", float(cond.get("nuvens", pico.get("nuvens", 0.42))))
 	ceu.set_shader_parameter("turvo", float(pico.get("turvo", 1.0)))
 	s.sky_material = ceu
@@ -80,31 +85,57 @@ func _ceu() -> void:
 	add_child(sol)
 
 
-## Sol na hora `h` (0 a 24) para a latitude e a orientação da praia do pico.
-func luz(h: float) -> void:
-	hora = h
+## Direção do astro na hora `h` para a latitude do pico, no eixo do jogo (+Z = da água para a areia).
+func _astro(h: float, decl: float) -> Vector3:
 	var lat := deg_to_rad(float(pico.get("lat", -20.0)))
-	var decl := deg_to_rad(float(pico.get("declinacao", 10.0)) * (1.0 if lat > 0.0 else -1.0))
 	var ah := deg_to_rad((h - 12.0) * 15.0)
 	var alt := asin(sin(lat) * sin(decl) + cos(lat) * cos(decl) * cos(ah))
 	var az := atan2(-cos(decl) * sin(ah), cos(lat) * sin(decl) - sin(lat) * cos(decl) * cos(ah))  # do norte para leste
-	var rumo := deg_to_rad(float(pico.get("rumo", 0.0)))    # para onde aponta +Z (da água para a areia), do norte p/ leste
-	var r := az - rumo
-	# frente +Z = rumo; direita de quem olha para +Z é -X
-	var d := Vector3(-sin(r) * cos(alt), sin(alt), cos(r) * cos(alt)).normalized()
-	sol.look_at_from_position(d * 100.0, Vector3.ZERO, Vector3.UP if absf(d.y) < 0.99 else Vector3.FORWARD)
+	var r := az - deg_to_rad(float(pico.get("rumo", 0.0)))   # rumo de +Z; direita de quem olha para +Z é -X
+	return Vector3(-sin(r) * cos(alt), sin(alt), cos(r) * cos(alt)).normalized()
+
+
+## Cor do sol depois de atravessar o ar (y = altura do sol, km = altitude de quem recebe).
+static func cor_sol(y: float, sobe := 0.0) -> Color:
+	var m := 0.62 / maxf(y + 0.05 + sobe, 0.024)
+	return Color(exp(-0.040 * m), exp(-0.125 * m), exp(-0.33 * m))
+
+
+## Sol, lua, exposição e cor do ar na hora `h` (0 a 24, hora solar do lugar).
+func luz(h: float) -> void:
+	hora = fposmod(h, 24.0)
+	var decl := deg_to_rad(float(pico.get("declinacao", 10.0)))
+	var d := _astro(hora, decl)
+	var dl := _astro(hora + 12.0 + float(cond.get("lua", 1.5)), -decl * 0.8)
 	var y := d.y
-	var cor := Color(exp(-0.045 / maxf(y + 0.06, 0.03) * 0.55), exp(-0.11 / maxf(y + 0.06, 0.03) * 0.55), exp(-0.27 / maxf(y + 0.06, 0.03) * 0.55))
-	sol.light_color = cor
-	sol.light_energy = 2.6 * smoothstep(-0.06, 0.10, y)
-	sol.shadow_enabled = y > 0.0
-	env.tonemap_exposure = lerpf(1.1, 0.62, smoothstep(0.0, 0.5, y))
-	env.background_energy_multiplier = 1.0
-	var sc := Vector3(cor.r, cor.g, cor.b) * smoothstep(-0.05, 0.12, y)
-	mar.mat.set_shader_parameter("sol_dir", d)
+	var dia := smoothstep(-0.06, 0.10, y)
+	var lua := smoothstep(-0.02, -0.16, y) * smoothstep(0.0, 0.15, dl.y)
+	var fecha := float(cond.get("chuva", 0.0))
+	var de_dia := y > -0.07
+	var f := d if de_dia else dl
+	if f.y < 0.012:
+		f = Vector3(f.x, 0.012, f.z).normalized()
+	sol.look_at_from_position(f * 100.0, Vector3.ZERO, Vector3.UP if absf(f.y) < 0.99 else Vector3.FORWARD)
+	var cor := cor_sol(y)
+	sol.light_color = cor if de_dia else Color(0.62, 0.76, 1.0)
+	sol.light_energy = (2.6 * dia if de_dia else 0.055 * lua) * lerpf(1.0, 0.10, fecha)
+	sol.shadow_enabled = sol.light_energy > 0.01
+	# olho se acostuma: de noite abre, ao meio-dia fecha
+	env.tonemap_exposure = lerpf(lerpf(5.5, 0.80, smoothstep(-0.22, 0.02, y)), 0.58, smoothstep(0.02, 0.4, y)) * lerpf(1.0, 1.35, fecha)
+	var sc := Vector3(cor.r, cor.g, cor.b) * dia * lerpf(1.0, 0.10, fecha)
+	if not de_dia:
+		sc = Vector3(0.62, 0.76, 1.0) * 0.022 * lua
+	var cz := Vector3(0.42, 0.55, 0.72).lerp(Vector3(0.62, 0.42, 0.36), smoothstep(0.25, 0.0, y) * dia) * lerpf(0.004, 1.0, pow(smoothstep(-0.20, 0.35, y), 1.6))
+	cz = cz.lerp(Vector3(0.5, 0.53, 0.56) * cz.length(), fecha * 0.8)
+	mar.mat.set_shader_parameter("sol_dir", f)
 	mar.mat.set_shader_parameter("sol_cor", sc)
-	mar.mat.set_shader_parameter("ceu_cor", Vector3(0.42, 0.55, 0.72).lerp(Vector3(0.62, 0.42, 0.36), smoothstep(0.25, 0.0, y)) * lerpf(0.35, 1.0, smoothstep(-0.05, 0.35, y)))
-	fundo_mat.set_shader_parameter("sol_dir", d)
+	mar.mat.set_shader_parameter("ceu_cor", cz)
+	fundo_mat.set_shader_parameter("sol_dir", f)
+	var alta := cor_sol(y, 0.035)
+	ceu.set_shader_parameter("sol_dir", d)
+	ceu.set_shader_parameter("lua_dir", dl)
+	ceu.set_shader_parameter("sol_luz", Vector3(alta.r, alta.g, alta.b) * smoothstep(-0.075, 0.05, y))
+	ceu.set_shader_parameter("lua_luz", 0.05 * lua)
 
 
 func _fundo() -> void:
@@ -157,6 +188,14 @@ func _fundo() -> void:
 
 
 func _process(delta: float) -> void:
-	ceu.set_shader_parameter("t", mar.t)
+	if passo_dia != 0.0:
+		_dia += delta
+		if _dia > 0.25:
+			luz(hora + _dia * passo_dia)
+			_dia = 0.0
+	# mexer no céu refaz o reflexo inteiro: quatro vezes por segundo basta (a nuvem anda menos de um pixel)
+	if absf(mar.t - _t_ceu) > 0.25:
+		_t_ceu = mar.t
+		ceu.set_shader_parameter("t", mar.t)
 	fundo_mat.set_shader_parameter("t_mar", mar.t)
 	fundo_mat.set_shader_parameter("molhado_ate", mar.frente_varrido(mar.foco.x) - mar.praia_z(mar.foco.x) if false else 7.0)

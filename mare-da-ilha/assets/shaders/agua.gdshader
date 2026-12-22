@@ -79,9 +79,10 @@ void vertex() {
 		// volume do espumeiro: borbulha para fora
 		if (r > 0.01) {
 			vec2 uvt = vec2(x, S * 1.0) / 5.5;
-			float b = textureLod(espuma, uvt + vec2(t_mar * 0.05, -t_mar * 0.34), 2.0).b * 0.65 + textureLod(espuma, uvt * 2.7 + vec2(0.0, -t_mar * 0.62), 1.0).b * 0.35;
+			// níveis de detalhe casados com o passo da malha (0,34 m): sem bicos de triângulo
+			float b = textureLod(espuma, uvt + vec2(t_mar * 0.05, -t_mar * 0.34), 6.0).b * 0.6 + textureLod(espuma, uvt * 0.45 + vec2(0.31, -t_mar * 0.11), 5.0).b * 0.4;
 			float jog = textureLod(ruido, vec2(x * 0.035 + v_extra * 7.0, t_mar * 0.25), 0.0).r;
-			P += N * r * hy * ((b - 0.45) * 0.62 + (jog - 0.5) * 0.35);
+			P += N * r * hy * ((b - 0.745) * 1.25 + 0.16 + (jog - 0.5) * 0.40);
 			P.y += r * hy * 0.05;
 		}
 	} else if (tipo < 0.0) {
@@ -168,7 +169,9 @@ void fragment() {
 	vec4 a = marola_em(m / 24.0, t), b = marola_em(m.yx / 7.3 + 0.37, t * 1.31), c = marola_em(m / 2.1 + vec2(0.61, 0.13), t * 1.9);
 	float forca = 0.55 + abs(vento) * 0.10;
 	float lisa = mix(1.0, vento >= 0.0 ? 0.62 : 0.95, curva);   // terral alisa a parede
-	vec2 incl = ((a.rg - 0.5) * 1.6 * 0.9 + (b.gr - 0.5) * 1.6 * 0.55 * smoothstep(260.0, 40.0, dist) + (c.rg - 0.5) * 1.6 * 0.34 * smoothstep(60.0, 8.0, dist)) * forca * lisa;
+	vec2 incl = ((a.rg - 0.5) * 1.6 * 0.9 + (b.gr - 0.5) * 1.6 * 0.55 * smoothstep(260.0, 40.0, dist) + (c.rg - 0.5) * 1.6 * 0.42 * smoothstep(90.0, 10.0, dist)) * forca * lisa;
+	vec4 c2 = marola_em(m.yx / 0.83 + vec2(0.21, 0.73), t * 2.6);
+	incl += (c2.gr - 0.5) * 1.6 * 0.30 * smoothstep(26.0, 3.0, dist) * forca * mix(1.0, lisa, 0.5);
 	// estrias da água puxada para cima na parede
 	float parede = curva * smoothstep(C_A - 2.0, C_A + 10.0, col) * smoothstep(C_B + 8.0, C_B - 24.0, col);
 	vec2 uve = vec2(m.x / 5.0, m.y / 22.0);
@@ -189,8 +192,16 @@ void fragment() {
 	cob = mix(cob, cob * cob, 0.6);
 	// a parede estica a espuma velha em fios
 	vec2 uvp = mix(uvf, vec2(m.x / 3.4, m.y / 9.0) + torce * 0.4, parede);
-	float fv = renda(uvp, cob); fv = max(fv * (0.45 + 0.55 * texture(espuma, uvf * 3.1).g), renda(uvp * 3.3 + 0.2, cob * 0.72) * 0.55 * smoothstep(0.02, 0.3, cob));
-	fv *= 0.55 + 0.45 * smoothstep(0.1, 0.6, cob);
+	float perto1 = smoothstep(70.0, 12.0, dist), perto2 = smoothstep(22.0, 4.0, dist);
+	float g1 = texture(espuma, uvp * 2.9 + 0.13).r, g2 = texture(espuma, uvp * 8.3 + 0.57).r, g3 = texture(espuma, uvp * 23.0).g;
+	float fv = renda(uvp, cob);
+	// dentro da mancha há furos cada vez menores: é o que dá o tamanho de verdade à espuma
+	float furos = smoothstep(0.30 - cob * 0.28, 0.62 - cob * 0.30, g1);
+	float furos2 = smoothstep(0.26 - cob * 0.22, 0.60 - cob * 0.24, g2);
+	fv *= mix(0.72, furos, 0.85 * (0.35 + 0.65 * perto1)) * mix(0.80, furos2, 0.75 * perto1) * mix(0.90, 0.55 + 0.6 * g3, perto2);
+	// véu fino que sobra em volta
+	fv = max(fv, renda(uvp * 3.3 + 0.2, cob * 0.66) * mix(0.42, furos2 * 0.55, perto1) * smoothstep(0.02, 0.3, cob));
+	fv *= 0.5 + 0.5 * smoothstep(0.1, 0.6, cob);
 	// sopro de cristas ao vento
 	float crista = smoothstep(0.55, 0.95, a.a * b.a * 2.4) * smoothstep(5.0, 10.0, abs(vento)) * 0.8;
 	// rolo
@@ -229,7 +240,9 @@ void fragment() {
 	}
 	float atras = max(zlin + VERTEX.z, 0.0);
 	vec3 nv = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	vec2 desv = nv.xy * 0.10 * clamp(atras * 0.35, 0.0, 1.0) / max(1.0, dist * 0.10);
+	vec2 desv = (nv.xy - normalize((VIEW_MATRIX * vec4(Ng, 0.0)).xyz).xy) * 0.16 * clamp(atras * 0.35, 0.0, 1.0) / max(1.0, dist * 0.10);
+	vec2 bq = smoothstep(vec2(0.0), vec2(0.10), suv) * smoothstep(vec2(1.0), vec2(0.90), suv);
+	desv *= bq.x * bq.y;
 	vec2 suv2 = clamp(suv + desv, 0.001, 0.999);
 	float d1 = textureLod(prof, suv2, 0.0).r;
 	vec4 w1 = INV_PROJECTION_MATRIX * vec4(suv2 * 2.0 - 1.0, d1, 1.0); float zl1 = -w1.z / w1.w;
@@ -273,10 +286,10 @@ void fragment() {
 	vec3 nfl = normalize(Ng + (T * (texture(espuma_n, uvp).b - 0.5) + B * (texture(espuma_n, uvp).a - 0.5)) * 0.9);
 	vec3 nesp = normalize(mix(nfl, nf, rolo));
 	float fundo_t = smoothstep(0.28, 0.80, tur) * (0.75 + 0.25 * bol);
-	float cav = mix(0.80 + 0.20 * bol, 0.22 + 0.80 * fundo_t, rolo);
-	ALBEDO = vec3(0.80, 0.835, 0.85) * F * cav;
+	float cav = mix(0.72 + 0.28 * bol, 0.16 + 0.84 * fundo_t, rolo);
+	ALBEDO = vec3(0.66, 0.70, 0.72) * F * cav;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(n, nesp, F)), 0.0)).xyz);
-	float micro = clamp(ruga * 0.12 + 0.045 + 0.05 * curva + smoothstep(20.0, 500.0, dist) * 0.16, 0.03, 0.35);
+	float micro = clamp(ruga * 0.12 + 0.045 + 0.13 * curva + smoothstep(20.0, 500.0, dist) * 0.16, 0.03, 0.35);
 	ROUGHNESS = mix(micro, 0.92, F);
 	SPECULAR = mix(0.255, 0.15, F);
 	METALLIC = 0.0;
