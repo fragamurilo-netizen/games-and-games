@@ -1,6 +1,7 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 22/12/2026. Branch: `claude/project-thread-ddmyl1`. Ainda **sem PR** e sem versão `.exe`.
+Atualizado em 22/12/2026. Branch: `claude/project-thread-ddmyl1`. Ainda **sem PR**. Já existe uma prévia para Windows (0.2), gerada
+por `bash tools/exportar.sh`.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 
 ## O pedido do dono
@@ -26,6 +27,8 @@ godot --path .                        # joga
 bash tools/chk.sh                     # importa e compila todos os scripts
 bash tools/provas.sh "fut_m 100m" "1 2 3"      # o robô joga sem tela; DBG=1 mostra placares
 G=3 bash tools/fotos.sh "fut_m 9,16,24"        # fotos nos segundos pedidos e uma grade
+bash tools/run.sh flow_test --dias=2  # menu, campanha, provas, resultado, pódio e final, com teclas de verdade
+bash tools/exportar.sh                # gera o .zip para Windows
 bash tools/run.sh pad_test            # controles (eventos simulados)
 bash tools/run.sh --foto menu_shot    # telas do menu
 bash tools/run.sh --foto body_shot --kits=futebol,raquete:f   # uniformes
@@ -73,7 +76,8 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 ## O que falta, na ordem
 
 1. Terminar o basquete e o 3x3.
-2. Rugby 7 e flag, como subclasses de `team.gd`. O uniforme de rugby já existe; o de flag, não.
+2. Rugby 7 (`scripts/sports/rugby.gd`): já joga do começo ao fim em 3 sementes, mas o time do jogador ganha quase sempre;
+   equilibrar e conferir em foto. Depois flag, também como subclasse de `team.gd`.
 3. Surfe com `AguaSurf`: `AguaSurf.novo(self, "teahupoo", {"sol": sol, "altura": 2.4})`, `avancar(dt)`, `seguir(pos)`,
    `proxima()`, `x_da_quebra(o)`, `lugar(o, x, coluna)`.
 4. Vela, skate street e park, escalada, hipismo (precisa de um cavalo), beisebol, softbol e críquete.
@@ -81,17 +85,17 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 6. Encurtar o tênis de mesa (`mesa_m`): a partida é longa e já passou do limite de tempo do teste em algumas sementes.
    Sugestão: ganhar em 7.
 7. Água nova também em águas abertas e triatlo (`race_pace.gd` ainda usa `Stage.water`).
-8. Testar menu, prova, resultado, cerimônia e campanha em sequência. Isso ainda não foi testado de ponta a ponta.
+8. Rodar `flow_test` com a campanha inteira. Com 2 dias jogados (15 provas) passou sem falhas.
 9. Workflow de verificação no GitHub, como `verificar-cidades-vivas.yml`.
 10. Licenças e créditos num arquivo e na tela do jogo, e entrada do Pódio no `AGENTS.md` da raiz.
-11. Exportar para Windows. O filtro de exportação precisa incluir `agua/dados/*.bin, agua/picos/*.json` e os arquivos
-    `.bin` e `.json` de `assets/` e `data/`. Depois, fotos, vídeo e PR para a `main`.
+11. Versão final para Windows, fotos, vídeo e PR para a `main`.
 
 ## Não verificado
 
 - Desempenho em placa de vídeo real. Até aqui só houve renderização por software.
 - Controle físico e vibração de verdade.
-- O jogo exportado.
+- O `.exe` no Windows. O pacote exportado para Linux passou em 8 provas e desenhou certo; o Wine daqui não abre nem o
+  executável oficial do Godot, então o do Windows só pode ser testado num PC.
 
 ## Origem dos materiais
 

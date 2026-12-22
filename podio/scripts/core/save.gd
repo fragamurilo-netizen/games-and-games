@@ -42,6 +42,11 @@ static func apply() -> void:
 	Ctl.icons = int(opt("icons"))
 	Ctl.load_map(d["controles"])
 	if DisplayServer.get_name() != "headless":
+		# qualidade baixa e média desenham em resolução menor e esticam com nitidez (FSR)
+		var vp := (Engine.get_main_loop() as SceneTree).root
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if Stage.quality < 2 else Viewport.SCALING_3D_MODE_BILINEAR
+		vp.scaling_3d_scale = [0.6, 0.77, 1.0][Stage.quality]
+		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][Stage.quality]
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(opt("full")) else DisplayServer.WINDOW_MODE_WINDOWED
 		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != bool(opt("full")):
 			DisplayServer.window_set_mode(want)

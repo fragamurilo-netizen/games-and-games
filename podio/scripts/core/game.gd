@@ -19,6 +19,7 @@ var job := -1
 var results: Array = []
 var mode := "livre"                # livre ou jogos
 var paused := false
+var show_fps := false              # F3
 var psel := 0
 var flash_rec := false
 var fade := 0.0
@@ -68,6 +69,8 @@ func _joy(d: int, on: bool) -> void:
 
 func _input(e: InputEvent) -> void:
 	Ctl.feed(e)
+	if e is InputEventKey and e.is_pressed() and not e.is_echo() and (e as InputEventKey).keycode == KEY_F3:
+		show_fps = not show_fps
 	if e is InputEventMouseMotion:
 		_mouse = _to_hud((e as InputEventMouseMotion).position)
 	elif e is InputEventMouseButton and e.is_pressed():
@@ -666,6 +669,8 @@ func _hud(h: Hud) -> void:
 		var k := Hud.ease_out(clampf(minf(notice_t, 3.5 - notice_t) * 4.0, 0, 1))
 		h.slab(Rect2(h.W * 0.5 - nw * 0.5, -60 + 84 * k, nw, 54), Color(Hud.NAVY, 0.94), 14)
 		h.text(Vector2(h.W * 0.5, -33 + 84 * k), notice, 26, Hud.WHITE, "texto_forte")
+	if show_fps:
+		h.text(Vector2(h.W - 24, 26), "%d quadros por segundo  ·  %s  ·  qualidade %s" % [Engine.get_frames_per_second(), RenderingServer.get_video_adapter_name(), ["baixa", "média", "alta"][Stage.quality]], 20, Hud.WHITE, "texto_forte", 1, 5)
 	if fade != 0.0:
 		h.draw_rect(Rect2(0, 0, h.W, h.H), Color(Hud.NAVY, clampf(absf(fade), 0, 1)))
 
