@@ -33,3 +33,5 @@ def recorte(i):
 
 # Camada de barba que é só sombra do rosto, ou com falhas: não serve a ninguém.
 SEM_BARBA = {"056", "075", "109", "m305", "m308", "m309", "m310", "m311", "m318", "m319", "m322", "m327"}
+# Camada de cabelo em ilhas (cabeça raspada com entradas): o couro sombreado do jogo faz melhor.
+SEM_CABELO = {"m301", "m313", "m320", "m326"}

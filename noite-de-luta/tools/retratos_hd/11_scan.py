@@ -13,7 +13,7 @@ def banco():
     rb=cv2.resize(cam.regiao_barba(M),(N,N),interpolation=cv2.INTER_AREA)
     for a,i in enumerate(IDS):
         le=lambda s:cv2.resize(cv2.imread(f'{W}/cam/{i}_{s}.png',-1),(N,N),interpolation=cv2.INTER_AREA) if os.path.exists(f'{W}/cam/{i}_{s}.png') else np.zeros((N,N,4),np.uint8)
-        pk=importlib.import_module('6_empacota'); PEL.append(le('pele'));CAB.append(pk.arredonda_topo(le('cabelo')));BAR.append(pk.apara_barba(le('barba')) if os.path.exists(f'{W}/cam/{i}_barba.png') and i not in fontes.SEM_BARBA else np.zeros((N,N,4),np.uint8))
+        pk=importlib.import_module('6_empacota'); PEL.append(le('pele'));CAB.append(np.zeros((N,N,4),np.uint8) if i in fontes.SEM_CABELO else pk.arredonda_topo(le('cabelo')));BAR.append(pk.apara_barba(le('barba')) if os.path.exists(f'{W}/cam/{i}_barba.png') and i not in fontes.SEM_BARBA else np.zeros((N,N,4),np.uint8))
         im=cv2.imread(f'{W}/seg/{i}.png',-1); al=im[...,3:]/255.; im=(im[...,:3]*al+150*(1-al)).astype(np.uint8)
         s=np.load(f'{W}/seg/{i}.npz'); p=s['p']; EMB.append(embute([im],[p[CINCO,:2]])[0])
         LUM.append(desdobra(im,FO[a])); SEG.append(desdobra(s['seg'],FO[a],cv2.INTER_NEAREST))

@@ -110,7 +110,7 @@ def acha_cabelo(H,tx,cor,fem,n=8,quer=''):
     inter=(np.minimum(CM,H)*PH).sum((1,2)); uni=(np.maximum(CM,H)*PH).sum((1,2)); s=1-inter/np.maximum(uni,1e-3)
     s=s+.9*np.array([1.0 if t is None or tx is None else 1-float(t@tx) for t in CT])
     lc=np.array([FICHA[i].get('cabeleira',{}).get('cor',[.2,.2,.2]) for i in bIDS]); s=s+.35*np.abs(np.sqrt(lc@[.299,.587,.114])-np.sqrt(luma(cor)))
-    s=s+np.array([longe(quer,t) for t in TEX]); s=np.where(TEMC,s,9)+.10*(FEM!=fem); o=np.argsort(s)[:n]; return list(o),list(s[o])
+    s=s+np.array([longe(quer,t) for t in TEX]); s=np.where(TEMC,s,9)+.17*(FEM!=fem); o=np.argsort(s)[:n]; return list(o),list(s[o])
 def _norma(P): return P/max(.25,np.percentile(P[rb>.5],96))
 BN=np.stack([_norma(b) for b in BP]); BA=(B['bar'][...,3]/255.).astype(np.float32)
 def acha_barba(P,n=6):
@@ -137,6 +137,11 @@ def barba_ficha(e,P,clara=True):
     q=np.array([lip,chin,ch,.12*chin+.88*ln,min(1,e.get('sd',0))*op*.8]); f=np.clip(zonas(P)/np.array([.62,.66,.62,.75,.6]),0,1.05); f[3]=np.clip((P[ZON[3]]-.5)/.25,0,1).mean()*np.clip(1.6*f[1],0,1); sabe=e.get('sabe',[1,1])[1]; f=np.where(q<.05,0,f) if sabe else f
     if not sabe: q=f
     w=np.array([.5,.45,.55,.7 if clara else .3,.5]); q0=q.copy(); q=q*(1-w)+f*w; k=np.clip((q[3]-.55)/.25,0,1); q[1:3]=q[1:3]*(1-k)+np.maximum(q[1:3],q0[1:3])*k; pz=PZ.copy(); pz[3]+=1.2*q[3]; pz[0]=0 if sabe and e['mu']==0 else pz[0]; return q,np.where(TEMB&~FEM,((np.abs(DBN-q)*pz).sum(1)+k*2*np.maximum(0,q[3]-DBN[:,3])),99)
+BOCA=np.array([1. if NOM[k] in('sorriso','meio_sorriso','boca_larg','labio_s','labio_i','boca_y') else .75 if NOM[k].startswith('scan_') else .5 if NOM[k] in('bochecha','nariz_larg','asa','queixo_y') else 0. for k in LIV])
+def riso(b): return float(np.clip((max(.5*(b.get('mouthSmileLeft',0)+b.get('mouthSmileRight',0)),1.6*b.get('jawOpen',0))-.32)/.35,0,1))
+def sem_riso(v,k):
+    """foto sorrindo ou de boca aberta: o banco tem boca fechada, entao a boca volta ao comum"""
+    v=v*(1-k*BOCA); return v,C+(MOD[LIV]*v[:,None,None]).sum(0)
 # afinidade de cada origem do jogo com os grupos do banco (StudioPortrait)
 PARENTE=[{'euro': 1.0}, {'euro': 1.0, 'medi': 0.5}, {'medi': 1.0, 'euro': 0.6}, {'medi': 1.0}, {'lati': 1.0, 'medi': 0.6}, {'lati': 1.0, 'ocea': 0.5, 'asia': 0.3}, {'lati': 1.0, 'afro': 0.6, 'medi': 0.5}, {'afro': 1.0}, {'asia': 1.0}, {'suda': 1.0}, {'afro': 1.0, 'suda': 0.7}, {'ocea': 1.0}, {'ocea': 1.0, 'asia': 0.7}, {'euro': 1.0}, {'medi': 0.9, 'euro': 0.9}, {'euro': 1.0}, {'medi': 1.0, 'euro': 0.4}, {'medi': 1.0, 'lati': 0.5}, {'asia': 1.0, 'medi': 0.7}, {'afro': 1.0}, {'afro': 0.9, 'ocea': 0.8}, {'afro': 1.0}]
 PFORA=np.array([.06,.13,.05,.05])   # olho de outra origem engana mais que o resto
@@ -151,7 +156,7 @@ def scan(k,fem,passos=1,larg=6):
         l2=np.exp((1-wl)*np.log(lg)+wl*np.log(np.clip(.926*lf,.12,.72))); cv=lambda T,x:np.array([np.interp(x,[t[0] for t in T],[t[c] for t in T]) for c in (1,2,3)])
         hue=cv(HUES,l2)*np.clip(hf/cv(FOTO,lf),.86,1.16)**wh; pig=np.clip(hue*l2/float(hue@[.299,.587,.114]),.02,.97); a['tom']=pig[::-1]
         a['olho']=np.array(e['olho'])[::-1]; a['olho']=a['olho']+(luma(a['olho'])*.8-a['olho'])*.4; wc=.75 if of else .45; a['ccab']=wc*a['ccab']+(1-wc)*np.array(e['cab'])[::-1]
-    T=np.concatenate([a['q'][:,:2],a['ex'],C[488:]]); a['giro']=np.degrees(np.arctan2(a['R'][0,2],a['R'][2,2])); v,f=medidas(T,giro=a['giro']); a['v'],a['f'],a['erro']=v,f,erro(T,f)
+    T=np.concatenate([a['q'][:,:2],a['ex'],C[488:]]); a['giro']=np.degrees(np.arctan2(a['R'][0,2],a['R'][2,2])); v,f=medidas(T,giro=a['giro']); a['erro']=erro(T,f); v,f=sem_riso(v,riso(a['b'])); a['v'],a['f']=v,f
     if e and not fem and (e['bd']>0 or not e.get('sabe',[1,1])[1]) and not (not e.get('sabe',[1,1])[1] and zonas(a['P'])[:4].mean()<.16):
         q,t=barba_ficha(e,a['P'],luma(a['tom'])>.36); fio=np.array([sum(np.array(FICHA[i].get('cor'))) for i in bIDS]); t=t+.25*np.abs(np.log((TOM@[.299,.587,.114])/luma(a['tom']))); bb=list(np.argsort(t)[:6]); a['bb']=bb; a['bq']=t[bb]; a['bw']=q
     cb,sb=acha_cabelo(a['H'],a['tx'],a['ccab'],fem,quer=(fio_ficha(e['cut']) or ('liso' if luma(a['tom'])>.42 else '')) if e and e.get('sabe',[1,1])[0] else ''); fr,zero=0,0; bb=a.get('bb',[-1]); barba=a['bb'][0] if 'bb' in a else -1

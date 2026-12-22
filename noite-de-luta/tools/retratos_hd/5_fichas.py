@@ -82,6 +82,8 @@ def main():
                               "massa": round(float(a.mean()), 4), "tex": tex, "cor": [round(float(x), 3) for x in cor]}
             if tipos.get(i) in ("moicano", "topo", "afro", "preso", "mullet", "longo", "ralo"):
                 d["cabeleira"]["tipo"] = tipos[i]
+            if i in fontes.SEM_CABELO:
+                d["sem_cabelo"] = True
         f = f"{OBRA}/cam/{i}_barba.png"
         if os.path.exists(f) and not d["fem"]:
             b = cv2.imread(f, cv2.IMREAD_UNCHANGED).astype(np.float32) / 255
