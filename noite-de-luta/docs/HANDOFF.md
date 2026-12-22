@@ -10,9 +10,11 @@ Pedido do dono depois de ver o vídeo da 3.87.0: "Ainda se movimentam de forma e
 - **Emenda.** Quadril, tronco, mãos e pernas continuam com a velocidade que tinham quando um lance vira outro (`Capture.join`, `_swing_round`). Golpe girado dá a volta inteira em vez de trocar de lado num quadro. Saltos de um quadro em duas lutas de 40 s: de 131 para 53, e os que sobraram são quase todos de impacto.
 - **Contato.** Soco que erra não atravessa a cabeça, a canela encosta por ângulo sem segurar a perna reta, e o pescoço não estica.
 - **Nocaute e knockdown.** O corpo de quem apaga cai solto também no 3D (`loose_body_3d.gd`), guiado pela queda da transmissão, e a câmera enquadra o corpo que se vê (`_bbox`). A reprise repete a mesma queda.
+- **Sangue no rosto.** Saiu a máscara vermelha. Cada corte solta filetes que descem pelo lado do nariz, da boca e da mandíbula (`rill` em `human_skin.gdshader`), e o sangue fino escurece a pele em vez de cobrir.
+- **Testa.** Junto do cabelo a pele medida acaba e trazia pontas de fio da foto; a cor da testa continua até a raiz.
 - **Ensaios.** `footwork_3d_probe.gd` (novo, fora do CI) grava os pontos da luta e monta tiras; `--golpes=` troca os golpes para ver um chute raro. `exchange_motion_probe`, `strike_chain_probe` e `range_response_probe` medem o 3D pelo ponto que a malha usa: a bola do pé de apoio, e até 13 amostras de atraso do 3D para o 2D, porque a passada gravada tem peso.
 - **Verificação.** Os 45 ensaios da luta passaram no código junto com a 3.90.0 (contato, apoio, emenda, reprise, quedas, tecido, câmera, alcance); os 8 de câmera e queda foram repetidos depois do último ajuste. Reprise do 3D com diferença zero. Pé de apoio de quem bate desliza no máximo 0,034 U; a canela fica em média a 0,010 U do alvo no ensaio curto. As telas de carreira e de mundo ficam para o CI.
-- **Limites.** Quedas, clinch, chão e levantadas do 3D ainda não têm captura. Com muito corte, o sangue cobre o rosto inteiro como máscara. Sem teste em aparelho Android físico.
+- **Limites.** Quedas, clinch, chão e levantadas do 3D ainda não têm captura. Sem teste em aparelho Android físico.
 
 ## Rodada 205 de 22/12/2026 — CagePulse MMA 3.90.0 (versionCode 237) — Luta 2D: corpo solto no nocaute, clinch e quedas
 

@@ -24,6 +24,7 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 | Malha, medidas do corpo, rosto medido | `human_3d.gd`, `human_fit.gd`, `human_scan.gd` |
 | Pele, cabelo, roupa, luva | `human_dress.gd`, `human_locks.gd`, `human_*.gdshader` |
 | Sangue no ar e na lona | `arena_effects_3d.gd` |
+| Sangue, hematoma e suor na pele | `human_skin.gdshader` (`rill`: por onde cada filete desce), medidas em `body_wear.gd` |
 
 ## Como as pernas andam
 
