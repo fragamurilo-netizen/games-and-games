@@ -429,3 +429,166 @@ static func velodrome(w: Node3D) -> void:
 	h.glow = 0.0
 	w.add_child(h.node(null, false))
 	Stage.boards(w, Vector3(VL + 6, 0, -17), Vector3(-VL - 6, 0, -17), 1.0, 0, true)
+
+
+# ------------------------------------------------------------------ beisebol e softbol
+
+## Distância da cerca na direção ang (radianos, 0 = campo central).
+static func fence(ang: float, line: float, center: float) -> float:
+	return center - (center - line) * pow(minf(absf(ang) / (PI / 4.0), 1.0), 1.6)
+
+
+static func polar(ang: float, r: float) -> Vector3:
+	return Vector3(cos(ang) * r, 0, sin(ang) * r)
+
+
+## Campo de beisebol: a casa fica na origem e o arremessador em +X. o: base, mound, line, center, wall, terra.
+static func diamond(w: Node3D, o: Dictionary, sky := "dia") -> void:
+	var B: float = o["base"]
+	var R: float = o["mound"]
+	var ln: float = o["line"]
+	var ct: float = o["center"]
+	var wall: float = o["wall"]
+	var soft: bool = o.get("soft", false)
+	var K := B / 27.43
+	Stage.sky(w, sky, -52.0)
+	Stage.ground(w, "mato", Vector2(1400, 1400), Vector3(60, -0.05, 0))
+	Stage.ground(w, "grama", Vector2(ct + 60, ct * 1.7), Vector3(ct * 0.5 - 8.0, 0, 0), {"col": Color("#3f7430"), "col2": Color("#4f8a3a")})
+	var clay := {"col": Color("#96694a"), "col2": Color("#87593c"), "rel_m": 0.9, "rel_k": 0.32, "rel_a": 0.2}
+	# faixa de aviso junto à cerca
+	var ring := PackedVector2Array()
+	var N := 40
+	for i in N + 1:
+		var a := lerpf(-PI / 4 - 0.05, PI / 4 + 0.05, i / float(N))
+		var p := polar(a, fence(a, ln, ct) + 0.4)
+		ring.append(Vector2(p.x, p.z))
+	for i in N + 1:
+		var a := lerpf(PI / 4 + 0.05, -PI / 4 - 0.05, i / float(N))
+		var p := polar(a, fence(a, ln, ct) - 4.2 * K - 0.5)
+		ring.append(Vector2(p.x, p.z))
+	Stage.patch(w, "terra", ring, 0.012, clay)
+	# terra do diamante: arco de 29 m a partir do montinho
+	var arc := PackedVector2Array([Vector2(-1.6, 0) * K])
+	var ra := 28.9 * K
+	for i in 33:
+		var a := lerpf(-PI * 0.62, PI * 0.62, i / 32.0)
+		var p := Vector2(R + cos(a) * ra, sin(a) * ra)
+		p.y = clampf(p.y, -maxf(p.x, 0.0) - 1.6, maxf(p.x, 0.0) + 1.6)
+		arc.append(p)
+	Stage.patch(w, "terra", arc, 0.016, clay)
+	if not soft:
+		var g := 2.3 * K
+		var c := B * 0.7071
+		var sq := PackedVector2Array([Vector2(4.6, 0), Vector2(c - g * 0.4, -c + 4.0), Vector2(c + g * 0.2, -c + 4.0), Vector2(2.0 * c - 4.6, 0), Vector2(c + g * 0.2, c - 4.0), Vector2(c - g * 0.4, c - 4.0)])
+		Stage.patch(w, "grama", sq, 0.024, {"col": Color("#417a32"), "col2": Color("#518e3c")})
+	var circ := func(cx: float, r: float) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for i in 28:
+			out.append(Vector2(cx + cos(TAU * i / 28) * r, sin(TAU * i / 28) * r))
+		return out
+	Stage.patch(w, "terra", circ.call(0.3, 3.96 * K + 0.6), 0.030, clay)
+	var b := Build.new()
+	if soft:
+		Stage.lines(w, [["c", R, 0, 2.44]], 0.08, Color.WHITE, 0.034)
+	else:
+		# montinho de 25 cm com degrau suave
+		b.color(Color("#96694a"), 0.95)
+		b.lathe(Vector3(R - 0.45, 0, 0), [[2.74, 0.02], [2.0, 0.12], [1.2, 0.22], [0.8, 0.25], [0.0, 0.25]], 28)
+	b.color(Color("#f6f6f2"), 0.7)
+	var py := 0.045 if soft else 0.26
+	b.box(Vector3(R, py, 0), Vector3(0.152, 0.03, 0.61))
+	# casa: pentágono de borracha
+	var hp := Build.new()
+	hp.color(Color("#f8f8f5"), 0.6)
+	hp.at(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
+	hp.prism(PackedVector2Array([Vector2(0.43, -0.216), Vector2(0.43, 0.216), Vector2(0.216, 0.216), Vector2(0.0, 0.0), Vector2(0.216, -0.216)]), -0.05, -0.032)
+	w.add_child(hp.node(null, false))
+	for q: Vector3 in [Vector3(B * 0.7071, 0, B * 0.7071), Vector3(B * 1.4142, 0, 0), Vector3(B * 0.7071, 0, -B * 0.7071)]:
+		b.box(q + Vector3(0, 0.055, 0), Vector3(0.38, 0.09, 0.38), Basis(Vector3.UP, PI / 4))
+	# linhas de cal
+	var L: Array = []
+	for s: float in [-1.0, 1.0]:
+		L.append(["l", 0.75, s * 0.75, ln * 0.7071 - 0.4, s * (ln * 0.7071 - 0.4)])
+		L.append(["r", -0.7, s * 0.37, 1.13, s * 1.59])
+	L += [["l", -0.7, -0.55, -2.4, -0.55], ["l", -0.7, 0.55, -2.4, 0.55], ["l", -2.4, -0.55, -2.4, 0.55]]
+	Stage.lines(w, L, 0.09, Color(0.97, 0.97, 0.95), 0.037)
+	# cerca acolchoada, faixa amarela em cima e postes
+	for i in N:
+		var a0 := lerpf(-PI / 4, PI / 4, i / float(N))
+		var a1 := lerpf(-PI / 4, PI / 4, (i + 1) / float(N))
+		var p0 := polar(a0, fence(a0, ln, ct))
+		var p1 := polar(a1, fence(a1, ln, ct))
+		b.color(Color("#1d4a34"), 0.8)
+		b.quad(p1, p1 + Vector3.UP * wall, p0 + Vector3.UP * wall, p0)
+		b.color(Color("#ffd23d"), 0.5)
+		b.tube([p0 + Vector3.UP * wall, p1 + Vector3.UP * wall], 0.06, 6)
+		if i % 5 == 2:
+			Stage.boards(w, p1 + Vector3(0, 0.55, 0) - p1.normalized() * 0.08, p0 + Vector3(0, 0.55, 0) - p0.normalized() * 0.08, wall * 0.42, i)
+	for s: float in [-1.0, 1.0]:
+		var p := polar(s * PI / 4, ln)
+		b.color(Color("#ffd23d"), 0.4)
+		b.cyl(p, p + Vector3.UP * 13.0 * K, 0.10, 8)
+	# fundo escuro atrás do montinho, para o batedor enxergar a bola
+	var bk := ct + 7.0
+	b.color(Color("#16352a"), 0.95)
+	b.box(Vector3(bk, 4.5 * K + 1.0, 0), Vector3(0.4, 9.0 * K + 2.0, 26 * K))
+	# muro e rede atrás da casa
+	b.color(Color("#0b1437"), 0.7)
+	var bs := 15.0 * K + 2.0
+	var side := ln * 0.62
+	var u := Vector3(0.7071, 0, 0.7071)
+	var pr := [u * side + Vector3(-0.7071, 0, 0.7071) * 13.0 * K, Vector3(-bs * 0.55, 0, bs * 0.72), Vector3(-bs, 0, bs * 0.25), Vector3(-bs, 0, -bs * 0.25), Vector3(-bs * 0.55, 0, -bs * 0.72), Vector3(0.7071, 0, -0.7071) * side + Vector3(-0.7071, 0, -0.7071) * 13.0 * K]
+	for i in 5:
+		var p0: Vector3 = pr[i]
+		var p1: Vector3 = pr[i + 1]
+		b.quad(p1, p1 + Vector3.UP * 1.0, p0 + Vector3.UP * 1.0, p0)
+		var dr := (p1 - p0).normalized()
+		var bkv := Vector3(-dr.z, 0, dr.x) * -1.0
+		if i in [1, 2, 3]:
+			b.color(Color("#2a2f3c"), 0.5)
+			b.cyl(p0, p0 + Vector3.UP * 9.0, 0.09, 7)
+			b.cyl(p1, p1 + Vector3.UP * 9.0, 0.09, 7)
+			b.color(Color("#0b1437"), 0.7)
+			var nt := Stage.net(w, p0 + Vector3.UP * 1.0, p1 + Vector3.UP * 1.0, 8.0, 0.18, 0.05, Color(0.12, 0.13, 0.16), 0.0)
+			nt.set_process(false)
+		Stage.stand(w, p1 + bkv * 1.5, p0 + bkv * 1.5, 14 if not soft else 10, {"seed": i + 2, "base": 1.6, "seat": Stage.TEAL, "seat2": Stage.NAVY})
+	# bancos de reservas cobertos
+	for s: float in [-1.0, 1.0]:
+		var d := Vector3(0.7071, 0, s * 0.7071)
+		var nrm := Vector3(-0.7071, 0, s * 0.7071)
+		var c := d * 19.0 * K + nrm * 11.2 * K
+		var bz := Basis(Vector3.UP, atan2(nrm.x, nrm.z))
+		b.color(Color("#0b1437"), 0.7)
+		b.box(c + Vector3.UP * 2.5 + nrm * 0.6, Vector3(15 * K, 0.18, 2.8), bz)
+		b.box(c + Vector3.UP * 1.2 + nrm * 1.7, Vector3(15 * K, 2.4, 0.15), bz)
+		b.color(Color("#9aa0ac"), 0.6)
+		b.box(c + Vector3.UP * 0.45 + nrm * 1.2, Vector3(13 * K, 0.08, 0.45), bz)
+		b.color(Color("#ffd23d"), 0.4)
+		b.box(c + Vector3.UP * 0.95 - nrm * 0.6, Vector3(13 * K, 0.06, 0.06), bz)
+		for k in 4:
+			b.box(c + bz.x * ((k - 1.5) * 4.0 * K) + Vector3.UP * 0.48 - nrm * 0.6, Vector3(0.06, 0.95, 0.06), bz)
+	w.add_child(b.node(null, true))
+	# arquibancadas atrás da cerca e placar
+	var st := 7
+	for i in st:
+		if i == 3:
+			continue
+		var a0 := lerpf(PI / 4 - 0.02, -PI / 4 + 0.02, i / float(st))
+		var a1 := lerpf(PI / 4 - 0.02, -PI / 4 + 0.02, (i + 1) / float(st))
+		var h := polar(a0, fence(a0, ln, ct) + 4.0)
+		var g := polar(a1, fence(a1, ln, ct) + 4.0)
+		Stage.stand(w, h, g, 9 if not soft else 6, {"seed": i + 11, "base": 3.0, "seat": Stage.CORAL, "seat2": Stage.NAVY, "fill": 0.8})
+	_scoreboard(w, polar(0.30, ct + 26.0) + Vector3(0, 13.0, 0), -90.0 - 17.0)
+	var pts: Array = []
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 12
+	for i in 90:
+		var a := rg.randf_range(-1.15, 1.15)
+		pts.append(polar(a, ct + rg.randf_range(28, 80)))
+	Stage.trees(w, pts, "palmeira" if soft else "arvore", 6)
+	var city := Node3D.new()
+	city.position = Vector3(460, 0, -110)
+	city.rotation.y = PI / 2
+	w.add_child(city)
+	Stage.skyline(city, Vector3.ZERO, 360.0, 34, 5)
+	Stage.hills(w, 640, 80)

@@ -2,6 +2,8 @@ class_name Gear
 extends RefCounted
 ## Equipamentos: bicicletas, barcos, bolas, raquetes, armas, obstáculos.
 
+const Bn = preload("res://scripts/athlete/bones.gd")
+
 const BIKES := {
 	"estrada": {"wr": 0.335, "zr": -0.42, "zf": 0.58, "bb": 0.27, "crank": 0.17, "bar": Vector3(0.2, 0.93, 0.5), "tronco": 46.0, "tw": 0.013, "col": "#ff5a4e"},
 	"pista": {"wr": 0.335, "zr": -0.40, "zf": 0.55, "bb": 0.28, "crank": 0.165, "bar": Vector3(0.17, 0.82, 0.52), "tronco": 58.0, "tw": 0.012, "col": "#17c3b2"},
@@ -111,7 +113,7 @@ static func spin(n: Node3D, kind: String, meters: float, ph: float) -> void:
 	n.get_node("Pedal").rotation.x = TAU * ph
 
 
-## Capacete preso à cabeça do atleta. kind: bike, aero, boxe, hipismo, beisebol, skate, esgrima, cricket, flag
+## Capacete preso à cabeça do atleta. kind: bike, aero, boxe, hipismo, beisebol, skate, esgrima, cricket, flag, bone
 static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 	var b := Build.new()
 	var hd: Vector3 = a.gp[4]
@@ -119,6 +121,20 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 	var r := top * 0.48
 	var o := Vector3(0, top * 0.62, 0.012)
 	match kind:
+		"bone":
+			# boné de tecido: copa justa, aba curva e botão
+			b.color(c, 0.9)
+			var pc: Array = []
+			for i in 9:
+				var t := deg_to_rad(lerpf(2, 90, i / 8.0))
+				pc.append([cos(t) * r * 1.07, sin(t) * r * 1.02])
+			b.lathe(o + Vector3(0, r * 0.12, 0), pc, 24, Vector3(0.86, 0.90, 1.08))
+			b.color(c.darkened(0.3), 0.9)
+			b.ball(o + Vector3(0, r * 1.05, 0), r * 0.07, 8)
+			for i in 9:
+				var x := (i - 4) / 4.0
+				var z1 := r * (1.12 + 0.62 * sqrt(maxf(0.0, 1.0 - x * x * 0.92)))
+				b.tube([o + Vector3(x * r * 0.74, r * (0.16 - 0.10 * x * x), r * (0.60 + 0.40 * sqrt(1.0 - x * x * 0.8))), o + Vector3(x * r * 0.72, r * (0.08 - 0.12 * x * x), z1)], r * 0.10, 6)
 		"bike", "skate", "hipismo", "beisebol", "cricket":
 			b.color(c, 0.35)
 			var sc := Vector3(0.86, 0.92, 1.12) if kind != "skate" else Vector3(0.92, 0.98, 1.06)
@@ -171,7 +187,7 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 
 
 ## Colete rígido do taekwondo.
-static func vest(a: Athlete, c: Color) -> void:
+static func vest(a: Athlete, c: Color) -> Node3D:
 	var b := Build.new()
 	var hip: Vector3 = a.gp[0]
 	var ch: Vector3 = a.gp[2]
@@ -183,7 +199,9 @@ static func vest(a: Athlete, c: Color) -> void:
 	b.lathe(o, [[w * 0.80, 0.0], [w * 0.95, 0.03], [w * 0.98, h * 0.45], [w * 1.04, h * 0.72], [w * 0.92, h * 0.95], [w * 0.80, h * 1.0]], 22, Vector3(1, 1, 0.80))
 	b.color(Color("#f4f4f4"), 0.5)
 	b.lathe(o + Vector3(0, h * 0.40, 0), [[w * 0.985, 0.0], [w * 1.0, 0.0], [w * 1.02, h * 0.10], [w * 0.99, h * 0.10]], 22, Vector3(1, 1, 0.81))
-	a.attach(2, b.node())
+	var n := b.node()
+	a.attach(2, n)
+	return n
 
 
 ## Óculos de natação ou de sol.
@@ -427,3 +445,124 @@ static func to_hand(a: Athlete, s: int, n: Node3D, rot := Vector3.ZERO, off := V
 	n.rotation_degrees = rot
 	n.position += off
 	a.grip[s] = 1.0
+
+
+# ------------------------------------------------------------------ beisebol, softbol e críquete
+
+## Taco com o cabo na origem e a ponta em +Z (ver Strokes.place). kind: beisebol, softbol, cricket.
+static func bat(kind: String, c := Color("#c89a5c")) -> Node3D:
+	var b := Build.new()
+	var n := Node3D.new()
+	var lay := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO)
+	if kind == "cricket":
+		b.color(c, 0.5)
+		b.cyl(Vector3(0, 0, -0.04), Vector3(0, 0, 0.30), 0.017, 10)
+		# lâmina de salgueiro: face plana em +X e lombada atrás
+		b.color(Color("#e8d2a0"), 0.55)
+		var pf := PackedVector2Array([Vector2(0.016, -0.054), Vector2(0.016, 0.054), Vector2(-0.006, 0.054), Vector2(-0.036, 0.0), Vector2(-0.006, -0.054)])
+		b.prism(pf, 0.30, 0.86)
+		b.color(c.darkened(0.2), 0.5)
+		b.box(Vector3(0.0165, 0, 0.42), Vector3(0.002, 0.07, 0.14))
+	else:
+		b.at(lay)
+		b.color(Color("#17181d"), 0.8)
+		b.lathe(Vector3.ZERO, [[0.0, -0.035], [0.025, -0.03], [0.025, -0.018], [0.0135, -0.006], [0.0125, 0.24]], 12)
+		b.color(c, 0.35 if kind == "beisebol" else 0.2)
+		b.lathe(Vector3.ZERO, [[0.0126, 0.24], [0.0150, 0.36], [0.0245, 0.52], [0.0325, 0.64], [0.0335, 0.79], [0.029, 0.82], [0.0, 0.83]], 14)
+		if kind == "softbol":
+			b.color(Color.WHITE, 0.3)
+			b.lathe(Vector3.ZERO, [[0.0334, 0.62], [0.0342, 0.63], [0.0342, 0.67], [0.0334, 0.68]], 14)
+	n.add_child(b.node())
+	return n
+
+
+## Luva de couro na mão esquerda. kind: campo, receptor, guarda (críquete, nas duas mãos).
+static func mitt(a: Athlete, s := 0, kind := "campo") -> Node3D:
+	var b := Build.new()
+	var cc := {"campo": Color("#8a4f28"), "receptor": Color("#5a3018"), "guarda": Color("#e8e2d0")}[kind] as Color
+	var f := -1.0 if s == 0 else 1.0        # lado dos dedos no suporte da mão
+	var k := {"campo": 1.0, "receptor": 1.18, "guarda": 0.78}[kind] as float
+	b.color(cc, 0.6)
+	b.ball(Vector3(f * 0.045, 0.0, 0.0) * k, 0.088 * k, 14, Vector3(1.0, 1.05, 0.42))
+	b.color(cc.darkened(0.12), 0.6)
+	for i in 4:
+		var y := (-0.062 + i * 0.036) * k
+		b.tube([Vector3(f * 0.03, y * 0.9, 0.012) * k, Vector3(f * (0.135 - absf(i - 1.4) * 0.008), y, 0.012 * k), Vector3(f * (0.185 - absf(i - 1.4) * 0.012) * k, y * 0.95, -0.02 * k)], 0.019 * k, 7)
+	b.tube([Vector3(f * 0.0, 0.06, 0.0) * k, Vector3(f * 0.06, 0.105, -0.006) * k, Vector3(f * 0.125, 0.108, -0.03) * k], 0.021 * k, 7)
+	if kind != "guarda":
+		b.color(cc.lightened(0.15), 0.7)
+		for i in 3:
+			b.tube([Vector3(f * (0.07 + i * 0.03), 0.045, 0.0) * k, Vector3(f * (0.07 + i * 0.027), 0.10, -0.012) * k], 0.006, 5)
+	var n := b.node()
+	a.hold(s, n)
+	a.grip[s] = 0.35
+	return n
+
+
+## Caneleiras altas: críquete (acolchoadas) e receptor do beisebol.
+static func leg_pads(a: Athlete, c := Color("#f2f2ee"), big := true) -> Array:
+	var out: Array = []
+	for s in 2:
+		var kn: Vector3 = a.gp[Bn.CANELA_E if s == 0 else Bn.CANELA_D]
+		var an: Vector3 = a.gp[Bn.PE_E if s == 0 else Bn.PE_D]
+		var d := an - kn
+		var b := Build.new()
+		b.color(c, 0.6)
+		var w := 0.105 if big else 0.085
+		for i in 5:
+			var x := (i - 2) * w * 0.40
+			var z := 0.062 - absf(i - 2) * 0.012
+			b.tube([Vector3(x, 0.16 if big else 0.06, z + 0.022), Vector3(x, 0.02, z + 0.026), d * 0.5 + Vector3(x, 0, z + 0.012), d * 0.94 + Vector3(x * 0.9, 0, z + 0.022)], w * 0.235, 7)
+		b.color(c.darkened(0.35), 0.7)
+		for h: float in [0.22, 0.6]:
+			b.ring(d * h + Vector3(0, 0, 0.0), 0.066, 0.008, Vector3.UP, 16, 5)
+		var n := b.node()
+		a.attach(Bn.CANELA_E if s == 0 else Bn.CANELA_D, n)
+		out.append(n)
+	return out
+
+
+## Máscara, peitoral e caneleiras do receptor. Devolve as peças.
+static func catcher(a: Athlete, c: Color) -> Array:
+	var out: Array = [helmet(a, "beisebol", c)]
+	var hd: Vector3 = a.gp[4]
+	var r := (a.height() - hd.y) * 0.48
+	var o := Vector3(0, r / 0.48 * 0.62, 0.012)
+	var b := Build.new()
+	b.color(Color("#22252e"), 0.35)
+	for k in 5:
+		var y := r * (0.35 - k * 0.32)
+		b.tube([o + Vector3(-r * 0.92, y, r * 0.5), o + Vector3(-r * 0.5, y, r * 1.35), o + Vector3(r * 0.5, y, r * 1.35), o + Vector3(r * 0.92, y, r * 0.5)], 0.006, 5)
+	b.tube([o + Vector3(0, r * 0.4, r * 1.38), o + Vector3(0, -r * 0.95, r * 1.38)], 0.006, 5)
+	var mk := b.node()
+	a.attach(4, mk)
+	out.append(mk)
+	out.append(vest(a, c))
+	out.append_array(leg_pads(a, c, false))
+	return out
+
+
+## Três estacas de 71 cm com as travessas soltas. Devolve [nó, estacas, travessas].
+static func wicket() -> Array:
+	var n := Node3D.new()
+	var st: Array = []
+	for i in 3:
+		var b := Build.new()
+		b.color(Color("#ff5a4e"), 0.4)
+		b.cyl(Vector3.ZERO, Vector3(0, 0.71, 0), 0.018, 10)
+		b.color(Color("#ffd23d"), 0.4)
+		b.cyl(Vector3(0, 0.40, 0), Vector3(0, 0.52, 0), 0.0185, 10)
+		var m := b.node()
+		m.position = Vector3(0, 0, (i - 1) * 0.0955)
+		n.add_child(m)
+		st.append(m)
+	var ba: Array = []
+	for i in 2:
+		var b := Build.new()
+		b.color(Color("#f4e2b8"), 0.5)
+		b.cyl(Vector3(0, 0, -0.052), Vector3(0, 0, 0.052), 0.008, 6)
+		var m := b.node()
+		m.position = Vector3(0, 0.718, (i - 0.5) * 0.0955)
+		n.add_child(m)
+		ba.append(m)
+	return [n, st, ba]
