@@ -486,7 +486,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev.is_action_pressed("camera_vista") and not ev.is_echo():
 		change_view((camera.view + 1) % 3)
 		get_viewport().set_input_as_handled()
-	elif ev.is_action_pressed("trocar_ombro") and camera.view == CameraRig.THIRD:
+	elif ev.is_action_pressed("trocar_ombro") and camera.view == CameraRig.THIRD and player.mode == Player.FOOT:   # no carro, K é o pisca-alerta (PR 264)
 		camera.swap_shoulder()
 	elif ev.is_action_pressed("camera_padrao"):
 		if ev is InputEventJoypadButton:
