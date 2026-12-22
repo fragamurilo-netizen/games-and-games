@@ -16,7 +16,7 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Animações de entrar, sair e roubar carro e moto, com porta, vidro, chave falsa e motorista rendido ou arrancado.
 - [x] Aplicativo Carros no celular com foto e ficha de 82 veículos, compra à vista ou financiada e entrega.
 - [x] Cinco concessionárias com carros expostos, vendedor e test-drive.
-- [~] Carro de fórmula, oito equipes e corrida completa com doze carros. Falta ligar na pista do autódromo quando o mapa novo entrar.
+- [~] Carro de fórmula, oito equipes e corrida completa com doze carros. Já corre na pista do autódromo do mapa novo (PR 255); falta esse mapa entrar na main.
 - [x] Táxi nas ruas do estado, entregas no comércio e nas casas, carro que encosta na vaga e sai dela.
 
 ## Fauna, vegetação, trânsito e surfe · PR #245

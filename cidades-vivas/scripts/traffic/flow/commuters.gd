@@ -9,6 +9,7 @@ extends Node
 ## e fica ali. Só começa viagem perto do jogador (longe da vista a agenda já resolve o resto).
 
 enum { TO_CAR, DRIVING, PARKING }
+const UNSEEN := 130.0        ## a esta distância do jogador o carro pode sair de cena
 
 class Trip:
 	var p: Person
@@ -311,7 +312,8 @@ func _driving(tr: Trip) -> void:
 		tr.state = PARKING
 	elif c.route.size() > 0 and c.ri + 2 >= c.route.size() and c.b != tr.dest and dn > 30.0:
 		traffic.route_to(c, tr.dest)
-	if _clock - tr.t0 > float(cfg.get("desiste_s", 240.0)):
+	# demorou demais e ninguém está vendo: chega pela agenda. À vista do jogador o carro não some.
+	if _clock - tr.t0 > float(cfg.get("desiste_s", 240.0)) and here.distance_to(traffic.region.focus) > UNSEEN:
 		_finish_far(tr)
 
 

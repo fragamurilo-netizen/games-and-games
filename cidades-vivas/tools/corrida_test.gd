@@ -2,8 +2,9 @@ extends Node3D
 ## godot --headless --fixed-fps 60 --path . -- --tool=corrida_test
 ## Corrida de monoposto: linha de corrida e velocidades do traçado, um carro sozinho dando volta com
 ## a física completa, e a prova inteira no jogo (inscrição, grid, luzes, ultrapassagens, voltas,
-## classificação, prêmio, partida salva e volta ao paddock). Usa uma pista de teste suspensa; a do
-## mapa é conferida quando existe. --so=pista faz só a primeira parte. Com Vulkan e --out=pasta
+## classificação, prêmio, partida salva e volta ao paddock). Usa uma pista de teste suspensa.
+## --so=pista faz só a primeira parte e --so=mapa corre no autódromo do mapa, com o chão, os
+## guard-rails e a mesa de inscrição de lá. Com Vulkan e --out=pasta
 ## salva fotos da largada e do painel.
 
 const HIGH := 400.0
@@ -54,10 +55,10 @@ func _floor() -> void:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(2400, 2, 2400)
+	box.size = Vector3(3000, 2, 3000)
 	cs.shape = box
 	body.add_child(cs)
-	body.position = Vector3(0, HIGH - 1.0, 250)
+	body.position = Vector3(0, HIGH - 1.0, 0)
 	add_child(body)
 
 
@@ -84,16 +85,29 @@ func _paved(v: Vehicle) -> void:
 
 
 func _run() -> void:
-	var t := _track()
-	_shape(t)
-	_floor()
 	if output != "":
-		_paint(t)
 		get_viewport().disable_3d = true
-	await get_tree().physics_frame
-	await _solo(t)
-	if only != "pista":
-		await _event(t)
+	if only == "mapa":
+		await _event(null)
+	else:
+		var t := _track()
+		_shape(t)
+		_floor()
+		if output != "":
+			_paint(t)
+		await get_tree().physics_frame
+		await _solo(t)
+		# o traçado do autódromo do mapa, sobre o mesmo chão liso
+		var data := WorldData.new()
+		data.load_all()
+		var real := RaceTrack.of(data)
+		if real:
+			for i in real.pts.size():
+				real.pts[i] += Vector3(-4950, HIGH - real.pts[i].y, 0)
+			real.plan(DB.vehicles["formula"], RaceTrack.cfg()["pilotagem"]["curva"], RaceTrack.cfg()["pilotagem"]["freio"])
+			await _solo(real)
+		if only != "pista":
+			await _event(t)
 	print("CORRIDA · %d verificações · %d falhas" % [checks, failures])
 	if output != "":
 		OS.kill(OS.get_process_id())
@@ -148,6 +162,7 @@ func _solo(t: RaceTrack) -> void:
 	var top := 0.0
 	var wide := 0.0
 	var wide_at := 0.0
+	var off := {}                      # trecho de 50 m -> maior distância do centro acima do limite
 	var t100 := 0.0
 	var secs := 0.0
 	while r.laps < 2 and secs < 260.0:
@@ -163,7 +178,12 @@ func _solo(t: RaceTrack) -> void:
 		if absf(r.lat) > wide:
 			wide = absf(r.lat)
 			wide_at = r.s
+		if absf(r.lat) > t.half - 1.0:
+			var part := int(r.s / 50.0) * 50
+			off[part] = maxf(off.get(part, 0.0), absf(r.lat))
 	print("Sozinho: 0 a 100 em %.1f s, máxima %.0f km/h, voltas %.1f e %.1f s, até %.1f m do centro (em %.0f m)" % [t100, top * 3.6, r.best, r.last, wide, wide_at])
+	if not off.is_empty():
+		print("  roda fora do asfalto em ", off)
 	_check(r.laps == 2, "Completa duas voltas")
 	_check(t100 > 1.6 and t100 < 3.6, "0 a 100 de carro de fórmula")
 	_check(wide < t.half + 0.6, "Fica na pista")
@@ -184,11 +204,20 @@ func _event(t: RaceTrack) -> void:
 		print("Pista do mapa: %.0f m" % race.track.total)
 		_check(race.track.total > 3000.0, "Autódromo do mapa com tamanho de verdade")
 		_shape_map(race.track)
-	race.use_track(t)
-	race.conf["pista"]["inscricao"] = [30, 20]
+	if t:
+		race.use_track(t)
+		race.conf["pista"]["inscricao"] = [30, 20]
+	elif race.track == null:
+		_check(false, "O mapa não tem autódromo")
+		return
 	Clock.advance(fposmod(600.0 - Clock.minute_of_day(), 1440.0))
 	var pl: Player = g.player
 	pl.global_position = race.desk() + Vector3.UP * 0.2
+	if t == null:
+		g.teleport_player(Vector2(race.desk().x, race.desk().z))
+		for i in 60:
+			await get_tree().physics_frame
+		print("Mesa de inscrição em %s, chão %.2f" % [pl.global_position, g.costa.ground_height(pl.global_position.x, pl.global_position.z)])
 	await get_tree().physics_frame
 	_check(race.prompt() == "E  Correr no autódromo", "Mesa de inscrição: " + race.prompt())
 	race.interact()
@@ -207,9 +236,10 @@ func _event(t: RaceTrack) -> void:
 	_check(pl.mode == Player.DRIVE and pl.vehicle == race.mine.v, "Jogador no carro")
 	var names := {}
 	for r in race.cars:
-		_paved(r.v)
+		if t:
+			_paved(r.v)
 		names[r.number] = true
-		r.v.crashed.connect(func(dv: float, o: Object) -> void: print("  %.1f s carro %d (%s) bate %.1f em %s, s %.0f lat %.1f v %.0f saúde %.0f" % [race.clock, r.number, "eu" if r.me else ("real" if r.real else "trilho"), dv, o.name if o is Node else str(o), r.s, r.lat, r.v.speed * 3.6, r.v.health]))
+		r.v.crashed.connect(func(dv: float, o: Object) -> void: print("  %.1f s carro %d (%s) bate %.1f em %s, s %.0f lat %.1f v %.0f saúde %.0f" % [race.clock, r.number, "eu" if r.me else ("real" if r.real else "trilho"), dv, _label(o), r.s, r.lat, r.v.speed * 3.6, r.v.health]))
 		if not r.me:
 			_check(r.person != null and r.person.is_adult() and r.person.ride.get("v") == r.v, "Piloto de verdade no carro %d" % r.number)
 	_check(names.size() == 12, "Números diferentes")
@@ -233,7 +263,8 @@ func _event(t: RaceTrack) -> void:
 	var worst := 0.0
 	var real := 0
 	var frames := 0
-	var spent := 0
+	var paved := 0
+	var top := 0.0
 	while me.finish == 0.0 and not me.out and secs < 400.0:
 		await get_tree().physics_frame
 		var d := 1.0 / 60.0
@@ -246,6 +277,9 @@ func _event(t: RaceTrack) -> void:
 		was = now
 		worst = maxf(worst, absf(me.lat))
 		frames += 1
+		top = maxf(top, me.v.speed)
+		if me.v.chassis._paved >= 0.5:
+			paved += 1
 		real += race.cars.filter(func(r: RaceDay.Racer) -> bool: return r.real).size()
 		if output != "" and frames in [240, 1500]:
 			await _shot("corrida_%d" % frames)
@@ -253,6 +287,9 @@ func _event(t: RaceTrack) -> void:
 	print("Prova: largou em %dº, chegou em %dº, %d posições ganhas, melhor volta %.1f s, %d abandonos, %.1f adversários com física completa por quadro, até %.1f m do centro" % [first, race.place(me), passes, me.best, hurt, real / float(maxi(frames, 1)), worst])
 	_check(me.finish > 0.0 and me.laps == 2, "Jogador completa a prova")
 	_check(passes > 0, "Há ultrapassagem")
+	if t == null:
+		print("Asfalto sob o carro em %.1f%% da prova, velocidade máxima %.0f km/h" % [100.0 * paved / maxi(frames, 1), top * 3.6])
+		_check(paved > frames * 0.9, "O autódromo conta como asfalto")
 	_check(hurt <= 3, "Poucos abandonos")
 	var rank := race.ranking()
 	for i in rank.size() - 1:
@@ -285,6 +322,14 @@ func _shape_map(t: RaceTrack) -> void:
 	for i in t.pts.size():
 		step = maxf(step, absf(t.pts[i].y - t.pts[i - 1].y))
 	_check(step < 0.5, "Pista do mapa sem degrau (%.2f)" % step)
+
+
+## Para achar no mapa o que foi atingido.
+func _label(o: Object) -> String:
+	if not o is Node3D or o is Vehicle:
+		return str(o.name) if o is Node else str(o)
+	var n := o as Node3D
+	return "%s em %s, dono %s" % [n.name, n.global_position.round(), n.get_parent().name]
 
 
 func _shot(label: String) -> void:

@@ -23,16 +23,36 @@ static func cfg() -> Dictionary:
 ## Circuito do mapa, ou null se o mapa ainda não tem a via do autódromo.
 static func of(data: WorldData) -> RaceTrack:
 	var c: Dictionary = cfg()["pista"]
-	var best := PackedVector3Array()
+	var pieces: Array[PackedVector3Array] = []
 	for id: int in data.roads_named(String(c["nome"])):
-		var p: PackedVector3Array = data.road(id)["pts"]
-		if p.size() > best.size() and p[0].distance_to(p[-1]) < 30.0:
-			best = p
-	if best.size() < 20:
+		pieces.append(data.road(id)["pts"])
+	var ring := join(pieces)
+	if ring.size() < 20 or ring[0].distance_to(ring[-1]) > 30.0:
 		return null
 	var t := RaceTrack.new()
-	t.build(best, Vector2(c["largada"][0], c["largada"][1]), Vector2(c["sentido"][0], c["sentido"][1]), float(c["meia_largura"]))
+	t.build(ring, Vector2(c["largada"][0], c["largada"][1]), Vector2(c["sentido"][0], c["sentido"][1]), float(c["meia_largura"]))
 	return t
+
+
+## O mapa guarda a volta cortada em trechos: emenda pelas pontas, virando o que estiver ao contrário.
+static func join(pieces: Array[PackedVector3Array]) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var rest := pieces.duplicate()
+	if not rest.is_empty():
+		out = rest.pop_front()
+	while true:
+		var hit := -1
+		for i in rest.size():
+			if rest[i][-1].distance_to(out[-1]) < 1.0:
+				rest[i].reverse()
+			if rest[i][0].distance_to(out[-1]) < 1.0:
+				hit = i
+				break
+		if hit < 0:
+			return out
+		out.append_array(rest[hit].slice(1))
+		rest.remove_at(hit)
+	return out
 
 
 func build(center: PackedVector3Array, start: Vector2, dir: Vector2, half_width: float) -> void:

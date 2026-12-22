@@ -2187,7 +2187,11 @@ func _place(c: RCar, delta: float, near: bool) -> void:
 			var end := lane.pts[-1] + tangent * dist if outgoing else lane.pts[0] - tangent * dist
 			at = at.lerp(end, blend)
 			d = d.lerp(tangent, blend)
-	var y := region._ground(Vector3(at.x, at.y + 1.0, at.z), near) * (1.0 - blend)
+	var y := region._ground(Vector3(at.x, at.y + 1.0, at.z), near)
+	# viaduto e túnel: longe do jogador a consulta devolve o terreno, lá embaixo ou lá em cima
+	if absf(y - at.y) > 2.5:
+		y = at.y
+	y *= 1.0 - blend
 	var yaw := atan2(d.x, d.z)
 	var cur := c.v.rotation.y
 	c.v.global_position = Vector3(at.x, y, at.z)

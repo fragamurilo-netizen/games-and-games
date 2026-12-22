@@ -59,7 +59,7 @@ disso; mapa, moradores, interiores, minimapa e personagens são de outros.
   do celular e da mesa), `CarOrders` (compra, parcelas na fatura do mês, entrega em 90 minutos).
 - `tools/concessionaria_test.gd`; com Vulkan, `--out=pasta` fotografa o celular e a loja.
 
-### Fórmula e corrida no autódromo (feito, falta a pista do mapa)
+### Fórmula e corrida no autódromo (feito; a pista chega com a PR 255)
 
 - `FormulaBuilder` + `data/vehicles/corrida.json` (id `formula`) e as oito equipes em
   `data/traffic/corrida.json`. As asas soltam na batida. `pressao` e `pneu_tras` em `mecanica.json`:
@@ -70,20 +70,21 @@ disso; mapa, moradores, interiores, minimapa e personagens são de outros.
 - `RaceDay` (`game.race`): inscrição a pé em `pista.inscricao`, grid, luzes, onze adversários, voltas,
   classificação, prêmio, recorde na partida salva e a prova das equipes aos domingos às 15h. Até
   150 m do jogador o adversário usa `Vehicle.drive` (modo `Vehicle.RACE`); longe, anda no traçado.
-- `tools/corrida_test.gd` (`--so=pista` testa só o carro e o traçado).
+- `tools/corrida_test.gd` (`--so=pista` testa só o carro e o traçado; `--so=mapa` corre a prova no
+  autódromo do mapa). Em 22/12 a prova foi completada em cima da PR 255: 3.905 m, 71 s por volta.
 
 ### Falta
 
-0. Quando a PR do mapa entrar: rodar `corrida_test` (confere a pista do mapa), ver o lugar da
-   inscrição (`pista.inscricao`) e se o trânsito usa a altura da via elevada CV-101E.
+0. Quando a PR 255 entrar: rodar `corrida_test --so=mapa`. A arquibancada com centro em (5000, -580)
+   estava em cima da reta oposta (avisado ao fio do mapa).
 1. Carona e família no carro do morador; ultrapassagem em rodovia; guincho para o carro batido.
 2. Ouvir e ajustar o som.
 3. Linhas de ônibus fixas com itinerário (cap. 46 do GDD). Hoje o ônibus escolhe o próximo abrigo.
 
 ### Cuidados
 
-- `responders_test` e `commute_test` contam segundos de relógio de parede: rodados junto com outros
-  testes pesados falham por falta de tempo. Rode sozinhos antes de procurar defeito.
+- `responders_test` conta segundos de relógio de parede (o `commute_test` já conta segundos de jogo): rodado junto com outros
+  testes pesados falha por falta de tempo. Rode sozinho antes de procurar defeito.
 
 ### Abertura com 115 moldes de carro
 
