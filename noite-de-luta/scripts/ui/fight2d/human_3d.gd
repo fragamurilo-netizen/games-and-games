@@ -79,6 +79,9 @@ func _make(r: Rig2D, parent: Node) -> void:
 			d.apply(p, j, tag, solved[tag])
 		for k: String in own:
 			d.morph(p, j, k, own[k])
+	var measured := HumanScan.offsets(String(r.face.get("real_key", "")))
+	if not measured.is_empty():
+		HumanScan.apply(d, p, j, measured)
 	if r.outfit in ["", "walk"]:
 		HumanFit.body(r, d, p, j)
 	_place(r, d, p, j)

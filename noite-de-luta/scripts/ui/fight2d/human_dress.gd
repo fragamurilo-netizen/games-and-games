@@ -23,6 +23,8 @@ const LAYERS := [5, 8, 14, 18]
 var body: Human3D
 var r: Rig2D
 var staff: bool
+## Pele, barba e linha do cabelo medidas na foto (`HumanScan.skin`), quando o atleta tem.
+var scan := {}
 static var _maps := {}
 static var _ink_cache := {}
 
@@ -31,6 +33,12 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 	body = b
 	r = rig
 	staff = r.outfit in ["ref", "polo", "suit", "ring"]
+	scan = HumanScan.skin(String(r.face.get("real_key", ""))).duplicate()
+	if scan.has("cabelo"):
+		# A cor do cabelo é a da ficha, conferida em várias fotos. A medida só entra quando a ficha
+		# diz claro e a foto diz escuro (atleta sem estudo próprio).
+		if not (r.hair.get_luminance() > 0.30 and (scan.cabelo as Color).get_luminance() < 0.30):
+			scan.erase("cabelo")
 
 
 ## Mapa em memória, pela metade da medida nos níveis de celular.
@@ -59,6 +67,11 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("relief", _map("relevo_female" if r.fem else "relevo_male"))
 	m.set_shader_parameter("tone", tone(r.skin))
 	m.set_shader_parameter("dm", body.unit)
+	if not scan.is_empty():
+		m.set_shader_parameter("tone", scan.tom)
+		if scan.has("mapa"):
+			m.set_shader_parameter("face_map", scan.mapa)
+			m.set_shader_parameter("scanned", 1.0)
 	var cut := clampf(AthleteAnatomy.definition(f) if not staff else 0.1, 0.0, 1.0)
 	cut *= 1.0 - 0.85 * smoothstep(0.24, 0.62, float(f.get("body_fat", 0.16)))
 	m.set_shader_parameter("body_look", Vector4(cut, clampf(r.veins, 0.0, 1.0) * 0.8, clampf(r.body_hair, 0.0, 1.0), float(f.get("age", 28))))
@@ -132,8 +145,11 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("beard_b", Vector4(float(p.get("mu", 0)), float(p.get("so", 0.0)), float(p.get("nk", 0.0)), float(p.get("ln", 0.0))))
 		m.set_shader_parameter("beard_c", Vector4(float(p.get("op", 0.9)), float(p.get("pt", 0.0)), float(p.get("sh", 0.0)), 0.0))
 	m.set_shader_parameter("soft_line", 1.0 if r.fem else 0.0)
-	m.set_shader_parameter("hair_tint", hair_tone(r.hair))
-	m.set_shader_parameter("beard_tint", hair_tone(r.beard))
+	if scan.has("pelo") and not r.fem:
+		m.set_shader_parameter("fur_map", scan.pelo)
+		m.set_shader_parameter("furred", 1.0)
+	m.set_shader_parameter("hair_tint", scan.get("cabelo", hair_tone(r.hair)))
+	m.set_shader_parameter("beard_tint", scan.get("barba", hair_tone(r.beard)))
 
 
 static func hair_tone(c: Color) -> Color:
@@ -172,7 +188,7 @@ func hair(beard: bool) -> ShaderMaterial:
 	head_fields(m)
 	m.set_shader_parameter("beard", beard)
 	m.set_shader_parameter("dm", body.unit)
-	var fiber := hair_tone(r.beard if beard else r.hair)
+	var fiber: Color = scan.get("barba", hair_tone(r.beard)) if beard else scan.get("cabelo", hair_tone(r.hair))
 	# Fio branco devolve no máximo dois terços da luz; acima disso vira gesso sob os refletores.
 	fiber = fiber * minf(1.0, 0.42/maxf(fiber.get_luminance(),0.01))
 	m.set_shader_parameter("tint", Color(fiber, 1.0))

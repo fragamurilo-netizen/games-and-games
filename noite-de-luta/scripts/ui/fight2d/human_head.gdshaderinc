@@ -7,9 +7,16 @@ uniform vec4 hair_c = vec4(0.); // cacho, fileiras de trança, cobertura, contor
 uniform float soft_line = 0.; // 1: implantação arredondada e fina, sem entradas
 uniform vec4 tie = vec4(0.); // ponto onde o cabelo é preso e o quanto ele é puxado para lá
 uniform vec4 hair_d = vec4(8.03, 0., 0., 0.); // linha da testa, entradas, coroa rala
+uniform sampler2D fur_map : hint_default_black, filter_linear, repeat_disable; // barba (r) e cabelo (g) medidos na foto
+uniform float furred = 0.;
 uniform vec4 beard_a = vec4(0.); // bochecha, costeleta, mandíbula, queixo
 uniform vec4 beard_b = vec4(0.); // bigode, mosca, pescoço, comprimento
 uniform vec4 beard_c = vec4(0.); // cobertura, falhas, contorno, desenho próprio
+
+// O rosto aberto em volta de um eixo dentro da cabeça: 0 e 1 são os lados, 0,5 é o nariz.
+vec2 face_uv(vec3 p) {
+	return vec2(.5 - atan(p.z, p.x - .45) / 3.5, (8.45 - p.y) / 2.5);
+}
 
 float hh(vec3 p) {
 	p = fract(p * vec3(.1031, .1030, .0973));
@@ -50,6 +57,11 @@ float hair_edge(vec3 p) {
 	float side = mix(mix(.84, .62, soft_line), .98, smoothstep(7.36, mix(7.62, 7.78, soft_line), p.y)) + mix(.20, .26, soft_line) * smoothstep(7.70, 8.08, p.y);
 	// União suave da testa com a lateral: a têmpora faz curva, não bico.
 	float rim = -smin(-(line + .01), -(side - p.x), mix(.16, .30, soft_line));
+	if (furred > .0 && p.x > .5 && p.y > 7.3) {
+		vec2 uv = face_uv(p);
+		float mine = 1. - smoothstep(.20, .29, abs(uv.x - .5));
+		if (mine > .0) rim = mix(rim, max((texture(fur_map, uv).g - .5) * .30, (p.y - 8.10) * .8) + .04 * (hn(p * 21.) - .5), mine * furred);
+	}
 	float nape = mix(6.50, 6.98, smoothstep(-.15, .62, p.x));
 	return smin(rim, p.y - nape, .08);
 }
@@ -127,12 +139,18 @@ float beard_cover(vec3 p, float ear) {
 	// O vermelho dos lábios fica limpo.
 	vec2 lip = vec2(p.z / .245, (p.y - 6.605) / (p.y > 6.605 ? .098 : .118));
 	k *= smoothstep(.95, 1.30, length(lip) + n * .25 + step(p.x, 1.15) * 2.);
-	k *= 1. - beard_c.y * smoothstep(.42, .7, hn(p * 4.3 + 7.));
+	if (furred > .0) {
+		vec2 uv = face_uv(p);
+		float mine = (1. - smoothstep(.17, .26, abs(uv.x - .5))) * smoothstep(6.05, 6.2, p.y) * furred;
+		k = mix(k, texture(fur_map, uv).r * step(1.02 - .5 * step(.2, z), p.x), mine);
+	}
+	k *= 1. - beard_c.y * (1. - furred) * smoothstep(.42, .7, hn(p * 4.3 + 7.));
 	return clamp(k, 0., 1.) * beard_c.x;
 }
 
 float beard_length(vec3 p) {
 	float front = smoothstep(.72, 1.35, p.x);
 	float low = smoothstep(6.95, 6.32, p.y);
-	return mix(.045, .06 + beard_b.w * 1.55, front * low) * smoothstep(.0, .5, beard_cover(p, 0.));
+	// Barba curta medida na foto já está pintada na pele: os fios só dão a borda e o volume.
+	return mix(.045, .06 + beard_b.w * 1.55, front * low) * mix(1., mix(.42, 1., smoothstep(.10, .30, beard_b.w)), furred) * smoothstep(.0, .5, beard_cover(p, 0.));
 }

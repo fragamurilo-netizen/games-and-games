@@ -8,6 +8,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D detail : hint_default_white, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : hint_default_white, filter_linear_mipmap_anisotropic;
 uniform sampler2D ink_map : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D face_map : source_color, hint_default_transparent, filter_linear_mipmap, repeat_disable; // pele medida na foto, aberta em volta do rosto
+uniform float scanned = 0.;
 uniform vec4 tone : source_color = vec4(.75, .55, .43, 1.);
 uniform vec4 hair_tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 beard_tint : source_color = vec4(.1, .07, .05, 1.);
@@ -135,6 +137,8 @@ void fragment() {
 	float socket = face * spot(vec2(abs(tp.z) - .31, tp.y - 7.27), vec2(.34, .27));
 	det = mix(det, vec3(det_l) * vec3(1.03, .99, .97), face * .78);
 	det = mix(det, vec3(1.), clamp(socket * .62 + face * .22 + lash_k * .75 * smoothstep(7.05, 6.75, tp.y) * smoothstep(.45, .75, tp.x) * step(5.9, tp.y), 0., .92));
+	// O tom medido na foto já é o da pele: a textura do corpo entra só com o relevo dela.
+	det = mix(det, vec3(dot(det, vec3(.3, .55, .15))) * vec3(1.03, .99, .97), scanned * .72 * (1. - ear));
 	vec3 base = tone.rgb * det;
 	float lum = dot(tone.rgb, vec3(.3, .6, .1));
 	float light_skin = smoothstep(.06, .38, lum);
@@ -156,6 +160,19 @@ void fragment() {
 	float mouth = face * step(1.15, tp.x) * (1. - smoothstep(.72, 1.08, length(lq)));
 	vec3 lip_tone = tone.rgb * mix(vec3(.74, .58, .58), vec3(.88, .60, .60), light_skin) * mix(vec3(1.), lip_look.rgb, lip_look.a);
 	base = mix(base, lip_tone * (.92 + .16 * hn(tp * vec3(20., 14., 70.))) * mix(.75, 1.05, det_l), mouth * .8);
+
+	// Pele escaneada: já traz sobrancelha, lábio, barba rala e marcas. O resto do rosto segue o mesmo tom.
+	float scan = 0.;
+	if (scanned > .0 && tp.y > 5.9 && tp.x > .5) {
+		vec4 map = texture(face_map, face_uv(tp));
+		scan = map.a * scanned;
+		// O mapa traz a mancha; o fio da sobrancelha e da barba curta nasce aqui, na nitidez da tela.
+		float ink_k = smoothstep(.30, .75, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
+		float brow_z = smoothstep(7.34, 7.42, tp.y) * smoothstep(7.78, 7.66, tp.y);
+		float hairs = mix(hn(tp * vec3(150., 70., 150.)), hn(vec3(abs(tp.z) * 26. - tp.y * 95., tp.y * 24., 5.)), brow_z);
+		float beardy = smoothstep(6.95, 6.85, tp.y) * (1. - mouth);
+		base = mix(base, map.rgb * (1. + .10 * pore * near) * (1. + ink_k * max(brow_z, beardy) * near * (hairs - .5) * 1.3), scan);
+	}
 
 	// Relevo: músculo e veia do molde, com a força da definição do atleta.
 	vec2 bump = (rel.rg - .502) * 2. * mix(.55, 1.45, body_look.x);
@@ -209,7 +226,7 @@ void fragment() {
 		comb_line = mix(strands, .45 + .55 * hn(vec3(cos(t.x) * 34., sin(t.x) * 34., t.y * 2.5)), tie.w);
 	}
 	base = mix(base, hair_tint.rgb * .9, clamp(hair * mix(.80, .94, step(.05, hair_a.x)), 0., 1.) * mix(1., comb_line, .45));
-	base = mix(base, beard_tint.rgb * .9, clamp(beard * mix(.52, .86, smoothstep(.01, .05, beard_b.w)), 0., 1.) * mix(1., strands, .5));
+	base = mix(base, beard_tint.rgb * .9, (1. - .8 * scan) * clamp(beard * mix(.52, .86, smoothstep(.01, .05, beard_b.w)), 0., 1.) * mix(1., strands, .5));
 	if (body_look.z > .02 && COLOR.r < .5) {
 		float chest = spot(vec2(tp.z, tp.y - 4.35), vec2(1.0, .75)) + .75 * spot(vec2(tp.z, tp.y - 2.6), vec2(.16, 1.3));
 		chest *= smoothstep(.4, .9, tp.x) * step(tp.y, 5.7) * body_look.z;
@@ -231,13 +248,13 @@ void fragment() {
 		float across = abs(d) / max(span, .001);
 		float k = (1. - smoothstep(.25, 1.25, across)) * mix(.75, smoothstep(.12, .62, fib + .35 - .45 * across), near);
 		k *= (1. - smoothstep(.70, 1.08, abs(u))) * (1. - gap);
-		base = mix(base, brow_tint.rgb * (.8 + .4 * fib), clamp(k * 1.15, 0., .9));
+		base = mix(base, brow_tint.rgb * (.8 + .4 * fib), clamp(k * 1.15, 0., .9) * (1. - .85 * scan));
 	}
 
 	// Pálpebra e canto do olho: a linha dos cílios.
 	vec2 eye = vec2(abs(tp.z) - .31, tp.y - 7.283);
 	float lash = spot(eye - vec2(.01, .07 - .9 * eye.x * eye.x), vec2(.17, .018));
-	base *= 1. - mix(.45, .75, lash_k) * lash * step(1.2, tp.x);
+	base *= 1. - mix(.45, .75, lash_k) * lash * step(1.2, tp.x) * (1. - scan);
 
 	// --- Lesões ---
 	float bruise = 0.;

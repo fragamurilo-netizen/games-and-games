@@ -36,6 +36,7 @@ var _shell: Array[ShaderMaterial] = []
 var _env: Environment
 var _sun: DirectionalLight3D
 var _rim: DirectionalLight3D
+var _fill: DirectionalLight3D
 var _dimmed := false
 var _walk_hidden: Array[Node3D] = []
 var _walk_last := -1
@@ -375,6 +376,7 @@ func _dim_house(on: bool) -> void:
 	_dimmed = on
 	_sun.light_energy = (0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else 0.95
 	_rim.light_energy = 0.25 if on else 0.9
+	_fill.light_energy = 0.12 if on else 0.5
 	_env.ambient_light_energy = (0.24 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else 0.42
 	_env.fog_enabled = not on and AppSettings.cinema and _quality.level >= FightQuality.BALANCED
 	var gap := WalkSet3D.GAP if on else 0.0
@@ -433,6 +435,16 @@ func _build_world() -> void:
 	rim.shadow_enabled = false
 	_rim = rim
 	_vp.add_child(rim)
+	# A treliça cerca o octógono inteiro: sem esta luz o rosto de quem olha para longe do refletor
+	# principal ficaria apagado, o que não acontece na transmissão.
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-30, -58, 0)
+	fill.light_energy = 0.5
+	fill.light_color = Color("#FFF1E2")
+	fill.light_cull_mask = 2
+	fill.shadow_enabled = false
+	_fill = fill
+	_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-61, 27, 0)
 	sun.light_energy = 0.95
@@ -965,7 +977,7 @@ static func _joint_ik(start: Vector3, hinge: Vector3, end: Vector3, arm: float, 
 static func _tucked(r: Rig2D, motion: Motion, sd: String, s0: Vector3, el: Vector3, wr: Vector3, head: Vector3, flank: float, unit: float) -> Array:
 	var state := r.hand_near if sd == "na" else r.hand_far
 	var weight := (1.0 - smoothstep(0.1,0.5,state.z)) * (1.0 - smoothstep(0.1,0.5,state.y))
-	weight *= smoothstep(0.35,0.8,(head-s0).normalized().y)
+	weight *= smoothstep(0.12,0.5,(head-s0).normalized().y)
 	weight *= 1.0 - smoothstep(1.9,3.1,wr.distance_to(head)/unit)
 	if motion != null:
 		weight *= 1.0 - clampf(maxf(maxf(motion.shoot,motion.sprawl),motion.block),0.0,1.0)
@@ -977,9 +989,9 @@ static func _tucked(r: Rig2D, motion: Motion, sd: String, s0: Vector3, el: Vecto
 	var arm := s0.distance_to(el)
 	var fore := el.distance_to(wr)
 	# O punho desce até a linha da boca; a mão da frente fica um palmo adiante da de trás.
-	var low := minf(wr.y,head.y - unit*(0.52 if sd.left(1) == r.lead() else 0.62))
+	var low := minf(wr.y,head.y - unit*(0.66 if sd.left(1) == r.lead() else 0.70))
 	var ahead := (wr - head).dot(forward)/unit
-	var goal := Vector3(wr.x,low,wr.z) + forward*unit*(clampf(ahead,0.42,1.25) - ahead)*0.7
+	var goal := Vector3(wr.x,low,wr.z) + forward*unit*(clampf(ahead,0.40,1.05) - ahead)*0.8
 	goal.z = lerpf(goal.z,head.z + flank*unit*0.46,0.6)
 	wr = wr.lerp(goal,weight*0.88)
 	var delta := wr - s0
@@ -987,10 +999,10 @@ static func _tucked(r: Rig2D, motion: Motion, sd: String, s0: Vector3, el: Vecto
 	var axis := delta.normalized()
 	wr = s0 + axis*span
 	var h := (arm*arm - fore*fore + span*span)/(2.0*span)
-	var pole := Vector3.DOWN + Vector3.BACK*flank*0.42 - forward*0.25
+	var pole := Vector3.DOWN + Vector3.BACK*flank*0.34 - forward*0.45
 	pole = (pole - axis*axis.dot(pole)).normalized()
 	var before := el - s0 - axis*axis.dot(el - s0)
-	pole = before.normalized().slerp(pole,weight*0.95) if before.length() > 0.001 else pole
+	pole = before.normalized().slerp(pole,smoothstep(0.0,0.75,weight)) if before.length() > 0.001 else pole
 	return [s0 + axis*h + pole.normalized()*sqrt(maxf(0.0,arm*arm-h*h)),wr]
 
 

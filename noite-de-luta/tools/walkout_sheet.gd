@@ -1,7 +1,7 @@
 extends SceneTree
 ## Folha de quadros da entrada em 3D, com o tempo da caminhada marcado à mão.
 ## xvfb-run -a godot --audio-driver Dummy --path . --script res://tools/walkout_sheet.gd -- --out=X.png
-##   [--at=0.6,2.4,4.5,7.2,9.8] [--w=390 --h=560] [--cols=3] [--q=2] [--quem=0,1] [--seed=5] [--real=Nome,Nome] [--org=ufc] [--fem]
+##   [--at=0.6,2.4,4.5,7.2,9.8] [--w=390 --h=560] [--cols=3] [--q=2] [--quem=0,1] [--seed=5] [--real=alex-pereira,jon-jones] [--org=ufc] [--fem]
 
 
 func _arg(k: String, d: String) -> String:
@@ -29,6 +29,14 @@ func _run() -> void:
 	fa.nickname = "Pitbull"
 	fa.record = {"w": 14, "l": 2, "d": 0}
 	fb.record = {"w": 9, "l": 3, "d": 1}
+	if _arg("real", "") != "":
+		RealWorld.pending = true
+		w = WorldGenerator.generate(2027)
+		for f: Fighter in w.fighters.values():
+			if RealPhotos.eligible(f, w):
+				var key := RealPhotos.slug(f.first, f.last)
+				if key == _arg("real", "").get_slice(",", 0): fa = f
+				elif key == _arg("real", "").get_slice(",", 1): fb = f
 	if _arg("ent", "") != "":
 		fa.look["entrance"] = _arg("ent", "")
 	var st := FightStage2D.new()

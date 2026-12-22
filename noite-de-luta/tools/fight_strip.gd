@@ -456,6 +456,16 @@ func _initialize() -> void:
 	w.rng.seed = 5
 	var fa := FighterGenerator.make(w, div, 70.0, 0, false, "BRA")
 	var fb := FighterGenerator.make(w, div, 70.0, 0, false, "USA")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--real="):
+			# Atletas do Mundo real pelo nome do endereço: --real=alex-pereira,jon-jones
+			RealWorld.pending = true
+			w = WorldGenerator.generate(2027)
+			for f: Fighter in w.fighters.values():
+				if RealPhotos.eligible(f, w):
+					var key := RealPhotos.slug(f.first, f.last)
+					if key == a.substr(7).get_slice(",", 0): fa = f
+					elif key == a.substr(7).get_slice(",", 1): fb = f
 	if "--tatuagens" in OS.get_cmdline_user_args():
 		fa.look.merge({"an_pecs":0.62, "an_veins":0.85, "an_cuts":0.77, "an_waist":-0.5,
 			"an_biceps":0.68, "an_delts":0.58, "an_quads":0.64, "an_upper":0.37,
@@ -471,9 +481,10 @@ func _initialize() -> void:
 		fb.look.merge({"hs":22, "kit_cut":1, "sh_print":2, "sh_fabric":2, "sh_c":3, "sh_t":1}, true)
 	fa.base = base_a
 	fb.base = base_b
-	fa.nickname = "Pitbull"
-	fa.record = {"w": 14, "l": 2, "d": 0}
-	fb.record = {"w": 9, "l": 3, "d": 1}
+	if not fa.vida.has("real"):
+		fa.nickname = "Pitbull"
+		fa.record = {"w": 14, "l": 2, "d": 0}
+		fb.record = {"w": 9, "l": 3, "d": 1}
 	var bg := ColorRect.new()
 	bg.color = Color("#1A1B20")
 	bg.size = Vector2(4000, 4000)

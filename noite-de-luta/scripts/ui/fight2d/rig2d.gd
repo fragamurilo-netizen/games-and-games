@@ -345,6 +345,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	# baixadas continuam fora do boneco: aqui entram só traços, proporções e tatuagens.
 	var model := RealPhotos.model_look(f, w)
 	r.face = FaceGen.features(int(model.get("semente", f.face_seed)), int(model.get("base_visual", f.eth)), w.age_of(f), model)
+	if RealPhotos.eligible(f, w) and (f.look0.get("portrait_keys", []) as Array).is_empty():
+		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
+		r.face["real_key"] = RealPhotos.slug(f.first, f.last)
 	r.skin = PortraitView.exposed_skin(r.face.skin)
 	r._head_scale = AthleteAnatomy.cranial_scale(r.face)
 	r.hair = r.face.get("hair", Color("#2A1D16"))
