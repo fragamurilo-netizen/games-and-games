@@ -34,11 +34,25 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 	r = rig
 	staff = r.outfit in ["ref", "polo", "suit", "ring"]
 	scan = HumanScan.skin(String(r.face.get("real_key", ""))).duplicate()
+	if not scan.is_empty():
+		# A foto de estúdio mostra a pele iluminada; o que vai no material é a cor sem a luz.
+		scan.tom = _unlit(scan.tom)
+		if scan.has("barba"):
+			scan.barba = _unlit(scan.barba)
 	if scan.has("cabelo"):
 		# A cor do cabelo é a da ficha, conferida em várias fotos. A medida só entra quando a ficha
 		# diz claro e a foto diz escuro (atleta sem estudo próprio).
 		if not (r.hair.get_luminance() > 0.30 and (scan.cabelo as Color).get_luminance() < 0.30):
 			scan.erase("cabelo")
+
+
+## Quanto da cor vista na foto é da pele e não da luz do estúdio (o mesmo de `scan_gain` na pele).
+const GAIN := Vector3(0.80, 0.735, 0.70)
+
+
+static func _unlit(c: Color) -> Color:
+	var l := c.srgb_to_linear()
+	return Color(l.r * GAIN.x, l.g * GAIN.y, l.b * GAIN.z).linear_to_srgb()
 
 
 ## Mapa em memória, pela metade da medida nos níveis de celular.
@@ -72,6 +86,8 @@ func skin() -> ShaderMaterial:
 		if scan.has("mapa"):
 			m.set_shader_parameter("face_map", scan.mapa)
 			m.set_shader_parameter("scanned", 1.0)
+			m.set_shader_parameter("scan_gain", GAIN)
+			_sharpen(m)
 	var cut := clampf(AthleteAnatomy.definition(f) if not staff else 0.1, 0.0, 1.0)
 	cut *= 1.0 - 0.85 * smoothstep(0.24, 0.62, float(f.get("body_fat", 0.16)))
 	m.set_shader_parameter("body_look", Vector4(cut, clampf(r.veins, 0.0, 1.0) * 0.8, clampf(r.body_hair, 0.0, 1.0), float(f.get("age", 28))))
@@ -95,6 +111,24 @@ func skin() -> ShaderMaterial:
 	return m
 
 
+## Com a foto do atleta no aparelho, o mapa ganha a nitidez dela; se ainda não foi feito, entra
+## sozinho quando ficar pronto.
+func _sharpen(m: ShaderMaterial) -> void:
+	var slug := String(r.face.get("real_key", ""))
+	var img := HumanPhoto.ready(slug)
+	if img != null:
+		img.generate_mipmaps()
+		m.set_shader_parameter("face_map", ImageTexture.create_from_image(img))
+		m.set_shader_parameter("fine_map", 1.0)
+	elif HumanPhoto.possible(slug):
+		var ref: WeakRef = weakref(m)
+		HumanPhoto.request(slug, func(tex: Texture2D) -> void:
+			var mat: ShaderMaterial = ref.get_ref()
+			if mat != null:
+				mat.set_shader_parameter("face_map", tex)
+				mat.set_shader_parameter("fine_map", 1.0))
+
+
 ## Comprimento, arco, inclinação e espessura da sobrancelha no espaço da pele.
 static func brow_style(r: Rig2D) -> Vector4:
 	var f := r.face
@@ -108,7 +142,7 @@ static func brow_style(r: Rig2D) -> Vector4:
 static func tone(c: Color) -> Color:
 	# O matiz se mantém entre o rosado e o dourado de pele; o amarelo puro das fichas vira oliva claro.
 	var hue := c.h if c.h < 0.06 or c.h > 0.5 else 0.06 + minf(c.h - 0.06, 0.05) * 0.55
-	return Color.from_hsv(hue, clampf(c.s * 0.98 + 0.05, 0.0, 0.70), c.v * lerpf(0.98, 0.83, smoothstep(0.55, 0.95, c.v)))
+	return Color.from_hsv(hue, clampf(c.s * 0.98 + 0.08, 0.0, 0.70), c.v * lerpf(0.96, 0.76, smoothstep(0.50, 0.92, c.v)))
 
 
 func head_fields(m: ShaderMaterial) -> void:
@@ -134,9 +168,14 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("hair_d", Vector4(clampf(7.36 - float(r.face.get("hairline", -0.58)) * 1.15, 7.84, 8.26),
 			clampf(float(r.face.get("recession", 0.0)), 0.0, 1.0),
 			clampf(float(r.face.get("crown", 0.0)), 0.0, 1.0) * float(bool(r.face.get("balding", false))), 0.0))
-		m.set_shader_parameter("hair_b", Vector4(float(hs.get("fd", 0)), float(bool(hs.get("ridge", false))), float(bool(hs.get("flat", false))), float(hs.get("part", 0))))
 		var rows := int(hs.get("rows", 0))
-		if rows == 0 and bool(hs.get("strands", false)):
+		var drawn_back := r.fem and rows > 0 and rows < 5
+		if drawn_back:
+			# Duas ou três tranças puxam o cabelo todo para trás; não são carreiras com o couro à mostra.
+			rows = 0
+			m.set_shader_parameter("tie", Vector4(-0.42, 7.35, 0.0, 1.0))
+		m.set_shader_parameter("hair_b", Vector4(0.0 if drawn_back or (r.fem and tied) else float(hs.get("fd", 0)), float(bool(hs.get("ridge", false))), float(bool(hs.get("flat", false))), float(hs.get("part", 0))))
+		if rows == 0 and not drawn_back and bool(hs.get("strands", false)):
 			rows = 9
 		m.set_shader_parameter("hair_c", Vector4(float(bool(hs.get("curly", false))), rows, clampf(float(hs.get("op", 1.0)), 0.25, 1.0), float(bool(hs.get("lu", false)))))
 	var p := r.beard_recipe
@@ -154,7 +193,9 @@ func head_fields(m: ShaderMaterial) -> void:
 
 static func hair_tone(c: Color) -> Color:
 	# Nem o cabelo preto é preto puro: o fio devolve um pouco de castanho.
-	return Color.from_hsv(c.h, c.s * 0.9, clampf(c.v * lerpf(0.95, 0.68, smoothstep(0.55, 0.85, c.s) * smoothstep(0.35, 0.6, c.v)), 0.19, 0.70))
+	# O loiro da ficha é amarelo; sob o refletor azulado ele ficaria verde, então puxa para o dourado.
+	var h := lerpf(c.h, 0.095, 0.75) if c.h > 0.095 and c.h < 0.2 else c.h
+	return Color.from_hsv(h, c.s * 0.9, clampf(c.v * lerpf(0.95, 0.68, smoothstep(0.55, 0.85, c.s) * smoothstep(0.35, 0.6, c.v)), 0.19, 0.70))
 
 
 func eyes() -> ShaderMaterial:

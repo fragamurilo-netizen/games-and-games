@@ -29,6 +29,14 @@ func _initialize() -> void:
 	for f: Fighter in w.fighters.values():
 		if RealPhotos.eligible(f, w):
 			by_slug[RealPhotos.slug(f.first, f.last)] = f
+	if "--fina" in OS.get_cmdline_user_args():
+		# Como no celular: a foto entra pelo caminho do jogo e a pele fina sai dela.
+		for key: String in names:
+			var file := photos.path_join(key + ".png")
+			if by_slug.has(key) and FileAccess.file_exists(file):
+				RealPhotos.save_for(by_slug[key].first, by_slug[key].last, Image.load_from_file(file))
+				var t := Time.get_ticks_msec()
+				print(key, " pele fina ", HumanPhoto.make(key) != null, " em ", Time.get_ticks_msec() - t, "ms.")
 	var n := 0
 	var angles := [0.0, 0.7, 1.45] if not body else [0.0, 0.7]
 	var step := (angles.size() + 1) * cell + 6

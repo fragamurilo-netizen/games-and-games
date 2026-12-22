@@ -210,6 +210,12 @@ func _cases() -> Dictionary:
 			_b("golpe", 0, "clinch::-1:cage", {"k": "joelhada", "z": "body", "hit": true, "dmg": 0.9}), {"wait": 1.0},
 			_b("golpe", 0, "clinch::-1:cage", {"k": "cotovelada", "z": "head", "hit": true, "dmg": 0.8}), {"wait": 1.5},
 		],
+		"tranco": [
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 1.2, "impulse": 0.85, "quality": 0.95}), {"wait": 0.8},
+			_b("golpe", 0, S, {"k": "uppercut", "z": "head", "hit": true, "dmg": 1.2, "impulse": 0.85, "quality": 0.95}), {"wait": 0.8},
+			_b("golpe", 0, S, {"k": "chute_alto", "z": "head", "hit": true, "dmg": 1.4, "impulse": 0.95, "quality": 0.95}), {"wait": 0.8},
+			_b("golpe", 0, S, {"k": "gancho_costela", "z": "body", "hit": true, "dmg": 1.0, "impulse": 0.85, "quality": 0.95}), {"wait": 0.8},
+		],
 		"dano": [
 			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.0, "cut": [0.0, 0.9], "head": [0.0, 1.6]}),
 			_b("golpe", 0, S, {"k": "chute_corpo", "z": "body", "hit": true, "dmg": 0.9, "body": [0.0, 0.8]}),

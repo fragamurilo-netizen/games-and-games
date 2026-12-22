@@ -207,6 +207,9 @@ static func _shift(d: HumanData, p: PackedVector3Array, part: String, move: Vect
 const SKINS := "res://data/world/peles3d.bin"
 ## Quantos rostos prontos ficam na memória (os dois da luta, os da ficha e os de ida e volta).
 const KEEP := 10
+## Contorno do rosto no detector: abaixo dele a foto mostra o pescoço, não a mandíbula.
+const JAW := [454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234]
+static var _jaw := PackedFloat32Array()
 static var _skins := {}
 static var _made := {}
 
@@ -246,6 +249,30 @@ static func _load_skins() -> Dictionary:
 			_skins = out
 	_lock.unlock()
 	return _skins
+
+
+## Para cada coluna do mapa, a altura (0 a 1) da linha da mandíbula do molde.
+static func _jaw_line(w: int) -> PackedFloat32Array:
+	if _jaw.size() == w:
+		return _jaw
+	var line := PackedVector2Array()
+	var at: PackedVector3Array = _load_mesh().at
+	for id: int in JAW:
+		var p := at[id]
+		line.append(Vector2(0.5 - atan2(p.z, p.x - 0.45) / 3.5, (8.45 - p.y) / 2.5))
+	var out := PackedFloat32Array()
+	out.resize(w)
+	for x in w:
+		var u := (x + 0.5) / w
+		var low := 0.0
+		for i in line.size() - 1:
+			var a := line[i]
+			var b := line[i + 1]
+			if (a.x - u) * (b.x - u) <= 0.0 and a.x != b.x:
+				low = maxf(low, lerpf(a.y, b.y, (u - a.x) / (b.x - a.x)))
+		out[x] = low
+	_jaw = out
+	return out
 
 
 static func _mix_of(q: Dictionary, row: int) -> PackedFloat32Array:
@@ -289,12 +316,10 @@ static func skin(slug: String) -> Dictionary:
 	var tones: PackedByteArray = s.tons
 	var tone := Color8(tones[row * 9], tones[row * 9 + 1], tones[row * 9 + 2])
 	var half := (wide + 1) / 2
+	var jaw := _jaw_line(w)
 	var face := PackedByteArray()
 	face.resize(w * h * 4)
 	for y in h:
-		var v := (y + 0.5) / h * 2.5
-		# Some embaixo do queixo, onde a foto não enxerga.
-		var low := 1.0 - smoothstep(2.22, 2.31, v)
 		for x in w:
 			var o := (y * w + x) * 4
 			var cx := clampi(x - x0, 0, wide - 1)
@@ -303,6 +328,8 @@ static func skin(slug: String) -> Dictionary:
 			face[o] = clampi(int(255.0 * tone.r * k * exp(tint[at * 3])), 0, 255)
 			face[o + 1] = clampi(int(255.0 * tone.g * k * exp(tint[at * 3 + 1])), 0, 255)
 			face[o + 2] = clampi(int(255.0 * tone.b * k * exp(tint[at * 3 + 2])), 0, 255)
+			# Some na linha da mandíbula: dali para baixo a foto mostra a sombra do pescoço.
+			var low := 1.0 - smoothstep(-0.035, 0.012, (y + 0.5) / h - jaw[x])
 			var side := absf((x + 0.5) / w - 0.5)
 			face[o + 3] = int(255.0 * low * (1.0 - smoothstep(0.17, 0.25, side)) * (1.0 - smoothstep(0.15, 0.45, fur[at * 2 + 1])))
 	var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, face)

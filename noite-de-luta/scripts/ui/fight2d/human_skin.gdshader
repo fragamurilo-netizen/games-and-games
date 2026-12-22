@@ -10,6 +10,8 @@ uniform sampler2D relief : hint_default_white, filter_linear_mipmap_anisotropic;
 uniform sampler2D ink_map : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D face_map : source_color, hint_default_transparent, filter_linear_mipmap, repeat_disable; // pele medida na foto, aberta em volta do rosto
 uniform float scanned = 0.;
+uniform vec3 scan_gain = vec3(1.);
+uniform float fine_map = 0.; // mapa na nitidez da foto: já traz fio e poro
 uniform vec4 tone : source_color = vec4(.75, .55, .43, 1.);
 uniform vec4 hair_tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 beard_tint : source_color = vec4(.1, .07, .05, 1.);
@@ -166,12 +168,13 @@ void fragment() {
 	if (scanned > .0 && tp.y > 5.9 && tp.x > .5) {
 		vec4 map = texture(face_map, face_uv(tp));
 		scan = map.a * scanned;
+		map.rgb *= scan_gain;
 		// O mapa traz a mancha; o fio da sobrancelha e da barba curta nasce aqui, na nitidez da tela.
 		float ink_k = smoothstep(.30, .75, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
 		float brow_z = smoothstep(7.34, 7.42, tp.y) * smoothstep(7.78, 7.66, tp.y);
 		float hairs = mix(hn(tp * vec3(150., 70., 150.)), hn(vec3(abs(tp.z) * 26. - tp.y * 95., tp.y * 24., 5.)), brow_z);
 		float beardy = smoothstep(6.95, 6.85, tp.y) * (1. - mouth);
-		base = mix(base, map.rgb * (1. + .10 * pore * near) * (1. + ink_k * max(brow_z, beardy) * near * (hairs - .5) * 1.3), scan);
+		base = mix(base, map.rgb * (1. + .10 * pore * near) * (1. + ink_k * max(brow_z, beardy) * near * (hairs - .5) * 1.3 * (1. - .8 * fine_map)), scan);
 	}
 
 	// Relevo: músculo e veia do molde, com a força da definição do atleta.

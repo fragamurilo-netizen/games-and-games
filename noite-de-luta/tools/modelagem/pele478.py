@@ -106,11 +106,15 @@ def mapa(photo,p):
     kk=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(9*S)|1,)*2)
     beard=cv2.morphologyEx(cv2.morphologyEx(beard.astype('f4'),cv2.MORPH_CLOSE,kk),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(7*S)|1,)*2))
     beard=cv2.GaussianBlur(beard,(0,0),1.5*S)*(1-lip)
+    # Filete de luz e sombra rente à mandíbula: é do estúdio, não da pele.
+    rim=(1-smooth(.02,.11,dist))*smooth(A[4,1],A[61,1],gy)*(1-smooth(.1,.5,beard))
+    lum=r@[.25,.6,.15]; r=r+(lum[...,None]-r)*(rim*.9)[...,None]
+    r=r*(1+(np.clip(lum,.82,1.02)/np.maximum(lum,.05)-1)*rim)[...,None]
     # Sombra de contraluz na lateral sem barba: também volta ao tom.
     lum=r@[.25,.6,.15]; soft=np.maximum(lum,.55+.45*lum)
     r=r*(1+(soft/np.maximum(lum,.05)-1)*edge*(1-smooth(.1,.5,beard)))[...,None]
     a=al*(1-smooth(.36,.52,au))*(1-smooth(A[152,1]-.03,A[152,1]+.05,gy))
-    a=a*(1-smooth(.15,.45,hh))
+    a=a*(1-smooth(.15,.45,hh))*smooth(0,.035,dist+(gy<A[61,1]))
     bz=beard>.6
     bc=np.percentile((r*t)[bz],22,axis=0) if bz.sum()>60*S*S else np.array([-1.,-1,-1])
     hz=(hh>.8)&(gy<A[10,1]+.1)&(au<.5)&(al>.95)

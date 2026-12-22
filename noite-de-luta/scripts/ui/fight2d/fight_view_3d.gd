@@ -23,6 +23,7 @@ var _effects := ArenaEffects.new()
 var _hud: Control
 const CeremonyProps := preload("res://scripts/ui/fight2d/ceremony_props_3d.gd")
 var _t := 0.0
+var _dt := 0.0
 var _org := Color("#C8102E")
 var _cam_pos := Vector3(0, 6, 18)
 var _cam_look := Vector3(0, 3, 0)
@@ -36,7 +37,8 @@ var _shell: Array[ShaderMaterial] = []
 var _env: Environment
 var _sun: DirectionalLight3D
 var _rim: DirectionalLight3D
-var _fill: DirectionalLight3D
+var _fill: Array[DirectionalLight3D] = []
+const FILL := 0.62
 var _dimmed := false
 var _walk_hidden: Array[Node3D] = []
 var _walk_last := -1
@@ -375,8 +377,9 @@ func _dim_house(on: bool) -> void:
 		return
 	_dimmed = on
 	_sun.light_energy = (0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else 0.95
-	_rim.light_energy = 0.25 if on else 0.9
-	_fill.light_energy = 0.12 if on else 0.5
+	_rim.light_energy = 0.25 if on else 0.75
+	for fill in _fill:
+		fill.light_energy = 0.10 if on else FILL
 	_env.ambient_light_energy = (0.24 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else 0.42
 	_env.fog_enabled = not on and AppSettings.cinema and _quality.level >= FightQuality.BALANCED
 	var gap := WalkSet3D.GAP if on else 0.0
@@ -429,22 +432,24 @@ func _build_world() -> void:
 	# oposta e recorta ombro, cabeça e suor contra o fundo escuro.
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-34, 163, 0)
-	rim.light_energy = 0.9
-	rim.light_color = Color("#CFE2FF")
+	rim.light_energy = 0.75
+	rim.light_color = Color("#DDE9FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
 	_rim = rim
 	_vp.add_child(rim)
 	# A treliça cerca o octógono inteiro: sem esta luz o rosto de quem olha para longe do refletor
 	# principal ficaria apagado, o que não acontece na transmissão.
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-30, -58, 0)
-	fill.light_energy = 0.5
-	fill.light_color = Color("#FFF1E2")
-	fill.light_cull_mask = 2
-	fill.shadow_enabled = false
-	_fill = fill
-	_vp.add_child(fill)
+	# Uma de cada lado, para que os dois rostos apareçam quando um encara o outro.
+	for yaw: float in [-58.0, 58.0]:
+		var fill := DirectionalLight3D.new()
+		fill.rotation_degrees = Vector3(-26, yaw, 0)
+		fill.light_energy = FILL
+		fill.light_color = Color("#FFF1E2")
+		fill.light_cull_mask = 2
+		fill.shadow_enabled = false
+		_fill.append(fill)
+		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-61, 27, 0)
 	sun.light_energy = 0.95
@@ -1009,6 +1014,8 @@ static func _tucked(r: Rig2D, motion: Motion, sd: String, s0: Vector3, el: Vecto
 const Contact := preload("res://scripts/ui/fight2d/close_contact_3d.gd")
 const StrikeContact := preload("res://scripts/ui/fight2d/strike_contact_3d.gd")
 const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
+const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
+var _inertia := HitInertia.new()
 
 
 func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> void:
@@ -1058,8 +1065,11 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var stance := 0.0 if is_ref or not r.plant else 0.33 * smoothstep(1.3,3.0,hip.y)
 	var stance_sign := r.dir * (1.0 if rear == "n" else -1.0)
 	var phi := stance_sign * (tw - stance + (motion.twist if motion != null else 0.0))
-	var bc := Basis(up, phi) * base
-	var hips := phi * 0.58 + (stance_sign * motion.pelvis_turn if motion != null else 0.0)
+	# O tranco do golpe em volume: torção, queda lateral e fechamento do tronco.
+	var jolt: Vector3 = pair.get("trunk", Vector3.ZERO)
+	phi += jolt.x
+	var bc := Basis(Vector3.RIGHT, jolt.y) * Basis(Vector3.FORWARD, jolt.z * r.dir) * Basis(up, phi) * base
+	var hips := (phi - 0.45 * jolt.x) * 0.58 + (stance_sign * motion.pelvis_turn if motion != null else 0.0)
 	var bp := Basis(lower[1], hips) * Basis(lower[0],lower[1],lower[2])
 	var acting := motion.face if motion!=null else Vector4.ZERO
 	var effort := motion.grip if motion!=null else 0.0
@@ -1085,6 +1095,12 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var line := neck + guide * neck.distance_to(head)
 		head.x = line.x
 		head.y = line.y
+	var snap: Vector3 = pair.get("snap", Vector3.ZERO)
+	if snap != Vector3.ZERO or jolt != Vector3.ZERO:
+		# A cabeça viaja sobre o pescoço, sem mudar de comprimento.
+		var stem := head - neck
+		stem = Basis(Vector3.RIGHT, jolt.y * 0.8 + snap.y * 0.55) * Basis(Vector3.FORWARD, (jolt.z * 0.5 + snap.z * 0.40) * r.dir) * stem
+		head = neck + stem
 	if pair.has("receive"):
 		pair.receive.head = head
 		pair.receive.body = neck.lerp(hip,0.45)
@@ -1322,6 +1338,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		turn += look_at_foe * (1.0 - 0.65 * r.wince)
 	if _scene == "entrada":
 		turn -= 0.14
+	turn += snap.x
+	hu = Basis(Vector3.RIGHT, snap.y * 0.6) * Basis(Vector3.FORWARD, snap.z * 0.75 * r.dir) * hu
+	hfr[0] = (Vector3(hfr[0]) - hu * hu.dot(hfr[0])).normalized()
 	var hf: Vector3 = Basis(hu,turn) * hfr[0]
 	var lateral := hf.cross(hu).normalized() * r.dir
 	var head_scale := AthleteAnatomy.cranial_scale(r.face)
@@ -1424,6 +1443,15 @@ func _pair_targets() -> Array:
 			"own":_v((j.neck as Vector2).lerp(j.waist,0.51),z + motion.slip * 0.36),
 			"pelvis":_v(j.hip,z),"lead_thigh":_v(front.lerp(j.hip,0.32),z + lane * 0.42 * j.U)})
 		heads.append(_v(j.head,z + motion.slip))
+	for i in 2:
+		var rig: Rig2D = _figs[i].rig
+		# De pé o tranco vale inteiro; no chão a lona segura o tronco.
+		var free := smoothstep(1.2, 2.8, -float((targets[i].joints.hip as Vector2).y) / float(targets[i].joints.U))
+		targets[i].snap = (_inertia.head[i] as Vector3) * lerpf(0.45, 1.0, free) * (0.0 if rig.ko else 1.0)
+		targets[i].trunk = (_inertia.trunk[i] as Vector3) * free
+		var off := float(_inertia.drift[i]) * free * float(targets[i].joints.U)
+		targets[i].slip += off
+		heads[i] = heads[i] + Vector3.BACK * off
 	var gap: Vector3 = heads[0]-heads[1]
 	var radius := 0.419*(float(targets[0].joints.U)+float(targets[1].joints.U))
 	var delta := sqrt(maxf(0.0,radius*radius-gap.x*gap.x-gap.y*gap.y))
@@ -1510,6 +1538,10 @@ func _stage_cast() -> void:
 	# O replay de um desfecho ainda tem as duas poses gravadas, embora
 	# o estado ao vivo já tenha encerrado o combate.
 	var paired := _figs.size() == 2 and not brain._loc_on() and not corner and (not brain._ended or not live)
+	if not paired or AppSettings.reduce_motion:
+		_inertia.clear()
+	else:
+		_inertia.step([_figs[0].rig, _figs[1].rig], brain.motion_cue(), _dt, not live)
 	var contacts := _pair_targets() if paired else []
 	var first := StrikeContact.prepare(contacts)
 	for slot in _figs.size():
@@ -1886,6 +1918,7 @@ func _process(delta: float) -> void:
 	if _quality.sample(delta, _target_fps):
 		_resize_surface()
 	_t += delta
+	_dt = delta
 	_fans.set_shader_parameter(&"reaction", brain.audience_cue())
 	_stage_cast()
 	_direct(delta)
