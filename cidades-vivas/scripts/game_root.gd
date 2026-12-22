@@ -148,6 +148,8 @@ func _build() -> void:
 	await _stage("mapa", "celulas")
 	var start := city.spawn
 	if costa_ok:
+		GrassField.attach(costa, city)
+		FarForest.attach(costa)
 		start = _start_point()
 		if staged:
 			await costa.preload_around(start, 1, _frame)

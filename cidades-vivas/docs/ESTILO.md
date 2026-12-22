@@ -21,6 +21,11 @@ sem cara de "low-poly" nem de jogo feito às pressas. Tudo com identidade própr
 - Contorno fino e oclusão de ambiente. A névoa de `outline.gdshader` usa a distância de cada ponto à câmera. Uma parede perto da lente conserva a cor local mesmo com o horizonte coberto.
 - Na rua, as paredes ficam sólidas. Só a silhueta do jogador encoberto é destacada. No hall, os apartamentos permanecem fechados. A câmera faz o recorte interno conforme o andar e a unidade em que o personagem entrou.
 - Os dez padrões de calçamento e as paletas de fachada seguem o bairro. O atlas de `revestimentos.dat` distribui poeira, maresia, umidade e fuligem na escala da cidade. Na praia, a areia junto ao mar escurece e o avanço da água apaga as pegadas.
+- Grama, folhas, terra, pedra, casca e ramos usam texturas próprias, desenhadas por `tools/content/texturas_natureza.py` em `assets/textures/natureza/`. O chão tem parallax perto da câmera.
+- Árvore tem tronco com casca, galhos e ramos de folha. Copa em bola lisa não entra mais. Pedra tem faces quebradas e relevo, nunca um domo.
+- Perto da câmera cresce capim 3D (`grass_field.gd`). Além das células montadas, a mata continua em moitas desenhadas (`far_forest.gd`) e em copas no relevo.
+- Asfalto e calçada envelhecem de perto: tinta em lascas, trinca, remendo, tampa de bueiro, sarjeta suja e beirada quebrada na estrada (`road_wear.gdshaderinc`).
+- Objeto do catálogo se monta com a construção real: pé, travessa, parafuso, dobradiça, letreiro. A malha de longe sai da mesma receita, sem as peças miúdas.
 - Dia e noite com sol, lua, céu procedural, postes e janelas acesas.
 
 ## Gente e veículos
