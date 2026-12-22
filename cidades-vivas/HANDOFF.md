@@ -927,7 +927,90 @@ Feito:
 
 Estado: pronto para revisão; `check`, `life_test` e `crowd_test` passam.
 
-Falta (por ordem de ganho):
+### Rodada de 21/12/2026: gente que usa a casa e o trabalho de verdade (`HomeLife`)
+
+Pedido do dono: "pessoas que moram e usam casas de vdd", "npcs com IA, interação, empregos, vida".
+Antes, no mapa gerado, quem estava em casa, no trabalho ou na loja ficava `Person.AWAY` (sem
+corpo) mesmo com o interior montado na frente do jogador.
+
+Feito:
+- `scripts/life/home_life.gd` (`HomeLife`, criado pelo `RegionSim` quando existe
+  `game.interiors`) + `data/life/casa.json` (horários, pesos, durações, falas e rótulos).
+  Quando o `InteriorStreamer` monta um prédio (`built`), quem está nele pela agenda
+  (`predio_atual`) ganha corpo lá dentro e usa a mobília: `goal.act = "dentro"`,
+  `goal.site` = id do prédio no mapa, `goal.sub` = atividade de `data/activities.json`,
+  `slot.user` marcado. No `dropped` todos voltam a ser só agenda.
+- Casa: cada família usa só a própria unidade (apartamento 101+i da família ↔ i-ésima moradia
+  do interior, em ordem de número; "casa", "casa_2" contam como uma). Dorme sempre na mesma
+  cama (`site.beds`): casal na de casal, bebê no berço; **berço só até 2 anos e menor nunca
+  divide cama com adulto** (casa cheia: sofá). Café, almoço e jantar na mesa (uma vez por
+  refeição por dia); um adulto da casa, em rodízio por dia, cozinha antes; criança de 6 a 17
+  faz lição em dia de semana; o resto por pesos por idade (TV só se a unidade tem TV,
+  computador, leitura, brincar, lanche, louça, troca de roupa). Bebê fica no berço.
+- Banheiro é privado: a pessoa anda até a porta e some (`AWAY`) até sair. Ninguém aparece no
+  banho ou no vaso, de nenhuma idade.
+- Trabalho: o funcionário do turno (`trabalho.bid`) ocupa vaga `funcionario` de móvel com
+  atividade `"trabalho": true`, trocando de posto a cada 40 a 90 min; o cliente escolhe e paga
+  (ou senta em bar, restaurante, café). `Player._worker_at` agora acha o funcionário do mapa
+  (`game.life.find`, antes lia `game.sim.people[id]` e quebraria com id ≥ `RegionSim.ID0`).
+- Caminho por dentro: grade por andar da planta (`Nav.walkable_kind`, móveis com `tam` e
+  `bloqueia` ocupam células), escadas do `def.escadas`. Prédio com 4 andares ou mais tem
+  elevador: anda até o hall da escada, some e sai no andar certo. Fora da vista o passo anda
+  6x. Andando, o estado é `WALK` (o `Crowd` desvia e cede no corredor); parado, `ACT`.
+- Saída: 10 min antes do próximo compromisso (`saida_antes`) a pessoa anda até a porta; só aí o
+  `RegionSim._leave_inside` solta para a agenda (`_next` leva pela escada da entrada). Se o
+  próximo compromisso é no mesmo prédio (em casa até meia-noite e de novo depois), continua lá
+  dentro (`RegionSim.stays_inside`, `inside_until`).
+- Interação: conversa na mesa, no café e na TV (um de cada vez por casa), funcionário no balcão;
+  criança tem falas próprias (`*_crianca`). A invasão de domicílio agora é vista por quem está
+  em casa com corpo (`Consequences._intrusion` usa `sees`); `HomeLife.is_in` substitui as
+  checagens antigas de `AWAY` + `predio_atual`. Susto dentro de casa não faz fugir pela parede
+  (`scare_region` pula quem está dentro; o corpo encolhe pelo medo).
+- Teste `home_test` (no CI, ~80 s sem tela): jantar (32 moradores de um prédio na mesa do
+  próprio apartamento, ninguém na mesma vaga), madrugada (cada um numa cama, regras de idade),
+  manhã (alguém sai pela porta), loja (funcionário em vaga de funcionário). Com `--out=pasta` e
+  tela tira fotos com o jogador como visita (sem disparar a invasão).
+
+Rodada de 22/12/2026 (pedido do dono: "caprichar em cada bairro... pessoas", "centro com
+arranha-céus funcionais, com trabalho, pessoas de terno trabalhando de vdd"):
+- `data/world/vida.json`: `perfis_bairro` por estilo de bairro (`mundo.json bairros[].estilo`):
+  arranjo da casa, filhos, idade, avô morando junto, renda, desemprego, chance de trabalhar
+  perto e ofícios de quem trabalha longe; `campo` para sítio e celeiro. `RegionSim.profile_of`,
+  `_family(r, perfil)`, `_give_work` lê o perfil (`meta perfil` em cada morador).
+- `escritorios` (mesmo arquivo): fração de torre, lâmina e prédio que vira escritório por estilo
+  de bairro (`RegionSim.is_office`). Escritório não tem morador; no `_work_in` vira o tipo
+  `escritorio` (empregos em `empregos.escritorio`) e a vaga pesa pelos andares
+  (`_pick_workplace`). Horário comercial de segunda a sexta (`entrada`, `horas`).
+- Roupa: estilo `executivo` em `appearance.json estilos` e `figurino.json uniformes` (camisa,
+  calça ou saia social, sapato, cinto). Paletó e gravata ainda não existem como peça: são do
+  fio dos personagens; quando entrarem, basta pôr no `executivo`.
+- Regra única com o fio dos prédios: se existe `scripts/world/costa_verde/office_plan.gd`
+  (`OfficePlan`, PR 266) com prédios, `RegionSim.is_office` usa o plano dele (a mesma regra do
+  `vida.json` mais os prédios de vidro); senão usa a regra do `vida.json`. Com o plano dele, o
+  teste deu 89 escritórios e 695 pessoas trabalhando neles. Falta dar setor ao funcionário
+  (`OfficePlan.company(id, andar)`, rótulos `escritorio_<setor>`).
+- `HomeLife`: no trabalho, pausa do café ou conversa (`casa.json trabalho.pausa`) e, sem posto
+  de funcionário na planta, trabalha na mesa ou no computador (`sem_posto`). O interior dos
+  escritórios (baias, sala de reunião, copa) é do fio dos prédios: hoje a planta dessas torres
+  ainda sai como apartamento.
+- Teste `bairro_test` (no CI, ~2 min): visita favela, centro e mansões de Porto Aurora; na
+  rodada local, favela com 1,8 filho por casa, R$ 80 na mão e 24% sem emprego; mansões com 0,4
+  filho, R$ 1.771 e 4%; 33 escritórios no Centro Velho, 187 pessoas trabalhando neles, 168 lá
+  ao meio-dia, 122 de roupa social.
+
+Cuidados e falta (por ordem de ganho):
+1. Quando outra regra toma a pessoa que está dentro (reação, conversa com o jogador, briga), o
+   `HomeLife` solta a vaga e esquece, mas a pessoa continua no andar de cima; se depois ela
+   seguir a agenda pela rua, o caminho sai do ponto onde está. Fazer as reações de dentro de
+   casa ficarem dentro (fugir para outro cômodo, trancar a porta, ligar da janela).
+2. Visita entre famílias (vizinho que janta na casa do outro) e festa de aniversário em casa.
+3. Família do mapa (`_family`) e família da planta (`HouseholdPlan`, que escolhe as camas) são
+   sorteios diferentes; a planta pode ter menos camas do que moradores (aí alguém dorme no
+   sofá). Juntar as duas sementes resolve.
+4. Luz do cômodo apagando quando todos dormem (`Building.room_lights`).
+5. Funcionário que atende o jogador com fala e animação de entregar o produto.
+
+Falta da rodada anterior (por ordem de ganho):
 1. Pedestre distraído no celular andando (não desvia, esbarra mais) e grupos que andam juntos
    (casal, família de mãos dadas) desviando como um bloco.
 2. Desvio em volta de obstáculos fixos (poste, banca, mesa de bar) e de carro parado na
@@ -1566,6 +1649,26 @@ Pedido do Murilo (21/12/2026): refazer o minimapa "com ícones e tal com funçã
   da orla ligam com as ruas do mapa grande; várias ruas do mapa grande terminam em toco.
 - Falta: ícone do carro do jogador, ícones de missão, viadutos e túneis novos quando a frente
   do mapa criar (ponte e túnel já saem pelos flags da via).
+
+## GPS mais inteligente · branch `claude/project-thread-fzzode`
+
+Pedido do Murilo (22/12/2026): "gps mais inteligente".
+- `scripts/ui/gps_network.gd`: de carro a rota é a mais **rápida** (A* com `TimedGraph._compute_cost`):
+  tempo por classe de via (`SPEED`), espera média em cruzamento de 3+ braços (`JUNCTION_WAIT`),
+  balsa (`FERRY_WAIT`), meia-volta logo na saída (`UTURN_WAIT`, usa a direção do carro) e
+  trânsito parado (células de 24 m, retrato tirado pela HUD em `_gps_probe`: fila de 2+ carros
+  lentos em até 2 km). A pé continua a distância. A resposta traz `eta` (s até o fim em cada
+  ponto) e marca `JUNCTION` (bit 128) no `info` de quem termina em cruzamento.
+- `scripts/ui/gps_navigation.gd`: manobras pela direção média de 22 m antes e depois do ponto
+  (vire, mantenha-se, retorno, entre na rodovia, pegue a saída, "siga por X" quando a próxima
+  está a mais de 900 m), `eta_left` e `arrival_text()` (relógio do jogo); de carro, revê a rota a
+  cada 40 s e só troca se a nova chegar 20 s antes (`notice` vira aviso na HUD).
+- Teste: `-- --tool=gps_test` (rota rápida, chegada, meia-volta, fila, manobras faladas).
+- Com a PR 255 (mapa reduzido, gps.dat novo) o código funciona, mas os pontos fixos antigos do
+  gps_test (transversal em z −381,9 e −293, Travessa 130) não existem mais: a frente do mapa deve
+  trocar esses pontos por outros do mapa novo (falham igual com o GPS antigo).
+- Falta: faixa certa para a manobra (precisa das faixas no gps.dat), voz, evitar pedágio/terra
+  como opção do mapa, e o trânsito de longe (hoje só o que está simulado perto do jogador).
 
 ## Movimentos gravados · branch `claude/project-thread-da4yyy`
 

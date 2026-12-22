@@ -139,6 +139,7 @@
     "agente_saude": ["agente comunitário de saúde"],
     "rodoviario": ["rodoviário", "bilheteiro", "motorista de entrega", "motorista de aplicativo", "taxista", "entregador", "caminhoneiro", "motorista_caminhao"],
     "oficina": ["estoquista", "pedreiro", "técnico de manutenção", "estivador", "operador de empilhadeira", "conferente", "operador de guindaste", "mecânico de aviação", "operador de usina", "eletricista"],
+    "executivo": ["analista", "analista financeiro", "advogado", "contador", "gerente de contas", "assistente administrativo", "executivo de vendas", "coordenador de projetos", "programador", "gerente de banco", "administrador de empresas", "juiz", "empresário"],
     "social": ["dono do comércio", "auxiliar de escritório", "servidor público", "secretário paroquial", "bibliotecário", "inspetor de alunos", "secretário escolar", "diretor", "professor universitário", "secretário acadêmico", "telefonista do 193", "gerente de hotel", "psicólogo", "corretor de imóveis", "sacristao", "motorista_particular"]
   },
   "oficina": {"blusa": ["camisa_curta", "camiseta_longa", "camisa_polo"], "calca": ["calca_cargo", "calca_jeans"], "cores_blusa": ["#3E5363","#59615B","#325D84","#818B98","#D1793F"], "cores_calca": ["#262F35","#434844","#2F3A48"], "calcado": ["#302721","#322D25","#232326"], "chapeu": "bone"},

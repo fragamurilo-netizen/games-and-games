@@ -1464,8 +1464,9 @@ func _pick_prompt(pos: Vector3) -> Array:
 func _worker_at(o: Dictionary) -> bool:
 	for s: Dictionary in o["slots"]:
 		if s["role"] == "funcionario" and int(s["user"]) >= 0:
-			var p: Person = game.sim.people[int(s["user"])]
-			return p.state == Person.ACT and p.alive()
+			# o funcionário pode ser morador do mapa gerado (HomeLife): ids a partir de RegionSim.ID0
+			var p: Person = game.life.find(int(s["user"])) if game.get("life") else game.sim.people[int(s["user"])]
+			return p != null and p.state == Person.ACT and p.alive()
 	return false
 
 

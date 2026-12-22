@@ -143,6 +143,8 @@ static func promo_card(w: GameWorld, f: Fighter) -> Control:
 		if l > 0:
 			card.add_child(UIKit.kv("Derrotas seguidas", str(l), UIColors.RED if l >= Promotions.CUT_STREAK else UIColors.ORANGE))
 		return UIKit.card_panel(card)
+	if Houses.of(w, f) != "":
+		return _house_card(w, f, card, top)
 	var confed := Promotions.circuit_of(f)
 	_head(card, "Fora do %s" % top)
 	card.add_child(UIKit.kv("Circuito", Promotions.circuit_name(confed)))
@@ -151,6 +153,29 @@ static func promo_card(w: GameWorld, f: Fighter) -> Control:
 		card.add_child(UIKit.colored("%s do circuito: o %s está de olho." % ["Campeã" if f.is_female() else "Campeão", top], UIColors.GOLD, "Small", true))
 	elif Promotions.dwcs_eligible(w, f):
 		card.add_child(UIKit.label("Pode ser chamado para o Contender Series (agosto e setembro).", "Small", true))
+	if f.promo.has("ex"):
+		card.add_child(UIKit.kv("Saiu do %s" % top, String(f.promo.get("why", ""))))
+	return UIKit.card_panel(card)
+
+
+## Contrato com uma organização fora do UFC (3.65.0, ver Houses): lutas, posto na casa e porta de saída.
+static func _house_card(w: GameWorld, f: Fighter, card: VBoxContainer, top: String) -> Control:
+	var code := Houses.of(w, f)
+	var place := Houses.rank_of(w, f)
+	var interim := Houses.interim(w, code, f.division) == f
+	var tag := I18n.t("Elenco")
+	if place == 0:
+		tag = I18n.t("Campeã" if f.is_female() else "Campeão")
+	elif interim:
+		tag = I18n.t("Interina" if f.is_female() else "Interino")
+	elif place > 0:
+		tag = I18n.t("%dº do ranking") % place
+	_head(card, Houses.name_of(code), tag, UIColors.GOLD if place == 0 or interim else UIColors.GREEN, 0 if place == 0 or interim else 1)
+	card.add_child(UIKit.kv("Contrato", Fmt.plural(maxi(0, Houses.contract_left(f)), "luta restante", "lutas restantes")))
+	if place == 0 or interim:
+		var r := Houses.reign_of(w, code, f.division, interim)
+		card.add_child(UIKit.kv("Defesas", str(int(r.get("d", 0)))))
+	card.add_child(UIKit.kv("Saída para o %s" % top, I18n.t("Livre" if Houses.can_leave(w, f) else "No fim do contrato")))
 	if f.promo.has("ex"):
 		card.add_child(UIKit.kv("Saiu do %s" % top, String(f.promo.get("why", ""))))
 	return UIKit.card_panel(card)

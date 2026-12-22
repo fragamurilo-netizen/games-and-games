@@ -127,6 +127,12 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   lugar aberto volta para casa correndo e o plano da hora seguinte é refeito
   (`RegionSim._rain_check`). `Person.gait` e `Person.halt` levam a passada e a parada (carro na
   frente, vitrine) para a `Crowd`. Teste: `tools/rotina_test.gd` (CI).
+- `life/home_life.gd` (`HomeLife`, `region.home_life`, dados em `data/life/casa.json`): no mapa
+  gerado, quem está dentro de um prédio cujo interior foi montado (`InteriorStreamer.built`)
+  ganha corpo e usa a mobília da própria unidade (cama fixa, mesa nas refeições, fogão, sofá,
+  escrivaninha) ou o posto de funcionário; o banheiro esconde a pessoa. `goal.act = "dentro"`;
+  o `RegionSim._tick` só cuida do fim do compromisso (`_leave_inside`, `stays_inside`). Caminho
+  por grade da planta, escada e elevador (4+ andares). Teste `home_test`.
 
 ## Trânsito do mapa gerado (`scripts/traffic/flow/` + `region_traffic.gd`)
 
