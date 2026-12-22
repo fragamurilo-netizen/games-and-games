@@ -567,7 +567,10 @@ func _initialize() -> void:
 	bg.size = Vector2(4000, 4000)
 	root.add_child(bg)
 	var st := FightStage2D.new()
-	st.setup(w, fa, fb)
+	if "--boxe" in OS.get_cmdline_user_args():
+		st.setup_boxing(w, fa, fb)
+	else:
+		st.setup(w, fa, fb)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--sangue="):
 			# Abre a cena com o sangue do rosto já no peito, no calção e nas luvas.

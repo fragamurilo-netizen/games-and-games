@@ -315,6 +315,15 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 			tall = minf(tall, sqrt(maxf(0.01, legs * legs * 0.97 - apart * apart)))
 		var floor_y := maxf((j.nl_an as Vector2).y, (j.fl_an as Vector2).y)
 		hip.y = lerpf(hip.y, minf(hip.y, floor_y - tall - shift.y), strike * w * 0.85)
+	# Parado na guarda o joelho só cede um pouco: quem luta agachado de verdade é o wrestler.
+	var sunk := float(r.pose.get("crouch", 0.0)) - float(stance.get("crouch", 0.0))
+	var ease := (1.0 - strike) * w * (1.0 - smoothstep(0.04, 0.30, sunk)) * (0.25 if r.family() in ["wrestler", "greco", "sumo"] else 0.72) * (1.0 - 0.35 * r.winded)
+	if ease > 0.0:
+		var goal := INF
+		for foot: Vector2 in [j.nl_an, j.fl_an]:
+			var apart := foot.x - hip.x
+			goal = minf(goal, sqrt(maxf(0.01, legs * legs * 0.925 - apart * apart)) - ((j.gy as float) - foot.y))
+		hip.y = lerpf(hip.y, minf(hip.y, float(j.gy) - goal), ease)
 	var span := (j.neck as Vector2).distance_to(j.hip)
 	var spine := world(bow * pose[NECK], r.dir, south)
 	var neck := hip + Vector2(spine.x, -spine.y) * span

@@ -1626,7 +1626,8 @@ func _stage_cast() -> void:
 		if _ref_fig.root.visible:
 			# O árbitro circula a uns dois metros da dupla e fecha a distância no chão e na parada.
 			var back := 1.25
-			if not brain._ended:
+			var down := bool(_figs[0].rig.ko) or bool(_figs[1].rig.ko)
+			if not brain._ended or (brain.in_replay() and not down):
 				back = {"chao": 5.2, "clinch": 6.4}.get(String(brain.st.get("pos", "solto")), 8.6)
 			if check >= 0:
 				back = 0.15
