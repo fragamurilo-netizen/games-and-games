@@ -8,3 +8,4 @@ func _ready() -> void:
 			var n: Node = s.new()
 			add_child.call_deferred(n)
 			return
+	add_child(Jogo.new())

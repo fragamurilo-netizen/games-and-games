@@ -79,6 +79,11 @@ func montar(m: Mar, f: Dictionary, pr: Dictionary) -> void:
 
 ## Medidas reais (m, litros) viram comportamento: comprida rema e tem velocidade, curta gira;
 ## volume boia; rocker solta a curva e segura a velocidade; quilha grande segura na parede.
+func montar_prancha(pr: Dictionary) -> void:
+	usar_prancha(pr)
+	dano.reparar(int(pr.get("n_quilhas", 3)))
+
+
 func usar_prancha(pr: Dictionary) -> void:
 	prancha = pr
 	comp = float(pr.get("comprimento", 1.83))

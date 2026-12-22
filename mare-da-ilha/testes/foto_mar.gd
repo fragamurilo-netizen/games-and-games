@@ -11,6 +11,8 @@ func _ready() -> void:
 	var c := {"festa": true}
 	if a["hora"] != "":
 		c["hora"] = float(a["hora"])
+	if a.has("chuva"):
+		c["chuva"] = float(a["chuva"])
 	m.montar(Dados.pico(a["pico"]), c)
 	print("montou em ", Time.get_ticks_msec() - t0)
 	# acha uma onda de série e espera ela abrir
@@ -67,6 +69,8 @@ func _ready() -> void:
 				cam.fov = 58; cam.position = Vector3(-l * 32, mar.chao(-l * 32, zs + 26) + 1.9, zs + 26); cam.look_at(Vector3(-l * 42, 5.0, zs + 60))
 			"terra":
 				cam.fov = 64; cam.position = Vector3(l * 40, 9.0, alvo.zc - 60); cam.look_at(Vector3(-l * 10, 26.0, 200))
+			"fundo":
+				cam.fov = 80; cam.position = Vector3(xb + l * 12, mar.altura_em(xb + l * 12, alvo.zc + 13) - 0.9, alvo.zc + 13); cam.look_at(Vector3(xb + l * 2, 0.9, alvo.zc))
 			"canal":
 				var x := l * minf(float(mar.pico.get("alcance", 100)), 150.0) * 0.62
 				cam.fov = 52; cam.position = Vector3(x, 3.2, mar.z_pico + 6); cam.look_at(Vector3(-l * 30, 9.0, mar.z_pico + 120))
@@ -85,6 +89,7 @@ func _ready() -> void:
 		mar.t -= 1.2
 		for k in (14 if a.get("rapido", "0") == "0" else 4):
 			mar.avancar(1.2 / (14 if a.get('rapido', '0') == '0' else 4))
+			m.tempo.passo(0.1, cam, q == "fundo", 0.0)
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s%s_%s.png" % [a["out"], a["pico"], a["tag"], q])

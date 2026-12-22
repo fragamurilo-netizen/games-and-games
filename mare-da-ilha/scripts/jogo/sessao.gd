@@ -4,7 +4,8 @@ extends Node3D
 ## câmera, regra, gravação e tela.
 
 signal terminou(resultado: Dictionary)
-signal pediu(oque: String)          # "pausa", "loja"...
+signal pediu(oque: String)          # "pausa", "usa", "foto"
+signal onda_feita(r: Dictionary, valeu: bool)
 
 var cfg := {}
 var mundo: Mundo
@@ -32,20 +33,25 @@ var _t_onda := {}
 var _dic := []
 var _pausado := false
 var _acel := false
-var som: Node = null
+var som: Som = null
+var cam_externa := Callable()       # provador do menu
 var ultima := {}
 var rng := RandomNumberGenerator.new()
 
 
 ## cfg: modo (livre|bateria|demo), pico, cond, jogador (ficha), prancha, rivais [ids], tempo, titulo
-func montar(c: Dictionary) -> void:
+func montar(c: Dictionary, conta := Callable()) -> void:
 	cfg = c
+	_pausado = true
 	rng.randomize()
 	demo = c.get("modo", "livre") == "demo"
 	mundo = Mundo.new()
 	add_child(mundo)
 	var pico: Dictionary = c["pico"] if c["pico"] is Dictionary else Dados.pico(c["pico"])
-	mundo.montar(pico, c.get("cond", {}))
+	var cd: Dictionary = c.get("cond", {})
+	if c.get("modo") == "bateria":
+		cd["festa"] = true
+	await mundo.montar(pico, cd, conta)
 	mar = mundo.mar
 	mar.set_process(false)
 	titulo = str(c.get("titulo", pico.get("nome", "")))
@@ -60,8 +66,11 @@ func montar(c: Dictionary) -> void:
 	if c.has("jogador"):
 		_entra(c["jogador"], c.get("prancha", (c["jogador"] as Dictionary).get("prancha", {})), cores[0], true)
 	var k := 0
-	for id: String in c.get("rivais", []):
-		var f := Dados.surfista(id)
+	for id: Variant in c.get("rivais", []):
+		var f: Dictionary = id if id is Dictionary else Dados.surfista(id)
+		if conta.is_valid():
+			conta.call(0.80 + 0.035 * k)
+			await get_tree().process_frame
 		_entra(f, f.get("prancha", {}), cores[(atletas.size()) % 4], false, k)
 		k += 1
 	cam = Cinegrafista.new()
@@ -85,6 +94,7 @@ func montar(c: Dictionary) -> void:
 		juiz.manobra.connect(_manobra)
 	elif bateria != null and meu_i >= 0:
 		(bateria.gente[meu_i]["juiz"] as Juiz).manobra.connect(_manobra)
+	_pausado = false
 
 
 func _entra(f: Dictionary, pr: Dictionary, cor: String, jogador: bool, linha := 0) -> void:
@@ -151,7 +161,7 @@ func _process(d: float) -> void:
 	var dt := d / n
 	if ctrl != null:
 		ctrl.passo(d)
-	mar.foco = cam.alvo.s.pos if cam.alvo != null else Vector3.ZERO
+	mar.foco = cam.alvo.s.pos if cam.alvo != null and not cam_externa.is_valid() else cam.global_position
 	for i in n:
 		mar.avancar(dt)
 		for k in atletas.size():
@@ -178,11 +188,27 @@ func _process(d: float) -> void:
 			_leva(k)
 	grava.gravar(d, mar, atletas)
 	_camera_lenta()
-	cam.passo(real if _lento < 0.9 else d)
-	if demo:
+	if cam_externa.is_valid():
+		cam_externa.call(d)
+	else:
+		cam.passo(real if _lento < 0.9 else d)
+	_ar(d)
+	if demo and not cam_externa.is_valid():
 		_demo()
 	if som != null:
-		som.call("passo", d)
+		som.passo(d)
+
+
+## Lente, chuva e a passagem para debaixo d'água seguem a câmera.
+func _ar(d: float) -> void:
+	var s := cam.alvo.s
+	var perto := 0.0
+	if cam.modo in [Cinegrafista.PRIMEIRA, Cinegrafista.PRANCHA, Cinegrafista.AGUA]:
+		perto = 0.55 if s.no_tubo > 0.3 else (0.30 if s.estado == Surfista.SURFANDO else 0.18)
+	mundo.tempo.escuro = clampf(1.0 - s.folego * 2.6, 0.0, 0.92) if cam.alvo == meu and s.estado in [Surfista.CAINDO, Surfista.MERGULHO] else move_toward(mundo.tempo.escuro, 0.0, d * 0.8)
+	mundo.tempo.passo(d, cam, cam.submersa > 0.5, perto)
+	for a in atletas:
+		a.chuva = mundo.tempo.chuva
 
 
 func _camera_lenta() -> void:
@@ -263,7 +289,7 @@ func _evento(i: int, n: String, d: Dictionary) -> void:
 		"mergulhou", "emergiu":
 			a.leque.jato(a.s.pos, 0.6)
 	if som != null:
-		som.call("evento", i, n, d)
+		som.evento(i, n, d)
 
 
 func _comemora(i: int, atraso := 0.0) -> void:
@@ -295,7 +321,7 @@ func _manobra(m: Dictionary) -> void:
 	hud.manobra(m)
 	Controle.vibrar(0.15, clampf(float(m["valor"]) / 6.0, 0.1, 0.8), 0.16)
 	if som != null:
-		som.call("manobra", m)
+		som.manobra(m)
 
 
 ## Fecha o recorte da onda para o replay e os melhores momentos.
@@ -324,8 +350,9 @@ func _guarda(i: int, queda: bool) -> void:
 	if bateria == null and i == meu_i and juiz != null:
 		var r2 := juiz.nota_final(not queda)
 		hud.nota(r2, str(atletas[i].ficha.get("nome", "")), Tema.CORAL, true)
-		cfg["notas"] = cfg.get("notas", []) + [r2["nota"]]
-		pediu.emit("nota")
+		r2["queda"] = queda
+		r2["altura"] = juiz.altura
+		onda_feita.emit(r2, true)
 		if float(r2["nota"]) >= 7.5 and not queda:
 			_comemora(i, 0.3)
 
@@ -333,16 +360,19 @@ func _guarda(i: int, queda: bool) -> void:
 func _nota(i: int, r: Dictionary) -> void:
 	var p: Dictionary = bateria.gente[i]
 	hud.nota(r, str(p["nome"]), Tema.CAMISAS[p["cor"]], i == meu_i)
+	if i == meu_i:
+		r["altura"] = (p["juiz"] as Juiz).altura
+		onda_feita.emit(r, r["valeu"])
 	if float(r["nota"]) >= 7.0 and not r["queda"]:
 		_comemora(i, 0.3)
 	if som != null:
-		som.call("nota", i, r)
+		som.nota(i, r)
 
 
 func _fim_bateria() -> void:
 	hud.avisar("Fim da bateria")
 	if som != null:
-		som.call("sirene")
+		som.toca("sirene")
 	get_tree().create_timer(6.5).timeout.connect(func() -> void:
 		terminou.emit({"bateria": bateria, "melhores": melhores, "meu": meu_i}))
 
@@ -355,9 +385,12 @@ func dicas() -> Array:
 	var s := eu
 	match s.estado:
 		Surfista.TERRA:
+			var l := perto_de()
+			if l != "":
+				return [["usa", {"loja": "Entrar na surf shop", "quiosque": "Pedir no quiosque", "salva_vidas": "Perguntar do mar"}[l], true]]
 			if s.na_mao and s.agua_y - mar.chao(s.pos.x, s.pos.z) > 0.25:
 				return [["cima", "Entre no mar"]]
-			return []
+			return [["tubo", "Correr"], ["festa", "Comemorar"]] if s.t_estado < 8.0 else []
 		Surfista.SENTADO:
 			return [["cima", "Remar"], ["replay", "Replay"]] if not ultima.is_empty() else [["cima", "Remar"], ["usa", "Acelerar o tempo"]]
 		Surfista.REMANDO:
@@ -452,8 +485,9 @@ func _replay(d: float, real: float) -> void:
 	mar.foco = cam.alvo.s.pos
 	g.ir(rep["t"], d, mar, atletas)
 	cam.passo(real)
+	_ar(d)
 	if som != null:
-		som.call("passo", d)
+		som.passo(d)
 	if float(rep["t"]) >= g.quadros[g.quadros.size() - 1].t - 0.05:
 		parar_replay()
 
@@ -486,3 +520,14 @@ func pausar(p: bool) -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+
+
+## Lugar da ilha ao alcance da mão (loja, quiosque, salva-vidas), ou "".
+func perto_de() -> String:
+	if eu == null or eu.estado != Surfista.TERRA or mundo.cenario == null:
+		return ""
+	for k: String in mundo.cenario.lugares:
+		var p: Vector3 = mundo.cenario.lugares[k]
+		if Vector2(p.x - eu.pos.x, p.z - eu.pos.z).length() < 4.2:
+			return k
+	return ""

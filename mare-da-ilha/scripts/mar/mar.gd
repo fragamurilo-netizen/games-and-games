@@ -653,3 +653,9 @@ func turbulencia(x: float, z: float) -> float:
 			if e.p > 1.0:
 				return clampf(1.0 - maxf(-d, 0.0) / 30.0, 0.0, 1.0)
 	return 0.0
+
+
+## Passa a forma da água para outro material que inclua mar.gdshaderinc.
+func copiar_para(m: ShaderMaterial) -> void:
+	for k: String in ["linhas", "costa_tex", "ondas", "n_ondas", "t_mar", "cb", "x0", "dx", "t_co", "t_bo", "mare", "fundo_ondas"]:
+		m.set_shader_parameter(k, mat.get_shader_parameter(k))

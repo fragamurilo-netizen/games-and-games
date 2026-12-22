@@ -15,7 +15,9 @@ uniform float x0 = -256.0; uniform float dx = 1.0;
 uniform vec3 tinta = vec3(1.0);
 uniform float coral = 0.0;
 uniform float t_mar = 0.0;
-uniform float molhado_ate = 6.0;   // até onde o último varrido molhou (m acima da linha)
+uniform sampler2D molha_tex : filter_linear, repeat_disable; // por x: até onde está úmido, até onde ainda escorre (m, /16)
+uniform sampler2D pisada : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float chuva = 0.0;
 uniform vec3 sol_dir = vec3(0.3, 0.6, -0.5);
 varying vec3 w;
 void vertex() {
@@ -33,14 +35,20 @@ void fragment() {
 	vec2 uv = w.xz / 3.1; float r = texture(ruido, w.xz / 43.0).r, r2 = texture(ruido, w.xz / 9.0).b;
 	vec3 seca = mix(texture(areia_cor, uv).rgb, texture(areia_cor, uv.yx * 0.37 + 0.3).rgb, 0.4);
 	vec3 mol = mix(texture(molhada_cor, uv).rgb, texture(molhada_cor, uv.yx * 0.41).rgb, 0.4);
-	float um = smoothstep(molhado_ate + 1.6 + (r - 0.5) * 3.0, molhado_ate - 0.6 + (r - 0.5) * 3.0, s);
+	vec2 mo = texture(molha_tex, vec2((w.x - x0) / (512.0 * dx), 0.5)).rg * 16.0;
+	float um = max(smoothstep(mo.x + 0.9 + (r - 0.5) * 1.6, mo.x - 0.5 + (r - 0.5) * 1.6, s), chuva * (0.82 + 0.18 * r2));
+	// areia fofa pisoteada: acima da maré, mais marcada onde passa gente
+	vec3 pz = texture(pisada, w.xz / 6.0).rgb, pz2 = texture(pisada, w.zx / 7.7 + 0.31).rgb;
+	float gente = smoothstep(mo.x + 0.6, mo.x + 4.0, s) * smoothstep(0.24, 0.52, r + 0.16);
 	vec3 ns = texture(areia_nor, uv).rgb * 2.0 - 1.0, nm = texture(molhada_nor, uv).rgb * 2.0 - 1.0;
 	vec2 dn = mix(ns.xy * 0.9, nm.xy * 0.35, um);
+	dn += ((pz.xy + pz2.xy) - 1.0) * vec2(-1.0, -1.0) * 1.5 * gente * (1.0 - um * 0.6);
 	vec3 cor = mix(seca * vec3(1.12, 1.10, 1.06), mol * 0.62 * vec3(1.02, 1.0, 0.97), um) * tinta;
 	cor *= 0.88 + 0.24 * r;
+	cor *= mix(1.0, 0.66 + 0.68 * (pz.b + pz2.b) * 0.5, gente);
 	float rug = mix(0.96, 0.62, um);
 	// lâmina que ainda escorre: espelha o céu
-	float filme = um * smoothstep(molhado_ate - 1.0, molhado_ate - 5.0, s + (r2 - 0.5) * 3.0);
+	float filme = um * max(smoothstep(mo.y + 0.4, mo.y - 1.6, s + (r2 - 0.5) * 1.4), chuva * smoothstep(0.52, 0.68, r2 + r * 0.25) * 0.9);
 	rug = mix(rug, 0.10, filme * 0.85); dn *= 1.0 - filme * 0.8;
 	// pegadas
 	vec2 u = (w.xz - marca_area.xy) * marca_area.z + 0.5;
@@ -66,7 +74,7 @@ void fragment() {
 		EMISSION = cor * cz * 0.42 * max(sol_dir.y, 0.0);
 	}
 	ALBEDO = cor;
-	ROUGHNESS = rug; SPECULAR = mix(0.3, 0.5, um);
+	ROUGHNESS = rug; SPECULAR = mix(0.3, 0.5, um) * smoothstep(-0.35, 0.02, w.y);
 	vec3 n = normalize(NORMAL);
 	vec3 T = normalize((VIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz), B = normalize((VIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
 	NORMAL = normalize(n + (T * dn.x + B * dn.y));

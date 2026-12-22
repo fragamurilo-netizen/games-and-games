@@ -14,6 +14,8 @@ uniform vec3 centro;
 uniform float vento = 3.0;
 uniform float altura = 2.0;
 uniform float decl_areia = 0.085;
+uniform float chuva = 0.0;
+uniform float submersa = 0.0;
 uniform float mar_aberto = 0.0;   // 1 = recife no meio do oceano, sem areia
 uniform vec3 absorve = vec3(0.42, 0.075, 0.05);
 uniform vec3 espalha = vec3(0.004, 0.030, 0.036);
@@ -156,6 +158,20 @@ float renda(vec2 uv, float cob) {
 	return smoothstep(1.0 - cob - 0.16, 1.0 - cob + 0.10, a) * smoothstep(0.0, 0.08, cob);
 }
 
+vec3 a3(vec2 p) { return fract(sin(vec3(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)), dot(p, vec2(419.2, 371.9)))) * 43758.5453); }
+/// Anéis que cada gota abre: inclinação da superfície em (x, z).
+vec2 aneis(vec2 p, float t) {
+	vec2 r = vec2(0.0);
+	for (int k = 0; k < 3; k++) {
+		vec2 g = p * (3.1 + float(k) * 0.9) + float(k) * 5.7; vec2 c = floor(g), f = fract(g) - 0.5;
+		vec3 h = a3(c + float(k) * 17.0); float tt = t * 1.7 + h.x * 9.0; float a = fract(tt);
+		vec3 q = a3(c + floor(tt) * 3.7 + 40.0); if (q.z > chuva) continue;
+		vec2 d = f - (q.xy - 0.5) * 0.5; float l = length(d); float raio = a * 0.42;
+		r += d / max(l, 1e-3) * sin((l - raio) * 75.0) * smoothstep(0.10, 0.0, abs(l - raio)) * (1.0 - a);
+	}
+	return r;
+}
+
 void fragment() {
 	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 Ng = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -178,6 +194,7 @@ void fragment() {
 	vec2 uve = vec2(m.x / 5.0, m.y / 22.0);
 	float e0 = texture(espuma, uve).a, e1 = texture(espuma, uve + vec2(0.006, 0.0)).a;
 	incl.x += ((e1 - e0) * 0.55 + (texture(espuma, uve * vec2(0.23, 0.5) + vec2(0.004, 0.0)).a - texture(espuma, uve * vec2(0.23, 0.5)).a) * 1.1) * parede * smoothstep(90.0, 10.0, dist);
+	if (chuva > 0.01) incl += aneis(v_pos.xz, t) * 0.55 * smoothstep(26.0, 6.0, dist);
 	// rente à água as ondinhas se escondem umas atrás das outras: a inclinação que se vê encolhe
 	// e o que some vira aspereza (senão o reflexo vira mancha recortada)
 	float raso = clamp(abs(dot(Ng, V)), 0.0, 1.0);
@@ -300,6 +317,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(n, nesp, F)), 0.0)).xyz);
 	float micro = clamp(ruga * 0.12 + perdido * 0.34 + 0.045 + 0.13 * curva + smoothstep(20.0, 500.0, dist) * 0.16, 0.03, 0.42);
 	ROUGHNESS = mix(micro, 0.92, F);
+	ROUGHNESS = min(ROUGHNESS + chuva * 0.16 * smoothstep(6.0, 40.0, dist), 0.95);
 	SPECULAR = mix(0.255, 0.15, F);
 	METALLIC = 0.0;
 	AO = ao; AO_LIGHT_AFFECT = 0.55;
@@ -310,6 +328,20 @@ void fragment() {
 	ALBEDO *= mix(vec3(1.0), vec3(0.45, 0.72, 0.80), tubo);
 	EMISSION += F * tubo * (sol_cor * 0.07 + ceu_cor * 0.05) * vec3(0.35, 0.95, 1.0) * tur;
 	BACKLIGHT = vec3(0.25) * F;
+	if (submersa > 0.5) {
+		// olhando de baixo: dentro do cone de 48,6 graus aparece o céu; fora, a superfície vira espelho do fundo
+		vec3 nb = dot(n, V) < 0.0 ? -n : n; float ci = clamp(dot(nb, V), 0.0, 1.0);
+		float sen2 = 1.777 * (1.0 - ci * ci);
+		float ct = sqrt(max(1.0 - sen2, 0.0));
+		float ra = (1.333 * ci - ct) / (1.333 * ci + ct), rb = (1.333 * ct - ci) / (1.333 * ct + ci);
+		float fr = sen2 >= 1.0 ? 1.0 : clamp(0.5 * (ra * ra + rb * rb), 0.0, 1.0);
+		vec2 su = clamp(SCREEN_UV + nv.xy * 0.10, 0.002, 0.998);
+		vec3 ceuv = textureLod(tela, su, 1.5).rgb;
+		vec3 esp = inf * (0.75 + 0.5 * (a.b - 0.5)) + luz * 0.015;
+		vec3 c0 = mix(ceuv * vec3(0.86, 0.98, 1.0), esp, fr);
+		c0 = mix(c0, (sol_cor * 0.34 * solh + ceu_cor * 0.30) * vec3(0.62, 0.95, 1.0) * (0.45 + 0.8 * tur), clamp(F, 0.0, 1.0) * 0.88);
+		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; EMISSION = c0; BACKLIGHT = vec3(0.0); AO = 1.0;
+	}
 	if (v_molha < 0.999) {
 		float fim = smoothstep(0.0, 0.10, v_molha);
 		ALPHA = 1.0;

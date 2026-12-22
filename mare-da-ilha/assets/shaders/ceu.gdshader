@@ -15,6 +15,8 @@ uniform vec3 sol_dir = vec3(0.3, 0.6, 0.2);
 uniform vec3 lua_dir = vec3(-0.3, 0.6, -0.2);
 uniform vec3 sol_luz = vec3(1.0);   // cor do sol já filtrada pelo ar, na altura das nuvens
 uniform float lua_luz = 0.0;
+uniform float raio = 0.0;
+uniform vec3 mergulho = vec3(0.0);   // cor da água em volta quando a câmera está embaixo
 uniform float base = 900.0;
 uniform float topo = 2500.0;
 const float RT = 6371e3;
@@ -176,6 +178,8 @@ void sky() {
 		c = c * mix(1.0, 0.45, chuva) * q.a + q.rgb;
 		if (chuva > 0.0) { float cz = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, vec3(cz) * vec3(0.93, 0.98, 1.04), chuva * 0.7); }
 		if (d.y < 0.0) c = mix(c, chao_cor * (0.3 + c), smoothstep(0.0, -0.06, d.y));
+		c += vec3(0.55, 0.62, 0.80) * raio * 0.30 * (1.0 - q.a * 0.7);
+		if (mergulho.g > 0.0 && !AT_CUBEMAP_PASS) c = mix(mergulho * mix(1.0, 0.45, smoothstep(0.0, -0.9, d.y)), c, smoothstep(0.0, 0.02, d.y));
 		COLOR = c;
 	}
 }

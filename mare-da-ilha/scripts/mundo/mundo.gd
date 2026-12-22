@@ -13,24 +13,40 @@ var areia: Areia
 var spray: Spray
 var relevo: Relevo
 var cenario: Cenario
+var tempo: Tempo
+var dir_sol := Vector3.UP
+var luz_ar := Vector3.ONE           # luz média do ar, para gota e névoa
+var cor_fundo := Vector3(0.05, 0.25, 0.3)
 var hora := 9.5
+var submerso := false
+var _expo := 1.0
+var _molha := PackedFloat32Array()
+var _molha_tex: ImageTexture
+var _mk := 0
 var _t_ceu := -9999.0
 var _dia := 0.0
+var dia := 1.0                     # 0 noite .. 1 sol alto
+var festa := false                 # tem campeonato e torcida na areia
 var passo_dia := 0.0            ## horas de jogo por segundo; 0 = tempo parado
 
 
-func montar(p: Dictionary, c := {}) -> void:
+## `conta` (0..1) avisa a tela de carregar; sem ela tudo acontece de uma vez.
+func montar(p: Dictionary, c := {}, conta := Callable()) -> void:
 	pico = p
 	cond = c
+	festa = bool(c.get("festa", false))
 	hora = float(c.get("hora", p.get("hora", 9.5)))
 	_ceu()
+	await _respira(conta, 0.08)
 	mar = Mar.new()
 	mar.name = "mar"
 	add_child(mar)
 	mar.montar(p, c)
+	await _respira(conta, 0.20)
 	spray = Spray.new()
 	mar.add_child(spray)
 	spray.montar(mar)
+	await _respira(conta, 0.26)
 	_fundo()
 	areia = Areia.new()
 	add_child(areia)
@@ -39,15 +55,29 @@ func montar(p: Dictionary, c := {}) -> void:
 		relevo = Relevo.new()
 		add_child(relevo)
 		relevo.carregar(p, mar)
+		await _respira(conta, 0.34)
 		relevo.montar()
+		await _respira(conta, 0.50)
 		mar.relevo = relevo if relevo.tem and not mar.aberto else null
 		cenario = Cenario.new()
 		add_child(cenario)
 		cenario.montar(relevo, p, bool(c.get("festa", false)))
+		await _respira(conta, 0.64)
 		var fl := Flora.new()
 		add_child(fl)
 		fl.montar(relevo, p, cenario.livres)
+	await _respira(conta, 0.76)
+	tempo = Tempo.new()
+	add_child(tempo)
+	tempo.montar(self, float(c.get("chuva", 0.0)))
+	_molhar_tudo(float(c.get("chuva", 0.0)))
 	luz(hora)
+
+
+func _respira(conta: Callable, f: float) -> void:
+	if conta.is_valid():
+		conta.call(f)
+		await get_tree().process_frame
 
 
 func _ceu() -> void:
@@ -81,7 +111,7 @@ func _ceu() -> void:
 	env.ssao_intensity = 1.6
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_density = 0.000055 * float(pico.get("bruma", 1.0))
+	env.fog_density = _nevoa()
 	env.fog_aerial_perspective = 0.85
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
@@ -122,7 +152,7 @@ func luz(h: float) -> void:
 	var d := _astro(hora, decl)
 	var dl := _astro(hora + 12.0 + float(cond.get("lua", 1.5)), -decl * 0.8)
 	var y := d.y
-	var dia := smoothstep(-0.06, 0.10, y)
+	dia = smoothstep(-0.06, 0.10, y)
 	var lua := smoothstep(-0.02, -0.16, y) * smoothstep(0.0, 0.15, dl.y)
 	var fecha := float(cond.get("chuva", 0.0))
 	var de_dia := y > -0.07
@@ -135,12 +165,17 @@ func luz(h: float) -> void:
 	sol.light_energy = (2.6 * dia if de_dia else 0.055 * lua) * lerpf(1.0, 0.10, fecha)
 	sol.shadow_enabled = sol.light_energy > 0.01
 	# olho se acostuma: de noite abre, ao meio-dia fecha
-	env.tonemap_exposure = lerpf(lerpf(5.5, 0.80, smoothstep(-0.22, 0.02, y)), 0.58, smoothstep(0.02, 0.4, y)) * lerpf(1.0, 1.35, fecha)
+	_expo = lerpf(lerpf(5.5, 0.80, smoothstep(-0.22, 0.02, y)), 0.58, smoothstep(0.02, 0.4, y)) * lerpf(1.0, 1.35, fecha)
+	env.tonemap_exposure = _expo * (3.0 if submerso else 1.0)
 	var sc := Vector3(cor.r, cor.g, cor.b) * dia * lerpf(1.0, 0.10, fecha)
 	if not de_dia:
 		sc = Vector3(0.62, 0.76, 1.0) * 0.022 * lua
 	var cz := Vector3(0.42, 0.55, 0.72).lerp(Vector3(0.62, 0.42, 0.36), smoothstep(0.25, 0.0, y) * dia) * lerpf(0.004, 1.0, pow(smoothstep(-0.20, 0.35, y), 1.6))
 	cz = cz.lerp(Vector3(0.5, 0.53, 0.56) * cz.length(), fecha * 0.8)
+	dir_sol = f
+	luz_ar = cz * 0.62 + sc * 0.22
+	var ab := Mar._v3((pico.get("agua", {}) as Dictionary).get("absorve", [0.42, 0.075, 0.05])); var es := Mar._v3((pico.get("agua", {}) as Dictionary).get("espalha", [0.004, 0.030, 0.036]))
+	cor_fundo = es / (ab + es * 1.4) * (sc * clampf(f.y * 1.4 + 0.08, 0.0, 1.0) * 0.62 + cz * 0.42)
 	mar.mat.set_shader_parameter("sol_dir", f)
 	mar.mat.set_shader_parameter("sol_cor", sc)
 	mar.mat.set_shader_parameter("ceu_cor", cz)
@@ -216,4 +251,63 @@ func _process(delta: float) -> void:
 		_t_ceu = mar.t
 		ceu.set_shader_parameter("t", mar.t)
 	fundo_mat.set_shader_parameter("t_mar", mar.t)
-	fundo_mat.set_shader_parameter("molhado_ate", mar.frente_varrido(mar.foco.x) - mar.praia_z(mar.foco.x) if false else 7.0)
+	_marcar_molhado(delta)
+
+
+func _nevoa() -> float:
+	return 0.000055 * float(pico.get("bruma", 1.0)) + 0.0016 * pow(float(cond.get("chuva", 0.0)), 1.4)
+
+
+## Debaixo d'água o ar vira água: some o horizonte e a cor é a do pico.
+func submergir(sim: bool) -> void:
+	submerso = sim
+	mar.mat.set_shader_parameter("submersa", 1.0 if sim else 0.0)
+	env.tonemap_exposure = _expo * (3.0 if sim else 1.0)     # o olho abre lá embaixo
+	ceu.set_shader_parameter("mergulho", cor_fundo * 1.15 if sim else Vector3.ZERO)
+	env.fog_density = 0.070 if sim else _nevoa()
+	env.fog_aerial_perspective = 0.0 if sim else 0.85
+	env.fog_sky_affect = 0.0
+	env.fog_light_color = Color(cor_fundo.x, cor_fundo.y, cor_fundo.z).linear_to_srgb() if sim else Color(0.52, 0.55, 0.61)
+	env.fog_light_energy = 1.15
+	env.fog_sun_scatter = 0.0
+
+
+## Chuva molha terra, casa, tenda e areia.
+func _molhar_tudo(q: float) -> void:
+	mar.mat.set_shader_parameter("chuva", q)
+	fundo_mat.set_shader_parameter("chuva", q)
+	if relevo != null and relevo.mat != null:
+		relevo.mat.set_shader_parameter("chuva", q)
+	RenderingServer.global_shader_parameter_set("cv_wet", q)
+	for k: String in Cenario._mats:
+		var m: Material = Cenario._mats[k]
+		if m is StandardMaterial3D:
+			var s := m as StandardMaterial3D
+			if not s.has_meta("seco"):
+				s.set_meta("seco", [s.roughness, s.albedo_color])
+			var o: Array = s.get_meta("seco")
+			s.roughness = lerpf(o[0], 0.22, q * 0.8)
+			s.albedo_color = (o[1] as Color) * lerpf(1.0, 0.68, q) if k != "vidro" else o[1]
+
+
+## Cada coluna da praia lembra até onde a água subiu: úmida por minutos, com lâmina por segundos.
+func _marcar_molhado(dt: float) -> void:
+	const C := 128
+	if _molha.is_empty():
+		_molha.resize(C * 2)
+		for i in C:
+			var x := mar.x0 + (i + 0.5) * Mar.N * mar.dx / C
+			_molha[i * 2] = (4.5 + 1.5 * sin(x * 0.07) + mar.altura * 0.5) / 16.0
+			_molha[i * 2 + 1] = 0.06
+		_molha_tex = ImageTexture.create_from_image(Image.create_from_data(C, 1, false, Image.FORMAT_RGF, _molha.to_byte_array()))
+		fundo_mat.set_shader_parameter("molha_tex", _molha_tex)
+		fundo_mat.set_shader_parameter("pisada", Texturas.de("res://assets/texturas/pisada.png"))
+	if mar.aberto:
+		return
+	for k in 32:
+		_mk = (_mk + 1) % C
+		var x := mar.x0 + (_mk + 0.5) * Mar.N * mar.dx / C
+		var f := (mar.frente_varrido(x) - mar.praia_z(x)) / 16.0
+		_molha[_mk * 2] = maxf(_molha[_mk * 2], f) - dt * 4.0 * 0.0008
+		_molha[_mk * 2 + 1] = maxf(_molha[_mk * 2 + 1], f) - dt * 4.0 * 0.022
+	_molha_tex.update(Image.create_from_data(C, 1, false, Image.FORMAT_RGF, _molha.to_byte_array()))
