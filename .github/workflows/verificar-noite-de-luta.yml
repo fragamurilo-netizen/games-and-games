@@ -16,6 +16,7 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-24.04
+    # Leva uns 23 minutos na máquina rápida e passou de 30 na lenta. O mesmo teto dos trabalhos longos.
     timeout-minutes: 45
     defaults:
       run:
