@@ -53,6 +53,14 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.80.0 (código 227)
+
+Rodada 198 do HANDOFF. Fôlego, volume, alvos e fins por round calibrados pelo UFCStats
+(`tools/incident_probe.gd` compara os dois lado a lado). Faltas e lesões dentro da luta
+(`FightEngine.Incidents`), córner com duas escolhas por intervalo (`FightEngine.Corner`), toalha do
+jogador e gritos que o atleta pode não ouvir. `method` "SR" é luta sem resultado; para saber se a
+luta foi até o gongo use `Bout.full_time`, nunca `method in ["DEC", "EMP"]`.
+
 ## O que entrou na 3.67.0 (código 214)
 
 Rodada 185 do HANDOFF, detalhes em [ATLETAS_REFINO.md](docs/ATLETAS_REFINO.md). A carreira

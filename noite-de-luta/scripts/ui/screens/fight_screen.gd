@@ -12,6 +12,8 @@ extends BaseScreen
 
 const PC := preload("res://scripts/ui/pc_controls.gd")
 const Desk := preload("res://scripts/ui/components/fight_desk.gd")
+const Minute := preload("res://scripts/ui/components/corner_minute.gd")
+const Corner := preload("res://scripts/systems/fight_corner.gd")
 const RoundTV := preload("res://scripts/ui/fight2d/round_broadcast.gd")
 const TABS := [["lances", "Lances"], ["numeros", "Números"], ["placar", "Placar"]]
 ## Gritos do corner durante o round: [chave, texto do botão, o que muda no plano, o que volta ao soltar].
@@ -68,6 +70,13 @@ var _spectator := false
 ## Onde a luta está na tela (pe | cima | baixo): escolhe os gritos do corner.
 var _ctx := "pe"
 var _shout_row: HBoxContainer
+## Gritos dados neste round, hora do último e a abertura ou a toalha que estão na tela.
+var _calls := 0
+var _last_call := -60.0
+var _spotted := {}
+var _spot_used := {}
+var _cue_row: HBoxContainer
+var _cue_key := ""
 ## Luta animada (lances do motor encenados) e onde ela está na lista de lances.
 var _stage: RoundTV
 var _tv_tag: Label
@@ -157,6 +166,9 @@ func _ready() -> void:
 	Sfx.crowd_start([0.55, 0.9, 1.12][clampi(FightStage2D.production_for(w, ev), 0, 2)])
 	_plan = (params.get("plan", {}) as Dictionary).duplicate()
 	_e = Career.engine_for(w, _b, true)
+	if _side >= 0:
+		# A toalha do seu córner é sua: o motor não joga sozinho.
+		_e.own_towel[_side] = true
 	if _side >= 0:
 		if not _plan.is_empty():
 			_e.set_plan(_side, _plan)
@@ -434,7 +446,7 @@ func _broadcast_strip(w: GameWorld) -> Control:
 ## barras de fôlego e dano de uma luta que ninguém viu.
 func _board_done() -> void:
 	var r := _b.result
-	var finish := not (String(r.get("method", "")) in ["DEC", "EMP"])
+	var finish := not Bout.full_time(r)
 	var last := int(r.get("round", 1)) if finish else _b.rounds
 	_round_lbl.text = "Fim · R%d" % last
 	_clock_lbl.text = Fmt.clock(maxf(0.0, FightEngine.ROUND_S - float(r.get("time", 0.0)))) if finish else "0:00"
@@ -722,6 +734,8 @@ func _start_round() -> void:
 	_live_damage = _e.damage_snapshot()
 	_shown = 0
 	_clock = 0.0
+	_calls = 0
+	_last_call = -60.0
 	_round_lbl.text = "R%d de %d" % [_e.round_no, _e.rounds]
 	_pips.set_round(_e.round_no, _e.rounds)
 	var prev: Array = [[], []]
@@ -804,6 +818,10 @@ func _controls() -> void:
 	_shout_row = null
 	if _side >= 0:
 		# O corner grita e o lutador muda o jeito de lutar dali em diante.
+		_cue_row = UIKit.hbox(UITokens.S1)
+		_cue_row.visible = false
+		_cue_key = ""
+		foot.add_child(_cue_row)
 		_shout_row = UIKit.hbox(UITokens.S1)
 		foot.add_child(_shout_row)
 		_fill_shouts()
@@ -917,27 +935,118 @@ func _fill_shouts() -> void:
 		_shout_row.add_child(b)
 
 
-## Grito do corner: troca o plano na hora. Gritar de novo a mesma ordem solta (volta ao equilíbrio).
+## Grito do corner: troca o plano na hora, se o atleta ouvir. Gritar de novo a mesma ordem solta
+## (volta ao equilíbrio).
 func _shout(sh: Array) -> void:
 	var release := _shout_on(sh) and not (sh[3] as Dictionary).is_empty()
+	if not _heard(String(sh[1])):
+		return
 	var change: Dictionary = sh[3] if release else sh[2]
 	for k: String in change:
 		_plan[k] = int(change[k])
 	_e.set_plan(_side, _plan)
-	if not release and _feed != null:
-		var me := world().fighter(_b.a if _side == 0 else _b.b)
+	_fill_shouts()
+
+
+## Põe o grito na narração. O atleta frio obedece; balançado, no calor da briga ou soterrado de
+## ordens ele segue no automático, e a linha diz por quê.
+func _heard(text: String) -> bool:
+	var now := minf(_clock, FightEngine.ROUND_S)
+	var got := Corner.hears(_e, _side, _calls, now - _last_call)
+	_calls += 1
+	_last_call = now
+	if _feed != null:
+		var me := _e.f[_side]
 		var h := UIKit.hbox(8)
-		var t := UIKit.label(Fmt.clock(FightEngine.ROUND_S - minf(_clock, FightEngine.ROUND_S)), "Meta")
+		var t := UIKit.label(Fmt.clock(FightEngine.ROUND_S - now), "Meta")
 		t.custom_minimum_size.x = 52
 		t.add_theme_font_override(&"font", DataTable.tabular_font())
 		h.add_child(t)
 		var mark := ColorRect.new()
 		mark.custom_minimum_size = Vector2(3, 0)
-		mark.color = UIColors.GOLD
+		mark.color = UIColors.GOLD if got.ok else UIColors.DIM
 		h.add_child(mark)
-		h.add_child(UIKit.colored("Corner de %s: “%s”" % [me.short_name(), String(sh[1])], UIColors.GOLD, "Small", true))
+		var line := "Corner de %s: “%s”" % [me.short_name(), text]
+		if not got.ok:
+			line = I18n.t("“%s” %s não ouviu: %s.") % [text, me.short_name(), I18n.t(String(got.why))]
+		h.add_child(UIKit.colored(line, UIColors.GOLD if got.ok else UIColors.MUTED, "Small", true))
 		_push_line(h)
+	return bool(got.ok)
+
+
+## A janela que o córner enxerga no rival e, quando o seu atleta apanha demais, a toalha.
+func _refresh_cue() -> void:
+	if _cue_row == null or not is_instance_valid(_cue_row) or _side < 0:
+		return
+	_spotted = Corner.opening(_e, _side)
+	if not _spotted.is_empty() and int(_spot_used.get(_spotted.key, -1)) == _e.round_no:
+		_spotted = {}
+	var trouble := Corner.in_trouble(_e, _side)
+	var key := "%s|%s" % [_spotted.get("key", ""), trouble]
+	if key == _cue_key:
+		return
+	_cue_key = key
+	UIKit.clear(_cue_row)
+	if not _spotted.is_empty():
+		var fem := _e.f[1 - _side].is_female()
+		var b := UIKit.button(I18n.t(String(_spotted.text_f if fem else _spotted.text)), "PrimaryButton", _call_opening)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_cue_row.add_child(b)
+	if trouble:
+		var towel := UIKit.button(I18n.t("Jogar a toalha"), "DangerButton", _ask_towel)
+		towel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_cue_row.add_child(towel)
+	_cue_row.visible = _cue_row.get_child_count() > 0 and (trouble or not _spotted.is_empty())
+
+
+func _call_opening() -> void:
+	var o := _spotted
+	if o.is_empty() or _state != "round" or _e.finished:
+		return
+	_spot_used[o.key] = _e.round_no
+	if _heard(String(o.text_f if _e.f[1 - _side].is_female() else o.text)):
+		for k: String in (o.plan as Dictionary):
+			_plan[k] = int(o.plan[k])
+		_e.set_plan(_side, _plan)
+		_e.incidents.push(_e, _side, o.add, float(o.secs))
+		Sfx.vibrate(30)
 	_fill_shouts()
+	_refresh_cue()
+
+
+## A toalha pede confirmação com a luta parada.
+func _ask_towel() -> void:
+	if _paused or _e.finished:
+		return
+	_paused = true
+	var playing := _stage != null and _stage.is_processing()
+	if _stage != null:
+		_stage.set_process(false)
+	var resume := func():
+		_paused = false
+		if is_instance_valid(_stage):
+			_stage.set_process(playing)
+	UIManager.confirm("Jogar a toalha?", I18n.t("%s perde por nocaute técnico.") % _e.f[_side].short_name(), "Jogar a toalha", _throw_towel)
+	var modal := UIManager.top_modal()
+	if modal != null:
+		modal.tree_exited.connect(resume, CONNECT_ONE_SHOT)
+	else:
+		resume.call()
+
+
+func _throw_towel() -> void:
+	if _e.finished:
+		return
+	_e.give_up(_side)
+	if _state == "corner":
+		while _bi < _e.beats.size():
+			if _stage != null:
+				_stage.add_beat(_e.beats[_bi])
+			_bi += 1
+		_finish()
+	else:
+		_cue_row.visible = false
+		_clock = maxf(_clock, _e.t)
 
 
 ## Põe uma linha na narração e deixa só as últimas na tela.
@@ -974,6 +1083,7 @@ func _process(delta: float) -> void:
 	if not last.is_empty():
 		_update_board(last)
 		_refresh_live()
+		_refresh_cue()
 	_feed_stage()
 	var shown_clock := minf(_clock, FightEngine.ROUND_S)
 	# No intervalo entre ações, o último texto não determina o relógio da luta.
@@ -1229,44 +1339,41 @@ func _corner() -> void:
 	c.add_child(UIKit.card_panel(card))
 	card.add_child(UIKit.label("Intervalo · fim do %dº round" % _e.round_no, "Section"))
 	var advice := FightStudy.review(_e, _side)
-	card.add_child(UIKit.label(advice.read, "Caps", true))
-	card.add_child(UIKit.label(advice.tip if advice.tip != "" else _read_for(rs, _side), "", true))
-	if advice.plan != _plan:
-		var changes := []
-		for field: Array in FightPlan.FIELDS:
-			var key: String = field[0]
-			if _plan[key] != advice.plan[key]:
-				changes.append(I18n.t(field[1]) + " · " + I18n.t(FightPlan.label_of(key, advice.plan[key])))
-		card.add_child(UIKit.label("   /   ".join(changes), "Small", true))
-		card.add_child(UIKit.button(I18n.t("Aplicar ajuste do corner"), "GhostButton", func():
-			_plan = advice.plan.duplicate()
-			_corner()
-			UIManager.toast(I18n.t("Ajuste aplicado para o próximo round."))))
-	var stam := float(_e.s[_side]["st"])
-	card.add_child(UIKit.kv("Fôlego após o descanso", "%d%%" % roundi(stam * 100.0), UIColors.GREEN if stam > 0.6 else (UIColors.ORANGE if stam > 0.35 else UIColors.RED)))
-	if float(_e.s[_side]["cut"]) > 0.5:
-		card.add_child(UIKit.colored("O corte está feio. Mais um round apanhando e o médico pode parar a luta.", UIColors.RED, "Small", true))
+	card.add_child(UIKit.label(advice.tip if advice.tip != "" else _read_for(rs, _side), "H3", true))
+	var marks := Minute.marks(_e, _side)
+	if marks != null:
+		card.add_child(marks)
+	# Um minuto de banco, duas escolhas. O resto do trabalho fica para o próximo intervalo.
+	card.add_child(UIKit.label("Um minuto. Escolha duas.", "Caps"))
+	var minute := Minute.new()
+	minute.setup(_e, _side, world().team(_e.f[_side].team_id), advice)
+	card.add_child(minute)
 	# O plano inteiro fica guardado: quem quiser mexer em tudo abre; o resto se grita no round.
+	# Passar a leitura leva o plano do técnico, a não ser que você já tenha mexido nele à mão.
+	var before := _plan.duplicate()
 	var pc := UIKit.card("Card", UITokens.S2)
 	var pc_panel := UIKit.card_panel(pc)
 	pc_panel.visible = false
-	pc.add_child(PlanEditor.build(_plan, func(): pass, false))
-	var brief := UIKit.label(FightPlan.summary(_plan), "Small", true)
-	card.add_child(brief)
 	var open := UIKit.button("Editar plano do próximo round", "GhostButton", Callable())
 	open.pressed.connect(func():
+		if "tatica" in minute.picks:
+			_plan = (advice.plan as Dictionary).duplicate()
+		pc.add_child(PlanEditor.build(_plan, func(): pass, false))
 		pc_panel.visible = true
-		brief.visible = false
 		open.visible = false)
 	c.add_child(open)
 	c.add_child(pc_panel)
+	if Corner.in_trouble(_e, _side):
+		c.add_child(UIKit.button("Jogar a toalha", "DangerButton", _ask_towel))
 	_interval_details(c)
 	var foot := footer()
 	UIKit.clear(foot)
 	foot.add_child(UIKit.button("Começar o %dº round" % (_e.round_no + 1), "PrimaryButton", func():
+		if not pc_panel.visible:
+			_plan = (advice.plan as Dictionary).duplicate() if "tatica" in minute.picks else before
 		_e.set_plan(_side, _plan)
-		var other := 1 - _side
-		_e.apply_corner(other)
+		Corner.apply(_e, _side, minute.picks)
+		_e.apply_corner(1 - _side)
 		_start_round()))
 	scroll().scroll_vertical = 0
 	Anim.stagger(c.get_children())
@@ -1367,6 +1474,14 @@ static func keep_log(b: Bout, e: FightEngine) -> void:
 	b.log = lg.slice(maxi(0, lg.size() - 60))
 
 
+## Os pontos que o árbitro tirou, embaixo da papeleta que já traz o desconto.
+func _deductions(c: Container) -> void:
+	for row: Array in _b.result.get("fouls", []):
+		if int(row[4]) > 0:
+			var who := _e.f[int(row[2])] if _e != null else world().fighter(_b.a if int(row[2]) == 0 else _b.b)
+			c.add_child(UIKit.label("−%d  %s · R%d, %s" % [int(row[4]), who.short_name(), int(row[0]), I18n.t(String(FightEngine.Incidents.FOULS[row[3]][0]))], "Small", true))
+
+
 ## O resultado. Na decisão, a ficha dos juízes vem antes do anúncio e, se a luta acabou agora
 ## na tela (`fresh`), cada juiz aparece na sua vez. Depois de uma finalização ou nocaute, os
 ## cartões entram mais abaixo, em "Como estava nos cartões".
@@ -1410,6 +1525,7 @@ func _show_result(fresh: bool = false) -> void:
 		jc.add_child(FightHud.legend(fa.short_name(), fb.short_name()))
 		var table := FightHud.cards_table(FightHud.judge_names(_b), rcards, _b.rounds)
 		jc.add_child(table)
+		_deductions(jc)
 		judge_rows = table.get_meta(&"rows")
 		c.add_child(UIKit.card_panel(jc))
 	# Placa do resultado, como na transmissão: a régua na cor do corner de quem venceu, o rosto, o
@@ -1445,7 +1561,7 @@ func _show_result(fresh: bool = false) -> void:
 	var bout_kind := "Luta pelo cinturão" if ArenaArt.fight(_b) == ArenaArt.Scene.TITLE else "Luta"
 	var kick := "%s · %s" % [Matchmaker.division_name(_b.division), I18n.t(bout_kind)]
 	if reviewed:
-		kick = "Decisão da comissão"
+		kick = "Decisão da comissão" if String(res.get("method", "")) != "SR" else String(res.get("detail", "")).trim_prefix("sem resultado (").trim_suffix(")").capitalize()
 	elif me != null:
 		kick = "Vitória da sua equipe" if mine_won else ("Empate" if wid < 0 else "Derrota da sua equipe")
 	hv.add_child(UIKit.kicker(kick, Color("#69E3AB") if mine_won else (Color("#FF9595") if me != null and wid >= 0 else Color("#F6CD86"))))
@@ -1507,6 +1623,7 @@ func _show_result(fresh: bool = false) -> void:
 		kc.add_child(UIKit.label("Como estava nos cartões", "Section"))
 		kc.add_child(FightHud.legend(fa.short_name(), fb.short_name()))
 		kc.add_child(FightHud.cards_table(FightHud.judge_names(_b), rcards, _b.rounds))
+		_deductions(kc)
 		rest.append(UIKit.card_panel(kc))
 	var timeline: Array = res.get("timeline", [])
 	if not timeline.is_empty():
@@ -1604,6 +1721,8 @@ func _announce(w: GameWorld, wid: int) -> void:
 	elif f != null and _b.interim and Titles.interim_of(w, _b.division) == f:
 		belt = true
 		caption = "CAMPEÃ INTERINA!" if f.is_female() else "CAMPEÃO INTERINO!"
+	elif String(_b.result.get("method", "")) == "SR":
+		caption = "SEM RESULTADO"
 	# Resultado oficial e cartões dos juízes na tela da transmissão (TvGfx).
 	var cards: Array = []
 	var names := FightHud.judge_names(_b)
@@ -1612,7 +1731,7 @@ func _announce(w: GameWorld, wid: int) -> void:
 		cards.append([String(names[j]), int((tot[j] as Array)[0]), int((tot[j] as Array)[1])])
 	var how := String(_b.result.get("detail", ""))
 	var when := ""
-	if not String(_b.result.get("method", "")) in ["DEC", "EMP"]:
+	if not Bout.full_time(_b.result):
 		when = "%s %d · %s" % [I18n.t("ROUND"), int(_b.result.get("round", 1)), Fmt.elapsed(float(_b.result.get("time", 0.0)))]
 	if _stage != null:
 		var side := -1 if drawn else (0 if wid == _b.a else 1)
