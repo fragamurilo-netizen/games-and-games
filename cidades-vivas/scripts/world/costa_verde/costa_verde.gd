@@ -232,6 +232,7 @@ func _far_terrain() -> void:
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	m_far = m_terrain.duplicate() as ShaderMaterial
 	m_far.set_shader_parameter("bump_strength", 0.4)
+	m_far.set_shader_parameter("canopy", 1.0)
 	m_far.set_shader_parameter("hole_b", Vector4(data.pa_rect.position.x, data.pa_rect.position.y, data.pa_rect.end.x, data.pa_rect.end.y))
 	am.surface_set_material(0, m_far)
 	far = MeshInstance3D.new()
@@ -239,6 +240,24 @@ func _far_terrain() -> void:
 	far.mesh = am
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(far)
+
+
+## Altura da malha do relevo distante (dois triângulos por quadrado de 100 m).
+func far_height(x: float, z: float) -> float:
+	var st := data.res * FAR_STEP
+	var fx := clampf((x - data.x0) / st, 0.0, float((data.w - 1) / FAR_STEP) - 0.001)
+	var fz := clampf((z - data.z0) / st, 0.0, float((data.h - 1) / FAR_STEP) - 0.001)
+	var i := int(fx)
+	var j := int(fz)
+	var u := fx - i
+	var v := fz - j
+	var b := data._hpx((i + 1) * FAR_STEP, j * FAR_STEP)
+	var c := data._hpx(i * FAR_STEP, (j + 1) * FAR_STEP)
+	if u + v <= 1.0:
+		var a := data._hpx(i * FAR_STEP, j * FAR_STEP)
+		return a + (b - a) * u + (c - a) * v - 0.6
+	var d := data._hpx((i + 1) * FAR_STEP, (j + 1) * FAR_STEP)
+	return d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v) - 0.6
 
 
 func _update_far_hole(c0: Vector2i) -> void:

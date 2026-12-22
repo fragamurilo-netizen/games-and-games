@@ -20,6 +20,8 @@ uniform float bump_strength = 1.0;
 // nem na fatia feita à mão. x0, z0, x1, z1; desligado quando x1 <= x0.
 uniform vec4 hole_a = vec4(0.0);
 uniform vec4 hole_b = vec4(0.0);
+// 1 no relevo distante: a mata é vista por cima das copas, não pelo folhiço do chão
+uniform float canopy = 0.0;
 
 #include "res://assets/shaders/ground.gdshaderinc"
 #include "res://assets/shaders/coast_sand.gdshaderinc"
@@ -211,6 +213,38 @@ vec4 biome_col(int b, vec2 p, vec4 gd, float big, float mid, float fine, float f
 	return vec4(c, h);
 }
 
+// Tapete de copas: cada célula é uma árvore redonda, com claro em cima e sombra entre elas.
+vec4 crowns(vec2 p, int b, float fw, float big, float mid, out vec2 slope) {
+	float size = b == 16 ? 4.5 : (b == 8 ? 5.0 : 8.5);
+	vec2 q = p / size;
+	vec2 n = floor(q);
+	vec2 f = fract(q);
+	float best = 8.0;
+	vec2 to = vec2(0.0);
+	float id = 0.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = vec2(float(i), float(j));
+			vec2 o = g + 0.15 + 0.7 * vec2(hash12(n + g), hash12(n + g + 31.7)) - f;
+			float d = dot(o, o) * (0.75 + 0.5 * hash12(n + g + 7.0));
+			if (d < best) {
+				best = d;
+				to = o;
+				id = hash12(n + g + 3.0);
+			}
+		}
+	}
+	float seen = 1.0 - smoothstep(0.35, 1.1, fw / size);
+	float dome = 1.0 - smoothstep(0.05, 0.55, best);
+	vec3 dark = b == 8 ? vec3(0.030, 0.062, 0.022) : (b == 16 ? vec3(0.055, 0.085, 0.045) : vec3(0.022, 0.058, 0.016));
+	vec3 pale = b == 8 ? vec3(0.075, 0.125, 0.040) : (b == 16 ? vec3(0.120, 0.165, 0.085) : vec3(0.085, 0.150, 0.035));
+	vec3 c = mix(dark, pale, clamp(0.25 + 0.5 * big + 0.35 * (mid - 0.5) + (id - 0.5) * 0.5 * seen, 0.0, 1.0));
+	if (b == 3) c = mix(c, vec3(0.42, 0.28, 0.03), step(0.985, id) * seen);
+	c *= mix(0.80, 0.42 + 0.68 * dome, seen);
+	slope = to * 1.3 * seen;
+	return vec4(c, mix(0.6, dome, seen));
+}
+
 ivec2 texel(vec2 p) {
 	vec2 f = (p - world_rect.xy) / world_rect.z;
 	return clamp(ivec2(floor(f)), ivec2(0), ivec2(world_size) - 1);
@@ -318,6 +352,7 @@ void fragment() {
 	ivec4 biomes = ivec4(b00, b10, b01, b11);
 	vec4 weights = vec4(w00, w10, w01, w11);
 	vec4 c = vec4(0.0);
+	float leafy = 0.0;
 	float rough = 0.0;
 	float sand_mix = 0.0;
 	float paving_mix = 0.0;
@@ -326,7 +361,13 @@ void fragment() {
 		if (weights[j] > 0.0) {
 			float r;
 			vec2 sl;
-			c += weights[j] * biome_col(biomes[j], p, gd, big, mid, fine, fw, r, sl);
+			if (canopy > 0.5 && (biomes[j] == 3 || biomes[j] == 11 || biomes[j] == 16 || biomes[j] == 8)) {
+				c += weights[j] * crowns(p, biomes[j], fw, big, mid, sl);
+				r = 0.95;
+				leafy += weights[j];
+			} else {
+				c += weights[j] * biome_col(biomes[j], p, gd, big, mid, fine, fw, r, sl);
+			}
 			slope_xz += weights[j] * sl;
 			rough += weights[j] * r;
 			if (biomes[j] == 1 || biomes[j] == 0) sand_mix += weights[j];
@@ -337,6 +378,8 @@ void fragment() {
 	}
 	vec3 col = c.rgb;
 	float h = c.a;
+	// a copa cobre a encosta: sobra pedra só no paredão
+	rk *= 1.0 - leafy * (1.0 - smoothstep(0.30, 0.42, slope));
 	// acostamento: terra batida e cascalho perto das rodovias
 	col = mix(col, vec3(0.55, 0.48, 0.38) * (0.85 + 0.25 * fine), via * 0.35 * smoothstep(0.3, 0.7, mid));
 	if (rk > 0.001) {
@@ -383,7 +426,7 @@ void fragment() {
 
 	// Inclinação fina das folhas e pedras, somada à normal da malha. Some onde o
 	// pixel já não enxerga a folha, para não virar chiado.
-	float relief = bump_strength * (1.0 - smoothstep(0.02, 0.30, fw) * 0.8) * (1.0 - under * 0.6);
+	float relief = mix(bump_strength * (1.0 - smoothstep(0.02, 0.30, fw) * 0.8), 1.0, leafy) * (1.0 - under * 0.6);
 	vec3 grain_n = mat3(VIEW_MATRIX) * vec3(slope_xz.x, 0.0, slope_xz.y);
 	NORMAL = normalize(NORMAL + (grain_n - NORMAL * dot(grain_n, NORMAL)) * relief);
 	if (coverage > 0.001) {

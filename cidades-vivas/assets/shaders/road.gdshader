@@ -27,6 +27,8 @@ float vnoise(vec2 p) {
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
 }
+#include "res://assets/shaders/road_wear.gdshaderinc"
+
 // Cobertura do pixel em metros. A tinta subpixel vai perdendo contraste sem engrossar.
 float line(float x, float c, float w) {
 	float fw = max(fwidth(x), 0.008);
@@ -183,11 +185,23 @@ void fragment() {
 		fine = mix(0.5, vnoise(p * 6.0), near6);
 	}
 	float mid = vnoise(p * 0.25) * 0.72 + vnoise(p * 0.65 + 7.2) * 0.28;
+	// Beirada: a terra avança em dentes sobre o leito e o asfalto esfarela. Na ponte ela é reta.
+	float verge = 10.0;
+	if (cls == 3 || cls == 4 || cls == 5 || cls == 8) {
+		float half_w = cls == 3 ? 6.0 : (cls == 4 ? 11.0 : (cls == 5 ? 3.6 : 2.8));
+		bool soft = cls == 5 || cls == 8;
+		float bite = soft ? 0.75 * rw_fbm(p * 0.8) + 0.16 * vnoise(p * 9.0) : 0.13 * vnoise(p * 2.3) + 0.08 * vnoise(p * 11.0);
+		verge = half_w - abs(x) - bite * COLOR.g;
+		if (verge < 0.0) {
+			discard;
+		}
+	}
 	vec3 col;
 	float rough = 0.85;
 	vec2 relief = vec2(0.0);
 	float h = fine * 0.3;
 	float basin = 0.0;
+	float metal = 0.0;
 	float paint_mask = 1.0 - smoothstep(0.1, 0.6, junction);
 
 	if (cls == 20) {
@@ -195,15 +209,21 @@ void fragment() {
 		float sunk;
 		p = walk_pom(p, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), px, sunk);
 		col = sidewalk_at(p, px, mid, fine, joint, relief, rough);
+		h = fine * 0.28 - joint * 0.35;
+		walk_wear(p, px, joint, col, rough, h);
 		col *= 1.0 - 0.19 * cv_wet;
 		col *= 1.0 - 0.35 * sunk;
-		h = fine * 0.28 - joint * 0.35;
 		basin = -0.068 + joint * 0.11;
 		rough = mix(rough, 0.46, cv_wet);
 	} else if (cls == 21) { // espelho do meio-fio, com junta e marcas de respingo
 		float joint = dash(x, 0.025, 1.2);
 		col = vec3(0.23, 0.226, 0.211) * (0.71 + 0.19 * fine + 0.18 * smoothstep(0.0, 0.18, s));
 		col *= (0.82 + 0.34 * mid) * (1.0 - 0.48 * joint);
+		// caiação gasta em parte dos quarteirões: sai primeiro na quina e perto do chão
+		float lime = smoothstep(0.52, 0.6, vnoise(p / 95.0 + 21.0));
+		float left = smoothstep(0.30, 0.52, vnoise(p * 7.0 + s * 9.0) * 0.6 + vnoise(p * 23.0) * 0.4 + 0.25 * smoothstep(0.02, 0.09, s) - 0.12);
+		col = mix(col, vec3(0.62, 0.61, 0.56) * (0.72 + 0.3 * mid), lime * left * 0.85);
+		col = mix(col, vec3(0.15, 0.115, 0.075), (1.0 - smoothstep(0.0, 0.05, s)) * 0.55); // respingo de terra
 		cv_weathering(cv_region(p, 0.0), 1.0 + mid * 0.29, cv_wet, col, rough);
 		h = fine * 0.4 - joint * 0.35;
 	} else if (cls == 5 || cls == 8) { // terra
@@ -225,7 +245,20 @@ void fragment() {
 		cv_weathering(cv_region(p, 0.0), 0.71 + mid * 0.47, cv_wet, col, rough);
 		float rut = line(x, -1.15, 0.7) + line(x, 1.15, 0.7);
 		col = mix(col, col * 0.82, rut * 0.6);
-		if (cls == 8) col = mix(col, vec3(0.14, 0.17, 0.055), line(x, 0.0, 0.9) * 0.7); // capim no meio
+		// capim entre as rodas (só na vicinal) e entrando pela beirada
+		float clump = rw_fbm(p * 1.7 + 4.0) + 0.35 * (vnoise(p * 9.0) - 0.5);
+		float turf = cls == 8 ? smoothstep(0.0, 0.16, 0.62 - abs(x) + (clump - 0.5) * 1.5 - 0.22) : 0.0;
+		turf = max(turf, 1.0 - smoothstep(0.0, 0.30, verge + (clump - 0.5) * 0.9));
+		if (turf > 0.0) {
+			float gr;
+			vec2 gs;
+			vec4 grass = g_grass(p, gd, px, vec3(0.105, 0.150, 0.040), vec3(0.185, 0.205, 0.070), 0.25, 0.4, gr, gs);
+			turf = smoothstep(0.25, 0.75, turf * 1.25 + grass.a * 0.35 - 0.2);
+			col = mix(col, grass.rgb, turf);
+			relief = mix(relief, vec2(gs.x, -gs.y), turf);
+			rough = mix(rough, gr, turf);
+			h = mix(h, grass.a + 0.3, turf);
+		}
 		basin = rut * 0.17 - 0.035;
 		col *= 1.0 - cv_wet * 0.3;
 		rough = mix(rough, 0.38, cv_wet);
@@ -258,21 +291,34 @@ void fragment() {
 		relief *= 0.6 - 0.35 * cv_wet;
 		float ax = abs(x);
 		float track = 0.0;
+		float wear_h = 0.0;
 		if (cls != 22) {
 			float lane = cls == 0 ? 3.0 : (cls == 1 ? 4.0 : 3.8);
 			float wheel = abs(mod(ax, lane) - 0.5 * lane);
 			float edge = cls == 0 || cls == 3 ? lane : 2.0 * lane;
 			track = (1.0 - smoothstep(0.0, 0.52, abs(wheel - 0.8))) * paint_mask * step(ax, edge);
 			col *= 1.0 - 0.16 * track;
-			if (cls == 0 || cls == 1) {
-				float curb = cls == 0 ? 5.2 : 8.5;
+			bool town = cls == 0 || cls == 1;
+			float curb = cls == 0 ? 5.2 : (cls == 1 ? 8.5 : (cls == 3 ? 3.85 : 7.8));
+			if (cls != 7) {
+				road_wear(p, x, s, lane, curb - (town ? 0.32 : 0.0), track, age, px, col, rough, wear_h);
+			}
+			if (town) {
+				road_lid(p, x, s, lane, px, col, rough, wear_h, metal);
 				float gutter = line(ax, curb - 0.16, 0.32) * paint_mask;
 				vec3 cement = vec3(0.18, 0.17, 0.15) * (0.78 + 0.32 * fine - 0.36 * dash(s, 0.02, 1.2));
+				cement = road_gutter(p, x, s, curb - ax, px, cement, rough, wear_h);
 				col = mix(col, cement, gutter);
 				basin += 0.29 * gutter;
 			}
 		}
 		float worn = 0.72 + 0.2 * mid + (agg - 0.5) * 0.42;
+		// a tinta sai em lascas, mais onde os pneus passam, e as trincas aparecem por ela
+		vec3 bare = col;
+		float chip = vnoise(p * 5.0) * 0.45 + vnoise(p * 19.0) * 0.35 + vnoise(p * 61.0) * 0.2 * near22 + 0.10 * (1.0 - near22);
+		float bald = 0.27 + 0.17 * age + 0.14 * track + 0.10 * (vnoise(p * 0.08 + 5.0) - 0.5);
+		float hold = smoothstep(bald - 0.05, bald + 0.07, chip) * (1.0 - 0.75 * clamp(-wear_h * 3.0, 0.0, 1.0)) * (1.0 - metal);
+		hold = mix(0.92, hold, near6);
 		vec3 white = vec3(0.82, 0.81, 0.74) * worn;
 		vec3 yellow = vec3(0.96, 0.57, 0.052) * worn;
 		if (cls == 22) { // as listras acompanham o tráfego e se repetem na largura da rua
@@ -304,9 +350,18 @@ void fragment() {
 			col = mix(col, white, line(abs(x), 27.0, 0.9));
 			col = mix(col, vec3(0.12), smoothstep(0.6, 0.9, vnoise(vec2(x * 0.5, s * 0.05))) * step(abs(x), 6.0) * 0.4); // borracha
 		}
+		if (cls != 7) {
+			float paint = clamp(distance(col, bare) * 12.0, 0.0, 1.0);
+			col = mix(bare, col, hold);
+			rough = mix(rough, 0.6, paint * hold);
+			wear_h += 0.22 * paint * hold * near22;
+			// terra trazida da beirada
+			float dust = (1.0 - smoothstep(0.0, 0.9, verge + 0.6 * (fine - 0.5))) * smoothstep(0.3, 0.6, mid);
+			col = mix(col, vec3(0.20, 0.145, 0.095), dust * 0.55);
+		}
 		rough = mix(rough - track * 0.11 - patch * 0.065, 0.36 - 0.21 * smoothstep(0.5, 0.78, mid), cv_wet);
 		col *= 1.0 - cv_wet * 0.2;
-		h = (agg * 0.08 - patch * 0.035) * near6;
+		h = (agg * 0.08 - patch * 0.035) * near6 + wear_h * 0.55;
 	}
 	float up = dot(NORMAL, VIEW_MATRIX[1].xyz);
 	vec3 dpdx = dFdx(VERTEX);
@@ -331,5 +386,6 @@ void fragment() {
 	}
 	ALBEDO = col;
 	ROUGHNESS = rough;
+	METALLIC = metal;
 	SPECULAR = 0.35;
 }

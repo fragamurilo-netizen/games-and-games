@@ -536,10 +536,12 @@ func _road(rd: Dictionary, mine: bool) -> void:
 					s0 = s1
 					continue
 			var base := roads.size()
+			# verde = beirada irregular (road.gdshader); na ponte não há terra embaixo para aparecer
+			var edge := Color(1.0, 0.0 if b0 or b1 else 1.0, 1.0)
 			for c in nc:
-				roads.vert(row_a[c], Vector3.UP, Color.WHITE, Vector2(cols[c] * hw, arc_a), Vector2(cls, ja))
+				roads.vert(row_a[c], Vector3.UP, edge, Vector2(cols[c] * hw, arc_a), Vector2(cls, ja))
 			for c in nc:
-				roads.vert(row_b[c], Vector3.UP, Color.WHITE, Vector2(cols[c] * hw, arc_b), Vector2(cls, jb))
+				roads.vert(row_b[c], Vector3.UP, edge, Vector2(cols[c] * hw, arc_b), Vector2(cls, jb))
 			for c in nc - 1:
 				var a := base + c
 				var b := base + nc + c
@@ -1864,6 +1866,50 @@ func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array,
 			t += every
 
 
+const FENCE_WIRES := [0.45, 0.75, 1.05, 1.32]
+
+
+func _fence_post(p: Vector3, h: int, wood: Color) -> void:
+	## Mourão roliço, torto e de altura desigual, com o topo cortado em bisel.
+	var tall := 1.42 + 0.20 * float(h & 15) / 15.0
+	var r := 0.062 + 0.028 * float((h >> 4) & 15) / 15.0
+	var lean := Vector3(float((h >> 8) & 31) / 31.0 - 0.5, 0.0, float((h >> 13) & 31) / 31.0 - 0.5) * 0.16
+	var tone := wood.lerp(Color("#8d8478"), float((h >> 18) & 15) / 15.0 * 0.7)
+	tone.a = 0.01     # no facade.gdshader o alfa é a largura da parede / 100
+	var foot := p - Vector3(0, 0.25, 0)
+	var t2 := Vector2(S_PLAIN, 30.0)
+	const SEG := 8
+	var ring0: Array[Vector3] = []
+	var ring1: Array[Vector3] = []
+	for i in SEG:
+		var a := TAU * i / SEG
+		var bump := 1.0 + 0.16 * sin(a * 3.0 + float(h & 7))
+		var d := Vector3(cos(a), 0, sin(a)) * r * bump
+		ring0.append(foot + d * 1.08)
+		ring1.append(p + lean + Vector3(0, tall + d.x * 0.55, 0) + d * 0.9)
+	for i in SEG:
+		var k := (i + 1) % SEG
+		var out_n := (ring0[i] + ring0[k] - foot * 2.0).normalized()
+		structs.quad(ring0[i], ring0[k], ring1[k], ring1[i], out_n, tone, Vector2(i * 0.06, 0), Vector2(i * 0.06 + 0.06, 0), Vector2(i * 0.06 + 0.06, tall), Vector2(i * 0.06, tall), t2)
+	for i in range(0, SEG, 2):
+		structs.quad(p + lean + Vector3(0, tall, 0), ring1[i], ring1[(i + 1) % SEG], ring1[(i + 2) % SEG], Vector3.UP, tone.lightened(0.18), Vector2.ZERO, Vector2(0.05, 0), Vector2(0.05, 0.05), Vector2(0, 0.05), Vector2(S_PLAIN, 30.0))
+
+
+func _fence_wire(a: Vector3, b: Vector3, y: float, sag: float, col: Color) -> void:
+	## Fio de arame com barriga entre os mourões, em duas fitas cruzadas para ter corpo de qualquer lado.
+	var side := Vector3(-(b.z - a.z), 0, b.x - a.x).normalized()
+	const W := 0.007
+	var from := a + Vector3(0, y, 0)
+	for i in range(1, 4):
+		var f := i / 3.0
+		var to := a.lerp(b, f) + Vector3(0, y - sag * 4.0 * f * (1.0 - f), 0)
+		var t2 := Vector2(S_PLAIN, 30.0)
+		for turn: float in [1.0, -1.0]:
+			structs.quad(from - Vector3(0, W, 0), to - Vector3(0, W, 0), to + Vector3(0, W, 0), from + Vector3(0, W, 0), side * turn, col, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), t2)
+		structs.quad(from - side * W, to - side * W, to + side * W, from + side * W, Vector3.UP, col, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), t2)
+		from = to
+
+
 func _rural_fence(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, off: float) -> void:
 	## Mourões de madeira a cada 4 m com quatro fios, dos dois lados, só onde é terra de fazenda.
 	var wood := Color("#6b5340")
@@ -1898,14 +1944,15 @@ func _rural_fence(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, 
 				if _on_other_road(Vector2(p.x, p.z), -1, 0.6) or _at_farm_access(p, gates):
 					has_prev = false
 					continue
-				structs.cyl(Vector3(p.x, p.y - 0.2, p.z), 0.07, 1.6, 5, wood, Vector2(S_PLAIN, 30.0), false)
+				var h := hash(Vector2i(roundi(p.x * 10.0), roundi(p.z * 10.0)))
+				_fence_post(p, h, wood)
 				if has_prev and prev.distance_to(p) < 6.0 and not _other_road_near(prev, p, -1, 0.12):
-					var nn := Vector3(-(p.z - prev.z), 0, p.x - prev.x).normalized()
-					for hy: float in [0.45, 0.75, 1.05, 1.32]:
-						structs.quad(prev + Vector3(0, hy, 0), p + Vector3(0, hy, 0), p + Vector3(0, hy + 0.025, 0), prev + Vector3(0, hy + 0.025, 0), nn, wire,
-							Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
-						structs.quad(p + Vector3(0, hy, 0), prev + Vector3(0, hy, 0), prev + Vector3(0, hy + 0.025, 0), p + Vector3(0, hy + 0.025, 0), -nn, wire,
-							Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+					for k in FENCE_WIRES.size():
+						_fence_wire(prev, p, FENCE_WIRES[k], 0.02 + 0.03 * float((h >> (k * 3)) & 7) / 7.0, wire)
+					# balancins: ripas soltas que seguram a distância entre os fios
+					for f: float in [0.34, 0.67]:
+						var q := prev.lerp(p, f)
+						structs.cyl(q + Vector3(0, 0.38, 0), 0.014, 1.0, 4, wood.lightened(0.12), Vector2(S_PLAIN, 30.0), false)
 				prev = p
 				has_prev = true
 			carry = t - seg

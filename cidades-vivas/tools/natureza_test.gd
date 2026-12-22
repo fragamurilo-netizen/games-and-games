@@ -182,6 +182,8 @@ func _run() -> void:
 		return
 	_near()
 	_turf()
+	_woods()
+	_props()
 	_sample()
 	_coast()
 	data.wilds.data = null
@@ -233,3 +235,56 @@ func _coast() -> void:
 					_check(door.distance_to(Vector2(p.x, p.z)) >= 3.0, "planta costeira em porta")
 	_check(count > 0 and tris > 0, "linha de maré vazia")
 	print("Litoral: %d praias, %d trechos gerados, %d de %d células com vestígios, %d touceiras e %d triângulos de areia." % [beaches.size(), segments, active, data._beach_idx.size(), count, tris])
+
+
+func _woods() -> void:
+	## Mata distante: apoiada no relevo grosso, fora d'água e no quadro certo para o bioma.
+	var costa := CostaVerde.new()
+	costa.data = data
+	var field := FarForest.new()
+	field.costa = costa
+	var total := 0
+	var spent := 0
+	var spots := [Vector2(-4280, -6300), Vector2(-2960, -3960), Vector2(2800, -1300), Vector2(-700, -200)]
+	for at: Vector2 in spots:
+		var t0 := Time.get_ticks_usec()
+		var buffer := field.grow(Vector2i((at / FarForest.SIDE).floor()))
+		spent += Time.get_ticks_usec() - t0
+		total += buffer.size() / FarForest.FLOATS
+		for i in range(0, buffer.size(), FarForest.FLOATS * 7):
+			var x := buffer[i + 3]
+			var z := buffer[i + 11]
+			_check(data.flags_at(x, z) & WorldData.F_AGUA == 0 and buffer[i + 7] > data.sea_level - 1.5, "árvore distante na água")
+			_check(FarForest.GROWS.has(data.biome_at(x, z)), "árvore distante em bioma sem árvore")
+			_check(buffer[i + 12] >= 0.0 and buffer[i + 12] < FarForest.FRAMES.size(), "quadro inexistente na mata distante")
+	_check(total > 900, "mata distante não nasceu")
+	print("Mata distante: %d moitas em %d ladrilhos, %.1f ms por ladrilho (fora da thread principal)." % [total, spots.size(), spent / 1000.0 / spots.size()])
+	field.free()
+	costa.data = WorldData.new()
+	costa.free()
+
+
+func _props() -> void:
+	## Todo objeto da rua tem malha de longe, mais leve que a de perto e do mesmo tamanho.
+	var near_t := 0
+	var far_t := 0
+	for id: String in DB.objects:
+		var near := ObjectBuilder.mesh_for(id)
+		var far := ObjectBuilder.mesh_for(id, 0, true)
+		var n := _count(near)
+		var f := _count(far)
+		_check(n > 0 and f > 0, "objeto sem malha de longe: " + id)
+		_check(f <= n, "malha de longe mais pesada que a de perto: " + id)
+		var a := near.get_aabb()
+		var b := far.get_aabb()
+		_check(absf(a.size.y - b.size.y) < 0.35 + a.size.y * 0.12, "malha de longe com outra altura: " + id)
+		near_t += n
+		far_t += f
+	print("Objetos: %d, %d triângulos de perto e %d de longe." % [DB.objects.size(), near_t, far_t])
+
+
+func _count(mesh: ArrayMesh) -> int:
+	var n := 0
+	for i in mesh.get_surface_count():
+		n += mesh.surface_get_array_index_len(i) / 3
+	return n

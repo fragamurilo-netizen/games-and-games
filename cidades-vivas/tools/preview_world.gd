@@ -96,6 +96,8 @@ func _run() -> void:
 		return
 	var turf := GrassField.attach(costa, res)
 	turf.set_process(false)
+	var woods := FarForest.attach(costa)
+	woods.set_process(false)
 	if _local:
 		costa.set_process(false)
 	var rig := CameraRig.new()
@@ -207,6 +209,7 @@ func _run() -> void:
 			if String(nd.name) in _hide:
 				(nd as Node3D).visible = false
 		turf.fill(rig.cam, f)
+		woods.fill(rig.cam)
 		if _weather.is_empty():
 			await _shot("%s/%s.png" % [_out, nm])
 		else:

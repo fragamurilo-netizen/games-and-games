@@ -85,7 +85,7 @@ static func _seg(p: Dictionary, key: String, normal: int, far: bool) -> int:
 
 
 static func _part(b: MeshBatch, xf: Transform3D, def: Dictionary, p: Dictionary, vi: int, far: bool) -> void:
-	if far and _reach(p) < TINY:
+	if far and _reach(p) < minf(TINY, float((def.get("tam", [1.0]) as Array).max()) * 0.3):
 		return
 	var f: String = p.get("f", "box")
 	var t := DB.v3(p.get("t", [0, 0, 0]))
