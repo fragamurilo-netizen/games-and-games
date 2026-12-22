@@ -60,6 +60,8 @@ const KICKS := ["chute_baixo_passo", "chute_baixo_externo", "chute_panturrilha_t
 	"chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
 	"chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_panturrilha", "chute_obliquo", "joelhada", "joelhada_voadora",
 	"chute_lateral", "chute_machado", "chute_troca", "chute_frontal_rosto", "chute_pergunta", "chute_interno", "joelhada_coxa", "chute_gancho"]
+## Fase em que o golpe girado dá as costas ao rival e volta a ficar de frente.
+const SPIN_TURN := Vector2(0.12, 0.82)
 const SPINS := ["chute_giratorio", "chute_rodado", "cotovelada_giratoria", "chute_meia_lua", "chute_voador"]
 ## Giros em que a perna sai (o da cotovelada giratória gira com os pés na lona).
 const SPIN_KICKS := ["chute_giratorio", "chute_rodado", "chute_meia_lua", "chute_voador"]
@@ -1349,6 +1351,10 @@ var _azimuth := 0.0
 var _yaw_s := 0.0
 var _yaw_c := 1.0
 var _arc_depth := 0.0
+## Eixo lateral da dupla na vista 3D: posição e velocidade.
+var _axis := Vector2.ZERO
+## Quanto o quadril de cada um está fora da base (pose `x`) na vista 3D: posição e velocidade.
+var _root := [Vector2.ZERO, Vector2.ZERO]
 var _cut_angle := Vector2.ZERO
 var _lane_width := Vector2(1.58, 0.0)
 var _stride_speed := [0.0, 0.0]
@@ -2447,6 +2453,11 @@ func _start(b: Dictionary) -> void:
 		_eng_gap = _attack_gap(_eng_side, k, target) if type == "golpe" else maxf(HIT_GAP["chute"], idle_gap - 0.9)
 		_eng_gap += _duel.miss_gap
 		_eng_share = _duel.entry
+		if spatial_view and not boxing and type == "golpe" and not AppSettings.reduce_motion:
+			# Na combinação o golpe seguinte já sai; só atrasa um pouco se ainda falta chão.
+			var chained := int(b.get("ci", 0)) > 0 or b.has("intercept")
+			_act["step_in"] = 0.34 if chained else 0.80
+			_act["creep"] = 0.45 if chained else 0.0
 	_act_n += 1
 	_focus = -1
 	_director_on(type, k)
@@ -2699,6 +2710,13 @@ func _process(delta: float) -> void:
 		if bool(_act.get("intro", false)) and _ufc() and float(_act["p"]) > 0.56 and float(_act["p"]) < 0.8:
 			# Transmissão do UFC: a encarada segura mais, com a ficha técnica na tela.
 			adv *= 0.5
+		elif float(_act.get("step_in", 0.0)) > 0.0:
+			# No 3D ninguém se teletransporta: primeiro a passada até o alcance, depois o golpe.
+			_act["step_in"] = float(_act.step_in) - dt * speed
+			if _within_reach(speed):
+				_act["step_in"] = 0.0
+			else:
+				adv *= float(_act.get("creep", 0.0))
 		_act["p"] = float(_act["p"]) + adv
 		if not bool(_act["hit"]) and _act["type"] in ["golpe", "gnp"] and float(_act["p"]) >= _contact_time(String(_act["b"].get("k", ""))):
 			# Mesmo a 30 Hz, desenha a extensão exata. Devolve o resto do passo no próximo quadro.
@@ -3990,9 +4008,12 @@ func _animate(dt: float) -> void:
 	_center_mix = 1.0 - exp(-1.21 * dt)
 	_range_beat = _measure_range()
 	var orbit := _track_space(dt)
+	if spatial_view and not boxing:
+		orbit = _glide(orbit, dt)
 	var stepping := measuring and _eng < 0.14
 	for r: Rig2D in rigs:
 		r.walk_ahead = stepping or String(st.pos) == "clinch"
+		r.full_step = spatial_view and standing and not boxing
 	var tg := _targets()
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
@@ -4164,6 +4185,8 @@ func _animate(dt: float) -> void:
 		var advance := clampf(lerpf(r.px, want, ap) - r.px, -vmax, vmax)
 		if stepping and absf(float(_push_v[i])) < 0.38:
 			advance = _advance_base(i, r, want, dt)
+		elif spatial_view and standing and not boxing and not AppSettings.reduce_motion:
+			advance = _advance_burst(i, r, want, dt)
 		else:
 			_stride_speed[i] = clampf(advance / maxf(0.001, dt), -4.0, 4.0)
 			_brake_load[i] = Vector2.ZERO
@@ -4185,6 +4208,7 @@ func _animate(dt: float) -> void:
 		r.smirk = maxf(0.0, r.smirk - dt * 0.9)
 	_yield_to_blows(dt)
 	_apply_ik(dt)
+	_carry_root(dt, standing)
 	_settle_grips(dt, floor_on or String(s_now.pos) == "clinch")
 	_pose_hands(dt, String(s_now.pos))
 	if _ended and _signature > 0 and _ann >= GESTURE_AT and _iv == null and replay.is_empty():
@@ -5055,6 +5079,9 @@ func _spring(i: int, target: Dictionary, dt: float, fast: bool, limp: float = 0.
 			continue
 		var sp: Array = SPRING[k]
 		var w := float(sp[1] if fast else sp[0]) * soft / r.inertia
+		if spatial_view and k == "x" and not boxing:
+			# Em volume o quadril não dá bote: a passada e o soco gravado completam o alcance.
+			w = minf(w, 13.0)
 		var z := float(sp[2]) - 0.08 * tired
 		if limp > 0.0 and (k == "head" or k.begins_with("na_") or k.begins_with("fa_")):
 			# Apagado: cabeça e braços sem tônus, moles e atrasados.
@@ -6550,6 +6577,68 @@ func _idle_gap(dist: int) -> float:
 	if spatial_view and not boxing:
 		gap += [1.15, 1.05, 0.85][step]
 	return gap
+
+
+## O acerto de alcance do desenho empurra o corpo inteiro alguns centímetros num quadro só. Em 3D quem
+## completa o alcance é o golpe gravado: o quadril só anda o que a perna de apoio consegue empurrar.
+func _carry_root(dt: float, standing: bool) -> void:
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		# Na lona, não no eixo do atleta: quem gira de costas continua no mesmo lugar.
+		var want := float(r.pose.get("x", 0.0)) * r.dir
+		if not spatial_view or boxing or not standing or dt <= 0.0 or AppSettings.reduce_motion or r.ko or r.pose.has("fall_mix"):
+			_root[i] = Vector2(want, 0.0)
+			continue
+		var now: Vector2 = _root[i]
+		var next := _damped(now.x - want, now.y, 17.0, 1.0, dt)
+		var speed := clampf(now.y + clampf(next.y - now.y, -46.0 * dt, 46.0 * dt), -4.0, 4.0)
+		now = Vector2(now.x + 0.5 * (now.y + speed) * dt, speed)
+		_root[i] = now
+		r.pose["x"] = now.x * r.dir
+
+
+## No desenho a dupla volta para a linha da câmera no quadro em que o golpe sai. Em 3D isso seria um
+## pulo de lado: o eixo caminha até lá na velocidade de quem pisa.
+func _glide(target: float, dt: float) -> float:
+	if dt <= 0.0:
+		return _axis.x
+	if not _live_cam() or _walk_on() or _loc_on() or _between or _corner_on() or AppSettings.reduce_motion:
+		_axis = Vector2(target, 0.0)
+		return target
+	var next := _damped(_axis.x - target, _axis.y, 8.5, 1.0, dt)
+	var pull := clampf(next.y - _axis.y, -34.0 * dt, 34.0 * dt)
+	var speed := clampf(_axis.y + pull, -4.6, 4.6)
+	_axis = Vector2(_axis.x + 0.5 * (_axis.y + speed) * dt, speed)
+	return _axis.x
+
+
+## Com a velocidade de agora os dois chegam à distância do golpe até o contato?
+func _within_reach(speed: float) -> bool:
+	var gap := absf(float(rigs[1].px) - float(rigs[0].px))
+	var k := String((_act.b as Dictionary).get("k", ""))
+	var left := (_contact_time(k) - float(_act.p)) * float(_act.dur) / maxf(0.2, speed)
+	var closing := maxf(0.0, float(_stride_speed[0]) - float(_stride_speed[1]))
+	return gap - closing * left * 0.6 <= _eng_gap + 0.30 and absf(_axis.x) < 0.75
+
+
+## Deslocamento de quem entra, sai ou recebe na vista 3D: arranca, corre e freia como gente. Os
+## limites vêm da captura de quem luta boxe (1,4 perna por segundo no pico, 12 pernas/s² de arranque),
+## com folga para a explosão do MMA.
+func _advance_burst(i: int, r: Rig2D, target: float, dt: float) -> float:
+	if dt <= 0.0:
+		return 0.0
+	var power := clampf((1.0 - 0.22 * float(_strain[i]) - 0.20 * r.leg_dmg) / r.inertia, 0.55, 1.12)
+	var velocity := float(_stride_speed[i])
+	var gap := target - r.px
+	var brake := 46.0 * power
+	var cap := (7.6 if gap * r.dir > 0.0 else 6.6) * sqrt(power)
+	var limit := minf(cap, sqrt(2.0 * brake * 0.7 * absf(gap)))
+	var goal := clampf(gap * 9.0, -limit, limit)
+	var accel := brake if absf(goal) < absf(velocity) or goal * velocity < 0.0 else 42.0 * power
+	var next := move_toward(velocity, goal, dt * accel)
+	_stride_speed[i] = next
+	_brake_load[i] = Vector2(_brake_load[i]).lerp(Vector2.ZERO, 1.0 - exp(-16.0 * dt))
+	return 0.5 * (velocity + next) * dt
 
 
 ## No 3D o soco gravado leva o ombro e o quadril junto: alcança de mais longe que o do desenho.
@@ -8927,7 +9016,7 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				_gnp(pa, pd, p, b, ra, float(dirs[a]), rd)
 				return
 			var face := float(dirs[a])
-			if k in SPINS and p > 0.12 and p < 0.82:
+			if k in SPINS and p > SPIN_TURN.x and p < SPIN_TURN.y:
 				dirs[a] = -face
 			_contact(a, d, k, b, p, float(dirs[a]), face, pa)
 			(rigs[a] as Rig2D).slide_max = 0.3 if k not in KICKS and k not in SPINS else 1.2

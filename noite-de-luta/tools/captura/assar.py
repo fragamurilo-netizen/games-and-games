@@ -215,4 +215,5 @@ def main():
         print(k, [{q: w for q, w in i.items() if q != "mean"} for i in v])
 
 
-main()
+if __name__ == "__main__":
+    main()

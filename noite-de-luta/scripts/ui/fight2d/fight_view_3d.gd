@@ -1026,6 +1026,7 @@ const StrikeContact := preload("res://scripts/ui/fight2d/strike_contact_3d.gd")
 const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
+const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 var _inertia := HitInertia.new()
 var _capture := Capture.new()
 
@@ -1041,7 +1042,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var body: Human3D = f["body"]
 	var walk: Dictionary = pair.get("walk", {})
 	if walk.is_empty() and _scene != "entrada":
-		f.root.position = Vector3.ZERO
+		f.root.transform = Transform3D.IDENTITY
 	var j: Dictionary = pair.joints if pair.has("joints") else r.joints(0.0, 0.0, 1.0)
 	# A câmera mede exatamente o esqueleto que acabou de ser desenhado.
 	f["joints"] = j
@@ -1070,7 +1071,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var fist := 0 if (motion.strike_side == "n") == (r.dir > 0.0) else 1
 		var step := StrikeContact.lunge(r, pair, neck + (cap.chest as Basis) * body.shoulder_offset(fist, Uh)) * held
 		if not (cap.hit as Array).is_empty():
-			pair.led = [Capture.world(cap.hit[0], r.dir, cap.south), Capture.world(cap.hit[1], r.dir, cap.south), held]
+			pair.led = [Capture.world(cap.hit[0], r.dir, cap.south, cap.turn), Capture.world(cap.hit[1], r.dir, cap.south, cap.turn), held]
 		if step != Vector3.ZERO:
 			neck += step
 			sh += step
@@ -1122,10 +1123,13 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var p: Vector3 = {"hip": hip, "waist": waist_pt, "neck": neck, "sh": neck}[key]
 			j[key] = Vector2(p.x, -p.y)
 		walk.shift = neck - from
+	var whirl := float(pair.get("whirl", 0.0))
+	var swung := {} if is_ref or f.walking or not walk.is_empty() or not pair.has("joints") else _swing_round(f, r, hip, whirl)
 	var tf := _frame(neck - waist_pt, r.dir)
 	var lower := _frame(waist_pt - hip, r.dir)
 	var close := 1.0 - smoothstep(0.5,3.7,hip.y)
 	_contact(f.shadow, hip.lerp(neck,0.31), 4.66+1.2*close,2.54+0.29*close,0.36+0.23*close)
+	(f.shadow as Node3D).rotation.y = 0.0
 	var fw: Vector3 = tf[0]
 	var up: Vector3 = tf[1]
 	var side: Vector3 = Vector3.BACK
@@ -1191,12 +1195,19 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		stem = Basis(Vector3.RIGHT, jolt.y * 0.8 + snap.y * 0.55) * Basis(Vector3.FORWARD, (jolt.z * 0.5 + snap.z * 0.40) * r.dir) * stem
 		head = neck + stem
 	if who >= 0:
-		head = neck + (_capture.join(who, 2, head, Uh) - neck).normalized() * neck.distance_to(head)
+		# O pescoço tem o comprimento dele: a esquiva e o tranco giram a cabeça, não a afastam dos ombros.
+		var stalk := clampf(neck.distance_to(head), 0.56 * Uh, 0.74 * Uh)
+		head = neck + (_capture.join(who, 2, head, Uh) - neck).normalized() * stalk
 		_capture.keep(who, 2, head)
 	if pair.has("receive"):
 		pair.receive.head = head
 		pair.receive.body = neck.lerp(hip,0.45)
 		pair.receive.chest = neck.lerp(hip,0.24)
+	var spots := PackedVector3Array()
+	spots.resize(LooseBody.COUNT)
+	spots[LooseBody.HIP] = hip
+	spots[LooseBody.NECK] = neck
+	spots[LooseBody.HEAD] = head
 	for s in 2:
 		var zl := 1.0 if s == 0 else -1.0
 		var near := r.dir * zl > 0.0
@@ -1265,6 +1276,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				Contact.arm(r,pair,near,chain,head)
 				if pair.has("aim"):
 					StrikeContact.punch(r,pair,sd.left(1),chain)
+				elif pair.has("past"):
+					StrikeContact.pass_by(r,pair,sd.left(1),chain)
 				s0 = chain[0]
 				el = chain[1]
 				wr = chain[2]
@@ -1272,6 +1285,14 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var guard := _tucked(r,motion,sd,s0,el,wr,head,(1.0 if near else -1.0),Uh)
 			el = guard[0].lerp(el, taken)
 			wr = guard[1].lerp(wr, taken)
+		if not swung.is_empty():
+			# A mão que rodou com o corpo também não troca de lado num quadro.
+			var turned: Transform3D = swung.root
+			var spot := turned.affine_inverse() * _swing_point(swung, 3 + s, turned * wr)
+			if spot.distance_squared_to(wr) > 0.000001:
+				var bent := Motion.solve(s0, el, spot, el - (s0 + wr) * 0.5, r.upper_arm * Uh * r.reach_k, r.forearm * Uh * r.reach_k, 0.1, 1.0)
+				el = bent[0]
+				wr = bent[1]
 		if who >= 0:
 			_capture.keep(who, 3 if near else 4, wr)
 		if pair.has("receive") and sd.begins_with(r.lead()):
@@ -1344,14 +1365,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			body.pose_hand(s, back, open, 0.10 * (1.0 - impact))
 			f[sd + "_glove"] = wr + gd * 0.22 * Uh
 			if r.boxing:
-				var knuckle: Vector3 = fore[0]
-				var kit := Uh * clampf(r.hand_size,0.93,1.12) * 1.34
-				var crown := wr + gd * kit * 0.214 + knuckle * kit * 0.034
-				_ell(f[sd + "_g"], crown, knuckle, gd, side, Vector3(0.423,0.52,0.455) * kit)
-				_ell(f[sd + "_th"], wr + gd * kit * 0.131 - knuckle * kit * 0.145 + side * kit * (0.155 if near else -0.155),knuckle,gd,side, Vector3(0.182,0.285,0.202) * kit)
-				_ell(f[sd + "_logo"], crown + knuckle * kit * 0.212,knuckle,gd,side,Vector3(0.012,0.042,0.112)*kit)
-				_seg(f[sd + "_cuff"], wr - gd * kit * 0.26, wr + gd * kit * 0.047, kit * 0.347)
-				_seg(f[sd + "_band"], wr - gd * kit * 0.227, wr - gd * kit * 0.068, kit * 0.39)
+				_mitt(f, sd, wr, gd, near, Uh * clampf(r.hand_size,0.93,1.12) * 1.34, fore[0])
 		# Perna: o quadril gira menos; a perna que sobe (chute, joelhada) fecha para o centro.
 		var ld := "nl" if near else "fl"
 		var lsg := 1.0 if ld.begins_with(rear) else -1.0
@@ -1381,6 +1395,17 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			kn.z = lerpf(kn.z,zz+outward*0.951,closed)
 			an.z = lerpf(an.z,zz+outward*0.687,closed)
 			toe.z = lerpf(toe.z,zz+outward*0.403,closed)
+		if held > 0.001 and float(cap.firm) > 0.001:
+			# Perna gravada: o pé onde ele pisou, o joelho para onde ele apontava.
+			var tread: PackedVector3Array = cap.feet
+			var n := 1 if ld.begins_with(r.lead()) else 0
+			var firm := float(cap.firm) * smoothstep(0.0, 0.5, held)
+			an = an.lerp(tread[1 + n * 3] + Vector3.BACK * zoff, firm)
+			toe = toe.lerp(tread[2 + n * 3] + Vector3.BACK * zoff, firm)
+			var bent := Motion.solve(h0, kn, an, tread[3 + n * 3], r.thigh_length * Uh, r.shin_length * Uh, 0.1, 1.0)
+			kn = kn.lerp(bent[0], firm)
+			toe += (bent[1] as Vector3) - an
+			an = bent[1]
 		if motion != null:
 			var stride := motion.leg(r, pair, ld.left(1), h0, kn, an, toe)
 			if pair.has("aim"):
@@ -1403,6 +1428,18 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			kn = chain[0]
 			an = chain[1]
 			toe = step[2] + (an - (step[1] as Vector3))
+		if not swung.is_empty():
+			# No meio do giro o pé parte de onde pisava, por mais que o desenho já o tenha trocado de lugar.
+			var root: Transform3D = swung.root
+			var spot := root.affine_inverse() * _swing_point(swung, 1 + s, root * an)
+			if spot.distance_squared_to(an) > 0.000001:
+				var bent := Motion.solve(h0, kn, spot, kn - (h0 + an) * 0.5, r.thigh_length * Uh, r.shin_length * Uh, 0.1, 1.0)
+				toe += (bent[1] as Vector3) - an
+				kn = bent[0]
+				an = bent[1]
+			var side_knee := root.affine_inverse() * _swing_point(swung, 5 + s, root * kn)
+			if side_knee.distance_squared_to(kn) > 0.000001:
+				kn = Motion.solve(h0, side_knee, an, side_knee - (h0 + an) * 0.5, r.thigh_length * Uh, r.shin_length * Uh, 0.1, 1.0)[0]
 		# Conservar o comprimento do pé mesmo durante um pivô.
 		var toe_dir := (toe-an).normalized()
 		toe = an + toe_dir * 0.55 * Uh
@@ -1432,6 +1469,26 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), h0, kn, lhint,1.0+0.048*float(r.pose.get("quad_"+ld,0.0)))
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_SHIN), kn, an, lhint)
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_FOOT), an, toe, kn - an)
+		spots[LooseBody.SH + s] = s0
+		spots[LooseBody.EL + s] = el
+		spots[LooseBody.WR + s] = wr
+		spots[LooseBody.HP + s] = h0
+		spots[LooseBody.KN + s] = kn
+		spots[LooseBody.AN + s] = an
+		spots[LooseBody.TO + s] = toe
+	var loose := {} if is_ref or f.walking or not walk.is_empty() else _let_go(f, r, spots, Uh)
+	if not loose.is_empty():
+		_lay(f, r, loose, Uh)
+		var spot: PackedVector3Array = loose.points
+		hip = spot[LooseBody.HIP]
+		neck = spot[LooseBody.NECK]
+		head = spot[LooseBody.HEAD]
+		waist_pt = hip.lerp(neck, 0.34)
+		up = (neck - hip).normalized()
+		fw = LooseBody.chest_of(spot).x
+		f.frame_hip = hip
+	if not swung.is_empty() and loose.is_empty():
+		f.root.transform = swung.root
 	var depth := 0.92 * Uh * (0.88 + 0.12 * r.chest_k)
 	var chest_c := neck - up * Uh * 0.6
 	if is_ref:
@@ -1495,6 +1552,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var level := Capture.frame(gaze.normalized(), hu.lerp(Vector3.UP, 0.4))
 		hf = level.x
 		hu = level.y
+	if not loose.is_empty():
+		var chest := LooseBody.chest_of(loose.points)
+		hu = (head - neck).normalized()
+		hf = Basis(hu, float(loose.roll)) * (chest.x - hu * hu.dot(chest.x)).normalized()
 	var lateral := hf.cross(hu).normalized() * r.dir
 	var head_scale := AthleteAnatomy.cranial_scale(r.face)
 	var hr := Uh * head_scale
@@ -1529,6 +1590,188 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.locks.pose(r, head, hf, hu, hr, neck, waist_pt)
 
 
+## O golpe girado vira o corpo inteiro em volta do próprio eixo. No quadro em que o desenho troca de
+## lado, ou um lance emenda no outro, o corpo segue de onde estava e com a velocidade que tinha: a
+## diferença some no resto do movimento.
+func _swing_round(f: Dictionary, r: Rig2D, hip: Vector3, whirl: float) -> Dictionary:
+	var i := brain.rigs.find(r)
+	if i < 0 or i > 1:
+		return {}
+	var t: Dictionary = f.get("swing", {})
+	if brain.in_replay():
+		var take := PackedVector3Array()
+		if brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 5:
+			take = brain.capture_tape[i][5]
+		t = {"left": take, "live": false}
+	else:
+		if int(t.get("tick", -9)) != _tick - 1:
+			t = {"at": PackedVector3Array(), "was": _nowhere(), "gap": _nowhere(), "ages": PackedFloat32Array([1, 1, 1, 1, 1, 1, 1]), "dir": r.dir, "whirl": 0.0, "live": true}
+		var known := not (t.at as PackedVector3Array).is_empty()
+		t.flip = known and float(t.dir) != r.dir and (whirl != 0.0 or float(t.whirl) != 0.0)
+		# Na emenda de dois lances o tronco e as mãos já têm a passagem deles; faltavam as pernas.
+		t.swap = known and _capture.swapped(i)
+		t.dt = maxf(_dt, _capture.lapse(i))
+		t.dir = r.dir
+		t.whirl = whirl
+		t.tick = _tick
+		t.left = _nowhere()
+		var fresh := (t.at as PackedVector3Array).is_empty()
+		t.pace = _nowhere()
+		t.kept = false
+		if fresh:
+			t.at = _nowhere()
+		elif float(t.get("seen", 0.0)) > 1.0:
+			for n in PARTS:
+				t.pace[n] = (t.at[n] - t.was[n]).limit_length(1.6)
+		t.was = (t.at as PackedVector3Array).duplicate()
+		t.seen = 0.0 if fresh else float(t.get("seen", 0.0)) + 1.0
+	f.swing = t
+	var axis := Vector3(hip.x, 0.0, hip.z)
+	var spin := Transform3D(Basis(Vector3.UP, whirl), axis - Basis(Vector3.UP, whirl) * axis) if whirl != 0.0 else Transform3D.IDENTITY
+	spin.origin += _swing_point(t, 0, hip) - hip
+	t.root = spin
+	return t
+
+
+## Quadril, pés, punhos e joelhos sem diferença nenhuma.
+const PARTS := 7
+const LEGS := [1, 2, 5, 6]
+
+
+static func _nowhere() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	out.resize(PARTS)
+	return out
+
+
+func _swing_point(t: Dictionary, part: int, to: Vector3) -> Vector3:
+	var left: PackedVector3Array = t.left
+	if not bool(t.live):
+		return to + left[part] if part < left.size() else to
+	var at: PackedVector3Array = t.at
+	var gap: PackedVector3Array = t.gap
+	var ages: PackedFloat32Array = t.ages
+	ages[part] += float(t.dt)
+	if t.flip or (t.swap and part in LEGS):
+		ages[part] = float(t.dt)
+		gap[part] = (at[part] + (t.pace as PackedVector3Array)[part] - to).limit_length(4.0)
+	t.ages = ages
+	left[part] = gap[part] * pow(clampf(1.0 - ages[part] / 0.18, 0.0, 1.0), 1.6)
+	t.kept = bool(t.kept) or left[part] != Vector3.ZERO
+	at[part] = to + left[part]
+	t.at = at
+	t.gap = gap
+	t.left = left
+	return at[part]
+
+
+## O corpo de quem apagou, ou de quem caiu no knockdown: a queda da transmissão guia e os pontos soltos
+## fazem o resto. Na reprise saem da gravação da luta. Vazio quando a pose da transmissão manda sozinha.
+func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float) -> Dictionary:
+	var i := brain.rigs.find(r)
+	if i < 0 or i > 1:
+		return {}
+	var out := {}
+	if brain.in_replay():
+		_loose[i] = null
+		if brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 4:
+			var take: PackedVector3Array = brain.capture_tape[i][4]
+			if take.size() > LooseBody.COUNT:
+				out = {"points": take.slice(0, LooseBody.COUNT), "roll": take[LooseBody.COUNT].x}
+		f.erase("spots")
+		return out
+	var fall := clampf(float(r.pose.get("fall_mix", 0.0)), 0.0, 1.0) if not AppSettings.reduce_motion else 0.0
+	if fall > 0.02:
+		var clock := brain._end_t if brain._ended else float(brain._act.get("p", 0.0)) * float(brain._act.get("dur", 1.0))
+		var body: LooseBody = _loose[i]
+		if body == null:
+			body = LooseBody.new()
+			var seen: Array = f.get("spots", [])
+			var fresh := seen.size() == 3 and int(seen[2]) == _tick - 1
+			var now: PackedVector3Array = seen[0] if fresh else goal
+			var before: PackedVector3Array = seen[1] if fresh else goal
+			# O sentido do giro é o do tranco que a cabeça levou.
+			var luck := Vector2(brain._hash01(brain._act_n, 31 + i), brain._hash01(brain._act_n, 57 + i))
+			var spin := clampf(_twirl[i].x, -1.0, 1.0)
+			if absf(spin) < 0.12:
+				spin = (luck.x - 0.5) * 0.7
+			var pounce := brain._ended and brain._follow > 0
+			body.start(now, before, maxf(_dt, 0.008), goal, u, spin * (0.2 if pounce else 0.62), clampf(_twirl[i].y * 1.6, -1.0, 1.0), 0.0 if r.ko else 1.0, luck, clock, brain.bounds + 0.35)
+			_loose[i] = body
+		body.follow(goal, clock)
+		out = {"points": LooseBody.blend(goal, body.points, smoothstep(0.0, 0.92, fall)), "roll": body.roll * fall}
+	else:
+		_loose[i] = null
+	var shown: PackedVector3Array = out.points if not out.is_empty() else goal
+	var last: Array = f.get("spots", [])
+	f.spots = [shown, last[0] if last.size() == 3 and int(last[2]) == _tick - 1 else shown, _tick]
+	return out
+
+
+## Veste os pontos soltos com a malha: tronco, membros, mãos abertas, sombras e pano.
+func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
+	var body: Human3D = f.body
+	var p: PackedVector3Array = loose.points
+	var chest := LooseBody.chest_of(p)
+	var pelvis := LooseBody.pelvis_of(p)
+	var hip := p[LooseBody.HIP]
+	var neck := p[LooseBody.NECK]
+	body.pose_block(Body3D.B_PELVIS, hip, pelvis)
+	body.pose_block(Body3D.B_CHEST, neck, chest)
+	var close := 1.0 - smoothstep(0.5, 3.7, hip.y)
+	_contact(f.shadow, hip.lerp(neck, 0.31), 4.66 + 1.2 * close, 2.54 + 0.29 * close, 0.36 + 0.23 * close)
+	var along := neck - hip
+	(f.shadow as Node3D).rotation.y = atan2(-along.z, along.x) if absf(along.y) < 0.7 * along.length() else 0.0
+	var axes := [Vector4.ZERO, Vector4.ZERO]
+	for s in 2:
+		var side := chest.z * (1.0 if s == 0 else -1.0)
+		var near := r.dir * (1.0 if s == 0 else -1.0) > 0.0
+		var sd := "na" if near else "fa"
+		var ld := "nl" if near else "fl"
+		var s0 := p[LooseBody.SH + s]
+		var el := p[LooseBody.EL + s]
+		var wr := p[LooseBody.WR + s]
+		var bend := (s0 + wr) * 0.5 - el
+		var hint := bend * 4.0 + chest.x * 0.2 + chest.y * 0.1
+		body.pose_limb(Body3D.side_bone(s, Body3D.P_UARM), s0, el, hint)
+		body.pose_limb(Body3D.side_bone(s, Body3D.P_FARM), el, wr, hint)
+		var gd := (wr - el).normalized()
+		# Mão sem força: dedos meio abertos e o dorso para fora do corpo.
+		var back := side * 0.7 + chest.x * 0.35 + Vector3.UP * 0.25
+		body.pose_hand(s, (back - gd * gd.dot(back)).normalized(), 0.55 if r.ko else 0.35, 0.05)
+		f[sd + "_glove"] = wr + gd * 0.22 * u
+		var h0 := p[LooseBody.HP + s]
+		var kn := p[LooseBody.KN + s]
+		var an := p[LooseBody.AN + s]
+		var toe := p[LooseBody.TO + s]
+		var front := LooseBody._front(pelvis, (kn - h0).normalized())
+		var lhint := (kn - (h0 + an) * 0.5) * 2.5 + front * 0.9
+		body.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), h0, kn, lhint)
+		body.pose_limb(Body3D.side_bone(s, Body3D.P_SHIN), kn, an, lhint)
+		body.pose_limb(Body3D.side_bone(s, Body3D.P_FOOT), an, toe, front)
+		axes[s] = Rig2D.DrapeMotion.leg_axis(r.pose, ld, h0, kn)
+		f[ld + "_foot"] = toe.lerp(an, 0.38)
+		var grounded := 1.0 - smoothstep(0.042, 0.58, minf(an.y, toe.y) / u)
+		var toe_dir := (toe - an).normalized()
+		var print_at: Sprite3D = f[ld + "_contact"]
+		_contact(print_at, an.lerp(toe, 0.5), (0.94 + 0.48 * (1.0 - grounded)) * u, 0.7 * u, 0.6 * grounded)
+		print_at.rotation = Vector3(-PI * 0.5, atan2(-toe_dir.z, toe_dir.x), 0.0)
+		if r.boxing:
+			_mitt(f, sd, wr, gd, near, clampf(r.hand_size, 0.93, 1.12) * u * 1.34, _frame(gd, r.dir)[0])
+	Rig2D.DrapeMotion.bind_panels(body.cloth_mat, r, u, axes[0], axes[1], chest.y)
+
+
+## A luva de boxe: mão, polegar, marca, punho e faixa.
+func _mitt(f: Dictionary, sd: String, wr: Vector3, gd: Vector3, near: bool, kit: float, knuckle: Vector3) -> void:
+	var side := Vector3.BACK
+	var crown := wr + gd * kit * 0.214 + knuckle * kit * 0.034
+	_ell(f[sd + "_g"], crown, knuckle, gd, side, Vector3(0.423,0.52,0.455) * kit)
+	_ell(f[sd + "_th"], wr + gd * kit * 0.131 - knuckle * kit * 0.145 + side * kit * (0.155 if near else -0.155),knuckle,gd,side, Vector3(0.182,0.285,0.202) * kit)
+	_ell(f[sd + "_logo"], crown + knuckle * kit * 0.212,knuckle,gd,side,Vector3(0.012,0.042,0.112)*kit)
+	_seg(f[sd + "_cuff"], wr - gd * kit * 0.26, wr + gd * kit * 0.047, kit * 0.347)
+	_seg(f[sd + "_band"], wr - gd * kit * 0.227, wr - gd * kit * 0.068, kit * 0.39)
+
+
 ## Monta cada participante só na primeira aparição. Os atores usam as mesmas
 ## juntas da transmissão e ficam fora da árvore de desenho quando saem de cena.
 func _guest(rig: Rig2D, depth: float, walking := false) -> Dictionary:
@@ -1542,7 +1785,7 @@ func _guest(rig: Rig2D, depth: float, walking := false) -> Dictionary:
 
 
 ## Lugar de cada um da equipe atrás do atleta, em unidades do palco (atrás, lado).
-const CREW := {"coach": [-5.6, -2.1], "aide": [-7.6, 1.9], "security": [7.4, -3.4]}
+const CREW := {"coach": [-5.6, -2.1], "aide": [-10.6, 1.9], "security": [7.4, -3.4]}
 
 
 func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> void:
@@ -1615,6 +1858,29 @@ static func _recorded(rig: Rig2D, j: Dictionary, cap: Dictionary, motion: Motion
 			j[joint] = (j[joint] as Vector2).lerp(before[n], own)
 
 
+## No desenho quem gira troca de lado num quadro. Aqui o corpo chega de lado até a troca, sai dela de
+## lado para o outro lado e assim completa a volta. Zero no contato.
+static func _whirl(r: Rig2D, cue: Dictionary, i: int) -> float:
+	if String(cue.get("type", "")) != "golpe" or int(cue.get("side", -1)) != i or String(cue.get("pos", "")) == "chao" or String(cue.get("k", "")) not in FightStage2D.SPINS:
+		return 0.0
+	var p := float(cue.p)
+	var from := FightStage2D.SPIN_TURN
+	var turn := 0.0
+	if p <= from.x:
+		turn = pow(clampf(p / from.x, 0.0, 1.0), 1.6)
+	elif p < from.y:
+		turn = -(1.0 - smoothstep(from.x - 0.10, from.x + 0.15, p)) * 2.0 if p < from.x + 0.15 else pow(clampf((p - from.y + 0.14) / 0.14, 0.0, 1.0), 1.5)
+	else:
+		turn = -pow(clampf(1.0 - (p - from.y) / (1.0 - from.y), 0.0, 1.0), 1.5)
+	return clampf(turn, -1.0, 1.0) * PI * 0.5 * (1.0 if r.southpaw else -1.0)
+
+
+## Quanto o atleta gira na lona para ficar de frente para o outro, que pode estar fora da linha.
+static func _facing(r: Rig2D, foe: Rig2D) -> float:
+	var ahead := maxf(1.6, absf(foe.px - r.px))
+	return -r.dir * atan2(float(foe.pose.get("orbit", 0.0)) - float(r.pose.get("orbit", 0.0)), ahead)
+
+
 func _pair_targets() -> Array:
 	var targets := []
 	var heads := []
@@ -1631,9 +1897,9 @@ func _pair_targets() -> Array:
 		if brain.in_replay() and brain.capture_tape.size() == 2:
 			var take: Array = brain.capture_tape[i][0]
 			if not take.is_empty():
-				cap = _capture.played(i, rig, cue, take)
+				cap = _capture.played(i, rig, j, cue, take)
 		else:
-			cap = _capture.sample(i, rig, j, cue, _dt)
+			cap = _capture.sample(i, rig, j, cue, _dt, _facing(rig, brain.rigs[1 - i]))
 		var fade := Motion.bridge_weight(cue) if cue.has("previous") else 0.0
 		var carry := j.duplicate() if fade>0.0 else {}
 		_recorded(rig, j, cap, motion, i, cue)
@@ -1648,7 +1914,7 @@ func _pair_targets() -> Array:
 		z += motion.shift
 		var front: Vector2 = j[rig.lead() + "l_kn"]
 		var lane := 1.0 if rig.lead() == "n" else -1.0
-		targets.append({"cap":cap,"joints":j,"grapple":clinch,"motion":motion,"guard":guard,"slip":motion.slip,
+		targets.append({"cap":cap,"joints":j,"grapple":clinch,"motion":motion,"guard":guard,"slip":motion.slip,"whirl":_whirl(rig, cue, i),
 			"breath_clock":float(cue.rhythm[i]) if cue.has("rhythm") else _t,
 			"own":_v((j.neck as Vector2).lerp(j.waist,0.51),z + motion.slip * 0.36),
 			"pelvis":_v(j.hip,z),"lead_thigh":_v(front.lerp(j.hip,0.32),z + lane * 0.42 * j.U)})
@@ -1745,6 +2011,11 @@ func _stage_cast() -> void:
 	# O replay de um desfecho ainda tem as duas poses gravadas, embora
 	# o estado ao vivo já tenha encerrado o combate.
 	var paired := _figs.size() == 2 and not brain._loc_on() and not corner and (not brain._ended or not live)
+	_tick += 1
+	if paired:
+		for i in 2:
+			var jolt: Vector3 = _inertia.head[i]
+			_twirl[i] = Vector2(jolt.x, jolt.y) if jolt.length() > (_twirl[i] as Vector2).length() else (_twirl[i] as Vector2) * exp(-_dt * 2.0)
 	if not paired or AppSettings.reduce_motion:
 		_inertia.clear()
 		_capture.clear()
@@ -1762,6 +2033,14 @@ func _stage_cast() -> void:
 	if not live:
 		return
 	brain.capture_tape = [_capture.tape(0, _inertia), _capture.tape(1, _inertia)]
+	for i in 2:
+		var spot := PackedVector3Array()
+		if _loose[i] != null and _figs[i].has("spots"):
+			spot = (_figs[i].spots[0] as PackedVector3Array).duplicate()
+			spot.append(Vector3((_loose[i] as LooseBody).roll, 0, 0))
+		brain.capture_tape[i].append(spot)
+		var swing: Dictionary = _figs[i].get("swing", {})
+		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):
 		var host := _guest(brain.announcer, 0.0 if brain._loc_on() else -4.0)
@@ -1870,6 +2149,10 @@ const SHOTS := {
 	"replay2": {"yaw": 1.0, "pitch": 10.0, "pad": 1.05},
 }
 var _live_distance := 0.0
+## Quem apagou ou caiu, o tranco mais recente de cada um e a conta dos quadros mostrados.
+var _loose: Array = [null, null]
+var _twirl: Array = [Vector2.ZERO, Vector2.ZERO]
+var _tick := 0
 var _shot := "aberto"
 var _shot_left := 6.0
 var _shot_n := 0
