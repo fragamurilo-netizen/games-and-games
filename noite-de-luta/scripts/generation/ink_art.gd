@@ -127,6 +127,12 @@ static func motif(piece: Dictionary) -> Array:
 	var colored: bool = bool(piece.get("col", false))
 	var o: Array = []
 	match String(piece.get("m", "rose")):
+		"mural", "muralc":
+			_mural(o, r, asp, piece.get("m") == "muralc", zone)
+		"portrait", "virgin":
+			_holy_face(o, r, piece.get("m") == "virgin")
+		"band":
+			_band(o, r, asp)
 		"crowned_t":
 			_crowned_t(o)
 		"pine_wings":
@@ -2097,3 +2103,167 @@ static func _neck_rosary(o: Array) -> void:
 			_st(o,_flash_curve([0,0.17-d,0.18,-0.06-d,0.21,-0.22-d,0.07,-0.15-d],side),0.078,true,true)
 	_st(o,_corners([0,0.24,0,0.96]),0.109,false)
 	_st(o,_corners([-0.23,0.47,0.23,0.47]),0.097,false)
+
+
+# --- Tatuagem fechada (3.64.0) -------------------------------------------------------------------
+
+## Assuntos que os estúdios juntam na mesma manga. O acabamento é preto e cinza, com fumaça e
+## folhagem entre as peças grandes, como nas mangas de verdade.
+const MURAL_THEMES := [
+	["lion", "clock", "rose", "skull", "compass", "raven"],
+	["rose", "dagger", "skull", "snake", "lion", "clock"],
+	["snake", "botan", "tiger", "rose", "raven", "sun"],
+	["mandala", "geo", "lotus", "compass", "rose", "mandala"],
+	["wolf", "tiger", "raven", "clock", "rose", "lion"],
+	["cross", "rose", "clock", "virgin", "skull", "compass"],
+]
+## Folhas, ondas e raios que fecham o fundo entre os assuntos.
+const MURAL_FILL := ["leaf", "wave", "dot", "smoke", "leaf", "scale"]
+
+
+## Manga ou peito fechado: fundo esfumado, dois a cinco assuntos grandes encostados e o miolo
+## entre eles preenchido. Cobre o lugar inteiro, com a borda irregular (tinta de verdade não
+## acaba em retângulo).
+static func _mural(o: Array, r: RandomNumberGenerator, asp: float, colored: bool, zone: String) -> void:
+	var theme: Array = (MURAL_THEMES[r.randi() % MURAL_THEMES.size()] as Array).duplicate()
+	var fill: String = MURAL_FILL[r.randi() % MURAL_FILL.size()]
+	var w := asp * 0.97
+	# Fundo: o cinza das áreas cheias, mais escuro no miolo e vazado nas pontas.
+	var cols := clampi(roundi(asp * 2.0), 2, 7)
+	for i in cols:
+		for j in 4:
+			var c := Vector2(lerpf(-w, w, (i + 0.5) / cols), lerpf(-0.84, 0.84, j / 3.0))
+			c += Vector2(r.randf_range(-0.09, 0.09), r.randf_range(-0.08, 0.08))
+			var ink := 6
+			if colored and r.randf() < 0.55:
+				ink = [1, 2, 4, 3, 4, 1][r.randi() % 6]
+			_bl(o, c, Vector2(w / cols * 1.75, 0.45), r.randf_range(0.34, 0.6), ink)
+	# Onde os assuntos ficam: empilhados na manga, lado a lado no peito.
+	var spots: Array = []
+	if asp >= 1.5:
+		var n := clampi(roundi(asp * 1.15), 2, 5)
+		for i in n:
+			var x := lerpf(-w, w, (i + 0.5) / n)
+			spots.append([Vector2(x, r.randf_range(-0.12, 0.12)), minf(0.95, w / n * 1.18)])
+	elif asp >= 0.8:
+		spots = [[Vector2(-0.12 * asp, -0.3), 0.74], [Vector2(0.42 * asp, 0.52), 0.5], [Vector2(-0.55 * asp, 0.62), 0.41]]
+	else:
+		var n := 3 if asp < 0.52 else 2
+		for i in n:
+			spots.append([Vector2(r.randf_range(-0.16, 0.16) * asp, lerpf(-1.0, 1.0, (i + 0.5) / n)), 1.12 / n])
+	for spot: Array in spots:
+		if theme.is_empty():
+			break
+		var name: String = theme.pop_at(r.randi() % theme.size())
+		var art := motif({"m": name, "z": "pec", "asp": 1.0, "sd": r.randi(), "sx": 1.0, "col": colored})
+		_place(o, art, spot[0], spot[1], r.randf_range(-0.28, 0.28), r.randf() < 0.5, 1.22)
+	# O fundo entre os assuntos.
+	var tries := roundi(34.0 + 24.0 * asp)
+	for i in tries:
+		var c := Vector2(r.randf_range(-w, w), r.randf_range(-0.97, 0.97))
+		var free := 9.0
+		for spot: Array in spots:
+			free = minf(free, (c.distance_to(spot[0]) - float(spot[1]) * 0.74))
+		if free < 0.0:
+			continue
+		var ink := 6
+		if colored and r.randf() < 0.6:
+			ink = [2, 1, 4, 3][r.randi() % 4]
+		var a := r.randf() * TAU
+		var d := Vector2(cos(a), sin(a))
+		match fill:
+			"leaf":
+				var tip := c + d * r.randf_range(0.16, 0.27)
+				var side := d.orthogonal() * 0.075
+				_fl(o, _spline([c, c.lerp(tip, 0.4) + side, tip, c.lerp(tip, 0.4) - side], 4, true), 0.72, ink)
+				_st(o, [c, tip], 0.02)
+			"wave":
+				_st(o, _arc_pts(c, Vector2(0.19, 0.13), PI, TAU, 9), 0.05, true, false, ink)
+				_st(o, _arc_pts(c, Vector2(0.11, 0.07), PI, TAU, 7), 0.036, true, false, ink)
+			"dot":
+				_fl(o, _ellipse(c, Vector2.ONE * r.randf_range(0.02, 0.055), 8), 0.86, ink)
+			"scale":
+				_st(o, _arc_pts(c, Vector2(0.12, 0.12), 0.0, PI, 9), 0.042, false, false, ink)
+				_bl(o, c, Vector2(0.11, 0.09), 0.55, ink)
+			_:
+				_bl(o, c, Vector2(0.17, 0.13), 0.74, ink)
+	# Contorno sólido em pedaços: é o que faz a peça ler como fechada de longe.
+	if zone in ["sleeve", "forearm", "delt"] or asp < 0.8:
+		for i in 7:
+			var y := lerpf(-0.93, 0.93, i / 6.0) + r.randf_range(-0.06, 0.06)
+			var sx := -1.0 if i % 2 else 1.0
+			_fl(o, _spline([Vector2(sx * w, y - 0.17), Vector2(sx * w * r.randf_range(0.52, 0.72), y - 0.02), Vector2(sx * w, y + 0.16)], 4, true), 0.6, 6)
+	# A tinta acaba na beira do lugar: o que passaria dela é aparado, e o preto e cinza não leva
+	# a cor que alguns assuntos trazem.
+	for item: Dictionary in o:
+		if not colored and int(item.c) != 6:
+			item.c = 0 if int(item.k) == STROKE else 6
+		if int(item.k) == BLOB:
+			var rad: Vector2 = item.r
+			rad = Vector2(minf(rad.x, asp), minf(rad.y, 1.0))
+			item.r = rad
+			item.o = Vector2(clampf(item.o.x, rad.x - asp, asp - rad.x), clampf(item.o.y, rad.y - 1.0, 1.0 - rad.y))
+			continue
+		var pts: PackedVector2Array = item.p
+		for i in pts.size():
+			pts[i] = Vector2(clampf(pts[i].x, -asp, asp), clampf(pts[i].y, -1.0, 1.0))
+		item.p = pts
+
+
+## Junta o desenho de um assunto no lugar dele, com o traço um pouco mais grosso para não sumir.
+static func _place(o: Array, art: Array, c: Vector2, k: float, rot: float, flip: bool, heavy: float) -> void:
+	var xf := Transform2D(rot, Vector2(-k if flip else k, k), 0.0, c)
+	for item: Dictionary in art:
+		if int(item.k) == BLOB:
+			item.o = xf * (item.o as Vector2)
+			item.r = (item.r as Vector2) * k
+		else:
+			item.p = xf * (item.p as PackedVector2Array)
+			if int(item.k) == STROKE:
+				var ws: PackedFloat32Array = item.w
+				for i in ws.size():
+					ws[i] *= k * heavy
+				item.w = ws
+		o.append(item)
+
+
+## Rosto de santa com o véu (as Nossas Senhoras e os retratos de família que muitos carregam).
+static func _holy_face(o: Array, r: RandomNumberGenerator, halo: bool) -> void:
+	if halo:
+		for i in 19:
+			var a := lerpf(PI * 0.96, TAU + PI * 0.04, i / 18.0)
+			var d := Vector2(cos(a), sin(a))
+			_st(o, [Vector2(0, -0.24) + d * 0.66, Vector2(0, -0.24) + d * (0.76 if i % 2 else 0.87)], 0.045)
+	# Véu ou cabelo: cheio dos lados, abrindo no ombro.
+	for s: float in [-1.0, 1.0]:
+		_fl(o, _spline([Vector2(0, -0.86), Vector2(0.4 * s, -0.72), Vector2(0.55 * s, -0.24), Vector2(0.68 * s, 0.42), Vector2(0.62 * s, 0.93),
+			Vector2(0.33 * s, 0.86), Vector2(0.38 * s, 0.22), Vector2(0.31 * s, -0.36), Vector2(0, -0.6)], 5, true), 0.78)
+		_st(o, _spline([Vector2(0.09 * s, -0.8), Vector2(0.44 * s, -0.45), Vector2(0.5 * s, 0.14), Vector2(0.55 * s, 0.83)], 6), 0.03)
+		# Sobrancelha, olho e a sombra da maçã.
+		_st(o, _arc_pts(Vector2(0.135 * s, -0.27), Vector2(0.1, 0.05), PI * 1.1, PI * 1.9, 7), 0.032)
+		_st(o, _arc_pts(Vector2(0.135 * s, -0.2), Vector2(0.075, 0.034), PI, TAU, 7), 0.038)
+		_fl(o, _ellipse(Vector2(0.135 * s, -0.196), Vector2(0.027, 0.027), 8), 0.95)
+		_bl(o, Vector2(0.22 * s, -0.03), Vector2(0.11, 0.2), 0.5)
+	_st(o, _spline([Vector2(-0.3, -0.36), Vector2(-0.27, -0.02), Vector2(-0.13, 0.22), Vector2(0, 0.27), Vector2(0.13, 0.22), Vector2(0.27, -0.02), Vector2(0.3, -0.36)], 6), 0.034)
+	_st(o, [Vector2(0.03, -0.22), Vector2(0.045, -0.06), Vector2(-0.02, -0.035)], 0.026)
+	_st(o, _arc_pts(Vector2(0, 0.075), Vector2(0.085, 0.026), 0.0, PI, 7), 0.036)
+	_bl(o, Vector2(0, 0.4), Vector2(0.26, 0.16), 0.7)
+	# As mãos postas ou a gola.
+	if halo:
+		_fl(o, _spline([Vector2(-0.1, 0.94), Vector2(-0.07, 0.62), Vector2(0, 0.46), Vector2(0.07, 0.62), Vector2(0.1, 0.94)], 4, true), 0.3)
+		_st(o, [Vector2(0, 0.48), Vector2(0, 0.93)], 0.03)
+	else:
+		for i in 4:
+			_st(o, _arc_pts(Vector2(0, 0.44 + 0.12 * i), Vector2(0.3, 0.1), 0.1, PI - 0.1, 9), 0.026)
+	_bl(o, Vector2(r.randf_range(-0.05, 0.05), 0.72), Vector2(0.5, 0.26), 0.44)
+
+
+## Faixa preta cheia em volta do braço, com um filete em cima e outro embaixo.
+static func _band(o: Array, r: RandomNumberGenerator, asp: float) -> void:
+	var h := r.randf_range(0.26, 0.4)
+	_fl(o, [Vector2(-asp, -h), Vector2(asp, -h), Vector2(asp, h), Vector2(-asp, h)], 1.0)
+	for s: float in [-1.0, 1.0]:
+		_st(o, [Vector2(-asp, s * (h + 0.14)), Vector2(asp, s * (h + 0.14))], 0.05, false)
+	# A caixa inteira guarda a medida: a faixa não estica para a altura toda do braço.
+	for s: float in [-1.0, 1.0]:
+		_bl(o, Vector2(0, s * 0.96), Vector2(0.04, 0.04), 0.02)

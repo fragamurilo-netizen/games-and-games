@@ -240,7 +240,12 @@ def build():
                 continue
             row["members"].append(dict(person, gym=key, kind=rel, source=source, url=url, date=date))
 
+    # A equipe do perfil do Sherdog (`atletas_refino.json`), para quem nenhuma outra fonte cobre: só
+    # academias já conhecidas aqui ou que reúnem ao menos dois atletas do elenco.
+    fine = read("atletas_refino")
+    solo = Counter(canon.get(fold(r["eq"]), r["eq"]) for r in fine.values() if r.get("eq"))
     base = {}
+    pending = []
     curated = {
         u: p for p in catalog["athletes"].values() if p.get("verified") for u in p["match_ids"]["ufcstats"]
     }
@@ -283,6 +288,12 @@ def build():
                     add(p, ll["equipe"], "base", source, url, "2026-12-19")
                 elif legacy:
                     add(p, legacy, "base", "Elenco original", "", "2026-12-19")
+                elif fine.get(uid or key, {}).get("eq"):
+                    pending.append((p, fine[uid or key]))
+    for p, r in pending:
+        label = canon.get(fold(r["eq"]), r["eq"])
+        if (label in teams or solo[label] >= 2) and len(label) <= 34 and fold(label) not in ("independent", "none", "unattached"):
+            add(p, label, "base", "Sherdog", "https://www.sherdog.com/fighter/x-" + r["s"], "2026-12-21")
 
     # No catálogo editorial uma passagem de camp não substitui o vínculo atual.
     for k, facts in catalog["athletes"].items():

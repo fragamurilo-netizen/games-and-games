@@ -29,6 +29,7 @@ void vertex() {
 	} else {
 		float top = smoothstep(7.7, 8.2, tp.y);
 		vec3 lay = mix(-up * .9, -fwd * comb + side * .25 * sign(tp.z), top);
+		lay += up * 1.1 * top;
 		lay += up * .8 * hair_a.w * smoothstep(.5, 1.3, tp.x) * top;
 		dir = normalize(NORMAL + lay * mix(.35, .8, long_k) * (1. - hair_b.z) * (1. - .7 * step(.5, hair_c.x)));
 	}

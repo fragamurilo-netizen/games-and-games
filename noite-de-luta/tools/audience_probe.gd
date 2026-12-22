@@ -42,10 +42,16 @@ func _run() -> void:
 	for node in arena._venue.get_children():
 		if node is MultiMeshInstance3D and node.material_override == arena._fans:
 			seats.append(node.multimesh)
+	# Cada pessoa é uma placa inteira: cabeça e corpo não podem mais se separar.
 	_check(seats.size() == 1, "Torcida em um lote só")
 	if seats.size() == 1:
 		_check(seats[0].use_custom_data,"Dados para o movimento")
-		_check(seats[0].instance_count > 400, "Lugares da arena")
+		_check(seats[0].instance_count > 400, "Público na arquibancada")
+		if DisplayServer.get_name() != "headless":
+			var gestures := {}
+			for i in range(0,seats[0].instance_count,13):
+				gestures[seats[0].get_instance_custom_data(i)] = true
+			_check(gestures.size() > 20, "Cada pessoa reage no seu tempo")
 	var dt := 1.0 / 60.0
 	for i in 60:
 		stage._process(dt)

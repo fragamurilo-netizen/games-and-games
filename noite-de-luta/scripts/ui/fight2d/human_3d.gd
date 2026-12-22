@@ -25,6 +25,9 @@ var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
 var sole := 0.0
 var joint_pos := {}
+## Vértices já com as formas e a escala do atleta (medidas em `HumanFit`).
+var shape_pos := PackedVector3Array()
+var shape_joints := PackedVector3Array()
 var parts := {}
 var surface: ShaderMaterial
 var eye_mat: ShaderMaterial
@@ -61,9 +64,26 @@ func _make(r: Rig2D, parent: Node) -> void:
 	for k: String in mac:
 		d.apply(p, j, k, mac[k])
 	var mor := HumanShape.morphs(r)
+	var own := {}
+	if not r.face.is_empty() and PhotoModel.ready():
+		# O ajuste medido manda nas formas dele; as outras seguem a tradução da ficha.
+		var extra: Dictionary = r.face.get("m3d", {})
+		for k: String in HumanFit.FACE:
+			mor.erase(k)
+			own[k] = float(extra.get(k, 0.0))
 	for k: String in mor:
 		d.morph(p, j, k, mor[k])
+	if not own.is_empty():
+		var solved := HumanFit.face(r, d, p, j)
+		for tag: String in solved:
+			d.apply(p, j, tag, solved[tag])
+		for k: String in own:
+			d.morph(p, j, k, own[k])
+	if r.outfit in ["", "walk"]:
+		HumanFit.body(r, d, p, j)
 	_place(r, d, p, j)
+	shape_pos = p
+	shape_joints = j
 	_skeleton(parent, d)
 	_meshes(r, d, p)
 
@@ -442,6 +462,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var dress := HumanDress.new(self, r)
 	mat = StandardMaterial3D.new()
 	surface = dress.skin()
+	surface.set_shader_parameter("brow_drop", HumanFit.brow_drop(r, d, p))
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "body", p, ns), [], {}, FMT)
 	mesh_i = _instance(m, surface)
@@ -639,7 +660,7 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
 		m.set_shader_parameter("up", up)
 		m.set_shader_parameter("fwd", fw)
 		m.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
-		var beard: bool = m.get_shader_parameter("beard")
+		var beard: bool = m.get_shader_parameter("beard") == true
 		m.set_shader_parameter("sway", fw * chin * 1.5 if beard else (fw * bend * 0.8 + up * lift * 0.6) * float(not r.hair_shape.get("buzz", false)))
 
 

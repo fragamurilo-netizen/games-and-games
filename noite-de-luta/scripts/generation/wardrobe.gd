@@ -22,7 +22,7 @@ const BLOCKS := [
 	Vector4(0.98,0.52,0.13,0.051), Vector4(0.68,0.38,0.22,0.074),
 	Vector4(0.54,0.28,0.035,0.0), Vector4(1.39,0.76,0.235,0.085),
 	Vector4(0.73,0.345,0.39,0.148), Vector4(0.81,0.425,0.255,0.156),
-	Vector4(1.11,0.605,0.019,0.0), Vector4(1.04,0.535,0.29,0.275)]
+	Vector4(0.86,0.47,0.019,0.0), Vector4(1.04,0.535,0.29,0.275)]
 const MOBILITY := [0.83, 1.0, 0.24, 0.94, 1.07, 0.81, 0.204, 1.04]
 const LINER_END := 1.145
 const LINER_FRONT := 0.624
@@ -60,6 +60,11 @@ static func badge_ink(base: Color, champion: bool) -> Color:
 	if champion:
 		return Color("#F3C86F")
 	return Color("#0B1220") if base.get_luminance() > 0.57 else Color("#F3F5F7")
+
+
+## Tinta da estampa tom sobre tom.
+static func tonal(base: Color) -> Color:
+	return base.darkened(0.2) if base.get_luminance() > 0.4 else base.lightened(0.17)
 
 
 static func lining(base: Color) -> Color:
@@ -354,9 +359,14 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 	var thread: Color = accent if index < 0 or (title and mode < 2) else SHORTS_COLORS[index]
 	if not official.is_empty() and not (title and mode < 2) and index < 0 and sc < 0 and st < 0 and design < 0 and not lk.has("kit_color"):
 		thread = Color(String(official.tinta))
+		# No UFC o calção é de uma cor só e o desenho sai tom sobre tom. Só as peças de coleção com o
+		# nome do atleta usam a estampa forte.
+		if not official.has("colecao") and not lk.has("sh_print"):
+			thread = tonal(main)
 	var stroke := clampi(int(lk.get("sh_thread",1)),0,2)
 	return {"color":main, "trim":accent, "cut":cut, "thread":thread, "width":[0.65,1.0,1.82][stroke],
-		"stripe":stripe, "band":band, "pattern":pattern, "fabric":fabric, "title":title}
+		"stripe":stripe, "band":band, "pattern":pattern, "fabric":fabric, "title":title,
+		"label":KitLabel.text_of(f) if not official.is_empty() or (f != null and f.promo.get("org", "") == "ufc") else ""}
 
 
 ## A cor da roupa de apresentação também acompanha a entrada. A versão de

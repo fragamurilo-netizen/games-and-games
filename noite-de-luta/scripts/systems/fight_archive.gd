@@ -328,10 +328,9 @@ static func index(w: GameWorld) -> Array:
 		if w == null:
 			for league: String in RealBouts.league_keys():
 				var team_key := "l:" + league
-				var item := RealBouts.league_item(league)
 				rows.append({"key":team_key, "name":league.replace("|", " ").strip_edges(),
-					"alias":item.get("apelido", ""), "detail":I18n.t("Outras ligas") + " · " +
-						Fmt.plural(item.get("lutas", []).size(), "luta registrada", "lutas registradas")})
+					"alias":RealBouts.league_nickname(league), "detail":I18n.t("Outras ligas") + " · " +
+						Fmt.plural(RealBouts.league_count(league), "luta registrada", "lutas registradas")})
 				used[team_key] = true
 		for key: String in _outside:
 			if used.has(key):

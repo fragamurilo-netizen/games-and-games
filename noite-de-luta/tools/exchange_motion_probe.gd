@@ -83,6 +83,7 @@ func _limb(i: int, side: String, part: int) -> Vector3:
 
 
 func _wrist(i: int, side: String) -> Vector3:
+	# A mão do corpo novo é um osso; a luva veste essa mesma malha.
 	var near: bool = (side == "n") == (stage.rigs[i].dir > 0.0)
 	return _body(i).get_bone_pose_position(Human3D.B_HAND + (0 if near else 1))
 

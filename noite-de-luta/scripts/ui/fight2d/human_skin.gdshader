@@ -13,6 +13,7 @@ uniform vec4 hair_tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 beard_tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 brow_tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 body_look = vec4(.5, .3, 0., 28.); // definição, veias, pelos, idade
+uniform float brow_drop = 0.; // altura medida da sobrancelha
 uniform vec4 brow_style = vec4(.10, .018, .009, .016);
 uniform vec3 brow_trim = vec3(0.);
 uniform bool inked = false;
@@ -151,7 +152,7 @@ void fragment() {
 	base *= 1. - .38 * step(.975, mole) * (1. - smoothstep(.03, .10, length(mc))) * light_skin;
 
 	// Lábios: o tom da própria pele puxado para o rosa, mais fechado no canto e na linha da boca.
-	vec2 lq = vec2(tp.z / .245, (tp.y - 6.630) / (tp.y > 6.630 ? .088 + .022 * smoothstep(.0, .05, abs(tp.z)) : .125));
+	vec2 lq = vec2(tp.z / .245, (tp.y - 6.605) / (tp.y > 6.605 ? .094 + .022 * smoothstep(.0, .05, abs(tp.z)) : .125));
 	float mouth = face * step(1.15, tp.x) * (1. - smoothstep(.72, 1.08, length(lq)));
 	vec3 lip_tone = tone.rgb * mix(vec3(.74, .58, .58), vec3(.88, .60, .60), light_skin) * mix(vec3(1.), lip_look.rgb, lip_look.a);
 	base = mix(base, lip_tone * (.92 + .16 * hn(tp * vec3(20., 14., 70.))) * mix(.75, 1.05, det_l), mouth * .8);
@@ -218,10 +219,10 @@ void fragment() {
 
 	// Sobrancelhas: fios inclinados sobre o arco, que desce com a contração.
 	vec3 q = (tp - vec3(.7, 7.283, 0.)) * .5;
-	if (q.x > .2 && abs(q.y - .11) < .1 && abs(q.z) < .33) {
+	if (q.x > .2 && abs(q.y - .11 - brow_drop) < .1 && abs(q.z) < .33) {
 		float u = (abs(q.z) - .154 - .012) / (brow_style.x * 1.12);
 		float rise = brow_style.y * (1. - .63 * u * u);
-		float d = q.y - (.108 + rise + brow_style.z * u - .020 * smoothstep(.3, 1., u));
+		float d = q.y - (.108 + brow_drop + rise + brow_style.z * u - .020 * smoothstep(.3, 1., u));
 		float span = brow_style.w * .92 * (1. - .30 * u) * (1. - .8 * pow(abs(u), 5.));
 		// Fio que nasce embaixo e deita para fora; perto da borda só alguns fios passam da linha.
 		float fib = hn(vec3(u * 34. - d * 420., d * 40., q.z > 0. ? 3. : 9.));

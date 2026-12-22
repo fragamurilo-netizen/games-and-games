@@ -35,7 +35,7 @@ func _check_light(f: Dictionary) -> void:
 		var point: Vector3 = f.body.skel.get_bone_pose_position(Human3D.B_HAND + hand)
 		if not point.is_finite() or point.is_zero_approx():
 			errors += 1
-		var grip := str(f.rig.get_instance_id())+key
+		var grip := str(f.rig.get_instance_id())+str(key)
 		if _last.has(grip) and point.distance_to(_last[grip]) > 0.015:
 			_travels += 1
 		_last[grip] = point

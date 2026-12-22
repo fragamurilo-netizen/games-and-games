@@ -66,6 +66,12 @@ func _capture(still: bool) -> void:
 		saved += 1
 
 
+## Posição da mão no corpo 3D, pelo lado visto no 2D ("n" perto, "f" longe).
+func _hand(i: int, side: String) -> Vector3:
+	var near: bool = (side == "n") == (stage.rigs[i].dir > 0.0)
+	return arena._figs[i].body.skel.get_bone_pose_position(Human3D.B_HAND + (0 if near else 1))
+
+
 func _signals() -> Array:
 	var left: Dictionary = arena._figs[0]
 	var right: Dictionary = arena._figs[1]
@@ -209,7 +215,7 @@ func _run() -> void:
 			slip = maxf(slip,distance)
 			clips += 1
 	_check(records.size()==12 and slip<0.0005,"Reprise ou contatos")
-	_check(jump<0.71,"Descontinuidade na tangente da ponta")
+	_check(jump<0.71,"Descontinuidade no balanço do cabelo")
 	_check(peak.x>0.008 and peak.y>0.043 and peak.z>0.003 and peak.w>0.005,"Resposta insuficiente")
 	print("Reprise %d amostras, erro %.8f. Picos [torção, ponta, nó, barra] %s. Passo máx %.3f" % [clips,slip,peak.snappedf(0.0001),jump])
 	print("fotos=%d quadros=%d erros=%d" % [saved_shots,saved,errors])

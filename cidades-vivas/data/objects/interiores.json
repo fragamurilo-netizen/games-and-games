@@ -22028,6 +22028,7 @@
    "tanque"
   ],
   "atividades": [
+   "lavar_roupa",
    "lavar_maos"
   ],
   "slots": [
@@ -22228,8 +22229,25 @@
    "varal",
    "roupa"
   ],
-  "atividades": [],
-  "slots": [],
+  "atividades": [
+   "lavar_roupa"
+  ],
+  "slots": [
+   {
+    "usar": [
+     0.0,
+     0.0,
+     0.55
+    ],
+    "chegar": [
+     0.0,
+     0.0,
+     0.7
+    ],
+    "rot": 180,
+    "pose": "em_pe_usando"
+   }
+  ],
   "partes": [
    {
     "f": "tube",
