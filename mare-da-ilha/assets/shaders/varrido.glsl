@@ -93,9 +93,9 @@ vec3 borda(float x, float s, float zs) {
 		if (onda[k].z < 0.5) continue;
 		float H = da_onda(k, x);
 		float sc = onda[k].x - zs;                            // crista em relação à praia
-		float A = 0.34 * min(H, 3.4) * smoothstep(5.0, -14.0, sc) * (0.72 + 0.56 * da_costa(x).z);
+		float A = 0.34 * min(H, 2.7) * smoothstep(5.0, -14.0, sc) * (0.72 + 0.56 * da_costa(x).z);
 		float d = s - sc - 0.5 * H;                           // à frente do rolo é positivo
-		float f = d > 0.0 ? exp(-qd(d / 0.7)) : exp(d / (3.0 + 1.9 * min(H, 3.4)));
+		float f = d > 0.0 ? exp(-qd(d / 0.7)) : exp(d / (3.0 + 1.9 * min(H, 2.7)));
 		if (d < -40.0) f = 0.0;
 		eta += A * f; esp = max(esp, f * smoothstep(0.08, 0.3, A));
 	}
