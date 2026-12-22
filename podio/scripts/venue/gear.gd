@@ -288,6 +288,20 @@ const BALLS := {
 }
 
 
+## Bola oval de rugby ou de futebol americano, com o eixo comprido em Z.
+static func oval(flag := false) -> MeshInstance3D:
+	var b := Build.new()
+	b.color(Color("#8a4a26") if flag else Color("#f4f4f0"), 0.5)
+	b.ball(Vector3.ZERO, 0.10, 20, Vector3(0.88, 0.88, 1.45))
+	b.color(Color("#f4f4f0") if flag else Color("#1f5fd0"), 0.5)
+	if flag:
+		for i in 5:
+			b.box(Vector3(0, 0.088 - absf(i - 2) * 0.002, (i - 2) * 0.022), Vector3(0.04, 0.006, 0.006))
+	for z: float in [-0.075, 0.075]:
+		b.ring(Vector3(0, 0, z), 0.0755, 0.006, Vector3.BACK, 22, 6)
+	return b.node()
+
+
 static func ball(kind: String, k := 1.0) -> MeshInstance3D:
 	var d: Array = BALLS[kind]
 	var R: float = float(d[0]) * k

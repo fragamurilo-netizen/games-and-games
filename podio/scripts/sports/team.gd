@@ -129,7 +129,7 @@ func _setup() -> void:
 	intro_len = 5.0
 	_split()
 	_venue()
-	ball = Gear.ball(str(C["bola"]), 1.0 if kind != "hoquei" else 1.25)
+	ball = Gear.oval(kind == "flag") if C["modo"] == "braco" else Gear.ball(str(C["bola"]), 1.0 if kind != "hoquei" else 1.25)
 	add_child(ball)
 	trail = Trail.new(0.06, Color(1, 1, 0.9, 0.35), 14)
 	add_child(trail)
@@ -653,7 +653,7 @@ func _eta(m: Mover) -> Vector2:
 
 
 func reach_h() -> float:
-	return {"pe": 1.35, "mao": 2.35, "taco": 0.8, "agua": 1.35, "rede": 2.4}[C["modo"]]
+	return {"pe": 1.35, "mao": 2.35, "taco": 0.8, "agua": 1.35, "rede": 2.4, "braco": 2.3}[C["modo"]]
 
 
 func _free_ball(dt: float) -> void:
@@ -848,6 +848,17 @@ func _release(m: Mover, to: Vector3, tipo: String, f: Callable) -> void:
 			else:
 				m.act(Plays.SPIKE, 0.18, 0.62, null, 0.35, 1.25)
 				tt = 0.15
+		"braco":
+			if tipo == "chute":
+				m.clip("chute", {"from": 0.5, "speed": 1.3, "blend": 0.09, "loop": false}, 0.7)
+				tt = 0.23
+			elif kind == "flag":
+				m.clip("passe_futebol_am", {"from": 0.42, "speed": 1.6, "blend": 0.08, "loop": false}, 0.6)
+				tt = 0.29
+			else:
+				var l := (Basis(Vector3.UP, m.yaw).inverse() * (to - m.p)).x
+				m.act(Rugby.PASS_E if l > 0.0 else Rugby.PASS_D, 0.0, -1.0, null, 0.35, 1.2)
+				tt = 0.16
 		"taco", "rede":
 			m.data["sw"] = 0.0
 			tt = 0.13 if tipo == "passe" else 0.2
@@ -878,13 +889,13 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 			bv = dd.normalized() * spd * 1.08
 			bv.y = 0.6
 		else:
-			var y1 := {"mao": 1.35, "agua": 0.5, "rede": 1.6}.get(C["modo"], 0.6) as float
+			var y1 := {"mao": 1.35, "agua": 0.5, "rede": 1.6, "braco": 1.25}.get(C["modo"], 0.6) as float
 			bv = dd / T + Vector3.UP * ((y1 - from.y) / T + 4.9 * T)
 		_let_go(m)
 		rcv = r
 		if m.data["s"] == 0:
 			ctl = r
-		Sfx.play({"pe": "chute", "mao": "vento_passa", "taco": "taco", "agua": "vento_passa", "rede": "vento_passa"}[C["modo"]], 0.45 if not gk else 0.7))
+		Sfx.play({"pe": "chute", "mao": "vento_passa", "taco": "taco", "agua": "vento_passa", "rede": "vento_passa", "braco": "vento_passa"}[C["modo"]], 0.45 if not gk else 0.7))
 
 
 func _let_go(m: Mover) -> void:
@@ -918,7 +929,7 @@ func _shoot(m: Mover, aim: float, pw: float, head := false) -> void:
 		shot = {"s": s, "T": T, "t": 0.0, "to": to}
 		stats["chutes"][s] += 1
 		_keeper_read(1 - s, to, T, d)
-		Sfx.play({"pe": "chute", "mao": "vento_passa", "taco": "taco", "agua": "vento_passa", "rede": "vento_passa"}[C["modo"]], 0.95)
+		Sfx.play({"pe": "chute", "mao": "vento_passa", "taco": "taco", "agua": "vento_passa", "rede": "vento_passa", "braco": "vento_passa"}[C["modo"]], 0.95)
 		cam.shake = maxf(cam.shake, 0.10)
 		hype = maxf(hype, 0.75)
 		note("chute %d de %.0f m" % [s, d]))
@@ -1350,6 +1361,21 @@ func _ai_owner(dt: float) -> void:
 	m.face = g
 
 
+## Correr com a bola na mão até a linha, fugindo de quem vem (rugby e flag).
+func _run_line(m: Mover) -> void:
+	var s: int = m.data["s"]
+	var dir := Vector3(0, 0, dz(s)) * 1.15
+	for o: Mover in M[1 - s]:
+		var v := m.p - o.p
+		v.y = 0.0
+		var l := v.length()
+		if l < 7.0 and l > 0.01 and float(o.data["stun"]) <= 0.0 and v.z * dz(s) < 1.0:
+			dir += Vector3(v.x, 0, v.z * 0.25) / l * (7.0 - l) * 0.26
+	dir.x -= signf(m.p.x) * smoothstep(HW * 0.72, HW, absf(m.p.x)) * 2.2
+	m.go(m.p + dir.normalized() * 4.0, (float(C["sprint"]) * (1.12 if float(m.data["burst"]) > 0.0 else 0.96)) * (0.96 if s == 0 else _pace(s)))
+	m.face = m.p + dir * 5.0
+
+
 func _corner(s: int) -> float:
 	var gk: Mover = M[1 - s][0]
 	var c := -signf(gk.p.x) if absf(gk.p.x) > 0.25 else (1.0 if rng.randf() < 0.5 else -1.0)
@@ -1423,6 +1449,11 @@ func _place_ball(dt: float) -> void:
 				else:
 					m.data["ph"] = float(m.data["ph"]) + dt * 5.6
 					to = m.p + f * 0.42 - r * -0.34 + Vector3.UP * (float(C["R"]) + 0.88 * absf(cos(float(m.data["ph"]))))
+			"braco":
+				if m.busy() and draw_anim:
+					to = m.a.palm(1) + m.a.global_basis * Vector3(0.05, 0.03, 0.05)
+				else:
+					to = m.p + f * 0.20 + r * 0.24 + Vector3.UP * (1.12 * m.a.hip_h / 0.95 + m.y)
 			"taco":
 				to = m.data.get("tip", m.p + f * 0.75) as Vector3 + f * 0.06
 				to.y = float(C["R"])
@@ -1440,10 +1471,14 @@ func _place_ball(dt: float) -> void:
 	var mv := bp - ball.position
 	ball.position = bp
 	var R := float(C["R"])
-	if mv.length() > 0.001 and mv.length() < 2.0 and not C["modo"] in ["rede"]:
+	if mv.length() > 0.001 and mv.length() < 2.0 and not C["modo"] in ["rede", "braco"]:
 		var ax := Vector3.UP.cross(mv)
 		if ax.length() > 1e-5:
 			ball.rotate(ax.normalized(), mv.length() / maxf(R, 0.05) * (1.0 if bp.y < R * 2.0 else 0.35))
+	if C["modo"] == "braco":
+		# bola oval: gira no próprio eixo no passe e aponta para onde vai
+		var ax := bv if own == null and bv.length() > 2.0 else (Vector3(sin(own.yaw), 0.35, cos(own.yaw)) if own != null else Vector3(1, 0, 0.2))
+		ball.basis = Basis(Quaternion(Vector3(0, 0, 1), ax.normalized())) * Basis(Vector3(0, 0, 1), t * (22.0 if own == null and bv.length() > 5.0 else 0.0))
 	if own == null and bv.length() > 9.0:
 		trail.push(bp, cam.global_position)
 	else:
