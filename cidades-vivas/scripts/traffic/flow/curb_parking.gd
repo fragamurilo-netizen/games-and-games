@@ -86,6 +86,9 @@ func occupancy(cls: int) -> float:
 		return 0.0
 	var h := Clock.hour_f()
 	var night := Clock.in_window(h, 19.0, 7.0)
+	var beat := traffic.rhythm()
+	if cls == 0 and not beat.is_empty():       # rua comum: cada bairro enche numa hora
+		row = beat["vagas"]
 	return float((row as Array)[1 if night else 0])
 
 

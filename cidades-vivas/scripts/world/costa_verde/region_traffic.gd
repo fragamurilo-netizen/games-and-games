@@ -147,6 +147,11 @@ var _weights: Dictionary = {}       # classe da via -> [[id, peso], ...]
 var _rain := 0.0
 var _night := false
 var cost_ms := 0.0
+var _mix := {}
+var _mix_slot := -1
+var _beat := {}                    ## ritmo do bairro em volta do jogador
+var _beat_at := Vector3.INF
+var force_target := -1           ## só para medir: ignora a hora e enche até este número
 var _city: Traffic
 var _inbound: Dictionary = {}    # (nó, faixa) -> faixa de entrada da cidade
 var _outbound: Dictionary = {}   # (nó, faixa) -> faixa de saída da cidade
@@ -206,16 +211,43 @@ func car_of(v: Vehicle) -> RCar:
 
 ## Quanto do trânsito cheio roda agora (0..1), pela hora e pelo dia da semana.
 func demand() -> float:
-	var hours: Array = cfg.get("por_hora", [])
+	var beat := rhythm()
+	var hours: Array = beat.get("horas", cfg.get("por_hora", []))
 	if hours.size() < 24:
 		return 1.0
 	var h := Clock.hour_f()
 	var i := int(floorf(h)) % 24
 	var k := h - floorf(h)
 	var d := lerpf(float(hours[i]), float(hours[(i + 1) % 24]), k)
-	if Clock.is_weekend():
+	if not beat.is_empty():
+		var off: Array = beat["fim_de_semana"]
+		if Clock.weekday() == 6:
+			d *= float(off[0])
+		elif Clock.weekday() == 0:
+			d *= float(off[1])
+		if _party_night(h):
+			d += float(beat["noite"])
+	elif Clock.is_weekend():
 		d = lerpf(d, minf(d, 0.75), 0.6) * (1.0 if h > 10.0 and h < 20.0 else float(cfg.get("fim_de_semana", 0.7)))
 	return clampf(d, 0.03, 1.0)
+
+
+## Ritmo do bairro onde o jogador está (fluxo.json, `ritmos`): centro enche em horário comercial e
+## esvazia à noite, a orla vive no fim de semana e de noite, a indústria começa cedo.
+func rhythm() -> Dictionary:
+	var beats: Dictionary = cfg.get("ritmos", {})
+	if beats.is_empty() or region == null or region.data == null:
+		return {}
+	if region.focus.distance_squared_to(_beat_at) > 60.0 * 60.0:
+		_beat_at = region.focus
+		var style := String(region.data.district_info(region.focus.x, region.focus.z).get("estilo", ""))
+		_beat = beats.get((beats["por_estilo"] as Dictionary).get(style, "residencial"), {})
+	return _beat
+
+
+## Noite de sexta para sábado e de sábado para domingo, das 21h às 3h.
+func _party_night(h: float) -> bool:
+	return h >= 21.0 and Clock.weekday() in [5, 6] or h < 3.0 and Clock.weekday() in [6, 0]
 
 
 ## Metros de pista dentro do raio de simulação. Uma avenida atrai mais
@@ -278,9 +310,14 @@ func _target() -> int:
 	_collect_roads(region.focus)
 	if _weights_road.is_empty():
 		return 0
-	var per_km := float(region.cfg.get("carros_por_km", 10.0))
-	var full := clampi(roundi(_weights_road[-1] * 0.001 * per_km), 1, int(region.cfg.get("max_carros", 52)))
-	return maxi(roundi(full * demand()), mini(full, 2))
+	if force_target >= 0:
+		return force_target
+	var dense: Dictionary = cfg.get("densidade", {})
+	var part := float((dense.get("por_qualidade", {}) as Dictionary).get(DB.cfg("grafico.qualidade", "media"), 1.0))
+	var per_km := float(dense.get("carros_por_km", region.cfg.get("carros_por_km", 10.0))) * part
+	var most := roundi(float(dense.get("max_carros", region.cfg.get("max_carros", 52))) * part)
+	var full := clampi(roundi(_weights_road[-1] * 0.001 * per_km), 1, most)
+	return maxi(roundi(full * demand()), mini(full, int(dense.get("minimo", 2))))
 
 
 func _physics_process(delta: float) -> void:
@@ -742,15 +779,39 @@ func _kind(cls: int) -> String:
 	if arr2.is_empty():
 		return "sedan"
 	var truck_k := float(cfg.get("caminhao_de_noite", 1.6)) if _night else 1.0
+	var now := _hour_mix()
+	var weights := PackedFloat32Array()
 	var tot := 0.0
 	for e: Array in arr2:
-		tot += float(e[1]) * (truck_k if e[2] == "caminhao" else 1.0)
+		var w := float(e[1]) * (truck_k if e[2] == "caminhao" else 1.0) * float(now.get(e[0], 1.0)) * float(now.get(e[2], 1.0))
+		weights.append(w)
+		tot += w
 	var r := rng.randf() * tot
-	for e: Array in arr2:
-		r -= float(e[1]) * (truck_k if e[2] == "caminhao" else 1.0)
-		if r <= 0.0:
+	for i in arr2.size():
+		var e: Array = arr2[i]
+		r -= weights[i]
+		if r <= 0.0 and weights[i] > 0.0:
 			return e[0]
 	return arr2[-1][0]
+
+
+## Multiplicadores que valem agora (fluxo.json, `mistura_por_hora`): van escolar na entrada e na saída
+## da escola, moto de entrega no almoço e no jantar, carga de madrugada, carro de passeio na folga.
+func _hour_mix() -> Dictionary:
+	var h := Clock.hour_f()
+	var slot := Clock.day() * 48 + int(h * 2.0)
+	if slot == _mix_slot:
+		return _mix
+	_mix_slot = slot
+	_mix = {}
+	var kind_of_day := "folga" if Clock.is_weekend() else "util"
+	for row: Dictionary in cfg.get("mistura_por_hora", []):
+		if not String(row["dias"]) in ["", kind_of_day] or not Clock.in_window(h, float(row["de"]), float(row["ate"])):
+			continue
+		var weights: Dictionary = row["pesos"]
+		for id: String in weights:
+			_mix[id] = float(_mix.get(id, 1.0)) * float(weights[id])
+	return _mix
 
 
 func _profile(c: RCar) -> void:

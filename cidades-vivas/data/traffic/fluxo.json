@@ -53,6 +53,54 @@
   "distancia_min": 70.0,
   "onda_verde": 13.0
  },
+ "densidade": {
+  "_doc": "Quantos carros rodam em volta do jogador na hora cheia: por quilômetro de pista (avenida pesa mais) e o teto. por_qualidade: parte disso em cada qualidade gráfica.",
+  "carros_por_km": 17.0,
+  "max_carros": 90,
+  "minimo": 3,
+  "por_qualidade": {"baixa": 0.6, "media": 0.8, "alta": 1.0, "ultra": 1.0}
+ },
+ "ritmos": {
+  "_doc": "Trânsito de cada tipo de bairro, hora a hora (0 a 1), em dia útil. fim_de_semana: multiplicador do sábado e do domingo. noite: acréscimo nas noites de sexta e sábado, das 21h às 3h. vagas: lotação do meio-fio [dia, noite].",
+  "comercial": {
+   "horas": [0.06, 0.04, 0.03, 0.03, 0.06, 0.2, 0.55, 0.95, 1.0, 0.9, 0.82, 0.85, 0.95, 0.92, 0.85, 0.85, 0.92, 1.0, 1.0, 0.78, 0.48, 0.3, 0.18, 0.1],
+   "fim_de_semana": [0.62, 0.3], "noite": 0.12, "vagas": [0.8, 0.22]
+  },
+  "residencial": {
+   "horas": [0.08, 0.05, 0.04, 0.04, 0.08, 0.26, 0.7, 0.98, 0.85, 0.55, 0.45, 0.52, 0.68, 0.6, 0.48, 0.5, 0.66, 0.9, 1.0, 0.88, 0.66, 0.46, 0.3, 0.16],
+   "fim_de_semana": [0.8, 0.7], "noite": 0.12, "vagas": [0.42, 0.74]
+  },
+  "orla": {
+   "horas": [0.24, 0.14, 0.08, 0.06, 0.08, 0.18, 0.42, 0.7, 0.78, 0.72, 0.74, 0.78, 0.82, 0.76, 0.72, 0.76, 0.85, 0.98, 1.0, 0.94, 0.84, 0.72, 0.55, 0.38],
+   "fim_de_semana": [1.25, 1.3], "noite": 0.38, "vagas": [0.86, 0.7]
+  },
+  "industrial": {
+   "horas": [0.14, 0.12, 0.12, 0.16, 0.3, 0.62, 0.95, 1.0, 0.85, 0.72, 0.7, 0.72, 0.66, 0.72, 0.74, 0.78, 0.95, 1.0, 0.7, 0.38, 0.26, 0.2, 0.18, 0.16],
+   "fim_de_semana": [0.4, 0.2], "noite": 0.0, "vagas": [0.62, 0.15]
+  },
+  "tranquilo": {
+   "horas": [0.04, 0.03, 0.03, 0.04, 0.1, 0.24, 0.5, 0.66, 0.6, 0.5, 0.46, 0.48, 0.55, 0.5, 0.46, 0.48, 0.56, 0.66, 0.62, 0.46, 0.3, 0.2, 0.12, 0.07],
+   "fim_de_semana": [1.1, 1.0], "noite": 0.08, "vagas": [0.3, 0.45]
+  },
+  "por_estilo": {
+   "centro_historico": "comercial", "centro_alto": "comercial", "torres": "comercial", "eixo": "comercial",
+   "orla_alta": "orla", "industrial": "industrial", "porto": "industrial", "aeroporto": "comercial",
+   "palafitas": "tranquilo", "vila": "tranquilo", "chales": "tranquilo", "alpino": "tranquilo", "parque": "tranquilo",
+   "mansoes": "tranquilo", "condominio": "tranquilo", "campus": "comercial"
+  }
+ },
+ "mistura_por_hora": [
+  {"_doc": "O que roda em cada hora: multiplica o peso do modelo ou da classe. dias: util, folga ou vazio para todos.", "de": 4.0, "ate": 7.0, "dias": "", "pesos": {"caminhao": 1.9, "furgao": 2.2, "refrigerado": 2.5, "pescado": 4.0, "hortifruti": 3.5}},
+  {"de": 7.0, "ate": 9.5, "dias": "util", "pesos": {"caminhao": 0.55}},
+  {"de": 16.5, "ate": 19.5, "dias": "util", "pesos": {"caminhao": 0.5}},
+  {"de": 6.3, "ate": 7.8, "dias": "util", "pesos": {"van_escolar": 9.0}},
+  {"de": 11.3, "ate": 13.3, "dias": "util", "pesos": {"van_escolar": 8.0}},
+  {"de": 16.8, "ate": 18.2, "dias": "util", "pesos": {"van_escolar": 7.0}},
+  {"de": 11.0, "ate": 14.5, "dias": "", "pesos": {"moto_entrega": 3.0}},
+  {"de": 18.0, "ate": 23.5, "dias": "", "pesos": {"moto_entrega": 4.0, "caminhao": 0.8}},
+  {"de": 21.0, "ate": 4.0, "dias": "", "pesos": {"cupe_gt": 2.5, "cupe_v8": 2.5, "fastback_turbo": 2.5, "hatch_rebaixado": 3.5, "sedan_esportivo": 2.5, "superesportivo": 2.5, "limusine": 4.0, "autoescola": 0.0, "van_escolar": 0.0}},
+  {"de": 8.0, "ate": 19.0, "dias": "folga", "pesos": {"surfe": 4.0, "caiaque": 4.0, "trilha": 4.0, "malas": 3.0, "bagageiro": 2.5, "conversivel": 3.0, "buggy": 4.0, "moto_custom": 5.0, "moto_esportiva": 3.0, "van_escolar": 0.0, "autoescola": 0.3, "caminhao": 0.4, "obra": 0.2}}
+ ],
  "por_hora": [
   0.1,
   0.07,

@@ -58,7 +58,7 @@ func _run() -> void:
 		rt._graph = region.graph
 		rt.net = region.lanes
 		var peak := rt._target()
-		_check(peak > 8 and peak <= region.cfg.max_carros, "quantidade de viagens do pico")
+		_check(peak > 8 and peak <= int(rt.cfg["densidade"]["max_carros"]), "quantidade de viagens do pico")
 		for i in 12:
 			var e := rt._local_edge(plaza)
 			_check(e.x >= 0 and region.graph.astar.are_points_connected(e.x, e.y), "trecho local sem ligação")

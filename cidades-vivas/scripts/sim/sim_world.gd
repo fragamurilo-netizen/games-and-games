@@ -978,7 +978,7 @@ func _finish(p: Person) -> void:
 
 func _release(p: Person) -> void:
 	var uid := int(p.goal.get("obj", -1))
-	if uid >= 0:
+	if uid >= 0 and res:
 		var o: Dictionary = res.index.objects[uid]
 		var si := int(p.goal.get("slot", -1))
 		if si >= 0 and o["slots"][si]["user"] == p.id:
