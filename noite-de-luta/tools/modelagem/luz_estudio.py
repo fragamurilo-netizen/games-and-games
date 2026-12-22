@@ -39,6 +39,18 @@ def light(img, p, rad):
     return lab
 
 
+def tidy(field):
+    """Tira do campo o que não é luz: cabelo e barba da foto deixavam manchas na têmpora e na bochecha."""
+    gu, gv = np.meshgrid(np.linspace(-1, 1, NU), np.linspace(-1, 1.1, NV))
+    hair = np.clip((np.abs(gu) - 0.4) / 0.25, 0, 1) * np.clip((-0.05 - gv) / 0.15, 0, 1)
+    field = np.where(field < 0, field * (1 - 0.8 * hair), field)
+    k = np.exp(-0.5 * (np.arange(-3, 4) / 1.1) ** 2)
+    k /= k.sum()
+    for ax in (0, 1):
+        field = np.apply_along_axis(lambda r: np.convolve(np.pad(r, 3, "edge"), k, "valid"), ax, field)
+    return 16 * np.tanh(field / 16)
+
+
 def main():
     ap = argparse.ArgumentParser()
     for k in ("fotos", "imagens", "posicoes", "retratos"):
@@ -89,7 +101,7 @@ def main():
         field *= reach
         if old:
             field = field * 0.8 + np.array(old["luz"][sex]).reshape(NV, NU) / 10
-        out["luz"].append([int(n) for n in np.clip(np.round(field * 10), -300, 300).ravel()])
+        out["luz"].append([int(n) for n in np.round(tidy(field) * 10).ravel()])
     if not a.conferir:
         json.dump(out, open(OUT, "w"), separators=(",", ":"))
 

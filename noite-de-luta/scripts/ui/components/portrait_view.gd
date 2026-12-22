@@ -2142,7 +2142,7 @@ func _skin_px(p: Vector2, t: float, i: int) -> Color:
 		lum -= 0.14 * (1.0 + 0.6 * k[23]) * (exp(-a * a - bb) + exp(-a2 * a2 - bb) * 0.6)
 		a = (un - 0.02) / (NW * 0.8)
 		b = (v - (N + 0.035)) / 0.034
-		lum -= 0.28 * oh * exp(-a * a - b * b)
+		lum -= 0.2 * oh * exp(-a * a - b * b)
 	# Sulco nasolabial (mais marcado com a idade e o sorriso)
 	if v > N - 0.1 and v < M + 0.15:
 		var nl_d := _seg_dist(Vector2(au, v), Vector2(NW * 1.25, N - 0.02), Vector2(MW * 1.12, M + 0.04)) / 0.045
@@ -4846,8 +4846,9 @@ func _skin_finish(fs: FaceShade) -> void:
 			var flush := _skin.lerp(Color("#B64636"), 0.51)
 			_soft_spot(_pxn(side * _NW * 0.936, _N - 0.052), _fw * 0.157, _fh * 0.089, Color(flush, 0.178 + 0.111 * effort))
 			var temple := _bez(_px(side * 0.798, _E - 0.197), _px(side * 0.958, _E + 0.063), _px(side * 0.817, _E + 0.373), 9)
-			var edge_color := Color("#FFDCC2") if side < 0.0 else Color("#BADAFF")
-			_skin_band(temple, _fw * 0.078, Color(edge_color, 0.11 if side < 0.0 else 0.201))
+			# (3.82: o azul da têmpora direita lia como mancha de sujeira na pele)
+			var edge_color := Color("#FFDCC2") if side < 0.0 else Color("#F3E3DA")
+			_skin_band(temple, _fw * 0.078, Color(edge_color, 0.08))
 		var cheekbone := _px(side * apex_x, apex_y)
 		if _s >= 108.0 and _mouth_line.size() >= 15:
 			_midface(float(side), cheekbone, _px(side * (_X - _EW * 0.9), _E + 0.045))
@@ -4904,7 +4905,8 @@ func _lower_fill() -> void:
 ## afina na ponta, com a raiz apoiada no plano lateral da face. Uma
 ## única malha acompanha a projeção e fica atrás da barba e do cabelo.
 func _vellus(fs: FaceShade, clear: float, light: Vector2) -> void:
-	if _s < 176.0:
+	# (3.82: abaixo disso cada pelo cabia em um pixel e virava ponto branco no contorno)
+	if _s < 300.0:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(_f.blotch_seed) + 11021
@@ -5693,7 +5695,7 @@ func _mouth() -> void:
 	var lip := sk.lerp(Color(minf(1.0, red.r * rr), minf(1.0, red.g * rr), minf(1.0, red.b * rr)), pigment * (0.93 - darkness * 0.21)).darkened(0.038 + darkness * 0.038)
 	# 3.82: claridade e vermelho do lábio medidos nas fotos (mediana do elenco e o desvio do atleta em `tm`).
 	var tm: Array = look.get("tm", [100, 0, 0])
-	lip = FaceGen.toned(lip, (9.0 if bool(f.get("fem", false)) else 20.0) + 0.1 * float(tm[1]), 10.0 + 0.1 * float(tm[2]))
+	lip = FaceGen.toned(lip, (13.0 if bool(f.get("fem", false)) else 22.0) + 0.1 * float(tm[1]), 20.0 + 0.1 * float(tm[2]), 8.0)
 	var lip_up := lip.darkened((0.088 if bool(f.get("fem", false)) else 0.136) + darkness * 0.07)
 	# Em pele escura o lábio de baixo puxa para o rosado, mas no mesmo brilho do lábio (clarear
 	# demais parece boca aberta)
@@ -6014,7 +6016,7 @@ func _mouth_finish() -> void:
 	var darkness := clampf(float(f["skin_i"]) / 9.0, 0.0, 1.0)
 	var tint := Color("#AC5C56").lerp(Color("#773D3F"), darkness)
 	var tm: Array = look.get("tm", [100, 0, 0])
-	tint = FaceGen.toned(tint, (8.0 if fem else 16.0) + 0.1 * float(tm[1]), 6.0 + 0.1 * float(tm[2]))
+	tint = FaceGen.toned(tint, (13.0 if fem else 16.0) + 0.1 * float(tm[1]), 20.0 + 0.1 * float(tm[2]), 8.0)
 	var cosmetic := clampf(float(f.get("lip_tint_k", 0.0)), 0.0, 1.0)
 	if cosmetic > 0.0:
 		tint = tint.lerp(f.get("lip_tint", tint), cosmetic * 0.84)
@@ -6027,7 +6029,7 @@ func _mouth_finish() -> void:
 		var fold := _bez(_mouth_lo[2], mid.lerp(lower, 0.72), _mouth_lo[12], 10)
 		_skin_band(fold, 0.068 * _fw, Color(_skin.darkened(0.67), 0.15 * k_chin))
 		_soft_spot(lower + Vector2(-0.029 * _fw, 0.0), _fw * (0.224 + 0.054 * _jaw_plane), 0.093 * _fh, Color(_skin.lightened(0.37), 0.21 * k_chin))
-	var k := (0.157 if fem else 0.091) + 0.157 * float(f.get("lip_pigment", 0.51)) - 0.037 * darkness
+	var k := (0.21 if fem else 0.17) + 0.157 * float(f.get("lip_pigment", 0.51)) - 0.037 * darkness
 	# Usa o contorno real do arco do cupido. O espaço entre os dois
 	# lábios permanece sem pigmento quando a boca está entreaberta.
 	var detail := _s >= 140.0
@@ -7422,9 +7424,10 @@ func _fade_follicles(cap: Array, hair: Color) -> void:
 	if not any:
 		return
 	var m := [cap[0], pts, cols]
-	var uv := _planar_uvs(pts, "hair_buzz", DETAIL_DENS * 1.6, _detail_off(13))
-	_detail(m, uv, "hair_buzz", 1.0)
-	_detail(m, _planar_uvs(pts, "hair_buzz", DETAIL_DENS * 2.1, _detail_off(14)), "hair_buzz", 0.7)
+	# (3.82: pelo mais miúdo e mais junto; no tamanho antigo o degradê parecia respingo de tinta)
+	var uv := _planar_uvs(pts, "hair_buzz", DETAIL_DENS * 3.1, _detail_off(13))
+	_detail(m, uv, "hair_buzz", 0.75)
+	_detail(m, _planar_uvs(pts, "hair_buzz", DETAIL_DENS * 4.0, _detail_off(14)), "hair_buzz", 0.75)
 
 
 ## Brilho fio a fio (1.53): os pedaços de fio que pegam a luz do refletor, mais densos na faixa de
@@ -8531,7 +8534,11 @@ func _cap_texture(rng: RandomNumberGenerator, tex: String, hair: Color) -> void:
 			for i in int(170 * k):
 				var ww := rng.randf_range(0.0, 1.0)
 				var p := _cap_pt(rng.randf(), ww)
-				_r_circle(_cl(p), maxf(0.4, _s * 0.0028), Color(hair.darkened(0.2), rng.randf_range(0.25, 0.5)))
+				# (3.82: o ponto some junto com o degradê; antes ficava solto na têmpora raspada)
+				var seen := _cap_alpha(p, ww) * smoothstep(0.35, 0.9, _fade_k(_uv(p)))
+				if seen < 0.1:
+					continue
+				_r_circle(_cl(p), maxf(0.4, _s * 0.0028), Color(hair.darkened(0.2), rng.randf_range(0.25, 0.5) * seen))
 		"braid", "braid_zig":
 			if String(_hs("fr", "")) != "dutch":
 				_cornrows(4 if tex == "braid_zig" else 8, hair)
@@ -8558,7 +8565,11 @@ func _cap_texture(rng: RandomNumberGenerator, tex: String, hair: Color) -> void:
 			for i in int(120 * k):
 				var ww := rng.randf_range(0.0, 1.0)
 				var p := _cap_pt(rng.randf(), ww)
-				_r_circle(_cl(p), maxf(0.4, _s * 0.0028), Color(hair.darkened(0.3), 0.35))
+				# (3.82: o ponto some junto com o degradê; antes ficava solto na têmpora raspada)
+				var seen := _cap_alpha(p, ww) * smoothstep(0.35, 0.9, _fade_k(_uv(p)))
+				if seen < 0.1:
+					continue
+				_r_circle(_cl(p), maxf(0.4, _s * 0.0028), Color(hair.darkened(0.3), 0.35 * seen))
 		"locs":
 			for i in 13:
 				var t0 := 0.07 + 0.86 * i / 12.0

@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "rosto_fotos.json")
 IRIS = ((468, (469, 470, 471, 472)), (473, (474, 475, 476, 477)))
 CHEEK, BROW, FOREHEAD = [50, 280, 101, 330, 205, 425], [105, 334, 66, 296, 63, 293], [151, 108, 337, 69, 299]
-LOWER_LIP = [17, 314, 84, 15, 16, 85, 315]
+LOWER_LIP = [15, 86, 316, 85, 315]  # meio do lábio: a borda de baixo some debaixo da barba
 
 
 def lab(rgb):
@@ -160,7 +160,7 @@ def tones(args):
         for img, d in pair:
             p = d["p"]
             rad = max(1, int(np.linalg.norm(p[473, :2] - p[468, :2]) * 0.02))
-            val.append((tone(img, p, FOREHEAD, 2 * rad)[0] - tone(img, p, BROW, rad)[0], tone(img, p, LOWER_LIP, rad) - tone(img, p, CHEEK, 2 * rad)))
+            val.append((tone(img, p, FOREHEAD, 2 * rad)[0] - tone(img, p, BROW, rad)[0], tone(img, p, LOWER_LIP, max(1, rad // 2)) - tone(img, p, CHEEK, 2 * rad)))
         if slug in colors:
             old = out.setdefault(slug, {}).get("pm", [0] * 7)
             row = [colors[slug]]
