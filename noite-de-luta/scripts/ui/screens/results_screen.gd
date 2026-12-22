@@ -123,7 +123,7 @@ func _versus(w: GameWorld, b: Bout, body: VBoxContainer) -> void:
 	mid.add_child(big)
 	var rd := int(b.result.get("round", b.rounds))
 	var tm := float(b.result.get("time", 300.0))
-	if method in ["DEC", "EMP"]: rd = b.rounds; tm = 300.0
+	if Bout.full_time(b.result): rd = b.rounds; tm = 300.0
 	var when := UIKit.label("R%d · %s" % [rd, Fmt.elapsed(tm)], "Caps")
 	when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(when)
@@ -132,7 +132,7 @@ func _versus(w: GameWorld, b: Bout, body: VBoxContainer) -> void:
 	body.add_child(row)
 	# O pé: como acabou, os juízes e o replay.
 	var detail := AthleteKit.method_text(String(b.result.get("detail", "")), method)
-	if Report.voided(b): detail = I18n.t("Sem resultado")
+	if Report.voided(b): detail = FightKit.method_line(b.result) if method == "SR" else I18n.t("Sem resultado")
 	elif winner < 0: detail = I18n.t("Empate")
 	var foot := UIKit.hbox(8)
 	var fv := UIKit.vbox(0)

@@ -177,3 +177,12 @@ static func from_dict(d: Dictionary) -> Bout:
 	x.lg = String(d.get("lg", ""))
 	x.short_notice = int(d.get("sn", -1))
 	return x
+
+
+## A luta foi até o último gongo? Vale para o resultado e para a linha do histórico. A decisão
+## técnica e a desclassificação guardam o round e o tempo em que tudo parou.
+static func full_time(r: Dictionary) -> bool:
+	if not String(r.get("method", "")) in ["DEC", "EMP"]:
+		return false
+	var how := String(r.get("detail", ""))
+	return not (how.contains("técnic") or how.begins_with("desclassifica"))

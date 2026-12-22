@@ -338,7 +338,7 @@ func _fight_card(w: GameWorld, e: Array) -> Control:
 	History.entry_extra(e, h, true, w)
 	if h.has("detail"):
 		var how := String(h["detail"])
-		if not String(h.get("method", "")) in ["DEC", "EMP"]:
+		if not Bout.full_time(h):
 			how += ", %dº round" % int(h.get("round", 1))
 		card.add_child(UIKit.label(how.substr(0, 1).to_upper() + how.substr(1), "Small", true))
 	var note := History.note_of(e, w)

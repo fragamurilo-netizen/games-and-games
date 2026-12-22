@@ -32,7 +32,7 @@ const GAP := [6.5, 5.5, 4.1]
 ## chute baixo e golpes de perto (joelhada e cotovelada).
 const HIT_GAP := {"maos": 4.05, "chute": 4.75, "baixo": 4.35, "perto": 3.05}
 ## Duração base de cada lance, em segundos de tela.
-const DUR := {"finta": 0.46, "medico": 1.8, "golpe": 0.42, "chute": 0.58, "giro": 0.75, "kd": 1.7, "balanca": 0.9, "clinch": 0.55, "solta": 0.5, "estudo": 0.7,
+const DUR := {"finta": 0.46, "medico": 1.8, "falta": 0.05, "lesao": 0.05, "golpe": 0.42, "chute": 0.58, "giro": 0.75, "kd": 1.7, "balanca": 0.9, "clinch": 0.55, "solta": 0.5, "estudo": 0.7,
 	"queda": 1.15, "puxa_guarda": 0.9, "segura_chute": 1.0, "pega_pescoco": 0.9, "gnp": 0.34, "passa": 0.75, "levanta": 0.9,
 	"disputa": 0.76, "mat_return": 1.0, "raspa": 1.0, "repoe": 0.7, "fin": 1.5, "escapa": 0.7, "fim": 2.2, "round": 1.1, "fim_round": 0.6, "aperta": 0.85}
 ## Apresentação do round 1: duração e onde cada um espera (no seu canto), em U.
@@ -2354,6 +2354,9 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			_method = "medical" if b.get("medical", false) else String(b.get("m", ""))
 			if boxing and _method in ["DU", "DD", "DM"]:
 				_method = "DEC"
+			elif _method == "SR":
+				# Luta anulada: os dois esperam no centro, como num empate.
+				_method = "EMP"
 			_follow = int(b.get("follow", 0)) if _method == "KO" and not boxing else 0
 			_follow_hit = 0
 			_walk = bool(b.get("walk", false))
@@ -2391,6 +2394,9 @@ func _start(b: Dictionary) -> void:
 			d *= 1.07
 		elif type == "gnp":
 			d *= 0.98 + 0.12 * float(b.get("posture", 0.5))
+	if type == "falta" and _foul_stops(b):
+		# O relógio para, o árbitro entra no meio e quem sofreu respira.
+		d = 3.2 if int(b.get("pts", 0)) > 0 else 2.4
 	var count := 0
 	if boxing and (type == "kd" or (type == "fim" and _method == "KO")):
 		count = 10 if type == "fim" else clampi(int(b.get("count", 8)), 8, 9)
@@ -2483,6 +2489,10 @@ func _start(b: Dictionary) -> void:
 				_say("O olho fechou. O médico interrompe a luta." if b.get("stop", false) else "O médico examina o olho inchado e libera.", 2.0)
 			else:
 				_say("O médico interrompe a luta." if b.get("stop", false) else "O médico libera a volta.", 2.0)
+		"falta":
+			_say_foul(b)
+			if _foul_stops(b):
+				_crowd_react("vaia" if int(b.get("pts", 0)) > 0 else "aplauso", -14.0)
 		"finta":
 			# Finta não ganha legenda (a transmissão não escreve isso na tela): quem lê é o corpo de
 			# quem caiu nela, que fecha a guarda e recua.
@@ -2769,6 +2779,13 @@ func _process(delta: float) -> void:
 					var hit_at := _ko_hit_at(at)
 					_start_replay(_hist.duplicate(), [[at - 1.5, minf(_rec_clock, at + 2.8), 0.5, hit_at], [at - 0.55, at + 1.15, 0.25, hit_at, true]])
 				_caption_t = 0.0
+	# A lesão e a falta que o árbitro só avisa correm com a luta: legenda, sem virar um lance que
+	# cortaria a passada dos dois.
+	while _act.is_empty() and _queue.size() > 0 and _runs_on(_queue[0]):
+		var aside: Dictionary = _queue.pop_front()
+		_apply_state(aside, false)
+		if aside.type == "falta":
+			_say_foul(aside)
 	if _act.is_empty() and _queue.size() > 0:
 		_start(_queue.pop_front())
 		if not outgoing.is_empty():
@@ -3679,7 +3696,7 @@ func _animate_ref(dt: float) -> void:
 	elif type == "aviso":
 		tx = mid + off * 0.68
 		p.merge({"crouch": 0.42, "torso": 26.0, "na_s": 65.0 + 16.0 * sin(pa * TAU), "na_e": 24.0}, true)
-	elif type == "solta" or (type == "levanta" and _act["b"].get("referee", false)):
+	elif type == "solta" or (type == "falta" and _foul_stops(_act["b"])) or (type == "levanta" and _act["b"].get("referee", false)):
 		tx = mid
 		p.merge({"na_s": 92.0, "na_e": 6.0, "fa_s": 86.0, "fa_e": 10.0}, true)
 	elif type == "kd":
@@ -3717,7 +3734,7 @@ func _animate_ref(dt: float) -> void:
 		ref.pose = Rig2D.swap_sides(ref.pose)
 		ref.reset_feet()
 	p["crouch"] = float(p.get("crouch", 0.0)) + 0.03 * sin(_time * 3.0) * (1.0 - _ref_kneel)
-	var intervention := type in ["solta", "kd", "medico", "gnp", "aperta"] or (_ended and _ann < 0.0)
+	var intervention := type in ["solta", "falta", "kd", "medico", "gnp", "aperta"] or (_ended and _ann < 0.0)
 	ref.gesture = lerpf(ref.gesture, 1.0 if intervention else 0.16, 1.0 - exp(-11.0 * dt))
 	ref.blink = _blink_at(ref)
 	if not _ended and pos == "solto" and _intro_p() < 0.0 and not intervention:
@@ -6908,6 +6925,22 @@ func decision(side: int) -> void:
 	_end_t = 3.4
 	_keep_best()
 	_play_reel()
+
+
+func _say_foul(b: Dictionary) -> void:
+	var call: String = {"olho": "DEDO NO OLHO", "baixa": "GOLPE BAIXO", "grade": "SEGUROU A GRADE", "nuca": "GOLPE NA NUCA",
+		"ilegal": "JOELHADA ILEGAL", "cabeca": "CHOQUE DE CABEÇAS"}.get(String(b.get("k", "")), "FALTA")
+	var taken := int(b.get("pts", 0))
+	_say(call if taken == 0 else "%s  −%d" % [I18n.t(call), taken], 2.6 if _foul_stops(b) else 1.6, taken > 0)
+
+
+static func _runs_on(b: Dictionary) -> bool:
+	return b.type == "lesao" or (b.type == "falta" and not _foul_stops(b))
+
+
+## A falta que para o relógio (a advertência por segurar a grade corre com a luta).
+static func _foul_stops(b: Dictionary) -> bool:
+	return int(b.get("secs", 0)) > 0 or int(b.get("pts", 0)) > 0
 
 
 ## Guarda o melhor lance do round que acabou (até cinco rounds).
