@@ -88,15 +88,79 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 		vec4 g = g_grass(p, fw, vec3(0.30, 0.50, 0.17), vec3(0.40, 0.57, 0.21), 0.0, 0.7, rough);
 		c = mix(g.rgb, g.rgb * (0.92 + 0.1 * step(0.5, fract((p.x + p.y) / 5.0))), 0.6);
 		h = g.a;
-	} else if (b == 103) { // centro: calçamento de concreto em placas e pedra
-		vec2 tile = fract(p / 2.0);
-		float joint = 1.0 - smoothstep(0.0, 0.04, min(min(tile.x, 1.0 - tile.x), min(tile.y, 1.0 - tile.y)));
-		vec3 base = mix(vec3(0.66, 0.64, 0.6), vec3(0.58, 0.56, 0.52), hash12(floor(p / 2.0)) * 0.7 + mid * 0.3);
-		c = base * (0.92 + 0.1 * fine) - joint * 0.12;
-		float dirt = smoothstep(0.6, 0.85, fbm(p * 0.15));
-		c = mix(c, vec3(0.45, 0.42, 0.37), dirt * 0.35);
-		h = 1.0 - joint;
-		rough = 0.8;
+	} else if (b == 103) { // centro: cada quadra (uns 36 m) tem o seu piso, com canteiros e sujeira
+		vec2 qd = floor(p / 36.0);
+		float pick = hash12(qd + 0.37);
+		vec3 avg;
+		float joint;
+		vec3 piece;
+		if (pick < 0.3) { // placas de concreto de 1,5 m, fiadas desencontradas
+			vec2 q = p / 1.5;
+			q.x += 0.5 * mod(floor(q.y), 2.0);
+			vec2 g = fract(q);
+			float d = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)) * 1.5;
+			joint = 1.0 - smoothstep(0.008, 0.008 + fw * 1.2, d);
+			float tone = hash12(floor(q) + qd);
+			piece = mix(vec3(0.56, 0.55, 0.52), vec3(0.47, 0.46, 0.43), tone * 0.8 + mid * 0.2);
+			float crack = smoothstep(0.02, 0.0, abs(vnoise(p * 1.3 + tone * 9.0) - 0.5)) * step(0.7, tone);
+			piece *= 1.0 - crack * 0.25;
+			avg = vec3(0.5, 0.49, 0.46);
+		} else if (pick < 0.55) { // bloquete intertravado (20 × 10 cm), com faixa vermelha de vez em quando
+			vec2 q = p / vec2(0.2, 0.1);
+			q.x += 0.5 * mod(floor(q.y), 2.0);
+			vec2 g = fract(q);
+			float d = min(min(g.x, 1.0 - g.x) * 0.2, min(g.y, 1.0 - g.y) * 0.1);
+			joint = 1.0 - smoothstep(0.004, 0.004 + fw * 0.8, d);
+			float tone = hash12(floor(q));
+			float red = step(0.5, fract(floor(p.y / 4.0) * 0.37 + pick * 3.0)) * step(abs(fract(p.y / 4.0) - 0.5), 0.12);
+			piece = mix(vec3(0.5, 0.49, 0.47), vec3(0.55, 0.32, 0.26), red) * (0.88 + 0.2 * tone);
+			avg = mix(vec3(0.46, 0.45, 0.43), piece, 0.5);
+		} else if (pick < 0.75) { // paralelepípedo de granito
+			vec2 q = p / vec2(0.22, 0.14);
+			q.x += hash12(vec2(floor(q.y), qd.x)) ;
+			vec2 g = fract(q);
+			float d = min(min(g.x, 1.0 - g.x) * 0.22, min(g.y, 1.0 - g.y) * 0.14);
+			joint = 1.0 - smoothstep(0.01, 0.01 + fw * 0.8, d);
+			float tone = hash12(floor(q) + 4.0);
+			piece = mix(vec3(0.44, 0.43, 0.42), vec3(0.58, 0.55, 0.52), tone) * (0.9 + 0.15 * fine);
+			avg = vec3(0.42, 0.41, 0.39);
+		} else { // pedra portuguesa em ondas
+			float wave = sin(p.x * 0.45 + sin(p.y * 0.38) * 2.2 + qd.y);
+			vec2 q = p / 0.07;
+			vec2 g = fract(q);
+			float d = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)) * 0.07;
+			joint = 1.0 - smoothstep(0.004, 0.004 + fw * 0.8, d);
+			piece = mix(vec3(0.13, 0.13, 0.13), vec3(0.8, 0.78, 0.73), smoothstep(-0.05, 0.05, wave)) * (0.85 + 0.25 * hash12(floor(q)));
+			avg = mix(vec3(0.13), vec3(0.8, 0.78, 0.73), smoothstep(-0.05, 0.05, wave)) * 0.92;
+		}
+		// longe, a junta some numa média (sem serrilhado)
+		float far = smoothstep(pick < 0.3 ? 0.05 : 0.012, pick < 0.3 ? 0.25 : 0.05, fw);
+		joint = mix(joint, 0.0, far);
+		piece = mix(piece, avg, far * 0.7);
+		c = mix(piece, vec3(0.24, 0.23, 0.21), joint * 0.75);
+		// mato na junta e sujeira escorrida
+		float weed = smoothstep(0.7, 0.85, fbm(p * 0.6 + 7.0)) * joint;
+		c = mix(c, vec3(0.3, 0.38, 0.16), weed * 0.8);
+		float dirt = smoothstep(0.55, 0.85, fbm(p * 0.12));
+		c = mix(c, c * vec3(0.72, 0.68, 0.6), dirt * 0.5);
+		float gum = step(0.993, hash12(floor(p * 3.0))) * (1.0 - far);
+		c = mix(c, vec3(0.2, 0.2, 0.2), gum * 0.5);
+		h = (1.0 - joint) * 0.8 + fine * 0.2;
+		rough = 0.82;
+		// canteiro de grama com meio-fio de concreto em parte das quadras
+		vec2 bc = floor(p / 18.0);
+		if (hash12(bc + 3.3) < 0.14) {
+			vec2 lp = fract(p / 18.0) * 18.0;
+			vec2 sz = vec2(4.0 + 8.0 * hash12(bc + 1.1), 3.0 + 6.0 * hash12(bc + 2.2));
+			vec2 dd = abs(lp - 9.0) - sz * 0.5;
+			float inside = step(max(dd.x, dd.y), 0.0);
+			float rim = step(max(dd.x, dd.y), 0.0) * step(-0.18, max(dd.x, dd.y));
+			float gr;
+			vec4 g = g_grass(p, fw, vec3(0.30, 0.46, 0.17), vec3(0.42, 0.52, 0.22), 0.2, 0.7, gr);
+			c = mix(c, g.rgb, inside * (1.0 - rim));
+			c = mix(c, vec3(0.66, 0.65, 0.61) * (0.9 + 0.1 * fine), rim);
+			h = mix(h, g.a, inside * (1.0 - rim));
+		}
 	} else if (b == 104) { // pátio industrial e de porto: concreto gasto, cascalho, mancha de óleo
 		vec3 conc = mix(vec3(0.57, 0.56, 0.53), vec3(0.47, 0.46, 0.44), mid);
 		float gravel = smoothstep(0.55, 0.7, fbm(p * 0.07 + 11.0));

@@ -292,6 +292,21 @@ void fragment() {
 				emit += lamp * lit * cv_night * 1.6 * (1.0 - frame);
 				h = 1.0 - frame;
 			}
+			// ar-condicionado de janela ao lado de parte das janelas (prédio e sobrado)
+			if ((st == 0 || st == 12) && !is_ground && inb > 0.5) {
+				float acx0 = bw * 0.5 + ww * 0.5 + 0.12;
+				float ac = box2(vec2(bu, fv), vec2(acx0, sill + 0.05), vec2(acx0 + 0.72, sill + 0.5)) * step(hash12(vec2(bi * 3.1 + seed * 17.0, fi * 1.7)), 0.22);
+				if (ac > 0.5) {
+					float grill = step(0.5, fract((bu - acx0) / 0.05));
+					col = vec3(0.86, 0.84, 0.78) * (0.85 + 0.1 * grill) * (0.9 + 0.1 * fine);
+					rough = 0.6;
+					h = grill;
+					win = 0.0;
+				}
+				// mancha de água escorrida embaixo do aparelho
+				float drip_ac = box2(vec2(bu, fv), vec2(acx0 + 0.3, sill - 1.6), vec2(acx0 + 0.42, sill + 0.05)) * step(hash12(vec2(bi * 3.1 + seed * 17.0, fi * 1.7)), 0.22);
+				col *= 1.0 - drip_ac * 0.15 * smoothstep(sill - 1.6, sill, fv);
+			}
 			if (door > 0.5) {
 				vec3 dc = mix(vec3(0.38, 0.25, 0.16), vec3(0.3, 0.32, 0.34), step(0.5, seed));
 				col = dc * (0.85 + 0.2 * fine);
@@ -313,10 +328,44 @@ void fragment() {
 		float bars = step(0.5, fract(u / 0.14));
 		col = mix(col, vec3(0.18, 0.18, 0.19), gate * bars);
 	}
+	// idade do quarteirão (uns 220 m): bairro novo e limpo ou antigo, com tinta gasta, barrado,
+	// umidade subindo da base e pichação no térreo
+	float age = hash12(floor(wpos.xz / 220.0) + 0.5);
+	if (wall && (st == 0 || st == 12 || st == 11 || st == 14) && L >= 2.0) {
+		// barrado pintado (comum em casa e muro): faixa de baixo em cor mais escura
+		if ((st == 0 || st == 14) && hash12(vec2(seed * 7.0, 2.0)) < 0.45) {
+			float bh = 0.9 + 0.3 * hash12(vec2(seed, 4.0));
+			vec3 bc = mix(base * 0.62, vec3(0.42, 0.36, 0.3), step(0.6, hash12(vec2(seed, 5.0))));
+			col = mix(col, bc * (0.9 + 0.12 * fine), step(v, bh) * (1.0 - step(v, 0.0)));
+			col = mix(col, col * 0.85, step(abs(v - bh), 0.03));
+		}
+		// tinta descascando (mostra o reboco cinza)
+		float peel = smoothstep(0.72, 0.76, vnoise(vec2(u, v) * 1.3 + seed * 23.0)) * smoothstep(0.45, 0.9, age);
+		col = mix(col, vec3(0.6, 0.58, 0.54) * (0.85 + 0.2 * fine), peel * 0.8);
+		// umidade subindo do chão, em onda
+		float damp = 1.0 - smoothstep(0.0, 0.25, v - (0.35 + 0.5 * vnoise(vec2(u * 0.7, seed * 9.0))) * age);
+		col *= 1.0 - damp * 0.22 * age;
+		// pichação no térreo dos quarteirões mais velhos
+		if (age > 0.62 && v > 0.5 && v < 2.4) {
+			float zone = step(0.55, vnoise(vec2(u * 0.25, seed * 31.0)));
+			vec2 gq = vec2(u / 0.55, (v - 0.5) / 0.9);
+			vec2 gi = floor(gq);
+			vec2 gf = fract(gq);
+			float k = hash12(gi + seed * 3.0);
+			// traços retos e angulosos de cada letra
+			float s1 = abs(gf.x - (0.2 + 0.6 * k)) ;
+			float s2 = abs(gf.y - gf.x * (k > 0.5 ? 1.0 : -1.0) - (k > 0.5 ? 0.0 : 1.0));
+			float s3 = abs(gf.y - 0.15 - 0.7 * fract(k * 7.0));
+			float stroke = min(min(s1, s2 * 0.7), s3 * (fract(k * 13.0) > 0.5 ? 1.0 : 9.0));
+			float tag = (1.0 - smoothstep(0.04, 0.07, stroke)) * zone * step(gi.y, 0.5) * step(0.25, k);
+			vec3 ink = fract(k * 5.0) > 0.8 ? vec3(0.55, 0.12, 0.1) : vec3(0.06, 0.06, 0.07);
+			col = mix(col, ink, tag * 0.85);
+		}
+	}
 	// sujeira de chão e escorridos
 	if (wall && st != 2 && st != 15) {
 		float grime = (1.0 - smoothstep(0.0, 0.7, v)) * 0.25;
-		float streak = smoothstep(0.55, 0.85, vnoise(vec2(u * 1.5, v * 0.12) + seed * 17.0)) * 0.18;
+		float streak = smoothstep(0.55, 0.85, vnoise(vec2(u * 1.5, v * 0.12) + seed * 17.0)) * (0.08 + 0.18 * age);
 		col *= 1.0 - grime - streak * (1.0 - step(0.5, float(st == 4 || st == 10)));
 	}
 	rough = mix(rough, rough * 0.4, cv_wet * 0.6);
