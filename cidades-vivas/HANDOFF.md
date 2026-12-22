@@ -1978,12 +1978,14 @@ que faltava. Trinca, óleo, remendo, tampa e sarjeta já existiam aqui em `road_
   tátil nas avenidas); sonorizador na pista dupla em `road.gdshader`.
 - `facade.gdshader`: `peel` (tinta descascando), `tag` (pichação), `condenser` (ar-condicionado),
   pela idade do quarteirão (`age`).
-- `natureza_test` e `revestimentos_test` com pontos do mapa do recorte (só passam com a PR 255 dentro).
+- `natureza_test` acompanha o mapa do recorte e passa na `main` de 22/12; `check` também.
+- `revestimentos_test` ainda falha: a PR 255 mudou as ruas de novo e os pontos fixos saíram da calçada.
 
-Próximos passos: 1) a tinta descasca demais nos quarteirões velhos (`edge` em `peel`; ver
+Próximos passos: 0) em `revestimentos_test`, procurar sozinho um ponto de calçada para cada padrão, em
+vez de coordenada fixa; 1) a tinta descasca demais nos quarteirões velhos (`edge` em `peel`; ver
 `a:100:-2150:10:45:15:p` e `b:700:-1500:10:200:15:p`); 2) a pichação e o sonorizador ainda não foram
-vistos em foto; 3) rodar `check`, `natureza_test`, `revestimentos_test`, `detalhes_test` e
-`fachadas_test` depois dos shaders novos; 4) fotos de antes e depois e PR nova para a `main`.
+vistos em foto; 3) rodar `detalhes_test` e
+`fachadas_test`; 4) fotos de antes e depois e PR nova para a `main`.
 Para o fio do mapa: um pedaço do chão fura o asfalto da avenida perto de (380, -1900); já era assim
 antes destes shaders.
 ## Movimentos gravados · branch `claude/project-thread-da4yyy`
