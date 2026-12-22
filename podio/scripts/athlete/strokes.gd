@@ -77,3 +77,50 @@ static func place(node: Node3D, r: Dictionary, roll := 0.0) -> void:
 		x = Vector3(1, 0, 0)
 		x = (x - c * x.dot(c)).normalized()
 	node.transform = Transform3D(Basis(x, c.cross(x), c) * Basis(Vector3(0, 0, 1), roll), hl - c * 0.06)
+
+
+# ------------------------------------------------------------------ uma mão (raquetes)
+
+## Quadros com "rk" (direção da raquete) e "rf" (para onde a palma aponta). Contato em t = 0.35.
+const LEGS := {"fl": Vector3(0.24, 0.085, 0.10), "fr": Vector3(-0.24, 0.085, -0.06), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.3, 0, 1)}
+const FOREHAND := [
+	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(18, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.10, 1.04, 0.38), "hr": Vector3(-0.12, 1.02, 0.36), "rk": Vector3(0.25, 0.8, 0.5), "rf": Vector3(1, 0, 0), "fl": Vector3(0.24, 0.085, 0.06), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.3, 0, 1)}],
+	[0.18, {"hip": Vector3(-0.04, 0.82, -0.02), "rot": Vector3(0, -30, 0), "spine": Vector3(12, -34, 0), "head": Vector3(0, 52, 0), "hl": Vector3(-0.10, 1.16, 0.40), "hr": Vector3(-0.60, 1.12, -0.26), "rk": Vector3(-0.35, 0.75, -0.6), "rf": Vector3(-0.75, 0.0, 0.6), "fl": Vector3(0.14, 0.085, 0.26), "fr": Vector3(-0.26, 0.085, -0.10), "flf": Vector3(-0.2, 0, 1), "frf": Vector3(-0.8, 0, 0.6)}],
+	[0.35, {"hip": Vector3(0.0, 0.84, 0.06), "rot": Vector3(0, 0, 0), "spine": Vector3(14, 4, 0), "head": Vector3(6, 0, 0), "hl": Vector3(0.30, 1.14, 0.22), "hr": Vector3(-0.50, 0.98, 0.44), "rk": Vector3(-1, 0.10, 0.12), "rf": Vector3(0, 0.05, 1), "fl": Vector3(0.14, 0.085, 0.28), "fr": Vector3(-0.24, 0.11, -0.10), "flf": Vector3(0, 0, 1), "frf": Vector3(-0.3, -0.3, 1)}],
+	[0.52, {"hip": Vector3(0.02, 0.87, 0.10), "rot": Vector3(0, 22, 0), "spine": Vector3(8, 28, 0), "head": Vector3(4, -34, 0), "hl": Vector3(0.34, 1.20, 0.12), "hr": Vector3(0.20, 1.46, 0.36), "rk": Vector3(0.6, 0.5, -0.5), "rf": Vector3(0.6, -0.5, 0.4), "fl": Vector3(0.14, 0.085, 0.28), "fr": Vector3(-0.18, 0.14, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.5, 1)}],
+	[0.85, {"hip": Vector3(0, 0.85, 0.04), "spine": Vector3(16, 0, 0), "head": Vector3(-6, 0, 0), "hl": Vector3(0.10, 1.06, 0.38), "hr": Vector3(-0.10, 1.04, 0.36), "rk": Vector3(0.25, 0.8, 0.5), "rf": Vector3(1, 0, 0), "fl": Vector3(0.24, 0.085, 0.06), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.3, 0, 1)}],
+]
+const BACKHAND := [
+	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(18, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.10, 1.04, 0.38), "hr": Vector3(-0.12, 1.02, 0.36), "rk": Vector3(0.25, 0.8, 0.5), "rf": Vector3(1, 0, 0), "fl": Vector3(0.24, 0.085, 0.06), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.3, 0, 1)}],
+	[0.18, {"hip": Vector3(0.04, 0.82, -0.02), "rot": Vector3(0, 34, 0), "spine": Vector3(14, 36, 0), "head": Vector3(0, -58, 0), "hl": Vector3(0.52, 1.10, -0.12), "hr": Vector3(0.44, 1.04, -0.02), "rk": Vector3(0.35, 0.7, -0.6), "rf": Vector3(0.6, 0.0, -0.8), "fl": Vector3(0.26, 0.085, -0.08), "fr": Vector3(-0.08, 0.085, 0.28), "flf": Vector3(0.8, 0, 0.6), "frf": Vector3(0.4, 0, 1)}],
+	[0.35, {"hip": Vector3(0.0, 0.84, 0.06), "rot": Vector3(0, 16, 0), "spine": Vector3(14, 6, 0), "head": Vector3(6, -10, 0), "hl": Vector3(0.40, 1.02, -0.12), "hr": Vector3(0.34, 0.98, 0.48), "rk": Vector3(1, 0.10, 0.18), "rf": Vector3(0, 0.0, -1), "fl": Vector3(0.24, 0.10, -0.08), "fr": Vector3(-0.08, 0.085, 0.30), "flf": Vector3(0.7, 0, 1), "frf": Vector3(0.2, 0, 1)}],
+	[0.52, {"hip": Vector3(-0.02, 0.87, 0.10), "rot": Vector3(0, -6, 0), "spine": Vector3(8, -22, 0), "head": Vector3(4, 14, 0), "hl": Vector3(0.36, 1.02, -0.20), "hr": Vector3(-0.44, 1.42, 0.36), "rk": Vector3(-0.6, 0.75, 0.0), "rf": Vector3(-0.5, -0.3, -0.6), "fl": Vector3(0.22, 0.13, 0.0), "fr": Vector3(-0.08, 0.085, 0.30), "flf": Vector3(0.4, -0.4, 1), "frf": Vector3(0, 0, 1)}],
+	[0.85, {"hip": Vector3(0, 0.85, 0.04), "spine": Vector3(16, 0, 0), "head": Vector3(-6, 0, 0), "hl": Vector3(0.10, 1.06, 0.38), "hr": Vector3(-0.10, 1.04, 0.36), "rk": Vector3(0.25, 0.8, 0.5), "rf": Vector3(1, 0, 0), "fl": Vector3(0.24, 0.085, 0.06), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.3, 0, 1)}],
+]
+const SMASH := [
+	[0.0, {"hip": Vector3(0, 0.90, 0), "spine": Vector3(8, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.12, 1.08, 0.40), "hr": Vector3(-0.12, 1.06, 0.36), "rk": Vector3(0.1, 0.8, 0.5), "rf": Vector3(1, 0, 0), "fl": Vector3(0.12, 0.085, 0.22), "fr": Vector3(-0.18, 0.085, -0.18), "flf": Vector3(-0.3, 0, 1), "frf": Vector3(-0.8, 0, 0.6)}],
+	[0.20, {"hip": Vector3(-0.02, 0.84, -0.04), "rot": Vector3(0, -34, 0), "spine": Vector3(-14, -24, 4), "head": Vector3(-14, 40, 0), "hl": Vector3(0.14, 1.90, 0.30), "hr": Vector3(-0.46, 1.52, -0.26), "hrp": Vector3(-1, 0.3, -0.4), "rk": Vector3(0.1, -0.35, -0.9), "rf": Vector3(-0.5, 0.6, 0.3), "fl": Vector3(0.12, 0.085, 0.24), "fr": Vector3(-0.20, 0.085, -0.20), "flf": Vector3(-0.3, 0, 1), "frf": Vector3(-0.8, 0, 0.6)}],
+	[0.35, {"hip": Vector3(0.02, 0.98, 0.06), "rot": Vector3(0, 0, 0), "spine": Vector3(-4, 6, 8), "head": Vector3(-16, 0, 0), "hl": Vector3(0.28, 1.20, 0.26), "hr": Vector3(-0.18, 2.02, 0.20), "hrp": Vector3(-1, 0.2, 0.2), "rk": Vector3(0.08, 1.0, 0.12), "rf": Vector3(0.0, -0.15, 1), "fl": Vector3(0.12, 0.14, 0.26), "fr": Vector3(-0.16, 0.18, -0.16), "flf": Vector3(0, -0.6, 1), "frf": Vector3(-0.2, -0.7, 1)}],
+	[0.55, {"hip": Vector3(0.02, 0.86, 0.16), "rot": Vector3(0, 26, 0), "spine": Vector3(34, 18, 0), "head": Vector3(-8, -20, 0), "hl": Vector3(0.26, 1.02, 0.30), "hr": Vector3(0.26, 0.82, 0.52), "rk": Vector3(0.45, -0.6, 0.4), "rf": Vector3(0.5, -0.5, -0.5), "fl": Vector3(0.12, 0.085, 0.36), "fr": Vector3(-0.14, 0.18, -0.10), "flf": Vector3(0, 0, 1), "frf": Vector3(-0.1, -0.7, 1)}],
+	[0.95, {"hip": Vector3(0, 0.86, 0.06), "spine": Vector3(16, 0, 0), "head": Vector3(-6, 0, 0), "hl": Vector3(0.10, 1.06, 0.38), "hr": Vector3(-0.10, 1.04, 0.36), "rk": Vector3(0.25, 0.8, 0.5), "rf": Vector3(1, 0, 0), "fl": Vector3(0.24, 0.085, 0.10), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.3, 0, 1)}],
+]
+
+
+## Golpe de uma mão no tempo t. contact (opcional): ponto do atleta onde a raquete encontra a bola;
+## L é a distância da palma ao centro da raquete.
+static func one(a: Athlete, keys: Array, t: float, contact: Variant = null, L := 0.5) -> Dictionary:
+	var r := Athlete.sample_keys(keys, t).duplicate()
+	var k := a.hip_h / 0.95
+	for n: String in ["hip", "hl", "hr", "fl", "fr"]:
+		if r.has(n):
+			r[n] = (r[n] as Vector3) * k
+	var c := (r["rk"] as Vector3).normalized()
+	if contact != null:
+		var w := 1.0 - smoothstep(0.0, 0.17, absf(t - 0.35))
+		var want: Vector3 = (contact as Vector3) - c * L
+		r["hr"] = (r["hr"] as Vector3).lerp(want, w)
+	var f0: Vector3 = r["rf"]
+	var n := (f0 - c * f0.dot(c)).normalized()
+	r["hrn"] = n
+	r["hrf"] = n.cross(c)
+	return r

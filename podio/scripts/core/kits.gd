@@ -122,7 +122,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		"praia":
 			sp["tenis"] = false
 			sp["folga_baixo"] = 0.8 if not fem else 0.0
-			k.merge({"top_sleeve": -1.0, "top_hem": -0.12 if not fem else 0.5, "top_pattern": pat, "bot_leg": 0.3 if not fem else 0.16, "bot_waist": 0.3, "bot_col": c if c.get_luminance() < 0.8 else a, "number": number(p["num"] % 2 + 1, 3), "code": code("", 0)}, true)
+			k.merge({"top_sleeve": -1.0, "top_hem": -0.12 if not fem else -0.04, "top_pattern": pat, "bot_leg": 0.3 if not fem else 0.22, "bot_waist": 0.3, "bot_col": c if c.get_luminance() < 0.8 else a, "number": number(p["num"] % 2 + 1, 3), "code": code("", 0)}, true)
 		"raquete":
 			sp.merge({"folga_cima": 0.8, "folga_baixo": 1.0 if not fem else 0.2}, true)
 			k.merge({"top_sleeve": 0.34, "top_hem": -0.12, "top_pattern": pat, "bot_leg": 0.38 if not fem else 0.2, "bot_waist": 0.3, "bot_col": c if c.get_luminance() < 0.85 else a.darkened(0.3), "sock": 0.25, "code": code(cod, 2)}, true)

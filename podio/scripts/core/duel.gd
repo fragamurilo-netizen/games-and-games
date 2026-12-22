@@ -74,7 +74,7 @@ func _play() -> void:
 
 func _open() -> void:
 	pts = [0, 0]
-	hud.say(NAMES[stage], "%s x %s" % [name_of(P()), name_of(foe_p())], Hud.GOLD, 2.4)
+	hud.say(NAMES[stage], "%s x %s" % [name_of(P()), name_of(foe_p())], Hud.GOLD, 1.7)
 	live = true
 	_match()
 
