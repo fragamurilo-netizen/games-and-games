@@ -971,7 +971,7 @@ func ajustes() -> Dictionary:
 			if j.em_jogo:
 				j.se.eu.assist = Perfil.d["assistencia"]),
 		e("Adversários", ["Amadores", "Profissionais", "Lendas"], Perfil.d["dificuldade"], func(i: int) -> void: Perfil.d["dificuldade"] = i),
-		sn.call("Machucados e prancha que quebra", "dano"), sn.call("Câmera lenta nos aéreos", "lenta_auto"),
+		sn.call("Machucados e prancha que quebra", "dano"), sn.call("Tubarões", "tubarao"), sn.call("Câmera lenta nos aéreos", "lenta_auto"),
 		s("Som"), vol.call("Volume geral", "vol_geral"), vol.call("Mar e efeitos", "vol_mar"), vol.call("Música", "vol_musica"),
 		s("Imagem"),
 		e("Qualidade", ["Leve", "Média", "Alta", "Máxima"], Perfil.d["qualidade"], func(i: int) -> void:

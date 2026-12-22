@@ -51,6 +51,8 @@ func _ready() -> void:
 				cam.fov = 45; cam.position = Vector3(xb + l * 22, 1.6, alvo.zc + 10); cam.look_at(Vector3(xb, H * 0.35, alvo.zc))
 			"impacto":
 				cam.fov = 26; cam.position = Vector3(xb + l * 14, 2.6, alvo.zc + 14); cam.look_at(Vector3(xb - l * 8, H * 0.45, alvo.zc + 2))
+			"cartao":
+				cam.fov = 50; cam.position = Vector3(xb + l * (9.0 + H * 4.2), 1.0 + H * 0.55, alvo.zc + 3 + H * 1.4); cam.look_at(Vector3(xb - l * 6, H * 0.62, alvo.zc + 4 + H * 1.6))
 			"frente":
 				cam.fov = 40; cam.position = Vector3(xb + l * 8, 2.2, alvo.zc + 24); cam.look_at(Vector3(xb + l * 4, H * 0.3, alvo.zc))
 			"espuma":

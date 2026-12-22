@@ -3,7 +3,7 @@ extends Node
 
 const ARQ := "user://swellborn.json"
 const PADRAO := {
-	"versao": 1, "assistencia": 0.6, "dificuldade": 1, "dano": true, "lenta_auto": true, "camera": 0, "ondas": 0, "vibra": true, "sensibilidade": 1.0, "inverte_y": false,
+	"versao": 1, "assistencia": 0.6, "dificuldade": 1, "dano": true, "tubarao": true, "lenta_auto": true, "camera": 0, "ondas": 0, "vibra": true, "sensibilidade": 1.0, "inverte_y": false,
 	"vol_geral": 0.9, "vol_mar": 0.9, "vol_musica": 0.6, "vol_voz": 0.8, "qualidade": 2, "escala": 1.0, "tela_cheia": true, "vsync": true,
 	"dinheiro": 3000, "surfista": "medina", "criados": [], "pranchas": [], "prancha": -1, "recordes": {}, "desafios": {}, "titulos": [], "temporada": {}, "pico": "pipeline", "tutorial": false,
 }

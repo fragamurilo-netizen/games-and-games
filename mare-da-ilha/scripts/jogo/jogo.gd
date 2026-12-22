@@ -154,6 +154,10 @@ func _pedido(q: String) -> void:
 			_foto()
 		"usa":
 			_usar()
+		"soco":
+			Perfil.d["socos"] = int(Perfil.d.get("socos", 0)) + 1
+			Perfil.ganhar(1500)
+			som.interface("conquista")
 
 
 func pausar() -> void:

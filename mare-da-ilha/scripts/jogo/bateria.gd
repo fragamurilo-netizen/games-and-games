@@ -11,6 +11,7 @@ var ordem: Array[int] = []    # prioridade: o primeiro escolhe a onda
 var tempo := 420.0
 var total := 420.0
 var ativa := true
+var parada := false            # tubarão ou resgate: o relógio espera
 var max_ondas := 10
 var _na_onda := {}
 
@@ -55,7 +56,7 @@ func _evento(i: int, n: String) -> void:
 
 ## Alguém com preferência já vai nesta onda?
 func pode(i: int, o: Mar.Onda) -> bool:
-	if not ativa:
+	if not ativa or parada:
 		return false
 	for k: int in _na_onda:
 		if k != i and _na_onda[k] == o.id:
@@ -109,7 +110,7 @@ func precisa(i: int) -> float:
 func passo(dt: float) -> void:
 	for p: Dictionary in gente:
 		(p["juiz"] as Juiz).passo(dt)
-	if not ativa:
+	if not ativa or parada:
 		return
 	tempo -= dt
 	if tempo <= 0.0:

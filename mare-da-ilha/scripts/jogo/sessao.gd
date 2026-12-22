@@ -34,6 +34,7 @@ var _dic := []
 var _pausado := false
 var _acel := false
 var som: Som = null
+var tubarao: Tubarao = null
 var cam_externa := Callable()       # provador do menu
 var ultima := {}
 var rng := RandomNumberGenerator.new()
@@ -82,6 +83,8 @@ func montar(c: Dictionary, conta := Callable()) -> void:
 		ctrl = Controle.new()
 		ctrl.s = eu
 		ctrl.cam = cam
+		if float(pico.get("tubarao", 0.0)) > 0.0 and bool(Perfil.d.get("tubarao", true)):
+			_poe_tubarao(pico)
 	_camada = CanvasLayer.new()
 	add_child(_camada)
 	hud = Hud.new()
@@ -150,11 +153,29 @@ func _entra(f: Dictionary, pr: Dictionary, cor: String, jogador: bool, linha := 
 	elif jogador:
 		juiz = Juiz.new()
 		juiz.ligar(s)
+	elif not jogador:
+		(pilotos[i] as Piloto).pode_ir = func(o: Mar.Onda) -> bool: return _onda_livre(i, o)
 	s.evento.connect(func(n: String, d: Dictionary) -> void: _evento(i, n, d))
 	s.por(_lugar(i), Vector3(0, 0, -1), Surfista.SENTADO)
 	if jogador and cfg.get("comeca", "") == "praia":
 		var x := float(mar.lado) * 12.0
 		s.por(Vector3(x, 0, mar.praia_z(x) + 14.0), Vector3(0, 0, -1), Surfista.TERRA)
+
+
+## Etiqueta do pico fora de bateria: um surfista por onda, e o jogador passa na frente se remar nela.
+func _onda_livre(i: int, o: Mar.Onda) -> bool:
+	for k in atletas.size():
+		if k == i:
+			continue
+		var s := atletas[k].s
+		if s.onda == o and s.estado in [Surfista.SUBINDO, Surfista.SURFANDO, Surfista.VOANDO]:
+			return false
+		if pilotos[k] != null:
+			if (pilotos[k] as Piloto).alvo == o:
+				return false
+		elif s.estado == Surfista.REMANDO and s.frente.z > 0.3 and s.cmd.remar > 0.3 and s.pos.z - o.zc > -3.0 and s.pos.z - o.zc < 26.0:
+			return false
+	return true
 
 
 func _lugar(i: int) -> Vector3:
@@ -211,6 +232,8 @@ func _process(d: float) -> void:
 	else:
 		cam.passo(real if _lento < 0.9 else d)
 	_ar(d)
+	if tubarao != null and rep.is_empty():
+		tubarao.passo(d)
 	if demo and not cam_externa.is_valid():
 		_demo()
 	if som != null:
@@ -310,6 +333,75 @@ func _evento(i: int, n: String, d: Dictionary) -> void:
 		som.evento(i, n, d)
 
 
+# ------------------------------------------------------------------ tubarão
+
+func _poe_tubarao(pico: Dictionary) -> void:
+	tubarao = Tubarao.new()
+	mundo.add_child(tubarao)
+	tubarao.alvo = eu
+	tubarao.montar(mar, pico)
+	tubarao.apareceu.connect(func() -> void:
+		hud.avisar("Tubarão na água. Pare de remar ou saia numa onda")
+		if bateria != null and bateria.ativa:
+			bateria.parada = true
+		_toca("sirene")
+		_toca("tubarao"))
+	tubarao.investiu.connect(func() -> void:
+		hud.avisar("Ele vem vindo")
+		_toca("tubarao")
+		Controle.vibrar(0.6, 0.2, 0.8))
+	tubarao.levou_soco.connect(func() -> void:
+		hud.avisar("Soco no focinho. Ele foi embora")
+		_toca("impacto")
+		cam.tremer(0.6)
+		Controle.vibrar(0.8, 1.0, 0.3)
+		mar_calmo()
+		pediu.emit("soco"))
+	tubarao.foi_embora.connect(func() -> void:
+		hud.avisar("O tubarão foi embora")
+		mar_calmo())
+	tubarao.mordeu.connect(_mordida)
+
+
+func _toca(n: String) -> void:
+	if som != null:
+		som.toca(n)
+
+
+## Mar liberado: a bateria volta a contar.
+func mar_calmo() -> void:
+	if bateria != null and bateria.parada:
+		bateria.parada = false
+		hud.legenda("Mar liberado. A bateria continua")
+
+
+func _mordida() -> void:
+	var perna := "perna_e" if rng.randf() < 0.5 else "perna_d"
+	eu.dano.sofrer(perna, 0.45)
+	eu.dano.sangrando = 1.0 if eu.dano.ligado else 0.0
+	eu.cair("tubarao")
+	if eu.dano.ligado:
+		eu.dano.prancha = maxf(eu.dano.prancha - 0.5, 0.0)
+	cam.tremer(1.0)
+	Controle.vibrar(1.0, 1.0, 0.9)
+	_toca("impacto")
+	_toca("estala")
+	hud.avisar("Mordida: %s" % Dano.NOME[perna])
+	get_tree().create_timer(3.4).timeout.connect(func() -> void:
+		if eu == null:
+			return
+		_volta.erase(meu_i)
+		if bateria != null:
+			_leva(meu_i)
+		else:
+			hud.cortina(func() -> void:
+				var x := float(mar.lado) * -14.0
+				eu.por(Vector3(x, 0, mar.praia_z(x) + 9.0), Vector3(0, 0, 1), Surfista.TERRA)
+				cam.cortar())
+		hud.legenda("O resgate tirou você da água. Trate o corte no quiosque" if bateria == null else "O resgate devolveu você ao pico")
+		mar_calmo())
+
+
 func _comemora(i: int, atraso := 0.0) -> void:
 	var q := int((atletas[i].ficha.get("estilo", {}) as Dictionary).get("comemora", 1))
 	if q > 0:
@@ -401,6 +493,8 @@ func dicas() -> Array:
 	if eu == null:
 		return []
 	var s := eu
+	if tubarao != null and tubarao.estado == Tubarao.INVESTE:
+		return [["usa", "Soco no focinho", tubarao.dist < 5.2]]
 	match s.estado:
 		Surfista.TERRA:
 			var l := perto_de()
@@ -459,7 +553,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("festa"):
 		festejar(1 + rng.randi() % 6)
 	elif e.is_action_pressed("usa"):
-		if eu.estado == Surfista.SENTADO:
+		if tubarao != null and tubarao.estado == Tubarao.INVESTE:
+			if not tubarao.soco():
+				hud.legenda("Cedo demais. Espere ele chegar perto")
+		elif eu.estado == Surfista.SENTADO:
 			_acel = true
 		elif eu.estado in [Surfista.REMANDO, Surfista.NADANDO] and absf(eu.pos.z - _lugar(0).z) > 14.0:
 			voltar_ao_pico()

@@ -460,7 +460,7 @@ func _lista(t: Dictionary, W: Vector2, e: float) -> void:
 					Tema.texto(self, Vector2(xr, by), str(it["dir"]), str(it.get("dir_f", "cond_m")), 23, Color(it["dir_cor"] if it.has("dir_cor") and k < 0.5 else cor, cor.a), 1.0)
 				if it.has("estrelas"):
 					for q in 3:
-						_estrela(Vector2(xr - 12 - (2 - q) * 26.0, by - 8.0), 9.0, Color(Tema.SOL if q < int(it["estrelas"]) else Color(cor, 0.22), a), q < int(it["estrelas"]))
+						_estrela(Vector2(xr - 12 - (2 - q) * 26.0, by - 8.0), 9.0, Color(Tema.SOL if q < int(it["estrelas"]) else cor, a if q < int(it["estrelas"]) else 0.20 * a), q < int(it["estrelas"]))
 				_ret.append([r, i, "b"])
 			"t":
 				Tema.texto(self, Vector2(xr, by), str(it["v"]), "cond_b", 25, cor, 1.0)
