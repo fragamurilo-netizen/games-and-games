@@ -5,7 +5,7 @@ extends RefCounted
 const FRONT := {
 	"pec": Vector4(67,138,48,46), "chest": Vector4(0,135,113,50),
 	"clav": Vector4(65,74,45,13), "sternum": Vector4(0,150,27,58),
-	"flank": Vector4(90,288,25,49), "neck": Vector4(34,37,14,19),
+	"flank": Vector4(90,288,25,49), "belly": Vector4(0,300,62,42), "neck": Vector4(34,37,14,19),
 }
 const ARM := {
 	"delt": Vector4(182,129,34,49), "sleeve": Vector4(196,172,41,99),
@@ -30,7 +30,7 @@ static func raster_image(face: Dictionary, plate: int, prize: bool, side: float,
 	var image: Image
 	for pc: Dictionary in RigInk.for_face(face):
 		var zone := String(pc.z)
-		if bust and zone in ["forearm", "flank"]:
+		if bust and zone in ["forearm", "flank", "belly"]:
 			continue
 		var sx := float(pc.get("sx",1.0))
 		var box: Vector4
@@ -67,7 +67,7 @@ static func raster_image(face: Dictionary, plate: int, prize: bool, side: float,
 				box.x -= 12.0
 				box.z *= 0.83
 		elif FRONT.has(zone):
-			if (face.fem and zone in InkStudio.COVERED) or (zone == "flank" and (prize or plate > 1)):
+			if (face.fem and zone in InkStudio.COVERED) or (zone in ["flank", "belly"] and (prize or plate > 1)):
 				continue
 			box = FRONT[zone]
 			if zone == "clav":
@@ -76,7 +76,12 @@ static func raster_image(face: Dictionary, plate: int, prize: bool, side: float,
 					box = Vector4(68,55,31,8)
 			if zone == "flank" and face.fem:
 				box = Vector4(79,346,20,29)
-			if zone == "chest" and pc.m not in ["wings","eagle","pine_wings"]:
+			if zone == "belly":
+				if pc.m in ["script", "blackletter", "roman"]:
+					box.w = 19.0
+				if face.fem:
+					box = Vector4(0,box.y + 38.0,47,box.w * 0.7)
+			if zone == "chest" and pc.m not in InkStudio.TALL:
 				box.w = 23.0
 			if plate == 2 and not prize and zone in ["pec","chest","sternum"]:
 				box.y = minf(box.y,117.0)

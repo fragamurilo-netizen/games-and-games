@@ -267,9 +267,80 @@ static func study(key: String) -> Dictionary:
 				for k: Variant in baked_forced(key):
 					if baked.has(k):
 						out[k] = baked[k]
+				_with_seen(key, out)
 				_merged[key] = out
 			return _merged[key]
+	if not seen(key).is_empty():
+		if not _merged.has(key):
+			var out := study.duplicate()
+			_with_seen(key, out)
+			_merged[key] = out
+		return _merged[key]
 	return study
+
+
+## Aparência conferida na foto de corpo inteiro (data/world/atletas_reais.json, 3.64): corte, barba,
+## cor, tatuagens e corpo. Só escolhas do editor e medidas; as fotos ficam fora do jogo.
+const SEEN := "res://data/world/atletas_reais.json"
+static var _seen: Dictionary = {}
+static var _seen_eth: Dictionary = {}
+static var _seen_loaded := false
+
+
+static func seen(key: String) -> Dictionary:
+	if not _seen_loaded:
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(SEEN)) if FileAccess.file_exists(SEEN) else null
+		if raw is Dictionary and raw.get("atletas") is Dictionary:
+			var all := {}
+			for slug_key: String in raw.atletas:
+				var row: Dictionary = raw.atletas[slug_key]
+				if row.has("eth"):
+					_seen_eth[slug_key] = NameGenerator.ethnicity_index(String(row.eth))
+					row.erase("eth")
+				if not row.is_empty():
+					all[slug_key] = RosterLook._controls(row)
+			_seen = all
+		_seen_loaded = true
+	return _seen.get(key, {})
+
+
+## Origem do atleta (índice da etnia) quando o país sozinho não diz. -1 sem anotação.
+static func seen_origin(f: Fighter) -> int:
+	if f.vida.has("chave_ligas") or f.vida.has("espelho"):
+		return -1
+	var key := slug(f.first, f.last)
+	seen(key)
+	return int(_seen_eth.get(key, -1))
+
+
+## Carreiras de antes da 3.64: quem já estava no mundo recebe a origem, o corpo e as tatuagens
+## conferidos na foto. O visual editado pelo jogador fica como está.
+static func migrate(w: GameWorld) -> void:
+	for f: Fighter in w.fighters.values():
+		if not RealWorld.is_real_fighter(f) or f.look.has("fis"):
+			continue
+		var origin := seen_origin(f)
+		if origin >= 0 and not f.look.has("ed"):
+			f.eth = origin
+		wear_seen(f)
+
+
+static func _with_seen(key: String, out: Dictionary) -> void:
+	out.merge(seen(key), true)
+
+
+## Corpo e tatuagens de verdade na ficha de quem entra no mundo. O físico segue a carreira daqui
+## em diante (treino, idade e categoria mexem nele), por isso vai para a ficha e não só para o desenho.
+static func wear_seen(f: Fighter) -> void:
+	# Homônimo de outra liga não herda o corpo do atleta fotografado.
+	if f.vida.has("chave_ligas") or f.vida.has("espelho"):
+		return
+	var row := seen(slug(f.first, f.last))
+	if row.is_empty() or f.look.has("ed"):
+		return
+	f.look.merge(row, true)
+	# 1 = o físico também veio da foto; 0 = só o que não é corpo (cabelo, barba, grisalho).
+	f.look["fis"] = 1 if row.has("ms") else 0
 
 
 ## Partes do rosto (formato, olhos, nariz...) que o estudo só sorteou, sem análise à mão.
@@ -421,6 +492,11 @@ static func model_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 			out[key] = f.look[key]
 		else:
 			out.erase(key)
+	# O físico da ficha muda com a carreira. Um save de antes da 3.64 ainda tem o sorteado.
+	if int(f.look.get("fis", 0)) == 1 or not study.has("ms"):
+		for key: String in ["ms", "bf"]:
+			if f.look.has(key):
+				out[key] = f.look[key]
 	# O genoma do retrato é mais neutro (um terço do sorteio). No corpo, manter
 	# os eixos já resolvidos da ficha, inclusive o tipo físico e o treino.
 	var body := VisualIdentity.resolve(f.face_seed, f.look)

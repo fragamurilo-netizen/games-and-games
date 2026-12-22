@@ -14,12 +14,11 @@ func setup(w: GameWorld, actor: Fighter, changes: Dictionary, height: float, ang
 	viewport.handle_input_locally = false
 	viewport.msaa_3d = Viewport.MSAA_2X
 	add_child(viewport)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
+	var env := ArenaLight.environment(2, Color("#8FB4E8"), Color("#C8CCD2"))
 	env.background_color = Color("#14181E")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#CEDBEB")
-	env.ambient_light_energy = 0.48
+	env.ambient_light_energy = 0.55
+	env.tonemap_exposure = 1.45
+	env.glow_enabled = false
 	var cam := Camera3D.new()
 	cam.environment = env
 	viewport.add_child(cam)

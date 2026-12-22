@@ -2470,6 +2470,19 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 			f["beard_col"] = base.darkened(0.06).lerp(Color("#D2CFCA"), clampf(g * 1.15, 0.0, 0.92))
 			if f.get("hair") is Color:
 				f["hair"] = base.lerp(Color("#C8C5C0"), g * 0.72)
+		elif f.get("brow_nat") is Color:
+			f["beard_col"] = (f["brow_nat"] as Color).lerp(Color("#D2CFCA"), clampf(g * 1.15, 0.0, 0.92))
+	elif look.has("gris"):
+		# Grisalho visto na foto (3.64), no lugar do sorteado. Depois dos 40 os fios brancos vêm com
+		# a carreira. Quem pinta o cabelo fica com a barba da cor natural, sem o branco de platinado.
+		var g2 := clampf(float(look["gris"]) + maxf(0.0, age - 40.0) * 0.045, 0.0, 0.9)
+		f["gray"] = g2
+		f["headband"] = false
+		var hi2 := int(f.get("hair_i", 0))
+		if f.get("brow_nat") is Color:
+			f["beard_col"] = (f["brow_nat"] as Color).lerp(Color("#D2CFCA"), clampf(g2 * 1.15, 0.0, 0.92))
+		if hi2 not in DYED and hi2 != HC_TIPS and f.get("hair") is Color:
+			f["hair"] = HAIR_COLORS[hi2].lerp(Color("#C8C5C0"), g2 * 0.72)
 	var fx: Variant = look.get("fx")
 	if fx is Dictionary:
 		for k: Variant in fx:
