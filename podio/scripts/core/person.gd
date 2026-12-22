@@ -27,8 +27,23 @@ const LOOKS := {
 	"pa": [["#a87450", "#744a30"], {"asian": 0.4, "african": 0.4, "caucasian": 0.2}, ["#0e0a08", "#1a100c"]],
 	"et": [["#7a5038", "#4a3022"], {"african": 0.75, "caucasian": 0.25}, ["#0e0a08"]],
 }
-const HAIR_M := ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", "curto1", "curto2"]
-const HAIR_F := ["rabo", "tranca2", "coque2", "rabo", "coque2", "tranca2", "tranca2", "chanel"]
+const HAIR_M := ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", "curto1", "curto2", "raspado", "maquina", "maquina", "careca", "rabo"]
+const HAIR_F := ["rabo", "tranca2", "coque2", "rabo", "coque2", "tranca2", "tranca2", "chanel", "chanel2", "franja", "invertido", "tranca", "coque", "curto4", "trancinha"]
+const HAIR_AF_M := ["raspado", "raspado", "maquina", "maquina", "afro", "curto1", "curto1", "careca", "tranca2"]
+const HAIR_AF_F := ["tranca2", "coque2", "afro", "coque2", "tranca2", "trancinha", "maquina", "tranca", "coque"]
+# barba modelada: nome e comprimento em metros (AthleteBody._fur)
+const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005], ["curta", 0.007], ["cheia", 0.011], ["cheia", 0.016],
+	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010]]
+const EYES := {
+	"eu": ["#4a2c18", "#3a2414", "#5e4a2a", "#3e5670", "#34506e", "#4a6249", "#55656f", "#65532f"],
+	"la": ["#3a2414", "#4a2c18", "#2e1c10", "#5e4a2a", "#47562f"], "me": ["#3a2414", "#4a2c18", "#5e4a2a", "#4c5a3e"],
+}
+# genes do rosto e do corpo (data/makehuman.json) e o desvio de cada grupo
+const GENES_FACE := ["nariz_larg", "nariz_comp", "nariz_ponte", "nariz_ponta", "boca_larg", "labios", "labio_sup", "olhos_tam", "olhos_dist", "olhos_incl",
+	"palpebra", "olhos_fundo", "queixo", "queixo_proj", "mandibula", "macas", "bochechas", "orelhas", "orelhas_abertas", "testa", "sobrancelha_osso",
+	"cabeca_larg", "cabeca_comp", "rosto_comp"]
+const GENES_BODY := ["ombros", "quadril", "cintura", "pescoco"]
+const TRACOS := ["calmo", "explosivo", "showman", "timido", "focado", "brincalhao", "frio", "emotivo"]
 
 
 static func country(cod: String) -> Dictionary:
@@ -68,27 +83,68 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	var lk: Array = LOOKS[g]
 	var bt: Array = BODIES[tipo][0 if sexo == "m" else 1]
 	var tone := Color.html(lk[0][0]).lerp(Color.html(lk[0][1]), rng.randf())
+	var afro := g in ["af", "et"]
 	var hair: String = (HAIR_M if sexo == "m" else HAIR_F)[rng.randi() % (HAIR_M if sexo == "m" else HAIR_F).size()]
 	var barba := 0.0
 	if sexo == "m":
-		if g in ["af", "et"]:
+		if afro:
 			hair = ["", "", "afro", "curto1", "curto1"][rng.randi() % 5]
 		elif rng.randf() < 0.06:
 			hair = ""
 		if rng.randf() < 0.45 and not (g in ["as", "se"]):
 			barba = rng.randf_range(0.35, 1.0)
-	elif g in ["af", "et"]:
+	elif afro:
 		hair = ["tranca2", "coque2", "afro", "coque2", "tranca2"][rng.randi() % 5]
 	var forca := 0.42 + float(c["nivel"]) * 0.075 + (0.12 if forte != "" and forte in c["fortes"] else 0.0) + rng.randfn(0.0, 0.07)
-	var genes := {}
 	var hc: Array = lk[2]
+	var num := rng.randi_range(2, 99)
+	var sem := rng.randi()
+	var idade := rng.randi_range(19, 33)
+	var altura := rng.randfn(float(bt[0]), float(bt[1]))
+	var musculo := clampf(rng.randfn(float(bt[2]), 0.05), 0.1, 1.0)
+	var gordura := clampf(rng.randfn(float(bt[3]), 0.05), 0.05, 1.0)
+	var cor := Color.html(str(hc[rng.randi() % hc.size()]))
+	# a aparência tem sorteio próprio: mexer nela não muda a força nem o resultado das provas
+	var ra := RandomNumberGenerator.new()
+	ra.seed = sem
+	var genes := {}
+	for gn: String in GENES_FACE:
+		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.46 if sexo == "m" else 0.40), -1.0, 1.0), 0.01)
+	for gn: String in GENES_BODY:
+		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.28), -0.7, 0.7), 0.01)
+	altura = clampf(altura + ra.randfn(0.0, 0.05), float(bt[0]) - 0.17, float(bt[0]) + 0.18)
+	idade = clampi(idade + int(round(ra.randfn(0.0, 2.6))), 17, 39)
+	var hl: Array = (HAIR_AF_M if afro else HAIR_M) if sexo == "m" else (HAIR_AF_F if afro else HAIR_F)
+	hair = hl[ra.randi() % hl.size()]
+	var estilo := ""
+	var comp := 0.0
+	var dens := 0.0
+	if sexo == "m" and ra.randf() < (0.22 if g in ["as", "se"] else (0.62 if g in ["me", "sa"] else 0.5)):
+		var bd: Array = BEARDS[ra.randi() % BEARDS.size()]
+		estilo = bd[0]
+		comp = float(bd[1]) * ra.randf_range(0.85, 1.2)
+		dens = ra.randf_range(0.7, 1.0)
+	barba = dens
+	cor = cor.lightened(ra.randf_range(0.0, 0.10)).darkened(ra.randf_range(0.0, 0.25))
+	var cor_barba := cor
+	if g == "eu" and ra.randf() < 0.05:
+		cor = Color.html("#a84a22")        # ruivo
+	elif ra.randf() < 0.035:
+		cor = Color.html("#d8c08a")        # descolorido
+	var grisalho := clampf((float(idade) - 31.0) / 16.0, 0.0, 0.4) * ra.randf()
+	cor = cor.lerp(Color(0.62, 0.62, 0.62), grisalho)
+	cor_barba = cor_barba.lerp(Color(0.62, 0.62, 0.62), grisalho * 1.3)
+	var ey: Array = EYES.get(g, ["#3a2414", "#2e1c10", "#4a2c18"])
+	var mao := "E" if ra.randf() < 0.11 else "D"
 	return {
 		"nome": nome, "sobrenome": sobre, "pais": cod, "sexo": sexo, "forca": clampf(forca, 0.3, 1.0), "eu": false,
-		"num": rng.randi_range(2, 99), "semente": rng.randi(),
+		"num": num, "semente": sem, "mao": mao, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo,
 		"spec": {
-			"sexo": sexo, "idade": rng.randi_range(19, 33), "altura": snappedf(rng.randfn(float(bt[0]), float(bt[1])), 0.01),
-			"musculo": clampf(rng.randfn(float(bt[2]), 0.05), 0.1, 1.0), "gordura": clampf(rng.randfn(float(bt[3]), 0.05), 0.05, 1.0),
-			"etnia": lk[1], "pele": "#" + tone.to_html(false), "cabelo": hair, "cabelo_cor": hc[rng.randi() % hc.size()], "barba": barba, "genes": genes,
+			"sexo": sexo, "idade": idade, "altura": snappedf(altura, 0.01),
+			"musculo": musculo, "gordura": gordura,
+			"etnia": lk[1], "pele": "#" + tone.to_html(false), "cabelo": hair, "cabelo_cor": "#" + cor.to_html(false), "barba": barba,
+			"barba_tipo": estilo, "barba_comp": comp, "barba_cor": "#" + cor_barba.to_html(false), "olhos": ey[ra.randi() % ey.size()], "genes": genes,
+			"sobrancelha": snappedf(ra.randf_range(0.0, 1.0), 0.01),
 		},
 	}
 

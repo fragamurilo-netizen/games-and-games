@@ -82,9 +82,11 @@ func _setup() -> void:
 			batons.append(bn)
 			runner(i, 0).hold(1, bn)
 			runner(i, 0).grip[1] = 1.0
+			_marks(runner(i), false)
 		else:
-			_place(ath[i], i, 0.0)
-		_marks(runner(i), false)
+			# antes do chamado, cada um espera em pé atrás da linha, do seu jeito
+			_place(ath[i], i, -0.45)
+			ath[i].play("parado", {"blend": 0.0, "from": rng.randf() * 3.0})
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": "left" if i % 2 == 0 else "right"}, _judge, 3.0)
 	intro_len = 5.0
 	hype_base = 0.3
@@ -208,16 +210,31 @@ func _intro_cam(u: float) -> void:
 func _play() -> void:
 	state = "prontos"
 	set_t = rng.randf_range(1.5, 2.6)
-	hud.say("PRONTOS", "Espere o tiro", Hud.WHITE, 1.3)
 	Sfx.crowd(0.1)
+	if relay:
+		hud.say("PRONTOS", "Espere o tiro", Hud.WHITE, 1.3)
+		for i in people.size():
+			_marks(runner(i), true)
+		return
+	# às suas marcas: desce para o bloco; depois, prontos
+	set_t += 1.3
+	hud.say("ÀS SUAS MARCAS", "", Hud.WHITE, 1.1)
 	for i in people.size():
-		_marks(runner(i), true)
+		_place(ath[i], i, 0.0)
+		ath[i].hip_offset = Vector3(0, 0, -0.45)
+		_marks(ath[i], false)
+	after(1.3, func() -> void:
+		hud.say("PRONTOS", "Espere o tiro", Hud.WHITE, 1.3)
+		for i in people.size():
+			_marks(runner(i), true))
 
 
 func _tick(dt: float) -> void:
 	if state == "prontos":
 		hype = 0.02
 		set_t -= dt
+		for a in ath:
+			a.hip_offset = a.hip_offset.move_toward(Vector3.ZERO, dt * 0.9)
 		if Ctl.hit("a") and set_t > 0.0:
 			false_starts += 1
 			Sfx.play("tiro")
@@ -252,7 +269,7 @@ func _tick(dt: float) -> void:
 func _me(dt: float) -> void:
 	var r: Dictionary = run[me]
 	if float(r["done"]) > 0.0:
-		r["v"] = maxf(2.0, float(r["v"]) - dt * 3.2)
+		r["v"] = maxf(1.5 if float(r["s"]) < dist + 19.0 else 0.0, float(r["v"]) - dt * 3.2)
 		r["s"] += float(r["v"]) * dt
 		return
 	if float(r["pow"]) == 0.0:
@@ -391,7 +408,9 @@ func _hand_over(i: int, leg: int) -> void:
 func _rival(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	if float(r["done"]) > 0.0:
-		r["v"] = maxf(1.6, float(r["v"]) - dt * 3.0)
+		# passa da linha desacelerando, anda um pouco e para: aí cada um reage ao que fez
+		var stop := dist + 16.0 + 2.2 * float((i * 5) % 7)
+		r["v"] = maxf(1.5 if float(r["s"]) < stop else 0.0, float(r["v"]) - dt * 3.0)
 		r["s"] += float(r["v"]) * dt
 		return
 	var tt := gun - float(r["react"])
@@ -427,6 +446,10 @@ func _crossed(i: int) -> void:
 		if float(r["done"]) > 0.0:
 			pos += 1
 	run[i]["place"] = pos
+	var a := runner(i)
+	var n := people.size()
+	var eff := clampf(0.4 + dist / 1000.0, 0.4, 0.9)
+	after(0.35 + 0.1 * float(i % 3), func() -> void: a.celebrate(pos, n, eff))
 	if pos == 1:
 		cheer(1.0)
 		slow = 0.45
@@ -476,8 +499,6 @@ func _animate(i: int, dt: float) -> void:
 	var lean := 34.0 * (1.0 - smoothstep(0.0, 32.0, float(r["s"])))
 	a.layers[1] = Vector3(lean * 0.35 + (16.0 if r.has("dip") and float(r["done"]) < 0.0 else 0.0), 0, 0)
 	a.hip_turn = Quaternion(Vector3.RIGHT, deg_to_rad(lean * 0.65))
-	if float(r["done"]) > 0.0 and int(r.get("place", 9)) == 1 and v < 5.0 and a.overlay == "":
-		a.play_overlay("comemorar_pulo", {"speed": 0.8})
 
 
 func _cams(_dt: float) -> void:
@@ -490,7 +511,7 @@ func _cams(_dt: float) -> void:
 		cam.to(c.origin + f * 5.2 - side * 3.4 + Vector3(0, 1.5, 0), c.origin + Vector3(0, 0.6, 0) + side * 0.8, 40, 2.5)
 		return
 	if float(r["done"]) > 0.0:
-		cam.to(_pos(me, dist + 17.0).origin - side * 3.0 + Vector3(0, 1.9, 0), c.origin + Vector3(0, 1.15, 0), 34, 4.0)
+		cam.to(_pos(me, maxf(dist + 17.0, s + 7.5)).origin - side * 3.0 + Vector3(0, 1.8, 0), c.origin + Vector3(0, 1.15, 0), 34, 4.0)
 		return
 	var u := smoothstep(0.0, 14.0, s)
 	if relay:
@@ -516,7 +537,7 @@ func _end() -> void:
 		if float(run[i]["done"]) < 0.0:
 			var left := dist - float(run[i]["s"])
 			run[i]["done"] = gun + maxf(0.02, left / maxf(6.0, float(run[i]["v"])))
-	finish(_order(), 2.0)
+	finish(_order(), 3.2)
 
 
 func _after(dt: float) -> void:

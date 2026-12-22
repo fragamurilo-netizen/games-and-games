@@ -437,8 +437,8 @@ func _place(i: int, dt: float) -> void:
 			if r.has("bike"):
 				(r["bike"] as Node3D).visible = false
 				(r["hel"] as Node3D).visible = false
-			if float(r["done"]) > 0.0 and int(r.get("place", 9)) == 1 and a.overlay == "" and v < 4.0:
-				a.play_overlay("comemorar_pulo", {"speed": 0.7})
+			if float(r["done"]) > 0.0 and not a.reacting() and v < 4.5:
+				a.celebrate(int(r.get("place", 9)), people.size(), 0.95)
 			a.run_at(v)
 			a.hip_turn = Quaternion(Vector3.FORWARD, clampf(_curv(st, float(r["s"])) * v * v / 9.8, -0.25, 0.25) * -1.0)
 		"bike":

@@ -27,6 +27,7 @@ var slow := 1.0                    # câmera lenta
 var _done_sent := false
 var _timers: Array = []
 var _shk := 0.0
+var _fid := false
 
 
 func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
@@ -135,6 +136,12 @@ func step(dt: float) -> void:
 		Save.write()
 		hud.pop("CÂMERA: " + str(TvCam.MODES[TvCam.mode]).to_upper(), Hud.WHITE)
 	if phase == "intro":
+		if not _fid and pt > 0.05:
+			# quem espera em pé não fica parado igual estátua: cada um tem o seu jeito
+			_fid = true
+			for a in ath:
+				if a.mode == 0 and Athlete.STAND.has(a.clip) and not a.reacting():
+					a.fidget()
 		_intro_cam(clampf(pt / intro_len, 0, 1))
 		if (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):
 			start_play()
@@ -176,6 +183,8 @@ func start_play() -> void:
 	phase = "play"
 	pt = 0.0
 	t = 0.0
+	for a in ath:
+		a.emote_stop()
 	Ctl.poll()
 	_play()
 
@@ -206,6 +215,17 @@ func finish(rows: Array, wait := 2.5) -> void:
 	pt = 0.0
 	slow = 1.0
 	set_meta("espera", wait)
+	# nas provas individuais, quem está em pé ou andando reage ao próprio resultado
+	if ath.size() == people.size():
+		for k in rows.size():
+			var i := people.find(rows[k]["p"])
+			if i >= 0 and not ath[i].reacting() and ath[i].can_react():
+				ath[i].celebrate(k + 1, rows.size(), effort())
+
+
+## Cansaço que a prova deixa (0 tiro curto .. 1 prova de fundo): dita a respiração e as reações do fim.
+func effort() -> float:
+	return float({"fundo": 0.95, "nado": 0.7, "luta": 0.7, "equipe": 0.6, "forca": 0.5, "veloz": 0.45}.get(str(ev.get("corpo", "")), 0.4))
 
 
 func _after(_dt: float) -> void:

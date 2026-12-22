@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 #include "athlete.gdshaderinc"
 #include "athlete_light.gdshaderinc"
+uniform vec3 beard_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform float shod = 0.0;           // com tênis, o pé não precisa ser desenhado
 uniform sampler2D poros : filter_linear_mipmap_anisotropic, repeat_enable;
 
@@ -26,7 +27,7 @@ void fragment() {
 	c = mix(c, mix(c, vec3(0.9, 0.72, 0.66), 0.45), COLOR.g);
 	float hs = noise2(suv * 900.0);
 	c = mix(c, hair_col * (0.8 + 0.4 * hs), clamp(COLOR.b * scalp * (0.85 + 0.3 * hs), 0.0, 1.0));
-	c = mix(c, hair_col * (0.8 + 0.5 * hs), clamp(COLOR.a * beard * (0.75 + 0.5 * hs), 0.0, 0.96));
+	c = mix(c, beard_col * (0.8 + 0.5 * hs), clamp(COLOR.a * beard * (0.75 + 0.5 * hs), 0.0, 0.96));
 	if (cap > 0.5 && COLOR.b > 0.35) {
 		c = cap_col;
 		rough = 0.35;
