@@ -12,6 +12,10 @@ func _ready() -> void:
 		if g.back_ath.size() >= 4:
 			break
 	seed(5)
+	for s in OS.get_cmdline_user_args():
+		if s.begins_with("--marca="):
+			Ctl.pad = true
+			Ctl.icons = int(s.substr(8))
 	for tl in telas.split(","):
 		g.t = 3.0
 		if tl in ["programa", "quadro"]:

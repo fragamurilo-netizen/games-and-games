@@ -29,6 +29,9 @@ var _wheel := 0
 var _hover := ""
 var _lift: Array = []              # bandeiras subindo na cerimônia
 var filter := "Todos"
+var pcol := 1                      # coluna da tela de controles: 0 teclado, 1 controle
+var notice := ""                   # aviso de controle ligado ou desligado
+var notice_t := 0.0
 
 
 func _ready() -> void:
@@ -45,6 +48,22 @@ func _ready() -> void:
 	_backdrop()
 	Sfx.music("tema")
 	Sfx.crowd(0.25)
+	Input.joy_connection_changed.connect(_joy)
+
+
+## Controle ligado ou desligado no meio do jogo: avisa e pausa a prova se era o que estava em uso.
+func _joy(d: int, on: bool) -> void:
+	notice = "Controle ligado: " + Input.get_joy_name(d) if on else "Controle desligado"
+	notice_t = 3.5
+	if on:
+		Ctl.dev = d
+	elif d == Ctl.dev:
+		var l := Input.get_connected_joypads()
+		if not l.is_empty():
+			Ctl.dev = l[0]
+		if Ctl.pad and state == "prova" and sport != null and not paused:
+			paused = true
+			psel = 0
 
 
 func _input(e: InputEvent) -> void:
@@ -331,6 +350,11 @@ func _go(f: Callable) -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	t += dt
+	notice_t = maxf(0.0, notice_t - dt)
+	if Ctl.pad and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	elif not Ctl.pad and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if fade > 0.0:
 		fade += dt * 4.5
 		if fade >= 1.0:
@@ -533,18 +557,25 @@ func _menus(dt: float) -> void:
 			if _back():
 				_open("menu")
 		"opcoes":
-			sel = _nav(OPTS.size() + 1, sel)
+			sel = _nav(OPTS.size() + 2, sel)
 			var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
 			if _clicked and _hover.is_valid_int():
 				d = 1
 				sel = int(_hover)
 			if sel == OPTS.size():
+				if _ok():
+					_open("controles")
+				elif _back():
+					_open("menu")
+			elif sel == OPTS.size() + 1:
 				if _ok() or _back():
 					_open("menu")
 			elif d != 0 or (Ctl.hit("ok") and OPTS[sel][2] == "b"):
 				_opt(sel, d if d != 0 else 1)
 			elif _back():
 				_open("menu")
+		"controles":
+			_controls()
 		"resultado":
 			if t > 0.8 and (_ok() or _clicked):
 				var pos := 99
@@ -619,6 +650,7 @@ func _hud(h: Hud) -> void:
 		"lista": _list(h)
 		"recordes": _records(h)
 		"opcoes": _options(h)
+		"controles": _pads(h)
 		"carrega": _card(h, 1.0)
 		"prova":
 			if sport != null:
@@ -629,6 +661,11 @@ func _hud(h: Hud) -> void:
 				_pause(h)
 		"resultado": _result(h)
 		"cerimonia": _podium(h)
+	if notice_t > 0.0:
+		var nw := h.text_w(notice, 26, "texto_forte") + 90
+		var k := Hud.ease_out(clampf(minf(notice_t, 3.5 - notice_t) * 4.0, 0, 1))
+		h.slab(Rect2(h.W * 0.5 - nw * 0.5, -60 + 84 * k, nw, 54), Color(Hud.NAVY, 0.94), 14)
+		h.text(Vector2(h.W * 0.5, -33 + 84 * k), notice, 26, Hud.WHITE, "texto_forte")
 	if fade != 0.0:
 		h.draw_rect(Rect2(0, 0, h.W, h.H), Color(Hud.NAVY, clampf(absf(fade), 0, 1)))
 
@@ -871,7 +908,7 @@ func _help_line(h: Hud, p: Vector2, s: String, w: float) -> float:
 	for part in s.replace("{", " {").replace("}", "} ").split(" ", false):
 		if part.begins_with("{"):
 			var b := part.substr(1, part.length() - 2)
-			var kw := maxf(28.0, h.text_w(Ctl.label(b), 28 * 0.56, "texto_forte") + 17)
+			var kw := h.key_w(b, 28)
 			if x + kw > w:
 				x = 0
 				y += 34
@@ -933,8 +970,111 @@ func _options(h: Hud) -> void:
 			"b": s = "Sim" if v else "Não"
 			"v", "m": s = "%d%%" % int(round(float(v) * 100))
 		h.text(Vector2(r.end.x - 40, r.position.y + 30), s, 30, Hud.GOLD if i != sel else Hud.WHITE, "numero", 1)
-	_button(h, Rect2(70, 150 + OPTS.size() * 70 + 10, 300, 60), "Voltar", "", sel == OPTS.size(), str(OPTS.size()))
+	_button(h, Rect2(70, 150 + OPTS.size() * 70 + 10, 420, 60), "Controles e botões", "", sel == OPTS.size(), str(OPTS.size()))
+	_button(h, Rect2(520, 150 + OPTS.size() * 70 + 10, 210, 60), "Voltar", "", sel == OPTS.size() + 1, str(OPTS.size() + 1))
 	h.hint("{left}{right} muda  ·  {back} volta", -1, 24)
+
+
+const PAD_OPTS := [["Vibração", "vibra", "v"], ["Sensibilidade da alavanca", "stick", "m"], ["Zona morta", "dead", "z"], ["Inverter mira vertical", "invert", "b"], ["Desenho dos botões", "icons", "i"]]
+const ACT_NAMES := {"a": "Ação principal", "b": "Segunda ação", "x": "Terceira ação", "y": "Quarta ação", "l": "Ombro esquerdo", "r": "Ombro direito", "start": "Pausa"}
+
+
+## Tela de controles: troca de teclas e botões, vibração, alavancas.
+func _controls() -> void:
+	if not Ctl.bind.is_empty():
+		return
+	if Ctl.bound != "":
+		Ctl.bound = ""
+		Save.d["controles"] = Ctl.save_map()
+		Save.write()
+		Sfx.play("ui_ok")
+		Ctl.rumble(0.4, 0.2, 0.15)
+		return
+	var na := Ctl.ACTIONS.size()
+	sel = _nav(na + PAD_OPTS.size() + 2, sel)
+	var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+	if sel < na:
+		if d != 0 and pcol != clampi(pcol + d, 0, 1):
+			pcol = clampi(pcol + d, 0, 1)
+			Sfx.play("ui_move")
+		if _clicked and _hover == str(sel):
+			pcol = 1 if _mouse.x > hud.W * 0.36 else 0
+		if _ok():
+			Ctl.bind = {"act": Ctl.ACTIONS[sel], "pad": pcol == 1}
+	elif sel < na + PAD_OPTS.size():
+		var o: Array = PAD_OPTS[sel - na]
+		if _clicked and _hover == str(sel):
+			d = 1
+		if d == 0 and Ctl.hit("ok"):
+			d = 1
+		if d != 0:
+			var v: Variant = Save.opt(o[1])
+			match str(o[2]):
+				"b": v = not bool(v)
+				"v": v = 0.0 if float(v) + d * 0.1 > 1.05 else clampf(float(v) + d * 0.1, 0.0, 1.0)
+				"m": v = 0.3 if float(v) + d * 0.1 > 2.05 else clampf(float(v) + d * 0.1, 0.3, 2.0)
+				"z": v = 0.05 if float(v) + d * 0.03 > 0.42 else clampf(float(v) + d * 0.03, 0.05, 0.41)
+				"i": v = posmod(int(v) + d, 4)
+			Save.d["opcoes"][o[1]] = v
+			Save.apply()
+			Save.write()
+			Sfx.play("ui_ok")
+			if o[1] == "vibra":
+				Ctl.rumble(0.8, 0.8, 0.25)
+	elif sel == na + PAD_OPTS.size():
+		if _ok():
+			Ctl.defaults()
+			Save.d["controles"] = {}
+			Save.write()
+	elif _ok():
+		_open("opcoes")
+		return
+	if _back():
+		_open("opcoes")
+
+
+func _pads(h: Hud) -> void:
+	_side(h, 1000)
+	var nm := Ctl.pad_name()
+	_head(h, "Controles", nm if nm != "" else "Nenhum controle ligado")
+	var na := Ctl.ACTIONS.size()
+	var cx := [470.0, 700.0]
+	h.text(Vector2(cx[0], 150), "Teclado", 22, Hud.TEAL, "texto_forte")
+	h.text(Vector2(cx[1], 150), "Controle", 22, Hud.TEAL, "texto_forte")
+	for i in na:
+		var act: String = Ctl.ACTIONS[i]
+		var r := Rect2(70, 170 + i * 46, 760, 42)
+		h.clickables.append([r, str(i)])
+		h.slab(r, Color(Hud.CORAL, 0.85) if i == sel else Color(1, 1, 1, 0.07), 12)
+		h.text(r.position + Vector2(28, 21), ACT_NAMES[act], 24, Hud.WHITE, "texto_forte", -1)
+		for c in 2:
+			var p := Vector2(cx[c], r.position.y + 21)
+			if i == sel and c == pcol:
+				h.frame(Rect2(p.x - 88, p.y - 19, 176, 38), Hud.WHITE, 2, 10)
+			if Ctl.bind.get("act", "") == act and c == pcol:
+				h.text(p, "aperte...", 22, Hud.GOLD, "texto_forte")
+				continue
+			var g := {"k": "tecla", "t": Ctl.key_name(Ctl.keys[act][0])} if c == 0 else Ctl.pad_glyph(int(Ctl.pads[act]))
+			h.glyph(p - Vector2(h.glyph_w(g, 30) * 0.5, 0), g, 30)
+	for i in PAD_OPTS.size():
+		var o: Array = PAD_OPTS[i]
+		var k := na + i
+		var r := Rect2(70, 180 + k * 46, 760, 42)
+		h.clickables.append([r, str(k)])
+		h.slab(r, Color(Hud.CORAL, 0.85) if k == sel else Color(1, 1, 1, 0.07), 12)
+		h.text(r.position + Vector2(28, 21), o[0], 24, Hud.WHITE, "texto_forte", -1)
+		var v: Variant = Save.opt(o[1])
+		var s := ""
+		match str(o[2]):
+			"b": s = "Sim" if v else "Não"
+			"i": s = ["Automático", "Xbox", "PlayStation", "Nintendo"][int(v)]
+			"v": s = "%d%%" % int(round(float(v) * 100)) if float(v) > 0.0 else "Desligada"
+			_: s = "%d%%" % int(round(float(v) * 100))
+		h.text(Vector2(r.end.x - 34, r.position.y + 21), s, 25, Hud.GOLD if k != sel else Hud.WHITE, "numero", 1)
+	var e := na + PAD_OPTS.size()
+	_button(h, Rect2(70, 188 + e * 46, 420, 54), "Restaurar padrão", "", sel == e, str(e))
+	_button(h, Rect2(520, 188 + e * 46, 210, 54), "Voltar", "", sel == e + 1, str(e + 1))
+	h.hint("{ok} troca o botão  ·  {left}{right} muda  ·  {back} volta" if Ctl.bind.is_empty() else ("Aperte o botão novo no controle" if pcol == 1 else "Aperte a tecla nova. Esc cancela"), -1, 24)
 
 
 func _card(h: Hud, solid: float) -> void:

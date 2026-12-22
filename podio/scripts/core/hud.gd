@@ -68,6 +68,10 @@ func say(t: String, sub := "", color := WHITE, dur := 1.8) -> void:
 
 
 func pop(t: String, color := WHITE, pos := Vector2(-1, -1), k := 1.0) -> void:
+	if color == GOLD:
+		Ctl.rumble(0.35, 0.0, 0.09)
+	elif color == CORAL:
+		Ctl.rumble(0.0, 0.35, 0.14)
 	if pos.x < 0:
 		pos = Vector2(W * 0.5, H * 0.62)
 	_pops.append({"t": 0.0, "text": t, "color": color, "pos": pos, "k": k})
@@ -160,15 +164,79 @@ func flag(cod: String, r: Rect2) -> void:
 	draw_rect(r, Color(0, 0, 0, 0.25), false, 1.0)
 
 
-## Tecla desenhada. Devolve a largura.
+## Largura do desenho de um comando.
+func key_w(b: String, sz := 34.0) -> float:
+	return glyph_w(Ctl.glyph(b), sz)
+
+
+func glyph_w(g: Dictionary, sz: float) -> float:
+	match str(g["k"]):
+		"face", "alavanca", "seta": return sz
+	return maxf(sz, text_w(g["t"], sz * 0.56, "texto_forte") + sz * 0.6)
+
+
+## Tecla ou botão desenhado, com a borda esquerda em p. Devolve a largura.
 func key(p: Vector2, b: String, sz := 34.0, on := false) -> float:
-	var s := Ctl.label(b)
-	var w := maxf(sz, text_w(s, sz * 0.56, "texto_forte") + sz * 0.6)
+	return glyph(p, Ctl.glyph(b), sz, on)
+
+
+func glyph(p: Vector2, g: Dictionary, sz := 34.0, on := false) -> float:
+	var w := glyph_w(g, sz)
 	var press := 3.0 if on else 0.0
-	rect(Rect2(p.x, p.y - sz * 0.5 + 4, w, sz), Color(0, 0, 0, 0.45), sz * 0.24)
-	rect(Rect2(p.x, p.y - sz * 0.5 + press, w, sz), GOLD if on else Color("#f4f6ff"), sz * 0.24)
-	text(Vector2(p.x + w * 0.5, p.y + press), s, sz * 0.56, NAVY, "texto_forte")
+	var c := Vector2(p.x + w * 0.5, p.y + press)
+	match str(g["k"]):
+		"face":
+			draw_circle(c + Vector2(0, 3), sz * 0.5, Color(0, 0, 0, 0.45), true, -1, true)
+			draw_circle(c, sz * 0.5, GOLD if on else Color("#1a1f33"), true, -1, true)
+			draw_arc(c, sz * 0.5 - 1.5, 0, TAU, 32, Color(1, 1, 1, 0.35), 2.0, true)
+			face(c, g, sz, NAVY if on else g["c"])
+		"alavanca":
+			draw_circle(c, sz * 0.5, Color("#1a1f33"), true, -1, true)
+			draw_arc(c, sz * 0.5 - 1.5, 0, TAU, 32, Color(1, 1, 1, 0.55), 2.0, true)
+			var o := Vector2(Ctl.dir.x, -Ctl.dir.y) * sz * 0.16 if g["t"] == "L" else Vector2.ZERO
+			draw_circle(c + o, sz * 0.31, GOLD if on else Color("#f4f6ff"), true, -1, true)
+			text(c + o, g["t"], sz * 0.42, NAVY, "texto_forte")
+		_:
+			rect(Rect2(p.x, p.y - sz * 0.5 + 4, w, sz), Color(0, 0, 0, 0.45), sz * 0.24)
+			rect(Rect2(p.x, p.y - sz * 0.5 + press, w, sz), GOLD if on else Color("#f4f6ff"), sz * (0.24 if g["k"] != "ombro" else 0.42))
+			if g["k"] == "seta":
+				arrow(c, g["t"], sz * 0.27, NAVY)
+			else:
+				text(c, g["t"], sz * 0.56, NAVY, "texto_forte")
 	return w
+
+
+func arrow(c: Vector2, t: String, r: float, col: Color) -> void:
+	var d := Vector2.from_angle({"◀": PI, "▶": 0.0, "▲": -PI / 2, "▼": PI / 2}[t])
+	var s := d.orthogonal()
+	draw_colored_polygon(PackedVector2Array([c + d * r, c - d * r * 0.7 + s * r * 0.95, c - d * r * 0.7 - s * r * 0.95]), col)
+
+
+## Letra ou símbolo do botão redondo (cruz, bola, quadrado e triângulo no PlayStation).
+func face(c: Vector2, g: Dictionary, sz: float, col: Color) -> void:
+	var r := sz * 0.21
+	var w := maxf(2.0, sz * 0.085)
+	match str(g["t"]):
+		"cruz":
+			draw_line(c + Vector2(-r, -r), c + Vector2(r, r), col, w, true)
+			draw_line(c + Vector2(-r, r), c + Vector2(r, -r), col, w, true)
+		"bola":
+			draw_arc(c, r * 1.1, 0, TAU, 28, col, w, true)
+		"quadrado":
+			draw_rect(Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), col, false, w, true)
+		"triangulo":
+			draw_polyline(PackedVector2Array([c + Vector2(0, -r * 1.15), c + Vector2(r * 1.1, r * 0.75), c + Vector2(-r * 1.1, r * 0.75), c + Vector2(0, -r * 1.15), c + Vector2(r * 1.1, r * 0.75)]), col, w, true)
+		_:
+			text(c, g["t"], sz * 0.60, col, "texto_forte")
+
+
+## Comando no centro de um círculo já desenhado (anéis e trilha de ritmo).
+func in_circle(c: Vector2, b: String, sz: float, col: Color, maxw := 60.0) -> void:
+	var g := Ctl.glyph(b)
+	match str(g["k"]):
+		"seta": arrow(c, g["t"], sz * 0.55, col)
+		"face": face(c, g, sz * 1.9, col)
+		_: text(c, g["t"], sz, col, "texto_forte", 0, 0, maxw)
 
 
 ## Linha de comandos: "Segure {a} para correr". Teclas entre chaves.
@@ -183,7 +251,7 @@ func hint(s: String, y := -1.0, sz := 30.0) -> void:
 		if i > 0:
 			var e := q.find("}")
 			var b := q.substr(0, e)
-			var kw := maxf(sz * 1.15, text_w(Ctl.label(b), sz * 1.15 * 0.56, "texto_forte") + sz * 0.69)
+			var kw := key_w(b, sz * 1.15)
 			bits.append(["k", b, kw])
 			w += kw + 14.0
 			q = q.substr(e + 1)
@@ -345,6 +413,6 @@ func ring(u: float, ok: bool, b := "a", label := "", c := Vector2(-1, -1)) -> vo
 	draw_circle(c, 40, Color(NAVY, 0.55), true, -1, true)
 	draw_arc(c, 40, 0, TAU, 40, WHITE, 4, true)
 	draw_arc(c, 40 + 95 * maxf(0, 1 - u), 0, TAU, 48, TEAL if ok else GOLD, 8, true)
-	text(c, Ctl.label(b), 25, TEAL if ok else WHITE, "destaque", 0, 5, 74)
+	in_circle(c, b, 25, TEAL if ok else WHITE, 70)
 	if label != "":
 		text(c + Vector2(0, -70), label, 28, WHITE, "destaque", 0, 6)

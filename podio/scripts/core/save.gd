@@ -3,7 +3,8 @@ extends RefCounted
 ## Progresso, recordes e opções em user://podio.json.
 
 const PATH := "user://podio.json"
-static var d := {"opcoes": {"dif": 1, "quality": 2, "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0}, "recordes": {}, "jogos": {}, "total": {}}
+static var dry := false            # testes não gravam o progresso
+static var d := {"opcoes": {"dif": 1, "quality": 2, "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0, "vibra": 0.8, "stick": 1.0, "dead": 0.18, "invert": false, "icons": 0}, "controles": {}, "recordes": {}, "jogos": {}, "total": {}}
 
 
 static func read() -> void:
@@ -17,6 +18,8 @@ static func read() -> void:
 
 
 static func write() -> void:
+	if dry:
+		return
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(d))
@@ -32,6 +35,12 @@ static func apply() -> void:
 	Sfx.vol_music = float(opt("music"))
 	Sfx.vol_crowd = float(opt("crowd"))
 	Ctl.mouse_sens = float(opt("mouse"))
+	Ctl.vibra = float(opt("vibra"))
+	Ctl.stick_sens = float(opt("stick"))
+	Ctl.dead = float(opt("dead"))
+	Ctl.invert = bool(opt("invert"))
+	Ctl.icons = int(opt("icons"))
+	Ctl.load_map(d["controles"])
 	if DisplayServer.get_name() != "headless":
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(opt("full")) else DisplayServer.WINDOW_MODE_WINDOWED
 		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != bool(opt("full")):

@@ -26,6 +26,7 @@ var intro_len := 6.0
 var slow := 1.0                    # câmera lenta
 var _done_sent := false
 var _timers: Array = []
+var _shk := 0.0
 
 
 func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
@@ -134,6 +135,10 @@ func step(dt: float) -> void:
 	hype = move_toward(hype, hype_base, dt * 0.16)
 	Stage.hype(clampf(hype, 0, 1))
 	Sfx.crowd(0.35 + 0.65 * clampf(hype, 0, 1))
+	# toda pancada que treme a câmera também treme o controle
+	if cam.shake > _shk + 0.02:
+		Ctl.rumble(cam.shake * 0.8, minf(cam.shake * 1.8, 1.0), 0.12 + cam.shake * 0.35)
+	_shk = cam.shake
 	cam.step(dt)
 	if not visible_anim():
 		return
@@ -167,6 +172,8 @@ func after(sec: float, f: Callable) -> void:
 
 
 func cheer(v := 0.8) -> void:
+	if v >= 1.0:
+		Ctl.rumble(0.5, 0.35, 0.45)
 	hype = maxf(hype, v)
 	Sfx.cheer(v)
 

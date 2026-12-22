@@ -52,6 +52,12 @@ func step(dt: float) -> void:
 	for k: String in ["left", "right", "up", "down", "a", "b", "x", "y"]:
 		if Ctl.hit(k):
 			_press(k)
+	# no controle, ombros e gatilhos também fazem esquerda e direita
+	if Ctl.pad:
+		if Ctl.hit("l"):
+			_press("left")
+		if Ctl.hit("r"):
+			_press("right")
 	for n: Dictionary in notes:
 		if n["done"] == 0 and (float(n["b"]) - pos) / freq < -window:
 			n["done"] = -1
@@ -86,6 +92,10 @@ func _result(n: Dictionary, q: float, g: String) -> void:
 	streak = streak + 1 if q > 0.0 else 0
 	last = g
 	last_t = 0.0
+	if g == "perfeito":
+		Ctl.rumble(0.22, 0.0, 0.05)
+	elif q <= 0.0:
+		Ctl.rumble(0.0, 0.3, 0.10)
 	on_judge.call(n, q, g)
 
 
@@ -144,7 +154,7 @@ func draw(h: Hud, y := -1.0, w := 760.0) -> void:
 			var s := d.orthogonal()
 			h.draw_colored_polygon(PackedVector2Array([p + d * 14, p - d * 9 + s * 13, p - d * 9 - s * 13]), Hud.NAVY)
 		else:
-			h.text(p, Ctl.label(n["k"]), 20, Hud.NAVY, "texto_forte", 0, 0, 46)
+			h.in_circle(p, n["k"], 20, Hud.NAVY, 46)
 	if last_t < 0.5:
 		var tx: String = {"perfeito": "PERFEITO", "bom": "BOM", "ruim": "CEDO" if last_err < 0 else "FORA", "perdeu": "PERDEU"}[last]
 		h.text(Vector2(hx, y - 62 - 14 * minf(last_t * 6, 1)), tx, 28, Color(Hud.TEAL if last == "perfeito" else (Hud.GOLD if last == "bom" else Hud.CORAL), 1.0 - last_t * 2), "destaque", 0, 6)
