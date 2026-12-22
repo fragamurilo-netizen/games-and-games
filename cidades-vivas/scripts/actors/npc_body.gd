@@ -183,6 +183,7 @@ func _process(delta: float) -> void:
 		# acabou de descer do veículo: volta a ficar em pé, com colisão
 		_cap.disabled = false
 		global_transform.basis = Basis(Vector3.UP, p.yaw)
+		RiderHelmet.take_off(body)
 	if not _job and (p.in_uniform != _uniform or p.looks_rev != _looks_rev):
 		_looks_rev = p.looks_rev
 		refresh_looks()
@@ -384,6 +385,11 @@ func _ride_tick(delta: float) -> void:
 	_last_pos = global_position
 	if st.has("ceiling"):
 		anim.sit_in_car(st)
+		anim.update(delta)
+		return
+	if st.has("moto"):
+		RiderHelmet.put_on(body, p.id, st["moto"]["estilo"] == "scooter", "#e9eaea" if v.is_police else "")
+		anim.ride_moto(st, v.speed, v.front_angle())
 		anim.update(delta)
 		return
 	var h := float(st.get("h", 0.0))

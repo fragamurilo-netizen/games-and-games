@@ -14,6 +14,9 @@ var j: Dictionary
 var H := 1.72
 var pose := "em_pe"
 var speed := 0.0               # m/s (para o ciclo de passos)
+var _moto: Dictionary = {}
+var _moto_speed := 0.0
+var _moto_steer := 0.0
 var _wheel_center := Vector3.ZERO
 var _car_foot_z := 0.0
 var _car_recline := 0.0
@@ -113,7 +116,7 @@ var lod := 0
 const LOD_EVERY := [1, 1, 2, 3, 8]
 ## Sem rosto, a camada do rosto e das mãos ainda roda quando a mão fecha (arma, soco, volante,
 ## guidão) ou o corpo está caído (olho fechado).
-const HAND_POSES := ["brigar", "guarda", "car_transition", "car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado",
+const HAND_POSES := ["brigar", "guarda", "car_transition", "car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado", "moto", "moto_parada", "garupa",
 	"morto", "morto_brucos", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
 var _lod_acc := 0.0
 var _lod_n := 0
@@ -200,6 +203,20 @@ func sit_in_car(st: Dictionary) -> void:
 	set_pose("car_driver" if st["papel"] == "motorista" else "car_passenger")
 	# A transição a partir da pose em pé atravessaria o teto.
 	_blend = 1.0
+
+
+## Piloto ou garupa: `st` é o lugar do MotoBuilder (manoplas, pedaleiras e inclinação do tronco).
+## Parado, o pé esquerdo vai ao chão; andando, o corpo acompanha a curva e baixa com a velocidade.
+func ride_moto(st: Dictionary, moto_speed: float, steer_angle: float, blend := 0.2) -> void:
+	_moto = st["moto"]
+	seat_h = float(st["h"])
+	_moto_speed = absf(moto_speed)
+	_moto_steer = steer_angle
+	speed = 0.0
+	if String(st["papel"]) != "motorista":
+		set_pose("garupa", blend)
+	else:
+		set_pose("moto" if _moto_speed > 1.2 else "moto_parada", blend)
 
 
 ## É o percurso pela porta que marca o tempo. Na saída, percorre as mesmas
@@ -433,6 +450,10 @@ func _face_layer(delta: float) -> void:
 		grip = 0.75
 	elif pose == "car_transition":
 		grip = maxf(_door_reach * 0.56, _door_force * 0.93)
+	elif pose in ["moto", "moto_parada", "pedalar", "pedalar_em_pe", "bike_parado"]:
+		grip = 0.88
+	elif pose == "garupa":
+		grip = 0.35
 	elif dead:
 		grip = 0.15
 	elif lod == 0 and _street_motion and pose in ["andar", "correr", "em_pe"]:
@@ -724,6 +745,8 @@ func _compute(p: String, r: Array) -> Vector3:
 			_stand(r)
 		"pedalar", "pedalar_em_pe", "bike_parado", "bike_solto":
 			root = _pedal(r, p)
+		"moto", "moto_parada", "garupa":
+			root = _motorcycle(r, p)
 		"skate", "skate_remar", "skate_freio", "skate_ar":
 			root = _skate(r, p)
 		"surf_remar", "surf_sentado", "surf_em_pe", "surf_furar":
@@ -1215,11 +1238,28 @@ func _hold_wheel(r: Array, side: int, root: Vector3) -> void:
 		parent *= r[bone]
 	var upper := sk.get_bone_rest(arm + 1).origin
 	var lower := sk.get_bone_rest(arm + 2).origin
-	var wrist := _wheel_center + Vector3(side * 0.175, -0.015, -0.065)
+	_reach_hand(r, side, shoulder, parent, upper, lower, _wheel_center + Vector3(side * 0.175, -0.015, -0.065), Vector3(side * 0.3, -1, 0))
+
+
+## Leva o pulso até `wrist` (no corpo) por cinemática inversa; o cotovelo dobra para `pole`.
+func _hand_to(r: Array, side: int, root: Vector3, wrist: Vector3, pole: Vector3) -> void:
+	var arm := B.BRACO_E if side == 1 else B.BRACO_D
+	var shoulder := _rest_root + root
+	var parent := Quaternion.IDENTITY
+	for bone in [B.RAIZ, B.COLUNA, B.PEITO, arm - 1, arm]:
+		if bone != B.RAIZ:
+			shoulder += parent * sk.get_bone_rest(bone).origin
+		if bone != arm:
+			parent *= r[bone]
+	_reach_hand(r, side, shoulder, parent, sk.get_bone_rest(arm + 1).origin, sk.get_bone_rest(arm + 2).origin, wrist, pole)
+
+
+func _reach_hand(r: Array, side: int, shoulder: Vector3, parent: Quaternion, upper: Vector3, lower: Vector3, wrist: Vector3, pole: Vector3) -> void:
+	var arm := B.BRACO_E if side == 1 else B.BRACO_D
 	var axis := (wrist - shoulder).normalized()
 	var distance := clampf(shoulder.distance_to(wrist), 0.05, upper.length() + lower.length() - 0.001)
 	var along := (upper.length_squared() - lower.length_squared() + distance * distance) / (2.0 * distance)
-	var bend := Vector3(side * 0.3, -1, 0).slide(axis).normalized()
+	var bend := pole.slide(axis).normalized()
 	var elbow := axis * along + bend * sqrt(maxf(0.0, upper.length_squared() - along * along))
 	r[arm] = Quaternion(upper.normalized(), parent.inverse() * elbow.normalized())
 	var forearm := parent * (r[arm] as Quaternion)
@@ -1776,6 +1816,62 @@ func _pedal(r: Array, p: String) -> Vector3:
 	_head(r, -(lean - 6.0))
 	_breath(r, 1.6)
 	return root
+
+
+func _motorcycle(r: Array, p: String) -> Vector3:
+	## Sentado de pernas abertas em volta do tanque: pés nas pedaleiras, mãos nas manoplas (que
+	## viram com o guidão) e o tronco inclinado conforme a moto e a velocidade.
+	var hip := float(j.get("hip", 0.9))
+	var ankle := float(j.get("ankle", 0.07))
+	var peg: Vector3 = _moto["peg"]
+	var grip: Vector3 = _moto["grip"]
+	var rider := p != "garupa"
+	var tuck := clampf((_moto_speed - 14.0) / 22.0, 0.0, 1.0) if rider else 0.0
+	var lean := float(_moto["lean"]) + 14.0 * tuck
+	var root := Vector3(0, seat_h + 0.045 * H - hip, -0.03)
+	var hip_y := hip + root.y
+	for side: int in [1, -1]:
+		var foot := Vector3(0, peg.y + ankle * 0.92, peg.z - 0.075)
+		var wide := absf(peg.x) + 0.01
+		if p == "moto_parada" and side == 1:
+			foot = Vector3(0, ankle, peg.z + 0.10 if peg.z < 0.1 else 0.16)
+			wide = 0.27
+		var out := rad_to_deg(atan2(wide - _ankle_x, maxf(hip_y - foot.y, 0.2)))
+		_leg_ik(r, side, root, foot, 0.0, out)
+		# sola na horizontal, seja qual for a dobra do joelho
+		var thigh := B.COXA_E if side == 1 else B.COXA_D
+		r[thigh + 2] = ((r[thigh] as Quaternion) * (r[thigh + 1] as Quaternion)).inverse() * qy(side * 7.0)
+	r[B.COLUNA] = qx(lean * 0.55) * qz(ride_lean * 0.25)
+	r[B.PEITO] = qx(lean * 0.45 + (5.0 if rider else 3.0))
+	r[B.PESCOCO] = qx(-lean * 0.38)
+	r[B.CABECA] = qx(-lean * 0.52 + 3.0) * qy(rad_to_deg(_moto_steer) * 0.35)
+	_breath(r, 0.7)
+	var turn := Basis(_moto["axis"], _moto_steer)
+	var pivot: Vector3 = _moto["head"]
+	for side: int in [1, -1]:
+		var g := Vector3(side * grip.x, grip.y, grip.z)
+		if rider:
+			g = pivot + turn * (g - pivot)
+			_hand_to(r, side, root, g + turn * Vector3(-side * 0.01, 0.022, -0.080), Vector3(side * 0.75, -0.7, -0.25))
+			_set_hand(r, side, turn * Vector3(0, -0.25, 1.0), turn * Vector3(-side, 0, 0))
+		else:
+			_hand_to(r, side, root, g, Vector3(side * 0.8, -0.6, -0.3))
+			_set_hand(r, side, Vector3(-side * 0.35, -0.1, 1.0), Vector3(-side * 0.2, 1.0, 0.2))
+	return root
+
+
+## Vira a mão no espaço do corpo: `fwd` é para onde os dedos apontam e `thumb` o lado do polegar.
+func _set_hand(r: Array, side: int, fwd: Vector3, thumb: Vector3) -> void:
+	var arm := B.BRACO_E if side == 1 else B.BRACO_D
+	var parent := Quaternion.IDENTITY
+	for bone in [B.RAIZ, B.COLUNA, B.PEITO, arm - 1, arm, arm + 1]:
+		parent *= r[bone]
+	var d0 := sk.get_bone_rest(arm + 2).origin.normalized()
+	var a0 := (_hand_a[0 if side == 1 else 1] as Vector3).slide(d0).normalized()
+	var d1 := fwd.normalized()
+	var a1 := thumb.slide(d1).normalized()
+	var turn := Basis(d1, a1, d1.cross(a1)) * Basis(d0, a0, d0.cross(a0)).transposed()
+	r[arm + 2] = parent.inverse() * turn.get_rotation_quaternion()
 
 
 func _skate(r: Array, p: String) -> Vector3:

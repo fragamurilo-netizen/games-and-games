@@ -5,6 +5,8 @@ extends Node
 
 var _models := PackedStringArray()
 var _out := "/tmp/veiculos"
+var _naked := false      # --sem_gente: moto estacionada no descanso
+var _rider2 := false     # --garupa: leva passageiro nas motos
 
 
 func _ready() -> void:
@@ -13,6 +15,10 @@ func _ready() -> void:
 			_models = a.substr(10).split(",")
 		if a.begins_with("--out="):
 			_out = a.substr(6)
+		if a == "--sem_gente":
+			_naked = true
+		if a == "--garupa":
+			_rider2 = true
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -55,7 +61,7 @@ func _run() -> void:
 		for v: Vehicle in vs:
 			v.hide()
 		for v: Vehicle in vs:
-			if v.plate.is_empty():
+			if v.parts.seats.is_empty() or v.is_light():
 				continue
 			v.show()
 			v.position = Vector3.ZERO
@@ -65,8 +71,40 @@ func _run() -> void:
 			driver.position = st["p"]
 			var anim := HumanAnimator.new()
 			anim.setup(driver.get_node("esqueleto"), driver.get_meta("j"), 1)
-			anim.sit_in_car(st)
+			if st.has("moto"):
+				v.set_mode(Vehicle.PLAYER)
+				v.set_process(false)
+				v.set_physics_process(false)
+				anim.ride_moto(st, 0.0 if v.kind == "scooter" else 9.0, 0.0)
+				anim._blend = 1.0
+				RiderHelmet.put_on(driver, 2, v.kind == "scooter")
+				if v.parts.seats.size() > 1 and _rider2:
+					var rider := HumanBuilder.instantiate({"idade": 27, "sexo": "f", "altura": 1.66, "cabelo": "longo", "blusa": "camiseta", "cor_blusa": "#4a6f8c", "calca": "calca_jeans"})
+					v.parts.root.add_child(rider)
+					rider.position = v.parts.seats[1]["p"]
+					var a2 := HumanAnimator.new()
+					a2.setup(rider.get_node("esqueleto"), rider.get_meta("j"), 2)
+					a2.ride_moto(v.parts.seats[1], 9.0, 0.0)
+					a2._blend = 1.0
+					RiderHelmet.put_on(rider, 3, v.kind == "scooter")
+					a2.update(0.5)
+			elif st.has("ceiling"):
+				anim.sit_in_car(st)
+			else:
+				anim.seat_h = float(st.get("h", 0.45))
+				anim.set_pose(String(st.get("pose", "sentado")), 0.0)
 			anim.update(0.1)
+			if _naked:
+				driver.queue_free()
+				v.set_mode(Vehicle.PARKED)
+			if v.two_wheels():
+				cam.fov = 26
+				for q in 3:
+					cam.position = [Vector3(2.9, 1.25, 2.9), Vector3(-3.9, 1.0, 0.1), Vector3(-2.3, 1.6, -3.2)][q]
+					cam.look_at(Vector3(0, 0.62 if _naked else 0.8, 0.05))
+					await _shot("%s/%s_%d.png" % [_out, v.kind, q])
+				v.hide()
+				continue
 			cam.position = v.position + Vector3(4.2, 2.35, v.length * 0.5 + 3.2)
 			cam.look_at(v.position + Vector3(0, float(v.def.alt) * 0.5, 0.45))
 			cam.fov = 32

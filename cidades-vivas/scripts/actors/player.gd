@@ -261,6 +261,7 @@ func _ride_body() -> void:
 		if _riding:
 			_riding = false
 			body.transform = _body_rest
+			RiderHelmet.take_off(body)
 		return
 	if not _riding:
 		_riding = true
@@ -272,6 +273,11 @@ func _ride_body() -> void:
 	body.global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
 	if st.has("ceiling"):
 		anim.sit_in_car(st)
+		return
+	if st.has("moto"):
+		if v.owner_id == -2:       # na moto que é dele; em moto levada na rua não há capacete
+			RiderHelmet.put_on(body, 0, st["moto"]["estilo"] == "scooter")
+		anim.ride_moto(st, v.speed, v.front_angle())
 		return
 	if float(st.get("h", 0.0)) > 0.0:
 		anim.seat_h = float(st["h"])

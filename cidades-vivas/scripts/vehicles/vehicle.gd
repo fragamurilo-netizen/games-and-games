@@ -229,12 +229,22 @@ func set_mode(m: int) -> void:
 			set_signal(0)
 		set_reverse_light(false)
 	mode = m
+	if parts.stand:
+		_kickstand(m == PARKED)
 	if m == AI:
 		collision_layer = LAYER_TRAFFIC
 		collision_mask = 0
 	else:
 		collision_layer = LAYER_VEHICLE
 		collision_mask = 1 | LAYER_VEHICLE | LAYER_TRAFFIC | 2 if m == PLAYER else 0
+
+
+## Moto parada sem ninguém: descanso no chão, corpo deitado para a esquerda e guidão virado.
+func _kickstand(down: bool) -> void:
+	parts.stand.rotation = Vector3.ZERO if down else MotoBuilder.STAND_UP
+	parts.root.rotation.z = MotoBuilder.PARK_LEAN if down else 0.0
+	steer = 0.75 if down else 0.0
+	_aim_front()
 
 
 func is_board() -> bool:
@@ -335,8 +345,24 @@ func spin_wheels(dist: float) -> void:
 	_wheel_angle += dist / parts.wheel_r
 	for w: Node3D in parts.wheels:
 		w.rotation.x = _wheel_angle
+	_aim_front()
+
+
+## Vira as rodas da frente; na moto, também o garfo, em volta do eixo inclinado da direção.
+func _aim_front() -> void:
+	var turn := Basis(parts.steer_axis, front_angle())
 	for fw: Node3D in parts.front_wheels:
-		fw.rotation.y = steer * 0.6
+		fw.basis = turn
+	if parts.stand:
+		parts.bars.basis = turn
+
+
+## Ângulo visível das rodas da frente (rad). A moto em velocidade vira inclinando, não no guidão.
+func front_angle() -> float:
+	var lock := 0.6
+	if parts.stand:
+		lock = lerpf(0.6, 0.16, clampf(absf(speed) / 14.0, 0.0, 1.0))
+	return steer * lock
 
 
 func _process(delta: float) -> void:

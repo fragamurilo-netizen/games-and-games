@@ -75,7 +75,9 @@ class Parts:
 	## desse chão (0 = em pé), yaw, pose, papel ("motorista", "passageiro", "cobrador"...)}
 	var seats: Array = []
 	var crank: Node3D             # bicicleta: pedivela com os pedais (gira com a pedalada)
-	var bars: Node3D              # bicicleta: guidão e garfo (esterçam)
+	var bars: Node3D              # bicicleta e moto: guidão e garfo (esterçam)
+	var steer_axis := Vector3.UP  # eixo da direção (inclinado na moto)
+	var stand: Node3D             # moto: descanso lateral (baixa quando estacionada)
 	var light_nodes: Array = []   # malhas dobradas (VehicleFold) com farol ou lanterna
 
 	## Acende farol e freio deste veículo: nos materiais próprios (peça não dobrada) e nos
@@ -153,7 +155,7 @@ static func build(def: Dictionary, color: Color, extra := {}) -> Parts:
 		"caminhao":
 			_truck(p, b, def, color, L, W, H)
 		"moto":
-			_moto(p, b, def, color, L, W, H)
+			MotoBuilder.build(p, b, def, color)
 		"bicicleta":
 			_bike(p, b, color, L, String(def.get("estilo", "")))
 		"skate":
@@ -1394,6 +1396,24 @@ static func _xcyl(b: MeshBatch, xa: float, xb: float, ra: float, rb: float, mat:
 	b.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(xa, 0, 0)), ra, rb, xa - xb, mat, col, segs, caps)
 
 
+## O mesmo cilindro deitado em qualquer lugar: p e q são (x, raio), com p.x > q.x.
+static func _xcyl_at(b: MeshBatch, c: Vector3, p: Vector2, q: Vector2, mat: Material, segs := 24, inward := false) -> void:
+	var ra: PackedVector3Array = []
+	var rb: PackedVector3Array = []
+	for i in segs:
+		var a := TAU * i / segs
+		var d := Vector3(0, cos(a), sin(a))
+		ra.append(c + Vector3(p.x, 0, 0) + d * p.y)
+		rb.append(c + Vector3(q.x, 0, 0) + d * q.y)
+	if not inward:
+		b.loft([ra, rb], mat, true)
+		return
+	for i in segs:
+		var j := (i + 1) % segs
+		var a := TAU * (i + 0.5) / segs
+		b.quad(ra[i], ra[j], rb[j], rb[i], -Vector3(0, cos(a), sin(a)), mat)
+
+
 static func _spoke(b: MeshBatch, angle: float, hw: float, hub: float, rr: float, width: float, metal: Material, simple: bool) -> void:
 	# As faces chanfradas do raio saem do cubo e abrem em leque até o aro.
 	var radial := Vector3(0, cos(angle), sin(angle))
@@ -2033,82 +2053,6 @@ static func _band(b: MeshBatch, sh: CarShape, side: float, z0: float, z1: float,
 
 
 # ------------------------------------------------------------------ duas rodas, skate, barco
-
-static func _moto(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: float, W: float, H: float) -> void:
-	var paint := Mats.painted(color, 0.25, 0.4, 0.8)
-	var black := Mats.painted(Color(0.06, 0.06, 0.07), 0.6)
-	var chrome := Mats.painted(Color(0.75, 0.76, 0.78), 0.15, 0.9)
-	b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 0.82, 0.25)), Vector3(0.3, 0.22, 0.55), 0.08, paint)
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.82, -0.28)), Vector3(0.28, 0.1, 0.6), 0.04, black)
-	b.box_at(Vector3(0, 0.55, 0.0), Vector3(0.22, 0.32, 0.55), Mats.painted(Color(0.2, 0.2, 0.22), 0.4, 0.6))
-	b.cyl(Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(0, 0.35, 0.72)), 0.025, 0.025, 0.75, chrome, Color.WHITE, 8)
-	b.box_at(Vector3(0, 1.08, 0.58), Vector3(0.7, 0.03, 0.03), black)
-	b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-0.14, 0.42, -0.2)), 0.045, 0.045, 0.6, chrome, Color.WHITE, 8)
-	var fl := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.08
-	sm.height = 0.12
-	fl.mesh = sm
-	fl.material_override = p.head_mat
-	fl.position = Vector3(0, 0.98, 0.72)
-	p.root.add_child(fl)
-	var tl := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(0.12, 0.05, 0.03)
-	tl.mesh = tm
-	tl.material_override = p.brake_mat
-	tl.position = Vector3(0, 0.8, -0.6)
-	p.root.add_child(tl)
-	_box_lamps(b, 0.17, Vector2(0.94, 0.66), Vector2(0.77, -0.6), Vector3(0.05, 0.045, 0.05), false)
-	p.wheel_r = 0.3
-	for wz: float in [0.68, -0.62]:
-		var w := _wheel(0.3, 0.1, chrome)
-		var holder := Node3D.new()
-		holder.position = Vector3(-0.05, 0.3, wz)
-		holder.add_child(w)
-		p.root.add_child(holder)
-		p.wheels.append(w)
-		if wz > 0:
-			p.front_wheels.append(holder)
-	var estilo := String(def.get("estilo", "rua"))
-	match estilo:
-		"scooter":
-			# escudo da frente e assoalho de pôr os pés
-			b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 0.62, 0.5)), Vector3(0.42, 0.62, 0.1), 0.06, paint)
-			b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.36, 0.12)), Vector3(0.36, 0.06, 0.55), 0.03, black)
-			b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.62, -0.38)), Vector3(0.36, 0.34, 0.55), 0.1, paint)
-		"trail":
-			b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0, 0.72, 0.82)), Vector3(0.16, 0.03, 0.42), 0.015, paint)
-			b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(0, 0.95, -0.62)), Vector3(0.18, 0.03, 0.5), 0.015, paint)
-			b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.13, 0.5, -0.45)), 0.04, 0.035, 0.5, black, Color.WHITE, 8)
-		"entrega":
-			var box_c := DB.col(def.get("cor_bau", "#c0392b"))
-			b.box_at(Vector3(0, 0.88, -0.52), Vector3(0.36, 0.04, 0.34), black)
-			b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 1.1, -0.52)), Vector3(0.46, 0.42, 0.44), 0.04, Mats.painted(box_c, 0.45), box_c)
-			b.box_at(Vector3(0, 1.1, -0.745), Vector3(0.3, 0.12, 0.01), Mats.painted(Color(0.95, 0.95, 0.95), 0.4))
-		"policia":
-			for k in 2:
-				var smi := MeshInstance3D.new()
-				var bm := BoxMesh.new()
-				bm.size = Vector3(0.08, 0.06, 0.06)
-				smi.mesh = bm
-				var mat := StandardMaterial3D.new()
-				mat.albedo_color = Color(0.6, 0.05, 0.05) if k == 0 else Color(0.05, 0.1, 0.6)
-				mat.emission_enabled = true
-				mat.emission = Color(1, 0.1, 0.1) if k == 0 else Color(0.15, 0.3, 1.0)
-				mat.emission_energy_multiplier = 0.0
-				smi.material_override = mat
-				smi.position = Vector3((-1 if k == 0 else 1) * 0.16, 1.12, 0.58)
-				p.root.add_child(smi)
-				p.siren.append(smi)
-			for s2: float in [-1.0, 1.0]:
-				b.rbox(Transform3D(Basis.IDENTITY, Vector3(s2 * 0.24, 0.62, -0.38)), Vector3(0.16, 0.3, 0.42), 0.05, Mats.painted(Color(0.95, 0.95, 0.95), 0.35))
-	p.seat_driver = Vector3(0, 0.82, -0.2)
-	p.exit_left = Vector3(0.8, 0, 0)
-	_seat(p, Vector3(0, 0, -0.15), 0.8, "dirigir", "motorista")
-	if estilo != "entrega" and int(def.get("assentos", 2)) >= 2:
-		_seat(p, Vector3(0, 0, -0.45), 0.86, "sentado", "passageiro")
-
 
 static func _bike(p: Parts, b: MeshBatch, color: Color, L: float, estilo := "") -> void:
 	## Quadro diamante com tubos de verdade (superior, inferior, selim, garfo, balancins), selim,

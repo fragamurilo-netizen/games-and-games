@@ -52,6 +52,8 @@
   "scooter": {"cv": 16, "cambio": "automatico", "marchas": 1, "cilindros": 1},
   "moto_entrega": {"cv": 16, "cilindros": 1},
   "moto": {"cv": 17, "cilindros": 1},
+  "moto_esportiva": {"cv": 105, "cilindros": 4, "marchas": 6, "giro_max": 12500, "pneu": 1.2, "suspensao": 1.35, "abs": true},
+  "moto_custom": {"cv": 62, "cilindros": 2, "marchas": 5, "giro_max": 5600, "pneu": 0.96, "suspensao": 0.85, "abs": true},
   "lancha": {"cv": 150},
   "auto_bomba": {"cv": 380},
   "truck_bau": {"cv": 290},

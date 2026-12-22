@@ -355,6 +355,11 @@ func loft(rings: Array, mat: Material, closed := true, cap_ends := false, col :=
 		for e: int in [0, nr - 1]:
 			var r: PackedVector3Array = rings[e]
 			var other: Vector3 = cents[1] if e == 0 else cents[nr - 2]
+			# seções repetidas no começo ou no fim não dizem para que lado a tampa olha
+			for q in range(1, nr):
+				other = cents[q] if e == 0 else cents[nr - 1 - q]
+				if other.distance_squared_to(cents[e]) > 1e-8:
+					break
 			var fn := (cents[e] - other).normalized()
 			var ci := _vert(s, cents[e], fn, col)
 			var rb := s["v"].size() as int
