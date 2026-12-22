@@ -716,8 +716,18 @@ func profile_of(b: Dictionary) -> Dictionary:
 	return out
 
 
+const OFFICE_PLAN := "res://scripts/world/costa_verde/office_plan.gd"
+var _office_plan: Object = null
+
+
 ## Prédio de escritórios (vida.json: escritorios, fração por estilo do bairro e tipo): gente trabalha, ninguém mora.
 func is_office(b: Dictionary) -> bool:
+	# Regra única com o fio dos prédios: quando existe o OfficePlan (planta de escritório), ele decide
+	# (usa esta mesma regra do vida.json e acrescenta os prédios de vidro).
+	if _office_plan == null and ResourceLoader.exists(OFFICE_PLAN):
+		_office_plan = (load(OFFICE_PLAN) as GDScript).call("of", data, CivicPlan.of(data, InteriorStreamer.REGIONS))
+	if _office_plan != null and not (_office_plan.get("by_id") as Dictionary).is_empty():
+		return not (_office_plan.call("info", int(b["id"])) as Dictionary).is_empty()
 	var oc: Dictionary = cfg.get("escritorios", {})
 	var kind: String = kinds[int(b["kind"])] if int(b["kind"]) < kinds.size() else ""
 	var estilo := String(data.building_district(b).get("estilo", ""))

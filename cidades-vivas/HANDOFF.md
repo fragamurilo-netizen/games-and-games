@@ -984,6 +984,11 @@ arranha-céus funcionais, com trabalho, pessoas de terno trabalhando de vdd"):
 - Roupa: estilo `executivo` em `appearance.json estilos` e `figurino.json uniformes` (camisa,
   calça ou saia social, sapato, cinto). Paletó e gravata ainda não existem como peça: são do
   fio dos personagens; quando entrarem, basta pôr no `executivo`.
+- Regra única com o fio dos prédios: se existe `scripts/world/costa_verde/office_plan.gd`
+  (`OfficePlan`, PR 266) com prédios, `RegionSim.is_office` usa o plano dele (a mesma regra do
+  `vida.json` mais os prédios de vidro); senão usa a regra do `vida.json`. Com o plano dele, o
+  teste deu 89 escritórios e 695 pessoas trabalhando neles. Falta dar setor ao funcionário
+  (`OfficePlan.company(id, andar)`, rótulos `escritorio_<setor>`).
 - `HomeLife`: no trabalho, pausa do café ou conversa (`casa.json trabalho.pausa`) e, sem posto
   de funcionário na planta, trabalha na mesa ou no computador (`sem_posto`). O interior dos
   escritórios (baias, sala de reunião, copa) é do fio dos prédios: hoje a planta dessas torres
