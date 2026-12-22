@@ -165,7 +165,7 @@ func _run() -> void:
 	await _shot("01a_arma_e_salvo")
 	# tela de volta depois de apagar
 	var picked := {}
-	hud.show_down("morto", g.down_options("morto"), func(o: Dictionary) -> void: picked = o)
+	hud.show_down("morto", g.down_options("morto"), func(o: Dictionary) -> void: picked.merge(o))
 	await _frames(4)
 	await _shot("01a2_voce_apagou")
 	hud.down_screen._choose(0)
