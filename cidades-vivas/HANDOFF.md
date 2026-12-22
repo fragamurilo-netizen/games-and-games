@@ -1251,6 +1251,10 @@ trabalho, pessoas de terno trabalhando de verdade").
   hora e embarca: ônibus para outra cidade do mapa leva à rodoviária ou praça de lá
   (`game.teleport_player`); destino fora do mapa é ida e volta (passa a viagem e os dias, volta
   ao mesmo terminal). Painel mostra as próximas partidas.
+- Desempenho: o aeroporto (149 cômodos) mobilia em ~5 s numa tarefa de fundo. As faixas são
+  completadas com lojas e salas de tamanho normal (`_fill_shops`, `_fill_rooms`) e cômodo de
+  terminal com mais de 150 m² usa grade de 40 cm no furnisher. Com cômodo gigante e grade de
+  20 cm levava 15 s e travava o `teleport_test` no CI (a célula de chegada esperava na fila).
 - Teste: `-- --tool=terminal_test [--v]` (na verificação). Usa os terminais do mapa e, se o mapa
   não tiver aeroporto (recorte novo), uma planta de exemplo do mesmo tamanho.
 
