@@ -27,6 +27,8 @@ var purse_b: Dictionary = {"show": 0.0, "win": 0.0}
 var status: String = "marcada"
 ## Cinturão continental em jogo: a confederação do circuito ("UEFA", "AFC"...), ou "".
 var belt: String = ""
+## Cinturão interino da casa em jogo (3.65, ver Houses).
+var belt_interim: bool = false
 ## Substituto de última hora (ver Promotions): quem entrou com poucas semanas de aviso.
 var short_notice: int = -1
 ## Luta de uma liga rival (ver Leagues): "vfl", "zen", "zen:t" (cinturão da Zenith) ou "vfl:qf",
@@ -135,6 +137,8 @@ func to_dict() -> Dictionary:
 		d["press"] = press
 	if belt != "":
 		d["belt"] = belt
+	if belt_interim:
+		d["bint"] = true
 	if lg != "":
 		d["lg"] = lg
 	if short_notice >= 0:
@@ -169,6 +173,7 @@ static func from_dict(d: Dictionary) -> Bout:
 	x.billing = int(d.get("bill", 0))
 	x.press = d.get("press", {})
 	x.belt = String(d.get("belt", ""))
+	x.belt_interim = bool(d.get("bint", false))
 	x.lg = String(d.get("lg", ""))
 	x.short_notice = int(d.get("sn", -1))
 	return x
