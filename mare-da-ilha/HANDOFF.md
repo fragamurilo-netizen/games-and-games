@@ -73,7 +73,7 @@ não passam pelo vento nem pela água da placa de vídeo, então mudança visual
 | `scripts/jogo/` | `jogo.gd` amarra tudo; `sessao.gd` uma sessão no pico; `cinegrafista.gd` câmeras; `gravador.gd` replay; `circuito.gd`, `bateria.gd`, `perfil.gd` (save em `user://swellborn.json`), `som.gd` |
 | `scripts/ui/` | `menu.gd` navegação, `telas.gd` conteúdo de cada tela, `hud.gd`, `tema.gd` |
 | `data/` | `surfistas.json` (atletas), `picos/*.json` (picos), `clothes.json` (roupas) |
-| `assets/telas/` | `pico_<id>.jpg` prontos; `rosto_<id>.jpg` ainda não existem |
+| `assets/telas/` | `pico_<id>.jpg` e `rosto_<id>.jpg` (retratos dos 28 atletas; gere de novo se mudar rosto ou cabelo) |
 | `tools/` | geradores: `ondas/` (simulação da onda), `relevo/`, `som/`, `flora/`, `marca/`, `humanos/` |
 | `pacote-agua/` | cópia da água para outros projetos (o Pódio usa). Sai de `python3 tools/empacota_agua.py`: rode de novo se mexer nos shaders do mar |
 
@@ -97,13 +97,24 @@ cai nos ombros.
 **Falta conferir:** vento forte, surfando, molhado, debaixo d'água, no replay e em câmera lenta, e o custo
 numa placa de verdade. Para desligar e comparar: `Vento.ligado = false`.
 
+## Surfistas: cabelo, rosto e lycra (22/12/2026)
+
+- `tools/humanos/cabelo_blender.py` penteia os cabelos `surf_curto`, `surf_medio`, `surf_rabo`, `surf_tranca`
+  e `surf_longo` no Blender (`pip install bpy scipy`) e escreve em `cartoes.json` e `cartao_surf.png`.
+  `--blend=PASTA` guarda as cenas. Depois dele, rode `tools/humanos/fisica_cabelo.py`.
+- `tools/humanos/rosto_fino.py` gera a subdivisão da cabeça e da roupa colada (`rosto_fino`, `justa_fina`);
+  `mh_body.gd` aplica em `_cabeca_fina()` e `_casca_fina()`. Os 60 ossos e a pose de descanso não mudaram.
+- `foto_elenco` aceita `--cartao=penteado` para provar um cabelo em qualquer atleta.
+- Montar um corpo ficou mais demorado e a malha mais pesada; falta medir numa placa de verdade.
+- **Tripo:** ainda não usado. Depende de liberar o site no ambiente e da conta do dono.
+
 ## O que falta, em ordem
 
 1. Terminar e ajustar o vento (acima).
 2. Seis surfistas mulheres em `data/surfistas.json`: Sawyer Lindblad, Lakey Peterson, Isabella Nichols,
    Nadia Erostarbe, Bettylou Sakura Johnson e Tyler Wright (as próximas do ranking de 2026). Copie uma
    ficha feminina existente e troque medidas, rosto, estilo e cores.
-3. Gerar os retratos: `foto_elenco --modo=rosto` e salvar como `assets/telas/rosto_<id>.jpg`.
+3. Retratos: feitos em 22/12/2026 com `foto_elenco --modo=rosto` (512 x 512).
 4. Exportar para Windows, abrir e conferir o menu. O Linux já exportou e abriu; o Windows ainda não foi
    gerado nenhuma vez.
 5. Conferir em imagem: mergulho, nado, aéreo, 1ª pessoa, ragdoll, melhores momentos, resultado da bateria
@@ -115,7 +126,8 @@ numa placa de verdade. Para desligar e comparar: `Vento.ligado = false`.
 
 ## Problemas conhecidos
 
-- O cabelo "curto_baguncado" (Florence, Robinson) ainda parece um pouco macarrão visto de costas.
+- Nas atletas de rabo ou trança loira, o topo do cabelo preso ainda mostra as fitas de frente.
+- Os rostos femininos ainda são parecidos entre si; falta variar mais os números de `rosto` nas fichas.
 - A areia está um pouco alaranjada.
 - Visto de cima, o tubarão mostra pequenos rasgos na borda da imagem.
 - Os PNG de cabelo passaram por `tools/humanos/achata_cabelo.py`; não rode de novo sobre eles, só sobre os
