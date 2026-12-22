@@ -21,8 +21,9 @@ const BUDGET_US := 5000     ## tempo de montagem por quadro (o prédio sai em fa
 const USES := {
 	0: "casa", 1: "sobrado", 2: "apartamentos", 3: "apartamentos", 4: "loja", 5: "barraco", 6: "apartamentos",
 	7: "galpao", 9: "mansao", 10: "chale", 11: "chale", 12: "igreja", 13: "escola", 14: "apartamentos",
-	20: "sitio", 23: "palafita",
+	17: "rodoviaria", 20: "sitio", 23: "palafita",
 }
+const MAX_SIDE_TERMINAL := 330.0   ## terminal do aeroporto: o saguão passa de 300 m
 ## letreiro dos prédios de serviço: fundo e cor do texto
 const SIGNS := {
 	"posto_saude": ["#1f5fa8", "#ffffff"], "upa": ["#1f5fa8", "#ffffff"], "hospital": ["#f4f6f8", "#1f5fa8"],
@@ -30,6 +31,8 @@ const SIGNS := {
 	"batalhao": ["#1d2a3a", "#f2d27a"], "escola": ["#f4f6f8", "#1d3b6a"], "faculdade": ["#1d3b6a", "#ffffff"],
 	"creche": ["#f4f6f8", "#2f6b3a"], "hotel": ["#1d2a3a", "#f2d27a"], "pousada": ["#5a3a24", "#f6e6c8"],
 	"supermercado": ["#b3261e", "#ffffff"], "atacarejo": ["#f2c230", "#1d2a3a"],
+	"rodoviaria": ["#1d3b6a", "#ffffff"], "aeroporto": ["#f4f6f8", "#1d3b6a"],
+	"autodromo": ["#111418", "#f2c230"], "zoologico": ["#2f5a2a", "#f6efd8"],
 }
 ## cidade -> região e clima (para mobília, time do coração, fogão a lenha...)
 const REGIONS := {
@@ -44,6 +47,8 @@ signal dropped(b: Building)
 var costa: CostaVerde
 var civic: CivicPlan
 var commerce: CommercePlan
+var offices: OfficePlan
+var venues: VenuePlan       ## autódromo, zoológico e aeroporto marcados pelo mapa
 var index: WorldIndex
 var focus := Vector3.ZERO
 var night := false
@@ -71,6 +76,8 @@ func setup(c: CostaVerde, idx: WorldIndex) -> void:
 		Furnisher.prepare()
 	civic = CivicPlan.of(c.data, REGIONS)
 	commerce = CommercePlan.of(c.data, civic)
+	offices = OfficePlan.of(c.data, civic)
+	venues = VenuePlan.of(c.data)
 
 
 func _exit_tree() -> void:
@@ -127,10 +134,13 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ escolha
 
 func supported(bd: Dictionary) -> bool:
-	if not USES.has(int(bd["kind"])):
+	var venue := venues != null and venues.by_id.has(int(bd["id"]))
+	if not venue and not USES.has(int(bd["kind"])):
 		return false
 	var big := (civic != null and civic.by_id.has(int(bd["id"]))) or (commerce != null and commerce.by_id.has(int(bd["id"])))
 	var side := MAX_SIDE_CIVIC if big else MAX_SIDE
+	if int(bd["kind"]) == WorldCell.K_TERMINAL or venue:
+		side = MAX_SIDE_TERMINAL
 	if int(bd["floors"]) > MAX_FLOORS or float(bd["w"]) > side or float(bd["d"]) > side:
 		return false
 	if float(bd["w"]) < 3.5 or float(bd["d"]) < 3.5:
@@ -171,7 +181,7 @@ func spec_for(bd: Dictionary) -> Dictionary:
 	var id: int = bd["id"]
 	var kind: int = bd["kind"]
 	var pal: int = bd["pal"]
-	var uso: String = USES[kind]
+	var uso: String = USES.get(kind, "galpao")
 	var floors := maxi(1, int(bd["floors"]))
 	if kind == WorldCell.K_PREDIO and (int(bd["flags"]) & WorldCell.FL_GLASS) != 0:
 		uso = "escritorio"
@@ -199,6 +209,10 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 	## Prédios de serviço (CivicPlan) e o padrão dos prédios de morar pelo bairro.
 	var id: int = bd["id"]
 	var kind: int = bd["kind"]
+	var vi: Dictionary = venues.info(id) if venues != null else {}
+	if not vi.is_empty():
+		_venue_spec(bd, spec, di, vi)
+		return
 	var ci: Dictionary = civic.info(id) if civic != null else {}
 	if not ci.is_empty():
 		spec["uso"] = ci["uso"]
@@ -210,6 +224,9 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 		var sg: Array = SIGNS.get(String(ci["uso"]), ["#1d2a3a", "#ffe9c2"])
 		fac["letreiro_fundo"] = sg[0]
 		fac["letreiro_cor"] = sg[1]
+		return
+	if kind == WorldCell.K_TERMINAL:
+		_terminal_spec(bd, spec, di)
 		return
 	var co: Dictionary = commerce.info(id) if commerce != null else {}
 	if not co.is_empty():
@@ -227,6 +244,18 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 			return
 	if kind == WorldCell.K_TORRE:
 		spec["uso"] = "escritorio" if (int(bd["flags"]) & WorldCell.FL_GLASS) != 0 else "apartamentos"
+	var oi: Dictionary = offices.info(id) if offices != null else {}
+	if not oi.is_empty():
+		spec["uso"] = "escritorio"
+		# prédio de escritórios do OfficePlan: nome na fachada e a empresa de cada andar
+		spec["nome"] = oi["nome"]
+		spec["empresas"] = oi["empresas"]
+		spec.erase("loja_terreo")
+		var fac3: Dictionary = spec["fachada"]
+		fac3["letreiro"] = oi["nome"]
+		fac3["letreiro_fundo"] = "#1b2330"
+		fac3["letreiro_cor"] = "#e8eef5"
+		return
 	elif kind == WorldCell.K_LAMINA and String(di.get("estilo", "")) in ["eixo", "centro_alto"] and id % 3 == 0:
 		spec["uso"] = "salas_comerciais"
 		spec.erase("loja_terreo")
@@ -240,6 +269,51 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 		elif cls == "A" and r < 60:
 			spec["padrao"] = "alto"
 			spec.erase("loja_terreo")
+
+
+func _venue_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, vi: Dictionary) -> void:
+	## Prédio de um lugar marcado pelo mapa: o uso vem da lista da área; terminal de área de
+	## aeroporto é sempre aeroporto.
+	var uso := String(vi["uso"])
+	if uso == "terminal":
+		_terminal_spec(bd, spec, di, String(vi["lugar"]) == "aeroporto")
+		spec["nome"] = vi["nome"]
+		(spec["fachada"] as Dictionary)["letreiro"] = vi["nome"]
+		return
+	spec["uso"] = uso
+	if not CivicGen.handles(uso) and commerce != null and commerce.cfg.get("tipos", {}).has(uso):
+		# lanchonete, restaurante, loja do lugar: o salão de vendas do comércio de bairro
+		spec["uso"] = "loja"
+		spec["loja"] = uso
+	spec["nome"] = vi["nome"]
+	spec["lugar"] = vi["lugar"]
+	spec["lugar_nome"] = vi["lugar_nome"]
+	spec["classe"] = "B"
+	spec.erase("loja_terreo")
+	var fac: Dictionary = spec["fachada"]
+	fac["letreiro"] = vi["lugar_nome"]
+	var sg: Array = SIGNS.get(String(vi["lugar"]), ["#1d2a3a", "#ffffff"])
+	fac["letreiro_fundo"] = sg[0]
+	fac["letreiro_cor"] = sg[1]
+
+
+func _terminal_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, force_air := false) -> void:
+	## Terminal comprido (mais de 150 m) é aeroporto; o resto é rodoviária. O nome vem da cidade.
+	var air := force_air or maxf(float(bd["w"]), float(bd["d"])) >= 150.0
+	var uso := "aeroporto" if air else "rodoviaria"
+	var city := String(di.get("cidade", ""))
+	if city == "":
+		city = String(di.get("bairro", "Costa Verde"))
+	var nome := ("Aeroporto de %s" if air else "Terminal Rodoviário de %s") % city
+	spec["uso"] = uso
+	spec["nome"] = nome
+	spec["classe"] = "B"
+	spec.erase("loja_terreo")
+	var fac: Dictionary = spec["fachada"]
+	fac["letreiro"] = nome
+	var sg: Array = SIGNS[uso]
+	fac["letreiro_fundo"] = sg[0]
+	fac["letreiro_cor"] = sg[1]
 
 
 func _class_of(c: String, id: int) -> String:

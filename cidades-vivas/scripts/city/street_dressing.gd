@@ -624,8 +624,8 @@ static func _weeds(r: CityBuilder.Result, st: Dictionary) -> void:
 	if cfg.is_empty():
 		return
 	var mats := [
-		Mats.foliage(DB.col(cfg.get("verde_a", "#3d5a22")), DB.col(cfg.get("verde_b", "#8fa24a")), 2),
-		Mats.foliage(DB.col(cfg.get("seco_a", "#6d6a36")), DB.col(cfg.get("seco_b", "#b8a75c")), 2),
+		Mats.foliage(DB.col(cfg.get("verde_a", "#3d5a22")), DB.col(cfg.get("verde_b", "#8fa24a")), 3),
+		Mats.foliage(DB.col(cfg.get("seco_a", "#6d6a36")), DB.col(cfg.get("seco_b", "#b8a75c")), 3),
 	]
 	var gutter_step: Array = cfg.get("sarjeta_passo", [0.6, 3.2])
 	var wall_step: Array = cfg.get("muro_passo", [0.8, 4.0])
@@ -673,15 +673,23 @@ static func _weeds(r: CityBuilder.Result, st: Dictionary) -> void:
 
 
 static func _tuft(b: MeshBatch, mat: Material, p: Vector3, rng: RandomNumberGenerator, scale: float) -> void:
-	var w := rng.randf_range(0.3, 0.6) * scale
-	var h := rng.randf_range(0.18, 0.38) * scale
-	var yaw := rng.randf() * PI
-	var shade := rng.randf()
-	var cols := PackedColorArray([Color(shade, 0.35, 0, 0), Color(shade, 0.35, 0, 0), Color(shade, 1, 0, 1), Color(shade, 1, 0, 1)])
-	var uvs := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
-	for k in 2:
-		var ang := yaw + k * PI * 0.5
-		var dv := Vector3(cos(ang), 0, sin(ang)) * w * 0.5
-		var a := p - dv
-		var c := p + dv
-		b.quad_cols(a, c, c + Vector3(0, h, 0), a + Vector3(0, h, 0), Vector3.UP, mat, cols, uvs)
+	## Folhas finas abertas em leque, cada uma dobrada para fora e afinando até a ponta.
+	var tall := rng.randf_range(0.14, 0.32) * scale
+	var uvs := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.55), Vector2(0, 0.55)])
+	var tip_uvs := PackedVector2Array([Vector2(0, 0.55), Vector2(1, 0.55), Vector2(0.5, 1), Vector2(0.5, 1)])
+	var start := rng.randf() * TAU
+	for k in 11:
+		var ang := start + k * TreeMesh.GOLDEN
+		var out := Vector3(cos(ang), 0, sin(ang))
+		var side := Vector3(-out.z, 0, out.x) * rng.randf_range(0.004, 0.008)
+		var h := tall * rng.randf_range(0.55, 1.1)
+		var root := p + out * rng.randf_range(0.0, 0.05) * scale
+		var bend := root + out * h * 0.22 + Vector3.UP * h * 0.6
+		var tip := root + out * h * rng.randf_range(0.5, 0.95) + Vector3.UP * h
+		var shade := rng.randf()
+		var low := Color(shade, 0.35, 0, 0)
+		var half := Color(shade, 0.8, 0, 0.45)
+		var top := Color(shade, 1, 0, 1)
+		var n := (Vector3.UP + out * 0.4).normalized()
+		b.quad_cols(root - side, root + side, bend + side * 0.85, bend - side * 0.85, n, mat, PackedColorArray([low, low, half, half]), uvs)
+		b.quad_cols(bend - side * 0.85, bend + side * 0.85, tip + side * 0.1, tip - side * 0.1, n, mat, PackedColorArray([half, half, top, top]), tip_uvs)
