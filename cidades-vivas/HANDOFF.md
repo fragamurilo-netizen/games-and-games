@@ -1757,3 +1757,38 @@ Pedido do Murilo (22/12/2026): "gps mais inteligente".
   trocar esses pontos por outros do mapa novo (falham igual com o GPS antigo).
 - Falta: faixa certa para a manobra (precisa das faixas no gps.dat), voz, evitar pedágio/terra
   como opção do mapa, e o trânsito de longe (hoje só o que está simulado perto do jogador).
+
+## Texturas, plantas, objetos e paisagem · branch `claude/project-thread-v65i1m` (PR 273, base `main`)
+
+Pedido do Murilo: capricho muito maior no chão, nas árvores, nos objetos da rua, nas pedras, nas
+estradas e na distância, sem pesar.
+
+O que existe:
+- **Texturas** (`assets/textures/natureza/`): refazer com `python3 tools/content/texturas_natureza.py`.
+  Os sites de texturas CC0 estão bloqueados na nuvem, por isso são todas nossas.
+- **Grama 3D** (`grass_field.gd`, `relva.gdshader`): ladrilhos montados em tarefa, raio por
+  qualidade em `data/atmosphere.json` (`relva_raio`; 0 desliga). Na cidade cresce nas praças, nos
+  morros e nos canteiros centrais (`CityBuilder.Result.medians`).
+- **Mata distante** (`far_forest.gd`, `mata_longe.gdshader`): só na câmera em perspectiva, alcance em
+  `mata_distante`. A folha `longe.png` sai de `tools/bake_longe.gd`; refaça se mudar as árvores.
+- **Desgaste das ruas** (`road_wear.gdshaderinc`): vale para Porto Aurora e para o mapa. Na malha da
+  estrada, `COLOR.g = 0` desliga a beirada quebrada (pontes).
+- **Objetos** (`object_builder.gd`): partes novas `prisma`, `txt` (letra em relevo) e `pedra`.
+  `mesh_for(id, variante, true)` devolve a malha de longe, sem peça miúda e com um material só.
+  A troca acontece em `PROPS_NEAR` (125 m) no mapa.
+- **Cercas** do mapa com mourão, arame e balancim.
+
+Fotos: `preview_natureza --plantas=ids` ou `--objetos=id@altura:distância:giro` (com `--longe` para a
+malha de longe) e `preview_world --local --lugares=none --ponto=nome:x:z:zoom:yaw:hora:p`.
+
+Triângulos por quadro no mesmo ponto, antes e depois: rua da fatia 9,32 → 4,33 milhões; esquina do
+mapa 2,57 → 1,88; isométrica na cidade 8,99 → 4,75; estrada com serra ao fundo 1,52 → 1,82 (a mata
+distante entrou aí). Medido na nuvem, sem placa de vídeo: falta ver os ms no PC.
+
+Testes: `check`, `natureza_test`, `detalhes_test`, `revestimentos_test`, `mobilia_test`,
+`fachadas_test`, `estradas_test`, `marcos_test` e `commerce_test` passam rodados à mão. O CI para
+antes de chegar em vários deles, em falhas que a `main` já tinha: `physics_test` (carro devagar não
+empurra o adulto) e, às vezes, `teleport_test` (um teleporte de 11 a 15 s). `natureza_test`,
+`detalhes_test` e `revestimentos_test` ainda não estão no fluxo do GitHub.
+
+Falta: medir na placa de vídeo do Murilo; refazer `longe.png` se entrarem espécies novas.
