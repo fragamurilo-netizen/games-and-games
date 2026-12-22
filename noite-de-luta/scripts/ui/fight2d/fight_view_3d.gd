@@ -8,8 +8,6 @@ extends Control
 
 const R_OCT := 16.8 ## raio do octógono (vértices), em U; o lado plano fica em ARENA + 0.5
 const FENCE_H := 7.0
-const AthleteDetail := preload("res://scripts/ui/fight2d/arena_face_3d.gd")
-const Fibers := preload("res://scripts/ui/fight2d/fibers_3d.gd")
 const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const ArenaEffects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
@@ -360,7 +358,8 @@ func _runway(data: Dictionary, who: int, lt: float) -> void:
 	if _aisle == null:
 		_aisle = WalkSet3D.new()
 		_vp.add_child(_aisle)
-		_aisle.setup(self, pace)
+		# O portal é um só: quem anda mais devagar para um passo antes da grade.
+		_aisle.setup(self, maxf(float(brain._wk.cast[0].v), float(brain._wk.cast[1].v)))
 	if _walk_last != who:
 		_walk_last = who
 		_snap = true
@@ -845,18 +844,9 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	var is_ref := r.outfit in ["ref", "polo", "suit", "ring"]
 	f["body"] = Human3D.make(r, _building)
 	f["walking"] = r.outfit == "walk"
-	var skin := _mat(Body3D.skin_tone(r.skin), 0.55)
 	var glove := _mat(r.glove, 0.4)
 	var band := _mat(r.corner, 0.6)
-	var hair := _mat(Color.WHITE, 0.78)
-	hair.vertex_color_use_as_albedo = true
-	hair.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var detail := AthleteDetail.new()
 	var dark := _mat(Color(0.06, 0.05, 0.05), 0.3)
-	skin.rim_enabled = true
-	skin.rim = 0.3
-	skin.rim_tint = 0.5
-	f["skin"] = skin
 	var sph := _sphere()
 	var box := BoxMesh.new()
 	var tape := _mat(Color("#DDD9CD"),0.83)
@@ -881,20 +871,7 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 		patch.albedo_texture = _staff_insignia()
 		f["badge"] = _part(box, patch)
 		f.badge.visible = r.duty in ["arbitro","medico"]
-	# Cabelo pelo volume do penteado (HairShape): calota, parte que cai na nuca, coque/rabo.
-	var hs: Dictionary = r.hair_shape
-	var bun := int(hs.get("bun", 0))
-	var loose := bun == HairShape.BUN_TAIL or float(hs.get("back", 0.0)) >= 0.2
-	if loose and not r.bald:
-		var fibers := ShaderMaterial.new()
-		fibers.shader = Fibers.SHADER
-		f["hair_back"] = _part(detail.tail(r) if bun == HairShape.BUN_TAIL else detail.nape(r), fibers)
-		f.hair_back.extra_cull_margin = 1.45
-	var knot: Mesh = detail.knot(r) if bun in [HairShape.BUN_TOP, HairShape.BUN_LOW, HairShape.BUN_PUFFS] else sph
-	f["bun"] = _part(knot, hair)
-	(f["bun"] as MeshInstance3D).visible = not r.bald and bun in [HairShape.BUN_TOP, HairShape.BUN_LOW, HairShape.BUN_PUFFS]
-	f["bun2"] = _part(knot, hair)
-	(f["bun2"] as MeshInstance3D).visible = not r.bald and bun == HairShape.BUN_PUFFS
+	f["locks"] = HumanLocks.make(r, _building)
 	if not is_ref:
 		f["strap"] = _part(sph, _mat(Color("#1A1816")))
 		var gold := _mat(Color("#F7BD4B"), 0.25)
@@ -1168,6 +1145,13 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			wr.z = lerpf(wr.z,zz + flank*Uh*(0.93+0.12*r.belly),lower_arm*close_arm)
 			var lower_elbow := 1.0 - smoothstep(1.63,2.45,(el-hip).dot(up)/Uh)
 			el.z = lerpf(el.z,zz + flank*Uh*(1.04+0.09*r.belly),lower_elbow)
+			if f.walking:
+				# Na câmera de frente o punho erguido taparia o rosto: ele para na altura do peito, ao lado do queixo.
+				var over := smoothstep(-0.95,-0.35,(wr-head).dot(up)/Uh) * (1.0-smoothstep(0.75,1.25,(wr-head).dot(up)/Uh))
+				over *= 1.0 - smoothstep(1.25,1.9,(wr-head).dot(fw)/Uh)
+				var rest := head - up*Uh*1.02 + fw*Uh*0.80 + side*flank*Uh*0.62
+				wr = wr.lerp(rest,over)
+				el = _joint_ik(s0,el.lerp(s0 - up*Uh*1.35 + side*flank*Uh*0.45,over),wr,r.upper_arm*Uh*r.reach_k,r.forearm*Uh*r.reach_k)
 		if f.has("mic"):
 			if sd == "fa":
 				wr.z = zz - 0.135 * Uh
@@ -1352,22 +1336,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			(f.mitt_m as ShaderMaterial).set_shader_parameter("transfer",mark)
 		elif body.glove_mat != null:
 			body.glove_mat.set_shader_parameter("transfer",mark)
-	# A base do penteado é presa ao crânio. O comprimento solto responde à inércia.
-	var hs: Dictionary = r.hair_shape
-	if not r.bald and not hs.is_empty():
-		var bun := int(hs["bun"])
-		if f.has("hair_back"):
-			Fibers.update(f.hair_back,r,hr,head,hf,hu,neck,waist_pt)
-		if bun == HairShape.BUN_TOP:
-			var puff := bool(hs["curly"])
-			Fibers.knot(f.bun,r,head,hf,hu,hr,hu*(0.62 if puff else 0.562)-hf*0.18,0.301 if puff else 0.19)
-		elif bun == HairShape.BUN_LOW:
-			Fibers.knot(f.bun,r,head,hf,hu,hr,-hf*0.489-hu*0.105,0.192)
-		elif bun == HairShape.BUN_PUFFS:
-			var sv := hf.cross(hu).normalized()
-			var knot := hu*0.467-hf*0.061
-			Fibers.knot(f.bun,r,head,hf,hu,hr,knot+sv*0.31,0.254)
-			Fibers.knot(f.bun2,r,head,hf,hu,hr,knot-sv*0.31,0.254,-1.0)
+	if f.locks != null:
+		f.locks.pose(r, head, hf, hu, hr, neck, waist_pt)
 
 
 ## Monta cada participante só na primeira aparição. Os atores usam as mesmas

@@ -54,7 +54,6 @@ static func make(r: Rig2D, parent: Node) -> Human3D:
 func _make(r: Rig2D, parent: Node) -> void:
 	rig = r
 	H = r.height_k
-	build_shape = Build3D.new(r)
 	var d := HumanData.get_one()
 	var p := d.pos.duplicate()
 	var j := d.joints.duplicate()
@@ -332,6 +331,10 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 	var mid := []
 	for h in ROWS:
 		mid.append(sum[h] / maxf(1.0, count[h]) if count[h] > 0 else (mid[h - 1] if h > 0 else Vector2.ZERO))
+	for pass_ in 12:
+		var was := mid.duplicate()
+		for h in range(1, ROWS - 1):
+			mid[h] = (was[h] as Vector2) * 0.5 + ((was[h - 1] as Vector2) + (was[h + 1] as Vector2)) * 0.25
 	var ring := []
 	for h in ROWS:
 		var line := PackedFloat32Array()
@@ -360,6 +363,15 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 			var above: float = hull[h - 1][a]
 			if y > -0.72:
 				hull[h][a] = maxf(hull[h][a], above * keep)
+	# O pano estica de uma saliência à outra: a barriga e as costas não aparecem gomo por gomo.
+	for pass_ in 7:
+		var before := hull.duplicate(true)
+		for h in range(1, ROWS - 1):
+			var y := TOP + span * (h + 0.5) / ROWS
+			var free := smoothstep(-0.80, -0.62, y)
+			for a in RAYS:
+				var flat: float = before[h][a] * 0.4 + (before[h - 1][a] + before[h + 1][a]) * 0.22 + (before[h][(a + 1) % RAYS] + before[h][(a + RAYS - 1) % RAYS]) * 0.08
+				hull[h][a] = lerpf(before[h][a], flat, free)
 	for q: int in ids:
 		var y := d.cloth[q].y
 		var fh := clampf((y - TOP) / span * ROWS - 0.5, 0.0, ROWS - 1.001)
@@ -374,7 +386,7 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 		var r1 := lerpf(hull[h + 1][a0], hull[h + 1][a1], w)
 		var to := lerpf(r0, r1, fh - h)
 		var k := (1.0 - smoothstep(0.05, 0.45, _tag_cache[q].r)) * smoothstep(-0.93, -0.70, y) * (1.0 - smoothstep(hem, hem + 0.12, y))
-		var grown := at.normalized() * maxf(at.length(), lerpf(at.length(), to, k))
+		var grown := at.normalized() * lerpf(at.length(), maxf(to, at.length() - 0.10 * unit), k)
 		out[q] = Vector3(center.x + grown.x, p[q].y, center.y + grown.y)
 	return out
 

@@ -74,7 +74,7 @@ func _mean(tag: String, value: float) -> void:
 
 
 func _body(i: int) -> Skeleton3D:
-	return (arena._figs[i].body as Body3D).skel
+	return (arena._figs[i].body as Human3D).skel
 
 
 func _limb(i: int, side: String, part: int) -> Vector3:
@@ -83,7 +83,8 @@ func _limb(i: int, side: String, part: int) -> Vector3:
 
 
 func _wrist(i: int, side: String) -> Vector3:
-	return arena._figs[i][side + "a_g"].position
+	var near: bool = (side == "n") == (stage.rigs[i].dir > 0.0)
+	return _body(i).get_bone_pose_position(Human3D.B_HAND + (0 if near else 1))
 
 
 func _posture(i: int) -> Array:

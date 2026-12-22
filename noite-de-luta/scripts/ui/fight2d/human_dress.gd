@@ -70,9 +70,12 @@ func skin() -> ShaderMaterial:
 	var span := clampf(float(f.get("brow_len", 0.46)) * 0.258, 0.093, 0.12)
 	var rise := clampf(float(f.get("brow_arch", 0.028)) * 0.429, 0.008, 0.027)
 	var slope := clampf(float(f.get("brow_tilt", 0.014)) * 0.33, -0.011, 0.017)
-	var width := clampf(float(f.get("brow_t", 0.062)) * 0.237, 0.012, 0.022) * (0.75 if r.fem else 1.0)
+	var width := clampf(float(f.get("brow_t", 0.062)) * 0.33, 0.016, 0.030) * (0.62 if r.fem else 1.0)
 	var slit := int(f.get("brow_slit", 0))
 	m.set_shader_parameter("brow_style", Vector4(span, rise, slope, width))
+	m.set_shader_parameter("lash_k", 1.0 if r.fem else 0.0)
+	var gloss: Color = f.get("lip_tint", Color.WHITE)
+	m.set_shader_parameter("lip_look", Color(gloss.lightened(0.35), clampf(float(f.get("lip_tint_k", 0.0)), 0.0, 1.0) * 0.6))
 	m.set_shader_parameter("brow_trim", Vector3(0.0, float(slit % 10 > 0), float(slit >= 10)))
 	m.set_shader_parameter("brow_tint", (f.get("brow_col", r.hair) as Color).darkened(0.1))
 	if not staff and r.outfit == "" and not f.is_empty():
@@ -91,7 +94,7 @@ static func tone(c: Color) -> Color:
 
 
 func head_fields(m: ShaderMaterial) -> void:
-	var hs := r.hair_shape
+	var hs := HumanLocks.shape(r)
 	if not r.bald and not hs.is_empty():
 		var top := float(hs.get("top", 0.1))
 		var side := float(hs.get("side", 0.06))
@@ -100,6 +103,9 @@ func head_fields(m: ShaderMaterial) -> void:
 		if tied:
 			top = minf(top, 0.09)
 			side = minf(side, 0.06)
+			var knot := int(hs.get("bun", 0))
+			if knot != HairShape.BUN_NONE and knot != HairShape.BUN_PUFFS and int(hs.get("rows", 0)) == 0:
+				m.set_shader_parameter("tie", Vector4(0.05, 8.35, 0.0, 1.0) if knot == HairShape.BUN_TOP else Vector4(-0.42, 7.50, 0.0, 1.0))
 		var k := 1.05
 		if buzz:
 			top = minf(top, 0.05)
@@ -115,13 +121,14 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("beard_a", Vector4(float(p.get("ch", 0.2)), float(p.get("sd", 0.0)), float(p.get("jw", 0.0)), float(p.get("cn", 0.0))))
 		m.set_shader_parameter("beard_b", Vector4(float(p.get("mu", 0)), float(p.get("so", 0.0)), float(p.get("nk", 0.0)), float(p.get("ln", 0.0))))
 		m.set_shader_parameter("beard_c", Vector4(float(p.get("op", 0.9)), float(p.get("pt", 0.0)), float(p.get("sh", 0.0)), 0.0))
+	m.set_shader_parameter("soft_line", 1.0 if r.fem else 0.0)
 	m.set_shader_parameter("hair_tint", hair_tone(r.hair))
 	m.set_shader_parameter("beard_tint", hair_tone(r.beard))
 
 
 static func hair_tone(c: Color) -> Color:
 	# Nem o cabelo preto é preto puro: o fio devolve um pouco de castanho.
-	return Color.from_hsv(c.h, c.s * 0.9, clampf(c.v * 0.92, 0.15, 0.70))
+	return Color.from_hsv(c.h, c.s * 0.9, clampf(c.v * 0.95, 0.19, 0.70))
 
 
 func eyes() -> ShaderMaterial:

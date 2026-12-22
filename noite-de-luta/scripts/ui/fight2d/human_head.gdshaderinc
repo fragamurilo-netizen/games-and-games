@@ -4,6 +4,8 @@
 uniform vec4 hair_a = vec4(0.); // alto, lados, franja, topete
 uniform vec4 hair_b = vec4(0.); // degradê, crista, topo reto, risca
 uniform vec4 hair_c = vec4(0.); // cacho, fileiras de trança, cobertura, contorno marcado
+uniform float soft_line = 0.; // 1: implantação arredondada e fina, sem entradas
+uniform vec4 tie = vec4(0.); // ponto onde o cabelo é preso e o quanto ele é puxado para lá
 uniform vec4 beard_a = vec4(0.); // bochecha, costeleta, mandíbula, queixo
 uniform vec4 beard_b = vec4(0.); // bigode, mosca, pescoço, comprimento
 uniform vec4 beard_c = vec4(0.); // cobertura, falhas, contorno, desenho próprio
@@ -30,15 +32,23 @@ float smin(float a, float b, float k) {
 	return mix(b, a, h) - k * h * (1. - h);
 }
 
+// Risco do pente no cabelo preso: fios que convergem para o elástico. x: volta, y: caminho.
+vec2 pulled(vec3 p) {
+	vec3 a = normalize(tie.xyz - vec3(.50, 7.40, 0.));
+	vec3 u = normalize(vec3(a.y, -a.x, 0.));
+	vec3 d = p - tie.xyz;
+	return vec2(atan(d.z, dot(d, u)), length(d));
+}
+
 // Distância (positiva dentro) até a borda da implantação do cabelo.
 float hair_edge(vec3 p) {
 	float z = abs(p.z);
 	// Testa com entradas, têmpora que desce até a costeleta e nuca que passa por trás da orelha.
-	float front = 8.03 - hair_a.z * .10 + .09 * smoothstep(.16, .46, z);
-	float line = p.y - front - .05 * (hn(p * 6.) - .5);
-	float side = mix(.84, .98, smoothstep(7.36, 7.62, p.y)) + .20 * smoothstep(7.74, 8.05, p.y);
-	float rim = max(smin(line + .02, .5, .1), smin(side - p.x, .5, .1));
-	rim = p.x > side ? line : max(rim, min(side - p.x, .5));
+	float front = 8.03 - hair_a.z * .10 + mix(.07, -.10, soft_line) * smoothstep(.16, .50, z);
+	float line = p.y - front - .06 * (hn(p * 6.) - .5) - .03 * (hn(p * 21.) - .5);
+	float side = mix(mix(.84, .62, soft_line), .98, smoothstep(7.36, mix(7.62, 7.78, soft_line), p.y)) + mix(.20, .26, soft_line) * smoothstep(7.70, 8.08, p.y);
+	// União suave da testa com a lateral: a têmpora faz curva, não bico.
+	float rim = -smin(-(line + .01), -(side - p.x), mix(.16, .30, soft_line));
 	float nape = mix(6.50, 6.98, smoothstep(-.15, .62, p.x));
 	return smin(rim, p.y - nape, .08);
 }
@@ -46,7 +56,7 @@ float hair_edge(vec3 p) {
 // 0 fora, 1 cobertura cheia; já com o degradê das laterais.
 float hair_cover(vec3 p, float ear) {
 	if (hair_c.z <= .0) return 0.;
-	float soft = mix(.09, .035, hair_c.w);
+	float soft = mix(mix(.13, .20, soft_line), .04, hair_c.w);
 	float n = (hn(p * 9.) - .5) * .09 * (1. - hair_c.w);
 	float k = smoothstep(-.015, soft, hair_edge(p) + n) * (1. - smoothstep(.45, .8, ear));
 	if (hair_b.x > .5) {
@@ -77,7 +87,7 @@ float hair_length(vec3 p) {
 		float q = abs(fract(lane) - .5) * 2.;
 		len = .10 * sqrt(max(0., 1. - q * q)) * (.72 + .28 * sin(p.x * 34. + p.y * 21.));
 	}
-	return len * smoothstep(-.02, .22, hair_edge(p));
+	return len * smoothstep(-.02, mix(.30, .42, soft_line), hair_edge(p));
 }
 
 float beard_cover(vec3 p, float ear) {
@@ -89,7 +99,7 @@ float beard_cover(vec3 p, float ear) {
 	float line = mix(7.16, 6.79, smoothstep(.72, 1.24, p.x)) + .22 * beard_a.x * run * smoothstep(.2, .5, z);
 	line -= .42 * (1. - beard_a.y) * smoothstep(1.24, .94, p.x);
 	float curve = beard_c.z * .05 * sin(run * 3.14);
-	float jawy = smoothstep(-.02, .10, line - curve - p.y + n * .09 * (1. - beard_c.z));
+	float jawy = smoothstep(-.04, .15, line - curve - p.y + n * .09 * (1. - beard_c.z));
 	float neck = mix(6.24, 6.02, smoothstep(.75, 1.2, p.x)) - .34 * beard_b.z;
 	float low = smoothstep(neck - .10, neck + .16, p.y + n * .12);
 	float ahead = smoothstep(.62, .74, p.x) * (1. - smoothstep(.45, .8, ear));
@@ -101,19 +111,19 @@ float beard_cover(vec3 p, float ear) {
 	k = max(k, soul);
 	// Bigode, com a ligação até o cavanhaque nos cantos da boca.
 	if (beard_b.x > .5) {
-		float top = 6.96 - 1.15 * z * z;
-		float must = smoothstep(top, top - .05, p.y) * smoothstep(6.80 - .30 * max(0., z - .1), 6.84 - .30 * max(0., z - .1), p.y);
+		float top = 6.885 - 1.0 * z * z + n * .05;
+		float must = smoothstep(top + .03, top - .06, p.y) * smoothstep(6.70 - .34 * max(0., z - .1), 6.76 - .34 * max(0., z - .1), p.y);
 		must *= (1. - smoothstep(.27, .42, z)) * step(1.15, p.x);
 		k = max(k, must);
 		if (beard_a.w > .3 || beard_b.x > 2.5) {
-			float corner = smoothstep(.23, .27, z) * (1. - smoothstep(.31, .37, z));
-			corner *= smoothstep(6.28, 6.4, p.y) * smoothstep(6.92, 6.84, p.y) * step(1.15, p.x);
+			float corner = smoothstep(.21, .27, z) * (1. - smoothstep(.31, .37, z));
+			corner *= smoothstep(6.28, 6.4, p.y) * smoothstep(6.84, 6.70, p.y + n * .06) * step(1.15, p.x);
 			k = max(k, corner);
 		}
 	}
 	// O vermelho dos lábios fica limpo.
-	vec2 lip = vec2(p.z / .285, (p.y - 6.735) / .105);
-	k *= smoothstep(.92, 1.12, length(lip) + step(p.x, 1.15) * 2.);
+	vec2 lip = vec2(p.z / .245, (p.y - 6.630) / (p.y > 6.630 ? .092 : .115));
+	k *= smoothstep(.95, 1.30, length(lip) + n * .25 + step(p.x, 1.15) * 2.);
 	k *= 1. - beard_c.y * smoothstep(.42, .7, hn(p * 4.3 + 7.));
 	return clamp(k, 0., 1.) * beard_c.x;
 }

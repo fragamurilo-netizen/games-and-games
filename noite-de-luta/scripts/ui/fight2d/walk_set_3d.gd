@@ -325,7 +325,7 @@ func dress(who: int, data: Dictionary) -> void:
 
 ## Onde está o quadril de quem entra, sem o balanço do passo.
 func track(lt: float, pace: float) -> float:
-	return Arrive - pace * (Walkout.stride_time(Walkout.WALK_S) - Walkout.stride_time(lt))
+	return begin + pace * Walkout.stride_time(lt)
 
 
 ## Luzes, telão e fumaça do instante. `beat` vai de 0 a 1 na batida da música.

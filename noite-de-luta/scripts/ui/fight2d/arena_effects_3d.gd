@@ -1,8 +1,6 @@
 extends RefCounted
 ## Camada visual da luta. Recebe os dados do quadro, inclusive ao voltar no
 ## replay. Não avança relógios nem consome números aleatórios do simulador.
-const SKIN := preload("res://scripts/ui/fight2d/contact_skin.gdshader")
-const EDGE := preload("res://scripts/ui/fight2d/athlete_edge.gdshader")
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const WATER_LIMIT := 96
 const BLOOD_LIMIT := 38
@@ -13,59 +11,6 @@ static var _print_cache: Texture2D
 var _red: MultiMesh
 var _floor: MultiMesh
 var _gum: MeshInstance3D
-
-
-## Uma instância do material por corpo. As mesmas coordenadas de referência
-## servem para a cabeça de cada atleta mesmo com proporções diferentes.
-static func dress(body: Body3D, r: Rig2D) -> ShaderMaterial:
-	var mat := ShaderMaterial.new()
-	mat.shader = SKIN
-	mat.set_shader_parameter("detail", body.mat.albedo_texture)
-	mat.set_shader_parameter("title",r.kit_title)
-	var print_map := preload("res://scripts/ui/fight2d/kit_print.gd").get_pattern(r.kit_pattern,r.kit_width)
-	if print_map != null:
-		mat.set_shader_parameter("print_map",print_map)
-		mat.set_shader_parameter("print_width",body.hw*2.19/body.H)
-		mat.set_shader_parameter("print_length",float(Rig2D.DrapeMotion.PANEL_LENGTH.get(r.kit_cut,1.04)))
-		mat.set_shader_parameter("thread",r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
-	mat.set_shader_parameter("embroidery",Wardrobe.badge_ink(r.shorts,r.kit_title))
-	var h: Vector3 = body.rest_pos[Body3D.B_HEAD]
-	mat.set_shader_parameter("size_ref", Vector4(body.H, h.y/body.H, -r.thigh_length, -r.thigh_length-r.shin_length))
-	var mouth := clampf(float(r.face.get("mouth_y",0.575))*0.494,0.266,0.314)
-	mat.set_shader_parameter("features",Vector4(body.eyes,body.skull,body.nose.y,-mouth))
-	var shoulder: Vector3 = body.rest_pos[Body3D.side_bone(0,Body3D.P_UARM)]
-	mat.set_shader_parameter("arm_axis",absf(shoulder.z/body.H))
-	mat.set_shader_parameter("skin_phase",float(int(r.face.get("texture_seed",0))%89)/89.0)
-	if not body.studio:
-		# Traço preso à pele, inclusive no extremo do perfil.
-		var pigment: Color = r.face.get("brow_col",r.hair)
-		var span := clampf(float(r.face.get("brow_len",.46))*.258,.093,.12)
-		var rise := clampf(float(r.face.get("brow_arch",.028))*.429,.008,.027)
-		var slope := clampf(float(r.face.get("brow_tilt",.014))*.33,-.011,.017)
-		var width := clampf(float(r.face.get("brow_t",.062))*.237,.012,.022)*(.796 if r.fem else 1.)
-		var gap := clampf((float(r.face.get("brow_gap",.192))-.192)*.186,-.009,.011)
-		var slit := int(r.face.get("brow_slit",0))
-		mat.set_shader_parameter("brow_style",Vector4(span,rise,.009+.006*float(r.fem)+slope,width))
-		mat.set_shader_parameter("brow_trim",Vector3(gap,float(slit%10>0),float(slit>=10)))
-		mat.set_shader_parameter("brow_ink",pigment.darkened(.23).lerp(Color("#25191C"),.364))
-	# Sem passagem adicional para aparelhos modestos. O próprio
-	# material dá contraste ao perfil também com MSAA desativado.
-	var level := Quality.current()
-	var staff := r.outfit in ["ref","polo","suit","ring"]
-	mat.set_shader_parameter("staff",staff)
-	mat.set_shader_parameter("fine_skin",level >= Quality.HIGH and not staff and not body.studio)
-	mat.set_shader_parameter("eye_dx",clampf(float(r.face.get("eye_dx",0.434))*0.355,0.137,0.176))
-	mat.set_shader_parameter("spare",level == Quality.PERFORMANCE or staff)
-	if not staff and (level >= Quality.HIGH or (body.studio and not OS.has_feature("mobile") and AppSettings.fight_quality == Quality.AUTO)):
-		var ink := ShaderMaterial.new()
-		ink.shader = EDGE
-		ink.set_shader_parameter("stroke",1.29 if body.studio else 1.09)
-		mat.next_pass = ink
-		mat.set_shader_parameter("outline_pass",true)
-	mat.set_shader_parameter("studio",body.studio)
-	body.mesh_i.material_override = mat
-	body.mesh_i.layers = 2
-	return mat
 
 
 ## Mesma resposta regional da vista lateral, sem depender do passe do Rig2D.

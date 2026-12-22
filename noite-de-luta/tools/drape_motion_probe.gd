@@ -69,16 +69,18 @@ func _capture(still: bool) -> void:
 func _signals() -> Array:
 	var left: Dictionary = arena._figs[0]
 	var right: Dictionary = arena._figs[1]
-	var hair: ShaderMaterial = left.hair_back.material_override
-	var top: Transform3D = right.bun.transform
-	var data := [top.origin,top.basis.x,top.basis.y,top.basis.z]
-	for key in ["start_dir","center_dir","end_dir"]:
-		var v: Vector4 = hair.get_shader_parameter(key)
-		_check(absf(Vector3(v.x,v.y,v.z).length()-1.0)<0.0001,"Segmento elástico")
-		data.append(v)
+	var data := []
+	for fighter: Dictionary in [left,right]:
+		var skel: Skeleton3D = fighter.body.skel
+		var head := skel.get_bone_pose(Body3D.B_HEAD)
+		data.append_array([head.origin,head.basis.x,head.basis.y,head.basis.z])
+		for mat: ShaderMaterial in fighter.body.hair_mats:
+			var sway: Vector3 = mat.get_shader_parameter("sway")
+			_check(sway.is_finite() and sway.length()<1.5,"Balanço do cabelo")
+			data.append(Vector4(sway.x,sway.y,sway.z,0.0))
 	for fighter in [left,right]:
-		for key in ["cloth_a","cloth_b","axis_a","axis_b","panel_shape","top_pull","crown_move"]:
-			var v: Vector4 = fighter.surface.get_shader_parameter(key)
+		for key in ["cloth_a","cloth_b","axis_a","axis_b","panel_shape","top_pull"]:
+			var v: Vector4 = fighter.body.cloth_mat.get_shader_parameter(key)
 			_check(v.is_finite(),"Falta de limite da peça "+key)
 			data.append(v)
 		for key in Drape.KEYS:
@@ -180,7 +182,7 @@ func _run() -> void:
 				peak = peak.max(Vector4(p.lock_follow,p.tail_end,other.knot_roll,p.seam_nl).abs())
 				var current := _signals()
 				if last_v:
-					jump = maxf(jump,Vector4(last_v[6]).distance_to(current[6]))
+					jump = maxf(jump,(last_v[4] as Vector4).distance_to(current[4]))
 				last_v = current
 				if mark<3 and cue.p>=cue.at+[-0.165,0.0,0.179][mark]:
 					records.append([stage._frame(DT),current])

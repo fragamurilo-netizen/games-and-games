@@ -39,6 +39,17 @@ float folds(float t, float ang, float side) {
 	return a + .3 * sin(ang * 2. - t * 21. + 1.7 * sin(ang * 5.));
 }
 
+// Dobra de camisa solta: vincos em diagonal que nascem da axila e pregas que caem até a barra. O
+// ruído anda pela distância até o meio do corpo e pela frente e costas, sem emenda na volta.
+float drape(float t, vec2 dir) {
+	vec2 q = vec2(dir.y * 1.7 + t * .9, dir.x * 1.3 + t * 1.1);
+	float bend = cn(q * 1.4 + 5.);
+	float fall = smoothstep(-.75, -.05, t);
+	float a = 1. - abs(2. * cn(vec2(q.x * 2.3 + bend * 1.6, t * mix(2.6, .9, fall) + dir.x * 1.8)) - 1.);
+	float b = 1. - abs(2. * cn(vec2(dir.y * 4.6 - t * 1.2 + bend, dir.x * 3.6 + t * .8) + 11.) - 1.);
+	return (a * a * 1.1 + b * b * .55 * (.4 + .6 * fall) - .62) * smoothstep(-1.0, -.55, t);
+}
+
 void vertex() {
 	cc = CUSTOM0;
 	arm = cc.x > 1.5 ? 1. : 0.;
@@ -61,9 +72,9 @@ void vertex() {
 		}
 	} else if (arm < .5) {
 		push += cc.y > cut.w ? cut.y * .20 * smoothstep(cut.w, .1, cc.y) : 0.;
-		if (upper.x > 1.5) push += upper.z * (.45 + .4 * smoothstep(-.7, -.2, cc.y)) + .03 * folds(cc.y * 1.3, cc.z, 1.) * min(1., upper.z * 5.);
+		if (upper.x > 1.5) push += upper.z * (.45 + .4 * smoothstep(-.7, -.2, cc.y)) + .05 * drape(cc.y, vec2(rest_side * sign(around.y) * .6, around.x)) * min(1., upper.z * 5.);
 	} else {
-		push += upper.z * (.35 + .5 * smoothstep(0., upper.y, cc.y)) + .02 * sin(cc.y * 24.) * min(1., upper.z * 5.);
+		push += upper.z * (.35 + .5 * smoothstep(0., upper.y, cc.y)) + .035 * drape(cc.y * .8, around) * min(1., upper.z * 5.);
 	}
 	VERTEX += NORMAL * push * dm;
 }
@@ -137,7 +148,7 @@ void fragment() {
 					seam = max(1. - smoothstep(.0, .025, abs(side - open)), 1. - smoothstep(.0, .02, abs(side - open - .24 * smoothstep(.3, .6, y))));
 				}
 				if (t > cut.w - .03) { seam = 1. - smoothstep(.0, .006, abs(t - cut.w + .026)); col *= .82 + .18 * smoothstep(cut.w, cut.w - .008, t); }
-				h = folds(t * 1.4, ang_z, 1.) * .8 + .5 * sin(rest.y / dm * 5. + 3. * sin(ang_z * 2.));
+				h = mix(.6, 1.5, smoothstep(-.9, .1, around.x)) * drape(t, vec2(rest_side * sign(around.y) * .6, around.x));
 			}
 		} else {
 			float band = join ? 0. : 1. - smoothstep(cut.w + .072, cut.w + .072 + aa, t);
@@ -154,7 +165,7 @@ void fragment() {
 		col = top_c.rgb;
 		if (t > upper.y - .05) col = trim_c.rgb;
 		rough = .9;
-		h = .7 * sin(t * 26. + 2. * sin(t * 9.)) * smoothstep(.0, .4, t);
+		h = 1.3 * drape(t * .8, normalize(around + vec2(.0001))) * smoothstep(-.05, .3, t);
 	}
 	// Trama e dobras: relevo por derivada, sem textura.
 	float weave = cn(rest.xy / dm * 40.) * .5 + cn(rest.zy / dm * 40.) * .5;
@@ -165,7 +176,7 @@ void fragment() {
 	col *= 1. + .16 * h * step(.5, float(part <= 1));
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	// Onde o ângulo dá a volta no meio de um triângulo a dobra perde o sentido.
-	h *= smoothstep(.55, .9, length(around));
+	h *= smoothstep(.55, .9, length(around)) * (1. - smoothstep(.0, .5, 4. * arm * (1. - arm)));
 	float hh2 = h * .10 + weave * .012;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
