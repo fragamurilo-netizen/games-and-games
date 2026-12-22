@@ -413,7 +413,7 @@ func join(i: int, part: int, to: Vector3, u: float) -> Vector3:
 		var off := _shown[i][part] - to
 		if _pace[i].size() == 5:
 			# Continua com a velocidade que tinha, em vez de parar um quadro e sair correndo.
-			off += _pace[i][part].limit_length((0.22 if part > 2 else 0.12) * u)
+			off += _pace[i][part].limit_length((0.22 if part > 2 else 0.10) * u)
 		_gap[i][part] = off if off.length() < 1.6 * u else Vector3.ZERO
 	return to + _gap[i][part] if _gap[i].size() == 5 else to
 
