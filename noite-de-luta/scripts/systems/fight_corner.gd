@@ -75,7 +75,11 @@ static func apply(e: FightEngine, i: int, picks: Array) -> void:
 				st.st = minf(1.0 - float(st.body) * 0.18, float(st.st) + 0.04 + 0.07 * skill)
 			"rosto":
 				st.cut = float(st.cut) * (0.86 - 0.3 * skill)
-				st.bleed = float(st.bleed) * (0.45 - 0.3 * skill)
+				# Estanca em cada ponto: o total é só a soma deles e voltaria no segundo seguinte.
+				var stanch := 0.45 - 0.3 * skill
+				for site in 4:
+					st.flows[site] = float(st.flows[site]) * stanch
+				st.bleed = float(st.bleed) * stanch
 				st.swell = float(st.swell) * (0.9 - 0.2 * skill)
 				e.incidents.blur[i] = float(e.incidents.blur[i]) * 0.3
 			"perna":

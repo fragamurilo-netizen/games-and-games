@@ -205,8 +205,8 @@ func referee(e: Variant) -> void:
 			e.s[vic].head = float(e.s[vic].head) + 0.25
 		"cabeca":
 			var side := vic if rng.randf() < 0.5 else off
-			e.s[side].cut = float(e.s[side].cut) + rng.randf_range(0.15, 0.6)
-			e.s[side].bleed = float(e.s[side].bleed) + 0.3
+			# O corte fica no lugar da pancada, como o de um golpe: sangra, reabre e o córner trata.
+			e._bleeding(side, 1.0, "cabecada", rng.randf_range(0.15, 0.6))
 	if gone:
 		_stop(e, off, kind)
 		return
