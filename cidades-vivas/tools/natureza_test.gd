@@ -143,14 +143,18 @@ func _turf() -> void:
 func _sample() -> void:
 	var points := {}
 	var c := WorldCell.new()
-	for z in range(-158, 30):
-		for x in range(-71, 85):
-			var u := x * WorldCell.CELL + 125.0
-			var v := z * WorldCell.CELL + 125.0
+	# O recorte do mapa não tem todos os biomas descritos: vale cada um que aparece no terreno.
+	for z in range(0, data.h, 5):
+		for x in range(0, data.w, 5):
+			var u := data.x0 + (x + 0.5) * data.res
+			var v := data.z0 + (z + 0.5) * data.res
 			var key := c._biome_key(data.biome_at(u, v), data.height(u, v))
 			if not key.is_empty() and not points.has(key):
-				points[key] = Vector2i(x, z)
-	_check(points.size() == plants.biomes.size(), "bioma sem amostra")
+				points[key] = CostaVerde.cell_of(Vector3(u, 0.0, v))
+	for key: String in points:
+		_check(plants.biomes.has(key), "bioma do mapa sem plantas descritas: " + key)
+	for key in ["mata", "mata_serra", "pasto", "mangue", "areia", "urbano"]:
+		_check(points.has(key), "bioma sem amostra: " + key)
 	print("Biomas amostrados: ", points.size())
 	var v_count := 0
 	var t_count := 0

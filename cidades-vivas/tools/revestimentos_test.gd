@@ -57,16 +57,17 @@ func _ready() -> void:
 	get_tree().quit(1 if failures else 0)
 
 
-## Um ponto dentro da calçada em cada cidade. Verifica a geometria gerada
+## Um ponto dentro da calçada para cada calçamento que o mapa usa. Verifica a geometria gerada
 ## e o material que o atlas escolhe naquele ponto com o filtro bilinear.
 func _streets(world: CostaVerde, grid: Vector4) -> void:
 	const Fixtures := preload("res://tools/estradas_test.gd")
 	const PLACES := {
-		Vector2(873.3, -946.5): "roseta",
-		Vector2(4408.0, -11717.1): "faixas",
-		Vector2(-6674.7, -8385.7): "basalto",
-		Vector2(-2848.9, -31786.0): "espinha",
-		Vector2(104.5, -22232.3): "portico",
+		Vector2(379.1, -1945.5): "roseta",
+		Vector2(5258.1, -1036.6): "ondas",
+		Vector2(-2988.1, -5376.2): "tijoleira",
+		Vector2(2203.4, -792.6): "espinha",
+		Vector2(2832.3, -1659.4): "oficina",
+		Vector2(34.4, -4602.7): "reparos",
 	}
 	var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/revestimentos.json"))
 	var raw := FileAccess.get_file_as_bytes("res://data/world/revestimentos.dat")
