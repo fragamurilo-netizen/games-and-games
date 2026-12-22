@@ -1566,3 +1566,22 @@ Pedido do Murilo (21/12/2026): refazer o minimapa "com ícones e tal com funçã
   da orla ligam com as ruas do mapa grande; várias ruas do mapa grande terminam em toco.
 - Falta: ícone do carro do jogador, ícones de missão, viadutos e túneis novos quando a frente
   do mapa criar (ponte e túnel já saem pelos flags da via).
+
+## Movimentos gravados · branch `claude/project-thread-da4yyy`
+
+Pedido do Murilo (22/12/2026): "animações muito melhores", já pensando na câmera em 1ª e 3ª pessoa.
+- `data/movimentos.json` é o catálogo: clipes de origem, poses, passos por perfil e gestos. Para um
+  movimento novo, acrescente o clipe, rode `tools/content/movimentos.mjs` (instruções no topo do
+  arquivo) e cite o clipe numa pose. A origem é o Mesh2Motion (CC0), com mais de 200 animações.
+- `MotionClips` guarda os quadros prontos, uma vez para todo mundo. `HumanAnimator` usa o clipe no
+  corpo todo (dança, agachar, empurrar), do tronco para cima (conversa, celular, sentado) ou só
+  nos braços. As pernas de quem anda, corre e espera continuam por conta, para a sola não deslizar.
+- Quem fala varia o gesto e muda se estiver com raiva; em pé, a pessoa cruza os braços ou põe a mão na
+  cintura depois de um tempo; cada um tem o seu jeito de andar por sexo, idade e sorte.
+- O jogador usa o mesmo apoio de pé dos moradores nas curvas (`pedestrian`), pende ao arrancar e
+  ao frear, e segura com as duas mãos o que carrega (`carrying`).
+- Desempenho: longe da câmera lê o quadro mais próximo sem interpolar, `LOD_WAIT` limita as poses por
+  segundo e quem está parado (`CALM`) usa 30. Medir com `bench_people` (`--max-fps 60`).
+- Conferir: `-- --tool=movimentos_test` e `-- --tool=preview_movimentos --poses=... --clipes=...`.
+- Falta: levantar da cadeira, pegar coisa do chão, abrir porta com a mão na maçaneta, trabalhos por
+  profissão (varrer, martelar, cavar, colher já existem na origem), mãos presas ao objeto por IK.

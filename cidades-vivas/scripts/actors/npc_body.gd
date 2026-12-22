@@ -243,6 +243,7 @@ func _process(delta: float) -> void:
 		pose = "caido_brucos" if pose == "caido" else "morto_brucos"
 	elif not pose in ["caido", "morto"]:
 		_down_pose = ""
+	anim.working = p.state == Person.ACT
 	anim.set_pose(pose, 0.3)
 	_face(p, pose, delta)
 	anim.dodge = lerpf(anim.dodge, person.dodge, clampf(delta * 9.0, 0.0, 1.0))

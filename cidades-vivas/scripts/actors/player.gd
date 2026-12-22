@@ -375,8 +375,15 @@ func _foot(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, float(contact.lean["yaw"]), clampf(delta * 6.0, 0.0, 1.0))
 	if game.get("careers") and game.careers.get("duty") and game.careers.duty.active():
 		pose = game.careers.duty.pose()
+	anim.carrying = carrying != null
 	anim.set_pose(pose, 0.35 if lp != "" else 0.2)
 	anim.speed = _speed
+	# o pé fica onde pisou nas curvas e o corpo pende para dentro, como nos moradores
+	anim.pedestrian = _speed > 0.2 and carrying == null
+	var bend := 0.0
+	if anim.pedestrian and wish.length() > 0.1:
+		bend = clampf(angle_difference(rotation.y, atan2(wish.x, wish.z)), -0.76, 0.76)
+	anim.turn = lerpf(anim.turn, bend, 1.0 - exp(-delta * 9.0))
 	# barulho de passos correndo assusta pouco; agachado não faz barulho
 	if _speed > 3.0:
 		_footstep_noise += delta
@@ -1165,7 +1172,7 @@ func _throw() -> void:
 		dir = global_transform.basis.z
 	dir = dir.normalized()
 	rotation.y = atan2(dir.x, dir.z)
-	anim.play_action("soco")
+	anim.play_action("arremessar")
 	var spd := THROW_SPEED * clampf(sqrt(8.0 * carry_limit() / (CARRY_MAX_KG * maxf(carrying.mass, 1.0))), 0.55, 1.3)
 	_drop(dir * spd + Vector3.UP * spd * 0.22)
 
@@ -1502,7 +1509,7 @@ func _loot(o: Dictionary, mine: bool) -> void:
 	if cash > 0:
 		Game.add_money(cash)
 		got.push_front("R$ %d" % cash)
-	anim.play_action("soco")
+	anim.play_action("mexer")
 	game.hud.toast("Achou: " + (", ".join(got) if not got.is_empty() else "nada"), "dinheiro")
 	if not mine:
 		game.crime.commit("furto", global_position)

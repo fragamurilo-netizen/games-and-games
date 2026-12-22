@@ -62,6 +62,8 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 - `actors/human_builder.gd` gera o corpo com esqueleto de 19 ossos a partir de altura, idade,
   sexo, peso e músculo, com rosto, cabelo, barba, roupa, chapéu e calçado.
   `human_animator.gd` faz as poses (andar, correr, sentar, deitar, trabalhar, mirar, binóculo…).
+  `motion_clips.gd` lê os movimentos gravados; `data/movimentos.json` diz que clipe cada pose, passo
+  e gesto usa.
 - `sim/sim_world.gd` + `sim/person.gd`: moradores gerados das moradias (casais, filhos, idosos,
   solteiros), empregos das vagas dos prédios, escola, amizades, necessidades
   (`needs.json`), traços (`traits.json`), escolha de atividade por utilidade

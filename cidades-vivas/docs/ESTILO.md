@@ -75,6 +75,7 @@ por trecho no shader do jogo. As fontes seguem a licença OFL.
 | Fontes Barlow / Barlow Condensed | Google Fonts | OFL (`assets/fonts/OFL.txt`) |
 | Malha `assets/characters/hm08.tres` e perfis `assets/characters/makehuman.tres` | [MakeHuman HM08, base.obj](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj) e [24 alvos de idade e sexo](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails) | [CC0 1.0](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.ASSETS.md), Data Collection AB, Joel Palmius, Jonas Hauquier |
 | Pesos da malha HM08 | [default_weights.mhw do MakeHuman](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/rigs/default_weights.mhw) | CC0, Data Collection AB, Joel Palmius, Jonas Hauquier |
+| Movimentos gravados `assets/animation/movimentos.tres` | 39 animações humanas do [Mesh2Motion](https://github.com/scottpetrovic/mesh2motion-app/tree/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations), convertidas para os 19 ossos do jogo por `tools/content/movimentos.mjs` | [CC0 1.0](https://github.com/scottpetrovic/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/LICENSE-CC0.MD), Scott Petrovic e colaboradores |
 
 
 ### Personagens e retratos
