@@ -25,6 +25,8 @@ class Mold:
 	var siren: Array = []
 	var bars: Array = []                  # guidão da moto (vazio = não tem)
 	var stand: Array = []
+	var steering: Array = []              # volante
+	var door_cards: Array = []
 	var loose: Dictionary = {}            # região -> Array[Array]
 	var recolor := false
 
@@ -147,6 +149,10 @@ static func _mold(p: VehicleBuilder.Parts) -> Mold:
 		m.bars = _ipath(r, p.bars)
 	if p.stand:
 		m.stand = _ipath(r, p.stand)
+	if p.steering:
+		m.steering = _ipath(r, p.steering)
+	for c: Node in p.door_cards:
+		m.door_cards.append(_ipath(r, c))
 	for rg in p.loose:
 		var arr: Array = []
 		for n: Node in p.loose[rg]:
@@ -164,6 +170,8 @@ static func _mold(p: VehicleBuilder.Parts) -> Mold:
 	p.siren = []
 	p.bars = null
 	p.stand = null
+	p.steering = null
+	p.door_cards = []
 	p.loose = {}
 	return m
 
@@ -189,7 +197,14 @@ static func _copy(m: Mold) -> VehicleBuilder.Parts:
 		p.bars = _at(p.root, m.bars) as Node3D
 	if not m.stand.is_empty():
 		p.stand = _at(p.root, m.stand) as Node3D
+	if not m.steering.is_empty():
+		p.steering = _at(p.root, m.steering) as Node3D
+	for np: Array in m.door_cards:
+		p.door_cards.append(_at(p.root, np))
 	p.steer_axis = src.steer_axis
+	p.cabin = src.cabin
+	p.dash = src.dash
+	p.eye = src.eye
 	for rg in m.loose:
 		var arr: Array = []
 		for np: Array in m.loose[rg]:

@@ -101,6 +101,18 @@ func set_front_door(side: float, amount: float) -> void:
 		_doors = null
 
 
+## Malha inteira da lataria, com as portas fechadas (é a que amassa e a que a oficina troca).
+func shell_mesh() -> ArrayMesh:
+	return _doors.closed if _doors else parts.body.mesh as ArrayMesh
+
+
+func set_shell_mesh(mesh: ArrayMesh) -> void:
+	if _doors:
+		_doors.replace_body(parts, mesh)
+	else:
+		parts.body.mesh = mesh
+
+
 static var _serial := 0
 var plate := ""
 
@@ -355,6 +367,26 @@ func _aim_front() -> void:
 		fw.basis = turn
 	if parts.stand:
 		parts.bars.basis = turn
+	elif parts.steering:
+		parts.steering.rotation.z = steering_angle()
+
+
+## Quanto o volante está virado (rad, + = esquerda), pouco mais de uma volta de batente a batente.
+func steering_angle() -> float:
+	return clampf(steer * 5.5, -3.6, 3.6)
+
+
+## Olhos de quem dirige, no espaço de `parts.root` (frente = +Z). É onde vai a câmera em
+## primeira pessoa; na moto e na bicicleta acompanha a inclinação por estar no mesmo nó.
+func driver_eye() -> Vector3:
+	if parts.eye != Vector3.ZERO:
+		return parts.eye
+	var st: Dictionary = parts.seats[0] if not parts.seats.is_empty() else {"p": Vector3.ZERO, "h": 0.5}
+	var at: Vector3 = st["p"]
+	var h := float(st.get("h", 0.0))
+	if st.has("moto"):
+		return at + Vector3(0, h + 0.68, 0.16)
+	return at + Vector3(0, h + (0.77 if h > 0.0 else 1.62), 0.06)
 
 
 ## Ângulo visível das rodas da frente (rad). A moto em velocidade vira inclinando, não no guidão.

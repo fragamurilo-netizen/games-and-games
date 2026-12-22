@@ -18,6 +18,8 @@ var _moto: Dictionary = {}
 var _moto_speed := 0.0
 var _moto_steer := 0.0
 var _wheel_center := Vector3.ZERO
+var _wheel_grip := 0.175      # raio do aro onde as mãos ficam
+var wheel_turn := 0.0         # quanto o volante está virado (rad, + = esquerda); as mãos vão junto
 var _car_foot_z := 0.0
 var _car_recline := 0.0
 var _door_side := 1
@@ -195,6 +197,7 @@ func _fit_car(st: Dictionary) -> void:
 	_car_recline = clampf(rad_to_deg(acos(clampf((room + drop) / torso, 0.0, 1.0))), 8.0, 28.0)
 	_car_foot_z = float(st["foot_z"])
 	_wheel_center = st.get("wheel_center", Vector3.ZERO)
+	_wheel_grip = float(st.get("wheel_r", 0.175))
 	speed = 0.0
 
 
@@ -1238,7 +1241,17 @@ func _hold_wheel(r: Array, side: int, root: Vector3) -> void:
 		parent *= r[bone]
 	var upper := sk.get_bone_rest(arm + 1).origin
 	var lower := sk.get_bone_rest(arm + 2).origin
-	_reach_hand(r, side, shoulder, parent, upper, lower, _wheel_center + Vector3(side * 0.175, -0.015, -0.065), Vector3(side * 0.3, -1, 0))
+	# Até um quarto de volta a mão vai com o aro; daí em diante ela escorrega por ele.
+	var turn := clampf(wheel_turn, -1.25, 1.25)
+	var a := 0.12 - side * turn
+	# o aro é inclinado: subir nele também leva para a frente
+	var up := Vector3(0, cos(0.52), sin(0.52))
+	var into := Vector3(0, -sin(0.52), cos(0.52))
+	var out := Vector3(side * cos(a), 0, 0) + up * sin(a)
+	var along := Vector3(-side * sin(a), 0, 0) + up * cos(a)
+	# a palma encosta por fora do aro e os dedos dão a volta por trás dele
+	_reach_hand(r, side, shoulder, parent, upper, lower, _wheel_center + out * (_wheel_grip + 0.026) - into * 0.078, Vector3(side * 0.5, -1, 0))
+	_set_hand(r, side, into - out * 0.10, along)
 
 
 ## Leva o pulso até `wrist` (no corpo) por cinemática inversa; o cotovelo dobra para `pole`.

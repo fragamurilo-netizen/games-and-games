@@ -6,6 +6,7 @@ extends Node
 var _models := PackedStringArray()
 var _out := "/tmp/veiculos"
 var _naked := false      # --sem_gente: moto estacionada no descanso
+var _inside := false     # --dentro: visão de quem dirige, painel, bancos e porta aberta
 var _rider2 := false     # --garupa: leva passageiro nas motos
 
 
@@ -17,6 +18,8 @@ func _ready() -> void:
 			_out = a.substr(6)
 		if a == "--sem_gente":
 			_naked = true
+		if a == "--dentro":
+			_inside = true
 		if a == "--garupa":
 			_rider2 = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -105,7 +108,18 @@ func _run() -> void:
 					await _shot("%s/%s_%d.png" % [_out, v.kind, q])
 				v.hide()
 				continue
-			cam.position = v.position + Vector3(4.2, 2.35, v.length * 0.5 + 3.2)
+			if _inside:
+				await _cabin(cam, v, driver, anim)
+				v.hide()
+				continue
+			cam.position = Vector3(-4.6, 1.9, -v.length * 0.5 - 3.0)
+			cam.look_at(Vector3(0, float(v.def.alt) * 0.42, -0.4))
+			cam.fov = 34
+			await _shot("%s/%s_tras.png" % [_out, v.kind])
+			cam.position = Vector3(8.6, 1.35, 0.0)
+			cam.look_at(Vector3(0, float(v.def.alt) * 0.46, 0))
+			await _shot("%s/%s_lado.png" % [_out, v.kind])
+			cam.position = v.position + Vector3(3.4, 1.5, v.length * 0.5 + 3.4)
 			cam.look_at(v.position + Vector3(0, float(v.def.alt) * 0.5, 0.45))
 			cam.fov = 32
 			await _shot("%s/%s.png" % [_out, v.kind])
@@ -147,6 +161,36 @@ func _run() -> void:
 		await get_tree().process_frame
 	await _shot("%s/noite.png" % _out)
 	get_tree().quit()
+
+
+func _cabin(cam: Camera3D, v: Vehicle, driver: Node3D, anim: HumanAnimator) -> void:
+	var eye := v.driver_eye()
+	cam.near = 0.03
+	cam.fov = 72
+	v.steer = 0.12
+	v.spin_wheels(0.0)
+	anim.wheel_turn = v.steering_angle()
+	anim.update(0.6)
+	anim.update(0.6)
+	var sk: Skeleton3D = driver.get_node("esqueleto")
+	sk.set_bone_pose_scale(HumanBuilder.CABECA, Vector3.ONE * 0.001)
+	cam.position = eye
+	cam.look_at(eye + Vector3(-0.10, -0.20, 1.0))
+	await _shot("%s/%s_olhos.png" % [_out, v.kind])
+	driver.hide()
+	cam.fov = 64
+	cam.position = Vector3(0, eye.y - 0.02, eye.z - 0.10)
+	cam.look_at(Vector3(0, eye.y - 0.42, eye.z + 0.65))
+	await _shot("%s/%s_painel.png" % [_out, v.kind])
+	cam.position = Vector3(-0.05, eye.y - 0.03, eye.z + 0.36)
+	cam.look_at(Vector3(0.05, eye.y - 0.45, eye.z - 0.6))
+	await _shot("%s/%s_bancos.png" % [_out, v.kind])
+	v.set_front_door(1.0, 1.0)
+	cam.fov = 40
+	cam.position = Vector3(2.5, 1.55, eye.z - 0.35)
+	cam.look_at(Vector3(0.2, 0.72, eye.z + 0.12))
+	await _shot("%s/%s_porta.png" % [_out, v.kind])
+	cam.near = 0.05
 
 
 func _shot(path: String) -> void:

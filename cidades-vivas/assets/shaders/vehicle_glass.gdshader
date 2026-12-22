@@ -21,4 +21,9 @@ void fragment() {
 	METALLIC = 0.1;
 	SPECULAR = 0.75;
 	ALPHA = mix(tint.a, 0.92, edge);
+	// De dentro para fora o vidro é quase limpo: quem dirige precisa enxergar a rua.
+	if (!FRONT_FACING) {
+		ALPHA = 0.10 + 0.22 * edge;
+		EMISSION *= 0.35;
+	}
 }

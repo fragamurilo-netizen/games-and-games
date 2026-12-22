@@ -272,6 +272,7 @@ func _ride_body() -> void:
 	body.visible = true
 	body.global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
 	if st.has("ceiling"):
+		anim.wheel_turn = v.steering_angle() if v.parts.steering else 0.0
 		anim.sit_in_car(st)
 		return
 	if st.has("moto"):

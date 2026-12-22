@@ -384,6 +384,7 @@ func _ride_tick(delta: float) -> void:
 	global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
 	_last_pos = global_position
 	if st.has("ceiling"):
+		anim.wheel_turn = v.steering_angle() if v.parts.steering else 0.0
 		anim.sit_in_car(st)
 		anim.update(delta)
 		return

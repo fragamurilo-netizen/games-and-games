@@ -1,6 +1,7 @@
 [
  {
   "id": "hatch_popular",
+  "cintura": 0,
   "nome": "Hatch popular (geração 2008)",
   "classe": "carro",
   "perfil": "hatch",
@@ -2000,6 +2001,7 @@
  },
  {
   "id": "sedan_classico",
+  "cintura": 0,
   "nome": "Sedã clássico dos anos 90",
   "classe": "carro",
   "perfil": "sedan",
