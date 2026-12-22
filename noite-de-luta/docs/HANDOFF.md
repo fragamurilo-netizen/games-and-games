@@ -1,5 +1,19 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 206 de 22/12/2026 — CagePulse MMA 3.91.0 (versionCode 238) — Luta 3D: movimento gravado nas pernas e nos chutes
+
+Pedido do dono depois de ver o vídeo da 3.87.0: "Ainda se movimentam de forma esquisita". Traz a 3.90.0 (Rodada 205, PR 284) e a 3.89.0. Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).
+
+- **O que estava estranho.** Medido ponto a ponto contra a gravação de boxeadores (`tools/captura/comparar.py`): as pernas eram desenhadas, o quadril saltava de um quadro para o outro na troca de lance, o pé de apoio escorregava no golpe e o chute virava dentro do adversário.
+- **Passos.** `footwork_3d.gd` procura a cada passo, em sete treinos de boxe da Carnegie Mellon (`passada.bin`, 786 KB), o instante em que a pessoa gravada andava como a luta pede e tinha os pés onde os do atleta estão. Pé carregado não sai do lugar. Antes de bater, quem está longe entra andando, em vez de deslizar (`step_in`).
+- **Chutes.** Circular, frontal e lateral vêm de um carateca gravado (`kick_layer_3d.gd`): o joelho sobe, o quadril vira sobre a bola do pé de apoio, a canela chega esticada e a perna volta para a guarda, mais depressa quando já há outro golpe engatilhado. A luta continua dona do instante, do alvo e do resultado. Chutes sem gravação (`OWN_KICKS`: chicote, machado, giratório, voador e outros) seguem desenhados.
+- **Emenda.** Quadril, tronco, mãos e pernas continuam com a velocidade que tinham quando um lance vira outro (`Capture.join`, `_swing_round`). Golpe girado dá a volta inteira em vez de trocar de lado num quadro. Saltos de um quadro em duas lutas de 40 s: de 131 para 53, e os que sobraram são quase todos de impacto.
+- **Contato.** Soco que erra não atravessa a cabeça, a canela encosta por ângulo sem segurar a perna reta, e o pescoço não estica.
+- **Nocaute e knockdown.** O corpo de quem apaga cai solto também no 3D (`loose_body_3d.gd`), guiado pela queda da transmissão, e a câmera enquadra o corpo que se vê (`_bbox`). A reprise repete a mesma queda.
+- **Ensaios.** `footwork_3d_probe.gd` (novo, fora do CI) grava os pontos da luta e monta tiras; `--golpes=` troca os golpes para ver um chute raro. `exchange_motion_probe`, `strike_chain_probe` e `range_response_probe` medem o 3D pelo ponto que a malha usa: a bola do pé de apoio, e até 13 amostras de atraso do 3D para o 2D, porque a passada gravada tem peso.
+- **Verificação.** Os 45 ensaios da luta passaram no código junto com a 3.90.0 (contato, apoio, emenda, reprise, quedas, tecido, câmera, alcance); os 8 de câmera e queda foram repetidos depois do último ajuste. Reprise do 3D com diferença zero. Pé de apoio de quem bate desliza no máximo 0,034 U; a canela fica em média a 0,010 U do alvo no ensaio curto. As telas de carreira e de mundo ficam para o CI.
+- **Limites.** Quedas, clinch, chão e levantadas do 3D ainda não têm captura. Com muito corte, o sangue cobre o rosto inteiro como máscara. Sem teste em aparelho Android físico.
+
 ## Rodada 205 de 22/12/2026 — CagePulse MMA 3.90.0 (versionCode 237) — Luta 2D: corpo solto no nocaute, clinch e quedas
 
 Pedido do dono: "melhorar ainda mais o 2d, movimentação, animação, golpes, quedas, clinch, ragdoll em nocautes realista". Feita sobre a 3.89.0 (Rodada 204).

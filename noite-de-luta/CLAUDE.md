@@ -75,6 +75,12 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.91.0 (código 238)
+
+Rodada 206 do HANDOFF. Movimento da luta 3D: as pernas andam por gravação (`footwork_3d.gd`, `passada.bin`), os
+chutes saem de um carateca gravado (`kick_layer_3d.gd`) e o corpo não trava nem salta entre um lance e outro.
+Como funciona: "Como as pernas andam" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
 ## O que entrou na 3.87.0 (código 234, `Portraits.VERSION` 102)
 
 Rodada 201 do HANDOFF. Luta 3D com arena em tamanho real, captura de movimento na guarda, nos socos

@@ -16,10 +16,27 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 | Cena, câmeras, luz, árbitro, poses | `fight_view_3d.gd`, `arena_light.gd` |
 | Arena, público, LED | `arena_bowl.gd`, `arena_set.gd`, `bowl_3d.gdshader`, `led_3d.gdshader` |
 | Captura na guarda e nos socos, guarda por atleta (`OWN`) | `capture_layer.gd` |
+| Passos: procura na gravação o andar que a luta pede | `footwork_3d.gd` |
+| Chutes gravados: perna, pé de apoio e mira | `kick_layer_3d.gd` (o trecho e o tronco saem de `Capture.kick`) |
+| Últimos centímetros da canela e da luva | `shin_contact.gd`, `strike_contact_3d.gd` |
+| Corpo solto no nocaute e no knockdown | `loose_body_3d.gd` |
 | Entrada: passada, corredor, câmeras | `gait_3d.gd`, `walk_set_3d.gd`, `walkout.gd` |
 | Malha, medidas do corpo, rosto medido | `human_3d.gd`, `human_fit.gd`, `human_scan.gd` |
 | Pele, cabelo, roupa, luva | `human_dress.gd`, `human_locks.gd`, `human_*.gdshader` |
 | Sangue no ar e na lona | `arena_effects_3d.gd` |
+
+## Como as pernas andam
+
+- `passada.bin` guarda sete treinos de boxe inteiros da CMU a 30 quadros por segundo (`tools/captura/passada.py`).
+  A cada passo `footwork_3d.gd` procura o instante em que a pessoa gravada andava como a luta pede e tinha os
+  pés onde os do atleta estão. Pé carregado fica onde pisou; pé no ar segue a gravação.
+- O chute sai de três gravações de carateca (`circular`, `frontal`, `lateral`; `CHUTES` em `assar.py`). Quem não
+  tem gravação está em `OWN_KICKS` e segue desenhado. `FightStage2D._step_into_kick` põe o pé de apoio na
+  distância da perna, e `_spatial_reach` diz de quão longe o chute sai.
+- Na troca de um lance por outro, tronco e mãos passam por `Capture.join` e as pernas por `_swing_round`. Os dois
+  continuam com a velocidade que o corpo tinha.
+- Para ver um golpe raro: `footwork_3d_probe.gd -- --golpes=chute_alto:head --fotos=4,6,6 --tira=a.png` (com tela).
+  `--out=` grava os pontos por quadro. `tools/captura/comparar.py` compara com a gravação.
 
 ## Cuidados
 

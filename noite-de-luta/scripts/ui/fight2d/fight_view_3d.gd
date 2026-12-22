@@ -2199,6 +2199,12 @@ func _bbox() -> AABB:
 				first = false
 			else:
 				box = box.expand(p)
+		# O corpo solto não cai exatamente onde a queda da transmissão cairia: a câmera enquadra o que se vê.
+		var i := brain.rigs.find(r)
+		var spots: Array = f.get("spots", [])
+		if i in [0, 1] and _loose[i] != null and spots.size() == 3:
+			for p: Vector3 in spots[0]:
+				box = box.expand(p)
 	return box.grow(0.66)
 
 
