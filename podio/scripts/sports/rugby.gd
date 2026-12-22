@@ -286,10 +286,10 @@ func _tackle(m: Mover, _slide := false) -> void:
 	if o == null or o.data["s"] == m.data["s"] or safe > 0.0:
 		m.data["stun"] = 0.9
 		return
-	var ch := 0.86 * (1.0 - smoothstep(1.0, 2.3, d)) * (0.72 + 0.35 * skill(m))
+	var ch := 0.70 * (1.0 - smoothstep(1.0, 2.3, d)) * (0.72 + 0.35 * skill(m))
 	if float(o.data["burst"]) > 0.0:
 		ch *= 0.30
-	ch *= byd(0.80, 0.92, 1.0) if m.data["s"] == 1 else (byd(1.25, 1.12, 1.0) if m == ctl else 0.92)
+	ch *= byd(0.84, 1.02, 1.12) if m.data["s"] == 1 else (byd(1.25, 1.05, 0.95) if m == ctl else 0.74)
 	m.data["stun"] = 1.5
 	if rng.randf() > ch:
 		return
@@ -309,7 +309,7 @@ func _tackle(m: Mover, _slide := false) -> void:
 	var s: int = o.data["s"]
 	st = "ruck"
 	st_t = 0.0
-	ruck = {"s": s, "k": 0.80 if s == 0 else 0.84}
+	ruck = {"s": s, "k": byd(0.86, 0.82, 0.76) if s == 0 else byd(0.84, 0.90, 0.95)}
 	bv = Vector3.ZERO
 	bp = Vector3(o.p.x, float(C["R"]), o.p.z - dz(s) * 0.5)
 	if m.data["s"] == 0:
@@ -336,9 +336,9 @@ func _ruck(dt: float) -> void:
 		if n.dist(bp) < 1.1:
 			n.stance = "baixa"
 	if Ctl.hit("a"):
-		ruck["k"] = float(ruck["k"]) + (0.035 if s == 0 else -0.045)
+		ruck["k"] = float(ruck["k"]) + (0.014 if s == 0 else -0.020)
 		Ctl.rumble(0.25, 0.0, 0.05)
-	if st_t < 1.35:
+	if st_t < 1.05:
 		return
 	var win := s if rng.randf() < clampf(float(ruck["k"]), 0.4, 0.98) else 1 - s
 	var g := _nearest(win, bp)
