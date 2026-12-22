@@ -1228,7 +1228,7 @@ func _process(delta: float) -> void:
 			if route_len > 0.0:
 				label_text += "   ·   " + gps.distance_text(route_len)
 				if gps.eta_left > 0.0:
-					label_text += " · " + gps.eta_text(gps.eta_left)
+					label_text += " · " + gps.arrival_text()
 			if label_text != lbl_dist.text:
 				lbl_dist.text = label_text
 				lbl_dist.reset_size()

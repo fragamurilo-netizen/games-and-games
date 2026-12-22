@@ -19,7 +19,7 @@ const V_MAX := 30.5
 const JUNCTION_WAIT := [5.0, 3.5, 2.0, 0.0, 0.0, 3.0, 0.0, 0.0, 3.0, 2.0, 0.0]
 const UTURN_WAIT := 25.0      ## meia-volta logo na saída (s)
 const FERRY_WAIT := 300.0     ## espera média pela balsa (s)
-const WALK_SPEED := 1.4
+const WALK_SPEED := 3.5        ## a pé o jogador anda e corre (Player.WALK 1,55, RUN 4,4)
 const JAM_CELL := 24.0
 
 

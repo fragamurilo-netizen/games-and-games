@@ -319,7 +319,7 @@ func _draw() -> void:
 				draw_texture_rect(local.tex, Rect2(_to_screen(local.origin), local.tex.get_size() * zoom), false)
 	_occupied.clear()
 	if game.hud.gps.target.is_finite():
-		_occupied.append(Rect2(24, 94, 370, 146))
+		_occupied.append(Rect2(24, 94, 370, 172))
 	_draw_labels()
 	if zoom > 1.1:
 		_draw_streets()
@@ -631,7 +631,7 @@ func pin_world() -> Vector2:
 
 
 func _ui_blocks(sp: Vector2) -> bool:
-	if game.hud.gps.target.is_finite() and Rect2(30, 100, 354, 134).has_point(sp):
+	if game.hud.gps.target.is_finite() and Rect2(30, 100, 354, 160).has_point(sp):
 		return true
 	if sp.y > size.y - FOOTER or sp.y < 84.0:
 		return true
@@ -1644,7 +1644,7 @@ func _draw_navigation() -> void:
 	if not gps.target.is_finite():
 		return
 	var x0 := Vector2(30, 100)
-	draw_style_box(_nav_card, Rect2(x0, Vector2(354,134)))
+	draw_style_box(_nav_card, Rect2(x0, Vector2(354, 160 if gps.eta_left > 0.0 else 134)))
 	var mode := "A PÉ" if gps.foot else "CARRO"
 	if gps.has_ferry:
 		mode += "  +  BALSA"
@@ -1654,10 +1654,8 @@ func _draw_navigation() -> void:
 		draw_string(f_title, x0 + Vector2(180,34), gps.distance_text(gps.remaining), HORIZONTAL_ALIGNMENT_RIGHT, 154, 26, Color("fff5e4"))
 		if gps.eta_left > 0.0:
 			# hora de chegada pelo relógio do jogo
-			# o relógio do jogo anda Clock.rate minutos por segundo
-			var at := fposmod(Clock.minute_of_day() + gps.eta_left * Clock.rate, 1440.0)
-			var txt: String = gps.eta_text(gps.eta_left) + "  ·  chega %02d:%02d" % [int(at / 60.0), int(at) % 60]
-			draw_string(f_body, x0 + Vector2(130,56), txt, HORIZONTAL_ALIGNMENT_RIGHT, 204, 16, Color("9ef0ea"))
+			var txt: String = gps.eta_text(gps.eta_left) + "  ·  " + gps.arrival_text()
+			draw_string(f_body, x0 + Vector2(18,138), txt, HORIZONTAL_ALIGNMENT_LEFT, 318, 18, Color("9ef0ea"))
 	draw_string(f_title, x0 + Vector2(18,74), gps.instruction, HORIZONTAL_ALIGNMENT_LEFT, 318, 32, Color("fff5e4"))
 	var name_road: String = game.hud.gps_road()
 	if game.hud.waypoint.is_finite() and String(game.hud.waypoint_name) != "":

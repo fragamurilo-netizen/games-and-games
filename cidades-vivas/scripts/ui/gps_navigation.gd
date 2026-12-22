@@ -42,6 +42,12 @@ static func eta_text(sec: float) -> String:
 	return "%d h %02d min" % [m / 60, m % 60]
 
 
+## Hora de chegada no relógio do jogo (que anda Clock.rate minutos por segundo).
+func arrival_text() -> String:
+	var at := fposmod(Clock.minute_of_day() + eta_left * Clock.rate, 1440.0)
+	return "chega %02d:%02d" % [int(at / 60.0), int(at) % 60]
+
+
 static func distance_text(distance: float) -> String:
 	if distance >= 1000:
 		return ("%.1f km" % (distance / 1000)).replace(".", ",")
@@ -175,7 +181,7 @@ func _advance(p: Vector3, distance: float) -> bool:
 	remaining = along + access
 	if eta.size() == line.size():
 		var seg := maxf(left[cursor] - left[cursor+1], 0.01)
-		eta_left = eta[cursor+1] + (eta[cursor] - eta[cursor+1]) * (along - left[cursor+1]) / seg + access / 1.4
+		eta_left = eta[cursor+1] + (eta[cursor] - eta[cursor+1]) * (along - left[cursor+1]) / seg + access / Network.WALK_SPEED
 	if along <= left[-1] + 9 and distance <= left[-1] + 18:
 		instruction = "Siga até o ponto" if foot else "Conclua a pé"
 		remaining = distance

@@ -1566,3 +1566,23 @@ Pedido do Murilo (21/12/2026): refazer o minimapa "com ícones e tal com funçã
   da orla ligam com as ruas do mapa grande; várias ruas do mapa grande terminam em toco.
 - Falta: ícone do carro do jogador, ícones de missão, viadutos e túneis novos quando a frente
   do mapa criar (ponte e túnel já saem pelos flags da via).
+
+## GPS mais inteligente · branch `claude/project-thread-fzzode`
+
+Pedido do Murilo (22/12/2026): "gps mais inteligente".
+- `scripts/ui/gps_network.gd`: de carro a rota é a mais **rápida** (A* com `TimedGraph._compute_cost`):
+  tempo por classe de via (`SPEED`), espera média em cruzamento de 3+ braços (`JUNCTION_WAIT`),
+  balsa (`FERRY_WAIT`), meia-volta logo na saída (`UTURN_WAIT`, usa a direção do carro) e
+  trânsito parado (células de 24 m, retrato tirado pela HUD em `_gps_probe`: fila de 2+ carros
+  lentos em até 2 km). A pé continua a distância. A resposta traz `eta` (s até o fim em cada
+  ponto) e marca `JUNCTION` (bit 128) no `info` de quem termina em cruzamento.
+- `scripts/ui/gps_navigation.gd`: manobras pela direção média de 22 m antes e depois do ponto
+  (vire, mantenha-se, retorno, entre na rodovia, pegue a saída, "siga por X" quando a próxima
+  está a mais de 900 m), `eta_left` e `arrival_text()` (relógio do jogo); de carro, revê a rota a
+  cada 40 s e só troca se a nova chegar 20 s antes (`notice` vira aviso na HUD).
+- Teste: `-- --tool=gps_test` (rota rápida, chegada, meia-volta, fila, manobras faladas).
+- Com a PR 255 (mapa reduzido, gps.dat novo) o código funciona, mas os pontos fixos antigos do
+  gps_test (transversal em z −381,9 e −293, Travessa 130) não existem mais: a frente do mapa deve
+  trocar esses pontos por outros do mapa novo (falham igual com o GPS antigo).
+- Falta: faixa certa para a manobra (precisa das faixas no gps.dat), voz, evitar pedágio/terra
+  como opção do mapa, e o trânsito de longe (hoje só o que está simulado perto do jogador).
