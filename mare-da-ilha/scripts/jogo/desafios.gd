@@ -13,6 +13,10 @@ const LISTA := {
 	"uluwatu": [["Saiu da caverna", "Tire 6,0 ou mais em uma onda", "nota", 6.0, 500], ["Racetrack", "Passe de 48 km/h", "vel", 48, 1200], ["Batida seca", "Acerte 2 batidas no lábio na mesma onda", "nome:batida no lábio", 2, 1500]],
 	"cloudbreak": [["Mar aberto", "Complete uma onda de 3 m ou mais", "grande", 3.0, 700], ["Shish kebabs", "Fique 2,5 s dentro do tubo", "tubo", 2.5, 1600], ["Dois noves", "Some 18 pontos nas duas melhores", "total", 18.0, 4000]],
 	"bells": [["Parede longa", "Faça 5 manobras na mesma onda", "manobras", 5, 600], ["Cutback de verdade", "Acerte 2 cutbacks na mesma onda", "nome:cutback", 2, 900], ["Toca o sino", "Tire 8,5 ou mais em uma onda", "nota", 8.5, 2000]],
+	"trestles": [["Skatepark", "Faça 5 manobras na mesma onda", "manobras", 5, 500], ["Decolagem", "Complete 2 aéreos", "aereos", 2, 1200], ["Repertório completo", "Faça 5 manobras diferentes na mesma onda", "variedade", 5, 1500]],
+	"puntaroca": [["Ponta a ponta", "Surfe 160 m na mesma onda", "dist", 160, 600], ["Água quente", "Some 14 pontos nas duas melhores", "total", 14.0, 1100], ["Sem escorregar", "Complete 4 ondas seguidas sem cair", "seq", 4, 1700]],
+	"margaret": [["Peso do Índico", "Complete uma onda de 3 m ou mais", "grande", 3.0, 700], ["Mão pesada", "Acerte 2 batidas no lábio na mesma onda", "nome:batida no lábio", 2, 1200], ["Main Break", "Tire 8,5 ou mais em uma onda", "nota", 8.5, 2200]],
+	"supertubos": [["Entrou", "Fique 1,2 s dentro do tubo", "tubo", 1.2, 700], ["Beira da areia", "Fique 2,2 s dentro do tubo", "tubo", 2.2, 1500], ["Nota dez", "Tire 9,0 ou mais em uma onda", "nota", 9.0, 2800]],
 	"nazare": [["Desceu", "Complete uma onda de 10 m ou mais", "grande", 10.0, 1500], ["Velocidade máxima", "Passe de 65 km/h", "vel", 65, 2000], ["Gigante", "Complete uma onda de 16 m ou mais", "grande", 16.0, 5000]],
 }
 

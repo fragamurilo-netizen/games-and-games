@@ -9,7 +9,7 @@ Uso: gera.py PASTA_BLOCOS SAIDA pico lat lon rumo [pico lat lon rumo ...]
 import sys, os, math, zlib, glob
 import numpy as np
 from PIL import Image
-from scipy.ndimage import map_coordinates, gaussian_filter
+from scipy.ndimage import map_coordinates, gaussian_filter, grey_closing, label
 
 def mosaico(pasta, z):
     f = [tuple(map(int, os.path.basename(p)[:-4].split('_'))) for p in glob.glob(f'{pasta}/{z}_*.png')]
@@ -32,11 +32,23 @@ def amostra(H, x0, y0, z, lat, lon, E, N):
     r = py0 - N / mpp - y0 * 256 - 0.5
     return map_coordinates(H, [r, c], order=1, mode='nearest')
 
+def limpa(H):
+    """Tira emendas (riscos de centenas de metros abaixo do mar) e ilhas falsas de um metro no mar."""
+    H = np.where(H < 1.2, np.minimum(H, -2.0), H)
+    F = grey_closing(H, size=(9, 9)); H = np.where(H < -30, np.maximum(F, -30), H)
+    n, k = label(H > 0)
+    if k > 1:
+        t = np.bincount(n.ravel()); t[0] = 0; H = np.where((n > 0) & (n != t.argmax()), -2.0, H)
+    return H
+
+LIMPAR = {'trestles'}          # blocos com emenda ruim nesse trecho
+
 def main():
     base, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); a = sys.argv[3:]
     for k in range(0, len(a), 4):
         pico, lat, lon, rumo = a[k], float(a[k + 1]), float(a[k + 2]), math.radians(float(a[k + 3]))
         M14 = mosaico(f'{base}/{pico}', 14); M11 = mosaico(f'{base}/{pico}', 11)
+        if pico in LIMPAR: M14 = (limpa(M14[0]), *M14[1:])
         def grade(M, z, passo, zmin):
             i = np.arange(512)
             X, Z = np.meshgrid((i - 256) * passo, zmin + i * passo)

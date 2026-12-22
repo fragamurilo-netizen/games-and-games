@@ -297,9 +297,9 @@
    "camada": "baixo",
    "tecido": "tecido",
    "cos": 1.62,
-   "perna": 3.5,
+   "perna": 2.9,
    "folga": 0.011,
-   "reto": 0.95,
+   "reto": 0.95, "largura": 0.92,
    "solto": true
   },
   "boardshort_curto": {

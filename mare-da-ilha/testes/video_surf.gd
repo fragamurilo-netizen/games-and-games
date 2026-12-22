@@ -1,5 +1,6 @@
 extends Node
 ## Vídeo de um surfista (IA) pegando uma onda, quadro a quadro, com as câmeras do jogo.
+## Rodar com --fixed-fps igual ao --fps: sem isso os respingos andam pelo relógio e piscam no vídeo.
 ## --eu= --pico= --cam=1,0,4 (corta de uma para a outra) --seg=segundos de cada câmera (um número ou um por câmera) --vel=velocidade --ini=segundos em pé antes de gravar
 ## --fps= --hora= --semente= --rivais= --hud=0|1 --min=segundos que a onda precisa durar --out=
 func _ready() -> void:
@@ -26,12 +27,17 @@ func _ready() -> void:
 	var cams: Array = Array(str(a["cam"]).split(",")).map(func(q: String) -> int: return int(q))
 	s.cam.modo = cams[0]
 	var t := 0.0
-	while t < 240.0 and not (s.eu.estado == Surfista.SURFANDO and s.eu.t_estado > float(a["ini"])):
+	# o último segundo antes de gravar roda com imagem: os respingos vivem na placa e precisam nascer
+	var antes := 1.0 if a["so_mede"] == "0" else 0.0
+	while t < 240.0 and not (s.eu.estado == Surfista.SURFANDO and s.eu.t_estado > float(a["ini"]) - antes):
 		s._process(float(a["passo"]))
 		t += float(a["passo"])
 	print("em pé aos ", snappedf(t, 0.1), " s")
 	if a["so_mede"] == "1":
-		var t0 := t; var tubo := 0.0; var q := 0
+		var s_ini := s.eu.t_estado
+		var t0 := t; var tubo := 0.0; var q := 0; var virado := 0
+		var rel := [0]
+		s.eu.evento.connect(func(nome: String, d: Dictionary) -> void: print("  %5.1f s  %s %s" % [rel[0] / 24.0 + s_ini, nome, str(d).left(90)]))
 		var olhos: Array[Cinegrafista] = []; var ruim := []; var onde := []
 		for m in 7:
 			var c := Cinegrafista.new()
@@ -39,7 +45,8 @@ func _ready() -> void:
 			olhos.append(c); ruim.append(0); onde.append("")
 		while s.eu.estado == Surfista.SURFANDO or s.eu.estado == Surfista.VOANDO:
 			s._process(1.0 / 24.0); t += 1.0 / 24.0
-			tubo = maxf(tubo, s.eu.no_tubo); q += 1
+			tubo = maxf(tubo, s.eu.no_tubo); q += 1; rel[0] = q
+			virado += 1 if s.eu.normal.y < -0.25 and s.eu.estado == Surfista.SURFANDO else 0
 			if a["mapa"] != "" and str(q) in str(a["mapa"]).split(","):
 				_mapa(s, q)
 			for c in olhos:
@@ -57,19 +64,24 @@ func _ready() -> void:
 		for i in 200:
 			s.mundo.mar.livre_entre(s.cam.global_position, s.cam._centro())
 		print("livre_entre custa ", (Time.get_ticks_usec() - us) / 200, " us; tapado")
-		print("onda de ", snappedf(t - t0, 0.1), " s, tubo ", snappedf(tubo, 0.1), " s, terminou ", Surfista.NOMES[s.eu.estado])
+		print("onda de ", snappedf(t - t0, 0.1), " s, de ponta-cabeça ", virado, " quadros, tubo ", snappedf(tubo, 0.1), " s, terminou ", Surfista.NOMES[s.eu.estado])
 		get_tree().quit()
 		return
 	var dt := float(a["vel"]) / float(a["fps"])
 	var n := 0
+	var esc := get_viewport().scaling_3d_scale
+	get_viewport().scaling_3d_scale = 0.25
+	for i in int(antes / dt):
+		s._process(dt)
+		await get_tree().process_frame
+	get_viewport().scaling_3d_scale = esc
 	for k in cams.size():
 		s.cam.modo = cams[k]
 		s.cam.cortar()
 		var segs := str(a["seg"]).split(",")
 		for i in int(float(segs[mini(k, segs.size() - 1)]) * float(a["fps"])):
 			s._process(dt)
-			for z in (3 if i == 0 else 1):
-				await get_tree().process_frame
+			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("%s/%04d.jpg" % [a["out"], n], 0.94)
 			n += 1

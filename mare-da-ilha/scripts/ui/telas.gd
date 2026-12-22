@@ -11,7 +11,7 @@ const HORAS := [["Nascer do sol", 6.3], ["Manhã", 9.2], ["Meio-dia", 12.0], ["T
 const CEUS := [["Aberto", 0.25, 0.0], ["Nuvens", 0.5, 0.0], ["Nublado", 0.85, 0.12], ["Chuva", 0.9, 0.55], ["Temporal", 1.0, 0.95]]
 const VENTOS := [["Terral forte", 7.0], ["Terral", 3.0], ["Sem vento", 0.3], ["Maral", -3.5]]
 const TEMPOS := [["3 min", 180.0], ["5 min", 300.0], ["10 min", 600.0], ["20 min", 1200.0], ["30 min (oficial)", 1800.0]]
-const PAIS := {"BRA": "Brasil", "HAV": "Havaí", "EUA": "Estados Unidos", "AUS": "Austrália", "JAP": "Japão", "ITA": "Itália", "FRA": "França", "CAN": "Canadá", "AFS": "África do Sul", "POR": "Portugal", "INA": "Indonésia", "FIJ": "Fiji", "ESP": "Espanha", "PER": "Peru", "MEX": "México", "CRC": "Costa Rica", "CHI": "Chile", "ARG": "Argentina"}
+const PAIS := {"BRA": "Brasil", "HAV": "Havaí", "EUA": "Estados Unidos", "AUS": "Austrália", "JAP": "Japão", "ITA": "Itália", "FRA": "França", "CAN": "Canadá", "AFS": "África do Sul", "POR": "Portugal", "ESA": "El Salvador", "INA": "Indonésia", "FIJ": "Fiji", "ESP": "Espanha", "PER": "Peru", "MEX": "México", "CRC": "Costa Rica", "CHI": "Chile", "ARG": "Argentina"}
 
 
 func b(t: String, f: Callable, mais := {}) -> Dictionary:
@@ -39,7 +39,7 @@ func s(t: String) -> Dictionary:
 
 func inicio() -> Dictionary:
 	var it := [
-		b("Circuito mundial", func() -> void: m.abrir(circuito()), {"sub": "Dez etapas, um título"}),
+		b("Circuito mundial", func() -> void: m.abrir(circuito()), {"sub": "Catorze etapas, um título"}),
 		b("Bateria", func() -> void: m.abrir(picos("bateria")), {"sub": "Escolha o pico e os adversários"}),
 		b("Free surf", func() -> void: m.abrir(picos("livre")), {"sub": "O mar do jeito que você quiser"}),
 		b("A ilha", func() -> void: m.abrir(picos("praia")), {"sub": "Comece na areia, passe na loja, entre no mar"}),
@@ -189,7 +189,7 @@ func circuito() -> Dictionary:
 			b("Trocar de surfista", func() -> void: _abre_surfistas(), {"dir": str(Perfil.ficha()["nome"])})]
 		if Circuito.t().get("fim", false):
 			it.append(b("Ranking final", func() -> void: m.abrir(ranking())))
-		return {"id": "circuito", "titulo": "Circuito mundial", "sub": "Dez etapas. Quem somar mais pontos leva o título.", "itens": it, "painel": _p_calendario, "ao_voltar": func() -> void: pass}
+		return {"id": "circuito", "titulo": "Circuito mundial", "sub": "Catorze etapas. Quem somar mais pontos leva o título.", "itens": it, "painel": _p_calendario, "ao_voltar": func() -> void: pass}
 	var p := Circuito.pico()
 	var mb := Circuito.minha_bateria()
 	var riv := mb.filter(func(x: String) -> bool: return x != "eu")
@@ -251,16 +251,17 @@ func _linha_atleta(c: Menu, q: Rect2, f: Dictionary, cor: Color, sub: String, a:
 func _p_calendario(c: Menu, q: Rect2, a: float) -> void:
 	var tt := Circuito.t()
 	var w := 560.0
-	var h := 62.0 * Dados.picos.size() + 24
+	var lin := minf(62.0, (q.size.y - 24.0) / Dados.picos.size())
+	var h := lin * Dados.picos.size() + 24
 	var o := Vector2(q.end.x - w, maxf(q.end.y - h, 90))
 	Tema.caixa(c, Rect2(o, Vector2(w, h)), Color(Tema.TINTA, 0.84 * a), 6)
 	for i in Dados.picos.size():
 		var p: Dictionary = Dados.picos[i]
-		var y := o.y + 12 + i * 62.0
+		var y := o.y + 12 + i * lin
 		var atual: bool = not tt.is_empty() and i == int(tt["etapa"])
 		if atual:
-			c.draw_rect(Rect2(o.x, y, w, 62), Color(Tema.CORAL, 0.20 * a))
-			c.draw_rect(Rect2(o.x, y, 5, 62), Color(Tema.CORAL, a))
+			c.draw_rect(Rect2(o.x, y, w, lin), Color(Tema.CORAL, 0.20 * a))
+			c.draw_rect(Rect2(o.x, y, 5, lin), Color(Tema.CORAL, a))
 		Tema.texto(c, Vector2(o.x + 44, y + 41), str(i + 1), "num_m", 30, Color(Tema.CINZA, a), 0.5)
 		Tema.texto(c, Vector2(o.x + 80, y + 31), str(p["nome"]), "cond_b", 25, Color(Tema.ESPUMA, a))
 		Tema.texto(c, Vector2(o.x + 80, y + 52), str(p["lugar"]), "txt", 16, Color(Tema.CINZA, a))

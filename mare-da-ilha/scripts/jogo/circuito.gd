@@ -1,6 +1,6 @@
 class_name Circuito
 extends RefCounted
-## Temporada: dez etapas pelo mundo. Homens e mulheres em chave de 16 (primeira fase com baterias de
+## Temporada: catorze etapas pelo mundo. Homens e mulheres em chave de 16 (primeira fase com baterias de
 ## quatro, quartas, semi e final), completada com convidados. Quem não está na água tem a bateria simulada pelos atributos.
 
 const PONTOS := {"campeao": 10000, "final": 7800, "semi": 6085, "quartas": 4745, "primeira": 3320}

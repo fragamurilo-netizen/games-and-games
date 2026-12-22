@@ -16,7 +16,7 @@ quando estiver **superior a Virtual Surfing e Barton Lynch Pro Surfing**. Pedido
 
 | Pedido | Estado |
 |---|---|
-| Lugares reais em escala 1:1 | feito: 10 picos com relevo real |
+| Lugares reais em escala 1:1 | feito: 14 picos com relevo real (`data/picos/`, `tools/relevo/gera.py`) |
 | Ondas de tipos e tamanhos diferentes, com física | feito |
 | Surfistas reais com aparência e estilo | feito: 28 atletas (14 homens, 14 mulheres) |
 | Criar surfista e customizar prancha | feito |
@@ -118,6 +118,28 @@ ainda não rodou em Windows por aqui (o Wine deste ambiente fecha sozinho).
 
 O jogo mede os quadros por segundo e desce a qualidade sozinho abaixo de 42 (`jogo.gd` `_process`,
 `perfil.gd` `DEGRAUS`). Mexer na qualidade em Ajustes desliga isso.
+
+## Comparação com os dois concorrentes
+
+Dados das páginas da Steam e de duas análises, lidos em 22/12/2026
+([Barton Lynch](https://store.steampowered.com/app/1776170), [Virtual Surfing](https://store.steampowered.com/app/993340),
+[análise 1](https://waytoomany.games/2023/11/19/review-barton-lynch-pro-surfing/),
+[análise 2](https://www.thexboxhub.com/barton-lynch-pro-surfing-review/)).
+
+| | Barton Lynch | Virtual Surfing | Swellborn |
+|---|---|---|---|
+| Picos | 12 praias | não informado | 14 reais, com relevo real |
+| Surfistas reais | 8 | não informado | 28 |
+| Carreira ou circuito | sim | não achei | sim, masculino e feminino |
+| Tutorial | sim, paga prêmio | não achei | sim, oito lições, paga prêmio |
+| Criar surfista e prancha | sim | sim | sim |
+| 1ª pessoa, replay, câmera lenta | não achei | câmera de tubo | sim |
+| Andar na praia, nadar, mergulhar, tubarão, lesão | não achei | não achei | sim |
+| Placar on-line | sim | não achei | **não tem** |
+| Críticas mais comuns | gráfico, água, personagens e animação duros, praias vazias | 65% de avaliações positivas | falta jogador de verdade testar |
+
+O que ainda pode deixar o Swellborn atrás: **sensação do controle** (só foi jogado por IA e por testes) e
+**desempenho em placa real** (nunca medido). As duas dependem do retorno do dono.
 
 ## O que falta, em ordem
 

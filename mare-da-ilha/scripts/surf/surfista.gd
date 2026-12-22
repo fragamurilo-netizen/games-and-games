@@ -30,6 +30,7 @@ var carga := 1.0              # força normal em g
 var deslize := 0.0            # derrapagem lateral (m/s)
 var equilibrio := 1.0
 var folego := 1.0
+var teto := 0.0               # 0..1 quanto a parede debaixo da prancha passou da vertical
 var no_tubo := 0.0            # 0..1 quanto está coberto
 var t_tubo := 0.0
 var vel_rel := 0.0
@@ -223,6 +224,13 @@ func _agua(dt: float) -> void:
 	match estado:
 		SURFANDO:
 			_pilotar(dt, fase, uf)
+			# parede que passou da vertical: ninguém surfa no teto do tubo, o peso traz a prancha de volta
+			teto = smoothstep(0.22, -0.12, n.y) if onda != null and fase > 0.1 else 0.0
+			if teto > 0.0:
+				var desce: Vector3 = (q[1] as Vector3).normalized()
+				a += desce * G * 2.2 * teto
+				if frente.dot(desce) < 0.25:
+					frente = (frente + desce * dt * 7.0 * teto).normalized()
 			var hump := 1.0 + 2.2 * smoothstep(3.4, 1.6, absf(uf))        # abaixo disso não plana
 			var freio := maxf(-peso, 0.0)
 			var tr := k_plan * G * g_ef * 0.62 * hump * (1.0 + freio * 1.9) + k_atrito * uf * uf * (1.0 + 0.5 * absf(rolagem))
@@ -300,6 +308,8 @@ func _agua(dt: float) -> void:
 		var det := maxf(g11 * g22 - g12 * g12, 1e-9)
 		var dc := (b1 * g22 - b2 * g12) / det
 		var dxx := (b2 * g11 - b1 * g12) / det
+		if em_pe and teto > 0.75:
+			dc = maxf(dc, 0.0)
 		col = clampf(col + dc * dt, 0.0, Perfis.COL - 1.0)
 		var nx := pos.x + dxx * dt
 		var alvo := mar.ponto(onda, nx, col) + Vs * dt
