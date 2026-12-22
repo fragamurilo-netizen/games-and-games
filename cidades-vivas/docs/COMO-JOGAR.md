@@ -20,6 +20,7 @@ Arraste a prévia para examinar o rosto de perfil. Dê dois cliques para alterna
 
 - WASD move o personagem. Shift corre. F entra no veículo ou sai dele.
 - E executa a ação indicada na tela. O abre o guarda-roupa a pé, de mãos livres e fora do expediente.
+- V troca a câmera: isométrica, 3ª pessoa e 1ª pessoa. Nas duas últimas o mouse olha em volta, a mira fica no centro da tela e a roda aproxima ou afasta (3ª pessoa). A escolha fica guardada. Em Opções ficam a vista, o campo de visão e o balanço da cabeça; no controle, a vista troca por ali e o analógico direito olha em volta.
 - Q e R giram a câmera. A roda ajusta o zoom. Home restaura a vista isométrica. Quando uma parede encobre o personagem, procure a silhueta. Entre pela porta para ver o cômodo.
 - M abre o mapa. Selecione o destino e marque o GPS. Siga o trajeto no minimapa.
 - J abre o celular. Esc mostra os comandos. Tab abre a roda de armas. Com os punhos selecionados, N alterna o estilo de luta, X dá o golpe forte, o clique esquerdo dá o golpe rápido e o direito faz a guarda.

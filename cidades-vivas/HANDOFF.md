@@ -3,6 +3,25 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## 1ª e 3ª pessoa · 22/12/2026 · branch `claude/project-thread-ipenw5`
+
+Pedido do Murilo: jogar em 1ª e em 3ª pessoa, com gráfico bonito. A isométrica continua. A vista em
+perspectiva tinha saído em `d9828b4`; esta volta é nova e vale para tudo (a pé, veículo, cavalo, água).
+
+- `CameraRig.view` = `ISO`, `THIRD` ou `FIRST`. Tecla V (`camera_vista`) ou Opções; a escolha fica em
+  `user://opcoes.cfg` (`visao`, `campo_visao`, `balanco`). Ferramentas de `tools/` sempre começam em ISO.
+- `LookInput` prende o mouse e solta quando a partida para ou a roda de armas abre. O cursor é decidido
+  só em `Pad._apply_cursor()`; não mexa em `Input.mouse_mode` em outro lugar.
+- Mira: `GameRoot._center_aim()` lança um raio do centro da tela e preenche `Player.aim_point`,
+  `aim_body` e `aim_sky` com `free_aim` ligado. Na isométrica continua o cursor no chão.
+- 1ª pessoa: os olhos vêm do osso da cabeça na pose atual. O corpo é o de sempre; o shader dos
+  personagens recolhe a cabeça pelo parâmetro global `cv_fp_head` (só na lente, a sombra mantém a cabeça).
+  No veículo a lente segue `parts.root` e usa `Vehicle.driver_eye()` quando existir (PR 264).
+- Dentro de prédio não há recorte nem silhueta nessas vistas (`_update_cut`).
+- Gráficos: `Atmosphere.set_street_view()` aplica a tabela `perspectiva` de `data/atmosphere.json`
+  por cima do nível de qualidade.
+- Teste: `view_test` (no CI). Com `--out` tira fotos; `--so=custo` mede o tempo das três vistas.
+
 ## Revisão de 20/12/2026 · Mundo e surfe
 
 Base em `d9828b4`, PR #245. O [guia de partida](docs/COMO-JOGAR.md) explica como marcar o aluguel no GPS e pegar a primeira onda. O botão em Achar consulta os veículos disponíveis em `RideSpots`. A cobrança continua em `Player._pay_rental`. O teste `integracao_test` usa o botão do celular, posiciona o jogador junto à prancha, pega o veículo e o posiciona no pico para conferir o painel e a saída.
