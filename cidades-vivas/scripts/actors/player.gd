@@ -51,6 +51,9 @@ var aim := false
 var aim_point := Vector3.ZERO
 var _tab_ms := 0
 var aim_lock := false             # ferramentas de foto e cenas: o cursor não mexe na mira
+var free_aim := false             # 1ª e 3ª pessoa: aim_point é o ponto exato no centro da tela
+var aim_body: NpcBody             # quem está no centro da tela (free_aim)
+var aim_sky := false              # o centro da tela aponta para o céu (free_aim)
 var prompt := ""
 var _prompt_delay := 0.0
 var _prompt_mode := -1
@@ -351,11 +354,19 @@ func _foot(delta: float) -> void:
 	var face := Vector3.ZERO
 	if aim or binoculars or _firearm() and Input.is_action_pressed("atacar"):
 		face = aim_point - global_position
+		if cam.is_perspective():
+			face = cam.forward_flat()
+	elif cam.is_perspective() and (Input.is_action_pressed("atacar") or fighter.move != ""):
+		face = cam.forward_flat()
 	elif wish.length() > 0.1:
 		face = wish
 	face.y = 0
 	if face.length() > 0.05:
 		rotation.y = lerp_angle(rotation.y, atan2(face.x, face.z), clampf(delta * 12.0, 0.0, 1.0))
+	if cam.is_first():
+		# nos olhos do jogador o corpo acompanha o olhar na hora
+		var ahead := cam.forward_flat()
+		rotation.y = atan2(ahead.x, ahead.z)
 	var pose := "em_pe"
 	if binoculars:
 		pose = "binoculo"
@@ -366,7 +377,7 @@ func _foot(delta: float) -> void:
 	if contact.pushing and _speed > 0.05:
 		pose = "empurrar"
 	# parado perto de um apoio: debruça, encosta ou olha a beirada
-	var still := fighter.active <= 0.0 and pose == "em_pe" and wish.length() < 0.1 and carrying == null and _speed < 0.15
+	var still := fighter.active <= 0.0 and pose == "em_pe" and wish.length() < 0.1 and carrying == null and _speed < 0.15 and not cam.is_first()
 	var lp := contact.idle(self, still, delta)
 	if lp != "":
 		pose = lp
@@ -776,6 +787,8 @@ func _weapon_tick(delta: float) -> void:
 ## Onde o tiro vai: o ponto do cursor, na altura do peito de quem estiver ali (mirando com calma,
 ## na cabeça), ou na altura do peito no chão vazio.
 func _aim_target() -> Vector3:
+	if free_aim:
+		return aim_point
 	var t := aim_point + Vector3(0, 1.15, 0)
 	var best := _aim_body()
 	if best:
@@ -788,6 +801,8 @@ func _aim_target() -> Vector3:
 
 ## Quem está sob a mira (a pessoa mais perto do ponto do cursor, até 0,9 m), ou null.
 func _aim_body() -> NpcBody:
+	if free_aim:
+		return aim_body if is_instance_valid(aim_body) else null
 	var best: NpcBody = null
 	var bd := 0.9
 	for nb: NpcBody in game.npcs.bodies.values():
@@ -1042,11 +1057,16 @@ func _strike_object(it: Dictionary, act: String, fwd: Vector3) -> void:
 		break
 
 
+## Olhando para o céu, o arremesso vai longe naquela direção e cai na altura do chão.
+func _throw_goal() -> Vector3:
+	return Vector3(aim_point.x, global_position.y, aim_point.z) if free_aim and aim_sky else aim_point
+
+
 ## De onde sai e com que velocidade sai o arremesso: [from, vel]. Usado pelo arremesso de
 ## verdade e pela prévia da mira (`aim_info`), para os dois darem o mesmo arco.
 func _throw_launch(w: Weapon) -> Array:
 	var from := global_position + Vector3(0, 1.7, 0) + global_transform.basis.z * 0.3
-	var to := aim_point
+	var to := _throw_goal()
 	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
 	var dist := clampf(flat.length(), 1.0, w.reach())
 	var ang := deg_to_rad(32.0)
@@ -1067,7 +1087,7 @@ func _throw_arc(w: Weapon) -> Dictionary:
 	var g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	var space := get_world_3d().direct_space_state
 	var pts := PackedVector3Array([p])
-	var floor_y := aim_point.y
+	var floor_y := _throw_goal().y
 	var dt := 0.04
 	for i in 120:
 		var nv := v + Vector3.DOWN * g * dt

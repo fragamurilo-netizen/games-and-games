@@ -255,6 +255,8 @@ func _build() -> void:
 		wildlife.setup(self, costa)
 	camera.zoom = 22.0
 	camera._apply(true)
+	if not _is_tool():
+		camera.set_view(maxi(CameraRig.VIEWS.find(String(TitleScreen.load_options().get("visao", ""))), CameraRig.ISO))
 	await _stage("cavalos", "interface")
 	hud = Hud.new()
 	add_child(hud)
@@ -353,17 +355,20 @@ func _build() -> void:
 			hud.toast("Partida carregada.", "info")
 		else:
 			hud.toast("Não achei um save válido. Começando do zero.", "info")
-	var tool := false
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--tool="):
-			tool = true
-	if not tool:
+	if not _is_tool():
 		Clock.hour_changed.connect(func(_h: int) -> void: SaveGame.write(self))
 	await _stage("final", "")
 	built = true
 	if staged:
 		process_mode = Node.PROCESS_MODE_INHERIT
 	ready_to_play.emit()
+
+
+func _is_tool() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tool="):
+			return true
+	return false
 
 
 func _start_point() -> Vector3:
@@ -411,7 +416,7 @@ func _inputs() -> void:
 		"recarregar": [KEY_X], "modo_tiro": [KEY_N], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
 		"celular": [KEY_J], "salvar": [KEY_F5], "armario": [KEY_O],
 		"camera_aproximar": [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD], "camera_afastar": [KEY_MINUS, KEY_KP_SUBTRACT],
-		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME],
+		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME], "camera_vista": [KEY_V],
 	}
 	for a in keys:
 		if InputMap.has_action(a):
@@ -460,6 +465,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev.is_action_pressed("mapa") and state_map and not get_tree().paused:
 		state_map.open()
 		get_viewport().set_input_as_handled()
+	elif ev.is_action_pressed("camera_vista") and not ev.is_echo():
+		change_view((camera.view + 1) % 3)
+		get_viewport().set_input_as_handled()
 	elif ev.is_action_pressed("camera_padrao"):
 		if ev is InputEventJoypadButton:
 			_pad_adjusted = false
@@ -468,7 +476,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev is InputEventJoypadButton and ev.is_action_released("camera_padrao"):
 		if not _pad_adjusted:
 			camera.reset_view(true)
-	elif ev is InputEventMouseMotion and (ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+	elif ev is InputEventMouseMotion and not Pad.captured and (ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		# botão do meio arrastando: gira para os lados e inclina para cima e para baixo
 		camera.orbit((ev as InputEventMouseMotion).relative)
 	elif ev is InputEventMouseButton and ev.pressed:
@@ -479,6 +487,13 @@ func _unhandled_input(ev: InputEvent) -> void:
 			# Alguns touchpads mandam frações de um passo da roda.
 			var factor := mb.factor if mb.factor > 0.0 else 1.0
 			camera.scroll(factor if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -factor, mb.ctrl_pressed)
+
+
+## Troca a vista, avisa na tela e guarda a escolha para a próxima partida.
+func change_view(v: int) -> void:
+	camera.set_view(v)
+	hud.toast(["Câmera isométrica", "3ª pessoa", "1ª pessoa"][camera.view] + "  ·  V troca a câmera", "info")
+	Hud.Preferences.store("visao", CameraRig.VIEWS[camera.view])
 
 
 func _physics_process(_delta: float) -> void:
@@ -516,8 +531,16 @@ func _process(delta: float) -> void:
 	var mouse := get_viewport().get_mouse_position()
 	if Pad.active:
 		_pad_frame(delta)
-		mouse = camera.cam.unproject_position(player.aim_point)
+		if not camera.is_perspective():
+			mouse = camera.cam.unproject_position(player.aim_point)
+	if camera.is_perspective():
+		mouse = get_viewport().get_visible_rect().size * 0.5
+		if not player.aim_lock:
+			_center_aim()
+	elif Pad.active:
+		player.free_aim = false
 	elif not player.aim_lock:
+		player.free_aim = false
 		player.aim_point = camera.ground_point(mouse, player.global_position.y)
 	# binóculo: a câmera vai até onde o mouse aponta
 	if player.binoculars:
@@ -554,6 +577,24 @@ func _process(delta: float) -> void:
 		_update_lights(focus)
 
 
+## Em 1ª e 3ª pessoa o tiro, o arremesso e o golpe vão para o centro da tela.
+func _center_aim() -> void:
+	var skip: Array[RID] = [player.get_rid()]
+	if camera.target is CollisionObject3D and camera.target != player:
+		skip.append((camera.target as CollisionObject3D).get_rid())
+	if player.carrying:
+		skip.append(player.carrying.get_rid())
+	var hit := camera.center_hit(skip)
+	player.free_aim = true
+	player.aim_point = hit["ponto"]
+	player.aim_body = hit["corpo"] as NpcBody
+	if hit["corpo"] == null:
+		# céu: longe na direção do olhar, mas o arremesso cai na altura do chão
+		player.aim_sky = true
+	else:
+		player.aim_sky = false
+
+
 ## A pé e dirigindo, o direito gira e aproxima. Mirar empresta o analógico à arma.
 func _pad_frame(delta: float) -> void:
 	Pad.update_light(delta, player.health, _wanted)
@@ -561,6 +602,15 @@ func _pad_frame(delta: float) -> void:
 		return
 	var rs := Input.get_vector("olhar_esq", "olhar_dir", "olhar_cima", "olhar_baixo", Pad.DEAD)
 	var held := Input.is_action_pressed("camera_padrao")
+	if camera.is_perspective():
+		if player.binoculars and held:
+			camera.zoom_by(exp(rs.y * 1.45 * delta))
+			_pad_adjusted = _pad_adjusted or absf(rs.y) > 0.06
+		else:
+			# a mira passa mais devagar por cima de uma pessoa
+			var slow := 0.5 if player.aim and is_instance_valid(player.aim_body) else 1.0
+			camera.look_stick(rs * slow, delta)
+		return
 	var aiming := player.mode == Player.FOOT and (player.aim or Input.is_action_pressed("atacar"))
 	if player.binoculars and held:
 		if absf(rs.y) > 0.06:
@@ -651,6 +701,7 @@ func _update_cut() -> void:
 	var inside := b != null and bool(info["inside"]) and on_foot
 	camera.indoor = inside
 	camera.set_silhouette(on_foot)
+	var open_view := camera.is_perspective()
 	if inside:
 		npcs.set_observer(b.bid, info["floor"], info["unit"])
 	else:
@@ -658,6 +709,9 @@ func _update_cut() -> void:
 	var active: Building = b if inside else null
 	if consequences:
 		consequences.observe(active, String(info["unit"]))
+	if open_view:
+		# em 1ª e 3ª pessoa as paredes, os andares de cima e o telhado ficam no lugar
+		active = null
 	if active != _cut:
 		if is_instance_valid(_cut):
 			_cut.set_cut(-1)

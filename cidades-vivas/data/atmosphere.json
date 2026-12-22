@@ -28,6 +28,13 @@
  "qualidade_padrao": "alta",
  "_qualidade": "Por nível (data/config.json grafico.qualidade escolhe): escala_3d = fração da resolução em que o 3D é desenhado (FSR sobe para a tela; 0,67 a 0,85 alivia muito a placa de vídeo), sombra_distancia = até onde o sol faz sombra (m), plantas_distancia = até onde aparecem capim, arbusto e árvore pequena do mapa gerado (0 = sem limite), plantas_sombra = plantas fazem sombra.",
  "_tempo": "chuva_escala multiplica a quantidade de gotas, ceu_hz limita as atualizações do reflexo do céu em perspectiva, detalhe_agua controla o custo de anéis e da espuma (0 a 3).",
+ "_perspectiva": "O que muda em 1ª e 3ª pessoa, por nível, por cima da tabela qualidade. Da rua se vê o chão de lado e o rosto de perto: sombra em 4 faixas, reflexo no chão molhado e no vidro, luz que rebate entre as paredes (ssil) e raios de sol (volumetrica).",
+ "perspectiva": {
+  "baixa": {"sombra_distancia": 120, "sombra_cortes": 2},
+  "media": {"sombra_distancia": 200, "sombra_cortes": 4, "sombra_mapa": 4096, "ssr": true, "ssr_passos": 24, "ssil": true, "ssao_forca": 1.5},
+  "alta": {"sombra_distancia": 320, "sombra_cortes": 4, "sombra_mapa": 4096, "ssr_passos": 40, "ssil": true, "ssao_forca": 1.6, "volumetrica": true, "volumetrica_res": 80, "volumetrica_prof": 64},
+  "ultra": {"sombra_distancia": 450, "sombra_cortes": 4, "ssr_passos": 64, "ssil": true, "ssao_forca": 1.7}
+ },
  "qualidade": {
   "baixa": {"chuva_escala": 0.32, "detalhe_agua": 0, "ceu_hz": 5, "escala_3d": 0.67, "sombra_distancia": 110, "plantas_distancia": 220, "plantas_sombra": false, "postes_com_sombra": 0, "sombra_mapa": 2048, "sombra_cortes": 1, "sombra_filtro": 2, "sombra_blur": 1.0, "volumetrica": false, "ssr": false, "ssao": true, "ssao_qualidade": 1, "ssao_detalhe": 0.15, "ssao_forca": 1.1, "ssil": false, "sdfgi": false, "sombra_nuvem": false, "lente": false, "grao": 0.0, "nitidez": 0.0, "filtro_cor": true, "exposicao_auto": false},
   "media": {"chuva_escala": 0.65, "detalhe_agua": 1, "ceu_hz": 8, "escala_3d": 0.85, "sombra_distancia": 180, "plantas_distancia": 380, "plantas_sombra": true, "postes_com_sombra": 2, "sombra_mapa": 2048, "sombra_cortes": 2, "sombra_filtro": 2, "sombra_blur": 0.6, "volumetrica": false, "ssr": false, "ssao": true, "ssao_qualidade": 1, "ssao_detalhe": 0.2, "ssao_forca": 1.28, "ssil": false, "sdfgi": false, "sombra_nuvem": false, "lente": true, "grao": 0.0, "nitidez": 0.09, "filtro_cor": true, "exposicao_auto": true},

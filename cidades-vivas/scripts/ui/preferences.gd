@@ -13,6 +13,7 @@ const QUALITY_NOTE := {
 	"alta": "Resolução nativa, sombras distantes e reflexos em tempo real.",
 	"ultra": "Neblina volumétrica e sombras de alta precisão. Exige mais da placa de vídeo."
 }
+const VIEW_NAMES := {"isometrica": "Isométrica", "terceira": "3ª pessoa", "primeira": "1ª pessoa"}
 const OPTIONS_PATH := "user://opcoes.cfg"
 
 var in_game := false
@@ -21,6 +22,7 @@ var _hint: Label
 var _quality_note: Label
 var _picker: OptionButton
 var _preview: Reticle
+var _views: OptionButton
 
 
 func _ready() -> void:
@@ -74,6 +76,17 @@ func _ready() -> void:
 	_switch(left, "Mostrar falas completas de imediato", "texto_imediato")
 	_switch(left, "Reduzir animações da interface", "reduzir_movimento")
 	var right := _column(cols, "Câmera e mira")
+	var views := OptionButton.new()
+	views.custom_minimum_size.x = 190
+	for key: String in VIEW_NAMES:
+		views.add_item(VIEW_NAMES[key])
+		if key == _options.visao:
+			views.select(views.item_count - 1)
+	views.item_selected.connect(func(i: int) -> void: _set_opt("visao", VIEW_NAMES.keys()[i]))
+	_views = views
+	_add_control(_row(right, "Vista (tecla V)"), views, "Vista da câmera")
+	_slider(right, "Campo de visão em 1ª pessoa", "campo_visao", 60.0, 100.0)
+	_slider(right, "Balanço da cabeça em 1ª pessoa", "balanco", 0.0, 1.0)
 	_switch(right, "Inverter o eixo vertical", "inverter_y")
 	_slider(right, "Sensibilidade da câmera", "sens_camera", 0.08, 0.8)
 	_slider(right, "Tamanho da mira", "mira_tamanho", 0.6, 1.8)
@@ -90,7 +103,7 @@ func _ready() -> void:
 	_switch(right, "Linha do cano ao mirar", "mira_linha")
 	_preview = Reticle.new()
 	_preview.options = _options
-	_preview.custom_minimum_size.y = 132
+	_preview.custom_minimum_size.y = 70
 	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_preview)
 	var footer := HBoxContainer.new()
@@ -166,10 +179,15 @@ func _slider(col: Control, title: String, key: String, lo: float, hi: float) -> 
 
 
 func _slider_value(key: String, x: float) -> String:
+	if key == "campo_visao":
+		return "%d°" % roundi(x)
 	return ("%.2f" % x).replace(".", ",") if key == "sens_camera" else "%d%%" % roundi(x * 100.0)
 
 
 func open() -> void:
+	# a tecla V pode ter trocado a vista depois que este painel foi montado
+	_options["visao"] = load_options()["visao"]
+	_views.select(VIEW_NAMES.keys().find(_options["visao"]))
 	show()
 	_picker.grab_focus()
 
@@ -198,9 +216,21 @@ func _set_opt(key: String, val: Variant) -> void:
 	changed.emit(_options)
 
 
+## Grava uma opção só, trocada fora deste painel (tecla V).
+static func store(key: String, val: Variant) -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tool="):
+			return
+	var cf := ConfigFile.new()
+	cf.load(OPTIONS_PATH)
+	cf.set_value("opcoes", key, val)
+	cf.save(OPTIONS_PATH)
+
+
 static func load_options() -> Dictionary:
 	var o := {"tela_cheia": false, "vsync": true, "inverter_y": false, "sens_camera": 0.28, "volume": 0.8,
 		"mira_tamanho": 1.0, "mira_cor": "branco", "mira_linha": true, "qualidade": DB.cfg("grafico.qualidade", "media"),
+		"visao": "isometrica", "campo_visao": 80.0, "balanco": 0.5,
 		"legendas_grandes": false, "texto_imediato": false, "reduzir_movimento": false}
 	var cf := ConfigFile.new()
 	if cf.load(OPTIONS_PATH) == OK:
@@ -208,6 +238,8 @@ static func load_options() -> Dictionary:
 			o[k] = cf.get_value("opcoes", k, o[k])
 	if not QUALITY.has(o["qualidade"]):
 		o["qualidade"] = "media"
+	if not VIEW_NAMES.has(o["visao"]):
+		o["visao"] = "isometrica"
 	return o
 
 
