@@ -16,6 +16,7 @@ extends SceneTree
 ## --estilos usa os dez golpes da 1.91, pressão no clinch e disputa da guarda no caso arena.
 ## --evolucao abre o caso arena com as variações de encontro, troca de base e passo.
 ## --entrada inclui a apresentação inteira. --marcas inclui contato e cortes de teste no caso arena.
+## Caso castigo: dois atletas já machucados trocando golpes. --sangue=0 a 1 abre a cena com sangue no corpo, no calção e nas luvas.
 ## Casos: corner, exame, cerimonia (--decision=0 --announce=cinturao), intro, troca, clinch, chao, intervalo, ko (e ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo, ko_perna, ko_em_pe), golpes (golpes2..9), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
 ## vencedor depois do fim (use --tail=9 para ver tudo).
 
@@ -93,6 +94,7 @@ func _cases() -> Dictionary:
 			_b("escapa", 1, "chao:lateral:0", {"sub": "kimura"}),
 			_b("repoe", 1, "chao:meia:0"), {"wait": 0.3}],
 		"parado": [{"wait": 30.0}],
+		"castigo": _worn(0.55) + _worn(1.0),
 		"pos": [
 			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 2.0},
 			_b("passa", 0, "chao:meia:0"), {"wait": 2.0},
@@ -285,6 +287,9 @@ func _cases() -> Dictionary:
 		"ko_corpo": _ko_case("corpo", "chute_corpo"),
 		"ko_perna": _ko_case("perna", "chute_baixo"),
 		"ko_em_pe": _ko_case("em_pe", "gancho", "TKO"),
+		# Queda sem nocaute pelo golpe no corpo e pela perna, de volta em pé.
+		"kd_corpo": [_b("golpe", 0, S, {"k": "gancho_figado", "z": "body", "hit": true, "dmg": 1.2}), _b("kd", 0, S, {"k": "gancho_figado", "z": "body", "next_guard": ""}), {"wait": 0.8}],
+		"kd_perna": [_b("golpe", 0, S, {"k": "chute_baixo", "z": "leg", "hit": true, "dmg": 1.2}), _b("kd", 0, S, {"k": "chute_baixo", "z": "legs", "next_guard": ""}), {"wait": 0.8}],
 		"ko": [
 			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
 			_b("golpe", 1, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.1, "cut": [0.5, 0.0], "head": [1.2, 0.3]}),
@@ -354,6 +359,22 @@ func _misses() -> Array:
 
 
 ## Um golpe por vez, todos acertando, com pausa entre eles (para --peak).
+## Os dois castigados: corte, inchaço, hematomas, costela e perna marcadas. `k` de 0 a 1.
+func _worn(k: float) -> Array:
+	var state := {"cut": [0.5 * k, 0.9 * k], "head": [1.6 * k, 2.5 * k], "swell": [0.6 * k, 1.5 * k], "body": [0.6 * k, 0.9 * k],
+		"legs": [0.9 * k, 0.7 * k], "calf": [0.3 * k, 0.1 * k], "bleed": [0.45 * k, 0.9 * k], "source": [1, 0],
+		"sites": [[0.0, 0.5 * k, 0.2 * k, 0.0], [0.9 * k, 0.1, 0.6 * k, 0.4 * k]],
+		"flows": [[0.0, 0.3 * k, 0.15 * k, 0.0], [0.6 * k, 0.0, 0.2 * k, 0.1 * k]],
+		"marks": [FightDamage.pack_marks([0.2 * k, 0.7 * k, 0.4 * k, 0.1]), FightDamage.pack_marks([0.9 * k, 0.8 * k, 0.7 * k, 0.6 * k])],
+		"stamina": [1.0 - 0.6 * k, 1.0 - 0.75 * k]}
+	return [_b("estudo", -1, "solto", state), {"wait": 1.2},
+		_b("golpe", 0, "solto", state.merged({"k": "direto", "z": "head", "hit": true, "dmg": 0.8, "contact_site": 0})), {"wait": 0.6},
+		_b("golpe", 0, "solto", state.merged({"k": "chute_corpo", "z": "body", "hit": true, "dmg": 0.8})), {"wait": 0.4},
+		_b("golpe", 0, "solto", state.merged({"k": "chute_baixo", "z": "leg", "hit": true, "dmg": 0.8})), {"wait": 0.4},
+		_b("golpe", 0, "solto", state.merged({"k": "direto_corpo", "z": "body", "hit": true, "dmg": 0.6})), {"wait": 0.4},
+		_b("golpe", 1, "solto", state.merged({"k": "gancho", "z": "head", "hit": true, "dmg": 0.6, "contact_site": 1})), {"wait": 1.4}]
+
+
 func _each(ks: Array) -> Array:
 	var out: Array = []
 	for k: String in ks:
@@ -480,6 +501,13 @@ func _initialize() -> void:
 	root.add_child(bg)
 	var st := FightStage2D.new()
 	st.setup(w, fa, fb)
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--sangue="):
+			# Abre a cena com o sangue do rosto já no peito, no calção e nas luvas.
+			var level := clampf(float(arg.get_slice("=", 1)), 0.0, 1.0)
+			for r: Rig2D in st.rigs:
+				r.wear.blood = Vector4(level, level * 0.85, level * 0.7, level * 0.8)
+				r.glove_blood = level * 0.7
 	if "--normal" in OS.get_cmdline_user_args():
 		st.time_scale = AppSettings.FIGHT_MOTION[0]
 	if "--espelho" in OS.get_cmdline_user_args() and org_arg in ["ufc", "pfl", "one"]:
@@ -645,7 +673,11 @@ func _initialize() -> void:
 			if float(beats[0]["wait"]) <= 0.0:
 				beats.pop_front()
 		elif st.idle() and not beats.is_empty():
-			st.add_beat(beats.pop_front())
+			var sent: Dictionary = beats.pop_front()
+			st.add_beat(sent)
+			if sent.get("type") == "golpe" and not beats.is_empty() and beats[0].get("type", "") in ["kd", "fim"]:
+				# Como na luta de verdade: a queda já está na fila quando o golpe entra.
+				st.add_beat(beats.pop_front())
 		elif st.idle():
 			after += 1.0 / 60.0
 			if after > tail:

@@ -144,7 +144,7 @@ func _floor_and_range() -> void:
 	stage._yaw_s = sin(stage._azimuth)
 	stage._fx.append(f)
 	stage._tick_fx(1.21)
-	check(stage.stains.size() == 4, "Trajetórias de sangue em profundidade")
+	check(stage.stains.size() == FightStage2D._drop_count(f), "Trajetórias de sangue em profundidade")
 	for n in stage.stains.size():
 		var mark: Dictionary = stage.stains[n]
 		var dx := FightStage2D._landing_x(FightStage2D._drop_velocity(f, n), float(f.y), 0, 1.21, FightStage2D._drop_drag(int(f.seed), n))
@@ -275,7 +275,7 @@ func _initialize() -> void:
 	for tick in 59:
 		stage._tick_fx(1.0 / 60)
 	check(first > 0 and victim.tracks[0].length() > 4.0 * first, "progressão do filete")
-	check(stage.stains.size() > 0 and stage.stains.size() <= 48, "gotas chegando à lona")
+	check(stage.stains.size() > 0 and stage.stains.size() <= FightStage2D.STAIN_LIMIT, "gotas chegando à lona")
 	check(victim.traces[0].length() > 0.03, "trilha aderida à pele")
 	victim.perspire(4.0, 0.86, false)
 	var phase := victim.sweat_phase
