@@ -116,7 +116,9 @@ void fragment() {
 	}
 	if (floor_view.z > 0.) {
 		float above = 1.0 - smoothstep(y_top - 0.14, y_base, UV.y);
-		c *= mix(vec3(1.), vec3(1.10, 1.14, 1.22), above * house);
+		// A plateia fica na penumbra, sem disputar com os corpos iluminados.
+		vec3 gloom = mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.74) * vec3(0.66, 0.72, 0.84);
+		c = mix(c, gloom, above * house);
 		if (UV.y > y_base - 0.04) {
 			c = canvas_light(c, UV * viewport_size);
 		}
@@ -333,16 +335,16 @@ void fragment() {
 			alb *= 1. + vec3(0.23, 0.036, 0.021) * exposed;
 			float k_l = dot(n, key_l);
 			float t_l = dot(n, top_l);
-			vec3 light = flesh(k_l) * vec3(1.0, 0.955, 0.89) * 1.33 * open_k;
+			vec3 light = flesh(k_l) * vec3(1.0, 0.95, 0.88) * 1.44 * open_k;
 			light += flesh(t_l) * vec3(0.84, 0.92, 1.0) * 0.34 * open_k;
 			float ba = max(dot(n, back_a), 0.);
 			float bb = max(dot(n, back_b), 0.);
-			light += vec3(0.62, 0.80, 1.0) * (ba + bb) * 0.95 * (1. - 0.55 * shade);
+			light += vec3(0.62, 0.80, 1.0) * (ba + bb) * 0.72 * (1. - 0.55 * shade);
 			// Luz que sobra: teto frio, lona clara devolvendo por baixo e o ginásio de frente.
 			float below = max(n.y, 0.);
 			vec3 amb = mix(vec3(0.10, 0.115, 0.14), vec3(0.24, 0.245, 0.26) * mix(1.25, 0.72, lit), 0.5 + 0.5 * n.y);
 			amb += (head ? vec3(0.17, 0.155, 0.14) : vec3(0.075, 0.07, 0.066)) * n.z;
-			light += amb * cavity * (1. - 0.35 * shade) * mix(0.45, 1., grounded) * (1. - 0.28 * screen_k);
+			light += amb * 0.86 * cavity * (1. - 0.35 * shade) * mix(0.45, 1., grounded) * (1. - 0.28 * screen_k);
 			vec3 c = alb * light * mix(1., 0.9 + 0.1 * contrast, ring_light);
 			// Brilho: a oleosidade da pele espalha, o suor em ilhas concentra.
 			float wet = clamp(moisture * (0.92 + 1.5 * patches.y + 0.9 * pores.y), 0., 1.) * (1. - 0.8 * compression);
@@ -350,15 +352,15 @@ void fragment() {
 			float nv = max(n.z, 0.05);
 			float fres = 0.030 + 0.55 * pow(1. - nv, 5.);
 			float dry_r = head ? 0.56 : 0.50;
-			float wet_r = mix(0.40, 0.235, wet);
+			float wet_r = mix(0.46, 0.30, wet);
 			float kh = max(dot(n, normalize(key_l + v)), 0.);
 			float th = max(dot(n, normalize(top_l + v)), 0.);
 			float spec_k = (ggx(kh, dry_r) * 0.30 + ggx(kh, wet_r) * wet * 0.62) * max(k_l + 0.1, 0.);
 			float spec_t = (ggx(th, dry_r) * 0.22 + ggx(th, wet_r) * wet * 0.50) * max(t_l + 0.1, 0.);
-			vec3 spec = (vec3(1.0, 0.95, 0.88) * spec_k + vec3(0.8, 0.9, 1.0) * spec_t) * fres * 3.4 * open_k * cavity;
+			vec3 spec = (vec3(1.0, 0.95, 0.88) * spec_k + vec3(0.8, 0.9, 1.0) * spec_t) * fres * 2.5 * open_k * cavity;
 			// Contraluz rasante dos refletores do fundo: desenha ombro, braço e cabeça contra o escuro.
 			float graze = pow(1. - nv, 2.2);
-			spec += vec3(0.56, 0.74, 1.0) * graze * (ba + bb) * (0.40 + 0.75 * wet) * mix(0.35, 1., grounded) * (1. - 0.5 * shade);
+			spec += vec3(0.56, 0.74, 1.0) * graze * (ba + bb) * (0.20 + 0.50 * wet) * mix(0.35, 1., grounded) * (1. - 0.5 * shade);
 			spec += vec3(0.80, 0.88, 1.0) * smoothstep(0.30, 0.48, pores.x) * wet * wet * max(k_l, 0.) * 0.22;
 			if (head) { spec *= 0.62; }
 			if (nape) { spec *= 0.5; c *= 0.86; }
