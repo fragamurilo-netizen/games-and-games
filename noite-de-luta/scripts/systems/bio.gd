@@ -246,7 +246,7 @@ static func timeline(w: GameWorld, f: Fighter) -> Array:
 		out.append({"week": int(h["week"]), "year": int(GameWorld.date_of(int(h["week"]))["year"]), "title": title, "text": text, "tone": tone})
 	var how := func(h: Dictionary) -> String:
 		var t := String(h.get("detail", ""))
-		if not String(h.get("method", "")) in ["DEC", "EMP"]:
+		if not Bout.full_time(h):
 			t += ", %dº round" % int(h.get("round", 1))
 		return t
 	var first: Dictionary = all[0]
