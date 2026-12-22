@@ -54,6 +54,8 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
   nome da cena de `sub_scenes.gd`; `frontal` atende quem pegou o pescoço na defesa da queda.
 - Para conferir: `mat_sheet.gd -- --pos=guarda --postura=0,1`, `--lance=soco`, `--passa=meia` e
   `--fin=triangulo:b:guarda` (com tela). Com a luta inteira: `fight_strip.gd -- --3d --case=fins --subs=mata_leao:t:costas:fim`.
+- Em cada corte de câmera no chão, `_open_side` testa 13 rumos e escolhe o que mostra os dois rostos sem corpo nem
+  árbitro na frente. O detalhe do replay fecha nas cabeças e nos quadris (`_on_mat`). Filme: `fight_strip.gd --case=chao_inteiro`.
 - Queda e levantada continuam nos caminhos delas; `Mat.over` mistura a passagem e `Mat.brake` segura os saltos.
 
 ## Cuidados
