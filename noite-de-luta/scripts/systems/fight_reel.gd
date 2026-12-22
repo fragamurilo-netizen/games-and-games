@@ -4,8 +4,8 @@ extends RefCounted
 ## Não precisa gravar quadros, narrar ou rodar a luta de novo no mundo de hoje.
 
 const LEAD := 5
-## Encaixe do corpo no chão: aqui a terceira casa muda onde a mão pousa.
-const POSE := ["pin", "posture", "frame"]
+## Encaixe do corpo no chão e física do impacto: aqui o replay precisa da terceira casa.
+const FINE := ["pin", "posture", "frame", "impulse", "recoil", "imbalance"]
 const VITALS := ["stamina", "head", "body", "legs", "calf", "swell", "cut", "bleed", "rock"]
 
 var _round := 0
@@ -78,7 +78,7 @@ func pack() -> Array:
 			var data: Dictionary = r[10]
 			for k: String in data:
 				if data[k] is float:
-					data[k] = snappedf(data[k], 0.001 if k in POSE else 0.01)
+					data[k] = snappedf(data[k], 0.001 if k in FINE else 0.01)
 	return clips
 
 

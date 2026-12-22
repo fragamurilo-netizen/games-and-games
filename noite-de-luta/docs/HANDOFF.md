@@ -19,7 +19,7 @@ Feita sobre a 3.60.0 com o número 3.63.0 (depois 3.75.0) e renumerada ao juntar
 - **Corte.** O córner estanca cada ponto do rosto (`flows`); antes o total baixava e voltava no segundo seguinte. O choque de cabeças marca o lugar da pancada.
 - **Avisos.** Lesão e advertência sem parada (`_runs_on`) são só legenda no palco 2D, não viram lance.
 - **Lesão leve.** Mão machucada e joelho torcido (`mao_leve`, `joelho_leve`) saram em semanas e não deixam sequela. Só a lesão séria tira atributo.
-- **Melhores momentos.** `FightReel.pack` guarda duas casas decimais; o encaixe do corpo no chão (`POSE`) continua com três.
+- **Melhores momentos.** `FightReel.pack` guarda duas casas decimais; o encaixe do corpo no chão e a física do impacto (`FINE`) continuam com três.
 - **Verificação.** `check_scripts` 875 scripts, 0 erros. `incident_probe` (1.440 lutas, semente 21): KO/TKO 31,7%, finalização 16,5%, decisão 51,2%; 4,01 golpes por minuto e atleta (UFC 3,93), quedas 2,43 de 5,95 por luta (2,04 de 5,63), fins em três rounds 47/34/19 (51/33/16), knockdown 0,42 por luta (0,44), dedo no olho em 7,6% (7,5%). Ficam acima do UFC as tentativas de finalização (0,82 contra 0,59) e os golpes no corpo (25% contra 21%). `round_tv_runner` procura sozinho a luta que serve de exemplo. `fight_consistency` já falhava na main. Sem teste em aparelho Android físico.
 
 ## Rodada 197 de 22/12/2026 — CagePulse MMA 3.79.0 (versionCode 226) — Luta 2D com física de impacto, dano e sangue
