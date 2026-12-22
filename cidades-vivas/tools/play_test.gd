@@ -128,6 +128,8 @@ func _run() -> void:
 	if g.city.ocean:
 		var oc: Ocean = g.city.ocean
 		var sp := Vector3(10, 0, g.city.terrain.water_z + 60.0)
+		# se o carro parou sem espaço para abrir a porta, o jogador ainda está dentro dele
+		pl.release_for_teleport()
 		pl.global_position = Vector3(sp.x, g.city.terrain.height(sp.x, sp.z) + 0.1, sp.z)
 		g.camera.zoom = 16.0
 		g.camera.set_target(pl)
