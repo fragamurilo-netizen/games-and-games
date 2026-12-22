@@ -116,6 +116,11 @@ func _run() -> void:
 			if pl.mode != Player.BOARDING:
 				break
 			await get_tree().physics_frame
+		# Porta bloqueada por pedestre ou muro deixa o jogador no carro (é a regra do jogo) e o
+		# resto do teste precisa dele a pé.
+		if pl.mode != Player.FOOT:
+			print("saída bloqueada, modo %d: tirando o jogador do carro" % pl.mode)
+			pl._exit_vehicle(true)
 	# crime e polícia
 	await _frames(5)
 	g.crime.commit("disparo", pl.global_position)
@@ -128,6 +133,8 @@ func _run() -> void:
 	if g.city.ocean:
 		var oc: Ocean = g.city.ocean
 		var sp := Vector3(10, 0, g.city.terrain.water_z + 60.0)
+		# se o carro parou sem espaço para abrir a porta, o jogador ainda está dentro dele
+		pl.release_for_teleport()
 		pl.global_position = Vector3(sp.x, g.city.terrain.height(sp.x, sp.z) + 0.1, sp.z)
 		g.camera.zoom = 16.0
 		g.camera.set_target(pl)

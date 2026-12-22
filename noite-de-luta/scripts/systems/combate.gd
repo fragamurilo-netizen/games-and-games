@@ -175,8 +175,13 @@ static func _recap(w: GameWorld) -> Variant:
 		title = {"KO": "%s nocauteia %s", "TKO": "%s nocauteia %s", "FIN": "%s finaliza %s"}.get(method, "%s vence %s na decisão") % [wf.display_name(), lf.display_name()]
 	if method == "DEC" and FightWeek._split(b) and not (lost_belt or defended or upset or b.title):
 		title = I18n.t("%s vence %s por decisão dividida") % [wf.display_name(), lf.display_name()]
+	var dq := String(b.result.get("detail", "")).begins_with("desclassifica")
+	if dq and not (lost_belt or defended or b.title):
+		title = I18n.t("%s vence por desclassificação de %s") % [wf.display_name(), lf.display_name()]
 	var lede := String(WIN_LINES.get(method, WIN_LINES["DEC"])) % [wf.display_name(), lf.display_name()]
-	if method != "DEC":
+	if dq:
+		lede = I18n.t("%s venceu %s por desclassificação.") % [wf.display_name(), lf.display_name()]
+	if not Bout.full_time(b.result):
 		lede = _then(lede, "Acabou no %dº round, aos %s." % [int(b.result.get("round", 1)), Fmt.elapsed(float(b.result.get("time", 0.0)))])
 	else:
 		var cards := _cards(b)

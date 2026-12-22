@@ -24,6 +24,53 @@ const FEMALE_BASES := [
 	{"chest":0.85,"waist":0.84,"hips":0.92,"arm":0.27,"thigh":0.48,"calf":0.275,"neck":0.29},
 ]
 
+## Largura de cada parte pela altura, pelo peso e pelo sexo: [log em 178 cm e 77 kg, inclinação da
+## altura, inclinação do peso], em cabeças. NEW vem das fotos oficiais de corpo inteiro de 768
+## atletas do UFC (3.82, tools/modelagem/corpo_medidas.py). OLD é a média do que o jogo desenhava:
+## o ombro do homem saía 15% mais largo e a cintura 8% mais fina que na foto, e a mulher tinha
+## braço, coxa e panturrilha de 17 a 30% mais finos.
+const NEW := {
+	"m": {
+		"shoulder": [0.6223, -1.042, 0.326], "chest": [-0.2798, -1.191, 0.405], "waist": [-0.4982, -1.340, 0.484], "hips": [-0.3466, -1.392, 0.497],
+		"arm": [-1.4565, -1.552, 0.564], "thigh": [-0.9157, -1.445, 0.511], "calf": [-1.4103, -1.436, 0.483], "neck": [-1.1181, -1.895, 0.530]},
+	"f": {
+		"shoulder": [0.5943, -1.042, 0.326], "chest": [-0.3298, -1.191, 0.405], "waist": [-0.5190, -1.340, 0.484], "hips": [-0.2766, -1.392, 0.497],
+		"arm": [-1.5065, -1.552, 0.564], "thigh": [-0.8688, -1.445, 0.511], "calf": [-1.3717, -1.436, 0.483], "neck": [-1.2081, -1.895, 0.530]},
+}
+const OLD := {
+	"m": {
+		"shoulder": [0.7556, -0.395, 0.247], "chest": [-0.2798, -1.394, 0.690], "waist": [-0.5565, -1.543, 0.854], "hips": [-0.3466, -1.221, 0.665],
+		"arm": [-1.4958, -1.427, 0.779], "thigh": [-0.9597, -1.057, 0.618], "calf": [-1.4103, -1.031, 0.607], "neck": [-1.2837, -1.414, 0.759]},
+	"f": {
+		"shoulder": [0.6291, -0.318, 0.183], "chest": [-0.3516, -1.328, 0.651], "waist": [-0.6138, -1.458, 0.622], "hips": [-0.2798, -1.336, 0.700],
+		"arm": [-1.6227, -1.303, 0.705], "thigh": [-0.9242, -0.700, 0.471], "calf": [-1.4190, -0.666, 0.524], "neck": [-1.4479, -1.020, 0.539]},
+}
+
+## Ordem das medidas da foto em `mc` (milésimos de logaritmo sobre NEW).
+const MEASURED := ["shoulder", "chest", "waist", "hips", "arm", "thigh", "calf", "neck", "forearm", "leg"]
+
+
+static func _curve(table: Dictionary, face: Dictionary, key: String, height_cm: float) -> float:
+	var c: Array = table["f" if bool(face.get("fem", false)) else "m"][key]
+	var kg := clampf(float(face.get("weight_kg", 77.0)), 40.0, 170.0)
+	return float(c[0]) + float(c[1]) * log(clampf(height_cm, 140.0, 225.0) / 178.0) + float(c[2]) * log(kg / 77.0)
+
+
+## A medida da foto do atleta, ou a variação sorteada (`drawn`) em volta da mesma curva real.
+static func _real_width(face: Dictionary, key: String, height_cm: float, drawn: float) -> float:
+	var row: Array = face.get("anatomy", {}).get("medida", [])
+	var real := _curve(NEW, face, key, height_cm)
+	if row.size() == MEASURED.size():
+		return exp(real + float(row[MEASURED.find(key)]) * 0.001)
+	return drawn * exp(real - _curve(OLD, face, key, height_cm))
+
+
+## Desvio da foto em uma medida que não é largura (`forearm`, `leg`). Zero sem foto.
+static func measured(face: Dictionary, key: String) -> float:
+	var row: Array = face.get("anatomy", {}).get("medida", [])
+	return float(row[MEASURED.find(key)]) * 0.001 if row.size() == MEASURED.size() else 0.0
+
+
 ## Correção de superfície, compartilhada pela foto e a luta. A escala geral de massa
 ## já vem de composition. Aqui separam-se os tecidos moles dos pontos ósseos e o
 ## ventre muscular de cada inserção, sem deslocar as articulações nem o alcance.
@@ -161,6 +208,8 @@ static func composition(face: Dictionary, height_cm: float) -> Dictionary:
 	out.arm *= a.upper
 	out.thigh *= a.lower
 	out.calf *= a.calves * lerpf(1.0,float(a.lower),0.6)
+	for key: String in bases[0]:
+		out[key] = _real_width(face, key, height_cm, float(out[key]))
 	out["weights"] = weights
 	return out
 
@@ -175,11 +224,15 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	# 2,3 e 2,15 para todos: o mosca tinha o ombro do pesado).
 	var frame := clampf(float(face.get("build", 0.5)), 0.0, 1.0)
 	var shoulder_span := clampf(((1.76 + 0.26 * frame) if fem else (1.98 + 0.3 * frame))*a.shoulders,1.7 if fem else 1.88,2.12 if fem else 2.42)
+	shoulder_span = clampf(_real_width(face, "shoulder", height_cm, shoulder_span), 1.55, 2.4)
 	var volumes := composition(face,height_cm)
 	var arm_radius: float = volumes.arm
 	var socket_span: float = shoulder_span-arm_radius*2.05
 	# Deslocar o quadril alonga o tronco e encurta as pernas na mesma medida.
 	var crotch := heads * 0.5 + (float(a.torso) - 1.0) * 1.65
+	if a.has("medida"):
+		# A foto mostra onde fica o quadril: perna comprida sobe a virilha.
+		crotch = heads * 0.5 - measured(face, "leg") * 3.7
 	var hip := crotch-0.16
 	var ankle := heads-0.20
 	var leg := ankle-hip

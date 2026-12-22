@@ -82,6 +82,10 @@ func _process(delta: float) -> void:
 	if locked and not cam.is_position_behind(_info["alvo"]):
 		target = cam.unproject_position(_info["alvo"])
 	var k := clampf(delta * 22.0, 0.0, 1.0)
+	if game.camera.is_perspective():
+		# em 1ª e 3ª pessoa a mira fica parada no centro; quem anda é a vista
+		target = get_viewport_rect().size * 0.5
+		k = 1.0
 	_pos = target if _pos == Vector2.ZERO else _pos.lerp(target, k)
 	_lock = move_toward(_lock, 1.0 if locked else 0.0, delta * 8.0)
 	if String(_info["tipo"]) == "fogo":
@@ -98,9 +102,7 @@ func _set_mouse_hidden(h: bool) -> void:
 	if h == _hid_mouse:
 		return
 	_hid_mouse = h
-	if DisplayServer.get_name() == "headless":
-		return
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if h else Input.MOUSE_MODE_VISIBLE
+	Pad.hide_for_reticle(h)
 
 
 ## Raio da dispersão na distância do alvo, em pixels da tela.
@@ -142,7 +144,7 @@ func _draw_gun() -> void:
 	var tick := (11.0 if aiming else 9.0) * scale_k
 	var cam: Camera3D = game.camera.cam
 	# linha do cano até o alvo, só mirando com calma (dá para desligar nas Opções)
-	if aiming and barrel_line:
+	if aiming and barrel_line and not game.camera.is_perspective():
 		var from: Vector3 = _info["de"]
 		if not cam.is_position_behind(from):
 			var a := cam.unproject_position(from)

@@ -21,6 +21,11 @@ sem cara de "low-poly" nem de jogo feito às pressas. Tudo com identidade própr
 - Contorno fino e oclusão de ambiente. A névoa de `outline.gdshader` usa a distância de cada ponto à câmera. Uma parede perto da lente conserva a cor local mesmo com o horizonte coberto.
 - Na rua, as paredes ficam sólidas. Só a silhueta do jogador encoberto é destacada. No hall, os apartamentos permanecem fechados. A câmera faz o recorte interno conforme o andar e a unidade em que o personagem entrou.
 - Os dez padrões de calçamento e as paletas de fachada seguem o bairro. O atlas de `revestimentos.dat` distribui poeira, maresia, umidade e fuligem na escala da cidade. Na praia, a areia junto ao mar escurece e o avanço da água apaga as pegadas.
+- Grama, folhas, terra, pedra, casca e ramos usam texturas próprias, desenhadas por `tools/content/texturas_natureza.py` em `assets/textures/natureza/`. O chão tem parallax perto da câmera.
+- Árvore tem tronco com casca, galhos e ramos de folha. Copa em bola lisa não entra mais. Pedra tem faces quebradas e relevo, nunca um domo.
+- Perto da câmera cresce capim 3D (`grass_field.gd`). Além das células montadas, a mata continua em moitas desenhadas (`far_forest.gd`) e em copas no relevo.
+- Asfalto e calçada envelhecem de perto: tinta em lascas, trinca, remendo, tampa de bueiro, sarjeta suja e beirada quebrada na estrada (`road_wear.gdshaderinc`).
+- Objeto do catálogo se monta com a construção real: pé, travessa, parafuso, dobradiça, letreiro. A malha de longe sai da mesma receita, sem as peças miúdas.
 - Dia e noite com sol, lua, céu procedural, postes e janelas acesas.
 
 ## Gente e veículos
@@ -74,7 +79,12 @@ por trecho no shader do jogo. As fontes seguem a licença OFL.
 | Concreto envelhecido (3 m), cor, normais OpenGL e ARM em 2K | [Dirty Concrete](https://polyhaven.com/a/dirty_concrete), Rob Tuytel | [CC0 1.0](https://polyhaven.com/license) |
 | Fontes Barlow / Barlow Condensed | Google Fonts | OFL (`assets/fonts/OFL.txt`) |
 | Malha `assets/characters/hm08.tres` e perfis `assets/characters/makehuman.tres` | [MakeHuman HM08, base.obj](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj) e [24 alvos de idade e sexo](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails) | [CC0 1.0](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.ASSETS.md), Data Collection AB, Joel Palmius, Jonas Hauquier |
+| Vozes dos moradores, `assets/vozes/*.voz` | Gravadas para o jogo por `tools/content/vozes.py` com o sintetizador [Kokoro-82M](https://github.com/hexgrad/kokoro) (não imita ninguém real) | O modelo é Apache 2.0 e não vai no jogo; as gravações são próprias |
 | Pesos da malha HM08 | [default_weights.mhw do MakeHuman](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/rigs/default_weights.mhw) | CC0, Data Collection AB, Joel Palmius, Jonas Hauquier |
+| Pele dos moradores, `assets/textures/gente/pele/` (8 camadas: jovem e idoso, pele clara e escura, mulher e homem) | Pacote oficial `makehuman_system_assets_cc0.zip` do MakeHuman Community (files.makehumancommunity.org), SHA-256 `b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107`: peles `young_` e `old_` `caucasian` e `african`, `female` e `male` | CC0 1.0 (declarada no cabeçalho de cada arquivo do pacote), Data Collection AB, Joel Palmius, Jonas Hauquier |
+| Cabelos em mechas, dentes e língua, `assets/characters/hm08_pecas.tres` e `assets/textures/gente/fios/` | Mesmo pacote: cabelos `afro01`, `bob01`, `bob02`, `braid01`, `long01`, `ponytail01` e `short01` a `short04`; sobrancelhas `eyebrow001`, `005`, `009` e `012`; `teeth_base`; `tongue01` | CC0 1.0, Data Collection AB, Joel Palmius, Jonas Hauquier |
+| Íris e veias do olho, `assets/textures/gente/olho.png` | Mesmo pacote: `eyes/materials/brown_eye.png`, recortado em volta da íris e guardado só como detalhe (a cor do olho é a da ficha) | CC0 1.0, Data Collection AB, Joel Palmius, Jonas Hauquier |
+| Movimentos gravados `assets/animation/movimentos.tres` | 39 animações humanas do [Mesh2Motion](https://github.com/scottpetrovic/mesh2motion-app/tree/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations), convertidas para os 19 ossos do jogo por `tools/content/movimentos.mjs` | [CC0 1.0](https://github.com/scottpetrovic/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/LICENSE-CC0.MD), Scott Petrovic e colaboradores |
 
 
 ### Personagens e retratos
@@ -87,7 +97,7 @@ arestas, antes da remoção das faces ocultas pelas roupas e pelo calçado fecha
 
 A adaptação leva a pose de referência do MakeHuman aos 60 ossos do jogo e transfere os
 pesos do molde de roupa para que as peças acompanhem a pele. As falanges usam os pesos
-do MakeHuman. Os globos oculares, as bordas das pálpebras, o cabelo, os acessórios, o
+do MakeHuman. Os globos oculares, as bordas das pálpebras, os acessórios, o
 guarda-roupa, as animações e os materiais PBR são do jogo. A malha do corpo, inclusive
 rosto, mãos e pés, mantém a topologia HM08 nas diferentes idades. O molde de controle
 fica fora da cena e interpola os volumes por idade, sexo e genes.
@@ -104,6 +114,33 @@ godot --headless --path . -- --tool=check_makehuman --molde=/tmp/molde.json
 python3 tools/content/makehuman_mesh.py /tmp/molde.json /tmp/mh assets/characters/hm08.tres
 godot --headless --path . -- --tool=check_makehuman
 ```
+
+A pele, o cabelo, as sobrancelhas, os dentes e a língua vêm do pacote de sistema do
+MakeHuman (tabela acima), aberto em `/tmp/mh/pacote`. A pele entra como textura de detalhe:
+cada camada é a textura do acervo dividida pelo tom médio do tronco, então a cor continua
+sendo a da ficha de cada morador e a textura só acrescenta poros, lábios, dobras e rugas. O
+rosto usa a ilha da cabeça na resolução original; o corpo, o atlas inteiro em 1024. O
+conversor apaga o cabelo pintado no couro cabeludo e a região íntima; em menores de 18 anos
+o shader ainda deixa o tronco liso, só com a cor da pessoa. Cada cabelo é preso de novo à
+pele HM08 do jogo e acompanha a cabeça, a idade e o crescimento do fio de cada pessoa; a
+textura dele guarda só luminância e recorte, e a cor é a do cabelo do morador. As
+sobrancelhas são desenhos aplicados na pele pelo shader do rosto. Os cílios são desenhados
+pelo próprio conversor. O olho usa uma só imagem do acervo, `olho.png`: o desenho das fibras
+da íris e as veias do branco, em volta de 0,5; a cor continua sendo a da ficha.
+`pelos.png` não vem do acervo: `makehuman_pele.py` desenha esse mapa (onde nascem os pelos
+do corpo e para que lado deitam) a partir da malha e dos ossos da pessoa de referência; com
+`--so-pelos` ele refaz só esse arquivo. Para a boca abrir ao falar, `makehuman_mesh.py` separa os pesos do
+lábio de cima e do de baixo pela costura entre o rosto e o interior da boca.
+
+```bash
+godot --headless --path . -- --tool=check_makehuman --pele=/tmp/pele.json
+python3 tools/content/makehuman_pele.py /tmp/pele.json /tmp/mh /tmp/mh/pacote/skins
+python3 tools/content/makehuman_pecas.py /tmp/pele.json /tmp/mh /tmp/mh/pacote
+godot --headless --path . --import
+```
+
+Esses dois conversores pedem também Pillow. Rode `makehuman_mesh.py` antes deles sempre
+que a malha mudar, porque as peças são presas à pele pronta.
 
 Os 192 retratos são ilustrações originais geradas com `tools/content/retratos.cjs`
 a partir de `data/personagens.json`. As quatro expressões usam os mesmos atributos de

@@ -1,0 +1,99 @@
+{
+ "_doc": "Cômodos da rodoviária e do terminal do aeroporto (tools/content/terminais.py).",
+ "saguao_rodoviaria": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "guiche_viacao": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "sala_embarque_rodoviaria": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "guarda_volumes": {
+  "min": 3,
+  "janela": "nao",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "sala_motoristas": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#eef6ff"
+ },
+ "saguao_aeroporto": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "saguao_aeroporto_alto": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "checkin": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "inspecao_seguranca": {
+  "min": 3,
+  "janela": "nao",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "sala_embarque_aeroporto": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "restituicao_bagagem": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "policia_federal": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#eef6ff"
+ },
+ "locadora_carros": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "sala_vip": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "centro_operacoes": {
+  "min": 3,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#eef6ff"
+ },
+ "mirante": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ }
+}

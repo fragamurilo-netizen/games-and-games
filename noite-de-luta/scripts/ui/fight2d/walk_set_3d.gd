@@ -4,17 +4,23 @@ extends Node3D
 ## segue o atleta e uma câmera com cortes de transmissão. Fica no mesmo mundo do octógono, então a
 ## jaula aparece no fim do corredor. As passadas e os gestos continuam vindo de `Walkout`.
 
-const Arrive := -24.0
-## Meia largura do piso e do vão que ele abre na arquibancada.
-const LANE := 4.3
-const GAP := 9.4
-const CUTS := [0.0, 2.15, 4.5, 6.6, 8.45]
+## Meia largura do piso e do vão que ele abre na arquibancada, até a verga do túnel.
+const LANE := 5.2
+const GAP := 14.6
+const LINTEL := 14.4
+const CUTS := [0.0, 2.3, 4.5, 6.6, 8.45]
+## Quanto do resto do corredor já passou em cada corte: a transmissão pula de câmera, ele não corre.
+const JUMP := [0.0, 0.0, 0.45, 1.0, 1.0]
 
 const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 var view: FightView3D
 var level := 0
 var begin := -46.0
 var portal := -42.0
+## Onde ele para: a marca antes da escada, onde o cortador e o árbitro fazem a revista.
+var arrive := -35.0
+var ground := -5.6
+var _skip := 0.0
 var _side := -1
 var _screen: SubViewport
 var _face: Control
@@ -43,8 +49,14 @@ var _x := 0.0
 func setup(host: FightView3D, pace: float) -> void:
 	view = host
 	level = host._quality.level
-	begin = Arrive - pace * Walkout.stride_time(Walkout.WALK_S)
-	portal = begin + 3.6
+	ground = host._bowl.ground
+	position.y = ground
+	arrive = -(host._bowl.apothem + host._bowl.walkway + 17.0)
+	var walked := pace * Walkout.stride_time(Walkout.WALK_S)
+	# O túnel sai por baixo da arquibancada. Em casa pequena ele recua para caber a caminhada.
+	portal = minf(-(host._bowl.floor_a - 5.0), arrive - walked + 3.6)
+	begin = portal - 3.6
+	_skip = arrive - walked - begin
 	_build_screen()
 	_build_lane()
 	_build_portal()
@@ -112,27 +124,26 @@ func _caption(px: int, at: Vector2, ink: Color) -> Label:
 
 func _build_lane() -> void:
 	var from := portal - 15.0
-	var length := Arrive + 3.0 - from
+	var length := arrive - 1.0 - from
 	var mid := from + length * 0.5
-	var deck := FightView3D._mat(Color("#0D0E12"), 0.34)
-	deck.metallic_specular = 0.6
-	_put(ArenaSet._box(length + 8.0, 0.4, LANE * 2.0), deck, Vector3(mid + 4.0, -0.2, 0))
-	_put(ArenaSet._box(70.0, 0.2, 60.0), FightView3D._mat(Color("#050608"), 0.8), Vector3(-34.0, -1.5, 0))
+	var deck := FightView3D._mat(Color("#1B1D23"), 0.30)
+	deck.metallic_specular = 0.7
+	_put(ArenaSet._box(length, 0.12, LANE * 2.0), deck, Vector3(mid, -0.06, 0))
 	_strips = view._lit(Color.WHITE)
-	var hall := Arrive + 3.0 - portal
+	var hall := arrive - 1.0 - portal
 	var center := portal + hall * 0.5
-	_ribbon = _led_material(Vector2(hall * 9.0, 12.0), 1.0)
+	_ribbon = _led_material(Vector2(hall * 7.0, 18.0), 1.0)
 	var wall := FightView3D._mat(Color("#0A0B0E"), 0.55)
 	for sd: float in [-1.0, 1.0]:
 		_put(ArenaSet._box(hall, 0.07, 0.10), _strips, Vector3(center, 0.05, sd * (LANE - 0.12)))
-		_put(ArenaSet._box(hall, 3.1, 0.34), wall, Vector3(center, 1.35, sd * (LANE + 0.2)))
-		_put(ArenaSet._box(hall, 0.16, 0.5), FightView3D._mat(Color("#2A2D34"), 0.4), Vector3(center, 2.95, sd * (LANE + 0.2)))
+		_put(ArenaSet._box(hall, 4.3, 0.34), wall, Vector3(center, 2.15, sd * (LANE + 0.2)))
+		_put(ArenaSet._box(hall, 0.2, 0.6), FightView3D._mat(Color("#3A3E47"), 0.4), Vector3(center, 4.36, sd * (LANE + 0.2)))
 		var panel := QuadMesh.new()
-		panel.size = Vector2(hall, 1.5)
-		_put(panel, _ribbon, Vector3(center, 1.72, sd * (LANE + 0.02)), PI if sd > 0.0 else 0.0)
-		var n := int(hall / 7.0)
+		panel.size = Vector2(hall, 2.5)
+		_put(panel, _ribbon, Vector3(center, 2.35, sd * (LANE + 0.02)), PI if sd > 0.0 else 0.0)
+		var n := int(hall / 11.0)
 		for k in n:
-			var word := view._print("", Vector3(portal + (k + 0.5) * hall / n, 1.72, sd * (LANE - 0.01)), Color.WHITE, 5.0, 1.15, self)
+			var word := view._print("", Vector3(portal + (k + 0.5) * hall / n, 2.35, sd * (LANE - 0.01)), Color.WHITE, 7.0, 1.7, self)
 			word.rotation.y = PI if sd > 0.0 else 0.0
 			_words.append(word)
 
@@ -206,7 +217,7 @@ func _build_people() -> void:
 	_fans.set_shader_parameter("people", preload("res://assets/corpo3d/torcida.png"))
 	_fans.set_shader_parameter("still", float(AppSettings.reduce_motion))
 	_fans.set_shader_parameter("turn", 1.0)
-	_fans.set_shader_parameter("house", 0.7)
+	_fans.set_shader_parameter("house", 1.0)
 	var r := RandomNumberGenerator.new()
 	r.seed = 902
 	var rows := [2, 3, 4, 5][clampi(level, 0, 3)] as int
@@ -215,8 +226,8 @@ func _build_people() -> void:
 	for sd: float in [-1.0, 1.0]:
 		for row in rows:
 			var x := portal + 2.0 + row * 0.5
-			while x < Arrive + 2.0:
-				var at := Vector3(x + r.randf_range(-0.2, 0.2), -1.35 + row * 0.42 + r.randf_range(-0.12, 0.25), sd * (LANE + 1.3 + row * 1.35))
+			while x < arrive - 2.0:
+				var at := Vector3(x + r.randf_range(-0.2, 0.2), -0.1 + row * 0.16 + r.randf_range(-0.12, 0.25), sd * (LANE + 1.3 + row * 1.35))
 				spots.append([at, 0.0 if sd < 0.0 else PI, r.randf_range(0.70, 0.80), row / 6.0])
 				if row < 3 and r.randf() < 0.30:
 					phones.append([at + Vector3(0.35, 5.6 + r.randf() * 0.5, -sd * 0.2), Color("#CFE2FF") * r.randf_range(0.7, 1.3), 0.0 if sd < 0.0 else PI])
@@ -254,7 +265,7 @@ func _build_lights() -> void:
 	_spot.spot_angle = 17.0
 	_spot.spot_angle_attenuation = 0.7
 	_spot.light_color = Color("#FFF4E4")
-	_spot.shadow_enabled = level >= FightQuality.HIGH
+	_spot.shadow_enabled = false
 	_spot.shadow_bias = 0.04
 	_spot.shadow_normal_bias = 1.4
 	add_child(_spot)
@@ -262,8 +273,10 @@ func _build_lights() -> void:
 	_back.omni_range = 13.0
 	add_child(_back)
 	_fill = OmniLight3D.new()
-	_fill.omni_range = 12.0
-	_fill.light_color = Color("#DCE8FF")
+	_fill.omni_range = 19.0
+	_fill.omni_attenuation = 0.7
+	_fill.light_specular = 0.35
+	_fill.light_color = Color("#FFF6EC")
 	add_child(_fill)
 	if level == FightQuality.PERFORMANCE:
 		return
@@ -310,12 +323,12 @@ func dress(who: int, data: Dictionary) -> void:
 	for i in _words.size():
 		var word := _words[i]
 		word.text = data.screen_name if i % 2 == 0 or view._logo == "" else view._logo.to_upper()
-		var limit := 7.6 if i == 0 else 5.0
-		word.pixel_size = minf(0.017 if i == 0 else 0.0115, limit / maxf(1.0, word.font.get_string_size(word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x))
+		var limit := 9.4 if i == 0 else 7.0
+		word.pixel_size = minf(0.021 if i == 0 else 0.017, limit / maxf(1.0, word.font.get_string_size(word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x))
 	for m: ShaderMaterial in [_led, _ribbon]:
 		m.set_shader_parameter("tint", color)
 	_strips.albedo_color = color.lightened(0.25)
-	_back.light_color = color.lightened(0.3)
+	_back.light_color = color.lightened(0.45)
 	if _mist != null:
 		_mist.set_shader_parameter("tint", color.lerp(Color.WHITE, 0.45))
 		_jets.set_shader_parameter("tint", Color(0.92, 0.95, 1.0))
@@ -325,7 +338,11 @@ func dress(who: int, data: Dictionary) -> void:
 
 ## Onde está o quadril de quem entra, sem o balanço do passo.
 func track(lt: float, pace: float) -> float:
-	return Arrive - pace * (Walkout.stride_time(Walkout.WALK_S) - Walkout.stride_time(lt))
+	var n := 0
+	for k in CUTS.size():
+		if lt >= float(CUTS[k]) and not AppSettings.reduce_motion:
+			n = k
+	return begin + _skip * float(JUMP[n] if not AppSettings.reduce_motion else 1.0) + pace * Walkout.stride_time(lt)
 
 
 ## Luzes, telão e fumaça do instante. `beat` vai de 0 a 1 na batida da música.
@@ -341,12 +358,14 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool) ->
 	_strips.albedo_color = color.lightened(0.18).lerp(Color.WHITE, 0.15 + beat * 0.45)
 	_door.albedo_color = color.lerp(Color.WHITE, 0.55) * (0.75 + 0.35 * beat)
 	var chest := Vector3(_x, 4.4, 0)
-	_spot.look_at_from_position(Vector3(_x + 11.0, 17.0, 5.0), chest)
-	_spot.light_energy = 5.2
+	var lamp := Vector3(_x + 11.0, 19.0, 5.0)
+	_spot.transform = Transform3D(Basis.looking_at(chest - lamp), lamp)
+	_spot.light_energy = 6.0
 	_back.position = Vector3(_x - 4.0, 7.4, -1.6)
-	_back.light_energy = 3.6 + 2.2 * beat
-	_fill.position = Vector3(_x + 5.5, 4.6, 4.2)
-	_fill.light_energy = 2.2
+	_back.light_energy = 2.2 + 1.4 * beat
+	# A luz que vai em cima da câmera, na altura do rosto: abre a órbita e tira a sombra do queixo.
+	_fill.position = Vector3(_x + 8.5, 8.6, 4.4)
+	_fill.light_energy = 3.4
 	_fans.set_shader_parameter("reaction", Vector2(cue.x, maxf(cue.y, 0.78)))
 	_fans.set_shader_parameter("star", Vector4(_x, 0, 0, 9.5))
 	_fans.set_shader_parameter("star_tint", color.lerp(Color.WHITE, 0.62) * (0.62 + 0.22 * beat))
@@ -367,9 +386,17 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool) ->
 		_beams[k].transform = Transform3D(Basis(x, d, x.cross(d).normalized()), top - d * 13.0)
 
 
-## Plano do instante: [posição, alvo, lente, corte]. Planos como na transmissão: na frente
-## do atleta (`h` é a altura dele) saindo do túnel, a grua por cima do público, por trás dele rumo ao octógono e o rosto.
+## Plano do instante: [posição, alvo, lente, corte]. Planos como na transmissão: a boca do túnel com
+## os telões, o operador andando de costas na frente dele (`h` é a altura do atleta), a grua por cima
+## do público, a câmera no ombro com a jaula acesa ao fundo e o rosto antes de subir a escada.
 func shot(lt: float, h: float, aspect: float, wide_flag: bool) -> Array:
+	var plan := _plan(lt, h, aspect, wide_flag)
+	plan[0] += Vector3.UP * ground
+	plan[1] += Vector3.UP * ground
+	return plan
+
+
+func _plan(lt: float, h: float, aspect: float, wide_flag: bool) -> Array:
 	var narrow := clampf(1.25 / maxf(0.5, aspect), 1.15, 1.7)
 	if AppSettings.reduce_motion:
 		var fixed := _cut < 0
@@ -382,17 +409,17 @@ func shot(lt: float, h: float, aspect: float, wide_flag: bool) -> Array:
 	var fresh := n != _cut
 	_cut = n
 	var age := lt - float(CUTS[n])
-	var sway := Vector3(sin(lt * 1.7) * 0.05, sin(lt * 2.9) * 0.045, sin(lt * 1.3 + 1.0) * 0.08)
+	# Câmera no ombro: respiração lenta e o passo de quem carrega.
+	var sway := Vector3(sin(lt * 1.7) * 0.06, sin(lt * 5.9) * 0.05 + sin(lt * 2.3) * 0.05, sin(lt * 2.9 + 1.0) * 0.09)
 	match n:
 		0:
-			# Abertura: o corredor inteiro, os telões e a fumaça antes de ele aparecer.
-			return [Vector3(portal + 27.0 - age * 2.6, 9.0 - age * 1.1, 1.6) + sway, Vector3(portal, 5.6 - age * 0.3, 0), 48.0, fresh]
+			return [Vector3(portal + 34.0 - age * 3.2, 13.5 - age * 2.2, 2.4) + sway, Vector3(portal, 6.6 - age * 0.5, 0), 48.0, fresh]
 		1:
-			var back := lerpf(11.0, 8.2, smoothstep(0.0, 2.3, age)) * narrow
-			return [Vector3(_x + back, h * 0.44, 1.9) + sway, Vector3(_x, h * (0.60 if not wide_flag else 0.72), 0.1), 36.0, fresh]
+			var back := lerpf(12.5, 9.6, smoothstep(0.0, 2.2, age)) * narrow
+			return [Vector3(_x + back, h * 0.52, 2.0) + sway, Vector3(_x, h * (0.60 if not wide_flag else 0.72), 0.1), 36.0, fresh]
 		2:
-			return [Vector3(_x + 7.5 - age * 1.2, 14.5 - age * 0.8, 13.0) + sway, Vector3(_x + 0.6, h * 0.48, 0.0), 37.0 * narrow, fresh]
+			return [Vector3(_x + 15.0 - age * 2.4, 19.0 - age * 1.1, 17.5 - age * 1.6) + sway, Vector3(_x + 1.4, h * 0.50, 0.0), 33.0 * narrow, fresh]
 		3:
-			return [Vector3(_x - 5.4 + age * 0.35, h * 1.2, 3.3) + sway, Vector3(_x + 7.0, h * 0.62, -2.7), 48.0, fresh]
-	var near := lerpf(7.4, 6.0, smoothstep(0.0, 2.0, age)) * narrow
-	return [Vector3(_x + near * 0.86, h * 0.80, near * 0.5) + sway * 0.6, Vector3(_x, h * (0.76 if not wide_flag else 0.86), 0), 34.0, fresh]
+			return [Vector3(_x - 7.6 + age * 0.4, h * 1.02, 2.7) + sway, Vector3(_x + 9.0, h * 0.96, -1.6), 50.0, fresh]
+	var near := lerpf(8.4, 6.6, smoothstep(0.0, 2.0, age)) * narrow
+	return [Vector3(_x + near * 0.84, h * 0.84, near * 0.54) + sway * 0.6, Vector3(_x, h * (0.80 if not wide_flag else 0.88), 0), 34.0, fresh]

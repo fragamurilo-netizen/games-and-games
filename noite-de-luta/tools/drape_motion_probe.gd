@@ -76,15 +76,16 @@ func _signals() -> Array:
 	var left: Dictionary = arena._figs[0]
 	var right: Dictionary = arena._figs[1]
 	var data := []
+	for fighter: Dictionary in [left,right]:
+		var skel: Skeleton3D = fighter.body.skel
+		var head := skel.get_bone_pose(Body3D.B_HEAD)
+		data.append_array([head.origin,head.basis.x,head.basis.y,head.basis.z])
+		for mat: ShaderMaterial in fighter.body.hair_mats:
+			var sway: Vector3 = mat.get_shader_parameter("sway")
+			_check(sway.is_finite() and sway.length()<1.5,"Balanço do cabelo")
+			data.append(Vector4(sway.x,sway.y,sway.z,0.0))
 	for fighter in [left,right]:
-		_check(not fighter.body.hair_mats.is_empty(),"Cabelo sem material")
-		for hair: ShaderMaterial in fighter.body.hair_mats:
-			for key in ["up","fwd","sway"]:
-				var v: Vector3 = hair.get_shader_parameter(key)
-				_check(v.is_finite() and (key=="sway" or absf(v.length()-1.0)<0.001),"Direção do cabelo "+key)
-				data.append(v)
-	for fighter in [left,right]:
-		for key in ["cloth_a","cloth_b"]:
+		for key in ["cloth_a","cloth_b","axis_a","axis_b","panel_shape","top_pull"]:
 			var v: Vector4 = fighter.body.cloth_mat.get_shader_parameter(key)
 			_check(v.is_finite(),"Falta de limite da peça "+key)
 			data.append(v)
@@ -187,7 +188,7 @@ func _run() -> void:
 				peak = peak.max(Vector4(p.lock_follow,p.tail_end,other.knot_roll,p.seam_nl).abs())
 				var current := _signals()
 				if last_v:
-					jump = maxf(jump,Vector3(last_v[2]).distance_to(current[2]))
+					jump = maxf(jump,(last_v[4] as Vector4).distance_to(current[4]))
 				last_v = current
 				if mark<3 and cue.p>=cue.at+[-0.165,0.0,0.179][mark]:
 					records.append([stage._frame(DT),current])

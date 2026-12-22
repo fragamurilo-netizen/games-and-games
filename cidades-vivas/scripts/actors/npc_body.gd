@@ -1,7 +1,7 @@
 class_name NpcBody
 extends CharacterBody3D
 ## O corpo na tela de uma pessoa da simulação. Segue o que a Person está fazendo (andar, correr,
-## sentar, deitar, conversar, trabalhar), mostra o balão de fala e recebe golpes e tiros
+## sentar, deitar, conversar, trabalhar), mexe a boca com a voz (Voices) e recebe golpes e tiros
 ## (camada "atores"). Some quando a pessoa fica longe da câmera; a pessoa continua vivendo.
 
 const LAYER_ACTOR := 2
@@ -166,6 +166,8 @@ func _process(delta: float) -> void:
 	if held and is_instance_valid(held):
 		var fwd := global_transform.basis.z
 		held.place(fwd, anim.aiming if anim else false, fwd)
+	if (ragdoll and ragdoll.active) or not p.ride.is_empty():
+		_forget_seat()
 	if ragdoll and ragdoll.active:
 		_walking_outside = false
 		_ragdoll_tick(delta)
@@ -243,6 +245,9 @@ func _process(delta: float) -> void:
 		pose = "caido_brucos" if pose == "caido" else "morto_brucos"
 	elif not pose in ["caido", "morto"]:
 		_down_pose = ""
+	if _leave_seat(pose, delta):
+		return
+	anim.working = p.state == Person.ACT
 	anim.set_pose(pose, 0.3)
 	_face(p, pose, delta)
 	anim.dodge = lerpf(anim.dodge, person.dodge, clampf(delta * 9.0, 0.0, 1.0))
@@ -272,6 +277,44 @@ func _process(delta: float) -> void:
 	anim.update(delta)
 	if rival:
 		_duel_contact(rival)
+
+
+## De sentada para em pé, perto da câmera: levanta onde estava e anda até o ponto em que a rotina
+## a deixou, que espera por ela (`Person.rising`). Devolve verdadeiro enquanto isso.
+func _leave_seat(pose: String, delta: float) -> bool:
+	var p := person
+	if pose in HumanAnimator.SEATS:
+		_forget_seat()
+		_seat_pos = global_position
+		_seat_yaw = rotation.y
+		return false
+	var calm := pose in HumanAnimator.UPRIGHT and p.state != Person.FLEE and Clock.boost <= 1.0
+	if not _seat_exit:
+		if not calm or not _seat_pos.is_finite() or anim.lod > 1 or not SeatExit.fits(_seat_pos, p.pos):
+			_forget_seat()
+			return false
+		_seat_exit = SeatExit.new(anim, _seat_pos, _seat_yaw, p.pos)
+		p.pos = Vector3(_seat_exit.to.x, p.pos.y, _seat_exit.to.z)
+		p.rising = _seat_exit.length()
+	elif not calm:
+		_forget_seat()
+		return false
+	var done := _seat_exit.step(delta)
+	global_position = _seat_exit.pos
+	rotation.y = _seat_exit.yaw
+	_last_pos = global_position
+	_face(p, pose, delta)
+	if done:
+		_forget_seat()
+	anim.update(delta)
+	return true
+
+
+func _forget_seat() -> void:
+	if _seat_exit:
+		person.rising = 0.0
+	_seat_exit = null
+	_seat_pos = Vector3.INF
 
 
 static func _lod_view(vp: Viewport) -> void:
@@ -352,7 +395,9 @@ func _face(p: Person, pose: String, delta: float) -> void:
 			talking = true
 	var k := clampf(delta * 4.0, 0.0, 1.0)
 	anim.smile = lerpf(anim.smile, clampf(smile, -1.0, 1.0), k)
-	anim.talking = talking
+	var voices: Voices = sim.life.game.get("voices") if sim and sim.life else null
+	anim.mouth = voices.mouth(p) if voices else -1.0
+	anim.talking = talking or anim.mouth > 0.0 or p.line != ""
 
 
 ## Dentro de um veículo: o corpo vai preso ao lugar (banco do motorista, do passageiro, em pé
@@ -498,6 +543,9 @@ func _getup_tick(delta: float) -> void:
 	anim.update(delta)
 
 
+var _seat_exit: SeatExit             # levantando do assento e saindo dele
+var _seat_pos := Vector3.INF         # onde estava sentada no último quadro
+var _seat_yaw := 0.0
 var _push_next := 0                  # ms: próximo empurrão de carro que conta (reclamar, cair)
 
 

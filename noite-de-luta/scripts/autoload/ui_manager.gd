@@ -707,6 +707,11 @@ func _release_modal(layer: Control) -> void:
 		if is_instance_valid(prior) and prior.is_visible_in_tree() and prior.get_focus_mode_with_override() != Control.FOCUS_NONE:
 			prior.grab_focus()
 
+## O diálogo que está por cima, para quem precisa saber quando ele fecha.
+func top_modal() -> Control:
+	return _modals.back() if not _modals.is_empty() else null
+
+
 func close_modal() -> void:
 	if _modals.is_empty():
 		return

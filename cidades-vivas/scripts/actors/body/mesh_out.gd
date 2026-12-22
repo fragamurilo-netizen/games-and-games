@@ -22,11 +22,17 @@ var smooth := PackedByteArray()
 ## pixel, então gola, manga e barra saem lisas em vez de seguir os triângulos.
 var lay_top := PackedFloat32Array()
 var lay_bot := PackedFloat32Array()
+## Textura pronta (CUSTOM2): xy = coordenada, z = camada, w = 0 quando o vértice não usa textura.
+## Na pele: z = camada da pele + 4 se é o recorte da cabeça, w = 1 + idade (0 jovem a 0,99 idosa)
+## + 2 se é menor de idade. Nas peças de fios (cabelo, cílios): z = camada, w = 1.
+## Quem não escreve aqui fica com zeros (`to_arrays` completa).
+var tex := PackedFloat32Array()
 
 const M_LAYERED := 8
 ## Formato extra da malha: CUSTOM0 e CUSTOM1 em float.
 const FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) \
-		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
+		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
 
 
 func add(p: Vector3, n: Vector3, c: Color, mat: int, puv: Vector2, bw: Array, smooth_n := false) -> int:
@@ -93,6 +99,16 @@ func set_custom(i: int, a: Color, b: Color) -> void:
 	lay_bot[i * 4 + 1] = b.g
 	lay_bot[i * 4 + 2] = b.b
 	lay_bot[i * 4 + 3] = b.a
+
+
+## Liga o vértice `i` a uma textura pronta (CUSTOM2): coordenada e camada.
+func set_tex(i: int, uv: Vector2, layer: float) -> void:
+	if tex.size() < (i + 1) * 4:
+		tex.resize((i + 1) * 4)
+	tex[i * 4] = uv.x
+	tex[i * 4 + 1] = uv.y
+	tex[i * 4 + 2] = layer
+	tex[i * 4 + 3] = 1.0
 
 
 ## Triângulos já prontos (índices deste buffer, frente horária) com os dois níveis de LOD.
@@ -332,6 +348,8 @@ func to_arrays() -> Array:
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	arrays[Mesh.ARRAY_CUSTOM0] = lay_top
 	arrays[Mesh.ARRAY_CUSTOM1] = lay_bot
+	tex.resize(verts.size() * 4)
+	arrays[Mesh.ARRAY_CUSTOM2] = tex
 	arrays[Mesh.ARRAY_BONES] = bones
 	arrays[Mesh.ARRAY_WEIGHTS] = weights
 	arrays[Mesh.ARRAY_INDEX] = idx

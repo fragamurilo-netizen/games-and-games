@@ -19,13 +19,13 @@ func _initialize() -> void:
 			verbose = true
 	var w := GameWorld.new()
 	w.rng.seed = seed_v
-	var all := {"KO": 0, "TKO": 0, "FIN": 0, "DEC": 0, "EMP": 0}
+	var all := {"KO": 0, "TKO": 0, "FIN": 0, "DEC": 0, "EMP": 0, "SR": 0}
 	# Como acabou, pelo detalhe: o jeito do fim (bateu, apagou, lesão, olho, corte, árbitro).
 	var how := {}
 	var t0 := Time.get_ticks_msec()
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
-		var cnt := {"KO": 0, "TKO": 0, "FIN": 0, "DEC": 0, "EMP": 0}
+		var cnt := {"KO": 0, "TKO": 0, "FIN": 0, "DEC": 0, "EMP": 0, "SR": 0}
 		var fav_w := 0
 		var fav_n := 0
 		var sig := 0.0

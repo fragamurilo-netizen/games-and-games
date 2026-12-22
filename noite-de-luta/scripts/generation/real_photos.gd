@@ -116,7 +116,7 @@ static func real_identity(f: Fighter, w: GameWorld = null) -> bool:
 
 
 static func needs_silhouette(f: Fighter, w: GameWorld = null) -> bool:
-	return real_identity(f, w) and not has_photo(f, w)
+	return real_identity(f, w) and not has_photo(f, w) and (AppSettings.portrait_style == "2d" or PortraitLikeness.key_for(f, w).is_empty())
 
 
 static func _changed(path: String) -> void:
@@ -406,6 +406,28 @@ static func forget_hair_choice(f: Fighter) -> void:
 		selected.erase(k)
 
 
+## Os atletas com visual de fábrica (Alex Pereira, Islam, Topuria...) também recebem o molde e as cores
+## da foto (3.82), enquanto o jogador não mexer no rosto.
+const PHOTO_TONES := ["tm", "pm", "ps", "hs", "bd"]
+
+
+static func _factory_look(f: Fighter, key: String) -> Dictionary:
+	var row := seen(key)
+	if int(row.get("fab", -1)) != int(f.look.get("semente", -2)):
+		return f.look
+	if not f.look0.is_empty():
+		for control: String in MOULD_KEYS + ["hs", "hc", "bd", "sk"]:
+			if f.look.get(control) != f.look0.get(control):
+				return f.look
+	var out := f.look.duplicate()
+	for control: String in PHOTO_TONES:
+		if row.has(control):
+			out[control] = row[control]
+	if FaceMould.has(key):
+		out["molde"] = key
+	return out
+
+
 static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 	if not eligible(f, w):
 		return f.look
@@ -416,7 +438,7 @@ static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 		# 3.27: escanear pelas fotos no aparelho vem depois da edição e vale por cima dela.
 		var scanned := PhotoModel.stored(key)
 		if not (scanned.has("scan") or scanned.has("scanb")):
-			return f.look
+			return _factory_look(f, key)
 		var edited := f.look.duplicate()
 		edited.merge(PhotoModel.applicable_keys(scanned), true)
 		return _photo_hair_rule(f, edited)
@@ -448,6 +470,8 @@ static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 	out["chest_hair"] = minf(0.32, float(out.get("chest_hair", 0.1)))
 	out["er"] = 0
 	out.merge(study, true)
+	if FaceMould.has(key):
+		out["molde"] = key
 	# Um ajuste de roupa não troca o rosto. Em edições antigas, comparar
 	# com o original. Nas novas, também vale selecionar o valor de fábrica.
 	if f.look.has("ed"):
@@ -458,7 +482,17 @@ static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 					out[control] = f.look[control]
 				else:
 					out.erase(control)
+		# Quem mudou o rosto no editor fica com o rosto que escolheu.
+		for control: String in MOULD_KEYS:
+			if f.look.get(control) != f.look0.get(control):
+				out.erase("molde")
+				break
 	return _photo_hair_rule(f, out)
+
+
+## Formas do rosto que o molde da foto (FaceMould) já traz resolvidas.
+const MOULD_KEYS := ["fs", "es", "ns", "mt", "bw", "cn", "an_width", "an_length", "an_jaw", "an_chin", "an_cheek", "an_eyes",
+	"an_spacing", "an_nose", "an_mouth", "an_lips"]
 
 
 ## Eixos do genoma que desenham a cabeça. Os demais são do corpo e continuam
