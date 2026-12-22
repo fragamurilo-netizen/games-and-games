@@ -25,8 +25,9 @@ quando estiver **superior a Virtual Surfing e Barton Lynch Pro Surfing**. Pedido
 | Mergulhar e fazer tudo que um surfista faz | feito, falta conferir em imagem |
 | Chuva realista, dia e noite, céu | feito |
 | Personagem se molha e sua | feito |
-| Músicas boas de surf e som forte | 6 músicas originais e efeitos; falta regerar a trilha com o EQ novo |
+| Músicas boas de surf e som forte | 6 músicas originais e efeitos; trilha já com a mixagem nova |
 | Interface profissional, nome comercial, logo e menu com cenas do jogo | feito |
+| **Escola de surf** (tutorial) | feito: oito lições em `scripts/jogo/aula.gd`, no menu e na primeira vez que o jogo abre |
 | **Vento no cabelo e no calção** | feito; falta medir o custo numa placa de verdade |
 
 Preferências dele: respostas curtas em português, ver fotos e vídeos do resultado, nada "fraquinho".
@@ -48,9 +49,10 @@ cd mare-da-ilha
 godot --path .                                                  # jogar
 godot --headless --import --path .                              # importar e ver erro de script
 godot --headless --fixed-fps 20 --path . -- --tool=teste_fluxo --parte=PARTE
-#   PARTE: telas, ilha, tubarao, livre, bateria, circuito (cada uma leva cerca de meio minuto)
+#   PARTE: telas, aula, ilha, tubarao, livre, bateria, circuito (cada uma leva cerca de meio minuto)
 godot --headless --path . -- --tool=teste_surf --pico=pipeline --seg=120   # a IA surfa e mostra as notas
 godot --path . --resolution 900x900 -- --tool=foto_elenco --ids=medina,moore --modo=rosto --ang=0 --out=/tmp/e
+godot --path . --resolution 1280x720 --fixed-fps 24 -- --tool=video_surf --eu=medina --pico=pipeline --semente=8 --cam=1,0,6,4 --out=/tmp/v   # quadros de vídeo
 godot --path . --resolution 1600x900 -- --tool=foto_mar --pico=pipeline --cam=cartaz --out=/tmp/c
 bash tools/exportar.sh /tmp/saida windows                       # ou linux; precisa dos modelos 4.7.2
 ```
@@ -99,7 +101,7 @@ molhado, debaixo d'água e na onda.
 
 ## Prévia de Windows
 
-`bash tools/exportar.sh /tmp/saida windows` gera `Swellborn.exe` e `Swellborn.pck` (cerca de um minuto). A 0.9.0
+`bash tools/exportar.sh /tmp/saida windows` gera `Swellborn.exe` e `Swellborn.pck` com o LEIA-ME (cerca de um minuto). A 0.9.0
 foi entregue ao dono em 22/12/2026 para ele testar no PC. O mesmo pacote para Linux abre até o menu; o .exe
 ainda não rodou em Windows por aqui (o Wine deste ambiente fecha sozinho).
 
@@ -111,7 +113,7 @@ O jogo mede os quadros por segundo e desce a qualidade sozinho abaixo de 42 (`jo
 1. Ouvir o retorno do dono sobre a prévia (abriu, rodou liso, qual placa) e corrigir o que ele apontar.
 2. Conferir em imagem: mergulho, nado, aéreo, 1ª pessoa, ragdoll, melhores momentos, resultado da bateria
    e do circuito, oficina de prancha, ajustes, tela de controles.
-3. Regerar a trilha (`tools/som/trilha.py`) com a equalização nova e ouvir.
+3. Ouvir a trilha (regerada em 22/12 com a mixagem nova; aqui só dá para medir volume e espectro).
 4. Mandar ao dono as fotos do menu e do criador de surfista e um vídeo com o surfista na onda (prometidos).
 5. Comparar lado a lado com Virtual Surfing e Barton Lynch Pro Surfing e abrir o PR para `main`.
 6. Confirmar os números de lycra de Lindblad, Peterson, Nichols e Erostarbe e a altura e o peso da Erostarbe

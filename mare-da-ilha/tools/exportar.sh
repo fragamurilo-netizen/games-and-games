@@ -55,4 +55,7 @@ P
 
 "$GODOT" --headless --path "$COPIA" --import
 "$GODOT" --headless --path "$COPIA" --export-release "$ALVO"
+if [ "$ALVO" = windows ]; then
+	sed "s/VERSAO/$VERSAO/; s/\$/\r/" "$JOGO/tools/windows/LEIA-ME.txt" > "$SAIDA/LEIA-ME.txt"
+fi
 ls -la "$SAIDA"

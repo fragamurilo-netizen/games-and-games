@@ -301,7 +301,7 @@ func _aula(u: Aula) -> void:
 		return
 	var l: Array = Aula.LICOES[u.i]
 	var ent := Tema.sai(clampf(u.t_ok * 2.2, 0.0, 1.0))      # o cartão novo entra deslizando
-	var w := 520.0
+	var w := 560.0
 	var o := Vector2(56.0 - 60.0 * (1.0 - ent), 56.0)
 	Tema.caixa(self, Rect2(o, Vector2(w, 208)), Color(Tema.TINTA, 0.84 * ent), 6)
 	for q in Aula.LICOES.size():

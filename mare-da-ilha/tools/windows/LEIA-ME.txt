@@ -1,0 +1,29 @@
+SWELLBORN - versão de teste VERSAO (Windows 64 bits)
+
+COMO ABRIR
+1. Clique com o botão direito no .zip e escolha "Extrair tudo". Não abra o jogo de dentro do zip.
+2. Abra Swellborn.exe. Os dois arquivos (Swellborn.exe e Swellborn.pck) precisam ficar juntos.
+3. Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e em
+   "Executar assim mesmo". Isso aparece porque o jogo ainda não tem assinatura digital.
+
+A primeira abertura demora mais, porque a placa de vídeo prepara os efeitos.
+Se ficar lento, o jogo baixa a qualidade sozinho. Dá para mudar em Ajustes, Imagem.
+
+APRENDER A SURFAR
+No menu, abra "Escola": são oito lições, do remo ao tubo, e quem se forma ganha R$ 1.000.
+
+TECLADO
+W A S D ou setas   remar, descer, subir e virar na onda
+Espaço             ficar em pé, e escolher nos menus
+Shift              entrar e ficar no tubo
+C                  furar a onda ou mergulhar
+Q e X              girar no ar
+E                  usar, conversar, entrar na loja
+V                  trocar de câmera (inclui primeira pessoa)
+R                  replay
+F                  comemorar
+Z                  sentar na prancha
+P                  modo foto
+Esc                pausa
+
+Também funciona com controle de Xbox e de PlayStation.
