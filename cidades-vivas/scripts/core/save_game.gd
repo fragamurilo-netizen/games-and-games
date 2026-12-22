@@ -25,6 +25,8 @@ static func write_data(data: Dictionary) -> bool:
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(data))
+	f.close()
+	Bus.game_saved.emit()
 	return true
 
 

@@ -86,7 +86,7 @@ static func _label(player: Node, b: Building, r: Dictionary) -> String:
 			var v := _car_near(player, b)
 			if v == null:
 				return String(cfg().get("textos", {}).get("sem_carro", "Traga o carro"))
-			return "Consertar o carro · R$ %d" % _repair_price(v, r)
+			return "Consertar o carro · R$ %d" % _insured_price(player, _repair_price(v, r))
 		"banco":
 			var h: Object = player.game.get("household") if player.game else null
 			if h == null:
@@ -137,7 +137,7 @@ static func use(player: Node, b: Building, r: Dictionary) -> void:
 			if v.health >= 99.0:
 				hud.toast(String(tx.get("carro_bom", "Nada para consertar")), "info")
 				return
-			var price := _repair_price(v, r)
+			var price := _insured_price(player, _repair_price(v, r))
 			if not _pay(player, price, "Conserto · " + shop_name(b)):
 				hud.toast(String(tx.get("sem_dinheiro", "Saldo insuficiente.")), "info")
 				return
@@ -231,3 +231,10 @@ static func _repair_price(v: Vehicle, r: Dictionary) -> int:
 	var c: Dictionary = cfg().get("conserto", {})
 	var pts := 100.0 - v.health
 	return maxi(int(c.get("minimo", 120) * float(r.get("fator", 1.0))), int(pts * float(c.get("por_ponto", 9)) * float(r.get("fator", 1.0))))
+
+
+static func _insured_price(player: Node, price: int) -> int:
+	## Com o seguro da corretora em dia, o conserto sai pela franquia.
+	if OfficeService.insured_until(player) < Clock.day():
+		return price
+	return mini(price, int(OfficeService.cfg().get("seguro", {}).get("franquia", 300)))

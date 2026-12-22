@@ -525,6 +525,9 @@ func _need_done(p: Person) -> bool:
 
 
 func _walk(p: Person, delta: float) -> void:
+	if p.rising > 0.0:
+		p.rising -= delta
+		return
 	var visible_walk := p.on_screen and p.state == Person.WALK and street_traffic != null
 	p.halt = false
 	if visible_walk:
@@ -926,7 +929,7 @@ func _start_act(p: Person, aid: String, uid: int, si: int) -> void:
 		var left := fposmod(end_h - h, 24.0) * 60.0
 		mins = clampf(left, 10.0, 16.0 * 60.0)
 		p.label = "Trabalhando" if p.job != "estudante" else "Na aula"
-		if rng.randf() < 0.4:
+		if rng.randf() < 0.4 and has_company(p):
 			p.say(_line("trabalho"))
 	else:
 		p.label = ad.get("nome", aid)
@@ -978,7 +981,8 @@ func _finish(p: Person) -> void:
 
 func _release(p: Person) -> void:
 	var uid := int(p.goal.get("obj", -1))
-	if uid >= 0 and res:
+	# RegionSim (mapa gerado) não tem cidade feita à mão: lá não há objeto da cidade a soltar.
+	if uid >= 0 and res != null:
 		var o: Dictionary = res.index.objects[uid]
 		var si := int(p.goal.get("slot", -1))
 		if si >= 0 and o["slots"][si]["user"] == p.id:
@@ -1276,6 +1280,14 @@ func near(pos: Vector3, radius: float) -> Array:
 		if p.state != Person.AWAY and p.pos.distance_to(pos) <= radius:
 			out.append(p)
 	return out
+
+
+## Tem alguém por perto para ouvir? Sozinho ninguém fala em voz alta o que está pensando.
+func has_company(p: Person, radius := 7.0) -> bool:
+	for o: Person in near(p.pos, radius):
+		if o != p and o.alive() and o.bid == p.bid and absf(o.pos.y - p.pos.y) < 1.8 and String(o.goal.get("act", "")) != "dormir":
+			return true
+	return false
 
 
 func household_of(p: Person) -> Array:

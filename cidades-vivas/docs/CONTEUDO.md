@@ -88,6 +88,12 @@ ponha lotes com os modelos pequenos (`sobrado_geminado`, `casa_estreita`, `loja_
 Listas por situação (`cumprimento`, `trabalho`, `panico`, `conversa_casal`…). Basta
 acrescentar frases.
 
+Toda fala é ouvida, não lida. Depois de criar ou mudar uma fala em qualquer JSON, grave as vozes:
+`tools/content/vozes.py --modelo PASTA` (instruções no topo do arquivo; só grava o que falta) e confira com
+`--conferir`. Enquanto não houver gravação, a fala sai em simlish. Se a fala morar num arquivo ou campo
+novo, inclua o campo em `collect()`. Ninguém fala sozinho o que está pensando: use
+`SimWorld.has_company(p)` antes de `say()` em comentário do dia a dia.
+
 ## Nomes (`data/names.json`)
 
 - `geracoes.m` / `geracoes.f`: nomes por época (`crianca` até 13 anos, `jovem` até 29, `adulto`
