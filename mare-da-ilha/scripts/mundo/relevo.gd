@@ -15,6 +15,8 @@ var verde_tex: ImageTexture               # r: grama, g: estrada, b: terreiro
 var area := Vector4.ZERO                  # x0, z0, 1/largura, 1/fundura
 var _sulco := FastNoiseLite.new()
 var _perto_y := PackedFloat32Array()
+var _verde := PackedByteArray()
+var _verde_n := Vector2i.ZERO
 var _cel := Vector3.ZERO                  # colunas, linhas, passo
 
 const ESTRADA_X := 205.0
@@ -96,6 +98,15 @@ func pisa(x: float, z: float) -> float:
 	return a + (b - a) * fu + (c - a) * fw if fu + fw < 1.0 else d + (c - d) * (1.0 - fu) + (b - d) * (1.0 - fw)
 
 
+## O chão que se vê e se pisa: a malha da terra ou a da praia, a que estiver por cima.
+func solo(x: float, z: float) -> float:
+	var y := pisa(x, z)
+	var s := z - mar.praia_z(x)
+	if s > 0.0 and s < 66.0 and absf(x) < 300.0:
+		y = maxf(y, mar._areia(x, s) - 2.0 * smoothstep(48.0, 66.0, s))
+	return y
+
+
 ## Mapa do que cresce onde: grama (r), estrada (g) e terreiro batido (b). Depois do cenário pronto.
 func plantar(livres: Array) -> void:
 	if not tem or area.z == 0.0:
@@ -126,11 +137,27 @@ func plantar(livres: Array) -> void:
 		for j in range(int((l[1] - l[3] - area.y) / P), int((l[1] + l[3] - area.y) / P) + 1):
 			for i in range(int((l[0] - l[2] - area.x) / P), int((l[0] + l[2] - area.x) / P) + 1):
 				if i >= 0 and j >= 0 and i < w and j < hh:
-					b[(j * w + i) * 4 + 2] = 255
+					# batido no meio, com a grama voltando nos últimos metros
+					var dx := float(l[2]) - absf(area.x + (i + 0.5) * P - float(l[0])); var dz := float(l[3]) - absf(area.y + (j + 0.5) * P - float(l[1]))
+					var k := (j * w + i) * 4 + 2
+					b[k] = maxi(b[k], int(255.0 * smoothstep(-0.5, 3.5, minf(dx, dz))))
+	_verde = b; _verde_n = Vector2i(w, hh)
 	verde_tex = ImageTexture.create_from_image(Image.create_from_data(w, hh, false, Image.FORMAT_RGBA8, b))
-	mat.set_shader_parameter("verde_t", verde_tex)
-	mat.set_shader_parameter("verde_a", area)
-	mat.set_shader_parameter("estrada_r", estrada_r)
+
+
+## Canto e passo da malha de perto, para quem lê alt_tex no sombreador.
+func grade() -> Vector3:
+	return Vector3(area.x, area.y, _cel.z)
+
+
+## Nasce alguma grama a até `d` metros daqui? (os ladrilhos da grama perguntam)
+func verde_perto(x: float, z: float, d: float) -> bool:
+	const P := 2.0
+	for j in range(maxi(int((z - d - area.y) / P), 0), mini(int((z + d - area.y) / P), _verde_n.y - 1) + 1):
+		for i in range(maxi(int((x - d - area.x) / P), 0), mini(int((x + d - area.x) / P), _verde_n.x - 1) + 1):
+			if _verde[(j * _verde_n.x + i) * 4] > 20:
+				return true
+	return false
 
 
 func montar() -> void:

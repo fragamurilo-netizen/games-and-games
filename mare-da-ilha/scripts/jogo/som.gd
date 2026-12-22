@@ -5,7 +5,7 @@ extends Node
 
 const PASTA := "res://assets/som/%s.ogg"
 const TRILHA := "res://assets/musica/%s.ogg"
-const LACOS := ["mar", "espumeiro", "tubo", "prancha", "vento", "sub", "chuva", "praia", "barco"]
+const LACOS := ["mar", "espumeiro", "tubo", "prancha", "vento", "sub", "chuva", "praia", "barco", "motor"]
 const FAIXAS := ["reverb_na_serie", "manha_de_gloria", "tubo_verde", "asfalto_quente", "lua_cheia", "caldo"]
 static var _cache := {}
 
@@ -87,7 +87,7 @@ func _ready() -> void:
 		lim.ceiling_db = -0.6
 		AudioServer.add_bus_effect(0, lim)
 	for n: String in LACOS:
-		if n in ["espumeiro", "barco"]:
+		if n in ["espumeiro", "barco", "motor"]:
 			continue
 		var p := AudioStreamPlayer.new()
 		p.stream = de(n)
@@ -300,7 +300,7 @@ func _corpo(s: Surfista, d: float, pt: float) -> void:
 			if _passo_t > 1.0:
 				_passo_t = 0.0
 				em(_um("remada", 4), s.pos, -10.0, randf_range(0.8, 1.0), 4.0)
-		Surfista.TERRA:
+		Surfista.TERRA when se.jipe == null:
 			_passo_t += d * s.vel.length() / 0.74
 			if _passo_t > 1.0:
 				_passo_t = 0.0

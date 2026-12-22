@@ -1,11 +1,12 @@
 class_name Flora
 extends Node3D
-## Coqueiros, árvores, arbustos e capim plantados na terra do pico. Malhas feitas aqui, em lotes por
+## Coqueiros, árvores e arbustos plantados na terra do pico. Malhas feitas aqui, em lotes por
 ## quadra para o motor descartar o que está fora da vista.
 
 var rel: Relevo
 var mar: Mar
 var rng := RandomNumberGenerator.new()
+var troncos := PackedVector3Array()      # x, z, raio: em que o jipe bate
 
 const PAU := Color(0.24, 0.19, 0.14)
 
@@ -249,23 +250,6 @@ static func copa_longe(sem: int, alt: float, copa: Vector3, mf: Material) -> Arr
 	return m
 
 
-static func tufo(sem: int, h: float, mf: Material) -> ArrayMesh:
-	var r := RandomNumberGenerator.new(); r.seed = sem
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 5:
-		var a := r.randf() * PI
-		var u := Vector3(cos(a), 0, sin(a)) * h * 1.1
-		var o := Vector3(r.randf_range(-0.4, 0.4), -0.04, r.randf_range(-0.4, 0.4)) * h
-		for q: Array in [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]:
-			st.set_uv(Vector2(q[0] * 0.5 + 0.5, 1.0 - q[1]))
-			st.set_color(Color(q[1] * 0.7, 0.55 + 0.45 * q[1], 0))
-			st.set_normal(Vector3.UP); st.set_tangent(Plane(u.x, 0, u.z, 1.0))
-			st.add_vertex(o + u * q[0] + Vector3(0, h * r.randf_range(0.85, 1.1) * q[1], 0))
-	var m := st.commit()
-	m.surface_set_material(0, mf)
-	return m
-
-
 func montar(r: Relevo, p: Dictionary, livres: Array) -> void:
 	rel = r
 	mar = r.mar
@@ -278,13 +262,9 @@ func montar(r: Relevo, p: Dictionary, livres: Array) -> void:
 	var cas := ShaderMaterial.new()
 	cas.shader = load("res://assets/shaders/casca.gdshader")
 	cas.set_shader_parameter("vento", ve)
-	var mt := _mat("capim", Mar._v3(t.get("folha_seca", [1.0, 1.0, 1.0])), ve)
-	mt.set_shader_parameter("com_n", 0.0)
-	mt.set_shader_parameter("lado_px", 512.0)
 	# cada tipo: [malha de perto, malha de longe]
 	var tipos := {
 		"coqueiro": [[coqueiro(1, 9.0, mp, cas), null], [coqueiro(2, 11.5, mp, cas), null], [coqueiro(3, 7.0, mp, cas), null], [coqueiro(5, 4.2, mp, cas, 16), null]],
-		"capim": [[tufo(8, 0.55, mt), null], [tufo(9, 0.8, mt), null]],
 		"arvore": [], "arbusto": [], "mata": [], "bananeira": [[bananeira(3, mg, cas), null], [bananeira(4, mg, cas), null]],
 	}
 	for a: Array in [[4, 7.5, Vector3(3.9, 2.6, 3.9), 0, false], [5, 9.8, Vector3(4.4, 3.5, 4.4), 3, false], [6, 6.6, Vector3(4.2, 2.6, 4.2), 1, true], [7, 5.2, Vector3(2.7, 1.9, 2.7), 0, false]]:
@@ -295,7 +275,7 @@ func montar(r: Relevo, p: Dictionary, livres: Array) -> void:
 		(tipos["mata"] as Array).append([copa_longe(a[0], a[1], a[2], mg), null])
 	var plano: Dictionary = p.get("flora", {"coqueiro": 0.5, "arvore": 0.7, "arbusto": 1.0, "capim": 0.8})
 	var ini := float(p.get("flora_inicio", 46.0))
-	for k: String in ["coqueiro", "arvore", "arbusto", "bananeira", "capim", "mata"]:
+	for k: String in ["coqueiro", "arvore", "arbusto", "bananeira", "mata"]:
 		var pad := 0.0
 		if k == "mata":
 			pad = float(t.get("verde", 0.8)) * float(plano.get("arvore", 0.0))
@@ -304,16 +284,16 @@ func montar(r: Relevo, p: Dictionary, livres: Array) -> void:
 		var dens := float(plano.get(k, pad))
 		if dens <= 0.0:
 			continue
-		var alcance: float = {"coqueiro": 260.0, "arvore": 640.0, "arbusto": 220.0, "bananeira": 90.0, "capim": 90.0, "mata": 1100.0}[k]
-		var n := int({"coqueiro": 260.0, "arvore": 1700.0, "arbusto": 1100.0, "bananeira": 90.0, "capim": 2600.0, "mata": 11000.0}[k] * dens)
+		var alcance: float = {"coqueiro": 260.0, "arvore": 640.0, "arbusto": 220.0, "bananeira": 90.0, "mata": 1100.0}[k]
+		var n := int({"coqueiro": 260.0, "arvore": 1700.0, "arbusto": 1100.0, "bananeira": 90.0, "mata": 11000.0}[k] * dens)
 		_espalha(tipos[k], n, ini, alcance, k, livres)
 
 
 func _espalha(malhas: Array, n: int, ini: float, alcance: float, tipo: String, livres: Array) -> void:
 	var lotes := {}
-	var lote: float = {"mata": 280.0, "arvore": 56.0, "arbusto": 40.0, "coqueiro": 110.0, "capim": 140.0}.get(tipo, 70.0)
+	var lote: float = {"mata": 280.0, "arvore": 56.0, "arbusto": 40.0, "coqueiro": 110.0}.get(tipo, 70.0)
 	var ru := FastNoiseLite.new(); ru.seed = 5; ru.frequency = 0.012
-	var meia: float = {"mata": 1300.0, "arvore": 800.0, "capim": 170.0, "bananeira": 200.0}.get(tipo, 420.0)
+	var meia: float = {"mata": 1300.0, "arvore": 800.0, "bananeira": 200.0}.get(tipo, 420.0)
 	if tipo == "mata":
 		ini += 130.0
 	for i in n:
@@ -330,18 +310,20 @@ func _espalha(malhas: Array, n: int, ini: float, alcance: float, tipo: String, l
 				break
 		if fora:
 			continue
-		var y := rel.altura(x, z)
+		var y := rel.solo(x, z)
 		if y < 2.2:
 			continue
 		var gx := rel.altura(x + 3.0, z) - rel.altura(x - 3.0, z)
 		var gz := rel.altura(x, z + 3.0) - rel.altura(x, z - 3.0)
-		if Vector2(gx, gz).length() / 6.0 > (1.0 if tipo in ["arbusto", "capim"] else 0.72):
+		if Vector2(gx, gz).length() / 6.0 > (1.0 if tipo in ["arbusto"] else 0.72):
 			continue
 		var e := rng.randf_range(0.75, 1.3)
 		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(e, e * rng.randf_range(0.9, 1.12), e))
 		var k := "%d|%d|%d" % [rng.randi() % malhas.size(), floori(x / lote), floori(z / lote)]
 		if not lotes.has(k):
 			lotes[k] = []
+		if tipo in ["arvore", "coqueiro"] and absf(x) < 420.0 and r < 600.0:
+			troncos.append(Vector3(x, z, 0.24 if tipo == "arvore" else 0.16))
 		(lotes[k] as Array).append(Transform3D(b, Vector3(x, y - 0.05, z)))
 	var troca: float = {"arvore": 85.0, "arbusto": 48.0}.get(tipo, 0.0)
 	for k: String in lotes:
@@ -364,9 +346,7 @@ func _espalha(malhas: Array, n: int, ini: float, alcance: float, tipo: String, l
 					mi.visibility_range_end = troca
 				else:
 					mi.visibility_range_begin = troca
-			if tipo == "capim":
-				mi.visibility_range_end = 130.0
-			if tipo in ["mata", "capim"] or (tipo == "arbusto" and lv == 1):
+			if tipo in ["mata"] or (tipo == "arbusto" and lv == 1):
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if tipo == "arbusto" and lv == 1:
 				mi.visibility_range_end = 420.0

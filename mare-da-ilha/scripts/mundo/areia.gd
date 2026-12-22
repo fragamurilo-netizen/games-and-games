@@ -162,6 +162,12 @@ func riscar(p: Vector3, ang: float, a: float, b: float, fundo: float) -> void:
 		_fila.append(PackedFloat32Array([p.x, p.z, ang, 1.0, a, b, fundo, 1.0]))
 
 
+## Pneu: trilho com desenho de cravo. fase = quanto a roda já andou, para os cravos emendarem.
+func rodar(p: Vector3, ang: float, meia_larg: float, meio_comp: float, fundo: float, fase: float) -> void:
+	if ligado and _fila.size() < 30:
+		_fila.append(PackedFloat32Array([p.x, p.z, ang, fase, meia_larg, minf(meio_comp, 0.46), fundo, 2.0]))
+
+
 func _process(delta: float) -> void:
 	if not ligado:
 		return

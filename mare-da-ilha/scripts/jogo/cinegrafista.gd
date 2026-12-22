@@ -106,10 +106,53 @@ func _orbitar(dt: float) -> void:
 			_inc = lerpf(_inc, -0.22, 1.0 - exp(-dt * 0.8))
 
 
+## Dirigindo: atrás do jipe, com o mouse girando em volta, ou nos olhos do motorista.
+var _livre := Vector2.ZERO
+var _t_livre := 9.0
+var _alvo_j := Vector3.ZERO
+
+func _no_volante(dt: float) -> void:
+	var j := alvo.carona
+	_t_livre = 0.0 if giro.length() > 0.0005 else _t_livre + dt
+	_livre += giro
+	giro = Vector2.ZERO
+	_livre = Vector2(wrapf(_livre.x, -PI, PI), clampf(_livre.y, -0.9, 0.45))
+	if _t_livre > 1.6 and j.vel.length() > 1.0:
+		_livre = _livre.lerp(Vector2.ZERO, 1.0 - exp(-dt * 2.0))
+	tremor = move_toward(tremor, 0.0, dt * 1.6)
+	var tr := Vector3(sin(_t * 47.0), sin(_t * 39.0 + 1.0), sin(_t * 43.0 + 2.0)) * tremor * tremor * 0.10
+	submersa = 0.0
+	if modo == PRIMEIRA:
+		var b := j.global_basis * Basis(Vector3.UP, _livre.x) * Basis(Vector3.RIGHT, -_livre.y + 0.05)
+		global_position = j.global_transform * (Jipe.BANCO + Vector3(0, 1.12, 0.10)) + tr * 0.5
+		look_at(global_position + b.z * 5.0, j.global_basis.y.lerp(Vector3.UP, 0.4).normalized())
+		fov = 74.0
+		_corte = true
+		return
+	var v := j.vel.length()
+	var fr := Vector3(sin(j.rumo), 0, cos(j.rumo))
+	if j.vel.dot(j.frente()) < -1.5:
+		fr = -fr                                 # de ré, olha para trás
+	if _corte:
+		_dir = fr; _alvo_j = j.pos; _corte = false
+	_dir = (_dir.slerp(fr, 1.0 - exp(-dt * 3.2)) if _dir.dot(fr) > -0.98 else (_dir + Vector3(0.05, 0, 0.03))).normalized()
+	_alvo_j = Vector3(j.pos.x, lerpf(_alvo_j.y, j.pos.y, 1.0 - exp(-dt * 6.0)), j.pos.z)
+	var d := _dir.rotated(Vector3.UP, _livre.x)
+	var foco := _alvo_j + Vector3(0, 1.35, 0)
+	var p := foco - d * (6.0 + minf(v, 16.0) * 0.09) * cos(_livre.y - 0.2) + Vector3(0, 6.0 * sin(0.2 - _livre.y), 0)
+	p.y = maxf(p.y, maxf(mundo.mar.chao(p.x, p.z), mundo.mar.altura_em(p.x, p.z)) + 0.45)
+	global_position = p + tr
+	look_at(foco + d * 2.5, Vector3.UP)
+	fov = lerpf(fov, 60.0 + minf(v, 18.0) * 0.7, 1.0 - exp(-dt * 3.0))
+
+
 func passo(dt: float) -> void:
 	if alvo == null or alvo.corpo == null or alvo.corpo.sk == null:
 		return
 	_t += dt
+	if alvo.carona != null:
+		_no_volante(dt)
+		return
 	_t_corte += dt
 	var s := alvo.s
 	var mar := mundo.mar

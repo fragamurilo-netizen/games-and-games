@@ -287,6 +287,8 @@ func _usar() -> void:
 			_na_ilha(telas.loja())
 		"quiosque":
 			_na_ilha(telas.quiosque())
+		"jipe":
+			se.entrar_no_jipe()
 		"salva_vidas":
 			se.hud.legenda(telas.boletim())
 

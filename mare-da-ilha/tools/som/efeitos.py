@@ -223,6 +223,15 @@ def respiro():
 def barco():
     s = 6; m = n(s + 1); t = np.arange(m) / R; f = 88 * (1 + .02 * lento(m, 1.5, -1, 1)); ph = np.cumsum(f) / R; y = sum(np.sin(2 * np.pi * ph * h + h * h) / h ** .7 for h in range(1, 22)) * (1 + .4 * np.sin(2 * np.pi * ph / 2))
     return laco(lp(np.stack([y, np.roll(y, 300)]) * .2 + bp(ruido(s + 1, .8), 200, 3000) * .35, 2600), 1)
+@som('motor', .8, 4)
+def motor():
+    # quatro cilindros a gasolina: explosão a cada meia volta, um pouco desigual, mais o ronco do escapamento
+    s = 4; m = n(s + 1); f = 27.0 * (1 + .012 * lento(m, 3, -1, 1)); ph = np.cumsum(f) / R; c = np.floor(ph * 2).astype(int); g = np.array([1, .86, .95, .80])[c % 4]
+    p = (ph * 2) % 1; y = g * (np.exp(-p * 9) * np.sin(2 * np.pi * p * 2.6) + .35 * np.exp(-p * 22) * np.sin(2 * np.pi * p * 9))
+    r = bp(ruido(s + 1, .6), 300, 3800) * (.05 + .16 * np.exp(-p * 7) * g); t = .05 * bp(ruido(s + 1), 2000, 6000) * (np.sin(2 * np.pi * ph * 4) > .8)
+    return laco(sat(lp(np.stack([y, np.roll(y, 40)]), 900) * 1.3 + r + t, 1.3), 1)
+
+
 def main():
     out = sys.argv[1]; quer = sys.argv[2:]
     for k, (f, pico, q) in S.items():

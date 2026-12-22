@@ -21,6 +21,7 @@ var _pp: Array[Vector3] = []        # prancha solta: bico, rabeta esquerda, rabe
 var _pa: Array[Vector3] = []
 var _pl: Array = []
 var _em_terra := false
+var carona: Jipe = null            # dirigindo
 var _y_terra := 0.0
 var yaw_terra := 0.0
 var _cor_fio: StandardMaterial3D
@@ -358,6 +359,18 @@ func _terra(dt: float) -> void:
 		terra.snap_pose("em_pe")
 		pes.soltar()
 		_cp[0] = Vector3(1e6, 0, 0)
+	if carona != null:
+		corpo.global_transform = carona.global_transform * Transform3D(Basis.IDENTITY, Jipe.BANCO)
+		terra.speed = 0.0
+		terra.seat_h = Jipe.ASSENTO
+		terra.set_pose("dirigir")
+		terra.update(dt)
+		_le_ossos()
+		corpo.ventar(dt)
+		prancha.visible = true
+		prancha.global_transform = carona.global_transform * Jipe.no_teto(-0.3)
+		cordinha.visible = false
+		return
 	var v := Vector2(s.vel.x, s.vel.z).length()
 	if v > 0.15:
 		yaw_terra = lerp_angle(yaw_terra, atan2(s.vel.x, s.vel.z), 1.0 - exp(-dt * 8.0))

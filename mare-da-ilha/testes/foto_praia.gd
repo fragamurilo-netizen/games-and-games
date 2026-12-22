@@ -5,13 +5,19 @@ func _ready() -> void:
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and "=" in s:
 			a[s.substr(2).get_slice("=", 0)] = s.get_slice("=", 1)
+	if a.has("qualidade"):
+		Perfil.d["qualidade"] = int(a["qualidade"])
 	var c := {}
 	for k: String in ["hora", "altura", "chuva"]:
 		if str(a.get(k, "")) != "":
 			c[k] = float(a[k])
 	var m := Mundo.new()
 	add_child(m)
-	m.montar(Dados.pico(a["pico"]), c)
+	var pico := Dados.pico(a["pico"])
+	if a.has("sem_gente"):                    # abre bem mais depressa
+		pico = pico.duplicate(true)
+		(pico["cenario"] as Dictionary)["banhistas"] = 0
+	m.montar(pico, c)
 	var mar := m.mar
 	var cam := Camera3D.new()
 	add_child(cam)
@@ -73,7 +79,27 @@ func _ready() -> void:
 			if a["relatorio"] == "2":
 				continue
 		get_viewport().disable_3d = false
-		for q: String in str(a["cam"]).split(","):
+		# --vistas=x,r,h>x,r,h;x,r,h>x,r,h  várias fotos "olha" numa abertura só (h = acima do chão)
+		var vistas := str(a.get("vistas", "")).split(";", false)
+		var cams := str(a["cam"]).split(",")
+		if not vistas.is_empty():
+			cams = PackedStringArray()
+			for i in vistas.size():
+				cams.append("olha")
+		for iv in cams.size():
+			var q := cams[iv]
+			if not vistas.is_empty():
+				if vistas[iv].begins_with("casa"):      # casaN,lado,altura,distância da varanda: olha a casa N de frente
+					var n4 := vistas[iv].substr(4).split(",")
+					if int(n4[0]) >= m.cenario.casas.size():
+						continue
+					var no: Node3D = m.cenario.casas[int(n4[0])]
+					cam.fov = float(a.get("fov", "60"))
+					cam.position = no.transform * Vector3(float(n4[1]), float(n4[2]), -float(no.get_meta("d")) * 0.5 - float(n4[3]))
+					cam.look_at(no.transform * Vector3(0, 1.9, -float(no.get_meta("d")) * 0.3))
+					q = "casa"
+				else:
+					a["de"] = vistas[iv].get_slice(">", 0); a["para"] = vistas[iv].get_slice(">", 1)
 			var ya := mar.linha_alta
 			match q:
 				"baixa":
@@ -108,11 +134,12 @@ func _ready() -> void:
 				"alto":
 					cam.fov = 60; cam.position = Vector3(0, 16, zs + 14); cam.look_at(Vector3(4, 0, zs + 1))
 			m._anda_praia()
+			m.viver(0.0)
 			for k in 3:
 				m.tempo.passo(0.02, cam, false, 0.0)
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
-			var f := "%s/%s_%s_%s_%s.png" % [a["out"], a["tag"], a["pico"], q, ts]
+			var f := "%s/%s_%s_%s_%s.png" % [a["out"], a["tag"], a["pico"], q + (str(iv) if not vistas.is_empty() else ""), ts]
 			get_viewport().get_texture().get_image().save_png(f)
 			print("foto ", f)
 		get_viewport().disable_3d = true

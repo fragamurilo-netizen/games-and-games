@@ -13,6 +13,9 @@ var areia: Areia
 var spray: Spray
 var relevo: Relevo
 var cenario: Cenario
+var grama: Grama
+var a_pe: Array[Vector2] = []           # surfistas em terra, de quem o jipe desvia
+var pisam := PackedVector4Array()      # quem amassa a grama neste quadro: x, z, raio, força
 var tempo: Tempo
 var dir_sol := Vector3.UP
 var luz_ar := Vector3.ONE           # luz média do ar, para gota e névoa
@@ -70,11 +73,16 @@ func montar(p: Dictionary, c := {}, conta := Callable()) -> void:
 		add_child(cenario)
 		cenario.montar(relevo, p, bool(c.get("festa", false)))
 		relevo.plantar(cenario.livres)
+		grama = Grama.new()
+		add_child(grama)
+		grama.montar(self)
 		await _respira(conta, 0.64)
 		var fl := Flora.new()
 		add_child(fl)
 		fl.montar(relevo, p, cenario.livres)
+		cenario.troncos = fl.troncos
 		cenario.povoar(self, bool(c.get("festa", false)))
+		cenario.frota(self)
 	await _respira(conta, 0.76)
 	tempo = Tempo.new()
 	add_child(tempo)
@@ -186,6 +194,9 @@ func luz(h: float) -> void:
 	luz_ar = cz * 0.62 + sc * 0.22
 	var ab := Mar._v3((pico.get("agua", {}) as Dictionary).get("absorve", [0.42, 0.075, 0.05])); var es := Mar._v3((pico.get("agua", {}) as Dictionary).get("espalha", [0.004, 0.030, 0.036]))
 	cor_fundo = es / (ab + es * 1.4) * (sc * clampf(f.y * 1.4 + 0.08, 0.0, 1.0) * 0.62 + cz * 0.42)
+	if cenario != null:
+		Obra.clarear(dia * lerpf(1.0, 0.45, fecha))
+		cenario.anoitecer((1.0 - smoothstep(-0.02, 0.10, y)) * 14.0 / (_expo * 5.0) if y < 0.10 else 0.0)
 	mar.mat.set_shader_parameter("sol_dir", f)
 	mar.mat.set_shader_parameter("sol_cor", sc)
 	mar.mat.set_shader_parameter("ceu_cor", cz)
@@ -295,6 +306,8 @@ func _molhar_tudo(q: float) -> void:
 		areia.mat.set_shader_parameter("chuva", q)
 	if relevo != null and relevo.mat != null:
 		relevo.mat.set_shader_parameter("chuva", q)
+	if grama != null:
+		grama.molhar(q)
 	RenderingServer.global_shader_parameter_set("cv_wet", q)
 	for k: String in Cenario._mats:
 		var m: Material = Cenario._mats[k]
@@ -368,6 +381,14 @@ func viver(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cenario != null and cenario.vivos != null and cam != null:
 		cenario.vivos.passo(dt, cam.global_transform)
+	if cenario != null:
+		for j in cenario.jipes:
+			if j.modo != Jipe.JOGADOR:         # o do jogador anda com a sessão
+				j.passo(dt)
+	if grama != null and cam != null:
+		grama.seguir(cam.global_position)
+		grama.pisar(pisam)
+		pisam = PackedVector4Array()
 
 
 ## A água corre com o relógio do mar e a areia fina acompanha quem olha.

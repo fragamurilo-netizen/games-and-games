@@ -21,6 +21,7 @@ uniform vec4 janela = vec4(0.0);                             // centro x,z da ma
 uniform float chuva = 0.0;
 uniform vec3 sol_dir = vec3(0.3, 0.6, -0.5);
 #include "res://assets/shaders/praia.gdshaderinc"
+#include "res://assets/shaders/gramado.gdshaderinc"
 varying vec3 w;
 vec4 da_costa(float x) { return textureLod(costa_tex, vec2((x - x0) / (512.0 * dx), 0.5), 0.0); }
 float altura(vec2 p, vec4 c) {
@@ -144,6 +145,13 @@ void fragment() {
 		float ri = smoothstep(1.0 - vq.a * 0.62, 1.10 - vq.a * 0.30, texture(espuma, w.xz / 1.9).r * 0.75 + texture(espuma, w.xz / 0.47).r * 0.35);
 		ri *= smoothstep(0.05, 0.25, vq.a) * step(vp.x, 0.02);
 		cor = mix(cor, vec3(0.74, 0.76, 0.76), ri * 0.72); rug = mix(rug, 0.85, ri);
+	}
+	// a areia vira terra com palha onde a grama começa
+	if (praia && s > linha_alta + 4.0) {
+		vec4 vd = verde_em(w.xz);
+		float gr = gramado(w.xz, vd) * smoothstep(linha_alta + 4.0, linha_alta + 9.0, s);
+		cor = mix(cor, chao_verde(w.xz, seca * vec3(1.0, 0.86, 0.66), dist) * mix(1.0, 0.66, chuva), gr);
+		dn *= 1.0 - 0.5 * gr;
 	}
 	if (w.y < 0.15) {
 		float pr = smoothstep(0.15, -0.6, w.y);

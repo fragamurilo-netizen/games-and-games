@@ -1,13 +1,13 @@
 extends Node
 ## Sem tela: joga pelos mesmos caminhos do jogador e confere o que saiu.
-## bash: godot --headless --fixed-fps 20 --path . -- --tool=teste_fluxo --parte=telas,livre,ilha,tubarao,bateria,circuito
+## bash: godot --headless --fixed-fps 20 --path . -- --tool=teste_fluxo --parte=telas,ilha,jipe,tubarao,livre,facil,mergulho,bateria,circuito
 var j: Jogo
 var erros := 0
 var feitos := 0
 
 
 func _ready() -> void:
-	var a := {"parte": "telas,ilha,tubarao,livre,facil,mergulho,bateria,circuito", "pico": "noronha"}
+	var a := {"parte": "telas,ilha,jipe,tubarao,livre,facil,mergulho,bateria,circuito", "pico": "noronha"}
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and "=" in s:
 			a[s.substr(2).get_slice("=", 0)] = s.get_slice("=", 1)
@@ -148,6 +148,79 @@ func _ilha(pico: String) -> void:
 		se.eu.cmd.remar = 1.0
 		return se.eu.estado == Surfista.REMANDO)
 	confere(remou, "não conseguiu entrar no mar andando (parou em %s, z %.1f)" % [Surfista.NOMES[se.eu.estado], se.eu.pos.z - se.mar.praia_z(x)])
+
+
+func _jipe(pico: String) -> void:
+	await j.jogar({"modo": "livre", "pico": pico, "cond": {}, "rivais": [], "comeca": "praia"})
+	var se := j.se
+	var cen := se.mundo.cenario
+	confere(cen.jipes.size() == 2, "faltam jipes: %d" % cen.jipes.size())
+	if cen.jipes.size() < 2:
+		return
+	var jp: Jipe = cen.jipes[0]
+	var ta: Jipe = cen.jipes[1]
+	se.eu.por(jp.porta(), Vector3(0, 0, 1), Surfista.TERRA)
+	await _espera(0.3)
+	confere(se.perto_de() == "jipe", "ao lado do jipe aparece '%s'" % se.perto_de())
+	j._usar()
+	confere(se.jipe == jp and se.meu.carona == jp, "não entrou no jipe")
+	se.ctrl = null
+	var guia := func(fr: float, lado := 0.0, mao := false) -> Callable:
+		return func() -> bool:
+			se.eu.cmd.tela = Vector2(lado, fr); se.eu.cmd.subir = mao
+			return false
+	# gente na frente: para, não atravessa
+	var povo := cen.vivos.gente.duplicate()
+	var g: GentePraia.Pessoa = povo[0]
+	cen.vivos.gente.assign([g])
+	g.p = Vector2(-20.0, se.mar.praia_z(-20.0) + se.mar.linha_alta + 4.0); g.roteiro = [{"pose": "em_pe", "dura": 999.0, "rumo": 0.0}]; g.i = -1; g.t = 0.0
+	jp.por(g.p.x - 8.0, g.p.y, PI * 0.5)
+	await _espera(3.0, guia.call(1.0))
+	confere(Vector2(jp.pos.x, jp.pos.z).distance_to(g.p) > 1.1, "passou por cima de alguém")
+	cen.vivos.gente.clear()
+	# areia seca: anda, vira e para sem capotar
+	jp.por(-20.0, se.mar.praia_z(-20.0) + se.mar.linha_alta + 4.0, PI * 0.5)
+	var p0 := jp.pos
+	await _espera(5.0, guia.call(1.0))
+	var v := jp.vel.length()
+	print("  jipe: 5 s de areia, %.1f m a %.1f m/s" % [jp.pos.distance_to(p0), v])
+	confere(v > 6.0 and v < 20.0, "velocidade na areia: %.1f" % v)
+	confere(jp.global_basis.y.y > 0.93 and absf(jp.pos.y - jp.chao(jp.pos.x, jp.pos.z)) < 0.35, "saiu do chão ou tombou (cima %.2f, altura %.2f)" % [jp.global_basis.y.y, jp.pos.y - jp.chao(jp.pos.x, jp.pos.z)])
+	confere(se.eu.pos.distance_to(jp.pos) < 0.1, "o surfista ficou para trás")
+	var r0 := jp.rumo
+	await _espera(1.2, guia.call(0.3, 1.0))
+	confere(wrapf(jp.rumo - r0, -PI, PI) < -0.3, "virar para a direita girou %.2f" % wrapf(jp.rumo - r0, -PI, PI))
+	await _espera(3.0, guia.call(0.0, 0.0, true))
+	confere(jp.vel.length() < 0.1, "não parou: %.2f" % jp.vel.length())
+	await _espera(2.0, guia.call(-1.0))
+	confere(jp.vel.dot(jp.frente()) < -1.0, "não dá ré")
+	# água: para antes de afundar
+	jp.por(0.0, se.mar.praia_z(0.0) + 8.0, PI)
+	await _espera(8.0, guia.call(1.0))
+	confere(se.mar.praia_z(jp.pos.x) - jp.pos.z < 9.5, "o jipe foi para o fundo: %.1f m" % (se.mar.praia_z(jp.pos.x) - jp.pos.z))
+	await _espera(6.0, guia.call(-1.0))
+	confere(jp.pos.z - se.mar.praia_z(jp.pos.x) > -7.0, "ficou preso na água")
+	cen.vivos.gente.assign(povo)
+	# batida: não entra na loja nem nas casas
+	var cs: Array = cen.solidos[0]
+	jp.por(cs[0], cs[1] - 16.0, 0.0)
+	await _espera(5.0, guia.call(1.0))
+	var q := (Vector2(jp.pos.x, jp.pos.z) - Vector2(cs[0], cs[1])).rotated(cs[4])
+	confere(absf(q.x) > float(cs[2]) or absf(q.y) > float(cs[3]), "atravessou a parede: %s" % q)
+	await _espera(2.0, guia.call(0.0, 0.0, true))
+	var desce := InputEventAction.new()
+	desce.action = "usa"; desce.pressed = true
+	se._unhandled_input(desce)
+	confere(se.jipe == null and se.eu.estado == Surfista.TERRA, "não desceu do jipe")
+	# o outro anda sozinho pela estrada
+	var ta0 := ta.pos
+	await _espera(12.0)
+	var fora := absf(ta.pos.z - se.mar.praia_z(ta.pos.x) - se.mundo.relevo.estrada_r)
+	print("  jipe da estrada: %.1f m em 12 s, %.1f m do meio" % [ta.pos.distance_to(ta0), fora])
+	confere(ta.pos.distance_to(ta0) > 20.0 and fora < 2.5, "o jipe da estrada não anda direito")
+	ta.por(Relevo.ESTRADA_X - 14.0, se.mar.praia_z(Relevo.ESTRADA_X - 14.0) + se.mundo.relevo.estrada_r, PI * 0.5)
+	ta.sentido = 1.0
+	confere(await _espera(40.0, func() -> bool: return ta.sentido < 0.0 and ta.pos.x < Relevo.ESTRADA_X - 30.0), "não fez a volta no fim da estrada (x %.0f)" % ta.pos.x)
 
 
 func _tubarao(_pico: String) -> void:

@@ -220,6 +220,13 @@ func _nova(papel: String, p: Vector2, ru: float) -> Pessoa:
 	return g
 
 
+## Tira alguém da praia para dirigir: o corpo vai para quem chamou e o roteiro acaba.
+func motorista() -> Pessoa:
+	var g := _nova("motorista", Vector2.ZERO, 0.0)
+	gente.erase(g)
+	return g
+
+
 func _na_mao(g: Pessoa, nome: String, n: Node3D) -> void:
 	var ba := BoneAttachment3D.new()
 	ba.bone_name = "mao_d"
@@ -341,10 +348,7 @@ func _vira(g: Pessoa, para: float, dt: float, vel: float) -> void:
 
 
 func _chao(p: Vector2) -> float:
-	var s := p.y - mar.praia_z(p.x)
-	if s < 44.0 or cen.rel == null or not cen.rel.tem:
-		return mar.chao(p.x, p.y)
-	return cen.rel.altura(p.x, p.y)
+	return mar.chao(p.x, p.y)
 
 
 func _agua(p: Vector2) -> float:

@@ -35,6 +35,8 @@ var _pausado := false
 var _acel := false
 var som: Som = null
 var tubarao: Tubarao = null
+var jipe: Jipe = null               # o que o jogador está dirigindo
+var _pancada := 0.0
 var cam_externa := Callable()       # provador do menu
 var ultima := {}
 var aula: Aula = null
@@ -244,6 +246,8 @@ func _process(d: float) -> void:
 			ctrl.fino(dt)
 		for k in atletas.size():
 			var s := atletas[k].s
+			if jipe != null and s == eu:
+				continue
 			if pilotos[k] != null:
 				if s.estado in [Surfista.SURFANDO, Surfista.VOANDO, Surfista.SUBINDO] or i == 0:
 					(pilotos[k] as Piloto).passo(dt if n == 1 or s.estado in [Surfista.SURFANDO, Surfista.VOANDO, Surfista.SUBINDO] else d)
@@ -257,6 +261,13 @@ func _process(d: float) -> void:
 			bateria.passo(dt)
 		elif juiz != null:
 			juiz.passo(dt)
+	if jipe != null:
+		_dirige(d)
+	mundo.a_pe.clear()
+	for a in atletas:
+		if a.s.estado == Surfista.TERRA and a.carona == null:
+			mundo.a_pe.append(Vector2(a.s.pos.x, a.s.pos.z))
+			mundo.pisam.append(Vector4(a.s.pos.x, a.s.pos.z, 0.42, 0.85))
 	for k in atletas.size():
 		atletas[k].passo(d)
 	for k: int in _volta.keys():
@@ -338,8 +349,68 @@ func _demo() -> void:
 		cam.cortar(Cinegrafista.CANAL)
 
 
+# ------------------------------------------------------------------ jipe
+
+## Entra no jipe parado mais perto. A prancha vai para o teto.
+func entrar_no_jipe() -> void:
+	var j := _jipe_perto()
+	if j == null or eu == null or eu.estado != Surfista.TERRA or jipe != null:
+		return
+	jipe = j
+	j.modo = Jipe.JOGADOR
+	eu.na_mao = true
+	eu.longe = false
+	eu.vel = Vector3.ZERO
+	eu.t_estado = 0.0
+	meu.carona = j
+	cam.cortar()
+
+
+## Desce pela porta do motorista. A prancha volta para a mão.
+func sair_do_jipe() -> void:
+	if jipe == null:
+		return
+	var j := jipe
+	jipe = null
+	j.modo = Jipe.PARADO
+	j.acelera = 0.0; j.vira = 0.0
+	meu.carona = null
+	var q := j.porta()
+	eu.por(Vector3(q.x, 0, q.z), Vector3(sin(j.rumo), 0, cos(j.rumo)), Surfista.TERRA)
+	cam.cortar()
+
+
+func _dirige(d: float) -> void:
+	var t := eu.cmd.tela
+	jipe.vira = -t.x
+	jipe.acelera = t.y
+	jipe.freio_mao = eu.cmd.subir
+	jipe.passo(d)
+	if jipe.pancada > _pancada + 0.05:
+		cam.tremer(jipe.pancada)
+		Controle.vibrar(jipe.pancada, jipe.pancada, 0.25)
+		if som != null:
+			som.em("impacto", jipe.pos, -8.0 + 8.0 * jipe.pancada, randf_range(0.7, 0.9), 6.0)
+	_pancada = jipe.pancada
+	eu.t_estado += d
+	eu.pos = jipe.pos
+	eu.vel = Vector3(jipe.vel.x, 0, jipe.vel.y)
+	eu.frente = Vector3(sin(jipe.rumo), 0, cos(jipe.rumo))
+
+
+func _jipe_perto() -> Jipe:
+	if eu == null or mundo.cenario == null:
+		return null
+	for j in mundo.cenario.jipes:
+		if j.modo == Jipe.PARADO and Vector2(j.pos.x - eu.pos.x, j.pos.z - eu.pos.z).length() < 3.0:
+			return j
+	return null
+
+
 func _leva(k: int) -> void:
 	var a := atletas[k]
+	if a == meu:
+		sair_do_jipe()
 	var f := func() -> void:
 		a.s.carona(_lugar(k))
 		if pilotos[k] != null:
@@ -571,11 +642,15 @@ func dicas() -> Array:
 	var s := eu
 	if tubarao != null and tubarao.estado == Tubarao.INVESTE:
 		return [["usa", "Soco no focinho", tubarao.dist < 5.2]]
+	if jipe != null:
+		if s.t_estado < 9.0:
+			return [["cima", "Acelerar"], ["baixo", "Frear e ré"], ["levanta", "Freio de mão"], ["usa", "Descer"]]
+		return [["usa", "Descer do jipe"]] if jipe.vel.length() < 0.5 else []
 	match s.estado:
 		Surfista.TERRA:
 			var l := perto_de()
 			if l != "":
-				return [["usa", {"loja": "Entrar na surf shop", "quiosque": "Pedir no quiosque", "salva_vidas": "Perguntar do mar"}[l], true]]
+				return [["usa", {"loja": "Entrar na surf shop", "quiosque": "Pedir no quiosque", "salva_vidas": "Perguntar do mar", "jipe": "Dirigir o jipe"}[l], true]]
 			if s.na_mao and s.agua_y - mar.chao(s.pos.x, s.pos.z) > 0.25:
 				return [["cima", "Entre no mar"]]
 			if not s.na_mao and s.pode_montar():
@@ -638,6 +713,14 @@ func _unhandled_input(e: InputEvent) -> void:
 		cam.proxima()
 		Perfil.d["camera"] = cam.modo
 		hud.legenda("Câmera: %s" % Cinegrafista.NOMES[cam.modo])
+	elif jipe != null:
+		if e.is_action_pressed("usa"):
+			if jipe.vel.length() < 3.0:
+				sair_do_jipe()
+			else:
+				hud.legenda("Pare o jipe para descer")
+		elif e.is_action_pressed("foto"):
+			pediu.emit("foto")
 	elif e.is_action_pressed("replay") and not ultima.is_empty() and eu.estado in [Surfista.SENTADO, Surfista.REMANDO, Surfista.NADANDO, Surfista.TERRA]:
 		tocar_replay(ultima["g"])
 	elif e.is_action_pressed("festa"):
@@ -736,8 +819,10 @@ func _exit_tree() -> void:
 
 ## Lugar da ilha ao alcance da mão (loja, quiosque, salva-vidas), ou "".
 func perto_de() -> String:
-	if eu == null or eu.estado != Surfista.TERRA or mundo.cenario == null:
+	if eu == null or eu.estado != Surfista.TERRA or mundo.cenario == null or jipe != null:
 		return ""
+	if _jipe_perto() != null:
+		return "jipe"
 	for k: String in mundo.cenario.lugares:
 		var p: Vector3 = mundo.cenario.lugares[k]
 		if Vector2(p.x - eu.pos.x, p.z - eu.pos.z).length() < 4.2:

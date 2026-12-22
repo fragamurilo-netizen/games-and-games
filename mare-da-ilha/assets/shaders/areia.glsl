@@ -90,6 +90,14 @@ void main() {
 			vec2 d = w - a.xy; if (dot(d, d) > 0.25) continue;
 			vec2 fr = vec2(sin(a.z), cos(a.z)), la = vec2(fr.y, -fr.x);
 			vec2 q = vec2(dot(d, la), dot(d, fr));
+			if (b.w > 1.5) {                                            // pneu: fundo com cravos e areia empurrada para os lados
+				float ax = abs(q.x) / b.x, ay = abs(q.y) / b.y;
+				float cr = smoothstep(-0.3, 0.5, sin((q.y + a.w) * 62.83 + ax * 2.2 * sign(q.x)));
+				float dentro = smoothstep(1.10, 0.86, ax) * smoothstep(1.02, 0.90, ay);
+				h = mix(h, min(h, -b.z * (0.62 + 0.38 * cr)), dentro);
+				h = max(h, b.z * 0.55 * exp(-qd((ax - 1.34) / 0.20)) * smoothstep(1.0, 0.7, ay));
+				continue;
+			}
 			if (b.w > 0.5) {                                            // marca comprida (rabeta arrastada, joelho)
 				float r = length(q / b.xy);
 				h = min(h, -b.z * smoothstep(1.0, 0.5, r)) + b.z * 0.4 * exp(-qd((r - 1.15) / 0.15));

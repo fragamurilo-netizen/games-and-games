@@ -212,8 +212,8 @@ func chao(x: float, z: float) -> float:
 		return -prof_quebra * lerpf(0.42, 2.6, smoothstep(0.0, 160.0, r))
 	if r >= 0.0:
 		var h := _areia(x, r) + _areia_miuda(x, z, r)
-		if relevo != null and (r > 50.0 or absf(x) > 200.0):
-			return maxf(relevo.altura(x, z), 0.0)
+		if relevo != null and (r > 44.0 or absf(x) > 200.0):
+			return maxf(relevo.solo(x, z), 0.0)
 		return h
 	var zb := _am(quebra_z, x)
 	var larg := maxf(zs - zb, 8.0)
