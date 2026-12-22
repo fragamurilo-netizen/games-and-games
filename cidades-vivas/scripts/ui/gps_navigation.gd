@@ -1,6 +1,9 @@
 extends RefCounted
 ## Acompanha a projeção no trecho em curso, sem refazer uma rota estadual
-## toda vez que o jogador avança ou o minimapa gira.
+## toda vez que o jogador avança ou o minimapa gira. Fala a próxima manobra de verdade
+## (vire, mantenha-se, retorno, entre na rodovia, pegue a saída, siga por 2 km), calcula a
+## chegada pelo tempo de cada via e, de carro, revê a rota a cada 40 s com o trânsito da hora:
+## se houver caminho bem mais rápido, troca e avisa.
 const Network := preload("res://scripts/ui/gps_network.gd")
 enum Mode { AUTO, FOOT, CAR }
 var network := Network.new()
@@ -16,9 +19,27 @@ var remaining := 0.0
 var instruction := ""
 var next_road := -1
 var has_ferry := false
+var eta := PackedFloat32Array()   ## segundos até o fim, em cada ponto da linha
+var eta_left := 0.0               ## segundos até chegar (estimativa)
+var notice := ""                  ## aviso para a tela (a HUD mostra e limpa)
+## Fornece [direção do carro (x, z), [[posição x z, lentidão 0..1], ...]] na hora do pedido.
+var probe: Callable
 var _from := Vector3.INF
 var _retry := 0
 var _arrived := false
+var _refresh_at := 0
+var _refreshing := false
+const REFRESH_MS := 40000
+const BETTER_BY := 20.0           ## s: só troca de rota no meio do caminho se ganhar isso
+
+
+static func eta_text(sec: float) -> String:
+	if sec < 60.0:
+		return "menos de 1 min"
+	var m := roundi(sec / 60.0)
+	if m < 60:
+		return "%d min" % m
+	return "%d h %02d min" % [m / 60, m % 60]
 
 
 static func distance_text(distance: float) -> String:
@@ -32,6 +53,9 @@ func _reset() -> void:
 	line = PackedVector3Array()
 	info = PackedInt32Array()
 	left = PackedFloat32Array()
+	eta = PackedFloat32Array()
+	eta_left = 0.0
+	_refreshing = false
 	cursor = 0
 	remaining = 0
 	instruction = ""
@@ -65,27 +89,59 @@ func update(p: Vector3, dest: Vector3, on_foot: bool) -> void:
 		remaining = distance
 		return
 	if not answer.is_empty() and answer.target == dest and answer.foot == foot:
-		_from = answer.from
-		if answer.has("line"):
-			line = answer.line
-			left = answer.left
-			info = answer.info
-			cursor = 0
-			for meta in info:
-				if (meta & 15) == Network.FERRY:
-					has_ferry = true
-					break
+		var refresh := _refreshing
+		_refreshing = false
+		if refresh:
+			# revisão com o trânsito: só troca se a rota nova chega bem antes
+			if answer.has("line") and not line.is_empty() and float(answer.eta[0]) < eta_left - BETTER_BY:
+				var gain := eta_left - float(answer.eta[0])
+				_take(answer)
+				notice = "Trânsito à frente: rota nova, %s mais rápida" % eta_text(gain)
 		else:
-			instruction = "Sem acesso viário"
+			_from = answer.from
+			if answer.has("line"):
+				_take(answer)
+			else:
+				instruction = "Sem acesso viário"
 	var moved := _from.is_finite() and Network._flat(p - _from).length() > 16
 	var off_route := moved
 	if not line.is_empty():
 		off_route = _advance(p, distance) and moved
-	if network.task == -1 and (not _from.is_finite() or (off_route and Time.get_ticks_msec() >= _retry)):
+	var now := Time.get_ticks_msec()
+	if network.task == -1 and (not _from.is_finite() or (off_route and now >= _retry)):
 		_reset()
 		instruction = "Recalculando…" if moved else "Calculando…"
-		network.request(p, dest, foot)
-		_retry = Time.get_ticks_msec() + 850
+		_request(p, dest)
+		_retry = now + 850
+	elif network.task == -1 and not foot and not line.is_empty() and now >= _refresh_at and remaining > 400.0:
+		_refresh_at = now + REFRESH_MS
+		_refreshing = true
+		_request(p, dest)
+
+
+func _request(p: Vector3, dest: Vector3) -> void:
+	var heading := Vector2.ZERO
+	var jam: Array = []
+	if probe.is_valid() and not foot:
+		var got: Array = probe.call()
+		heading = got[0]
+		jam = got[1]
+	network.request(p, dest, foot, heading, jam)
+
+
+func _take(answer: Dictionary) -> void:
+	_from = answer.from
+	line = answer.line
+	left = answer.left
+	info = answer.info
+	eta = answer.get("eta", PackedFloat32Array())
+	cursor = 0
+	has_ferry = false
+	for meta in info:
+		if (meta & 15) == Network.FERRY:
+			has_ferry = true
+			break
+	_refresh_at = Time.get_ticks_msec() + REFRESH_MS
 
 
 func _advance(p: Vector3, distance: float) -> bool:
@@ -117,6 +173,9 @@ func _advance(p: Vector3, distance: float) -> bool:
 	cursor = index
 	var along := left[cursor+1] + Network._flat(projection - line[cursor+1]).length()
 	remaining = along + access
+	if eta.size() == line.size():
+		var seg := maxf(left[cursor] - left[cursor+1], 0.01)
+		eta_left = eta[cursor+1] + (eta[cursor] - eta[cursor+1]) * (along - left[cursor+1]) / seg + access / 1.4
 	if along <= left[-1] + 9 and distance <= left[-1] + 18:
 		instruction = "Siga até o ponto" if foot else "Conclua a pé"
 		remaining = distance
@@ -131,26 +190,86 @@ func _advance(p: Vector3, distance: float) -> bool:
 		return false
 	instruction = "A pé" if foot else "Siga em frente"
 	next_road = info[cursor]
-	for i in range(cursor+1, mini(info.size(), cursor+32)):
+	var found := false
+	for i in range(cursor+1, info.size()):
 		var d := along - left[i]
-		if d > 600:
+		if d > 3000:
 			break
 		if (info[i] & 15) == Network.FERRY:
 			instruction = "Balsa em " + distance_text(d)
 			next_road = info[i]
+			found = true
 			break
-		if d < 1 or (info[i] >> 8 == info[i-1] >> 8 and info[i] >> 8 != 0):
+		if d < 1:
 			continue
-		var turn := Network._flat(line[i]-line[i-1]).angle_to(Network._flat(line[i+1]-line[i]))
-		if absf(turn) < 0.60:
+		var act := _maneuver(i)
+		if act == "":
 			continue
-		var action := "Direita" if turn > 0 else "Esquerda"
-		if absf(turn) > 2.6:
-			action = "Retorno"
-		instruction = action + " em " + distance_text(d)
+		found = true
 		next_road = info[i]
+		if d > 900.0:
+			# longe da próxima manobra: diga por quanto tempo seguir
+			instruction = "Siga por " + distance_text(d)
+			next_road = info[cursor]
+		else:
+			instruction = act + " em " + distance_text(d)
 		break
+	if not found and not foot and left[cursor + 1] > 900.0:
+		instruction = "Siga por " + distance_text(along)
 	return false
+
+
+## Direção média da linha a partir do ponto i, para trás (-1) ou para a frente (+1), até "reach"
+## metros (não se engana com a curva feita em vários pedacinhos).
+func _dir_at(i: int, way: int, reach: float) -> Vector2:
+	var p := Network._flat(line[i])
+	var j := i
+	var q := p
+	while true:
+		var k := j + way
+		if k < 0 or k >= line.size():
+			break
+		q = Network._flat(line[k])
+		j = k
+		if q.distance_to(p) >= reach:
+			break
+	return (q - p) * way if q != p else Vector2.ZERO
+
+
+static func _highway(meta: int) -> bool:
+	var c := meta & 15
+	return c == 3 or c == 4
+
+
+## Manobra no ponto i da linha (entre o trecho i-1 e o trecho i), ou "" se é só seguir.
+func _maneuver(i: int) -> String:
+	var before := info[i-1]
+	var after := info[i]
+	var junction := (before & Network.JUNCTION) != 0
+	var same_road := before >> 8 == after >> 8 and before >> 8 != 0
+	if not foot:
+		if _highway(before) and not _highway(after):
+			return "Pegue a saída"
+		if not _highway(before) and _highway(after):
+			return "Entre na rodovia"
+	if not junction and same_road:
+		return ""
+	var a := _dir_at(i, -1, 22.0)
+	var b := _dir_at(i, 1, 22.0)
+	if a == Vector2.ZERO or b == Vector2.ZERO:
+		return ""
+	var turn := a.angle_to(b)
+	var side := "à direita" if turn > 0 else "à esquerda"
+	var mag := absf(turn)
+	if mag > 2.6:
+		return "Faça o retorno"
+	if mag > 0.75:
+		return ("Vire " if not foot else "Dobre ") + side
+	if mag > 0.3 and junction and not same_road:
+		return "Mantenha-se " + side
+	if not junction and not same_road and mag > 0.6:
+		return ("Vire " if not foot else "Dobre ") + side
+	return ""
 
 
 ## A rota usa os mesmos símbolos nos dois mapas. O minimapa só percorre a

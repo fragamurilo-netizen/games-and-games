@@ -1652,6 +1652,12 @@ func _draw_navigation() -> void:
 	draw_string(f_body, x0 + Vector2(40,31), mode, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("6de4ce"))
 	if gps.remaining > 0:
 		draw_string(f_title, x0 + Vector2(180,34), gps.distance_text(gps.remaining), HORIZONTAL_ALIGNMENT_RIGHT, 154, 26, Color("fff5e4"))
+		if gps.eta_left > 0.0:
+			# hora de chegada pelo relógio do jogo
+			# o relógio do jogo anda Clock.rate minutos por segundo
+			var at := fposmod(Clock.minute_of_day() + gps.eta_left * Clock.rate, 1440.0)
+			var txt: String = gps.eta_text(gps.eta_left) + "  ·  chega %02d:%02d" % [int(at / 60.0), int(at) % 60]
+			draw_string(f_body, x0 + Vector2(130,56), txt, HORIZONTAL_ALIGNMENT_RIGHT, 204, 16, Color("9ef0ea"))
 	draw_string(f_title, x0 + Vector2(18,74), gps.instruction, HORIZONTAL_ALIGNMENT_LEFT, 318, 32, Color("fff5e4"))
 	var name_road: String = game.hud.gps_road()
 	if game.hud.waypoint.is_finite() and String(game.hud.waypoint_name) != "":
