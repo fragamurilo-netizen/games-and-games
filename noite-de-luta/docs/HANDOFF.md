@@ -1,5 +1,20 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.1 (versionCode 231) — Rosto e corpo dos atletas medidos nas fotos
+
+Pedido do dono: "temos que MELHORAR MUITO MAIS os atletas, quero que pareçam de vdd com os lutadores tipo scans" e "o corpo tbm tem que ser com base na vida real". Feita sobre a 3.79.0 e entregue como 3.82.0 / 229. A 3.82.1 / 231 é a mesma rodada junta com a 3.80.0 (Rodada 198, abaixo); o código 230 está reservado para a frente 3D. Só entram no jogo números e escolhas medidos nas fotos. As fotos ficaram fora do repositório, do save e do APK.
+
+- **Molde do rosto.** `FaceMould` (`scripts/generation/face_mould.gd`) desloca a malha do retrato por atleta, numa grade de 19 × 22 pontos. `data/world/moldes_rosto.bin` tem 1.805 atletas, medidos em 478 pontos da foto contra o retrato do jogo (`tools/modelagem/molde.py`). Em 323 conferidos, o erro médio caiu de 0,058 para 0,023 da distância entre as pupilas. O `.bin` precisa estar no `include_filter` da exportação.
+- **Tons.** Chaves novas no visual, lidas por `RosterLook`: `tm` (força da sobrancelha, claridade e vermelho do lábio), `pm` (cabelo e barba), `ps` (pele), `ey` (cor dos olhos) e `ex` (expressão). Medidas em 929 fotos oficiais por `tools/modelagem/rosto_medidas.py`, em passadas: desenha, mede, soma o que falta.
+- **Corte de cabelo.** 1.741 atletas trocaram para o corte cuja silhueta melhor cobre a da foto, entre os 448 (`tools/modelagem/cortes.py`).
+- **Luz.** `assets/anatomy/studio_light.json` guarda a diferença média de luz entre a foto oficial e o desenho, por sexo. `FaceShade._studio_light` soma isso à malha (`tools/modelagem/luz_estudio.py`).
+- **Corpo.** `mc` leva dez larguras (ombro, peito, cintura, quadril, braços e pernas) de 768 atletas a `AthleteAnatomy.measured`, e daí ao corpo da ficha e ao boneco 2D. As curvas de base foram refeitas com 1.317 fotos de corpo inteiro (`tools/modelagem/corpo_medidas.py`).
+- **Defeitos de desenho corrigidos.** Barba larga demais no lado do rosto, pinta e monocelha sorteadas em quem foi medido, azul na têmpora, mancha sob o nariz, respingo no degradê, pontos brancos no contorno e lábio cinza.
+- **Braço no chão.** Com a mão quase embaixo do ombro, o cotovelo saltava de um lado para o outro em um quadro (102° na `limb_probe`). Agora desliza rente à lona (`Rig2D.joints`), e o maior giro da prova fica em 78°.
+- **Quem tem visual feito à mão na ficha** (Alex Pereira, Charles, Islam, Topuria e outros) recebe molde e tons enquanto o jogador não editar o rosto (`fab`). O cabelo do Alex Pereira passou ao da foto atual.
+- **Para acertar um atleta:** `tools/modelagem/acertos_atletas.txt` (`slug {chaves}`) ou `notas_atletas.txt`, e rodar `python3 tools/modelagem/atletas_reais.py`.
+- **Limites.** O retrato continua desenhado, não é um scan literal. Cerca de 290 atletas não têm foto legível e seguem pela origem. Cabelo comprido solto ainda sai penteado para trás. As tatuagens usam motivos do catálogo. Sem teste em aparelho Android físico. `Portraits.VERSION` 101.
+
 ## Rodada 198 de 22/12/2026 — CagePulse MMA 3.80.0 (versionCode 227) — Luta mais fiel e córner que decide
 
 Feita sobre a 3.60.0 com o número 3.63.0 (depois 3.75.0) e renumerada ao juntar a 3.79.0, que traz a luta 2D com física, as organizações completas, os atletas e o 3D novo.
