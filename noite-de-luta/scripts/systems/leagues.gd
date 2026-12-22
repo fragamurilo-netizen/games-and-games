@@ -173,6 +173,10 @@ static func join(w: GameWorld, f: Fighter, o: String, pay: float, n: int = CONTR
 	if from_ufc:
 		Promotions.release(w, f, "assinou com a %s" % short_of(o))
 	f.promo.erase("decl")
+	var code := "one" if o == "zen" else "pfl"
+	var from := "ufc" if from_ufc else RealOrgs.roster_code(w, f)
+	if Houses.active(w):
+		Houses.leave(w, f, code, "saiu")
 	Promotions._drop_cont_belt(w, f)
 	# Campeão da liga do jogador (presidente) que sai deixa o cinturão vago, como na liga rival.
 	if int(w.champions.get(f.division, -1)) == f.id:
@@ -182,6 +186,11 @@ static func join(w: GameWorld, f: Fighter, o: String, pay: float, n: int = CONTR
 	if w.is_interim(f):
 		w.interim.erase(f.division)
 	f.league = {"o": o, "n": n, "s": w.week, "pay": pay, "why": why}
+	if Houses.active(w):
+		Houses.dirty()
+		if announce:
+			Houses.log_move(w, code, f, "in", "veio do UFC" if why == "ex_ufc" or from_ufc else ("promessa" if why == "promessa" else "contratado"), from)
+			Houses._mark_destination(w, f, code)
 	# Luta marcada fora da liga cai: agora ele só luta nela.
 	var b := w.bout(f.bout_id)
 	if b != null and b.status == "marcada" and not is_league_event(w.event(b.event_id)):
@@ -218,6 +227,9 @@ static func let_go(w: GameWorld, f: Fighter, why: String) -> void:
 			(state(w, o)["champ"] as Dictionary).erase(div)
 			_hist(w, o, div, f, "deixou o cinturão vago")
 	f.league = {"o": o, "ex": w.week, "why": why}
+	if Houses.active(w):
+		Houses.dirty()
+		Houses.log_move(w, "one" if o == "zen" else "pfl", f, "out", why)
 	var b := w.bout(f.bout_id)
 	if b != null and b.status == "marcada" and is_league_event(w.event(b.event_id)):
 		Career.cancel_bout(w, b, "%s deixou a %s" % [f.display_name(), short_of(o)], f.id)
@@ -364,6 +376,11 @@ static func month(w: GameWorld) -> void:
 static func _wants(w: GameWorld, o: String, f: Fighter, initial: bool) -> float:
 	if f.retired or not f.is_pro() or signed(f) or Rival.signed(f) or Reality.busy(f) or Promotions.on_roster(w, f) or w.is_user_fighter(f):
 		return -1.0
+	if not initial and (not Houses.can_leave(w, f) or (Houses.of(w, f) != "" and Houses.contract_left(f) > 1)):
+		return -1.0
+	# No primeiro dia, quem é do KSW, do ACA ou de outra casa de verdade começa nela.
+	if initial and Houses.data().has(String(f.vida.get("liga_real", ""))):
+		return -1.0
 	if w.is_president() and Org.eligible(w, f):
 		return -1.0
 	var age := w.age_of(f)
@@ -422,7 +439,7 @@ static func _poach(w: GameWorld) -> void:
 		_poach_president(w, r)
 		return
 	for f: Fighter in w.user_fighters():
-		if signed(f) or not f.is_pro() or f.level() < 60 or w.age_of(f) > 35:
+		if signed(f) or not f.is_pro() or f.level() < 60 or w.age_of(f) > 35 or not Houses.can_leave(w, f):
 			continue
 		if not Decisions.find(w, "liga", f.id).is_empty():
 			continue
