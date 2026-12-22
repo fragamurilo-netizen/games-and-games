@@ -861,6 +861,46 @@ Próximos passos:
 - Save de verdade para o "Continuar". Sons de menu e clique.
 - Minimapa: ícones de lojas/serviços e zoom automático com a velocidade.
 - Controle: ainda não há suporte a controle (gamepad) na câmera nem na roda.
+### Interface e HUD refeitos (22/12/2026, mesmo branch, base main)
+
+Pedido do Murilo: "refazer toda interface e hud do jogo, icones, spawn, configurações,
+qualidade de vida". Câmera, interação, teclas e o painel de controles são do fio das câmeras
+(PR 271): aqui só existe o botão que abre o painel dele.
+
+Feito:
+- `scripts/ui/hud_icons.gd` (`HudIcons`): 39 ícones próprios em vetor (vida, fôlego, ar,
+  dinheiro, estrela, avisos, lugares, clima, som e uma por categoria de arma) e o Control
+  `HudIcons.Glyph`. Folha para conferir: `--tool=icon_sheet --out=/tmp/icones`.
+- HUD: vida e fôlego (ou ar) em duas barras logo embaixo do minimapa; no alto à direita
+  relógio com ícone do tempo (sol, lua, nuvem, chuva), saldo com as entradas e saídas embaixo,
+  estrelas e o cartão da arma (ícone da categoria, nome e munição). Avisos no alto à esquerda
+  com ícone por tipo; o mesmo aviso repetido vira "×2". Ações no centro de baixo. Selo
+  "Partida salva" no canto de baixo à direita (sinal novo `Bus.game_saved`, emitido por
+  `SaveGame.write_data`). Tudo do HUD fica no nó `hud.frame`, que recebe escala e opacidade.
+- `scripts/ui/settings_menu.gd` (`SettingsMenu`), montado de `data/ui/opcoes.json`: abas
+  Imagem, Som, Jogo, Interface, Câmera e mira, Acessibilidade e Controles, com explicação do
+  item em foco e "Restaurar padrão da aba". O `preferences.gd` continua dono de
+  `load_options()`, `apply_options()` e `store()`; `SettingsMenu.load_all()` soma as chaves
+  novas (`HUD_DEFAULTS`, `EXTRA_DEFAULTS`) e `TitleScreen.load_options()` passa por ele. Grava
+  lendo o arquivo antes (não apaga chaves de outras telas). Controles abre
+  `scripts/ui/controls_panel.gd` por caminho quando existir (`setup(options)`,
+  `option_changed`, `open()`, `closed`).
+- Volta ao jogo: depois do criador, `StartPicker` (`data/ui/inicio.json`) escolhe onde
+  começar (praça, porta de casa, rodoviária, orla) e a hora (7h, 14h, 20h); vai em
+  `opcoes_inicio` como `inicio` e `hora_inicio` (`game_root._start_point`,
+  `_start_place`, `_start_extras`). Ao apagar ou ser preso, `DownScreen` mostra para onde
+  voltar (`game_root.down_options`: hospital/UPA ou delegacia mais perto, casa, último
+  salvamento) e `_finish_down` cobra e leva. Em `--tool` e com a opção desligada vai direto à
+  primeira opção, como antes.
+- Qualidade de vida: aba "Mensagens" na pausa (histórico dos avisos), dicas do carregamento em
+  `data/ui/dicas.json` (teclado e controle), pausar e silenciar quando a janela perde o foco,
+  limite de quadros, modo discreto do HUD.
+- Fotos: `--tool=hud_shots` ganhou `00c_onde_comecar`, `01a_arma_e_salvo`,
+  `01a2_voce_apagou`, `01b2_pausa_mensagens` e `01b3_opcoes_aba*`.
+
+Falta: sons de menu; autosave por hora como opção (a linha fica num trecho que a PR 271
+mexe); escolher a volta também pelo celular; ícone de colete quando existir colete.
+
 ## Interiores, veículos com gente e interiores acessíveis · branch `claude/project-thread-p1dc07` (PR 173)
 
 **Feito**

@@ -28,12 +28,14 @@ const DIM := UI.DIM
 const KIND_COL := {"crime": Color("ff4d5a"), "dinheiro": Color("58d68d"), "info": Color(0.9, 0.9, 0.9), "arma": Color("f5b041"), "missao": ACCENT}
 const MAP_SIZE := Vector2(398, 246)
 const MARGIN := 34.0
+const VITALS_H := 26.0                ## faixa de vida e fôlego logo embaixo do minimapa
 
 var game: Node
 var f_cond: Font
 var f_body: Font
 var f_med: Font
 var root: Control
+var frame: Control                    ## o HUD do jogo (sem pausa, falas e balões): escala e opacidade das opções
 var map: MiniMap
 var map_mat: ShaderMaterial          ## borda do minimapa (pisca vermelho e azul com polícia atrás)
 var map_view: SubViewport
@@ -50,7 +52,19 @@ var toasts: VBoxContainer
 var ledger: VBoxContainer           # entradas e saídas de dinheiro (direita)
 var prompt_box: VBoxContainer
 var _hold_bar: ProgressBar
-var weapon_box: VBoxContainer
+var weapon_box: Control
+var weapon_glyph: HudIcons.Glyph
+var weather_glyph: HudIcons.Glyph
+var save_chip: PanelContainer         ## "Salvando…" / "Partida salva" no canto de baixo à direita
+var map_rect: TextureRect
+var hud_opts := {}                    ## opções da interface (SettingsMenu.HUD_DEFAULTS)
+var log_lines: Array = []             ## histórico das mensagens: [hora, texto, tipo]
+var _log_box: VBoxContainer
+var _last_toast: PanelContainer
+var _last_toast_text := ""
+var _toast_count := 1
+var _busy_t := 0.0                    ## modo discreto: segundos desde a última coisa que pede o HUD inteiro
+var _frame_key := Vector3.ZERO
 var lbl_weapon: Label
 var lbl_ammo: Label
 var speedo: Speedometer
@@ -69,7 +83,7 @@ var _prompt_text := ""
 var _pause_grid: GridContainer
 var _pause_hint: Label
 var _resume: Button
-var _preferences: Preferences
+var _preferences: SettingsMenu
 var _pause_body: HBoxContainer
 var _pause_detail: Label
 var _pause_tabs: Array[Button] = []
@@ -82,6 +96,7 @@ var _reduce_motion := false
 var _map_tick := 0.0
 var _clock_tick := 0.0
 var pause: Control
+var down_screen: DownScreen
 var intro: Control
 var captions: Label
 var captions_on := false
@@ -107,6 +122,9 @@ func setup(g: Node) -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	frame = Control.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(frame)
 	_build_map()
 	_build_vitals()
 	_build_compass()
@@ -126,6 +144,8 @@ func setup(g: Node) -> void:
 	root.add_child(captions)
 	_pin(captions, Control.PRESET_CENTER_BOTTOM, Vector2(-380, -150), Vector2(760, 110))
 	_caption_options(TitleScreen.load_options())
+	down_screen = DownScreen.new()
+	root.add_child(down_screen)
 	dialogue = DialogueBox.new()
 	root.add_child(dialogue)
 	dialogue.setup(f_cond, f_body, f_med)
@@ -136,6 +156,8 @@ func setup(g: Node) -> void:
 	root.add_child(wheel)
 	wheel.setup(game, f_cond, f_med, f_body)
 	Bus.money_changed.connect(func(_m: int) -> void: _bump_money())
+	Bus.game_saved.connect(show_saved)
+	_apply_hud(SettingsMenu.load_all())
 
 
 # ------------------------------------------------------------------ peças
@@ -161,7 +183,7 @@ func _build_map() -> void:
 	map_holder = Control.new()
 	map_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pin(map_holder, Control.PRESET_BOTTOM_LEFT, Vector2(MARGIN, -MARGIN - MAP_SIZE.y), MAP_SIZE)
-	root.add_child(map_holder)
+	frame.add_child(map_holder)
 	map_view = SubViewport.new()
 	map_view.size = Vector2i(MAP_SIZE)
 	map_view.transparent_bg = true
@@ -200,6 +222,7 @@ void fragment() {
 	m.set_shader_parameter("size", MAP_SIZE)
 	tr.material = m
 	map_mat = m
+	map_rect = tr
 	map_holder.add_child(tr)
 	# distância até o destino (em cima, à esquerda, dentro do mapa)
 	lbl_dist = label("", f_cond, 21, TXT, false)
@@ -221,13 +244,13 @@ void fragment() {
 	place_style.content_margin_bottom = 5
 	place_style.shadow_size = 2
 	lbl_place.add_theme_stylebox_override("normal", place_style)
-	lbl_place.position = Vector2(0, MAP_SIZE.y + 5)
+	lbl_place.position = Vector2(0, MAP_SIZE.y + VITALS_H + 14)
 	lbl_place.size = Vector2(MAP_SIZE.x, 36)
 	lbl_place.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl_place.clip_text = true
 	map_holder.add_child(lbl_place)
-	map_holder.offset_top -= 40
-	map_holder.offset_bottom -= 40
+	map_holder.offset_top -= 50 + VITALS_H
+	map_holder.offset_bottom -= 50 + VITALS_H
 	# ficha do veículo, logo acima do mapa (só dirigindo)
 	car_card = PanelContainer.new()
 	var cs := panel_style(6, Color(0.05, 0.06, 0.08, 0.82))
@@ -254,88 +277,127 @@ void fragment() {
 func _build_vitals() -> void:
 	vitals = Vitals.new()
 	vitals.font = f_cond
-	_pin(vitals, Control.PRESET_TOP_LEFT, Vector2(MARGIN, MARGIN - 6), Vector2(260, 70))
-	root.add_child(vitals)
+	vitals.position = Vector2(0, MAP_SIZE.y + 7)
+	vitals.size = Vector2(MAP_SIZE.x, VITALS_H)
+	map_holder.add_child(vitals)
 
 
 func _build_compass() -> void:
 	compass = Compass.new()
 	compass.hud = self
 	_pin(compass, Control.PRESET_CENTER_TOP, Vector2(-230, 14), Vector2(460, 50))
-	root.add_child(compass)
+	frame.add_child(compass)
 
 
 func _build_status() -> void:
+	## Coluna do alto à direita: relógio e tempo, saldo (com as entradas e saídas logo embaixo),
+	## estrelas de procurado e o cartão da arma na mão.
 	var box := VBoxContainer.new()
-	_pin(box, Control.PRESET_TOP_RIGHT, Vector2(-MARGIN - 420, MARGIN - 10), Vector2(420, 200))
+	_pin(box, Control.PRESET_TOP_RIGHT, Vector2(-MARGIN - 460, MARGIN - 10), Vector2(460, 420))
 	box.alignment = BoxContainer.ALIGNMENT_BEGIN
-	box.add_theme_constant_override("separation", 5)
+	box.add_theme_constant_override("separation", 8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(box)
-	var top := HBoxContainer.new()
-	top.alignment = BoxContainer.ALIGNMENT_END
-	top.add_theme_constant_override("separation", 12)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var clock_panel := PanelContainer.new()
-	clock_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	clock_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var clock_style := panel_style(12, UI.PANEL)
-	clock_style.content_margin_top = 4
-	clock_style.content_margin_bottom = 5
-	clock_style.shadow_size = 3
-	clock_panel.add_theme_stylebox_override("panel", clock_style)
-	box.add_child(clock_panel)
-	clock_panel.add_child(top)
+	frame.add_child(box)
+	var clock_panel := _chip(box)
+	var top := _chip_row(clock_panel, 12)
+	weather_glyph = HudIcons.Glyph.new("sol", UI.GOLD, 28.0)
+	top.add_child(weather_glyph)
 	lbl_date = label("", f_med, 22, DIM, false)
 	lbl_date.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(lbl_date)
-	lbl_time = label("07:00", f_cond, 34, TEAL, false)
+	var sep := ColorRect.new()
+	sep.color = Color(UI.EDGE, 0.9)
+	sep.custom_minimum_size = Vector2(2, 26)
+	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(sep)
+	lbl_time = label("07:00", f_cond, 36, TXT, false)
 	top.add_child(lbl_time)
-	stars = Stars.new()
-	stars.visible = false
-	stars.custom_minimum_size = Vector2(420, 34)
-	box.add_child(stars)
-	var mrow := HBoxContainer.new()
-	mrow.alignment = BoxContainer.ALIGNMENT_END
-	mrow.add_theme_constant_override("separation", 10)
-	mrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var balance := PanelContainer.new()
-	balance.size_flags_horizontal = Control.SIZE_SHRINK_END
-	balance.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	balance.add_theme_stylebox_override("panel", UI.tile(UI.PANEL, UI.EDGE, 16, 4))
-	box.add_child(balance)
-	balance.add_child(mrow)
-	lbl_money = label("R$ 0", f_cond, 34, TXT, false)
+	var balance := _chip(box)
+	var mrow := _chip_row(balance, 12)
+	lbl_money = label("R$ 0", f_cond, 36, TXT, false)
 	lbl_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	lbl_money.pivot_offset = Vector2(32, 20)
 	mrow.add_child(lbl_money)
-	var wallet := Badge.new()
-	wallet.kind = "carteira"
-	wallet.custom_minimum_size = Vector2(30, 30)
-	wallet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	mrow.add_child(wallet)
+	mrow.add_child(HudIcons.Glyph.new("carteira", Color.WHITE, 32.0, Color("1f6b4f")))
 	ledger = VBoxContainer.new()
-	_pin(ledger, Control.PRESET_TOP_RIGHT, Vector2(-MARGIN - 420, MARGIN + 152), Vector2(420, 200))
-	ledger.add_theme_constant_override("separation", 2)
+	ledger.add_theme_constant_override("separation", 0)
 	ledger.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(ledger)
+	box.add_child(ledger)
+	stars = Stars.new()
+	stars.visible = false
+	stars.custom_minimum_size = Vector2(460, 38)
+	box.add_child(stars)
+	# cartão da arma (a pé e no surf)
+	var card := _chip(box, 14)
+	weapon_box = card
+	var wrow := _chip_row(card, 14)
+	var wtext := VBoxContainer.new()
+	wtext.add_theme_constant_override("separation", -6)
+	wtext.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrow.add_child(wtext)
+	lbl_weapon = label("PUNHOS", f_cond, 30, TXT, false)
+	lbl_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	wtext.add_child(lbl_weapon)
+	lbl_ammo = label("", f_med, 21, UI.GOLD, false)
+	lbl_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lbl_ammo.visible = false
+	wtext.add_child(lbl_ammo)
+	weapon_glyph = HudIcons.Glyph.new("punho", TXT, 50.0, Color(UI.EDGE, 0.75))
+	wrow.add_child(weapon_glyph)
+
+
+## Cartão escuro encostado à direita da coluna de status.
+func _chip(parent: Control, pad := 16) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.size_flags_horizontal = Control.SIZE_SHRINK_END
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := UI.tile(UI.PANEL, Color(UI.EDGE, 0.0), pad, 4)
+	st.shadow_size = 4
+	st.shadow_color = Color(0, 0, 0, 0.28)
+	pc.add_theme_stylebox_override("panel", st)
+	parent.add_child(pc)
+	return pc
+
+
+func _chip_row(parent: Control, gap: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", gap)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+	return row
 
 
 func _build_toasts() -> void:
 	toasts = VBoxContainer.new()
-	_pin(toasts, Control.PRESET_TOP_LEFT, Vector2(MARGIN, MARGIN + 74), Vector2(480, 420))
+	_pin(toasts, Control.PRESET_TOP_LEFT, Vector2(MARGIN, MARGIN - 6), Vector2(520, 420))
 	toasts.add_theme_constant_override("separation", 8)
 	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(toasts)
+	frame.add_child(toasts)
+	# aviso de salvamento, no canto de baixo à direita
+	save_chip = PanelContainer.new()
+	save_chip.add_theme_stylebox_override("panel", UI.tile(Color(UI.INK, 0.86), Color(UI.EDGE, 0.0), 14, 6))
+	save_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin(save_chip, Control.PRESET_BOTTOM_RIGHT, Vector2(-MARGIN - 230, -MARGIN - 44), Vector2(230, 44))
+	save_chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	save_chip.visible = false
+	frame.add_child(save_chip)
+	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", 10)
+	srow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	save_chip.add_child(srow)
+	srow.add_child(HudIcons.Glyph.new("salvar", TEAL, 22.0))
+	srow.add_child(label("Partida salva", f_med, 21, TXT, false))
 
 
 func _build_prompt() -> void:
 	prompt_box = VBoxContainer.new()
-	_pin(prompt_box, Control.PRESET_BOTTOM_RIGHT, Vector2(-MARGIN - 520, -MARGIN - 470), Vector2(520, 200))
+	_pin(prompt_box, Control.PRESET_CENTER_BOTTOM, Vector2(-380, -MARGIN - 250), Vector2(760, 200))
 	prompt_box.alignment = BoxContainer.ALIGNMENT_END
-	prompt_box.add_theme_constant_override("separation", 4)
+	prompt_box.add_theme_constant_override("separation", 6)
 	prompt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(prompt_box)
+	frame.add_child(prompt_box)
 
 
 func _build_weapon() -> void:
@@ -343,19 +405,7 @@ func _build_weapon() -> void:
 	speedo.setup(f_cond, f_med, f_body)
 	_pin(speedo, Control.PRESET_BOTTOM_RIGHT, Vector2(-MARGIN - 270, -MARGIN - 270), Vector2(270, 270))
 	speedo.visible = false
-	root.add_child(speedo)
-	weapon_box = VBoxContainer.new()
-	_pin(weapon_box, Control.PRESET_BOTTOM_RIGHT, Vector2(-MARGIN - 420, -MARGIN - 90), Vector2(420, 90))
-	weapon_box.alignment = BoxContainer.ALIGNMENT_END
-	weapon_box.add_theme_constant_override("separation", -6)
-	weapon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(weapon_box)
-	lbl_weapon = label("PUNHOS", f_cond, 32)
-	lbl_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	weapon_box.add_child(lbl_weapon)
-	lbl_ammo = label("", f_med, 22, DIM)
-	lbl_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	weapon_box.add_child(lbl_ammo)
+	frame.add_child(speedo)
 
 
 func _build_dossier() -> void:
@@ -413,11 +463,13 @@ func _build_pause() -> void:
 	actions.add_spacer(false)
 	_exit_button = _pause_action("Sair do jogo", actions, _confirm_exit)
 	var col := _pause_column(0)
-	col.add_child(UI.label("CONTROLES", f_cond, 46))
+	var heading := UI.label("CONTROLES", f_cond, 46)
+	col.add_child(heading)
+	pause.set_meta("heading", heading)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 12)
 	col.add_child(tabs)
-	for title in ["Geral", "Câmera e armas", "Veículos e lazer"]:
+	for title in ["Geral", "Câmera e armas", "Veículos e lazer", "Mensagens"]:
 		var b := UI.button(title, _switch_section.bind(_pause_tabs.size()))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.add_child(b)
@@ -428,11 +480,21 @@ func _build_pause() -> void:
 	_pause_grid.add_theme_constant_override("h_separation", 26)
 	_pause_grid.add_theme_constant_override("v_separation", 13)
 	col.add_child(_pause_grid)
+	var log_scroll := ScrollContainer.new()
+	log_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	log_scroll.size_flags_stretch_ratio = 40.0
+	log_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	log_scroll.visible = false
+	col.add_child(log_scroll)
+	_log_box = VBoxContainer.new()
+	_log_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_log_box.add_theme_constant_override("separation", 10)
+	log_scroll.add_child(_log_box)
 	col.add_spacer(false)
 	col.add_child(UI.rule())
 	_pause_hint = UI.label("", f_body, 21, DIM)
 	col.add_child(_pause_hint)
-	_preferences = Preferences.new()
+	_preferences = SettingsMenu.new()
 	_preferences.in_game = true
 	_preferences.visible = false
 	_preferences.closed.connect(_hide_settings)
@@ -484,6 +546,7 @@ func _caption_options(o: Dictionary) -> void:
 func _apply_settings(o: Dictionary) -> void:
 	_caption_options(o)
 	_reduce_motion = bool(o.reduzir_movimento)
+	_apply_hud(o)
 	if is_instance_valid(crosshair):
 		crosshair.apply_options(o)
 	if is_instance_valid(dialogue):
@@ -536,6 +599,38 @@ func _switch_section(index: int) -> void:
 		b.add_theme_color_override("font_color", TEAL if active else TXT)
 	for control in _pause_grid.get_children():
 		control.visible = control.get_meta("section") == index
+	_pause_grid.visible = index < 3
+	if pause.has_meta("heading"):
+		(pause.get_meta("heading") as Label).text = "MENSAGENS" if index == 3 else "CONTROLES"
+	if _log_box:
+		_log_box.get_parent().visible = index == 3
+		if index == 3:
+			_fill_log()
+
+
+## Aba "Mensagens" da pausa: os avisos da partida, do mais novo para o mais velho.
+func _fill_log() -> void:
+	for c in _log_box.get_children():
+		_log_box.remove_child(c)
+		c.queue_free()
+	if log_lines.is_empty():
+		_log_box.add_child(label("Nenhuma mensagem ainda nesta partida.", f_body, 22, DIM, false))
+		return
+	for i in range(log_lines.size() - 1, -1, -1):
+		var e: Array = log_lines[i]
+		var kind := String(e[2])
+		var col: Color = TEAL if kind == "info" else KIND_COL.get(kind, TXT)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		row.add_child(HudIcons.Glyph.new(HudIcons.NOTICE.get(kind, "info"), col, 28.0, Color(col, 0.16)))
+		var t := label(String(e[0]), f_cond, 22, DIM, false)
+		t.custom_minimum_size.x = 64
+		row.add_child(t)
+		var l := label(String(e[1]), f_body, 21, TXT, false)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		_log_box.add_child(row)
 
 
 func _save_from_pause() -> void:
@@ -684,40 +779,133 @@ func _keycap(k: String) -> Control:
 # ------------------------------------------------------------------ API
 
 func toast(text: String, kind := "info") -> void:
+	_log(text, kind)
 	# dinheiro entra na coluna da direita, embaixo do saldo
 	if kind == "dinheiro":
 		_ledger_line(text)
 		return
+	_busy_t = 0.0
+	# o mesmo aviso repetido enquanto o anterior ainda está na tela vira "×2", "×3"
+	if is_instance_valid(_last_toast) and not _last_toast.is_queued_for_deletion() and _last_toast_text == text:
+		_toast_count += 1
+		var count: Label = _last_toast.get_meta("count")
+		count.text = "×%d" % _toast_count
+		count.visible = true
+		_toast_life(_last_toast, false)
+		return
+	var col: Color = TEAL if kind == "info" else KIND_COL.get(kind, TXT)
 	var pc := PanelContainer.new()
 	var s := panel_style(9, UI.PANEL, UI.EDGE)
-	s.content_margin_left = 14
-	s.content_margin_right = 14
-	s.content_margin_top = 8
-	s.content_margin_bottom = 9
+	s.content_margin_left = 10
+	s.content_margin_right = 16
+	s.content_margin_top = 7
+	s.content_margin_bottom = 8
 	s.shadow_size = 4
 	s.set_border_width_all(0)
-	s.border_color = TEAL if kind == "info" else KIND_COL.get(kind, TXT)
-	s.border_width_left = 5
-	s.content_margin_left = 16
+	s.border_color = col
+	s.border_width_left = 4
 	pc.add_theme_stylebox_override("panel", s)
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(row)
+	var icon := HudIcons.Glyph.new(HudIcons.NOTICE.get(kind, "info"), col, 30.0, Color(col, 0.16))
+	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(icon)
 	var l := label(text, f_body, 21, TXT, false)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if text.length() > 40:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(420, 0)
-	pc.add_child(l)
+	row.add_child(l)
+	var count := label("", f_cond, 22, col, false)
+	count.visible = false
+	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(count)
+	pc.set_meta("count", count)
 	pc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	toasts.add_child(pc)
-	pc.modulate.a = 0.0
-	var tw := pc.create_tween()
-	tw.tween_property(pc, "modulate:a", 1.0, 0.2)
-	tw.tween_interval(4.5)
-	tw.tween_property(pc, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(pc.queue_free)
+	_last_toast = pc
+	_last_toast_text = text
+	_toast_count = 1
+	_toast_life(pc, true)
 	while toasts.get_child_count() > 4:
 		var old := toasts.get_child(0)
 		toasts.remove_child(old)
 		old.queue_free()
+
+
+func _toast_life(pc: PanelContainer, fresh: bool) -> void:
+	if pc.has_meta("tween"):
+		(pc.get_meta("tween") as Tween).kill()
+	var tw := pc.create_tween()
+	pc.set_meta("tween", tw)
+	if fresh:
+		pc.modulate.a = 0.0
+		tw.tween_property(pc, "modulate:a", 1.0, 0.2)
+	else:
+		pc.modulate.a = 1.0
+	tw.tween_interval(4.5)
+	tw.tween_property(pc, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(pc.queue_free)
+
+
+## Guarda o aviso no histórico (aba "Mensagens" da pausa).
+func _log(text: String, kind: String) -> void:
+	if not log_lines.is_empty() and log_lines[-1][1] == text:
+		return
+	log_lines.append([Clock.hhmm(), text, kind])
+	if log_lines.size() > 80:
+		log_lines.pop_front()
+
+
+## Apagou ou foi preso: a tela de volta mostra as opções e chama "done" com a escolhida.
+func show_down(kind: String, opts: Array, done: Callable) -> void:
+	if pause.visible:
+		toggle_pause()
+	down_screen.open(kind, opts, done)
+
+
+## Partida gravada (F5, pausa ou a cada hora de jogo): selo no canto de baixo à direita.
+func show_saved() -> void:
+	if save_chip == null:
+		return
+	save_chip.visible = true
+	save_chip.modulate.a = 0.0
+	var tw := save_chip.create_tween()
+	tw.tween_property(save_chip, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(3.0)
+	tw.tween_property(save_chip, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(save_chip.hide)
+
+
+## Opções da interface: tamanho, opacidade, bússola, minimapa e modo discreto.
+func _apply_hud(o: Dictionary) -> void:
+	for k: String in SettingsMenu.HUD_DEFAULTS:
+		hud_opts[k] = o.get(k, SettingsMenu.HUD_DEFAULTS[k])
+	if frame == null:
+		return
+	frame.modulate.a = float(hud_opts.hud_opacidade)
+	_frame_key = Vector3.ZERO
+	if compass:
+		compass.visible = bool(hud_opts.hud_bussola)
+	if map_rect:
+		map_rect.visible = bool(hud_opts.hud_minimapa)
+		lbl_place.visible = bool(hud_opts.hud_minimapa)
+
+
+## O HUD é desenhado numa escala própria: o quadro ocupa a tela dividida pela escala.
+func _layout_frame() -> void:
+	var sc := clampf(float(hud_opts.get("hud_escala", 1.0)), 0.6, 1.5)
+	var vp := root.size if root.size.x > 0.0 else get_viewport().get_visible_rect().size
+	var key := Vector3(vp.x, vp.y, sc)
+	if key == _frame_key:
+		return
+	_frame_key = key
+	frame.scale = Vector2(sc, sc)
+	frame.position = Vector2.ZERO
+	frame.size = vp / sc
 
 
 func _ledger_line(text: String) -> void:
@@ -725,8 +913,9 @@ func _ledger_line(text: String) -> void:
 	var t := text
 	if "−R$" in text or "-R$" in text:
 		col = Color("ff8a80")
-	var l := label(t, f_med, 24, col)
+	var l := label(t, f_cond, 25, col)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.size_flags_horizontal = Control.SIZE_SHRINK_END
 	ledger.add_child(l)
 	l.modulate.a = 0.0
 	var tw := l.create_tween()
@@ -740,7 +929,7 @@ func _ledger_line(text: String) -> void:
 		old.queue_free()
 
 
-## Mostra as ações disponíveis, empilhadas no canto de baixo à direita: texto e tecla.
+## Mostra as ações disponíveis, empilhadas no centro, embaixo: texto e tecla.
 ## Formato: "F  Sair do veículo     E  Interagir" (dois espaços entre tecla e texto, cinco entre ações).
 func set_prompt(text: String) -> void:
 	_prompt_text = text
@@ -755,7 +944,7 @@ func set_prompt(text: String) -> void:
 		var part := parts[i]
 		var kv := part.split("  ", true, 1)
 		var hb := HBoxContainer.new()
-		hb.alignment = BoxContainer.ALIGNMENT_END
+		hb.alignment = BoxContainer.ALIGNMENT_CENTER
 		hb.add_theme_constant_override("separation", 12)
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if kv.size() == 2:
@@ -779,7 +968,7 @@ func set_prompt(text: String) -> void:
 			skin.border_width_top = 0
 			skin.border_width_bottom = 0
 		action.add_theme_stylebox_override("panel", skin)
-		action.size_flags_horizontal = Control.SIZE_SHRINK_END
+		action.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		if hold:
 			var stack := VBoxContainer.new()
 			stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -996,6 +1185,27 @@ func _unhandled_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Fora da janela: abre a pausa e tira o som (opções "pausar_sem_foco" e "mudo_sem_foco").
+func _notification(what: int) -> void:
+	if game == null or game.player == null or _is_tool():
+		return
+	var o := TitleScreen.load_options() if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN] else {}
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if bool(o.get("mudo_sem_foco", true)):
+			AudioServer.set_bus_mute(0, true)
+		if bool(o.get("pausar_sem_foco", true)) and not get_tree().paused:
+			toggle_pause()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		AudioServer.set_bus_mute(0, false)
+
+
+static func _is_tool() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tool="):
+			return true
+	return false
+
+
 func toggle_pause() -> void:
 	pause.visible = not pause.visible
 	if pause.visible:
@@ -1143,6 +1353,7 @@ func _process(delta: float) -> void:
 	if game == null or game.player == null or get_tree().paused:
 		return
 	var p: Player = game.player
+	_layout_frame()
 	if _hold_bar:
 		_hold_bar.value = p.hold_progress()
 	_clock_tick -= delta
@@ -1150,7 +1361,10 @@ func _process(delta: float) -> void:
 		_clock_tick = 0.15
 		lbl_time.text = Clock.hhmm()
 		lbl_date.text = Clock.date_label() + ("  ·  " + Weather.current.label() if Weather.current else "")
+		_update_weather_glyph()
 	if Game.money != _money_shown:
+		if _money_shown >= 0:
+			_busy_t = 0.0
 		_money_shown = Game.money
 		lbl_money.text = "R$ " + _fmt(Game.money)
 	if stars.level != game.crime.wanted or stars.searching != game.crime.searching:
@@ -1205,7 +1419,10 @@ func _process(delta: float) -> void:
 			lbl_ammo.text = "Reme forte para a praia"
 		else:
 			lbl_ammo.text = "Onda a %.1f m/s" % p.surf.wave_speed
+		weapon_glyph.set_kind("praia", TEAL)
 	else:
+		var held: Variant = p.arsenal.get(p.weapon) if "arsenal" in p else null
+		weapon_glyph.set_kind(HudIcons.weapon_icon(held.category() if held is Weapon else "maos"), TXT)
 		var fight := p.fight_info() if p.weapon == "punhos" and p.fighter.active > 0.0 else {}
 		if not fight.is_empty():
 			lbl_weapon.text = "%s   ·   NV. %d" % [String(fight.estilo).to_upper(), fight.nivel]
@@ -1221,10 +1438,8 @@ func _process(delta: float) -> void:
 		else:
 			lbl_weapon.text = String((DB.items.get(p.weapon, {}) as Dictionary).get("nome", p.weapon)).to_upper()
 			lbl_ammo.text = "%d balas" % p.ammo if p.weapon == "pistola" else ""
-	# ações ficam logo acima do velocímetro ou da arma
-	var bottom := -MARGIN - (284.0 if driving else 100.0)
-	prompt_box.offset_bottom = bottom
-	prompt_box.offset_top = bottom - 240.0
+	lbl_ammo.visible = not lbl_ammo.text.is_empty()
+	_update_discreet(p, driving, delta)
 	# O minimapa tem seu próprio viewport. Limitar tanto a lista de desenhos
 	# quanto a renderização evita redesenhar o bairro inteiro em todo quadro.
 	_map_tick -= delta
@@ -1263,6 +1478,33 @@ func _update_captions() -> void:
 		captions.text = text
 
 
+func _update_weather_glyph() -> void:
+	var st := Weather.current.state if Weather.current else "sol"
+	var m := fposmod(Clock.minutes, 1440.0)
+	var night := m < 5.5 * 60.0 or m > 18.5 * 60.0
+	match st:
+		"sol":
+			weather_glyph.set_kind("lua" if night else "sol", Color("d9e4f2") if night else UI.GOLD)
+		"nublado":
+			weather_glyph.set_kind("nuvem", Color("c6d4de"))
+		_:
+			weather_glyph.set_kind("chuva", Color("8fc8ef"))
+
+
+## Modo discreto: a pé, parado ou andando sem nada acontecendo, o minimapa e a coluna de status
+## somem devagar; voltam ao dirigir, ser procurado, se ferir, usar o GPS ou receber um aviso.
+func _update_discreet(p: Player, driving: bool, delta: float) -> void:
+	var target := 1.0
+	if String(hud_opts.get("hud_modo", "completo")) == "discreto":
+		var busy: bool = driving or int(game.crime.wanted) > 0 or p.health < 99.0 or gps.target.is_finite() \
+			or p.weapon != "punhos"
+		_busy_t = 0.0 if busy else _busy_t + delta
+		target = 1.0 if _busy_t < 6.0 else 0.0
+	for c: Control in [map_holder, ledger.get_parent()]:
+		c.modulate.a = move_toward(c.modulate.a, target, delta * (4.0 if target > 0.5 else 0.8))
+
+
+
 static func _fmt(v: int) -> String:
 	return UI.amount(v)
 
@@ -1284,21 +1526,20 @@ class Stars:
 		var r := 15.0
 		var blink := searching and _blink
 		for i in 5:
-			var c := Vector2(size.x - r - i * (r * 2.3), size.y * 0.5)
-			var pts := PackedVector2Array()
-			for k in 10:
-				var a := -PI * 0.5 + k * PI / 5.0
-				var rr := r if k % 2 == 0 else r * 0.45
-				pts.append(c + Vector2(cos(a), sin(a)) * rr)
+			var c := Vector2(size.x - r - 2.0 - i * (r * 2.35), size.y * 0.5)
 			var filled := (4 - i) < level
 			if filled and not blink:
-				draw_colored_polygon(pts, Color(1, 1, 1, 0.97))
+				HudIcons._star(self, c + Vector2(0, 2), r + 1.5, r * 0.46, Color(0, 0, 0, 0.45))
+				HudIcons._star(self, c, r, r * 0.45, Color(1, 1, 1, 0.97))
 			elif level > 0:
-				pts.append(pts[0])
-				draw_polyline(pts, Color(1, 1, 1, 0.45 if not filled else 0.9), 2.0, true)
+				var pts := PackedVector2Array()
+				for k in 11:
+					pts.append(c + Vector2(0, -(r if k % 2 == 0 else r * 0.45)).rotated(k * PI / 5.0))
+				draw_polyline(pts, Color(0, 0, 0, 0.5), 4.0, true)
+				draw_polyline(pts, Color(1, 1, 1, 0.9 if filled else 0.5), 2.0, true)
 
 
-## Vida e fôlego: ícone à esquerda e barrinha fina (canto de cima à esquerda).
+## Vida e fôlego (ou ar, mergulhando): duas barras logo embaixo do minimapa, com ícone.
 class Vitals:
 	extends Control
 	var font: Font
@@ -1306,51 +1547,35 @@ class Vitals:
 	var stamina := 1.0
 	var breath := 1.0
 	var diving := false
-	var _base := UI.tile(UI.PANEL)
+	var _base := UI.tile(Color(UI.INK, 0.86), Color(UI.EDGE, 0.0), 0, 0)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		draw_style_box(_base, Rect2(0, -5, 312, 77))
+		var gap := 8.0
+		var w1 := floorf((size.x - gap) * 0.62)
 		var low := health < 0.3
-		var pulse := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008) if low else 1.0
-		_row(Vector2(0, 8), "vida", health, Color("e8899b").lerp(Color("ff3b5c"), 1.0 if low else 0.0), pulse, 151.0)
+		var pulse := 0.7 + 0.3 * sin(Time.get_ticks_msec() * 0.008) if low else 1.0
+		var hc := Color("e8899b").lerp(Color("ff3b5c"), 1.0 if low else 0.0)
+		_bar(Rect2(0, 0, w1, size.y), "vida", health, hc, pulse)
+		var r2 := Rect2(w1 + gap, 0, size.x - w1 - gap, size.y)
 		if diving:
-			_row(Vector2(0, 34), "ar", breath, Color("a9dcf5") if breath > 0.25 else Color("ff4d5a"), 1.0, 151.0)
+			_bar(r2, "ar", breath, Color("a9dcf5") if breath > 0.25 else Color("ff4d5a"), 1.0)
 		else:
-			_row(Vector2(0, 34), "folego", stamina, Color("9fd8e6") if stamina > 0.25 else Color("f5b041"), 1.0, 151.0)
+			_bar(r2, "folego", stamina, Color("9fd8e6") if stamina > 0.25 else Color("f5b041"), 1.0)
 
-	func _row(o: Vector2, kind: String, v: float, col: Color, alpha: float, w: float) -> void:
-		o += Vector2(14, 0 if kind == "vida" else 6)
-		var c := o + Vector2(10, 9)
-		draw_circle(c, 10.0, Color(0, 0, 0, 0.55))
-		_icon(c, kind, Color(1, 1, 1, 0.92))
-		var caption := "VIDA" if kind == "vida" else ("AR" if kind == "ar" else "FÔLEGO")
-		draw_string(font, o + Vector2(29, 16), caption, HORIZONTAL_ALIGNMENT_LEFT, 66, 19, TXT)
-		var r := Rect2(o + Vector2(94, 4), Vector2(w, 10))
-		draw_string(font, o + Vector2(245, 16), "%d" % roundi(clampf(v, 0.0, 1.0) * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, 39, 21, col)
-		draw_rect(r.grow(1.0), Color(0, 0, 0, 0.45))
-		draw_rect(r, Color(col, 0.28))
-		draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v, 0.0, 1.0), r.size.y)), Color(col, alpha))
+	func _bar(r: Rect2, kind: String, v: float, col: Color, alpha: float) -> void:
+		v = clampf(v, 0.0, 1.0)
+		draw_style_box(_base, r)
+		HudIcons.draw(self, kind, Vector2(r.position.x + 15, r.get_center().y), 15.0, Color(col, 0.95))
+		var bar := Rect2(r.position + Vector2(30, r.size.y * 0.5 - 4), Vector2(r.size.x - 40, 8))
+		draw_rect(bar, Color(col, 0.2))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * v, bar.size.y)), Color(col, alpha))
 		# marcas de quarto
 		for i in range(1, 4):
-			var x := r.position.x + r.size.x * i * 0.25
-			draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Color(0, 0, 0, 0.35), 1.0)
-
-	func _icon(c: Vector2, kind: String, col: Color) -> void:
-		match kind:
-			"vida":
-				# coração: dois círculos e um triângulo
-				draw_circle(c + Vector2(-2.6, -1.5), 3.0, col)
-				draw_circle(c + Vector2(2.6, -1.5), 3.0, col)
-				draw_colored_polygon(PackedVector2Array([c + Vector2(-5.4, -0.4), c + Vector2(5.4, -0.4), c + Vector2(0, 5.5)]), col)
-			"folego":
-				# raio
-				draw_colored_polygon(PackedVector2Array([c + Vector2(1.5, -6), c + Vector2(-4, 1), c + Vector2(-0.5, 1), c + Vector2(-1.5, 6), c + Vector2(4, -1), c + Vector2(0.5, -1)]), col)
-			"ar":
-				draw_arc(c + Vector2(-1.5, 1.5), 3.2, 0, TAU, 16, col, 1.6, true)
-				draw_arc(c + Vector2(3, -3), 1.8, 0, TAU, 12, col, 1.4, true)
+			var x := bar.position.x + bar.size.x * i * 0.25
+			draw_line(Vector2(x, bar.position.y), Vector2(x, bar.end.y), Color(0, 0, 0, 0.4), 1.0)
 
 
 ## Bússola em arco no alto da tela: direção para onde a câmera olha, pontos cardeais e as
@@ -1421,20 +1646,3 @@ class Compass:
 		var y := 38.0
 		var r := 6.0 if big else 4.5
 		draw_colored_polygon(PackedVector2Array([Vector2(x, y + r * 1.6), Vector2(x - r, y), Vector2(x, y - r), Vector2(x + r, y)]), col)
-
-
-## Selinho redondo ao lado do dinheiro (carteira).
-class Badge:
-	extends Control
-	var kind := "carteira"
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var c := size * 0.5
-		draw_circle(c, 13.0, Color(0.08, 0.32, 0.22, 0.95))
-		draw_arc(c, 13.0, 0, TAU, 32, Color(1, 1, 1, 0.25), 1.0, true)
-		var r := Rect2(c + Vector2(-7, -5), Vector2(14, 10))
-		draw_rect(r, Color(1, 1, 1, 0.95), false, 1.8)
-		draw_rect(Rect2(c + Vector2(2, -1.5), Vector2(5, 3)), Color(1, 1, 1, 0.95))
