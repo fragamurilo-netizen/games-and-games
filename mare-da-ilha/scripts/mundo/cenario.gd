@@ -10,7 +10,9 @@ var loja := Vector3.ZERO
 var quiosque := Vector3.ZERO
 var lugares := {}                 # nome -> posição (o jogador interage perto)
 var livres: Array = []            # [x, z, meia largura, meia fundura] sem mato
-var gente: Array = []
+var vivos: GentePraia = null      # quem anda e faz coisas (GentePraia)
+var sois: Array = []              # onde há canga ao lado do guarda-sol
+var postes: Array = []            # Vector3(x, z, raio) do que se contorna andando
 static var _mats := {}
 
 
@@ -122,10 +124,22 @@ func montar(r: Relevo, p: Dictionary, festa: bool) -> void:
 	lugares["quiosque"] = quiosque + Vector3(0, 0, -3.4)
 	var sv := _chao(-l * 6.0, recuo - 14.0)
 	_salva_vidas(sv)
+	postes.append(Vector3(sv.x, sv.z, 2.2))
 	lugares["salva_vidas"] = sv + Vector3(0, 0, -2.6)
 	_guarda_sois(int(c.get("guarda_sois", 16)), recuo - 12.0)
 	_casas(int(c.get("casas", 12)), recuo + 34.0, str(c.get("estilo", "tropical")))
-	_torcida(int(c.get("torcida", 60)) if festa else int(c.get("banhistas", 12)), recuo - 13.0, festa, l * 26.0)
+	if festa:          # o fundo da torcida é parado; quem está na frente é gente viva
+		_torcida(int(float(c.get("torcida", 60)) * 0.7), recuo - 12.0, festa, l * 26.0)
+
+
+## Põe a gente que se mexe. Precisa do mundo pronto.
+func povoar(m: Mundo, festa: bool) -> void:
+	var c: Dictionary = mar.pico.get("cenario", {})
+	if bool(c.get("sem_praia", false)) or int(c.get("banhistas", 12)) <= 0:
+		return
+	vivos = GentePraia.new()
+	add_child(vivos)
+	vivos.montar(self, m, [10, 16, 22, 26][clampi(int(Perfil.d.get("qualidade", 2)), 0, 3)], festa)
 
 
 func _chao(x: float, r: float) -> Vector3:
@@ -328,7 +342,10 @@ func _guarda_sois(n: int, r: float) -> void:
 		p.bloco("tinta", Vector3(0.6, 0.02, 0.4), Vector3(0.8, 0.025, 1.8), Color.from_hsv(rng.randf(), 0.5, 0.85), rng.randf() * 0.5)
 		if rng.randf() < 0.6:
 			p.bloco("tinta", Vector3(-0.6, 0.18, 0.5), Vector3(0.5, 0.36, 0.34), Color(0.85, 0.2, 0.18) if rng.randf() < 0.5 else Color(0.15, 0.35, 0.7))
-		_por(p, o, rng.randf() * TAU)
+		var gi := rng.randf() * TAU
+		_por(p, o, gi)
+		postes.append(Vector3(o.x, o.z, 1.2))
+		sois.append(Transform3D(Basis(Vector3.UP, gi), o))
 
 
 func _casas(n: int, r: float, estilo: String) -> void:
@@ -676,7 +693,8 @@ static func povo() -> Array:
 		an.update(0.7 + i)
 		var mi: MeshInstance3D = (b["skeleton"] as Skeleton3D).get_node("malha")
 		_povo.append(_congela(mi, b["skeleton"]))
-		no.free()
+		no.get_parent().remove_child(no)
+		_moldes.append({"no": no, "j": b["j"]})
 	return _povo
 
 
@@ -718,6 +736,14 @@ static func _congela(mi: MeshInstance3D, sk: Skeleton3D) -> ArrayMesh:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, me.surface_get_format(s) & ~(Mesh.ARRAY_FORMAT_BONES | Mesh.ARRAY_FORMAT_WEIGHTS))
 		out.surface_set_material(out.get_surface_count() - 1, me.surface_get_material(s))
 	return out
+
+
+static var _moldes: Array = []
+
+## Os mesmos corpos, ainda com esqueleto, para quem se mexe.
+static func moldes() -> Array:
+	povo()
+	return _moldes
 
 
 func _torcida(n: int, r: float, festa: bool, xc: float) -> void:

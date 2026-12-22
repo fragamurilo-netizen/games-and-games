@@ -60,6 +60,7 @@ func _ready() -> void:
 						su.passo(0.0125)
 						at.passo(0.0125)
 						Vento.tique()
+				m.viver(0.05)
 				mar.varrido.passo()
 				agora += 0.05
 			await get_tree().process_frame
@@ -87,6 +88,21 @@ func _ready() -> void:
 				"rastro":
 					var fo := su.pos
 					cam.fov = 48; cam.position = fo + Vector3(-1.6, 0, 1.0); cam.position.y = mar.chao(cam.position.x, cam.position.z) + 0.75; cam.look_at(fo + Vector3(0.3, 0.12, -0.1))
+				"povo":
+					var x := m.cenario.vivos.meio + float(a.get("px", "-10"))
+					cam.fov = 58; cam.position = Vector3(x, mar.chao(x, zs + ya + 7.0) + 1.65, mar.praia_z(x) + ya + 7.0); cam.look_at(Vector3(x + 14, 0.9, mar.praia_z(x + 14) + ya - 1.0))
+				"quem":
+					var g: GentePraia.Pessoa = null
+					for h in m.cenario.vivos.gente:
+						if h.papel == str(a.get("quem", "frescobol")): g = h
+					var o := g.no.position
+					cam.fov = 46; cam.position = o + Vector3(2.6, 1.5, 2.8); cam.look_at(o + Vector3(-0.5, 0.8, 0))
+				"olha":       # --de=x,r,h --para=x,r,h (r = metros da linha da praia, h = acima do chão)
+					var pt := func(k: String) -> Vector3:
+						var q3 := str(a[k]).split(",")
+						var o3 := m.cenario._chao(float(q3[0]), float(q3[1]))
+						return o3 + Vector3(0, float(q3[2]), 0)
+					cam.fov = float(a.get("fov", "60")); cam.position = pt.call("de"); cam.look_at(pt.call("para"))
 				"seca":
 					cam.fov = 55; cam.position = Vector3(-2.0, mar.chao(-2, zs + ya + 9.0) + 1.0, zs + ya + 9.0); cam.look_at(Vector3(3, mar.chao(3, zs + ya + 4), zs + ya + 4.0))
 				"alto":

@@ -73,6 +73,7 @@ func montar(p: Dictionary, c := {}, conta := Callable()) -> void:
 		var fl := Flora.new()
 		add_child(fl)
 		fl.montar(relevo, p, cenario.livres)
+		cenario.povoar(self, bool(c.get("festa", false)))
 	await _respira(conta, 0.76)
 	tempo = Tempo.new()
 	add_child(tempo)
@@ -262,6 +263,7 @@ func _process(delta: float) -> void:
 		_t_ceu = mar.t
 		ceu.set_shader_parameter("t", mar.t)
 	fundo_mat.set_shader_parameter("t_mar", mar.t)
+	viver(delta)
 	_anda_praia()
 
 
@@ -358,6 +360,13 @@ func _liga_praia() -> void:
 		_malha_fina()
 		areia._envia()
 		_anda_praia()
+
+
+## Gente, carro e bicho da praia.
+func viver(dt: float) -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cenario != null and cenario.vivos != null and cam != null:
+		cenario.vivos.passo(dt, cam.global_transform)
 
 
 ## A água corre com o relógio do mar e a areia fina acompanha quem olha.
