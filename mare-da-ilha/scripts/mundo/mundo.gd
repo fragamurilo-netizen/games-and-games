@@ -20,9 +20,7 @@ var cor_fundo := Vector3(0.05, 0.25, 0.3)
 var hora := 9.5
 var submerso := false
 var _expo := 1.0
-var _molha := PackedFloat32Array()
-var _molha_tex: ImageTexture
-var _mk := 0
+var _fina: MeshInstance3D            # areia em 3D em volta da câmera
 var _t_ceu := -9999.0
 var _dia := 0.0
 var dia := 1.0                     # 0 noite .. 1 sol alto
@@ -49,10 +47,17 @@ func montar(p: Dictionary, c := {}, conta := Callable()) -> void:
 	mar.add_child(spray)
 	spray.montar(mar)
 	await _respira(conta, 0.26)
-	_fundo()
 	areia = Areia.new()
 	add_child(areia)
+	if not mar.aberto:
+		areia.gerar_relevo(self)
+	if areia.relevo_tex != null:
+		mar.varrido = Varrido.new()
+		mar.add_child(mar.varrido)
+		mar.varrido.montar(mar, areia.relevo_tex)
+	_fundo()
 	areia.montar(self)
+	_liga_praia()
 	if not bool(c.get("so_mar", false)):
 		relevo = Relevo.new()
 		add_child(relevo)
@@ -210,14 +215,16 @@ func _fundo() -> void:
 	while x <= Mar.N * mar.dx * 0.5:
 		if x > -400.0 or mar.dx > 1.0:
 			xs.append(x)
-		x += 4.0
+		x += 2.5
 	xs.append(xs[xs.size() - 1] + 200.0); xs.append(xs[xs.size() - 1] + 700.0)
 	var rs := PackedFloat32Array()    # distância à linha d'água
 	var r := -420.0
 	while r < (420.0 if mar.aberto else 70.0):
 		rs.append(r)
-		r += (12.0 if r > 70.0 else 3.0) if mar.aberto or r < -14.0 or r > 26.0 else 1.0
+		r += (12.0 if r > 70.0 else 3.0) if mar.aberto or r < -14.0 or r > 26.0 else 0.75
 	var v := PackedVector3Array(); var idx := PackedInt32Array()
+	var miudo := mar.areia_relevo          # esta malha é grossa: fica só com a forma grande
+	mar.areia_relevo = PackedFloat32Array()
 	for zr in rs:
 		for xx in xs:
 			var z := mar.praia_z(xx) + zr
@@ -226,6 +233,7 @@ func _fundo() -> void:
 			if zr > -6.0 and not mar.aberto:
 				yy -= 9.0 * smoothstep(300.0, 380.0, absf(xx)) + 2.0 * smoothstep(48.0, 66.0, zr)
 			v.append(Vector3(xx, yy, z))
+	mar.areia_relevo = miudo
 	var nx := xs.size()
 	var nor := PackedVector3Array(); nor.resize(v.size())
 	for j in rs.size():
@@ -254,7 +262,7 @@ func _process(delta: float) -> void:
 		_t_ceu = mar.t
 		ceu.set_shader_parameter("t", mar.t)
 	fundo_mat.set_shader_parameter("t_mar", mar.t)
-	_marcar_molhado(delta)
+	_anda_praia()
 
 
 func _nevoa() -> float:
@@ -280,6 +288,8 @@ func submergir(sim: bool) -> void:
 func _molhar_tudo(q: float) -> void:
 	mar.mat.set_shader_parameter("chuva", q)
 	fundo_mat.set_shader_parameter("chuva", q)
+	if areia != null and areia.mat != null:
+		areia.mat.set_shader_parameter("chuva", q)
 	if relevo != null and relevo.mat != null:
 		relevo.mat.set_shader_parameter("chuva", q)
 	RenderingServer.global_shader_parameter_set("cv_wet", q)
@@ -294,24 +304,78 @@ func _molhar_tudo(q: float) -> void:
 			s.albedo_color = (o[1] as Color) * lerpf(1.0, 0.68, q) if k != "vidro" else o[1]
 
 
-## Cada coluna da praia lembra até onde a água subiu: úmida por minutos, com lâmina por segundos.
-func _marcar_molhado(dt: float) -> void:
-	const C := 128
-	if _molha.is_empty():
-		_molha.resize(C * 2)
-		for i in C:
-			var x := mar.x0 + (i + 0.5) * Mar.N * mar.dx / C
-			_molha[i * 2] = (4.5 + 1.5 * sin(x * 0.07) + mar.altura * 0.5) / 16.0
-			_molha[i * 2 + 1] = 0.06
-		_molha_tex = ImageTexture.create_from_image(Image.create_from_data(C, 1, false, Image.FORMAT_RGF, _molha.to_byte_array()))
-		fundo_mat.set_shader_parameter("molha_tex", _molha_tex)
-		fundo_mat.set_shader_parameter("pisada", Texturas.de("res://assets/texturas/pisada.png"))
-	if mar.aberto:
+const FINA_R := 42.0
+
+## Malha de 5 cm perto da câmera, abrindo até 42 m: pegada, monte e recorte são geometria de verdade.
+func _malha_fina() -> void:
+	var xs := PackedFloat32Array([0.0])
+	var p := 0.05
+	while xs[-1] < FINA_R:
+		if xs[-1] > 3.6:
+			p *= 1.075
+		xs.append(minf(xs[-1] + p, FINA_R))
+	var e := PackedFloat32Array()
+	for i in range(xs.size() - 1, 0, -1):
+		e.append(-xs[i])
+	e.append_array(xs)
+	var n := e.size()
+	var v := PackedVector3Array(); v.resize(n * n)
+	var idx := PackedInt32Array(); idx.resize((n - 1) * (n - 1) * 6)
+	var o := 0
+	for j in n:
+		for i in n:
+			v[j * n + i] = Vector3(e[i], 0, e[j])
+			if i < n - 1 and j < n - 1:
+				var q := j * n + i
+				idx[o] = q; idx[o + 1] = q + 1; idx[o + 2] = q + n
+				idx[o + 3] = q + 1; idx[o + 4] = q + n + 1; idx[o + 5] = q + n
+				o += 6
+	var ar := []; ar.resize(Mesh.ARRAY_MAX)
+	ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
+	m.custom_aabb = AABB(Vector3(-3000, -20, -3000), Vector3(6000, 40, 6000))
+	_fina = MeshInstance3D.new()
+	_fina.mesh = m
+	_fina.name = "areia_fina"
+	var mt := fundo_mat.duplicate() as ShaderMaterial
+	mt.set_shader_parameter("fino", 1.0)
+	_fina.material_override = mt
+	areia.mat = mt
+	add_child(_fina)
+
+
+func _liga_praia() -> void:
+	fundo_mat.set_shader_parameter("mar_aberto", 1.0 if mar.aberto else 0.0)
+	for m: ShaderMaterial in [mar.mat, fundo_mat]:
+		m.set_shader_parameter("linha_alta", mar.linha_alta)
+		m.set_shader_parameter("areia_num", Vector4(mar.areia_decl, mar.areia_topo, mar.prof_quebra, float(pico.get("plato", 0.5))))
+		if areia.relevo_tex != null:
+			m.set_shader_parameter("relevo_t", areia.relevo_tex)
+		if mar.varrido != null and mar.varrido.ligado:
+			m.set_shader_parameter("varrido_p", mar.varrido.tex_p)
+			m.set_shader_parameter("varrido_q", mar.varrido.tex_q)
+	if mar.varrido != null and mar.varrido.ligado:
+		_malha_fina()
+		areia._envia()
+		_anda_praia()
+
+
+## A água corre com o relógio do mar e a areia fina acompanha quem olha.
+func _anda_praia() -> void:
+	if mar.varrido == null or not mar.varrido.ligado:
 		return
-	for k in 32:
-		_mk = (_mk + 1) % C
-		var x := mar.x0 + (_mk + 0.5) * Mar.N * mar.dx / C
-		var f := (mar.frente_varrido(x) - mar.praia_z(x)) / 16.0
-		_molha[_mk * 2] = maxf(_molha[_mk * 2], f) - dt * 4.0 * 0.0008
-		_molha[_mk * 2 + 1] = maxf(_molha[_mk * 2 + 1], f) - dt * 4.0 * 0.022
-	_molha_tex.update(Image.create_from_data(C, 1, false, Image.FORMAT_RGF, _molha.to_byte_array()))
+	mar.varrido.passo()
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var c := cam.global_position if cam != null else mar.foco
+	var fr := -cam.global_basis.z if cam != null else Vector3.ZERO
+	var alvo := Vector2(c.x + fr.x * 2.0, c.z + fr.z * 2.0)
+	alvo = (alvo / 0.8).round() * 0.8
+	var perto := c.z > mar.praia_z(c.x) - FINA_R and c.y < 40.0
+	_fina.visible = perto
+	var fx := mar.varrido.faixa()
+	for m: ShaderMaterial in [mar.mat, fundo_mat, areia.mat]:
+		m.set_shader_parameter("varrido_faixa", fx)
+	for m: ShaderMaterial in [fundo_mat, areia.mat]:
+		m.set_shader_parameter("janela", Vector4(alvo.x, alvo.y, FINA_R, 1.0 if perto else 0.0))
+	areia.mat.set_shader_parameter("t_mar", mar.t)
+	areia.seguir(Vector3(c.x + fr.x * 3.0, 0, c.z + fr.z * 3.0))

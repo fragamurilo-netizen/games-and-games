@@ -8,6 +8,7 @@ var corpo: Corpo
 var prancha: Prancha3D
 var anima := Anima.new()
 var terra: HumanAnimator
+var pes := Pes.new()
 var ficha := {}
 var molhado := 0.0
 var suor := 0.0
@@ -355,21 +356,23 @@ func _terra(dt: float) -> void:
 		corpo.prender()
 		yaw_terra = atan2(s.frente.x, s.frente.z)
 		terra.snap_pose("em_pe")
+		pes.soltar()
 		_cp[0] = Vector3(1e6, 0, 0)
 	var v := Vector2(s.vel.x, s.vel.z).length()
 	if v > 0.15:
 		yaw_terra = lerp_angle(yaw_terra, atan2(s.vel.x, s.vel.z), 1.0 - exp(-dt * 8.0))
-	corpo.global_transform = Transform3D(Basis(Vector3.UP, yaw_terra), s.pos)
+	# o corpo passa por cima do relevo miúdo; quem segue cada monte é o pé
+	_y_terra = lerpf(_y_terra, s.pos.y, 1.0 - exp(-dt * 6.0)) if absf(_y_terra - s.pos.y) < 0.6 else s.pos.y
+	corpo.global_transform = Transform3D(Basis(Vector3.UP, yaw_terra), Vector3(s.pos.x, _y_terra, s.pos.z))
 	terra.speed = v
 	terra.set_pose("andar" if v > 0.12 else "em_pe")
 	if v > 2.6:
 		terra.set_pose("correr")
 	terra.update(dt)
+	_le_ossos()
+	pes.passo(dt, corpo, s.mar, v)
+	_le_ossos()
 	corpo.ventar(dt)
-	for i in Bones.MAIN:
-		var q := corpo.sk.get_bone_global_pose(i)
-		corpo._p[i] = q.origin
-		corpo._g[i] = q.basis.get_rotation_quaternion()
 	if s.na_mao:
 		_debaixo_do_braco()
 	elif s.longe:
@@ -377,6 +380,14 @@ func _terra(dt: float) -> void:
 	prancha.visible = true
 	cordinha.visible = false
 	leque.passo(dt, s, corpo.global_transform, 0.0)
+
+## Posição e giro de cada osso no espaço do corpo, para quem calcula por cima do clipe.
+func _le_ossos() -> void:
+	for i in Bones.MAIN:
+		var q := corpo.sk.get_bone_global_pose(i)
+		corpo._p[i] = q.origin
+		corpo._g[i] = q.basis.get_rotation_quaternion()
+
 
 const Bones = preload("res://scripts/actors/body/bones.gd")
 

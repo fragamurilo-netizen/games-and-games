@@ -3,6 +3,7 @@ render_mode cull_disabled, depth_draw_always, shadows_disabled, specular_schlick
 // O mar. Vértice: posição pelo perfil simulado. Fragmento: refração com absorção por cor,
 // luz atravessando o lábio, marola animada, espuma por idade e filme molhado na areia.
 #include "res://assets/shaders/mar.gdshaderinc"
+#include "res://assets/shaders/praia.gdshaderinc"
 uniform sampler2D marola : filter_linear, repeat_disable;
 uniform sampler2D espuma : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D espuma_n : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -33,7 +34,7 @@ varying vec2 v_mat2;      // idem medida pelas costas
 varying float v_mistura;  // 0 frente, 1 costas
 varying vec4 v_onda;      // p, coluna, H*A, camada
 varying vec4 v_esp;       // rolo, espuma velha, idade, dentro da onda
-varying float v_molha;    // limite do varrido (negativo = fora)
+varying float v_zona;     // 1 onde quem manda é a água simulada na areia
 varying float v_extra;
 varying vec3 v_rolo;      // arco a partir da crista (m), espuma à frente do pé, altura relativa
 
@@ -109,7 +110,8 @@ void vertex() {
 	} else if (tipo < 0.0) {
 		Fase f = fase(0, x);
 		float zf = min(ondas[0].x + WF * f.H * f.st, zs + 45.0);
-		P = vec3(x, 0.0, mix(zf, max(zs + 45.0, zf), par) + mar_aberto * 9000.0 * par * par * par * par);
+		if (mar_aberto > 0.5) { float pa = par * 0.5; P = vec3(x, 0.0, mix(zf, max(zs + 45.0, zf), pa) + 9000.0 * pa * pa * pa * pa); }
+		else P = vec3(x, 0.0, par <= 1.0 ? mix(min(zf, zs - 10.0), zs - 10.0, par) : zs - 10.0 + 36.0 * (par - 1.0));
 		v_mat = P.xz; v_mat2 = v_mat;
 	} else if (tipo < 199.0) {
 		int k = int(tipo - 100.0 + 0.5);
@@ -142,26 +144,18 @@ void vertex() {
 		if (quando > u * 1.4 && id > -0.5) idade = min(idade, max(id, 0.0) + (1.0 - smoothstep(0.35, 1.0, L.y / altura)) * 3.0);
 	}
 	v_esp.y = exp(-idade / 8.5); v_esp.z = idade;
-	// varrido na areia
-	v_molha = 1.0;
-	if (P.z > zs - 3.0 && mar_aberto < 0.5) {
-		float r = 0.0;
-		for (int k = 0; k < 4; k++) {
-			if (k >= n_ondas) break;
-			float ta = (ondas[k].x - (zs - 3.0)) / cb;
-			if (ta > 0.0) {
-				float eh = linha_de(k, x).y;
-				float u = 1.25 * sqrt(G * min(eh, 2.2) * 0.42) * (0.85 + 0.3 * cs.z);
-				r = max(r, u * ta - 0.5 * G * decl_areia * 0.62 * ta * ta);
-			}
-		}
-		r += (textureLod(ruido, vec2(x * 0.06, t_mar * 0.004), 0.0).b - 0.5) * 2.2 * step(0.01, r);
+	// água na areia: daqui para dentro a superfície é a da simulação (varrido.glsl)
+	v_zona = 0.0;
+	if (mar_aberto < 0.5) {
+		if (tipo >= -0.5) P.z = min(P.z, zs - 10.0);
 		float s = P.z - zs;
-		v_molha = r - s;
-		float areia = 3.2 * (1.0 - exp(-max(s, 0.0) * decl_areia / 3.2));
-		P.y = max(P.y, areia + 0.02 + 0.09 * smoothstep(0.0, 2.5, v_molha));
-		if (v_molha < -0.6) P.y = areia - 0.25;
-		N = normalize(mix(N, vec3(0.0, 1.0, -decl_areia), smoothstep(-3.0, 0.0, s)));
+		v_zona = smoothstep(-13.6, -10.3, s);
+		if (v_zona > 0.0) {
+			float eta = textureLod(varrido_p, uv_varrido(x, s), 0.0).y;
+			P.y = mix(P.y, eta + 0.004 + 0.0005 * distance(P.xz, centro.xz) * step(0.0, s), v_zona);
+			v_esp.xy *= 1.0 - v_zona; v_rolo.y *= 1.0 - v_zona;
+			N = normalize(mix(N, vec3(0.0, 1.0, 0.0), v_zona));
+		}
 	}
 	v_pos = P;
 	VERTEX = P;
@@ -194,7 +188,20 @@ void fragment() {
 	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 Ng = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float dist = length(VERTEX);
-	if (mar_aberto < 0.5 && v_molha < -0.02 && v_pos.y > -2.0 && v_pos.z > costa(v_pos.x).x - 2.5) discard;
+	vec4 vp = vec4(1.0, 0.0, 0.0, 0.0), vq = vec4(0.0);
+	if (v_zona > 0.0) {
+		float s = v_pos.z - costa(v_pos.x).x;
+		vec2 uvv = uv_varrido(v_pos.x, s);
+		vp = texture(varrido_p, uvv); vq = texture(varrido_q, uvv);
+		// a língua d'água termina recortada, não em degraus da malha
+		float rec = (texture(espuma, v_pos.xz / 1.7).r - 0.5) * 0.006 + (texture(ruido, v_pos.xz / 5.0).b - 0.5) * 0.008;
+		vp.x += rec * smoothstep(0.05, 0.0, vp.x) * smoothstep(0.0012, 0.004, vp.x);
+		if (s > -2.0 && vp.x < 0.0028) discard;
+		vec2 e = 0.25 * varrido_faixa.zw * mix(1.0, 3.0, smoothstep(10.0, 60.0, dist));
+		float k = mix(1.0, 3.0, smoothstep(10.0, 60.0, dist)) * 0.5;
+		vec2 gr = vec2(texture(varrido_p, uvv + vec2(e.x, 0.0)).y - texture(varrido_p, uvv - vec2(e.x, 0.0)).y, texture(varrido_p, uvv + vec2(0.0, e.y)).y - texture(varrido_p, uvv - vec2(0.0, e.y)).y) / k;
+		Ng = normalize(mix(Ng, normalize(vec3(-gr.x, 1.0, -gr.y)), v_zona));
+	}
 	float p = v_onda.x, col = v_onda.y;
 	bool na_onda = v_esp.w > 0.5;
 	// o avesso do lábio nunca se vê de fora: onde o relevo da espuma o empurra para cima da crista, some
@@ -214,6 +221,7 @@ void fragment() {
 	vec2 uve = vec2(m.x / 5.0, m.y / 22.0);
 	float e0 = texture(espuma, uve).a, e1 = texture(espuma, uve + vec2(0.006, 0.0)).a;
 	incl.x += ((e1 - e0) * 0.55 + (texture(espuma, uve * vec2(0.23, 0.5) + vec2(0.004, 0.0)).a - texture(espuma, uve * vec2(0.23, 0.5)).a) * 1.1) * parede * smoothstep(90.0, 10.0, dist);
+	incl *= mix(1.0, clamp(vp.x * 5.0, 0.10, 0.8), v_zona);     // lâmina fina não faz marola
 	if (chuva > 0.01) incl += aneis(v_pos.xz, t) * 0.55 * smoothstep(26.0, 6.0, dist);
 	// rente à água as ondinhas se escondem umas atrás das outras: a inclinação que se vê encolhe
 	// e o que some vira aspereza (senão o reflexo vira mancha recortada)
@@ -281,14 +289,28 @@ void fragment() {
 		float ras = t2.r * 0.55 + t3.r * 0.45;
 		ponta *= mix(1.0, smoothstep(0.26, 0.58, ras + 0.10 * smoothstep(0.4, 1.0, p)), smoothstep(60.0, 20.0, dist) * 0.9);
 	}
-	float beira = v_molha < 0.999 ? smoothstep(1.1, 0.05, v_molha) * smoothstep(0.35, 0.75, texture(espuma, v_pos.xz / 2.3).g + 0.25 * man) : 0.0;
-	float rasa = v_molha < 0.999 ? renda(v_pos.xz / 3.2, 0.42 * smoothstep(6.0, 1.0, v_molha)) * 0.8 : 0.0;
+	// espuma que a água carrega pela areia: o desenho anda com a corrente e se refaz em duas fases
+	float na_areia = 0.0;
+	if (v_zona > 0.0) {
+		const float RT_ = 0.55;
+		float f0 = fract(t * RT_), f1 = fract(t * RT_ + 0.5), w = abs(f0 * 2.0 - 1.0);
+		vec2 base = v_pos.xz + (texture(ruido, v_pos.xz / 9.0).rg - 0.5) * 1.2;
+		vec2 u0 = (base - vp.zw * (f0 - 0.5) / RT_) / 2.7, u1 = (base - vp.zw * (f1 - 0.5) / RT_) / 2.7 + 0.37;
+		float cz = clamp(pow(vq.r, 1.25) * (0.80 + (man2 - 0.5) * 1.1), 0.0, 0.96);
+		na_areia = mix(renda(u0, cz), renda(u1, cz), w);
+		float bolh = mix(texture(espuma, u0 * 4.3).r, texture(espuma, u1 * 4.3).r, w);
+		na_areia *= mix(1.0, smoothstep(0.34 - cz * 0.34, 0.66 - cz * 0.36, bolh), 0.85 * perto1);
+		na_areia = max(na_areia, renda(mix(u0, u1, step(0.5, w)) * 2.6, cz * 0.7) * 0.4 * perto1);
+		// colarinho branco na ponta da língua que ainda sobe
+		na_areia = max(na_areia, smoothstep(0.022, 0.004, vp.x) * smoothstep(0.10, 0.45, vq.r) * (0.55 + 0.45 * bolh));
+		na_areia *= v_zona;
+	}
 	// esteira da prancha
 	vec2 uvw = (v_pos.xz - rastro_area.xy) * rastro_area.w + 0.5;
 	float est = 0.0;
 	if (rastro_area.w < 0.9 && uvw.x > 0.0 && uvw.x < 1.0 && uvw.y > 0.0 && uvw.y < 1.0) est = texture(rastro, uvw).r;
 	est = renda(m / 1.9, clamp(est, 0.0, 0.95)) * step(0.02, est);
-	float F = max(max(max(fv, crista), rolo), max(ponta, max(beira, max(rasa, est))));
+	float F = max(max(max(fv, crista), rolo), max(ponta, max(na_areia, est)));
 	F = clamp(F, 0.0, 1.0);
 	// ---- refração e absorção
 	vec3 Rf = refract(-V, n, 1.0 / 1.333);
@@ -401,9 +423,10 @@ void fragment() {
 		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; EMISSION = c0; BACKLIGHT = vec3(0.0); AO = 1.0;
 	}
 	if (dbg > 0.5) { ALBEDO = vec3(0.0); SPECULAR = 0.0; BACKLIGHT = vec3(0.0); EMISSION = vec3(col / 224.0, p / 3.0, tubo) * 1.5; }
-	if (v_molha < 0.999) {
-		float fim = smoothstep(0.0, 0.10, v_molha);
+	if (v_zona > 0.0) {
+		float fim = mix(1.0, smoothstep(0.0028, 0.010, vp.x), step(-2.0, v_pos.z - costa(v_pos.x).x));
 		ALPHA = 1.0;
-		EMISSION = mix(textureLod(tela, SCREEN_UV, 0.0).rgb * 0.9, EMISSION, fim);
+		EMISSION = mix(textureLod(tela, SCREEN_UV, 0.0).rgb * 0.92, EMISSION, fim);
+		ALBEDO *= fim;
 	}
 }

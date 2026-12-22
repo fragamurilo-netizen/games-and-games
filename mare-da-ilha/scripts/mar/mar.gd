@@ -59,6 +59,11 @@ var _z_tab := PackedFloat32Array()   # z da crista por tempo relativo, passo 0,2
 var _z_t0 := 0.0
 var _livre: Array[int] = []
 var _sujo := true
+var varrido: Varrido = null    # água na areia (simulada na placa); null = conta balística
+var areia_decl := 0.085
+var areia_topo := 3.2
+var linha_alta := 6.0          # até onde a maior onda costuma subir (m acima da linha d'água)
+var areia_relevo := PackedFloat32Array()    # RG por célula: fofa, batida (Areia.gerar_relevo)
 var aberto := false           # recife no meio do mar: depois da onda vem lagoa, não areia
 
 
@@ -72,6 +77,9 @@ func montar(p: Dictionary, cond := {}) -> void:
 	lado = int(p.get("lado", 1))
 	aberto = bool((p.get("cenario", {}) as Dictionary).get("sem_praia", false))
 	z_pico = float(p.get("z_pico", -120.0))
+	areia_decl = float(p.get("areia_declive", 0.085))
+	areia_topo = float(p.get("areia_topo", 3.2))
+	linha_alta = float(p.get("linha_alta", clampf((0.34 + 0.16 * minf(altura, 4.0)) / areia_decl, 4.0, 13.0)))
 	t_co = float(p.get("tubo_dura", 2.4))
 	rng.seed = int(cond.get("semente", 11))
 	cb = 1.06 * sqrt(G * altura)
@@ -173,6 +181,29 @@ func praia_z(x: float) -> float:
 	return _am(costa_z, x)
 
 
+## Areia sem o relevo miúdo, igual a praia.gdshaderinc: rampa, recortes da ressaca e berma.
+func _areia(x: float, r: float) -> float:
+	var h := areia_topo * (1.0 - exp(-r * areia_decl / areia_topo))
+	h += 0.085 * (cos(x * 0.49) + 0.6 * cos(x * 0.213 + 1.3)) * smoothstep(0.0, 2.5, r) * smoothstep(linha_alta + 7.0, linha_alta, r)
+	return h + 0.13 * exp(-pow((r - linha_alta - 1.4) / 1.5, 2.0))
+
+
+func _areia_miuda(x: float, z: float, r: float) -> float:
+	if areia_relevo.is_empty() or r > 60.0:
+		return 0.0
+	var k := Areia.RT
+	var u := fposmod(x / Areia.TILE, 1.0) * k - 0.5
+	var v := fposmod(z / Areia.TILE, 1.0) * k - 0.5
+	var i := int(floorf(u)); var j := int(floorf(v))
+	var fu := u - i; var fv := v - j
+	var f := smoothstep(linha_alta - 0.4, linha_alta + 2.6, r)
+	var g := 0.35 * (1.0 - f) * smoothstep(0.0, 2.0, r)
+	var a := (posmod(j, k) * k + posmod(i, k)) * 2; var b := (posmod(j, k) * k + posmod(i + 1, k)) * 2
+	var c := (posmod(j + 1, k) * k + posmod(i, k)) * 2; var d := (posmod(j + 1, k) * k + posmod(i + 1, k)) * 2
+	var q := areia_relevo
+	return lerpf(lerpf(q[a], q[b], fu), lerpf(q[c], q[d], fu), fv) * f + lerpf(lerpf(q[a + 1], q[b + 1], fu), lerpf(q[c + 1], q[d + 1], fu), fv) * g
+
+
 ## Altura do chão (fundo do mar ou areia) em relação ao nível médio.
 func chao(x: float, z: float) -> float:
 	var zs := praia_z(x)
@@ -180,10 +211,7 @@ func chao(x: float, z: float) -> float:
 	if r >= 0.0 and aberto:
 		return -prof_quebra * lerpf(0.42, 2.6, smoothstep(0.0, 160.0, r))
 	if r >= 0.0:
-		var decl := float(pico.get("areia_declive", 0.085))
-		var h := r * decl
-		var topo := float(pico.get("areia_topo", 3.2))
-		h = topo * (1.0 - exp(-h / topo))
+		var h := _areia(x, r) + _areia_miuda(x, z, r)
 		if relevo != null and (r > 50.0 or absf(x) > 200.0):
 			return maxf(relevo.altura(x, z), 0.0)
 		return h
@@ -389,8 +417,12 @@ func _malha() -> void:
 	X.append_array(xs)
 	# linhas: (tipo/slot, parâmetro). y = slot; z = coluna do perfil, ou -1-g no vão depois da onda
 	var L: Array[Vector2] = []
-	for g in 30:
-		L.append(Vector2(-1.0, 1.0 - pow(g / 29.0, 0.8)))      # praia -> frente da onda 0 (1 = areia, 0 = onda)
+	# praia -> frente da onda 0. 2..1: a faixa onde a água corre na areia (36 m, passo de 36 cm);
+	# 1..0: dali até o pé da onda
+	for g in 101:
+		L.append(Vector2(-1.0, 2.0 - g / 100.0))
+	for g in range(1, 23):
+		L.append(Vector2(-1.0, 1.0 - pow(g / 22.0, 0.8)))
 	for s in MAXO:
 		var fino := s < SLOTS_FINOS
 		var c := 223.0
@@ -640,6 +672,11 @@ func _varrido(x: float, z: float) -> float:
 	if aberto:
 		return -1e9
 	var zs := praia_z(x)
+	if varrido != null and not varrido.resumo.is_empty():
+		if z < zs - 9.0:
+			return -1e9
+		var q := varrido.em(x, z - zs)
+		return chao(x, z) + q.x if q.x > 0.004 else -1e9
 	if z < zs - 1.0:
 		return -1e9
 	if z < frente_varrido(x):
