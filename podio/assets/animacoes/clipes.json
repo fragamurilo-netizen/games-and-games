@@ -1,0 +1,1013 @@
+{
+ "fps": 60,
+ "ossos": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  28,
+  29
+ ],
+ "clipes": {
+  "corrida": {
+   "inicio": 0,
+   "quadros": 44,
+   "duracao": 0.7333,
+   "laco": true,
+   "avanco": 2.683,
+   "pico": {
+    "mao_e": 0.017,
+    "mao_d": 0.367,
+    "pe_e": 0.567,
+    "pe_d": 0.183
+   },
+   "fonte": "CMU 09_01"
+  },
+  "corrida_leve": {
+   "inicio": 44,
+   "quadros": 49,
+   "duracao": 0.8167,
+   "laco": true,
+   "avanco": 2.3184,
+   "pico": {
+    "mao_e": 0.683,
+    "mao_d": 0.183,
+    "pe_e": 0.5,
+    "pe_d": 0.083
+   },
+   "fonte": "CMU 16_35"
+  },
+  "barreira": {
+   "inicio": 93,
+   "quadros": 69,
+   "duracao": 1.15,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.1,
+    "mao_d": 0.2,
+    "pe_e": 0.4,
+    "pe_d": 0.117
+   },
+   "fonte": "CMU 127_25"
+  },
+  "salto_corrida": {
+   "inicio": 162,
+   "quadros": 59,
+   "duracao": 0.9833,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.05,
+    "mao_d": 0.817,
+    "pe_e": 0.9,
+    "pe_d": 0.133
+   },
+   "fonte": "CMU 49_04"
+  },
+  "salto_parado": {
+   "inicio": 221,
+   "quadros": 116,
+   "duracao": 1.9333,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.55,
+    "mao_d": 0.583,
+    "pe_e": 0.733,
+    "pe_d": 0.75
+   },
+   "fonte": "CMU 16_03"
+  },
+  "salto_distancia_parado": {
+   "inicio": 337,
+   "quadros": 101,
+   "duracao": 1.6833,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.967,
+    "mao_d": 0.967,
+    "pe_e": 1.217,
+    "pe_d": 1.2
+   },
+   "fonte": "CMU 143_05"
+  },
+  "agachar_saltar": {
+   "inicio": 438,
+   "quadros": 229,
+   "duracao": 3.8167,
+   "laco": false,
+   "pico": {
+    "mao_e": 2.15,
+    "mao_d": 2.117,
+    "pe_e": 2.317,
+    "pe_d": 2.367
+   },
+   "fonte": "CMU 118_01"
+  },
+  "drible": {
+   "inicio": 667,
+   "quadros": 61,
+   "duracao": 1.0167,
+   "laco": true,
+   "avanco": 1.435,
+   "pico": {
+    "mao_e": 0.95,
+    "mao_d": 0.233,
+    "pe_e": 0.6,
+    "pe_d": 0.083
+   },
+   "fonte": "CMU 06_02"
+  },
+  "arremesso_basquete": {
+   "inicio": 728,
+   "quadros": 153,
+   "duracao": 2.55,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.85,
+    "mao_d": 1.017,
+    "pe_e": 1.25,
+    "pe_d": 0.95
+   },
+   "fonte": "CMU 124_05"
+  },
+  "lance_livre": {
+   "inicio": 881,
+   "quadros": 127,
+   "duracao": 2.1167,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.917,
+    "mao_d": 1.917,
+    "pe_e": 1.333,
+    "pe_d": 1.133
+   },
+   "fonte": "CMU 124_04"
+  },
+  "bandeja": {
+   "inicio": 1008,
+   "quadros": 148,
+   "duracao": 2.4667,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.117,
+    "mao_d": 1.117,
+    "pe_e": 0.767,
+    "pe_d": 1.017
+   },
+   "fonte": "CMU 124_06"
+  },
+  "arremesso_corrida": {
+   "inicio": 1156,
+   "quadros": 130,
+   "duracao": 2.1667,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.833,
+    "mao_d": 1.767,
+    "pe_e": 1.583,
+    "pe_d": 0.467
+   },
+   "fonte": "CMU 06_15"
+  },
+  "defesa": {
+   "inicio": 1286,
+   "quadros": 58,
+   "duracao": 0.9667,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.5,
+    "mao_d": 0.933,
+    "pe_e": 0.667,
+    "pe_d": 0.8
+   },
+   "fonte": "CMU 102_27"
+  },
+  "lancamento_beisebol": {
+   "inicio": 1344,
+   "quadros": 195,
+   "duracao": 3.25,
+   "laco": false,
+   "pico": {
+    "mao_e": 2.067,
+    "mao_d": 2.283,
+    "pe_e": 1.317,
+    "pe_d": 2.5
+   },
+   "fonte": "CMU 124_01"
+  },
+  "rebatida": {
+   "inicio": 1539,
+   "quadros": 161,
+   "duracao": 2.6833,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.867,
+    "mao_d": 0.85,
+    "pe_e": 0.533,
+    "pe_d": 0.75
+   },
+   "fonte": "CMU 124_07"
+  },
+  "lancamento_softbol": {
+   "inicio": 1700,
+   "quadros": 126,
+   "duracao": 2.1,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.4,
+    "mao_d": 1.033,
+    "pe_e": 1.983,
+    "pe_d": 1.467
+   },
+   "fonte": "CMU 124_13"
+  },
+  "passe_futebol_am": {
+   "inicio": 1826,
+   "quadros": 90,
+   "duracao": 1.5,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.033,
+    "mao_d": 0.883,
+    "pe_e": 0.9,
+    "pe_d": 0.033
+   },
+   "fonte": "CMU 143_22"
+  },
+  "arremesso_mao": {
+   "inicio": 1916,
+   "quadros": 105,
+   "duracao": 1.75,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.633,
+    "mao_d": 1.0,
+    "pe_e": 0.333,
+    "pe_d": 1.0
+   },
+   "fonte": "CMU 141_11"
+  },
+  "lancar_disco_mao": {
+   "inicio": 2021,
+   "quadros": 136,
+   "duracao": 2.2667,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.167,
+    "mao_d": 0.467,
+    "pe_e": 0.067,
+    "pe_d": 0.783
+   },
+   "fonte": "CMU 124_09"
+  },
+  "golfe": {
+   "inicio": 2157,
+   "quadros": 180,
+   "duracao": 3.0,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.95,
+    "mao_d": 1.95,
+    "pe_e": 1.767,
+    "pe_d": 2.017
+   },
+   "fonte": "CMU 64_01"
+  },
+  "chute": {
+   "inicio": 2337,
+   "quadros": 88,
+   "duracao": 1.4667,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.7,
+    "mao_d": 0.433,
+    "pe_e": 0.533,
+    "pe_d": 0.8
+   },
+   "fonte": "CMU 10_05"
+  },
+  "chute2": {
+   "inicio": 2425,
+   "quadros": 80,
+   "duracao": 1.3333,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.733,
+    "mao_d": 0.3,
+    "pe_e": 0.467,
+    "pe_d": 0.733
+   },
+   "fonte": "CMU 11_01"
+  },
+  "chute_parado": {
+   "inicio": 2505,
+   "quadros": 65,
+   "duracao": 1.0833,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.367,
+    "mao_d": 0.333,
+    "pe_e": 0.1,
+    "pe_d": 0.383
+   },
+   "fonte": "CMU 74_05"
+  },
+  "guarda": {
+   "inicio": 2570,
+   "quadros": 24,
+   "duracao": 0.4,
+   "laco": true,
+   "avanco": 0.0416,
+   "pico": {
+    "mao_e": 0.3,
+    "mao_d": 0.017,
+    "pe_e": 0.35,
+    "pe_d": 0.05
+   },
+   "fonte": "CMU 14_01"
+  },
+  "direto_d": {
+   "inicio": 2594,
+   "quadros": 51,
+   "duracao": 0.85,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.017,
+    "mao_d": 0.4,
+    "pe_e": 0.467,
+    "pe_d": 0.367
+   },
+   "fonte": "CMU 143_23"
+  },
+  "jab_e": {
+   "inicio": 2645,
+   "quadros": 51,
+   "duracao": 0.85,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.383,
+    "mao_d": 0.333,
+    "pe_e": 0.317,
+    "pe_d": 0.367
+   },
+   "fonte": "CMU 143_23"
+  },
+  "gancho_e": {
+   "inicio": 2696,
+   "quadros": 52,
+   "duracao": 0.8667,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.417,
+    "mao_d": 0.383,
+    "pe_e": 0.383,
+    "pe_d": 0.2
+   },
+   "fonte": "CMU 143_23"
+  },
+  "cruzado_d": {
+   "inicio": 2748,
+   "quadros": 51,
+   "duracao": 0.85,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.367,
+    "mao_d": 0.383,
+    "pe_e": 0.267,
+    "pe_d": 0.35
+   },
+   "fonte": "CMU 143_23"
+  },
+  "uper_e": {
+   "inicio": 2799,
+   "quadros": 54,
+   "duracao": 0.9,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.4,
+    "mao_d": 0.367,
+    "pe_e": 0.383,
+    "pe_d": 0.2
+   },
+   "fonte": "CMU 143_23"
+  },
+  "chute_alto_d": {
+   "inicio": 2853,
+   "quadros": 126,
+   "duracao": 2.1,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.95,
+    "mao_d": 0.65,
+    "pe_e": 1.017,
+    "pe_d": 1.033
+   },
+   "fonte": "CMU 135_07"
+  },
+  "chute_alto_e": {
+   "inicio": 2979,
+   "quadros": 126,
+   "duracao": 2.1,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.683,
+    "mao_d": 0.983,
+    "pe_e": 1.033,
+    "pe_d": 1.033
+   },
+   "fonte": "CMU 135_07"
+  },
+  "chute_frontal_d": {
+   "inicio": 3105,
+   "quadros": 96,
+   "duracao": 1.6,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.567,
+    "mao_d": 1.017,
+    "pe_e": 1.183,
+    "pe_d": 0.65
+   },
+   "fonte": "CMU 135_04"
+  },
+  "chute_frontal_e": {
+   "inicio": 3201,
+   "quadros": 96,
+   "duracao": 1.6,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.717,
+    "mao_d": 1.133,
+    "pe_e": 0.633,
+    "pe_d": 1.2
+   },
+   "fonte": "CMU 135_04"
+  },
+  "chute_giro": {
+   "inicio": 3297,
+   "quadros": 85,
+   "duracao": 1.4167,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.167,
+    "mao_d": 0.667,
+    "pe_e": 0.467,
+    "pe_d": 0.383
+   },
+   "fonte": "CMU 88_06"
+  },
+  "chute_f": {
+   "inicio": 3382,
+   "quadros": 291,
+   "duracao": 4.85,
+   "laco": false,
+   "pico": {
+    "mao_e": 4.617,
+    "mao_d": 4.583,
+    "pe_e": 0.983,
+    "pe_d": 3.7
+   },
+   "fonte": "CMU 144_05"
+  },
+  "mortal_tras": {
+   "inicio": 3673,
+   "quadros": 61,
+   "duracao": 1.0167,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.217,
+    "mao_d": 0.233,
+    "pe_e": 0.517,
+    "pe_d": 0.5
+   },
+   "fonte": "CMU 88_01"
+  },
+  "mortal_tras2": {
+   "inicio": 3734,
+   "quadros": 58,
+   "duracao": 0.9667,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.333,
+    "mao_d": 0.333,
+    "pe_e": 0.5,
+    "pe_d": 0.617
+   },
+   "fonte": "CMU 87_03"
+  },
+  "rodante_mortal": {
+   "inicio": 3792,
+   "quadros": 65,
+   "duracao": 1.0833,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.467,
+    "mao_d": 0.45,
+    "pe_e": 0.6,
+    "pe_d": 0.267
+   },
+   "fonte": "CMU 88_05"
+  },
+  "reversao_frente": {
+   "inicio": 3857,
+   "quadros": 150,
+   "duracao": 2.5,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.567,
+    "mao_d": 1.567,
+    "pe_e": 1.25,
+    "pe_d": 1.267
+   },
+   "fonte": "CMU 90_14"
+  },
+  "mortal_lado": {
+   "inicio": 4007,
+   "quadros": 72,
+   "duracao": 1.2,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.75,
+    "mao_d": 0.433,
+    "pe_e": 0.667,
+    "pe_d": 0.417
+   },
+   "fonte": "CMU 90_08"
+  },
+  "estrela": {
+   "inicio": 4079,
+   "quadros": 143,
+   "duracao": 2.3833,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.35,
+    "mao_d": 1.483,
+    "pe_e": 0.65,
+    "pe_d": 1.317
+   },
+   "fonte": "CMU 49_06"
+  },
+  "reversao": {
+   "inicio": 4222,
+   "quadros": 60,
+   "duracao": 1.0,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.4,
+    "mao_d": 0.017,
+    "pe_e": 0.217,
+    "pe_d": 0.117
+   },
+   "fonte": "CMU 90_11"
+  },
+  "parada_mao": {
+   "inicio": 4282,
+   "quadros": 291,
+   "duracao": 4.85,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.767,
+    "mao_d": 2.0,
+    "pe_e": 0.4,
+    "pe_d": 0.417
+   },
+   "fonte": "CMU 88_02"
+  },
+  "salto_giro": {
+   "inicio": 4573,
+   "quadros": 136,
+   "duracao": 2.2667,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.45,
+    "mao_d": 0.483,
+    "pe_e": 0.767,
+    "pe_d": 1.05
+   },
+   "fonte": "CMU 85_02"
+  },
+  "grand_jete": {
+   "inicio": 4709,
+   "quadros": 51,
+   "duracao": 0.85,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.05,
+    "mao_d": 0.817,
+    "pe_e": 0.817,
+    "pe_d": 0.133
+   },
+   "fonte": "CMU 49_04"
+  },
+  "arabesque": {
+   "inicio": 4760,
+   "quadros": 200,
+   "duracao": 3.3333,
+   "laco": false,
+   "pico": {
+    "mao_e": 2.533,
+    "mao_d": 2.5,
+    "pe_e": 0.367,
+    "pe_d": 2.183
+   },
+   "fonte": "CMU 49_10"
+  },
+  "pirueta": {
+   "inicio": 4960,
+   "quadros": 123,
+   "duracao": 2.05,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.733,
+    "mao_d": 0.317,
+    "pe_e": 1.767,
+    "pe_d": 1.1
+   },
+   "fonte": "CMU 05_06"
+  },
+  "equilibrio": {
+   "inicio": 5083,
+   "quadros": 280,
+   "duracao": 4.6667,
+   "laco": false,
+   "pico": {
+    "mao_e": 2.033,
+    "mao_d": 2.8,
+    "pe_e": 2.717,
+    "pe_d": 2.75
+   },
+   "fonte": "CMU 49_18"
+  },
+  "ginga": {
+   "inicio": 5363,
+   "quadros": 166,
+   "duracao": 2.7667,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.617,
+    "mao_d": 1.083,
+    "pe_e": 1.283,
+    "pe_d": 1.3
+   },
+   "fonte": "CMU 88_04"
+  },
+  "balanco_barra": {
+   "inicio": 5529,
+   "quadros": 162,
+   "duracao": 2.7,
+   "laco": false,
+   "pico": {
+    "mao_e": 2.317,
+    "mao_d": 1.167,
+    "pe_e": 0.65,
+    "pe_d": 0.017
+   },
+   "fonte": "CMU 43_02"
+  },
+  "skate_remar": {
+   "inicio": 5691,
+   "quadros": 132,
+   "duracao": 2.2,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.833,
+    "mao_d": 0.967,
+    "pe_e": 1.117,
+    "pe_d": 1.417
+   },
+   "fonte": "CMU 134_02"
+  },
+  "skate_base": {
+   "inicio": 5823,
+   "quadros": 121,
+   "duracao": 2.0167,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.133,
+    "mao_d": 0.45,
+    "pe_e": 0.017,
+    "pe_d": 0.017
+   },
+   "fonte": "CMU 134_03"
+  },
+  "skate_agachar_saltar": {
+   "inicio": 5944,
+   "quadros": 87,
+   "duracao": 1.45,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.1,
+    "mao_d": 1.033,
+    "pe_e": 1.25,
+    "pe_d": 1.233
+   },
+   "fonte": "CMU 134_05"
+  },
+  "skate_curva": {
+   "inicio": 6031,
+   "quadros": 91,
+   "duracao": 1.5167,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.5,
+    "mao_d": 0.017,
+    "pe_e": 0.117,
+    "pe_d": 0.083
+   },
+   "fonte": "CMU 134_15"
+  },
+  "arco": {
+   "inicio": 6122,
+   "quadros": 182,
+   "duracao": 3.0333,
+   "laco": false,
+   "pico": {
+    "mao_e": 2.75,
+    "mao_d": 0.017,
+    "pe_e": 2.85,
+    "pe_d": 2.717
+   },
+   "fonte": "CMU 79_86"
+  },
+  "pistola": {
+   "inicio": 6304,
+   "quadros": 132,
+   "duracao": 2.2,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.733,
+    "mao_d": 1.983,
+    "pe_e": 0.45,
+    "pe_d": 0.967
+   },
+   "fonte": "CMU 79_96"
+  },
+  "rolamento": {
+   "inicio": 6436,
+   "quadros": 128,
+   "duracao": 2.1333,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.817,
+    "mao_d": 1.033,
+    "pe_e": 0.783,
+    "pe_d": 0.317
+   },
+   "fonte": "CMU 127_23"
+  },
+  "escada": {
+   "inicio": 6564,
+   "quadros": 261,
+   "duracao": 4.35,
+   "laco": false,
+   "pico": {
+    "mao_e": 2.717,
+    "mao_d": 1.6,
+    "pe_e": 2.483,
+    "pe_d": 0.95
+   },
+   "fonte": "CMU 13_33"
+  },
+  "comemorar_pulo": {
+   "inicio": 6825,
+   "quadros": 120,
+   "duracao": 2.0,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.25,
+    "mao_d": 1.233,
+    "pe_e": 1.85,
+    "pe_d": 1.4
+   },
+   "fonte": "CMU 13_39"
+  },
+  "polichinelo": {
+   "inicio": 6945,
+   "quadros": 200,
+   "duracao": 3.3333,
+   "laco": false,
+   "pico": {
+    "mao_e": 2.8,
+    "mao_d": 2.8,
+    "pe_e": 2.467,
+    "pe_d": 2.467
+   },
+   "fonte": "CMU 14_06"
+  },
+  "parado": {
+   "inicio": 7145,
+   "quadros": 150,
+   "duracao": 2.5,
+   "laco": true,
+   "avanco": -0.0001,
+   "fonte": "UAL Idle_Loop",
+   "passada": 0.0
+  },
+  "falando": {
+   "inicio": 7295,
+   "quadros": 175,
+   "duracao": 2.9167,
+   "laco": true,
+   "avanco": -0.0,
+   "fonte": "UAL Idle_Talking_Loop",
+   "passada": 0.0
+  },
+  "andar": {
+   "inicio": 7470,
+   "quadros": 80,
+   "duracao": 1.3333,
+   "laco": true,
+   "avanco": 0.0,
+   "fonte": "UAL Walk_Loop",
+   "passada": 1.4789
+  },
+  "trote": {
+   "inicio": 7550,
+   "quadros": 55,
+   "duracao": 0.9167,
+   "laco": true,
+   "avanco": -0.0,
+   "fonte": "UAL Jog_Fwd_Loop",
+   "passada": 2.5881
+  },
+  "sprint": {
+   "inicio": 7605,
+   "quadros": 40,
+   "duracao": 0.6667,
+   "laco": true,
+   "avanco": 0.0,
+   "fonte": "UAL Sprint_Loop",
+   "passada": 2.3886
+  },
+  "pulo_ini": {
+   "inicio": 7645,
+   "quadros": 81,
+   "duracao": 1.35,
+   "laco": false,
+   "fonte": "UAL Jump_Start"
+  },
+  "pulo_ar": {
+   "inicio": 7726,
+   "quadros": 150,
+   "duracao": 2.5,
+   "laco": true,
+   "avanco": 0.0,
+   "fonte": "UAL Jump_Loop",
+   "passada": 0.0135
+  },
+  "pulo_fim": {
+   "inicio": 7876,
+   "quadros": 76,
+   "duracao": 1.2667,
+   "laco": false,
+   "fonte": "UAL Jump_Land"
+  },
+  "jab": {
+   "inicio": 7952,
+   "quadros": 51,
+   "duracao": 0.85,
+   "laco": false,
+   "fonte": "UAL Punch_Jab"
+  },
+  "cruzado": {
+   "inicio": 8003,
+   "quadros": 61,
+   "duracao": 1.0167,
+   "laco": false,
+   "fonte": "UAL Punch_Cross"
+  },
+  "golpe_corpo": {
+   "inicio": 8064,
+   "quadros": 21,
+   "duracao": 0.35,
+   "laco": false,
+   "fonte": "UAL Hit_Chest"
+  },
+  "golpe_rosto": {
+   "inicio": 8085,
+   "quadros": 26,
+   "duracao": 0.4333,
+   "laco": false,
+   "fonte": "UAL Hit_Head"
+  },
+  "queda": {
+   "inicio": 8111,
+   "quadros": 143,
+   "duracao": 2.3833,
+   "laco": false,
+   "fonte": "UAL Death01"
+  },
+  "rolar": {
+   "inicio": 8254,
+   "quadros": 89,
+   "duracao": 1.4833,
+   "laco": false,
+   "fonte": "UAL Roll"
+  },
+  "mira": {
+   "inicio": 8343,
+   "quadros": 11,
+   "duracao": 0.1833,
+   "laco": false,
+   "fonte": "UAL Pistol_Aim_Neutral"
+  },
+  "tiro": {
+   "inicio": 8354,
+   "quadros": 39,
+   "duracao": 0.65,
+   "laco": false,
+   "fonte": "UAL Pistol_Shoot"
+  },
+  "espada_parado": {
+   "inicio": 8393,
+   "quadros": 100,
+   "duracao": 1.6667,
+   "laco": true,
+   "avanco": 0.0,
+   "fonte": "UAL Sword_Idle",
+   "passada": 0.0
+  },
+  "espada_ataque": {
+   "inicio": 8493,
+   "quadros": 91,
+   "duracao": 1.5167,
+   "laco": false,
+   "fonte": "UAL Sword_Attack"
+  },
+  "nado_livre_base": {
+   "inicio": 8584,
+   "quadros": 80,
+   "duracao": 1.3333,
+   "laco": true,
+   "avanco": 0.0,
+   "fonte": "UAL Swim_Fwd_Loop",
+   "passada": 0.9287
+  },
+  "nado_parado": {
+   "inicio": 8664,
+   "quadros": 200,
+   "duracao": 3.3333,
+   "laco": true,
+   "avanco": 0.0,
+   "fonte": "UAL Swim_Idle_Loop",
+   "passada": 1.0994
+  },
+  "agachado": {
+   "inicio": 8864,
+   "quadros": 175,
+   "duracao": 2.9167,
+   "laco": true,
+   "avanco": -0.0,
+   "fonte": "UAL Crouch_Idle_Loop",
+   "passada": 0.0004
+  },
+  "sentado": {
+   "inicio": 9039,
+   "quadros": 100,
+   "duracao": 1.6667,
+   "laco": true,
+   "avanco": 0.0,
+   "fonte": "UAL Sitting_Idle_Loop",
+   "passada": 0.0
+  },
+  "danca": {
+   "inicio": 9139,
+   "quadros": 60,
+   "duracao": 1.0,
+   "laco": true,
+   "avanco": 0.0,
+   "fonte": "UAL Dance_Loop",
+   "passada": 0.0026
+  },
+  "empurrar": {
+   "inicio": 9199,
+   "quadros": 160,
+   "duracao": 2.6667,
+   "laco": true,
+   "avanco": 0.0,
+   "fonte": "UAL Push_Loop",
+   "passada": 1.4001
+  },
+  "pegar": {
+   "inicio": 9359,
+   "quadros": 51,
+   "duracao": 0.85,
+   "laco": false,
+   "fonte": "UAL PickUp_Table"
+  }
+ }
+}

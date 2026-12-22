@@ -1,0 +1,173 @@
+#[compute]
+#version 450
+// Física do tecido na placa de vídeo. Cada vértice solto da roupa é uma partícula presa aos vizinhos.
+// O corpo animado dá o alvo; a partícula só pode se afastar dele até maxd e não pode entrar na pele.
+// passo 0: pele e integração; 1 e 2: ajuste dos fios (A para B, B para A); 3: normais e saída.
+layout(local_size_x = 64) in;
+
+layout(set = 0, binding = 0, std430) readonly buffer Rest { vec4 rest[]; };   // 2 por vértice: pos+maxd, normal+folga até a pele
+layout(set = 0, binding = 1, std430) readonly buffer Skin { uvec2 skin[]; };  // ossos e pesos em bytes
+layout(set = 0, binding = 2, std430) readonly buffer Adj { uint adj[]; };     // 8 triângulos por vértice: pares (b, c)
+layout(set = 0, binding = 3, std430) buffer PosA { vec4 pa[]; };
+layout(set = 0, binding = 4, std430) buffer PosB { vec4 pb[]; };
+layout(set = 0, binding = 5, std430) buffer Prev { vec4 prev[]; };
+layout(set = 0, binding = 6, std430) buffer Target { vec4 tg[]; };            // 2 por vértice: alvo, normal
+layout(set = 0, binding = 7, rgba32f) uniform writeonly image2D img;
+layout(set = 1, binding = 0, std430) readonly buffer Bones { vec4 bones[]; };
+
+layout(push_constant, std430) uniform Pc {
+	uint n;
+	uint boff;
+	uint step;
+	uint fresh;
+	vec3 wind;
+	float dt;
+	float ratio;
+	float time;
+	float rows;
+	float grav;
+} pc;
+
+const uint NONE = 0xffffffffu;
+const uint CAPS = 60u;
+
+vec3 xf(uint b, vec3 p, float w) {
+	uint o = pc.boff + b * 3u;
+	vec4 q = vec4(p, w);
+	return vec3(dot(bones[o], q), dot(bones[o + 1u], q), dot(bones[o + 2u], q));
+}
+
+vec3 get(uint i, bool a) { return a ? pa[i].xyz : pb[i].xyz; }
+
+float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float noise(vec3 p) {
+	vec3 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+		mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+
+void capsule(inout vec3 x, vec4 a, vec4 b, float k) {
+	vec3 d = b.xyz - a.xyz;
+	float u = clamp(dot(x - a.xyz, d) / max(dot(d, d), 1e-6), 0.0, 1.0);
+	vec3 v = x - (a.xyz + d * u);
+	float r = mix(a.w, b.w, u) * k;
+	float l = length(v);
+	if (l < r) {
+		x += v * ((r - l) / max(l, 1e-4));
+	}
+}
+
+void main() {
+	uint i = gl_GlobalInvocationID.x;
+	if (i >= pc.n) {
+		return;
+	}
+	vec4 r0 = rest[i * 2u];
+	vec4 r1 = rest[i * 2u + 1u];
+	float maxd = r0.w;
+	if (pc.step == 0u) {
+		vec4 w = unpackUnorm4x8(skin[i].y);
+		uvec4 b = uvec4(skin[i].x & 255u, (skin[i].x >> 8) & 255u, (skin[i].x >> 16) & 255u, skin[i].x >> 24);
+		vec3 s = vec3(0.0), m = vec3(0.0);
+		for (int k = 0; k < 4; k++) {
+			if (w[k] > 0.0) {
+				s += xf(b[k], r0.xyz, 1.0) * w[k];
+				m += xf(b[k], r1.xyz, 0.0) * w[k];
+			}
+		}
+		s /= max(dot(w, vec4(1.0)), 1e-4);
+		m = normalize(m);
+		vec3 old = tg[i * 2u].xyz;
+		tg[i * 2u] = vec4(s, 1.0);
+		tg[i * 2u + 1u] = vec4(m, 0.0);
+		if (pc.fresh == 1u) {
+			pa[i] = vec4(s, 1.0);
+			prev[i] = vec4(s, 1.0);
+			return;
+		}
+		if (maxd < 0.0005) {
+			prev[i] = pa[i];
+			pa[i] = vec4(s, 1.0);
+			return;
+		}
+		vec3 x = pa[i].xyz;
+		vec3 v = (x - prev[i].xyz) * pc.ratio;
+		vec3 vs = s - old;                          // andar do corpo neste passo
+		v = mix(v, vs, 0.06);                       // atrito com o corpo
+		vec3 vel = v / max(pc.dt, 1e-4);
+		// ar: vento, corrida e pequenas rajadas
+		float g = noise(x * 7.0 + vec3(0.0, pc.time * 3.0, pc.time * 5.0)) - 0.5;
+		vec3 rel = pc.wind - vel;
+		float rl = length(rel);
+		vec3 nn = m;
+		float vn = dot(rel, nn);
+		vec3 acc = vec3(0.0, -pc.grav, 0.0) + nn * (0.42 * vn * abs(vn)) + nn * g * rl * rl * 0.55 + rel * 0.35;
+		float al = length(acc);
+		acc *= min(1.0, 140.0 / max(al, 1e-3));
+		x += v + acc * pc.dt * pc.dt;
+		x = mix(x, s, 0.035);                       // o corte da roupa puxa de volta
+		prev[i] = pa[i];
+		pa[i] = vec4(x, 1.0);
+		return;
+	}
+	if (pc.step == 3u) {
+		vec3 x = pa[i].xyz;
+		vec3 n = vec3(0.0);
+		for (uint t = 0u; t < 8u; t++) {
+			uint a = adj[i * 16u + t * 2u];
+			if (a == NONE) { break; }
+			n += cross(pa[adj[i * 16u + t * 2u + 1u]].xyz - x, pa[a].xyz - x);
+		}
+		n = normalize(n + tg[i * 2u + 1u].xyz * 1e-6);
+		n = maxd < 0.0005 ? tg[i * 2u + 1u].xyz : n;
+		ivec2 c = ivec2(int(i % 128u), int(i / 128u));
+		imageStore(img, c, vec4(xf(19u, x, 1.0), 1.0));
+		imageStore(img, c + ivec2(0, int(pc.rows)), vec4(normalize(xf(19u, n, 0.0)), 0.0));
+		return;
+	}
+	bool a2b = pc.step == 1u;
+	vec3 x = get(i, a2b);
+	vec3 s = tg[i * 2u].xyz;
+	if (maxd >= 0.0005) {
+		vec3 corr = vec3(0.0), avg = vec3(0.0), avt = vec3(0.0);
+		float w = 0.0;
+		for (uint t = 0u; t < 16u; t++) {
+			uint j = adj[i * 16u + t];
+			if (j == NONE) { break; }
+			vec3 d = get(j, a2b) - x;
+			float l = length(d);
+			float L = distance(rest[j * 2u].xyz, r0.xyz) * 1.01;
+			float e = l - L;
+			corr += d / max(l, 1e-5) * e * (e > 0.0 ? 1.0 : 0.35);
+			avg += d;
+			avt += tg[j * 2u].xyz - s;
+			w += 1.0;
+		}
+		w = max(w, 1.0);
+		x += corr / w * 0.85 + (avg - avt) / w * 0.10;
+		vec3 o = x - s;
+		float ol = length(o);
+		if (ol > maxd) {
+			x = s + o * (maxd / ol);
+		}
+		vec3 m = tg[i * 2u + 1u].xyz;
+		if (r1.w < 1.0) {
+			float sd = dot(x - s, m) + r1.w;
+			if (sd < 0.0) {
+				x -= m * sd;
+			}
+		} else {
+			uint c = pc.boff + CAPS;
+			float k = mix(0.72, 1.0, smoothstep(1.0, 5.0, r1.w));   // entra aos poucos abaixo do quadril
+			capsule(x, bones[c], bones[c + 1u], k);
+			capsule(x, bones[c + 2u], bones[c + 3u], k);
+			capsule(x, bones[c], bones[c + 2u], k * 0.9);
+		}
+	}
+	if (a2b) {
+		pb[i] = vec4(x, 1.0);
+	} else {
+		pa[i] = vec4(x, 1.0);
+	}
+}
