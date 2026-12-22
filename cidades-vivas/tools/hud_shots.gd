@@ -50,6 +50,16 @@ func _menus(hud: Hud, phone: Phone) -> void:
 	await _shot("01b_pausa")
 	if not get_tree().paused or not hud._resume.has_focus():
 		_fail("pausa sem foco em Continuar")
+	hud._switch_section(3)
+	await _shot("01b2_pausa_mensagens")
+	if hud._log_box.get_child_count() == 0:
+		_fail("aba Mensagens vazia")
+	hud._switch_section(0)
+	hud._show_settings()
+	for i in [3, 4]:
+		hud._preferences._select_tab(i)
+		await _shot("01b3_opcoes_aba%d" % i)
+	hud._preferences.close()
 	hud._phone_from_pause()
 	await _shot("01c_celular")
 	if not phone.visible or not get_tree().paused or hud.pause.visible:
@@ -107,6 +117,15 @@ func _run() -> void:
 	title._activate()
 	await _frames(5)
 	await _shot("00b_opcoes")
+	title.options_panel.close()
+	var picker := StartPicker.new()
+	title.add_child(picker)
+	await _frames(3)
+	picker._pick_place(2)
+	picker._pick_hour(2)
+	await _shot("00c_onde_comecar")
+	if picker.choice() != {"inicio": "rodoviaria", "hora_inicio": 20.0}:
+		_fail("escolha de início errada: %s" % picker.choice())
 	title.queue_free()
 	await _frames(2)
 	# partida
@@ -136,6 +155,23 @@ func _run() -> void:
 	if hud.route.size() < 2 or hud.route_len <= 0.0:
 		_fail("rota do GPS vazia")
 	print("rota: %d pontos, %.0f m" % [hud.route.size(), hud.route_len])
+	# arma na mão: cartão com ícone e munição
+	pl.give_weapon("pistola")
+	pl.select_weapon("pst_tapajos_t9")
+	hud.toast("Polícia chegando!", "crime")
+	await _frames(16)
+	hud.show_saved()
+	await _frames(4)
+	await _shot("01a_arma_e_salvo")
+	# tela de volta depois de apagar
+	var picked := {}
+	hud.show_down("morto", g.down_options("morto"), func(o: Dictionary) -> void: picked = o)
+	await _frames(4)
+	await _shot("01a2_voce_apagou")
+	hud.down_screen._choose(0)
+	await _frames(2)
+	if picked.is_empty() or get_tree().paused:
+		_fail("tela de volta não devolveu a escolha")
 	g.crime.wanted = 0
 	await _menus(hud, g.phone)
 	# roda de armas

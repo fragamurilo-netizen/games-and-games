@@ -244,6 +244,7 @@ func _build() -> void:
 			start.y = (hit["position"] as Vector3).y
 	player.global_position = start + Vector3(0, 0.2, 0)
 	camera.set_target(player)
+	_start_extras()
 	await _stage("jogador", "cavalos")
 	horses = HorseHerds.new()
 	world.add_child(horses)
@@ -369,6 +370,13 @@ func _build() -> void:
 func _start_point() -> Vector3:
 	## "mundo.inicio" no config: "mapa" começa numa praça do mapa gerado de Porto Aurora, perto da
 	## fatia feita à mão; "fatia" começa no ponto de sempre.
+	var pick := String((get_meta("opcoes_inicio", {}) as Dictionary).get("inicio", ""))
+	if pick == "casa":
+		return city.spawn
+	if costa != null and pick in ["rodoviaria", "praia"]:
+		var q := _start_place(pick)
+		if q.is_finite():
+			return q
 	if costa == null or String(DB.cfg("mundo.inicio", "fatia")) != "mapa":
 		return city.spawn
 	var best := Vector3.INF
@@ -842,6 +850,7 @@ func place_name(p: Vector3) -> String:
 func _civic_down(kind: String) -> Dictionary:
 	## Fora da fatia feita à mão: preso vai para a delegacia (ou batalhão) mais perto, quem apagou
 	## acorda no hospital ou UPA mais perto. Público não cobra; particular cobra a conta.
+	## Só calcula: quem cobra e leva é _finish_down, depois da escolha na tela de volta.
 	if costa == null or interiors == null or interiors.civic == null:
 		return {}
 	var p := player.global_position
@@ -852,21 +861,54 @@ func _civic_down(kind: String) -> Dictionary:
 	if e.is_empty():
 		return {}
 	var porta: Vector3 = e["porta"]
-	costa.preload_around(porta, 1)
-	porta.y = costa.ground_height(porta.x, porta.z) + 0.5
-	var msg := ""
+	var nome := String(e["nome"])
+	var o := {"where": porta, "civic": true, "nome": nome, "icone": "delegacia" if preso else "hospital"}
 	if preso:
-		var cost := int(Game.money * 0.2)
-		Game.add_money(-cost)
-		player.ammo = mini(player.ammo, 12)
-		msg = "PRESO · levado para %s, fiança de R$ %d. Solto na manhã seguinte." % [String(e["nome"]), cost]
+		o["id"] = "delegacia"
+		o["cost"] = int(Game.money * 0.2)
+		o["msg"] = "PRESO · levado para %s, fiança de R$ %d. Solto na manhã seguinte." % [nome, o["cost"]]
+		o["texto"] = "Fiança de R$ %d. Você sai na manhã seguinte." % o["cost"]
+		o["limita_municao"] = true
 	elif String(e["rede"]) == "publica":
-		msg = "VOCÊ APAGOU · acordou em %s. Atendimento pelo SUS." % String(e["nome"])
+		o["id"] = "hospital"
+		o["cost"] = 0
+		o["msg"] = "VOCÊ APAGOU · acordou em %s. Atendimento pelo SUS." % nome
+		o["texto"] = "Atendimento pelo SUS, sem custo."
 	else:
-		var cost := maxi(int(Game.money * 0.1), mini(Game.money, 350))
-		Game.add_money(-cost)
-		msg = "VOCÊ APAGOU · acordou em %s, conta de R$ %d." % [String(e["nome"]), cost]
-	return {"porta": porta, "msg": msg}
+		o["id"] = "hospital"
+		o["cost"] = maxi(int(Game.money * 0.1), mini(Game.money, 350))
+		o["msg"] = "VOCÊ APAGOU · acordou em %s, conta de R$ %d." % [nome, o["cost"]]
+		o["texto"] = "Hospital particular: conta de R$ %d." % o["cost"]
+	return o
+
+
+## Lugares para onde o jogador pode voltar depois de apagar ou ser preso, o padrão primeiro.
+func down_options(kind: String) -> Array:
+	var out: Array = []
+	var civ := _civic_down(kind)
+	if not civ.is_empty():
+		out.append(civ)
+	var home: Building = city.index.building(int(sim.player_home.get("bid", -1)))
+	if kind == "preso":
+		if civ.is_empty():
+			var cost := int(Game.money * 0.2)
+			var del: Building = null
+			for b: Building in city.buildings:
+				if b.display_name.to_lower().contains("delegacia") or str(b.lot.get("predio", "")) == "delegacia":
+					del = b
+			out.append({"id": "delegacia", "icone": "delegacia", "nome": del.display_name if del else "Delegacia",
+				"where": del.entrance_world if del else city.spawn, "cost": cost, "confisca": true,
+				"msg": "PRESO · fiança de R$ %d. Solto na manhã seguinte." % cost,
+				"texto": "Fiança de R$ %d e as armas apreendidas. Você sai na manhã seguinte." % cost})
+	else:
+		var cost := int(Game.money * 0.1)
+		out.append({"id": "casa", "icone": "casa", "nome": "Em casa", "where": home.entrance_world if home else city.spawn,
+			"cost": cost, "msg": "VOCÊ APAGOU · acordou em casa, R$ %d a menos." % cost,
+			"texto": "Alguém te levou para casa. R$ %d a menos na carteira." % cost})
+	if FileAccess.file_exists(SaveGame.PATH):
+		out.append({"id": "salvamento", "icone": "salvar", "nome": "Último salvamento",
+			"texto": "Volta para a partida gravada. O que aconteceu depois dela se perde."})
+	return out
 
 
 func on_player_down(kind: String) -> void:
@@ -879,33 +921,108 @@ func on_player_down(kind: String) -> void:
 		player.release_for_teleport()
 	elif player.mode == Player.DRIVE:
 		player._exit_vehicle(true)
-	var where: Vector3
-	var msg := ""
-	var civ := _civic_down(kind)
-	if not civ.is_empty():
-		where = civ["porta"]
-		msg = civ["msg"]
-	elif kind == "preso":
-		var cost := int(Game.money * 0.2)
-		Game.add_money(-cost)
-		var del: Building = null
-		for b: Building in city.buildings:
-			if b.display_name.to_lower().contains("delegacia") or str(b.lot.get("predio", "")) == "delegacia":
-				del = b
-		where = del.entrance_world if del else city.spawn
-		msg = "PRESO · fiança de R$ %d. Solto na manhã seguinte." % cost
+	var opts := down_options(kind)
+	# Na partida de verdade, a tela de volta deixa escolher; nos testes (e com a opção desligada)
+	# vai direto para o primeiro lugar, como sempre foi.
+	if not _is_tool_run() and hud and bool(TitleScreen.load_options().get("escolher_volta", true)):
+		hud.show_down(kind, opts, func(o: Dictionary) -> void: _finish_down(kind, o))
+		return
+	_finish_down(kind, opts[0])
+
+
+func _finish_down(kind: String, o: Dictionary) -> void:
+	if String(o.get("id", "")) == "salvamento":
+		_down = false
+		reload_save()
+		return
+	Game.add_money(-int(o.get("cost", 0)))
+	if o.get("limita_municao", false):
+		player.ammo = mini(player.ammo, 12)
+	if o.get("confisca", false):
 		player.confiscate_weapons()
+	var where: Vector3 = o["where"]
+	if o.get("civic", false):
+		costa.preload_around(where, 1)
+		where.y = costa.ground_height(where.x, where.z) + 0.5
 	else:
-		var cost := int(Game.money * 0.1)
-		Game.add_money(-cost)
-		var home: Building = city.index.building(int(sim.player_home.get("bid", -1)))
-		where = home.entrance_world if home else city.spawn
-		msg = "VOCÊ APAGOU · acordou em casa, R$ %d a menos." % cost
+		where = sidewalk_near(where)
 	crime.clear()
 	Clock.advance(6 * 60.0)
 	player.health = 100.0
-	player.global_position = where if not civ.is_empty() else sidewalk_near(where)
+	player.global_position = where
 	player.velocity = Vector3.ZERO
 	camera.set_target(player)
-	hud.toast(msg, "crime")
+	hud.toast(String(o.get("msg", "")), "crime" if kind == "preso" else "saude")
 	_down = false
+
+
+## Troca a partida atual pela gravada no disco (tela de volta, "Último salvamento").
+func reload_save() -> void:
+	var main := get_parent()
+	get_tree().paused = false
+	if main and main.has_method("start_game"):
+		queue_free()
+		main.call_deferred("start_game", {"continuar": true})
+
+
+func _is_tool_run() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tool="):
+			return true
+	return false
+
+
+## Rodoviária ou praia (escolha de "onde começar" na partida nova): a mais perto da fatia.
+func _start_place(pick: String) -> Vector3:
+	var ref := city.spawn
+	var best := Vector3.INF
+	var bd := INF
+	if pick == "rodoviaria":
+		for a: Dictionary in costa.data.meta.get("areas", []):
+			if String(a["tipo"]) != "rodoviaria":
+				continue
+			var c: Array = a["c"]
+			var q := Vector3(float(c[0]), 0, float(c[1]))
+			# na calçada da frente, meia quadra para fora do pátio
+			q += Vector3(0, 0, float(a.get("d", 80.0)) * 0.5 + 6.0).rotated(Vector3.UP, float(a.get("rot", 0.0)))
+			if q.distance_to(ref) < bd:
+				bd = q.distance_to(ref)
+				best = q
+	else:
+		var sea := float(costa.data.meta.get("nivel_mar", 0.0))
+		for praia: Dictionary in costa.data.meta.get("praias", []):
+			var pts: Array = praia.get("pts", [])
+			if pts.is_empty():
+				continue
+			var pt: Array = pts[pts.size() / 2]
+			var q := Vector3(float(pt[0]), 0, float(pt[1]))
+			var d := q.distance_to(ref) * (1.0 if praia.get("urbana", false) else 1.6)
+			if d >= bd:
+				continue
+			# a areia fica para o lado de dentro da normal (que aponta para o mar)
+			var n := Vector3(float(pt[2]), 0, float(pt[3]))
+			for k: float in [0.5, 0.3, 0.1, -0.3]:
+				var t := q - n * float(pt[4]) * k
+				if costa.ground_height(t.x, t.z) > sea + 0.4:
+					q = t
+					break
+			bd = d
+			best = q
+	if best.is_finite():
+		best.y = costa.ground_height(best.x, best.z) + 0.5
+	return best
+
+
+## Partida nova: começar na porta de casa e na hora escolhidas no começo.
+func _start_extras() -> void:
+	var o: Dictionary = get_meta("opcoes_inicio", {})
+	if o.get("continuar", false):
+		return
+	if String(o.get("inicio", "")) == "casa":
+		var home: Building = city.index.building(int(sim.player_home.get("bid", -1)))
+		if home:
+			player.global_position = sidewalk_near(home.entrance_world)
+	var hour := float(o.get("hora_inicio", -1.0))
+	if hour >= 0.0:
+		var now := Clock.minute_of_day()
+		Clock.advance(fposmod(hour * 60.0 - now, 1440.0))
