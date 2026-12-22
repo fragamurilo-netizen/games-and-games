@@ -1,0 +1,701 @@
+class_name Human3D
+extends Body3D
+## Corpo humano da luta 3D: malha anatômica única (`HumanData`) com as formas da ficha
+## (`HumanShape`), 58 ossos e expressão. Usa a mesma interface do `Body3D`: a vista posa os
+## treze ossos principais e `settle` completa coluna, clavículas, torções, mãos e dedos.
+
+const EXTRA := 13
+const B_WAIST := 13
+const B_SPINE := 14
+const B_NECK := 15
+const B_CLAV := 16
+const B_FTW := 18
+const B_HAND := 20
+const B_BALL := 22
+const B_FING := 24
+const B_EYE := 54
+const B_UTW := 56
+const EXPR := ["blink", "open", "grit", "frown", "slit", "smile"]
+
+## Decímetros do modelo para unidades da luta, já com a altura do atleta.
+var unit := 1.0
+var rig: Rig2D
+var head_mesh: MeshInstance3D
+var body_mesh: MeshInstance3D
+var rests: Array[Transform3D] = []
+var sole := 0.0
+var joint_pos := {}
+## Vértices já com as formas e a escala do atleta (medidas em `HumanFit`).
+var shape_pos := PackedVector3Array()
+var shape_joints := PackedVector3Array()
+var parts := {}
+var surface: ShaderMaterial
+var eye_mat: ShaderMaterial
+var cloth_mat: ShaderMaterial
+var glove_mat: ShaderMaterial
+var hair_mats: Array[ShaderMaterial] = []
+var cloth_mesh: MeshInstance3D
+var _skin_res: Skin
+var _limb := {}
+var _world := {}
+var _hand := [[Vector3.ZERO, 0.1, 0.0], [Vector3.ZERO, 0.1, 0.0]]
+var _finger_rest: Array[Quaternion] = []
+var _inv: Array[Transform3D] = []
+var _curl := [-1.0, -1.0]
+
+const ARM_BONES := [3, 4, 8, 9, 18, 19, 20, 21, 56, 57]
+const LEG_BONES := [5, 6, 7, 10, 11, 12, 22, 23]
+static var _tag_cache := PackedColorArray()
+
+
+static func make(r: Rig2D, parent: Node) -> Human3D:
+	var b := Human3D.new()
+	b._make(r, parent)
+	return b
+
+
+func _make(r: Rig2D, parent: Node) -> void:
+	rig = r
+	H = r.height_k
+	build_shape = Build3D.new(r)
+	var d := HumanData.get_one()
+	var p := d.pos.duplicate()
+	var j := d.joints.duplicate()
+	var mac := HumanShape.macros(r)
+	for k: String in mac:
+		d.apply(p, j, k, mac[k])
+	var mor := HumanShape.morphs(r)
+	var own := {}
+	if not r.face.is_empty() and PhotoModel.ready():
+		# O ajuste medido manda nas formas dele; as outras seguem a tradução da ficha.
+		var extra: Dictionary = r.face.get("m3d", {})
+		for k: String in HumanFit.FACE:
+			mor.erase(k)
+			own[k] = float(extra.get(k, 0.0))
+	for k: String in mor:
+		d.morph(p, j, k, mor[k])
+	if not own.is_empty():
+		var solved := HumanFit.face(r, d, p, j)
+		for tag: String in solved:
+			d.apply(p, j, tag, solved[tag])
+		for k: String in own:
+			d.morph(p, j, k, own[k])
+	if r.outfit in ["", "walk"]:
+		HumanFit.body(r, d, p, j)
+	_place(r, d, p, j)
+	shape_pos = p
+	shape_joints = j
+	_skeleton(parent, d)
+	_meshes(r, d, p)
+
+
+func _j(d: HumanData, j: PackedVector3Array, key: String) -> Vector3:
+	return j[d.joint_id[key]]
+
+
+## Centro no quadril, sola no chão e escala pela altura do esqueleto do lutador.
+func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+	var low := INF
+	for i in d.tris["body"].size():
+		if i % 7 == 0:
+			low = minf(low, p[d.rpos[d.tris["body"][i]]].y)
+	var hip := (_j(d, j, "l-upper-leg") + _j(d, j, "r-upper-leg")) * 0.5
+	var neck := _j(d, j, "neck")
+	var real := (hip.y - low) + (neck.y - hip.y)
+	unit = (r.thigh_length + r.shin_length + r.torso_length) * H / real
+	for i in p.size():
+		p[i] = (p[i] - hip) * unit
+	for i in j.size():
+		j[i] = (j[i] - hip) * unit
+	sole = (low - hip.y) * unit
+	joint_pos = {}
+	for k: String in d.joint_id:
+		joint_pos[k] = j[d.joint_id[k]]
+	var n: int = d.info.bones.size()
+	rests.resize(n)
+	rest_pos.resize(n)
+	rest_len.resize(n)
+	rest_len.fill(1.0)
+	rests[B_PELVIS] = Transform3D(Basis.IDENTITY, Vector3.ZERO)
+	rests[B_CHEST] = Transform3D(Basis.IDENTITY, joint_pos.neck)
+	var eye: Vector3 = (joint_pos["l-eye"] + joint_pos["r-eye"]) * 0.5
+	rests[B_HEAD] = Transform3D(Basis.IDENTITY, Vector3(lerpf(joint_pos.head.x, eye.x, 0.36), eye.y, 0.0))
+	rests[B_WAIST] = Transform3D(Basis.IDENTITY, joint_pos["spine-3"])
+	rests[B_SPINE] = Transform3D(Basis.IDENTITY, joint_pos["spine-1"])
+	rests[B_NECK] = Transform3D(Basis.IDENTITY, joint_pos.neck.lerp(joint_pos.head, 0.5))
+	for s in 2:
+		var k := "l-" if s == 0 else "r-"
+		var sh: Vector3 = joint_pos[k + "shoulder"]
+		var el: Vector3 = joint_pos[k + "elbow"]
+		var wr: Vector3 = joint_pos[k + "hand"]
+		var bend := ((sh + wr) * 0.5 - el) * 4.0 + Vector3(0.2, 0.1, 0) * H
+		_rest_limb(side_bone(s, P_UARM), sh, el, bend)
+		_rest_limb(side_bone(s, P_FARM), el, wr, bend)
+		var h0: Vector3 = joint_pos[k + "upper-leg"]
+		var kn: Vector3 = joint_pos[k + "knee"]
+		var an: Vector3 = joint_pos[k + "ankle"]
+		var floor_an := Vector3(an.x, sole, an.z)
+		var hint := (kn - (h0 + floor_an) * 0.5) * 4.0 + Vector3(0.2, 0, 0) * H
+		_rest_limb(side_bone(s, P_THIGH), h0, kn, hint)
+		_rest_limb(side_bone(s, P_SHIN), kn, an, hint)
+		var toe: Vector3 = joint_pos[k + "foot-1"]
+		_rest_limb(side_bone(s, P_FOOT), floor_an, Vector3(toe.x, sole, toe.z), Vector3.UP)
+		rest_len[side_bone(s, P_FOOT)] = Vector2(toe.x - an.x, toe.z - an.z).length()
+		_rest_limb(B_CLAV + s, joint_pos[k + "clavicle"], sh, Vector3.UP)
+		_rest_limb(B_FTW + s, el, wr, bend)
+		_rest_limb(B_UTW + s, sh, el, bend)
+		# Mão: Y do punho ao dedo médio, X para fora do dorso.
+		var mid: Vector3 = joint_pos[k + "finger-3-1"]
+		var across: Vector3 = joint_pos[k + "finger-2-1"] - joint_pos[k + "finger-5-1"]
+		var back := (mid - wr).cross(across) * (1.0 if s == 0 else -1.0)
+		_rest_limb(B_HAND + s, wr, mid, back)
+		_rest_limb(B_BALL + s, Vector3(toe.x, sole, toe.z), Vector3(joint_pos[k + "foot-2"].x, sole, joint_pos[k + "foot-2"].z), Vector3.UP)
+		for f in 5:
+			for q in 3:
+				var a: Vector3 = joint_pos["%sfinger-%d-%d" % [k, f + 1, q + 1]]
+				var b: Vector3 = joint_pos["%sfinger-%d-%d" % [k, f + 1, q + 2]]
+				var bk := back
+				if f == 0:
+					# O polegar dobra atravessando a palma.
+					bk = (back * 0.35 + across.normalized() * back.length() * 0.95)
+				_rest_limb(B_FING + s * 15 + f * 3 + q, a, b, bk)
+		rests[B_EYE + s] = Transform3D(Basis.IDENTITY, joint_pos[k + "eye"])
+	for i in n:
+		rest_pos[i] = rests[i].origin
+		_inv.append(rests[i].affine_inverse())
+	sw = absf(joint_pos["l-shoulder"].z)
+	hw = absf(joint_pos["l-upper-leg"].z)
+
+
+func _rest_limb(bone: int, a: Vector3, b: Vector3, front: Vector3) -> void:
+	rests[bone] = Transform3D(limb_basis(b - a, front), a)
+	rest_len[bone] = maxf(0.001, a.distance_to(b))
+
+
+static func limb_basis(d: Vector3, front: Vector3) -> Basis:
+	var y := d.normalized()
+	var x := front - y * front.dot(y)
+	if x.length_squared() < 0.000001:
+		x = y.cross(Vector3.BACK)
+		if x.length_squared() < 0.000001:
+			x = y.cross(Vector3.RIGHT)
+	x = x.normalized()
+	return Basis(x, y, x.cross(y))
+
+
+func _skeleton(parent: Node, d: HumanData) -> void:
+	skel = Skeleton3D.new()
+	var names: Array = d.info.bones
+	for i in names.size():
+		skel.add_bone(names[i])
+	for i in names.size():
+		var up := parent_of(i)
+		if up >= 0:
+			skel.set_bone_parent(i, up)
+			skel.set_bone_rest(i, _inv[up] * rests[i])
+		else:
+			skel.set_bone_rest(i, rests[i])
+	skel.reset_bone_poses()
+	for i in 30:
+		_finger_rest.append(skel.get_bone_rest(B_FING + i).basis.get_rotation_quaternion())
+	for i in names.size():
+		_world[i] = rests[i]
+	parent.add_child(skel)
+
+
+## Só dedos e olhos têm pai: o resto recebe a posição no mundo a cada quadro.
+static func parent_of(i: int) -> int:
+	if i >= B_FING and i < B_EYE:
+		var k := (i - B_FING) % 15
+		return B_HAND + (i - B_FING) / 15 if k % 3 == 0 else i - 1
+	if i >= B_EYE and i < B_UTW:
+		return B_HEAD
+	return -1
+
+
+func _normals_of(d: HumanData, p: PackedVector3Array, keys: Array) -> PackedVector3Array:
+	var ns := PackedVector3Array()
+	ns.resize(p.size())
+	for key: String in keys:
+		var t: PackedInt32Array = d.tris[key]
+		var rp := d.rpos
+		for i in range(0, t.size(), 3):
+			var a := rp[t[i]]
+			var b := rp[t[i + 1]]
+			var c := rp[t[i + 2]]
+			var va := p[a]
+			var n := (p[c] - va).cross(p[b] - va)
+			ns[a] += n
+			ns[b] += n
+			ns[c] += n
+	for i in ns.size():
+		ns[i] = ns[i].normalized()
+	return ns
+
+
+## Marca de cada vértice de desenho: braço, perna, orelha e parte de dentro da boca.
+func _tags(d: HumanData) -> PackedColorArray:
+	if not _tag_cache.is_empty():
+		return _tag_cache
+	var out := PackedColorArray()
+	out.resize(d.pos.size())
+	for i in out.size():
+		var arm := 0.0
+		var leg := 0.0
+		for k in 4:
+			var b := d.bones[i * 4 + k]
+			var w := d.weights[i * 4 + k]
+			if b in ARM_BONES or (b >= B_FING and b < B_EYE):
+				arm += w
+			elif b in LEG_BONES:
+				leg += w
+		out[i] = Color(arm, leg, 0.0, 0.0)
+	# Orelha: a concha em volta de (0.47, 7.10), com folga curta para o cabelo encostar nela.
+	for i in out.size():
+		var q := d.pos[i]
+		if absf(q.z) > 0.5 and q.y > 6.6 and q.y < 7.7:
+			var e := Vector2((q.x - 0.47 + 0.10 * (q.y - 7.1)) / 0.25, (q.y - 7.10) / 0.37).length()
+			out[i].b = 1.0 - smoothstep(0.92, 1.25, e)
+	_tag_cache = out
+	return out
+
+
+func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector3Array) -> Array:
+	var span: Array = d.info.parts[key]
+	var a := int(span[0])
+	var n := int(span[1]) - a
+	var v := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var c0 := PackedFloat32Array()
+	var bs := PackedInt32Array()
+	var ws := PackedFloat32Array()
+	var cs := PackedColorArray()
+	v.resize(n)
+	nn.resize(n)
+	c0.resize(n * 4)
+	bs.resize(n * 4)
+	ws.resize(n * 4)
+	cs.resize(n)
+	var coat := key == "cloth"
+	var tags := _tags(d)
+	for i in n:
+		var q := d.rpos[a + i]
+		v[i] = p[q]
+		nn[i] = ns[q]
+		cs[i] = tags[q]
+		var t := i * 4
+		var q4 := q * 4
+		if coat:
+			var c := d.cloth[q]
+			c0[t] = c.x
+			c0[t + 1] = c.y
+			c0[t + 2] = c.z
+			c0[t + 3] = c.w
+			# Distância até o pescoço, vista de cima: desenha a gola sem depender dos triângulos.
+			var g := d.pos[q]
+			var back := g.x < 0.12
+			cs[i].a = clampf(absf(g.z) * 0.5, 0.0, 1.0)
+			cs[i].b = 4.0
+			if g.y > 4.3:
+				cs[i].b = Vector2((g.x - 0.12) * (1.3 if back else 1.0), g.z).length() + (maxf(0.0, 5.45 - g.y) * 0.9 if back else 0.0)
+		else:
+			var g := d.pos[q]
+			c0[t] = g.x
+			c0[t + 1] = g.y
+			c0[t + 2] = g.z
+		for k in 4:
+			bs[t + k] = d.bones[q4 + k]
+			ws[t + k] = d.weights[q4 + k]
+	var idx: PackedInt32Array = d.tris[key].duplicate()
+	for i in idx.size():
+		idx[i] -= a
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_COLOR] = cs
+	arr[Mesh.ARRAY_TEX_UV] = d.uv.slice(a, a + n)
+	arr[Mesh.ARRAY_CUSTOM0] = c0
+	arr[Mesh.ARRAY_BONES] = bs
+	arr[Mesh.ARRAY_WEIGHTS] = ws
+	arr[Mesh.ARRAY_INDEX] = idx
+	return arr
+
+
+## Camisa solta: o pano passa por cima dos vãos do peito e das costas e cai reto da parte mais
+## larga até a barra (`hem`, na altura marcada na roupa), em vez de copiar cada músculo.
+func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> PackedVector3Array:
+	const ROWS := 26
+	const RAYS := 32
+	const TOP := -1.0
+	_tags(d)
+	var out := p.duplicate()
+	var used := {}
+	for i in d.tris["cloth"]:
+		used[d.rpos[i]] = true
+	var ids := []
+	var sum := []
+	var count := []
+	sum.resize(ROWS)
+	sum.fill(Vector2.ZERO)
+	count.resize(ROWS)
+	count.fill(0)
+	var span := hem + 0.02 - TOP
+	for q: int in used:
+		var c := d.cloth[q]
+		if c.x > 0.02 or c.y < TOP or c.y > hem + 0.16:
+			continue
+		ids.append(q)
+		var h := clampi(int((c.y - TOP) / span * ROWS), 0, ROWS - 1)
+		sum[h] += Vector2(p[q].x, p[q].z)
+		count[h] += 1
+	var mid := []
+	for h in ROWS:
+		mid.append(sum[h] / maxf(1.0, count[h]) if count[h] > 0 else (mid[h - 1] if h > 0 else Vector2.ZERO))
+	var ring := []
+	for h in ROWS:
+		var line := PackedFloat32Array()
+		line.resize(RAYS)
+		ring.append(line)
+	for q: int in ids:
+		var h := clampi(int((d.cloth[q].y - TOP) / span * ROWS), 0, ROWS - 1)
+		var at := Vector2(p[q].x, p[q].z) - (mid[h] as Vector2)
+		# Projeção em cada direção: o contorno convexo da fatia.
+		for a in RAYS:
+			ring[h][a] = maxf(ring[h][a], at.dot(Vector2.from_angle(TAU * a / RAYS)))
+	var hull := []
+	for h in ROWS:
+		var line := PackedFloat32Array()
+		line.resize(RAYS)
+		for a in RAYS:
+			var best := INF
+			for k in range(-6, 7):
+				best = minf(best, ring[h][posmod(a + k, RAYS)] / cos(TAU * k / RAYS))
+			line[a] = best
+		hull.append(line)
+	for h in range(1, ROWS):
+		var y := TOP + span * (h + 0.5) / ROWS
+		var keep := (0.955 + 0.03 * smoothstep(-0.55, -0.2, y)) * fall
+		for a in RAYS:
+			var above: float = hull[h - 1][a]
+			if y > -0.72:
+				hull[h][a] = maxf(hull[h][a], above * keep)
+	for q: int in ids:
+		var y := d.cloth[q].y
+		var fh := clampf((y - TOP) / span * ROWS - 0.5, 0.0, ROWS - 1.001)
+		var h := int(fh)
+		var center: Vector2 = (mid[h] as Vector2).lerp(mid[h + 1], fh - h)
+		var at := Vector2(p[q].x, p[q].z) - center
+		var fa := fposmod(at.angle(), TAU) / TAU * RAYS
+		var a0 := int(fa) % RAYS
+		var a1 := (a0 + 1) % RAYS
+		var w := fa - floorf(fa)
+		var r0 := lerpf(hull[h][a0], hull[h][a1], w)
+		var r1 := lerpf(hull[h + 1][a0], hull[h + 1][a1], w)
+		var to := lerpf(r0, r1, fh - h)
+		var k := (1.0 - smoothstep(0.05, 0.45, _tag_cache[q].r)) * smoothstep(-0.93, -0.70, y) * (1.0 - smoothstep(hem, hem + 0.12, y))
+		var grown := at.normalized() * maxf(at.length(), lerpf(at.length(), to, k))
+		out[q] = Vector3(center.x + grown.x, p[q].y, center.y + grown.y)
+	return out
+
+
+## Deslocamento das expressões para os vértices de uma parte.
+func _shapes(d: HumanData, key: String) -> Array:
+	var span: Array = d.info.parts[key]
+	var a := int(span[0])
+	var n := int(span[1]) - a
+	var where := {}
+	for i in n:
+		var q := d.rpos[a + i]
+		if not where.has(q):
+			where[q] = []
+		where[q].append(i)
+	var out := []
+	var zero := PackedVector3Array()
+	zero.resize(n)
+	for name: String in EXPR:
+		var dv := zero.duplicate()
+		var e := d.delta("e:" + name)
+		var ids: PackedInt32Array = e[0]
+		var off: PackedVector3Array = e[1]
+		for i in ids.size():
+			if where.has(ids[i]):
+				for k: int in where[ids[i]]:
+					dv[k] = off[i] * unit
+		out.append([dv, zero, null])
+	return out
+
+
+const FMT := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+
+
+func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
+	m.custom_aabb = AABB(Vector3(-8, -8, -8), Vector3(16, 16, 16))
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.extra_cull_margin = 40.0
+	mi.material_override = material
+	mi.layers = 2
+	skel.add_child(mi)
+	if _skin_res == null:
+		_skin_res = skel.create_skin_from_rest_transforms()
+	mi.skin = _skin_res
+	mi.skeleton = mi.get_path_to(skel)
+	return mi
+
+
+func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
+	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
+	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth"])
+	var dress := HumanDress.new(self, r)
+	mat = StandardMaterial3D.new()
+	surface = dress.skin()
+	surface.set_shader_parameter("brow_drop", HumanFit.brow_drop(r, d, p))
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "body", p, ns), [], {}, FMT)
+	mesh_i = _instance(m, surface)
+	var face := ArrayMesh.new()
+	face.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	for name: String in EXPR:
+		face.add_blend_shape(name)
+	for key: String in ["head", "teeth", "tongue"]:
+		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, p, ns), _shapes(d, key), {}, FMT)
+	face.surface_set_material(0, surface)
+	face.surface_set_material(1, dress.teeth())
+	face.surface_set_material(2, dress.tongue())
+	head_mesh = _instance(face, null)
+	var globes := ArrayMesh.new()
+	globes.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "eyes", p, ns), [], {}, FMT)
+	eye_mat = dress.eyes()
+	_instance(globes, eye_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var coat := ArrayMesh.new()
+	var loose := p
+	if r.outfit in ["walk", "polo", "ref", "suit"]:
+		loose = _hang(d, p, 1.0 if r.outfit == "walk" else 0.6, 0.0 if r.outfit == "walk" else -0.20)
+	coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"])), [], {}, FMT)
+	cloth_mat = dress.cloth()
+	cloth_mesh = _instance(coat, cloth_mat)
+	for beard: bool in [false, true]:
+		var arr := dress.fibers(_surface(d, "head", p, ns), beard)
+		if arr.is_empty():
+			continue
+		var hm := ArrayMesh.new()
+		hm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, FMT)
+		var hmat := dress.hair(beard)
+		hair_mats.append(hmat)
+		_instance(hm, hmat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var locks := HumanLocks.build(r, d, p, unit)
+	if not locks.is_empty():
+		var lm := ArrayMesh.new()
+		lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, locks)
+		var lmat := dress.locks()
+		hair_mats.append(lmat)
+		_instance(lm, lmat)
+	if not staff and r.outfit != "walk" and not r.boxing:
+		var arr := dress.mitts(_surface(d, "body", p, ns), d)
+		var gm := ArrayMesh.new()
+		gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, FMT)
+		glove_mat = dress.glove()
+		_instance(gm, glove_mat)
+	parts = {"body": mesh_i, "head": head_mesh}
+
+
+# --- Pose --------------------------------------------------------------------------------------
+
+func _bone(i: int, origin: Vector3, basis: Basis) -> void:
+	skel.set_bone_pose(i, Transform3D(basis, origin))
+
+
+func pose_limb(bone: int, a: Vector3, b: Vector3, front: Vector3, thick: float = 1.0) -> void:
+	var l := a.distance_to(b)
+	if l < 0.0001:
+		return
+	var basis := limb_basis(b - a, front)
+	_limb[bone] = [a, b, front, thick]
+	_world[bone] = Transform3D(basis.scaled_local(Vector3(thick, l / float(rest_len[bone]), thick)), a)
+	_bone(bone, a, _world[bone].basis)
+
+
+func pose_block(bone: int, origin: Vector3, basis: Basis, scale: Vector3 = Vector3.ONE) -> void:
+	_world[bone] = Transform3D(basis.scaled_local(scale), origin)
+	_bone(bone, origin, _world[bone].basis)
+
+
+## Ponto do molde levado pelo osso `bone`.
+func at(bone: int, point: Vector3) -> Vector3:
+	return _world[bone] * (_inv[bone] * point)
+
+
+## Ombro em repouso, relativo à base do pescoço e no quadro do peito.
+func shoulder_offset(side: int, _u: float) -> Vector3:
+	return rests[side_bone(side, P_UARM)].origin - rests[B_CHEST].origin
+
+
+## Direção do dorso da mão e o quanto ela está aberta. Chamado depois de `pose_limb` do antebraço.
+func pose_hand(side: int, knuckle: Vector3, open: float, bend := 0.0) -> void:
+	_hand[side] = [knuckle, clampf(open, 0.0, 1.0), bend]
+
+
+## Completa coluna, clavícula, torções, mãos, antepé e olhos.
+func settle(waist: Vector3, aim: Vector3) -> void:
+	var tp: Transform3D = _world[B_PELVIS]
+	var tc: Transform3D = _world[B_CHEST]
+	var th: Transform3D = _world[B_HEAD]
+	var qp := tp.basis.get_rotation_quaternion()
+	var qc := tc.basis.get_rotation_quaternion()
+	var qh := th.basis.get_rotation_quaternion()
+	for w: Array in [[B_WAIST, 0.34], [B_SPINE, 0.80]]:
+		var b: int = w[0]
+		var k: float = w[1]
+		var low := at(B_PELVIS, rest_pos[b])
+		var high := at(B_CHEST, rest_pos[b])
+		var pos := low.lerp(high, k)
+		if waist != Vector3.INF:
+			var line := tp.origin.lerp(tc.origin, 0.48)
+			pos += (waist - line) * 0.55 * (1.0 - absf(k - 0.45) * 1.2)
+		_world[b] = Transform3D(Basis(qp.slerp(qc, k)).scaled_local(tc.basis.get_scale().lerp(Vector3.ONE, 1.0 - k)), pos)
+		_bone(b, pos, _world[b].basis)
+	var np := at(B_CHEST, rest_pos[B_NECK]).lerp(at(B_HEAD, rest_pos[B_NECK]), 0.5)
+	_world[B_NECK] = Transform3D(Basis(qc.slerp(qh, 0.5)), np)
+	_bone(B_NECK, np, _world[B_NECK].basis)
+	for s in 2:
+		_settle_arm(s, qc)
+		_settle_foot(s)
+		var eb: int = B_EYE + s
+		var eye: Vector3 = th * (_inv[B_HEAD] * rest_pos[eb])
+		var look: Vector3 = th.basis.orthonormalized().inverse() * (aim - eye)
+		var yaw := clampf(atan2(-look.z, maxf(0.01, look.x)), -0.42, 0.42)
+		var pitch := clampf(atan2(look.y, maxf(0.01, Vector2(look.x, look.z).length())), -0.28, 0.28)
+		skel.set_bone_pose_rotation(eb, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.BACK, pitch))
+
+
+func _settle_arm(s: int, qc: Quaternion) -> void:
+	var ub := side_bone(s, P_UARM)
+	var fb := side_bone(s, P_FARM)
+	if not _limb.has(ub):
+		return
+	var sh: Vector3 = _limb[ub][0]
+	var el: Vector3 = _limb[ub][1]
+	var wr: Vector3 = _limb[fb][1]
+	# Clavícula: sai do esterno e acompanha o ombro que sobe na guarda ou avança no soco.
+	var cb := B_CLAV + s
+	var root := at(B_CHEST, rest_pos[cb])
+	var rest_up := Basis(qc) * rests[cb].basis.x
+	var cl := limb_basis(sh - root, rest_up)
+	_bone(cb, root, cl.scaled_local(Vector3(1.0, clampf(root.distance_to(sh) / float(rest_len[cb]), 0.7, 1.35), 1.0)))
+	# Alto do braço sem a torção do cotovelo, para o deltoide não enroscar.
+	var from := (Basis(qc) * rests[ub].basis).orthonormalized()
+	var dir := (el - sh).normalized()
+	var arc := Quaternion(from.y, dir) if from.y.dot(dir) > -0.995 else Quaternion.IDENTITY
+	var clean := Basis(arc) * from
+	var full: Basis = limb_basis(el - sh, _limb[ub][2])
+	var mid := clean.get_rotation_quaternion().slerp(full.get_rotation_quaternion(), 0.35)
+	_bone(B_UTW + s, sh, Basis(mid).scaled_local(Vector3(1.0, sh.distance_to(el) / float(rest_len[ub]), 1.0)))
+	# Mão
+	var fd := (wr - el).normalized()
+	var info: Array = _hand[s]
+	var back: Vector3 = info[0]
+	if back == Vector3.ZERO:
+		back = limb_basis(fd, _limb[fb][2]) * (rests[fb].basis.inverse() * rests[B_HAND + s].basis.x)
+	var hb := limb_basis(fd, back)
+	hb = Basis(hb.z, float(info[2])) * hb
+	var fore := limb_basis(fd, _limb[fb][2])
+	var rest_twist := rests[fb].basis.inverse() * rests[B_HAND + s].basis
+	var follow := hb * rest_twist.inverse()
+	var target := limb_basis(fd, follow.x)
+	var tq := fore.get_rotation_quaternion().slerp(target.get_rotation_quaternion(), 0.72)
+	_bone(B_FTW + s, el, Basis(tq).scaled_local(Vector3(1.0, el.distance_to(wr) / float(rest_len[fb]), 1.0)))
+	_world[B_HAND + s] = Transform3D(hb, wr)
+	_bone(B_HAND + s, wr, hb)
+	var open: float = info[1]
+	if absf(open - _curl[s]) > 0.004:
+		_curl[s] = open
+		for f in 5:
+			for q in 3:
+				var fist: float = [[0.35, 0.55, 0.75], [1.18, 1.52, 1.0], [1.25, 1.55, 1.0], [1.3, 1.55, 1.0], [1.35, 1.5, 1.0]][f][q]
+				var flat: float = [[0.05, 0.12, 0.1], [0.16, 0.3, 0.2], [0.2, 0.34, 0.22], [0.26, 0.38, 0.24], [0.32, 0.4, 0.25]][f][q]
+				var b := B_FING + s * 15 + f * 3 + q
+				var turn := Quaternion(Vector3.BACK, lerpf(fist, flat, open))
+				skel.set_bone_pose_rotation(b, _finger_rest[s * 15 + f * 3 + q] * turn)
+
+
+func _settle_foot(s: int) -> void:
+	var tb := side_bone(s, P_SHIN)
+	var fb := side_bone(s, P_FOOT)
+	if not _limb.has(fb):
+		return
+	# A articulação do tornozelo fica acima da sola, na vertical do próprio pé.
+	var ft: Transform3D = _world[fb]
+	var an: Vector3 = ft * (_inv[fb] * rest_pos[tb] + _inv[fb].basis * (rests[tb].basis.y * float(rest_len[tb])))
+	var kn: Vector3 = _limb[tb][0]
+	pose_limb(tb, kn, an, _limb[tb][2], float(_limb[tb][3]))
+	var ball := B_BALL + s
+	var pos := at(fb, rest_pos[ball])
+	var dir := ft.basis.y.normalized()
+	# Com o calcanhar no ar e a ponta na lona, os dedos dobram e ficam planos.
+	var down := smoothstep(0.02, -0.35, dir.y) * (1.0 - smoothstep(0.10, 0.45, pos.y))
+	var flat := Vector3(dir.x, dir.y * 0.12, dir.z).normalized()
+	var toe := dir.slerp(flat, down * 0.85) if dir.dot(flat) > -0.9 else dir
+	_bone(ball, pos, limb_basis(toe, ft.basis.x if down < 0.5 else ft.basis.x.lerp(Vector3.UP, 0.5)))
+
+
+## Pesos: olho fechado, boca aberta, dentes cerrados, testa franzida, olhos apertados, sorriso.
+func mood(blink: float, open: float, grit: float, frown: float, slit: float, smile: float) -> void:
+	var v := [blink, open, grit, frown, slit, smile]
+	for i in EXPR.size():
+		head_mesh.set_blend_shape_value(i, clampf(float(v[i]), 0.0, 1.0))
+
+
+## Cabelo solto responde à inércia da cabeça.
+func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
+	var bend := float(r.pose.get("crown_lag", 0.0))
+	var lift := float(r.pose.get("crown_lift", 0.0))
+	var chin := float(r.pose.get("beard_swing", 0.0))
+	for m in hair_mats:
+		m.set_shader_parameter("up", up)
+		m.set_shader_parameter("fwd", fw)
+		m.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
+		var beard: bool = m.get_shader_parameter("beard") == true
+		m.set_shader_parameter("sway", fw * chin * 1.5 if beard else (fw * bend * 0.8 + up * lift * 0.6) * float(not r.hair_shape.get("buzz", false)))
+
+
+# --- Marcas da luta ------------------------------------------------------------------------------
+
+## Leva para a pele o estado do quadro: marcas, cortes, sangue, suor e a compressão do último golpe.
+func damage(events: Array, index: int) -> void:
+	const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
+	Effects.skin(surface, rig)
+	surface.set_shader_parameter("pressure_at", _press_point(events, index))
+
+
+## O golpe chega medido no esqueleto da luta; aqui vira um ponto no molde.
+func _press_point(events: Array, index: int) -> Vector4:
+	if index < 0 or AppSettings.reduce_motion:
+		return Vector4.ZERO
+	var d := HumanData.get_one()
+	for k in range(events.size() - 1, -1, -1):
+		var hit: Dictionary = events[k]
+		if hit.kind != "hit" or int(hit.get("side", -1)) != index or not hit.has("local"):
+			continue
+		var pt: Vector2 = hit.local
+		var lead := rig.dir if rig.lead() == "n" else -rig.dir
+		var leg := "l-" if lead > 0.0 else "r-"
+		var spot := Vector3.ZERO
+		match String(hit.get("z", "")):
+			"head":
+				spot = Vector3(0.7 + pt.x * 2.0, 7.25 + pt.y * 2.0, rig.dir * 0.4)
+			"body":
+				spot = Vector3(0.2 + pt.x * 2.2, 3.4 + pt.y * 2.1, rig.dir * 0.5)
+			"leg", "calf":
+				var up := String(hit.z) == "leg"
+				var a := _j(d, d.joints, leg + ("upper-leg" if up else "knee"))
+				var b := _j(d, d.joints, leg + ("knee" if up else "ankle"))
+				spot = a.lerp(b, 0.62 if up else 0.45) + Vector3(pt.x * 2.2, pt.y * 2.0, lead * 0.5)
+			_:
+				continue
+		var power := clampf(float(hit.pw), 0.0, 1.37)
+		var t := float(hit.t)
+		# Compressão curta seguida por uma recuperação menor em sentido oposto.
+		var response := (1.0 - smoothstep(0.007, 0.071, t)) - 0.21 * exp(-pow((t - 0.078) / 0.024, 2))
+		return Vector4(spot.x, spot.y, spot.z, power * response)
+	return Vector4.ZERO

@@ -58,6 +58,8 @@ var kit_cut := "medio":
 var kit_stripe := true
 var kit_fabric := 0
 var kit_pattern := 0
+var kit_label := "" # sobrenome no calção, com a bandeira de `kit_nation`
+var kit_nation := ""
 var kit_thread := Color.TRANSPARENT
 var kit_width := 1.0
 var kit_title := false
@@ -336,12 +338,12 @@ static func physique_row(features: Dictionary) -> int:
 	return 2 * roundi(definition * 4.0) + int(bool(features.get("fem", false)))
 
 
-static func from_fighter(w: GameWorld, f: Fighter, facing: float, static_pose := false) -> Rig2D:
+static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose := false) -> Rig2D:
 	var r := Rig2D.new()
-	# O acervo de retratos serve para poses estáticas. Nas animações
-	# o modelo nasce da ficha e dos ajustes locais aceitos no editor,
-	# sem transportar os rostos baixados ou o estudo do catálogo.
-	var model := RealPhotos.model_look(f, w) if static_pose else f.look
+	# 3.64: a luta usa o mesmo rosto e o mesmo corpo do retrato. Da 3.49 à 3.63 só a pose parada
+	# usava o estudo do atleta, e na luta ele entrava com o rosto sorteado da ficha. As fotos
+	# baixadas continuam fora do boneco: aqui entram só traços, proporções e tatuagens.
+	var model := RealPhotos.model_look(f, w)
 	r.face = FaceGen.features(int(model.get("semente", f.face_seed)), int(model.get("base_visual", f.eth)), w.age_of(f), model)
 	r.skin = PortraitView.exposed_skin(r.face.skin)
 	r._head_scale = AthleteAnatomy.cranial_scale(r.face)
@@ -359,8 +361,8 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, static_pose :=
 		r.bust = float(r.face.get("bust", 0.5))
 		r.waist = float(r.face.get("waist", 0.4))
 		r.hips = float(r.face.get("hips", 0.5))
-	var ms := float(f.look.get("ms", 0.5))
-	var bf := float(f.look.get("bf", 0.15))
+	var ms := float(model.get("ms", 0.5))
+	var bf := float(model.get("bf", 0.15))
 	var build := float(r.face.get("build", 0.5))
 	r.reach_k = arm_ratio(f.height_cm, f.reach_cm)
 	r.inertia = clampf(pow(maxf(45.0, f.natural_kg) / 78.0, 0.36), 0.84, 1.22) if f.natural_kg > 0 else 1.0
@@ -405,6 +407,8 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, static_pose :=
 	r.kit_band = kit.band
 	r.kit_fabric = kit.fabric
 	r.kit_pattern = kit.pattern
+	r.kit_label = kit.label
+	r.kit_nation = f.nation
 	r.kit_thread = kit.thread
 	r.kit_width = kit.width
 	r.kit_title = kit.title
@@ -581,7 +585,7 @@ static func tie_of(seed_value: int, is_fem: bool, hs: Dictionary) -> int:
 func _read_face() -> void:
 	var haircut := clampi(int(face.get("style", 1)), 0, PortraitView.STYLE_P.size() - 1)
 	_hair_style = HairShape.cut_for(face)
-	hair_shape = HairShape.shape_for(haircut, _hair_style)
+	hair_shape = HairShape.like_portrait(HairShape.shape_for(haircut, _hair_style), _hair_style, face)
 	beard_kind = HairShape.beard(int(face.get("beard", 0))) if not bool(face.get("fem", false)) else HairShape.BD_NONE
 	has_beard = beard_kind >= HairShape.BD_GOATEE
 	beard_recipe = FaceGen.beard_parts(face) if beard_kind != HairShape.BD_NONE else {}
@@ -5565,6 +5569,31 @@ func _print_mark(center: Vector2, x: Vector2, y: Vector2, scale_px: float) -> vo
 		_dot(center, scale_px * 0.033, accent)
 
 
+## Bandeira e sobrenome acima da barra. O nome lê da esquerda para a direita dos dois lados.
+func _name_label(hem: float, Uh: float) -> void:
+	var way := 1.0 if _at(hem * 0.7, 0.4).x >= _at(hem * 0.7, -0.4).x else -1.0
+	var wide := _at(hem * 0.75, 0.72).distance_to(_at(hem * 0.75, -0.52))
+	var high := minf(wide / KitLabel.RATIO / Uh, hem * 0.42)
+	var low := hem * 0.93
+	var spot := func(q: Vector2) -> Vector2:
+		return _at(low - high * (1.0 - q.y), 0.10 + way * (q.x - 0.5) * 1.24)
+	var cells := KitLabel.flag_cells(kit_nation)
+	if not cells.is_empty():
+		var box := KitLabel.FLAG_BOX
+		var size := box.size / Vector2(KitLabel.CELLS)
+		for y in KitLabel.CELLS.y:
+			for x in KitLabel.CELLS.x:
+				var a := box.position + size * Vector2(x, y)
+				_push_flat(PackedVector2Array([spot.call(a), spot.call(a + Vector2(size.x, 0)), spot.call(a + Vector2(0, size.y)), spot.call(a + size)]),
+					cells[y * KitLabel.CELLS.x + x])
+	var ink := KitLabel.ink(shorts)
+	for path: PackedVector2Array in KitLabel.strokes(kit_label):
+		var line := PackedVector2Array()
+		for q in path:
+			line.append(spot.call(q))
+		_pl(line, ink, maxf(0.5, Uh * 0.0135 * KitLabel.weight(kit_label)))
+
+
 ## A bermuda de boxe tem pernas amplas, pequenas aberturas e espaço
 ## até o joelho. O mesmo molde alimenta a malha e a simulação.
 func _garment_cut() -> Vector4:
@@ -6277,6 +6306,8 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 					var corner := _at(hem, _vent_center + u * 0.46)
 					_pl(PackedVector2Array([back, corner, lip]), Color(trim if kit_band else shorts.lightened(0.52), 0.64), thread)
 			_print_mark(_at(hem * 0.36, 0.47), n, d, Uh * minf(1.0, hem + 0.23))
+			if kit_label != "" and Uh > 20.0:
+				_name_label(hem, Uh)
 	if _ol <= 0.0 and (not fem or _cut_index >= 3) and kit_cut not in ["sunga","vale"] and outfit == "":
 		# Pano de verdade: dobras que saem da virilha e do joelho dobrado, luz no alto da coxa.
 		var dark := Color(shorts.r * 0.3, shorts.g * 0.3, shorts.b * 0.34, 0.5 * dim)
@@ -7429,11 +7460,14 @@ func _torso_ink(open: float) -> void:
 				if fem:
 					continue
 				t0 = 2.08
-				ht = 0.227 if String(pc["m"]) in ["wings", "eagle", "pine_wings"] else 0.12
+				ht = 0.227 if String(pc["m"]) in InkStudio.TALL else 0.12
 			"clav":
 				th = -0.62 if near else 0.62
 				t0 = 2.42
 				ht = 0.05
+			"belly":
+				t0 = 1.02
+				ht = 0.12 if String(pc["m"]) in ["script", "blackletter", "roman"] else 0.25
 			"flank":
 				th = -1.27 if near else 1.27
 				t0 = 0.97

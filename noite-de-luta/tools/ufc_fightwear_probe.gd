@@ -51,7 +51,9 @@ func _audit(w: GameWorld, label: String, public: Dictionary) -> void:
 		var plain := Wardrobe.fight_kit(w,value,true)
 		_check(plain.cut == int(info.corte) and plain.pattern == int(info.estampa),"Detalhes " + key)
 		_check(plain.color == Color(String(info.cor)) and plain.trim == Color(String(info.detalhe)),"Cores " + key)
-		_check(plain.thread == Color(String(info.tinta)),"Tinta " + key)
+		# Peça comum é tom sobre tom. A tinta da tabela só vale nas peças de coleção com o nome.
+		_check(plain.thread == (Color(String(info.tinta)) if info.has("colecao") else Wardrobe.tonal(plain.color)),"Tinta " + key)
+		_check(plain.label == KitLabel.text_of(value) and not plain.label.is_empty() and not KitLabel.strokes(plain.label).is_empty(),"Nome no calção " + key)
 		_check(visual==value.look,"Visual alterado " + key)
 		if key == "alex-pereira":
 			_check(plain.color == Color("ffd109") and plain.cut == 6,"Amarelo, vale-tudo")

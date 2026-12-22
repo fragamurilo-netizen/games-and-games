@@ -59,11 +59,11 @@ func _prepare() -> void:
 	_viewport.msaa_3d = Viewport.MSAA_2X
 	add_child(_viewport)
 	var ambient := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#B9C9E6")
-	env.ambient_light_energy = 0.47
+	# A mesma luz da arena, com um rebote mais claro para ler o rosto na ficha.
+	var env := ArenaLight.environment(2, Color("#8FB4E8"), Color("#C8CCD2"))
+	env.ambient_light_energy = 0.55
+	env.tonemap_exposure = 1.45
+	env.glow_enabled = false
 	ambient.environment = env
 	_viewport.add_child(ambient)
 	_light(Vector3(-42, 116, 0), Color("#FFE6CE"), 1.02)

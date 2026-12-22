@@ -66,19 +66,26 @@ func _capture(still: bool) -> void:
 		saved += 1
 
 
+## Posição da mão no corpo 3D, pelo lado visto no 2D ("n" perto, "f" longe).
+func _hand(i: int, side: String) -> Vector3:
+	var near: bool = (side == "n") == (stage.rigs[i].dir > 0.0)
+	return arena._figs[i].body.skel.get_bone_pose_position(Human3D.B_HAND + (0 if near else 1))
+
+
 func _signals() -> Array:
 	var left: Dictionary = arena._figs[0]
 	var right: Dictionary = arena._figs[1]
-	var hair: ShaderMaterial = left.hair_back.material_override
-	var top: Transform3D = right.bun.transform
-	var data := [top.origin,top.basis.x,top.basis.y,top.basis.z]
-	for key in ["start_dir","center_dir","end_dir"]:
-		var v: Vector4 = hair.get_shader_parameter(key)
-		_check(absf(Vector3(v.x,v.y,v.z).length()-1.0)<0.0001,"Segmento elástico")
-		data.append(v)
+	var data := []
 	for fighter in [left,right]:
-		for key in ["cloth_a","cloth_b","axis_a","axis_b","panel_shape","top_pull","crown_move"]:
-			var v: Vector4 = fighter.surface.get_shader_parameter(key)
+		_check(not fighter.body.hair_mats.is_empty(),"Cabelo sem material")
+		for hair: ShaderMaterial in fighter.body.hair_mats:
+			for key in ["up","fwd","sway"]:
+				var v: Vector3 = hair.get_shader_parameter(key)
+				_check(v.is_finite() and (key=="sway" or absf(v.length()-1.0)<0.001),"Direção do cabelo "+key)
+				data.append(v)
+	for fighter in [left,right]:
+		for key in ["cloth_a","cloth_b"]:
+			var v: Vector4 = fighter.body.cloth_mat.get_shader_parameter(key)
 			_check(v.is_finite(),"Falta de limite da peça "+key)
 			data.append(v)
 		for key in Drape.KEYS:
@@ -180,7 +187,7 @@ func _run() -> void:
 				peak = peak.max(Vector4(p.lock_follow,p.tail_end,other.knot_roll,p.seam_nl).abs())
 				var current := _signals()
 				if last_v:
-					jump = maxf(jump,Vector4(last_v[6]).distance_to(current[6]))
+					jump = maxf(jump,Vector3(last_v[2]).distance_to(current[2]))
 				last_v = current
 				if mark<3 and cue.p>=cue.at+[-0.165,0.0,0.179][mark]:
 					records.append([stage._frame(DT),current])
@@ -207,7 +214,7 @@ func _run() -> void:
 			slip = maxf(slip,distance)
 			clips += 1
 	_check(records.size()==12 and slip<0.0005,"Reprise ou contatos")
-	_check(jump<0.71,"Descontinuidade na tangente da ponta")
+	_check(jump<0.71,"Descontinuidade no balanço do cabelo")
 	_check(peak.x>0.008 and peak.y>0.043 and peak.z>0.003 and peak.w>0.005,"Resposta insuficiente")
 	print("Reprise %d amostras, erro %.8f. Picos [torção, ponta, nó, barra] %s. Passo máx %.3f" % [clips,slip,peak.snappedf(0.0001),jump])
 	print("fotos=%d quadros=%d erros=%d" % [saved_shots,saved,errors])

@@ -317,8 +317,10 @@ static func physique(f: Fighter, rng: RandomNumberGenerator, culture: String = "
 		grap = 1.0
 	elif Styles.family(f.base) == "agarrada":
 		grap = 0.5
-	var ms := 0.45 + (f.a("forca") - 55.0) / 45.0 + grap * 0.12 + rng.randf_range(-0.12, 0.12)
-	var bf := 0.08 + wt_fat * 0.16 + maxf(0.0, 60.0 - f.a("cardio")) / 90.0 + maxf(0.0, age - 32.0) * 0.0035 + rng.randf_range(-0.04, 0.08)
+	# 3.64: calibrado nas fotos de corpo inteiro de 760 atletas reais. Quatro em cada cinco chegam
+	# secos, um em cada oito é bem musculoso, e força alta não quer dizer corpo de fisiculturista.
+	var ms := 0.5 + (f.a("forca") - 60.0) / 120.0 + grap * 0.06 + rng.randf_range(-0.19, 0.19)
+	var bf := 0.085 + wt_fat * 0.07 + maxf(0.0, 60.0 - f.a("cardio")) / 260.0 + maxf(0.0, age - 32.0) * 0.0035 + rng.randf_range(-0.03, 0.08)
 	if wt > 0.85 and rng.randf() < 0.35:
 		var belly := rng.randf_range(0.12, 0.3) # o pesado de barriga (só nos homens; o sorteio fica igual)
 		if not f.is_female():

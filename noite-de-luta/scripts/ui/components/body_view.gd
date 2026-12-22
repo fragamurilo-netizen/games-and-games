@@ -28,6 +28,8 @@ var kit_cut := 0
 var kit_stripe := true
 var kit_fabric := 0
 var kit_pattern := 0
+var kit_label := ""
+var kit_nation := ""
 var kit_thread := Color.TRANSPARENT
 var kit_width := 1.0
 var kit_title := false
@@ -208,6 +210,8 @@ func set_fighter(w: GameWorld, f: Fighter) -> void:
 	kit_band = kit.band
 	kit_fabric = kit.fabric
 	kit_pattern = kit.pattern
+	kit_label = kit.label
+	kit_nation = f.nation
 	kit_thread = kit.thread
 	kit_width = kit.width
 	kit_title = kit.title
@@ -1751,6 +1755,32 @@ func _short_finish(pts: Array, sx: float, U: float) -> void:
 		draw_polyline(path,Color(trim,0.94),maxf(0.9,U*0.04),true)
 	var p: Vector2 = pts[roundi(n * 0.55)][edge][0]
 	_print_mark(p - Vector2(sx * U * 0.31, 0), U * 0.89)
+	if kit_label != "" and sx < 0.0:
+		_name_label(pts, sx, U)
+
+
+## A mesma etiqueta do boneco da luta: bandeira e sobrenome perto da barra.
+func _name_label(pts: Array, sx: float, U: float) -> void:
+	var left := _textile(pts, sx, 0.80, 0.8)
+	var right := _textile(pts, sx, 0.10, 0.8)
+	var tall := absf(_textile(pts, sx, 0.5, 1.0).y - _textile(pts, sx, 0.5, 0.0).y)
+	var high := minf(absf(right.x - left.x) / KitLabel.RATIO / maxf(1.0, tall), 0.36)
+	var spot := func(q: Vector2) -> Vector2:
+		return _textile(pts, sx, 0.80 - 0.70 * q.x, 0.91 - high * (1.0 - q.y))
+	var cells := KitLabel.flag_cells(kit_nation)
+	if not cells.is_empty():
+		var size := KitLabel.FLAG_BOX.size / Vector2(KitLabel.CELLS)
+		for y in KitLabel.CELLS.y:
+			for x in KitLabel.CELLS.x:
+				var a := KitLabel.FLAG_BOX.position + size * Vector2(x, y)
+				var tint := _lit(cells[y * KitLabel.CELLS.x + x], 0.0, 0.3)
+				draw_primitive([spot.call(a), spot.call(a + Vector2(size.x, 0)), spot.call(a + size), spot.call(a + Vector2(0, size.y))], [tint, tint, tint, tint], [])
+	var ink := KitLabel.ink(shorts)
+	for path: PackedVector2Array in KitLabel.strokes(kit_label):
+		var line := PackedVector2Array()
+		for q in path:
+			line.append(spot.call(q))
+		draw_polyline(line, ink, maxf(0.6, U * 0.0145 * KitLabel.weight(kit_label)), true)
 
 
 func _print_mark(center: Vector2, U: float) -> void:
@@ -2056,12 +2086,16 @@ func _torso_ink(inks: Array, cx: float, rows: Array, sw: float, y_chest: float, 
 			"chest":
 				# Asas e águia ocupam o alto do peito; escrita é uma linha (antes as asas saíam com a
 				# altura de uma linha de letra e viravam uma fita espetada, como uma costura).
-				h = U * (0.235 if String(pc["m"]) in ["wings", "eagle", "pine_wings"] else 0.11)
+				h = U * (0.235 if String(pc["m"]) in InkStudio.TALL else 0.11)
 				c = Vector2(cx, y_chest - U * 0.22)
 				asp = sw * 0.8 / h
 			"sternum":
 				c = Vector2(cx, y_chest - (0.2 * U if pc.m == "crowned_t" else 0.0))
 				h = U * 0.2
+			"belly":
+				c = Vector2(cx, lerpf(y_chest, float(rows[8][0]), 0.62))
+				h = U * (0.115 if String(pc["m"]) in ["script", "blackletter", "roman"] else 0.23)
+				asp = 1.5
 			"flank":
 				c = Vector2(cx + sx * float(rows[7][1]) * 0.77, lerpf(y_chest, float(rows[8][0]), 0.58))
 				h = U * 0.28
