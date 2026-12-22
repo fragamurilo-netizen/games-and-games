@@ -939,6 +939,9 @@ func _tick(p: Person, dt: float) -> void:
 				return
 			_arrive(p, site)
 			return
+		if p.rising > 0.0:
+			p.rising -= dt
+			return
 		var speed := float(cfg.get("passo", 1.05)) * p.gait * maxf(Clock.boost, 1.0) * clampf(p.pace, 0.35, 1.0)
 		if not _seen(p):
 			speed *= 6.0          # longe dos olhos (outro andar, sem corpo): o caminho anda no passo da agenda
@@ -1011,6 +1014,8 @@ func _chat(p: Person, site: Dictionary, key: String, force: bool) -> void:
 	if not p.on_screen or p.line_t > 0.0:
 		return
 	if not force and _r.randf() > 0.35:
+		return
+	if not reg.has_company(p):
 		return
 	var options: Array = cfg.get("falas", {}).get(key, [])
 	if options.is_empty():
