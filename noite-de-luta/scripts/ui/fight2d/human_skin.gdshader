@@ -77,10 +77,10 @@ void vertex() {
 	if (tp.x > .7 && tp.y > 6.4 && tp.y < 7.9 && (wet.w + face_marks.y + face_marks.z + face_marks.w) > .001) {
 		// Olho fechado pelo inchaço, maçã do rosto, nariz e lábio.
 		vec2 q = vec2(tp.z * pose.x, tp.y);
-		float s = wet.w * (.115 * spot(q - vec2(.36, 7.13), vec2(.21, .10)) + .075 * spot(q - vec2(.36, 7.46), vec2(.22, .09)));
-		s += .05 * face_marks.y * spot(q - vec2(.52, 7.0), vec2(.24, .16));
-		s += .035 * face_marks.z * spot(q - vec2(.03, 7.04), vec2(.14, .14));
-		s += .045 * face_marks.w * spot(q - vec2(.10, 6.74), vec2(.18, .10));
+		float s = wet.w * (.165 * spot(q - vec2(.36, 7.13), vec2(.21, .10)) + .115 * spot(q - vec2(.36, 7.46), vec2(.22, .09)));
+		s += .085 * face_marks.y * spot(q - vec2(.52, 7.0), vec2(.24, .16));
+		s += .05 * face_marks.z * spot(q - vec2(.03, 7.04), vec2(.14, .14));
+		s += .07 * face_marks.w * spot(q - vec2(.10, 6.74), vec2(.18, .10));
 		VERTEX += NORMAL * s * dm;
 	}
 }
@@ -311,16 +311,19 @@ void fragment() {
 				vec2 w = vec2(d.x, d.y - d.x * (i == 0 ? -.21 : .41) - .0024 * sin(143. * d.x));
 				bruise += .51 * size * spot(w, vec2(.089, .033));
 				float crisp = clamp(px * .26, .0014, .012);
-				float rad = .003 + .0038 * size;
+				float rad = .0038 + .0056 * size;
 				float cut = (1. - smoothstep(.31 * rad, rad + crisp, length(w * vec2(.124, 1.)))) * (.58 + .42 * size);
-				float width = .0026 + .0036 * moist + .0018 * size;
+				float width = .0034 + .0062 * moist + .0030 * size;
 				vec2 move = vec2(-.32, .47);
 				if (i == 0) d.x -= smoothstep(0., .068, -d.y) * (.038 + .49 * (q.x - .335) - .024 * smoothstep(.155, .319, -d.y));
 				if (i == 1) d.x += .027 * smoothstep(0., .225, -d.y);
 				if (i == 2) d.x -= .011 * smoothstep(0., .14, -d.y);
 				float stream = 1. - smoothstep(-.001, crisp + .001, trail(d, trace[i].xy * move, width));
 				float wash = 1. - smoothstep(-.002, .008 + crisp, trail(d, trace[i].zw * move, width * .86));
-				float smear = size * moist * .35 * spot(d + vec2(.0, .05), vec2(.07, .09)) * smoothstep(.35, .75, hn(tp * 14.));
+				float smear = size * (.25 + .75 * moist) * .62 * spot(d + vec2(.0, .06), vec2(.09, .13)) * smoothstep(.30, .70, hn(tp * vec3(14., 6., 16.)));
+				// Segundo filete, mais fino, que abre caminho ao lado do primeiro.
+				vec2 split = d + vec2(.022 + .014 * float(i), .012);
+				stain = max(stain, front * size * moist * .85 * (1. - smoothstep(-.001, crisp + .001, trail(split, trace[i].xy * move * vec2(1.35, .72), width * .55))));
 				float blood = max(max(cut, smear), max(stream * (.5 + .45 * moist), wash * (.29 + .17 * grain_v)));
 				stain = max(stain, blood * front);
 				fresh = max(fresh, moist * front * max(.6 * cut, stream));
@@ -391,14 +394,14 @@ void fragment() {
 		fresh = max(fresh, film * spill_wet * .55);
 	}
 	// O rosto cortado por muito tempo fica com a máscara de sangue, puxada para baixo.
-	if (spill.x > .15 && tp.y > 6.05 && tp.x > .6) {
+	if (spill.x > .06 && tp.y > 6.05 && tp.x > .6) {
 		float grain_f = hn(tp * vec3(5., 3.2, 7.) + 9.) * .65 + hn(tp * vec3(16., 6., 18.)) * .35;
 		float side_f = mix(.55, 1., smoothstep(-.35, .25, tp.z * pose.x));
 		float mask = smoothstep(.72, .40, grain_f + .35 * smoothstep(7.0, 7.9, tp.y) - .42 * spill.x * side_f);
-		mask *= smoothstep(.15, .8, spill.x) * smoothstep(.6, 1., tp.x);
+		mask *= smoothstep(.06, .62, spill.x) * smoothstep(.6, 1., tp.x);
 		mask *= 1. - spot(vec2(abs(tp.z) - .31, tp.y - 7.283), vec2(.17, .075));
-		stain = max(stain, mask * .58);
-		fresh = max(fresh, mask * .30 * spill_wet);
+		stain = max(stain, mask * .74);
+		fresh = max(fresh, mask * .45 * spill_wet);
 	}
 	float mottled = clamp(bruise * (.75 + .6 * hn(tp * 7.)), 0., 1.);
 	vec3 flush = base * vec3(1.04, .50, .47) + vec3(.012, .001, .003);

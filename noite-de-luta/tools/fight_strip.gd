@@ -771,7 +771,15 @@ func _initialize() -> void:
 			if not free_cam.is_empty():
 				var c: PackedFloat64Array = free_cam[shots.size() % free_cam.size()]
 				view._cam.fov = c[6]
-				view._cam.look_at_from_position(Vector3(c[0], c[1], c[2]), Vector3(c[3], c[4], c[5]))
+				var eye := Vector3(c[0], c[1], c[2])
+				var goal := Vector3(c[3], c[4], c[5])
+				if c[0] >= 900.0:
+					# 900 ou 901,ângulo (graus, 0 de frente),altura,distância,descida do alvo,0,lente: segue o rosto do lutador.
+					var fig: Dictionary = view._figs[int(c[0]) - 900]
+					var turn := deg_to_rad(c[1])
+					goal = (fig.frame_head as Vector3) - Vector3.UP * c[4]
+					eye = goal + Vector3(fig.rig.dir * cos(turn), 0, sin(turn)) * c[3] + Vector3.UP * c[2]
+				view._cam.look_at_from_position(eye, goal)
 				view._hud.visible = false
 		var p1 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else 2.0
 		var hit_peak := pending and bool(st._act.get("hit", false))

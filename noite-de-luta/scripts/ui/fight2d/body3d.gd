@@ -158,7 +158,7 @@ static func leg_scale(r: Rig2D) -> float:
 
 
 ## Origem na altura do corpo, meia altura, posição angular e meia largura.
-const TALL_INK := ["wings", "eagle", "pine_wings", "mural", "muralc", "tribal"]
+const TALL_INK := ["wings", "eagle", "pine_wings", "mural", "muralc", "polinesio", "tribal"]
 const INK_ZONES := {
 	"delt": Vector4(0.31,0.28,39,53),
 	"sleeve": Vector4(0.68,0.6,36,64),

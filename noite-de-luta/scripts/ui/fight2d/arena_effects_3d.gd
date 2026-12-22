@@ -173,7 +173,7 @@ func _blood(e: Dictionary, index: int) -> int:
 			head.z = -FightStage2D._spray_depth(e,i,p.x)
 			back.z = -FightStage2D._spray_depth(e,i,tail.x)
 		var mass := 0.85 if drip else clampf((1.9-drag)/1.12,0.0,1.0)
-		var width := (0.013+0.021*mass)*(0.84+float(e.pw)*0.36)
+		var width := (0.019+0.030*mass)*(0.84+float(e.pw)*0.36)
 		_bead(_red,index,head,back,width,Color("#680A12").lerp(Color("#AD1119"),mass))
 		index += 1
 	return index
