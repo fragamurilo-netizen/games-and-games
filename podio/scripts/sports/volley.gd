@@ -43,6 +43,10 @@ var dust: GPUParticles3D
 var sand: Sand
 var _bp0 := Vector3(0, 5, 0)
 var bot_q := {}
+## Rodízio de saque: o líbero (4) não saca. Muda quando o time recupera o saque.
+const ORDER := [5, 3, 1, 2, 0]
+var rot := [0, 0]
+var pv := Vector3.ZERO             # velocidade da bola depois do ponto
 
 
 func _side(p: Dictionary, fora: bool) -> Array:
@@ -130,6 +134,10 @@ func _movers() -> void:
 			m.a.grip = [0.12, 0.12]
 			m.hands = 2
 			m.data = {"s": s, "i": i}
+			m.inert = true
+			m.acc = 20.0 if not beach else 15.0     # a areia segura a arrancada
+			m.grip_v = 18.0 if not beach else 13.0
+			m.pace = rng.randf_range(0.97, 1.04)
 			M[s].append(m)
 
 
@@ -145,6 +153,7 @@ func W(s: int, q: Vector2, y := 0.0) -> Vector3:
 func _match() -> void:
 	server = rng.randi() % 2
 	pts = [0, 0]
+	rot = [rng.randi() % 2, rng.randi() % 2] if beach else [0, 0]
 	_new_point()
 
 
@@ -163,7 +172,7 @@ func _new_point() -> void:
 	slow = 1.0
 	if trail:
 		trail.clear()
-	srv = (pts[0] + pts[1]) % 2 if beach else [5, 3, 1][(pts[0] + pts[1]) % 3]
+	srv = rot[server] % 2 if beach else ORDER[rot[server] % ORDER.size()]
 	last = server
 	_shape("saque")
 
@@ -194,16 +203,22 @@ func _shape(fase: String) -> void:
 
 # ------------------------------------------------------------------ voo da bola
 
-func _launch(p0: Vector3, p1: Vector3, T: float, g := 9.8) -> void:
+## g acima de 9,8 é a bola que gira para a frente e mergulha; w é o balanço da bola flutuante.
+func _launch(p0: Vector3, p1: Vector3, T: float, g := 9.8, w := 0.0) -> void:
 	var v := (p1 - p0) / T
 	v.y += 0.5 * g * T
-	fl = {"p0": p0, "v": v, "g": g, "T": T}
+	fl = {"p0": p0, "v": v, "g": g, "T": T, "w": w}
 	tb = 0.0
 	trail.clear()
 
 
 func _bpos(u: float) -> Vector3:
-	return (fl["p0"] as Vector3) + (fl["v"] as Vector3) * u - Vector3(0, 0.5 * float(fl["g"]) * u * u, 0)
+	var q := (fl["p0"] as Vector3) + (fl["v"] as Vector3) * u - Vector3(0, 0.5 * float(fl["g"]) * u * u, 0)
+	var w := float(fl.get("w", 0.0))
+	if w != 0.0:
+		var k := clampf(u / float(fl["T"]), 0.0, 1.0)
+		q.x += w * sin(k * TAU * 1.5) * sin(PI * k)
+	return q
 
 
 func _is_out(L: Vector3) -> bool:
@@ -255,13 +270,18 @@ func _tick(dt: float) -> void:
 			bp = _bpos(minf(tb, float(fl["T"])))
 		"ponto":
 			tb += dt
-			var q := _bpos(minf(tb, float(fl["T"])))
-			var over_t := tb - float(fl["T"])
-			if over_t > 0.0:
-				var v: Vector3 = fl["v"]
-				q += Vector3(v.x, 0, v.z) * 0.25 * minf(over_t, 0.8)
-				q.y = 0.11 + absf(sin(over_t * 4.0)) * maxf(0.0, 0.5 - over_t * 0.45) * (0.1 if beach else 1.0)
-			bp = q
+			# a bola quica com a velocidade que trouxe
+			pv.y -= 9.8 * dt
+			bp += pv * dt
+			if bp.y < 0.11:
+				bp.y = 0.11
+				if absf(pv.y) > 1.2 and not beach:
+					Sfx.play("quique", clampf(absf(pv.y) * 0.08, 0.1, 0.6))
+				pv.y = -pv.y * (0.08 if beach else 0.66) if pv.y < -0.8 else 0.0
+				pv.x *= 0.25 if beach else 0.86
+				pv.z *= 0.25 if beach else 0.86
+			if absf(bp.z) < 0.12 and bp.y < NET and bp.y > NET - 1.0:
+				pv.z *= -0.1
 			if st_t > 1.7:
 				_after_point()
 	if sand != null:
@@ -324,7 +344,8 @@ func _serve() -> void:
 	elif serve_u >= 1.0:
 		go = true
 		q = clampf(rng.randfn(0.55 + 0.3 * lv(), 0.16), 0.02, 1.0)
-		kd = "x" if rng.randf() < 0.3 + 0.3 * lv() else "a"
+		var r := rng.randf()
+		kd = "x" if r < 0.3 + 0.3 * lv() else ("y" if r < 0.75 else "a")
 		dx = rng.randf_range(-1, 1)
 	if not go:
 		return
@@ -339,7 +360,7 @@ func _serve() -> void:
 	ring_u = -1.0
 	var o := 1 - server
 	var sgn := 1.0 if server == 0 else -1.0
-	var fail := (0.10 if kd == "a" else 0.24)
+	var fail: float = {"a": 0.10, "y": 0.14}.get(kd, 0.24)
 	if server == 0 and q > 0.88:
 		hud.pop("SAQUE PERFEITO!", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.3))
 	if q < fail:
@@ -350,12 +371,15 @@ func _serve() -> void:
 	if kd == "b":
 		L.z = -sgn * HL * 0.40
 		T = 1.35
+	elif kd == "y":
+		T = 1.16
 	out = _is_out(L)
-	_launch(bp, L, T)
+	# viagem mergulha com o giro; flutuante vem sem giro e balança
+	_launch(bp, L, T, 13.0 if kd == "x" else 9.8, (rng.randf_range(0.16, 0.34) * (1.0 if rng.randf() < 0.5 else -1.0)) if kd == "y" else 0.0)
 	_lift_over()
 	slow = 0.92 if o == 0 else 1.0
 	_shape("ataque%d" % server if false else "saque")
-	_receive(o, (0.12 if kd == "a" else 0.35) * q)
+	_receive(o, float({"x": 0.42, "y": 0.28}.get(kd, 0.12)) * q)
 	note("saque %d q=%.2f %s" % [server, q, kd])
 
 
@@ -369,7 +393,7 @@ func _lift_over() -> void:
 		var tn := -p0.z / v.z
 		if _bpos(tn).y > NET + 0.16:
 			return
-		_launch(p0, _bpos(float(fl["T"])), float(fl["T"]) * 1.05)
+		_launch(p0, _bpos(float(fl["T"])), float(fl["T"]) * 1.05, float(fl["g"]), float(fl.get("w", 0.0)))
 
 
 func _net_fault(s: int) -> void:
@@ -451,13 +475,14 @@ func _dig() -> void:
 				nx = {}
 				return
 		var lim := byd(2.3, 1.9, 1.6)
-		ok = d < lim
+		# pancada exige tempo: atrasado, a bola espirra do braço
+		ok = d < lim and pt > hard * byd(0.3, 0.6, 0.75)
 		q = pt * (1.0 - 0.5 * smoothstep(0.7, lim, d)) - hard * 0.35 * rng.randf()
 		if ok:
 			_praise(q)
 	else:
 		var L := lv()
-		ok = d < 1.95 and rng.randf() < lerpf(0.70, 0.97, L) - hard * 0.42 - maxf(0.0, d - 0.8) * 0.28
+		ok = d < 2.05 and rng.randf() < lerpf(0.74, 0.99, L) + (0.07 if rally == 1 else 0.0) - hard * (0.28 if not beach else 0.24) - maxf(0.0, d - 0.8) * 0.24
 		q = clampf(rng.randfn(0.50 + 0.35 * L - hard * 0.3 - maxf(0.0, d - 0.8) * 0.2, 0.14), 0.0, 1.0)
 		if out and rng.randf() < 0.55 + 0.3 * L:
 			ok = false        # deixou sair
@@ -481,6 +506,15 @@ func _dig() -> void:
 		_launch(bp, Vector3(signf(a) * (HW + 2.0 + absf(a)), 0.11, bp.z * 0.8), 1.2)
 		out = true
 		nx = {}
+		return
+	if q < 0.24 and rng.randf() < 0.45:
+		# passe estourado: a bola volta de graça para o outro lado
+		_launch(bp, W(1 - s, Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(2.5, 6.5)), 0.11), 1.55)
+		_lift_over()
+		touch = 0
+		_shape("ataque%d" % (1 - s))
+		_receive(1 - s, 0.0)
+		note("passe estourado %d" % s)
 		return
 	var si := (1 - last_i) if beach else (0 if last_i != 0 else 3)
 	var tx := 0.9 if not beach else clampf(m.p.x * (1 if s == 0 else -1) * 0.3, -1.5, 1.5)
@@ -509,13 +543,13 @@ func _lift() -> void:
 			tip = press_k == "b"
 		var dx := press_d.x if pt >= 0.0 else Ctl.dir.x
 		var dy := press_d.y if pt >= 0.0 else Ctl.dir.y
-		ch = 3 if dx > 0.3 else (2 if dy > 0.4 and dx > -0.3 else 1)
+		ch = 3 if dx > 0.3 else (2 if dy > 0.4 and dx > -0.3 else (4 if dy < -0.4 and dx > -0.3 else 1))
 	else:
 		var L := lv()
 		q = clampf(rng.randfn(0.55 + 0.35 * L, 0.12), 0.2, 1.0)
 		tip = rng.randf() < 0.03 + 0.04 * L
 		var r := rng.randf()
-		ch = 1 if r < 0.42 else (3 if r < 0.75 else 2)
+		ch = 1 if r < 0.38 else (3 if r < 0.66 else (2 if r < 0.86 else 4))
 	if m.a.info.get("eu", false) and beach:
 		pass
 	q *= 1.0 - 0.4 * smoothstep(0.7, 2.2, d)
@@ -530,23 +564,48 @@ func _lift() -> void:
 		_attack()
 		return
 	var hi := ch
-	var hx: float = {1: -3.5, 2: 0.0, 3: 3.4}[ch]
+	var hx: float = {1: -3.5, 2: 0.0, 3: 3.4, 4: 0.4}[ch]
+	if ch == 4 and not beach:
+		hi = 5            # pipe: ataque do fundo, por trás da linha de 3 m
 	if beach:
 		hi = 1 - last_i
 		hx = clampf((M[s][hi] as Mover).p.x * (1 if s == 0 else -1) * 0.85, -2.8, 2.8)
 	elif hi == last_i:
 		hi = 1
 		hx = -3.5
-	if pq < 0.35 and ch == 2 and not beach:
+	if pq < 0.35 and ch in [2, 4] and not beach:
 		hi = 1
 		hx = -3.5
-	var T := 1.30 if ch != 2 or beach else 0.80
-	var tp := W(s, Vector2(hx + rng.randfn(0, 0.5) * (1.0 - q), 0.85 + (1.0 - q) * rng.randf_range(0.1, 1.5)))
+	var T := 1.30 if not ch in [2, 4] or beach else (0.80 if ch == 2 else 1.05)
+	var tp := W(s, Vector2(hx + rng.randfn(0, 0.5) * (1.0 - q), (0.85 if hi != 5 else 2.7) + (1.0 - q) * rng.randf_range(0.1, 1.5)))
 	tp.y = HC * lerpf(0.93, 1.0, q)
 	_launch(bp, tp, T)
 	nx = {"kind": "atk", "s": s, "i": hi, "t": T, "pos": tp, "q": q}
 	_shape("ataque%d" % s)
+	_cover(s, hi, tp)
 	_set_block(1 - s, tp, T, ch)
+
+
+## Cobertura: quem ataca ganha companheiros em volta para a bola que volta do bloqueio; a defesa acompanha o lado do ataque.
+func _cover(s: int, hi: int, tp: Vector3) -> void:
+	if beach:
+		var m: Mover = M[s][1 - hi]
+		m.goal = W(s, Vector2(tp.x * (1.0 if s == 0 else -1.0) * 0.7, 2.8))
+		m.stance = "baixa"
+		return
+	var x := tp.x * (1.0 if s == 0 else -1.0)
+	var k := 0
+	for i: int in [0, 2, 4, 3, 5, 1]:
+		if i == hi or k >= 3:
+			continue
+		var a: float = [0.5, 1.4, 2.5][k]
+		k += 1
+		var m: Mover = M[s][i]
+		m.goal = W(s, Vector2(clampf(x - signf(x + 0.01) * sin(a) * 2.1, -HW, HW), 1.2 + absf(cos(a)) * 2.2))
+		m.stance = "baixa"
+	for i: int in [3, 4, 5]:
+		var m: Mover = M[1 - s][i]
+		m.goal.x = clampf(m.goal.x + tp.x * 0.22, -HW + 0.4, HW - 0.4)
 
 
 ## Prepara o bloqueio do lado s contra o ataque em tp daqui a T segundos.
@@ -559,7 +618,7 @@ func _set_block(s: int, tp: Vector3, T: float, ch: int) -> void:
 		cand.append([absf((M[s][i] as Mover).p.x - tp.x), i])
 	cand.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var L := lv() if s == 1 else 0.6
-	var n := 1 if beach or ch == 2 else (2 if rng.randf() < 0.45 + 0.4 * L else 1)
+	var n := 1 if beach or ch in [2, 4] else (2 if rng.randf() < 0.45 + 0.4 * L else 1)
 	for k in n:
 		var m: Mover = M[s][cand[k][1]]
 		var gx := tp.x + (0.0 if k == 0 else 0.62 * signf(m.p.x - tp.x + 0.001))
@@ -642,7 +701,7 @@ func _attack() -> void:
 		if pt >= 0.0:
 			_praise(q)
 	else:
-		q = clampf(rng.randfn(0.50 + 0.35 * L, 0.16), 0.08, 1.0)
+		q = clampf(rng.randfn(0.54 + 0.36 * L, 0.15), 0.08, 1.0)
 		var r := rng.randf()
 		kd = "a" if r < 0.52 else ("x" if r < 0.80 else ("b" if r < 0.92 else "y"))
 		ax = rng.randf_range(-1, 1)
@@ -650,6 +709,21 @@ func _attack() -> void:
 		if rng.randf() < 0.3 + 0.5 * L:
 			ax = -signf(bp.x + rng.randf_range(-1.5, 1.5)) * rng.randf_range(0.3, 1.0)
 		ay = rng.randf_range(-0.8, 0.8)
+		# atacante bom enxerga o buraco na defesa
+		var bg := -1.0
+		for k in 1 + int(L * 4.0):
+			var cx := ax if k == 0 else rng.randf_range(-1, 1)
+			var cy := ay if k == 0 else rng.randf_range(-0.8, 0.9)
+			var c := Vector3(cx * HW * 0.84, 0, HL * clampf(0.62 + cy * 0.24, 0.3, 0.88))
+			var g := 9.0
+			for o2: Mover in M[0]:
+				g = minf(g, o2.dist(c))
+			for b: Dictionary in blk[0]:
+				g -= 1.2 * (1.0 - smoothstep(0.4, 1.0, absf((b["m"] as Mover).p.x - lerpf(bp.x, c.x, 0.12))))
+			if g > bg:
+				bg = g
+				ax = cx
+				ay = cy
 	q *= lerpf(0.75, 1.0, sq)
 	var sg := 1.0 if s == 0 else -1.0
 	var deep := HL * clampf(0.62 + ay * 0.24, 0.3, 0.88)
@@ -706,7 +780,7 @@ func _attack() -> void:
 				return
 	out = _is_out(tgt)
 	var lift := kd in ["b", "y"]
-	_launch(from, tgt, T)
+	_launch(from, tgt, T, 13.5 if kd == "x" else (12.0 if kd == "a" else 9.8))
 	_lift_over()
 	if lift and o == 0:
 		hud.pop("LARGADA!" if kd == "b" else "POR CIMA!", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.26), 0.7)
@@ -758,6 +832,9 @@ func _floor() -> void:
 		Fx.at(dust, Vector3(bp.x, 0.03, bp.z))
 	st = "ponto"
 	st_t = 0.0
+	var iv: Vector3 = fl["v"]
+	pv = Vector3(iv.x, iv.y - float(fl["g"]) * float(fl["T"]), iv.z)
+	pv = Vector3(pv.x * (0.2 if beach else 0.7), absf(pv.y) * (0.06 if beach else 0.6), pv.z * (0.2 if beach else 0.7))
 	slow = 1.0
 	pts[w] += 1
 	nx = {}
@@ -767,11 +844,20 @@ func _floor() -> void:
 	hud.pop(txt, Hud.GOLD if w == 0 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.36), 1.4)
 	note("ponto %d (%s) rali %d placar %s" % [w, txt, rally, pts])
 	cheer(clampf(0.45 + rally * 0.05, 0.4, 1.0) if w == 0 else 0.4)
+	if server != w:
+		rot[w] += 1
 	server = w
+	# quem fez o ponto comemora no lugar; os outros correm para a roda no meio da quadra
+	var hero: Mover = M[w][last_i] if last == w else null
 	for m: Mover in M[w]:
-		if m.k < 0.0 and not m.air() and rng.randf() < 0.7:
+		if m.k >= 0.0 or m.air():
+			continue
+		if m == hero or beach:
 			m.goal = m.p
 			m.clip("comemorar_pulo", {"blend": 0.25, "speed": 1.2, "from": 0.3}, 1.3)
+		else:
+			var i: int = m.data["i"]
+			m.go(W(w, Vector2(0, HL * 0.42)) + Vector3(cos(i * TAU / 6.0), 0, sin(i * TAU / 6.0)) * 0.95, 4.5)
 
 
 func _after_point() -> void:
@@ -816,7 +902,7 @@ func _guide(_dt: float) -> void:
 					if to.length() > 0.5 and d.dot(to.normalized()) > 0.3:
 						sp = 7.6
 			else:
-				sp *= lerpf(0.72, 0.95, lv())
+				sp *= lerpf(0.80, 1.05, lv())
 				if tb < lerpf(0.26, 0.10, lv()):
 					sp = 0.6
 			m.go(g, sp)
@@ -878,10 +964,10 @@ func _hud(h: Hud) -> void:
 	elif ring_u > 0.0:
 		h.ring(ring_u, absf(ring_u - 1.0) < 0.14, "a", ring_lab, Vector2(h.W * 0.80, h.H * 0.58))
 	if t < 45.0 or ring_lab == "LEVANTE":
-		var s := "{dir} mira  ·  {a} saque seguro  {x} saque forte"
+		var s := "{dir} mira  ·  {a} saque seguro  {x} viagem  {y} flutuante"
 		match ring_lab:
 			"PASSE", "DEFESA": s = "{a} na hora em que a bola chega  ·  {dir} corre"
-			"LEVANTE": s = "{left} ponta   {up} meio   {right} saída  +  {a}    {b} largada de segunda" if not beach else "{a} levanta  ·  {b} larga de segunda"
+			"LEVANTE": s = "{left} ponta   {up} meio   {right} saída   {down} fundo  +  {a}    {b} largada de segunda" if not beach else "{a} levanta  ·  {b} larga de segunda"
 			"ATAQUE": s = "{dir} mira  ·  {a} cortada  {x} pancada  {b} largada  {y} por cima"
 			"BLOQUEIO": s = "{a} salta no bloqueio  ·  {left} {right} ajusta"
 		h.hint(s, h.H - 44, 23)
@@ -903,7 +989,7 @@ func _bot(_dt: float) -> void:
 	var d: float = bot_q[key]
 	if nx["s"] == 0 and left < d and press_t < 0.0:
 		match str(nx["kind"]):
-			"set": Ctl.bot_dir = [Vector2(-1, 0), Vector2(0, 1), Vector2(1, 0)][int(t) % 3]
+			"set": Ctl.bot_dir = [Vector2(-1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(0, -1)][int(t) % 4]
 			"atk": Ctl.bot_dir = Vector2(sin(t * 3.0), cos(t * 2.0))
 		Ctl.bot_btn["x" if int(t) % 4 == 0 else ("b" if int(t) % 9 == 0 and str(nx["kind"]) == "atk" else "a")] = true
 	elif nx["s"] == 1 and str(nx["kind"]) == "atk" and left < 0.24 + d and not blk[0].is_empty() and not blk[0][0]["on"]:
