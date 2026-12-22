@@ -25,7 +25,8 @@ func _ready() -> void:
 	await stick(JOY_AXIS_LEFT_Y, 1.0)
 	await tap(JOY_BUTTON_A)
 	ok("abre as opções", g.state == "opcoes")
-	await tap(JOY_BUTTON_DPAD_UP)
+	await tap(JOY_BUTTON_DPAD_UP)   # Voltar
+	await tap(JOY_BUTTON_DPAD_UP)   # Acessibilidade
 	await tap(JOY_BUTTON_DPAD_UP)
 	await tap(JOY_BUTTON_A)
 	ok("abre os controles", g.state == "controles")
