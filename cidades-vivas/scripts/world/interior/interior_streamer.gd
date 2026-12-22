@@ -44,6 +44,7 @@ signal dropped(b: Building)
 var costa: CostaVerde
 var civic: CivicPlan
 var commerce: CommercePlan
+var offices: OfficePlan
 var index: WorldIndex
 var focus := Vector3.ZERO
 var night := false
@@ -71,6 +72,7 @@ func setup(c: CostaVerde, idx: WorldIndex) -> void:
 		Furnisher.prepare()
 	civic = CivicPlan.of(c.data, REGIONS)
 	commerce = CommercePlan.of(c.data, civic)
+	offices = OfficePlan.of(c.data, civic)
 
 
 func _exit_tree() -> void:
@@ -227,6 +229,18 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 			return
 	if kind == WorldCell.K_TORRE:
 		spec["uso"] = "escritorio" if (int(bd["flags"]) & WorldCell.FL_GLASS) != 0 else "apartamentos"
+	var oi: Dictionary = offices.info(id) if offices != null else {}
+	if not oi.is_empty():
+		spec["uso"] = "escritorio"
+		# prédio de escritórios do OfficePlan: nome na fachada e a empresa de cada andar
+		spec["nome"] = oi["nome"]
+		spec["empresas"] = oi["empresas"]
+		spec.erase("loja_terreo")
+		var fac3: Dictionary = spec["fachada"]
+		fac3["letreiro"] = oi["nome"]
+		fac3["letreiro_fundo"] = "#1b2330"
+		fac3["letreiro_cor"] = "#e8eef5"
+		return
 	elif kind == WorldCell.K_LAMINA and String(di.get("estilo", "")) in ["eixo", "centro_alto"] and id % 3 == 0:
 		spec["uso"] = "salas_comerciais"
 		spec.erase("loja_terreo")

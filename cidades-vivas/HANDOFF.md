@@ -1192,6 +1192,46 @@ Pedido: "prédios com função" no mapa reduzido (Porto Aurora, Capim-Santo, orl
 2. Posto de combustível (kind 22) com loja de conveniência por dentro; igreja e serralheria
    ainda sem balcão de serviço (o uso é o culto e o trabalho de quem está lá).
 3. Fotos por dentro de uma padaria, oficina e agência (`preview_building`).
+
+**Escritórios do centro** (4ª etapa, 22/12/2026, pedido "centro com arranha-céus funcionais, com
+trabalho, pessoas de terno trabalhando de verdade").
+- `scripts/world/costa_verde/office_plan.gd` (`OfficePlan.of(data, civic)`): prédio ou torre de
+  vidro, e a fração por estilo de bairro de `vida.json` → "escritorios" (regra do fio dos
+  moradores, mesmo sorteio), sem serviço público nem loja do CommercePlan. Cada prédio ganha nome
+  ("Centro Empresarial Atlântico") e cada andar acima do térreo uma empresa de um dos 16 setores
+  de `data/world/escritorios.json` (advocacia, contabilidade, seguradora, imobiliária, call
+  center, TI, construtora, agência marítima perto do porto, consultórios, coworking,
+  publicidade, RH, idiomas, despachante, sede regional de banco, andar vago). Empresa grande
+  ocupa andares seguidos; setor repetido no mesmo prédio pesa menos (`repeticao`); rede com
+  várias unidades vira "… · Unidade {bairro}". API: `info(id)`, `company(id, andar)`,
+  `companies_of(setores)`.
+- Streamer: `uso = escritorio`, nome, `empresas` e letreiro no spec. `InteriorGen._offices`
+  (VERSION 5): térreo `lobby_escritorio` (portaria, catracas, quadro de empresas); cada andar
+  com o salão do setor (`call_center`, `secretaria_juridica`, `open_space_ti`…) e a faixa de
+  salas do setor (sala de advogado, consultório, servidores, treinamento…); o cômodo leva
+  `empresa` e `setor` no def. Prédio com 5 andares ou mais (escritório e apartamento) tem porta
+  de elevador no hall de cada andar (`cond_extra.elevador`, regra no fim de `arranjos.hall`).
+- Conteúdo: `tools/content/objetos_escritorios.py` → `data/objects/escritorios.json` (17
+  móveis) e `tools/content/escritorios.py` → `comodos/arranjos.escritorios.json`,
+  `escritorios.json`, tarefas `data/life/carreiras/{call_center,escritorio,advocacia}.json`;
+  anexa empregos (jobs.json), rótulos `escritorio_<setor>` (vida.json) e 3 carreiras.
+- Uso (`scripts/world/office_service.gd`, chamado no `player.gd` antes do BusinessService):
+  elevador abre a lista de andares (`scripts/ui/choice_panel.gd`, teclas 1–9, Esc fecha) e leva
+  ao mesmo ponto do hall no outro andar; quadro de empresas e portaria mostram quem está em cada
+  andar; a recepção da empresa atende no horário do setor: seguro do carro (30 dias; na oficina
+  o conserto cai para a franquia), consulta particular (cura), imposto de renda, licenciamento,
+  idiomas, coworking, "ver vagas" (abre Carreiras no celular).
+- Carreiras do jogador com `setores` em vez de `usos`: a vaga é a empresa do setor mais perto e
+  o ponto é batido no andar dela (`careers._nearest_office`, `base.andar`).
+- Teste: `-- --tool=office_test [--v]` (na verificação).
+- Combinado com o fio dos moradores (PR 263): quem trabalha e em que prédio é dele
+  (`region_sim._work_in`); a planta e a empresa de cada andar são deste fio.
+
+**Próximos passos dos escritórios**
+1. Ligar `RegionSim.is_office` ao `OfficePlan` (uma regra só) e dar ao morador o setor da
+   empresa (`company(id, andar)`), com os rótulos `escritorio_<setor>` do vida.json.
+2. Terminal do aeroporto, zoológico e boxes/arquibancada do autódromo quando o fio do mapa mandar
+   as posições.
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
 Pedido do Murilo (2026-12-16): rodar liso com o mapa inteiro (~343 mil prédios, milhares de
