@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 uniform sampler2D people : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 reaction; // tempo, intensidade
 uniform float still = 0.;
+uniform vec2 span = vec2(-1.4, 60.);
 uniform float gap = 0.; // meia largura do corredor aberto na entrada
 uniform float house = 1.;
 uniform vec3 light : source_color = vec3(.6, .72, 1.);
@@ -40,7 +41,7 @@ vec4 person(float id, float local, float v, vec2 dx, vec2 dy, out float who) {
 }
 
 void fragment() {
-	if (gap > 0. && at.x < -17. && abs(at.z) < gap) discard;
+	if (gap > 0. && at.x < -17. && abs(at.z) < gap && at.y > span.x - 1. && at.y < span.y) discard;
 	float s = UV.x;
 	vec2 dx = vec2(dFdx(UV.x) / 2.35, -dFdx(UV.y)) / vec2(16., 4.);
 	vec2 dy = vec2(dFdy(UV.x) / 2.35, -dFdy(UV.y)) / vec2(16., 4.);

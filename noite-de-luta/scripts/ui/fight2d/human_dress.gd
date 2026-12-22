@@ -400,6 +400,9 @@ func cloth() -> ShaderMaterial:
 		m.set_shader_parameter("thread", r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
 	if r.outfit == "" and not r.boxing and r.kit_label != "":
 		m.set_shader_parameter("badge", KitLabel.texture(r.kit_label, r.kit_nation, KitLabel.ink(r.shorts)))
+	elif r.outfit == "walk" and r.kit_label != "":
+		m.set_shader_parameter("badge", KitLabel.texture(r.kit_label, r.kit_nation, KitLabel.ink(r.shirt)))
+		m.set_shader_parameter("lettered", true)
 	m.set_shader_parameter("fabric", Vector4(rough, 0.32, stripe, float(print != null)))
 	return m
 

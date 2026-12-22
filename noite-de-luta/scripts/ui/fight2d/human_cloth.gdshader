@@ -14,6 +14,7 @@ uniform vec4 cut = vec4(.72, .30, .0, -.27); // barra na perna, folga, fenda, al
 uniform vec4 upper = vec4(0.); // 0 nada, 1 top, 2 camisa; comprimento da manga; folga; abertura
 uniform vec4 fabric = vec4(.6, .3, 1., 0.); // aspereza, brilho, faixa lateral, estampa
 uniform bool shoes = false;
+uniform bool lettered = false; // camisa da entrada: bandeira e sobrenome nas costas e no peito
 uniform float dm = .44;
 uniform vec4 cloth_a; // encurtamento, viés da barra, bolsa, ondulação
 uniform vec4 cloth_b;
@@ -150,6 +151,15 @@ void fragment() {
 					col = side < open ? vec3(.62, .63, .65) : col;
 					if (side < min(open, .10 + .07 * smoothstep(.9, .35, y))) col = trim_c.rgb * .8 + vec3(.012);
 					seam = max(1. - smoothstep(.0, .025, abs(side - open)), 1. - smoothstep(.0, .02, abs(side - open - .24 * smoothstep(.3, .6, y))));
+				}
+				if (lettered) {
+					float across = rest.z / dm;
+					bool back = around.x < 0.;
+					vec2 bp = back ? vec2(across / 1.20, (y - .58) / .09) : vec2((.72 - across) / .46, (y - .63) / .035);
+					if (abs(bp.x) < 1. && abs(bp.y) < 1.) {
+						vec4 b = texture(badge, vec2(.5 + .5 * bp.x, .5 - .5 * bp.y));
+						col = mix(col, b.rgb, b.a);
+					}
 				}
 				if (t > cut.w - .03) { seam = 1. - smoothstep(.0, .006, abs(t - cut.w + .026)); col *= .82 + .18 * smoothstep(cut.w, cut.w - .008, t); }
 				h = mix(.6, 1.5, smoothstep(-.9, .1, around.x)) * drape(t, vec2(rest_side * sign(around.y) * .6, around.x));

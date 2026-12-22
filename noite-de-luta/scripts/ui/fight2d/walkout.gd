@@ -207,6 +207,10 @@ func _cast_of(i: int) -> Dictionary:
 	var colors := Wardrobe.walk_colors(w, f, rig)
 	var shirt := colors[0]
 	var trim := colors[1]
+	if st._org_key == "ufc" and not f.look.has("kit_color"):
+		# No UFC a camisa de entrada é a preta da casa, com o dourado só para o campeão.
+		shirt = Color("#141519")
+		trim = Color("#C9A24A") if rig.kit_title else Color("#E4E6EA")
 	var chosen := clampi(int(f.look.get("sh_walk", 0)), 0, Wardrobe.WALK.size() - 1)
 	if chosen > 0:
 		top = chosen
@@ -255,6 +259,9 @@ func _cast_of(i: int) -> Dictionary:
 	var crew: Array = []
 	var coach: Rig2D = st.coaches[i] if i < st.coaches.size() else null
 	if coach != null:
+		if st._org_key == "ufc":
+			coach.shirt = shirt
+			coach.trim = trim
 		crew.append(_crew(coach, -2.76, 0.87, 0.34, v, r, "coach"))
 	var aide := Rig2D.referee(r, true)
 	aide.dress_staff("auxiliar")

@@ -1,0 +1,88 @@
+extends RefCounted
+## Caminhada gravada (Carnegie Mellon, ver tools/captura) para a entrada em 3D: bacia, tronco,
+## braços e pés saem da mesma passada, no comprimento de perna de cada um. O pé de apoio fica
+## parado no piso porque o avanço da bacia também é o da gravação.
+const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
+const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+
+## Passada de cada jeito de entrar e quanto o tempo dela corre.
+const STYLES := {
+	"concentrado": ["firme", 1.02], "intimidador": ["largo", 0.90], "capuz": ["lento", 1.02], "respira": ["calmo", 1.0],
+	"oracao": ["calmo", 0.96], "festa": ["comum", 1.10], "agitado": ["comum", 1.14], "esquiva": ["firme", 1.10],
+	"punhos": ["largo", 0.96], "ombros": ["comum", 1.04], "escuta": ["lento", 1.06], "saudacao": ["comum", 0.98],
+	"bandeira": ["largo", 0.92], "equipe": ["comum", 1.0],
+}
+
+
+static func ready() -> bool:
+	return not Capture.clip("comum").is_empty()
+
+
+static func legs(r: Rig2D, u: float) -> float:
+	return (r.thigh_length + r.shin_length) * u
+
+
+## Velocidade (unidades do palco por segundo) de quem anda nesse jeito.
+static func pace(r: Rig2D, u: float, entry: String) -> float:
+	var s: Array = STYLES.get(entry, STYLES.equipe)
+	var c := Capture.clip(s[0])
+	return legs(r, u) * float(c.stride) * 60.0 / float(c.n) * float(s[1])
+
+
+static func swing(v: Vector3, dir: float) -> Vector3:
+	return Vector3(dir * v.x, v.y, dir * v.z)
+
+
+## Corpo inteiro em `moved` unidades de caminhada. `x` é a bacia sem o vaivém do passo, `still` vai a
+## 1 quando ele para. Tudo no eixo do palco, com o piso em zero.
+static func solve(r: Rig2D, u: float, entry: String, moved: float, x: float, z: float, still: float, turn: float, clock: float) -> Dictionary:
+	var s: Array = STYLES.get(entry, STYLES.equipe)
+	var c := Capture.clip(s[0])
+	var leg := legs(r, u)
+	var stride := float(c.stride) * leg
+	var cycle := moved / stride + float(r.manner.phase) * 0.61
+	var t := fposmod(cycle, 1.0) * float(c.n)
+	var pose := Capture.read(c, t, true, 20)
+	var lead := Capture.advance(c, t) * leg - stride * fposmod(cycle, 1.0)
+	var sole := 0.12 * u
+	var root := Vector3(x + r.dir * lead, 0, z)
+	var hip := root + Vector3(0, sole + (pose[Capture.HIP].y - 0.165) * leg, r.dir * pose[Capture.HIP].z * leg * 0.8)
+	var out := {}
+	# Parado: peso nas duas pernas, balançando de leve com a respiração.
+	var rest_hip := Vector3(x, sole + leg * 0.985, z + sin(clock * 0.9 + float(r.manner.phase)) * 0.05 * u)
+	var centre := root - Vector3(r.dir * pose[Capture.HIP].x * leg, 0, 0)
+	hip = hip.lerp(rest_hip, still)
+	for near: bool in [true, false]:
+		var right := near == (r.dir > 0.0)
+		var ank := pose[Capture.R_ANKLE if right else Capture.L_ANKLE]
+		var foot := pose[Capture.R_FOOT if right else Capture.L_FOOT]
+		var knee := pose[Capture.R_THIGH if right else Capture.L_THIGH]
+		var flank := 1.0 if near else -1.0
+		var at := centre + Vector3(r.dir * ank.x * leg, sole + maxf(0.0, ank.y - 0.052) * leg, r.dir * ank.z * leg + flank * 0.10 * u)
+		var stop := Vector3(x + r.dir * u * (0.26 if right else -0.22), sole, z + flank * 0.52 * u)
+		at = at.lerp(stop, still)
+		var point := swing(foot, r.dir).lerp(Vector3(r.dir * 0.94, -0.18, flank * 0.24), still).normalized()
+		var toe := at + point * 0.55 * u
+		toe.y = maxf(toe.y, 0.02 * u)
+		var name := "nl" if near else "fl"
+		out[name] = [swing(knee, r.dir).lerp(Vector3(r.dir * 0.10, -1, 0), still), at, toe]
+	# Tronco: o peso da gravação, mais ereto quando ele para na frente da escada.
+	var calm := 0.75 * still
+	var chest := Capture.frame(swing(pose[Capture.CHEST_F].lerp(Vector3.RIGHT, calm), r.dir), swing(pose[Capture.CHEST_U].lerp(Vector3.UP, calm), r.dir))
+	var pelvis := Capture.frame(swing(pose[Capture.HIP_F].lerp(Vector3.RIGHT, calm), r.dir), swing(pose[Capture.HIP_U].lerp(Vector3.UP, calm), r.dir))
+	var spine := swing(pose[Capture.NECK].lerp(Vector3.UP, calm), r.dir).normalized()
+	var look := swing(pose[Capture.HEAD_F].lerp(Vector3.RIGHT, 0.45 + 0.4 * still), r.dir)
+	look = Basis(Vector3.UP, turn) * look
+	out.merge({"hip": hip, "spine": spine, "chest": chest, "pelvis": pelvis, "look": look.normalized(),
+		"crown": swing(pose[Capture.HEAD_U].lerp(Vector3.UP, 0.5), r.dir).normalized()})
+	for near: bool in [true, false]:
+		var right := near == (r.dir > 0.0)
+		var up := pose[Capture.R_UP if right else Capture.L_UP]
+		var fore := pose[Capture.R_FORE if right else Capture.L_FORE]
+		var flank := 1.0 if right else -1.0
+		# Quem tem dorsal e peito largos anda com o braço mais afastado.
+		up += Vector3(0, 0, flank * (0.05 + 0.10 * clampf(r.chest_k - 0.9, 0.0, 0.5)))
+		up = up.lerp(Vector3(-0.04, -1.0, flank * 0.20), still * 0.8).normalized()
+		fore = fore.lerp(Vector3(0.20, -0.97, flank * 0.02), still * 0.8).normalized()
+		out["na" if near else "fa"] = [swing(up, r.dir), swing(fore, r.dir)]
+	return out

@@ -447,6 +447,39 @@ func _shapes(d: HumanData, key: String, ns: PackedVector3Array) -> Array:
 	return out
 
 
+## Dentes e língua ficam atrás dos lábios: a forma do rosto recua a boca e a arcada precisa ir junto,
+## senão o dente fura o lábio fechado e vira uma mancha branca.
+func _bite(d: HumanData, p: PackedVector3Array) -> PackedVector3Array:
+	var lip := PackedFloat32Array([-1e6, -1e6, -1e6])
+	var bite := lip.duplicate()
+	var inner := {}
+	for key: String in ["head", "teeth", "tongue"]:
+		var span: Array = d.info.parts[key]
+		for v in range(int(span[0]), int(span[1])):
+			var q := d.rpos[v]
+			if key != "head":
+				inner[q] = true
+			var at := d.pos[q]
+			var bin := int(absf(at.z) / 0.10)
+			if bin > 2 or key == "tongue":
+				continue
+			if key == "head" and absf(at.y - 6.605) < 0.14:
+				lip[bin] = maxf(lip[bin], p[q].x)
+			elif key == "teeth":
+				bite[bin] = maxf(bite[bin], p[q].x)
+	var push := 0.0
+	for bin in 3:
+		if lip[bin] > -1e5 and bite[bin] > -1e5:
+			push = maxf(push, bite[bin] - lip[bin] + 0.17 * unit)
+	push = minf(push, 0.35 * unit)
+	if push <= 0.0:
+		return p
+	var out := p.duplicate()
+	for q: int in inner:
+		out[q].x -= push
+	return out
+
+
 const FMT := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
 
@@ -479,8 +512,9 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	face.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
 	for name: String in EXPR:
 		face.add_blend_shape(name)
+	var mouth := _bite(d, p)
 	for key: String in ["head", "teeth", "tongue"]:
-		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, p, ns), _shapes(d, key, ns), {}, FMT)
+		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, mouth, ns), _shapes(d, key, ns), {}, FMT)
 	face.surface_set_material(0, surface)
 	face.surface_set_material(1, dress.teeth())
 	face.surface_set_material(2, dress.tongue())

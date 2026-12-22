@@ -61,6 +61,8 @@ void vertex() {
 		float under = smoothstep(.2, .8, tp.y) * (tp.y > 4.3 && COLOR.r < .5 ? smoothstep(1.0, 1.3, neck) : 1.);
 		// No braço vale até a manga curta: ombro em 1,68 e cotovelo em 3,13 para o lado.
 		under *= COLOR.r > .02 ? 1. - smoothstep(2.15, 2.45, abs(tp.z)) : 1.;
+		// Só até a gola: na cabeça, recuar a pele punha o dente para fora do lábio e o olho no fundo.
+		under *= 1. - smoothstep(5.45, 5.85, tp.y);
 		VERTEX -= NORMAL * under * coat * dm;
 	}
 	if (trunks.x > trunks.y && COLOR.r < .5) {
@@ -181,6 +183,9 @@ void fragment() {
 		vec4 map = texture(face_map, face_uv(tp));
 		scan = map.a * scanned;
 		map.rgb *= scan_gain;
+		// A foto traz a sombra da luz do estúdio na órbita. A cor fica, a sombra é a da arena.
+		float socket_k = spot(vec2(abs(tp.z) - .31, tp.y - 7.25), vec2(.30, .17)) * smoothstep(7.43, 7.35, tp.y);
+		map.rgb *= mix(1., clamp(lum * .66 / max(dot(map.rgb, vec3(.3, .6, .1)), .004), 1., 2.), clamp(socket_k * 1.5, 0., 1.));
 		// O mapa traz a mancha; o fio da sobrancelha e da barba curta nasce aqui, na nitidez da tela.
 		float ink_k = smoothstep(.30, .75, 1. - dot(map.rgb, vec3(.3, .6, .1)) / max(lum, .01));
 		float brow_z = smoothstep(7.34, 7.42, tp.y) * smoothstep(7.78, 7.66, tp.y);
