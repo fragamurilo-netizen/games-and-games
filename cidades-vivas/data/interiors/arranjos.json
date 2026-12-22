@@ -47,12 +47,25 @@
     "tapete"
    ],
    "onde": "centro",
-   "p": 0.5,
+   "p": 0.75,
    "se": {
     "classe": [
      "A",
      "B",
      "C"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "tapete"
+   ],
+   "onde": "centro",
+   "p": 0.4,
+   "se": {
+    "classe": [
+     "D",
+     "E"
     ]
    }
   },
@@ -611,6 +624,27 @@
    ],
    "onde": "janela",
    "p": 0.8
+  },
+  {
+   "obj": [
+    "tapete"
+   ],
+   "onde": "centro",
+   "p": 0.3,
+   "se": {
+    "classe": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "planta_vaso",
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "p": 0.4
   }
  ],
  "cozinha": [
@@ -921,6 +955,13 @@
    ],
    "onde": "sobre",
    "p": 0.25
+  },
+  {
+   "obj": [
+    "tapete_banheiro"
+   ],
+   "onde": "porta",
+   "p": 0.3
   }
  ],
  "lavanderia": [
@@ -1167,11 +1208,12 @@
     "tapete"
    ],
    "onde": "centro",
-   "p": 0.3,
+   "p": 0.55,
    "se": {
     "classe": [
      "A",
-     "B"
+     "B",
+     "C"
     ]
    }
   },
@@ -1395,6 +1437,26 @@
    ],
    "onde": "canto",
    "p": 0.25
+  },
+  {
+   "obj": [
+    "planta_vaso"
+   ],
+   "onde": "canto",
+   "p": 0.25
+  },
+  {
+   "obj": [
+    "luminaria_chao"
+   ],
+   "onde": "canto",
+   "p": 0.2,
+   "se": {
+    "classe": [
+     "A",
+     "B"
+    ]
+   }
   }
  ],
  "quarto": [
@@ -1561,6 +1623,20 @@
     0,
     2
    ]
+  },
+  {
+   "obj": [
+    "tapete"
+   ],
+   "onde": "centro",
+   "p": 0.35
+  },
+  {
+   "obj": [
+    "planta_vaso"
+   ],
+   "onde": "canto",
+   "p": 0.15
   }
  ],
  "quarto_crianca": [
@@ -1756,6 +1832,20 @@
     0,
     2
    ]
+  },
+  {
+   "obj": [
+    "tapete"
+   ],
+   "onde": "centro",
+   "p": 0.4
+  },
+  {
+   "obj": [
+    "relogio_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.4
   }
  ],
  "escritorio": [
@@ -1895,6 +1985,13 @@
      "E"
     ]
    }
+  },
+  {
+   "obj": [
+    "tapete_banheiro"
+   ],
+   "onde": "porta",
+   "p": 0.3
   }
  ],
  "corredor": [

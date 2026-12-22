@@ -48,9 +48,9 @@ func _run() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await _frames(6)
-	# Com o motor da 3.37.0, a luta 213 termina no primeiro round. A 215 chega ao gongo.
+	# Com o motor da 3.75.0, a luta 207 termina no primeiro round. A 204 chega ao gongo.
 	var stoppage := "--stoppage" in OS.get_cmdline_user_args()
-	var fight_seed := 213 if stoppage else 215
+	var fight_seed := 207 if stoppage else 204
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seed="):
 			fight_seed = int(a.substr(7))

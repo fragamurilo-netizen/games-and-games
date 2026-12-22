@@ -314,7 +314,12 @@ class TargetFigure:
 static func recent_results(w: GameWorld, f: Fighter) -> String:
 	var sample := UfcSample.of(f)
 	var recent := String(sample.get("form", ""))
-	if sample.is_empty() and f.history.size() < 5:
+	if f.history.size() < 5 and RealBouts.full(RealBouts.key_of(f)):
+		# Quem veio de outra liga tem poucas lutas na ficha do UFC: valem as últimas da carreira inteira.
+		recent = ""
+		for bout: Array in RealBouts.before_game(w, f).slice(-5):
+			recent += String(bout[1]).left(1)
+	elif sample.is_empty() and f.history.size() < 5:
 		for h: Dictionary in PastFights.of(w, f).slice(-5):
 			recent += String(h.get("res", "N")).left(1)
 	for h: Dictionary in f.history.slice(-5):

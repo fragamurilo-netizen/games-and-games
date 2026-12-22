@@ -549,8 +549,8 @@ const MAT_FORCE := 0.50
 ## Nível dos dois, medido a partir de 62 pontos: no topo todo mundo sabe absorver, clinchar e tirar o
 ## pescoço, então a mesma mão machuca menos e o mesmo encaixe fecha menos. Embaixo é o contrário, como
 ## no circuito regional. Sem isto, o mundo que amadurece perde as decisões ano a ano (decade_gate).
-static var CLASS_HIT := 0.0
-static var CLASS_SUB := 0.0
+const CLASS_HIT := 0.16
+const CLASS_SUB := 0.35
 ## Fôlego de luta de verdade: no UFC o atleta médio solta mais golpes no terceiro round do que no
 ## primeiro (43 contra 39 tentativas por lado), porque estuda no começo e mira mais a cabeça no
 ## fim. O motor esvaziava o tanque no segundo round e o volume caía 30%. Aqui o gasto é menor, o
@@ -3676,7 +3676,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	bonus += pin_edge * (0.06 if i == top else -0.055)
 	if top >= 0 and _pin_owner == top and _pin_position == gpos:
 		bonus += _hip_space * (-0.046 if i == top else 0.038)
-	var p_lock := clampf((0.32 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25) * lerpf(1.0, _round_danger(), 0.5), 0.03, 0.78)
+	var p_lock := clampf((0.32 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25) * lerpf(1.0, _round_danger(), 0.5) * lerpf(1.0, sub_factor, 0.7), 0.03, 0.78)
 	_spend(i, 0.018)
 	if rng.randf() >= p_lock:
 		if narrate or reel != null:
