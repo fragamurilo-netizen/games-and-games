@@ -56,11 +56,11 @@ func _ready() -> void:
 				var pl := {"focus": [float(q[1]), 0, float(q[2])], "zoom": float(q[3]), "yaw": float(q[4]) if q.size() > 4 else 45.0, "dist": maxf(float(q[3]) * 1.4, 120.0)}
 				if q.size() > 5:
 					pl["hour"] = float(q[5])
-				if q.size() > 6 and q[6] == "p":
+				if q.size() > 6 and "p" in q[6]:
 					pl["persp"] = true
-				if q.size() > 6 and q[6] in ["a", "v"]:
+				if q.size() > 6 and ("a" in q[6] or "v" in q[6]):
 					pl["atores"] = true
-					pl["travessia"] = q[6] == "v"
+					pl["travessia"] = "v" in q[6]
 				PLACES[q[0]] = pl
 				_places.append(q[0])
 		elif a.begins_with("--climas="):
@@ -141,9 +141,13 @@ func _run() -> void:
 		rig.zoom = float(pl["zoom"])
 		var photo_lens := bool(pl.get("persp", false))
 		rig.set_process(not photo_lens)
+		# a foto da rua usa os mesmos efeitos da 1ª e da 3ª pessoa
+		rig.outline.visible = not photo_lens
+		if Atmosphere.current:
+			Atmosphere.current.set_street_view(photo_lens)
 		rig._apply(true)
 		if photo_lens:
-			# Foto técnica de rua. A partida usa sempre projeção ortográfica.
+			# Foto técnica de rua, com a altura da 3ª pessoa.
 			var k := clampf((rig.zoom - 9.0) / 61.0, 0.0, 1.0)
 			var pitch := deg_to_rad(lerpf(-9.0, -32.0, k))
 			var basis := Basis.from_euler(Vector3(pitch, deg_to_rad(rig.yaw_deg), 0.0), EULER_ORDER_YXZ)
