@@ -158,8 +158,8 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			k.merge({"top_sleeve": 0.34, "top_hem": -0.07, "top_pattern": pat, "bot_leg": 0.95, "bot_col": Color("#1c2438"), "code": code(cod, 3)}, true)
 		"hipismo":
 			sp["folga_cima"] = 0.4
-			k.merge({"top_sleeve": 0.95, "top_hem": -0.24, "top_col": a if a.get_luminance() < 0.5 else (c if c.get_luminance() < 0.5 else Color("#1c2850")), "top_pattern": 0, "top_neck": Vector4(0.2, 1.0, 0.4, 0.6), "bot_leg": 0.95, "bot_col": Color("#f2efe6"),
-				"sock": 0.98, "sock_col": Color("#17120f"), "shoe_col": Color("#17120f"), "shoe_col2": Color("#17120f"), "glove": 1.0, "glove_col": Color("#f2f2f2")}, true)
+			k.merge({"top_sleeve": 0.95, "top_hem": -0.24, "top_col": a if a.get_luminance() < 0.5 else (c if c.get_luminance() < 0.5 else Color("#1c2850")), "top_pattern": 0, "top_neck": Vector4(0.02, 0.0, 0.3, 0.6), "trim_col": Color("#f4f4f0"), "bot_leg": 0.58, "bot_col": Color("#f2efe6"),
+				"sock": 0.52, "sock_col": Color("#17120f"), "shoe_col": Color("#17120f"), "shoe_col2": Color("#17120f"), "glove": 1.0, "glove_col": Color("#f2f2f2")}, true)
 			k["text_col"] = ink(k["top_col"])
 		"skate":
 			sp.merge({"folga_cima": 1.4, "folga_baixo": 1.6}, true)
