@@ -82,9 +82,11 @@ func _initialize() -> void:
 	_check(Promotions.on_roster(back, f) and Promotions.movements(back).front().kind == "volta", "retorno por mérito")
 	_review(back, f)
 	_short_notice(w, w.fighter(int(pool[-1].id)))
-	for i in 161:
+	# Com as outras organizações vivas o extrato guarda o ano inteiro (3.65).
+	var keep := 480 if Houses.active(back) else 160
+	for i in keep + 1:
 		Promotions._log(back, f, "renovacao", str(i), 4)
-	_check(Promotions.movements(back).size() == 160 and Promotions.movements(back).front().reason == "160", "histórico limitado e decrescente")
+	_check(Promotions.movements(back).size() == keep and Promotions.movements(back).front().reason == str(keep), "histórico limitado e decrescente")
 	print("Contratos UFC · %d atletas no radar · %d falhas" % [pool.size(), errors])
 	quit(0 if errors == 0 else 1)
 

@@ -51,7 +51,16 @@ static func new_career(team_name: String, short: String, nation: String, city: S
 	Tutorial.start(w, true)
 	Season.ensure(w)
 	History.post_briefing(w)
+	open_houses(w)
 	return w
+
+
+## No Mundo real as outras organizações já nascem com elenco, contratos e cinturões: a carreira abre
+## com os campeões do ONE, da PFL, do KSW e das demais à vista (3.65.0).
+static func open_houses(w: GameWorld) -> void:
+	if Houses.active(w):
+		Leagues.ensure(w)
+		Houses.ensure(w)
 
 
 ## Lutas do jogador nesta semana que ainda não foram feitas: as da equipe (empresário) ou as da
@@ -718,10 +727,12 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	t = _lap("legado", t)
 	Promotions.ensure(w)
 	Leagues.ensure(w)
+	Houses.ensure(w)
 	t = _lap("elenco do UFC", t)
 	if w.week % 4 == 0:
 		Promotions.month(w)
 		Leagues.month(w)
+		Houses.month(w)
 		Fortuna.month(w)
 		Social.month(w)
 		Development.month(w)
@@ -756,6 +767,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Rivalry.week(w)
 	t = _lap("rivalidades", t)
 	Titles.week(w)
+	Houses.week(w)
 	Bmf.week(w)
 	Superfight.week(w)
 	t = _lap("cinturões", t)

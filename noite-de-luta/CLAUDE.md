@@ -53,7 +53,7 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
-## O que entrou na 3.75.0 (código 222)
+## O que entrou na 3.80.0 (código 227)
 
 Rodada 187 do HANDOFF. Fôlego, volume, alvos e fins por round calibrados pelo UFCStats
 (`tools/incident_probe.gd` compara os dois lado a lado). Faltas e lesões dentro da luta

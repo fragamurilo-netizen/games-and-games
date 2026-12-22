@@ -20,6 +20,12 @@ static func ensure_events(w: GameWorld) -> void:
 		if Promotions.dwcs_week(w, wk):
 			Promotions.dwcs_event(w, wk)
 		Rival.make_event(w, wk)
+		if Houses.active(w):
+			# Cada organização com o próprio número de noites por ano, mais a praça local da semana.
+			Houses.calendar(w, wk)
+			_regional(w, wk, true)
+			Leagues.calendar(w, wk)
+			continue
 		_continental(w, wk)
 		for i in 3:
 			if i == 2 and RealWorld.is_real(w) and _tour(w, wk):

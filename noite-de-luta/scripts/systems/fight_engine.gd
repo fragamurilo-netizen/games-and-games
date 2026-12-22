@@ -550,6 +550,11 @@ const MAT_FORCE := 0.48
 ## pescoço, então a mesma mão machuca menos e o mesmo encaixe fecha menos. Embaixo é o contrário, como
 ## no circuito regional. Sem isto, o mundo que amadurece perde as decisões ano a ano (decade_gate).
 const CLASS_HIT := 0.16
+## Golpes que acham o fígado e os limiares do corpo e da perna que cedem.
+const LIVER := ["gancho_figado", "gancho_corpo", "gancho_costela", "chute_corpo", "chute_figado", "chute_costela", "joelhada"]
+const FOLD_AT := 1.60
+const FOLD_K := 0.22
+const LEG_AT := 1.0
 const CLASS_SUB := 0.35
 ## Fôlego de luta de verdade: no UFC o atleta médio solta mais golpes no terceiro round do que no
 ## primeiro (43 contra 39 tentativas por lado), porque estuda no começo e mira mais a cabeça no
@@ -2613,10 +2618,10 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
 			if narrate and (dmg > 0.9 or commentary_rng.randf() < 0.45):
 				_log(att, "golpe" if dmg < 1.1 else "forte", _hit_text(att, kind, "body", dmg))
-			if float(s[d]["body"]) > 1.3 and rng.randf() < bd * 0.05:
-				_finish(att, "TKO", "golpe no corpo", {"ko": "corpo"})
-				_log(att, "fim", "%s se curva com a dor no fígado e o árbitro interrompe!" % f[d].short_name())
-			elif kind in CATCHABLE and rng.randf() < 0.35:
+			if _folds(d, kind, bd, quality):
+				_give_way(att, kind, "body")
+				return true
+			if kind in CATCHABLE and rng.randf() < 0.35:
 				_catch_kick(d, att, true)
 		"legs":
 			var lk := (1.0 + 0.35 * _tr(att, "low_kicks")) * (1.3 if kind.begins_with("chute_panturrilha") else 1.0) * (1.15 if kind == "chute_baixo" else 1.0)
@@ -2629,10 +2634,72 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
 			if narrate and (dmg > 0.8 or commentary_rng.randf() < 0.4):
 				_log(att, "golpe", _hit_text(att, kind, "legs", dmg))
-			if float(s[d]["legs"]) > 1.5 and rng.randf() < 0.05:
-				_finish(att, "TKO", "chutes nas pernas", {"ko": "perna"})
-				_log(att, "fim", "A perna de %s não aguenta mais. Interrompida!" % f[d].short_name())
+			if pos == "solto" and _leg_gives(d, dmg * lk, quality):
+				_give_way(att, kind, "legs")
 	return true
+
+
+## O golpe no fígado: um só, limpo, dobra quem está inteiro; o corpo já castigado e a falta de ar
+## aproximam essa hora. Cardio e casca seguram.
+func _folds(d: int, kind: String, energy: float, quality: float) -> bool:
+	var state: Dictionary = s[d]
+	var strain := energy * lerpf(0.55, 1.15, quality) * (1.0 + 0.42 * minf(1.6, float(state.body)) + 0.5 * float(state.winded))
+	if kind in LIVER:
+		strain *= 1.16
+	strain *= 1.22 - _at(d, "cardio") * 0.0032
+	return rng.randf() < clampf((strain - FOLD_AT) * FOLD_K, 0.0, 0.42)
+
+
+## A perna que cede: precisa de castigo acumulado e de um chute limpo no lugar já dolorido.
+func _leg_gives(d: int, energy: float, quality: float) -> bool:
+	var state: Dictionary = s[d]
+	var ruin := float(state.legs) + 0.45 * float(state.calf) + 0.38 * float(state.sting)
+	return ruin > LEG_AT and rng.randf() < clampf((ruin - LEG_AT) * 0.16 * energy * lerpf(0.6, 1.2, quality), 0.0, 0.4)
+
+
+## Corpo ou perna que cedem derrubam sem apagar. Quem bateu escolhe entre cair por cima e mandar
+## levantar; o árbitro para quando o outro não volta a se defender.
+func _give_way(att: int, kind: String, zone: String) -> void:
+	var d := 1 - att
+	var body := zone == "body"
+	var state: Dictionary = s[d]
+	var name := f[d].short_name()
+	# O chutador que manda levantar quer a perna de novo. No corpo dobrado quase todo mundo vai para cima.
+	var chase := pos == "chao" or (int(plans[att]["por_cima"]) != 3 and rng.randf() < (0.88 if body else 0.36))
+	var next_guard := ("lateral" if rng.randf() < 0.6 else "guarda") if chase else ""
+	var hurt := float(state.body) * 0.34 + float(state.winded) * 0.3 if body else float(state.legs) * 0.3
+	var over := clampf((0.2 if body else 0.12) + hurt - _at(d, "coracao") / 420.0, 0.04, 0.72)
+	if narrate or reel != null:
+		_beat("kd", att, {"k": kind, "z": zone, "next_guard": next_guard, "base_loss": 0.35 if body else 0.8})
+	state.kd = int(state.kd) + 1
+	round_stats.back()[att]["kd"] += 1
+	s[att]["total"]["kd"] += 1
+	if body:
+		state.winded = 1.0
+		state.st = maxf(0.05, float(state.st) - 0.12)
+		_log(att, "kd", _say(["{b} sente o corpo, dobra e cai de joelhos!", "Pegou no fígado! {b} segura a costela e desce.", "O golpe no corpo tira o ar de {b}, que vai ao chão."], att))
+	else:
+		state.sting = 1.0
+		_log(att, "kd", _say(["A perna de {b} cede e ele vai ao chão!", "{b} cai com o chute: a perna não sustenta mais.", "Mais um na mesma perna e {b} desaba."] if not f[d].is_female() else ["A perna de {b} cede e ela vai ao chão!", "{b} cai com o chute: a perna não sustenta mais.", "Mais um na mesma perna e {b} desaba."], att))
+	if rng.randf() < over * ref_stop:
+		if body:
+			_finish(att, "TKO", "golpe no corpo", {"ko": "corpo"})
+			_log(att, "fim", "%s não consegue se levantar, sem ar, e o árbitro interrompe!" % name)
+		else:
+			_finish(att, "TKO", "chutes nas pernas", {"ko": "perna"})
+			_log(att, "fim", "%s tenta levantar e a perna não aguenta. Fim de luta!" % name)
+		return
+	if chase and pos != "chao":
+		pos = "chao"
+		top = att
+		gpos = next_guard
+		for _k in rng.randi_range(2, 4):
+			_gnp(att)
+			if finished:
+				return
+	elif not chase:
+		pos = "solto"
+		_log(att, "info", _say(["{a} manda {b} levantar.", "{a} fica em pé e chama {b} de volta."], att))
 
 
 ## A falta de ar responde sobretudo à região e ao contato. Uma parte
