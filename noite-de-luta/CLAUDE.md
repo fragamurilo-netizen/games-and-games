@@ -32,7 +32,7 @@ git switch -c claude/cagepulse-continuacao
 cd noite-de-luta
 ```
 
-## Retratos realistas (3.81.0)
+## Retratos realistas (3.84.0)
 
 - O modo Realista sem foto é montado por `scripts/generation/studio_portrait.gd`
   com dois bancos: `face_bank.gd` (rostos numa malha comum) e `body_bank.gd`

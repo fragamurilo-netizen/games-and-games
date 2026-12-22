@@ -1,5 +1,5 @@
 extends RefCounted
-## Retrato realista. Desde a 3.81 o rosto é uma malha com textura de foto: a
+## Retrato realista. Desde a 3.84 o rosto é uma malha com textura de foto: a
 ## pele, os olhos, o nariz e a boca podem vir de pessoas de referência
 ## diferentes (FaceBank) e se encaixam na mesma cabeça média; cabelo e barba são
 ## camadas próprias. O genoma da ficha move os pontos da malha, e o corpo vem

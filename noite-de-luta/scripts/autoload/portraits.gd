@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 100
+const VERSION := 102
 const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
 const SILHOUETTE_KEY := -2
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
@@ -150,7 +150,7 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 	var real := RealPhotos.real_identity(f, w)
 	var saved := RealPhotos.has_photo(f, w)
 	# Atleta real sem foto no aparelho: o modo Realista mostra o retrato medido
-	# nas fotos dele (3.81). Sem medida, ou no modo 2D, continua a silhueta. O
+	# nas fotos dele (3.84). Sem medida, ou no modo 2D, continua a silhueta. O
 	# caminho fica no pedido para a tela acompanhar o primeiro download.
 	var scan := PortraitLikeness.key_for(f, w) if real and not drawing else ""
 	if real and ((not saved and scan.is_empty()) or (saved and not drawing and preview_style.is_empty())):

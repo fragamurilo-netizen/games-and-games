@@ -1,5 +1,5 @@
 extends SceneTree
-## Teste do retrato medido dos lutadores reais (PortraitLikeness, 3.81): os
+## Teste do retrato medido dos lutadores reais (PortraitLikeness, 3.84): os
 ## números de scan_rostos.json fecham com o banco de rostos, só valem para
 ## quem é real, saem da frente quando o jogador mexe no rosto e nunca chegam
 ## ao save.

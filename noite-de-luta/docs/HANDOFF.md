@@ -1,13 +1,13 @@
 # CagePulse MMA — nota de passagem
 
-## Rodada 199 de 22/12/2026 — CagePulse MMA 3.81.0 (versionCode 228) — Retratos realistas medidos nos lutadores de verdade
+## Rodada 201 de 22/12/2026 — CagePulse MMA 3.84.0 (versionCode 231) — Retratos realistas medidos nos lutadores de verdade
 
 - **O que mudou para quem joga.** O retrato **Realista** ganhou pele, íris, fios e orelhas em definição de foto, sem emenda entre olhos, nariz e boca. Os corpos deixam de sair do mesmo molde musculoso: há gente magra, comum, comprida, atarracada, forte, com barriga, pesada e veterana, homem e mulher, e o porte segue peso, altura, massa muscular e gordura da ficha. Ensaio de estúdio (Meio corpo, Rosto e Cinturão) usa o mesmo corpo do retrato.
 - **Rosto como malha.** `FaceBank` guarda pessoas de referência já alinhadas na mesma cabeça média de 702 pontos (`data/retratos/molde.bin`). Contorno, olhos, nariz e boca podem vir de quatro pessoas: a luz larga e o tom se misturam, o detalhe fino vem inteiro de cada uma (`rosto.gdshader`). As medidas do genoma movem a malha por 57 campos (`StudioPortrait._measures`), em vez de deformar a foto por zonas. Cabelo e barba são camadas à parte: qualquer rosto aceita qualquer corte, e trocar o corte não troca mais os olhos.
 - **Lutadores reais.** `PortraitLikeness` + `data/world/scan_rostos.json`: @@SCAN@@ Só números entram no jogo. As fotos usadas como referência ficaram fora do repositório, do save e do APK. No modo Realista, atleta real sem foto salva passa a mostrar esse retrato em vez da silhueta preta (decisão antiga do dono, trocada aqui para atender ao pedido "tipo scans"). No modo 2D, e para quem não tem medida, a silhueta continua. Quem mexe no rosto do atleta no editor recebe o rosto do editor. Corte e barba trocados na carreira valem por cima.
 - **Corpo de verdade.** `BodyBank` escolhe entre os corpos de `data/retratos/corpos.json` por IMC, músculo, gordura e tom, com preferência fixa por pessoa e espelho. A régua é a altura da cabeça a partir do queixo, igual no rosto e no corpo. `corpo.gdshader` ajusta a largura do pescoço, leva a pele ao tom do atleta e tinge o uniforme com as cores da ficha. Tatuagens seguem as juntas de cada corpo.
 - **Ensaio.** `studio_pose.gd` foi reescrito: prepara corpo e tatuagens em `WorkerThreadPool`, guarda os três últimos e desenha a cabeça de `Portraits` por cima. Aberto em tela cheia ou exportado em PNG pede a cabeça em 1024 px (`Portraits.SIZES[3]`). O caminho 2D não mudou. Saíram `studio_ink.gd`, `composite.gdshader`, `studio_pose.gdshader` e as pranchas antigas (44 MB de PNG).
-- **Saves.** Nada do save muda. `studio_cast` antigo, de seis e de sete bits, continua válido e aponta para a mesma pessoa. Os novos usam nove bits por região. `Portraits.VERSION` vai para **100** e os retratos são refeitos no aparelho aos poucos. A foto salva no aparelho continua valendo mais que o retrato medido.
+- **Saves.** Nada do save muda. `studio_cast` antigo, de seis e de sete bits, continua válido e aponta para a mesma pessoa. Os novos usam nove bits por região. `Portraits.VERSION` vai para **102** e os retratos são refeitos no aparelho aos poucos. A foto salva no aparelho continua valendo mais que o retrato medido.
 - **Banco.** Como refazer ou aumentar: `tools/retratos_hd/LEIAME.md`. Origem e licenças: `assets/portrait/studio/FONTES.md`. `data/retratos/*.bin` entrou no `include_filter` da exportação: sem isso o APK sai sem rosto.
 - **Verificação.** @@VERIF@@ Não foi testado em aparelho Android físico.
 
@@ -33,6 +33,21 @@ Feita sobre a 3.60.0 com o número 3.63.0 (depois 3.75.0) e renumerada ao juntar
 - **Lesão leve.** Mão machucada e joelho torcido (`mao_leve`, `joelho_leve`) saram em semanas e não deixam sequela. Só a lesão séria tira atributo.
 - **Melhores momentos.** `FightReel.pack` guarda duas casas decimais; o encaixe do corpo no chão e a física do impacto (`FINE`) continuam com três.
 - **Verificação.** `check_scripts` 875 scripts, 0 erros. `incident_probe` (1.440 lutas, semente 21): KO/TKO 31,7%, finalização 16,5%, decisão 51,2%; 4,01 golpes por minuto e atleta (UFC 3,93), quedas 2,43 de 5,95 por luta (2,04 de 5,63), fins em três rounds 47/34/19 (51/33/16), knockdown 0,42 por luta (0,44), dedo no olho em 7,6% (7,5%). Ficam acima do UFC as tentativas de finalização (0,82 contra 0,59) e os golpes no corpo (25% contra 21%). `round_tv_runner` procura sozinho a luta que serve de exemplo. `fight_consistency` já falhava na main. Sem teste em aparelho Android físico.
+
+## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.0 (versionCode 229) — Rosto e corpo dos atletas medidos nas fotos
+
+Pedido do dono: "temos que MELHORAR MUITO MAIS os atletas, quero que pareçam de vdd com os lutadores tipo scans" e "o corpo tbm tem que ser com base na vida real". Feita sobre a 3.79.0. Só entram no jogo números e escolhas medidos nas fotos. As fotos ficaram fora do repositório, do save e do APK.
+
+- **Molde do rosto.** `FaceMould` (`scripts/generation/face_mould.gd`) desloca a malha do retrato por atleta, numa grade de 19 × 22 pontos. `data/world/moldes_rosto.bin` tem 1.805 atletas, medidos em 478 pontos da foto contra o retrato do jogo (`tools/modelagem/molde.py`). Em 323 conferidos, o erro médio caiu de 0,058 para 0,023 da distância entre as pupilas. O `.bin` precisa estar no `include_filter` da exportação.
+- **Tons.** Chaves novas no visual, lidas por `RosterLook`: `tm` (força da sobrancelha, claridade e vermelho do lábio), `pm` (cabelo e barba), `ps` (pele), `ey` (cor dos olhos) e `ex` (expressão). Medidas em 929 fotos oficiais por `tools/modelagem/rosto_medidas.py`, em passadas: desenha, mede, soma o que falta.
+- **Corte de cabelo.** 1.741 atletas trocaram para o corte cuja silhueta melhor cobre a da foto, entre os 448 (`tools/modelagem/cortes.py`).
+- **Luz.** `assets/anatomy/studio_light.json` guarda a diferença média de luz entre a foto oficial e o desenho, por sexo. `FaceShade._studio_light` soma isso à malha (`tools/modelagem/luz_estudio.py`).
+- **Corpo.** `mc` leva dez larguras (ombro, peito, cintura, quadril, braços e pernas) de 768 atletas a `AthleteAnatomy.measured`, e daí ao corpo da ficha e ao boneco 2D. As curvas de base foram refeitas com 1.317 fotos de corpo inteiro (`tools/modelagem/corpo_medidas.py`).
+- **Defeitos de desenho corrigidos.** Barba larga demais no lado do rosto, pinta e monocelha sorteadas em quem foi medido, azul na têmpora, mancha sob o nariz, respingo no degradê, pontos brancos no contorno e lábio cinza.
+- **Braço no chão.** Com a mão quase embaixo do ombro, o cotovelo saltava de um lado para o outro em um quadro (102° na `limb_probe`). Agora desliza rente à lona (`Rig2D.joints`), e o maior giro da prova fica em 78°.
+- **Quem tem visual feito à mão na ficha** (Alex Pereira, Charles, Islam, Topuria e outros) recebe molde e tons enquanto o jogador não editar o rosto (`fab`). O cabelo do Alex Pereira passou ao da foto atual.
+- **Para acertar um atleta:** `tools/modelagem/acertos_atletas.txt` (`slug {chaves}`) ou `notas_atletas.txt`, e rodar `python3 tools/modelagem/atletas_reais.py`.
+- **Limites.** O retrato continua desenhado, não é um scan literal. Cerca de 290 atletas não têm foto legível e seguem pela origem. Cabelo comprido solto ainda sai penteado para trás. As tatuagens usam motivos do catálogo. Sem teste em aparelho Android físico. `Portraits.VERSION` 101.
 
 ## Rodada 197 de 22/12/2026 — CagePulse MMA 3.79.0 (versionCode 226) — Luta 2D com física de impacto, dano e sangue
 

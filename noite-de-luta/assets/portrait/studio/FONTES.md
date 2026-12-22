@@ -1,6 +1,6 @@
 # Retratos realistas do CagePulse
 
-Desde a 3.81.0 o retrato realista é uma malha 2D com textura de foto. As
+Desde a 3.84.0 o retrato realista é uma malha 2D com textura de foto. As
 imagens ficam em `data/retratos/` e a montagem em
 `scripts/generation/studio_portrait.gd`.
 
