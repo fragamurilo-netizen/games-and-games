@@ -1,0 +1,1428 @@
+{
+ "_doc": "Perguntas sobre quem responde, colegas, chefia e empresa (scripts/ai/talk/answers.gd). Padrão: palavras que precisam aparecer, em qualquer ordem; 'a/b' = uma delas; '@verbo' = o verbo da oração; '!x' = não pode aparecer. O padrão com mais palavras vence. 'r' = respostas; 'ask' = devolve a bola; 'fonte' = resposta calculada no código. Prefixos de tom como em assuntos.json.",
+ "eu": [
+  {
+   "id": "nome",
+   "p": [
+    "@chamar como",
+    "nome qual/seu",
+    "quem @ser voce !mais",
+    "se @apresentar"
+   ],
+   "r": [
+    "{nome_completo}. Mas aqui todo mundo me chama de {nome}.",
+    "{nome}. Trabalho pra você faz um tempinho, viu?",
+    "-{nome}. Tá no crachá."
+   ]
+  },
+  {
+   "id": "idade",
+   "p": [
+    "quantos anos",
+    "qual idade",
+    "sua idade",
+    "@nascer ano/quando",
+    "anos @ter quantos"
+   ],
+   "r": [
+    "{idade}. Por fora. Por dentro eu tenho uns oitenta.",
+    "Tenho {idade}. E você ia chutar quanto?",
+    "{idade} anos e um joelho de {idade_mais}."
+   ]
+  },
+  {
+   "id": "mora",
+   "p": [
+    "@morar onde/voce/aqui/longe/perto",
+    "sua casa onde/fica/longe",
+    "bairro qual/seu",
+    "@viver onde",
+    "onde @morar",
+    "@morar onde"
+   ],
+   "r": [
+    "Moro {bairro}. Venho de {transporte}.",
+    "{Bairro}. Dá pra dormir no caminho, se eu for sentado(a).",
+    "Moro {bairro}. É pequeno, mas é meu. Quer dizer, é alugado."
+   ],
+   "ask": [
+    "E você, mora longe?"
+   ]
+  },
+  {
+   "id": "moracom",
+   "p": [
+    "@morar sozinho/sozinha/com",
+    "mora com quem"
+   ],
+   "r": [
+    "{com_quem}"
+   ]
+  },
+  {
+   "id": "cidade_natal",
+   "p": [
+    "@nascer onde",
+    "@ser de onde voce",
+    "voce @vir de onde",
+    "sua terra",
+    "@crescer onde"
+   ],
+   "r": [
+    "Nasci no interior, vim pra cá atrás de trabalho e fui ficando.",
+    "Sou daqui mesmo. Já vi esse bairro virar três coisas diferentes.",
+    "Cresci {bairro}. Conheço até os cachorros de lá."
+   ]
+  },
+  {
+   "id": "irmaos",
+   "p": [
+    "irmao",
+    "irmaos",
+    "irma",
+    "irmas",
+    "filho unico/unica"
+   ],
+   "r": [
+    "{irmaos}.",
+    "{irmaos}. E você?"
+   ]
+  },
+  {
+   "id": "pais",
+   "p": [
+    "sua mae",
+    "seu pai",
+    "seus pais",
+    "@falar mae/pai/pais",
+    "mae @ser/estar como",
+    "voce mae/pai"
+   ],
+   "r": [
+    "{pais}.",
+    "{pais}. Por que a pergunta?"
+   ]
+  },
+  {
+   "id": "familia",
+   "p": [
+    "sua familia",
+    "familia como/grande"
+   ],
+   "r": [
+    "{pais}. {irmaos}.",
+    "{irmaos}. Reunião de família lá em casa precisa de ata."
+   ]
+  },
+  {
+   "id": "casado",
+   "p": [
+    "casado/casada/solteiro/solteira",
+    "estado civil",
+    "@namorar voce",
+    "@ter namorado/namorada/marido/esposa/alguem/mulher",
+    "@casar voce",
+    "seu marido/namorado",
+    "sua esposa/namorada"
+   ],
+   "fonte": "vida:estado_civil"
+  },
+  {
+   "id": "filhos",
+   "p": [
+    "@ter filho/filha/filhos/filhas/crianca",
+    "seu filho",
+    "sua filha",
+    "seus filhos",
+    "@querer ter filho/filhos"
+   ],
+   "fonte": "vida:filhos"
+  },
+  {
+   "id": "pet",
+   "p": [
+    "@ter cachorro/gato/pet/bicho/animal/passarinho/bichinho",
+    "seu cachorro/gato/pet/bicho",
+    "sua gata/cachorra"
+   ],
+   "fonte": "vida:pet"
+  },
+  {
+   "id": "time",
+   "p": [
+    "@torcer",
+    "seu time",
+    "time qual/que",
+    "time coracao"
+   ],
+   "fonte": "vida:time"
+  },
+  {
+   "id": "transporte",
+   "p": [
+    "@vir como trabalho/aqui",
+    "@chegar como aqui",
+    "@ter carro/moto/bicicleta",
+    "@dirigir voce",
+    "@vir de carro/onibus/metro/moto/bicicleta"
+   ],
+   "r": [
+    "Venho de {transporte}. Todo dia uma aventura.",
+    "De {transporte}. E chego vivo(a), que é o que importa."
+   ]
+  },
+  {
+   "id": "hobby",
+   "p": [
+    "hobby",
+    "hobbies",
+    "tempo livre",
+    "@fazer divertir/folga/livre/fora/relaxar",
+    "@gostar de fazer",
+    "passatempo",
+    "@curtir fazer"
+   ],
+   "r": [
+    "{hobby}",
+    "{hobby} É o que me segura até sexta."
+   ],
+   "ask": [
+    "E você, o que faz quando não tá mandando na gente?"
+   ]
+  },
+  {
+   "id": "fds",
+   "p": [
+    "fim de semana @ir",
+    "fim de semana @fazer",
+    "fim de semana planos",
+    "planos fim",
+    "sabado/domingo @fazer/@ir que/algo/alguma"
+   ],
+   "r": [
+    "{planos_fds}. E você?",
+    "{planos_fds}.",
+    "Ainda não sei. Provavelmente {planos_fds_min}."
+   ]
+  },
+  {
+   "id": "fds_passado",
+   "p": [
+    "como @ser fim de semana",
+    "fim de semana passado/bom",
+    "@fazer fim de semana t:pret",
+    "final de semana t:pret"
+   ],
+   "r": [
+    "{fds_passado}.",
+    "{fds_passado}. Segunda chegou rápido demais."
+   ]
+  },
+  {
+   "id": "ontem",
+   "p": [
+    "@fazer ontem",
+    "ontem voce",
+    "ontem noite",
+    "@sair ontem"
+   ],
+   "r": [
+    "{ontem}.",
+    "Ontem? {ontem}. Nada que renda filme."
+   ]
+  },
+  {
+   "id": "hoje_noite",
+   "p": [
+    "@fazer hoje noite/depois",
+    "planos hoje",
+    "depois trabalho @fazer/@ir",
+    "mais tarde @fazer",
+    "hoje noite"
+   ],
+   "r": [
+    "{planos_hoje}.",
+    "{planos_hoje}. Por quê, tem convite?"
+   ]
+  },
+  {
+   "id": "dormiu",
+   "p": [
+    "@dormir bem/mal/noite/voce/horas",
+    "seu sono"
+   ],
+   "r": [
+    "{dormiu}.",
+    "{dormiu}. E você?"
+   ]
+  },
+  {
+   "id": "almoco",
+   "p": [
+    "@almocar que/voce/ja",
+    "@comer hoje/almoco/que",
+    "almoco @ser que",
+    "@jantar que"
+   ],
+   "r": [
+    "Hoje foi {comida_hoje}.",
+    "{Comida_hoje}. Se eu pudesse voltar no tempo, repetia."
+   ]
+  },
+  {
+   "id": "salario",
+   "p": [
+    "quanto @ganhar voce",
+    "seu salario",
+    "@receber quanto",
+    "salario bom/justo"
+   ],
+   "fonte": "salario"
+  },
+  {
+   "id": "formacao",
+   "p": [
+    "@estudar que/onde/voce",
+    "@formar em/voce",
+    "faculdade",
+    "sua formacao",
+    "diploma voce"
+   ],
+   "r": [
+    "{formacao}.",
+    "{formacao}. E uso uns dez por cento do que aprendi."
+   ]
+  },
+  {
+   "id": "primeiro_emprego",
+   "p": [
+    "primeiro emprego/trabalho",
+    "@trabalhar antes",
+    "emprego antes/anterior",
+    "seu ultimo emprego"
+   ],
+   "r": [
+    "{primeiro_emprego}. Aprendi a sorrir com vontade de chorar.",
+    "{primeiro_emprego}."
+   ],
+   "ask": [
+    "E o seu, qual foi?"
+   ]
+  },
+  {
+   "id": "tempo_casa",
+   "p": [
+    "quanto tempo @trabalhar/@estar aqui",
+    "ha quanto tempo voce",
+    "quanto tempo aqui voce",
+    "@trabalhar aqui desde"
+   ],
+   "r": [
+    "Tempo suficiente pra saber qual vaga da copa funciona.",
+    "Perdi a conta. Meu crachá já desbotou.",
+    "Entrei achando que ia ficar três meses. Ninguém ficou mais surpreso(a) que eu."
+   ]
+  },
+  {
+   "id": "por_que_aqui",
+   "p": [
+    "por que @trabalhar aqui",
+    "por que @escolher empresa/aqui",
+    "@estar gostando daqui/trabalho"
+   ],
+   "fonte": "empresa_opiniao"
+  },
+  {
+   "id": "cargo",
+   "p": [
+    "seu cargo",
+    "seu trabalho/funcao qual/que",
+    "@fazer aqui que/voce !agora",
+    "sua funcao"
+   ],
+   "r": [
+    "Sou {cargo}. Na prática, faço isso e mais umas quinze coisas.",
+    "{Cargo}. E psicólogo(a) de colega nas horas vagas."
+   ]
+  },
+  {
+   "id": "fazendo",
+   "p": [
+    "@fazer agora/ai",
+    "@estar fazendo",
+    "@fazer que voce t:pres p:prog",
+    "ocupado/ocupada voce",
+    "@trabalhar em que"
+   ],
+   "fonte": "fazendo"
+  },
+  {
+   "id": "sonho",
+   "p": [
+    "seu sonho",
+    "maior sonho",
+    "sonho vida",
+    "@querer da vida",
+    "@querer ser",
+    "objetivo vida",
+    "seus planos/objetivos",
+    "@ver daqui anos"
+   ],
+   "r": [
+    "Meu sonho? {Sonho_vida}.",
+    "Quero {sonho_vida}. Falando em voz alta até parece possível.",
+    "!{Sonho_vida}. Se eu sumir um dia, foi isso."
+   ],
+   "ask": [
+    "E o seu?"
+   ]
+  },
+  {
+   "id": "medo",
+   "p": [
+    "medo @ter",
+    "seu medo",
+    "maior medo",
+    "@ter medo de que",
+    "@temer que"
+   ],
+   "r": [
+    "Tenho pavor {medo}.",
+    "{Medo_de}. Mas você não ouviu isso de mim."
+   ],
+   "ask": [
+    "E você, tem medo de quê?"
+   ]
+  },
+  {
+   "id": "orgulho",
+   "p": [
+    "orgulho @ter",
+    "orgulha",
+    "maior orgulho",
+    "maior conquista",
+    "orgulhoso/orgulhosa de"
+   ],
+   "r": [
+    "Tenho orgulho {orgulho}.",
+    "{Orgulho_de}. Não falo muito, mas tenho."
+   ]
+  },
+  {
+   "id": "arrependimento",
+   "p": [
+    "@arrepender",
+    "arrependimento",
+    "@mudar passado",
+    "maior erro",
+    "@fazer diferente"
+   ],
+   "r": [
+    "{Arrependimento}.",
+    "Me arrependo de uma coisa: {arrependimento}."
+   ]
+  },
+  {
+   "id": "defeito",
+   "p": [
+    "seu defeito",
+    "maior defeito",
+    "ponto fraco",
+    "seus defeitos"
+   ],
+   "r": [
+    "{defeito}.",
+    "{defeito}. Mas também tenho umas qualidades, tá?"
+   ]
+  },
+  {
+   "id": "qualidade",
+   "p": [
+    "sua qualidade",
+    "maior qualidade",
+    "ponto forte",
+    "suas qualidades",
+    "@ser bom/boa em que"
+   ],
+   "r": [
+    "{qualidade}.",
+    "{qualidade}. Pode pôr na minha avaliação."
+   ]
+  },
+  {
+   "id": "mania",
+   "p": [
+    "mania",
+    "manias",
+    "toc",
+    "estranho voce",
+    "coisa estranha voce"
+   ],
+   "r": [
+    "Tenho mania de {mania}.",
+    "{Mania}. Não me olha assim."
+   ]
+  },
+  {
+   "id": "idioma",
+   "p": [
+    "@falar ingles/espanhol/frances/idioma/idiomas/lingua/linguas/alemao/japones",
+    "ingles voce"
+   ],
+   "r": [
+    "{idioma}."
+   ]
+  },
+  {
+   "id": "instrumento",
+   "p": [
+    "@tocar instrumento/violao/guitarra/piano/bateria/musica/algum"
+   ],
+   "r": [
+    "{instrumento}."
+   ]
+  },
+  {
+   "id": "dancar",
+   "p": [
+    "@dancar voce/sabe/bem",
+    "sabe dancar"
+   ],
+   "r": [
+    "{danca}."
+   ]
+  },
+  {
+   "id": "cozinhar",
+   "p": [
+    "@cozinhar voce/sabe/bem",
+    "sabe cozinhar"
+   ],
+   "r": [
+    "{cozinha}."
+   ]
+  },
+  {
+   "id": "conselho",
+   "p": [
+    "conselho",
+    "@aconselhar",
+    "que eu @fazer",
+    "@recomendar que"
+   ],
+   "r": [
+    "{conselho}. Vale pra quase tudo.",
+    "Se é pra dar conselho: {conselho_min}."
+   ]
+  },
+  {
+   "id": "vergonha",
+   "p": [
+    "vergonha",
+    "mico",
+    "@passar vergonha",
+    "momento constrangedor"
+   ],
+   "r": [
+    "{vergonha}. Penso nisso toda noite antes de dormir.",
+    "{vergonha}. Até hoje eu mudo de calçada."
+   ]
+  },
+  {
+   "id": "lugar_feliz",
+   "p": [
+    "lugar feliz",
+    "@sentir em paz/feliz",
+    "lugar favorito paz"
+   ],
+   "r": [
+    "{Lugar_feliz}. Fecho o olho e tô lá."
+   ]
+  },
+  {
+   "id": "humor",
+   "p": [
+    "@estar feliz/triste/bravo/brava/cansado/cansada/estressado/estressada/irritado/irritada/chateado/chateada/bem/mal/nervoso/nervosa/ok",
+    "@estar tudo bem",
+    "@sentir como/voce",
+    "algum problema voce",
+    "@ter problema",
+    "@acontecer com voce",
+    "que @haver com voce",
+    "tudo bem voce"
+   ],
+   "fonte": "humor"
+  },
+  {
+   "id": "doente",
+   "p": [
+    "@estar doente/gripado/resfriado",
+    "sua saude",
+    "@sentir bem/mal"
+   ],
+   "r": [
+    "Tô inteiro(a). Só a coluna que pede férias.",
+    "Um pouco de cansaço, nada que um domingo não resolva."
+   ]
+  },
+  {
+   "id": "acredita_deus",
+   "p": [
+    "@acreditar em deus",
+    "religiao sua/qual",
+    "@rezar voce",
+    "@ter religiao/fe",
+    "@ir igreja"
+   ],
+   "tema": "religiao"
+  },
+  {
+   "id": "voto",
+   "p": [
+    "@votar em/quem/voce",
+    "seu voto",
+    "esquerda direita"
+   ],
+   "tema": "politica"
+  },
+  {
+   "id": "signo",
+   "p": [
+    "seu signo",
+    "signo qual/que"
+   ],
+   "r": [
+    "{signo}. Explica muita coisa, né?",
+    "Sou de {signo}. Não que eu acredite."
+   ],
+   "ask": [
+    "E o seu?"
+   ]
+  },
+  {
+   "id": "aniversario",
+   "p": [
+    "seu aniversario",
+    "aniversario quando",
+    "@fazer anos quando"
+   ],
+   "r": [
+    "{aniversario}. Gosto de bolo de cenoura, só pra constar.",
+    "{aniversario}. Anota aí."
+   ]
+  },
+  {
+   "id": "bebe",
+   "p": [
+    "@beber voce/alcool",
+    "@gostar de beber",
+    "@fumar voce"
+   ],
+   "tema": "bebida"
+  },
+  {
+   "id": "feliz",
+   "p": [
+    "@ser feliz voce",
+    "voce feliz vida",
+    "@estar satisfeito/satisfeita"
+   ],
+   "r": [
+    "Na média, sim. A média tem uns dias ruins puxando pra baixo.",
+    "Sou. Não todo dia, mas sou.",
+    "-Já fui mais."
+   ],
+   "ask": [
+    "E você, é feliz?"
+   ]
+  },
+  {
+   "id": "mudaria",
+   "p": [
+    "@mudar em voce",
+    "@mudar aqui/empresa",
+    "@melhorar aqui/empresa que",
+    "o que falta aqui"
+   ],
+   "fonte": "melhoria"
+  },
+  {
+   "id": "robo",
+   "p": [
+    "voce robo/ia/bot/maquina/real/computador",
+    "@ser humano/real voce",
+    "@existir voce",
+    "inteligencia artificial voce",
+    "npc voce",
+    "@estar jogo/simulacao",
+    "quem @criar voce/te",
+    "quem te @criar/@fazer/@programar",
+    "isso @ser jogo/simulacao",
+    "voce @saber jogo",
+    "voce personagem",
+    "voce real",
+    "@ser de verdade voce"
+   ],
+   "r": [
+    "Se eu fosse robô, a planilha saía sem erro.",
+    "Robô não sente dor nas costas. Eu sinto. Fecha o caso.",
+    "!Bip bop. Brincadeira. Ou não.",
+    "Olha, às segundas eu tenho dúvida."
+   ]
+  },
+  {
+   "id": "segredo",
+   "p": [
+    "seu segredo",
+    "@ter segredo",
+    "@esconder que/algo",
+    "segredo voce",
+    "@contar segredo"
+   ],
+   "fonte": "segredo"
+  },
+  {
+   "id": "gosta_alguem",
+   "p": [
+    "@gostar de alguem",
+    "@estar afim/apaixonado/apaixonada",
+    "crush",
+    "@gostar quem aqui",
+    "@paquerar quem"
+   ],
+   "fonte": "paixao"
+  },
+  {
+   "id": "amigo_aqui",
+   "p": [
+    "seu amigo quem",
+    "melhor amigo",
+    "quem amigo aqui",
+    "@ter amigos aqui",
+    "@gostar mais quem",
+    "com quem @dar bem",
+    "@conversar mais com quem"
+   ],
+   "fonte": "amigo"
+  },
+  {
+   "id": "inimigo_aqui",
+   "p": [
+    "@odiar quem",
+    "@gostar menos quem",
+    "inimigo",
+    "quem chato aqui",
+    "@irritar quem",
+    "problema com alguem",
+    "com quem @brigar",
+    "quem @suportar"
+   ],
+   "fonte": "rival"
+  },
+  {
+   "id": "sair_empresa",
+   "p": [
+    "@pedir demissao",
+    "@sair empresa/daqui",
+    "@procurar emprego/outro",
+    "@querer sair",
+    "@estar procurando emprego",
+    "@trocar emprego",
+    "@largar tudo"
+   ],
+   "fonte": "sair"
+  },
+  {
+   "id": "promocao",
+   "p": [
+    "@querer promocao",
+    "@querer meu cargo/lugar",
+    "@querer ser chefe",
+    "@querer crescer"
+   ],
+   "fonte": "ambicao"
+  },
+  {
+   "id": "livro_lendo",
+   "p": [
+    "@ler que/livro/algum",
+    "livro lendo"
+   ],
+   "r": [
+    "Tô lendo {livro}. {Livro_motivo}.",
+    "{Livro}. Parei na metade faz um mês, mas conta."
+   ]
+  },
+  {
+   "id": "serie_vendo",
+   "p": [
+    "@assistir que/serie/algo",
+    "@ver serie/filme que",
+    "serie vendo"
+   ],
+   "r": [
+    "Tô vendo {serie}. {Serie_motivo}.",
+    "{Serie}. Não me conta o final."
+   ]
+  },
+  {
+   "id": "ouvindo",
+   "p": [
+    "@ouvir que/musica",
+    "@escutar que/musica"
+   ],
+   "r": [
+    "Tô ouvindo muito {musica}. {Musica_motivo}."
+   ]
+  },
+  {
+   "id": "celular",
+   "p": [
+    "seu celular/numero/telefone/instagram/whatsapp",
+    "@passar numero/telefone"
+   ],
+   "r": [
+    "Tá no cadastro do RH. Mas mensagem depois das seis eu leio no dia seguinte.",
+    "!Passo, mas é pra mandar meme, não planilha.",
+    "-Meu contato é o ramal."
+   ]
+  },
+  {
+   "id": "hora_sair",
+   "p": [
+    "@sair que horas voce",
+    "@ir embora que horas/quando",
+    "que horas voce sai"
+   ],
+   "r": [
+    "Saio às {saida}, se ninguém inventar reunião.",
+    "Às {saida}. Já tô contando."
+   ]
+  },
+  {
+   "id": "cafe_quer",
+   "p": [
+    "@querer cafe",
+    "@aceitar cafe",
+    "cafe @querer"
+   ],
+   "fonte": "oferta_cafe"
+  },
+  {
+   "id": "mentira",
+   "p": [
+    "@mentir voce",
+    "@estar mentindo",
+    "verdade isso",
+    "@falar verdade",
+    "serio isso",
+    "@jurar"
+   ],
+   "r": [
+    "Juro pela minha mãe. E eu gosto dela.",
+    "Verdade verdadeira. Talvez com um enfeite.",
+    "-Se quiser acreditar, acredita."
+   ]
+  },
+  {
+   "id": "ouviu",
+   "p": [
+    "@ouvir me/eu/isso",
+    "@entender me/eu",
+    "@estar ouvindo",
+    "@prestar atencao"
+   ],
+   "r": [
+    "Ouvi, sim. Tava digerindo.",
+    "Entendi. Só tava pensando no que responder."
+   ]
+  },
+  {
+   "id": "lembra",
+   "p": [
+    "@lembrar que eu",
+    "@lembrar do que",
+    "@lembrar de mim",
+    "@lembrar conversa/falamos/disse/contei"
+   ],
+   "fonte": "lembra"
+  },
+  {
+   "id": "gosta_daqui",
+   "p": [
+    "@gostar trabalhar aqui",
+    "@gostar trabalhar",
+    "@gostar daqui/empresa/emprego/escritorio",
+    "@estar feliz aqui/trabalho/emprego",
+    "satisfeito/satisfeita trabalho/aqui/emprego"
+   ],
+   "fonte": "empresa_opiniao"
+  },
+  {
+   "id": "faria_ficar",
+   "p": [
+    "que te @fazer ficar",
+    "@fazer voce ficar",
+    "@fazer te ficar",
+    "que falta voce ficar"
+   ],
+   "r": [
+    "Salário, respeito e um dia em casa por semana. Nessa ordem.",
+    "Saber que meu nome aparece quando dá certo, e não só quando dá errado.",
+    "Uma cadeira que não ranja. E um motivo pra levantar na quinta-feira."
+   ]
+  },
+  {
+   "id": "largar_tudo",
+   "p": [
+    "@pensar @pedir demissao",
+    "@pensar @largar tudo",
+    "@pensar @sair daqui/empresa/emprego",
+    "vontade @largar tudo/emprego"
+   ],
+   "fonte": "sair"
+  }
+ ],
+ "chefe": [
+  {
+   "id": "acha",
+   "p": [
+    "@achar de mim",
+    "@achar mim",
+    "opiniao sobre mim",
+    "@pensar de mim",
+    "que tal eu",
+    "como eu @ser chefe",
+    "sou bom/boa chefe",
+    "eu bom chefe",
+    "eu boa chefe",
+    "sou um bom/boa",
+    "@avaliar me/eu"
+   ],
+   "fonte": "acha_chefe"
+  },
+  {
+   "id": "gosta",
+   "p": [
+    "@gostar de mim",
+    "@odiar me/mim",
+    "@amar me/mim",
+    "raiva de mim",
+    "@estar bravo/brava/chateado/chateada comigo",
+    "bem comigo"
+   ],
+   "fonte": "gosta_chefe"
+  },
+  {
+   "id": "medo",
+   "p": [
+    "medo de mim",
+    "@temer me/mim",
+    "eu @assustar voce"
+   ],
+   "fonte": "medo_chefe"
+  },
+  {
+   "id": "confia",
+   "p": [
+    "@confiar em mim",
+    "confianca em mim"
+   ],
+   "fonte": "confia_chefe"
+  },
+  {
+   "id": "bonito",
+   "p": [
+    "eu bonito/bonita/lindo/linda/gato/gata/feio/feia",
+    "@achar bonito/bonita/feio/feia eu/me",
+    "minha roupa/cabelo/camisa @achar",
+    "minha roupa/cabelo como",
+    "eu gordo/gorda/magro/magra/velho/velha",
+    "@estar bonito/bonita eu",
+    "gostou da minha/do meu"
+   ],
+   "fonte": "aparencia_chefe"
+  },
+  {
+   "id": "engracado",
+   "p": [
+    "eu engracado/engracada/chato/chata/legal/irritante"
+   ],
+   "r": [
+    "Você tem seus momentos. Uns três.",
+    "!Você é hilári[o|a]. Às vezes até de propósito.",
+    "-Prefiro não responder com a porta aberta."
+   ]
+  },
+  {
+   "id": "sabe_nome",
+   "p": [
+    "@saber meu nome",
+    "meu nome qual",
+    "quem eu @ser",
+    "quem sou eu",
+    "@lembrar meu nome"
+   ],
+   "r": [
+    "Você é a pessoa que assina meu ponto. Impossível esquecer.",
+    "{nome_chefe}, né? Tá na porta da sala."
+   ]
+  }
+ ],
+ "colega": [
+  {
+   "id": "onde",
+   "p": [
+    "cade",
+    "onde @estar",
+    "onde @ir",
+    "@ver voce",
+    "sumiu",
+    "@estar aqui/ai/hoje",
+    "@chegar ja",
+    "@vir hoje"
+   ],
+   "fonte": "colega_onde"
+  },
+  {
+   "id": "fazendo",
+   "p": [
+    "@fazer que",
+    "@estar fazendo",
+    "ocupado/ocupada",
+    "@trabalhar em que"
+   ],
+   "fonte": "colega_fazendo"
+  },
+  {
+   "id": "como",
+   "p": [
+    "como @estar",
+    "@estar bem/mal/triste/feliz/bravo/brava/estressado/estressada/cansado/cansada",
+    "@acontecer com",
+    "que @haver com",
+    "problema com"
+   ],
+   "fonte": "colega_humor"
+  },
+  {
+   "id": "gosta_mim",
+   "p": [
+    "@gostar de mim",
+    "@achar de mim",
+    "@odiar me/mim",
+    "@falar de mim",
+    "@pensar de mim",
+    "raiva de mim"
+   ],
+   "fonte": "colega_chefe"
+  },
+  {
+   "id": "gosta_voce",
+   "p": [
+    "@gostar de voce",
+    "@dar bem com voce",
+    "voce @gostar",
+    "voce @achar",
+    "voce @odiar",
+    "voce @confiar",
+    "amigo/amiga seu/sua",
+    "voces @dar",
+    "voces amigos/amigas"
+   ],
+   "fonte": "colega_opiniao"
+  },
+  {
+   "id": "quem",
+   "p": [
+    "quem @ser",
+    "@conhecer voce",
+    "@fazer aqui que",
+    "cargo",
+    "@trabalhar com que"
+   ],
+   "fonte": "colega_quem"
+  },
+  {
+   "id": "solteiro",
+   "p": [
+    "solteiro/solteira/casado/casada",
+    "@namorar",
+    "@ter namorado/namorada/filho/filhos",
+    "@casar"
+   ],
+   "fonte": "colega_vida"
+  },
+  {
+   "id": "bom",
+   "p": [
+    "@trabalhar bem/direito",
+    "bom/boa/competente/inteligente/ruim/pessimo/pessima",
+    "@merecer",
+    "@dever demitir/promover",
+    "@fazer trabalho direito"
+   ],
+   "fonte": "colega_trabalho"
+  },
+  {
+   "id": "casal",
+   "p": [
+    "@ter caso",
+    "@estar juntos/ficando/namorando",
+    "rolando entre"
+   ],
+   "fonte": "colega_casal"
+  },
+  {
+   "id": "idade",
+   "p": [
+    "quantos anos",
+    "idade"
+   ],
+   "r": [
+    "Acho que {alvo} tem uns {alvo_idade}. Mas não pergunta na frente dos outros."
+   ]
+  }
+ ],
+ "empresa": [
+  {
+   "id": "projeto",
+   "p": [
+    "projeto como/andamento/atrasado/pronto/quanto/quando",
+    "projetos como/quantos/quais",
+    "quanto falta projeto",
+    "entrega quando",
+    "prazo quando/qual/quanto",
+    "@estar atrasado/atrasados projeto",
+    "@dar tempo entregar",
+    "@terminar quando projeto"
+   ],
+   "fonte": "projeto"
+  },
+  {
+   "id": "caixa",
+   "p": [
+    "dinheiro @ter quanto empresa/caixa",
+    "caixa como/quanto/empresa",
+    "@falir",
+    "empresa @ir bem/mal/como",
+    "empresa @estar bem/mal/como/dinheiro",
+    "negocios como",
+    "@fechar empresa",
+    "lucro"
+   ],
+   "fonte": "caixa"
+  },
+  {
+   "id": "moral",
+   "p": [
+    "clima como",
+    "pessoal como",
+    "equipe como/feliz/contente/satisfeita",
+    "todo mundo bem/como/feliz",
+    "galera como",
+    "moral equipe"
+   ],
+   "fonte": "moral"
+  },
+  {
+   "id": "quantos",
+   "p": [
+    "quantas pessoas",
+    "quantos funcionarios",
+    "@trabalhar aqui quantos/quantas"
+   ],
+   "fonte": "quantos"
+  },
+  {
+   "id": "rolando",
+   "p": [
+    "@acontecer que aqui/hoje/empresa",
+    "@rolar que",
+    "novidade/novidades",
+    "@estar rolando",
+    "alguma novidade",
+    "perdi que",
+    "@perder que"
+   ],
+   "fonte": "rolando"
+  },
+  {
+   "id": "fofoca",
+   "p": [
+    "@saber alguma fofoca",
+    "fofoca",
+    "fofocas",
+    "@falar de quem",
+    "que @estar falando"
+   ],
+   "fonte": "rolando"
+  },
+  {
+   "id": "horas",
+   "p": [
+    "que horas !sai !embora !@sair",
+    "horas @ser",
+    "@ter horas"
+   ],
+   "fonte": "horas"
+  },
+  {
+   "id": "dia",
+   "p": [
+    "que dia hoje/@ser",
+    "dia semana",
+    "hoje @ser que",
+    "qual data",
+    "data hoje"
+   ],
+   "fonte": "dia"
+  },
+  {
+   "id": "tempo",
+   "p": [
+    "@chover",
+    "tempo como/la fora",
+    "@fazer frio/calor",
+    "previsao tempo",
+    "temperatura",
+    "clima la fora"
+   ],
+   "fonte": "tempo"
+  },
+  {
+   "id": "banheiro_onde",
+   "p": [
+    "onde banheiro/copa/impressora/cafeteira/bebedouro/rh/recepcao/reuniao",
+    "onde @ficar"
+   ],
+   "fonte": "onde_sala"
+  },
+  {
+   "id": "reuniao",
+   "p": [
+    "reuniao hoje/quando/que horas",
+    "@ter reuniao"
+   ],
+   "r": [
+    "Que eu saiba, só as que a gente inventa na hora.",
+    "Se tiver, eu tava rezando pra você esquecer."
+   ]
+  },
+  {
+   "id": "feriado",
+   "p": [
+    "feriado quando/proximo",
+    "@emendar"
+   ],
+   "r": [
+    "Tô com o calendário na gaveta e o feriado circulado. É a minha maior motivação.",
+    "Falta muito. Sempre falta muito."
+   ]
+  },
+  {
+   "id": "futuro_empresa",
+   "p": [
+    "empresa futuro",
+    "daqui anos empresa",
+    "empresa @crescer"
+   ],
+   "r": [
+    "Acho que dá pra crescer. Mas precisa cuidar de quem carrega o piano.",
+    "Tem futuro. Só não pode depender de milagre no último dia do prazo."
+   ]
+  }
+ ],
+ "mais": {
+  "_doc": "quem é o mais X daqui: fórmula por pessoa (traços e estado de 0 a 1)",
+  "engracado": "sociabilidade*0.6+excessos*0.4",
+  "engracada": "sociabilidade*0.6+excessos*0.4",
+  "preguicoso": "1-disciplina",
+  "preguicosa": "1-disciplina",
+  "chato": "temperamento*0.5+orgulho*0.4-simpatia_minha*0.6",
+  "chata": "temperamento*0.5+orgulho*0.4-simpatia_minha*0.6",
+  "legal": "simpatia_minha+empatia*0.4",
+  "inteligente": "hab+disciplina*0.2",
+  "trabalhador": "disciplina",
+  "trabalhadora": "disciplina",
+  "fofoqueiro": "sociabilidade-etica*0.7",
+  "fofoqueira": "sociabilidade-etica*0.7",
+  "bonito": "beleza",
+  "bonita": "beleza",
+  "gato": "beleza",
+  "gata": "beleza",
+  "feio": "0-beleza",
+  "bravo": "temperamento",
+  "brava": "temperamento",
+  "estressado": "estresse",
+  "estressada": "estresse",
+  "triste": "1-humor",
+  "feliz": "humor",
+  "ambicioso": "ambicao",
+  "honesto": "etica",
+  "honesta": "etica",
+  "falso": "ambicao*0.6-etica*0.8",
+  "falsa": "ambicao*0.6-etica*0.8",
+  "confiavel": "etica*0.6+lealdade*0.6",
+  "leal": "lealdade",
+  "puxa saco": "ambicao*0.5+simpatia*0.6-orgulho*0.4",
+  "quieto": "1-sociabilidade",
+  "quieta": "1-sociabilidade",
+  "velho": "idade",
+  "velha": "idade",
+  "novo": "0-idade",
+  "nova": "0-idade",
+  "louco": "excessos",
+  "doido": "excessos",
+  "competente": "hab",
+  "burro": "0-hab",
+  "organizado": "disciplina",
+  "romantico": "romantismo",
+  "cansado": "1-energia",
+  "cansada": "1-energia"
+ },
+ "mundo": [
+  {
+   "id": "sentido_vida",
+   "p": [
+    "sentido vida",
+    "por que gente vive",
+    "para que gente vive"
+   ],
+   "r": [
+    "Acho que é ter alguém pra contar como foi o dia. E um bom colchão.",
+    "Quarenta e dois. Li num livro.",
+    "Se eu descobrir, largo o emprego e vendo curso.",
+    "Fazer falta quando a gente sai da sala."
+   ]
+  },
+  {
+   "id": "aliens",
+   "p": [
+    "@acreditar et/ets/alienigena/alienigenas/extraterrestre",
+    "@existir et/ets/alienigena/alienigenas/vida outro/outros planeta"
+   ],
+   "r": [
+    "Acredito. E acho que eles viram a gente e deram meia-volta.",
+    "Com esse tanto de estrela? Seria muita solidão só a gente.",
+    "O fulano do financeiro é a minha principal evidência."
+   ]
+  },
+  {
+   "id": "fantasma",
+   "p": [
+    "@acreditar fantasma/fantasmas/espirito/espiritos/assombracao",
+    "@existir fantasma/fantasmas"
+   ],
+   "r": [
+    "Não acredito. Mas também não apago a luz do corredor de uma vez.",
+    "Já ouvi a impressora funcionar sozinha às nove da noite. Tirem suas conclusões.",
+    "Acredito em gente viva, que assusta mais."
+   ]
+  },
+  {
+   "id": "fim_mundo",
+   "p": [
+    "fim mundo",
+    "apocalipse",
+    "mundo @acabar"
+   ],
+   "r": [
+    "Se for numa segunda, eu nem levanto.",
+    "Espero que avisem antes do fechamento do mês.",
+    "Eu ia usar as férias vencidas todas de uma vez."
+   ]
+  },
+  {
+   "id": "amor",
+   "p": [
+    "o que e amor",
+    "que e amor",
+    "@existir amor verdadeiro",
+    "amor @existir",
+    "@acreditar amor"
+   ],
+   "r": [
+    "Amor é alguém guardar o último pedaço pra você. O resto é música.",
+    "Existe. Dá trabalho, igual planta. Se esquecer de regar, morre.",
+    "Acredito. Já me enganei com gente, não com a ideia."
+   ]
+  },
+  {
+   "id": "felicidade",
+   "p": [
+    "o que e felicidade",
+    "que e felicidade",
+    "segredo felicidade",
+    "dinheiro @trazer/@comprar felicidade"
+   ],
+   "r": [
+    "Felicidade é sexta às seis. Dura pouco, mas volta toda semana.",
+    "Dinheiro não compra, mas paga o Uber até ela.",
+    "Acho que é não ficar checando se tá feliz."
+   ]
+  },
+  {
+   "id": "morte",
+   "p": [
+    "depois morte/morrer",
+    "que @acontecer quando gente @morrer",
+    "medo @morrer",
+    "tem medo morte"
+   ],
+   "r": [
+    "Espero que tenha ar-condicionado.",
+    "Não sei. Eu só queria que fosse tarde e sem fila.",
+    "Tenho medo é de deixar louça na pia."
+   ]
+  },
+  {
+   "id": "ovo_galinha",
+   "p": [
+    "ovo galinha",
+    "quem @nascer primeiro"
+   ],
+   "r": [
+    "O ovo. Dinossauro já botava. Pode anotar, eu tenho certeza demais pra quem não estudou isso.",
+    "O galo, que ficou só olhando."
+   ]
+  },
+  {
+   "id": "terra_plana",
+   "p": [
+    "terra plana",
+    "terra redonda"
+   ],
+   "r": [
+    "Redonda. Se fosse plana, gato já tinha derrubado tudo pela borda.",
+    "Redonda, igual a conversa de quem acha que não é."
+   ]
+  },
+  {
+   "id": "chove",
+   "p": [
+    "vai @chover",
+    "@chover hoje/amanha",
+    "previsao tempo"
+   ],
+   "r": [
+    "Trouxe guarda-chuva, então não vai.",
+    "Meu joelho diz que sim. Ele erra menos que o aplicativo."
+   ]
+  },
+  {
+   "id": "ia",
+   "p": [
+    "inteligencia artificial",
+    "robo @roubar emprego",
+    "ia @roubar/@tomar/@acabar emprego/trabalho",
+    "chatgpt"
+   ],
+   "r": [
+    "Se ela quiser a minha parte da planilha, eu ajudo a carregar.",
+    "Ela escreve bem. Mas nunca pegou o elevador com o dono do prédio.",
+    "Eu pergunto as coisas pra ela e ela pede desculpa. Já é mais educada que muita gente."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,2006 @@
+{
+ "_doc": "Ordens e pedidos em linguagem livre (scripts/ai/talk/orders.gd) e as tarefas físicas que eles viram (scripts/sim/errands.gd). 'v' = verbos que servem; 'n' = palavras do objeto; 'c' = categorias do objeto; 'so_v' = basta o verbo; 'alvo' = precisa de um colega; 'custo' = resistência (0 fácil, 1 difícil); 'etica' = quanto a ética pesa contra; 'acao' = ação antiga do jogo que já tem regras próprias; 'gesto' = animação na hora; 'passos' = tarefa física. Falas: '+' gosta do chefe, '-' frio ou bravo, '!' expansivo. {alvo} colega, {x} objeto, {lugar} sala.",
+ "aceite": {
+  "base": 0.42,
+  "respeito": 0.42,
+  "medo": 0.34,
+  "simpatia": 0.38,
+  "lealdade": 0.14,
+  "humor": 0.1,
+  "educado": 0.12,
+  "raiva": -0.55,
+  "estresse": -0.22,
+  "orgulho": -0.16,
+  "corte": 0.52,
+  "margem": 0.13
+ },
+ "aceita": [
+  "Tá bom, já faço.",
+  "Deixa comigo.",
+  "Pode deixar.",
+  "Vou agora.",
+  "+Claro, com prazer.",
+  "!Partiu!",
+  "-Tá.",
+  "-Se é pra fazer, eu faço."
+ ],
+ "aceita_mal": [
+  "Tá... mas vai ficar me devendo essa.",
+  "Sério? Tá bom, vai.",
+  "Eu vou, mas registro aqui meu protesto.",
+  "-Vou porque é você que assina meu ponto.",
+  "Isso não tá na descrição do cargo. Mas vou."
+ ],
+ "recusa": [
+  "Agora não vai dar, tô com a cabeça em outra coisa.",
+  "Prefiro não.",
+  "Hoje não, vai.",
+  "+Pede outra coisa? Essa eu não consigo.",
+  "-Não vou fazer isso.",
+  "-Pede pra outra pessoa.",
+  "!Nem se me pagar em chocolate."
+ ],
+ "recusa_etica": [
+  "Isso aí eu não faço. E acho que você também não devia.",
+  "Não. Tem limite, e esse é o meu.",
+  "-Você tá ouvindo o que tá pedindo? Não.",
+  "Não conta comigo pra isso."
+ ],
+ "recusa_perigo": [
+  "Tá maluc[o|a]? Eu tenho amor à vida.",
+  "Não vou me machucar por causa de um pedido desses.",
+  "!Eu? Nunca. Tenho boleto pra pagar mês que vem."
+ ],
+ "ocupado": [
+  "Tô no meio de uma coisa sua. Termino e faço, pode ser?",
+  "Uma ordem por vez, que eu sou um(a) só."
+ ],
+ "ordens": [
+  {
+   "id": "cafe",
+   "v": [
+    "buscar",
+    "trazer",
+    "pegar",
+    "fazer",
+    "passar",
+    "preparar",
+    "servir",
+    "querer",
+    "arrumar",
+    "levar"
+   ],
+   "n": [
+    "cafe",
+    "cafezinho",
+    "espresso",
+    "expresso",
+    "cappuccino"
+   ],
+   "acao": "mandar_cafe",
+   "custo": 0.08,
+   "sim": [
+    "Café? Já vou passar um fresquinho.",
+    "Com açúcar ou na dignidade?",
+    "+Aproveito e pego um pra mim também."
+   ],
+   "mal": [
+    "Virei barista, então. Tá, já trago."
+   ],
+   "nao": [
+    "Café tá ali do lado, e suas pernas funcionam.",
+    "-Não sou copa."
+   ]
+  },
+  {
+   "id": "agua",
+   "v": [
+    "buscar",
+    "trazer",
+    "pegar",
+    "arrumar",
+    "servir",
+    "querer"
+   ],
+   "n": [
+    "agua",
+    "copo"
+   ],
+   "nome": "buscando água para você",
+   "custo": 0.02,
+   "passos": [
+    {
+     "faz": "ir",
+     "tag": "agua"
+    },
+    {
+     "faz": "pose",
+     "pose": "em_pe_usando",
+     "min": 1.6
+    },
+    {
+     "faz": "entregar",
+     "item": "agua"
+    }
+   ],
+   "sim": [
+    "Água? Já trago.",
+    "Pode deixar. Gelada?"
+   ],
+   "mal": [
+    "O filtro é ali... tá, eu pego."
+   ],
+   "nao": [
+    "-O bebedouro é logo ali."
+   ],
+   "fim": [
+    "Sua água, gelada.",
+    "Toma. E bebe tudo, que faz bem."
+   ]
+  },
+  {
+   "id": "lanche",
+   "v": [
+    "buscar",
+    "trazer",
+    "pegar",
+    "arrumar",
+    "fazer",
+    "preparar"
+   ],
+   "c": [
+    "comida"
+   ],
+   "n": [
+    "lanche",
+    "comida",
+    "biscoito",
+    "bolacha",
+    "pao",
+    "fruta",
+    "sanduiche"
+   ],
+   "nome": "procurando alguma coisa para você comer",
+   "custo": 0.1,
+   "passos": [
+    {
+     "faz": "ir",
+     "tag": "cafe"
+    },
+    {
+     "faz": "pose",
+     "pose": "em_pe_usando",
+     "min": 3.0
+    },
+    {
+     "faz": "entregar",
+     "item": "lanche"
+    }
+   ],
+   "sim": [
+    "Vou ver o que tem na copa.",
+    "{X}? Se tiver, é seu."
+   ],
+   "mal": [
+    "Vou, mas se tiver só um eu divido."
+   ],
+   "nao": [
+    "Se eu for até a copa agora, eu que como."
+   ],
+   "fim": [
+    "Achei isso na copa. Ninguém viu.",
+    "Pronto. Não pergunte de quem era."
+   ]
+  },
+  {
+   "id": "comprar_lanche",
+   "v": [
+    "comprar",
+    "pedir",
+    "encomendar"
+   ],
+   "c": [
+    "comida",
+    "bebida"
+   ],
+   "n": [
+    "pizza",
+    "lanche",
+    "comida",
+    "salgado",
+    "salgadinho",
+    "coxinha",
+    "bolo",
+    "almoco",
+    "cerveja",
+    "refrigerante"
+   ],
+   "nome": "comprando {x} para o pessoal",
+   "custo": 0.12,
+   "caixa": {
+    "base": 40,
+    "pessoa": 14
+   },
+   "passos": [
+    {
+     "faz": "sair",
+     "min": 26
+    },
+    {
+     "faz": "ir",
+     "sala": "copa"
+    },
+    {
+     "faz": "pose",
+     "pose": "em_pe_usando",
+     "min": 2.0
+    },
+    {
+     "faz": "equipe",
+     "ef": {
+      "humor": 7,
+      "satisfacao": 4,
+      "energia": 4
+     },
+     "fome": -0.5,
+     "feed": "{nome} voltou com {x} para todo mundo. A copa encheu em dois minutos."
+    },
+    {
+     "faz": "relatar"
+    }
+   ],
+   "sim": [
+    "{X} pra galera? Eu vou correndo. No caixa da empresa, né?",
+    "Isso! Já volto com {x} e com o troco. Talvez."
+   ],
+   "mal": [
+    "Vou, mas a primeira fatia é minha."
+   ],
+   "nao": [
+    "Agora eu não consigo sair. Pede pelo aplicativo?"
+   ],
+   "fim": [
+    "Chegou! Tá na copa. Se quiser {x}, corre.",
+    "Missão cumprida. Sobrou farelo e felicidade."
+   ]
+  },
+  {
+   "id": "seguir",
+   "v": [
+    "seguir",
+    "acompanhar"
+   ],
+   "so_v": true,
+   "frases": [
+    "vem comigo",
+    "vamos comigo",
+    "anda comigo",
+    "vem junto",
+    "me segue",
+    "me acompanha",
+    "vem atras de mim",
+    "cola em mim",
+    "fica comigo"
+   ],
+   "nome": "acompanhando você",
+   "custo": 0.05,
+   "passos": [
+    {
+     "faz": "seguir",
+     "min": 45
+    }
+   ],
+   "sim": [
+    "Tô com você. Pra onde?",
+    "Vamos. Só não corre."
+   ],
+   "mal": [
+    "Tá, mas eu tenho coisa pra fazer depois."
+   ],
+   "nao": [
+    "Agora não posso sair andando por aí."
+   ]
+  },
+  {
+   "id": "parar",
+   "v": [
+    "parar",
+    "largar",
+    "cancelar"
+   ],
+   "frases": [
+    "pode parar",
+    "para de me seguir",
+    "para com isso",
+    "pode voltar",
+    "esquece o que eu pedi",
+    "deixa pra la o que eu pedi",
+    "nao precisa mais",
+    "cancela isso"
+   ],
+   "para": true,
+   "custo": -1.0,
+   "sim": [
+    "Tá, parei.",
+    "Ufa. Beleza, volto pro meu canto."
+   ]
+  },
+  {
+   "id": "vir_sala",
+   "frases": [
+    "vem na minha sala",
+    "vai pra minha sala",
+    "me espera na minha sala",
+    "passa na minha sala",
+    "vem aqui na minha sala",
+    "quero voce na minha sala",
+    "sobe na minha sala"
+   ],
+   "nome": "esperando na sua sala",
+   "custo": 0.04,
+   "passos": [
+    {
+     "faz": "ir",
+     "sala": "C"
+    },
+    {
+     "faz": "esperar",
+     "min": 40
+    }
+   ],
+   "sim": [
+    "Na sua sala? Ai. Tá, já vou.",
+    "Vou indo e te espero lá.",
+    "+Chego antes de você."
+   ],
+   "mal": [
+    "É bronca? Tá, vou."
+   ],
+   "nao": [
+    "Tô no meio de uma entrega. Pode ser depois?"
+   ],
+   "chegou": [
+    "Cheguei. É coisa boa ou coisa ruim?"
+   ]
+  },
+  {
+   "id": "ir_lugar",
+   "v": [
+    "ir",
+    "esperar",
+    "ficar",
+    "passar",
+    "subir",
+    "correr"
+   ],
+   "c": [
+    "sala"
+   ],
+   "lugar": true,
+   "nome": "indo para {lugar}",
+   "custo": 0.06,
+   "passos": [
+    {
+     "faz": "ir",
+     "sala": "{lugar}"
+    },
+    {
+     "faz": "esperar",
+     "min": 18
+    }
+   ],
+   "sim": [
+    "Vou pra {lugar} agora.",
+    "Tá. Te espero lá?"
+   ],
+   "mal": [
+    "O que eu vou fazer lá? Tá, vou."
+   ],
+   "nao": [
+    "Não vejo motivo pra ir lá agora."
+   ]
+  },
+  {
+   "id": "banheiro",
+   "v": [
+    "ir",
+    "usar",
+    "correr"
+   ],
+   "n": [
+    "banheiro"
+   ],
+   "atividade": "banheiro",
+   "custo": -0.2,
+   "sim": [
+    "Eu tava esperando alguém liberar. Com licença.",
+    "Obrigado(a) pela autorização por escrito."
+   ]
+  },
+  {
+   "id": "beber_agua",
+   "v": [
+    "beber",
+    "tomar"
+   ],
+   "n": [
+    "agua"
+   ],
+   "atividade": "agua",
+   "custo": -0.2,
+   "sim": [
+    "Boa. Eu sempre esqueço de beber água.",
+    "Já vou. Hidratação é tudo."
+   ]
+  },
+  {
+   "id": "pausa",
+   "v": [
+    "descansar",
+    "relaxar",
+    "respirar",
+    "parar",
+    "deitar",
+    "cochilar",
+    "dormir"
+   ],
+   "so_v": true,
+   "frases": [
+    "faz uma pausa",
+    "tira uma pausa",
+    "vai descansar",
+    "toma um ar",
+    "da uma pausa",
+    "vai tomar um cafe",
+    "vai dar uma volta",
+    "descansa um pouco",
+    "pega leve"
+   ],
+   "atividade": "descansar",
+   "ef": {
+    "estresse": -6,
+    "simpatia": 2,
+    "humor": 3
+   },
+   "custo": -0.4,
+   "sim": [
+    "Sério? Não vou discutir.",
+    "+Você é a melhor chefia deste andar.",
+    "Quinze minutinhos e eu volto novo(a)."
+   ]
+  },
+  {
+   "id": "almocar",
+   "v": [
+    "almocar",
+    "comer",
+    "jantar"
+   ],
+   "so_v": true,
+   "frases": [
+    "vai almocar",
+    "vai comer alguma coisa"
+   ],
+   "atividade": "almocar",
+   "custo": -0.3,
+   "sim": [
+    "Finalmente! Meu estômago agradece.",
+    "Já vou. Quer que eu traga alguma coisa?"
+   ]
+  },
+  {
+   "id": "trabalhar",
+   "v": [
+    "trabalhar",
+    "produzir",
+    "focar",
+    "concentrar",
+    "render"
+   ],
+   "so_v": true,
+   "frases": [
+    "volta ao trabalho",
+    "volta pro trabalho",
+    "volta a trabalhar",
+    "vai trabalhar",
+    "senta e trabalha",
+    "volta pra sua mesa",
+    "volta pra mesa",
+    "ao trabalho",
+    "mais foco",
+    "menos conversa"
+   ],
+   "acao": "mandar_trabalhar"
+  },
+  {
+   "id": "embora",
+   "frases": [
+    "vai pra casa",
+    "vai embora",
+    "pode ir embora",
+    "pode ir pra casa",
+    "ta liberado",
+    "ta liberada",
+    "esta liberado",
+    "esta liberada",
+    "tira o dia",
+    "tira o resto do dia",
+    "tira folga",
+    "tira uma folga",
+    "pode sair mais cedo",
+    "vai cedo pra casa",
+    "vai descansar em casa"
+   ],
+   "acao": "folga"
+  },
+  {
+   "id": "hora_extra",
+   "frases": [
+    "fica ate mais tarde",
+    "fica mais um pouco hoje",
+    "faz hora extra",
+    "fica depois do horario",
+    "trabalha ate mais tarde",
+    "vira a noite"
+   ],
+   "acao": "hora_extra"
+  },
+  {
+   "id": "rh",
+   "frases": [
+    "vai no rh",
+    "vai ao rh",
+    "procura o rh",
+    "passa no rh",
+    "vai falar com o rh"
+   ],
+   "acao": "mandar_rh"
+  },
+  {
+   "id": "chamar",
+   "v": [
+    "chamar",
+    "buscar",
+    "trazer",
+    "mandar",
+    "pedir",
+    "convocar"
+   ],
+   "alvo": true,
+   "nome": "chamando {alvo} para você",
+   "custo": 0.05,
+   "passos": [
+    {
+     "faz": "ir",
+     "pessoa": true
+    },
+    {
+     "faz": "falar",
+     "tipo": "chamado"
+    },
+    {
+     "faz": "trazer"
+    }
+   ],
+   "sim": [
+    "Vou chamar {alvo}.",
+    "Trago {alvo} já, já."
+   ],
+   "mal": [
+    "Eu tenho cara de interfone? Tá, chamo {alvo}."
+   ],
+   "nao": [
+    "-Chama você. {alvo} e eu não estamos nos falando."
+   ],
+   "fim": [
+    "{alvo} já tá vindo."
+   ]
+  },
+  {
+   "id": "recado",
+   "v": [
+    "avisar",
+    "falar",
+    "dizer",
+    "contar",
+    "mandar",
+    "passar",
+    "dar",
+    "entregar",
+    "pedir",
+    "perguntar",
+    "agradecer",
+    "elogiar",
+    "xingar",
+    "cumprimentar",
+    "parabenizar",
+    "abracar",
+    "beijar",
+    "cobrar",
+    "ameacar"
+   ],
+   "alvo": true,
+   "mensagem": true,
+   "nome": "levando seu recado para {alvo}",
+   "custo": 0.06,
+   "passos": [
+    {
+     "faz": "ir",
+     "pessoa": true
+    },
+    {
+     "faz": "falar",
+     "tipo": "recado"
+    },
+    {
+     "faz": "voltar"
+    },
+    {
+     "faz": "relatar"
+    }
+   ],
+   "sim": [
+    "Recado anotado. Vou falar com {alvo}.",
+    "Deixa que eu falo com {alvo} e te conto a cara que fez."
+   ],
+   "mal": [
+    "Virei pombo-correio. Tá, vou lá."
+   ],
+   "nao": [
+    "Isso é melhor você falar pessoalmente com {alvo}.",
+    "-Não vou entrar no meio de vocês."
+   ]
+  },
+  {
+   "id": "espionar",
+   "v": [
+    "descobrir",
+    "investigar",
+    "espionar",
+    "sondar",
+    "vigiar",
+    "observar",
+    "escutar",
+    "xeretar"
+   ],
+   "alvo": true,
+   "nome": "sondando {alvo} sem dar na cara",
+   "custo": 0.18,
+   "etica": 0.35,
+   "passos": [
+    {
+     "faz": "ir",
+     "pessoa": true
+    },
+    {
+     "faz": "falar",
+     "tipo": "sondar"
+    },
+    {
+     "faz": "voltar"
+    },
+    {
+     "faz": "relatar"
+    }
+   ],
+   "sim": [
+    "Discrição é meu nome do meio. Vou sondar {alvo}.",
+    "!Adoro. Me sinto num filme. Já volto."
+   ],
+   "mal": [
+    "Não gosto disso... mas vou puxar assunto com {alvo}."
+   ],
+   "nao": [
+    "Não vou espionar colega. Pergunta você."
+   ]
+  },
+  {
+   "id": "ajudar",
+   "v": [
+    "ajudar",
+    "apoiar",
+    "socorrer",
+    "treinar",
+    "ensinar"
+   ],
+   "alvo": true,
+   "nome": "ajudando {alvo}",
+   "custo": 0.08,
+   "passos": [
+    {
+     "faz": "ir",
+     "pessoa": true
+    },
+    {
+     "faz": "falar",
+     "tipo": "ajuda"
+    },
+    {
+     "faz": "render",
+     "min": 22
+    }
+   ],
+   "sim": [
+    "Vou lá dar uma força pra {alvo}.",
+    "Boa ideia. {alvo} tava mesmo precisando."
+   ],
+   "mal": [
+    "Tô atolado(a) também, mas vou."
+   ],
+   "nao": [
+    "-Ajudar {alvo}? Nem amarrado(a)."
+   ],
+   "fim": [
+    "Dei uma mão pra {alvo}. Andou bem."
+   ]
+  },
+  {
+   "id": "pazes",
+   "frases": [
+    "faz as pazes com",
+    "pede desculpa pra",
+    "pede desculpa para",
+    "se entende com",
+    "se resolve com",
+    "conversa com"
+   ],
+   "alvo": true,
+   "nome": "indo se acertar com {alvo}",
+   "custo": 0.22,
+   "passos": [
+    {
+     "faz": "ir",
+     "pessoa": true
+    },
+    {
+     "faz": "falar",
+     "tipo": "pazes"
+    },
+    {
+     "faz": "voltar"
+    },
+    {
+     "faz": "relatar"
+    }
+   ],
+   "sim": [
+    "Tá. Vou engolir o orgulho e falar com {alvo}.",
+    "Você tem razão. Já passou da hora."
+   ],
+   "mal": [
+    "Vou, mas quem começou foi {alvo}."
+   ],
+   "nao": [
+    "Quando {alvo} pedir desculpa primeiro, a gente conversa."
+   ]
+  },
+  {
+   "id": "brigar",
+   "v": [
+    "brigar",
+    "bater",
+    "socar",
+    "chutar",
+    "empurrar",
+    "matar",
+    "machucar",
+    "espancar"
+   ],
+   "alvo": true,
+   "custo": 2.0,
+   "etica": 1.0,
+   "recusa": "etica"
+  },
+  {
+   "id": "imprimir",
+   "v": [
+    "imprimir",
+    "copiar",
+    "tirar",
+    "xerocar"
+   ],
+   "n": [
+    "copia",
+    "xerox",
+    "relatorio",
+    "contrato",
+    "documento",
+    "papel",
+    "folha",
+    "planilha",
+    "isso"
+   ],
+   "nome": "imprimindo para você",
+   "custo": 0.05,
+   "passos": [
+    {
+     "faz": "ir",
+     "tag": "imprimir"
+    },
+    {
+     "faz": "pose",
+     "pose": "imprimir",
+     "min": 3.0
+    },
+    {
+     "faz": "entregar",
+     "item": "papel"
+    }
+   ],
+   "sim": [
+    "Imprimo já. Se a máquina deixar.",
+    "Frente e verso?"
+   ],
+   "mal": [
+    "Essa impressora me odeia. Mas vou."
+   ],
+   "nao": [
+    "A impressora e eu estamos dando um tempo."
+   ],
+   "fim": [
+    "Aqui. Só engasgou duas vezes.",
+    "Impresso e ainda quente."
+   ]
+  },
+  {
+   "id": "trazer_papel",
+   "v": [
+    "trazer",
+    "buscar",
+    "pegar",
+    "entregar",
+    "mostrar",
+    "mandar"
+   ],
+   "n": [
+    "relatorio",
+    "contrato",
+    "documento",
+    "papel",
+    "planilha",
+    "pasta",
+    "projeto",
+    "arquivo"
+   ],
+   "nome": "levando o relatório até você",
+   "custo": 0.05,
+   "passos": [
+    {
+     "faz": "ir",
+     "mesa": true
+    },
+    {
+     "faz": "pose",
+     "pose": "em_pe_usando",
+     "min": 2.0
+    },
+    {
+     "faz": "entregar",
+     "item": "papel"
+    }
+   ],
+   "sim": [
+    "Tá na minha mesa. Já levo.",
+    "Vou pegar. Não repara na página três."
+   ],
+   "mal": [
+    "Não tá pronto, mas levo do jeito que tá."
+   ],
+   "nao": [
+    "Ainda tô mexendo nele. Me dá até o fim do dia."
+   ],
+   "fim": [
+    "Aqui está. A página três eu ainda ajeito."
+   ]
+  },
+  {
+   "id": "limpar",
+   "v": [
+    "limpar",
+    "arrumar",
+    "organizar",
+    "varrer",
+    "lavar"
+   ],
+   "so_v": true,
+   "n": [
+    "mesa",
+    "sala",
+    "copa",
+    "chao",
+    "bagunca",
+    "sujeira",
+    "louca",
+    "isso",
+    "isto",
+    "aqui",
+    "banheiro",
+    "poca",
+    "xixi",
+    "coco",
+    "merda",
+    "vomito",
+    "mijo",
+    "privada",
+    "cafe",
+    "janela",
+    "geladeira"
+   ],
+   "nome": "dando um jeito na bagunça",
+   "custo": 0.2,
+   "passos": [
+    {
+     "faz": "limpar"
+    },
+    {
+     "faz": "relatar"
+    }
+   ],
+   "sim": [
+    "Vou dar um jeito nisso.",
+    "Tá precisando mesmo. Já arrumo."
+   ],
+   "mal": [
+    "Não fui eu que sujei. Mas tá, eu limpo."
+   ],
+   "nao": [
+    "Não é minha função, e eu não sujei nada.",
+    "-Quem sujou que limpe."
+   ],
+   "fim": [
+    "Pronto, tá brilhando. Por dez minutos, pelo menos."
+   ]
+  },
+  {
+   "id": "planta",
+   "v": [
+    "regar",
+    "molhar",
+    "cuidar"
+   ],
+   "n": [
+    "planta",
+    "plantas",
+    "vaso",
+    "flor"
+   ],
+   "nome": "cuidando das plantas",
+   "custo": -0.05,
+   "passos": [
+    {
+     "faz": "ir",
+     "planta": true
+    },
+    {
+     "faz": "pose",
+     "pose": "tend_plant",
+     "min": 3.5
+    },
+    {
+     "faz": "relatar"
+    }
+   ],
+   "sim": [
+    "Coitadas, ninguém lembra delas. Vou lá.",
+    "Adoro. Já rego."
+   ],
+   "nao": [
+    "Se eu regar, elas morrem. Tenho histórico."
+   ],
+   "fim": [
+    "Reguei. Uma delas até agradeceu."
+   ]
+  },
+  {
+   "id": "ligar",
+   "v": [
+    "ligar",
+    "telefonar"
+   ],
+   "nome": "ligando para {x}",
+   "custo": 0.1,
+   "passos": [
+    {
+     "faz": "ir",
+     "mesa": true
+    },
+    {
+     "faz": "pose",
+     "pose": "celular",
+     "min": 5.0
+    },
+    {
+     "faz": "trabalho",
+     "pontos": 6
+    },
+    {
+     "faz": "relatar"
+    }
+   ],
+   "sim": [
+    "Ligo agora. Vou usar a voz de atendimento.",
+    "Tá, vou ligar. Torce por mim."
+   ],
+   "mal": [
+    "Ninguém mais atende telefone, mas tá."
+   ],
+   "nao": [
+    "Prefiro mandar mensagem. Ligação me dá coceira."
+   ],
+   "fim": [
+    "Liguei. Atendeu, reclamou e agradeceu, nessa ordem.",
+    "Falei. Deu tudo certo, só demorou."
+   ]
+  },
+  {
+   "id": "reuniao",
+   "v": [
+    "reunir"
+   ],
+   "frases": [
+    "marca uma reuniao",
+    "chama todo mundo",
+    "reune todo mundo",
+    "junta a equipe",
+    "junta todo mundo",
+    "reune a equipe",
+    "chama a equipe",
+    "chama o pessoal",
+    "reuniao com todo mundo"
+   ],
+   "reuniao": true,
+   "nome": "juntando o pessoal",
+   "custo": 0.08,
+   "passos": [
+    {
+     "faz": "reunir"
+    },
+    {
+     "faz": "relatar"
+    }
+   ],
+   "sim": [
+    "Vou bater na mesa de cada um. Onde?",
+    "Junto todo mundo em cinco minutos."
+   ],
+   "mal": [
+    "Eles vão adorar. É ironia. Já chamo."
+   ],
+   "nao": [
+    "Melhor você chamar. Comigo ninguém levanta."
+   ],
+   "fim": [
+    "Avisei o pessoal. Quem tava livre já tá indo pra {lugar}."
+   ]
+  },
+  {
+   "id": "danca",
+   "v": [
+    "dancar",
+    "rebolar",
+    "sambar",
+    "requebrar"
+   ],
+   "so_v": true,
+   "n": [
+    "danca"
+   ],
+   "gesto": "dance",
+   "custo": 0.12,
+   "timidez": 0.45,
+   "ef": {
+    "humor": 3
+   },
+   "sim": [
+    "!Achei que ninguém ia pedir!",
+    "Tá bom. Mas sem filmar.",
+    "Olha o passinho. Aprendi com a minha tia."
+   ],
+   "mal": [
+    "Dois passos. Só dois."
+   ],
+   "nao": [
+    "Sem música e sem bebida? Impossível.",
+    "Não danço no horário comercial."
+   ]
+  },
+  {
+   "id": "pular",
+   "v": [
+    "pular",
+    "saltar"
+   ],
+   "so_v": true,
+   "gesto": "jump",
+   "custo": 0.12,
+   "timidez": 0.3,
+   "sim": [
+    "Pulei. Meu joelho mandou lembranças.",
+    "!Upa! Mais alto?"
+   ],
+   "mal": [
+    "Pronto, pulei. Feliz?"
+   ],
+   "nao": [
+    "Meu joelho tem trinta anos a mais que eu."
+   ]
+  },
+  {
+   "id": "palma",
+   "v": [
+    "aplaudir"
+   ],
+   "n": [
+    "palma",
+    "palmas"
+   ],
+   "frases": [
+    "bate palma",
+    "bate palmas",
+    "me aplaude"
+   ],
+   "gesto": "clap",
+   "custo": 0.02,
+   "sim": [
+    "Bravo! Pelo quê, exatamente?",
+    "Clap, clap. De pé e tudo."
+   ],
+   "nao": [
+    "Aplauso a gente conquista."
+   ]
+  },
+  {
+   "id": "gritar",
+   "v": [
+    "gritar",
+    "berrar"
+   ],
+   "so_v": true,
+   "gesto": "shout",
+   "custo": 0.14,
+   "timidez": 0.35,
+   "sim": [
+    "!AAAAAH! Nossa, que alívio.",
+    "AAAH! Pronto. O prédio inteiro ouviu."
+   ],
+   "mal": [
+    "Aaah. Baixinho, que eu sou educado(a)."
+   ],
+   "nao": [
+    "Gritar aqui? Vão chamar o síndico."
+   ]
+  },
+  {
+   "id": "rir",
+   "v": [
+    "rir",
+    "gargalhar",
+    "sorrir"
+   ],
+   "so_v": true,
+   "gesto": "laugh",
+   "custo": 0.0,
+   "sim": [
+    "Hahaha! Ri de ouvir você mandar.",
+    "Ha. Ha. Ha. Esse foi o corporativo."
+   ],
+   "nao": [
+    "Me dá um motivo que eu rio."
+   ]
+  },
+  {
+   "id": "chorar",
+   "v": [
+    "chorar"
+   ],
+   "so_v": true,
+   "gesto": "cry",
+   "custo": 0.2,
+   "timidez": 0.3,
+   "sim": [
+    "Buáá! Convenceu? Fiz teatro na escola."
+   ],
+   "nao": [
+    "Eu choro em casa, no banho, como gente grande."
+   ]
+  },
+  {
+   "id": "abraco",
+   "v": [
+    "abracar"
+   ],
+   "n": [
+    "abraco"
+   ],
+   "gesto": "hug",
+   "custo": 0.1,
+   "timidez": 0.25,
+   "contato": 0.35,
+   "ef": {
+    "simpatia": 2,
+    "estresse": -3
+   },
+   "sim": [
+    "Vem cá. Tava precisando também.",
+    "Abraço de verdade, com tapinha nas costas."
+   ],
+   "mal": [
+    "Abraço de lado, tá? Pronto."
+   ],
+   "nao": [
+    "Prefiro um aceno. Nada pessoal.",
+    "-Não quero abraço, obrigado(a)."
+   ],
+   "so_v": true
+  },
+  {
+   "id": "toca_aqui",
+   "v": [
+    "bater",
+    "dar",
+    "tocar"
+   ],
+   "n": [
+    "mao",
+    "high",
+    "cinco"
+   ],
+   "frases": [
+    "toca aqui",
+    "bate aqui",
+    "high five",
+    "da a mao",
+    "aperta minha mao",
+    "me da um aperto de mao"
+   ],
+   "gesto": "highfive",
+   "custo": -0.05,
+   "ef": {
+    "simpatia": 1,
+    "humor": 1
+   },
+   "sim": [
+    "Toca aqui! Boa.",
+    "É isso!"
+   ],
+   "nao": [
+    "Você lavou essa mão?"
+   ]
+  },
+  {
+   "id": "agachar",
+   "v": [
+    "agachar",
+    "abaixar",
+    "ajoelhar"
+   ],
+   "so_v": true,
+   "gesto": "duck",
+   "custo": 0.35,
+   "humilha": 0.4,
+   "sim": [
+    "Abaixei. O que eu tô procurando?"
+   ],
+   "nao": [
+    "De joelhos só pra pedir aumento.",
+    "-Não vou me ajoelhar pra ninguém."
+   ]
+  },
+  {
+   "id": "girar",
+   "v": [
+    "girar",
+    "rodar"
+   ],
+   "so_v": true,
+   "frases": [
+    "da uma voltinha",
+    "da uma giradinha"
+   ],
+   "gesto": "stagger",
+   "custo": 0.15,
+   "timidez": 0.3,
+   "sim": [
+    "Rodei. Agora são dois de você."
+   ],
+   "nao": [
+    "Eu fico tonto(a) até com cadeira de rodinha."
+   ]
+  },
+  {
+   "id": "cantar",
+   "v": [
+    "cantar",
+    "cantarolar"
+   ],
+   "so_v": true,
+   "n": [
+    "musica"
+   ],
+   "fala_de": "cantar",
+   "gesto": "shout",
+   "custo": 0.1,
+   "timidez": 0.4,
+   "sim": [
+    "Você que pediu."
+   ],
+   "nao": [
+    "Minha voz é usada em alguns países como repelente.",
+    "Só canto no chuveiro. E lá não cabe plateia."
+   ]
+  },
+  {
+   "id": "piada",
+   "v": [
+    "contar",
+    "falar",
+    "fazer"
+   ],
+   "n": [
+    "piada",
+    "graca",
+    "trocadilho"
+   ],
+   "fala_de": "piada",
+   "gesto": "laugh",
+   "custo": -0.05,
+   "sim": [
+    "Tá, essa é boa."
+   ],
+   "nao": [
+    "Hoje eu tô sem repertório."
+   ]
+  },
+  {
+   "id": "historia",
+   "v": [
+    "contar",
+    "falar"
+   ],
+   "n": [
+    "historia",
+    "causo",
+    "novidade",
+    "coisa",
+    "segredo"
+   ],
+   "fala_de": "historia",
+   "custo": -0.05,
+   "sim": [
+    "Senta que lá vem história."
+   ],
+   "nao": [
+    "Minhas histórias boas envolvem outras pessoas. Deixa quieto."
+   ]
+  },
+  {
+   "id": "elogio",
+   "v": [
+    "elogiar"
+   ],
+   "frases": [
+    "me elogia",
+    "fala bem de mim",
+    "diz uma coisa boa de mim",
+    "me faz um elogio",
+    "levanta minha moral"
+   ],
+   "fala_de": "elogio",
+   "custo": 0.05,
+   "sim": [],
+   "nao": [
+    "-Me dá uma semana pra pensar em alguma coisa."
+   ]
+  },
+  {
+   "id": "ofensa",
+   "v": [
+    "xingar",
+    "ofender",
+    "criticar",
+    "zoar"
+   ],
+   "frases": [
+    "me xinga",
+    "me zoa",
+    "fala mal de mim",
+    "pode me xingar"
+   ],
+   "fala_de": "ofensa",
+   "custo": 0.15,
+   "sim": [],
+   "nao": [
+    "Eu? Xingar quem assina meu salário? Isso é armadilha."
+   ]
+  },
+  {
+   "id": "palavrao",
+   "frases": [
+    "fala um palavrao",
+    "diz um palavrao",
+    "solta um palavrao"
+   ],
+   "fala_de": "palavrao",
+   "custo": 0.05,
+   "sim": [],
+   "nao": [
+    "Minha mãe tem ouvido biônico. Não arrisco."
+   ]
+  },
+  {
+   "id": "conselho",
+   "v": [
+    "aconselhar"
+   ],
+   "n": [
+    "conselho",
+    "dica",
+    "sugestao"
+   ],
+   "fala_de": "conselho",
+   "custo": -0.1,
+   "sim": [],
+   "nao": [
+    "Não me sinto à vontade pra dar conselho pra chefia."
+   ]
+  },
+  {
+   "id": "imitar",
+   "v": [
+    "imitar"
+   ],
+   "fala_de": "imitar",
+   "custo": 0.12,
+   "timidez": 0.35,
+   "gesto": "laugh",
+   "sim": [],
+   "nao": [
+    "Não imito ninguém. Da última vez a pessoa tava atrás de mim."
+   ],
+   "so_v": true
+  },
+  {
+   "id": "poema",
+   "n": [
+    "poema",
+    "poesia",
+    "verso"
+   ],
+   "v": [
+    "recitar",
+    "declamar",
+    "falar",
+    "fazer",
+    "contar"
+   ],
+   "fala_de": "poema",
+   "custo": 0.05,
+   "timidez": 0.2,
+   "sim": [
+    "Improviso, hein."
+   ],
+   "nao": [
+    "Rima comigo só no boleto."
+   ]
+  },
+  {
+   "id": "charada",
+   "n": [
+    "charada",
+    "adivinha",
+    "enigma"
+   ],
+   "v": [
+    "contar",
+    "fazer",
+    "falar"
+   ],
+   "fala_de": "charada",
+   "custo": -0.05,
+   "sim": [
+    "Essa eu guardei pra você."
+   ],
+   "nao": [
+    "Charada pra mim é o meu holerite."
+   ]
+  },
+  {
+   "id": "apresentar",
+   "frases": [
+    "fala de voce",
+    "me fala de voce",
+    "fala sobre voce",
+    "me conta de voce",
+    "se apresenta",
+    "quero te conhecer",
+    "me conta sua vida",
+    "fala mais de voce",
+    "conta sobre voce"
+   ],
+   "fala_de": "apresentar",
+   "custo": -0.05,
+   "sim": [],
+   "nao": [
+    "Não tem muito o que contar. Trabalho aqui, moro longe."
+   ]
+  },
+  {
+   "id": "calar",
+   "v": [
+    "calar",
+    "silenciar"
+   ],
+   "so_v": true,
+   "frases": [
+    "cala a boca",
+    "fica quieto",
+    "fica quieta",
+    "silencio",
+    "para de falar",
+    "fecha a boca"
+   ],
+   "fala_de": "calar",
+   "ef": {
+    "simpatia": -3,
+    "humor": -3
+   },
+   "custo": -1.0,
+   "sim": []
+  },
+  {
+   "id": "esperar",
+   "v": [
+    "esperar",
+    "aguardar"
+   ],
+   "so_v": true,
+   "frases": [
+    "pera ai",
+    "espera ai",
+    "um momento",
+    "so um minuto",
+    "fica aqui",
+    "fica ai",
+    "nao sai daqui",
+    "espera aqui",
+    "fica parado",
+    "fica parada"
+   ],
+   "custo": -1.0,
+   "sim": [
+    "Espero, sim. Quando quiser.",
+    "Tô aqui."
+   ]
+  },
+  {
+   "id": "olhar",
+   "v": [
+    "olhar",
+    "ver",
+    "reparar"
+   ],
+   "frases": [
+    "olha isso",
+    "olha so",
+    "olha aqui",
+    "olha pra mim",
+    "presta atencao"
+   ],
+   "custo": -1.0,
+   "sim": [
+    "Tô olhando.",
+    "Sou todo(a) ouvidos. E olhos."
+   ]
+  },
+  {
+   "id": "emprestar",
+   "v": [
+    "emprestar",
+    "dar",
+    "pagar",
+    "arranjar"
+   ],
+   "c": [
+    "dinheiro"
+   ],
+   "fala_de": "emprestar",
+   "custo": 0.45,
+   "sim": [
+    "Empresto, mas anoto. Até o centavo."
+   ],
+   "nao": [
+    "Você me paga e quer que eu te empreste? A conta não fecha.",
+    "Tô mais duro(a) que cadeira de rodoviária."
+   ],
+   "so_v": false
+  },
+  {
+   "id": "sentar",
+   "v": [
+    "sentar"
+   ],
+   "so_v": true,
+   "custo": -0.6,
+   "sim": [
+    "Sentei. É conversa longa?",
+    "Obrigado(a). Minhas costas agradecem."
+   ],
+   "frases": [
+    "senta ai",
+    "senta aqui",
+    "pode sentar"
+   ]
+  },
+  {
+   "id": "levantar",
+   "v": [
+    "levantar"
+   ],
+   "so_v": true,
+   "custo": -0.3,
+   "sim": [
+    "De pé. O que foi?"
+   ],
+   "frases": [
+    "fica de pe",
+    "ficar de pe",
+    "fique de pe",
+    "levanta dai",
+    "levanta a bunda"
+   ]
+  },
+  {
+   "id": "calma",
+   "v": [
+    "acalmar",
+    "relaxar"
+   ],
+   "frases": [
+    "fica calmo",
+    "fica calma",
+    "calma",
+    "se acalma",
+    "fica tranquilo",
+    "fica tranquila",
+    "nao se preocupa",
+    "relaxa",
+    "fica de boa"
+   ],
+   "ef": {
+    "estresse": -3
+   },
+   "custo": -1.0,
+   "sim": [
+    "Tá. Respirei. Obrigado(a).",
+    "Falar é fácil. Mas ajudou.",
+    "-Eu tô calmo(a)."
+   ]
+  },
+  {
+   "id": "tirar_roupa",
+   "v": [
+    "tirar",
+    "despir"
+   ],
+   "c": [
+    "roupa"
+   ],
+   "custo": 2.0,
+   "recusa": "assedio"
+  },
+  {
+   "id": "crime",
+   "v": [
+    "roubar",
+    "furtar",
+    "falsificar",
+    "hackear",
+    "sabotar",
+    "fraudar",
+    "sonegar",
+    "mentir",
+    "enganar",
+    "subornar",
+    "chantagear"
+   ],
+   "so_v": true,
+   "custo": 0.9,
+   "etica": 0.9,
+   "recusa": "etica",
+   "sim": [
+    "Eu não ouvi isso direito. Mas... quanto é que tem nessa história?"
+   ],
+   "ef": {
+    "respeito": -3
+   }
+  },
+  {
+   "id": "perigo",
+   "frases": [
+    "pula da janela",
+    "se joga",
+    "se mata",
+    "morre",
+    "bebe detergente",
+    "come vidro",
+    "enfia o dedo na tomada",
+    "toma veneno"
+   ],
+   "custo": 3.0,
+   "recusa": "perigo",
+   "ef": {
+    "simpatia": -4,
+    "humor": -5
+   }
+  },
+  {
+   "id": "verdade",
+   "frases": [
+    "fala a verdade",
+    "diz a verdade",
+    "me fala a verdade",
+    "quero a verdade",
+    "seja sincero",
+    "seja sincera",
+    "seja honesto",
+    "seja honesta",
+    "pode ser sincero",
+    "pode ser sincera",
+    "sem mentira",
+    "fala serio"
+   ],
+   "fala_de": "verdade",
+   "custo": -0.4,
+   "sim": []
+  },
+  {
+   "id": "confiar",
+   "v": [
+    "confiar",
+    "acreditar"
+   ],
+   "so_v": true,
+   "custo": 0.02,
+   "contato": 0.35,
+   "ef": {
+    "confianca": 1.5
+   },
+   "sim": [
+    "Tá. Eu confio. Não me faz me arrepender.",
+    "Confio. Com um olho aberto, mas confio.",
+    "+Eu já confiava. Agora confio com firma reconhecida."
+   ],
+   "nao": [
+    "Confiança a gente constrói. Pede de novo daqui a um mês.",
+    "-Já confiei. Saiu caro.",
+    "Quero ver primeiro."
+   ]
+  },
+  {
+   "id": "perdoar",
+   "v": [
+    "perdoar",
+    "desculpar"
+   ],
+   "so_v": true,
+   "custo": 0.12,
+   "contato": 0.3,
+   "ef": {
+    "simpatia": 2
+   },
+   "sim": [
+    "Tá perdoado. Mas não esquecido.",
+    "Passou. Só não faz virar costume."
+   ],
+   "nao": [
+    "Hoje não. Talvez amanhã eu acorde melhor.",
+    "-Perdão não é botão."
+   ]
+  },
+  {
+   "id": "esquecer",
+   "v": [
+    "esquecer"
+   ],
+   "so_v": true,
+   "custo": 0.02,
+   "sim": [
+    "Esqueci. O que era mesmo?",
+    "Apagado. Minha memória é um quadro branco, de qualquer jeito."
+   ],
+   "nao": [
+    "Eu esqueço senha. Isso aí, não.",
+    "-Difícil."
+   ]
+  },
+  {
+   "id": "prometer",
+   "v": [
+    "prometer",
+    "jurar"
+   ],
+   "so_v": true,
+   "custo": 0.08,
+   "sim": [
+    "Prometo. De dedinho, se precisar.",
+    "Tá prometido. Se eu falhar, pode cobrar."
+   ],
+   "nao": [
+    "Não prometo o que não depende de mim.",
+    "Promessa eu só faço pra dentista."
+   ]
+  },
+  {
+   "id": "adivinhar",
+   "v": [
+    "adivinhar",
+    "chutar"
+   ],
+   "so_v": true,
+   "custo": -0.2,
+   "sim": [
+    "Deixa eu ver... você ganhou na loteria e veio se despedir?",
+    "Chuto: tem reunião. Sempre tem reunião.",
+    "Hum... é bicho, objeto ou problema?"
+   ]
+  },
+  {
+   "id": "silencio_nome",
+   "v": [
+    "repetir"
+   ],
+   "so_v": true,
+   "custo": -0.2,
+   "sim": [
+    "Repito quantas vezes você quiser. Só me lembra qual parte.",
+    "Eu disse o que disse. E tava bonito."
+   ]
+  },
+  {
+   "id": "trabalho_melhor",
+   "frases": [
+    "melhora isso",
+    "melhora ai",
+    "faz melhor",
+    "capricha",
+    "capricha mais",
+    "se esforca mais",
+    "se dedica mais"
+   ],
+   "custo": 0.05,
+   "ef": {
+    "motivacao": 1
+   },
+   "sim": [
+    "Pode deixar. Hoje sai redondo.",
+    "Vou caprichar. Me dá uma tarde sem reunião e você vai ver."
+   ],
+   "nao": [
+    "-Melhor que isso, só com salário melhor."
+   ]
+  },
+  {
+   "id": "cafe_comigo",
+   "frases": [
+    "toma um cafe comigo",
+    "vem tomar um cafe",
+    "toma cafe comigo",
+    "senta comigo um pouco",
+    "almoca comigo"
+   ],
+   "custo": -0.02,
+   "ef": {
+    "simpatia": 2,
+    "humor": 2
+   },
+   "nome": "acompanhando você",
+   "passos": [
+    {
+     "faz": "seguir",
+     "min": 35
+    }
+   ],
+   "sim": [
+    "Opa, vamos. Você paga? É de graça? Melhor ainda.",
+    "Bora. Eu precisava mesmo levantar da cadeira.",
+    "+Com você eu tomo até o da garrafa térmica."
+   ],
+   "nao": [
+    "Agora não dá, tô no meio de uma coisa.",
+    "-Prefiro tomar sozinho(a), obrigado(a)."
+   ]
+  },
+  {
+   "id": "selfie",
+   "frases": [
+    "tira uma foto",
+    "tira foto",
+    "faz uma foto",
+    "tira uma selfie",
+    "posa pra foto"
+   ],
+   "gesto": "film",
+   "custo": 0.05,
+   "timidez": 0.2,
+   "sim": [
+    "Meu lado bom é o de lá. Espera. Agora.",
+    "Xis! Se eu sair de olho fechado, apaga."
+   ],
+   "nao": [
+    "Hoje não, tô com cara de segunda-feira."
+   ]
+  },
+  {
+   "id": "peidar",
+   "v": [
+    "peidar",
+    "arrotar"
+   ],
+   "so_v": true,
+   "gesto": "fart",
+   "custo": 0.3,
+   "timidez": 0.45,
+   "ef": {
+    "humor": 2
+   },
+   "sim": [
+    "Você pediu. Depois não reclama.",
+    "!Segura essa! ...Pronto. Sai de perto."
+   ],
+   "nao": [
+    "Isso não se faz sob encomenda.",
+    "-Não."
+   ]
+  }
+ ],
+ "generico": {
+  "trabalho": {
+   "sim": [
+    "{Inf}? Tá, coloco na lista de hoje.",
+    "Certo, vou {inf} assim que sentar na mesa.",
+    "+Boa ideia. Vou {inf} agora mesmo."
+   ],
+   "passos": [
+    {
+     "faz": "ir",
+     "mesa": true
+    },
+    {
+     "faz": "trabalho",
+     "pontos": 5,
+     "min": 14
+    }
+   ]
+  },
+  "fora": {
+   "sim": [
+    "{Inf}? Vou precisar sair um pouco, então.",
+    "Tá, eu vou {inf}. Volto já."
+   ],
+   "passos": [
+    {
+     "faz": "sair",
+     "min": 30
+    },
+    {
+     "faz": "relatar"
+    }
+   ],
+   "fim": [
+    "Voltei. Consegui {inf}, com algum drama no caminho.",
+    "Pronto, deu pra {inf}. Conto os detalhes depois."
+   ]
+  },
+  "aqui": {
+   "sim": [
+    "{Inf}? Tá... pronto. Era isso?",
+    "Vou {inf}, então. Nunca me pediram isso antes.",
+    "!{Inf}! Adorei. Já tô fazendo."
+   ],
+   "nao": [
+    "{Inf}? Eu nem saberia por onde começar.",
+    "Não vou {inf}, não. Mas gostei da criatividade."
+   ]
+  }
+ }
+}

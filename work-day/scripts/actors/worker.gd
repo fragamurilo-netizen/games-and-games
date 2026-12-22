@@ -276,8 +276,8 @@ func tick(delta: float, real_delta: float) -> void:
 		if not improv.is_empty() and pose != "andar":
 			pose = "sentar_falando" if HumanAnimator.is_seated_pose(pose) else ("em_pe_falando" if is_boss else "em_pe")
 	var antic := {}
-	if shot.is_empty() and rescue.is_empty() and improv.is_empty() and chat_performance.is_empty():
-		antic = sim.free.visual(sim.free.BOSS if is_boss else emp.id)
+	if shot.is_empty() and rescue.is_empty() and improv.is_empty():
+		antic = sim.free.visual(sim.free.BOSS if is_boss else emp.id) if chat_performance.is_empty() else chat_performance.get("antic", {})
 		if not antic.is_empty() and not st.moving and pose != "andar":
 			pose = "sentar_falando" if HumanAnimator.is_seated_pose(pose) else "em_pe"
 	if is_boss and sim.boss.task.get("acao") == "break_time" and pose == "em_pe" and not st.moving and chat_performance.is_empty() and shot.is_empty() and improv.is_empty():

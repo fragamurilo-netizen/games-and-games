@@ -9,12 +9,15 @@ extends RefCounted
 const FEELING := ["estar", "ficar", "sentir", "andar", "continuar"]
 const MODAL := {"querer": "querer", "poder": "poder", "precisar": "precisar", "dever": "dever", "conseguir": "conseguir", "tentar": "tentar",
 	"parar": "parar", "comecar": "comecar", "voltar": "voltar", "gostar": "gostar", "adorar": "gostar", "odiar": "odiar", "detestar": "odiar",
-	"acabar": "acabar", "saber": "saber", "pretender": "querer", "planejar": "querer", "preferir": "preferir", "deixar": "deixar", "mandar": "mandar", "pensar": "querer", "continuar": "continuar", "merecer": "merecer", "costumar": "costumar"}
+	"acabar": "acabar", "saber": "saber", "pretender": "querer", "planejar": "querer", "preferir": "preferir", "deixar": "deixar", "mandar": "mandar", "pensar": "pensar", "continuar": "continuar", "merecer": "merecer", "costumar": "costumar"}
 const WEEK := ["segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo"]
 const UNITS := {"um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10,
 	"onze": 11, "doze": 12, "treze": 13, "quatorze": 14, "catorze": 14, "quinze": 15, "dezesseis": 16, "dezessete": 17, "dezoito": 18, "dezenove": 19,
 	"vinte": 20, "trinta": 30, "quarenta": 40, "cinquenta": 50, "sessenta": 60, "setenta": 70, "oitenta": 80, "noventa": 90, "cem": 100, "cento": 100,
 	"duzentos": 200, "trezentos": 300, "quatrocentos": 400, "quinhentos": 500, "seiscentos": 600, "setecentos": 700, "oitocentos": 800, "novecentos": 900}
+## Palavrão solto no meio da frase é só ênfase: não vira nome nem verbo.
+const SWEARS := ["caralho", "porra", "cacete", "krl", "pqp", "carai", "crl", "poha", "karai", "merda", "bosta", "caceta", "puts"]
+const TITLES := ["doutor", "doutora", "dona", "seu", "dr", "dra", "sr", "sra", "senhor", "senhora"]
 const HELLO := ["oi", "ola", "opa", "e ai", "eai", "bom dia", "boa tarde", "boa noite", "salve", "fala ai", "coe", "hey", "alo", "oie", "oii"]
 const BYE := ["tchau", "ate mais", "ate logo", "ate amanha", "falou", "fui", "adeus", "ate ja", "ate depois", "bom descanso", "ate segunda", "boa sorte", "ate"]
 const THANKS := ["obrigado", "obrigada", "valeu", "agradeco", "brigadao", "obrigadao", "muito obrigado", "grato", "grata", "tmj", "tamo junto"]
@@ -27,7 +30,7 @@ const NO := ["nao", "de jeito nenhum", "negativo", "nunca", "jamais", "nem pensa
 
 static func read(text: String, names: Dictionary = {}) -> Array:
 	Language.boot()
-	var toks := _merge(Language.tokens(text, names))
+	var toks := _merge(Language.tokens(Language.idioms(text), names))
 	var out: Array = []
 	var cur: Array = []
 	var pieces: Array = []       # [tokens, pontuação final]
@@ -62,12 +65,19 @@ static func _merge(toks: Array) -> Array:
 		var next := str(toks[i + 1].n) if i + 1 < toks.size() else ""
 		var third := str(toks[i + 2].n) if i + 2 < toks.size() else ""
 		var joined := {}
+		if n in TITLES and i + 1 < toks.size() and toks[i + 1].has("id"):
+			i += 1      # "Dr. Otávio" e "seu Sérgio" são a pessoa
+			continue
 		if n == "a" and next == "gente":
 			joined = {"n": "a gente", "pos": "ps", "len": 2}
 		elif n == "por" and next == "que":
 			joined = {"n": "por que", "pos": "qu", "len": 2}
 		elif n == "o" and next == "que":
 			joined = {"n": "o que", "pos": "qu", "len": 2}
+		elif n == "puta" and (next == "merda" or next == "que" and third == "pariu" or next == "vida"):
+			joined = {"n": "puta que pariu" if next == "que" else "puta " + next, "pos": "int", "len": 3 if next == "que" else 2, "swear": true}
+		elif n in SWEARS and (i == 0 or not toks[i - 1].pos in ["det", "poss", "prep"] and not str(toks[i - 1].n) in ["e", "que", "um", "uma", "muito", "o", "a"]) and not next in ["de", "do", "da"]:
+			joined = {"n": n, "pos": "int", "len": 1, "raw": t.raw, "swear": true}
 		elif n == "voces" or (n == "voce" and next == "e" and third == "eu"):
 			joined = {"n": "voces", "pos": "ps", "len": 1}
 		elif t.pos != ".":
@@ -149,6 +159,8 @@ static func _verb_soon(toks: Array) -> bool:
 
 
 static func _is_int(toks: Array) -> bool:
+	if toks.size() == 1 and toks[0].n in ["nossa", "gente", "senhor", "jesus", "deus", "credo", "socorro", "misericordia"]:
+		return true
 	return not toks.is_empty() and toks.all(func(t: Dictionary) -> bool: return t.pos in ["int", "riso", "nome"])
 
 
@@ -389,7 +401,7 @@ static func _verb(f: Dictionary, toks: Array) -> void:
 			f.subj = {"eu": "eu", "voce": "voce", "ele": "ele", "ela": "ele", "nos": "nos", "a gente": "nos", "eles": "eles", "elas": "eles", "voces": "vcs"}.get(t.n, "")
 	if f.qu == "":
 		for i in toks.size():
-			if toks[i].pos == "qu" and (i == 0 or toks[i - 1].pos in ["prep", ".", "conj", "int", "v"] or f.mark == "?" and i == toks.size() - 1):
+			if toks[i].pos == "qu" and (i == 0 or toks[i - 1].pos in ["prep", ".", "conj", "int", "v"] or f.mark == "?"):
 				f.qu = "que" if toks[i].n == "o que" else toks[i].n
 				break
 	if vi < 0:
@@ -427,7 +439,7 @@ static func _verb(f: Dictionary, toks: Array) -> void:
 		if t.pos in ["adv", "po"] and i + 1 < toks.size() and (toks[i + 1].get("lean", "") == "v" or toks[i + 1].n in ["que", "de"]) and not t.n in ["bem", "mal"]:
 			i += 1
 			continue
-		if t.n in ["que", "de", "a", "para"] and i + 1 < toks.size() and toks[i + 1].get("lean", "") == "v" and toks[i + 1].verb.any(func(x: Array) -> bool: return x[1] == "inf"):
+		if (t.n in ["que", "de", "a", "para"] or t.n == "em" and f.verb == "pensar") and i + 1 < toks.size() and toks[i + 1].get("lean", "") == "v" and toks[i + 1].verb.any(func(x: Array) -> bool: return x[1] == "inf"):
 			if f.verb in ["ter", "haver"] and t.n in ["que", "de"]:
 				f.modal = "ter_que"
 			elif MODAL.has(f.verb):
@@ -464,6 +476,10 @@ static func _verb(f: Dictionary, toks: Array) -> void:
 	f.rest = i
 	if f.subj == "":
 		f.subj = {"1s": "eu", "1p": "nos", "3p": "eles", "2s": "voce"}.get(f.person, "")
+	# "já viajou pra fora?", "sabe nadar?": pergunta sem sujeito é para quem ouve.
+	if f.subj == "" and f.mark == "?" and f.person == "3s" and not f.verb in ["ser", "ter", "haver", "chover", "dar", "fazer", "custar", "existir", "acontecer", "parecer", "valer", "doer", "faltar", "importar"]:
+		f.subj = "voce"
+		f.implied = true
 	f.cls = Language.verb_class.get(f.verb, "")
 	# "acho que o Thiago é chato": a opinião mora na oração de dentro.
 	if i < toks.size() and toks[i].n == "que" and f.verb in ["achar", "pensar", "acreditar", "dizer", "falar", "saber", "ouvir", "querer", "esperar", "jurar", "prometer", "sentir", "descobrir", "ver", "parecer", "contar", "imaginar", "perceber", "avisar", "precisar", "lembrar", "odiar", "gostar", "adorar"]:
@@ -491,12 +507,11 @@ static func _object(f: Dictionary) -> void:
 		elif obj[0].n in ["te", "contigo"]:
 			f.to_you = true
 		obj = obj.slice(1)
-	if obj.is_empty():
-		for t: Dictionary in toks.slice(0, int(f.rest)):
-			if t.n == "me":
-				f.to_me = true
-			elif t.n == "te":
-				f.to_you = true
+	for t: Dictionary in toks.slice(0, int(f.rest)):
+		if t.n == "me":
+			f.to_me = true
+		elif t.n == "te":
+			f.to_you = true
 	for t: Dictionary in toks:
 		if t.n in ["comigo", "mim"]:
 			f.to_me = true
@@ -629,8 +644,9 @@ static func _act(f: Dictionary) -> void:
 			if v == "dar":
 				_after_invite(f, toks, 2)
 			return
-		if f.subj == "" and f.person == "3s" and _imperative(f) and f.tense in ["pres", "subj"] and f.get("to_me", false):
+		if (f.subj == "" or f.get("implied", false)) and f.person == "3s" and _imperative(f) and f.tense in ["pres", "subj"] and (f.get("to_me", false) or "por favor" in text):
 			f.act = "ordem"
+			f.polite = true
 			return
 		f.act = "sim_nao"
 		return
@@ -645,14 +661,14 @@ static func _act(f: Dictionary) -> void:
 				f[k] = inner[k]
 		f.act = "ordem"
 		return
-	if f.subj == "eu" and f.modal in ["querer", "precisar"] and f.tense in ["pres", "impf", "cond"] or v in ["querer", "precisar", "desejar"] and f.subj == "eu":
+	if f.subj == "eu" and f.modal in ["querer", "precisar", "pensar"] and f.tense in ["pres", "impf", "cond"] or v in ["querer", "precisar", "desejar"] and f.subj == "eu":
 		f.act = "desejo"
 		return
 	if f.subj == "voce" and f.modal in ["precisar", "ter_que", "dever", "poder"] and f.tense in ["pres", "cond", "impf"] or (f.subj == "voce" and f.tense == "fut" and f.cls != "" and f.val == 0):
 		f.act = "ordem"
 		f.firm = f.modal != "poder"
 		return
-	if f.subj == "" and _imperative(f):
+	if f.subj == "" and (_imperative(f) or f.tense == "fut" and toks[0].n in ["vai", "va"] and f.cls != "" and not f.cls in ["natureza", "ser", "estar"]):
 		f.act = "ordem"
 		return
 	if v == "":
@@ -684,7 +700,7 @@ static func _wordish(toks: Array) -> bool:
 				run += 1
 				if run >= 4:
 					return false
-		if vowels == 0 or float(vowels) / str(t.n).length() < 0.25:
+		if vowels == 0 or float(vowels) / str(t.n).length() <= 0.25:
 			return false
 	return true
 
@@ -692,7 +708,7 @@ static func _wordish(toks: Array) -> bool:
 static func _imperative(f: Dictionary) -> bool:
 	if f.verb in ["ser", "ter", "haver", "chover", "parecer", "custar", "acontecer", "doer", "faltar", "existir", "bastar", "valer", "importar"]:
 		return false
-	if f.verb == "estar":
+	if f.verb == "estar" or f.get("prog", false):
 		return false
 	return f.tense in ["pres", "subj"] and f.person in ["3s", "2s"] or f.tense == "inf"
 
@@ -725,6 +741,10 @@ const FLIP := {"eu": "você", "me": "te", "mim": "você", "comigo": "com você",
 static func flip(toks: Array, subj := "") -> String:
 	var out := PackedStringArray()
 	var who := subj
+	while toks.size() > 1 and toks[0].pos == "conj" and toks[0].get("lean", "") != "v" and toks[0].n in ["e", "mas", "pois", "porque", "entao"]:
+		toks = toks.slice(1)
+	# "e se a gente fugir?": somos nós dois. "a gente comprou uma casa": é ele e a família.
+	var both: bool = not toks.is_empty() and (toks[0].n in ["se", "vamos", "bora", "imagina", "suponha"] or toks.any(func(t: Dictionary) -> bool: return t.n in ["comigo", "voce", "contigo"]))
 	for i in toks.size():
 		var t: Dictionary = toks[i]
 		if t.pos in [".", "riso", "int"]:
@@ -732,6 +752,10 @@ static func flip(toks: Array, subj := "") -> String:
 		var n := str(t.n)
 		if n == "voce" and i > 0 and toks[i - 1].pos == "prep":
 			out.append("mim")
+			continue
+		if both and n in ["a gente", "nos"]:
+			who = "ele"
+			out.append("a gente")
 			continue
 		if t.pos == "ps":
 			who = n

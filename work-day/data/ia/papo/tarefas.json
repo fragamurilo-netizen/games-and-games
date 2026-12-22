@@ -1,0 +1,163 @@
+{
+ "_doc": "Falas das tarefas pedidas na conversa livre (scripts/sim/errands.gd). {alvo}, {quem} (quem foi mandado), {recado}, {resposta}, {lugar}, {x}. Marcas iguais às de falas.json.",
+ "chamado_ida": [
+  "{alvo}, o chefe quer falar com você.",
+  "Ô {alvo}, tão te chamando lá.",
+  "{alvo}, vai lá que o chefe chamou. Não sei o que é.",
+  "!{alvo}! Seu nome saiu na boca do chefe. Boa sorte."
+ ],
+ "chamado_volta": [
+  "Agora? Tá, tô indo.",
+  "É coisa ruim? Tá bom, já vou.",
+  "Já vou. Só salvo isso aqui.",
+  "-Que saco. Vou, vou.",
+  "+Opa, deixa comigo."
+ ],
+ "chamado_chegou": [
+  "Me chamaram. O que foi?",
+  "Cheguei. Mandou me chamar?",
+  "Oi. Disseram que você queria falar comigo.",
+  "-Pronto. O que é agora?"
+ ],
+ "chamado_fim": [
+  "{alvo} já tá vindo.",
+  "Chamei. {alvo} tá a caminho."
+ ],
+ "recado_ida": [
+  "{alvo}, o chefe mandou te dizer: {recado}",
+  "Recado do chefe pra você: {recado}",
+  "Só tô repassando, tá? {recado}"
+ ],
+ "pergunta_ida": [
+  "{alvo}, o chefe quer saber: {recado}",
+  "O chefe pediu pra te perguntar: {recado}"
+ ],
+ "recado_fim": [
+  "Falei com {alvo}. Respondeu assim: \"{resposta}\"",
+  "Recado dado. {alvo} disse: \"{resposta}\"",
+  "Pronto. Palavras de {alvo}: \"{resposta}\""
+ ],
+ "sondar_ida": [
+  "E aí, {alvo}, como é que tão as coisas?",
+  "{alvo}, me conta. Tá gostando daqui?",
+  "Tava pensando... o que você tá achando do chefe?"
+ ],
+ "sondar_boa": [
+  "Ah, tá de boa. O chefe até que é legal.",
+  "Tô curtindo. Já trabalhei em lugar bem pior."
+ ],
+ "sondar_media": [
+  "Vou levando. Tem dia e dia.",
+  "Normal. Depende do humor de quem manda."
+ ],
+ "sondar_ruim": [
+  "Sinceramente? Já tô olhando vaga.",
+  "Não aguento mais. Mas não espalha."
+ ],
+ "sondar_fim_boa": [
+  "Sondei. {alvo} tá bem com você. Pode ficar tranquil[o|a]."
+ ],
+ "sondar_fim_media": [
+  "Conversei com {alvo}. Tá naquela de esperar pra ver."
+ ],
+ "sondar_fim_ruim": [
+  "Olha, {alvo} não tá bem. Falou até em procurar outra coisa. Você não soube por mim."
+ ],
+ "sondar_desconfia": [
+  "Foi o chefe que mandou perguntar, né? Fala pra ele vir aqui."
+ ],
+ "sondar_fim_desconfia": [
+  "{alvo} percebeu na hora que era coisa sua. Foi constrangedor pra todo mundo."
+ ],
+ "ajuda_ida": [
+  "{alvo}, vim te dar uma mão. Por onde começo?",
+  "Me passa uma parte disso aí, {alvo}."
+ ],
+ "ajuda_volta": [
+  "Sério? Nossa, salvou meu dia.",
+  "Pega essa planilha antes que eu jogue pela janela.",
+  "-Não pedi ajuda. Mas já que veio, senta."
+ ],
+ "pazes_ida": [
+  "{alvo}, a gente pode recomeçar? Eu exagerei.",
+  "Vim em paz, {alvo}. Bora virar essa página?"
+ ],
+ "pazes_sim": [
+  "Tá bom. Eu também peguei pesado. Vida que segue.",
+  "Fechou. Mas o café é por sua conta."
+ ],
+ "pazes_nao": [
+  "Você só veio porque o chefe mandou.",
+  "Ainda não. Me dá um tempo."
+ ],
+ "pazes_fim_sim": [
+  "A gente se acertou. Mais ou menos. Mas se acertou."
+ ],
+ "pazes_fim_nao": [
+  "Tentei. {alvo} não quis papo. A minha parte eu fiz."
+ ],
+ "reunir": [
+  "Gente, {lugar}, agora! O chefe chamou.",
+  "Pessoal! Reunião rápida em {lugar}!"
+ ],
+ "nao_achou": [
+  "Rodei tudo e não achei {alvo}. Sumiu.",
+  "{alvo} não tá em lugar nenhum. Deve ser o banheiro."
+ ],
+ "chefe_sumiu": [
+  "Fui te procurar e você tinha sumido."
+ ],
+ "sem_caixa": [
+  "Com que dinheiro? O caixa tá vazio. Eu vi a planilha."
+ ],
+ "seguir_fim": [
+  "Bom, vou voltar pra minha mesa. Foi um passeio interessante.",
+  "Chega de sombra por hoje. Tenho coisa pra entregar."
+ ],
+ "esperar_fim": [
+  "Cansei de esperar. Se precisar, me chama."
+ ],
+ "limpou": "{nome} limpou a bagunça que ficou no chão.",
+ "recado_ok": [
+  "Tá bom. Recado recebido.",
+  "Hum. Diz que eu ouvi.",
+  "+Fala que tá certo, eu cuido.",
+  "-Ele tem perna, podia ter vindo."
+ ],
+ "recado_demissao": [
+  "Por recado? Me demitir por recado? Fala pra vir aqui dizer na minha cara.",
+  "Isso não se manda dizer. Eu só saio daqui ouvindo da boca de quem assina."
+ ],
+ "recado_elogio": [
+  "Ele falou isso? Sério? Fala de novo, devagar.",
+  "Olha só. Ganhei o dia. Agradece por mim.",
+  "-Elogio por delivery. Tá bom, né."
+ ],
+ "recado_bronca": [
+  "E mandou você falar? Que coragem.",
+  "Tá. Diz que eu ouvi e que não gostei.",
+  "Avisa que eu tenho telefone, e-mail e cara."
+ ],
+ "recado_paquera": [
+  "Isso é cantada por terceiros? Meu Deus.",
+  "Diz que eu fiquei vermelh[o|a] e que não vou responder.",
+  "Quem faz isso? Manda bilhetinho da próxima."
+ ],
+ "ocupado": [
+  "Agora não dá, tá todo mundo em cima disso. Me pede daqui a pouco.",
+  "Não tem lugar livre pra isso agora. Já já eu vou."
+ ],
+ "grana_dada": [
+  "Peraí, é sério? {dinheiro}? Eu aceito antes que você pense melhor.",
+  "+Você não precisava. Mas não vou fingir que não quero.",
+  "-{dinheiro} não apaga nada. Mas paga a luz."
+ ],
+ "grana_nao": [
+  "Com que dinheiro? O caixa tá mais vazio que a geladeira da copa.",
+  "Bonito gesto. Pena que a empresa não tem isso."
+ ],
+ "grana_ja": [
+  "De novo? Assim o RH vai achar que é suborno.",
+  "Já ganhei o meu de hoje. Guarda esse."
+ ]
+}

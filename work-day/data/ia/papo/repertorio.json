@@ -1,0 +1,96 @@
+{
+ "_doc": "Repertório para pedidos de fala: piadas, histórias, charadas, músicas inventadas (nada com direito autoral), poemas de improviso, imitações.",
+ "piada": [
+  "Por que o livro de matemática foi à terapia? Porque tinha muitos problemas.",
+  "O que o zero disse pro oito? Que cinto bonito.",
+  "Sabe por que o computador foi ao médico? Porque tava com vírus. Eu avisei que era ruim.",
+  "Meu chefe disse pra eu ter um bom dia. Aí eu fui pra casa.",
+  "Qual é o cúmulo da preguiça? Levantar mais cedo pra ter mais tempo sem fazer nada.",
+  "O que a impressora falou pra outra? Essa folha é sua ou é impressão minha?",
+  "Um pão encontrou outro e disse: você tá com uma cara de sono. É que eu dormi no ponto.",
+  "Por que o funcionário levou uma escada pro trabalho? Porque queria subir na empresa.",
+  "Qual é o animal que não vale mais nada? O javali.",
+  "Meu relatório e eu temos uma coisa em comum: os dois estão incompletos.",
+  "O que é um pontinho amarelo na reunião? Um milho-nário fingindo que tá prestando atenção.",
+  "Fui comprar um calendário e me demitiram: tirei um dia de folga.",
+  "Por que a planilha terminou o namoro? Não tinha célula em comum."
+ ],
+ "historia": [
+  "No meu segundo dia aqui eu chamei o entregador de água de diretor. Ele aprovou meu projeto.",
+  "Uma vez eu mandei um áudio reclamando do cliente pro próprio cliente. Ele respondeu: \"justo\".",
+  "Minha avó veio me visitar no trabalho, trouxe bolo e saiu com três currículos na mão. Quase contratou gente.",
+  "Teve um dia em que faltou luz e a gente descobriu que se dava bem. Voltou a luz e acabou.",
+  "Eu já fiquei preso(a) no elevador com um cara de fantasia de cachorro-quente. Conversamos quarenta minutos. Ele era advogado.",
+  "Um dia eu dormi no ônibus, fui parar no ponto final e o motorista me levou de volta. Mandei cartão de Natal pra ele por dois anos.",
+  "Numa apresentação importante, abri o arquivo errado: era a lista de compras. O cliente pediu a receita."
+ ],
+ "charada": [
+  "O que é, o que é: quanto mais se tira, maior fica? O buraco. E o meu boleto.",
+  "O que é, o que é: tem dente mas não morde? O alho. Pensei no estagiário também.",
+  "O que é, o que é: entra na água e não se molha? A sombra.",
+  "O que é, o que é: todo mundo tem, mas ninguém consegue segurar? A sexta-feira.",
+  "O que é, o que é: fica cheio de furos e segura água? A esponja. Ou o nosso orçamento."
+ ],
+ "cantar": [
+  "♪ Segunda-feira chegou, meu café acabou, e o prazo não esperou... ♪ Aceito aplausos.",
+  "♪ Ô planilha, por que me abandonou? ♪ Composição própria. Dá pra notar.",
+  "♪ Eu vou, eu vou, pra casa eu queria ir... ♪ Tá, parei.",
+  "♪ Reunião, reunião, podia ser um e-mail, coração... ♪ Vai estourar no verão."
+ ],
+ "poema": [
+  "Vejo a tela, a tela me vê. / O café esfria. / Eu também.",
+  "Batatinha quando nasce / espalha rama pelo chão. / Estagiário quando nasce / já vem com duas demissões... digo, missões.",
+  "Rosa é vermelha, violeta é azul, / o prazo é amanhã / e eu tô no cartório da zona sul.",
+  "Ó, impressora, fria e cruel, / por que me negas / meu próprio papel?"
+ ],
+ "palavrao": [
+  "Caramba! Desculpa, me empolguei.",
+  "Bosta de impressora. Pronto. Que alívio.",
+  "Merda. Falei. Minha mãe sentiu daqui.",
+  "Puta que pariu, que calor é esse? Era esse tipo de coisa?"
+ ],
+ "imitar": {
+  "galinha": "Có, có, cocoricó! Pronto. Minha dignidade pôs um ovo.",
+  "cachorro": "Au, au! Agora joga a bolinha.",
+  "gato": "Miau. E derrubo sua caneca olhando no seu olho.",
+  "macaco": "Uh uh ah ah! Me dá a banana e ninguém se machuca.",
+  "leao": "Rooaar! Eu tava segurando isso desde segunda.",
+  "vaca": "Muuu. Isso resume minha manhã.",
+  "robo": "BIP. BOP. PROCESSANDO. SALÁRIO: INSUFICIENTE.",
+  "chefe": "\"Pessoal, é rapidinho.\" Ficou bom? É que eu ouço todo dia.",
+  "_": "Hum... {nucleo}? É mais ou menos assim: *faz uma pose estranha*. Ninguém adivinharia."
+ },
+ "elogio": [
+  "Você lembra do nome de todo mundo. Parece pouco, mas não é.",
+  "Quando dá problema, você não procura culpado primeiro. Gosto disso.",
+  "Seu bom dia é de verdade. Já trabalhei com gente que rosnava.",
+  "+Você acreditou em mim quando nem eu acreditava. Isso eu não esqueço.",
+  "!Você é estilos[o|a], pontual e cheiros[o|a]. Um pacote completo.",
+  "-Você... é pontual."
+ ],
+ "ofensa": [
+  "Você fala \"é rapidinho\" e a gente perde a tarde. Pronto, falei.",
+  "Sua letra parece eletrocardiograma. Com carinho.",
+  "Você estaciona como quem desistiu no meio.",
+  "!Você tem a paciência de um micro-ondas nos três segundos finais.",
+  "-Quer mesmo que eu comece? Porque eu tenho uma lista."
+ ],
+ "apresentar": [
+  "Sou {nome}, {idade} anos, {cargo}. Moro {bairro}. {hobby}",
+  "{nome_completo}. {pais}. {irmaos}. Meu sonho é {sonho_vida}. O resto é boleto.",
+  "Resumo: {qualidade_min}, {defeito_min} e tenho mania de {mania}. O pacote inclui café."
+ ],
+ "calar": [
+  "...",
+  "Tá. *fecha um zíper imaginário na boca*",
+  "-...Certo.",
+  "Calei. (Mas por dentro eu continuo falando.)"
+ ],
+ "verdade": [
+  "A verdade? Eu queria ganhar mais e dormir mais. O resto é detalhe.",
+  "Tá. Eu acho que a gente corre muito e conversa pouco. Pronto, falei.",
+  "-A verdade é que eu não sei se posso falar a verdade aqui.",
+  "+Com você eu falo. Eu gosto daqui, mas tem dia que cansa.",
+  "Verdade: metade das reuniões podia ser um e-mail. A outra metade, silêncio."
+ ]
+}

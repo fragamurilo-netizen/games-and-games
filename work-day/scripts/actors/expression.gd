@@ -6,10 +6,11 @@ extends RefCounted
 ## andar já misturados. A troca de emoção é gradual: ninguém fecha a cara num quadro só.
 ##
 ## Emoções: neutro, feliz, cansado, irritado, ansioso, concentrado, preocupado, entusiasmado,
-## frustrado, confiante, desinteressado.
+## frustrado, confiante, desinteressado. Só em cena (conversa, briga): triste, envergonhado,
+## surpreso e rindo.
 
 const EMOTIONS := ["neutro", "feliz", "cansado", "irritado", "ansioso", "concentrado", "preocupado",
-	"entusiasmado", "frustrado", "confiante", "desinteressado"]
+	"entusiasmado", "frustrado", "confiante", "desinteressado", "triste", "envergonhado", "surpreso", "rindo"]
 ## Parâmetros que multiplicam (valem 1 quando ausentes); o resto soma (vale 0).
 const MULS := ["respira", "respira_amp", "andar_vel", "andar_braco", "andar_balanco", "olhar_vaga"]
 const KEYS := ["sorriso", "sobrancelha", "franze", "inclina_sob", "palpebra", "olhar_baixo", "olhar_vaga", "boca_abre",

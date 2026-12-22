@@ -328,12 +328,60 @@ static func known(n: String) -> bool:
 	return words.has(n) or n.is_valid_int()
 
 
+## Troca gírias e frases feitas ("tô na merda", "manda a real") pelo que elas querem dizer.
+static var _set: Dictionary = {}
+
+static func idioms(text: String) -> String:
+	boot()
+	if _set.is_empty():
+		for k: String in data.get("expressoes", {}):
+			var key := strip(k).split(" ", false)
+			_set.get_or_add(key[0], []).append([key, str(data.expressoes[k])])
+		for k: String in _set:
+			_set[k].sort_custom(func(a: Array, b: Array) -> bool: return a[0].size() > b[0].size())
+	var words := text.split(" ", false)
+	var bare: Array = []
+	for w: String in words:
+		bare.append(strip(w).trim_suffix(",").trim_suffix(".").trim_suffix("!").trim_suffix("?").trim_suffix("…"))
+	var out := PackedStringArray()
+	var i := 0
+	while i < words.size():
+		var hit := false
+		for row: Array in _set.get(bare[i], []):
+			var key: PackedStringArray = row[0]
+			if i + key.size() > words.size():
+				continue
+			var same := true
+			for j in key.size():
+				if bare[i + j] != key[j] or j < key.size() - 1 and strip(words[i + j]) != bare[i + j]:
+					same = false
+					break
+			if same:
+				var last := words[i + key.size() - 1]
+				var tail := ""
+				while last != "" and last.right(1) in [",", ".", "!", "?", "…"]:
+					tail = last.right(1) + tail
+					last = last.left(-1)
+				if row[1] != "" or tail != "":
+					out.append(str(row[1]) + tail)
+				i += key.size()
+				hit = true
+				break
+		if not hit:
+			out.append(words[i])
+			i += 1
+	return " ".join(out).replace(" ,", ",").strip_edges()
+
+
 ## Quebra o texto em palavras com leitura: [{raw, n, w, pos, ...}]. `names`: nome sem acento -> id.
 static func tokens(text: String, names: Dictionary = {}) -> Array:
 	boot()
 	var out: Array = []
 	var slang: Dictionary = data.girias
 	var buf := text
+	for title: String in ["Dr", "Dra", "Sr", "Sra", "dr", "dra", "sr", "sra"]:
+		if title + "." in buf:
+			buf = (" " + buf).replace(" " + title + ".", " " + title + " ").strip_edges()
 	for p: String in [",", ".", "!", "?", ";", "\n", "…", "(", ")", "\""]:
 		buf = buf.replace(p, " " + p + " ")
 	buf = buf.replace(". . .", "…")
@@ -352,10 +400,28 @@ static func tokens(text: String, names: Dictionary = {}) -> Array:
 				out.append({"raw": raw, "n": digits, "pos": "num", "mil": mil, "real": raw.contains("$")})
 				continue
 		var n := _clean(raw)
+		if raw.contains("-") and not nouns.has(n):
+			# "segunda-feira", "meio-dia": o léxico guarda com espaço ou sem nada.
+			var open := strip(raw).replace("-", " ").strip_edges()
+			if n in ["meiodia", "meianoite"]:
+				out.append({"raw": raw, "n": "12h" if n == "meiodia" else "0h", "pos": "num"})
+				continue
+			if nouns.has(open) or open.trim_suffix(" feira") != open:
+				out.append({"raw": raw, "n": open.trim_suffix(" feira"), "pos": "s", "noun": nouns.get(open, nouns.get(open.trim_suffix(" feira"), {"w": raw, "cats": ["data"], "g": "f"}))})
+				continue
+			var bits := open.split(" ", false)
+			if bits.size() == 2 and bits[1] in ["me", "te", "se", "lo", "la", "os", "as", "o", "a", "nos", "lhe"] and forms.has(bits[0]):
+				out.append(_tag(bits[0], bits[0], names))
+				out.append(_tag(bits[1] if not bits[1] in ["lo", "la", "o", "a"] else "ele", bits[1], names))
+				continue
 		if n == "":
 			out.append({"raw": raw, "n": raw, "pos": "."})
 			continue
 		if not words.has(n) and not names.has(n) and not slang.has(n):
+			var made := _derive(n, raw)
+			if not made.is_empty():
+				out.append(made)
+				continue
 			var sq := _squeeze(n)
 			if words.has(sq) or slang.has(sq) or names.has(sq):
 				n = sq
@@ -377,6 +443,59 @@ static func tokens(text: String, names: Dictionary = {}) -> Array:
 			continue
 		out.append(_tag(n, raw, names))
 	return out
+
+
+## Palavra que não está na lista, mas nasce de uma que está: "rapidinho", "voador", "lindíssima",
+## "reconhecimento", "comestível". Vazio se a base não existe.
+static func _derive(n: String, raw: String) -> Dictionary:
+	var out := {"raw": raw, "n": n, "pos": "s", "made": true}
+	if n.length() < 5:
+		return {}
+	if n.ends_with("mente") and n.length() > 8:
+		out.pos = "adv"
+		return out
+	for end: String in ["zinhos", "zinhas", "zinho", "zinha", "inhos", "inhas", "inho", "inha", "issimos", "issimas", "issimo", "issima", "zao", "zona", "ona", "aco", "aca", "ao"]:
+		if not n.ends_with(end):
+			continue
+		var stem := n.left(-end.length())
+		if stem.length() < 3:
+			continue
+		var fem := end.ends_with("a") or end.ends_with("as")
+		for tail: String in ["", "a" if fem else "o", "o" if fem else "a", "e", "ca" if fem else "co"]:
+			var base := stem + tail
+			if stem.ends_with("qu") and tail in ["o", "a"]:
+				base = stem.left(-2) + "c" + tail
+			if base.length() < 3 or not words.has(base) or data.funcao.has(base) and not value(base) != 0:
+				continue
+			if nouns.has(base):
+				out.noun = nouns[base].duplicate()
+				out.noun.g = "f" if fem else "m"
+			elif not value(base) != 0 and forms.has(base) and not spelled.has(base):
+				continue
+			if value(base) != 0:
+				out.val = value(base)
+				if not out.has("noun"):
+					out.pos = "a"
+			out.base = base
+			return out
+	for end: Array in [["dores", "m"], ["doras", "f"], ["dor", "m"], ["dora", "f"]]:
+		if n.ends_with(end[0]):
+			var root := n.left(-str(end[0]).length())
+			if forms.has(root + "r") or table.has(root + "r"):
+				out.noun = {"w": raw.to_lower(), "cat": "pessoa", "cats": ["pessoa"], "g": end[1]}
+				return out
+	for end: String in ["mentos", "mento", "coes", "cao", "vel", "veis", "agem", "ista", "istas"]:
+		if n.ends_with(end):
+			var root := n.left(-end.length())
+			var ok := false
+			for tail: String in ["r", "er", "ar", "ir", "a", "o", ""]:
+				ok = ok or table.has(root + tail) or table.has(root.trim_suffix("i") + "er") or nouns.has(root + tail)
+			if ok:
+				out.noun = {"w": raw.to_lower(), "cat": "coisa", "cats": ["pessoa"] if end.begins_with("ista") else [], "g": "f" if end in ["coes", "cao", "agem"] else "m"}
+				if end in ["vel", "veis"]:
+					out.pos = "a"
+				return out
+	return {}
 
 
 static func _tag(n: String, raw: String, names: Dictionary, fixed := false) -> Dictionary:
@@ -457,6 +576,8 @@ static func spell(t: Dictionary) -> String:
 	if t.pos == "nome":
 		return raw[0].to_upper() + raw.substr(1).to_lower()
 	var low := raw.to_lower()
+	if t.get("made", false) or t.n == "e" and t.get("lean", "") != "v":
+		return low
 	if low != strip(raw) and not t.get("fixed", false) or data.funcao.has(low):
 		return spelled.get(low, low) if data.funcao.has(low) else low
 	if t.get("lean", "") == "v" and t.has("verb") and t.pos != "s":

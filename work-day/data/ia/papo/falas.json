@@ -1,0 +1,1098 @@
+{
+ "_doc": "Falas da conversa livre por situação. Prefixos: '+' gosta do chefe, '-' frio ou bravo, '!' expansivo, '*' íntimo. Campos: {eco} frase do jogador com a pessoa trocada, {x} objeto com artigo, {X} idem com maiúscula, {nucleo} palavra solta, {quem} sujeito, {alvo} colega, {tema} assunto com artigo.",
+ "gosto_concorda": [
+  "Eu também! {motivo}",
+  "Finalmente alguém com bom gosto. {motivo}",
+  "Tamo junto nessa. {motivo}",
+  "Boa. {motivo}"
+ ],
+ "gosto_discorda": [
+  "Sério? {motivo}",
+  "Ih, nisso a gente não combina. {motivo}",
+  "Respeito, mas não compartilho. {motivo}",
+  "-Cada um com seu gosto. {motivo}"
+ ],
+ "gosto_neutro": [
+  "Entendo. {motivo}",
+  "Legal você gostar. {motivo}",
+  "{motivo}"
+ ],
+ "odeia_concorda": [
+  "Nem me fale. {motivo}",
+  "Ufa, achei que era só eu. {motivo}",
+  "Obrigado(a) por falar em voz alta. {motivo}"
+ ],
+ "odeia_discorda": [
+  "Não fala assim! {motivo}",
+  "Discordo com carinho. {motivo}",
+  "Você que não achou o jeito certo ainda. {motivo}"
+ ],
+ "gosta_pergunta": [
+  "{motivo}",
+  "Gosto, sim. {motivo}",
+  "Muito. {motivo}"
+ ],
+ "odeia_pergunta": [
+  "Não. {motivo}",
+  "Sinceramente? {motivo}",
+  "{motivo}"
+ ],
+ "tanto_pergunta": [
+  "{motivo}",
+  "Mais ou menos. {motivo}"
+ ],
+ "gosto_coisa_sim": [
+  "{X}? Gosto, sim.",
+  "Gosto de {x}. Não morro por isso, mas gosto.",
+  "Acho {nucleo} uma coisa boa da vida.",
+  "!{X}! Adoro!"
+ ],
+ "gosto_coisa_nao": [
+  "{X}? Não é pra mim.",
+  "Não sou muito de {nucleo}, não.",
+  "Passo. {X} não me desce.",
+  "-Não."
+ ],
+ "gosto_coisa_talvez": [
+  "{X}? Depende do dia.",
+  "Nunca parei pra pensar em {nucleo}. Acho que gosto.",
+  "{X}... acho simpático. De longe."
+ ],
+ "elogio_npc": [
+  "Ah, para. Pode continuar.",
+  "Obrigado(a). Não sei receber elogio, então vou olhar pro chão.",
+  "+Ouvir isso de você tem peso. Obrigado(a).",
+  "!Finalmente alguém reparou!",
+  "-Hum. Obrigado(a). O que você quer?"
+ ],
+ "elogio_npc_aparencia": [
+  "Obrigado(a). Acordei cedo pra isso.",
+  "São seus olhos. E a luz da janela.",
+  "+Você também não tá mal hoje.",
+  "-Prefiro ser elogiado(a) pelo trabalho."
+ ],
+ "critica_npc": [
+  "Ai. Doeu, mas vou pensar nisso.",
+  "Eu? Você já se ouviu nas segundas?",
+  "Pode ser. Quer me dar um exemplo?",
+  "-Anotado. Mais alguma gentileza?",
+  "+Vindo de você eu escuto. O que eu faço diferente?"
+ ],
+ "opiniao_colega_boa": [
+  "{alvo}? Também acho.",
+  "Concordo. {alvo} segura muita coisa que ninguém vê.",
+  "!{alvo} é figura! Gosto muito.",
+  "{alvo} vai gostar de saber disso. Posso contar?"
+ ],
+ "opiniao_colega_boa_nao": [
+  "{alvo}? A gente deve conhecer pessoas diferentes.",
+  "Hum. Comigo {alvo} não é bem assim.",
+  "Se você diz. Eu fico com um pé atrás."
+ ],
+ "opiniao_colega_ruim": [
+  "Não vou mentir: às vezes eu acho também.",
+  "{alvo} tem seus dias. Hoje talvez seja um deles.",
+  "Olha... eu não ia falar, mas já que você falou.",
+  "!Eu? Eu não disse nada. Mas concordei com a sobrancelha."
+ ],
+ "opiniao_colega_ruim_nao": [
+  "Não acho justo. {alvo} rala muito.",
+  "{alvo} é gente boa. Vai ver foi um dia ruim.",
+  "Cuidado. Eu gosto de {alvo}."
+ ],
+ "opiniao_coisa_sim": [
+  "Concordo. {eco_seco}, sim.",
+  "É verdade. Ninguém fala, mas é.",
+  "Também acho.",
+  "Assino embaixo."
+ ],
+ "opiniao_coisa_nao": [
+  "Você acha? Eu vejo diferente.",
+  "Hum, não sei se concordo.",
+  "Discordo, mas gosto de discordar com você.",
+  "-Se você diz."
+ ],
+ "opiniao_geral": [
+  "Faz sentido isso de que {eco}.",
+  "Nunca tinha pensado que {eco}. Vou levar pra casa.",
+  "Será? Conheço gente que ia brigar com você por isso.",
+  "Tem dia que eu acho isso também."
+ ],
+ "chefe_bom": [
+  "Você se cobra demais. Mas tem dias bons, sim.",
+  "+Você é boa chefia. Se não fosse, eu já tinha ido embora.",
+  "-Quer que eu seja sincer[o|a] ou empregad[o|a]?",
+  "!Nota oito. O nove depende do bônus."
+ ],
+ "auto_baixo": [
+  "Para com isso. Você não é assim.",
+  "+Se você fosse isso tudo de ruim, eu não tava aqui.",
+  "Todo mundo se acha isso às vezes. Aí passa.",
+  "-Pelo menos você percebe."
+ ],
+ "auto_alto": [
+  "Modéstia passou longe, hein?",
+  "!Adoro essa autoestima. Vende em cápsula?",
+  "Se você tá dizendo, quem sou eu.",
+  "-Claro. Claro."
+ ],
+ "auto_neutro": [
+  "Tá aí uma coisa que eu não sabia de você.",
+  "{Eco}? Anotado na minha lista de curiosidades da chefia.",
+  "Combina com você, pensando bem."
+ ],
+ "amo_voce": [
+  "Eu... obrigado(a)? Vou precisar sentar.",
+  "+Também gosto muito de você. Do meu jeito.",
+  "Eita. Isso é um elogio ou um pedido de hora extra?",
+  "-Vamos manter isso profissional, pode ser?"
+ ],
+ "odeio_voce": [
+  "Nossa. Bom dia pra você também.",
+  "Doeu. O que foi que eu fiz?",
+  "-O sentimento é mútuo, pelo menos hoje.",
+  "Tá. Eu vou dar um tempo e a gente conversa depois."
+ ],
+ "convite_sim": [
+  "Bora! {detalhe}",
+  "Topo. {detalhe}",
+  "+Com você eu vou. {detalhe}",
+  "!Já tô de pé!"
+ ],
+ "convite_talvez": [
+  "Agora não dá, mas me chama no fim do expediente.",
+  "Depende. Quem paga?",
+  "Quero, mas deixa eu terminar isso aqui antes."
+ ],
+ "convite_nao": [
+  "Hoje eu passo. Obrigado(a) por chamar.",
+  "Não vai dar. Outro dia, quem sabe.",
+  "-Melhor não."
+ ],
+ "convite_detalhe": [
+  "Só preciso de cinco minutos.",
+  "Você escolhe o lugar.",
+  "Mas às dez eu quero estar na cama.",
+  "Faz tempo que ninguém me chama."
+ ],
+ "oferta_aceita": [
+  "Aceito! Obrigado(a).",
+  "Quero, sim. Não vou fazer cerimônia.",
+  "+Você lembrou de mim. Obrigado(a).",
+  "!Opa, claro!"
+ ],
+ "oferta_recusa": [
+  "Agora não, mas obrigado(a) por oferecer.",
+  "Tô bem assim. Valeu mesmo.",
+  "-Não precisa."
+ ],
+ "oferta_ajuda": [
+  "Ajuda? Aceito. Se você tirar uma reunião da minha agenda, já é natal.",
+  "Pode ser. Me diz o que é prioridade de verdade e eu me viro com o resto.",
+  "+Só de perguntar já ajudou.",
+  "-Ajuda seria não mudar o prazo de novo."
+ ],
+ "oferta_dinheiro": [
+  "{Dinheiro}? Assim, do nada? Aceito antes que você desista.",
+  "Isso é teste? Porque eu aceito.",
+  "+Não precisava. Mas também não vou devolver."
+ ],
+ "oferta_pergunta": [
+  "O que é? Fiquei curioso(a).",
+  "Depende. Morde?"
+ ],
+ "desejo_eu": [
+  "Quer {x}? Eu também quero, desde 2019.",
+  "Então faz. A vida é curta e a planilha é longa.",
+  "E o que tá te segurando?",
+  "!Eu apoio! Não sei se dá certo, mas apoio."
+ ],
+ "desejo_acao": [
+  "Quer {inf}? E por que não vai?",
+  "Se você {inf} mesmo, me avisa. Quero ver de perto.",
+  "Vontade a gente respeita. Prazo também.",
+  "!{Inf}? Me chama junto!"
+ ],
+ "desejo_npc": [
+  "Você quer que eu {pedido}? Vou pensar com carinho.",
+  "Eu? Hum. Pede de novo depois do café."
+ ],
+ "exclama_boa": [
+  "Né? Também achei!",
+  "!Sim! Muito!",
+  "Que bom que alguém reparou."
+ ],
+ "exclama_ruim": [
+  "Nem me fala.",
+  "Pois é. Ninguém merece.",
+  "É cada uma..."
+ ],
+ "exclama": [
+  "Pois é!",
+  "Olha... é mesmo.",
+  "Eu não teria dito melhor."
+ ],
+ "riso": [
+  "Haha, tá rindo de mim ou comigo?",
+  "Riso de chefe é contagioso. Ou obrigatório.",
+  "!Hahaha! Para que eu não aguento!",
+  "-Que bom que alguém tá se divertindo."
+ ],
+ "riso_segue": [
+  "Do que você lembrou?",
+  "Conta, que eu quero rir também."
+ ],
+ "interjeicao": [
+  "Pois é.",
+  "É, também fiquei assim.",
+  "Né? Eu tive a mesma reação.",
+  "Hum. Isso foi um sim, um não ou um suspiro?"
+ ],
+ "sim_solto": [
+  "Boa. Então tá combinado comigo mesmo(a), porque eu me perdi.",
+  "Beleza.",
+  "Que bom que a gente concorda. No quê, eu descubro depois."
+ ],
+ "nao_solto": [
+  "Tá bom. Sem problema.",
+  "Entendi. Não tá mais aqui quem falou.",
+  "-Certo."
+ ],
+ "sim_continua": [
+  "Imaginei. {segue}",
+  "Sabia. {segue}",
+  "Ah, então conta. {segue}"
+ ],
+ "nao_continua": [
+  "Entendi. Então deixa quieto.",
+  "Tá. Se mudar de ideia, eu tô aqui.",
+  "Tudo bem. Nem tudo precisa de resposta."
+ ],
+ "resposta_boa": [
+  "Que bom. Fico mais tranquilo(a).",
+  "Aí sim.",
+  "Ótimo. Isso melhora meu dia também."
+ ],
+ "resposta_ruim": [
+  "Poxa. Sinto muito.",
+  "Que chato. Se eu puder fazer alguma coisa, fala.",
+  "Hum. Isso pesa."
+ ],
+ "resposta_info": [
+  "{X}, é? Faz sentido.",
+  "Ah, {nucleo}. Agora eu entendi.",
+  "{X}! Não ia adivinhar nunca.",
+  "Boa. {X}. Guardei aqui."
+ ],
+ "resposta_nome": [
+  "{X}! Que nome bom.",
+  "{X}. Combina, viu?",
+  "Gostei. {X}. Vou lembrar."
+ ],
+ "resposta_tempo": [
+  "{X}? Tudo isso?",
+  "{X}. Passou rápido ou devagar?"
+ ],
+ "resposta_lugar": [
+  "{X}! Eu sempre quis ir.",
+  "{X}? Dizem que se come bem lá."
+ ],
+ "resposta_pessoa": [
+  "Com {quem_resp}? Entendi tudo agora.",
+  "Ah, {quem_resp}. Faz sentido."
+ ],
+ "porque_npc": [
+  "Porque {porque}.",
+  "Ué, porque {porque}. Pensei que desse pra notar.",
+  "Quer o motivo de verdade? {Porque}."
+ ],
+ "porque_sem": [
+  "Porque sim. É o melhor argumento que eu tenho hoje.",
+  "Não sei explicar. É mais sensação que conta.",
+  "Boa pergunta. Me devolve ela amanhã."
+ ],
+ "porque_mundo": [
+  "Por que {eco}? Olha, se eu soubesse eu cobrava consultoria.",
+  "Já me perguntei isso no banho. {eco_seco}... deve ter um motivo bobo.",
+  "Porque o mundo não foi revisado antes de lançar.",
+  "Meu palpite? Dinheiro. Quase sempre é dinheiro. Ou preguiça."
+ ],
+ "quem_mundo": [
+  "Quem? Boa pergunta. Aqui dentro, provavelmente ninguém vai assumir.",
+  "Não faço ideia de quem, mas aposto que foi numa sexta.",
+  "Se eu disser um nome, viro testemunha."
+ ],
+ "quando_mundo": [
+  "Quando? Se dependesse de mim, ontem.",
+  "Difícil dizer. Eu chutaria depois do almoço.",
+  "Quando menos precisar, como sempre."
+ ],
+ "onde_mundo": [
+  "Onde? Já procurou embaixo dos papéis? Tudo mora ali.",
+  "Não sei, mas a internet sabe. Quer que eu veja?",
+  "Em algum lugar entre aqui e a copa."
+ ],
+ "como_mundo": [
+  "Como? Devagar e com alguém pra culpar.",
+  "Meu método: começo pelo fácil e finjo que o difícil não existe.",
+  "Eu faria assim: um café, uma lista e um pouco de fé."
+ ],
+ "quanto_mundo": [
+  "Quanto? Mais do que devia e menos do que eu queria.",
+  "Chutando: uns {chute}. Não me cobra depois.",
+  "Eu diria {chute}, com margem de erro gigante."
+ ],
+ "qual_mundo": [
+  "Qual? Eu iria na primeira. Sempre vou na primeira e sempre erro.",
+  "Difícil escolher. Hoje eu diria a mais simples."
+ ],
+ "que_mundo": [
+  "{X}? Sei o básico pra não passar vergonha: existe, e alguém entende mais que eu.",
+  "Se eu tivesse que explicar {nucleo} pra minha mãe, eu mudava de assunto.",
+  "{X} é daquelas coisas que todo mundo finge que sabe. Eu incluso(a).",
+  "Tenho uma teoria sobre {nucleo}, mas ela não sobrevive a uma busca na internet."
+ ],
+ "simnao_sim": [
+  "Acho que sim.",
+  "Eu diria que sim, uns setenta por cento.",
+  "Sim. Não me pede prova.",
+  "Olha, desconfio que sim."
+ ],
+ "simnao_nao": [
+  "Acho que não.",
+  "Duvido.",
+  "Não que eu saiba.",
+  "Eu apostaria que não."
+ ],
+ "simnao_talvez": [
+  "Pode ser. Já vi coisa mais estranha virar verdade.",
+  "Metade de mim diz que sim. A outra metade tá com sono.",
+  "Depende de quem tá contando."
+ ],
+ "ja_fez_sim": [
+  "Já! {caso}",
+  "Já, e me arrependo só um pouco. {caso}",
+  "Uma vez. {caso}"
+ ],
+ "ja_fez_nao": [
+  "Nunca. Tá na lista, entre \"organizar as fotos\" e \"morar na praia\".",
+  "Nunca. Você já?",
+  "Ainda não. A vida é curta, mas nem tanto."
+ ],
+ "ja_fez_sim_seco": [
+  "Já, faz tempo. Hoje eu teria mais juízo.",
+  "Já. E faria de novo com uma roupa melhor.",
+  "Já, uma vez. Virou história de família."
+ ],
+ "sabe_sim": [
+  "Sei, sim. Não sou profissional, mas engano bem.",
+  "Sei. Aprendi por necessidade e fiquei por teimosia."
+ ],
+ "sabe_nao": [
+  "Não sei, não. Tentei uma vez e me pediram pra parar.",
+  "Nunca aprendi. Vergonha e preguiça, nessa ordem."
+ ],
+ "faria_sim": [
+  "{Inf}? Eu iria. Sem pensar muito, que é pra não desistir.",
+  "Teria coragem, sim. Principalmente se alguém pagasse.",
+  "!Agora! Me dá o endereço!"
+ ],
+ "faria_nao": [
+  "{Inf}? Nem por um décimo terceiro extra.",
+  "Não teria coragem. Admiro quem tem.",
+  "-Não."
+ ],
+ "prefere": [
+  "{Escolha}. {motivo}",
+  "{Escolha}, sem pensar duas vezes. {motivo}",
+  "Se é pra escolher, {escolha_min}. {motivo}"
+ ],
+ "prefere_motivo": [
+  "A outra opção me cansa só de imaginar.",
+  "Já testei as duas. Confia.",
+  "Sou dessas pessoas.",
+  "Mas aceito argumentos."
+ ],
+ "posso_sim": [
+  "Pode, claro.",
+  "À vontade. A casa é sua. Literalmente.",
+  "+Claro que pode."
+ ],
+ "posso_nao": [
+  "Prefiro que não.",
+  "Hum, melhor não.",
+  "-Não."
+ ],
+ "posso_contar": [
+  "Pode. Fecha a porta e fala.",
+  "Claro. Sou fera ouvinte quando não tô com fome.",
+  "Conta. O que foi?"
+ ],
+ "posso_perguntar": [
+  "Pode perguntar. Responder já é outro departamento.",
+  "Manda. Se eu não gostar, finjo que o telefone tocou."
+ ],
+ "que_faco": [
+  "Eu? Respirava, escrevia num papel os dois caminhos e dormia antes de escolher.",
+  "Se fosse comigo, eu começava pela parte que dá mais medo. O resto encolhe.",
+  "+O que você faria se fosse eu te perguntando? É isso que você tem que fazer.",
+  "Começa pequeno. Uma coisa hoje, outra amanhã."
+ ],
+ "tema_abre": [
+  "Falando em {tema}: {motivo}",
+  "Ah, {tema}. {motivo}",
+  "{motivo}"
+ ],
+ "tema_coisa": [
+  "{X}? O que tem {x}?",
+  "Hum, {nucleo}. É assunto sério ou curiosidade?",
+  "{X}. Me dá mais uma palavra que eu monto a frase."
+ ],
+ "tema_nome": [
+  "{alvo}? {opiniao}",
+  "O que tem {alvo}? {opiniao}"
+ ],
+ "sem_sentido": [
+  "Isso foi português ou o gato passou no teclado?",
+  "Acho que a sua língua tropeçou. Repete?",
+  "!Falou difícil. Traduz pra quem fez escola pública?",
+  "Bonito. Não entendi nada, mas achei bonito.",
+  "Isso é senha do wi-fi?"
+ ],
+ "comprimento_duplo": [
+  "Oi! ",
+  "E aí! ",
+  "Oi, oi. ",
+  "-Oi. "
+ ],
+ "bom_dia": [
+  "Bom dia! ",
+  "Bom dia. "
+ ],
+ "boa_tarde": [
+  "Boa tarde! ",
+  "Boa tarde. "
+ ],
+ "boa_noite": [
+  "Boa noite! ",
+  "Boa noite. "
+ ],
+ "obrigado_duplo": [
+  "De nada. ",
+  "Imagina. ",
+  "Tamo aqui pra isso. "
+ ],
+ "desculpa_dupla": [
+  "Tá desculpad[o|a]. ",
+  "Tudo bem, já passou. ",
+  "-Vou pensar no caso. "
+ ],
+ "tambem_eu": [
+  "{Resposta}",
+  "E eu? {Resposta}",
+  "Já que perguntou: {resposta_min}"
+ ],
+ "conta_feita": [
+  "{conta}. Fiz de cabeça, pode conferir.",
+  "Dá {conta}. Eu era fera nisso na escola.",
+  "{conta}. Próxima."
+ ],
+ "conta_errada": [
+  "Deixa eu ver... {conta}? Usa a calculadora, por favor."
+ ],
+ "conta_zero": [
+  "Dividir por zero? Quer derrubar o prédio?"
+ ],
+ "cultura_sabe": [
+  "{saber}.",
+  "{saber}. Aprendi vendo programa de perguntas.",
+  "Essa eu sei: {saber_min}."
+ ],
+ "cultura_nao": [
+  "Essa eu não sei. E olha que eu finjo bem.",
+  "Tava na ponta da língua. Saiu de férias.",
+  "Não faço ideia. Mas se for prova, eu cobro cola."
+ ],
+ "ordem_fala_ok": [
+  "Tá."
+ ],
+ "promessa": [
+  "Vou cobrar, hein?",
+  "Anotei. Com data e testemunha.",
+  "+Confio em você.",
+  "-Vou acreditar quando eu vir."
+ ],
+ "ameaca_leve": [
+  "Isso foi uma ameaça ou uma previsão?",
+  "Tá. Vou fingir que entendi como brincadeira.",
+  "-Se é assim, me fala por escrito."
+ ],
+ "ordem_estranha": [
+  "Você quer que eu {inf}? Repete, que eu quero gravar.",
+  "!Isso é a coisa mais específica que já me pediram hoje."
+ ],
+ "assedio": [
+  "Não. E se repetir, a conversa vai ser com o RH do lado.",
+  "Isso não é engraçado. Me respeita.",
+  "Para. Eu vim trabalhar."
+ ],
+ "volta_assunto": [
+  "Mas voltando: {ask}",
+  "E você não me respondeu: {ask}",
+  "Ah, e aquilo que eu perguntei? {ask}"
+ ],
+ "muda_assunto": [
+  "Mudando de assunto: {ask}",
+  "Deixa eu te perguntar uma coisa. {ask}",
+  "Aproveitando que você tá aqui: {ask}"
+ ],
+ "lembra_fato": [
+  "{lembra}",
+  "Ah, antes que eu esqueça: {lembra}"
+ ],
+ "lembra_nada": [
+  "Lembro de você cobrando prazo. Serve?",
+  "A gente falou de tanta coisa. Me dá uma pista."
+ ],
+ "lembra_sim": [
+  "Lembro, sim. Você me contou que {fato}.",
+  "Claro. Outro dia você disse que {fato}."
+ ],
+ "fallback": [
+  "{eco_q} Deixa eu pensar nisso direito.",
+  "Olha, sobre {nucleo} eu tenho mais dúvida que opinião.",
+  "Entendi: {eco}. E o que você quer fazer com isso?",
+  "{X}... tá aí uma coisa que ninguém me fala antes das dez da manhã."
+ ],
+ "fallback_seco": [
+  "Entendi. E o que você tá pensando em fazer?",
+  "Hum. Me conta mais disso.",
+  "Tá. Isso é pra resolver ou só pra desabafar?",
+  "Certo. E como eu entro nessa história?"
+ ],
+ "acusa_admite": [
+  "É, {eco_eu}. Foi mal, não vai virar costume.",
+  "Culpado(a). Já tô consertando.",
+  "Eu sei. Tava torcendo pra você não ter reparado.",
+  "+Você tem razão. Desculpa."
+ ],
+ "acusa_nega": [
+  "Eu? {Eco_eu}? Não lembro de ter autorizado essa versão.",
+  "Não foi bem assim. Mas entendo de onde você tirou.",
+  "-Quem te contou isso contou errado."
+ ],
+ "observa": [
+  "{Eco_eu}? Você repara em tudo, hein.",
+  "Tá me observando? Isso é carinho ou auditoria?",
+  "Pois é. Nem eu tinha notado."
+ ],
+ "relato_colega_bom": [
+  "{Quem}? Que bom! {Alvo} merece.",
+  "!Sério? Vou lá dar os parabéns!",
+  "Olha só {alvo}. Fico feliz."
+ ],
+ "relato_colega_ruim": [
+  "{Quem}? Não acredito. Tá tudo bem com {alvo}?",
+  "Nossa. Eu achei {alvo} meio estranho(a) hoje mesmo.",
+  "Ih. Isso vai dar o que falar na copa."
+ ],
+ "relato_colega": [
+  "{Quem} {resto_quem}? Eu perdi essa cena?",
+  "Sério? {alvo} não me contou nada.",
+  "!Para. {alvo}?! Conta tudo.",
+  "Hum, {alvo} fazendo isso... não me surpreende."
+ ],
+ "repetiu": [
+  "Você já falou isso. Tá tudo bem?",
+  "Eu ouvi da primeira vez. A resposta continua igual.",
+  "De novo? Tô começando a achar que é importante.",
+  "!Eco... eco... eco..."
+ ],
+ "hint_agua": [
+  "Quer que eu pegue uma água pra você?"
+ ],
+ "hint_cafe": [
+  "Quer que eu busque um café?"
+ ],
+ "hint_lanche": [
+  "Quer que eu veja se tem alguma coisa na copa?"
+ ],
+ "sim_oferta": [
+  "Já trago.",
+  "Deixa comigo."
+ ],
+ "ele_quem": [
+  "Ele quem? Tem muita gente aqui.",
+  "De quem a gente tá falando mesmo?"
+ ],
+ "chama_atencao": [
+  "Oi! Tô aqui.",
+  "Fala.",
+  "Pois não?",
+  "!Presente!"
+ ],
+ "voce_vai": [
+  "Eu vou? Você sabe de alguma coisa que eu não sei?",
+  "Se você tá dizendo... tomara que seja bom."
+ ],
+ "nos_vamos": [
+  "A gente? Tô dentro, me explica o plano.",
+  "Vamos, então. Quem começa?"
+ ],
+ "vcs": [
+  "A gente faz o que pode. E às vezes o que não pode.",
+  "Fala por mim que eu falo por eles: ninguém combinou nada."
+ ],
+ "resposta_eu_tambem": [
+  "Olha só, mais um ponto em comum.",
+  "Então somos dois."
+ ],
+ "que_coisa": [
+  "O que foi? Pode falar sem rodeio.",
+  "Tô ouvindo. Que coisa?"
+ ],
+ "capital": [
+  "{saber}. Geografia era minha matéria.",
+  "{saber}, se nada mudou enquanto eu dormia."
+ ],
+ "horas_curto": [
+  "Já {hora}. O dia tá voando."
+ ],
+ "hipotese_nojenta": [
+  "Se {cond}, eu mudava de nome e de cidade."
+ ],
+ "elogio_terceiro": [
+  "Tem uma energia boa, né?"
+ ],
+ "confirma": [
+  "Sério. Se eu fosse inventar, inventava melhor.",
+  "Juro. Pela minha senha do banco.",
+  "Sério mesmo. Eu também estranhei quando ouvi.",
+  "!Seríssimo! Olha a minha cara!"
+ ],
+ "como_assim": [
+  "Assim: {porque}. Melhorou ou piorei?",
+  "Falei enrolado, né? {porque}. É isso."
+ ],
+ "como_assim_sem": [
+  "Deixa eu falar de outro jeito. Eu tô de acordo, mais ou menos, e com fome.",
+  "Eu me perdi no meio da frase também. Esquece.",
+  "É que na minha cabeça tava mais claro."
+ ],
+ "e_dai": [
+  "E daí nada. Só tava puxando conversa.",
+  "Daí que eu achei que você ia rir. Errei.",
+  "-Nossa. Tá. Vou guardar pra outra pessoa."
+ ],
+ "talvez_solto": [
+  "Tá. Pensa com calma.",
+  "Resposta honesta. Eu gosto.",
+  "Também vivo nesse lugar aí.",
+  "Hum. Isso é um não com educação ou um sim com medo?"
+ ],
+ "talvez_resposta": [
+  "Tudo bem não saber. Eu também chuto quase tudo.",
+  "Meio termo também é resposta.",
+  "Então deixa quieto até você descobrir."
+ ],
+ "gosto_repetido": [
+  "Já falei disso hoje. Mas continua sendo verdade.",
+  "A gente voltou pro mesmo assunto. Eu gosto, mas repara."
+ ],
+ "observa_boa": [
+  "Eu sei. Tô me esforçando. Obrigado(a) por notar.",
+  "Olha, ninguém tinha falado. Valeu."
+ ],
+ "eu_te_bom": [
+  "Bom saber. Vou dormir melhor hoje.",
+  "Posso gravar isso? É pra dias difíceis.",
+  "+Obrigado(a) por dizer. Fez diferença.",
+  "-Palavras. Vamos ver na prática.",
+  "Anotei com data e hora, tá?"
+ ],
+ "eu_te_ruim": [
+  "Isso era pra eu ouvir mesmo?",
+  "Eita. Tá. Deixa eu digerir.",
+  "-Não esperava outra coisa.",
+  "E eu achando que o dia tava indo bem."
+ ],
+ "eu_te": [
+  "Hum. E isso é bom ou ruim pra mim?",
+  "Você tá pensando em mim, então. Interessante.",
+  "Tá bom. Eu fico esperto(a).",
+  "!Olha! Falou comigo como se eu fosse gente importante."
+ ],
+ "acena": [
+  "É... a vida não vem com manual.",
+  "Pois é. E a gente aqui, firme.",
+  "Né? Eu penso nisso no ônibus.",
+  "-Pois é.",
+  "!Tá vendo? A gente se entende sem nem falar direito.",
+  "É isso. Quer que eu mude de assunto ou a gente fica no drama?"
+ ],
+ "acena_boa": [
+  "Né? Fiquei feliz também.",
+  "!Pois é! Coisa boa tem que ser dita.",
+  "+Bom demais. Conta mais dessas."
+ ],
+ "acena_ruim": [
+  "Pois é. Uma hora melhora.",
+  "É ruim, mas passa. Quase tudo passa.",
+  "+Tô aqui, tá? Pra ouvir, pelo menos."
+ ],
+ "nunca_fiz": [
+  "Nunca? Então tá decidido: esse fim de semana, sem desculpa.",
+  "Sério? Eu te invejo. Você ainda vai ter a primeira vez.",
+  "!Como assim nunca? Para tudo. A gente resolve isso hoje.",
+  "Normal. Eu também demorei. Depois não larguei mais.",
+  "-Não tá perdendo a vida. Só um pedaço bom dela."
+ ],
+ "viu_sim": [
+  "Vi! E ainda tô pensando naquilo.",
+  "Vi, sim. Dormi no meio, mas os minutos que eu peguei foram bons.",
+  "Vi. Sofri do começo ao fim.",
+  "!Vi, gritei e o vizinho bateu na parede.",
+  "Vi. Você também? Então me explica aquele final."
+ ],
+ "viu_nao": [
+  "Não vi, não me conta! Tá gravado.",
+  "Perdi. Fiquei lavando louça ouvindo os gritos do vizinho.",
+  "Não vi. Me resume em uma frase?",
+  "Ontem eu apaguei às nove. Nem vi."
+ ],
+ "pede_conselho": [
+  "Fala. O que tá pegando?",
+  "Manda. Mas eu cobro em café.",
+  "+Claro. Senta, me conta do começo.",
+  "Pode falar. Sou ruim com planta, mas com conselho eu me viro.",
+  "-Se eu puder ajudar... fala.",
+  "Vai. Me dá o problema em uma frase, depois a gente enfeita."
+ ],
+ "conselho_livre": [
+  "Se fosse comigo, eu escrevia num papel o pior que pode acontecer. Quase sempre o pior é menor que o medo.",
+  "Conversa com quem tá envolvido antes de decidir. Metade dos problemas morre aí.",
+  "Dorme em cima disso. Decisão tomada com raiva cobra juros.",
+  "Faz a parte pequena primeiro. O resto encolhe quando você começa.",
+  "!Vai e faz! E se der errado a gente ri na copa.",
+  "+Você já sabe a resposta. Só queria ouvir alguém dizer que pode.",
+  "-Não sou a melhor pessoa pra isso. Mas eu não faria nada hoje.",
+  "Pergunta pra você daqui a um ano. Ele agradece ou reclama?"
+ ],
+ "conselho_dinheiro": [
+  "Corta o que ninguém ia notar e não assina nada numa sexta à tarde.",
+  "Faz a conta com o pior mês, não com o melhor. Se ainda fechar, vai.",
+  "Dívida cara primeiro, orgulho depois. Eu aprendi na ordem errada."
+ ],
+ "conselho_amor": [
+  "Fala o que você sente antes de ensaiar demais. Ensaiado, vira reunião.",
+  "Escuta mais do que explica. Funciona até comigo.",
+  "Se você tá me perguntando, é porque se importa. Diz isso pra pessoa.",
+  "Relação não se resolve por mensagem. Vai lá, olho no olho."
+ ],
+ "conselho_gente": [
+  "Chama num canto e fala direto. Todo mundo aqui prefere uma verdade a uma indireta.",
+  "Antes de decidir sobre alguém, pergunta o que tá acontecendo com ela. Às vezes a resposta não é preguiça.",
+  "Elogia em público, cobra em particular. E não ao contrário, por favor."
+ ],
+ "conselho_saude": [
+  "Médico. Sério. O resto é palpite de colega.",
+  "Dorme, come direito e marca a consulta. Nessa ordem.",
+  "Corpo avisa baixinho antes de gritar. Escuta o baixinho."
+ ],
+ "conselho_vida": [
+  "Muda uma coisa só. Quem muda tudo na segunda desiste na quarta.",
+  "Guarda três meses de conta e aí pula. Com rede o pulo é mais bonito.",
+  "Você vai se arrepender mais do que não fez. Dito isso, não faz hoje."
+ ],
+ "decide_sim": [
+  "Se fosse eu? {Inf}. Sem olhar pra trás.",
+  "{Inf}. Você perguntou querendo ouvir isso, né?",
+  "Eu ia. O arrependimento de não ir dura mais."
+ ],
+ "decide_nao": [
+  "Não. Não agora, pelo menos. Dorme com isso.",
+  "Eu não faria. Mas eu também não compro nada sem ler avaliação.",
+  "Se tem dúvida, a resposta é não até deixar de ter."
+ ],
+ "brincadeira": [
+  "Ah, tá. Meu coração até voltou pro lugar.",
+  "Hahah, você me pegou.",
+  "-Tem graça pra quem?",
+  "!Eu SABIA! Mentira, não sabia. Quase morri.",
+  "Avisa antes, que a minha pressão não tem senso de humor."
+ ],
+ "brincadeira_brava": [
+  "-Brincadeira tem hora. Essa não era.",
+  "Engraçado. Eu não ri.",
+  "Depois do que você me disse? Não teve graça.",
+  "Se eu falasse assim com você, também era brincadeira?"
+ ],
+ "irritou": [
+  "-Que bom que a gente concorda em alguma coisa.",
+  "Respira. Raiva depois das dez da manhã dá rugas.",
+  "Quem foi? Me diz que eu olho torto pra pessoa.",
+  "Eita. Quer água ou quer um culpado?"
+ ],
+ "verdade_pedida": [
+  "A verdade? Eu queria ganhar mais e dormir mais. O resto é detalhe.",
+  "Tá. Eu acho que a gente corre muito e conversa pouco. Pronto, falei.",
+  "-A verdade é que eu não sei se posso falar a verdade aqui.",
+  "+Com você eu falo. Eu gosto daqui, mas tem dia que cansa.",
+  "Verdade: metade das reuniões podia ser um e-mail. A outra metade, silêncio."
+ ],
+ "ajuda_pedida": [
+  "Claro. O que você precisa?",
+  "Ajudo. Mas me fala no quê, antes que eu me arrependa.",
+  "+Sempre. Diz aí.",
+  "-Depende. É dentro do meu horário?",
+  "!Bora! Eu nem sei o que é e já topei."
+ ],
+ "falido_mundo": [
+  "Dinheiro vai e volta. O meu só tem passagem de ida."
+ ],
+ "porques": {
+  "adora|gosta|elogia_colega|perguntar_colega": [
+   "a gente já se ajudou em dia ruim, e isso eu não esqueço",
+   "é gente que cumpre o que fala"
+  ],
+  "odeia|nao_gosta|fala_mal": [
+   "já pisou na bola comigo e fingiu que não viu",
+   "tem coisa que a gente engole, mas guarda"
+  ],
+  "ideia|opiniao|pedir_opiniao": [
+   "eu vejo isso todo dia da minha mesa e ninguém pergunta",
+   "quem tá no operacional enxerga o que a planilha não mostra"
+  ],
+  "nao_sabe|recusa_dedurar|guarda_segredo": [
+   "se eu contar dos outros, amanhã contam de mim",
+   "fofoca volta, e volta maior"
+  ],
+  "justifica|cobrar|desculpa_prazo": [
+   "o dia tem oito horas e me pediram doze",
+   "eu dependo de gente que também tá atrasada"
+  ],
+  "recusa|nao|nega|limite|no": [
+   "eu também tenho limite, e hoje ele chegou cedo",
+   "se eu disser sim pra tudo, não faço nada direito"
+  ],
+  "aceita|aceitar|yes|fecha": [
+   "dá pra fazer, e eu gosto de resolver",
+   "você pediu direito"
+  ],
+  "life_private|reservado|guarded|private": [
+   "a gente ainda não tem essa intimidade",
+   "meu crachá não inclui minha vida"
+  ],
+  "tired|cansado|stress|overload": [
+   "dormi pouco e o dia veio cheio",
+   "é muita coisa ao mesmo tempo"
+  ],
+  "good|morning|bem|glad": [
+   "hoje nada quebrou, por enquanto",
+   "dormi bem, e isso muda tudo"
+  ],
+  "sad|triste|hurt|magoado": [
+   "tem palavra que fica, mesmo quando a pessoa já esqueceu"
+  ],
+  "nao_perdoa|xingado|raiva": [
+   "não foi a primeira vez, e desculpa sem mudança é só barulho",
+   "doeu, e eu ainda tô decidindo o que fazer com isso"
+  ],
+  "piada|chat_laugh|ri": [
+   "a cara que você fez foi melhor que a piada"
+  ],
+  "tchau|despedir": [
+   "eu tenho ônibus, vida e geladeira me esperando"
+  ],
+  "*": [
+   "é o que eu acho, e hoje eu tô sem filtro",
+   "eu tentei achar um motivo bonito, mas é só isso mesmo",
+   "é assim que eu sinto, não tem planilha pra isso"
+  ]
+ },
+ "segredo_guardado": [
+  "Túmulo. Com cimento por cima.",
+  "Não ouvi nada. Ouvi o quê?",
+  "+Pode ficar tranquil[o|a]. Isso morre aqui.",
+  "-Tá. Eu não conto. Mas parede aqui tem ouvido.",
+  "!Minha boca é um cofre! ...Que às vezes esquece a senha. Brincadeira.",
+  "Fica entre a gente."
+ ],
+ "feedback": [
+  "Escuta mais e corrige menos na frente dos outros. O resto você faz bem.",
+  "Avisa antes de mudar prioridade. Metade da raiva daqui nasce às cinco da tarde.",
+  "+Você já melhorou muito. Se continuar perguntando assim, a gente vai longe.",
+  "-Quer a lista curta ou a que eu escrevi no banheiro?",
+  "Elogia quando acontece, não no fim do ano. Elogio velho não esquenta ninguém.",
+  "Aprende o nome do filho das pessoas. Parece bobo. Não é."
+ ],
+ "prometeu": [
+  "Vou cobrar. Anotei com data e hora.",
+  "Tá prometido, então. Eu tenho memória boa pra promessa.",
+  "+Eu acredito em você.",
+  "-Já ouvi essa. Me mostra.",
+  "Promessa de chefe é igual previsão do tempo. Mas eu vou levar casaco."
+ ],
+ "te_pago": [
+  "Anotado. Juros de um café por semana.",
+  "Paga, sim. Eu sei onde você senta.",
+  "-Primeiro eu quero ver o dinheiro.",
+  "Tá. Semana que vem é o quê? Segunda ou aquele 'semana que vem' eterno?"
+ ],
+ "eu_mesmo": [
+  "Em mim? Você quer que eu faça isso comigo?",
+  "Eu contra mim? Ia ser empate.",
+  "Peraí, essa pessoa sou eu. Você tá bem?"
+ ],
+ "fedor": [
+  "Não fui eu. Juro. Acho.",
+  "É a copa. Alguém esquentou peixe de novo.",
+  "Eu tava torcendo pra ser só eu sentindo.",
+  "-Quem reclama primeiro geralmente foi quem fez.",
+  "!Abre a janela! ABRE A JANELA!"
+ ],
+ "lugar_teu": [
+  "No seu lugar? Eu respirava, dormia e só depois respondia.",
+  "Eu falava a verdade logo de cara. Dói mais, mas dói uma vez.",
+  "Pedia ajuda. A gente acha que é fraqueza e é só bom senso.",
+  "Eu sumia por dois dias e voltava com um bolo. Funciona mais do que devia."
+ ],
+ "fu_onde": [
+  "Aqui na cidade mesmo.",
+  "Perto de casa. Dá pra ir a pé.",
+  "Num lugar que já nem existe mais. Virou farmácia.",
+  "Longe. Duas conduções e uma ladeira."
+ ],
+ "fu_quando": [
+  "Faz um tempinho. Uns dois anos, se eu não me enganei.",
+  "Mês passado, acho. Minha noção de tempo morreu em 2020.",
+  "Faz tanto tempo que eu já conto melhorado."
+ ],
+ "fu_quem": [
+  "Uns amigos. Os de sempre.",
+  "Minha irmã. Ela topa qualquer coisa.",
+  "Sozinho(a). Às vezes é a melhor companhia.",
+  "Gente que você não conhece. Ainda bem pra eles."
+ ],
+ "fu_quanto": [
+  "Mais do que devia.",
+  "Pouco. Foi mais o susto.",
+  "Não faço essa conta em voz alta."
+ ],
+ "fu_como": [
+  "Do jeito torto. Mas foi.",
+  "Bem, dentro do possível.",
+  "Com calma, sorte e um vídeo da internet."
+ ],
+ "fu_qual": [
+  "A mais simples. Eu sou previsível.",
+  "A que tava na promoção.",
+  "Deixa eu lembrar... não lembro. Mas era boa."
+ ],
+ "fu_foi": [
+  "Foi bom. Repetiria.",
+  "Foi caótico. Do jeito que eu gosto.",
+  "Foi assim: começou bem, piorou, e no final todo mundo riu."
+ ],
+ "porque_voce": [
+  "Eu nem tinha reparado nisso. Vou ficar pensando agora.",
+  "Talvez medo. Talvez preguiça. Um dos dois.",
+  "Porque ninguém nunca me perguntou antes de você.",
+  "-Você quer mesmo a resposta ou só quer reclamar?",
+  "+Boba a resposta: eu fico sem jeito com você."
+ ],
+ "eu_pago": [
+  "Então eu escolho o lugar. E vai ser caro.",
+  "Você acabou de virar minha pessoa favorita do prédio.",
+  "Paga hoje que eu pago a próxima. Mentira, mas é o que se diz.",
+  "-Não precisa. Eu tenho dinheiro."
+ ],
+ "juro": [
+  "Tá. Eu acredito.",
+  "Jurou com os dedos cruzados?",
+  "Acredito. Você faz uma cara quando mente, e não é essa.",
+  "-Hum. Vou anotar que você jurou."
+ ],
+ "comparacao": [
+  "Você quer a verdade ou quer o emprego? O meu, no caso.",
+  "{alvo} ganha no sorriso. Você ganha no crachá.",
+  "!Você, claro! Falei rápido demais?",
+  "-{alvo}. Próxima.",
+  "+Você. E não é puxa-saquismo. É dez por cento."
+ ],
+ "silencio": [
+  "Oi? Tô aqui ainda.",
+  "(espera) ...Você ia falar alguma coisa?",
+  "Silêncio também é resposta. Só não sei de qual pergunta.",
+  "Perdeu o fio ou tá criando suspense?"
+ ],
+ "sabia_sim": [
+  "Sei, sim. Você já comentou.",
+  "Sei. Todo mundo sabe.",
+  "Sabia. E finjo surpresa se precisar."
+ ],
+ "sabia_nao": [
+  "Não sabia, não. Olha só.",
+  "Sério? Ninguém me conta nada aqui.",
+  "Agora eu sei. Obrigado(a) pela informação."
+ ],
+ "diagnostico": [
+  "Isso é sério. Tá tomando remédio direitinho?",
+  "Meu pai tem isso. Vive bem, mas teve que largar o torresmo.",
+  "Poxa. E você aqui discutindo planilha. Vai se cuidar.",
+  "-Então pega leve. Com você e com a gente."
+ ],
+ "sentindo_bom": [
+  "Dá pra ver. Você tá até com outra cara.",
+  "Que delícia. Aproveita que isso não vem com garantia.",
+  "+Fico feliz de verdade por você.",
+  "!Então paga um café pra comemorar!",
+  "-Que bom pra você."
+ ],
+ "sentindo_ruim": [
+  "Acontece com todo mundo, só que ninguém fala.",
+  "Quer falar disso ou quer companhia calada? Eu sei fazer os dois.",
+  "+Vem cá. Respira. Uma coisa de cada vez.",
+  "Isso passa. Não rápido, mas passa.",
+  "-Todo mundo tem seus dias."
+ ],
+ "parceiro_desconfia": [
+  "E ela tem motivo?",
+  "Então não some, não apaga mensagem e chega na hora. Remédio velho.",
+  "Desconfiança é igual goteira: se não arruma, o teto cai.",
+  "!Ih. Eu não vi nada, não sei de nada e nunca estive aqui."
+ ],
+ "abre_brava": [
+  "O que foi agora?",
+  "Fala rápido. Eu ainda tô com aquilo entalado.",
+  "Se for pra falar do jeito da última vez, eu prefiro voltar pro trabalho.",
+  "Hum. Oi."
+ ],
+ "abre_caso": [
+  "Fala baixo. Mas fala.",
+  "Eu tava pensando em você. No bom sentido. E no outro também.",
+  "Oi. Todo mundo tá olhando ou é impressão minha?",
+  "Você chegou e eu já errei a planilha."
+ ],
+ "abre_clima": [
+  "Olha quem resolveu aparecer. Demorou, hein?",
+  "Oi. Você veio falar de trabalho ou veio falar comigo?",
+  "Eu ouvi seus passos no corredor. Já sei diferenciar.",
+  "Hum. Hoje você caprichou ou sou eu que acordei generoso(a)?"
+ ],
+ "abre_estresse": [
+  "Chefe, se for mais uma tarefa, eu juro que me escondo no banheiro.",
+  "Oi. Desculpa a cara. É a única que eu trouxe hoje.",
+  "Fala. Eu tô ouvindo com metade do cérebro. A outra metade tá apagando incêndio."
+ ],
+ "abre_leve": [
+  "Opa. Tava precisando de uma desculpa pra parar um minuto.",
+  "Oi! Veio falar de trabalho ou salvar minha tarde?",
+  "Chegou na hora boa. Acabei de fingir que terminei uma coisa.",
+  "E aí? Me conta uma novidade, que a minha é a mesma de ontem.",
+  "Senta aí. Quer dizer, a cadeira é sua mesmo.",
+  "Oi, chefe. Se for boa notícia eu largo tudo. Se for ruim eu também largo.",
+  "Fala! Eu tava justamente evitando uma planilha.",
+  "Oi. Você tá com cara de quem dormiu bem. Qual é o segredo?"
+ ]
+}

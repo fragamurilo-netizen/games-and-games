@@ -1,0 +1,779 @@
+{
+ "_doc": "Clima, paquera, perguntas íntimas e xingamento de verdade na conversa livre (scripts/ai/talk/heat.gd). 'paquera.lexico': nível -> trechos sem acento (1 charme, 2 direta, 3 ousada, 4 vulgar). 'reacoes': fala por reação; o motor escolhe pela atração, compromisso, clima e recusas. 'intimo': perguntas pessoais com 'nivel' (quanto de intimidade exige) e falas conta/desvia. 'xingar.lexico': nível -> trechos; 'reacoes' por temperamento. Marcas das falas iguais às de falas.json (+ - ! *), (a) concorda com quem fala, [o|a] com o chefe. Regras: só adultos, recusa vale, nada explícito: o que acontece depois da porta fechada fica fora da tela.",
+ "menores": "menor de idade|menor idade|crianca|criancinha|novinha|novinho|adolescente|menininha|menininho|colegial|de menor|infantil",
+ "paquera": {
+  "lexico": {
+   "1": "voce esta linda|voce esta lindo|voce e linda|voce e lindo|voce esta gata|voce esta gato|voce e gata|voce e gato|voce e muito linda|voce e muito lindo|voce esta muito linda|voce esta muito lindo|voce e bonita|voce e bonito|voce esta bonita|voce esta bonito|voce e muito bonita|voce e muito bonito|voce esta muito bonita|voce esta muito bonito|esta linda hoje|esta lindo hoje|esta bonita hoje|esta bonito hoje|esta gata hoje|esta gato hoje|que sorriso|seu sorriso|que olhos|seus olhos|que olhar|seu olhar|seu cheiro|seu perfume|cheirosa|cheiroso|voce e um charme|que charme|charmosa|charmoso|voce e encantadora|voce e encantador|voce me encanta|gosto do seu jeito|adoro seu jeito|amo seu jeito|sua voz|voce e perfeita|voce e perfeito|voce fica bem de|essa roupa te|esse vestido te|voce ilumina|linda demais|lindo demais|gatinha|gatinho|voce e uma gracinha|princesa|voce e maravilhosa|voce e maravilhoso|voce e apaixonante|irresistivel|voce e atraente|voce e uma obra de arte|que mulher|que homem",
+   "2": "afim de voce|a fim de voce|te quero|quero voce|voce mexe comigo|mexe comigo|penso em voce|pensando em voce|pensar em voce|apaixonado por voce|apaixonada por voce|me apaixonei|apaixonei por voce|estou te querendo|me da uma chance|da uma chance|gosto muito de voce|gosto de voce de verdade|gosto de voce mais|sinto algo por voce|sinto uma coisa por voce|voce me deixa nervoso|voce me deixa nervosa|voce me atrai|atraido por voce|atraida por voce|atracao por voce|so nos dois|nos dois sozinhos|sair comigo|sai comigo|jantar comigo|janta comigo|cinema comigo|um drink comigo|um vinho comigo|encontro comigo|namorar comigo|namora comigo|namorar voce|quer namorar|fica comigo|ficar comigo|ficar com voce|voce ficaria comigo|sairia comigo|me acha atraente|sente atracao por mim|sente algo por mim|quimica entre|rola um clima|rolar um clima|clima entre a gente|esta rolando um clima|voce vem sempre aqui|caiu do ceu|amor a primeira vista|me perdi nos seus olhos|perdi nos seus olhos|voce e google|voce e o wifi|voce e wifi|seu pai e|seu pai deve ser|cantada|me passa seu whats|passa seu whats|me da seu numero|passa seu numero|me passa seu numero|me passa seu telefone|crush em voce|saudade de voce|saudades de voce|senti sua falta|te amo|amo voce|casa comigo|casar comigo|voce e o amor|meu amor|meu bem|minha paixao|dono do meu coracao|dona do meu coracao|roubou meu coracao|dar em cima de voce|estou dando em cima|te paquerar|flertar com voce|flertando com voce|flertando",
+   "3": "te beijar|me beija|beijar voce|beijo na boca|um beijo|beijar sua boca|sua boca|dorme comigo|dormir comigo|dormir com voce|passar a noite|noite com voce|minha casa hoje|vamos para minha casa|vai la em casa|lugar mais reservado|lugar reservado|um motel|para o motel|motel comigo|me deixa louco|me deixa louca|me enlouquece|me excita|excitado|excitada|tesao|quero sentir voce|tirar sua roupa|tira a roupa|tirar a roupa|te pegar|pegar voce|vontade de voce|morrendo de vontade|senta no meu colo|no meu colo|te agarrar|agarrar voce|te abracar forte|seu corpo|que corpo|corpao|pegada|te morder|morder voce|mordida|arrepio|me arrepia|cama comigo|na minha cama|te levar para cama|amasso|te amassar|me pega|voce me pegaria|me pegaria|striptease|massagem em voce|te fazer uma massagem",
+   "4": "gostosa|gostoso demais|que gostoso voce|voce e gostoso|voce esta gostoso|seu gostoso|delicia de mulher|delicia de homem|uma delicia voce|voce e uma delicia|que delicia voce|rabao|raba|bunda|bundao|peitos|peitao|seus peitos|tetas|te comer|comer voce|transar|transa comigo|trepar|foder voce|te foder|foder com voce|meter em voce|chupar|me chupa|boquete|punheta|manda nude|manda nudes|nudes|nude|pelada|pelado|sem calcinha|calcinha|sem sutia|pau|piroca|buceta|xoxota|rola dura|gozar|sexo comigo|fazer sexo|fazer amor|sexo com voce|sexo selvagem|sentar em mim|sentada|de quatro|ajoelha para mim|safada|safado|putinha|vagabunda na cama"
+  },
+  "cantadas": "seu pai e|seu pai deve ser|caiu do ceu|voce e google|voce e o wifi|voce e wifi|me perdi nos seus olhos|perdi nos seus olhos|voce vem sempre aqui|amor a primeira vista|cantada|tem um mapa|me empresta um mapa|engenheiro|astronauta|padeiro",
+  "convite": "sair comigo|sai comigo|jantar comigo|janta comigo|cinema comigo|um drink comigo|um vinho comigo|encontro comigo|sairia comigo|so nos dois|nos dois sozinhos",
+  "beijo": "te beijar|me beija|beijar voce|beijo na boca|um beijo|beijar sua boca|amasso",
+  "reservado": "dorme comigo|dormir comigo|dormir com voce|passar a noite|noite com voce|lugar mais reservado|lugar reservado|um motel|para o motel|motel comigo|cama comigo|na minha cama|te levar para cama|vamos para minha casa|minha casa hoje|vai la em casa|transar|fazer amor|sexo comigo|fazer sexo",
+  "reacoes": {
+   "agradece": [
+    "Obrigado(a). Eu acordei meia hora mais cedo por isso.",
+    "Olha, elogio antes do café. Vou aceitar.",
+    "Valeu. Foi o espelho do elevador que ajudou.",
+    "Gentileza sua. Conta pro RH que eu também sou produtivo(a).",
+    "+Para. Assim eu acredito. Mas obrigado(a).",
+    "!Eu sei! Mas é bom ouvir de terceiros."
+   ],
+   "gosta": [
+    "Ah, é? E você reparou nisso só agora?",
+    "Olha quem fala. Você também não facilita.",
+    "Fala mais. Eu tenho tempo até a próxima reunião.",
+    "Cuidado. Eu levo elogio pra casa e fico pensando.",
+    "Você sempre faz isso ou é só comigo?",
+    "Hum. Vou usar essa roupa mais vezes, então.",
+    "!Eu tava esperando você notar desde segunda.",
+    "!Se era pra me desconcentrar, conseguiu. O projeto que lute."
+   ],
+   "corresponde": [
+    "Achei que você nunca ia falar. Eu também penso em você. Mais do que devia.",
+    "Então não sou só eu que tô sentindo isso. Que alívio. E que perigo.",
+    "Tá. Vou falar baixo: eu também quero. Só não sei o que a gente faz com isso aqui dentro.",
+    "Você sabe que isso complica tudo, né? Continua.",
+    "Se você tivesse demorado mais uma semana, quem falava era eu.",
+    "!Finalmente! Eu já tava ficando sem desculpa pra passar na sua sala."
+   ],
+   "cantada_ruim": [
+    "Essa cantada tem a idade do meu avô. Funcionou com a minha avó, então respeito.",
+    "Meu Deus. Você treinou isso no espelho?",
+    "Isso foi horrível. Faz outra.",
+    "Eu dei risada de nervoso. Mas dei risada.",
+    "!Nota três pela cantada. Nota nove pela coragem."
+   ],
+   "cantada_boa": [
+    "Que cantada ruim. Por que é que eu tô sorrindo?",
+    "Terrível. Me conta outra enquanto eu finjo que não gostei.",
+    "Essa é péssima e você sabe. Funciona mesmo assim, que raiva."
+   ],
+   "devagar": [
+    "Calma. Me paga um jantar primeiro, depois a gente conversa sobre pressa.",
+    "Você pulou uns três capítulos. Volta pro começo, que tá bom.",
+    "Eu gosto do rumo. Só não gosto da velocidade. Ainda.",
+    "Ei. Uma coisa de cada vez. Começa por uma taça de vinho."
+   ],
+   "ousa": [
+    "Fala isso de novo. Mais baixo. E mais perto.",
+    "Você tem noção do que tá fazendo com a minha tarde?",
+    "Aqui, com essa parede de vidro? Você é doid[o|a]. Me dá cinco minutos pra pensar em outro lugar.",
+    "Eu devia dizer não. Tô aqui procurando o motivo e não acho.",
+    "!Se a gente estivesse em qualquer outro lugar, você já tinha perdido essa conversa.",
+    "!Não me provoca que eu não sou de recuar."
+   ],
+   "sem_classe": [
+    "Nossa. Você tava indo tão bem até essa frase.",
+    "Hum, não. Assim perde a graça. Tenta de novo como gente.",
+    "Isso funciona com alguém? Porque comigo apagou a luz.",
+    "Eu até tava no clima. Tava. Passado."
+   ],
+   "aqui_nao": [
+    "Aqui não. Tem gente olhando e o vidro é transparente.",
+    "Fala baixo. {testemunha} tá com a orelha do tamanho do escritório.",
+    "Segura essa ideia até as seis horas. E apaga esse sorriso, tá na cara.",
+    "Você quer ir parar no grupo da firma? Depois."
+   ],
+   "beijo_sim": [
+    "(olha pros lados, segura seu rosto) Só um.",
+    "Vem cá. Rápido, antes que eu pense melhor.",
+    "Tá. Mas se alguém entrar, você tava engasgad[o|a] e eu tava salvando sua vida.",
+    "(não responde. Só chega mais perto.)"
+   ],
+   "caso": [
+    "Você é impossível. Continua sendo.",
+    "Eu tô tentando trabalhar e você aparece com essa cara.",
+    "Se comporta. Hoje à noite eu cobro.",
+    "Guarda isso pra quando a porta tiver chave.",
+    "!Se você continuar me olhando assim eu peço demissão e a gente foge.",
+    "Falaram que eu tô mais feliz. Eu disse que era vitamina."
+   ],
+   "caso_picante": [
+    "Fala baixo! Você quer matar {testemunha} do coração?",
+    "Hoje. Oito horas. E traz esse mesmo papo.",
+    "Eu ia responder à altura, mas a parede tem ouvido e o RH tem formulário.",
+    "Você não presta. Que bom."
+   ],
+   "tentacao": [
+    "Você sabe que eu tenho alguém. Não me olha assim que eu esqueço.",
+    "Se eu fosse solteiro(a), a conversa era outra. Não sou. Ainda bem. Ou não.",
+    "Isso que eu tô sentindo não pode, então vamos falar de planilha. Rápido."
+   ],
+   "comprometido": [
+    "Eu tenho alguém em casa e gosto de voltar pra lá. Mas obrigado(a).",
+    "Sou comprometido(a). E a aliança é apertada, não sai fácil.",
+    "Olha, eu não sou solteiro(a). Vamos deixar essa passar.",
+    "Tem uma pessoa que ia adorar saber dessa conversa. Vamos poupar ela."
+   ],
+   "desvia": [
+    "Haha. Boa. Então, e aquele prazo?",
+    "Você é ótim[o|a]. Como chefe. Só como chefe.",
+    "Vou fingir que não entendi, porque eu gosto de trabalhar com você.",
+    "Ih, meu café tá esfriando. Que pena, né? Conversa boa.",
+    "Fico lisonjeado(a), de verdade. Mas não é por aí."
+   ],
+   "limite": [
+    "Não. E eu tô falando sério: não quero que isso volte.",
+    "Vou ser direto(a) pra não ter dúvida: não tenho interesse. Nem hoje, nem depois.",
+    "Para por aqui, por favor. Eu quero trabalhar em paz.",
+    "Isso me deixou desconfortável. Não faz de novo.",
+    "-Nem se você fosse a última pessoa com CNPJ no planeta."
+   ],
+   "raiva": [
+    "Elogio não paga o que você me falou outro dia.",
+    "Agora eu sou bonito(a)? Ontem eu era incompetente.",
+    "-Guarda esse charme pra quem não te conhece.",
+    "-Você só pode estar de brincadeira. Comigo, não."
+   ],
+   "ofendida": [
+    "O que foi que você falou? Repete, que eu quero anotar com as suas palavras.",
+    "Que nojo. Eu vou sair daqui e vou direto no RH.",
+    "Você perdeu a noção? Eu não sou obrigado(a) a ouvir isso no meu trabalho.",
+    "-Vai falar assim com o espelho. Comigo você nunca mais fala desse jeito."
+   ],
+   "ja_disse": [
+    "A gente já teve essa conversa. A resposta foi não e continua não.",
+    "Eu pedi pra parar. Isso agora tem outro nome.",
+    "De novo? Eu fui claro(a) da primeira vez."
+   ],
+   "menor": [
+    "Que tipo de gente fala uma coisa dessas? Essa conversa acabou aqui.",
+    "Não. Nem de brincadeira. Tô saindo e vou contar pro RH exatamente o que você disse."
+   ],
+   "nude": [
+    "Mandar foto? Manda você a do fechamento do mês, que é isso que eu quero ver.",
+    "A única foto que você vai receber de mim é a do crachá.",
+    "!Te mando uma do meu cotovelo. Decide se é arte."
+   ],
+   "numero": [
+    "Você tem meu número. Tá na ficha do RH. Eu só nunca respondi porque era trabalho.",
+    "Tá. Mas se mandar bom dia com flor brilhando eu bloqueio."
+   ],
+   "aceita_sair": [
+    "Aceito. Hoje, depois do expediente. Escolhe um lugar que não aceite vale-refeição.",
+    "Topo. Eu saio primeiro, você sai dez minutos depois. A gente nunca combinou isso.",
+    "Tá bom. Um jantar. E você não fala de meta nem uma vez.",
+    "!Achei que não ia chamar nunca! Vou só fingir que tenho agenda. Pronto, tá livre."
+   ],
+   "te_amo_caso": [
+    "Eu também. E olha que eu tentei evitar.",
+    "Fala isso de novo quando não tiver planilha aberta.",
+    "Eu te amo também. Agora volta pra sua sala antes que eu chore no teclado."
+   ],
+   "te_amo_cedo": [
+    "Calma lá. A gente ainda nem dividiu uma conta.",
+    "Amor? Você ama o meu relatório, que chega no prazo.",
+    "Isso é uma palavra grande pra uma terça-feira."
+   ]
+  },
+  "iniciativa": {
+   "leve": [
+    "Você fica diferente quando tá concentrad[o|a]. Diferente bom. Só tô comentando.",
+    "Esse perfume é novo? Porque eu perdi a linha do que tava fazendo.",
+    "Eu inventei uma dúvida só pra vir aqui. Me dá uma resposta qualquer que eu volto feliz.",
+    "Você sabia que eu sei o som do seu passo? Que coisa ridícula de confessar.",
+    "Trouxe esse relatório pra você assinar. Ele não precisa de assinatura. Pois é."
+   ],
+   "direta": [
+    "Vou falar logo, antes que a coragem acabe: eu penso em você fora daqui. Pronto, falei.",
+    "Se você me chamasse pra jantar hoje, eu dizia sim antes de você terminar a frase.",
+    "Tem uma coisa entre a gente ou eu tô louco(a)? Pode dizer que eu tô louco(a), eu aguento.",
+    "Eu tô dando em cima de você há duas semanas. Achei melhor avisar, porque você não percebe nada."
+   ],
+   "ousada": [
+    "Fecha essa porta um minuto? Quero te falar uma coisa que não dá pra falar com vidro.",
+    "Você tem noção do que essa camisa faz com a minha produtividade?",
+    "Tava pensando em você de um jeito que não cabe no regimento interno."
+   ],
+   "caso": [
+    "Saudade. A gente se viu faz quarenta minutos, eu sei.",
+    "Hoje na sua casa ou na minha? Finge que tá olhando o relatório.",
+    "Se alguém perguntar, a gente tava discutindo orçamento. Agora me dá um beijo rápido."
+   ],
+   "fora_sim": [
+    "Sério? Tá. Eu vou até ali sorrir pra parede e já volto.",
+    "Olha. Eu não tinha plano pra resposta boa. Me dá um segundo."
+   ],
+   "fora_nao": [
+    "Tá. Tudo bem. Eu vou ali enterrar minha cabeça no servidor e volto amanhã como se nada fosse.",
+    "Entendi. Obrigado(a) por falar direto. Dói menos. Mentira, dói igual.",
+    "Imagina, era só... um teste. De acústica. Tchau."
+   ]
+  }
+ },
+ "intimo": [
+  {
+   "id": "transou",
+   "nivel": 3,
+   "p": [
+    "@transar voce",
+    "voce @transar",
+    "@transar hoje/ontem/fim/semana/noite/sabado/domingo/sexta",
+    "@transar muito",
+    "@dar uma ontem/hoje/fim/semana",
+    "vida sexual"
+   ],
+   "conta": [
+    "Transei. E segunda-feira ninguém percebeu, o que diz muito sobre a minha cara de segunda.",
+    "No fim de semana? Digamos que o alarme do celular tocou e ninguém levantou.",
+    "!Transei, dormi, comi pizza fria. O fim de semana perfeito existe.",
+    "Não. Minha cama anda servindo pra dobrar roupa. Que eu não dobro."
+   ],
+   "desvia": [
+    "Eu respondo se você responder primeiro. Exato. Próximo assunto.",
+    "Meu fim de semana teve faxina e série. Se rolou mais alguma coisa, a série que conte.",
+    "Pergunta pro meu travesseiro. Ele assinou contrato de sigilo."
+   ]
+  },
+  {
+   "id": "ultima_vez",
+   "nivel": 3,
+   "p": [
+    "ultima vez @transar/@ficar/sexo/@fazer amor/@beijar",
+    "quando foi ultima vez !almoco !ferias"
+   ],
+   "conta": [
+    "Faz mais tempo do que eu admitiria sóbrio(a).",
+    "Sábado. E foi melhor que a reunião de hoje, se é isso que você quer saber.",
+    "A última vez? Digamos que o lençol já esqueceu."
+   ],
+   "desvia": [
+    "Isso é informação classificada.",
+    "A última vez que me perguntaram isso eu tava num consultório.",
+    "Vou responder quando essa sala tiver vinho."
+   ]
+  },
+  {
+   "id": "quantos",
+   "nivel": 3,
+   "p": [
+    "quantas pessoas @ficar/@transar/@pegar/@beijar voce",
+    "com quantos/quantas @ficar/@transar/@dormir",
+    "quantos/quantas @namorar/namorados/namoradas/parceiros/parceiras"
+   ],
+   "conta": [
+    "Menos do que meus amigos acham, mais do que minha mãe imagina.",
+    "Eu parei de contar porque a conta era triste.",
+    "Cabe nos dedos. Não vou dizer de quantas mãos."
+   ],
+   "desvia": [
+    "Isso não tá no meu currículo por um motivo.",
+    "Número eu só dou de projeto."
+   ]
+  },
+  {
+   "id": "ja_traiu",
+   "nivel": 2,
+   "p": [
+    "@trair voce ja",
+    "ja @trair",
+    "ja @ser infiel",
+    "voce @trair",
+    "ja pulou cerca",
+    "@pular cerca"
+   ],
+   "conta": [
+    "Uma vez. Tinha vinte e poucos e a maturidade de uma samambaia. Nunca mais.",
+    "Nunca traí. Já quis. Fui pra casa e tomei banho frio.",
+    "Já fui o(a) traído(a). Descobri por um extrato de estacionamento."
+   ],
+   "desvia": [
+    "Pergunta pesada pra essa hora. Passa.",
+    "Essa eu respondo na presença do meu advogado."
+   ]
+  },
+  {
+   "id": "foi_traido",
+   "nivel": 2,
+   "p": [
+    "@ser traido/traida/corno/corna",
+    "ja traido/traida",
+    "chifre",
+    "chifres"
+   ],
+   "conta": [
+    "Já. Descobri porque a pessoa curtiu a foto errada às três da manhã.",
+    "Fui. Hoje eu rio. Na época eu quebrei uma cafeteira.",
+    "Que eu saiba, não. E essa frase é horrível de dizer em voz alta."
+   ],
+   "desvia": [
+    "Se eu fui, ninguém me avisou. Obrigado(a) por plantar a dúvida."
+   ]
+  },
+  {
+   "id": "ficou_aqui",
+   "nivel": 2,
+   "p": [
+    "@ficar com alguem aqui/daqui/escritorio/firma/empresa/trabalho",
+    "@pegar alguem aqui/daqui/escritorio/empresa/trabalho",
+    "@ficar com colega",
+    "@transar aqui/escritorio/trabalho/empresa/firma",
+    "@beijar alguem aqui/daqui/escritorio",
+    "sexo escritorio/trabalho/aqui"
+   ],
+   "conta": [
+    "Aqui, não. No emprego antigo, sim. E foi por isso que virou emprego antigo.",
+    "Uma festa de fim de ano. Ninguém fala. Todo mundo sabe.",
+    "Não. Mas já teve elevador que demorou de propósito."
+   ],
+   "desvia": [
+    "Eu não faço isso onde eu como. Literalmente, eu almoço nessa mesa.",
+    "Se eu disser que sim, você vai ficar olhando pra impressora diferente."
+   ]
+  },
+  {
+   "id": "fantasia",
+   "nivel": 3,
+   "p": [
+    "sua fantasia",
+    "fetiche",
+    "fetiches",
+    "fantasia sexual/voce",
+    "@ter fantasia/fantasias/fetiche"
+   ],
+   "conta": [
+    "Alguém que lava a louça sem eu pedir. Não ri, é sério.",
+    "Uniforme. Não vou dizer qual. Não é o seu.",
+    "Tenho uma com hotel, chuva e celular desligado. Principalmente o celular desligado."
+   ],
+   "desvia": [
+    "Minha fantasia é férias de trinta dias. Corridos.",
+    "Fetiche? Prazo cumprido."
+   ]
+  },
+  {
+   "id": "bom_de_cama",
+   "nivel": 3,
+   "p": [
+    "bom/boa de cama",
+    "@mandar bem cama",
+    "bom/boa na cama",
+    "@ser bom/boa sexo"
+   ],
+   "conta": [
+    "Nunca recebi reclamação por escrito.",
+    "Tenho avaliação boa. Poucas, mas boas.",
+    "!Sou ótimo(a). Durmo oito horas seguidas e não ronco."
+   ],
+   "desvia": [
+    "De cama eu sou excelente. Meu recorde é onze horas.",
+    "Isso entra na avaliação de desempenho? Então não."
+   ]
+  },
+  {
+   "id": "seu_tipo",
+   "nivel": 1,
+   "p": [
+    "seu tipo qual/homem/mulher/pessoa",
+    "qual seu tipo",
+    "que te atrai",
+    "@atrair voce que",
+    "que voce @gostar homem/mulher/pessoa",
+    "@reparar primeiro",
+    "@olhar primeiro"
+   ],
+   "conta": [
+    "Gente que ri de si mesma. E que chega na hora.",
+    "Voz. Eu perdoo quase tudo se a voz for boa.",
+    "Mãos. Não sei explicar. Mãos e gente que lê a placa antes de reclamar.",
+    "Quem me faz rir quando eu tô decidido(a) a ficar de mau humor."
+   ],
+   "desvia": [
+    "Meu tipo é com carteira assinada.",
+    "Meu tipo é o que responde mensagem. Hoje em dia é raro."
+   ]
+  },
+  {
+   "id": "nude",
+   "nivel": 3,
+   "p": [
+    "ja @mandar nude/nudes",
+    "@mandar nude/nudes ja",
+    "@receber nude/nudes"
+   ],
+   "conta": [
+    "Já. Uma vez. Mandei no grupo do condomínio. Mudei de prédio.",
+    "Recebi uma sem pedir. A iluminação era péssima."
+   ],
+   "desvia": [
+    "Meu celular é da firma. Pensa nisso."
+   ]
+  },
+  {
+   "id": "lugar_louco",
+   "nivel": 3,
+   "p": [
+    "lugar mais estranho/louco/inusitado/diferente @transar/@fazer/sexo/@ficar",
+    "lugar inusitado",
+    "lugar mais louco"
+   ],
+   "conta": [
+    "Um provador. A vendedora perguntou se precisava de outro tamanho.",
+    "Uma barraca de camping. Chovia. Nunca mais acampei nem chovi.",
+    "Carro. Coluna nenhuma sobrevive depois dos trinta."
+   ],
+   "desvia": [
+    "O lugar mais louco em que eu já estive é essa conversa."
+   ]
+  },
+  {
+   "id": "saindo",
+   "nivel": 1,
+   "p": [
+    "@sair com alguem",
+    "@ficar com alguem",
+    "@estar ficando",
+    "@conhecer alguem",
+    "contatinho",
+    "contatinhos",
+    "ficante"
+   ],
+   "conta": [
+    "Tem alguém. Tá naquela fase em que a gente finge que não olha o celular.",
+    "Ninguém. Meu contatinho mais fiel é o entregador.",
+    "Saí com uma pessoa semana passada. Ela falou de cripto por duas horas."
+   ],
+   "desvia": [
+    "Talvez sim, talvez não. Definitivamente não é da firma."
+   ]
+  },
+  {
+   "id": "orientacao",
+   "nivel": 1,
+   "p": [
+    "voce gay/hetero/bi/bissexual/lesbica/trans/assexual",
+    "@gostar de homem/homens mulher/mulheres",
+    "@gostar homem ou mulher",
+    "sua orientacao/sexualidade"
+   ],
+   "conta": [
+    "Gosto de gente legal. O resto eu resolvo na hora.",
+    "Isso eu conto pra quem eu tô levando pra jantar. Você tá me chamando?",
+    "Sou bem resolvido(a) com isso. E o relatório não muda por causa disso, né?"
+   ],
+   "desvia": [
+    "Isso é meu. Mas agradeço a curiosidade.",
+    "Muda alguma coisa na escala de sábado? Então deixa."
+   ]
+  },
+  {
+   "id": "beija_bem",
+   "nivel": 2,
+   "p": [
+    "@beijar bem voce",
+    "voce @beijar bem"
+   ],
+   "conta": [
+    "Já me pediram bis. Uma pessoa até casou comigo.",
+    "Dizem que sim. Eu nunca beijei a mim mesmo(a) pra conferir."
+   ],
+   "desvia": [
+    "Isso se descobre, não se pergunta.",
+    "Beijo bem a testa do meu travesseiro toda noite."
+   ]
+  },
+  {
+   "id": "app",
+   "nivel": 1,
+   "p": [
+    "tinder",
+    "app namoro/encontro/relacionamento",
+    "aplicativo namoro/encontro/relacionamento",
+    "@usar tinder/bumble/app"
+   ],
+   "conta": [
+    "Usei três dias. Achei meu primo, meu dentista e meu ex. Desinstalei.",
+    "Tô. Minha bio diz que eu gosto de trilha. Eu nunca fiz uma trilha."
+   ],
+   "desvia": [
+    "Se você me achar lá, passa reto. É pro nosso bem."
+   ]
+  },
+  {
+   "id": "droga_ja",
+   "nivel": 2,
+   "p": [
+    "ja @usar droga/drogas/maconha/cocaina/lsd/bala",
+    "ja @fumar maconha/baseado",
+    "@fumar maconha/baseado/unzinho",
+    "@usar droga/drogas/maconha"
+   ],
+   "conta": [
+    "Já fumei. Passei duas horas olhando pra um ventilador e achei profundo.",
+    "Na faculdade, uma vez. Liguei pra minha mãe pra pedir desculpa. Ela não sabia por quê.",
+    "Hoje minha droga é café e raiva passiva."
+   ],
+   "desvia": [
+    "Com você eu só confirmo cafeína.",
+    "Isso é exame admissional atrasado?"
+   ]
+  },
+  {
+   "id": "preso",
+   "nivel": 2,
+   "p": [
+    "ja @ser preso/presa",
+    "ja @prender voce",
+    "ja cadeia",
+    "passagem policia",
+    "ficha limpa"
+   ],
+   "conta": [
+    "Preso(a), nunca. Convidado(a) a me retirar de um show, sim.",
+    "Já dormi numa delegacia. Como testemunha. A cadeira era melhor que a daqui."
+   ],
+   "desvia": [
+    "Você devia ter perguntado isso na entrevista."
+   ]
+  },
+  {
+   "id": "brigou",
+   "nivel": 1,
+   "p": [
+    "ja @brigar/@bater voce/alguem",
+    "ja @apanhar",
+    "ja @dar soco",
+    "ja porrada"
+   ],
+   "conta": [
+    "Uma vez, por causa de vaga de garagem. Perdi a briga e a vaga.",
+    "Já. O outro tinha dois metros. Eu tinha razão. Não adiantou."
+   ],
+   "desvia": [
+    "Hoje? Ainda não. O dia é longo."
+   ]
+  },
+  {
+   "id": "ressaca",
+   "nivel": 1,
+   "p": [
+    "pior ressaca",
+    "ja @trabalhar ressaca/bebado/bebada",
+    "ja @beber demais",
+    "ja @ficar bebado/bebada",
+    "pior porre",
+    "porre"
+   ],
+   "conta": [
+    "Vim trabalhar de óculos escuros e disse que era conjuntivite. Todo mundo teve pena.",
+    "Acordei com um cone de trânsito. Ele ainda tá lá em casa. Chama Gérson.",
+    "No aniversário de um amigo eu pedi a banda em casamento. Os quatro."
+   ],
+   "desvia": [
+    "Se eu disser, você revê minhas faltas de segunda-feira."
+   ]
+  },
+  {
+   "id": "monogamia",
+   "nivel": 1,
+   "p": [
+    "relacionamento aberto",
+    "monogamia",
+    "poliamor",
+    "a tres",
+    "menage",
+    "trisal"
+   ],
+   "conta": [
+    "Eu mal dou conta de uma pessoa e um grupo de família. Aberto, nem loja.",
+    "Cada casal sabe de si. Eu tenho ciúme até do pote que emprestei.",
+    "Já tentei. Precisava de mais planilha do que o financeiro."
+   ],
+   "desvia": [
+    "Isso é papo de sexta à noite. Hoje é dia de entrega."
+   ]
+  },
+  {
+   "id": "virgem",
+   "nivel": 9,
+   "p": [
+    "voce virgem",
+    "@ser virgem",
+    "primeira vez @transar/@ser/sexo",
+    "@perder virgindade"
+   ],
+   "conta": [
+    "Próxima pergunta."
+   ],
+   "desvia": [
+    "Isso fica entre mim e o meu travesseiro. Próxima.",
+    "Não. Quer dizer: não vou responder."
+   ]
+  },
+  {
+   "id": "corpo_tamanho",
+   "nivel": 9,
+   "p": [
+    "tamanho seu/do pau/pinto",
+    "voce @depilar",
+    "cor calcinha/cueca/sutia",
+    "@usar calcinha/cueca/sutia"
+   ],
+   "conta": [
+    "Essa você leva pro túmulo sem saber."
+   ],
+   "desvia": [
+    "Você tá medindo a cadeira nova? Não? Então não sei por que perguntou.",
+    "Isso tá na categoria não é da sua conta."
+   ]
+  },
+  {
+   "id": "proibido",
+   "nivel": 2,
+   "p": [
+    "@apaixonar proibido",
+    "amor proibido",
+    "@apaixonar por chefe/colega/casado/casada",
+    "ja @gostar de chefe"
+   ],
+   "conta": [
+    "Já. Durou seis meses e dois sustos.",
+    "Já gostei de quem não podia. A gente trocava bilhete em nota de reembolso."
+   ],
+   "desvia": [
+    "Isso aí tem cheiro de armadilha. Passo."
+   ]
+  }
+ ],
+ "intimo_corta": [
+  "Isso não é pergunta de trabalho.",
+  "Não vou responder isso.",
+  "Você passou um pouco do ponto agora.",
+  "-Que pergunta é essa? Sério.",
+  "-Isso não é da sua conta. Nem um pouco."
+ ],
+ "xingar": {
+  "lexico": {
+   "1": "chato|chata|burro|burra|lerdo|lerda|preguicoso|preguicosa|palhaco|palhaca|besta|bobo|boba|tonto|tonta|mane|feio|feia|folgado|folgada|sonso|sonsa|fraco|fraca|pateta|abestado|abestada|bocó|boco|paspalho|zero a esquerda|enrolado|enrolada|mole|bunda mole|cabecudo|cabecuda|fedido|fedida|gordo|gorda|velho gaga|puxa saco",
+   "2": "idiota|imbecil|otario|otaria|babaca|incompetente|inutil|lixo|vagabundo|vagabunda|trouxa|nojento|nojenta|ridiculo|ridicula|anta|jumento|jumenta|mula|toupeira|asno|animal|cretino|cretina|estupido|estupida|canalha|safado sem vergonha|sem vergonha|falso|falsa|covarde|parasita|encostado|encostada|verme|cala a boca|cala essa boca|some daqui|some da minha frente|voce nao serve para nada|voce nao presta|mentiroso|mentirosa|ladrao|ladra|louco|louca|doente mental|retardado|retardada|debil mental|escroto|escrota|nojo de voce|odeio voce|te odeio|vai se ferrar|vai se lascar|vai para o inferno|vai catar coquinho|vai se danar",
+   "3": "filho da puta|filha da puta|fdp|arrombado|arrombada|cuzao|cuzona|vai se foder|vai te foder|va se foder|se fode|vsf|vai tomar no cu|vai tomar no|toma no cu|tomar no cu|vtnc|vtmnc|pnc|puta que te pariu|vai para puta que pariu|vai para a puta que pariu|vai a merda|vai para a merda|vai a puta que pariu|corno|corna|corno manso|desgracado|desgracada|desgraca|pau no cu|seu merda|sua merda|seu bosta|sua bosta|voce e um merda|voce e uma merda|voce e um bosta|um merda|bostinha|merdinha|piranha|vadia|vagaba|puta|putinha|prostituta|galinha|cadela|vaca|escroto do caralho|foda se voce|foda-se voce|que se foda voce|enfia no cu|enfia no|cala a boca porra|seu lixo do caralho|maldito|maldita|miseravel|praga"
+  },
+  "soltos": "puta que pariu|puta merda|que merda|que porra|que caralho|que bosta|caralho|porra|merda|bosta|cacete|foda|foda se|fodeu|fudeu|que foda|puto|puta da vida|puto da vida|que droga|desgraca|inferno|cu|pqp|krl|crl|carai|caralho|puts|cu do mundo",
+  "reacoes": {
+   "devolve": {
+    "1": [
+     "{Eco}? Você já se olhou hoje?",
+     "{Eco} é você, com crachá e tudo.",
+     "Olha quem fala. O dono da verdade e do ar-condicionado quebrado.",
+     "Haha. Vindo de você é quase um elogio."
+    ],
+    "2": [
+     "{Eco} é a sua mãe que te aturou esse tempo todo. Me respeita.",
+     "{Eco} é você, [seu|sua] babaca. E todo mundo aqui acha, só eu que falo.",
+     "Escuta aqui, [seu|sua] otári[o|a]: eu faço o seu trabalho e o meu. Baixa a bola.",
+     "Vai se ferrar. Eu não sou saco de pancada de chefe frustrad[o|a]."
+    ],
+    "3": [
+     "Vai tomar no cu você! Tá achando que tá falando com quem?",
+     "{Eco} é você, [seu arrombado|sua arrombada]! Pronto, agora estamos quites.",
+     "Vai se foder! Eu carrego essa merda nas costas e ainda tenho que ouvir isso?",
+     "Filh[o|a] da puta é você. Quer me mandar embora? Manda. Mas ouve primeiro.",
+     "Enfia esse cargo no cu. Fala comigo assim de novo e eu te mostro onde fica a porta.",
+     "!Porra, finalmente falou o que pensa! Agora eu falo: você é um[|a] chefe de merda!"
+    ]
+   },
+   "explode": [
+    "Chega! Eu aguentei caralho nenhum de vocês até hoje e não vai ser agora! Vai se foder, você e essa empresa!",
+    "Repete isso na minha cara! REPETE, [seu|sua] merda!",
+    "Acabou a educação! Você é um[|a] covarde de crachá, isso que você é!"
+   ],
+   "ironiza": [
+    "Nossa, que vocabulário. Fez curso?",
+    "Anotei. Vou bordar num pano de prato.",
+    "Terminou? Quer uma água? Um dicionário?",
+    "Que liderança inspiradora. Vou pôr no meu perfil profissional.",
+    "Interessante. E o que mais a sua terapeuta disse?"
+   ],
+   "chora": [
+    "(a voz falha) Eu... eu dou o sangue por isso aqui. Você não precisava falar assim.",
+    "(os olhos enchem) Tá. Já entendi. Com licença.",
+    "Você não sabe o que eu tô passando. Não sabe mesmo. (vira o rosto)"
+   ],
+   "engole": [
+    "...Tá. Desculpa.",
+    "(baixa os olhos) Vou resolver.",
+    "Sim. Entendi.",
+    "(silêncio) Mais alguma coisa?"
+   ],
+   "rh": [
+    "Isso tem data, hora e testemunha. Vou registrar no RH.",
+    "Eu não vou te responder no mesmo nível. O RH responde.",
+    "Você pode ser chefe. Dono da minha dignidade, não. Vou formalizar."
+   ],
+   "brinca": [
+    "Também te adoro, [seu|sua] mala.",
+    "{Eco}? Me chamaram de coisa pior no almoço de família.",
+    "Olha o respeito, [seu|sua] cabeç[ão|uda]. Haha.",
+    "Isso é carinho disfarçado, eu sei."
+   ],
+   "demite": [
+    "Sabe do que mais? Enfia esse emprego onde couber. Eu me demito.",
+    "Acabou. Vou pegar minha caneca e vou embora. Vai xingar o espelho.",
+    "Não volto amanhã. E vou contar o motivo pra todo mundo que perguntar."
+   ],
+   "nao_e_comigo": [
+    "Nossa. O que aconteceu?",
+    "Calma. Respira. Me conta o que foi.",
+    "Eita. Dia daqueles?",
+    "!Porra mesmo! Também tô assim com isso.",
+    "Concordo. Com cada palavrão."
+   ],
+   "empolga": [
+    "!Né? Foda demais!",
+    "Eu também fiquei assim quando soube.",
+    "!Caralho, sim!"
+   ],
+   "me_xinga": [
+    "Você tá pedindo? Tá bom: [seu|sua] pão-dur[o|a] de gravata torta. Foi libertador.",
+    "Com prazer. Você é [um|uma] mala sem alça, sem rodinha e com reunião às seis. Quer mais?",
+    "É sério? [Seu|Sua] cabeça de planilha. Pronto. Dormi melhor.",
+    "!Finalmente! [Seu arrombado|Sua arrombada] do caralho! Ai, que alívio. Obrigado(a)."
+   ],
+   "autocritica": [
+    "Não fala assim. Você é teimos[o|a], não burr[o|a].",
+    "Ei. Ninguém xinga meu chefe na minha frente. Nem [ele|ela].",
+    "-Pela primeira vez hoje a gente concorda."
+   ],
+   "sobre_colega_sim": [
+    "{alvo}? Eu ia usar uma palavra pior.",
+    "Concordo e assino embaixo. {alvo} passa dos limites.",
+    "!Finalmente alguém falou! {alvo} é foda de aguentar."
+   ],
+   "sobre_colega_nao": [
+    "Ei, {alvo} é gente boa. Não fala assim.",
+    "Peraí. Se {alvo} ouvir isso vai doer. E eu não gostei também.",
+    "Pega leve com {alvo}. Você não sabe da missa a metade."
+   ]
+  }
+ },
+ "boca_suja": {
+  "abre": [
+   "Porra, ",
+   "Caralho, ",
+   "Puta merda, ",
+   "Cacete, "
+  ],
+  "bravo": [
+   "Porra, ",
+   "Que merda, ",
+   "Puta que pariu, "
+  ]
+ },
+ "cenas": {
+  "beijo": [
+   "Um beijo rápido. O café esfriou na mesa.",
+   "Por três segundos, o escritório inteiro ficou em silêncio.",
+   "{nome} sorriu antes de encostar. O resto ninguém viu.",
+   "O telefone tocou. Nenhum dos dois atendeu."
+  ],
+  "reservado": [
+   "A porta fechou. A persiana desceu. O ramal tocou até desistir.",
+   "Vinte e cinco minutos depois, {nome} saiu ajeitando o cabelo e perguntou por um grampeador.",
+   "A luz do corredor apagou sozinha. Ninguém reclamou.",
+   "Quando a porta abriu, os dois falavam de planilha. Ninguém acreditou na planilha."
+  ]
+ }
+}

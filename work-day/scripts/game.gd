@@ -155,6 +155,7 @@ func _start(company_id: String, resume := false) -> void:
 	hud.desk_request.connect(_open_desk)
 	hud.chat_request.connect(_open_chat)
 	sim.chat_reached.connect(_open_chat)
+	sim.ai.private_scene.connect(_private_scene)
 	hud.boss_desk_request.connect(func() -> void: sim.boss_go_desk())
 	hud.next_day_request.connect(_go_home)
 	hud.event_choice.connect(func(i: int) -> void: sim.choose(i))
@@ -485,6 +486,17 @@ func _open_chat(id: String) -> void:
 	add_child(_chat_overlay)
 	_chat_overlay.closed.connect(_close_chat)
 	_chat_overlay.open_chat(desk_state.pc,target)
+
+
+## Beijo e momento reservado acontecem fora de quadro: a conversa fecha, a tela escurece, uma
+## frase conta o que deu para perceber de fora e o expediente volta.
+func _private_scene(id: String, place: String) -> void:
+	var e: Employee = sim.by_id.get(id)
+	if e == null or scene_cut.busy:
+		return
+	_close_chat()
+	var lines: Array = Heat.data.cenas["beijo" if place == "beijo" else "reservado"]
+	scene_cut.play(str(lines[absi(hash(id + str(int(sim.abs_min)))) % lines.size()]).replace("{nome}", e.apelido), false, 2.6)
 
 
 func _close_chat() -> void:

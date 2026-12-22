@@ -43,6 +43,9 @@ var _loading := true
 var _stick := true
 var _saved := ""
 var _marks := {}
+var _emo := ""            # emoção da última fala, para o rosto e para a etiqueta
+var _antic := {}          # gesto em cena: {kind, start, dur}
+var _reveal := {}         # fala aparecendo: {label, dots, wait, time}
 
 
 func cover_fraction() -> float:
@@ -79,6 +82,50 @@ func stage(game: Node, dt: float) -> void:
 			"speaking": speaking and w.is_boss == leading,
 			"elapsed": _turn_time / 1.5, "duration": maxf(_turn_time + 1.0, _turn_length) / 1.5,
 			"role": "lead" if w.is_boss else "reply", "since": 0.0}
+		var t: float = _turn_time - float(_antic.get("start", 0.0))
+		if not _antic.is_empty() and t >= 0.0 and t < _antic.dur and (not w.is_boss or _antic.kind in _data.pair):
+			w.chat_performance.antic = {"kind": _antic.kind, "time": t, "dur": _antic.dur, "style": 0, "at": other.global_position, "holding": "", "from": 0.0}
+	if _peer.expr != null:
+		var face: Array = _data.faces.get(_emo, []) if _turn_time >= float(_reveal.get("wait", 0.0)) * 0.5 else []
+		_peer.expr.forced = str(face[0]) if not face.is_empty() else ""
+		_peer.expr.forced_intensity = float(face[1]) if not face.is_empty() else 1.0
+
+
+## A pessoa pensa por um instante ("..."), depois a fala aparece no ritmo de quem conversa.
+func _process(dt: float) -> void:
+	if _reveal.is_empty():
+		return
+	var line: Label = _reveal.label if is_instance_valid(_reveal.label) else null
+	if line == null:
+		_reveal = {}
+		return
+	_reveal.time += dt
+	var t: float = _reveal.time - _reveal.wait
+	var dots: Label = _reveal.dots
+	if t < 0.0:
+		dots.text = ".".repeat(1 + int(_reveal.time * 3.4) % 3)
+		return
+	dots.hide()
+	line.show()
+	line.visible_ratio = minf(1.0, t * 62.0 / maxf(1.0, line.text.length()))
+	if line.visible_ratio >= 1.0:
+		_finish_line()
+
+
+func _finish_line() -> void:
+	if _reveal.is_empty():
+		return
+	if is_instance_valid(_reveal.label):
+		_reveal.label.visible_ratio = 1.0
+		_reveal.label.show()
+	if is_instance_valid(_reveal.dots):
+		_reveal.dots.queue_free()
+	for extra: Control in _reveal.get("after", []):
+		if is_instance_valid(extra):
+			extra.show()
+	_reveal = {}
+	if _stick:
+		_to_bottom()
 
 
 # A mesma alternância dos gestos acende o nome de quem está com a palavra.
@@ -94,6 +141,8 @@ func _clear_stage() -> void:
 	for w: Worker in [_chief, _peer]:
 		if is_instance_valid(w):
 			w.chat_performance.clear()
+			if w.expr != null:
+				w.expr.forced = ""
 	_hud = null
 	_chief = null
 	_peer = null
@@ -311,10 +360,14 @@ func _send(typed: String) -> void:
 	_draft = ""
 	_saved = ""
 	var stamp := _chat._pc.sim.clock_text()
+	_finish_line()
 	_add_line(_data.you,phrase,true,stamp)
 	var turn := _chat.respond(phrase)
 	var effect := str(turn.get("effect",""))
-	_add_line(_name,str(turn.reply),false,stamp,effect)
+	_emo = str(turn.get("emo",""))
+	_add_line(_name,str(turn.reply),false,stamp,effect,clampf(0.3 + str(turn.reply).length()/170.0,0.4,1.25))
+	var gesture := str(turn.get("gesture",""))
+	_antic = {"kind":gesture,"start":float(_reveal.get("wait",0.0)),"dur":float(_data.gestures[gesture])} if _data.gestures.has(gesture) else {}
 	_turn_time = 0.0
 	_opening = false
 	_turn_length = clampf((phrase.length()+str(turn.reply).length())/21.0,2.7,8.0)
@@ -441,7 +494,7 @@ func _to_bottom() -> void:
 	_on_scroll(_scroll.scroll_vertical)
 
 
-func _add_line(who: String, text: String, own: bool, clock := "", effect := "") -> void:
+func _add_line(who: String, text: String, own: bool, clock := "", effect := "", wait := 0.0) -> void:
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left" if own else "margin_right",53)
 	_list.add_child(margin)
@@ -465,6 +518,11 @@ func _add_line(who: String, text: String, own: bool, clock := "", effect := "") 
 	stamp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if own else HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(stamp if own else author)
+	var after: Array[Control] = []
+	if wait > 0.0 and _data.faces.has(_emo):
+		var face := _label(OfficeSim.gtext(_data.faces[_emo][2],_employee.sexo == "f"),17,UI.RED if _emo == "brava" else UI.GOLD)
+		row.add_child(face)
+		after.append(face)
 	if not _loading or _opening:
 		if _marks.has(own):
 			_marks[own].hide()
@@ -480,6 +538,13 @@ func _add_line(who: String, text: String, own: bool, clock := "", effect := "") 
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if own else HORIZONTAL_ALIGNMENT_LEFT
 	stack.add_child(line)
+	if wait > 0.0:
+		var dots := _label(".",26,UI.SOFT,UI.TITLE)
+		stack.add_child(dots)
+		stack.move_child(dots,line.get_index())
+		line.visible_ratio = 0.0
+		line.hide()
+		_reveal = {"label":line,"dots":dots,"wait":wait,"time":0.0,"after":after}
 	if not effect.is_empty() and effect != text:
 		var result := HBoxContainer.new()
 		stack.add_child(result)
@@ -494,6 +559,10 @@ func _add_line(who: String, text: String, own: bool, clock := "", effect := "") 
 		change.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		change.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		result.add_child(change)
+		after.append(result)
+	if wait > 0.0:
+		for extra: Control in after:
+			extra.hide()
 	while _list.get_child_count() > 38:
 		var first := _list.get_child(0)
 		_list.remove_child(first)

@@ -22,12 +22,24 @@ const SIM_CONSEQ := ["revela_capitulo", "revela_vida", "revela_fofoca", "queixa_
 	"pede_demissao", "revida", "chora", "sai_cedo", "hora_extra", "acelera", "vai_cafe", "caso", "encontro",
 	"recusa_flerte", "fim_caso", "fim_caso_vinganca", "confessa"]
 
+## Respostas curtas: valem para quem perguntou por último (papo livre ou diálogo de regras).
+const REPLIES := ["sim", "nao", "resposta", "talvez", "riso", "interjeicao", "porque", "como_assim", "confirma", "e_dai", "repetiu", "aceno", "brincadeira"]
+## Intenções com regra e consequência próprias. Se são com a pessoa, quem responde é o Dialogue.
+const GRAVE := ["demitir", "promover", "dar_aumento", "dar_bonus", "cortar_salario", "ameacar"]
+const RULED := ["demitir", "promover", "dar_aumento", "dar_bonus", "cortar_salario", "ameacar", "humilhar", "folga", "pedir_hora_extra", "mandar_trabalhar", "cobrar", "sair_junto",
+	"convidar_reservado", "terminar", "elogiar", "elogiar_publico", "pedir_cafe", "dar_tarefa", "confrontar", "consolar", "agradecer", "pedir_desculpa", "pedir_fofoca", "aceitar", "recusar", "preconceito", "explicito", "flertar"]
+## Certeza mínima do papo livre para passar na frente da intenção que o sistema de regras leu.
+const SURE := {"nada": 0.3, "conversar": 0.5, "piada": 0.62, "perguntar_vida": 0.7, "perguntar_estado": 0.8, "cumprimentar": 0.7, "perguntar_colega": 0.7, "pedir_opiniao": 0.7, "perguntar_trabalho": 0.9, "explicar": 0.6, "despedir": 0.95, "xingar": 0.85}
+const BOND_LINE := {"yes": "corresponde", "date": "aceita_sair", "no": "limite", "committed": "comprometido", "stay": "caso", "withdraw": "limite", "harass": "ja_disse"}
+const INSULT := {"chora": "chora", "rh": "queixa_rh", "explode": "revida", "devolve": "revida", "demite": "pede_demissao"}
+
 # OfficeSim já mantém a IA e o diálogo vivos. Evita reter o elenco ao sair.
 var _office: WeakRef
 var sim: OfficeSim:
 	get:
 		return _office.get_ref() if _office != null else null
 var dialogue := Dialogue.new()
+var papo := FreeTalk.new()     # conversa sem roteiro
 var dinner := preload("res://scripts/ai/dinner.gd").new()
 var life := preload("res://scripts/ai/personal_life.gd").new()
 var world := preload("res://scripts/ai/office_awareness.gd").new()
@@ -46,6 +58,7 @@ func setup(s: OfficeSim) -> void:
 	_office = weakref(s) if s != null else null
 	rng.seed = hash("ia|%d" % s.rng.seed)
 	dialogue.setup(s, rng.randi())
+	papo.setup(s, rng.seed)
 	world.setup(s)
 	s.social.world = world
 	life.setup(s)
@@ -509,6 +522,18 @@ func _say_opening(e: Employee, ab: Dictionary) -> void:
 	approached.emit(e.id, str(ab["texto"]), str(ab["tipo"]))
 
 
+## Você abre a conversa e a pessoa fala primeiro: puxa algo de outro dia ou comenta o momento.
+func greet(id: String) -> String:
+	var e: Employee = sim.by_id.get(id)
+	if e == null or not e.present() or str(e.mente.get("conversa", {}).get("tema", "")) != "":
+		return ""
+	var line := papo.opener(e, NpcMind.posture(e, sim.day))
+	if line != "":
+		e.fala = line
+		e.fala_ate = sim.abs_min + 6.0
+	return line
+
+
 func pending_approach(id: String) -> Dictionary:
 	var e: Employee = sim.by_id.get(id)
 	return e.mente.get("abordagem", {}) if e != null else {}
@@ -597,12 +622,45 @@ func chat(id: String, typed: String) -> Dictionary:
 
 func _respond(e: Employee, typed: String) -> Dictionary:
 	var id := e.id
+	typed = papo.resolve(e, typed)
 	var topic: String = e.mente.get("conversa", {}).get("tema", "")
 	var parsed := Chat.prepare(sim, e, typed) if topic == "" else {}
-	var social_action := "" if dinner.explicit(e, typed) or (not parsed.is_empty() and Chat.intercept(parsed)) else sim.bonds.chat_action(e, typed)
+	var eating: bool = dinner.explicit(e, typed)
+	var free := {} if eating else papo.plan(e, typed, NpcMind.posture(e, sim.day), parsed)
+	var social_action := "" if eating or (not parsed.is_empty() and Chat.intercept(parsed)) else sim.bonds.chat_action(e, typed)
+	if social_action in ["flertar", "sair_junto"] and free.get("act", "") != "flerte" and (_score(parsed) < 2.0 or free.get("act", "") == "comparacao"):
+		social_action = ""      # "pode levar cerveja?" não é um convite para sair
+	if social_action == "clarify" and free.has("ordem") and _certain(free, parsed, topic):
+		social_action = ""      # "vem comigo" é um pedido, não um convite
+	if social_action == "flertar" and e.recusou and int(free.get("nivel", 9)) == 1 and free.act == "flerte" and int(FreeTalk.memo(e).get("foras", 0)) < 2:
+		return _free_reply(e, typed, free, parsed)      # comentário leve depois do não: corta, sem queixa
 	if social_action != "":
-		return _bond_reply(e, social_action)
-	var res := dialogue.talk(e, typed, "chefe", {}, parsed)
+		var bond := _bond_reply(e, social_action)
+		_warm_line(e, bond, free)
+		return bond
+	if free.has("rewrite"):
+		# Pedido que o jogo já sabe atender, dito de outro jeito.
+		typed = free.rewrite
+		parsed = Chat.prepare(sim, e, typed) if topic == "" else {}
+	elif _certain(free, parsed, topic):
+		return _free_reply(e, typed, free, parsed)
+	# Primeiro o que depende de memória e contexto (enredo, agenda, desabafo). Depois o papo livre.
+	if parsed.is_empty():
+		parsed = IntentParser.parse(typed, sim.staff, topic, e.id)
+	var found := dialogue.known(e, parsed)
+	var lost: bool = found.get("id", "") == "clarify"
+	if (lost or found.is_empty()) and _takes(e, topic, parsed, free, lost) or found.get("id", "") == "life_private" and str(parsed.get("vida", "")) in ["time", "comida", "musica", "hobby", "cafe", "filme"] and free.get("line", "") != "" and free.sure >= 0.5 or found.get("id", "") == "life_private" and free.get("sobre_mim", false):
+		return _free_reply(e, typed, free, parsed)
+	var mine := FreeTalk.memo(e)
+	mine.vez = 0
+	mine.ask = {}
+	mine.dia = sim.day
+	mine.turnos = int(mine.turnos) + 1
+	if parsed.get("alvo", "") != "" and parsed.alvo != e.id:
+		mine.alvo = parsed.alvo
+		mine.alvo_em = mine.turnos
+	var res := dialogue.talk(e, typed, "chefe", {}, parsed, found)
+	mine.porque = papo.reason(e, str(res.get("ato", "")) + " " + str(res.get("intencao", "")))
 	# Uma intenção antiga durante outro assunto não pode pular a escolha pessoal.
 	if res.consequencia in ["caso", "encontro", "reservado"] and (not e.caso or not sim.bonds.willing(e)):
 		return _bond_reply(e, "couple_check" if e.caso else "clarify")
@@ -657,6 +715,211 @@ func _respond(e: Employee, typed: String) -> Dictionary:
 	sim.boss["fala"] = typed.substr(0, 120)
 	sim.boss["fala_ate"] = sim.abs_min + 4.0
 	return res
+
+
+## Assuntos em que o papo livre não tem dúvida: um acontecimento contado, uma conta, uma ordem com
+## tarefa, uma hipótese, paquera ou palavrão. Passam na frente de tudo.
+func _certain(r: Dictionary, p: Dictionary, topic := "") -> bool:
+	if r.is_empty() or str(r.line) == "":
+		return false
+	if r.get("hot", false):
+		return p.get("chat_guard", "") == "" or r.has("xingado")
+	if r.act.begins_with("intriga_") or r.act.begins_with("destino_"):
+		return true
+	var past: bool = r.act.begins_with("relato_") and r.get("sobre_mim", false) and not r.get("dirigida", true)      # "eu fui demitido do meu primeiro emprego"
+	if p.get("chat_guard", "") != "" and not past or r.sure < 0.95 or r.act == "relato_prometi" or topic in ["demissao", "entrevista", "tarefa"]:
+		return false
+	if p.get("intencao", "") in GRAVE and _score(p) >= 2.0 and r.get("dirigida", true) and not r.get("terceiro", false) and not r.get("sobre_mim", false):
+		return false      # "senta aí. você está demitido": a segunda frase decide
+	if p.get("intencao", "") == "pedir_desculpa" and _score(p) >= 2.0:
+		return false
+	return r.has("ordem") and r.ordem != "piada" or r.act.begins_with("relato_") or r.act in ["conta", "cultura", "hipotese", "prefere", "mais", "assedio", "recusa_etica", "decisao", "conselho", "segredo", "feedback", "filosofia", "te_pago", "eu_mesmo", "comparacao", "sabia", "acha", "silencio", "eu_pago", "juro"] or r.act.begins_with("segue_")
+
+
+## O papo livre responde quando as regras não sabem, ou quando a frase não é com a pessoa.
+func _takes(e: Employee, topic: String, p: Dictionary, r: Dictionary, lost := true) -> bool:
+	if r.is_empty() or str(r.line) == "" or topic in ["demissao", "entrevista", "tarefa"]:
+		return false
+	if r.act in REPLIES and int(FreeTalk.memo(e).vez) == 0 and not lost and not r.act in ["aceno", "brincadeira", "porque", "confirma", "como_assim"]:
+		return false
+	var intent: String = p.intencao
+	if intent == "despedir" and r.sure >= 0.6 and typed_words(p) > 3:
+		intent = "nada"      # "ele falou mal de você" não é tchau
+	if intent in ["aceitar", "recusar"] and typed_words(p) > 4 and _score(p) < 1.7:
+		intent = "nada"      # um "não" no meio de uma frase longa não é resposta
+	if topic != "":
+		return intent in ["nada", "conversar"] and r.sure >= 0.8 and not r.act in REPLIES
+	if r.act in REPLIES and intent in ["aceitar", "recusar", "nada"]:
+		return true
+	if intent in ["sair_junto", "flertar", "convidar_reservado"] and _score(p) < 2.0 and r.act != "flerte":
+		return r.sure >= 0.5      # "pode levar cerveja?" não é convite para sair
+	if intent in RULED:
+		# Intenção clara com a pessoa é das regras, a não ser que a frase conte algo de outra gente.
+		if _score(p) >= 2.0 and not r.get("terceiro", false):
+			return false
+		return not r.get("dirigida", true) and r.sure >= 0.6
+	return r.sure >= float(SURE.get(intent, 0.6))
+
+
+static func typed_words(p: Dictionary) -> int:
+	return str(p.get("norm", "")).split(" ", false).size()
+
+
+static func _score(p: Dictionary) -> float:
+	var rank: Array = p.get("ranking", [])
+	return float(rank[0][0]) if not rank.is_empty() else 0.0
+
+
+## O vínculo já decidiu e registrou; a fala vem no tom do que o jogador disse.
+func _warm_line(e: Employee, bond: Dictionary, free: Dictionary) -> void:
+	if free.get("act", "") != "flerte" or bond.has("erro"):
+		return
+	var key: String = BOND_LINE.get(bond.ato, "")
+	var line: String = papo.hot(e, "paquera", key, NpcMind.posture(e, sim.day)) if key != "" else str(bond.fala)
+	var said := free.duplicate()
+	said.merge({"line": line, "heat": free.get("heat", 0.0) if bond.ato in ["yes", "date", "stay", "unsure"] else 0.0}, true)
+	papo.commit(e, said)
+	bond.fala = line
+	bond.merge({"emo": free.emo, "gesto": free.get("gesto", ""), "sug": []})
+	sim._say(e, line)
+
+
+func _free_reply(e: Employee, typed: String, r: Dictionary, p: Dictionary) -> Dictionary:
+	var post := NpcMind.posture(e, sim.day)
+	var task := {"acao": "", "alvo": e.id}
+	var top: Variant = sim.log[0] if not sim.log.is_empty() else null
+	papo.commit(e, r)
+	if e.mente.has("dialogo"):
+		e.mente.dialogo.question = ""
+	var out := {"fala": r.line, "ato": r.act, "intencao": "nada" if r.act == "sem_sentido" else "papo", "acao": "", "consequencia": "", "efeitos": r.get("ef", {}), "texto": "", "tema": dialogue.conversation(e).tema,
+		"fim": bool(r.get("fim", false)), "publico": bool(p.get("grito", false)), "parse": p, "postura": post, "registro": "pessoal", "extra_acao": "",
+		"livre": true, "emo": str(r.emo), "gesto": str(r.get("gesto", "")), "sug": r.get("sug", [])}
+	var valence := 0.12 if r.emo in FreeTalk.POSITIVE else 0.0
+	if r.has("xingado"):
+		out.intencao = "xingar"
+		valence = 0.0
+		if r.xingado == "brinca":
+			e.add("humor", 3)      # entre amigos, palavrão é carinho
+		else:
+			out.acao = "xingar"
+			out.consequencia = INSULT.get(r.xingado, "")
+			var level := int(r.nivel)
+			sim.apply_boss_action(e, DB.boss_actions.xingar, task, {"efeitos": {"estresse": 3 * (level - 1), "respeito": -3 * (level - 1)}, "fala_texto": r.line, "consequencia": out.consequencia, "texto": "Você xingou {nome}."})
+	elif r.act == "flerte":
+		out.intencao = "flertar"
+		valence = 0.0
+		_flirt_outcome(e, r, out, task)
+	elif r.get("assedio", false):
+		sim.bonds._harassment(e, task)
+		out.consequencia = "assedio"
+		out.intencao = "assedio"
+	if r.get("corte", false) and int(FreeTalk.memo(e).cortes) == 3:
+		sim._complaint(e, false)
+		out.fala += " " + papo.hot(e, "xingar", "rh", post)
+	if r.get("stop", false):
+		sim.errands.drop(e)
+	if r.has("job"):
+		_errand(e, r, out)
+	if float(r.get("dinheiro", 0.0)) > 0.0:
+		out.fala = _pay(e, minf(float(r.dinheiro), 20000.0), post)
+	if valence > 0.0 and NpcMind.count(e, "papo", sim.day, 0) < 3:
+		NpcMind.remember(e, sim.day, sim.abs_min, "papo", valence, 0.4)
+	if task.has("depois"):
+		_chat_after[e.id] = task.depois
+	if r.get("gesto", "") != "" and top != null:
+		out.gesto = r.gesto
+	e.fala = out.fala
+	e.fala_ate = sim.abs_min + 6.0
+	sim.boss["fala"] = typed.substr(0, 120)
+	sim.boss["fala_ate"] = sim.abs_min + 4.0
+	return out
+
+
+func _flirt_outcome(e: Employee, r: Dictionary, out: Dictionary, task: Dictionary) -> void:
+	match str(r.get("bond", "")):
+		"flertar", "sair_junto", "insist":
+			var got := sim.bonds.respond(e, r.bond, task)
+			out.ato = got.ato
+			out.consequencia = got.consequencia
+			var key: String = BOND_LINE.get(got.ato, "")
+			if key != "" and r.react in ["corresponde", "limite", "comprometido", "ja_disse"]:
+				out.fala = papo.hot(e, "paquera", key, out.postura)
+		"boundary":
+			sim.bonds._stage(e, "boundary")
+			sim.bonds._record(e, "no", "boundary")
+			NpcMind.remember(e, sim.day, sim.abs_min, "passou_do_ponto", -0.5, 1.0)
+			out.ato = "no"
+		"harass":
+			sim.bonds._harassment(e, task)
+			out.ato = "harass"
+			out.consequencia = "assedio"
+	if r.get("scene", "") != "" and not e.recusou:
+		_private_scene(e, "beijo" if r.scene == "beijo" else "")
+		out.consequencia = "reservado"
+
+
+func _errand(e: Employee, r: Dictionary, out: Dictionary) -> void:
+	var why := sim.errands.give(e, r.job)
+	if why == "":
+		out.intencao = "pedido"
+		return
+	var lines: Dictionary = sim.errands.data
+	out.fala = papo.polish(papo.choose(lines.sem_caixa if why == "caixa" else lines.ocupado, e, out.postura, "falha_" + why), e)
+	out.gesto = ""
+
+
+## "Te dou 200 reais": sai do caixa, anima, e tem limite para não virar suborno.
+func _pay(e: Employee, value: float, post: Dictionary) -> String:
+	var lines: Dictionary = sim.errands.data
+	var x := {"dinheiro": "R$ " + str(int(value))}
+	var pick := func(key: String) -> String: return papo.polish(FreeTalk.fill(papo.choose(lines[key], e, post, key), x), e)
+	if sim.money < value:
+		return pick.call("grana_nao")
+	if int(e.mente.get("grana_dia", -1)) == sim.day:
+		return pick.call("grana_ja")
+	e.mente.grana_dia = sim.day
+	sim.money -= value
+	sim.report["custos"] = float(sim.report.get("custos", 0.0)) + value
+	var gain := clampf(value / maxf(800.0, e.salario) * 60.0, 1.0, 14.0)
+	for k: String in ["humor", "satisfacao", "simpatia"]:
+		e.add(k, gain)
+	NpcMind.remember(e, sim.day, sim.abs_min, "dar_bonus", 0.5, 0.8)
+	sim._feed("Você deu %s do caixa para %s." % [x.dinheiro, e.apelido], "bom", e.id)
+	return pick.call("grana_dada")
+
+
+## Um recado do chefe chega pela boca de um colega. A pessoa responde e guarda o que ouviu.
+func hear(o: Employee, said: String, _from: Employee) -> String:
+	var post := NpcMind.posture(o, sim.day)
+	var lines: Dictionary = sim.errands.data
+	var p := IntentParser.parse(said, sim.staff, "", o.id)
+	var kind := ""
+	if p.intencao == "demitir" or "demitid" in p.norm or "rua" in p.norm and "vai" in p.norm:
+		kind = "demissao"
+		o.add("estresse", 12)
+		o.add("satisfacao", -8)
+	elif p.intencao in ["elogiar", "elogiar_publico", "agradecer", "promover", "dar_aumento", "dar_bonus"]:
+		kind = "elogio"
+		o.add("humor", 5)
+		o.add("simpatia", 2)
+	elif p.intencao in ["xingar", "humilhar", "ameacar", "cobrar", "mandar_trabalhar"] or p.grosseria >= 1.0:
+		kind = "bronca"
+		o.add("humor", -6)
+		o.add("simpatia", -5)
+		o.add("estresse", 5)
+	elif p.intencao in ["flertar", "sair_junto", "convidar_reservado"] or p.explicito >= 1.0:
+		kind = "paquera"
+		o.add("simpatia", -2)
+	if kind != "":
+		NpcMind.remember(o, sim.day, sim.abs_min, "recado_" + kind, 0.3 if kind == "elogio" else -0.4, 0.7)
+		return papo.polish(papo.choose(lines["recado_" + kind], o, post, "recado_" + kind), o)
+	var r := papo.plan(o, said, post, {})
+	if r.is_empty() or r.get("line", "") == "" or r.has("rewrite") or r.get("hot", false):
+		return papo.polish(papo.choose(lines.recado_ok, o, post, "recado_ok"), o)
+	papo.commit(o, r)
+	if r.has("job"):
+		sim.errands.give(o, r.job)
+	return r.line
 
 
 func end_chat(id: String) -> void:
@@ -792,11 +1055,14 @@ func _do_fire(e: Employee, lawsuit: bool, use_cause := true) -> void:
 
 # ------------------------------------------------------------------ romance e flagras
 
-func _private_scene(e: Employee) -> void:
+func _private_scene(e: Employee, kind := "") -> void:
 	## Beijo e amasso consentidos num lugar reservado. A tela corta; quem passa pode flagrar.
 	var place := "almoxarifado" if not sim.layout.slots_by_tag("almoxarifado").is_empty() else "sala do chefe"
-	e.caso = true
-	e.encontros += 1
+	if kind != "":
+		place = kind
+	else:
+		e.caso = true
+		e.encontros += 1
 	e.atracao_chefe = clampf(e.atracao_chefe + 0.05, 0.0, 1.0)
 	NpcMind.remember(e, sim.day, sim.abs_min, "reservado", 0.8, 1.2)
 	private_scene.emit(e.id, place)

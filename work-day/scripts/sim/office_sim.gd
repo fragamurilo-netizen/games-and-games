@@ -63,6 +63,7 @@ var bonds := preload("res://scripts/sim/workplace_bonds.gd").new()
 var agency_flow := preload("res://scripts/sim/office_agency_flow.gd").new()   # etapas e delegação dos projetos
 var free := preload("res://scripts/sim/free_actions.gd").new()               # o chefe faz o que quiser
 var goals := preload("res://scripts/sim/daily_goals.gd").new()               # metas do dia e nível de caos
+var errands := Errands.new()   # o que foi pedido em conversa e a pessoa levantou para fazer
 var persistent := false       # campanha de verdade (o jogo), não uma simulação de teste
 var restored := false
 var perception := OfficePerception.new()
@@ -117,6 +118,7 @@ func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := fal
 	improv.setup(self)
 	free.setup(self)
 	goals.setup(self)
+	errands.setup(self)
 	confrontation.setup(self)
 	breaks.setup(self)
 	bonds.setup(self)
@@ -282,6 +284,7 @@ func _start_day(first := false) -> void:
 	improv.new_day()
 	free.new_day()
 	goals.new_day()
+	errands.new_day()
 	confrontation.new_day()
 	_arrived_today.clear()
 	_departed_today.clear()
@@ -394,6 +397,8 @@ func _update(e: Employee, dm: float) -> void:
 		e.mente.erase("listener")
 	if _coffee_active() and coffee_order["employee"] == e.id and coffee_order["state"] != "solicitado":
 		_coffee_update(e, dm)
+		return
+	if errands.jobs.has(e.id) and errands.update(e, dm):
 		return
 	if e.doing("agency_phase") and not _agency_valid(e):
 		_decide(e)
@@ -567,6 +572,7 @@ func _arrive_office(e: Employee, instant := false) -> void:
 func _go_home(e: Employee) -> void:
 	if e.status == "saindo" or e.gone() or _departed_today.has(e.id):
 		return
+	errands.drop(e)
 	_release(e)
 	e.status = "saindo"
 	e.act = {"id": "ir_embora", "nome": "indo embora", "onde": "fora"}
@@ -576,6 +582,8 @@ func _go_home(e: Employee) -> void:
 
 
 func _decide(e: Employee) -> void:
+	if errands.hold(e):
+		return
 	_release(e)
 	if e.status == "saindo" or e.gone():
 		return
@@ -770,6 +778,9 @@ func _arrived(e: Employee) -> void:
 			e.pos = layout.entrance
 		return
 	if e.status == "demissionario" or e.status == "demitido":
+		return
+	if e.act.get("id", "") == Errands.ACT:
+		errands.arrived(e)
 		return
 	match str(e.act.get("onde", "")):
 		"fora":

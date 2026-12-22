@@ -124,7 +124,7 @@ func _approach(cid: String) -> void:
 
 func _consent(cid: String) -> void:
 	_fixture(cid)
-	_check(sim.ai.chat(e.id, "Vem na minha sala").get("ato") == "clarify" and sim.bonds.state(e).stage == "neutral", "pedido ambíguo não é flerte")
+	_check(sim.ai.chat(e.id, "Vem na minha sala").get("ato") in ["clarify", "vir_sala"] and sim.bonds.state(e).stage == "neutral", "pedido ambíguo não é flerte")
 	_check(sim.ai.chat(e.id, "Não estou a fim de você").get("ato") == "end" and e.recusou, "negação não é consentimento")
 	_fixture(cid)
 	e.atracao_chefe = 0.02

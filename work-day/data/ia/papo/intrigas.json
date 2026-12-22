@@ -1,0 +1,427 @@
+{
+ "_doc": "O que o chefe conta sobre um colega. `se`: verbos/palavras; `eu`: exige que fale da própria pessoa; `rel`: quanto muda a amizade com o colega citado se ela acredita; `humor`/`raiva`: na hora; `boato`: tema que ela pode espalhar; `atrito`: guarda motivo de briga. Falas por reação: cre, duvida, amiga (gosta muito do colega).",
+ "intrigas": [
+  {
+   "id": "falou_mal",
+   "se": [
+    "falou mal",
+    "falando mal",
+    "fala mal",
+    "te xingou",
+    "xingou voce",
+    "xingando voce",
+    "te chamou de",
+    "reclamou de voce",
+    "reclamando de voce",
+    "riu de voce",
+    "rindo de voce",
+    "debochou de voce",
+    "te detesta",
+    "te odeia",
+    "odeia voce",
+    "detesta voce",
+    "nao gosta de voce",
+    "nao vai com a sua cara",
+    "nao suporta voce"
+   ],
+   "eu": true,
+   "rel": -22,
+   "humor": -10,
+   "raiva": 16,
+   "boato": "fala mal pelas costas",
+   "atrito": 0.8,
+   "cre": [
+    "{Alvo} disse isso? Hoje ele(a) me deu bom dia sorrindo. Guardei.",
+    "Ah, é? Bom saber com quem eu divido a cafeteira.",
+    "Eu sabia. Eu SABIA. Aquele sorrisinho não me enganava.",
+    "Falou, foi? Pois eu vou perguntar na cara dele(a).",
+    "-Todo mundo fala de todo mundo aqui. Mas essa eu vou cobrar."
+   ],
+   "duvida": [
+    "{Alvo}? Duvido. E por que você tá me contando isso?",
+    "Hum. {Alvo} falou ou alguém falou que {alvo} falou?",
+    "Isso me cheira a intriga. Eu vou perguntar pra {alvo} antes de acreditar."
+   ],
+   "amiga": [
+    "{Alvo} é gente minha. Se falou, falou brincando. E chefe não devia fazer isso.",
+    "Não. {Alvo}, não. A gente se conhece há anos."
+   ]
+  },
+  {
+   "id": "falou_bem",
+   "se": [
+    "falou bem de voce",
+    "te elogiou",
+    "elogiou voce",
+    "elogiando voce",
+    "gosta de voce",
+    "gosta muito de voce",
+    "te admira",
+    "admira voce",
+    "te adora",
+    "adora voce",
+    "te defendeu",
+    "defendeu voce"
+   ],
+   "eu": true,
+   "rel": 14,
+   "humor": 8,
+   "raiva": -4,
+   "boato": "",
+   "cre": [
+    "{Alvo}? Sério? Olha... eu não esperava. Ganhei o dia.",
+    "Ah, que fofo. Vou até dividir o biscoito com ele(a).",
+    "!Para! Agora eu tenho que ser legal com {alvo}.",
+    "Que bom ouvir isso. Eu também gosto do trabalho dele(a)."
+   ],
+   "duvida": [
+    "{Alvo}, me elogiando? Tá precisando de dinheiro emprestado, então.",
+    "Hum. {Alvo} nunca me disse isso na cara."
+   ],
+   "amiga": [
+    "Eu sei. {Alvo} é daqueles que falam bem até quando a gente não tá.",
+    "A gente se ajuda. Fico feliz que ele(a) diga isso em voz alta."
+   ]
+  },
+  {
+   "id": "a_fim",
+   "se": [
+    "a fim de voce",
+    "afim de voce",
+    "apaixonado por voce",
+    "apaixonada por voce",
+    "quer ficar com voce",
+    "quer te pegar",
+    "gamado em voce",
+    "gamada em voce",
+    "de olho em voce",
+    "caidinho por voce",
+    "caidinha por voce",
+    "quer sair com voce",
+    "te acha gostoso",
+    "te acha gostosa",
+    "te acha bonito",
+    "te acha bonita",
+    "te acha linda",
+    "te acha lindo"
+   ],
+   "eu": true,
+   "rel": 6,
+   "humor": 4,
+   "raiva": 0,
+   "boato": "está a fim de alguém daqui",
+   "crush": true,
+   "cre": [
+    "Oi? {Alvo}? Por mim? ...Ele(a) falou isso com essas palavras?",
+    "!MENTIRA. Peraí, eu preciso sentar. Você tem certeza?",
+    "Ah. Então era por isso o café todo dia.",
+    "Eu vou fingir que não ouvi e pensar nisso a tarde inteira."
+   ],
+   "duvida": [
+    "{Alvo}? Duvido. Ele(a) trata a impressora com mais carinho que eu.",
+    "Você tá virando cupido agora?"
+   ],
+   "amiga": [
+    "{Alvo}?! A gente é amigo. Ou... não? Nossa, agora você me bagunçou."
+   ]
+  },
+  {
+   "id": "roubou_credito",
+   "se": [
+    "roubou sua ideia",
+    "roubou o seu projeto",
+    "roubou seu projeto",
+    "pegou sua ideia",
+    "copiou voce",
+    "te copiou",
+    "copiou seu trabalho",
+    "disse que foi ele",
+    "disse que foi ela",
+    "levou o credito",
+    "ficou com o credito",
+    "assinou o seu trabalho",
+    "roubou seu lanche",
+    "comeu seu lanche",
+    "roubou sua comida",
+    "comeu sua comida"
+   ],
+   "eu": false,
+   "rel": -26,
+   "humor": -10,
+   "raiva": 20,
+   "boato": "pega o crédito dos outros",
+   "atrito": 1.0,
+   "cre": [
+    "Ele(a) O QUÊ? Eu virei a noite naquilo!",
+    "Não. Não, não, não. Isso não vai ficar assim.",
+    "Eu sabia que tinha alguma coisa. Cadê ele(a)?",
+    "-Claro. Porque trabalhar ele(a) não quer, mas assinar embaixo..."
+   ],
+   "duvida": [
+    "Tem prova? Porque isso é sério.",
+    "{Alvo}? Eu quero ver isso escrito antes de brigar."
+   ],
+   "amiga": [
+    "Deve ter sido engano. {Alvo} não faria isso comigo. ...Faria?"
+   ]
+  },
+  {
+   "id": "ganha_mais",
+   "se": [
+    "ganha mais que voce",
+    "ganha mais do que voce",
+    "recebe mais que voce",
+    "salario maior que o seu",
+    "salario dele e maior",
+    "salario dela e maior",
+    "ganha o dobro"
+   ],
+   "eu": true,
+   "rel": -6,
+   "humor": -12,
+   "raiva": 14,
+   "boato": "ganha mais que os outros",
+   "aumento": true,
+   "cre": [
+    "Quanto a mais? Não, espera. Não quero saber. Quero, sim. Quanto?",
+    "E você me conta isso assim, segurando o café? Então a gente precisa conversar sobre o MEU salário.",
+    "Interessante. Porque a gente faz a mesma coisa. Eu até faço mais.",
+    "Obrigado(a) por estragar a minha semana com transparência."
+   ],
+   "duvida": [
+    "Mostra o holerite. Aí eu fico com raiva com número."
+   ],
+   "amiga": [
+    "Fico feliz por {alvo}. E triste por mim. Dá pra sentir os dois."
+   ]
+  },
+  {
+   "id": "quer_seu_lugar",
+   "se": [
+    "quer o seu lugar",
+    "quer seu lugar",
+    "quer sua vaga",
+    "quer a sua vaga",
+    "quer tomar seu lugar",
+    "quer te derrubar",
+    "quer te ferrar",
+    "quer te prejudicar",
+    "quer puxar seu tapete",
+    "puxar seu tapete",
+    "puxou seu tapete",
+    "armando pra voce",
+    "armou pra voce",
+    "te sabotando",
+    "te sabotou",
+    "quer sua cadeira"
+   ],
+   "eu": true,
+   "rel": -24,
+   "humor": -8,
+   "raiva": 14,
+   "boato": "quer o lugar de outra pessoa",
+   "atrito": 0.9,
+   "cre": [
+    "Pois vai ter que trabalhar mais do que eu primeiro. Boa sorte pra ele(a).",
+    "Eu reparei que ele(a) anda rondando a minha mesa. Valeu por avisar.",
+    "Deixa vir. Eu conheço esse prédio pelo cheiro.",
+    "-Meu lugar? Pode levar. Com o ar pingando em cima e tudo."
+   ],
+   "duvida": [
+    "{Alvo} mal quer o lugar dele(a). Vai querer o meu?",
+    "Você ouviu isso onde?"
+   ],
+   "amiga": [
+    "Se for pra perder pra alguém, que seja pra {alvo}. Mas não vai ser hoje."
+   ]
+  },
+  {
+   "id": "traiu",
+   "se": [
+    "esta traindo",
+    "traiu a mulher",
+    "traiu o marido",
+    "traiu a esposa",
+    "tem um caso",
+    "tem amante",
+    "esta tendo um caso",
+    "pulou a cerca",
+    "pegando a",
+    "pegando o",
+    "ficou com a",
+    "ficou com o"
+   ],
+   "eu": false,
+   "rel": -4,
+   "humor": 4,
+   "raiva": 0,
+   "boato": "está tendo um caso",
+   "cre": [
+    "Não! ...Com quem? Me conta tudo e depois finge que não contou.",
+    "Gente. GENTE. Eu tava desconfiando daquele perfume.",
+    "Eu não queria saber. Tá, queria. Continua.",
+    "-A vida dos outros é sempre mais movimentada que a minha."
+   ],
+   "duvida": [
+    "{Alvo}? Ele(a) dorme às nove, ele(a) mesmo me falou.",
+    "Isso é o tipo de coisa que acaba com alguém. Você tem certeza?"
+   ],
+   "amiga": [
+    "Isso é problema dele(a), não nosso. E eu não ouvi."
+   ]
+  },
+  {
+   "id": "vagabundo",
+   "se": [
+    "nao trabalha",
+    "nao faz nada",
+    "so enrola",
+    "vive no celular",
+    "enrola o dia inteiro",
+    "dorme no trabalho",
+    "estava dormindo",
+    "chega atrasado todo dia",
+    "mente pra mim",
+    "mentiu pra mim",
+    "roubou da empresa",
+    "rouba da empresa",
+    "desviou dinheiro"
+   ],
+   "eu": false,
+   "rel": -6,
+   "humor": -2,
+   "raiva": 4,
+   "boato": "não trabalha direito",
+   "cre": [
+    "E quem cobre sou eu, né? Eu tô vendo faz tempo.",
+    "Eu não queria falar, mas já que você falou primeiro...",
+    "!Finalmente alguém notou!",
+    "-E aí? Vai fazer alguma coisa ou só comentar?"
+   ],
+   "duvida": [
+    "{Alvo} tem fase ruim, como todo mundo. Já perguntou se tá tudo bem em casa?",
+    "Eu vejo ele(a) trabalhando. Você passou numa hora ruim."
+   ],
+   "amiga": [
+    "Olha, {alvo} segura muita coisa que você não vê. Eu defendo."
+   ]
+  }
+ ],
+ "destinos": [
+  {
+   "id": "demitir",
+   "se": [
+    "demitir",
+    "mandar embora",
+    "mandar pra rua",
+    "mandar para a rua",
+    "botar na rua",
+    "botar pra fora",
+    "desligar",
+    "dispensar",
+    "cortar o",
+    "cortar a"
+   ],
+   "rel": 0,
+   "humor": -4,
+   "medo": 6,
+   "boato": "vai ser mandado embora",
+   "amiga": [
+    "Não faz isso. {Alvo} segura esse lugar quando ninguém tá olhando.",
+    "{Alvo}? Por favor, não. Conversa com ele(a) antes. Dá uma chance.",
+    "Se você mandar {alvo} embora, eu vou ficar aqui pensando se a próxima caixa de papelão é a minha."
+   ],
+   "neutra": [
+    "Nossa. {Alvo} já sabe? Porque essas coisas vazam rápido aqui.",
+    "É decisão sua. Mas faz direito: chama, explica, olha no olho.",
+    "Você tá me pedindo opinião ou me pedindo coragem?",
+    "Antes de demitir, você já avisou {alvo} do que tá errado?"
+   ],
+   "rival": [
+    "Olha... eu não vou fingir que choro.",
+    "Demorou. Mas eu nunca disse isso.",
+    "-Já devia ter ido no mês passado."
+   ]
+  },
+  {
+   "id": "promover",
+   "se": [
+    "promover",
+    "dar uma promocao",
+    "fazer chefe",
+    "virar gerente",
+    "virar chefe",
+    "dar um cargo"
+   ],
+   "rel": 0,
+   "humor": 0,
+   "medo": 0,
+   "boato": "vai ser promovido",
+   "amiga": [
+    "{Alvo} merece. Pode promover sem medo.",
+    "!Isso! Finalmente! Posso estar na sala quando você contar?"
+   ],
+   "neutra": [
+    "{Alvo}? Interessante. E o critério foi qual, se eu posso perguntar?",
+    "Tá. Fico feliz por ele(a). E tô anotando o que falta pra ser eu."
+   ],
+   "rival": [
+    "{Alvo}? Sério? Eu tô aqui antes, faço mais e reclamo menos. Quase menos.",
+    "-Se {alvo} virar meu chefe, eu atualizo meu currículo na hora do almoço."
+   ]
+  },
+  {
+   "id": "aumentar",
+   "se": [
+    "dar aumento",
+    "dar um aumento",
+    "aumentar o salario",
+    "dar um bonus",
+    "dar bonus",
+    "dar uma bonificacao"
+   ],
+   "rel": 0,
+   "humor": 0,
+   "medo": 0,
+   "boato": "vai ganhar aumento",
+   "aumento": true,
+   "amiga": [
+    "{Alvo} merece, sim. E eu também, já que a gente entrou no assunto.",
+    "Dá, sim. Ele(a) tá precisando e não ia pedir nunca."
+   ],
+   "neutra": [
+    "Pra {alvo}? E a fila anda ou é só pra ele(a)?",
+    "Boa. Transparência é bom. Quanto vai ser o meu?"
+   ],
+   "rival": [
+    "Aumento? Pra ele(a)? Olha a minha cara de feliz.",
+    "-Claro. Quem grita mais leva."
+   ]
+  },
+  {
+   "id": "transferir",
+   "se": [
+    "transferir",
+    "mudar de setor",
+    "trocar de setor",
+    "mudar de mesa",
+    "trocar de mesa"
+   ],
+   "rel": 0,
+   "humor": 0,
+   "medo": 2,
+   "boato": "vai mudar de setor",
+   "amiga": [
+    "Deixa {alvo} perto de mim! A gente rende junto.",
+    "Ele(a) sabe? Mudança sem aviso é o que mais machuca aqui."
+   ],
+   "neutra": [
+    "Pode ser bom pra ele(a). Pergunta antes, só isso.",
+    "Se precisar de alguém pra ajudar na mudança, eu tenho dois braços e zero vontade."
+   ],
+   "rival": [
+    "Pra longe? Eu ajudo a carregar a cadeira."
+   ]
+  }
+ ]
+}

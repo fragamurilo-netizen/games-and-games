@@ -1,0 +1,478 @@
+{
+ "_doc": "Respostas que dependem do estado real da simulação (scripts/ai/talk/answers.gd). A chave diz o caso; os campos vêm do jogo. Prefixos de tom como em assuntos.json.",
+ "solteiro": [
+  "Solteiro(a), e com a geladeira toda pra mim.",
+  "Tô solteiro(a). Minha planta e eu estamos muito bem, obrigado(a).",
+  "-Isso muda alguma coisa no meu trabalho?"
+ ],
+ "namorando": [
+  "Tô namorando. Ainda na fase de rir das piadas.",
+  "Namorando, sim. Vai bem, obrigado(a)."
+ ],
+ "casado": [
+  "Casado(a). Com direito a briga por causa de toalha molhada.",
+  "Sou casado(a). A gente se entende até por suspiro."
+ ],
+ "noivo": [
+  "Noivo(a)! O buffet já me custou um rim.",
+  "Tô noivo(a). Data marcada, orçamento estourado."
+ ],
+ "separado": [
+  "Tô separado(a). Ainda aprendendo a cozinhar pra um.",
+  "Separado(a). Tem dia que é leve, tem dia que não."
+ ],
+ "divorciado": [
+  "Divorciado(a). A papelada foi pior que a separação.",
+  "Já fui casado(a). Hoje sou só pontual."
+ ],
+ "viuvo": [
+  "Sou viúvo(a). Falo disso sem problema, só não em segunda-feira.",
+  "Viúvo(a). A saudade fica educada com o tempo."
+ ],
+ "caso": [
+  "*Você sabe muito bem com quem eu tô saindo.",
+  "*Que pergunta é essa? Tô com você, ué."
+ ],
+ "filhos_sim": [
+  "Tenho {filhos}. É a melhor bagunça da minha vida.",
+  "{Filhos}. Se me vir dormindo em pé, tá explicado."
+ ],
+ "filhos_nao": [
+  "Não tenho. Pergunte pra minha mãe o que ela acha disso.",
+  "Não. Por enquanto eu cuido de planta e de prazo.",
+  "Ainda não. Talvez um dia, talvez um cachorro."
+ ],
+ "pet_sim": [
+  "Tenho {pet}. Manda lá em casa.",
+  "Tenho, sim: {pet}. Se eu mostrar foto a gente não sai daqui hoje.",
+  "{Pet}. Me espera na porta todo dia."
+ ],
+ "pet_nao": [
+  "Não tenho. O contrato do aluguel não deixa, e meu coração também não perdoa.",
+  "Não. Mas paro pra fazer carinho em todos da rua."
+ ],
+ "time_sim": [
+  "{time}! Sofro com orgulho.",
+  "Sou {time} desde criança. Meu pai não deu opção.",
+  "!{time}, e não aceito provocação em dia de derrota."
+ ],
+ "time_nao": [
+  "Não torço pra ninguém. Tenho paz aos domingos.",
+  "Nenhum. No clássico eu torço pelo pastel."
+ ],
+ "salario_ok": [
+  "Dá pra viver. Dar pra sonhar já é outra conta.",
+  "Você sabe quanto, foi você que assinou. Tá justo, por enquanto."
+ ],
+ "salario_ruim": [
+  "{salario}. E a pergunta que eu te devolvo é: você acha justo?",
+  "Ganho menos do que o mercado paga e mais do que eu tenho coragem de reclamar.",
+  "-Pouco. Já que perguntou."
+ ],
+ "empresa_boa": [
+  "Gosto daqui. A gente reclama, mas gosta.",
+  "Gosto. O trabalho faz sentido e o pessoal segura a onda.",
+  "+Gosto, e boa parte é por sua causa."
+ ],
+ "empresa_media": [
+  "Tem dia bom e tem dia de planilha. Na soma, eu fico.",
+  "Mais ou menos. Tem coisa pra ajeitar, mas não é das piores."
+ ],
+ "empresa_ruim": [
+  "Quer a resposta bonita ou a verdadeira? A verdadeira é: tô no limite.",
+  "Já gostei mais. Ultimamente eu saio daqui sem energia nem pra reclamar.",
+  "-Não. E acho que você sabe o porquê."
+ ],
+ "fazendo": [
+  "Agora? Tava {fazendo}.",
+  "Tava {fazendo} até você aparecer.",
+  "-{Fazendo}. Como dá pra ver."
+ ],
+ "humor_otimo": [
+  "Tô muito bem hoje. Não estraga, por favor.",
+  "!Ótimo(a)! Acordei do lado certo da cama.",
+  "Tô bem! Raro, mas acontece."
+ ],
+ "humor_bom": [
+  "Tô bem, sim. E você?",
+  "Bem. Nada de extraordinário, o que é ótimo.",
+  "Tudo certo por aqui."
+ ],
+ "humor_medio": [
+  "Levando. Um café por vez.",
+  "Mais ou menos. {motivo}",
+  "Tô funcionando. {motivo}"
+ ],
+ "humor_ruim": [
+  "Não tô legal, não. {motivo}",
+  "Sinceramente? Cansado(a). {motivo}",
+  "-Já estive melhor. {motivo}",
+  "+Pra você eu falo: não tô bem. {motivo}"
+ ],
+ "humor_pessimo": [
+  "Tô no meu limite. {motivo}",
+  "Se eu te contar, eu choro. {motivo}",
+  "-Péssimo(a). {motivo}"
+ ],
+ "motivo_estresse": [
+  "É muita coisa ao mesmo tempo.",
+  "Tô carregando peso de três pessoas."
+ ],
+ "motivo_energia": [
+  "Dormi mal e o corpo tá cobrando.",
+  "Bateria no vermelho."
+ ],
+ "motivo_chefe": [
+  "Aquilo que você fez ainda tá entalado.",
+  "Tem a ver com você, na verdade."
+ ],
+ "motivo_fome": [
+  "E tô com fome, o que piora tudo."
+ ],
+ "motivo_vida": [
+  "Coisa minha, lá de fora.",
+  "Tem umas coisas em casa que me tiram o sono."
+ ],
+ "melhoria_salario": [
+  "Quer sinceridade? O salário. Elogio não paga aluguel.",
+  "Eu começava pelo salário. O resto a gente ajeita."
+ ],
+ "melhoria_ritmo": [
+  "O ritmo. A gente apaga incêndio o dia inteiro e chama de planejamento.",
+  "Menos urgência inventada. Se tudo é urgente, nada é."
+ ],
+ "melhoria_clima": [
+  "O clima entre as pessoas. Tem gente que não se olha na copa.",
+  "Eu juntava o pessoal fora do trabalho uma vez por mês. Ia mudar tudo."
+ ],
+ "melhoria_nada": [
+  "A cadeira. E o café. De resto, a gente vai bem.",
+  "Uma janela maior e menos reunião. Tô falando sério."
+ ],
+ "segredo_conta": [
+  "Tá, mas morre aqui: {segredo}",
+  "Só porque eu confio em você. {segredo}"
+ ],
+ "segredo_nao": [
+  "Se eu contasse, deixava de ser segredo.",
+  "Tenho, claro. E vai continuar sendo só meu.",
+  "-Pra você? Não."
+ ],
+ "paixao_chefe": [
+  "Você quer mesmo que eu responda isso olhando pra você?",
+  "Hum. Tem uma pessoa, sim. Não vou dizer quem. Para de sorrir."
+ ],
+ "paixao_colega": [
+  "Talvez. Talvez trabalhe aqui. Talvez eu não devesse ter falado isso.",
+  "Tem alguém que me faz ir mais vezes na copa. Só isso que você vai saber."
+ ],
+ "paixao_nada": [
+  "Ninguém. Meu coração tá em manutenção.",
+  "Por enquanto só da sexta-feira."
+ ],
+ "amigo_sim": [
+  "Me dou bem com {amigo}. A gente se entende só no olhar.",
+  "{amigo}, sem dúvida. Já me salvou de umas boas."
+ ],
+ "amigo_nao": [
+  "Me dou bem com todo mundo, íntimo(a) de ninguém.",
+  "Ainda tô procurando a minha turma aqui."
+ ],
+ "rival_sim": [
+  "Prefiro não dizer nome. Mas começa com {inicial}.",
+  "{rival}. A gente respira diferente.",
+  "Digamos que eu e {rival} usamos a copa em horários diferentes."
+ ],
+ "rival_nao": [
+  "Ninguém, sério. Tem umas manias alheias que me testam, só isso.",
+  "Nenhum inimigo. Dá muito trabalho manter um."
+ ],
+ "sair_nao": [
+  "Não. Se eu fosse sair, você ia ver a caixa de papelão.",
+  "Nem penso nisso. Me adaptei até à cadeira.",
+  "+Só saio se você sair."
+ ],
+ "sair_talvez": [
+  "Penso às vezes, principalmente no domingo à noite.",
+  "Recebo umas mensagens de fora. Ainda não respondi. Ainda."
+ ],
+ "sair_sim": [
+  "Já pensei bastante. Se nada mudar, eu vou acabar indo.",
+  "-Tô olhando vaga, sim. Prefiro que você ouça de mim."
+ ],
+ "ambicao_sim": [
+  "Quero crescer, sim. Sua cadeira é bonita, só pra registrar.",
+  "Quero mais responsabilidade. E o salário que vem junto, claro."
+ ],
+ "ambicao_nao": [
+  "Seu lugar? Deus me livre. Já vi a sua agenda.",
+  "Tô bem onde eu tô. Subir dá vertigem."
+ ],
+ "cafe_sim": [
+  "Quero! Você paga ou você busca?",
+  "Sempre. É a resposta padrão."
+ ],
+ "cafe_nao": [
+  "Obrigado(a), mas café não é comigo.",
+  "Hoje eu passo, já tomei demais."
+ ],
+ "acha_otimo": [
+  "Acho você uma chefia rara. Cobra, mas olha no olho.",
+  "+Sinceramente? Você é a melhor chefia que eu já tive. Não deixa subir à cabeça."
+ ],
+ "acha_bom": [
+  "Acho que você manda bem na maior parte do tempo. A outra parte eu perdoo.",
+  "Você é gente boa. Só precisa parar de marcar reunião às cinco."
+ ],
+ "acha_medio": [
+  "Ainda tô formando opinião. Tem dia que eu gosto, tem dia que eu conto até dez.",
+  "Você tenta. Dá pra ver que tenta."
+ ],
+ "acha_ruim": [
+  "Quer que eu fale mesmo? Você cobra muito e escuta pouco.",
+  "-Acho que você manda sem perguntar. É isso."
+ ],
+ "acha_pessimo": [
+  "-Melhor eu não responder. Preciso do emprego.",
+  "-Eu te respeito pelo cargo. Só pelo cargo."
+ ],
+ "gosta_muito": [
+  "Gosto de você. Não conta pra ninguém, estraga minha fama.",
+  "+Claro que gosto. Senão eu não aguentava suas piadas."
+ ],
+ "gosta_sim": [
+  "Gosto. A gente se entende.",
+  "Não tenho nada contra você. Isso aqui é quase uma declaração."
+ ],
+ "gosta_nao": [
+  "Hoje? Hoje não muito.",
+  "-Você quer resposta de funcionário ou de pessoa? São diferentes."
+ ],
+ "brava_sim": [
+  "Tô, sim. {motivo_briga}",
+  "-Tô. E acho que você sabe por quê."
+ ],
+ "brava_nao": [
+  "Bravo(a)? Não. É só a minha cara de concentração.",
+  "Não tô bravo(a). Se eu tivesse, você ia saber."
+ ],
+ "medo_sim": [
+  "Um pouco. Quando você fecha a porta, meu estômago fecha junto.",
+  "Dá um frio na barriga, sim. Você assina minha vida."
+ ],
+ "medo_nao": [
+  "Medo? Não. Respeito, sim.",
+  "!De você? Você dorme abraçad[o|a] com almofada, eu aposto."
+ ],
+ "confia_sim": [
+  "Confio. Não foi de graça, você conquistou.",
+  "Confio. Não me faz arrepender."
+ ],
+ "confia_nao": [
+  "Ainda não. Confiança é igual café: demora pra passar e derrama rápido.",
+  "-Com o que eu já vi? Difícil."
+ ],
+ "aparencia_boa": [
+  "Tá bonit[o|a], sim. Essa cor te ajuda.",
+  "!Tá um espetáculo! Vai aonde assim?",
+  "Combina com você. E não é puxa-saquismo. É só um pouco."
+ ],
+ "aparencia_media": [
+  "Tá... apresentável. Com o cabelo do outro lado, melhora.",
+  "Já vi você melhor e já vi você na segunda. Tá no meio."
+ ],
+ "aparencia_ruim": [
+  "-Prefiro comentar o seu trabalho.",
+  "Olha, a luz daqui não ajuda ninguém."
+ ],
+ "colega_onde": [
+  "{alvo}? Tá {onde}, {fazendo_alvo}.",
+  "Vi agora há pouco {onde}. Tava {fazendo_alvo}."
+ ],
+ "colega_fora": [
+  "{alvo} não tá no escritório agora.",
+  "Ainda não vi {alvo} hoje. Ou saiu ou se escondeu muito bem."
+ ],
+ "colega_fazendo": [
+  "{alvo} tá {fazendo_alvo}, {onde}.",
+  "Pelo que eu vi, {fazendo_alvo}."
+ ],
+ "colega_bem": [
+  "{alvo} tá bem. Tava até cantarolando.",
+  "Me pareceu ótimo(a) hoje. Contagia."
+ ],
+ "colega_medio": [
+  "{alvo} tá levando, como todo mundo.",
+  "Normal. Nem sorrindo nem chorando."
+ ],
+ "colega_mal": [
+  "{alvo} não tá legal. Anda quieto(a), com cara de quem não dorme.",
+  "Tô preocupado(a) com {alvo}. Acho que você devia conversar com calma."
+ ],
+ "colega_chefe_bem": [
+  "{alvo} gosta de você. Fala bem até quando você não tá.",
+  "Que eu saiba, {alvo} te defende na copa."
+ ],
+ "colega_chefe_medio": [
+  "{alvo} não fala muito disso. Acho que tá te estudando.",
+  "Nem ama nem odeia. Cumpre."
+ ],
+ "colega_chefe_mal": [
+  "Não quero criar caso... mas {alvo} não anda feliz com você, não.",
+  "Digamos que {alvo} tem um apelido pra você. E não é carinhoso."
+ ],
+ "colega_chefe_nao": [
+  "Isso você tem que perguntar pra {alvo}.",
+  "Não vou falar pelos outros."
+ ],
+ "opiniao_boa": [
+  "Gosto muito. A gente se ajuda.",
+  "{alvo} é parceiro(a). Confio."
+ ],
+ "opiniao_media": [
+  "Gente boa. A gente não é íntimo, mas funciona.",
+  "Não tenho queixa. Trabalha direitinho."
+ ],
+ "opiniao_ruim": [
+  "Hum. Eu evito. Cada um no seu canto.",
+  "{alvo} e eu? Bom dia, boa tarde, e só."
+ ],
+ "colega_quem": [
+  "{alvo} é {cargo_alvo}. {opiniao}",
+  "{alvo}? {cargo_alvo_m}. {opiniao}"
+ ],
+ "colega_solteiro": [
+  "Até onde eu sei, tá solteiro(a). Por que o interesse?",
+  "Solteiro(a), acho. Não sou o cartório."
+ ],
+ "colega_comprometido": [
+  "Tem alguém, sim. Já vi mensagem com coraçãozinho.",
+  "Que eu saiba, é comprometido(a)."
+ ],
+ "colega_bom": [
+  "{alvo} trabalha bem. Eu não mexeria nesse time.",
+  "Manda muito bem. Só não fala na frente, que se acha."
+ ],
+ "colega_fraco": [
+  "{alvo} se esforça. O resultado é que às vezes não acompanha.",
+  "Dá pra melhorar. Acho que falta alguém ensinar com calma."
+ ],
+ "colega_preguica": [
+  "Trabalha... no ritmo dele(a). Digamos que a cadeira tá sempre quentinha.",
+  "Quando você passa, trabalha muito."
+ ],
+ "casal_sim": [
+  "Olha, eu vi os dois saindo juntos. Tirem suas conclusões.",
+  "Não sou de falar, mas... sim."
+ ],
+ "casal_nao": [
+  "Que eu saiba, não. Mas a copa já tá apostando.",
+  "Acho que é só amizade. Por enquanto."
+ ],
+ "projeto_ok": [
+  "{projeto} tá andando: {pct}% e o prazo é {prazo}. Dá.",
+  "Tá em {pct}%. Se ninguém mudar o escopo, a gente entrega {prazo}."
+ ],
+ "projeto_apertado": [
+  "{projeto} tá em {pct}% e o prazo é {prazo}. Vai ser no aperto.",
+  "{pct}%. Eu não prometeria nada pro cliente hoje."
+ ],
+ "projeto_sem": [
+  "No momento, nenhum projeto aberto. Estranho, né? Silêncio demais."
+ ],
+ "caixa_bom": [
+  "Pelo que eu ouço, o caixa tá saudável: {caixa}. Dá até pra trocar a cafeteira.",
+  "{caixa} em caixa. Respiramos."
+ ],
+ "caixa_medio": [
+  "{caixa}. Dá pra andar, não dá pra tropeçar.",
+  "Temos {caixa}. Eu seguraria os gastos bobos."
+ ],
+ "caixa_ruim": [
+  "{caixa}. Eu perdi o sono só de ouvir esse número.",
+  "Tá feio: {caixa}. Todo mundo já sente no ar."
+ ],
+ "moral_boa": [
+  "O pessoal tá animado. Hoje deu até risada em horário comercial.",
+  "O clima tá bom. Aproveita."
+ ],
+ "moral_media": [
+  "Normal. Uns bem, uns contando os minutos.",
+  "Tá estável. Um mimo na copa ajudava."
+ ],
+ "moral_ruim": [
+  "Tá pesado. Dá pra cortar o ar com a tesoura.",
+  "O pessoal tá cansado, e tá aparecendo."
+ ],
+ "quantos": [
+  "Somos {n} no total. {presentes} estão aqui agora.",
+  "{n}, contando comigo e sem contar o fantasma do almoxarifado."
+ ],
+ "rolando": [
+  "{noticia}",
+  "O que eu sei é: {noticia_min}",
+  "Senta. {noticia}"
+ ],
+ "rolando_nada": [
+  "Nada de novo. O que já é uma novidade.",
+  "Tudo parado. Suspeito."
+ ],
+ "horas": [
+  "{hora}. Tá com pressa?",
+  "São {hora}.",
+  "{hora}. Falta {falta} pra acabar o expediente."
+ ],
+ "dia": [
+  "Dia {dia} de trabalho por aqui, {semana}.",
+  "Hoje é {semana}. Dia {dia} nessa vida."
+ ],
+ "tempo_calor": [
+  "Tá quente. O ar daqui tá lutando.",
+  "Lá fora tá um forno. Chover, nem pensar.",
+  "Calor de rachar. Hoje só chove se for suor."
+ ],
+ "tempo_frio": [
+  "Friozinho. Fui esperto(a) e trouxe casaco.",
+  "Tá frio, mas não tem cara de chuva.",
+  "Frio bom pra um café. Só comentando."
+ ],
+ "tempo_ok": [
+  "Tá agradável. Dá até vontade de almoçar na rua.",
+  "Normal. Dia de céu sem opinião.",
+  "Acho que não chove. Mas se chover, eu nunca disse isso."
+ ],
+ "onde_sala": [
+  "{Lugar} fica {direcao}. Você manda aqui e ainda se perde?",
+  "{Lugar}? {Direcao}. Não tem erro."
+ ],
+ "mais": [
+  "{alvo}. Sem concorrência.",
+  "Eu diria {alvo}. Mas nega até a morte.",
+  "{alvo}! Pergunta pra qualquer um.",
+  "Difícil... {alvo}. Não conta que fui eu que falei."
+ ],
+ "mais_eu": [
+  "Modéstia à parte? Eu.",
+  "Eu, ué. Alguma dúvida?"
+ ],
+ "mais_chefe": [
+  "Você quer a resposta sincera? Você."
+ ],
+ "lembra_nada": [
+  "Lembro de você cobrando prazo. Serve?",
+  "Me dá uma pista. A gente falou de tanta coisa."
+ ],
+ "lembra_fato": [
+  "Lembro. Você me disse que {fato}.",
+  "Claro que lembro: {fato}. Eu presto atenção."
+ ],
+ "tempo_chuva": [
+  "Tá com cara de chuva. Eu trouxe guarda-chuva, então provavelmente não cai uma gota.",
+  "Vai chover, sim. Minha roupa tá no varal, é sempre assim.",
+  "Acho que chove. O trânsito já tá se preparando pra piorar."
+ ],
+ "tempo_abafado": [
+  "Lá fora eu não sei. Aqui dentro tá um forno, liga esse ar.",
+  "Não sei lá fora, mas eu tô suando aqui parado(a). E o ar?"
+ ]
+}

@@ -1,88 +1,3208 @@
 {
  "_doc": "O que o jogador conta de si, dos outros ou do mundo (scripts/ai/talk/free_talk.gd). 'se': todas as condições têm que bater. cls = classe do verbo; verbo; nucleo = palavra do objeto ou do sujeito; cats = categoria do objeto; quem = categoria do sujeito; suj = eu/voce/ele/coisa/nome; val = 1/-1; neg; tempo; palavra = palavra em qualquer lugar. O primeiro que bater com mais condições vence. 'emo' = emoção no rosto; 'fala' = reação ('+' gosta do chefe, '-' frio, '!' expansivo, '*' íntimo); 'segue' = pergunta que mantém a conversa; 'lembra' = como a pessoa retoma nos dias seguintes; 'ef' = efeito em quem ouve. {quem} = sujeito com posse trocada (seu cachorro); {x} = objeto; {eco} = a frase com a pessoa trocada.",
  "eventos": [
-  {"id":"morte_pet","se":{"cls":["morte"],"quem":["animal"]},"emo":"triste","ef":{"simpatia":2,"humor":-2},"fala":["Nossa. Sinto muito mesmo. Bicho é família.","Poxa... {quem}? Não tem o que falar numa hora dessas.","+Vem cá. Quer ficar uns minutos sem falar de trabalho?","-Puxa. Meus sentimentos."],"segue":["Fazia quanto tempo que vocês estavam juntos?","Como ele se chamava?","Você conseguiu dormir?"],"lembra":"Como você está depois do que aconteceu com {quem}? Fiquei pensando nisso."},
-  {"id":"morte","se":{"cls":["morte"]},"emo":"triste","ef":{"simpatia":2,"humor":-3},"fala":["Meu Deus. Sinto muito, de verdade.","Não acredito. Meus sentimentos.","+Você não devia nem estar aqui hoje. Vai pra casa, a gente segura as pontas.","-Sinto muito. Se precisar que eu avise alguém, eu aviso."],"segue":["Foi de repente?","Você tem com quem ficar hoje?","Quer que eu desmarque suas reuniões?"],"lembra":"Queria saber como você está. Perder alguém não passa em uma semana."},
-  {"id":"adoeceu_eu","se":{"cls":["doenca"],"suj":["eu"]},"emo":"preocupada","ef":{"simpatia":1},"fala":["Ih. E veio trabalhar assim?","Eita, se cuida. Trabalho espera, corpo não.","+Senta um pouco. Quer uma água?","-Só não espalha pra equipe, por favor."],"segue":["Você foi ao médico?","Tá tomando alguma coisa?"],"lembra":"E a saúde, melhorou?"},
-  {"id":"doente_eu","se":{"cats":["saude"],"suj":["eu"]},"emo":"preocupada","ef":{"simpatia":1},"fala":["Poxa, {x} é ruim demais.","Isso derruba qualquer um. Vai com calma hoje.","+Tenho um remédio na gaveta. Quer?","-Melhoras. Mantém distância da minha mesa."],"segue":["Faz tempo que você tá assim?","Já viu um médico?"],"lembra":"Passou {x}?"},
-  {"id":"doente_familia","se":{"cls":["doenca","sentir"],"quem":["familia","pessoa","nome"]},"emo":"preocupada","ef":{"simpatia":1},"fala":["Poxa, tomara que não seja nada sério.","Ai, que preocupação. Hospital desgasta a gente.","+Se precisar sair mais cedo, eu cubro você."],"segue":["O que os médicos falaram?","Tem alguém lá com {ele}?"],"lembra":"Como está {quem}? Melhorou?"},
-  {"id":"hospital","se":{"palavra":["hospital","uti","cirurgia","internado","internada"]},"emo":"preocupada","ef":{"simpatia":1},"fala":["Eita. É grave?","Hospital é sempre um susto. Tomara que dê tudo certo."],"segue":["Você precisa de alguma coisa da gente?"],"lembra":"E aquela história do hospital, terminou bem?"},
-  {"id":"bateu_carro","se":{"verbo":["bater","capotar","amassar","quebrar","pifar","furar"],"cats":["veiculo"]},"emo":"surpresa","fala":["Caramba! Você se machucou?","Ai, que prejuízo. Mas lata a gente conserta.","!Eu falei que você dirige como quem tá fugindo da polícia."],"segue":["Tinha seguro?","Foi culpa de quem?"],"lembra":"E o carro, já saiu da oficina?"},
-  {"id":"carro_quebrou","se":{"cls":["perder"],"quem":["veiculo"]},"emo":"preocupada","fala":["Carro escolhe sempre o pior dia.","Ih, já vi que vem conta da oficina."],"segue":["Você veio como?","Já sabe o que é?"],"lembra":"E o carro, já saiu da oficina?"},
-  {"id":"acidente","se":{"palavra":["acidente"]},"emo":"surpresa","fala":["Meu Deus, e tá todo mundo bem?","Que susto! Você tá inteir[o|a]?"],"segue":["Como foi?"],"lembra":"Você já se recuperou daquele susto do acidente?"},
-  {"id":"machuquei","se":{"verbo":["machucar","cair","cortar","torcer","sangrar"],"suj":["eu"]},"emo":"preocupada","fala":["Ai! Deixa eu ver.","Isso tá com cara feia. Tem caixa de primeiros socorros na copa.","-Tenta não sangrar no carpete."],"segue":["Tá doendo muito?","Como você conseguiu fazer isso?"],"lembra":"E o machucado, sarou?"},
-  {"id":"separei","se":{"cls":["separar"]},"emo":"triste","ef":{"simpatia":2},"fala":["Poxa. Isso mexe com tudo, até com o sono.","Sinto muito. Nem sei se dou um abraço ou um café.","+Se quiser falar, eu escuto. Se não quiser, a gente fala de planilha.","-Entendi. Espero que se ajeite."],"segue":["Foi decisão sua?","Como você tá se virando?"],"lembra":"E aí, como você tá depois da separação? Dormindo melhor?"},
-  {"id":"largou","se":{"verbo":["largar","abandonar","deixar","trair","terminar"],"quem":["familia","pessoa"]},"emo":"triste","ef":{"simpatia":2},"fala":["Nossa... {quem}? Não esperava ouvir isso.","Que barra. Ninguém tá pronto pra isso.","!Olha, quem perde é {ele}. E eu posso falar isso porque já fui largado(a) por mensagem.","-Puxa. Isso é bem pessoal, né?"],"segue":["Quando foi isso?","Você tem com quem conversar em casa?","Dá pra consertar ou acabou mesmo?"],"lembra":"Fiquei pensando no que você me contou. Vocês voltaram a se falar?"},
-  {"id":"fui_traido","se":{"palavra":["traiu","traido","traida","corno","chifre","chifrado"]},"emo":"surpresa","ef":{"simpatia":2},"fala":["Eita. Isso dói num lugar que não tem remédio.","Que golpe baixo. Sinto muito.","!Quer que eu fure o pneu de alguém? Brincadeira. A não ser que..."],"segue":["Como você descobriu?","O que você vai fazer?"],"lembra":"E aquela história da traição... você tá melhor?"},
-  {"id":"vou_casar","se":{"cls":["casar"],"suj":["eu"]},"emo":"feliz","ef":{"humor":2,"simpatia":1},"fala":["Mentira! Parabéns!","Que notícia boa! Já tem data?","!Eu quero convite, mesa perto do buffet e lembrancinha."],"segue":["Vai ter festa?","Já escolheram a música?"],"lembra":"E os preparativos do casamento?"},
-  {"id":"gravidez","se":{"palavra":["gravida","gravidez","gestante"]},"emo":"surpresa","ef":{"humor":2},"fala":["Gente! Parabéns! Isso muda tudo.","Que emoção. E que falta de sono vem aí."],"segue":["Já sabe se é menino ou menina?","Como a família reagiu?"],"lembra":"E o bebê, tudo bem por aí?"},
-  {"id":"nasceu","se":{"cls":["nascer"]},"emo":"feliz","ef":{"humor":3},"fala":["Que coisa boa! Parabéns!","Ah, que alegria. Traz foto!"],"segue":["Como se chama?","Tão todos bem?"],"lembra":"E o bebê, deixando alguém dormir?"},
-  {"id":"namorando","se":{"palavra":["namorando","namorado","namorada","ficante","crush"],"suj":["eu"]},"emo":"divertida","fala":["Olha só! Tá explicado esse sorriso.","Hum, conta mais. Prometo que só espalho pra dois."],"segue":["Como vocês se conheceram?","É sério?"],"lembra":"E o romance, vai bem?"},
-  {"id":"apaixonado","se":{"palavra":["apaixonado","apaixonada"]},"emo":"divertida","fala":["Ih, é pior que gripe. E não tem atestado.","Que bonito. E perigoso."],"segue":["A pessoa sabe?"],"lembra":"E aquela paixão? Avançou ou passou?"},
-  {"id":"perdi_dinheiro","se":{"cls":["perder"],"cats":["dinheiro"]},"emo":"preocupada","fala":["Ai, que dor no bolso.","Dinheiro perdido dói na barriga. Eu sei bem."],"segue":["Era muito?","Dá pra recuperar?"],"lembra":"Conseguiu recuperar aquele dinheiro?"},
-  {"id":"divida","se":{"palavra":["divida","dividas","endividado","endividada","falido","falida","devendo","quebrado_"]},"emo":"preocupada","fala":["Poxa. Isso tira o sono de qualquer um.","Vai uma conta por vez. Respira."],"segue":["Isso afeta a empresa?","Você já conversou com o banco?"],"lembra":"E as contas, você conseguiu respirar?"},
-  {"id":"roubado","se":{"palavra":["roubaram","assaltado","assaltada","assaltaram","furtaram","assalto","roubado_","roubada_"]},"emo":"surpresa","ef":{"simpatia":1},"fala":["Nossa! Fizeram alguma coisa com você?","Que raiva. Você tá bem? O resto se compra de novo."],"segue":["O que levaram?","Você fez boletim?"],"lembra":"Você se recuperou daquele assalto? Eu fiquei com medo por você."},
-  {"id":"perdi_objeto","se":{"cls":["perder"],"suj":["eu"]},"emo":"preocupada","fala":["Ih. Perder {x} é daquelas coisas que estragam o dia.","Calma, refaz o caminho. Comigo funciona."],"segue":["Onde você viu por último?","Quer ajuda pra procurar?"],"lembra":"Achou {x}?"},
-  {"id":"loteria","se":{"cls":["ganhar"],"palavra":["loteria","mega","milhao","milhoes","bolao"]},"emo":"surpresa","ef":{"humor":3,"satisfacao":-1},"fala":["Você tá falando sério?! E o que você tá fazendo AQUI?","Para tudo. Quanto? Não, não fala. Fala.","!Eu sempre soube que você era a melhor chefia do mundo. Sempre.","-Que bom. Agora dá pra pagar o reajuste."],"segue":["O que você vai fazer com o dinheiro?","Vai largar a empresa?","Vai dividir com a equipe?"],"lembra":"E aí, já caiu o dinheiro da loteria?"},
-  {"id":"ganhei_dinheiro","se":{"cls":["ganhar"],"cats":["dinheiro"]},"emo":"feliz","fala":["Opa! Quem dera acontecesse comigo.","Que maravilha. O almoço hoje é por sua conta, então."],"segue":["Já sabe no que vai gastar?"],"lembra":"Gastou aquele dinheiro todo ou sobrou?"},
-  {"id":"ganhei","se":{"cls":["ganhar"],"suj":["eu","nos"]},"emo":"feliz","fala":["Boa! Parabéns!","Aí sim! Merecido.","-Parabéns."],"segue":["Como foi?","Vai comemorar?"],"lembra":""},
-  {"id":"comprei_carro","se":{"cls":["comprar"],"cats":["veiculo"],"suj":["eu","nos"],"tempo":["pret"]},"emo":"surpresa","ef":{"satisfacao":-1},"fala":["{X}! Que chique. Cheiro de carro novo é bom demais.","Olha só! E eu vindo de {transporte}.","-Que bom que alguém aqui tá podendo."],"segue":["Que cor?","Vai me dar uma carona?","Foi à vista?"],"lembra":"E {x}, já ralou alguma roda?"},
-  {"id":"comprei","se":{"cls":["comprar"],"suj":["eu","nos"],"tempo":["pret"]},"emo":"feliz","fala":["{X}? Boa! Eu tô namorando um faz tempo.","Aí sim. Comprar coisa nova melhora a semana.","!Mostra! Mostra agora!"],"segue":["Pagou caro?","Valeu a pena?"],"lembra":"E aquela compra, {x}, valeu a pena?"},
-  {"id":"vendi","se":{"verbo":["vender"],"suj":["eu","nos"],"tempo":["pret"]},"emo":"surpresa","fala":["Vendeu {x}? Coragem.","Desapegou, então. Faz bem."],"segue":["Conseguiu um bom preço?","Vai sentir falta?"],"lembra":""},
-  {"id":"vou_viajar","se":{"verbo":["viajar"],"suj":["eu","nos"],"tempo":["fut","pres"]},"emo":"feliz","fala":["Ai, que inveja. Da boa. Quase toda.","Viagem! Me leva na mala?"],"segue":["Pra onde?","Quantos dias?","Quem fica no comando aqui?"],"lembra":"E a viagem? Já arrumou a mala?"},
-  {"id":"viajei","se":{"verbo":["viajar"],"suj":["eu","nos"]},"emo":"feliz","fala":["Que delícia! Voltar é que é duro.","Tô vendo. Tá até com outra cara."],"segue":["O que você mais gostou?","Trouxe lembrancinha?"],"lembra":""},
-  {"id":"cansado","se":{"suj":["eu"],"palavra":["cansado","cansada","exausto","exausta","esgotado","esgotada","acabado","cansaco","moido"]},"emo":"preocupada","ef":{"simpatia":1},"fala":["Dá pra ver. Com todo o respeito.","Somos dois. A gente devia fundar um clube.","+Quer que eu filtre as ligações pra você respirar meia hora?","-Todo mundo aqui tá."],"segue":["Dormiu mal?","É do trabalho ou da vida?","Quando foi sua última folga?"],"lembra":"Descansou um pouco? Outro dia você tava um caco."},
-  {"id":"sono","se":{"suj":["eu"],"palavra":["sono","insonia","dormi","acordei"]},"emo":"neutra","fala":["Noite curta é castigo. O dia fica com três horas a mais.","Café duplo e luz na cara. É o que eu faço."],"segue":["Foi preocupação ou série?","Você costuma dormir mal?"],"lembra":"E o sono, voltou ao normal?"},
-  {"id":"fome","se":{"suj":["eu"],"palavra":["fome","faminto","faminta","larica"]},"emo":"divertida","fala":["Então somos dois. Meu estômago já mandou dois e-mails.","Com fome ninguém decide nada direito. Vai comer.","+Tenho uma bolacha na gaveta. É sua."],"segue":["Quer pedir alguma coisa?","O que você tá com vontade de comer?"],"lembra":""},
-  {"id":"sede","se":{"suj":["eu"],"palavra":["sede"]},"emo":"neutra","fala":["O filtro tá ali na copa. Quer que eu pegue um copo?","Bebe água! Eu lembro todo mundo e esqueço de mim."],"segue":["Quer que eu traga?"],"lembra":""},
-  {"id":"ressaca","se":{"palavra":["ressaca","bebado","bebada","porre","bebi"]},"emo":"divertida","fala":["Ah, tá explicado o óculos escuro na alma.","Água, sal e silêncio. Em meia hora você volta.","!E não me chamou?!","-Isso é jeito de chegar no trabalho?"],"segue":["Valeu a pena, pelo menos?","Bebeu o quê?"],"lembra":"Curou aquela ressaca?"},
-  {"id":"estresse","se":{"suj":["eu"],"palavra":["estressado","estressada","estresse","nervoso","nervosa","ansioso","ansiosa","ansiedade","pressao","surtando","surtar","sobrecarregado","sobrecarregada"]},"emo":"preocupada","ef":{"simpatia":2,"medo":-1},"fala":["Respira. Uma coisa de cada vez.","Percebi. A sala inteira percebeu, pra ser sincero(a).","+O que eu posso tirar da sua mesa agora?","-Quando você tá assim, sobra pra gente."],"segue":["O que tá pesando mais?","Quer dividir comigo?"],"lembra":"Você tava no limite outro dia. Aliviou?"},
-  {"id":"triste","se":{"suj":["eu"],"palavra":["triste","mal_","deprimido","deprimida","arrasado","arrasada","depressao","chorando","chorei","sozinho","sozinha","solidao","infeliz","magoado","magoada","pessimo","horrivel","chateado","chateada","desanimado","desanimada","decepcionado","decepcionada"]},"emo":"triste","ef":{"simpatia":2,"medo":-1},"fala":["Poxa. Quer falar disso? Eu largo isto aqui um pouco.","Que ruim ouvir isso. Você não precisa fingir que tá tudo bem.","+Você sempre segura a barra de todo mundo. Deixa alguém segurar a sua um pouco.","-Sinto muito. Não sei bem o que dizer."],"segue":["Aconteceu alguma coisa?","Faz tempo que você tá se sentindo assim?","Tem alguém te ajudando com isso?"],"lembra":"Você tava pra baixo outro dia. Como tá hoje?"},
-  {"id":"feliz","se":{"suj":["eu"],"palavra":["feliz","contente","alegre","animado","animada","empolgado","empolgada","realizado","realizada","otimo","otima","bem"],"val":1},"emo":"feliz","ef":{"humor":2},"fala":["Que bom ouvir isso! Contagia.","Dá pra ver daqui. Aproveita!","-Que bom que alguém tá."],"segue":["O que aconteceu de bom?","Qual é o segredo?"],"lembra":""},
-  {"id":"raiva","se":{"suj":["eu"],"palavra":["raiva","puto","puta","irritado","irritada","bravo","brava","odio","furioso","furiosa"]},"emo":"preocupada","fala":["Ih. Comigo ou com o mundo?","Conta até dez. Se não resolver, conta pra mim.","-Então eu volto outra hora."],"segue":["Quem foi?","O que aconteceu?"],"lembra":"Passou a raiva daquele dia?"},
-  {"id":"medo_eu","se":{"suj":["eu"],"palavra":["medo","assustado","assustada","apavorado","apavorada","preocupado","preocupada","receio"]},"emo":"preocupada","ef":{"simpatia":1},"fala":["Ajuda saber que você também sente. Sério.","Normal. O contrário é que me preocuparia."],"segue":["Medo do quê, exatamente?","É coisa da empresa?"],"lembra":"E aquela preocupação sua, resolveu?"},
-  {"id":"tedio","se":{"suj":["eu"],"palavra":["tedio","entediado","entediada"]},"emo":"divertida","fala":["Tenho uma planilha que cura tédio e vontade de viver.","A gente podia inventar moda. Mas o prazo não deixa."],"segue":["Quer uma história boa?"],"lembra":""},
-  {"id":"saudade","se":{"palavra":["saudade","saudades"]},"emo":"triste","fala":["Saudade é bonita só em música.","Esse sentimento chega sem marcar hora, né?"],"segue":["Saudade de quem?","Dá pra ligar pra pessoa hoje?"],"lembra":""},
-  {"id":"briguei","se":{"cls":["briga"],"suj":["eu","nos"]},"emo":"surpresa","fala":["Eita. Você tá inteir[o|a]?","Brigar cansa mais que correr.","!Ganhou, pelo menos?"],"segue":["Com quem?","Por causa de quê?","Dá pra fazer as pazes?"],"lembra":"E aquela briga, fizeram as pazes?"},
-  {"id":"matei","se":{"verbo":["matar","sequestrar","esfaquear","espancar"],"suj":["eu"],"tempo":["pret"]},"emo":"surpresa","ef":{"medo":6,"simpatia":-2},"fala":["Tá. Isso é uma piada, né? Diz que é uma piada.","...Eu vou fingir que não ouvi e você vai fingir que não falou.","!Se for figura de linguagem, ótima. Se não for, eu nunca estive aqui."],"segue":["Você tá falando sério?"],"lembra":"Aquilo que você falou outro dia... era brincadeira mesmo, né?"},
-  {"id":"cometi_crime","se":{"cls":["crime"],"suj":["eu"]},"emo":"surpresa","ef":{"medo":4,"respeito":-3},"fala":["Olha, não me conta detalhe. Quem sabe demais vira testemunha.","Como é que é? Você tá brincando comigo."],"segue":["Alguém mais sabe disso?","Isso vai dar problema pra empresa?"],"lembra":"Sobre aquilo que você me contou... eu não falei com ninguém. Ainda bem que era brincadeira, né?"},
-  {"id":"comi","se":{"cls":["comer"],"suj":["eu","nos"],"tempo":["pret","part"]},"emo":"feliz","fala":["{X}? Me deu fome só de ouvir.","Boa pedida. Eu comi {comida_hoje} e já esqueci."],"segue":["Tava bom?","Foi onde?"],"lembra":""},
-  {"id":"cozinhei","se":{"verbo":["cozinhar","assar","fritar"],"suj":["eu","nos"]},"emo":"feliz","fala":["Você cozinha? Cada dia uma surpresa.","Quando sai a marmita da chefia pra equipe?"],"segue":["Qual é a sua especialidade?","Alguém provou e sobreviveu?"],"lembra":""},
-  {"id":"treinei","se":{"cls":["esporte"],"suj":["eu","nos"]},"emo":"feliz","fala":["Olha a disposição! Eu cansei só de ouvir.","Faz bem pra cabeça também."],"segue":["Há quanto tempo você pratica?","Todo dia?"],"lembra":"Continua firme no treino?"},
-  {"id":"assisti","se":{"verbo":["assistir","ver"],"suj":["eu","nos"],"cats":["midia"]},"emo":"feliz","fala":["Ah, tava curioso(a) com isso.","Sem spoiler! Mas conta."],"segue":["É bom?","Recomenda ou é perda de tempo?","Chorou?"],"lembra":""},
-  {"id":"li","se":{"verbo":["ler"],"suj":["eu","nos"]},"emo":"feliz","fala":["Que bom que alguém ainda lê aqui dentro.","Gosto de gente que lê. Demora mais pra falar bobagem."],"segue":["Sobre o que é?","Me empresta depois?"],"lembra":""},
-  {"id":"sonhei_voce","se":{"verbo":["sonhar"],"palavra":["voce","contigo"]},"emo":"envergonhada","fala":["Comigo? Hum. Espero que eu estivesse de roupa.","Que responsabilidade. Eu tava trabalhando, pelo menos?","-Prefiro não saber."],"segue":["E o que eu fazia no sonho?","Era bom ou era pesadelo?"],"lembra":""},
-  {"id":"sonhei","se":{"verbo":["sonhar"],"suj":["eu"]},"emo":"neutra","fala":["Sonho é a cabeça fazendo faxina.","Que viagem. A minha só me dá sonho com prazo."],"segue":["E como terminou?","Você acha que quer dizer alguma coisa?"],"lembra":""},
-  {"id":"pet_novo","se":{"cls":["pegar","ganhar","comprar","social"],"cats":["animal"],"suj":["eu","nos"]},"emo":"feliz","ef":{"humor":2},"fala":["Ai, que coisa linda! Foto. Agora.","{X}! Prepara o sofá, que ele não é mais seu."],"segue":["Já tem nome?","E o resto da casa, gostou?"],"lembra":"E o bichinho novo, já destruiu alguma coisa?"},
-  {"id":"tenho_pet","se":{"verbo":["ter"],"cats":["animal"],"suj":["eu","nos"]},"emo":"feliz","ef":{"simpatia":1},"fala":["Sabia que você tinha cara de quem tem bicho.","Ah, que delícia. Bicho muda o clima da casa."],"segue":["Como se chama?","Dorme na cama?"],"lembra":"E {x}, tudo bem lá em casa?"},
-  {"id":"tenho_filhos","se":{"verbo":["ter"],"palavra":["filho","filha","filhos","filhas"],"suj":["eu","nos"]},"emo":"feliz","ef":{"simpatia":1},"fala":["Dá pra ver. Você tem aquela cara de quem já dormiu em cadeira.","Filho é o melhor motivo pra ir embora no horário."],"segue":["Que idade?","Puxou você?"],"lembra":"E os filhos, tudo bem?"},
-  {"id":"casado","se":{"palavra":["casado","casada"],"suj":["eu"]},"emo":"neutra","fala":["Legal. Há quanto tempo?","Quem aguenta você em casa merece um bônus."],"segue":["Como vocês se conheceram?"],"lembra":""},
-  {"id":"mudei_casa","se":{"verbo":["mudar"],"suj":["eu","nos"]},"emo":"surpresa","fala":["Mudança! Metade da vida em caixa.","Coragem. Eu ainda tenho caixa fechada da última."],"segue":["O bairro é bom?","Precisa de ajuda pra carregar geladeira? Diga que não."],"lembra":"E a casa nova, já desencaixotou tudo?"},
-  {"id":"demiti","se":{"verbo":["demitir"],"suj":["eu"]},"emo":"preocupada","ef":{"medo":4,"estresse":3},"fala":["Fiquei sabendo. A copa inteira ficou.","Isso deixa todo mundo com a mão na carteira de trabalho."],"segue":["Vai ter mais?","Alguém vai pegar o serviço?"],"lembra":""},
-  {"id":"contratei","se":{"verbo":["contratar"],"suj":["eu","nos"]},"emo":"surpresa","fala":["Opa, sangue novo. Tomara que saiba usar a impressora.","Boa. A gente tava precisando de braço."],"segue":["Pra qual vaga?","Quando a pessoa começa?"],"lembra":""},
-  {"id":"ideia","se":{"verbo":["ter"],"palavra":["ideia"],"suj":["eu"]},"emo":"surpresa","fala":["Lá vem. Tô ouvindo.","Ideia sua costuma dar trabalho pra mim. Conta."],"segue":["Qual é a ideia?","Precisa de verba ou de coragem?"],"lembra":"E aquela sua ideia, foi pra frente?"},
-  {"id":"segredo","se":{"palavra":["segredo"]},"emo":"surpresa","ef":{"simpatia":1},"fala":["Minha boca é um túmulo. Com telefone, mas um túmulo.","Pode falar baixo que eu escuto alto."],"segue":["O que é?","Quem mais sabe?"],"lembra":"Aquele segredo continua bem guardado."},
-  {"id":"mentira","se":{"verbo":["mentir"],"suj":["eu"]},"emo":"surpresa","ef":{"respeito":-2},"fala":["Pelo menos agora você tá sendo sincer[o|a].","Hum. Obrigado(a) por dizer. Eu acho."],"segue":["Sobre o quê?","Por que resolveu contar?"],"lembra":""},
-  {"id":"banheiro","se":{"cats":["nojento"]},"emo":"divertida","fala":["Informação que eu não pedi, mas agora é minha também.","!HAHAHA! Eu não esperava isso às {hora}.","-Isso é nojento. Com licença."],"segue":["Isso é um aviso ou um pedido de ajuda?"],"lembra":""},
-  {"id":"corpo_mijo","se":{"cls":["corpo"],"suj":["eu"]},"emo":"divertida","ef":{"respeito":-1},"fala":["Que transparência. Impressionante.","!Isso devia estar na ata.","-Eu realmente não precisava saber."],"segue":["E tá tudo bem agora?"],"lembra":""},
-  {"id":"bebi","se":{"cls":["beber"],"suj":["eu","nos"],"tempo":["pret"]},"emo":"divertida","fala":["{X}? Bom gosto.","Eu também aceitava agora."],"segue":["Com quem?","Foi muito?"],"lembra":""},
-  {"id":"fui_festa","se":{"verbo":["ir"],"cats":["festa"],"suj":["eu","nos"]},"emo":"divertida","fala":["Festa! E nem comentou nada.","Aposto que você dançou. Tem cara de quem dança depois das onze."],"segue":["Tava boa?","Encontrou alguém interessante?"],"lembra":""},
-  {"id":"fui","se":{"verbo":["ir"],"suj":["eu","nos"],"tempo":["pret"]},"emo":"neutra","fala":["Ah, legal. Faz tempo que eu não vou.","Boa. Sair da rotina ajuda."],"segue":["E como tava?","Foi com quem?"],"lembra":""},
-  {"id":"vou","se":{"verbo":["ir"],"suj":["eu","nos"],"tempo":["pres","fut"]},"emo":"neutra","fala":["Vai lá. Depois me conta como foi.","Aproveita por mim."],"segue":["Vai com quem?","Volta que horas?"],"lembra":"E aí, foi {x}? Como foi?"},
-  {"id":"estudei","se":{"cls":["estudo"],"suj":["eu","nos"]},"emo":"feliz","fala":["Admiro. Depois das seis eu só estudo o cardápio.","Que bom. Aprender coisa nova rejuvenesce."],"segue":["O que você tá estudando?","Tá gostando?"],"lembra":"E os estudos, firme?"},
-  {"id":"trabalhei","se":{"cls":["trabalho"],"suj":["eu","nos"]},"emo":"neutra","fala":["Tô vendo. Você não para.","Bom saber. Depois me manda pra eu dar uma olhada.","-Bem-vind[o|a] ao clube."],"segue":["Ficou como você queria?","Precisa de uma mão?"],"lembra":""},
-  {"id":"esqueci","se":{"verbo":["esquecer"],"suj":["eu"]},"emo":"divertida","fala":["Acontece. Eu anoto tudo e esqueço onde anotei.","Relaxa. Se fosse grave, alguém já tinha gritado."],"segue":["Quer que eu te lembre da próxima vez?"],"lembra":""},
-  {"id":"decidi","se":{"verbo":["decidir","escolher","resolver"],"suj":["eu","nos"]},"emo":"surpresa","fala":["Decisão tomada é meio caminho.","Opa. E isso muda alguma coisa pra mim?"],"segue":["O que pesou mais?","Tem volta?"],"lembra":""},
-  {"id":"faz_aniversario","se":{"palavra":["aniversario"],"suj":["eu","isso","coisa",""]},"emo":"feliz","ef":{"simpatia":1},"fala":["Aniversário? Parabéns! E ninguém avisou a equipe!","Olha! Mais um ano de sabedoria. Ou de dor nas costas."],"segue":["Vai ter bolo?","Quantos anos? Se quiser contar."],"lembra":""},
-  {"id":"chove","se":{"cls":["natureza"]},"emo":"neutra","fala":["Pois é. O tempo aqui tem quatro estações por dia.","Vi pela janela. Hoje ninguém almoça na rua."],"segue":["Você trouxe guarda-chuva?"],"lembra":""},
-  {"id":"quebrou","se":{"cls":["perder"],"quem":["casa_objeto","escritorio_objeto","tecnologia","sala"]},"emo":"preocupada","fala":["De novo? Isso aí já tinha data marcada.","Ih. Tenta desligar e ligar. É sério, funciona."],"segue":["Quer que eu chame alguém pra ver?","Já tentou dar um tapinha?"],"lembra":"E {quem}, consertaram?"},
-  {"id":"rolou_familia","se":{"quem":["familia"]},"emo":"surpresa","ef":{"simpatia":1},"fala":["{Quem}, é? Família rende assunto.","Entendi. E você, como ficou com isso?"],"segue":["Vocês se dão bem?","E o que você fez?"],"lembra":"E {quem}, tudo certo?"}
+  {
+   "id": "morte_pet",
+   "se": {
+    "cls": [
+     "morte"
+    ],
+    "quem": [
+     "animal"
+    ]
+   },
+   "emo": "triste",
+   "ef": {
+    "simpatia": 2,
+    "humor": -2
+   },
+   "fala": [
+    "Nossa. Sinto muito mesmo. Bicho é família.",
+    "Poxa... {quem}? Não tem o que falar numa hora dessas.",
+    "+Vem cá. Quer ficar uns minutos sem falar de trabalho?",
+    "-Puxa. Meus sentimentos."
+   ],
+   "segue": [
+    "Fazia quanto tempo que vocês estavam juntos?",
+    "Como ele se chamava?",
+    "Você conseguiu dormir?"
+   ],
+   "lembra": "Como você está depois do que aconteceu com {quem}? Fiquei pensando nisso."
+  },
+  {
+   "id": "morte",
+   "se": {
+    "cls": [
+     "morte"
+    ]
+   },
+   "emo": "triste",
+   "ef": {
+    "simpatia": 2,
+    "humor": -3
+   },
+   "fala": [
+    "Meu Deus. Sinto muito, de verdade.",
+    "Não acredito. Meus sentimentos.",
+    "+Você não devia nem estar aqui hoje. Vai pra casa, a gente segura as pontas.",
+    "-Sinto muito. Se precisar que eu avise alguém, eu aviso."
+   ],
+   "segue": [
+    "Foi de repente?",
+    "Você tem com quem ficar hoje?",
+    "Quer que eu desmarque suas reuniões?"
+   ],
+   "lembra": "Queria saber como você está. Perder alguém não passa em uma semana."
+  },
+  {
+   "id": "adoeceu_eu",
+   "se": {
+    "cls": [
+     "doenca"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Ih. E veio trabalhar assim?",
+    "Eita, se cuida. Trabalho espera, corpo não.",
+    "+Senta um pouco. Quer uma água?",
+    "-Só não espalha pra equipe, por favor."
+   ],
+   "segue": [
+    "Você foi ao médico?",
+    "Tá tomando alguma coisa?"
+   ],
+   "lembra": "E a saúde, melhorou?"
+  },
+  {
+   "id": "doente_eu",
+   "se": {
+    "cats": [
+     "saude"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Poxa, {x} é ruim demais.",
+    "Isso derruba qualquer um. Vai com calma hoje.",
+    "+Tenho um remédio na gaveta. Quer?",
+    "-Melhoras. Mantém distância da minha mesa."
+   ],
+   "segue": [
+    "Faz tempo que você tá assim?",
+    "Já viu um médico?"
+   ],
+   "lembra": "Passou {x}?"
+  },
+  {
+   "id": "doente_familia",
+   "se": {
+    "cls": [
+     "doenca",
+     "sentir"
+    ],
+    "quem": [
+     "familia",
+     "pessoa",
+     "nome"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Poxa, tomara que não seja nada sério.",
+    "Ai, que preocupação. Hospital desgasta a gente.",
+    "+Se precisar sair mais cedo, eu cubro você."
+   ],
+   "segue": [
+    "O que os médicos falaram?",
+    "Tem alguém lá com {ele}?"
+   ],
+   "lembra": "Como está {quem}? Melhorou?"
+  },
+  {
+   "id": "hospital",
+   "se": {
+    "palavra": [
+     "hospital",
+     "uti",
+     "cirurgia",
+     "internado",
+     "internada"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Eita. É grave?",
+    "Hospital é sempre um susto. Tomara que dê tudo certo."
+   ],
+   "segue": [
+    "Você precisa de alguma coisa da gente?"
+   ],
+   "lembra": "E aquela história do hospital, terminou bem?"
+  },
+  {
+   "id": "bateu_carro",
+   "se": {
+    "verbo": [
+     "bater",
+     "capotar",
+     "amassar",
+     "quebrar",
+     "pifar",
+     "furar"
+    ],
+    "cats": [
+     "veiculo"
+    ]
+   },
+   "emo": "surpresa",
+   "fala": [
+    "Caramba! Você se machucou?",
+    "Ai, que prejuízo. Mas lata a gente conserta.",
+    "!Eu falei que você dirige como quem tá fugindo da polícia."
+   ],
+   "segue": [
+    "Tinha seguro?",
+    "Foi culpa de quem?"
+   ],
+   "lembra": "E o carro, já saiu da oficina?"
+  },
+  {
+   "id": "carro_quebrou",
+   "se": {
+    "cls": [
+     "perder"
+    ],
+    "quem": [
+     "veiculo"
+    ]
+   },
+   "emo": "preocupada",
+   "fala": [
+    "Carro escolhe sempre o pior dia.",
+    "Ih, já vi que vem conta da oficina."
+   ],
+   "segue": [
+    "Você veio como?",
+    "Já sabe o que é?"
+   ],
+   "lembra": "E o carro, já saiu da oficina?"
+  },
+  {
+   "id": "acidente",
+   "se": {
+    "palavra": [
+     "acidente"
+    ]
+   },
+   "emo": "surpresa",
+   "fala": [
+    "Meu Deus, e tá todo mundo bem?",
+    "Que susto! Você tá inteir[o|a]?"
+   ],
+   "segue": [
+    "Como foi?"
+   ],
+   "lembra": "Você já se recuperou daquele susto do acidente?"
+  },
+  {
+   "id": "machuquei",
+   "se": {
+    "verbo": [
+     "machucar",
+     "cair",
+     "cortar",
+     "torcer",
+     "sangrar"
+    ],
+    "suj": [
+     "eu"
+    ],
+    "nao": [
+     "custos",
+     "custo",
+     "gastos",
+     "gasto",
+     "verba",
+     "orcamento",
+     "salario",
+     "pessoal",
+     "equipe",
+     "hora",
+     "horas",
+     "relacoes",
+     "contato",
+     "cabelo",
+     "unha",
+     "carne",
+     "caminho",
+     "assunto",
+     "papo",
+     "energia",
+     "luz",
+     "preco",
+     "preço"
+    ]
+   },
+   "emo": "preocupada",
+   "fala": [
+    "Ai! Deixa eu ver.",
+    "Isso tá com cara feia. Tem caixa de primeiros socorros na copa.",
+    "-Tenta não sangrar no carpete."
+   ],
+   "segue": [
+    "Tá doendo muito?",
+    "Como você conseguiu fazer isso?"
+   ],
+   "lembra": "E o machucado, sarou?"
+  },
+  {
+   "id": "separei",
+   "se": {
+    "cls": [
+     "separar"
+    ]
+   },
+   "emo": "triste",
+   "ef": {
+    "simpatia": 2
+   },
+   "fala": [
+    "Poxa. Isso mexe com tudo, até com o sono.",
+    "Sinto muito. Nem sei se dou um abraço ou um café.",
+    "+Se quiser falar, eu escuto. Se não quiser, a gente fala de planilha.",
+    "-Entendi. Espero que se ajeite."
+   ],
+   "segue": [
+    "Foi decisão sua?",
+    "Como você tá se virando?"
+   ],
+   "lembra": "E aí, como você tá depois da separação? Dormindo melhor?"
+  },
+  {
+   "id": "largou",
+   "se": {
+    "verbo": [
+     "largar",
+     "abandonar",
+     "deixar",
+     "trair",
+     "terminar"
+    ],
+    "quem": [
+     "familia",
+     "pessoa"
+    ]
+   },
+   "emo": "triste",
+   "ef": {
+    "simpatia": 2
+   },
+   "fala": [
+    "Nossa... {quem}? Não esperava ouvir isso.",
+    "Que barra. Ninguém tá pronto pra isso.",
+    "!Olha, quem perde é {ele}. E eu posso falar isso porque já fui largado(a) por mensagem.",
+    "-Puxa. Isso é bem pessoal, né?"
+   ],
+   "segue": [
+    "Quando foi isso?",
+    "Você tem com quem conversar em casa?",
+    "Dá pra consertar ou acabou mesmo?"
+   ],
+   "lembra": "Fiquei pensando no que você me contou. Vocês voltaram a se falar?"
+  },
+  {
+   "id": "fui_traido",
+   "se": {
+    "palavra": [
+     "traiu",
+     "traido",
+     "traida",
+     "corno",
+     "chifre",
+     "chifrado"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "simpatia": 2
+   },
+   "fala": [
+    "Eita. Isso dói num lugar que não tem remédio.",
+    "Que golpe baixo. Sinto muito.",
+    "!Quer que eu fure o pneu de alguém? Brincadeira. A não ser que..."
+   ],
+   "segue": [
+    "Como você descobriu?",
+    "O que você vai fazer?"
+   ],
+   "lembra": "E aquela história da traição... você tá melhor?"
+  },
+  {
+   "id": "vou_casar",
+   "se": {
+    "cls": [
+     "casar"
+    ],
+    "suj": [
+     "eu"
+    ],
+    "ativa": true
+   },
+   "emo": "feliz",
+   "ef": {
+    "humor": 2,
+    "simpatia": 1
+   },
+   "fala": [
+    "Mentira! Parabéns!",
+    "Que notícia boa! Já tem data?",
+    "!Eu quero convite, mesa perto do buffet e lembrancinha."
+   ],
+   "segue": [
+    "Vai ter festa?",
+    "Já escolheram a música?"
+   ],
+   "lembra": "E os preparativos do casamento?"
+  },
+  {
+   "id": "gravidez",
+   "se": {
+    "palavra": [
+     "gravida",
+     "gravidez",
+     "gestante"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "humor": 2
+   },
+   "fala": [
+    "Gente! Parabéns! Isso muda tudo.",
+    "Que emoção. E que falta de sono vem aí."
+   ],
+   "segue": [
+    "Já sabe se é menino ou menina?",
+    "Como a família reagiu?"
+   ],
+   "lembra": "E o bebê, tudo bem por aí?"
+  },
+  {
+   "id": "nasceu",
+   "se": {
+    "cls": [
+     "nascer"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "humor": 3
+   },
+   "fala": [
+    "Que coisa boa! Parabéns!",
+    "Ah, que alegria. Traz foto!"
+   ],
+   "segue": [
+    "Como se chama?",
+    "Tão todos bem?"
+   ],
+   "lembra": "E o bebê, deixando alguém dormir?"
+  },
+  {
+   "id": "namorando",
+   "se": {
+    "palavra": [
+     "namorando",
+     "namorado",
+     "namorada",
+     "ficante",
+     "crush"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "divertida",
+   "fala": [
+    "Olha só! Tá explicado esse sorriso.",
+    "Hum, conta mais. Prometo que só espalho pra dois."
+   ],
+   "segue": [
+    "Como vocês se conheceram?",
+    "É sério?"
+   ],
+   "lembra": "E o romance, vai bem?"
+  },
+  {
+   "id": "apaixonado",
+   "se": {
+    "palavra": [
+     "apaixonado",
+     "apaixonada"
+    ]
+   },
+   "emo": "divertida",
+   "fala": [
+    "Ih, é pior que gripe. E não tem atestado.",
+    "Que bonito. E perigoso."
+   ],
+   "segue": [
+    "A pessoa sabe?"
+   ],
+   "lembra": "E aquela paixão? Avançou ou passou?"
+  },
+  {
+   "id": "perdi_dinheiro",
+   "se": {
+    "cls": [
+     "perder"
+    ],
+    "cats": [
+     "dinheiro"
+    ]
+   },
+   "emo": "preocupada",
+   "fala": [
+    "Ai, que dor no bolso.",
+    "Dinheiro perdido dói na barriga. Eu sei bem."
+   ],
+   "segue": [
+    "Era muito?",
+    "Dá pra recuperar?"
+   ],
+   "lembra": "Conseguiu recuperar aquele dinheiro?"
+  },
+  {
+   "id": "divida",
+   "se": {
+    "palavra": [
+     "divida",
+     "dividas",
+     "endividado",
+     "endividada",
+     "falido",
+     "falida",
+     "devendo",
+     "quebrado_"
+    ]
+   },
+   "emo": "preocupada",
+   "fala": [
+    "Poxa. Isso tira o sono de qualquer um.",
+    "Vai uma conta por vez. Respira."
+   ],
+   "segue": [
+    "Isso afeta a empresa?",
+    "Você já conversou com o banco?"
+   ],
+   "lembra": "E as contas, você conseguiu respirar?"
+  },
+  {
+   "id": "roubado",
+   "se": {
+    "palavra": [
+     "roubaram",
+     "assaltado",
+     "assaltada",
+     "assaltaram",
+     "furtaram",
+     "assalto",
+     "roubado_",
+     "roubada_"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Nossa! Fizeram alguma coisa com você?",
+    "Que raiva. Você tá bem? O resto se compra de novo."
+   ],
+   "segue": [
+    "O que levaram?",
+    "Você fez boletim?"
+   ],
+   "lembra": "Você se recuperou daquele assalto? Eu fiquei com medo por você."
+  },
+  {
+   "id": "perdi_objeto",
+   "se": {
+    "cls": [
+     "perder"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "preocupada",
+   "fala": [
+    "Ih. Perder {x} é daquelas coisas que estragam o dia.",
+    "Calma, refaz o caminho. Comigo funciona."
+   ],
+   "segue": [
+    "Onde você viu por último?",
+    "Quer ajuda pra procurar?"
+   ],
+   "lembra": "Achou {x}?"
+  },
+  {
+   "id": "loteria",
+   "se": {
+    "cls": [
+     "ganhar"
+    ],
+    "palavra": [
+     "loteria",
+     "mega",
+     "milhao",
+     "milhoes",
+     "bolao"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "humor": 3,
+    "satisfacao": -1
+   },
+   "fala": [
+    "Você tá falando sério?! E o que você tá fazendo AQUI?",
+    "Para tudo. Quanto? Não, não fala. Fala.",
+    "!Eu sempre soube que você era a melhor chefia do mundo. Sempre.",
+    "-Que bom. Agora dá pra pagar o reajuste."
+   ],
+   "segue": [
+    "O que você vai fazer com o dinheiro?",
+    "Vai largar a empresa?",
+    "Vai dividir com a equipe?"
+   ],
+   "lembra": "E aí, já caiu o dinheiro da loteria?"
+  },
+  {
+   "id": "ganhei_dinheiro",
+   "se": {
+    "cls": [
+     "ganhar"
+    ],
+    "cats": [
+     "dinheiro"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "Opa! Quem dera acontecesse comigo.",
+    "Que maravilha. O almoço hoje é por sua conta, então."
+   ],
+   "segue": [
+    "Já sabe no que vai gastar?"
+   ],
+   "lembra": "Gastou aquele dinheiro todo ou sobrou?"
+  },
+  {
+   "id": "ganhei",
+   "se": {
+    "cls": [
+     "ganhar"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "Boa! Parabéns!",
+    "Aí sim! Merecido.",
+    "-Parabéns."
+   ],
+   "segue": [
+    "Como foi?",
+    "Vai comemorar?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "comprei_carro",
+   "se": {
+    "cls": [
+     "comprar"
+    ],
+    "cats": [
+     "veiculo"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ],
+    "tempo": [
+     "pret"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "satisfacao": -1
+   },
+   "fala": [
+    "{X}! Que chique. Cheiro de carro novo é bom demais.",
+    "Olha só! E eu vindo de {transporte}.",
+    "-Que bom que alguém aqui tá podendo."
+   ],
+   "segue": [
+    "Que cor?",
+    "Vai me dar uma carona?",
+    "Foi à vista?"
+   ],
+   "lembra": "E {x}, já ralou alguma roda?"
+  },
+  {
+   "id": "comprei",
+   "se": {
+    "cls": [
+     "comprar"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ],
+    "tempo": [
+     "pret"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "{X}? Boa! Eu tô namorando um faz tempo.",
+    "Aí sim. Comprar coisa nova melhora a semana.",
+    "!Mostra! Mostra agora!"
+   ],
+   "segue": [
+    "Pagou caro?",
+    "Valeu a pena?"
+   ],
+   "lembra": "E aquela compra, {x}, valeu a pena?"
+  },
+  {
+   "id": "vendi",
+   "se": {
+    "verbo": [
+     "vender"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ],
+    "tempo": [
+     "pret"
+    ]
+   },
+   "emo": "surpresa",
+   "fala": [
+    "Vendeu {x}? Coragem.",
+    "Desapegou, então. Faz bem."
+   ],
+   "segue": [
+    "Conseguiu um bom preço?",
+    "Vai sentir falta?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "vou_viajar",
+   "se": {
+    "verbo": [
+     "viajar"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ],
+    "tempo": [
+     "fut",
+     "pres"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "Ai, que inveja. Da boa. Quase toda.",
+    "Viagem! Me leva na mala?"
+   ],
+   "segue": [
+    "Pra onde?",
+    "Quantos dias?",
+    "Quem fica no comando aqui?"
+   ],
+   "lembra": "E a viagem? Já arrumou a mala?"
+  },
+  {
+   "id": "viajei",
+   "se": {
+    "verbo": [
+     "viajar"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "Que delícia! Voltar é que é duro.",
+    "Tô vendo. Tá até com outra cara."
+   ],
+   "segue": [
+    "O que você mais gostou?",
+    "Trouxe lembrancinha?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "cansado",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "cansado",
+     "cansada",
+     "exausto",
+     "exausta",
+     "esgotado",
+     "esgotada",
+     "acabado",
+     "cansaco",
+     "moido"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Dá pra ver. Com todo o respeito.",
+    "Somos dois. A gente devia fundar um clube.",
+    "+Quer que eu filtre as ligações pra você respirar meia hora?",
+    "-Todo mundo aqui tá."
+   ],
+   "segue": [
+    "Dormiu mal?",
+    "É do trabalho ou da vida?",
+    "Quando foi sua última folga?"
+   ],
+   "lembra": "Descansou um pouco? Outro dia você tava um caco."
+  },
+  {
+   "id": "sono",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "sono",
+     "insonia",
+     "dormi",
+     "acordei"
+    ]
+   },
+   "emo": "neutra",
+   "fala": [
+    "Noite curta é castigo. O dia fica com três horas a mais.",
+    "Café duplo e luz na cara. É o que eu faço."
+   ],
+   "segue": [
+    "Foi preocupação ou série?",
+    "Você costuma dormir mal?"
+   ],
+   "lembra": "E o sono, voltou ao normal?"
+  },
+  {
+   "id": "fome",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "fome",
+     "faminto",
+     "faminta",
+     "larica"
+    ]
+   },
+   "emo": "divertida",
+   "fala": [
+    "Então somos dois. Meu estômago já mandou dois e-mails.",
+    "Com fome ninguém decide nada direito. Vai comer.",
+    "+Tenho uma bolacha na gaveta. É sua."
+   ],
+   "segue": [
+    "Quer pedir alguma coisa?",
+    "O que você tá com vontade de comer?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "sede",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "sede"
+    ]
+   },
+   "emo": "neutra",
+   "fala": [
+    "O filtro tá ali na copa. Quer que eu pegue um copo?",
+    "Bebe água! Eu lembro todo mundo e esqueço de mim."
+   ],
+   "segue": [
+    "Quer que eu traga?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "ressaca",
+   "se": {
+    "palavra": [
+     "ressaca",
+     "bebado",
+     "bebada",
+     "porre",
+     "bebi"
+    ]
+   },
+   "emo": "divertida",
+   "fala": [
+    "Ah, tá explicado o óculos escuro na alma.",
+    "Água, sal e silêncio. Em meia hora você volta.",
+    "!E não me chamou?!",
+    "-Isso é jeito de chegar no trabalho?"
+   ],
+   "segue": [
+    "Valeu a pena, pelo menos?",
+    "Bebeu o quê?"
+   ],
+   "lembra": "Curou aquela ressaca?"
+  },
+  {
+   "id": "estresse",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "estressado",
+     "estressada",
+     "estresse",
+     "nervoso",
+     "nervosa",
+     "ansioso",
+     "ansiosa",
+     "ansiedade",
+     "pressao",
+     "surtando",
+     "surtar",
+     "sobrecarregado",
+     "sobrecarregada"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 2,
+    "medo": -1
+   },
+   "fala": [
+    "Respira. Uma coisa de cada vez.",
+    "Percebi. A sala inteira percebeu, pra ser sincero(a).",
+    "+O que eu posso tirar da sua mesa agora?",
+    "-Quando você tá assim, sobra pra gente."
+   ],
+   "segue": [
+    "O que tá pesando mais?",
+    "Quer dividir comigo?"
+   ],
+   "lembra": "Você tava no limite outro dia. Aliviou?"
+  },
+  {
+   "id": "triste",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "triste",
+     "mal_",
+     "deprimido",
+     "deprimida",
+     "arrasado",
+     "arrasada",
+     "depressao",
+     "chorando",
+     "chorei",
+     "sozinho",
+     "sozinha",
+     "solidao",
+     "infeliz",
+     "magoado",
+     "magoada",
+     "pessimo",
+     "horrivel",
+     "chateado",
+     "chateada",
+     "desanimado",
+     "desanimada",
+     "decepcionado",
+     "decepcionada"
+    ]
+   },
+   "emo": "triste",
+   "ef": {
+    "simpatia": 2,
+    "medo": -1
+   },
+   "fala": [
+    "Poxa. Quer falar disso? Eu largo isto aqui um pouco.",
+    "Que ruim ouvir isso. Você não precisa fingir que tá tudo bem.",
+    "+Você sempre segura a barra de todo mundo. Deixa alguém segurar a sua um pouco.",
+    "-Sinto muito. Não sei bem o que dizer."
+   ],
+   "segue": [
+    "Aconteceu alguma coisa?",
+    "Faz tempo que você tá se sentindo assim?",
+    "Tem alguém te ajudando com isso?"
+   ],
+   "lembra": "Você tava pra baixo outro dia. Como tá hoje?"
+  },
+  {
+   "id": "feliz",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "feliz",
+     "contente",
+     "alegre",
+     "animado",
+     "animada",
+     "empolgado",
+     "empolgada",
+     "realizado",
+     "realizada",
+     "otimo",
+     "otima",
+     "bem"
+    ],
+    "val": 1
+   },
+   "emo": "feliz",
+   "ef": {
+    "humor": 2
+   },
+   "fala": [
+    "Que bom ouvir isso! Contagia.",
+    "Dá pra ver daqui. Aproveita!",
+    "-Que bom que alguém tá."
+   ],
+   "segue": [
+    "O que aconteceu de bom?",
+    "Qual é o segredo?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "raiva",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "raiva",
+     "puto",
+     "puta",
+     "irritado",
+     "irritada",
+     "bravo",
+     "brava",
+     "odio",
+     "furioso",
+     "furiosa"
+    ]
+   },
+   "emo": "preocupada",
+   "fala": [
+    "Ih. Comigo ou com o mundo?",
+    "Conta até dez. Se não resolver, conta pra mim.",
+    "-Então eu volto outra hora."
+   ],
+   "segue": [
+    "Quem foi?",
+    "O que aconteceu?"
+   ],
+   "lembra": "Passou a raiva daquele dia?"
+  },
+  {
+   "id": "medo_eu",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "medo",
+     "assustado",
+     "assustada",
+     "apavorado",
+     "apavorada",
+     "preocupado",
+     "preocupada",
+     "receio"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Ajuda saber que você também sente. Sério.",
+    "Normal. O contrário é que me preocuparia."
+   ],
+   "segue": [
+    "Medo do quê, exatamente?",
+    "É coisa da empresa?"
+   ],
+   "lembra": "E aquela preocupação sua, resolveu?"
+  },
+  {
+   "id": "tedio",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "tedio",
+     "entediado",
+     "entediada"
+    ]
+   },
+   "emo": "divertida",
+   "fala": [
+    "Tenho uma planilha que cura tédio e vontade de viver.",
+    "A gente podia inventar moda. Mas o prazo não deixa."
+   ],
+   "segue": [
+    "Quer uma história boa?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "saudade",
+   "se": {
+    "palavra": [
+     "saudade",
+     "saudades"
+    ]
+   },
+   "emo": "triste",
+   "fala": [
+    "Saudade é bonita só em música.",
+    "Esse sentimento chega sem marcar hora, né?"
+   ],
+   "segue": [
+    "Saudade de quem?",
+    "Dá pra ligar pra pessoa hoje?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "briguei",
+   "se": {
+    "cls": [
+     "briga"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "surpresa",
+   "fala": [
+    "Eita. Você tá inteir[o|a]?",
+    "Brigar cansa mais que correr.",
+    "!Ganhou, pelo menos?"
+   ],
+   "segue": [
+    "Com quem?",
+    "Por causa de quê?",
+    "Dá pra fazer as pazes?"
+   ],
+   "lembra": "E aquela briga, fizeram as pazes?"
+  },
+  {
+   "id": "matei",
+   "se": {
+    "verbo": [
+     "matar",
+     "sequestrar",
+     "esfaquear",
+     "espancar"
+    ],
+    "suj": [
+     "eu"
+    ],
+    "tempo": [
+     "pret"
+    ],
+    "ativa": true
+   },
+   "emo": "surpresa",
+   "ef": {
+    "medo": 6,
+    "simpatia": -2
+   },
+   "fala": [
+    "Tá. Isso é uma piada, né? Diz que é uma piada.",
+    "...Eu vou fingir que não ouvi e você vai fingir que não falou.",
+    "!Se for figura de linguagem, ótima. Se não for, eu nunca estive aqui."
+   ],
+   "segue": [
+    "Você tá falando sério?"
+   ],
+   "lembra": "Aquilo que você falou outro dia... era brincadeira mesmo, né?"
+  },
+  {
+   "id": "cometi_crime",
+   "se": {
+    "cls": [
+     "crime"
+    ],
+    "suj": [
+     "eu"
+    ],
+    "ativa": true
+   },
+   "emo": "surpresa",
+   "ef": {
+    "medo": 4,
+    "respeito": -3
+   },
+   "fala": [
+    "Olha, não me conta detalhe. Quem sabe demais vira testemunha.",
+    "Como é que é? Você tá brincando comigo."
+   ],
+   "segue": [
+    "Alguém mais sabe disso?",
+    "Isso vai dar problema pra empresa?"
+   ],
+   "lembra": "Sobre aquilo que você me contou... eu não falei com ninguém. Ainda bem que era brincadeira, né?"
+  },
+  {
+   "id": "comi",
+   "se": {
+    "cls": [
+     "comer"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ],
+    "tempo": [
+     "pret",
+     "part"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "{X}? Me deu fome só de ouvir.",
+    "Boa pedida. Eu comi {comida_hoje} e já esqueci."
+   ],
+   "segue": [
+    "Tava bom?",
+    "Foi onde?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "cozinhei",
+   "se": {
+    "verbo": [
+     "cozinhar",
+     "assar",
+     "fritar"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "Você cozinha? Cada dia uma surpresa.",
+    "Quando sai a marmita da chefia pra equipe?"
+   ],
+   "segue": [
+    "Qual é a sua especialidade?",
+    "Alguém provou e sobreviveu?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "treinei",
+   "se": {
+    "cls": [
+     "esporte"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "Olha a disposição! Eu cansei só de ouvir.",
+    "Faz bem pra cabeça também."
+   ],
+   "segue": [
+    "Há quanto tempo você pratica?",
+    "Todo dia?"
+   ],
+   "lembra": "Continua firme no treino?"
+  },
+  {
+   "id": "assisti",
+   "se": {
+    "verbo": [
+     "assistir",
+     "ver"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ],
+    "cats": [
+     "midia"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "Ah, tava curioso(a) com isso.",
+    "Sem spoiler! Mas conta."
+   ],
+   "segue": [
+    "É bom?",
+    "Recomenda ou é perda de tempo?",
+    "Chorou?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "li",
+   "se": {
+    "verbo": [
+     "ler"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "Que bom que alguém ainda lê aqui dentro.",
+    "Gosto de gente que lê. Demora mais pra falar bobagem."
+   ],
+   "segue": [
+    "Sobre o que é?",
+    "Me empresta depois?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "sonhei_voce",
+   "se": {
+    "verbo": [
+     "sonhar"
+    ],
+    "palavra": [
+     "voce",
+     "contigo"
+    ]
+   },
+   "emo": "envergonhada",
+   "fala": [
+    "Comigo? Hum. Espero que eu estivesse de roupa.",
+    "Que responsabilidade. Eu tava trabalhando, pelo menos?",
+    "-Prefiro não saber."
+   ],
+   "segue": [
+    "E o que eu fazia no sonho?",
+    "Era bom ou era pesadelo?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "sonhei",
+   "se": {
+    "verbo": [
+     "sonhar"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "neutra",
+   "fala": [
+    "Sonho é a cabeça fazendo faxina.",
+    "Que viagem. A minha só me dá sonho com prazo."
+   ],
+   "segue": [
+    "E como terminou?",
+    "Você acha que quer dizer alguma coisa?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "pet_novo",
+   "se": {
+    "cls": [
+     "pegar",
+     "ganhar",
+     "comprar",
+     "social"
+    ],
+    "cats": [
+     "animal"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "humor": 2
+   },
+   "fala": [
+    "Ai, que coisa linda! Foto. Agora.",
+    "{X}! Prepara o sofá, que ele não é mais seu."
+   ],
+   "segue": [
+    "Já tem nome?",
+    "E o resto da casa, gostou?"
+   ],
+   "lembra": "E o bichinho novo, já destruiu alguma coisa?"
+  },
+  {
+   "id": "tenho_pet",
+   "se": {
+    "verbo": [
+     "ter"
+    ],
+    "cats": [
+     "animal"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Sabia que você tinha cara de quem tem bicho.",
+    "Ah, que delícia. Bicho muda o clima da casa."
+   ],
+   "segue": [
+    "Como se chama?",
+    "Dorme na cama?"
+   ],
+   "lembra": "E {x}, tudo bem lá em casa?"
+  },
+  {
+   "id": "tenho_filhos",
+   "se": {
+    "verbo": [
+     "ter"
+    ],
+    "palavra": [
+     "filho",
+     "filha",
+     "filhos",
+     "filhas"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Dá pra ver. Você tem aquela cara de quem já dormiu em cadeira.",
+    "Filho é o melhor motivo pra ir embora no horário."
+   ],
+   "segue": [
+    "Que idade?",
+    "Puxou você?"
+   ],
+   "lembra": "E os filhos, tudo bem?"
+  },
+  {
+   "id": "casado",
+   "se": {
+    "palavra": [
+     "casado",
+     "casada"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "neutra",
+   "fala": [
+    "Legal. Há quanto tempo?",
+    "Quem aguenta você em casa merece um bônus."
+   ],
+   "segue": [
+    "Como vocês se conheceram?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "mudei_casa",
+   "se": {
+    "verbo": [
+     "mudar"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "surpresa",
+   "fala": [
+    "Mudança! Metade da vida em caixa.",
+    "Coragem. Eu ainda tenho caixa fechada da última."
+   ],
+   "segue": [
+    "O bairro é bom?",
+    "Precisa de ajuda pra carregar geladeira? Diga que não."
+   ],
+   "lembra": "E a casa nova, já desencaixotou tudo?"
+  },
+  {
+   "id": "demiti",
+   "se": {
+    "verbo": [
+     "demitir"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "medo": 4,
+    "estresse": 3
+   },
+   "fala": [
+    "Fiquei sabendo. A copa inteira ficou.",
+    "Isso deixa todo mundo com a mão na carteira de trabalho."
+   ],
+   "segue": [
+    "Vai ter mais?",
+    "Alguém vai pegar o serviço?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "contratei",
+   "se": {
+    "verbo": [
+     "contratar"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "surpresa",
+   "fala": [
+    "Opa, sangue novo. Tomara que saiba usar a impressora.",
+    "Boa. A gente tava precisando de braço."
+   ],
+   "segue": [
+    "Pra qual vaga?",
+    "Quando a pessoa começa?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "ideia",
+   "se": {
+    "verbo": [
+     "ter"
+    ],
+    "palavra": [
+     "ideia"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "surpresa",
+   "fala": [
+    "Lá vem. Tô ouvindo.",
+    "Ideia sua costuma dar trabalho pra mim. Conta."
+   ],
+   "segue": [
+    "Qual é a ideia?",
+    "Precisa de verba ou de coragem?"
+   ],
+   "lembra": "E aquela sua ideia, foi pra frente?"
+  },
+  {
+   "id": "segredo",
+   "se": {
+    "palavra": [
+     "segredo"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Minha boca é um túmulo. Com telefone, mas um túmulo.",
+    "Pode falar baixo que eu escuto alto."
+   ],
+   "segue": [
+    "O que é?",
+    "Quem mais sabe?"
+   ],
+   "lembra": "Aquele segredo continua bem guardado."
+  },
+  {
+   "id": "mentira",
+   "se": {
+    "verbo": [
+     "mentir"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "respeito": -2
+   },
+   "fala": [
+    "Pelo menos agora você tá sendo sincer[o|a].",
+    "Hum. Obrigado(a) por dizer. Eu acho."
+   ],
+   "segue": [
+    "Sobre o quê?",
+    "Por que resolveu contar?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "banheiro",
+   "se": {
+    "cats": [
+     "nojento"
+    ]
+   },
+   "emo": "divertida",
+   "fala": [
+    "Informação que eu não pedi, mas agora é minha também.",
+    "!HAHAHA! Eu não esperava isso às {hora}.",
+    "-Isso é nojento. Com licença."
+   ],
+   "segue": [
+    "Isso é um aviso ou um pedido de ajuda?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "corpo_mijo",
+   "se": {
+    "cls": [
+     "corpo"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "divertida",
+   "ef": {
+    "respeito": -1
+   },
+   "fala": [
+    "Que transparência. Impressionante.",
+    "!Isso devia estar na ata.",
+    "-Eu realmente não precisava saber."
+   ],
+   "segue": [
+    "E tá tudo bem agora?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "bebi",
+   "se": {
+    "cls": [
+     "beber"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ],
+    "tempo": [
+     "pret"
+    ]
+   },
+   "emo": "divertida",
+   "fala": [
+    "{X}? Bom gosto.",
+    "Eu também aceitava agora."
+   ],
+   "segue": [
+    "Com quem?",
+    "Foi muito?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "fui_festa",
+   "se": {
+    "verbo": [
+     "ir"
+    ],
+    "cats": [
+     "festa"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "divertida",
+   "fala": [
+    "Festa! E nem comentou nada.",
+    "Aposto que você dançou. Tem cara de quem dança depois das onze."
+   ],
+   "segue": [
+    "Tava boa?",
+    "Encontrou alguém interessante?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "fui",
+   "se": {
+    "verbo": [
+     "ir"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ],
+    "tempo": [
+     "pret"
+    ]
+   },
+   "emo": "neutra",
+   "fala": [
+    "Ah, legal. Faz tempo que eu não vou.",
+    "Boa. Sair da rotina ajuda."
+   ],
+   "segue": [
+    "E como tava?",
+    "Foi com quem?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "vou",
+   "se": {
+    "verbo": [
+     "ir"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ],
+    "tempo": [
+     "pres",
+     "fut"
+    ]
+   },
+   "emo": "neutra",
+   "fala": [
+    "Vai lá. Depois me conta como foi.",
+    "Aproveita por mim."
+   ],
+   "segue": [
+    "Vai com quem?",
+    "Volta que horas?"
+   ],
+   "lembra": "E aí, foi {x}? Como foi?"
+  },
+  {
+   "id": "estudei",
+   "se": {
+    "cls": [
+     "estudo"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "Admiro. Depois das seis eu só estudo o cardápio.",
+    "Que bom. Aprender coisa nova rejuvenesce."
+   ],
+   "segue": [
+    "O que você tá estudando?",
+    "Tá gostando?"
+   ],
+   "lembra": "E os estudos, firme?"
+  },
+  {
+   "id": "trabalhei",
+   "se": {
+    "cls": [
+     "trabalho"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "neutra",
+   "fala": [
+    "Tô vendo. Você não para.",
+    "Bom saber. Depois me manda pra eu dar uma olhada.",
+    "-Bem-vind[o|a] ao clube."
+   ],
+   "segue": [
+    "Ficou como você queria?",
+    "Precisa de uma mão?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "esqueci",
+   "se": {
+    "verbo": [
+     "esquecer"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "divertida",
+   "fala": [
+    "Acontece. Eu anoto tudo e esqueço onde anotei.",
+    "Relaxa. Se fosse grave, alguém já tinha gritado."
+   ],
+   "segue": [
+    "Quer que eu te lembre da próxima vez?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "decidi",
+   "se": {
+    "verbo": [
+     "decidir",
+     "escolher",
+     "resolver"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "surpresa",
+   "fala": [
+    "Decisão tomada é meio caminho.",
+    "Opa. E isso muda alguma coisa pra mim?"
+   ],
+   "segue": [
+    "O que pesou mais?",
+    "Tem volta?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "faz_aniversario",
+   "se": {
+    "palavra": [
+     "aniversario"
+    ],
+    "suj": [
+     "eu",
+     "isso",
+     "coisa",
+     ""
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Aniversário? Parabéns! E ninguém avisou a equipe!",
+    "Olha! Mais um ano de sabedoria. Ou de dor nas costas."
+   ],
+   "segue": [
+    "Vai ter bolo?",
+    "Quantos anos? Se quiser contar."
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "chove",
+   "se": {
+    "cls": [
+     "natureza"
+    ]
+   },
+   "emo": "neutra",
+   "fala": [
+    "Pois é. O tempo aqui tem quatro estações por dia.",
+    "Vi pela janela. Hoje ninguém almoça na rua."
+   ],
+   "segue": [
+    "Você trouxe guarda-chuva?"
+   ],
+   "lembra": ""
+  },
+  {
+   "id": "quebrou",
+   "se": {
+    "cls": [
+     "perder"
+    ],
+    "quem": [
+     "casa_objeto",
+     "escritorio_objeto",
+     "tecnologia",
+     "sala"
+    ]
+   },
+   "emo": "preocupada",
+   "fala": [
+    "De novo? Isso aí já tinha data marcada.",
+    "Ih. Tenta desligar e ligar. É sério, funciona."
+   ],
+   "segue": [
+    "Quer que eu chame alguém pra ver?",
+    "Já tentou dar um tapinha?"
+   ],
+   "lembra": "E {quem}, consertaram?"
+  },
+  {
+   "id": "rolou_familia",
+   "se": {
+    "quem": [
+     "familia"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "{Quem}, é? Família rende assunto.",
+    "Entendi. E você, como ficou com isso?"
+   ],
+   "segue": [
+    "Vocês se dão bem?",
+    "E o que você fez?"
+   ],
+   "lembra": "E {quem}, tudo certo?"
+  },
+  {
+   "id": "fui_promovido",
+   "se": {
+    "suj": [
+     "eu"
+    ],
+    "palavra": [
+     "promovido",
+     "promovida",
+     "promocao"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Promovid[o|a]? Por quem? Quem manda aqui é você.",
+    "Parabéns! A gente vai ter que te chamar de quê agora?",
+    "+Merecido. Mas não esquece de onde você veio. Tipo dessa mesa aqui."
+   ],
+   "segue": [
+    "E o salário, acompanhou?",
+    "Muda muita coisa no dia a dia?"
+   ],
+   "lembra": "E o cargo novo, já caiu a ficha?"
+  },
+  {
+   "id": "multa",
+   "se": {
+    "palavra": [
+     "multa",
+     "multado",
+     "multada",
+     "multas",
+     "radar"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Ai, no bolso dói mais que no volante. Foi radar?",
+    "Multa é o imposto da pressa. Já paguei muito.",
+    "Recorre. Meu primo recorreu de todas. Perdeu todas, mas recorreu."
+   ],
+   "segue": [
+    "Qual foi a velocidade? Fala, eu não julgo.",
+    "Vai recorrer?"
+   ],
+   "lembra": "Recorreu daquela multa?"
+  },
+  {
+   "id": "comprei_casa",
+   "se": {
+    "cls": [
+     "comprar"
+    ],
+    "palavra": [
+     "casa",
+     "apartamento",
+     "ape",
+     "terreno",
+     "imovel",
+     "sitio",
+     "chacara"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ],
+    "tempo": [
+     "pret"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Casa própria! Você tem noção do tamanho disso? Parabéns!",
+    "Que conquista. E que financiamento, imagino.",
+    "!Vai ter churrasco de inauguração? Eu levo a farofa."
+   ],
+   "segue": [
+    "Fica longe daqui?",
+    "Precisa de reforma ou já dá pra morar?"
+   ],
+   "lembra": "Já se mudou pra casa nova?"
+  },
+  {
+   "id": "vender_empresa",
+   "se": {
+    "verbo": [
+     "vender",
+     "fechar",
+     "largar",
+     "abandonar"
+    ],
+    "palavra": [
+     "empresa",
+     "agencia",
+     "escritorio",
+     "firma",
+     "negocio",
+     "tudo"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "estresse": 6,
+    "satisfacao": -3
+   },
+   "fala": [
+    "Peraí. Vender? E a gente, vai junto no pacote?",
+    "Isso é sério ou é cansaço de quarta-feira? Porque muda a minha vida.",
+    "-Me avisa com antecedência, então. Eu tenho aluguel."
+   ],
+   "segue": [
+    "O que te fez pensar nisso?",
+    "Já tem comprador?"
+   ],
+   "lembra": "Você ainda tá pensando em vender a empresa?"
+  },
+  {
+   "id": "falir",
+   "se": {
+    "palavra": [
+     "falir",
+     "falencia",
+     "falindo",
+     "quebrar_",
+     "vermelho_"
+    ],
+    "suj": [
+     "eu",
+     "nos",
+     "coisa",
+     "isso"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "estresse": 7
+   },
+   "fala": [
+    "A gente tá tão mal assim? Fala a verdade, eu aguento.",
+    "Isso me dá frio na barriga. O que eu posso fazer pra ajudar?",
+    "Já vi empresa pior virar o jogo. E já vi melhor afundar. Vamos trabalhar."
+   ],
+   "segue": [
+    "Quanto tempo a gente aguenta?",
+    "Tem cliente devendo?"
+   ],
+   "lembra": "A gente saiu do buraco?"
+  },
+  {
+   "id": "passei_prova",
+   "se": {
+    "verbo": [
+     "passar"
+    ],
+    "palavra": [
+     "concurso",
+     "prova",
+     "vestibular",
+     "exame",
+     "enem",
+     "oab",
+     "entrevista",
+     "teste"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Passou! Isso é horas de estudo que ninguém viu. Parabéns!",
+    "Sério? Que orgulho! Conta como foi ver o resultado.",
+    "!Hoje a cerveja é sua!"
+   ],
+   "segue": [
+    "Estudou quanto tempo?",
+    "E agora, o que muda?"
+   ],
+   "lembra": "E aquela prova que você passou, já assumiu?"
+  },
+  {
+   "id": "reprovei",
+   "se": {
+    "verbo": [
+     "reprovar",
+     "rodar"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "triste",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Poxa. Eu sei o que é ver o nome fora da lista.",
+    "Acontece com gente muito boa. Tenta de novo quando a raiva passar."
+   ],
+   "segue": [
+    "Vai tentar de novo?",
+    "Faltou muito?"
+   ]
+  },
+  {
+   "id": "pai_futuro",
+   "se": {
+    "palavra": [
+     "pai",
+     "mae"
+    ],
+    "verbo": [
+     "ser",
+     "virar"
+    ],
+    "suj": [
+     "eu"
+    ],
+    "tempo": [
+     "fut",
+     "pret",
+     "pres"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "simpatia": 2,
+    "humor": 3
+   },
+   "fala": [
+    "Você vai ter um filho? Meu Deus! Parabéns! Você tá respirando?",
+    "Que notícia! Dorme agora. É sério, dorme tudo que puder.",
+    "!Eu quero ser padrinho ou madrinha, já vou avisando!"
+   ],
+   "segue": [
+    "Já contou pra família?",
+    "Tá com medo ou só com sono antecipado?"
+   ],
+   "lembra": "E o bebê, tudo certo?"
+  },
+  {
+   "id": "perdi_voo",
+   "se": {
+    "palavra": [
+     "voo",
+     "aviao",
+     "onibus",
+     "trem",
+     "metro"
+    ],
+    "cls": [
+     "perder"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "triste",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Não! Ficar vendo o avião pela janela é uma dor específica.",
+    "Perdi um por causa de pão de queijo. Me arrependo e não me arrependo."
+   ],
+   "segue": [
+    "Vai remarcar?",
+    "O que te atrasou?"
+   ]
+  },
+  {
+   "id": "time_perdeu",
+   "se": {
+    "palavra": [
+     "time",
+     "timao",
+     "mengao",
+     "verdao",
+     "selecao",
+     "brasil"
+    ],
+    "verbo": [
+     "perder",
+     "empatar"
+    ]
+   },
+   "emo": "triste",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Não me fala. Eu desliguei a televisão no segundo tempo.",
+    "Futebol é sofrimento com escanteio.",
+    "!Hoje ninguém me liga antes das dez, então. Tô de luto junto."
+   ],
+   "segue": [
+    "Foi roubado ou foi ruim mesmo?",
+    "Quem você tirava do time?"
+   ]
+  },
+  {
+   "id": "time_ganhou",
+   "se": {
+    "palavra": [
+     "time",
+     "timao",
+     "mengao",
+     "verdao",
+     "selecao",
+     "brasil"
+    ],
+    "verbo": [
+     "ganhar",
+     "vencer"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Eu vi! Gritei tanto que o vizinho bateu na parede.",
+    "Vitória na véspera melhora até o café daqui.",
+    "-Bom pra você. O meu, nem comento."
+   ],
+   "segue": [
+    "Viu o jogo onde?",
+    "Leva o título esse ano?"
+   ]
+  },
+  {
+   "id": "jogar_bola",
+   "se": {
+    "verbo": [
+     "jogar"
+    ],
+    "palavra": [
+     "bola",
+     "futebol",
+     "pelada",
+     "futsal",
+     "volei"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "divertida",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "E o joelho, como tá? Pergunta de quem sabe.",
+    "Pelada de fim de semana é onde carreira de adulto acaba."
+   ],
+   "segue": [
+    "Você joga em que posição?",
+    "Fez gol ou inventou?"
+   ]
+  },
+  {
+   "id": "pedi_casamento",
+   "se": {
+    "palavra": [
+     "casamento",
+     "noivado",
+     "noivo",
+     "noiva"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Casamento! E você tá com essa cara calma?",
+    "Que lindo! Já tem data ou tá na fase do pânico?",
+    "Festa grande ou cartório e pastel?"
+   ],
+   "segue": [
+    "Eu vou ser convidad(o)? Digo, pergunto por uma amiga.",
+    "Como foi o pedido?"
+   ],
+   "lembra": "E o casamento, já tem data?"
+  },
+  {
+   "id": "obra",
+   "se": {
+    "palavra": [
+     "obra",
+     "reforma",
+     "pedreiro",
+     "infiltracao",
+     "vazamento"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Obra. Meus sentimentos.",
+    "Pedreiro disse que termina quando? Multiplica por três.",
+    "Vazamento é a casa te cobrando atenção."
+   ],
+   "segue": [
+    "Começou quando?",
+    "Tá dormindo no meio do pó?"
+   ],
+   "lembra": "A obra acabou ou virou patrimônio?"
+  },
+  {
+   "id": "vizinho",
+   "se": {
+    "palavra": [
+     "vizinho",
+     "vizinha",
+     "vizinhos",
+     "sindico",
+     "condominio"
+    ]
+   },
+   "emo": "divertida",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Vizinho. A família que a gente não escolheu e ainda paga condomínio.",
+    "Lá no meu prédio tem um que arrasta móvel às duas da manhã. Que móvel é esse?"
+   ],
+   "segue": [
+    "O que foi que ele aprontou?",
+    "Já falou com o síndico?"
+   ]
+  },
+  {
+   "id": "sogra",
+   "se": {
+    "palavra": [
+     "sogra",
+     "sogro",
+     "cunhado",
+     "cunhada"
+    ]
+   },
+   "emo": "divertida",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Família do outro lado é esporte de contato.",
+    "Cunhado é o único parente que dá palpite no churrasco e não paga a carne.",
+    "!Conta. Eu trouxe pipoca."
+   ],
+   "segue": [
+    "Mora perto?",
+    "Foi briga ou foi almoço?"
+   ]
+  },
+  {
+   "id": "acordei_tarde",
+   "se": {
+    "palavra": [
+     "atrasado",
+     "atrasada",
+     "atraso",
+     "despertador"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "divertida",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Relaxa, você é chefe. Chama de horário flexível.",
+    "Meu despertador também me odeia.",
+    "-Interessante. Quando sou eu, vira advertência."
+   ],
+   "segue": [
+    "Dormiu demais ou foi o trânsito?"
+   ]
+  },
+  {
+   "id": "transito_ruim",
+   "se": {
+    "palavra": [
+     "transito",
+     "engarrafamento",
+     "congestionamento"
+    ]
+   },
+   "emo": "divertida",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Trânsito hoje tava de chorar. Eu vi um cara fazendo a barba no volante.",
+    "Quarenta minutos pra andar três quadras. Eu contei."
+   ],
+   "segue": [
+    "Veio de carro?",
+    "Ficou parado onde?"
+   ]
+  },
+  {
+   "id": "traindo",
+   "se": {
+    "palavra": [
+     "amante",
+     "caso_",
+     "traindo"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Espera. Isso é confissão? Fecha a porta antes.",
+    "Eu preferia não saber. Mas agora que sei, conta direito.",
+    "Isso não termina bem. Nunca vi terminar bem."
+   ],
+   "segue": [
+    "Há quanto tempo?",
+    "A outra pessoa sabe?"
+   ],
+   "lembra": "Você resolveu aquela história?"
+  },
+  {
+   "id": "transei",
+   "se": {
+    "verbo": [
+     "transar",
+     "trepar"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "divertida",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Que bom pra você? Tem gente com planilha aberta aqui.",
+    "Parabéns, eu acho. Quer um certificado?",
+    "!Tá explicado esse bom humor.",
+    "-Eu não precisava dessa informação antes do almoço."
+   ],
+   "segue": [
+    "E isso é comigo por quê?",
+    "Foi amor ou foi tédio?"
+   ]
+  },
+  {
+   "id": "nojento_eu",
+   "se": {
+    "cls": [
+     "corpo"
+    ],
+    "suj": [
+     "eu"
+    ],
+    "tempo": [
+     "pret",
+     "pres",
+     "fut"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Olha. Obrigado(a) pela transparência? Não. Não obrigado(a).",
+    "Tem um banheiro no fim do corredor. Ele foi feito pra isso.",
+    "!Hahaha! Que nojo! Conta o resto."
+   ],
+   "segue": [
+    "Aqui dentro?",
+    "E lavou a mão?"
+   ]
+  },
+  {
+   "id": "jogo_aposta",
+   "se": {
+    "palavra": [
+     "apostei",
+     "aposta",
+     "apostas",
+     "bet",
+     "bets",
+     "tigrinho",
+     "cassino",
+     "poker"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Bet é o jeito mais rápido de ficar com raiva de um jogador da segunda divisão turca.",
+    "Meu cunhado ia ficar rico com isso. Hoje ele mora com a minha sogra.",
+    "!Ganhou quanto? Mentira, quanto você perdeu?"
+   ],
+   "segue": [
+    "Tá no positivo ou no choro?",
+    "Você sabe a hora de parar?"
+   ],
+   "lembra": "E as apostas, parou?"
+  },
+  {
+   "id": "terapia",
+   "se": {
+    "palavra": [
+     "terapia",
+     "psicologo",
+     "psicologa",
+     "terapeuta",
+     "psiquiatra"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Que bom. Terapia salvou meu casamento e três computadores.",
+    "Isso é coragem. Mais do que muita gente tem.",
+    "Eu faço também. A gente podia comparar notas de rodapé."
+   ],
+   "segue": [
+    "Tá ajudando?",
+    "Faz tempo?"
+   ]
+  },
+  {
+   "id": "dieta",
+   "se": {
+    "palavra": [
+     "dieta",
+     "regime",
+     "emagrecer",
+     "emagreci",
+     "engordei",
+     "quilos",
+     "jejum"
+    ]
+   },
+   "emo": "divertida",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Comecei uma segunda-feira passada. Terminou na terça, às dez.",
+    "Você tá ótim[o|a]. Come o pão.",
+    "Dieta é fácil. Difícil é existir padaria."
+   ],
+   "segue": [
+    "Cortou o quê?",
+    "Tá conseguindo?"
+   ],
+   "lembra": "E a dieta, sobreviveu?"
+  },
+  {
+   "id": "parei_fumar",
+   "se": {
+    "palavra": [
+     "fumar",
+     "cigarro",
+     "vape"
+    ],
+    "verbo": [
+     "parar",
+     "largar"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Parabéns, isso é difícil de verdade. Quantos dias?",
+    "Parei três vezes. A quarta é a que vale."
+   ],
+   "segue": [
+    "O que tá mais difícil?",
+    "Troca por quê, bala?"
+   ],
+   "lembra": "Continua sem fumar?"
+  },
+  {
+   "id": "processado",
+   "se": {
+    "palavra": [
+     "processado",
+     "processada",
+     "processo",
+     "advogado",
+     "intimacao",
+     "justica",
+     "audiencia"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Eita. Isso tira o sono de qualquer um. Tem um bom advogado?",
+    "Processo é maratona. Guarda papel e paciência."
+   ],
+   "segue": [
+    "É coisa da empresa?",
+    "Quando é a audiência?"
+   ],
+   "lembra": "Deu em alguma coisa aquele processo?"
+  },
+  {
+   "id": "policia",
+   "se": {
+    "palavra": [
+     "policia",
+     "delegacia",
+     "preso",
+     "presa",
+     "policial"
+    ],
+    "suj": [
+     "eu",
+     "coisa",
+     "nos"
+    ]
+   },
+   "emo": "surpresa",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Polícia? O que aconteceu? Senta aqui.",
+    "Eu não vi nada, não ouvi nada e tava em casa. Pronto. Agora conta."
+   ],
+   "segue": [
+    "Você tá bem?",
+    "Vai dar problema?"
+   ]
+  },
+  {
+   "id": "filho_fez",
+   "se": {
+    "quem": [
+     "familia"
+    ],
+    "cls": [
+     "ganhar",
+     "estudo",
+     "nascer",
+     "casar"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Que orgulho! Você tá com cara de quem já contou pra todo mundo.",
+    "Essas coisas fazem o mês valer. Dá os parabéns por mim."
+   ],
+   "segue": [
+    "Vai comemorar?",
+    "Puxou a você?"
+   ]
+  },
+  {
+   "id": "nao_aguento",
+   "se": {
+    "palavra": [
+     "aguento",
+     "suporto"
+    ],
+    "suj": [
+     "eu"
+    ],
+    "neg": true
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Ei. Senta um minuto. O que tá pesando?",
+    "Eu conheço essa frase. Ela costuma vir depois de umas três semanas sem respirar.",
+    "+Me passa uma parte. Qualquer uma. Eu cuido."
+   ],
+   "segue": [
+    "Foi hoje ou vem de antes?",
+    "O que dá pra tirar da sua frente agora?"
+   ],
+   "lembra": "Aliviou um pouco?"
+  },
+  {
+   "id": "cabelo",
+   "se": {
+    "palavra": [
+     "cabelo",
+     "barba",
+     "corte_cabelo",
+     "tatuagem",
+     "tatuei"
+    ],
+    "suj": [
+     "eu",
+     "coisa"
+    ],
+    "tempo": [
+     "pret",
+     "part"
+    ]
+   },
+   "emo": "feliz",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Eu notei! Só tava esperando você falar primeiro.",
+    "Ficou bom. Tirou uns três anos e meio.",
+    "-Mudou alguma coisa? Ah. Sim. Agora vi."
+   ],
+   "segue": [
+    "Foi de caso pensado ou crise?",
+    "Alguém em casa já aprovou?"
+   ]
+  },
+  {
+   "id": "sozinho_casa",
+   "se": {
+    "palavra": [
+     "sozinho",
+     "sozinha",
+     "solidao"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "triste",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Sei como é. A casa fica com um silêncio que faz barulho.",
+    "Quando apertar, manda mensagem. É sério. Eu respondo até meme.",
+    "!Sexta tem bar. Você vem. Não é pergunta."
+   ],
+   "segue": [
+    "Faz tempo que você tá se sentindo assim?",
+    "Tem alguém com quem você fala?"
+   ],
+   "lembra": "Tá se sentindo menos sozinh[o|a]?"
+  },
+  {
+   "id": "trabalhei_muito",
+   "se": {
+    "cls": [
+     "trabalho"
+    ],
+    "palavra": [
+     "madrugada",
+     "noite",
+     "domingo",
+     "sabado",
+     "feriado",
+     "tarde_"
+    ],
+    "suj": [
+     "eu",
+     "nos"
+    ]
+   },
+   "emo": "preocupada",
+   "ef": {
+    "simpatia": 1
+   },
+   "fala": [
+    "Você também dorme, sabia? É permitido.",
+    "Isso explica o e-mail das três da manhã com assunto 'oi'."
+   ],
+   "segue": [
+    "Valeu a pena, pelo menos?",
+    "Por que não chamou alguém?"
+   ]
+  },
+  {
+   "id": "prometi",
+   "se": {
+    "verbo": [
+     "prometer",
+     "jurar"
+    ],
+    "suj": [
+     "eu"
+    ],
+    "tempo": [
+     "pres",
+     "fut"
+    ]
+   },
+   "emo": "neutra",
+   "fala": [
+    "Vou cobrar. Anotei com data e hora.",
+    "Tá prometido, então. Eu tenho memória boa pra promessa.",
+    "+Eu acredito em você.",
+    "-Já ouvi essa. Me mostra.",
+    "Promessa de chefe é igual previsão do tempo. Mas eu vou levar casaco."
+   ],
+   "segue": [
+    "Quando você começa?",
+    "E se não cumprir?"
+   ],
+   "lembra": "E aquela promessa que você me fez, tá andando?",
+   "ef": {
+    "simpatia": 1
+   }
+  },
+  {
+   "id": "fedor",
+   "se": {
+    "verbo": [
+     "feder"
+    ],
+    "suj": [
+     "",
+     "coisa",
+     "isso",
+     "ele",
+     "voce"
+    ]
+   },
+   "emo": "surpresa",
+   "fala": [
+    "Não fui eu. Juro. Acho.",
+    "É a copa. Alguém esquentou peixe de novo.",
+    "Eu tava torcendo pra ser só eu sentindo.",
+    "-Quem reclama primeiro geralmente foi quem fez.",
+    "!Abre a janela! ABRE A JANELA!"
+   ],
+   "segue": [
+    "De onde vem isso?",
+    "Você também tá sentindo?"
+   ],
+   "lembra": "",
+   "ef": {
+    "simpatia": 1
+   }
+  },
+  {
+   "id": "cheiro_ruim",
+   "se": {
+    "palavra": [
+     "fedor",
+     "fedido",
+     "fedida",
+     "catinga",
+     "futum"
+    ]
+   },
+   "emo": "surpresa",
+   "fala": [
+    "Não fui eu. Juro. Acho.",
+    "É a copa. Alguém esquentou peixe de novo.",
+    "Eu tava torcendo pra ser só eu sentindo.",
+    "-Quem reclama primeiro geralmente foi quem fez.",
+    "!Abre a janela! ABRE A JANELA!"
+   ],
+   "segue": [
+    "De onde vem isso?"
+   ],
+   "lembra": "",
+   "ef": {
+    "simpatia": 1
+   }
+  },
+  {
+   "id": "diagnostico",
+   "se": {
+    "palavra": [
+     "pressao",
+     "diabetes",
+     "cancer",
+     "gastrite",
+     "ansiedade",
+     "depressao",
+     "colesterol",
+     "hernia",
+     "labirintite",
+     "enxaqueca",
+     "asma",
+     "anemia",
+     "infarto",
+     "avc",
+     "burnout",
+     "bronquite",
+     "artrose",
+     "ulcera",
+     "insonia"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "preocupada",
+   "fala": [
+    "Isso é sério. Tá tomando remédio direitinho?",
+    "Meu pai tem isso. Vive bem, mas teve que largar o torresmo.",
+    "Poxa. E você aqui discutindo planilha. Vai se cuidar.",
+    "-Então pega leve. Com você e com a gente."
+   ],
+   "segue": [
+    "E o que o médico falou?",
+    "Isso é de família?",
+    "Você tá dormindo direito?"
+   ],
+   "lembra": "E a sua saúde, melhorou?",
+   "ef": {
+    "simpatia": 2
+   }
+  },
+  {
+   "id": "sentindo_bom",
+   "se": {
+    "palavra": [
+     "orgulhoso",
+     "orgulhosa",
+     "animado",
+     "animada",
+     "aliviado",
+     "aliviada",
+     "empolgado",
+     "empolgada",
+     "realizado",
+     "realizada",
+     "satisfeito",
+     "satisfeita",
+     "confiante",
+     "inspirado",
+     "inspirada",
+     "motivado",
+     "motivada"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "feliz",
+   "fala": [
+    "Dá pra ver. Você tá até com outra cara.",
+    "Que delícia. Aproveita que isso não vem com garantia.",
+    "+Fico feliz de verdade por você.",
+    "!Então paga um café pra comemorar!",
+    "-Que bom pra você."
+   ],
+   "segue": [
+    "O que aconteceu?",
+    "Já contou pra alguém?"
+   ],
+   "lembra": "",
+   "ef": {
+    "simpatia": 1,
+    "humor": 1
+   }
+  },
+  {
+   "id": "sentindo_ruim",
+   "se": {
+    "palavra": [
+     "ansioso",
+     "ansiosa",
+     "nervoso",
+     "nervosa",
+     "perdido",
+     "perdida",
+     "confuso",
+     "confusa",
+     "envergonhado",
+     "envergonhada",
+     "decepcionado",
+     "decepcionada",
+     "arrependido",
+     "arrependida",
+     "sozinho",
+     "sozinha",
+     "culpado",
+     "culpada",
+     "inseguro",
+     "insegura",
+     "frustrado",
+     "frustrada",
+     "magoado",
+     "magoada",
+     "desanimado",
+     "desanimada",
+     "preocupado",
+     "preocupada",
+     "assustado",
+     "assustada",
+     "ciume",
+     "inveja",
+     "solidao",
+     "culpa"
+    ],
+    "suj": [
+     "eu"
+    ]
+   },
+   "emo": "preocupada",
+   "fala": [
+    "Acontece com todo mundo, só que ninguém fala.",
+    "Quer falar disso ou quer companhia calada? Eu sei fazer os dois.",
+    "+Vem cá. Respira. Uma coisa de cada vez.",
+    "Isso passa. Não rápido, mas passa.",
+    "-Todo mundo tem seus dias."
+   ],
+   "segue": [
+    "Faz tempo que você tá assim?",
+    "É coisa daqui ou de casa?"
+   ],
+   "lembra": "Você tava meio pra baixo outro dia. Passou?",
+   "ef": {
+    "simpatia": 1.5
+   }
+  },
+  {
+   "id": "parceiro_desconfia",
+   "se": {
+    "palavra": [
+     "desconfiada",
+     "desconfiado",
+     "ciumenta",
+     "ciumento"
+    ],
+    "suj": [
+     "coisa",
+     "ele",
+     "nome"
+    ]
+   },
+   "emo": "divertida",
+   "fala": [
+    "E ela tem motivo?",
+    "Então não some, não apaga mensagem e chega na hora. Remédio velho.",
+    "Desconfiança é igual goteira: se não arruma, o teto cai.",
+    "!Ih. Eu não vi nada, não sei de nada e nunca estive aqui."
+   ],
+   "segue": [
+    "E você contou a verdade?",
+    "Ela já olhou seu celular?"
+   ],
+   "lembra": "E em casa, acalmou aquela desconfiança?",
+   "ef": {
+    "simpatia": 1
+   }
+  }
  ],
  "generico": {
-  "bom": ["Que bom! Gostei de saber.","Opa, isso é boa notícia.","!Aí sim!","-Que bom pra você.","Fico feliz por você, de verdade."],
-  "ruim": ["Poxa, que chato.","Ninguém merece.","+Que droga. Se eu puder ajudar, fala.","-Complicado.","Isso cansa, né?"],
-  "neutro": ["Hum, {eco}? Conta direito isso.","Sério que {eco}?","Olha só. Não sabia.","!Peraí, {eco}? Assim, do nada?","-Certo. E?","Interessante. Eu não teria imaginado."],
-  "futuro": ["{Eco}? Boa sorte. Depois me conta.","Olha, eu quero ver isso.","!Se fizer isso mesmo, eu pago um café.","-Tá. Me avisa se afetar meu trabalho."],
-  "segue": ["E aí, como você ficou?","Quando foi isso?","E o que você fez?","Você queria que fosse assim?","E como terminou?","Tem mais alguém nessa história?"]
+  "bom": [
+   "Que bom! Gostei de saber.",
+   "Opa, isso é boa notícia.",
+   "!Aí sim!",
+   "-Que bom pra você.",
+   "Fico feliz por você, de verdade.",
+   "!Conta isso direito, eu quero os detalhes!",
+   "Isso merece um café melhor que o daqui.",
+   "Tá vendo? Nem tudo é boleto."
+  ],
+  "ruim": [
+   "Poxa, que chato.",
+   "Ninguém merece.",
+   "+Que droga. Se eu puder ajudar, fala.",
+   "-Complicado.",
+   "Isso cansa, né?",
+   "Que droga. Quer falar disso ou quer que eu mude de assunto?",
+   "Isso cansa só de ouvir. Você tá bem?",
+   "-Complicado. Acontece."
+  ],
+  "neutro": [
+   "Hum, {eco}? Conta direito isso.",
+   "Sério que {eco}?",
+   "Olha só. Não sabia.",
+   "!Peraí, {eco}? Assim, do nada?",
+   "-Certo. E?",
+   "Interessante. Eu não teria imaginado.",
+   "Olha só. E você contou isso com a cara mais normal do mundo.",
+   "Hum. Guardei aqui. Continua.",
+   "Isso tem uma história atrás, dá pra ver.",
+   "Eu não esperava ouvir isso hoje.",
+   "!Peraí, volta. Como é que chegou nisso?"
+  ],
+  "futuro": [
+   "{Eco}? Boa sorte. Depois me conta.",
+   "Olha, eu quero ver isso.",
+   "!Se fizer isso mesmo, eu pago um café.",
+   "-Tá. Me avisa se afetar meu trabalho.",
+   "Depois me conta no que deu.",
+   "Já marcou na agenda ou ainda é ideia?",
+   "Boa sorte. De verdade."
+  ],
+  "segue": [
+   "E aí, como você ficou?",
+   "Quando foi isso?",
+   "E o que você fez?",
+   "Você queria que fosse assim?",
+   "E como terminou?",
+   "Tem mais alguém nessa história?",
+   "Foi difícil?",
+   "E agora, o que vem?",
+   "Quem mais sabe disso?",
+   "Você tá falando isso rindo ou preocupad[o|a]?"
+  ]
  }
 }

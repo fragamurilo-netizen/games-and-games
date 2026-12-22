@@ -2,45 +2,47 @@
  "_doc": "Verbos que a conversa livre entende (scripts/ai/talk/language.gd). 'classes': classe de sentido -> infinitivos; o conjugador gera todas as formas. 'irregulares': pres (eu tu ele nós eles), pret, subj (que eu... 5 formas), fut (radical do futuro), imp (radical do imperfeito do subjuntivo e do futuro do subjuntivo: 'fize' -> fizesse/fizer), impf (imperfeito), part (particípio), ger (gerúndio). O que faltar segue a regra. 'e_i', 'o_u', 'u_o': alternância de vogal dos verbos em -ir (sinto, durmo, some).",
  "classes": {
   "ser": "ser",
-  "estar": "estar ficar permanecer continuar",
-  "ter": "ter haver possuir",
+  "estar": "estar ficar permanecer continuar manter",
+  "ter": "ter haver possuir conter",
   "ir": "ir partir",
   "vir": "vir voltar retornar chegar aparecer",
-  "gostar": "gostar adorar amar curtir apreciar admirar",
-  "odiar": "odiar detestar abominar aturar suportar aguentar",
-  "achar": "achar pensar acreditar considerar imaginar supor crer julgar",
-  "saber": "saber conhecer entender compreender perceber reparar notar descobrir",
-  "querer": "querer desejar pretender preferir planejar sonhar esperar",
+  "gostar": "gostar adorar amar curtir apreciar admirar torcer apaixonar valorizar idolatrar",
+  "odiar": "odiar detestar abominar aturar suportar aguentar repudiar desprezar tolerar",
+  "achar": "achar pensar acreditar considerar imaginar supor crer julgar suspeitar desconfiar adivinhar prever avaliar",
+  "saber": "saber conhecer entender compreender perceber reparar notar descobrir reconhecer recordar relembrar identificar ignorar confundir",
+  "querer": "querer desejar pretender preferir planejar sonhar esperar topar implorar",
   "precisar": "precisar necessitar dever",
   "poder": "poder conseguir",
-  "sentir": "sentir sofrer doer cansar enjoar emocionar",
-  "dizer": "dizer falar contar explicar responder perguntar comentar avisar informar confessar jurar prometer mentir gritar cochichar sussurrar conversar discutir reclamar xingar fofocar zoar brincar elogiar criticar agradecer desculpar pedir repetir mencionar inventar ofender calar opinar sugerir recomendar aconselhar questionar negar afirmar garantir",
-  "morte": "morrer falecer",
-  "nascer": "nascer parir",
+  "sentir": "sentir sofrer doer cansar enjoar emocionar lamentar surtar enlouquecer desabafar pressentir",
+  "dizer": "dizer falar contar explicar responder perguntar comentar avisar informar confessar jurar prometer mentir gritar cochichar sussurrar conversar discutir reclamar xingar fofocar zoar brincar elogiar criticar agradecer desculpar pedir repetir mencionar inventar ofender calar opinar sugerir recomendar aconselhar questionar negar afirmar garantir admitir revelar propor convencer argumentar declarar esclarecer pronunciar recontar debater acusar denunciar suplicar tagarelar vaiar",
+  "morte": "morrer falecer suicidar enterrar velar",
+  "nascer": "nascer parir engravidar crescer envelhecer adotar",
   "casar": "casar noivar",
-  "separar": "separar divorciar trair",
-  "perder": "perder sumir desaparecer quebrar estragar queimar rasgar derrubar bater capotar amassar furar vazar entupir pifar travar falhar errar",
-  "ganhar": "ganhar vencer receber herdar lucrar",
-  "comprar": "comprar adquirir pagar gastar vender alugar trocar economizar investir emprestar dever",
-  "crime": "roubar assaltar furtar matar sequestrar ameacar agredir golpear espancar esfaquear atirar",
-  "briga": "brigar bater socar chutar empurrar estapear humilhar perseguir assediar provocar ameacar atacar vingar sabotar",
-  "doenca": "adoecer gripar vomitar tossir espirrar desmaiar operar internar machucar engordar emagrecer sangrar",
-  "dormir": "dormir cochilar acordar descansar levantar deitar roncar",
-  "comer": "comer almocar jantar lanchar mastigar cozinhar provar engolir fritar assar pedir",
-  "beber": "beber tomar brindar",
-  "trabalho": "trabalhar produzir entregar terminar concluir acabar comecar iniciar revisar corrigir refazer fazer preparar organizar enviar mandar apresentar desenhar escrever programar digitar atender negociar assinar imprimir planejar resolver cumprir finalizar adiantar atrasar faltar caprichar montar analisar conferir editar publicar delegar supervisionar gerenciar liderar administrar publicar lancar cobrar faturar atrasar cadastrar registrar protocolar",
-  "estudo": "estudar aprender ensinar ler formar passar reprovar decorar lembrar esquecer",
-  "esporte": "correr nadar treinar malhar jogar pedalar lutar competir pescar chutar escalar surfar",
-  "diversao": "dancar cantar tocar assistir ver ouvir escutar viajar passear festejar comemorar beijar abracar namorar flertar transar ficar rir sorrir pular fotografar desenhar pintar sambar rebolar apostar brindar desfilar assobiar batucar filmar gravar postar curtir compartilhar comemorar",
-  "mover": "andar caminhar sair entrar subir descer cair correr fugir sentar parar seguir acompanhar dirigir estacionar mudar passar girar virar pisar escorregar tropecar deslizar rolar embarcar viajar nadar voar pousar atravessar cruzar rodar rebolar ajoelhar",
-  "dar": "dar oferecer entregar doar presentear",
-  "pegar": "pegar buscar trazer levar segurar carregar guardar jogar largar soltar esconder achar encontrar procurar catar puxar empurrar arremessar",
-  "objeto": "abrir fechar ligar desligar apagar acender limpar lavar varrer arrumar consertar arranjar usar mexer apertar colocar botar por tirar instalar regar encher esvaziar cortar colar plantar construir demolir pendurar embrulhar carregar baixar salvar deletar digitalizar copiar reiniciar testar aumentar diminuir subir",
-  "social": "chamar convidar encontrar visitar ajudar apoiar perdoar defender respeitar confiar combinar apresentar esperar incomodar atrapalhar cuidar criar mandar demitir contratar promover aumentar pagar abandonar largar conquistar casar proteger irritar receber acolher visitar juntar unir reunir ligar marcar remarcar cancelar adiar",
-  "sentimento": "chorar gargalhar irritar estressar relaxar acalmar animar desanimar surpreender assustar preocupar decepcionar magoar incomodar envergonhar orgulhar arrepender tentar desistir temer invejar odiar sentir",
-  "natureza": "chover nevar ventar esquentar esfriar gelar amanhecer anoitecer",
-  "corpo": "mijar cagar peidar arrotar cuspir suar feder cheirar tomar depilar barbear pentear vestir trocar tirar respirar tossir alongar meditar cocar tatuar maquiar bocejar piscar lamber morder soprar",
-  "mental": "decidir escolher mudar duvidar comparar calcular somar contar medir pesar olhar observar enxergar ver assistir prestar focar concentrar reparar existir acontecer rolar funcionar custar valer durar depender significar parecer combinar servir merecer faltar sobrar bastar importar adiantar demorar exagerar concordar discordar aceitar recusar negar evitar permitir proibir obrigar tratar considerar"
+  "separar": "separar divorciar trair desmanchar renunciar",
+  "perder": "perder sumir desaparecer quebrar estragar queimar rasgar derrubar bater capotar amassar furar vazar entupir pifar travar falhar errar fracassar piorar explodir estourar destruir desabar arrasar esmagar engasgar arranhar rachar encalhar afundar",
+  "ganhar": "ganhar vencer receber herdar lucrar superar alcancar melhorar",
+  "comprar": "comprar adquirir pagar gastar vender alugar trocar economizar investir emprestar dever poupar pechinchar reservar depositar sacar transferir dividir disputar encomendar parcelar financiar",
+  "crime": "roubar assaltar furtar matar sequestrar ameacar agredir golpear espancar esfaquear atirar chantagear subornar fraudar falsificar envenenar traficar invadir enganar estrangular multar prender sonegar",
+  "briga": "brigar bater socar chutar empurrar estapear humilhar perseguir assediar provocar ameacar atacar vingar sabotar enfrentar encarar apanhar castigar beliscar expulsar pressionar surrar derrotar espetar implicar sacanear",
+  "doenca": "adoecer gripar vomitar tossir espirrar desmaiar operar internar machucar engordar emagrecer sangrar resfriar curar recuperar vacinar ferir medicar infeccionar",
+  "dormir": "dormir cochilar acordar descansar levantar deitar roncar despertar ninar",
+  "comer": "comer almocar jantar lanchar mastigar cozinhar provar engolir fritar assar pedir devorar jejuar temperar saborear",
+  "beber": "beber tomar brindar embriagar embebedar",
+  "trabalho": "trabalhar produzir entregar terminar concluir acabar comecar iniciar revisar corrigir refazer fazer preparar organizar enviar mandar apresentar desenhar escrever programar digitar atender negociar assinar imprimir planejar resolver cumprir finalizar adiantar atrasar faltar caprichar montar analisar conferir editar publicar delegar supervisionar gerenciar liderar administrar publicar lancar cobrar faturar atrasar cadastrar registrar protocolar pesquisar investigar examinar processar controlar chefiar representar praticar realizar participar completar reformar reduzir traduzir adaptar confirmar consultar cometer dedicar utilizar substituir complicar recomecar enrolar pontuar aprovar assumir render sobrecarregar",
+  "estudo": "estudar aprender ensinar ler formar passar reprovar decorar lembrar esquecer educar matricular",
+  "esporte": "correr nadar treinar malhar jogar pedalar lutar competir pescar chutar escalar surfar mergulhar remar boxear cavalgar esquiar boiar",
+  "diversao": "dancar cantar tocar assistir ver ouvir escutar viajar passear festejar comemorar beijar abracar namorar flertar transar ficar rir sorrir pular fotografar desenhar pintar sambar rebolar apostar brindar desfilar assobiar batucar filmar gravar postar curtir compartilhar comemorar imitar votar passarinhar fumar paquerar frequentar celebrar divertir distrair sortear",
+  "mover": "andar caminhar sair entrar subir descer cair correr fugir sentar parar seguir acompanhar dirigir estacionar mudar passar girar virar pisar escorregar tropecar deslizar rolar embarcar viajar nadar voar pousar atravessar cruzar rodar rebolar ajoelhar afastar avancar saltar agachar guiar navegar regressar aproximar recuar escapar buzinar flutuar tombar zanzar",
+  "dar": "dar oferecer entregar doar presentear devolver dispensar distribuir liberar",
+  "pegar": "pegar buscar trazer levar segurar carregar guardar jogar largar soltar esconder achar encontrar procurar catar puxar empurrar arremessar agarrar cacar colher recolher",
+  "objeto": "abrir fechar ligar desligar apagar acender limpar lavar varrer arrumar consertar arranjar usar mexer apertar colocar botar por tirar instalar regar encher esvaziar cortar colar plantar construir demolir pendurar embrulhar carregar baixar salvar deletar digitalizar copiar reiniciar testar aumentar diminuir subir anotar trancar destrancar dobrar secar riscar molhar costurar bordar raspar balancar encostar bloquear congelar aquecer derreter ferver esfregar cavar amarrar desmontar espalhar sujar baguncar chacoalhar embalar enfiar enxugar espremer melar peneirar reciclar remendar tampar tapar turbinar",
+  "social": "chamar convidar encontrar visitar ajudar apoiar perdoar defender respeitar confiar combinar apresentar esperar incomodar atrapalhar cuidar criar mandar demitir contratar promover aumentar pagar abandonar largar conquistar casar proteger irritar receber acolher visitar juntar unir reunir ligar marcar remarcar cancelar adiar acostumar despedir obedecer pertencer telefonar desmarcar conviver socializar livrar sustentar cutucar mimar paparicar perturbar recepcionar rebaixar",
+  "sentimento": "chorar gargalhar irritar estressar relaxar acalmar animar desanimar surpreender assustar preocupar decepcionar magoar incomodar envergonhar orgulhar arrepender tentar desistir temer invejar odiar sentir suspirar hesitar arriscar sobreviver resistir desapontar chatear agradar alegrar disfarcar fingir sossegar tranquilizar frustrar empolgar aprontar pirar",
+  "natureza": "chover nevar ventar esquentar esfriar gelar amanhecer anoitecer trovejar relampejar garoar brilhar alagar",
+  "corpo": "mijar cagar peidar arrotar cuspir suar feder cheirar tomar depilar barbear pentear vestir trocar tirar respirar tossir alongar meditar cocar tatuar maquiar bocejar piscar lamber morder soprar babar escovar bronzear chupar vibrar latir miar rosnar tremer bufar solucar",
+  "mental": "decidir escolher mudar duvidar comparar calcular somar contar medir pesar olhar observar enxergar ver assistir prestar focar concentrar reparar existir acontecer rolar funcionar custar valer durar depender significar parecer combinar servir merecer faltar sobrar bastar importar adiantar demorar exagerar concordar discordar aceitar recusar negar evitar permitir proibir obrigar tratar considerar viver aproveitar indicar reagir reter caber simular transformar lotar zerar vigiar espiar experimentar refletir raciocinar deixar agir mostrar ocupar rejeitar",
+  "morar": "morar habitar residir hospedar",
+  "religiao": "rezar orar benzer abencoar"
  },
  "irregulares": {
   "ser": {
@@ -256,9 +258,76 @@
   },
   "descobrir": {
    "part": "descoberto"
+  },
+  "manter": {
+   "pres": "mantenho manténs mantém mantemos mantêm",
+   "pret": "mantive mantiveste manteve mantivemos mantiveram",
+   "subj": "mantenha mantenhas mantenha mantenhamos mantenham",
+   "impf": "mantinha mantinhas mantinha mantínhamos mantinham",
+   "imp": "mantive"
+  },
+  "conter": {
+   "pres": "contenho conténs contém contemos contêm",
+   "pret": "contive contiveste conteve contivemos contiveram",
+   "subj": "contenha contenhas contenha contenhamos contenham",
+   "impf": "continha continhas continha contínhamos continham",
+   "imp": "contive"
+  },
+  "prever": {
+   "pres": "prevejo prevês prevê prevemos preveem",
+   "pret": "previ previste previu previmos previram",
+   "subj": "preveja prevejas preveja prevejamos prevejam",
+   "impf": "previa previas previa prevíamos previam",
+   "imp": "previ",
+   "part": "previsto"
+  },
+  "propor": {
+   "pres": "proponho propões propõe propomos propõem",
+   "pret": "propus propuseste propôs propusemos propuseram",
+   "subj": "proponha proponhas proponha proponhamos proponham",
+   "impf": "propunha propunhas propunha propúnhamos propunham",
+   "fut": "propor",
+   "imp": "propuse",
+   "ger": "propondo",
+   "part": "proposto"
+  },
+  "caber": {
+   "pres": "caibo cabes cabe cabemos cabem",
+   "pret": "coube coubeste coube coubemos couberam",
+   "subj": "caiba caibas caiba caibamos caibam",
+   "imp": "coube"
+  },
+  "destruir": {
+   "pres": "destruo destróis destrói destruímos destroem",
+   "pret": "destruí destruíste destruiu destruímos destruíram",
+   "part": "destruído"
+  },
+  "substituir": {
+   "pres": "substituo substituis substitui substituímos substituem",
+   "pret": "substituí substituíste substituiu substituímos substituíram",
+   "part": "substituído"
+  },
+  "distribuir": {
+   "pres": "distribuo distribuis distribui distribuímos distribuem",
+   "pret": "distribuí distribuíste distribuiu distribuímos distribuíram",
+   "part": "distribuído"
+  },
+  "possuir": {
+   "pres": "possuo possuis possui possuímos possuem",
+   "pret": "possuí possuíste possuiu possuímos possuíram",
+   "part": "possuído"
+  },
+  "produzir": {
+   "pres": "produzo produzes produz produzimos produzem"
+  },
+  "traduzir": {
+   "pres": "traduzo traduzes traduz traduzimos traduzem"
+  },
+  "reduzir": {
+   "pres": "reduzo reduzes reduz reduzimos reduzem"
   }
  },
- "e_i": "sentir mentir seguir servir vestir repetir divertir ferir sugerir preferir conseguir",
+ "e_i": "conseguir divertir ferir mentir preferir refletir repetir seguir sentir servir sugerir transferir vestir pressentir",
  "o_u": "dormir engolir tossir descobrir",
  "u_o": "subir sumir fugir cuspir sacudir",
  "acentos": {
@@ -270,6 +339,15 @@
   "por": "pôr",
   "cocar": "coçar",
   "lancar": "lançar",
-  "tropecar": "tropeçar"
+  "tropecar": "tropeçar",
+  "alcancar": "alcançar",
+  "recomecar": "recomeçar",
+  "avancar": "avançar",
+  "cacar": "caçar",
+  "balancar": "balançar",
+  "disfarcar": "disfarçar",
+  "abencoar": "abençoar",
+  "baguncar": "bagunçar",
+  "solucar": "soluçar"
  }
 }

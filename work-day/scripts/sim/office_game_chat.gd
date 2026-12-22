@@ -123,9 +123,15 @@ func respond(typed: String) -> Dictionary:
 	var line := str(turn.get("fala", ""))
 	if line == "":
 		return _result("nao_entendi", "Não entendi.", false)
+	_next = turn.get("sug", []).duplicate()
+	var out: Dictionary
 	if turn.get("intencao", "") == "nada":
-		return _result("nao_entendi", line, bool(turn.get("fim", false)))
-	return _remember(str(turn["intencao"]), line, target.gone() or bool(turn.get("fim", false)), str(turn.get("feedback", "")))
+		out = _result("nao_entendi", line, bool(turn.get("fim", false)))
+		out.choices = _next.duplicate()
+	else:
+		out = _remember(str(turn["intencao"]), line, target.gone() or bool(turn.get("fim", false)), str(turn.get("feedback", "")))
+	out.merge({"emo": str(turn.get("emo", "")), "gesture": str(turn.get("gesto", "")), "act": str(turn.get("ato", "")), "scene": str(turn.get("cena", ""))}, true)
+	return out
 
 
 func suggestions() -> Array:
@@ -179,7 +185,9 @@ func personal_suggestions(base: Array) -> Array:
 func opening() -> String:
 	## A fala de quem veio até você puxar assunto, se ainda estiver esperando resposta.
 	var ab: Dictionary = _pc.sim.ai.pending_approach(_target)
-	return str(ab.get("texto", "")) if ab.get("dito", false) else ""
+	if ab.get("dito", false):
+		return str(ab.get("texto", ""))
+	return _pc.sim.ai.greet(_target)
 
 
 func _cancel() -> void:

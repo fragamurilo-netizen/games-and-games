@@ -361,6 +361,10 @@ func mark(what: String, at: Vector3) -> void:
 	marks.append({"id": _serial, "what": what, "at": at, "yaw": _rng.randf() * TAU})
 
 
+func clean(id: int) -> void:
+	marks = marks.filter(func(m: Dictionary) -> bool: return m.id != id)
+
+
 static func _pop(kind: String) -> String:
 	return {"papel": "POC!", "creme": "SPLAFT!", "cafe": "SPLASH!", "metal": "CLANG!", "baque": "TUM!"}.get(kind, "")
 

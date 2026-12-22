@@ -61,13 +61,9 @@ func set_topic(e: Employee, tema: String) -> void:
 	c["turnos"] = 0
 
 
-func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}, parsed: Dictionary = {}) -> Dictionary:
-	var conv := conversation(e)
-	var tema: String = str(extra.get("tema", conv["tema"]))
-	var staff: Array = sim.staff if sim != null else extra.get("pessoas", [])
-	var p := parsed if not parsed.is_empty() else IntentParser.parse(typed, staff, tema, e.id)
+## A intenção com o tom na conta: palavrão pesado sem outra intenção forte é xingamento.
+static func intent_of(p: Dictionary, papel := "chefe") -> String:
 	var intent: String = p["intencao"]
-	# tom muda a leitura: palavrão pesado sem outra intenção forte é xingamento
 	if float(p["grosseria"]) >= 1.5 and not intent in ["xingar", "humilhar", "cobrar", "mandar_trabalhar", "ameacar", "demitir", "pedir_desculpa", "piada"]:
 		if p["ranking"].is_empty() or float(p["ranking"][0][0]) < float(p["grosseria"]) * 1.2:
 			intent = "xingar"
@@ -75,6 +71,20 @@ func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}, 
 		intent = "explicito"
 	if float(p["preconceito"]) >= 1.0 and intent in ["xingar", "humilhar", "nada"]:
 		intent = "preconceito"
+	return intent
+
+
+## O que a memória da conversa, a rotina e o enredo já sabem responder. {} se nada serve.
+func known(e: Employee, p: Dictionary) -> Dictionary:
+	return Continuity.resolve(sim, e, p, NpcMind.posture(e, sim.day), str(conversation(e).tema), intent_of(p))
+
+
+func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}, parsed: Dictionary = {}, found: Variant = null) -> Dictionary:
+	var conv := conversation(e)
+	var tema: String = str(extra.get("tema", conv["tema"]))
+	var staff: Array = sim.staff if sim != null else extra.get("pessoas", [])
+	var p := parsed if not parsed.is_empty() else IntentParser.parse(typed, staff, tema, e.id)
+	var intent := intent_of(p, papel)
 	if intent == conv.get("ultima_intencao", "") and not intent in ["aceitar", "recusar", "nada"]:
 		conv["repetiu"] = int(conv.get("repetiu", 0)) + 1
 	else:
@@ -84,7 +94,7 @@ func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}, 
 	var vars := _vars(e, p, post, conv, papel, extra)
 	var act := {}
 	if sim != null and papel == "chefe" and extra.is_empty():
-		act = Continuity.resolve(sim, e, p, post, tema, intent)
+		act = Continuity.resolve(sim, e, p, post, tema, intent) if found == null else found
 		if not act.is_empty():
 			if act.id != "clarify":
 				intent = "dialogo_" + str(act.id)
