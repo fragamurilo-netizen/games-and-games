@@ -1851,7 +1851,7 @@ func _follow_pair(delta: float, cut: bool, yaw: float, aspect: float) -> void:
 		crown = maxf(crown, float(f.frame_head.y) + 0.64*h)
 		floor_y = minf(floor_y, minf(f.nl_foot.y, f.fl_foot.y))
 	aim.y = (crown + floor_y) * 0.5
-	if brain._score_visible():
+	if brain._score_visible() and not brain.theater:
 		aim.y -= (crown - floor_y) * 0.028
 	if not still:
 		aim.x += brain._pan_lead * 0.69
@@ -2068,7 +2068,7 @@ func _direct(delta: float) -> void:
 		dist = framed_height / (2.0*tv)
 	elif _scene == "round":
 		dist *= 1.0 + 0.11 * (1.0-smoothstep(0.2,1.58,_shot_age))
-	elif brain._score_visible():
+	elif brain._score_visible() and not brain.theater:
 		# A dupla fica acima do relógio, mesmo no chão.
 		c.y -= minf(0.54,box.size.y * 0.041)
 		dist *= 1.025
