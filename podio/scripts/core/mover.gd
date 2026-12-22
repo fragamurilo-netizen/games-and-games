@@ -3,11 +3,11 @@ extends RefCounted
 ## Um jogador em quadra ou campo: corre para um lugar, olha para um ponto, salta e faz ações.
 ## Ações são quadros-chave de marionete (com a mão indo ao ponto de contato) ou movimentos capturados.
 
-const FT := {"fl": Vector3(0.24, 0.085, 0.06), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.25, 0, 1), "frf": Vector3(-0.25, 0, 1)}
+const FT := {"fl": Vector3(0.26, 0.085, 0.06), "fr": Vector3(-0.26, 0.085, 0.0), "flp": Vector3(0.35, 0.1, 1), "frp": Vector3(-0.35, 0.1, 1), "flf": Vector3(0.25, 0, 1), "frf": Vector3(-0.25, 0, 1)}
 ## Posturas paradas.
 const STANCE := {
 	"base": {"hip": Vector3(0, 0.84, -0.02), "spine": Vector3(20, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.26, 0.98, 0.34), "hr": Vector3(-0.26, 0.98, 0.34)},
-	"baixa": {"hip": Vector3(0, 0.70, -0.10), "spine": Vector3(36, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.22, 0.70, 0.42), "hr": Vector3(-0.22, 0.70, 0.42)},
+	"baixa": {"hip": Vector3(0, 0.74, -0.14), "spine": Vector3(38, 0, 0), "head": Vector3(-26, 0, 0), "hl": Vector3(0.22, 0.74, 0.42), "hr": Vector3(-0.22, 0.74, 0.42)},
 	"rede": {"hip": Vector3(0, 0.86, 0), "spine": Vector3(8, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.24, 1.50, 0.28), "hr": Vector3(-0.24, 1.50, 0.28)},
 	"marca": {"hip": Vector3(0, 0.78, -0.05), "spine": Vector3(22, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.58, 1.05, 0.28), "hr": Vector3(-0.58, 1.05, 0.28)},
 	"goleiro": {"hip": Vector3(0, 0.78, -0.04), "spine": Vector3(24, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.40, 0.95, 0.34), "hr": Vector3(-0.40, 0.95, 0.34)},

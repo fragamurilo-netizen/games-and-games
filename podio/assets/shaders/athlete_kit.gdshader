@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_disabled;
 #include "athlete.gdshaderinc"
 #include "athlete_light.gdshaderinc"
+uniform sampler2D dobras : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D malha : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float seed = 0.0;
 // Casca do uniforme: UV2.x = 0 peça de cima, 1 peça de baixo; UV2.y = folga (dobras aparecem mais)
 
 void fragment() {
@@ -29,28 +32,29 @@ void fragment() {
 		float knot = step(abs(c0.x), 0.16) * step(0.0, c0.y);
 		c = mix(c, belt_col, step(b, 0.034 + 0.02 * knot) * step(c0.z, 0.5));
 	}
-	// dobras do tecido
-	vec2 fp = bottom ? vec2(c0.x * 5.0, c1.y * 9.0) : vec2(c0.x * 4.0 + c1.x * 3.0, c1.z * 8.0 + c1.x * 9.0);
-	float f = noise2(fp + vec2(3.0)) + 0.5 * noise2(fp * 2.3);
-	float amt = mix(0.06, 0.34, UV2.y);
-	c *= 1.0 - amt * 0.5 + amt * f * 0.6;
+	// dobras do tecido: largas na peça solta, só junto das articulações na peça justa
+	float loose = UV2.y;
+	vec2 m = vec2(c0.x * 0.19 + c0.y * 0.35, bottom ? c1.y * limbs_m : (c0.z > 0.5 ? c1.x * arm_m + 0.4 : c1.z * torso_m));
+	vec2 fu = m * mix(vec2(1.5, 1.1), vec2(1.15, 0.95), loose) + vec2(seed, seed * 0.7 + (bottom ? 0.37 : 0.0));
+	float joint = bottom ? exp(-pow((c1.y - 0.03) * 8.0, 2.0)) : max(exp(-pow((c1.z - 0.26) * 5.0, 2.0)), c0.z > 0.5 ? exp(-pow((c1.x - 0.5) * 6.0, 2.0)) : 0.0);
+	float amt = mix(0.10 + 0.50 * joint, 1.0, loose);
+	vec2 fv = loose > 0.05 ? fu : fu.yx * vec2(2.0, 1.2);
+	vec4 fo = texture(dobras, fv);
+	vec2 wu = vec2(c0.x * 0.19 + c0.y * 0.2, bottom ? c1.y * limbs_m : c1.z * torso_m + c1.x * arm_m) * 7.0;
+	vec4 we = texture(malha, wu);
+	c *= mix(1.0, 0.70 + 0.55 * fo.a, amt * 0.75);
+	c *= mix(1.0, 0.86 + 0.22 * we.a, 1.0 - 0.6 * cloth_gloss);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
-		c *= 0.45;
+		c *= 0.4;
 	}
-	vec3 dx = dFdx(VERTEX);
-	vec3 dy = dFdy(VERTEX);
-	float hx = dFdx(f);
-	float hy = dFdy(f);
-	vec3 r1 = cross(dy, NORMAL);
-	vec3 r2 = cross(NORMAL, dx);
-	float det = dot(dx, r1);
-	vec3 nb = abs(det) * NORMAL - sign(det) * (hx * r1 + hy * r2) * mix(0.0015, 0.012, UV2.y);
-	if (dot(nb, nb) > 1e-20) {
-		NORMAL = normalize(nb);
-	}
+	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 0.85 * amt);
+	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.22);
 	ALBEDO = c;
-	ROUGHNESS = mix(0.95, 0.35, cloth_gloss);
+	ROUGHNESS = mix(0.92, 0.42, cloth_gloss);
 	SPECULAR = 0.35;
-	BACKLIGHT = vec3(0.0);
+	RIM = 0.25 * (1.0 - cloth_gloss);
+	RIM_TINT = 0.7;
+	AO = mix(1.0, 0.5 + 0.7 * fo.a, amt);
+	AO_LIGHT_AFFECT = 0.3;
 }

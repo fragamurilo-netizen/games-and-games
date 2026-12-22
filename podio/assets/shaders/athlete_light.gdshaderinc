@@ -1,17 +1,14 @@
-void light() {
-	float ndl = dot(NORMAL, LIGHT);
-	float att = ATTENUATION;
-	float r = ramp(ndl);
-	vec3 base = LIGHT_COLOR * att * r / PI;
-	// na virada da luz a pele puxa para o vermelho
-	float term = smoothstep(-0.25, 0.1, ndl) * (1.0 - smoothstep(0.1, 0.5, ndl));
-	base *= mix(vec3(1.0), vec3(1.16, 0.93, 0.86), term * BACKLIGHT.r);
-	DIFFUSE_LIGHT += base * PI * 0.32;
-	vec3 h = normalize(LIGHT + VIEW);
-	float ndh = max(dot(NORMAL, h), 0.0);
-	float gloss = exp2(9.0 * (1.0 - ROUGHNESS) + 1.0);
-	float sp = pow(ndh, gloss) * (gloss + 8.0) / 60.0;
-	SPECULAR_LIGHT += LIGHT_COLOR * att * sp * SPECULAR_AMOUNT * step(0.0, ndl) * 0.22;
-	float rim = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 4.0);
-	SPECULAR_LIGHT += LIGHT_COLOR * att * rim * smoothstep(-0.4, 0.6, ndl) * 0.06;
+// Relevo a partir de textura (RGB normal, A altura), sem precisar de tangentes na malha.
+vec3 relief(vec3 n, vec3 vtx, vec2 uv, vec3 tx, float k) {
+	vec3 dp1 = dFdx(vtx);
+	vec3 dp2 = dFdy(vtx);
+	vec2 du1 = dFdx(uv);
+	vec2 du2 = dFdy(uv);
+	vec3 p2 = cross(dp2, n);
+	vec3 p1 = cross(n, dp1);
+	vec3 T = p2 * du1.x + p1 * du2.x;
+	vec3 B = p2 * du1.y + p1 * du2.y;
+	float m = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
+	vec2 q = (tx.xy * 2.0 - 1.0) * k;
+	return normalize(n + (T * q.x + B * q.y) * m);
 }

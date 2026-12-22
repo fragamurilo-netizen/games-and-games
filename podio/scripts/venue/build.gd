@@ -10,10 +10,22 @@ var xf := Transform3D.IDENTITY
 var _n := 0
 
 static var _mat: ShaderMaterial
+static var _tex: Dictionary = {}
 
 
 func _init() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+
+## Textura de relevo com níveis para longe (assets/texturas, feitas por tools/content/gerar_texturas.py).
+static func relief(n: String) -> Texture2D:
+	if not _tex.has(n):
+		var img := (load("res://assets/texturas/%s.png" % n) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.generate_mipmaps()
+		_tex[n] = ImageTexture.create_from_image(img)
+	return _tex[n]
 
 
 static func material(tint := Color.WHITE) -> ShaderMaterial:

@@ -8,7 +8,7 @@ const CORAL := Color("#FF5A4E")
 const GOLD := Color("#FFC83D")
 const TEAL := Color("#17C3B2")
 const VIOLET := Color("#6C3BD1")
-const CROWD_PAL := ["#e8e8ec", "#d03a3a", "#2c5fc4", "#f0c030", "#2e9e5a", "#1d2540", "#e87a30", "#8a4fc0", "#5ab4d8", "#c8c4b8", "#d86a90", "#3a4a5a"]
+const CROWD_PAL := ["#e6e4de", "#a83232", "#34508a", "#d8a83a", "#3f7a52", "#20242f", "#c46a3a", "#6a5a86", "#8fb0c4", "#b8b09c", "#b4788a", "#4a5560"]
 
 static var _floor_shader: Shader
 static var _persons: Array = []
@@ -27,24 +27,29 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	we.environment = e
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.tonemap_exposure = 0.92
-	e.tonemap_white = 3.0
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_exposure = 0.86
+	e.tonemap_white = 6.0
 	e.ssao_enabled = quality >= 1
-	e.ssao_radius = 0.8
-	e.ssao_intensity = 1.6
+	e.ssao_radius = 0.7
+	e.ssao_intensity = 2.2
+	e.ssao_light_affect = 0.15
+	e.ssil_enabled = quality >= 2
+	e.ssil_radius = 3.0
+	e.ssil_intensity = 0.7
 	e.glow_enabled = quality >= 1
 	e.glow_intensity = 0.35
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.12
-	e.adjustment_contrast = 1.06
+	e.adjustment_saturation = 1.04
+	e.adjustment_contrast = 1.03
 	var sun := DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.shadow_blur = 1.2
+	sun.shadow_blur = 1.6
+	RenderingServer.global_shader_parameter_set("crowd_light", 0.42 if kind == "interno" else 1.0)
 	var P := {
 		"dia": [52.0, 1.5, Color(1, 0.965, 0.89), 0.95, {}],
 		"manha": [28.0, 1.4, Color(1, 0.9, 0.76), 0.9, {"top_col": Color("#4d8fd6"), "mid_col": Color("#a9cfee"), "hor_col": Color("#ffe9cf")}],
@@ -54,15 +59,26 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	if kind == "interno" or kind == "estudio":
 		e.background_mode = Environment.BG_COLOR
 		e.background_color = Color(0.52, 0.66, 0.82) if kind == "estudio" else Color(0.02, 0.025, 0.05)
-		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		e.ambient_light_color = Color(0.7, 0.78, 0.95)
-		e.ambient_light_energy = 0.55 if kind == "estudio" else 0.5
+		var sk := Sky.new()
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://assets/shaders/arena_sky.gdshader")
+		sk.sky_material = sm
+		sk.radiance_size = Sky.RADIANCE_SIZE_256
+		sk.process_mode = Sky.PROCESS_MODE_QUALITY
+		e.sky = sk
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		e.ambient_light_energy = 0.75
+		e.ssr_enabled = quality >= 2 and kind == "interno"
+		e.ssr_max_steps = 48
+		e.ssr_fade_in = 0.1
+		sun.shadow_blur = 3.5
 		sun.rotation_degrees = Vector3(-62, sun_yaw, 0)
-		sun.light_energy = 1.35
+		sun.light_energy = 1.7
 		sun.light_color = Color(1, 0.97, 0.92)
 		var fill := DirectionalLight3D.new()
 		fill.rotation_degrees = Vector3(-35, sun_yaw + 160.0, 0)
-		fill.light_energy = 0.4
+		fill.light_energy = 0.55
 		fill.light_color = Color(0.75, 0.85, 1.0)
 		parent.add_child(fill)
 	else:
@@ -105,6 +121,13 @@ const FLOORS := {
 }
 
 
+## Relevo de cada piso: textura, metros por repetição, força, escurecimento.
+const RELIEF := {
+	1: ["borracha", 0.32, 0.55, 0.35], 2: ["grama", 0.62, 0.95, 0.75], 4: ["areia", 1.9, 0.75, 0.35], 5: ["concreto", 1.4, 0.5, 0.25],
+	6: ["areia", 2.6, 0.7, 0.4], 7: ["malha", 0.5, 0.3, 0.2], 8: ["malha", 0.35, 0.14, 0.12], 9: ["grama", 1.1, 1.0, 0.8],
+}
+
+
 static func floor_mat(kind: String, over: Dictionary = {}) -> ShaderMaterial:
 	if _floor_shader == null:
 		_floor_shader = load("res://assets/shaders/floor.gdshader")
@@ -114,6 +137,12 @@ static func floor_mat(kind: String, over: Dictionary = {}) -> ShaderMaterial:
 	m.set_shader_parameter("kind", d[0])
 	m.set_shader_parameter("col", Color.html(d[1]))
 	m.set_shader_parameter("col2", Color.html(d[2]))
+	if RELIEF.has(d[0]):
+		var rl: Array = RELIEF[d[0]]
+		m.set_shader_parameter("relevo", Build.relief(rl[0]))
+		m.set_shader_parameter("rel_m", rl[1])
+		m.set_shader_parameter("rel_k", rl[2])
+		m.set_shader_parameter("rel_a", rl[3])
 	for k: String in over:
 		m.set_shader_parameter(k, over[k])
 	return m

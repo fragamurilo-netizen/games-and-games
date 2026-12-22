@@ -1,9 +1,14 @@
-// Luz estilizada dos cenários e objetos (a mesma família da luz dos atletas).
-float ramp(float x) { return mix(smoothstep(-0.12, 0.8, x), smoothstep(0.02, 0.2, x), 0.4); }
-void light() {
-	float ndl = dot(NORMAL, LIGHT);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * ramp(ndl) * 0.32;
-	float gloss = exp2(9.0 * (1.0 - ROUGHNESS) + 1.0);
-	float sp = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), gloss) * (gloss + 8.0) / 60.0;
-	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * sp * SPECULAR_AMOUNT * step(0.0, ndl) * 0.25;
+// Relevo a partir de textura (RGB normal, A altura), sem precisar de tangentes na malha.
+vec3 relief(vec3 n, vec3 vtx, vec2 uv, vec3 tx, float k) {
+	vec3 dp1 = dFdx(vtx);
+	vec3 dp2 = dFdy(vtx);
+	vec2 du1 = dFdx(uv);
+	vec2 du2 = dFdy(uv);
+	vec3 p2 = cross(dp2, n);
+	vec3 p1 = cross(n, dp1);
+	vec3 T = p2 * du1.x + p1 * du2.x;
+	vec3 B = p2 * du1.y + p1 * du2.y;
+	float m = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
+	vec2 q = (tx.xy * 2.0 - 1.0) * k;
+	return normalize(n + (T * q.x + B * q.y) * m);
 }

@@ -1,4 +1,4 @@
-// Atletas: corpo e uniforme pintados por pixel a partir da posição de repouso, com luz estilizada.
+// Atletas: corpo e uniforme pintados por pixel a partir da posição de repouso, com relevo de músculo e tecido.
 // CUSTOM0 = (x em larguras de ombro, z em metros, "é braço" 0..1, máscara da cabeça)
 // CUSTOM1 = (ao longo do braço 0 ombro..1 punho, ao longo da perna 0 quadril..1 tornozelo,
 //            altura no tronco 0 virilha..1 base do pescoço, mão/pé: >0.5 mão, <-0.5 pé)
@@ -56,6 +56,7 @@ uniform float bib = 0.0;         // papel de número (atletismo, triatlo)
 varying vec4 c0;
 varying vec4 c1;
 varying vec2 suv;
+varying float cav;               // curvatura da pele: + sulco, - saliência
 
 float glyph(int g, vec2 p) {
 	// p em 0..1 dentro da letra
@@ -235,12 +236,5 @@ void vertex() {
 	c0 = CUSTOM0;
 	c1 = CUSTOM1;
 	suv = UV;
-}
-
-// Luz estilizada: transição macia com um degrau leve, sombra colorida e contraluz.
-varying flat float dummy;
-float ramp(float x) {
-	float soft = smoothstep(-0.18, 0.75, x);
-	float step_ = smoothstep(0.02, 0.22, x);
-	return mix(soft, step_, 0.42);
+	cav = UV2.x;
 }

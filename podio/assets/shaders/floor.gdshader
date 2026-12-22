@@ -7,6 +7,10 @@ uniform vec3 col : source_color = vec3(0.5);
 uniform vec3 col2 : source_color = vec3(0.4);
 uniform float scale = 1.0;
 uniform vec2 dir = vec2(1.0, 0.0);
+uniform sampler2D relevo : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float rel_m = 1.0;       // metros por repetição
+uniform float rel_k = 0.0;       // força
+uniform float rel_a = 0.0;       // quanto a altura escurece
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030) * 1.7); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
@@ -26,7 +30,10 @@ void fragment() {
 	float sp = 0.25;
 	if (kind == 1) {
 		c = mix(col, col2, 0.25 * fb(p * 0.35));
-		c *= 1.0 + (n(p * 110.0) - 0.5) * 0.35 * near;
+		float gr = n(p * 110.0) * 0.6 + n(p * 230.0) * 0.4;
+		c *= 1.0 + (gr - 0.5) * 0.45 * near;
+		c *= 0.94 + 0.12 * fb(p * vec2(0.9, 0.25));
+		r = 0.82;
 	} else if (kind == 2) {
 		float s = dot(p, dir) / (5.25 * scale);
 		float w = fwidth(s);
@@ -34,7 +41,10 @@ void fragment() {
 		c = mix(col, col2, st);
 		c *= 0.93 + 0.14 * fb(p * 0.6);
 		float bl = n(p * vec2(140.0, 60.0)) * 0.6 + n(p * vec2(60.0, 150.0)) * 0.4;
-		c *= 1.0 + (bl - 0.5) * 0.7 * near + (n(p * 14.0) - 0.5) * 0.22 * mid;
+		c *= 1.0 + (bl - 0.5) * 0.95 * near + (n(p * 14.0) - 0.5) * 0.24 * mid;
+		c = mix(c, c * vec3(1.18, 1.08, 0.7), 0.35 * smoothstep(0.55, 0.8, fb(p * 0.9 + 4.0)) * mid);
+		r = 0.86;
+		sp = 0.18;
 	} else if (kind == 3) {
 		vec2 q = vec2(dot(p, dir), dot(p, vec2(-dir.y, dir.x)));
 		float row = floor(q.y / 0.075);
@@ -44,14 +54,14 @@ void fragment() {
 		c = mix(col, col2, tone * 0.45 * mid);
 		c *= 1.0 + (n(vec2(q.x * 6.0, q.y * 140.0) + tone * 30.0) - 0.5) * 0.16 * near;
 		float seam = min(abs(fract(q.y / 0.075) - 0.5) * -1.0 + 0.5, 1.0);
-		c *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.05, seam)) * near;
-		r = 0.32;
+		c *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.05, seam)) * near;
+		r = 0.20 + 0.10 * fb(p * 1.1) + 0.05 * tone;
 		sp = 0.5;
 	} else if (kind == 4) {
 		c = mix(col, col2, fb(p * 1.3) * 0.6);
 		c *= 1.0 + (h(floor(p * 260.0)) - 0.5) * 0.25 * near;
 		float rp = n(p * 5.0) - n(p * 5.0 + vec2(0.12, 0.1));
-		c *= 1.0 + rp * 1.4 * mid;
+				c *= 1.0 + rp * 0.5 * mid;
 		r = 1.0;
 	} else if (kind == 5) {
 		c = mix(col, col2, fb(p * 0.8) * 0.6);
@@ -59,12 +69,12 @@ void fragment() {
 		float w2 = fwidth(p.x / (3.0 * scale)) + 0.002;
 		float jn = max(smoothstep(0.5 - w2 * 2.0, 0.5, g.x), smoothstep(0.5 - w2 * 2.0, 0.5, g.y));
 		c *= 1.0 - 0.22 * jn;
-		c *= 1.0 + (n(p * 40.0) - 0.5) * 0.12 * near;
-		r = 0.8;
+		c *= 1.0 + (n(p * 40.0) - 0.5) * 0.18 * near;
+		c *= 0.88 + 0.22 * fb(p * 0.23 + 8.0);
+		r = 0.78;
 	} else if (kind == 6) {
 		c = mix(col, col2, fb(p * 0.7));
 		c *= 1.0 + (n(p * 30.0) - 0.5) * 0.35 * mid;
-		c *= 1.0 + (n(p * 4.0) - n(p * 4.0 + 0.15)) * 0.9 * mid;
 		r = 1.0;
 	} else if (kind == 7) {
 		vec2 g = p / (1.0 * scale);
@@ -76,11 +86,25 @@ void fragment() {
 		r = 0.85;
 	} else if (kind == 8) {
 		c = mix(col, col2, fb(p * 0.9) * 0.35);
-		r = 0.7;
+		c *= 0.95 + 0.07 * n(p * 220.0) * near;
+		c *= 0.93 + 0.10 * fb(p * vec2(2.2, 0.7) + 2.0);
+		r = 0.44 + 0.16 * fb(p * 0.8);
+		sp = 0.4;
 	} else if (kind == 9) {
 		c = mix(col, col2, fb(p * 0.12));
 		c *= 0.85 + 0.3 * fb(p * 1.7);
-		c *= 1.0 + (n(p * vec2(70.0, 70.0)) - 0.5) * 0.4 * near;
+		c *= 1.0 + (n(p * vec2(70.0, 70.0)) - 0.5) * 0.6 * near;
+	}
+	if (rel_k > 0.0) {
+		vec2 u1 = p / rel_m;
+		vec2 u2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (rel_m * 1.73) + 0.37;
+		vec4 t1 = texture(relevo, u1);
+		vec4 t2 = texture(relevo, u2);
+		float bl2 = smoothstep(0.35, 0.65, n(p / rel_m * 0.7 + 5.0));
+		vec4 t = mix(t1, t2, bl2);
+		c *= mix(1.0, 0.55 + 0.9 * t.a, rel_a);
+		vec2 q = (t.xy * 2.0 - 1.0) * rel_k;
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(q.x, 0.0, -q.y, 0.0)).xyz);
 	}
 	ALBEDO = c;
 	ROUGHNESS = r;

@@ -4,6 +4,7 @@ render_mode cull_disabled;
 // Poses: 0 sentado, 1 inclinado, 2 palma fechada, 3 palma aberta, 4 braços para cima, 5 punhos, 6 de pé, 7 de pé aplaudindo.
 // INSTANCE_CUSTOM = (fase, energia, tom de pele, cabelo e roupa). COLOR = (parte / 10, luz, altura, lado)
 global uniform float crowd_hype;
+global uniform float crowd_light;
 uniform sampler2D poses : filter_nearest, repeat_disable;
 uniform vec3 pal[12] : source_color;
 varying flat vec4 cu;
@@ -75,9 +76,9 @@ void fragment() {
 		c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.82) * 0.85;
 	}
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
-	ALBEDO = c;
+	ALBEDO = c * crowd_light;
 	ROUGHNESS = part < 0.5 ? 0.55 : 0.9;
-	SPECULAR = 0.3;
+	SPECULAR = 0.3 * crowd_light;
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.55;
 }

@@ -73,8 +73,57 @@ static func warm_up() -> void:
 				we[r * 4 + k] = MhBase._weights[v[r] * 4 + k]
 		pd["bones"] = bo
 		pd["weights"] = we
+	# arestas da pele, para medir sulcos e volumes
+	var seen := {}
+	var ea := PackedInt32Array()
+	var eb := PackedInt32Array()
+	var cnt := PackedInt32Array()
+	cnt.resize(n)
+	var sp: Dictionary = MhBase._parts["pele"]
+	var sv: PackedInt32Array = sp["v"]
+	var st: PackedInt32Array = sp["tri"]
+	for t in range(0, st.size(), 3):
+		for k in 3:
+			var a := sv[st[t + k]]
+			var b := sv[st[t + (k + 1) % 3]]
+			var key := mini(a, b) * n + maxi(a, b)
+			if not seen.has(key):
+				seen[key] = true
+				ea.append(a)
+				eb.append(b)
+				cnt[a] += 1
+				cnt[b] += 1
+	_topo["ea"] = ea
+	_topo["eb"] = eb
+	_topo["cnt"] = cnt
 	skin_detail()
 	glyphs()
+
+
+## Curvatura por vértice, suavizada: + sulco, - saliência.
+static func _cavity(P: PackedVector3Array, N: PackedVector3Array) -> PackedFloat32Array:
+	var ea: PackedInt32Array = _topo["ea"]
+	var eb: PackedInt32Array = _topo["eb"]
+	var cnt: PackedInt32Array = _topo["cnt"]
+	var c := PackedFloat32Array()
+	c.resize(P.size())
+	for e in ea.size():
+		var a := ea[e]
+		var b := eb[e]
+		var d := P[b] - P[a]
+		var l := maxf(d.length(), 1e-5)
+		c[a] += d.dot(N[a]) / l
+		c[b] -= d.dot(N[b]) / l
+	for i in c.size():
+		c[i] /= maxf(cnt[i], 1.0)
+	for pass_ in 2:
+		var s := c.duplicate()
+		for e in ea.size():
+			s[ea[e]] += c[eb[e]]
+			s[eb[e]] += c[ea[e]]
+		for i in c.size():
+			c[i] = s[i] / (cnt[i] + 1.0)
+	return c
 
 
 static func skin_detail() -> Texture2DArray:
@@ -283,10 +332,14 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 	var hc: Vector3 = L["head"]
 	var mo: Vector3 = L["mouth"]
 	var u := float(L["H"]) / 1.75
+	var cav := _cavity(P, N)
+	var u2 := PackedVector2Array()
+	u2.resize(n)
 	for r in n:
 		var i := v[r]
 		var p := P[i]
 		pos[r] = p
+		u2[r] = Vector2(clampf((cav[i] + 0.035) * 9.0, -1.0, 1.0), 0)
 		nrm[r] = N[i]
 		_customs(i, p, L, c0, c1, r)
 		var sc := 0.0
@@ -308,6 +361,7 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 		col[r] = Color(smoothstep(0.15, 0.7, mlip[r]), smoothstep(0.2, 0.7, mnail[r]), sc, be)
 	var a := _arrays(pos, nrm, pd["uv"], pd["idx"], pd["bones"], pd["weights"])
 	a[Mesh.ARRAY_COLOR] = col
+	a[Mesh.ARRAY_TEX_UV2] = u2
 	a[Mesh.ARRAY_CUSTOM0] = c0
 	a[Mesh.ARRAY_CUSTOM1] = c1
 	return {"arrays": a, "lods": _lod("pele", a), "mat": "skin", "fmt": FMT}
@@ -605,6 +659,10 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		m.set_shader_parameter("torso_m", L["torso"])
 		m.set_shader_parameter("arm_m", L["arm"])
 		m.set_shader_parameter("glyphs", glyphs())
+	kit.set_shader_parameter("dobras", Build.relief("dobras"))
+	kit.set_shader_parameter("malha", Build.relief("malha"))
+	kit.set_shader_parameter("seed", fmod(float(spec.get("altura", 1.75)) * 37.7, 1.0))
+	skin.set_shader_parameter("poros", Build.relief("poros"))
 	var sc := _c(spec.get("pele", "#c98f64"))
 	skin.set_shader_parameter("skin_col", sc)
 	skin.set_shader_parameter("lip_col", sc.darkened(0.2).lerp(Color(0.6, 0.22, 0.22), 0.3 if not fem else 0.45))

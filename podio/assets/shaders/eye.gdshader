@@ -1,7 +1,6 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 uniform vec3 iris_col : source_color = vec3(0.25, 0.14, 0.08);
-float ramp(float x) { return mix(smoothstep(-0.18, 0.75, x), smoothstep(0.02, 0.22, x), 0.42); }
 #include "athlete_light.gdshaderinc"
 void fragment() {
 	float r = length(UV2);
@@ -13,5 +12,4 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 0.15;
 	SPECULAR = 0.5;
-	BACKLIGHT = vec3(0.0);
 }
