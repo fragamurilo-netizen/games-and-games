@@ -1365,6 +1365,13 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
   esperando uma célula, `costa_verde.gd` imprime quanto foi fila e quanto foi montagem.
 - Cada pedido de célula leva um número (`_task_seq`, também no resultado em `_done`): o
   `_process` só fecha `_tasks[k]` quando o número bate, senão é o resultado repetido da órfã.
+- `_bodies` pula logo quem está a mais de `VIEW_LIMIT` (210 m) sem corpo, fala ou pedido.
+- Abertura por frente (nuvem): 264 (carros) leva "transito" de 3,4 para 7,6 s (13,9 s em
+  etapas, maior bloco 2,2 s; 103 moldes em vez de 69); 272 e 273 sozinhas não mudam a abertura.
+  Frente dos carros avisada (montar moldes aos poucos ou guardá-los em `user://`).
+- Já falham na main f4f0025a, sem relação com esta frente: family_queue_test ("não houve pausa
+  nos dois estágios", "morador órfão ao descarregar"), densidade_test ("nenhuma pessoa no
+  comércio") e physics_test (correção no commit fb4da197 da PR 270).
 - A mesma fila prendia o streaming normal (9 de 25 células depois de 10 s com a fila cheia):
   as células vizinhas da do jogador agora vão na fila da frente; o anel de fora segue no fundo.
 
