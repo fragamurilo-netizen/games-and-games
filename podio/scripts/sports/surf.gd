@@ -68,9 +68,8 @@ func A(_i := -1) -> Athlete:
 	return ath[0]
 
 
-## Montanhas verdes, barcos e a torre dos juízes.
+## Barcos e a torre dos juízes.
 func _scenery() -> void:
-	Stage.hills(self, 900.0, 230.0, Color("#3f6b3a"), 8)
 	var b := Build.new()
 	for q: Array in [[Vector3(75, 0, -88), 0.4, "#f4f4f6"], [Vector3(98, 0, -100), -0.3, "#ff5a4e"], [Vector3(60, 0, -72), 1.2, "#ffc83d"], [Vector3(118, 0, -84), 0.1, "#17c3b2"]]:
 		b.at(Transform3D(Basis(Vector3.UP, float(q[1])), q[0]))
@@ -397,6 +396,7 @@ func _place(dt: float) -> void:
 	var n: Vector3 = q["normal"]
 	if n.y < 0.0 and col > 110.0:
 		n = -n
+	n = n.lerp(Vector3.UP, 0.38).normalized()
 	var p: Vector3 = q["pos"]
 	if mode == "espera":
 		# de bruços na prancha, remando para a areia
@@ -490,7 +490,7 @@ func _tick_cam() -> void:
 		cam.to(p + Vector3(d * 9.0, 3.0, 9.0), p + Vector3(0, 0.6, -1.0), 44, 3.0)
 	elif tube_now > 0.35:
 		# dentro do tubo: à frente do surfista, olhando para trás
-		cam.to(p + Vector3(d * 5.2, 0.5, 1.6), p + Vector3(-d * 1.0, 0.8, 0), 56, 3.5)
+		cam.to(p + Vector3(d * 6.4, 0.9, 3.4), p + Vector3(-d * 0.6, 0.9, 0), 50, 3.5)
 	else:
 		cam.to(p + Vector3(d * 6.6, 2.0 + air_y * 0.3, 8.6), p + Vector3(d * 0.8, 0.9, -0.6), 44, 3.6)
 
@@ -513,7 +513,8 @@ func _hud(h: Hud) -> void:
 	if phase == "intro":
 		return
 	draw_board(h)
-	h.name_card(P(), Sport.num(best(me), 2) if not marks.is_empty() else "")
+	if phase != "play" or not mode in ["espera", "onda", "ar"]:
+		h.name_card(P(), Sport.num(best(me), 2) if not marks.is_empty() else "")
 	if phase != "play":
 		return
 	if mode == "espera":

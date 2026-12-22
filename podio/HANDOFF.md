@@ -1,6 +1,6 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 22/12/2026. Branch: `claude/project-thread-ddmyl1`. Ainda **sem PR**. Já existe uma prévia para Windows (0.2), gerada
+Atualizado em 22/12/2026. Branch: `claude/project-thread-u9rf15` (continua a `claude/project-thread-ddmyl1`). Ainda **sem PR**. Já existe uma prévia para Windows (0.2), gerada
 por `bash tools/exportar.sh`.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 
@@ -12,7 +12,10 @@ Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no
 3. Suporte total a controles. Feito, testado só com controle simulado.
 4. Roupas melhores, com física no tecido. Feito.
 5. Usar no surfe e na natação a água do jogo de surfe (Swellborn). Natação, saltos, nado artístico e polo feitos.
-   **Falta o surfe.**
+   Surfe feito. Faltam águas abertas e triatlo.
+6. Pedido novo: finalizar o resto dos esportes, opções de câmera, acessibilidade, movimentação melhor e mais realista,
+   provas mais divertidas, gráficos melhores, física de bola e de rede, sombras e iluminação, animações, IA dos
+   concorrentes, regulamento e formatos oficiais.
 
 ## Decisões tomadas
 
@@ -55,19 +58,16 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 
 ## Estado
 
-**58 provas prontas**, 57 aprovadas na última rodada do robô (a do tênis de mesa ficou de fora, ver abaixo): atletismo (100 m,
-110 m com barreiras, 4x100, 800 m, maratona, saltos, vara, arremesso e lançamentos), natação (5), águas abertas, remo,
-canoagem, ciclismo de estrada, keirin, triatlo, tiro com arco, tiro (3), golfe, levantamento de peso (2), saltos
-ornamentais (3), trampolim, ginástica, rítmica, nado artístico, boxe (2), taekwondo, esgrima, judô (2), luta, tênis (2),
-tênis de mesa, badminton, squash, vôlei (2) e vôlei de praia (2).
+<!-- estado -->
+**78 provas no jogo.** Todas começam, jogam com o robô e terminam sozinhas.
 
-**10 provas de time prontas** (`scripts/sports/team.gd`): futebol, handebol, hóquei, polo aquático e lacrosse, masculino e
-feminino. Os cinco esportes passaram pelo robô em 3 sementes, com placares equilibrados. Falta conferir de perto, em foto, o
-gesto do chute e o mergulho do goleiro.
-
-**4 provas em andamento** (`scripts/sports/basket.gd`, subclasse de `team.gd`): basquete 5x5 e 3x3, masculino e feminino.
-Rodam do começo ao fim em 2 sementes, com arremesso no tempo, bandeja, enterrada, toco, relógio de posse e a regra de sair do
-arco no 3x3. Falta conferir em foto e calibrar o aproveitamento, que está baixo (0 a 15 pontos por time).
+- Esportes de time (`team.gd`, `basket.gd`, `rugby.gd`): tempos oficiais encurtados (dicionário `REG`), prorrogação, gol de
+  ouro e pênaltis conforme o esporte, marcação individual, colisão entre corpos, bola com arrasto e efeito, trave de verdade
+  e rede de pano (`scripts/venue/net_cloth.gd`).
+- Surfe (`surf.gd`): onda do Swellborn, tubo, batida, rasgada, cutback e aéreo. Somam as 2 melhores de 4 ondas.
+- Câmera: quatro vistas (TV, próxima, alta, no atleta), na tecla V ou no clique do analógico direito.
+- Acessibilidade: filtro para daltonismo, contraste, tamanho do texto, narração por voz, legenda de sons, ritmo do jogo,
+  janela de tempo, alternar em vez de segurar, corrida automática, tremor de câmera.
 
 Para criar outro esporte de time, estenda `TeamSport`: `_rules()` define números e formações, e dá para trocar `_venue`,
 `_end_line` (o que acontece na linha de fundo), `_shoot`, `_quality` (quando a IA chuta) e `_cams`. Com `DBG=1` cada partida
@@ -75,20 +75,17 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 
 ## O que falta, na ordem
 
-1. Terminar o basquete e o 3x3.
-2. Rugby 7 (`scripts/sports/rugby.gd`): já joga do começo ao fim em 3 sementes, mas o time do jogador ganha quase sempre;
-   equilibrar e conferir em foto. Depois flag, também como subclasse de `team.gd`.
-3. Surfe com `AguaSurf`: `AguaSurf.novo(self, "teahupoo", {"sol": sol, "altura": 2.4})`, `avancar(dt)`, `seguir(pos)`,
-   `proxima()`, `x_da_quebra(o)`, `lugar(o, x, coluna)`.
-4. Vela, skate street e park, escalada, hipismo (precisa de um cavalo), beisebol, softbol e críquete.
-5. BMX corrida e freestyle, mountain bike, canoagem slalom e pentatlo moderno.
-6. Encurtar o tênis de mesa (`mesa_m`): a partida é longa e já passou do limite de tempo do teste em algumas sementes.
-   Sugestão: ganhar em 7.
-7. Água nova também em águas abertas e triatlo (`race_pace.gd` ainda usa `Stage.water`).
-8. Rodar `flow_test` com a campanha inteira. Com 2 dias jogados (15 provas) passou sem falhas.
-9. Workflow de verificação no GitHub, como `verificar-cidades-vivas.yml`.
-10. Licenças e créditos num arquivo e na tela do jogo, e entrada do Pódio no `AGENTS.md` da raiz.
-11. Versão final para Windows, fotos, vídeo e PR para a `main`.
+<!-- falta -->
+1. Skate street e park, escalada, vela, hipismo (precisa de um cavalo), beisebol, softbol e críquete.
+2. BMX corrida e freestyle, mountain bike, canoagem slalom e pentatlo moderno.
+3. Encurtar o tênis de mesa (`mesa_m`). Sugestão: ganhar em 7.
+4. Água nova também em águas abertas e triatlo (`race_pace.gd` ainda usa `Stage.water`).
+5. Vôlei e raquetes: a rede de pano já está lá, falta chamar `NetCloth.ball` para ela reagir à bola.
+6. Luz, sombras, inércia da movimentação e IA dos concorrentes; texto de regulamento oficial por prova.
+7. Rodar `flow_test` com a campanha inteira e `pad_test`.
+8. Workflow de verificação no GitHub, como `verificar-cidades-vivas.yml`.
+9. Licenças e créditos num arquivo e na tela do jogo, e entrada do Pódio no `AGENTS.md` da raiz.
+10. Versão final para Windows, fotos, vídeo e PR para a `main`.
 
 ## Não verificado
 
