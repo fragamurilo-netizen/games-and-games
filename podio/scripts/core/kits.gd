@@ -107,7 +107,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			k.merge({"top_sleeve": 0.36, "top_hem": -0.07, "top_pattern": pat, "bot_leg": 0.42, "bot_waist": 0.3, "bot_col": b if not away else a, "sock": 0.85, "sock_col": a, "number": number(p["num"], 3), "code": code("", 0)}, true)
 		"goleiro":
 			sp.merge({"folga_cima": 0.9, "folga_baixo": 1.1}, true)
-			var gk := Color("#d8ff3a") if a.g < 0.75 else Color("#ff7a1a")
+			var gk := Color("#ff7a1a") if not (a.r > 0.75 and a.g < 0.45) else Color("#19b8e8")
 			k.merge({"top_sleeve": 0.92, "top_hem": -0.07, "top_col": gk, "top_pattern": 0, "bot_leg": 0.42, "bot_waist": 0.3, "bot_col": gk.darkened(0.25), "sock": 0.85, "sock_col": gk, "number": number(1, 3), "text_col": Color("#101426"),
 				"glove": 1.0, "glove_col": Color("#f4f4f4"), "code": code("", 0)}, true)
 		"hoquei":

@@ -4,9 +4,9 @@ extends TeamSport
 ## O arremesso é no tempo: segure {x} e solte na faixa verde. Perto da cesta vira bandeja ou enterrada.
 
 const RULES := {
-	"basquete": {"n": 5, "HL": 14.0, "HW": 7.5, "gw": 0.23, "gh": 3.05, "gd": 1.0, "bola": "basquete", "modo": "mao", "run": 4.6, "sprint": 6.6, "passe": 12.0, "chute": 9.0,
+	"basquete": {"n": 5, "HL": 14.0, "HW": 7.5, "gw": 0.23, "gh": 3.05, "gd": 1.0, "bola": "basquete", "modo": "mao", "run": 5.0, "sprint": 7.0, "passe": 13.5, "chute": 9.0,
 		"alcance": 8.2, "area": 0.0, "min": 40, "gk": 0.0, "R": 0.12, "corpo": "alto", "kit": "basquete", "defesa": 0.88, "craque": 1, "roubo": 0.22, "cam": [6.4, 10.0, 38.0]},
-	"3x3": {"n": 3, "HL": 11.0, "HW": 7.5, "gw": 0.23, "gh": 3.05, "gd": 1.0, "bola": "basquete", "modo": "mao", "run": 4.6, "sprint": 6.6, "passe": 12.0, "chute": 9.0,
+	"3x3": {"n": 3, "HL": 11.0, "HW": 7.5, "gw": 0.23, "gh": 3.05, "gd": 1.0, "bola": "basquete", "modo": "mao", "run": 5.0, "sprint": 7.0, "passe": 13.5, "chute": 9.0,
 		"alcance": 8.2, "area": 0.0, "min": 10, "gk": 0.0, "R": 0.12, "corpo": "alto", "kit": "basquete", "defesa": 0.92, "craque": 0, "roubo": 0.22, "cam": [5.2, 8.5, 38.0]},
 }
 const FORMS := {
@@ -34,6 +34,7 @@ var clear_need := false            # quem recuperou ainda não saiu do arco
 var nets: Array = []
 var net_k := 0.0
 var lay := false
+var hoops: Array = []              # [nó, lado]
 
 
 func _rules() -> void:
@@ -44,6 +45,7 @@ func _rules() -> void:
 	has_gk = false
 	charge_rate = 1.0 / 0.92
 	stand_shot = true
+	drib = 0.55
 	zone = Vector2(0.64, 0.80)
 	gold_txt = "PRORROGAÇÃO"
 	hint_on = "{dir} corre  ·  {a} passe  {x} segure e solte no verde  {y} por cima  {b} drible  {r} arranca"
@@ -131,7 +133,10 @@ func _hoop(s: float) -> void:
 	b.color(Color("#ff5a1e"), 0.35)
 	b.ring(Vector3(0, RIM, hz), 0.235, 0.014, Vector3.UP, 28, 8)
 	b.box(Vector3(0, RIM - 0.02, s * (HL - 1.27)), Vector3(0.14, 0.05, 0.16))
-	add_child(b.node())
+	var hn := Node3D.new()
+	add_child(hn)
+	hoops.append([hn, s])
+	hn.add_child(b.node())
 	var g := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(1.8, 1.05, 0.03)
@@ -143,7 +148,7 @@ func _hoop(s: float) -> void:
 	g.material_override = m
 	g.position = Vector3(0, 3.425, bz)
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(g)
+	hn.add_child(g)
 	var n := Build.new()
 	n.color(Color("#fafafa"), 0.8)
 	for i in 12:
@@ -156,7 +161,7 @@ func _hoop(s: float) -> void:
 			n.tube(pp, 0.0045, 4)
 	var nd := n.node(null, false)
 	nd.position = Vector3(0, RIM, hz)
-	add_child(nd)
+	hn.add_child(nd)
 	nets.append(nd)
 
 
@@ -190,10 +195,13 @@ func gain(m: Mover) -> void:
 func _tick(dt: float) -> void:
 	super._tick(dt)
 	net_k = move_toward(net_k, 0.0, dt * 1.8)
+	for h: Array in hoops:
+		(h[0] as Node3D).visible = not (float(h[1]) > 0.0 and cam.position.z > HL - 3.5)
 	for i in nets.size():
 		var n: Node3D = nets[i]
 		var k := net_k if i == int(shot.get("cesta", 0)) else 0.0
 		n.scale = Vector3(1.0 - 0.18 * k, 1.0 + 0.22 * sin(k * 9.0) * k, 1.0 - 0.18 * k)
+		n.rotation = Vector3(sin(k * 14.0) * 0.22, 0, cos(k * 11.0) * 0.12) * k
 	if st == "cesta" and st_t > 1.0:
 		var s := int(shot["s"])
 		_restart(1 - s, Vector3(1.1, 0, goal_of(s).z - signf(goal_of(s).z) * (2.2 if half else -1.4)), "fundo")
@@ -370,9 +378,9 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 		e = absf(rng.randfn(0, 0.075 * (1.45 - skill(m))))
 	pend = {"m": m, "t": wait, "f": func() -> void:
 		var d := arc(m.p, s)
-		var base := lerpf(0.66, 0.46, smoothstep(3.0, 7.0, d)) - 0.10 * maxf(0.0, d - 7.4)
+		var base := lerpf(0.70, 0.50, smoothstep(3.0, 7.0, d)) - 0.10 * maxf(0.0, d - 7.4)
 		base *= 0.80 + 0.40 * skill(m)
-		base -= 0.24 * _pressure(m)
+		base -= 0.18 * _pressure(m)
 		var good := byd(0.075, 0.055, 0.04) if m == ctl else 0.045
 		if e < good:
 			base = maxf(base + 0.26, 0.62)
@@ -402,7 +410,7 @@ func _layup(m: Mover, run: bool) -> void:
 	lay = true
 	_contest(m)
 	pend = {"m": m, "t": tt, "f": func() -> void:
-		var p := (0.95 if dunk else 0.88) - (0.18 if dunk else 0.34) * _pressure(m) + 0.10 * (skill(m) - 0.6)
+		var p := (0.95 if dunk else 0.88) - (0.18 if dunk else 0.26) * _pressure(m) + 0.10 * (skill(m) - 0.6)
 		_launch(m, p, 0.10 if dunk else 0.42, dunk)}
 
 
@@ -416,7 +424,7 @@ func _launch(m: Mover, p: float, T: float, dunk := false) -> void:
 		to += Vector3(cos(a), 0.12, sin(a)) * 0.27
 		to.y = RIM + 0.10
 	var from := bp
-	bv = (to - from) / T + Vector3.UP * 4.9 * T
+	bv = _launch_v(from, to, T)
 	_let_go(m)
 	rcv = null
 	shot = {"s": s, "T": T, "t": 0.0, "to": to, "certo": ok, "pts": n, "enterrada": dunk and ok}
@@ -437,10 +445,12 @@ func _quality(m: Mover) -> float:
 	if d < 2.7:
 		q = 0.9
 	elif d < 6.2:
-		q = 0.13 * (1.0 - pr * 0.6)
+		q = 0.26 * (1.0 - pr * 0.6)
 	elif d > 6.8 and d < 7.7:
-		q = 0.26 * (1.0 - pr * 0.8)
-	return clampf(q + smoothstep(4.5, 9.0, float(poss[s])) * 0.55, 0.0, 1.0)
+		q = 0.40 * (1.0 - pr * 0.75)
+	if m != ctl:
+		q *= byd(1.0, 1.35, 1.6) if s == 1 else 1.2
+	return clampf(q + smoothstep(3.2, 7.0, float(poss[s])) * 0.6, 0.0, 1.0)
 
 
 ## No 3x3 quem recupera a bola primeiro sai do arco.

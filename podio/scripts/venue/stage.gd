@@ -859,26 +859,10 @@ static func _banners(parent: Node3D, w: float, d: float, y: float) -> void:
 			parent.add_child(mi)
 
 
-## Rede (vôlei, tênis, gols): malha de fios em dois tons.
-static func net(parent: Node3D, a: Vector3, b: Vector3, h: float, cell := 0.1, band := 0.07, color := Color(0.95, 0.95, 0.95), sag := 0.0) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var L := a.distance_to(b)
-	var pm := QuadMesh.new()
-	pm.size = Vector2(L, h)
-	pm.subdivide_width = 12
-	mi.mesh = pm
-	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/net.gdshader")
-	m.set_shader_parameter("size", Vector2(L, h))
-	m.set_shader_parameter("cell", cell)
-	m.set_shader_parameter("band", band)
-	m.set_shader_parameter("col", color)
-	m.set_shader_parameter("sag", sag)
-	mi.material_override = m
-	mi.position = (a + b) * 0.5 + Vector3.UP * h * 0.5
-	mi.rotation.y = atan2(-(b - a).z, (b - a).x)
-	parent.add_child(mi)
-	return mi
+## Rede esticada entre dois postes (vôlei, tênis, gaiola), com física: ver NetCloth.
+static func net(parent: Node3D, a: Vector3, b: Vector3, h: float, cell := 0.1, band := 0.07, color := Color(0.95, 0.95, 0.95), sag := 0.0) -> NetCloth:
+	var up := Vector3.UP * h
+	return NetCloth.make(parent, a + up, b + up, b, a, {"cell": cell, "faixa": band, "cor": color, "folga": 0.3, "presa": "ced", "barriga": sag, "malha": clampf(a.distance_to(b) / 22.0, 0.05, 0.6)})
 
 
 ## Letreiro 3D simples.

@@ -15,4 +15,5 @@ for i, f in enumerate(fs):
     g.paste(Image.open(f).resize((w, h)), (i % n * w, i // n * h))
 g.save(d + "/grade.jpg", quality=85)
 print(len(fs), "fotos; grade em", d + "/grade.jpg")
+import shutil; shutil.copy(d + "/grade.jpg", "/tmp/grade.jpg")
 P
