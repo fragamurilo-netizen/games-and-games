@@ -190,7 +190,7 @@ def contents(a, K, FL_GLASS):
             areas.append(_area(a, "arquibancada", -300 + k * 250, 290, 220, 36, 0.0, coberta=(k == 1)))
         areas.append(_area(a, "arquibancada", 540, 420, 130, 30, math.pi))
         areas.append(_area(a, "arquibancada", -660, -260, 120, 30, math.pi * 0.5))
-        areas.append(_area(a, "arquibancada", 0, -360 + 60, 200, 30, math.pi))
+        areas.append(_area(a, "arquibancada", 0, -262, 200, 30, math.pi))   # dentro, de frente para a reta oposta
     elif t == "aeroporto":
         add("terminal", _b(a, K, "terminal", 330, 0, 320, 60, 3, -math.pi * 0.5, pal=5, flags=FL_GLASS))
         add("torre_controle", _b(a, K, "torre", 300, -400, 14, 14, 10, -math.pi * 0.5, pal=5, flags=FL_GLASS))

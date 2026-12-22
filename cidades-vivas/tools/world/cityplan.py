@@ -1078,7 +1078,19 @@ class CityPlan:
                 by_d.setdefault(ln["dist"], []).append(ln)
         res2 = g.res * g.res
 
-        def spot(d, w, dd, tries=30, only_av=False, max_slope=0.16):
+        def relief(c, w, dd, rot):
+            """Desnível do terreno dentro do retângulo (praça em ladeira não tem coreto nem quadra)."""
+            hh = getattr(self, "h", None)
+            if hh is None:
+                return 0.0
+            u, v = np.meshgrid(np.linspace(-0.5, 0.5, 4) * w, np.linspace(-0.5, 0.5, 4) * dd)
+            cs, sn = math.cos(rot), math.sin(rot)
+            xs = c[0] + u * cs + v * sn
+            zs = c[1] - u * sn + v * cs
+            y = g.sample(hh, xs.ravel(), zs.ravel())
+            return float(y.max() - y.min())
+
+        def spot(d, w, dd, tries=30, only_av=False, max_slope=0.16, max_relief=None):
             lines = by_d.get(d["id"], [])
             if only_av:
                 lines = [ln for ln in lines if ln["cls"] == "avenida"]
@@ -1101,6 +1113,8 @@ class CityPlan:
                     continue
                 if g.nearest(self.slope, c[0], c[1]) > max_slope or self._in_pa(c[0], c[1], pad=20.0 + max(w, dd)):
                     continue
+                if max_relief is not None and relief(c, w, dd, rot) > max_relief:
+                    continue
                 if occ.try_rect(c[0], c[1], w, dd, rot, pad=1.0, mark=True):
                     return c, rot, nrm
             return None
@@ -1121,7 +1135,7 @@ class CityPlan:
             ind = est == "industrial"
             # igreja matriz de frente para a praça (centros e vilas)
             if est in ("centro_historico", "vila", "alpino") or (first_church and not fav and not ind):
-                sp = spot(d, 84.0, 62.0)
+                sp = spot(d, 84.0, 62.0, tries=60, max_relief=4.0) or spot(d, 84.0, 62.0)
                 if sp:
                     c, rot, nrm = sp
                     area("praca", d, c, 84.0, 62.0, rot)
@@ -1136,7 +1150,7 @@ class CityPlan:
                     w, dd = rng.uniform(46, 96), rng.uniform(36, 70)
                     if fav:
                         w, dd = rng.uniform(18, 30), rng.uniform(14, 24)
-                    sp = spot(d, w, dd)
+                    sp = spot(d, w, dd, tries=45, max_relief=2.5 if fav else 4.0)
                     if sp:
                         area("praca", d, sp[0], w, dd, sp[1])
                 # campo de futebol: de terra na periferia, gramado no bairro bom

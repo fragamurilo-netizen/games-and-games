@@ -970,6 +970,51 @@ def terrace_lots(g, h, buildings, streets, water_any):
     return h * (1.0 - w) + tgt * w
 
 
+def level_plazas(g, h, areas, streets, water_any, max_grade=0.03):
+    """Praça num plano só: ajusta um plano ao relevo do terreno com inclinação de no máximo 3% e
+    emenda em talude até a calçada (o leito das ruas não muda, como nos lotes)."""
+    m = np.zeros(g.shape(), bool)
+    for st in streets:
+        pts = resample(np.asarray(st["pts"], np.float64), g.res * 0.5)
+        ix = np.clip(np.rint((pts[:, 0] - g.x0) / g.res).astype(int), 0, g.w - 1)
+        iz = np.clip(np.rint((pts[:, 1] - g.z0) / g.res).astype(int), 0, g.h - 1)
+        m[iz, ix] = True
+    road_d = ndimage.distance_transform_edt(~m) * g.res
+    out = h.copy()
+    n = 0
+    for a in areas:
+        if a.get("tipo") != "praca":
+            continue
+        w, d, rot = float(a["w"]), float(a["d"]), float(a["rot"])
+        r = 0.5 * math.hypot(w, d) + 2.0
+        c0 = max(0, int((a["x"] - r - g.x0) / g.res)); c1 = min(g.w - 1, int((a["x"] + r - g.x0) / g.res) + 1)
+        r0 = max(0, int((a["z"] - r - g.z0) / g.res)); r1 = min(g.h - 1, int((a["z"] + r - g.z0) / g.res) + 1)
+        if c1 <= c0 or r1 <= r0:
+            continue
+        X, Z = np.meshgrid(g.xs[c0:c1 + 1], g.zs[r0:r1 + 1])
+        dx, dz = X - a["x"], Z - a["z"]
+        cs, sn = math.cos(rot), math.sin(rot)
+        lx = dx * cs - dz * sn          # inversa de (x + lx·cos + lz·sin, z − lx·sin + lz·cos)
+        lz = dx * sn + dz * cs
+        inside = (np.abs(lx) <= w * 0.5) & (np.abs(lz) <= d * 0.5)
+        if inside.sum() < 4:
+            continue
+        win = h[r0:r1 + 1, c0:c1 + 1]
+        A = np.c_[np.ones(inside.sum()), dx[inside], dz[inside]]
+        coef, *_ = np.linalg.lstsq(A, win[inside], rcond=None)
+        gr = math.hypot(coef[1], coef[2])
+        if gr > max_grade:
+            coef[1:] *= max_grade / gr
+        plane = coef[0] + coef[1] * dx + coef[2] * dz
+        if float(np.abs(win[inside] - plane[inside]).max()) < 0.4:
+            continue
+        rd = road_d[r0:r1 + 1, c0:c1 + 1]
+        wt = inside * smoothstep(6.0, 10.0, rd) * (~water_any[r0:r1 + 1, c0:c1 + 1])
+        out[r0:r1 + 1, c0:c1 + 1] = win * (1.0 - wt) + plane * wt
+        n += 1
+    return out, n
+
+
 def smooth_street_ground(g, h, streets, water_any, sigma_m=30.0):
     """Tira as lombadas do chão embaixo das ruas (o carro decolava no alto da ladeira e o pouso
     contava como batida). Média ponderada só pela terra (não puxa a rua para dentro do rio ou do
@@ -1399,6 +1444,25 @@ def main():
             iz = np.clip(((pts[:, 1] - g.z0) / g.res).astype(int), 0, g.h - 1)
             return float(info["state"][iz, ix].mean())
         vic = [r for r in vic if _inside_share(np.asarray(r["pts"])) > 0.9]
+    if src.get("recorte"):
+        # rodovia que vem de fora: o perfil é feito só com o trecho de dentro. Antes o perfil
+        # começava lá em cima da serra da borda (~1000 m) e, com a rampa limitada, a estrada
+        # chegava a Capim-Santo 745 m acima do chão, em ponte.
+        inner_pre = ndimage.distance_transform_edt(info["state"]) * g.res > 30.0
+        trimmed = []
+        for rd in highways:
+            p = np.asarray(rd["pts"])
+            ix = np.clip(((p[:, 0] - g.x0) / g.res).astype(int), 0, g.w - 1)
+            iz = np.clip(((p[:, 1] - g.z0) / g.res).astype(int), 0, g.h - 1)
+            ok = inner_pre[iz, ix]
+            if ok.all() or rd["cls"] == "pista_aviao":
+                trimmed.append(rd)
+                continue
+            runs = np.split(np.arange(len(p)), np.nonzero(np.diff(ok.astype(np.int8)) != 0)[0] + 1)
+            for r in runs:
+                if ok[r[0]] and len(r) >= 3:
+                    trimmed.append(dict(rd, pts=p[r]))
+        highways = trimmed
     profiled = highways + vic
     for rd in profiled:
         rd["y"], rd["flags"] = road_profile(g, h, water_any, rd["pts"], rd["cls"], levels_fn, rd.get("elevado", False))
@@ -1445,6 +1509,8 @@ def main():
         buildings = keep
     h = smooth_street_ground(g, h, streets, water_any)
     h = terrace_lots(g, h, buildings, streets, water_any)
+    h, n_pr = level_plazas(g, h, plan.areas, streets, water_any)
+    log("praças niveladas: %d" % n_pr)
     plan.h = h
     farms = plan.build_farms(vic)
     buildings += farms
