@@ -160,7 +160,7 @@ void main() {
 		vec3 acc = vec3(0.0, -9.81, 0.0);
 		if (cab) {
 			vec3 lado = vec3(ruido(x * 11.0 + vec3(pc.tempo * 6.0, 0.0, 3.0)), ruido(x * 11.0 + vec3(9.0, pc.tempo * 6.0, 0.0)), g + 0.5) - 0.5;
-			acc += (rel * rl * 0.50 + lado * rl * rl * 0.55) * r2.w * mix(1.0, 0.16, pc.molhado);
+			acc += (rel * rl * 0.85 + lado * rl * rl * 0.75) * r2.w * mix(1.0, 0.16, pc.molhado);
 		} else {
 			float vn = dot(rel, m);
 			acc += (m * (0.62 * vn * abs(vn)) + m * g * rl * rl * 0.75 + rel * 0.35) * mix(1.0, 0.22, pc.molhado);

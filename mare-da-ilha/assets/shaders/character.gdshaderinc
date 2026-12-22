@@ -704,12 +704,12 @@ void fragment() {
 	float sw = soak * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
 	if (sw > 0.001) {
 		bool cloth = m == 1 || m == 2 || m == 7 || m == 13 || m == 14;
-		c *= mix(1.0, cloth ? 0.5 : ((m == 4 || m == 15) ? 0.7 : 0.94), sw);
-		rough = mix(rough, cloth ? 0.55 : 0.22, sw);
+		c *= mix(1.0, m == 14 ? 0.66 : cloth ? 0.5 : ((m == 4 || m == 15) ? 0.7 : 0.94), sw);
+		rough = mix(rough, m == 14 ? 0.34 : cloth ? 0.55 : 0.22, sw);
 		spec = mix(spec, 0.6, sw);
 	}
 	// água na pele: filme brilhante, gotas paradas e fios que escorrem; suor são gotas menores
-	bool pele = m == 0 || m == 10 || m == 14;
+	bool pele = m == 0 || m == 10;      // a lycra bebe a água: escurece e brilha, sem gota
 	float agua_p = pele ? max(sw, suor * 0.8 * smoothstep(0.42, 0.62, body_y / body_height)) : 0.0;
 	if (agua_p > 0.01) {
 		float gh = 0.0;

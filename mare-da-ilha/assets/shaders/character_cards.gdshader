@@ -64,8 +64,8 @@ void fragment() {
 	// encharcado: escurece, gruda em mechas e brilha
 	float enx = soak * fio_molha;
 	ALBEDO *= mix(1.0, 0.45, enx);
-	ROUGHNESS = mix(base_rough, 0.24, enx);
-	SPECULAR = mix(base_spec, 0.55, enx);
+	ROUGHNESS = mix(base_rough, 0.33, enx);
+	SPECULAR = mix(base_spec, 0.40, enx);
 	// raiz um pouco mais escura que as pontas (oclusão entre os fios)
 	BACKLIGHT = ALBEDO * 0.30;
 	AO = mix(0.55, 1.0, t.a);

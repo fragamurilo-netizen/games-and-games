@@ -892,7 +892,7 @@ static func _calcao(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dic
 	var v: PackedInt32Array = pd["v"]
 	var uv: PackedVector2Array = pd["uv"]
 	var tri: PackedInt32Array = pd["tri"]
-	var off := 0.0035 + float(b.get("folga", 0.01)) * 0.35
+	var off := 0.0045 + float(b.get("folga", 0.01)) * 0.40
 	var perna := float(b.get("perna", 3.5)) / 8.0 * (float(j["hip"]) - float(j["ankle"]))
 	var larg := float(b.get("largura", 1.0))
 	# pontos (sem as costuras de UV) e vértices desenhados
@@ -900,6 +900,8 @@ static func _calcao(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dic
 	var C := PackedVector3Array()
 	var ex := PackedVector4Array()     # distância até a borda, folga livre, x de repouso, z da normal
 	var pe: Array = []                 # pesos por ponto
+	var B := PackedVector3Array()      # pele (ou lycra) por baixo e a normal dela
+	var BN := PackedVector3Array()
 	var rv := {}                       # vértice do molde -> vértice novo
 	var rn := PackedInt32Array()       # vértice novo -> ponto
 	var ru := PackedVector2Array()
@@ -938,6 +940,8 @@ static func _calcao(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dic
 					var cos_ := dist[i]
 					livre = 0.0 if cos_ < 0.035 else 0.010 * smoothstep(0.035, 0.12, cos_)
 				C.append(q)
+				B.append(p)
+				BN.append(nn)
 				ex.append(Vector4(dist[i], livre, p.x, nn.z))
 				var acc := {}
 				for w in 4:
@@ -966,6 +970,8 @@ static func _calcao(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dic
 				if not pm.has(cn):
 					pm[cn] = C.size()
 					C.append((C[na] + C[nc]) * 0.5)
+					B.append((B[na] + B[nc]) * 0.5)
+					BN.append((BN[na] + BN[nc]).normalized())
 					ex.append((ex[na] + ex[nc]) * 0.5)
 					var acc := {}
 					for q: Dictionary in [pe[na], pe[nc]]:
@@ -994,6 +1000,11 @@ static func _calcao(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dic
 	for i in n:
 		if qt[i] >= 8.0 and absf(ex[i].x) > 0.004:
 			C[i] = C[i].lerp(soma[i] / qt[i], 0.45)
+	# nunca mais perto da pele do que a folga mínima (cabe a lycra por baixo do cós)
+	for i in n:
+		var fo := (C[i] - B[i]).dot(BN[i])
+		if fo < off:
+			C[i] += BN[i] * (off - fo)
 	var N := PackedVector3Array()
 	N.resize(n)
 	var adj := PackedInt32Array()
@@ -1042,7 +1053,7 @@ static func _calcao(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dic
 		rest[q + 4] = m.x
 		rest[q + 5] = m.y
 		rest[q + 6] = m.z
-		rest[q + 7] = clampf(ex[i].y * 0.55, 0.003, 0.030)
+		rest[q + 7] = clampf((C[i] - B[i]).dot(m) - off, 0.0, 0.040)
 		rest[q + 10] = 0.02
 		_pesos_em_bytes(o, vi, lig, i * 4 + 2)
 	for t in range(0, F.size(), 3):
