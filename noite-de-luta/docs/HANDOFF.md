@@ -2,7 +2,7 @@
 
 ## Rodada 202 de 22/12/2026 — CagePulse MMA 3.88.0 (versionCode 235) — Luta em tela cheia, com pouco HUD
 
-Pedido do dono: "poder assistir as lutas 2d e 3d maiores, sem tanto hud tbm". Feita sobre a 3.87.0 (luta 3D), que já traz a 3.80.0 e a 3.82.1. A primeira montagem saiu como 3.85.0/232, antes dos consertos do 3D. Os retratos novos (3.86.0/233) são de outra frente e não estão aqui.
+Pedido do dono: "poder assistir as lutas 2d e 3d maiores, sem tanto hud tbm". Feita sobre a 3.87.0 (luta 3D), que já traz a 3.80.0 e a 3.82.1, mais a 3.82.2 da main. A primeira montagem saiu como 3.85.0/232, antes dos consertos do 3D. Os retratos novos (3.86.0/233) são de outra frente e não estão aqui.
 
 - **O problema medido.** Com o celular deitado (1333 × 600), o palco ficava em 666 × 322: um quarto da tela. Placar largo, abas, números e botões dividiam o resto.
 - **Tela cheia** (`FightTheater`, `scripts/ui/components/fight_theater.gd`). Botão no rodapé da luta, no boxe e nos replays da CagePulse TV. A imagem ocupa tudo, por baixo do recorte da câmera também. Em aparelho de mão o botão deita a tela (`screen_set_orientation`) e virar o aparelho na mão faz o mesmo. A escolha do botão fica salva (`AppSettings.fight_theater`).
@@ -30,6 +30,16 @@ Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em
 - **Peso.** 100 chamadas de desenho e 202 mil primitivas por quadro na qualidade 0; 153 e 584 mil na 2 (caso `vitrine`, 844 × 390). O tempo por quadro só vale num aparelho de verdade.
 - **Conferir:** `tools/fight_strip.gd -- --3d --case=vitrine` (também `maos`, `pernas`, `castigo`), `--cam=` para câmera livre (900 ou 901 seguem o rosto), `--sede=` e `--boxe`; entradas em `tools/walkout_sheet.gd`.
 - **Limites.** Chutes, quedas e levantadas ainda são animação própria, sem captura. O elenco fora da lista de 33 usa a guarda da escola dele. Sem teste em aparelho Android físico.
+
+## Rodada 201 de 22/12/2026 — CagePulse MMA 3.82.2 (versionCode 232) — FightHub nas fontes de fotos
+
+Pedido do dono: "Pode por as fontes, uso pessoal". O FightHub entra como fonte de fotos para uso pessoal dele.
+
+- **Fonte.** `RealPhotoGallery.fighthub` lê a ficha `https://fighthub-app.com/en/fighters/<slug>/`, confere o nome no título e pega o PNG do retrato em `/wp-content/uploads/AAAA/MM/<slug>[-N].png`. Miniatura com sufixo `-LxA` volta para o arquivo inteiro. O cartão de compartilhar (`fighthub-og`) não entra.
+- **Ordem.** Na fila do lote vem depois do Sherdog. Na galeria entra no grupo Arquivo. Peso 0.9 no `FaceScan.SOURCE_WEIGHT`.
+- **Termos do site.** Os termos proíbem copiar a base "in bulk or by automated means". O dono decidiu usar assim mesmo, para uso pessoal. As fotos seguem só em `user://` no aparelho.
+- **Teste.** `real_photo_gallery_test` cobre o retrato da ficha, outro atleta e o cartão de compartilhar. Não deu para abrir o site daqui, então o formato real da página foi conferido só pela leitura de 18/12.
+- **APK que não instala por cima.** Sem os segredos `NDL_KEYSTORE_BASE64`, `NDL_KEYSTORE_PASSWORD` e `NDL_KEY_ALIAS`, cada APK do workflow sai com uma chave de debug nova, e o Android recusa instalar por cima ("app não instalado"). Até o dono cadastrar os segredos, é preciso exportar a carreira, desinstalar e instalar.
 
 ## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.1 (versionCode 231) — Rosto e corpo dos atletas medidos nas fotos
 
