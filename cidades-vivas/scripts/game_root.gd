@@ -32,6 +32,7 @@ var daily: Node
 var director: Node3D
 var household: Node
 var npcs: NpcManager
+var voices: Voices                 ## a fala dos moradores em áudio
 var crime: CrimeSystem
 var fx: Fx
 var gore: GoreFx                 # sangue, furos de bala, cápsulas, explosões (cap. 4.3)
@@ -221,6 +222,9 @@ func _build() -> void:
 	var city_audio := CityAudio.new()
 	city_audio.name = "SomDaCidade"
 	add_child(city_audio)
+	voices = Voices.new()
+	add_child(voices)
+	voices.setup(self)
 	BeachSafety.build(world, city, sim, self)
 	rides = RideSpots.new()
 	rides.name = "BicicletasSkatesPranchas"

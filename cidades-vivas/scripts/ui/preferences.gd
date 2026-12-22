@@ -69,7 +69,9 @@ func _ready() -> void:
 	_switch(left, "Tela cheia", "tela_cheia")
 	_switch(left, "Sincronia vertical (VSync)", "vsync")
 	_slider(left, "Volume geral", "volume", 0.0, 1.0)
+	_slider(left, "Vozes dos moradores", "volume_vozes", 0.0, 1.0)
 	left.add_child(_section("Leitura e movimento"))
+	_switch(left, "Legenda das falas dos moradores", "legendas_falas")
 	_switch(left, "Texto maior nos diálogos", "legendas_grandes")
 	_switch(left, "Mostrar falas completas de imediato", "texto_imediato")
 	_switch(left, "Reduzir animações da interface", "reduzir_movimento")
@@ -199,9 +201,9 @@ func _set_opt(key: String, val: Variant) -> void:
 
 
 static func load_options() -> Dictionary:
-	var o := {"tela_cheia": false, "vsync": true, "inverter_y": false, "sens_camera": 0.28, "volume": 0.8,
+	var o := {"tela_cheia": false, "vsync": true, "inverter_y": false, "sens_camera": 0.28, "volume": 0.8, "volume_vozes": 1.0,
 		"mira_tamanho": 1.0, "mira_cor": "branco", "mira_linha": true, "qualidade": DB.cfg("grafico.qualidade", "media"),
-		"legendas_grandes": false, "texto_imediato": false, "reduzir_movimento": false}
+		"legendas_falas": false, "legendas_grandes": false, "texto_imediato": false, "reduzir_movimento": false}
 	var cf := ConfigFile.new()
 	if cf.load(OPTIONS_PATH) == OK:
 		for k: String in o:
@@ -221,6 +223,7 @@ static func apply_options(o: Dictionary, apply_quality := true) -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(o["vsync"]) else DisplayServer.VSYNC_DISABLED)
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(float(o["volume"]), 0.0001)))
+	AudioServer.set_bus_volume_db(Voices.ensure_bus(), linear_to_db(maxf(float(o["volume_vozes"]), 0.0001)))
 
 
 class Reticle extends Control:

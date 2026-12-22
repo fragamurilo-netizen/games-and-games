@@ -103,6 +103,7 @@ var _cur_root := Vector3.ZERO
 var _rest_root := Vector3.ZERO
 var _var := 0.0                # variação pessoal (cada um mexe um pouco diferente)
 ## Rosto e mãos (camada por cima da pose): piscar, olhar, falar, sorriso e mão fechada.
+var mouth := -1.0              # boca aberta pela voz que toca (0 a 1); -1 = mexe sozinha ao falar
 var talking := false           # mexe a boca (além das poses de conversa)
 var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
 var face_on := true            # longe da câmera dá para desligar
@@ -406,7 +407,9 @@ func _face_layer(delta: float) -> void:
 	# boca: mandíbula abre e fecha nas sílabas, com pausas entre as palavras
 	var speak := talking or pose in ["em_pe_falando", "conversar", "sentar_falando", "telefone"]
 	var jaw := 0.0
-	if speak and not dead:
+	if mouth >= 0.0 and not dead:
+		jaw = 9.0 * mouth          # a boca segue a voz que está tocando
+	elif speak and not dead:
 		var word := smoothstep(-0.95, -0.50, sin(pose_t * 4.6 + 0.35 * sin(t * 3.7)))
 		jaw = (2.0 + 5.5 * absf(sin(t * 11.0 + 1.7 * sin(t * 3.1)))) * word
 	elif dead:

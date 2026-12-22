@@ -74,6 +74,7 @@ por trecho no shader do jogo. As fontes seguem a licença OFL.
 | Concreto envelhecido (3 m), cor, normais OpenGL e ARM em 2K | [Dirty Concrete](https://polyhaven.com/a/dirty_concrete), Rob Tuytel | [CC0 1.0](https://polyhaven.com/license) |
 | Fontes Barlow / Barlow Condensed | Google Fonts | OFL (`assets/fonts/OFL.txt`) |
 | Malha `assets/characters/hm08.tres` e perfis `assets/characters/makehuman.tres` | [MakeHuman HM08, base.obj](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj) e [24 alvos de idade e sexo](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails) | [CC0 1.0](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.ASSETS.md), Data Collection AB, Joel Palmius, Jonas Hauquier |
+| Vozes dos moradores, `assets/vozes/*.voz` | Gravadas para o jogo por `tools/content/vozes.py` com o sintetizador [Kokoro-82M](https://github.com/hexgrad/kokoro) (não imita ninguém real) | O modelo é Apache 2.0 e não vai no jogo; as gravações são próprias |
 | Pesos da malha HM08 | [default_weights.mhw do MakeHuman](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/rigs/default_weights.mhw) | CC0, Data Collection AB, Joel Palmius, Jonas Hauquier |
 
 

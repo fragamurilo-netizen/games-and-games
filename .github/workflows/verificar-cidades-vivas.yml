@@ -90,6 +90,10 @@ jobs:
         run: bash tools/ci_run.sh home_test
       - name: Moradores pelo bairro e escritórios do centro
         run: bash tools/ci_run.sh bairro_test
+      - name: Voz dos moradores (cada um com a sua, boca com o som, nada sobre a cabeça)
+        run: |
+          python3 tools/content/vozes.py --conferir || echo "::warning::há fala sem gravação (sai em simlish); rode tools/content/vozes.py"
+          bash tools/ci_run.sh voices_test
       - name: Bicicleta, skate (grind e pista) e surf
         run: bash tools/ci_run.sh ride_test
       - name: Controle (DualSense, Xbox, 8BitDo)

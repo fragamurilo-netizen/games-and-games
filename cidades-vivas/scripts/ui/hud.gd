@@ -83,14 +83,14 @@ var _map_tick := 0.0
 var _clock_tick := 0.0
 var pause: Control
 var intro: Control
-var bubbles: Control
+var captions: Label
+var captions_on := false
 var dialogue: DialogueBox             # retrato + fala dos personagens da história
 var waypoint_name := ""               # nome do lugar, quando o destino veio de um ícone do mapa
 var waypoint := Vector3.INF           # destino marcado no mapa (botão direito no mapa M)
 var route := PackedVector3Array()     # rota do GPS (mundo)
 var route_len := 0.0
 var gps := preload("res://scripts/ui/gps_navigation.gd").new()
-var _bubble_pool: Array = []
 var _money_shown := -1
 var _dossier_id := -1
 
@@ -107,10 +107,6 @@ func setup(g: Node) -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	bubbles = Control.new()
-	bubbles.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bubbles.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(bubbles)
 	_build_map()
 	_build_vitals()
 	_build_compass()
@@ -122,6 +118,14 @@ func setup(g: Node) -> void:
 	_build_taxi()
 	_build_pause()
 	_build_intro()
+	captions = label("", f_body, 24)
+	captions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	captions.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	captions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	captions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(captions)
+	_pin(captions, Control.PRESET_CENTER_BOTTOM, Vector2(-380, -150), Vector2(760, 110))
+	_caption_options(TitleScreen.load_options())
 	dialogue = DialogueBox.new()
 	root.add_child(dialogue)
 	dialogue.setup(f_cond, f_body, f_med)
@@ -472,7 +476,13 @@ func _hide_settings() -> void:
 	_settings_button.grab_focus()
 
 
+func _caption_options(o: Dictionary) -> void:
+	captions_on = bool(o.legendas_falas)
+	captions.add_theme_font_size_override("font_size", 32 if o.legendas_grandes else 24)
+
+
 func _apply_settings(o: Dictionary) -> void:
+	_caption_options(o)
 	_reduce_motion = bool(o.reduzir_movimento)
 	if is_instance_valid(crosshair):
 		crosshair.apply_options(o)
@@ -1240,55 +1250,17 @@ func _process(delta: float) -> void:
 				alert = Color(1.0, 0.23, 0.29, 0.85) if (Time.get_ticks_msec() / 400) % 2 == 0 else Color(0.23, 0.48, 1.0, 0.85)
 			map_mat.set_shader_parameter("alert", alert)
 	compass.queue_redraw()
-	_update_bubbles()
+	_update_captions()
 
 
-func _bubble(i: int) -> PanelContainer:
-	while _bubble_pool.size() <= i:
-		var pc := PanelContainer.new()
-		var s := StyleBoxFlat.new()
-		s.bg_color = Color(0.98, 0.97, 0.94, 0.94)
-		s.set_corner_radius_all(12)
-		s.content_margin_left = 12
-		s.content_margin_right = 12
-		s.content_margin_top = 5
-		s.content_margin_bottom = 6
-		s.shadow_color = Color(0, 0, 0, 0.3)
-		s.shadow_size = 5
-		s.anti_aliasing = true
-		pc.add_theme_stylebox_override("panel", s)
-		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := label("", f_body, 19, Color(0.1, 0.11, 0.13), false)
-		l.autowrap_mode = TextServer.AUTOWRAP_OFF
-		pc.add_child(l)
-		bubbles.add_child(pc)
-		_bubble_pool.append(pc)
-	return _bubble_pool[i]
-
-
-func _update_bubbles() -> void:
-	var cam: Camera3D = game.camera.cam
-	var n := 0
-	for nb: NpcBody in game.npcs.bodies.values():
-		var pr := nb.person
-		if pr.line == "" or not nb.visible:
-			continue
-		var wp := nb.global_position + Vector3(0, nb.head_h + 0.35, 0)
-		if cam.is_position_behind(wp):
-			continue
-		var sp := cam.unproject_position(wp)
-		var pc := _bubble(n)
-		(pc.get_child(0) as Label).text = pr.line
-		pc.reset_size()
-		pc.position = sp - Vector2(pc.size.x * 0.5, pc.size.y)
-		pc.position.x = clampf(pc.position.x, 12.0, maxf(root.size.x - pc.size.x - 12, 12))
-		if not root.get_rect().has_point(sp):
-			pc.hide()
-			continue
-		pc.visible = true
-		n += 1
-	for i in range(n, _bubble_pool.size()):
-		(_bubble_pool[i] as Control).visible = false
+## Legenda das falas dos moradores (Opções, desligada de fábrica): no pé da tela, nunca sobre a cabeça.
+func _update_captions() -> void:
+	var text := ""
+	if captions_on and game.voices and not dialogue.visible:
+		for c: Array in game.voices.captions():
+			text += ("\n" if text != "" else "") + "%s: %s" % c
+	if captions.text != text:
+		captions.text = text
 
 
 static func _fmt(v: int) -> String:

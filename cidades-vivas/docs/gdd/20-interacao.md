@@ -45,10 +45,11 @@ assunto certo com a pessoa certa é a habilidade; a ficha mostra pistas do que e
 ### Retrato e caixa de fala
 
 Quando um **personagem da história** fala (elenco de `data/personagens.json`, fichas 01 a 48
-de Maré Alta), a fala não vai no balão sobre a cabeça: abre a **caixa de fala** na parte de
+de Maré Alta), a fala abre a **caixa de fala** na parte de
 baixo da tela, com o **retrato** à esquerda, o nome, o papel e a fala escrita aos poucos.
 Interagir (E) completa a fala ou passa para a próxima; sem toque, a caixa segue sozinha no
-tempo de leitura. Moradores comuns continuam só com o balão, sem retrato.
+tempo de leitura. Moradores comuns falam em áudio, cada
+um com a sua voz, sem texto sobre a cabeça nem retrato (legenda opcional no pé da tela).
 
 - **Estilo do retrato**: busto semi-realista pintado, vista 3/4, luz quente de fim de tarde,
   fundo da cidade do personagem desfocado (ver `docs/ESTILO.md`, "Retratos").

@@ -1669,3 +1669,18 @@ Pedido do Murilo (22/12/2026): "gps mais inteligente".
   trocar esses pontos por outros do mapa novo (falham igual com o GPS antigo).
 - Falta: faixa certa para a manobra (precisa das faixas no gps.dat), voz, evitar pedágio/terra
   como opção do mapa, e o trânsito de longe (hoje só o que está simulado perto do jogador).
+
+## Voz dos moradores · branch `claude/project-thread-2mrvnp`
+
+Pedido do Murilo (22/12/2026): voz falada de verdade, variada por morador ("pode ser até simlish"), e nada
+de texto por cima da cabeça ("parece que sou o magneto que leio pensamentos").
+- Os balões saíram do HUD. `Person.say()` é a única porta: quem chama não muda nada, `scripts/world/voices.gd`
+  toca a voz. O tempo da fala (`line_t`) nunca é menor que o áudio.
+- Falas em português gravadas em 15 vozes (6 de mulher, 6 de homem, 3 de criança), com tom próprio por
+  pessoa. Fala com lugar no meio (as fofocas com `{texto}`) e fala nova ainda não gravada saem em simlish.
+- Formato, receita das vozes e como gravar: topo de `tools/content/vozes.py`. Ouvido: perto do jogador na
+  câmera isométrica; na própria câmera quando ela for em perspectiva.
+- Quem está sozinho não comenta mais o que pensa (`SimWorld.has_company`).
+- Opções: volume "Vozes dos moradores" e "Legenda das falas dos moradores" (desligada).
+- Teste: `voices_test`; com `--gravar=arquivo.wav` guarda o que se ouviu.
+- Falta: voz do elenco da história (a caixa de fala continua só escrita) e do jogador.
