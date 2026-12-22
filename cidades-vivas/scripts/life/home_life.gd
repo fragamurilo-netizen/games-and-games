@@ -1015,6 +1015,8 @@ func _chat(p: Person, site: Dictionary, key: String, force: bool) -> void:
 		return
 	if not force and _r.randf() > 0.35:
 		return
+	if not reg.has_company(p):
+		return
 	var options: Array = cfg.get("falas", {}).get(key, [])
 	if options.is_empty():
 		return

@@ -32,6 +32,11 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 - No mapa gerado, `world/costa_verde/world_cell.gd` completa a rua: faixa de pedestre
   antes da esquina, calçada por lote e meio-fio no `road.gdshader`, banco, lixeira e placa,
   viela com poste e fio, e um acabamento na fachada (degrau, vaso, ar-condicionado, varal).
+- Voz dos moradores: `world/voices.gd` (`Voices`, `game.voices`). `Person.say()` vira áudio na boca de
+  quem fala. São 15 vozes gravadas (`assets/vozes/`, `data/life/vozes.json`); cada pessoa tem sempre a
+  mesma voz e o mesmo tom, pela idade, pelo sexo e pelo id. Texto sem gravação sai em simlish. A abertura
+  da boca vem do som (`HumanAnimator.mouth`). Quem está em "conversar" puxa assunto baixinho entre as
+  falas. Nada aparece sobre a cabeça; a legenda no pé da tela é opção, desligada de fábrica.
 - Som de buzina, freada e batida: `world/city_audio.gd` (`CityAudio`), ouvindo `Bus.noise`.
 - Rua da fatia feita à mão, tudo regrado por `data/rua.json`:
   `city/road_surface.gd` (`RoadSurface`, malha do asfalto com coordenadas da própria rua para o

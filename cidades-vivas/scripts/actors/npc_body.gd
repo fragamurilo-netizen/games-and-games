@@ -1,7 +1,7 @@
 class_name NpcBody
 extends CharacterBody3D
 ## O corpo na tela de uma pessoa da simulação. Segue o que a Person está fazendo (andar, correr,
-## sentar, deitar, conversar, trabalhar), mostra o balão de fala e recebe golpes e tiros
+## sentar, deitar, conversar, trabalhar), mexe a boca com a voz (Voices) e recebe golpes e tiros
 ## (camada "atores"). Some quando a pessoa fica longe da câmera; a pessoa continua vivendo.
 
 const LAYER_ACTOR := 2
@@ -395,7 +395,9 @@ func _face(p: Person, pose: String, delta: float) -> void:
 			talking = true
 	var k := clampf(delta * 4.0, 0.0, 1.0)
 	anim.smile = lerpf(anim.smile, clampf(smile, -1.0, 1.0), k)
-	anim.talking = talking
+	var voices: Voices = sim.life.game.get("voices") if sim and sim.life else null
+	anim.mouth = voices.mouth(p) if voices else -1.0
+	anim.talking = talking or anim.mouth > 0.0 or p.line != ""
 
 
 ## Dentro de um veículo: o corpo vai preso ao lugar (banco do motorista, do passageiro, em pé

@@ -929,7 +929,7 @@ func _start_act(p: Person, aid: String, uid: int, si: int) -> void:
 		var left := fposmod(end_h - h, 24.0) * 60.0
 		mins = clampf(left, 10.0, 16.0 * 60.0)
 		p.label = "Trabalhando" if p.job != "estudante" else "Na aula"
-		if rng.randf() < 0.4:
+		if rng.randf() < 0.4 and has_company(p):
 			p.say(_line("trabalho"))
 	else:
 		p.label = ad.get("nome", aid)
@@ -1277,6 +1277,14 @@ func near(pos: Vector3, radius: float) -> Array:
 		if p.state != Person.AWAY and p.pos.distance_to(pos) <= radius:
 			out.append(p)
 	return out
+
+
+## Tem alguém por perto para ouvir? Sozinho ninguém fala em voz alta o que está pensando.
+func has_company(p: Person, radius := 7.0) -> bool:
+	for o: Person in near(p.pos, radius):
+		if o != p and o.alive() and o.bid == p.bid and absf(o.pos.y - p.pos.y) < 1.8 and String(o.goal.get("act", "")) != "dormir":
+			return true
+	return false
 
 
 func household_of(p: Person) -> Array:

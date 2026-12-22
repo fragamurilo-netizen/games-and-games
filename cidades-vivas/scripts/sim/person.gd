@@ -41,7 +41,8 @@ var act_until := 0.0
 var pose := "em_pe"
 var seat := 0.0
 var label := "Em casa"              # o que está fazendo (para o dossiê)
-var line := ""                      # fala na tela
+var line := ""                      # o que está dizendo (Voices toca a voz)
+var said := 0                       # sobe a cada say(): fala repetida também soa de novo
 var line_t := 0.0
 var talk_to := -1
 var fear := 0.0
@@ -146,4 +147,5 @@ func relation_to(other: int) -> String:
 
 func say(text: String, secs := 4.0) -> void:
 	line = text
-	line_t = secs
+	line_t = maxf(secs, Voices.length(self, text) + 0.1)   # nunca corta a fala no meio
+	said += 1
