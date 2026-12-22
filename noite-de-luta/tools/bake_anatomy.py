@@ -168,37 +168,63 @@ def bake(sex, base, triangles, groups, weights, definition):
     return tiles
 
 
-def face_field(sex, region, base, triangles, groups):
-    """Signed displacement from the cranial envelope, in registered landmark space."""
+def face_field(sex, region, age, base, triangles, groups):
+    """Depth relative to the nasion, in half-widths of the face.
+
+    Landmark numbers refer to HM08. Register *before* interpolating ages to
+    keep the orbital rim, subnasale, mouth and chin from drifting. Sampling
+    a single half leaves asymmetry and the silhouette to the live rig.
+    """
     v = base.copy()
-    morph = np.loadtxt(asset(f"targets/macrodetails/{region}-{sex}-young.target"))
+    morph = np.loadtxt(asset(f"targets/macrodetails/{region}-{sex}-{age}.target"))
     v[morph[:, 0].astype(int)] += morph[:, 1:]
-    scalp = v[list(groups["body"]), 1].max()
+    crown = v[list(groups["body"]), 1].max()
     eye = v[list(groups["joint-l-eye"])].mean(axis=0)
-    jaw = v[list(groups["joint-jaw"])].mean(axis=0)
-    chin = jaw[1] - .19
+    chin = v[5296, 1]
+    nasion = v[136, 2]
+    half = abs(v[7037, 0])
+    height, width = 385, 353
     face = triangles[v[triangles, 1].max(axis=1) >= chin]
-    _, mask, z = render(v, face, np.eye(3), (-1.22, 1.22, chin, scalp), 273, 321)
-    yy = np.linspace(scalp, chin, len(z))
-    threshold = np.interp(yy, [chin, jaw[1]+.18, eye[1], scalp-.35, scalp],
-                           [jaw[2]-.36, jaw[2]-.75, eye[2]-.76, .22, -.2])
-    mask &= z > threshold[:, None]
-    left = mask.argmax(axis=1)
-    right = z.shape[1]-1-mask[:, ::-1].argmax(axis=1)
-    valid = mask.any(axis=1)
-    rows = np.arange(len(z))
-    left = np.interp(rows, rows[valid], left[valid])
-    right = np.interp(rows, rows[valid], right[valid])
-    u, v_frac = np.meshgrid(np.linspace(0, 1, 73), np.linspace(0, 1, 89))
-    nose_y = eye[1] - .42
-    mouth_y = jaw[1]+.25
-    y = np.interp(v_frac, [0, .48, .67, .79, 1], [scalp, eye[1], nose_y, mouth_y, chin])
-    row = (scalp-y)/(scalp-chin)*(len(z)-1)
-    x = np.interp(row, rows, left)*(1-u) + np.interp(row, rows, right)*u
-    registered = map_coordinates(z, [row,x], order=1)
-    relief = registered - gaussian_filter(registered, (9, 9))
-    data = np.uint8(np.clip(np.rint(128+relief*345), 0, 255))
+    _, visible, depth = render(v, face, np.eye(3), (-1., 1., chin, crown), width, height)
+    # Suppress deep hits in the eye sockets, lip seam, and under the jaw.
+    # Keep enough of the skull for the light at grazing angles.
+    y = np.linspace(crown, chin, height)
+    floor = np.interp(y, [chin, v[523, 1], eye[1], crown-.24, crown],
+                      [-.46, -.77, -.91, -.83, -1.1])
+    z = (depth - nasion) / half
+    valid = visible & (z > floor[:, None])
+    surface = np.where(valid, z, 0.0)
+    surface = gaussian_filter(surface, 3.4) / np.maximum(gaussian_filter(valid.astype(float), 3.4), 1.e-6)
+    # A continuous width profile stops the edge of an ear, the neck or
+    # a missing triangle from pulling an entire horizontal scanline.
+    anchors = [0, .18, .34, .48, .55, .67, .79, .87, .94, 1]
+    radius = [.54, .88, .98, .998, 1., .95, .862, .775, .65, .42]
+    vv, uu = np.mgrid[0:1:121j, 0:1:49j]
+    levels = [crown, eye[1], v[317, 1], v[523, 1], chin]
+    assert np.all(np.diff(levels) < 0)
+    h = np.interp(vv, [0., .48, .67, .79, 1.], levels)
+    row = (crown - h) * ((height-1)/(crown-chin))
+    r = gaussian_filter(np.interp(vv, anchors, radius), (2., 0.))
+    x = (width-1) * .5 * (1 + uu * half * r)
+    sample = map_coordinates(surface, [row, x], order=1)
+    # Remove holes at the outer silhouette before the low-pass. The
+    # individual editable landmarks provide the high frequencies.
+    mask = map_coordinates(valid.astype(float), [row, x], order=1)
+    outer = (uu > .64) | (vv < .14) | (vv > .92)
+    envelope = -.48 * uu**2 - .34 * np.maximum(0., (.26-vv)/.26)**2
+    sample = np.where(outer & (mask < .8), envelope, sample)
+    sample = gaussian_filter(sample, (1.64, 1.76))
+    # 16-bit fixed point avoids stepping in the derivatives used for lighting.
+    data = np.clip(np.rint(sample * 16384.), -32768, 32767).astype("<i2")
     return base64.b64encode(data.tobytes()).decode()
+
+
+def bake_cranium(vertices, triangles, groups):
+    forms = [face_field(sex, region, age, vertices, triangles, groups)
+             for sex in ("male", "female") for age in ("young", "old")
+             for region in ("african", "asian", "caucasian")]
+    data = {"half_width": 49, "height": 121, "forms": forms}
+    (OUT/"cranial.json").write_text(json.dumps(data, indent=2)+"\n")
 
 
 def fibers():
@@ -229,17 +255,16 @@ def fibers():
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     vertices, triangles, groups = mesh()
+    bake_cranium(vertices, triangles, groups)
+    if "--face-only" in sys.argv:
+        sys.exit(0)
     weights = json.loads(asset("rigs/default_weights.mhw").read_text())["weights"]
     atlas = Image.new("RGB", (7*128, 10*192))
-    faces = []
     for side, sex in enumerate(("male","female")):
-        faces.extend(face_field(sex, region, vertices, triangles, groups)
-                     for region in ("african", "asian", "caucasian"))
         anchors = [bake(sex, vertices, triangles, groups, weights, k) for k in (0,.5,1)]
         for step in range(5):
             for col in range(7):
                 tile = Image.blend(anchors[step//2][col], anchors[(step+1)//2][col], (step%2)*.5)
                 atlas.paste(tile, (col*128, (side+2*step)*192))
     atlas.save(OUT/"body.png")
-    (OUT/"cranial.json").write_text(json.dumps({"width":73,"height":89,"forms":faces}))
     fibers()

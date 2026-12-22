@@ -62,27 +62,41 @@ static func shutdown() -> void:
 	_tables.clear()
 
 
-## Traduz um texto que não vai para um Control (desenhado à mão, comparado, cortado).
+## Só a apresentação troca nomes de séries e marcas. As chaves de
+## tradução e os dados de montagem do universo mantêm seus valores.
+static var _signage := {}
+
+
+static func in_world(text: String) -> String:
+	if text.length() < 2 or not MirrorWorld.ready():
+		return text
+	if not _signage.has(text):
+		if _signage.size() >= 4096:
+			_signage.clear()
+		_signage[text] = MirrorBrands.mask(text).replace("Fight Nights", "Nightfall").replace("Fight Night", "Nightfall")
+	return _signage[text]
+
+
 static func t(text: String) -> String:
 	if lang == DEFAULT or text == "":
-		return text
+		return in_world(text)
 	var table: PatternTranslation = _tables.get(lang, null)
 	if table == null:
-		return text
+		return in_world(text)
 	var out := table.lookup(text)
-	return text if out == "" else out
+	return in_world(text if out == "" else out)
 
 
 ## Tradução com contexto: a chave "contexto|texto" do catálogo vale antes da do texto sozinho
 ## (a mesma palavra em português com dois sentidos: "Mosca" é categoria e é barba).
 static func tc(ctx: String, text: String) -> String:
 	if lang == DEFAULT or text == "":
-		return text
+		return in_world(text)
 	var table: PatternTranslation = _tables.get(lang, null)
 	if table == null:
-		return text
+		return in_world(text)
 	var out := table.exact(ctx + "|" + text)
-	return out if out != "" else t(text)
+	return in_world(out) if out != "" else t(text)
 
 
 ## Só a chave com contexto "ctx|texto"; sem ela o texto volta como veio (e segue para a tradução
@@ -90,9 +104,9 @@ static func tc(ctx: String, text: String) -> String:
 static func ctx(c: String, text: String) -> String:
 	var table: PatternTranslation = _tables.get(lang, null)
 	if lang == DEFAULT or table == null:
-		return text
+		return in_world(text)
 	var out := table.exact(c + "|" + text)
-	return out if out != "" else text
+	return in_world(out) if out != "" else in_world(text)
 
 
 ## Palavra de marca (nome de equipe, organização ou arena): só a chave "marca|palavra", nunca o

@@ -61,7 +61,7 @@ static func title_race(w: GameWorld, div: String) -> Control:
 	if booked != null:
 		var a := w.fighter(booked.a)
 		var b := w.fighter(booked.b)
-		line = "%s × %s · %s" % [a.short_name(), b.short_name(), GameWorld.fight_date_text(booked.week, true)]
+		line = "%s vs %s · %s" % [a.short_name(), b.short_name(), GameWorld.fight_date_text(booked.week, true)]
 	elif interim != null:
 		line = I18n.t("Cinturão interino · %s") % interim.display_name()
 	elif why != "":
@@ -87,7 +87,7 @@ static func open_race(w: GameWorld, div: String) -> void:
 			label = I18n.t("Unificação")
 		box.add_child(UIKit.ink_link(func(card: VBoxContainer):
 			card.add_child(UIKit.kicker(label + "  /  " + GameWorld.fight_date_text(booked.week, true)))
-			card.add_child(FightKit.faceoff(w, w.fighter(booked.a), w.fighter(booked.b), 140))
+			card.add_child(FightKit.faceoff(w, w.fighter(booked.a), w.fighter(booked.b), 140, true, false, ArenaArt.fight(booked) == ArenaArt.Scene.TITLE))
 			card.add_child(UIKit.label(ev.name + " · " + ev.city, "Small", true)), func():
 				UIManager.close_modal()
 				UIManager.push("event", {"id": booked.event_id})))

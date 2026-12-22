@@ -1,0 +1,6 @@
+Oswald Variable · SIL Open Font License 1.1
+Copyright 2016 The Oswald Project Authors
+https://github.com/google/fonts/tree/main/ofl/oswald
+
+5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817  Oswald-Variable.ttf
+0b2472b17e950b9967818f169f2618b091c0c259d250d2dd8208961c7f5700e1  OFL-Oswald.txt

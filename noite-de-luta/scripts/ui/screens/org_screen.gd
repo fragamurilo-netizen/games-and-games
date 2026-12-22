@@ -3,9 +3,34 @@ extends BaseScreen
 ## as últimas noites e os lançamentos.
 
 
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
+const Metrics := preload("res://scripts/ui/components/fight_metrics.gd")
+const CashBoard := preload("res://scripts/ui/cash_board.gd")
+const Divisions := preload("res://scripts/ui/org_divisions.gd")
+var _tab := "geral"
+var _division := ""
+var _kind := ""
+var _selected: Array = []
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Organização"
+	_tab = String(p.get("tab", "geral"))
+	_division = String(p.get("div", ""))
+	var proposed := int(p.get("defense_candidate",-1))
+	if _division != "" and proposed >= 0:
+		_kind = "title"
+		_selected = [proposed]
+	if _division != "":
+		screen_title = Matchmaker.division_title(_division)
+		show_nav = false
+
+
+func _select(key: String) -> void:
+	_tab = key
+	refresh()
+	scroll_to_top()
 
 
 func refresh() -> void:
@@ -16,35 +41,74 @@ func refresh() -> void:
 	screen_subtitle = t.name
 	UIManager.refresh_chrome()
 	var c := reset()
-	var card := UIKit.card("CardHighlight", UITokens.S2)
-	var h := UIKit.hbox(UITokens.S3)
-	var badge := TeamBadge.new()
-	badge.team = t
-	badge.custom_minimum_size = Vector2(88, 88)
-	h.add_child(badge)
-	var v := UIKit.vbox(2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UIKit.label(t.name, "Section", true))
-	v.add_child(UIKit.label("Sigla %s · sede em %s" % [t.short, DataDB.nation_name(t.nation)], "Small"))
-	var st := StarsView.new()
-	st.star_size = 18
-	st.stars = StarsView.from_value(t.reputation)
-	v.add_child(st)
-	h.add_child(v)
-	card.add_child(h)
-	card.add_child(UIKit.label("Prestígio %d de 100: atrai público, patrocínio, contrato de TV e compras de pay-per-view. Cresce com noites cheias de estrelas e finalizações; cai com cards vazios, lutas tiradas e noites canceladas." % int(t.reputation), "Small", true))
-	c.add_child(UIKit.card_panel(card))
-	var fin := UIKit.card("Card", UITokens.S1)
-	fin.add_child(UIKit.label("Finanças", "Section"))
-	fin.add_child(UIKit.kv("Caixa", Fmt.money(t.balance), UIColors.GREEN if t.balance >= 0.0 else UIColors.RED))
-	fin.add_child(UIKit.kv("Folha e estrutura", Fmt.money(-Org.overhead(w)) + "/sem.", UIColors.RED))
-	fin.add_child(UIKit.kv("Bônus da noite", "4 × " + Fmt.money(Org.BONUS)))
+	if w.is_president() and _division != "":
+		Divisions.detail(self, w, c, _division)
+		return
+	c.add_child(UIKit.tabs([["geral", "Panorama"], ["divisoes", "Divisões"], ["caixa", "Caixa"], ["extrato", "Extrato"]], _tab, _select))
+	if _tab == "divisoes":
+		Divisions.list(w, c)
+		columnize(c, 2, 2)
+		return
+	if _tab == "extrato":
+		c.add_child(UIKit.kv("Saldo em caixa", Fmt.money(t.balance)))
+		c.add_child(CashBoard.ledger(t))
+		return
+	if _tab == "caixa":
+		var board := CashBoard.new()
+		board.setup(w)
+		c.add_child(board)
+		var budget := UIKit.card("Card", 6)
+		var heading := UIKit.hbox(6)
+		var label := UIKit.label(I18n.t("Reserva operacional"), "Section")
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		heading.add_child(label)
+		heading.add_child(UIKit.help(I18n.t("Dividendos e projeções"), I18n.t("A distribuição de lucros preserva seis semanas de orçamento. A projeção usa o prestígio atual e exclui dividendos futuros.")))
+		budget.add_child(heading)
+		budget.add_child(UIKit.kv("Em caixa", Fmt.money(t.balance)))
+		budget.add_child(UIKit.kv("Meta de 8 semanas", Fmt.money(Org.budget(w) * Org.RESERVE_WEEKS)))
+		budget.add_child(UIKit.bar(t.balance, Org.budget(w) * Org.RESERVE_WEEKS, UIColors.GREEN))
+		budget.add_child(UIKit.kv("Custo desta semana", Fmt.money(Org.overhead(w))))
+		for ev: FightEvent in Org.upcoming_events(w).slice(0, 2):
+			var id := ev.id
+			budget.add_child(UIKit.menu_row("money", ev.name, "Sede, ingressos e loja", func(): UIManager.push("venue", {"id": id})))
+		c.add_child(UIKit.card_panel(budget))
+		columnize(c, 1, 2)
+		return
 	var past := Org.past_events(w)
-	var total := 0.0
-	for ev: FightEvent in past.slice(0, 6):
-		total += float(ev.report.get("profit", 0.0))
+	var identity := UIKit.ink_card(_identity.bind(w, t), 12)
+	ArenaArt.house(identity, t)
+	c.add_child(identity)
+	if Org.real_presidency(w):
+		c.add_child(UIKit.segment([["dana","Dana White"],["player",I18n.t("Eu mesmo")]], "dana" if w.support.get("dana", true) else "player", func(k: String):
+			w.support["dana"] = k == "dana"
+			GameManager.save_now()
+			refresh()))
+	var fin := UIKit.card("Card", UITokens.S2)
+	fin.add_child(UIKit.section_header(I18n.t("Finanças"), I18n.t("Extrato"), _select.bind("extrato")))
+	var figures := UIKit.hbox(6)
+	figures.add_child(Metrics.number(Fmt.money(t.balance), I18n.t("Caixa"), UIColors.GREEN if t.balance >= 0 else UIColors.RED))
+	figures.add_child(Metrics.number(Fmt.money(-Org.overhead(w)), I18n.t("Custo semanal")))
+	figures.add_child(Metrics.number("4 × " + Fmt.money(Org.BONUS), I18n.t("Bônus da noite")))
+	fin.add_child(figures)
+	var goal := Org.budget(w) * Org.RESERVE_WEEKS
+	if goal > 0:
+		var reserve := UIKit.hbox(10)
+		reserve.add_child(UIKit.label(I18n.t("Reserva"), "Caps"))
+		var bar := UIKit.bar(t.balance, goal, UIColors.GREEN if t.balance >= goal else UIColors.ORANGE)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		reserve.add_child(bar)
+		reserve.add_child(UIKit.label(I18n.t("%d sem.") % floori(maxf(0.0, t.balance) / Org.budget(w)), "Value"))
+		reserve.add_child(UIKit.help(I18n.t("Reserva operacional"), I18n.t("Meta de %d semanas. Abaixo da meta, a liga reduz campanhas e adia expansões. Bolsas e bônus são mantidos.") % Org.RESERVE_WEEKS))
+		fin.add_child(reserve)
+	var saving := Org.budget(w) - Org.overhead(w)
+	if saving > 0.0:
+		fin.add_child(Metrics.line("shield", I18n.t("Economia de %s por semana") % Fmt.money(saving), UIColors.GREEN))
 	if not past.is_empty():
-		fin.add_child(UIKit.kv("Últimas %d noites" % mini(6, past.size()), Fmt.money(total), UIColors.GREEN if total >= 0.0 else UIColors.RED))
+		var total := 0.0
+		for ev: FightEvent in past.slice(0, 6):
+			total += float(ev.report.get("profit", 0.0))
+		fin.add_child(UIKit.kv(I18n.t("Últimas %d noites") % mini(6, past.size()), Fmt.money(total), UIColors.GREEN if total >= 0.0 else UIColors.RED))
 	c.add_child(UIKit.card_panel(fin))
 	c.add_child(EventKit.tv_card(w, func(): UIManager.push("tv")))
 	c.add_child(UIKit.card_panel(_reality_card(w)))
@@ -55,17 +119,60 @@ func refresh() -> void:
 		for ev: FightEvent in past.slice(0, 3):
 			var id := ev.id
 			c.add_child(OrgKit.event_card(w, ev, func(): UIManager.push("org_event", {"id": id})))
-	c.add_child(UIKit.section_header("Lançamentos"))
-	var shown := 0
-	for i in range(t.ledger.size() - 1, -1, -1):
-		var l: Dictionary = t.ledger[i]
-		var val := float(l["value"])
-		c.add_child(UIKit.kv(String(l["label"]), Fmt.money(val), UIColors.GREEN if val >= 0.0 else UIColors.RED))
-		shown += 1
-		if shown >= 30:
-			break
-	columnize(c, 0, 2, 1)
+	columnize(c, 1, 2, 1)
 	TutorialKit.tip(self, "org")
+
+
+func _identity(card: VBoxContainer, w: GameWorld, t: Team) -> void:
+	var head := UIKit.hbox(16)
+	head.custom_minimum_size.y = 146
+	var badge := TeamBadge.new()
+	badge.team = t
+	badge.custom_minimum_size = Vector2(104, 104)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(badge)
+	var bio := UIKit.vbox(4)
+	bio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bio.alignment = BoxContainer.ALIGNMENT_CENTER
+	bio.add_child(UIKit.fit_font(UIKit.label(t.name, "Title"), 22))
+	var location := UIKit.hbox(9)
+	location.add_child(Flag.make(t.nation, 30))
+	var hq := UIKit.fit_font(UIKit.label(DataDB.nation_name(t.nation), "Small"), 17)
+	hq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	location.add_child(hq)
+	bio.add_child(location)
+	head.add_child(bio)
+	var prestige := UIKit.vbox(0)
+	prestige.alignment = BoxContainer.ALIGNMENT_CENTER
+	var score := UIKit.colored(str(roundi(t.reputation)), UIColors.TEXT, "Stat")
+	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prestige.add_child(score)
+	prestige.add_child(UIKit.label(I18n.t("Prestígio"), "Caps"))
+	head.add_child(prestige)
+	head.add_child(UIKit.help(I18n.t("Prestígio"), I18n.t("A escala vai até 100. Estrelas e finalizações ajudam a atrair público, patrocínio e TV. Cancelamentos e cards vazios reduzem o prestígio.")))
+	card.add_child(head)
+	card.add_child(UIKit.bar(t.reputation, 100, UIColors.L_RED, 6))
+	var actions := UIKit.hbox(8)
+	var routes := [
+		["belt", I18n.t("Divisões"), _select.bind("divisoes")],
+		["glove", I18n.t("Eventos"), UIManager.switch_area.bind("events")],
+	]
+	if w.plays_ufc():
+		routes.push_front(["search", I18n.t("Mercado"), UIManager.push.bind("talentos", {"ufc":true})])
+	for action: Array in routes:
+		var item := UIKit.hbox(7)
+		item.alignment = BoxContainer.ALIGNMENT_CENTER
+		item.add_child(UIKit.icon_rect(action[0], 24, UIColors.ON_INK))
+		var title := UIKit.colored(action[1], UIColors.ON_INK, "Caps")
+		title.add_theme_font_size_override(&"font_size", 21)
+		title.uppercase = true
+		item.add_child(title)
+		var target := UIKit.tap_row(item, action[2], "CardFlat")
+		target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		target.custom_minimum_size.y = 66
+		target.find_child("Tap", true, false).accessibility_name = action[1]
+		actions.add_child(target)
+	card.add_child(actions)
 
 
 ## O reality (Reality): a escolha dos técnicos, o placar dos times, quem segue na casa, a final e
@@ -88,7 +195,18 @@ func _reality_card(w: GameWorld) -> Control:
 		"casa", "final":
 			var ca := w.fighter(int(s["c"][0]))
 			var cb := w.fighter(int(s["c"][1]))
-			card.add_child(UIKit.kv("Times", "%s %d × %d %s" % [ca.short_name(), int(s["score"][0]), int(s["score"][1]), cb.short_name()]))
+			var teams := UIKit.hbox(10)
+			var red := FightKit.cutout(w, ca, 88)
+			var blue := FightKit.cutout(w, cb, 88, true)
+			if not UIColors.light:
+				BrandBackdrop.portrait_panel(red)
+				BrandBackdrop.portrait_panel(blue)
+			teams.add_child(red)
+			teams.add_child(Metrics.number(str(int(s.score[0])), ca.short_name()))
+			teams.add_child(UIKit.label("×", "Section"))
+			teams.add_child(Metrics.number(str(int(s.score[1])), cb.short_name()))
+			teams.add_child(blue)
+			card.add_child(teams)
 			card.add_child(UIKit.kv("Categoria", Matchmaker.division_name(String(s["div"]), true)))
 			if st == "casa":
 				card.add_child(UIKit.kv("Rodada", Reality.round_name(int(s["round"]))))
@@ -102,10 +220,10 @@ func _reality_card(w: GameWorld) -> Control:
 				var ev := w.event(int(s.get("fin", -1)))
 				if fb != null and ev != null:
 					var id := ev.id
-					card.add_child(UIKit.tap_row(UIKit.label("Final: %s × %s na %s, %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name(), ev.name, GameWorld.fight_date_text(ev.week)], "Small", true),
+					card.add_child(UIKit.tap_row(UIKit.label("Final: %s vs %s na %s, %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name(), ev.name, GameWorld.fight_date_text(ev.week)], "Small", true),
 						func(): UIManager.push("org_event", {"id": id}), "CardFlat"))
 		_:
-			card.add_child(UIKit.label("Uma temporada por ano, aberta em fevereiro. Quem vence a final ganha lugar na liga.", "Small", true))
+			card.add_child(Metrics.line("trophy", I18n.t("Fevereiro  ·  Contrato para quem vencer")))
 	var past: Array = w.reality.get("past", [])
 	for i in range(past.size() - 1, maxi(-1, past.size() - 4), -1):
 		var p: Dictionary = past[i]
@@ -144,5 +262,5 @@ func _rival_card(w: GameWorld) -> Control:
 		if e.kind == "rival" and e.week >= w.week and not e.done and (nxt == null or e.week < nxt.week):
 			nxt = e
 	if nxt != null:
-		card.add_child(UIKit.label("Próxima noite: %s, %s, em %s." % [nxt.name, GameWorld.fight_date_text(nxt.week), nxt.city], "Muted", true))
+		card.add_child(Metrics.line("card", "%s  ·  %s  ·  %s" % [nxt.name, GameWorld.fight_date_text(nxt.week), nxt.city]))
 	return card

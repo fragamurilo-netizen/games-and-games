@@ -1,0 +1,3882 @@
+{
+	"_doc": "Competições reais do Mundo real (RealOrgs). Chave = nome da organização no jogo (mundo_real.json › organizacoes). cores: fundo/barra/tinta/destaque/destaque2/painel do site; letra: [peso, largura, inclinação] da Saira mais parecida com a letra do site; menu: [rótulo, conteúdo] na ordem do site (eventos, campeoes, atletas, regras, sobre); capa: cartaz, cartao ou faixa; tv: escudo, ouro, bilhete, asas, faixa, medalha ou fina; regras: palco (octogono, gaiola, circular, ringue, decagono, hexagono), cotovelos, joelho_chao, chute_chao, julgamento (round/luta), pesagem (vespera/mesmo_dia/hidratacao), rounds [normal, título, luta principal sem título] (o jogo usa esses números em cada luta da casa), cotovela_12_6, decisao_obrigatoria (juízes sempre apontam vencedor), var, ponto_peso, cartao, sem_empate, extra (frases). numero: próxima noite numerada; cidades: [cidade, país, peso] onde o circuito continental monta as noites. Pesquisa de 15/12/2026 nos sites oficiais; regulamentos, formatos e numeração revistos em 18/12/2026 (sites oficiais, comissões, Sherdog, Wikipedia e imprensa; fontes em cada ficha). historica: organização parada, fica só como história (sem eventos novos; lista em mundo_real.json › organizacoes › historicas). evento aceita {n3} (número com 3 dígitos).",
+	"orgs": {
+		"UFC": {
+			"completo": "Ultimate Fighting Championship",
+			"site": "ufc.com.br",
+			"desde": 1993,
+			"sede": "Las Vegas",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#F3F3F3",
+				"barra": "#FFFFFF",
+				"tinta": "#191919",
+				"destaque": "#D20A0A",
+				"destaque2": "#19191E",
+				"painel": "#050506"
+			},
+			"letra": [
+				800,
+				80,
+				0.0
+			],
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Rankings",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Onde assistir",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"canal": "Paramount+",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5,
+					5
+				],
+				"var": true,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Regras Unificadas da comissão do estado: cotovelada 12-6 liberada onde a comissão adotou as regras de 2024",
+					"Caído é quem toca a lona com qualquer parte do corpo além das mãos e dos pés",
+					"Juízes pontuam round a round no 10-9: impacto primeiro, depois agressividade, depois controle",
+					"Pesagem oficial na manhã da véspera; 1 libra de tolerância fora de luta de título",
+					"Quem perde o peso paga multa sobre a bolsa (de 20% a 50%), sem perder ponto",
+					"Desafiante fora do peso não pode ganhar o cinturão; campeão fora do peso perde o título",
+					"Empate em luta de título: o campeão mantém o cinturão",
+					"Replay do lance onde a comissão permite, como em Nevada"
+				]
+			},
+			"estrutura": [
+				"Luta principal em 5 rounds, mesmo sem cinturão",
+				"Meta UFC Rankings desde junho de 2026: 15 por categoria, mais o campeão",
+				"Cinturão BMF: Diego Lopes tirou de Charles Oliveira no UFC 335 (12/12/2026)",
+				"Peso-pena feminino desativado: sem campeã e sem ranking",
+				"Contender Series e Road to UFC levam novos atletas ao elenco",
+				"Bônus de US$ 100 mil por Performance e Luta da Noite"
+			],
+			"fontes": [
+				"https://www.ufc.com.br",
+				"https://en.wikipedia.org/wiki/2026_in_UFC",
+				"https://en.wikipedia.org/wiki/UFC_rankings",
+				"https://www.forbes.com/sites/brianmazique/2026/06/22/ufc-meta-rankings-what-changed-and-why-big-names-dropped/",
+				"https://agentmma.com/news/82234-ufc-unveils-overhauled-algorithmic-ranking-system-drops-p4p-list",
+				"https://www.ufcalendar.com/events/ufc-335-2026-12-13",
+				"https://www.postwrestling.com/?p=139998",
+				"https://boxingnews.com/news/white-harrison-nunes-rematch-145",
+				"https://www.cnnbrasil.com.br/esportes/lutas/ufc-fecha-acordo-e-transmissoes-no-brasil-em-2026-serao-em-nova-plataforma/"
+			],
+			"id": "ufc"
+		},
+		"Professional Fighters League": {
+			"completo": "Professional Fighters League",
+			"site": "pflmma.com",
+			"desde": 2018,
+			"tema": "claro",
+			"cores": {
+				"fundo": "#EDEFF4",
+				"barra": "#FFFFFF",
+				"tinta": "#18212B",
+				"destaque": "#FF0404",
+				"destaque2": "#052383",
+				"painel": "#18212B"
+			},
+			"letra": [
+				900,
+				125,
+				0.0
+			],
+			"corte": "chanfro",
+			"textura": "grade",
+			"cinturao": [
+				"#0B0A0D",
+				"#CA9E54",
+				"#911322",
+				"pfl"
+			],
+			"logo": "pfl",
+			"logo_fundo": "#18212B",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Rankings",
+					"campeoes"
+				],
+				[
+					"Onde assistir",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "escudo",
+			"canal": "ESPN",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "decagono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"SmartCage de 10 lados, com sensores",
+					"Cotoveladas liberadas em todas as lutas desde janeiro de 2025",
+					"Luta principal sem cinturão em 3 rounds",
+					"Desafiante fora do peso não pode ganhar o cinturão",
+					"No torneio de 2025, quem perdia o peso cedia 20% da bolsa ao rival"
+				]
+			},
+			"estrutura": [
+				"2026: os cards globais deixam o torneio; um campeão por categoria e lutas casadas",
+				"16 eventos globais na ESPN e 8 regionais (PFL Africa e PFL MENA), que mantêm o torneio",
+				"2025 foi o World Tournament: quartas e semi em 3 rounds, final em 5, por US$ 500 mil",
+				"Absorveu o Bellator em 2025",
+				"Fusão com a MVP anunciada em 30/07/2026; a marca MVP MMA estreia em 2027"
+			],
+			"fontes": [
+				"https://pflmma.com",
+				"https://pflmma.com/news/pfl-announces-first-four-events-of-2026",
+				"https://pflmma.com/wtrules",
+				"https://www.lowkickmma.com/pfl-enters-new-era-with-massive-2026-global-expansion/",
+				"https://heavy.com/sports/ufc/breaking-pfl-ceo-shake-up-2026-fight/",
+				"https://www.mmamania.com/professional-fighters-league-pfl/400777/pfl-inks-new-tv-deal-ditches-overly-complicated-tournament-format-now-time-us-conform",
+				"https://www.sherdog.com/news/news/Donn-Davis-PFL-to-Allow-Elbows-for-All-Fights-in-2025-195840",
+				"https://africa.espn.com/mma/story/_/id/45991476/alfie-davis-takes-pfl-lightweight-final-calls-official-title-shot",
+				"https://africa.espn.com/mma/story/_/id/47860208/usman-nurmagomedov-beats-davis-keeps-pfl-lightweight-title"
+			],
+			"id": "pfl"
+		},
+		"ONE Championship": {
+			"completo": "ONE Championship",
+			"site": "onefc.com",
+			"desde": 2011,
+			"sede": "Singapura",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#000000",
+				"barra": "#292A2F",
+				"tinta": "#FFFFFF",
+				"destaque": "#FACB00",
+				"destaque2": "#33343B",
+				"painel": "#13100F"
+			},
+			"letra": [
+				640,
+				76,
+				0.0
+			],
+			"corte": "inclinada",
+			"textura": "raios",
+			"cinturao": [
+				"#151414",
+				"#DFAF58",
+				"#251604",
+				"one"
+			],
+			"logo": "one",
+			"logo_fundo": "#000000",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Campeões mundiais",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Regras",
+					"regras"
+				],
+				[
+					"Como assistir",
+					"sobre"
+				]
+			],
+			"capa": "cartao",
+			"tv": "ouro",
+			"canal": "Prime Video · watch.onefc.com",
+			"regras": {
+				"nome": "Regras globais do ONE",
+				"palco": "ringue",
+				"cotovelos": true,
+				"joelho_chao": true,
+				"chute_chao": false,
+				"julgamento": "luta",
+				"pesagem": "hidratacao",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": true,
+				"sem_empate": false,
+				"extra": [
+					"Ringue de cordas no Lumpinee, em Bangcoc, e em Tóquio; jaula circular nas outras sedes",
+					"Juízes olham a luta inteira: quase finalização, dano, domínio, quedas e agressividade",
+					"Joelhada na cabeça de quem está no chão é permitida; chute de futebol e pisão na cabeça, não",
+					"Teste de hidratação e pesagem de 24 a 48 horas antes: urina com densidade até 1,025",
+					"Quem reprova tem 3 horas para tentar de novo; depois, só peso combinado",
+					"Cartão amarelo por falta ou passividade custa parte da bolsa; vermelho desclassifica"
+				]
+			},
+			"estrutura": [
+				"Campeões mundiais e interinos por categoria",
+				"ONE Friday Fights toda sexta no Lumpinee, em Bangcoc",
+				"ONE Fight Night uma vez por mês no Prime Video",
+				"ONE 174 remarcado para Doha, em 26/03/2027; ONE Samurai é a série do Japão",
+				"Cerca de 72 eventos por ano"
+			],
+			"fontes": [
+				"https://www.onefc.com",
+				"https://www.onefc.com/martial-arts",
+				"https://en.wikipedia.org/wiki/ONE_Championship",
+				"https://en.wikipedia.org/wiki/2026_in_ONE_Championship",
+				"https://www.onefc.com/news/one-championship-gears-up-for-historic-2026-with-record-breaking-72-events/",
+				"https://www.onefc.com/events/onefightnight50",
+				"https://www.onefc.com/events/one-friday-fights-182/",
+				"https://cagesidepress.com/2026/11/29/one-174-shifts-from-dec-12-shanghai-doha-qatar-next-march/",
+				"https://widgets.sportskeeda.com/mma/news-one-championship-announces-return-ariake-arena-2026-one-175-tokyo"
+			],
+			"id": "one",
+			"elenco": "one"
+		},
+		"Cage Warriors": {
+			"completo": "Cage Warriors Fighting Championship",
+			"site": "cagewarriors.com",
+			"desde": 2002,
+			"sede": "Londres",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0F0F28",
+				"barra": "#0E0E26",
+				"tinta": "#FFFFFF",
+				"destaque": "#F0F028",
+				"destaque2": "#FFFFFF",
+				"painel": "#16161E"
+			},
+			"letra": [
+				820,
+				122,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "grade",
+			"cinturao": [
+				"#0B0B0D",
+				"#D4B15A",
+				"#F0F028",
+				"redonda"
+			],
+			"logo": "cw",
+			"logo_fundo": "#0F0F28",
+			"botao": "pilula",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Regras",
+					"regras"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "fina",
+			"canal": "UFC Fight Pass",
+			"evento": "CW {n}: {cidade}",
+			"hashtag": "#CW{n}",
+			"numero": 217,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Pesagem na manhã da véspera, com 2 horas extras para quem erra na primeira tentativa",
+					"Quem perde o peso perde parte da bolsa"
+				]
+			},
+			"estrutura": [
+				"Fundado em Londres em 2002, a vitrine europeia do UFC",
+				"Conor McGregor foi campeão em duas categorias ao mesmo tempo",
+				"CW Unplugged: cards em estúdio no BEC Arena, em Manchester, na véspera do card principal",
+				"Cage Warriors Academy na Itália e no Benelux, e Amateur Academy em Manchester",
+				"Peso-mosca com campeão interino desde novembro de 2026",
+				"Transmissão no UFC Fight Pass"
+			],
+			"fontes": [
+				"https://www.cagewarriors.com",
+				"https://en.wikipedia.org/wiki/2026_in_Cage_Warriors",
+				"https://en.wikipedia.org/wiki/Cage_Warriors",
+				"https://www.sherdog.com/organizations/Cage-Warriors-186/recent-events/1",
+				"https://cagewarriors.com/news/",
+				"https://cagewarriors.com/cw-199-newcastle-official-weigh-in-results/",
+				"https://m.sherdog.com/news/news/Cage-Warriors-Institutes-60-Percent-Fine-for-Fighters-Who-Miss-Weight-67695",
+				"https://fightomic.com/cage-warriors-rankings/",
+				"https://www.ufcalendar.com/blog/cage-warriors-212-del-valle-duarte-card-start-times-how-to-watch"
+			],
+			"id": "cw",
+			"cidades": [
+				[
+					"Manchester",
+					"ENG",
+					12
+				],
+				[
+					"London",
+					"ENG",
+					7
+				],
+				[
+					"Roma",
+					"ITA",
+					5
+				],
+				[
+					"Dublin",
+					"IRL",
+					4
+				],
+				[
+					"Newcastle",
+					"ENG",
+					4
+				],
+				[
+					"Glasgow",
+					"SCO",
+					2
+				]
+			]
+		},
+		"Jungle Fight": {
+			"completo": "Jungle Fight Championship",
+			"site": "junglefc.com.br",
+			"desde": 2003,
+			"sede": "Rio de Janeiro",
+			"lema": "O maior evento de MMA da América Latina",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#000000",
+				"barra": "#0A0A0A",
+				"tinta": "#FFFFFF",
+				"destaque": "#DD1111",
+				"destaque2": "#959595",
+				"painel": "#0C0C0C"
+			},
+			"letra": [
+				700,
+				86,
+				0.0
+			],
+			"corte": "chanfro",
+			"textura": "riscos",
+			"cinturao": [
+				"#101010",
+				"#C7CDD2",
+				"#DD1111",
+				"octogono"
+			],
+			"logo": "jungle",
+			"logo_fundo": "#000000",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Hall dos Campeões",
+					"campeoes"
+				],
+				[
+					"História",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "faixa",
+			"canal": "TV Globo · SporTV · Combate",
+			"evento": "Jungle Fight {n}",
+			"numero": 159,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Disputa de cinturão em 5 rounds de 5 minutos",
+					"Quem perde o peso perde parte da bolsa"
+				]
+			},
+			"estrutura": [
+				"Criado por Wallid Ismail em Manaus, em 2003",
+				"Cerca de 15 noites numeradas por ano, a maioria em São Paulo",
+				"TV Globo mostra as lutas principais; card completo no Combate e no SporTV",
+				"Fight do Milhão 2026: GP do meio-médio e do palha feminino, finais no JF 156, no Ibirapuera",
+				"Onde nascem campeões: o caminho sul-americano até o UFC"
+			],
+			"fontes": [
+				"https://junglefc.com.br",
+				"https://folhadoleste.com.br/jungle-fight-158-resultados-mamute-wagner-reis-riocentro/",
+				"https://diariodorio.com/esporte/2026/12/08/jungle-fight-retorna-ao-riocentro-em-sua-158-com-duas-disputas-de-cinturao.html",
+				"https://www.ufcalendar.com/jungle-fight/schedule",
+				"https://next-fight.com/en/organization/jungle-fight",
+				"https://en.wikipedia.org/wiki/Jungle_Fight",
+				"https://www.ufcalendar.com/blog/fnc-34-jungle-fight-156-results-bojkovic-bruna-martins",
+				"https://www.oliberal.com/esportes/com-paraense-na-disputa-fight-do-milhao-define-seus-campeoes-neste-sabado-24-1.1184975",
+				"https://www.lance.com.br/lutas/jungle-fight-encerra-2025-duas-lutas-cinturao.html"
+			],
+			"id": "jungle",
+			"cidades": [
+				[
+					"São Paulo",
+					"BRA",
+					7
+				],
+				[
+					"Rio de Janeiro",
+					"BRA",
+					3
+				],
+				[
+					"Brasília",
+					"BRA",
+					1
+				],
+				[
+					"Macaé",
+					"BRA",
+					1
+				],
+				[
+					"Itu",
+					"BRA",
+					1
+				],
+				[
+					"Niterói",
+					"BRA",
+					1
+				],
+				[
+					"Itajaí",
+					"BRA",
+					1
+				],
+				[
+					"São José dos Campos",
+					"BRA",
+					1
+				],
+				[
+					"Laranjeiras",
+					"BRA",
+					1
+				]
+			]
+		},
+		"LFA": {
+			"completo": "Legacy Fighting Alliance",
+			"site": "lfa.com",
+			"desde": 2017,
+			"tema": "claro",
+			"cores": {
+				"fundo": "#F4EDE6",
+				"barra": "#16120F",
+				"tinta": "#24211C",
+				"destaque": "#FF3A2D",
+				"destaque2": "#16120F",
+				"painel": "#16120F"
+			},
+			"letra": [
+				820,
+				82,
+				0.12
+			],
+			"corte": "inclinada",
+			"textura": "listras",
+			"cinturao": [
+				"#16120F",
+				"#D4B15A",
+				"#FF3A2D",
+				"estrela"
+			],
+			"logo": "lfa",
+			"logo_fundo": "#16120F",
+			"botao": "pilula",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Assistir ao vivo",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "bilhete",
+			"canal": "VICE TV · ESPN Deportes",
+			"patrocinio": "Monster Energy",
+			"evento": "LFA {n}",
+			"numero": 249,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Campeão que não bate o peso pode perder o cinturão"
+				]
+			},
+			"estrutura": [
+				"Nasceu em 2017 da fusão do Legacy FC com o RFA",
+				"Desde janeiro de 2026 na VICE TV, com 25 noites no ano",
+				"LFA Brasil: vários cards por ano em São Paulo, Brasília e Belo Horizonte",
+				"O maior celeiro de estreantes do UFC e do Contender Series"
+			],
+			"fontes": [
+				"https://www.lfa.com",
+				"https://en.wikipedia.org/wiki/2026_in_Legacy_Fighting_Alliance",
+				"https://en.wikipedia.org/wiki/Legacy_Fighting_Alliance",
+				"https://cagesidepress.com/2026/01/08/lfa-begins-new-era-with-vice-tv-broadcast-partnership",
+				"https://cagesidepress.com/2026/11/lfa-247-breno-vs-torres-results/",
+				"https://combat-edge.com/promotion/lfa/",
+				"https://gidstats.com/events/lfa_248-2026-12-19/",
+				"https://www.lfa.com/?p=12984",
+				"https://www.sherdog.com/news/articles/How-to-Watch-LFA-224-199760"
+			],
+			"id": "lfa",
+			"cidades": [
+				[
+					"Prior Lake",
+					"USA",
+					3
+				],
+				[
+					"Cajamar",
+					"BRA",
+					2
+				],
+				[
+					"Brasília",
+					"BRA",
+					2
+				],
+				[
+					"Phoenix",
+					"USA",
+					2
+				],
+				[
+					"Ventura",
+					"USA",
+					2
+				],
+				[
+					"Clarksville",
+					"USA",
+					2
+				],
+				[
+					"Mashantucket",
+					"USA",
+					2
+				],
+				[
+					"Chandler",
+					"USA",
+					1
+				],
+				[
+					"São Paulo",
+					"BRA",
+					1
+				],
+				[
+					"Shawnee",
+					"USA",
+					1
+				],
+				[
+					"Salamanca",
+					"USA",
+					1
+				],
+				[
+					"Louisville",
+					"USA",
+					1
+				],
+				[
+					"La Crosse",
+					"USA",
+					1
+				],
+				[
+					"Belo Horizonte",
+					"BRA",
+					1
+				],
+				[
+					"Santa Cruz",
+					"USA",
+					1
+				],
+				[
+					"Las Vegas",
+					"USA",
+					1
+				]
+			],
+			"sede": "Houston"
+		},
+		"EFC": {
+			"completo": "Extreme Fighting Championship",
+			"site": "efcworldwide.com",
+			"desde": 2009,
+			"sede": "Joanesburgo",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#EA492E",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				100,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "raios",
+			"logo": "efc",
+			"logo_fundo": "#000000",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Assistir",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Luvas de 4 a 6 onças"
+				]
+			},
+			"estrutura": [
+				"A maior organização de MMA da África, em Joanesburgo, desde 2009",
+				"Arena própria em Joanesburgo; cerca de 10 noites por ano",
+				"Knox Legacy Series na Cidade do Cabo, com Dricus du Plessis"
+			],
+			"fontes": [
+				"https://efcworldwide.com",
+				"https://en.wikipedia.org/wiki/EFC_Africa",
+				"https://mmasucka.com/previews/efc-140-date-fight-card-how-to-watch-everything-to-know/",
+				"https://mmasucka.com/news/efc-moves-efc-138-forward-in-2026-events-calendar-update/",
+				"https://www.ewn.co.za/2026/02/22/theres-never-been-a-better-time-to-be-a-mixed-martial-artist-in-africa-efc-president",
+				"https://ewn.co.za/2026/02/27/efc-marks-return-to-cape-town-with-entertaining-knox-legacy-series-debut"
+			],
+			"id": "efc",
+			"cidades": [
+				[
+					"Johannesburg",
+					"RSA",
+					9
+				],
+				[
+					"Cape Town",
+					"RSA",
+					1
+				]
+			],
+			"evento": "EFC {n}",
+			"numero": 141,
+			"canal": "SuperSport · SABC Sport · DAZN"
+		},
+		"Brave CF": {
+			"completo": "Brave Combat Federation",
+			"site": "bravecf.com",
+			"desde": 2016,
+			"sede": "Manama (Bahrein)",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#000000",
+				"barra": "#111418",
+				"tinta": "#FFFFFF",
+				"destaque": "#D4AF6A",
+				"destaque2": "#FFD700",
+				"painel": "#111418"
+			},
+			"letra": [
+				700,
+				80,
+				0.0
+			],
+			"corte": "ponta",
+			"textura": "losangos",
+			"cinturao": [
+				"#111418",
+				"#D4AF6A",
+				"#B8975A",
+				"estrela"
+			],
+			"logo": "brave",
+			"logo_fundo": "#000000",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Rankings",
+					"campeoes"
+				],
+				[
+					"Assistir",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "medalha",
+			"canal": "DAZN · YouTube",
+			"evento": "BRAVE CF {n}",
+			"numero": 109,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Pesagem oficial na véspera",
+					"Quem erra o peso perde parte da bolsa para o rival e a luta vira peso combinado",
+					"Categoria superleve de 165 lb (74,8 kg), criada pela BRAVE",
+					"Meio-médio da BRAVE vai até 175 lb (79,4 kg)"
+				]
+			},
+			"estrutura": [
+				"Criada no Bahrein em 2016 pelo xeque Khalid bin Hamad Al Khalifa",
+				"Cards itinerantes: já passou por cerca de 38 países",
+				"Road to BRAVE: série de base, com campeões próprios",
+				"Parceria com a IMMAF e a International Combat Week no Bahrein"
+			],
+			"fontes": [
+				"https://www.bravecf.com",
+				"https://en.wikipedia.org/wiki/Brave_Combat_Federation",
+				"https://en.wikipedia.org/wiki/2026_in_Brave_Combat_Federation",
+				"https://bravecf.com/achievements",
+				"https://www.bravecf.com/pageno-10",
+				"https://www.bravecf.com/news/drama-on-the-scale-2-title-fights-official-1-title-fight-cancelled-at-brave-cf-100",
+				"https://www.bravecf.com/news/brave-cf-108-weigh-ins-set-the-stage-for-nine-bout-card"
+			],
+			"id": "brave",
+			"cidades": [
+				[
+					"Liubliana",
+					"SVN",
+					3
+				],
+				[
+					"Isa Town",
+					"BHR",
+					2
+				],
+				[
+					"Zhengzhou",
+					"CHN",
+					2
+				],
+				[
+					"Burgas",
+					"BUL",
+					2
+				],
+				[
+					"Genebra",
+					"SUI",
+					1
+				],
+				[
+					"Tenerife",
+					"ESP",
+					1
+				],
+				[
+					"Tbilisi",
+					"GEO",
+					1
+				],
+				[
+					"Vilnius",
+					"LTU",
+					1
+				],
+				[
+					"Bukhara",
+					"UZB",
+					1
+				],
+				[
+					"Belgrado",
+					"SRB",
+					1
+				],
+				[
+					"Almaty",
+					"KAZ",
+					1
+				],
+				[
+					"Pula",
+					"CRO",
+					1
+				]
+			]
+		},
+		"Eternal MMA": {
+			"completo": "Eternal MMA",
+			"site": "eternalmma.com",
+			"sede": "Gold Coast",
+			"lema": "O principal MMA da Austrália",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0A0C1B",
+				"barra": "#020303",
+				"tinta": "#FFFFFF",
+				"destaque": "#B12028",
+				"destaque2": "#D6BE81",
+				"painel": "#0A0C1B"
+			},
+			"letra": [
+				640,
+				118,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "estrelas",
+			"cinturao": [
+				"#0A0C1B",
+				"#D6BE81",
+				"#B12028",
+				"redonda"
+			],
+			"logo": "eternal",
+			"logo_fundo": "#0A0C1B",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Assistir",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Na Austrália Ocidental, parte das lutas tem rounds de 3 minutos, conforme a comissão",
+					"Título em 5 rounds"
+				]
+			},
+			"fontes": [
+				"https://eternalmma.com",
+				"https://next-fight.com/en/organization/eternal-mma",
+				"https://sherdog.com/organizations/Eternal-MMA-5231",
+				"https://www.ufc.com/news/eternal-mma-hosts-milestone-events-november-14-and-november-15",
+				"https://cits.wa.gov.au/sport-and-recreation/combat-sports-commission/combat-sports-contests/2025/02/22/combat-sports-commission-promotion/eternal-mma",
+				"https://www.sherdog.com/events/Eternal-MMA-107-Geelong-113063"
+			],
+			"id": "eternal",
+			"evento": "Eternal MMA {n}",
+			"numero": 114,
+			"estrutura": [
+				"Circuito nacional: Gold Coast, Perth, Sydney, Geelong e Logan",
+				"Revelou Jack Della Maddalena e Steve Erceg para o UFC",
+				"No UFC Fight Pass desde 2019"
+			],
+			"canal": "UFC Fight Pass",
+			"cidades": [
+				[
+					"Gold Coast",
+					"AUS",
+					5
+				],
+				[
+					"Perth",
+					"AUS",
+					3
+				],
+				[
+					"Geelong",
+					"AUS",
+					2
+				],
+				[
+					"Sydney",
+					"AUS",
+					1
+				],
+				[
+					"Logan",
+					"AUS",
+					1
+				]
+			]
+		},
+		"KSW": {
+			"completo": "Konfrontacja Sztuk Walki",
+			"site": "kswmma.com",
+			"desde": 2004,
+			"sede": "Varsóvia",
+			"cidade": "Warszawa",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#F9F9F9",
+				"barra": "#0B0B0B",
+				"tinta": "#111111",
+				"destaque": "#C70B0B",
+				"destaque2": "#FFDC00",
+				"painel": "#0B0B0B"
+			},
+			"letra": [
+				760,
+				72,
+				0.0
+			],
+			"corte": "inclinada",
+			"textura": "riscos",
+			"cinturao": [
+				"#0B0B0B",
+				"#D4B15A",
+				"#C70B0B",
+				"escudo"
+			],
+			"logo": "ksw",
+			"logo_fundo": "#FFFFFF",
+			"menu": [
+				[
+					"Galas",
+					"eventos"
+				],
+				[
+					"Ranking",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Regras KSW",
+					"regras"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "asas",
+			"canal": "CANAL+ · KSW TV",
+			"patrocinio": "XTB",
+			"evento": "XTB KSW {n}",
+			"numero": 125,
+			"regras": {
+				"nome": "Regras KSW",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": true,
+				"ponto_peso": true,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Pesagem oficial na manhã da véspera, das 9h às 11h, com 1 hora extra",
+					"Desde o KSW 113: quem não bate o peso começa o 1º round com 1 ponto a menos",
+					"Multa de 10% da bolsa por errar o peso, mais 20% a 50% conforme o excesso",
+					"Campeão fora do peso perde o cinturão; desafiante fora do peso não pode ganhar o título",
+					"Sem joelhada nem chute na cabeça de quem está no chão, e sem pisão",
+					"Replay só para rever a sequência que encerrou a luta",
+					"Round equilibrado pode terminar 10-10",
+					"Categoria acima dos pesados: mais de 120,2 kg"
+				]
+			},
+			"estrutura": [
+				"A maior organização da Europa, em Varsóvia desde 2004",
+				"Galas mensais com patrocínio da XTB e transmissão do CANAL+",
+				"Título em 5 rounds; luta sem cinturão em 3",
+				"XTB KSW 124, em Gliwice, fecha 2026 em 19/12"
+			],
+			"fontes": [
+				"https://www.kswmma.com",
+				"https://www.kswmma.com/en/events",
+				"https://www.kswmma.com/en/event/xtb-ksw-124",
+				"https://40.ksw.tox.pl/en/ksw-rules",
+				"https://en.wikipedia.org/wiki/Konfrontacja_Sztuk_Walki",
+				"https://en.wikipedia.org/wiki/2025_in_Konfrontacja_Sztuk_Walki",
+				"https://epicmma.com/en/ksw-changes-rules-and-introduces-points-deduction-for-exceeding-weight-limit/",
+				"https://mmasucka.com/news/ksw-make-new-rule-to-crackdown-on-weight-misses/",
+				"https://tn.nova.cz/sport/clanek/634872-ksw-zasadne-meni-pravidla-tvrdsi-trest-pri-prevazeni-hrisnici-prijdou-o-bod"
+			],
+			"id": "ksw",
+			"elenco": "ksw"
+		},
+		"FEN": {
+			"completo": "Fight Exclusive Night",
+			"site": "fen-mma.com",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E3B04B",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				90,
+				0.08
+			],
+			"corte": "inclinada",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Luta principal da noite em 5 rounds; título em 5"
+				]
+			},
+			"menu": [
+				[
+					"Galas",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"id": "fen",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Fight_Exclusive_Night",
+				"https://sportowefakty.wp.pl/mma/1276146/poznalismy-nowych-mistrzow-fight-exclusive-night-sprawdz-wyniki-gali-fen-63",
+				"https://blog.etoto.pl/fen-64-zapowiedz-karta-walk-transmisja-wyniki-wazenia/",
+				"https://combat-edge.com/event/fen-64-kruk-vs-milek-1824/"
+			],
+			"desde": 2013,
+			"sede": "Wrocław",
+			"evento": "FEN {n}",
+			"numero": 65,
+			"estrutura": [
+				"Fight Exclusive Night, de Wrocław, desde 2013",
+				"Também promove K-1 nas mesmas noites",
+				"Cinturões e títulos interinos por categoria"
+			],
+			"canal": "CANAL+ Sport",
+			"cidade": "Wrocław"
+		},
+		"Oktagon MMA": {
+			"completo": "OKTAGON MMA",
+			"site": "oktagonmma.com",
+			"desde": 2016,
+			"sede": "Praga",
+			"cidade": "Praha",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#EEEEEE",
+				"barra": "#222222",
+				"tinta": "#222222",
+				"destaque": "#FFD100",
+				"destaque2": "#222222",
+				"painel": "#1A1A1A"
+			},
+			"letra": [
+				760,
+				70,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "grade",
+			"cinturao": [
+				"#111111",
+				"#D4B15A",
+				"#FFD100",
+				"octogono"
+			],
+			"logo": "oktagon",
+			"logo_fundo": "#FFD100",
+			"icone": "oktagon_icone",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "cartao",
+			"tv": "bilhete",
+			"canal": "OKTAGON.TV",
+			"patrocinio": "Tipsport",
+			"evento": "OKTAGON {n}",
+			"numero": 101,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Luta principal em 5 rounds, mesmo sem cinturão",
+					"Pesagem na véspera; quem erra o peso pode ter a luta cancelada se o rival recusar",
+					"Stand and Bang: luta só em pé, com cotoveladas e clinche na grade, sem quedas e sem chutes"
+				]
+			},
+			"estrutura": [
+				"Tcheca e eslovaca, desde 2016; OKTAGON 100 na O2 Arena de Praga, em 29/12/2026",
+				"Tipsport Gamechanger: 16 lutadores em mata-mata, € 1 milhão em prêmios (€ 300 mil ao campeão)",
+				"Cinturão Stand and Bang estreia no OKTAGON 100",
+				"Cards na Alemanha já são maioria",
+				"Transmissão própria no OKTAGON.TV"
+			],
+			"fontes": [
+				"https://oktagonmma.com",
+				"https://en.wikipedia.org/wiki/2026_in_Oktagon_MMA",
+				"https://en.wikipedia.org/wiki/2025_in_Oktagon_MMA",
+				"https://en.wikipedia.org/wiki/Oktagon_MMA",
+				"https://tipsportgamechanger.com/en/about/",
+				"https://cc.cz/penize-ktere-v-evropskem-mma-nejsou-zvykem-oktagon-pokracuje-s-milionovym-turnajem/",
+				"https://cagesidepress.com/2026/11/26/will-fleury-gets-rematch-with-daniel-skvor-at-oktagon-100/",
+				"https://www.lowkickmma.com/kasim-aras-flores-oktagon-99-results-highlights/",
+				"https://cagesidepress.com/2026/10/16/oktagon-95-loses-its-main-event-at-weigh-ins/"
+			],
+			"id": "oktagon",
+			"elenco": "oktagon"
+		},
+		"ACA": {
+			"completo": "Absolute Championship Akhmat",
+			"site": "aca-mma.com",
+			"desde": 2014,
+			"sede": "Moscou",
+			"cidade": "Moskva",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#1E191E",
+				"barra": "#090909",
+				"tinta": "#FFFFFF",
+				"destaque": "#F71735",
+				"destaque2": "#BD9B5E",
+				"painel": "#140F14"
+			},
+			"letra": [
+				900,
+				75,
+				0.1
+			],
+			"corte": "inclinada",
+			"textura": "riscos",
+			"cinturao": [
+				"#140F14",
+				"#BD9B5E",
+				"#F71735",
+				"escudo"
+			],
+			"logo": "aca",
+			"logo_fundo": "#090909",
+			"menu": [
+				[
+					"Torneios",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "asas",
+			"evento": "ACA {n}",
+			"numero": 211,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Sem joelhada nem chute na cabeça de quem está no chão, e sem pisão",
+					"Título em 5 rounds; demais lutas em 3"
+				]
+			},
+			"estrutura": [
+				"Nasceu como ACB, em Grozny; virou ACA em 2018",
+				"Cards quase todo mês pela Rússia e pela Ásia Central",
+				"Série de base ACA Young Eagles"
+			],
+			"fontes": [
+				"https://aca-mma.com",
+				"https://en.wikipedia.org/wiki/Absolute_Championship_Akhmat",
+				"https://wikwiand-revamp.pages.dev/en/2026_in_Absolute_Championship_Akhmat",
+				"https://gidstats.com/events/?promotion=ACA",
+				"https://gidstats.com/events/aca_210-2791/",
+				"https://www.ufcalendar.com/events/aca-209-2026-10-30",
+				"https://sport24.ru/mma/leagues/aca/news",
+				"https://mma.express/faq/promotions/aca-mma",
+				"https://www.aca-mma.com/articles/%D0%97%D0%B0%D0%BF%D1%80%D0%B5%D1%89%D0%B5%D0%BD%D0%BD%D1%8B%D0%B5%20%D1%83%D0%B4%D0%B0%D1%80%D1%8B%20%D0%B2%20%D0%9C%D0%9C%D0%90_1275"
+			],
+			"id": "aca",
+			"elenco": "aca"
+		},
+		"Eagle FC": {
+			"completo": "Eagle Fighting Championship",
+			"desde": 2020,
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C9A227",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				92,
+				0.0
+			],
+			"corte": "chanfro",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Categoria de 165 lb (75 kg), entre o leve e o meio-médio"
+				]
+			},
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"estrutura": [
+				"A organização de Khabib Nurmagomedov, que comprou o Gorilla FC em 2020",
+				"Estreou nos EUA em 2022, em Miami",
+				"Último evento: Eagle FC 55, em Yakutsk, em novembro de 2024"
+			],
+			"id": "eagle",
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/Eagle_Fighting_Championship",
+				"https://www.essentiallysports.com/ufc-mma-news-what-happened-to-khabibs-eagle-fc",
+				"https://sportmail.ru/card/eagle-fc-1065/",
+				"https://fightful.com/mma/khabib-nurmagomedov-s-eagle-fc-promotion-signs-kevin-lee-introducing-165-pound-weight-division",
+				"https://tengrinews.kz/sports/kazahstanskiy-boets-vpervyie-istorii-stal-chempionom-ligi-475932/",
+				"https://agentmma.com/news/58564-eagle-fc-58-event-currently-underway",
+				"https://stg-www1-cdn.sherdog.com/events/Eagle-FC-55-Cup-of-Il-Darkhan-Aysen-Nikolaev-105067"
+			],
+			"evento": "Eagle FC {n}",
+			"historica": true
+		},
+		"RIZIN": {
+			"completo": "RIZIN Fighting Federation",
+			"site": "jp.rizinff.com",
+			"desde": 2015,
+			"sede": "Tóquio",
+			"cidade": "Tokyo",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#FFFFFF",
+				"barra": "#000000",
+				"tinta": "#111111",
+				"destaque": "#FF0000",
+				"destaque2": "#C9A54C",
+				"painel": "#0A0A0A"
+			},
+			"letra": [
+				900,
+				100,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "raios",
+			"cinturao": [
+				"#0A0A0A",
+				"#D4B15A",
+				"#FF0000",
+				"redonda"
+			],
+			"logo": "rizin",
+			"logo_fundo": "#FFFFFF",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Regras",
+					"regras"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "faixa",
+			"canal": "RIZIN LIVE · ABEMA · RIZIN.tv",
+			"evento": "RIZIN.{n}",
+			"numero": 56,
+			"regras": {
+				"nome": "Regras RIZIN",
+				"palco": "ringue",
+				"cotovelos": true,
+				"cotovela_12_6": true,
+				"joelho_chao": true,
+				"chute_chao": true,
+				"julgamento": "luta",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": true,
+				"cartao": true,
+				"sem_empate": false,
+				"extra": [
+					"Ringue quadrado de cordas, como o kickboxing do mesmo evento",
+					"Chute de futebol, pisão e joelhada na cabeça de quem está no chão são permitidos",
+					"Com 15 kg ou mais de diferença, o mais leve decide sobre os golpes no chão",
+					"Juízes olham a luta inteira: dano, depois agressividade, depois controle",
+					"Título também em 3 rounds de 5 minutos",
+					"Até 0,5 kg acima do peso: começa com 1 ponto a menos; vitória ou empate de quem errou o peso vira sem resultado",
+					"Cartão amarelo tira 1 ponto"
+				]
+			},
+			"estrutura": [
+				"Tóquio, desde 2015; RIZIN.55 foi em 08/11/2026",
+				"Super RIZIN.6 em 31/12/2026, no Vantelin Dome Nagoya",
+				"Séries RIZIN LANDMARK e RIZIN WORLD SERIES",
+				"Grand Prix de uma noite ou em fases (o último foi o dos pesados, em 2025)"
+			],
+			"fontes": [
+				"https://jp.rizinff.com",
+				"https://jp.rizinff.com/rule",
+				"https://en.wikipedia.org/wiki/Rizin",
+				"https://gonkaku.jp/articles/25337",
+				"https://jp.rizinff.com/_ct/17874427",
+				"https://www.sherdog.com/organizations/Rizin-Fighting-Federation-10333",
+				"https://www.ufcalendar.com/events/rizin-2026-12-31",
+				"https://spocale.com/blog/nenmatsu-kakutogi/",
+				"https://times.abema.tv/articles/-/10263309"
+			],
+			"id": "rizin",
+			"elenco": "rizin"
+		},
+		"DEEP": {
+			"completo": "DEEP",
+			"site": "deep2001.com",
+			"desde": 2001,
+			"sede": "Tóquio",
+			"cidade": "Tokyo",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#FFFFFF",
+				"barra": "#111111",
+				"tinta": "#111111",
+				"destaque": "#FF4B33",
+				"destaque2": "#FFCC00",
+				"painel": "#111111"
+			},
+			"letra": [
+				900,
+				100,
+				0.12
+			],
+			"corte": "inclinada",
+			"logo": "deep",
+			"logo_fundo": "#111111",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "faixa",
+			"regras": {
+				"nome": "Regras DEEP",
+				"palco": "gaiola",
+				"cotovelos": true,
+				"cotovela_12_6": false,
+				"joelho_chao": false,
+				"chute_chao": true,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": true,
+				"cartao": true,
+				"sem_empate": true,
+				"decisao_obrigatoria": true,
+				"extra": [
+					"Lutas em 2 ou 3 rounds de 5 minutos; título sempre em 3, com 5 juízes",
+					"Lutas masculinas em 3 rounds: chute de futebol e pisão em quem está no chão, sem joelhada na cabeça",
+					"Cotovelada 12-6 proibida",
+					"Juízes pontuam por round e, se a soma empatar, são obrigados a apontar um vencedor",
+					"Fora do peso: menos de 0,5 kg tira 1 ponto; 0,5 kg ou mais tira 2",
+					"Cartão amarelo tira 1 ponto; vermelho, 2"
+				]
+			},
+			"estrutura": [
+				"Desde 2001, em Tóquio; DEEP 135 IMPACT foi em 13/12/2026",
+				"DEEP JEWELS é a série só de mulheres",
+				"Séries regionais Impact em Tóquio, Osaka, Nagoya e Hamamatsu",
+				"Cinturões por categoria, com interinos"
+			],
+			"fontes": [
+				"https://www.deep2001.com",
+				"https://www.mmaofficials.jp/wp-content/uploads/2020/02/%EF%BC%882020-4%EF%BC%89DEEP%E5%85%AC%E5%BC%8F%E3%83%AB%E3%83%BC%E3%83%AB17%E5%B9%B49%E6%9C%881%E6%97%A5%E6%96%BD%E8%A1%8C%EF%BC%8F20%E5%B9%B44%E6%9C%881%E6%97%A5%E6%94%B9%E6%AD%A3.pdf",
+				"https://www.mmaofficials.jp/column20190328/",
+				"https://lemino.docomo.ne.jp/leminonews/articles/mma-organizations-shooto-deep-rizin-ufc",
+				"https://www.sherdog.com/organizations/DEEP-24",
+				"https://en.wikipedia.org/wiki/Deep_(mixed_martial_arts)",
+				"https://www.deep2001.com/wp-content/uploads/2025/06/202606osaka.pdf",
+				"https://www.tokyo-sports.co.jp/articles/-/365409"
+			],
+			"id": "deep",
+			"numero": 136,
+			"evento": "DEEP {n} IMPACT",
+			"canal": "ABEMA · Fighting TV Samurai"
+		},
+		"Road FC": {
+			"completo": "Road Fighting Championship",
+			"site": "roadfc.com",
+			"desde": 2010,
+			"sede": "Seul",
+			"cidade": "Seoul",
+			"lema": "The future of MMA",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#1A0A0A",
+				"barra": "#431414",
+				"tinta": "#FFFFFF",
+				"destaque": "#E03A2F",
+				"destaque2": "#FFFFFF",
+				"painel": "#2A0E0E"
+			},
+			"letra": [
+				900,
+				90,
+				0.15
+			],
+			"corte": "inclinada",
+			"textura": "riscos",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras ROAD FC",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "luta",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": true,
+				"cartao": true,
+				"sem_empate": true,
+				"extra": [
+					"Octógono de 9 por 9 metros",
+					"Juízes somam a luta inteira pelo sistema de pontos ilimitados",
+					"Cotoveladas voltaram no ROAD FC 072, em março de 2025",
+					"Chute de futebol e pisão só no corpo de quem está no chão",
+					"Título e luta principal em 3 rounds; disputa de título empatada vai a um round extra",
+					"Cartão amarelo tira 5 pontos; azul, por amarrar a luta, tira 2",
+					"Quem perde o peso perde pontos e parte da bolsa"
+				]
+			},
+			"fontes": [
+				"https://www.roadfc.com",
+				"https://ko.wikipedia.org/wiki/%EB%A1%9C%EB%93%9C_FC",
+				"https://en.wikipedia.org/wiki/ROAD_FC",
+				"https://edaily.co.kr/News/Read?mediaCodeNo=258&newsId=01636726609596552",
+				"https://www.rank5.kr/news/articleView.html?idxno=12699",
+				"https://www.rank5.kr/news/articleView.html?idxno=12792",
+				"https://www.spotvnews.co.kr/news/articleView.html?idxno=172014",
+				"https://isplus.com/article/view/isp202610030004",
+				"https://isplus.com/article/view/isp202611270079"
+			],
+			"id": "roadfc",
+			"numero": 80,
+			"evento": "ROAD FC {n3}",
+			"estrutura": [
+				"Seul, desde 2010; ROAD FC 079 foi em 01/11/2026",
+				"Global Tournament de US$ 1 milhão",
+				"Young Guns, a liga feminina ROAD FC XX e a Central League"
+			]
+		},
+		"Superior Challenge": {
+			"completo": "Superior Challenge",
+			"site": "superiorchallenge.com",
+			"sede": "Estocolmo",
+			"cidade": "Stockholm",
+			"lema": "A principal noite de MMA do Norte",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0A0A0A",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#D90F1E",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				74,
+				0.0
+			],
+			"corte": "reta",
+			"logo": "superior",
+			"logo_fundo": "#0A0A0A",
+			"patrocinio": "Betsafe",
+			"menu": [
+				[
+					"Galas",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Regras",
+					"regras"
+				]
+			],
+			"capa": "faixa",
+			"tv": "faixa",
+			"regras": {
+				"nome": "Regras internacionais (SMMAF)",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": true,
+				"extra": [
+					"Cotoveladas permitidas em pé e no chão; proibidas só na nuca e na coluna",
+					"Pesagem entre 40 e 3 horas antes da luta",
+					"Disputa de título tem de ter vencedor",
+					"Todas as lutas filmadas para protestos",
+					"Categoria acima dos pesados: mais de 120,2 kg"
+				]
+			},
+			"fontes": [
+				"https://www.superiorchallenge.com",
+				"https://www.superiorchallenge.com/en/",
+				"https://www.superiorchallenge.com/?p=2357",
+				"https://www.superiorchallenge.com/category/superior-challenge/page/2/",
+				"https://www.superiorchallenge.com/page/3/?p=omoss",
+				"https://www.smmaf.se/?p=5824",
+				"https://arkiv.smmaf.se/wp-content/uploads/2020/11/SMMAF-Pro-Kommitten-protokoll-Superior-Challange-21.pdf",
+				"https://www.sherdog.com/news/news/Unified-Rules-Adopted-for-Superior-Challenge-7-31634",
+				"https://www.sherdog.com/events/Superior-Challenge-Superior-Academy-3-107330"
+			],
+			"id": "superior",
+			"desde": 2008,
+			"evento": "Superior Challenge {n}",
+			"numero": 30,
+			"estrutura": [
+				"A promoção mais antiga em atividade da Suécia, desde 2008",
+				"Superior Academy: cards para amadores e estreantes",
+				"Noites no Annexet, em Estocolmo"
+			],
+			"canal": "superior-mma.com (PPV)"
+		},
+		"UAE Warriors": {
+			"completo": "UAE Warriors",
+			"site": "uaewarriors.com",
+			"desde": 2012,
+			"sede": "Abu Dhabi",
+			"cidade": "Abu Dhabi",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#001A4D",
+				"barra": "#003399",
+				"tinta": "#FFFFFF",
+				"destaque": "#FDB913",
+				"destaque2": "#FFFFFF",
+				"painel": "#001A4D"
+			},
+			"letra": [
+				800,
+				80,
+				0.12
+			],
+			"corte": "chanfro",
+			"textura": "raios",
+			"cinturao": [
+				"#001A4D",
+				"#FDB913",
+				"#003399",
+				"escudo"
+			],
+			"logo": "uaew",
+			"logo_fundo": "#FFFFFF",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "medalha",
+			"evento": "UAE Warriors {n}",
+			"numero": 77,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Título em 5 rounds"
+				]
+			},
+			"estrutura": [
+				"Abu Dhabi, desde 2012; noites no ADNEC Centre e na Space42 Arena",
+				"Cards duplos em noites seguidas",
+				"Séries Arabia e Arabia vs. Africa",
+				"Primeiro card fora do Oriente Médio em 2026, em Cascais"
+			],
+			"fontes": [
+				"https://www.uaewarriors.com",
+				"https://app.uaewarriors.com/App/AppPastEvents",
+				"https://www.sherdog.com/organizations/UAE-Warriors-5307",
+				"https://en.wikipedia.org/wiki/UAE_Warriors",
+				"https://www.fightbookmma.com/uae-warriors-74-results-farida-abdueva/",
+				"https://combat-edge.com/event/uae-warriors-72-chopurov-vs-mclaren-9898/"
+			],
+			"id": "uaew",
+			"canal": "UFC Fight Pass"
+		},
+		"Shooto Brasil": {
+			"completo": "Shooto Brasil",
+			"sede": "Rio de Janeiro",
+			"cidade": "Rio de Janeiro",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E30613",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				96,
+				0.08
+			],
+			"corte": "inclinada",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"evento": "Shooto Brasil {n}",
+			"numero": 143,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "gaiola",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Título em 3 rounds de 5 minutos (cinturão dos moscas no Shooto Brasil 141: 29-27, 29-26, 29-26)"
+				]
+			},
+			"id": "shooto",
+			"fontes": [
+				"https://www.oliberal.com/esportes/maisesportes/mmasportclub/shooto-brasil-142-tera-disputa-de-cinturao-entre-fernanda-guersone-e-livia-castr-1.1201880",
+				"https://www.oliberal.com/esportes/maisesportes/mmasportclub/shooto-brasil-141-coroa-novo-campeao-peso-mosca-1.1192477",
+				"https://www.sherdog.com/events/Shooto-Brazil-140-TBA-111967",
+				"https://www.oliberal.com/esportes/maisesportes/mmasportclub/joao-the-diamond-conquista-cinturao-dos-penas-do-shooto-brasil-1.1101179"
+			],
+			"estrutura": [
+				"Upper Arena, no Rio de Janeiro",
+				"Shooto Brasil 142 foi em 04/12/2026, com o cinturão feminino dos galos"
+			]
+		},
+		"Thunder Fight": {
+			"completo": "Thunder Fight",
+			"site": "thunderfight.com.br",
+			"sede": "São Paulo",
+			"cidade": "São Paulo",
+			"lema": "MMA e jiu-jitsu",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0A0A0C",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#EAA51A",
+				"destaque2": "#E4202C",
+				"painel": "#121214"
+			},
+			"letra": [
+				850,
+				100,
+				0.15
+			],
+			"corte": "inclinada",
+			"textura": "riscos",
+			"logo": "thunder",
+			"logo_fundo": "#0A0A0C",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Rankings",
+					"campeoes"
+				],
+				[
+					"Quem somos",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cards mistos: MMA profissional e Copa Thunder, de MMA amador, na mesma noite"
+				]
+			},
+			"fontes": [
+				"https://thunderfight.com.br",
+				"https://www.sherdog.com/events/thunder-fight-54-copa-thunder-44-110718",
+				"https://www.portaldovaletudo.com.br/matheus-rocha-nocauteia-no-primeiro-round-e-conquista-cinturao-no-thunder-fight-55/",
+				"https://www.tapology.com/fightcenter/promotions/1190-thunder-fight-tf",
+				"https://jovempan.com.br/esportes/jovem-pan-fecha-parceria-com-o-thunder-fight-e-leva-o-mma-para-sua-programacao-multiplataforma-ate-o-final-de-2025/",
+				"https://www.lance.com.br/lutas/celeiro-novos-talentos-copa-thunder-mma-amador-tera-exibicao-bandsports-saiba-mais.html"
+			],
+			"id": "thunder",
+			"evento": "Thunder Fight {n}",
+			"numero": 56,
+			"estrutura": [
+				"Evento paulista que junta MMA profissional e a Copa Thunder, de MMA amador",
+				"Thunder Fight Center, em São Paulo",
+				"Cinturões por categoria"
+			],
+			"canal": "Jovem Pan"
+		},
+		"Future FC": {
+			"completo": "Future FC",
+			"sede": "São Paulo",
+			"cidade": "São Paulo",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B10",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#00B2FF",
+				"destaque2": "#FFFFFF",
+				"painel": "#0E1018"
+			},
+			"letra": [
+				800,
+				100,
+				0.0
+			],
+			"corte": "reta",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Disputa de cinturão em 5 rounds"
+				]
+			},
+			"id": "future",
+			"fontes": [
+				"https://www.sherdog.com/events/Future-MMA-17-Back-to-the-Future-111998",
+				"https://agfight.com/noticias/capital-da-luta-future-mma-abre-a-temporada-com-evento-em-brasilia",
+				"https://www.sherdog.com/events/Future-FC-Future-MMA-15-109715",
+				"https://www.lance.com.br/lutas/contra-corrente-future-mma-mira-sucesso-caminho-oposto-ufc.html",
+				"https://www.maisgoias.com.br/esportes/confira-os-vencedores-da-3a-edicao-do-road-to-future-em-goiania/"
+			],
+			"evento": "Future MMA {n}",
+			"numero": 18,
+			"estrutura": [
+				"Hoje se chama Future MMA",
+				"Série de acesso Road to Future",
+				"Itinerante: Brasília, Goiânia, São Paulo e Minas Gerais"
+			],
+			"canal": "App do Future MMA"
+		},
+		"Imortal FC": {
+			"completo": "Imortal FC",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C9A227",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "imortal",
+			"fontes": [
+				"https://www.tapology.com/fightcenter/events/32377-imortal-fc-1",
+				"https://www.tapology.com/fightcenter/events/98337-imortal-fc-12-rock-n-fight",
+				"https://Tapology.Com/fightcenter/events/94603-imortal-fc-11",
+				"https://www.lance.com.br/lutas/ufc-rodrigo-monstro-encara-john-allan-main-event-imortal.html",
+				"https://www.sherdog.com/organizations/Imortal-Fight-Championship-9911"
+			],
+			"desde": 2015,
+			"sede": "Curitiba",
+			"evento": "Imortal FC {n}",
+			"estrutura": [
+				"Evento de Curitiba, desde junho de 2015",
+				"12 edições numeradas até 2023",
+				"Último evento: Imortal FC 12, em Curitiba, em março de 2023"
+			],
+			"canal": "YouTube",
+			"cidade": "Curitiba",
+			"historica": true
+		},
+		"Fury FC": {
+			"completo": "Fury Fighting Championship",
+			"sede": "Houston",
+			"cidade": "Houston",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E4572E",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				880,
+				96,
+				0.1
+			],
+			"corte": "inclinada",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Fury FC Challenger Series e Amateur Series têm cinturões próprios"
+				]
+			},
+			"id": "fury",
+			"fontes": [
+				"https://combat-edge.com/event/fury-fc-124-whitehead-vs-abouzalam-2975/",
+				"https://next-fight.com/en/organization/fury-fc",
+				"https://ca.sports.yahoo.com/news/next-ufc-pipeline-texas-based-134023097.html",
+				"https://www.sherdog.com/organizations/Fury-Fighting-Championship-Texas-7617"
+			],
+			"desde": 2013,
+			"evento": "Fury FC {n}",
+			"numero": 127,
+			"estrutura": [
+				"Houston, desde 2013, sob a comissão do Texas",
+				"No UFC Fight Pass desde 2021",
+				"Joshua Van foi campeão dos moscas antes do UFC"
+			],
+			"canal": "UFC Fight Pass"
+		},
+		"CFFC": {
+			"completo": "Cage Fury Fighting Championships",
+			"site": "cffc.tv",
+			"desde": 2006,
+			"sede": "Atlantic City",
+			"cidade": "Atlantic City",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#112233",
+				"barra": "#0B1622",
+				"tinta": "#FFFFFF",
+				"destaque": "#CC3B3B",
+				"destaque2": "#FFFFFF",
+				"painel": "#0B1622"
+			},
+			"letra": [
+				880,
+				96,
+				0.08
+			],
+			"corte": "inclinada",
+			"logo": "cffc",
+			"logo_fundo": "#112233",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Campeões e lendas",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"fontes": [
+				"https://www.cffc.tv",
+				"https://cffc.tv/news/2025/12/22/cage-fury-fighting-championships-four-championships-fights-blockbuster-cffc-150-lineup",
+				"https://cffc.tv/news/2026/2/10/cage-fury-fighting-championships-announces-new-multi-year-extension-ufc-fight-pass",
+				"https://cffc.tv/news/2026/2/5/cffc-150-weigh-in-results-three-championship-fights-cleared-just-one-freshly-shaved-head",
+				"https://www.thesportsdb.com/season/5862-cage-fury-fighting-championships/2026",
+				"https://next-fight.com/en/organization/cffc",
+				"https://next-fight.com/en/event/cffc-160-cage-fury-fighting-championships-160-kostyuchenko-vs-veal",
+				"https://en.wikipedia.org/wiki/Cage_Fury_Fighting_Championships"
+			],
+			"id": "cffc",
+			"evento": "CFFC {n}",
+			"numero": 163,
+			"estrutura": [
+				"Cage Fury, desde 2006",
+				"No UFC Fight Pass desde 2018, com contrato renovado em fevereiro de 2026",
+				"Séries CFFC NextGen e CFFC BJJ",
+				"Noites em Filadélfia, Atlantic City e Tampa"
+			],
+			"canal": "UFC Fight Pass"
+		},
+		"Tuff-N-Uff": {
+			"completo": "Tuff-N-Uff",
+			"site": "tuffnuff.com",
+			"sede": "Las Vegas",
+			"lema": "As futuras estrelas do MMA",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#04194E",
+				"barra": "#021034",
+				"tinta": "#FFFFFF",
+				"destaque": "#FFCD2A",
+				"destaque2": "#D72333",
+				"painel": "#021034"
+			},
+			"letra": [
+				800,
+				70,
+				0.0
+			],
+			"corte": "reta",
+			"logo": "tuffnuff",
+			"logo_fundo": "#04194E",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Assistir",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "bilhete",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cards pro-am: preliminares amadoras e card profissional no Pearl Theater do Palms",
+					"Lutas profissionais em 3 rounds de 5 minutos, sob a comissão de Nevada",
+					"Amadores em 3 rounds de 3 minutos, sem cotoveladas e com caneleira"
+				]
+			},
+			"fontes": [
+				"https://tuffnuff.com",
+				"https://tuffnuff.com/about",
+				"https://tuffnuff.com/2026/02/16/tuff-n-uff-152",
+				"https://tuffnuff.com/2026/04/01/tuff-n-uff-153/",
+				"https://boxing.nv.gov/uploadedFiles/boxingnvgov/content/results/2026_Results/04-24-26_MMA_REDACTED.pdf",
+				"https://boxing.nv.gov/uploadedFiles/boxingnvgov/content/results/2026_Results/03-13-26_MMA_REDACTED.pdf",
+				"https://next-fight.com/en/organization/tuff-n-uff",
+				"https://next-fight.com/en/event/tuff-n-uff-tuff-n-uff-158",
+				"https://boxing.nv.gov/uploadedFiles/boxingnvgov/content/faq/sections/2024-11-20-NRUC-OFFICIAL-FINAL.pdf"
+			],
+			"id": "tuffnuff",
+			"desde": 1994,
+			"evento": "Tuff-N-Uff {n}",
+			"numero": 160,
+			"estrutura": [
+				"The Future Stars of MMA, em Las Vegas",
+				"Fez o primeiro evento só de MMA amador de Nevada, em 2008",
+				"Cinturões profissionais e amadores"
+			],
+			"canal": "UFC Fight Pass"
+		},
+		"Cage Titans": {
+			"completo": "Cage Titans",
+			"site": "cagetitans.com",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B213C",
+				"barra": "#071629",
+				"tinta": "#FFFFFF",
+				"destaque": "#FFFF00",
+				"destaque2": "#FFFFFF",
+				"painel": "#071629"
+			},
+			"letra": [
+				800,
+				100,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Próximo evento",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cards pro-am: amadores em 3 rounds de 3 minutos",
+					"Cinturão profissional em 5 rounds de 5 minutos"
+				]
+			},
+			"fontes": [
+				"https://cagetitans.com",
+				"https://www.sherdog.com/events/Cage-Titans-FC-Cage-Titans-75-111180",
+				"https://www.westernmassmma.com/2026/05/live-review-cage-titans-76-5926.html?m=1",
+				"https://www.sherdog.com/events/Cage-Titans-FC-Cage-Titans-77-112983",
+				"https://www.sherdog.com/events/Cage-Titans-FC-Revolution-111451",
+				"https://wikitia.com/wiki/Cage_Titans_FC",
+				"https://www.vividseats.com/cage-titans-tickets--sports-boxing-and-fighting/performer/51819?source=ev"
+			],
+			"id": "cagetitans",
+			"desde": 2010,
+			"sede": "Plymouth (Massachusetts)",
+			"evento": "Cage Titans {n}",
+			"numero": 78,
+			"estrutura": [
+				"Plymouth Memorial Hall, desde 2010; noites Revolution em Boston",
+				"Profissional, amador e muay thai amador, com cinturões nas três frentes",
+				"Revelou Rob Font, Joe Giannetti e Randy Costa"
+			],
+			"cidade": "Plymouth"
+		},
+		"Contenders": {
+			"completo": "Contenders",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E30613",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				96,
+				0.0
+			],
+			"corte": "reta",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cards de MMA e K-1"
+				]
+			},
+			"id": "contenders",
+			"fontes": [
+				"https://sherdog.com/organizations/Contenders-10609",
+				"https://www.tapology.com/fightcenter/events/82690-contenders-31",
+				"https://www.tapology.com/fightcenter/events/83955-road-to-contenders-4",
+				"https://www.trillertv.com/watch/contenters-22/2mzhd/"
+			],
+			"desde": 2013,
+			"sede": "Norwich",
+			"evento": "Contenders {n}",
+			"estrutura": [
+				"Promoção de East Anglia, em Norwich, desde 2013",
+				"Cards numerados no Epic Studios e no Norfolk Showground Arena",
+				"Último card numerado: Contenders 33, em Londres, em setembro de 2022"
+			],
+			"canal": "TrillerTV · YouTube",
+			"cidade": "Norwich",
+			"historica": true
+		},
+		"Caged Steel": {
+			"completo": "Caged Steel",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#101214",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#9FA8B2",
+				"destaque2": "#E30613",
+				"painel": "#16181B"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cards misturam MMA profissional, MMA amador, boxe e kickboxing na gaiola"
+				]
+			},
+			"id": "cagedsteel",
+			"fontes": [
+				"https://www.sherdog.com/organizations/Caged-Steel-4465",
+				"https://www.caged-steel.co.uk/2026/10/07/what-is-caged-steel-live-mma-doncaster/",
+				"https://www.caged-steel.co.uk/2026/09/18/caged-steel-44-mma-doncaster-december-12-2026/",
+				"https://business.doncaster-chamber.co.uk/news/details/mma-show-caged-steel-hailing-from-doncaster-09-04-2023"
+			],
+			"desde": 2011,
+			"sede": "Doncaster",
+			"evento": "Caged Steel {n}",
+			"numero": 45,
+			"estrutura": [
+				"Desde 2011, no Doncaster Dome",
+				"Três cards por ano: março, julho e dezembro",
+				"Cinturões International, European e World, com interinos"
+			],
+			"cidade": "Doncaster"
+		},
+		"Clan Wars": {
+			"completo": "Clan Wars",
+			"site": "clanwarsmma.com",
+			"lema": "Arena de combate de MMA",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#000000",
+				"barra": "#0B0B0B",
+				"tinta": "#FFFFFF",
+				"destaque": "#DD3333",
+				"destaque2": "#D4AF37",
+				"painel": "#0B0B0B"
+			},
+			"letra": [
+				760,
+				100,
+				0.0
+			],
+			"corte": "chanfro",
+			"logo": "clanwars",
+			"logo_fundo": "#000000",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Competição",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				]
+			],
+			"capa": "faixa",
+			"tv": "medalha",
+			"evento": "Clan Wars {n}",
+			"numero": 57,
+			"regras": {
+				"nome": "Regras ISKA",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Sancionado pela ISKA",
+					"Lutas em 3 rounds"
+				]
+			},
+			"fontes": [
+				"https://clanwarsmma.com",
+				"https://www.sherdog.com/organizations/Clan-Wars-3149",
+				"https://www.sherdog.com/events/CW-54-Clan-Wars-54-112564"
+			],
+			"id": "clanwars",
+			"sede": "Belfast",
+			"estrutura": [
+				"Cards Elite de MMA em Belfast e a série paralela Gladiator",
+				"Três cards por ano: março, junho e outubro ou novembro"
+			],
+			"canal": "YouTube",
+			"cidade": "Belfast"
+		},
+		"RCC": {
+			"completo": "Russian Cagefighting Championship",
+			"sede": "Ecaterimburgo",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#D7262E",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				92,
+				0.0
+			],
+			"corte": "inclinada",
+			"menu": [
+				[
+					"Torneios",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "rcc",
+			"fontes": [
+				"https://sport24.ru/mma/article-862923-vladislav-belaz-kovalev-pobedil-mikhaila-ragozina-udushayushchim-priyemom-v-pervom-raunde-na-rcc-25",
+				"https://agentmma.com/news/85763-rcc-25-full-results-kovalev-klimov-mugidinov-claim-gold",
+				"https://next-fight.com/en/event/rcc-25-russian-cagefighting-championship-25",
+				"https://www.sherdog.com/events/RCC-Intro-38-111767",
+				"https://www.sport-express.ru/martial/mma/rcc/",
+				"https://sportmail.ru/card/rcc-russian-cagefighting-championship-1063/"
+			],
+			"evento": "RCC {n}",
+			"numero": 26,
+			"estrutura": [
+				"Liga de Ecaterimburgo que também faz boxe (RCC Boxing) e boxe sem luvas (RCC Hard)",
+				"Grand Prix dos penas 2025-26, decidido no RCC 25",
+				"Série de acesso RCC Intro"
+			]
+		},
+		"Ares FC": {
+			"completo": "Ares Fighting Championship",
+			"desde": 2019,
+			"sede": "Paris",
+			"cidade": "Paris",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C9A227",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				700,
+				110,
+				0.0
+			],
+			"corte": "reta",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "ares",
+			"fontes": [
+				"https://mma-official.com/en/ares-fc/",
+				"https://stephanelarue.com/ares-46-alexis-nicolas-bat-bakhouche-chareuf-jorand-sacree/",
+				"https://next-fight.com/en/event/ares-45-zebo-vs-baki-2",
+				"https://www.tapology.com/fightcenter/events/122687-ares-fc"
+			],
+			"evento": "ARES {n}",
+			"numero": 47,
+			"estrutura": [
+				"Nasceu em Dakar: ARES 1 em 14/12/2019",
+				"Base na Adidas Arena, em Paris, e giro pelas arenas da França",
+				"Cinturões e interinos; título inaugural do palha feminino no ARES 46"
+			],
+			"canal": "CANAL+ · UFC Fight Pass"
+		},
+		"We Love MMA": {
+			"completo": "We Love MMA",
+			"site": "welovemma.de",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#FFFFFF",
+				"barra": "#000000",
+				"tinta": "#111111",
+				"destaque": "#D7262E",
+				"destaque2": "#111111",
+				"painel": "#111111"
+			},
+			"letra": [
+				700,
+				72,
+				0.0
+			],
+			"corte": "reta",
+			"logo": "welovemma",
+			"logo_fundo": "#FFFFFF",
+			"menu": [
+				[
+					"Eventos e ingressos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Ao vivo",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "bilhete",
+			"regras": {
+				"nome": "Regulamento GEMMAF / Unified",
+				"palco": "octogono",
+				"cotovelos": true,
+				"cotovela_12_6": false,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "mesmo_dia",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cotovelada 12-6 proibida",
+					"Pesagem oficial só no dia da luta, com tolerância de 500 g",
+					"Octógono de no mínimo 6 metros ou ringue de cordas",
+					"Categoria superpesado: mais de 120 kg"
+				]
+			},
+			"fontes": [
+				"https://welovemma.de",
+				"https://welovemma.de/wp-content/uploads/2025/09/MMA-Regelwerk_Stand-15.05.2025.pdf",
+				"https://www.sherdog.com/organizations/We-Love-MMA-15647",
+				"https://next-fight.com/en/organization/we-love-mma",
+				"https://en.wikipedia.org/wiki/We_Love_MMA",
+				"https://kakutogi.eu/we-love-mma-86-warum-daniel-makin-gegen-kevin-hangs-fuer-deutsches-mma-mehr-ist-als-nur-ein-rematch/",
+				"https://www.sherdog.com/events/WLMMA-We-Love-MMA-90-112309"
+			],
+			"id": "welovemma",
+			"desde": 2010,
+			"evento": "We Love MMA {n}",
+			"numero": 93,
+			"estrutura": [
+				"Oito cidades alemãs por temporada, cada uma com uma noite por ano",
+				"Cinturões por categoria"
+			]
+		},
+		"Full Metal Dojo": {
+			"completo": "Full Metal Dojo",
+			"sede": "Phuket",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E30613",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				90,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "fmd",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Full_Metal_Dojo",
+				"https://www.wikiwand.com/en/articles/Fight_Circus",
+				"https://www.sherdog.com/organizations/Full-Metal-Dojo-8599",
+				"https://megatix.in.th/events/warrior-fight-night"
+			],
+			"desde": 2014,
+			"estrutura": [
+				"Phuket, desde 2014",
+				"Noites em parceria com o Fight Circus"
+			]
+		},
+		"Lux Fight League": {
+			"completo": "Lux Fight League",
+			"site": "luxfightleague.com",
+			"sede": "Cidade do México",
+			"cidade": "Ciudad de México",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C9A65A",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				500,
+				112,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "listras",
+			"cinturao": [
+				"#0B0B0B",
+				"#C9A65A",
+				"#C9A65A",
+				"redonda"
+			],
+			"logo": "lux",
+			"logo_fundo": "#0B0B0B",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Peleadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "medalha",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cinturões em 5 rounds"
+				]
+			},
+			"fontes": [
+				"https://luxfightleague.com",
+				"https://en.wikipedia.org/wiki/2026_in_LUX_Fight_League",
+				"https://en.wikipedia.org/wiki/LUX_Fight_League",
+				"https://www.sherdog.com/organizations/LUX-Fight-League-12569",
+				"https://next-fight.com/en/organization/lux"
+			],
+			"id": "lux",
+			"desde": 2017,
+			"evento": "LUX {n3}",
+			"numero": 65,
+			"estrutura": [
+				"Cidade do México, desde 2017",
+				"No UFC Fight Pass desde o LUX 040",
+				"Torneio Guerreras LUX, do palha feminino, em 2026"
+			],
+			"canal": "UFC Fight Pass"
+		},
+		"UWC Mexico": {
+			"completo": "Ultimate Warrior Challenge",
+			"sede": "Tijuana",
+			"cidade": "Tijuana",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C8F02D",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				900,
+				95,
+				0.15
+			],
+			"corte": "inclinada",
+			"logo": "uwc",
+			"logo_fundo": "#0B0B0B",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Peleadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "uwc",
+			"fontes": [
+				"https://wiki.krisyotam.com/content/wikipedia_en_all_nopic_2026-03/Ultimate_Warrior_Challenge_Mexico",
+				"https://zetatijuana.com/2026/08/516636/",
+				"https://zetatijuana.com/2026/06/alistan-funcion-58-de-uwc/",
+				"https://next-fight.com/en/organization/uwc-mexico",
+				"https://zetatijuana.com/2026/07/disputaran-dos-campeonatos-en-cartelera-de-uwc/"
+			],
+			"desde": 2009,
+			"evento": "UWC {n}",
+			"numero": 61,
+			"estrutura": [
+				"Tijuana, desde 2009",
+				"No UFC Fight Pass desde 2021",
+				"Série de base UWC New Blood"
+			],
+			"canal": "UFC Fight Pass"
+		},
+		"TKO MMA": {
+			"completo": "TKO Major League MMA",
+			"sede": "Montreal",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E30613",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				92,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "tko",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/TKO_Major_League_MMA",
+				"https://www.sherdog.com/organizations/TKO-Major-League-MMA-16",
+				"https://www.sherdog.com/events/tko-46-pessoa-vs-gane-73727",
+				"https://combatpress.com/2019/05/tko-48-souas-vs-gane-results"
+			],
+			"desde": 2000,
+			"evento": "TKO {n}",
+			"estrutura": [
+				"Fundado em 2000 como UCC; virou TKO em 2003",
+				"Revelou Georges St-Pierre e Ciryl Gane",
+				"Último evento: TKO 48, em Gatineau, em maio de 2019"
+			],
+			"historica": true
+		},
+		"Hex Fight Series": {
+			"completo": "Hex Fight Series",
+			"site": "hexfightseries.com",
+			"sede": "Melbourne",
+			"cidade": "Melbourne",
+			"lema": "A principal organização de MMA da Austrália",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#07050C",
+				"barra": "#0E0A18",
+				"tinta": "#FFFFFF",
+				"destaque": "#A855F7",
+				"destaque2": "#6D28D9",
+				"painel": "#0E0A18"
+			},
+			"letra": [
+				850,
+				110,
+				0.0
+			],
+			"corte": "ponta",
+			"textura": "colmeia",
+			"cinturao": [
+				"#0E0A18",
+				"#C7CDD2",
+				"#6D28D9",
+				"hexagono"
+			],
+			"logo": "hex",
+			"logo_fundo": "#07050C",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"PPV",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "hexagono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Título em 5 rounds"
+				]
+			},
+			"estrutura": [
+				"The Home of Australian MMA, no Melbourne Pavilion, desde 2015",
+				"Diz ter levado mais de 40 lutadores ao UFC",
+				"Road to HEX: card de base no dia seguinte ao card principal",
+				"Quatro cards por ano"
+			],
+			"fontes": [
+				"https://hexfightseries.com",
+				"https://www.sherdog.com/organizations/Hex-Fight-Series-9085",
+				"https://www.sherdog.com/events/HFS-Hex-Fight-Series-39-114736",
+				"https://www.eventbrite.com.au/e/hex-fight-series-40-the-home-of-australian-mma-tickets-1999066809641",
+				"https://www.trillertv.com/article/australian-mma-hex-fight-series",
+				"https://www.tapology.com/fightcenter/events/39433-hex-fight-series-6-ebersole-vs-kennedy"
+			],
+			"id": "hex",
+			"desde": 2015,
+			"evento": "Hex Fight Series {n}",
+			"numero": 41,
+			"canal": "TrillerTV (PPV)"
+		},
+		"Alash Pride": {
+			"completo": "Alash Pride",
+			"sede": "Almaty",
+			"cidade": "Shymkent",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#002B49",
+				"barra": "#001A2E",
+				"tinta": "#FFFFFF",
+				"destaque": "#00AFCA",
+				"destaque2": "#FEC50C",
+				"painel": "#001A2E"
+			},
+			"letra": [
+				850,
+				92,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Torneios",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "alash",
+			"fontes": [
+				"https://www.sherdog.com/organizations/Alash-Pride-6187",
+				"https://www.sherdog.com/events/Alash-Pride-121-Alash-Pride-FC-112799",
+				"https://kazpravda.kz/n/15-let-ligi-alash-pride-grandioznyy-yubileynyy-turnir-proydet-v-astane/",
+				"https://statsnet.co/en/companies/kz/4687373"
+			],
+			"desde": 2010,
+			"evento": "Alash Pride {n}",
+			"numero": 138,
+			"estrutura": [
+				"Cazaquistão, desde 2010",
+				"Cerca de 22 noites numeradas por ano, a maioria em Shymkent"
+			]
+		},
+		"WWFC": {
+			"completo": "World Warriors Fighting Championship",
+			"sede": "Kiev",
+			"cidade": "Kyiv",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#FFD500",
+				"destaque2": "#005BBB",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				92,
+				0.0
+			],
+			"corte": "inclinada",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "hexagono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Gaiola de seis lados",
+					"Título em 5 rounds; demais lutas em 3 de 5 minutos"
+				]
+			},
+			"id": "wwfc",
+			"fontes": [
+				"https://wwfc.ua/en/league",
+				"https://www.sherdog.com/organizations/World-Warriors-Fighting-Championship-8517",
+				"https://www.sherdog.com/events/WWFC-24-Kyiv-107900"
+			],
+			"desde": 2013,
+			"evento": "WWFC {n}",
+			"numero": 25,
+			"estrutura": [
+				"Liga ucraniana de Kiev, desde 2013",
+				"Séries Road to WWFC, Ukraine Selection e Warriors Honour",
+				"Cards também na Moldávia"
+			]
+		},
+		"Levels Fight League": {
+			"completo": "Levels Fight League",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#FF6B00",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				100,
+				0.0
+			],
+			"corte": "reta",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "levels",
+			"fontes": [
+				"https://www.sherdog.com/organizations/Levels-Fight-League-16637",
+				"https://lflmma.com/",
+				"https://lflmma.com/events/lfl23-mediahaven-amsterdam/",
+				"https://www.trillertv.com/article/levels-fight-league-24-hits-trillertv-ppv-european-mma-live-for-u-s-fans/amp/"
+			],
+			"desde": 2021,
+			"sede": "Amsterdã",
+			"evento": "LFL {n}",
+			"numero": 26,
+			"estrutura": [
+				"Home of Dutch MMA: a maior do Benelux, desde 2021",
+				"Cinturões por categoria e ranking próprio",
+				"Séries LFL, New Talent, LFL Pro's e LSG (luvas pequenas)",
+				"LFL 26, no Gashouder, abre 2027 com o cinturão dos médios"
+			],
+			"canal": "Viaplay · TrillerTV",
+			"cidade": "Amsterdam"
+		},
+		"Unified MMA": {
+			"completo": "Unified Mixed Martial Arts",
+			"sede": "Edmonton",
+			"cidade": "Enoch",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0E0E10",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#D7192A",
+				"destaque2": "#FFFFFF",
+				"painel": "#17171B"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "gaiola",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cards misturam lutas profissionais e amadoras"
+				]
+			},
+			"id": "unified",
+			"fontes": [
+				"https://www.sherdog.com/organizations/Unified-MMA-2802",
+				"https://unifiedmma.ca/",
+				"https://unifiedmma.ca/unified-mma-introduces-unified-your-home-for-canadian-mma/",
+				"https://combat-edge.com/event/unified-mma-70-craig-vs-jones-1419/",
+				"https://www.ufc.com/news/unified-mma-ufc-five-athletes-go-alberta-octagon"
+			],
+			"desde": 2009,
+			"evento": "Unified {n}",
+			"numero": 71,
+			"estrutura": [
+				"Fundada em 2009 por Sunny Sareen, ainda como Adrenaline MMA",
+				"Cards no River Cree, em Enoch, perto de Edmonton, e em Calgary e Toronto",
+				"Tanner Boser, Tristan Connelly e Mitch Clarke passaram por lá antes do UFC",
+				"Streaming próprio, o Unified+, desde 2026"
+			],
+			"canal": "Unified+"
+		},
+		"Fight Nights": {
+			"completo": "BETCITY Fight Nights",
+			"sede": "Moscou",
+			"cidade": "Moscou",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0D",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E30613",
+				"destaque2": "#FFFFFF",
+				"painel": "#151518"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras russas de MMA",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cotovelada no chão é permitida",
+					"Luta empatada não ganha round extra"
+				]
+			},
+			"id": "fightnights",
+			"fontes": [
+				"https://fightnights.ru/",
+				"https://www.sherdog.com/organizations/Fight-Nights-Global-2988",
+				"https://en.wikipedia.org/wiki/AMC_Fight_Nights",
+				"https://combat-edge.com/event/betcity-fight-nights-145-aliev-vs-goncharov-5229/",
+				"https://sportmail.ru/card/amc-fight-nights-global-1064/"
+			],
+			"desde": 2010,
+			"evento": "Fight Nights {n}",
+			"numero": 146,
+			"estrutura": [
+				"Fundada em 2010; antes AMC Fight Nights, hoje com o patrocínio da BETCITY",
+				"Gaiola octogonal desde 2013, antes era ringue",
+				"Revelou Umar Nurmagomedov, Sergei Pavlovich e Roman Kopylov",
+				"Transmissão na Match TV"
+			],
+			"canal": "Match TV"
+		},
+		"FightStar": {
+			"completo": "FightStar Championship",
+			"sede": "Londres",
+			"cidade": "Londres",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0D0D0F",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C9A227",
+				"destaque2": "#E21B23",
+				"painel": "#16161A"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "gaiola",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cards misturam lutas profissionais e amadoras",
+					"Lutas amadoras em rounds de 3 minutos"
+				]
+			},
+			"id": "fightstar",
+			"fontes": [
+				"https://www.sherdog.com/organizations/FightStar-Championship-7285",
+				"https://mmauk.net/?p=107243",
+				"https://news-frontend.news.indazn.com/en-US/news/mma/fsc-37-fightstar-championship-how-watch-live-free-dazn-t3r/fniq7svl4go31xj7xiq7zm2o3",
+				"https://www.theo2.co.uk/events/detail/fightstar-championship",
+				"https://next-fight.com/en/event/fsc-38-fightstar-championship-38"
+			],
+			"desde": 2013,
+			"evento": "FSC {n}",
+			"numero": 39,
+			"estrutura": [
+				"Nasceu no norte da Inglaterra e hoje faz os cards no indigo at The O2, em Londres",
+				"Paul Craig, Amir Albazi e Jake Hadley passaram por lá antes do UFC",
+				"Na DAZN desde o FSC 37, em agosto de 2026"
+			],
+			"canal": "DAZN"
+		},
+		"SFT": {
+			"completo": "Standout Fighting Tournament",
+			"sede": "São Paulo",
+			"cidade": "São Paulo",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0C0C0E",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E31E24",
+				"destaque2": "#F5B700",
+				"painel": "#151518"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "gaiola",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"SFT Xtreme tem cinturões próprios",
+					"Edição anual do Outubro Rosa, com card feminino"
+				]
+			},
+			"id": "sft",
+			"fontes": [
+				"https://www.sherdog.com/organizations/Standout-Fighting-Tournament-7369",
+				"https://combat-edge.com/event/sft-65-fouine-vs-caris-7795/",
+				"https://next-fight.com/en/event/sft-64-ocampos-vs-rafael",
+				"https://www.lance.com.br/lutas/carlos-prates-vence-por-nocaute-fatura-cinturao-de-mma-e-faz-historia-no-sft-37.html",
+				"https://www.minhaoperadora.com.br/?p=146604"
+			],
+			"desde": 2013,
+			"evento": "SFT {n}",
+			"numero": 66,
+			"estrutura": [
+				"Eventos gravados nos estúdios da BandSports, em São Paulo",
+				"Carlos Prates foi campeão meio-médio no SFT antes do UFC",
+				"Já fez edições nos Estados Unidos e no México"
+			],
+			"canal": "Pluto TV · YouTube"
+		}
+	}
+}

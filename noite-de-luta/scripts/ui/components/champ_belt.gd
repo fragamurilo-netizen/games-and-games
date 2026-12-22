@@ -1,5 +1,6 @@
 class_name ChampBelt
 extends Control
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Cinturão de campeão por cima do ombro do retrato (1.24.0; placa no desenho do cinturão oficial
 ## do UFC na 1.25.0): a placa central é um octógono largo com aro cromado de dentes, aro dourado
 ## cravejado, fundo preto e a faixa dourada no meio com o logo gravado (UFC licenciado) ou uma
@@ -27,6 +28,7 @@ var mirror := false:
 		queue_redraw()
 ## Corte fechado do retrato (Portrait.zoom); o desenho já é do quadro visível.
 var zoom := 1.0
+var profile := false
 
 
 func _init() -> void:
@@ -38,6 +40,10 @@ func _init() -> void:
 func _draw() -> void:
 	var s := minf(size.x, size.y)
 	if s < 20.0:
+		return
+	var plate := UfcArt.shoulder()
+	if plate != null and Promotions.licensed():
+		_draw_photo(plate, s)
 		return
 	var o := (size - Vector2(s, s)) * 0.5
 	var base := Transform2D.IDENTITY
@@ -55,6 +61,39 @@ func _draw() -> void:
 	draw_side_plate(self, p0.lerp(p1, 0.84), s * 0.06, ang)
 	draw_plate(self, p0.lerp(p1, 0.42) - nrm * s * 0.01, s * 0.165, ang, logo, gem, base)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Foto do cinturão no ombro (3.36): a ponta da tira sobe por cima do ombro e some atrás dele, e
+## a placa grande descansa no peito, logo abaixo da clavícula, cortada pela beira de baixo do quadro
+## como nas fotos oficiais de campeão. Nunca passa na frente do rosto.
+func _draw_photo(plate: Texture2D, s: float) -> void:
+	var aspect := float(plate.get_width()) / maxf(1.0, float(plate.get_height()))
+	if profile:
+		# No cartaz vemos só a parte superior da placa. A correia fica
+		# atrás do ombro e a parte inferior acompanha o corte do busto.
+		var direction := -1.0 if mirror else 1.0
+		var anchor := size * 0.5 + Vector2(-0.344 * direction, 0.166) * s
+		draw_set_transform(anchor, -0.53 * direction, Vector2.ONE)
+		var width := s * 0.48
+		var region := Rect2(-width * 0.5, 0, width, width / aspect)
+		draw_texture_rect(plate, Rect2(region.position + Vector2(0, s * 0.013), region.size), false, Color(0, 0, 0, 0.48))
+		draw_texture_rect(plate, region, false, Color(0.92, 0.90, 0.88))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	var th := s * 0.84
+	var tw := th * aspect
+	var side := -1.0 if mirror else 1.0
+	# Centro da foto: o meio da tira, entre o alto do ombro e a placa no peito.
+	var ang := PI + side * deg_to_rad(34.0)
+	# A placa (no alto da foto, a 22% da altura) assenta no peito, perto da beira de baixo; o centro
+	# da foto fica 28% da altura acima dela, na direção da tira.
+	var plate_at := Vector2(size.x * 0.5 + side * s * 0.16, size.y - s * 0.19)
+	var center := plate_at + Vector2(0, -th * 0.28).rotated(side * deg_to_rad(34.0))
+	draw_set_transform(center, ang, Vector2.ONE)
+	# Sombra de contato no peito.
+	draw_texture_rect(plate, Rect2(Vector2(-tw, -th) * 0.5 + Vector2(-s * 0.012 * side, s * 0.016), Vector2(tw, th)), false, Color(0, 0, 0, 0.45))
+	draw_texture_rect(plate, Rect2(Vector2(-tw, -th) * 0.5, Vector2(tw, th)), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Tira de couro de `a` a `b` com meia largura `hw`: costura dourada nas beiras e as pontas de

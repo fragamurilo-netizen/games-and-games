@@ -62,7 +62,63 @@ func _mechanics() -> void:
 	_check(bout._transfer(0, "jab_encontro", true) < base, "Apoio ou clinch ignorado")
 
 
+func _league_belt() -> void:
+	var screen := load("res://scripts/ui/screens/fight_screen.gd") as GDScript
+	var w := GameWorld.new()
+	var b := Bout.new()
+	b.division = "M77"
+	w.champions[b.division] = 24
+	Leagues.state(w, "vfl").champ[b.division] = 47
+	Leagues.state(w, "zen").champ[b.division] = 32
+	var holders := {"vfl:qf": -1, "vfl:sf": -1, "vfl:f": 47, "zen:t": 32, "": -1}
+	for code: String in holders:
+		b.lg = code
+		_check(screen._holder(w, b) == holders[code], "Premiação fora de sua liga")
+	b.belt = "SAM"
+	w.cont_belts[Promotions.cont_key(b.belt, b.division)] = 52
+	_check(screen._holder(w, b) == 52, "Cinturão continental")
+	b.belt = ""
+	b.title = true
+	_check(screen._holder(w, b) == 24, "Cinturão principal")
+
+
+func _league_venues() -> void:
+	var old := RealWorld._active
+	var w := GameWorld.new()
+	w.event_counters._real = 1
+	RealWorld.sync(w)
+	var stage := FightStage2D.new()
+	var ev := FightEvent.new()
+	ev.tier = 1
+	var state := w.rng.state
+	for item in [["vfl","Las Vegas","pfl",false,false], ["zen","Singapura","one",false,true],
+			["zen","Bangcoc","one",true,false], ["zen","Tóquio","one",true,false]]:
+		ev.kind = item[0]
+		ev.city = item[1]
+		var identity := Promotions.identity(w,ev)
+		var look := OrgLook.of(identity)
+		var code := OrgMarks.league(identity)
+		var rules := Promotions.rules(w,ev)
+		stage.set_event(w,ev)
+		_check(code == item[2] and look.belt.plate == code and not stage._ufc(), "Identidade de " + ev.city)
+		_check(stage.ring == item[3] and stage._circle == item[4] and stage.ring != rules.cage, "Arena de " + ev.city)
+		if ev.kind == "zen":
+			_check(rules.weigh == "hidratacao" and rules.judging == "luta" and rules.ground_knees, "Regras do ONE em " + ev.city)
+		for tex: Texture2D in [stage._brand, stage._brand_w, BeltArt.league_plate(code), OrgMarks.league_texture(code,false,true)]:
+			_check(tex != null and tex.get_width() > 0, "Textura da liga em " + ev.city)
+	w.event_counters.erase("_real")
+	RealWorld.sync(w)
+	ev.city = "Singapura"
+	stage.set_event(w,ev)
+	_check(stage._league_art == "" and stage.ring and not stage._circle, "Arena da Zenith fictícia")
+	_check(state == w.rng.state, "O desenho de arena afetou o sorteio")
+	stage.free()
+	RealWorld.activate(old)
+
+
 func _run() -> void:
+	_league_venues()
+	_league_belt()
 	_mechanics()
 	for song: String in Walkout.BPM:
 		_check(ResourceLoader.exists("res://assets/audio/musica/" + song + ".ogg"), "Música ausente " + song)
@@ -141,6 +197,14 @@ func _arena_cast(stage: Control, w: GameWorld, side: int, title: bool) -> void:
 	stage._bake_arena(800.0, 480.0, true)
 	_check(stage._crowd_layers.size() == 2 and stage._crowd_layers[0].mesh != first, "Arquibancada do APEX")
 	# A tela pode enfileirar o anúncio antes de o motor declarar quem venceu.
+	var staff := {}
+	for n in range(2, 6):
+		stage._present_round(n)
+		staff[n] = stage.girl.face
+		for prior in range(2, n):
+			_check(staff[prior] != staff[n], "Equipe repetida em rounds distintos")
+	stage._present_round(2)
+	_check(staff[2] == stage.girl.face, "Equipe não se manteve no mesmo evento")
 	stage.announce(title)
 	stage.decision(side)
 	stage._tick_announce(0.01)

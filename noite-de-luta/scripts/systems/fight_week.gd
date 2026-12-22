@@ -1,5 +1,6 @@
 class_name FightWeek
 extends RefCounted
+const Journal := preload("res://scripts/systems/card_journal.gd")
 ## Vida de presidente: a semana da luta e a coletiva depois da noite.
 ##
 ## Semana da luta (imprevistos que viram decisão do presidente, guardados em `w.incidents`):
@@ -113,14 +114,18 @@ static func _weigh(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 		return
 	# Os dois fora do peso: a luta segue em peso combinado sem multa.
 	if missed.size() == 2:
+		var had_belt := b.title or b.interim
+		WeightPlan.belt_on_scale(w,b)
 		b.title = false
 		b.title_for = -1
-		w.add_news("organizacao", "Pesagem da %s: %s e %s ficam fora do peso; a luta segue em peso combinado." % [ev.name, w.fighter(b.a).short_name(), w.fighter(b.b).short_name()], [b.a, b.b])
+		var double := "Pesagem da %s: %s e %s ficam fora do peso; a luta segue em peso combinado." % [ev.name, w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+		Journal.write(w,ev,b,"combinado",double,{"fine":0.0,"extra":0.0,"belt_removed":had_belt and not (b.title or b.interim)})
+		w.add_news("organizacao",double,[b.a,b.b])
 		return
 	var fid := int(missed[0])
 	var f := w.fighter(fid)
 	var idx := 0 if fid == b.a else 1
-	var limit := float(DataDB.division(b.division).get("limit_kg", 70.0)) + (0.5 if not b.title else 0.0)
+	var limit := WeightPlan.scale_limit(b, Promotions.rules_for_bout(w, b))
 	var kg := float((wi["kg"] as Array)[idx])
 	var i := {"id": w.new_id(), "kind": "peso", "event": ev.id, "bout": b.id, "fighter": fid, "opp": b.other(fid),
 		"week": w.week, "kg": kg, "limit": limit, "refused": []}
@@ -130,6 +135,9 @@ static func _weigh(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	if was_champ:
 		txt += " Perdeu o cinturão na balança."
 		_strip(w, b, f)
+	elif b.interim or (b.title and int(w.champions.get(b.division, -1)) < 0):
+		b.title_for = b.other(fid)
+		txt += " Só %s pode conquistar o cinturão." % w.fighter(b.title_for).short_name()
 	elif b.title:
 		txt += " A luta não vale mais o cinturão."
 		b.title = false
@@ -221,10 +229,14 @@ static func sub_bonus(w: GameWorld, b: Bout, sub: Fighter) -> float:
 
 ## Oferece a luta ao substituto. {ok, text}
 static func offer_sub(w: GameWorld, i: Dictionary, sub: Fighter) -> Dictionary:
+	if not Journal.incident_live(w,i):
+		return {"ok":false,"text":"Essa ocorrência já foi encerrada."}
 	var b := w.bout(int(i["bout"]))
 	var ev := w.event(int(i["event"]))
 	var hurt := w.fighter(int(i["fighter"]))
 	var keep := w.fighter(int(i["opp"]))
+	var cause := incident_text(w,i)
+	var had_belt := b.title or b.interim
 	var ch := sub_chances(w, i, sub)
 	var r1 := w.rng.randf()
 	var r2 := w.rng.randf()
@@ -267,14 +279,17 @@ static func offer_sub(w: GameWorld, i: Dictionary, sub: Fighter) -> Dictionary:
 	i["done"] = true
 	i["outcome"] = "sub"
 	i["sub"] = sub.id
+	Journal.substitution(w,ev,b,cause,hurt.id,sub.id,had_belt and not (b.title or b.interim))
 	Fame.add(w, sub, 2.0)
 	w.add_news("organizacao", "%s aceita em cima da hora e substitui %s contra %s na %s." % [sub.display_name(), hurt.short_name(), keep.display_name(), ev.name], [sub.id, keep.id], true)
-	return {"ok": true, "text": "Fechado: %s × %s. %s ganha %s por aceitar em cima da hora." % [keep.short_name(), sub.short_name(), sub.short_name(), Fmt.money(bonus)]}
+	return {"ok": true, "text": "Fechado: %s vs %s. %s ganha %s por aceitar em cima da hora." % [keep.short_name(), sub.short_name(), sub.short_name(), Fmt.money(bonus)]}
 
 
 ## Tira a luta do card. Pagar a bolsa de entrada de quem ficou sem luta custa dinheiro mas segura
 ## o nome da organização com os lutadores; não pagar custa prestígio.
 static func cancel_injury(w: GameWorld, i: Dictionary, pay: bool) -> Dictionary:
+	if not Journal.incident_live(w,i):
+		return {"ok":false,"text":"Essa ocorrência já foi encerrada."}
 	var b := w.bout(int(i["bout"]))
 	var ev := w.event(int(i["event"]))
 	var keep := w.fighter(int(i["opp"]))
@@ -290,6 +305,7 @@ static func cancel_injury(w: GameWorld, i: Dictionary, pay: bool) -> Dictionary:
 	Org.ensure_main(w, ev)
 	i["done"] = true
 	i["outcome"] = "cancelada_paga" if pay else "cancelada"
+	Journal.actual_cancel_cost(ev,b.id,show if pay and t != null else 0.0,"lesao")
 	var txt := "%s fica sem luta na %s%s." % [keep.display_name(), ev.name, "; a organização paga a bolsa mesmo assim" if pay else "; a equipe %s reclama da organização" % ("dela" if keep.is_female() else "dele")]
 	w.add_news("organizacao", txt, [keep.id], true)
 	return {"ok": true, "text": txt}
@@ -299,7 +315,7 @@ static func cancel_injury(w: GameWorld, i: Dictionary, pay: bool) -> Dictionary:
 
 static func fine_of(w: GameWorld, i: Dictionary) -> float:
 	var b := w.bout(int(i["bout"]))
-	return snappedf(float(b.purse_of(int(i["fighter"]))["show"]) * WEIGHT_FINE, 100.0)
+	return WeightPlan.fine(b, int(i["fighter"]))
 
 
 ## Extra que a organização paga ao adversário para ele aceitar o peso combinado.
@@ -319,6 +335,8 @@ static func catch_chance(w: GameWorld, i: Dictionary, extra: bool) -> float:
 
 ## Peso combinado: a multa sai da bolsa de quem errou o peso (já cobrada no pagamento da luta).
 static func catchweight(w: GameWorld, i: Dictionary, extra: bool) -> Dictionary:
+	if not Journal.incident_live(w,i):
+		return {"ok":false,"text":"Essa ocorrência já foi encerrada."}
 	var b := w.bout(int(i["bout"]))
 	var ev := w.event(int(i["event"]))
 	var f := w.fighter(int(i["fighter"]))
@@ -330,20 +348,23 @@ static func catchweight(w: GameWorld, i: Dictionary, extra: bool) -> Dictionary:
 		if extra:
 			i["refused"] = [o.id]
 		return {"ok": false, "text": "%s recusa lutar com alguém acima do peso%s." % [o.short_name(), ", nem com o extra" if extra else ""]}
+	var added := catch_extra(w,i) if extra else 0.0
 	if extra:
-		var x := catch_extra(w, i)
 		var p := b.purse_of(o.id)
-		p["show"] = float(p["show"]) + x
+		p["show"] = float(p["show"]) + added
 	i["done"] = true
 	i["outcome"] = "combinado"
 	var txt := "%s aceita o peso combinado contra %s na %s; %s da bolsa de %s vai para %s." % [o.display_name(), f.display_name(), ev.name, Fmt.money(fine_of(w, i)), f.short_name(), "ela" if o.is_female() else "ele"]
 	if extra:
-		txt += " A organização ainda paga um extra de %s." % Fmt.money(catch_extra(w, i))
+		txt += " A organização ainda paga um extra de %s." % Fmt.money(added)
+	Journal.write(w,ev,b,"combinado",txt,{"fine":fine_of(w,i),"extra":added})
 	w.add_news("organizacao", txt, [o.id, f.id])
 	return {"ok": true, "text": txt}
 
 
 static func cancel_weight(w: GameWorld, i: Dictionary) -> Dictionary:
+	if not Journal.incident_live(w,i):
+		return {"ok":false,"text":"Essa ocorrência já foi encerrada."}
 	var b := w.bout(int(i["bout"]))
 	var ev := w.event(int(i["event"]))
 	var f := w.fighter(int(i["fighter"]))
@@ -358,7 +379,8 @@ static func cancel_weight(w: GameWorld, i: Dictionary) -> Dictionary:
 	Org.ensure_main(w, ev)
 	i["done"] = true
 	i["outcome"] = "cancelada"
-	var txt := "Luta cancelada na balança: %s × %s fora da %s. %s recebe a bolsa de entrada." % [f.short_name(), o.short_name(), ev.name, o.short_name()]
+	Journal.actual_cancel_cost(ev,b.id,show * 0.5 if t != null else 0.0,"peso")
+	var txt := "Luta cancelada na balança: %s vs %s fora da %s. %s recebe a bolsa de entrada." % [f.short_name(), o.short_name(), ev.name, o.short_name()]
 	w.add_news("organizacao", txt, [f.id, o.id], true)
 	return {"ok": true, "text": txt}
 
@@ -429,8 +451,8 @@ static func presser_options(w: GameWorld, ev: FightEvent) -> Array:
 		var champ := w.fighter(wid2)
 		var nxt := _next_ppv(w, ev)
 		var opp := _contender(w, champ, nxt)
-		if nxt != null and opp != null and Org.book_reason(w, nxt, champ, opp) == "" and Org.title_reason(w, champ, opp) == "":
-			out.append({"key": "anuncia", "fighter": champ.id, "opp": opp.id, "event": nxt.id, "cost": 0.0, "title": "Anunciar %s × %s" % [champ.short_name(), opp.short_name()],
+		if nxt != null and opp != null and Org.book_reason(w, nxt, champ, opp, true) == "" and Org.title_reason(w, champ, opp) == "":
+			out.append({"key": "anuncia", "fighter": champ.id, "opp": opp.id, "event": nxt.id, "cost": 0.0, "title": "Anunciar %s vs %s" % [champ.short_name(), opp.short_name()],
 				"text": "Anunciar na coletiva a próxima defesa de %s contra %s, na %s. Se as equipes não toparem, fica feio." % [champ.short_name(), opp.display_name(), nxt.name]})
 	# Veterano em fase ruim: mandar pendurar as luvas.
 	var y := w.year()
@@ -484,7 +506,7 @@ static func _contender(w: GameWorld, champ: Fighter, ev: FightEvent) -> Fighter:
 	for o: Fighter in Org.roster(w, champ.division):
 		if o.id == champ.id or w.rank_of(o) < 1 or w.rank_of(o) > 5:
 			continue
-		if o.bout_id < 0 and o.injury.is_empty() and Matchmaker.can_face(w, champ, o) and Matchmaker.ready_to_book(w, o, ev.week - w.week):
+		if o.bout_id < 0 and o.injury.is_empty() and Matchmaker.can_face(w, champ, o, true) and Matchmaker.ready_to_book(w, o, ev.week - w.week):
 			return o
 	return null
 
@@ -510,7 +532,7 @@ static func presser_pick(w: GameWorld, ev: FightEvent, o: Dictionary) -> String:
 			var b := w.bout(int(o["bout"]))
 			if t != null:
 				t.reputation = minf(100.0, t.reputation + 0.3)
-			out = "Os fãs adoram. A crítica aos juízes de %s × %s vira manchete." % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+			out = "Os fãs adoram. A crítica aos juízes de %s vs %s vira manchete." % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
 			if w.rng.randf() < 0.4 and t != null:
 				t.add_money(w.week, "Multa da comissão atlética", -25000.0)
 				out += " A comissão não gosta e multa a organização em US$ 25 mil."
@@ -530,7 +552,7 @@ static func presser_pick(w: GameWorld, ev: FightEvent, o: Dictionary) -> String:
 				if t != null:
 					t.reputation = minf(100.0, t.reputation + 0.4)
 				Fame.add(w, opp, 3.0)
-				out = "Anunciado na hora: %s × %s pelo cinturão na %s, com bolsa 25%% acima da tabela." % [champ.short_name(), opp.short_name(), nxt.name]
+				out = "Anunciado na hora: %s vs %s pelo cinturão na %s, com bolsa 25%% acima da tabela." % [champ.short_name(), opp.short_name(), nxt.name]
 			else:
 				if t != null:
 					t.reputation = maxf(1.0, t.reputation - 0.4)

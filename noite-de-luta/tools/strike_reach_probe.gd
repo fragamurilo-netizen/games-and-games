@@ -44,7 +44,7 @@ func _run() -> void:
 						pt = Geometry2D.get_closest_point_to_segment(tip, j["neck"], j["hip"])
 					elif z == "legs":
 						var knee: Vector2 = j[defender.lead() + "l_kn"]
-						pt = Geometry2D.get_closest_point_to_segment(tip, knee, j[defender.lead() + "l_an"] if k == "chute_panturrilha" else j["hip"])
+						pt = Geometry2D.get_closest_point_to_segment(tip, knee, j[defender.lead() + "l_an"] if k.begins_with("chute_panturrilha") else j["hip"])
 					else:
 						pt = Geometry2D.get_closest_point_to_segment(tip, j["chin"], pt)
 					var gap := tip.distance_to(pt)

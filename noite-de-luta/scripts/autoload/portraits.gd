@@ -5,15 +5,20 @@ extends Node
 ## montado uma vez, fora da tela e em outra thread, vira uma imagem e fica guardado na memória e
 ## em disco. As telas mostram a imagem com o `Portrait` (um quadrilátero).
 ##
-## Caminho de um pedido: memória → arquivo em disco (`VDIR`) → montar e assar os triângulos
-## (thread) e fotografar num SubViewport (thread principal, um por quadro) → gravar o arquivo.
+## Primeiro busca na memória e no disco. Para os fictícios, uma thread
+## monta os parâmetros de Studio e carrega as pranchas necessárias.
+## Para um desenho sob medida, monta os triângulos de PortraitView.
+## Um SubViewport renderiza o resultado uma vez e o envia ao cache.
 ##
 ## 1.75: o retrato aparece uma vez só, no tamanho e no enquadramento certos. Antes a tela mostrava
 ## na hora o mesmo rosto de outro tamanho (que tinha outro enquadramento: zoom fechado e pouca
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 46
+const VERSION := 93
+const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
+const SILHOUETTE_KEY := -2
+const Studio := preload("res://scripts/generation/studio_portrait.gd")
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -26,6 +31,8 @@ const OLD_DIR := "user://cache/retratos"
 const SIZES := [[64, 144], [112, 256], [220, 512]]
 ## Memória de textura que os retratos podem ocupar.
 const BUDGET := 80 * 1024 * 1024
+## 3.45: no celular o teto é menor (as telas do Mundo real já passam de 600 MB com os scripts).
+static var budget: int = (48 if OS.has_feature("mobile") else 80) * 1024 * 1024
 ## Arquivos guardados em disco antes de apagar os mais antigos.
 const DISK_MAX := 4000
 ## Um retrato novo fotografado por quadro, no máximo. Não fotografa logo depois de uma troca de
@@ -47,15 +54,29 @@ class Job:
 	var keep := false
 	## Camadas já assadas em triângulos (`PortraitBake`): a thread principal só as reproduz.
 	var layers: Array = []
+	var studio: Dictionary = {}
+	var pages: Array = []
+	var holds_atlas := false
 	var image: Image
 	var save := false
 	var path := ""
 	## Retrato de passagem (as miniaturas do editor de visual): não vai para o disco.
 	var temp := false
+	var photograph := false
 	## O que montar, quando o arquivo não está no disco (o PortraitView nasce, monta e some na
 	## própria thread: fora da árvore, nada dele passa pela thread principal).
 	var spec: Dictionary = {}
 
+# Mantém só as pranchas efetivamente usadas. Dividem com os retratos o
+# mesmo teto de texturas, inclusive no Android.
+var _pages: Dictionary = {} # Caminho -> textura, em ordem de uso.
+var _torso: Texture2D
+# Os trabalhos de disco e de desenho seguem paralelos. Reservar o lote
+# de uma única pessoa até o fim da renderização evita que a fila de
+# espera retenha todas as pranchas do catálogo ao abrir uma lista.
+var _page_slot := Semaphore.new()
+const ATLAS_GRACE_MS := 1500
+var _page_deadline := 0
 var _mem: Dictionary = {} # chave -> [textura, bytes]
 var _order: Array = [] # chaves, da menos para a mais recente
 var _bytes := 0
@@ -88,7 +109,8 @@ func _ready() -> void:
 	set_process(false)
 	# As tabelas preguiçosas do gerador nascem aqui, antes de qualquer thread precisar delas.
 	FaceGen.features(1, 1, 25, {})
-	_disk_ok = DirAccess.make_dir_recursive_absolute(VDIR) == OK or DirAccess.dir_exists_absolute(VDIR)
+	_disk_ok = _cache_ready()
+	_page_slot.post()
 	# Celular de 8 núcleos: 3 montando ao mesmo tempo (eram 4, e os núcleos rápidos ficavam todos
 	# ocupados: a tela engasgava enquanto as listas montavam os retratos).
 	var n := clampi(int(OS.get_processor_count() * 0.5), 1, 3)
@@ -107,6 +129,7 @@ func _exit_tree() -> void:
 	_exit = true
 	for t: Thread in _threads:
 		_sem.post()
+		_page_slot.post()
 	for t: Thread in _threads:
 		t.wait_to_finish()
 	_threads.clear()
@@ -114,7 +137,12 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_OS_MEMORY_WARNING:
-		_trim_mem(BUDGET / 4)
+		_lock.lock()
+		_pages.clear()
+		_torso = null
+		_lock.unlock()
+		_page_deadline = 0
+		_trim_mem(budget / 4)
 
 
 ## Qual dos tamanhos guardados serve para um retrato de `px` na tela.
@@ -127,15 +155,74 @@ static func bucket_for(px: int) -> int:
 
 
 ## O que identifica um retrato: {seed, eth, age, look, trim, suit, accent}.
-static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
+static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary:
+	var drawing := (AppSettings.portrait_style if preview_style == "" else preview_style) == "2d"
+	var real := RealPhotos.real_identity(f, w)
+	var saved := RealPhotos.has_photo(f, w)
+	# Um atleta real sem foto nunca entra na fila de geração. O caminho
+	# fica no pedido para a tela acompanhar a chegada do primeiro download.
+	if real and (not saved or (not drawing and preview_style.is_empty())):
+		var record := {"photo_only":true, "studio":true}
+		if saved or RealPhotos.eligible(f, w):
+			record["photo_path"] = RealPhotos.path_of(f)
+			RealPhotos.bind_photo(record)
+		return record
 	var kit := Wardrobe.fight_kit(w,f)
 	var spec := {"seed": f.face_seed, "eth": f.eth, "age": w.age_of(f) if w != null else 28, "look": RealPhotos.portrait_look(f, w),
 		"trim": kit.trim, "gear": kit.color}
 	# Mundo real com foto de verdade guardada no aparelho (1.80): o retrato é a foto.
-	if RealPhotos.eligible(f, w) and int(f.look.get("drawn_portrait", 0)) == 0:
+	if not real and w != null and not f.injury.is_empty():
+		var mark := _recovery(f, w.week)
+		if mark.x != PortraitView.Recovery.NONE:
+			# A imagem de uma fase dura poucas semanas. Mantém o cache
+			# em memória sem enviar a textura de recuperação ao disco.
+			spec["recovery"] = mark
+			spec["temp"] = true
+	# Pose e luz de estúdio para todo lutador desenhado (3.35.0), não só o elenco licenciado:
+	# as telas das outras ligas mostram o mesmo recorte e a mesma luz das fotos oficiais.
+	spec["studio"] = true
+	# A preferência 2D desliga a foto somente na apresentação.
+	if not drawing and preview_style.is_empty() and saved:
 		spec["photo_path"] = RealPhotos.path_of(f)
 		RealPhotos.bind_photo(spec)
+	if spec.get("studio", false) and not spec.has("photo"):
+		# A pose entra na chave do cache sem alterar o visual salvo do atleta.
+		spec.look = spec.look.duplicate()
+		spec.look["studio_pose"] = true
+		# A mesma precisão do campo visual no save, inclusive nos 93 kg.
+		if spec.look.has("wt"):
+			spec.look.wt = snappedf(float(spec.look.wt), 0.001)
+		if real:
+			# A seleção acontece na exibição e não grava peças no save.
+			spec["roster"] = true
+		if drawing:
+			spec.look["fem"] = int(f.is_female())
+		elif Studio.eligible(f, spec.look, real):
+			# Masculino é o padrão de FaceGen. Não inventar um campo nas fichas antigas.
+			if f.is_female() or spec.look.has("fem"):
+				spec.look["fem"] = 1 if f.is_female() else 0
+			spec["procedural"] = true
 	return spec
+
+
+## Somente lesões faciais documentadas. O prontuário não guarda o lado,
+## então a foto usa um lado constante durante toda a mesma ocorrência.
+static func _recovery(f: Fighter, week: int) -> Vector3i:
+	var injury := f.injury
+	if injury.get("part") != "rosto" or int(injury.get("weeks", 0)) <= 0 or not injury.has("w0"):
+		return Vector3i.ZERO
+	var start := int(injury.w0)
+	var elapsed := week - start
+	if elapsed < 0 or elapsed > 3:
+		return Vector3i.ZERO
+	var kind := PortraitView.Recovery.NONE
+	match String(injury.get("key", "")):
+		"corte": kind = PortraitView.Recovery.BROW
+		"nariz": kind = PortraitView.Recovery.NOSE
+		"orbita": kind = PortraitView.Recovery.ORBIT
+		_: return Vector3i.ZERO
+	var side := 1 if (hash([f.face_seed, start, kind]) & 1) == 0 else -1
+	return Vector3i(kind, mini(elapsed + 1, 3), side)
 
 
 static func key_of(spec: Dictionary, bucket: int) -> int:
@@ -144,13 +231,30 @@ static func key_of(spec: Dictionary, bucket: int) -> int:
 
 ## A chave do mesmo retrato no desenho da versão `ver` (o nome do arquivo que ela gravou).
 static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
-	return hash([ver, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
+	if spec.get("photo_only", false) and not spec.has("photo"):
+		return SILHOUETTE_KEY
+	var base := hash([ver, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
 		bool(spec.get("suit", false)), spec.get("trim", Color.BLACK), spec.get("accent", Color.BLACK), spec.get("gear",Color("16161a")),
 		String(spec.get("photo", ""))])
+	if ver >= 79 and spec.get("procedural", false):
+		base = hash([base, "estudio"])
+		if ver >= 90 and spec.get("roster", false):
+			base = hash([base, "elenco"])
+	if ver >= 58 and spec.has("recovery"):
+		base = hash([base, spec.recovery])
+	# A mesma chave serve ao disco e à fila de renderização. Guardar os
+	# bits do molde acima do hash evita trocar duas pessoas de molde
+	# distinto mesmo se os resumos de 32 bits coincidirem.
+	if ver >= 85:
+		var cast := int(spec.get("look",{}).get("studio_cast",0))
+		base |= (cast & (0x1fffffff if ver >= 87 else 0xffffff)) << 32
+	return base
 
 
 ## A textura, se já estiver na memória.
 func texture(key: int) -> Texture2D:
+	if key == SILHOUETTE_KEY:
+		return SILHOUETTE
 	if not _mem.has(key):
 		return null
 	if _order.is_empty() or int(_order.back()) != key:
@@ -164,7 +268,7 @@ func texture(key: int) -> Texture2D:
 func want(spec: Dictionary, px: int, who: Object = null) -> int:
 	var bucket := bucket_for(px)
 	var key := key_of(spec, bucket)
-	if _mem.has(key):
+	if key == SILHOUETTE_KEY or _mem.has(key):
 		return key
 	if who != null:
 		if not _waiters.has(key):
@@ -186,7 +290,7 @@ func want(spec: Dictionary, px: int, who: Object = null) -> int:
 	job.frame = Engine.get_process_frames() if who != null else 0
 	_seq += 1
 	job.seq = _seq
-	job.path = "%s/%d.webp" % [VDIR, key]
+	job.path = VDIR.path_join("%d.webp" % key) if _disk_ok else ""
 	job.temp = bool(spec.get("temp", false))
 	job.spec = spec.duplicate() if spec.has("photo_path") else spec
 	_jobs[key] = job
@@ -231,6 +335,9 @@ func _view(spec: Dictionary, logical: int) -> PortraitView:
 		v.fight_body = false
 		v.set_person(int(spec.get("seed", 1)), int(spec.get("eth", 1)), int(spec.get("age", 40)), spec.get("accent", Color("#C8102E")), spec.get("look", {}))
 	else:
+		var look: Dictionary = spec.get("look", {})
+		v.athlete_portrait = not (look.has("geo") or look.has("scan") or look.has("scanb"))
+		v.recovery = spec.get("recovery", Vector3i.ZERO)
 		v.gear_trim = spec.get("trim", Color("#C8102E"))
 		v.gear_color = spec.get("gear",Color("16161a"))
 		v.set_face(int(spec.get("seed", 1)), int(spec.get("eth", 1)), int(spec.get("age", 28)), spec.get("look", {}))
@@ -253,11 +360,27 @@ func _worker() -> void:
 			continue
 		if job.save:
 			if job.image != null:
-				job.image.save_webp(job.path, true, 0.92)
+				# Evita sangramento de cor entre olhos, cílios e pele quando
+				# o jogo reabre uma miniatura. A ficha grande fica compacta.
+				job.image.save_webp(job.path, job.image.get_width() > 144, 0.965)
 			continue
 		if job.want > 0 or job.keep:
 			if job.spec.has("photo"):
-				job.image = RealPhotos.image_at(String(job.spec["photo"]).get_slice("#", 0), int(SIZES[job.bucket][1]))
+				var photo := String(job.spec.photo).get_slice("#", 0)
+				var px := int(SIZES[job.bucket][1])
+				if job.spec.get("ranking_pose", false):
+					job.image = RealPhotos.image_at(photo + ".pose.webp", px)
+				if job.image == null and job.spec.get("bust", false):
+					job.image = RealPhotos.image_at(photo + ".bust.webp", px)
+				if job.image == null:
+					job.image = RealPhotos.image_at(photo, px)
+				job.photograph = job.image != null
+				# Nunca montar um avatar se o arquivo real falhar na leitura.
+				if not job.photograph and job.spec.get("photo_only", false):
+					_lock.lock()
+					_done.append(job)
+					_lock.unlock()
+					continue
 			if job.image == null and _disk_ok and not job.temp and FileAccess.file_exists(job.path):
 				var img := Image.load_from_file(job.path)
 				if img != null and not img.is_empty() and img.get_width() == int(SIZES[job.bucket][1]):
@@ -270,10 +393,55 @@ func _worker() -> void:
 				while _slow and not _exit and wait < 6:
 					OS.delay_msec(25)
 					wait += 1
-				job.layers = _build(job)
+				if job.spec.get("procedural", false):
+					job.studio = Studio.recipe(job.spec)
+					job.studio["ink_mask"] = Studio.ink_for(job.studio)
+					_page_slot.wait()
+					if _exit:
+						return
+					job.holds_atlas = true
+					job.pages = Studio.load_pages(bool(job.spec.look.get("fem", 0)), job.studio, _reserve_pages)
+					if job.pages.has(null):
+						job.studio.clear()
+						_release_pages(job)
+				if job.studio.is_empty():
+					job.layers = _build(job)
 		_lock.lock()
 		_done.append(job)
 		_lock.unlock()
+
+
+## A reserva acontece antes de abrir as imagens. A chave inserida por
+## último fica no fim do Dictionary, inclusive se a prancha já existia.
+## O pacote móvel comporta seis fotos e as clavículas (~44 MiB).
+func _reserve_pages(paths: Array) -> void:
+	_lock.lock()
+	for path: String in paths:
+		var retained: Texture2D = _pages.get(path)
+		_pages.erase(path)
+		_pages[path] = retained
+	_limit_pages(6 if budget < BUDGET else 10)
+	_lock.unlock()
+	_trim_for_studio.call_deferred()
+
+
+func _limit_pages(limit: int) -> void:
+	while _pages.size() > limit:
+		_pages.erase(_pages.keys()[0])
+
+
+func _trim_for_studio() -> void:
+	_lock.lock()
+	var reserved := Studio.texture_bytes(_pages.size())
+	_lock.unlock()
+	_trim_mem(budget - reserved)
+
+
+func _release_pages(job: Job) -> void:
+	if job.holds_atlas:
+		job.pages = []
+		job.holds_atlas = false
+		_page_slot.post()
 
 
 ## Monta o retrato num PortraitView solto (fora da árvore, nesta thread) e assa os comandos em
@@ -319,25 +487,70 @@ func _pick() -> Job:
 static func _dir() -> String:
 	if OS.get_name() == "Android":
 		var c := OS.get_cache_dir()
-		if not c.is_empty():
+		if c.is_absolute_path() and c != "/":
 			return c.path_join("retratos")
 	return OLD_DIR
 
 
+## Em uma falha de inicialização, abrir "" pode devolver a pasta de trabalho.
+## Só os dois caminhos do aplicativo são válidos. Não seguir links sob eles.
+static func _cache_root_allowed(path: String) -> bool:
+	if path.is_empty() or (path != OLD_DIR and path != _dir()):
+		return false
+	if path == OLD_DIR:
+		var user := DirAccess.open("user://")
+		if user == null or user.is_link("cache"):
+			return false
+	var parent := DirAccess.open(path.get_base_dir())
+	return parent == null or not parent.is_link("retratos")
+
+
+static func _cache_ready() -> bool:
+	if DIR != _dir() or VDIR != DIR.path_join("v%d" % VERSION) or not _cache_root_allowed(DIR):
+		return false
+	var root := DirAccess.open(DIR)
+	if root != null and root.is_link(VDIR.get_file()):
+		return false
+	return DirAccess.make_dir_recursive_absolute(VDIR) == OK or DirAccess.dir_exists_absolute(VDIR)
+
+
+static func _portrait_file(name: String) -> bool:
+	return name.get_extension() == "webp" and name.get_basename().is_valid_int()
+
+
+## Limpeza rasa. Arquivos alheios ao jogo e subpastas desconhecidas
+## ficam intactos, inclusive se estiverem em um cache antigo.
+static func _clear_previous(path: String, keep: String) -> void:
+	if not _cache_root_allowed(path):
+		return
+	var root := DirAccess.open(path)
+	if root == null:
+		return
+	for name in root.get_files():
+		if _portrait_file(name) and not root.is_link(name):
+			root.remove(name)
+	for sub in root.get_directories():
+		if sub == keep or not sub.begins_with("v") or not sub.substr(1).is_valid_int() or root.is_link(sub):
+			continue
+		var old := DirAccess.open(path.path_join(sub))
+		if old == null:
+			continue
+		for name in old.get_files():
+			if _portrait_file(name) and not old.is_link(name):
+				old.remove(name)
+		if old.get_files().is_empty() and old.get_directories().is_empty():
+			root.remove(sub)
+
+
 func _trim_disk() -> void:
-	# Até a 1.32 o Android guardava os retratos no `user://`: a pasta velha sai uma vez.
-	if DIR != OLD_DIR and DirAccess.dir_exists_absolute(OLD_DIR):
-		_remove_tree(OLD_DIR)
-	# Desenhos de versões anteriores: os arquivos soltos (até a 1.74) e as pastas `v<n>` de outras
-	# versões. Nenhum deles volta a ser lido.
-	var base := DirAccess.open(DIR)
-	if base != null:
-		for name in base.get_files():
-			base.remove(name)
-		for sub in base.get_directories():
-			if sub.begins_with("v") and DIR.path_join(sub) != VDIR:
-				_remove_tree(DIR.path_join(sub))
-	var d := DirAccess.open(VDIR)
+	if not _cache_ready():
+		return
+	var root := DIR
+	var version := VDIR
+	if root != OLD_DIR:
+		_clear_previous(OLD_DIR, "")
+	_clear_previous(root, version.get_file())
+	var d := DirAccess.open(version)
 	if d == null:
 		return
 	var files := d.get_files()
@@ -345,21 +558,13 @@ func _trim_disk() -> void:
 		return
 	var rows: Array = []
 	for name in files:
-		rows.append([FileAccess.get_modified_time(VDIR.path_join(name)), name])
+		if _portrait_file(name) and not d.is_link(name):
+			rows.append([FileAccess.get_modified_time(version.path_join(name)), name])
+	if rows.size() <= DISK_MAX:
+		return
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
 	for i in rows.size() - DISK_MAX * 3 / 4:
 		d.remove(String(rows[i][1]))
-
-
-static func _remove_tree(path: String) -> void:
-	var d := DirAccess.open(path)
-	if d == null:
-		return
-	for name in d.get_files():
-		d.remove(name)
-	for sub in d.get_directories():
-		_remove_tree(path.path_join(sub))
-	DirAccess.remove_absolute(path)
 
 
 # ---------------------------------------------------------------------------
@@ -368,8 +573,13 @@ static func _remove_tree(path: String) -> void:
 
 func _process(delta: float) -> void:
 	if _jobs.is_empty() and _rendering == 0:
-		set_process(false)
 		_slow = false
+		if _page_deadline > 0:
+			if Time.get_ticks_msec() < _page_deadline:
+				return
+			_limit_pages(3)
+			_page_deadline = 0
+		set_process(false)
 		return
 	_slow = delta > SLOW_FRAME
 	var t0 := Time.get_ticks_usec()
@@ -394,18 +604,21 @@ func _step() -> void:
 		var job: Job = null
 		for i in _done.size():
 			var j: Job = _done[i]
-			if (j.image != null and loads > 0) or (j.image == null and j.layers.is_empty()) or (j.image == null and room > 0):
+			var skipped := j.layers.is_empty() and j.studio.is_empty()
+			if (j.image != null and loads > 0) or (j.image == null and (skipped or room > 0)):
 				job = j
 				_done.remove_at(i)
 				break
 		_lock.unlock()
 		if job == null:
 			break
-		if job.image != null:
+		if job.spec.get("photo_only", false) and not job.photograph:
+			_publish(job, SILHOUETTE, 0)
+		elif job.image != null:
 			loads -= 1
 			loaded += 1
 			_finish(job, job.image, false)
-		elif job.layers.is_empty():
+		elif job.layers.is_empty() and job.studio.is_empty():
 			# Ninguém mais queria: o pedido some sem custo.
 			_drop(job)
 		else:
@@ -436,12 +649,21 @@ func _render(job: Job) -> void:
 	vp.disable_3d = true
 	vp.gui_disable_input = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var r := Replayer.new()
-	r.layers = job.layers
-	r.size = Vector2(logical, logical)
-	r.scale = Vector2(px / logical, px / logical)
-	vp.add_child(r)
-	vp.add_child(photo_grade(px))
+	if not job.studio.is_empty():
+		_torso = job.pages[2]
+		for tex: Texture2D in job.pages:
+			if tex != _torso:
+				_pages[tex.resource_path] = tex
+		if budget < BUDGET and _pages.size() > 3:
+			_page_deadline = Time.get_ticks_msec() + ATLAS_GRACE_MS
+		vp.add_child(Studio.draw_at(px, job.studio, job.pages))
+	else:
+		var r := Replayer.new()
+		r.layers = job.layers
+		r.size = Vector2(logical, logical)
+		r.scale = Vector2(px / logical, px / logical)
+		vp.add_child(r)
+		vp.add_child(photo_grade(px, Vector2.ZERO, job.spec))
 	add_child(vp)
 	await RenderingServer.frame_post_draw
 	var img: Image = null
@@ -452,6 +674,7 @@ func _render(job: Job) -> void:
 		vp.queue_free()
 	_rendering -= 1
 	job.layers = []
+	_release_pages(job)
 	if img == null or img.is_empty():
 		_drop(job)
 		return
@@ -464,16 +687,27 @@ func _render(job: Job) -> void:
 const GRADE := preload("res://assets/portrait/photo_grade.gdshader")
 
 
-static func photo_grade(px: int, rect_size := Vector2.ZERO) -> ColorRect:
+static func photo_grade(px: int, rect_size := Vector2.ZERO, spec: Dictionary = {}) -> ColorRect:
 	var g := ColorRect.new()
 	g.size = rect_size if rect_size != Vector2.ZERO else Vector2(px, px)
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
 	m.shader = GRADE
+	# Referências do scanner e catálogos usam somente a revelação base.
+	if not spec.is_empty() and not spec.get("suit", false):
+		m.set_shader_parameter(&"skin_finish", true)
+		m.set_shader_parameter(&"studio", spec.get("studio", false))
+		m.set_shader_parameter(&"seed", float(int(spec.get("seed", 0)) & 1023) * 0.125)
 	m.set_shader_parameter(&"radius_px", maxf(0.8, px * 0.006))
 	# Miniatura: menos microcontraste (com poucos pixels ele vira serrilhado)
 	m.set_shader_parameter(&"clarity", lerpf(0.3, 0.65, clampf((px - 144.0) / 368.0, 0.0, 1.0)))
 	m.set_shader_parameter(&"grain", 0.012 if px < 200 else 0.02)
+	if spec.get("studio", false) and not spec.get("suit", false):
+		# O desenho de referência já tem luz de malha. Evita saturar
+		# novamente a pele nas bochechas, na testa e na garganta.
+		m.set_shader_parameter(&"contrast", 0.246)
+		m.set_shader_parameter(&"saturation", 0.93)
+		m.set_shader_parameter(&"grain", 0.009 if px < 200 else 0.013)
 	g.material = m
 	return g
 
@@ -482,7 +716,22 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
 	var tex := ImageTexture.create_from_image(img)
+	if job.photograph:
+		tex.set_meta(&"photograph", true)
 	var bytes := img.get_width() * img.get_height() * 4
+	_publish(job, tex, bytes)
+	if fresh and _disk_ok and not job.temp:
+		var s := Job.new()
+		s.save = true
+		s.image = img
+		s.path = job.path
+		_lock.lock()
+		_queue.append(s)
+		_lock.unlock()
+		_sem.post()
+
+
+func _publish(job: Job, tex: Texture2D, bytes: int) -> void:
 	_mem[job.key] = [tex, bytes]
 	_order.append(job.key)
 	_bytes += bytes
@@ -493,20 +742,11 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 		for who in lst:
 			if is_instance_valid(who):
 				who.call(&"_on_texture", tex)
-	if fresh and _disk_ok and not job.temp:
-		var s := Job.new()
-		s.save = true
-		s.image = img
-		s.path = job.path
-		_lock.lock()
-		_queue.append(s)
-		_lock.unlock()
-		_sem.post()
-	_trim_mem(BUDGET)
+	_trim_for_studio()
 
 
 func _trim_mem(limit: int) -> void:
-	while _bytes > limit and _order.size() > 24:
+	while _bytes > limit and _order.size() > 1:
 		var k: int = _order.pop_front()
 		if _mem.has(k):
 			_bytes -= int(_mem[k][1])

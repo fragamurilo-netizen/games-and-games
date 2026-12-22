@@ -28,10 +28,14 @@ func refresh() -> void:
 	var f := w.fighter(int(o["fighter"]))
 	var opp := w.fighter(int(o["opp"]))
 	var ev := w.event(int(o["event"]))
+	var why := Matchmaker.offer_reason(w, o)
+	if f == null or opp == null or ev == null:
+		c.add_child(UIKit.state_block("empty", "Proposta indisponível", why))
+		return
 	var title := bool(o.get("title", false))
 	var interim := bool(o.get("interim", false))
 	var slot := Negotiation.slot_of(w, o)
-	screen_subtitle = ev.name
+	screen_subtitle = RealOrgs.title_of(w, ev)
 	UIManager.refresh_chrome()
 	var card := UIKit.card("CardHighlight", UITokens.S2)
 	card.add_child(UIKit.label("%s · %s, %s" % [Rankings.tier_name(ev.tier), ev.city, GameWorld.fight_date_text(ev.week)], "Small"))
@@ -63,6 +67,7 @@ func refresh() -> void:
 	var stake := UIKit.card("Card", UITokens.S1)
 	var path := String(o.get("path", ""))
 	stake.add_child(UIKit.label("Em jogo" if path == "" else OfferRead.path_name(path), "Section"))
+	stake.add_child(UIKit.colored(OfferRead.selection_reason(w, o), UIColors.MUTED if why == "" else UIColors.RED, "Small", true))
 	for r: Array in OfferRead.rows(w, o):
 		if String(r[0]) in ["Chance pelas apostas", "Se vencer", "Se perder", "Plano de carreira"]:
 			stake.add_child(UIKit.kv(String(r[0]), String(r[1]), r[2]))
@@ -106,7 +111,7 @@ func refresh() -> void:
 	row.add_child(no)
 	var neg := UIKit.button("Negociar", "GhostButton", func(): _negotiate(w, o))
 	neg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	neg.disabled = Negotiation.patience(o) <= 0
+	neg.disabled = why != "" or Negotiation.patience(o) <= 0
 	row.add_child(neg)
 	var yes := UIKit.button("Aceitar", "PrimaryButton", func():
 		var err := Matchmaker.accept_offer(w, o)
@@ -114,9 +119,10 @@ func refresh() -> void:
 			UIManager.toast(err, UIColors.RED)
 		else:
 			Sfx.play("sign", -4.0)
-			UIManager.toast("Luta fechada: %s × %s." % [f.short_name(), opp.short_name()], UIColors.GREEN)
+			UIManager.toast("Luta fechada: %s vs %s." % [f.short_name(), opp.short_name()], UIColors.GREEN)
 		GameManager.save_now()
 		UIManager.back())
+	yes.disabled = why != ""
 	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(yes)
 	foot.add_child(row)

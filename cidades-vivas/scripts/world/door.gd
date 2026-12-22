@@ -7,6 +7,9 @@ extends Node3D
 signal opened(by: Node)
 
 const LAYER_DOOR := 8   # camada 4 ("portas")
+## A câmera das cenas de diálogo testa a camada 12 para não atravessar a folha.
+## O obstáculo gira com a porta aberta.
+const LAYER_CAMERA := 1 << 11
 
 var building: Node            ## Building dono
 var unit := ""                ## unidade (casa, apto 101...) ou "" para porta pública
@@ -18,12 +21,14 @@ var height := 2.1
 var is_gate := false
 var swing_sign := 1.0
 
+static var _leaf_cache: Dictionary = {}   # folha igual (tamanho, material) = mesma malha
+
 var _leaf_pivot: Node3D
 var _blocker: StaticBody3D
 var _area: Area3D
 var _open := 0.0
 var _target := 0.0
-var _inside_count := 0
+var _passing: Dictionary = {}  # id do ator autorizado -> recebeu exceção no trinco
 var _hold := 0.0
 
 
@@ -34,6 +39,21 @@ func setup(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate :=
 	_leaf_pivot = Node3D.new()
 	_leaf_pivot.position = Vector3(-w * 0.5, 0, 0)
 	add_child(_leaf_pivot)
+	var key := "%.3f|%.3f|%d|%d|%s" % [w, h, mat_leaf.get_instance_id(), mat_handle.get_instance_id(), gate]
+	var mi := MeshInstance3D.new()
+	if _leaf_cache.has(key):
+		mi.mesh = _leaf_cache[key]
+	else:
+		mi.mesh = _leaf_mesh(w, h, mat_leaf, mat_handle, gate)
+		_leaf_cache[key] = mi.mesh
+	_leaf_pivot.add_child(mi)
+	_setup_bodies(w, h)
+	if not gate:   # portão de grade deixa ver através
+		_setup_camera_stop(w, h)
+	set_physics_process(false)
+
+
+func _leaf_mesh(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate: bool) -> ArrayMesh:
 	var b := MeshBatch.new()
 	if gate:
 		for i in 7:
@@ -51,9 +71,10 @@ func setup(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate :=
 		for s: float in [-1.0, 1.0]:
 			b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * s), Vector3(w - 0.1, 1.0, 0.03 * s)), 0.012, 0.012, 0.05, mat_handle, Color.WHITE, 8)
 			b.rbox(Transform3D(Basis.IDENTITY, Vector3(w - 0.14, 1.0, 0.07 * s)), Vector3(0.11, 0.022, 0.022), 0.01, mat_handle)
-	var mi := MeshInstance3D.new()
-	mi.mesh = b.commit()
-	_leaf_pivot.add_child(mi)
+	return b.commit()
+
+
+func _setup_bodies(w: float, h: float) -> void:
 	_blocker = StaticBody3D.new()
 	_blocker.collision_layer = LAYER_DOOR
 	_blocker.collision_mask = 0
@@ -66,7 +87,7 @@ func setup(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate :=
 	add_child(_blocker)
 	_area = Area3D.new()
 	_area.collision_layer = 0
-	_area.collision_mask = 2 | 4   # atores e veículos
+	_area.collision_mask = (2 | 4) if is_gate else 2  # carro só abre portão
 	_area.monitorable = false
 	var acs := CollisionShape3D.new()
 	var ab := BoxShape3D.new()
@@ -80,6 +101,19 @@ func setup(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate :=
 	_update_blocker()
 
 
+func _setup_camera_stop(w: float, h: float) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = LAYER_CAMERA
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(w, h, 0.06)
+	cs.shape = bs
+	cs.position = Vector3(w * 0.5, h * 0.5, 0)
+	body.add_child(cs)
+	_leaf_pivot.add_child(body)
+
+
 func set_locked(v: bool) -> void:
 	if broken:
 		v = false
@@ -87,9 +121,17 @@ func set_locked(v: bool) -> void:
 		return
 	locked = v
 	_update_blocker()
+	# Se o horário virou com o morador no vão, deixe-o terminar de passar.
+	if _area and _area.is_inside_tree():
+		for actor in _area.get_overlapping_bodies():
+			if _passing.has(actor.get_instance_id()):
+				_permit(actor, locked)
+			elif not locked:
+				_on_enter(actor)
 
 
 func break_open() -> void:
+	set_physics_process(true)
 	broken = true
 	locked = false
 	_update_blocker()
@@ -99,8 +141,13 @@ func break_open() -> void:
 func allowed(actor: Node) -> bool:
 	if not locked:
 		return true
-	if actor and actor.has_method("has_key_for"):
-		return actor.has_key_for(building, unit)
+	if actor and actor.has_method("has_key_for") and actor.has_key_for(building, unit):
+		return true
+	# A chave pode vencer enquanto o hóspede dorme. A maçaneta de
+	# dentro continua livre, sem destrancar a passagem para o corredor.
+	if lockable and not is_gate and actor is Node3D and building is Building:
+		var room: Dictionary = building.locate(actor.global_position)
+		return room.inside and room.unit == unit
 	return false
 
 
@@ -109,18 +156,35 @@ func _update_blocker() -> void:
 		_blocker.collision_layer = LAYER_DOOR if locked else 0
 
 
+func _permit(body: Node, bypass: bool) -> void:
+	# A chave serve só a quem a carrega. Abrir a folha para um hóspede
+	# não desliga a barreira de todos os outros atores no corredor.
+	var id := body.get_instance_id()
+	if body is PhysicsBody3D and bypass != bool(_passing.get(id, false)):
+		if bypass:
+			body.add_collision_exception_with(_blocker)
+		else:
+			body.remove_collision_exception_with(_blocker)
+	_passing[id] = bypass
+
+
 func _on_enter(body: Node) -> void:
-	if allowed(body):
-		_inside_count += 1
-		if locked:
-			# morador entrando com a chave: destranca enquanto passa
-			_blocker.collision_layer = 0
-		opened.emit(body)
+	if _passing.has(body.get_instance_id()) or not allowed(body):
+		return
+	if _open == 0.0 and _passing.is_empty() and body is Node3D and not is_gate:
+		swing_sign = open_side_for(body.global_position)
+	_permit(body, locked)
+	set_physics_process(true)
+	opened.emit(body)
 
 
 func _on_exit(body: Node) -> void:
-	_inside_count = max(0, _inside_count - 1)
+	if not _passing.has(body.get_instance_id()):
+		return
+	_permit(body, false)
+	_passing.erase(body.get_instance_id())
 	_hold = 0.6
+	set_physics_process(true)
 
 
 func open_side_for(from_world: Vector3) -> float:
@@ -129,7 +193,7 @@ func open_side_for(from_world: Vector3) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	if _inside_count > 0:
+	if not _passing.is_empty():
 		_target = 1.0
 		_hold = 0.6
 	else:
@@ -142,3 +206,7 @@ func _physics_process(delta: float) -> void:
 	if prev != _open and _leaf_pivot:
 		var e := ease(_open, -1.8)
 		_leaf_pivot.rotation.y = -e * deg_to_rad(95.0) * swing_sign
+
+	# A área continua detectando passagens enquanto a folha está em repouso.
+	if _open == _target and (not _passing.is_empty() or _hold <= 0.0):
+		set_physics_process(false)

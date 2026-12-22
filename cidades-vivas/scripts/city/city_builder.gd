@@ -6,6 +6,8 @@ extends RefCounted
 ## Devolve um CityBuilder.Result com tudo que o resto do jogo precisa consultar.
 
 const CURB_H := 0.15
+const MEDIAN_H := 0.2                  ## altura do canteiro central
+const MEDIAN_CURB := 0.18              ## largura da guia em volta dele
 const PAINT_Y := 0.006
 const CROSS_W := 3.2      # largura da faixa de pedestres
 const STOP_BACK := 4.4    # linha de retenção, antes do cruzamento
@@ -15,6 +17,7 @@ class Result:
 	var root: Node3D
 	var net: RoadNet
 	var terrain: Terrain
+	var ocean: Ocean
 	var index: WorldIndex
 	var buildings: Array = []
 	var quadras: Array = []          # [{id, rect: Rect2, def}]
@@ -22,14 +25,92 @@ class Result:
 	var parking: Array = []          # [{pos: Vector3, yaw: float, road: String}]
 	var bus_stops: Array = []        # [{pos, yaw, name, line, uid, curb: Vector3}]
 	var bus_lines: Array = []        # [{id, nome, cor, intervalo, path: Array[int], stops: Array}]
-	var signal_heads: Array = []     # [{inter, axis, lamps: [MeshInstance3D x3]}]
+	var signal_heads: Array = []     # [{inter, axis, lens: MeshInstance3D}]
 	var spawn := Vector3.ZERO
 	var walk_rects: Array = []       # Rect2 por onde se anda (calçadas, quarteirões, praia)
 	var crosswalks: Array = []       # Rect2 das faixas de pedestre
+	var medians: Array[Rect2] = []       ## grama dos canteiros centrais, a MEDIAN_H do chão
+	var hydrant_spots: Array = []    # Transform3D dos hidrantes da calçada (viram Breakable)
+	var breakables: Array = []       # Breakable (vitrines, cercas, hidrantes)
+	var ramp_points: Array = []      # Vector2 no meio-fio, na ponta de cada faixa de pedestre
+	var curb_sides: Array = []       # StreetDressing.CurbSide: lados das quadras com rampas e trechos
+	var street_items: Dictionary = {} # objeto -> [Transform3D] (postes, árvores, palmeiras da rua)
+	var pole_lines: Array = []       # [[Transform3D]] postes de um lado de uma rua, em ordem (fiação)
+	var occupied: Array = []         # Vector2 de coisas no chão da calçada (bocas de lobo, mobiliário)
+	var humps: Array = []            # lombadas pintadas: {road, t}
+	var nav_blocks: Array = []       # Rect2 sólidos para quem anda a pé (muros e edículas dos quintais)
 
 
 static func build(def: Dictionary, parent: Node3D) -> Result:
 	var t0 := Time.get_ticks_msec()
+	var r := _begin(def, parent)
+	var t1 := Time.get_ticks_msec()
+	_build_surface(r, _prepare_surface(r))
+	_build_coast(r)
+	_build_forest(r)
+	var t2 := Time.get_ticks_msec()
+	_build_roads(r)
+	_build_quadras(r)
+	var t3 := Time.get_ticks_msec()
+	_build_buildings(r)
+	var t4 := Time.get_ticks_msec()
+	for step in _finish_steps():
+		step.call(r)
+	_report(r, [t0, t1, t2, t3, t4])
+	return r
+
+
+## O mesmo que `build`, em partes: chama `pause` (uma corrotina, ex.: esperar um quadro) entre
+## as etapas e entre um prédio e outro, para a tela de carregamento continuar desenhando.
+static func build_staged(def: Dictionary, parent: Node3D, pause: Callable) -> Result:
+	var t0 := Time.get_ticks_msec()
+	var r := _begin(def, parent)
+	var t1 := Time.get_ticks_msec()
+	# Ler duas texturas por vez permite atualizar a tela de carregamento
+	# sem disputar a fila de trabalho com a preparação do mapa estadual.
+	var flats := _prepare_surface(r)
+	await pause.call()
+	var maps := Terrain.sand_maps()
+	var loaded := {}
+	for key: String in maps:
+		loaded[key] = load(maps[key])
+		if loaded.size() % 2 == 0:
+			await pause.call()
+	_build_surface(r, flats, loaded)
+	await pause.call()
+	_build_coast(r)
+	await pause.call()
+	_build_forest(r)
+	await pause.call()
+	var t2 := Time.get_ticks_msec()
+	_build_roads(r)
+	_build_quadras(r)
+	await pause.call()
+	var t3 := Time.get_ticks_msec()
+	var holder := _buildings_holder(r)
+	var generated := _generate_interiors(r)
+	var li := -1
+	for lot in r.def.get("lotes", []):
+		li += 1
+		_build_lot(r, holder, generated, li, lot)
+		await pause.call()
+	var t4 := Time.get_ticks_msec()
+	for step in _finish_steps():
+		step.call(r)
+		await pause.call()
+	_report(r, [t0, t1, t2, t3, t4])
+	return r
+
+
+## O que vem depois dos prédios (mobiliário, quintais, ônibus, vagas, sinais, faixas), na ordem.
+static func _finish_steps() -> Array[Callable]:
+	return [
+		_build_street_furniture, _build_props, BackyardFill.build, StreetDressing.build, _build_bus,
+		_build_parking, _build_signals, RoadMarking.build, StreetProps.build,
+	]
+
+
+static func _begin(def: Dictionary, parent: Node3D) -> Result:
 	var r := Result.new()
 	r.def = def
 	r.root = Node3D.new()
@@ -43,28 +124,18 @@ static func build(def: Dictionary, parent: Node3D) -> Result:
 		r.quadras.append({"id": q["id"], "rect": Rect2(rr[0], rr[1], rr[2] - rr[0], rr[3] - rr[1]), "def": q})
 	var sp: Array = def.get("spawn_jogador", [0, 0])
 	r.spawn = Vector3(sp[0], CURB_H, sp[1])
-	var t1 := Time.get_ticks_msec()
-	_build_terrain(r)
-	var t2 := Time.get_ticks_msec()
-	_build_roads(r)
-	_build_quadras(r)
-	var t3 := Time.get_ticks_msec()
-	_build_buildings(r)
-	var t4 := Time.get_ticks_msec()
-	_build_street_furniture(r)
-	_build_props(r)
-	_build_bus(r)
-	_build_parking(r)
-	_build_signals(r)
-	print("cidade %s: rede %d ms, relevo %d ms, ruas %d ms, prédios %d ms, resto %d ms — %d prédios, %d objetos, %d arestas" % [
-		def.get("id", "?"), t1 - t0, t2 - t1, t3 - t2, t4 - t3, Time.get_ticks_msec() - t4,
-		r.buildings.size(), r.index.objects.size(), r.net.edges.size()])
 	return r
+
+
+static func _report(r: Result, t: Array) -> void:
+	print("cidade %s: rede %d ms, relevo %d ms, ruas %d ms, prédios %d ms, resto %d ms — %d prédios, %d objetos, %d arestas" % [
+		r.def.get("id", "?"), t[1] - t[0], t[2] - t[1], t[3] - t[2], t[4] - t[3], Time.get_ticks_msec() - t[4],
+		r.buildings.size(), r.index.objects.size(), r.net.edges.size()])
 
 
 # ------------------------------------------------------------------ relevo e mar
 
-static func _build_terrain(r: Result) -> void:
+static func _prepare_surface(r: Result) -> Array:
 	var flats: Array = []
 	for rd: RoadNet.Road in r.net.roads.values():
 		flats.append(r.net.road_rect(rd))
@@ -72,9 +143,13 @@ static func _build_terrain(r: Result) -> void:
 		flats.append(q["rect"])
 	r.terrain = Terrain.new()
 	r.terrain.setup(r.def.get("relevo", {}), flats)
+	return flats
+
+
+static func _build_surface(r: Result, flats: Array, sand: Dictionary = {}) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "relevo"
-	mi.mesh = r.terrain.build_mesh(flats)
+	mi.mesh = r.terrain.build_mesh(flats, sand)
 	r.root.add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "relevo_colisao"
@@ -82,31 +157,14 @@ static func _build_terrain(r: Result) -> void:
 	body.collision_mask = 0
 	body.add_child(r.terrain.build_collision())
 	r.root.add_child(body)
-	# mar
-	var sea := MeshInstance3D.new()
-	sea.name = "mar"
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(1600, 700)
-	pm.subdivide_width = 160
-	pm.subdivide_depth = 70
-	sea.mesh = pm
-	var wm := ShaderMaterial.new()
-	wm.shader = load("res://assets/shaders/water.gdshader")
-	sea.material_override = wm
-	sea.position = Vector3(0, r.terrain.sea_level, r.terrain.water_z + 250.0)
-	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	r.root.add_child(sea)
-	var water_body := Area3D.new()
-	water_body.name = "agua"
-	water_body.collision_layer = 16
-	water_body.collision_mask = 0
-	var wcs := CollisionShape3D.new()
-	var wb := BoxShape3D.new()
-	wb.size = Vector3(1600, 6, 700)
-	wcs.shape = wb
-	wcs.position = sea.position + Vector3(0, -3.0 + 0.0, 0)
-	water_body.add_child(wcs)
-	r.root.add_child(water_body)
+
+
+static func _build_coast(r: Result) -> void:
+	# mar com física (ondas, quebra, maré, correntes, empuxo): scripts/world/ocean.gd
+	r.ocean = Ocean.build(r.terrain, r.root, r.def)
+
+
+static func _build_forest(r: Result) -> void:
 	# mata nos morros (MultiMesh)
 	var pts := r.terrain.forest_points(int(DB.cfg("semente", 2026)), 0.012)
 	var kinds := ["arvore_copa", "arvore_ipe", "arvore_copa", "palmeira"]
@@ -119,7 +177,30 @@ static func _build_terrain(r: Result) -> void:
 			groups[k] = []
 		groups[k].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.35)), p - Vector3(0, 0.1, 0)))
 	for k in groups:
-		_multimesh(r.root, "mata_" + k, ObjectBuilder.mesh_for(k, 0), groups[k])
+		_blocks(r.root, "mata_" + k, k, 0, groups[k], 60.0, 85.0)
+
+
+## Árvores e mobiliário em blocos: perto da câmera a malha inteira; de longe e na sombra, a
+## simples. As duas ocupam as mesmas posições.
+static func _blocks(parent: Node3D, nm: String, id: String, vi: int, xfs: Array, block: float, near: float) -> void:
+	var blocks := {}
+	for xf: Transform3D in xfs:
+		var key := Vector2i((Vector2(xf.origin.x, xf.origin.z) / block).floor())
+		if not blocks.has(key):
+			blocks[key] = []
+		blocks[key].append(xf)
+	for key: Vector2i in blocks:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = ObjectBuilder.mesh_for(id, vi, true)
+		mm.instance_count = (blocks[key] as Array).size()
+		var places := CostaVerde._pack(blocks[key])
+		mm.buffer = places
+		var far := MultiMeshInstance3D.new()
+		far.name = "%s_%d_%d" % [nm, key.x, key.y]
+		far.multimesh = mm
+		parent.add_child(far)
+		CostaVerde._plants_near(parent, far, ObjectBuilder.mesh_for(id, vi), near, places)
 
 
 static func _multimesh(parent: Node3D, nm: String, mesh: Mesh, xfs: Array, shadows := true) -> MultiMeshInstance3D:
@@ -169,10 +250,9 @@ static func _build_roads(r: Result) -> void:
 	var net := r.net
 	var asph := MeshBatch.new()
 	var paint := MeshBatch.new()
-	var m_asph := Mats.surface("asfalto")
-	var m_asph2 := Mats.surface("asfalto_gasto")
-	var m_white := Mats.surface("tinta_faixa_branca")
-	var m_yellow := Mats.surface("tinta_faixa_amarela")
+	var road_surf := RoadSurface.new()
+	var c_white := Color(0.93, 0.93, 0.89)
+	var c_yellow := Color(0.96, 0.74, 0.13)
 	var m_curb := Mats.surface("meio_fio")
 	var m_grass := Mats.surface("grama_aparada")
 	var body := StaticBody3D.new()
@@ -184,13 +264,18 @@ static func _build_roads(r: Result) -> void:
 		var d := rd.dir()
 		var right := Vector2(-d.y, d.x)
 		var segs := _segments(net, rd)
+		# tinta gasta conforme a idade do asfalto (avenida recapeada tem faixa mais viva)
+		var wear := 0.12 + 0.42 * RoadSurface.road_age(rd)
+		var m_white := RoadSurface.paint_mat(c_white, wear)
+		var m_yellow := RoadSurface.paint_mat(c_yellow, wear * 0.8)
+		var m_zebra := RoadSurface.paint_mat(c_white, minf(wear + 0.1, 0.62))
 		for sg in segs:
 			var t0: float = sg["t0"]
 			var t1: float = sg["t1"]
 			var p0 := rd.a + d * t0
 			var p1 := rd.a + d * t1
 			var rect := Rect2(p0 - right * rd.half, Vector2.ZERO).expand(p0 + right * rd.half).expand(p1 - right * rd.half).expand(p1 + right * rd.half)
-			_rect_quad(asph, rect, 0.0, m_asph)
+			road_surf.segment(rd, t0, t1)
 			_box_collider(body, rect, -0.3, 0.0)
 			# linhas de faixa
 			var len_s := t1 - t0
@@ -227,8 +312,9 @@ static func _build_roads(r: Result) -> void:
 					var c1 := rd.a + d * mb
 					var hw := rd.median * 0.5
 					var mrect := Rect2(c0 - right * hw, Vector2.ZERO).expand(c1 + right * hw).expand(c0 + right * hw).expand(c1 - right * hw)
-					_raised(asph, mrect, 0.2, m_curb, m_grass, 0.18)
-					_box_collider(body, mrect, 0.0, 0.2)
+					_raised(asph, mrect, MEDIAN_H, m_curb, m_grass, MEDIAN_CURB)
+					_box_collider(body, mrect, 0.0, MEDIAN_H)
+					r.medians.append(mrect.grow(-MEDIAN_CURB))
 			# faixas de pedestres e linhas de retenção nas pontas com cruzamento
 			for end_i in 2:
 				var ii: int = sg["i0"] if end_i == 0 else sg["i1"]
@@ -236,10 +322,14 @@ static func _build_roads(r: Result) -> void:
 					continue
 				var t_edge := t0 if end_i == 0 else t1
 				var sgn := 1.0 if end_i == 0 else -1.0
-				_zebra(paint, rd, t_edge + sgn * 0.6, t_edge + sgn * (0.6 + CROSS_W), m_white)
+				_zebra(paint, rd, t_edge + sgn * 0.6, t_edge + sgn * (0.6 + CROSS_W), m_zebra)
 				var za := _road_pt(rd, t_edge + sgn * 0.6, -rd.half - 0.5)
 				var zb := _road_pt(rd, t_edge + sgn * (0.6 + CROSS_W), rd.half + 0.5)
 				r.crosswalks.append(Rect2(za, Vector2.ZERO).expand(zb))
+				# rampas rebaixadas nas duas pontas da faixa (montadas pelo StreetDressing)
+				var tcw := t_edge + sgn * (0.6 + CROSS_W * 0.5)
+				for ramp_side: float in [-1.0, 1.0]:
+					r.ramp_points.append(_road_pt(rd, tcw, rd.half * ramp_side))
 				# retenção: só nas faixas que chegam ao cruzamento
 				var direction := -1 if end_i == 0 else 1
 				var n := rd.fwd if direction > 0 else rd.back
@@ -250,10 +340,17 @@ static func _build_roads(r: Result) -> void:
 					_paint_rect(paint, rd, ts - 0.2, ts + 0.2, o0 * direction, o1 * direction, m_white)
 	# cruzamentos
 	for it: RoadNet.Inter in net.inters:
-		_rect_quad(asph, it.rect(), 0.0, m_asph2)
+		var age := 0.0
+		for rid in it.roads:
+			age = maxf(age, RoadSurface.road_age(net.roads[rid]))
+		road_surf.junction(it.rect(), age)
 		_box_collider(body, it.rect(), -0.3, 0.0)
+	var rs := MeshInstance3D.new()
+	rs.name = "asfalto"
+	rs.mesh = road_surf.commit()
+	r.root.add_child(rs)
 	var mi := MeshInstance3D.new()
-	mi.name = "asfalto"
+	mi.name = "canteiros"
 	mi.mesh = asph.commit()
 	r.root.add_child(mi)
 	var pm := MeshInstance3D.new()
@@ -329,6 +426,10 @@ static func _raised(b: MeshBatch, rect: Rect2, h: float, m_side: Material, m_top
 # ------------------------------------------------------------------ quarteirões
 
 static func _build_quadras(r: Result) -> void:
+	## Miolo, praças e quadras de esporte. Meio-fio, calçadas por lote e rampas ficam com o
+	## StreetDressing (depois dos prédios); aqui só se prepara onde vão as rampas, para a
+	## colisão do bloco já sair com o vão delas.
+	StreetDressing.prepare(r)
 	var b := MeshBatch.new()
 	var m_curb := Mats.surface("meio_fio")
 	var body := StaticBody3D.new()
@@ -336,7 +437,8 @@ static func _build_quadras(r: Result) -> void:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	r.root.add_child(body)
-	for q in r.quadras:
+	for qi in r.quadras.size():
+		var q: Dictionary = r.quadras[qi]
 		var rect: Rect2 = q["rect"]
 		var qd: Dictionary = q["def"]
 		var c: Dictionary = qd.get("calcada", {})
@@ -344,36 +446,16 @@ static func _build_quadras(r: Result) -> void:
 		var cs := float(c.get("S", 0))
 		var ce := float(c.get("E", 0))
 		var cw := float(c.get("W", 0))
-		var m_side := Mats.surface(qd.get("piso_calcada", "calcada"))
 		var x0 := rect.position.x
 		var z0 := rect.position.y
 		var x1 := rect.end.x
 		var z1 := rect.end.y
 		var h := CURB_H
-		# laterais (meio-fio)
-		b.quad(Vector3(x0, 0, z1), Vector3(x1, 0, z1), Vector3(x1, h, z1), Vector3(x0, h, z1), Vector3.BACK, m_curb)
-		b.quad(Vector3(x1, 0, z0), Vector3(x0, 0, z0), Vector3(x0, h, z0), Vector3(x1, h, z0), Vector3.FORWARD, m_curb)
-		b.quad(Vector3(x1, 0, z1), Vector3(x1, 0, z0), Vector3(x1, h, z0), Vector3(x1, h, z1), Vector3.RIGHT, m_curb)
-		b.quad(Vector3(x0, 0, z0), Vector3(x0, 0, z1), Vector3(x0, h, z1), Vector3(x0, h, z0), Vector3.LEFT, m_curb)
-		# pedra do meio-fio (faixa de 15 cm no topo da borda)
 		var k := 0.15
-		_rect_quad(b, Rect2(x0, z0, x1 - x0, k), h, m_curb)
-		_rect_quad(b, Rect2(x0, z1 - k, x1 - x0, k), h, m_curb)
-		_rect_quad(b, Rect2(x0, z0 + k, k, z1 - z0 - 2 * k), h, m_curb)
-		_rect_quad(b, Rect2(x1 - k, z0 + k, k, z1 - z0 - 2 * k), h, m_curb)
 		var ix0 := x0 + maxf(cw, k)
 		var iz0 := z0 + maxf(cn, k)
 		var ix1 := x1 - maxf(ce, k)
 		var iz1 := z1 - maxf(cs, k)
-		# calçadas (anel)
-		if cn > 0.0:
-			_rect_quad(b, Rect2(x0 + k, z0 + k, x1 - x0 - 2 * k, cn - k), h, m_side)
-		if cs > 0.0:
-			_rect_quad(b, Rect2(x0 + k, z1 - cs, x1 - x0 - 2 * k, cs - k), h, m_side)
-		if cw > 0.0:
-			_rect_quad(b, Rect2(x0 + k, iz0, cw - k, iz1 - iz0), h, m_side)
-		if ce > 0.0:
-			_rect_quad(b, Rect2(x1 - ce, iz0, ce - k, iz1 - iz0), h, m_side)
 		# miolo
 		var miolo: String = qd.get("miolo", "")
 		if miolo != "" and ix1 > ix0 and iz1 > iz0:
@@ -391,7 +473,7 @@ static func _build_quadras(r: Result) -> void:
 			_rect_quad(b, court.grow(1.0), h + 0.003, Mats.surface("cimento_liso"))
 			_rect_quad(b, court, h + 0.004, Mats.surface(qe.get("piso", "quadra_cimento")))
 			_court_lines(b, court, h + 0.006)
-		_box_collider(body, rect, 0.0, h)
+		StreetDressing.quadra_collision(r, body, qi)
 		r.walk_rects.append(rect)
 	var mi := MeshInstance3D.new()
 	mi.name = "quarteiroes"
@@ -427,19 +509,98 @@ static func _court_lines(b: MeshBatch, c: Rect2, y: float) -> void:
 # ------------------------------------------------------------------ prédios
 
 static func _build_buildings(r: Result) -> void:
+	var holder := _buildings_holder(r)
+	var generated := _generate_interiors(r)
+	var li := -1
+	for lot in r.def.get("lotes", []):
+		li += 1
+		_build_lot(r, holder, generated, li, lot)
+
+
+static func _buildings_holder(r: Result) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "predios"
 	r.root.add_child(holder)
+	return holder
+
+
+static func _build_lot(r: Result, holder: Node3D, generated: Dictionary, li: int, lot: Dictionary) -> void:
+	var bdef: Dictionary = generated.get(li, DB.buildings.get(lot["predio"], {}))
+	if bdef.is_empty():
+		push_warning("lote com prédio desconhecido: " + str(lot["predio"]))
+		return
+	var bid := r.index.buildings.size()
+	var ground := func(x: float, z: float) -> float:
+		for block: Dictionary in r.quadras:
+			if (block.rect as Rect2).has_point(Vector2(x, z)):
+				return CURB_H
+		return r.terrain.height(x, z)
+	var b := BuildingBuilder.build(bdef, lot, bid, r.index, ground)
+	holder.add_child(b)
+	r.index.buildings.append(b)
+	r.buildings.append(b)
+
+
+static func _generate_interiors(r: Result) -> Dictionary:
+	## Lotes cujo prédio-modelo tem "gerar" ganham planta e interior únicos (cap. 45): mesmo
+	## tamanho, andares e fachada do modelo, semente própria (cidade + lote). As plantas saem em
+	## paralelo, uma por núcleo, porque mobiliar uma casa inteira leva ~0,1 s.
+	var specs: Array = []
+	var lis: Array = []
+	var spawn: Array = r.def.get("spawn_jogador", [0, 0])
+	var best_apt := -1
+	var best_d := INF
+	var li := -1
 	for lot in r.def.get("lotes", []):
-		var bdef: Dictionary = DB.buildings.get(lot["predio"], {})
-		if bdef.is_empty():
-			push_warning("lote com prédio desconhecido: " + str(lot["predio"]))
+		li += 1
+		var base: Dictionary = DB.buildings.get(lot["predio"], {})
+		var gen: Dictionary = base.get("gerar", {})
+		if gen.is_empty() or lot.get("planta_fixa", false):
 			continue
-		var bid := r.index.buildings.size()
-		var b := BuildingBuilder.build(bdef, lot, bid, r.index)
-		holder.add_child(b)
-		r.index.buildings.append(b)
-		r.buildings.append(b)
+		var floors: Array = base.get("andares", [[]])
+		var rows: Array = floors[0]
+		var seed := absi(hash("%s:%d:%s" % [r.def.get("id", "?"), li, lot["predio"]])) % 2147483000 + 1
+		var classes: Array = gen.get("classes", ["C"])
+		var spec := {"semente": seed, "w": String(rows[0]).length(), "d": rows.size(), "andares": floors.size(),
+			"uso": gen.get("uso", "casa"), "classe": lot.get("classe", classes[seed % classes.size()]),
+			"clima": r.def.get("clima", "quente"), "regiao": r.def.get("regiao", "litoral"),
+			"fachada": base.get("fachada", {}), "id": "%s_%d" % [lot["predio"], li], "nome": lot.get("nome", base.get("nome", ""))}
+		# A fatia usa os mesmos acabamentos do bairro do mapa aberto.
+		if r.def.has("perfil"):
+			spec["perfil"] = r.def["perfil"]
+			spec["cidade"] = r.def["nome"]
+			spec["bairro"] = lot.get("bairro", r.def.get("bairro", ""))
+			spec["estilo"] = lot.get("estilo", r.def.get("estilo", ""))
+		if spec["uso"] == "apartamentos":
+			var pos: Array = lot.get("pos", [0, 0])
+			var dd := Vector2(float(pos[0]), float(pos[1])).distance_to(Vector2(float(spawn[0]), float(spawn[1])))
+			if dd < best_d:
+				best_d = dd
+				best_apt = specs.size()
+		specs.append(spec)
+		lis.append(li)
+	if specs.is_empty():
+		return {}
+	# o jogador mora sozinho no 101 do prédio mais perto de onde começa (SimWorld escolhe o mesmo)
+	if best_apt >= 0:
+		specs[best_apt]["unidade_jogador"] = "101"
+	var t0 := Time.get_ticks_msec()
+	Furnisher.prepare()
+	var results: Array = []
+	var fresh := 0
+	for i in specs.size():
+		var d: Dictionary = InteriorGen.cached(specs[i])
+		if d.is_empty():
+			d = InteriorGen.generate(specs[i])
+			InteriorGen.store(specs[i], d)
+			fresh += 1
+		results.append(d)
+	var out := {}
+	for i in specs.size():
+		if results[i] is Dictionary and not (results[i] as Dictionary).is_empty():
+			out[lis[i]] = results[i]
+	print("interiores: %d prédios com planta própria, %d gerados agora (%d ms)" % [out.size(), fresh, Time.get_ticks_msec() - t0])
+	return out
 
 
 # ------------------------------------------------------------------ arborização, postes e mobiliário
@@ -473,6 +634,12 @@ static func _build_street_furniture(r: Result) -> void:
 	var lamp_every := float(arb.get("poste_cada", 26.0))
 	var palm_every := float(arb.get("palmeira_canteiro_cada", 14.0))
 	var coco_every := float(arb.get("coqueiro_calcadao_cada", 16.0))
+	var mob: Dictionary = DB.street.get("mobiliario", {})
+	var pole_id := str(mob.get("poste", "poste_luz"))
+	var trafo_every := int(mob.get("poste_trafo_cada", 0))
+	var bin_every := int(mob.get("poste_lixeira_cada", 0))
+	var poles: Array = []
+	var pole_i := 0
 	var groups := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
@@ -500,15 +667,30 @@ static func _build_street_furniture(r: Result) -> void:
 			var lat := _sidewalk_line(r, rd, side)
 			# postes: braço apontando para a rua
 			var t := 6.0 + (lamp_every * 0.5 if side > 0 else 0.0)
+			var line: Array = []
 			while t < length - 4.0:
 				var p := _road_pt(rd, t, lat)
 				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 1.0):
 					var to_road := -Vector2(-d.y, d.x) * side
 					var yaw := atan2(to_road.x, to_road.y)
-					add.call("poste_luz", Vector3(p.x, CURB_H, p.y), yaw, 0.15)
-					var head := Vector3(p.x, CURB_H, p.y) + Basis(Vector3.UP, yaw) * Vector3(0, 6.8, 1.5)
-					r.lamps.append(head)
+					# poste de concreto: um a cada tantos leva transformador, outro a lixeira laranja
+					var obj := pole_id
+					if trafo_every > 0 and pole_i % trafo_every == 2:
+						obj = pole_id + "_trafo"
+					elif bin_every > 0 and pole_i % bin_every == 1:
+						obj = pole_id + "_lixeira"
+					if not DB.objects.has(obj):
+						obj = pole_id
+					pole_i += 1
+					var pxf := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, CURB_H, p.y))
+					add.call(obj, pxf.origin, yaw, 0.18)
+					poles.append(pxf)
+					line.append(pxf)
+					var lr: Array = DB.objects.get(obj, {}).get("luz_rua", {}).get("t", [0, 6.8, 1.5])
+					r.lamps.append(pxf * DB.v3(lr))
 				t += lamp_every
+			if line.size() > 1:
+				r.pole_lines.append(line)
 			# árvores (não na calçada da praia, onde vão coqueiros)
 			var piso_sul: String = rd.def.get("piso_calcada_sul", "")
 			var is_beach_side := piso_sul != "" and side > 0.0 and rd.axis == 0
@@ -521,10 +703,17 @@ static func _build_street_furniture(r: Result) -> void:
 				continue
 			if rd.sidewalk < 2.9:
 				continue
+			# hidrantes perto do meio-fio, longe dos postes e das entradas
+			t = 22.0 + (20.0 if side > 0 else 0.0)
+			while t < length - 6.0:
+				var p := _road_pt(rd, t, lat + side * 0.35)
+				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 2.0) and _far_from(poles, p, 3.0):
+					r.hydrant_spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(p.x, CURB_H, p.y)))
+				t += 70.0
 			t = 10.0 + rng.randf() * 4.0
 			while t < length - 4.0:
 				var p := _road_pt(rd, t, lat)
-				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 2.5) and _far_from(groups.get("poste_luz", []), p, 4.0):
+				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 2.5) and _far_from(poles, p, 4.0) and _far_from(r.hydrant_spots, p, 2.0):
 					var kind := "arvore_ipe" if rng.randf() < 0.25 else "arvore_copa"
 					add.call(kind, Vector3(p.x, CURB_H, p.y), rng.randf() * TAU, 0.3)
 				t += tree_every * rng.randf_range(0.85, 1.2)
@@ -535,9 +724,19 @@ static func _build_street_furniture(r: Result) -> void:
 				while t < float(sg["t1"]) - CROSS_W - 3.0:
 					var p := _road_pt(rd, t, 0.0)
 					add.call("palmeira", Vector3(p.x, 0.2, p.y), rng.randf() * TAU, 0.25)
+					# touceiras entre uma palmeira e outra
+					var plant := str(mob.get("canteiro_planta", ""))
+					if plant != "" and DB.objects.has(plant):
+						for k in 3:
+							var tk := t + palm_every * (0.3 + 0.2 * k)
+							if tk < float(sg["t1"]) - CROSS_W - 3.0:
+								var pk := _road_pt(rd, tk, (rd.median * 0.5 - 0.55) * (1.0 if k % 2 == 0 else -1.0))
+								add.call(plant, Vector3(pk.x, 0.2, pk.y), rng.randf() * TAU, 0.0)
 					t += palm_every
+	r.street_items = groups
 	for obj in groups:
-		_multimesh(r.root, "rua_" + obj, ObjectBuilder.mesh_for(obj, 0), groups[obj])
+		var tree: bool = DB.objects[obj]["partes"].any(func(p: Dictionary) -> bool: return p.get("f", "") in ["copa", "palma"])
+		_blocks(r.root, "rua_" + obj, obj, 0, groups[obj], 60.0 if tree else 120.0, 85.0 if tree else 125.0)
 	# lâmpadas acesas à noite (o brilho; a luz de verdade vem do StreetLights)
 	var bulbs: Array = []
 	for p: Vector3 in r.lamps:
@@ -581,8 +780,19 @@ static func _build_props(r: Result) -> void:
 		var vi: int = int(p.get("cor", abs(hash("%s%s" % [obj, at])) % 97))
 		var node := ObjectBuilder.instantiate(obj, vi)
 		node.transform = xf
-		holder.add_child(node)
-		if def.get("bloqueia", true):
+		if Breakable.is_breakable(def):
+			var bk := Breakable.make(def, obj, node, xf)
+			holder.add_child(bk)
+			r.breakables.append(bk)
+			continue
+		var loose := PhysProp.is_loose(def)
+		var prop: PhysProp = null
+		if loose:
+			prop = PhysProp.make(def, obj, node, xf)
+			holder.add_child(prop)
+		else:
+			holder.add_child(node)
+		if def.get("bloqueia", true) and not loose:
 			var tam: Array = def.get("tam", [0.5, 0.5, 0.5])
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
@@ -599,10 +809,22 @@ static func _build_props(r: Result) -> void:
 			cs.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0, hgt * 0.5, 0))
 			body.add_child(cs)
 		if def.get("slots", []).size() > 0 or def.get("atividades", []).size() > 0:
-			r.index.add_object(obj, xf, null, "publico", "", 0, vi, node)
+			var uid := r.index.add_object(obj, xf, null, "publico", "", 0, vi, node)
+			if prop:
+				prop.index = r.index
+				prop.index_uid = uid
 		if def.has("luz_rua"):
 			var lr: Dictionary = def["luz_rua"]
 			r.lamps.append(xf * DB.v3(lr["t"]) + Vector3(0, float(lr["t"][1]), 0))
+
+
+	# hidrantes da calçada (quebráveis: batida forte solta a tampa e sobe o esguicho)
+	var hdef: Dictionary = DB.objects.get("hidrante", {})
+	if not hdef.is_empty():
+		for xf: Transform3D in r.hydrant_spots:
+			var bk := Breakable.make(hdef, "hidrante", ObjectBuilder.instantiate("hidrante", 0), xf)
+			holder.add_child(bk)
+			r.breakables.append(bk)
 
 
 static func ground_y(r: Result, p: Vector2) -> float:
@@ -707,9 +929,6 @@ static func _build_signals(r: Result) -> void:
 	var holder := Node3D.new()
 	holder.name = "semaforos"
 	r.root.add_child(holder)
-	var m_pole := Mats.surface("metal_escuro")
-	var m_box := Mats.painted(Color(0.08, 0.08, 0.09), 0.6)
-	var m_off := Mats.painted(Color(0.12, 0.12, 0.12), 0.3)
 	var placa := load("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
 	for it: RoadNet.Inter in r.net.inters:
 		# placas com os nomes das ruas numa esquina
@@ -737,39 +956,9 @@ static func _build_signals(r: Result) -> void:
 							_stop_sign(holder, Vector3(pos.x, CURB_H, pos.z), atan2(-tan.x, -tan.z), placa)
 					continue
 				var pos2 := center_end - tan * 0.5 + right * (rd.half + 0.9)
-				var head := _signal_head(holder, Vector3(pos2.x, CURB_H, pos2.z), atan2(-tan.x, -tan.z), m_pole, m_box, m_off)
-				r.signal_heads.append({"inter": it.id, "axis": inc.axis, "lamps": head})
-
-
-static func _signal_head(parent: Node3D, base: Vector3, yaw: float, m_pole: Material, m_box: Material, m_off: Material) -> Array:
-	var node := Node3D.new()
-	node.position = base
-	node.rotation.y = yaw
-	parent.add_child(node)
-	var b := MeshBatch.new()
-	b.cyl(Transform3D(Basis.IDENTITY, Vector3.ZERO), 0.09, 0.07, 4.6, m_pole, Color.WHITE, 10)
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 3.7, 0.16)), Vector3(0.36, 1.05, 0.24), 0.04, m_box)
-	# pala de cada lâmpada
-	for i in 3:
-		b.box_at(Vector3(0, 4.05 - i * 0.33, 0.33), Vector3(0.3, 0.025, 0.14), m_box)
-	var mi := MeshInstance3D.new()
-	mi.mesh = b.commit()
-	node.add_child(mi)
-	var lamps: Array = []
-	for i in 3:
-		var lm := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.11
-		sm.height = 0.1
-		sm.radial_segments = 12
-		sm.rings = 4
-		lm.mesh = sm
-		lm.position = Vector3(0, 4.03 - i * 0.33, 0.29)
-		lm.material_override = m_off
-		lm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.add_child(lm)
-		lamps.append(lm)
-	return lamps
+				var lens := SignalPoles.make_head(holder, Vector3(pos2.x, CURB_H, pos2.z), atan2(-tan.x, -tan.z))
+				SignalPoles.set_light(lens, r.net.signal_state(it, inc.axis, 0.0))
+				r.signal_heads.append({"inter": it.id, "axis": inc.axis, "lens": lens})
 
 
 static func _stop_sign(parent: Node3D, base: Vector3, yaw: float, font: Font) -> void:

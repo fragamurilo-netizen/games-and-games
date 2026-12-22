@@ -1,0 +1,49 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_prepass_alpha;
+
+// Público fotografado do próprio corpo humano do jogo: 16 pessoas em 4 poses. Cada assento reage
+// no seu tempo, com o mesmo relógio do palco e da reprise.
+uniform sampler2D people : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec2 reaction; // tempo, intensidade
+uniform float still = 0.;
+uniform float gap = 0.; // meia largura do corredor aberto na arquibancada
+uniform float turn = 0.; // 1: a pessoa acompanha a câmera (corredor visto de frente)
+uniform vec4 star; // refletor que segue o atleta: posição e alcance
+uniform vec3 star_tint = vec3(1.);
+uniform float house = 1.; // luz da plateia
+varying flat vec2 cell;
+varying flat vec3 tint;
+varying flat float lit;
+
+void vertex() {
+	float phase = INSTANCE_CUSTOM.x * 6.283185;
+	float limit = .07 + INSTANCE_CUSTOM.y * .64 + INSTANCE_CUSTOM.w * .10;
+	float up = step(limit + .12, reaction.y);
+	float t = reaction.x;
+	float beat = sin(t * (4.3 + 3.8 * INSTANCE_CUSTOM.z) + phase);
+	float sway = sin(t * 1.1 + phase);
+	float row = up > .5 ? (fract(INSTANCE_CUSTOM.z * 7.3 + floor(t * .35 + INSTANCE_CUSTOM.x) * .37) < .62 ? 2. : 3.)
+		: (fract(INSTANCE_CUSTOM.y * 5.1 + floor(t * .12 + INSTANCE_CUSTOM.x) * .41) < .6 ? 0. : 1.);
+	cell = vec2(floor(INSTANCE_CUSTOM.x * 15.999), row);
+	VERTEX.x += (sway * .05 + beat * .05 * up) * (VERTEX.y + .5) * (1. - still);
+	VERTEX.y += up * max(0., beat) * .22 * (1. - still) + .03 * sway * (1. - still);
+	if (fract(INSTANCE_CUSTOM.y * 13.7) > .5) VERTEX.x *= -1.;
+	vec3 seat = MODEL_MATRIX[3].xyz;
+	tint = COLOR.rgb * house;
+	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
+	lit = up;
+	if (gap > 0. && seat.x < -17. && abs(seat.z) < gap) VERTEX = vec3(0., -400., 0.);
+	if (turn > .5) {
+		vec3 to = CAMERA_POSITION_WORLD - seat;
+		vec3 dir = normalize(normalize(vec3(to.x, 0., to.z)) * 1.6 + normalize(vec3(MODEL_MATRIX[2].x, 0., MODEL_MATRIX[2].z)));
+		float k = length(MODEL_MATRIX[1].xyz);
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(normalize(cross(vec3(0., 1., 0.), dir)) * k, 0.), vec4(0., k, 0., 0.), vec4(dir * k, 0.), vec4(seat, 1.));
+	}
+}
+
+void fragment() {
+	vec2 uv = (cell + clamp(UV, vec2(.012), vec2(.988))) / vec2(16., 4.);
+	vec4 c = textureGrad(people, uv, dFdx(UV) / vec2(16., 4.), dFdy(UV) / vec2(16., 4.));
+	if (c.a < .4) discard;
+	ALBEDO = c.rgb * tint * (1. + .12 * lit);
+}

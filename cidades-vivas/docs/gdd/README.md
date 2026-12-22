@@ -12,6 +12,9 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 
 ## Capítulos
 
+**Progresso**: o que já foi feito e o que falta, marco a marco, está em
+[PROGRESSO.md](PROGRESSO.md) (checklist atualizado a cada entrega).
+
 | # | Arquivo | Assunto |
 |---|---|---|
 | 0 | este | visão, pilares, réguas de qualidade, números de escala |
@@ -27,10 +30,10 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 10 | [10-transporte.md](10-transporte.md) | trânsito inteligente, transporte público, veículos do jogador, estradas |
 | 11 | [11-elenco.md](11-elenco.md) | personagens da história por cidade e arcos secundários |
 | 12 | [12-natureza-e-campo.md](12-natureza-e-campo.md) | biomas, animais, vida no campo, desastres, mar e rios |
-| 13 | [13-interface-e-controles.md](13-interface-e-controles.md) | câmera, HUD, controles, salvar, opções, acabamento de primeira |
+| 13 | [13-interface-e-controles.md](13-interface-e-controles.md) | câmera, HUD, controles (teclado e mouse, controle e DualSense completo), salvar, opções, acabamento de primeira |
 | 14 | [14-lugares-por-dentro.md](14-lugares-por-dentro.md) | interiores únicos e coerentes com a fachada; catálogo de ~420 tipos |
 | 15 | [15-atividades.md](15-atividades.md) | mais de 3.500 atividades: sinuca, surf, esportes, cavalos, fazenda, ofícios, lazer |
-| 16 | [16-lutas-e-armas.md](16-lutas-e-armas.md) | estilos de luta, NPCs que reagem e lutam, quem anda armado, ~85 armas, tiroteio |
+| 16 | [16-lutas-e-armas.md](16-lutas-e-armas.md) | estilos de luta, NPCs que reagem e lutam, quem anda armado, ~120 armas (brancas, fogo, motosserra, explosivos), tiroteio |
 | 17 | [17-veiculos-e-ruas.md](17-veiculos-e-ruas.md) | veículos com ocupantes reais, 150 modelos, ruas detalhadas |
 | 18 | [18-inventario-e-drogas.md](18-inventario-e-drogas.md) | inventário físico, drogas, dependência, tráfico |
 | 19 | [19-cidade-acontecendo.md](19-cidade-acontecendo.md) | eventos emergentes e naturais, diretor da cidade, ~10 mil tipos de acontecimento |
@@ -45,6 +48,8 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 28 | [28-assistir-e-observar.md](28-assistir-e-observar.md) | ir ao jogo do começo ao fim, partida lance a lance, tudo que se pode assistir, observar e seguir moradores; modo Observador (viver normal) |
 | 29 | [29-comprar-e-possuir.md](29-comprar-e-possuir.md) | comprar casas, carros, motos, barcos, aviões, hangares e muito mais; como se compra, papelada, onde guardar |
 | 30 | [30-historia-mare-alta.md](30-historia-mare-alta.md) | a história completa: 57 missões, escolhas, 6 finais, amostras de diálogo |
+| 30a | [historia/mare-alta-elenco.md](historia/mare-alta-elenco.md) | Maré Alta: elenco ampliado (enviado pela Marcia) |
+| 30b | [historia/mare-alta-campanha.md](historia/mare-alta-campanha.md) | Maré Alta: catálogo da campanha (enviado pela Marcia) |
 | 31 | [31-celular.md](31-celular.md) | celular funcional: aparelho, 21 aplicativos, interface Aurora OS |
 | 32 | [32-regras-de-realismo.md](32-regras-de-realismo.md) | regras de realismo do mundo aberto e os testes que as guardam |
 | 33 | [33-simulacao-a-fundo.md](33-simulacao-a-fundo.md) | como cada morador decide, planeja, lembra, gasta e comete crime; economia; um dia na vida de 4 moradores |
@@ -61,6 +66,9 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 44 | [44-ia-avancada.md](44-ia-avancada.md) | IA avançada: emoção em três tempos, moral e dilemas, como cada um vê o protagonista, negociação, donos de negócio, crime planejado por NPCs, cada idade, bichos, rede do bairro, camada de linguagem local opcional, metas de qualidade |
 | 45 | [45-casas-que-fazem-sentido.md](45-casas-que-fazem-sentido.md) | casas que fazem sentido: sete camadas (prédio, planta, reformas, instalações, mobília, vida, estado), épocas e regiões, regras de coerência, apartamentos distintos |
 | 46 | [46-onibus-e-rodoviarias.md](46-onibus-e-rodoviarias.md) | ônibus com itinerário e horário, pontos, baias, corredores, terminais, quem trabalha, rodoviárias e linhas intermunicipais |
+| 47 | [47-mapa-destrutivel.md](47-mapa-destrutivel.md) | mapa destrutível: o que quebra e como, desabamentos, luz, água e gás, feridos e desabrigados, reparo pela cidade, limites |
+| 48 | [48-faccoes-e-bandidos.md](48-faccoes-e-bandidos.md) | as três facções (Comando da Maré, Sindicato do Asfalto, Os Barqueiros), mapa de territórios, guerras, bandidos sem facção |
+| 49 | [49-pobreza-rua-e-lixo.md](49-pobreza-rua-e-lixo.md) | pobreza no espaço, lixo de verdade, população de rua, catadores, trabalho na rua, cena de uso, ocupações e despejos |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
@@ -121,6 +129,7 @@ em cinco cidades brasileiras originais.
 | Animação | zero "deslize": pés presos ao chão, mãos no objeto | IK de pé e mão em 100% das interações |
 | Atividades | mais de 3.500 atividades e ~120 minijogos | contagem em `activities.json` |
 | Detalhe | 1 objeto interagível por 2 m² em interior mobiliado | contagem automática por planta |
+| Tamanho | sem teto: o jogo pode passar de 50 GB; nada é cortado para caber | ver "Tamanho e máquina-alvo" |
 
 ## Números de escala (metas da versão 1.0)
 
@@ -156,10 +165,12 @@ primeiro e depois nos capítulos.
 | Tipos de acontecimento natural | ~10 mil | cap. 19 |
 | Clipes de animação | ~2.400 base + variantes | cap. 7.1, 26 |
 | Modelos de veículo | 150 | cap. 17 |
-| Armas | ~85 | cap. 16 |
+| Armas | ~120 + qualquer objeto improvisado | cap. 16 |
 | Itens de inventário | ~900 | cap. 18 |
 | Objetos de construção e decoração | 1.500 | cap. 3 |
 | Crimes | 45 | cap. 4.8 |
+| Facções do tráfico / outros grupos do crime | 3 / 4 | cap. 48 |
+| População de rua | ~400 adultos, todos com ficha | cap. 49 |
 | Doenças | ~60 | cap. 35 |
 | Modalidades esportivas | mais de 40, 19 clubes | cap. 40 |
 | Rádios / canais de TV / músicas | 10 / 5 / ~400, todas originais | cap. 38 |
@@ -167,11 +178,46 @@ primeiro e depois nos capítulos.
 | Linhas de ônibus | ~88 urbanas + 9 noturnas, 7 intermunicipais e rurais, 5 rodoviárias | cap. 46 |
 | História | 57 missões, ~60 h, 6 finais | cap. 30 |
 | Microdetalhes com causa | mais de 600 | cap. 34 |
+| Tamanho do jogo instalado | sem teto (passar de 50 GB é esperado) | abaixo |
+| Máquina-alvo | o PC do dono | abaixo |
+
+## Tamanho e máquina-alvo
+
+Diretriz do dono (16/12/2026): **não ter medo de tamanho.** A ideia é que o jogo passe de
+50 GB, e trabalhar só no PC do dono não é problema.
+
+- **Sem teto de disco nem de download.** Nenhuma meta deste GDD é cortada, simplificada ou
+  adiada para o jogo ficar menor. Entre "mais detalhe" e "arquivo menor", vence o detalhe.
+- **Pré-gerar é permitido e bem-vindo.** Malhas, interiores únicos, navegação, luz e sombra
+  assadas, LODs, texturas em alta resolução (4K e acima), animações capturadas, vozes e música
+  podem ser gerados uma vez e gravados em disco, em vez de montados na hora, sempre que isso
+  trouxer qualidade ou carregamento mais rápido. Compressão só onde não se vê nem se ouve.
+- **Máquina-alvo é o PC do dono.** Construir, exportar e testar só nele é aceitável. O jogo
+  não precisa caber em PC fraco, notebook, console ou celular; opções gráficas para baixo são
+  bem-vindas, mas nunca guiam o design.
+- **Configuração da máquina-alvo** (informada pelo dono em 16/12/2026): processador AMD
+  Ryzen 7 5700X (8 núcleos, 16 threads), 32 GB de RAM e placa de vídeo NVIDIA RTX 3060.
+  Todo o desenvolvimento fica em `D:\CidadesVivas\` (~319 GB livres em 16/12/2026): o código
+  (clone do git) em `codigo\`, os builds em `builds\vN\`, os dados pesados gerados em
+  `dados-gerados\` e o cache em `cache\`.
+  Com 16 threads, a simulação em camadas (cap. 7.3) e o streaming (cap. 7.4) rodam em várias
+  threads desde cedo; 32 GB de RAM permitem manter mais células e interiores prontos na
+  memória. O limite real na hora de jogar é a memória de vídeo da RTX 3060: o que é carregado
+  de cada vez (texturas, malhas, luz) é medido contra ela.
+- **O que continua valendo:** o jogo tem de rodar liso na máquina-alvo (cap. 7.3, 60 qps),
+  sem tela de carregamento no mundo (cap. 7.4) e sem travar ao andar. Tamanho é livre;
+  engasgo, não.
+- **Git continua leve.** Dados pesados gerados (cache de células, interiores, luz assada,
+  texturas grandes) não vão para o git: são produzidos por ferramenta em `tools/` no próprio PC
+  ou baixados de um lugar próprio. No git ficam o código, os JSON e as fontes dos assets.
+- **Entrega de testes:** enquanto o executável cabe, segue o zip em partes. Quando passar do
+  razoável, o build passa a ser gerado direto no PC do dono (com `.pck` separado do `.exe`).
 
 ## Glossário
 
-- **ActionGate**: o ponto único do código que barra qualquer ação de dano, nudez, sedução ou
-  sexo contra menores de 18 anos. Tem teste automático no CI (cap. 7.5).
+- **ActionGate**: o ponto único do código que decide cada ação por faixa de idade: criança
+  intocável, adolescente em briga sem morte e namoro só entre adolescentes, nada de nudez,
+  sedução ou sexo com menores de 18. Tem teste automático no CI (cap. 7.5).
 - **Camadas de simulação**: Perto (todo quadro), Bairro (4×/s), Cidade (por evento de agenda) e
   Mundo (1×/h de jogo). O morador muda de camada sem salto (cap. 7.3).
 - **Célula**: quadrado de 256 m que entra e sai da memória conforme o jogador anda; prédios
@@ -218,6 +264,7 @@ personagem), nunca como galhofa do jogo com o próprio mundo.
 - **Sexo só entre adultos.** Moradores têm vida sexual; cenas entre adultos são mostradas
   de verdade, com realismo, mas sem ser explícitas (cap. 5). Crianças e adolescentes ficam **totalmente fora**
   de qualquer conteúdo sexual, de nudez ou de vida noturna adulta.
-- **Crianças e adolescentes não podem ser mortos nem atacados.** Eles existem na vida
-  simulada (escola, família, brincadeira) e são protegidos pelo código (cap. 4.5).
+- **Crianças não podem ser atacadas; adolescentes brigam, mas nunca morrem.** Eles existem
+  na vida simulada (escola, família, turma, brincadeira) e são protegidos pelo código
+  (cap. 4.5). Adolescentes podem namorar só entre eles, de forma inocente (cap. 42.0).
 - Não tem violência sexual, nunca, em nenhuma forma.

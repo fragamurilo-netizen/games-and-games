@@ -1,0 +1,76 @@
+{
+  "_sobre": "Vida fora das cidades no mapa de Costa Verde: o que aparece no campo e no mato (lagoas, cabanas, casas de campo, acampamentos, cavernas, mirantes, cachoeiras, povoados e trilhas), com que frequência, e quem vive ou passa por lá. Tudo é sorteado de forma fixa por célula de 250 m (o mesmo lugar sempre tem a mesma coisa). Código em scripts/world/costa_verde/wilds.gd (onde fica cada coisa), wild_builder.gd (a forma) e wild_folk.gd (as pessoas).",
+  "litoral": {
+    "_sobre": "Variação da linha da maré nas praias de Costa Verde. Folhas e flores só no limite seco, no alto da areia.",
+    "conchas": ["#e9c29d", "#f0debf", "#ce8c6e", "#e1a899", "#dfc297", "#decbbb"],
+    "seixos": ["#91877b", "#78665b", "#bfa891", "#866856", "#766e6a", "#948776"],
+    "marcas": "#a48663",
+    "plantas": ["capim_alto", "capim", "bromelia"],
+    "probabilidade_urbana": 0.19,
+    "probabilidade_natural": 0.62,
+    "probabilidade_pegadas": 0.13
+  },
+  "caminhos": {
+    "_sobre": "Pintura das trilhas, floradas na borda da mata e tecidos nos sítios. Distâncias em metros.",
+    "marcas_trilha": ["#b54d29", "#237066", "#2f6890", "#b1851e"],
+    "passo_balizador": 42,
+    "passo_vicinal": 84,
+    "maximo_balizadores": 20,
+    "maximo_placas": 3,
+    "maximo_floradas": 13,
+    "flores": {
+      "altitude": ["#ccaeef", "#f3f0e7", "#cd7bbd"],
+      "mata": ["#fc734a", "#dc4080", "#ee9959"],
+      "campo": ["#f3c239", "#f7e5b2", "#eda43d"],
+      "costa": ["#cb86cb", "#eecdf0", "#faf6f1"]
+    },
+    "tecidos": ["#296f7e", "#f6efe1", "#bc4939", "#e9af45", "#6085b4", "#d77c59"]
+  },
+  "montanha": {
+    "_sobre": "Relevo mais real nas serras: cristas e ravinas por ruído em crista, mais fortes quanto mais alto e mais íngreme. 'altura_min' é onde começa, 'altura_cheia' onde chega à força total, 'amplitude' em metros.",
+    "altura_min": 140.0,
+    "altura_cheia": 650.0,
+    "amplitude": 15.0,
+    "base_plana": 0.3,
+    "pedras_inclinacao": 0.42,
+    "pedras_por_celula": 70
+  },
+  "lugares": {
+    "lagoa": {"chance": 0.07, "biomas": ["pasto", "mata", "cerrado", "campo_altitude", "amazonia", "restinga", "parque", "terra"], "raio": [14.0, 36.0], "fundo": [1.6, 3.4], "desnivel_max": 5.5},
+    "cabana": {"chance": 0.06, "biomas": ["mata", "amazonia", "eucalipto", "cerrado", "campo_altitude"], "abandonada": 0.22},
+    "casa_campo": {"chance": 0.16, "biomas": ["pasto", "lavoura", "cana", "bananal", "cerrado", "eucalipto", "terra"], "afastamento": [16.0, 32.0]},
+    "acampamento": {"chance": 0.06, "biomas": ["mata", "amazonia", "campo_altitude", "restinga", "cerrado", "pasto"], "perto_agua": 0.55, "barracas": [2, 5]},
+    "caverna": {"chance": 0.09, "biomas": ["mata", "rocha", "campo_altitude", "amazonia", "cerrado"], "altura_min": 120.0, "inclinacao_min": 0.28},
+    "mirante": {"chance": 0.35, "altura_min": 380.0},
+    "povoado": {"regiao_km": 3.0, "chance": 0.55, "casas": [9, 18], "sem_predios_raio": 900.0},
+    "cachoeira": {"queda_min": 9.0, "inclinacao_min": 0.16, "espaco_min": 1400.0},
+    "piquete": {"chance": 0.7, "cavalos": [2, 5], "_sobre": "piquete cercado com baia atrás de sítio, celeiro e casa de campo; os cavalos do mapa ficam aqui"},
+    "trilha": {"alcance": 1300.0, "max_por_lugar": 2}
+  },
+  "nomes": {
+    "povoado_prefixo": ["Vila", "Povoado do", "Arraial de", "Vila do", "Bairro Rural do", "Capela de"],
+    "povoado_nome": ["Capão Alto", "Pinhalzinho", "Água Limpa", "Bom Retiro", "Santa Cruz", "Rio Abaixo", "Barreiro", "Taquaral", "Cachoeirinha", "Sertãozinho", "Pouso Frio", "Serrinha", "Lajeado", "Palmital", "Guaribas", "Bracinho", "Três Barras", "Varginha", "Morro Grande", "Ponte Alta", "São Roque", "Mato Dentro", "Campestre", "Itaúna Velha"],
+    "cachoeira": ["Cachoeira do Véu", "Cachoeira da Fumaça", "Salto do Jacu", "Cachoeira das Andorinhas", "Cachoeira do Poço Fundo", "Salto Grande", "Cachoeira da Pedra Lisa", "Cachoeira do Desterro", "Cachoeira das Três Quedas", "Salto da Onça", "Cachoeira do Sossego", "Cachoeira do Escorrega"],
+    "caverna": ["Gruta do Morcego", "Lapa da Serra", "Toca da Onça", "Gruta das Andorinhas", "Lapa Escura", "Gruta do Lajeado", "Toca do Bugre", "Gruta da Água Fria"],
+    "mirante": ["Pico do Vento", "Mirante da Pedra", "Pico do Gavião", "Alto da Boa Vista", "Pedra do Sino", "Pico das Nuvens", "Mirante do Cruzeiro", "Pico da Bandeira Velha"],
+    "lagoa": ["Lagoa Seca", "Lagoa do Capim", "Lagoa Azul", "Lagoa dos Patos-do-Mato", "Lagoa da Taboa", "Lagoa Escura", "Lagoa do Sapo", "Lagoa do Buriti"],
+    "acampamento": ["Camping do Rio", "Área de camping", "Acampamento selvagem", "Camping da Serra"]
+  },
+  "gente": {
+    "_sobre": "Quem aparece em cada lugar. 'papel' vira o rótulo do dossiê; 'estilo' é a roupa (appearance.json, estilos); 'armas' é sorteada para adultos. Idade sempre dentro das regras do ActionGate: crianças nunca são alvo, adolescentes nunca morrem.",
+    "morador_campo": {"rotulos": ["Cuidando da roça", "Tratando das galinhas", "Na varanda", "Rachando lenha", "Consertando a cerca", "Varrendo o terreiro"], "estilo": "campo", "armas": {"chance": 0.25, "lista": ["esp_ca_36", "esp_pa_cano_unico", "facao", "fz_sr_alavanca"]}},
+    "povoado": {"rotulos": ["Na pracinha", "Proseando na porta", "No bar da vila", "Indo à venda", "Na frente da capela"], "estilo": "campo"},
+    "campista": {"grupo": [2, 5], "rotulos": ["Acampando", "Assando linguiça na fogueira", "Montando a barraca", "Tocando violão", "Pegando lenha", "Descansando na rede"], "estilo": "trilha", "criancas": 0.25},
+    "trilheiro": {"grupo": [1, 3], "rotulos": ["Fazendo trilha", "Fotografando a paisagem", "Parado para beber água", "Olhando o mapa"], "estilo": "trilha", "minimo_idade": 16},
+    "cacador": {"grupo": [1, 2], "rotulos": ["Caçando", "De tocaia", "Seguindo rastro", "Esperando a caça"], "estilo": "caca", "armas": {"chance": 1.0, "lista": ["fz_pa_ferrolho", "fz_sr_alavanca", "esp_serrana_dois_canos", "esp_pa_cano_unico", "fz_ca_ferrolho_velho"]}, "alcance_tiro": 70.0},
+    "assassino": {"chance_cabana_abandonada": 0.6, "chance_caverna": 0.25, "rotulos": ["Rondando a mata", "À espreita", "Escondido no mato"], "estilo": "assassino", "armas": {"chance": 1.0, "lista": ["facao", "faca_tatica", "machado", "peixeira", "esp_serrana_serrada", "rev_cruzeiro_38"]}, "visao": 32.0, "ataque_corpo": 18.0, "raio_ronda": 260.0}
+  },
+  "falas": {
+    "trilheiro": ["Bom dia! Tá longe ainda o mirante?", "Cuidado que a pedra lá em cima escorrega.", "Viu alguma cobra por aí?", "Essa trilha é linda, né?"],
+    "campista": ["Chega mais, tem café na chaleira.", "À noite esfria muito aqui.", "Ontem ouvimos bicho rondando a barraca."],
+    "cacador": ["Psiu! Vai espantar a caça.", "Javali tá acabando com a roça do povo.", "Melhor sair daqui, vai ter tiro."],
+    "morador_campo": ["A estrada tá ruim depois da chuva.", "Vai querer um queijo? Feito ontem.", "Fecha a porteira depois de passar."],
+    "assassino_ve": ["...", "Ninguém vai ouvir você aqui."],
+    "vitima": ["Socorro! Tem um louco aqui!", "Corre! Ele tá armado!"]
+  }
+}

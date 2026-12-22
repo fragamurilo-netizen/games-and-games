@@ -41,9 +41,87 @@ static func limit_of(div: String) -> float:
 	return float(DataDB.division(div).get("limit_kg", 70.0))
 
 
+# Limites oficiais em libras. A categoria representa a mesma turma de atletas na
+# liga com hidratação, mas o teto da balança é diferente.
+const DIV_LB := {"M57": 125, "M61": 135, "M66": 145, "M70": 155, "M77": 170, "M84": 185, "M93": 205, "M120": 265, "F52": 115, "F57": 125, "F61": 135, "F66": 145}
+const HYDRATED_LB := {"M57": 135, "M61": 145, "M66": 155, "M70": 170, "M77": 185, "M84": 205, "M93": 225, "M120": 265, "F52": 125, "F57": 135, "F61": 145, "F66": 155}
+
+
+static func strict_limit(b: Bout, rules: Dictionary) -> bool:
+	return b.title or b.interim or b.belt != "" or b.lg in ["vfl:f", "zen:t"] or rules.get("weigh", "") == "hidratacao"
+
+
+static func scale_limit(b: Bout, rules: Dictionary) -> float:
+	# Uma falha na pesagem pode tirar o cinturão de jogo. Preserve o acordo inicial.
+	if b.weigh.has("limit"):
+		return float(b.weigh.limit)
+	var table := HYDRATED_LB if rules.get("league", "") == "zen" else DIV_LB
+	var lb := float(table.get(b.division, 0))
+	if lb <= 0.0:
+		return limit_of(b.division)
+	return snappedf((lb + (0.0 if strict_limit(b, rules) else 1.0)) * 0.45359237, 0.1)
+
+
+## No jogo a comissão abre uma segunda janela para excesso pequeno na
+## véspera. A nova leitura e o tempo perdido ficam fixos para essa luta.
+static func recheck(w: GameWorld, b: Bout, f: Fighter, rule: String, kg: float, limit: float, staff: float, relief: float) -> Dictionary:
+	var out := {"kg":kg, "loss":0.0, "strain":0.0}
+	var excess := kg - limit
+	if rule != "vespera" or excess < 0.05 or excess > minf(1.0, limit * 0.013):
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([w.seed, b.id, f.id, "retorno à balança"])
+	var ready := clampf(0.3 + staff * 0.003 + float(Persona.profile(f).discipline) * 0.24 + relief * 0.23, 0.0, 1.0)
+	var delta := snappedf(minf(excess, rng.randf_range(0.12, 0.25 + 0.64 * ready)), 0.1)
+	out.kg = maxf(limit, snappedf(kg - delta, 0.1))
+	out.loss = minf(snappedf(0.15 + delta * 0.30, 0.1), maxf(0.0, night_kg(out.kg, walk_kg(f), rule, staff / 100.0) - float(out.kg)))
+	out.strain = delta / maxf(limit, 1.0) * (1.6 - ready)
+	return out
+
+
+static func fine(b: Bout, fid: int) -> float:
+	var missed: Array = b.weigh.get("missed", [])
+	if missed.size() != 1 or int(missed[0]) != fid:
+		return 0.0
+	return snappedf(float(b.purse_of(fid).get("show",0.0)) * FightWeek.WEIGHT_FINE, 0.01)
+
+
+## No modo presidente a comissão registra o incidente em FightWeek.
+## No modo empresário a perda do título também vale para os rivais.
+static func belt_on_scale(w: GameWorld, b: Bout) -> void:
+	var missed: Array = b.weigh.get("missed", [])
+	if missed.is_empty() or not (b.title or b.interim):
+		return
+	var champ := int(w.champions.get(b.division, -1))
+	if b.title and champ in missed:
+		var f := w.fighter(champ)
+		FightWeek._strip(w, b, f)
+		w.add_news("cinturao", "%s perdeu o cinturão na balança." % f.display_name(), [champ], true)
+	if missed.size() == 2:
+		b.title = false
+		b.interim = false
+		b.title_for = -1
+	elif b.title and champ >= 0 and champ not in missed:
+		b.title = false
+	elif b.title or b.interim:
+		b.title_for = b.other(int(missed[0]))
+
+
+## Estimativa de simulação. A janela até a luta limita a recuperação de massa.
+static func night_kg(measured: float, walk: float, schedule: String, readiness: float = 0.5) -> float:
+	var room := maxf(0.0, walk - measured)
+	var recovery := clampf(readiness, 0.0, 1.0)
+	var regain := minf(room * (0.63 + 0.19 * recovery), measured * (0.065 + 0.03 * recovery))
+	if schedule == "mesmo_dia":
+		regain = minf(0.25 * room, measured * 0.025)
+	elif schedule == "hidratacao":
+		regain = minf(0.12 * room, measured * 0.014)
+	return snappedf(measured + regain, 0.1)
+
+
 ## Corte até o limite da categoria (0 a 1).
 static func cut(f: Fighter, limit: float) -> float:
-	var kg := walk_kg(f)
+	var kg := maxf(1.0, walk_kg(f))
 	return maxf(0.0, (kg - limit) / kg)
 
 
@@ -131,7 +209,7 @@ static func fight_week(w: GameWorld) -> void:
 	for b: Bout in w.bouts.values():
 		if b.status != "marcada" or b.week != w.week:
 			continue
-		var limit := limit_of(b.division) + (0.5 if not b.title else 0.0)
+		var limit := scale_limit(b, Promotions.rules_for_bout(w, b))
 		for fid: int in [b.a, b.b]:
 			var f := w.fighter(fid)
 			if f == null:
@@ -195,7 +273,7 @@ static func options(w: GameWorld, f: Fighter) -> Array:
 	var champ := int(w.champions.get(f.division, -1)) == f.id
 	for step: int in [1, -1]:
 		var div := neighbor(f, step)
-		if div == "":
+		if div == "" or (Promotions.on_roster(w, f) and not Promotions.has_division(w, div)):
 			continue
 		var c := cut_for(f, div)
 		var dn := Matchmaker.division_name(div, true)
@@ -208,8 +286,10 @@ static func options(w: GameWorld, f: Fighter) -> Array:
 			detail = "Corte de %d%%, %s." % [int(round(c * 100.0)), cut_label(c).to_lower()]
 		if champ:
 			detail += " " + "O cinturão fica vago."
-		elif not small:
-			detail += " " + "Recomeça um pouco abaixo no ranking."
+		else:
+			var rk := w.rank_of(f)
+			var at := 8 if rk >= 1 and rk <= 5 else (13 if rk >= 6 and rk <= 10 else 0)
+			detail += " " + ("Entra no ranking de lá perto do %dº." % at if at > 0 else "Recomeça fora do top 15 de lá.")
 		out.append([label, detail, div])
 	var c0 := cut_for(f, f.division)
 	out.append(["Ficar nos %s" % Matchmaker.division_name(f.division, true), "Segue com corte de %d%%." % int(round(c0 * 100.0)), f.division])
@@ -255,6 +335,8 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 ## Troca de categoria (de qualquer um): cinturão vago, rating um pouco abaixo, o físico do novo peso.
 static func change(w: GameWorld, f: Fighter, div: String, why: String) -> String:
 	var old := f.division
+	if Promotions.on_roster(w, f) and not Promotions.has_division(w, div):
+		return I18n.t("O UFC não tem essa categoria.")
 	if div == old or div == "":
 		return ""
 	if int(w.champions.get(old, -1)) == f.id:
@@ -267,10 +349,25 @@ static func change(w: GameWorld, f: Fighter, div: String, why: String) -> String
 	for o: Dictionary in w.offers.duplicate():
 		if int(o["fighter"]) == f.id:
 			w.offers.erase(o)
+	# 3.31: quem tem nome entra direto no ranking da nova categoria (como o painel do UFC faz com
+	# ex-campeão e top 5 que mudam de peso); o resto recomeça de fora do top 15.
+	var was := w.rank_of(f)
+	var champ_here := int(w.champions.get(div, -1)) == f.id
 	Rivalry.archive_all(w, f, "mudou de categoria")
 	f.division = div
 	f.look["wt"] = float(DataDB.division(div).get("wt", 0.5))
-	f.rating -= 60.0
+	if not champ_here:
+		if was == 0:
+			f.vida["rank_in"] = 4
+		elif was >= 1 and was <= 5:
+			f.vida["rank_in"] = 8
+		elif was >= 6 and was <= 10:
+			f.vida["rank_in"] = 13
+		else:
+			f.rating -= 60.0
+	var cats: Array = f.vida.get("cats", [])
+	cats.append([w.week, old, div, why])
+	f.vida["cats"] = cats
 	var t := "%s vai para os %s." % [f.display_name(), Matchmaker.division_name(div, true)]
 	if f.level() >= 66 or w.is_user_fighter(f) or w.is_followed(f):
 		w.add_news("categoria", "%s sai dos %s para os %s: %s." % [f.display_name(), Matchmaker.division_name(old, true), Matchmaker.division_name(div, true), why], [f.id], w.is_user_fighter(f))
@@ -293,3 +390,85 @@ static func after_fight(w: GameWorld, f: Fighter) -> void:
 		var cd := cut_for(f, down)
 		if cd < DANGER:
 			ask(w, f, "%s perdeu %d das últimas três. Na categoria de baixo, o corte seria de %d%%." % [f.short_name(), losses, int(round(cd * 100.0))], 0)
+
+
+## As mudanças de categoria da carreira, com o porquê (3.31), para a ficha. As de verdade vêm das
+## lutas reais (a categoria de cada luta do UFCStats): uma ou duas lutas fora e a volta é visita
+## (superluta, BMF, substituição); a troca que fica é mudança. As do jogo vêm de `vida.cats`.
+static func moves_lines(w: GameWorld, f: Fighter) -> Array:
+	var out: Array = []
+	var runs: Array = []
+	for h: Dictionary in PastFights.of(w, f):
+		var d := String(h.get("div", ""))
+		if d == "":
+			continue
+		if runs.is_empty() or String((runs.back() as Dictionary)["div"]) != d:
+			runs.append({"div": d, "n": 0, "y": int(GameWorld.date_of(int(h.get("week", 0)))["year"]), "title": false, "bmf": false})
+		var r: Dictionary = runs.back()
+		r["n"] = int(r["n"]) + 1
+		if bool(h.get("title", false)) or bool(h.get("interim", false)):
+			r["title"] = true
+		if bool(h.get("bmf", false)):
+			r["bmf"] = true
+	var base := String((runs[0] as Dictionary)["div"]) if not runs.is_empty() else ""
+	for i in range(1, runs.size()):
+		var r: Dictionary = runs[i]
+		if String(r["div"]) == base:
+			continue
+		var up := limit_of(String(r["div"])) > limit_of(base)
+		var dn := Matchmaker.division_name(String(r["div"]), true)
+		var back := String((runs[i + 1] as Dictionary)["div"]) == base if i + 1 < runs.size() else f.division == base
+		var visit := int(r["n"]) <= 2 and back
+		if visit:
+			var why := "pelo cinturão de cima, sem largar a categoria" if bool(r["title"]) and up else ("pelo cinturão BMF" if bool(r["bmf"]) else ("pelo cinturão" if bool(r["title"]) else "numa luta fora da categoria"))
+			var line := "%d: %s nos %s %s" % [r["y"], "subiu para lutar" if up else "desceu para lutar", dn, why]
+			if not out.is_empty() and String(out.back()).trim_suffix(" (duas vezes)") == line:
+				out[out.size() - 1] = line + " (duas vezes)"
+			else:
+				out.append(line)
+		else:
+			out.append("%d: %s para os %s" % [r["y"], "subiu" if up else "desceu", dn])
+			base = String(r["div"])
+	for c: Array in f.vida.get("cats", []):
+		var yr := int(GameWorld.date_of(int(c[0]))["year"])
+		var up2 := limit_of(String(c[2])) > limit_of(String(c[1]))
+		out.append("%d: %s dos %s para os %s (%s)" % [yr, "subiu" if up2 else "desceu", Matchmaker.division_name(String(c[1]), true), Matchmaker.division_name(String(c[2]), true), String(c[3])])
+	return out
+
+
+## A presidência pode conversar com o elenco e com atletas de fora, inclusive
+## do pena feminino. Na representação, a decisão é da equipe do jogador.
+static func can_talk(w: GameWorld, f: Fighter) -> bool:
+	return f != null and w.fighter(f.id) == f and f.is_pro() and not f.retired and (w.plays_ufc() or (not w.is_president() and w.is_user_fighter(f)))
+
+
+static func talk_block(w: GameWorld, f: Fighter, target: String) -> String:
+	if not can_talk(w, f) or target == "" or not target in [neighbor(f, -1), neighbor(f, 1)]:
+		return "Essa mudança não está disponível."
+	if (w.plays_ufc() or Promotions.on_roster(w, f)) and not Promotions.has_division(w, target):
+		return "O UFC não tem essa categoria."
+	var why := block_reason(w, f)
+	if why != "":
+		return why
+	if Leagues.signed(f) or Rival.signed(f):
+		return "Preciso resolver o contrato com a outra organização primeiro."
+	if Reality.busy(f) or Doping.suspended(f) or not Decisions.find(w, "div", f.id).is_empty():
+		return "Tenho uma pendência na carreira. Vamos conversar depois."
+	if w.is_interim(f) or f.vida.has("duplo"):
+		return "Antes preciso resolver a situação dos cinturões."
+	if cut_for(f, target) >= DANGER:
+		return "Esse corte seria perigoso para mim. Prefiro ficar onde estou."
+	var moves: Array = f.vida.get("cats", [])
+	if not moves.is_empty() and w.week - int(moves.back()[0]) < 12:
+		return "Ainda estou me adaptando. Vamos esperar 12 semanas desde a última troca."
+	return ""
+
+
+static func talk(w: GameWorld, f: Fighter, target: String) -> String:
+	var why := talk_block(w, f, target)
+	if why != "":
+		return why
+	var result := change(w, f, target, "acordo após conversa sobre a categoria")
+	Rankings.rebuild(w)
+	UfcPath._cache.clear()
+	return result

@@ -194,7 +194,10 @@ func _pick(vertical: bool) -> ScrollContainer:
 
 ## Controles que usam o arrasto para si (sliders, texto de várias linhas).
 func _over_blocking_control(pos: Vector2) -> bool:
-	for cls in ["Slider", "TextEdit"]:
+	var classes := ["Slider", "TextEdit"]
+	if not OS.has_feature("mobile"):
+		classes.append_array(["LineEdit", "ScrollBar"])
+	for cls in classes:
 		for n in get_tree().root.find_children("*", cls, true, false):
 			var c := n as Control
 			if c.is_visible_in_tree() and c.get_global_rect().has_point(pos):

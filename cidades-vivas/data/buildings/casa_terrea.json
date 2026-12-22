@@ -1,5 +1,6 @@
 {
  "id": "casa_terrea",
+ "gerar": {"uso": "casa", "classes": ["B", "C", "C", "C", "D"], "_doc": "Cada lote com este prédio ganha planta e interior próprios (InteriorGen), com este tamanho e fachada; o lote pode pedir planta fixa com \"planta_fixa\": true."},
  "nome": "Casa térrea com jardim",
  "tipo": "residencia",
  "_planta": "15 x 15 m. Frente (rua) embaixo. Quartos e banheiro no fundo, cozinha integrada à sala na frente, jardim com muro e portão.",

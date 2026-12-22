@@ -1,0 +1,26 @@
+# empresa=agencia
+# volume II: exclusivas da agência
+wdx_v2_ag_quadro_cortado|manha|projetos > 0|habilidade > 0.5|-|surpreso:a:chefe|O corte leva o principal|{a} testou o anúncio no formato final. O corte para a versão vertical remove justamente a parte que explica a oferta.
+Refazer a composição pensando na versão vertical|O texto volta a caber no corte correto, com uma rodada extra de trabalho.|G.progresso=-2 a.respeito=5
+Entregar as versões largas primeiro e separar a vertical|As peças prontas avançam; {a} não precisa fingir que o formato curto já está resolvido.|G.progresso=2 a.estresse=3
+wdx_v2_ag_foto_inadequada|tarde|projetos > 0|t_etica + habilidade - 0.93|-|apreensivo:a:chefe|Prévia não é imagem liberada|{a} percebe que a arte que foi aprovada visualmente ainda contém uma imagem de referência sem liberação registrada.
+Comprar uma substituta que mantenha o sentido|A peça usa material liberado sem voltar ao rascunho. O orçamento cobre o custo.|G.dinheiro=-520 G.progresso=2 a.respeito=4
+Recompor com o acervo que já está liberado|A troca sai sem nova compra, mas a revisão da composição ocupa parte da tarde.|G.progresso=-2 a.energia=-4
+wdx_v2_ag_resultado_metrica|tarde|projetos > 0 and reputacao > 0.30|t_etica - 0.47|-|explica:a:chefe|O número bonito não responde|{a} tem uma métrica que cresceu muito, mas que não mede o objetivo que a marca pediu para acompanhar.
+Abrir com a métrica combinada e mostrar a outra como contexto|A apresentação responde ao pedido, mesmo sem começar pelo número mais impressionante.|G.reputacao=1.2 a.respeito=5
+Mostrar os dois números com funções distintas|A leitura ganha contexto e ocupa mais espaço na apresentação. {a} ajusta a explicação.|G.progresso=-1 a.motivacao=4
+wdx_v2_ag_locucao|manha|projetos > 0|t_sociabilidade + habilidade - 0.95|-|explica:a:chefe|A frase não cabe na locução|{a} leu o texto em voz alta. O sentido se perde quando ele é acelerado para caber no tempo comprado.
+Pagar nova leitura de uma versão mais curta|O áudio ganha ritmo e mantém a mensagem principal. A agência assume a nova gravação.|G.dinheiro=-640 G.progresso=2 a.satisfacao=4
+Fazer uma versão de texto simples e validar internamente|A equipe encontra uma leitura que cabe, sem precisar comprar outro horário de estúdio.|G.progresso=-1 a.energia=-4
+wdx_v2_ag_tom_marca|tarde|projetos > 0|t_orgulho + habilidade - 0.96|t_empatia - 0.43|discorda:a:b|Uma voz para duas peças|A peça de {a} soa expansiva e a de {b}, formal. Unidas no mesmo pacote, parecem feitas para públicos diferentes.
+Usar o briefing como eixo e revisar as duas|A campanha passa a falar no mesmo tom, com alguns trechos bons de ambos.|G.progresso=1 a.respeito=3 b.respeito=3 ab.amizade=3
+Manter tom distinto por canal com a mesma informação|Os formatos ganham liberdade, mas a dupla assume uma rodada a mais de conferência.|G.progresso=-1 a.energia=-2 b.motivacao=4
+wdx_v2_ag_publicacao_programada|fecha|projetos > 0|t_disciplina - 0.47|-|apreensivo:a:chefe|Legenda de teste no agendamento|{a} conferiu a fila de publicação e viu a legenda de teste na peça que ainda não foi ao ar.
+Retirar o agendamento e conferir o restante da fila|O erro não sai do escritório. A equipe perde a automação daquele horário até verificar as outras peças.|G.progresso=-2 a.respeito=5
+Corrigir só a peça e registrar a conferência|A data fica de pé e o erro é recolhido. {a} volta a checar a fila depois do ajuste.|G.progresso=2 a.estresse=4
+wdx_v2_ag_amostra_teste|tarde|projetos > 0|habilidade + t_ambicao - 1.01|-|surpreso:a:chefe|Pouca gente viu a segunda versão|{a} notou que a segunda versão da peça teve poucas exibições. O aparente resultado melhor ainda não permite escolher com segurança.
+Deixar a comparação rodar mais antes de escolher|A equipe adia a conclusão e não toma uma amostra pequena como certeza.|G.prazo=1 a.respeito=4
+Manter a peça atual e colocar a segunda como alternativa|A campanha segue sem vender hipótese como resultado comprovado.|G.progresso=2 a.motivacao=-2
+wdx_v2_ag_credito_fornecedor|tarde|dinheiro > 0.8|t_etica - 0.46|-|explica:a:chefe|Crédito fora da peça|O fornecedor fez o material contratado e {a} encontrou o crédito na pasta, mas não no material programado.
+Corrigir o crédito antes da entrega|O fornecedor é identificado, com uma correção também no arquivo que será enviado.|G.progresso=-1 G.reputacao=1 a.respeito=5
+Publicar o crédito no espaço previsto para informações complementares|O trabalho do fornecedor fica reconhecido sem deslocar a composição principal.|G.reputacao=0.5 a.estresse=2

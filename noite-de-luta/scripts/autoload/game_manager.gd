@@ -107,6 +107,7 @@ func user_team() -> Team:
 
 
 func start_career(w: GameWorld) -> void:
+	WorldEditorBase.release()
 	world = w
 	RealWorld.sync(w)
 	rev += 1
@@ -119,6 +120,7 @@ func close_career() -> void:
 		_wait_task()
 		_write()
 	world = null
+	RealWorld.sync(null)
 
 
 # --- Espaços de carreira ----------------------------------------------------------------------
@@ -238,8 +240,11 @@ func flush() -> void:
 
 func _meta() -> Dictionary:
 	var t := world.user_team()
-	return {"team": t.name if t != null else "", "week": world.week, "balance": t.balance if t != null else 0.0,
+	var meta := {"team": t.name if t != null else "", "week": world.week, "balance": t.balance if t != null else 0.0,
 		"date": GameWorld.week_text(world.week), "app": app_version(), "role": world.role}
+	if MirrorWorld.is_mirror(world):
+		meta["mirror"] = 1
+	return meta
 
 
 ## Gravação inteira na hora.
@@ -355,6 +360,7 @@ static func _remove(path: String) -> void:
 
 func load_save() -> bool:
 	_wait_task()
+	WorldEditorBase.release()
 	var t0 := Time.get_ticks_usec()
 	var path := save_path()
 	if not FileAccess.file_exists(path):
@@ -434,7 +440,7 @@ func import_from(path: String) -> String:
 	f.close()
 	var got := decode(bytes)
 	if got.is_empty():
-		return "Este arquivo não é uma carreira do Noite de Luta."
+		return "Este arquivo não é uma carreira do CagePulse MMA."
 	_backup_current()
 	if not _store(encode(got["meta"], got["data"]), slot_path(slot)):
 		return "Não foi possível gravar a carreira importada."
@@ -465,6 +471,12 @@ func advance_week_async() -> void:
 	_wait_task()
 	turning = true
 	var w := world
+	# 3.45: enquanto a outra thread mexe no mundo, as telas param (sem _process, timers e tweens):
+	# listas que montam aos poucos, a academia animada e os palcos liam o mundo no meio da conta,
+	# e ler um Dictionary que a outra thread está aumentando pode derrubar o jogo no celular.
+	var ui := get_node_or_null(^"/root/UIManager")
+	if ui != null:
+		ui.call(&"hold_screens", true)
 	var t0 := Time.get_ticks_usec()
 	var id := WorkerThreadPool.add_task(func() -> void: Career.advance_week(w), true, "virar a semana")
 	while not WorkerThreadPool.is_task_completed(id):
@@ -472,6 +484,8 @@ func advance_week_async() -> void:
 	WorkerThreadPool.wait_for_task_completion(id)
 	last_week_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	turning = false
+	if ui != null:
+		ui.call(&"hold_screens", false)
 	_after_week()
 
 

@@ -29,7 +29,7 @@ static func fight_poster(w: GameWorld, b: Bout) -> Control:
 	en.uppercase = true
 	v.add_child(en)
 	v.add_child(UIKit.label("%s · %d rounds" % [Matchmaker.division_name(b.division), b.rounds], "Small"))
-	v.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 330))
+	v.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 330, true, false, ArenaArt.fight(b) == ArenaArt.Scene.TITLE))
 	return v
 
 
@@ -133,8 +133,6 @@ static func render(build: Callable) -> Image:
 	root.size = Vector2(LOGICAL)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UIColors.INK
-	sb.border_color = UIColors.L_RED
-	sb.border_width_top = 8
 	sb.set_content_margin_all(20)
 	sb.content_margin_top = 22
 	root.add_theme_stylebox_override(&"panel", sb)
@@ -144,7 +142,7 @@ static func render(build: Callable) -> Image:
 	col.add_child(body)
 	col.add_child(UIKit.separator())
 	var foot := UIKit.hbox(8)
-	var brand := UIKit.label("NOITE DE LUTA", "Section")
+	var brand := UIKit.label("CAGEPULSE MMA", "Section")
 	brand.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(brand)

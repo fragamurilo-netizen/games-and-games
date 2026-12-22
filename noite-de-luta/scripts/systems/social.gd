@@ -20,7 +20,9 @@ extends RefCounted
 const FEED_MAX := 160
 const POSTS_WEEK := 12
 const KIND_NAMES := {"vitoria": "Vitória", "derrota": "Derrota", "semana": "Semana de luta", "treino": "Treino", "publi": "Publi",
-	"provoca": "Provocação", "resposta": "Resposta", "polemica": "Polêmica", "vida": "Vida", "liga": "Contrato"}
+	"provoca": "Provocação", "resposta": "Resposta", "polemica": "Polêmica", "vida": "Vida", "liga": "Contrato",
+	"coletiva": "Coletiva", "pesagem": "Pesagem", "entrevista": "Entrevista", "empate": "Empate", "desafio": "Desafio",
+	"analise": "Análise", "perfil": "Bastidores", "torcida": "Torcida", "equipe": "Equipe", "promessa": "Promessa", "ranking": "Ranking", "anuncio": "Luta marcada"}
 
 
 static func _r(w: GameWorld, salt: Variant) -> RandomNumberGenerator:
@@ -122,9 +124,9 @@ static func feed(w: GameWorld) -> Array:
 	return w.site.get("feed", [])
 
 
-static func post(w: GameWorld, f: Fighter, kind: String, text: String, target: Fighter = null, likes_k: float = 1.0) -> void:
+static func post(w: GameWorld, f: Fighter, kind: String, text: String, target: Fighter = null, likes_k: float = 1.0) -> Dictionary:
 	if f == null or text == "":
-		return
+		return {}
 	var r := _r(w, [w.week, f.id, kind, text.length()])
 	var lk := int(float(followers(f)) * r.randf_range(0.012, 0.05) * likes_k)
 	var p := {"wk": w.week, "f": f.id, "k": kind, "t": text, "lk": lk}
@@ -135,6 +137,313 @@ static func post(w: GameWorld, f: Fighter, kind: String, text: String, target: F
 	if lst.size() > FEED_MAX:
 		lst = lst.slice(lst.size() - FEED_MAX)
 	w.site["feed"] = lst
+	return p
+
+
+## Fala publicada e, quando há interlocutor, uma réplica no mesmo cartão.
+## O autor do evento aplica as consequências. Abrir a tela não gera sorteios.
+static func reaction(w: GameWorld, f: Fighter, target: Fighter, text: String, kind: String, bout_id: int) -> Dictionary:
+	if f == null or text.strip_edges().is_empty():
+		return {}
+	var b := w.bout(bout_id)
+	var reach := 1.0
+	if b != null:
+		reach += 0.8 if b.title or b.interim else (0.35 if b.main_event else 0.0)
+	if target != null:
+		reach += minf(0.8, Rivalry.heat(w, f, target) * 0.01)
+	var entry := post(w, f, kind, text, target, reach)
+	if bout_id >= 0:
+		entry["b"] = bout_id
+	if target != null and target != f and not target.retired and not w.is_user_fighter(target):
+		var reply := _response(w, f, target, kind, b)
+		if reply != "":
+			entry["reply"] = reply
+			entry["lk"] = roundi(float(entry.lk) * 1.16)
+	return entry
+
+
+static func _response(w: GameWorld, speaker: Fighter, other: Fighter, kind: String, b: Bout) -> String:
+	var stance := Persona.voice(other)
+	var tag := handle(speaker)
+	var hot := stance == "provoca" or Rivalry.heat(w, speaker, other) >= Rivalry.NAMED
+	var cue := String(b.press.get("t" if kind == "entrevista" else "k", "")) if b != null else ""
+	if kind == "entrevista":
+		if cue == "juizes":
+			return I18n.t("%s Quer discutir os cartões? Assiste de novo comigo.") % tag if hot else I18n.t("Respeito sua opinião, %s. Eu também quero rever os rounds.") % tag
+		if cue == "revanche":
+			return I18n.t("%s De novo? Então põe a data na mesa.") % tag if hot else I18n.t("Primeiro vou conversar com a equipe. Depois a gente fala da revanche, %s.") % tag
+		if cue not in ["chamar", "cinturao"]:
+			return ""
+		var signed := w.bout(other.bout_id)
+		if signed != null and signed.status == "marcada":
+			return I18n.t("Vi o desafio, %s. Já tenho compromisso. A gente conversa depois da minha luta.") % tag
+		if other.suspension > 0 or not other.injury.is_empty():
+			return I18n.t("Tenho que esperar a liberação para voltar. O recado chegou, %s.") % tag
+		if cue == "cinturao" and w.rank_of(speaker) > 1:
+			return I18n.t("%s Quer passar na frente de quem está em primeiro?") % tag
+	elif kind == "coletiva":
+		if cue == "prometer":
+			return I18n.t("Guardei o vídeo, %s. Quero ver o que vai dizer depois da luta.") % tag
+		if cue == "respeito":
+			return I18n.t("O respeito é recíproco, %s. Até a luta.") % tag
+	elif kind == "pesagem":
+		if b != null and (b.weigh.get("missed", []) as Array).has(speaker.id):
+			return I18n.t("Agora quero ouvir o que a comissão vai decidir, %s.") % tag
+		var mic: Dictionary = b.weigh.get("mic", {}) if b != null else {}
+		match String(mic.get("key", "")):
+			"equipe": return I18n.t("Meu corner também veio em peso, %s. Boa luta.") % tag
+			"plano": return I18n.t("Vi sua análise, %s. Quero ver esse plano depois do primeiro round.") % tag
+			"negocio": return I18n.t("Deixa a bolsa para depois, %s. Primeiro tem luta.") % tag
+		if stance == "reserva":
+			return ""
+	elif kind == "anuncio":
+		if stance == "grupo":
+			return I18n.t("Obrigado à minha equipe por fechar essa luta. Nos vemos lá, %s.") % tag
+		if not hot:
+			return I18n.t("Assinei também, %s. Hoje a preparação ganhou uma data.") % tag
+	elif kind != "desafio":
+		return ""
+	if hot:
+		return I18n.t("%s Falou meu nome, agora não vale mudar de ideia.") % tag
+	match stance:
+		"grupo": return I18n.t("A equipe viu, %s. Vamos conversar no treino.") % tag
+		"bolsa": return I18n.t("%s Os empresários têm meu telefone. Quero ver a proposta.") % tag
+		"torcida": return I18n.t("Quero ouvir a torcida de %s quando a porta fechar.") % tag
+		"tecnica": return I18n.t("%s Já revi suas últimas lutas. Sei o que esperar.") % tag
+		"desafio": return I18n.t("%s Se depender de mim, a gente resolve isso no cage.") % tag
+	return I18n.t("Vi o recado, %s. Vou responder na hora certa.") % tag
+
+
+## Fala do pós-luta. Nunca atribui uma técnica específica sem registro na súmula.
+static func result_voice(w: GameWorld, b: Bout, f: Fighter) -> String:
+	var o := w.fighter(b.other(f.id))
+	if o == null:
+		return ""
+	var method := String(b.result.get("method", ""))
+	if method in ["SR", "NC"]:
+		return ""
+	var wid := int(b.result.get("winner_id", -1))
+	var won := wid == f.id
+	var tone := Persona.voice(f)
+	var rnd := int(b.result.get("round", b.rounds))
+	var who := o.short_name()
+	if wid < 0:
+		return I18n.t("Empate. Tenho a sensação de que a luta com %s ficou pela metade. Vamos de novo?") % who
+	if not won:
+		if method == "DEC" and FightWeek._split(b):
+			return I18n.t("Um juiz viu minha vitória. Quero a revanche, %s.") % who if tone == "provoca" else I18n.t("Decisão dividida. Vou rever cada round com o corner antes de falar sobre os cartões.")
+		if tone == "grupo":
+			return I18n.t("A equipe me deu tudo. Hoje %s levou a melhor. Obrigado a quem ficou até o fim.") % who
+		if tone in ["desafio", "provoca"]:
+			return I18n.t("%s levou essa. Se marcarem outra eu topo na hora.") % who
+		if f.streak <= -2:
+			return I18n.t("São %d derrotas seguidas. Preciso mudar a rotina antes de pensar em nova data.") % absi(f.streak)
+		return I18n.t("Hoje deu %s. Vou desligar o celular e assistir à luta com a equipe.") % who
+	if b.title and w.rank_of(f) == 0:
+		return I18n.t("Mais uma defesa! O cinturão volta comigo. Quem vem agora?") if int(b.result.get("ra" if f.id == b.a else "rb", -1)) == 0 else I18n.t("Ainda não acredito. Vou levar o cinturão para a academia e tirar uma foto com cada pessoa que me ajudou.")
+	if b.short_notice == f.id:
+		return I18n.t("Quase não tive tempo de preparar essa luta. Aceitei de última hora e deu certo contra %s.") % who
+	var stats: Array = b.result.stats if b.result.get("stats") is Array else []
+	var side := 0 if f.id == b.a else 1
+	if stats.size() == 2 and stats[side] is Dictionary:
+		var st: Dictionary = stats[side]
+		if stats[1 - side] is Dictionary and int(stats[1 - side].get("kd", 0)) > 0:
+			return I18n.t("Fui ao chão, ouvi meu corner e consegui virar contra %s. Ainda estou tentando entender essa noite.") % who
+		if tone == "tecnica" and int(st.get("td", 0)) > 1:
+			return I18n.t("Foram %d quedas. A equipe estudou as saídas de %s a semana inteira.") % [int(st.td), who]
+		if tone == "tecnica" and int(st.get("counters", 0)) > 2:
+			return I18n.t("Contei %d contragolpes no relatório. Acertamos o tempo de %s.") % [int(st.counters), who]
+	if tone == "grupo":
+		var team := w.team(f.team_id)
+		return I18n.t("Divido a vitória sobre %s com todo mundo da %s. Amanhã a foto vai para a parede.") % [who, team.name] if team != null else I18n.t("Obrigado a quem acreditou até o fim da luta com %s.") % who
+	if tone == "bolsa":
+		return I18n.t("Depois de vencer %s, quero uma conversa sobre o próximo contrato.") % who
+	if f.streak >= 3:
+		return I18n.t("Depois de vencer %s, cheguei a %d vitórias seguidas. Quem vocês querem ver comigo agora?") % [who, f.streak]
+	if method in ["KO", "TKO", "FIN"]:
+		var finish := I18n.t("Finalização") if method == "FIN" else (I18n.t("Nocaute técnico") if method == "TKO" else I18n.t("Nocaute"))
+		return I18n.t("%s no %dº round contra %s. Quero ver o vídeo da reação de vocês!") % [finish, rnd, who] if tone in ["torcida", "provoca"] else I18n.t("%s no %dº round. Obrigado pela luta, %s.") % [finish, rnd, who]
+	if FightWeek._split(b):
+		return I18n.t("Dois votos a um. Prendi a respiração na leitura do último cartão. Respeito, %s.") % who
+	return I18n.t("Fui até o fim com %s. Depois de %d rounds, volto com a vitória.") % [who, rnd]
+
+
+## Pauta voluntária da assessoria. Uma publicação da equipe por semana, com
+## quatro semanas entre campanhas de um mesmo atleta. Um post espontâneo,
+## uma entrevista ou uma crise têm o próprio fluxo e não gastam essa vez.
+const CAMPAIGN_GAP := 4
+
+
+static func can_publish(w: GameWorld, f: Fighter) -> bool:
+	return not w.is_president() and w.is_user_fighter(f) and not f.retired and f.is_pro() \
+		and int(w.site.get("team_post", -1)) < w.week and w.week - int(f.social.get("campaign", -999)) >= CAMPAIGN_GAP \
+		and Decisions.find(w, "crise", f.id).is_empty()
+
+
+## Alvo defensável: luta já assinada ou o próximo da fila. Não vende como
+## confronto iminente um duelo fora da categoria ou com alguém indisponível.
+static func _pitch_target(w: GameWorld, f: Fighter) -> Fighter:
+	var b := w.bout(f.bout_id)
+	if b != null and b.status == "marcada" and b.has(f.id):
+		var signed := w.fighter(b.other(f.id))
+		if signed != null and not signed.retired and not w.is_user_fighter(signed):
+			return signed
+		return null
+	if f.suspension > 0 or not f.injury.is_empty() or f.rest_until > w.week:
+		return null
+	var rank := w.rank_of(f)
+	var pool: Array = w.rankings.get(f.division, [])
+	var i := (0 if rank == 0 else rank - 2) if rank >= 0 else mini(14, pool.size() - 1)
+	var id := int(w.champions.get(f.division, -1)) if rank == 1 else (int(pool[i]) if i >= 0 and i < pool.size() else -1)
+	var o := w.fighter(id)
+	if o == null or o == f or w.is_user_fighter(o) or o.retired or o.division != f.division or o.bout_id >= 0 or o.suspension > 0 or not o.injury.is_empty():
+		return null
+	return o
+
+
+static func pitches(w: GameWorld, f: Fighter) -> Array:
+	if not can_publish(w, f):
+		return []
+	var t := w.team(f.team_id)
+	if w.role == "atleta":
+		var current := int(w.athlete.get("home",-1))
+		for teacher: Dictionary in w.user_team().staff:
+			if teacher.has("gym"):
+				current = int(teacher.gym)
+				break
+		t = w.team(current)
+	var group := t.name if t != null else I18n.t("minha equipe")
+	var city := f.city if f.city != "" else I18n.t("minha cidade")
+	var together := I18n.t("Eu entro no cage, mas a vitória começa com quem abre a porta da %s todo dia. Obrigado, equipe.") % group
+	var fans := I18n.t("Quem acompanha minhas lutas de perto? Quero ver as fotos de quem torce lá em %s!") % city
+	if f.streak < 0:
+		together = I18n.t("A derrota dói. Na %s tem gente que já estava do meu lado antes da primeira vitória. É com essa turma que volto.") % group
+		fans = I18n.t("Li as mensagens depois da derrota. Quem segue comigo na volta? Mandem um salve de %s.") % city
+	elif f.suspension > 0 or not f.injury.is_empty():
+		together = I18n.t("Voltar com calma também faz parte do trabalho. A %s está comigo nessa fase.") % group
+	var out := [
+		{"k": "equipe", "title": I18n.t("Mostrar os bastidores"), "quote": together, "tag": I18n.t("Melhora a imagem e o respeito")},
+		{"k": "torcida", "title": I18n.t("Chamar a torcida"), "quote": fans, "tag": I18n.t("Aumenta o alcance nas redes")},
+	]
+	if not f.history.is_empty():
+		var last := w.bout(int(f.history.back().get("bout", -1)))
+		if last != null and last.status == "feita" and last.has(f.id) and w.week - last.week <= 6 and not last.result.get("method", "") in ["NC", "SR"] and last.press.get("t", "") != "analise":
+			var review := Press._review(last, f)
+			if review != "":
+				out.append({"k": "analise", "title": I18n.t("Comentar a última luta"), "quote": review, "bout": last.id,
+					"tag": I18n.t("Ganha respeito entre os atletas")})
+	var o := _pitch_target(w, f)
+	if o != null and Rivalry.act_wait(w, f, o) == 0:
+		var signed := f.bout_id >= 0
+		var quote := I18n.t("%s A data está marcada. Quero ver se o discurso se sustenta na luta.") % handle(o) if signed else I18n.t("%s A categoria inteira quer ver essa luta. Se você topar, meu empresário atende hoje.") % handle(o)
+		out.append({"k": "desafio", "title": I18n.t("Provocar %s") % o.short_name(), "quote": quote, "target": o.id,
+			"tag": I18n.t("Mais rivalidade e seguidores. Risco para a imagem.")})
+	for p: Dictionary in out:
+		var fit := Persona.mic_fit(f, "provocar" if p.k == "desafio" else String(p.k))
+		p["fit"] = fit
+		if fit != 0:
+			p["tag"] += I18n.t(" A moral sobe.") if fit > 0 else I18n.t(" A moral cai.")
+	return out
+
+
+## Revalida autor, alvo, prazos e texto. Um segundo toque não paga de novo.
+static func publish(w: GameWorld, f: Fighter, key: String, target_id: int = -1) -> Dictionary:
+	for p: Dictionary in pitches(w, f):
+		if p.k != key or int(p.get("target", -1)) != target_id:
+			continue
+		var target := w.fighter(target_id)
+		w.site["team_post"] = w.week
+		f.social["campaign"] = w.week
+		var before := followers(f)
+		match key:
+			"equipe":
+				Repute.add(w, f, 2.0, 1.0, "equipe")
+			"analise":
+				Repute.add(w, f, 0.0, 2.0, "análise")
+			"torcida":
+				bump(f, 1.075 if Persona.voice(f) == "torcida" else 1.045)
+			"desafio":
+				var why := I18n.t("desafio nas redes")
+				if Rivalry.add(w, f, target, 10.0, why):
+					Rivalry._announce(w, f, target, why)
+				Rivalry._mark_act(w, f, target)
+				Repute.add(w, f, -1.5, 0.0, "desafio")
+				bump(f, 1.055)
+				w.add_news("rivalidade", I18n.t("%s provoca %s antes do confronto.") % [f.display_name(), target.display_name()] if f.bout_id >= 0 else I18n.t("%s desafia %s nas redes. Ainda não há luta marcada.") % [f.display_name(), target.display_name()], [f.id, target.id])
+		if int(p.fit) != 0:
+			Morale.bump(w, f, float(p.fit) * 2.0, I18n.t("Publicação da equipe"))
+		var entry := reaction(w, f, target, String(p.quote), key, f.bout_id if target != null else int(p.get("bout", -1)))
+		entry["team"] = true
+		entry["gain"] = followers(f) - before
+		return entry
+	return {}
+
+
+## Canais de leitura do feed. O filtro é aplicado antes do limite de tela.
+static func timeline(w: GameWorld, mode: String, bout_id: int = -1) -> Array:
+	var posts := feed(w)
+	var rows := []
+	for i in range(posts.size() - 1, -1, -1):
+		var p: Dictionary = posts[i]
+		var f := w.fighter(int(p.get("f", -1)))
+		if f == null or (bout_id >= 0 and int(p.get("b", -1)) != bout_id):
+			continue
+		if mode == "seguindo":
+			var o := w.fighter(int(p.get("o", -1)))
+			if not (w.is_followed(f) or w.is_followed(o) or w.is_user_fighter(f) or w.is_user_fighter(o)):
+				continue
+		if mode == "alta" and w.week - int(p.get("wk", 0)) > 2:
+			continue
+		rows.append(p)
+	if mode == "alta":
+		rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var ax := float(a.get("lk", 0)) / (1.0 + float(w.week - int(a.wk)))
+			var bx := float(b.get("lk", 0)) / (1.0 + float(w.week - int(b.wk)))
+			return ax > bx if ax != bx else int(a.f) < int(b.f))
+	return rows
+
+
+## Dá prioridade a uma luta importante que ficou de fora dos doze posts
+## correntes. A estreia do card regional não precisa silenciar o evento maior.
+static func _headline_reactions(w: GameWorld) -> void:
+	var candidates: Array = []
+	for ev: FightEvent in Calendar.events_in_week(w, w.week - 1):
+		for bid: int in ev.bouts:
+			var b := w.bout(bid)
+			if b == null or b.status != "feita" or String(b.result.get("method", "")) in ["SR", "NC"]:
+				continue
+			var a := w.fighter(b.a)
+			var o := w.fighter(b.b)
+			if a == null or o == null:
+				continue
+			var home := w.is_user_fighter(a) or w.is_user_fighter(o)
+			var watched := w.is_followed(a) or w.is_followed(o)
+			if not (home or watched or b.title or (b.main_event and ev.tier >= 1)):
+				continue
+			var score := (15 if home else 0) + (8 if watched else 0) + (5 if b.title else 0) + ev.tier
+			candidates.append([score, b])
+	candidates.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] if a[0] != b[0] else a[1].id < b[1].id)
+	var spoken := {}
+	for p: Dictionary in feed(w):
+		if p.has("b") and p.k in ["entrevista", "promessa", "vitoria", "empate", "derrota"]:
+			spoken[[int(p.b), int(p.f)]] = true
+	var n := 0
+	for pair: Array in candidates:
+		var b: Bout = pair[1]
+		var win := int(b.result.get("winner_id", -1))
+		var first := win if win >= 0 else b.a
+		for id: int in [first, b.other(first)]:
+			var f := w.fighter(id)
+			if f == null or f.retired or spoken.has([b.id, id]):
+				continue
+			var line := result_voice(w, b, f)
+			if line == "":
+				continue
+			var k := "empate" if win < 0 else ("vitoria" if win == id else "derrota")
+			reaction(w, f, w.fighter(b.other(id)), line, k, b.id)
+			n += 1
+			if n >= 3:
+				return
 
 
 ## Quem posta de forma que o mundo vê: tem nome, é da equipe do jogador ou é seguido.
@@ -142,21 +451,12 @@ static func _visible(w: GameWorld, f: Fighter) -> bool:
 	return f != null and not f.retired and f.is_pro() and (f.popularity >= 22.0 or w.is_user_fighter(f) or w.is_followed(f))
 
 
-const WIN_KO := ["Falei que não passava do %d. Obrigado, %s. Quem é o próximo?", "Boa noite, %s. Round %d e casa.",
-	"Treino duro, mão pesada. Round %d. Obrigado a todos que acreditaram."]
-const WIN_SUB := ["Pegou no pescoço, acabou. Respeito ao %s. Bora pra próxima.", "Faixa preta não é enfeite. Obrigado, %s, pela luta.",
-	"Jiu-jitsu é para quem treina. Agradeço a equipe toda."]
-const WIN_DEC := ["Quinze minutos de guerra e o braço levantado. Respeito ao %s.", "Não foi bonito, foi vitória. Volto para a academia amanhã.",
-	"Os juízes viram o que todo mundo viu. Próximo degrau."]
-const LOSS := ["Hoje não foi meu dia. Parabéns ao %s. Volto mais forte.", "Dói, mas faz parte. Obrigado pelas mensagens.",
-	"Sem desculpas. Ele foi melhor hoje. A gente se vê de novo.", "Perdi uma luta, não a fome. Já estou pensando na volta."]
-const LOSS_ANGRY := ["Roubaram minha luta. Todo mundo viu.", "Os juízes precisam ser investigados. Revanche já."]
-const FIGHT_WEEK := ["Sábado tem guerra. %s, te vejo no octógono.", "Semana de luta. Peso no lugar, cabeça no lugar.",
-	"Último treino feito. Agora é com Deus e com as mãos. %s, prepara.", "Camp fechado. Só falta pegar o %s."]
-const FIGHT_WEEK_HOT := ["%s, aproveita a última semana de cara inteira.", "Depois de sábado ninguém mais lembra o nome do %s."]
+const FIGHT_WEEK := ["Sábado tem guerra. %s, te vejo no octógono.", "Semana de luta. Cabeça no lugar.",
+	"Último treino feito. Agora é com Deus e com as mãos. %s, prepara.", "Camp fechado. Falta encarar %s."]
+const FIGHT_WEEK_HOT := ["%s, aproveita a última semana de cara inteira.", "Depois da luta ninguém vai lembrar seu nome, %s."]
 const TRAINING := ["Duas sessões hoje. O corpo reclama, a cabeça agradece.", "Sparring pesado. Ninguém aqui está de brincadeira.",
 	"Domingo de cardio. Quem quer ser campeão não descansa.", "Um ano atrás eu nem sonhava com isso. Obrigado, equipe.",
-	"Treino de wrestling às 6h. Bom dia para quem é bom dia.", "Dia de corte de peso começou. Paciência."]
+	"Treino de wrestling às 6h. Bom dia para quem é bom dia.", "Uma sessão a menos, um passo a mais."]
 const PUBLI := ["Recuperação em dia com o meu suplemento de confiança. Link na bio.", "Novo calção da marca que me acompanha desde o começo. Cupom no perfil.",
 	"Parceria fechada! Quem me acompanha sabe que eu só indico o que uso.", "Lançamento da minha linha de luvas. Corre que é limitado."]
 const FAMILY := ["O melhor cinturão que eu tenho está em casa.", "Folga com a família. Recarregando.", "Visitei a escola onde comecei. Foi lá que tudo começou."]
@@ -183,25 +483,18 @@ static func week(w: GameWorld) -> void:
 			if win == null:
 				continue
 			var lose := w.fighter(b.other(win.id))
+			if lose == null or String(b.result.get("method", "")) in ["SR", "NC"]:
+				continue
+			var speaker := int(b.press.get("fid", -1)) if b.press.has("t") or b.press.has("followup") else -1
 			if _visible(w, win) and r.randf() < (0.95 if w.is_user_fighter(win) else 0.45 + win.popularity / 200.0):
-				var m := String(b.result.get("method", "DEC"))
-				var t := ""
-				if m in ["KO", "TKO"]:
-					var x := _pick(r, WIN_KO)
-					t = x % [int(b.result.get("round", 1)), lose.short_name()] if x.begins_with("Falei") else (x % [lose.short_name(), int(b.result.get("round", 1))] if x.begins_with("Boa") else x % int(b.result.get("round", 1)))
+				if String(b.result.get("method", "DEC")) in ["KO", "TKO"]:
 					bump(win, 1.04 if not Persona.has(win, "showman") else 1.08)
-				elif m == "FIN":
-					var x2 := _pick(r, WIN_SUB)
-					t = x2 % lose.short_name() if x2.contains("%s") else x2
-				else:
-					var x3 := _pick(r, WIN_DEC)
-					t = x3 % lose.short_name() if x3.contains("%s") else x3
-				post(w, win, "vitoria", t, lose, 1.6 if ev.tier == 2 else 1.0)
-				n += 1
-			if lose != null and _visible(w, lose) and r.randf() < 0.3:
-				var angry := m_dec(b) and (Persona.hothead(lose) or Persona.has(lose, "falastrao"))
-				var x4 := _pick(r, LOSS_ANGRY if angry else LOSS)
-				post(w, lose, "derrota", x4 % win.short_name() if x4.contains("%s") else x4, win, 0.8)
+				if speaker != win.id:
+					var p := post(w, win, "vitoria", result_voice(w, b, win), lose, 1.6 if ev.tier == 2 else 1.0)
+					p["b"] = b.id
+					n += 1
+			if lose.id != speaker and _visible(w, lose) and r.randf() < 0.3:
+				reaction(w, lose, win, result_voice(w, b, lose), "derrota", b.id)
 				n += 1
 	# Semana de luta (as lutas desta semana e da próxima).
 	for ev2: FightEvent in Calendar.events_in_week(w, w.week):
@@ -214,11 +507,18 @@ static func week(w: GameWorld) -> void:
 			for side in 2:
 				var f := w.fighter(b2.a if side == 0 else b2.b)
 				var o := w.fighter(b2.b if side == 0 else b2.a)
-				if not _visible(w, f) or r.randf() > (0.5 if w.is_user_fighter(f) else 0.18 + f.popularity / 300.0):
+				if o == null or not _visible(w, f) or r.randf() > (0.5 if w.is_user_fighter(f) else 0.18 + f.popularity / 300.0):
 					continue
 				var hot := Persona.hothead(f) or Persona.has(f, "falastrao") or Rivalry.heat(w, f, o) >= 30.0
 				var x5 := _pick(r, FIGHT_WEEK_HOT if hot else FIGHT_WEEK)
-				post(w, f, "semana", x5 % o.short_name() if x5.contains("%s") else x5, o)
+				var teaser := x5 % o.short_name() if x5.contains("%s") else x5
+				if b2.short_notice == f.id:
+					teaser = I18n.t("O telefone tocou. Vou enfrentar %s no %s com pouco tempo de preparação.") % [o.short_name(), ev2.name]
+				elif Rivalry.meetings(f, o.id) > 0:
+					teaser = I18n.t("Outra vez frente a frente com %s. Desta vez em %s.") % [o.short_name(), ev2.city]
+				elif ev2.nation == f.nation:
+					teaser = I18n.t("Lutar em casa muda tudo. Quero ouvir %s quando eu entrar para enfrentar %s!") % [ev2.city, o.short_name()]
+				reaction(w, f, o, teaser, "semana", b2.id)
 				n += 1
 				break
 	# O dia a dia de quem tem nome: treino, família e publicidade.
@@ -234,15 +534,14 @@ static func week(w: GameWorld) -> void:
 		var roll := r.randf()
 		if roll < 0.35 and publi(f3) > 0.0:
 			post(w, f3, "publi", _pick(r, PUBLI), null, 0.6)
+		elif not f3.injury.is_empty() or f3.suspension > 0:
+			post(w, f3, "vida", I18n.t("Hoje é dia de cuidar do corpo. Obrigado pelas mensagens. Quando tiver data para voltar, aviso aqui."))
 		elif roll < 0.8:
 			post(w, f3, "treino", _pick(r, TRAINING))
 		else:
 			post(w, f3, "vida", _pick(r, FAMILY), null, 1.3)
 		n += 1
-
-
-static func m_dec(b: Bout) -> bool:
-	return String(b.result.get("method", "DEC")) == "DEC"
+	_headline_reactions(w)
 
 
 ## A provocação saiu (Rivalry._callouts ou a coletiva): vira post, e o provocado às vezes responde.
@@ -259,7 +558,7 @@ static func callout(w: GameWorld, loud: Fighter, target: Fighter, text: String) 
 	if not w.is_president() and w.is_user_fighter(target) and target.is_pro() and (loud.popularity >= 30.0 or w.rank_of(loud) > 0) \
 			and Decisions.find(w, "crise", target.id).is_empty():
 		var opts := [["Responder à altura", "Mais seguidores e mais barulho; a rivalidade esquenta."],
-			["Pedir a luta", "Ele chama %s para a briga; a luta fica mais perto e vende mais." % loud.short_name()],
+			["Pedir a luta", "Desafia %s. A luta fica mais perto e vende mais." % loud.short_name()],
 			["Deixar passar", "Nada muda; a imagem de quem não cai em provocação melhora um pouco."]]
 		Decisions.add(w, "crise", target.id, "%s provocou %s nas redes" % [loud.short_name(), target.short_name()],
 			"%s marcou %s: \"%s\". A imprensa já repercute." % [loud.display_name(), handle(target), t], opts, 2, w.week + 2, {"kind": "farpa", "o": loud.id})
@@ -405,7 +704,7 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 				Rivalry.add(w, loud, f, 10.0, "troca de farpas nas redes")
 				return "%s respondeu. Os seguidores gostaram." % f.short_name()
 			1:
-				post(w, f, "provoca", "%s Para de falar e assina o contrato. Eu estou pronto." % handle(loud), loud, 1.8)
+				post(w, f, "provoca", "%s Para de falar e assina o contrato. Da minha parte, está fechado." % handle(loud), loud, 1.8)
 				bump(f, 1.12)
 				Fame.add(w, f, 1.0)
 				Rivalry.add(w, loud, f, 22.0, "pediu a luta nas redes")

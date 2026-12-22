@@ -12,6 +12,7 @@ const SHAPES := ["clássico", "pontudo", "redondo", "octógono", "hexágono", "f
 ## Desenhos na segunda cor.
 const PATTERNS := ["faixa", "metades", "divisa", "chefe", "aro", "palas", "quartos", "liso"]
 
+var symbol_only := false
 var team: Team = null:
 	set(v):
 		team = v
@@ -239,6 +240,13 @@ func _draw() -> void:
 	if s < 4.0:
 		return
 	var r := Rect2((size.x - s) * 0.5, (size.y - s) * 0.5, s, s)
+	# A liga espelhada tem marca própria, separada do cache de imagens oficiais.
+	if team != null and team.is_ufc and MirrorWorld.active():
+		var mark := MirrorMarks.texture("ufc", "escuro")
+		draw_rect(r, Color("#07172F"))
+		draw_rect(Rect2(r.position.x, r.end.y - s * 0.06, s, s * 0.06), Color("#18D9D0"))
+		OrgMarks.draw_centered(self, mark, r.get_center(), s * 0.84 / OrgMarks.aspect(mark))
+		return
 	# O UFC do presidente (licenciado): a marca oficial branca no quadrado vermelho.
 	if team != null and team.is_ufc and AppSettings.real_ufc and ResourceLoader.exists(UFC_WHITE):
 		draw_rect(r, Color("#D20A0A"))
@@ -252,6 +260,11 @@ func _draw() -> void:
 	if is_inside_tree():
 		k = clampf(get_viewport().get_screen_transform().get_scale().x * get_global_transform_with_canvas().get_scale().x, 1.0, 3.0) * 1.25
 	var px := clampi(int(ceil(s * k / 16.0)) * 16, 32, 512)
+	if symbol_only and team != null:
+		var icon := GymLogo.texture_for(GymLogo.icon_of(team), "avulso", team.color1, team.color2, px)
+		if icon != null:
+			draw_texture_rect(icon, r, false)
+		return
 	var mode := 1 if s >= 30.0 else 0
 	var tex: Texture2D
 	if team == null:

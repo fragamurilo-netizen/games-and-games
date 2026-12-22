@@ -10,7 +10,8 @@ static func make(id: Dictionary, size_px: float = 44.0) -> OrgBadge:
 	var b := OrgBadge.new()
 	b.ident = id
 	# A marca do UFC é escrita (larga), não um emblema
-	b.custom_minimum_size = Vector2(size_px * (2.3 if String(id.get("key", "")) == "ufc" else 1.25), size_px)
+	var wide := String(id.get("key", "")) == "ufc" or RealOrgs.has_logo(RealOrgs.of(id))
+	b.custom_minimum_size = Vector2(size_px * (2.3 if wide else 1.25), size_px)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
 
@@ -48,6 +49,11 @@ static var _word_font: FontVariation = null
 func _draw() -> void:
 	if ident.is_empty():
 		return
+	# Mundo real: o logo oficial no fundo em que ele foi feito para aparecer (o selo do site).
+	var real := RealOrgs.of(ident) if String(ident.get("key", "")) != "ufc" or MirrorWorld.active() else {}
+	if not real.is_empty() and RealOrgs.has_logo(real):
+		_draw_real(real)
+		return
 	if String(ident.get("key", "")) == "ufc":
 		# Logo oficial (licença): ocupa a altura toda, centrado; sem ele, a sigla desenhada.
 		var tex := OrgMarks.logo(ident)
@@ -61,6 +67,11 @@ func _draw() -> void:
 	var c2: Color = ident.get("c2", Color("#101216"))
 	var r := minf(size.x / 1.25, size.y) * 0.5
 	var c := size * 0.5
+	var league := OrgMarks.league(ident)
+	if league != "":
+		var nameplate := OrgMarks.league_texture(league)
+		OrgMarks.draw_centered(self, nameplate, c, minf(size.y, size.x * 0.49))
+		return
 	# Os circuitos têm emblema próprio (ver OrgEmblems); as séries regionais e a organização do
 	# presidente, a moldura de liga com o símbolo e a sigla na faixa.
 	var key := String(ident.get("key", ""))
@@ -111,7 +122,7 @@ func _draw_league(key: String, c: Vector2, r: float, c1: Color, c2: Color) -> bo
 ## vermelho com contorno escuro, como a marca aparece no octógono e na transmissão.
 func _draw_wordmark(logo: String, red: Color) -> void:
 	if _word_font == null:
-		_word_font = BrandLogo.font(900.0, 125.0, 0)
+		_word_font = BrandLogo.saira(900.0, 125.0, 0)
 	var fs := int(size.y * 0.92)
 	var tw := _word_font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	while fs > 6 and tw > size.x * 0.92:
@@ -123,3 +134,27 @@ func _draw_wordmark(logo: String, red: Color) -> void:
 	draw_string_outline(_word_font, base, logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(fs * 0.12)), Color("#0B0B0D"))
 	draw_string(_word_font, base, logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, red)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Selo da casa real: placa arredondada na cor de fundo do logo, com o logo inteiro dentro.
+func _draw_real(real: Dictionary) -> void:
+	if real.get("mirror",false):
+		var mark := RealOrgs.logo(real, "cor" if UIColors.light else "escuro")
+		OrgMarks.draw_centered(self, mark, size * 0.5, minf(size.y, size.x * 0.93 / OrgMarks.aspect(mark)))
+		return
+	var tex := RealOrgs.icon(real) if size.x < size.y * 1.6 else RealOrgs.logo(real)
+	if tex == null:
+		return
+	var ground := RealOrgs.logo_ground(real)
+	var box := Rect2(Vector2.ZERO, size)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = ground
+	sb.set_corner_radius_all(int(minf(size.y * 0.16, 8.0)))
+	if ground.get_luminance() > 0.9:
+		sb.border_color = Color(0, 0, 0, 0.12)
+		sb.set_border_width_all(1)
+	draw_style_box(sb, box)
+	var pad := size.y * 0.14
+	var inner := box.grow(-pad)
+	var h := minf(inner.size.y, inner.size.x / OrgMarks.aspect(tex))
+	OrgMarks.draw_centered(self, tex, inner.get_center(), h)

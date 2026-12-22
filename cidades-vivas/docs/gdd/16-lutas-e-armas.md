@@ -78,21 +78,43 @@ de percepção vê; o policial também).
 
 ## 16.4 Catálogo de armas
 
-Modelos **inventados** por categoria, sem nome, marca ou desenho de arma real. Meta: ~85
-armas.
+Modelos **inventados** por categoria, sem nome, marca ou desenho de arma real. Meta: ~120
+armas, mais qualquer objeto pesado ou cortante do mundo usado como arma improvisada.
 
-| Categoria | Qtd. | Exemplos de uso |
-|---|---|---|
-| Brancas | 20 | faca de cozinha, canivete, peixeira, facão, machado, foice, tesoura, chave de fenda, caco de vidro |
-| Contundentes | 15 | taco de beisebol, porrete, pé de cabra, martelo, soco-inglês, tijolo, barra de ferro, extintor, cadeira |
-| Revólveres | 6 | calibres leve a pesado, 5–8 tiros, confiáveis |
-| Pistolas | 10 | compacta, policial, de competição, com rajada (ilegal) |
-| Espingardas | 6 | de caça, de bombeamento, cano serrado, de dois canos |
-| Submetralhadoras | 5 | compacta, de segurança, artesanal |
-| Fuzis e carabinas | 10 | de caça, policial, de assalto (facção e tropa de elite), de precisão |
-| Artesanais | 5 | garrucha, espingarda de cano de ferro, pistola caseira (falham) |
-| Não letais | 5 | spray de pimenta, arma de choque, bala de borracha, cassetete, algema |
-| Arremesso e explosivos | 8 | pedra, garrafa, coquetel incendiário, rojão, granada, dinamite de pedreira, botijão |
+| Categoria | Qtd. | Exemplos | Onde se consegue |
+|---|---|---|---|
+| Brancas curtas | 14 | faca de cozinha, canivete, peixeira, faca de açougueiro, estilete, punhal, chave de fenda, tesoura, caco de vidro, picador de gelo | cozinha, açougue, papelaria, ferragem, rua |
+| Brancas longas | 10 | facão, machete de mato, foice, machado, espada de colecionador, katana decorativa, baioneta, gancho de estiva, foice de cabo longo, enxada | agropecuária, sítio, porto, antiquário, casa de colecionador |
+| Contundentes | 16 | taco de beisebol, taco com pregos, porrete, cassetete, pé de cabra, martelo, marreta, barra de ferro, cano, soco-inglês, tijolo, extintor, cadeira, garrafa, corrente, picareta | obra, oficina, bar, rua, qualquer cômodo |
+| Ferramentas motorizadas | 6 | motosserra, esmerilhadeira, furadeira, pistola de pregos, roçadeira, maçarico | loja de ferragens, madeireira, obra, sítio |
+| Fogo | 8 | lança-chamas industrial, lança-chamas improvisado (botijão e mangueira, falha e pode explodir no dono), coquetel molotov, maçarico, sinalizador náutico, rojão, aerossol com isqueiro, galão de gasolina com rastilho | depósito de obra e de capina, posto, marina, loja de fogos, montado em casa |
+| Arcos e disparo mecânico | 5 | arco recurvo, arco composto, besta, arpão de pesca submarina, estilingue | loja de pesca e caça, clube de tiro com arco |
+| Revólveres | 6 | calibres leve a pesado, 5–8 tiros, confiáveis | loja legal com registro, mercado ilegal |
+| Pistolas | 10 | compacta, policial, de competição, com rajada (ilegal) | idem |
+| Espingardas | 7 | de caça, de bombeamento, cano serrado, de dois canos, semiautomática | loja de caça, fazenda, mercado ilegal |
+| Submetralhadoras | 5 | compacta, de segurança, artesanal | facção, mercado ilegal |
+| Fuzis e carabinas | 10 | de caça, policial, de assalto (facção e tropa de elite), de precisão | facção, polícia, mercado ilegal |
+| Pesadas | 3 | metralhadora de tripé (facção, em guerra), lançador de granadas policial, fuzil antimaterial roubado | facção, roubo de quartel (missão rara) |
+| Artesanais | 6 | garrucha, espingarda de cano de ferro, pistola caseira, bomba de cano, granada artesanal (falham e machucam quem usa) | oficina de fundo de quintal |
+| Não letais | 7 | spray de pimenta, arma de choque, bala de borracha, cassetete, algema, gás lacrimogêneo, bomba de efeito moral | polícia, loja de segurança |
+| Arremesso e explosivos | 9 | pedra, garrafa, granada, dinamite de pedreira, botijão (tiro faz explodir), explosivo plástico de assalto a banco, mina caseira, fogos de artifício, tijolo | pedreira, facção, quadrilha de banco, loja de fogos |
+
+**Armas de fogo do fogo** (lança-chamas, molotov, maçarico, galão) acendem a simulação de
+incêndio do cap. 4.7: a chama gruda em roupa, móvel e lataria, se espalha pelo que é
+inflamável e produz fumaça. Quem pega fogo corre, rola no chão, grita e sofre queimaduras
+por região do corpo (cap. 4.3).
+
+**Motosserra e ferramentas** cortam o que a lâmina corta: madeira, porta, cerca, árvore,
+lataria fina e membros (desmembramento, cap. 4.3). Fazem barulho alto, gastam combustível
+ou bateria, travam em material duro e cansam quem usa.
+
+**Arma improvisada**: qualquer objeto do mundo com massa e forma (cap. 20) vira arma com
+dano calculado pelo peso, pela ponta e pelo fio. Isso inclui a panela de pressão, o
+violão, a placa de trânsito arrancada e a tampa do bueiro.
+
+**Proteção a menores continua igual**: nenhuma arma, explosão, fogo ou estilhaço fere
+criança ou adolescente (cap. 4.5). O dano é bloqueado pelo `ActionGate` e a física desvia o
+efeito.
 
 **Detalhe de cada arma**: peso, calibre, capacidade, cadência, recuo, precisão por
 distância, barulho (alcance da audição dos NPCs), penetração (atravessa porta, lataria,
@@ -115,4 +137,4 @@ em crime, e a perícia liga você ao crime antigo). Número raspado é crime a m
 - **Táticas dos NPCs**: flanquear, avançar em dupla, cercar, recuar ferido, arrastar
   companheiro, pedir reforço pelo rádio, fugir quando o líder cai.
 - **Balística simples**: queda e espalhamento por arma; bala perdida existe e acerta
-  quem estiver na linha (exceto menores, cap. 4.5), gerando investigação.
+  quem estiver na linha (exceto crianças e adolescentes, cap. 4.5), gerando investigação.

@@ -280,6 +280,29 @@
   }
  },
  {
+  "id": "lavar_roupa",
+  "nome": "Lavando roupa",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "higiene": -0.05
+  },
+  "duracao": [
+   15,
+   35
+  ],
+  "contexto": "casa",
+  "alvo": "tanque",
+  "adulto": true,
+  "horario": [
+   7.0,
+   11.0
+  ],
+  "bonus_horario": 0.2,
+  "precisa": {
+   "higiene": 0.7
+  }
+ },
+ {
   "id": "trocar_roupa",
   "nome": "Trocando de roupa",
   "pose": "em_pe_usando",
@@ -893,5 +916,54 @@
   ],
   "contexto": "publico",
   "alvo": "espera"
- }
+ },
+ {
+  "id": "atender_salao",
+  "nome": "Cortando cabelo",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "diversao": -0.03,
+   "social": 0.08
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "salao",
+  "trabalho": true
+ },
+ {
+  "id": "atender_barbearia",
+  "nome": "Fazendo barba e cabelo",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "diversao": -0.03,
+   "social": 0.08
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "barbearia",
+  "trabalho": true
+ },
+ {
+  "id": "internado",
+  "nome": "Internado",
+  "pose": "deitado",
+  "efeitos": {
+   "energia": 0.05,
+   "conforto": 0.02
+  },
+  "duracao": [
+   600,
+   1440
+  ],
+  "ate": "energia",
+  "contexto": "hospital",
+  "alvo": "leito_hospitalar"
+ },
+ {"id": "trabalhar_servico", "nome": "Trabalhando no serviço", "pose": "em_pe_usando", "efeitos": {"diversao": -0.04, "social": 0.06}, "duracao": [60, 60], "contexto": "trabalho", "alvo": "servico", "trabalho": true}
 ]

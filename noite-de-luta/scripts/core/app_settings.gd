@@ -4,7 +4,9 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 ## Velocidade da luta ao vivo: segundos de luta por segundo de tela.
-const FIGHT_SPEEDS: Array[float] = [6.0, 14.0, 40.0]
+const FIGHT_SPEEDS: Array[float] = [1.0, 14.0, 40.0]
+## Velocidade da animação. O relógio também inclui os períodos sem golpes.
+const FIGHT_MOTION: Array[float] = [0.82, 1.4, 2.4]
 const FIGHT_SPEED_NAMES: Array[String] = ["Normal", "Rápida", "Muito rápida"]
 
 static var sound: bool = true
@@ -13,13 +15,13 @@ static var sfx_volume: int = 90
 ## Música dos menus e das telas da noite de luta (1.56.0). Na luta em si toca só a torcida.
 static var music: bool = true
 static var music_volume: int = 60
-static var fight_speed: int = 1
-## Como a luta ao vivo aparece: "2d" (animada) ou "texto" (só a narração). A vista 3D ficou de
-## fora na 2.0 (o código dela continua em fight_view_3d.gd): destoava da luta 2D e o dono decidiu
-## investir só no 2D. Um "3d" salvo de antes volta para "2d" ao carregar.
-const FIGHT_VIEWS: Array[String] = ["2d", "texto"]
-const FIGHT_VIEW_NAMES: Array[String] = ["2D", "Texto"]
-static var fight_view: String = "2d"
+## Trecho oficial da música de cada atleta na entrada, pela internet.
+static var real_music: bool = true
+static var fight_speed: int = 0
+## Texto ou a mesma transmissão em 2D e 3D. O identificador legado "3d" continua migrando para 2D.
+const FIGHT_VIEWS: Array[String] = ["2d", "texto", "octagon3d"]
+const FIGHT_VIEW_NAMES: Array[String] = ["2D", "Texto", "3D"]
+static var fight_view: String = "octagon3d"
 ## Só apresentação: médico, estatísticas e resultado não dependem desta preferência.
 static var injuries: int = 0 # normal, reduzido, desligado
 
@@ -32,18 +34,29 @@ static var intro: bool = true
 static var lang: String = ""
 ## Nome real da organização de topo (UFC, licenciado). Desligado: a Liga Global de Combate.
 static var real_ufc: bool = true
+## Define o editor e as novas carreiras. Os saves guardam seu próprio universo.
+static var world_real := not OS.has_feature("cage_store")
 ## Painel de medição no alto da tela (PerfPanel): quadros, memória e tempos da semana e do save.
 static var perf_panel: bool = false
 ## Luta 2D com imagem de cinema (foco do fundo, luz de cima, suor, cor e cortes de câmera).
 ## Desligado fica o desenho simples, mais leve para celulares fracos.
 static var cinema: bool = true
+static var fight_quality: int = -1 # automático, desempenho, equilibrado, alto, ultra
+static var cover_filter := 1 # original, arena, preto e branco
 ## Listas de lutadores (ranking, equipe): "lista" ou "cards" (grade de cards com o busto).
 static var roster_view: String = "lista"
+## Sem os bonecos 2D: menus mostram retrato ou foto, e a luta corre só em texto.
+static var no_rigs: bool = false
+## 3.45: tirar o fundo de cena das fotos reais ao salvar (BackgroundCut). Fundo liso de estúdio
+## já saía antes, com ou sem esta opção.
+static var photo_cutout: bool = true
+static var portrait_style := "realista"
 ## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
 static var last_slot: int = 1
 ## Aparência dos menus: "claro", "escuro" ou "auto" (segue o modo do celular). A luta, a gala e a
-## abertura ficam sempre no escuro.
-static var appearance: String = "claro"
+## abertura ficam sempre no escuro. 3.36: o escuro é o padrão (o visual de jogo novo); quem já
+## tinha o claro salvo passa para o escuro uma vez e pode voltar em Opções > Aparência.
+static var appearance: String = "escuro"
 const APPEARANCES := ["claro", "escuro", "auto"]
 static var _loaded := false
 
@@ -69,6 +82,7 @@ static func _read() -> void:
 	sfx_volume = int(cfg.get_value("audio", "sfx_volume", sfx_volume))
 	music = bool(cfg.get_value("audio", "music", music))
 	music_volume = clampi(int(cfg.get_value("audio", "music_volume", music_volume)), 0, 100)
+	real_music = bool(cfg.get_value("audio", "real_music", real_music))
 	fight_speed = clampi(int(cfg.get_value("jogo", "fight_speed", fight_speed)), 0, FIGHT_SPEEDS.size() - 1)
 	injuries = clampi(int(cfg.get_value("jogo", "injuries", injuries)), 0, 2)
 	reduce_motion = bool(cfg.get_value("jogo", "reduce_motion", reduce_motion))
@@ -76,14 +90,22 @@ static func _read() -> void:
 	if fight_view not in FIGHT_VIEWS:
 		fight_view = "2d"
 	lang = String(cfg.get_value("jogo", "lang", lang))
-	real_ufc = bool(cfg.get_value("jogo", "real_ufc", real_ufc))
+	world_real = bool(cfg.get_value("jogo", "mundo_real", world_real))
+	real_ufc = true
 	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
+	no_rigs = bool(cfg.get_value("jogo", "no_rigs", no_rigs))
+	portrait_style = "2d" if cfg.get_value("jogo", "estilo_retratos", "realista") == "2d" else "realista"
+	photo_cutout = bool(cfg.get_value("jogo", "photo_cutout", photo_cutout))
+	fight_quality = clampi(int(cfg.get_value("jogo", "qualidade_lutas", -1)), -1, 3)
+	cover_filter = clampi(int(cfg.get_value("jogo", "filtro_capa", 1)), 0, 2)
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
 	last_slot = clampi(int(cfg.get_value("jogo", "last_slot", last_slot)), 1, 3)
 	appearance = String(cfg.get_value("jogo", "appearance", appearance))
 	if appearance not in APPEARANCES:
-		appearance = "claro"
+		appearance = "escuro"
+	if not bool(cfg.get_value("jogo", "visual_336", false)):
+		appearance = "escuro"
 
 
 ## Idioma salvo, o da linha de comando ou o do aparelho; aplica no TranslationServer.
@@ -108,17 +130,24 @@ static func save_settings() -> void:
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
 	cfg.set_value("audio", "music", music)
 	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.set_value("audio", "real_music", real_music)
 	cfg.set_value("jogo", "fight_speed", fight_speed)
 	cfg.set_value("jogo", "injuries", injuries)
 	cfg.set_value("jogo", "reduce_motion", reduce_motion)
 	cfg.set_value("jogo", "fight_view", fight_view)
 	cfg.set_value("jogo", "lang", lang)
-	cfg.set_value("jogo", "real_ufc", real_ufc)
+	cfg.set_value("jogo", "mundo_real", world_real)
 	cfg.set_value("jogo", "perf_panel", perf_panel)
 	cfg.set_value("jogo", "roster_view", roster_view)
+	cfg.set_value("jogo", "no_rigs", no_rigs)
+	cfg.set_value("jogo", "photo_cutout", photo_cutout)
+	cfg.set_value("jogo", "estilo_retratos", portrait_style)
 	cfg.set_value("jogo", "cinema", cinema)
+	cfg.set_value("jogo", "qualidade_lutas", fight_quality)
+	cfg.set_value("jogo", "filtro_capa", cover_filter)
 	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)
+	cfg.set_value("jogo", "visual_336", true)
 	cfg.save(PATH)
 
 
@@ -127,6 +156,8 @@ static func dark_ui() -> bool:
 	for a in OS.get_cmdline_user_args():
 		if a == "--escuro":
 			return true
+		if a == "--claro":
+			return false
 	if appearance == "escuro":
 		return true
 	if appearance == "auto" and DisplayServer.is_dark_mode_supported():

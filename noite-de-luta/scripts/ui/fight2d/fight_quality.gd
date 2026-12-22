@@ -1,0 +1,101 @@
+extends RefCounted
+## Perfil local da transmissão. O placar, as telas do jogo e a simulação
+## ficam na resolução e na cadência originais em todos os perfis.
+
+const AUTO := -1
+const PERFORMANCE := 0
+const BALANCED := 1
+const HIGH := 2
+const ULTRA := 3
+const MSAA := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X]
+const DENSITY := [0.74, 0.92, 1.12, 1.42]
+const MOBILE_PIXELS := [520000, 1080000, 1730000, 2440000]
+const DESKTOP_PIXELS := [900000, 1640000, 2880000, 5400000]
+const CROWD_ROWS := [4, 6, 7, 8]
+const PHONES := [104, 260, 420, 580]
+const BANKS := [16, 32, 48, 56]
+
+static var _detected := AUTO
+
+var level: int
+var mobile: bool
+var adaptive: bool
+var factor := 1.0
+var _frames := 0
+var _seconds := 0.0
+var _streak := 0
+
+
+static func recommend(handheld: bool, memory_mb: int, threads: int, adapter: String) -> int:
+	var gpu := adapter.to_lower()
+	for software: String in ["llvmpipe", "swiftshader", "softpipe", "software rasterizer", "basic render driver"]:
+		if gpu.contains(software):
+			return PERFORMANCE
+	if (memory_mb > 0 and memory_mb < 3500) or threads <= 2:
+		return PERFORMANCE
+	if handheld:
+		# A RAM compartilhada também atende às texturas da interface.
+		return PERFORMANCE if threads <= 4 else BALANCED
+	if threads < 6 or (memory_mb > 0 and memory_mb < 7000) or gpu.contains("intel") or gpu.is_empty():
+		return BALANCED
+	return HIGH
+
+
+static func resolve(requested: int = AUTO) -> int:
+	if requested != AUTO:
+		return clampi(requested, PERFORMANCE, ULTRA)
+	if _detected == AUTO:
+		var ram := int(OS.get_memory_info().get("physical", 0)) / 1048576
+		_detected = recommend(OS.has_feature("mobile"), ram, OS.get_processor_count(), RenderingServer.get_video_adapter_name())
+	return _detected
+
+
+static func current() -> int:
+	return resolve(AppSettings.fight_quality)
+
+
+func _init(requested: int = AUTO, handheld: bool = OS.has_feature("mobile")) -> void:
+	level = resolve(requested)
+	mobile = handheld
+	adaptive = requested == AUTO
+
+
+## Escala pela área efetivamente visível (inclusive DPI e zoom da janela).
+## Um só fator conserva a proporção e limita memória mesmo em ultrawide.
+func resolution(logical: Vector2, scale: Vector2) -> Vector2i:
+	var physical := logical * scale.abs()
+	if physical.x < 1.0 or physical.y < 1.0:
+		return Vector2i(2, 2)
+	var budget := float(MOBILE_PIXELS[level] if mobile else DESKTOP_PIXELS[level])
+	var max_side := 3072.0 if mobile else 4096.0
+	var ratio := minf(DENSITY[level], sqrt(budget / (physical.x * physical.y)))
+	ratio = minf(ratio, max_side / maxf(physical.x, physical.y)) * factor
+	return Vector2i((physical * ratio).round()).maxi(2)
+
+
+## Só o automático reage à cadência sustentada. Uma pausa, a criação
+## de um material ou um único quadro lento não mudam a resolução.
+func sample(dt: float, target_fps: float = 60.0) -> bool:
+	if not adaptive or dt <= 0.0 or dt > 0.15:
+		return false
+	_seconds += dt
+	_frames += 1
+	if _seconds < 1.5:
+		return false
+	var rate := float(_frames) / _seconds
+	_frames = 0
+	_seconds = 0.0
+	if rate < target_fps * 0.75:
+		_streak = mini(0, _streak) - 1
+	elif rate > target_fps * 0.94:
+		_streak = maxi(0, _streak) + 1
+	else:
+		_streak = 0
+	var before := factor
+	if _streak <= -2:
+		factor = maxf(0.72, factor - 0.14)
+		_streak = 0
+	elif _streak >= 4:
+		factor = minf(1.0, factor + 0.07)
+		_streak = 0
+	return not is_equal_approx(before, factor)

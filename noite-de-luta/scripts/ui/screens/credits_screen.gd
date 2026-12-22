@@ -37,7 +37,7 @@ func refresh() -> void:
 
 	var game := UIKit.card()
 	game.add_child(UIKit.section("O jogo"))
-	game.add_child(UIKit.label("Noite de Luta é um jogo de gestão de MMA. Como empresário, você monta uma equipe e leva seus lutadores até o cinturão. Como presidente, você comanda a liga: monta os eventos, negocia a TV e responde aos sócios.", "Muted", true))
+	game.add_child(UIKit.label("CagePulse MMA é um jogo de gestão de MMA. Como empresário, você monta uma equipe e leva seus lutadores até o cinturão. Como presidente, você comanda a liga: monta os eventos, negocia a TV e responde aos sócios.", "Muted", true))
 	for line: Array in signature():
 		game.add_child(UIKit.kv(String(line[0]), String(line[1])))
 	c.add_child(UIKit.card_panel(game))
@@ -45,19 +45,22 @@ func refresh() -> void:
 	c.add_child(UIKit.section_header("Feito com"))
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("gear", "Godot Engine %s" % _engine_version(), "Motor do jogo. Licença MIT.", func(): UIManager.push("licenses", {"doc": "godot"})),
-		UIKit.menu_row("book", "Saira", "Fonte de Omnibus-Type. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "saira"})),
+		UIKit.menu_row("book", "Barlow", "Fonte dos textos, de Jeremy Tribby. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "barlow"})),
+		UIKit.menu_row("book", "Saira", "Fonte da marca, de Omnibus-Type. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "saira"})),
 		UIKit.menu_row("book", "Noto Sans", "Fontes do russo e do chinês, do Google. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "noto"})),
 		UIKit.menu_row("archive", "Componentes da Godot", "Avisos de direitos autorais e licenças de terceiros.", func(): UIManager.push("licenses")),
 	]))
 
 	var fic := UIKit.card()
-	fic.add_child(UIKit.section("Universo fictício"))
-	fic.add_child(UIKit.label("Todos os lutadores, equipes, ligas e eventos são inventados. Qualquer semelhança com pessoas ou organizações reais é coincidência.", "Muted", true))
+	fic.add_child(UIKit.section("Carreiras"))
+	fic.add_child(UIKit.label("O mundo real usa dados esportivos publicados. O mundo fictício adapta os elencos e campeonatos com outros nomes. As lutas da carreira são simulações.", "Muted", true))
+	fic.add_child(UIKit.section("Fotografias das capas"))
+	fic.add_child(UIKit.label("Alex Pereira e Ilia Topuria na pesagem · Sgt. 1st Class Brittany Primavera, U.S. Army. Alex Pereira na coletiva · U.S. Department of the Interior. Kayla Harrison · Daniel Torok, White House. Acervo Wikimedia Commons.", "Muted", true))
 	c.add_child(UIKit.card_panel(fic))
 
 	var priv := UIKit.card()
 	priv.add_child(UIKit.section("Privacidade"))
-	priv.add_child(UIKit.label("O jogo funciona sem internet, não tem anúncios e não coleta nenhum dado. A carreira fica guardada no seu aparelho.", "Muted", true))
+	priv.add_child(UIKit.label("A carreira fica no aparelho e funciona offline. Buscar fotos e históricos online envia a consulta aos sites esportivos.", "Muted", true))
 	c.add_child(UIKit.card_panel(priv))
 
 	var bye := UIKit.label("Obrigado por jogar.", "Muted")

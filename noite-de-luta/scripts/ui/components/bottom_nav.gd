@@ -6,6 +6,13 @@ extends PanelContainer
 signal tab_selected(tab: String)
 
 const TABS_BY_ROLE := {
+	"atleta": [
+		["hub", "Início", "home"],
+		["athlete_train", "Treino", "glove"],
+		["rankings", "Ranking", "belt"],
+		["athlete_offers", "Propostas", "mail"],
+		["athlete_history", "Trajetória", "list"],
+	],
 	"empresario": [
 		["hub", "Início", "home"],
 		["team", "Equipe", "users"],
@@ -53,8 +60,8 @@ func set_role(r: String) -> void:
 		var b := Button.new()
 		b.theme_type_variation = "NavButton"
 		b.text = I18n.t(t[1]).to_upper()
-		b.add_theme_font_override(&"font", BrandLogo.font(800, 66))
-		b.add_theme_font_size_override(&"font_size", 21)
+		b.add_theme_font_override(&"font", Fonts.condensed(500))
+		b.add_theme_font_size_override(&"font_size", 18)
 		b.icon = UIKit.icon(t[2])
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -148,5 +155,3 @@ func _draw() -> void:
 	if _slide < 1.0:
 		to = Rect2(_from.position.lerp(to.position, _slide), _from.size.lerp(to.size, _slide))
 	draw_rect(to, UIColors.L_RED)
-	for i in 2:
-		Ringside.slash(self, to.end.x - 6 - i * 9, to.position.y, 4, to.size.y, UIColors.INK)

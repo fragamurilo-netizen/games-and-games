@@ -55,6 +55,26 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, mat: Mater
 	_tri_idx(s, i0, i2, i3, n)
 
 
+func quad_cols(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, mat: Material, cols: PackedColorArray, uvs: PackedVector2Array) -> void:
+	## Como quad, mas com cor e UV por vértice (capim: pé escuro e parado, ponta clara que balança).
+	var s := _s(mat)
+	var i0 := _vert(s, a, n, cols[0], uvs[0])
+	var i1 := _vert(s, b, n, cols[1], uvs[1])
+	var i2 := _vert(s, c, n, cols[2], uvs[2])
+	var i3 := _vert(s, d, n, cols[3], uvs[3])
+	_tri_idx(s, i0, i1, i2, n)
+	_tri_idx(s, i0, i2, i3, n)
+
+
+func tri(a: Vector3, b: Vector3, c: Vector3, n: Vector3, mat: Material, col := Color.WHITE) -> void:
+	## Triângulo solto (abas de rampa, recortes); n é para onde a face olha.
+	var s := _s(mat)
+	var i0 := _vert(s, a, n, col)
+	var i1 := _vert(s, b, n, col)
+	var i2 := _vert(s, c, n, col)
+	_tri_idx(s, i0, i1, i2, n)
+
+
 func box(xf: Transform3D, size: Vector3, mat: Material, col := Color.WHITE, skip_bottom := false) -> void:
 	var h := size * 0.5
 	var basis := xf.basis
@@ -163,9 +183,10 @@ func cyl(xf: Transform3D, r0: float, r1: float, h: float, mat: Material, col := 
 				_tri_idx(s, c, first + i, first + i + 1, n)
 
 
-func sphere(xf: Transform3D, radii: Vector3, mat: Material, col := Color.WHITE, rings := 8, segs := 14, y_from := -1.0, y_to := 1.0) -> void:
-	## Elipsoide; y_from/y_to (-1..1) cortam calotas (cabelo, cúpulas).
+func sphere(xf: Transform3D, radii: Vector3, mat: Material, col := Color.WHITE, rings := 8, segs := 14, y_from := -1.0, y_to := 1.0, inward := false) -> void:
+	## Elipsoide; y_from/y_to (-1..1) cortam calotas (cabelo, cúpulas); inward vira a face para dentro.
 	var s := _s(mat)
+	var turn := -1.0 if inward else 1.0
 	var base := s["v"].size() as int
 	for j in rings + 1:
 		var t := lerpf(y_from, y_to, float(j) / rings)
@@ -176,7 +197,7 @@ func sphere(xf: Transform3D, radii: Vector3, mat: Material, col := Color.WHITE, 
 			var a := TAU * i / segs
 			var unit := Vector3(cos(a) * rr, y, sin(a) * rr)
 			var p := unit * radii
-			var n := Vector3(unit.x / maxf(radii.x, 1e-4), unit.y / maxf(radii.y, 1e-4), unit.z / maxf(radii.z, 1e-4)).normalized()
+			var n := Vector3(unit.x / maxf(radii.x, 1e-4), unit.y / maxf(radii.y, 1e-4), unit.z / maxf(radii.z, 1e-4)).normalized() * turn
 			_vert(s, xf * p, (xf.basis * n).normalized(), col)
 	for j in rings:
 		for i in segs:
@@ -193,6 +214,9 @@ func tube(points: PackedVector3Array, radii: PackedFloat32Array, mat: Material, 
 	var base := s["v"].size() as int
 	var n := points.size()
 	var prev_side := Vector3.RIGHT
+	# UV: voltas em torno do tubo (cerca de 1 m cada) e comprimento em ladrilhos de 1,5 m
+	var turns := maxf(1.0, roundf(TAU * radii[0]))
+	var along := 0.0
 	for k in n:
 		var t: Vector3
 		if k == 0:
@@ -208,11 +232,13 @@ func tube(points: PackedVector3Array, radii: PackedFloat32Array, mat: Material, 
 		side = side.normalized()
 		prev_side = side
 		var up := t.cross(side).normalized()
+		if k > 0:
+			along += points[k].distance_to(points[k - 1])
 		var c: Color = cols[k] if cols.size() == n else col
 		for i in segs + 1:
 			var a := TAU * i / segs
 			var d := side * cos(a) + up * sin(a)
-			_vert(s, points[k] + d * radii[k], d, c)
+			_vert(s, points[k] + d * radii[k], d, c, Vector2(turns * i / segs, along / 1.5))
 	for k in n - 1:
 		for i in segs:
 			var a := base + k * (segs + 1) + i
@@ -342,6 +368,34 @@ func loft(rings: Array, mat: Material, closed := true, cap_ends := false, col :=
 				_vert(s, r[i], fn, col)
 			for i in np:
 				_tri_idx(s, ci, rb + i, rb + (i + 1) % np, fn)
+
+
+func taper(xf: Transform3D, poly: PackedVector2Array, top: Vector2, h: float, mat: Material, col := Color.WHITE) -> void:
+	## Peça em pé que afina para cima (poste, mourão, pilar): perfil (x, z) em y=0 e o mesmo perfil
+	## multiplicado por top em y=h. Cada face é plana.
+	var s := _s(mat)
+	var n := poly.size()
+	var turn := 1.0 if _area(poly) > 0.0 else -1.0
+	for i in n:
+		var a := poly[i]
+		var b := poly[(i + 1) % n]
+		var e := b - a
+		var nm := (xf.basis * Vector3(e.y, 0.0, -e.x) * turn).normalized()
+		var at := a * top
+		var bt := b * top
+		var i0 := _vert(s, xf * Vector3(a.x, 0.0, a.y), nm, col)
+		var i1 := _vert(s, xf * Vector3(b.x, 0.0, b.y), nm, col)
+		var i2 := _vert(s, xf * Vector3(bt.x, h, bt.y), nm, col)
+		var i3 := _vert(s, xf * Vector3(at.x, h, at.y), nm, col)
+		_tri_idx(s, i0, i1, i2, nm)
+		_tri_idx(s, i0, i2, i3, nm)
+	var cap := Geometry2D.triangulate_polygon(poly)
+	var up := xf.basis.y.normalized()
+	var base := s["v"].size() as int
+	for p in poly:
+		_vert(s, xf * Vector3(p.x * top.x, h, p.y * top.y), up, col)
+	for t in range(0, cap.size(), 3):
+		_tri_idx(s, base + cap[t], base + cap[t + 1], base + cap[t + 2], up)
 
 
 static func _area(p: PackedVector2Array) -> float:

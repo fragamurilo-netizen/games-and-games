@@ -314,6 +314,59 @@ static func hothead(f: Fighter) -> bool:
 	return has(f, "falastrao") or has(f, "encrenqueiro")
 
 
+## A forma de falar se apoia nos traços e nas intensidades já salvas. Uma fase
+## difícil pode mudar a disposição de se expor sem trocar os traços do atleta.
+static func voice(f: Fighter) -> String:
+	if has(f, "humilde") or has(f, "leal") or has(f, "lider"):
+		return "grupo"
+	if hothead(f):
+		return "provoca"
+	if has(f, "mercenario"):
+		return "bolsa"
+	if has(f, "showman") or has(f, "festeiro"):
+		return "torcida"
+	if has(f, "estrategista") or has(f, "obcecado"):
+		return "tecnica"
+	var p := profile(f)
+	if f.morale < 35.0 or f.streak <= -2 or float(p.composure) < 0.29:
+		return "reserva"
+	if float(p.boldness) > 0.67:
+		return "desafio"
+	if float(p.ambition) > 0.62:
+		return "bolsa"
+	return "tecnica" if float(p.discipline) >= 0.54 else "reserva"
+
+
+## Conselho do assessor. As mesmas preferências afetam a moral ao publicar.
+static func mic_advice(f: Fighter) -> String:
+	match voice(f):
+		"grupo": return I18n.t("Gosta de dividir o mérito com a equipe.")
+		"provoca": return I18n.t("Cresce quando alguém responde à provocação.")
+		"bolsa": return I18n.t("Quer uma luta que mude sua posição na fila ou o valor da bolsa.")
+		"torcida": return I18n.t("Ganha confiança quando a torcida entra na conversa.")
+		"tecnica": return I18n.t("Prefere explicar o plano de luta e o que mudou no treino.")
+		"desafio": return I18n.t("Quer um desafio e gosta de chamar o próximo adversário.")
+	return I18n.t("Prefere falar pouco e deixar a pressão do lado de fora.")
+
+
+static func mic_fit(f: Fighter, stance: String) -> int:
+	var tone := voice(f)
+	match stance:
+		"equipe", "respeito", "aceitar":
+			return 1 if tone in ["grupo", "reserva"] else 0
+		"analise":
+			return 1 if tone in ["tecnica", "reserva"] else 0
+		"torcida":
+			return 1 if tone in ["torcida", "provoca"] else (-1 if tone == "reserva" else 0)
+		"provocar", "juizes":
+			return 1 if tone == "provoca" else (-1 if tone in ["grupo", "reserva"] else 0)
+		"cinturao", "chamar", "revanche":
+			return 1 if tone in ["bolsa", "desafio", "provoca"] else (-1 if tone == "reserva" else 0)
+		"prometer":
+			return 1 if tone in ["desafio", "torcida"] else (-1 if tone == "reserva" or has(f, "nervoso") else 0)
+	return 0
+
+
 # --- Gente muda --------------------------------------------------------------------------------
 
 ## Uma vez por ano a carreira mexe no jeito do lutador: o nervoso que virou campeão perde o medo,
@@ -389,5 +442,6 @@ static func evolve(w: GameWorld, f: Fighter) -> void:
 	if i < 0:
 		return
 	f.traits[i] = to
-	if w.is_user_fighter(f) or w.is_followed(f) or w.rank_of(f) <= 5:
-		w.add_news("perfil", "%s mudou: %s. Deixa de ser %s e passa a ser %s." % [f.display_name(), why, name_of(from).to_lower(), name_of(to).to_lower()], [f.id], w.is_user_fighter(f))
+	if w.is_user_fighter(f) or w.is_followed(f) or (w.rank_of(f) >= 0 and w.rank_of(f) <= 5):
+		w.add_news("perfil", I18n.t("%s mudou de postura. Segundo a equipe, %s.") % [f.display_name(), why], [f.id], w.is_user_fighter(f))
+		Social.post(w, f, "perfil", I18n.t("Quando me perguntam por que mudei, a resposta é simples. %s.") % (why.left(1).to_upper() + why.substr(1)))

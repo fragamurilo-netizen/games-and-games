@@ -18,6 +18,16 @@ var flats: Array = []          # Array[Rect2] (ruas e quarteirões, já com folg
 var _nx := 0
 var _nz := 0
 var _heights := PackedFloat32Array()
+var _surf := PackedByteArray()    # tipo de chão por ponto da grade (SURFACES)
+var _m_cache := PackedFloat32Array()
+var _h_cache := PackedFloat32Array()
+var _last_m := 0.0
+var _last_hl := 0.0
+
+## Tipos de chão (índice na grade). A física de cada um mora em data/config.json, "chao".
+const SURFACES := ["pavimento", "terra", "rocha", "areia", "areia_molhada", "lama"]
+static var current: Terrain       # o relevo da cidade carregada (para quem pisa e quem dirige)
+var region: CostaVerde            # mapa gerado fora da área feita à mão
 
 
 func setup(relevo: Dictionary, flat_rects: Array) -> void:
@@ -34,9 +44,93 @@ func setup(relevo: Dictionary, flat_rects: Array) -> void:
 	_nx = int(ceil(limits.size.x / STEP)) + 1
 	_nz = int(ceil(limits.size.y / STEP)) + 1
 	_heights.resize(_nx * _nz)
+	_m_cache.resize(_nx * _nz)
+	_h_cache.resize(_nx * _nz)
 	for iz in _nz:
 		for ix in _nx:
 			_heights[iz * _nx + ix] = _raw_height(limits.position.x + ix * STEP, limits.position.y + iz * STEP)
+			_m_cache[iz * _nx + ix] = _last_m
+			_h_cache[iz * _nx + ix] = _last_hl
+	_build_surfaces()
+	_m_cache = PackedFloat32Array()
+	_h_cache = PackedFloat32Array()
+	current = self
+
+
+## Classifica o chão de cada ponto da grade: cidade (pavimento), praia (areia seca, molhada perto
+## da água), morro (terra ou rocha) e baixadas de terra perto do mangue e dos rios (lama).
+func _build_surfaces() -> void:
+	_surf.resize(_nx * _nz)
+	for iz in _nz:
+		for ix in _nx:
+			var x := limits.position.x + ix * STEP
+			var z := limits.position.y + iz * STEP
+			var h := _heights[iz * _nx + ix]
+			var s := 0
+			var flat := _m_cache[iz * _nx + ix]
+			var hl := _h_cache[iz * _nx + ix]
+			if flat >= 0.98 and z <= sand_z:
+				s = 0
+			elif z > sand_z - 1.0 and hl < 2.0:
+				s = 4 if z > water_z - 14.0 else 3
+			else:
+				var rock := false
+				for m in hills:
+					if m["rock"] and Vector2(x, z).distance_to(m["c"]) < float(m["r"]) * 1.1 and h > float(m["h"]) * 0.35:
+						rock = true
+				if rock:
+					s = 2
+				elif h < 1.2 and _noise(x * 0.04 + 7.0, z * 0.04) > 0.62:
+					s = 5
+				else:
+					s = 1
+			_surf[iz * _nx + ix] = s
+
+
+## Tipo de chão no ponto (o mais perto na grade).
+func surface_at(x: float, z: float) -> String:
+	if _surf.is_empty():
+		return "pavimento"
+	var ix := clampi(int(round((x - limits.position.x) / STEP)), 0, _nx - 1)
+	var iz := clampi(int(round((z - limits.position.y) / STEP)), 0, _nz - 1)
+	return SURFACES[_surf[iz * _nx + ix]]
+
+
+## Física do chão num ponto: {"atrito", "andar", "rolamento", "afunda", "poeira"}.
+static func ground_at(p: Vector3, indoors := false) -> Dictionary:
+	var kind := "pavimento"
+	if indoors:
+		return conditions(kind, 0.0)
+	if current and current.limits.has_point(Vector2(p.x, p.z)):
+		kind = current.surface_at(p.x, p.z)
+		# em cima de laje, calçada ou piso de prédio, é pavimento mesmo sobre o morro
+		if p.y > current.height(p.x, p.z) + 0.12:
+			kind = "pavimento"
+	elif current and is_instance_valid(current.region):
+		kind = current.region.surface_at(p)
+	return conditions(kind, Weather.current.wet if Weather.current else 0.0)
+
+
+## A umidade fica no piso depois que a chuva para. Areia compacta, terra
+## vira barro e o asfalto fica liso. Não altera o dicionário compartilhado.
+static func conditions(kind: String, moisture: float) -> Dictionary:
+	var all: Dictionary = DB.cfg("chao", {})
+	var dry: Dictionary = all.get(kind, all.get("pavimento", {}))
+	if dry.is_empty():
+		return {"tipo": "pavimento", "atrito": 1.0, "andar": 1.0, "rolamento": 0.0, "afunda": 0.0}
+	var d := dry.duplicate()
+	var wet := clampf(moisture, 0.0, 1.0)
+	if wet > 0.0:
+		var saturated: Dictionary = all.get(dry.get("saturado", ""), dry)
+		var mu := float(dry.get("atrito_molhado", saturated.atrito))
+		d["atrito"] = lerpf(dry.atrito, mu, wet)
+		if dry.has("saturado"):
+			for key: String in ["rolamento", "afunda", "andar"]:
+				d[key] = lerpf(dry[key], saturated[key], wet)
+			if wet > 0.72:
+				kind = dry.saturado
+	d["tipo"] = kind
+	return d
 
 
 func _flat_mask(x: float, z: float) -> float:
@@ -78,6 +172,8 @@ func _raw_height(x: float, z: float) -> float:
 	var base := _beach(z)
 	var hl := _hills(x, z)
 	var m := _flat_mask(x, z)
+	_last_m = m
+	_last_hl = hl
 	var h := base + hl * (1.0 - m)
 	if m >= 1.0:
 		return FLAT_Y if z <= sand_z else base
@@ -133,7 +229,7 @@ func _normal(ix: int, iz: int) -> Vector3:
 	return Vector3(hl - hr, 2.0 * STEP, hd - hu).normalized()
 
 
-func build_mesh(skip: Array) -> ArrayMesh:
+func build_mesh(skip: Array, textures: Dictionary = {}) -> ArrayMesh:
 	## skip: retângulos (Rect2) totalmente cobertos pelo chão urbano — sem triângulos ali.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -193,9 +289,26 @@ func build_mesh(skip: Array) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/terrain.gdshader")
+	bind_sand(mat, textures)
 	mat.set_shader_parameter("sea_level", sea_level)
 	mesh.surface_set_material(0, mat)
 	return mesh
+
+
+static func sand_maps() -> Dictionary:
+	const BEACH := {"loose": "sand_03", "shore": "damp_beach_sand_02"}
+	const CHANNELS := {"": "diff", "_n": "nor_gl", "_arm": "arm", "_h": "disp"}
+	var maps := {}
+	for layer: String in BEACH:
+		for suffix: String in CHANNELS:
+			maps["sand_" + layer + suffix] = "res://assets/textures/litoral/%s_%s_2k.jpg" % [BEACH[layer], CHANNELS[suffix]]
+	return maps
+
+
+static func bind_sand(mat: ShaderMaterial, loaded: Dictionary = {}) -> void:
+	var maps := sand_maps()
+	for key: String in maps:
+		mat.set_shader_parameter(key, loaded[key] if loaded.has(key) else load(maps[key]))
 
 
 func build_collision() -> CollisionShape3D:

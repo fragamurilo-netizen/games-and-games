@@ -1,0 +1,781 @@
+atleta	divisao	liga	altura	fonte_altura	envergadura	fonte_envergadura	peso_ficha	fonte_peso_ficha	id_ufcstats	ficha_tapology	ficha
+Ciryl Gane	M120	UFC	76 in	UFC	81 in	UFC	245 lb	UFCStats	787bb1f087ccff8a		ciryl-gane
+Tom Aspinall	M120	UFC	77 in	UFC	78 in	UFC	256 lb	UFCStats	399afbabc02376b5		tom-aspinall
+Alex Pereira	M120	UFC	76 in	UFC	79 in	UFC	242.5 lb	Tapology		117305-alex-pereira	alex-pereira
+Alexander Volkov	M120	UFC	79 in	UFC	80 in	UFC	250 lb	UFCStats	279566840aa55bf2		alexander-volkov
+Sergei Pavlovich	M120	UFC	75 in	UFC	84 in	UFC	257 lb	UFCStats	f14cf73e51b29254		sergei-pavlovich
+Josh Hokit	M120	UFC	73 in	UFC	73.5 in	UFC	238 lb	UFCStats	955da1675ad58a50		josh-hokit
+Curtis Blaydes	M120	UFC	76 in	UFC	80 in	UFC	265 lb	UFCStats	fa6796c55d6c5440		curtis-blaydes
+Waldo Cortes-Acosta	M120	UFC	76 in	UFC	78 in	UFC	260 lb	UFCStats	fc08099550072fe4		waldo-cortes-acosta
+Rizvan Kuniev	M120	UFC	76 in	UFC	76 in	UFC	240 lb	UFCStats	739fd4fbb5d862f4		rizvan-kuniev
+Vitor Petrino	M120	UFC	74 in	UFC	77.5 in	UFC	265 lb	UFCStats	71171fc96445bf65		vitor-petrino
+Serghei Spivac	M120	UFC	75 in	UFC	78 in	UFC	260 lb	UFCStats	e2f6b2769aaedd6c		serghei-spivac
+Ante Delija	M120	UFC	75.5 in	UFC	78 in	UFC	239 lb	UFCStats	7d8435c56043b0ae		ante-delija
+Valter Walker	M120	UFC	78 in	UFC	78.5 in	UFC	265 lb	UFCStats	f5779a2303ed76ec		valter-walker
+Tyrell Fortune	M120	UFC	75 in	UFC	75.5 in	UFC	258.0 lb	Tapology		141665-tyrell-fortune	tyrell-fortune
+Derrick Lewis	M120	UFC	75 in	UFC	79 in	UFC	260 lb	UFCStats	d3df1add9d9a7efb		derrick-lewis
+Mario Pinto	M120	UFC	77 in	UFC	79 in	UFC	265 lb	UFCStats	39d309957c5c210d		mario-pinto
+Jailton Almeida	M120	UFC	75 in	UFC	79 in	UFC	249.2 lb	Tapology		151690-jailton-junior-malhadinho	jailton-almeida
+Shamil Gaziev	M120	UFC	76 in	UFC	78.5 in	UFC	265 lb	UFCStats	6747ccd6d1acd266		shamil-gaziev
+Marcin Tybura	M120	UFC	75 in	UFC	78 in	UFC	246 lb	UFCStats	c9cf753cfdf77fc2		marcin-tybura
+Jairzinho Rozenstruik	M120	UFC	74 in	UFC	78 in	UFC	242 lb	UFCStats	2cd428e9606856fd		jairzinho-rozenstruik
+Tai Tuivasa	M120	UFC	74 in	UFC	75 in	UFC	264 lb	UFCStats	c62fbc117d57b943		tai-tuivasa
+Marcos Rogério de Lima	M120	UFC	73 in	UFC	75 in	UFC	253 lb	UFCStats	ab943cd2c3c17825		marcos-rogerio-de-lima
+Martin Buday	M120	UFC	76 in	UFC	77 in	UFC	265 lb	UFCStats	8eb046f83e82bf26		martin-buday
+Mick Parkin	M120	UFC	76 in	UFC	79 in	UFC	265 lb	UFCStats	0d5cc0170c1a7e71		mick-parkin
+Brando Peričić	M120	UFC	77 in	UFC	79.5 in	UFC	245 lb	UFCStats	d0fd0d9ee560dae7		brando-pericic
+Anthony Wint	M120	UFC	71 in	UFC	78 in	UFC	238 lb	UFCStats	b34976c022b24568		anthony-wint
+Kennedy Nzechukwu	M120	UFC	77 in	UFC	83 in	UFC	236 lb	UFCStats	8667caa0451d245b		kennedy-nzechukwu
+Tanner Boser	M120	UFC	74 in	UFC	75.5 in	UFC	247.5 lb	Tapology		35149-tanner-boser	tanner-boser
+Tallison Teixeira	M120	UFC	79 in	UFC	83 in	UFC	258 lb	UFCStats	17923f676f100e16		tallison-teixeira
+Joel Faglier	M120	UFC	74 in	UFC	73.5 in	UFC	261.0 lb	Tapology		215576-joel-faglier	joel-faglier
+Jovan Leka	M120	UFC	76 in	UFC	75 in	UFC	265 lb	UFCStats	182a73d5b4e57871		jovan-leka
+Gökhan Saricam	M120	UFC	75 in	UFC	75.5 in	UFC	265 lb	UFCStats	1a97a3ef4c758fae		gokhan-saricam
+Steven Asplund	M120	UFC	77 in	UFC	78 in	UFC	261 lb	UFCStats	e56cee1ad697db04		steven-asplund
+Thomas Petersen	M120	UFC	73 in	UFC	74 in	UFC	264 lb	UFCStats	764d39074a352e33		thomas-petersen
+José Montanha	M120	UFC	76 in	UFC	76 in	UFC	265 lb	UFCStats	4e30f2761b6bd3b5		jose-montanha
+Jhonata Diniz	M120	UFC	76 in	UFC	79.5 in	UFC	254 lb	UFCStats	25f9a5f3e8a52618		jhonata-diniz
+Robelis Despaigne	M120	UFC	79 in	UFC	84 in	UFC	265 lb	UFCStats	140567899d98978a		robelis-despaigne
+Allen Frye Jr.	M120	UFC	77 in	UFC	80.5 in	UFC	265 lb	UFCStats	73a78713bd899f4c		allen-frye-jr
+RJ Harris	M120	UFC	75 in	UFC	78 in	UFC	258 lb	UFCStats	e03187ec8b5b6abc		rj-harris
+Denzel Freeman	M120	UFC	73 in	UFC	77 in	UFC	265 lb	UFCStats	b5c19c34f12c917e		denzel-freeman
+Gable Steveson	M120	UFC	71 in	UFC	74 in	UFC	249 lb	UFCStats	f7e856a73c96048e		gable-steveson
+Guilherme Pat	M120	UFC	78 in	UFC	81 in	UFC	265 lb	UFCStats	ba15006c804a8de0		guilherme-pat
+Sean Sharaf	M120	UFC	74 in	UFC	76 in	UFC	252 lb	UFCStats	0f3a990526c5e706		sean-sharaf
+Alexander Poppeck	M120	UFC	75 in	UFC	74 in	UFC	215.0 lb	Tapology		78808-alexander-poppeck	alexander-poppeck
+Lucas Armand	M120	UFC	74.5 in	UFC	78.5 in	UFC	264 lb	UFCStats	20e04625a5395a06		lucas-armand
+Gabriel Lorenço	M120	UFC	74 in	UFC	76 in	UFC	234.0 lb	Tapology		311998-gabriel-lourenco	gabriel-lorenco
+Louie Sutherland	M120	UFC	75 in	UFC	76 in	UFC	264 lb	UFCStats	cdb7b38b1b357f26		louie-sutherland
+Javad Mahjoub	M120	UFC	185 cm	Tapology	193 cm	Tapology	252.5 lb	Tapology		271555-javad-mahjoub	javad-mahjoub
+Max Gimenis	M120	UFC	73 in	UFC	192 cm	Tapology	265 lb	UFCStats	6a311920edd73c85	209877-max-gimenes	max-gimenis
+Terrance Chatman	M120	UFC	74 in	UFC	194 cm	Tapology	265 lb	UFCStats	23a81656507b56a3	390195-terrance-chatman	terrance-chatman
+Alvin Hines	M120	UFC	73 in	UFC	73.5 in	UFC	265 lb	UFCStats	ab2a4b5e04dc5fe9		alvin-hines
+Marcus Buchecha	M120	UFC	74 in	UFC	77.5 in	UFC	255 lb	UFCStats	095854a135e6db55		marcus-buchecha
+Elisha Ellison	M120	UFC	72 in	UFC	78 in	UFC	238 lb	UFCStats	87e4a3a5080ee7ce		elisha-ellison
+Sergei Bilostenniy	M120	PFL	73 in	PFL	75 in	PFL	265 lb	PFL			sergei-bilostenniy
+Vadim Nemkov	M120	PFL	72 in	PFL	76 in	PFL	265 lb	PFL			vadim-nemkov
+Oleg Popov	M120	PFL	74 in	PFL	75.5 in	PFL	265 lb	PFL			oleg-popov
+Denis Goltsov	M120	PFL	77 in	PFL	78 in	PFL	265 lb	PFL			denis-goltsov
+Alexandr Romanov	M120	PFL	74 in	PFL	75.5 in	PFL	265 lb	PFL			alexandr-romanov
+Maxwell Djantou Nana	M120	PFL	77 in	PFL	78.5 in	PFL	265 lb	PFL			maxwell-djantounana
+Jose Augusto	M120	PFL	75 in	PFL	73 in	PFL	266 lb	PFL			jose-augusto
+Pouya Rahmani	M120	PFL	74 in	PFL	79 in	PFL	265 lb	PFL			pouya-rahmani
+Eduardo Neves	M120	PFL	74 in	PFL	78.5 in	PFL	265 lb	PFL			eduardo-neves
+Carlos Ulberg	M93	UFC	76 in	UFC	77 in	UFC	205 lb	UFCStats	9014c02eff8b3d62		carlos-ulberg
+Magomed Ankalaev	M93	UFC	75 in	UFC	75 in	UFC	205 lb	UFCStats	d802174b0c0c1f4e		magomed-ankalaev
+Jiří Procházka	M93	UFC	75 in	UFC	80 in	UFC	205 lb	UFCStats	009341ed974bad72		jiri-prochazka
+Khalil Rountree Jr.	M93	UFC	73 in	UFC	76.5 in	UFC	205 lb	UFCStats	749f572d1d3161fb		khalil-rountree-jr
+Navajo Stirling	M93	UFC	76 in	UFC	79 in	UFC	205 lb	UFCStats	b4b496ec2197ee3e		navajo-stirling
+Aleksandar Rakić	M93	UFC	76 in	UFC	78 in	UFC	205 lb	UFCStats	333b9e5c723ac873		aleksandar-rakic
+Paulo Costa	M93	UFC	73 in	UFC	72 in	UFC	93 kg	UFC			paulo-costa
+Jamahal Hill	M93	UFC	76 in	UFC	79 in	UFC	205 lb	UFCStats	5444c5a201d3ee5a		jamahal-hill
+Azamat Murzakanov	M93	UFC	70 in	UFC	71.5 in	UFC	205 lb	UFCStats	e90a2f22417af68e		azamat-murzakanov
+Jan Błachowicz	M93	UFC	74 in	UFC	78 in	UFC	205 lb	UFCStats	99df7d0a2a08a8a8		jan-blachowicz
+Dominick Reyes	M93	UFC	76 in	UFC	77 in	UFC	205 lb	UFCStats	2e19380f34871c6a		dominick-reyes
+Bogdan Guskov	M93	UFC	75 in	UFC	76 in	UFC	205 lb	UFCStats	ef5dcb10d2bd4b0f		bogdan-guskov
+Johnny Walker	M93	UFC	78 in	UFC	82 in	UFC	205 lb	UFCStats	c21f26bbde777573		johnny-walker
+Alonzo Menifield	M93	UFC	72 in	UFC	76 in	UFC	205 lb	UFCStats	a495f599e787614f		alonzo-menifield
+Nikita Krylov	M93	UFC	75 in	UFC	77.5 in	UFC	205 lb	UFCStats	1091d4d957141094		nikita-krylov
+Volkan Oezdemir	M93	UFC	74 in	UFC	75 in	UFC	205 lb	UFCStats	0845c81e37d3bcb3		volkan-oezdemir
+Oumar Sy	M93	UFC	76 in	UFC	83 in	UFC	205 lb	UFCStats	46e2011d92463b7e		oumar-sy
+Mingyang Zhang	M93	UFC	74 in	UFC	75.5 in	UFC	205 lb	UFCStats	8a65fd9ba31fd3f7		zhang-mingyang
+Modestas Bukauskas	M93	UFC	75 in	UFC	76 in	UFC	205 lb	UFCStats	476fe566d2df676e		modestas-bukauskas
+Ryan Spann	M93	UFC	77 in	UFC	79 in	UFC	205 lb	UFCStats	a67f5afa8d6a1b80		ryan-spann
+Dustin Jacoby	M93	UFC	75 in	UFC	76 in	UFC	205 lb	UFCStats	e4277e87a789d687		dustin-jacoby
+Ion Cuțelaba	M93	UFC	73 in	UFC	75 in	UFC	205 lb	UFCStats	cd13728ae1151f46		ion-cutelaba
+Abdul-Rakhman Yakhyaev	M93	UFC	74 in	UFC	78 in	UFC	205 lb	UFCStats	95aff2fd8d09a5f0		abdulrakhman-yakhyaev
+Damian Pinas	M93	UFC	73 in	UFC	79.5 in	UFC	93 kg	UFC			damian-pinas
+Jimmy Crute	M93	UFC	74 in	UFC	74 in	UFC	205 lb	UFCStats	70e1f8a821b72c8b		jimmy-crute
+Magomed Tuchalov	M93	UFC	77 in	UFC	78 in	UFC	205 lb	UFCStats	bc5a51159ec2fdf2		magomed-tuchalov
+Iwo Baraniewski	M93	UFC	72.5 in	UFC	73.5 in	UFC	205 lb	UFCStats	1c23ec2f1b71be40		iwo-baraniewski
+Lucas Fernando	M93	UFC	75 in	UFC	80 in	UFC	93 kg	UFC			lucas-fernando
+Diyar Nurgozhay	M93	UFC	74 in	UFC	74 in	UFC	205 lb	UFCStats	709fadb644ee3f51		diyar-nurgozhay
+Uran Satybaldiev	M93	UFC	76 in	UFC	79 in	UFC	205 lb	UFCStats	02f484417a6fa69d		uran-satybaldiev
+Billy Elekana	M93	UFC	75 in	UFC	77 in	UFC	205 lb	UFCStats	07a74004d964c7f4		billy-elekana
+Muhammad Saidov	M93	UFC	74 in	UFC	185 cm	Tapology	205 lb	UFCStats	b01a5e0dcd9f231d	182873-magomed-saidov	muhammad-said
+Luis Hernandez	M93	UFC	69 in	UFC	73.5 in	UFC	93 kg	UFC			luis-hernandez
+Liu Ce	M93	UFC	76 in	UFC	197 cm	Tapology	205 lb	UFCStats	a9936818d709e2d7	202892-ce-liu	liu-ce
+Rodolfo Bellato	M93	UFC	75 in	UFC	77.5 in	UFC	205 lb	UFCStats	69898645d600abdb		rodolfo-bellato
+İbo Aslan	M93	UFC	75 in	UFC	77.5 in	UFC	205 lb	UFCStats	6e8f1bcdda94ff45		ibo-aslan
+Junior Tafa	M93	UFC	75 in	UFC	75 in	UFC	205 lb	UFCStats	c15fa95b9a12fde4		junior-tafa
+Julius Walker	M93	UFC	76 in	UFC	78 in	UFC	205 lb	UFCStats	6add18754930182b		julius-walker
+Christian Edwards	M93	UFC	77 in	UFC	78 in	UFC	205 lb	UFCStats	f5d82eccdea4e2dd		christian-edwards
+Felipe Franco	M93	UFC	73.5 in	UFC	77 in	UFC	205 lb	UFCStats	e564146b9cf6dbef		felipe-franco
+Brendson Ribeiro	M93	UFC	75 in	UFC	81 in	UFC	205 lb	UFCStats	49edd0d90f60fb7d		brendson-ribeiro
+Sedriques Dumas	M93	UFC	74 in	UFC	79 in	UFC	93 kg	UFC			sedriques-dumas
+Ivan Gnizditskiy	M93	UFC	73 in	UFC	189 cm	Tapology	205 lb	UFCStats	057a241e4ba90c4d	192710-ivan-gnizditskiy	ivan-gnizditskiy
+Luke Fernandez	M93	UFC	73.5 in	UFC	76.5 in	UFC	205 lb	UFCStats	d62e280d0f7b6d6f		luke-fernandez
+Chris Ewert	M93	UFC	72 in	UFC	75 in	UFC	93 kg	UFC			christopher-ewert
+Alik Lorenz	M93	UFC	74 in	UFC	77.5 in	UFC	205 lb	UFCStats	92b5f4ee9ff40321		alik-lorenz
+Quentin Pasley	M93	UFC	76 in	UFC	78 in	UFC	205 lb	UFCStats	15b1f83a90302adf		quentin-pasley
+Rafael Tobias	M93	UFC	74 in	UFC	74.5 in	UFC	205 lb	UFCStats	d6a8edb7410223a0		rafael-tobias
+Kevin Christian	M93	UFC	79 in	UFC	80 in	UFC	205 lb	UFCStats	7e9b36a9847db116		kevin-christian
+Levi Rodrigues Jr.	M93	UFC	72 in	UFC	76.5 in	UFC	205 lb	UFCStats	9ac4e43ed56429ed		levi-rodrigues-jr
+Corey Anderson	M93	PFL	75 in	PFL	78 in	PFL	205 lb	PFL			corey-anderson
+Luke Trainer	M93	PFL	78 in	PFL	77.5 in	PFL	205 lb	PFL			luke-trainer
+Simeon Powell	M93	PFL	77 in	PFL	85 in	PFL	205 lb	PFL			simeon-powell
+Dovlet Yagshimuradov	M93	PFL	71 in	PFL	72 in	PFL	205 lb	PFL			dovlet-yagshimuradov
+Rasul Magomedov	M93	PFL	70 in	PFL	73 in	PFL	205 lb	PFL			rasul-magomedov
+Sullivan Cauley	M93	PFL	75 in	PFL	76 in	PFL	205 lb	PFL			sullivan-cauley
+Emiliano Sordi	M93	PFL	74 in	PFL	77 in	PFL	205 lb	PFL			emiliano-sordi
+Rafael Xavier	M93	PFL	76 in	PFL	78 in	PFL	205 lb	PFL			rafael-xavier
+Khabib Nabiev	M93	PFL	73 in	PFL			205 lb	PFL			khabib-nabiev
+Moustapha Diakhaté	M93	PFL	76 in	PFL	76 in	PFL	205 lb	PFL			moustapha-diakhat
+Sean Strickland	M84	UFC	73 in	UFC	76 in	UFC	185 lb	UFCStats	0d8011111be000b2		sean-strickland
+Khamzat Chimaev	M84	UFC	74 in	UFC	75 in	UFC	185 lb	UFCStats	767755fd74662dbf		khamzat-chimaev
+Dricus du Plessis	M84	UFC	73 in	UFC	76 in	UFC	185 lb	UFCStats	0d7b51c9d2649a6e		dricus-du-plessis
+Nassourdine Imavov	M84	UFC	75 in	UFC	75 in	UFC	185 lb	UFCStats	881bf86d4cba8578		nassourdine-imavov
+Brendan Allen	M84	UFC	74 in	UFC	75 in	UFC	185 lb	UFCStats	2f181c0467965b98		brendan-allen
+Caio Borralho	M84	UFC	73.5 in	UFC	75 in	UFC	185 lb	UFCStats	4126a78111c0855a		caio-borralho
+Joe Pyfer	M84	UFC	74 in	UFC	75 in	UFC	185 lb	UFCStats	c1085e1701b13eca		joe-pyfer
+Gregory Rodrigues	M84	UFC	75 in	UFC	75 in	UFC	185 lb	UFCStats	d1c65d2cf2925ddd		gregory-rodrigues
+Anthony Hernandez	M84	UFC	72 in	UFC	75 in	UFC	185 lb	UFCStats	093e1f5bb73850be		anthony-hernandez
+Robert Whittaker	M84	UFC	72 in	UFC	73.5 in	UFC	185 lb	UFCStats	e1147d3d2dabe1ce		robert-whittaker
+Israel Adesanya	M84	UFC	76 in	UFC	80 in	UFC	185 lb	UFCStats	1338e2c7480bdf9e		israel-adesanya
+Christian Leroy Duncan	M84	UFC	74 in	UFC	79 in	UFC	185 lb	UFCStats	a93f94c923c3a9cb		christian-leroy-duncan
+Jared Cannonier	M84	UFC	71 in	UFC	77.5 in	UFC	185 lb	UFCStats	13a0275fa13c4d26		jared-cannonier
+Abusupiyan Magomedov	M84	UFC	74 in	UFC	78 in	UFC	185 lb	UFCStats	36b8f265bcd1b7a4		abus-magomedov
+Ikram Aliskerov	M84	UFC	72 in	UFC	76 in	UFC	185 lb	UFCStats	b07aed698fba8624		ikram-aliskerov
+Bo Nickal	M84	UFC	73 in	UFC	76 in	UFC	185 lb	UFCStats	35673bf5204524ee		bo-nickal
+Sharabutdin Magomedov	M84	UFC	74 in	UFC	73 in	UFC	185 lb	UFCStats	06734ca9d88dec3a		shara-magomedov
+Reinier de Ridder	M84	UFC	76 in	UFC	78 in	UFC	185 lb	UFCStats	d549cefc7c54ab78		reinier-de-ridder
+Roman Dolidze	M84	UFC	74 in	UFC	76 in	UFC	185 lb	UFCStats	327d5f279895110d		roman-dolidze
+Marvin Vettori	M84	UFC	72 in	UFC	74 in	UFC	185 lb	UFCStats	7acbb0972e75281a		marvin-vettori
+Roman Kopylov	M84	UFC	72 in	UFC	75 in	UFC	185 lb	UFCStats	9d83f6da776ff7d6		roman-kopylov
+Michel Pereira	M84	UFC	73 in	UFC	73 in	UFC	185 lb	UFCStats	595db60957de51d3		michel-pereira
+Kelvin Gastelum	M84	UFC	69 in	UFC	71.5 in	UFC	185 lb	UFCStats	8c0580d4fff106c1		kelvin-gastelum
+Jun Yong Park	M84	UFC	70 in	UFC	73 in	UFC	185 lb	UFCStats	285ae0b4a68221f4		jun-yong-park
+Ateba Gautier	M84	UFC	76 in	UFC	81 in	UFC	185 lb	UFCStats	2f815ed5f8278ba6		ateba-gautier
+Edmen Shahbazyan	M84	UFC	74.5 in	UFC	74 in	UFC	185 lb	UFCStats	4144798612ef96e5		edmen-shahbazyan
+Andre Petroski	M84	UFC	72 in	UFC	73 in	UFC	185 lb	UFCStats	5f61780fe5e9b6d0		andre-petroski
+Baisangur Susurkaev	M84	UFC	74 in	UFC	79 in	UFC	185 lb	UFCStats	d1feea7a4bdcd503		baisangur-susurkaev
+Ryan Gandra	M84	UFC	73 in	UFC	74.5 in	UFC	185 lb	UFCStats	e463ce0a2ca474f4		ryan-gandra
+Brad Tavares	M84	UFC	73 in	UFC	74 in	UFC	185 lb	UFCStats	0c6d9ea8306c029e		brad-tavares
+Nursulton Ruziboev	M84	UFC	77 in	UFC	76 in	UFC	185 lb	UFCStats	49d2a08964c5eb11		nursulton-ruziboev
+Michał Oleksiejczuk	M84	UFC	72 in	UFC	74 in	UFC	185 lb	UFCStats	0d65c432720accb9		michal-oleksiejczuk
+Rodolfo Vieira	M84	UFC	72 in	UFC	73 in	UFC	185 lb	UFCStats	260e9e0d4954aea6		rodolfo-vieira
+Ismail Naurdiev	M84	UFC	72 in	UFC	74 in	UFC	185 lb	UFCStats	6a96ad1bc34fb113		ismail-naurdiev
+Abubakar Vagaev	M84	UFC	72 in	UFC	185 cm	Tapology	84 kg	UFC		72240-abubakar-babaev	abubakar-vagaev
+Jacob Malkoun	M84	UFC	69 in	UFC	73 in	UFC	185 lb	UFCStats	d4270315cbcf2569		jacob-malkoun
+Mansur Abdul-Malik	M84	UFC	74 in	UFC	79.5 in	UFC	185 lb	UFCStats	841695e02c99a521		mansur-abdul-malik
+Donte Johnson	M84	UFC	68 in	UFC	74 in	UFC	185 lb	UFCStats	ad5cb64af10fc946		donte-johnson
+Cam Rowston	M84	UFC	75 in	UFC	78 in	UFC	185 lb	UFCStats	8ebc3a8da015d70c		cameron-rowston
+Matthieu Duclos	M84	UFC	75.5 in	UFC	76.5 in	UFC	185 lb	UFCStats	ec322adbabbfa6e7		matthieu-letho-duclos
+Brunno Ferreira	M84	UFC	70 in	UFC	72 in	UFC	185 lb	UFCStats	1e719d4b676dc19a		brunno-ferreira
+Yousri Belgaroui	M84	UFC	78 in	UFC	79 in	UFC	185 lb	UFCStats	7674b836ce0698a0		yousri-belgaroui
+Zachary Reese	M84	UFC	76 in	UFC	77 in	UFC	185 lb	UFCStats	23dec7c47cb418f8		zachary-reese
+César Almeida	M84	UFC	73 in	UFC	74 in	UFC	185 lb	UFCStats	64d47ef881a437a4		cesar-almeida
+Anvarbek Daniyalbekov	M84	UFC	71 in	UFC	185 cm	Tapology	185 lb	UFCStats	859e0dafd04fe1ca	175644-anvarbek-daniyalbekov	anvarbek-daniyalbekov
+Nick Galanti	M84	UFC	73 in	UFC	75 in	UFC	185 lb	UFCStats	8988705468d04ef7		nick-galanti
+Cezary Oleksiejczuk	M84	UFC	75 in	UFC	75.5 in	UFC	185 lb	UFCStats	084532da3d25f3b8		cezary-oleksiejczuk
+Marc-André Barriault	M84	UFC	73 in	UFC	74 in	UFC	185 lb	UFCStats	8e9eb3fc86db0f7d		marc-andre-barriault
+Joe Kropschot	M84	UFC	75 in	UFC	79 in	UFC	185 lb	UFCStats	8a81a0707350c4a8		joseph-kropschot
+Tresean Gore	M84	UFC	72 in	UFC	75 in	UFC	185 lb	UFCStats	147e70aa6cc48cfc		tresean-gore
+Cody Brundage	M84	UFC	72 in	UFC	72 in	UFC	185 lb	UFCStats	f14f644d41ade29f		cody-brundage
+Azamat Bekoev	M84	UFC	72 in	UFC	72 in	UFC	185 lb	UFCStats	3bc3f60b21cddc6a		azamat-bekoev
+Jackson McVey	M84	UFC	76 in	UFC	77 in	UFC	185 lb	UFCStats	3eeec2f53cebdf12		jackson-mcvey
+Mickey Gall	M84	UFC	74 in	UFC	74 in	UFC	84 kg	UFC			mickey-gall
+Kyle Daukaus	M84	UFC	75 in	UFC	76 in	UFC	185 lb	UFCStats	d6c0cdd7e467c440		kyle-daukaus
+Torrez Finney	M84	UFC	68 in	UFC	75.5 in	UFC	185 lb	UFCStats	fbb60f24af5d5a02		torrez-finney
+Mantas Kondratavičius	M84	UFC	74 in	UFC	75.5 in	UFC	185 lb	UFCStats	3cc506f115cbb9d5		mantas-kondratavicius
+Luis Felipe Dias	M84	UFC	70 in	UFC	74 in	UFC	185 lb	UFCStats	33a86e839ad202d8		luis-felipe-dias
+Marco Tulio	M84	UFC	72 in	UFC	74.5 in	UFC	185 lb	UFCStats	9384e71bca6c409d		marco-tulio
+Dustin Stoltzfus	M84	UFC	72 in	UFC	75 in	UFC	185 lb	UFCStats	71505842fb6455c3		dustin-stoltzfus
+Duško Todorović	M84	UFC	73 in	UFC	74 in	UFC	185 lb	UFCStats	866fd7b1a6c90e7f		dusko-todorovic
+Eric McConico	M84	UFC	72 in	UFC	77 in	UFC	185 lb	UFCStats	9508cc6184cb2450		eric-mcconico
+Robert Valentin	M84	UFC	74 in	UFC	77 in	UFC	185 lb	UFCStats	0cd0456d6029cec2		robert-valentin-frey
+Gilbert Urbina	M84	UFC	75 in	UFCStats	75 in	UFC	84 kg	UFC	b12fb759e02378de		gilbert-urbina
+Yilizhati Maimaitijiang	M84	UFC	193 cm	Tapology	197 cm	Tapology	185 lb	UFCStats	df1e855932897f45	379139-yilizhati	yilizhati-maimaitijiang
+Wes Schultz	M84	UFC	74 in	UFC	77 in	UFC	185 lb	UFCStats	b4443fae47e7eb9d		wes-schultz
+Ryan Loder	M84	UFC	74 in	UFC	76 in	UFC	185 lb	UFCStats	d5bab53a1a603aac		ryan-loder
+Djorden Santos	M84	UFC	72 in	UFC	75.5 in	UFC	185 lb	UFCStats	312f7d7b2b2f7de4		djorden-santos
+Robert Bryczek	M84	UFC	72 in	UFC	75 in	UFC	185 lb	UFCStats	f96856f9d69fd7e4		robert-bryczek
+Vlasto Čepo	M84	UFC	73 in	UFC	185 cm	Tapology	185 lb	UFCStats	025c1ee70b2cedf4	222562-vlasto-cepo	vlasto-cepo
+Ozzy Diaz	M84	UFC	76 in	UFC	79 in	UFC	185 lb	UFCStats	6967153c7edb4d87		ozzy-diaz
+YiSak Lee	M84	UFC	74 in	UFC	188 cm	Tapology	185 lb	UFCStats	e6666480a830f764	191436-yi-sak-lee	yi-sak-lee
+Modestino Rodrigues	M84	UFC	75 in	UFC	77.5 in	UFC	185 lb	UFCStats	48e43b65f7838878		modestino-rodrigues
+Tre'ston Vines	M84	UFC	73 in	UFC	79.5 in	UFC	185 lb	UFCStats	563a1d42bb0e3cef		treston-vines
+Ben Johnston	M84	UFC	76 in	UFC	192 cm	Tapology	185 lb	UFCStats	3261aa79bf6caa64	345042-ben-johnston	benjamin-johnston
+Andrey Pulyaev	M84	UFC	76 in	UFC	78.5 in	UFC	185 lb	UFCStats	22e07d3da1aa3475		andrey-pulyaev
+Julien Leblanc	M84	UFC	74 in	UFC	74.5 in	UFC	185 lb	UFCStats	cd0dfd9846bd03b9		julien-leblanc
+Nick Klein	M84	UFC	73 in	UFC	77 in	UFC	185 lb	UFCStats	7eaa5e31c2dd86aa		nick-klein
+Costello van Steenis	M84	PFL	73 in	PFL	77 in	PFL	185 lb	PFL			costello-vansteenis
+Johnny Eblen	M84	PFL	73 in	PFL	74 in	PFL	185 lb	PFL			johnny-eblen
+Fabian Edwards	M84	PFL	73 in	PFL	79 in	PFL	185 lb	PFL			fabian-edwards
+Impa Kasanganay	M84	PFL	72 in	PFL	73 in	PFL	185 lb	PFL			impa-kasanganay
+Bryan Battle	M84	PFL	73 in	PFL	77 in	PFL	185 lb	PFL			bryan-battle
+Boris Atangana	M84	PFL	72 in	PFL	76 in	PFL	185 lb	PFL			boris-atangana
+Aaron Jeffery	M84	PFL	74 in	PFL	74 in	PFL	185 lb	PFL			aaron-jeffery
+Dalton Rosta	M84	PFL	72 in	PFL	75 in	PFL	185 lb	PFL			dalton-rosta
+Josh Fremd	M84	PFL	76 in	PFL	76 in	PFL	185 lb	PFL			josh-fremd
+Josh Silveira	M84	PFL	73 in	PFL	75 in	PFL	185 lb	PFL			josh-silveira
+Jhony Gregory	M84	PFL	72 in	PFL	72 in	PFL	185 lb	PFL			jhony-gregory
+Islam Makhachev	M77	UFC	70 in	UFC	70.5 in	UFC	170 lb	UFCStats	275aca31f61ba28c		islam-makhachev
+Carlos Prates	M77	UFC	73 in	UFC	78 in	UFC	170 lb	UFCStats	7ee0fd831c0fe7c3		carlos-prates
+Ian Machado Garry	M77	UFC	75 in	UFC	74.5 in	UFC	170 lb	UFCStats	442c9011034ae1fd		ian-machado-garry
+Michael Morales	M77	UFC	72 in	UFC	79 in	UFC	170 lb	UFCStats	c32aeb1a59e6272d		michael-morales
+Jack Della Maddalena	M77	UFC	71 in	UFC	73 in	UFC	170 lb	UFCStats	6b453bc35a823c3f		jack-della-maddalena
+Gabriel Bonfim	M77	UFC	73 in	UFC	72.5 in	UFC	170 lb	UFCStats	01641ba5df0c69b0		gabriel-bonfim
+Sean Brady	M77	UFC	70 in	UFC	72 in	UFC	170 lb	UFCStats	45f7cb591c3ab00b		sean-brady
+Belal Muhammad	M77	UFC	71 in	UFC	72 in	UFC	170 lb	UFCStats	b1b0729d27936f2f		belal-muhammad
+Leon Edwards	M77	UFC	74 in	UFCStats	74 in	UFC	170 lb	UFCStats	f1fac969a1d70b08		leon-edwards
+Kamaru Usman	M77	UFC	72 in	UFC	76 in	UFC	170 lb	UFCStats	f1b2aa7853d1ed6e		kamaru-usman
+Joaquin Buckley	M77	UFC	70 in	UFC	76 in	UFC	170 lb	UFCStats	b9437600497350f3		joaquin-buckley
+Yaroslav Amosov	M77	UFC	72 in	UFC	75 in	UFC	77 kg	UFC			yaroslav-amosov
+Uroš Medić	M77	UFC	73 in	UFC	71 in	UFC	170 lb	UFCStats	681399317dbf4701		uros-medic
+Mike Malott	M77	UFC	73 in	UFC	73 in	UFC	170 lb	UFCStats	dd6103dd7127db1d		mike-malott
+Daniel Rodriguez	M77	UFC	73 in	UFC	74 in	UFC	170 lb	UFCStats	8a1f3b5c526cd6e6		daniel-rodriguez
+Neil Magny	M77	UFC	75 in	UFC	80 in	UFC	170 lb	UFCStats	84b3e7d38f2d2ec5		neil-magny
+Shavkat Rakhmonov	M77	UFC	73 in	UFC	77 in	UFC	170 lb	UFCStats	01afe0916a40c7c5		shavkat-rakhmonov
+Gilbert Burns	M77	UFC	70 in	UFC	71 in	UFC	170 lb	UFCStats	23024fdfc966410a		gilbert-burns
+Colby Covington	M77	UFC	71 in	UFC	72 in	UFC	170 lb	UFCStats	dc9572dd6ec74859		colby-covington
+Stephen Thompson	M77	UFC	72 in	UFC	75 in	UFC	170 lb	UFCStats	4a28cb716c19157a		stephen-thompson
+Geoff Neal	M77	UFC	71 in	UFC	75 in	UFC	170 lb	UFCStats	b997be68943010fc		geoff-neal
+Vicente Luque	M77	UFC	71 in	UFC	75.5 in	UFC	170 lb	UFCStats	6d4b63c767106d3a		vicente-luque
+Kevin Holland	M77	UFC	75 in	UFC	81 in	UFC	170 lb	UFCStats	3a46b268013afede		kevin-holland
+Jacobe Smith	M77	UFC	70 in	UFC	72 in	UFC	170 lb	UFCStats	85497ffd934ecf7e		jacobe-smith
+Jake Matthews	M77	UFC	71.5 in	UFC	73 in	UFC	170 lb	UFCStats	a845f0735bc67405		jake-matthews
+Daniil Donchenko	M77	UFC	71 in	UFC	71 in	UFC	170 lb	UFCStats	70dd69b6a703257e		daniil-donchenko
+Joel Álvarez	M77	UFC	74 in	UFC	77 in	UFC	77 kg	UFC			joel-alvarez
+Gunnar Nelson	M77	UFC	71 in	UFC	72 in	UFC	170 lb	UFCStats	fd55393021a8c255		gunnar-nelson
+Jeremiah Wells	M77	UFC	69 in	UFC	74 in	UFC	170 lb	UFCStats	d66a46de8d705353		jeremiah-wells
+Randy Brown	M77	UFC	75 in	UFC	78 in	UFC	170 lb	UFCStats	c6aee362c7a7d482		randy-brown
+Muslim Salikhov	M77	UFC	71 in	UFC	70 in	UFC	170 lb	UFCStats	447f9858ae78f921		muslim-salikhov
+Nicolas Dalby	M77	UFC	70 in	UFC	74.5 in	UFC	170 lb	UFCStats	9d19d9e4aa2662e8		nicolas-dalby
+Santiago Ponzinibbio	M77	UFC	72 in	UFC	73 in	UFC	170 lb	UFCStats	6d1bffff14897645		santiago-ponzinibbio
+Jack Hermansson	M77	UFC	73 in	UFC	77.5 in	UFC	77 kg	UFC			jack-hermansson
+Jonathan Micallef	M77	UFC	72 in	UFC	77 in	UFC	170 lb	UFCStats	f782f953bfe7b5f2		jonathan-micallef
+Jean-Paul Lebosnoyani	M77	UFC	71 in	UFC	72 in	UFC	170 lb	UFCStats	a3dda21be645be93		jean-paul-lebosnoyani
+Myktybek Orolbai	M77	UFC	70 in	UFC	74 in	UFC	77 kg	UFC			myktybek-orolbai
+Sam Patterson	M77	UFC	75 in	UFC	78 in	UFC	170 lb	UFCStats	8b6e5dc2ba1edbe7		sam-patterson
+Ignacio Bahamondes	M77	UFC	75 in	UFC	75.5 in	UFC	77 kg	UFC			ignacio-bahamondes
+Khaos Williams	M77	UFC	72 in	UFC	77 in	UFC	170 lb	UFCStats	2558ae2e5671e318		khaos-williams
+Punahele Soriano	M77	UFC	71 in	UFC	72.5 in	UFC	170 lb	UFCStats	64facb6cc564262d		punahele-soriano
+Ty Miller	M77	UFC	74 in	UFC	77.5 in	UFC	170 lb	UFCStats	0859524157a19045		ty-miller
+Tahir Abdullayev	M77	UFC	68 in	UFC	73 in	UFC	170 lb	UFCStats	e047d3b541afd4a7		tahir-abdullayev
+José Souza	M77	UFC	75 in	UFC	79 in	UFCStats	170 lb	UFCStats	20a0e4cc5227c117		jose-henrique
+Levan Chokheli	M77	UFC	71 in	UFC	72 in	UFC	170 lb	UFCStats	a69a7120cf26669d		levan-chokheli
+Seokhyeon Ko	M77	UFC	70 in	UFC	71 in	UFC	170 lb	UFCStats	4a07b1988477502c		seokhyeon-ko
+Charles Radtke	M77	UFC	69 in	UFC	72 in	UFC	170 lb	UFCStats	feedf3053472fe56		charles-radtke
+Chris Curtis	M77	UFC	70 in	UFC	75.5 in	UFC	170 lb	UFCStats	5442f1bc4b47eaf3		chris-curtis
+Chidi Njokuani	M77	UFC	75 in	UFC	80 in	UFC	170 lb	UFCStats	c68c68efaa5ca6ef		chidi-njokuani
+Michael Oliveira	M77	UFC	73 in	UFC	78.5 in	UFC	170 lb	UFCStats	037cfd34a27d59e9		michael-oliveira
+Nueraji Taiyilake	M77	UFC	74 in	UFC	75 in	UFC	170 lb	UFCStats	7498b3ac79a3b948		taiyilake-nueraji
+Ramiz Brahimaj	M77	UFC	70 in	UFC	72 in	UFC	170 lb	UFCStats	3d074044a33825e7		ramiz-brahimaj
+Roberto Soldić	M77	UFC	70.5 in	UFC	73 in	UFC	170 lb	UFCStats	5a229cbd9cdd28ca		roberto-soldic
+Cam Nelson	M77	UFC	72 in	UFC			170 lb	UFCStats	34d4cae19105eb68		cameron-nelson
+Oban Elliott	M77	UFC	72 in	UFC	72 in	UFC	170 lb	UFCStats	6b56e94a59b7b134		oban-elliott
+Carlos Leal	M77	UFC	71 in	UFC	74 in	UFC	170 lb	UFCStats	28d421729451c8ca		carlos-leal
+Islam Dulatov	M77	UFC	75 in	UFC	75 in	UFC	170 lb	UFCStats	e803242fb2e41112		islam-dulatov
+Austin Vanderford	M77	UFC	71 in	UFC	74 in	UFC	170 lb	UFCStats	32c3ee378671a5d9		austin-vanderford
+Rodrigo Sezinando	M77	UFC	69 in	UFC	71 in	UFC	170 lb	UFCStats	c06d6b18862f9a53		rodrigo-sezinando
+Farman Hasanov	M77	UFC	72 in	UFC	73 in	UFC	170 lb	UFCStats	c88f8a9c1ea7165d		farman-hasanov
+Jonny Parsons	M77	UFC	69 in	UFC	69 in	UFC	170 lb	UFCStats	2975297f505e9447		jonny-parsons
+Nikolay Veretennikov	M77	UFC	73 in	UFC	74 in	UFC	170 lb	UFCStats	0f1efce7d2571d10		nikolay-veretennikov
+Bassil Hafez	M77	UFC	71 in	UFC	72 in	UFC	170 lb	UFCStats	f4d92416da98804b		bassil-hafez
+Eric Nolan	M77	UFC	72 in	UFC	73 in	UFC	77 kg	UFC			eric-nolan
+Jefferson Nascimento	M77	UFC	68 in	UFC	70 in	UFCStats	170 lb	UFCStats	4b85abc5abbe657c		jefferson-nascimento
+Billy Ray Goff	M77	UFC	70 in	UFC	72.5 in	UFC	170 lb	UFCStats	fa07345cc9db5cc9		billy-goff
+Bruce Whitehead	M77	UFC	70.5 in	UFC	73.5 in	UFC	170 lb	UFCStats	6c39d016053601ee		bruce-whitehead
+Ding Meng	M77	UFC	74 in	UFC	73 in	UFC	170 lb	UFCStats	e0664abaa023fd6f		ding-meng
+Leon Shahbazyan	M77	UFC	76 in	UFC	77 in	UFC	170 lb	UFCStats	9eed2bcc9e0b92af		leon-shahbazyan
+Theodor Berggren	M77	UFC	71 in	UFC	75.5 in	UFC	170 lb	UFCStats	feef5f8f5629e5e7		theodor-berggren
+Thad Jean	M77	PFL	74 in	PFL	76 in	PFL	170 lb	PFL			thad-jean
+Shamil Musaev	M77	PFL	70 in	PFL	72 in	PFL	170 lb	PFL			shamil-musaev
+Magomed Umalatov	M77	PFL	73 in	PFL	75 in	PFL	170 lb	PFL			magomed-umalatov
+Patrick Habirora	M77	PFL	73 in	PFL	75 in	PFL	170 lb	PFL			patrick-habirora
+Abdoul Abdouraguimov	M77	PFL	70 in	PFL	71 in	PFL	170 lb	PFL			abdoul-abdouraguimov
+Omar El Dafrawy	M77	PFL	72 in	PFL	74 in	PFL	170 lb	PFL			omar-eldafrawy
+Florim Zendeli	M77	PFL	73 in	PFL	77 in	PFL	170 lb	PFL			florim-zendeli
+Ernesto Rodriguez	M77	PFL	69 in	PFL	73.5 in	PFL	170 lb	PFL			ernesto-rodriguez
+Eliezer Kubanza	M77	PFL	71 in	PFL	74.5 in	PFL	170 lb	PFL			eliezer-kubanza
+Eoin Sheridan	M77	PFL	77 in	PFL	81 in	PFL	170 lb	PFL			eoin-sheridan
+Justin Gaethje	M70	UFC	71 in	UFC	70 in	UFC	155 lb	UFCStats	9e8f6c728eb01124		justin-gaethje
+Ilia Topuria	M70	UFC	67 in	UFC	69 in	UFC	155 lb	UFCStats	54f64b5e283b0ce7		ilia-topuria
+Arman Tsarukyan	M70	UFC	67 in	UFC	72.5 in	UFC	155 lb	UFCStats	eae48ff31db420c2		arman-tsarukyan
+Charles Oliveira	M70	UFC	70 in	UFC	74 in	UFC	155 lb	UFCStats	07225ba28ae309b6		charles-oliveira
+Max Holloway	M70	UFC	71 in	UFC	69 in	UFC	70 kg	UFC			max-holloway
+Paddy Pimblett	M70	UFC	70 in	UFC	73 in	UFC	155 lb	UFCStats	7826923b47f8d72a		paddy-pimblett
+Benoît Saint Denis	M70	UFC	71 in	UFC	73 in	UFC	155 lb	UFCStats	c2299ec916bc7c56		benoit-saint-denis
+Maurício Ruffy	M70	UFC	71 in	UFC	75 in	UFC	155 lb	UFCStats	9c393e836a852f30		mauricio-ruffy
+Quillan Salkilld	M70	UFC	72 in	UFC	75 in	UFC	155 lb	UFCStats	17734443a833cdf7		quillan-salkilld
+Salahdine Parnasse	M70	UFC	70 in	UFC	71.5 in	UFC	155 lb	UFCStats	b3cb9dfccff3be76		salahdine-parnasse
+Rafael Fiziev	M70	UFC	68 in	UFC	71.5 in	UFC	155 lb	UFCStats	c814b4c899793af6		rafael-fiziev
+Renato Moicano	M70	UFC	71 in	UFC	72 in	UFC	155 lb	UFCStats	b6452706b373eea1		renato-moicano
+Mateusz Gamrot	M70	UFC	70 in	UFC	70.5 in	UFC	155 lb	UFCStats	72db2a14ffa73ece		mateusz-gamrot
+Dan Hooker	M70	UFC	72 in	UFC	75 in	UFC	155 lb	UFCStats	193b9d1858bc4df3		dan-hooker
+Tom Nolan	M70	UFC	75 in	UFCStats	73 in	UFC	155 lb	UFCStats	6c3b2525436cf5d4		tom-nolan
+Beneil Dariush	M70	UFC	70 in	UFC	72 in	UFC	155 lb	UFCStats	08af939f41b5a57b		beneil-dariush
+Michael Chandler	M70	UFC	68 in	UFC	71.5 in	UFC	155 lb	UFCStats	4b93a88f3b1de35b		michael-chandler
+Grant Dawson	M70	UFC	70 in	UFC	72 in	UFC	155 lb	UFCStats	99bd51917728c25d		grant-dawson
+Jalin Turner	M70	UFC	75 in	UFC	77 in	UFC	155 lb	UFCStats	4d8fa64202cee4c1		jalin-turner
+Ľudovít Klein	M70	UFC	67 in	UFC	72.5 in	UFC	155 lb	UFCStats	5b86d491d63890c5		ludovit-klein
+Manuel Torres	M70	UFC	70 in	UFC	73.5 in	UFC	155 lb	UFCStats	2e7878927067fdca		manuel-torres
+Chris Duncan	M70	UFC	70 in	UFC	71.5 in	UFC	155 lb	UFCStats	fd406a32a6fb3a29		chris-duncan
+Mairon Santos	M70	UFC	67 in	UFC	72 in	UFC	155 lb	UFCStats	480779d7f9a424d3		mairon-santos-alves
+Drakkar Klose	M70	UFC	69 in	UFC	70 in	UFC	155 lb	UFCStats	7cbf7c78d3b34218		drakkar-klose
+Chris Padilla	M70	UFC	69 in	UFC	74 in	UFC	155 lb	UFCStats	06626b6287e1ae1e		chris-padilla
+MarQuel Mederos	M70	UFC	70 in	UFC	69.5 in	UFC	155 lb	UFCStats	e2be0c1a9b886d92		marquel-mederos
+Chase Hooper	M70	UFC	73 in	UFC	74 in	UFC	155 lb	UFCStats	971246648e162f0d		chase-hooper
+Farès Ziam	M70	UFC	73 in	UFC	75 in	UFC	155 lb	UFCStats	1e4f273069fb9e85		fares-ziam
+Nasrat Haqparast	M70	UFC	70 in	UFC	72 in	UFC	155 lb	UFCStats	b7b84ccd221be298		nasrat-haqparast
+Jim Miller	M70	UFC	68 in	UFC	71 in	UFC	155 lb	UFCStats	d1941565abf50b16		jim-miller
+Diego Ferreira	M70	UFC	69 in	UFC	74 in	UFC	155 lb	UFCStats	f53d4f21d1b5f2dc		diego-ferreira
+Drew Dober	M70	UFC	68 in	UFC	70 in	UFC	155 lb	UFCStats	519e4fe37ce9ff75		drew-dober
+King Green	M70	UFC	70 in	UFC	71 in	UFC	155 lb	UFCStats	887961364be5ceb3		king-green
+Terrance McKinney	M70	UFC	70 in	UFC	73.5 in	UFC	155 lb	UFCStats	809bd1a871491508		terrance-mckinney
+Esteban Ribovics	M70	UFC	70 in	UFC	69 in	UFC	155 lb	UFCStats	323d4ca260dfa0ba		esteban-ribovics
+Alexander Hernandez	M70	UFC	69 in	UFC	72 in	UFC	155 lb	UFCStats	262a7d06203657e6		alexander-hernandez
+Nurullo Aliev	M70	UFC	70 in	UFC	72 in	UFC	155 lb	UFCStats	ca28cdf526d6b6e9		nurullo-aliev
+Rafa García	M70	UFC	67 in	UFC	70 in	UFC	155 lb	UFCStats	e132d47bd9efbbe0		rafa-garcia
+Jared Gordon	M70	UFC	69 in	UFC	68 in	UFC	155 lb	UFCStats	7026eca45f65377b		jared-gordon
+Joaquim Silva	M70	UFC	68 in	UFC	69 in	UFC	155 lb	UFCStats	ae7fe94f117f98cf		joaquim-silva
+Rong Zhu	M70	UFC	69 in	UFC	71 in	UFC	155 lb	UFCStats	a13d755965a4ec9f		rong-zhu
+Tommy Gantt	M70	UFC	71 in	UFC	76.5 in	UFC	155 lb	UFCStats	de83f920fd302871		thomas-gantt
+Manoel Sousa	M70	UFC	69 in	UFC	70 in	UFC	155 lb	UFCStats	5870c541798124ae		manoel-sousa
+Sodiq Yusuff	M70	UFC	69 in	UFC	71 in	UFC	155 lb	UFCStats	94426bb170c88115		sodiq-yusuff
+Axel Sola	M70	UFC	73 in	UFC	73.5 in	UFC	70 kg	UFC			axel-sola
+Elves Brener	M70	UFC	70 in	UFC	72.5 in	UFC	155 lb	UFCStats	48a9a128784d53d1		elves-brener
+Evan Elder	M70	UFC	70 in	UFC	72 in	UFC	155 lb	UFCStats	d9a56ecb6e94f02e		evan-elder
+Mike Davis	M70	UFC	72 in	UFC	72.5 in	UFC	70 kg	UFC			mike-davis
+Nazim Sadykhov	M70	UFC	70 in	UFC	69 in	UFC	155 lb	UFCStats	ff62013d2fce6d13		nazim-sadykhov
+Michael Johnson	M70	UFC	70 in	UFC	73.5 in	UFC	155 lb	UFCStats	511e82663651438d		michael-johnson
+Mason Jones	M70	UFC	70 in	UFC	74 in	UFC	155 lb	UFCStats	f6ad6a1e4d600e0d		mason-jones
+Claudio Puelles	M70	UFC	70 in	UFC	72 in	UFC	155 lb	UFCStats	d747eb273a40a920		claudio-puelles
+Billy Quarantillo	M70	UFC	70 in	UFC	70 in	UFC	70 kg	UFC			billy-quarantillo
+Mateusz Rębecki	M70	UFC	67 in	UFC	66 in	UFC	155 lb	UFCStats	849c5d9979df5357		mateusz-rebecki
+Jeremy Stephens	M70	UFC	68.5 in	UFC	71 in	UFC	155 lb	UFCStats	18968f97ad34f15c		jeremy-stephens
+Kauê Fernandes	M70	UFC	69 in	UFC	73 in	UFC	155 lb	UFCStats	ec13c393d029297d		kaue-fernandes
+Jai Herbert	M70	UFC	73 in	UFC	77 in	UFC	155 lb	UFCStats	4c88a1db5a46c6a4		jai-herbert
+Kody Steele	M70	UFC	69 in	UFC	71 in	UFC	155 lb	UFCStats	aebaa8cec15b083d		kody-steele
+Tofiq Musayev	M70	UFC	69 in	UFC	69 in	UFC	155 lb	UFCStats	ae81a3ac7b260411		tofiq-musayev
+Magomed Zaynukov	M70	UFC	70 in	UFC	68.5 in	UFC	155 lb	UFCStats	04ff3a711504d6b3		magomed-zaynukov
+Stan Dorsainvil	M70	UFC	70 in	UFC	193 cm	Tapology	155 lb	UFCStats	5be51426ff3c1929	232589-stanley-dorsainvil	stan-dorsainvil
+Dom Mar Fan	M70	UFC	71 in	UFC	75 in	UFC	155 lb	UFCStats	530af2900b5a1693		dom-mar-fan
+Charlie Campbell	M70	UFC	72 in	UFC	72.5 in	UFC	155 lb	UFCStats	b39f7a6c2be17ee8		charlie-campbell
+John Mitchell	M70	UFC	183 cm	Tapology	191 cm	Tapology	70 kg	UFC		130502-john-mitchell	john-mitchell
+Matt Frevola	M70	UFC	69 in	UFC	71 in	UFC	155 lb	UFCStats	dccb63727f2f5f74		matt-frevola
+Gabriel Green	M70	UFC	70 in	UFC	73 in	UFC	155 lb	UFCStats	5eb50529a8418b77		gabriel-green
+Nate Landwehr	M70	UFC	69 in	UFC	72 in	UFC	70 kg	UFC			nate-landwehr
+Gauge Young	M70	UFC	69 in	UFC	70 in	UFC	155 lb	UFCStats	b2a78df161bd67f9		gauge-young
+Daniel Zellhuber	M70	UFC	73 in	UFC	77 in	UFC	155 lb	UFCStats	4148802ae4a50768		daniel-zellhuber
+Matheus Camilo	M70	UFC	70 in	UFC	69.5 in	UFC	155 lb	UFCStats	72f890c5d421e705		matheus-camilo
+Kyle Nelson	M70	UFC	71 in	UFC	71 in	UFC	155 lb	UFCStats	31f8081c7600da93		kyle-nelson
+Maheshate Hayisaer	M70	UFC	72 in	UFC	71.5 in	UFC	155 lb	UFCStats	8c1ca54b5089d199		maheshate
+Nikolas Motta	M70	UFC	69 in	UFC	70.5 in	UFC	155 lb	UFCStats	37f560436d745c18		nikolas-motta
+Abdul-Kareem Al-Selwady	M70	UFC	68 in	UFC	69 in	UFC	155 lb	UFCStats	597499ac7a5aac62		abdul-kareem-al-selwady
+Lance Gibson Jr.	M70	UFC	69 in	UFC	72 in	UFC	155 lb	UFCStats	07bc580bdf3eb9c8		lance-gibson-jr
+Mandel Nallo	M70	UFC	72 in	UFC	75 in	UFC	155 lb	UFCStats	8f4528c10bd34fab		mandel-nallo
+Damir Hadžović	M70	UFC	69 in	UFC	70 in	UFC	155 lb	UFCStats	38c626ca912c7bac		damir-hadzovic
+Noah Gugnon	M70	UFC	70 in	UFC	180 cm	Tapology	155 lb	UFCStats	6266abf6e4245c72	143198-noah-gugnon	noah-gugnon
+Ottman Azaitar	M70	UFC	68 in	UFC	71 in	UFC	155 lb	UFCStats	ee18ff42063174df		ottman-azaitar
+Trey Ogden	M70	UFC	71 in	UFC	72 in	UFC	155 lb	UFCStats	cfc3e7bb44685289		trey-ogden
+Anshul Jubli	M70	UFC	72 in	UFC	69 in	UFC	155 lb	UFCStats	a72a2a769fa5a2be		anshul-jubli
+Francisco Prado	M70	UFC	70 in	UFC	69 in	UFC	70 kg	UFC			francisco-prado
+Akbar Abdullaev	M70	UFC	69 in	UFC	70 in	UFC	155 lb	UFCStats	24cb8f04de1310cb		akbar-abdullaev
+Damian Rzepecki	M70	UFC	70 in	UFC	180 cm	Tapology	155 lb	UFCStats	99223fbb4a05326b	272652-damian-rzepecki	damian-rzepecki
+Richie Miranda	M70	UFC	68 in	UFC	75 in	UFC	155 lb	UFCStats	abde3388a589103c		richie-miranda
+Miloš Janičić	M70	UFC	180 cm	Tapology	180 cm	Tapology	155 lb	UFCStats	dfcadfcbd3a3f097	108550-milo-janii	milos-janicic
+Samuel Sanches	M70	UFC	70 in	UFC	74.5 in	UFC	155 lb	UFCStats	438d497617ecb16e		samuel-sanches
+Mark Choinski	M70	UFC	69 in	UFC	72 in	UFC	155 lb	UFCStats	001eb2ab0f30e7ea		mark-choinski
+Artur Minev	M70	UFC	69 in	UFC	175 cm	Tapology	155 lb	UFCStats	20d37922ba85e6fc	370067-artur-minev	artur-minev
+Shoaib Yousaf	M70	UFC	178 cm	Tapology			155 lb	UFCStats	5f183a54b8875e61	85620-shoaib-yousaf	shoaib-yousaf
+Lucas Brennan	M70	UFC	70 in	UFC	72 in	UFC	155 lb	UFCStats	33a8708747b7f943		lucas-brennan
+Josiah Harrell	M70	UFC	67.5 in	UFC	68 in	UFC	70 kg	UFC			josiah-harrell
+Darrius Flowers	M70	UFC	69 in	UFC	71 in	UFC	155 lb	UFCStats	65db4065e2bc107d		darrius-flowers
+Mitch Ramirez	M70	UFC	69.5 in	UFC	70.5 in	UFC	155 lb	UFCStats	e99eb0ef25885de5		mitch-ramirez
+Kyle Prepolec	M70	UFC	70 in	UFC	70 in	UFC	155 lb	UFCStats	873626e5547b5235		kyle-prepolec
+Usman Nurmagomedov	M70	PFL	71 in	PFL	71.5 in	PFL	155 lb	PFL			usman-nurmagomedov
+Alexander Shabliy	M70	PFL	69 in	PFL	70 in	PFL	155 lb	PFL			alexander-shabliy
+Gadzhi Rabadanov	M70	PFL	68 in	PFL	71 in	PFL	155 lb	PFL			gadzhi-rabadanov
+Alfie Davis	M70	PFL	71 in	PFL	71 in	PFL	155 lb	PFL			alfie-davis
+Archie Colgan	M70	PFL	69 in	PFL	70 in	PFL	155 lb	PFL			archie-colgan
+Jakub Kaszuba	M70	PFL	71 in	PFL	73 in	PFL	155 lb	PFL			jakub-kaszuba
+Paul Hughes	M70	PFL	69 in	PFL	70 in	PFL	155 lb	PFL			paul-hughes
+Jay-Jay Wilson	M70	PFL	70 in	PFL	74 in	PFL	155 lb	PFL			jay-jay-wilson
+Natan Schulte	M70	PFL	70 in	PFL	69 in	PFL	155 lb	PFL			natan-schulte
+Amru Magomedov	M70	PFL	71 in	PFL	71 in	PFL	155 lb	PFL			amru-magomedov
+Darragh Kelly	M70	PFL	72 in	PFL	73 in	PFL	155 lb	PFL			darragh-kelly
+Alexander Volkanovski	M66	UFC	66 in	UFC	71.5 in	UFC	145 lb	UFCStats	e1248941344b3288		alexander-volkanovski
+Movsar Evloev	M66	UFC	67 in	UFC	72.5 in	UFC	145 lb	UFCStats	76e2870ffafbe38f		movsar-evloev
+Diego Lopes	M66	UFC	71 in	UFC	72.5 in	UFC	145 lb	UFCStats	f166e93d04a8c274		diego-lopes
+Lerone Murphy	M66	UFC	69 in	UFC	73.5 in	UFC	145 lb	UFCStats	396fe87b84ac2e1c		lerone-murphy
+Aljamain Sterling	M66	UFC	67 in	UFC	71 in	UFC	145 lb	UFCStats	cb696ebfb6598724		aljamain-sterling
+Jean Silva	M66	UFC	67 in	UFC	69 in	UFC	145 lb	UFCStats	52ef95b5860fb28c		jean-silva
+Yair Rodríguez	M66	UFC	71 in	UFC	71 in	UFC	145 lb	UFCStats	cbf5e6f231b55443		yair-rodriguez
+Arnold Allen	M66	UFC	68 in	UFC	70 in	UFC	145 lb	UFCStats	040a74bb0a465c54		arnold-allen
+Youssef Zalal	M66	UFC	70 in	UFC	72 in	UFC	145 lb	UFCStats	52c2ae6d2f2d2613		youssef-zalal
+Kevin Vallejos	M66	UFC	67 in	UFC	68 in	UFC	145 lb	UFCStats	239d8e5359022f3b		kevin-vallejos
+Steve Garcia	M66	UFC	72 in	UFC	75 in	UFC	145 lb	UFCStats	97cf1a2c7c5e7889		steve-garcia
+Brian Ortega	M66	UFC	68 in	UFC	69 in	UFC	145 lb	UFCStats	def8166ff24bd237		brian-ortega
+Aaron Pico	M66	UFC	68 in	UFC	70.5 in	UFC	145 lb	UFCStats	5537efc6e496dd84		aaron-pico
+Melquizael Costa	M66	UFC	70 in	UFC	71 in	UFC	145 lb	UFCStats	20bccc9bb4ceb23e		melquizael-costa
+David Onama	M66	UFC	71 in	UFC	74 in	UFC	145 lb	UFCStats	ffe9703408fb5964		david-onama
+Patrício Pitbull	M66	UFC	66 in	UFC	67 in	UFC	145 lb	UFCStats	98a58c26c5b1ed17		patricio-freire
+Josh Emmett	M66	UFC	66.5 in	UFC	70 in	UFC	145 lb	UFCStats	fba03cd6cc28dc41		josh-emmett
+Giga Chikadze	M66	UFC	72 in	UFC	74 in	UFC	145 lb	UFCStats	9560ff14eb3129f7		giga-chikadze
+Dan Ige	M66	UFC	67 in	UFC	71 in	UFC	145 lb	UFCStats	82a5152216251682		dan-ige
+Calvin Kattar	M66	UFC	71 in	UFC	72 in	UFC	145 lb	UFCStats	751de04455cfaac0		calvin-kattar
+Bryce Mitchell	M66	UFC	70 in	UFC	70 in	UFC					bryce-mitchell
+Nathaniel Wood	M66	UFC	66 in	UFC	69 in	UFC	145 lb	UFCStats	329e403448756217		nathaniel-wood
+Pat Sabatini	M66	UFC	68 in	UFC	70 in	UFC	145 lb	UFCStats	b8bbdeff718dbb7d		pat-sabatini
+Sean Woodson	M66	UFC	74.5 in	UFC	78 in	UFC	145 lb	UFCStats	4682bc59d5f55145		sean-woodson
+Joanderson Brito	M66	UFC	68 in	UFC	72 in	UFC	145 lb	UFCStats	791c8437b341fba5		joanderson-brito
+Luke Riley	M66	UFC	69 in	UFC	69 in	UFC	145 lb	UFCStats	b1de86d835638319		luke-riley
+Chepe Mariscal	M66	UFC	67 in	UFC	69 in	UFC	145 lb	UFCStats	e0c6edcb5b5d0b90		chepe-mariscal
+Tommy McMillen	M66	UFC	72 in	UFC	74 in	UFC	145 lb	UFCStats	6b0a6def604de298		tommy-mcmillen
+Daniel Santos	M66	UFC	67 in	UFC	67 in	UFC	145 lb	UFCStats	b67d6bacc68d4c92		daniel-santos
+Miles Johns	M66	UFC	67 in	UFC	68 in	UFC	66 kg	UFC			miles-johns
+Andre Fili	M66	UFC	71 in	UFC	74 in	UFC	145 lb	UFCStats	8fd808923cffff82		andre-fili
+Dooho Choi	M66	UFC	70 in	UFC	70 in	UFC	145 lb	UFCStats	e93b04e308913c2e		dooho-choi
+Jamall Emmers	M66	UFC	70 in	UFC	74 in	UFC	145 lb	UFCStats	e00a3dee329a51f7		jamall-emmers
+Jordan Leavitt	M66	UFC	69 in	UFC	71 in	UFC	66 kg	UFC			jordan-leavitt
+Christian Rodriguez	M66	UFC	67 in	UFC	71.5 in	UFC	145 lb	UFCStats	5ec591b78349ba7e		christian-rodriguez
+Murtazali Magomedov	M66	UFC	69 in	UFC	70.5 in	UFC	145 lb	UFCStats	d436f5d55156a521		murtazali-magomedov
+Márcio Barbosa	M66	UFC	66 in	UFC	70.5 in	UFC	145 lb	UFCStats	c85bad793cd14e28		marcio-barbosa
+Felipe Lima	M66	UFC	66 in	UFC	68 in	UFC	66 kg	UFC			felipe-lima
+Yadier del Valle	M66	UFC	69 in	UFC	69 in	UFC	145 lb	UFCStats	70380ccdc81915b8		yadier-del-valle
+José Miguel Delgado	M66	UFC	71 in	UFC	73 in	UFC	145 lb	UFCStats	7d6ceff6747f2de2		jose-miguel-delgado
+Danny Silva	M66	UFC	71 in	UFC	70 in	UFC	145 lb	UFCStats	d964a59c48381cb6		danny-silva
+Jack Jenkins	M66	UFC	67 in	UFC	68 in	UFC	145 lb	UFCStats	a9da3158dd2c2b5a		jack-jenkins
+Kaan Ofli	M66	UFC	67 in	UFC	66 in	UFC	145 lb	UFCStats	7facc9c45d792985		kaan-ofli
+Rodrigo Vera	M66	UFC	66 in	UFC	173 cm	Tapology	145 lb	UFCStats	2b266e623e20737a	94593-rodrigo-vera	rodrigo-vera
+Marwan Rahiki	M66	UFC	68 in	UFC	72 in	UFC	145 lb	UFCStats	6eedb757f13b9978		marwan-rahiki
+Shane Collins	M66	UFC	69 in	UFC	71 in	UFCStats	145 lb	UFCStats	70fc8214822b5a85		shane-collins
+Sean King III	M66	UFC	72 in	UFC	183 cm	Tapology	145 lb	UFCStats	41523699f37d400c	363696-sean-king	sean-king-iii
+Gastón Bolaños	M66	UFC	67 in	UFC	69 in	UFC	66 kg	UFC			gaston-bolanos
+Francis Marshall	M66	UFC	69 in	UFC	72 in	UFC	145 lb	UFCStats	5d495dec23d7c68e		francis-marshall
+Hyder Amil	M66	UFC	69 in	UFC	70 in	UFC	145 lb	UFCStats	41cc71cbf210e0fe		hyder-amil
+Austin Bashi	M66	UFC	66 in	UFC	70 in	UFC	145 lb	UFCStats	d3f89fa685bd8420		austin-bashi
+Melsik Baghdasaryan	M66	UFC	69 in	UFC	70 in	UFC	145 lb	UFCStats	a52bc1e62cf0b7c6		melsik-baghdasaryan
+Bogdan Grad	M66	UFC	68 in	UFC	70 in	UFC	145 lb	UFCStats	fb37795db81f93f3		bogdan-grad
+Fernando Padilla	M66	UFC	73 in	UFC	76 in	UFC	145 lb	UFCStats	d2f43cfaf8ca3560		fernando-padilla
+John Yannis	M66	UFC	67 in	UFC	70.5 in	UFC	145 lb	UFCStats	450bcab0968562c4		john-yannis
+Kurtis Campbell	M66	UFC	69 in	UFC	72 in	UFC	145 lb	UFCStats	9d51798e61f2e0c7		kurtis-campbell
+Alberto Montes	M66	UFC	67 in	UFC	69 in	UFC	145 lb	UFCStats	a112097ad877a48f		alberto-montes
+Dakota Hope	M66	UFC	66.5 in	UFC	68.5 in	UFC	145 lb	UFCStats	6142edbd477d20c9		dakota-hope
+Javier Reyes	M66	UFC	67 in	UFC	73 in	UFC	145 lb	UFCStats	4a574b8512fc1b30		javier-reyes
+Jose Delano	M66	UFC	68 in	UFC	70.5 in	UFC	145 lb	UFCStats	d7c4956d61ae76a9		jose-delano
+Steven Nguyen	M66	UFC	71 in	UFC	73 in	UFC	145 lb	UFCStats	69037fc7730e4225		steven-nguyen
+Morgan Charrière	M66	UFC	68 in	UFC	69 in	UFC	145 lb	UFCStats	5b03b61f9d90125e		morgan-charriere
+Keiichiro Nakamura	M66	UFC	68 in	UFC	70.5 in	UFC	145 lb	UFCStats	3618e0632ecdba9c		keiichiro-nakamura
+Gabriel Santos	M66	UFC	69 in	UFC	70 in	UFC	145 lb	UFCStats	f2f140ce7532e327		gabriel-santos
+Lerryan Douglas	M66	UFC	69 in	UFC	72 in	UFC	145 lb	UFCStats	640a0f838f057a81		lerryan-douglas
+Michael Aswell Jr.	M66	UFC	68 in	UFC	69 in	UFC	145 lb	UFCStats	01c9e4013afce141		michael-aswell-jr
+Ollie Schmid	M66	UFC	71 in	UFC	180 cm	Tapology	145 lb	UFCStats	b701f095e6ccb149	237487-oliver-schmid	ollie-schmid
+Losene Keita	M66	UFC	69 in	UFC	71.5 in	UFC	145 lb	UFCStats	5b43d68174b6e2ab		losene-keita
+JooSang Yoo	M66	UFC	67 in	UFC	71.5 in	UFC	145 lb	UFCStats	a44020ea2e8cd026		joosang-yoo
+Malcolm Wellmaker	M66	UFC	70 in	UFC	71.5 in	UFC	66 kg	UFC			malcolm-wellmaker
+Kai Kamaka	M66	UFC	67 in	UFC	69 in	UFC	145 lb	UFCStats	eee0ef3e2b14816b		kai-kamaka-iii
+Trevor Peek	M66	UFC	69 in	UFC	70 in	UFC	145 lb	UFCStats	0bc697c5936a2d0a		trevor-peek
+Ramon Taveras	M66	UFC	68 in	UFC	70 in	UFC	145 lb	UFCStats	c5ccd878231c5407		ramon-taveras
+Bolaji Oki	M66	UFC	70 in	UFC	73 in	UFC	66 kg	UFC			bolaji-oki
+Yi Zha	M66	UFC	67 in	UFC	70.5 in	UFC	145 lb	UFCStats	3f11fd1751fa83b1		yi-zha
+Zhu Kangjie	M66	UFC	68 in	UFC	70 in	UFC	145 lb	UFCStats	6f4ec5aa3eced219		zhu-kangjie
+Jessie Rosas	M66	UFC	67.5 in	UFC	68 in	UFC	66 kg	UFC			jessie-rosas
+Isaac Thomson	M66	UFC	70 in	UFC	69.5 in	UFC	145 lb	UFCStats	5d8006587d6a6711		isaac-thomson
+Damien Anderson	M66	UFC	67 in	UFC	69 in	UFCStats	145 lb	UFCStats	df619b9a86ce0a9a		damien-anderson
+Ryan Kuse	M66	UFC	69 in	UFC	180 cm	Tapology	145 lb	UFCStats	d958ed9e5a08c849	150226-ryan-kuse	ryan-kuse
+Carlos Calderon	M66	UFC	71 in	UFCStats	71 in	UFCStats	145 lb	UFCStats	7d4d7583df7eebf9		carlos-calderon
+Anthony Romero	M66	UFC	65 in	UFC	168 cm	Tapology	66 kg	UFC		116306-anthony-romero	anthony-romero-0
+Robert Ruchała	M66	UFC	70 in	UFC	72 in	UFCStats	145 lb	UFCStats	92aed9d16794f42b		robert-ruchala
+Harry Hardwick	M66	UFC	68 in	UFC	71 in	UFC	66 kg	UFC			harry-hardwick
+Manolo Zecchini	M66	UFC	68 in	UFC	68 in	UFC	145 lb	UFCStats	fd7ab338e4953644		manolo-zecchini
+Gianni Vázquez	M66	UFC	67 in	UFC	71 in	UFC	66 kg	UFC			gianni-vazquez
+Roberto Romero	M66	UFC	68 in	UFC	70 in	UFC	145 lb	UFCStats	15ea371202eb25e1		roberto-romero
+AJ McKee	M66	PFL	70 in	PFL	73.5 in	PFL	145 lb	PFL			aj-mckee
+Timur Khizriev	M66	PFL	68 in	PFL	68.5 in	PFL	145 lb	PFL			timur-khizriev
+Jesus Pinedo	M66	PFL	72 in	PFL	74 in	PFL	145 lb	PFL			jesus-pinedo
+Salamat Isbulaev	M66	PFL	67 in	PFL	69 in	PFL	145 lb	PFL			salamat-isbulaev
+Adam Borics	M66	PFL	71 in	PFL	71 in	PFL	145 lb	PFL			adam-borics
+Petr Yan	M61	UFC	67.5 in	UFC	67 in	UFC	135 lb	UFCStats	d661ce4da776fc20		petr-yan
+Merab Dvalishvili	M61	UFC	66 in	UFC	68 in	UFC	135 lb	UFCStats	c03520b5c88ed6b4		merab-dvalishvili
+Sean O'Malley	M61	UFC	71 in	UFC	72 in	UFC	135 lb	UFCStats	b50a426a33da0012		sean-omalley
+Song Yadong	M61	UFC	68 in	UFC	67 in	UFC	135 lb	UFCStats	efb96bf3e9ada36f		song-yadong
+Umar Nurmagomedov	M61	UFC	68 in	UFC	69 in	UFC	135 lb	UFCStats	2b6fc1c02736833d		umar-nurmagomedov
+Mario Bautista	M61	UFC	69 in	UFC	69 in	UFCStats	135 lb	UFCStats	bc711b6dd95c1af6		mario-bautista
+Cory Sandhagen	M61	UFC	71 in	UFC	70 in	UFC	135 lb	UFCStats	65f09bacd3957381		cory-sandhagen
+Aiemann Zahabi	M61	UFC	68 in	UFC	68.5 in	UFC	135 lb	UFCStats	24656ef4d605c96f		aiemann-zahabi
+David Martínez	M61	UFC	65 in	UFC	67.5 in	UFC	135 lb	UFCStats	9a97acbfd5a08bfa		david-martinez
+Deiveson Figueiredo	M61	UFC	65 in	UFC	68 in	UFC	135 lb	UFCStats	aa72b0f831d0bfe5		deiveson-figueiredo
+Marlon Vera	M61	UFC	68 in	UFC	70.5 in	UFC	135 lb	UFCStats	7c7332319c14094c		marlon-vera
+Payton Talbott	M61	UFC	70 in	UFC	70.5 in	UFC	135 lb	UFCStats	6e743a33d56bdaa4		payton-talbott
+Raul Rosas Jr.	M61	UFC	69 in	UFC	67 in	UFC	135 lb	UFCStats	fe2babf95de24fb1		raul-rosas-jr
+Raoni Barcelos	M61	UFC	67.5 in	UFC	67 in	UFC	135 lb	UFCStats	b9f28e7045fdfce7		raoni-barcelos
+Farid Basharat	M61	UFC	68 in	UFC	71 in	UFC	135 lb	UFCStats	a09ed60aa67a3f67		farid-basharat
+Marcus McGhee	M61	UFC	68 in	UFC	69 in	UFC	135 lb	UFCStats	c0ac37a4a1133da9		marcus-mcghee
+Rob Font	M61	UFC	68 in	UFC	71.5 in	UFC	135 lb	UFCStats	05339613bf8e9808		rob-font
+Kyler Phillips	M61	UFC	68 in	UFC	72 in	UFC	135 lb	UFCStats	60425d07ef4b91a7		kyler-phillips
+Montel Jackson	M61	UFC	70 in	UFC	75.5 in	UFC	135 lb	UFCStats	cc1a8b4b38b92c6d		montel-jackson
+Vinicius Oliveira	M61	UFC	69 in	UFC	70.5 in	UFC	135 lb	UFCStats	18d01f7f8338ae72		vinicius-oliveira
+Daniel Marcos	M61	PFL	67 in	UFCStats	69 in	UFCStats	135 lb	UFCStats	850266b3dc4e506e		daniel-marcos
+Chris Gutiérrez	M61	UFC	69 in	UFC	67 in	UFC	135 lb	UFCStats	45f0cc9d18f35137		chris-gutierrez
+Elijah Smith	M61	UFC	69 in	UFC	71 in	UFC	135 lb	UFCStats	7478b7f959ba61f5		elijah-smith
+Adrian Yañez	M61	UFC	67 in	UFC	70 in	UFC	135 lb	UFCStats	0232cabbc30a2372		adrian-yanez
+Ricky Simón	M61	UFC	66 in	UFC	69 in	UFC	135 lb	UFCStats	5987b2458f4b5290		ricky-simon
+Cody Haddon	M61	UFC	67 in	UFC	69 in	UFC	135 lb	UFCStats	8e6654e9f0461b8f		cody-haddon
+Said Nurmagomedov	M61	UFC	68 in	UFC	70 in	UFC	135 lb	UFCStats	0fd5f4b838e890cc		said-nurmagomedov
+Ethyn Ewing	M61	UFC	66.5 in	UFC	69.5 in	UFC	61 kg	UFC			ethyn-ewing
+SuYoung You	M61	UFC	66 in	UFC	65 in	UFC	135 lb	UFCStats	a474aade8eb3a8f0		suyoung-you
+Brady Hiestand	M61	UFC	68 in	UFC	71 in	UFC	135 lb	UFCStats	7af33fc4435017f1		brady-hiestand
+Davey Grant	M61	UFC	68 in	UFC	69 in	UFC	135 lb	UFCStats	113df4fde64735c6		davey-grant
+Charles Jourdain	M61	UFC	69 in	UFC	69 in	UFC	135 lb	UFCStats	f1d64ae34e088832		charles-jourdain
+Jean Matsumoto	M61	UFC	66 in	UFC	68.5 in	UFC	135 lb	UFCStats	ffd3224638c01b57		jean-matsumoto
+Juan Díaz	M61	UFC	68.5 in	UFC	69.5 in	UFC	135 lb	UFCStats	74939a16c7b56f33		juan-diaz
+Pavel Andrusca	M61	UFC	67 in	UFC	66.5 in	UFC	61 kg	UFC			pavel-andrusca
+Rafael Estevam	M61	UFC	68 in	UFC	69 in	UFC	61 kg	UFC			rafael-estevam
+Abdul Hussein	M61	UFC	65 in	UFC	67 in	UFC	135 lb	UFCStats	0e6bc8d1d6c0ad90		abdul-hussein
+Colby Thicknesse	M61	UFC	67 in	UFC	69 in	UFC	135 lb	UFCStats	ed7d329d7c29428d		colby-thicknesse
+Victor Henry	M61	UFC	67 in	UFC	68 in	UFC	135 lb	UFCStats	eb8d8c2a95cfccb8		victor-henry
+Jakub Wikłacz	M61	UFC	69 in	UFC	72 in	UFCStats	135 lb	UFCStats	6902fcf0610dd303		jakub-wiklacz
+Rinya Nakamura	M61	UFC	67 in	UFC	68.5 in	UFC	135 lb	UFCStats	d8c811df0386d5e8		rinya-nakamura
+Santiago Luna	M61	UFC	69 in	UFC	74 in	UFC	135 lb	UFCStats	faf317c665546a36		santiago-luna
+Alateng Heili	M61	UFC	65 in	UFC	66.5 in	UFC	135 lb	UFCStats	1897b7b913736a7c		heili-alateng
+Da'Mon Blackshear	M61	UFC	70 in	UFC	72 in	UFC	135 lb	UFCStats	da22387a0407a2dc		damon-blackshear
+Serhiy Sidey	M61	UFC	71 in	UFC	72 in	UFC	135 lb	UFCStats	1a2bf44edb8055b6		serhiy-sidey
+ChangHo Lee	M61	UFC	68 in	UFC	69 in	UFC	135 lb	UFCStats	117a06469813e4ef		chang-ho-lee
+Benardo Sopaj	M61	UFC	66 in	UFC	66 in	UFC	135 lb	UFCStats	b6c37948cb226e8c		bernardo-sopaj
+Borislav Nikolić	M61	UFC	69 in	UFC	183 cm	Tapology	135 lb	UFCStats	5f926979c980b87e	143583-borislav-nikolic	borislav-nikolic
+Francesco Nuzzi	M61	UFC	67 in	UFC	175 cm	Tapology	135 lb	UFCStats	874cfc98877daecd	134049-francesco-nuzzi	francesco-nuzzi
+Aleksandre Topuria	M61	UFC	67 in	UFC	68 in	UFC	135 lb	UFCStats	4a6dff1b260bcf61		aleksandre-topuria
+Hector Santiago	M61	UFC	66 in	UFC	176 cm	Tapology	135 lb	UFCStats	8e4902b4a8045070	215301-hector-santiago	hector-de-sousa-santiago
+Ilimbek Akylbek	M61	UFC	67 in	UFC	65 in	UFC	135 lb	UFCStats	130b65b53f30f33c		ilimbek-akylbek-uulu
+Timmy Cuamba	M61	UFC	69 in	UFC	71 in	UFC	61 kg	UFC			timothy-cuamba
+Cameron Saaiman	M61	UFC	68 in	UFC	67 in	UFC	135 lb	UFCStats	3c8a5200436e19f3		cameron-saaiman
+John Castañeda	M61	UFC	66 in	UFC	71 in	UFC	135 lb	UFCStats	5fa2974cbd18e05c		john-castaneda
+Kai Asakura	M61	UFC	68 in	UFC	69 in	UFC	61 kg	UFC			kai-asakura
+Cristian Quiñónez	M61	UFC	68 in	UFC	70 in	UFC	135 lb	UFCStats	7debc13b36343605		cristian-quinonez
+Hecher Sosa	M61	UFC	69 in	UFC	70 in	UFC	135 lb	UFCStats	ec3bd30378d63dd1		hecher-sosa
+Otari Tanzilovi	M61	UFC	69 in	UFC	70 in	UFC	135 lb	UFCStats	b9124c308671e303		otari-tanzilovi
+Steven Koslow	M61	UFC	67.5 in	UFC	69 in	UFC	61 kg	UFC			steven-koslow
+Lawrence Lui	M61	UFC	67 in	UFC	72.5 in	UFC	135 lb	UFCStats	a1ad35b98a9136e5		lawrence-lui
+Carlos Vera	M61	UFC	66 in	UFC	69 in	UFC	135 lb	UFCStats	07f959e6596307bb		carlos-vera
+Muin Gafurov	M61	UFC	67 in	UFC	68 in	UFC	135 lb	UFCStats	a54660deb6a8489c		muin-gafurov
+Chad Anheliger	M61	UFC	66 in	UFC	64.5 in	UFC	135 lb	UFCStats	c7c39e2fb70248b3		chad-anheliger
+Asaf Chopurov	M61	UFC	67 in	UFC	67 in	UFC	135 lb	UFCStats	a24bc9922ee76e9f		asaf-chopurov
+Cody Chovancek	M61	UFC	68.5 in	UFC	67.5 in	UFC	135 lb	UFCStats	3c4320a1b6106611		cody-chovancek
+Toshiomi Kazama	M61	UFC	67 in	UFC	69 in	UFC	135 lb	UFCStats	148bb103cfbf123e		toshiomi-kazama
+Jamie Siraj	M61	UFC	67 in	UFC	66.5 in	UFC	61 kg	UFC			jamie-siraj
+John Garza	M61	UFC	68 in	UFC	68 in	UFCStats	135 lb	UFCStats	a54b961a1f8be1d5		john-garza
+Mark Vologdin	M61	UFC	63 in	UFC	65 in	UFC	135 lb	UFCStats	0e6b611451a9a7d8		mark-vologdin
+Louis Jourdain	M61	UFC	69 in	UFC	69.5 in	UFC	135 lb	UFCStats	91cd52cb92dfdd52		louis-jourdain
+Xiao Long	M61	UFC	68 in	UFC	70 in	UFC	135 lb	UFCStats	86bace9e4ad85542		xiao-long
+Mahammadali Osmanli	M61	UFC	69.5 in	UFC	71.5 in	UFC	135 lb	UFCStats	2bbdbc925f4323ac		mehemmedeli-osmanli
+Josias Musasa	M61	UFC	68 in	UFC	74 in	UFC	135 lb	UFCStats	723b64c0e9a8f348		josias-musasa
+Angel Pacheco	M61	UFC	68 in	UFC	70 in	UFC	135 lb	UFCStats	07797f10b9569cfc		angel-pacheco
+Saimon Oliveira	M61	UFC	64 in	UFC	72 in	UFC	135 lb	UFCStats	72ea1984c52019b5		saimon-oliveira
+Mitch McKee	M61	PFL	67 in	PFL	66 in	PFL	135 lb	PFL			mitch-mckee
+Renat Khavalov	M61	PFL	67 in	PFL	64 in	PFL	135 lb	PFL			renat-khavalov
+Taylor Lapilus	M61	PFL	66 in	PFL	73 in	PFL	135 lb	PFL			taylor-lapilus
+Lazaro Dayron	M61	PFL	66 in	PFL	67 in	PFL	135 lb	PFL			lazaro-dayron
+Sergio Pettis	M61	PFL	66 in	PFL	69 in	PFL	135 lb	PFL			sergio-pettis
+Sarvarjon Khamidov	M61	PFL	66 in	PFL	68 in	PFL	135 lb	PFL			sarvarjon-khamidov
+Magomed Magomedov	M61	PFL	67 in	PFL	70 in	PFL	135 lb	PFL			magomed-magomedov
+Lewis McGrillen	M61	PFL	66 in	PFL	68 in	PFL	135 lb	PFL			lewis-mcgrillen
+Joshua Van	M57	UFC	65 in	UFC	65 in	UFC	125 lb	UFCStats	17e97649403ba428		joshua-van
+Manel Kape	M57	UFC	65 in	UFC	68 in	UFC	125 lb	UFCStats	5d1b7e3dd9e11074		manel-kape
+Alexandre Pantoja	M57	UFC	65 in	UFC	67 in	UFC	125 lb	UFCStats	a0f0004aadf10b71		alexandre-pantoja
+Brandon Royval	M57	UFC	69 in	UFC	68 in	UFC	125 lb	UFCStats	6e15f63b6c2e2c15		brandon-royval
+Tatsuro Taira	M57	UFC	67 in	UFC	70 in	UFC	125 lb	UFCStats	4461d7e47375a895		tatsuro-taira
+Lone'er Kavanagh	M57	UFC	66 in	UFC	67 in	UFC	125 lb	UFCStats	bb2c3c3a466224af		loneer-kavanagh
+Kyoji Horiguchi	M57	UFC	65 in	UFCStats	66 in	UFCStats	125 lb	UFCStats	98aa60cf58071fd6		kyoji-horiguchi
+Amir Albazi	M57	UFC	65 in	UFC	68 in	UFC	125 lb	UFCStats	6d35bf94f7d30241		amir-albazi
+Asu Almabayev	M57	UFC	64 in	UFC	65 in	UFC	125 lb	UFCStats	8d3273573b85be09		asu-almabayev
+Brandon Moreno	M57	UFC	67 in	UFC	70 in	UFC	125 lb	UFCStats	792be9a24df82ed6		brandon-moreno
+Ramazan Temirov	M57	UFC	64 in	UFC	63 in	UFC	125 lb	UFCStats	7d0a1968b38ca439		ramazan-temirov
+Su Mudaerji	M57	UFC	68 in	UFC	72 in	UFC	125 lb	UFCStats	3cf18e01cb6cbde3		su-mudaerji
+Mitch Raposo	M57	UFC	65 in	UFC	64.5 in	UFC	125 lb	UFCStats	0be6776db31d98ec		mitch-raposo
+Imanol Rodriguez	M57	UFC	64 in	UFC	64.5 in	UFC	125 lb	UFCStats	6e8349a0a0476d60		imanol-rodriguez
+Jafel Filho	M57	UFC	67 in	UFC	68.5 in	UFC	125 lb	UFCStats	65adf3856c4d9256		jafel-filho
+Rei Tsuruya	M57	UFC	66 in	UFC	68 in	UFC	125 lb	UFCStats	2f43a3e82661fa99		rei-tsuruya
+Kai Kara-France	M57	UFC	64 in	UFC	69 in	UFC	125 lb	UFCStats	853eb0dd5c0e2149		kai-kara-france
+Steve Erceg	M57	UFC	68 in	UFC	68 in	UFC	125 lb	UFCStats	32ab52e5de93092d		steve-erceg
+Matheus Nicolau	M57	UFC	66 in	UFC	66 in	UFC	125 lb	UFCStats	1a31ef98efce7a79		matheus-nicolau
+Bruno Silva	M57	UFC	64 in	UFC	65 in	UFC	125 lb	UFCStats	294aa73dbf37d281		bruno-silva
+Tim Elliott	M57	UFC	67 in	UFC	66 in	UFC	125 lb	UFCStats	c96d9178c9ed9e62		tim-elliott
+Charles Johnson	M57	UFC	69 in	UFC	70 in	UFC	125 lb	UFCStats	814e5233e2acf2ee		charles-johnson
+André Lima	M57	UFC	67 in	UFC	67.5 in	UFC	125 lb	UFCStats	b1f21ce050035d58		andre-lima
+Tagir Ulanbekov	M57	UFC	67 in	UFC	70 in	UFC	125 lb	UFCStats	f00ac08ab056af5d		tagir-ulanbekov
+Alex Perez	M57	UFC	66 in	UFC	65.5 in	UFC	125 lb	UFCStats	ab2b4ff41d6ebe0f		alex-perez
+Alden Coria	M57	UFC	68 in	UFC	67 in	UFC	125 lb	UFCStats	5e9ca8dd7d783a75		alden-coria
+Alessandro Costa	M57	UFC	64 in	UFC	67 in	UFC	125 lb	UFCStats	3fa97913cfd205d3		alessandro-costa
+Cody Durden	M57	UFC	67 in	UFC	67 in	UFC	125 lb	UFCStats	7f6ed67d3ed3c036		cody-durden
+HyunSung Park	M57	UFC	67 in	UFC	66 in	UFC	125 lb	UFCStats	b671bdf981ad527d		hyunsung-park
+Édgar Cháirez	M57	UFC	67 in	UFC	71 in	UFC	125 lb	UFCStats	5ef94841c4bc3f86		edgar-chairez
+Nyamjargal Tumendemberel	M57	UFC	67 in	UFC	71 in	UFC	125 lb	UFCStats	17cb6d8e8187f304		nyamjargal-tumendemberel
+DongHun Choi	M57	UFC	65 in	UFCStats	66 in	UFCStats	125 lb	UFCStats	3be16d817b36098b		donghun-choi
+Roque Conceição	M57	UFC	65 in	UFC	68 in	UFC	125 lb	UFCStats	b4ebc1539a08054b		roque-conceicao
+Fabià Sintes	M57	UFC	67 in	UFC	65 in	UFC	125 lb	UFCStats	9911989cf48b195d		fabia-sintes
+Joseph Morales	M57	UFC	66 in	UFC	68 in	UFC	125 lb	UFCStats	2fe9032955c2e013		joseph-morales
+José Ochoa	M57	UFC	67 in	UFC	67 in	UFC	125 lb	UFCStats	88be62d6c1e6dadb		jose-ochoa
+Lucas Rocha	M57	UFC	63 in	UFC	64 in	UFC	125 lb	UFCStats	e0d3d9b564f95635		lucas-rocha
+Bilal Hasan	M57	UFC	67 in	UFC	70 in	UFC	125 lb	UFCStats	5182316da3c1d891		bilal-hasan
+Ode' Osbourne	M57	UFC	67 in	UFC	73 in	UFC	125 lb	UFCStats	6d68c1afe954f121		ode-osbourne
+Clayton Carpenter	M57	UFC	66 in	UFC	66 in	UFC	125 lb	UFCStats	b62d5280966b2460		clayton-carpenter
+Luis Gurule	M57	UFC	65 in	UFC	64 in	UFC	125 lb	UFCStats	29162be25ebef5f0		luis-gurule
+Alibi Idiris	M57	UFC	66 in	UFC	68 in	UFC	125 lb	UFCStats	30cad5a751adcb48		alibi-idiris
+Kevin Borjas	M57	UFC	65 in	UFC	68 in	UFC	125 lb	UFCStats	34b96d52db1d26e6		kevin-borjas
+Eduardo Chapolin	M57	UFC	67.5 in	UFC	67 in	UFC	125 lb	UFCStats	62f3039da2f92a8c		eduardo-chapolin
+Namsrai Batbayar	M57	UFC	64 in	UFC	68 in	UFC	125 lb	UFCStats	e1f8beeb6d2d871a		namsrai-batbayar
+Marcos Degli	M57	UFC	66 in	UFC	67 in	UFC	125 lb	UFCStats	0575068a0f83f963		marcos-degli
+Michael Aljarouj	M57	UFC	65 in	UFC	66 in	UFC	125 lb	UFCStats	22e3458965d5d08a		michael-aljarouj
+Nilson Rojas	M57	UFC	66 in	UFC	63 in	UFC	125 lb	UFCStats	bf60dd3256801649		nilson-rojas
+Mackenzie Dern	F52	UFC	64 in	UFC	63 in	UFC	115 lb	UFCStats	7447e9f28508106a		mackenzie-dern
+Weili Zhang	F52	UFC	64 in	UFC	63 in	UFC	115 lb	UFCStats	1ebe20ebbfa15e29		zhang-weili
+Virna Jandiroba	F52	UFC	63 in	UFC	64 in	UFC	115 lb	UFCStats	7dda2cf308f24a02		virna-jandiroba
+Tatiana Suarez	F52	UFC	65 in	UFC	66 in	UFC	115 lb	UFCStats	b08012bbe542592a		tatiana-suarez
+Denise Gomes	F52	UFC	62 in	UFC	63 in	UFC	115 lb	UFCStats	cffb87059e645bd1		denise-gomes
+Gillian Robertson	F52	UFC	65 in	UFC	63 in	UFC	115 lb	UFCStats	38c7f72747f4f712		gillian-robertson
+Xiaonan Yan	F52	UFC	65 in	UFC	63 in	UFC	115 lb	UFCStats	c41d426cc7326d1b		yan-xiaonan
+Fatima Kline	F52	UFC	66 in	UFC	67 in	UFC	115 lb	UFCStats	745fa7b605f8e2da		fatima-kline
+Loopy Godinez	F52	UFC	62 in	UFC	61 in	UFC	115 lb	UFCStats	8e5d953bdb9ae5e7		loopy-godinez
+Alexia Thainara	F52	UFC	64 in	UFC	67 in	UFC	115 lb	UFCStats	545092d13c67aa49		alexia-thainara
+Jéssica Andrade	F52	UFC	61.5 in	UFC	62 in	UFC	115 lb	UFCStats	6a1901c62ab3870f		jessica-andrade
+Tabatha Ricci	F52	UFC	61 in	UFC	61 in	UFC	115 lb	UFCStats	d25240135aee03e5		tabatha-ricci
+Amanda Lemos	F52	UFC	64 in	UFC	65 in	UFC	115 lb	UFCStats	3df5493bb279226f		amanda-lemos
+Amanda Ribas	F52	UFC	64 in	UFC	66 in	UFC	115 lb	UFCStats	beecb672a279223e		amanda-ribas
+Angela Hill	F52	UFC	63 in	UFC	64.5 in	UFC	115 lb	UFCStats	f0feeb2192937424		angela-hill
+Mizuki Inoue	F52	UFC	63 in	UFC	65.5 in	UFC	115 lb	UFCStats	43a59ce3bb40449e		mizuki-inoue
+Marina Rodriguez	F52	UFC	66 in	UFC	65 in	UFC	115 lb	UFCStats	cd2c4d30c6e13b47		marina-rodriguez
+Iasmin Lucindo	F52	UFC	63 in	UFC	66 in	UFC	115 lb	UFCStats	abcf2cc6efc42031		iasmin-lucindo
+Karolina Kowalkiewicz	F52	UFC	63 in	UFC	64 in	UFC	115 lb	UFCStats	d7c3816669784109		karolina-kowalkiewicz
+Luana Pinheiro	F52	UFC	62.5 in	UFC	62.5 in	UFC	115 lb	UFCStats	a3a542074109b347		luana-pinheiro
+Piera Rodríguez	F52	UFC	63 in	UFC	63.5 in	UFC	115 lb	UFCStats	e375cb5caf4717b6		piera-rodriguez
+Jaqueline Amorim	F52	UFC	63 in	UFC	68 in	UFC	115 lb	UFCStats	bc7d1ad49fcb2d08		jaqueline-amorim
+Loma Lookboonmee	F52	UFC	61 in	UFC	61.5 in	UFC	115 lb	UFCStats	4e30e4250cb08b61		loma-lookboonmee
+Yazmin Jauregui	F52	UFC	63 in	UFC	64 in	UFC	115 lb	UFCStats	40cb680ae1cd331f		yazmin-jauregui
+Talita Alencar	F52	UFC	61 in	UFC	58.5 in	UFC	115 lb	UFCStats	d35298b6df168456		talita-alencar
+Sam Hughes	F52	UFC	65 in	UFC	64 in	UFC	115 lb	UFCStats	e94085e821bd81de		sam-hughes
+Shi Ming	F52	UFC	62 in	UFC	60 in	UFC	115 lb	UFCStats	d683f4870742b273		shi-ming
+Carol Foro	F52	UFC	62 in	UFC	61.5 in	UFC	115 lb	UFCStats	77ba5b2939c4018b		carol-foro
+Shanelle Dyer	F52	UFC	66 in	UFC	65 in	UFC	115 lb	UFCStats	cfbb3edab781dfd2		shanelle-dyer
+Alice Ardelean	F52	UFC	63 in	UFC	62 in	UFC	115 lb	UFCStats	87f8699fdcc2c404		alice-ardelean
+Ketlen Souza	F52	UFC	63 in	UFC	63 in	UFC	115 lb	UFCStats	8bd4200561c77a62		ketlen-souza
+Tina Black	F52	UFC	64 in	UFC	63.5 in	UFC	115 lb	UFCStats	a1a91dbf41a029c4		valesca-machado
+Delphine Benouaich	F52	UFC	63 in	UFC	63.5 in	UFC	115 lb	UFCStats	3138df4d117ebc12		delphine-benouaich
+Julia Polastri	F52	UFC	62 in	UFC	63.5 in	UFC	115 lb	UFCStats	abb68e3c7ca128f2		julia-polastri
+Vanessa Demopoulos	F52	UFC	62 in	UFC	59.5 in	UFC	116.0 lb	Tapology		35907-vanessa-demopoulos	vanessa-demopoulos
+Elise Reed	F52	UFC	63 in	UFC	63 in	UFC	115 lb	UFCStats	ac7c765882f2c68c		elise-reed
+Shauna Bannon	F52	UFC	65 in	UFC	65 in	UFC	115 lb	UFCStats	9c442aaf149ea982		shauna-bannon
+Polyana Viana	F52	UFC	65 in	UFC	67 in	UFC	115 lb	UFCStats	9673a497a9da119a		polyana-viana
+Puja Tomar	F52	UFC	64 in	UFC	59 in	UFC	115 lb	UFCStats	19f8a2f6eecd92ac		puja-tomar
+Melissa Amaya	F52	UFC	64.5 in	UFC	64.5 in	UFC	115 lb	UFCStats	71758ab9f337716c		melissa-amaya
+Nicolle Caliari	F52	UFC	63 in	UFC	62 in	UFC					nicolle-caliari
+Marina Spasić	F52	UFC	64 in	UFC	163 cm	Tapology	115 lb	UFCStats	5847c1a960bb23af	252387-marina-spasic	marina-spasic
+Gigi Canuto	F52	UFC	62.5 in	UFC	64 in	UFC	115 lb	UFCStats	651d209fa8c8cd83		gigi-canuto
+Sofia Montenegro	F52	UFC	66 in	UFC	67.5 in	UFC	115.0 lb	Tapology		309200-sofia-montenegro	sofia-montenegro
+Montserrat Conejo Ruiz	F52	UFC	60 in	UFC	61 in	UFC	115 lb	UFCStats	1235b31de15d0c6e		montserrat-ruiz
+Xiong Jingnan	F52	UFC	65 in	UFC	63 in	UFC	115 lb	UFCStats	2cdb479a0ef0ee1d		xiong-jingnan
+Rayanne dos Santos	F52	UFC	62 in	UFC	62 in	UFC	115 lb	UFCStats	02bb48869eb7ac8f		rayanne-dos-santos
+Natália Silva	F57	UFC	64 in	UFC	65 in	UFC	125 lb	UFCStats	262d32ebda89efc4		natalia-silva
+Valentina Shevchenko	F57	UFC	65 in	UFC	67 in	UFC	125 lb	UFCStats	132deb59abae64b1		valentina-shevchenko
+Alexa Grasso	F57	UFC	65 in	UFC	66 in	UFC	125 lb	UFCStats	e8b731feff72294b		alexa-grasso
+Manon Fiorot	F57	UFC	67 in	UFC	65 in	UFC	125 lb	UFCStats	34ff304266360297		manon-fiorot
+Erin Blanchfield	F57	UFC	64 in	UFC	66 in	UFC	125 lb	UFCStats	669970f7feba8ecd		erin-blanchfield
+Rose Namajunas	F57	UFC	65 in	UFC	65 in	UFC	125 lb	UFCStats	47b63240018d5d86		rose-namajunas
+Maycee Barber	F57	UFC	65 in	UFC	65 in	UFC	125 lb	UFCStats	6a740daf1b279661		maycee-barber
+Jasmine Jasudavicius	F57	UFC	67 in	UFC	68 in	UFC	125 lb	UFCStats	a9e260472d321361		jasmine-jasudavicius
+Cong Wang	F57	UFC	66 in	UFC	65.5 in	UFC	125 lb	UFCStats	2997e7fe3c9d3d4a		wang-cong
+Tracy Cortez	F57	UFC	65 in	UFC	65.5 in	UFC	125 lb	UFCStats	68d4a891e5cf2029		tracy-cortez
+Miranda Maverick	F57	UFC	63.5 in	UFC	65.5 in	UFC	125 lb	UFCStats	f29a6350c69f4a33		miranda-maverick
+Karine Silva	F57	UFC	65 in	UFC	67 in	UFC	125 lb	UFCStats	9d62c2d8ee151f08		karine-silva
+Casey O'Neill	F57	UFC	66 in	UFC	69 in	UFC	125 lb	UFCStats	04835018f90b118c		casey-oneill
+Eduarda Moura	F57	UFC	66 in	UFC	67 in	UFC	125 lb	UFCStats	de594b35c45c2e9a		eduarda-moura
+Gabriella Fernandes	F57	UFC	66 in	UFC	66 in	UFC	125 lb	UFCStats	a6eb54ae17a551be		gabriella-fernandes
+Regina Tarin	F57	UFC	67 in	UFC	66 in	UFC	57 kg	UFC			regina-malpica-rivera
+Viviane Araújo	F57	PFL	64 in	UFCStats	68 in	UFCStats	125 lb	UFCStats	36541f1e6c5d4955		viviane-araujo
+Ariane da Silva	F57	UFC	66 in	UFC	67 in	UFC	125 lb	UFCStats	6551c64fbcd1a467		ariane-da-silva
+Jennifer Maia	F57	UFC	64 in	UFC	64 in	UFC	125 lb	UFCStats	8e1f36476ef02a6a		jennifer-maia
+Katlyn Cerminara	F57	UFC	69 in	UFC	68 in	UFC	125 lb	UFCStats	e872e9a9a902c045		katlyn-cerminara
+JJ Aldrich	F57	UFC	65 in	UFC	67.5 in	UFC	125 lb	UFCStats	6fd953151d981979		jj-aldrich
+Carli Judice	F57	UFC	67 in	UFC	68 in	UFC	125 lb	UFCStats	f1ab6f37492c630a		carli-judice
+Dione Barbosa	F57	UFC	66 in	UFC	65.5 in	UFC	125 lb	UFCStats	27b388f0aab49780		dione-barbosa
+Jamey-Lyn Horth	F57	UFC	67 in	UFC	66 in	UFC	125 lb	UFCStats	5c637af9472ae7cc		jamey-lyn-horth
+Lucia Szabová	F57	UFC	67.5 in	UFC	67 in	UFC	57 kg	UFC			lucia-szabova
+Veronica Hardy	F57	UFC	64 in	UFC	64 in	UFC	125 lb	UFCStats	4798e823ada58fe9		veronica-hardy
+Melissa Gatto	F57	UFC	65 in	UFC	69 in	UFC	126.0 lb	Tapology		164565-melissa-gatto	melissa-gatto
+Juliana Miller	F57	UFC	67 in	UFC	66 in	UFC	125 lb	UFCStats	aa0c573da7119292		juliana-miller
+Jeisla Chaves	F57	UFC	66 in	UFC	68 in	UFC	125 lb	UFCStats	8061a3136026a673		jeisla-chaves
+Tainara Lisboa	F57	UFC	67 in	UFC	67 in	UFC	125.0 lb	Tapology		139270-tainara-lisboa	tainara-lisboa
+Tereza Bledá	F57	UFC	69 in	UFC	71 in	UFC	125 lb	UFCStats	59c438c81fbf3ece		tereza-bleda
+Ernesta Kareckaitė	F57	UFC	69 in	UFC	71 in	UFC	125 lb	UFCStats	e4faa79383c9f214		ernesta-kareckaite
+Anna Melisano	F57	UFC	64.5 in	UFC	68 in	UFC	125 lb	UFCStats	40a7ec5d1ad6ffa8		anna-melisano
+Mackenzie Stiller	F57	UFC	62.5 in	UFC	62.5 in	UFC	57 kg	UFC			mackenzie-stiller
+Yuneisy Duben	F57	UFC	64 in	UFC	65.5 in	UFC	125 lb	UFCStats	c3d2b9bcb4cead6b		yuneisy-duben
+Jena Bishop	F57	PFL	64 in	PFL	66.5 in	PFL	125 lb	PFL			jena-bishop
+Dakota Ditcheva	F57	PFL	68 in	PFL	70 in	PFL	125 lb	PFL			dakota-ditcheva
+Liz Carmouche	F57	PFL	66 in	PFL	66 in	PFL	125 lb	PFL			liz-carmouche
+Taila Santos	F57	PFL	66 in	PFL	67.5 in	PFL	125 lb	PFL			taila-santos
+Paulina Wiśniewska	F57	PFL	66 in	PFL	68.5 in	PFL	125 lb	PFL			paulina-wisniewska
+Sabrinna de Sousa	F57	PFL	63 in	PFL	62 in	PFL	125 lb	PFL			sabrinna-desousa
+Denise Kielholtz	F57	PFL	63 in	PFL	168 cm	Tapology	125 lb	PFL		118674-denise-kielholtz	denise-kielholtz
+Shannon Clark	F57	PFL	65 in	PFL	64.5 in	PFL	125 lb	PFL			shannon-clark
+Tatiana Postarnakova	F57	PFL	66 in	PFL	65 in	PFL	125 lb	PFL			tatiana-postarnakova
+Cheyanne Bowers	F57	PFL	65 in	PFL	66 in	PFL	125 lb	PFL			cheyanne-bowers
+Kayla Harrison	F61	UFC	68 in	UFC	66 in	UFC	135 lb	UFCStats	1af1170ed937cba7		kayla-harrison
+Amanda Nunes	F61	UFC	68 in	UFC	69 in	UFC	135 lb	UFCStats	80fa8218c99f9c58		amanda-nunes
+Julianna Peña	F61	UFC	66 in	UFC	69 in	UFC	135 lb	UFCStats	3253b16d38ae087d		julianna-pena
+Raquel Pennington	F61	UFC	67 in	UFC	67.5 in	UFC	135 lb	UFCStats	fc169c387b4b465d		raquel-pennington
+Joselyne Edwards	F61	UFC	68 in	UFC	70 in	UFC	135 lb	UFCStats	f9ab66e67240db7b		joselyne-edwards
+Norma Dumont	F61	UFC	67 in	UFC	67 in	UFC	135 lb	UFCStats	d3f5d33d61cd00c9		norma-dumont
+Ailín Pérez	F61	UFC	65 in	UFC	66 in	UFC	135 lb	UFCStats	06e4245d16fc5315		ailin-perez
+Yana Santos	F61	UFC	66 in	UFC	68.5 in	UFC	135 lb	UFCStats	3143bf892608139a		yana-santos
+Luana Santos	F61	UFC	66 in	UFC	67 in	UFC	135 lb	UFCStats	5078e1dacf9d25f4		luana-santos
+Macy Chiasson	F61	UFC	71 in	UFC	72 in	UFC	135 lb	UFCStats	9cdd2da1a9104a0b		macy-chiasson
+Jacqueline Cavalcanti	F61	UFC	68 in	UFC	70 in	UFC	135 lb	UFCStats	e3964ece586e0635		jacqueline-cavalcanti
+Karol Rosa	F61	UFC	65 in	UFC	67.5 in	UFC	135 lb	UFCStats	351c4ec637380ad5		karol-rosa
+Beatriz Mesquita	F61	UFC	66 in	UFC	67.5 in	UFC	135 lb	UFCStats	eff9074bc066f0f2		bia-mesquita
+Michelle Montague	F61	UFC	69 in	UFC	68.5 in	UFC	135 lb	UFCStats	ca80d72da81d7224		michelle-montague
+Nora Cornolle	F61	UFC	67 in	UFC	67 in	UFC	135 lb	UFCStats	f2b3f4ef3f780168		nora-cornolle
+Miesha Tate	F61	UFC	66 in	UFC	65 in	UFC	135 lb	UFCStats	b96619b3acd7d9da		miesha-tate
+Melissa Croden	F61	UFC	69 in	UFC	68.5 in	UFC	135 lb	UFCStats	51e2f44a8dbf6984		melissa-croden
+Mayra Bueno Silva	F61	UFC	66 in	UFC	66.5 in	UFC	135 lb	UFCStats	cc8c623cca88f54f		mayra-bueno-silva
+Irene Aldana	F61	UFC	69 in	UFC	68.5 in	UFC	135 lb	UFCStats	578ef12674df1e6a		irene-aldana
+Ketlen Vieira	F61	UFC	68 in	UFC	68 in	UFC	135 lb	UFCStats	b9706f80d005036c		ketlen-vieira
+Holly Holm	F61	UFC	68 in	UFC	69 in	UFC	135 lb	UFCStats	634e2fb70bde3fd5		holly-holm
+Nina Milošević	F61	UFC	166 cm	Tapology	170 cm	Tapology	135 lb	UFCStats	eabece0edc2d62ca	355001-nina-nikolija-milosevic	nina-milosevic
+Chelsea Chandler	F61	UFC	68.5 in	UFC	68 in	UFC	135 lb	UFCStats	af9efbfd63d39734		chelsea-chandler
+Alice Pereira	F61	UFC	68 in	UFC	71 in	UFC	135 lb	UFCStats	81d2c551886bd5a1		alice-pereira
+Josiane Nunes	F61	UFC	62 in	UFC	67 in	UFC	135 lb	UFCStats	68d35296f566792b		josiane-nunes
+Klaudia Syguła	F61	UFC	68 in	UFC	69 in	UFC	135 lb	UFCStats	9f5e3c20ce40b344		klaudia-sygula
+Daria Zhelezniakova	F61	UFC	69 in	UFC	68 in	UFC	135 lb	UFCStats	07047eb7d17fb0a2		daria-zheleznyakova
+Melissa Mullins	F61	UFC	67 in	UFC	68 in	UFC	135 lb	UFCStats	bd532e9a2b93870c		melissa-mullins
+Priscila Cachoeira	F61	UFC	67 in	UFC	65 in	UFC	135 lb	UFCStats	b1e5bcaad32a3cac		priscila-cachoeira
+Guilherme Uriel	M120	UFC									guilherme-uriel
+Adama Diop	M120	UFC									adama-diop
+Martin Kozák	M84	UFC	76 in	UFC	73 in	UFC					martin-kozak
+Adam Darby	M77	UFC	75 in	UFC	78 in	UFC					adam-darby
+Isaac Moreno	M77	UFC	70 in	UFC	73.5 in	UFC					isaac-moreno
+Mayton Perea	M77	UFC									mayton-perea
+Alvi Dasuyev	M77	UFC	72 in	UFC	73 in	UFC					alvi-dasuyev
+Luis Francischinelli	M77	UFC									luis-francischinelli
+Silvestre Sánchez	M70	UFC	70 in	UFC	73 in	UFC					silvestre-sanchez
+Adam Livingston	M70	UFC	73 in	UFC	72.5 in	UFC					adam-livingston
+Callum Connor	M70	UFC	72.5 in	UFC	73.5 in	UFC					callum-connor
+George Staines	M70	UFC									george-staines
+Ian Escuza	M66	UFC									ian-escuza
+Mateus Soares	M61	UFC	65 in	UFC	66.5 in	UFC					mateus-soares
+Christian Natividad	M57	UFC									christian-natividad
+Aieza Bertolso	F52	UFC									aieza-bertolso
+Alex Apodaca	F61	UFC									alex-apodaca
+Trent Miller	M84	UFC	70.5 in	UFC	72 in	UFC			2b6a37a97541a4fd		trent-miller
+Christopher Alvidrez	M77	UFC	72 in	UFC	74.5 in	UFC			f4abf9aeda861283		christopher-alvidrez
+Jorge Masvidal	M77	UFC	71 in	UFC	74 in	UFC			47b9e0e7703a4868		jorge-masvidal
+Mike Perry	M77	UFC	70 in	UFC	71 in	UFC			f2b6fdb20675b11c		mike-perry
+Sean Clancy Jr.	M77	UFC	73 in	UFC	72 in	UFC			c02862a5f6d3fbd0		sean-clancy-jr
+Conor McGregor	M77	UFC	69 in	UFC	74 in	UFC			f4c49976c75c5ab2		conor-mcgregor
+Victor Valenzuela	M77	UFC	69 in	UFC	71.5 in	UFC			078695e385ec2f57		victor-valenzuela-0
+Cristian Perez	M70	UFC	69 in	UFC	72 in	UFC			d84033157714ee94		cristian-perez-gonzalez
+Piero Guaylupo	M70	UFC	68 in	UFC	68.5 in	UFC			b4e8867d60ef0e69		piero-guaylupo
+Rafael dos Anjos	M70	UFC	68 in	UFC	70 in	UFC			6a2f7c151031653d		rafael-dos-anjos
+Ezra Elliot	M66	UFC	69 in	UFC	72 in	UFC			b852ad2b35354fcb		ezra-elliot
+JeongYeong Lee	M66	UFC	70 in	UFC	73.5 in	UFC			d008d785f6347dc2		jeongyeong-lee
+Ramiro Jimenez	M66	UFC	69.5 in	UFC	73 in	UFC			1c02b964466c10e4		ramiro-jimenez
+Roman Puga	M66	UFC	67.5 in	UFC	71.5 in	UFC			44f95ae20a6238e5		roman-puga
+Taner Trembley	M66	UFC	69 in	UFC	69.5 in	UFC			00b8dd0fbe2fbfd9		taner-trembley
+Cody Garbrandt	M61	UFC	68 in	UFC	65.5 in	UFC			d8c7c61b176e3994		cody-garbrandt
+Louis Lee Scott	M61	UFC	68 in	UFC	70 in	UFC			4327506eb9ee342f		louis-lee-scott
+Adrián Luna Martinetti	M61	UFC	68 in	UFC	71 in	UFC			e3b30b573e7f0d19		juan-martinetti
+Ronaldo Rodriguez	M57	UFC	66 in	UFC	65.5 in	UFC			f2900678e98f6d6a		luis-rodriguez
+Stephanie Luciano	F52	UFC	66 in	UFC	65.5 in	UFC			1b35af4d1529adf6		stephanie-bruna-luciano
+Smilla Sundell	F61	UFC							b6a871a01c66438a		smilla-sundell

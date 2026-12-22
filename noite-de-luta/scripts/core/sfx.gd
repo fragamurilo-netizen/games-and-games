@@ -20,6 +20,13 @@ static func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0) 
 		a.play(sound, volume_db, pitch_var)
 
 
+## O mesmo lance alimenta os efeitos na transmissão e no replay.
+static func fight(sound: String, volume_db: float, pitch_var: float, beat: Dictionary) -> void:
+	var a := _a()
+	if a != null:
+		a.play(sound, volume_db, pitch_var, beat)
+
+
 ## Torcida da arena (ver AudioManager): liga com o tamanho da casa, empolgação de 0 a 1, reação.
 static func crowd_start(size: float = 1.0) -> void:
 	var a := _a()
@@ -49,6 +56,13 @@ static func music(track: String, fade_s: float = 1.4, restart: bool = false) -> 
 	var a := _a()
 	if a != null:
 		a.music(track, fade_s, restart)
+
+
+## Faixa que veio de fora do jogo (o trecho da música de entrada).
+static func music_stream(s: AudioStream, key: String, fade_s: float = 0.3) -> void:
+	var a := _a()
+	if a != null:
+		a.music_stream(s, key, fade_s)
 
 
 static func apply_volumes() -> void:

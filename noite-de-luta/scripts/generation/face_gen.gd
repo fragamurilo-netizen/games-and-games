@@ -42,9 +42,17 @@ const ETH_COUNT := 22
 # Penteados (os índices antigos continuam valendo nos saves)
 # ---------------------------------------------------------------------------
 const SHAPED_HAIR := 258
-const NEW_HAIR := 282
+const NEW_HAIR := 416
 const SHAPED_BEARD := 169
-const NEW_BEARD := 185
+const NEW_BEARD := 260
+## Acabamentos independentes do corte. O índice zero respeita o catálogo
+## original, inclusive nos rostos de uma carreira ou de um elenco salvo.
+const HAIR_TAPER := ["Original", "Baixo", "Médio", "Alto", "Em arco", "Na pele"]
+const HAIR_TINT := ["Original", "Sem luzes", "Mel", "Cobre", "Pérola", "Ameixa", "Vinho"]
+const BEARD_EDGE := ["Original", "Natural", "Em arco", "Marcada", "Degradê"]
+const BEARD_SILVER := ["Original", "Costeletas", "Queixo", "Sal e pimenta"]
+const GROOMING := {"hair_taper": HAIR_TAPER, "hair_tint": HAIR_TINT,
+	"beard_edge": BEARD_EDGE, "beard_silver": BEARD_SILVER}
 const HAIR_STYLES: Array[String] = [
 	"Raspado", "Curto", "Repartido", "Topete", "Degradê", "Cacheado", "Black power", "Dreads",
 	"Longo", "Coque", "Moicano", "Careca", "Penteado para trás", "Tranças nagô", "Arrepiado", "Franja",
@@ -144,6 +152,142 @@ const HAIR_STYLES: Array[String] = [
 	"Rabo de cavalo com mechas",
 	"Longo ondulado com luzes",
 	"Três tranças em S com puff",
+	"Militar sombreado com nuca baixa",
+	"Degradê baixo com risca fina",
+	"Crop curto com pontas acobreadas",
+	"Taper de cachos com raiz escura",
+	"Crespo esponjado com arco na nuca",
+	"Ondas curtas com contorno de navalha",
+	"Franja curta em diagonal com taper",
+	"Cachos altos com base raspada",
+	"Mullet curto com ondas naturais",
+	"Topete texturizado de lado",
+	"Locs curtas com pontas de mel",
+	"Meio repartido úmido",
+	"Nagô fino com três linhas largas",
+	"Tranças retas com coque rente",
+	"Duas tranças boxeadoras até os ombros",
+	"Trança lateral com fios soltos",
+	"Nagô em leque com rabo cacheado",
+	"Três tranças com coque alto trançado",
+	"Coque alto liso com risca central",
+	"Coque baixo de bailarina",
+	"Coque solto com espirais nas têmporas",
+	"Dois coques com tranças de raiz",
+	"Puff alto com cachos na testa",
+	"Rabo alto liso com base enrolada",
+	"Rabo baixo ondulado com mechas de mel",
+	"Rabo cacheado com laterais trançadas",
+	"Longo liso em camadas",
+	"Longo ondulado com reflexos cobre",
+	"Chanel ondulado repartido de lado",
+	"Cachos em camadas com laterais soltas",
+	"Pixie assimétrico com nuca baixa",
+	"Undercut com tranças e coque lateral",
+	"Máquina baixa com têmporas grisalhas",
+	"César ondulado com degradê na nuca",
+	"Degradê alto com franja quebrada",
+	"Afro curto de têmpora baixa",
+	"Risca lateral com grisalho nas têmporas",
+	"Topete com pontas descoloridas",
+	"Cachos médios com têmporas prateadas",
+	"Franja de cachos com nuca longa",
+	"Moicano curto com textura crespa",
+	"Nagô arqueado com degradê baixo",
+	"Boxeadoras curvas com fios de cobre",
+	"Trança francesa com nós na nuca",
+	"Tranças duplas com coque baixo",
+	"Nagô em arcos com dois coques",
+	"Cinco tranças com coque e linha dourada",
+	"Nagô radial com puff alto",
+	"Rabo alto com seis tranças curvas",
+	"Rabo baixo com quatro tranças e cachos",
+	"Rabo de cavalo ruivo com franja partida",
+	"Puff duplo com franja de cachos",
+	"Coque preso com franja de lado",
+	"Ondas longas com mechas cor de mel",
+	"Chanel curto com cachos de cobre",
+	"Pixie ondulado com têmporas prateadas",
+	"Máquina zero com sombra na testa",
+	"Militar baixo com contorno natural",
+	"Raspado com dupla curva na nuca",
+	"Ondas em 360° com degradê baixo",
+	"Ondas com arco interrompido",
+	"Degradê em U com corte francês",
+	"Crop ondulado com franja de mel",
+	"Degradê navalhado com topo escovado",
+	"Meio americano com divisão discreta",
+	"Franja diagonal com mecha platinada",
+	"Topete de ondas com têmpora baixa",
+	"Topete com degradê e risco em lança",
+	"Cortina assimétrica com fundo escuro",
+	"Afro esponjado com pontas de canela",
+	"Crespo alto com contorno em lança",
+	"Crespo baixo com faixa de luz frontal",
+	"Cacheado curto com degradê em gota",
+	"Cachos médios com divisão de cobre",
+	"Mullet de cachos com arco na orelha",
+	"Mullet repartido com mechas de sol",
+	"Moicano de cachos com pontas claras",
+	"Locs com degradê e risca em arco",
+	"Locs curtas com pontas vinho",
+	"Nagô em S com têmporas livres",
+	"Boxeadoras com risca em onda",
+	"Boxeadoras com raiz em leque",
+	"Duas tranças com fita de ameixa",
+	"Trança única com raiz alta e franja",
+	"Nagô fino com risca em losango",
+	"Nagô com cinco linhas e coque baixo",
+	"Tranças alternadas com coque de cobre",
+	"Quatro tranças com coque trançado",
+	"Duas tranças com rabo alto liso",
+	"Tranças em S com rabo baixo ondulado",
+	"Nagô com rabo de espirais cor de mel",
+	"Duas tranças com puffs laterais",
+	"Seis tranças com coques cor de vinho",
+	"Coque polido com mechas frontais",
+	"Coque alto com franja cacheada",
+	"Coque baixo com franja de ondas",
+	"Rabo de cavalo com duas mechas claras",
+	"Rabo médio com cachos ruivos",
+	"Chanel com franja longa e luzes",
+	"Cachos longos com mechas na frente",
+	"Liso longo com duas mechas gelo",
+	"Ondas longas com risca e reflexo vinho",
+	"Pixie curto com topo cacheado",
+	"Pixie com franja e risca de pérola",
+	"Raspado irregular com entradas",
+	"Máquina com bico e costeleta em arco",
+	"Militar rente com curva na lateral",
+	"Ondas baixas com têmpora em gota",
+	"Degradê com franja recortada",
+	"César irregular com pontas de cobre",
+	"Corte francês com mechas para frente",
+	"Degradê baixo com risca na diagonal",
+	"Topete curto escovado com entradas",
+	"Topete repartido com volume lateral",
+	"Taper de cachos curtos com entradas",
+	"Afro em gota com arco duplo",
+	"Afro baixo com degradê nas têmporas",
+	"Mullet em camadas com franja quebrada",
+	"Locs repartidas com raiz escura",
+	"Nagô em meia-lua com degradê",
+	"Duas tranças contornando as têmporas",
+	"Boxeadoras com raiz ondulada e fita",
+	"Nagô curvado com coque baixo",
+	"Tranças em leque com coque alto",
+	"Tranças em arco com rabo baixo",
+	"Trança dupla com rabo de cachos",
+	"Nagô fino com rabo de cavalo ondulado",
+	"Coques duplos com tranças em V",
+	"Coque baixo com mechas de contorno",
+	"Rabo alto com mechas de cobre soltas",
+	"Coque alto com duas espirais",
+	"Chanel reto com mechas assimétricas",
+	"Longo em camadas com mechas cor de mel",
+	"Cachos longos com risca lateral",
+	"Pixie texturizado com franja desigual",
+	"Pixie de cachos com nuca baixa",
 ]
 const H_BUZZ := 0
 const H_SHORT := 1
@@ -578,6 +722,142 @@ const STYLE_TEX_W: Array = [
 	[0.09, 0.08, 0.04, 0.0], # Rabo de cavalo com mechas
 	[0.09, 0.1, 0.05, 0.0], # Longo ondulado com luzes
 	[0.0, 0.0, 0.15, 0.41], # Três tranças em S com puff
+	[0.56, 0.45, 0.23, 0.32], # Militar sombreado com nuca baixa
+	[0.55, 0.61, 0.08, 0], # Degradê baixo com risca fina
+	[0.24, 0.32, 0.26, 0], # Crop curto com pontas acobreadas
+	[0, 0.07, 0.55, 0.24], # Taper de cachos com raiz escura
+	[0, 0, 0.22, 0.65], # Crespo esponjado com arco na nuca
+	[0, 0, 0.06, 0.53], # Ondas curtas com contorno de navalha
+	[0.49, 0.48, 0.07, 0], # Franja curta em diagonal com taper
+	[0, 0.04, 0.48, 0.46], # Cachos altos com base raspada
+	[0.04, 0.29, 0.24, 0], # Mullet curto com ondas naturais
+	[0.49, 0.61, 0.1, 0], # Topete texturizado de lado
+	[0, 0, 0.07, 0.38], # Locs curtas com pontas de mel
+	[0.28, 0.48, 0.08, 0], # Meio repartido úmido
+	[0, 0.04, 0.15, 0.5], # Nagô fino com três linhas largas
+	[0.05, 0.04, 0.19, 0.41], # Tranças retas com coque rente
+	[0.02, 0.05, 0.14, 0.22], # Duas tranças boxeadoras até os ombros
+	[0.025, 0.04, 0.08, 0.11], # Trança lateral com fios soltos
+	[0, 0.03, 0.14, 0.21], # Nagô em leque com rabo cacheado
+	[0.02, 0.04, 0.11, 0.24], # Três tranças com coque alto trançado
+	[0.09, 0.07, 0.02, 0], # Coque alto liso com risca central
+	[0.04, 0.03, 0.07, 0.13], # Coque baixo de bailarina
+	[0.02, 0.04, 0.12, 0.16], # Coque solto com espirais nas têmporas
+	[0, 0, 0.04, 0.12], # Dois coques com tranças de raiz
+	[0, 0, 0.08, 0.2], # Puff alto com cachos na testa
+	[0.025, 0.03, 0, 0], # Rabo alto liso com base enrolada
+	[0.014, 0.045, 0.03, 0], # Rabo baixo ondulado com mechas de mel
+	[0, 0.03, 0.13, 0.21], # Rabo cacheado com laterais trançadas
+	[0.04, 0.01, 0, 0], # Longo liso em camadas
+	[0.018, 0.074, 0.013, 0], # Longo ondulado com reflexos cobre
+	[0.01, 0.052, 0.012, 0], # Chanel ondulado repartido de lado
+	[0, 0.03, 0.17, 0.19], # Cachos em camadas com laterais soltas
+	[0.13, 0.18, 0.027, 0], # Pixie assimétrico com nuca baixa
+	[0.12, 0.1, 0.16, 0.31], # Undercut com tranças e coque lateral
+	[0.35, 0.35, 0.18, 0.14], # Máquina baixa com têmporas grisalhas
+	[0.22, 0.38, 0.12, 0], # César ondulado com degradê na nuca
+	[0.44, 0.34, 0.09, 0], # Degradê alto com franja quebrada
+	[0, 0, 0.26, 0.49], # Afro curto de têmpora baixa
+	[0.28, 0.2, 0.04, 0], # Risca lateral com grisalho nas têmporas
+	[0.17, 0.21, 0.05, 0], # Topete com pontas descoloridas
+	[0, 0.04, 0.29, 0.21], # Cachos médios com têmporas prateadas
+	[0, 0.11, 0.31, 0.13], # Franja de cachos com nuca longa
+	[0, 0, 0.13, 0.27], # Moicano curto com textura crespa
+	[0, 0.02, 0.09, 0.27], # Nagô arqueado com degradê baixo
+	[0.03, 0.02, 0.08, 0.13], # Boxeadoras curvas com fios de cobre
+	[0.014, 0.03, 0.03, 0.02], # Trança francesa com nós na nuca
+	[0.019, 0.034, 0.085, 0.16], # Tranças duplas com coque baixo
+	[0, 0.01, 0.06, 0.14], # Nagô em arcos com dois coques
+	[0, 0.018, 0.06, 0.14], # Cinco tranças com coque e linha dourada
+	[0, 0, 0.04, 0.11], # Nagô radial com puff alto
+	[0, 0.03, 0.07, 0.15], # Rabo alto com seis tranças curvas
+	[0, 0.02, 0.09, 0.11], # Rabo baixo com quatro tranças e cachos
+	[0.02, 0.035, 0.016, 0], # Rabo de cavalo ruivo com franja partida
+	[0, 0, 0.025, 0.055], # Puff duplo com franja de cachos
+	[0.021, 0.033, 0.013, 0], # Coque preso com franja de lado
+	[0.018, 0.042, 0.013, 0], # Ondas longas com mechas cor de mel
+	[0, 0.017, 0.042, 0.02], # Chanel curto com cachos de cobre
+	[0.068, 0.087, 0.034, 0], # Pixie ondulado com têmporas prateadas
+	[0.34, 0.31, 0.28, 0.32], # Máquina zero com sombra na testa
+	[0.51, 0.48, 0.31, 0.17], # Militar baixo com contorno natural
+	[0.06, 0.07, 0.11, 0.21], # Raspado com dupla curva na nuca
+	[0, 0.02, 0.15, 0.44], # Ondas em 360° com degradê baixo
+	[0, 0, 0.09, 0.23], # Ondas com arco interrompido
+	[0.33, 0.29, 0.13, 0], # Degradê em U com corte francês
+	[0.16, 0.24, 0.089, 0], # Crop ondulado com franja de mel
+	[0.32, 0.28, 0.095, 0], # Degradê navalhado com topo escovado
+	[0.37, 0.28, 0.065, 0], # Meio americano com divisão discreta
+	[0.14, 0.18, 0.086, 0], # Franja diagonal com mecha platinada
+	[0.18, 0.32, 0.071, 0], # Topete de ondas com têmpora baixa
+	[0.13, 0.14, 0.027, 0], # Topete com degradê e risco em lança
+	[0.18, 0.27, 0.042, 0], # Cortina assimétrica com fundo escuro
+	[0, 0.016, 0.178, 0.321], # Afro esponjado com pontas de canela
+	[0, 0, 0.086, 0.23], # Crespo alto com contorno em lança
+	[0, 0, 0.12, 0.26], # Crespo baixo com faixa de luz frontal
+	[0, 0.054, 0.366, 0.19], # Cacheado curto com degradê em gota
+	[0, 0.056, 0.26, 0.099], # Cachos médios com divisão de cobre
+	[0, 0.018, 0.162, 0.13], # Mullet de cachos com arco na orelha
+	[0.074, 0.153, 0.03, 0], # Mullet repartido com mechas de sol
+	[0, 0.034, 0.16, 0.085], # Moicano de cachos com pontas claras
+	[0, 0, 0.087, 0.259], # Locs com degradê e risca em arco
+	[0, 0, 0.06, 0.121], # Locs curtas com pontas vinho
+	[0.011, 0.026, 0.12, 0.33], # Nagô em S com têmporas livres
+	[0.025, 0.019, 0.045, 0.15], # Boxeadoras com risca em onda
+	[0.022, 0.024, 0.061, 0.117], # Boxeadoras com raiz em leque
+	[0.016, 0.012, 0.047, 0.083], # Duas tranças com fita de ameixa
+	[0.01, 0.022, 0.023, 0.018], # Trança única com raiz alta e franja
+	[0, 0.014, 0.096, 0.163], # Nagô fino com risca em losango
+	[0.014, 0.034, 0.061, 0.149], # Nagô com cinco linhas e coque baixo
+	[0.013, 0.019, 0.046, 0.09], # Tranças alternadas com coque de cobre
+	[0.017, 0.031, 0.054, 0.128], # Quatro tranças com coque trançado
+	[0.013, 0.014, 0.016, 0.017], # Duas tranças com rabo alto liso
+	[0.008, 0.016, 0.031, 0.083], # Tranças em S com rabo baixo ondulado
+	[0, 0.014, 0.053, 0.072], # Nagô com rabo de espirais cor de mel
+	[0, 0.007, 0.024, 0.042], # Duas tranças com puffs laterais
+	[0, 0.018, 0.042, 0.071], # Seis tranças com coques cor de vinho
+	[0.018, 0.021, 0.008, 0], # Coque polido com mechas frontais
+	[0, 0.006, 0.028, 0.034], # Coque alto com franja cacheada
+	[0.016, 0.023, 0.019, 0.008], # Coque baixo com franja de ondas
+	[0.017, 0.009, 0.008, 0], # Rabo de cavalo com duas mechas claras
+	[0, 0.012, 0.024, 0.016], # Rabo médio com cachos ruivos
+	[0.014, 0.027, 0.009, 0], # Chanel com franja longa e luzes
+	[0, 0.007, 0.046, 0.029], # Cachos longos com mechas na frente
+	[0.017, 0.011, 0.004, 0], # Liso longo com duas mechas gelo
+	[0.013, 0.017, 0.007, 0], # Ondas longas com risca e reflexo vinho
+	[0, 0.05, 0.14, 0.11], # Pixie curto com topo cacheado
+	[0.049, 0.034, 0.015, 0], # Pixie com franja e risca de pérola
+	[0.28, 0.32, 0.24, 0.3], # Raspado irregular com entradas
+	[0.14, 0.15, 0.18, 0.25], # Máquina com bico e costeleta em arco
+	[0.23, 0.22, 0.18, 0.24], # Militar rente com curva na lateral
+	[0, 0.024, 0.17, 0.34], # Ondas baixas com têmpora em gota
+	[0.35, 0.32, 0.04, 0], # Degradê com franja recortada
+	[0.14, 0.18, 0.048, 0], # César irregular com pontas de cobre
+	[0.26, 0.41, 0.09, 0], # Corte francês com mechas para frente
+	[0.35, 0.27, 0.022, 0], # Degradê baixo com risca na diagonal
+	[0.29, 0.21, 0.084, 0], # Topete curto escovado com entradas
+	[0.2, 0.32, 0.032, 0], # Topete repartido com volume lateral
+	[0, 0.08, 0.39, 0.18], # Taper de cachos curtos com entradas
+	[0, 0, 0.11, 0.23], # Afro em gota com arco duplo
+	[0, 0.001, 0.17, 0.31], # Afro baixo com degradê nas têmporas
+	[0.09, 0.15, 0.032, 0], # Mullet em camadas com franja quebrada
+	[0, 0, 0.073, 0.19], # Locs repartidas com raiz escura
+	[0.018, 0.039, 0.14, 0.26], # Nagô em meia-lua com degradê
+	[0.007, 0.021, 0.04, 0.054], # Duas tranças contornando as têmporas
+	[0.011, 0.02, 0.027, 0.038], # Boxeadoras com raiz ondulada e fita
+	[0.016, 0.026, 0.072, 0.13], # Nagô curvado com coque baixo
+	[0.014, 0.021, 0.041, 0.062], # Tranças em leque com coque alto
+	[0.006, 0.012, 0.026, 0.043], # Tranças em arco com rabo baixo
+	[0.004, 0.01, 0.017, 0.031], # Trança dupla com rabo de cachos
+	[0.004, 0.009, 0.022, 0.04], # Nagô fino com rabo de cavalo ondulado
+	[0, 0.004, 0.011, 0.017], # Coques duplos com tranças em V
+	[0.021, 0.017, 0.011, 0.004], # Coque baixo com mechas de contorno
+	[0.002, 0.003, 0, 0], # Rabo alto com mechas de cobre soltas
+	[0.002, 0.008, 0.014, 0.031], # Coque alto com duas espirais
+	[0.001, 0.006, 0.005, 0], # Chanel reto com mechas assimétricas
+	[0.009, 0.017, 0.009, 0], # Longo em camadas com mechas cor de mel
+	[0.005, 0.014, 0.024, 0.017], # Cachos longos com risca lateral
+	[0.071, 0.092, 0.013, 0], # Pixie texturizado com franja desigual
+	[0, 0.037, 0.129, 0.074], # Pixie de cachos com nuca baixa
 ]
 ## Penteados que exigem cabelo (somem com calvície avançada).
 const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRINGE, H_POMPADOUR, H_WAVY,
@@ -596,7 +876,13 @@ const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRING
 	211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224,
 	225, 226, 227, 228, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244,
 	259, 260, 261, 262, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281,
-	284, 285, 286, 287, 288, 289, 290, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311]
+	284, 285, 286, 287, 288, 289, 290, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311,
+	313, 314, 315, 316, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343,
+	345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367,
+	371, 372, 373, 374, 375, 376, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386, 387, 388, 389, 390, 391, 392, 393, 394,
+	395, 396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415,
+	419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430, 431, 432, 433, 434,
+	435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447]
 
 # ---------------------------------------------------------------------------
 # Barbas
@@ -676,6 +962,77 @@ const BEARDS: Array[String] = [
 	"Longa quadrada sem bigode",
 	"Longa com duas tranças",
 	"Longa em V grisalha",
+	"Sombra de um dia",
+	"Sombra rala com bigode natural",
+	"Sombra rente sem bigode",
+	"Bigode dividido com pontas cheias",
+	"Bigode lápis com mosca estreita",
+	"Bigode caído sal e pimenta",
+	"Cavanhaque curto com bigode dividido",
+	"Âncora com bigode fino e queixo cheio",
+	"Cavanhaque crespo sem bigode",
+	"Curta marcada com bigode espesso",
+	"Curta com costeletas baixas",
+	"Curta ruiva com bigode separado",
+	"Média com fios brancos no queixo",
+	"Média com costeletas raspadas",
+	"Média crespa com queixo em V",
+	"Longa arredondada sem bigode",
+	"Longa esculpida com bigode cheio",
+	"Longa ondulada com centro grisalho",
+	"Sombra de dois dias com falhas no queixo",
+	"Sombra com costeletas grisalhas",
+	"Bigode cheio com pontas caídas",
+	"Cavanhaque oval com bigode leve",
+	"Barba à máquina com queixo claro",
+	"Curta com costeletas prateadas",
+	"Curta crespa com contorno baixo",
+	"Média penteada com têmporas brancas",
+	"Média ondulada sem bigode",
+	"Barba em V com pontas brancas",
+	"Longa em degradê sal e pimenta",
+	"Longa crespa com queixo arredondado",
+	"Sombra leve no contorno",
+	"Sombra com costeleta em degradê",
+	"Por fazer com bigode cheio",
+	"Sombra de três dias com fios brancos",
+	"Bigode fino de pontas altas",
+	"Bigode reto com pontas naturais",
+	"Bigode de morsa sal e pimenta",
+	"Bigode caído e mosca curta",
+	"Cavanhaque estreito sem bigode",
+	"Cavanhaque quadrado com bigode",
+	"Cavanhaque ondulado de pontas claras",
+	"Âncora curta com fios de cobre",
+	"Curta de bochecha baixa em arco",
+	"Curta em caixa com degradê",
+	"Curta com bigode e costeleta fina",
+	"Curta sem bigode com desenho curvo",
+	"Curta crespa com pontas claras",
+	"Média com bigode grosso e bochecha alta",
+	"Média em arco com centro ruivo",
+	"Média de cachos com divisão suave",
+	"Média sem bigode com costeleta prateada",
+	"Média em ponta sal e pimenta",
+	"Longa ondulada com bochecha em arco",
+	"Longa esculpida com bigode em V",
+	"Longa crespa em ponta grisalha",
+	"Sombra de um dia com falhas",
+	"Barba por fazer com costeleta fina",
+	"Por fazer com cavanhaque definido",
+	"Bigode largo com centro aberto",
+	"Bigode fino com sombra nos lados",
+	"Cavanhaque discreto com bigode baixo",
+	"Cavanhaque cheio com ponta dupla",
+	"Curta com costeletas altas e ponta baixa",
+	"Curta bem rente com contorno limpo",
+	"Curta arredondada com bigode separado",
+	"Média de queixo quadrado e laterais baixas",
+	"Média com arco alto e costeletas ralas",
+	"Média com pontas duplas e centro ruivo",
+	"Média crespa com bigode estreito",
+	"Longa com ponta dupla grisalha",
+	"Longa em caixa com laterais em degradê",
 ]
 const B_NONE := 0
 const B_STUBBLE := 1
@@ -971,9 +1328,83 @@ const BEARD_PARTS: Array = [
 	{"kind": 6, "ch": 0.24, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 0.8, "nk": 0.144, "ln": 0.341, "op": 0.92, "sh": 0.65, "pt": 0.0, "tx": 1, "sq": 1.0, "cnw": 1.64}, # Longa quadrada sem bigode
 	{"kind": 6, "ch": 0.19, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.136, "ln": 0.303, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "brd": 0.29, "twins": 1, "cnw": 1.36, "tri": 0.27, "mh": 1.11}, # Longa com duas tranças
 	{"kind": 6, "ch": 0.24, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.146, "ln": 0.425, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "salt": 0.61, "tri": 0.87, "cnw": 1.39, "mh": 1.15, "hw": 0.96}, # Longa em V grisalha
+	{"kind": 1, "ch": 0.32, "sd": 0.7, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.0, "op": 0.5, "sh": 0.16, "pt": 0.09, "tx": 0, "cl": 0.9}, # Sombra de um dia
+	{"kind": 1, "ch": 0.23, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.0, "op": 0.6, "sh": 0.55, "pt": 0.13, "tx": 0, "ov": 5, "cl": 1.0, "mw": 0.92}, # Sombra rala com bigode natural
+	{"kind": 1, "ch": 0.27, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 0.0, "nk": 0.07, "ln": 0.011, "op": 0.79, "sh": 0.29, "pt": 0.0, "tx": 0, "fd": 0.78, "cl": 1.0}, # Sombra rente sem bigode
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 1, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "mh": 1.24, "mw": 1.23, "split": 0.031, "splay": 0.64}, # Bigode dividido com pontas cheias
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 2, "so": 0.91, "nk": 0.0, "ln": 0.0, "op": 0.91, "sh": 0.79, "pt": 0.0, "tx": 1, "mh": 0.9, "mw": 1.04, "sl": 1.16}, # Bigode lápis com mosca estreita
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 8, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "mh": 1.15, "mw": 1.07, "salt": 0.4, "splay": 0.42}, # Bigode caído sal e pimenta
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.0, "ln": 0.074, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "mw": 1.16, "mh": 1.12, "cnw": 1.15, "sl": 1.6, "rd": 0.52, "split": 0.032}, # Cavanhaque curto com bigode dividido
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.46, "cn": 1.0, "mu": 2, "so": 0.71, "nk": 0.0, "ln": 0.146, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cnw": 1.35, "sl": 1.61, "thin": 1.0, "tri": 0.35}, # Âncora com bigode fino e queixo cheio
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 0, "so": 0.0, "nk": 0.0, "ln": 0.168, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cnw": 1.15, "sl": 1.15, "rd": 0.4, "cr": 1.0}, # Cavanhaque crespo sem bigode
+	{"kind": 4, "ch": 0.3, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.059, "op": 0.91, "sh": 0.87, "pt": 0.0, "tx": 1, "mw": 1.15, "mh": 1.33, "fd": 0.75, "splay": 0.37}, # Curta marcada com bigode espesso
+	{"kind": 4, "ch": 0.34, "sd": 0.33, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.039, "op": 0.91, "sh": 0.36, "pt": 0.06, "tx": 1, "cl": 1.0, "fd": 1.0}, # Curta com costeletas baixas
+	{"kind": 4, "ch": 0.28, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.23, "nk": 0.07, "ln": 0.082, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cl": 1.0, "mw": 0.87, "split": 0.024, "warm": 0.44}, # Curta ruiva com bigode separado
+	{"kind": 5, "ch": 0.23, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.204, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.78, "cnw": 1.4, "rd": 0.4, "chin_salt": 0.77}, # Média com fios brancos no queixo
+	{"kind": 5, "ch": 0.34, "sd": 0.19, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.184, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cl": 1.0, "fd": 1.0, "mh": 1.31, "rd": 0.67, "cnw": 1.22}, # Média com costeletas raspadas
+	{"kind": 5, "ch": 0.23, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.237, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cr": 1.0, "tri": 0.7, "fd": 0.55, "cnw": 1.38, "sl": 1.58, "cl": 1.0}, # Média crespa com queixo em V
+	{"kind": 6, "ch": 0.29, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 0.0, "nk": 0.15, "ln": 0.392, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "rd": 0.91, "cl": 1.0, "cnw": 1.43, "hw": 0.77}, # Longa arredondada sem bigode
+	{"kind": 6, "ch": 0.23, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.15, "ln": 0.353, "op": 0.91, "sh": 0.74, "pt": 0.0, "tx": 1, "sq": 0.89, "cl": 1.0, "mw": 1.18, "mh": 1.29, "cnw": 1.56, "hw": 0.81, "fd": 0.8}, # Longa esculpida com bigode cheio
+	{"kind": 6, "ch": 0.18, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.14, "ln": 0.434, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "mw": 1.18, "sl": 1.54, "cnw": 1.45, "rd": 0.43, "cl": 1.0, "hw": 0.62, "wave": 0.78, "chin_salt": 0.48}, # Longa ondulada com centro grisalho
+	{"kind": 1, "ch": 0.38, "sd": 0.7, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.41, "nk": 0.07, "ln": 0.0, "op": 0.71, "sh": 0.09, "pt": 0.48, "tx": 0, "cl": 0.9}, # Sombra de dois dias com falhas no queixo
+	{"kind": 1, "ch": 0.28, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.0, "nk": 0.07, "ln": 0.011, "op": 0.79, "sh": 0.29, "pt": 0.083, "tx": 0, "fd": 0.41, "cl": 1.0, "wing": 0.87}, # Sombra com costeletas grisalhas
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 3, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.91, "sh": 0.49, "pt": 0.0, "tx": 1, "mh": 1.07, "mw": 1.26, "split": 0.011, "splay": 0.82}, # Bigode cheio com pontas caídas
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 2, "so": 0.83, "nk": 0.0, "ln": 0.105, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "mw": 1.06, "mh": 1.21, "cnw": 1.21, "sl": 1.6, "rd": 0.83, "split": 0.008}, # Cavanhaque oval com bigode leve
+	{"kind": 4, "ch": 0.3, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.037, "op": 0.91, "sh": 0.39, "pt": 0.15, "tx": 1, "mw": 0.92, "mh": 0.95, "fd": 0.52, "splay": 0.37, "chin_salt": 0.49}, # Barba à máquina com queixo claro
+	{"kind": 4, "ch": 0.24, "sd": 0.33, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.079, "op": 0.91, "sh": 0.49, "pt": 0.12, "tx": 1, "cl": 1.0, "fd": 0.22, "wing": 0.99}, # Curta com costeletas prateadas
+	{"kind": 4, "ch": 0.36, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.09, "op": 0.91, "sh": 0.61, "pt": 0.0, "tx": 1, "mw": 0.99, "mh": 0.95, "fd": 0.75, "splay": 0.37, "cr": 0.96, "rd": 0.86}, # Curta crespa com contorno baixo
+	{"kind": 5, "ch": 0.25, "sd": 0.19, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.181, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cl": 1.0, "fd": 0.27, "mh": 1.14, "rd": 0.67, "cnw": 1.22, "wing": 0.95, "wave": 0.46}, # Média penteada com têmporas brancas
+	{"kind": 5, "ch": 0.23, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 0.11, "nk": 0.07, "ln": 0.196, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.78, "cnw": 1.4, "rd": 0.78, "chin_salt": 0.0, "wave": 0.86, "fd": 0.66}, # Média ondulada sem bigode
+	{"kind": 5, "ch": 0.31, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.268, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cr": 0.56, "tri": 0.91, "fd": 0.55, "cnw": 1.38, "sl": 1.58, "cl": 1.0, "chin_salt": 0.89, "wing": 0.71}, # Barba em V com pontas brancas
+	{"kind": 6, "ch": 0.255, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.15, "ln": 0.373, "op": 0.91, "sh": 0.74, "pt": 0.09, "tx": 1, "sq": 0.41, "cl": 1.0, "mw": 1.18, "mh": 1.29, "cnw": 1.56, "hw": 0.81, "fd": 0.43, "wing": 0.91, "salt": 0.27, "rd": 0.58}, # Longa em degradê sal e pimenta
+	{"kind": 6, "ch": 0.27, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.0, "nk": 0.15, "ln": 0.417, "op": 0.91, "sh": 0.37, "pt": 0.0, "tx": 1, "rd": 0.95, "cl": 1.0, "cnw": 1.43, "hw": 0.77, "mw": 1.16, "mh": 1.21, "cr": 0.96, "wave": 0.69}, # Longa crespa com queixo arredondado
+	{"kind": 1, "ch": 0.39, "sd": 0.72, "jw": 0.94, "cn": 1.0, "mu": 1, "so": 0.32, "nk": 0.07, "ln": 0.0, "op": 0.48, "sh": 0.13, "pt": 0.15, "tx": 0, "cl": 0.9, "bend": 0.57}, # Sombra leve no contorno
+	{"kind": 1, "ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.41, "nk": 0.07, "ln": 0.011, "op": 0.64, "sh": 0.45, "pt": 0.09, "tx": 0, "fd": 0.97, "cl": 1.0}, # Sombra com costeleta em degradê
+	{"kind": 1, "ch": 0.23, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.34, "nk": 0.07, "ln": 0.0, "op": 0.64, "sh": 0.55, "pt": 0.24, "tx": 0, "ov": 208, "cl": 1.0, "mw": 0.92}, # Por fazer com bigode cheio
+	{"kind": 1, "ch": 0.23, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.0, "nk": 0.07, "ln": 0.011, "op": 0.78, "sh": 0.29, "pt": 0.054, "tx": 0, "fd": 0.12, "cl": 1.0, "wing": 0.63, "salt": 0.29}, # Sombra de três dias com fios brancos
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 5, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.91, "sh": 0.68, "pt": 0.0, "tx": 1, "mh": 0.94, "mw": 1.19, "sl": 1.16, "split": 0.019}, # Bigode fino de pontas altas
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 1, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.85, "sh": 0.24, "pt": 0.0, "tx": 1, "mh": 1.13, "mw": 1.11, "split": 0.018, "splay": 0.24}, # Bigode reto com pontas naturais
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 8, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.91, "sh": 0.4, "pt": 0.0, "tx": 1, "mh": 1.21, "mw": 1.13, "split": 0.013, "splay": 0.72, "salt": 0.41}, # Bigode de morsa sal e pimenta
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 3, "so": 0.71, "nk": 0.0, "ln": 0.0, "op": 0.91, "sh": 0.49, "pt": 0.0, "tx": 1, "mh": 1.16, "mw": 1.17, "split": 0.019, "splay": 0.54, "sl": 0.79}, # Bigode caído e mosca curta
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 0, "so": 0.46, "nk": 0.0, "ln": 0.073, "op": 0.91, "sh": 0.55, "pt": 0.073, "tx": 1, "cnw": 0.85, "sl": 1.15, "rd": 0.39, "cr": 0.0, "tri": 0.26}, # Cavanhaque estreito sem bigode
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.0, "ln": 0.119, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "mw": 1.09, "mh": 1.04, "cnw": 1.18, "sl": 1.6, "rd": 0.22, "split": 0.011, "sq": 0.82}, # Cavanhaque quadrado com bigode
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 0.73, "nk": 0.0, "ln": 0.174, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "mw": 1.08, "mh": 1.21, "cnw": 1.23, "sl": 1.6, "rd": 0.59, "split": 0.008, "chin_salt": 0.67, "wave": 0.8}, # Cavanhaque ondulado de pontas claras
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.46, "cn": 1.0, "mu": 2, "so": 0.64, "nk": 0.0, "ln": 0.076, "op": 0.91, "sh": 0.55, "pt": 0.08, "tx": 1, "cnw": 1.18, "sl": 1.61, "thin": 1.0, "tri": 0.35, "mh": 1.06, "warm": 0.64}, # Âncora curta com fios de cobre
+	{"kind": 4, "ch": 0.33, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.046, "op": 0.91, "sh": 0.69, "pt": 0.0, "tx": 1, "mw": 1.09, "mh": 1.02, "fd": 0.75, "splay": 0.37, "bend": 1.0, "rd": 0.76}, # Curta de bochecha baixa em arco
+	{"kind": 4, "ch": 0.21, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.079, "op": 0.91, "sh": 0.87, "pt": 0.0, "tx": 1, "mw": 0.98, "mh": 1.06, "fd": 0.86, "splay": 0.37, "bend": -0.41, "sq": 0.91}, # Curta em caixa com degradê
+	{"kind": 4, "ch": 0.245, "sd": 0.55, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.058, "op": 0.91, "sh": 0.61, "pt": 0.06, "tx": 1, "cl": 1.0, "fd": 1.0, "bend": 0.56, "mw": 1.29, "mh": 1.28, "split": 0.027}, # Curta com bigode e costeleta fina
+	{"kind": 4, "ch": 0.245, "sd": 0.76, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 0.11, "nk": 0.07, "ln": 0.085, "op": 0.91, "sh": 0.79, "pt": 0.0, "tx": 1, "mw": 1.15, "mh": 1.33, "fd": 0.38, "splay": 0.37, "bend": 0.93, "rd": 0.78}, # Curta sem bigode com desenho curvo
+	{"kind": 4, "ch": 0.23, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.084, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "mw": 0.99, "mh": 0.95, "fd": 0.74, "splay": 0.37, "cr": 0.96, "rd": 0.86, "bend": 0.36, "chin_salt": 0.7, "wing": 0.47}, # Curta crespa com pontas claras
+	{"kind": 5, "ch": 0.171, "sd": 0.19, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.171, "op": 0.91, "sh": 0.53, "pt": 0.0, "tx": 1, "cl": 1.0, "fd": 0.46, "mh": 1.38, "rd": 0.42, "cnw": 1.22, "bend": -0.81, "mw": 1.21}, # Média com bigode grosso e bochecha alta
+	{"kind": 5, "ch": 0.24, "sd": 0.19, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.191, "op": 0.91, "sh": 0.74, "pt": 0.0, "tx": 1, "cl": 1.0, "fd": 0.64, "mh": 1.05, "rd": 0.63, "cnw": 1.22, "bend": 0.91, "warm": 0.61}, # Média em arco com centro ruivo
+	{"kind": 5, "ch": 0.28, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.197, "op": 0.91, "sh": 0.55, "pt": 0.09, "tx": 1, "cr": 0.76, "tri": 0.43, "fd": 0.57, "cnw": 1.38, "sl": 1.58, "cl": 1.0, "bend": 0.62, "mw": 1.17, "split": 0.025}, # Média de cachos com divisão suave
+	{"kind": 5, "ch": 0.24, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 0.11, "nk": 0.07, "ln": 0.183, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.78, "cnw": 1.4, "rd": 0.63, "chin_salt": 0.0, "wave": 0.86, "fd": 0.29, "bend": 0.49, "wing": 0.82}, # Média sem bigode com costeleta prateada
+	{"kind": 5, "ch": 0.29, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.261, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.78, "cnw": 1.4, "rd": 0.4, "chin_salt": 0.57, "bend": 0.68, "tri": 0.81, "salt": 0.33, "wing": 0.68, "wave": 0.44}, # Média em ponta sal e pimenta
+	{"kind": 6, "ch": 0.29, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.14, "ln": 0.367, "op": 0.91, "sh": 0.53, "pt": 0.0, "tx": 1, "mw": 1.18, "sl": 1.54, "cnw": 1.45, "rd": 0.51, "cl": 1.0, "hw": 0.62, "wave": 0.85, "chin_salt": 0.07, "bend": 0.82, "fd": 0.56}, # Longa ondulada com bochecha em arco
+	{"kind": 6, "ch": 0.224, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.15, "ln": 0.429, "op": 0.91, "sh": 0.84, "pt": 0.0, "tx": 1, "sq": 0.82, "cl": 1.0, "mw": 1.22, "mh": 1.13, "cnw": 1.56, "hw": 0.81, "fd": 0.66, "bend": -0.41, "split": 0.033, "splay": 0.75}, # Longa esculpida com bigode em V
+	{"kind": 6, "ch": 0.27, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.0, "nk": 0.15, "ln": 0.391, "op": 0.91, "sh": 0.37, "pt": 0.0, "tx": 1, "rd": 0.34, "cl": 1.0, "cnw": 1.43, "hw": 0.77, "mw": 1.16, "mh": 1.21, "cr": 0.82, "wave": 0.69, "bend": 0.48, "tri": 0.82, "wing": 0.69, "chin_salt": 0.84, "fd": 0.58}, # Longa crespa em ponta grisalha
+	{"kind": 1, "ch": 0.274, "sd": 0.72, "jw": 0.94, "cn": 1.0, "mu": 1, "so": 0.32, "nk": 0.07, "ln": 0.0, "op": 0.48, "sh": 0.17, "pt": 0.35, "tx": 0, "cl": 0.9, "bend": 0.21, "fd": 0.53, "grain": 0.29}, # Sombra de um dia com falhas
+	{"kind": 1, "ch": 0.32, "sd": 0.45, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.41, "nk": 0.07, "ln": 0.011, "op": 0.71, "sh": 0.27, "pt": 0.09, "tx": 0, "fd": 0.97, "cl": 1.0, "bend": 0.51, "grain": 0.67}, # Barba por fazer com costeleta fina
+	{"kind": 1, "ch": 0.29, "sd": 0.72, "jw": 0.94, "cn": 1.0, "mu": 1, "so": 0.32, "nk": 0.07, "ln": 0.0, "op": 0.47, "sh": 0.32, "pt": 0.23, "tx": 0, "cl": 0.9, "bend": 0.48, "ov": 211, "grain": 0.62}, # Por fazer com cavanhaque definido
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 1, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.85, "sh": 0.52, "pt": 0.0, "tx": 1, "mh": 1.17, "mw": 1.27, "split": 0.071, "splay": 0.29, "grain": 0.55}, # Bigode largo com centro aberto
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 2, "so": 0.91, "nk": 0.0, "ln": 0.0, "op": 0.91, "sh": 0.76, "pt": 0.0, "tx": 1, "mh": 0.83, "mw": 1.17, "sl": 1.16, "split": 0.017, "ov": 235, "grain": 0.33}, # Bigode fino com sombra nos lados
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 0.42, "nk": 0.0, "ln": 0.037, "op": 0.91, "sh": 0.61, "pt": 0.0, "tx": 1, "mw": 1.09, "mh": 0.93, "cnw": 0.88, "sl": 1.6, "rd": 0.22, "split": 0.021, "sq": 0.82, "grain": 0.48}, # Cavanhaque discreto com bigode baixo
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 0.73, "nk": 0.0, "ln": 0.169, "op": 0.91, "sh": 0.55, "pt": 0.0, "tx": 1, "mw": 1.08, "mh": 1.21, "cnw": 1.13, "sl": 1.6, "rd": 0.73, "split": 0.027, "chin_salt": 0.0, "wave": 0.4, "cleft": 0.87, "grain": 0.85}, # Cavanhaque cheio com ponta dupla
+	{"kind": 4, "ch": 0.289, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.062, "op": 0.91, "sh": 0.67, "pt": 0.0, "tx": 1, "mw": 1.09, "mh": 1.02, "fd": 0.08, "splay": 0.37, "bend": 0.63, "rd": 0.76, "tri": 0.72, "grain": 0.74}, # Curta com costeletas altas e ponta baixa
+	{"kind": 4, "ch": 0.249, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.029, "op": 0.91, "sh": 0.93, "pt": 0.0, "tx": 1, "mw": 0.98, "mh": 1.06, "fd": 0.33, "splay": 0.37, "bend": 0.24, "sq": 0.91, "grain": 0.42}, # Curta bem rente com contorno limpo
+	{"kind": 4, "ch": 0.234, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.064, "op": 0.91, "sh": 0.64, "pt": 0.0, "tx": 1, "mw": 0.94, "mh": 1.1, "fd": 0.75, "splay": 0.37, "bend": 0.83, "rd": 0.96, "split": 0.055, "grain": 0.63}, # Curta arredondada com bigode separado
+	{"kind": 5, "ch": 0.31, "sd": 0.19, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.171, "op": 0.91, "sh": 0.74, "pt": 0.0, "tx": 1, "cl": 1.0, "fd": 0.46, "mh": 1.02, "rd": 0.11, "cnw": 1.22, "bend": 0.36, "mw": 1.11, "sq": 0.84, "grain": 0.79}, # Média de queixo quadrado e laterais baixas
+	{"kind": 5, "ch": 0.154, "sd": 0.47, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.146, "op": 0.91, "sh": 0.53, "pt": 0.0, "tx": 1, "cl": 1.0, "fd": 0.97, "mh": 1.14, "rd": 0.92, "cnw": 1.22, "bend": -0.17, "mw": 1.21, "grain": 0.82}, # Média com arco alto e costeletas ralas
+	{"kind": 5, "ch": 0.22, "sd": 0.19, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.07, "ln": 0.24, "op": 0.91, "sh": 0.54, "pt": 0.0, "tx": 1, "cl": 1.0, "fd": 0.64, "mh": 1.05, "rd": 0.63, "cnw": 1.22, "bend": 0.53, "warm": 0.61, "cleft": 0.97, "grain": 0.88}, # Média com pontas duplas e centro ruivo
+	{"kind": 5, "ch": 0.27, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 2, "so": 0.71, "nk": 0.07, "ln": 0.197, "op": 0.91, "sh": 0.64, "pt": 0.09, "tx": 1, "cr": 0.91, "tri": 0.43, "fd": 0.83, "cnw": 1.38, "sl": 1.58, "cl": 1.0, "bend": 0.62, "mw": 1.11, "split": 0.036, "mh": 0.94, "grain": 0.97}, # Média crespa com bigode estreito
+	{"kind": 6, "ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.14, "ln": 0.361, "op": 0.91, "sh": 0.53, "pt": 0.0, "tx": 1, "mw": 1.18, "sl": 1.54, "cnw": 1.45, "rd": 0.51, "cl": 1.0, "hw": 0.62, "wave": 0.85, "chin_salt": 0.52, "bend": 0.67, "fd": 0.56, "cleft": 1.0, "wing": 0.61, "grain": 0.91}, # Longa com ponta dupla grisalha
+	{"kind": 6, "ch": 0.222, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.71, "nk": 0.15, "ln": 0.337, "op": 0.91, "sh": 0.63, "pt": 0.0, "tx": 1, "sq": 0.94, "cl": 1.0, "mw": 1.13, "mh": 1.13, "cnw": 1.56, "hw": 0.81, "fd": 0.93, "bend": 0.32, "split": 0.033, "splay": 0.75, "rd": 0.05, "grain": 0.87}, # Longa em caixa com laterais em degradê
 ]
 ## Barbas de fio crespo: combinam com cabelo cacheado/crespo.
-const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140, 178, 183, 197, 199]
+const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140, 178, 183, 197, 199, 213, 219,
+	229, 232, 234,
+	251, 254, 259,
+	273]
 ## Capacidade de barba mínima para cada estilo (genética × maturidade).
 const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5, 0.25, 0.82, 0.32, 0.6, 0.3, 0.65, 0.55, 0.62, 0.45, 0.62, 0.55, 0.66, 0.06, 0.55, 0.5, 0.5, 0.8, 0.6, 0.65, 0.42,
 	0.88, 0.5, 0.72, 0.55, 0.6, 0.5, 0.6, 0.55, 0.55, 0.8,
@@ -987,7 +1418,11 @@ const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5
 	0.7, 0.82, 0.72, 0.25, 0.55, 0.6, 0.38, 0.55, 0.65, 0.75, 0.6, 0.75, 0.5, 0.6, 0.6, 0.6,
 	0.72, 0.55, 0.5, 0.82,
 	0.28, 0.33, 0.44, 0.38, 0.48, 0.63, 0.47, 0.52, 0.54, 0.65, 0.66, 0.68, 0.76, 0.78, 0.81, 0.83,
-	0.23, 0.36, 0.41, 0.46, 0.58, 0.43, 0.54, 0.61, 0.69, 0.51, 0.54, 0.59, 0.57, 0.66, 0.64, 0.67, 0.69, 0.78, 0.81, 0.81]
+	0.23, 0.36, 0.41, 0.46, 0.58, 0.43, 0.54, 0.61, 0.69, 0.51, 0.54, 0.59, 0.57, 0.66, 0.64, 0.67, 0.69, 0.78, 0.81, 0.81,
+	0.25, 0.38, 0.31, 0.43, 0.38, 0.49, 0.48, 0.55, 0.52, 0.58, 0.49, 0.52, 0.63, 0.66, 0.63, 0.79, 0.84, 0.83,
+	0.25, 0.34, 0.44, 0.51, 0.49, 0.56, 0.6, 0.63, 0.65, 0.72, 0.81, 0.83,
+	0.24, 0.32, 0.34, 0.4, 0.41, 0.42, 0.55, 0.47, 0.43, 0.53, 0.58, 0.5, 0.54, 0.57, 0.54, 0.6, 0.58, 0.67, 0.66, 0.7, 0.63, 0.73, 0.78, 0.84, 0.85,
+	0.13, 0.31, 0.43, 0.43, 0.4, 0.44, 0.58, 0.51, 0.47, 0.56, 0.65, 0.58, 0.67, 0.62, 0.8, 0.79]
 ## Popularidade dos estilos entre quem pode tê-los.
 const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 0.25, 2.4, 0.12, 0.25, 0.12, 0.3, 0.2, 0.12, 1.2, 0.3, 0.15, 0.8, 0.25, 0.2, 0.7, 0.25, 1.4, 1.6, 1.8,
 	0.12, 0.25, 0.45, 0.08, 0.4, 0.3, 0.35, 0.15, 1.0, 0.1,
@@ -1001,7 +1436,11 @@ const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 
 	0.6, 0.2, 0.4, 0.8, 0.35, 0.4, 0.4, 0.65, 0.25, 0.7, 1.0, 0.6, 0.5, 1.1, 0.12, 0.12,
 	1.5, 1.4, 0.9, 0.4,
 	1.25, 0.86, 0.38, 0.26, 0.31, 0.09, 0.91, 0.87, 0.22, 0.73, 0.77, 0.48, 0.31, 0.18, 0.34, 0.25,
-	1.2, 0.83, 0.31, 0.26, 0.15, 0.49, 0.47, 0.14, 0.055, 0.68, 0.72, 0.44, 0.29, 0.43, 0.35, 0.47, 0.34, 0.23, 0.054, 0.16]
+	1.2, 0.83, 0.31, 0.26, 0.15, 0.49, 0.47, 0.14, 0.055, 0.68, 0.72, 0.44, 0.29, 0.43, 0.35, 0.47, 0.34, 0.23, 0.054, 0.16,
+	0.81, 0.54, 0.51, 0.27, 0.22, 0.19, 0.43, 0.24, 0.31, 0.64, 0.52, 0.26, 0.37, 0.41, 0.4, 0.21, 0.23, 0.16,
+	0.61, 0.31, 0.21, 0.31, 0.45, 0.41, 0.47, 0.37, 0.27, 0.18, 0.16, 0.19,
+	0.61, 0.54, 0.38, 0.23, 0.11, 0.28, 0.14, 0.18, 0.27, 0.27, 0.15, 0.18, 0.41, 0.47, 0.32, 0.28, 0.29, 0.36, 0.26, 0.29, 0.19, 0.24, 0.17, 0.12, 0.08,
+	0.82, 0.65, 0.43, 0.23, 0.16, 0.29, 0.19, 0.56, 0.59, 0.48, 0.41, 0.34, 0.25, 0.31, 0.12, 0.18]
 
 # ---------------------------------------------------------------------------
 # Cores
@@ -1009,6 +1448,7 @@ const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 
 const HAIR_COLOR_NAMES: Array[String] = [
 	"Preto", "Castanho-escuro", "Castanho", "Castanho-claro", "Loiro-escuro", "Loiro", "Ruivo", "Platinado",
 	"Acaju", "Loiro-acinzentado", "Preto-azulado", "Pontas descoloridas", "Loiro mel", "Tingido de vermelho",
+	"Café", "Noz", "Avelã", "Loiro areia", "Cobre", "Pérola", "Ameixa", "Vinho",
 ]
 const HC_PLATINUM := 7
 const HC_TIPS := 11
@@ -1020,11 +1460,13 @@ const STYLE_DYE := {186: HC_PLATINUM, 188: HC_RED_DYE, 191: HC_PLATINUM, 194: HC
 ## Tintas fora da paleta (a sobrancelha e a barba seguem naturais, como nas outras tintas).
 const STYLE_DYE_COLOR := {194: "#C99B4E", 203: "#2C5CC4", 207: "#3A8F4C"}
 ## Cores que são tinta (a sobrancelha e a barba continuam naturais).
-const DYED: Array[int] = [HC_PLATINUM, HC_RED_DYE]
+const DYED: Array[int] = [HC_PLATINUM, HC_RED_DYE, 18, 19, 20, 21]
 const HAIR_COLORS: Array[Color] = [
 	Color("#161211"), Color("#2E1F16"), Color("#4B3122"), Color("#765033"),
 	Color("#A1804F"), Color("#D2B57A"), Color("#93401D"), Color("#E6E0D2"),
 	Color("#5B2B1E"), Color("#9A8A6E"), Color("#0D0E15"), Color("#1A1411"), Color("#B48748"), Color("#A3262A"),
+	Color("#231B19"), Color("#513E34"), Color("#855D41"), Color("#B4A084"),
+	Color("#B45E3A"), Color("#D5D1C9"), Color("#5C2C3D"), Color("#7D2538"),
 ]
 ## Tons de pele pelo índice contínuo: 0..9 são a escala original; abaixo de 0 (até -1) a pele
 ## clarinha de porcelana e acima de 9 (até 11) os tons mais retintos.
@@ -1089,7 +1531,8 @@ const EAR_TYPES: Array[String] = ["Comum", "Pequena e colada", "Grande", "De aba
 const CHIN_TYPES: Array[String] = ["Comum", "Partido", "Recuado", "Proeminente", "Pontudo", "Largo",
 	"Partido largo", "Curto e redondo", "Quadrado marcado", "Pontudo e longo", "Recuado suave", "Proeminente e largo"]
 const EXPRESSIONS: Array[String] = ["Neutro", "Sorriso leve", "Sorriso aberto", "Sério", "Bravo", "Confiante",
-	"Surpreso", "Cansado", "Pensativo", "Desconfiado"]
+	"Surpreso", "Cansado", "Pensativo", "Desconfiado",
+	"Concentrado", "Sorriso de canto", "Respirando fundo", "Olhar de desafio"]
 ## Grupo de traços por etnia: 0 europeu, 1 mediterrâneo/árabe, 2 latino/mestiço, 3 africano,
 ## 4 leste/sudeste asiático, 5 sul-asiático, 6 andino, 7 pacífico, 8 eslavo, 9 dinárico e
 ## Ásia Ocidental, 10 centro-asiático, 11 melanésio.
@@ -1659,6 +2102,13 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 	f["gray"] = gray
 	# Penteado: o "de sempre" e o da fase (muda a cada ~4 anos)
 	var sw := _style_weights(e, tex, age)
+	# Os novos acabamentos entram depois da anatomia. Trocar o corte
+	# antes desse ponto poderia consumir um sorteio de faixa ou tintura
+	# e mudar por acidente o rosto de um atleta que já existia.
+	var fresh_cut := -1
+	if not look.has("hs") and not bool(look.get("fem", false)) and crown < 0.3 and rec < 0.64:
+		fresh_cut = _newer_pick(hash([seed_value, "barbearia", int(age / 4)]), sw, HS_V24, -1)
+	sw.resize(HS_V24)
 	# Os penteados antigos são sorteados como antes (o rosto de quem já existe não muda); os
 	# acrescentados depois entram num sorteio à parte, na proporção do peso que têm.
 	var sw_old := sw.slice(0, HS_V1)
@@ -1752,6 +2202,10 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 	if not hc_i in DYED and hc_i != 10:
 		hair = Color(clampf(hair.r * tone_l * (1.0 + tone_w), 0.0, 1.0), clampf(hair.g * tone_l * (1.0 + tone_w * 0.25), 0.0, 1.0),
 			clampf(hair.b * tone_l * (1.0 - tone_w * 0.9), 0.0, 1.0))
+	# O loiro acinzentado conserva reflexo de areia. A variação fria
+	# podia anular o pigmento antes mesmo do início dos fios brancos.
+	if hc_i == 9 and hair.s < 0.23:
+		hair = Color.from_hsv(0.102, 0.23, hair.v)
 	if not hc_i in DYED:
 		hair = hair.lerp(Color("#C8C5C0"), gray * 0.72)
 	if STYLE_DYE_COLOR.has(style) and not look.has("hc"):
@@ -1843,6 +2297,10 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 		elif e == E_CAS and i != B_NONE and i not in [B_WISPY, B_PEACH, B_STUBBLE]:
 			w *= 0.65
 		bw.append(w)
+	var fresh_beard := -1
+	if not look.has("bd") and not bool(look.get("fem", false)):
+		fresh_beard = _newer_pick(hash([seed_value, "aparador", int(age / 4)]), bw, BD_V24, -1)
+	bw.resize(BD_V24)
 	var beard := RngUtil.weighted_index(phase_rng, bw.slice(0, BD_V1))
 	if beard < 0:
 		beard = B_NONE
@@ -1942,7 +2400,54 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 	_apply_physique(f, look)
 	if f["fem"]:
 		_fem_finish(f)
+	else:
+		if fresh_cut >= HS_V24 and f.style != H_BALD and not STYLE_DYE.has(f.style):
+			f.style = fresh_cut
+			f.headband = false
+		if fresh_beard >= BD_V24 and f.beard != B_NONE:
+			f.beard = fresh_beard
 	return f
+
+
+## Os traços sorteados se acomodam nos mesmos planos ósseos. Usa somente
+## medidas secundárias, sem alterar o DNA usado para distinguir os atletas.
+## A ficha manual (incluindo o ajuste fino) continua tendo precedência.
+static func _balance_features(f: Dictionary, look: Dictionary) -> void:
+	var fem := bool(f.get("fem", false))
+	var mature := clampf(float(f.aging), 0.0, 1.0)
+	var lateral := float(f.lid_bias) / 0.041
+	if not look.has("an_asym"):
+		f.asym = 0.42 * tanh(float(f.asym)) - 0.14 * lateral
+	if not look.has("es"):
+		# Mantém uma diferença pequena entre pálpebras sem somar uma
+		# segunda queda no olho que já tem uma abertura menor.
+		f.eye_uneven = float(f.get("eye_uneven", 0.0)) * (0.38 + 0.17 * mature)
+		if not look.has("an_slant"):
+			f.eye_tilt = lerpf(float(f.eye_tilt), 0.034 if fem else 0.014, 0.29)
+		if fem and not look.has("an_lid"):
+			f.lid = float(f.get("lid", 0.0)) * (0.82 + 0.18 * mature)
+	if not look.has("bw"):
+		# O arco acompanha a inclinação do olho, com a cabeça da
+		# sobrancelha na crista supraorbital e a cauda descendo de leve.
+		var arch := (0.074 if fem else 0.044) + 0.145 * float(f.eye_tilt)
+		f.brow_arch = lerpf(float(f.brow_arch), arch, 0.39)
+		f.brow_tilt = lerpf(float(f.brow_tilt), 0.52 * float(f.eye_tilt) - 0.009, 0.32)
+		if not look.has("an_brow_gap"):
+			f.brow_gap = lerpf(float(f.brow_gap), 0.168 if fem else 0.15, 0.33)
+	if not look.has("ns") and not look.has("deviation"):
+		# Um desvio do septo também acompanha o eixo da ponta. Evita
+		# acumular o mesmo desvio pela forma, pela idade e pela simetria.
+		var dx := float(f.get("nose_dx", 0.0)) + float(f.get("nose_dx_t", 0.0))
+		f.nose_dx = 0.044 * tanh(dx / 0.067)
+		f.nose_dx_t = 0.0
+		f.nose_asym = float(f.get("nose_asym", 0.0)) * 0.56
+	if not look.has("mt"):
+		f.lip_asym = float(f.get("lip_asym", 0.0)) * 0.45
+		f.lip_center_shift = float(f.get("lip_center_shift", 0.0)) * 0.43
+		f.mouth_tilt = float(f.get("mouth_tilt", 0.0)) * 0.38
+	# O meio sorriso é um movimento voluntário, separado do repouso.
+	if not look.has("ex"):
+		f.smirk = float(f.smirk) * 0.68
 
 
 ## O final do rosto, que depende do genoma visual: proporções individuais, morfologia e as pontas.
@@ -1951,6 +2456,8 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 	_morphology(f, seed_value, look)
 	_variety(f, seed_value)
 	_population_tails(f)
+	_facial_planes(f, seed_value, age)
+	_balance_features(f, look)
 	# Ajuste fino da ficha (Mundo real, 1.78): {traço: fator}, para o rosto ficar parecido com o
 	# de quem existe de verdade (queixo, maçãs, nariz, lábios, olhos).
 	if look.has("gr"):
@@ -1963,16 +2470,160 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 			f["beard_col"] = base.darkened(0.06).lerp(Color("#D2CFCA"), clampf(g * 1.15, 0.0, 0.92))
 			if f.get("hair") is Color:
 				f["hair"] = base.lerp(Color("#C8C5C0"), g * 0.72)
+		elif f.get("brow_nat") is Color:
+			f["beard_col"] = (f["brow_nat"] as Color).lerp(Color("#D2CFCA"), clampf(g * 1.15, 0.0, 0.92))
+	elif look.has("gris"):
+		# Grisalho visto na foto (3.64), no lugar do sorteado. Depois dos 40 os fios brancos vêm com
+		# a carreira. Quem pinta o cabelo fica com a barba da cor natural, sem o branco de platinado.
+		var g2 := clampf(float(look["gris"]) + maxf(0.0, age - 40.0) * 0.045, 0.0, 0.9)
+		f["gray"] = g2
+		f["headband"] = false
+		var hi2 := int(f.get("hair_i", 0))
+		if f.get("brow_nat") is Color:
+			f["beard_col"] = (f["brow_nat"] as Color).lerp(Color("#D2CFCA"), clampf(g2 * 1.15, 0.0, 0.92))
+		if hi2 not in DYED and hi2 != HC_TIPS and f.get("hair") is Color:
+			f["hair"] = HAIR_COLORS[hi2].lerp(Color("#C8C5C0"), g2 * 0.72)
 	var fx: Variant = look.get("fx")
 	if fx is Dictionary:
 		for k: Variant in fx:
 			if f.get(k) is float:
 				f[k] = float(f[k]) * clampf(float(fx[k]), 0.5, 1.6)
+	# 3.23: ajuste fino medido nas fotos (PhotoModel), por cima do ajuste da ficha.
+	var fxf: Variant = look.get("fxf")
+	if fxf is Dictionary:
+		for k: Variant in fxf:
+			if f.get(k) is float:
+				f[k] = float(f[k]) * clampf(float(fxf[k]), 0.8, 1.25)
 	_proportion_guard(f)
+	# 3.27: comprimento do queixo medido direto na foto (FaceScan.fit_geo); o resto de `geo`
+	# é aplicado no PortraitView.
+	var geo: Variant = look.get("geo")
+	if geo is Dictionary and geo.has("ch"):
+		f["chin_len"] = clampf(float(f.get("chin_len", 0.0)) + clampf(float(geo.ch), -0.15, 0.2), -0.12, 0.3)
+	if not (look.has("an_mouth") or look.has("mt") or (fx is Dictionary and fx.has("mouth_y"))):
+		# A base do nariz e o vermelhão limitam o filtro em conjunto.
+		# Comprimentos extremos eram comuns ao combinar um nariz curto
+		# com mandíbula longa. Com a idade o lábio ainda pode descer.
+		var nose := float(f.eye_y) + (float(f.nose_len) - float(f.eye_y)) * NOSE_SCALE
+		var reach := (0.129 if bool(f.get("fem", false)) else 0.144) + 0.029 * clampf(float(f.aging), 0.0, 1.0)
+		var excess := maxf(0.0, float(f.mouth_y) - nose - lip_heights(f).x - reach)
+		f.mouth_y = float(f.mouth_y) - minf(0.032, excess * 0.51)
 	VisualIdentity.details(f, look)
-	var salt := float(BEARD_PARTS[int(f.beard)].get("salt", 0.0))
+	for key: String in GROOMING:
+		if look.has(key):
+			f[key] = clampi(int(look[key]), 0, GROOMING[key].size() - 1)
+	if int(f.get("hair_tint", 0)) > 0:
+		f.highlights = false
+	var recipe := beard_parts(f)
+	var salt := float(recipe.get("salt", 0.0))
+	if recipe.has("warm") and not look.has("stubble_tone"):
+		f.beard_col = (f.beard_col as Color).lerp(Color("#954522"), float(recipe.warm))
 	if salt > 0.0 and not look.has("stubble_tone"):
 		f.beard_col = (f.beard_col as Color).lerp(Color("#B9B5AC"), 0.58 * salt)
+
+
+## As bases são compartilhadas por todo o elenco. Uma edição precisa de
+## uma cópia local para que os retratos seguintes mantenham o desenho.
+static func beard_parts(f: Dictionary) -> Dictionary:
+	var id := clampi(int(f.get("beard", 0)), 0, BEARD_PARTS.size() - 1)
+	var base: Dictionary = BEARD_PARTS[id]
+	var edge := int(f.get("beard_edge", 0))
+	var gray := int(f.get("beard_silver", 0))
+	if id == 0 or (edge == 0 and gray == 0):
+		return base
+	var p := base.duplicate()
+	if edge > 0:
+		p.sh = [0.0, 0.13, 0.68, 0.95, 0.38][edge]
+		p.fd = 0.94 if edge == 4 else 0.0
+		if float(p.get("ch", 0.0)) > 0.0:
+			p.bend = [0.0, 0.12, 0.98, -0.48, 0.3][edge]
+			p.cl = 1.0 if edge == 3 else 0.0
+	if gray > 0:
+		p.wing = 0.93 if gray == 1 else 0.0
+		p.chin_salt = 0.96 if gray == 2 else 0.0
+		p.salt = 0.78 if gray == 3 else 0.0
+	return p
+
+
+## Medidas complementares ligadas aos pontos anatômicos da ficha. A semente é
+## independente do sorteio do elenco. Ao envelhecer, a estrutura óssea se mantém
+## e o tecido da bochecha desce sem mudar o alinhamento dos olhos.
+static func _facial_planes(f: Dictionary, seed_value: int, age: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, "planos_faciais"])
+	f["cranial_seed"] = hash([seed_value, "cranio"])
+	var fem := bool(f.get("fem", false))
+	var mature := smoothstep(27.0, 57.0, float(age))
+	var young := 1.0 - smoothstep(18.0, 28.0, float(age))
+	var bone := clampf(float(f.cheekbone), 0.23, 1.4)
+	var fat := clampf(0.55 * float(f.fat) + 0.63 * float(f.get("heavy", 0.0)) - 0.43 * float(f.get("thin", 0.0)), -0.35, 1.0)
+	var shelf := clampf(rng.randfn(0.0, 0.51), -1.0, 1.0)
+	f["malar_height"] = 0.179 - 0.023 * shelf - 0.017 * bone + (0.0 if fem else 0.014)
+	f["malar_width"] = clampf(rng.randfn(1.0 + 0.054 * shelf, 0.055), 0.84, 1.18)
+	f["cheek_pad"] = clampf(0.68 + 0.47 * fat + 0.13 * young - 0.2 * mature + (0.22 if fem else 0.0) + rng.randfn(0.0, 0.078), 0.35, 1.52)
+	f["cheek_drop"] = 0.038 * mature + 0.015 * fat - 0.011 * young
+	f["lip_pigment"] = clampf(rng.randfn(0.63 if fem else 0.48, 0.13) - 0.055 * mature, 0.24, 0.93)
+	f["lip_bow_span"] = clampf(rng.randfn(0.135, 0.021), 0.078, 0.198)
+	f["lip_seam"] = clampf(rng.randfn(0.83, 0.20), 0.38, 1.29)
+	f["alar_slope"] = clampf(0.014 * float(f.get("nose_up", 0.0)) - 0.008 * float(f.get("nose_hook", 0.0)) + rng.randfn(0.0, 0.004), -0.011, 0.015)
+	f["skin_gloss"] = clampf(rng.randfn(1.0 + 0.1 * young - 0.17 * mature, 0.158), 0.49, 1.36)
+	f["skin_flush"] = clampf(rng.randfn(0.72, 0.18) + 0.1 * young, 0.31, 1.14)
+	# Pequenas assimetrias de repouso. O eixo da mandíbula e a pressão
+	# dos lábios são independentes do sorriso e não mudam de uma vista à outra.
+	var bias := clampf(rng.randfn(0.0, 0.46), -1.0, 1.0)
+	var side := clampf(rng.randfn(0.0, 0.47), -1.0, 1.0)
+	f["jaw_shift"] = 0.013 * bias
+	f["malar_tilt"] = 0.0078 * side
+	f["lid_bias"] = 0.041 * side
+	f["brow_lift"] = 0.012 * clampf(rng.randfn(side * 0.36, 0.46), -1.0, 1.0)
+	f["lip_rest"] = clampf(rng.randfn(0.007 * bias, 0.003), -0.011, 0.011)
+	f["lip_roll"] = clampf(rng.randfn(1.0, 0.125), 0.69, 1.31)
+	f["chin_advance"] = clampf(rng.randfn(0.008 if not fem else -0.01, 0.034), -0.068, 0.078)
+	f["nose_root"] = clampf(rng.randfn(-0.007 if fem else 0.008, 0.019), -0.038, 0.038)
+	f["orbital_set"] = clampf(rng.randfn(0.002, 0.026), -0.051, 0.051)
+	f["brow_rest"] = clampf(rng.randfn(0.0, 0.054), -0.105, 0.105)
+	# A inserção do músculo pertence à pessoa, a contração à fotografia.
+	# Este sorteio usa apenas a sequência local dos planos da face.
+	var brace := clampf(0.57 * float(f.brow_in) + 0.64 * float(f.squint) - 0.34 * float(f.smile) - float(f.mouth_open), 0.0, 1.0)
+	var jaw_width := clampf((float(f.jaw) - 0.8) * 5.1, -1.0, 1.0)
+	f["jaw_clench"] = brace
+	f["masseter"] = clampf(0.74 + 0.24 * jaw_width + 0.16 * bone - 0.16 * fat + rng.randfn(0.0, 0.14), 0.42, 1.42)
+	f["malar_pull"] = clampf(rng.randfn(0.91 - mature * 0.08, 0.12), 0.62, 1.17)
+	f["dimple"] = pow(rng.randf(), 2.7) * (1.0 - 0.23 * mature)
+	f["gum_line"] = rng.randf_range(-0.045, 0.045)
+	f["enamel"] = clampf(0.69 + rng.randf_range(-0.08, 0.08) - mature * 0.081, 0.47, 0.81)
+	f["buccal"] = clampf(0.88 + 0.21 * young - 0.13 * mature + 0.41 * fat + rng.randfn(0.0, 0.118), 0.51, 1.47)
+	f["chin_pad"] = clampf(0.87 + 1.2 * float(f.chin_advance) + 0.13 * jaw_width + rng.randfn(0.0, 0.14), 0.57, 1.42)
+	# Sentido dos fios e pequenas diferenças entre têmporas permanecem
+	# quando a pessoa troca de corte, de expressão ou envelhece.
+	f["temple_bias"] = clampf(rng.randfn(0.0, 0.021), -0.047, 0.047)
+	f["crown_flow"] = clampf(rng.randfn(0.0, 0.034), -0.071, 0.071)
+	f["beard_flow"] = clampf(rng.randfn(0.0, 0.29), -0.54, 0.54)
+	f["root_tint"] = rng.randf_range(0.08, 0.31)
+	# A trama se mantém ao pentear ou raspar. Este gerador é exclusivo do
+	# retrato e não interfere no sorteio do elenco ou na carreira.
+	f["whorl_angle"] = rng.randf_range(-PI, PI)
+	f["fiber_scale"] = clampf(rng.randfn(1.0, 0.155), 0.71, 1.32)
+	f["beard_grain"] = rng.randf_range(0.68, 1.38)
+	f["arch_relief"] = clampf(0.43 + 0.33 * shelf + rng.randfn(0.0, 0.19), 0.0, 1.0)
+	f["jaw_plane"] = clampf(rng.randfn(0.0, 0.48) + 0.13 * bias, -1.0, 1.0)
+	f["orbital_axis"] = clampf(rng.randfn(0.0, 0.54), -1.0, 1.0)
+	# A arcada superior dá apoio ao nariz, à maçã e ao lábio. Uma arcada
+	# larga pode coexistir com um queixo fino e vice-versa. A mesma base
+	# óssea acompanha a pessoa quando muda de peso ou de expressão.
+	var breadth := clampf(rng.randfn(0.0, 0.61), -1.0, 1.0)
+	var depth := clampf(rng.randfn(0.0, 0.57), -1.0, 1.0)
+	f["maxilla_span"] = 1.0 + 0.173 * breadth
+	f["maxilla_depth"] = 0.051 + 0.032 * depth + 0.009 * breadth
+	f["chin_span"] = clampf(rng.randfn(1.0 + breadth * 0.061, 0.132), 0.73, 1.31)
+	f["malar_angle"] = clampf(rng.randfn(0.19 - 0.081 * breadth, 0.095), 0.033, 0.392)
+	# Microtextura e oleosidade são independentes. A rugosidade aumenta
+	# com a idade, mas não muda a cada visita ao editor.
+	f["skin_roughness"] = clampf(rng.randfn(0.51 + 0.062 * mature, 0.054), 0.392, 0.655)
+	f["skin_transmission"] = clampf(rng.randfn(0.82 + 0.13 * young - 0.08 * mature, 0.175), 0.47, 1.25)
+	# O lábio perde um pouco de volume com a idade, sobretudo acima do arco.
+	f.lip_u = float(f.lip_u) * (1.0 - mature * 0.096 + young * 0.034)
+	f.lip_l = float(f.lip_l) * (1.0 - mature * 0.066 + young * 0.038)
 
 
 ## Medianas do comprimento do nariz e do filtro (base do nariz até a boca) em cada população,
@@ -2293,15 +2944,79 @@ const FEM_STYLE_W := [
 	# liso e ondulado (1.27: mais cabelo curto, undercut, franja e coque com laterais raspadas,
 	# como se vê nas lutadoras de verdade)
 	{8: 4.0, 142: 4.0, 76: 4.0, 210: 3.0, 98: 2.5, 232: 2.5, 22: 4.0, 201: 3.0, 99: 1.6, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.0, 66: 0.6,
-		26: 1.0, 16: 0.8, 44: 1.0, 70: 0.7, 225: 0.9, 83: 0.8, 107: 0.8, 1: 0.5, 240: 1.0, 241: 0.5, 244: 0.5, 270: 1.4, 273: 1.8, 274: 1.5, 278: 1.8, 280: 1.4, 305: 1.1, 307: 1.4, 309: 1.2, 310: 1.7, 301: 0.6},
+		26: 1.0, 16: 0.8, 44: 1.0, 70: 0.7, 225: 0.9, 83: 0.8, 107: 0.8, 1: 0.5, 240: 1.0, 241: 0.5, 244: 0.5, 270: 1.4, 273: 1.8, 274: 1.5, 278: 1.8, 280: 1.4, 305: 1.1, 307: 1.4, 309: 1.2, 310: 1.7, 301: 0.6,
+		312: 0.2, 313: 0.34, 314: 0.27, 318: 0.62, 320: 0.17, 321: 0.48, 323: 0.35, 324: 0.39, 325: 0.87, 326: 2.8,
+		327: 1.48, 328: 0.31, 329: 1.22, 330: 2.5, 331: 2.07, 332: 0.44, 333: 1.15, 335: 2.8, 336: 1.97, 337: 0.18,
+		338: 2.12, 339: 0.87, 340: 1.37, 342: 0.83, 343: 0.73,
+		344: 0.07, 345: 0.21, 346: 0.31, 348: 0.11, 349: 0.15, 353: 0.26, 354: 2.12, 355: 1.82,
+		356: 2.43, 357: 0.31, 358: 0.91, 360: 1.69, 361: 0.72, 362: 1.54, 364: 1.86, 365: 0.82,
+		366: 0.11, 367: 0.41,
+		368: 0.06, 369: 0.11, 370: 0.16, 373: 0.23, 374: 0.17, 375: 0.21, 376: 0.22, 377: 0.5,
+		378: 0.21, 379: 0.12, 380: 0.47, 387: 0.27, 391: 0.23, 392: 1.84, 393: 1.65, 394: 1.27,
+		395: 0.91, 396: 0.3, 397: 0.95, 398: 0.71, 399: 1.21, 400: 1.71, 401: 0.87, 402: 0.23,
+		403: 0.12, 404: 0.26, 405: 1.61, 406: 0.05, 407: 1.32, 408: 1.36, 409: 0.02, 410: 0.72,
+		412: 1.17, 413: 0.96, 414: 0.1, 415: 0.61,
+		416: 0.01, 417: 0.01, 418: 0.02, 420: 0.22, 421: 0.16, 422: 0.22, 423: 0.25, 424: 0.08,
+		425: 0.14, 429: 0.33, 431: 0.19, 432: 1.49, 433: 1.06, 434: 0.48, 435: 1.02, 436: 1.27,
+		437: 0.59, 438: 0.34, 439: 0.55, 440: 1.37, 441: 1.02, 442: 0.25, 443: 1.02, 444: 0.98,
+		445: 0.062, 446: 0.73, 447: 0.041},
 	{76: 5.0, 210: 4.0, 8: 3.0, 142: 3.0, 98: 2.0, 232: 1.5, 22: 4.0, 201: 3.0, 99: 1.3, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.5, 66: 0.6,
-		225: 1.0, 83: 1.0, 107: 0.8, 44: 0.8, 26: 0.6, 240: 1.0, 241: 0.5, 244: 0.5, 270: 1.4, 273: 1.6, 274: 2.6, 275: 1.7, 265: 0.7, 303: 0.72, 305: 1.4, 307: 1.3, 309: 1.4, 310: 2.6},
+		225: 1.0, 83: 1.0, 107: 0.8, 44: 0.8, 26: 0.6, 240: 1.0, 241: 0.5, 244: 0.5, 270: 1.4, 273: 1.6, 274: 2.6, 275: 1.7, 265: 0.7, 303: 0.72, 305: 1.4, 307: 1.3, 309: 1.4, 310: 2.6,
+		312: 0.21, 313: 0.31, 314: 0.34, 315: 0.16, 318: 0.74, 319: 0.09, 320: 0.38, 321: 0.54, 323: 0.68, 324: 0.62,
+		325: 1.2, 326: 2.55, 327: 1.91, 328: 0.86, 329: 1.39, 330: 1.78, 331: 1.68, 332: 1.21, 333: 1.2, 334: 0.16,
+		335: 1.32, 336: 2.62, 337: 0.78, 338: 1.09, 339: 1.84, 340: 1.82, 341: 0.42, 342: 0.97, 343: 0.89,
+		344: 0.06, 345: 0.39, 346: 0.23, 348: 0.13, 349: 0.24, 350: 0.04, 351: 0.37, 353: 0.45,
+		354: 2.28, 355: 1.69, 356: 2.74, 357: 0.52, 358: 1.32, 359: 0.21, 360: 1.82, 361: 0.95,
+		362: 1.87, 363: 0.11, 364: 1.35, 365: 1.7, 366: 0.55, 367: 0.58,
+		368: 0.08, 369: 0.13, 370: 0.19, 371: 0.05, 372: 0.03, 373: 0.26, 374: 0.22, 375: 0.22,
+		376: 0.18, 377: 0.66, 378: 0.3, 379: 0.11, 380: 0.58, 381: 0.021, 382: 0.04, 383: 0.02,
+		384: 0.18, 385: 0.23, 386: 0.17, 387: 0.35, 388: 0.017, 389: 0.026, 390: 0.02, 391: 0.62,
+		392: 2.27, 393: 1.98, 394: 1.76, 395: 1.48, 396: 0.68, 397: 1.27, 398: 1.21, 399: 1.27,
+		400: 1.42, 401: 1.37, 402: 0.67, 403: 0.49, 404: 0.71, 405: 1.31, 406: 0.71, 407: 1.73,
+		408: 1.17, 409: 0.56, 410: 1.12, 411: 0.48, 412: 0.84, 413: 1.28, 414: 0.39, 415: 0.56,
+		416: 0.03, 417: 0.08, 418: 0.04, 419: 0.01, 420: 0.15, 421: 0.16, 422: 0.31, 423: 0.13,
+		424: 0.09, 425: 0.22, 426: 0.055, 427: 0.01, 428: 0.011, 429: 0.45, 430: 0.02, 431: 0.39,
+		432: 1.71, 433: 1.23, 434: 0.84, 435: 1.23, 436: 1.61, 437: 0.95, 438: 0.65, 439: 0.69,
+		440: 1.23, 441: 1.31, 442: 0.52, 443: 0.91, 444: 1.21, 445: 0.74, 446: 0.92, 447: 0.37},
 	# cacheado
 	{32: 5.0, 108: 4.0, 64: 2.5, 151: 2.5, 137: 2.5, 76: 1.5, 22: 3.0, 9: 1.5, 80: 1.5, 13: 1.5, 96: 1.2, 59: 1.5, 72: 1.2, 223: 1.0, 29: 1.5, 200: 0.8, 236: 1.3, 237: 0.8,
-		212: 1.5, 57: 1.0, 5: 1.0, 240: 0.8, 241: 0.4, 244: 0.4, 270: 1.6, 272: 1.4, 273: 1.2, 275: 2.4, 279: 2.0, 303: 1.4, 304: 1.4, 305: 1.8, 308: 1.4, 311: 1.7},
+		212: 1.5, 57: 1.0, 5: 1.0, 240: 0.8, 241: 0.4, 244: 0.4, 270: 1.6, 272: 1.4, 273: 1.2, 275: 2.4, 279: 2.0, 303: 1.4, 304: 1.4, 305: 1.8, 308: 1.4, 311: 1.7,
+		312: 0.18, 314: 0.32, 315: 0.39, 316: 0.23, 317: 0.04, 318: 0.19, 319: 0.43, 320: 0.32, 321: 0.12, 322: 0.25,
+		323: 0.19, 324: 1.36, 325: 1.51, 326: 2.4, 327: 1.61, 328: 1.97, 329: 1.82, 330: 0.49, 331: 0.96, 332: 2.18,
+		333: 1.18, 334: 1.62, 335: 0.21, 336: 1.08, 337: 2.57, 338: 0.24, 339: 0.94, 340: 0.34, 341: 1.77, 342: 0.34,
+		343: 1.35,
+		345: 0.15, 346: 0.16, 347: 0.61, 349: 0.1, 350: 0.21, 351: 0.57, 352: 0.36, 353: 1.01,
+		354: 1.78, 355: 0.91, 356: 1.89, 357: 1.61, 358: 1.47, 359: 1.22, 360: 1.98, 361: 2.15,
+		362: 0.83, 363: 1.08, 364: 0.48, 365: 0.73, 366: 1.63, 367: 0.13,
+		368: 0.08, 369: 0.21, 370: 0.3, 371: 0.12, 372: 0.15, 373: 0.16, 374: 0.14, 375: 0.12,
+		376: 0.07, 377: 0.27, 378: 0.17, 379: 0.03, 380: 0.21, 381: 0.45, 382: 0.37, 383: 0.47,
+		384: 0.84, 385: 1.02, 386: 0.37, 387: 0.17, 388: 0.28, 389: 0.37, 390: 0.46, 391: 0.97,
+		392: 1.93, 393: 1.67, 394: 1.6, 395: 0.83, 396: 1.59, 397: 1.71, 398: 1.73, 399: 1.52,
+		400: 0.78, 401: 1.51, 402: 1.57, 403: 1.19, 404: 1.16, 405: 0.71, 406: 1.68, 407: 0.87,
+		408: 0.33, 409: 1.49, 410: 0.43, 411: 1.42, 412: 0.29, 413: 0.61, 414: 0.86, 415: 0.24,
+		416: 0.08, 417: 0.05, 418: 0.11, 419: 0.2, 421: 0.07, 422: 0.1, 423: 0.02, 424: 0.015,
+		425: 0.019, 426: 0.51, 427: 0.21, 428: 0.3, 429: 0.22, 430: 0.37, 431: 0.72, 432: 1.44,
+		433: 1.15, 434: 1.31, 435: 1.49, 436: 1.04, 437: 1.35, 438: 1.29, 439: 0.92, 440: 0.43,
+		441: 0.69, 442: 1.25, 443: 0.18, 444: 0.31, 445: 1.29, 446: 0.38, 447: 1.03},
 	# crespo
 	{29: 4.0, 94: 3.0, 6: 2.5, 138: 2.5, 72: 2.5, 32: 2.0, 137: 2.0, 13: 2.5, 96: 2.0, 74: 1.0, 112: 1.5, 30: 1.2, 197: 1.2, 9: 1.2, 71: 1.5, 23: 0.8, 236: 1.5, 239: 1.2,
-		37: 0.8, 7: 1.0, 95: 1.2, 67: 1.0, 240: 0.8, 242: 0.6, 244: 0.4, 271: 2.0, 272: 1.6, 273: 1.0, 276: 1.8, 277: 1.7, 302: 1.4, 303: 1.4, 304: 2.1, 306: 1.8, 308: 1.9, 311: 2.4},
+		37: 0.8, 7: 1.0, 95: 1.2, 67: 1.0, 240: 0.8, 242: 0.6, 244: 0.4, 271: 2.0, 272: 1.6, 273: 1.0, 276: 1.8, 277: 1.7, 302: 1.4, 303: 1.4, 304: 2.1, 306: 1.8, 308: 1.9, 311: 2.4,
+		312: 0.31, 315: 0.28, 316: 0.41, 317: 0.37, 319: 0.58, 322: 0.83, 324: 1.73, 325: 1.66, 326: 2.11, 327: 1.15,
+		328: 2.1, 329: 1.87, 330: 0.26, 331: 0.77, 332: 1.3, 333: 1.53, 334: 2.15, 335: 0.13, 336: 0.2, 337: 1.89,
+		341: 1.29, 342: 0.07, 343: 1.58,
+		347: 0.93, 350: 0.27, 351: 0.51, 352: 0.63, 353: 1.18, 354: 1.25, 355: 0.31, 356: 1.56,
+		357: 2.01, 358: 1.89, 359: 1.86, 360: 1.57, 361: 1.63, 362: 0.13, 363: 1.61, 364: 0.09,
+		365: 0.19, 366: 0.96, 367: 0.06,
+		368: 0.13, 369: 0.17, 370: 0.31, 371: 0.34, 372: 0.29, 377: 0.05, 381: 0.84, 382: 0.53,
+		383: 0.79, 384: 0.42, 385: 0.51, 386: 0.29, 387: 0.01, 388: 0.19, 389: 0.57, 390: 0.87,
+		391: 1.27, 392: 1.62, 393: 1.49, 394: 1.15, 395: 0.35, 396: 1.77, 397: 1.37, 398: 1.54,
+		399: 1.49, 400: 0.41, 401: 1.37, 402: 1.35, 403: 1.48, 404: 1.09, 405: 0.27, 406: 1.34,
+		407: 0.36, 408: 0.14, 409: 1.18, 410: 0.12, 411: 1.22, 412: 0.13, 413: 0.16, 414: 0.72,
+		415: 0.09,
+		416: 0.17, 417: 0.16, 418: 0.13, 419: 0.25, 426: 0.26, 427: 0.56, 428: 0.72, 429: 0.028,
+		430: 0.66, 431: 0.94, 432: 1.67, 433: 1.34, 434: 1.42, 435: 1.34, 436: 0.87, 437: 1.22,
+		438: 1.34, 439: 1.19, 440: 0.15, 441: 0.21, 442: 1.31, 443: 0.04, 444: 0.02, 445: 1.14,
+		446: 0.012, 447: 0.83},
 ]
 ## Batom: 0 é a cor natural do lábio.
 const LIP_NAMES: Array[String] = ["Natural", "Rosado", "Nude", "Coral", "Pink", "Vermelho", "Cereja", "Vinho", "Ameixa"]
@@ -2678,6 +3393,16 @@ const LIP_U_RANGE := Vector2(0.055, 0.09) # 1.63: mínimo 0,055 (era 0,045)
 const LIP_L_RANGE := Vector2(0.075, 0.125)
 ## Filtro mínimo (da base do nariz à borda do lábio de cima), em alturas do rosto: uns 9 mm.
 const PHILTRUM_MIN := 0.085
+## Conversão das medidas salvas em distâncias frontais. O ajuste de proporções
+## e o retrato aplicam os mesmos fatores nos dois sentidos.
+const PUPIL_F := 1.0
+const PUPIL_M := 1.06
+const EYE_F := 0.92
+const EYE_M := 0.94
+const NOSE_SCALE := 1.22
+const ALAR_SCALE := 1.18
+const ALAR_BASE := 0.02
+const MOUTH_SCALE := 1.135
 
 
 static func lip_heights(f: Dictionary) -> Vector2:
@@ -2711,6 +3436,11 @@ static func _soft_range(x: float, lo: float, hi: float, knee: float) -> float:
 ## populações; agora a boca desce, o nariz encurta ou o lábio afina, nessa ordem. Medido como o
 ## `PortraitView` desenha: nariz em `_E + (nose_len - _E) * 1,22`, boca em `mouth_y`.
 static func _proportion_guard(f: Dictionary) -> void:
+	# Os fatores livres de um elenco importado também passam aqui.
+	f["maxilla_span"] = clampf(float(f.maxilla_span), 0.786, 1.223)
+	f["maxilla_depth"] = clampf(float(f.maxilla_depth), 0.008, 0.102)
+	f["malar_angle"] = clampf(float(f.malar_angle), 0.03, 0.42)
+	f["chin_span"] = clampf(float(f.chin_span), 0.716, 1.35)
 	f["eye_dx"] = _soft_range(float(f["eye_dx"]), 0.36, 0.52, 0.02)
 	f["eye_w"] = _soft_range(minf(float(f["eye_w"]), float(f["eye_dx"]) - 0.02), 0.18, 0.3, 0.012)
 	f["eye_h"] = _soft_range(float(f["eye_h"]), 0.066, 0.18, 0.02)
@@ -2718,12 +3448,27 @@ static func _proportion_guard(f: Dictionary) -> void:
 	f["nose_len"] = _soft_range(float(f["nose_len"]), 0.22, 0.4, 0.02)
 	f["nose_w"] = _soft_range(float(f["nose_w"]), 0.1, 0.33, 0.02)
 	f["mouth_w"] = clampf(float(f["mouth_w"]), 0.22, 0.43)
-	# Boca contra as pupilas (no desenho, a meia largura da boca é mouth_w × 1,265 e a pupila fica em
-	# eye_dx, × 1,06 neles): a boca passava da pupila em um quarto dos rostos e chegava a 1,4 vez a
-	# distância dela ao meio (boca de fenda); em gente fica perto de 0,85 e raramente passa dela.
-	var px := float(f["eye_dx"]) * (1.0 if bool(f.get("fem", false)) else 1.06)
-	var mr := _soft_range(_soft_cap(float(f["mouth_w"]) * 1.265 / px, -1.0, 1.03, 0.16), 0.6, 2.0, 0.05)
-	f["mouth_w"] = mr * px / 1.265
+	# As larguras sorteadas são independentes. Registrar pupilas, asas e comissuras
+	# na mesma referência (a largura das maçãs) evita olhos nas têmporas em
+	# rostos estreitos e um nariz menor que a distância entre os cantos internos.
+	# O editor continua deslocando cada medida, com transição suave nos extremos.
+	var fem := bool(f.get("fem", false))
+	var zygoma := clampf(float(f["cheek_w"]) + 0.025 * float(f["cheekbone"]), 0.86, 1.18)
+	var pupil_scale := PUPIL_F if fem else PUPIL_M
+	var px := float(f["eye_dx"]) * pupil_scale
+	px = zygoma * _soft_range(lerpf(px / zygoma, 0.448, 0.34), 0.396, 0.498, 0.026)
+	f["eye_dx"] = px / pupil_scale
+	var eye_scale := EYE_F if fem else EYE_M
+	var ew := float(f["eye_w"]) * eye_scale
+	var opening := _soft_range(ew / zygoma, 0.186, 0.231, 0.021) * zygoma
+	f["eye_h"] = float(f["eye_h"]) * opening / ew
+	f["eye_w"] = opening / eye_scale
+	var alar := (float(f["nose_w"]) * ALAR_SCALE + ALAR_BASE) / zygoma
+	alar = _soft_range(alar + 0.017, 0.199, 0.312, 0.028)
+	f["nose_w"] = (alar * zygoma - ALAR_BASE) / ALAR_SCALE
+	var mr := float(f["mouth_w"]) * MOUTH_SCALE / px
+	var lip_span := px * _soft_range(mr + 0.022, 0.697, 0.934, 0.054)
+	f["mouth_w"] = _soft_range(lip_span / zygoma, 0.33, 0.435, 0.031) * zygoma / MOUTH_SCALE
 	f["brow_t"] = _soft_range(float(f["brow_t"]), 0.03, 0.13, 0.012)
 	f["brow_gap"] = _soft_range(float(f["brow_gap"]), 0.13, 0.27, 0.02)
 	f["lip_u"] = _soft_range(float(f["lip_u"]), 0.018, 0.078, 0.01)
@@ -2734,7 +3479,14 @@ static func _proportion_guard(f: Dictionary) -> void:
 	f["chin_width"] = _soft_range(float(f["chin_width"]), 0.74, 1.3, 0.06)
 	f["fw"] = clampf(float(f["fw"]), float(f["fh"]) * 0.64, float(f["fh"]) * 0.98)
 	var e := float(f["eye_y"])
-	var nose := e + (float(f["nose_len"]) - e) * 1.22
+	# Alturas no eixo pupila–queixo. A boca desce junto quando a ponta do
+	# nariz desce. O filtro mantém espaço sobre o arco do lábio superior.
+	var axis := 1.0 + float(f["chin_len"]) - e
+	var nose_y := (float(f["nose_len"]) - e) * NOSE_SCALE / axis
+	var lip_y := (float(f["mouth_y"]) - e) / axis
+	var nose := e + axis * _soft_range(nose_y + 0.044, 0.344, 0.452, 0.029)
+	f["nose_len"] = e + (nose - e) / NOSE_SCALE
+	f["mouth_y"] = minf(0.665, e + axis * _soft_range(lip_y + 0.047, 0.561, 0.642, 0.025))
 	var ul := lip_heights(f).x
 	var need := nose + ul + PHILTRUM_MIN
 	if float(f["mouth_y"]) < need:
@@ -2742,9 +3494,9 @@ static func _proportion_guard(f: Dictionary) -> void:
 		f["mouth_y"] = m
 		var short := need - m
 		if short > 0.0:
-			var nl := maxf(0.22, float(f["nose_len"]) - short / 1.22)
+			var nl := maxf(0.22, float(f["nose_len"]) - short / NOSE_SCALE)
 			f["nose_len"] = nl
-			nose = e + (nl - e) * 1.22
+			nose = e + (nl - e) * NOSE_SCALE
 			short = nose + ul + PHILTRUM_MIN - m
 			if short > 0.0:
 				f["lip_u"] = maxf(0.018, (ul - short) / 1.55)
@@ -2843,7 +3595,7 @@ static func _apply_expression(f: Dictionary, seed_value: int, age: int, look: Di
 	r.seed = hash([seed_value, "expressao", int(age / 3)])
 	# Foto de ficha: quase todo mundo neutro, sério ou sorrindo de boca fechada (careta, susto e
 	# cara de bravo pareciam caricatura; pedido do dono em 08/10)
-	var ex := RngUtil.weighted_index(r, [4.0, 3.2, 1.2, 2.0, 0.08, 1.0, 0.0, 0.15, 0.3, 0.12])
+	var ex := RngUtil.weighted_index(r, [4.0, 2.8, 0.72, 2.0, 0.08, 0.85, 0.0, 0.13, 0.3, 0.12, 0.85, 0.61, 0.27, 0.19])
 	if look.has("ex"):
 		ex = clampi(int(look["ex"]), 0, EXPRESSIONS.size() - 1)
 	f["expr"] = ex
@@ -2863,9 +3615,14 @@ static func _apply_expression(f: Dictionary, seed_value: int, age: int, look: Di
 			f["smile"] = r.randf_range(0.8, 1.05)
 			f["squint"] = 0.2
 		2:
-			# Sorriso largo de boca fechada (dentes à mostra viravam um zíper no retrato pequeno)
-			f["smile"] = r.randf_range(0.95, 1.12)
-			f["squint"] = 0.22
+			# O zigomático ergue o canto e o orbicular comprime a pálpebra
+			# inferior. A abertura da mandíbula varia sem esticar os dentes.
+			f["smile"] = r.randf_range(0.96, 1.12)
+			f["teeth"] = r.randf_range(0.74, 1.0)
+			f["mouth_open"] = r.randf_range(0.13, 0.3)
+			f["smirk"] = side * r.randf_range(0.04, 0.18)
+			f["squint"] = 0.25 + 0.09 * float(f.teeth)
+			f["brow_raise"] = 0.14
 		3:
 			f["smile"] = r.randf_range(-0.4, -0.15)
 			f["brow_in"] = 0.35
@@ -2896,6 +3653,29 @@ static func _apply_expression(f: Dictionary, seed_value: int, age: int, look: Di
 			f["squint"] = 0.5
 			f["brow_uneven"] = side
 			f["smirk"] = -side * 0.3
+		10:
+			f["smile"] = -0.14
+			f["brow_in"] = 0.59
+			f["brow_raise"] = -0.21
+			f["squint"] = 0.32
+			f["gaze"] = 0.0
+		11:
+			f["smile"] = 0.53
+			f["smirk"] = side * 1.04
+			f["squint"] = 0.18
+			f["brow_uneven"] = -side * 0.57
+		12:
+			f["smile"] = 0.02
+			f["mouth_open"] = r.randf_range(0.24, 0.38)
+			f["brow_raise"] = 0.18
+			f["gaze"] = side * 0.21
+		13:
+			f["smile"] = -0.31
+			f["smirk"] = -side * 0.46
+			f["squint"] = 0.44
+			f["brow_in"] = 0.71
+			f["brow_uneven"] = side * 0.68
+			f["gaze"] = side * 0.34
 
 
 ## Formato do rosto, do nariz, das sobrancelhas e dos lábios: tipos bem distintos por cima das
@@ -3678,6 +4458,9 @@ static var _style_mult := PackedFloat32Array()
 ## Quantos penteados e barbas existiam antes do sorteio à parte (não mudar).
 const HS_V1 := 211
 const BD_V1 := 141
+# Limites históricos fixos para preservar o fluxo local mesmo se a vitrine "Novos" avançar.
+const HS_V24 := 416
+const BD_V24 := 260
 
 
 ## Troca a escolha por um estilo acrescentado depois (índice >= first) com a chance que o peso
@@ -3735,7 +4518,7 @@ const PLAIN_SHORT := [H_BUZZ, H_SHORT, H_CREW, H_CROP, H_BUZZ_FADE, H_SKIN_FADE,
 ## Rosto limpo e barba por fazer; e as barbas de verdade, bem aparadas, que mais se veem no MMA.
 const BEARD_PLAIN := [B_NONE, B_STUBBLE, B_WISPY, B_PEACH, B_PATCHY]
 const BEARD_GROWN := [B_SHORT, B_FULL, B_BOXED, B_MEDIUM, B_TRIMMED, B_SQUARE, B_ROUNDED, B_SHORT_SHARP, B_LINE_CUT,
-	B_HEAVY_STUBBLE, B_DENSE_STUBBLE, B_WEEK, B_FADED, B_GOATEE, B_VANDYKE, B_CHINSTRAP, B_LUMBERJACK, B_HOLLYWOOD]
+	B_HEAVY_STUBBLE, B_DENSE_STUBBLE, B_WEEK, B_FADED, B_GOATEE, B_VANDYKE, B_CHINSTRAP, B_LUMBERJACK, B_HOLLYWOOD, 211, 214, 215, 218, 219, 221, 226, 227, 229, 230, 231, 244, 247, 248, 249, 251, 252, 254]
 
 
 static func _style_weights(e: int, tex: int, age: int) -> Array:
@@ -3819,7 +4602,10 @@ static func _beard_realism() -> PackedFloat32Array:
 	classic.append_array([150, 153, 155, 157])
 	beards.append_array([158, 159, 160, 162, 163, 164])
 	beards.append_array([165, 166, 168, 175, 176, 178, 179, 180, 181, 183, 184]) # 1.41.0
-	plain.append_array([167, 169, 170])
+	plain.append_array([167, 169, 170, 205, 206, 207, 223, 224, 235, 236, 237, 238, 260, 261, 262])
+	beards.append_array([214, 215, 216, 217, 218, 219, 220, 221, 222, 227, 228, 229, 230, 231, 232, 233, 234])
+	beards.append_array([247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 267, 268, 269, 270, 271, 272, 273, 274, 275])
+	classic.append_array([208, 209, 210, 211, 212, 213, 225, 226, 239, 240, 241, 242, 243, 244, 245, 246, 263, 264, 265, 266])
 	classic.append_array([161])
 	for i in BEARDS.size():
 		if i in plain:

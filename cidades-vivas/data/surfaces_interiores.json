@@ -1,0 +1,230 @@
+{
+ "_doc": "Superfícies extras dos interiores gerados (somam às de surfaces.json).",
+ "bloco_concreto": {
+  "p": "tijolo",
+  "a": "#9d9a93",
+  "b": "#7b7871",
+  "s": 2.2,
+  "bump": 1.2
+ },
+ "reboco_sem_pintura": {
+  "p": "reboco",
+  "a": "#a8a59c",
+  "bump": 1.4,
+  "v": 2.0
+ },
+ "tinta_descascada": {
+  "p": "reboco",
+  "a": "#cfc6b0",
+  "b": "#9a8f7a",
+  "bump": 1.2,
+  "v": 3.5
+ },
+ "cimento_queimado": {
+  "p": "cimento",
+  "a": "#8f8b84",
+  "r": 0.35
+ },
+ "cimento_vermelho": {
+  "p": "cimento",
+  "a": "#8c3b2c",
+  "r": 0.4
+ },
+ "chao_terra": {
+  "p": "areia",
+  "a": "#7d6448",
+  "b": "#5c4632",
+  "s": 0.6
+ },
+ "porcelanato_grande": {
+  "p": "ceramica",
+  "a": "#dcd8d0",
+  "b": "#c4c0b6",
+  "s": 1.6,
+  "r": 0.12
+ },
+ "porcelanato_escuro": {
+  "p": "ceramica",
+  "a": "#5e5a55",
+  "b": "#4a4743",
+  "s": 1.2,
+  "r": 0.15
+ },
+ "porcelanato_madeira": {
+  "p": "madeira",
+  "a": "#b89a78",
+  "b": "#8a6e52",
+  "s": 1.4,
+  "r": 0.25
+ },
+ "ceramica_vermelha": {
+  "p": "ceramica",
+  "a": "#a8543a",
+  "b": "#7c3b28",
+  "s": 0.3,
+  "r": 0.4
+ },
+ "ceramica_rustica": {
+  "p": "ceramica",
+  "a": "#b98a5e",
+  "b": "#8a6040",
+  "s": 0.4,
+  "r": 0.6
+ },
+ "ceramica_floral": {
+  "p": "ceramica",
+  "a": "#e7dcc6",
+  "b": "#8a6a4a",
+  "s": 0.25,
+  "r": 0.35,
+  "v": 4.0
+ },
+ "taco_claro": {
+  "p": "madeira",
+  "a": "#c49b66",
+  "b": "#8a6338",
+  "s": 0.6,
+  "r": 0.5
+ },
+ "assoalho_largo": {
+  "p": "madeira",
+  "a": "#8c5d35",
+  "b": "#5a3a1e",
+  "s": 2.4,
+  "r": 0.55
+ },
+ "piso_vinilico": {
+  "p": "madeira",
+  "a": "#a39a8c",
+  "b": "#7d766b",
+  "s": 1.2,
+  "r": 0.4
+ },
+ "lambri": {
+  "p": "madeira",
+  "a": "#b5824f",
+  "b": "#7a5030",
+  "s": 1.8,
+  "r": 0.6
+ },
+ "papel_parede_floral": {
+  "p": "tecido",
+  "a": "#d9c9a8",
+  "b": "#8c6a5a",
+  "s": 0.6
+ },
+ "papel_parede_listrado": {
+  "p": "tecido",
+  "a": "#cfd6cf",
+  "b": "#7f948a",
+  "s": 0.4
+ },
+ "tinta_verde_musgo": {
+  "p": "reboco",
+  "a": "#6f7a55",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_azul_marinho": {
+  "p": "reboco",
+  "a": "#2f3f5a",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_mostarda": {
+  "p": "reboco",
+  "a": "#c9a245",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_menta": {
+  "p": "reboco",
+  "a": "#bfdccc",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_coral": {
+  "p": "reboco",
+  "a": "#e0846a",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_salmao": {
+  "p": "reboco",
+  "a": "#e8b49a",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_pessego": {
+  "p": "reboco",
+  "a": "#f0cfae",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_cinza_claro": {
+  "p": "reboco",
+  "a": "#d4d4d0",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_off_white": {
+  "p": "reboco",
+  "a": "#ece6da",
+  "s": 0.6,
+  "bump": 0.3
+ },
+ "tinta_mofada": {
+  "p": "reboco",
+  "a": "#cfc9b8",
+  "b": "#5f6650",
+  "bump": 0.8,
+  "v": 4.0
+ },
+ "azulejo_amarelo": {
+  "p": "ceramica",
+  "a": "#e8d58a",
+  "b": "#c9b46a",
+  "s": 0.15,
+  "r": 0.2
+ },
+ "azulejo_rosa": {
+  "p": "ceramica",
+  "a": "#e8c0c4",
+  "b": "#c99ca0",
+  "s": 0.15,
+  "r": 0.2
+ },
+ "azulejo_decorado": {
+  "p": "ceramica",
+  "a": "#f1ede2",
+  "b": "#3f6f9f",
+  "s": 0.15,
+  "r": 0.25,
+  "v": 5.0
+ },
+ "azulejo_metro": {
+  "p": "ceramica",
+  "a": "#f4f4f0",
+  "b": "#b8b8b0",
+  "s": 0.1,
+  "r": 0.15
+ },
+ "pastilha_verde": {
+  "p": "ceramica",
+  "a": "#3f8f6f",
+  "b": "#d9e0dc",
+  "s": 0.05,
+  "r": 0.3
+ },
+ "marmore_travertino": {
+  "p": "concreto",
+  "a": "#d9cbb0",
+  "b": "#b8a88a",
+  "s": 0.8,
+  "r": 0.25
+ },
+ "forro_pvc": {
+  "p": "liso",
+  "a": "#f2f2ee"
+ }
+}

@@ -15,6 +15,12 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	var url_pfl := RealPhotos.official_url("mitch-mckee")
+	_ok(url_pfl.begins_with(RealPhotos.PFL_HEADSHOTS) and RealPhotos.is_site_photo(url_pfl), "retrato da ficha oficial da PFL")
+	_ok(not RealPhotos.is_site_photo(RealPhotos.PFL_HEADSHOTS + "../abcdef.png"), "recusa outro caminho no servidor da PFL")
+	var homonym := '<div class="hero-profile__name">Anthony Romero</div>'
+	_ok(RealPhotos.PAGES["anthony-romero"] == "anthony-romero-0" and RealPhotos.official_url("anthony-romero").ends_with("ROMERO_ANTHONY_10-03.png"), "Anthony Romero do peso-pena tem ficha própria")
+	_ok(RealPhotos.page_matches(homonym + "Los Angeles", "anthony-romero") and not RealPhotos.page_matches(homonym + "Welland", "anthony-romero"), "recusa a ficha do homônimo canadense")
 	# Nome no endereço.
 	_ok(RealPhotos.slug("Jiří", "Procházka") == "jiri-prochazka", "acento some do endereço (%s)" % RealPhotos.slug("Jiří", "Procházka"))
 	_ok(RealPhotos.slug("Georges", "St-Pierre") == "georges-st-pierre", "hífen fica")
@@ -36,6 +42,13 @@ func _initialize() -> void:
 	var og := "<meta property=\"og:image\" content=\"https://www.ufc.com/images/c.jpg\" />"
 	_ok(RealPhotos.parse_ufc(og) == "https://www.ufc.com/images/c.jpg", "sem nada: a imagem de compartilhamento")
 	_ok(RealPhotos.parse_ufc("<html>não encontrado</html>") == "", "página sem foto: nada")
+
+	var original_url := "https://www.ufc.com.br/images/2026-12/TESTE_ATLETA.png"
+	var profile := '<meta property="og:image" content="' + original_url + '">' + full
+	_ok(RealPhotos.parse_ufc(profile) == original_url, "a foto da ficha tem prioridade sobre o recorte de corpo inteiro")
+	_ok(RealPhotos.parse_ufc(profile, original_url) == RealPhotos.parse_ufc(full), "foto indisponível usa o recorte de corpo inteiro")
+	_ok(RealPhotos.parse_ufc(profile.replace("TESTE_ATLETA", "comingsoon")) == RealPhotos.parse_ufc(full), "imagem provisória é ignorada")
+	_ok(not RealPhotos.is_site_photo("https://ufc.com/images/image/photo_galleries/Archive_01/123.jpg"), "uma imagem de galeria não é um retrato")
 
 	# Wikipédia.
 	var wj := "{\"query\":{\"pages\":{\"123\":{\"pageid\":123,\"title\":\"Fedor Emelianenko\",\"thumbnail\":{\"source\":\"https://upload.wikimedia.org/x/640px-Fedor.jpg\",\"width\":640,\"height\":800}}}}}"
@@ -79,6 +92,51 @@ func _initialize() -> void:
 		skin /= n
 	_ok(n > 0 and absf(skin.x - c.get_width() * 0.5) < c.get_width() * 0.12, "cabeça no meio do quadro (x %.0f)" % skin.x)
 	_ok(n > 0 and skin.y < c.get_height() * 0.45 and skin.y > c.get_height() * 0.12, "cabeça no alto do quadro (y %.0f)" % skin.y)
+	# Em um recorte de meio corpo a cabeça ocupa muito mais de 1/8
+	# da altura. A luva à esquerda não é o centro do rosto.
+	var torso := Image.create(420, 640, false, Image.FORMAT_RGBA8)
+	torso.fill(Color.TRANSPARENT)
+	torso.fill_rect(Rect2i(180, 52, 136, 188), Color.WHITE)
+	torso.fill_rect(Rect2i(98, 240, 304, 400), Color.WHITE)
+	torso.fill_rect(Rect2i(8, 62, 98, 146), Color.WHITE)
+	# Busto pequeno e deslocado (recorte transparente): volta ao padrão único do retrato.
+	var loose := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	loose.fill(Color(0, 0, 0, 0))
+	for y in range(250, 512):
+		for x in range(250, 512):
+			var cabeca := Vector2(x, y).distance_to(Vector2(380, 300)) < 46
+			var ombros := y > 350 and absf(x - 380) < 110
+			if cabeca or ombros:
+				loose.set_pixel(x, y, Color(0.6, 0.45, 0.35, 1.0))
+	var fit := RealPhotos.normalize_square(loose)
+	var body := fit.get_used_rect()
+	_ok(fit.get_width() == RealPhotos.SIDE and absf(float(body.get_center().x) - float(RealPhotos.SIDE) * 0.5) < 24.0, "foto deslocada volta ao centro (x %d)" % body.get_center().x)
+	_ok(body.position.y < int(RealPhotos.SIDE * 0.16) and body.end.y > int(RealPhotos.SIDE * 0.7), "cabeça no alto e ombros embaixo (y %d)" % body.position.y)
+	var tight := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	tight.fill(Color.WHITE)
+	_ok(RealPhotos.normalize_square(tight) == tight, "retrato sem rosto e já quadrado não mexe")
+	_ok(RealPhotos.normalize_square(fit) == fit, "retrato que acabou de entrar no padrão não é refeito")
+	var face_box := RealPhotos.frame_around_face(Rect2(180, 40, 80, 96), 420, 640)
+	_ok(face_box.size.x == face_box.size.y and face_box.position.y < 40 and Rect2(face_box).has_point(Vector2(220, 88)), "o rosto achado fica no alto e inteiro no quadro")
+	_ok(RealPhotos.frame_around_face(Rect2(0, 0, 4, 4), 100, 100).size.x == 0, "rosto pequeno demais não vira quadro")
+	var box := RealPhotos.framing(torso)
+	_ok(absi(box.get_center().x - 248) < 8 and box.position.y <= 52 and box.end.y > 286,
+		"o recorte inclui cabelo, queixo e ombros mesmo com a guarda alta")
+	# O fundo do estúdio tem o mesmo tom da luva e dos olhos.
+	# A travessia desde a margem não pode perfurar o atleta.
+	var studio := Image.create(220, 280, false, Image.FORMAT_RGB8)
+	var dark := Color("#0e0e0e")
+	studio.fill(dark)
+	studio.fill_rect(Rect2i(67, 11, 86, 109), Color("#944e3b"))
+	studio.fill_rect(Rect2i(87, 54, 9, 5), dark)
+	studio.fill_rect(Rect2i(28, 116, 157, 164), Color("#94563e"))
+	var isolated := RealPhotos.studio_cutout(studio)
+	_ok(isolated != studio and isolated.get_pixel(2, 4).a < 0.01 and isolated.get_pixel(89, 57).a > 0.99, "o fundo escuro sai sem apagar o olho")
+	_ok(studio.get_pixel(2, 4).a > 0.99, "a imagem original da galeria permanece intacta")
+	studio.fill_rect(Rect2i(210, 0, 10, 200), Color.RED)
+	_ok(RealPhotos.studio_cutout(studio) == studio, "fundo irregular preservado")
+	var pose := RealPhotos.bust_image(torso)
+	_ok(pose != null and pose.get_height() == RealPhotos.SIDE and pose.get_width() == RealPhotos.SIDE and pose.get_used_rect().position.y > 0, "busto com margem acima do cabelo")
 	# Foto comum em pé: quadrado do alto.
 	var ph := Image.create(300, 500, false, Image.FORMAT_RGB8)
 	ph.fill(Color(0.2, 0.3, 0.4))
@@ -104,13 +162,25 @@ func _initialize() -> void:
 			fake = f
 	_profiles(w, real, fake)
 	_ok(not RealPhotos.has_photo(real), "sem foto guardada: retrato desenhado")
+	var sample := {"source":"ufc","page":"https://www.ufc.com.br/athlete/teste","credit":"UFC"}
+	var path := RealPhotos.path_for("Amostra", "Local")
+	_ok(RealPhotos.save_for("Amostra", "Local", img, Rect2i(), sample, torso) == "", "salva o rosto e a pose da mesma ficha")
+	var standing := RealPhotos.image_at(path + ".pose.webp", 512)
+	_ok(standing != null and standing.get_used_rect().size.y >= 480, "foto em pé para o ranking")
+	var tile := RealPhotos.image_at(path, 144)
+	var large := RealPhotos.image_at(path + ".bust.webp", 512)
+	_ok(RealPhotos.count() == 1 and tile != null and large != null and tile.get_width() == 144 and large.get_width() == 512, "duas escalas e um único atleta")
+	_ok(RealPhotos.credit_for("Amostra", "Local").get("page") == sample.page, "crédito vinculado ao atleta")
+	_ok(RealPhotos.save_for("Amostra", "Local", ph, Rect2i(200, 400, 100, 100)) == "" and not FileAccess.file_exists(path + ".bust.webp"), "escolher outra foto remove o busto anterior")
+	_ok(not FileAccess.file_exists(path + ".pose.webp"), "recorte manual remove a pose anterior")
+	_ok(RealPhotos.image_at(path, 144).get_pixel(72, 72).r > 0.92, "o recorte manual prevalece sobre a foto de estúdio")
 	var rev0 := RealPhotos.rev
 	_ok(RealPhotos.save_for(real.first, real.last, img) == "", "guarda a foto de %s" % real.short_name())
 	_ok(RealPhotos.has_photo(real) and RealPhotos.rev != rev0, "a foto fica no aparelho e o retrato troca")
 	_ok(RealPhotos.changed_since(real.first, real.last, rev0) and not RealPhotos.changed_since(fake.first, fake.last, rev0), "a galeria prevalece sobre downloads em andamento só para essa foto")
 	_ok(RealPhotos.show_photo(real), "a ficha usa a foto por padrão")
 	real.look["drawn_portrait"] = 1
-	_ok(not RealPhotos.show_photo(real) and RealPhotos.has_photo(real), "o desenho preserva a foto no aparelho")
+	_ok(RealPhotos.show_photo(real) and RealPhotos.has_photo(real), "a foto oficial continua na ficha mesmo com o desenho marcado")
 	real.look.erase("drawn_portrait")
 	_ok(RealPhotos.show_photo(real), "a foto volta sem novo download")
 	var im := RealPhotos.image_at(RealPhotos.path_of(real), 256)
@@ -143,10 +213,28 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 	for div: String in RealWorld.doc().categorias:
 		for row: Dictionary in RealWorld.doc().categorias[div]:
 			active[RealPhotos.slug(row.nome, row.sobrenome)] = true
-	for row: Array in RealPhotos.wanted():
+	var order := RealPhotos.wanted(false)
+	# Aposentados recentes do arquivo ainda sem estudo de retrato ("sem_estudo"): como os
+	# regionais, ficam com o rosto gerado até a foto chegar ao aparelho.
+	var no_study := {}
+	var legends: Dictionary = DataDB._load("res://data/world/historia_real.json").get("lendas", {})
+	for lk: String in legends:
+		if bool(legends[lk].get("sem_estudo", false)):
+			no_study[RealPhotos.slug(String(legends[lk].n), String(legends[lk].s))] = true
+	var champions := {}
+	for group: Array in RealWorld.doc().categorias.values():
+		champions[RealPhotos.slug(group[0].nome, group[0].sobrenome)] = true
+	var first_batch := 0
+	for row: Array in order.slice(0, champions.size()):
+		if champions.has(RealPhotos.slug(row[0], row[1])):
+			first_batch += 1
+	_ok(first_batch == champions.size(), "os campeões das categorias abrem a fila de fotos")
+	for row: Array in order:
 		var key := RealPhotos.slug(row[0], row[1])
 		var study := RealPhotos.profile(key)
 		var url := RealPhotos.official_url(key)
+		if no_study.has(key) and study.is_empty():
+			continue
 		if study.is_empty() or (url == "" and active.has(key)):
 			missing.append(key)
 		for part: String in ["fs", "es", "ns", "mt", "bw", "cn", "ex"]:
@@ -161,12 +249,20 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 				missing.append([key, "foto"])
 			urls[url] = true
 		seen[key] = false
+	var regional := 0
 	for f: Fighter in w.fighters.values():
 		if not RealPhotos.eligible(f, w):
 			continue
 		var before := hash(f.look)
 		var look := RealPhotos.portrait_look(f, w)
 		var key := RealPhotos.slug(f.first, f.last)
+		# Regional, ONE e promessa sem estudo de retrato: o rosto é o gerado pela vaga.
+		# A foto do aparelho entra por cima quando existe. Não pode mudar sozinho.
+		if (f.vida.has("liga_real") or f.vida.has("promessa") or no_study.has(key)) and RealPhotos.profile(key).is_empty():
+			if look != f.look or hash(f.look) != before:
+				missing.append([key, "regional mudou sem estudo"])
+			regional += 1
+			continue
 		if seen.get(key, false):
 			missing.append([key, "duplicado"])
 		seen[key] = true
@@ -182,7 +278,7 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 	for key: String in seen:
 		if not seen[key]:
 			missing.append([key, "ausente do mundo"])
-	_ok(missing.is_empty(), "%d perfis, %d aposentados, %d fotos oficiais distintas, pendências %s" % [drawn, history, urls.size(), str(missing)])
+	_ok(missing.is_empty(), "%d perfis, %d aposentados, %d fotos oficiais distintas, %d regionais sem estudo, pendências %s" % [drawn, history, urls.size(), regional, str(missing)])
 	var previous := real.look.duplicate(true)
 	real.look["ed"] = 1
 	real.look["fs"] = 4

@@ -11,6 +11,9 @@ var _tells_rows: Array = []
 var _plan_kv: Control
 
 
+const ScaleKit = preload("res://scripts/ui/scale_kit.gd")
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Noite de luta"
@@ -30,7 +33,7 @@ func refresh() -> void:
 	if _plan.is_empty():
 		_plan = plans.get(b.id, FightTells.coach_plan(w, me, opp, b)).duplicate()
 	var ev := w.event(b.event_id)
-	screen_subtitle = "%s · %s" % [ev.name, ev.city]
+	screen_subtitle = "%s · %s" % [RealOrgs.title_of(w, ev), ev.city]
 	UIManager.refresh_chrome()
 	# Capa da noite, como a página de um evento: faixa preta, o nome da noite grande, a cidade, a
 	# categoria e os dois frente a frente.
@@ -42,12 +45,12 @@ func refresh() -> void:
 		if b.title or b.interim:
 			head.add_child(UIKit.pill("Cinturão" if b.title else "Interino", UIColors.GOLD))
 		top.add_child(head)
-		var en := UIKit.label(ev.name, "Big")
+		var en := UIKit.label(RealOrgs.title_of(w, ev), "Big")
 		en.uppercase = true
 		top.add_child(UIKit.fit_font(en, 32))
 		top.add_child(UIKit.label("%s · %d rounds" % [Matchmaker.division_name(b.division), b.rounds], "Small"))
 		top.add_child(UIKit.gap(4))
-		top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220))
+		top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220, true, false, ArenaArt.fight(b) == ArenaArt.Scene.TITLE))
 		# Momento para mostrar: o cartaz vira imagem (Moment).
 		var share := UIKit.button("Salvar o cartaz", "GhostButton", func(): Moment.save(func() -> Control: return Moment.fight_poster(w, b), "cartaz-" + ev.name), "save")
 		share.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -93,6 +96,7 @@ func refresh() -> void:
 		refresh())
 	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	quick.add_child(more)
+	quick.add_child(ScaleKit.entry(w,b,refresh))
 	c.add_child(UIKit.card_panel(quick))
 	_foot(w, b)
 	if not _open:
@@ -117,15 +121,18 @@ func refresh() -> void:
 	var wi := Career.weigh_in(w, b)
 	var wc := UIKit.card("Card", UITokens.S1)
 	wc.add_child(UIKit.label("Como chegam", "Section"))
-	var limit := float(DataDB.division(b.division).get("limit_kg", 70.0))
-	# Fora de disputa de cinturão vale meio quilo de tolerância (a mesma conta de Career.weigh_in).
-	wc.add_child(UIKit.label("Pesagem · limite de %s" % (Fmt.kg(limit) + ", sem tolerância" if b.title else Fmt.kg(limit + 0.5)), "Caps"))
+	var weigh_rules := Promotions.rules_for_bout(w, b)
+	var limit := WeightPlan.scale_limit(b, weigh_rules)
+	var strict := bool(wi.get("strict", WeightPlan.strict_limit(b, weigh_rules)))
+	wc.add_child(UIKit.label("Pesagem · limite de %s" % (Fmt.kg(limit) + ", sem tolerância" if strict else Fmt.kg(limit)), "Caps"))
 	for i in 2:
 		var f := w.fighter(b.a if i == 0 else b.b)
 		var missed: bool = (wi["missed"] as Array).has(f.id)
 		var cut := float((wi["cut"] as Array)[i])
-		var txt := "%s · %s" % [Fmt.kg(float((wi["kg"] as Array)[i])), "errou o peso, perde 20% da bolsa" if missed else "no peso"]
+		var txt := "%s · %s" % [Fmt.kg(float((wi["kg"] as Array)[i])), ("peso combinado, sem multa" if wi.missed.size() == 2 else "perde 20% da bolsa de entrada") if missed else "no peso"]
 		wc.add_child(UIKit.kv(f.short_name(), txt, UIColors.RED if missed else (UIColors.ORANGE if cut > 0.11 else UIColors.TEXT)))
+		if wi.get("night_kg", []).size() == 2:
+			wc.add_child(UIKit.label(I18n.t("Na luta, cerca de %s") % Fmt.kg(float(wi.night_kg[i])), "Meta", true))
 		if wi.get("journey", []).size() == 2:
 			var route := FightJourney.summary(wi.journey[i])
 			if route != "":
@@ -186,13 +193,13 @@ func _foot(w: GameWorld, b: Bout) -> void:
 		Career.resolve(w, b, res, e)
 		FightScreen.keep_log(b, e)
 		GameManager.save_now()
-		UIManager.replace("fight", {"bout": b.id, "fresh": true}))
+		UIManager.replace("fight", {"bout": b.id, "fresh": true, "return_to_card":bool(params.get("return_to_card",false))}))
 	sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sim.size_flags_stretch_ratio = 0.6
 	row.add_child(sim)
 	var go := UIKit.button("Entrar no octógono", "PrimaryButton", func():
 		plans[b.id] = _plan.duplicate()
-		UIManager.replace("fight", {"bout": b.id, "plan": _plan.duplicate()}))
+		UIManager.replace("fight", {"bout": b.id, "plan": _plan.duplicate(), "return_to_card":bool(params.get("return_to_card",false))}))
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(go)
 	foot.add_child(row)

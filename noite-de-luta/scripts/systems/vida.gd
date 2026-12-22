@@ -85,6 +85,10 @@ static func month(w: GameWorld) -> void:
 			continue
 		if not f.is_pro():
 			continue
+		if f.vida.has("back_n"):
+			_after_return(w, f, y, m)
+			if f.retired:
+				continue
 		var r := _rng(w, f.id, "mes")
 		if r.randf() >= MONTH_P * (1.4 if notable(w, f) else 1.0):
 			continue
@@ -380,6 +384,10 @@ static func _boxing_book(w: GameWorld, f: Fighter, opp: String, purse: float) ->
 ## A luta de boxe acontece na semana marcada.
 static func week(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
+		if f.promo.has("legend_fee") and w.plays_ufc() and int(f.promo.get("legend_alert", 0)) != int(f.promo.n):
+			if Matchmaker.ready_to_book(w, f, Matchmaker.BOOK_AHEAD):
+				f.promo["legend_alert"] = int(f.promo.n)
+				w.add_news("retorno", I18n.t("Já dá para marcar a luta de %s. Escolha um card a partir de %s na ficha do atleta.") % [f.display_name(), GameWorld.week_short(Matchmaker.free_from(w, f))], [f.id], true)
 		var bx: Dictionary = f.vida.get("box", {})
 		if bx.is_empty() or int(bx.get("wk", -1)) != w.week or bx.has("res") or f.retired:
 			continue
@@ -537,9 +545,28 @@ static func on_retire(w: GameWorld, f: Fighter) -> void:
 	f.vida["log"] = lg
 
 
+## Aposentadoria de verdade (Mundo real), pela ficha da lenda ou do elenco: "aposentou" [ano, mês]
+## põe a parada na semana do anúncio e deixa a volta possível, como fora do jogo; "definitiva"
+## fecha a porta (anúncio firme, saúde, cargo fixo fora do octógono). Sem a data, quem parou antes
+## do jogo não volta (o comportamento de antes).
+static func real_retirement(f: Fighter, d: Dictionary) -> void:
+	if bool(d.get("definitiva", false)):
+		f.vida["noback"] = -1
+		return
+	var ap: Variant = d.get("aposentou")
+	if not (ap is Array) or (ap as Array).size() < 2:
+		return
+	f.retired_week = mini(-2, maxi(f.retired_week, History.week_of(ap)))
+	f.vida["volta_real"] = 1
+
+
 ## Quem parou há algum tempo: o rumo de quem não tinha (saves antigos) e a volta.
 static func _after(w: GameWorld, f: Fighter, y: int, m: int) -> void:
-	if not f.is_pro() or f.retired_week < 0:
+	# No novo recorte, aposentados documentados não retornam por sorteio.
+	# O retorno deliberado do jogador continua em _comeback. Falecidos nunca retornam.
+	if f.vida.get("catalogo_status", "") in ["aposentado_mma", "falecido", "inativo_na_promocao"] or preload("res://scripts/systems/real_catalog.gd").memorial_block(w,f):
+		return
+	if not f.is_pro() or (f.retired_week < 0 and not f.vida.has("volta_real")):
 		return
 	if not f.vida.has("path") and w.week - f.retired_week < 8:
 		on_retire(w, f)
@@ -551,6 +578,9 @@ static func _after(w: GameWorld, f: Fighter, y: int, m: int) -> void:
 		return
 	var r := _rng(w, f.id, "volta")
 	var p := 0.006 + (0.006 if Persona.has(f, "guerreiro") or Persona.has(f, "mercenario") else 0.0)
+	if f.vida.has("volta_real"):
+		# Quem anunciou a parada sem fechar a porta volta mais (bolsa grande, luta de despedida).
+		p += 0.012
 	if r.randf() >= p:
 		return
 	if w.is_user_fighter(f):
@@ -565,13 +595,38 @@ static func _after(w: GameWorld, f: Fighter, y: int, m: int) -> void:
 
 
 static func _comeback(w: GameWorld, f: Fighter) -> void:
+	if preload("res://scripts/systems/real_catalog.gd").memorial_block(w,f):
+		return
 	f.retired = false
 	f.vida["back"] = w.week
+	if f.vida.has("volta_real") and not w.is_user_fighter(f):
+		# Volta de verdade costuma ser curta: umas lutas e a decisão de novo (_after_return).
+		f.vida["back_n"] = _rng(w, f.id, "volta_n").randi_range(1, 3)
+		f.vida["back_f"] = f.fights()
 	f.vida.erase("back_ask")
 	f.rest_until = maxi(f.rest_until, w.week + 10)
 	f.condition = minf(f.condition, 70.0)
 	Fame.add(w, f, 5.0)
 	record(w, f, "volta", "A volta", "Anuncia a volta depois de %s parad%s: \"Ainda tenho lenha para queimar\"." % [Fmt.plural(int((w.week - f.retired_week) / 4.33), "mês", "meses"), _ela(f, "o", "a")], "gold", true)
+
+
+## Fim do retorno combinado: quem ganhou a maioria e ainda tem idade assina de novo e segue;
+## quem não, para de vez (a porta fecha).
+static func _after_return(w: GameWorld, f: Fighter, y: int, m: int) -> void:
+	var done := f.fights() - int(f.vida.get("back_f", f.fights()))
+	if done < int(f.vida["back_n"]) or f.bout_id >= 0:
+		return
+	var wins := 0
+	for i in range(maxi(0, f.history.size() - done), f.history.size()):
+		if String((f.history[i] as Dictionary).get("res", "")) == "V":
+			wins += 1
+	f.vida.erase("back_n")
+	f.vida.erase("back_f")
+	if wins * 2 > done and f.age(y, m) <= 39:
+		record(w, f, "volta", "Fica de vez", "Gostou da volta e assina por mais lutas.", "gold", false)
+		return
+	f.vida["noback"] = w.week
+	Development.retire(w, f)
 
 
 ## Volta pedida e recusada pela padrão: devolve à aposentadoria (a decisão pôs `retired` falso

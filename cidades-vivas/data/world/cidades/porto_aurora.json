@@ -1,0 +1,28 @@
+{
+  "_doc": "Acabamentos de Porto Aurora. A cor do esmalte volta nos azulejos das áreas de serviço. O piso de entrada se aplica às áreas comuns dos edifícios.",
+  "bairros": {
+    "Orla da Aurora": {"detalhe":"quina","esmalte":"#297d82","moldura":"#f2ead7","parede":"tinta_off_white","azulejo":"pastilha_verde","piso":"porcelanato_grande","entrada":"marmore_travertino"},
+    "Centro Empresarial": {"detalhe":"painel","esmalte":"#2f4d63","moldura":"#c9ccd0","parede":"tinta_cinza_claro","azulejo":"pastilha_azul","piso":"porcelanato_grande","entrada":"granito_cinza"},
+    "Canto do Forte": {"detalhe":"quina","esmalte":"#294f6c","moldura":"#d2c6af","parede":"tinta_cinza_claro","azulejo":"pastilha_azul","piso":"porcelanato_madeira","entrada":"marmore_branco"},
+    "Gaivotas": {"detalhe":"soco","esmalte":"#628391","moldura":"#e2dac2","parede":"tinta_azul_claro","azulejo":"azulejo_metro","piso":"taco_claro","entrada":"granito_cinza"},
+    "Praia das Conchas": {"detalhe":"cunhal","esmalte":"#3a8074","moldura":"#f0e2c2","parede":"tinta_menta","azulejo":"azulejo_verde","piso":"ceramica_bege","entrada":"ladrilho_hidraulico_cinza"},
+    "Centro Velho": {"detalhe":"frontao","esmalte":"#176069","moldura":"#f2e7ce","parede":"tinta_areia","azulejo":"azulejo_hidraulico","piso":"taco_mel","entrada":"ladrilho_xadrez"},
+    "Largo do Rosário": {"detalhe":"arco","esmalte":"#93553e","moldura":"#f6e0b6","parede":"tinta_pessego","azulejo":"azulejo_decorado","piso":"taco_escuro","entrada":"ladrilho_hidraulico_vermelho"},
+    "Vila Nova do Porto": {"detalhe":"soco","esmalte":"#3d6268","moldura":"#d1cec1","parede":"tinta_verde_agua","azulejo":"azulejo_branco","piso":"ceramica_vermelha","entrada":"granilite"},
+    "Estuário": {"detalhe":"esteio","esmalte":"#3c758a","moldura":"#c59e6d","parede":"tinta_azul_claro","azulejo":"azulejo_azul","piso":"assoalho_largo","entrada":"cimento_queimado"},
+    "Porto e Armazéns": {"detalhe":"doca","esmalte":"#8d4531","moldura":"#f0b04a","parede":"tinta_cinza_claro","azulejo":"azulejo_metro","piso":"cimento_queimado","entrada":"granilite"},
+    "Vila Ferroviária": {"detalhe":"cunhal","esmalte":"#824b3f","moldura":"#dac6a3","parede":"tinta_areia","azulejo":"azulejo_amarelo","piso":"cimento_vermelho","entrada":"ladrilho_hidraulico_vermelho"},
+    "Distrito Naval": {"detalhe":"doca","esmalte":"#2a515b","moldura":"#d8c058","parede":"tinta_cinza_claro","azulejo":"azulejo_branco","piso":"ceramica_cinza","entrada":"granito_cinza"},
+    "Morro do Farol": {"detalhe":"morro","esmalte":"#2d7681","moldura":"#d4cdb2","parede":"tinta_verde_agua","azulejo":"azulejo_verde","piso":"cimento_queimado","entrada":"cimento_vermelho"},
+    "Morro de São Bento": {"detalhe":"morro","esmalte":"#984d37","moldura":"#dcc8aa","parede":"tinta_pessego","azulejo":"azulejo_rosa","piso":"ceramica_bege","entrada":"cimento_queimado"},
+    "Morro da Caixa d'Água": {"detalhe":"morro","esmalte":"#596891","moldura":"#decfa3","parede":"tinta_azul_claro","azulejo":"azulejo_branco","piso":"cimento_vermelho","entrada":"cimento_queimado"},
+    "Vila Progresso": {"detalhe":"soco","esmalte":"#667458","moldura":"#dedbc1","parede":"tinta_menta","azulejo":"azulejo_decorado","piso":"ceramica_vermelha","entrada":"granilite"},
+    "Jardim Marapé": {"detalhe":"cunhal","esmalte":"#496951","moldura":"#e3cca6","parede":"tinta_off_white","azulejo":"azulejo_hidraulico","piso":"taco_mel","entrada":"ladrilho_hidraulico_amarelo"},
+    "Jardim Atlântico": {"detalhe":"soco","esmalte":"#486e88","moldura":"#d7ddcb","parede":"tinta_azul_claro","azulejo":"azulejo_azul","piso":"ceramica_rustica","entrada":"granito_cinza"},
+    "Bela Vista": {"detalhe":"cunhal","esmalte":"#997344","moldura":"#ecdfbd","parede":"tinta_areia","azulejo":"azulejo_decorado","piso":"ceramica_bege","entrada":"granilite"},
+    "Conjunto Mar Azul": {"detalhe":"painel","esmalte":"#315e8d","moldura":"#63b2ab","parede":"tinta_cinza_claro","azulejo":"azulejo_azul","piso":"ceramica_cinza","entrada":"granilite"},
+    "Ilha do Coral": {"detalhe":"quina","esmalte":"#987256","moldura":"#ede2ca","parede":"tinta_off_white","azulejo":"pastilha_bege","piso":"porcelanato_madeira","entrada":"marmore_travertino"},
+    "Ponta Dourada": {"detalhe":"quina","esmalte":"#87724b","moldura":"#ede2d2","parede":"tinta_areia","azulejo":"azulejo_metro","piso":"porcelanato_grande","entrada":"marmore_branco"},
+    "Vila dos Pescadores": {"detalhe":"cunhal","esmalte":"#296782","moldura":"#f4e0b6","parede":"tinta_azul_claro","azulejo":"azulejo_azul","piso":"ceramica_rustica","entrada":"ladrilho_hidraulico_cinza"}
+  }
+}

@@ -35,6 +35,12 @@ window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
 [layer_names]
 
 3d_physics/layer_1="mundo"
@@ -42,24 +48,151 @@ window/stretch/aspect="expand"
 3d_physics/layer_3="veiculos"
 3d_physics/layer_4="portas"
 3d_physics/layer_5="agua"
+3d_physics/layer_6="transito"
+3d_physics/layer_7="objetos_soltos"
+3d_physics/layer_12="camera"
 
 [physics]
 
+3d/physics_engine="Jolt Physics"
 common/physics_ticks_per_second=60
 3d/default_gravity=19.6
 
 [rendering]
 
-anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_3d=0
+anti_aliasing/quality/use_taa=true
+anti_aliasing/quality/use_debanding=false
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=2
 environment/defaults/default_clear_color=Color(0.07, 0.08, 0.1, 1)
 environment/ssao/quality=2
 environment/glow/upscale_mode=1
+limits/global_shader_variables/buffer_size=262144
 
 [shader_globals]
 
+nat_grama_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/grama_cor.jpg"
+}
+nat_grama_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/grama_relevo.jpg"
+}
+nat_folhico_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/folhico_cor.jpg"
+}
+nat_folhico_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/folhico_relevo.jpg"
+}
+nat_terra_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/terra_cor.jpg"
+}
+nat_terra_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/terra_relevo.jpg"
+}
+nat_rocha_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/rocha_cor.jpg"
+}
+nat_rocha_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/rocha_relevo.jpg"
+}
+nat_casca_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/casca_cor.jpg"
+}
+nat_casca_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/casca_relevo.jpg"
+}
+nat_palmeira_cor={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/palmeira_cor.jpg"
+}
+nat_palmeira_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/palmeira_relevo.jpg"
+}
+nat_folhas={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/folhas.png"
+}
+nat_folhas_relevo={
+"type": "sampler2D",
+"value": "res://assets/textures/natureza/folhas_relevo.png"
+}
+cv_hide_a0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 cv_focus={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
@@ -80,7 +213,31 @@ cv_night={
 "type": "float",
 "value": 0.0
 }
+cv_lamp_sensor={
+"type": "float",
+"value": 0.0
+}
+cv_window_lights={
+"type": "vec3",
+"value": Vector3(0.5, 0.45, 1)
+}
+cv_wind={
+"type": "float",
+"value": 3.0
+}
 cv_wet={
 "type": "float",
 "value": 0.0
+}
+cv_weather={
+"type": "vec4",
+"value": Vector4(0, 0, 2, 0)
+}
+cv_breeze={
+"type": "vec4",
+"value": Vector4(-0.342, -0.94, 0, 0)
+}
+cv_fp_head={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }

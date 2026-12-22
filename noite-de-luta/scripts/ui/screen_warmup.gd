@@ -9,188 +9,241 @@ var _c2: Anim
 var _c3: Apelido
 var _c4: AppSettings
 var _c5: Archetype
-var _c6: Assistant
-var _c7: AthleteAnatomy
-var _c8: AthleteInk
-var _c9: AthleteKit
-var _c10: AttrModel
-var _c11: Autoloads
-var _c12: BaseScreen
-var _c13: BeltArt
-var _c14: Bio
-var _c15: Body3D
-var _c16: BodyMap
-var _c17: BodyView
-var _c18: BottomNav
-var _c19: Bout
-var _c20: BrandBackdrop
-var _c21: BrandLogo
-var _c22: Broadcast
-var _c23: Business
-var _c24: CageInterview
-var _c25: Calendar
-var _c26: Camp
-var _c27: Card
-var _c28: Career
-var _c29: CareerKit
-var _c30: CareerPlan
-var _c31: CareerStats
-var _c32: ChampBelt
-var _c33: Combate
-var _c34: ContractSheet
-var _c35: Crew
-var _c36: DamageMap
-var _c37: DashKit
-var _c38: DataDB
-var _c39: DataTable
-var _c40: DecisionSheet
-var _c41: Decisions
-var _c42: Development
-var _c43: DivisionDesk
-var _c44: Doping
-var _c45: EventKit
-var _c46: EventPoster
-var _c47: Evolution
-var _c48: EvolutionChart
-var _c49: FaceGen
-var _c50: FaceShade
-var _c51: Facilities
-var _c52: Fame
-var _c53: FightDamage
-var _c54: FightEngine
-var _c55: FightEvent
-var _c56: FightHud
-var _c57: FightJourney
-var _c58: FightJudges
-var _c59: FightKit
-var _c60: FightPlan
-var _c61: FightReading
-var _c62: FightScreen
-var _c63: FightSkills
-var _c64: FightStage2D
-var _c65: FightStudy
-var _c66: FightTells
-var _c67: FightView3D
-var _c68: FightWeek
-var _c69: Fighter
-var _c70: FighterGenerator
-var _c71: FighterStage
-var _c72: FlagView
-var _c73: Fmt
-var _c74: Fonts
-var _c75: Fortuna
-var _c76: GameEmblem
-var _c77: GameWorld
-var _c78: GenReal
-var _c79: GymLogo
-var _c80: GymLogoArt
-var _c81: GymView
-var _c82: HairShape
-var _c83: Health
-var _c84: HeatBar
-var _c85: History
-var _c86: Hype
-var _c87: I18n
-var _c88: IdentityGen
-var _c89: Inbox
-var _c90: InboxKit
-var _c91: InkArt
-var _c92: InkStudio
-var _c93: IntroOverlay
-var _c94: KitGeom
-var _c95: KitPattern
-var _c96: LeaguePast
-var _c97: Leagues
-var _c98: Legacy
-var _c99: Matchmaker
-var _c100: Moment
-var _c101: Morale
-var _c102: NameGenerator
-var _c103: Negotiation
-var _c104: Noticiario
-var _c105: OfferRead
-var _c106: Org
-var _c107: OrgBadge
-var _c108: OrgEmblems
-var _c109: OrgKit
-var _c110: OrgLook
-var _c111: OrgMarks
-var _c112: PastFights
-var _c113: PatternTranslation
-var _c114: PerfPanel
-var _c115: PeriodSheet
-var _c116: Persona
-var _c117: PlanEditor
-var _c118: PlanSheet
-var _c119: Portrait
-var _c120: PortraitBake
-var _c121: PortraitView
-var _c122: Press
-var _c123: PressKit
-var _c124: PromoDeal
-var _c125: PromoMarks
-var _c126: Promotions
-var _c127: Rankings
-var _c128: RealPhotoFetcher
-var _c129: RealPhotos
-var _c130: RealWorld
-var _c131: Reality
-var _c132: RealitySheet
-var _c133: Repute
-var _c134: Rig2D
-var _c135: RigInk
-var _c136: Ringside
-var _c137: Rival
-var _c138: RivalSheet
-var _c139: Rivalry
-var _c140: RngUtil
-var _c141: RoleSwap
-var _c142: RosterKit
-var _c143: RosterLook
-var _c144: Scenarios
-var _c145: ScoreBars
-var _c146: Scouting
-var _c147: Season
-var _c148: SeasonKit
-var _c149: SessionHook
-var _c150: Sfx
-var _c151: Signature
-var _c152: Signing
-var _c153: Social
-var _c154: Sparkline
-var _c155: StaffMarket
-var _c156: StaffRow
-var _c157: StageFX
-var _c158: StarsView
-var _c159: Styles
-var _c160: SubScenes
-var _c161: SupportBar
-var _c162: SwapSheet
-var _c163: TVDeal
-var _c164: TalkSheet
-var _c165: Team
-var _c166: TeamBadge
-var _c167: Titles
-var _c168: TopBar
-var _c169: TouchScroll
-var _c170: Trajetoria
-var _c171: Tutorial
-var _c172: TutorialKit
-var _c173: TvGfx
-var _c174: UIColors
-var _c175: UIKit
-var _c176: UILayout
-var _c177: UITokens
-var _c178: UfcSample
-var _c179: UfcTv
-var _c180: Venue
-var _c181: Vida
-var _c182: VisualIdentity
-var _c183: Walkout
-var _c184: Wardrobe
-var _c185: WeekKit
-var _c186: WeightPlan
-var _c187: WorldGenerator
+var _c6: ArenaArt
+var _c7: ArenaLight
+var _c8: ArenaSet
+var _c9: Assistant
+var _c10: AthleteAnatomy
+var _c11: AthleteInk
+var _c12: AthleteKit
+var _c13: AttrModel
+var _c14: Autoloads
+var _c15: BackgroundCut
+var _c16: BaseScreen
+var _c17: BeltArt
+var _c18: BeltBook
+var _c19: Bio
+var _c20: Bmf
+var _c21: Body3D
+var _c22: BodyMap
+var _c23: BodyScan
+var _c24: BodyView
+var _c25: BottomNav
+var _c26: Bout
+var _c27: BrandBackdrop
+var _c28: BrandLogo
+var _c29: Broadcast
+var _c30: Business
+var _c31: CageInterview
+var _c32: Calendar
+var _c33: Camp
+var _c34: Card
+var _c35: Career
+var _c36: CareerKit
+var _c37: CareerPlan
+var _c38: CareerStats
+var _c39: ChampBelt
+var _c40: ChampionBand
+var _c41: Combate
+var _c42: CompetitionArt
+var _c43: ContractSheet
+var _c44: Crew
+var _c45: DamageMap
+var _c46: DashKit
+var _c47: DataDB
+var _c48: DataTable
+var _c49: DecisionSheet
+var _c50: Decisions
+var _c51: Development
+var _c52: DivisionDesk
+var _c53: Doping
+var _c54: EntranceMusic
+var _c55: EventKit
+var _c56: EventPoster
+var _c57: Evolution
+var _c58: EvolutionChart
+var _c59: FaceFinder
+var _c60: FaceGen
+var _c61: FacePoints
+var _c62: FaceScan
+var _c63: FaceShade
+var _c64: Facilities
+var _c65: Fame
+var _c66: FightDamage
+var _c67: FightEngine
+var _c68: FightEvent
+var _c69: FightHistoryWeb
+var _c70: FightHud
+var _c71: FightJourney
+var _c72: FightJudges
+var _c73: FightKit
+var _c74: FightPlan
+var _c75: FightReading
+var _c76: FightScreen
+var _c77: FightSkills
+var _c78: FightStage2D
+var _c79: FightStudy
+var _c80: FightTells
+var _c81: FightView3D
+var _c82: FightWeek
+var _c83: Fighter
+var _c84: FighterGenerator
+var _c85: FighterInfo
+var _c86: FighterStage
+var _c87: FlagView
+var _c88: Fmt
+var _c89: Fonts
+var _c90: Fortuna
+var _c91: GameEmblem
+var _c92: GameWorld
+var _c93: GenReal
+var _c94: GymLogo
+var _c95: GymLogoArt
+var _c96: GymView
+var _c97: HairShape
+var _c98: Health
+var _c99: HeatBar
+var _c100: History
+var _c101: Houses
+var _c102: Human3D
+var _c103: HumanData
+var _c104: HumanDress
+var _c105: HumanFit
+var _c106: HumanLocks
+var _c107: HumanShape
+var _c108: Hype
+var _c109: I18n
+var _c110: IdentityGen
+var _c111: Inbox
+var _c112: InboxKit
+var _c113: InkArt
+var _c114: InkScan
+var _c115: InkStudio
+var _c116: IntroOverlay
+var _c117: KitGeom
+var _c118: KitLabel
+var _c119: KitPattern
+var _c120: LeaguePast
+var _c121: Leagues
+var _c122: Legacy
+var _c123: MatchIdeas
+var _c124: MatchKit
+var _c125: Matchmaker
+var _c126: MirrorBrands
+var _c127: MirrorMarks
+var _c128: MirrorWorld
+var _c129: Moment
+var _c130: Morale
+var _c131: NameGenerator
+var _c132: Negotiation
+var _c133: NightHero
+var _c134: Noticiario
+var _c135: OfferRead
+var _c136: Org
+var _c137: OrgBadge
+var _c138: OrgEmblems
+var _c139: OrgKit
+var _c140: OrgLook
+var _c141: OrgMarks
+var _c142: OvrBadge
+var _c143: PastFights
+var _c144: PatternTranslation
+var _c145: PerfPanel
+var _c146: PeriodSheet
+var _c147: Persona
+var _c148: PhotoCrop
+var _c149: PhotoLayers
+var _c150: PhotoModel
+var _c151: PhotoProgress
+var _c152: PlanEditor
+var _c153: PlanSheet
+var _c154: Portrait
+var _c155: PortraitBake
+var _c156: PortraitStandard
+var _c157: PortraitView
+var _c158: Press
+var _c159: PressKit
+var _c160: PromoDeal
+var _c161: PromoMarks
+var _c162: Promotions
+var _c163: Rankings
+var _c164: RealBouts
+var _c165: RealOrgs
+var _c166: RealPhotoFetcher
+var _c167: RealPhotos
+var _c168: RealRefino
+var _c169: RealRep
+var _c170: RealWorld
+var _c171: Reality
+var _c172: RealitySheet
+var _c173: RecordBook
+var _c174: RecordBookKit
+var _c175: Repute
+var _c176: Rig2D
+var _c177: RigInk
+var _c178: Ringside
+var _c179: Rival
+var _c180: RivalSheet
+var _c181: Rivalry
+var _c182: RngUtil
+var _c183: RoleSwap
+var _c184: RosterCreator
+var _c185: RosterKit
+var _c186: RosterLook
+var _c187: Scenarios
+var _c188: ScoreBars
+var _c189: ScoutNetwork
+var _c190: ScoutReport
+var _c191: ScoutTips
+var _c192: Scouting
+var _c193: Season
+var _c194: SeasonKit
+var _c195: SessionHook
+var _c196: Sfx
+var _c197: Signature
+var _c198: Signing
+var _c199: SlantButton
+var _c200: Social
+var _c201: SongPicker
+var _c202: Sparkline
+var _c203: StaffMarket
+var _c204: StaffRow
+var _c205: StageFX
+var _c206: StarsView
+var _c207: Styles
+var _c208: SubScenes
+var _c209: Superfight
+var _c210: SupportBar
+var _c211: SwapSheet
+var _c212: TVDeal
+var _c213: TalkSheet
+var _c214: Team
+var _c215: TeamBadge
+var _c216: Titles
+var _c217: TopBar
+var _c218: TouchScroll
+var _c219: Trajetoria
+var _c220: Tutorial
+var _c221: TutorialKit
+var _c222: TvGfx
+var _c223: UIColors
+var _c224: UIKit
+var _c225: UILayout
+var _c226: UITokens
+var _c227: UfcArt
+var _c228: UfcPath
+var _c229: UfcSample
+var _c230: UfcTv
+var _c231: Venue
+var _c232: Vida
+var _c233: VisualIdentity
+var _c234: WalkSet3D
+var _c235: Walkout
+var _c236: Wardrobe
+var _c237: WeekKit
+var _c238: WeightPlan
+var _c239: WorldEditorBase
+var _c240: WorldGenerator
 
 const S_HUB := preload("res://scripts/ui/screens/hub_screen.gd")
 const S_ORG_HUB := preload("res://scripts/ui/screens/org_hub_screen.gd")
@@ -210,12 +263,29 @@ const S_INBOX := preload("res://scripts/ui/screens/inbox_screen.gd")
 const S_OFFER := preload("res://scripts/ui/screens/offer_screen.gd")
 const S_ORG_EVENT := preload("res://scripts/ui/screens/org_event_screen.gd")
 const S_BOOK := preload("res://scripts/ui/screens/book_screen.gd")
+const S_ATHLETE_OFFICE := preload("res://scripts/ui/screens/athlete_office_screen.gd")
+const S_ATHLETE_SELECT := preload("res://scripts/ui/screens/athlete_select_screen.gd")
+const S_ATHLETE := preload("res://scripts/ui/screens/athlete_screen.gd")
 const S_MENU := preload("res://scripts/ui/screens/menu_screen.gd")
+const S_BOXING := preload("res://scripts/ui/screens/boxing_screen.gd")
+const S_BOXING_FIGHT := preload("res://scripts/ui/screens/boxing_fight_screen.gd")
 const S_NEW_CAREER := preload("res://scripts/ui/screens/new_career_screen.gd")
+const S_ACADEMIAS := preload("res://scripts/ui/screens/academies_screen.gd")
+const S_TALENTOS := preload("res://scripts/ui/screens/talent_screen.gd")
+const S_PERFIS_MMA := preload("res://scripts/ui/screens/athlete_files_screen.gd")
+const S_UFC_ROSTER := preload("res://scripts/ui/screens/ufc_roster_screen.gd")
+const S_REAL_CATALOG := preload("res://scripts/ui/screens/real_catalog_screen.gd")
+const S_WORLD_EDITOR := preload("res://scripts/ui/screens/world_editor_screen.gd")
+const S_RECORDS := preload("res://scripts/ui/screens/records_screen.gd")
 const S_LOOK := preload("res://scripts/ui/screens/look_screen.gd")
+const S_PHOTO_REF := preload("res://scripts/ui/screens/photo_reference_screen.gd")
+const S_INK_REFERENCE := preload("res://scripts/ui/screens/ink_reference_screen.gd")
+const S_PHOTO_GALLERY := preload("res://scripts/ui/screens/photo_gallery_screen.gd")
+const S_SCOUT := preload("res://scripts/ui/screens/scout_screen.gd")
 const S_OFFER_SET := preload("res://scripts/ui/screens/offer_set_screen.gd")
 const S_CHALLENGE := preload("res://scripts/ui/screens/challenge_screen.gd")
 const S_SETTINGS := preload("res://scripts/ui/screens/settings_screen.gd")
+const S_CAREER_EDITOR := preload("res://scripts/ui/screens/career_editor_screen.gd")
 const S_CREDITS := preload("res://scripts/ui/screens/credits_screen.gd")
 const S_LICENSES := preload("res://scripts/ui/screens/licenses_screen.gd")
 const S_ASSISTANT := preload("res://scripts/ui/screens/assistant_screen.gd")
@@ -223,8 +293,12 @@ const S_BUSINESS := preload("res://scripts/ui/screens/business_screen.gd")
 const S_GYM_LOGO := preload("res://scripts/ui/screens/gym_logo_screen.gd")
 const S_COMBATE := preload("res://scripts/ui/screens/combate_screen.gd")
 const S_RESULTS := preload("res://scripts/ui/screens/results_screen.gd")
+const S_HIGHLIGHTS := preload("res://scripts/ui/screens/highlights_screen.gd")
+const S_TV_SPECIALS := preload("res://scripts/ui/screens/tv_specials_screen.gd")
+const S_REPLAY := preload("res://scripts/ui/screens/replay_screen.gd")
 const S_LEGACY := preload("res://scripts/ui/screens/legacy_screen.gd")
 const S_COMPETICAO := preload("res://scripts/ui/screens/competition_screen.gd")
+const S_CIRCUITO := preload("res://scripts/ui/screens/circuit_screen.gd")
 const S_HISTORY := preload("res://scripts/ui/screens/history_screen.gd")
 const S_SEASON := preload("res://scripts/ui/screens/season_screen.gd")
 const S_GALA := preload("res://scripts/ui/screens/gala_screen.gd")

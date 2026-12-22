@@ -1,0 +1,7 @@
+{
+  "_nota": "O índice de cada linha é o da travessia em mundo.json. Tempo em minutos, tarifas em reais. O embarque inclui a espera pela próxima saída.",
+  "linhas": [
+    {"intervalo": 20, "viagem": 8, "pedestre": 0, "veiculo": 12},
+    {"intervalo": 30, "viagem": 12, "pedestre": 4, "veiculo": 18}
+  ]
+}

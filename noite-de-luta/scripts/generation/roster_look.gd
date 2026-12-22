@@ -3,9 +3,14 @@ extends RefCounted
 ## O campo opcional "visual" do elenco só admite controles do editor. A semente do desenho
 ## fica em look porque face_seed também determina eventos, reputação e passado da carreira.
 
-const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower", "chest_hair"]
+const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower", "chest_hair", "gris"]
 const SIGNED := ["fm", "deviation", "sc", "sl", "portrait_turn", "portrait_roll", "portrait_pitch"]
+## Ordem persistida no visual. O zero preserva o gesto da personalidade.
+const VICTORIES := ["Automática", "Subir na grade", "Ajoelhar", "Ao céu", "Salto", "Rugido", "No peito", "Ouvir a torcida"]
 const OPTIONS := {
+	"victory": VICTORIES,
+	"hair_taper": FaceGen.HAIR_TAPER, "hair_tint": FaceGen.HAIR_TINT,
+	"beard_edge": FaceGen.BEARD_EDGE, "beard_silver": FaceGen.BEARD_SILVER,
 	"hs": FaceGen.HAIR_STYLES, "hc": FaceGen.HAIR_COLORS, "bd": FaceGen.BEARDS,
 	"stubble_tone": FaceGen.HAIR_COLORS, "fs": FaceGen.FACE_SHAPES, "es": FaceGen.EYE_SHAPES,
 	"ey": FaceGen.EYE_COLORS, "ns": FaceGen.NOSE_TYPES, "mt": FaceGen.MOUTH_TYPES,
@@ -13,7 +18,7 @@ const OPTIONS := {
 	"er": FaceGen.EAR_TYPES, "lp": FaceGen.LIP_COLORS, "sd": FaceGen.SHADOW_COLORS,
 	"mk": FaceGen.MAKEUP_NAMES, "outfit": Wardrobe.NAMES, "kit_color": Wardrobe.COLORS,
 	"sh_d": Wardrobe.DESIGNS, "kit_cut": Wardrobe.CUTS, "sh_c": Wardrobe.SHORTS_COLORS,
-	"sh_t": Wardrobe.SHORTS_COLORS, "sh_print": Wardrobe.PRINTS,
+	"sh_t": Wardrobe.SHORTS_COLORS, "sh_ink": Wardrobe.SHORTS_COLORS, "sh_thread":Wardrobe.WEIGHTS, "sh_print": Wardrobe.PRINTS,
 	"sh_walk": Wardrobe.WALK, "sh_fabric": Wardrobe.FABRICS, "sh_title": Wardrobe.TITLE_KITS,
 }
 const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1}
@@ -23,6 +28,23 @@ static func _controls(source: Dictionary) -> Dictionary:
 	var out := {}
 	for k: String in source:
 		var v: Variant = source[k]
+		if k == "sh_saved":
+			if v is Dictionary:
+				var bank := {}
+				for slot: String in ["1","2","3"]:
+					var item: Variant = v.get(slot)
+					if not item is Dictionary:
+						continue
+					var kit := {}
+					for name: String in Wardrobe.STORED:
+						var field: Variant = item.get(name)
+						if typeof(field) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(field)):
+							kit[name] = clampi(int(field), -2 if name == "sh_c" else (-1 if name in ["sh_t", "sh_ink", "kit_color"] else 0), OPTIONS[name].size() - 1)
+					if kit.size() == Wardrobe.STORED.size():
+						bank[slot] = kit
+				if not bank.is_empty():
+					out[k] = bank
+			continue
 		if k == "ink":
 			var ink := InkStudio.clean(v)
 			if not ink.is_empty():
@@ -34,7 +56,7 @@ static func _controls(source: Dictionary) -> Dictionary:
 		if typeof(v) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(v)):
 			continue
 		if k in OPTIONS:
-			out[k] = clampi(int(v), -1 if k in ["sh_c", "sh_t"] else 0, OPTIONS[k].size() - 1)
+			out[k] = clampi(int(v), -1 if k in ["sh_c", "sh_t", "sh_ink"] else 0, OPTIONS[k].size() - 1)
 		elif k in MAXIMUM:
 			out[k] = clampi(int(v), 0, MAXIMUM[k])
 		elif k in FRACTIONS:
@@ -77,7 +99,7 @@ static func apply(row: Dictionary, f: Fighter) -> void:
 	var kg: Variant = row.get("peso_habitual")
 	if typeof(kg) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(kg)):
 		var limit := float(DataDB.division(f.division).get("limit_kg", 77.0))
-		f.natural_kg = clampf(float(kg), limit * 0.87, limit * 1.2)
+		f.natural_kg = clampf(float(kg), limit * (0.78 if f.division == "M120" else 0.87), limit * 1.2)
 	var edits := _controls(row.get("visual", {}))
 	if not edits.is_empty():
 		# Um visual completo substitui até as escolhas automáticas (p. ex. barba de outro sorteio).
@@ -87,7 +109,7 @@ static func apply(row: Dictionary, f: Fighter) -> void:
 			var profile := f.look
 			f.look = {"dna": VisualIdentity.genome(edits.semente)}
 			# A ficha continua responsável pelos ajustes finos e pelo grisalho.
-			for key: String in ["fx", "gr"]:
+			for key: String in ["fx", "gr", "gris"]:
 				if profile.has(key):
 					f.look[key] = profile[key]
 			if fem:

@@ -78,6 +78,9 @@ static func trend(w: GameWorld) -> float:
 
 ## Cria o que faltar (carreira nova ou save de antes das metas).
 static func ensure(w: GameWorld) -> void:
+	# A carreira individual não tem mandato, apoio municipal ou metas de academia.
+	if w.role == "atleta":
+		return
 	var t := w.user_team()
 	if t == null:
 		return
@@ -499,7 +502,7 @@ static func _strike(w: GameWorld) -> void:
 	s["low"] = 0
 	s["strikes"] = int(s.get("strikes", 0)) + 1
 	if int(s["strikes"]) == 1:
-		var fee := snappedf(maxf(1000000.0, t.balance * 0.15), 10000.0) if t.balance > 0.0 else 0.0
+		var fee := minf(t.balance, snappedf(maxf(1000000.0, t.balance * 0.15), 10000.0)) if t.balance > 0.0 else 0.0
 		if fee > 0.0:
 			t.add_money(w.week, "Intervenção dos sócios: dividendos extraordinários", -fee)
 		t.reputation = maxf(minf(t.reputation, REP_FLOOR), t.reputation - 6.0)
@@ -876,9 +879,9 @@ static func year_end(w: GameWorld, year: int) -> void:
 	if pres:
 		var result := t.balance - float(w.goals.get("cash0", t.balance))
 		if result > 0.0:
-			div = snappedf(result * Org.DIVIDEND, 10000.0)
+			div = Org.dividend(w, result)
 			if div > 0.0:
-				t.add_money(w.week, "Dividendos dos sócios (%d%% do lucro do ano)" % int(Org.DIVIDEND * 100.0), -div)
+				t.add_money(w.week, "Dividendos dos sócios (até %d%% do lucro do ano)" % int(Org.DIVIDEND * 100.0), -div)
 				nudge(w, clampf(div / 2500000.0, 0.5, 6.0), "Dividendos do ano: %s" % Fmt.money(div))
 		elif result < 0.0:
 			nudge(w, -clampf(-result / 2500000.0, 1.0, 6.0), "Ano fechado no prejuízo")

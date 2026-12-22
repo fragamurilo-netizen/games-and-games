@@ -1,0 +1,319 @@
+{
+ "_doc": "Tipos de cômodo do gerador de interiores. min = menor lado interno (células de 1 m); area = área alvo (m²) por classe A..E; janela: precisa de janela (sim|basculante|nao); molhado: área de água (prumada); privado: 0 público .. 3 íntimo; luz: cor da lâmpada.",
+ "sala": {
+  "min": 3,
+  "area": [
+   30,
+   22,
+   15,
+   11,
+   8
+  ],
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffd7a8"
+ },
+ "sala_jantar": {
+  "min": 3,
+  "area": [
+   16,
+   12,
+   9,
+   0,
+   0
+  ],
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffd7a8"
+ },
+ "cozinha": {
+  "min": 2,
+  "area": [
+   16,
+   11,
+   8,
+   6,
+   4
+  ],
+  "janela": "sim",
+  "molhado": true,
+  "privado": 1,
+  "luz": "#f4f0e6"
+ },
+ "lavanderia": {
+  "min": 1,
+  "area": [
+   6,
+   4,
+   3,
+   2,
+   0
+  ],
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 1,
+  "luz": "#f4f0e6"
+ },
+ "banheiro": {
+  "min": 1,
+  "area": [
+   7,
+   5,
+   3.5,
+   3,
+   2.5
+  ],
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 2,
+  "luz": "#f4f0e6"
+ },
+ "lavabo": {
+  "min": 1,
+  "area": [
+   3,
+   2.5,
+   0,
+   0,
+   0
+  ],
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 1,
+  "luz": "#ffe2b8"
+ },
+ "quarto_casal": {
+  "min": 3,
+  "area": [
+   20,
+   14,
+   11,
+   9,
+   7
+  ],
+  "janela": "sim",
+  "privado": 3,
+  "luz": "#ffd7a8"
+ },
+ "quarto": {
+  "min": 2,
+  "area": [
+   13,
+   10,
+   8,
+   7,
+   6
+  ],
+  "janela": "sim",
+  "privado": 3,
+  "luz": "#ffe2b8"
+ },
+ "quarto_crianca": {
+  "min": 2,
+  "area": [
+   13,
+   10,
+   8,
+   7,
+   6
+  ],
+  "janela": "sim",
+  "privado": 3,
+  "luz": "#ffe9c8"
+ },
+ "quarto_idoso": {
+  "min": 2,
+  "area": [
+   12,
+   10,
+   8,
+   7,
+   6
+  ],
+  "janela": "sim",
+  "privado": 3,
+  "luz": "#ffd7a8"
+ },
+ "escritorio": {
+  "min": 2,
+  "area": [
+   12,
+   9,
+   7,
+   0,
+   0
+  ],
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f4f0e6"
+ },
+ "dependencia": {
+  "min": 1,
+  "area": [
+   6,
+   5,
+   0,
+   0,
+   0
+  ],
+  "janela": "basculante",
+  "privado": 2,
+  "luz": "#f4f0e6"
+ },
+ "corredor": {
+  "min": 1,
+  "area": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#ffe2b8"
+ },
+ "hall": {
+  "min": 1,
+  "area": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "janela": "nao",
+  "privado": 0,
+  "luz": "#f4f0e6"
+ },
+ "varanda": {
+  "min": 1,
+  "area": [
+   8,
+   6,
+   4,
+   0,
+   0
+  ],
+  "janela": "nao",
+  "privado": 0,
+  "luz": "#ffd7a8"
+ },
+ "quintal": {
+  "externo": true,
+  "privado": 1
+ },
+ "jardim": {
+  "externo": true,
+  "privado": 0
+ },
+ "garagem": {
+  "externo": true,
+  "privado": 0
+ },
+ "loja": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#f2f6ff"
+ },
+ "estoque": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f2f6ff"
+ },
+ "copa": {
+  "min": 2,
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 2,
+  "luz": "#f4f0e6"
+ },
+ "escritorio_loja": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f4f0e6"
+ },
+ "banheiro_publico": {
+  "min": 1,
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 1,
+  "luz": "#f2f6ff"
+ },
+ "cozinha_industrial": {
+  "min": 2,
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 2,
+  "luz": "#f2f6ff"
+ },
+ "salao": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffd08a"
+ },
+ "open_space": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "sala_reuniao": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#eef6ff"
+ },
+ "diretoria": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#ffe2b8"
+ },
+ "recepcao": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "nave": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffe2b8"
+ },
+ "galpao": {
+  "min": 5,
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "portaria": {
+  "min": 2,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "elevador": {
+  "min": 1,
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "academia": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "consultorio": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#eef6ff"
+ }
+}

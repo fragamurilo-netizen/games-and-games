@@ -90,7 +90,20 @@
 		"GHA": {"sz": 0.4, "w": 0.2, "elite": 0.75, "hub": {"ENG": 4, "USA": 3, "RSA": 1}},
 		"TPE": {"sz": -0.7, "w": 0.2, "elite": 0.65, "hub": {"CHN": 3, "JPN": 2, "USA": 2, "THA": 1}},
 		"VIE": {"sz": -0.9, "w": 0.2, "elite": 0.65, "hub": {"THA": 4, "USA": 3, "AUS": 1}},
-		"ISL": {"sz": 0.8, "w": 0.15, "elite": 0.7, "hub": {"IRL": 4, "SWE": 2, "USA": 1}}
+		"ISL": {"sz": 0.8, "w": 0.15, "elite": 0.7, "hub": {"IRL": 4, "SWE": 2, "USA": 1}},
+		"SVK": {"w": 0.38, "hub": {"CZE": 4, "POL": 3, "GER": 2}},
+		"MNE": {"w": 0.19, "hub": {"SRB": 4, "CRO": 3, "GER": 2}},
+		"GRE": {"w": 0.3, "hub": {"ITA": 4, "ENG": 3, "GER": 2}},
+		"SVN": {"w": 0.25, "hub": {"CRO": 4, "ITA": 3, "AUT": 2}},
+		"TUN": {"w": 0.23, "hub": {"FRA": 4, "MAR": 3, "GER": 2}},
+		"URU": {"w": 0.26, "hub": {"ARG": 4, "BRA": 3, "USA": 2}},
+		"PAR": {"w": 0.23, "hub": {"BRA": 4, "ARG": 3, "USA": 2}},
+		"BOL": {"w": 0.19, "hub": {"PER": 4, "BRA": 3, "ARG": 2}},
+		"CRC": {"w": 0.22, "hub": {"MEX": 4, "USA": 3, "BRA": 2}},
+		"PAN": {"w": 0.18, "hub": {"MEX": 4, "USA": 3, "BRA": 2}},
+		"UAE": {"w": 0.34, "hub": {"THA": 4, "ENG": 3, "USA": 2}},
+		"KSA": {"w": 0.22, "hub": {"USA": 4, "ENG": 3, "THA": 2}},
+		"ZIM": {"w": 0.16, "hub": {"RSA": 4, "ENG": 3, "USA": 2}}
 	},
 	"default_hub": {"USA": 5, "THA": 2, "ENG": 1, "BRA": 1},
 	"grooming": {

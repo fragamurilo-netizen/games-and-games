@@ -14,13 +14,23 @@ import unicodedata
 
 WORLD = Path("data/world")
 ALIASES = {
+    "Ezra Elliot": "Ezra Elliott", "Adrián Luna Martinetti": "Juan Adrian Luna",
     "Abusupiyan Magomedov": "Abus Magomedov", "Sharabutdin Magomedov": "Shara Magomedov",
     "Patrício Pitbull": "Patricio Freire", "Mizuki Inoue": "Mizuki", "Beatriz Mesquita": "Bia Mesquita",
     "Mingyang Zhang": "Zhang Mingyang", "Weili Zhang": "Zhang Weili",
     "Xiaonan Yan": "Yan Xiaonan", "Cong Wang": "Wang Cong",
+    "Muhammad Saidov": "Muhammad Said", "Levi Rodrigues Jr.": "Levi Rodrigues",
+    "Nick Galanti": "Nicholas Galanti", "Joe Kropschot": "Joseph Kropschot",
+    "Ben Johnston": "Benjamin Donovan Johnston", "José Souza": "Jose Henrique",
+    "Nueraji Taiyilake": "Taiyilake Nueraji", "Cam Nelson": "Cameron Nelson",
+    "Gabriel Green": "Gabe Green", "Maheshate Hayisaer": "Maheshate",
+    "José Miguel Delgado": "Jose Delgado", "Sean King III": "Sean King",
+    "Michael Aswell Jr.": "Michael Aswell", "Hector Santiago": "Hector de Sousa Santiago",
+    "Ilimbek Akylbek": "Ilimbek Akylbek Uulu", "Mahammadali Osmanli": "Mehemmedeli Osmanli",
+    "Tina Black": "Valesca Machado",
 }
 # O CSV das lutas não tem identificador individual. Separe homônimos por categoria.
-HOMONYMS = {"Bruno Silva": ("125 lbs.", "Flyweight"), "Jean Silva": ("145 lbs.", "Featherweight")}
+HOMONYMS = {"Victor Valenzuela": ("170 lbs.", "Welterweight"), "Bruno Silva": ("125 lbs.", "Flyweight"), "Jean Silva": ("145 lbs.", "Featherweight")}
 
 
 def norm(value):
@@ -39,7 +49,7 @@ def time_s(text):
     return m * 60 + s
 
 
-def sample(folder, wanted):
+def sample(folder, wanted, *, archive=False):
     dates = {r["EVENT"]: datetime.strptime(r["DATE"], "%B %d, %Y").date().isoformat()
              for r in rows(folder, "event_details") if r["DATE"]}
     dates["UFC Fight Night: Lopes vs. Silva"] = dates["Noche UFC: Lopes vs. Silva"]
@@ -97,11 +107,14 @@ def sample(folder, wanted):
             outcome = {"W": "V", "L": "D", "D": "E"}.get(result, "N")
             label = "DEC" if method.startswith("Decision") else "FIN" if method == "Submission" else method
             label = {"Overturned": "Revertida", "Could Not Continue": "Interrupção", "DQ": "Desclassificação"}.get(label, label)
-            form[name].append((dates[event], outcome, rival, label, last, fight["TIME"]))
+            item = (dates[event], outcome, rival, label, last, fight["TIME"])
+            if archive:
+                item += (event, stats[name]["sig"], other["sig"], stats[name]["td"], other["td"])
+            form[name].append(item)
     for key, history in form.items():
         history.sort()
         out[key]["form"] = "".join(row[1] for row in history[-5:])
-        out[key]["recent"] = history[-5:]
+        out[key]["recent"] = history if archive else history[-5:]
         out[key]["last"] = history[-1][0]
     return out
 
@@ -118,6 +131,8 @@ def main(folder):
     selected = {}
     for division in base["categorias"].values():
         for athlete in division:
+            if "pfl" in athlete:
+                continue
             name = (athlete["nome"] + " " + athlete["sobrenome"]).strip()
             key = norm(ALIASES.get(name, name))
             choices = db[key]
@@ -130,15 +145,18 @@ def main(folder):
             assert key not in selected
             uid = row["URL"].split("/")[-1]
             assert re.fullmatch("[a-f0-9]{16}", uid)
-            if row["DOB"] != "--":
+            if "ufcstats" in athlete and athlete["ufcstats"] != uid:
+                raise ValueError(f"Confira a troca de identificador de {name} antes de atualizar")
+            # Manter medidas e datas já conferidas nas fichas oficiais ou ajustadas à mão.
+            if row["DOB"] != "--" and "mes" not in athlete:
                 born = datetime.strptime(row["DOB"], "%b %d, %Y")
                 athlete.update(nascimento=born.year, mes=born.month)
-            if row["HEIGHT"] != "--":
+            if row["HEIGHT"] != "--" and "altura" not in athlete:
                 feet, inches = map(int, re.findall(r"\d+", row["HEIGHT"]))
                 athlete["altura"] = round((12 * feet + inches) * 2.54)
-            if row["REACH"] != "--":
+            if row["REACH"] != "--" and "envergadura" not in athlete:
                 athlete["envergadura"] = round(float(row["REACH"].strip('"')) * 2.54)
-            if row["STANCE"] in ("Southpaw", "Orthodox", "Switch"):
+            if row["STANCE"] in ("Southpaw", "Orthodox", "Switch") and "canhoto" not in athlete:
                 athlete["canhoto"] = row["STANCE"] == "Southpaw"
                 if row["STANCE"] == "Switch":
                     athlete["alterna"] = True

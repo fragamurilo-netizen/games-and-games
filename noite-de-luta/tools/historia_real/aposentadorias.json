@@ -1,0 +1,3861 @@
+{
+	"_doc": "Aposentadorias do Mundo real (18/12/2026, Wikipedia e imprensa), aplicadas por tools/historia_build.py --real. 'lendas': ficha que já está em lendas.py; 'ano'/'mes' do anúncio ou da última volta; 'definitiva' fecha a porta (anúncio firme, saúde, cargo fixo); 'rec', 'ko', 'kol' e 'fim' atualizam o cartel de quem voltou a lutar em 2026. 'novos': aposentados recentes que entram como lendas do arquivo, com cartel, títulos, motivo e fontes.",
+	"lendas": [
+		{
+			"chave": "mir",
+			"n": "Frank",
+			"s": "Mir",
+			"ano": 2019,
+			"mes": 10,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Nunca anunciou aposentadoria firme; última luta de MMA em out/2019 (Bellator 231), depois lutou boxe em 2021 e assinou com UFL e GFL, mas as lutas foram canceladas.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Frank_Mir"
+			]
+		},
+		{
+			"chave": "arlovski",
+			"n": "Andrei",
+			"s": "Arlovski",
+			"ano": null,
+			"mes": null,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Perfil oficial UFC: Not Fighting; não confirma aposentadoria do MMA. UFC 303 foi uma luta, não um anúncio de aposentadoria. Atividade em outras modalidades não comprova retorno ao MMA.",
+			"fontes": [
+				"https://www.ufc.com/athlete/andrei-arlovski",
+				"https://www.ufc.com/news/official-judges-scorecards-ufc-303-pereira-vs-prochazka-2"
+			],
+			"status_factual": "inativo_na_promocao",
+			"revisado_em": "2026-12-19"
+		},
+		{
+			"chave": "cain",
+			"n": "Cain",
+			"s": "Velasquez",
+			"ano": 2019,
+			"mes": 10,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria em 11/10/2019 para seguir na luta livre profissional; depois enfrentou processo criminal e ficou preso até fev/2026.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Cain_Velasquez"
+			]
+		},
+		{
+			"chave": "jds",
+			"n": "Junior",
+			"s": "dos Santos",
+			"ano": 2023,
+			"mes": 9,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-05-16",
+				"org": "MVP MMA"
+			},
+			"motivo": "Nunca anunciou aposentadoria; foi para o MMA sem luvas (Gamebred) e voltou ao MMA no MVP MMA 1, perdendo por nocaute para Robelis Despaigne.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Junior_dos_Santos",
+				"https://cagesidepress.com/2026/05/16/mvp-mma-rousey-vs-carano-full-results/"
+			],
+			"rec": [
+				23,
+				11,
+				0,
+				0
+			],
+			"fim": 2026,
+			"lutas2026": [
+				[
+					"D",
+					"ko",
+					"2026-05-16",
+					"Robelis Despaigne",
+					"MVP MMA: Rousey vs. Carano"
+				]
+			]
+		},
+		{
+			"chave": "werdum",
+			"n": "Fabrício",
+			"s": "Werdum",
+			"ano": 2021,
+			"mes": 5,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio formal; última luta de MMA no PFL em mai/2021 (sem resultado), lutou MMA sem luvas em 2023 e assinou com a GFL, que cancelou os eventos. Relatou lesões cerebrais em 2024.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Fabr%C3%ADcio_Werdum"
+			]
+		},
+		{
+			"chave": "miocic",
+			"n": "Stipe",
+			"s": "Miocic",
+			"ano": 2024,
+			"mes": 11,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria no octógono depois de perder para Jon Jones na UFC 309.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Stipe_Miocic"
+			]
+		},
+		{
+			"chave": "dc",
+			"n": "Daniel",
+			"s": "Cormier",
+			"ano": 2020,
+			"mes": 8,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Aposentou-se após perder a trilogia para Miocic na UFC 252 e virou comentarista fixo do UFC.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Daniel_Cormier"
+			]
+		},
+		{
+			"chave": "ngannou",
+			"n": "Francis",
+			"s": "Ngannou",
+			"ano": 2023,
+			"mes": null,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-05-16",
+				"org": "MVP MMA"
+			},
+			"motivo": "Nunca se aposentou: trocou o MMA pelo boxe, deixou o PFL em mar/2026 e nocauteou Philipe Lins no MVP MMA 1.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Francis_Ngannou",
+				"https://cagesidepress.com/2026/05/16/mvp-mma-rousey-vs-carano-full-results/"
+			],
+			"rec": [
+				19,
+				3,
+				0,
+				0
+			],
+			"fim": 2026,
+			"lutas2026": [
+				[
+					"V",
+					"ko",
+					"2026-05-16",
+					"Philipe Lins",
+					"MVP MMA: Rousey vs. Carano"
+				]
+			]
+		},
+		{
+			"chave": "jones",
+			"n": "Jon",
+			"s": "Jones",
+			"ano": 2025,
+			"mes": 6,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Dana White anunciou sua aposentadoria em 21/06/2025; em julho voltou ao programa antidoping mirando o card da Casa Branca, ficou de fora e pediu desligamento do UFC em mar/2026.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Jon_Jones"
+			]
+		},
+		{
+			"chave": "rampage",
+			"n": "Quinton",
+			"s": "Jackson",
+			"ano": 2019,
+			"mes": 12,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Nunca anunciou aposentadoria; Bellator não renovou após a derrota para Fedor em dez/2019 e ele seguiu em boxe, exibições e luta livre, com planos de boxe cancelados.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Rampage_Jackson"
+			]
+		},
+		{
+			"chave": "machida",
+			"n": "Lyoto",
+			"s": "Machida",
+			"ano": 2022,
+			"mes": 5,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio de aposentadoria; última luta foi o nocaute sofrido para Fabian Edwards no Bellator 281, em mai/2022.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Lyoto_Machida"
+			]
+		},
+		{
+			"chave": "shogun",
+			"n": "Maurício",
+			"s": "Rua",
+			"ano": 2023,
+			"mes": 1,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Aposentou-se no octógono após a UFC 283; topou voltar contra Yoel Romero na GFL (liga cancelada) e em ago/2026 perdeu para Glover Teixeira no Spaten Fight Night 3, luta registrada fora do cartel de MMA.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Maur%C3%ADcio_Rua",
+				"https://en.wikipedia.org/wiki/Glover_Teixeira"
+			]
+		},
+		{
+			"chave": "glover",
+			"n": "Glover",
+			"s": "Teixeira",
+			"ano": 2023,
+			"mes": 1,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Aposentou-se após perder o cinturão para Jamahal Hill na UFC 283; depois fez luta de grappling e venceu Shogun no Spaten Fight Night 3 (ago/2026), em cartel separado do MMA.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Glover_Teixeira"
+			]
+		},
+		{
+			"chave": "anderson",
+			"n": "Anderson",
+			"s": "Silva",
+			"ano": 2020,
+			"mes": 10,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Dispensado pelo UFC após perder para Uriah Hall em out/2020, migrou para o boxe e segue lutando, com vitória sobre Tyron Woodley em dez/2025.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Anderson_Silva"
+			]
+		},
+		{
+			"chave": "weidman",
+			"n": "Chris",
+			"s": "Weidman",
+			"ano": 2025,
+			"mes": 1,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Anunciou a saída do UFC em 17/01/2025; assinou com a GFL (cancelada) e segue competindo em grappling e luta livre (RAF).",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Chris_Weidman"
+			]
+		},
+		{
+			"chave": "rockhold",
+			"n": "Luke",
+			"s": "Rockhold",
+			"ano": 2022,
+			"mes": 8,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Aposentou-se após a UFC 278, mas já disse que voltaria; lutou sem luvas, Karate Combat e boxe, e assinou com a GFL, que cancelou os eventos.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Luke_Rockhold"
+			]
+		},
+		{
+			"chave": "penn",
+			"n": "B.J.",
+			"s": "Penn",
+			"ano": 2019,
+			"mes": 5,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Já se aposentou e voltou mais de uma vez; foi demitido do UFC em set/2019 e não lutou mais desde a derrota para Clay Guida.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/B.J._Penn"
+			]
+		},
+		{
+			"chave": "lawler",
+			"n": "Robbie",
+			"s": "Lawler",
+			"ano": 2023,
+			"mes": 7,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou antes que a UFC 290 seria a última luta e se despediu nocauteando Niko Price; depois só fez luta livre (RAF).",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Robbie_Lawler"
+			]
+		},
+		{
+			"chave": "woodley",
+			"n": "Tyron",
+			"s": "Woodley",
+			"ano": 2021,
+			"mes": 3,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Saiu do UFC sem anunciar aposentadoria; lutou boxe e em 2024 falou em voltar ao MMA, mas só competiu em boxe e luta livre.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Tyron_Woodley"
+			]
+		},
+		{
+			"chave": "edgar",
+			"n": "Frankie",
+			"s": "Edgar",
+			"ano": 2022,
+			"mes": 11,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Fez a luta de despedida na UFC 281; saiu da aposentadoria para o bare knuckle (desistiu) e hoje compete em luta livre pela RAF, sem voltar ao MMA.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Frankie_Edgar"
+			]
+		},
+		{
+			"chave": "bendo",
+			"n": "Benson",
+			"s": "Henderson",
+			"ano": 2023,
+			"mes": 3,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-05-23",
+				"org": "PFL"
+			},
+			"motivo": "Anunciou a aposentadoria no Bellator 292; passou por grappling, Karate Combat e boxe e voltou ao MMA no PFL Bruxelas, perdendo por nocaute em 20 segundos.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Benson_Henderson"
+			],
+			"rec": [
+				30,
+				13,
+				0,
+				0
+			],
+			"fim": 2026,
+			"lutas2026": [
+				[
+					"D",
+					"ko",
+					"2026-05-23",
+					"Patrick Habirora",
+					"PFL Brussels: Habirora vs. Henderson"
+				]
+			]
+		},
+		{
+			"chave": "pettis",
+			"n": "Anthony",
+			"s": "Pettis",
+			"ano": 2022,
+			"mes": 8,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Nunca anunciou aposentadoria; desde a última luta no PFL fez boxe, Karate Combat e luta livre (RAF), e a volta na GFL foi cancelada.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Anthony_Pettis"
+			]
+		},
+		{
+			"chave": "rda",
+			"n": "Rafael",
+			"s": "dos Anjos",
+			"ano": 2024,
+			"mes": 10,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-10-03",
+				"org": "UFC"
+			},
+			"motivo": "Nunca se aposentou: rompeu o ligamento cruzado na UFC 308 e, após dois anos parado, voltou ao peso-leve e perdeu para Alexander Hernandez na UFC 332.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Rafael_dos_Anjos"
+			],
+			"rec": [
+				32,
+				18,
+				0,
+				0
+			],
+			"fim": 2026,
+			"lutas2026": [
+				[
+					"D",
+					"ko",
+					"2026-10-03",
+					"Alexander Hernandez",
+					"UFC 332"
+				]
+			]
+		},
+		{
+			"chave": "alvarez",
+			"n": "Eddie",
+			"s": "Alvarez",
+			"ano": 2021,
+			"mes": 4,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio de aposentadoria; após a última luta no ONE, em abr/2021, foi para o boxe sem luvas do BKFC, onde lutou até jan/2025.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Eddie_Alvarez"
+			]
+		},
+		{
+			"chave": "mcgregor",
+			"n": "Conor",
+			"s": "McGregor",
+			"ano": 2021,
+			"mes": 7,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-07-11",
+				"org": "UFC"
+			},
+			"motivo": "Anunciou aposentadorias em 2019 e 2020 e nunca deixou de falar em voltar; após suspensão antidoping, perdeu para Max Holloway na UFC 329 com lesão no joelho.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Conor_McGregor",
+				"https://en.wikipedia.org/wiki/2026_in_UFC"
+			],
+			"rec": [
+				22,
+				7,
+				0,
+				0
+			],
+			"fim": 2026,
+			"lutas2026": [
+				[
+					"D",
+					"ko",
+					"2026-07-11",
+					"Max Holloway",
+					"UFC 329"
+				]
+			]
+		},
+		{
+			"chave": "khabib",
+			"n": "Khabib",
+			"s": "Nurmagomedov",
+			"ano": 2020,
+			"mes": 10,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Aposentou-se invicto após a UFC 254 por promessa à mãe depois da morte do pai; recusou a proposta de mais uma luta e hoje é dono de evento e corner de Makhachev.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Khabib_Nurmagomedov"
+			]
+		},
+		{
+			"chave": "aldo",
+			"n": "José",
+			"s": "Aldo",
+			"ano": 2025,
+			"mes": 5,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Já tinha se aposentado em set/2022 e voltado em 2024; anunciou a segunda aposentadoria após perder para Aiemann Zahabi na UFC 315.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Jos%C3%A9_Aldo"
+			]
+		},
+		{
+			"chave": "cruz",
+			"n": "Dominick",
+			"s": "Cruz",
+			"ano": 2025,
+			"mes": 2,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria em 06/02/2025 depois que uma lesão no ombro o tirou da luta com Rob Font; segue como comentarista.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Dominick_Cruz"
+			]
+		},
+		{
+			"chave": "barao",
+			"n": "Renan",
+			"s": "Barão",
+			"ano": 2023,
+			"mes": 10,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Nunca anunciou aposentadoria; última luta de MMA no Fera Championship, no Kuwait, em out/2023, depois assinou com a GFL (cancelada) e passou a lutar grappling.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Renan_Bar%C3%A3o"
+			]
+		},
+		{
+			"chave": "dillashaw",
+			"n": "T.J.",
+			"s": "Dillashaw",
+			"ano": 2022,
+			"mes": 12,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Aposentou-se em dez/2022 por causa do ombro, que deslocou várias vezes antes e durante a derrota para Aljamain Sterling.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/T.J._Dillashaw"
+			]
+		},
+		{
+			"chave": "garbrandt",
+			"n": "Cody",
+			"s": "Garbrandt",
+			"ano": null,
+			"mes": null,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-07-11",
+				"org": "UFC"
+			},
+			"motivo": "Não se aposentou: venceu Xiao Long na UFC 326 em mar/2026 e perdeu para Adrian Yañez na UFC 329; tem estreia marcada na luta livre da RAF.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Cody_Garbrandt"
+			],
+			"rec": [
+				15,
+				8,
+				0,
+				0
+			],
+			"fim": 2026,
+			"lutas2026": [
+				[
+					"V",
+					"dec",
+					"2026-03-07",
+					"Xiao Long",
+					"UFC 326"
+				],
+				[
+					"D",
+					"ko",
+					"2026-07-11",
+					"Adrian Yañez",
+					"UFC 329"
+				]
+			]
+		},
+		{
+			"chave": "cejudo",
+			"n": "Henry",
+			"s": "Cejudo",
+			"ano": 2025,
+			"mes": 12,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Já se aposentou em 2020 e voltou em 2023; anunciou a segunda aposentadoria após perder para Payton Talbott na UFC 323 e passou a competir em luta livre na RAF.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Henry_Cejudo"
+			]
+		},
+		{
+			"chave": "dj",
+			"n": "Demetrious",
+			"s": "Johnson",
+			"ano": 2024,
+			"mes": 9,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria como campeão no ONE 168 e entrou para o Hall da Fama do ONE; segue só no jiu-jítsu.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Demetrious_Johnson"
+			]
+		},
+		{
+			"chave": "esparza",
+			"n": "Carla",
+			"s": "Esparza",
+			"ano": 2024,
+			"mes": 10,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou antes que a UFC 307 seria a luta de despedida e se aposentou após perder para Tecia Pennington.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Carla_Esparza"
+			]
+		},
+		{
+			"chave": "jj",
+			"n": "Joanna",
+			"s": "Jędrzejczyk",
+			"ano": 2022,
+			"mes": 6,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Aposentou-se no octógono após o nocaute sofrido para Zhang Weili na UFC 275, dizendo que queria ser mãe e empresária.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Joanna_J%C4%99drzejczyk"
+			]
+		},
+		{
+			"chave": "montano",
+			"n": "Nicco",
+			"s": "Montaño",
+			"ano": 2019,
+			"mes": 7,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Nunca anunciou aposentadoria; foi dispensada pelo UFC em ago/2021 depois de bater o peso com 7 libras acima e não lutou mais.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Nicco_Monta%C3%B1o"
+			]
+		},
+		{
+			"chave": "holm",
+			"n": "Holly",
+			"s": "Holm",
+			"ano": 2025,
+			"mes": 1,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Pediu para sair do UFC em jan/2025 sem se aposentar; voltou ao boxe e disputou o cinturão peso-leve da WBA em 2026.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Holly_Holm"
+			]
+		},
+		{
+			"chave": "faber",
+			"n": "Urijah",
+			"s": "Faber",
+			"ano": 2019,
+			"mes": 12,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Aposentou-se em 2016, voltou em 2019 e parou após o nocaute para Petr Yan; saiu do roster do UFC em jan/2025, assinou com a GFL (cancelada) e compete em grappling e luta livre.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Urijah_Faber"
+			]
+		},
+		{
+			"chave": "arquivo_alistair_overeem",
+			"n": "Alistair",
+			"s": "Overeem",
+			"ano": 2023,
+			"mes": 10,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Deixou o UFC em 2021, foi para o kickboxing do Glory e em out/2023 encerrou a carreira nas lutas para entrar na política.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Alistair_Overeem"
+			]
+		},
+		{
+			"chave": "arquivo_ben_rothwell",
+			"n": "Ben",
+			"s": "Rothwell",
+			"ano": 2021,
+			"mes": 11,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Nunca se aposentou: pediu para sair do UFC em 2022 e virou campeão peso-pesado do BKFC, cinturão que perdeu para Arlovski em fev/2026.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Ben_Rothwell"
+			]
+		},
+		{
+			"chave": "arquivo_stefan_struve",
+			"n": "Stefan",
+			"s": "Struve",
+			"ano": 2021,
+			"mes": 2,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Encerrou a carreira com efeito imediato em fev/2021, aos 32 anos, após o nocaute sofrido para Tai Tuivasa; já tinha desistido de uma aposentadoria em 2019.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Stefan_Struve"
+			]
+		},
+		{
+			"chave": "arquivo_todd_duffee",
+			"n": "Todd",
+			"s": "Duffee",
+			"ano": 2023,
+			"mes": 2,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio de aposentadoria; disputou o cinturão do KSW em fev/2023, estreou no bare knuckle em 2024 e tinha luta marcada na GFL, que foi cancelada.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Todd_Duffee"
+			]
+		},
+		{
+			"chave": "arquivo_aleksei_oleinik",
+			"n": "Aleksei",
+			"s": "Oleinik",
+			"ano": 2026,
+			"mes": 6,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Seguiu lutando em ligas russas depois do UFC e anunciou que a luta de 11/07/2026, no Open FC 67, seria a última; venceu por finalização.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Aleksei_Oleinik"
+			]
+		},
+		{
+			"chave": "arquivo_junior_albini",
+			"n": "Junior",
+			"s": "Albini",
+			"ano": null,
+			"mes": null,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-06-06",
+				"org": "Liga Monstro Combate"
+			},
+			"motivo": "Nunca se aposentou: seguiu no circuito regional, perdeu para Viktor Nemkov no Sokol 1 (Rússia) em set/2025 e para Lucas Camacho em Curitiba em jun/2026.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/J%C3%BAnior_Albini"
+			]
+		},
+		{
+			"chave": "arquivo_alexander_gustafsson",
+			"n": "Alexander",
+			"s": "Gustafsson",
+			"ano": 2022,
+			"mes": 7,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Já se aposentou em 2019 e voltou em 2020; sem luta desde o nocaute para Nikita Krylov, saiu do UFC em dez/2024 para a GFL, que cancelou os eventos.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Alexander_Gustafsson"
+			]
+		},
+		{
+			"chave": "arquivo_jimi_manuwa",
+			"n": "Jimi",
+			"s": "Manuwa",
+			"ano": 2019,
+			"mes": 6,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria em 03/06/2019, mas voltou a lutar em 2026 em cartel fora do MMA (vitória sobre Chase Sherman) e tem luta marcada com Overeem em Dubai em 24/12/2026.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Jimi_Manuwa"
+			]
+		},
+		{
+			"chave": "arquivo_thiago_santos",
+			"n": "Thiago",
+			"s": "Santos",
+			"ano": null,
+			"mes": null,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-04-10",
+				"org": "Gamebred Bareknuckle MMA"
+			},
+			"motivo": "Nunca se aposentou: após PFL e GFL cancelada, venceu Guto Inocente por nocaute no torneio de MMA sem luvas do Gamebred.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Thiago_Santos_(fighter)"
+			]
+		},
+		{
+			"chave": "arquivo_yoel_romero",
+			"n": "Yoel",
+			"s": "Romero",
+			"ano": null,
+			"mes": null,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-05-01",
+				"org": "Gamebred Bareknuckle MMA"
+			},
+			"motivo": "Nunca se aposentou: depois do PFL passou por dirty boxing, BKFC e luta livre e venceu no MMA sem luvas do Gamebred em mai/2026.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Yoel_Romero"
+			]
+		},
+		{
+			"chave": "arquivo_demian_maia",
+			"n": "Demian",
+			"s": "Maia",
+			"ano": 2021,
+			"mes": 6,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Encerrou o contrato com o UFC após perder para Belal Muhammad na UFC 263 e voltou ao jiu-jítsu, sem lutas de MMA desde então.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Demian_Maia"
+			]
+		},
+		{
+			"chave": "arquivo_uriah_hall",
+			"n": "Uriah",
+			"s": "Hall",
+			"ano": 2022,
+			"mes": 8,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria em 10/08/2022, mas seguiu no boxe e no Karate Combat e chegou a ter volta ao MMA marcada na GFL, cancelada.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Uriah_Hall"
+			]
+		},
+		{
+			"chave": "arquivo_tim_boetsch",
+			"n": "Tim",
+			"s": "Boetsch",
+			"ano": 2019,
+			"mes": 9,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria em set/2019, seis meses depois de perder para Omari Akhmedov, e não lutou mais.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Tim_Boetsch"
+			]
+		},
+		{
+			"chave": "arquivo_nick_diaz",
+			"n": "Nick",
+			"s": "Diaz",
+			"ano": 2021,
+			"mes": 9,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Nunca anunciou aposentadoria; após a derrota para Lawler em 2021, teve volta marcada contra Vicente Luque em 2024, mas saiu da luta.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Nick_Diaz"
+			]
+		},
+		{
+			"chave": "arquivo_nate_diaz",
+			"n": "Nate",
+			"s": "Diaz",
+			"ano": 2022,
+			"mes": 9,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-05-16",
+				"org": "MVP MMA"
+			},
+			"motivo": "Não renovou com o UFC em 2022, lutou boxe contra Jake Paul e Masvidal e voltou ao MMA no MVP MMA 1, perdendo para Mike Perry.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Nate_Diaz",
+				"https://cagesidepress.com/2026/05/16/mvp-mma-rousey-vs-carano-full-results/"
+			],
+			"rec": [
+				21,
+				14,
+				0,
+				0
+			],
+			"fim": 2026,
+			"lutas2026": [
+				[
+					"D",
+					"ko",
+					"2026-05-16",
+					"Mike Perry",
+					"MVP MMA: Rousey vs. Carano"
+				]
+			]
+		},
+		{
+			"chave": "arquivo_jorge_masvidal",
+			"n": "Jorge",
+			"s": "Masvidal",
+			"ano": 2023,
+			"mes": 4,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria no octógono após perder para Gilbert Burns na UFC 287, mas lutou boxe com Nate Diaz em 2024 e chegou a marcar luta de grappling em 2026.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Jorge_Masvidal"
+			]
+		},
+		{
+			"chave": "arquivo_carlos_condit",
+			"n": "Carlos",
+			"s": "Condit",
+			"ano": 2021,
+			"mes": 9,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Aposentadoria anunciada em 17/09/2021, após a derrota para Max Griffin; depois só fez lutas de grappling no Polaris.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Carlos_Condit"
+			]
+		},
+		{
+			"chave": "arquivo_thiago_alves",
+			"n": "Thiago",
+			"s": "Alves",
+			"ano": 2024,
+			"mes": 4,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Deixou o MMA em 2019, foi campeão do BKFC e anunciou a aposentadoria dos esportes de combate em 27/04/2024, após nocaute para Mike Perry; hoje é técnico de striking na ATT.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Thiago_Alves_(fighter)"
+			]
+		},
+		{
+			"chave": "arquivo_matt_brown",
+			"n": "Matt",
+			"s": "Brown",
+			"ano": 2024,
+			"mes": 5,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Já tinha desistido de uma aposentadoria em 2017; anunciou o fim da carreira em 04/05/2024, um ano depois de nocautear Court McGee, e só fez exibições de entretenimento depois.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Matt_Brown_(fighter)"
+			]
+		},
+		{
+			"chave": "arquivo_alan_jouban",
+			"n": "Alan",
+			"s": "Jouban",
+			"ano": 2021,
+			"mes": 5,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Aposentou-se em mai/2021 para se dedicar à carreira de comentarista e apresentador.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Alan_Jouban"
+			]
+		},
+		{
+			"chave": "arquivo_donald_cerrone",
+			"n": "Donald",
+			"s": "Cerrone",
+			"ano": 2022,
+			"mes": 7,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Aposentou-se no octógono após perder para Jim Miller na UFC 276 e passou a se dedicar à carreira de ator; só fez uma luta de grappling depois.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Donald_Cerrone"
+			]
+		},
+		{
+			"chave": "arquivo_diego_sanchez",
+			"n": "Diego",
+			"s": "Sanchez",
+			"ano": 2022,
+			"mes": 3,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Nunca se aposentou e disse em 2023 que não pretendia parar; após o Eagle FC lutou sem luvas e teve estreia no boxe cancelada em 2025.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Diego_Sanchez"
+			]
+		},
+		{
+			"chave": "arquivo_tony_ferguson",
+			"n": "Tony",
+			"s": "Ferguson",
+			"ano": 2024,
+			"mes": 8,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Deixou uma luva no octógono após a oitava derrota seguida, mas não anunciou aposentadoria formal; saiu do UFC para a GFL, virou campeão no boxe do Misfits e lutou na RAF.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Tony_Ferguson"
+			]
+		},
+		{
+			"chave": "arquivo_clay_guida",
+			"n": "Clay",
+			"s": "Guida",
+			"ano": 2024,
+			"mes": 12,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio de aposentadoria; foi dispensado pelo UFC em jan/2025 após a derrota para Chase Hooper e passou a competir em luta livre na RAF.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Clay_Guida"
+			]
+		},
+		{
+			"chave": "arquivo_joe_lauzon",
+			"n": "Joe",
+			"s": "Lauzon",
+			"ano": 2022,
+			"mes": 5,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Disse em mai/2022 que estava semiaposentado e só voltaria por algo muito interessante; estreou no boxe sem luvas do BKFC em ago/2026 com vitória.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Joe_Lauzon"
+			]
+		},
+		{
+			"chave": "arquivo_ross_pearson",
+			"n": "Ross",
+			"s": "Pearson",
+			"ano": 2019,
+			"mes": 4,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria em abr/2019, mas ainda lutou em novembro daquele ano e fez boxe até 2021.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Ross_Pearson"
+			]
+		},
+		{
+			"chave": "arquivo_zabit_magomedsharipov",
+			"n": "Zabit",
+			"s": "Magomedsharipov",
+			"ano": 2022,
+			"mes": 6,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Comunicou ao UFC em jun/2022 que se aposentava, depois de problemas de saúde no sistema imunológico; a família disse em 2023 que ele não volta.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Zabit_Magomedsharipov"
+			]
+		},
+		{
+			"chave": "arquivo_kyle_bochniak",
+			"n": "Kyle",
+			"s": "Bochniak",
+			"ano": 2022,
+			"mes": 6,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio de aposentadoria; parou após duas derrotas no PFL em 2022 e abriu uma academia de jiu-jítsu em 2023.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Kyle_Bochniak"
+			]
+		},
+		{
+			"chave": "arquivo_chan_sung_jung",
+			"n": "Chan",
+			"s": "Sung Jung",
+			"ano": 2023,
+			"mes": 8,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Aposentou-se no octógono após o nocaute sofrido para Max Holloway em Singapura.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Jung_Chan-sung"
+			]
+		},
+		{
+			"chave": "arquivo_ricardo_lamas",
+			"n": "Ricardo",
+			"s": "Lamas",
+			"ano": 2020,
+			"mes": 9,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Oficializou a aposentadoria em set/2020, logo depois de vencer Bill Algeo, dizendo que queria sair em alta.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Ricardo_Lamas"
+			]
+		},
+		{
+			"chave": "arquivo_joseph_benavidez",
+			"n": "Joseph",
+			"s": "Benavidez",
+			"ano": 2021,
+			"mes": 9,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria em set/2021, seis meses depois de perder para Askar Askarov.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Joseph_Benavidez"
+			]
+		},
+		{
+			"chave": "arquivo_marlon_moraes",
+			"n": "Marlon",
+			"s": "Moraes",
+			"ano": 2023,
+			"mes": 6,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-08-28",
+				"org": "Liga Monstro Combate"
+			},
+			"motivo": "Aposentou-se em abr/2022, voltou pelo PFL e saiu de novo em jun/2023; virou policial na Flórida, assinou com a GFL (cancelada) e aparece com vitória em ago/2026 no Liga Monstro.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Marlon_Moraes"
+			]
+		},
+		{
+			"chave": "arquivo_john_dodson",
+			"n": "John",
+			"s": "Dodson",
+			"ano": null,
+			"mes": null,
+			"definitiva": false,
+			"voltou": {
+				"data": "2025-05-04",
+				"org": "RIZIN"
+			},
+			"motivo": "Nunca se aposentou: dividiu-se entre RIZIN e BKFC, perdeu para Takaki Soya no RIZIN em mai/2025 e disputou o cinturão do BKFC em out/2026.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/John_Dodson_(fighter)"
+			]
+		},
+		{
+			"chave": "arquivo_eddie_wineland",
+			"n": "Eddie",
+			"s": "Wineland",
+			"ano": 2022,
+			"mes": 6,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou o fim da carreira nas redes um dia depois do nocaute sofrido para Cody Stamann.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Eddie_Wineland"
+			]
+		},
+		{
+			"chave": "arquivo_jussier_formiga",
+			"n": "Jussier",
+			"s": "Formiga",
+			"ano": 2022,
+			"mes": 2,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Nunca anunciou aposentadoria; última luta de MMA em fev/2022 e depois competiu no grappling do ADXC em 2024.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Jussier_Formiga"
+			]
+		},
+		{
+			"chave": "arquivo_dustin_ortiz",
+			"n": "Dustin",
+			"s": "Ortiz",
+			"ano": 2021,
+			"mes": 11,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio de aposentadoria; após o UFC lutou no Brave CF e em eventos regionais até nov/2021.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Dustin_Ortiz"
+			]
+		},
+		{
+			"chave": "arquivo_wilson_reis",
+			"n": "Wilson",
+			"s": "Reis",
+			"ano": null,
+			"mes": null,
+			"definitiva": false,
+			"voltou": {
+				"data": "2025-10-24",
+				"org": "Victory Fighting League"
+			},
+			"motivo": "Nunca se aposentou: lutou no Cage Warriors até 2024 e perdeu por nocaute para Julio Arce em out/2025.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Wilson_Reis"
+			]
+		},
+		{
+			"chave": "arquivo_ray_borg",
+			"n": "Ray",
+			"s": "Borg",
+			"ano": 2023,
+			"mes": 4,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria em abr/2023 após problemas para bater o peso no Bellator, mas aceitou voltar contra Marlon Moraes na GFL, liga que cancelou os eventos.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Ray_Borg"
+			]
+		},
+		{
+			"chave": "arquivo_sara_mcmann",
+			"n": "Sara",
+			"s": "McMann",
+			"ano": 2023,
+			"mes": 10,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio de aposentadoria; última luta foi a derrota para Leah McCourt no Bellator 300.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Sara_McMann"
+			]
+		},
+		{
+			"chave": "arquivo_alexis_davis",
+			"n": "Alexis",
+			"s": "Davis",
+			"ano": 2022,
+			"mes": 2,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio de aposentadoria; venceu Julija Stoliarenko em fev/2022, cumpriu o contrato com o UFC, não renovou e não lutou mais.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Alexis_Davis_(fighter)"
+			]
+		},
+		{
+			"chave": "arquivo_bethe_correia",
+			"n": "Bethe",
+			"s": "Correia",
+			"ano": 2021,
+			"mes": 10,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria logo após perder para Karol Rosa em out/2021.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Bethe_Correia"
+			]
+		},
+		{
+			"chave": "arquivo_jessica_eye",
+			"n": "Jessica",
+			"s": "Eye",
+			"ano": 2022,
+			"mes": 7,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Anunciou a aposentadoria após a UFC 276, mas voltou a lutar no boxe sem luvas do BKFC em 2025 e 2026, com duas vitórias.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Jessica_Eye"
+			]
+		},
+		{
+			"chave": "arquivo_tonya_evinger",
+			"n": "Tonya",
+			"s": "Evinger",
+			"ano": 2019,
+			"mes": 6,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio de aposentadoria; foi dispensada pelo UFC em 2019 e assinou com a GFL em dez/2024, mas a liga cancelou os eventos.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Tonya_Evinger"
+			]
+		},
+		{
+			"chave": "arquivo_marion_reneau",
+			"n": "Marion",
+			"s": "Reneau",
+			"ano": 2021,
+			"mes": 7,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Avisou antes que a luta com Miesha Tate seria a última e confirmou a aposentadoria depois dela.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Marion_Reneau"
+			]
+		},
+		{
+			"chave": "arquivo_joanne_wood",
+			"n": "Joanne",
+			"s": "Wood",
+			"ano": 2024,
+			"mes": 3,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Aposentou-se no octógono da UFC 299 logo após vencer Maryna Moroz.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Joanne_Wood"
+			]
+		},
+		{
+			"chave": "arquivo_roxanne_modafferi",
+			"n": "Roxanne",
+			"s": "Modafferi",
+			"ano": 2021,
+			"mes": 11,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Anunciou em nov/2021 que a 50ª luta, contra Casey O'Neill na UFC 271, seria a última, e se aposentou depois dela.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Roxanne_Modafferi"
+			]
+		},
+		{
+			"chave": "arquivo_lauren_murphy",
+			"n": "Lauren",
+			"s": "Murphy",
+			"ano": 2025,
+			"mes": 7,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Avisou em 2024 que pararia ao fim do contrato e se aposentou após perder para Eduarda Moura em jul/2025.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Lauren_Murphy",
+				"https://www.wikiwand.com/en/articles/2025_in_UFC"
+			]
+		},
+		{
+			"chave": "arquivo_jessica_rose_clark",
+			"n": "Jessica-Rose",
+			"s": "Clark",
+			"ano": 2023,
+			"mes": 5,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Não teve contrato renovado pelo UFC em mai/2023, sem anúncio de aposentadoria; em 2025 venceu duas lutas no Dirty Boxing Championship.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Jessica-Rose_Clark"
+			]
+		},
+		{
+			"chave": "arquivo_paige_vanzant",
+			"n": "Paige",
+			"s": "VanZant",
+			"ano": 2020,
+			"mes": 7,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Nunca se aposentou: saiu do UFC em 2020 para o boxe sem luvas, Misfits e Power Slap, e tinha volta ao MMA marcada na GFL, que foi cancelada.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Paige_VanZant"
+			]
+		},
+		{
+			"chave": "arquivo_felice_herrig",
+			"n": "Felice",
+			"s": "Herrig",
+			"ano": 2022,
+			"mes": 6,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Aposentou-se após perder para Karolina Kowalkiewicz em jun/2022 e oficializou nas redes em fev/2024; só fez uma luta de boxe depois.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Felice_Herrig",
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html"
+			]
+		},
+		{
+			"chave": "arquivo_claudia_gadelha",
+			"n": "Cláudia",
+			"s": "Gadelha",
+			"ano": 2021,
+			"mes": 12,
+			"definitiva": true,
+			"voltou": null,
+			"motivo": "Comunicou a aposentadoria ao UFC em dez/2021 e virou executiva da organização no Brasil e no jiu-jítsu.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Cl%C3%A1udia_Gadelha"
+			]
+		},
+		{
+			"chave": "arquivo_randa_markos",
+			"n": "Randa",
+			"s": "Markos",
+			"ano": 2021,
+			"mes": 10,
+			"definitiva": false,
+			"voltou": null,
+			"motivo": "Sem anúncio de aposentadoria; venceu Lívia Renata Souza em out/2021, não teve o contrato renovado pelo UFC e não lutou mais.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Randa_Markos"
+			]
+		},
+		{
+			"chave": "rousey",
+			"n": "Ronda",
+			"s": "Rousey",
+			"ano": 2016,
+			"mes": 12,
+			"definitiva": false,
+			"voltou": {
+				"data": "2026-05-16",
+				"org": "MVP MMA"
+			},
+			"motivo": "Parou depois de perder para Amanda Nunes em dez/2016 e voltou ao MMA no MVP MMA 1, finalizando Gina Carano.",
+			"fontes": [
+				"https://en.wikipedia.org/wiki/Ronda_Rousey",
+				"https://cagesidepress.com/2026/05/16/mvp-mma-rousey-vs-carano-full-results/"
+			],
+			"rec": [
+				13,
+				2,
+				0,
+				0
+			],
+			"fim": 2026,
+			"lutas2026": [
+				[
+					"V",
+					"sub",
+					"2026-05-16",
+					"Gina Carano",
+					"MVP MMA: Rousey vs. Carano"
+				]
+			]
+		}
+	],
+	"novos": [
+		{
+			"n": "Fedor",
+			"s": "Emelianenko",
+			"a": "The Last Emperor",
+			"p": "RUS",
+			"c": "Rubizhne",
+			"nasc": [
+				1976,
+				9
+			],
+			"div": "M120",
+			"base": "combat_sambo",
+			"base2": "judo",
+			"alt": 183,
+			"env": 188,
+			"rec": [
+				40,
+				7,
+				0,
+				1
+			],
+			"kw": 16,
+			"kl": 6,
+			"estreia": 2000,
+			"fim": 2023,
+			"org": "Bellator",
+			"titulos": [
+				"Campeão peso-pesado do PRIDE (2003-2007)",
+				"Campeão do GP de pesados do PRIDE 2004",
+				"Campeão peso-pesado do WAMMA (2008)",
+				"Campeão peso-pesado do RINGS",
+				"Tetracampeão mundial de sambo de combate"
+			],
+			"ano": 2023,
+			"mes": 2,
+			"definitiva": true,
+			"motivo": "Aposentou-se pela segunda e última vez depois de perder para Ryan Bader no Bellator 290.",
+			"bio": [
+				"Nascido em Rubizhne, na então Ucrânia soviética, e radicado em Stary Oskol, na Rússia, veio do sambo de combate e do judô e estreou no MMA profissional em 2000, no Rings.",
+				"Foi campeão peso-pesado do PRIDE de 2003 a 2007 e encerrou a carreira em fev/2023, no Bellator 290, nocauteado por Ryan Bader, com 40-7 e um sem resultado."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2023-retirement-tracker-list-former-210048468.html",
+				"https://en.wikipedia.org/wiki/Fedor_Emelianenko"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": null
+		},
+		{
+			"n": "Raphael",
+			"s": "Assunção",
+			"a": null,
+			"p": "BRA",
+			"c": "Recife",
+			"nasc": [
+				1982,
+				7
+			],
+			"div": "M61",
+			"base": "muay_thai",
+			"base2": "bjj",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				28,
+				10,
+				0,
+				0
+			],
+			"kw": 4,
+			"kl": 3,
+			"estreia": 2004,
+			"fim": 2023,
+			"org": "UFC",
+			"titulos": [],
+			"ano": 2023,
+			"mes": 3,
+			"definitiva": true,
+			"motivo": "Anunciou a aposentadoria no octógono do UFC Fight Night 221.",
+			"bio": [
+				"Anunciou a aposentadoria no octógono em mar/2023, após 19 lutas no UFC.",
+				"Fechou a carreira com 28-10 e vitórias sobre Jorge Masvidal, T.J. Dillashaw e Aljamain Sterling."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2023-retirement-tracker-list-former-210048468.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Raphael_Assun%C3%A7%C3%A3o"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					12,
+					7
+				],
+				"kw": [
+					2,
+					1,
+					9
+				],
+				"kl": [
+					3,
+					2,
+					2
+				],
+				"primeira": "2011-03-19",
+				"ultima": "2023-03-11"
+			}
+		},
+		{
+			"n": "Kevin",
+			"s": "Lee",
+			"a": "The Motown Phenom",
+			"p": "USA",
+			"c": "Grand Rapids",
+			"nasc": [
+				1992,
+				9
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 175,
+			"env": 196,
+			"rec": [
+				20,
+				9,
+				0,
+				0
+			],
+			"kw": 3,
+			"kl": 2,
+			"estreia": 2012,
+			"fim": 2025,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-leve do Total Warrior Combat (2013)"
+			],
+			"ano": 2023,
+			"mes": 7,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria em jul/2023, dias depois de perder para Rinat Fakhretdinov, mas voltou em 2024 no Lights Out Championship e lutou no torneio do PFL em 2025.",
+			"bio": [
+				"Anunciou a aposentadoria pelo Instagram em jul/2023, aos 30 anos, depois de perder para Rinat Fakhretdinov no UFC.",
+				"Voltou em set/2024 com finalização sobre Thiago Oliveira no LOC 17 e perdeu por nocaute técnico para Gadzhi Rabadanov no PFL 6, em jun/2025; o cartel está em 20-9."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2023-retirement-tracker-list-former-210048468.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Kevin_Lee_(fighter)"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					9,
+					8
+				],
+				"kw": [
+					2,
+					4,
+					3
+				],
+				"kl": [
+					1,
+					4,
+					3
+				],
+				"primeira": "2014-02-01",
+				"ultima": "2023-07-01"
+			}
+		},
+		{
+			"n": "Ed",
+			"s": "Herman",
+			"a": "Short Fuse",
+			"p": "USA",
+			"c": "Vancouver (Washington)",
+			"nasc": [
+				1980,
+				10
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 185,
+			"env": 196,
+			"rec": [
+				26,
+				16,
+				0,
+				1
+			],
+			"kw": 7,
+			"kl": 4,
+			"estreia": 2003,
+			"fim": 2023,
+			"org": "UFC",
+			"titulos": [
+				"Campeão meio-pesado do SportFight",
+				"Vice-campeão do The Ultimate Fighter 3 (médios)"
+			],
+			"ano": 2023,
+			"mes": 4,
+			"definitiva": true,
+			"motivo": "Anunciou a aposentadoria no octógono após perder para Zak Cummings.",
+			"bio": [
+				"Veterano com 22 lutas no UFC, estreou na organização em 2007 e se aposentou em abr/2023 após perder para Zak Cummings.",
+				"Terminou com 26-16 e um sem resultado, com vitórias sobre Glover Teixeira e David Loiseau."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2023-retirement-tracker-list-former-210048468.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Ed_Herman"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					12,
+					9
+				],
+				"kw": [
+					3,
+					5,
+					4
+				],
+				"kl": [
+					4,
+					1,
+					4
+				],
+				"primeira": "2007-01-25",
+				"ultima": "2023-04-15"
+			}
+		},
+		{
+			"n": "Zak",
+			"s": "Cummings",
+			"a": null,
+			"p": "USA",
+			"c": "Irving",
+			"nasc": [
+				1984,
+				8
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "wrestling",
+			"alt": 183,
+			"env": 190,
+			"rec": [
+				25,
+				7,
+				0,
+				0
+			],
+			"kw": 6,
+			"kl": 0,
+			"estreia": 2007,
+			"fim": 2023,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-médio do Midwest Cage Championships"
+			],
+			"ano": 2023,
+			"mes": 4,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria no octógono logo após vencer Ed Herman.",
+			"bio": [
+				"Saiu por cima: anunciou a aposentadoria em abr/2023 logo depois de vencer Ed Herman no UFC.",
+				"Fechou com 25-7 e vitórias sobre Trevin Giles e Nicholas Dalby."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2023-retirement-tracker-list-former-210048468.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Zak_Cummings"
+			],
+			"sexo": "M",
+			"guarda": "Southpaw",
+			"ufc": {
+				"rec": [
+					10,
+					4
+				],
+				"kw": [
+					2,
+					4,
+					4
+				],
+				"kl": [
+					0,
+					1,
+					3
+				],
+				"primeira": "2013-08-28",
+				"ultima": "2023-04-15"
+			}
+		},
+		{
+			"n": "Angela",
+			"s": "Lee",
+			"a": "Unstoppable",
+			"p": "USA",
+			"c": "Vancouver (Colúmbia Britânica)",
+			"nasc": [
+				1996,
+				7
+			],
+			"div": "F52",
+			"base": "bjj",
+			"base2": "taekwondo",
+			"alt": 163,
+			"env": 170,
+			"rec": [
+				11,
+				3,
+				0,
+				0
+			],
+			"kw": 1,
+			"kl": 1,
+			"estreia": 2015,
+			"fim": 2022,
+			"org": "ONE",
+			"titulos": [
+				"Campeã peso-átomo do ONE (2016-2023, cinco defesas)"
+			],
+			"ano": 2023,
+			"mes": 9,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria no ONE Fight Night 14 e deixou vago o cinturão peso-átomo; disse que ficou muito difícil seguir depois da morte da irmã Victoria.",
+			"bio": [
+				"Nascida em Vancouver, no Canadá, foi a primeira campeã peso-átomo do ONE, em 2016, e defendeu o cinturão cinco vezes.",
+				"Fez a última luta em out/2022, perdendo para Xiong Jing Nan pelo cinturão peso-palha, e anunciou a aposentadoria em set/2023 com 11-3."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2023-retirement-tracker-list-former-210048468.html",
+				"https://en.wikipedia.org/wiki/Angela_Lee"
+			],
+			"sexo": "F",
+			"guarda": "Orthodox",
+			"ufc": null
+		},
+		{
+			"n": "Olivier",
+			"s": "Aubin-Mercier",
+			"a": "The Canadian Gangster",
+			"p": "CAN",
+			"c": "Montreal",
+			"nasc": [
+				1989,
+				2
+			],
+			"div": "M70",
+			"base": "judo",
+			"base2": "bjj",
+			"alt": 175,
+			"env": 178,
+			"rec": [
+				21,
+				5,
+				0,
+				0
+			],
+			"kw": 4,
+			"kl": 0,
+			"estreia": 2011,
+			"fim": 2023,
+			"org": "PFL",
+			"titulos": [
+				"Campeão do torneio peso-leve do PFL (2022)",
+				"Campeão do torneio peso-leve do PFL (2023)"
+			],
+			"ano": 2023,
+			"mes": 11,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria logo depois de vencer Clay Collard e conquistar o segundo torneio do PFL, em nov/2023.",
+			"bio": [
+				"Ex-UFC, ganhou os torneios peso-leve do PFL em 2022 e 2023.",
+				"Anunciou a aposentadoria em nov/2023, logo após vencer Clay Collard no PFL 10, com 21-5 e nenhuma derrota por nocaute ou finalização."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2023-retirement-tracker-list-former-210048468.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Olivier_Aubin-Mercier"
+			],
+			"sexo": "M",
+			"guarda": "Southpaw",
+			"ufc": {
+				"rec": [
+					7,
+					5
+				],
+				"kw": [
+					1,
+					4,
+					2
+				],
+				"kl": [
+					0,
+					0,
+					5
+				],
+				"primeira": "2014-04-16",
+				"ultima": "2019-07-27"
+			}
+		},
+		{
+			"n": "Stevie",
+			"s": "Ray",
+			"a": "Braveheart",
+			"p": "SCO",
+			"c": "Kirkcaldy",
+			"nasc": [
+				1990,
+				3
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "muay_thai",
+			"alt": 178,
+			"env": 178,
+			"rec": [
+				26,
+				13,
+				0,
+				0
+			],
+			"kw": 6,
+			"kl": 4,
+			"estreia": 2010,
+			"fim": 2024,
+			"org": "PFL",
+			"titulos": [
+				"Campeão peso-leve do Cage Warriors (2013 e 2014)",
+				"Campeão britânico peso-leve do BAMMA (2012)"
+			],
+			"ano": 2023,
+			"mes": 6,
+			"definitiva": false,
+			"motivo": "Anunciou a segunda aposentadoria em jun/2023, após perder para Clay Collard no PFL 6, mas voltou a lutar em set/2024.",
+			"bio": [
+				"Ex-campeão peso-leve do Cage Warriors, anunciou a aposentadoria em 2020 e de novo em jun/2023, após perder para Clay Collard no PFL.",
+				"Voltou em set/2024 com finalização sobre Lewis Long no PFL Europe 3, em Glasgow (26-13), e em nov/2026 estreou no boxe sem luvas do BKFC com derrota."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2023-retirement-tracker-list-former-210048468.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Stevie_Ray_(fighter)"
+			],
+			"sexo": "M",
+			"guarda": "Southpaw",
+			"ufc": {
+				"rec": [
+					7,
+					4
+				],
+				"kw": [
+					2,
+					0,
+					5
+				],
+				"kl": [
+					2,
+					0,
+					2
+				],
+				"primeira": "2015-04-11",
+				"ultima": "2019-10-26"
+			}
+		},
+		{
+			"n": "Mark",
+			"s": "Madsen",
+			"a": "The Olympian",
+			"p": "DEN",
+			"c": null,
+			"nasc": [
+				1984,
+				9
+			],
+			"div": "M70",
+			"base": "wrestling",
+			"base2": "mma",
+			"alt": 173,
+			"env": 183,
+			"rec": [
+				12,
+				2,
+				0,
+				0
+			],
+			"kw": 3,
+			"kl": 1,
+			"estreia": 2013,
+			"fim": 2023,
+			"org": "UFC",
+			"titulos": [
+				"Medalha de prata olímpica na luta greco-romana (Rio 2016)",
+				"Quatro pratas e um bronze em Mundiais de luta greco-romana"
+			],
+			"ano": 2024,
+			"mes": 1,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria em jan/2024.",
+			"bio": [
+				"Três vezes olímpico, fez seis lutas no UFC entre 2019 e 2023.",
+				"Aposentou-se em jan/2024 com 12-2 e vitórias sobre Clay Guida e Vinc Pichel."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://www.wikiwand.com/en/articles/2024_in_UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Mark_Madsen_(wrestler)"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					4,
+					2
+				],
+				"kw": [
+					1,
+					0,
+					3
+				],
+				"kl": [
+					1,
+					1,
+					0
+				],
+				"primeira": "2019-09-28",
+				"ultima": "2023-11-11"
+			}
+		},
+		{
+			"n": "Tyson",
+			"s": "Pedro",
+			"a": null,
+			"p": "AUS",
+			"c": "Penrith",
+			"nasc": [
+				1991,
+				9
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "boxe",
+			"alt": 190,
+			"env": 201,
+			"rec": [
+				10,
+				7,
+				0,
+				0
+			],
+			"kw": 5,
+			"kl": 2,
+			"estreia": 2013,
+			"fim": 2026,
+			"org": "UFC",
+			"titulos": [
+				"Cinturão Prata Internacional do CMB no peso bridger (boxe, 2025)"
+			],
+			"ano": 2024,
+			"mes": 3,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria no octógono em mar/2024, após perder para Vitor Petrino, mas assinou com o PFL em dez/2025 e voltou a lutar em 2026.",
+			"bio": [
+				"Faixa-preta de jiu-jítsu, estreou no UFC em 2016 e se aposentou em mar/2024, aos 32 anos, depois de perder para Vitor Petrino.",
+				"Voltou pelo PFL em 2026 e perdeu as duas lutas, para Dovletdzhan Yagshimuradov em abr e para Rafael Xavier em jul; o cartel está em 10-7."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://www.wikiwand.com/en/articles/2024_in_UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Tyson_Pedro"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					6,
+					5
+				],
+				"kw": [
+					4,
+					2,
+					0
+				],
+				"kl": [
+					1,
+					1,
+					3
+				],
+				"primeira": "2016-11-26",
+				"ultima": "2024-03-02"
+			}
+		},
+		{
+			"n": "Satoshi",
+			"s": "Ishii",
+			"a": null,
+			"p": "CRO",
+			"c": "Ibaraki (Osaka)",
+			"nasc": [
+				1986,
+				12
+			],
+			"div": "M120",
+			"base": "judo",
+			"base2": "mma",
+			"alt": 180,
+			"env": 188,
+			"rec": [
+				25,
+				13,
+				1,
+				0
+			],
+			"kw": 3,
+			"kl": 6,
+			"estreia": 2009,
+			"fim": 2023,
+			"org": "PFL",
+			"titulos": [
+				"Ouro olímpico no judô, acima de 100 kg (Pequim 2008)",
+				"Campeão do IGF (2013)",
+				"Campeão peso-pesado do HEAT (2019)",
+				"Campeão peso-pesado do SBC (2018)"
+			],
+			"ano": 2024,
+			"mes": 3,
+			"definitiva": false,
+			"motivo": "Aposentadoria noticiada pelo Tokyo Sports em mar/2024.",
+			"bio": [
+				"Campeão olímpico de judô em Pequim 2008, estreou no MMA no Dynamite!! de 2009 e tem nacionalidade croata desde 2019.",
+				"Fez a última luta em ago/2023, perdendo para Danilo Marques no PFL, e teve a aposentadoria anunciada em mar/2024, com 25-13-1."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Satoshi_Ishii"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": null
+		},
+		{
+			"n": "Michelle",
+			"s": "Waterson-Gomez",
+			"a": "The Karate Hottie",
+			"p": "USA",
+			"c": "Colorado Springs",
+			"nasc": [
+				1986,
+				1
+			],
+			"div": "F52",
+			"base": "karate",
+			"base2": "bjj",
+			"alt": 160,
+			"env": 158,
+			"rec": [
+				18,
+				13,
+				0,
+				0
+			],
+			"kw": 3,
+			"kl": 2,
+			"estreia": 2007,
+			"fim": 2024,
+			"org": "UFC",
+			"titulos": [
+				"Campeã peso-átomo do Invicta FC"
+			],
+			"ano": 2024,
+			"mes": 6,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria no octógono da UFC 303 após perder para Gillian Robertson.",
+			"bio": [
+				"Fez 14 lutas no UFC a partir de 2016.",
+				"Anunciou a aposentadoria no octógono da UFC 303, em jun/2024, depois de perder para Gillian Robertson, com cartel de 18-13."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://www.wikiwand.com/en/articles/2024_in_UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Michelle_Waterson"
+			],
+			"sexo": "F",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					5,
+					9
+				],
+				"kw": [
+					0,
+					1,
+					4
+				],
+				"kl": [
+					1,
+					2,
+					6
+				],
+				"primeira": "2016-12-17",
+				"ultima": "2024-06-29"
+			}
+		},
+		{
+			"n": "Brennan",
+			"s": "Ward",
+			"a": "The Irish Bad Boy",
+			"p": "USA",
+			"c": "New London",
+			"nasc": [
+				1988,
+				6
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "boxe",
+			"alt": 178,
+			"env": 180,
+			"rec": [
+				17,
+				9,
+				0,
+				0
+			],
+			"kw": 12,
+			"kl": 3,
+			"estreia": 2008,
+			"fim": 2024,
+			"org": "PFL",
+			"titulos": [
+				"Campeão do torneio peso-médio da 9ª temporada do Bellator (2013)"
+			],
+			"ano": 2024,
+			"mes": 6,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria no cage do PFL 6 após perder para Magomed Umalatov.",
+			"bio": [
+				"Venceu o torneio peso-médio da 9ª temporada do Bellator, em 2013, e já tinha se aposentado em 2018 antes de voltar em 2022.",
+				"Anunciou a aposentadoria no cage do PFL 6, em jun/2024, após ser finalizado por Magomed Umalatov, com 17-9; em 2025 perdeu uma luta no boxe sem luvas do BKFC."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://en.wikipedia.org/wiki/Brennan_Ward"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": null
+		},
+		{
+			"n": "Kanna",
+			"s": "Asakura",
+			"a": null,
+			"p": "JPN",
+			"c": "Kashiwa",
+			"nasc": [
+				1997,
+				10
+			],
+			"div": "F52",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 157,
+			"env": null,
+			"rec": [
+				20,
+				8,
+				0,
+				0
+			],
+			"kw": 1,
+			"kl": 0,
+			"estreia": 2014,
+			"fim": 2024,
+			"org": "RIZIN",
+			"titulos": [
+				"Campeã do GP peso-superátomo do RIZIN (2017)"
+			],
+			"ano": 2024,
+			"mes": 9,
+			"definitiva": false,
+			"motivo": "Deixou as luvas no ringue do RIZIN 48 depois de perder para Seika Izawa; em jul/2024 já tinha dito ao Tokyo Sports que perdera a empolgação para lutar.",
+			"bio": [
+				"Vinda da luta olímpica, venceu o GP peso-superátomo do RIZIN em 2017.",
+				"Deixou as luvas no ringue do RIZIN 48, em set/2024, após perder por decisão para Seika Izawa, e encerrou com 20-8."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://en.wikipedia.org/wiki/Kanna_Asakura"
+			],
+			"sexo": "F",
+			"guarda": null,
+			"ufc": null
+		},
+		{
+			"n": "Daniel",
+			"s": "Pineda",
+			"a": "The Pit",
+			"p": "USA",
+			"c": "Dallas",
+			"nasc": [
+				1985,
+				8
+			],
+			"div": "M66",
+			"base": "bjj",
+			"base2": "wrestling",
+			"alt": 170,
+			"env": 175,
+			"rec": [
+				28,
+				17,
+				0,
+				3
+			],
+			"kw": 9,
+			"kl": 3,
+			"estreia": 2007,
+			"fim": 2024,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-pena do Legacy FC",
+				"Campeão peso-leve do Fury FC",
+				"Campeão interino peso-pena do Fury FC",
+				"Campeão peso-pena do Katana Cagefighting"
+			],
+			"ano": 2024,
+			"mes": 10,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria no octógono após perder para Darren Elkins.",
+			"bio": [
+				"Estreou no UFC em 2012 e somou 13 lutas na organização, com 19 vitórias por finalização na carreira e nenhuma por decisão.",
+				"Aposentou-se em out/2024, no octógono, após perder por decisão para Darren Elkins, com 28-17 e três sem resultado."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://www.wikiwand.com/en/articles/2024_in_UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Daniel_Pineda_(fighter)"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					4,
+					8
+				],
+				"kw": [
+					1,
+					3,
+					0
+				],
+				"kl": [
+					2,
+					0,
+					6
+				],
+				"primeira": "2012-01-20",
+				"ultima": "2024-10-19"
+			}
+		},
+		{
+			"n": "Germaine",
+			"s": "de Randamie",
+			"a": "The Iron Lady",
+			"p": "NED",
+			"c": "Utrecht",
+			"nasc": [
+				1984,
+				4
+			],
+			"div": "F61",
+			"base": "muay_thai",
+			"base2": "boxe",
+			"alt": 175,
+			"env": 180,
+			"rec": [
+				10,
+				5,
+				0,
+				0
+			],
+			"kw": 4,
+			"kl": 1,
+			"estreia": 2008,
+			"fim": 2024,
+			"org": "UFC",
+			"titulos": [
+				"Primeira campeã peso-pena feminina do UFC (2017)",
+				"Campeã mundial de kickboxing e muay thai (WPKL, WIKBA, IMTF e IKCC)"
+			],
+			"ano": 2024,
+			"mes": 10,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria nas redes em out/2024.",
+			"bio": [
+				"Fez 10 lutas no UFC a partir de 2013; a última foi a derrota para Norma Dumont em abr/2024.",
+				"Anunciou a aposentadoria nas redes em out/2024, com cartel de 10-5."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Germaine_de_Randamie"
+			],
+			"sexo": "F",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					7,
+					3
+				],
+				"kw": [
+					3,
+					1,
+					3
+				],
+				"kl": [
+					1,
+					0,
+					2
+				],
+				"primeira": "2013-07-27",
+				"ultima": "2024-04-06"
+			}
+		},
+		{
+			"n": "Jack",
+			"s": "Shore",
+			"a": "Tank",
+			"p": "WAL",
+			"c": "Abertillery",
+			"nasc": [
+				1995,
+				2
+			],
+			"div": "M66",
+			"base": "bjj",
+			"base2": "kickboxing",
+			"alt": 173,
+			"env": 180,
+			"rec": [
+				17,
+				3,
+				0,
+				0
+			],
+			"kw": 4,
+			"kl": 1,
+			"estreia": 2016,
+			"fim": 2024,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-galo do Cage Warriors (2018)"
+			],
+			"ano": 2024,
+			"mes": 12,
+			"definitiva": true,
+			"motivo": "Anunciou a aposentadoria em dez/2024, aos 29 anos, por cansaço mental e lesões acumuladas, dizendo que preferia sair antes de o esporte o aposentar.",
+			"bio": [
+				"Estreou no UFC em 2019, fez nove lutas na organização.",
+				"Aposentou-se pelas redes em dez/2024, um mês depois de perder para Youssef Zalal, com 17-3."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://www.wikiwand.com/en/articles/2024_in_UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Jack_Shore"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					6,
+					3
+				],
+				"kw": [
+					0,
+					3,
+					3
+				],
+				"kl": [
+					1,
+					2,
+					0
+				],
+				"primeira": "2019-09-28",
+				"ultima": "2024-11-02"
+			}
+		},
+		{
+			"n": "Darren",
+			"s": "Stewart",
+			"a": "The Dentist",
+			"p": "ENG",
+			"c": "Londres",
+			"nasc": [
+				1990,
+				12
+			],
+			"div": "M93",
+			"base": "taekwondo",
+			"base2": "bjj",
+			"alt": 183,
+			"env": 188,
+			"rec": [
+				16,
+				10,
+				0,
+				2
+			],
+			"kw": 9,
+			"kl": 2,
+			"estreia": 2014,
+			"fim": 2024,
+			"org": "UFC",
+			"titulos": [
+				"Campeão meio-pesado do Killacam Promotions"
+			],
+			"ano": 2024,
+			"mes": 8,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria em ago/2024, citando dificuldades financeiras.",
+			"bio": [
+				"Fez 13 lutas no UFC entre 2016 e 2021 e a última no MMA em mar/2024, no Cage Warriors 169, perdendo para Carlos Pereira.",
+				"Anunciou a aposentadoria em ago/2024, com 16-10 e dois sem resultado, e em mai/2025 estreou no boxe com derrota para Darren Till."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Darren_Stewart_(fighter)"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					5,
+					6
+				],
+				"kw": [
+					2,
+					1,
+					2
+				],
+				"kl": [
+					1,
+					2,
+					3
+				],
+				"primeira": "2016-11-19",
+				"ultima": "2021-08-28"
+			}
+		},
+		{
+			"n": "Jamie",
+			"s": "Pickett",
+			"a": "The Nightwolf",
+			"p": "USA",
+			"c": "Jacksonville (Carolina do Norte)",
+			"nasc": [
+				1988,
+				8
+			],
+			"div": "M84",
+			"base": "mma",
+			"base2": "bjj",
+			"alt": 188,
+			"env": 203,
+			"rec": [
+				13,
+				11,
+				0,
+				0
+			],
+			"kw": 9,
+			"kl": 2,
+			"estreia": 2011,
+			"fim": 2024,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-médio do Next Level Fight Club (2015)"
+			],
+			"ano": 2024,
+			"mes": 3,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria na coletiva após perder para Eryk Anders.",
+			"bio": [
+				"Estreou no UFC em 2020 e fez nove lutas na organização.",
+				"Anunciou a aposentadoria em mar/2024, na coletiva após perder para Eryk Anders, com 13-11."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://www.wikiwand.com/en/articles/2024_in_UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Jamie_Pickett"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					2,
+					7
+				],
+				"kw": [
+					0,
+					0,
+					2
+				],
+				"kl": [
+					2,
+					2,
+					3
+				],
+				"primeira": "2020-12-19",
+				"ultima": "2024-03-02"
+			}
+		},
+		{
+			"n": "Dustin",
+			"s": "Poirier",
+			"a": "The Diamond",
+			"p": "USA",
+			"c": "Lafayette",
+			"nasc": [
+				1989,
+				1
+			],
+			"div": "M70",
+			"base": "boxe",
+			"base2": "bjj",
+			"alt": 175,
+			"env": 183,
+			"rec": [
+				30,
+				10,
+				0,
+				1
+			],
+			"kw": 15,
+			"kl": 3,
+			"estreia": 2009,
+			"fim": 2025,
+			"org": "UFC",
+			"titulos": [
+				"Campeão interino peso-leve do UFC"
+			],
+			"ano": 2025,
+			"mes": 7,
+			"definitiva": false,
+			"motivo": "Aposentou-se após perder a trilogia para Max Holloway na UFC 318, em Nova Orleans.",
+			"bio": [
+				"Fez 31 lutas no UFC a partir de 2011 e disputou três vezes o cinturão.",
+				"Despediu-se em jul/2025 perdendo a trilogia para Max Holloway na UFC 318, e o UFC o tirou do roster ativo no fim do mês."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://www.yardbarker.com/mma/articles/10_ufc_legends_who_walked_away_in_2025/s1_17730_43249929",
+				"https://www.si.com/fannation/mma/news/ufc-legend-officially-removed-from-active-roster",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Dustin_Poirier"
+			],
+			"sexo": "M",
+			"guarda": "Southpaw",
+			"ufc": {
+				"rec": [
+					21,
+					9
+				],
+				"kw": [
+					11,
+					3,
+					7
+				],
+				"kl": [
+					3,
+					4,
+					2
+				],
+				"primeira": "2011-01-01",
+				"ultima": "2025-07-19"
+			}
+		},
+		{
+			"n": "Anthony",
+			"s": "Smith",
+			"a": "Lionheart",
+			"p": "USA",
+			"c": "Corpus Christi",
+			"nasc": [
+				1988,
+				7
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "kickboxing",
+			"alt": 193,
+			"env": 193,
+			"rec": [
+				39,
+				23,
+				0,
+				0
+			],
+			"kw": 20,
+			"kl": 14,
+			"estreia": 2008,
+			"fim": 2026,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-médio do Cage Fury FC",
+				"Campeão peso-médio do Victory FC"
+			],
+			"ano": 2025,
+			"mes": 4,
+			"definitiva": false,
+			"motivo": "Fez a luta de despedida no UFC em abr/2025, contra Zhang Mingyang, mas voltou em 2026 no MMA sem luvas do Gamebred.",
+			"bio": [
+				"Veterano de 62 lutas profissionais, fez 23 no UFC a partir de 2013 e disputou o cinturão meio-pesado.",
+				"Despediu-se do UFC em abr/2025, mas voltou em 2026 no Gamebred: finalizou Chase Sherman em abr e foi nocauteado por Jordan Heiderman em out, ficando com 39-23."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://www.yardbarker.com/mma/articles/10_ufc_legends_who_walked_away_in_2025/s1_17730_43249929",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Anthony_Smith_(fighter)"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					12,
+					11
+				],
+				"kw": [
+					5,
+					5,
+					2
+				],
+				"kl": [
+					6,
+					1,
+					4
+				],
+				"primeira": "2013-06-08",
+				"ultima": "2025-04-26"
+			}
+		},
+		{
+			"n": "Paul",
+			"s": "Craig",
+			"a": "Bearjew",
+			"p": "SCO",
+			"c": "Airdrie",
+			"nasc": [
+				1987,
+				11
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 190,
+			"env": 193,
+			"rec": [
+				17,
+				10,
+				1,
+				1
+			],
+			"kw": 4,
+			"kl": 6,
+			"estreia": 2013,
+			"fim": 2025,
+			"org": "UFC",
+			"titulos": [
+				"Campeão mundial meio-pesado do BAMMA",
+				"Campeão meio-pesado do FightStar (2015)"
+			],
+			"ano": 2025,
+			"mes": 9,
+			"definitiva": false,
+			"motivo": "Fez a última luta em set/2025 e se aposentou após o nocaute sofrido para Modestas Bukauskas em Paris.",
+			"bio": [
+				"Somou 21 lutas no UFC desde 2016 e oito bônus de luta.",
+				"Despediu-se em set/2025, em Paris, nocauteado por cotovelada de Modestas Bukauskas no primeiro round."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://www.yardbarker.com/mma/articles/10_ufc_legends_who_walked_away_in_2025/s1_17730_43249929",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Paul_Craig_(fighter)"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					9,
+					10
+				],
+				"kw": [
+					3,
+					6,
+					0
+				],
+				"kl": [
+					6,
+					2,
+					2
+				],
+				"primeira": "2016-12-17",
+				"ultima": "2025-09-06"
+			}
+		},
+		{
+			"n": "Antonina",
+			"s": "Shevchenko",
+			"a": "La Pantera",
+			"p": "KGZ",
+			"c": "Bishkek",
+			"nasc": [
+				1984,
+				11
+			],
+			"div": "F57",
+			"base": "muay_thai",
+			"base2": "kickboxing",
+			"alt": 173,
+			"env": 170,
+			"rec": [
+				10,
+				4,
+				0,
+				0
+			],
+			"kw": 3,
+			"kl": 1,
+			"estreia": 2002,
+			"fim": 2022,
+			"org": "UFC",
+			"titulos": [
+				"Campeã mundial de muay thai do WMC (2017)",
+				"Campeã mundial peso-leve de muay thai do Lion Fight",
+				"Campeã mundial de muay thai do WKC (2014)",
+				"Campeã mundial de K-1 do WKC (2013)"
+			],
+			"ano": 2025,
+			"mes": 3,
+			"definitiva": true,
+			"motivo": "Anunciou em mar/2025 a aposentadoria dos esportes de combate para seguir carreira de piloto.",
+			"bio": [
+				"Nascida em Frunze, atual Bishkek, foi campeã mundial de muay thai antes de chegar ao UFC em 2019.",
+				"Fez a última luta em jul/2022, vencendo Cortney Casey, e anunciou a aposentadoria em mar/2025 para seguir carreira de piloto, com 10-4."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Antonina_Shevchenko"
+			],
+			"sexo": "F",
+			"guarda": "Southpaw",
+			"ufc": {
+				"rec": [
+					3,
+					4
+				],
+				"kw": [
+					1,
+					1,
+					1
+				],
+				"kl": [
+					1,
+					1,
+					2
+				],
+				"primeira": "2019-04-20",
+				"ultima": "2022-07-09"
+			}
+		},
+		{
+			"n": "Molly",
+			"s": "McCann",
+			"a": "Meatball",
+			"p": "ENG",
+			"c": "Liverpool",
+			"nasc": [
+				1990,
+				5
+			],
+			"div": "F52",
+			"base": "boxe",
+			"base2": "kickboxing",
+			"alt": 163,
+			"env": 158,
+			"rec": [
+				14,
+				8,
+				0,
+				0
+			],
+			"kw": 6,
+			"kl": 0,
+			"estreia": 2015,
+			"fim": 2025,
+			"org": "UFC",
+			"titulos": [
+				"Campeã peso-mosca feminina do Cage Warriors (2018)",
+				"Campeã peso-mosca do Shock n' Awe (2016)"
+			],
+			"ano": 2025,
+			"mes": 3,
+			"definitiva": false,
+			"motivo": "Deixou o MMA para seguir no boxe, onde está invicta.",
+			"bio": [
+				"Ex-campeã peso-mosca do Cage Warriors, teve 14 lutas no UFC desde 2018.",
+				"Deixou o MMA em mar/2025, após ser finalizada por Alexia Thainara, e seguiu no boxe pelo Matchroom, onde chegou a 5-0 em set/2026."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Molly_McCann"
+			],
+			"sexo": "F",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					7,
+					7
+				],
+				"kw": [
+					2,
+					1,
+					4
+				],
+				"kl": [
+					0,
+					4,
+					3
+				],
+				"primeira": "2018-05-27",
+				"ultima": "2025-03-22"
+			}
+		},
+		{
+			"n": "Joe",
+			"s": "Solecki",
+			"a": null,
+			"p": "USA",
+			"c": "Wenonah",
+			"nasc": [
+				1993,
+				8
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 175,
+			"env": 178,
+			"rec": [
+				13,
+				6,
+				0,
+				0
+			],
+			"kw": 0,
+			"kl": 2,
+			"estreia": 2016,
+			"fim": 2025,
+			"org": "UFC",
+			"titulos": [],
+			"ano": 2025,
+			"mes": 2,
+			"definitiva": false,
+			"motivo": "Aposentou-se aos 31 anos após três derrotas seguidas.",
+			"bio": [
+				"Fez nove lutas no UFC a partir de 2019.",
+				"Aposentou-se em fev/2025, aos 31 anos, depois de três derrotas seguidas."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Joe_Solecki"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					5,
+					4
+				],
+				"kw": [
+					0,
+					2,
+					3
+				],
+				"kl": [
+					1,
+					0,
+					3
+				],
+				"primeira": "2019-12-07",
+				"ultima": "2025-01-11"
+			}
+		},
+		{
+			"n": "Julia",
+			"s": "Avila",
+			"a": "Raging Panda",
+			"p": "USA",
+			"c": "Los Angeles",
+			"nasc": [
+				1988,
+				5
+			],
+			"div": "F61",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				9,
+				4,
+				0,
+				0
+			],
+			"kw": 4,
+			"kl": 1,
+			"estreia": 2012,
+			"fim": 2025,
+			"org": "UFC",
+			"titulos": [
+				"Campeã peso-galo do HD MMA (2017)"
+			],
+			"ano": 2025,
+			"mes": 2,
+			"definitiva": false,
+			"motivo": "Aposentou-se aos 36 anos após perder para Jacqueline Cavalcanti.",
+			"bio": [
+				"Fez seis lutas no UFC a partir de 2019.",
+				"Aposentou-se em fev/2025, aos 36 anos, depois de perder por decisão para Jacqueline Cavalcanti, com 9-4."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Julia_Avila"
+			],
+			"sexo": "F",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					3,
+					3
+				],
+				"kw": [
+					1,
+					1,
+					1
+				],
+				"kl": [
+					0,
+					1,
+					2
+				],
+				"primeira": "2019-07-06",
+				"ultima": "2025-02-15"
+			}
+		},
+		{
+			"n": "Vinc",
+			"s": "Pichel",
+			"a": "From Hell",
+			"p": "USA",
+			"c": "Lancaster (Califórnia)",
+			"nasc": [
+				1982,
+				11
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 178,
+			"env": 183,
+			"rec": [
+				14,
+				5,
+				0,
+				0
+			],
+			"kw": 8,
+			"kl": 1,
+			"estreia": 2009,
+			"fim": 2025,
+			"org": "UFC",
+			"titulos": [],
+			"ano": 2025,
+			"mes": 4,
+			"definitiva": true,
+			"motivo": "Aposentou-se aos 43 anos após três derrotas seguidas.",
+			"bio": [
+				"Fez 11 lutas no UFC ao longo de 16 anos de carreira.",
+				"Aposentou-se em abr/2025, aos 43 anos, após perder para Rafa García no México."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://www.yardbarker.com/mma/articles/10_ufc_legends_who_walked_away_in_2025/s1_17730_43249929",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Vinc_Pichel"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					7,
+					4
+				],
+				"kw": [
+					1,
+					0,
+					6
+				],
+				"kl": [
+					0,
+					1,
+					3
+				],
+				"primeira": "2014-01-15",
+				"ultima": "2025-03-29"
+			}
+		},
+		{
+			"n": "Bill",
+			"s": "Algeo",
+			"a": "Senor Perfecto",
+			"p": "USA",
+			"c": "Boothwyn",
+			"nasc": [
+				1989,
+				6
+			],
+			"div": "M66",
+			"base": "kickboxing",
+			"base2": "bjj",
+			"alt": 183,
+			"env": 185,
+			"rec": [
+				18,
+				9,
+				0,
+				0
+			],
+			"kw": 4,
+			"kl": 2,
+			"estreia": 2012,
+			"fim": 2024,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-pena do Ring of Combat (2017, três defesas)"
+			],
+			"ano": 2025,
+			"mes": 2,
+			"definitiva": false,
+			"motivo": "Aposentou-se após 27 lutas profissionais.",
+			"bio": [
+				"Fez 10 lutas no UFC a partir de 2020, com campanha de 5-5 na organização.",
+				"Aposentou-se em fev/2025, depois de 27 lutas profissionais."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Bill_Algeo"
+			],
+			"sexo": "M",
+			"guarda": "Switch",
+			"ufc": {
+				"rec": [
+					5,
+					5
+				],
+				"kw": [
+					1,
+					1,
+					3
+				],
+				"kl": [
+					2,
+					0,
+					3
+				],
+				"primeira": "2020-08-29",
+				"ultima": "2024-07-20"
+			}
+		},
+		{
+			"n": "Diana",
+			"s": "Belbiță",
+			"a": "The Warrior Princess",
+			"p": "ROU",
+			"c": "Drobeta-Turnu Severin",
+			"nasc": [
+				1996,
+				6
+			],
+			"div": "F57",
+			"base": "kickboxing",
+			"base2": "karate",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				15,
+				10,
+				0,
+				0
+			],
+			"kw": 6,
+			"kl": 0,
+			"estreia": 2014,
+			"fim": 2025,
+			"org": "UFC",
+			"titulos": [
+				"Campeã mundial e europeia de kempo",
+				"Ouro na Copa do Mundo de kickboxing WAKO (2012)"
+			],
+			"ano": 2025,
+			"mes": 4,
+			"definitiva": true,
+			"motivo": "Anunciou a aposentadoria nas redes em 08/04/2025 e foi para a mídia.",
+			"bio": [
+				"Fez oito lutas no UFC a partir de 2019.",
+				"Anunciou a aposentadoria em abr/2025, depois de perder para Dione Barbosa, e passou a trabalhar na mídia."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Diana_Belbi%C8%9B%C4%83"
+			],
+			"sexo": "F",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					2,
+					6
+				],
+				"kw": [
+					0,
+					0,
+					2
+				],
+				"kl": [
+					0,
+					3,
+					3
+				],
+				"primeira": "2019-10-18",
+				"ultima": "2025-04-05"
+			}
+		},
+		{
+			"n": "Kyung-ho",
+			"s": "Kang",
+			"a": "Mr. Perfect",
+			"p": "KOR",
+			"c": "Busan",
+			"nasc": [
+				1987,
+				9
+			],
+			"div": "M61",
+			"base": "bjj",
+			"base2": "taekwondo",
+			"alt": 175,
+			"env": 185,
+			"rec": [
+				19,
+				11,
+				0,
+				1
+			],
+			"kw": 2,
+			"kl": 1,
+			"estreia": 2007,
+			"fim": 2024,
+			"org": "UFC",
+			"titulos": [
+				"Primeiro campeão peso-galo do ROAD FC (2012)"
+			],
+			"ano": 2025,
+			"mes": 1,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria pelo Instagram em jan/2025, quando deixou o UFC, dizendo que fez o melhor e não tinha arrependimentos.",
+			"bio": [
+				"Estreou no UFC em 2013 e fez 14 lutas na organização.",
+				"Aposentou-se em jan/2025, sete meses depois de perder para Muin Gafurov."
+			],
+			"fontes": [
+				"https://www.wikiwand.com/en/articles/2025_in_UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Kang_Kyung-ho",
+				"https://bloodyelbow.com/2025/01/07/goodbye-ufc-veteran-fighter-retires-after-over-a-decade-in-the-promotion"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					8,
+					5
+				],
+				"kw": [
+					0,
+					4,
+					4
+				],
+				"kl": [
+					0,
+					0,
+					5
+				],
+				"primeira": "2013-03-02",
+				"ultima": "2024-06-22"
+			}
+		},
+		{
+			"n": "Cynthia",
+			"s": "Calvillo",
+			"a": null,
+			"p": "USA",
+			"c": "San Jose",
+			"nasc": [
+				1987,
+				7
+			],
+			"div": "F52",
+			"base": "bjj",
+			"base2": "wrestling",
+			"alt": 163,
+			"env": 163,
+			"rec": [
+				10,
+				6,
+				1,
+				0
+			],
+			"kw": 2,
+			"kl": 2,
+			"estreia": 2016,
+			"fim": 2024,
+			"org": "UFC",
+			"titulos": [
+				"Campeã peso-mosca feminina do HEX Fight Series (2024)"
+			],
+			"ano": 2025,
+			"mes": 9,
+			"definitiva": false,
+			"motivo": "Anunciou a aposentadoria do MMA em set/2025, um ano depois da última luta.",
+			"bio": [
+				"Fez 13 lutas no UFC a partir de 2017 e saiu da organização depois de uma série de derrotas.",
+				"Ganhou o cinturão peso-mosca do HEX Fight Series em set/2024, na Austrália, e anunciou a aposentadoria em set/2025 com 10-6-1."
+			],
+			"fontes": [
+				"https://mmasucka.com/ufc-retirements-in-2025/",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Cynthia_Calvillo"
+			],
+			"sexo": "F",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					6,
+					6
+				],
+				"kw": [
+					0,
+					3,
+					3
+				],
+				"kl": [
+					2,
+					0,
+					4
+				],
+				"primeira": "2017-03-04",
+				"ultima": "2023-04-08"
+			}
+		},
+		{
+			"n": "Tecia",
+			"s": "Pennington",
+			"a": "Tiny Tornado",
+			"p": "USA",
+			"c": "Fall River",
+			"nasc": [
+				1989,
+				8
+			],
+			"div": "F52",
+			"base": "taekwondo",
+			"base2": "muay_thai",
+			"alt": 155,
+			"env": 152,
+			"rec": [
+				15,
+				8,
+				0,
+				0
+			],
+			"kw": 1,
+			"kl": 0,
+			"estreia": 2012,
+			"fim": 2025,
+			"org": "UFC",
+			"titulos": [],
+			"ano": 2026,
+			"mes": 1,
+			"definitiva": false,
+			"motivo": "Aposentadoria registrada em jan/2026, dois meses após perder para Denise Gomes.",
+			"bio": [
+				"Estreou no UFC em 2015 e fez 17 lutas na organização.",
+				"Venceu Carla Esparza na despedida dela em 2024 e se aposentou em jan/2026, após perder para Denise Gomes."
+			],
+			"fontes": [
+				"https://cavac.at/cavacopedia/2026%20in%20UFC",
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Tecia_Pennington",
+				"https://en.wikipedia.org/wiki/2026_in_UFC"
+			],
+			"sexo": "F",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					9,
+					8
+				],
+				"kw": [
+					1,
+					0,
+					8
+				],
+				"kl": [
+					0,
+					0,
+					8
+				],
+				"primeira": "2015-06-13",
+				"ultima": "2025-11-08"
+			}
+		},
+		{
+			"n": "Michael",
+			"s": "Chiesa",
+			"a": "Maverick",
+			"p": "USA",
+			"c": "Aurora (Colorado)",
+			"nasc": [
+				1987,
+				12
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 185,
+			"env": 190,
+			"rec": [
+				20,
+				7,
+				0,
+				0
+			],
+			"kw": 0,
+			"kl": 1,
+			"estreia": 2010,
+			"fim": 2026,
+			"org": "UFC",
+			"titulos": [
+				"Campeão do The Ultimate Fighter 15 (leves)",
+				"Campeão peso-leve do Lords of the Cage"
+			],
+			"ano": 2026,
+			"mes": 3,
+			"definitiva": false,
+			"motivo": "Aposentou-se em mar/2026 logo após vencer Niko Price.",
+			"bio": [
+				"Estreou no UFC em 2013 e fez 21 lutas na organização, oito vencidas por finalização.",
+				"Saiu em mar/2026 com vitória sobre Niko Price."
+			],
+			"fontes": [
+				"https://cavac.at/cavacopedia/2026%20in%20UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Michael_Chiesa",
+				"https://en.wikipedia.org/wiki/2026_in_UFC"
+			],
+			"sexo": "M",
+			"guarda": "Southpaw",
+			"ufc": {
+				"rec": [
+					14,
+					7
+				],
+				"kw": [
+					0,
+					8,
+					6
+				],
+				"kl": [
+					1,
+					5,
+					1
+				],
+				"primeira": "2013-02-23",
+				"ultima": "2026-03-28"
+			}
+		},
+		{
+			"n": "Cub",
+			"s": "Swanson",
+			"a": "Killer",
+			"p": "USA",
+			"c": "Palm Springs",
+			"nasc": [
+				1983,
+				11
+			],
+			"div": "M66",
+			"base": "boxe",
+			"base2": "bjj",
+			"alt": 173,
+			"env": 178,
+			"rec": [
+				31,
+				14,
+				0,
+				0
+			],
+			"kw": 15,
+			"kl": 3,
+			"estreia": 2004,
+			"fim": 2026,
+			"org": "UFC",
+			"titulos": [],
+			"ano": 2026,
+			"mes": 4,
+			"definitiva": true,
+			"motivo": "Aposentou-se em abr/2026 após vencer Nate Landwehr.",
+			"bio": [
+				"Veterano com 26 lutas no UFC a partir de 2011.",
+				"Despediu-se em abr/2026 vencendo Nate Landwehr."
+			],
+			"fontes": [
+				"https://cavac.at/cavacopedia/2026%20in%20UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Cub_Swanson",
+				"https://en.wikipedia.org/wiki/2026_in_UFC"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					16,
+					10
+				],
+				"kw": [
+					8,
+					0,
+					8
+				],
+				"kl": [
+					2,
+					5,
+					3
+				],
+				"primeira": "2011-11-12",
+				"ultima": "2026-04-11"
+			}
+		},
+		{
+			"n": "Edson",
+			"s": "Barboza",
+			"a": "Junior",
+			"p": "BRA",
+			"c": "Nova Friburgo",
+			"nasc": [
+				1986,
+				1
+			],
+			"div": "M70",
+			"base": "muay_thai",
+			"base2": "taekwondo",
+			"alt": 180,
+			"env": 190,
+			"rec": [
+				24,
+				15,
+				0,
+				0
+			],
+			"kw": 14,
+			"kl": 6,
+			"estreia": 2009,
+			"fim": 2026,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-leve do Ring of Combat (2010)",
+				"Campeão peso-leve do Renaissance MMA (2009)"
+			],
+			"ano": 2026,
+			"mes": 8,
+			"definitiva": false,
+			"motivo": "Aposentou-se em ago/2026 após perder para Esteban Ribovics.",
+			"bio": [
+				"Somou 33 lutas no UFC desde 2010, 18 delas vencidas, e ficou conhecido pelos chutes.",
+				"Aposentou-se em ago/2026, depois de ser nocauteado por Esteban Ribovics no segundo round do UFC 330, com 24-15."
+			],
+			"fontes": [
+				"https://cavac.at/cavacopedia/2026%20in%20UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Edson_Barboza",
+				"https://en.wikipedia.org/wiki/2026_in_UFC"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					18,
+					14
+				],
+				"kw": [
+					9,
+					0,
+					9
+				],
+				"kl": [
+					6,
+					1,
+					7
+				],
+				"primeira": "2010-11-20",
+				"ultima": "2026-08-15"
+			}
+		},
+		{
+			"n": "Darren",
+			"s": "Elkins",
+			"a": "The Damage",
+			"p": "USA",
+			"c": "Portage",
+			"nasc": [
+				1984,
+				5
+			],
+			"div": "M66",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 178,
+			"env": 180,
+			"rec": [
+				29,
+				13,
+				0,
+				0
+			],
+			"kw": 9,
+			"kl": 6,
+			"estreia": 2007,
+			"fim": 2026,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-leve do C3 (2008)"
+			],
+			"ano": 2026,
+			"mes": 8,
+			"definitiva": false,
+			"motivo": "Aposentou-se em ago/2026 após nocaute sofrido para Yadier del Valle.",
+			"bio": [
+				"Fez 31 lutas no UFC a partir de 2010 e venceu Daniel Pineda na despedida dele.",
+				"Aposentou-se em ago/2026, depois de ser nocauteado por Yadier del Valle."
+			],
+			"fontes": [
+				"https://cavac.at/cavacopedia/2026%20in%20UFC",
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Darren_Elkins",
+				"https://en.wikipedia.org/wiki/2026_in_UFC"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					19,
+					12
+				],
+				"kw": [
+					4,
+					3,
+					12
+				],
+				"kl": [
+					5,
+					1,
+					6
+				],
+				"primeira": "2010-03-21",
+				"ultima": "2026-08-08"
+			}
+		},
+		{
+			"n": "Eryk",
+			"s": "Anders",
+			"a": "Ya Boi",
+			"p": "USA",
+			"c": "Clark Air Base (Pampanga)",
+			"nasc": [
+				1987,
+				4
+			],
+			"div": "M84",
+			"base": "kickboxing",
+			"base2": "bjj",
+			"alt": 185,
+			"env": 190,
+			"rec": [
+				18,
+				9,
+				0,
+				1
+			],
+			"kw": 10,
+			"kl": 2,
+			"estreia": 2015,
+			"fim": 2026,
+			"org": "UFC",
+			"titulos": [
+				"Primeiro campeão peso-médio do LFA (2017)"
+			],
+			"ano": 2026,
+			"mes": 3,
+			"definitiva": false,
+			"motivo": "Aposentou-se em mar/2026 após vencer Brad Tavares.",
+			"bio": [
+				"Fez 20 lutas no UFC desde 2017 e venceu Chris Weidman na última luta dele.",
+				"Encerrou a carreira em mar/2026 com vitória sobre Brad Tavares."
+			],
+			"fontes": [
+				"https://cavac.at/cavacopedia/2026%20in%20UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Chris_Weidman",
+				"https://en.wikipedia.org/wiki/Eryk_Anders",
+				"https://en.wikipedia.org/wiki/2026_in_UFC"
+			],
+			"sexo": "M",
+			"guarda": "Southpaw",
+			"ufc": {
+				"rec": [
+					10,
+					9
+				],
+				"kw": [
+					5,
+					0,
+					5
+				],
+				"kl": [
+					2,
+					1,
+					6
+				],
+				"primeira": "2017-07-22",
+				"ultima": "2026-03-14"
+			}
+		},
+		{
+			"n": "Matt",
+			"s": "Schnell",
+			"a": "Danger",
+			"p": "USA",
+			"c": "Amory",
+			"nasc": [
+				1990,
+				1
+			],
+			"div": "M57",
+			"base": "karate",
+			"base2": "bjj",
+			"alt": 173,
+			"env": 178,
+			"rec": [
+				17,
+				11,
+				0,
+				1
+			],
+			"kw": 2,
+			"kl": 6,
+			"estreia": 2012,
+			"fim": 2026,
+			"org": "UFC",
+			"titulos": [
+				"Campeão interino peso-mosca do Legacy FC (2016)"
+			],
+			"ano": 2026,
+			"mes": 6,
+			"definitiva": false,
+			"motivo": "Já tinha se aposentado em set/2024 e voltado; saiu de novo em jun/2026 após perder para Alessandro Costa.",
+			"bio": [
+				"Deixou as luvas no octógono em set/2024 com 16-9, mas voltou ao UFC.",
+				"Aposentou-se de novo em jun/2026, depois de perder para Alessandro Costa."
+			],
+			"fontes": [
+				"https://ca.sports.yahoo.com/news/2024-mma-retirement-tracker-list-204531341.html",
+				"https://www.wikiwand.com/en/articles/2024_in_UFC",
+				"https://cavac.at/cavacopedia/2026%20in%20UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Matt_Schnell",
+				"https://en.wikipedia.org/wiki/2026_in_UFC"
+			],
+			"sexo": "M",
+			"guarda": "Orthodox",
+			"ufc": {
+				"rec": [
+					7,
+					8
+				],
+				"kw": [
+					0,
+					3,
+					4
+				],
+				"kl": [
+					5,
+					3,
+					0
+				],
+				"primeira": "2017-04-22",
+				"ultima": "2026-06-06"
+			}
+		},
+		{
+			"n": "Gerald",
+			"s": "Meerschaert",
+			"a": "GM3",
+			"p": "USA",
+			"c": "Racine",
+			"nasc": [
+				1987,
+				12
+			],
+			"div": "M84",
+			"base": "bjj",
+			"base2": "kickboxing",
+			"alt": 185,
+			"env": 196,
+			"rec": [
+				37,
+				23,
+				0,
+				0
+			],
+			"kw": 6,
+			"kl": 6,
+			"estreia": 2007,
+			"fim": 2026,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-médio do RFA (2016)"
+			],
+			"ano": 2026,
+			"mes": 10,
+			"definitiva": false,
+			"motivo": "Aposentou-se em out/2026 após nocaute sofrido para Julius Walker.",
+			"bio": [
+				"Fez 25 lutas no UFC desde 2016, com 29 vitórias por finalização na carreira.",
+				"Aposentou-se em out/2026, depois de ser nocauteado por Julius Walker no segundo round, com 37-23."
+			],
+			"fontes": [
+				"https://cavac.at/cavacopedia/2026%20in%20UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Gerald_Meerschaert",
+				"https://en.wikipedia.org/wiki/2026_in_UFC"
+			],
+			"sexo": "M",
+			"guarda": "Southpaw",
+			"ufc": {
+				"rec": [
+					10,
+					15
+				],
+				"kw": [
+					0,
+					10,
+					0
+				],
+				"kl": [
+					6,
+					3,
+					6
+				],
+				"primeira": "2016-12-09",
+				"ultima": "2026-10-10"
+			}
+		},
+		{
+			"n": "Julian",
+			"s": "Erosa",
+			"a": "Juicy J",
+			"p": "USA",
+			"c": "Seattle",
+			"nasc": [
+				1989,
+				7
+			],
+			"div": "M66",
+			"base": "mma",
+			"base2": null,
+			"alt": 185,
+			"env": 188,
+			"rec": [
+				32,
+				13,
+				0,
+				0
+			],
+			"kw": 13,
+			"kl": 8,
+			"estreia": 2010,
+			"fim": 2026,
+			"org": "UFC",
+			"titulos": [
+				"Campeão peso-pena do CageSport (2012 e 2015)",
+				"Campeão peso-leve do CageSport (2014 e 2017)",
+				"Campeão peso-pena do Prime Fighting (2016)"
+			],
+			"ano": 2026,
+			"mes": 10,
+			"definitiva": false,
+			"motivo": "Aposentou-se em out/2026 após nocautear JeongYeong Lee.",
+			"bio": [
+				"Fez 18 lutas no UFC a partir de 2016.",
+				"Saiu em out/2026 com vitória por nocaute sobre JeongYeong Lee."
+			],
+			"fontes": [
+				"https://cavac.at/cavacopedia/2026%20in%20UFC",
+				"https://github.com/Greco1899/scrape_ufc_stats (UFCStats; scout.json do projeto, até 12/12/2026)",
+				"https://en.wikipedia.org/wiki/Julian_Erosa",
+				"https://en.wikipedia.org/wiki/2026_in_UFC"
+			],
+			"sexo": "M",
+			"guarda": "Southpaw",
+			"ufc": {
+				"rec": [
+					9,
+					9
+				],
+				"kw": [
+					3,
+					4,
+					2
+				],
+				"kl": [
+					7,
+					0,
+					2
+				],
+				"primeira": "2016-03-05",
+				"ultima": "2026-10-31"
+			}
+		}
+	]
+}

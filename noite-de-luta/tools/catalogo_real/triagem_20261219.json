@@ -1,0 +1,85 @@
+{
+  "checked_at": "2026-12-19",
+  "scope": "Triagem de 7 conflitos do auditor e interseção de nomes com fontes primárias de despedida selecionadas. Não é censo e não altera Fighter, Team, roster ou save.",
+  "conflicts": {
+    "diego ferreira": {
+      "finding": "Mesmo UFCStats nos dois insumos; uma referência local, não dois atletas. Perfil UFC informa 41 anos, compatível com 1985, mas não declara data de nascimento. Manter ano pendente sem substituir insumos.",
+      "primary": ["https://www.ufc.com/athlete/diego-ferreira"]
+    },
+    "felipe franco": {
+      "finding": "Mesmo UFCStats nos dois insumos. UFC documenta 24 anos em 2025 e ficha com 25 anos em 2026; compatível com 2001 e conflitante com o 2002 legado. Data de nascimento completa não confirmada em registro primário independente.",
+      "primary": ["https://www.ufc.com/node/150106", "https://www.ufc.com/athlete/felipe-franco"]
+    },
+    "javad mahjoub": {
+      "finding": "Mesmo UFCStats nos dois insumos. O livro oficial do judô dos Jogos Asiáticos registra 26/05/1991; o UFC liga o peso-pesado ao judoca olímpico. Ano de 1991 confirmado para revisão futura. Sem regravar o perfil de 1992 neste lote.",
+      "primary": ["https://www.ocagames.com/orb/books/Jakarta_2018/AG2018_OfficialResultBook_Judo_v1.0.pdf#page=5", "https://www.ufc.com/news/javad-majhoub-chasing-excellence-enjoying-moments-ufc-edmonton", "https://www.ijf.org/athlete/2684/overview"]
+    },
+    "ketlen souza": {
+      "finding": "Mesmo UFCStats nos dois insumos. O UFC reportou 30 anos em junho de 2026, mas o perfil consultado exibe 32; idade de perfil variável não resolve 1994/1995. Nevada confirma competidora e luta, não a data de nascimento. Nenhuma nova pessoa.",
+      "primary": ["https://www.ufc.com/athlete/ketlen-souza", "https://www.ufc.com/news/ufc-fight-night-muhammad-vs-bonfim-prelim-results-highlights-interviews", "https://www.boxing.nv.gov/siteassets/results2/2026-results/06-06-26_MMA_REDACTED.pdf#page=2"]
+    },
+    "nina milosevic": {
+      "finding": "Mesmo UFCStats nos dois insumos. IMMAF e UFC ligam Nina Nikolija Milošević à mesma estreia contra Hailey Cowan em agosto de 2026. O UFC registra 29 anos em 31/07/2026, compatível com agosto de 1996 do perfil legado. Ano é indicação, não data primária confirmada.",
+      "primary": ["https://www.ufc.com/news/nina-milosevic-back-home-big-stage-ufc-belgrade", "https://immaf.org/2026/08/01/nina-nikolija-milosevic-from-immaf-gold-to-the-ufc/"]
+    },
+    "regina tarin": {
+      "finding": "Apenas o perfil tem UFCStats. O UFC liga Regina Tarin a Regina Malpica Rivera e registra 21 anos em 28/02/2026 e aniversário de 22 em outubro; 1996 não corresponde à atleta e 2004 é compatível. Provável duplicação informacional, sem prova de que a outra linha sem ID é a mesma entidade. Não fundir.",
+      "primary": ["https://www.ufc.com/athlete/regina-malpica-rivera", "https://www.ufc.com/news/bonus-coverage-performance-fight-of-night-ufc-mexico-2026", "https://www.ufc.com/news/fighters-on-the-rise-noche-ufc-mcmillen-rongzhu-tarin"]
+    },
+    "weili zhang": {
+      "finding": "Elenco e perfil têm o mesmo UFCStats; a linha história zhang não tem referência externa compartilhada. UFC documenta a ordem Zhang Weili, apelido Magnum e título dos palhas. É provável a mesma campeã na história, mas a divergência 1989/1990 do legado não foi resolvida por registro primário e anos não foram alterados.",
+      "primary": ["https://www.ufc.com/athlete/zhang-weili"]
+    }
+  },
+  "shared_local_reference_count": 5,
+  "additional_partial_shared_reference_count": 1,
+  "whole_group_without_shared_reference_count": 1,
+  "no_merge_name_intersection": {
+    "amanda nunes": {
+      "status": "retorno_efetivo",
+      "detail": "Retirada em 2023; o UFC registra luta efetivamente realizada em 14/11/2026 contra Kayla Harrison.",
+      "primary": ["https://www.ufc.com/news/ufc-289-nunes-vs-aldana-results-highlights-winner-interviews-vancouver", "https://www.ufc.com/athlete/amanda-nunes"]
+    },
+    "miesha tate": {
+      "status": "retorno_efetivo",
+      "detail": "Aposentadoria em 2016, voltou em 2021 e o perfil registra luta em 03/05/2025. Nenhuma nova aposentadoria confirmada no recorte.",
+      "primary": ["https://www.ufc.com/news/former-champ-tate-ends-career-ufc-205", "https://www.ufc.com/news/miesha-tate-recreated-herself-ufc-vegas-43", "https://www.ufc.com/athlete/miesha-tate"]
+    },
+    "jorge masvidal": {
+      "status": "retorno_anunciado",
+      "detail": "Despedida em 2023, perfil atual Active e retorno oficialmente anunciado. Não tratar luta futura como realizada nem reclassificar o roster aqui.",
+      "primary": ["https://www.ufc.com/news/ufc-287-pereira-vs-adesanya-2-results-highlights-winner-interviews-miami", "https://www.ufc.com/index.php/news/sean-strickland-defends-middleweight-title-against-nassourdine-imavov-orlando-jorge-masvidal-mike-perry"]
+    },
+    "cody garbrandt": {
+      "status": "despedida_futura",
+      "detail": "O card oficial agendou luta de despedida para 13/02/2027. Data futura ao recorte, não aposentadoria concluída.",
+      "primary": ["https://www.ufc.com/news/rising-middleweight-clash-between-6-joe-pyfer-and-13-bo-nickal-headlines-ufc-return-cleveland"]
+    },
+    "holly holm": {
+      "status": "sem_prova_retirada_mma",
+      "detail": "Marcada Not Fighting no UFC. A etiqueta da promoção não comprova retirada do MMA; atuação no boxe também não responde à pergunta.",
+      "primary": ["https://www.ufc.com/athlete/holly-holm"]
+    }
+  },
+  "non_exhaustive_primary_list": {
+    "url": "https://www.onefc.com/features/5-one-championship-stars-who-retired-in-2022/",
+    "checked_entries": 5,
+    "mma_confirmed_gaps": ["brandon-vera", "cosmo-alexandre", "dejdamrong-sor-amnuaysirichoke"],
+    "name_only_group_intersection": [],
+    "excluded": {
+      "john wayne parr": "A lista documenta despedida nos esportes de trocação; não a usar como aposentadoria de carreira de MMA.",
+      "mehdi zatout": "A despedida foi na trocação; não a usar como aposentadoria de MMA. Voltou para boxear em 2024."
+    },
+    "additional_primary": ["https://www.onefc.com/news/mehdi-zatout-vs-zuhayr-al-qahtani-boxing-match-added-to-one-166-qatar/"]
+  },
+  "confirmed_catalog_gap_counts": {
+    "new_factual_cards": 23,
+    "historical_fighter_reused": 15,
+    "existing_scout_or_league_profile_covered_as_lookup": 6,
+    "previously_no_entity_in_inputs_covered_as_lookup": 2,
+    "no_prior_entity_names": ["cosmo-alexandre", "dejdamrong-sor-amnuaysirichoke"],
+    "created_fighters": 0,
+    "confirmed_current_mma_retirements_in_name_only_intersection": 0,
+    "remaining_name_only_candidates_not_reviewed_in_this_pass": 140
+  }
+}

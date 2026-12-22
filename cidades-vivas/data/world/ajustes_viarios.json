@@ -1,0 +1,16 @@
+{
+  "_nota": "Na Orla da Aurora, duas torres agora têm frente para a Av. Kamilly Araújo. Os lotes de destino ficam no mesmo bairro e célula. A posição de origem impede mover outro prédio se o traçado for refeito.",
+  "lotes": [
+    {"origem": [50.54, -385.37], "destino": [126.0, -276.4], "frente_graus": 181.9},
+    {"origem": [57.79, -295.21], "destino": [155.5, -277.4], "frente_graus": 182.1}
+  ],
+  "curvas": [
+    {"via": 21106, "ponta": 0, "origem": [5991.164, -14532.503],
+     "controle": [[5981.665, -14541.379], [5968.097, -14533.800]],
+     "continua": 14083, "lado": 0, "destino": [5960.0, -14520.0]}
+  ],
+  "corredores": [
+    {"via": 5911, "ponta": 0, "origem": [28.03, -384.63], "continua": 4968, "lado": 0, "destino": [74.64, -388.94], "cruza": 5908},
+    {"via": 5910, "ponta": 0, "origem": [29.08, -293.50], "continua": 4368, "lado": 0, "destino": [100.0, -300.0], "cruza": 5909}
+  ]
+}

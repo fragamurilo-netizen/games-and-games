@@ -1,0 +1,3555 @@
+{
+  "schema": 1,
+  "checked_at": "2026-12-19",
+  "scope": "Catálogo interno do Cage Pulse, não censo mundial. Revisão factual incremental. Dados esportivos e vida pública profissional apenas.",
+  "sources": {
+    "nerds24": {
+      "url": "https://www.ufc.com/news/caio-borralho-first-main-event-puts-spotlight-fighting-nerds",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Equipe de São Paulo; Borralho, Prates, Silva, Ruffy e Bruna no recorte de agosto de 2024."
+    },
+    "nerds26": {
+      "url": "https://www.ufc.com/news/caio-borralho-reconnected-and-ready-for-msg-polymarket-ufc-334",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Publicado em 13/11/2026; núcleo da equipe e trajetória de Borralho."
+    },
+    "prates26": {
+      "url": "https://www.ufc.com/news/carlos-prates-right-where-he-expected-to-be-ufc-336",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Borralho, Silva e Prates seguem no núcleo; Ruffy passou a trabalhar com Freestyle MMA."
+    },
+    "vtt": {
+      "url": "https://www.ufc.com/news/carlos-prates-feet-on-the-ground-ufc-vegas-100",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Prates descreve sua base Vale Top Team em Taubaté e treinos regulares na Fighting Nerds em São Paulo."
+    },
+    "bruna": {
+      "url": "https://www.ufc.com/athlete/bruna-brasil",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil consultado lista The Fighting Nerds e Not Fighting; esse rótulo não comprova aposentadoria."
+    },
+    "ruffy": {
+      "url": "https://www.ufc.com/news/mauricio-ruffy-is-prepared-for-his-breakout-moment-cryptocom-ufc-331",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Em setembro de 2026 informa saída dos Nerds e trabalho na Freestyle MMA, Austrália."
+    },
+    "ruffycamp": {
+      "url": "https://www.ufc.com/news/ufc-325-results-volkanovski-vs-lopes-2-main-card-highlights-winners-interviews",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Relata meses de preparação de Ruffy com Volkanovski e City Kickboxing; camp não prova filiação permanente."
+    },
+    "gsp": {
+      "url": "https://www.ufc.com/news/ufc-and-canadian-icon-georges-st-pierre-retires",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Aposentadoria do MMA anunciada em Montreal em 21/02/2019; campeão de duas divisões."
+    },
+    "khabib": {
+      "url": "https://www.ufc.com/news/khabib-nurmagomedov-unparalleled-unmatched-and-undisputed",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "UFC confirmou aposentadoria em março de 2021, após anúncio em outubro de 2020."
+    },
+    "khabibcoach": {
+      "url": "https://www.ufc.com/news/khabib-nurmagomedov-surprises-daniel-cormier-talks-retirement-live-weigh-in-show",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Em março de 2021 atuava no apoio técnico de Umar, Abubakar e Islam."
+    },
+    "miocic": {
+      "url": "https://www.ufc.com/news/main-card-results-highlights-winner-interviews-ufc-309-jones-vs-miocic",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Miocic anunciou aposentadoria ao fim do UFC 309, em16/11/2024."
+    },
+    "dc": {
+      "url": "https://www.paramountpressexpress.com/paramount-plus/releases/?view=112296-cbs-sports-kate-scott-joins-jon-anik-joe-rogan-daniel-cormier-and-ufcs-broadcast-team-for-ufc-on-paramount-debut-event",
+      "publisher": "Paramount",
+      "checked_at": "2026-12-19",
+      "evidence": "Comunicado de 2026: Cormier aposentou-se em 2020 e integra regularmente a transmissão desde então."
+    },
+    "dccoach": {
+      "url": "https://www.ufc.com/news/daniel-cormier-named-to-the-ufc-hall-of-fame-modern-wing-class-of-2022",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Registro de 2022: campeão em duas divisões, comentarista, técnico de wrestling em Gilroy e em sua academia."
+    },
+    "aldo": {
+      "url": "https://www.ufc.com/news/jose-aldo-retirement-long-live-king-rio",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Publicado em19/05/2025: aposentadoria após UFC 315; carreira como campeão do WEC e UFC."
+    },
+    "aldoreturn": {
+      "url": "https://www.ufc.com/news/main-card-results-highlights-winner-interviews-ufc-301-pantoja-vs-erceg",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Aldo voltou ao MMA e venceu Jonathan Martinez por decisão no UFC 301 em04/05/2024."
+    },
+    "aldofirst": {
+      "url": "https://www.ufc.com.br/news/personalidades-mma-reagem-aposentadoria-jose-aldo",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Registro da primeira aposentadoria em 2022; não deve sobrescrever o retorno de 2024."
+    },
+    "joanna": {
+      "url": "https://www.ufc.com/news/former-champion-joanna-jedrzejczyk-announces-her-retirement",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Aposentadoria anunciada após UFC 275, junho de 2022."
+    },
+    "joannap": {
+      "url": "https://www.ufc.com/athlete/joanna-jedrzejczyk",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil segue com Retired; cinco defesas do cinturão peso-palha. Academia listada não usada como atual após aposentadoria."
+    },
+    "lawler": {
+      "url": "https://www.ufc.com/news/robbie-lawler-named-ufc-hall-fame-class-2025",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Comunicado do Hall de 2025 documenta aposentadoria após UFC 290 em08/07/2023."
+    },
+    "dj": {
+      "url": "https://www.onefc.com/news/enjoy-what-ive-done-and-walk-away-demetrious-johnson-reflects-on-emotional-retirement-at-one-168-denver/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Em11/09/2024 a ONE documentou aposentadoria no evento de06/09/2024 e saída como campeão."
+    },
+    "djprofile": {
+      "url": "https://www.onefc.com/athletes/demetrious-johnson/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Trajetória:11 defesas UFC, campeão ONE e Grand Prix; aposentadoria MMA não é aposentadoria de toda modalidade."
+    },
+    "randleman": {
+      "url": "https://www.ufc.com/news/kevin-randleman-1970-2016",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "UFC confirmou falecimento em11/02/2016. Sem causa médica ou familiares no catálogo."
+    },
+    "arlovski": {
+      "url": "https://www.ufc.com/athlete/andrei-arlovski",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil classifica Not Fighting, não Retired. Não é confirmação de aposentadoria nem de atividade atual no MMA."
+    },
+    "arlovski303": {
+      "url": "https://www.ufc.com/news/official-judges-scorecards-ufc-303-pereira-vs-prochazka-2",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Registro oficial da derrota para Martin Buday no UFC 303. Não é anúncio de aposentadoria."
+    },
+    "freestyle_alias": {
+      "url": "https://www.ticketebo.com.au/freestyle-fighting-gym",
+      "publisher": "Freestyle MMA — perfil do organizador no Ticketebo",
+      "checked_at": "2026-12-19",
+      "evidence": "Página do organizador Freestyle Fighting Gym identifica o organizador como Freestyle MMA; alias apenas da entidade factual, não união de Team IDs de saves."
+    },
+    "couture2011": {
+      "url": "https://www.ufc.com/news/ufc-129-main-card-results-return-dragon-machida-halts-retiring-couture",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado oficial de 30/04/2011 registra a despedida de Couture após a luta com Lyoto Machida."
+    },
+    "couturebio": {
+      "url": "https://www.randycouture.com/",
+      "publisher": "Randy Couture",
+      "checked_at": "2026-12-19",
+      "evidence": "Site oficial o apresenta como ex-lutador de MMA, campeão do UFC e ator."
+    },
+    "liddellbio": {
+      "url": "https://www.zinkinmma.com/ridiculus-lorem-1",
+      "publisher": "Zinkin Entertainment and Sports Management",
+      "checked_at": "2026-12-19",
+      "evidence": "Agência de representação documenta aposentadoria de 2010, luta contra Ortiz em 24/11/2018 e segunda aposentadoria anunciada em 03/03/2020."
+    },
+    "hughes2013": {
+      "url": "https://www.ufc.com/news/matt-hughes-joins-ufc-front-office",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Comunicado de 24/01/2013 anuncia aposentadoria e cargo executivo então assumido; não prova que o cargo continua em 2026."
+    },
+    "franklin2015": {
+      "url": "https://www.ufc.com/news/franklin-champion-and-ambassador-retires",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo de 28/09/2015 registra aposentadoria e trajetória de ex-campeão dos médios; não usar última luta em 2012 como data de aposentadoria."
+    },
+    "bisping2018": {
+      "url": "https://www.ufc.com/news/few-have-done-it-better-bisping",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo de 2018 registra anúncio no podcast na segunda-feira 28/05/2018 e a conquista contra Rockhold; também cita trabalho de analista e ator."
+    },
+    "griffin2013": {
+      "url": "https://www.ufc.com/news/forrest-griffin-he-did-it-his-way",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo oficial publicado em 26/05/2013 registra o anúncio na coletiva do UFC 160 na noite de sábado. status_at é a data de observação da publicação, não uma nova aposentadoria em dia diferente."
+    },
+    "griffinimmaf": {
+      "url": "https://immaf.org/2021/03/19/ufc-hall-of-famer-forrest-griffin-joins-immaf-athletes-commission/",
+      "publisher": "IMMAF",
+      "checked_at": "2026-12-19",
+      "evidence": "Comunicado de 19/03/2021 confirma aposentadoria em 2013, vitória no TUF 1 e cargo no desenvolvimento de atletas do UFC PI naquele recorte."
+    },
+    "shogun2023": {
+      "url": "https://www.ufc.com.br/video/mauricio-shogun-rua-anuncia-aposentadoria-mma-ufc-283",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Entrevista de octógono registra aposentadoria do MMA após UFC 283, realizado 21/01/2023."
+    },
+    "shogunhof": {
+      "url": "https://www.ufc.com/news/mauricio-shogun-rua-named-ufc-hall-fame-class-2024",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Anúncio do Hall da Fama 2024 identifica Shogun como ex-campeão UFC e vencedor do GP PRIDE 2005."
+    },
+    "glover2023": {
+      "url": "https://www.ufc.com/video/126278",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Entrevista oficial: Glover anuncia aposentadoria após UFC 283 em 21/01/2023."
+    },
+    "glovergym": {
+      "url": "https://teixeirammaandfitness.com/glover-teixeira",
+      "publisher": "Teixeira MMA & Fitness",
+      "checked_at": "2026-12-19",
+      "evidence": "Biografia oficial registra ensino e treinamento em Bethel, título UFC 2021 e trabalho de técnico de Alex Pereira. Não transportar vida familiar ao jogo."
+    },
+    "teixeiragym": {
+      "url": "https://teixeirammaandfitness.com/about-us",
+      "publisher": "Teixeira MMA & Fitness",
+      "checked_at": "2026-12-19",
+      "evidence": "Academia abriu em Danbury em 2014, mudou para Bethel em dezembro 2018; nome anterior Glover Teixeira MMA Training Center. Sede atual diferente da cidade legada, sem migrar saves."
+    },
+    "edgarhof": {
+      "url": "https://www.ufc.com/news/frankie-answer-edgar-named-ufc-hall-fame-class-2024",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Anúncio 21/01/2024 registra título dos leves, base no wrestling e aposentadoria após UFC 281 em novembro 2022."
+    },
+    "edgarprofile": {
+      "url": "https://www.ufc.com/athlete/frankie-edgar",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Ficha consultada mantém Retired e situa última luta de MMA em 12/11/2022. Participação em outra modalidade não muda este estado."
+    },
+    "condit2021": {
+      "url": "https://www.ufc.com/news/carlos-condit-announces-his-retirement-mma",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo 17/09/2021 registra anúncio na quinta-feira 16/09, título WEC e título interino dos meio-médios UFC."
+    },
+    "conditprofile": {
+      "url": "https://www.ufc.com/athlete/carlos-condit",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil consultado mantém Retired. Não inferir academia atual do aposentado a partir do campo Trains at antigo."
+    },
+    "zombie2023": {
+      "url": "https://www.ufc.com/news/thank-you-korean-zombie-retirement-chan-sung-jung",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Retrospectiva 30/08/2023 confirma aposentadoria após duelo com Max Holloway em 26/08/2023; mesma pessoa Chan Sung Jung/The Korean Zombie."
+    },
+    "xcmma": {
+      "url": "https://www.xcmma.com/",
+      "publisher": "Xtreme Couture MMA",
+      "checked_at": "2026-12-19",
+      "evidence": "Site oficial: Las Vegas desde 2007, fundação por Randy Couture e Ryan Couture à frente no recorte atual. Não presumir toda lista de ex-atletas como atual."
+    },
+    "att": {
+      "url": "https://americantopteam.com/",
+      "publisher": "American Top Team",
+      "checked_at": "2026-12-19",
+      "evidence": "Sede profissional em Coconut Creek, fundada 2001; filiais são de proprietários independentes e não se confundem com HQ."
+    },
+    "aka": {
+      "url": "https://www.americankickboxingacademy.com/",
+      "publisher": "American Kickboxing Academy",
+      "checked_at": "2026-12-19",
+      "evidence": "Site oficial identifica AKA e sede de MMA em San Jose, Califórnia. Não confundir com outra filial ou um camp visitante."
+    },
+    "tristar": {
+      "url": "https://tristargym.com/",
+      "publisher": "Tristar Gym",
+      "checked_at": "2026-12-19",
+      "evidence": "Site oficial situa academia em Montréal e identifica Firas Zahabi como treinador. Não implica contratação de atleta visitando."
+    },
+    "jacksonwink": {
+      "url": "https://jacksonwink.com/",
+      "publisher": "Jackson Wink MMA",
+      "checked_at": "2026-12-19",
+      "evidence": "Site oficial identifica academia em Albuquerque e liderança de Greg Jackson e Mike Winkeljohn; lista de pessoas treinadas é histórica, não elenco atual."
+    },
+    "cruz25": {
+      "url": "https://www.ufc.com/news/bantamweight-legend-dominick-cruz-announces-retirement",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo de 07/02/2025 incorpora anúncio direto de 06/02."
+    },
+    "cruz26": {
+      "url": "https://www.ufc.com/news/dominick-cruz-named-ufc-hall-fame-class-2026",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Classe 2026 do Hall da Fama e atuação como analista."
+    },
+    "cerrone22": {
+      "url": "https://www.ufc.com/news/donald-cowboy-cerrone-announces-his-retirement-ufc-276",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Despedida após Jim Miller em 02/07/2022; o perfil consultado ainda marca Retired."
+    },
+    "cerronehof": {
+      "url": "https://www.ufc.com/hof/donald-cowboy-cerrone-hall-of-fame",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Classe 2023 e trajetória no WEC e UFC."
+    },
+    "poirier25": {
+      "url": "https://www.ufc.com/news/main-card-results-highlights-winner-interviews-ufc-318-holloway-vs-poirier-3-new-orleans",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado em 19/07/2025 confirma a despedida de Poirier contra Holloway."
+    },
+    "poirierdia": {
+      "url": "https://www.ufc.com/news/dustin-poirier-diamond-last-dance-bmf-ufc-318",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Trajetória de campeão interino dos leves e prévia de despedida."
+    },
+    "smith25": {
+      "url": "https://www.ufc.com/news/main-card-results-highlights-winner-interviews-ufc-fight-night-machado-garry-vs-prates-t-mobile-center-kansas-city",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Aposentadoria após Zhang Mingyang em 26/04/2025, data do evento."
+    },
+    "smithanalyst": {
+      "url": "https://www.ufc.com/news/bigger-picture-ufc-310-pantoja-vs-asakura",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo de 2024 documenta atuação como analista, não aposentadoria naquele ano."
+    },
+    "swanson26": {
+      "url": "https://www.ufc.com/news/ufc-327-results-prochazka-vs-ulberg-main-card-highlights-winners-interviews",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Fim da carreira no MMA em 11/04/2026, após enfrentar Nate Landwehr."
+    },
+    "swansonw": {
+      "url": "https://www.ufc.com/news/wec-forever-legacy-little-blue-cage-ufc",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Trajetória no WEC e destaque no Hall da Fama pelo duelo contra Doo Ho Choi."
+    },
+    "chiesa26": {
+      "url": "https://www.ufc.com/news/ufc-seattle-results-adesanya-vs-pyfer-main-card-highlights-winners-interviews",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Fim da carreira em 28/03/2026, após enfrentar Niko Price."
+    },
+    "chiesatv": {
+      "url": "https://www.ufc.com/news/michael-chiesa-next-chapter-begins",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "O UFC descreve a transição às transmissões e vitória no TUF Live."
+    },
+    "wood24": {
+      "url": "https://www.ufc.com/news/bigger-picture-ufc-299-omalley-vs-vera-2",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Aposentadoria após vitória na revanche com Maryna Moroz no UFC 299."
+    },
+    "woodpre": {
+      "url": "https://www.ufc.com/news/joanne-wood-wants-go-out-her-style-ufc-299",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Entrevista de 08/03/2024 confirma despedida na noite seguinte."
+    },
+    "waterson24": {
+      "url": "https://www.ufc.com/video/140369",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Descrição da entrevista oficial registra aposentadoria no UFC 303."
+    },
+    "watersonbio": {
+      "url": "https://jp.ufc.com/news/michelle-waterson-gomez-karate-hottie-calls-it-career",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Retrospectiva documenta despedida em 29/06/2024 e trajetória anterior no Invicta FC."
+    },
+    "herrig22": {
+      "url": "https://www.ufc.com/news/ufc-fight-night-volkov-vs-rozenstruik-fight-results-highlights-winner-interviews-ufc-vegas-56",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado de 04/06/2022 registra anúncio após Karolina Kowalkiewicz."
+    },
+    "eye22": {
+      "url": "https://www.ufc.com/athlete/jessica-eye",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil Retired, com entrevista de aposentadoria no UFC 276 e luta final de 02/07/2022."
+    },
+    "benavidez21": {
+      "url": "https://www.ufc.com/news/joseph-benavidez-announces-his-retirement-mma",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Comunicado de 16/09/2021 registra aposentadoria e carreira no WEC e UFC."
+    },
+    "modafferi22": {
+      "url": "https://www.ufc.com/news/scorecard-ufc-271-adesanya-vs-whittaker-2-cannonier-tuivasa-oneill-modafferi",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Retrospectiva registra despedida no UFC 271 de 12/02/2022 e trajetória como pioneira."
+    },
+    "pyle18": {
+      "url": "https://www.ufc.com/news/pyle-retires-legacy-be-proud",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo de 05/03/2018 registra despedida em 03/03/2018 e quase duas décadas no MMA."
+    },
+    "leben14": {
+      "url": "https://www.ufc.com/news/crippler-calls-it-day",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo de 20/01/2014 registra anúncio de aposentadoria do MMA após UFC 168."
+    },
+    "leben26": {
+      "url": "https://www.ufc.com/news/dana-white-sacramento-return-former-fighters-officials-anthony-wints-debut-more",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "UFC documenta Leben como juiz escalado para Sacramento em 22/08/2026."
+    },
+    "kedziedirect": {
+      "url": "https://www.mmafighting.com/2013/12/7/5184768/julie-kedzie-annouces-her-retirement",
+      "publisher": "Julie Kedzie / MMA Fighting",
+      "checked_at": "2026-12-19",
+      "evidence": "Anúncio direto da atleta de 07/12/2013 preservado no relato."
+    },
+    "kedzietv": {
+      "url": "https://www.mmafighting.com/2013/12/16/5217576/julie-kedzie-takes-over-matchmaking-for-invicta-fc",
+      "publisher": "Julie Kedzie / The MMA Hour",
+      "checked_at": "2026-12-19",
+      "evidence": "Anúncio em entrevista própria de 16/12/2013 como matchmaker do Invicta FC naquele recorte."
+    },
+    "kedzieprofile": {
+      "url": "https://www.ufc.com/athlete/julie-kedzie",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil confirma passagem no UFC e última luta com Bethe Correia."
+    },
+    "one22list": {
+      "url": "https://www.onefc.com/features/5-one-championship-stars-who-retired-in-2022/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Retrospectiva de cinco despedidas em modalidades diferentes. Três têm carreira de MMA: Dejdamrong, Alexandre e Vera."
+    },
+    "vera22": {
+      "url": "https://www.onefc.com/news/aliakbari-retires-vera-pacatiw-and-hu-yong-score-big-finishes-on-one-164-main-card/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado de 03/12/2022 confirma anúncio e trajetória de campeão dos pesados."
+    },
+    "angela23": {
+      "url": "https://www.onefc.com/news/angela-lee-retires-stamp-fairtex-finishes-ham-seo-hee-to-become-one-womens-atomweight-mma-world-champion/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado de 30/09/2023 registra anúncio na transmissão de 29/09."
+    },
+    "angelatitle": {
+      "url": "https://www.onefc.com/features/a-complete-history-of-the-one-womens-atomweight-mma-world-championship/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Histórico do primeiro cinturão do peso-átomo, conquistado em maio de 2016."
+    },
+    "one171": {
+      "url": "https://www.onefc.com/news/one-171-qatar-results-soldic-erdogan-peacock-highlight-card-full-of-finishes-nguyen-and-fernandes-retire/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado do evento de 20/02/2025 confirma anúncios de Nguyen e Fernandes."
+    },
+    "martinbio": {
+      "url": "https://www.onefc.com/athletes/martin-nguyen/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Primeiro campeão simultâneo de duas divisões do ONE: penas e leves."
+    },
+    "bibianohof": {
+      "url": "https://www.onefc.com/videos/bibiano-fernandes-joins-the-one-championship-hall-of-fame/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Descrição oficial da cerimônia do Hall da Fama de 23/03/2025."
+    },
+    "aung25": {
+      "url": "https://www.onefc.com/videos/the-burmese-python-says-goodbye/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Descrição registra despedida em 03/10/2025, data adotada pela ONE."
+    },
+    "aungbio": {
+      "url": "https://www.onefc.com/features/hall-of-fame-journey-aung-la-n-sangs-5-greatest-achievements-in-one-championship/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "A organização documenta dois cinturões e inclusão no Hall da Fama."
+    },
+    "dej22": {
+      "url": "https://www.onefc.com/features/4-lessons-we-learned-at-one-bad-blood/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo de 14/02/2022 registra anúncio após a luta de MMA; data de observação."
+    },
+    "cosmo22": {
+      "url": "https://www.onefc.com/news/loman-crushes-fernandes-alexandre-retires-with-ko-at-one-on-prime-video-4/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo publicado em 19/11/2022 registra aposentadoria profissional ampla; a última luta foi de muay thai."
+    },
+    "cosmoprofile": {
+      "url": "https://www.onefc.com/athletes/cosmo-alexandre/",
+      "publisher": "ONE Championship",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil oficial marca ex-atleta aposentado."
+    },
+    "kanna24": {
+      "url": "https://jp.rizinff.com/_ct/17723233?tg=RIZIN48",
+      "publisher": "RIZIN Fighting Federation",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado de 29/09/2024 registra luta de MMA com Seika Izawa e cerimônia de aposentadoria."
+    },
+    "kannabio": {
+      "url": "https://jp.rizinff.com/_tags/%E6%B5%85%E5%80%89%E3%82%AB%E3%83%B3%E3%83%8A?p=8",
+      "publisher": "RIZIN Fighting Federation",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil oficial documenta título do Grand Prix superátomo de 2017."
+    },
+    "mcgee332": {
+      "url": "https://www.ufc.com/news/ufc-332-silva-vs-wang-prelims-results",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado de 03/10/2026 confirma a despedida de Court McGee, não apenas a intenção de aposentar.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "mcgeeprofile": {
+      "url": "https://www.ufc.com/athlete/court-mcgee",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil identifica The Crusher, vencedor do TUF 11 e passagem desde 2010; cabeçalho de resultado diverge do corpo, por isso não se importou placar.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "esparzaretirement": {
+      "url": "https://www.ufc.com/video/142795",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Título e descrição oficial: despedida da bicampeã dos palhas em 05/10/2024, no UFC 307.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "henderson204": {
+      "url": "https://www.ufc.com/news/bisping-retains-championship-home-turf-5-round-marathon",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado confirma anúncio de aposentadoria de Dan Henderson após UFC 204 em outubro de 2016.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "brownprofile": {
+      "url": "https://www.ufc.com/athlete/matt-brown?language_content_entity=pt-br&page=1",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil consultado marca Retired; a data do recorte não é a data do anúncio.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "browntribute": {
+      "url": "https://www.ufc.com/video/139138",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Título oficial Matt Brown Retirement Feature, retrospectiva, sem fixar data do anúncio.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "hallprofile": {
+      "url": "https://www.ufc.com/athlete/uriah-hall?page=1",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil marca Retired e identifica Prime Time/TUF17. Não foi usada idade estagnada nem cabeçalho incoerente de vitórias.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "immortalabout": {
+      "url": "https://immortalmartialartscenter.com/about-us/",
+      "publisher": "Immortal Martial Arts Center",
+      "checked_at": "2026-12-19",
+      "evidence": "Academia fundada por Matt Brown em 2018; unidades em Lewis Center e Gahanna.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "immortalcoach": {
+      "url": "https://immortalmartialartscenter.com/matt-brown/",
+      "publisher": "Immortal Martial Arts Center",
+      "checked_at": "2026-12-19",
+      "evidence": "Página própria identifica Brown como fundador e treinador, após a carreira no UFC.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "hendogym": {
+      "url": "https://dhathleticfitcenter.com/about-us/",
+      "publisher": "Dan Henderson’s Athletic Fitness Center",
+      "checked_at": "2026-12-19",
+      "evidence": "Dan Henderson é fundador; a disponibilidade para ensinar varia. Não inferir que está sempre disponível para treino.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "hendogymhome": {
+      "url": "https://dhathleticfitcenter.com/",
+      "publisher": "Dan Henderson’s Athletic Fitness Center",
+      "checked_at": "2026-12-19",
+      "evidence": "Sede de artes marciais em Temecula, Califórnia.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "bensonsreturned": {
+      "url": "https://pflmma.com/index.php/news/complete-pfl-brussels-results",
+      "publisher": "PFL",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado primário de 23/05/2026 comprova luta de MMA de Benson Henderson; não rotular aposentado por uma notícia de 2023.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "jimmilleractive": {
+      "url": "https://www.ufc.com/athlete/jim-miller",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil marca Active. Desejo de aposentadoria na luta50 não comprova aposentadoria concluída.",
+      "access": "texto indexado da fonte primária; vídeo não reproduzido"
+    },
+    "stannret2013": {
+      "url": "https://www.ufc.com/news/brian-stann-retires-32",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo de 11/07/2013 confirma aposentadoria de Brian Stann, ex-campeão WEC.",
+      "access": "texto indexado da fonte primária; abertura direta indisponível"
+    },
+    "florianret2012": {
+      "url": "https://www.ufc.com/news/kenny-florian-retires-leaving-legacy-stretched-beyond-octagon",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo de 31/05/2012 confirma aposentadoria do participante da primeira edição do TUF.",
+      "access": "texto indexado da fonte primária; abertura direta indisponível"
+    },
+    "florianprofile": {
+      "url": "https://www.ufc.com/athlete/kenny-florian",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil identifica Kenny Florian e KenFlo como aposentado. Estatísticas/idade obsoletas não foram importadas.",
+      "access": "texto indexado da fonte primária; abertura direta indisponível"
+    },
+    "kampmannret2016": {
+      "url": "https://www.ufc.com/news/martin-hitman-kampmann-calls-it-day",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Artigo de 06/01/2016 registra aposentadoria; última luta de 2013 é distinta do anúncio.",
+      "access": "texto indexado da fonte primária; abertura direta indisponível"
+    },
+    "kampmannprofile": {
+      "url": "https://www.ufc.com/athlete/martin-kampmann",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil Retired, The Hitman, Aarhus; não importamos placares rotulados de modo inconsistente.",
+      "access": "texto indexado da fonte primária; abertura direta indisponível"
+    },
+    "munozret2015": {
+      "url": "https://www.ufc.com/news/fight-night-manila-talking-points",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado em Manila, 16/05/2015: despedida de Mark Munoz depois da vitória sobre Luke Barnatt.",
+      "access": "texto indexado da fonte primária; abertura direta indisponível"
+    },
+    "munozprofile": {
+      "url": "https://www.ufc.com/athlete/mark-munoz?page=1",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil Retired e apelido The Filipino Wrecking Machine. Não há vínculo com outros atletas Munoz no arquivo.",
+      "access": "texto indexado da fonte primária; abertura direta indisponível"
+    },
+    "florianbio": {
+      "url": "https://www.kennyflorian.com/bio",
+      "publisher": "Kenny Florian",
+      "checked_at": "2026-12-19",
+      "evidence": "Biografia própria: cofundador com Keith do Florian Martial Arts Center, em Brookline, instrutor de jiu-jítsu e comentarista.",
+      "access": "página oficial aberta; biografia lida"
+    },
+    "floriangym": {
+      "url": "https://www.florianmartialartscenter.com/",
+      "publisher": "Florian Martial Arts Center",
+      "checked_at": "2026-12-19",
+      "evidence": "Site próprio confirma nome, Brookline e ensino de jiu-jítsu/striking. Trechos de modelo inconsistentes e endereços/horários não usados.",
+      "access": "página oficial aberta; conteúdo específico lido, placeholders excluídos"
+    },
+    "mizugakiret2020": {
+      "url": "https://jp.rizinff.com/_ct/17367059",
+      "publisher": "RIZIN",
+      "checked_at": "2026-12-19",
+      "evidence": "Anúncio oficial publicado em 03/06/2020 no Japão. Último combate documentado em 18/08/2019; as datas não são intercambiáveis.",
+      "access": "página primária aberta; texto diretamente conferido"
+    },
+    "mizugakiprofile": {
+      "url": "https://jp.rizinff.com/_tags/%E6%B0%B4%E5%9E%A3%E5%81%89%E5%BC%A5",
+      "publisher": "RIZIN",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil bilíngue Takeya Mizugaki / 水垣偉弥, nascimento 16/12/1983, Japão. Nome e ano conferem com o ID histórico existente.",
+      "access": "página primária aberta; texto diretamente conferido"
+    },
+    "kanehararet2025": {
+      "url": "https://jp.rizinff.com/_ct/17780682",
+      "publisher": "RIZIN",
+      "checked_at": "2026-12-19",
+      "evidence": "Resultado do Super RIZIN 4, em 27/07/2025: o depoimento de Masanori Kanehara registra aposentadoria naquele dia.",
+      "access": "página primária aberta; texto diretamente conferido"
+    },
+    "kaneharaprofile": {
+      "url": "https://jp.rizinff.com/_tags/%E9%87%91%E5%8E%9F%E6%AD%A3%E5%BE%B3?p=3",
+      "publisher": "RIZIN",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil bilíngue Masanori Kanehara / 金原正徳, 19/11/1982, Tóquio; ex-campeão Sengoku e filiação à Reversal Gym Tachikawa ALPHA. Não é Hiromitsu Kanehara.",
+      "access": "página primária aberta; texto diretamente conferido"
+    },
+    "miyuuret2023": {
+      "url": "https://jp.rizinff.com/_ct/17676722",
+      "publisher": "RIZIN",
+      "checked_at": "2026-12-19",
+      "evidence": "RIZIN 45 de 31/12/2023 inclui combate final e cerimônia de aposentadoria de Miyuu Yamamoto.",
+      "access": "página primária aberta; texto diretamente conferido"
+    },
+    "miyuuagency": {
+      "url": "https://www.u-pro-inc.com/management/%E5%B1%B1%E6%9C%AC-%E7%BE%8E%E6%86%82",
+      "publisher": "U-PROJECT",
+      "checked_at": "2026-12-19",
+      "evidence": "Agência identifica Miyuu Yamamoto, nascimento em 04/08/1974, nacionalidade canadense adquirida em 2015 e transição ao boxe profissional em 2026. A data 2024 na tabela do RIZIN 45 conflita com o próprio texto e a RIZIN; foi excluída.",
+      "access": "página primária aberta; texto diretamente conferido"
+    },
+    "alphaconcept": {
+      "url": "https://reversal-alpha.jp/concept.html",
+      "publisher": "Reversal Gym ALPHA",
+      "checked_at": "2026-12-19",
+      "evidence": "Página própria identifica Masanori Kanehara como representante da Reversal Gym Tachikawa ALPHA, em Tachikawa. Não implica contrato com o jogador ou camp no save.",
+      "access": "página primária aberta; texto diretamente conferido"
+    },
+    "silvaSherdog": {
+      "url": "https://www.sherdog.com/fighter/Anderson-Silva-1356",
+      "publisher": "Sherdog",
+      "checked_at": "2026-12-19",
+      "evidence": "Cartel profissional de Anderson Silva no MMA."
+    },
+    "sonnenSherdog": {
+      "url": "https://www.sherdog.com/fighter/Chael-Sonnen-4112",
+      "publisher": "Sherdog",
+      "checked_at": "2026-12-19",
+      "evidence": "Cartel profissional de Chael Sonnen no MMA."
+    },
+    "silvaUFC": {
+      "url": "https://www.ufc.com.br/athlete/anderson-silva",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil de Anderson Silva no UFC."
+    },
+    "ufc117": {
+      "url": "https://www.ufc.com.br/event/ufcr-117",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Primeira disputa de cinturão entre Silva e Sonnen."
+    },
+    "ufc148": {
+      "url": "https://www.ufc.com.br/event/ufcr-148-live-pay-view",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Revanche entre Silva e Sonnen."
+    },
+    "sonnenRet": {
+      "url": "https://www.lowkickmma.com/chael-sonnen-announces-retirement/",
+      "publisher": "LowKick MMA",
+      "checked_at": "2026-12-19",
+      "evidence": "Declaração de Sonnen após a luta contra Lyoto Machida no Bellator 222."
+    }
+  },
+  "athletes": {
+    "caio-borralho": {
+      "name": "Caio Borralho",
+      "born": 1993,
+      "status": "ativo_documentado",
+      "status_at": "2026-11-13",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "nerds26"
+      ],
+      "bio": [
+        "Integrante do núcleo da Fighting Nerds; chegou ao UFC após duas vitórias no Contender Series."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [
+        {
+          "team": "fighting-nerds",
+          "kind": "equipe",
+          "status": "atual_no_recorte",
+          "observed_at": "2026-12",
+          "from": null,
+          "to": null,
+          "checked_at": "2026-12-19",
+          "sources": [
+            "prates26"
+          ]
+        }
+      ],
+      "canonical_id": "cage-person-0001",
+      "identity_sources": [
+        "nerds26"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": [
+          "4126a78111c0855a"
+        ]
+      },
+      "aliases": [
+        "Caio Borralho"
+      ]
+    },
+    "carlos-prates": {
+      "name": "Carlos Prates",
+      "born": 1993,
+      "status": "ativo_documentado",
+      "status_at": "2026-12",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "vtt",
+        "prates26"
+      ],
+      "bio": [
+        "Atleta com preparação compartilhada entre a Vale Top Team de Taubaté e a Fighting Nerds."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [
+        {
+          "team": "fighting-nerds",
+          "kind": "equipe",
+          "status": "atual_no_recorte",
+          "observed_at": "2026-12",
+          "from": null,
+          "to": null,
+          "checked_at": "2026-12-19",
+          "sources": [
+            "prates26"
+          ]
+        },
+        {
+          "team": "vale-top-team",
+          "kind": "academia_base",
+          "status": "observado",
+          "observed_at": "2024-11",
+          "from": null,
+          "to": null,
+          "checked_at": "2026-12-19",
+          "sources": [
+            "vtt"
+          ]
+        }
+      ],
+      "canonical_id": "cage-person-0002",
+      "identity_sources": [
+        "vtt",
+        "prates26"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": [
+          "7ee0fd831c0fe7c3"
+        ]
+      },
+      "aliases": [
+        "Carlos Prates"
+      ]
+    },
+    "jean-silva": {
+      "name": "Jean Silva",
+      "born": 1996,
+      "status": "ativo_documentado",
+      "status_at": "2026-12",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "prates26"
+      ],
+      "bio": [
+        "Integra o núcleo da Fighting Nerds destacado pelo UFC no recorte de 2026."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [
+        {
+          "team": "fighting-nerds",
+          "kind": "equipe",
+          "status": "atual_no_recorte",
+          "observed_at": "2026-12",
+          "from": null,
+          "to": null,
+          "checked_at": "2026-12-19",
+          "sources": [
+            "prates26"
+          ]
+        }
+      ],
+      "canonical_id": "cage-person-0003",
+      "identity_sources": [
+        "prates26"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": [
+          "52ef95b5860fb28c"
+        ]
+      },
+      "aliases": [
+        "Jean Silva"
+      ]
+    },
+    "mauricio-ruffy": {
+      "name": "Maurício Ruffy",
+      "born": 1996,
+      "status": "ativo_documentado",
+      "status_at": "2026-12",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "ruffy",
+        "prates26"
+      ],
+      "bio": [
+        "Fez parte da Fighting Nerds. Em 2026 passou a trabalhar na Austrália com a Freestyle MMA."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [
+        {
+          "team": "fighting-nerds",
+          "kind": "equipe",
+          "status": "historico",
+          "observed_at": "2024-08",
+          "from": null,
+          "to": "antes de setembro de2026",
+          "checked_at": "2026-12-19",
+          "sources": [
+            "nerds24",
+            "ruffy"
+          ]
+        },
+        {
+          "team": "city-kickboxing",
+          "kind": "camp",
+          "status": "historico",
+          "observed_at": "2026-01",
+          "from": null,
+          "to": null,
+          "checked_at": "2026-12-19",
+          "sources": [
+            "ruffycamp"
+          ]
+        },
+        {
+          "team": "freestyle-mma",
+          "kind": "equipe",
+          "status": "atual_no_recorte",
+          "observed_at": "2026-12",
+          "from": null,
+          "to": null,
+          "checked_at": "2026-12-19",
+          "sources": [
+            "ruffy",
+            "prates26"
+          ]
+        }
+      ],
+      "canonical_id": "cage-person-0004",
+      "identity_sources": [
+        "ruffy",
+        "prates26"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": [
+          "9c393e836a852f30"
+        ]
+      },
+      "aliases": [
+        "Maurício Ruffy"
+      ]
+    },
+    "bruna-brasil": {
+      "name": "Bruna Brasil",
+      "born": 1993,
+      "status": "inativo_na_promocao",
+      "status_at": "2026-12-19",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "bruna"
+      ],
+      "bio": [
+        "A UFC registra Fighting Nerds como equipe. O status Not Fighting do perfil não confirma aposentadoria do MMA."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [
+        {
+          "team": "fighting-nerds",
+          "kind": "equipe",
+          "status": "atual_no_perfil",
+          "observed_at": "2026-12-19",
+          "from": null,
+          "to": null,
+          "checked_at": "2026-12-19",
+          "sources": [
+            "bruna"
+          ]
+        }
+      ],
+      "canonical_id": "cage-person-0005",
+      "identity_sources": [
+        "bruna"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Bruna Brasil"
+      ]
+    },
+    "georges-st-pierre": {
+      "name": "Georges St-Pierre",
+      "born": 1981,
+      "status": "aposentado_mma",
+      "status_at": "2019-02-21",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "gsp"
+      ],
+      "bio": [
+        "Ex-campeão do UFC nos meio-médios e médios. Anunciou aposentadoria do MMA em Montreal."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "cage-person-0006",
+      "identity_sources": [
+        "gsp"
+      ],
+      "match_ids": {
+        "history": [
+          "gsp"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Georges St-Pierre",
+        "Georges St. Pierre",
+        "Georges Saint-Pierre"
+      ]
+    },
+    "khabib-nurmagomedov": {
+      "name": "Khabib Nurmagomedov",
+      "born": 1988,
+      "status": "aposentado_mma",
+      "status_at": "2021-03-19",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "khabib",
+        "khabibcoach"
+      ],
+      "bio": [
+        "Ex-campeão dos leves; o UFC confirmou sua aposentadoria após o anúncio feito em 2020."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2021-03",
+          "text": "Apareceu no apoio técnico de Umar Nurmagomedov, Abubakar Nurmagomedov e Islam Makhachev.",
+          "sources": [
+            "khabibcoach"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "canonical_id": "cage-person-0007",
+      "identity_sources": [
+        "khabib",
+        "khabibcoach"
+      ],
+      "match_ids": {
+        "history": [
+          "khabib"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Khabib Nurmagomedov"
+      ]
+    },
+    "stipe-miocic": {
+      "name": "Stipe Miocic",
+      "born": 1982,
+      "status": "aposentado_mma",
+      "status_at": "2024-11-16",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "miocic"
+      ],
+      "bio": [
+        "Ex-campeão peso-pesado do UFC; anunciou aposentadoria após a luta do UFC 309."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "cage-person-0008",
+      "identity_sources": [
+        "miocic"
+      ],
+      "match_ids": {
+        "history": [
+          "miocic"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Stipe Miocic"
+      ]
+    },
+    "daniel-cormier": {
+      "name": "Daniel Cormier",
+      "born": 1979,
+      "status": "aposentado_mma",
+      "status_at": "2020",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "dc",
+        "dccoach"
+      ],
+      "bio": [
+        "Ex-campeão dos meio-pesados e pesados do UFC; encerrou a carreira competitiva em 2020."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2026",
+          "text": "Comentarista do UFC, conforme comunicado da equipe de transmissão.",
+          "sources": [
+            "dc"
+          ]
+        },
+        {
+          "date": "2022",
+          "text": "O UFC registrou seu trabalho como técnico de wrestling. Não é confirmação de cargo atual.",
+          "sources": [
+            "dccoach"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "canonical_id": "cage-person-0009",
+      "identity_sources": [
+        "dc",
+        "dccoach"
+      ],
+      "match_ids": {
+        "history": [
+          "dc"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Daniel Cormier"
+      ]
+    },
+    "jose-aldo": {
+      "name": "José Aldo",
+      "born": 1986,
+      "status": "aposentado_mma",
+      "status_at": "2025-05-10",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "aldo",
+        "aldoreturn",
+        "aldofirst"
+      ],
+      "bio": [
+        "Campeão peso-pena do WEC e UFC. Retornou em 2024 após a primeira aposentadoria e anunciou nova despedida em 2025."
+      ],
+      "events": [
+        {
+          "date": "2022-09",
+          "state": "aposentado_mma",
+          "text": "Primeiro anúncio de aposentadoria.",
+          "sources": [
+            "aldofirst"
+          ]
+        },
+        {
+          "date": "2024-05-04",
+          "state": "retorno_mma",
+          "text": "Retorno no UFC 301, com vitória sobre Jonathan Martinez.",
+          "sources": [
+            "aldoreturn"
+          ]
+        },
+        {
+          "date": "2025-05-10",
+          "state": "aposentado_mma",
+          "text": "Novo anúncio após o UFC 315.",
+          "sources": [
+            "aldo"
+          ]
+        }
+      ],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "cage-person-0010",
+      "identity_sources": [
+        "aldo",
+        "aldoreturn",
+        "aldofirst"
+      ],
+      "match_ids": {
+        "history": [
+          "aldo"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "José Aldo"
+      ]
+    },
+    "joanna-jedrzejczyk": {
+      "name": "Joanna Jędrzejczyk",
+      "born": 1987,
+      "status": "aposentado_mma",
+      "status_at": "2022-06",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "joanna",
+        "joannap"
+      ],
+      "bio": [
+        "Ex-campeã peso-palha com cinco defesas. Anunciou aposentadoria após a revanche com Zhang Weili no UFC 275."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "cage-person-0011",
+      "identity_sources": [
+        "joanna",
+        "joannap"
+      ],
+      "match_ids": {
+        "history": [
+          "jj"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Joanna Jędrzejczyk",
+        "Joanna Jedrzejczyk"
+      ]
+    },
+    "robbie-lawler": {
+      "name": "Robbie Lawler",
+      "born": 1982,
+      "status": "aposentado_mma",
+      "status_at": "2023-07-08",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "lawler"
+      ],
+      "bio": [
+        "Ex-campeão meio-médio do UFC. Despediu-se com vitória sobre Niko Price no UFC 290."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "cage-person-0012",
+      "identity_sources": [
+        "lawler"
+      ],
+      "match_ids": {
+        "history": [
+          "lawler"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Robbie Lawler"
+      ]
+    },
+    "demetrious-johnson": {
+      "name": "Demetrious Johnson",
+      "born": 1986,
+      "status": "aposentado_mma",
+      "status_at": "2024-09-06",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "dj",
+        "djprofile"
+      ],
+      "bio": [
+        "Campeão peso-mosca no UFC, com11 defesas, e campeão no ONE. Anunciou sua aposentadoria do MMA no ONE 168."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "cage-person-0013",
+      "identity_sources": [
+        "dj",
+        "djprofile"
+      ],
+      "match_ids": {
+        "history": [
+          "dj"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Demetrious Johnson"
+      ]
+    },
+    "kevin-randleman": {
+      "name": "Kevin Randleman",
+      "born": 1971,
+      "status": "falecido",
+      "status_at": "2016-02-11",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "randleman"
+      ],
+      "bio": [
+        "Ex-campeão peso-pesado do UFC e campeão universitário de wrestling. Registro histórico preservado; não é personagem disponível para lutar ou retornar."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "cage-person-0014",
+      "identity_sources": [
+        "randleman"
+      ],
+      "match_ids": {
+        "history": [
+          "randleman"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Kevin Randleman"
+      ]
+    },
+    "andrei-arlovski": {
+      "name": "Andrei Arlovski",
+      "born": 1979,
+      "canonical_id": "cage-person-0015",
+      "aliases": [
+        "Andrei Arlovski"
+      ],
+      "identity_sources": [
+        "arlovski"
+      ],
+      "match_ids": {
+        "history": [
+          "arlovski"
+        ],
+        "ufcstats": []
+      },
+      "status": "inativo_na_promocao",
+      "status_at": "2026-12-19",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "arlovski",
+        "arlovski303"
+      ],
+      "bio": [
+        "Ex-campeão dos pesados do UFC e atleta com formação no sambo. A ficha oficial marca Not Fighting, o que não confirma aposentadoria do MMA.",
+        "A saída de uma promoção e uma participação em outra modalidade não são, por si, aposentadoria ou retorno ao MMA. O jogo conserva sua carreira no arquivo; a situação esportiva atual exige confirmação específica."
+      ],
+      "events": [],
+      "career_milestones": [
+        {
+          "date": "2024-06-29",
+          "text": "Enfrentou Martin Buday no UFC 303. O resultado oficial registra derrota por decisão dividida.",
+          "sources": [
+            "arlovski303"
+          ]
+        }
+      ],
+      "post_career": [],
+      "affiliations": []
+    },
+    "randy-couture": {
+      "name": "Randy Couture",
+      "born": 1963,
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2011-04-30",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "couture2011",
+        "couturebio",
+        "xcmma"
+      ],
+      "bio": [
+        "Campeão do UFC nos pesos pesado e meio-pesado. Sua despedida do MMA aconteceu contra Lyoto Machida no UFC 129, em 2011."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2026-12-19",
+          "text": "Seu site oficial o apresenta também como ator. A Xtreme Couture registra sua participação como fundador da academia.",
+          "sources": [
+            "couturebio",
+            "xcmma"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "team": "xtreme-couture",
+          "kind": "academia_base",
+          "status": "fundador_documentado",
+          "observed_at": "2026-12-19",
+          "from": null,
+          "to": null,
+          "checked_at": "2026-12-19",
+          "sources": [
+            "xcmma"
+          ]
+        }
+      ],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0016",
+      "identity_sources": [
+        "couture2011",
+        "couturebio",
+        "xcmma"
+      ],
+      "match_ids": {
+        "history": [
+          "couture"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Randy Couture"
+      ]
+    },
+    "chuck-liddell": {
+      "name": "Chuck Liddell",
+      "born": 1969,
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2020-03-03",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "liddellbio"
+      ],
+      "bio": [
+        "Ex-campeão dos meio-pesados do UFC, com base no kickboxing e no wrestling universitário. Voltou ao MMA em 2018 para a terceira luta com Tito Ortiz e anunciou nova aposentadoria em 2020."
+      ],
+      "events": [
+        {
+          "date": "2010-12-29",
+          "state": "aposentado_mma",
+          "text": "Primeira aposentadoria anunciada.",
+          "sources": [
+            "liddellbio"
+          ]
+        },
+        {
+          "date": "2018-11-24",
+          "state": "retorno_mma",
+          "text": "Voltou para enfrentar Tito Ortiz no MMA.",
+          "sources": [
+            "liddellbio"
+          ]
+        },
+        {
+          "date": "2020-03-03",
+          "state": "aposentado_mma",
+          "text": "Nova aposentadoria documentada pela sua agência.",
+          "sources": [
+            "liddellbio"
+          ]
+        }
+      ],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0017",
+      "identity_sources": [
+        "liddellbio"
+      ],
+      "match_ids": {
+        "history": [
+          "liddell"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Chuck Liddell"
+      ]
+    },
+    "matt-hughes": {
+      "name": "Matt Hughes",
+      "born": 1973,
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2013-01-24",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "hughes2013"
+      ],
+      "bio": [
+        "Ex-campeão meio-médio do UFC em dois reinados. Formalizou a aposentadoria em janeiro de 2013."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2013-01-24",
+          "text": "O UFC anunciou sua contratação para a vice-presidência de desenvolvimento de atletas e relações governamentais naquele ano.",
+          "sources": [
+            "hughes2013"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0018",
+      "identity_sources": [
+        "hughes2013"
+      ],
+      "match_ids": {
+        "history": [
+          "hughes"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Matt Hughes"
+      ]
+    },
+    "rich-franklin": {
+      "name": "Rich Franklin",
+      "born": 1974,
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2015-09-28",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "franklin2015"
+      ],
+      "bio": [
+        "Ex-campeão dos médios e professor antes da carreira no MMA. Anunciou sua aposentadoria em setembro de 2015."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0019",
+      "identity_sources": [
+        "franklin2015"
+      ],
+      "match_ids": {
+        "history": [
+          "franklin"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Rich Franklin"
+      ]
+    },
+    "michael-bisping": {
+      "name": "Michael Bisping",
+      "born": 1979,
+      "nation": "ENG",
+      "status": "aposentado_mma",
+      "status_at": "2018-05-28",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "bisping2018"
+      ],
+      "bio": [
+        "Conquistou o cinturão dos médios contra Luke Rockhold no UFC 199. Anunciou a aposentadoria em seu podcast em maio de 2018."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2018",
+          "text": "O perfil publicado na despedida já registrava atuação como analista de televisão e ator.",
+          "sources": [
+            "bisping2018"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0020",
+      "identity_sources": [
+        "bisping2018"
+      ],
+      "match_ids": {
+        "history": [
+          "bisping"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Michael Bisping"
+      ]
+    },
+    "forrest-griffin": {
+      "name": "Forrest Griffin",
+      "born": 1979,
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2013-05-26",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "griffin2013",
+        "griffinimmaf"
+      ],
+      "bio": [
+        "Vencedor da primeira temporada do The Ultimate Fighter e ex-campeão meio-pesado. A aposentadoria foi anunciada após o UFC 160, em maio de 2013."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2021-03-19",
+          "text": "A IMMAF anunciou sua entrada na comissão de atletas e registrou seu cargo no desenvolvimento de atletas do UFC Performance Institute naquele ano.",
+          "sources": [
+            "griffinimmaf"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0021",
+      "identity_sources": [
+        "griffin2013",
+        "griffinimmaf"
+      ],
+      "match_ids": {
+        "history": [
+          "griffin"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Forrest Griffin"
+      ]
+    },
+    "mauricio-rua": {
+      "name": "Maurício Rua",
+      "born": 1981,
+      "nation": "BRA",
+      "status": "aposentado_mma",
+      "status_at": "2023-01-21",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "shogun2023",
+        "shogunhof"
+      ],
+      "bio": [
+        "Vencedor do Grand Prix do PRIDE em 2005 e ex-campeão meio-pesado do UFC. Despediu-se do MMA no UFC 283."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [
+        {
+          "date": "2024",
+          "text": "Anunciado para o Hall da Fama do UFC.",
+          "sources": [
+            "shogunhof"
+          ]
+        }
+      ],
+      "canonical_id": "cage-person-0022",
+      "identity_sources": [
+        "shogun2023",
+        "shogunhof"
+      ],
+      "match_ids": {
+        "history": [
+          "shogun"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Maurício Rua",
+        "Mauricio Rua",
+        "Maurício Shogun Rua",
+        "Shogun Rua"
+      ]
+    },
+    "glover-teixeira": {
+      "name": "Glover Teixeira",
+      "born": 1979,
+      "nation": "BRA",
+      "status": "aposentado_mma",
+      "status_at": "2023-01-21",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "glover2023",
+        "glovergym",
+        "teixeiragym"
+      ],
+      "bio": [
+        "Conquistou o título meio-pesado do UFC em 2021. Anunciou aposentadoria do MMA após a luta com Jamahal Hill no UFC 283."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2026-12-19",
+          "text": "A Teixeira MMA & Fitness documenta sua atuação como professor e técnico de Alex Pereira em Bethel, Connecticut.",
+          "sources": [
+            "glovergym"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "team": "teixeira-mma-&-fitness",
+          "kind": "academia_base",
+          "status": "tecnico_documentado",
+          "observed_at": "2026-12-19",
+          "from": null,
+          "to": null,
+          "checked_at": "2026-12-19",
+          "sources": [
+            "glovergym",
+            "teixeiragym"
+          ]
+        }
+      ],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0023",
+      "identity_sources": [
+        "glover2023",
+        "glovergym",
+        "teixeiragym"
+      ],
+      "match_ids": {
+        "history": [
+          "glover"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Glover Teixeira"
+      ]
+    },
+    "frankie-edgar": {
+      "name": "Frankie Edgar",
+      "born": 1981,
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2022-11-12",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "edgarhof",
+        "edgarprofile"
+      ],
+      "bio": [
+        "Ex-campeão dos leves, formado no wrestling, competiu também nos penas e galos. Despediu-se do MMA após o UFC 281, em novembro de 2022."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [
+        {
+          "date": "2024-01-21",
+          "text": "Anunciado como integrante da classe 2024 do Hall da Fama do UFC.",
+          "sources": [
+            "edgarhof"
+          ]
+        }
+      ],
+      "canonical_id": "cage-person-0024",
+      "identity_sources": [
+        "edgarhof",
+        "edgarprofile"
+      ],
+      "match_ids": {
+        "history": [
+          "edgar"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Frankie Edgar",
+        "Frankie The Answer Edgar"
+      ]
+    },
+    "carlos-condit": {
+      "name": "Carlos Condit",
+      "born": 1984,
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2021-09-16",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "condit2021",
+        "conditprofile"
+      ],
+      "bio": [
+        "Último campeão meio-médio do WEC e ex-campeão interino dos meio-médios do UFC. Anunciou aposentadoria do MMA em setembro de 2021."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0025",
+      "identity_sources": [
+        "condit2021",
+        "conditprofile"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_carlos_condit"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Carlos Condit",
+        "The Natural Born Killer"
+      ]
+    },
+    "chan-sung-jung": {
+      "name": "Chan Sung Jung",
+      "born": 1987,
+      "nation": "KOR",
+      "status": "aposentado_mma",
+      "status_at": "2023-08-26",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "zombie2023"
+      ],
+      "bio": [
+        "Conhecido como The Korean Zombie, fez carreira no WEC e UFC. Anunciou a despedida do MMA após enfrentar Max Holloway em Singapura."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0026",
+      "identity_sources": [
+        "zombie2023"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_chan_sung_jung"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Chan Sung Jung",
+        "The Korean Zombie",
+        "Korean Zombie",
+        "Chan-Sung Jung"
+      ]
+    },
+    "dominick-cruz": {
+      "name": "Dominick Cruz",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2025-02-06",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "cruz25",
+        "cruz26"
+      ],
+      "bio": [
+        "Ex-campeão dos galos no WEC e UFC. Anunciou a aposentadoria do MMA em fevereiro de 2025."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2026",
+          "text": "O UFC documentou sua atuação como analista de MMA.",
+          "sources": [
+            "cruz26"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "career_milestones": [
+        {
+          "date": "2026",
+          "text": "Anunciado para o Hall da Fama do UFC.",
+          "sources": [
+            "cruz26"
+          ]
+        }
+      ],
+      "canonical_id": "cage-person-0027",
+      "identity_sources": [
+        "cruz25",
+        "cruz26"
+      ],
+      "match_ids": {
+        "history": [
+          "cruz"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Dominick Cruz",
+        "The Dominator"
+      ],
+      "factual_only": true,
+      "born": 1985
+    },
+    "donald-cerrone": {
+      "name": "Donald Cerrone",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2022-07-02",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "cerrone22",
+        "cerronehof"
+      ],
+      "bio": [
+        "Veterano do WEC e UFC, conhecido como Cowboy. Despediu-se do MMA após enfrentar Jim Miller no UFC 276."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [
+        {
+          "date": "2023",
+          "text": "Incluído no Hall da Fama do UFC.",
+          "sources": [
+            "cerronehof"
+          ]
+        }
+      ],
+      "canonical_id": "cage-person-0028",
+      "identity_sources": [
+        "cerrone22",
+        "cerronehof"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_donald_cerrone"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Donald Cerrone",
+        "Cowboy Cerrone"
+      ],
+      "factual_only": true,
+      "born": 1983
+    },
+    "dustin-poirier": {
+      "name": "Dustin Poirier",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2025-07-19",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "poirier25",
+        "poirierdia"
+      ],
+      "bio": [
+        "Ex-campeão interino dos leves do UFC. Encerrou a carreira na terceira luta com Max Holloway, em New Orleans."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0029",
+      "identity_sources": [
+        "poirier25",
+        "poirierdia"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_dustin_poirier"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Dustin Poirier",
+        "The Diamond"
+      ],
+      "factual_only": true,
+      "born": 1989
+    },
+    "anthony-smith": {
+      "name": "Anthony Smith",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2025-04-26",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "smith25",
+        "smithanalyst"
+      ],
+      "bio": [
+        "Veterano dos meio-pesados do UFC. Despediu-se do MMA após o confronto com Zhang Mingyang."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2024",
+          "text": "O UFC já registrava sua atuação como analista antes da despedida oficial.",
+          "sources": [
+            "smithanalyst"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0030",
+      "identity_sources": [
+        "smith25",
+        "smithanalyst"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_anthony_smith"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Anthony Smith",
+        "Lionheart"
+      ],
+      "factual_only": true,
+      "born": 1988
+    },
+    "cub-swanson": {
+      "name": "Cub Swanson",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2026-04-11",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "swanson26",
+        "swansonw"
+      ],
+      "bio": [
+        "Veterano dos penas no WEC e UFC. Encerrou a carreira no MMA contra Nate Landwehr no UFC 327."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0031",
+      "identity_sources": [
+        "swanson26",
+        "swansonw"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_cub_swanson"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Cub Swanson"
+      ],
+      "factual_only": true,
+      "born": 1983
+    },
+    "michael-chiesa": {
+      "name": "Michael Chiesa",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2026-03-28",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "chiesa26",
+        "chiesatv"
+      ],
+      "bio": [
+        "Vencedor do The Ultimate Fighter: Live na categoria dos leves. Despediu-se do MMA diante de Niko Price, em Seattle."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2026",
+          "text": "O UFC descreveu sua transição para a equipe de transmissões, após trabalhos como analista e comentarista.",
+          "sources": [
+            "chiesatv"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0032",
+      "identity_sources": [
+        "chiesa26",
+        "chiesatv"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_michael_chiesa"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Michael Chiesa",
+        "Maverick Chiesa"
+      ],
+      "factual_only": true,
+      "born": 1987
+    },
+    "joanne-wood": {
+      "name": "Joanne Wood",
+      "nation": "SCO",
+      "status": "aposentado_mma",
+      "status_at": "2024-03-09",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "wood24",
+        "woodpre"
+      ],
+      "bio": [
+        "Escocesa do peso-mosca. Encerrou a carreira após vencer a revanche com Maryna Moroz no UFC 299."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0033",
+      "identity_sources": [
+        "wood24",
+        "woodpre"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_joanne_wood"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Joanne Wood",
+        "Joanne Calderwood"
+      ],
+      "factual_only": true,
+      "born": 1985
+    },
+    "michelle-waterson-gomez": {
+      "name": "Michelle Waterson-Gomez",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2024-06-29",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "waterson24",
+        "watersonbio"
+      ],
+      "bio": [
+        "Ex-campeã do Invicta FC e veterana do UFC. Anunciou sua aposentadoria após a luta com Gillian Robertson no UFC 303."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0034",
+      "identity_sources": [
+        "waterson24",
+        "watersonbio"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_michelle_waterson_gomez"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Michelle Waterson-Gomez",
+        "Michelle Waterson",
+        "The Karate Hottie"
+      ],
+      "factual_only": true,
+      "born": 1986
+    },
+    "felice-herrig": {
+      "name": "Felice Herrig",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2022-06-04",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "herrig22"
+      ],
+      "bio": [
+        "Pioneira do peso-palha do UFC. Anunciou a despedida do MMA após a segunda luta com Karolina Kowalkiewicz."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0035",
+      "identity_sources": [
+        "herrig22"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_felice_herrig"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Felice Herrig",
+        "Lil Bulldog"
+      ],
+      "factual_only": true,
+      "born": 1984
+    },
+    "jessica-eye": {
+      "name": "Jessica Eye",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2022-07-02",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "eye22"
+      ],
+      "bio": [
+        "Competiu nos galos e nos moscas do UFC. Anunciou a despedida do MMA no UFC 276, quando enfrentou Maycee Barber."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0036",
+      "identity_sources": [
+        "eye22"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_jessica_eye"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Jessica Eye",
+        "Jessica Evil Eye"
+      ],
+      "factual_only": true,
+      "born": 1986
+    },
+    "joseph-benavidez": {
+      "name": "Joseph Benavidez",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2021-09-16",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "benavidez21"
+      ],
+      "bio": [
+        "Veterano do WEC e um dos primeiros nomes de destaque nos pesos-moscas do UFC. Anunciou a aposentadoria em setembro de 2021."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0037",
+      "identity_sources": [
+        "benavidez21"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_joseph_benavidez"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Joseph Benavidez"
+      ],
+      "factual_only": true,
+      "born": 1984
+    },
+    "roxanne-modafferi": {
+      "name": "Roxanne Modafferi",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2022-02-12",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "modafferi22"
+      ],
+      "bio": [
+        "Pioneira do MMA feminino, conhecida como The Happy Warrior. Sua última luta foi contra Casey O’Neill no UFC 271."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0038",
+      "identity_sources": [
+        "modafferi22"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_roxanne_modafferi"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Roxanne Modafferi",
+        "The Happy Warrior"
+      ],
+      "factual_only": true,
+      "born": 1982
+    },
+    "angela-lee": {
+      "name": "Angela Lee",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2023-09-29",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "angela23",
+        "angelatitle"
+      ],
+      "bio": [
+        "Primeira campeã dos átomos no MMA do ONE. Anunciou a aposentadoria no ONE Fight Night 14."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0039",
+      "identity_sources": [
+        "angela23",
+        "angelatitle"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_angela_lee"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Angela Lee",
+        "Unstoppable Angela Lee"
+      ],
+      "factual_only": true,
+      "born": 1996
+    },
+    "brandon-vera": {
+      "name": "Brandon Vera",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2022-12-03",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "vera22",
+        "one22list"
+      ],
+      "bio": [
+        "Ex-campeão dos pesados do ONE e veterano do UFC. Anunciou a despedida do MMA no ONE 164."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0040",
+      "identity_sources": [
+        "vera22",
+        "one22list"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_brandon_vera"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Brandon Vera",
+        "The Truth Brandon Vera"
+      ],
+      "factual_only": true,
+      "born": 1977
+    },
+    "kanna-asakura": {
+      "name": "Kanna Asakura",
+      "nation": "JPN",
+      "status": "aposentado_mma",
+      "status_at": "2024-09-29",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "kanna24",
+        "kannabio"
+      ],
+      "bio": [
+        "Campeã do Grand Prix superátomo do RIZIN em 2017. Sua despedida foi contra Seika Izawa no RIZIN 48."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0041",
+      "identity_sources": [
+        "kanna24",
+        "kannabio"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_kanna_asakura"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Kanna Asakura",
+        "Asakura Kanna",
+        "浅倉カンナ"
+      ],
+      "factual_only": true,
+      "born": 1997
+    },
+    "mike-pyle": {
+      "name": "Mike Pyle",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2018-03-03",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "pyle18"
+      ],
+      "bio": [
+        "Veterano dos meio-médios com quase duas décadas de MMA. Despediu-se após enfrentar Zak Ottow no UFC 222."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0042",
+      "identity_sources": [
+        "pyle18"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Mike Pyle",
+        "Quicksand Mike Pyle"
+      ],
+      "factual_only": true,
+      "archive_refs": [
+        "scout:f5990c11974d8e9c"
+      ]
+    },
+    "chris-leben": {
+      "name": "Chris Leben",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2014-01-20",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "leben14",
+        "leben26"
+      ],
+      "bio": [
+        "Integrante da primeira temporada do The Ultimate Fighter. Formalizou a aposentadoria do MMA em janeiro de 2014, após sua passagem pelo UFC."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2026-08-22",
+          "text": "Atuou como juiz de MMA no evento do UFC em Sacramento.",
+          "sources": [
+            "leben26"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0043",
+      "identity_sources": [
+        "leben14",
+        "leben26"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Chris Leben",
+        "The Crippler"
+      ],
+      "factual_only": true,
+      "archive_refs": [
+        "scout:d43a048a880efdff"
+      ]
+    },
+    "julie-kedzie": {
+      "name": "Julie Kedzie",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2013-12-07",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "kedziedirect",
+        "kedzietv",
+        "kedzieprofile"
+      ],
+      "bio": [
+        "Veterana de Strikeforce e UFC. Anunciou a aposentadoria do MMA após o confronto com Bethe Correia."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2013-12-16",
+          "text": "Anunciou que passaria a trabalhar na montagem de lutas do Invicta FC.",
+          "sources": [
+            "kedzietv"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0044",
+      "identity_sources": [
+        "kedziedirect",
+        "kedzietv",
+        "kedzieprofile"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Julie Kedzie",
+        "Julie Fireball Kedzie"
+      ],
+      "factual_only": true,
+      "archive_refs": [
+        "scout:981ab7a0576f76a0"
+      ]
+    },
+    "bibiano-fernandes": {
+      "name": "Bibiano Fernandes",
+      "nation": "BRA",
+      "status": "aposentado_mma",
+      "status_at": "2025-02-20",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "one171",
+        "bibianohof"
+      ],
+      "bio": [
+        "Ex-campeão dos galos no MMA do ONE. Encerrou a carreira no quinto confronto com Kevin Belingon."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [
+        {
+          "date": "2025-03-23",
+          "text": "Entrou para o Hall da Fama do ONE.",
+          "sources": [
+            "bibianohof"
+          ]
+        }
+      ],
+      "canonical_id": "cage-person-0045",
+      "identity_sources": [
+        "one171",
+        "bibianohof"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Bibiano Fernandes",
+        "Bibiano The Flash Fernandes"
+      ],
+      "factual_only": true,
+      "archive_refs": [
+        "scout:cbc071cb20ea59c7",
+        "perfil_ligas:bibiano-fernandes"
+      ]
+    },
+    "martin-nguyen": {
+      "name": "Martin Nguyen",
+      "nation": "AUS",
+      "status": "aposentado_mma",
+      "status_at": "2025-02-20",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "one171",
+        "martinbio"
+      ],
+      "bio": [
+        "Primeiro atleta a deter simultaneamente dois cinturões no ONE, dos penas e dos leves. Anunciou a despedida do MMA após enfrentar Shamil Gasanov."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0046",
+      "identity_sources": [
+        "one171",
+        "martinbio"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Martin Nguyen",
+        "The Situ-Asian"
+      ],
+      "factual_only": true,
+      "archive_refs": [
+        "perfil_ligas:martin-nguyen"
+      ]
+    },
+    "aung-la-n-sang": {
+      "name": "Aung La N Sang",
+      "nation": "MMR",
+      "status": "aposentado_mma",
+      "status_at": "2025-10-03",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "aung25",
+        "aungbio"
+      ],
+      "bio": [
+        "Ex-campeão dos médios e meio-pesados do ONE. Encerrou sua carreira no MMA após enfrentar Zebaztian Kadestam no ONE Fight Night 36."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0047",
+      "identity_sources": [
+        "aung25",
+        "aungbio"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Aung La N Sang",
+        "The Burmese Python"
+      ],
+      "factual_only": true,
+      "archive_refs": [
+        "perfil_ligas:aung-la-n-sang"
+      ]
+    },
+    "dejdamrong-sor-amnuaysirichoke": {
+      "name": "Dejdamrong Sor Amnuaysirichoke",
+      "nation": "THA",
+      "status": "aposentado_mma",
+      "status_at": "2022-02-14",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "one22list",
+        "dej22"
+      ],
+      "bio": [
+        "Veterano tailandês de muay thai e ex-campeão dos palhas do ONE no MMA. Sua aposentadoria foi documentada após o ONE: Bad Blood."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0048",
+      "identity_sources": [
+        "one22list",
+        "dej22"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Dejdamrong Sor Amnuaysirichoke",
+        "Dejdamrong Sor Amnuaysirichok"
+      ],
+      "factual_only": true
+    },
+    "cosmo-alexandre": {
+      "name": "Cosmo Alexandre",
+      "nation": "BRA",
+      "status": "aposentado_mma",
+      "status_at": "2022-11-19",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "one22list",
+        "cosmo22",
+        "cosmoprofile"
+      ],
+      "bio": [
+        "Brasileiro com carreira em MMA, muay thai e kickboxing. Sua despedida profissional aconteceu no muay thai; essa luta não faz parte de seu cartel de MMA."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0049",
+      "identity_sources": [
+        "one22list",
+        "cosmo22",
+        "cosmoprofile"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Cosmo Alexandre",
+        "Cosmo Good Boy Alexandre"
+      ],
+      "factual_only": true
+    },
+    "court-mcgee": {
+      "name": "Court McGee",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2026-10-03",
+      "status_date_basis": "evento_documentado",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "mcgee332",
+        "mcgeeprofile"
+      ],
+      "bio": [
+        "Vencedor do The Ultimate Fighter 11. Encerrou a carreira no MMA contra Eric Nolan no UFC 332, em Salt Lake City."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0050",
+      "identity_sources": [
+        "mcgee332",
+        "mcgeeprofile"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Court McGee",
+        "The Crusher Court McGee"
+      ],
+      "factual_only": true,
+      "archive_refs": [
+        "scout:523fa774700d7d3f"
+      ]
+    },
+    "carla-esparza": {
+      "name": "Carla Esparza",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2024-10-05",
+      "status_date_basis": "evento_documentado",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "esparzaretirement"
+      ],
+      "bio": [
+        "Bicampeã dos pesos-palhas do UFC. Despediu-se do MMA no UFC 307, em 5 de outubro de 2024."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0051",
+      "identity_sources": [
+        "esparzaretirement"
+      ],
+      "match_ids": {
+        "history": [
+          "esparza"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Carla Esparza",
+        "Cookie Monster"
+      ],
+      "factual_only": true,
+      "born": 1987
+    },
+    "dan-henderson": {
+      "name": "Dan Henderson",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2016-10",
+      "status_date_basis": "mes_do_evento",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "henderson204",
+        "hendogym"
+      ],
+      "bio": [
+        "Veterano que anunciou a aposentadoria após a revanche com Michael Bisping no UFC 204, em outubro de 2016."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "recorte 2026-12-19",
+          "text": "É fundador do Dan Henderson’s Athletic Fitness Center, em Temecula.",
+          "sources": [
+            "hendogym",
+            "hendogymhome"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "team": "dan-henderson’s-athletic-fitness-center",
+          "kind": "academia_base",
+          "status": "atual_no_recorte",
+          "observed_at": "2026-12-19",
+          "sources": [
+            "hendogym"
+          ],
+          "detail": "Fundador, não nova contratação ou camp do save."
+        }
+      ],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0052",
+      "identity_sources": [
+        "henderson204",
+        "hendogym"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_dan_henderson"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Dan Henderson",
+        "Hendo"
+      ],
+      "factual_only": true,
+      "born": 1970
+    },
+    "matt-brown": {
+      "name": "Matt Brown",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2026-12-19",
+      "status_date_basis": "observacao_do_perfil",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "brownprofile",
+        "browntribute",
+        "immortalcoach"
+      ],
+      "bio": [
+        "Veterano dos meio-médios conhecido como The Immortal. O UFC documenta sua aposentadoria e publicou uma retrospectiva de sua carreira. A data do recorte indica a consulta, não o anúncio."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "recorte 2026-12-19",
+          "text": "Atua como treinador e fundador do Immortal Martial Arts Center, aberto em 2018.",
+          "sources": [
+            "immortalcoach",
+            "immortalabout"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "team": "immortal-martial-arts-center",
+          "kind": "academia_base",
+          "status": "atual_no_recorte",
+          "observed_at": "2026-12-19",
+          "sources": [
+            "immortalcoach"
+          ],
+          "detail": "Fundador, não nova contratação ou camp do save."
+        }
+      ],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0053",
+      "identity_sources": [
+        "brownprofile",
+        "browntribute",
+        "immortalcoach"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_matt_brown"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Matt Brown",
+        "The Immortal Matt Brown"
+      ],
+      "factual_only": true,
+      "born": 1981
+    },
+    "uriah-hall": {
+      "name": "Uriah Hall",
+      "nation": "JAM",
+      "status": "aposentado_mma",
+      "status_at": "2026-12-19",
+      "status_date_basis": "observacao_do_perfil",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "hallprofile"
+      ],
+      "bio": [
+        "Participante do TUF 17 e veterano dos médios, conhecido como Prime Time. O perfil do UFC o identifica como aposentado; a data do recorte é a consulta, não o anúncio."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0054",
+      "identity_sources": [
+        "hallprofile"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_uriah_hall"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Uriah Hall",
+        "Prime Time Uriah Hall"
+      ],
+      "factual_only": true,
+      "born": 1984
+    },
+    "brian-stann": {
+      "name": "Brian Stann",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2013-07-11",
+      "status_date_basis": "evento_documentado",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "stannret2013"
+      ],
+      "bio": [
+        "Ex-campeão dos meio-pesados do WEC e veterano do UFC. Anunciou a aposentadoria do MMA em julho de 2013."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0055",
+      "identity_sources": [
+        "stannret2013"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_brian_stann"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Brian Stann",
+        "All American Brian Stann"
+      ],
+      "factual_only": true,
+      "born": 1980
+    },
+    "kenny-florian": {
+      "name": "Kenny Florian",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2012-05-31",
+      "status_date_basis": "evento_documentado",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "florianret2012",
+        "florianprofile",
+        "florianbio"
+      ],
+      "bio": [
+        "Participante da primeira edição do The Ultimate Fighter e desafiante a títulos do UFC. Anunciou a aposentadoria em maio de 2012; seguiu no ensino de jiu-jítsu e na comunicação esportiva."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "recorte 2026-12-19",
+          "text": "Sua biografia documenta trabalho como instrutor, comentarista e cofundador do Florian Martial Arts Center. Não implica contrato ou disponibilidade para a carreira do jogador.",
+          "sources": [
+            "florianbio"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "team": "florian-martial-arts-center",
+          "kind": "academia_base",
+          "status": "atual_no_recorte",
+          "observed_at": "2026-12-19",
+          "sources": [
+            "florianbio",
+            "floriangym"
+          ],
+          "detail": "Cofundador documentado; sem contratação automática ou alteração de camp."
+        }
+      ],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0056",
+      "identity_sources": [
+        "florianret2012",
+        "florianprofile",
+        "florianbio"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_kenny_florian"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Kenny Florian",
+        "KenFlo"
+      ],
+      "factual_only": true,
+      "born": 1976
+    },
+    "martin-kampmann": {
+      "name": "Martin Kampmann",
+      "nation": "DEN",
+      "status": "aposentado_mma",
+      "status_at": "2016-01",
+      "status_date_basis": "mes_do_anuncio",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "kampmannret2016",
+        "kampmannprofile"
+      ],
+      "bio": [
+        "Veterano dinamarquês dos médios e meio-médios, conhecido como The Hitman. A aposentadoria foi documentada em janeiro de 2016; isso não se confunde com sua última luta no UFC, em 2013."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0057",
+      "identity_sources": [
+        "kampmannret2016",
+        "kampmannprofile"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_martin_kampmann"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Martin Kampmann",
+        "The Hitman Martin Kampmann"
+      ],
+      "factual_only": true,
+      "born": 1982
+    },
+    "mark-munoz": {
+      "name": "Mark Munoz",
+      "nation": "USA",
+      "status": "aposentado_mma",
+      "status_at": "2015-05-16",
+      "status_date_basis": "evento_documentado",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "munozret2015",
+        "munozprofile"
+      ],
+      "bio": [
+        "Conhecido como The Filipino Wrecking Machine, encerrou a carreira no MMA depois da vitória sobre Luke Barnatt em Manila, em maio de 2015."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0058",
+      "identity_sources": [
+        "munozret2015",
+        "munozprofile"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Mark Munoz",
+        "Mark Muñoz",
+        "The Filipino Wrecking Machine"
+      ],
+      "factual_only": true,
+      "archive_refs": [
+        "scout:179f1948dc234f1f"
+      ]
+    },
+    "takeya-mizugaki": {
+      "name": "Takeya Mizugaki",
+      "nation": "JPN",
+      "born": 1983,
+      "status": "aposentado_mma",
+      "status_at": "2020-06-03",
+      "status_date_basis": "anuncio_publicado_no_japao",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "mizugakiret2020",
+        "mizugakiprofile"
+      ],
+      "bio": [
+        "Veterano japonês do UFC e do RIZIN. A aposentadoria foi anunciada em junho de 2020, após sua última luta, contra Manel Kape no RIZIN 18, em agosto de 2019."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0059",
+      "identity_sources": [
+        "mizugakiret2020",
+        "mizugakiprofile"
+      ],
+      "match_ids": {
+        "history": [
+          "arquivo_takeya_mizugaki"
+        ],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Takeya Mizugaki"
+      ],
+      "factual_only": true
+    },
+    "masanori-kanehara": {
+      "name": "Masanori Kanehara",
+      "nation": "JPN",
+      "born": 1982,
+      "status": "aposentado_mma",
+      "status_at": "2025-07-27",
+      "status_date_basis": "evento_documentado",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "kanehararet2025",
+        "kaneharaprofile"
+      ],
+      "bio": [
+        "Ex-campeão dos penas do Sengoku, com passagens pelo UFC e pelo RIZIN. Anunciou a aposentadoria depois da luta com YA-MAN no Super RIZIN 4, em julho de 2025."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "recorte 2026-12-19",
+          "text": "O site da Reversal Gym Tachikawa ALPHA o identifica como representante. Não presume disponibilidade de contratação.",
+          "sources": [
+            "alphaconcept"
+          ]
+        }
+      ],
+      "affiliations": [
+        {
+          "team": "reversal-gym-tachikawa-alpha",
+          "kind": "academia_base",
+          "status": "atual_no_recorte",
+          "observed_at": "2026-12-19",
+          "sources": [
+            "alphaconcept",
+            "kaneharaprofile"
+          ],
+          "detail": "Representante segundo a página da academia e filiação documentada pela RIZIN; sem alterar a equipe da carreira."
+        }
+      ],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0060",
+      "identity_sources": [
+        "kanehararet2025",
+        "kaneharaprofile"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Masanori Kanehara"
+      ],
+      "factual_only": true,
+      "archive_refs": [
+        "scout:f3a078277b3b8ff4",
+        "regional:M66:14"
+      ]
+    },
+    "miyuu-yamamoto": {
+      "name": "Miyuu Yamamoto",
+      "nation": "CAN",
+      "born": 1974,
+      "status": "aposentado_mma",
+      "status_at": "2023-12-31",
+      "status_date_basis": "evento_documentado",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "miyuuret2023",
+        "miyuuagency"
+      ],
+      "bio": [
+        "Vinda do wrestling, estreou no MMA pelo RIZIN em 2016. Despediu-se do MMA no RIZIN 45, em dezembro de 2023. A aposentadoria é desta modalidade, não de toda atividade esportiva."
+      ],
+      "events": [],
+      "post_career": [
+        {
+          "date": "2026",
+          "text": "Sua agência documenta a passagem para o boxe profissional em 2026, depois da aposentadoria do MMA. O arquivo não acrescenta lutas nem resultados ao save.",
+          "sources": [
+            "miyuuagency"
+          ]
+        }
+      ],
+      "affiliations": [],
+      "career_milestones": [],
+      "canonical_id": "cage-person-0061",
+      "identity_sources": [
+        "miyuuret2023",
+        "miyuuagency"
+      ],
+      "match_ids": {
+        "history": [],
+        "ufcstats": []
+      },
+      "aliases": [
+        "Miyuu Yamamoto"
+      ],
+      "factual_only": true
+    },
+    "anderson-silva": {
+      "name": "Anderson Silva",
+      "born": 1975,
+      "status": "inativo_na_promocao",
+      "status_at": "2020-10-31",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "silvaSherdog",
+        "silvaUFC",
+        "ufc117",
+        "ufc148"
+      ],
+      "bio": [
+        "Conquistou o cinturão dos médios contra Rich Franklin em 2006. A sequência de 16 vitórias no UFC incluiu duas defesas contra Chael Sonnen."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "legacy-history:anderson",
+      "identity_sources": [
+        "silvaSherdog",
+        "silvaUFC"
+      ],
+      "match_ids": {
+        "history": [
+          "anderson"
+        ],
+        "ufcstats": [
+          "1f454354805b6f75"
+        ]
+      },
+      "aliases": [
+        "Anderson Silva",
+        "The Spider"
+      ],
+      "career_milestones": [
+        {
+          "date": "2010-08-07",
+          "text": "UFC 117 · Silva finalizou Sonnen no quinto round.",
+          "sources": [
+            "ufc117"
+          ]
+        },
+        {
+          "date": "2012-07-07",
+          "text": "UFC 148 · Silva venceu a revanche por nocaute técnico no segundo round.",
+          "sources": [
+            "ufc148"
+          ]
+        }
+      ]
+    },
+    "chael-sonnen": {
+      "name": "Chael Sonnen",
+      "born": 1977,
+      "status": "aposentado_mma",
+      "status_at": "2019-06-14",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "sonnenSherdog",
+        "sonnenRet",
+        "ufc117",
+        "ufc148"
+      ],
+      "bio": [
+        "Disputou o título dos médios duas vezes contra Anderson Silva e desafiou Jon Jones nos meio-pesados. Anunciou a aposentadoria após lutar com Lyoto Machida no Bellator 222."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "cage-person-0063",
+      "identity_sources": [
+        "sonnenSherdog",
+        "sonnenRet"
+      ],
+      "match_ids": {
+        "history": [
+          "sonnen"
+        ],
+        "ufcstats": [
+          "48d1f690b763934c"
+        ]
+      },
+      "aliases": [
+        "Chael Sonnen",
+        "The American Gangster"
+      ],
+      "career_milestones": [
+        {
+          "date": "2010-08-07",
+          "text": "UFC 117 · Silva finalizou Sonnen no quinto round.",
+          "sources": [
+            "ufc117"
+          ]
+        },
+        {
+          "date": "2012-07-07",
+          "text": "UFC 148 · Silva venceu a revanche por nocaute técnico no segundo round.",
+          "sources": [
+            "ufc148"
+          ]
+        }
+      ]
+    }
+  },
+  "teams": {
+    "fighting-nerds": {
+      "name": "Fighting Nerds",
+      "aliases": [
+        "The Fighting Nerds"
+      ],
+      "kind": "equipe",
+      "city": "São Paulo",
+      "nation": "BRA",
+      "sources": [
+        "nerds24",
+        "nerds26"
+      ],
+      "bio": "Equipe de MMA sediada em São Paulo. Lista de atletas abaixo limitada aos vínculos documentados; visitantes de camp não viram membros automaticamente.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "vale-top-team": {
+      "name": "Vale Top Team",
+      "aliases": [
+        "VTT"
+      ],
+      "kind": "academia",
+      "city": "Taubaté",
+      "nation": "BRA",
+      "sources": [
+        "vtt"
+      ],
+      "bio": "Base de treinos citada por Carlos Prates em entrevista oficial. Não é tratada como filial da Fighting Nerds.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "freestyle-mma": {
+      "name": "Freestyle MMA",
+      "aliases": [
+        "Freestyle Fighting Gym"
+      ],
+      "kind": "equipe",
+      "city": "New South Wales",
+      "nation": "AUS",
+      "sources": [
+        "ruffy",
+        "freestyle_alias"
+      ],
+      "bio": "Equipe australiana com a qual Ruffy passou a trabalhar em 2026.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "city-kickboxing": {
+      "name": "City Kickboxing",
+      "aliases": [
+        "CKB"
+      ],
+      "kind": "academia",
+      "city": "Localização a revisar",
+      "nation": "NZL",
+      "sources": [
+        "ruffycamp"
+      ],
+      "bio": "Camp de Ruffy documentado em 2026. Participação em camp não implica vínculo permanente.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "xtreme-couture": {
+      "name": "Xtreme Couture",
+      "aliases": [
+        "Xtreme Couture MMA"
+      ],
+      "kind": "equipe",
+      "city": "Las Vegas",
+      "nation": "USA",
+      "sources": [
+        "xcmma"
+      ],
+      "bio": "Academia de MMA de Las Vegas fundada por Randy Couture. O site registra operação desde 2007 e Ryan Couture à frente no recorte consultado.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "american-top-team": {
+      "name": "American Top Team",
+      "aliases": [
+        "ATT"
+      ],
+      "kind": "equipe",
+      "city": "Coconut Creek",
+      "nation": "USA",
+      "sources": [
+        "att"
+      ],
+      "bio": "Sede de equipe profissional em Coconut Creek, estabelecida em 2001. As academias afiliadas têm operação independente; uma filial não é automaticamente a matriz.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "american-kickboxing-academy": {
+      "name": "American Kickboxing Academy",
+      "aliases": [
+        "AKA"
+      ],
+      "kind": "equipe",
+      "city": "San Jose",
+      "nation": "USA",
+      "sources": [
+        "aka"
+      ],
+      "bio": "Academia de MMA em San Jose, Califórnia, identificada oficialmente pela sigla AKA.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "tristar-gym": {
+      "name": "Tristar Gym",
+      "aliases": [],
+      "kind": "equipe",
+      "city": "Montréal",
+      "nation": "CAN",
+      "sources": [
+        "tristar"
+      ],
+      "bio": "Academia de MMA de Montréal dirigida por Firas Zahabi. O catálogo não transforma passagem de camp em vínculo permanente.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "jackson-wink-mma": {
+      "name": "Jackson Wink MMA",
+      "aliases": [
+        "Jackson Wink MMA Academy"
+      ],
+      "kind": "equipe",
+      "city": "Albuquerque",
+      "nation": "USA",
+      "sources": [
+        "jacksonwink"
+      ],
+      "bio": "Academia de MMA em Albuquerque associada aos treinadores Greg Jackson e Mike Winkeljohn. Nomes históricos de alunos não representam necessariamente o elenco atual.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "teixeira-mma-&-fitness": {
+      "name": "Teixeira MMA & Fitness",
+      "aliases": [
+        "Glover Teixeira MMA Training Center"
+      ],
+      "kind": "equipe",
+      "city": "Bethel",
+      "nation": "USA",
+      "sources": [
+        "teixeiragym",
+        "glovergym"
+      ],
+      "bio": "Academia e centro de preparação de Glover Teixeira. Aberta em Danbury em 2014, mudou para Bethel em dezembro de 2018. Antes, chamava-se Glover Teixeira MMA Training Center.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "immortal-martial-arts-center": {
+      "name": "Immortal Martial Arts Center",
+      "aliases": [],
+      "kind": "academia_base",
+      "city": "Lewis Center / Gahanna",
+      "nation": "USA",
+      "sources": [
+        "immortalabout",
+        "immortalcoach"
+      ],
+      "bio": "Fundada por Matt Brown em 2018, com duas unidades em Ohio. Brown atua como treinador. A ficha descreve a academia, não uma filiação automática de atletas.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "dan-henderson’s-athletic-fitness-center": {
+      "name": "Dan Henderson’s Athletic Fitness Center",
+      "aliases": [],
+      "kind": "academia_base",
+      "city": "Temecula",
+      "nation": "USA",
+      "sources": [
+        "hendogym",
+        "hendogymhome"
+      ],
+      "bio": "Academia fundada por Dan Henderson em Temecula. A disponibilidade pessoal do fundador para ensinar varia; não garante um camp com ele.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "florian-martial-arts-center": {
+      "name": "Florian Martial Arts Center",
+      "aliases": [
+        "FloMAC"
+      ],
+      "kind": "academia_base",
+      "city": "Brookline",
+      "nation": "USA",
+      "sources": [
+        "florianbio",
+        "floriangym"
+      ],
+      "bio": "Centro de artes marciais em Brookline, Massachusetts, cofundado por Kenny e Keith Florian. Oferece jiu-jítsu e striking; a ficha não cria filiações nem disponibilidade de treino no save.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    },
+    "reversal-gym-tachikawa-alpha": {
+      "name": "Reversal Gym Tachikawa ALPHA",
+      "aliases": [
+        "リバーサルジム立川ALPHA"
+      ],
+      "kind": "academia_base",
+      "city": "Tachikawa",
+      "nation": "JPN",
+      "sources": [
+        "alphaconcept",
+        "kaneharaprofile"
+      ],
+      "bio": "Academia em Tachikawa, Tóquio. Seu site identifica Masanori Kanehara como representante. O registro é documental; não cria camp nem contrato no mundo simulado.",
+      "verified": true,
+      "checked_at": "2026-12-19"
+    }
+  }
+}

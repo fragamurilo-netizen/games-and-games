@@ -1,0 +1,1084 @@
+{
+ "_doc": "Móveis da rodoviária e do terminal do aeroporto (tools/content/terminais.py).",
+ "saguao_rodoviaria": [
+  {
+   "obj": [
+    "longarina_aeroporto"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 1.6,
+   "max": 10
+  },
+  {
+   "obj": [
+    "painel_horarios_onibus"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 3
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "guiche_viacao": [
+  {
+   "chave": "guiche",
+   "obj": [
+    "balcao_passagens"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "painel_horarios_onibus"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "quadro_alvara"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "sala_embarque_rodoviaria": [
+  {
+   "obj": [
+    "portao_embarque"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 5
+  },
+  {
+   "obj": [
+    "longarina_aeroporto"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 1.4,
+   "max": 12
+  },
+  {
+   "obj": [
+    "painel_horarios_onibus"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "guarda_volumes": [
+  {
+   "obj": [
+    "armario_guarda_volumes"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 4
+  },
+  {
+   "obj": [
+    "balcao_recepcao"
+   ],
+   "onde": "parede",
+   "perto_porta": true
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "sala_motoristas": [
+  {
+   "obj": [
+    "sofa_2",
+    "sofa_3"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "mesa_redonda_2",
+    "mesa_cozinha_formica"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "armario_aco"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 2
+  },
+  {
+   "obj": [
+    "garrafa_termica",
+    "cafeteira"
+   ],
+   "onde": "sobre"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "saguao_aeroporto": [
+  {
+   "obj": [
+    "longarina_aeroporto"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 2.0,
+   "max": 16
+  },
+  {
+   "obj": [
+    "painel_voos"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 4
+  },
+  {
+   "obj": [
+    "carrinho_bagagem"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 5
+  },
+  {
+   "obj": [
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "n": "encher",
+   "max": 3
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "saguao_aeroporto_alto": [
+  {
+   "obj": [
+    "painel_voos"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 4
+  },
+  {
+   "obj": [
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "n": "encher",
+   "max": 3
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "checkin": [
+  {
+   "chave": "checkin",
+   "obj": [
+    "balcao_checkin"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 2.2,
+   "max": 12
+  },
+  {
+   "obj": [
+    "painel_voos"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "carrinho_bagagem"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 3
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "inspecao_seguranca": [
+  {
+   "chave": "raio",
+   "obj": [
+    "esteira_raio_x"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 3
+  },
+  {
+   "obj": [
+    "detector_metais"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 3
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "sala_embarque_aeroporto": [
+  {
+   "obj": [
+    "portao_embarque"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 8
+  },
+  {
+   "obj": [
+    "longarina_aeroporto"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 1.6,
+   "max": 20
+  },
+  {
+   "obj": [
+    "painel_voos"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 2
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "restituicao_bagagem": [
+  {
+   "chave": "esteira",
+   "obj": [
+    "esteira_bagagem"
+   ],
+   "onde": "centro",
+   "n": "encher",
+   "max": 2
+  },
+  {
+   "obj": [
+    "carrinho_bagagem"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 6
+  },
+  {
+   "obj": [
+    "painel_voos"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "policia_federal": [
+  {
+   "chave": "mesa",
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 2
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 2
+  },
+  {
+   "obj": [
+    "computador_mesa"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "locadora_carros": [
+  {
+   "chave": "balcao",
+   "obj": [
+    "balcao_locadora"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 3
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 2
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "sala_vip": [
+  {
+   "obj": [
+    "sofa_couro"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 4
+  },
+  {
+   "obj": [
+    "poltrona"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 3
+  },
+  {
+   "obj": [
+    "mesa_centro"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "buffet_self_service"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "n": "encher",
+   "max": 2
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "centro_operacoes": [
+  {
+   "obj": [
+    "baia_escritorio"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 1.2,
+   "max": 10
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    2,
+    4
+   ]
+  },
+  {
+   "obj": [
+    "rack_servidores"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "mirante": [
+  {
+   "obj": [
+    "longarina_aeroporto"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 3
+  },
+  {
+   "obj": [
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "n": "encher",
+   "max": 2
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ]
+}

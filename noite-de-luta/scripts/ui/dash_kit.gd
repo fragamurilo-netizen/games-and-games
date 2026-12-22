@@ -1,5 +1,6 @@
 class_name DashKit
 extends RefCounted
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Peças do painel inicial dos dois papéis: o cartão da casa (identidade, caixa com tendência e
 ## números), a agenda das próximas semanas e as faixas que rolam para o lado (equipe, campeões).
 
@@ -173,9 +174,27 @@ static func fighter_tile(w: GameWorld, f: Fighter, tag: String, tag_color: Color
 	var v := UIKit.vbox(4)
 	v.custom_minimum_size.x = 148
 	if f != null:
-		var p := FightKit.portrait(w, f, 148, FightKit.tone_of(w, f))
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(148, 148)
+		holder.clip_contents = true
+		holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var metal := UfcArt.red() if tag_color == UIColors.GOLD else null
+		if metal != null:
+			var bg := TextureRect.new()
+			bg.texture = metal
+			bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			holder.add_child(bg)
+		var p := FightKit.cutout(w, f, 148, false, 1.05) if metal != null else FightKit.portrait(w, f, 148, FightKit.tone_of(w, f))
+		if metal != null:
+			p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			p.offset_top = 6
+			p.offset_bottom = 8
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(p)
+		holder.add_child(p)
+		v.add_child(holder)
 	else:
 		var hole := PanelContainer.new()
 		hole.theme_type_variation = "IconTile"
@@ -196,7 +215,7 @@ static func fighter_tile(w: GameWorld, f: Fighter, tag: String, tag_color: Color
 	if tag_color.a > 0.0:
 		top.add_theme_color_override(&"font_color", UIColors.ink(tag_color))
 	v.add_child(top)
-	var ln := UIKit.pill(line, line_color if line_color.a > 0.0 else UIColors.MUTED, 17)
+	var ln := UIKit.state_pill(line, line_color, 17)
 	ln.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ln)
 	var box := StyleBoxEmpty.new()
@@ -257,14 +276,27 @@ static func news(w: GameWorld, c: VBoxContainer, hats: Dictionary, limit: int = 
 		# O noticiário do mundo mora no Combate; no Início só o que é grande.
 		if String(n.get("kind", "")) in ["noite", "circuito", "anuncio", "ranking", "baixa", "vida", "liga", "dinheiro"] and not bool(n.get("important", false)):
 			continue
-		rows.append(_news_row(w, n, hats))
+		rows.append(_news_row(w, n, hats, true))
 	if rows.is_empty():
 		c.add_child(UIKit.label("Semana calma no mundo do MMA.", "Muted"))
 	else:
 		c.add_child(UIKit.menu_group(rows))
 
 
-static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary) -> PanelContainer:
+## Manchete e resumo à moda do ufc.com.br: o que vem antes dos dois-pontos vira o título em caixa
+## alta ("ROCÍO GARCÍA ASSINA COM O UFC") e o resto, o resumo; frase curta vira só título. Frase
+## longa sem dois-pontos fica como texto. Devolve [título, resumo].
+static func headline_split(text: String) -> Array:
+	var s := text.strip_edges()
+	var k := s.find(": ")
+	if k >= 12 and k <= 78:
+		return [s.substr(0, k), s.substr(k + 2).strip_edges()]
+	if s.length() <= 72 and not s.contains("\n"):
+		return [s.trim_suffix("."), ""]
+	return ["", s]
+
+
+static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary, site: bool = false) -> PanelContainer:
 	var h := UIKit.hbox(UITokens.S2)
 	var ids: Array = n.get("fighters", [])
 	if not ids.is_empty() and w.fighter(int(ids[0])) != null:
@@ -282,7 +314,20 @@ static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary) -> PanelCon
 	elif kind == "rivalidade":
 		cap.add_theme_color_override(&"font_color", UIColors.ORANGE)
 	v.add_child(cap)
-	v.add_child(UIKit.label(String(n["text"]), "H3" if bool(n.get("important", false)) else "", true))
+	if site:
+		# 3.26: no site Combate a notícia vem como no ufc.com.br, manchete condensada em caixa
+		# alta e o resumo embaixo, em cinza.
+		var parts := headline_split(String(n["text"]))
+		if String(parts[0]) != "":
+			var hl := UIKit.label(String(parts[0]), "H3", true)
+			hl.uppercase = true
+			hl.add_theme_font_override(&"font", BrandLogo.font(820, 72))
+			hl.add_theme_font_size_override(&"font_size", 26 if bool(n.get("important", false)) else 23)
+			v.add_child(hl)
+		if String(parts[1]) != "":
+			v.add_child(UIKit.label(String(parts[1]), "Small" if String(parts[0]) != "" else "", true))
+	else:
+		v.add_child(UIKit.label(String(n["text"]), "H3" if bool(n.get("important", false)) else "", true))
 	h.add_child(v)
 	var cb := Callable()
 	if not ids.is_empty():

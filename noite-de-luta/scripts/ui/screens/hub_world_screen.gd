@@ -28,6 +28,7 @@ func refresh() -> void:
 	var scn := DashKit.scenario_card(w)
 	if scn != null:
 		c.add_child(scn)
+	c.add_child(UIKit.menu_row("globe", "Circuito mundial", "Agenciar lutas, ver cards e cinturões", UIManager.push.bind("circuito")))
 	c.add_child(DashKit.shortcuts([
 		["belt", "Cinturões", func(): UIManager.push("titles")],
 		["list", "Resultados", func(): UIManager.push("results")],
@@ -50,6 +51,7 @@ func refresh() -> void:
 		c.add_child(agd)
 	OrgKit.awards_banner(w, c)
 	OrgKit.followed_section(w, c)
+	c.add_child(UIKit.menu_row("play", "CagePulse TV", "Lutas e especiais", UIManager.push.bind("highlights")))
 	c.add_child(DashKit.combate_card(w))
 	var nb := UIKit.vbox(UITokens.S1)
 	DashKit.news(w, nb, HATS)
@@ -92,7 +94,7 @@ func _agenda(w: GameWorld, mine: Array, pending: Array) -> Array:
 			var opp := w.fighter(b.other(f.id))
 			var ev := w.event(b.event_id)
 			var what := " · cinturão" if b.title else (" · interino" if b.interim else "")
-			items.append({"week": b.week, "title": "%s × %s" % [f.short_name(), opp.short_name()], "text": "%s%s" % [ev.name if ev != null else "", what],
+			items.append({"week": b.week, "title": "%s vs %s" % [f.short_name(), opp.short_name()], "text": "%s%s" % [ev.name if ev != null else "", what],
 				"color": UIColors.GOLD if b.title or b.interim else Color(0, 0, 0, 0), "cb": func(): UIManager.push("fighter", {"id": fid, "tab": "treino"})})
 			if ev != null and b.week > w.week and bool(f.camp.get("early", false)) and FightJourney.forecast(w, f, b).early:
 				items.append({"week": b.week - 1, "title": I18n.t("%s viaja para %s") % [f.short_name(), ev.city],

@@ -24,6 +24,92 @@ const FEMALE_BASES := [
 	{"chest":0.85,"waist":0.84,"hips":0.92,"arm":0.27,"thigh":0.48,"calf":0.275,"neck":0.29},
 ]
 
+## Correção de superfície, compartilhada pela foto e a luta. A escala geral de massa
+## já vem de composition. Aqui separam-se os tecidos moles dos pontos ósseos e o
+## ventre muscular de cada inserção, sem deslocar as articulações nem o alcance.
+class Contour:
+	var bulk: float
+	var soft: float
+	var tone: float
+	var taper: float
+	var limb: float
+	var joint: float
+	# Profundidade da pelve, largura do ilíaco e volume abdominal
+	# variam separadamente. Nenhuma dessas medidas muda o alcance.
+	var pelvis: float
+	var seat: float
+	var crest: float
+	var abdomen: float
+	var thigh_root: float
+	var sole_span: float
+	var instep: float
+	var toe_arc: float
+
+	func _init(face: Dictionary, stature: float) -> void:
+		var height := clampf(stature, 140.0, 225.0) * 0.01
+		var female := bool(face.get("fem", false))
+		var mass := clampf(float(face.get("weight_kg", 77.0)), 38.0, 190.0)
+		var fat := clampf(float(face.get("body_fat", 0.16)), 0.04, 0.65)
+		var bmi := mass / (height * height)
+		bulk = clampf((bmi - (22.7 if female else 25.5)) / 7.2, -1.0, 1.0)
+		soft = smoothstep(0.13 if female else 0.105, 0.48, fat)
+		tone = AthleteAnatomy.definition(face)
+		# Atletas longilíneos: ventre mais alongado, articulações proporcionalmente
+		# menores. No robusto, a gordura suaviza a transição para o tendão.
+		taper = clampf((height - (1.66 if female else 1.785)) * 3.1 - bulk * 0.55, -1.0, 1.0)
+		limb = 1.0 + 0.062 * bulk + 0.052 * tone - 0.085 * soft - 0.024 * taper
+		joint = 1.0 + 0.053 * bulk - 0.045 * taper
+		var form: Dictionary = face.get("anatomy", {})
+		var hip := float(form.get("hips", 1.0)) - 1.0
+		var lower := float(form.get("lower", 1.0)) - 1.0
+		var posterior := float(form.get("hamstrings", 1.0)) - 1.0
+		var core := float(form.get("abdomen", 1.0)) - 1.0
+		var breadth := float(face.get("hips", 0.5)) - 0.5 if female else 0.0
+		# O perfil não ganha toda a largura vista de frente. A distribuição
+		# de tecido entre abdômen e coxa é individual mesmo no mesmo peso.
+		pelvis = clampf(1.0 + 0.54 * hip + 0.24 * lower + 0.091 * bulk + 0.083 * breadth, 0.81, 1.24)
+		seat = clampf(0.481 + (0.019 if female else 0.0) + 0.276 * (pelvis - 1.0)
+				+ 0.13 * posterior + 0.022 * tone + 0.021 * soft + 0.041 * breadth, 0.413, 0.614)
+		crest = clampf(0.32 + 0.31 * float(form.get("waist_height", 0.0)) - 0.13 * posterior
+				+ 0.021 * taper - 0.034 * soft, 0.218, 0.43)
+		abdomen = clampf(1.0 + 0.37 * core + 0.046 * bulk + 0.057 * soft - 0.018 * tone, 0.87, 1.19)
+		thigh_root = clampf(1.0 + 0.22 * lower + 0.13 * posterior + 0.058 * breadth
+				+ 0.035 * (bulk - taper) + 0.026 * soft, 0.88, 1.14)
+		# O pé largo não precisa ser o mais comprido. Usar somente traços
+		# persistentes mantém o mesmo desenho no espelho e na reprise.
+		var ankle := float(form.get("ankles", 1.0)) - 1.0
+		var foot := float(form.get("feet", 1.0)) - 1.0
+		sole_span = clampf(1.0 + ankle * 0.49 - 0.26 * foot + 0.029 * bulk, 0.875, 1.135)
+		instep = clampf(1.0 - ankle * 0.66 - 0.101 * soft + 0.051 * taper, 0.784, 1.156)
+		toe_arc = smoothstep(-0.16, 0.145, foot - ankle * 0.43)
+
+	## Secção sagital da bacia em cabeças. Do sacro ao ísquio a curva
+	## descreve um arco, fechando por baixo mesmo na flexão das duas pernas.
+	func hip_profile(y: float, front: float, rear: float) -> Vector2:
+		var weight := 1.0 - smoothstep(0.04, crest + 0.38, y)
+		var h := clampf((0.01 - y) / 0.456, 0.0, 1.0)
+		var arc := 0.072 + 0.928 * sqrt(maxf(0.0, 1.0 - h * h))
+		var forward := (0.443 + 0.167 * (pelvis - 1.0) + 0.09 * (abdomen - 1.0)) * (1.0 - 0.113 * h)
+		var flank := 1.0 - smoothstep(0.51, 1.48, y)
+		var sacrum := rear * (1.0 + flank * (0.28 * (pelvis - 1.0) + 0.18 * (abdomen - 1.0)))
+		var belly := front * lerpf(1.0, abdomen, flank)
+		return Vector2(lerpf(belly, forward * arc, weight), lerpf(sacrum, seat * arc, weight))
+
+
+## Variação vascular discreta sem tingir de rosa as peles escuras nem
+## apagar a pigmentação do atleta. O alfa acompanha o tecido original.
+static func perfusion(c: Color, level: float) -> Color:
+	return Color(c.r * (1.0 + 0.068 * level), c.g * (1.0 - 0.091 * level), c.b * (1.0 - 0.084 * level), c.a)
+
+
+## A escala do rosto em relação à altura é constante entre as duas
+## vistas. Preservar o porte sorteado em FaceGen mesmo ao converter a
+## cabeça do retrato para as medidas do corpo. A colisão usa o esqueleto.
+static func cranial_scale(face: Dictionary) -> float:
+	var size := float(face.get("head_k", 1.0))
+	return clampf(1.049 + 0.74 * (size - 1.0), 1.02, 1.07)
+
+
 ## A definição é visual. O controle não altera o peso nem a preparação física.
 static func definition(face: Dictionary) -> float:
 	var muscle := float(face.get("muscle", 0.5))
@@ -107,7 +193,7 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	var upper_arm := arm*clampf(0.53+a.arm_split*0.10,0.50,0.56)
 	return {"heads":heads,"neck":neck,"shoulder_y":shoulder_y,"shoulder_span":shoulder_span,
 		"socket_span":socket_span,"arm_radius":arm_radius,"crotch":crotch,"hip":hip,
-		"waist":hip-0.78,"chest":shoulder_y+0.56,"ankle":ankle,"knee":hip+thigh,
+		"waist":hip-0.78-float(a.get("waist_height", 0.0)),"chest":shoulder_y+0.56,"ankle":ankle,"knee":hip+thigh,
 		"torso":hip-1.0-neck,"thigh":thigh,"shin":leg-thigh,
 		"upper_arm":upper_arm,"forearm":arm-upper_arm,"hand":0.30,"foot":1.0,
 		"unit_cm":height_cm/heads,"volumes":volumes}

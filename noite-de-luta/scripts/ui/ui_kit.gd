@@ -18,7 +18,7 @@ const HEADLINES := ["Title", "Screen", "Section", "H2", "Display"]
 
 static func label(text: String, variation: String = "", wrap: bool = false) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = I18n.in_world(text)
 	if variation != "":
 		l.theme_type_variation = variation
 		l.uppercase = variation in HEADLINES
@@ -74,12 +74,10 @@ const PLATE_BUTTONS := ["PrimaryButton", "InkButton"]
 
 static func button(text: String, variation: String = "", cb: Callable = Callable(), icon_name: String = "") -> Button:
 	var b := Button.new()
-	b.text = text
-	if variation == "PrimaryButton":
-		Ringside.corner_marks(b, Color(Color.WHITE, 0.48))
+	b.text = I18n.in_world(text)
 	if variation in PLATE_BUTTONS:
 		# Caixa alta no texto em português: a tradução tem as chaves em maiúsculas também.
-		b.text = text.to_upper()
+		b.text = b.text.to_upper()
 	if variation != "":
 		b.theme_type_variation = variation
 	# O primário é só o texto; nos outros o ícone anda junto do texto, à esquerda (ícone colado na
@@ -120,7 +118,7 @@ static func icon_button(icon_name: String, cb: Callable, tip: String = "") -> Bu
 static func chip(text: String, pressed: bool, group: ButtonGroup, cb: Callable) -> Button:
 	var b := Button.new()
 	b.theme_type_variation = "ChipButton"
-	b.text = text
+	b.text = I18n.in_world(text)
 	b.toggle_mode = true
 	b.button_group = group
 	b.button_pressed = pressed
@@ -176,9 +174,22 @@ static func _press_reset(t: Control) -> void:
 ## além da tela passam a cortar com "…" (o texto inteiro fica na dica). Sem isso a tela
 ## inteira ficava mais larga que o celular e parecia "com zoom".
 static func fit_width(root: Control, max_w: float) -> void:
+	var last := INF
+	var stalls := 0
 	for _i in 24:
-		if layout_need(root) <= max_w + 0.5:
+		var need := layout_need(root)
+		if need <= max_w + 0.5:
 			return
+		# 3.44: se três cortes seguidos não diminuíram a largura, quem está largo não é texto. Parar aqui
+		# evita sair cortando rótulos e quebrando botões da tela inteira à toa (era o "espaço em
+		# branco" no cartão Como luta: o botão Todos os atributos virava uma coluna sem letra).
+		if need >= last - 0.5:
+			stalls += 1
+			if stalls >= 3:
+				return
+		else:
+			stalls = 0
+		last = need
 		var worst: Control = null
 		var worst_w := 0.0
 		for n in root.find_children("*", "", true, false):
@@ -200,8 +211,10 @@ static func fit_width(root: Control, max_w: float) -> void:
 		if worst == null:
 			return
 		if worst is Button and not (worst.get_parent() is HBoxContainer):
-			# Botão sozinho numa coluna: o texto quebra em linhas.
+			# Botão sozinho numa coluna: o texto quebra em linhas, ocupando a largura da coluna
+			# (encolhido no começo, ele ficava com uma letra por linha).
 			(worst as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			(worst as Button).size_flags_horizontal = Control.SIZE_FILL
 			continue
 		if worst is Button:
 			# Todos os botões da linha encolhem juntos (as abas continuam do mesmo tamanho)
@@ -272,7 +285,7 @@ static func _switch_texture(on: bool, disabled: bool, dark: bool = false) -> Tex
 		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#2E2E2E' stroke='#6E6E6E' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#C4C4C4'/></svg>" % a
 	# Ligado é a chapa vermelha com o pino branco; desligado, cinza (claro ou escuro).
 	elif on:
-		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#C40A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
+		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#D20A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
 	else:
 		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#E4E4E4' stroke='#B5B5B5' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#FFFFFF' stroke='#B5B5B5' stroke-width='2'/></svg>" % a
 	var img := Image.new()
@@ -313,7 +326,7 @@ static var ink_bg := UIColors.INK
 
 
 ## Bloco de peso da tela (a luta da noite, a próxima luta, a capa do Combate, o topo da ficha):
-## faixa preta com a régua vermelha em cima e o conteúdo montado na paleta escura. `build` recebe a
+## faixa preta, lisa, com o conteúdo montado na paleta escura. `build` recebe a
 ## coluna e a enche; a paleta volta a ser a de antes no fim. No modo escuro dos menus é a mesma
 ## faixa, em preto puro sobre o fundo quase preto.
 static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
@@ -330,18 +343,41 @@ static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	sb.content_margin_right = 20
 	sb.content_margin_top = 18
 	sb.content_margin_bottom = 20
-	sb.border_color = UIColors.L_RED
-	sb.border_width_top = 0
-	p.draw.connect(func():
-		p.draw_rect(Rect2(0, 0, 76, 6), UIColors.L_RED)
-		for i in 3:
-			Ringside.slash(p, 81 + 10 * i, 0, 6, 6, UIColors.L_RED))
+	# 3.44: canto reto (o chanfro da 3.35 saiu de todos os blocos).
 	p.add_theme_stylebox_override(&"panel", sb)
 	ink_bg = sb.bg_color
 	build.call(v)
 	if was_light:
 		UIColors.set_dark(false)
 	return p
+
+
+## 3.36: a tela do alambrado e o brilho vermelho por cima da faixa preta (ver tools/fundos.py). A
+## camada é transparente, então a cor da faixa continua a do tema; o canto cortado de cima à direita
+## (`cut`) fica de fora. A imagem cobre a faixa inteira presa no canto de cima à direita, onde está a
+## luz, sem esticar.
+const JAULA := "res://assets/ui/fundo_jaula.png"
+const ARENA := "res://assets/ui/fundo_arena.png"
+
+
+static func backdrop(panel: Control, path: String, cut: float = 0.0, anchor := Vector2(1, 0)) -> void:
+	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	if tex == null:
+		return
+	panel.draw.connect(func() -> void:
+		var s := panel.size
+		if s.x < 2.0 or s.y < 2.0:
+			return
+		var ts := tex.get_size()
+		var k := maxf(s.x / ts.x, s.y / ts.y)
+		var vis := Vector2(s.x / k / ts.x, s.y / k / ts.y)
+		var o := Vector2((1.0 - vis.x) * anchor.x, (1.0 - vis.y) * anchor.y)
+		var c := minf(cut, minf(s.x, s.y) * 0.5)
+		var pts := PackedVector2Array([Vector2.ZERO, Vector2(s.x - c, 0), Vector2(s.x, c), s, Vector2(0, s.y)])
+		var uvs := PackedVector2Array()
+		for q: Vector2 in pts:
+			uvs.append(o + Vector2(q.x / s.x * vis.x, q.y / s.y * vis.y))
+		panel.draw_colored_polygon(pts, Color.WHITE, uvs, tex))
 
 
 ## Faixa preta inteira tocável (o campeão do ranking, a última luta): o conteúdo não pega toque e
@@ -477,7 +513,8 @@ static func kv(key: String, value: String, value_color: Color = UIColors.TEXT) -
 	var k := label(key, "Muted")
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(k)
-	var v := label(value)
+	# Número curto vai na letra de placar (3.36); frase continua na letra de leitura.
+	var v := label(value, "Value" if value.length() <= 16 else "")
 	v.add_theme_color_override(&"font_color", UIColors.ink(value_color))
 	if value.length() > 22:
 		# Valor longo quebra em linhas à direita em vez de alargar a tela.
@@ -558,6 +595,50 @@ static func _ignore_mouse(n: Node) -> void:
 		_ignore_mouse(c)
 
 
+## Estado do atleta, contrato e traço: o mesmo verde/vermelho chapado da forma V/D.
+## Não usar para fase de evento, seleção, corner ou identificação de cinturão.
+static func status_pill(text: String, positive: bool, font_size: int = 18) -> PanelContainer:
+	return _flat_status_pill(text, UIColors.L_GREEN if positive else UIColors.L_LOSS, font_size)
+
+
+## Informação neutra continua neutra; só benefício/alerta usa verde/vermelho.
+static func state_pill(text: String, color: Color, font_size: int = 18) -> PanelContainer:
+	if color in [UIColors.GREEN, UIColors.L_GREEN, UIColors.D_GREEN]:
+		return status_pill(text, true, font_size)
+	if color in [UIColors.RED, UIColors.ORANGE, UIColors.L_LOSS, UIColors.D_RED]:
+		return status_pill(text, false, font_size)
+	return _flat_status_pill(text, UIColors.L_DIM, font_size)
+
+
+static func _flat_status_pill(text: String, fill: Color, font_size: int) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = "StatusPill"
+	p.set_meta(&"cage_status_pill", true)
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.content_margin_left = 8
+	box.content_margin_right = 8
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	p.add_theme_stylebox_override(&"panel", box)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var l := label(text, "Chip")
+	l.uppercase = true
+	l.add_theme_color_override(&"font_color", Color.WHITE)
+	l.add_theme_font_size_override(&"font_size", maxi(font_size, 17))
+	p.add_child(l)
+	return p
+
+
+## Mapeamento apenas visual. Nenhum efeito, valor ou traço do lutador é alterado.
+static func trait_pill(key: String, font_size: int = 18) -> PanelContainer:
+	var adverse := key in ["preguicoso", "encrenqueiro", "nervoso", "mercenario", "festeiro"]
+	var benefit := key in ["humilde", "disciplinado", "frio", "guerreiro", "estrategista", "leal", "lider"]
+	return state_pill(Persona.name_of(key), UIColors.RED if adverse else (UIColors.GREEN if benefit else UIColors.MUTED), font_size)
+
+
 static var _pill_boxes: Dictionary = {}
 
 
@@ -569,8 +650,6 @@ static func pill(text: String, color: Color, font_size: int = 18) -> PanelContai
 	if not _pill_boxes.has(key):
 		var box := StyleBoxFlat.new()
 		box.bg_color = Color(color, 0.14 if UIColors.light else 0.2)
-		box.set_corner_radius_all(0 if UIColors.light else UITokens.CUT_SM)
-		box.corner_detail = 1
 		box.content_margin_left = 10
 		box.content_margin_right = 10
 		box.content_margin_top = 1
@@ -585,6 +664,30 @@ static func pill(text: String, color: Color, font_size: int = 18) -> PanelContai
 	l.uppercase = true
 	l.add_theme_color_override(&"font_color", UIColors.readable_on(color, [UIColors.SURFACE_2], 4.5))
 	l.add_theme_font_size_override(&"font_size", maxi(font_size, 17))
+	p.add_child(l)
+	return p
+
+
+## Selo de "agora" (Hoje, Ao vivo) no jeito do site do UFC: bloco vermelho chapado, canto reto e
+## letra branca condensada. Sem tinta clara nem transparência (3.44: o selo tingido parecia de IA).
+static func live_tag(text: String, font_size: int = 15) -> PanelContainer:
+	var p := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = UIColors.L_RED
+	box.content_margin_left = 8
+	box.content_margin_right = 8
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	p.add_theme_stylebox_override(&"panel", box)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_END
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var l := label(text, "Caps")
+	l.uppercase = true
+	l.add_theme_color_override(&"font_color", Color.WHITE)
+	l.add_theme_font_size_override(&"font_size", font_size)
+	l.add_theme_font_override(&"font", Fonts.ui(700, 75))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(l)
 	return p
 
@@ -650,19 +753,11 @@ static func kicker(text: String, color: Color = Color(0, 0, 0, 0)) -> Label:
 	return l
 
 
-## Cabeçalho de seção: título de cartaz em caixa alta sobre um fio grosso que cruza a tela e,
-## opcional, um link à direita.
+## Cabeçalho de seção com título e ação opcional à direita.
 static func section_header(text: String, action: String = "", cb: Callable = Callable()) -> HBoxContainer:
 	var h := hbox(10)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.custom_minimum_size.y = 46
-	var rule := UIColors.LINE
-	h.draw.connect(func():
-		h.draw_rect(Rect2(0, h.size.y - 1, h.size.x, 1), rule)
-		Ringside.slash(h, 7, (h.size.y - 25) * 0.5, 7, 25, UIColors.L_RED, 0.24))
-	var inset := gap(1)
-	inset.custom_minimum_size.x = 11
-	h.add_child(inset)
 	var l := label(text, "Section")
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -713,13 +808,13 @@ static func tabs(items: Array, selected: String, cb: Callable) -> HBoxContainer:
 static func segment(items: Array, selected: String, cb: Callable) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "Segment"
-	var h := hbox(4)
+	var h := hbox(6)
 	var g := ButtonGroup.new()
 	for it: Array in items:
 		var b := Button.new()
 		b.theme_type_variation = "SegmentButton"
 		b.text = I18n.t(String(it[1])).to_upper()
-		b.add_theme_font_override(&"font", BrandLogo.font(800, 69))
+		b.add_theme_font_override(&"font", Fonts.condensed(600))
 		b.add_theme_font_size_override(&"font_size", 22)
 		b.draw.connect(func():
 			if b.button_pressed:
@@ -744,15 +839,12 @@ static func segment(items: Array, selected: String, cb: Callable) -> PanelContai
 	return p
 
 
-## Linha de menu: ícone num ladrilho, título (e subtítulo) alinhados à esquerda e uma seta.
+## Linha de menu: ícone na cor de ação, título (e subtítulo) à esquerda e uma seta.
+## Sem ladrilho atrás do ícone: a lista fica no jeito do menu do site.
 static func menu_row(icon_name: String, title: String, subtitle: String, cb: Callable, trailing: Control = null) -> PanelContainer:
 	var h := hbox(16)
 	if icon_name != "":
-		var tile := PanelContainer.new()
-		tile.theme_type_variation = "IconTile"
-		tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tile.add_child(icon_rect(icon_name, 28, UIColors.ACCENT))
-		h.add_child(tile)
+		h.add_child(icon_tile(icon_name))
 	var tv := vbox(0)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -760,7 +852,7 @@ static func menu_row(icon_name: String, title: String, subtitle: String, cb: Cal
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tv.add_child(t)
 	if subtitle != "":
-		var s := label(subtitle, "Muted")
+		var s := label(subtitle, "Meta")
 		s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		tv.add_child(s)
 	h.add_child(tv)
@@ -770,7 +862,91 @@ static func menu_row(icon_name: String, title: String, subtitle: String, cb: Cal
 	h.add_child(icon_rect("forward", 20, UIColors.DIM))
 	var row := tap_row(h, cb)
 	row.custom_minimum_size.y = UITokens.H_ROW
+	var tap := row.find_child("Tap", true, false) as Button
+	tap.accessibility_name = I18n.t(title)
+	if subtitle != "":
+		tap.accessibility_description = I18n.t(subtitle)
 	return row
+
+
+## Atalho em ladrilho (3.42): ícone em cima, título e uma linha de apoio. Vai em `shortcut_grid`,
+## dois por linha, no lugar de uma fila de linhas de menu iguais.
+static func shortcut_tile(icon_name: String, title: String, subtitle: String, cb: Callable) -> PanelContainer:
+	var v := vbox(2)
+	var ic := icon_tile(icon_name, 40)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(ic)
+	v.add_child(gap(6))
+	var t := label(title, "H3")
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(t)
+	var s := label(subtitle if subtitle != "" else " ", "Meta")
+	s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(s)
+	var tile := tap_row(v, cb, "Card")
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tap := tile.find_child("Tap", true, false) as Button
+	if tap != null:
+		tap.accessibility_name = I18n.t(title)
+		if subtitle != "":
+			tap.accessibility_description = I18n.t(subtitle)
+	return tile
+
+
+## Grade de atalhos, dois por linha.
+static func shortcut_grid(tiles: Array) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override(&"h_separation", UITokens.S1)
+	g.add_theme_constant_override(&"v_separation", UITokens.S1)
+	for t: Control in tiles:
+		g.add_child(t)
+	return g
+
+
+## Ícone de linha de menu. 3.44: solto e na cor do texto, sem o ladrilho chanfrado cinza nem o
+## vermelho (ícone vermelho em quadradinho em toda linha era a cara de modelo pronto). O
+## espaço continua o mesmo, para os títulos das linhas ficarem alinhados.
+static func icon_tile(icon_name: String, px: int = 52, tint: Color = Color(0, 0, 0, 0)) -> Control:
+	var t := Control.new()
+	t.custom_minimum_size = Vector2(px, px)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic := icon_rect(icon_name, 0, tint if tint.a > 0.0 else UIColors.TEXT)
+	ic.custom_minimum_size = Vector2.ZERO
+	t.add_child(ic)
+	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var inset := px * 0.2
+	ic.offset_left = inset
+	ic.offset_top = inset
+	ic.offset_right = -inset
+	ic.offset_bottom = -inset
+	return t
+
+
+## Botão "?" que abre uma folha com a explicação. A regra sai do meio da tela e fica a um toque.
+static func help(title: String, body: String) -> Button:
+	var b := Button.new()
+	b.theme_type_variation = "IconButton"
+	b.text = "?"
+	b.custom_minimum_size = Vector2(44, 44)
+	b.focus_mode = Control.FOCUS_ALL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_color_override(&"font_color", UIColors.DIM)
+	b.add_theme_font_size_override(&"font_size", 24)
+	b.tooltip_text = I18n.t(title)
+	b.accessibility_name = I18n.t(title)
+	b.pressed.connect(func():
+		Sfx.click()
+		var v := vbox(UITokens.S2)
+		v.custom_minimum_size.x = 540
+		v.add_child(label(title, "Section"))
+		v.add_child(label(body, "Small", true))
+		# UIKit também compila nas ferramentas sem os autoloads: chama o UIManager pelo nó.
+		var um := b.get_node_or_null(^"/root/UIManager")
+		if um != null:
+			um.call(&"show_modal", v, true))
+	return b
 
 
 ## Grupo de linhas de menu dentro de um único cartão, separadas por filetes.
@@ -806,8 +982,7 @@ static func stat_tile(value: String, caption: String, color: Color = Color(0, 0,
 	var v := vbox(2)
 	var l := label(value, "Stat")
 	l.add_theme_color_override(&"font_color", UIColors.ink(color) if color.a > 0.0 else UIColors.TEXT)
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(l)
+	v.add_child(fit_font(l, 20))
 	var c := label(caption, "Caps")
 	c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(c)
@@ -815,8 +990,81 @@ static func stat_tile(value: String, caption: String, color: Color = Color(0, 0,
 	return p
 
 
-## Abas que rolam para o lado quando não cabem (tabelas com muitas seções). Cada aba tem a
-## largura do texto; um filete corre por baixo de todas.
+## Bloco de data do calendário do site: dia na cor da casa, mês e ano. `on_ink` é para a faixa preta.
+## 3.36: data no formato do site do UFC ("13.12.26").
+static func date_dots(week: int) -> String:
+	var d := GameWorld.date_of(week, 5)
+	return "%02d.%02d.%02d" % [int(d["day"]), int(d["month"]), int(d["year"]) % 100]
+
+
+static func date_block(week: int, on_ink: bool = false, accent: Color = Color(0, 0, 0, 0)) -> PanelContainer:
+	var d := GameWorld.date_of(week, 5)
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.custom_minimum_size = Vector2(68, 0)
+	var sb := StyleBoxFlat.new()
+	if on_ink:
+		sb.bg_color = Color(0, 0, 0, 0)
+	else:
+		sb.bg_color = UIColors.INK if UIColors.light else UIColors.SURFACE_3
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 6
+	p.add_theme_stylebox_override(&"panel", sb)
+	var v := vbox(-6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var day_ink := UIColors.INK_ACCENT if accent.a <= 0.0 else accent
+	var day := label(str(int(d["day"])), "Section")
+	day.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	day.add_theme_color_override(&"font_color", day_ink)
+	day.add_theme_font_size_override(&"font_size", 30)
+	var mon := label(Fmt.month(int(d["month"])).to_upper(), "Caps")
+	mon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ink_text := on_ink or UIColors.light
+	mon.add_theme_color_override(&"font_color", UIColors.ON_INK if ink_text else UIColors.TEXT)
+	var yr := label(str(int(d["year"])), "Caps")
+	yr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	yr.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED if ink_text else UIColors.MUTED)
+	v.add_child(day)
+	v.add_child(mon)
+	v.add_child(yr)
+	p.add_child(v)
+	return p
+
+
+## Linha de agenda: data à esquerda, nome da noite e o detalhe. Usada nas listas de eventos.
+static func agenda_row(week: int, title: String, subtitle: String, cb: Callable, faces: Control = null) -> PanelContainer:
+	var h := hbox(12)
+	h.add_child(date_block(week))
+	if faces != null:
+		faces.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(faces)
+	var tv := vbox(0)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var t := label(title, "H3")
+	t.uppercase = true
+	t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.add_child(fit_font(t, 16))
+	if subtitle != "":
+		var s := label(subtitle, "Small")
+		s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		tv.add_child(s)
+	h.add_child(tv)
+	h.add_child(icon_rect("forward", 20, UIColors.DIM))
+	var row := tap_row(h, cb)
+	row.custom_minimum_size.y = 84
+	var tap := row.find_child("Tap", true, false) as Button
+	tap.accessibility_name = title
+	if subtitle != "":
+		tap.accessibility_description = subtitle
+	return row
+
+
 static func scroll_tabs(items: Array, selected: String, cb: Callable) -> ScrollContainer:
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -1007,7 +1255,8 @@ static func tile_grid(tiles: Array, cols: int = 2) -> GridContainer:
 ## Grade de opções escolhíveis (foco de treino, setor de captação...): cada opção é um ladrilho
 ## com ícone, nome e uma linha de efeito; a escolhida fica destacada. Substitui fileiras de chips
 ## quando a escolha merece explicação. `items` = [[chave, título, subtítulo, ícone], ...].
-static func option_grid(items: Array, selected: String, cb: Callable, cols: int = 2, check: bool = true) -> GridContainer:
+## help_on_pick: a explicação só aparece na opção escolhida (listas longas ficam enxutas).
+static func option_grid(items: Array, selected: String, cb: Callable, cols: int = 2, check: bool = true, help_on_pick: bool = false) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = cols
 	grid.add_theme_constant_override(&"h_separation", UITokens.S3)
@@ -1024,10 +1273,14 @@ static func option_grid(items: Array, selected: String, cb: Callable, cols: int 
 		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(t)
-		if on and check:
-			head.add_child(icon_rect("check", 22, UIColors.ACCENT))
+		if on:
+			if check:
+				head.add_child(icon_rect("check", 22, UIColors.ACCENT))
+			else:
+				# Nas opções estreitas do Scout o título indica a escolha.
+				t.add_theme_color_override(&"font_color", UIColors.ACCENT)
 		v.add_child(head)
-		if it.size() > 2 and String(it[2]) != "":
+		if it.size() > 2 and String(it[2]) != "" and (on or not help_on_pick):
 			var s := label(String(it[2]), "Small", true)
 			s.max_lines_visible = 2
 			v.add_child(s)

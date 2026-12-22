@@ -13,6 +13,7 @@ Edite os arquivos de tools/historia/ e rode de novo; não edite o JSON à mão.
 """
 import json
 import os
+import unicodedata
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,6 +44,65 @@ PIONEIROS = ["N:Ray Hollins|USA", "N:Dwight Mercer|USA", "N:Earl Tubbs|USA", "N:
              "N:Benny Okoro|USA", "N:Hal Dempster|USA", "N:Sid Varela|USA", "N:Jake Moody|USA"]
 
 warn = []
+
+if REAL:
+    # Aposentadorias e voltas de verdade (tools/historia_real/aposentadorias.json): a porta aberta
+    # ("aposentou" [ano, mês]) ou fechada ("definitiva"), o cartel de quem voltou em 2026 e os
+    # aposentados recentes que entram no arquivo.
+    import lendas as _lendas  # noqa: E402
+    with open(os.path.join(HERE, "historia_real", "aposentadorias.json"), encoding="utf-8") as fh:
+        _AP = json.load(fh)
+    _NAT = {}
+    with open(os.path.join(HERE, "..", "data", "world", "nations.json"), encoding="utf-8") as fh:
+        for _k, _v in json.load(fh)["nations"].items():
+            _o = max(_v.get("origins", [{}]), key=lambda o: o.get("w", 0))
+            if _o.get("c"):
+                _NAT[_k] = (_o["c"], max(_o.get("eth", {"eur": 1}).items(), key=lambda kv: kv[1])[0])
+    for e in _AP["lendas"]:
+        d = L[e["chave"]]
+        if "rec" in e:
+            # Cartel de quem voltou: as lutas de 2026 somam ao método de cada uma; a diferença que
+            # sobrar para o cartel conferido (lutas de 2025, fora do UFC) fica na decisão.
+            ix = {"ko": 0, "sub": 1, "dec": 2}
+            for res, how in [x[:2] for x in e.get("lutas2026", [])]:
+                if res in ("V", "D"):
+                    d["kw" if res == "V" else "kl"][ix[how]] += 1
+            for side, n in (("kw", e["rec"][0]), ("kl", e["rec"][1])):
+                d[side][2] = max(0, d[side][2] + n - sum(d[side]))
+                d[side][0] = n - d[side][1] - d[side][2]
+            d["rec"] = list(e["rec"])
+            d["fim"] = e["fim"]
+        if e.get("status_factual") == "inativo_na_promocao":
+            # Ausência de uma promoção não é aposentadoria. Mantém o arquivo, não inventa volta.
+            d.pop("aposentou", None)
+            d.pop("definitiva", None)
+            d["status_factual"] = "inativo_na_promocao"
+        elif e.get("definitiva"):
+            d["definitiva"] = True
+        elif e.get("voltou"):
+            d["aposentou"] = [int(x) for x in e["voltou"]["data"].split("-")[:2]]
+        elif e.get("ano"):
+            d["aposentou"] = [e["ano"], e.get("mes") or 6]
+    # Nível e fama do arquivo: título de UFC ou PRIDE pesa mais; os poucos maiores à mão.
+    _TOPO = {"Fedor Emelianenko": (95, 96), "Dustin Poirier": (90, 94)}
+    for a in _AP["novos"]:
+        key = "arquivo_" + "_".join(unicodedata.normalize("NFKD", "%s %s" % (a["n"], a["s"])).encode("ascii", "ignore").decode().lower().replace("-", " ").split())
+        tit = a.get("titulos") or []
+        nivel = 74 + 2 * min(len(tit), 4) + (4 if any(("UFC" in t or "PRIDE" in t) and "ampe" in t for t in tit) else 0) + (2 if a["rec"][0] >= 25 else 0)
+        nivel, pop = _TOPO.get("%s %s" % (a["n"], a["s"]), (min(nivel, 88), min(92, 55 + 2 * (min(nivel, 88) - 72))))
+        cu, et = _NAT.get(a["p"], ("en", "eur"))
+        _lendas.R(key, a["n"], a["s"], a.get("a") or "", a["p"], a["nasc"], a["div"], a["base"], "%d-%d-%d" % tuple(a["rec"][:3]),
+                  a["fim"], nivel, bio=a.get("bio") or [], ko=a.get("kw"), sub=round((a["rec"][0] - (a.get("kw") or 0)) * 0.4),
+                  kol=a.get("kl"), subl=round((a["rec"][1] - (a.get("kl") or 0)) * 0.35), base2=a.get("base2") or "",
+                  cidade=a.get("c") or "", cu=cu, et=et, alt=a.get("alt"), env=a.get("env"), pop=pop, estreia=a.get("estreia"))
+        d = L[key]
+        d["rec"][3] = a["rec"][3] if len(a["rec"]) > 3 else 0
+        # Ainda sem estudo de retrato: o rosto é o gerado até a foto chegar ao aparelho.
+        d["sem_estudo"] = True
+        if a.get("definitiva"):
+            d["definitiva"] = True
+        elif a.get("ano"):
+            d["aposentou"] = [a["ano"], a.get("mes") or 6]
 
 
 def ym(s):
@@ -209,6 +269,33 @@ for key, lg in L.items():
     else:
         assert lg["fim"] is not None, key + ": aposentado sem ano"
 
+if REAL:
+    # Os cartéis documentados substituem os palpites legados apenas no
+    # arquivo. Quem retorna à ativa já recebe a ficha do elenco na carreira.
+    with open(os.path.join(os.path.dirname(OUT), "arquivo_mma.json"), encoding="utf-8") as fh:
+        archived = json.load(fh)["athletes"]
+    for person in archived.values():
+        lg = L[person["history"]]
+        assert not lg["ativo"]
+        fights = person["fights"]
+        lg["rec"] = [sum(b[1] == result for b in fights) for result in ("V", "D", "E", "SR")]
+        for result, side in (("V", "kw"), ("D", "kl")):
+            # O modelo da carreira só tem três classes. As desclassificações
+            # ficam na terceira e preservam o motivo na linha da luta.
+            totals = [0, 0, 0]
+            for b in fights:
+                if b[1] == result:
+                    totals[0 if b[3] in ("KO", "TKO") else 1 if b[3] == "FIN" else 2] += 1
+            lg[side] = totals
+        lg["estreia"] = int(fights[0][0][:4])
+        lg["ultima_mma"] = [int(part) for part in fights[-1][0].split("-")]
+        run = 0
+        for bout in reversed(fights):
+            if bout[1] != fights[-1][1] or bout[1] not in ("V", "D"):
+                break
+            run += 1 if bout[1] == "V" else -1
+        lg["sequencia_mma"] = run
+
 for key in HALL:
     assert key in L, "hall: " + key
     fim = L[key]["fim"]
@@ -223,7 +310,7 @@ for y, p in PREMIOS.items():
     assert found, "prêmio %d: luta %s × %s não existe" % (y, a, b)
 
 out = {
-    "_doc": ("Gerado por tools/historia_build.py --real a partir de tools/historia_real/ (não edite à mão). A história de verdade do UFC, do modo Mundo real. " if REAL else "") + "Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History.",
+    "_doc": ("Gerado por tools/historia_build.py --real a partir de tools/historia_real/ (não edite à mão). A história de verdade do UFC, do modo Mundo real. Aposentadoria (18/12/2026, Wikipedia e imprensa, em tools/historia_real/aposentadorias.json): 'aposentou' [ano, mês] do anúncio ou da última volta, para quem deixou a porta aberta; 'definitiva' para quem fechou (anúncio firme, saúde, cargo fixo). " if REAL else "") + "Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History.",
     "v": 1,
     "org": ORG,
     "eras": ERAS,
@@ -236,6 +323,23 @@ out = {
 }
 if getattr(extras, "OUTRAS", None):
     out["outras"] = extras.OUTRAS
+    if REAL:
+        # Cada linha antiga podia misturar categorias e vários campeões.
+        # Um par por pessoa permite abrir a ficha até de um campeão avulso.
+        import re
+        for org in out["outras"]:
+            champions = []
+            for line in org["campeoes"]:
+                for group in line.split("; "):
+                    desc, separator, names = group.partition(": ")
+                    if not separator:
+                        name, desc = group.split(", ", 1)
+                        champions.append([name, desc[0].upper() + desc[1:]])
+                        continue
+                    for item in re.split(", | e ", names):
+                        name, _, period = item.partition(" (")
+                        champions.append([name, desc + (" · " + period.rstrip(")") if period else "")])
+            org["titulares"] = champions
 with open(OUT, "w", encoding="utf-8") as fh:
     json.dump(out, fh, ensure_ascii=False, indent="\t")
     fh.write("\n")

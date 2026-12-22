@@ -1,0 +1,638 @@
+[
+ {
+  "id": "agencia",
+  "nome": "Meridiano Digital",
+  "tipo": "Agência de marketing digital",
+  "resumo": "Agência de 22 pessoas no 11º andar de um prédio comercial. Clientes grandes, prazos curtos, egos maiores ainda.",
+  "escritorio": "agencia",
+  "elenco": "agencia",
+  "total_funcionarios": 22,
+  "dinheiro_inicial": 180000,
+  "custo_dia": 3200,
+  "ritmo": 1.0,
+  "unidade": "entregas",
+  "cargos": [
+   {
+    "id": "designer",
+    "nome": "Designer",
+    "peso": 3,
+    "salario": [
+     4200,
+     7800
+    ],
+    "habilidade": [
+     40,
+     80
+    ],
+    "tracos": {
+     "romantismo": 8,
+     "disciplina": -5
+    },
+    "estilo": "casual"
+   },
+   {
+    "id": "redator",
+    "nome": "Redator",
+    "peso": 2,
+    "salario": [
+     3800,
+     7000
+    ],
+    "habilidade": [
+     35,
+     80
+    ],
+    "tracos": {
+     "sociabilidade": 5,
+     "orgulho": 6
+    },
+    "estilo": "casual"
+   },
+   {
+    "id": "social_media",
+    "nome": "Social media",
+    "peso": 2,
+    "salario": [
+     3200,
+     5600
+    ],
+    "habilidade": [
+     30,
+     75
+    ],
+    "tracos": {
+     "sociabilidade": 15,
+     "excessos": 5
+    },
+    "estilo": "casual"
+   },
+   {
+    "id": "dev",
+    "nome": "Desenvolvedor",
+    "peso": 2,
+    "salario": [
+     6500,
+     13000
+    ],
+    "habilidade": [
+     45,
+     90
+    ],
+    "tracos": {
+     "sociabilidade": -15,
+     "disciplina": 5
+    },
+    "estilo": "casual"
+   },
+   {
+    "id": "midia",
+    "nome": "Analista de mídia",
+    "peso": 2,
+    "salario": [
+     4500,
+     8500
+    ],
+    "habilidade": [
+     40,
+     85
+    ],
+    "tracos": {
+     "ambicao": 10
+    },
+    "estilo": "social"
+   },
+   {
+    "id": "atendimento",
+    "nome": "Atendimento",
+    "peso": 1,
+    "salario": [
+     4000,
+     7500
+    ],
+    "habilidade": [
+     35,
+     80
+    ],
+    "tracos": {
+     "empatia": 10,
+     "sociabilidade": 10
+    },
+    "estilo": "social"
+   },
+   {
+    "id": "estagiario",
+    "nome": "Estagiário",
+    "peso": 1,
+    "salario": [
+     1600,
+     2200
+    ],
+    "habilidade": [
+     10,
+     40
+    ],
+    "idade": [
+     19,
+     24
+    ],
+    "tracos": {
+     "ambicao": 10,
+     "disciplina": -10
+    },
+    "estilo": "casual"
+   }
+  ],
+  "clientes": [
+   "Cervejaria Serra Alta",
+   "Banco Horizonte",
+   "Rede Farmavida",
+   "Construtora Atlântico",
+   "Moda Lúcia Prado",
+   "App Rotas",
+   "Laticínios Boa Vaca",
+   "Hospital São Lucas",
+   "Prefeitura de Vila Nova",
+   "Academia Força Total",
+   "Pet Shop Mundo Bicho",
+   "Faculdade Novo Saber"
+  ],
+  "projetos": [
+   {
+    "nome": "Campanha de lançamento",
+    "pontos": [
+     260,
+     420
+    ],
+    "prazo": [
+     4,
+     7
+    ],
+    "valor": [
+     38000,
+     70000
+    ]
+   },
+   {
+    "nome": "Redesign do site",
+    "pontos": [
+     320,
+     520
+    ],
+    "prazo": [
+     6,
+     9
+    ],
+    "valor": [
+     45000,
+     90000
+    ]
+   },
+   {
+    "nome": "Gestão de redes do mês",
+    "pontos": [
+     120,
+     200
+    ],
+    "prazo": [
+     3,
+     5
+    ],
+    "valor": [
+     14000,
+     26000
+    ]
+   },
+   {
+    "nome": "Vídeo institucional",
+    "pontos": [
+     180,
+     300
+    ],
+    "prazo": [
+     4,
+     6
+    ],
+    "valor": [
+     22000,
+     42000
+    ]
+   },
+   {
+    "nome": "Rebranding completo",
+    "pontos": [
+     480,
+     700
+    ],
+    "prazo": [
+     8,
+     12
+    ],
+    "valor": [
+     90000,
+     160000
+    ]
+   }
+  ]
+ },
+ {
+  "id": "advocacia",
+  "nome": "Vasconcellos & Brandão Advogados",
+  "tipo": "Escritório de advocacia",
+  "resumo": "Banca tradicional no 18º andar, madeira escura e carpete vinho. Três sócios que não se suportam, associados que dormem pouco e honorários que pagam tudo.",
+  "escritorio": "advocacia",
+  "elenco": "advocacia",
+  "total_funcionarios": 20,
+  "dinheiro_inicial": 320000,
+  "custo_dia": 5200,
+  "ritmo": 0.8,
+  "unidade": "peças",
+  "cargos": [
+   {
+    "id": "associado",
+    "nome": "Advogado associado",
+    "peso": 5,
+    "salario": [
+     8000,
+     16000
+    ],
+    "habilidade": [
+     40,
+     85
+    ],
+    "tracos": {
+     "ambicao": 15,
+     "orgulho": 10,
+     "excessos": 5
+    },
+    "estilo": "formal"
+   },
+   {
+    "id": "associado_jr",
+    "nome": "Advogado júnior",
+    "peso": 3,
+    "salario": [
+     5200,
+     8000
+    ],
+    "habilidade": [
+     25,
+     60
+    ],
+    "idade": [
+     24,
+     30
+    ],
+    "tracos": {
+     "ambicao": 15,
+     "disciplina": 5
+    },
+    "estilo": "formal"
+   },
+   {
+    "id": "paralegal",
+    "nome": "Paralegal",
+    "peso": 2,
+    "salario": [
+     3400,
+     5200
+    ],
+    "habilidade": [
+     30,
+     70
+    ],
+    "tracos": {
+     "disciplina": 10
+    },
+    "estilo": "social"
+   },
+   {
+    "id": "estagiario_dir",
+    "nome": "Estagiário de direito",
+    "peso": 2,
+    "salario": [
+     1800,
+     2600
+    ],
+    "habilidade": [
+     10,
+     40
+    ],
+    "idade": [
+     20,
+     25
+    ],
+    "tracos": {
+     "ambicao": 10
+    },
+    "estilo": "social"
+   },
+   {
+    "id": "secretaria",
+    "nome": "Secretária jurídica",
+    "peso": 1,
+    "salario": [
+     3600,
+     5800
+    ],
+    "habilidade": [
+     40,
+     80
+    ],
+    "tracos": {
+     "disciplina": 15,
+     "lealdade": 10
+    },
+    "estilo": "social"
+   }
+  ],
+  "clientes": [
+   "Grupo Ferraz Agro",
+   "Metalúrgica Paulista",
+   "Família Albuquerque",
+   "Rede de Postos Trevo",
+   "Startup Pagaí",
+   "Seguradora Âncora",
+   "Hospital Santa Clara",
+   "Incorporadora Prisma",
+   "Espólio de Dona Helena",
+   "Transportadora Rodomax"
+  ],
+  "projetos": [
+   {
+    "nome": "Defesa em ação trabalhista",
+    "pontos": [
+     200,
+     340
+    ],
+    "prazo": [
+     4,
+     7
+    ],
+    "valor": [
+     45000,
+     90000
+    ]
+   },
+   {
+    "nome": "Contrato de fusão",
+    "pontos": [
+     420,
+     650
+    ],
+    "prazo": [
+     7,
+     11
+    ],
+    "valor": [
+     150000,
+     280000
+    ]
+   },
+   {
+    "nome": "Recurso no tribunal",
+    "pontos": [
+     260,
+     380
+    ],
+    "prazo": [
+     3,
+     5
+    ],
+    "valor": [
+     60000,
+     120000
+    ]
+   },
+   {
+    "nome": "Inventário",
+    "pontos": [
+     300,
+     480
+    ],
+    "prazo": [
+     8,
+     12
+    ],
+    "valor": [
+     70000,
+     140000
+    ]
+   },
+   {
+    "nome": "Parecer tributário",
+    "pontos": [
+     150,
+     240
+    ],
+    "prazo": [
+     3,
+     5
+    ],
+    "valor": [
+     35000,
+     65000
+    ]
+   }
+  ]
+ },
+ {
+  "id": "atendimento",
+  "nome": "Conecta Contact Center",
+  "tipo": "Central de atendimento",
+  "resumo": "Call center terceirizado no 4º andar: trinta baias, metas por hora, fila que nunca zera e uma rotatividade que o RH chama de desafio.",
+  "escritorio": "atendimento",
+  "elenco": "atendimento",
+  "total_funcionarios": 30,
+  "dinheiro_inicial": 140000,
+  "custo_dia": 2600,
+  "ritmo": 1.25,
+  "unidade": "atendimentos",
+  "cargos": [
+   {
+    "id": "operador",
+    "nome": "Operador de atendimento",
+    "peso": 10,
+    "salario": [
+     1700,
+     2400
+    ],
+    "habilidade": [
+     20,
+     70
+    ],
+    "idade": [
+     19,
+     45
+    ],
+    "tracos": {
+     "disciplina": -5,
+     "temperamento": 5
+    },
+    "estilo": "uniforme"
+   },
+   {
+    "id": "operador_senior",
+    "nome": "Operador sênior",
+    "peso": 3,
+    "salario": [
+     2400,
+     3200
+    ],
+    "habilidade": [
+     50,
+     85
+    ],
+    "tracos": {
+     "disciplina": 10,
+     "empatia": 5
+    },
+    "estilo": "uniforme"
+   },
+   {
+    "id": "backoffice",
+    "nome": "Backoffice",
+    "peso": 2,
+    "salario": [
+     2200,
+     3000
+    ],
+    "habilidade": [
+     35,
+     75
+    ],
+    "tracos": {
+     "sociabilidade": -10,
+     "disciplina": 10
+    },
+    "estilo": "casual"
+   },
+   {
+    "id": "monitor",
+    "nome": "Monitor de qualidade",
+    "peso": 1,
+    "salario": [
+     3000,
+     4200
+    ],
+    "habilidade": [
+     45,
+     80
+    ],
+    "tracos": {
+     "disciplina": 15,
+     "empatia": -5
+    },
+    "estilo": "social"
+   },
+   {
+    "id": "jovem_aprendiz",
+    "nome": "Jovem aprendiz",
+    "peso": 1,
+    "salario": [
+     1100,
+     1400
+    ],
+    "habilidade": [
+     5,
+     35
+    ],
+    "idade": [
+     19,
+     21
+    ],
+    "tracos": {
+     "disciplina": -10,
+     "sociabilidade": 10
+    },
+    "estilo": "uniforme"
+   }
+  ],
+  "clientes": [
+   "Operadora Sinal Mais",
+   "Banco Popular",
+   "Loja Casa Ponto",
+   "Plano de Saúde Vida Plena",
+   "Companhia de Energia Luz Forte",
+   "Aérea Voe Bem",
+   "Streaming Tela Cheia",
+   "Seguradora Âncora"
+  ],
+  "projetos": [
+   {
+    "nome": "Campanha de cobrança",
+    "pontos": [
+     300,
+     480
+    ],
+    "prazo": [
+     3,
+     5
+    ],
+    "valor": [
+     26000,
+     48000
+    ]
+   },
+   {
+    "nome": "SAC do mês",
+    "pontos": [
+     400,
+     620
+    ],
+    "prazo": [
+     5,
+     7
+    ],
+    "valor": [
+     40000,
+     70000
+    ]
+   },
+   {
+    "nome": "Retenção de cancelamentos",
+    "pontos": [
+     260,
+     400
+    ],
+    "prazo": [
+     3,
+     5
+    ],
+    "valor": [
+     30000,
+     52000
+    ]
+   },
+   {
+    "nome": "Pesquisa de satisfação",
+    "pontos": [
+     160,
+     260
+    ],
+    "prazo": [
+     2,
+     4
+    ],
+    "valor": [
+     14000,
+     24000
+    ]
+   },
+   {
+    "nome": "Mutirão da Black Friday",
+    "pontos": [
+     520,
+     760
+    ],
+    "prazo": [
+     4,
+     6
+    ],
+    "valor": [
+     60000,
+     95000
+    ]
+   }
+  ]
+ }
+]

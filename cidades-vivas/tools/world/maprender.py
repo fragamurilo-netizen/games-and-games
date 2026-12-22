@@ -11,12 +11,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 BIOME_COL = {
     0: (40, 110, 180), 1: (240, 226, 178), 2: (170, 200, 120), 3: (92, 150, 80), 4: (196, 182, 124),
-    5: (178, 206, 108), 6: (214, 204, 140), 7: (168, 160, 148), 8: (110, 146, 96), 9: (190, 186, 180),
+    5: (178, 206, 108), 6: (214, 204, 140), 7: (168, 160, 148), 8: (110, 146, 96), 9: (222, 214, 202),
     10: (100, 170, 220), 11: (74, 134, 70), 12: (186, 202, 146), 13: (140, 196, 118), 14: (186, 186, 140),
     15: (196, 156, 114), 16: (124, 164, 92), 17: (142, 186, 96),
 }
 WATER = (98, 176, 226)
-SS = 2  # super-amostragem
+SS = 4  # super-amostragem
 
 
 def hillshade(h, res):
@@ -70,24 +70,24 @@ def render(g, h, biome, flags, info, rivers, lakes, roads, streets, buildings, p
     def P(pts):
         return [((x - g.x0) / g.res * SS, (z - g.z0) / g.res * SS) for x, z in pts]
 
-    # quarteirões: mancha urbana cinza mais escura onde tem prédio
+    # prédios (no mapa viram a textura dos quarteirões)
+    kcol = {5: (188, 150, 128, 255), 23: (170, 140, 116, 255), 3: (150, 160, 178, 255), 2: (176, 174, 176, 255), 7: (164, 164, 172, 255),
+            8: (170, 150, 140, 255), 20: (176, 150, 120, 255), 21: (176, 150, 120, 255), 9: (214, 204, 190, 255), 12: (236, 232, 222, 255)}
     for bd in buildings:
         w, dd = bd["w"] * 0.5, bd["d"] * 0.5
         c, s = math.cos(bd["rot"]), math.sin(bd["rot"])
         corners = []
         for lx, lz in ((-w, -dd), (w, -dd), (w, dd), (-w, dd)):
             corners.append((bd["x"] + lx * c + lz * s, bd["z"] - lx * s + lz * c))
-        kc = (150, 146, 142, 255) if bd["kind"] not in (20, 21) else (176, 150, 120, 255)
-        d.polygon(P(corners), fill=kc)
-    # ruas
+        d.polygon(P(corners), fill=kcol.get(bd["kind"], (196, 182, 166, 255)))
+    # ruas: avenida branca, rua clara e fina, beco quase some
     for st in streets:
         cls = st["cls"]
-        if cls == "avenida":
-            d.line(P(st["pts"]), fill=(255, 255, 255, 255), width=3 * SS // 2 + 1)
-        elif cls == "rua":
-            d.line(P(st["pts"]), fill=(246, 244, 240, 235), width=SS)
-        else:
-            d.line(P(st["pts"]), fill=(236, 232, 224, 200), width=1)
+        if cls == "rua":
+            d.line(P(st["pts"]), fill=(250, 248, 244, 185), width=max(1, SS // 2))
+    for st in streets:
+        if st["cls"] == "avenida":
+            d.line(P(st["pts"]), fill=(255, 255, 255, 255), width=SS + 1)
     # rodovias por cima
     order = {"vicinal": 0, "estrada_terra": 1, "ferrovia": 2, "pista_aviao": 3, "rodovia": 4, "rodovia_dupla": 5}
     for rd in sorted(roads, key=lambda r: order.get(r["cls"], 0)):

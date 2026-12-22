@@ -1,0 +1,32 @@
+{
+  "tarefas": [
+    {
+      "acao": "Confirmar uma reserva",
+      "pergunta": "Uma hóspede quer passar {noites} noites com diária de R$ {diaria}. O café está incluído e a tarifa é final. Qual valor confirmar?",
+      "opcoes": ["R$ {reserva}", "R$ {parcial}", "R$ {extra}"],
+      "min": 25,
+      "retorno": "O total corresponde à diária multiplicada pelo número de noites. Confirme as datas e o valor por escrito."
+    },
+    {
+      "acao": "Receber a hóspede",
+      "pergunta": "A hóspede chegou no horário combinado. O quarto ainda consta em limpeza e há outro da mesma categoria pronto. O que oferecer?",
+      "opcoes": ["Oferecer a troca sem custo", "Entregar a chave do quarto em limpeza", "Cobrar outra diária pela troca"],
+      "min": 35,
+      "retorno": "Com a concordância da hóspede, atualize a reserva antes de emitir a chave do quarto liberado."
+    },
+    {
+      "acao": "Atender uma solicitação",
+      "pergunta": "Um visitante diz ser parente da hóspede e pede o número do quarto. Como ajudar sem expor a localização dela?",
+      "opcoes": ["Oferecer o envio de um recado", "Indicar o andar e o corredor", "Emprestar a chave reserva"],
+      "min": 30,
+      "retorno": "Receba o contato do visitante com discrição. A hóspede decide se deseja responder."
+    },
+    {
+      "acao": "Conferir a saída",
+      "pergunta": "A hospedagem já foi paga. A conta traz duas cobranças iguais pelo jantar. A cozinha confirma que só houve um pedido. Como fechar a conta?",
+      "opcoes": ["Estornar a duplicata e emitir o recibo", "Cobrar os dois lançamentos", "Cancelar também a hospedagem"],
+      "min": 30,
+      "retorno": "Registre o estorno da cobrança repetida e apresente a conta corrigida antes de receber o saldo."
+    }
+  ]
+}

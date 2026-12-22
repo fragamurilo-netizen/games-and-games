@@ -251,6 +251,8 @@ static func week(w: GameWorld, f: Fighter) -> void:
 	if f.morale >= 24.0 or f.bout_id >= 0 or f.team_id < 0:
 		return
 	if mine:
+		if w.role == "atleta":
+			return
 		if w.rng.randf() >= 0.08:
 			return
 		if not f.contract.has("fights") or int(f.contract["fights"]) <= 1:

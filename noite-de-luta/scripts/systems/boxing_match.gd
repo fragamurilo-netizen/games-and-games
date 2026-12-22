@@ -1,0 +1,788 @@
+extends RefCounted
+## Boxe profissional. A partida usa só o seu sorteio e uma cópia das características
+## relevantes. O jogo pode simular a liga sem produzir imagens e refazer uma luta
+## com a mesma semente e os dois planos usados em cada round.
+
+const PLANS := ["equilibrado", "pressao", "distancia", "contra", "corpo", "clinch"]
+const GUARDS := ["movel", "alta", "fechada"]
+const PACES := ["regular", "medido", "forte"]
+const CARE := ["folego", "gelo", "corte"]
+
+
+## O arquivo continua guardando um par de strings por round. Planos sem
+## ajustes permanecem válidos, inclusive os gravados antes do novo canto.
+static func valid_plan(value: Variant, modern: bool) -> bool:
+	if not value is String:
+		return false
+	if value in PLANS:
+		return true
+	if not modern or value.length() > 48:
+		return false
+	var fields := String(value).split("|")
+	return fields.size() == 4 and fields[0] in PLANS and fields[1] in GUARDS and fields[2] in PACES and fields[3] in CARE
+
+
+static func instructions(value: String) -> Array:
+	if not valid_plan(value, true):
+		return ["equilibrado", "movel", "regular", "folego"]
+	if value in PLANS:
+		return [value, "movel", "regular", "folego"]
+	return Array(value.split("|"))
+
+
+static func command(plan: String, guard: String, pace: String, care: String) -> String:
+	var key := "|".join([plan, guard, pace, care])
+	return key if valid_plan(key, true) else "equilibrado"
+
+# Iniciativa, volume extra na combinação, preferência pelo tronco, pressão nas cordas.
+const TACTIC := {
+	"equilibrado":Vector4.ZERO, "pressao":Vector4(0.024,0.116,0.017,0.61),
+	"distancia":Vector4(0.011,-0.022,-0.054,-0.43), "contra":Vector4(-0.078,-0.06,-0.02,-0.32),
+	"corpo":Vector4(0.008,0.02,0.315,0.22), "clinch":Vector4(-0.041,-0.13,0.085,0.06),
+}
+# Cada combinação respeita a mão livre, o passo de entrada e a distância.
+# A zona e a potência de cada técnica são as mesmas da biblioteca do palco.
+const OUTSIDE := [
+	["jab", "direto", "gancho", "direto"],
+	["jab_passo", "jab", "direto_corpo", "gancho"],
+	["jab_angulo", "direto_cruzado", "gancho_pivo"],
+	["jab_vertical", "direto_alto", "gancho_figado"],
+	["jab_finta", "jab", "overhand", "gancho"],
+	["jab_corpo_passo", "direto_passo", "gancho_longo"],
+	["jab", "jab_ascendente", "direto", "cruzado_saida"],
+]
+const POCKET := [
+	["gancho", "uppercut_curto", "gancho_pivo"],
+	["direto", "gancho_retorno", "direto_cruzado", "gancho"],
+	["jab", "uppercut", "gancho_figado", "direto_alto"],
+	["jab", "direto_corpo", "gancho", "overhand_curto"],
+	["gancho_costela", "uppercut", "gancho"],
+	["uppercut_frente", "direto", "gancho_pivo"],
+	["jab_ascendente", "direto", "cruzado_saida"],
+]
+const RIBS := [
+	["jab_plexo", "direto", "gancho_figado", "uppercut"],
+	["direto_corpo", "gancho", "uppercut_costela", "cruzado_saida"],
+	["gancho_pa", "direto_alto", "gancho_interno"],
+	["jab", "direto_plexo", "gancho_figado"],
+	["jab_peito", "direto_corpo", "uppercut_frente"],
+	["gancho_figado", "uppercut_corpo", "gancho_pivo"],
+]
+const RETURN := [
+	["direto_desvio", "gancho_pivo", "direto"],
+	["gancho_retorno", "direto", "gancho_costela"],
+	["direto_esquiva", "uppercut_frente"],
+	["uppercut_intercepta", "gancho", "direto_recuo"],
+	["jab_encontro", "direto_corpo", "cruzado_saida"],
+	["gancho_pivo", "direto_recuo"],
+]
+# Peso de volume, potência e controle. Os três jurados pontuam independentemente.
+const JUDGES := [Vector3(0.42, 0.47, 0.11), Vector3(0.59, 0.33, 0.08), Vector3(0.32, 0.53, 0.15)]
+
+class Boxer:
+	var style: String
+	var reach: float
+	var southpaw: bool
+	var attack: float
+	var defense: float
+	var power: float
+	var footwork: float
+	var speed: float
+	var cardio: float
+	var recovery: float
+	var chin: float
+	var craft: float
+	var clinch: float
+	var stamina := 1.0
+	var effort := 0.0
+	var shock := 0.0
+	var head := 0.0
+	var body := 0.0
+	var cut := 0.0
+	var bleed := 0.0
+	var swell := 0.0
+	var load := 0.0
+	var guard_low := 0.21
+	# As reprises de boxe reconstroem a luta por semente. O juiz e o
+	# médico continuam lendo os índices globais de 3.6. Esta camada
+	# resolve os efeitos locais para o palco sem alterar o sorteio.
+	var marked := [0.0, 0.0, 0.0, 0.0]
+	var sites := [0.0, 0.0, 0.0, 0.0]
+	var flows := [0.0, 0.0, 0.0, 0.0]
+	var source := 0
+	var active := 0.0
+	var winded := 0.0
+	var tactic := Vector4.ZERO
+	var plan := "equilibrado"
+	var guard := "movel"
+	var pace := "regular"
+	var warning := false
+	var chain := 0
+	var stats := {}
+	var total := {}
+
+	func _init(f: Fighter) -> void:
+		style = String(f.look.get("bx_style", "equilibrado"))
+		if not style in TACTIC:
+			style = "equilibrado"
+		reach = f.reach_cm
+		southpaw = f.southpaw
+		attack = 0.6 * f.a("maos") + 0.25 * f.a("velocidade") + 0.15 * f.a("qi")
+		defense = 0.5 * f.a("defesa") + 0.31 * f.a("movimentacao") + 0.19 * f.a("qi")
+		power = (f.a("potencia") * 0.8 + f.a("forca") * 0.2 - 65.0) / 50.0
+		footwork = f.a("movimentacao") * 0.72 + f.a("qi") * 0.28
+		speed = f.a("velocidade")
+		cardio = (f.a("cardio") - 65.0) / 50.0
+		recovery = (f.a("coracao") - 65.0) / 50.0
+		chin = (f.a("queixo") - 65.0) / 50.0
+		craft = f.a("qi") * 0.01
+		clinch = f.a("clinch") * 0.006 + f.a("forca") * 0.004
+		total = new_stats()
+
+	func new_stats() -> Dictionary:
+		return {"thrown":0, "landed":0, "body":0, "kd":0, "jabs":0, "jab_landed":0,
+			"counters":0, "clean":0, "blocked":0, "body_thrown":0, "clinches":0,
+			"pressure":0, "power":0.0}
+
+	func damage() -> float:
+		return clampf(head + body * 0.38 + cut * 0.15, 0.0, 1.0)
+
+	func start(plan_id: String, n: int, duration: float) -> void:
+		stats = new_stats()
+		chain = 0
+		plan = plan_id if plan_id in TACTIC else "equilibrado"
+		var home: Vector4 = TACTIC[style]
+		tactic = home.lerp(TACTIC[plan], 0.29 if plan == "equilibrado" else 0.52 + 0.31 * craft)
+		if n > 1:
+			# Um minuto de intervalo para recuperar o fôlego e reduzir o sangramento.
+			stamina = minf(1.0, stamina + maxf(0.03, 0.102 * duration / 180.0 + cardio * 0.033 - body * 0.052))
+			bleed *= 0.24
+			active *= 0.24
+			for site in 4:
+				flows[site] *= 0.24
+			winded = 0.0
+			shock *= 0.19
+			effort *= 0.12
+			load *= 0.45
+
+	func advance(dt: float) -> void:
+		effort = maxf(0.0, effort - dt * (0.026 + 0.008 * cardio))
+		shock = maxf(0.0, shock - dt * (0.032 + 0.009 * recovery))
+		load = maxf(0.0, load - dt * 0.021)
+		if bleed > 0.0:
+			bleed = FightDamage.clot(bleed, cut, 0, dt)
+
+		if winded > 0.0:
+			winded *= exp(-dt / 9.0)
+		if active > 0.0:
+			active = FightDamage.dry(sites, flows, dt)
+			if active > 0.0:
+				source = flows.find(flows.max())
+
+	func corner(fields: Array, n: int, duration: float) -> void:
+		start(fields[0], n, duration)
+		guard = fields[1]
+		pace = fields[2]
+		stats["deductions"] = 0
+		stats["warnings"] = 0
+		if n == 1:
+			total["deductions"] = 0
+			total["warnings"] = 0
+		else:
+			# A equipe trabalha um problema por intervalo. O corte continua
+			# aberto e a contusão permanece mesmo quando o fluxo diminui.
+			match fields[3]:
+				"folego":
+					stamina = minf(1.0, stamina + 0.042 * (1.0 - 0.46 * body))
+					effort *= 0.52
+				"gelo":
+					swell *= 0.72
+				"corte":
+					bleed *= 0.19
+					active *= 0.19
+					for site in 4:
+						flows[site] *= 0.19
+		if pace == "forte":
+			tactic += Vector4(0.041, 0.125, 0, 0.16)
+		elif pace == "medido":
+			tactic += Vector4(-0.024, -0.146, 0, -0.09)
+
+	func face_hit(site: int, impulse: float, quality: float, new_cut: float) -> void:
+		# Mais contatos com luvas acolchoadas. A marca cresce aos poucos
+		# sem saturar o rosto numa luta de doze rounds.
+		marked[site] = FightDamage.bruise(marked[site], site, impulse * 0.35, quality)
+		if new_cut > 0.0 or sites[site] > 0.0:
+			active = FightDamage.reopen(sites, flows, site, impulse * 0.64, new_cut)
+			source = flows.find(flows.max())
+
+	func favors(id: String) -> bool:
+		return plan == id or (plan == "equilibrado" and style == id)
+
+
+var round_no := 0
+var rounds := 0
+var limit := 180.0
+var result := {}
+var cards := []
+var _rng := RandomNumberGenerator.new()
+var _pair: Array[Boxer] = []
+var _record := true
+var _beats := []
+var _time := 0.0
+var _space := 0.0
+var _lane := 0.0
+var _pivot := 1.0
+var _angle := 0.0
+var _dist := 1
+var _mover := 0
+var _move := "circular"
+var _mass := 1.0
+var _stop := {}
+var modern := false
+var _trend := 0
+
+
+func setup(fa: Fighter, fb: Fighter, n_rounds: int, seed_value: int, opts: Dictionary = {}) -> void:
+	_rng.seed = seed_value
+	_pair = [Boxer.new(fa), Boxer.new(fb)]
+	rounds = clampi(n_rounds, 1, 12)
+	round_no = 0
+	limit = 120.0 if fa.is_female() else 180.0
+	_mass = clampf(1.0 + 0.0043 * (0.5 * (fa.natural_kg + fb.natural_kg) - 73.0), 0.9, 1.15)
+	cards = [[0, 0], [0, 0], [0, 0]]
+	_record = bool(opts.get("record", true))
+	modern = bool(opts.get("corner", false))
+	_trend = 0
+	result = {}
+	_stop = {}
+
+
+## Lutas do circuito sem o jogador não guardam planos. Depois de o
+## jogador pular o restante do duelo, os rounds faltantes seguem o mesmo
+## padrão usado por run_all. Cada lado mantém o próprio estilo.
+func replay(plans: Array) -> Array:
+	var logbook := []
+	_record = true
+	while result.is_empty():
+		var pair: Variant = plans[round_no] if round_no < plans.size() else null
+		if pair is Array and pair.size() == 2:
+			logbook.append(run_round(String(pair[0]), String(pair[1])))
+		else:
+			logbook.append(run_round())
+	return logbook
+
+
+func run_all() -> Dictionary:
+	_record = false
+	while result.is_empty():
+		run_round()
+	return result
+
+
+## Leitura do canto sem acesso às papeletas nem às ordens do rival.
+func read_corner(side: int) -> Dictionary:
+	var a := _pair[side]
+	var d := _pair[1 - side]
+	var choice := a.style
+	var guard := "movel"
+	var pace := "regular"
+	var care := "folego"
+	var reason := "estilo"
+	var lead := _trend if side == 0 else -_trend
+	var last := round_no + 1 == rounds
+	if a.cut >= 0.15 and (a.bleed > 0.025 or a.cut > 0.54):
+		care = "corte"
+	elif a.swell > 0.39 and (a.swell > 0.86 or a.stamina > 0.45):
+		care = "gelo"
+	if round_no == 0:
+		if d.reach > a.reach + 5.0:
+			choice = "pressao" if a.style != "corpo" else "corpo"
+			reason = "curto"
+		elif a.reach > d.reach + 5.0 and a.style != "contra":
+			choice = "distancia"
+			reason = "longo"
+	else:
+		var own := a.stats
+		var other := d.stats
+		var body_rate := float(other.body) / maxf(1, other.landed)
+		var accuracy := float(own.landed) / maxf(1, own.thrown)
+		if body_rate > 0.33 and other.body >= 3:
+			guard = "fechada"
+		elif other.kd > 0 or a.swell > 0.47 or other.landed - other.body >= 10:
+			guard = "alta"
+		if last and lead < 0:
+			choice = "pressao"
+			pace = "forte"
+			reason = "atras"
+		elif other.kd > 0 or a.damage() > 0.73 or a.stamina < 0.29:
+			choice = "clinch" if not a.warning and other.pressure >= 4 else "distancia"
+			pace = "medido"
+			reason = "recuperar"
+		elif last and lead > 1:
+			choice = "distancia"
+			pace = "medido"
+			reason = "frente"
+		elif own.kd > 0 and a.stamina > 0.40:
+			choice = "pressao"
+			pace = "forte"
+			reason = "queda"
+		elif other.counters >= 3 and other.counters * 4 >= other.landed:
+			choice = "distancia"
+			pace = "medido"
+			reason = "resposta"
+		elif body_rate > 0.33 and other.body >= 3:
+			choice = "contra"
+			reason = "costelas"
+		elif other.jab_landed >= 4 and other.jab_landed * 3 >= other.landed:
+			choice = "pressao"
+			reason = "jab"
+		elif other.pressure > own.pressure + 4 or other.thrown > own.thrown * 1.35:
+			choice = "contra"
+			reason = "volume"
+		elif accuracy < 0.22 and own.blocked >= 8:
+			choice = "corpo" if own.body_thrown * 3 < own.thrown else "distancia"
+			reason = "bloqueio"
+		elif own.body >= 4 and own.body * 3 >= own.landed:
+			choice = "corpo"
+			reason = "abertura"
+		elif lead < -1 and round_no * 2 >= rounds:
+			choice = "pressao"
+			pace = "forte"
+			reason = "atras"
+	return {"order":command(choice, guard, pace, care), "reason":reason, "trend":lead,
+		"warning":a.warning, "swell":a.swell, "cut":a.cut, "bleed":a.bleed}
+
+
+func run_round(plan_a: String = "", plan_b: String = "") -> Dictionary:
+	if not result.is_empty():
+		return {}
+	if modern:
+		# Decidem ao mesmo tempo. Nenhum canto conhece a ordem nova do outro.
+		if not valid_plan(plan_a, true):
+			plan_a = read_corner(0).order
+		if not valid_plan(plan_b, true):
+			plan_b = read_corner(1).order
+	round_no += 1
+	_time = 0.0
+	_beats = []
+	_space = 0.0
+	_lane = 0.0
+	_angle = 0.0
+	_pivot = -1.0 if _rng.randf() < 0.5 else 1.0
+	_dist = 0
+	_mover = 0
+	_move = "circular"
+	var a := _pair[0]
+	var b := _pair[1]
+	if modern:
+		a.corner(instructions(plan_a), round_no, limit)
+		b.corner(instructions(plan_b), round_no, limit)
+	else:
+		a.start(plan_a, round_no, limit)
+		b.start(plan_b, round_no, limit)
+	_event("round", -1, {"n":round_no})
+	while _time < limit and _stop.is_empty():
+		_exchange()
+	var scores := [[0,0], [0,0], [0,0]]
+	# Só rounds completos entram no placar.
+	if _stop.is_empty():
+		_time = limit
+		scores = _score()
+		if modern:
+			var balance := int(a.stats.landed - b.stats.landed) + int(a.stats.clean - b.stats.clean)
+			_trend += signi(balance) if absi(balance) >= 3 else 0
+			_trend += int(a.stats.kd - b.stats.kd) + int(b.stats.deductions - a.stats.deductions)
+	for boxer in _pair:
+		for field in boxer.stats:
+			boxer.total[field] += boxer.stats[field]
+	if round_no == rounds or not _stop.is_empty():
+		if _stop.is_empty():
+			_stop = _verdict()
+		result = {"winner":_stop.winner, "method":_stop.method, "round":round_no,
+			"time":_time, "cards":cards.duplicate(true), "stats":[a.total.duplicate(), b.total.duplicate()],
+			"damage":[a.damage(), b.damage()], "stamina":[a.stamina, b.stamina],
+			"medical":_stop.get("medical",false), "count":_stop.get("count",0)}
+		var ending := _stop.duplicate()
+		ending["m"] = _stop.method
+		ending["follow"] = 0
+		ending["walk"] = _stop.method == "KO"
+		_event("fim", int(_stop.winner), ending)
+	elif _record:
+		_event("fim_round", -1, {"n":round_no, "rs":[_summary(a.stats), _summary(b.stats)]})
+	return {"beats":_beats, "round":round_no, "time":_time, "limit":limit,
+		"stats":[a.stats, b.stats], "cards":scores, "damage":[a.damage(), b.damage()],
+		"stamina":[a.stamina, b.stamina], "plans":[plan_a, plan_b] if modern else [a.plan, b.plan],
+		"end":not result.is_empty()}
+
+
+func _summary(stats: Dictionary) -> Dictionary:
+	var summary := stats.duplicate()
+	summary["sig_att"] = stats.thrown
+	summary["sig_land"] = stats.landed
+	summary["head"] = int(stats.landed) - int(stats.body)
+	return summary
+
+
+func _event(kind: String, side: int, data: Dictionary = {}) -> void:
+	if not _record:
+		return
+	var a := _pair[0]
+	var b := _pair[1]
+	var ev := {"r":round_no, "t":_time, "type":kind, "side":side, "boxing":true,
+		"pos":"clinch" if kind == "clinch" else "solto", "g":"", "top":-1,
+		"dist":_dist, "space":_space, "cage":absf(_space) >= 0.79, "lane":_lane,
+		"angle":_angle, "move":_move, "mover":_mover, "stamina":[a.stamina,b.stamina],
+		"effort":[a.effort,b.effort], "residual":[a.shock,b.shock], "rock":[a.shock,b.shock],
+		"load":[a.load,b.load], "head":[a.head * 2.5,b.head * 2.5], "body":[a.body,b.body],
+		"marks":[FightDamage.pack_marks(a.marked),FightDamage.pack_marks(b.marked)],
+		"winded":[a.winded,b.winded], "sting":[0.0,0.0],
+		"sites":[a.sites.duplicate(),b.sites.duplicate()], "flows":[a.flows.duplicate(),b.flows.duplicate()],
+		"source":[a.source,b.source], "bleed":[a.active,b.active],
+		"swell":[a.swell,b.swell], "cut":[a.cut,b.cut],
+		"damage":[a.damage(),b.damage()], "stats":[a.stats.duplicate(),b.stats.duplicate()]}
+	ev.merge(data)
+	_beats.append(ev)
+
+
+func _advance(seconds: float) -> bool:
+	var dt := minf(seconds, limit - _time)
+	_time = minf(limit, _time + dt)
+	_pair[0].advance(dt)
+	_pair[1].advance(dt)
+	return _time < limit
+
+
+func _initiative(boxer: Boxer) -> float:
+	return boxer.tactic.x + (boxer.speed + boxer.footwork) * 0.00135 + boxer.stamina * 0.078 - boxer.shock * 0.23 - boxer.effort * 0.103
+
+
+func _exchange() -> void:
+	var pace := 1.04 - 0.45 * (_pair[0].tactic.y + _pair[1].tactic.y)
+	pace += 0.17 * (2.0 - _pair[0].stamina - _pair[1].stamina)
+	if not _advance(_rng.randf_range(1.18, 4.68) * pace):
+		return
+	var i := 0 if _rng.randf() < 0.5 + _initiative(_pair[0]) - _initiative(_pair[1]) else 1
+	var a := _pair[i]
+	var d := _pair[1-i]
+	var dir := 1.0 if i == 0 else -1.0
+	var edge := (a.footwork - d.footwork) / 75.0 + 0.37 * (a.tactic.w - d.tactic.w)
+	var trapped := _space * dir > 0.68
+	if _rng.randf() < 0.16 or absf(_lane) > 0.73:
+		_pivot *= -1.0
+	_lane = clampf(_lane + _pivot * _rng.randf_range(0.091,0.26), -0.9, 0.9)
+	var open := a.southpaw != d.southpaw
+	if open:
+		edge += 0.117 if (_pivot * dir > 0.0) == a.southpaw else -0.117
+	var pivot_out := trapped and _rng.randf() < 0.42 - 0.29 * edge
+	_angle = lerpf(_angle, dir * clampf(edge + (0.09 if open else 0.0), -0.72, 0.72), 0.44)
+	_space = clampf(_space + dir * (-0.51 if pivot_out else 0.11 + edge * 0.13), -1.0, 1.0)
+	_mover = 1-i if pivot_out else i
+	_move = "circular" if pivot_out else ("cortar" if edge > -0.1 else "recuar")
+	if edge > 0.06 and not pivot_out:
+		a.stats.pressure += 1
+	var close := 0.33 + 0.19 * edge + (0.34 if trapped and not pivot_out else 0.0)
+	_dist = 2 if _rng.randf() < close else (0 if _rng.randf() < 0.28 else 1)
+	var tie := 0.049 + 0.28 * maxf(a.shock, d.shock)
+	if a.favors("clinch") or d.favors("clinch"):
+		tie += 0.25
+	if _dist == 2 and _rng.randf() < tie and _time < limit - 3.5:
+		var take := a.clinch + a.shock + float(a.favors("clinch"))
+		var avoid := d.clinch + d.shock + float(d.favors("clinch"))
+		_hold(i if take + _rng.randf_range(-0.29,0.29) > avoid else 1 - i)
+		return
+	var fooled := false
+	var action := _rng.randf()
+	if action < 0.15:
+		fooled = _rng.randf() < 0.28 + 0.005 * (a.attack - d.defense)
+		_event("finta", i, {"ok":fooled, "z":"body" if a.favors("corpo") else "head"})
+		if not _advance(0.44):
+			return
+	elif action < 0.25:
+		_event("estudo", i)
+		if not _advance(0.64):
+			return
+	var reply := _sequence(i, false, fooled)
+	if not reply.is_empty() and _stop.is_empty() and _advance(_rng.randf_range(0.29, 0.61)):
+		_sequence(1 - i, true, false, reply)
+
+
+func _hold(i: int) -> void:
+	var a := _pair[i]
+	a.stats.clinches += 1
+	_event("clinch", i, {"control":i, "grip":"bracos", "tie":0.21})
+	_advance(_rng.randf_range(1.41, 3.11))
+	_dist = 1
+	_space *= 0.81
+	var release := {"exit":"giro" if _rng.randf() < 0.39 else "quadro"}
+	if modern:
+		var action := _referee(a)
+		if action != "":
+			release["sanction"] = action
+			release["offender"] = i
+	_event("solta", 1-i, release)
+
+
+## Critério do árbitro do circuito. A advertência vale para a luta
+## inteira. Só a reincidência na amarração gera desconto no cartão.
+static func _referee(a: Boxer) -> String:
+	if a.plan != "clinch" or int(a.stats.clinches) < 3 or a.stats.deductions > 0:
+		return ""
+	if not a.warning:
+		a.warning = true
+		a.stats.warnings += 1
+		return "warning"
+	if a.stats.warnings == 0 or a.stats.clinches >= 5:
+		a.stats.deductions += 1
+		return "point"
+	return ""
+
+
+func _sequence(i: int, counter: bool, fooled: bool, reply: String = "") -> String:
+	var a := _pair[i]
+	var d := _pair[1-i]
+	var ribs := 0.11 + a.tactic.z * 1.62 + (0.05 if _dist == 2 else 0.0)
+	var menu := RIBS if _rng.randf() < ribs else (RETURN if counter else POCKET if _dist == 2 else OUTSIDE)
+	var seq: Array = menu[_rng.randi_range(0, menu.size()-1)]
+	var volume := 0.62 + a.tactic.y - a.effort * 0.24 - a.shock * 0.31
+	if modern:
+		if d.stats.counters >= 3:
+			volume -= 0.095 * a.craft
+		if _time >= limit - 28.0 and a.stamina > 0.42 and a.stats.landed + 2 < d.stats.landed:
+			volume += 0.11 * a.craft
+		if a.guard == "alta":
+			volume -= 0.035
+	var answer := ""
+	for j in seq.size():
+		if j > 0:
+			if _rng.randf() > volume - (j - 1) * 0.116 - (0.18 if counter else 0.0):
+				break
+			if not _advance(_rng.randf_range(0.25,0.4)):
+				break
+			_dist = maxi(1, _dist)
+		answer = _punch(i, seq[j], j, counter, fooled and j == 0, reply if j == 0 else "")
+		if not _stop.is_empty() or answer == "count":
+			return ""
+		if not answer.is_empty() and not counter:
+			var opening := 0.37 + 0.26 * float(d.favors("contra")) + (d.speed - a.speed) * 0.0029
+			opening += 0.087 if answer in ["slip", "roll", "parry"] else -0.041
+			if _rng.randf() < opening - 0.27 * d.shock - 0.18 * d.effort:
+				return answer
+	return ""
+
+
+func _defend(kind: String, body: bool, d: Boxer) -> String:
+	var roll := _rng.randf()
+	if body:
+		return "cover" if roll < 0.76 else "back"
+	if roll < 0.45 + 0.17 * d.shock:
+		return "block"
+	if roll > 0.83:
+		return "lean" if d.favors("distancia") else "back"
+	if kind.begins_with("gancho") or kind.begins_with("cruzado") or kind.begins_with("overhand"):
+		return "roll" if roll < 0.72 else "duck"
+	if kind.begins_with("uppercut"):
+		return "lean"
+	return "slip" if roll < 0.68 else "parry"
+
+
+func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacted: String) -> String:
+	var a := _pair[i]
+	var d := _pair[1-i]
+	var tech: Dictionary = FightEngine.STRIKES[kind]
+	var jab := kind.begins_with("jab")
+	var body: bool = tech.zone == "body"
+	var power := float(tech.pow)
+	var chance := (0.213 if jab else 0.309) + (a.attack - d.defense) * 0.00345
+	chance += (a.stamina - d.stamina) * 0.092 - a.effort * 0.091 - a.shock * 0.13
+	chance += d.shock * 0.102 + d.load * 0.068 + minf(0.05, d.swell * 0.055)
+	chance += (0.115 if fooled else 0.0) + (0.028 if body else 0.0)
+	chance += _angle * (0.051 if i == 0 else -0.051)
+	if _dist < 2:
+		chance += clampf((a.reach - d.reach) * 0.0023, -0.055, 0.055)
+		if jab and a.favors("distancia"):
+			chance += 0.049
+	elif not jab:
+		chance += 0.023
+	# A guarda aprende a altura visada nas últimas trocas. Mudar
+	# o alvo na sequência aproveita o ajuste que já começou.
+	var read := d.guard_low - 0.21
+	chance += read * d.craft * (-0.52 if body else 0.082)
+	d.guard_low = lerpf(d.guard_low, float(body), 0.069)
+	if d.favors("distancia") and _dist != 2:
+		chance -= 0.046
+	if counter and step == 0:
+		chance += 0.038 if d.favors("pressao") else 0.0
+		chance += 0.068 if a.favors("contra") else 0.035
+	if step > 0:
+		chance += (0.041 if a.chain > 0 else -0.02) - 0.015 * (step - 1)
+	if modern:
+		if d.guard == "alta":
+			chance += 0.061 if body else -0.041
+		elif d.guard == "fechada":
+			chance += -0.096 if body else 0.033
+		if d.pace == "forte" and counter:
+			chance += 0.048
+		if a.pace == "medido" and step == 0:
+			chance += 0.025
+		elif a.pace == "forte" and step > 0:
+			chance -= 0.018
+	chance = clampf(chance, 0.07, 0.72)
+	# Fadiga duradoura e débito transitório de uma sequência são separados.
+	var spend := (0.00113 + 0.00291 * power) * (1.0 - a.cardio * 0.26)
+	if a.favors("pressao"):
+		spend *= 1.09
+	if modern:
+		spend *= 1.16 if a.pace == "forte" else (0.82 if a.pace == "medido" else 1.0)
+	a.stamina = maxf(0.065, a.stamina - spend)
+	a.effort = minf(1.0, a.effort + 0.037 + power * 0.044)
+	a.stats.thrown += 1
+	a.stats.jabs += int(jab)
+	a.stats.body_thrown += int(body)
+	var roll := _rng.randf()
+	var landed := roll < chance
+	var defense := "" if landed else _defend(kind, body, d)
+	var guard := defense in ["block", "parry", "cover"]
+	var quality := clampf(1.13 - roll / chance, 0.0, 1.0) if landed else 0.0
+	var impulse := power * (0.52 + 0.47 * quality) * (1.0 + 0.16 * a.power) * (0.75 + 0.25 * a.stamina)
+	if counter and step == 0:
+		impulse *= 1.1
+	if guard:
+		d.load = minf(1.0, d.load + impulse * 0.25)
+		a.stats.blocked += 1
+	a.chain = a.chain + 1 if landed else 0
+	var site := 0
+	if landed:
+		a.stats.landed += 1
+		a.stats.body += int(body)
+		a.stats.jab_landed += int(jab)
+		a.stats.clean += int(quality > 0.74)
+		a.stats.counters += int(counter)
+		a.stats.power += impulse
+		d.chain = 0
+		if body:
+			if _record:
+				d.winded = minf(1.0, d.winded + FightDamage.breath_loss(kind, impulse, quality))
+			d.body = minf(1.0, d.body + 0.021 * impulse)
+			d.stamina = maxf(0.065, d.stamina - 0.0078 * impulse)
+			d.effort = minf(1.0, d.effort + 0.17 * impulse)
+		else:
+			site = FightDamage.location(kind, int(a.stats.landed) + int(a.total.landed))
+			d.head = minf(1.0, d.head + impulse * 0.0117 * _mass * (1.0 - 0.17 * d.chin))
+			var before := d.cut
+			if site < 2:
+				d.swell += impulse * 0.024
+			if quality > 0.52 and _rng.randf() < 0.015 * impulse + d.cut * 0.033:
+				d.cut = minf(1.0, d.cut + 0.27 * impulse + 0.09)
+				d.bleed = minf(1.0, d.bleed + d.cut)
+			if _record:
+				d.face_hit(site, impulse, quality, d.cut - before)
+		d.shock = minf(1.0, d.shock + impulse * (0.13 if body else 0.22))
+	if _record:
+		# Um desvio redireciona parte do movimento sem o mesmo tranco
+		# do bloqueio. A esquiva completa deixa o defensor sem recuo.
+		var transfer := impulse if landed else 0.0
+		match defense:
+			"block":
+				transfer = impulse * 0.66
+			"cover":
+				transfer = impulse * 0.52
+			"parry":
+				transfer = impulse * 0.29
+		var beat := {"k":kind, "z":tech.zone, "ci":step, "ctr":counter, "hit":landed,
+			"dmg":impulse if landed else 0.0, "quality":quality, "impulse":minf(1.0,transfer),
+			"imbalance":minf(1.0,transfer * (0.74 + d.shock * 0.34) * (0.53 if guard else 1.0)),
+			"recoil":transfer * (0.5 if guard else 0.23),
+			"cadence":clampi(roundi(100.0 + (67.0 - a.speed) * 0.28 + a.effort * 18.0 + 9.0 * (1.0-a.stamina)),88,137)}
+		if not reacted.is_empty():
+			beat["intercept"] = reacted
+		if not landed:
+			beat["def"] = defense
+			beat["impact_kind"] = "guard" if guard else "miss"
+		else:
+			beat["impact_kind"] = "clean" if quality > 0.74 else ("glance" if quality < 0.23 else "damped")
+			if not body:
+				beat["contact_site"] = site
+		_event("golpe", i, beat)
+	if landed and _check_stop(i, kind, body, impulse):
+		return "count"
+	return defense
+
+
+func _check_stop(i: int, kind: String, body: bool, impulse: float) -> bool:
+	var a := _pair[i]
+	var d := _pair[1-i]
+	# O árbitro interrompe por falta de defesa. O médico é chamado por
+	# corte ou inchaço que impeça a visão, sem acrescentar knockdown.
+	var medical := (d.cut > 0.67 and d.bleed > 0.44) or d.swell > 1.30
+	var unanswered := a.chain >= 4 and d.shock > 0.52 and d.damage() > 0.28
+	if medical or (unanswered and _rng.randf() < d.shock * 0.39):
+		_stop = {"winner":i,"method":"TKO","medical":medical,"ko":"em_pe"}
+		if medical:
+			_event("medico", 1-i, {"stop":true, "eye":d.swell > 1.30})
+		return true
+	var count_kd := int(a.stats.kd) + int(a.total.kd)
+	var force := maxf(0.0, impulse - 0.37)
+	var risk := force * force * 0.048 * _mass * (1.0 - 0.35*d.chin)
+	risk *= 0.67 + d.damage() * 1.28 + d.shock * 0.59 + (1.0 - d.stamina) * 0.38
+	if body:
+		risk *= 0.48 + d.body
+	if force <= 0.0 or _rng.randf() >= risk:
+		return false
+	a.stats.kd += 1
+	d.shock = 1.0
+	var out := 0.128 + force * 0.18 + d.damage() * 0.215 + count_kd * 0.092
+	out += (1.0 - d.stamina) * 0.17 - d.recovery * 0.13 - d.chin * 0.08
+	if _rng.randf() < out:
+		var fall := "corpo" if body else ("desaba" if d.stamina < 0.55 else "cara" if a.favors("contra") else "costas")
+		_stop = {"winner":i,"method":"KO","count":10,"ko":fall,"k":kind,"z":"body" if body else "head"}
+		return true
+	var count := 8 if _rng.randf() < 0.83 - d.damage() * 0.45 else 9
+	_event("kd", i, {"count":count, "next_guard":"", "k":kind, "z":"body" if body else "head"})
+	a.chain = 0
+	# O adversário aguarda no canto neutro. A contagem continua depois do
+	# gongo se preciso. O tempo oficial, porém, nunca excede o round.
+	_advance(float(count))
+	_space *= 0.54
+	_dist = 1
+	return true
+
+
+func _score() -> Array:
+	var points := []
+	var a := _pair[0].stats
+	var b := _pair[1].stats
+	var volume := float(a.landed - b.landed)
+	var power := float(a.power - b.power) * 1.95 + float(a.clean - b.clean) * 0.24
+	var control := float(a.pressure - b.pressure) * 0.24 + float(a.counters - b.counters) * 0.43
+	var kd := int(a.kd - b.kd)
+	for j in 3:
+		var margin := Vector3(volume, power, control).dot(JUDGES[j]) + _rng.randf_range(-2.06, 2.06)
+		# Uma queda em um round muito desfavorável ainda pode valer 10–9.
+		# Duas derrubadas na mesma parcial geralmente rendem 10–7.
+		var winner := 0 if kd > 0 or (kd == 0 and margin > 0.0) else 1
+		var gap := 1 + mini(2, absi(kd))
+		if kd != 0 and margin * signi(kd) < -6.5:
+			gap -= 1
+		elif kd == 0 and absf(margin) > 16.0:
+			gap = 2
+		var row := [10, 10]
+		row[1 - winner] -= gap
+		if modern:
+			row[0] -= int(a.deductions)
+			row[1] -= int(b.deductions)
+		points.append(row)
+		for i in 2:
+			cards[j][i] += row[i]
+	return points
+
+
+func _verdict() -> Dictionary:
+	var votes := [0, 0]
+	for row: Array in cards:
+		if int(row[0]) != int(row[1]):
+			votes[0 if int(row[0]) > int(row[1]) else 1] += 1
+	var winner := 0 if votes[0] >= 2 else (1 if votes[1] >= 2 else -1)
+	if winner < 0:
+		return {"winner":-1, "method":"EMP"}
+	var method := "DU" if votes[winner] == 3 else ("DD" if votes[1 - winner] else "DM")
+	return {"winner":winner, "method":method}

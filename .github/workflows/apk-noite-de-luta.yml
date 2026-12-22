@@ -2,7 +2,7 @@ name: APK do Noite de Luta
 # Gera o APK da versão que está na main e publica numa Release do GitHub (noite-de-luta-v<versão>),
 # que fica na página de Releases do repositório para baixar no celular.
 # Roda sozinho quando a versão muda na main (project.godot) e também à mão (Actions › Run workflow),
-# em qualquer branch: fora da main, o APK sai só como artefato da execução.
+# em qualquer branch. Fora da main, só cria uma prévia pública quando solicitado.
 #
 # Assinatura: com os segredos NDL_KEYSTORE_BASE64 (o arquivo da chave em base64),
 # NDL_KEYSTORE_PASSWORD e NDL_KEY_ALIAS, todo APK sai com a mesma chave e instala por cima do
@@ -13,6 +13,12 @@ on:
     branches: [main]
     paths: ['noite-de-luta/project.godot']
   workflow_dispatch:
+    inputs:
+      previa:
+        description: Publicar APK de teste em um link público de prévia fora da main
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -85,7 +91,12 @@ jobs:
             echo "fixa=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning title=Chave de debug::Os segredos NDL_KEYSTORE_BASE64, NDL_KEYSTORE_PASSWORD e NDL_KEY_ALIAS não estão no repositório. O APK sai com uma chave de debug nova: para instalar é preciso desinstalar a versão anterior (a carreira do aparelho se perde)."
-            "$HOME/.local/bin/godot" --headless --path . --export-debug Android "$apk"
+            # Mesmo sem a chave fixa o jogo sai na versão final do motor (mais rápida que a de depuração).
+            # O dono pode assinar este arquivo de novo com a chave permanente no próprio computador.
+            sed -i 's/^package\/signed=true$/package\/signed=false/' export_presets.cfg
+            "$HOME/.local/bin/godot" --headless --path . --export-release Android "$RUNNER_TEMP/sem-assinatura.apk"
+            "$ANDROID_HOME/build-tools/34.0.0/zipalign" -p -f 4 "$RUNNER_TEMP/sem-assinatura.apk" "$apk"
+            "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --ks-key-alias androiddebugkey "$apk"
             echo "fixa=false" >> "$GITHUB_OUTPUT"
           fi
           bt="$ANDROID_HOME/build-tools/34.0.0"
@@ -105,6 +116,36 @@ jobs:
           path: ${{ steps.apk.outputs.apk }}
           if-no-files-found: error
           retention-days: 30
+      - name: Disponibilizar prévia para baixar pelo navegador
+        if: github.ref_type == 'branch' && github.ref != 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.previa
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.v.outputs.name }}
+          CODE: ${{ steps.v.outputs.code }}
+          FIXA: ${{ steps.apk.outputs.fixa }}
+          CERT: ${{ steps.apk.outputs.cert }}
+          APK: ${{ steps.apk.outputs.apk }}
+        run: |
+          set -euo pipefail
+          tag="noite-de-luta-v$NAME-teste.$CODE-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          file="CagePulse-MMA-$NAME.apk"
+          cp "$APK" "$RUNNER_TEMP/$file"
+          cd "$RUNNER_TEMP"
+          sha256sum "$file" > "$file.sha256"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/$file"
+          {
+            echo "[Baixar APK para Android]($url) · Versão $NAME · código $CODE"
+            echo
+            if [[ "$FIXA" != true ]]; then
+              echo '**Assinatura de teste nova.** Exporte suas carreiras e elencos e guarde os arquivos fora do aplicativo antes de desinstalar a versão anterior.'
+              echo
+            fi
+            echo "Certificado SHA-256 \`$CERT\`"
+          } > notas.md
+          gh release create "$tag" "$file" "$file.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "CagePulse MMA $NAME — Prévia Android $CODE" --notes-file notas.md
+          echo "[Baixar APK]($url)" >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar a Release
         if: github.ref == 'refs/heads/main'
         shell: bash

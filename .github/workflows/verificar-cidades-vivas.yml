@@ -17,7 +17,7 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: cidades-vivas
@@ -34,7 +34,85 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Scripts, dados, cidade, trânsito e moradores
         run: bash tools/ci_run.sh check
+      - name: Física da água (ondas, maré, retorno, empuxo, nado, lancha)
+        run: bash tools/ci_run.sh water_test
+      - name: Céu, luz, névoa e clima (sol pela data, lua, neblina, raio e trovão, filtro)
+        run: bash tools/ci_run.sh atmos_test
       - name: Um dia inteiro da cidade
         run: bash tools/ci_run.sh sim_test --horas=24
       - name: Partida (sem tela)
         run: bash tools/ci_run.sh play_test
+      - name: 1ª e 3ª pessoa (troca de vista, mira no centro, paredes, dentro de casa, carro)
+        run: bash tools/ci_run.sh view_test
+      - name: Movimentação e controles (pular, transpor, escalar, degrau, queda, troca de teclas)
+        run: bash tools/ci_run.sh movement_test
+      - name: Teleporte pelo mapa (chão, célula e estado do jogador)
+        run: bash tools/ci_run.sh teleport_test
+      - name: Física (Jolt, objetos soltos, batidas)
+        run: bash tools/ci_run.sh physics_test
+      - name: Armas (catálogo, gatilho, tiro, penetração, explosão, desmembramento e proteção de menores)
+        run: bash tools/ci_run.sh combat_test
+      - name: Anatomia (corpo, cabeça e cabelo de gente de todas as idades)
+        run: bash tools/ci_run.sh anatomy_test
+      - name: Direção (meio-fio, rampa, beirada, batidas, fatia e vias de Costa Verde com ponte e túnel)
+        run: CI_TIMEOUT=1500 bash tools/ci_run.sh drive_test
+      - name: Interiores (planta única por prédio, sem repetir, coerente com a fachada)
+        run: bash tools/ci_run.sh interior_test --n=48
+      - name: Prédios de serviço por dentro (escola, saúde, polícia, hotel, mercado)
+        run: bash tools/ci_run.sh civic_test
+      - name: Prédios de serviço no mapa (cotas, nomes, amostra montável)
+        run: bash tools/ci_run.sh civic_map_test
+      - name: Comércio de bairro no mapa (padaria, bar, oficina, banco; nomes e atendimento)
+        run: bash tools/ci_run.sh commerce_test
+      - name: Escritórios do centro (empresa por andar, elevador, portaria e recepções)
+        run: bash tools/ci_run.sh office_test
+      - name: Rodoviária e aeroporto por dentro (passagem, raio-x, portão e viagem)
+        run: bash tools/ci_run.sh terminal_test
+      - name: Autódromo, zoológico e hangar (boxes, torre, camarotes, veterinária, ingresso e dia de pista)
+        run: bash tools/ci_run.sh venue_test
+      - name: Lugares marcantes do mapa (cada um acha lugar no relevo e a obra fica de pé)
+        run: bash tools/ci_run.sh marcos_test
+      - name: Mobília da rua e das praças no mapa (ponto de ônibus, orelhão, placa, parquinho)
+        run: bash tools/ci_run.sh mobilia_test
+      - name: Prédios de serviço com cara própria (letreiro, marquise, mastros e pátio fora da calçada)
+        run: bash tools/ci_run.sh fachadas_test
+      - name: Ruas do mapa inteiras (asfalto em toda a célula, chão sem furar, calçada fora do cruzamento)
+        run: bash tools/ci_run.sh estradas_test
+      - name: Prédios de Costa Verde por dentro ao chegar perto
+        run: bash tools/ci_run.sh cv_interior_test
+      - name: Veículos (catálogo com interior e gente da simulação dentro)
+        run: bash tools/ci_run.sh vehicle_test
+      - name: Trânsito do mapa gerado (faixas, semáforos, preferencial, contorno, buzina)
+        run: bash tools/ci_run.sh traffic_test
+      - name: História (save, celular, 57 missões, minijogos)
+        run: bash tools/ci_run.sh story_test
+      - name: Vida dos moradores (reação, memória, conversa, notícia de boca em boca, agenda)
+        run: bash tools/ci_run.sh life_test
+      - name: Moradores que não se atravessam (desvio, ceder a vez, fila, encontrão)
+        run: bash tools/ci_run.sh crowd_test
+      - name: Rotina dos moradores (agenda nova, vida no lugar, rua sem acúmulo, chuva, custo)
+        run: bash tools/ci_run.sh rotina_test
+      - name: Chamados atendidos (viatura e ambulância com sirene pelo trânsito)
+        run: bash tools/ci_run.sh responders_test
+      - name: Morador vai de carro (anda até o carro, dirige, estaciona no destino)
+        run: bash tools/ci_run.sh commute_test
+      - name: Vida dentro de casa e no trabalho (mesa, cama, posto de funcionário)
+        run: bash tools/ci_run.sh home_test
+      - name: Moradores pelo bairro e escritórios do centro
+        run: bash tools/ci_run.sh bairro_test
+      - name: Voz dos moradores (cada um com a sua, boca com o som, nada sobre a cabeça)
+        run: |
+          python3 tools/content/vozes.py --conferir || echo "::warning::há fala sem gravação (sai em simlish); rode tools/content/vozes.py"
+          bash tools/ci_run.sh voices_test
+      - name: Bicicleta, skate (grind e pista) e surf
+        run: bash tools/ci_run.sh ride_test
+      - name: Controle (DualSense, Xbox, 8BitDo)
+        run: bash tools/ci_run.sh pad_test
+      - name: Câmera aberta dentro de casa (sem recorte, não atravessa parede nem porta)
+        run: bash tools/ci_run.sh indoor_cam_shots
+      - name: Movimentos gravados (sola no chão, sem tranco, braço contra perna)
+        run: bash tools/ci_run.sh movimentos_test
+      - name: Levantar da cadeira e pegar do chão (jogador e morador, no jogo)
+        run: bash tools/ci_run.sh pegar_test
+      - name: Cavalos e pesca (assobio, montar, andamentos, manadas, píer, fisgar, vender)
+        run: bash tools/ci_run.sh horse_fish_test

@@ -13,6 +13,8 @@ extends RefCounted
 ## cobra de novo) e FECHADA. A ação de cada mensagem (`act` + `arg`) é executada pela interface
 ## (`InboxKit`).
 
+const Commitments := preload("res://scripts/systems/rival_commitments.gd")
+
 const OPEN := 0
 const HANDLED := 1
 const CLOSED := 2
@@ -24,7 +26,7 @@ const CARD_WEEKS := 6
 ## Rotina com resposta padrão: o camp começa sozinho no padrão (em casa, sem sparring, foco pelo
 ## jeito do lutador, ver Camp.ensure) e o lutador livre espera a próxima proposta. Entram como
 ## aviso, não como pendência: quem quiser mexe; quem não quiser segue, e o Adiantar não para.
-const ROUTINE := ["camp", "livre", "plano"]
+const ROUTINE := ["camp", "livre", "plano", "rival_settle"]
 
 const CATS := {
 	"luta": "Lutas", "equipe": "Equipe", "contrato": "Contratos", "olheiro": "Olheiro", "financas": "Finanças",
@@ -35,7 +37,7 @@ const NEWS_TITLES := {
 	"equipe": "Sua academia", "organizacao": "Sua organização", "olheiro": "Relatório do olheiro", "marco": "Marco de carreira",
 	"cinturao": "Cinturão", "rivalidade": "Rivalidade", "resultado": "Resultado", "tv": "Contrato de TV", "premio": "Prêmios do ano",
 	"hall": "Hall da Fama", "aposentadoria": "Aposentadoria", "categoria": "Troca de categoria", "mercado": "Mercado",
-	"meta": "Meta da temporada", "conquista": "Conquista",
+	"meta": "Meta da temporada", "conquista": "Conquista", "retorno": "Retorno ao UFC",
 }
 ## Notícias que já viram pendência (não repetir como aviso).
 const NEWS_SKIP := ["O contrato de ", "está infeliz na equipe", "Três propostas estão na mesa", "A organização precisa decidir"]
@@ -218,7 +220,7 @@ static func _manager(w: GameWorld) -> Array:
 		var ev := w.event(b.event_id)
 		var f := w.fighter(b.a) if w.is_user_fighter(w.fighter(b.a)) else w.fighter(b.b)
 		var o := w.fighter(b.other(f.id))
-		out.append(_c("noite:%d" % b.id, "luta", _org_of(ev), "Noite de luta: %s × %s" % [f.short_name(), o.short_name()],
+		out.append(_c("noite:%d" % b.id, "luta", _org_of(ev), "Noite de luta: %s vs %s" % [f.short_name(), o.short_name()],
 			"%s, em %s. Monte o plano de luta e vá para o corner." % [ev.name if ev != null else "Evento", ev.city if ev != null else ""],
 			[f.id, o.id], "fight_plan", {"bout": b.id}, 100))
 	var with_offer := {}
@@ -251,7 +253,7 @@ static func _manager(w: GameWorld) -> Array:
 		var text := "Bolsa de %s mais %s pela vitória. %s, %s. %s" % [Fmt.money(float(o["show"])), Fmt.money(float(o["win"])),
 			ev.name if ev != null else "Evento", w.weeks_from_now(int(o["week"])),
 			"Responda nesta semana ou ela expira." if left <= 0 else "Responda em até %s." % Fmt.plural(left, "semana", "semanas")]
-		out.append(_c("offer:%d" % int(o["id"]), "luta", _org_of(ev), "%s: %s × %s" % [head, f.short_name(), opp.short_name()], text,
+		out.append(_c("offer:%d" % int(o["id"]), "luta", _org_of(ev), "%s: %s vs %s" % [head, f.short_name(), opp.short_name()], text,
 			[f.id, opp.id], "offer", {"id": int(o["id"])}, 92 if left <= 0 else (88 if belt or interim else 80)))
 	# Decisões com prazo (tratamento, concussão, antidoping, categoria, comissão, contrato).
 	for d: Dictionary in w.decisions:
@@ -327,8 +329,32 @@ static func _manager(w: GameWorld) -> Array:
 	if t.balance < 0.0:
 		out.append(_c("caixa", "financas", "Financeiro", "Caixa no vermelho: %s" % Fmt.money(t.balance),
 			"Sem caixa, camp fora de casa e sparring param. Corte custos na Academia ou feche uma luta.", [], "gym", {}, 70))
+	_commitment_notices(w,out)
 	_season(w, out)
 	return out
+
+
+static func _commitment_notices(w: GameWorld,out: Array) -> void:
+	for row: Dictionary in Commitments.active(w).values():
+		if int(row.team) != w.user_team_id:
+			continue
+		var ev := w.event(int(row.event))
+		var who := w.fighter(int(row.fighter))
+		var text := "%s · %s. " % [ev.name,GameWorld.fight_date_text(int(row.date))] if ev != null else ""
+		text += "O contrato atual não foi renovado." if bool(row.get("manager",false)) else "%s reservados até o confronto." % Fmt.money(float(row.bonus))
+		if ev != null and who != null:
+			out.append(_c("rival_comp:%d" % int(row.bout), "contrato", "Calendário", "Compromisso de %s" % who.short_name(),
+				text,
+				[who.id], "rival_commit", {"id":ev.id,"bout":int(row.bout)}, 57))
+	for row: Dictionary in Commitments.history(w).slice(-4):
+		if int(row.team) != w.user_team_id or w.week-int(row.closed) > 2:
+			continue
+		var ev := w.event(int(row.event))
+		var who := w.fighter(int(row.fighter))
+		if ev != null and who != null:
+			var label := "Compromisso cumprido" if row.state == "fulfilled" else ("Compromisso rompido" if row.state == "breached" else "Compromisso não cumprido")
+			out.append(_c("rival_settle:%d" % int(row.bout), "contrato", "Calendário", "%s · %s" % [label, who.short_name()],
+				String(row.cause) + " Confira a consequência no Diário do Card.", [who.id], "rival_commit", {"id":ev.id,"bout":int(row.bout)}, 80))
 
 
 ## Os dois papéis: a cerimônia à espera, as metas do ano, o termômetro baixo e o ultimato.
@@ -400,6 +426,7 @@ static func _president(w: GameWorld) -> Array:
 		out.append(_c("rival:%d:%d" % [rf.id, int(rr["w0"])], "contrato", Rival.name(w), "A %s quer levar %s" % [Rival.short(w), rf.short_name()],
 			"Ofereceu %s de luvas. Responda até %s; sem resposta, %s vai." % [Fmt.money(float(rr["bonus"])), GameWorld.week_text(int(rr["until"])), "ela" if rf.is_female() else "ele"],
 			[rf.id], "rival", {}, 92))
+	_commitment_notices(w,out)
 	# Reality: a escolha dos técnicos da temporada (sem resposta, vai a primeira dupla).
 	if Reality.state(w) == "escolha":
 		var rs := Reality.season(w)
@@ -421,7 +448,7 @@ static func _president(w: GameWorld) -> Array:
 		if left == Venue.LOCK_WEEKS + 1 or left == Venue.LOCK_WEEKS + 2:
 			out.append(_c("sede:%d" % ev.id, "noite", "Bilheteria", "Ingressos da %s vão à venda em %s" % [ev.name, Fmt.plural(left - Venue.LOCK_WEEKS, "semana", "semanas")],
 				"Depois disso a sede e a arena não mudam mais. Hoje: %s, %s." % [ev.city, Venue.type_name(ev).to_lower()], [], "venue", {"id": ev.id}, 42))
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		var champ := w.fighter(int(w.champions.get(div, -1)))
 		var name := Matchmaker.division_name(div, true)
@@ -468,7 +495,10 @@ static func _import_news(w: GameWorld) -> int:
 			var f := w.fighter(int(id))
 			if f != null and w.is_user_fighter(f):
 				mine = true
-		if kind == "olheiro":
+		if kind == "market_watch":
+			cat = "olheiro"
+			from = "Mercado"
+		elif kind == "olheiro":
 			cat = "olheiro"
 			from = Scouting.scout_name(w)
 		elif kind == "premio" or kind == "hall":
@@ -477,7 +507,10 @@ static func _import_news(w: GameWorld) -> int:
 			cat = "temporada"
 			from = "Carreira" if kind == "conquista" else ("Conselho de sócios" if pres else "Associação comercial")
 		elif pres:
-			if kind == "organizacao":
+			if kind == "retorno":
+				cat = "luta"
+				from = "Matchmaker"
+			elif kind == "organizacao":
 				cat = "noite"
 				from = "Operações"
 			elif kind == "tv":
@@ -503,7 +536,7 @@ static func _import_news(w: GameWorld) -> int:
 		have[key] = true
 		var act := "fighter" if not ids.is_empty() else ("tv" if kind == "tv" else "none")
 		var arg: Dictionary = {"id": int(ids[0])} if not ids.is_empty() else {}
-		var title := String(NEWS_TITLES.get(kind, "Notícia"))
+		var title := "Atleta em observação" if kind == "market_watch" else String(NEWS_TITLES.get(kind, "Notícia"))
 		if kind in ["meta", "apoio", "conquista"]:
 			act = "season"
 			arg = {"tab": {"meta": "metas", "apoio": "apoio", "conquista": "conquistas"}[kind]}

@@ -1,0 +1,130 @@
+{
+  "_comentario": "Rotina de quem mora no mapa gerado (Routine) e o que cada um faz quando chega num lugar ao ar livre (PlaceLife). Horários em horas (7.5 = 7h30), durações em minutos de jogo, trocas de postura em segundos reais. 'quem': idade [min, max], sexo, ocupacao (trabalha, estuda, sem_trabalho, aposentado), casa (só quem mora em casa térrea, não em prédio). 'dias': 0 = domingo. 'destino': comercio, praca, campo, praia, porta (porta de casa), frente (na frente de casa), bar_porta, perto_trabalho, porta_trabalho, parente. 'faz': o que a pessoa faz quando chega (ver 'lugares'). 'roda': quem vai para o mesmo lugar no mesmo dia se junta numa roda.",
+
+  "passo": {
+    "crianca": [0.98, 1.12],
+    "adolescente": [0.98, 1.1],
+    "adulto": [0.88, 1.08],
+    "idoso": [0.8, 0.94],
+    "idoso_80": [0.66, 0.8],
+    "pressa": 1.12,
+    "lazer": 0.84,
+    "noite": 1.07,
+    "cansado": 0.9,
+    "triste": 0.86
+  },
+
+  "visivel_passando": 0.22,
+  "chuva_fica_em_casa": 0.3,
+  "chuva_recolher": 0.8,
+  "abrigo": {"alcance": 80, "chance": 0.32, "rotulo": "Esperando a chuva passar na entrada", "ida": "Procurando abrigo"},
+  "_ronda": "Durante o expediente local, minutos conferindo a entrada a cada ciclo. A fase é própria de cada funcionário.",
+  "ronda": {
+    "segurança": {"ciclo": 62, "minutos": 18, "rotulo": "Fazendo a ronda da entrada"},
+    "porteiro": {"ciclo": 90, "minutos": 11, "rotulo": "Conferindo a portaria"},
+    "frentista": {"ciclo": 48, "minutos": 30, "rotulo": "Atendendo no posto"},
+    "policial militar": {"ciclo": 80, "minutos": 17, "rotulo": "De guarda na entrada"}
+  },
+  "raio_familia": 900,
+
+  "rotulos": {
+    "casa": "Em casa",
+    "casa_doente": "Em casa, de cama",
+    "escola": "Na escola",
+    "trabalho": "No trabalho",
+    "trabalho_noite": "No plantão",
+    "compras": "Fazendo compras",
+    "indo_trabalho": "Indo trabalhar",
+    "indo_escola": "Indo para a escola",
+    "voltando": "Voltando para casa",
+    "saindo": "Saindo",
+    "praca": "Na praça",
+    "bola": "Jogando bola",
+    "praia": "Na praia",
+    "portao_escola": "Levando os filhos na escola",
+    "buscar_escola": "Esperando na porta da escola",
+    "vender": "Vendendo na rua",
+    "chuva": "Em casa, esperando a chuva passar"
+  },
+
+  "noturno": {
+    "_comentario": "Empregos que podem ser de noite ou de madrugada. inicio [min, max] em horas, horas de trabalho, escala: 12x36 (trabalha um dia sim, um não) ou 6x1 (folga no domingo).",
+    "segurança": {"chance": 0.55, "inicio": [18.5, 19.5], "horas": 12, "escala": "12x36"},
+    "porteiro": {"chance": 0.4, "inicio": [18.5, 19.5], "horas": 12, "escala": "12x36"},
+    "enfermeiro": {"chance": 0.35, "inicio": [18.5, 19.2], "horas": 12, "escala": "12x36"},
+    "técnico de enfermagem": {"chance": 0.4, "inicio": [18.5, 19.2], "horas": 12, "escala": "12x36"},
+    "médico plantonista": {"chance": 0.5, "inicio": [18.5, 19.2], "horas": 12, "escala": "12x36"},
+    "policial militar": {"chance": 0.35, "inicio": [18.0, 19.0], "horas": 12, "escala": "12x36"},
+    "frentista": {"chance": 0.3, "inicio": [21.5, 22.2], "horas": 8, "escala": "6x1"},
+    "padeiro": {"chance": 0.85, "inicio": [3.4, 4.4], "horas": 8, "escala": "6x1"},
+    "telefonista do 193": {"chance": 0.4, "inicio": [18.5, 19.2], "horas": 12, "escala": "12x36"}
+  },
+
+  "ambulante": {
+    "empregos": ["vendedor ambulante"],
+    "inicio": [8.0, 9.5],
+    "fim": [16.0, 18.0],
+    "parada": [25, 50],
+    "lugares": ["praia", "praca", "comercio", "campo"],
+    "pregao": ["Olha a água gelada!", "Picolé, sorvete!", "Olha o milho verde, quentinho!", "Pamonha fresquinha, olha a pamonha!", "Olha o amendoim torradinho!", "Água, refrigerante, cerveja gelada!", "Olha a pipoca!"],
+    "comprar": ["Me vê um, por favor.", "Quanto é?", "Dá um aqui pra mim.", "Tem troco pra cinquenta?"],
+    "vender": ["Tá na mão. Bom proveito!", "Cinco reais. Obrigado, viu.", "Aqui, ó. Valeu!", "Tem troco, sim. Pode deixar."],
+    "chance_compra": 0.35,
+    "raio_compra": 12
+  },
+
+  "familia": {
+    "piquenique": {"dias": [0], "janela": [10.3, 13.0], "dura": [85, 125], "chance": 0.12, "habito": true, "destino": ["praca"], "faz": {"praca": "piquenique"}, "rotulo": {"praca": "Dividindo o lanche em família"}, "ida": "Indo ao piquenique de domingo"},
+    "_comentario": "Saídas que a casa faz junta: quem estiver livre vai, o mais velho puxa e os outros acompanham lado a lado.",
+    "passeio": {"dias": [0, 6], "janela": [9.0, 16.5], "dura": [80, 180], "chance": 0.32, "precisa": "crianca", "destino": ["praia", "praca"], "faz": {"praia": "praia", "praca": "praca"}, "rotulo": {"praia": "Na praia com a família", "praca": "Passeando com a família"}, "ida": "Saindo com a família"},
+    "casal": {"janela": [16.2, 18.0], "dura": [35, 70], "chance": 0.3, "precisa": "casal_idoso", "destino": ["praca"], "faz": {"praca": "caminhada"}, "rotulo": {"praca": "Caminhando com quem mora junto"}, "ida": "Saindo para caminhar"},
+    "casal_fim_de_semana": {"dias": [0, 6], "janela": [15.0, 19.0], "dura": [60, 140], "chance": 0.22, "precisa": "casal", "destino": ["praia", "praca", "comercio"], "faz": {"praia": "praia", "praca": "praca"}, "rotulo": {"praia": "Na praia com quem mora junto", "praca": "Passeando na praça", "comercio": "Fazendo compras juntos"}, "ida": "Saindo para passear"},
+    "escola": {"idade_max": 10, "distancia_max": 1100, "ida": "Levando os filhos na escola", "volta": "Buscando os filhos na escola"}
+  },
+
+  "saidas": [
+    {"id": "padaria", "quem": {"idade": [16, 85]}, "janela": [6.0, 8.4], "dura": [12, 22], "chance": 0.2, "chance_fim_de_semana": 0.38, "destino": "comercio", "rotulo": "Na padaria", "ida": "Indo à padaria"},
+    {"id": "almoco", "quem": {"idade": [18, 70], "ocupacao": ["trabalha"]}, "dias": [1, 2, 3, 4, 5], "onde": "trabalho", "janela": [11.7, 13.2], "dura": [35, 60], "chance": 0.3, "destino": "perto_trabalho", "rotulo": "Almoçando fora", "ida": "Saindo para almoçar"},
+    {"id": "pausa", "quem": {"idade": [18, 70], "ocupacao": ["trabalha"]}, "onde": "trabalho", "janela": [9.5, 16.5], "dura": [8, 16], "chance": 0.25, "destino": "porta_trabalho", "faz": "porta", "rotulo": "Na porta do trabalho, dando um tempo", "ida": "Dando uma saída do trabalho"},
+    {"id": "mercado", "quem": {"idade": [18, 90], "ocupacao": ["sem_trabalho", "aposentado"]}, "janela": [8.5, 11.5], "dura": [25, 55], "chance": 0.45, "destino": "comercio", "rotulo": "No mercado", "ida": "Indo ao mercado"},
+    {"id": "mercado_sabado", "quem": {"idade": [18, 70], "ocupacao": ["trabalha"]}, "dias": [6], "janela": [8.5, 12.0], "dura": [30, 60], "chance": 0.45, "destino": "comercio", "rotulo": "No mercado", "ida": "Indo ao mercado"},
+    {"id": "praca_idoso", "quem": {"idade": [60, 95]}, "janela": [7.8, 10.3], "dura": [60, 140], "chance": 0.5, "destino": "praca", "faz": "roda", "roda": true, "rotulo": "Na praça", "ida": "Indo para a praça"},
+    {"id": "praca_idoso_tarde", "quem": {"idade": [60, 95]}, "janela": [15.3, 17.3], "dura": [50, 110], "chance": 0.35, "destino": "praca", "faz": "roda", "roda": true, "rotulo": "Na praça", "ida": "Indo para a praça"},
+    {"id": "praia_fim_de_semana", "quem": {"idade": [13, 75]}, "dias": [0, 6], "janela": [8.5, 14.5], "dura": [90, 240], "chance": 0.38, "destino": "praia", "faz": "praia", "rotulo": "Na praia", "ida": "Indo para a praia", "sol": true},
+    {"id": "praia_fim_de_tarde", "quem": {"idade": [13, 65]}, "dias": [1, 2, 3, 4, 5], "janela": [16.0, 17.6], "dura": [45, 100], "chance": 0.16, "destino": "praia", "faz": "praia", "rotulo": "Na praia", "ida": "Indo para a praia", "sol": true},
+    {"id": "brincar", "quem": {"idade": [5, 12], "casa": true}, "janela": [15.2, 18.2], "dura": [40, 110], "chance": 0.45, "chance_fim_de_semana": 0.55, "destino": "frente", "faz": "brincar", "roda": true, "rotulo": "Brincando na frente de casa", "ida": "Saindo para brincar"},
+    {"id": "brincar_manha", "quem": {"idade": [5, 12], "casa": true}, "dias": [0, 6], "janela": [9.0, 11.5], "dura": [40, 100], "chance": 0.4, "destino": "frente", "faz": "brincar", "roda": true, "rotulo": "Brincando na frente de casa", "ida": "Saindo para brincar"},
+    {"id": "bola", "quem": {"idade": [10, 17], "sexo": "m"}, "janela": [16.4, 18.8], "dura": [70, 110], "chance": 0.3, "destino": "campo", "faz": "pelada", "roda": true, "rotulo": "Jogando bola", "ida": "Indo jogar bola"},
+    {"id": "pelada_noite", "quem": {"idade": [18, 45], "sexo": "m"}, "dias": [2, 4], "janela": [19.0, 20.3], "dura": [70, 100], "chance": 0.22, "destino": "campo", "faz": "pelada", "roda": true, "rotulo": "Jogando bola", "ida": "Indo para a pelada"},
+    {"id": "turma", "quem": {"idade": [13, 19]}, "janela": [16.8, 21.0], "dura": [60, 150], "chance": 0.38, "chance_fim_de_semana": 0.55, "destino": "praca", "faz": "turma", "roda": true, "rotulo": "Com os amigos na praça", "ida": "Indo encontrar os amigos"},
+    {"id": "porta", "quem": {"idade": [35, 95], "casa": true}, "janela": [17.4, 20.6], "dura": [25, 70], "chance": 0.22, "chance_idoso": 0.4, "destino": "porta", "faz": "porta", "rotulo": "Na porta de casa", "ida": "Saindo na porta"},
+    {"id": "bar", "quem": {"idade": [21, 68]}, "dias": [1, 2, 3, 4], "janela": [18.0, 20.5], "dura": [60, 140], "chance": 0.1, "destino": "bar_porta", "faz": "bar", "roda": true, "rotulo": "Bebendo na porta do bar", "ida": "Indo para o bar"},
+    {"id": "bar_sexta", "quem": {"idade": [21, 68]}, "dias": [5, 6], "janela": [18.0, 21.5], "dura": [80, 180], "chance": 0.3, "destino": "bar_porta", "faz": "bar", "roda": true, "rotulo": "Bebendo na porta do bar", "ida": "Indo para o bar"},
+    {"id": "passeio_noite", "quem": {"idade": [16, 60]}, "janela": [19.0, 21.0], "dura": [40, 90], "chance": 0.12, "chance_fim_de_semana": 0.25, "destino": "praca", "faz": "praca", "rotulo": "Na praça", "ida": "Saindo para dar uma volta"},
+    {"id": "parente", "quem": {"idade": [18, 85]}, "dias": [0, 6], "janela": [10.0, 16.0], "dura": [90, 220], "chance": 0.14, "destino": "parente", "rotulo": "Visitando a família", "ida": "Indo visitar a família"}
+  ],
+
+  "humor_do_dia": {
+    "_comentario": "O que o acontecimento do dia (vida.json, eventos[].plano) muda na agenda. casa: não sai (nem trabalha nem estuda). comemorar e espairecer: uma saída a mais, depois do acontecimento. cansado: sai menos à noite e anda mais devagar.",
+    "comemorar": {"saida": {"id": "comemorar", "quem": {"idade": [18, 80]}, "janela": [18.3, 21.0], "dura": [60, 150], "chance": 1.0, "destino": "bar_porta", "faz": "bar", "roda": true, "rotulo": "Comemorando na porta do bar", "ida": "Indo comemorar"}},
+    "espairecer": {"saida": {"id": "espairecer", "quem": {"idade": [13, 90]}, "janela": [18.0, 21.0], "dura": [30, 70], "chance": 0.8, "destino": "praca", "faz": "sozinho", "rotulo": "Andando sozinho para espairecer", "ida": "Saindo para espairecer"}},
+    "cansado": {"menos_saidas": 0.35}
+  },
+
+  "lugares": {
+    "piquenique": {"posturas": [["em_pe", 2], ["em_pe_falando", 2], ["agachado", 1], ["escutar", 1]], "crianca": [["brincar", 2], ["pular", 1], ["em_pe", 1]], "troca": [6, 16], "volta": 0.17, "raio": 3, "olha": "centro", "necessidades": {"fome": 0.24, "social": 0.22, "diversao": 0.15}},
+    "_comentario": "O que se faz em cada lugar: posturas com peso (adulto e criança), de quanto em quanto tempo troca (segundos reais), chance de dar uma volta curta, raio da volta, para onde olha (centro da roda, rua, à vontade).",
+    "praca": {"posturas": [["em_pe", 3], ["celular", 2], ["encostado", 1], ["em_pe_vigia", 1]], "crianca": [["brincar", 3], ["pular", 2], ["em_pe", 1]], "troca": [8, 24], "volta": 0.35, "raio": 9, "olha": "livre"},
+    "roda": {"posturas": [["em_pe", 3], ["em_pe_vigia", 1], ["encostado", 1], ["celular", 1]], "troca": [7, 20], "volta": 0.06, "raio": 3, "olha": "centro"},
+    "turma": {"posturas": [["em_pe", 3], ["celular", 3], ["encostado", 2], ["pular", 0.4]], "troca": [6, 16], "volta": 0.1, "raio": 4, "olha": "centro"},
+    "bar": {"posturas": [["em_pe_vigia", 1], ["em_pe", 2], ["encostado", 2], ["celular", 1]], "troca": [8, 22], "volta": 0.04, "raio": 3, "olha": "centro"},
+    "porta": {"posturas": [["em_pe_vigia", 3], ["encostado", 3], ["celular", 2], ["em_pe", 1]], "troca": [10, 28], "volta": 0.05, "raio": 2, "olha": "rua"},
+    "brincar": {"posturas": [["brincar", 3], ["pular", 2], ["agachado", 2], ["em_pe", 1]], "crianca": [["brincar", 3], ["pular", 2], ["agachado", 2], ["em_pe", 1]], "troca": [4, 11], "volta": 0.45, "corre": true, "raio": 4.5, "olha": "centro"},
+    "praia": {"posturas": [["reclinado", 3], ["em_pe", 2], ["celular", 1], ["agachado", 0.6]], "crianca": [["brincar", 3], ["agachado", 3], ["pular", 2], ["em_pe", 1]], "troca": [12, 32], "volta": 0.28, "raio": 14, "olha": "livre", "chao": ["reclinado"]},
+    "esperar": {"posturas": [["em_pe", 3], ["celular", 3], ["encostado", 1]], "troca": [9, 22], "volta": 0.05, "raio": 2, "olha": "centro"},
+    "sozinho": {"posturas": [["em_pe", 2], ["encostado", 2], ["em_pe_vigia", 1]], "troca": [12, 30], "volta": 0.5, "raio": 12, "olha": "livre", "passo": 0.8},
+    "vender": {"posturas": [["em_pe_vigia", 3], ["em_pe", 2]], "troca": [8, 20], "volta": 0.15, "raio": 8, "olha": "livre"},
+    "caminhada": {"volta_redonda": true, "passo": 1.14},
+    "pelada": {"corre": true}
+  }
+}

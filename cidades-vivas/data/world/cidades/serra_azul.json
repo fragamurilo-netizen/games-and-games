@@ -1,0 +1,55 @@
+{
+  "_comentario": "Serra Azul. Em cada bairro, o tom escuro da estrutura vem acompanhado de três opções de cor para esquadrias, arremates e beirais. Lucarnas em porcentagem dos chalés e das casas enxaimel. As reformas e os cômodos técnicos têm prioridade sobre os acabamentos da região.",
+  "bairros": {
+    "Centro Alpino": {
+      "estrutura": "#49342c", "detalhes": ["#275049", "#8c342e", "#36526c"], "lucarnas": 80,
+      "paredes": ["tinta_off_white", "tinta_areia", "papel_parede_listrado"], "pisos": ["taco_mel", "taco_escuro"],
+      "azulejos": ["azulejo_hidraulico", "azulejo_verde"], "meia_parede": "lambri"
+    },
+    "Bairro Imigrante": {
+      "estrutura": "#58372a", "detalhes": ["#5a6948", "#873828", "#3b5963"], "lucarnas": 35,
+      "paredes": ["tinta_areia", "tinta_menta", "papel_parede_floral"], "pisos": ["assoalho_largo", "taco_mel"],
+      "azulejos": ["azulejo_decorado", "azulejo_hidraulico"], "meia_parede": "lambri"
+    },
+    "Alto da Neblina": {
+      "estrutura": "#394342", "detalhes": ["#ad8d6b", "#697679", "#928c7c"],
+      "paredes": ["tinta_off_white", "tinta_cinza_claro", "tinta_escura"], "pisos": ["assoalho_largo", "porcelanato_madeira"],
+      "azulejos": ["marmore_travertino", "azulejo_metro"]
+    },
+    "Bavária": {
+      "estrutura": "#40342e", "detalhes": ["#5b7669", "#7e423b", "#956638"], "lucarnas": 60,
+      "paredes": ["tinta_off_white", "papel_parede_listrado", "tinta_verde_musgo"], "pisos": ["taco_escuro", "assoalho_largo"],
+      "azulejos": ["azulejo_metro", "azulejo_verde"], "meia_parede": "lambri"
+    },
+    "Vale das Hortênsias": {
+      "estrutura": "#554338", "detalhes": ["#53768c", "#77769a", "#487165"], "lucarnas": 72,
+      "paredes": ["tinta_azul_claro", "tinta_lilas", "papel_parede_floral"], "pisos": ["taco_claro", "assoalho_largo"],
+      "azulejos": ["azulejo_azul", "azulejo_decorado"], "meia_parede": "lambri"
+    },
+    "Vale do Quilombo": {
+      "estrutura": "#674733", "detalhes": ["#a55835", "#367076", "#ae8438"], "alpendre": "telha",
+      "paredes": ["tinta_pessego", "tinta_areia", "tinta_verde_agua"], "pisos": ["cimento_vermelho", "ceramica_rustica"],
+      "azulejos": ["azulejo_amarelo", "azulejo_hidraulico"]
+    },
+    "Linha Bonita": {
+      "estrutura": "#604437", "detalhes": ["#824135", "#687450", "#956638"], "alpendre": "pedra",
+      "paredes": ["tinta_areia", "tinta_mostarda", "tinta_terracota"], "pisos": ["ceramica_vermelha", "assoalho_largo"],
+      "azulejos": ["azulejo_hidraulico", "azulejo_branco"], "meia_parede": "tijolo_aparente"
+    },
+    "Vila Operária": {
+      "estrutura": "#59473c", "detalhes": ["#6c847c", "#4f6c84", "#9a634b"], "alpendre": "madeira",
+      "paredes": ["tinta_menta", "tinta_salmao", "tinta_azul_claro"], "pisos": ["assoalho_largo", "cimento_queimado"],
+      "azulejos": ["azulejo_rosa", "azulejo_amarelo"], "meia_parede": "lambri"
+    },
+    "Várzea Grande": {
+      "estrutura": "#6a655e", "detalhes": ["#516e77", "#846154", "#596f56"],
+      "paredes": ["tinta_cinza", "tinta_azul_claro", "tinta_amarelo"], "pisos": ["cimento_liso", "ceramica_cinza"],
+      "azulejos": ["azulejo_branco", "azulejo_verde"]
+    },
+    "Distrito Industrial Serrano": {
+      "estrutura": "#384852", "detalhes": ["#476984", "#a1763e", "#7c493a"],
+      "paredes": ["tinta_cinza_claro", "tinta_off_white", "tinta_cinza"], "pisos": ["piso_industrial", "cimento_queimado"],
+      "azulejos": ["azulejo_branco", "azulejo_azul"]
+    }
+  }
+}

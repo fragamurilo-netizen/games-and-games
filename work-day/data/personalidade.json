@@ -1,0 +1,20 @@
+{
+  "_doc": "Eixos de personalidade, de 0 a 1. Cada funcionário tem um valor por eixo em funcionarios.json. As atividades (atividades.json), as reações às ações do chefe (acoes_chefe.json) e os eventos (eventos.json) leem estes eixos pelo id.",
+  "tracos": [
+    {"id": "ambicao", "nome": "Ambição", "baixo": "acomodado", "alto": "ambicioso", "desc": "Quer crescer, cobra promoção e aumento, aceita hora extra se vê futuro."},
+    {"id": "disciplina", "nome": "Disciplina", "baixo": "relaxado", "alto": "disciplinado", "desc": "Trabalha sem ninguém olhando, cumpre prazo, chega no horário."},
+    {"id": "sociabilidade", "nome": "Sociabilidade", "baixo": "reservado", "alto": "expansivo", "desc": "Gosta de conversa, café em grupo e happy hour. Fica mal se isolado."},
+    {"id": "empatia", "nome": "Empatia", "baixo": "frio", "alto": "acolhedor", "desc": "Ajuda colega, sente a injustiça com os outros, segura briga."},
+    {"id": "temperamento", "nome": "Pavio curto", "baixo": "calmo", "alto": "explosivo", "desc": "Responde atravessado, bate boca, perde a cabeça sob estresse."},
+    {"id": "orgulho", "nome": "Orgulho", "baixo": "humilde", "alto": "orgulhoso", "desc": "Não aceita ser humilhado. Elogio sobe a cabeça, bronca em público vira ódio."},
+    {"id": "etica", "nome": "Ética", "baixo": "sem escrúpulos", "alto": "íntegro", "desc": "Baixa: mente, inventa comissão, leva coisa do escritório, puxa tapete. Alta: denuncia o que vê."},
+    {"id": "lealdade", "nome": "Lealdade", "baixo": "mercenário", "alto": "leal", "desc": "Fica na empresa em fase ruim, defende o chefe, recusa proposta da concorrência."},
+    {"id": "romantismo", "nome": "Romantismo", "baixo": "desinteressado", "alto": "romântico", "desc": "Se envolve com colegas, flerta, se apaixona. Só entre adultos e sempre com consentimento."},
+    {"id": "excessos", "nome": "Excessos", "baixo": "regrado", "alto": "exagerado", "desc": "Bebida, balada, aposta. Chega de ressaca, estoura o cartão, some na sexta."}
+  ],
+  "estado": {
+    "_doc": "Estado de cada funcionário, de 0 a 100. 'respeito', 'medo' e 'simpatia' são o que ele sente pelo chefe.",
+    "humor": 60, "estresse": 25, "energia": 85, "motivacao": 60, "satisfacao": 60,
+    "respeito": 50, "medo": 20, "simpatia": 50
+  }
+}

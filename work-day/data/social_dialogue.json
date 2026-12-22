@@ -1,0 +1,26 @@
+{
+ "common_interest": {
+  "open": ["{nome}, vi que você também curte {assunto}. Como começou?", "A gente nunca conversou direito sobre {assunto}, né?"],
+  "answer": ["Fui me interessando aos poucos. Depois te mostro uma coisa que eu gosto.", "É uma das poucas coisas que me fazem desligar do trabalho."],
+  "close": ["Depois a gente retoma. Vou voltar pra minha mesa.", "Gostei de conversar sobre isso. Te vejo mais tarde."]
+ },
+ "project": {
+  "open": ["{nome}, você também acha que {assunto} apertou de uma vez?", "Você separou um tempo pra revisar {assunto}? Aqui fiquei com uma dúvida."],
+  "answer": ["Também vi. Acho melhor organizar por partes antes de prometer um prazo.", "Vale revisar com calma, senão vira retrabalho pro resto da equipe."],
+  "close": ["Faz sentido. Vou olhar isso antes de seguir.", "Obrigado(a) pela ideia. Volto nisso depois de conferir."]
+ },
+ "break": {
+  "open": ["{nome}, conseguiu tirar cinco minutos pra respirar hoje?", "Você está com tempo pra uma pausa curta, {nome}?"],
+  "answer": ["Agora dá. Daqui a pouco junto minhas coisas e volto.", "Pouco, mas eu estava precisando de conversa de corredor."],
+  "close": ["Bom fazer uma pausa de verdade. Volto já.", "Até já. Vou aproveitar antes que o dia aperte."]
+ },
+ "resume": {
+  "open": ["{nome}, lembrei do nosso papo sobre {assunto}. Você pensou mais naquilo?", "Queria ouvir o resto do que você falou de {assunto} da outra vez."],
+  "answer": ["Pensei sim. Na hora não consegui terminar, mas agora posso contar.", "Ainda estou digerindo aquilo. Fiquei feliz que você lembrou."],
+  "close": ["Não precisa fechar o assunto agora. Continuamos outro dia.", "Pronto, agora entendi melhor. Valeu por retomar."]
+ },
+ "boundary": {
+  "answer": ["Agora eu não consigo parar. Falamos depois?", "Me desculpa, mas eu preciso terminar isso primeiro.", "Prefiro deixar esse assunto pra uma hora mais tranquila."],
+  "close": ["Tudo bem. Depois conversamos.", "Entendi. Não vou insistir."]
+ }
+}

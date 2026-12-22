@@ -1,5 +1,7 @@
 class_name FightKit
 extends RefCounted
+const AttributeArt := preload("res://scripts/ui/components/attribute_art.gd")
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Peças de interface próprias do jogo de luta: retrato do lutador, linha de lista, barras de
 ## atributo, cartel, ficha comparativa (tale of the tape) e textos de resultado.
 
@@ -134,7 +136,7 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	tv.add_child(sub)
 	# Etiqueta curta (o humor, por exemplo) embaixo, em cápsula: não disputa espaço com o nome.
 	if tag != "":
-		tv.add_child(UIKit.pill(tag, tag_color if tag_color.a > 0.0 else UIColors.MUTED, 17))
+		tv.add_child(UIKit.state_pill(tag, UIColors.GREEN if tag_color == UIColors.GOLD else tag_color, 17))
 	if recent != null:
 		tv.add_child(recent)
 	h.add_child(tv)
@@ -143,11 +145,11 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	if right_node != null:
 		right_node.size_flags_horizontal = Control.SIZE_SHRINK_END
 		rv.add_child(right_node)
+	elif right == "":
+		rv.add_child(rank_badge(w, f))
 	else:
-		var rk := UIKit.label(right if right != "" else w.rank_text(f), "Caps")
+		var rk := UIKit.label(right, "Caps")
 		rk.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if w.rank_of(f) == 0:
-			rk.add_theme_color_override(&"font_color", UIColors.GOLD)
 		rv.add_child(rk)
 	var lv := UIKit.badge(str(f.level()), UIColors.attr_color(f.level()))
 	lv.tooltip_text = "Nível geral"
@@ -156,6 +158,38 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	var row := UIKit.tap_row(h, cb)
 	row.custom_minimum_size.y = 96
 	return row
+
+
+## Posição no ranking como na tabela do site: número em chapa preta, campeão em dourado.
+static func rank_badge(w: GameWorld, f: Fighter) -> Control:
+	var pos := w.rank_of(f)
+	var txt := w.rank_text(f)
+	if pos < 0:
+		var off := UIKit.label(txt, "Caps")
+		off.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		off.add_theme_color_override(&"font_color", UIColors.MUTED)
+		return off
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_SHRINK_END
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	var champ := pos == 0
+	sb.bg_color = UIColors.INK if not champ else Color(0, 0, 0, 0)
+	if champ:
+		sb.border_color = ChampBelt.GOLD
+		sb.border_width_bottom = 3
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	p.add_theme_stylebox_override(&"panel", sb)
+	p.custom_minimum_size.x = 52 if not champ else 0
+	var l := UIKit.label(txt, "Caps")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override(&"font_color", ChampBelt.GOLD if champ else UIColors.ON_INK)
+	p.add_child(l)
+	p.tooltip_text = txt
+	return p
 
 
 ## Estrelas do potencial como a equipe enxerga (faixa quando há dúvida). Null sem olheiro.
@@ -220,7 +254,7 @@ const ATTR_SHORT := {"def_finalizacao": "Def. finalização", "def_queda": "Def.
 
 ## Os 18 atributos num cartão só: cada grupo com a média e os seis atributos em duas colunas.
 ## Cabe numa dobra da tela (os três blocos empilhados ocupavam duas).
-static func attr_card(f: Fighter, against: Fighter = null) -> Control:
+static func attr_card(f: Fighter, against: Fighter = null, decorated_width: float = 0) -> Control:
 	var card := UIKit.card("Card", UITokens.S2)
 	var first := true
 	for g: Array in Fighter.GROUPS:
@@ -234,16 +268,23 @@ static func attr_card(f: Fighter, against: Fighter = null) -> Control:
 		head.add_child(UIKit.badge(str(int(round(f.avg(g[1])))), UIColors.attr_color(f.avg(g[1])), 22, 48))
 		card.add_child(head)
 		var grid := GridContainer.new()
-		grid.columns = 2
+		grid.columns = 1 if decorated_width > 0 and decorated_width < 600 else 2
 		grid.add_theme_constant_override(&"h_separation", 24)
-		grid.add_theme_constant_override(&"v_separation", 10)
+		grid.add_theme_constant_override(&"v_separation", 7 if decorated_width > 0 else 10)
 		for k: String in g[1]:
 			var cell := UIKit.vbox(3)
 			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var h := UIKit.hbox(6)
-			var n := UIKit.label(String(ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k))), "Small")
+			if decorated_width > 0:
+				var glyph := AttributeArt.icon(k, 24)
+				if glyph != null:
+					h.add_child(glyph)
+			var label := String(Fighter.ATTR_NAMES.get(k, k)) if decorated_width > 0 else String(ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k)))
+			var n := UIKit.label(label, "Small", decorated_width > 0)
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if decorated_width <= 0:
+				n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			n.tooltip_text = String(Fighter.ATTR_HELP.get(k, ""))
 			n.mouse_filter = Control.MOUSE_FILTER_PASS
 			h.add_child(n)
@@ -265,6 +306,73 @@ static func attr_card(f: Fighter, against: Fighter = null) -> Control:
 			grid.add_child(cell)
 		card.add_child(grid)
 	return UIKit.card_panel(card)
+
+
+## O método como o site do UFC escreve ("KO/TKO", "Finalização", "Decisão unânime"), com o golpe
+## entre parênteses quando há ("KO/TKO (socos)", "Finalização (mata-leão)").
+static func method_line(r: Dictionary) -> String:
+	var how := String(r.get("detail", ""))
+	var inner := ""
+	var a := how.find("(")
+	var z := how.rfind(")")
+	if a >= 0 and z > a:
+		inner = how.substr(a + 1, z - a - 1)
+	var head := how.substr(0, a).strip_edges() if a >= 0 else how
+	match String(r.get("method", "")):
+		"KO", "TKO":
+			if not (head.begins_with("nocaute")):
+				inner = head + (", " + inner if inner != "" else "")
+			return "KO/TKO" + (" (%s)" % inner if inner != "" else "")
+		"FIN":
+			return ("Finalização técnica" if head.begins_with("finalização técnica") else "Finalização") + (" (%s)" % inner if inner != "" else "")
+		"EMP":
+			return "Empate" + (" (%s)" % inner if inner != "" and inner != "luta inteira" else "")
+	return (head.substr(0, 1).to_upper() + head.substr(1)) if head != "" else "Decisão"
+
+
+## A linha do resultado do site do UFC: Round, Tempo e Método lado a lado, o rótulo pequeno em
+## cima e o valor embaixo. `light`: letra para fundo claro (a cor do tema).
+static func result_trio(b: Bout) -> HBoxContainer:
+	return result_trio_of(b.result, b.rounds)
+
+
+## O mesmo para um resultado guardado (a linha do histórico tem method, detail, round e time).
+static func result_trio_of(r: Dictionary, rounds: int) -> HBoxContainer:
+	var h := UIKit.hbox(UITokens.S3)
+	var dec := String(r.get("method", "")) in ["DEC", "EMP"]
+	var rows := [["Round", str(int(r.get("round", rounds)))], ["Tempo", Fmt.elapsed(FightEngine.ROUND_S if dec else float(r.get("time", 0.0)))], ["Método", method_line(r)]]
+	for i in rows.size():
+		var v := UIKit.vbox(0)
+		var cap := UIKit.label(String(rows[i][0]), "Caps")
+		cap.add_theme_color_override(&"font_color", UIColors.MUTED)
+		v.add_child(cap)
+		var val := UIKit.label(String(rows[i][1]), "H3", i == 2)
+		val.uppercase = true
+		if i < 2:
+			val.add_theme_font_override(&"font", DataTable.tabular_font())
+		v.add_child(val)
+		if i == 2:
+			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(v)
+	return h
+
+
+## A etiqueta vermelha "VITÓRIA" debaixo da foto do vencedor, como no site do UFC.
+static func win_tag(text: String = "Vitória") -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = OrgMarks.UFC_RED
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	p.add_theme_stylebox_override(&"panel", sb)
+	var l := UIKit.label(text, "Caps")
+	l.uppercase = true
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override(&"font_color", Color.WHITE)
+	p.add_child(l)
+	return p
 
 
 ## Texto do resultado do ponto de vista do lutador `fid` ("Vitória por nocaute (gancho), R2 3:12").
@@ -354,7 +462,12 @@ static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 
 
 ## Corpo inteiro do lutador (pesagem): `ref_cm` igual nos dois lados compara a altura de verdade.
-static func body(w: GameWorld, f: Fighter, h: int, ref_cm: int = 0) -> BodyView:
+static func body(w: GameWorld, f: Fighter, h: int, ref_cm: int = 0) -> Control:
+	if AppSettings.no_rigs:
+		var photo := cutout(w, f, mini(h, 280))
+		photo.custom_minimum_size = Vector2(h * 0.48, h)
+		photo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		return photo
 	var b := BodyView.new()
 	b.live = false
 	b.set_fighter(w, f)
@@ -412,22 +525,22 @@ static func physique_text(f: Fighter, age: int = 27) -> String:
 	return t.substr(0, 1).to_upper() + t.substr(1) + "."
 
 
-## Frente a frente em forma de cartaz: os dois recortados sobre o campo do seu corner (vermelho à
-## esquerda, azul à direita, cortados em diagonal), o "VS" no meio e, embaixo, o sobrenome em
-## letra de cartaz, o apelido ou o primeiro nome, a bandeira e o cartel. `px` é a altura do palco.
-## `corners` falso: antes de a luta ser marcada ainda não há corner (campos neutros).
-static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true) -> VBoxContainer:
+## Encarada com a arte da disputa e retratos ancorados na base do cartaz.
+static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true, links: bool = false, belt := false) -> VBoxContainer:
 	var big := px >= 100
+	# Cartaz grande só usa os bonecos quando os dois estão sem foto e a opção de boneco está ligada.
+	# Com retrato oficial, ou no modo sem bonecos, os dois saem no recorte (foto ou busto).
+	var dolls := UfcArt.versus() == null and px >= 200 and not AppSettings.no_rigs and not RealPhotos.show_photo(fa, w) and not RealPhotos.show_photo(fb, w)
 	var box := UIKit.vbox(6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var stage := Control.new()
 	stage.custom_minimum_size = Vector2(0, px)
 	stage.clip_contents = true
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ca := UIColors.CORNER_RED if corners else UIColors.SURFACE_3
-	var cb := UIColors.CORNER_BLUE if corners else UIColors.SURFACE_3
-	stage.draw.connect(func(): Ringside.poster(stage, ca, cb))
-	if px >= 200:
+	ArenaArt.mount(stage, ArenaArt.Scene.TITLE if belt else (ArenaArt.Scene.DUEL if corners else ArenaArt.Scene.ARENA))
+	if corners:
+		ArenaArt.rail(stage, UIColors.CORNER_RED, UIColors.CORNER_BLUE)
+	if dolls:
 		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
 		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.
 		var live := FighterStage.of(w, [fa, fb])
@@ -453,9 +566,11 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 			pair.append(p)
 		# Os dois ficam perto do meio mesmo em tela larga (deitado, tablet): frente a frente.
 		var place := func():
-			var off := minf(stage.size.x * 0.25, px * 1.15)
+			var width := minf(stage.size.x * 0.43, px * 1.02)
+			var off := minf(stage.size.x * 0.25, px * 0.86)
 			for i in 2:
-				(pair[i] as Control).position = Vector2(stage.size.x * 0.5 + (-off if i == 0 else off) - side * 0.5, stage.size.y - side + px * 0.04)
+				(pair[i] as Control).size = Vector2(width, width)
+				(pair[i] as Control).position = Vector2(stage.size.x * 0.5 + (-off if i == 0 else off) - width * 0.5, stage.size.y - width)
 		stage.resized.connect(place)
 		place.call()
 	var vs := UIKit.label("VS", "Section" if not big else "Title")
@@ -465,16 +580,14 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	vs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if px >= 200:
+	if dolls:
 		# Com os dois de corpo as luvas se encontram no meio: o VS desce para a altura da cintura.
 		vs.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		vs.offset_bottom = -px * 0.05
 		vs.add_theme_font_size_override(&"font_size", int(px * 0.2))
 	stage.add_child(vs)
 	if Anim.on():
-		# O VS bate na tela depois que os dois chegam.
 		vs.modulate.a = 0.0
-		vs.pivot_offset = Vector2(0, 0)
 		var tw := vs.create_tween()
 		tw.tween_interval(0.38)
 		tw.tween_property(vs, "modulate:a", 1.0, 0.12)
@@ -513,6 +626,38 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 			fl.add_child(rec)
 			fl.add_child(fg)
 		v.add_child(fl)
-		names.add_child(v)
+		if links:
+			var link := UIKit.tap_row(v, UIManager.push.bind("fighter", {"id":f.id}))
+			link.find_child("Tap", true, false).accessibility_name = f.display_name()
+			link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			names.add_child(link)
+		else:
+			names.add_child(v)
 	box.add_child(names)
 	return box
+
+
+static func link_portraits(row: Control, athletes: Array) -> void:
+	var photos := row.find_children("*", "Portrait", true, false)
+	if photos.size() != athletes.size():
+		return
+	for i in photos.size():
+		profile_target(photos[i], athletes[i])
+
+
+## A foto recebe seu próprio alvo depois de UIKit.tap_row preparar o restante
+## do card. O centro continua abrindo o confronto e suas opções.
+static func profile_target(photo: Control, f: Fighter) -> Control:
+	var button := Button.new()
+	button.name = "Profile%d" % f.id
+	button.accessibility_name = I18n.t("Abrir perfil de %s") % f.display_name()
+	button.tooltip_text = button.accessibility_name
+	button.theme_type_variation = "RowOverlay"
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.pressed.connect(func():
+		Sfx.click()
+		UIManager.close_all_modals()
+		UIManager.push("fighter", {"id": f.id}))
+	photo.add_child(button)
+	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return photo

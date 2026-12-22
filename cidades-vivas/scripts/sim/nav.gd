@@ -55,6 +55,13 @@ func build(r: CityBuilder.Result) -> void:
 	# prédios: térreo na grade da cidade, andares de cima em grades próprias
 	for b: Building in r.buildings:
 		_add_building(b)
+	# muros e edículas dos quintais
+	for rc: Rect2 in r.nav_blocks:
+		var a := cell_of(Vector3(rc.position.x, 0, rc.position.y))
+		var b := cell_of(Vector3(rc.end.x, 0, rc.end.y))
+		for z in range(maxi(a.y, 0), mini(b.y + 1, size.y)):
+			for x in range(maxi(a.x, 0), mini(b.x + 1, size.x)):
+				grid.set_point_solid(Vector2i(x, z), true)
 	# móveis e objetos grandes ocupam lugar
 	for o: Dictionary in r.index.objects:
 		_block_object(o)
@@ -139,7 +146,7 @@ func _add_building(b: Building) -> void:
 func _block_object(o: Dictionary) -> void:
 	var def: Dictionary = DB.objects.get(o["def"], {})
 	var tam: Array = def.get("tam", [])
-	if tam.size() < 2 or "piso" in o["tags"]:
+	if tam.size() < 2 or "piso" in o["tags"] or not def.get("bloqueia", true):
 		return
 	var sx := float(tam[0]) * 0.5 - 0.2
 	var sz := float(tam[1]) * 0.5 - 0.2

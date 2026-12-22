@@ -4,7 +4,10 @@ extends RefCounted
 ## onde trabalha ou estuda, como está (necessidades, humor, medo) e o que está fazendo agora.
 ## Só dados: o corpo na tela (NpcBody) só aparece quando ela está perto da câmera.
 
-enum { IDLE, WALK, ACT, AWAY, DEAD, FLEE, WAIT }
+const HairGrowth = preload("res://scripts/life/hair_growth.gd")
+const Wardrobe = preload("res://scripts/life/wardrobe.gd")
+
+enum { IDLE, WALK, ACT, AWAY, DEAD, FLEE, WAIT, RIDE }
 
 var id := 0
 var first := ""
@@ -14,6 +17,8 @@ var sex := "m"
 var age := 30
 var looks: Dictionary = {}          # parâmetros do HumanBuilder (roupa do dia a dia)
 var work_looks: Dictionary = {}     # com uniforme (se o emprego tem)
+var outfit_stamp := 0
+var looks_rev := 0                  # sobe quando a aparência muda (roupa, corpo, idade): o corpo na tela é refeito
 var traits: Array = []
 var household := -1
 var home_bid := -1
@@ -36,7 +41,8 @@ var act_until := 0.0
 var pose := "em_pe"
 var seat := 0.0
 var label := "Em casa"              # o que está fazendo (para o dossiê)
-var line := ""                      # fala na tela
+var line := ""                      # o que está dizendo (Voices toca a voz)
+var said := 0                       # sobe a cada say(): fala repetida também soa de novo
 var line_t := 0.0
 var talk_to := -1
 var fear := 0.0
@@ -48,6 +54,24 @@ var away_until := 0.0
 var wait_since := 0.0
 var memory: Array = []              # [{t: minutos, texto}]
 var killed_by_player := false
+var swim: Dictionary = {}           # na água (NpcWater): vaga, cansaço, afogando, rebocado
+var ride: Dictionary = {}           # dentro de um veículo (RIDE): {v: Vehicle, seat: int} (VehicleCrew)
+var dodge := 0.0                    # desviando de alguém: -1 (para a esquerda) a 1 (para a direita); o corpo vira o ombro
+var bump := 0                       # sobe a cada encontrão: o corpo anima (Crowd)
+var bump_side := 1.0                # de que lado veio o encontrão: 1 = esquerda, -1 = direita
+var bump_hard := false              # levou a pancada de alguém correndo: cambaleia
+var pace := 1.0                     # 0..1: passo freado pela multidão (cedendo, na fila, depois do encontrão)
+var gait := 1.0                     # passo próprio (idade, pressa, passeio, cansaço): a multidão parte dele
+var halt := false                   # parado na calçada (esperando o carro, olhando a vitrine): o corpo fica de pé
+var rising := 0.0                   # segundos que ainda leva para sair do assento (NpcBody): a rota espera
+var mind: RefCounted               # a cabeça (Mind): jeito, emoções, memória, opiniões; criada pelo LifeSystem quando precisa
+var mind_t := 0.0                   # minuto de jogo da última atualização das emoções
+var need_minutes := 0.0
+var decay := PackedFloat64Array()
+var sim_t := 0.0                    # minuto de jogo da última passada da simulação (quem está longe roda espaçado)
+var weapon := ""                    # arma que anda com ela (GDD 16.3; só adulto, escondida até sacar)
+var sim_f := 0                      # quadro da última passada (RegionSim: tempo real acumulado de quem está longe)
+var origin := ""                    # quem mora fora da cidade: bairro e cidade de onde veio
 
 
 func full_name() -> String:
@@ -71,7 +95,15 @@ func alive() -> bool:
 
 
 func current_looks() -> Dictionary:
-	return work_looks if in_uniform and not work_looks.is_empty() else looks
+	var ctx := Wardrobe.context(self)
+	outfit_stamp = Wardrobe.stamp(self, ctx)
+	var outfit := Wardrobe.outfit(self, ctx)
+	HairGrowth.resident(outfit, id, int(ctx.dia))
+	return outfit
+
+
+func outfit_changed() -> bool:
+	return outfit_stamp != Wardrobe.stamp(self, Wardrobe.context(self))
 
 
 func mood() -> float:
@@ -115,4 +147,5 @@ func relation_to(other: int) -> String:
 
 func say(text: String, secs := 4.0) -> void:
 	line = text
-	line_t = secs
+	line_t = maxf(secs, Voices.length(self, text) + 0.1)   # nunca corta a fala no meio
+	said += 1

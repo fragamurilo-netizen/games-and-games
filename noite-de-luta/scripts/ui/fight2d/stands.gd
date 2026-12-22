@@ -1,152 +1,217 @@
 extends RefCounted
-## Uma fileira é uma malha estática. Só os braços que reagem e as luzes
-## dos celulares precisam ser reposicionados durante a transmissão.
-const SHIRTS := [Color("#545D74"), Color("#DEDBCD"), Color("#742937"), Color("#2A3453"),
-	Color("#7A8493"), Color("#2F544B"), Color("#A86C3D"), Color("#493752"), Color("#25282D")]
-const SKINS := [Color("#CD976D"), Color("#9E694B"), Color("#DEAB88"), Color("#845039"), Color("#E8BEA6"), Color("#643F31")]
-const HAIR := [Color("#211B1A"), Color("#18161A"), Color("#684139"), Color("#B29066"), Color("#857D78")]
+## Arquibancada em perspectiva. Cada fileira junta pessoas fotografadas de antemão
+## (tools/bake_crowd.py), já com a luz do octógono e o desfoque da lente, em um lote só.
+## Quem participa da reação levanta à parte: troca de pose e pula no próprio tempo.
+const PEOPLE := preload("res://assets/arena/plateia.png")
+const FOG := Color("#10172B")
+const STEEL := Color("#AECAEB")
+const BLACK := Color("#070B15")
+## O atlas: oito pessoas, quatro poses. A cabeça tem 24 px de raio e fica a 35% da altura.
+const CELL := Vector2(1.0 / 8.0, 1.0 / 4.0)
+const SIZE := Vector2(128.0, 160.0) / 24.0
+const HEAD := Vector2(0.5, 0.35)
+enum Pose { SENTADO, DE_LADO, DE_PE, CELULAR }
+
+
+class Fan:
+	var pivot: Vector2
+	var u: float
+	var who: int
+	var side: float
+	var color: Color
+	var phase: float
+	var limit: float
+	var tempo: float
+
+
 var _points := PackedVector2Array()
 var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
+var _uvs := PackedVector2Array()
 var mesh := ArrayMesh.new()
-var phones: Array = []
-var applause: Array = []
+var phones := PackedVector3Array()
+var applause: Array[Fan] = []
+## Pessoas na frente da fileira. A de trás ocupa os vãos entre elas.
 var count := 0
 var _left := 0.0
 var _right := 0.0
+var _unit := 1.0
+var _last := Vector2.INF
+var _response := 0.0
+var _delay := 0.0
+var _active := false
+var _pulses := PackedVector3Array()
+var _stand_points := PackedVector2Array()
+var _stand_colors := PackedColorArray()
+var _stand_uvs := PackedVector2Array()
+var _stand_links := PackedInt32Array()
+var _deck_points := PackedVector2Array()
+var _deck_colors := PackedColorArray()
 
 
-func _patch(at: Vector2, unit: float, coords: Array, upper: Color, lower: Color) -> void:
-	var first := _points.size()
-	for i in coords.size():
-		var p: Vector2 = coords[i]
-		_points.append(at + unit * p)
-		_colors.append(upper.lerp(lower, clampf(p.y * 0.38 + 0.24, 0.0, 1.0)))
-		if i > 1:
-			_indices.append_array([first, first + i - 1, first + i])
+func _photo(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, at: Vector2, u: float, who: int, pose: int, side: float, stretch: float, tint: Color) -> void:
+	var size := SIZE * u
+	var top := at - Vector2(0.0, HEAD.y * size.y * stretch)
+	var half := size.x * 0.5
+	var low := top + Vector2(0.0, size.y * stretch)
+	points.append_array([top - Vector2(half, 0), top + Vector2(half, 0), low + Vector2(half, 0), low - Vector2(half, 0)])
+	var a := Vector2(who, pose) * CELL + Vector2(0.002, 0.004)
+	var b := a + CELL - Vector2(0.004, 0.008)
+	if side < 0.0:
+		var x := a.x
+		a.x = b.x
+		b.x = x
+	uvs.append_array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
+	colors.append_array([tint, tint, tint.darkened(0.18), tint.darkened(0.18)])
 
 
-func _oval(at: Vector2, width: float, height: float, lit: Color, shade: Color) -> void:
-	var first := _points.size()
-	_points.append(at + Vector2(width * 0.26, -height * 0.31))
-	_colors.append(lit)
-	for i in 10:
-		var v := Vector2.from_angle(TAU * float(i) / 10.0)
-		_points.append(at + v * Vector2(width, height))
-		_colors.append(shade.lerp(lit, clampf(0.17 - v.y * 0.34, 0.0, 0.65)))
-		_indices.append_array([first, first + 1 + i, first + 1 + (i + 1) % 10])
-
-
-func _strip(a: Vector2, b: Vector2, width: float, col: Color) -> void:
-	var n := (b - a).normalized().orthogonal() * width * 0.5
-	var i := _points.size()
-	_points.append_array([a - n, a + n, b + n, b - n])
-	_colors.append_array([col, col.darkened(0.34), col.darkened(0.32), col])
+func _person(at: Vector2, u: float, light: float, accent: Color, rng: RandomNumberGenerator, close: bool, front: bool) -> void:
+	var who := rng.randi() % 8
+	var side := 1.0 if rng.randf() < 0.5 else -1.0
+	# A fumaça do ginásio esfria e escurece quem está longe da luz do octógono.
+	var tint := Color(0.17, 0.21, 0.33).lerp(Color(1.0, 0.95, 0.88), light)
+	if rng.randf() < 0.14:
+		tint = tint.lerp(accent.lightened(0.35) * light, 0.33)
+	tint.a = 1.0
+	var roll := rng.randf()
+	if front and roll < (0.42 if close else 0.24):
+		var fan := Fan.new()
+		fan.pivot = at
+		fan.u = u
+		fan.who = who
+		fan.side = side
+		fan.color = tint
+		fan.phase = rng.randf() * TAU
+		fan.limit = rng.randf_range(0.03, 0.46)
+		fan.tempo = rng.randf_range(5.8, 9.7)
+		applause.append(fan)
+		return
+	var pose := Pose.DE_LADO if roll > 0.70 else Pose.SENTADO
+	if roll > (0.80 if close else 0.90):
+		pose = Pose.CELULAR
+		# A lanterna do celular pisca de vez em quando.
+		phones.append(Vector3(at.x + side * (1.18 if who % 2 == 1 else -1.18) * u, at.y - 0.62 * u, rng.randf() * 13.0))
+	_photo(_points, _colors, _uvs, at, u, who, pose, side, 1.0, tint)
+	var i := _points.size() - 4
 	_indices.append_array([i, i + 1, i + 2, i, i + 2, i + 3])
 
 
-func _person(at: Vector2, u: float, lum: float, tint: Color, rng: RandomNumberGenerator, close: bool, aisle: bool) -> void:
-	var x := Vector2.RIGHT * u
-	var y := Vector2.DOWN * u
-	var fog := Color("#101527")
-	var skin: Color = SKINS[rng.randi() % SKINS.size()].lerp(fog, 1.0 - lum)
-	var body: Color = SHIRTS[rng.randi() % SHIRTS.size()]
-	body = (tint if rng.randf() < 0.13 else body).lerp(fog, 1.0 - lum * 0.79)
-	var hair: Color = HAIR[rng.randi() % HAIR.size()].lerp(fog, 1.0 - lum)
-	var rim := body.lerp(Color("#DDD4BB"), lum * 0.6)
-	var long_hair := rng.randf() < 0.23
-	var wide := rng.randf_range(1.15, 1.57)
-	var turn := rng.randf_range(-0.26, 0.26)
-	var head := at + x * turn
-	var shadow := body.darkened(0.61)
-	if long_hair:
-		_oval(head + y * 0.5, u * 0.96, u * 1.46, hair, hair.darkened(0.6))
-	_patch(at, u, [Vector2(-0.53, 0.77), Vector2(0.51, 0.77), Vector2(wide, 1.17),
-		Vector2(wide + 0.23, 2.88), Vector2(-wide - 0.23, 2.88), Vector2(-wide, 1.17)], body.lightened(lum * 0.23), shadow)
-	for side: float in [-1.0, 1.0]:
-		_strip(at + x * side * 0.42 + y * 0.78, at + x * side * wide + y * 1.17, 0.105 * u, rim)
-	_strip(at + y * 0.51, at + y * 1.03, u * 0.72, skin.darkened(0.41))
-	_oval(head, u * 0.729, u * 0.946, skin.lightened(0.1 * lum), skin.darkened(0.64))
-	if rng.randf() < 0.89 or long_hair:
-		_oval(head - y * 0.612, u * 0.81, u * rng.randf_range(0.39, 0.72), hair.lerp(rim, 0.5), hair.darkened(0.43))
-	if not long_hair and rng.randf() < 0.22:
-		_oval(head + y * 0.55, u * 0.603, u * 0.44, hair, hair.darkened(0.44))
-	if close:
-		var face := head + x * turn
-		_strip(face - x * 0.43, face + x * 0.41, u * 0.18, skin.darkened(0.48))
-		_strip(face, face + y * 0.32, u * 0.143, skin.lightened(lum * 0.15))
-		_strip(face - x * 0.17 + y * 0.54, face + x * 0.17 + y * 0.54, u * 0.11, skin.darkened(0.6))
-		if rng.randf() < 0.21:
-			_oval(head - y * 0.72, u * 0.832, u * 0.49, body.lightened(lum * 0.27), body)
-			_strip(head - y * 0.39 - x * 0.6, face - y * 0.41 + x * 0.88, u * 0.12, body)
-		if rng.randf() < 0.42:
-			_strip(at - x * 0.76 + y * 1.53, at + x * 0.69 + y * 1.53, u * 0.21, rim)
-	var which := rng.randf()
-	if close and which < 0.22:
-		applause.append([at, u, skin, body, rng.randf() * TAU])
-	elif which < (0.50 if aisle else 0.32):
-		var hand := at + x * rng.randf_range(0.9, 1.4) - y * rng.randf_range(0.16, 1.17)
-		_strip(at + x * 1.11 + y * 1.41, hand, u * 0.36, skin.darkened(0.24))
-		_oval(hand, u * 0.24, u * 0.328, skin, skin.darkened(0.3))
-		var phone := hand - y * 0.32
-		_strip(phone - y * 0.474, phone + y * 0.474, u * 0.53, Color("#101218"))
-		var led := phone - y * 0.30
-		_oval(led, u * 0.09, u * 0.087, Color.WHITE, Color("#7593C4"))
-		phones.append([led, u, rng.randf() * 11.0])
-	count += 1
+## Degraus na sombra e luz fraca do corredor, por baixo das pessoas.
+func _deck(start: float, span: float, level: float, unit: float, light: float) -> void:
+	var top := Vector2(start, level + unit * 0.4)
+	var across := Vector2.RIGHT * span
+	var down := Vector2.DOWN * unit
+	var shade := BLACK.lerp(FOG, light * 0.5)
+	var fade := Color(shade, 0.0)
+	_deck_points = PackedVector2Array([top, top + across, top + across + down * 5.2, top + down * 5.2])
+	_deck_colors = PackedColorArray([fade, fade, shade, shade])
 
 
-func build(seed_v: int, span: float, level: float, unit: float, light: float, accent: Color, close: bool, aisle: bool) -> void:
+func build(seed_v: int, span: float, level: float, unit: float, light: float, accent: Color, close: bool, _aisle: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
-	var n := clampi(roundi(span / (unit * 3.17)), 4, 40)
+	_points = PackedVector2Array()
+	_colors = PackedColorArray()
+	_uvs = PackedVector2Array()
+	_indices = PackedInt32Array()
+	phones.clear()
+	applause.clear()
+	_pulses.clear()
+	_last = Vector2.INF
+	_response = 0.0
+	var n := clampi(roundi(span / (unit * 3.45)), 4, 40)
 	var pitch := span / n
-	_left = -span * 0.092 - 4.0 * unit
-	_right = span * 0.908 + 4.0 * unit
-	var offset := rng.randf_range(0.0, 0.72)
-	for i in n:
-		var x := pitch * (i + offset + rng.randf_range(-0.07, 0.07)) - span * 0.092
-		var y := level + rng.randf_range(-0.3, 0.3) * unit
-		_person(Vector2(x, y), unit * rng.randf_range(0.90, 1.05), light, accent, rng, close, aisle)
+	count = n
+	_unit = unit
+	_delay = lerpf(0.24, 0.085, light)
+	var start := -span * 0.092
+	_left = start - 2.8 * unit
+	_right = start + span + 2.8 * unit
+	var pool := rng.randf_range(-PI, PI)
+	_deck(start, span, level, unit, light)
+	# Duas filas desencontradas: a de trás mais alta e mais escura, nos vãos da primeira.
+	for rank in 2:
+		var front := rank == 1
+		var offset := 0.30 + 0.5 * rank
+		for i in n:
+			var seat := i + offset + rng.randf_range(-0.13, 0.13)
+			var swell := cos(TAU * seat / n * 3.0 + pool)
+			var y := level + (rng.randf_range(-0.40, 0.36) - 0.19 * swell - (0.0 if front else 2.05)) * unit
+			var lum := clampf(light * (0.94 + 0.16 * swell + rng.randf_range(-0.09, 0.09)) * (1.0 if front else 0.80), 0.08, 0.95)
+			_person(Vector2(pitch * seat + start, y), unit * rng.randf_range(0.9, 1.1) * (1.0 if front else 0.95), lum, accent, rng, close, front)
+	if mesh.get_surface_count() > 0:
+		mesh.clear_surfaces()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _points
 	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_TEX_UV] = _uvs
 	arrays[Mesh.ARRAY_INDEX] = _indices
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_points.clear()
-	_colors.clear()
-	_indices.clear()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	_points = PackedVector2Array()
+	_colors = PackedColorArray()
+	_uvs = PackedVector2Array()
+	_indices = PackedInt32Array()
+
+
+func _cheer(f: Fan, t: float) -> void:
+	var up := smoothstep(f.limit, f.limit + 0.5, _response)
+	var rhythm := f.tempo * t + f.phase
+	var sway := sin(rhythm * 0.33)
+	var at := f.pivot + Vector2(sway * (0.05 + 0.14 * up), -up * (0.62 + 0.24 * absf(sin(rhythm)))) * f.u
+	var stretch := 1.0 + 0.006 * sin(rhythm * 0.21)
+	# A pose muda em poucos quadros, com as duas fotos somadas no meio da subida.
+	var stand := smoothstep(0.22, 0.52, up)
+	if stand < 0.99:
+		_photo(_stand_points, _stand_colors, _stand_uvs, at, f.u, f.who, Pose.SENTADO, f.side, stretch, Color(f.color, 1.0 - stand * stand))
+	if stand > 0.01:
+		_photo(_stand_points, _stand_colors, _stand_uvs, at, f.u, f.who, Pose.DE_PE, f.side, stretch, Color(f.color, minf(1.0, stand * 1.6)))
+
+
+## O palco desenha até duas cópias da mesma fileira ao girar. Calcula
+## a resposta e cada pulso de celular uma vez para o mesmo instante.
+func _prepare(time: float, hype: float, flashes: bool) -> void:
+	if _last == Vector2(time, hype) and _active == flashes:
+		return
+	var dt := time - _last.x
+	if dt < 0.0 or dt > 0.75 or (not flashes and hype == 0.0):
+		_response = hype
+	else:
+		_response = lerpf(_response, hype, 1.0 - exp(-dt / _delay))
+	_last = Vector2(time, hype)
+	_active = flashes
+	_stand_points.clear()
+	_stand_colors.clear()
+	_stand_uvs.clear()
+	for fan in applause:
+		_cheer(fan, time)
+	var quads := _stand_points.size() >> 2
+	if _stand_links.size() != quads * 6:
+		_stand_links.clear()
+		for q in quads:
+			var i := q * 4
+			_stand_links.append_array([i, i + 1, i + 2, i, i + 2, i + 3])
+	_pulses.clear()
+	if flashes:
+		for p in phones:
+			var age := fposmod(time + p.z, 11.0)
+			var hold := 0.073 + hype * 0.088
+			if age < hold:
+				_pulses.append(Vector3(p.x, p.y, 1.0 - smoothstep(0.012, hold, age)))
 
 
 func draw(ci: CanvasItem, time: float, hype: float, flashes: bool, x0: float, x1: float) -> void:
 	if _right < x0 or _left > x1:
 		return
-	ci.draw_mesh(mesh, null)
-	if flashes:
-		for p: Array in phones:
-			var k := fposmod(time + float(p[2]), 10.0)
-			if k < 0.058 + 0.062 * hype and p[0].x + p[1] > x0 and p[0].x - p[1] < x1:
-				ci.draw_circle(p[0], float(p[1]) * 0.57, Color(0.7, 0.86, 1.0, 0.24))
-				ci.draw_circle(p[0], float(p[1]) * 0.21, Color.WHITE)
-	# Monta só as palmas em quadro em um lote por fileira, na mesma malha
-	# temporária usada para construir os torcedores.
-	var reach := smoothstep(0.1, 0.9, hype)
-	for fan: Array in applause:
-		var at: Vector2 = fan[0]
-		var u: float = fan[1]
-		if at.x + 2.0 * u < x0 or at.x - 2.0 * u > x1:
+	_prepare(time, hype, flashes)
+	ci.draw_polygon(_deck_points, _deck_colors)
+	ci.draw_mesh(mesh, PEOPLE)
+	if not _stand_points.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _stand_links, _stand_points, _stand_colors,
+			_stand_uvs, PackedInt32Array(), PackedFloat32Array(), PEOPLE.get_rid())
+	for p in _pulses:
+		if p.x + _unit < x0 or p.x - _unit > x1:
 			continue
-		var phase := time * 7.0 + float(fan[4])
-		var gap := 0.16 + 0.39 * (1.0 + sin(phase)) + reach * 0.29
-		for side: float in [-1.0, 1.0]:
-			var palm := at + Vector2(side * gap, 1.43 - 2.96 * reach + 0.13 * cos(phase)) * u
-			var elbow := at + Vector2(side * 1.52, 2.29 - 2.42 * reach) * u
-			_strip(at + Vector2(side * 1.19, 1.32) * u, elbow, u * 0.53, fan[3])
-			_strip(elbow, palm, u * 0.33, fan[2])
-			_oval(palm, u * 0.26, u * 0.32, fan[2], fan[2].darkened(0.23))
-	if not _indices.is_empty():
-		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _indices, _points, _colors)
-		_points.clear()
-		_colors.clear()
-		_indices.clear()
+		var led := Vector2(p.x, p.y)
+		ci.draw_circle(led, _unit * 0.9, Color(STEEL, 0.14 * p.z))
+		ci.draw_circle(led, _unit * 0.24, Color(Color.WHITE, p.z))

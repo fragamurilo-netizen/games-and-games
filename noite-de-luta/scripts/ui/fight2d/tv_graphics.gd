@@ -10,10 +10,6 @@ extends RefCounted
 ## - `result`: o resultado oficial (vencedor, como acabou, round e tempo).
 ## Tudo é desenho direto no CanvasItem do palco; nada aqui gasta RNG nem guarda estado.
 
-const RED := Color("#C8102E")
-const BLUE := Color("#1F5FD6")
-
-
 static func _corner(i: int) -> Color:
 	return UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
 
@@ -29,18 +25,14 @@ static func _text(ci: CanvasItem, font: Font, at: Vector2, t: String, fs: int, c
 	ci.draw_string(font, at, t, align, width, fs, col)
 
 
-## Painel da casa: o corpo no corte da organização, a textura bem apagada, o filete em cima.
-static func panel(ci: CanvasItem, r: Rect2, look: Dictionary, a: float, flip: bool = false, stripe: bool = true) -> void:
+## A silhueta e o fundo identificam a organização. Cada placar indica seus córneres.
+static func panel(ci: CanvasItem, r: Rect2, look: Dictionary, a: float, flip: bool = false) -> void:
 	var cut := String(look.get("cut", "inclinada"))
 	var dep := minf(r.size.y, 36.0)
 	var pts := OrgLook.plate_points(r, cut, flip, dep)
 	var pc: Color = look.get("panel", Color(0.03, 0.03, 0.04))
 	ci.draw_colored_polygon(OrgLook.plate_points(Rect2(r.position + Vector2(dep * 0.08, dep * 0.1), r.size), cut, flip, dep), Color(0, 0, 0, 0.35 * a))
 	ci.draw_colored_polygon(pts, Color(pc, 0.95 * a))
-	if stripe:
-		var sc: Color = look.get("stripe", RED)
-		var top := Rect2(r.position, Vector2(r.size.x, maxf(2.0, r.size.y * 0.045)))
-		ci.draw_colored_polygon(OrgLook.plate_points(top, "reta"), Color(sc, a))
 
 
 ## A marca da casa com altura `mh` encostada em `at` (canto de cima à esquerda). Devolve a largura.
@@ -240,33 +232,38 @@ static func result(ci: CanvasItem, w: float, h: float, u: float, k: float, look:
 	var font := OrgLook.title_font(look)
 	var small := BrandLogo.font(700.0, 92.0)
 	var side := int(d.get("side", -1))
-	var pw := minf(w - u * 0.4, u * 12.4)
-	var ph := u * 2.5
-	var x0 := (w - pw) * 0.5
-	var slide := (1.0 - k) * (pw * 0.5)
-	var y0 := h - ph - u * 0.45
+	# Placa lateral para manter o corpo e o cinturão livres no close da vitória.
+	var right := bool(d.get("align_right", false))
+	var pw := minf(w * 0.59, u * 9.28)
+	var ph := u * 1.97
+	var x0 := w - pw - u * 0.32 if right else u * 0.32
+	var slide := (1.0 - k) * pw * (0.38 if right else -0.38)
+	var y0 := h - ph - u * 0.29
 	var r := Rect2(x0 + slide, y0, pw, ph)
-	panel(ci, r, look, a)
+	panel(ci, r, look, a, right)
 	var cc := _corner(side) if side >= 0 else Color(0.5, 0.5, 0.52)
-	ci.draw_rect(Rect2(r.position.x, y0, u * 0.18, ph), Color(cc, a))
+	ci.draw_rect(Rect2(r.position.x, y0, pw, u * 0.075), Color(cc, a))
 	# Etiqueta "VENCEDOR" no canto de cima, com a cor da casa.
 	var acc: Color = look.get("accent", UIColors.GOLD)
 	var tag := I18n.t("VENCEDOR") if side >= 0 else I18n.t("EMPATE")
 	var cap := String(d.get("caption", ""))
 	if cap != "":
-		tag = "%s  ·  %s" % [tag, I18n.t(cap).trim_suffix("!")]
-	var tx := r.position.x + u * 0.55
+		tag = I18n.t(cap).trim_suffix("!")
+		acc = Color("#FFD273")
+		ci.draw_rect(Rect2(r.position.x, y0, pw * 0.38, u * 0.075), Color(acc, a))
+	var tx := r.position.x + u * 0.42
 	var mw := 0.0
 	if mark != null:
-		mw = mark_at(ci, mark, Vector2(r.end.x - u * 0.45 - u * 0.5 * OrgMarks.aspect(mark), y0 + u * 0.3), u * 0.5, a)
-	var maxw := pw - u * 1.2 - mw
-	_text(ci, small, Vector2(tx, y0 + u * 0.62), tag, _fit(small, tag, int(u * 0.34), maxw), Color(acc, a))
+		mw = minf(u * 0.42 * OrgMarks.aspect(mark), 1.14 * u)
+		mark_at(ci, mark, Vector2(r.end.x - u * 0.35 - mw, y0 + u * 0.25), u * 0.42, a, mw)
+	var maxw := pw - u * 0.96 - mw
+	_text(ci, small, Vector2(tx, y0 + u * 0.55), tag, _fit(small, tag, int(u * 0.32), maxw), Color(acc, a))
 	var nm := String(d.get("name", "")).to_upper()
-	_text(ci, font, Vector2(tx, y0 + u * 1.45), nm, _fit(font, nm, int(u * 0.8), maxw), Color(1, 1, 1, a))
+	_text(ci, font, Vector2(tx, y0 + u * 1.22), nm, _fit(font, nm, int(u * 0.67), pw - u), Color(1, 1, 1, a))
 	var how := String(d.get("method", ""))
 	var when := String(d.get("when", ""))
 	var l3 := how if when == "" else "%s  ·  %s" % [how, when]
-	_text(ci, small, Vector2(tx, y0 + u * 2.05), l3, _fit(small, l3, int(u * 0.36), pw - u * 1.0), Color(0.85, 0.86, 0.89, a))
+	_text(ci, small, Vector2(tx, y0 + u * 1.69), l3, _fit(small, l3, int(u * 0.35), pw - u), Color(0.85, 0.86, 0.89, a))
 
 
 ## Placa da entrevista no octógono (1.73), para as casas sem o pacote do UFC: embaixo, à esquerda,

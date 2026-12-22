@@ -4,9 +4,8 @@ extends RefCounted
 ## e retos, preto, grafite e o vermelho da casa, o dourado só para cinturão e campeão, a letra
 ## pesada e estreita em caixa alta. Nada aqui é arte copiada: tudo é desenhado no CanvasItem do
 ## palco, com a marca que o jogo já tem (OrgMarks.ufc).
-## - `clock`: o relógio da luta no canto de baixo à esquerda: a marca, os dois nomes empilhados
-##   (canto, bandeira, ranking), round e tempo, a aba da categoria em cima e a aba de números
-##   que abre ao lado de vez em quando (golpes significativos, quedas);
+## - `clock`: compatibilidade legada; o palco usa BroadcastScore para o placar horizontal
+##   da referência atual, com dados de round/tempo e estatísticas vindos do motor;
 ## - `name_super`: a placa de nome da caminhada e da apresentação, entrando da esquerda;
 ## - `tale`: a ficha técnica de tela cheia, os dois frente a frente com o retrato de cada um;
 ## - `round_stats`: os números do round no intervalo, com os do motor (certos/tentados, quedas,
@@ -29,19 +28,19 @@ static var _num: Font = null
 
 static func heavy() -> Font:
 	if _heavy == null:
-		_heavy = BrandLogo.font(780.0, 86.0)
+		_heavy = preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 	return _heavy
 
 
 static func mid() -> Font:
 	if _mid == null:
-		_mid = BrandLogo.font(600.0, 92.0)
+		_mid = preload("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
 	return _mid
 
 
 static func num() -> Font:
 	if _num == null:
-		_num = BrandLogo.font(860.0, 90.0)
+		_num = preload("res://assets/fonts/BarlowSemiCondensed-Bold.ttf")
 	return _num
 
 
@@ -87,11 +86,11 @@ static func flag(ci: CanvasItem, painter: FlagView, nat: String, r: Rect2, a: fl
 
 # --- Relógio da luta ----------------------------------------------------------------------
 
-static func live(ci: CanvasItem, w: float, u: float, mark: Texture2D, info: Dictionary, seconds: int) -> void:
+static func live(ci: CanvasItem, w: float, u: float, mark: Texture2D, info: Dictionary, seconds: int, replay: bool = false) -> void:
 	var h := u * 0.43
 	var right := w - u * 0.4
 	var y := u * 0.4
-	var label := I18n.t("AO VIVO")
+	var label := I18n.t("REPLAY") if replay else I18n.t("AO VIVO")
 	var fs := maxi(7, int(h * 0.68))
 	var width := tw(heavy(), label, fs) + h * 0.68
 	var x := right - width
@@ -219,14 +218,25 @@ static func _secs(clk: String) -> int:
 
 ## `d`: {"tag", "name", "nick", "line", "nat", "rank", "side"}. Entra da esquerda, a faixa
 ## abrindo primeiro e o texto depois, como a placa da TV. `k`: 0 fora, 1 no lugar.
+## 3.29: onde fica o retrato (o rosto escaneado, quando há) em pé sobre a ponta da faixa do nome.
+## Mesmas medidas de `name_super`.
+static func super_slot(w: float, h: float, u: float, k: float, walk: bool) -> Rect2:
+	var pw := minf(w - u * 0.8, u * (10.6 if walk else 9.6))
+	var x0 := u * (0.4 if walk else 0.3)
+	var y0 := h - u * (0.45 + 0.56 + 1.05 + 0.48)
+	var side := u * 3.0
+	return Rect2(x0 + pw * smoothstep(0.0, 0.6, k) - side - u * 0.1, y0 - side, side, side)
+
+
 static func name_super(ci: CanvasItem, w: float, h: float, u: float, k: float, mark: Texture2D, d: Dictionary, painter: FlagView) -> void:
 	if k <= 0.0:
 		return
 	var side := int(d.get("side", 0))
 	var open := smoothstep(0.0, 0.6, k)
 	var ta := smoothstep(0.45, 1.0, k)
-	var pw := minf(w - u * 0.6, u * 9.6)
-	var x0 := u * 0.3
+	var walk := d.has("walk")
+	var pw := minf(w - u * 0.8, u * (10.6 if walk else 9.6))
+	var x0 := u * (0.4 if walk else 0.3)
 	var nh := u * 1.05
 	var lh := u * 0.56
 	var th := u * 0.48
@@ -234,25 +244,40 @@ static func name_super(ci: CanvasItem, w: float, h: float, u: float, k: float, m
 	var cur := pw * open
 	# Aba de cima: canto e apelido; faixa do nome; linha de baixo com cartel e país.
 	var tag := String(d.get("tag", ""))
-	var tfs := int(th * 0.62)
+	var tfs := fit(heavy(), tag, maxi(7, int(th * 0.62)), pw - th * 0.9)
 	var tabw := minf(tw(heavy(), tag, tfs) + th * 0.9, cur)
 	var cc := corner(side) if side >= 0 else RED
 	ci.draw_rect(Rect2(x0, y0, tabw, th), Color(cc, 0.96))
 	ci.draw_string(heavy(), Vector2(x0 + th * 0.4, y0 + th * 0.5 + tfs * 0.36), tag, HORIZONTAL_ALIGNMENT_LEFT, maxf(1.0, tabw - th * 0.5), tfs, Color(1, 1, 1, ta))
-	ci.draw_rect(Rect2(x0, y0 + th, cur, nh), Color(BLACK, 0.95))
-	ci.draw_rect(Rect2(x0, y0 + th + nh, cur, lh), Color(COAL2, 0.95))
+	var panel: Color = d.get("panel", BLACK)
+	if panel.get_luminance() > 0.16:
+		panel = panel.darkened(0.72)
+	var rank := String(d.get("rank", ""))
+	var brand: Color = GOLD if rank in ["C", "IC"] else d.get("brand", cc)
+	ci.draw_rect(Rect2(x0, y0 + th, cur, nh), Color(panel, 0.96))
+	ci.draw_rect(Rect2(x0, y0 + th + nh, cur, lh), Color(panel.lerp(COAL2, 0.9), 0.98))
+	if walk:
+		var alias := String(d.get("alias", ""))
+		if alias != "" and cur > tabw + th * 2.0:
+			var nick := "“%s”" % alias.to_upper()
+			var size := fit(heavy(), nick, tfs, pw - tabw - th)
+			var length := minf(cur - tabw, tw(heavy(), nick, size) + th)
+			ci.draw_rect(Rect2(x0 + tabw, y0, length, th), Color(panel, 0.9))
+			ci.draw_string(heavy(), Vector2(x0 + tabw + th * 0.49, y0 + th * 0.5 + size * 0.36), nick,
+				HORIZONTAL_ALIGNMENT_LEFT, length - th * 0.9, size, Color(1, 1, 1, ta))
+		ci.draw_rect(Rect2(x0, y0 + th + nh + lh, cur * float(d["walk"]), maxf(u * 0.038, 1.0)), brand)
 	ci.draw_rect(Rect2(x0, y0 + th, maxf(0.0, minf(cur, u * 0.12)), nh + lh), cc)
 	if ta <= 0.0:
 		return
 	var tx := x0 + u * 0.42
-	var rank := String(d.get("rank", ""))
 	var rw := rank_chip(ci, tx, y0 + th + nh * 0.22, nh * 0.56, rank, ta)
 	if rw > 0.0:
 		tx += rw + u * 0.22
 	var nm := String(d.get("name", ""))
 	var mw := 0.0
 	if mark != null:
-		mw = minf(u * 0.32 * OrgMarks.aspect(mark), u * 1.2)
+		var mark_height := 0.62 if walk and OrgMarks.aspect(mark) < 1.65 else 0.32
+		mw = minf(u * mark_height * OrgMarks.aspect(mark), u * 1.2)
 		var mh := mw / OrgMarks.aspect(mark)
 		ci.draw_texture_rect(mark, Rect2(x0 + pw - mw - u * 0.35, y0 + th + (nh - mh) * 0.5, mw, mh), false, Color(1, 1, 1, ta * 0.9))
 	var nfs := fit(heavy(), nm, int(nh * 0.72), x0 + pw - tx - mw - u * 0.6)
@@ -264,158 +289,124 @@ static func name_super(ci: CanvasItem, w: float, h: float, u: float, k: float, m
 		flag(ci, painter, nat, Rect2(lx, y0 + th + nh + (lh - fh) * 0.5, fh * 1.5, fh), ta)
 		lx += fh * 1.5 + u * 0.18
 	var line := String(d.get("line", ""))
-	mid_text(ci, mid(), lx, y0 + th + nh, lh, line, fit(mid(), line, int(lh * 0.56), x0 + pw - lx - u * 0.3), Color(0.86, 0.86, 0.9, ta))
+	var change := float(d.get("change", 0.0))
+	var slide := change if change < 0.5 else change - 1.0
+	var opacity := ta * absf(2.0 * change - 1.0)
+	var lfs := fit(mid(), line, maxi(8, int(lh * 0.61)), x0 + pw - lx - u * 0.3)
+	mid_text(ci, mid(), lx, y0 + th + nh - slide * lh * 0.44, lh, line, lfs, Color(0.92, 0.92, 0.97, opacity))
 
 
 # --- Ficha técnica ------------------------------------------------------------------------
 
 ## Onde ficam os dois retratos (o palco põe os Portrait por cima): [Rect2 vermelho, Rect2 azul].
+const Score := preload("res://scripts/ui/fight2d/broadcast_score.gd")
+
 static func tale_slots(w: float, h: float, u: float, k: float) -> Array:
-	var g := _tale_geom(w, h, u, k)
-	var r: Rect2 = g[0]
-	var head: float = g[1]
-	var pw := g[2] as float
-	var sw := pw * 0.25
-	var sh := r.size.y - head
-	return [Rect2(r.position.x, r.position.y + head, sw, sh), Rect2(r.end.x - sw, r.position.y + head, sw, sh)]
+	var r: Rect2 = _tale_geom(w,h,u,k)[0]
+	return [Score.part(r,0.005,0.05,0.265,0.69), Score.part(r,0.73,0.05,0.265,0.69)]
 
 
-static func _tale_geom(w: float, h: float, u: float, k: float) -> Array:
-	var pw := minf(w - u * 0.4, u * 12.2)
-	var head := u * 0.95
-	var rh := u * 0.6
-	var ph := head + rh * 7.0 + u * 0.25
-	var x0 := (w - pw) * 0.5
-	var y0 := (h - ph) * 0.42 + (1.0 - k) * u * 0.8
-	return [Rect2(x0, y0, pw, ph), head, pw, rh]
+static func _tale_geom(w: float, h: float, _u: float, k: float) -> Array:
+	var width := w * 0.96
+	var height := minf(h * 0.89,w * 0.63)
+	return [Rect2(w*0.02,(h-height)*0.45+(1-k)*18,width,height)]
 
 
-## `d`: {"names": [..], "nats": [..], "ranks": [..], "rows": [[rótulo, a, b], ...]}.
+## Central four-row measurement card; portraits and names have separate safe areas.
+## Missing weigh-in data remains unknown, never replaced by a division limit.
 static func tale(ci: CanvasItem, w: float, h: float, u: float, k: float, mark: Texture2D, d: Dictionary, painter: FlagView) -> void:
-	if k <= 0.0:
+	if k <= 0:
 		return
-	var a := clampf(k * 1.5, 0.0, 1.0)
-	var g := _tale_geom(w, h, u, k)
-	var r: Rect2 = g[0]
-	var head: float = g[1]
-	var pw: float = g[2]
-	var rh: float = g[3]
-	ci.draw_rect(r, Color(BLACK, 0.95 * a))
-	ci.draw_rect(Rect2(r.position, Vector2(pw, maxf(2.0, u * 0.07))), Color(RED, a))
-	# Lados dos retratos: degradê da cor do canto subindo do pé.
-	var slots := tale_slots(w, h, u, k)
-	for i in 2:
-		var s: Rect2 = slots[i]
-		var c0 := Color(corner(i).darkened(0.35), 0.0)
-		var c1 := Color(corner(i).darkened(0.2), 0.85 * a)
-		ci.draw_polygon(PackedVector2Array([s.position, s.position + Vector2(s.size.x, 0), s.end, s.position + Vector2(0, s.size.y)]),
-			PackedColorArray([c0, c0, c1, c1]))
-	# Cabeçalho: os nomes nas pontas com a bandeira e o ranking; no meio a marca e o título.
-	var title := I18n.t("FICHA TÉCNICA")
-	var tfs := fit(heavy(), title, int(u * 0.4), pw * 0.32)
-	var mw := 0.0
-	if mark != null:
-		mw = minf(u * 0.3 * OrgMarks.aspect(mark), u * 1.1)
-	var cx := r.position.x + pw * 0.5
-	var bw := mw + u * 0.15 + tw(heavy(), title, tfs)
-	if mark != null:
-		var mh := mw / OrgMarks.aspect(mark)
-		ci.draw_texture_rect(mark, Rect2(cx - bw * 0.5, r.position.y + (head - mh) * 0.5, mw, mh), false, Color(1, 1, 1, a))
-	ci.draw_string(heavy(), Vector2(cx - bw * 0.5 + mw + u * 0.15, r.position.y + head * 0.5 + tfs * 0.36), title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color(1, 1, 1, a))
-	var names: Array = d.get("names", ["", ""])
-	var nats: Array = d.get("nats", ["", ""])
-	var ranks: Array = d.get("ranks", ["", ""])
-	for i in 2:
-		var nm := String(names[i])
-		var room := pw * 0.3
-		var nfs := fit(heavy(), nm, int(u * 0.46), room - u * 0.9)
-		var nwid := tw(heavy(), nm, nfs)
-		var fh := u * 0.26
-		var x := r.position.x + u * 0.3 if i == 0 else r.end.x - u * 0.3 - nwid
-		var fx := x + nwid + u * 0.14 if i == 0 else x - u * 0.14 - fh * 1.5
-		ci.draw_string(heavy(), Vector2(x, r.position.y + head * 0.5 + nfs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(1, 1, 1, a))
-		if String(nats[i]) != "":
-			flag(ci, painter, String(nats[i]), Rect2(fx, r.position.y + head * 0.5 - fh * 0.5, fh * 1.5, fh), a)
-		var rk := String(ranks[i])
-		if rk != "":
-			var chh := u * 0.36
-			var t := rk if rk == "C" or rk == "IC" else "#" + rk
-			var cwd := maxf(chh, tw(heavy(), t, int(chh * 0.72)) + chh * 0.34)
-			rank_chip(ci, r.position.x + u * 0.3 if i == 0 else r.end.x - u * 0.3 - cwd, r.position.y + head + u * 0.15, chh, rk, a)
-	# Linhas: valor vermelho | rótulo | valor azul, no miolo entre os retratos.
-	var rows: Array = d.get("rows", [])
-	var mx0 := r.position.x + pw * 0.25
-	var mx1 := r.end.x - pw * 0.25
-	var mwid := mx1 - mx0
-	for j in rows.size():
-		var row: Array = rows[j]
-		var ry := r.position.y + head + u * 0.1 + rh * float(j)
-		if j % 2 == 0:
-			ci.draw_rect(Rect2(mx0, ry, mwid, rh), Color(1, 1, 1, 0.045 * a))
-		var lb := I18n.t(String(row[0])).to_upper()
-		var lfs := fit(mid(), lb, int(rh * 0.42), mwid * 0.36)
-		ci.draw_string(mid(), Vector2(mx0, ry + rh * 0.5 + lfs * 0.36), lb, HORIZONTAL_ALIGNMENT_CENTER, mwid, lfs, Color(GREY.lightened(0.3), a))
-		for i in 2:
-			var v := String(row[1 + i])
-			var vfs := fit(heavy(), v, int(rh * 0.5), mwid * 0.31)
-			var vx := mx0 + u * 0.15 if i == 0 else mx1 - u * 0.15 - tw(heavy(), v, vfs)
-			ci.draw_string(heavy(), Vector2(vx, ry + rh * 0.5 + vfs * 0.36), v, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, Color(1, 1, 1, a))
+	var r: Rect2 = _tale_geom(w,h,u,k)[0]
+	var a := clampf(k*1.5,0,1)
+	var center := Score.part(r,0.285,0,0.43,0.99)
+	# Full-frame broadcast card: do not show a second fighter behind the portrait.
+	ci.draw_rect(Rect2(0,0,w,h),Color(0.025,0.027,0.032,0.97*a))
+	ci.draw_rect(r,Color(0.025,0.025,0.03,0.72*a))
+	ci.draw_rect(center,Color(BLACK,0.98*a))
+	for edge in [0.272,0.715]:
+		ci.draw_rect(Score.part(r,edge,0,0.013,0.75),Color(GOLD,a))
+	var mast := Score.part(center,0.28,0,0.44,0.16)
+	ci.draw_rect(mast,Color(GOLD,a))
+	Score.mark(ci,Score.part(mast,0.12,0.09,0.76,0.58),mark)
+	Score.text(ci,Score.part(mast,0.01,0.67,0.98,0.31),String(d.get("event", "")).trim_prefix("UFC "),num(),0.79,Score.WHITE)
+	var title := String(d.get("category",I18n.t("FICHA TÉCNICA"))).to_upper()
+	Score.text(ci,Score.part(center,0.03,0.17,0.94,0.13),title,heavy(),0.60,Color(Score.WHITE,a))
+	Score.text(ci,Score.part(center,0.04,0.30,0.92,0.07),I18n.t("FICHA TÉCNICA"),mid(),0.72,Color(GREY.lightened(0.3),a))
+	var rows: Array = d.get("rows",[])
+	var measure := ["Idade","Altura","Peso","Envergadura"]
+	for j in measure.size():
+		var row := [measure[j],"—","—"]
+		for candidate: Array in rows:
+			if String(candidate[0]) == measure[j]:
+				row = candidate
+		var line := Score.part(center,0,0.39+j*0.15,1,0.15)
+		var ink := BLACK if j == 3 else Score.WHITE
+		ci.draw_rect(line,Color(Score.WHITE if j==3 else (COAL if j%2==0 else BLACK),a))
+		Score.text(ci,Score.part(line,0.02,0,0.24,1),String(row[1]),num(),0.67,Color(ink,a))
+		Score.text(ci,Score.part(line,0.27,0,0.46,1),I18n.t(String(row[0])).to_upper(),mid(),0.38,Color(ink if j==3 else GREY.lightened(0.3),a))
+		Score.text(ci,Score.part(line,0.74,0,0.24,1),String(row[2]),num(),0.67,Color(ink,a))
+	var names: Array = d.get("names",["",""])
+	var nats: Array = d.get("nats",["",""])
+	var ranks: Array = d.get("ranks",["",""])
+	for side in 2:
+		var namebox := Score.part(r,0.005 if side==0 else 0.73,0.75,0.265,0.14)
+		Score.text(ci,namebox,String(names[side]),heavy(),0.68,Color(Score.WHITE,a))
+		ci.draw_line(Vector2(namebox.position.x,namebox.end.y),namebox.end,Color(Score.SILVER,a),1.0)
+		var recordbox := Score.part(r,0.005 if side==0 else 0.73,0.90,0.265,0.09)
+		ci.draw_rect(recordbox,Color(COAL2,a))
+		flag(ci,painter,String(nats[side]),Score.part(recordbox,0.03,0.12,0.21,0.76),a)
+		var record := "—"
+		for row: Array in rows:
+			if row[0] == "Cartel":
+				record = String(row[side+1])
+		Score.text(ci,Score.part(recordbox,0.26,0,0.72,1),record,num(),0.85,Color(Score.WHITE,a))
+		var tag := String(ranks[side])
+		if tag != "":
+			var chip := Score.part(r,0.01 if side==0 else 0.94,0.08,0.05,0.07)
+			ci.draw_rect(chip,Color(GOLD if tag in ["C","IC"] else Score.SILVER,a))
+			Score.text(ci,chip,tag,num(),0.8,Color(BLACK,a))
 
 
 # --- Intervalo ----------------------------------------------------------------------------
 
 ## Números do round: `rows` = [[rótulo, texto A, texto B, valor A, valor B], ...] (os valores dizem
 ## quem lidera e enchem a barra).
-static func round_stats(ci: CanvasItem, w: float, h: float, u: float, k: float, mark: Texture2D, names: Array, rows: Array, round_no: int) -> void:
+static func round_stats(ci: CanvasItem, w: float, h: float, _u: float, k: float, mark: Texture2D, names: Array, rows: Array, round_no: int) -> void:
 	if k <= 0.0 or rows.is_empty():
 		return
-	var a := clampf(k * 1.6, 0.0, 1.0)
-	var head := u * 0.95
-	var rh := u * 0.62
-	var pw := minf(w - u * 0.5, u * 11.0)
-	var ph := head + rh * float(rows.size()) + u * 0.2
-	var x0 := (w - pw) * 0.5 + (1.0 - k) * u * 1.5
-	var y0 := maxf(u * 0.3, (h - ph) * 0.42)
-	ci.draw_rect(Rect2(x0, y0, pw, ph), Color(BLACK, 0.95 * a))
-	ci.draw_rect(Rect2(x0, y0, pw, maxf(2.0, u * 0.07)), Color(RED, a))
-	ci.draw_rect(Rect2(x0, y0 + head, u * 0.1, ph - head), Color(corner(0), a))
-	ci.draw_rect(Rect2(x0 + pw - u * 0.1, y0 + head, u * 0.1, ph - head), Color(corner(1), a))
-	var title := I18n.t("NÚMEROS DO ROUND %d") % round_no
-	var tfs := fit(heavy(), title, int(u * 0.4), pw * 0.4)
-	var mw := 0.0
+	var alpha := clampf(k * 1.6, 0.0, 1.0)
+	var visible_rows := rows
+	# A short mobile stage gets an editorial summary, not a 5px spreadsheet.
+	# All round/lifetime numbers remain available in the screen's Numbers tab.
+	if h < 190.0 and rows.size() > 5:
+		visible_rows = rows.filter(func(row): return String(row[0]) in ["GOLPES SIGNIFICATIVOS", "PRECISÃO", "QUEDAS", "TEMPO DE CONTROLE", "KNOCKDOWNS"])
+	var head := clampf(h * 0.15, 25.0, 35.0)
+	var rh := clampf((h - head - 12.0) / float(visible_rows.size()), 14.0, 27.0)
+	var ph := head + rh * visible_rows.size()
+	var panel := Rect2(w * 0.035 + (1.0 - k) * w * 0.06, maxf(4.0, (h-ph)*0.5), w*0.93, ph)
+	ci.draw_rect(panel, Color(BLACK, 0.96*alpha))
+	ci.draw_rect(Score.part(panel,0,0,1,0.012),Color(RED,alpha))
+	var header := Rect2(panel.position,Vector2(panel.size.x,head))
+	Score.text(ci,Score.part(header,0.03,0,0.26,1),String(names[0]),heavy(),0.47,Color(Score.WHITE,alpha),HORIZONTAL_ALIGNMENT_LEFT)
+	Score.text(ci,Score.part(header,0.71,0,0.26,1),String(names[1]),heavy(),0.47,Color(Score.WHITE,alpha),HORIZONTAL_ALIGNMENT_RIGHT)
+	var title_box := Score.part(header,0.32,0,0.36,1)
+	Score.text(ci,Score.part(title_box,0.22,0,0.78,1),I18n.t("ROUND %d") % round_no,heavy(),0.43,Color(Score.WHITE,alpha))
 	if mark != null:
-		mw = minf(u * 0.3 * OrgMarks.aspect(mark), u * 1.1)
-	var bw := mw + u * 0.15 + tw(heavy(), title, tfs)
-	var cx := x0 + pw * 0.5
-	if mark != null:
-		var mh := mw / OrgMarks.aspect(mark)
-		ci.draw_texture_rect(mark, Rect2(cx - bw * 0.5, y0 + (head - mh) * 0.5, mw, mh), false, Color(1, 1, 1, a))
-	ci.draw_string(heavy(), Vector2(cx - bw * 0.5 + mw + u * 0.15, y0 + head * 0.5 + tfs * 0.36), title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color(1, 1, 1, a))
-	for i in 2:
-		var nm := String(names[i])
-		var nfs := fit(heavy(), nm, int(u * 0.4), pw * 0.27)
-		var nx := x0 + u * 0.35 if i == 0 else x0 + pw - u * 0.35 - tw(heavy(), nm, nfs)
-		ci.draw_string(heavy(), Vector2(nx, y0 + head * 0.5 + nfs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(corner(i).lightened(0.45), a))
-	for j in rows.size():
-		var row: Array = rows[j]
-		var ry := y0 + head + rh * float(j)
-		if j % 2 == 0:
-			ci.draw_rect(Rect2(x0 + u * 0.1, ry, pw - u * 0.2, rh), Color(1, 1, 1, 0.04 * a))
-		var lb := I18n.t(String(row[0]))
-		var lfs := fit(mid(), lb, int(rh * 0.42), pw * 0.42)
-		ci.draw_string(mid(), Vector2(x0, ry + rh * 0.5 + lfs * 0.36), lb, HORIZONTAL_ALIGNMENT_CENTER, pw, lfs, Color(GREY.lightened(0.35), a))
-		var va := float(row[3])
-		var vb := float(row[4])
+		Score.mark(ci,Score.part(title_box,0,0.28,0.20,0.42),mark)
+	for j in visible_rows.size():
+		var row: Array = visible_rows[j]
+		var box := Rect2(panel.position+Vector2(0,head+rh*j),Vector2(panel.size.x,rh))
+		ci.draw_rect(box,Color(COAL if j%2==0 else COAL2,alpha))
+		ci.draw_rect(Score.part(box,0,0,0.01,1),Color(corner(0),alpha))
+		ci.draw_rect(Score.part(box,0.99,0,0.01,1),Color(corner(1),alpha))
+		Score.text(ci,Score.part(box,0.25,0,0.50,1),I18n.t(String(row[0])),mid(),0.64,Color(Score.SILVER,alpha))
 		for i in 2:
-			var t := String(row[1 + i])
-			var lead := (va > vb) if i == 0 else (vb > va)
-			var vfs := int(rh * 0.56)
-			var box := tw(num(), t, vfs) + u * 0.3
-			var bx := x0 + u * 0.3 if i == 0 else x0 + pw - u * 0.3 - box
-			if lead:
-				ci.draw_rect(Rect2(bx, ry + rh * 0.12, box, rh * 0.76), Color(corner(i), 0.9 * a))
-			ci.draw_string(num(), Vector2(bx + u * 0.15, ry + rh * 0.5 + vfs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs,
-				Color(1, 1, 1, a) if lead else Color(0.82, 0.82, 0.86, a))
+			var value_box := Score.part(box,0.03 if i==0 else 0.79,0.08,0.18,0.84)
+			var ahead := float(row[3+i]) > float(row[4-i])
+			if ahead:
+				ci.draw_rect(value_box,Color(corner(i),0.90*alpha))
+			Score.text(ci,value_box,String(row[1+i]),num(),0.76,Color(Score.WHITE,alpha))
 
 
 # --- Decisão e resultado ------------------------------------------------------------------
@@ -477,8 +468,8 @@ static func result(ci: CanvasItem, w: float, h: float, u: float, k: float, mark:
 	var side := int(d.get("side", -1))
 	var open := smoothstep(0.0, 0.55, k)
 	var ta := smoothstep(0.4, 1.0, k)
-	var pw := minf(w - u * 0.6, u * 10.4)
-	var x0 := u * 0.3
+	var pw := minf(w * 0.61, u * 9.83)
+	var x0 := w - pw - u * 0.3 if d.get("align_right", false) else u * 0.3
 	var th := u * 0.5
 	var nh := u * 1.1
 	var lh := u * 0.6
@@ -490,7 +481,7 @@ static func result(ci: CanvasItem, w: float, h: float, u: float, k: float, mark:
 	if cap != "":
 		tag = "%s  ·  %s" % [tag, I18n.t(cap).trim_suffix("!")]
 	var gold := cap != ""
-	var tfs := int(th * 0.62)
+	var tfs := fit(heavy(), tag, int(th * 0.62), pw - th * 0.9)
 	var tabw := minf(tw(heavy(), tag, tfs) + th * 0.9, cur)
 	ci.draw_rect(Rect2(x0, y0, tabw, th), Color(GOLD if gold else RED, 0.97))
 	ci.draw_string(heavy(), Vector2(x0 + th * 0.4, y0 + th * 0.5 + tfs * 0.36), tag, HORIZONTAL_ALIGNMENT_LEFT, maxf(1.0, tabw - th * 0.5), tfs,

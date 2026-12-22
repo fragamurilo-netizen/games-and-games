@@ -9,53 +9,47 @@ extends RefCounted
 ## cores da equipe do jogador aparecem no escudo e nos retratos da casa. Telas não escrevem cor
 ## solta.
 
-## Escuro neutro desde a 1.68 (preto e grafite sem puxar para o marrom, como o preto do site).
-const D_BG := Color("#0A0A0A")
-const D_SURFACE := Color("#171717")
-const D_SURFACE_2 := Color("#212121")
-const D_SURFACE_3 := Color("#2E2E2E")
-const D_LINE := Color("#3A3A3A")
-const D_TEXT := Color("#F4F4F4")
-const D_MUTED := Color("#B5B5B5")
-const D_DIM := Color("#A0A0A0")
+## Preto de transmissão, superfícies de grafite e filetes frios.
+const D_BG := Color("#0D0E11")
+const D_SURFACE := Color("#191B20")
+const D_SURFACE_2 := Color("#22252B")
+const D_SURFACE_3 := Color("#2D3139")
+const D_LINE := Color("#383D46")
+const D_TEXT := Color("#F7F8FA")
+const D_MUTED := Color("#BEC2CB")
+const D_DIM := Color("#A8AFBB")
 const D_GOLD := Color("#FFCF0D")
 const D_GOLD_DARK := Color("#C99B00")
-const D_GREEN := Color("#3FC380")
-const D_RED := Color("#FF6B72")
-const D_BLUE := Color("#5B9BF0")
-const D_ORANGE := Color("#F5A342")
+const D_GREEN := Color("#55CD97")
+const D_RED := Color("#FF747A")
+const D_BLUE := Color("#80B2FC")
+const D_ORANGE := Color("#F0B467")
+## Os textos pequenos sobre grafite pedem mais luz que o botão de ação.
+const D_ACCENT := Color("#FF656B")
 
-## Vermelho de ação no escuro: mais claro que o dos menus, para o texto ler no preto com 4,5:1
-## (as chapas com letra branca, como o botão principal, usam L_RED nos dois modos).
-const D_ACCENT := Color("#FF5A5A")
-
-## Modo claro (menus): papel, tinta e o vermelho de ação.
-const L_BG := Color("#EFEFEF")
+## Papel claro. O vermelho da ação principal mantém a letra branca.
+const L_BG := Color("#EFF0F2")
 const L_SURFACE := Color("#FFFFFF")
-const L_SURFACE_2 := Color("#F5F5F5")
-const L_SURFACE_3 := Color("#E4E4E4")
-const L_LINE := Color("#D6D6D6")
-const L_TEXT := Color("#111111")
-const L_MUTED := Color("#4A4A4A")
-const L_DIM := Color("#5C5C5C")
-const L_RED := Color("#C40A0A")
-const L_RED_DARK := Color("#9E0707")
-const L_GREEN := Color("#0E6B30")
-const L_LOSS := Color("#A3101A")
-const L_BLUE := Color("#1A55AD")
+const L_SURFACE_2 := Color("#F6F7F9")
+const L_SURFACE_3 := Color("#E4E6EA")
+const L_LINE := Color("#D4D8DF")
+const L_TEXT := Color("#141519")
+const L_MUTED := Color("#515660")
+const L_DIM := Color("#5A606B")
+const L_RED := Color("#D20A0A")
+const L_RED_DARK := Color("#A2070F")
+const L_GREEN := Color("#0B7047")
+const L_LOSS := Color("#B31727")
+const L_BLUE := Color("#1856A6")
 const L_ORANGE := Color("#934A00")
-## Faixa preta (cabeçalho de destaque, cartão da próxima luta) e o texto dela.
-const INK := Color("#111111")
-const INK_2 := Color("#1E1E1E")
-const ON_INK := Color("#FFFFFF")
-## Desde a 1.67 a barra de cima e a navegação são pretas em todas as telas, como o cabeçalho de
-## um site de liga: o texto apagado, o filete, o vermelho e as cores de ganho e perda que leem no
-## preto (o vermelho de ação dos menus, L_RED, fica escuro demais para letra no preto).
-const ON_INK_MUTED := Color("#B4B4B4")
-const INK_LINE := Color("#343434")
-const INK_ACCENT := Color("#FF4A4A")
-const INK_GAIN := Color("#3FC380")
-const INK_LOSS := Color("#FF6B72")
+const INK := Color("#101114")
+const INK_2 := Color("#202228")
+const ON_INK := D_TEXT
+const ON_INK_MUTED := D_MUTED
+const INK_LINE := D_LINE
+const INK_ACCENT := D_ACCENT
+const INK_GAIN := D_GREEN
+const INK_LOSS := D_RED
 
 # Começa no claro (menus); UIManager troca para o escuro nas telas de noite.
 static var BG := L_BG

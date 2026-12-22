@@ -61,14 +61,133 @@ jobs:
         run: bash tools/ci_run.sh troca res://tools/swap_test.gd
       - name: Liga rival
         run: bash tools/ci_run.sh rival res://tools/rival_test.gd
+      - name: Circuito de boxe e transmissão
+        run: |
+          bash tools/ci_run.sh boxe-motor res://tools/boxing_match_probe.gd
+          bash tools/ci_run.sh boxe-mundo res://tools/boxing_world_probe.gd
+          bash tools/ci_run.sh boxe-telas res://tools/design_shots.gd -- --runner=boxing_runner
       - name: Mundo real
-        run: bash tools/ci_run.sh mundo-real res://tools/real_world_test.gd -- --semanas=8
+        run: |
+          bash tools/ci_run.sh mundo-real res://tools/real_world_test.gd -- --semanas=8
+          bash tools/ci_run.sh historico-real res://tools/historico_real_probe.gd
+          bash tools/ci_run.sh cinturoes res://tools/cinturoes_probe.gd -- --semanas=26
+          bash tools/ci_run.sh ranking-painel res://tools/ranking_probe.gd -- --semanas=26 --exemplos=0
+          bash tools/ci_run.sh casas res://tools/casas_test.gd -- --semanas=8
+      - name: Elenco, agenda e cards do UFC
+        run: |
+          bash tools/ci_run.sh ufc-carreiras res://tools/ufc_start_probe.gd
+          bash tools/ci_run.sh ufc-eventos res://tools/ufc_card_probe.gd
+          bash tools/ci_run.sh ufc-telas res://tools/design_shots.gd -- --runner=ufc_roster_runner
+      - name: Contratos do UFC, olheiros e formação dos atletas
+        run: |
+          bash tools/ci_run.sh ufc-contratos res://tools/ufc_contract_probe.gd
+          bash tools/ci_run.sh talentos res://tools/design_shots.gd -- --runner=talent_runner
+          bash tools/ci_run.sh perfis-reais res://tools/design_shots.gd -- --runner=athlete_files_runner
+          bash tools/ci_run.sh placares res://tools/competition_tv_probe.gd
+          bash tools/ci_run.sh nomes-e-trajetorias res://tools/athlete_generation_probe.gd
       - name: Fotos do Mundo real
-        run: bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
+        run: |
+          bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
+          bash tools/ci_run.sh trava-fotos res://tools/photo_lock_probe.gd
+          bash tools/ci_run.sh fontes-fotos res://tools/photo_sources_test.gd
+          bash tools/ci_run.sh padrao-retrato res://tools/portrait_standard_test.gd
+          bash tools/ci_run.sh galeria res://tools/real_photo_gallery_test.gd
+          bash tools/ci_run.sh galeria-tela res://tools/design_shots.gd -- --runner=real_photo_gallery_runner
+          bash tools/ci_run.sh cartel res://tools/record_fetcher_probe.gd
+  # Os testes de transmissão e da luta podem correr em paralelo com os de save.
+  transmissao:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: CagePulse TV, retomada, Grand Prix e defesas
+        run: |
+          bash tools/ci_run.sh especiais res://tools/tv_specials_probe.gd
+          bash tools/ci_run.sh intervalo res://tools/design_shots.gd -- --runner=round_tv_runner
+          bash tools/ci_run.sh interrupcao res://tools/design_shots.gd -- --runner=round_tv_runner --stoppage
+          bash tools/ci_run.sh temporada res://tools/design_shots.gd -- --runner=modes_shots_runner
+          bash tools/ci_run.sh vitoria res://tools/victory_probe.gd
+          bash tools/ci_run.sh chave res://tools/design_shots.gd -- --runner=specials_shots_runner
+          bash tools/ci_run.sh acervo res://tools/reel_probe.gd
+          bash tools/ci_run.sh canais res://tools/design_shots.gd -- --runner=reel_shots_runner --quick --tv-test
       - name: Estilos, leitura do corner e disputa do cinturão
         run: bash tools/ci_run.sh estudo res://tools/fight_study_probe.gd
       - name: Penteados, barbas e movimento
         run: bash tools/ci_run.sh visual res://tools/grooming_probe.gd
+      - name: Balança, regulamentos, contato dos golpes e tecido
+        run: |
+          bash tools/ci_run.sh medidas res://tools/measures_probe.gd
+          bash tools/ci_run.sh golpes res://tools/strike_motion_probe.gd
+          bash tools/ci_run.sh calcoes res://tools/shorts_probe.gd
+          bash tools/ci_run.sh tecido-movimento res://tools/cloth_motion_probe.gd
+          python3 tools/medidas_reais.py
+      - name: Apoios, músculos e transferência de impacto
+        run: |
+          bash tools/ci_run.sh apoio res://tools/footwork_probe.gd
+          bash tools/ci_run.sh passos res://tools/gait_probe.gd -- --secs=40 --seeds=2
+          bash tools/ci_run.sh musculatura res://tools/muscle_probe.gd
+          bash tools/ci_run.sh alcance res://tools/strike_reach_probe.gd
+          bash tools/ci_run.sh luvas res://tools/glove_probe.gd
+          bash tools/ci_run.sh colisao res://tools/collision_probe.gd
+          bash tools/ci_run.sh impacto res://tools/impact_probe.gd
+          bash tools/ci_run.sh reacao res://tools/hit_reaction_probe.gd
+      - name: Articulações, quedas, octógono e ferimentos
+        run: |
+          bash tools/ci_run.sh juntas res://tools/limb_probe.gd
+          bash tools/ci_run.sh quedas res://tools/ragdoll_probe.gd
+          bash tools/ci_run.sh octogono res://tools/octagon_probe.gd
+          bash tools/ci_run.sh ferimentos res://tools/damage_probe.gd
+      - name: Academia, notícias, redes e pesagem
+        run: |
+          bash tools/ci_run.sh sala res://tools/gym_session_probe.gd
+          bash tools/ci_run.sh midia res://tools/media_probe.gd
+          bash tools/ci_run.sh entrevistas res://tools/scale_desk_probe.gd
+      - name: Resposta corporal, proporções e personalização
+        run: |
+          bash tools/ci_run.sh respostas res://tools/fight_response_probe.gd
+          bash tools/ci_run.sh quadris res://tools/pelvis_probe.gd
+          bash tools/ci_run.sh retrato res://tools/face_proportion_probe.gd
+          bash tools/ci_run.sh retrato-fem res://tools/face_proportion_probe.gd -- --fem
+          bash tools/ci_run.sh atelie res://tools/atelier_probe.gd
+          bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
+          bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
+      - name: Editor de carreira, finanças, comissão e marcas
+        run: |
+          bash tools/ci_run.sh editor-carreira res://tools/career_editor_probe.gd
+          bash tools/ci_run.sh criar-atleta res://tools/design_shots.gd -- --runner=scout_runner
+          bash tools/ci_run.sh estudio res://tools/design_shots.gd -- --runner=look_studio_runner
+          bash tools/ci_run.sh fluxo-caixa res://tools/cash_plan_probe.gd
+          bash tools/ci_run.sh comissao res://tools/staff_week_probe.gd
+          bash tools/ci_run.sh marcas res://tools/logo_studio_probe.gd
+  carreira:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Rivalidades
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality
@@ -144,3 +263,32 @@ jobs:
           [[ $ra -eq 0 ]] || echo "::error title=dez anos (empresário)::o portão reprovou ou deu erro (ver o resumo)"
           [[ $rb -eq 0 ]] || echo "::error title=dez anos (presidente)::o portão reprovou ou deu erro (ver o resumo)"
           [[ $ra -eq 0 && $rb -eq 0 ]]
+  atletas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Perfis e resposta ao adversário
+        run: |
+          bash tools/ci_run.sh geracao res://tools/geracao_probe.gd
+          bash tools/ci_run.sh estilos res://tools/style_match_probe.gd -- --seed=270 --n=20
+      - name: Contato, movimento, transmissão, som e geração de atletas
+        run: |
+          for prova in style_motion style_scout ink_reference photo_reference strike_path movement fabric_dynamics hair_motion portrait_detail skin_light profile_geometry regional_impact nomes_mma som_luta broadcast sole_contact; do
+            bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
+          done
+          bash tools/ci_run.sh previa res://tools/previa_luta.gd -- --teste
+      - name: Arenas, replays, rostos e opções no celular e no PC
+        run: bash tools/ci_transmission.sh

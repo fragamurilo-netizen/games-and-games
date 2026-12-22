@@ -1,0 +1,62 @@
+{
+  "_doc": "Roupas dos moradores (GDD cap. 27). Cada peça é uma casca própria por cima do corpo nu: onde cobre (fileiras do corpo: tronco 0 gancho, 1 quadril, 3 cintura, 6 peito, 7 axila, 10 base do pescoço; braço 0 ombro, 5 cotovelo, 8 pulso; perna 0 virilha, 4 joelho, 8 tornozelo), a folga sobre a pele (fração da altura), o caimento (0 colado, 1 cai reto do peito) e o tecido. As peças justas (roupa de baixo, banho, meia) ficam coladas na pele. Menores de 18 anos sempre têm a roupa de baixo de 'menor' e ela não sai.",
+  "tecidos": ["malha", "jeans", "couro", "tecido", "moletom", "elastano"],
+  "pecas": {
+    "camiseta": {"camada": "cima", "tecido": "malha", "gola": "redonda", "manga": 2.6, "barra": 1.25, "folga": 0.007, "folga_manga": 0.0075, "caimento": 0.55},
+    "camiseta_longa": {"camada": "cima", "tecido": "malha", "gola": "redonda", "manga": 7.6, "barra": 1.2, "folga": 0.007, "folga_manga": 0.006, "caimento": 0.5},
+    "baby_look": {"camada": "cima", "tecido": "malha", "gola": "canoa", "manga": 1.9, "barra": 1.9, "folga": 0.003, "folga_manga": 0.003, "caimento": 0.15},
+    "cropped": {"camada": "cima", "tecido": "malha", "gola": "redonda", "manga": 1.8, "barra": 3.6, "folga": 0.003, "folga_manga": 0.003, "caimento": 0.1},
+    "regata": {"camada": "cima", "tecido": "malha", "gola": "regata", "manga": -1, "barra": 1.3, "folga": 0.004, "caimento": 0.3},
+    "blusa_alca": {"camada": "cima", "tecido": "malha", "gola": "alca", "manga": -1, "barra": 1.9, "folga": 0.003, "caimento": 0.15},
+    "camisa_polo": {"camada": "cima", "tecido": "malha", "gola": "polo", "manga": 2.4, "barra": 1.15, "folga": 0.008, "folga_manga": 0.007, "caimento": 0.5, "colarinho": true, "botoes": 2},
+    "camisa": {"camada": "cima", "tecido": "tecido", "gola": "camisa", "manga": 7.75, "barra": 1.75, "para_dentro": true, "folga": 0.009, "folga_manga": 0.007, "caimento": 0.35, "colarinho": true, "botoes": 7, "punho": true},
+    "camisa_curta": {"camada": "cima", "tecido": "tecido", "gola": "camisa", "manga": 2.8, "barra": 1.1, "folga": 0.009, "folga_manga": 0.009, "caimento": 0.5, "colarinho": true, "botoes": 6},
+    "blusa_social": {"camada": "cima", "tecido": "tecido", "gola": "v", "manga": 7.75, "barra": 1.75, "para_dentro": true, "folga": 0.008, "folga_manga": 0.007, "caimento": 0.3},
+    "farda": {"camada": "cima", "tecido": "tecido", "gola": "camisa", "manga": 2.8, "barra": 1.75, "para_dentro": true, "folga": 0.009, "folga_manga": 0.008, "caimento": 0.35, "colarinho": true, "botoes": 6, "bolsos": true},
+    "moletom": {"camada": "cima", "tecido": "moletom", "gola": "redonda", "manga": 7.8, "barra": 1.3, "folga": 0.013, "folga_manga": 0.011, "caimento": 0.7, "punho": true},
+    "vestido": {"camada": "cima", "tecido": "tecido", "gola": "canoa", "manga": 1.6, "barra": 1.0, "folga": 0.004, "folga_manga": 0.004, "caimento": 0.2, "saia": {"ate": 3.6, "roda": 0.35}},
+    "vestido_alca": {"camada": "cima", "tecido": "malha", "gola": "alca", "manga": -1, "barra": 1.0, "folga": 0.003, "caimento": 0.15, "saia": {"ate": 3.2, "roda": 0.2}},
+    "vestido_longo": {"camada": "cima", "tecido": "tecido", "gola": "v", "manga": -1, "barra": 1.0, "folga": 0.004, "caimento": 0.2, "saia": {"ate": 7.4, "roda": 0.3}},
+
+    "calca_jeans": {"camada": "baixo", "tecido": "jeans", "cos": 1.85, "perna": 8.0, "folga": 0.004, "reto": 0.55, "bolsos": true, "braguilha": true},
+    "calca_social": {"camada": "baixo", "tecido": "tecido", "cos": 2.35, "perna": 8.0, "folga": 0.007, "reto": 0.85, "vinco": true},
+    "calca_moletom": {"camada": "baixo", "tecido": "moletom", "cos": 2.0, "perna": 7.9, "folga": 0.009, "reto": 0.5},
+    "legging": {"camada": "baixo", "tecido": "elastano", "cos": 2.4, "perna": 7.7, "folga": 0.0012, "reto": 0.0},
+    "bermuda": {"camada": "baixo", "tecido": "tecido", "cos": 1.8, "perna": 3.55, "folga": 0.009, "bolsos": true},
+    "bermuda_jeans": {"camada": "baixo", "tecido": "jeans", "cos": 1.8, "perna": 3.4, "folga": 0.007, "bolsos": true, "braguilha": true},
+    "short": {"camada": "baixo", "tecido": "tecido", "cos": 1.9, "perna": 1.6, "folga": 0.005},
+    "short_jeans": {"camada": "baixo", "tecido": "jeans", "cos": 2.0, "perna": 1.2, "folga": 0.004, "bolsos": true, "braguilha": true},
+    "saia_social": {"camada": "baixo", "tecido": "tecido", "cos": 2.35, "perna": 0.6, "folga": 0.004, "saia": {"ate": 3.7, "roda": 0.04}},
+    "saia_curta": {"camada": "baixo", "tecido": "jeans", "cos": 2.0, "perna": 0.6, "folga": 0.004, "saia": {"ate": 2.3, "roda": 0.1}},
+    "saia_rodada": {"camada": "baixo", "tecido": "tecido", "cos": 2.6, "perna": 0.6, "folga": 0.004, "saia": {"ate": 4.4, "roda": 0.6}},
+    "saia_longa": {"camada": "baixo", "tecido": "tecido", "cos": 2.5, "perna": 0.6, "folga": 0.004, "saia": {"ate": 7.3, "roda": 0.35}}
+  },
+  "justas": {
+    "cueca": {"parte": "baixo", "tecido": "malha", "cos": 1.75, "perna": 1.15},
+    "cueca_slip": {"parte": "baixo", "tecido": "malha", "cos": 1.6, "perna": 0.35, "cavada": 0.5},
+    "calcinha": {"parte": "baixo", "tecido": "malha", "cos": 1.45, "perna": 0.3, "cavada": 0.8},
+    "sunga": {"parte": "baixo", "tecido": "elastano", "cos": 1.5, "perna": 0.4, "cavada": 0.55},
+    "biquini_baixo": {"parte": "baixo", "tecido": "elastano", "cos": 1.3, "perna": 0.3, "cavada": 0.9},
+    "short_menor": {"parte": "baixo", "tecido": "malha", "cos": 2.0, "perna": 1.5},
+    "sutia": {"parte": "cima", "tecido": "malha", "forma": "sutia"},
+    "top": {"parte": "cima", "tecido": "elastano", "forma": "top"},
+    "biquini_cima": {"parte": "cima", "tecido": "elastano", "forma": "sutia"},
+    "top_menor": {"parte": "cima", "tecido": "malha", "forma": "regata_curta"}
+  },
+  "calcados": {
+    "tenis": {"forma": "tenis", "tecido": "tecido", "sola": 0.012, "cano": 0.02, "cadarco": true},
+    "sapato": {"forma": "sapato", "tecido": "couro", "sola": 0.008, "salto": 0.012, "cano": 0.0},
+    "sapatenis": {"forma": "tenis", "tecido": "couro", "sola": 0.01, "cano": 0.01},
+    "bota": {"forma": "bota", "tecido": "couro", "sola": 0.014, "salto": 0.01, "cano": 0.12},
+    "coturno": {"forma": "bota", "tecido": "couro", "sola": 0.018, "salto": 0.008, "cano": 0.15, "cadarco": true},
+    "chinelo": {"forma": "chinelo", "tecido": "borracha", "sola": 0.011},
+    "sandalia": {"forma": "sandalia", "tecido": "couro", "sola": 0.01},
+    "sapatilha": {"forma": "sapatilha", "tecido": "couro", "sola": 0.005},
+    "salto": {"forma": "salto", "tecido": "couro", "sola": 0.005, "salto": 0.06},
+    "descalco": {"forma": "descalco"}
+  },
+  "padrao": {
+    "intima": {"m": ["cueca"], "f": ["calcinha", "sutia"], "menor_m": ["short_menor"], "menor_f": ["short_menor", "top_menor"]},
+    "calcado": "tenis"
+  }
+}

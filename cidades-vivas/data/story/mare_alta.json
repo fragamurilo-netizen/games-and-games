@@ -1,0 +1,3020 @@
+{
+ "titulo": "Maré Alta",
+ "missoes": [
+  {
+   "id": 1,
+   "capitulo": "Chegada",
+   "expressao": "triste",
+   "cidade": "Porto Aurora",
+   "nome": "Rodoviária",
+   "quem": "Rô Bastos",
+   "resumo": "Chegar à rodoviária, pegar um táxi e encontrar Rô.",
+   "escolha": false,
+   "recompensa": 135,
+   "proxima": 2,
+   "cena": [
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Você enjoou na estrada?",
+     "expressao": "triste",
+     "gesto": "acolher"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Rô? Achei que você ia esperar lá em cima."
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Eu disse que ia. Aí fui comprar café. Já tava na rua mesmo.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Peraí. O taxista quer um ponto de referência."
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "avenida",
+     "texto": "Pedir o Mirante da Maré",
+     "registro": "Pela avenida. A chave do 1104 ficou com você.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Mirante da Maré, pela avenida. É depois do sinal."
+      },
+      {
+       "ator": "rosangela_bastos",
+       "texto": "Quando abrir o sinal, olha pra esquerda. O seu tio fez a gente pintar aquela porta três vezes.",
+       "expressao": "feliz",
+       "gesto": "indicar"
+      }
+     ]
+    },
+    {
+     "id": "toldo",
+     "texto": "Pedir o prédio do homem que caiu",
+     "registro": "Você viu o rasgo no toldo antes de subir.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "O prédio do homem que caiu. O senhor sabe?",
+       "expressao": "triste"
+      },
+      {
+       "ator": "rosangela_bastos",
+       "texto": "Sabe. Todo mundo sabe.",
+       "expressao": "triste",
+       "gesto": "baixar"
+      },
+      {
+       "ator": "rosangela_bastos",
+       "texto": "Pede pra ele parar antes do toldo. Tão tirando os pedaços ainda.",
+       "expressao": "triste",
+       "gesto": "indicar"
+      }
+     ]
+    }
+   ],
+   "saida": [
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Toma. A de cima enrosca. Puxa a porta pra você e gira.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Você vai subir comigo?"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Claro que vou. Quem você acha que vai passar o café?",
+     "expressao": "feliz"
+    }
+   ],
+   "destino": {
+    "area": "rodoviaria"
+   }
+  },
+  {
+   "id": 2,
+   "capitulo": "Chegada",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "O 1104",
+   "quem": "Rô Bastos",
+   "resumo": "Primeira noite no apartamento 1104. O porteiro conta que reviraram o lugar.",
+   "escolha": false,
+   "recompensa": 150,
+   "proxima": 3,
+   "cena": [
+    {
+     "ator": "valdir_nascimento",
+     "texto": "Trouxe a extensão, dona Rô. Da cozinha até o escritório dá.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Seu Valdir, quem tá pagando o toldo?",
+     "se": {
+      "1": "toldo"
+     }
+    },
+    {
+     "ator": "valdir_nascimento",
+     "texto": "O condomínio. A seguradora pediu foto até do chão.",
+     "expressao": "triste",
+     "se": {
+      "1": "toldo"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Ficou sem luz no prédio todo?"
+    },
+    {
+     "ator": "valdir_nascimento",
+     "texto": "Só aqui. Quando eu entrei pra desligar o quadro, a gaveta já tava de boca pra baixo.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Olha as marcas no pó. Tiraram o arquivo do lugar.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Posso deixar assim até amanhã, ou você prefere que eu arrume?"
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "foto",
+     "texto": "Fotografar o escritório",
+     "registro": "Prova guardada · Escritório do 1104 antes da arrumação.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Só um minuto. Quero pegar as marcas e a tomada na mesma foto.",
+       "gesto": "celular"
+      },
+      {
+       "ator": "valdir_nascimento",
+       "texto": "Me manda uma cópia. Depois vão dizer que fui eu."
+      }
+     ]
+    },
+    {
+     "id": "cartao",
+     "texto": "Arrumar a sala com Rô",
+     "registro": "Pista guardada · Cartão do clube de remo encontrado sob o sofá.",
+     "resposta": [
+      {
+       "ator": "rosangela_bastos",
+       "texto": "Levanta desse lado. Tem um negócio preso no pé.",
+       "gesto": "indicar"
+      },
+      {
+       "ator": "protagonista",
+       "texto": "Cartão do clube de remo. O que isso tava fazendo aqui?",
+       "gesto": "oferecer"
+      }
+     ]
+    }
+   ],
+   "saida": [
+    {
+     "ator": "rosangela_bastos",
+     "texto": "De quem é essa mensagem que você fica ouvindo?",
+     "expressao": "triste"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Do Ciro. Onze dias atrás. Ele queria saber se eu ainda como cebola.",
+     "expressao": "triste",
+     "gesto": "celular"
+    }
+   ],
+   "destino": {
+    "casa": true,
+    "entrar": "Entre no apartamento 1104"
+   }
+  },
+  {
+   "id": 3,
+   "capitulo": "Chegada",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "Velório",
+   "quem": "Kaique Farol",
+   "resumo": "Ir ao velório. Três visitas cobram algo de você.",
+   "escolha": false,
+   "recompensa": 165,
+   "proxima": 4,
+   "cena": [
+    {
+     "ator": "kaique_dos_santos",
+     "texto": "Quando acabar aqui, sobe lá na quadra. Preciso falar de segunda-feira.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "aurelio_farias",
+     "texto": "A senha do computador do Ciro. Se lembrar, eu fecho a papelada hoje."
+    },
+    {
+     "ator": "rodolfo_valadares",
+     "texto": "O pessoal do terminal trouxe o termo de entrega das chaves. Uma assinatura resolve.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Vão fechar o caixão. Se precisa falar com alguém, vai agora.",
+     "expressao": "triste"
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "kaique",
+     "texto": "Acompanhar Kaique",
+     "registro": "Kaique admitiu o empréstimo de Ciro.",
+     "resposta": [
+      {
+       "ator": "kaique_dos_santos",
+       "texto": "Eu emprestei o dinheiro. A parte que não era minha vence na segunda.",
+       "expressao": "triste"
+      }
+     ]
+    },
+    {
+     "id": "aurelio",
+     "texto": "Ir até o carro de Aurélio",
+     "registro": "Otávio esperava o delegado no carro.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Otávio? Pensei que você tava de plantão na portaria.",
+       "gesto": "indicar"
+      },
+      {
+       "ator": "aurelio_farias",
+       "texto": "Dei uma carona. Você lembrou da senha?"
+      }
+     ]
+    },
+    {
+     "id": "rodolfo",
+     "texto": "Acompanhar Rodolfo",
+     "registro": "A conta do enterro chegou paga pelo terminal.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Preciso passar na funerária e acertar a conta."
+      },
+      {
+       "ator": "rodolfo_valadares",
+       "texto": "Já passei lá cedo. Sua família tem outras coisas com que se preocupar."
+      }
+     ]
+    },
+    {
+     "id": "ro",
+     "texto": "Ficar com Rô",
+     "registro": "Rô contou o que houve na véspera.",
+     "resposta": [
+      {
+       "ator": "rosangela_bastos",
+       "texto": "A última coisa que eu disse pra ele foi que não ia assinar mais nada.",
+       "expressao": "triste",
+       "gesto": "baixar"
+      },
+      {
+       "ator": "protagonista",
+       "texto": "Assinar o quê?"
+      },
+      {
+       "ator": "rosangela_bastos",
+       "texto": "Hoje não. Me dá hoje.",
+       "expressao": "triste"
+      }
+     ]
+    }
+   ],
+   "saida": [
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Aquela coroa maior. Cabe no táxi?",
+     "expressao": "triste",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Pra quê que você quer isso?"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "A fita é boa. Lá no quiosque eu uso pra fechar os ovos de Páscoa."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Rô, é julho."
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Eu sei que mês é.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    }
+   ],
+   "destino": {
+    "area": "cemiterio"
+   }
+  },
+  {
+   "id": 4,
+   "capitulo": "Herança",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "O quiosque",
+   "quem": "Rô Bastos",
+   "resumo": "Reabrir o quiosque por um dia e atender clientes.",
+   "escolha": false,
+   "recompensa": 180,
+   "proxima": 5,
+   "cena": [
+    {
+     "ator": "dalva_ferreira",
+     "texto": "Dá pra botar o peixe na conta? Trouxe o recibo do aluguel pra deixar de garantia.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Guarda isso, Dalva. Ele acabou de puxar a cadeira pra perto do caixa.",
+     "expressao": "triste",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Se passar a parcela pra ele, como a gente faz a compra de amanhã?"
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "fiado",
+     "texto": "Anotar o prato e conferir o recibo",
+     "registro": "Dalva confiou a você a via do aluguel.",
+     "resposta": [
+      {
+       "ator": "dalva_ferreira",
+       "texto": "Pode ficar com a via azul. A minha tá em casa.",
+       "expressao": "feliz",
+       "gesto": "oferecer"
+      }
+     ]
+    },
+    {
+     "id": "fechar",
+     "texto": "Fechar cedo com Rô",
+     "registro": "O quiosque encerrou o primeiro turno antes do almoço.",
+     "resposta": [
+      {
+       "ator": "rosangela_bastos",
+       "texto": "Eu ligo pro Joca. Ele guarda o peixe. Baixa a porta.",
+       "expressao": "triste"
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "predio": "quiosque",
+    "nome": "Quiosque Pé na Areia"
+   }
+  },
+  {
+   "id": 5,
+   "capitulo": "Herança",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "A dívida",
+   "quem": "Kaique Farol",
+   "resumo": "Subir o morro e negociar a dívida.",
+   "escolha": false,
+   "recompensa": 195,
+   "proxima": 6,
+   "cena": [
+    {
+     "ator": "kaique_dos_santos",
+     "texto": "Cento e vinte e nove mil. Tá tudo aqui.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "No velório você só me falou de uma parte.",
+     "se": {
+      "3": "kaique"
+     }
+    },
+    {
+     "ator": "kaique_dos_santos",
+     "texto": "Tem serviço no porto. Ou você me deixa acompanhar o caixa do quiosque."
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "porto",
+     "texto": "Aceitar o serviço no porto",
+     "registro": "Kaique conta com você no contêiner 14.",
+     "resposta": [
+      {
+       "ator": "kaique_dos_santos",
+       "texto": "Chega antes da conferência. Procura o catorze."
+      }
+     ]
+    },
+    {
+     "id": "renda",
+     "texto": "Dividir a renda por uma semana",
+     "registro": "O Comando ganhou acesso ao caixa.",
+     "resposta": [
+      {
+       "ator": "kaique_dos_santos",
+       "texto": "Minha cadeira já tá lá. Amanhã eu mesmo confiro."
+      }
+     ]
+    },
+    {
+     "id": "juros",
+     "texto": "Contestar os juros com o recibo",
+     "registro": "O recibo de Dalva garantiu uma semana de prazo.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "A data aqui tá errada. Esse recibo é da semana anterior.",
+       "gesto": "oferecer"
+      },
+      {
+       "ator": "kaique_dos_santos",
+       "texto": "Deixa eu conferir. Até segunda ninguém encosta no teu caixa."
+      }
+     ],
+     "apoios": {
+      "4": "fiado"
+     },
+     "motivo": "Precisa do recibo de Dalva"
+    }
+   ],
+   "destino": {
+    "bairro": "Morro do Farol"
+   }
+  },
+  {
+   "id": 6,
+   "capitulo": "Herança",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "Escritório do tio",
+   "quem": "—",
+   "resumo": "Abrir o arquivo de aço e achar a primeira página cifrada.",
+   "escolha": false,
+   "recompensa": 210,
+   "proxima": 7,
+   "cena": [
+    {
+     "ator": "protagonista",
+     "texto": "O peixe de sexta. Ele tirou trinta e duas fotos do mesmo prato.",
+     "gesto": "celular"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "E a janela saiu em todas. Dá pra ver o arquivo no vidro.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Na minha foto a gaveta tá virada pro outro lado.",
+     "se": {
+      "2": "foto"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Essa etiqueta é da oficina da esquina. A outra chave deve estar lá."
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Uma tá comigo. Vê se aquela cobrança do piso ainda tá aí.",
+     "gesto": "oferecer"
+    }
+   ],
+   "destino": {
+    "casa": true,
+    "entrar": "Entre no apartamento 1104"
+   }
+  },
+  {
+   "id": 7,
+   "capitulo": "Herança",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "Mestre Joca",
+   "quem": "Mestre Joca",
+   "resumo": "Pescar de madrugada até o velho explicar o código.",
+   "escolha": false,
+   "recompensa": 225,
+   "proxima": 8,
+   "cena": [
+    {
+     "ator": "joaquim_vieira",
+     "texto": "Puxa só quando eu disser. Escuta a rede.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Como é que o senhor sabe o que vai pra cada um?"
+    },
+    {
+     "ator": "joaquim_vieira",
+     "texto": "Um traço por parte. Igualzinho aqui no papel. Essa letra eu conheço.",
+     "expressao": "triste",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Então me ajuda a levantar o fundo do carrinho. O caderno tá no saco de pão.",
+     "expressao": "triste"
+    }
+   ],
+   "destino": {
+    "bairro": "Vila dos Pescadores"
+   }
+  },
+  {
+   "id": 8,
+   "capitulo": "Herança",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "Contêiner 14",
+   "quem": "Kaique Farol",
+   "resumo": "Tirar a carga do porto antes da alfândega.",
+   "escolha": false,
+   "recompensa": 240,
+   "proxima": 9,
+   "cena": [
+    {
+     "ator": "kaique_dos_santos",
+     "texto": "Antes de abrir o portão eu preciso desse lote fora daqui."
+    },
+    {
+     "ator": "abilio_ferreira",
+     "texto": "Essa cristaleira é da Dalva. Tem até o risco que eu fiz na mudança.",
+     "expressao": "brava",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "E esses endereços todos?"
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "entregar",
+     "texto": "Liberar a carga",
+     "registro": "Kaique abateu parte da dívida.",
+     "resposta": [
+      {
+       "ator": "kaique_dos_santos",
+       "texto": "Confere o desconto na segunda."
+      }
+     ]
+    },
+    {
+     "id": "reter",
+     "texto": "Sustentar a reclamação de Abílio",
+     "registro": "Lista original dos endereços preservada.",
+     "resposta": [
+      {
+       "ator": "abilio_ferreira",
+       "texto": "Anota meu nome. Se precisar eu volto amanhã.",
+       "gesto": "oferecer"
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "bairro": "Porto e Armazéns"
+   }
+  },
+  {
+   "id": 9,
+   "capitulo": "Herança",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "Primeira noite no Solar",
+   "quem": "Rodolfo Valadares",
+   "resumo": "Ir à festa. Rodolfo quer o caderno. Lívia oferece outro caminho.",
+   "escolha": false,
+   "recompensa": 255,
+   "proxima": 10,
+   "cena": [
+    {
+     "ator": "rodolfo_valadares",
+     "texto": "Seiscentos mil. Na hora em que você me trouxer o original."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "E o enterro? O senhor já tinha pago antes de falar comigo.",
+     "se": {
+      "3": "rodolfo"
+     }
+    },
+    {
+     "ator": "livia_valadares",
+     "texto": "Vem pra lavanderia. Aqui a música cobre a nossa voz.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "livia_valadares",
+     "texto": "O que meu pai ofereceu vale menos que uma noite de movimento naquele cais."
+    }
+   ],
+   "destino": {
+    "bairro": "Gaivotas"
+   }
+  },
+  {
+   "id": 10,
+   "capitulo": "Herança",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "O delegado",
+   "quem": "Aurélio Farias",
+   "resumo": "Encarar o delegado. Cláudia dá a pista de que a queda não foi acidente.",
+   "escolha": false,
+   "recompensa": 270,
+   "proxima": 11,
+   "cena": [
+    {
+     "ator": "aurelio_farias",
+     "texto": "Ele caiu depois das nove. A gente chegou logo em seguida."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Nem precisou olhar o boletim?"
+    },
+    {
+     "ator": "claudia_reis",
+     "texto": "Espera ele sair. Olha a hora do socorro e faz a conta.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Quarenta e quatro minutos.",
+     "expressao": "triste"
+    }
+   ],
+   "destino": {
+    "predio": "delegacia"
+   }
+  },
+  {
+   "id": 11,
+   "capitulo": "Herança",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "Câmeras do prédio",
+   "quem": "Seu Valdir",
+   "resumo": "Recuperar a gravação da noite da morte.",
+   "escolha": false,
+   "recompensa": 285,
+   "proxima": 12,
+   "cena": [
+    {
+     "ator": "valdir_nascimento",
+     "texto": "Otávio disse que o vídeo sumiu. Mas lembra da dona do sexto reclamando do elevador?"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Vi o Otávio no carro do delegado. Eles se conhecem faz tempo?",
+     "se": {
+      "3": "aurelio"
+     }
+    },
+    {
+     "ator": "valdir_nascimento",
+     "texto": "Ela mandou o anexo pro conselho. Olha a mão desse aqui. Tá segurando a porta pra outro entrar.",
+     "gesto": "indicar"
+    }
+   ],
+   "destino": {
+    "casa": true
+   }
+  },
+  {
+   "id": 12,
+   "capitulo": "Herança",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "Tainá",
+   "quem": "Tainá Rocha",
+   "resumo": "Falar com a salva-vidas que viu a noite da queda.",
+   "escolha": false,
+   "recompensa": 300,
+   "proxima": 13,
+   "cena": [
+    {
+     "ator": "taina_rocha",
+     "texto": "Pode parar aí. Quem volta correndo pra rua é o delegado.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Achei esse cartão do clube embaixo do sofá. É do Wesley?",
+     "se": {
+      "2": "cartao"
+     }
+    },
+    {
+     "ator": "taina_rocha",
+     "texto": "Eu ouvi o toldo rasgar. Eu não vi ninguém empurrar seu tio.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    },
+    {
+     "ator": "taina_rocha",
+     "texto": "Me dá até amanhã pra falar com meu irmão."
+    }
+   ],
+   "destino": {
+    "ponto": [
+     -6,
+     60
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "capitulo": "Herança",
+   "expressao": "brava",
+   "cidade": "Porto Aurora",
+   "nome": "Operação",
+   "quem": "Kaique Farol",
+   "resumo": "A polícia sobe o morro. Sobreviver e escolher lado.",
+   "escolha": false,
+   "recompensa": 315,
+   "proxima": 14,
+   "cena": [
+    {
+     "ator": "kaique_dos_santos",
+     "texto": "Pára o jogo. Tem viatura dos dois lados da quadra.",
+     "expressao": "brava",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "O posto ainda tá aberto?"
+    },
+    {
+     "ator": "taina_rocha",
+     "texto": "Tá. Se você vier comigo a gente tira o pessoal pelo fundo.",
+     "expressao": "triste"
+    }
+   ],
+   "destino": {
+    "bairro": "Morro do Farol"
+   }
+  },
+  {
+   "id": 14,
+   "capitulo": "Herança",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "Quem empurrou",
+   "quem": "Aurélio Farias",
+   "resumo": "A gravação mostra quem esteve com Ciro. Confronto.",
+   "escolha": false,
+   "recompensa": 330,
+   "proxima": 15,
+   "cena": [
+    {
+     "ator": "aurelio_farias",
+     "texto": "Eu desci pra buscar a chave do carro. Confere a hora do elevador."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Então quem ficou no apartamento quando o senhor desceu?"
+    },
+    {
+     "ator": "aurelio_farias",
+     "texto": "Pergunta pro homem que acompanhou a vistoria.",
+     "expressao": "brava"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Já vi esse rosto na foto de uma obra da Prado.",
+     "gesto": "celular"
+    }
+   ],
+   "destino": {
+    "casa": true
+   }
+  },
+  {
+   "id": 15,
+   "capitulo": "Herança",
+   "expressao": "triste",
+   "cidade": "Porto Aurora",
+   "nome": "O caderno",
+   "quem": "—",
+   "resumo": "Entregar o caderno, guardar ou publicar uma página.",
+   "escolha": true,
+   "recompensa": 345,
+   "proxima": 16,
+   "opcoes": [
+    {
+     "id": "aurelio",
+     "texto": "Entregar uma cópia a Aurélio",
+     "registro": "Aurélio tem uma cópia. A pressão sobre o prédio diminuiu.",
+     "resposta": [
+      {
+       "ator": "aurelio_farias",
+       "texto": "Vou tirar a viatura da porta. Guarda o original.",
+       "remota": true
+      }
+     ]
+    },
+    {
+     "id": "kaique",
+     "texto": "Entregar a Kaique",
+     "registro": "Kaique aceitou a cópia como quitação.",
+     "resposta": [
+      {
+       "ator": "kaique_dos_santos",
+       "texto": "Quitado. Agora eu cobro os nomes que tão aqui.",
+       "remota": true
+      }
+     ]
+    },
+    {
+     "id": "rodolfo",
+     "texto": "Vender a Rodolfo",
+     "registro": "Rodolfo recebeu uma cópia e adiantou o sinal.",
+     "resposta": [
+      {
+       "ator": "rodolfo_valadares",
+       "texto": "O sinal foi transferido. A proposta da minha filha perdeu o prazo.",
+       "remota": true
+      }
+     ]
+    },
+    {
+     "id": "ninguem",
+     "texto": "Não entregar a ninguém",
+     "registro": "O original ficou com a família.",
+     "resposta": [
+      {
+       "ator": "rosangela_bastos",
+       "texto": "A gente guarda junto. Eu fico com a chave.",
+       "gesto": "oferecer"
+      }
+     ]
+    },
+    {
+     "id": "publicar",
+     "texto": "Publicar uma página",
+     "registro": "Marina entrou em contato após a publicação.",
+     "resposta": [
+      {
+       "ator": "rosangela_bastos",
+       "texto": "Já tem gente na internet perguntando onde eu moro.",
+       "expressao": "triste",
+       "gesto": "celular"
+      }
+     ]
+    }
+   ],
+   "cena": [
+    {
+     "ator": "rosangela_bastos",
+     "texto": "RB. Eu assinei os recibos, um por um. Foi aluguel de três meses.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Aqui tá escrito quitação integral."
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "E agora, pra quem vai esse caderno?"
+    }
+   ],
+   "destino": {
+    "casa": true
+   }
+  },
+  {
+   "id": 16,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "Estrada",
+   "quem": "—",
+   "resumo": "Primeira viagem pela Rodovia Litorânea: posto, pedágio, blitz.",
+   "escolha": false,
+   "recompensa": 360,
+   "proxima": 17,
+   "cena": [
+    {
+     "ator": "protagonista",
+     "texto": "O ônibus da Prado parou antes do pedágio. O motorista tá passando o boné pra pagar o diesel."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "O policial leu meu nome e me liberou. O Aurélio ligou mesmo.",
+     "se": {
+      "15": "aurelio"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Kaique já ligou pra três dos passageiros.",
+     "se": {
+      "15": "kaique"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Tem uma mensagem do banco. O sinal do Rodolfo caiu.",
+     "se": {
+      "15": "rodolfo"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Rô, deixa a chave com você. Não manda foto pra ninguém.",
+     "se": {
+      "15": "ninguem"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Preciso chegar na redação antes do fechamento.",
+     "gesto": "celular"
+    }
+   ],
+   "destino": {
+    "bairro": "Vila Serena"
+   }
+  },
+  {
+   "id": 17,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "Marina Kato",
+   "quem": "Marina Kato",
+   "resumo": "A jornalista quer o caderno e oferece proteção.",
+   "escolha": false,
+   "recompensa": 375,
+   "proxima": 18,
+   "cena": [
+    {
+     "ator": "marina_kato",
+     "texto": "Posso gravar? Se quiser que pare, é só levantar a mão."
+    },
+    {
+     "ator": "marina_kato",
+     "texto": "Reservei duas passagens pro estúdio. Sua tia aceita vir?",
+     "se": {
+      "15": "publicar"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Quero conferir o que saiu na época das mudanças."
+    },
+    {
+     "ator": "marina_kato",
+     "texto": "O arquivo público abre às nove. Deixa comigo uma via pra apurar.",
+     "gesto": "oferecer"
+    }
+   ],
+   "destino": {
+    "bairro": "Centro Histórico"
+   }
+  },
+  {
+   "id": 18,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "A construtora",
+   "quem": "Heitor Prado",
+   "resumo": "Entrar na Construtora Prado com a entrevista falsa.",
+   "escolha": false,
+   "recompensa": 390,
+   "proxima": 19,
+   "cena": [
+    {
+     "ator": "heitor_prado",
+     "texto": "Quarenta e três famílias, dois dias. Quantos caminhões você põe na rua?"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "O senhor vai entregar que tamanho de casa pra cada uma?"
+    },
+    {
+     "ator": "heitor_prado",
+     "texto": "Eu pedi uma estimativa de frete.",
+     "expressao": "brava"
+    }
+   ],
+   "destino": {
+    "bairro": "Avenida Imperial"
+   }
+  },
+  {
+   "id": 19,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "Dentro da torre",
+   "quem": "Cris Prado",
+   "resumo": "Subir a torre até o cofre sem ser visto.",
+   "escolha": false,
+   "recompensa": 405,
+   "proxima": 20,
+   "cena": [
+    {
+     "ator": "cristina_prado",
+     "texto": "A gente tem até o elevador chegar no quarenta e um.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "O orçamento das mudanças veio grampeado na folha de pagamento."
+    },
+    {
+     "ator": "cristina_prado",
+     "texto": "Tira uma foto. Tem nome aí de gente que nunca trabalhou na obra.",
+     "expressao": "triste"
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "documento",
+     "texto": "Preservar a medição e a folha",
+     "registro": "A medição da obra virou fonte independente.",
+     "resposta": [
+      {
+       "ator": "cristina_prado",
+       "texto": "Copia o verso também. Tem as assinaturas.",
+       "gesto": "indicar"
+      }
+     ]
+    },
+    {
+     "id": "sair",
+     "texto": "Sair antes que a diretoria chegue",
+     "registro": "Você deixou os papéis no cofre.",
+     "resposta": [
+      {
+       "ator": "cristina_prado",
+       "texto": "Vai pela escada de serviço."
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "bairro": "Avenida Imperial"
+   }
+  },
+  {
+   "id": 20,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "O Professor",
+   "quem": "Wagner Lins",
+   "resumo": "Visita no presídio. Ele já sabe quem você é.",
+   "escolha": false,
+   "recompensa": 420,
+   "proxima": 21,
+   "cena": [
+    {
+     "ator": "wagner_lins",
+     "texto": "Encosta a lista no vidro. Mais pra cima.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Deu pra ler?"
+    },
+    {
+     "ator": "wagner_lins",
+     "texto": "Olha de novo pra mim. Tá escrito Júnior?",
+     "expressao": "triste"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Tá."
+    },
+    {
+     "ator": "wagner_lins",
+     "texto": "Então é ele mesmo.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    }
+   ],
+   "destino": {
+    "bairro": "Vila Esperança Leste"
+   }
+  },
+  {
+   "id": 21,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "Celular na cela",
+   "quem": "Wagner Lins",
+   "resumo": "Levar um recado para dentro, ou recusar.",
+   "escolha": false,
+   "recompensa": 435,
+   "proxima": 22,
+   "cena": [
+    {
+     "ator": "wagner_lins",
+     "texto": "Que dia pagaram esses homens?"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Na sexta do baile."
+    },
+    {
+     "ator": "wagner_lins",
+     "texto": "O Duda consegue uma ligação pra Nanã. Essa lista precisa ser lida em voz alta."
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "ligacao",
+     "texto": "Aceitar a ligação",
+     "registro": "Nanã recebeu a lista pelo telefone de Duda.",
+     "resposta": [
+      {
+       "ator": "eduardo_pecanha",
+       "texto": "Fala baixo. Ela já atendeu.",
+       "gesto": "celular"
+      }
+     ]
+    },
+    {
+     "id": "carta",
+     "texto": "Levar a carta às famílias",
+     "registro": "As famílias podem decidir quem fala no baile.",
+     "resposta": [
+      {
+       "ator": "wagner_lins",
+       "texto": "Então me arruma uma folha e uma caneta."
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "bairro": "Vila Esperança Leste"
+   }
+  },
+  {
+   "id": 22,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "Desmanche",
+   "quem": "Ernesto Acosta",
+   "resumo": "Conseguir um carro limpo. O Gringo cobra em serviço.",
+   "escolha": false,
+   "recompensa": 450,
+   "proxima": 23,
+   "cena": [
+    {
+     "ator": "ernesto_acosta",
+     "texto": "Teu carro já tá nas fotos do presídio. Leva esse até o baile.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "E o que vai me custar a diária?"
+    },
+    {
+     "ator": "ernesto_acosta",
+     "texto": "Um turno separando peça. Deixa o recibo do Velvet aí no porta-luvas."
+    }
+   ],
+   "destino": {
+    "bairro": "Zona Industrial Leste"
+   }
+  },
+  {
+   "id": 23,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "Baile",
+   "quem": "Nádia Lopes",
+   "resumo": "Uma noite no baile para saber quem entrega a lavagem.",
+   "escolha": false,
+   "recompensa": 465,
+   "proxima": 24,
+   "cena": [
+    {
+     "ator": "nadia_lopes",
+     "texto": "Quem leva a renda do patrocinador pro clube é aquele de camisa branca.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "As famílias escolheram quem vai subir no palco.",
+     "se": {
+      "21": "carta"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Duda conseguiu a ligação?",
+     "se": {
+      "21": "ligacao"
+     }
+    },
+    {
+     "ator": "nadia_lopes",
+     "texto": "Espera a última música. Aí eu abro o microfone."
+    }
+   ],
+   "destino": {
+    "bairro": "Morro da Fartura"
+   }
+  },
+  {
+   "id": 24,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "Milícia",
+   "quem": "Valter Paes",
+   "resumo": "A milícia quer o território. Você está no meio.",
+   "escolha": false,
+   "recompensa": 480,
+   "proxima": 25,
+   "cena": [
+    {
+     "ator": "valter_paes",
+     "texto": "Tem ônibus pra todo mundo. Me passa a lista do comércio da praça e eu boto os carros aqui."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Pra que o endereço da casa de cada um?"
+    },
+    {
+     "ator": "valter_paes",
+     "texto": "Pra saber onde cobrar.",
+     "gesto": "baixar"
+    }
+   ],
+   "destino": {
+    "bairro": "Morro da Fartura"
+   }
+  },
+  {
+   "id": 25,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "Velvet 22",
+   "quem": "Bia Monteiro",
+   "resumo": "Segredos dos clientes. Bia quer sair do país.",
+   "escolha": false,
+   "recompensa": 495,
+   "proxima": 26,
+   "cena": [
+    {
+     "ator": "beatriz_monteiro",
+     "texto": "Esse da foto eu lembro. Dário. Nunca deixava a conta ir pro escritório.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Preciso do sobrenome."
+    },
+    {
+     "ator": "beatriz_monteiro",
+     "texto": "Pede a segunda via no Palácio das Hortênsias. Ele assinou a suíte."
+    }
+   ],
+   "destino": {
+    "bairro": "Vila Bonita"
+   }
+  },
+  {
+   "id": 26,
+   "capitulo": "Concreto",
+   "expressao": "brava",
+   "cidade": "Nova Paulânia",
+   "nome": "O viaduto",
+   "quem": "Marina Kato",
+   "resumo": "O encontro no viaduto termina em atentado.",
+   "escolha": false,
+   "recompensa": 510,
+   "proxima": 27,
+   "cena": [
+    {
+     "ator": "marina_kato",
+     "texto": "O carro subiu na calçada. Entra na loja, agora!",
+     "expressao": "brava",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "cristina_prado",
+     "texto": "Você viu meu pai saindo?",
+     "expressao": "triste"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Vi a mala."
+    },
+    {
+     "ator": "cristina_prado",
+     "texto": "Perguntei dele.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    }
+   ],
+   "destino": {
+    "bairro": "Marginal Oeste"
+   }
+  },
+  {
+   "id": 27,
+   "capitulo": "Concreto",
+   "expressao": "neutra",
+   "cidade": "Nova Paulânia",
+   "nome": "Prado ou Lins",
+   "quem": "—",
+   "resumo": "Derrubar a construtora, o Sindicato, ou negociar com os dois.",
+   "escolha": true,
+   "recompensa": 525,
+   "proxima": 28,
+   "opcoes": [
+    {
+     "id": "prado",
+     "texto": "Derrubar a construtora",
+     "registro": "A redação ficou com a lista. Obras suspensas.",
+     "resposta": [
+      {
+       "ator": "marina_kato",
+       "texto": "Preciso de uma pessoa da obra que fale em público."
+      }
+     ]
+    },
+    {
+     "id": "lins",
+     "texto": "Derrubar o Sindicato",
+     "registro": "Valter ampliou a cobrança. Salários mantidos.",
+     "resposta": [
+      {
+       "ator": "cristina_prado",
+       "texto": "Os depósitos caíram. Tem um homem do Valter na porta."
+      }
+     ]
+    },
+    {
+     "id": "negociar",
+     "texto": "Negociar com os dois",
+     "registro": "O acordo preservou um mês de trabalho.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Um mês. Depois a gente precisa atender dois telefones."
+      }
+     ]
+    }
+   ],
+   "cena": [
+    {
+     "ator": "marina_kato",
+     "texto": "Se sair a folha inteira amanhã, as obras param."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "E se eu segurar os nomes?"
+    },
+    {
+     "ator": "cristina_prado",
+     "texto": "Meu pai paga os atrasados. Depois o Valter entrega a conta.",
+     "expressao": "triste"
+    }
+   ],
+   "destino": {
+    "bairro": "Centro Histórico"
+   }
+  },
+  {
+   "id": 28,
+   "capitulo": "Neblina",
+   "expressao": "neutra",
+   "cidade": "Serra Azul",
+   "nome": "Subida da serra",
+   "quem": "—",
+   "resumo": "A Curva do Diabo à noite, com neblina e um carro atrás.",
+   "escolha": false,
+   "recompensa": 540,
+   "proxima": 29,
+   "cena": [
+    {
+     "ator": "protagonista",
+     "texto": "O mesmo carro nas três paradas. Nem com essa neblina ele me perdeu."
+    },
+    {
+     "ator": "marcos_rinaldi",
+     "texto": "Meu funcionário só queria devolver um casaco que o Ciro deixou aqui.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Mas a etiqueta diz N. Batista."
+    }
+   ],
+   "destino": {
+    "marco": "Curva do Diabo"
+   }
+  },
+  {
+   "id": 29,
+   "capitulo": "Neblina",
+   "expressao": "neutra",
+   "cidade": "Serra Azul",
+   "nome": "Hóspede",
+   "quem": "Marcos Rinaldi",
+   "resumo": "Hospedar-se e entrar no cassino do subsolo.",
+   "escolha": false,
+   "recompensa": 555,
+   "proxima": 30,
+   "cena": [
+    {
+     "ator": "marcos_rinaldi",
+     "texto": "A mesa doze já acertou sua reserva."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Posso saber quem vai pagar a diária?"
+    },
+    {
+     "ator": "marcos_rinaldi",
+     "texto": "Se eu lhe der o nome, vou ter que pôr o seu na conta também.",
+     "expressao": "feliz"
+    }
+   ],
+   "destino": {
+    "bairro": "Vale das Hortênsias"
+   }
+  },
+  {
+   "id": 30,
+   "capitulo": "Neblina",
+   "expressao": "neutra",
+   "cidade": "Serra Azul",
+   "nome": "Dona Helga",
+   "quem": "Helga Brandt",
+   "resumo": "Chá com a matriarca. Ela conheceu Ciro jovem.",
+   "escolha": false,
+   "recompensa": 570,
+   "proxima": 31,
+   "cena": [
+    {
+     "ator": "helga_brandt",
+     "texto": "O Ciro deixava a mala mais pesada pra mim."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Pra senhora carregar?"
+    },
+    {
+     "ator": "helga_brandt",
+     "texto": "Pra eu saber qual hóspede vinha pra ficar. Naquele tempo eu mesma fazia a conta.",
+     "expressao": "feliz"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "E esse aqui de casaco é o Nelson?",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "helga_brandt",
+     "texto": "Pode tirar essa xícara. Somos só dois.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    }
+   ],
+   "destino": {
+    "bairro": "Bavária"
+   }
+  },
+  {
+   "id": 31,
+   "capitulo": "Neblina",
+   "expressao": "neutra",
+   "cidade": "Serra Azul",
+   "nome": "Otto e Frida",
+   "quem": "Otto Brandt",
+   "resumo": "Os herdeiros puxam você cada um para um lado.",
+   "escolha": false,
+   "recompensa": 585,
+   "proxima": 32,
+   "cena": [
+    {
+     "ator": "otto_brandt",
+     "texto": "Os registros dos hóspedes em troca do seu silêncio sobre a trilha."
+    },
+    {
+     "ator": "frida_brandt",
+     "texto": "Esquece os registros. Descobre quem vota pela minha cunhada e eu abro os livros do cassino.",
+     "remota": true
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Vocês dois marcaram o almoço pra uma hora."
+    }
+   ],
+   "destino": {
+    "bairro": "Alto da Neblina"
+   }
+  },
+  {
+   "id": 32,
+   "capitulo": "Neblina",
+   "expressao": "neutra",
+   "cidade": "Serra Azul",
+   "nome": "Greta",
+   "quem": "Greta Lenz",
+   "resumo": "A chocolatier sabe do casamento de fachada.",
+   "escolha": false,
+   "recompensa": 600,
+   "proxima": 33,
+   "cena": [
+    {
+     "ator": "greta_lenz",
+     "texto": "Olha a porta do hotel atrás de mim. Tá vendo o casaco?",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Nelson ainda tava aqui de manhã."
+    },
+    {
+     "ator": "greta_lenz",
+     "texto": "No livro, ele já tinha partido na véspera."
+    }
+   ],
+   "destino": {
+    "bairro": "Bairro Imigrante"
+   }
+  },
+  {
+   "id": 33,
+   "capitulo": "Neblina",
+   "expressao": "triste",
+   "cidade": "Serra Azul",
+   "nome": "Gruta do Sino",
+   "quem": "Raul Pires",
+   "resumo": "Descer a caverna até o corpo que ninguém procurou.",
+   "escolha": false,
+   "recompensa": 615,
+   "proxima": 34,
+   "cena": [
+    {
+     "ator": "raul_pires",
+     "texto": "Foi até aqui que eu acompanhei ele.",
+     "expressao": "triste"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Tem uma placa de auditoria no meio das pedras."
+    },
+    {
+     "ator": "raul_pires",
+     "texto": "Não mexe mais. A irmã dele precisa saber antes que saia no jornal.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    }
+   ],
+   "destino": {
+    "bairro": "Vale do Quilombo"
+   }
+  },
+  {
+   "id": 34,
+   "capitulo": "Neblina",
+   "expressao": "neutra",
+   "cidade": "Serra Azul",
+   "nome": "O mosteiro",
+   "quem": "Dom Bento",
+   "resumo": "O arquivo guarda a outra metade do código.",
+   "escolha": false,
+   "recompensa": 630,
+   "proxima": 35,
+   "cena": [
+    {
+     "ator": "dom_bento_de_sa",
+     "texto": "Pega pela lombada. O papel tá úmido.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Descontavam o uísque do salário do Ciro?"
+    },
+    {
+     "ator": "dom_bento_de_sa",
+     "texto": "Sim. E a mesa doze passou de pai pra filho, junto com o gabinete."
+    }
+   ],
+   "destino": {
+    "marco": "Mosteiro"
+   }
+  },
+  {
+   "id": 35,
+   "capitulo": "Neblina",
+   "expressao": "brava",
+   "cidade": "Serra Azul",
+   "nome": "Festival de inverno",
+   "quem": "—",
+   "resumo": "A noite do concerto é a noite em que um Brandt morre.",
+   "escolha": false,
+   "recompensa": 645,
+   "proxima": 36,
+   "cena": [
+    {
+     "ator": "helga_brandt",
+     "texto": "Tira os meninos da lateral. Vai cair!",
+     "expressao": "brava",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Otto, me escuta! Cadê sua irmã?",
+     "expressao": "brava"
+    },
+    {
+     "ator": "otto_brandt",
+     "texto": "Ela foi procurar o Rinaldi no corredor.",
+     "expressao": "triste"
+    }
+   ],
+   "destino": {
+    "bairro": "Centro Alpino"
+   }
+  },
+  {
+   "id": 36,
+   "capitulo": "Neblina",
+   "expressao": "neutra",
+   "cidade": "Serra Azul",
+   "nome": "A Liga",
+   "quem": "—",
+   "resumo": "Entregar o cassino, assumir o lugar de Rinaldi, ou fazer Frida herdar.",
+   "escolha": true,
+   "recompensa": 660,
+   "proxima": 37,
+   "opcoes": [
+    {
+     "id": "policia",
+     "texto": "Entregar o cassino à polícia",
+     "registro": "Cassino fechado. Temporada da orquestra suspensa.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Os livros vão pra perícia. A orquestra precisa procurar outro lugar."
+      }
+     ]
+    },
+    {
+     "id": "rinaldi",
+     "texto": "Assumir o lugar de Rinaldi",
+     "registro": "A Liga transferiu a dívida com o gabinete.",
+     "resposta": [
+      {
+       "ator": "marcos_rinaldi",
+       "texto": "A folha vence dia cinco. O gabinete recebe antes."
+      }
+     ]
+    },
+    {
+     "id": "frida",
+     "texto": "Fazer Frida herdar",
+     "registro": "Frida assumiu a negociação com os funcionários.",
+     "resposta": [
+      {
+       "ator": "frida_brandt",
+       "texto": "Eu apresento a proposta na assembleia de amanhã.",
+       "remota": true
+      }
+     ]
+    }
+   ],
+   "cena": [
+    {
+     "ator": "marcos_rinaldi",
+     "texto": "Quer que eu mande subir o jantar?"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Você consegue comer?",
+     "expressao": "triste"
+    },
+    {
+     "ator": "marcos_rinaldi",
+     "texto": "Eu consigo mandar subir.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    }
+   ],
+   "destino": {
+    "bairro": "Vale das Hortênsias"
+   }
+  },
+  {
+   "id": 37,
+   "capitulo": "Correnteza",
+   "expressao": "neutra",
+   "cidade": "Ribeira do Norte",
+   "nome": "Balsa",
+   "quem": "—",
+   "resumo": "Atravessar o rio Jaraqui com o carro.",
+   "escolha": false,
+   "recompensa": 675,
+   "proxima": 38,
+   "cena": [
+    {
+     "ator": "protagonista",
+     "texto": "O homem da balsa disse que cabe mais um. Tem uma van escolar lá atrás."
+    },
+    {
+     "ator": "lucia_tavares",
+     "texto": "Se a van perder essa, as crianças dormem do lado de cá.",
+     "expressao": "triste"
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "van",
+     "texto": "Ceder a vez à van",
+     "registro": "Lúcia anotou seu contato. A conexão da tarde ficou para amanhã.",
+     "resposta": [
+      {
+       "ator": "lucia_tavares",
+       "texto": "Posso te mostrar onde a gente espera.",
+       "expressao": "feliz",
+       "gesto": "indicar"
+      }
+     ]
+    },
+    {
+     "id": "seguir",
+     "texto": "Seguir na balsa",
+     "registro": "Você chegou antes do embarque do recreio.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Preciso falar com a Neca antes de saírem."
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "balsa": "Balsa do Jaraqui"
+   }
+  },
+  {
+   "id": 38,
+   "capitulo": "Correnteza",
+   "expressao": "neutra",
+   "cidade": "Ribeira do Norte",
+   "nome": "Recreio",
+   "quem": "Francisca Batista",
+   "resumo": "Dois dias de barco. Um passageiro vai armado.",
+   "escolha": false,
+   "recompensa": 690,
+   "proxima": 39,
+   "cena": [
+    {
+     "ator": "francisca_batista",
+     "texto": "Amarra a rede aqui no meio. De noite bate vento de lado.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "É sobre o Nelson. Encontraram uma placa na gruta."
+    },
+    {
+     "ator": "francisca_batista",
+     "texto": "Espera o pessoal terminar de almoçar. Eu quero ouvir isso sentada.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    }
+   ],
+   "destino": {
+    "bairro": "Cais do Porto"
+   }
+  },
+  {
+   "id": 39,
+   "capitulo": "Correnteza",
+   "expressao": "neutra",
+   "cidade": "Ribeira do Norte",
+   "nome": "Comandante",
+   "quem": "Jurandir Lobo",
+   "resumo": "A frota de Os Barqueiros e uma proposta.",
+   "escolha": false,
+   "recompensa": 705,
+   "proxima": 40,
+   "cena": [
+    {
+     "ator": "jurandir_lobo",
+     "texto": "O livro de fretes no forro do casaco. Me entrega e eu quito o barco da Neca."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Volta a fita um pouquinho. Esses dois barcos ainda aparecem nas contas."
+    },
+    {
+     "ator": "jurandir_lobo",
+     "texto": "Foram pro desmanche há quinze anos."
+    }
+   ],
+   "destino": {
+    "bairro": "Centro da Borracha"
+   }
+  },
+  {
+   "id": 40,
+   "capitulo": "Correnteza",
+   "expressao": "neutra",
+   "cidade": "Ribeira do Norte",
+   "nome": "Iara",
+   "quem": "Iara Tavares",
+   "resumo": "A bióloga mostra a madeireira e o garimpo.",
+   "escolha": false,
+   "recompensa": 720,
+   "proxima": 41,
+   "cena": [
+    {
+     "ator": "iara_tavares",
+     "texto": "Olha as datas em que eu cancelei as coletas.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "A frota cobrou todas essas viagens."
+    },
+    {
+     "ator": "iara_tavares",
+     "texto": "Por isso eu quero gente de fora conferindo a minha pesquisa."
+    }
+   ],
+   "destino": {
+    "bairro": "Distrito Industrial"
+   }
+  },
+  {
+   "id": 41,
+   "capitulo": "Correnteza",
+   "expressao": "neutra",
+   "cidade": "Ribeira do Norte",
+   "nome": "Aldeia",
+   "quem": "Cacique Aruã",
+   "resumo": "Entrar como convidado. O ouro tirado do rio.",
+   "escolha": false,
+   "recompensa": 735,
+   "proxima": 42,
+   "cena": [
+    {
+     "ator": "arua",
+     "texto": "A assembleia autorizou as datas. As coordenadas ficam de fora."
+    },
+    {
+     "ator": "lucia_tavares",
+     "texto": "Lembra da van que você deixou passar?",
+     "se": {
+      "37": "van"
+     }
+    },
+    {
+     "ator": "lucia_tavares",
+     "texto": "Você vai botar no jornal que a gente ficou isolado?"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Vocês ficaram?"
+    },
+    {
+     "ator": "lucia_tavares",
+     "texto": "Pra buscar menino, sim. Pra buscar ouro, vieram até domingo.",
+     "expressao": "brava"
+    }
+   ],
+   "destino": {
+    "marco": "Aldeia Yawará"
+   }
+  },
+  {
+   "id": 42,
+   "capitulo": "Correnteza",
+   "expressao": "neutra",
+   "cidade": "Ribeira do Norte",
+   "nome": "Lancha",
+   "quem": "Kauã Pereira",
+   "resumo": "Perseguição de lancha à noite no lago.",
+   "escolha": false,
+   "recompensa": 750,
+   "proxima": 43,
+   "cena": [
+    {
+     "ator": "kaua_pereira",
+     "texto": "Apaga a luz um instante. Vê aquela outra lá depois dos flutuantes?",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "É a lancha com o livro de bordo?"
+    },
+    {
+     "ator": "kaua_pereira",
+     "texto": "É. E aquele pedindo pra esperar é meu pai.",
+     "expressao": "triste"
+    }
+   ],
+   "destino": {
+    "ponto": [
+     -6880,
+     -30900
+    ]
+   }
+  },
+  {
+   "id": 43,
+   "capitulo": "Correnteza",
+   "expressao": "neutra",
+   "cidade": "Ribeira do Norte",
+   "nome": "Agente Prates",
+   "quem": "Hugo Prates",
+   "resumo": "A Federal quer um informante.",
+   "escolha": false,
+   "recompensa": 765,
+   "proxima": 44,
+   "cena": [
+    {
+     "ator": "hugo_prates",
+     "texto": "Consigo receber o Edson em sigilo se ele aceitar."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "O senhor garante a retirada da família dele?"
+    },
+    {
+     "ator": "hugo_prates",
+     "texto": "Posso levar o pedido pra Celina. Mais que isso eu não assino."
+    }
+   ],
+   "destino": {
+    "bairro": "Centro da Borracha"
+   }
+  },
+  {
+   "id": 44,
+   "capitulo": "Correnteza",
+   "expressao": "triste",
+   "cidade": "Ribeira do Norte",
+   "nome": "Cheia",
+   "quem": "—",
+   "resumo": "A cheia invade as palafitas. Salvar gente ou a carga.",
+   "escolha": false,
+   "recompensa": 780,
+   "proxima": 45,
+   "cena": [
+    {
+     "ator": "francisca_batista",
+     "texto": "O primeiro piso já foi. Tem duas casas com gente no telhado.",
+     "expressao": "triste",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "E os documentos?"
+    },
+    {
+     "ator": "francisca_batista",
+     "texto": "Na caixa de isopor. Escolhe o que vai primeiro."
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "pessoas",
+     "texto": "Buscar os moradores",
+     "registro": "A primeira viagem levou os moradores.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Vira pra esquerda. Vou ajudando o pessoal a descer.",
+       "gesto": "indicar"
+      }
+     ]
+    },
+    {
+     "id": "carga",
+     "texto": "Salvar os documentos",
+     "registro": "Os fretes ficaram preservados. O socorro demorou.",
+     "resposta": [
+      {
+       "ator": "francisca_batista",
+       "texto": "Chama outra lancha. Chama agora.",
+       "expressao": "brava"
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "bairro": "Igarapé Seco"
+   }
+  },
+  {
+   "id": 45,
+   "capitulo": "Correnteza",
+   "expressao": "neutra",
+   "cidade": "Ribeira do Norte",
+   "nome": "O rio",
+   "quem": "—",
+   "resumo": "Dinheiro, floresta ou a Federal.",
+   "escolha": true,
+   "recompensa": 795,
+   "proxima": 46,
+   "opcoes": [
+    {
+     "id": "jurandir",
+     "texto": "Ficar com o dinheiro de Jurandir",
+     "registro": "Barco quitado por Jurandir. A linha escolar corre risco.",
+     "resposta": [
+      {
+       "ator": "francisca_batista",
+       "texto": "Quitei o barco. A escola ainda tá esperando uma resposta."
+      }
+     ]
+    },
+    {
+     "id": "floresta",
+     "texto": "Ficar com Iara e Aruã",
+     "registro": "A assembleia autorizou contestar os fretes.",
+     "resposta": [
+      {
+       "ator": "francisca_batista",
+       "texto": "Amanhã a gente leva a ata pro cais."
+      }
+     ]
+    },
+    {
+     "id": "federal",
+     "texto": "Ficar com a Federal",
+     "registro": "Prates recebeu o material em sigilo.",
+     "resposta": [
+      {
+       "ator": "francisca_batista",
+       "texto": "Ele pediu segredo. Vou dizer o quê pros pais dos alunos?",
+       "expressao": "triste"
+      }
+     ]
+    }
+   ],
+   "cena": [
+    {
+     "ator": "francisca_batista",
+     "texto": "Achei tua mala."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Molhou?"
+    },
+    {
+     "ator": "francisca_batista",
+     "texto": "Molhou o segundo andar da escola, meu bem.",
+     "expressao": "triste"
+    },
+    {
+     "ator": "francisca_batista",
+     "texto": "Os vizinhos vieram agradecer a carona.",
+     "se": {
+      "44": "pessoas"
+     }
+    },
+    {
+     "ator": "francisca_batista",
+     "texto": "Foi de madrugada que a outra lancha chegou.",
+     "se": {
+      "44": "carga"
+     }
+    }
+   ],
+   "destino": {
+    "bairro": "Cais do Porto"
+   }
+  },
+  {
+   "id": 46,
+   "capitulo": "Poder",
+   "expressao": "neutra",
+   "cidade": "Planalto Central",
+   "nome": "Capital",
+   "quem": "—",
+   "resumo": "Chegar à capital pela BR-090.",
+   "escolha": false,
+   "recompensa": 810,
+   "proxima": 47,
+   "cena": [
+    {
+     "ator": "protagonista",
+     "texto": "Três mensagens desde o trevo.",
+     "gesto": "celular"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Preciso responder hoje sobre o aluguel do ponto. Quando ouvir, me liga.",
+     "remota": true
+    },
+    {
+     "ator": "francisca_batista",
+     "texto": "O recreio sai às seis. Se voltar, traz um casaco.",
+     "remota": true
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Até o gabinete já sabe em qual ônibus eu vim."
+    }
+   ],
+   "destino": {
+    "bairro": "Eixo Cívico"
+   }
+  },
+  {
+   "id": 47,
+   "capitulo": "Poder",
+   "expressao": "neutra",
+   "cidade": "Planalto Central",
+   "nome": "Assessor",
+   "quem": "Caio Valadares",
+   "resumo": "O sobrinho de Rodolfo abre o gabinete.",
+   "escolha": false,
+   "recompensa": 825,
+   "proxima": 48,
+   "cena": [
+    {
+     "ator": "caio_valadares",
+     "texto": "Uma credencial da Assembleia. Só preciso que a Lívia saiba quem salvou a empresa.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Aqui na agenda. Vinte e uma e sete. Quem anotou o enterro antes de sair a notícia?",
+     "gesto": "indicar"
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "apresentar",
+     "texto": "Apresentar Caio a Lívia",
+     "registro": "Caio ofereceu apoio na Assembleia.",
+     "resposta": [
+      {
+       "ator": "caio_valadares",
+       "texto": "Vou avisar a liderança que você vem."
+      }
+     ]
+    },
+    {
+     "id": "recusar",
+     "texto": "Ficar apenas com o registro",
+     "registro": "A despesa do funeral confirma quem pagou.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Vou querer uma cópia das despesas. A credencial pode ficar."
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "bairro": "Eixo Cívico"
+   }
+  },
+  {
+   "id": 48,
+   "capitulo": "Poder",
+   "expressao": "neutra",
+   "cidade": "Planalto Central",
+   "nome": "Jantar no Lago",
+   "quem": "Augusto Quintela",
+   "resumo": "Jantar de negócios. Ele oferece um cargo.",
+   "escolha": false,
+   "recompensa": 840,
+   "proxima": 49,
+   "cena": [
+    {
+     "ator": "augusto_quintela",
+     "texto": "Trezentos e vinte e um mil por um piso. Seu tio sabia escolher material."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Eu ainda nem abri o orçamento."
+    },
+    {
+     "ator": "augusto_quintela",
+     "texto": "Também sei que a administração do terminal precisa de alguém de confiança."
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "cargo",
+     "texto": "Aceitar a indicação",
+     "registro": "As reuniões da coalizão foram abertas a você.",
+     "resposta": [
+      {
+       "ator": "augusto_quintela",
+       "texto": "Amanhã às oito. O Caio te acompanha."
+      }
+     ]
+    },
+    {
+     "id": "recusar",
+     "texto": "Recusar a indicação",
+     "registro": "Você pode contar a conversa a Marina.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "O peixe tava bom. O cargo eu passo."
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "bairro": "Margem Sul do Lago"
+   }
+  },
+  {
+   "id": 49,
+   "capitulo": "Poder",
+   "expressao": "brava",
+   "cidade": "Planalto Central",
+   "nome": "Thiago",
+   "quem": "Thiago Quintela",
+   "resumo": "O filho do senador e as dívidas dele.",
+   "escolha": false,
+   "recompensa": 855,
+   "proxima": 50,
+   "cena": [
+    {
+     "ator": "thiago_quintela",
+     "texto": "A conta tá com o meu pai. Vocês já me cobraram ontem.",
+     "expressao": "brava"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Eu só quero conferir esses convidados com as reservas da serra.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "thiago_quintela",
+     "texto": "Mesa doze. Se eu repetir isso pra procuradora, acabou pra mim.",
+     "expressao": "triste"
+    }
+   ],
+   "destino": {
+    "bairro": "Setor de Clubes e Militar"
+   }
+  },
+  {
+   "id": 50,
+   "capitulo": "Poder",
+   "expressao": "neutra",
+   "cidade": "Planalto Central",
+   "nome": "Procuradora",
+   "quem": "Celina Andrade",
+   "resumo": "Delação: proteção em troca do caderno inteiro.",
+   "escolha": false,
+   "recompensa": 870,
+   "proxima": 51,
+   "cena": [
+    {
+     "ator": "celina_andrade",
+     "texto": "Sua tia sabe que você tá oferecendo o nome dela?"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Ela sabe que eu tô aqui."
+    },
+    {
+     "ator": "celina_andrade",
+     "texto": "Eu perguntei outra coisa.",
+     "expressao": "brava"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Vou ligar. Ela pode te responder.",
+     "gesto": "celular"
+    }
+   ],
+   "destino": {
+    "bairro": "Eixo Cívico"
+   }
+  },
+  {
+   "id": 51,
+   "capitulo": "Poder",
+   "expressao": "neutra",
+   "cidade": "Planalto Central",
+   "nome": "Coronel Moura",
+   "quem": "Dário Moura",
+   "resumo": "O homem que faz o serviço sujo.",
+   "escolha": false,
+   "recompensa": 885,
+   "proxima": 52,
+   "cena": [
+    {
+     "ator": "dario_moura",
+     "texto": "Segura a porta pra mim. Falta apertar essa dobradiça."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Ele pediu um minuto pra..."
+    },
+    {
+     "ator": "dario_moura",
+     "texto": "Pra ligar pra irmã.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Como o senhor sabe?"
+    },
+    {
+     "ator": "dario_moura",
+     "texto": "Eu tava lá. O Rodolfo já tinha desligado quando eu empurrei seu tio.",
+     "expressao": "triste"
+    }
+   ],
+   "destino": {
+    "bairro": "Península"
+   }
+  },
+  {
+   "id": 52,
+   "capitulo": "Poder",
+   "expressao": "neutra",
+   "cidade": "Planalto Central",
+   "nome": "Deputada Raquel",
+   "quem": "Raquel Moura",
+   "resumo": "A oposição quer o caderno para a eleição.",
+   "escolha": false,
+   "recompensa": 900,
+   "proxima": 53,
+   "cena": [
+    {
+     "ator": "raquel_moura",
+     "texto": "Sete dias. Quero contar pro meu filho antes que ele veja o avô no jornal."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Em sete dias o Rodolfo vende o terminal."
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "prazo",
+     "texto": "Conceder o prazo de sete dias",
+     "registro": "Raquel aceitou se pronunciar publicamente.",
+     "resposta": [
+      {
+       "ator": "raquel_moura",
+       "texto": "No oitavo dia eu subo na tribuna."
+      }
+     ]
+    },
+    {
+     "id": "divulgar",
+     "texto": "Liberar a gravação",
+     "registro": "A imprensa procurou a família de Moura.",
+     "resposta": [
+      {
+       "ator": "raquel_moura",
+       "texto": "Então deixa eu buscar meu menino na escola.",
+       "expressao": "triste"
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "bairro": "Eixo Cívico"
+   }
+  },
+  {
+   "id": 53,
+   "capitulo": "Poder",
+   "expressao": "neutra",
+   "cidade": "Planalto Central",
+   "nome": "Aterro",
+   "quem": "Neide Conceição",
+   "resumo": "A milícia e o voto comprado.",
+   "escolha": false,
+   "recompensa": 915,
+   "proxima": 54,
+   "cena": [
+    {
+     "ator": "neide_conceicao",
+     "texto": "Dois pratos sem farinha. Depois você fotografa os vales.",
+     "gesto": "oferecer"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "É a mesma empresa dos ônibus de Vila Nova.",
+     "se": {
+      "27": "lins"
+     }
+    },
+    {
+     "ator": "neide_conceicao",
+     "texto": "Dobra o canhoto em cima do nome. Quem veio buscar gás não deve nada a ninguém."
+    }
+   ],
+   "destino": {
+    "bairro": "Vila do Aterro"
+   }
+  },
+  {
+   "id": 54,
+   "capitulo": "Poder",
+   "expressao": "neutra",
+   "cidade": "Planalto Central",
+   "nome": "Operação no lago",
+   "quem": "—",
+   "resumo": "A Federal invade a mansão. Você está dentro.",
+   "escolha": false,
+   "recompensa": 930,
+   "proxima": 55,
+   "cena": [
+    {
+     "ator": "celina_andrade",
+     "texto": "A Federal entrou. A agenda original ainda tá com você?"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Tá. O Moura também. Se sair agora, eu perco a chance de gravar o que ele me disse."
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "agenda",
+     "texto": "Entregar a agenda",
+     "registro": "A Procuradoria recebeu a agenda original.",
+     "resposta": [
+      {
+       "ator": "celina_andrade",
+       "texto": "Vou protocolar a entrada na sua frente."
+      }
+     ]
+    },
+    {
+     "id": "moura",
+     "texto": "Registrar a admissão de Moura",
+     "registro": "A admissão de Moura ficou gravada.",
+     "resposta": [
+      {
+       "ator": "dario_moura",
+       "texto": "Pode deixar gravando. Eu vou falar uma vez só.",
+       "expressao": "triste"
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "bairro": "Península"
+   }
+  },
+  {
+   "id": 55,
+   "capitulo": "Poder",
+   "expressao": "neutra",
+   "cidade": "Planalto Central",
+   "nome": "Escolha final",
+   "quem": "Augusto Quintela",
+   "resumo": "Delatar, chantagear, assumir o lugar ou destruir o caderno.",
+   "escolha": true,
+   "recompensa": 945,
+   "proxima": 56,
+   "opcoes": [
+    {
+     "id": "delatar",
+     "texto": "Delatar",
+     "registro": "O original ficou com a Procuradoria.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "A página do Ciro vai junto. A Celina vai receber tudo."
+      }
+     ]
+    },
+    {
+     "id": "publicacao",
+     "texto": "Publicar com a redação",
+     "registro": "Marina e a equipe começaram a conferir as fontes.",
+     "resposta": [
+      {
+       "ator": "marina_kato",
+       "texto": "A primeira matéria leva seu nome também. Agora atende o telefone.",
+       "remota": true
+      }
+     ],
+     "apoios": {
+      "4": "fiado",
+      "19": "documento",
+      "44": "carga",
+      "54": "agenda"
+     },
+     "minimo": 2,
+     "motivo": "Exige duas fontes entre Dalva, a medição da obra, os fretes e a agenda"
+    },
+    {
+     "id": "chantagear",
+     "texto": "Chantagear",
+     "registro": "O acordo transferiu o caixa do porto.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "O caixa do porto passa pra mim. E a folha fica onde tá."
+      }
+     ],
+     "apoios": {
+      "15": "kaique",
+      "27": "negociar",
+      "36": "rinaldi",
+      "45": "jurandir"
+     },
+     "minimo": 2,
+     "motivo": "Exige dois aliados entre Comando, Sindicato, Liga e Barqueiros"
+    },
+    {
+     "id": "senador",
+     "texto": "Assumir o lugar de Quintela",
+     "registro": "A articulação política passou para suas mãos.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Já falei com o Caio. A próxima reunião eu conduzo."
+      }
+     ],
+     "apoios": {
+      "47": "apresentar"
+     },
+     "alternativas": {
+      "48": "cargo",
+      "52": "prazo"
+     },
+     "motivo": "Exige Caio e a indicação no jantar ou o apoio de Raquel"
+    },
+    {
+     "id": "destruir",
+     "texto": "Destruir o caderno",
+     "registro": "O original foi destruído. As cópias que saíram continuam em circulação.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Acabou. Cada um responde pelo que ainda tem na mão.",
+       "expressao": "brava"
+      }
+     ]
+    },
+    {
+     "id": "cobrar",
+     "texto": "Cobrar Rodolfo pessoalmente, sem proteção",
+     "registro": "Rodolfo marcou o encontro para depois do expediente no Pé na Areia.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Eu quero o dinheiro da Vila de volta. Vou acertar isso com o Rodolfo, olho no olho.",
+       "expressao": "brava"
+      },
+      {
+       "ator": "augusto_quintela",
+       "texto": "Perguntou quem vai com você? Nenhum deles vai se arriscar por essa cobrança."
+      }
+     ],
+     "apoios": {
+      "15": "kaique",
+      "27": "negociar",
+      "36": "rinaldi",
+      "45": "jurandir"
+     },
+     "minimo": 0,
+     "maximo": 1,
+     "motivo": "Com dois aliados, a negociação pode ser feita em grupo"
+    }
+   ],
+   "cena": [
+    {
+     "ator": "augusto_quintela",
+     "texto": "Quanto você quer pra tirar uma folha?"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Qual?"
+    },
+    {
+     "ator": "augusto_quintela",
+     "texto": "A sua.",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Eu assinei. Se você arrancar a página, vou contar do mesmo jeito.",
+     "expressao": "triste",
+     "remota": true
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Aurélio ainda tem uma cópia.",
+     "se": {
+      "15": "aurelio"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "O Kaique ainda tem a cópia que recebeu pela dívida.",
+     "se": {
+      "15": "kaique"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Rodolfo tem uma cópia. Só o original tá aqui.",
+     "se": {
+      "15": "rodolfo"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "A primeira folha já tá na rua.",
+     "se": {
+      "15": "publicar"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Ninguém mais ficou com uma cópia.",
+     "se": {
+      "15": "ninguem"
+     }
+    }
+   ],
+   "destino": {
+    "bairro": "Península"
+   }
+  },
+  {
+   "id": 56,
+   "capitulo": "Maré Baixa",
+   "expressao": "feliz",
+   "cidade": "Porto Aurora",
+   "nome": "Volta",
+   "quem": "Rô Bastos",
+   "resumo": "Voltar ao quiosque e ver o que a cidade lembra.",
+   "escolha": false,
+   "recompensa": 960,
+   "proxima": 57,
+   "cena": [
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Eu mandei arrumar o sinal da esquina. Continua demorando a mesma coisa.",
+     "expressao": "feliz"
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Pela avenida ainda dá pra ver aquela porta que vocês pintaram.",
+     "se": {
+      "1": "avenida"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Trocaram o toldo. Eu quase passei direto.",
+     "se": {
+      "1": "toldo"
+     }
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "A Celina ligou. Quer me ouvir sem você na sala.",
+     "se": {
+      "55": "delatar"
+     }
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Tira o telefone da mesa. A reportagem pode esperar a gente almoçar.",
+     "se": {
+      "55": "publicacao"
+     }
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "O homem da cadeira agora vem pedir prazo pra você.",
+     "se": {
+      "55": "chantagear"
+     }
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Tem uma fila querendo falar com o novo assessor. Vai atender aqui mesmo?",
+     "se": {
+      "55": "senador"
+     }
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "A chave ainda gira no 1104. Passei a corrente por dentro.",
+     "se": {
+      "55": "destruir"
+     }
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Ligaram três vezes perguntando a que horas você sai. A gente conversa depois de fechar.",
+     "expressao": "triste",
+     "se": {
+      "55": "cobrar"
+     }
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "A máquina ainda tem um pedido em nome do seu tio. O que eu faço?"
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "servir",
+     "texto": "Servir o último pedido de Ciro",
+     "registro": "A comanda foi guardada na gaveta.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Põe na mesa de sempre. Hoje eu lavo a louça.",
+       "expressao": "feliz"
+      }
+     ]
+    },
+    {
+     "id": "cancelar",
+     "texto": "Cancelar o pedido",
+     "registro": "O balcão ficou livre para o próximo turno.",
+     "resposta": [
+      {
+       "ator": "rosangela_bastos",
+       "texto": "Então me passa o abridor. Amanhã a gente começa cedo.",
+       "expressao": "triste"
+      }
+     ]
+    }
+   ],
+   "destino": {
+    "predio": "quiosque",
+    "nome": "Quiosque Pé na Areia"
+   }
+  },
+  {
+   "id": 57,
+   "capitulo": "Maré Baixa",
+   "expressao": "neutra",
+   "cidade": "Porto Aurora",
+   "nome": "O farol",
+   "quem": "—",
+   "resumo": "A última conversa no alto do farol. O mundo continua.",
+   "escolha": false,
+   "recompensa": 975,
+   "proxima": 0,
+   "cena": [
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Ainda tenho a comanda de ontem.",
+     "se": {
+      "56": "servir"
+     }
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "O abridor tava na minha bolsa esse tempo todo.",
+     "se": {
+      "56": "cancelar"
+     }
+    },
+    {
+     "ator": "protagonista",
+     "texto": "A última mensagem dele perguntava se eu ainda comia cebola.",
+     "expressao": "triste",
+     "gesto": "celular"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Ele perguntava porque esquecia. Todo ano."
+    },
+    {
+     "ator": "protagonista",
+     "texto": "Eu achava que era pra puxar assunto."
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Também.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Vai. Agora uma com você também.",
+     "expressao": "feliz",
+     "gesto": "indicar"
+    }
+   ],
+   "opcoes": [
+    {
+     "id": "foto",
+     "texto": "Entrar na foto",
+     "registro": "Uma fotografia no farol.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Só deixa eu arrumar o cabelo.",
+       "expressao": "feliz"
+      }
+     ]
+    },
+    {
+     "id": "fora",
+     "texto": "Ficar atrás da câmera",
+     "registro": "Você guardou a imagem de Rô no farol.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Fica aí. Dessa vez eu tiro.",
+       "expressao": "feliz",
+       "gesto": "celular"
+      }
+     ]
+    }
+   ],
+   "saida": [
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Amanhã a gente abre às sete.",
+     "expressao": "feliz"
+    }
+   ],
+   "destino": {
+    "ponto": [
+     -225,
+     96
+    ]
+   }
+  }
+ ],
+ "desfechos": {
+  "delatar": "Delator",
+  "publicacao": "Jornalista",
+  "chantagear": "Chefe",
+  "senador": "Senador",
+  "destruir": "Fugitivo",
+  "morto": "Morto"
+ },
+ "encerramento": {
+  "cobranca": {
+   "id": 56,
+   "chave": "m56_cobranca",
+   "capitulo": "Maré Baixa",
+   "cidade": "Porto Aurora",
+   "nome": "Depois do expediente",
+   "cena": [
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Fechei o caixa. O telefone tá tocando de novo.",
+     "expressao": "triste",
+     "gesto": "indicar"
+    },
+    {
+     "ator": "rodolfo_valadares",
+     "texto": "Se vier ao cais me cobrar esse dinheiro, eu mando te matar. Entendeu?",
+     "expressao": "brava",
+     "remota": true
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "A chave do carro tá aqui. A gente sai pelos fundos e vai direto pra casa da sua mãe. Vem comigo.",
+     "expressao": "triste",
+     "gesto": "oferecer"
+    }
+   ],
+   "aviso": "Rodolfo ameaçou matar você se for ao cais. Rô oferece uma saída segura pelos fundos.",
+   "opcoes": [
+    {
+     "id": "sair",
+     "texto": "Sair com Rô e abandonar a cobrança",
+     "registro": "Você deixou o quiosque com Rô.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Me dá a chave. Eu dirijo.",
+       "expressao": "triste",
+       "gesto": "oferecer"
+      },
+      {
+       "ator": "rosangela_bastos",
+       "texto": "Eu pego as bolsas. Deixa o resto pra amanhã."
+      }
+     ]
+    },
+    {
+     "id": "insistir",
+     "texto": "Recusar a saída e ir ao cais sem proteção  ·  Risco de morte",
+     "registro": "Você foi ao encontro depois do último turno.",
+     "resposta": [
+      {
+       "ator": "protagonista",
+       "texto": "Eu prometi devolver o dinheiro. Pode ir, Rô. Vou até lá.",
+       "expressao": "triste",
+       "gesto": "baixar"
+      },
+      {
+       "ator": "rosangela_bastos",
+       "texto": "Então me liga quando chegar. Mesmo que seja tarde.",
+       "expressao": "triste"
+      }
+     ]
+    }
+   ]
+  },
+  "despedida": {
+   "id": 57,
+   "chave": "m57_despedida",
+   "capitulo": "Maré Baixa",
+   "cidade": "Porto Aurora",
+   "nome": "O farol",
+   "memorial": {
+    "ator": "rosangela_bastos",
+    "titulo": "NO DIA SEGUINTE",
+    "retorno": "Vida Livre retomada antes da ida ao cais."
+   },
+   "cena": [
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Marta, sou eu. Trouxe o abridor aqui pro farol.",
+     "expressao": "triste",
+     "gesto": "celular"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "A polícia confirmou. Foi depois que saiu do quiosque. Mataram no cais.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Ainda tá na gaveta o papel do último pedido. A letra parece a do Ciro.",
+     "expressao": "triste",
+     "se": {
+      "56": "servir"
+     }
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Era pra eu ter guardado a comanda. Agora só sobrou o abridor.",
+     "expressao": "triste",
+     "se": {
+      "56": "cancelar"
+     }
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Tô ouvindo, sim. É que aqui em cima venta muito.",
+     "expressao": "triste"
+    },
+    {
+     "ator": "rosangela_bastos",
+     "texto": "Amanhã eu passo aí. Não precisa abrir o quiosque.",
+     "expressao": "triste",
+     "gesto": "baixar"
+    }
+   ]
+  }
+ }
+}

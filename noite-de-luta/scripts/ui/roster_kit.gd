@@ -8,14 +8,15 @@ extends RefCounted
 ##   do nome, VS no meio e, embaixo, a faixa com bandeira, país e as cotações das casas de aposta;
 ## - card de luta do histórico: os dois bustos e a etiqueta VITÓRIA embaixo de quem venceu.
 
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 const LINE := Color("#3A3732")
 
 
-## Fonte dos nomes: Saira bem pesada e estreita, quadrada como as letras das páginas oficiais
+## Fonte dos nomes: Oswald condensada, quadrada como as letras das páginas oficiais
 ## (a fonte do logo fica para os títulos grandes: em nome pequeno ela não se lê).
 static func name_font(_w: GameWorld) -> Font:
 	if _name_font == null:
-		_name_font = BrandLogo.font(860.0, 74.0)
+		_name_font = Fonts.condensed(600)
 	return _name_font
 
 
@@ -84,7 +85,7 @@ static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "
 	bust.offset_top = 4
 	bust.offset_bottom = 160
 	top.add_child(bust)
-	var flag := UIKit.flag(f.nation, 30)
+	var flag := Flag.make(f.nation, 30)
 	top.add_child(flag)
 	flag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	flag.offset_left = -39
@@ -100,10 +101,6 @@ static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "
 		chip.position = Vector2(8, 8)
 		top.add_child(chip)
 	v.add_child(top)
-	var rule := ColorRect.new()
-	rule.color = LINE
-	rule.custom_minimum_size = Vector2(0, 2)
-	v.add_child(rule)
 	var body := UIKit.vbox(0)
 	if f.nickname != "":
 		var nk := UIKit.label("“%s”" % f.nickname.to_upper(), "Caps")
@@ -120,9 +117,9 @@ static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "
 	var dv := UIKit.label(Matchmaker.division_short(f.division), "Small")
 	dv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(dv)
-	var rec := UIKit.label("%s (V-D-E)" % f.record_text() if f.is_pro() else I18n.t("Estreante"), "Small")
+	var rec := UIKit.label("%s (V-D-E)" % f.record_text() if f.is_pro() else I18n.t("Estreante"), "H3")
 	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rec.add_theme_color_override(&"font_color", UIColors.MUTED)
+	rec.add_theme_font_size_override(&"font_size", 20)
 	body.add_child(rec)
 	if note != "":
 		var nl := UIKit.label(note, "Meta")
@@ -208,6 +205,8 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 		bust_box.custom_minimum_size = Vector2(112, 120)
 		bust_box.clip_contents = true
 		var bust := FightKit.cutout(w, f, 124, i == 1, 1.3)
+		if not UIColors.light:
+			BrandBackdrop.portrait_panel(bust, UIColors.D_SURFACE_3.lerp(UIColors.CORNER_BLUE if i == 1 else UIColors.CORNER_RED, 0.25))
 		bust.position = Vector2(-6, 6)
 		bust.size = Vector2(124, 124)
 		bust_box.add_child(bust)
@@ -238,7 +237,7 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 			var vs := UIKit.label("VS", "")
 			vs.add_theme_font_override(&"font", name_font(w))
 			vs.add_theme_font_size_override(&"font_size", 20)
-			vs.add_theme_color_override(&"font_color", UIColors.DIM)
+			vs.add_theme_color_override(&"font_color", UIColors.L_RED)
 			vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(UIKit.margin(vs, 4, 0, 4, 0))
 		else:
@@ -265,20 +264,27 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 		if i == 0:
-			nat.add_child(UIKit.flag(f.nation, 20))
+			nat.add_child(Flag.make(f.nation, 26))
 			nat.add_child(nl)
 		else:
 			nat.add_child(nl)
-			nat.add_child(UIKit.flag(f.nation, 20))
+			nat.add_child(Flag.make(f.nation, 26))
 		bh.add_child(nat)
-		if i == 0:
+		if i == 0 and b.status != "feita":
 			var mid := UIKit.label(_middle_text(w, b, fa, fb), "Caps")
 			mid.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			mid.add_theme_color_override(&"font_color", UIColors.TEXT)
 			bh.add_child(mid)
 	bar.add_child(bh)
 	v.add_child(bar)
+	# 3.37: luta encerrada ganha a linha do site do UFC, Round · Tempo · Método lado a lado.
+	if b.status == "feita" and not b.result.is_empty():
+		var m := String(b.result.get("method", ""))
+		var t := 300.0 if m in ["DEC", "EMP"] else float(b.result.get("time", 300.0))
+		v.add_child(UIKit.margin(AthleteKit.rtm(int(b.result.get("round", b.rounds)), t, FightKit.method_line(b.result)), 10, 8, 10, 10))
 	var p := UIKit.tap_row(v, cb, "RowPanel")
+	FightKit.profile_target(row.get_child(0), fa)
+	FightKit.profile_target(row.get_child(-1), fb)
 	return p
 
 
@@ -325,14 +331,19 @@ static func last_fight_card(w: GameWorld, f: Fighter, hst: Dictionary) -> Contro
 
 
 static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictionary, v: VBoxContainer) -> void:
+	var gold := bool(hst.get("title", false)) or bool(hst.get("interim", false))
+	ArenaArt.mount(v.get_parent(), ArenaArt.Scene.TITLE if gold else ArenaArt.Scene.DUEL, 0.92)
+	ArenaArt.shade(v.get_parent(), 0.19, 0.92, true)
 	var res := String(hst.get("res", ""))
 	var top := UIKit.hbox(8)
 	var tl := UIKit.label(I18n.t("ÚLTIMA LUTA"), "Caps")
 	tl.add_theme_color_override(&"font_color", UIColors.MUTED)
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(tl)
-	var evn := String(hst.get("event", ""))
-	if evn.begins_with("UFC") and OrgMarks.ufc(true) != null:
+	var evn := RealOrgs.history_title(w, hst)
+	if MirrorWorld.is_mirror(w):
+		evn = MirrorBrands.mask(evn)
+	if evn.begins_with(Promotions.top_short() + " ") and OrgMarks.ufc(true) != null:
 		var tr := TextureRect.new()
 		tr.texture = OrgMarks.ufc(true)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -350,6 +361,8 @@ static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictiona
 		box.custom_minimum_size = Vector2(px, px - 16)
 		box.clip_contents = true
 		var bust := FightKit.cutout(w, who, px, i == 1, 1.25)
+		if not gold:
+			BrandBackdrop.corner_light(bust, i == 1)
 		bust.position = Vector2(0, 4)
 		bust.size = Vector2(px, px)
 		box.add_child(bust)
@@ -374,10 +387,14 @@ static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictiona
 	var names := _name_label(w, "%s  VS  %s" % [ln, lo], 24)
 	names.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(UIKit.fit_font(names, 18))
-	var how := FightKit.result_text_hist(hst)
-	if evn.begins_with("UFC ") and OrgMarks.ufc(true) != null:
-		evn = evn.substr(4)
-	var sub := UIKit.label("%s · %s · %s" % [how, evn, GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, ")], "Small", true)
+	if evn.begins_with(Promotions.top_short() + " ") and OrgMarks.ufc(true) != null:
+		evn = evn.trim_prefix(Promotions.top_short() + " ")
+	var sub := UIKit.label("%s · %s" % [evn, GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, ")], "Small", true)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override(&"font_color", UIColors.MUTED)
 	v.add_child(sub)
+	# 3.26: como na página de atleta do site do UFC, Round, Tempo e Método lado a lado.
+	if hst.has("method"):
+		var trio := FightKit.result_trio_of(hst, 3)
+		trio.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_child(trio)

@@ -1,0 +1,199 @@
+[
+  {"_doc": "O que o chefe pode fazer com um funcionário. 'alvo' muda o estado de quem recebe (pontos de 0 a 100). 'tracos' ajusta pelo jeito da pessoa: para cada traço, soma (traço - 0,5) x 2 x valor. 'repeticao' multiplica o efeito a cada vez que a ação já foi feita com a mesma pessoa nos últimos dias (elogio repetido vale menos, bronca repetida pesa mais). 'publico': quem está na mesma sala vê, e 'testemunhas' muda o estado delas. 'reacoes': a pessoa reage com uma delas, sorteada pelo 'peso' (Expression; variáveis das atividades mais vezes, testemunhas, atracao, caso, recusou, queixas, segredo). 'efeitos' da reação somam ao alvo. 'consequencia' dispara regra do jogo (queixa_rh, pede_demissao, revida, chora, sai_cedo, hora_extra, acelera, revela_capitulo, revela_vida, revela_fofoca, caso, recusa_flerte, assedio, confessa, vai_cafe, demitido). 'estilo' empurra sua fama: positivo é chefe bom, negativo é tirano.",
+   "grupos": {"conversa": "Conversa", "elogio": "Reconhecer", "cobranca": "Cobrar", "duro": "Pegar pesado", "dinheiro": "Dinheiro e cargo", "pessoal": "Pessoal", "demissao": "Demitir"}},
+
+  {"id": "conversar", "nome": "Puxar conversa", "grupo": "conversa", "minutos": 6, "cooldown": 60,
+   "alvo": {"simpatia": 5, "humor": 4, "social": -30}, "tracos": {"sociabilidade": {"simpatia": 3}}, "repeticao": 0.6, "estilo": 0.3,
+   "fala_chefe": "chefe.conversar",
+   "reacoes": [
+     {"id": "abre", "peso": "0.4 + simpatia * 1.6 + t_sociabilidade * 0.6 - medo * 0.8", "consequencia": "revela_capitulo", "fala": "abre", "texto": "{nome} se abriu um pouco."},
+     {"id": "seco", "peso": "0.3 + medo * 1.4 + (1.0 - simpatia) * 0.8 + (1.0 - t_sociabilidade) * 0.5", "fala": "seco", "efeitos": {"simpatia": -2}, "texto": "{nome} respondeu no monossílabo."}
+   ]},
+
+  {"id": "vida", "nome": "Perguntar da vida pessoal", "grupo": "conversa", "minutos": 5, "cooldown": 90,
+   "alvo": {"simpatia": 3, "humor": 3, "social": -20}, "tracos": {"sociabilidade": {"simpatia": 2}}, "repeticao": 0.7, "estilo": 0.2,
+   "fala_chefe": "chefe.vida",
+   "desc": "Família, bicho, time, manias. O que você descobre aparece na ficha.",
+   "reacoes": [
+     {"id": "conta", "peso": "0.5 + simpatia * 1.4 + t_sociabilidade * 0.7 - medo * 0.6", "consequencia": "revela_vida", "texto": "{nome} contou um pouco da vida."},
+     {"id": "desconversa", "peso": "0.3 + medo * 1.2 + (1.0 - simpatia) * 0.6 + (1.0 - t_sociabilidade) * 0.6", "fala": "seco", "efeitos": {"simpatia": -1}, "texto": "{nome} desconversou. Prefere não falar da vida pessoal."}
+   ]},
+
+  {"id": "fofoca", "nome": "Perguntar o que anda rolando", "grupo": "conversa", "minutos": 8, "cooldown": 240,
+   "alvo": {"simpatia": 1}, "repeticao": 0.8, "estilo": 0.0, "fala_chefe": "chefe.fofoca",
+   "desc": "Pode render segredo dos colegas. Gente íntegra não entrega ninguém.",
+   "reacoes": [
+     {"id": "conta", "peso": "0.2 + simpatia * 1.2 + (1.0 - t_etica) * 1.2 + t_sociabilidade * 0.4 + t_ambicao * 0.4", "consequencia": "revela_fofoca", "fala": "fofoca", "texto": "{nome} baixou a voz e contou uma coisa."},
+     {"id": "desconversa", "peso": "0.4 + t_etica * 1.2 + t_lealdade * 0.3 + medo * 0.4", "fala": "desconversa", "efeitos": {"respeito": -2}, "texto": "{nome} disse que não sabe de nada."}
+   ]},
+
+  {"id": "elogiar", "nome": "Elogiar o trabalho", "grupo": "elogio", "minutos": 3, "cooldown": 120,
+   "alvo": {"motivacao": 9, "humor": 8, "simpatia": 5, "respeito": 2, "satisfacao": 3},
+   "tracos": {"orgulho": {"motivacao": 4, "satisfacao": 3}}, "repeticao": 0.55, "estilo": 1.0, "fala_chefe": "chefe.elogiar",
+   "reacoes": [
+     {"id": "agradece", "peso": "1.0 + simpatia * 0.5", "fala": "agradece", "texto": "{nome} agradeceu, sem jeito."},
+     {"id": "convencido", "peso": "t_orgulho * t_ambicao * 1.6", "fala": "convencido", "efeitos": {"satisfacao": -2}, "texto": "{nome} já está achando que merece aumento."},
+     {"id": "desconfia", "peso": "medo * 1.2 + (1.0 - respeito) * 0.6 - simpatia * 0.4", "fala": "desconfia", "efeitos": {"motivacao": -4}, "texto": "{nome} ficou desconfiado do elogio."}
+   ]},
+
+  {"id": "elogiar_publico", "nome": "Elogiar na frente de todos", "grupo": "elogio", "publico": true, "minutos": 4, "cooldown": 480,
+   "alvo": {"motivacao": 14, "humor": 12, "simpatia": 6, "respeito": 4, "satisfacao": 6},
+   "tracos": {"orgulho": {"motivacao": 5}, "sociabilidade": {"humor": 3}}, "repeticao": 0.5, "estilo": 1.5,
+   "testemunhas": {"motivacao": 1}, "testemunhas_tracos": {"ambicao": {"satisfacao": -3, "motivacao": 1}},
+   "fala_chefe": "chefe.elogiar_publico",
+   "reacoes": [
+     {"id": "radiante", "peso": "0.8 + t_sociabilidade * 0.6 + t_orgulho * 0.4", "fala": "agradece", "texto": "{nome} ficou radiante."},
+     {"id": "envergonhado", "peso": "(1.0 - t_sociabilidade) * 1.2", "fala": "envergonhado", "efeitos": {"humor": -4}, "texto": "{nome} ficou vermelho e queria sumir."}
+   ]},
+
+  {"id": "cobrar", "nome": "Cobrar o prazo", "grupo": "cobranca", "minutos": 4, "cooldown": 90,
+   "alvo": {"estresse": 9, "medo": 4, "motivacao": 1, "humor": -4},
+   "tracos": {"disciplina": {"motivacao": 5}, "temperamento": {"humor": -4}, "orgulho": {"simpatia": -2}}, "repeticao": 1.25, "estilo": -0.3,
+   "fala_chefe": "chefe.cobrar",
+   "reacoes": [
+     {"id": "acelera", "peso": "0.6 + t_disciplina * 0.8 + medo * 0.6 + t_ambicao * 0.3", "consequencia": "acelera", "fala": "acelera", "texto": "{nome} acelerou o ritmo."},
+     {"id": "justifica", "peso": "0.4 + respeito * 0.4 + t_empatia * 0.2", "fala": "justifica", "texto": "{nome} explicou o atraso."},
+     {"id": "retruca", "peso": "t_temperamento * 1.4 + t_orgulho * 0.5 + vezes * 0.3 - medo * 1.0", "consequencia": "revida", "fala": "retruca", "efeitos": {"simpatia": -5}, "texto": "{nome} retrucou alto."}
+   ]},
+
+  {"id": "mandar_trabalhar", "nome": "Mandar voltar pro trabalho", "grupo": "cobranca", "minutos": 2, "cooldown": 30, "interrompe": true,
+   "alvo": {"medo": 5, "humor": -5, "estresse": 4},
+   "tracos": {"orgulho": {"simpatia": -3}}, "repeticao": 1.2, "estilo": -0.4, "fala_chefe": "chefe.mandar_trabalhar",
+   "injusto_se_trabalhando": {"satisfacao": -6, "simpatia": -6, "respeito": -4},
+   "reacoes": [
+     {"id": "obedece", "peso": "0.8 + medo * 1.0 + t_disciplina * 0.5", "consequencia": "acelera", "fala": "obedece", "texto": "{nome} voltou pra mesa na hora."},
+     {"id": "revira_olhos", "peso": "0.3 + (1.0 - respeito) * 0.8 + t_orgulho * 0.3", "fala": "revira_olhos", "efeitos": {"respeito": -3}, "texto": "{nome} revirou os olhos e foi."},
+     {"id": "retruca", "peso": "t_temperamento * 1.0 + vezes * 0.3 - medo * 1.0", "consequencia": "revida", "fala": "retruca", "texto": "{nome} disse que estava em pausa e que tem direito."}
+   ]},
+
+  {"id": "hora_extra", "nome": "Pedir pra ficar até mais tarde", "grupo": "cobranca", "minutos": 3, "cooldown": 600,
+   "alvo": {"estresse": 6}, "repeticao": 1.3, "estilo": -0.2, "fala_chefe": "chefe.hora_extra",
+   "reacoes": [
+     {"id": "aceita", "peso": "0.5 + t_ambicao * 0.8 + t_lealdade * 0.6 + medo * 0.6 + simpatia * 0.3", "consequencia": "hora_extra", "fala": "aceita_hora_extra", "efeitos": {"satisfacao": -2}, "texto": "{nome} vai ficar até mais tarde."},
+     {"id": "recusa", "peso": "0.4 + (1.0 - t_ambicao) * 0.6 + estresse * 0.8 + vezes * 0.4 - medo * 0.6", "fala": "recusa_hora_extra", "efeitos": {"simpatia": -2}, "texto": "{nome} disse que hoje não dá."}
+   ]},
+
+  {"id": "mandar_cafe", "nome": "Mandar buscar um café pra você", "grupo": "duro", "minutos": 1, "cooldown": 120,
+   "alvo": {"satisfacao": -2, "respeito": -2}, "tracos": {"orgulho": {"satisfacao": -6, "simpatia": -6}, "ambicao": {"satisfacao": -2}}, "repeticao": 1.4, "estilo": -0.5,
+   "fala_chefe": "chefe.mandar_cafe",
+   "reacoes": [
+     {"id": "vai", "peso": "0.7 + medo * 0.8 + (1.0 - t_orgulho) * 0.8", "consequencia": "vai_cafe", "fala": "vai_cafe", "texto": "{nome} foi buscar o seu café."},
+     {"id": "vai_ofendido", "peso": "t_orgulho * 1.2 + vezes * 0.3", "consequencia": "vai_cafe", "fala": "vai_cafe_ofendido", "efeitos": {"simpatia": -6, "satisfacao": -4}, "texto": "{nome} foi buscar o café com cara de quem não estudou pra isso."},
+     {"id": "recusa", "peso": "max(0.0, estresse * 0.8 + t_orgulho * 0.25 - medo * 0.5 - 0.5)", "efeitos": {"simpatia": -1}, "texto": "{nome} disse que não pode buscar seu café agora."}
+   ]},
+
+  {"id": "xingar", "nome": "Xingar", "grupo": "duro", "minutos": 3, "cooldown": 30,
+   "alvo": {"humor": -22, "estresse": 15, "medo": 12, "simpatia": -15, "respeito": -6, "motivacao": -6, "satisfacao": -8},
+   "tracos": {"orgulho": {"simpatia": -8, "satisfacao": -6}, "temperamento": {"estresse": 4}, "empatia": {"humor": -4}}, "repeticao": 1.35, "estilo": -2.0,
+   "publico": true, "testemunhas": {"medo": 5, "simpatia": -4, "respeito": -2, "humor": -3}, "testemunhas_tracos": {"empatia": {"simpatia": -4}},
+   "fala_chefe": "chefe.xingar",
+   "reacoes": [
+     {"id": "engole", "peso": "0.6 + medo * 1.4 + (1.0 - t_orgulho) * 0.6", "fala": "engole", "texto": "{nome} engoliu seco e baixou a cabeça."},
+     {"id": "chora", "peso": "0.2 + (1.0 - humor) * 1.0 + t_empatia * 0.4 - t_orgulho * 0.6", "consequencia": "chora", "fala": "chora", "texto": "{nome} saiu em direção ao banheiro com os olhos cheios."},
+     {"id": "revida", "peso": "t_temperamento * 1.5 + t_orgulho * 0.8 + vezes * 0.2 - medo * 1.2", "consequencia": "revida", "fala": "revida", "efeitos": {"simpatia": -8}, "texto": "{nome} xingou de volta, na frente de todo mundo."},
+     {"id": "queixa", "peso": "-0.4 + t_etica * 0.9 + vezes * 0.5 + (1.0 - medo) * 0.4", "consequencia": "queixa_rh", "fala": "queixa", "texto": "{nome} decidiu registrar a situação com o RH."},
+     {"id": "demite_se", "peso": "-1.2 + (1.0 - t_lealdade) * 0.8 + t_orgulho * 0.6 + vezes * 0.5 + (1.0 - satisfacao) * 0.8", "consequencia": "pede_demissao", "fala": "demite_se", "texto": "{nome} disse que não trabalha mais pra você."}
+   ]},
+
+  {"id": "humilhar", "nome": "Humilhar na frente de todos", "grupo": "duro", "minutos": 4, "cooldown": 120,
+   "alvo": {"humor": -35, "estresse": 22, "medo": 18, "simpatia": -28, "respeito": -12, "motivacao": -12, "satisfacao": -16},
+   "tracos": {"orgulho": {"simpatia": -12, "satisfacao": -8}}, "repeticao": 1.3, "estilo": -3.5,
+   "publico": true, "testemunhas": {"medo": 9, "simpatia": -8, "respeito": -5, "humor": -6, "estresse": 3}, "testemunhas_tracos": {"empatia": {"simpatia": -6}, "etica": {"respeito": -3}},
+   "fala_chefe": "chefe.humilhar",
+   "reacoes": [
+     {"id": "engole", "peso": "0.4 + medo * 1.2", "fala": "engole", "texto": "{nome} ficou parado, sem dizer nada."},
+     {"id": "chora", "peso": "0.4 + (1.0 - humor) * 1.0 - t_orgulho * 0.5", "consequencia": "chora", "fala": "chora", "texto": "{nome} desabou e foi pro banheiro."},
+     {"id": "revida", "peso": "t_temperamento * 1.4 + t_orgulho * 1.0 - medo * 1.0", "consequencia": "revida", "fala": "revida", "texto": "{nome} levantou e respondeu à altura."},
+     {"id": "queixa", "peso": "0.0 + t_etica * 1.0 + vezes * 0.5 + testemunhas * 0.08", "consequencia": "queixa_rh", "fala": "queixa", "texto": "{nome} disse que isso é assédio moral e que vai registrar."},
+     {"id": "demite_se", "peso": "-0.8 + t_orgulho * 0.9 + (1.0 - t_lealdade) * 0.7 + vezes * 0.5", "consequencia": "pede_demissao", "fala": "demite_se", "texto": "{nome} pegou as coisas da mesa e foi embora."}
+   ]},
+
+  {"id": "ameacar", "nome": "Ameaçar de demissão", "grupo": "duro", "minutos": 3, "cooldown": 240,
+   "alvo": {"medo": 25, "estresse": 18, "humor": -12, "simpatia": -10, "satisfacao": -10, "motivacao": 4},
+   "tracos": {"lealdade": {"satisfacao": -4}}, "repeticao": 1.2, "estilo": -1.5, "fala_chefe": "chefe.ameacar",
+   "reacoes": [
+     {"id": "acelera", "peso": "0.7 + medo * 1.0 + t_disciplina * 0.3", "consequencia": "acelera", "fala": "obedece", "texto": "{nome} prometeu que não vai se repetir."},
+     {"id": "procura_emprego", "peso": "0.3 + t_ambicao * 0.8 + (1.0 - t_lealdade) * 0.8 + habilidade * 0.6", "fala": "seco", "efeitos": {"satisfacao": -8}, "texto": "{nome} abriu o LinkedIn assim que você saiu."},
+     {"id": "revida", "peso": "t_temperamento * 1.0 + t_orgulho * 0.6 - medo * 0.8", "consequencia": "revida", "fala": "pode_demitir", "texto": "{nome} disse: então demite."}
+   ]},
+
+  {"id": "folga", "nome": "Mandar descansar mais cedo", "grupo": "pessoal", "minutos": 2, "cooldown": 600,
+   "alvo": {"estresse": -25, "energia": 20, "simpatia": 10, "satisfacao": 6, "humor": 10}, "repeticao": 0.7, "estilo": 1.2,
+   "fala_chefe": "chefe.folga", "requer": "expediente > 0.5",
+   "reacoes": [
+     {"id": "aliviado", "peso": "1.0 + estresse", "consequencia": "sai_cedo", "fala": "agradece", "texto": "{nome} agradeceu e foi pra casa."},
+     {"id": "fica", "peso": "t_disciplina * t_ambicao * 1.5 + prazo * 0.5", "fala": "fica", "texto": "{nome} agradeceu, mas preferiu terminar o que estava fazendo."}
+   ]},
+
+  {"id": "bonus", "nome": "Dar um bônus de R$ 1.500", "grupo": "dinheiro", "minutos": 3, "cooldown": 1440, "dinheiro": -1500,
+   "alvo": {"satisfacao": 14, "motivacao": 10, "simpatia": 8, "humor": 12}, "repeticao": 0.6, "estilo": 1.5, "fala_chefe": "chefe.bonus",
+   "reacoes": [{"id": "agradece", "peso": "1.0", "fala": "agradece", "texto": "{nome} recebeu o bônus."}]},
+
+  {"id": "aumento", "nome": "Dar aumento de 10%", "grupo": "dinheiro", "minutos": 5, "cooldown": 4320, "salario": 0.10,
+   "alvo": {"satisfacao": 22, "motivacao": 14, "simpatia": 10, "respeito": 4, "humor": 14}, "tracos": {"lealdade": {"satisfacao": 4}}, "repeticao": 0.7, "estilo": 2.0,
+   "publico": false, "fala_chefe": "chefe.aumento",
+   "reacoes": [
+     {"id": "agradece", "peso": "1.0", "fala": "agradece", "texto": "{nome} vai ganhar 10% a mais."},
+     {"id": "esperava_mais", "peso": "t_ambicao * t_orgulho * 1.6", "fala": "esperava_mais", "efeitos": {"satisfacao": -8}, "texto": "{nome} agradeceu, mas esperava mais."}
+   ]},
+
+  {"id": "cortar_salario", "nome": "Cortar 10% do salário", "grupo": "dinheiro", "minutos": 5, "cooldown": 4320, "salario": -0.10,
+   "alvo": {"satisfacao": -30, "motivacao": -18, "simpatia": -20, "respeito": -10, "humor": -18, "estresse": 12}, "repeticao": 1.2, "estilo": -2.5,
+   "desc": "Redução salarial sem acordo é ilegal. Quem conhece os direitos procura advogado.",
+   "fala_chefe": "chefe.cortar_salario",
+   "reacoes": [
+     {"id": "engole", "peso": "0.4 + medo * 1.2 + (1.0 - habilidade) * 0.4", "fala": "engole", "texto": "{nome} aceitou calado o salário menor."},
+     {"id": "processo", "peso": "0.2 + t_etica * 0.8 + (1.0 - medo) * 0.6", "consequencia": "processo", "fala": "advogado", "texto": "{nome} disse que vai procurar um advogado trabalhista."},
+     {"id": "demite_se", "peso": "0.2 + habilidade * 0.8 + (1.0 - t_lealdade) * 0.8", "consequencia": "pede_demissao", "fala": "demite_se", "texto": "{nome} pediu as contas."}
+   ]},
+
+  {"id": "promover", "nome": "Promover", "grupo": "dinheiro", "minutos": 6, "cooldown": 7200, "salario": 0.22, "promove": true,
+   "alvo": {"satisfacao": 26, "motivacao": 20, "simpatia": 12, "respeito": 8, "humor": 18}, "repeticao": 0.8, "estilo": 1.8,
+   "publico": true, "testemunhas": {"motivacao": 1}, "testemunhas_tracos": {"ambicao": {"satisfacao": -6, "simpatia": -2}},
+   "fala_chefe": "chefe.promover",
+   "reacoes": [{"id": "radiante", "peso": "1.0", "fala": "agradece", "texto": "{nome} foi promovido(a) a {cargo}."}]},
+
+  {"id": "flertar", "nome": "Flertar", "grupo": "pessoal", "minutos": 4, "cooldown": 180,
+   "alvo": {}, "estilo": -0.3, "fala_chefe": "chefe.flertar",
+   "desc": "Só dá certo se a pessoa quiser de verdade. Medo não é sim: insistir depois de um não vira assédio.",
+   "reacoes": [
+     {"id": "corresponde", "peso": "-0.6 + atracao * 2.4 + t_romantismo * 0.8 + simpatia * 0.6 - medo * 1.4 - recusou * 3.0", "consequencia": "caso", "fala": "corresponde", "efeitos": {"humor": 10, "simpatia": 8}, "texto": "{nome} sorriu e correspondeu."},
+     {"id": "sem_graca", "peso": "0.6 + medo * 0.8 + (1.0 - atracao) * 0.6", "consequencia": "recusa_flerte", "fala": "sem_graca", "efeitos": {"humor": -6, "estresse": 6, "simpatia": -6, "respeito": -6}, "texto": "{nome} riu sem graça e mudou de assunto."},
+     {"id": "corta", "peso": "0.2 + t_orgulho * 0.6 + t_etica * 0.6 + (1.0 - atracao) * 0.8 - medo * 0.6", "consequencia": "recusa_flerte", "fala": "corta_flerte", "efeitos": {"simpatia": -10, "respeito": -10}, "texto": "{nome} deixou claro que não quer."},
+     {"id": "assedio", "peso": "recusou * (1.0 + t_etica * 1.2 + vezes * 0.6)", "consequencia": "assedio", "fala": "assedio", "efeitos": {"humor": -18, "estresse": 20, "simpatia": -25, "respeito": -20, "satisfacao": -15}, "texto": "{nome} disse que já falou não e que isso é assédio."}
+   ]},
+
+  {"id": "sair_junto", "nome": "Chamar pra sair depois do expediente", "grupo": "pessoal", "minutos": 3, "cooldown": 1440,
+   "alvo": {}, "estilo": 0.0, "requer": "caso > 0.5 or atracao > 0.55", "fala_chefe": "chefe.sair_junto",
+   "reacoes": [
+     {"id": "aceita", "peso": "-0.4 + atracao * 2.0 + caso * 1.2 + simpatia * 0.4 - medo * 1.2 - recusou * 3.0", "consequencia": "encontro", "fala": "aceita_encontro", "efeitos": {"humor": 14, "satisfacao": 6}, "texto": "{nome} topou. Vocês saem juntos hoje à noite."},
+     {"id": "recusa", "peso": "0.5 + (1.0 - atracao) * 1.0 + medo * 0.6", "consequencia": "recusa_flerte", "fala": "recusa_encontro", "efeitos": {"humor": -4, "estresse": 4}, "texto": "{nome} disse que não vai dar."}
+   ]},
+
+  {"id": "terminar", "nome": "Terminar o caso", "grupo": "pessoal", "minutos": 6, "cooldown": 1440, "requer": "caso > 0.5",
+   "alvo": {"humor": -28, "estresse": 15, "simpatia": -15, "satisfacao": -10}, "tracos": {"romantismo": {"humor": -10}}, "estilo": 0.0, "fala_chefe": "chefe.terminar",
+   "reacoes": [
+     {"id": "aceita", "peso": "0.6 + (1.0 - t_romantismo) * 0.8", "consequencia": "fim_caso", "fala": "aceita_fim", "texto": "{nome} disse que entende."},
+     {"id": "magoado", "peso": "0.4 + t_romantismo * 1.2", "consequencia": "fim_caso", "fala": "chora", "efeitos": {"motivacao": -12}, "texto": "{nome} ficou arrasado(a)."},
+     {"id": "vinganca", "peso": "-0.4 + t_temperamento * 0.8 + (1.0 - t_etica) * 0.8 + t_orgulho * 0.4", "consequencia": "fim_caso_vinganca", "fala": "ameaca_contar", "texto": "{nome} disse que todo mundo vai ficar sabendo."}
+   ]},
+
+  {"id": "confrontar", "nome": "Confrontar sobre um segredo", "grupo": "duro", "minutos": 6, "cooldown": 1440, "requer": "segredo > 0.5",
+   "alvo": {"medo": 18, "estresse": 20, "humor": -10}, "estilo": -0.2, "fala_chefe": "chefe.confrontar",
+   "desc": "Só aparece quando você sabe de um segredo dessa pessoa.",
+   "reacoes": [
+     {"id": "confessa", "peso": "0.5 + t_etica * 0.8 + medo * 0.6 + respeito * 0.4", "consequencia": "confessa", "fala": "confessa", "texto": "{nome} confessou tudo."},
+     {"id": "nega", "peso": "0.4 + (1.0 - t_etica) * 1.0 + t_orgulho * 0.4", "fala": "nega", "efeitos": {"simpatia": -8}, "texto": "{nome} negou olhando nos seus olhos."},
+     {"id": "demite_se", "peso": "-0.6 + t_orgulho * 0.8 + (1.0 - t_lealdade) * 0.6", "consequencia": "pede_demissao", "fala": "demite_se", "texto": "{nome} preferiu pedir as contas a explicar."}
+   ]},
+
+  {"id": "demitir", "nome": "Demitir", "grupo": "demissao", "minutos": 6, "cooldown": 0, "publico": true, "demite": true,
+   "alvo": {}, "estilo": -0.8, "testemunhas": {"medo": 8, "estresse": 6, "humor": -5, "simpatia": -3}, "fala_chefe": "chefe.demitir",
+   "desc": "Paga dois salários de rescisão (menos se houver justa causa confessada). Quem era amigo de quem saiu fica sentido.",
+   "reacoes": [
+     {"id": "sai_calado", "peso": "0.6 + t_disciplina * 0.4", "consequencia": "demitido", "fala": "demitido", "texto": "{nome} recolheu as coisas e saiu."},
+     {"id": "barraco", "peso": "t_temperamento * 1.2 + t_orgulho * 0.4", "consequencia": "demitido", "fala": "barraco", "texto": "{nome} saiu gritando que vai te processar."},
+     {"id": "chora", "peso": "0.2 + (1.0 - t_orgulho) * 0.6", "consequencia": "demitido", "fala": "chora", "texto": "{nome} saiu chorando."}
+   ]},
+  {"id": "mandar_rh", "nome": "Encaminhar ao RH", "grupo": "conversa", "minutos": 1, "cooldown": 60, "reacoes": [{"id": "vai", "peso": "1", "consequencia": "vai_rh", "texto": "{nome} recebeu o encaminhamento ao RH."}]}
+]

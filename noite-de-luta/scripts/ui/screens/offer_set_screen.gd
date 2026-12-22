@@ -19,6 +19,9 @@ func refresh() -> void:
 		c.add_child(UIKit.state_block("empty", "Estas propostas não valem mais"))
 		return
 	var f := w.fighter(int(lot[0]["fighter"]))
+	if f == null:
+		c.add_child(UIKit.state_block("empty", "Propostas sem atleta disponível"))
+		return
 	screen_subtitle = f.display_name()
 	UIManager.refresh_chrome()
 	var head := UIKit.card("CardHighlight", UITokens.S1)
@@ -51,9 +54,12 @@ func _path_card(w: GameWorld, o: Dictionary) -> PanelContainer:
 	var ev := w.event(int(o["event"]))
 	var card := UIKit.card("Card", UITokens.S1)
 	card.add_child(UIKit.eyebrow(OfferRead.path_name(path), OfferRead.path_color(path)))
-	var hint := UIKit.label(OfferRead.path_help(path), "Small", true)
+	var why := Matchmaker.offer_reason(w, o)
+	var hint := UIKit.label(OfferRead.selection_reason(w, o), "Small", true)
 	hint.add_theme_color_override(&"font_color", UIColors.MUTED)
 	card.add_child(hint)
+	if why != "" or opp == null:
+		return UIKit.card_panel(card)
 	var where := "%s, %s" % [ev.name, GameWorld.fight_date_text(ev.week)] if ev != null else ""
 	card.add_child(FightKit.fighter_row(w, opp, func(): UIManager.push("offer", {"id": int(o["id"])}), where))
 	for r: Array in OfferRead.rows(w, o):
@@ -71,7 +77,7 @@ func _path_card(w: GameWorld, o: Dictionary) -> PanelContainer:
 			refresh()
 			return
 		Sfx.play("sign", -4.0)
-		UIManager.toast("Luta fechada: %s × %s." % [f.short_name(), opp.short_name()], UIColors.GREEN)
+		UIManager.toast("Luta fechada: %s vs %s." % [f.short_name(), opp.short_name()], UIColors.GREEN)
 		GameManager.save_now()
 		UIManager.back())
 	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -45,6 +45,32 @@ static func glow_texture() -> GradientTexture2D:
 	return _glow
 
 
+## Fundo liso para as miniaturas de elenco. Mantém a silhueta preta
+## legível sem o foco de arena reservado ao cartaz.
+static func portrait_panel(face: Control, color := UIColors.D_LINE) -> Control:
+	var paper := ColorRect.new()
+	paper.color = color
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	paper.show_behind_parent = true
+	paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	face.add_child(paper)
+	return face
+
+
+static func corner_light(face: Control, blue: bool) -> void:
+	var light := TextureRect.new()
+	light.texture = glow_texture()
+	light.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	light.modulate = Color(0.44, 0.68, 1.0, 0.65) if blue else Color(1.0, 0.44, 0.34, 0.65)
+	light.mouse_filter = MOUSE_FILTER_IGNORE
+	light.show_behind_parent = true
+	light.anchor_left = -0.12
+	light.anchor_top = -0.15
+	light.anchor_right = 1.12
+	light.anchor_bottom = 1.02
+	face.add_child(light)
+
+
 func _draw() -> void:
 	if size.x < 2.0 or size.y < 2.0 or strength <= 0.0:
 		return

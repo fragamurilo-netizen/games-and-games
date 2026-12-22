@@ -3,16 +3,32 @@ extends Node
 ## Veio do Mais Uma Rodada; as telas aqui são scripts que montam o próprio esqueleto (BaseScreen).
 
 const SCREENS := {
+	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
+	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
+	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
+	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
+	"boxing_fight": "res://scripts/ui/screens/boxing_fight_screen.gd",
 	"new_career": "res://scripts/ui/screens/new_career_screen.gd",
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
 	"hub_world": "res://scripts/ui/screens/hub_world_screen.gd",
 	"team": "res://scripts/ui/screens/team_screen.gd",
+	"academias": "res://scripts/ui/screens/academies_screen.gd",
+	"talentos": "res://scripts/ui/screens/talent_screen.gd",
+	"perfis_mma": "res://scripts/ui/screens/athlete_files_screen.gd",
+	"ufc_roster": "res://scripts/ui/screens/ufc_roster_screen.gd",
 	"rankings": "res://scripts/ui/screens/rankings_screen.gd",
 	"market": "res://scripts/ui/screens/market_screen.gd",
 	"gym": "res://scripts/ui/screens/gym_screen.gd",
 	"fighter": "res://scripts/ui/screens/fighter_screen.gd",
+	"real_catalog": "res://scripts/ui/screens/real_catalog_screen.gd",
+	"world_editor": "res://scripts/ui/screens/world_editor_screen.gd",
+	"records": "res://scripts/ui/screens/records_screen.gd",
 	"look": "res://scripts/ui/screens/look_screen.gd",
+	"photo_ref": "res://scripts/ui/screens/photo_reference_screen.gd",
+	"ink_reference": "res://scripts/ui/screens/ink_reference_screen.gd",
+	"photo_gallery": "res://scripts/ui/screens/photo_gallery_screen.gd",
+	"scout": "res://scripts/ui/screens/scout_screen.gd",
 	"offer": "res://scripts/ui/screens/offer_screen.gd",
 	"offer_set": "res://scripts/ui/screens/offer_set_screen.gd",
 	"challenge": "res://scripts/ui/screens/challenge_screen.gd",
@@ -20,6 +36,7 @@ const SCREENS := {
 	"fight": "res://scripts/ui/screens/fight_screen.gd",
 	"event": "res://scripts/ui/screens/event_screen.gd",
 	"settings": "res://scripts/ui/screens/settings_screen.gd",
+	"career_editor": "res://scripts/ui/screens/career_editor_screen.gd",
 	"credits": "res://scripts/ui/screens/credits_screen.gd",
 	"licenses": "res://scripts/ui/screens/licenses_screen.gd",
 	# Os dois papéis (acompanhar o mundo como fã)
@@ -29,8 +46,12 @@ const SCREENS := {
 	"gym_logo": "res://scripts/ui/screens/gym_logo_screen.gd",
 	"combate": "res://scripts/ui/screens/combate_screen.gd",
 	"results": "res://scripts/ui/screens/results_screen.gd",
+	"highlights": "res://scripts/ui/screens/highlights_screen.gd",
+	"tv_specials": "res://scripts/ui/screens/tv_specials_screen.gd",
+	"replay": "res://scripts/ui/screens/replay_screen.gd",
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"competicao": "res://scripts/ui/screens/competition_screen.gd",
+	"circuito": "res://scripts/ui/screens/circuit_screen.gd",
 	"history": "res://scripts/ui/screens/history_screen.gd",
 	"inbox": "res://scripts/ui/screens/inbox_screen.gd",
 	"season": "res://scripts/ui/screens/season_screen.gd",
@@ -50,11 +71,13 @@ const SCREENS := {
 ## As cinco áreas da carreira de cada papel. Cada área guarda a própria pilha: trocar de área e
 ## voltar devolve a tela como o jogador deixou (filtros, busca, rolagem).
 const TABS_BY_ROLE := {
+	"atleta": ["hub", "athlete_train", "rankings", "athlete_offers", "athlete_history"],
 	"empresario": ["hub", "team", "rankings", "market", "gym"],
 	"presidente": ["hub", "events", "rankings", "titles", "org"],
 }
-## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros.
-const DARK_SCREENS := ["fight", "gala", "menu", "night"]
+## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
+## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
+const DARK_SCREENS := ["talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "boxing", "boxing_fight"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
@@ -63,7 +86,15 @@ var _warm: Resource = null # segurá-lo mantém as telas compiladas no cache
 var _dark_theme: Theme = null
 
 ## O Início do presidente é outra tela, com o mesmo nome de área.
-const ROLE_SCREENS := {"presidente": {"hub": "org_hub"}}
+const ROLE_SCREENS := {
+	"presidente": {"hub": "org_hub"},
+	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete",
+		"athlete_offers": "athlete", "athlete_history": "athlete", "inbox": "athlete",
+		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
+		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",
+		"talentos": "athlete", "scout": "athlete", "org": "athlete", "book": "athlete", "org_event": "athlete",
+		"offer": "athlete", "offer_set": "athlete", "world_editor": "career_editor"},
+}
 
 var main: Node = null # scripts/ui/main.gd
 var area := "hub"
@@ -129,20 +160,26 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 	var real := name
 	if GameManager.has_career():
 		real = String((ROLE_SCREENS.get(GameManager.world.role, {}) as Dictionary).get(name, name))
-	if not _script_cache.has(real):
-		var path: String = SCREENS[real]
+	var path: String = SCREENS[real]
+	var pc: Node = main.get("desktop") if main != null else null
+	var dedicated: bool = pc != null and pc.has_screen(real, params)
+	if dedicated:
+		path = pc.screen_path(real)
+	if not _script_cache.has(path):
 		# Já compilada pelo aquecimento (ou compila agora; se o aquecimento estiver nela, espera ele).
-		_script_cache[real] = load(path)
-	var dark := real in DARK_SCREENS or AppSettings.dark_ui()
+		_script_cache[path] = load(path)
+	var dark := real in DARK_SCREENS or AppSettings.dark_ui() or (dedicated and real != "settings")
 	_set_palette(dark)
-	var node: BaseScreen = _script_cache[real].new()
+	var node: BaseScreen = _script_cache[path].new()
 	node.screen_name = name
 	if dark:
-		node.theme = dark_theme()
+		node.theme = pc.theme() if pc != null and real not in ["fight", "boxing_fight", "replay"] else dark_theme()
 		node.set_meta(&"dark", true)
 	if real in DARK_SCREENS:
 		node.set_meta(&"night", true)
 	node.setup(params)
+	if pc != null and node.show_top and node.fit_content and node.max_content_width == 1100.0:
+		node.max_content_width = 1480.0
 	return node
 
 
@@ -264,7 +301,7 @@ func push(name: String, params: Dictionary = {}) -> void:
 		if recent_fighters.size() > 12:
 			recent_fighters.resize(12)
 	# O Menu aberto por cima do Menu não empilha outro.
-	if name == "secoes" and current() != null and current().screen_name == "secoes":
+	if name == "secoes" and current() != null and current().screen_name == "secoes" and current().params.get("athletes", false) == params.get("athletes", false):
 		return
 	close_all_modals()
 	var cur := current()
@@ -326,7 +363,7 @@ func _animate_in(screen: Control, from_x: float) -> void:
 	if AppSettings.reduce_motion:
 		from_x = 0.0
 	screen.position.x = from_x
-	if not Anim.on():
+	if not Anim.on() or (main != null and main.get("desktop") != null and screen.screen_name == "menu"):
 		screen.modulate.a = 1.0
 		screen.position.x = 0.0
 		return
@@ -341,7 +378,7 @@ func _animate_in(screen: Control, from_x: float) -> void:
 ## descartada no fim (voltar); sem, fica guardada e escondida (empilhar outra por cima).
 func _animate_out(screen: Control, to_x: float, free_after: bool) -> void:
 	_stop_nav_tween(screen)
-	if AppSettings.reduce_motion or not screen.is_inside_tree() or DisplayServer.get_name() == "headless":
+	if AppSettings.reduce_motion or not screen.is_inside_tree() or DisplayServer.get_name() == "headless" or (main != null and main.get("desktop") != null and screen.screen_name == "menu"):
 		if free_after:
 			screen.queue_free()
 		else:
@@ -426,13 +463,30 @@ func _redraw_tree(n: Node) -> void:
 
 
 ## Botão voltar do Android / Esc.
+var _back_quit_at := -100000
+
+
 func handle_back() -> void:
+	# 3.45: durante a virada da semana (conta em outra thread) o voltar não troca de tela: a tela
+	# nova leria o mundo no meio da conta.
+	if GameManager.turning or is_instance_valid(_busy):
+		return
+	var editor := current()
+	if not has_modal() and editor != null and editor.has_method(&"editor_back") and editor.call(&"editor_back"):
+		return
 	if back():
 		return
 	var cur := current()
 	if cur == null:
 		return
 	if cur.screen_name == "menu":
+		# 3.45: o gesto de voltar no menu fechava o jogo na hora (parecia que tinha caído).
+		# Agora pede um segundo voltar em até 2 s.
+		var now := Time.get_ticks_msec()
+		if now - _back_quit_at > 2000:
+			_back_quit_at = now
+			toast(I18n.t("Volte de novo para sair do jogo."))
+			return
 		GameManager.flush()
 		get_tree().quit()
 	elif area != "hub" and GameManager.has_career() and cur.screen_name == area:
@@ -470,6 +524,8 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	var side := 0 if as_sheet else 28
 	var vw := layer.get_viewport_rect().size.x
 	var cap := 820.0 if as_sheet else 680.0
+	if content.get_meta(&"pc_wide", false) and main.get("desktop") != null:
+		cap = 1080.0
 	if vw > cap + 2.0 * side:
 		side = int((vw - cap) / 2.0)
 	holder.add_theme_constant_override(&"margin_left", side)
@@ -519,7 +575,7 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 		dim.gui_input.connect(func(ev: InputEvent):
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 				close_modal())
-	_modals.append(dim)
+	_claim_modal(dim,content)
 	if as_sheet:
 		Sfx.play("sheet", -9.0)
 	# Entrada: o fundo escurece e o painel sobe um pouco (a folha inferior vem de baixo).
@@ -580,12 +636,11 @@ func popover(content: Control, anchor: Control, width: float = 460.0) -> Control
 	catcher.mouse_filter = Control.MOUSE_FILTER_STOP
 	catcher.set_meta(&"popover", true)
 	layer.add_child(catcher)
-	_modals.append(catcher)
+	_claim_modal(catcher,content)
 	catcher.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed:
-			if _modals.has(catcher):
-				_modals.erase(catcher)
-				catcher.queue_free())
+			if not _modals.is_empty() and _modals.back() == catcher:
+				close_modal())
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = "Popover"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -612,10 +667,51 @@ func popover(content: Control, anchor: Control, width: float = 460.0) -> Control
 	return catcher
 
 
+## Uma folha só captura foco ao ser mostrada; a anterior recupera o dono original ao fechar.
+## Sem teclado virtual automático no celular: mostramos o foco num botão, não num campo de texto.
+func _claim_modal(layer: Control, content: Control) -> void:
+	var prior := get_viewport().gui_get_focus_owner()
+	var backdrop: Control = main.safe_area if _modals.is_empty() else _modals.back()
+	if is_instance_valid(prior):
+		layer.set_meta(&"return_control",prior.get_instance_id())
+	if is_instance_valid(backdrop):
+		layer.set_meta(&"backdrop",backdrop.get_instance_id())
+		layer.set_meta(&"previous_focus_mode",int(backdrop.focus_behavior_recursive))
+		backdrop.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	_modals.append(layer)
+	_focus_modal.call_deferred(layer,content)
+
+func _focus_modal(layer: Control, content: Control) -> void:
+	if not is_instance_valid(content) or not is_instance_valid(layer) or _modals.is_empty() or _modals.back() != layer:
+		return
+	var focus_owner := get_viewport().gui_get_focus_owner()
+	if focus_owner != null and layer.is_ancestor_of(focus_owner):
+		return
+	for button: BaseButton in content.find_children("*","BaseButton",true,false):
+		if button.is_visible_in_tree() and not button.disabled and button.get_focus_mode_with_override() == Control.FOCUS_ALL:
+			button.grab_focus()
+			return
+	# Texto informativo sem botões também isola o teclado da tela ao fundo.
+	layer.focus_mode = Control.FOCUS_ALL
+	layer.grab_focus()
+
+func _release_modal(layer: Control) -> void:
+	layer.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var shadow := int(layer.get_meta(&"backdrop",0))
+	var backdrop := instance_from_id(shadow) as Control if shadow != 0 and is_instance_id_valid(shadow) else null
+	if is_instance_valid(backdrop):
+		backdrop.focus_behavior_recursive = int(layer.get_meta(&"previous_focus_mode",Control.FOCUS_BEHAVIOR_INHERITED)) as Control.FocusBehaviorRecursive
+	var ref_id := int(layer.get_meta(&"return_control",0))
+	if ref_id != 0 and is_instance_id_valid(ref_id):
+		var prior := instance_from_id(ref_id) as Control
+		if is_instance_valid(prior) and prior.is_visible_in_tree() and prior.get_focus_mode_with_override() != Control.FOCUS_NONE:
+			prior.grab_focus()
+
 func close_modal() -> void:
 	if _modals.is_empty():
 		return
 	var m: Control = _modals.pop_back()
+	_release_modal(m)
 	if AppSettings.reduce_motion or not m.is_inside_tree() or DisplayServer.get_name() == "headless":
 		m.queue_free()
 		return
@@ -889,6 +985,17 @@ class Spinner extends Control:
 		var c := size * 0.5
 		draw_arc(c, 28.0, 0.0, TAU, 40, Color(1, 1, 1, 0.1), 6.0, true)
 		draw_arc(c, 28.0, _a, _a + 1.9, 20, UIColors.GOLD, 6.0, true)
+
+
+## Congela as telas (e a barra de cima e de baixo) durante a virada da semana em outra thread:
+## nada delas roda até a conta acabar. O aviso de "fechando a semana" fica no ModalHost e segue
+## animando.
+func hold_screens(on: bool) -> void:
+	if main == null or not is_instance_valid(main):
+		return
+	var area_node := main.get_node_or_null(^"SafeArea")
+	if area_node != null:
+		area_node.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
 ## Troca o texto do aviso sem tirá-lo da tela.

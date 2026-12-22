@@ -1,5 +1,5 @@
 {
-	"_doc": "Gerado por tools/historia_build.py --real a partir de tools/historia_real/ (não edite à mão). A história de verdade do UFC, do modo Mundo real. Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History.",
+	"_doc": "Gerado por tools/historia_build.py --real a partir de tools/historia_real/ (não edite à mão). A história de verdade do UFC, do modo Mundo real. Aposentadoria (18/12/2026, Wikipedia e imprensa, em tools/historia_real/aposentadorias.json): 'aposentou' [ano, mês] do anúncio ou da última volta, para quem deixou a porta aberta; 'definitiva' para quem fechou (anúncio firme, saúde, cargo fixo). Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History.",
 	"v": 1,
 	"org": {
 		"fundacao": "1993-11",
@@ -89,11 +89,11 @@
 				2
 			],
 			"kl": [
-				1,
+				2,
 				0,
-				1
+				0
 			],
-			"estreia": 1983,
+			"estreia": 1993,
 			"fim": 2016,
 			"nivel": 86,
 			"tracos": [
@@ -111,7 +111,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2016,
+				2,
+				19
+			],
+			"sequencia_mma": 2
 		},
 		"kshamrock": {
 			"n": "Ken",
@@ -136,14 +142,14 @@
 				0
 			],
 			"kw": [
-				12,
-				13,
+				3,
+				22,
 				3
 			],
 			"kl": [
-				7,
-				3,
-				7
+				11,
+				4,
+				2
 			],
 			"estreia": 1993,
 			"fim": 2016,
@@ -162,7 +168,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2016,
+				2,
+				19
+			],
+			"sequencia_mma": -3
 		},
 		"severn": {
 			"n": "Dan",
@@ -187,13 +199,13 @@
 				0
 			],
 			"kw": [
-				45,
-				25,
-				31
+				23,
+				54,
+				24
 			],
 			"kl": [
-				8,
-				4,
+				5,
+				7,
 				7
 			],
 			"estreia": 1994,
@@ -213,7 +225,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2012,
+				4,
+				28
+			],
+			"sequencia_mma": 1
 		},
 		"taktarov": {
 			"n": "Oleg",
@@ -238,16 +256,16 @@
 				0
 			],
 			"kw": [
-				0,
-				12,
-				5
+				2,
+				14,
+				1
 			],
 			"kl": [
-				2,
-				1,
+				3,
+				0,
 				2
 			],
-			"estreia": 1994,
+			"estreia": 1993,
 			"fim": 2007,
 			"nivel": 76,
 			"tracos": [
@@ -264,7 +282,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2008,
+				4,
+				11
+			],
+			"sequencia_mma": 5
 		},
 		"ruas": {
 			"n": "Marco",
@@ -286,17 +310,17 @@
 			"rec": [
 				9,
 				4,
-				1,
+				2,
 				0
 			],
 			"kw": [
-				4,
 				2,
-				3
+				7,
+				0
 			],
 			"kl": [
-				2,
-				1,
+				3,
+				0,
 				1
 			],
 			"estreia": 1984,
@@ -316,7 +340,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2007,
+				5,
+				19
+			],
+			"sequencia_mma": -1
 		},
 		"frye": {
 			"n": "Don",
@@ -338,17 +368,17 @@
 				20,
 				9,
 				1,
-				0
+				1
 			],
 			"kw": [
-				9,
-				5,
-				6
+				8,
+				10,
+				2
 			],
 			"kl": [
-				4,
+				5,
 				2,
-				3
+				2
 			],
 			"estreia": 1996,
 			"fim": 2011,
@@ -367,7 +397,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2011,
+				12,
+				11
+			],
+			"sequencia_mma": -2
 		},
 		"coleman": {
 			"n": "Mark",
@@ -393,13 +429,13 @@
 			],
 			"kw": [
 				7,
-				4,
-				5
+				5,
+				4
 			],
 			"kl": [
-				4,
-				2,
-				4
+				3,
+				5,
+				2
 			],
 			"estreia": 1996,
 			"fim": 2010,
@@ -418,7 +454,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2010,
+				2,
+				6
+			],
+			"sequencia_mma": -1
 		},
 		"msmith": {
 			"n": "Maurice",
@@ -443,16 +485,16 @@
 				0
 			],
 			"kw": [
-				5,
-				3,
-				4
+				7,
+				2,
+				3
 			],
 			"kl": [
-				6,
-				3,
-				5
+				0,
+				8,
+				6
 			],
-			"estreia": 1991,
+			"estreia": 1994,
 			"fim": 2000,
 			"nivel": 78,
 			"tracos": [
@@ -469,7 +511,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2013,
+				11,
+				2
+			],
+			"sequencia_mma": -1
 		},
 		"rutten": {
 			"n": "Bas",
@@ -494,13 +542,13 @@
 				0
 			],
 			"kw": [
-				13,
-				7,
-				8
+				10,
+				14,
+				4
 			],
 			"kl": [
-				2,
-				1,
+				0,
+				3,
 				1
 			],
 			"estreia": 1993,
@@ -520,7 +568,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2006,
+				7,
+				22
+			],
+			"sequencia_mma": 8
 		},
 		"randleman": {
 			"n": "Kevin",
@@ -545,14 +599,14 @@
 				0
 			],
 			"kw": [
-				8,
-				4,
-				5
+				9,
+				0,
+				8
 			],
 			"kl": [
-				6,
-				3,
-				7
+				4,
+				8,
+				4
 			],
 			"estreia": 1996,
 			"fim": 2011,
@@ -571,7 +625,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2011,
+				5,
+				7
+			],
+			"sequencia_mma": -4
 		},
 		"couture": {
 			"n": "Randy",
@@ -596,13 +656,13 @@
 				0
 			],
 			"kw": [
-				9,
-				5,
-				5
+				7,
+				4,
+				8
 			],
 			"kl": [
-				6,
-				4,
+				7,
+				3,
 				1
 			],
 			"estreia": 1997,
@@ -623,7 +683,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2011,
+				4,
+				30
+			],
+			"sequencia_mma": -1
 		},
 		"barnett": {
 			"n": "Josh",
@@ -648,13 +714,13 @@
 				0
 			],
 			"kw": [
-				16,
-				9,
-				10
+				10,
+				19,
+				6
 			],
 			"kl": [
-				3,
-				2,
+				4,
+				1,
 				3
 			],
 			"estreia": 1997,
@@ -674,7 +740,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2016,
+				9,
+				3
+			],
+			"sequencia_mma": 1
 		},
 		"ricco": {
 			"n": "Ricco",
@@ -693,20 +765,20 @@
 			"alt": 192,
 			"env": 199,
 			"rec": [
-				53,
-				26,
+				54,
+				27,
 				0,
-				0
+				1
 			],
 			"kw": [
-				24,
-				13,
-				16
+				17,
+				25,
+				12
 			],
 			"kl": [
-				10,
-				5,
-				11
+				11,
+				0,
+				16
 			],
 			"estreia": 1999,
 			"fim": 2016,
@@ -724,7 +796,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2019,
+				2,
+				2
+			],
+			"sequencia_mma": -2
 		},
 		"sylvia": {
 			"n": "Tim",
@@ -746,17 +824,17 @@
 				31,
 				10,
 				0,
-				0
+				1
 			],
 			"kw": [
-				14,
-				8,
-				9
+				22,
+				2,
+				7
 			],
 			"kl": [
+				3,
 				4,
-				2,
-				4
+				3
 			],
 			"estreia": 2001,
 			"fim": 2015,
@@ -774,7 +852,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2013,
+				10,
+				26
+			],
+			"sequencia_mma": -3
 		},
 		"mir": {
 			"n": "Frank",
@@ -799,14 +883,14 @@
 				0
 			],
 			"kw": [
-				9,
 				5,
+				9,
 				5
 			],
 			"kl": [
-				5,
-				3,
-				5
+				10,
+				0,
+				3
 			],
 			"estreia": 2001,
 			"fim": 2021,
@@ -825,7 +909,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				10
+			],
+			"ultima_mma": [
+				2019,
+				10,
+				25
+			],
+			"sequencia_mma": 1
 		},
 		"arlovski": {
 			"n": "Andrei",
@@ -847,16 +941,16 @@
 				34,
 				24,
 				0,
-				0
+				2
 			],
 			"kw": [
-				15,
-				8,
-				11
+				17,
+				3,
+				14
 			],
 			"kl": [
-				10,
-				5,
+				12,
+				3,
 				9
 			],
 			"estreia": 1999,
@@ -875,7 +969,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"status_factual": "inativo_na_promocao",
+			"ultima_mma": [
+				2024,
+				6,
+				29
+			],
+			"sequencia_mma": -4
 		},
 		"lesnar": {
 			"n": "Brock",
@@ -897,17 +998,17 @@
 				5,
 				3,
 				0,
-				0
+				1
 			],
 			"kw": [
-				2,
-				1,
-				2
-			],
-			"kl": [
-				1,
+				3,
 				1,
 				1
+			],
+			"kl": [
+				2,
+				1,
+				0
 			],
 			"estreia": 2007,
 			"fim": 2016,
@@ -926,7 +1027,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2016,
+				7,
+				9
+			],
+			"sequencia_mma": 0
 		},
 		"cain": {
 			"n": "Cain",
@@ -951,14 +1058,14 @@
 				0
 			],
 			"kw": [
-				6,
-				4,
-				4
+				12,
+				0,
+				2
 			],
 			"kl": [
+				2,
 				1,
-				1,
-				1
+				0
 			],
 			"estreia": 2006,
 			"fim": 2019,
@@ -977,7 +1084,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2019,
+				2,
+				17
+			],
+			"sequencia_mma": -1
 		},
 		"jds": {
 			"n": "Junior",
@@ -997,23 +1111,23 @@
 			"alt": 192,
 			"env": 199,
 			"rec": [
-				21,
-				10,
+				23,
+				11,
 				0,
 				0
 			],
 			"kw": [
-				15,
-				0,
+				16,
+				1,
 				6
 			],
 			"kl": [
-				4,
-				2,
-				4
+				9,
+				1,
+				1
 			],
 			"estreia": 2006,
-			"fim": 2021,
+			"fim": 2026,
 			"nivel": 88,
 			"tracos": [
 				"humilde",
@@ -1028,7 +1142,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			],
+			"ultima_mma": [
+				2026,
+				5,
+				16
+			],
+			"sequencia_mma": -1
 		},
 		"werdum": {
 			"n": "Fabrício",
@@ -1049,19 +1173,19 @@
 			"env": 199,
 			"rec": [
 				24,
-				9,
+				10,
 				1,
-				0
+				1
 			],
 			"kw": [
-				0,
-				11,
-				13
+				6,
+				12,
+				6
 			],
 			"kl": [
-				4,
-				2,
-				3
+				3,
+				0,
+				7
 			],
 			"estreia": 2002,
 			"fim": 2020,
@@ -1079,7 +1203,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2021,
+				5
+			],
+			"ultima_mma": [
+				2023,
+				9,
+				8
+			],
+			"sequencia_mma": -1
 		},
 		"miocic": {
 			"n": "Stipe",
@@ -1104,9 +1238,9 @@
 				0
 			],
 			"kw": [
-				9,
-				5,
-				6
+				15,
+				0,
+				5
 			],
 			"kl": [
 				4,
@@ -1130,7 +1264,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2024,
+				11,
+				16
+			],
+			"sequencia_mma": -2
 		},
 		"dc": {
 			"n": "Daniel",
@@ -1152,12 +1293,12 @@
 				22,
 				3,
 				0,
-				0
+				1
 			],
 			"kw": [
 				10,
-				6,
-				6
+				5,
+				7
 			],
 			"kl": [
 				1,
@@ -1181,7 +1322,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2020,
+				8,
+				15
+			],
+			"sequencia_mma": -2
 		},
 		"ngannou": {
 			"n": "Francis",
@@ -1200,23 +1348,23 @@
 			"alt": 192,
 			"env": 199,
 			"rec": [
-				18,
+				19,
 				3,
 				0,
 				0
 			],
 			"kw": [
-				12,
-				0,
-				6
-			],
-			"kl": [
-				1,
-				1,
+				14,
+				4,
 				1
 			],
+			"kl": [
+				0,
+				0,
+				3
+			],
 			"estreia": 2013,
-			"fim": 2023,
+			"fim": 2026,
 			"nivel": 91,
 			"tracos": [
 				"matador",
@@ -1232,7 +1380,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			],
+			"ultima_mma": [
+				2026,
+				5,
+				16
+			],
+			"sequencia_mma": 8
 		},
 		"jones": {
 			"n": "Jon",
@@ -1254,12 +1412,12 @@
 				28,
 				1,
 				0,
-				0
+				1
 			],
 			"kw": [
-				13,
+				11,
 				7,
-				8
+				10
 			],
 			"kl": [
 				0,
@@ -1284,7 +1442,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2025,
+				6
+			],
+			"ultima_mma": [
+				2024,
+				11,
+				16
+			],
+			"sequencia_mma": 6
 		},
 		"fshamrock": {
 			"n": "Frank",
@@ -1309,8 +1477,8 @@
 				0
 			],
 			"kw": [
-				10,
-				6,
+				4,
+				12,
 				7
 			],
 			"kl": [
@@ -1335,7 +1503,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2009,
+				4,
+				11
+			],
+			"sequencia_mma": -2
 		},
 		"tito": {
 			"n": "Tito",
@@ -1360,9 +1534,9 @@
 				0
 			],
 			"kw": [
-				9,
+				10,
 				5,
-				7
+				6
 			],
 			"kl": [
 				5,
@@ -1386,7 +1560,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2019,
+				12,
+				7
+			],
+			"sequencia_mma": 3
 		},
 		"belfort": {
 			"n": "Vitor",
@@ -1409,16 +1589,16 @@
 				26,
 				14,
 				0,
-				0
+				1
 			],
 			"kw": [
 				18,
-				0,
-				8
+				3,
+				5
 			],
 			"kl": [
-				6,
-				3,
+				7,
+				2,
 				5
 			],
 			"estreia": 1996,
@@ -1438,7 +1618,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				5,
+				12
+			],
+			"sequencia_mma": -1
 		},
 		"liddell": {
 			"n": "Chuck",
@@ -1464,13 +1650,13 @@
 			],
 			"kw": [
 				13,
-				0,
-				8
+				1,
+				7
 			],
 			"kl": [
-				4,
-				2,
-				3
+				7,
+				1,
+				1
 			],
 			"estreia": 1998,
 			"fim": 2018,
@@ -1489,7 +1675,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				11,
+				24
+			],
+			"sequencia_mma": -4
 		},
 		"rampage": {
 			"n": "Quinton",
@@ -1514,14 +1706,14 @@
 				0
 			],
 			"kw": [
-				17,
-				10,
-				11
+				20,
+				4,
+				14
 			],
 			"kl": [
-				6,
-				3,
-				5
+				4,
+				2,
+				8
 			],
 			"estreia": 1999,
 			"fim": 2019,
@@ -1539,7 +1731,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				12
+			],
+			"ultima_mma": [
+				2019,
+				12,
+				29
+			],
+			"sequencia_mma": -1
 		},
 		"griffin": {
 			"n": "Forrest",
@@ -1564,14 +1766,14 @@
 				0
 			],
 			"kw": [
-				9,
-				5,
-				5
+				4,
+				6,
+				9
 			],
 			"kl": [
-				3,
-				1,
-				3
+				5,
+				0,
+				2
 			],
 			"estreia": 2001,
 			"fim": 2012,
@@ -1590,7 +1792,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2012,
+				7,
+				7
+			],
+			"sequencia_mma": 1
 		},
 		"evans": {
 			"n": "Rashad",
@@ -1609,20 +1817,20 @@
 			"alt": 189,
 			"env": 196,
 			"rec": [
-				19,
+				20,
 				8,
 				1,
 				0
 			],
 			"kw": [
-				9,
-				5,
-				5
+				8,
+				1,
+				11
 			],
 			"kl": [
 				3,
-				2,
-				3
+				0,
+				5
 			],
 			"estreia": 2004,
 			"fim": 2018,
@@ -1640,7 +1848,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2022,
+				1,
+				28
+			],
+			"sequencia_mma": 1
 		},
 		"machida": {
 			"n": "Lyoto",
@@ -1661,19 +1875,19 @@
 			"env": 196,
 			"rec": [
 				26,
-				11,
+				12,
 				0,
 				0
 			],
 			"kw": [
-				12,
-				6,
-				8
+				11,
+				2,
+				13
 			],
 			"kl": [
 				4,
 				2,
-				5
+				6
 			],
 			"estreia": 2003,
 			"fim": 2021,
@@ -1692,7 +1906,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				5
+			],
+			"ultima_mma": [
+				2022,
+				5,
+				13
+			],
+			"sequencia_mma": -4
 		},
 		"shogun": {
 			"n": "Maurício",
@@ -1718,14 +1942,14 @@
 				0
 			],
 			"kw": [
-				12,
-				7,
-				8
+				21,
+				1,
+				5
 			],
 			"kl": [
-				6,
+				7,
 				3,
-				5
+				4
 			],
 			"estreia": 2002,
 			"fim": 2023,
@@ -1744,7 +1968,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				1
+			],
+			"ultima_mma": [
+				2023,
+				1,
+				21
+			],
+			"sequencia_mma": -3
 		},
 		"glover": {
 			"n": "Glover",
@@ -1770,14 +2004,14 @@
 				0
 			],
 			"kw": [
-				15,
-				8,
-				10
+				18,
+				10,
+				5
 			],
 			"kl": [
-				4,
-				2,
-				3
+				3,
+				1,
+				5
 			],
 			"estreia": 2002,
 			"fim": 2023,
@@ -1795,7 +2029,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				1
+			],
+			"ultima_mma": [
+				2023,
+				1,
+				21
+			],
+			"sequencia_mma": -2
 		},
 		"prochazka": {
 			"n": "Jiří",
@@ -2117,22 +2361,22 @@
 			"alt": 186,
 			"env": 193,
 			"rec": [
-				41,
-				18,
+				45,
+				17,
 				2,
 				0
 			],
 			"kw": [
-				18,
-				10,
-				13
+				6,
+				19,
+				20
 			],
 			"kl": [
 				7,
-				4,
-				7
+				1,
+				9
 			],
-			"estreia": 1992,
+			"estreia": 1997,
 			"fim": 2010,
 			"nivel": 78,
 			"tracos": [
@@ -2148,7 +2392,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2012,
+				3,
+				31
+			],
+			"sequencia_mma": -1
 		},
 		"bustamante": {
 			"n": "Murilo",
@@ -2179,9 +2429,9 @@
 				4
 			],
 			"kl": [
-				3,
 				2,
-				3
+				0,
+				6
 			],
 			"estreia": 1991,
 			"fim": 2014,
@@ -2200,7 +2450,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2012,
+				3,
+				31
+			],
+			"sequencia_mma": 1
 		},
 		"tanner": {
 			"n": "Evan",
@@ -2225,14 +2481,14 @@
 				0
 			],
 			"kw": [
-				14,
-				8,
-				10
+				12,
+				17,
+				3
 			],
 			"kl": [
-				3,
-				2,
-				3
+				6,
+				1,
+				1
 			],
 			"estreia": 1997,
 			"fim": 2008,
@@ -2250,7 +2506,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2008,
+				6,
+				21
+			],
+			"sequencia_mma": -2
 		},
 		"franklin": {
 			"n": "Rich",
@@ -2272,17 +2534,17 @@
 				29,
 				7,
 				0,
-				0
+				1
 			],
 			"kw": [
-				13,
-				7,
-				9
+				20,
+				5,
+				4
 			],
 			"kl": [
-				3,
-				1,
-				3
+				5,
+				0,
+				2
 			],
 			"estreia": 1999,
 			"fim": 2012,
@@ -2301,7 +2563,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2012,
+				11,
+				10
+			],
+			"sequencia_mma": -1
 		},
 		"anderson": {
 			"n": "Anderson",
@@ -2317,14 +2585,14 @@
 			],
 			"div": "M84",
 			"base": "muay_thai",
-			"base2": "",
-			"alt": 186,
-			"env": 193,
+			"base2": "bjj",
+			"alt": 188,
+			"env": 196,
 			"rec": [
 				34,
 				11,
 				0,
-				0
+				1
 			],
 			"kw": [
 				23,
@@ -2332,9 +2600,9 @@
 				8
 			],
 			"kl": [
-				3,
+				4,
 				2,
-				6
+				5
 			],
 			"estreia": 1997,
 			"fim": 2020,
@@ -2348,12 +2616,81 @@
 				"Dez defesas seguidas, o recorde do UFC por anos, com golpes que ninguém tinha visto.",
 				"O chute frontal em Vitor Belfort e o nocaute de costas na grade viraram filme."
 			],
-			"canhoto": false,
+			"canhoto": true,
 			"ativo": false,
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2020,
+				10
+			],
+			"ultima_mma": [
+				2020,
+				10,
+				31
+			],
+			"sequencia_mma": -3
+		},
+		"sonnen": {
+			"n": "Chael",
+			"s": "Sonnen",
+			"a": "The American Gangster",
+			"p": "USA",
+			"c": "West Linn",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1977,
+				4
+			],
+			"div": "M84",
+			"base": "wrestling",
+			"base2": "boxe",
+			"alt": 185,
+			"env": 185,
+			"rec": [
+				31,
+				17,
+				1,
+				0
+			],
+			"kw": [
+				8,
+				4,
+				19
+			],
+			"kl": [
+				7,
+				9,
+				1
+			],
+			"estreia": 1997,
+			"fim": 2019,
+			"nivel": 84,
+			"tracos": [
+				"falastrao",
+				"guerreiro"
+			],
+			"pop": 89,
+			"bio": [
+				"Disputou o título dos médios contra Anderson Silva duas vezes e o dos meio-pesados contra Jon Jones.",
+				"No Bellator 222, em junho de 2019, anunciou a aposentadoria do MMA após enfrentar Lyoto Machida."
+			],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2019,
+				6,
+				14
+			],
+			"sequencia_mma": -2
 		},
 		"weidman": {
 			"n": "Chris",
@@ -2378,14 +2715,14 @@
 				0
 			],
 			"kw": [
-				7,
+				6,
 				4,
-				5
+				6
 			],
 			"kl": [
-				3,
-				2,
-				3
+				7,
+				0,
+				1
 			],
 			"estreia": 2009,
 			"fim": 2025,
@@ -2403,7 +2740,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2025,
+				1
+			],
+			"ultima_mma": [
+				2024,
+				12,
+				7
+			],
+			"sequencia_mma": -1
 		},
 		"rockhold": {
 			"n": "Luke",
@@ -2428,14 +2775,14 @@
 				0
 			],
 			"kw": [
-				7,
-				4,
-				5
+				6,
+				8,
+				2
 			],
 			"kl": [
-				2,
-				1,
-				3
+				5,
+				0,
+				1
 			],
 			"estreia": 2007,
 			"fim": 2022,
@@ -2453,7 +2800,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				8
+			],
+			"ultima_mma": [
+				2022,
+				8,
+				20
+			],
+			"sequencia_mma": -3
 		},
 		"bisping": {
 			"n": "Michael",
@@ -2478,14 +2835,14 @@
 				0
 			],
 			"kw": [
-				14,
-				8,
-				8
+				18,
+				2,
+				10
 			],
 			"kl": [
-				4,
+				3,
 				2,
-				3
+				4
 			],
 			"estreia": 2004,
 			"fim": 2017,
@@ -2504,7 +2861,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2017,
+				11,
+				25
+			],
+			"sequencia_mma": -2
 		},
 		"gsp": {
 			"n": "Georges",
@@ -2557,7 +2920,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2017,
+				11,
+				4
+			],
+			"sequencia_mma": 13
 		},
 		"whittaker": {
 			"n": "Robert",
@@ -2818,7 +3187,7 @@
 			"cu": "hr",
 			"et": "bal",
 			"nasc": [
-				1966,
+				1968,
 				3
 			],
 			"div": "M77",
@@ -2828,22 +3197,22 @@
 			"env": 188,
 			"rec": [
 				29,
-				7,
+				8,
 				2,
 				0
 			],
 			"kw": [
-				13,
 				7,
-				9
+				16,
+				6
 			],
 			"kl": [
+				4,
 				3,
-				1,
-				3
+				1
 			],
 			"estreia": 1995,
-			"fim": 2008,
+			"fim": 2023,
 			"nivel": 84,
 			"tracos": [
 				"lider",
@@ -2859,7 +3228,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2023,
+				10,
+				14
+			],
+			"sequencia_mma": -1
 		},
 		"newton": {
 			"n": "Carlos",
@@ -2879,19 +3254,19 @@
 			"env": 188,
 			"rec": [
 				16,
-				10,
+				14,
 				0,
 				0
 			],
 			"kw": [
-				7,
-				4,
-				5
+				2,
+				10,
+				4
 			],
 			"kl": [
-				4,
+				5,
 				2,
-				4
+				7
 			],
 			"estreia": 1996,
 			"fim": 2006,
@@ -2909,7 +3284,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2010,
+				7,
+				10
+			],
+			"sequencia_mma": -1
 		},
 		"hughes": {
 			"n": "Matt",
@@ -2934,14 +3315,14 @@
 				0
 			],
 			"kw": [
-				20,
-				11,
-				14
+				21,
+				14,
+				10
 			],
 			"kl": [
+				5,
 				4,
-				2,
-				3
+				0
 			],
 			"estreia": 1998,
 			"fim": 2011,
@@ -2960,7 +3341,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2011,
+				9,
+				24
+			],
+			"sequencia_mma": -2
 		},
 		"penn": {
 			"n": "B.J.",
@@ -2986,13 +3373,13 @@
 			],
 			"kw": [
 				7,
-				4,
-				5
+				6,
+				3
 			],
 			"kl": [
-				6,
-				3,
-				5
+				4,
+				1,
+				9
 			],
 			"estreia": 2001,
 			"fim": 2019,
@@ -3011,7 +3398,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2019,
+				5,
+				11
+			],
+			"sequencia_mma": -7
 		},
 		"serra": {
 			"n": "Matt",
@@ -3036,14 +3430,14 @@
 				0
 			],
 			"kw": [
+				2,
 				5,
-				3,
-				3
+				4
 			],
 			"kl": [
-				3,
-				1,
-				3
+				2,
+				0,
+				5
 			],
 			"estreia": 1998,
 			"fim": 2010,
@@ -3061,7 +3455,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2010,
+				9,
+				25
+			],
+			"sequencia_mma": -1
 		},
 		"hendricks": {
 			"n": "Johny",
@@ -3087,13 +3487,13 @@
 			],
 			"kw": [
 				8,
-				4,
-				6
+				1,
+				9
 			],
 			"kl": [
 				3,
-				2,
-				3
+				0,
+				5
 			],
 			"estreia": 2007,
 			"fim": 2018,
@@ -3111,7 +3511,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2017,
+				11,
+				4
+			],
+			"sequencia_mma": -2
 		},
 		"lawler": {
 			"n": "Robbie",
@@ -3131,18 +3537,18 @@
 			"env": 188,
 			"rec": [
 				30,
-				17,
+				16,
 				0,
-				0
+				1
 			],
 			"kw": [
-				14,
-				8,
-				8
+				22,
+				1,
+				7
 			],
 			"kl": [
-				7,
-				3,
+				4,
+				5,
 				7
 			],
 			"estreia": 2001,
@@ -3161,7 +3567,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2023,
+				7,
+				8
+			],
+			"sequencia_mma": 1
 		},
 		"woodley": {
 			"n": "Tyron",
@@ -3186,14 +3599,14 @@
 				0
 			],
 			"kw": [
-				9,
+				7,
 				5,
-				5
+				7
 			],
 			"kl": [
-				3,
+				2,
 				1,
-				3
+				4
 			],
 			"estreia": 2009,
 			"fim": 2021,
@@ -3211,7 +3624,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2021,
+				3
+			],
+			"ultima_mma": [
+				2021,
+				3,
+				27
+			],
+			"sequencia_mma": -4
 		},
 		"usman": {
 			"n": "Kamaru",
@@ -3487,14 +3910,14 @@
 				0
 			],
 			"kw": [
-				12,
-				7,
-				8
+				14,
+				4,
+				9
 			],
 			"kl": [
 				8,
-				4,
-				7
+				9,
+				2
 			],
 			"estreia": 1999,
 			"fim": 2012,
@@ -3512,7 +3935,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2013,
+				11,
+				23
+			],
+			"sequencia_mma": -2
 		},
 		"sherk": {
 			"n": "Sean",
@@ -3537,14 +3966,14 @@
 				0
 			],
 			"kw": [
-				16,
-				9,
-				11
+				10,
+				11,
+				15
 			],
 			"kl": [
 				2,
-				1,
-				1
+				0,
+				2
 			],
 			"estreia": 1999,
 			"fim": 2010,
@@ -3562,7 +3991,13 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"ultima_mma": [
+				2010,
+				9,
+				25
+			],
+			"sequencia_mma": 1
 		},
 		"edgar": {
 			"n": "Frankie",
@@ -3587,14 +4022,14 @@
 				0
 			],
 			"kw": [
-				11,
-				6,
-				7
+				7,
+				4,
+				13
 			],
 			"kl": [
-				4,
-				2,
-				5
+				5,
+				0,
+				6
 			],
 			"estreia": 2005,
 			"fim": 2022,
@@ -3613,7 +4048,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				11
+			],
+			"ultima_mma": [
+				2022,
+				11,
+				12
+			],
+			"sequencia_mma": -3
 		},
 		"bendo": {
 			"n": "Benson",
@@ -3633,22 +4078,22 @@
 			"env": 182,
 			"rec": [
 				30,
-				12,
+				13,
 				0,
 				0
 			],
 			"kw": [
-				14,
-				8,
-				8
+				5,
+				9,
+				16
 			],
 			"kl": [
-				5,
-				2,
-				5
+				3,
+				3,
+				7
 			],
 			"estreia": 2006,
-			"fim": 2024,
+			"fim": 2026,
 			"nivel": 86,
 			"tracos": [
 				"disciplinado",
@@ -3663,7 +4108,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			],
+			"ultima_mma": [
+				2026,
+				5,
+				23
+			],
+			"sequencia_mma": -2
 		},
 		"pettis": {
 			"n": "Anthony",
@@ -3689,13 +4144,13 @@
 			],
 			"kw": [
 				11,
-				6,
-				8
+				8,
+				6
 			],
 			"kl": [
-				6,
+				2,
 				3,
-				5
+				9
 			],
 			"estreia": 2007,
 			"fim": 2023,
@@ -3713,7 +4168,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				8
+			],
+			"ultima_mma": [
+				2022,
+				8,
+				5
+			],
+			"sequencia_mma": -2
 		},
 		"rda": {
 			"n": "Rafael",
@@ -3734,22 +4199,22 @@
 			"env": 182,
 			"rec": [
 				32,
-				17,
+				18,
 				0,
 				0
 			],
 			"kw": [
-				14,
-				8,
-				10
+				5,
+				11,
+				16
 			],
 			"kl": [
-				7,
-				3,
-				7
+				6,
+				0,
+				12
 			],
 			"estreia": 2004,
-			"fim": 2025,
+			"fim": 2026,
 			"nivel": 87,
 			"tracos": [
 				"disciplinado",
@@ -3764,7 +4229,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				10
+			],
+			"ultima_mma": [
+				2026,
+				10,
+				3
+			],
+			"sequencia_mma": -4
 		},
 		"alvarez": {
 			"n": "Eddie",
@@ -3786,17 +4261,17 @@
 				30,
 				8,
 				0,
-				0
+				2
 			],
 			"kw": [
-				14,
-				8,
-				8
+				18,
+				6,
+				6
 			],
 			"kl": [
-				3,
+				4,
 				2,
-				3
+				2
 			],
 			"estreia": 2003,
 			"fim": 2023,
@@ -3814,7 +4289,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2021,
+				4
+			],
+			"ultima_mma": [
+				2021,
+				4,
+				28
+			],
+			"sequencia_mma": -1
 		},
 		"mcgregor": {
 			"n": "Conor",
@@ -3834,22 +4319,22 @@
 			"env": 182,
 			"rec": [
 				22,
-				6,
+				7,
 				0,
 				0
 			],
 			"kw": [
 				19,
-				0,
-				3
+				1,
+				2
 			],
 			"kl": [
-				2,
+				3,
 				4,
 				0
 			],
 			"estreia": 2008,
-			"fim": 2021,
+			"fim": 2026,
 			"nivel": 93,
 			"tracos": [
 				"falastrao",
@@ -3865,7 +4350,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				7
+			],
+			"ultima_mma": [
+				2026,
+				7,
+				11
+			],
+			"sequencia_mma": -3
 		},
 		"khabib": {
 			"n": "Khabib",
@@ -3899,7 +4394,7 @@
 				0,
 				0
 			],
-			"estreia": 2010,
+			"estreia": 2008,
 			"fim": 2020,
 			"nivel": 97,
 			"tracos": [
@@ -3916,7 +4411,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2020,
+				10,
+				24
+			],
+			"sequencia_mma": 29
 		},
 		"oliveira": {
 			"n": "Charles",
@@ -4141,19 +4643,19 @@
 			"env": 178,
 			"rec": [
 				32,
-				9,
+				10,
 				0,
 				0
 			],
 			"kw": [
-				14,
-				8,
-				10
+				17,
+				1,
+				14
 			],
 			"kl": [
 				4,
-				2,
-				3
+				1,
+				5
 			],
 			"estreia": 2004,
 			"fim": 2025,
@@ -4172,7 +4674,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2025,
+				5,
+				10
+			],
+			"sequencia_mma": -2
 		},
 		"volk": {
 			"n": "Alexander",
@@ -4298,9 +4807,9 @@
 				0
 			],
 			"kw": [
-				11,
-				6,
-				7
+				7,
+				1,
+				16
 			],
 			"kl": [
 				2,
@@ -4324,7 +4833,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2022,
+				8,
+				13
+			],
+			"sequencia_mma": -1
 		},
 		"barao": {
 			"n": "Renan",
@@ -4345,19 +4861,19 @@
 			"env": 173,
 			"rec": [
 				34,
-				9,
+				10,
 				0,
-				0
+				1
 			],
 			"kw": [
-				15,
 				8,
+				15,
 				11
 			],
 			"kl": [
-				4,
-				2,
-				3
+				3,
+				0,
+				7
 			],
 			"estreia": 2005,
 			"fim": 2023,
@@ -4375,7 +4891,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				10
+			],
+			"ultima_mma": [
+				2023,
+				10,
+				7
+			],
+			"sequencia_mma": -6
 		},
 		"dillashaw": {
 			"n": "T.J.",
@@ -4401,12 +4927,12 @@
 			],
 			"kw": [
 				8,
-				4,
-				5
+				3,
+				6
 			],
 			"kl": [
-				2,
-				1,
+				3,
+				0,
 				2
 			],
 			"estreia": 2010,
@@ -4425,7 +4951,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2022,
+				10,
+				22
+			],
+			"sequencia_mma": -1
 		},
 		"garbrandt": {
 			"n": "Cody",
@@ -4444,23 +4977,23 @@
 			"alt": 170,
 			"env": 173,
 			"rec": [
-				14,
-				6,
+				15,
+				8,
 				0,
 				0
 			],
 			"kw": [
-				6,
-				4,
+				11,
+				0,
 				4
 			],
 			"kl": [
-				2,
+				5,
 				1,
-				3
+				2
 			],
-			"estreia": 2013,
-			"fim": 2025,
+			"estreia": 2012,
+			"fim": 2026,
 			"nivel": 85,
 			"tracos": [
 				"matador",
@@ -4475,7 +5008,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				7
+			],
+			"ultima_mma": [
+				2026,
+				7,
+				11
+			],
+			"sequencia_mma": -1
 		},
 		"cejudo": {
 			"n": "Henry",
@@ -4495,19 +5038,19 @@
 			"env": 168,
 			"rec": [
 				16,
-				5,
+				6,
 				0,
 				0
 			],
 			"kw": [
-				7,
-				4,
-				5
+				8,
+				0,
+				8
 			],
 			"kl": [
-				2,
 				1,
-				2
+				0,
+				5
 			],
 			"estreia": 2013,
 			"fim": 2025,
@@ -4526,7 +5069,17 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2025,
+				12
+			],
+			"ultima_mma": [
+				2025,
+				12,
+				6
+			],
+			"sequencia_mma": -4
 		},
 		"yan": {
 			"n": "Petr",
@@ -4745,22 +5298,22 @@
 			"alt": 165,
 			"env": 168,
 			"rec": [
-				32,
+				25,
 				4,
 				1,
 				0
 			],
 			"kw": [
-				14,
+				5,
 				8,
-				10
+				12
 			],
 			"kl": [
 				1,
-				1,
-				2
+				0,
+				3
 			],
-			"estreia": 2007,
+			"estreia": 2009,
 			"fim": 2024,
 			"nivel": 97,
 			"tracos": [
@@ -4777,7 +5330,14 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2023,
+				5,
+				5
+			],
+			"sequencia_mma": 2
 		},
 		"moreno": {
 			"n": "Brandon",
@@ -4946,20 +5506,20 @@
 			"alt": 162,
 			"env": 163,
 			"rec": [
-				20,
+				19,
 				8,
 				0,
 				0
 			],
 			"kw": [
-				9,
-				5,
-				6
+				4,
+				4,
+				11
 			],
 			"kl": [
-				3,
 				2,
-				3
+				2,
+				4
 			],
 			"estreia": 2010,
 			"fim": 2024,
@@ -4977,7 +5537,14 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2024,
+				10,
+				5
+			],
+			"sequencia_mma": -2
 		},
 		"jj": {
 			"n": "Joanna",
@@ -5002,9 +5569,9 @@
 				0
 			],
 			"kw": [
-				7,
 				4,
-				5
+				1,
+				11
 			],
 			"kl": [
 				2,
@@ -5028,7 +5595,14 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2022,
+				6,
+				12
+			],
+			"sequencia_mma": -2
 		},
 		"rose": {
 			"n": "Rose",
@@ -5239,8 +5813,8 @@
 			"cu": "mx",
 			"et": "lat",
 			"nasc": [
-				1989,
-				1
+				1988,
+				12
 			],
 			"div": "F57",
 			"base": "mma",
@@ -5249,22 +5823,22 @@
 			"env": 168,
 			"rec": [
 				4,
-				4,
+				3,
 				0,
 				0
 			],
 			"kw": [
 				2,
-				1,
-				1
+				0,
+				2
 			],
 			"kl": [
-				2,
-				1,
-				1
+				0,
+				0,
+				3
 			],
 			"estreia": 2015,
-			"fim": 2020,
+			"fim": 2019,
 			"nivel": 75,
 			"tracos": [
 				"nervoso",
@@ -5279,7 +5853,17 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				7
+			],
+			"ultima_mma": [
+				2019,
+				7,
+				13
+			],
+			"sequencia_mma": -1
 		},
 		"shevchenko": {
 			"n": "Valentina",
@@ -5449,14 +6033,14 @@
 			"alt": 170,
 			"env": 172,
 			"rec": [
-				12,
+				13,
 				2,
 				0,
 				0
 			],
 			"kw": [
 				3,
-				9,
+				10,
 				0
 			],
 			"kl": [
@@ -5465,7 +6049,7 @@
 				0
 			],
 			"estreia": 2011,
-			"fim": 2016,
+			"fim": 2026,
 			"nivel": 93,
 			"tracos": [
 				"showman",
@@ -5481,7 +6065,17 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			],
+			"ultima_mma": [
+				2026,
+				5,
+				16
+			],
+			"sequencia_mma": 1
 		},
 		"holm": {
 			"n": "Holly",
@@ -5503,17 +6097,17 @@
 				15,
 				7,
 				0,
-				0
+				1
 			],
 			"kw": [
-				7,
-				4,
-				4
+				8,
+				0,
+				7
 			],
 			"kl": [
-				3,
 				1,
-				3
+				2,
+				4
 			],
 			"estreia": 2011,
 			"fim": 2024,
@@ -5531,7 +6125,17 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2025,
+				1
+			],
+			"ultima_mma": [
+				2024,
+				4,
+				13
+			],
+			"sequencia_mma": -1
 		},
 		"tate": {
 			"n": "Miesha",
@@ -5909,14 +6513,14 @@
 				0
 			],
 			"kw": [
-				16,
-				9,
-				10
+				10,
+				17,
+				8
 			],
 			"kl": [
 				4,
-				2,
-				5
+				0,
+				7
 			],
 			"estreia": 2003,
 			"fim": 2019,
@@ -5934,7 +6538,8594 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				12
+			],
+			"ultima_mma": [
+				2019,
+				12,
+				14
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_alistair_overeem": {
+			"n": "Alistair",
+			"s": "Overeem",
+			"a": "",
+			"p": "NED",
+			"cu": "nl",
+			"et": "nor",
+			"nasc": [
+				1980,
+				5
+			],
+			"div": "M120",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 193,
+			"env": 203,
+			"rec": [
+				47,
+				19,
+				0,
+				1
+			],
+			"kw": [
+				25,
+				17,
+				5
+			],
+			"kl": [
+				15,
+				1,
+				3
+			],
+			"estreia": 1999,
+			"fim": 2021,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2021,
+				2,
+				6
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_mark_hunt": {
+			"n": "Mark",
+			"s": "Hunt",
+			"a": "",
+			"p": "NZL",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1974,
+				3
+			],
+			"div": "M120",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 178,
+			"env": 183,
+			"rec": [
+				13,
+				14,
+				1,
+				1
+			],
+			"kw": [
+				10,
+				0,
+				3
+			],
+			"kl": [
+				5,
+				7,
+				2
+			],
+			"estreia": 2004,
+			"fim": 2018,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				12,
+				1
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_roy_nelson": {
+			"n": "Roy",
+			"s": "Nelson",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1976,
+				6
+			],
+			"div": "M120",
+			"base": "bjj",
+			"base2": "",
+			"alt": 183,
+			"env": 185,
+			"rec": [
+				24,
+				20,
+				0,
+				0
+			],
+			"kw": [
+				16,
+				4,
+				4
+			],
+			"kl": [
+				3,
+				0,
+				17
+			],
+			"estreia": 2004,
+			"fim": 2017,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2023,
+				11,
+				10
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_ben_rothwell": {
+			"n": "Ben",
+			"s": "Rothwell",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1981,
+				10
+			],
+			"div": "M120",
+			"base": "boxe",
+			"base2": "",
+			"alt": 193,
+			"env": 198,
+			"rec": [
+				39,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				28,
+				7,
+				4
+			],
+			"kl": [
+				5,
+				2,
+				7
+			],
+			"estreia": 2001,
+			"fim": 2021,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2021,
+				11
+			],
+			"ultima_mma": [
+				2021,
+				11,
+				13
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_stefan_struve": {
+			"n": "Stefan",
+			"s": "Struve",
+			"a": "",
+			"p": "NED",
+			"cu": "nl",
+			"et": "nor",
+			"nasc": [
+				1988,
+				2
+			],
+			"div": "M120",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 211,
+			"env": 213,
+			"rec": [
+				29,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				18,
+				3
+			],
+			"kl": [
+				9,
+				1,
+				3
+			],
+			"estreia": 2005,
+			"fim": 2020,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2020,
+				10,
+				24
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_cheick_kongo": {
+			"n": "Cheick",
+			"s": "Kongo",
+			"a": "",
+			"p": "FRA",
+			"cu": "fr",
+			"et": "eur",
+			"nasc": [
+				1975,
+				5
+			],
+			"div": "M120",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 193,
+			"env": 208,
+			"rec": [
+				31,
+				12,
+				2,
+				1
+			],
+			"kw": [
+				15,
+				4,
+				12
+			],
+			"kl": [
+				3,
+				1,
+				8
+			],
+			"estreia": 2001,
+			"fim": 2013,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2022,
+				5,
+				6
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_antonio_silva": {
+			"n": "Antonio",
+			"s": "Silva",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1979,
+				9
+			],
+			"div": "M120",
+			"base": "bjj",
+			"base2": "",
+			"alt": 193,
+			"env": 208,
+			"rec": [
+				19,
+				15,
+				1,
+				0
+			],
+			"kw": [
+				15,
+				2,
+				2
+			],
+			"kl": [
+				12,
+				0,
+				3
+			],
+			"estreia": 2005,
+			"fim": 2016,
+			"nivel": 79,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2023,
+				6,
+				10
+			],
+			"sequencia_mma": -8
+		},
+		"arquivo_travis_browne": {
+			"n": "Travis",
+			"s": "Browne",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1982,
+				7
+			],
+			"div": "M120",
+			"base": "boxe",
+			"base2": "",
+			"alt": 198,
+			"env": 201,
+			"rec": [
+				18,
+				7,
+				1,
+				0
+			],
+			"kw": [
+				14,
+				2,
+				2
+			],
+			"kl": [
+				4,
+				1,
+				2
+			],
+			"estreia": 2009,
+			"fim": 2017,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2017,
+				7,
+				8
+			],
+			"sequencia_mma": -4
+		},
+		"arquivo_gabriel_gonzaga": {
+			"n": "Gabriel",
+			"s": "Gonzaga",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1979,
+				5
+			],
+			"div": "M120",
+			"base": "bjj",
+			"base2": "",
+			"alt": 188,
+			"env": 193,
+			"rec": [
+				17,
+				12,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				7,
+				1
+			],
+			"kl": [
+				10,
+				0,
+				2
+			],
+			"estreia": 2003,
+			"fim": 2016,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				5,
+				5
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_matt_mitrione": {
+			"n": "Matt",
+			"s": "Mitrione",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1978,
+				7
+			],
+			"div": "M120",
+			"base": "boxe",
+			"base2": "",
+			"alt": 190,
+			"env": 208,
+			"rec": [
+				13,
+				9,
+				0,
+				1
+			],
+			"kw": [
+				11,
+				0,
+				2
+			],
+			"kl": [
+				5,
+				2,
+				2
+			],
+			"estreia": 2009,
+			"fim": 2016,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2021,
+				7,
+				16
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_todd_duffee": {
+			"n": "Todd",
+			"s": "Duffee",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1985,
+				12
+			],
+			"div": "M120",
+			"base": "boxe",
+			"base2": "",
+			"alt": 190,
+			"env": 198,
+			"rec": [
+				9,
+				4,
+				0,
+				1
+			],
+			"kw": [
+				9,
+				0,
+				0
+			],
+			"kl": [
+				4,
+				0,
+				0
+			],
+			"estreia": 2007,
+			"fim": 2019,
+			"nivel": 74,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2023,
+				2
+			],
+			"ultima_mma": [
+				2023,
+				2,
+				25
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_brendan_schaub": {
+			"n": "Brendan",
+			"s": "Schaub",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1983,
+				3
+			],
+			"div": "M120",
+			"base": "boxe",
+			"base2": "",
+			"alt": 193,
+			"env": 198,
+			"rec": [
+				10,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				1,
+				2
+			],
+			"kl": [
+				4,
+				0,
+				1
+			],
+			"estreia": 2008,
+			"fim": 2014,
+			"nivel": 79,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2014,
+				12,
+				6
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_shane_carwin": {
+			"n": "Shane",
+			"s": "Carwin",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1975,
+				1
+			],
+			"div": "M120",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 188,
+			"env": 203,
+			"rec": [
+				12,
+				2,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				4,
+				0
+			],
+			"kl": [
+				0,
+				1,
+				1
+			],
+			"estreia": 2005,
+			"fim": 2011,
+			"nivel": 74,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2011,
+				6,
+				11
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_pat_barry": {
+			"n": "Pat",
+			"s": "Barry",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1979,
+				7
+			],
+			"div": "M120",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 180,
+			"env": 188,
+			"rec": [
+				8,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				0,
+				1
+			],
+			"kl": [
+				4,
+				3,
+				0
+			],
+			"estreia": 2008,
+			"fim": 2013,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2013,
+				12,
+				7
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_aleksei_oleinik": {
+			"n": "Aleksei",
+			"s": "Oleinik",
+			"a": "",
+			"p": "RUS",
+			"cu": "ru",
+			"et": "slv",
+			"nasc": [
+				1977,
+				6
+			],
+			"div": "M120",
+			"base": "sambo",
+			"base2": "",
+			"alt": 188,
+			"env": 203,
+			"rec": [
+				62,
+				18,
+				1,
+				0
+			],
+			"kw": [
+				8,
+				49,
+				5
+			],
+			"kl": [
+				10,
+				2,
+				6
+			],
+			"estreia": 1996,
+			"fim": 2022,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2026,
+				7,
+				11
+			],
+			"sequencia_mma": 2
+		},
+		"arquivo_junior_albini": {
+			"n": "Junior",
+			"s": "Albini",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1991,
+				3
+			],
+			"div": "M120",
+			"base": "bjj",
+			"base2": "",
+			"alt": 190,
+			"env": 188,
+			"rec": [
+				18,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				10,
+				6,
+				2
+			],
+			"kl": [
+				4,
+				3,
+				1
+			],
+			"estreia": 2009,
+			"fim": 2019,
+			"nivel": 73,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2026,
+				6
+			],
+			"ultima_mma": [
+				2026,
+				10,
+				2
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_brandon_vera": {
+			"n": "Brandon",
+			"s": "Vera",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1977,
+				10
+			],
+			"div": "M93",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 190,
+			"env": 198,
+			"rec": [
+				16,
+				10,
+				0,
+				1
+			],
+			"kw": [
+				11,
+				1,
+				4
+			],
+			"kl": [
+				7,
+				0,
+				3
+			],
+			"estreia": 2002,
+			"fim": 2013,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2022,
+				12,
+				3
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_wanderlei_silva": {
+			"n": "Wanderlei",
+			"s": "Silva",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1976,
+				7
+			],
+			"div": "M93",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 180,
+			"env": 188,
+			"rec": [
+				35,
+				14,
+				1,
+				1
+			],
+			"kw": [
+				27,
+				1,
+				7
+			],
+			"kl": [
+				7,
+				0,
+				7
+			],
+			"estreia": 1996,
+			"fim": 2013,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				9,
+				29
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_dan_henderson": {
+			"n": "Dan",
+			"s": "Henderson",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1970,
+				8
+			],
+			"div": "M93",
+			"base": "greco",
+			"base2": "",
+			"alt": 180,
+			"env": 188,
+			"rec": [
+				32,
+				15,
+				0,
+				0
+			],
+			"kw": [
+				17,
+				1,
+				14
+			],
+			"kl": [
+				3,
+				4,
+				8
+			],
+			"estreia": 1997,
+			"fim": 2016,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2016,
+				10,
+				8
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_alexander_gustafsson": {
+			"n": "Alexander",
+			"s": "Gustafsson",
+			"a": "",
+			"p": "SWE",
+			"cu": "se",
+			"et": "nor",
+			"nasc": [
+				1987,
+				1
+			],
+			"div": "M93",
+			"base": "boxe",
+			"base2": "",
+			"alt": 196,
+			"env": 201,
+			"rec": [
+				18,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				11,
+				3,
+				4
+			],
+			"kl": [
+				3,
+				3,
+				2
+			],
+			"estreia": 2007,
+			"fim": 2022,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2022,
+				7
+			],
+			"ultima_mma": [
+				2022,
+				7,
+				23
+			],
+			"sequencia_mma": -4
+		},
+		"arquivo_anthony_johnson": {
+			"n": "Anthony",
+			"s": "Johnson",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				3
+			],
+			"div": "M93",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 188,
+			"env": 198,
+			"rec": [
+				23,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				17,
+				0,
+				6
+			],
+			"kl": [
+				1,
+				5,
+				0
+			],
+			"estreia": 2006,
+			"fim": 2017,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2021,
+				5,
+				7
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_phil_davis": {
+			"n": "Phil",
+			"s": "Davis",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				9
+			],
+			"div": "M93",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 188,
+			"env": 201,
+			"rec": [
+				25,
+				8,
+				0,
+				1
+			],
+			"kw": [
+				7,
+				5,
+				13
+			],
+			"kl": [
+				0,
+				0,
+				8
+			],
+			"estreia": 2008,
+			"fim": 2015,
+			"nivel": 81,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2025,
+				6,
+				27
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_ryan_bader": {
+			"n": "Ryan",
+			"s": "Bader",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1983,
+				6
+			],
+			"div": "M93",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 188,
+			"env": 188,
+			"rec": [
+				31,
+				8,
+				0,
+				1
+			],
+			"kw": [
+				13,
+				3,
+				15
+			],
+			"kl": [
+				6,
+				2,
+				0
+			],
+			"estreia": 2007,
+			"fim": 2016,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2024,
+				2,
+				24
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_gegard_mousasi": {
+			"n": "Gegard",
+			"s": "Mousasi",
+			"a": "",
+			"p": "NED",
+			"cu": "nl",
+			"et": "nor",
+			"nasc": [
+				1985,
+				8
+			],
+			"div": "M84",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 188,
+			"env": 193,
+			"rec": [
+				49,
+				9,
+				2,
+				0
+			],
+			"kw": [
+				28,
+				12,
+				9
+			],
+			"kl": [
+				1,
+				3,
+				5
+			],
+			"estreia": 2003,
+			"fim": 2017,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2023,
+				5,
+				12
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_keith_jardine": {
+			"n": "Keith",
+			"s": "Jardine",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1975,
+				10
+			],
+			"div": "M93",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 188,
+			"env": 193,
+			"rec": [
+				17,
+				11,
+				2,
+				0
+			],
+			"kw": [
+				8,
+				2,
+				7
+			],
+			"kl": [
+				6,
+				0,
+				5
+			],
+			"estreia": 2001,
+			"fim": 2010,
+			"nivel": 81,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2012,
+				7,
+				14
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_james_irvin": {
+			"n": "James",
+			"s": "Irvin",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1978,
+				9
+			],
+			"div": "M93",
+			"base": "boxe",
+			"base2": "",
+			"alt": 188,
+			"env": 190,
+			"rec": [
+				17,
+				10,
+				0,
+				2
+			],
+			"kw": [
+				12,
+				3,
+				2
+			],
+			"kl": [
+				5,
+				4,
+				1
+			],
+			"estreia": 2003,
+			"fim": 2010,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2012,
+				4,
+				29
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_jimi_manuwa": {
+			"n": "Jimi",
+			"s": "Manuwa",
+			"a": "",
+			"p": "ENG",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1980,
+				2
+			],
+			"div": "M93",
+			"base": "boxe",
+			"base2": "",
+			"alt": 185,
+			"env": 201,
+			"rec": [
+				17,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				15,
+				1,
+				1
+			],
+			"kl": [
+				5,
+				0,
+				1
+			],
+			"estreia": 2008,
+			"fim": 2019,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2019,
+				6
+			],
+			"ultima_mma": [
+				2019,
+				6,
+				1
+			],
+			"sequencia_mma": -4
+		},
+		"arquivo_thiago_silva": {
+			"n": "Thiago",
+			"s": "Silva",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1982,
+				11
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "",
+			"alt": 188,
+			"env": 188,
+			"rec": [
+				21,
+				9,
+				0,
+				3
+			],
+			"kw": [
+				15,
+				1,
+				5
+			],
+			"kl": [
+				4,
+				1,
+				4
+			],
+			"estreia": 2005,
+			"fim": 2013,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2022,
+				5,
+				20
+			],
+			"sequencia_mma": 0
+		},
+		"arquivo_thiago_santos": {
+			"n": "Thiago",
+			"s": "Santos",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1984,
+				1
+			],
+			"div": "M93",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 188,
+			"env": 193,
+			"rec": [
+				23,
+				14,
+				0,
+				1
+			],
+			"kw": [
+				16,
+				1,
+				6
+			],
+			"kl": [
+				5,
+				3,
+				6
+			],
+			"estreia": 2010,
+			"fim": 2022,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2026,
+				4
+			],
+			"ultima_mma": [
+				2026,
+				9,
+				12
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_yoel_romero": {
+			"n": "Yoel",
+			"s": "Romero",
+			"a": "",
+			"p": "CUB",
+			"cu": "en",
+			"et": "eur",
+			"nasc": [
+				1977,
+				4
+			],
+			"div": "M84",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 183,
+			"env": 185,
+			"rec": [
+				17,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				0,
+				3
+			],
+			"kl": [
+				1,
+				0,
+				6
+			],
+			"estreia": 2009,
+			"fim": 2020,
+			"nivel": 81,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			],
+			"ultima_mma": [
+				2026,
+				5,
+				1
+			],
+			"sequencia_mma": 2
+		},
+		"arquivo_nate_marquardt": {
+			"n": "Nate",
+			"s": "Marquardt",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1979,
+				4
+			],
+			"div": "M84",
+			"base": "shootfighting",
+			"base2": "",
+			"alt": 183,
+			"env": 188,
+			"rec": [
+				36,
+				20,
+				2,
+				0
+			],
+			"kw": [
+				13,
+				15,
+				8
+			],
+			"kl": [
+				6,
+				2,
+				12
+			],
+			"estreia": 1999,
+			"fim": 2017,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2021,
+				10,
+				23
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_demian_maia": {
+			"n": "Demian",
+			"s": "Maia",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1977,
+				11
+			],
+			"div": "M77",
+			"base": "bjj",
+			"base2": "",
+			"alt": 185,
+			"env": 183,
+			"rec": [
+				28,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				14,
+				11
+			],
+			"kl": [
+				2,
+				0,
+				9
+			],
+			"estreia": 2001,
+			"fim": 2021,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2021,
+				6,
+				12
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_thales_leites": {
+			"n": "Thales",
+			"s": "Leites",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1981,
+				9
+			],
+			"div": "M84",
+			"base": "bjj",
+			"base2": "",
+			"alt": 185,
+			"env": 198,
+			"rec": [
+				28,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				15,
+				9
+			],
+			"kl": [
+				1,
+				1,
+				7
+			],
+			"estreia": 2003,
+			"fim": 2018,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				9,
+				22
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_yushin_okami": {
+			"n": "Yushin",
+			"s": "Okami",
+			"a": "",
+			"p": "JPN",
+			"cu": "jp",
+			"et": "eas",
+			"nasc": [
+				1981,
+				7
+			],
+			"div": "M84",
+			"base": "judo",
+			"base2": "",
+			"alt": 188,
+			"env": 190,
+			"rec": [
+				38,
+				15,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				3,
+				21
+			],
+			"kl": [
+				7,
+				1,
+				7
+			],
+			"estreia": 2002,
+			"fim": 2018,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2024,
+				11,
+				30
+			],
+			"sequencia_mma": 2
+		},
+		"arquivo_yoshihiro_akiyama": {
+			"n": "Yoshihiro",
+			"s": "Akiyama",
+			"a": "",
+			"p": "JPN",
+			"cu": "jp",
+			"et": "eas",
+			"nasc": [
+				1975,
+				7
+			],
+			"div": "M84",
+			"base": "judo",
+			"base2": "",
+			"alt": 178,
+			"env": 190,
+			"rec": [
+				16,
+				8,
+				0,
+				2
+			],
+			"kw": [
+				7,
+				7,
+				2
+			],
+			"kl": [
+				2,
+				1,
+				5
+			],
+			"estreia": 2004,
+			"fim": 2015,
+			"nivel": 75,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2026,
+				11,
+				21
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_brian_stann": {
+			"n": "Brian",
+			"s": "Stann",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1980,
+				9
+			],
+			"div": "M84",
+			"base": "boxe",
+			"base2": "",
+			"alt": 185,
+			"env": 188,
+			"rec": [
+				12,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				1,
+				2
+			],
+			"kl": [
+				2,
+				2,
+				2
+			],
+			"estreia": 2006,
+			"fim": 2013,
+			"nivel": 79,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2013,
+				3,
+				3
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_alan_belcher": {
+			"n": "Alan",
+			"s": "Belcher",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				4
+			],
+			"div": "M84",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 188,
+			"env": 190,
+			"rec": [
+				19,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				11,
+				5,
+				3
+			],
+			"kl": [
+				3,
+				1,
+				5
+			],
+			"estreia": 2004,
+			"fim": 2013,
+			"nivel": 83,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2024,
+				3,
+				2
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_uriah_hall": {
+			"n": "Uriah",
+			"s": "Hall",
+			"a": "",
+			"p": "JAM",
+			"cu": "en",
+			"et": "eur",
+			"nasc": [
+				1984,
+				7
+			],
+			"div": "M84",
+			"base": "karate",
+			"base2": "",
+			"alt": 183,
+			"env": 201,
+			"rec": [
+				17,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				13,
+				1,
+				3
+			],
+			"kl": [
+				4,
+				0,
+				7
+			],
+			"estreia": 2005,
+			"fim": 2022,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2022,
+				8
+			],
+			"ultima_mma": [
+				2022,
+				7,
+				2
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_tim_kennedy": {
+			"n": "Tim",
+			"s": "Kennedy",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1979,
+				9
+			],
+			"div": "M84",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 180,
+			"env": 188,
+			"rec": [
+				18,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				6,
+				4
+			],
+			"kl": [
+				3,
+				0,
+				3
+			],
+			"estreia": 2001,
+			"fim": 2016,
+			"nivel": 73,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2016,
+				12,
+				10
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_tim_boetsch": {
+			"n": "Tim",
+			"s": "Boetsch",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1981,
+				1
+			],
+			"div": "M84",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 183,
+			"env": 188,
+			"rec": [
+				21,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				13,
+				3,
+				5
+			],
+			"kl": [
+				4,
+				5,
+				4
+			],
+			"estreia": 2006,
+			"fim": 2019,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2019,
+				3,
+				9
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_nick_diaz": {
+			"n": "Nick",
+			"s": "Diaz",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1983,
+				8
+			],
+			"div": "M77",
+			"base": "bjj",
+			"base2": "",
+			"alt": 185,
+			"env": 193,
+			"rec": [
+				26,
+				10,
+				0,
+				2
+			],
+			"kw": [
+				13,
+				8,
+				5
+			],
+			"kl": [
+				3,
+				0,
+				7
+			],
+			"estreia": 2001,
+			"fim": 2021,
+			"nivel": 83,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2021,
+				9
+			],
+			"ultima_mma": [
+				2021,
+				9,
+				25
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_nate_diaz": {
+			"n": "Nate",
+			"s": "Diaz",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1985,
+				4
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "",
+			"alt": 183,
+			"env": 193,
+			"rec": [
+				21,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				5,
+				12,
+				4
+			],
+			"kl": [
+				3,
+				1,
+				10
+			],
+			"estreia": 2004,
+			"fim": 2026,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			],
+			"ultima_mma": [
+				2026,
+				5,
+				16
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_jorge_masvidal": {
+			"n": "Jorge",
+			"s": "Masvidal",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				11
+			],
+			"div": "M77",
+			"base": "boxe",
+			"base2": "",
+			"alt": 180,
+			"env": 188,
+			"rec": [
+				35,
+				17,
+				0,
+				0
+			],
+			"kw": [
+				16,
+				2,
+				17
+			],
+			"kl": [
+				2,
+				2,
+				13
+			],
+			"estreia": 2003,
+			"fim": 2023,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2023,
+				4
+			],
+			"ultima_mma": [
+				2023,
+				4,
+				8
+			],
+			"sequencia_mma": -4
+		},
+		"arquivo_carlos_condit": {
+			"n": "Carlos",
+			"s": "Condit",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				4
+			],
+			"div": "M77",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 188,
+			"env": 190,
+			"rec": [
+				32,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				15,
+				13,
+				4
+			],
+			"kl": [
+				1,
+				6,
+				7
+			],
+			"estreia": 2002,
+			"fim": 2021,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2021,
+				7,
+				10
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_rory_macdonald": {
+			"n": "Rory",
+			"s": "MacDonald",
+			"a": "",
+			"p": "CAN",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1989,
+				7
+			],
+			"div": "M77",
+			"base": "mma",
+			"base2": "",
+			"alt": 183,
+			"env": 193,
+			"rec": [
+				23,
+				10,
+				1,
+				0
+			],
+			"kw": [
+				7,
+				9,
+				7
+			],
+			"kl": [
+				4,
+				0,
+				6
+			],
+			"estreia": 2005,
+			"fim": 2016,
+			"nivel": 81,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2022,
+				8,
+				13
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_jake_shields": {
+			"n": "Jake",
+			"s": "Shields",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1979,
+				1
+			],
+			"div": "M77",
+			"base": "bjj",
+			"base2": "",
+			"alt": 183,
+			"env": 183,
+			"rec": [
+				33,
+				11,
+				1,
+				1
+			],
+			"kw": [
+				3,
+				12,
+				18
+			],
+			"kl": [
+				4,
+				1,
+				6
+			],
+			"estreia": 1999,
+			"fim": 2014,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				10,
+				20
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_jon_fitch": {
+			"n": "Jon",
+			"s": "Fitch",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1978,
+				2
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 183,
+			"env": 188,
+			"rec": [
+				32,
+				8,
+				2,
+				1
+			],
+			"kw": [
+				7,
+				5,
+				20
+			],
+			"kl": [
+				2,
+				4,
+				2
+			],
+			"estreia": 2002,
+			"fim": 2013,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2020,
+				9,
+				12
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_josh_koscheck": {
+			"n": "Josh",
+			"s": "Koscheck",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1977,
+				11
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 178,
+			"env": 185,
+			"rec": [
+				17,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				4,
+				7
+			],
+			"kl": [
+				4,
+				3,
+				4
+			],
+			"estreia": 2004,
+			"fim": 2015,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2017,
+				2,
+				18
+			],
+			"sequencia_mma": -6
+		},
+		"arquivo_paulo_thiago": {
+			"n": "Paulo",
+			"s": "Thiago",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1981,
+				1
+			],
+			"div": "M77",
+			"base": "bjj",
+			"base2": "",
+			"alt": 180,
+			"env": 188,
+			"rec": [
+				19,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				2,
+				10,
+				7
+			],
+			"kl": [
+				4,
+				0,
+				7
+			],
+			"estreia": 2005,
+			"fim": 2014,
+			"nivel": 81,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2019,
+				12,
+				19
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_martin_kampmann": {
+			"n": "Martin",
+			"s": "Kampmann",
+			"a": "",
+			"p": "DEN",
+			"cu": "en",
+			"et": "eur",
+			"nasc": [
+				1982,
+				4
+			],
+			"div": "M77",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 183,
+			"env": 183,
+			"rec": [
+				20,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				6,
+				5
+			],
+			"kl": [
+				5,
+				0,
+				2
+			],
+			"estreia": 2003,
+			"fim": 2013,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2013,
+				8,
+				28
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_mike_swick": {
+			"n": "Mike",
+			"s": "Swick",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1979,
+				6
+			],
+			"div": "M77",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 185,
+			"env": 196,
+			"rec": [
+				15,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				3,
+				4
+			],
+			"kl": [
+				2,
+				1,
+				3
+			],
+			"estreia": 1998,
+			"fim": 2015,
+			"nivel": 83,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2015,
+				7,
+				11
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_thiago_alves": {
+			"n": "Thiago",
+			"s": "Alves",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1983,
+				10
+			],
+			"div": "M77",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 175,
+			"env": 178,
+			"rec": [
+				23,
+				15,
+				0,
+				0
+			],
+			"kw": [
+				13,
+				1,
+				9
+			],
+			"kl": [
+				3,
+				5,
+				7
+			],
+			"estreia": 2001,
+			"fim": 2019,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2019,
+				12,
+				7
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_brian_ebersole": {
+			"n": "Brian",
+			"s": "Ebersole",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1980,
+				11
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 183,
+			"env": 185,
+			"rec": [
+				51,
+				18,
+				1,
+				1
+			],
+			"kw": [
+				17,
+				17,
+				17
+			],
+			"kl": [
+				2,
+				8,
+				8
+			],
+			"estreia": 2000,
+			"fim": 2015,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2016,
+				6,
+				24
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_matt_brown": {
+			"n": "Matt",
+			"s": "Brown",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1981,
+				1
+			],
+			"div": "M77",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 183,
+			"env": 190,
+			"rec": [
+				24,
+				19,
+				0,
+				0
+			],
+			"kw": [
+				16,
+				6,
+				2
+			],
+			"kl": [
+				3,
+				10,
+				6
+			],
+			"estreia": 2005,
+			"fim": 2023,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2023,
+				5,
+				13
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_alan_jouban": {
+			"n": "Alan",
+			"s": "Jouban",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1981,
+				11
+			],
+			"div": "M77",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 183,
+			"env": 185,
+			"rec": [
+				17,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				11,
+				0,
+				6
+			],
+			"kl": [
+				3,
+				1,
+				3
+			],
+			"estreia": 2011,
+			"fim": 2020,
+			"nivel": 81,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2020,
+				11,
+				21
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_dan_hardy": {
+			"n": "Dan",
+			"s": "Hardy",
+			"a": "",
+			"p": "ENG",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1982,
+				5
+			],
+			"div": "M77",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 183,
+			"env": 188,
+			"rec": [
+				25,
+				10,
+				0,
+				1
+			],
+			"kw": [
+				14,
+				2,
+				9
+			],
+			"kl": [
+				1,
+				4,
+				5
+			],
+			"estreia": 2004,
+			"fim": 2012,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2012,
+				9,
+				29
+			],
+			"sequencia_mma": 2
+		},
+		"arquivo_donald_cerrone": {
+			"n": "Donald",
+			"s": "Cerrone",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1983,
+				3
+			],
+			"div": "M70",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 185,
+			"env": 185,
+			"rec": [
+				36,
+				17,
+				0,
+				2
+			],
+			"kw": [
+				10,
+				17,
+				9
+			],
+			"kl": [
+				8,
+				2,
+				7
+			],
+			"estreia": 2006,
+			"fim": 2022,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2022,
+				7,
+				2
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_diego_sanchez": {
+			"n": "Diego",
+			"s": "Sanchez",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1981,
+				12
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 178,
+			"env": 183,
+			"rec": [
+				30,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				10,
+				6,
+				14
+			],
+			"kl": [
+				4,
+				0,
+				10
+			],
+			"estreia": 2002,
+			"fim": 2020,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2022,
+				3
+			],
+			"ultima_mma": [
+				2022,
+				3,
+				11
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_jake_ellenberger": {
+			"n": "Jake",
+			"s": "Ellenberger",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1985,
+				3
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 175,
+			"env": 180,
+			"rec": [
+				31,
+				15,
+				0,
+				0
+			],
+			"kw": [
+				21,
+				4,
+				6
+			],
+			"kl": [
+				7,
+				2,
+				6
+			],
+			"estreia": 2005,
+			"fim": 2018,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				8,
+				25
+			],
+			"sequencia_mma": -4
+		},
+		"arquivo_tony_ferguson": {
+			"n": "Tony",
+			"s": "Ferguson",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				2
+			],
+			"div": "M70",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 180,
+			"env": 193,
+			"rec": [
+				25,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				12,
+				8,
+				5
+			],
+			"kl": [
+				2,
+				4,
+				5
+			],
+			"estreia": 2008,
+			"fim": 2024,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2024,
+				8
+			],
+			"ultima_mma": [
+				2024,
+				8,
+				3
+			],
+			"sequencia_mma": -8
+		},
+		"arquivo_clay_guida": {
+			"n": "Clay",
+			"s": "Guida",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1981,
+				12
+			],
+			"div": "M70",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 170,
+			"env": 178,
+			"rec": [
+				38,
+				25,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				14,
+				17
+			],
+			"kl": [
+				2,
+				12,
+				11
+			],
+			"estreia": 2003,
+			"fim": 2024,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2024,
+				12
+			],
+			"ultima_mma": [
+				2024,
+				12,
+				7
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_joe_lauzon": {
+			"n": "Joe",
+			"s": "Lauzon",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				5
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "",
+			"alt": 178,
+			"env": 180,
+			"rec": [
+				28,
+				15,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				17,
+				2
+			],
+			"kl": [
+				6,
+				3,
+				6
+			],
+			"estreia": 2004,
+			"fim": 2019,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2022,
+				5
+			],
+			"ultima_mma": [
+				2019,
+				10,
+				18
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_gray_maynard": {
+			"n": "Gray",
+			"s": "Maynard",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1979,
+				5
+			],
+			"div": "M70",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 175,
+			"env": 178,
+			"rec": [
+				13,
+				7,
+				1,
+				1
+			],
+			"kw": [
+				2,
+				0,
+				11
+			],
+			"kl": [
+				5,
+				0,
+				2
+			],
+			"estreia": 2006,
+			"fim": 2018,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				10,
+				6
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_melvin_guillard": {
+			"n": "Melvin",
+			"s": "Guillard",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1983,
+				3
+			],
+			"div": "M70",
+			"base": "boxe",
+			"base2": "",
+			"alt": 175,
+			"env": 180,
+			"rec": [
+				33,
+				24,
+				2,
+				3
+			],
+			"kw": [
+				22,
+				2,
+				9
+			],
+			"kl": [
+				7,
+				10,
+				7
+			],
+			"estreia": 2002,
+			"fim": 2014,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2025,
+				9,
+				20
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_yves_edwards": {
+			"n": "Yves",
+			"s": "Edwards",
+			"a": "",
+			"p": "BAH",
+			"cu": "en",
+			"et": "eur",
+			"nasc": [
+				1976,
+				9
+			],
+			"div": "M70",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 175,
+			"env": 185,
+			"rec": [
+				42,
+				22,
+				1,
+				1
+			],
+			"kw": [
+				17,
+				16,
+				9
+			],
+			"kl": [
+				4,
+				6,
+				12
+			],
+			"estreia": 1997,
+			"fim": 2014,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2014,
+				11,
+				22
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_takanori_gomi": {
+			"n": "Takanori",
+			"s": "Gomi",
+			"a": "",
+			"p": "JPN",
+			"cu": "jp",
+			"et": "eas",
+			"nasc": [
+				1978,
+				9
+			],
+			"div": "M70",
+			"base": "boxe",
+			"base2": "",
+			"alt": 170,
+			"env": 178,
+			"rec": [
+				35,
+				15,
+				0,
+				1
+			],
+			"kw": [
+				14,
+				6,
+				15
+			],
+			"kl": [
+				4,
+				8,
+				3
+			],
+			"estreia": 1998,
+			"fim": 2017,
+			"nivel": 81,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				7,
+				29
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_nate_quarry": {
+			"n": "Nate",
+			"s": "Quarry",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1972,
+				3
+			],
+			"div": "M84",
+			"base": "mma",
+			"base2": "",
+			"alt": 183,
+			"env": 183,
+			"rec": [
+				12,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				2,
+				3
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 2001,
+			"fim": 2010,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2010,
+				3,
+				31
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_gleison_tibau": {
+			"n": "Gleison",
+			"s": "Tibau",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1983,
+				10
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "",
+			"alt": 178,
+			"env": 180,
+			"rec": [
+				40,
+				20,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				16,
+				20
+			],
+			"kl": [
+				5,
+				2,
+				13
+			],
+			"estreia": 1999,
+			"fim": 2018,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2026,
+				10,
+				4
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_spencer_fisher": {
+			"n": "Spencer",
+			"s": "Fisher",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1976,
+				5
+			],
+			"div": "M70",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				24,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				10,
+				9,
+				5
+			],
+			"kl": [
+				3,
+				0,
+				6
+			],
+			"estreia": 2002,
+			"fim": 2012,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2012,
+				6,
+				22
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_sam_stout": {
+			"n": "Sam",
+			"s": "Stout",
+			"a": "",
+			"p": "CAN",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1984,
+				4
+			],
+			"div": "M70",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 175,
+			"env": 178,
+			"rec": [
+				20,
+				12,
+				1,
+				0
+			],
+			"kw": [
+				9,
+				1,
+				10
+			],
+			"kl": [
+				3,
+				3,
+				6
+			],
+			"estreia": 2003,
+			"fim": 2015,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2015,
+				8,
+				23
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_ross_pearson": {
+			"n": "Ross",
+			"s": "Pearson",
+			"a": "",
+			"p": "ENG",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1984,
+				9
+			],
+			"div": "M70",
+			"base": "boxe",
+			"base2": "",
+			"alt": 173,
+			"env": 175,
+			"rec": [
+				20,
+				17,
+				0,
+				1
+			],
+			"kw": [
+				7,
+				5,
+				8
+			],
+			"kl": [
+				6,
+				2,
+				9
+			],
+			"estreia": 2004,
+			"fim": 2019,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2019,
+				4
+			],
+			"ultima_mma": [
+				2019,
+				11,
+				16
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_joe_stevenson": {
+			"n": "Joe",
+			"s": "Stevenson",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1982,
+				6
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "",
+			"alt": 170,
+			"env": 178,
+			"rec": [
+				33,
+				16,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				13,
+				11
+			],
+			"kl": [
+				2,
+				5,
+				9
+			],
+			"estreia": 1999,
+			"fim": 2011,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2016,
+				8,
+				26
+			],
+			"sequencia_mma": 2
+		},
+		"arquivo_kurt_pellegrino": {
+			"n": "Kurt",
+			"s": "Pellegrino",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1979,
+				5
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "",
+			"alt": 173,
+			"env": 178,
+			"rec": [
+				16,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				2,
+				10,
+				4
+			],
+			"kl": [
+				1,
+				3,
+				3
+			],
+			"estreia": 2002,
+			"fim": 2011,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2011,
+				11,
+				26
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_zabit_magomedsharipov": {
+			"n": "Zabit",
+			"s": "Magomedsharipov",
+			"a": "",
+			"p": "RUS",
+			"cu": "ru",
+			"et": "slv",
+			"nasc": [
+				1991,
+				3
+			],
+			"div": "M66",
+			"base": "sanda",
+			"base2": "",
+			"alt": 185,
+			"env": 185,
+			"rec": [
+				18,
+				1,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				7,
+				5
+			],
+			"kl": [
+				0,
+				1,
+				0
+			],
+			"estreia": 2012,
+			"fim": 2019,
+			"nivel": 74,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2019,
+				11,
+				9
+			],
+			"sequencia_mma": 14
+		},
+		"arquivo_kyle_bochniak": {
+			"n": "Kyle",
+			"s": "Bochniak",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1987,
+				2
+			],
+			"div": "M66",
+			"base": "boxe",
+			"base2": "",
+			"alt": 170,
+			"env": 178,
+			"rec": [
+				11,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				2,
+				2,
+				7
+			],
+			"kl": [
+				1,
+				0,
+				6
+			],
+			"estreia": 2014,
+			"fim": 2019,
+			"nivel": 75,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2022,
+				6
+			],
+			"ultima_mma": [
+				2022,
+				6,
+				24
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_chan_sung_jung": {
+			"n": "Chan",
+			"s": "Sung Jung",
+			"a": "",
+			"p": "KOR",
+			"cu": "en",
+			"et": "eur",
+			"nasc": [
+				1987,
+				3
+			],
+			"div": "M66",
+			"base": "taekwondo",
+			"base2": "",
+			"alt": 170,
+			"env": 183,
+			"rec": [
+				17,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				8,
+				3
+			],
+			"kl": [
+				5,
+				0,
+				3
+			],
+			"estreia": 2007,
+			"fim": 2023,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2023,
+				8,
+				26
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_chad_mendes": {
+			"n": "Chad",
+			"s": "Mendes",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1985,
+				5
+			],
+			"div": "M66",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 168,
+			"env": 168,
+			"rec": [
+				18,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				2,
+				8
+			],
+			"kl": [
+				4,
+				0,
+				1
+			],
+			"estreia": 2008,
+			"fim": 2018,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				12,
+				29
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_ricardo_lamas": {
+			"n": "Ricardo",
+			"s": "Lamas",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1982,
+				5
+			],
+			"div": "M66",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 173,
+			"env": 180,
+			"rec": [
+				20,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				5,
+				9
+			],
+			"kl": [
+				5,
+				0,
+				3
+			],
+			"estreia": 2008,
+			"fim": 2020,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2020,
+				8,
+				29
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_dennis_siver": {
+			"n": "Dennis",
+			"s": "Siver",
+			"a": "",
+			"p": "GER",
+			"cu": "en",
+			"et": "eur",
+			"nasc": [
+				1979,
+				1
+			],
+			"div": "M66",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 168,
+			"env": 178,
+			"rec": [
+				23,
+				11,
+				0,
+				1
+			],
+			"kw": [
+				7,
+				7,
+				9
+			],
+			"kl": [
+				3,
+				5,
+				3
+			],
+			"estreia": 2004,
+			"fim": 2017,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2017,
+				6,
+				25
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_kenny_florian": {
+			"n": "Kenny",
+			"s": "Florian",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1976,
+				5
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "",
+			"alt": 178,
+			"env": 188,
+			"rec": [
+				14,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				8,
+				2
+			],
+			"kl": [
+				1,
+				1,
+				4
+			],
+			"estreia": 2003,
+			"fim": 2011,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2011,
+				10,
+				8
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_joseph_benavidez": {
+			"n": "Joseph",
+			"s": "Benavidez",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				7
+			],
+			"div": "M57",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 163,
+			"env": 165,
+			"rec": [
+				28,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				9,
+				11
+			],
+			"kl": [
+				2,
+				1,
+				5
+			],
+			"estreia": 2006,
+			"fim": 2021,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2021,
+				3,
+				6
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_marlon_moraes": {
+			"n": "Marlon",
+			"s": "Moraes",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1988,
+				4
+			],
+			"div": "M61",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 168,
+			"env": 170,
+			"rec": [
+				24,
+				13,
+				1,
+				0
+			],
+			"kw": [
+				10,
+				6,
+				8
+			],
+			"kl": [
+				10,
+				2,
+				1
+			],
+			"estreia": 2007,
+			"fim": 2022,
+			"nivel": 79,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2026,
+				8
+			],
+			"ultima_mma": [
+				2026,
+				8,
+				28
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_john_dodson": {
+			"n": "John",
+			"s": "Dodson",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				9
+			],
+			"div": "M61",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 160,
+			"env": 168,
+			"rec": [
+				24,
+				15,
+				0,
+				0
+			],
+			"kw": [
+				11,
+				2,
+				11
+			],
+			"kl": [
+				0,
+				0,
+				15
+			],
+			"estreia": 2004,
+			"fim": 2020,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2025,
+				5
+			],
+			"ultima_mma": [
+				2025,
+				5,
+				4
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_takeya_mizugaki": {
+			"n": "Takeya",
+			"s": "Mizugaki",
+			"a": "",
+			"p": "JPN",
+			"cu": "jp",
+			"et": "eas",
+			"nasc": [
+				1983,
+				12
+			],
+			"div": "M61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 170,
+			"env": 175,
+			"rec": [
+				23,
+				14,
+				2,
+				0
+			],
+			"kw": [
+				5,
+				1,
+				17
+			],
+			"kl": [
+				6,
+				2,
+				6
+			],
+			"estreia": 2005,
+			"fim": 2016,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2019,
+				8,
+				18
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_scott_jorgensen": {
+			"n": "Scott",
+			"s": "Jorgensen",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1982,
+				9
+			],
+			"div": "M61",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				15,
+				12,
+				0,
+				0
+			],
+			"kw": [
+				2,
+				5,
+				8
+			],
+			"kl": [
+				2,
+				4,
+				6
+			],
+			"estreia": 2006,
+			"fim": 2015,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2015,
+				11,
+				21
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_eddie_wineland": {
+			"n": "Eddie",
+			"s": "Wineland",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				6
+			],
+			"div": "M61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 170,
+			"env": 175,
+			"rec": [
+				24,
+				16,
+				1,
+				0
+			],
+			"kw": [
+				15,
+				4,
+				5
+			],
+			"kl": [
+				6,
+				4,
+				6
+			],
+			"estreia": 2003,
+			"fim": 2022,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2022,
+				6,
+				18
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_brad_pickett": {
+			"n": "Brad",
+			"s": "Pickett",
+			"a": "",
+			"p": "ENG",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1978,
+				9
+			],
+			"div": "M61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 168,
+			"env": 173,
+			"rec": [
+				25,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				10,
+				8
+			],
+			"kl": [
+				3,
+				5,
+				6
+			],
+			"estreia": 2004,
+			"fim": 2017,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2017,
+				3,
+				18
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_jussier_formiga": {
+			"n": "Jussier",
+			"s": "Formiga",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1985,
+				4
+			],
+			"div": "M57",
+			"base": "bjj",
+			"base2": "",
+			"alt": 165,
+			"env": 170,
+			"rec": [
+				24,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				0,
+				11,
+				13
+			],
+			"kl": [
+				4,
+				0,
+				4
+			],
+			"estreia": 2005,
+			"fim": 2020,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2022,
+				2
+			],
+			"ultima_mma": [
+				2022,
+				2,
+				11
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_dustin_ortiz": {
+			"n": "Dustin",
+			"s": "Ortiz",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				12
+			],
+			"div": "M57",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 165,
+			"env": 165,
+			"rec": [
+				20,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				5,
+				7
+			],
+			"kl": [
+				0,
+				1,
+				8
+			],
+			"estreia": 2010,
+			"fim": 2019,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2021,
+				11
+			],
+			"ultima_mma": [
+				2021,
+				11,
+				20
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_john_moraga": {
+			"n": "John",
+			"s": "Moraga",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				3
+			],
+			"div": "M57",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 168,
+			"env": 168,
+			"rec": [
+				19,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				8,
+				8
+			],
+			"kl": [
+				2,
+				1,
+				4
+			],
+			"estreia": 2009,
+			"fim": 2018,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				8,
+				25
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_ian_mccall": {
+			"n": "Ian",
+			"s": "McCall",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				5
+			],
+			"div": "M57",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 165,
+			"env": 163,
+			"rec": [
+				13,
+				7,
+				1,
+				0
+			],
+			"kw": [
+				4,
+				3,
+				6
+			],
+			"kl": [
+				2,
+				1,
+				4
+			],
+			"estreia": 2002,
+			"fim": 2015,
+			"nivel": 74,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2018,
+				5,
+				6
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_wilson_reis": {
+			"n": "Wilson",
+			"s": "Reis",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1985,
+				1
+			],
+			"div": "M57",
+			"base": "bjj",
+			"base2": "",
+			"alt": 163,
+			"env": 165,
+			"rec": [
+				28,
+				15,
+				0,
+				0
+			],
+			"kw": [
+				0,
+				13,
+				15
+			],
+			"kl": [
+				6,
+				1,
+				8
+			],
+			"estreia": 2007,
+			"fim": 2019,
+			"nivel": 81,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2025,
+				10
+			],
+			"ultima_mma": [
+				2025,
+				10,
+				24
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_ray_borg": {
+			"n": "Ray",
+			"s": "Borg",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1993,
+				8
+			],
+			"div": "M57",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 163,
+			"env": 160,
+			"rec": [
+				16,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				1,
+				6,
+				9
+			],
+			"kl": [
+				0,
+				1,
+				4
+			],
+			"estreia": 2012,
+			"fim": 2020,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2023,
+				4
+			],
+			"ultima_mma": [
+				2022,
+				3,
+				11
+			],
+			"sequencia_mma": 3
+		},
+		"arquivo_cat_zingano": {
+			"n": "Cat",
+			"s": "Zingano",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1982,
+				7
+			],
+			"div": "F61",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 168,
+			"env": 173,
+			"rec": [
+				14,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				5,
+				4,
+				5
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2008,
+			"fim": 2018,
+			"nivel": 75,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2023,
+				10,
+				7
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_sara_mcmann": {
+			"n": "Sara",
+			"s": "McMann",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1980,
+				9
+			],
+			"div": "F61",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 168,
+			"env": 168,
+			"rec": [
+				14,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				2,
+				4,
+				8
+			],
+			"kl": [
+				2,
+				4,
+				1
+			],
+			"estreia": 2011,
+			"fim": 2022,
+			"nivel": 81,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2023,
+				10
+			],
+			"ultima_mma": [
+				2023,
+				10,
+				7
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_alexis_davis": {
+			"n": "Alexis",
+			"s": "Davis",
+			"a": "",
+			"p": "CAN",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1984,
+				10
+			],
+			"div": "F61",
+			"base": "bjj",
+			"base2": "",
+			"alt": 168,
+			"env": 173,
+			"rec": [
+				21,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				2,
+				8,
+				11
+			],
+			"kl": [
+				3,
+				1,
+				7
+			],
+			"estreia": 2007,
+			"fim": 2022,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2022,
+				2
+			],
+			"ultima_mma": [
+				2022,
+				2,
+				5
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_bethe_correia": {
+			"n": "Bethe",
+			"s": "Correia",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1983,
+				6
+			],
+			"div": "F61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 165,
+			"env": 163,
+			"rec": [
+				11,
+				6,
+				1,
+				0
+			],
+			"kw": [
+				2,
+				0,
+				9
+			],
+			"kl": [
+				2,
+				1,
+				3
+			],
+			"estreia": 2012,
+			"fim": 2021,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2021,
+				10,
+				2
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_jessica_eye": {
+			"n": "Jessica",
+			"s": "Eye",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1986,
+				7
+			],
+			"div": "F61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 168,
+			"env": 168,
+			"rec": [
+				15,
+				11,
+				0,
+				1
+			],
+			"kw": [
+				3,
+				1,
+				11
+			],
+			"kl": [
+				1,
+				1,
+				9
+			],
+			"estreia": 2010,
+			"fim": 2022,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2022,
+				7
+			],
+			"ultima_mma": [
+				2022,
+				7,
+				2
+			],
+			"sequencia_mma": -4
+		},
+		"arquivo_sarah_kaufman": {
+			"n": "Sarah",
+			"s": "Kaufman",
+			"a": "",
+			"p": "CAN",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1985,
+				9
+			],
+			"div": "F61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				22,
+				5,
+				0,
+				1
+			],
+			"kw": [
+				11,
+				2,
+				9
+			],
+			"kl": [
+				0,
+				3,
+				2
+			],
+			"estreia": 2006,
+			"fim": 2015,
+			"nivel": 72,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2021,
+				11,
+				20
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_tonya_evinger": {
+			"n": "Tonya",
+			"s": "Evinger",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1981,
+				6
+			],
+			"div": "F61",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 170,
+			"env": 178,
+			"rec": [
+				19,
+				8,
+				0,
+				1
+			],
+			"kw": [
+				8,
+				7,
+				4
+			],
+			"kl": [
+				2,
+				4,
+				2
+			],
+			"estreia": 2006,
+			"fim": 2019,
+			"nivel": 71,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2019,
+				6
+			],
+			"ultima_mma": [
+				2019,
+				6,
+				1
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_marion_reneau": {
+			"n": "Marion",
+			"s": "Reneau",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1977,
+				6
+			],
+			"div": "F61",
+			"base": "bjj",
+			"base2": "",
+			"alt": 168,
+			"env": 173,
+			"rec": [
+				9,
+				8,
+				1,
+				0
+			],
+			"kw": [
+				5,
+				3,
+				1
+			],
+			"kl": [
+				1,
+				0,
+				7
+			],
+			"estreia": 2010,
+			"fim": 2021,
+			"nivel": 81,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2021,
+				7,
+				17
+			],
+			"sequencia_mma": -5
+		},
+		"arquivo_joanne_wood": {
+			"n": "Joanne",
+			"s": "Wood",
+			"a": "",
+			"p": "SCO",
+			"cu": "en",
+			"et": "eur",
+			"nasc": [
+				1985,
+				12
+			],
+			"div": "F57",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 168,
+			"env": 165,
+			"rec": [
+				17,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				5,
+				1,
+				11
+			],
+			"kl": [
+				0,
+				5,
+				3
+			],
+			"estreia": 2012,
+			"fim": 2024,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2024,
+				3,
+				9
+			],
+			"sequencia_mma": 2
+		},
+		"arquivo_roxanne_modafferi": {
+			"n": "Roxanne",
+			"s": "Modafferi",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1982,
+				9
+			],
+			"div": "F57",
+			"base": "bjj",
+			"base2": "",
+			"alt": 170,
+			"env": 175,
+			"rec": [
+				25,
+				20,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				5,
+				16
+			],
+			"kl": [
+				1,
+				3,
+				16
+			],
+			"estreia": 2003,
+			"fim": 2022,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2022,
+				2,
+				12
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_lauren_murphy": {
+			"n": "Lauren",
+			"s": "Murphy",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1983,
+				7
+			],
+			"div": "F57",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 165,
+			"env": 170,
+			"rec": [
+				16,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				1,
+				7
+			],
+			"kl": [
+				1,
+				0,
+				6
+			],
+			"estreia": 2010,
+			"fim": 2025,
+			"nivel": 83,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2025,
+				7,
+				12
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_jessica_rose_clark": {
+			"n": "Jessica-Rose",
+			"s": "Clark",
+			"a": "",
+			"p": "AUS",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1987,
+				11
+			],
+			"div": "F57",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 165,
+			"env": 163,
+			"rec": [
+				11,
+				9,
+				0,
+				1
+			],
+			"kw": [
+				3,
+				2,
+				6
+			],
+			"kl": [
+				0,
+				3,
+				6
+			],
+			"estreia": 2012,
+			"fim": 2023,
+			"nivel": 77,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2023,
+				5
+			],
+			"ultima_mma": [
+				2023,
+				5,
+				13
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_paige_vanzant": {
+			"n": "Paige",
+			"s": "VanZant",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1994,
+				3
+			],
+			"div": "F52",
+			"base": "mma",
+			"base2": "",
+			"alt": 163,
+			"env": 165,
+			"rec": [
+				8,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				2,
+				3,
+				3
+			],
+			"kl": [
+				0,
+				3,
+				2
+			],
+			"estreia": 2012,
+			"fim": 2020,
+			"nivel": 77,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2020,
+				7
+			],
+			"ultima_mma": [
+				2020,
+				7,
+				11
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_felice_herrig": {
+			"n": "Felice",
+			"s": "Herrig",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				9
+			],
+			"div": "F52",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 163,
+			"env": 165,
+			"rec": [
+				14,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				1,
+				4,
+				9
+			],
+			"kl": [
+				0,
+				2,
+				8
+			],
+			"estreia": 2009,
+			"fim": 2022,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2022,
+				6,
+				4
+			],
+			"sequencia_mma": -4
+		},
+		"arquivo_claudia_gadelha": {
+			"n": "Claudia",
+			"s": "Gadelha",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1988,
+				12
+			],
+			"div": "F52",
+			"base": "bjj",
+			"base2": "",
+			"alt": 163,
+			"env": 160,
+			"rec": [
+				18,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				2,
+				7,
+				9
+			],
+			"kl": [
+				0,
+				0,
+				5
+			],
+			"estreia": 2008,
+			"fim": 2020,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"definitiva": true,
+			"ultima_mma": [
+				2020,
+				11,
+				7
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_randa_markos": {
+			"n": "Randa",
+			"s": "Markos",
+			"a": "",
+			"p": "CAN",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1985,
+				8
+			],
+			"div": "F52",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 163,
+			"env": 160,
+			"rec": [
+				11,
+				11,
+				1,
+				0
+			],
+			"kw": [
+				0,
+				4,
+				7
+			],
+			"kl": [
+				0,
+				2,
+				9
+			],
+			"estreia": 2012,
+			"fim": 2021,
+			"nivel": 85,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"aposentou": [
+				2021,
+				10
+			],
+			"ultima_mma": [
+				2021,
+				10,
+				23
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_bec_rawlings": {
+			"n": "Bec",
+			"s": "Rawlings",
+			"a": "",
+			"p": "AUS",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1989,
+				2
+			],
+			"div": "F52",
+			"base": "boxe",
+			"base2": "",
+			"alt": 168,
+			"env": 163,
+			"rec": [
+				8,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				1,
+				4,
+				3
+			],
+			"kl": [
+				2,
+				1,
+				6
+			],
+			"estreia": 2011,
+			"fim": 2018,
+			"nivel": 75,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"ultima_mma": [
+				2020,
+				2,
+				22
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_fedor_emelianenko": {
+			"n": "Fedor",
+			"s": "Emelianenko",
+			"a": "The Last Emperor",
+			"p": "RUS",
+			"c": "Rubizhne",
+			"cu": "ru",
+			"et": "slv",
+			"nasc": [
+				1976,
+				9
+			],
+			"div": "M120",
+			"base": "combat_sambo",
+			"base2": "judo",
+			"alt": 183,
+			"env": 188,
+			"rec": [
+				40,
+				7,
+				0,
+				1
+			],
+			"kw": [
+				16,
+				15,
+				9
+			],
+			"kl": [
+				6,
+				1,
+				0
+			],
+			"estreia": 2000,
+			"fim": 2023,
+			"nivel": 95,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 96,
+			"bio": [
+				"Nascido em Rubizhne, na então Ucrânia soviética, e radicado em Stary Oskol, na Rússia, veio do sambo de combate e do judô e estreou no MMA profissional em 2000, no Rings.",
+				"Foi campeão peso-pesado do PRIDE de 2003 a 2007 e encerrou a carreira em fev/2023, no Bellator 290, nocauteado por Ryan Bader, com 40-7 e um sem resultado."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true,
+			"ultima_mma": [
+				2023,
+				2,
+				4
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_raphael_assuncao": {
+			"n": "Raphael",
+			"s": "Assunção",
+			"a": "",
+			"p": "BRA",
+			"c": "Recife",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1982,
+				7
+			],
+			"div": "M61",
+			"base": "muay_thai",
+			"base2": "bjj",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				28,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				10,
+				14
+			],
+			"kl": [
+				3,
+				3,
+				4
+			],
+			"estreia": 2004,
+			"fim": 2023,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Anunciou a aposentadoria no octógono em mar/2023, após 19 lutas no UFC.",
+				"Fechou a carreira com 28-10 e vitórias sobre Jorge Masvidal, T.J. Dillashaw e Aljamain Sterling."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true,
+			"ultima_mma": [
+				2023,
+				3,
+				11
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_kevin_lee": {
+			"n": "Kevin",
+			"s": "Lee",
+			"a": "The Motown Phenom",
+			"p": "USA",
+			"c": "Grand Rapids",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1992,
+				9
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 175,
+			"env": 196,
+			"rec": [
+				20,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				9,
+				8
+			],
+			"kl": [
+				2,
+				4,
+				3
+			],
+			"estreia": 2012,
+			"fim": 2025,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Anunciou a aposentadoria pelo Instagram em jul/2023, aos 30 anos, depois de perder para Rinat Fakhretdinov no UFC.",
+				"Voltou em set/2024 com finalização sobre Thiago Oliveira no LOC 17 e perdeu por nocaute técnico para Gadzhi Rabadanov no PFL 6, em jun/2025; o cartel está em 20-9."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2023,
+				7
+			],
+			"ultima_mma": [
+				2025,
+				6,
+				20
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_ed_herman": {
+			"n": "Ed",
+			"s": "Herman",
+			"a": "Short Fuse",
+			"p": "USA",
+			"c": "Vancouver (Washington)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1980,
+				10
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 185,
+			"env": 196,
+			"rec": [
+				26,
+				16,
+				0,
+				1
+			],
+			"kw": [
+				7,
+				14,
+				5
+			],
+			"kl": [
+				4,
+				6,
+				6
+			],
+			"estreia": 2003,
+			"fim": 2023,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 71,
+			"bio": [
+				"Veterano com 22 lutas no UFC, estreou na organização em 2007 e se aposentou em abr/2023 após perder para Zak Cummings.",
+				"Terminou com 26-16 e um sem resultado, com vitórias sobre Glover Teixeira e David Loiseau."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true,
+			"ultima_mma": [
+				2023,
+				4,
+				15
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_zak_cummings": {
+			"n": "Zak",
+			"s": "Cummings",
+			"a": "",
+			"p": "USA",
+			"c": "Irving",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				8
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "wrestling",
+			"alt": 183,
+			"env": 190,
+			"rec": [
+				25,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				12,
+				7
+			],
+			"kl": [
+				0,
+				2,
+				5
+			],
+			"estreia": 2007,
+			"fim": 2023,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Saiu por cima: anunciou a aposentadoria em abr/2023 logo depois de vencer Ed Herman no UFC.",
+				"Fechou com 25-7 e vitórias sobre Trevin Giles e Nicholas Dalby."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2023,
+				4
+			],
+			"ultima_mma": [
+				2023,
+				4,
+				15
+			],
+			"sequencia_mma": 2
+		},
+		"arquivo_angela_lee": {
+			"n": "Angela",
+			"s": "Lee",
+			"a": "Unstoppable",
+			"p": "USA",
+			"c": "Vancouver (Colúmbia Britânica)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1996,
+				7
+			],
+			"div": "F52",
+			"base": "bjj",
+			"base2": "taekwondo",
+			"alt": 163,
+			"env": 170,
+			"rec": [
+				11,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				1,
+				8,
+				2
+			],
+			"kl": [
+				1,
+				0,
+				2
+			],
+			"estreia": 2015,
+			"fim": 2022,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Nascida em Vancouver, no Canadá, foi a primeira campeã peso-átomo do ONE, em 2016, e defendeu o cinturão cinco vezes.",
+				"Fez a última luta em out/2022, perdendo para Xiong Jing Nan pelo cinturão peso-palha, e anunciou a aposentadoria em set/2023 com 11-3."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2023,
+				9
+			],
+			"ultima_mma": [
+				2022,
+				9,
+				30
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_olivier_aubin_mercier": {
+			"n": "Olivier",
+			"s": "Aubin-Mercier",
+			"a": "The Canadian Gangster",
+			"p": "CAN",
+			"c": "Montreal",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1989,
+				2
+			],
+			"div": "M70",
+			"base": "judo",
+			"base2": "bjj",
+			"alt": 175,
+			"env": 178,
+			"rec": [
+				21,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				8,
+				9
+			],
+			"kl": [
+				0,
+				0,
+				5
+			],
+			"estreia": 2011,
+			"fim": 2023,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Ex-UFC, ganhou os torneios peso-leve do PFL em 2022 e 2023.",
+				"Anunciou a aposentadoria em nov/2023, logo após vencer Clay Collard no PFL 10, com 21-5 e nenhuma derrota por nocaute ou finalização."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2023,
+				11
+			],
+			"ultima_mma": [
+				2023,
+				11,
+				24
+			],
+			"sequencia_mma": 10
+		},
+		"arquivo_stevie_ray": {
+			"n": "Stevie",
+			"s": "Ray",
+			"a": "Braveheart",
+			"p": "SCO",
+			"c": "Kirkcaldy",
+			"cu": "sco",
+			"et": "cel",
+			"nasc": [
+				1990,
+				3
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "muay_thai",
+			"alt": 178,
+			"env": 178,
+			"rec": [
+				26,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				10,
+				10
+			],
+			"kl": [
+				4,
+				4,
+				5
+			],
+			"estreia": 2010,
+			"fim": 2024,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 71,
+			"bio": [
+				"Ex-campeão peso-leve do Cage Warriors, anunciou a aposentadoria em 2020 e de novo em jun/2023, após perder para Clay Collard no PFL.",
+				"Voltou em set/2024 com finalização sobre Lewis Long no PFL Europe 3, em Glasgow (26-13), e em nov/2026 estreou no boxe sem luvas do BKFC com derrota."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2023,
+				6
+			],
+			"ultima_mma": [
+				2024,
+				9,
+				28
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_mark_madsen": {
+			"n": "Mark",
+			"s": "Madsen",
+			"a": "The Olympian",
+			"p": "DEN",
+			"cu": "dk",
+			"et": "nor",
+			"nasc": [
+				1984,
+				9
+			],
+			"div": "M70",
+			"base": "wrestling",
+			"base2": "mma",
+			"alt": 173,
+			"env": 183,
+			"rec": [
+				12,
+				2,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				3,
+				6
+			],
+			"kl": [
+				1,
+				1,
+				0
+			],
+			"estreia": 2013,
+			"fim": 2023,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Três vezes olímpico, fez seis lutas no UFC entre 2019 e 2023.",
+				"Aposentou-se em jan/2024 com 12-2 e vitórias sobre Clay Guida e Vinc Pichel."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				1
+			],
+			"ultima_mma": [
+				2023,
+				11,
+				11
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_tyson_pedro": {
+			"n": "Tyson",
+			"s": "Pedro",
+			"a": "",
+			"p": "AUS",
+			"c": "Penrith",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1991,
+				9
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "boxe",
+			"alt": 190,
+			"env": 201,
+			"rec": [
+				10,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				5,
+				5,
+				0
+			],
+			"kl": [
+				2,
+				1,
+				4
+			],
+			"estreia": 2013,
+			"fim": 2026,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Faixa-preta de jiu-jítsu, estreou no UFC em 2016 e se aposentou em mar/2024, aos 32 anos, depois de perder para Vitor Petrino.",
+				"Voltou pelo PFL em 2026 e perdeu as duas lutas, para Dovletdzhan Yagshimuradov em abr e para Rafael Xavier em jul; o cartel está em 10-7."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				3
+			],
+			"ultima_mma": [
+				2026,
+				7,
+				25
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_satoshi_ishii": {
+			"n": "Satoshi",
+			"s": "Ishii",
+			"a": "",
+			"p": "CRO",
+			"c": "Ibaraki (Osaka)",
+			"cu": "hr",
+			"et": "bal",
+			"nasc": [
+				1986,
+				12
+			],
+			"div": "M120",
+			"base": "judo",
+			"base2": "mma",
+			"alt": 180,
+			"env": 188,
+			"rec": [
+				25,
+				13,
+				1,
+				0
+			],
+			"kw": [
+				3,
+				12,
+				10
+			],
+			"kl": [
+				6,
+				0,
+				7
+			],
+			"estreia": 2009,
+			"fim": 2023,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 79,
+			"bio": [
+				"Campeão olímpico de judô em Pequim 2008, estreou no MMA no Dynamite!! de 2009 e tem nacionalidade croata desde 2019.",
+				"Fez a última luta em ago/2023, perdendo para Danilo Marques no PFL, e teve a aposentadoria anunciada em mar/2024, com 25-13-1."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				3
+			],
+			"ultima_mma": [
+				2023,
+				8,
+				18
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_michelle_waterson_gomez": {
+			"n": "Michelle",
+			"s": "Waterson-Gomez",
+			"a": "The Karate Hottie",
+			"p": "USA",
+			"c": "Colorado Springs",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1986,
+				1
+			],
+			"div": "F52",
+			"base": "karate",
+			"base2": "bjj",
+			"alt": 160,
+			"env": 158,
+			"rec": [
+				18,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				9,
+				6
+			],
+			"kl": [
+				2,
+				4,
+				7
+			],
+			"estreia": 2007,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez 14 lutas no UFC a partir de 2016.",
+				"Anunciou a aposentadoria no octógono da UFC 303, em jun/2024, depois de perder para Gillian Robertson, com cartel de 18-13."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				6
+			],
+			"ultima_mma": [
+				2024,
+				6,
+				29
+			],
+			"sequencia_mma": -5
+		},
+		"arquivo_brennan_ward": {
+			"n": "Brennan",
+			"s": "Ward",
+			"a": "The Irish Bad Boy",
+			"p": "USA",
+			"c": "New London",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				6
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "boxe",
+			"alt": 178,
+			"env": 180,
+			"rec": [
+				17,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				12,
+				4,
+				1
+			],
+			"kl": [
+				3,
+				6,
+				0
+			],
+			"estreia": 2008,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Venceu o torneio peso-médio da 9ª temporada do Bellator, em 2013, e já tinha se aposentado em 2018 antes de voltar em 2022.",
+				"Anunciou a aposentadoria no cage do PFL 6, em jun/2024, após ser finalizado por Magomed Umalatov, com 17-9; em 2025 perdeu uma luta no boxe sem luvas do BKFC."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				6
+			],
+			"ultima_mma": [
+				2024,
+				6,
+				28
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_kanna_asakura": {
+			"n": "Kanna",
+			"s": "Asakura",
+			"a": "",
+			"p": "JPN",
+			"c": "Kashiwa",
+			"cu": "jp",
+			"et": "eas",
+			"nasc": [
+				1997,
+				10
+			],
+			"div": "F52",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 157,
+			"env": 163,
+			"rec": [
+				20,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				1,
+				6,
+				13
+			],
+			"kl": [
+				0,
+				1,
+				7
+			],
+			"estreia": 2014,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Vinda da luta olímpica, venceu o GP peso-superátomo do RIZIN em 2017.",
+				"Deixou as luvas no ringue do RIZIN 48, em set/2024, após perder por decisão para Seika Izawa, e encerrou com 20-8."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				9
+			],
+			"ultima_mma": [
+				2024,
+				9,
+				29
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_daniel_pineda": {
+			"n": "Daniel",
+			"s": "Pineda",
+			"a": "The Pit",
+			"p": "USA",
+			"c": "Dallas",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1985,
+				8
+			],
+			"div": "M66",
+			"base": "bjj",
+			"base2": "wrestling",
+			"alt": 170,
+			"env": 175,
+			"rec": [
+				28,
+				17,
+				0,
+				3
+			],
+			"kw": [
+				9,
+				19,
+				0
+			],
+			"kl": [
+				3,
+				6,
+				8
+			],
+			"estreia": 2007,
+			"fim": 2024,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 79,
+			"bio": [
+				"Estreou no UFC em 2012 e somou 13 lutas na organização, com 19 vitórias por finalização na carreira e nenhuma por decisão.",
+				"Aposentou-se em out/2024, no octógono, após perder por decisão para Darren Elkins, com 28-17 e três sem resultado."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				10
+			],
+			"ultima_mma": [
+				2024,
+				10,
+				19
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_germaine_de_randamie": {
+			"n": "Germaine",
+			"s": "de Randamie",
+			"a": "The Iron Lady",
+			"p": "NED",
+			"c": "Utrecht",
+			"cu": "nl",
+			"et": "nor",
+			"nasc": [
+				1984,
+				4
+			],
+			"div": "F61",
+			"base": "muay_thai",
+			"base2": "boxe",
+			"alt": 175,
+			"env": 180,
+			"rec": [
+				10,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				1,
+				5
+			],
+			"kl": [
+				1,
+				1,
+				3
+			],
+			"estreia": 2008,
+			"fim": 2024,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Fez 10 lutas no UFC a partir de 2013; a última foi a derrota para Norma Dumont em abr/2024.",
+				"Anunciou a aposentadoria nas redes em out/2024, com cartel de 10-5."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				10
+			],
+			"ultima_mma": [
+				2024,
+				4,
+				6
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_jack_shore": {
+			"n": "Jack",
+			"s": "Shore",
+			"a": "Tank",
+			"p": "WAL",
+			"c": "Abertillery",
+			"cu": "wal",
+			"et": "cel",
+			"nasc": [
+				1995,
+				2
+			],
+			"div": "M66",
+			"base": "bjj",
+			"base2": "kickboxing",
+			"alt": 173,
+			"env": 180,
+			"rec": [
+				17,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				9,
+				4
+			],
+			"kl": [
+				1,
+				2,
+				0
+			],
+			"estreia": 2016,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Estreou no UFC em 2019, fez nove lutas na organização.",
+				"Aposentou-se pelas redes em dez/2024, um mês depois de perder para Youssef Zalal, com 17-3."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true,
+			"ultima_mma": [
+				2024,
+				11,
+				2
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_darren_stewart": {
+			"n": "Darren",
+			"s": "Stewart",
+			"a": "The Dentist",
+			"p": "ENG",
+			"c": "Londres",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1990,
+				12
+			],
+			"div": "M93",
+			"base": "taekwondo",
+			"base2": "bjj",
+			"alt": 183,
+			"env": 188,
+			"rec": [
+				16,
+				10,
+				0,
+				2
+			],
+			"kw": [
+				9,
+				1,
+				6
+			],
+			"kl": [
+				2,
+				2,
+				6
+			],
+			"estreia": 2014,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez 13 lutas no UFC entre 2016 e 2021 e a última no MMA em mar/2024, no Cage Warriors 169, perdendo para Carlos Pereira.",
+				"Anunciou a aposentadoria em ago/2024, com 16-10 e dois sem resultado, e em mai/2025 estreou no boxe com derrota para Darren Till."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				8
+			],
+			"ultima_mma": [
+				2024,
+				3,
+				30
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_jamie_pickett": {
+			"n": "Jamie",
+			"s": "Pickett",
+			"a": "The Nightwolf",
+			"p": "USA",
+			"c": "Jacksonville (Carolina do Norte)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				8
+			],
+			"div": "M84",
+			"base": "mma",
+			"base2": "bjj",
+			"alt": 188,
+			"env": 203,
+			"rec": [
+				13,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				0,
+				4
+			],
+			"kl": [
+				2,
+				4,
+				5
+			],
+			"estreia": 2011,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Estreou no UFC em 2020 e fez nove lutas na organização.",
+				"Anunciou a aposentadoria em mar/2024, na coletiva após perder para Eryk Anders, com 13-11."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				3
+			],
+			"ultima_mma": [
+				2024,
+				3,
+				2
+			],
+			"sequencia_mma": -5
+		},
+		"arquivo_dustin_poirier": {
+			"n": "Dustin",
+			"s": "Poirier",
+			"a": "The Diamond",
+			"p": "USA",
+			"c": "Lafayette",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1989,
+				1
+			],
+			"div": "M70",
+			"base": "boxe",
+			"base2": "bjj",
+			"alt": 175,
+			"env": 183,
+			"rec": [
+				30,
+				10,
+				0,
+				1
+			],
+			"kw": [
+				15,
+				8,
+				7
+			],
+			"kl": [
+				3,
+				4,
+				3
+			],
+			"estreia": 2009,
+			"fim": 2025,
+			"nivel": 90,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 94,
+			"bio": [
+				"Fez 31 lutas no UFC a partir de 2011 e disputou três vezes o cinturão.",
+				"Despediu-se em jul/2025 perdendo a trilogia para Max Holloway na UFC 318, e o UFC o tirou do roster ativo no fim do mês."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				7
+			],
+			"ultima_mma": [
+				2025,
+				7,
+				19
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_anthony_smith": {
+			"n": "Anthony",
+			"s": "Smith",
+			"a": "Lionheart",
+			"p": "USA",
+			"c": "Corpus Christi",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				7
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "kickboxing",
+			"alt": 193,
+			"env": 193,
+			"rec": [
+				39,
+				23,
+				0,
+				0
+			],
+			"kw": [
+				20,
+				16,
+				3
+			],
+			"kl": [
+				14,
+				4,
+				5
+			],
+			"estreia": 2008,
+			"fim": 2026,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 71,
+			"bio": [
+				"Veterano de 62 lutas profissionais, fez 23 no UFC a partir de 2013 e disputou o cinturão meio-pesado.",
+				"Despediu-se do UFC em abr/2025, mas voltou em 2026 no Gamebred: finalizou Chase Sherman em abr e foi nocauteado por Jordan Heiderman em out, ficando com 39-23."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				4
+			],
+			"ultima_mma": [
+				2026,
+				10,
+				2
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_paul_craig": {
+			"n": "Paul",
+			"s": "Craig",
+			"a": "Bearjew",
+			"p": "SCO",
+			"c": "Airdrie",
+			"cu": "sco",
+			"et": "cel",
+			"nasc": [
+				1987,
+				11
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 190,
+			"env": 193,
+			"rec": [
+				17,
+				10,
+				1,
+				1
+			],
+			"kw": [
+				4,
+				13,
+				0
+			],
+			"kl": [
+				6,
+				2,
+				2
+			],
+			"estreia": 2013,
+			"fim": 2025,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Somou 21 lutas no UFC desde 2016 e oito bônus de luta.",
+				"Despediu-se em set/2025, em Paris, nocauteado por cotovelada de Modestas Bukauskas no primeiro round."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				9
+			],
+			"ultima_mma": [
+				2025,
+				9,
+				6
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_antonina_shevchenko": {
+			"n": "Antonina",
+			"s": "Shevchenko",
+			"a": "La Pantera",
+			"p": "KGZ",
+			"c": "Bishkek",
+			"cu": "en",
+			"et": "eur",
+			"nasc": [
+				1984,
+				11
+			],
+			"div": "F57",
+			"base": "muay_thai",
+			"base2": "kickboxing",
+			"alt": 173,
+			"env": 170,
+			"rec": [
+				10,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				1,
+				6
+			],
+			"kl": [
+				1,
+				1,
+				2
+			],
+			"estreia": 2002,
+			"fim": 2022,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Nascida em Frunze, atual Bishkek, foi campeã mundial de muay thai antes de chegar ao UFC em 2019.",
+				"Fez a última luta em jul/2022, vencendo Cortney Casey, e anunciou a aposentadoria em mar/2025 para seguir carreira de piloto, com 10-4."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true,
+			"ultima_mma": [
+				2022,
+				7,
+				9
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_molly_mccann": {
+			"n": "Molly",
+			"s": "McCann",
+			"a": "Meatball",
+			"p": "ENG",
+			"c": "Liverpool",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1990,
+				5
+			],
+			"div": "F52",
+			"base": "boxe",
+			"base2": "kickboxing",
+			"alt": 163,
+			"env": 158,
+			"rec": [
+				14,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				1,
+				7
+			],
+			"kl": [
+				0,
+				4,
+				4
+			],
+			"estreia": 2015,
+			"fim": 2025,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Ex-campeã peso-mosca do Cage Warriors, teve 14 lutas no UFC desde 2018.",
+				"Deixou o MMA em mar/2025, após ser finalizada por Alexia Thainara, e seguiu no boxe pelo Matchroom, onde chegou a 5-0 em set/2026."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				3
+			],
+			"ultima_mma": [
+				2025,
+				3,
+				22
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_joe_solecki": {
+			"n": "Joe",
+			"s": "Solecki",
+			"a": "",
+			"p": "USA",
+			"c": "Wenonah",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1993,
+				8
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 175,
+			"env": 178,
+			"rec": [
+				13,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				0,
+				9,
+				4
+			],
+			"kl": [
+				2,
+				0,
+				4
+			],
+			"estreia": 2016,
+			"fim": 2025,
+			"nivel": 74,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 59,
+			"bio": [
+				"Fez nove lutas no UFC a partir de 2019.",
+				"Aposentou-se em fev/2025, aos 31 anos, depois de três derrotas seguidas."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				2
+			],
+			"ultima_mma": [
+				2025,
+				1,
+				11
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_julia_avila": {
+			"n": "Julia",
+			"s": "Avila",
+			"a": "Raging Panda",
+			"p": "USA",
+			"c": "Los Angeles",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				5
+			],
+			"div": "F61",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				9,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				2,
+				3
+			],
+			"kl": [
+				1,
+				1,
+				2
+			],
+			"estreia": 2012,
+			"fim": 2025,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez seis lutas no UFC a partir de 2019.",
+				"Aposentou-se em fev/2025, aos 36 anos, depois de perder por decisão para Jacqueline Cavalcanti, com 9-4."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				2
+			],
+			"ultima_mma": [
+				2025,
+				2,
+				15
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_vinc_pichel": {
+			"n": "Vinc",
+			"s": "Pichel",
+			"a": "From Hell",
+			"p": "USA",
+			"c": "Lancaster (Califórnia)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1982,
+				11
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 178,
+			"env": 183,
+			"rec": [
+				14,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				0,
+				6
+			],
+			"kl": [
+				1,
+				1,
+				3
+			],
+			"estreia": 2009,
+			"fim": 2025,
+			"nivel": 74,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 59,
+			"bio": [
+				"Fez 11 lutas no UFC ao longo de 16 anos de carreira.",
+				"Aposentou-se em abr/2025, aos 43 anos, após perder para Rafa García no México."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true,
+			"ultima_mma": [
+				2025,
+				3,
+				29
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_bill_algeo": {
+			"n": "Bill",
+			"s": "Algeo",
+			"a": "Senor Perfecto",
+			"p": "USA",
+			"c": "Boothwyn",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1989,
+				6
+			],
+			"div": "M66",
+			"base": "kickboxing",
+			"base2": "bjj",
+			"alt": 183,
+			"env": 185,
+			"rec": [
+				18,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				7,
+				7
+			],
+			"kl": [
+				2,
+				2,
+				5
+			],
+			"estreia": 2012,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez 10 lutas no UFC a partir de 2020, com campanha de 5-5 na organização.",
+				"Aposentou-se em fev/2025, depois de 27 lutas profissionais."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				2
+			],
+			"ultima_mma": [
+				2024,
+				7,
+				20
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_diana_belbita": {
+			"n": "Diana",
+			"s": "Belbiță",
+			"a": "The Warrior Princess",
+			"p": "ROU",
+			"c": "Drobeta-Turnu Severin",
+			"cu": "ro",
+			"et": "eur",
+			"nasc": [
+				1996,
+				6
+			],
+			"div": "F57",
+			"base": "kickboxing",
+			"base2": "karate",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				15,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				4,
+				5
+			],
+			"kl": [
+				0,
+				6,
+				4
+			],
+			"estreia": 2014,
+			"fim": 2025,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Fez oito lutas no UFC a partir de 2019.",
+				"Anunciou a aposentadoria em abr/2025, depois de perder para Dione Barbosa, e passou a trabalhar na mídia."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true,
+			"ultima_mma": [
+				2025,
+				4,
+				5
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_kyung_ho_kang": {
+			"n": "Kyung-ho",
+			"s": "Kang",
+			"a": "Mr. Perfect",
+			"p": "KOR",
+			"c": "Busan",
+			"cu": "kr",
+			"et": "eas",
+			"nasc": [
+				1987,
+				9
+			],
+			"div": "M61",
+			"base": "bjj",
+			"base2": "taekwondo",
+			"alt": 175,
+			"env": 185,
+			"rec": [
+				19,
+				12,
+				0,
+				1
+			],
+			"kw": [
+				2,
+				12,
+				5
+			],
+			"kl": [
+				1,
+				2,
+				9
+			],
+			"estreia": 2007,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Estreou no UFC em 2013 e fez 14 lutas na organização.",
+				"Aposentou-se em jan/2025, sete meses depois de perder para Muin Gafurov."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				1
+			],
+			"ultima_mma": [
+				2026,
+				11,
+				21
+			],
+			"sequencia_mma": -3
+		},
+		"arquivo_cynthia_calvillo": {
+			"n": "Cynthia",
+			"s": "Calvillo",
+			"a": "",
+			"p": "USA",
+			"c": "San Jose",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1987,
+				7
+			],
+			"div": "F52",
+			"base": "bjj",
+			"base2": "wrestling",
+			"alt": 163,
+			"env": 163,
+			"rec": [
+				10,
+				6,
+				1,
+				0
+			],
+			"kw": [
+				2,
+				3,
+				5
+			],
+			"kl": [
+				2,
+				0,
+				4
+			],
+			"estreia": 2016,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez 13 lutas no UFC a partir de 2017 e saiu da organização depois de uma série de derrotas.",
+				"Ganhou o cinturão peso-mosca do HEX Fight Series em set/2024, na Austrália, e anunciou a aposentadoria em set/2025 com 10-6-1."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				9
+			],
+			"ultima_mma": [
+				2024,
+				9,
+				7
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_tecia_pennington": {
+			"n": "Tecia",
+			"s": "Pennington",
+			"a": "Tiny Tornado",
+			"p": "USA",
+			"c": "Fall River",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1989,
+				8
+			],
+			"div": "F52",
+			"base": "taekwondo",
+			"base2": "muay_thai",
+			"alt": 155,
+			"env": 152,
+			"rec": [
+				15,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				1,
+				1,
+				13
+			],
+			"kl": [
+				0,
+				0,
+				8
+			],
+			"estreia": 2012,
+			"fim": 2025,
+			"nivel": 74,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 59,
+			"bio": [
+				"Estreou no UFC em 2015 e fez 17 lutas na organização.",
+				"Venceu Carla Esparza na despedida dela em 2024 e se aposentou em jan/2026, após perder para Denise Gomes."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				1
+			],
+			"ultima_mma": [
+				2025,
+				11,
+				8
+			],
+			"sequencia_mma": -1
+		},
+		"arquivo_michael_chiesa": {
+			"n": "Michael",
+			"s": "Chiesa",
+			"a": "Maverick",
+			"p": "USA",
+			"c": "Aurora (Colorado)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1987,
+				12
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 185,
+			"env": 190,
+			"rec": [
+				20,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				0,
+				13,
+				7
+			],
+			"kl": [
+				1,
+				5,
+				1
+			],
+			"estreia": 2010,
+			"fim": 2026,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Estreou no UFC em 2013 e fez 21 lutas na organização, oito vencidas por finalização.",
+				"Saiu em mar/2026 com vitória sobre Niko Price."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				3
+			],
+			"ultima_mma": [
+				2026,
+				3,
+				28
+			],
+			"sequencia_mma": 4
+		},
+		"arquivo_cub_swanson": {
+			"n": "Cub",
+			"s": "Swanson",
+			"a": "Killer",
+			"p": "USA",
+			"c": "Palm Springs",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1983,
+				11
+			],
+			"div": "M66",
+			"base": "boxe",
+			"base2": "bjj",
+			"alt": 173,
+			"env": 178,
+			"rec": [
+				31,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				15,
+				4,
+				12
+			],
+			"kl": [
+				3,
+				7,
+				4
+			],
+			"estreia": 2004,
+			"fim": 2026,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Veterano com 26 lutas no UFC a partir de 2011.",
+				"Despediu-se em abr/2026 vencendo Nate Landwehr."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true,
+			"ultima_mma": [
+				2026,
+				4,
+				11
+			],
+			"sequencia_mma": 2
+		},
+		"arquivo_edson_barboza": {
+			"n": "Edson",
+			"s": "Barboza",
+			"a": "Junior",
+			"p": "BRA",
+			"c": "Nova Friburgo",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1986,
+				1
+			],
+			"div": "M70",
+			"base": "muay_thai",
+			"base2": "taekwondo",
+			"alt": 180,
+			"env": 190,
+			"rec": [
+				24,
+				15,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				1,
+				9
+			],
+			"kl": [
+				6,
+				2,
+				7
+			],
+			"estreia": 2009,
+			"fim": 2026,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Somou 33 lutas no UFC desde 2010, 18 delas vencidas, e ficou conhecido pelos chutes.",
+				"Aposentou-se em ago/2026, depois de ser nocauteado por Esteban Ribovics no segundo round do UFC 330, com 24-15."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				8
+			],
+			"ultima_mma": [
+				2026,
+				8,
+				15
+			],
+			"sequencia_mma": -4
+		},
+		"arquivo_darren_elkins": {
+			"n": "Darren",
+			"s": "Elkins",
+			"a": "The Damage",
+			"p": "USA",
+			"c": "Portage",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				5
+			],
+			"div": "M66",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 178,
+			"env": 180,
+			"rec": [
+				29,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				6,
+				14
+			],
+			"kl": [
+				6,
+				1,
+				6
+			],
+			"estreia": 2007,
+			"fim": 2026,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Fez 31 lutas no UFC a partir de 2010 e venceu Daniel Pineda na despedida dele.",
+				"Aposentou-se em ago/2026, depois de ser nocauteado por Yadier del Valle."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				8
+			],
+			"ultima_mma": [
+				2026,
+				8,
+				8
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_eryk_anders": {
+			"n": "Eryk",
+			"s": "Anders",
+			"a": "Ya Boi",
+			"p": "USA",
+			"c": "Clark Air Base (Pampanga)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1987,
+				4
+			],
+			"div": "M84",
+			"base": "kickboxing",
+			"base2": "bjj",
+			"alt": 185,
+			"env": 190,
+			"rec": [
+				18,
+				9,
+				0,
+				1
+			],
+			"kw": [
+				10,
+				1,
+				7
+			],
+			"kl": [
+				2,
+				1,
+				6
+			],
+			"estreia": 2015,
+			"fim": 2026,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez 20 lutas no UFC desde 2017 e venceu Chris Weidman na última luta dele.",
+				"Encerrou a carreira em mar/2026 com vitória sobre Brad Tavares."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				3
+			],
+			"ultima_mma": [
+				2026,
+				3,
+				14
+			],
+			"sequencia_mma": 1
+		},
+		"arquivo_matt_schnell": {
+			"n": "Matt",
+			"s": "Schnell",
+			"a": "Danger",
+			"p": "USA",
+			"c": "Amory",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1990,
+				1
+			],
+			"div": "M57",
+			"base": "karate",
+			"base2": "bjj",
+			"alt": 173,
+			"env": 178,
+			"rec": [
+				17,
+				11,
+				0,
+				1
+			],
+			"kw": [
+				2,
+				9,
+				6
+			],
+			"kl": [
+				6,
+				4,
+				1
+			],
+			"estreia": 2012,
+			"fim": 2026,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Deixou as luvas no octógono em set/2024 com 16-9, mas voltou ao UFC.",
+				"Aposentou-se de novo em jun/2026, depois de perder para Alessandro Costa."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				6
+			],
+			"ultima_mma": [
+				2026,
+				6,
+				6
+			],
+			"sequencia_mma": -2
+		},
+		"arquivo_gerald_meerschaert": {
+			"n": "Gerald",
+			"s": "Meerschaert",
+			"a": "GM3",
+			"p": "USA",
+			"c": "Racine",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1987,
+				12
+			],
+			"div": "M84",
+			"base": "bjj",
+			"base2": "kickboxing",
+			"alt": 185,
+			"env": 196,
+			"rec": [
+				37,
+				23,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				29,
+				2
+			],
+			"kl": [
+				6,
+				10,
+				7
+			],
+			"estreia": 2007,
+			"fim": 2026,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Fez 25 lutas no UFC desde 2016, com 29 vitórias por finalização na carreira.",
+				"Aposentou-se em out/2026, depois de ser nocauteado por Julius Walker no segundo round, com 37-23."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				10
+			],
+			"ultima_mma": [
+				2026,
+				10,
+				10
+			],
+			"sequencia_mma": -6
+		},
+		"arquivo_julian_erosa": {
+			"n": "Julian",
+			"s": "Erosa",
+			"a": "Juicy J",
+			"p": "USA",
+			"c": "Seattle",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1989,
+				7
+			],
+			"div": "M66",
+			"base": "mma",
+			"base2": "",
+			"alt": 185,
+			"env": 188,
+			"rec": [
+				32,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				13,
+				14,
+				5
+			],
+			"kl": [
+				8,
+				0,
+				5
+			],
+			"estreia": 2010,
+			"fim": 2026,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Fez 18 lutas no UFC a partir de 2016.",
+				"Saiu em out/2026 com vitória por nocaute sobre JeongYeong Lee."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				10
+			],
+			"ultima_mma": [
+				2026,
+				10,
+				31
+			],
+			"sequencia_mma": 1
 		}
 	},
 	"linhagem": {
@@ -10344,7 +19535,7 @@
 			],
 			"div": "M84",
 			"a": "anderson",
-			"b": "N:Chael Sonnen|USA",
+			"b": "sonnen",
 			"k": "sub",
 			"r": 5,
 			"c": 1,
@@ -10383,7 +19574,7 @@
 			],
 			"div": "M84",
 			"a": "anderson",
-			"b": "N:Chael Sonnen|USA",
+			"b": "sonnen",
 			"k": "ko",
 			"r": 2,
 			"c": 1
@@ -11065,7 +20256,7 @@
 			],
 			"div": "M93",
 			"a": "jones",
-			"b": "N:Chael Sonnen|USA",
+			"b": "sonnen",
 			"k": "ko",
 			"r": 1,
 			"c": 1
@@ -13013,6 +22204,48 @@
 				"Meio-médios: Dan Henderson (2005 a 2007)",
 				"Leves: Takanori Gomi (2005 a 2007)",
 				"Grand Prix: Mark Coleman (2000), Wanderlei Silva (2003), Maurício Shogun (2005) e Mirko Cro Cop (2006)"
+			],
+			"titulares": [
+				[
+					"Antônio Rodrigo Nogueira",
+					"Pesados · 2001"
+				],
+				[
+					"Fedor Emelianenko",
+					"Pesados · 2003 a 2007"
+				],
+				[
+					"Wanderlei Silva",
+					"Médios · 2001 a 2007"
+				],
+				[
+					"Dan Henderson",
+					"Médios · 2007"
+				],
+				[
+					"Dan Henderson",
+					"Meio-médios · 2005 a 2007"
+				],
+				[
+					"Takanori Gomi",
+					"Leves · 2005 a 2007"
+				],
+				[
+					"Mark Coleman",
+					"Grand Prix · 2000"
+				],
+				[
+					"Wanderlei Silva",
+					"Grand Prix · 2003"
+				],
+				[
+					"Maurício Shogun",
+					"Grand Prix · 2005"
+				],
+				[
+					"Mirko Cro Cop",
+					"Grand Prix · 2006"
+				]
 			]
 		},
 		{
@@ -13026,6 +22259,44 @@
 				"Penas: Urijah Faber, Mike Brown e José Aldo",
 				"Galos: Miguel Torres, Brian Bowles e Dominick Cruz",
 				"Leves: Jamie Varner, Ben Henderson e Anthony Pettis"
+			],
+			"titulares": [
+				[
+					"Urijah Faber",
+					"Penas"
+				],
+				[
+					"Mike Brown",
+					"Penas"
+				],
+				[
+					"José Aldo",
+					"Penas"
+				],
+				[
+					"Miguel Torres",
+					"Galos"
+				],
+				[
+					"Brian Bowles",
+					"Galos"
+				],
+				[
+					"Dominick Cruz",
+					"Galos"
+				],
+				[
+					"Jamie Varner",
+					"Leves"
+				],
+				[
+					"Ben Henderson",
+					"Leves"
+				],
+				[
+					"Anthony Pettis",
+					"Leves"
+				]
 			]
 		},
 		{
@@ -13042,6 +22313,76 @@
 				"Meio-médios: Nick Diaz e Tarec Saffiedine",
 				"Leves: Gilbert Melendez",
 				"Femininos: Cris Cyborg, Sarah Kaufman, Marloes Coenen, Miesha Tate e Ronda Rousey"
+			],
+			"titulares": [
+				[
+					"Alistair Overeem",
+					"Pesados"
+				],
+				[
+					"Daniel Cormier",
+					"Grand Prix de 2012"
+				],
+				[
+					"Gegard Mousasi",
+					"Meio-pesados"
+				],
+				[
+					"Muhammed Lawal",
+					"Meio-pesados"
+				],
+				[
+					"Rafael Feijão",
+					"Meio-pesados"
+				],
+				[
+					"Dan Henderson",
+					"Meio-pesados"
+				],
+				[
+					"Jake Shields",
+					"Médios"
+				],
+				[
+					"Ronaldo Jacaré",
+					"Médios"
+				],
+				[
+					"Luke Rockhold",
+					"Médios"
+				],
+				[
+					"Nick Diaz",
+					"Meio-médios"
+				],
+				[
+					"Tarec Saffiedine",
+					"Meio-médios"
+				],
+				[
+					"Gilbert Melendez",
+					"Leves"
+				],
+				[
+					"Cris Cyborg",
+					"Femininos"
+				],
+				[
+					"Sarah Kaufman",
+					"Femininos"
+				],
+				[
+					"Marloes Coenen",
+					"Femininos"
+				],
+				[
+					"Miesha Tate",
+					"Femininos"
+				],
+				[
+					"Ronda Rousey",
+					"Femininos"
+				]
 			]
 		},
 		{
@@ -13058,6 +22399,56 @@
 				"Leves: Michael Chandler, Eddie Alvarez e Usman Nurmagomedov",
 				"Penas: Patrício Pitbull e A.J. McKee",
 				"Feminino: Cris Cyborg"
+			],
+			"titulares": [
+				[
+					"Ryan Bader",
+					"Pesados e meio-pesados"
+				],
+				[
+					"Vadim Nemkov",
+					"Pesados e meio-pesados"
+				],
+				[
+					"Gegard Mousasi",
+					"Médios"
+				],
+				[
+					"Johnny Eblen",
+					"Médios"
+				],
+				[
+					"Douglas Lima",
+					"Meio-médios"
+				],
+				[
+					"Yaroslav Amosov",
+					"Meio-médios"
+				],
+				[
+					"Michael Chandler",
+					"Leves"
+				],
+				[
+					"Eddie Alvarez",
+					"Leves"
+				],
+				[
+					"Usman Nurmagomedov",
+					"Leves"
+				],
+				[
+					"Patrício Pitbull",
+					"Penas"
+				],
+				[
+					"A.J. McKee",
+					"Penas"
+				],
+				[
+					"Cris Cyborg",
+					"Feminino"
+				]
 			]
 		},
 		{
@@ -13072,6 +22463,24 @@
 				"Kayla Harrison, campeã das leves em 2019 e 2021",
 				"Larissa Pacheco, campeã das leves em 2022 e das penas em 2023",
 				"Francis Ngannou, campeão dos pesados das superlutas (2024)"
+			],
+			"titulares": [
+				[
+					"Natan Schulte",
+					"Campeão dos leves em 2018 e 2019"
+				],
+				[
+					"Kayla Harrison",
+					"Campeã das leves em 2019 e 2021"
+				],
+				[
+					"Larissa Pacheco",
+					"Campeã das leves em 2022 e das penas em 2023"
+				],
+				[
+					"Francis Ngannou",
+					"Campeão dos pesados das superlutas (2024)"
+				]
 			]
 		},
 		{
@@ -13087,6 +22496,44 @@
 				"Médios e meio-pesados: Aung La N Sang e Reinier de Ridder",
 				"Pesados: Brandon Vera e Anatoly Malykhin",
 				"Femininos: Angela Lee e Xiong Jing Nan"
+			],
+			"titulares": [
+				[
+					"Adriano Moraes",
+					"Moscas"
+				],
+				[
+					"Demetrious Johnson",
+					"Moscas"
+				],
+				[
+					"Christian Lee",
+					"Leves e meio-médios"
+				],
+				[
+					"Aung La N Sang",
+					"Médios e meio-pesados"
+				],
+				[
+					"Reinier de Ridder",
+					"Médios e meio-pesados"
+				],
+				[
+					"Brandon Vera",
+					"Pesados"
+				],
+				[
+					"Anatoly Malykhin",
+					"Pesados"
+				],
+				[
+					"Angela Lee",
+					"Femininos"
+				],
+				[
+					"Xiong Jing Nan",
+					"Femininos"
+				]
 			]
 		}
 	]

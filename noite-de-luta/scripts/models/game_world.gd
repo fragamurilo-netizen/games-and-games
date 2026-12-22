@@ -34,6 +34,8 @@ var staff_market: Array = []
 var played_this_week: Array = []
 ## Numeração dos eventos por nome ("LGC" → 41) e semanas do calendário já montadas.
 var event_counters: Dictionary = {}
+## Índice derivado do ranking em memória. Refeito sob demanda ao abrir um save.
+var circuit_tiers: Dictionary = {}
 var calendar_weeks: Array = []
 ## Desafios recusados: "meu_id:alvo_id" → semana em que pode tentar de novo.
 var challenge_block: Dictionary = {}
@@ -43,6 +45,8 @@ var sign_block: Dictionary = {}
 ## na Liga Global: marca as noites, monta os cards, paga as bolsas). Nos dois o jogo é o mesmo
 ## mundo andando sozinho; o papel é o jeito de participar dele.
 var role: String = "empresario"
+## Carreira individual. A referência é o ID do lutador, inclusive após a aposentadoria.
+var athlete: Dictionary = {}
 ## Lutadores que o jogador acompanha (como fã): aparecem no Início com a próxima luta e o último
 ## resultado, em qualquer papel.
 var followed: Array = []
@@ -66,7 +70,8 @@ var season: Dictionary = {}
 var awards: Array = []
 ## Hall da Fama: [{id, name, year, div, nation, text, score}]
 var hall: Array = []
-## Olheiro: {jobs: [{id, left, total}] (observações em andamento), finds: [{id, week}] (indicações)}. Ver Scouting.
+## Olheiro: {jobs: [{id, left, total}] (observações em andamento), finds: [{id, week, src, reg}] (indicações),
+## rede: {região: cobertura}, foco: [região], pedidos: [busca em andamento]}. Ver Scouting e ScoutNetwork.
 var scouting: Dictionary = {}
 ## Rivalidades: "id_menor:id_maior" → {heat (0 a 100), why, since, last}. Ver Rivalry.
 ## Cinturões dos circuitos continentais: "UEFA|M70" → id do campeão. Ver Promotions.
@@ -74,6 +79,9 @@ var cont_belts: Dictionary = {}
 var rivalries: Dictionary = {}
 ## Campeão interino de cada categoria (só existe a chave enquanto houver um). Ver Titles.
 var interim: Dictionary = {}
+## Cinturão BMF (3.31): {"id": dono (-1 vago), "since": semana, "line": [[semana, id, como, evento]]}.
+## Ver Bmf.
+var bmf: Dictionary = {}
 ## Categoria -> semana até a qual a liga espera a resposta do jogador para a disputa de interino.
 var belt_wait: Dictionary = {}
 ## Presidente: contrato de TV em vigor e as propostas na mesa. Ver TVDeal.
@@ -124,6 +132,9 @@ var pops: Array = []
 ## Ligas rivais do UFC (ver Leagues): {v, vfl: {...}, zen: {...}}. Vazio em save antigo (monta na
 ## primeira semana).
 var leagues: Dictionary = {}
+## Livro de recordes do UFC no Mundo real (RecordBook, 3.48): bônus, defesas de partida, quem
+## tem cada recorde e as quebras. Vazio até a primeira semana com noite do UFC.
+var records: Dictionary = {}
 
 
 func new_id() -> int:
@@ -185,6 +196,8 @@ func is_followed(f: Fighter) -> bool:
 
 
 func toggle_follow(f: Fighter) -> void:
+	if scouting.has("contract_watch"):
+		scouting.contract_watch.erase(str(f.id))
 	if followed.has(f.id):
 		followed.erase(f.id)
 	else:
@@ -301,6 +314,8 @@ func age_of(f: Fighter) -> int:
 
 
 func add_news(kind: String, text: String, ids: Array = [], important: bool = false) -> void:
+	if MirrorWorld.is_mirror(self):
+		text = MirrorBrands.mask(text)
 	news.append({"week": week, "kind": kind, "text": text, "fighters": ids, "important": important})
 	if news.size() > 300:
 		news = news.slice(news.size() - 300)
@@ -325,13 +340,13 @@ func to_dict() -> Dictionary:
 		"fighters": fs, "teams": ts, "events": es, "bouts": bs, "offers": offers, "news": news,
 		"champions": champions, "rankings": rankings, "user_team": user_team_id, "staff_market": staff_market,
 		"played": played_this_week, "ev_count": event_counters, "cal": calendar_weeks, "ch_block": challenge_block,
-		"sign_block": sign_block, "role": role, "followed": followed, "titles": title_history, "lp": league_past, "lore": lore,
+		"sign_block": sign_block, "role": role, "athlete": athlete, "followed": followed, "titles": title_history, "lp": league_past, "lore": lore,
 		"delegate": delegate_cards, "bout_block": bout_block, "incidents": incidents,
 		"season": season, "awards": awards, "hall": hall, "scouting": scouting,
-		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait, "rprev": rank_prev, "rweek": rank_week,
+		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "bmf": bmf, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait, "rprev": rank_prev, "rweek": rank_week,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
 		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
-		"dec": decisions, "decq": decision_seq, "attr_v": attr_v, "scn": scenario, "lgs": leagues, "swap": swap, "rv": rival, "rs": reality}
+		"dec": decisions, "decq": decision_seq, "attr_v": attr_v, "scn": scenario, "lgs": leagues, "swap": swap, "rv": rival, "rs": reality, "recs": records}
 
 
 static func from_dict(d: Dictionary) -> GameWorld:
@@ -360,6 +375,9 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	if w.attr_v < AttrModel.VERSION:
 		AttrModel.migrate(w)
 		w.attr_v = AttrModel.VERSION
+	RealRep.migrate(w)
+	RealBouts.migrate(w)
+	RealPhotos.migrate(w)
 	for ed: Dictionary in d.get("events", []):
 		var e := FightEvent.from_dict(ed)
 		w.events[e.id] = e
@@ -381,6 +399,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	for k in (d.get("sign_block", {}) as Dictionary):
 		w.sign_block[int(k)] = int(d["sign_block"][k])
 	w.role = String(d.get("role", "empresario"))
+	w.athlete = d.get("athlete", {})
 	w.followed = (d.get("followed", []) as Array).map(func(v): return int(v))
 	w.title_history = d.get("titles", {})
 	w.delegate_cards = bool(d.get("delegate", true))
@@ -394,6 +413,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.cont_belts = d.get("cbelt", {})
 	for k in (d.get("interim", {}) as Dictionary):
 		w.interim[String(k)] = int(d["interim"][k])
+	w.bmf = d.get("bmf", {})
 	w.tv = d.get("tv", {})
 	w.tv_offers = d.get("tv_offers", [])
 	w.belt_wait = d.get("belt_wait", {})
@@ -409,6 +429,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.support = d.get("support", {})
 	w.life = d.get("life", {})
 	w.feats = d.get("feats", {})
+	w.records = d.get("recs", {})
 	w.gala = d.get("gala", {})
 	# Save de antes do tutorial: quem já está jogando não volta para os primeiros passos.
 	w.tut = d.get("tut", Tutorial.for_old_save())

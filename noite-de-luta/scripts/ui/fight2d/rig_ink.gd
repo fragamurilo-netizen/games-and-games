@@ -14,7 +14,7 @@ const FOREARM_W := {"waves": 1.4, "tribal": 1.0, "geo": 1.0, "mandala": 0.9, "ro
 const BACK_W := {"rose": 1.0, "skull": 0.9, "compass": 0.8, "clock": 0.8, "mandala": 1.0, "lion": 1.0, "cross": 1.0, "sun": 0.8, "snake": 0.6,
 	"dagger": 0.5, "anchor": 0.5, "swallow": 0.5, "tribal": 0.6}
 ## Largura sobre altura do lugar visto de lado: o braço é estreito e a manga dá a volta nele.
-const ASP_2D := {"sleeve": 0.5, "forearm": 0.45, "thigh": 0.91, "calf": 0.58, "flank": 0.59, "delt": 0.95, "back": 1.0, "neck": 0.75, "pec": 1.0, "sternum": 0.55}
+const ASP_2D := {"sleeve": 0.5, "forearm": 0.45, "thigh": 0.91, "calf": 0.58, "flank": 0.59, "belly": 1.5, "delt": 0.95, "back": 1.0, "neck": 0.75, "pec": 1.0, "sternum": 0.55}
 ## Borda suave do traço e do preenchimento, em pixels (da tela do jogo, como o resto da figura).
 const FEATHER := 1.0
 ## Teto de vértices por peça: acima dele os pontos ficam mais espaçados e os detalhes menores somem.
@@ -81,7 +81,7 @@ static func motif(pc: Dictionary) -> Array:
 	var piece := pc.duplicate()
 	var zone := String(pc["z"])
 	piece["asp"] = float(ASP_2D.get(zone, InkArt.ZONE_ASP.get(zone, 1.0)))
-	if zone == "chest" and String(pc["m"]) in ["wings", "eagle"]:
+	if zone == "chest" and String(pc["m"]) in InkStudio.TALL:
 		# As asas de lado a lado no peito: no tronco visto de lado a curva já as estreita.
 		piece["asp"] = 2.2
 	if zone == "forearm":
@@ -105,13 +105,10 @@ static func prepare(items: Array, fade: float, dark: float) -> Dictionary:
 	var out: Array = []
 	for it: Dictionary in items:
 		var ink := clampi(int(it["c"]), 0, InkArt.INK_MULT.size() - 1)
-		var mul: Color = InkArt.INK_MULT[ink]
-		if ink == 0:
-			# O preto desbota e azula com os anos.
-			mul = mul.lerp(Color(0.26, 0.33, 0.36), fade * 0.7)
+		var mul := InkArt.pigment(ink, fade)
 		var kind := int(it["k"])
 		if kind == InkArt.BLOB:
-			var a := float(it["a"]) * 0.75 * strength
+			var a := float(it["a"]) * 0.95 * strength
 			if a >= 0.01:
 				out.append({"k": kind, "o": ((it["o"] as Vector2) - ctr) * k, "r": (it["r"] as Vector2) * k, "c": Color(mul, a)})
 			continue
@@ -172,7 +169,7 @@ static func _star_shaped(q: PackedVector2Array) -> bool:
 ## Assa o desenho preparado para `px` pixels por unidade (a meia altura vale 1). Antes de montar,
 ## estima os vértices e espaça os pontos (e deixa de fora os detalhes menores) até caber no teto.
 ## Devolve {"p": fita, "m": multiplicador da pele em rgb e a transparência em a} ou vazio.
-static func bake(prep: Dictionary, px: float) -> Dictionary:
+static func bake(prep: Dictionary, px: float, zone: String = "") -> Dictionary:
 	var items: Array = prep.get("items", [])
 	if items.is_empty() or px <= 0.0:
 		return {}
@@ -195,6 +192,30 @@ static func bake(prep: Dictionary, px: float) -> Dictionary:
 				_blob(p, m, it, px, small)
 	if p.size() < 4:
 		return {}
+	# Projeta uma única vez na pele arredondada. As coordenadas da pele e a posição
+	# da tinta passam pela mesma transformação quando a articulação se move.
+	var hw := maxf(0.01, float(prep.hw))
+	var arm := zone in ["sleeve", "delt", "forearm", "thigh", "calf"]
+	var taper := zone in ["forearm", "calf"]
+	for i in p.size():
+		var v := p[i]
+		var side := minf(1.0, absf(v.x) / hw)
+		var u := side * side
+		var edge := 1.0
+		if arm:
+			var end := clampf(v.y, -1.0, 1.0)
+			var width := 1.0 - (0.14 * end if taper else 0.13 * end * end)
+			v.x *= (1.08 - 0.12 * u) * minf(width, 1.02)
+			v.y -= 0.062 * u * (1.0 - end * end)
+			edge -= 0.19 * u
+		elif zone in ["pec", "back", "chest"]:
+			v.y -= 0.067 * u
+			edge -= 0.14 * u
+		if m[i].a > 0.0:
+			var col := m[i]
+			col.a *= edge * (0.36 + 0.64 * InkArt.density(v))
+			m[i] = col
+		p[i] = v
 	return {"p": p, "m": m}
 
 
@@ -447,3 +468,36 @@ static func _blob(p: PackedVector2Array, m: PackedColorArray, it: Dictionary, px
 		cols[i * 2] = col
 		cols[i * 2 + 1] = e0
 	_append(p, m, rows, cols)
+
+
+## A fita de tinta do RigInk é uma sequência de triângulos. A borda suave
+## e a pressão do traço são interpoladas pela posição dentro do triângulo.
+static func paint_triangle(image: Image, slot: int, a: Vector2, b: Vector2, c: Vector2, ca: Color, cb: Color, cc: Color, wrap := true) -> void:
+	var u := b-a
+	var v := c-a
+	var det := u.cross(v)
+	if absf(det) < 0.02:
+		return
+	var lo := a.min(b).min(c).floor()
+	var hi := a.max(b).max(c).ceil()
+	for y in range(maxi(0,int(lo.y)),mini(984 if wrap else image.get_height(),int(hi.y))):
+		for x in range(int(lo.x),int(hi.x)):
+			var d := Vector2(x+0.5,y+0.5)-a
+			var b_weight := d.cross(v) / det
+			var c_weight := u.cross(d) / det
+			if b_weight < 0 or c_weight < 0 or b_weight+c_weight > 1.0:
+				continue
+			var ink := ca*(1.0-b_weight-c_weight) + cb*b_weight + cc*c_weight
+			if not wrap and (x < 0 or x >= image.get_width()):
+				continue
+			# No estúdio guardar as componentes de cor. Sobreposição de
+			# triângulos da mesma fita não deve escurecer o mesmo traço duas vezes.
+			var j := posmod(x,512)+slot if wrap else x
+			var old := image.get_pixel(j,y)
+			if wrap:
+				var light := minf(old.r,lerpf(1.0,ink.get_luminance(),minf(1.0,ink.a*1.53)))
+				image.set_pixel(j,y,Color(light,light,light))
+			else:
+				var dye := Color.WHITE.lerp(ink,clampf(ink.a*1.46,0.0,1.0))
+				if dye.get_luminance() < old.get_luminance():
+					image.set_pixel(j,y,dye)

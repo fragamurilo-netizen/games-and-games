@@ -1,0 +1,378 @@
+{
+ "_doc": "Materiais do escritório (somam aos de surfaces.json e surfaces_interiores.json, herdados do Cidades Vivas).",
+ "taco_nogueira": {
+  "p": "madeira",
+  "a": "#7b5235",
+  "b": "#4a2f1c",
+  "s": 0.7,
+  "r": 0.38,
+  "bump": 0.18,
+  "v": 0.65
+ },
+ "carpete_escritorio": {
+  "p": "carpete_placas",
+  "a": "#5f6670",
+  "b": "#4b5159",
+  "s": 0.5,
+  "bump": 0.16,
+  "v": 0.45
+ },
+ "carpete_reuniao": {
+  "p": "carpete_placas",
+  "a": "#3f4a5a",
+  "b": "#323b48",
+  "bump": 0.16,
+  "v": 0.45,
+  "s": 0.5
+ },
+ "piso_elevado": {
+  "p": "ceramica",
+  "a": "#b9bcc0",
+  "b": "#8e9196",
+  "s": 0.6,
+  "r": 0.4,
+  "bump": 0.13,
+  "v": 0.35
+ },
+ "porcelanato_banheiro": {
+  "p": "ceramica",
+  "a": "#d9d6cf",
+  "b": "#a9a59c",
+  "s": 0.6,
+  "r": 0.22,
+  "bump": 0.13,
+  "v": 0.35
+ },
+ "porcelanato_claro": {
+  "p": "ceramica",
+  "a": "#e3ded5",
+  "b": "#c4bdb1",
+  "s": 1.2,
+  "r": 0.22,
+  "bump": 0.13,
+  "v": 0.35
+ },
+ "laminado_carvalho": {
+  "p": "madeira",
+  "a": "#b68b5c",
+  "b": "#7d5a36",
+  "s": 1.4,
+  "r": 0.42,
+  "bump": 0.18,
+  "v": 0.65
+ },
+ "ladrilho_copa": {
+  "p": "ceramica",
+  "a": "#d8d2c6",
+  "b": "#9a9184",
+  "s": 0.3,
+  "r": 0.22,
+  "bump": 0.13,
+  "v": 0.35
+ },
+ "tinta_gelo": {
+  "p": "reboco",
+  "a": "#e9e7e2",
+  "s": 0.6,
+  "bump": 0.3
+ },
+ "tinta_grafite_suave": {
+  "p": "reboco",
+  "a": "#5b6068",
+  "s": 0.6,
+  "bump": 0.3
+ },
+ "tinta_cinza": {
+  "p": "reboco",
+  "a": "#a8abb0",
+  "s": 0.6,
+  "bump": 0.3
+ },
+ "azulejo_banheiro": {
+  "p": "ceramica",
+  "a": "#eeece6",
+  "b": "#c4c0b6",
+  "s": 0.3,
+  "r": 0.22,
+  "bump": 0.13,
+  "v": 0.35
+ },
+ "ripado_madeira": {
+  "p": "folheado",
+  "a": "#9c6b43",
+  "b": "#5e3d22",
+  "s": 0.25,
+  "r": 0.5,
+  "bump": 0.18,
+  "v": 0.65
+ },
+ "rodape": {
+  "p": "liso",
+  "a": "#f2f0eb",
+  "r": 0.4,
+  "bump": 0,
+  "v": 0.3
+ },
+ "batente": {
+  "p": "metal",
+  "a": "#2b2d30",
+  "r": 0.48,
+  "m": 0.12,
+  "bump": 0.12
+ },
+ "laje": {
+  "p": "cimento",
+  "a": "#8d8f91",
+  "r": 0.8
+ },
+ "mesa_branca": {
+  "p": "liso",
+  "a": "#ecebe7",
+  "r": 0.35,
+  "bump": 0,
+  "v": 0.3
+ },
+ "mesa_carvalho": {
+  "p": "folheado",
+  "a": "#c49a6c",
+  "b": "#8a6440",
+  "s": 2.2,
+  "r": 0.4,
+  "bump": 0.18,
+  "v": 0.65
+ },
+ "nogueira_movel": {
+  "p": "folheado",
+  "a": "#6b4429",
+  "b": "#3c2414",
+  "s": 2.4,
+  "r": 0.32,
+  "bump": 0.18,
+  "v": 0.65
+ },
+ "metal_preto": {
+  "p": "metal",
+  "a": "#232427",
+  "r": 0.48,
+  "m": 0.12,
+  "bump": 0.12
+ },
+ "metal_grafite": {
+  "p": "metal",
+  "a": "#45484d",
+  "r": 0.48,
+  "m": 0.12,
+  "bump": 0.12
+ },
+ "tecido_cadeira": {
+  "p": "tecido",
+  "a": "#2f3338",
+  "b": "#24272b",
+  "s": 0.4,
+  "bump": 0.22,
+  "v": 0.55
+ },
+ "tecido_azul_petroleo": {
+  "p": "tecido",
+  "a": "#1f4e5f",
+  "b": "#173b48",
+  "s": 0.4,
+  "bump": 0.22,
+  "v": 0.55
+ },
+ "tecido_mostarda_sofa": {
+  "p": "tecido",
+  "a": "#b98a2e",
+  "b": "#8c6620",
+  "s": 0.4,
+  "bump": 0.22,
+  "v": 0.55
+ },
+ "tecido_cinza_sofa": {
+  "p": "tecido",
+  "a": "#8b8e93",
+  "b": "#6d7075",
+  "s": 0.4,
+  "bump": 0.22,
+  "v": 0.55
+ },
+ "feltro_biombo": {
+  "p": "tecido",
+  "a": "#5d7b74",
+  "b": "#4b655f",
+  "s": 0.3,
+  "bump": 0.22,
+  "v": 0.55
+ },
+ "couro_caramelo": {
+  "p": "couro",
+  "a": "#8a5530",
+  "r": 0.42
+ },
+ "tela_monitor": {
+  "p": "liso",
+  "a": "#1d2633",
+  "r": 0.08,
+  "e": 0.55,
+  "ec": "#9fc7ff",
+  "bump": 0,
+  "v": 0.3
+ },
+ "tela_tv": {
+  "p": "liso",
+  "a": "#0e1116",
+  "r": 0.06,
+  "bump": 0,
+  "v": 0.3
+ },
+ "moldura_preta": {
+  "p": "liso",
+  "a": "#141516",
+  "r": 0.3,
+  "bump": 0,
+  "v": 0.3
+ },
+ "plastico_branco_fosco": {
+  "p": "liso",
+  "a": "#e7e6e1",
+  "r": 0.5,
+  "bump": 0,
+  "v": 0.3
+ },
+ "quadro_lousa": {
+  "p": "liso",
+  "a": "#f7f7f4",
+  "r": 0.12,
+  "bump": 0,
+  "v": 0.3
+ },
+ "tapete_chefe": {
+  "p": "carpete",
+  "a": "#7d6a58",
+  "b": "#5c4c3e",
+  "s": 0.4,
+  "bump": 0.16,
+  "v": 0.45
+ },
+ "tapete_recepcao": {
+  "p": "carpete",
+  "a": "#3d4f5c",
+  "b": "#2c3a44",
+  "s": 0.4,
+  "bump": 0.16,
+  "v": 0.45
+ },
+ "tapete_lounge": {
+  "p": "carpete",
+  "a": "#8b6b4a",
+  "b": "#6b5137",
+  "s": 0.4,
+  "bump": 0.16,
+  "v": 0.45
+ },
+ "vaso_ceramica": {
+  "p": "liso",
+  "a": "#3b3936",
+  "r": 0.5,
+  "bump": 0,
+  "v": 0.3
+ },
+ "terra_vaso_escura": {
+  "p": "terra",
+  "a": "#3a2a1c",
+  "b": "#2a1d12"
+ },
+ "luz_painel": {
+  "p": "liso",
+  "a": "#ffffff",
+  "r": 0.2,
+  "e": 1.35,
+  "ec": "#fff4e5",
+  "bump": 0,
+  "v": 0.3
+ },
+ "logo_cobre": {
+  "p": "metal",
+  "a": "#b87b4b",
+  "r": 0.3,
+  "m": 0.85,
+  "bump": 0.12
+ },
+ "pedra_bancada": {
+  "p": "cimento",
+  "a": "#2f3033",
+  "r": 0.22
+ },
+ "pano_feltro_sinuca": {
+  "p": "tecido",
+  "a": "#1f6b45",
+  "b": "#185636",
+  "s": 0.3,
+  "bump": 0.22,
+  "v": 0.55
+ },
+ "papelada": {
+  "p": "liso",
+  "a": "#f3f1ea",
+  "r": 0.7,
+  "bump": 0,
+  "v": 0.3
+ },
+ "livros_lombada": {
+  "p": "tecido",
+  "a": "#7a3b2e",
+  "b": "#2e4b6b",
+  "s": 0.06,
+  "bump": 0.22,
+  "v": 0.55
+ },
+ "tapete_vinho": {
+  "p": "carpete",
+  "a": "#5e2a2c",
+  "b": "#431c1e",
+  "s": 0.4,
+  "bump": 0.16,
+  "v": 0.45
+ },
+ "tecido_vinho_escuro": {
+  "p": "tecido",
+  "a": "#5a2a2e",
+  "b": "#441f22",
+  "s": 0.3,
+  "bump": 0.22,
+  "v": 0.55
+ },
+ "carpete_vinho": {
+  "p": "carpete_placas",
+  "a": "#4e2a2d",
+  "b": "#3b1f22",
+  "bump": 0.16,
+  "v": 0.45,
+  "s": 0.5
+ },
+ "divisoria_baia": {
+  "p": "tecido",
+  "a": "#36597a",
+  "b": "#2a4762",
+  "s": 0.3,
+  "bump": 0.22,
+  "v": 0.55
+ },
+ "painel_luminaria": {
+  "p": "liso",
+  "a": "#d3d5d6",
+  "r": 0.48,
+  "m": 0.35,
+  "bump": 0,
+  "v": 0.1
+ },
+ "difusor_luminaria": {
+  "p": "liso",
+  "a": "#eeece5",
+  "r": 0.75,
+  "bump": 0,
+  "v": 0,
+  "e": 0.8,
+  "ec": "#fff4e5"
+ }
+}

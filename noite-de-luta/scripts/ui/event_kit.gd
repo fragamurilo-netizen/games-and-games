@@ -1,5 +1,7 @@
 class_name EventKit
 extends RefCounted
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
+const Metrics := preload("res://scripts/ui/components/fight_metrics.gd")
 ## Peças das telas de montagem dos eventos: o termômetro de hype com os motivos, as etiquetas
 ## de uma luta (cinturão interino, rivalidade, revanche), o card em blocos (luta principal,
 ## co-principal, card principal, preliminares) e os cartões de sede, ingresso e contrato de TV.
@@ -122,33 +124,226 @@ static func rematch_text(w: GameWorld, b: Bout) -> String:
 	return Rivalry.rematch_kind(fa, fb) if fa != null and fb != null else ""
 
 
+## Os cinturões de ligas e circuitos não alteram o indicador `title`
+## reservado à organização principal da carreira.
+static func stakes(b: Bout) -> String:
+	if b.lg == "vfl:f":
+		return "Final"
+	if b.interim:
+		return "Cinturão interino"
+	if b.title or b.lg == "zen:t" or b.belt != "":
+		return "Cinturão"
+	return ""
+
+
+static func _caption(text: String, font: Font, px: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := UIKit.colored(text, color)
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.add_theme_font_override(&"font", font)
+	l.add_theme_font_size_override(&"font_size", px)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.horizontal_alignment = align
+	return UIKit.fit_font(l, 16)
+
+
+static func _section(look: Dictionary, label: String, hint: String) -> Control:
+	var row := UIKit.hbox(UITokens.S2)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = look.panel
+	row.add_child(_caption(label.to_upper(), OrgLook.title_font(look), UITokens.F_BODY, look.accent))
+	if hint != "":
+		row.add_child(UIKit.colored(hint, Color.WHITE, "Caps"))
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override(&"panel", sb)
+	bar.add_child(UIKit.margin(row, 12, 6, 12, 6))
+	return bar
+
+
+## Os pares são os do evento registrado, mesmo se já começou outra
+## temporada. O avanço administrativo em empates só é exibido com o ID
+## exato da luta, sem reclassificar um empate como vitória no cartel.
+static func tournament(w: GameWorld, ev: FightEvent, cb: Callable) -> Control:
+	var box := UIKit.vbox(UITokens.S2)
+	var look := OrgLook.of_event(w, ev)
+	var path := preload("res://scripts/systems/tournament_path.gd")
+	var by_div := {}
+	for b: Bout in Card.bouts(w, ev):
+		if not path.valid(b):
+			continue
+		if not by_div.has(b.division):
+			by_div[b.division] = []
+		by_div[b.division].push_back(b)
+	for div: String in by_div:
+		var group: Array = by_div[div]
+		var stage := String((group[0] as Bout).lg).get_slice(":", 1)
+		var name := Matchmaker.division_short(div)
+		box.add_child(_section(look, name, String(Leagues.STAGE_NAMES.get(stage, ""))))
+		var readings := {}
+		for b: Bout in group:
+			readings[b.id] = path.read(w,b)
+		# O card é ordenado por apelo; na chave vale a ordem oficial quando registrada.
+		group.sort_custom(func(a: Bout, b: Bout) -> bool:
+			var left := int(readings[a.id].slot)
+			var right := int(readings[b.id].slot)
+			return a.id < b.id if left == right else (left >= 0 and (right < 0 or left < right)))
+		for b: Bout in group:
+			var recorded: Dictionary = readings[b.id]
+			var block := UIKit.hbox(12)
+			var code := _caption("%02d" % (int(recorded.slot) + 1) if int(recorded.slot) >= 0 else "·", RosterKit.name_font(w), UITokens.F_SECTION, UIColors.MUTED)
+			code.custom_minimum_size.x = 32
+			code.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			block.add_child(code)
+			var stack := UIKit.vbox(0)
+			stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var a := w.fighter(b.a)
+			var z := w.fighter(b.b)
+			if a == null or z == null:
+				block.free()
+				stack.free()
+				continue
+			for f: Fighter in [a,z]:
+				var corner := UIKit.hbox(12)
+				corner.add_child(Flag.make(f.nation, 26))
+				var through := b.status == "feita" and f.id == int(recorded.qualified)
+				corner.add_child(_caption(f.display_name().to_upper(), RosterKit.name_font(w), UITokens.F_BODY, UIColors.GREEN if through else UIColors.TEXT))
+				if through:
+					var label := "Avança"
+					if stage == "f":
+						label = "Título" if recorded.state == "title" or float(recorded.award) > 0.0 else "A confirmar"
+					corner.add_child(UIKit.colored(label, UIColors.GREEN, "Caps"))
+				elif b.status == "marcada":
+					corner.add_child(UIKit.label(f.record_text(), "Meta"))
+				stack.add_child(corner)
+			block.add_child(stack)
+			if b.status == "feita":
+				var result := I18n.t("Resultado anulado") if b.result.get("overturned",false) else (I18n.t("Sem resultado") if recorded.decision == "void" else RosterKit._middle_text(w,b,a,z))
+				block.add_child(UIKit.fit_font(UIKit.label(result, "Meta", true), UITokens.F_SMALL))
+			var row := UIKit.tap_row(UIKit.margin(block, 12, 6, 12, 6), cb.bind(b))
+			var target := row.find_child("Tap", true,false) as Button
+			target.accessibility_name = "%s vs %s" % [a.display_name(), z.display_name()]
+			box.add_child(row)
+	return box
+
+
+## Cartões de torneio em duas linhas com bandeiras e cartel. As outras
+## ligas apresentam os dois cantos lado a lado, com o resultado no centro.
+static func _fight(w: GameWorld, ev: FightEvent, b: Bout, look: Dictionary, cb: Callable, with_hype: bool) -> Control:
+	var end := b.status == "feita"
+	var winner := int(b.result.get("winner_id", -1))
+	var bracket := ev.kind == "vfl"
+	var east := ev.kind == "zen"
+	var card := UIKit.vbox(UITokens.S1)
+	var top := UIKit.hbox(UITokens.S1)
+	var title := stakes(b)
+	var line := Matchmaker.division_short(b.division)
+	if title != "":
+		line = title + " · " + line
+	elif b.lg.begins_with("vfl:"):
+		line += " · " + String(Leagues.STAGE_NAMES.get(b.lg.get_slice(":", 1), ""))
+	elif rematch_text(w, b) != "":
+		line += " · " + rematch_text(w, b)
+	line += " · %d rounds" % b.rounds
+	var shade := UIColors.readable_on(look.stripe, [UIColors.SURFACE])
+	top.add_child(_caption(line.to_upper(), RosterKit.name_font(w), UITokens.F_META, shade, HORIZONTAL_ALIGNMENT_CENTER if east else HORIZONTAL_ALIGNMENT_LEFT))
+	if with_hype and b.status == "marcada":
+		top.add_child(hype_tag(Hype.bout_value(w, b)))
+	card.add_child(top)
+	var fa := w.fighter(b.a)
+	var fb := w.fighter(b.b)
+	var price := Combate.odds(fa, fb) if not end else 0.5
+	var pair: BoxContainer = UIKit.vbox(0) if bracket else UIKit.hbox(UITokens.S1)
+	for i in 2:
+		var f := fa if i == 0 else fb
+		var right := i == 1 and not bracket
+		var won := end and f.id == winner
+		var tone := UIColors.GREEN if won else UIColors.TEXT
+		var align := HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
+		var face := FightKit.cutout(w, f, 70 if bracket else (112 if east else 90), right, 1.22)
+		if not UIColors.light:
+			BrandBackdrop.portrait_panel(face)
+		var label := _caption((f.display_name() if bracket else f.short_name()).to_upper(), RosterKit.name_font(w), UITokens.F_SECTION, tone, align)
+		var corner := UIKit.hbox(UITokens.S1)
+		corner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var summary := ""
+		if won:
+			summary = "Vitória" if not bracket else RosterKit._middle_text(w, b, fa, fb)
+		elif not end:
+			summary = RosterKit.american_odds(price if i == 0 else 1.0 - price)
+		if bracket:
+			corner.add_child(face)
+			corner.add_child(Flag.make(f.nation, 27))
+			corner.add_child(label)
+			if summary != "":
+				var quote := UIKit.colored(summary, tone, "Meta")
+				quote.tooltip_text = "Cotação" if not end else "Resultado"
+				corner.add_child(quote)
+				corner.add_child(UIKit.label("·", "Meta"))
+			corner.add_child(UIKit.label(f.record_text(), "Meta"))
+		else:
+			var names := UIKit.vbox(0)
+			names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var flags := UIKit.hbox(6)
+			flags.alignment = BoxContainer.ALIGNMENT_END if right else BoxContainer.ALIGNMENT_BEGIN
+			flags.add_child(Flag.make(f.nation, 24))
+			flags.add_child(UIKit.label(f.record_text(), "Meta"))
+			names.add_child(flags)
+			if f.last != "" and f.first != "":
+				var given := _caption(f.first.to_upper(), RosterKit.name_font(w), UITokens.F_META, UIColors.MUTED, align)
+				names.add_child(label if f.family_first else given)
+				names.add_child(given if f.family_first else label)
+			else:
+				names.add_child(label)
+			if east and not end:
+				var form := String(Leagues.zen_form(w, f).form)
+				if form != "":
+					names.add_child(_caption(form, RosterKit.name_font(w), UITokens.F_CAPTION, UIColors.MUTED, align))
+			if summary != "":
+				names.add_child(_caption(summary.to_upper(), RosterKit.name_font(w), UITokens.F_META, tone, align))
+			corner.add_child(names if right else face)
+			corner.add_child(face if right else names)
+		pair.add_child(corner)
+		if i == 0:
+			if bracket:
+				pair.add_child(UIKit.separator())
+			else:
+				var mark := UIKit.colored("VS", shade, "Caps")
+				pair.add_child(mark)
+	card.add_child(pair)
+	if end and (not bracket or winner < 0):
+		var result := UIKit.label(RosterKit._middle_text(w, b, fa, fb), "Meta")
+		result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		card.add_child(result)
+	var row := UIKit.tap_row(UIKit.margin(card, 12, 6, 12, 6), cb.bind(b) if cb.is_valid() else Callable())
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UIColors.SURFACE
+	if bracket:
+		sb.border_color = look.stripe
+		sb.border_width_left = 5
+	row.add_theme_stylebox_override(&"panel", sb)
+	return row
+
+
 ## O card em blocos, da luta principal para as preliminares. `cb` recebe a luta tocada.
 static func card_blocks(w: GameWorld, ev: FightEvent, cb: Callable, with_hype: bool = true) -> VBoxContainer:
 	var box := UIKit.vbox(UITokens.S2)
-	var lst := Card.bouts(w, ev)
+	var look := OrgLook.of_event(w, ev)
 	var by := {}
-	for b: Bout in lst:
+	for b: Bout in Card.bouts(w, ev):
 		var s := Card.slot(w, ev, b)
 		if not by.has(s):
 			by[s] = []
-		(by[s] as Array).push_front(b)
+		by[s].push_front(b)
 	for s: String in Card.SLOT_ORDER:
 		var group: Array = by.get(s, [])
 		if group.is_empty():
 			continue
-		var title := Card.slot_name(s)
-		if s == "prelim" or (s == "card" and group.size() > 1):
-			title = "%s · %s" % [title, Fmt.plural(group.size(), "luta", "lutas")]
-		# Hora local em que o bloco entra no ar (a luta principal abre o card principal).
+		var note := Fmt.plural(group.size(), "luta", "lutas") if group.size() > 1 else ""
 		if not ev.done and s in ["principal", "prelim"]:
-			title = "%s · %dh" % [I18n.t(title), Broadcast.block_hour(ev, "prelim" if s == "prelim" else "main")]
-		box.add_child(UIKit.section_header(title))
+			note = "%dh · %s" % [Broadcast.block_hour(ev, "prelim" if s == "prelim" else "main", w), Broadcast.time_zone(w, ev)]
+		box.add_child(_section(look, Card.slot_name(s), note))
 		for b: Bout in group:
-			var bb := b
-			var row_cb := Callable()
-			if cb.is_valid():
-				row_cb = func(): cb.call(bb)
-			box.add_child(RosterKit.bout_card(w, b, row_cb, Hype.bout_value(w, b) if with_hype and b.status == "marcada" else -1.0))
+			box.add_child(_fight(w, ev, b, look, cb, with_hype))
 	return box
 
 
@@ -178,18 +373,24 @@ static func tv_card(w: GameWorld, cb: Callable) -> PanelContainer:
 	TVDeal.ensure(w)
 	var p := TVDeal.partner_of(w)
 	var card := UIKit.card("CardHighlight" if TVDeal.pending(w) else "Card", UITokens.S1)
-	card.add_child(UIKit.section_header("Contrato de TV", "Propostas" if TVDeal.pending(w) else "Ver", cb))
+	var studio := UIKit.ink_card(func(v: VBoxContainer):
+		v.add_child(UIKit.section_header("Contrato de TV", "Propostas" if TVDeal.pending(w) else "Ver", cb)))
+	ArenaArt.mount(studio, ArenaArt.Scene.TV, 0.86)
+	ArenaArt.shade(studio, 0.87, 0.40)
+	card.add_child(studio)
 	var head := UIKit.hbox(8)
 	var nm := UIKit.label(String(p["name"]), "H3")
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(nm)
 	head.add_child(UIKit.label(String(p["kind"]), "Caps"))
 	card.add_child(head)
-	card.add_child(UIKit.kv("Por Fight Night", Fmt.money(float(w.tv.get("fee", 0.0))), UIColors.GREEN))
-	card.add_child(UIKit.kv("Por evento numerado", Fmt.money(float(w.tv.get("fee_ppv", 0.0))), UIColors.GREEN))
-	card.add_child(UIKit.kv("Pay-per-view", "é da organização" if float(p["ppv_k"]) > 0.0 else "dentro do contrato"))
+	var values := UIKit.hbox(6)
 	var left := TVDeal.weeks_left(w)
-	card.add_child(UIKit.kv("Termina", "em %s" % Fmt.plural(left, "semana", "semanas"), UIColors.ORANGE if left <= TVDeal.NOTICE else UIColors.TEXT))
+	values.add_child(Metrics.number(Fmt.money(float(w.tv.get("fee", 0.0))), I18n.t("Fight Night")))
+	values.add_child(Metrics.number(Fmt.money(float(w.tv.get("fee_ppv", 0.0))), I18n.t("Numerado")))
+	values.add_child(Metrics.number(I18n.t("%d sem.") % left, I18n.t("Restam"), UIColors.ORANGE if left <= TVDeal.NOTICE else UIColors.TEXT))
+	card.add_child(values)
+	card.add_child(Metrics.line("play", I18n.t("PPV da organização") if float(p["ppv_k"]) > 0.0 else I18n.t("PPV no contrato")))
 	if w.tv.has("next"):
 		var nx: Dictionary = w.tv["next"]
 		card.add_child(UIKit.colored("Depois entra a %s, já assinada." % String(TVDeal.partner(String(nx["partner"]))["name"]), UIColors.GREEN, "Small", true))

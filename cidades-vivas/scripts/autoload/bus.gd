@@ -9,6 +9,8 @@ signal money_changed(amount: int)
 signal wanted_changed(level: int)
 signal player_entered_building(building: Node)
 signal speech(actor: Node, text: String)
+signal broken(pos: Vector3, kind: String, by_player: bool)          ## vidro, cerca ou hidrante quebrado
+signal game_saved                                         ## a partida foi gravada (F5, pausa ou a cada hora)
 
 
 func say(text: String, kind := "info") -> void:

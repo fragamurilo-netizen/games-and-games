@@ -18,6 +18,7 @@ var money_lbl: Label
 var mail_btn: Button
 ## Três tracinhos no canto direito (1.72): abre o Menu com a busca e todas as seções.
 var menu_btn: Button
+var search_btn: Button
 var _mail_badge: CountBadge
 var _money_box: PanelContainer
 var _coin: TextureRect
@@ -27,7 +28,7 @@ var _cash_team := -1
 ## claros ou escuros, ela é a faixa preta.
 var night := false
 
-const TITLE_MAX := 37
+const TITLE_MAX := 33
 const TITLE_MIN := 20
 
 
@@ -55,7 +56,7 @@ func _ready() -> void:
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(titles)
-	title_lbl = UIKit.label("Noite de Luta", "Screen")
+	title_lbl = UIKit.label("CagePulse MMA", "Screen")
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.add_theme_font_size_override(&"font_size", TITLE_MAX)
 	# A letra de cartaz dos menus (Saira mais comprimida que a do tema escuro): o nome inteiro cabe.
@@ -109,6 +110,22 @@ func _ready() -> void:
 	mr.add_child(money_lbl)
 	_money_box.add_child(mr)
 	row.add_child(_money_box)
+	search_btn = Button.new()
+	search_btn.theme_type_variation = "IconButton"
+	search_btn.custom_minimum_size = Vector2(52, 64)
+	search_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	search_btn.tooltip_text = I18n.t("Pesquisar lutadores")
+	search_btn.accessibility_name = search_btn.tooltip_text
+	search_btn.expand_icon = true
+	search_btn.icon = UIKit.icon("search")
+	search_btn.visible = false
+	search_btn.pressed.connect(func():
+		var screen := UIManager.current()
+		if screen != null and screen.has_method("focus_athletes"):
+			screen.focus_athletes()
+		else:
+			UIManager.push("secoes", {"athletes": true}))
+	row.add_child(search_btn)
 	menu_btn = Button.new()
 	menu_btn.theme_type_variation = "IconButton"
 	menu_btn.custom_minimum_size = Vector2(56, 64)
@@ -121,12 +138,6 @@ func _ready() -> void:
 		Sfx.click()
 		menu_pressed.emit())
 	row.add_child(menu_btn)
-
-
-func _draw() -> void:
-	if not night:
-		for i in 3:
-			Ringside.slash(self, 4 + i * 11, size.y - 6, 7, 6, UIColors.L_RED)
 
 
 func set_state(title: String, subtitle: String, show_back: bool, team: Team) -> void:
@@ -214,6 +225,7 @@ func set_mail(shown: bool, count: int) -> void:
 
 func set_menu(shown: bool) -> void:
 	menu_btn.visible = shown
+	search_btn.visible = shown
 
 
 ## Bolinha com número no canto de um botão.

@@ -1,0 +1,85 @@
+extends RefCounted
+## Modelo imóvel para examinar a ficha no estúdio, com o mesmo corpo da luta 3D na pose de pesagem.
+## A única transformação necessária para trocar de vista é a da câmera ou do nó externo.
+## A referência importada é lida na cópia local, sem alterar o lutador, o gerador aleatório da
+## carreira ou os modelos usados durante a luta.
+
+
+static func build(w: GameWorld, f: Fighter, parent: Node) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Pesagem"
+	parent.add_child(root)
+	var rig := _studio_rig(w, f)
+	var body := Human3D.make(rig, root)
+	_stand(body, rig)
+	var head: Vector3 = body.at(Body3D.B_HEAD, body.rest_pos[Body3D.B_HEAD])
+	var eye: Vector3 = body.at(Body3D.B_HEAD, body.rest_pos[Human3D.B_EYE])
+	# A altura normalizada permite manter uma só câmera para todas as divisões.
+	var top := head.y + 1.02
+	root.scale = Vector3.ONE * (7.65 / maxf(1.0, top))
+	root.position.y = -3.79
+	root.set_meta("eye_height", root.position.y + eye.y * root.scale.y)
+	var hair := 0.0 if rig.bald or rig.hair_shape.is_empty() else float(rig.hair_shape.get("top", 0.1))
+	root.set_meta("hair_height", root.position.y + (top + 0.4 * hair) * root.scale.y)
+	return root
+
+
+## Pesagem: pés afastados na largura do quadril, braços soltos e olhar na câmera.
+static func _stand(b: Human3D, r: Rig2D) -> void:
+	var hip := Vector3(0.0, (r.thigh_length + r.shin_length) * 0.988 + 0.12, 0.0)
+	var up := Vector3(0.035, 1.0, 0.0).normalized()
+	var front := (Vector3.RIGHT - up * up.x).normalized()
+	var base := Basis(front, up, front.cross(up))
+	b.pose_block(Body3D.B_PELVIS, hip, base)
+	var neck := hip + up * r.torso_length
+	b.pose_block(Body3D.B_CHEST, neck, base)
+	var crown := Vector3(0.10, 1.0, 0.0).normalized()
+	var ahead := (Vector3.RIGHT - crown * crown.x).normalized()
+	b.pose_block(Body3D.B_HEAD, neck + crown * (r.neck_length + 0.5), Basis(ahead, crown, ahead.cross(crown)))
+	for s in 2:
+		var side := 1.0 if s == 0 else -1.0
+		var joint := hip + base * Vector3(0, 0, side * b.hw)
+		var toe := Vector3(1.0, 0.0, side * 0.30).normalized()
+		var knee := joint + Vector3(0.05, -1.0, side * 0.07).normalized() * r.thigh_length
+		var ankle := knee + Vector3(-0.06, -1.0, side * 0.07).normalized() * r.shin_length
+		ankle.y = 0.12
+		b.pose_limb(Body3D.side_bone(s, 2), joint, knee, toe)
+		b.pose_limb(Body3D.side_bone(s, 3), knee, ankle, toe)
+		b.pose_limb(Body3D.side_bone(s, 4), ankle, ankle + toe * 0.55 + Vector3.DOWN * 0.12, Vector3.UP)
+		var shoulder := neck + base * b.shoulder_offset(s, 1.0)
+		var elbow := shoulder + Vector3(-0.10, -1.0, side * 0.30).normalized() * r.upper_arm
+		var wrist := elbow + Vector3(0.26, -1.0, side * 0.04).normalized() * r.forearm
+		b.pose_limb(Body3D.side_bone(s, 0), shoulder, elbow, Vector3(1.0, 0.0, side * 0.35))
+		b.pose_limb(Body3D.side_bone(s, 1), elbow, wrist, Vector3(1.0, 0.0, side * 0.35))
+		b.pose_hand(s, Vector3(0.35, 0.0, side), 0.55)
+	b.settle(Vector3.INF, Vector3(40.0, hip.y + r.torso_length + 0.9, 0.0))
+	b.mood(0.0, 0.0, 0.0, 0.12, 0.0, 0.0)
+
+
+static func _studio_rig(w: GameWorld, f: Fighter) -> Rig2D:
+	var world := w if w != null else GameWorld.new()
+	# Em pose estática, RealPhotos.model_look já mescla os controles
+	# editados, as referências locais e o genoma do corpo da ficha.
+	var r := Rig2D.from_fighter(world, f, 1.0, true)
+	r.height_k = 1.0
+	return r
+
+
+static func frame(cam: Camera3D, model: Node3D, angle: float = 0.0, close: bool = false) -> void:
+	var view := cam.get_viewport().get_visible_rect().size
+	var aspect := view.x/maxf(view.y,1.0)
+	var target := Vector3.UP*(float(model.get_meta("eye_height"))-0.14) if close else Vector3.UP*0.139
+	var height := maxf(1.816,1.56/aspect) if close else maxf(8.245,3.02/aspect)
+	# Abre o plano somente quando o coque ou os cachos alcançam o limite
+	# superior. Mantém o enquadramento inferior das clavículas ou pés.
+	var margin := .058 if close else .093
+	var extra := maxf(0.,float(model.get_meta("hair_height",0.))+margin-target.y-height*.5)
+	target.y += extra*.5
+	height += extra
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	# Lente mais longa em corpo inteiro para não mostrar o rosto de baixo.
+	cam.fov = 16.0 if close else 9.5
+	cam.current = true
+	var axis := Vector3(cos(angle),0,sin(angle))
+	cam.look_at_from_position(target+axis*(height*0.5/tan(deg_to_rad(cam.fov)*0.5)),target)

@@ -1,0 +1,572 @@
+{
+ "_doc": "Prédios de serviço do mapa grande (escolas, saúde, polícia, bombeiros, hotéis, mercados). O mapa é refeito a cada bake e os ids dos prédios mudam, então a escolha é feita ao abrir o jogo (CivicPlan), sempre igual para o mesmo mapa. 'grupos' diz que prédio do mapa serve para cada uso (tipo, lados em metros, andares). 'cotas': por = moradores por unidade; escopo bairro (cada bairro com gente suficiente) ou cidade (espalhado pelos bairros mais populosos); min = mínimo por cidade. 'nomes' usa {bairro}, {cidade}, {n} (número na cidade), {pessoa} (homenageado: Professor/Dr. + nome de gente mais velha), {pessoa_f}, {sobrenome} e listas próprias. 'sobrenomes_evitar': sobrenomes reais que soam como piada num letreiro (tom sério).",
+ "moradores": {
+  "casa": 3.2,
+  "barraco": 3.2,
+  "palafita": 3.2,
+  "chale": 3.2,
+  "enxaimel": 3.2,
+  "sitio": 3.2,
+  "mansao": 4.0,
+  "sobrado": 4.8,
+  "predio": 6.4,
+  "bloco": 6.4,
+  "lamina": 6.4
+ },
+ "grupos": {
+  "redacao": {
+   "tipos": ["comercio", "galpao", "predio"],
+   "lado": [15, 32],
+   "menor": 13,
+   "andares": [2, 4]
+  },
+  "ginasio": {
+   "tipos": ["comercio", "galpao"],
+   "lado": [11, 32],
+   "menor": 9,
+   "andares": [1, 1]
+  },
+  "loja_media": {
+   "tipos": [
+    "comercio"
+   ],
+   "lado": [
+    12,
+    32
+   ],
+   "menor": 9,
+   "andares": [
+    1,
+    2
+   ]
+  },
+  "loja_pequena": {
+   "tipos": [
+    "comercio",
+    "casa",
+    "sobrado"
+   ],
+   "lado": [
+    7,
+    16
+   ],
+   "menor": 6,
+   "andares": [
+    1,
+    2
+   ]
+  },
+  "loja_grande": {
+   "tipos": [
+    "comercio",
+    "galpao"
+   ],
+   "lado": [
+    20,
+    48
+   ],
+   "menor": 14,
+   "andares": [
+    1,
+    2
+   ]
+  },
+  "galpao_medio": {
+   "tipos": [
+    "galpao",
+    "comercio"
+   ],
+   "lado": [
+    22,
+    64
+   ],
+   "menor": 16,
+   "andares": [
+    1,
+    2
+   ]
+  },
+  "galpao_grande": {
+   "tipos": [
+    "galpao"
+   ],
+   "lado": [
+    36,
+    64
+   ],
+   "menor": 28,
+   "andares": [
+    1,
+    1
+   ]
+  },
+  "predio_largo": {
+   "tipos": [
+    "predio",
+    "lamina",
+    "bloco"
+   ],
+   "lado": [
+    18,
+    48
+   ],
+   "menor": 16,
+   "andares": [
+    3,
+    8
+   ]
+  },
+  "predio_hotel": {
+   "tipos": [
+    "predio",
+    "lamina"
+   ],
+   "lado": [
+    13,
+    34
+   ],
+   "menor": 12,
+   "andares": [
+    3,
+    8
+   ]
+  },
+  "casa_grande": {
+   "tipos": [
+    "sobrado",
+    "casa",
+    "chale",
+    "mansao",
+    "enxaimel"
+   ],
+   "lado": [
+    11,
+    26
+   ],
+   "menor": 9,
+   "andares": [
+    1,
+    2
+   ]
+  },
+  "campus_alto": {
+   "tipos": [
+    "campus"
+   ],
+   "lado": [
+    30,
+    70
+   ],
+   "menor": 16,
+   "andares": [
+    3,
+    8
+   ]
+  },
+  "loja_grande_terrea": {
+   "tipos": [
+    "comercio",
+    "galpao"
+   ],
+   "lado": [
+    20,
+    48
+   ],
+   "menor": 14,
+   "andares": [
+    1,
+    1
+   ]
+  },
+  "loja_media_terrea": {
+   "tipos": [
+    "comercio"
+   ],
+   "lado": [
+    16,
+    32
+   ],
+   "menor": 12,
+   "andares": [
+    1,
+    1
+   ]
+  },
+  "galpao_terreo": {
+   "tipos": [
+    "galpao",
+    "comercio"
+   ],
+   "lado": [
+    22,
+    64
+   ],
+   "menor": 16,
+   "andares": [
+    1,
+    1
+   ]
+  },
+  "loja_pequena_terrea": {
+   "tipos": [
+    "comercio",
+    "casa"
+   ],
+   "lado": [
+    7,
+    16
+   ],
+   "menor": 6,
+   "andares": [
+    1,
+    1
+   ]
+  },
+  "hospital_baixo": {
+   "tipos": [
+    "comercio",
+    "galpao"
+   ],
+   "lado": [
+    28,
+    64
+   ],
+   "menor": 18,
+   "andares": [
+    1,
+    2
+   ]
+  }
+ },
+ "cotas": [
+  {
+   "uso": "posto_saude",
+   "escopo": "bairro",
+   "por": 12000,
+   "pop_min": 2500,
+   "grupos": [
+    "loja_media",
+    "loja_pequena"
+   ]
+  },
+  {
+   "uso": "creche",
+   "escopo": "bairro",
+   "por": 8000,
+   "pop_min": 3000,
+   "grupos": [
+    "loja_media",
+    "casa_grande"
+   ]
+  },
+  {
+   "uso": "supermercado",
+   "escopo": "bairro",
+   "por": 10000,
+   "pop_min": 3000,
+   "grupos": [
+    "loja_grande_terrea",
+    "galpao_terreo",
+    "loja_media_terrea"
+   ]
+  },
+  {
+   "uso": "base_policia",
+   "escopo": "bairro",
+   "por": 999999,
+   "pop_min": 800,
+   "so_estilo": [
+    "favela",
+    "palafitas"
+   ],
+   "grupos": [
+    "loja_pequena_terrea"
+   ]
+  },
+  {
+   "uso": "upa",
+   "escopo": "cidade",
+   "por": 100000,
+   "min": 1,
+   "pop_cidade_min": 20000,
+   "grupos": [
+    "loja_grande",
+    "galpao_medio"
+   ]
+  },
+  {
+   "uso": "hospital",
+   "escopo": "cidade",
+   "por": 80000,
+   "min": 1,
+   "pop_cidade_min": 20000,
+   "grupos": [
+    "predio_largo",
+    "hospital_baixo"
+   ],
+   "rede": "publica"
+  },
+  {
+   "uso": "hospital",
+   "escopo": "cidade",
+   "por": 200000,
+   "min": 0,
+   "pop_cidade_min": 100000,
+   "grupos": [
+    "predio_largo",
+    "hospital_baixo"
+   ],
+   "rede": "particular",
+   "so_classe": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "uso": "bombeiros",
+   "escopo": "cidade",
+   "por": 60000,
+   "min": 1,
+   "pop_cidade_min": 15000,
+   "grupos": [
+    "galpao_medio",
+    "loja_grande"
+   ]
+  },
+  {
+   "uso": "delegacia",
+   "escopo": "cidade",
+   "por": 50000,
+   "min": 1,
+   "pop_cidade_min": 3000,
+   "grupos": [
+    "loja_media",
+    "loja_grande"
+   ]
+  },
+  {
+   "uso": "batalhao",
+   "escopo": "cidade",
+   "por": 250000,
+   "min": 1,
+   "pop_cidade_min": 100000,
+   "grupos": [
+    "galpao_medio"
+   ]
+  },
+  {
+   "uso": "atacarejo",
+   "escopo": "cidade",
+   "por": 100000,
+   "min": 0,
+   "pop_cidade_min": 60000,
+   "grupos": [
+    "galpao_grande",
+    "galpao_terreo"
+   ]
+  },
+  {
+   "uso": "hotel",
+   "escopo": "cidade",
+   "por": 60000,
+   "min": 2,
+   "max": 8,
+   "pop_cidade_min": 15000,
+   "grupos": [
+    "predio_hotel"
+   ],
+   "prefere_estilo": [
+    "orla_alta",
+    "centro_alto",
+    "centro_historico",
+    "torres",
+    "eixo"
+   ]
+  },
+  {
+   "uso": "pousada",
+   "escopo": "bairro",
+   "por": 999999,
+   "pop_min": 200,
+   "so_estilo": [
+    "vila",
+    "chales",
+    "alpino",
+    "centro_historico",
+    "casas"
+   ],
+   "so_regiao": [
+    "litoral",
+    "serra"
+   ],
+   "chance": 0.6,
+   "grupos": [
+    "casa_grande"
+   ]
+  },
+  {
+   "uso": "faculdade",
+   "escopo": "cidade",
+   "por": 150000,
+   "min": 1,
+   "pop_cidade_min": 30000,
+   "grupos": [
+    "campus_alto"
+   ]
+  },
+  {
+   "uso": "academia",
+   "escopo": "bairro",
+   "por": 12000,
+   "grupos": ["ginasio"],
+   "rede": "particular"
+  },
+  {
+   "uso": "redacao",
+   "escopo": "cidade",
+   "por": 750000,
+   "min": 1,
+   "max": 1,
+   "pop_cidade_min": 30000,
+   "prefere_estilo": ["centro_historico", "centro_alto", "eixo"],
+   "grupos": ["redacao", "predio_largo", "loja_grande"],
+   "rede": "particular"
+  }
+ ],
+ "nomes": {
+  "redacao": ["Correio da Costa · {cidade}"],
+  "academia": [
+   "Academia {bairro}",
+   "Academia {sobrenome}",
+   "Centro de Treino {bairro}",
+   "Academia Vértice · {bairro}",
+   "Estação do Corpo · {bairro}",
+   "Clube de Força {sobrenome}"
+  ],
+  "posto_saude": [
+   "UBS {bairro}",
+   "Unidade Básica de Saúde {bairro}",
+   "UBS {pessoa}"
+  ],
+  "upa": [
+   "UPA 24h {bairro}"
+  ],
+  "hospital_publica": [
+   "Hospital Municipal {pessoa}",
+   "Hospital Regional de {cidade}",
+   "Hospital Estadual {pessoa}"
+  ],
+  "hospital_particular": [
+   "Hospital {santo}",
+   "Hospital {sobrenome}",
+   "Casa de Saúde {santo}"
+  ],
+  "creche": [
+   "Creche Municipal {pessoa_f}",
+   "CMEI {bairro}",
+   "Creche Municipal {bairro}"
+  ],
+  "escola_publica": [
+   "Escola Municipal {pessoa}",
+   "Escola Estadual {pessoa}",
+   "E. M. {pessoa}",
+   "Escola Estadual {bairro}"
+  ],
+  "escola_particular": [
+   "Colégio {santo}",
+   "Colégio {sobrenome}",
+   "Instituto {sobrenome}",
+   "Colégio {bairro}"
+  ],
+  "faculdade": [
+   "Faculdade de {cidade}",
+   "Centro Universitário {sobrenome}",
+   "Universidade Estadual de Costa Verde · Campus {cidade}"
+  ],
+  "bombeiros": [
+   "{n}º Grupamento de Bombeiro Militar"
+  ],
+  "delegacia": [
+   "{n}ª Delegacia de Polícia"
+  ],
+  "batalhao": [
+   "{n}º Batalhão de Polícia Militar"
+  ],
+  "base_policia": [
+   "Base Comunitária {bairro}"
+  ],
+  "hotel": [
+   "Hotel {hotel}",
+   "{hotel} Hotel",
+   "Hotel {sobrenome}"
+  ],
+  "pousada": [
+   "Pousada {pousada}"
+  ],
+  "supermercado": [
+   "Supermercado {sobrenome}",
+   "Mercado {sobrenome}",
+   "Supermercado {bairro}"
+  ],
+  "atacarejo": [
+   "{sobrenome} Atacado",
+   "Atacado {cidade}"
+  ]
+ },
+ "listas": {
+  "santo": [
+   "Santa Lúcia",
+   "São Lucas",
+   "Santa Mônica",
+   "São Bento",
+   "Santa Clara",
+   "São José",
+   "Santa Teresa",
+   "Santo Agostinho",
+   "Santa Isabel",
+   "São Rafael",
+   "Santa Marta",
+   "São Camilo",
+   "Santa Cecília",
+   "São Judas Tadeu"
+  ],
+  "hotel": [
+   "Atlântico",
+   "Bela Vista",
+   "Continental",
+   "Mirante",
+   "Real",
+   "Ouro Verde",
+   "Imperial",
+   "Brisa Mar",
+   "Costa Azul",
+   "Central",
+   "Monte Verde",
+   "Ipê",
+   "Palmeiras",
+   "Solar"
+  ],
+  "pousada": [
+   "Recanto das Pedras",
+   "Maré Mansa",
+   "Vento Sul",
+   "Canto do Sabiá",
+   "Sítio das Bromélias",
+   "Jardim da Serra",
+   "Casa do Farol",
+   "Pedra Bonita",
+   "Vale das Hortênsias",
+   "Morada do Sol",
+   "Remanso",
+   "Água Clara"
+  ]
+ },
+ "sobrenomes_evitar": [
+  "Pinto",
+  "Rola",
+  "Pica",
+  "Bunda",
+  "Peido",
+  "Cu"
+ ]
+}

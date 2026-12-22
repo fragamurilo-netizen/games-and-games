@@ -19,6 +19,7 @@ const SKIP_ACTS := ["dormir", "conversar", "intimidade", "abrir_cofre", "patrulh
 
 var res: CityBuilder.Result
 var nav: Nav
+var street_traffic: Traffic
 var people: Array = []                 # Array[Person]
 var households: Array = []             # [{id, bid, unit, members: Array[int], name}]
 var school_bid := -1
@@ -27,8 +28,10 @@ var rng := RandomNumberGenerator.new()
 var focus := Vector3.ZERO
 var _last_min := -1.0
 var _cursor := 0
+var _need_phase := 0
 var _body_nicks: Dictionary = {}       # apelido de jeito -> quantas pessoas já têm
 var _waiting: Dictionary = {}          # uid do ponto -> Array[id]
+var life: Node                         # LifeSystem: quem decide como cada um reage (null nas ferramentas sem ele)
 
 
 func setup(r: CityBuilder.Result, n: Nav) -> void:
@@ -57,7 +60,12 @@ func _generate() -> void:
 	# casa do jogador: o apartamento mais perto do ponto de partida
 	var best_d := INF
 	for b: Building in res.buildings:
-		if b.kind != "apartamentos":
+		# planta gerada que já reservou a casa do jogador (mobiliada para quem mora sozinho)
+		if b.def.has("unidade_jogador") and b.units.has(String(b.def["unidade_jogador"])):
+			player_home = {"bid": b.bid, "unit": String(b.def["unidade_jogador"])}
+			best_d = -1.0
+	for b: Building in res.buildings:
+		if b.kind != "apartamentos" or best_d < 0.0:
 			continue
 		for u in b.units:
 			if (b.units[u]["beds"] as Array).is_empty():
@@ -79,10 +87,15 @@ func _generate() -> void:
 	_make_social()
 	for p: Person in people:
 		_place_at_home(p)
+	_arm_people()
 	print("população: %d pessoas em %d casas, %d com emprego (%d ms)" % [people.size(), households.size(), people.filter(func(q: Person) -> bool: return q.job != "" and q.job != "estudante").size(), Time.get_ticks_msec() - t0])
 
 
 func _make_household(b: Building, u: String) -> void:
+	var fam: Dictionary = b.def.get("familias", {}).get(u, {})
+	if not fam.is_empty():
+		_make_planned_household(b, u, fam)
+		return
 	var beds: Array = b.units[u]["beds"]
 	var double := 0
 	var single := 0
@@ -132,6 +145,55 @@ func _make_household(b: Building, u: String) -> void:
 			_link(b2, a, "amigo", 0.6)
 			members.append(b2)
 	for p: Person in members:
+		p.household = hh["id"]
+		p.home_bid = b.bid
+		p.home_unit = u
+		hh["members"].append(p.id)
+		p.money = rng.randi_range(20, 400) if p.is_adult() else rng.randi_range(0, 30)
+
+
+func _make_planned_household(b: Building, u: String, fam: Dictionary) -> void:
+	## Família que o gerador de interiores já planejou (cap. 45): a casa foi mobiliada para
+	## exatamente estas pessoas (camas, berço, brinquedos, remédios do avô...).
+	var surname: String = _family_name()
+	var hh := {"id": households.size(), "bid": b.bid, "unit": u, "members": [], "name": surname, "plano": fam}
+	households.append(hh)
+	var plan_members: Array = fam.get("membros", [])
+	var members: Array = []
+	var parents: Array = []
+	for m: Dictionary in plan_members:
+		var role := String(m.get("papel", "morador"))
+		var sex := String(m.get("sexo", "m"))
+		var age := int(m.get("idade", 30))
+		var pa: Person = parents[0] if parents.size() > 0 and role in ["filho", "filha"] else null
+		var pb: Person = parents[1] if parents.size() > 1 and role in ["filho", "filha"] else null
+		if role == "morador" and fam.get("tipo", "") in ["amigos", "estudantes"] and not members.is_empty():
+			surname = _family_name()
+		var p := _make_person(sex, age, surname, pa, pb)
+		if role in ["conjuge_a", "conjuge_b", "mae"]:
+			parents.append(p)
+		members.append([role, p])
+	for i in members.size():
+		var ri: String = members[i][0]
+		var pi: Person = members[i][1]
+		for j in members.size():
+			if i == j:
+				continue
+			var rj: String = members[j][0]
+			var pj: Person = members[j][1]
+			if ri in ["conjuge_a", "conjuge_b"] and rj in ["conjuge_a", "conjuge_b"]:
+				_link(pi, pj, "conjuge", rng.randf_range(0.45, 0.95))
+			elif ri in ["conjuge_a", "conjuge_b", "mae"] and rj in ["filho", "filha"]:
+				_link(pi, pj, "filho" if pj.sex == "m" else "filha", 0.85)
+				_link(pj, pi, "pai" if pi.sex == "m" else "mae", 0.8)
+			elif ri in ["filho", "filha"] and rj in ["filho", "filha"]:
+				_link(pi, pj, "irmao" if pj.sex == "m" else "irma", 0.6)
+			elif ri == "avo" or rj == "avo":
+				_link(pi, pj, "familia", 0.7)
+			elif ri == "morador" and rj == "morador":
+				_link(pi, pj, "amigo", 0.6)
+	for e in members:
+		var p: Person = e[1]
 		p.household = hh["id"]
 		p.home_bid = b.bid
 		p.home_unit = u
@@ -223,37 +285,30 @@ func _make_person(sex: String, age: int, surname: String, pa: Person, pb: Person
 	p.first = _first_name(sex, age)
 	p.last = surname
 	var lk: Dictionary = DB.looks
-	var skin: String = _pick(lk["pele"])
-	var hair_col: String = _pick(lk["cabelo_cor"])
-	if pa and pb:
-		# filho puxa a pele e o cabelo dos pais
-		var ca := Color(pa.looks["pele"])
-		var cb := Color(pb.looks["pele"])
-		skin = "#" + ca.lerp(cb, rng.randf_range(0.3, 0.7)).to_html(false)
-		hair_col = (pa if rng.randf() < 0.5 else pb).looks["cabelo_cor"]
-		if (hair_col == "#b8b4ad" or hair_col == "#dcdad6"):
-			hair_col = "#3d2a1d"
-	elif age > 58 and rng.randf() < 0.7:
+	# corpo, rosto, pele, cabelo e olhos saem da anatomia: genes herdados dos pais (ou da mistura
+	# da cidade, para quem funda uma família), altura pela curva da idade
+	var both := pa != null and pb != null
+	var gen := Anatomy.generate(rng, sex, age, pa.looks if both else {}, pb.looks if both else {}, str(DB.cfg("cidade_inicial", "")))
+	var natural: String = gen["cabelo_cor"]
+	var hair_col := natural
+	if age > 58 and rng.randf() < 0.7:
 		hair_col = "#b8b4ad" if rng.randf() < 0.5 else "#dcdad6"
-	var h: float
-	if age < 18:
-		h = clampf(0.78 + age * 0.062 + rng.randf_range(-0.05, 0.05), 0.8, 1.8)
-	elif sex == "m":
-		h = clampf(rng.randfn(1.73, 0.07), 1.58, 1.95)
-	else:
-		h = clampf(rng.randfn(1.61, 0.065), 1.48, 1.82)
-	if age > 70:
-		h -= 0.03
+	# corte que combina com o fio da pessoa
 	var hairs: Array = lk["cabelo_m" if sex == "m" else "cabelo_f"]
 	var hair: String = _pick(hairs)
+	for tries in 8:
+		if Anatomy.style_fits(hair, gen["textura"]):
+			break
+		hair = _pick(hairs)
+	if not Anatomy.style_fits(hair, gen["textura"]):
+		hair = "curto" if sex == "m" else "medio"
 	if sex == "m" and age > 45 and rng.randf() < 0.3:
 		hair = "careca"
-	p.looks = {
-		"sexo": sex, "idade": age, "altura": h, "pele": skin, "cabelo": hair, "cabelo_cor": hair_col,
-		"peso": clampf(rng.randfn(0.45 + (0.12 if age > 40 else 0.0), 0.18), 0.05, 1.0),
-		"musculo": clampf(rng.randfn(0.35 if sex == "f" else 0.45, 0.18), 0.0, 1.0),
+	p.looks = gen
+	p.looks.merge({
+		"sexo": sex, "idade": age, "cabelo": hair, "cabelo_cor": hair_col, "cabelo_cor_natural": natural,
 		"barba": _pick(lk["barba"]) if sex == "m" and age >= 18 else "nenhuma",
-	}
+	}, true)
 	p.nick = _nickname(p)
 	_dress(p.looks, "social" if age > 60 and rng.randf() < 0.4 else "casual")
 	if rng.randf() < 0.12 and age > 14:
@@ -326,6 +381,11 @@ func _give_job(p: Person, job: String, bid: int) -> void:
 	p.job = job
 	p.work_bid = bid
 	var jd: Dictionary = DB.jobs.get(job, {})
+	# o trabalho marca o corpo (uma vez só por pessoa, no começo do jogo)
+	if not p.looks.has("corpo_do_trabalho"):
+		Anatomy.apply_job(p.looks, job)
+		p.looks["corpo_do_trabalho"] = job
+		p.looks_rev += 1
 	var uni: String = jd.get("uniforme", "")
 	if uni != "":
 		p.work_looks = p.looks.duplicate()
@@ -392,11 +452,16 @@ func _process(delta: float) -> void:
 	var now := Clock.minutes
 	var dm := clampf(now - _last_min, 0.0, 60.0)
 	_last_min = now
+	_need_phase = (_need_phase + 1) % 8
 	var mult := Clock.boost
 	for p: Person in people:
 		if p.state == Person.DEAD:
 			continue
-		_update_needs(p, dm)
+		# Fora da tela, distribuir a atualização sem perder os minutos decorridos.
+		p.need_minutes += dm
+		if p.on_screen or (p.id & 7) == _need_phase or p.need_minutes >= 0.5 or p.state == Person.IDLE or (p.state == Person.ACT and now >= p.act_until):
+			_update_needs(p, p.need_minutes)
+			p.need_minutes = 0.0
 		if p.line_t > 0.0:
 			p.line_t -= delta
 			if p.line_t <= 0.0:
@@ -434,13 +499,19 @@ func _update_needs(p: Person, dm: float) -> void:
 	var eff: Dictionary = {}
 	if p.state == Person.ACT:
 		eff = (DB.activities.get(p.goal.get("act", ""), {}) as Dictionary).get("efeitos", {})
-	for nd: Dictionary in DB.needs:
+	if p.decay.size() != DB.needs.size():
+		p.decay.clear()
+		for nd: Dictionary in DB.needs:
+			var base := float(nd["decai"])
+			for t in p.traits:
+				base *= float(((DB.traits.get(t, {}) as Dictionary).get("decai", {}) as Dictionary).get(nd["id"], 1.0))
+			p.decay.append(base)
+	for i in DB.needs.size():
+		var nd: Dictionary = DB.needs[i]
 		var k: String = nd["id"]
-		var rate := float(nd["decai"])
+		var rate := p.decay[i]
 		if sleeping:
 			rate *= float(nd.get("sono", 1.0))
-		for t in p.traits:
-			rate *= float(((DB.traits.get(t, {}) as Dictionary).get("decai", {}) as Dictionary).get(k, 1.0))
 		var v := float(p.needs[k]) - rate * dm / 60.0 + float(eff.get(k, 0.0)) * dm / 60.0
 		p.needs[k] = clampf(v, 0.0, 1.0)
 
@@ -454,7 +525,27 @@ func _need_done(p: Person) -> bool:
 
 
 func _walk(p: Person, delta: float) -> void:
-	var spd := (RUN if p.running else WALK) * (1.0 if p.on_screen else FAR_MULT)
+	if p.rising > 0.0:
+		p.rising -= delta
+		return
+	var visible_walk := p.on_screen and p.state == Person.WALK and street_traffic != null
+	p.halt = false
+	if visible_walk:
+		while p.path_i < p.path.size() and p.pos.distance_squared_to(p.path[p.path_i]) <= 0.0025:
+			p.path_i += 1
+		# Durante o trajeto entre dois prédios, bid ainda aponta para o primeiro.
+		var cell := nav.cell_of(p.pos) if nav else Vector2i.ZERO
+		var inside := nav != null and nav.in_grid(cell) and nav.bid_map[cell.y * nav.size.x + cell.x] >= 0
+		if not inside and p.path_i < p.path.size():
+			var driver: Player = life.game.player if life and life.game else null
+			p.halt = Intent.local_wait(p, street_traffic, driver.vehicle if driver else null)
+			if p.halt:
+				p.pace = 0.0
+				return
+	var spd := (RUN if p.running else WALK) * (p.pace if p.on_screen else FAR_MULT)
+	if p.on_screen and p.bid < 0:
+		# na rua: areia fofa e lama deixam o passo mais lento (como o do jogador)
+		spd *= float(Terrain.ground_at(Vector3(p.pos.x, -1000.0, p.pos.z)).get("andar", 1.0))
 	var rem := spd * delta
 	while rem > 0.0 and p.path_i < p.path.size():
 		var t := p.path[p.path_i]
@@ -466,6 +557,8 @@ func _walk(p: Person, delta: float) -> void:
 			p.pos = t
 			p.path_i += 1
 			rem -= dist
+			if visible_walk and Clock.boost <= 1.0:
+				break  # Confere o próximo trecho antes de virar para a pista.
 		else:
 			p.pos += d / dist * rem
 			rem = 0.0
@@ -580,6 +673,8 @@ func _find_target(p: Person, ad: Dictionary) -> Dictionary:
 			var q := _random_walk_point(p)
 			return {"pos": q, "dist": q.distance_to(p.pos)}
 		if aid == "nadar":
+			if BeachSafety.current and not BeachSafety.current.allows_swim(rng):
+				return {}
 			var x := clampf(p.pos.x + rng.randf_range(-40, 40), -200, 200)
 			var q := Vector3(x, 0, res.terrain.water_z + rng.randf_range(4, 14))
 			return {"pos": q, "dist": q.distance_to(p.pos)}
@@ -602,6 +697,8 @@ func _find_target(p: Person, ad: Dictionary) -> Dictionary:
 				if not home:
 					if ob >= 0:
 						var b: Building = res.index.building(ob)
+						if b == null:
+							continue
 						if b.kind == "residencia" or b.kind == "apartamentos" or o["unit"] == "restrito" or o["unit"] == "cela":
 							continue
 						if not b.is_open_at(h, wd):
@@ -725,6 +822,15 @@ func _idle_wait(p: Person, mins: float) -> void:
 
 func _set_goal(p: Person, g: Dictionary) -> void:
 	p.goal = g
+	p.halt = false
+	if p.has_meta("travessia"):
+		p.remove_meta("travessia")
+	# Passo estável de cada morador, sem sortear outra velocidade a cada quadro.
+	p.gait = 0.91 + float(absi(p.id * 17) % 23) * 0.01
+	if p.age >= 65 or p.age < 9:
+		p.gait *= 0.86
+	if float(p.needs.get("energia", 1.0)) < 0.25:
+		p.gait *= 0.91
 	var tb := int(g.get("bid", -1))
 	var tf := int(g.get("floor", 0))
 	p.path = nav.path(p.pos, p.bid, p.floor_i, g["pos"], tb, tf)
@@ -744,6 +850,9 @@ func _arrive(p: Person) -> void:
 		p.state = Person.IDLE
 		p.running = false
 		p.label = "Escondido"
+		return
+	if g.has("then"):
+		apply_then(p, g["then"])
 		return
 	var aid: String = g.get("act", "")
 	if aid == "esperar_onibus":
@@ -820,7 +929,7 @@ func _start_act(p: Person, aid: String, uid: int, si: int) -> void:
 		var left := fposmod(end_h - h, 24.0) * 60.0
 		mins = clampf(left, 10.0, 16.0 * 60.0)
 		p.label = "Trabalhando" if p.job != "estudante" else "Na aula"
-		if rng.randf() < 0.4:
+		if rng.randf() < 0.4 and has_company(p):
 			p.say(_line("trabalho"))
 	else:
 		p.label = ad.get("nome", aid)
@@ -828,7 +937,32 @@ func _start_act(p: Person, aid: String, uid: int, si: int) -> void:
 	p.act_until = Clock.minutes + mins
 
 
+## Depois de uma reação (LifeSystem): fica parado na pose pedida por um tempo, olhando para o
+## que chamou a atenção. `then` = {pose, label, mins, face}; vazio = segue a vida.
+func apply_then(p: Person, then: Dictionary) -> void:
+	p.running = false
+	if then.is_empty():
+		p.state = Person.IDLE
+		return
+	p.goal = {"act": "reacao", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.pose = String(then.get("pose", "em_pe"))
+	p.seat = 0.0
+	p.label = String(then.get("label", ""))
+	p.act_until = Clock.minutes + float(then.get("mins", 5.0))
+	if then.has("face"):
+		var to: Vector3 = then["face"] - p.pos
+		if Vector2(to.x, to.z).length() > 0.05:
+			p.yaw = atan2(to.x, to.z)
+
+
 func _finish(p: Person) -> void:
+	if p.goal.get("act", "") == "nocaute":
+		p.health = maxf(p.health, 40.0)
+		p.say(_line("agredido"), 3.0)
+	elif p.goal.get("act", "") == "caido_chao":
+		p.say(_line("agredido"), 3.0)
+		p.fear = maxf(p.fear, 0.7)
 	var jd: Dictionary = DB.jobs.get(p.job, {})
 	if p.goal.get("act", "") == jd.get("atividade", "#"):
 		p.money += int(jd.get("salario", 0))
@@ -844,7 +978,8 @@ func _finish(p: Person) -> void:
 
 func _release(p: Person) -> void:
 	var uid := int(p.goal.get("obj", -1))
-	if uid >= 0:
+	# RegionSim (mapa gerado) não tem cidade feita à mão: lá não há objeto da cidade a soltar.
+	if uid >= 0 and res != null:
 		var o: Dictionary = res.index.objects[uid]
 		var si := int(p.goal.get("slot", -1))
 		if si >= 0 and o["slots"][si]["user"] == p.id:
@@ -916,7 +1051,7 @@ func _try_couple_night(p: Person) -> bool:
 		var o: Dictionary = res.index.objects[uid]
 		if int(o["building"]) == p.home_bid and o["unit"] == p.home_unit and (o["slots"] as Array).size() >= 2 and o["slots"][0]["user"] < 0 and o["slots"][1]["user"] < 0:
 			bed = o
-	if bed.is_empty():
+	if bed.is_empty() or not ActionGate.allows("intimidade", p, spouse, {"consentimento": true}):
 		return false
 	_release(spouse)
 	_go_use(p, "intimidade", bed["uid"], 0)
@@ -928,15 +1063,21 @@ func _try_couple_night(p: Person) -> bool:
 
 func on_bus_at_stop(_bus: Vehicle, stop: Dictionary) -> void:
 	var su: int = stop.get("uid", -1)
+	var boarding := 0
+	var leaving := 0
 	for pid in _waiting.get(su, []):
 		var p: Person = people[pid]
 		if p.state == Person.WAIT:
 			_board(p)
+			boarding += 1
 	_waiting[su] = []
 	# quem volta do trabalho desce aqui
 	for p: Person in people:
 		if p.state == Person.AWAY and Clock.minutes >= p.away_until:
 			_come_back(p, stop["pos"])
+			leaving += 1
+	stop["embarques"] = boarding
+	stop["desembarques"] = leaving
 
 
 func _board(p: Person) -> void:
@@ -964,8 +1105,12 @@ func _come_back(p: Person, where := Vector3.INF) -> void:
 # ------------------------------------------------------------------ violência e medo
 
 func scare(pos: Vector3, radius: float, kind: String, by_player := true) -> void:
+	if life:
+		# com o LifeSystem cada pessoa percebe e reage do jeito dela (na fatia e no mapa gerado)
+		life.stimulus(kind, pos, {"radius": radius, "by_player": by_player})
+		return
 	for p: Person in people:
-		if p.state == Person.DEAD or p.state == Person.AWAY:
+		if p.state == Person.DEAD or p.state == Person.AWAY or p.state == Person.RIDE:
 			continue
 		var d := p.pos.distance_to(pos)
 		if d > radius:
@@ -975,8 +1120,24 @@ func scare(pos: Vector3, radius: float, kind: String, by_player := true) -> void
 		if by_player:
 			crime_seen.emit(p, kind, pos)
 			p.remember(Clock.minutes, "Viu um(a) %s" % kind)
+		if kind == "disparo" and by_player and p.weapon != "" and p.is_adult() and (brave or "malandro" in p.traits or p.job in ["vigilante", "policial", "policial_noite", "delegado"]):
+			fight_back(p, pos)
+			continue
 		if not brave or d < 6.0:
 			flee(p, pos)
+
+
+## Saca a arma e revida contra quem atirou (GDD 16.2). O corpo na tela (NpcBody) mira e atira.
+func fight_back(p: Person, at: Vector3) -> void:
+	_release(p)
+	p.talk_to = -1
+	p.goal = {"act": "revidar", "pos": at, "bid": -1, "floor": 0}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + 3.0
+	p.pose = "em_pe"
+	p.running = false
+	p.label = "Revidando"
+	p.say(_line("agredido"), 2.0)
 
 
 func flee(p: Person, from: Vector3) -> void:
@@ -999,18 +1160,98 @@ func flee(p: Person, from: Vector3) -> void:
 		p.say(_line("panico"), 3.0)
 
 
-func hurt(p: Person, dmg: float, from: Vector3, by_player := true) -> void:
+## Dano numa pessoa. Passa pelo ActionGate: criança não recebe dano nenhum (só se assusta e
+## foge); adolescente nunca morre, cai nocauteado. Devolve o dano aplicado.
+func hurt(p: Person, dmg: float, from: Vector3, by_player := true, action := "soco") -> float:
 	if p.state == Person.DEAD:
-		return
-	p.health -= dmg
+		return 0.0
+	var actor: Variant = {"age": 31, "player": true} if by_player else {"age": 30}
+	if not ActionGate.allows(action, actor, p):
+		p.fear = 1.0
+		if p.goal.get("act", "") != "nocaute":
+			flee(p, from)
+		return 0.0
+	var applied := ActionGate.cap_damage(p, p.health, dmg)
+	p.health -= applied
+	if life and applied > 0.0:
+		life.stimulus("agressao", p.pos, {"by_player": by_player, "victim": p.id})
 	if p.health <= 0.0:
 		kill(p, by_player)
+	elif p.health <= 1.0 and ActionGate.band(p.age) == "adolescente":
+		knock_out(p)
 	else:
 		p.say(_line("agredido"), 3.0)
 		flee(p, from)
+	return applied
+
+
+## Derrubado (empurrão forte, carro, objeto): fica no chão uns instantes e levanta.
+func fall_down(p: Person, minutes := 4.0) -> void:
+	_release(p)
+	p.talk_to = -1
+	p.goal = {"act": "caido_chao", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + minutes
+	p.pose = "caido"
+	p.seat = 0.0
+	p.running = false
+	p.label = "Caído"
+
+
+## Quem anda armado (GDD 16.3, `porte` em data/weapons.json): só adultos, por emprego e traço.
+func _arm_people() -> void:
+	var porte: Dictionary = DB.arms.get("porte", {})
+	for p: Person in people:
+		if not p.is_adult():
+			continue
+		var spec: Dictionary = (porte.get("empregos", {}) as Dictionary).get(p.job, porte.get("padrao", {}))
+		for t in p.traits:
+			var ts: Dictionary = (porte.get("tracos", {}) as Dictionary).get(t, {})
+			if ts.size() > 0 and rng.randf() < float(ts.get("chance", 0.0)):
+				spec = {"chance": 1.0, "armas": ts["armas"]}
+		var list: Array = spec.get("armas", [])
+		if list.size() > 0 and rng.randf() < float(spec.get("chance", 0.0)):
+			p.weapon = String(list[rng.randi() % list.size()])
+
+
+## Ferido grave (tiro, facada, membro perdido): cai, sangra, rasteja e pede ajuda até ser
+## socorrido ou morrer (GDD cap. 4.3). Quem decide a morte é o sangramento (`Wounds`).
+func wound_down(p: Person) -> void:
+	if not ActionGate.allows("tiro", {"age": 30}, p):
+		knock_out(p)
+		return
+	_release(p)
+	p.talk_to = -1
+	p.goal = {"act": "ferido_grave", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + 600.0
+	p.pose = "caido"
+	p.seat = 0.0
+	p.running = false
+	p.label = "Ferido grave"
+	p.fear = 1.0
+	p.say(_line("agredido"), 4.0)
+
+
+## Cai e fica um tempo no chão; depois levanta com pouca vida e vai embora.
+func knock_out(p: Person, minutes := 25.0) -> void:
+	_release(p)
+	p.talk_to = -1
+	p.health = maxf(p.health, 1.0)
+	p.goal = {"act": "nocaute", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + minutes
+	p.pose = "caido"
+	p.seat = 0.0
+	p.running = false
+	p.label = "Nocauteado"
+	p.line = ""
+	p.remember(Clock.minutes, "Apanhou e desmaiou")
 
 
 func kill(p: Person, by_player := true) -> void:
+	if not ActionGate.allows("matar", {"age": 31, "player": true} if by_player else {"age": 30}, p):
+		return
 	_release(p)
 	p.state = Person.DEAD
 	p.pose = "morto"
@@ -1019,6 +1260,9 @@ func kill(p: Person, by_player := true) -> void:
 	p.killed_by_player = by_player
 	p.line = ""
 	for oid in p.rel:
+		# -1 identifica o jogador. A família da região usa by_id no RegionSim.
+		if oid < 0 or oid >= people.size() or p.has_meta("regiao"):
+			continue
 		var o: Person = people[oid]
 		if o.state != Person.DEAD and p.rel[oid]["tipo"] in ["conjuge", "filho", "filha", "pai", "mae", "irmao", "irma"]:
 			o.needs["diversao"] = 0.0
@@ -1035,7 +1279,64 @@ func near(pos: Vector3, radius: float) -> Array:
 	return out
 
 
+## Tem alguém por perto para ouvir? Sozinho ninguém fala em voz alta o que está pensando.
+func has_company(p: Person, radius := 7.0) -> bool:
+	for o: Person in near(p.pos, radius):
+		if o != p and o.alive() and o.bid == p.bid and absf(o.pos.y - p.pos.y) < 1.8 and String(o.goal.get("act", "")) != "dormir":
+			return true
+	return false
+
+
 func household_of(p: Person) -> Array:
 	if p.household < 0:
 		return []
 	return (households[p.household]["members"] as Array).map(func(i: int) -> Person: return people[i])
+
+
+# ------------------------------------------------------------------ gente de fora (trânsito)
+
+## Quem passa de carro, moto, caminhão ou ônibus pela cidade e mora em outro bairro ou cidade do
+## mapa: gente de verdade da simulação (nome, família, idade, corpo, emprego e uniforme), que
+## fica "fora" (AWAY) quando não está num veículo daqui e volta a ser usada na próxima viagem.
+func make_visitor(age_lo: int, age_hi: int, job: String, origin: String, surname := "", sex := "") -> Person:
+	var sx := sex if sex != "" else ("m" if rng.randf() < 0.5 else "f")
+	var p := _make_person(sx, rng.randi_range(age_lo, age_hi), surname if surname != "" else _family_name(), null, null)
+	p.origin = origin
+	p.home_bid = -1
+	p.state = Person.AWAY
+	p.away_until = 1e12
+	p.label = "Fora da cidade (mora em %s)" % origin
+	if job != "":
+		_give_job(p, job, -1)
+	return p
+
+
+func make_relative(of: Person, tipo: String) -> Person:
+	## Cônjuge, filho, filha, irmão ou amigo de quem já existe (mesma origem, laço criado).
+	var age := of.age
+	var sex := "m" if rng.randf() < 0.5 else "f"
+	var surname := of.last
+	match tipo:
+		"conjuge":
+			age = clampi(of.age + rng.randi_range(-6, 6), 18, 90)
+			sex = "f" if of.sex == "m" and rng.randf() < 0.9 else ("m" if of.sex == "f" and rng.randf() < 0.9 else of.sex)
+		"filho":
+			age = clampi(of.age - rng.randi_range(20, 36), 0, 40)
+		"amigo":
+			age = clampi(of.age + rng.randi_range(-8, 8), 14 if of.age < 20 else 18, 85)
+			surname = ""
+	if age < 0:
+		age = 0
+	var p := make_visitor(age, age, "", of.origin, surname, sex)
+	if p.age >= 6 and p.age <= 17:
+		_give_job(p, "estudante", -1)
+	match tipo:
+		"conjuge":
+			_link(of, p, "conjuge", 0.7)
+		"filho":
+			_link(of, p, "filho" if p.sex == "m" else "filha", 0.85)
+			_link(p, of, "pai" if of.sex == "m" else "mae", 0.85)
+		"amigo":
+			_link(of, p, "amigo", 0.6)
+	return p
+

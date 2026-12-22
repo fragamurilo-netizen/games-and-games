@@ -3,7 +3,9 @@ extends RefCounted
 ## A vida de cada lutador: de onde veio (cidade e região pela cultura), como começou, o que fazia
 ## antes, o que o move, uma mania, o dom raro (quando tem) e a linha do tempo da carreira (das
 ## lutas de antes do jogo e das de dentro). Os textos saem de `data/world/bio.json` e da semente
-## do lutador: nada vai para o save além do dom (`Fighter.gift`) e da cidade.
+## do lutador. A cronologia usa o cartel, a cidade e a semana de entrada no mundo.
+
+const Profile := preload("res://scripts/generation/generated_profile.gd")
 
 static var _doc: Dictionary = {}
 static var _region_of: Dictionary = {}
@@ -230,6 +232,11 @@ static func timeline(w: GameWorld, f: Fighter) -> Array:
 	var all: Array = PastFights.of(w, f).duplicate()
 	all.append_array(f.history)
 	var out: Array = []
+	var circuit := f.vida.has("circuito") and not RealWorld.is_real_fighter(f) and not History.is_pre_game(w, f)
+	if circuit:
+		var amateur := Profile.amateur_stage(f, all)
+		if not amateur.is_empty():
+			out.append(amateur)
 	# A vida fora do octógono (casamento, filho, faixa, a volta...) entra na mesma linha do tempo.
 	for e: Array in Vida.log_of(f):
 		out.append({"week": int(e[0]), "year": int(GameWorld.date_of(int(e[0]))["year"]), "title": String(e[2]), "text": String(e[3]), "tone": String(e[4])})
@@ -255,11 +262,23 @@ static func timeline(w: GameWorld, f: Fighter) -> Array:
 	var belts := 0
 	var top := -1
 	var top_w := -1
+	var international := -1
+	var opponent_country := ""
 	for i in all.size():
 		var h: Dictionary = all[i]
 		var res := String(h["res"])
 		if res == "V":
 			streak += 1
+			# Adversário de outro país não implica viagem para o exterior.
+			if circuit and international < 0 and int(h.get("tier", 0)) >= 1:
+				var nation := String(h.get("opp_nation", ""))
+				if nation == "":
+					var rival := w.fighter(int(h.get("opp", -1)))
+					if rival != null:
+						nation = rival.nation
+				if nation != "" and nation != f.nation:
+					opponent_country = nation
+					international = i
 			if streak > best:
 				best = streak
 				best_end = i
@@ -291,5 +310,11 @@ static func timeline(w: GameWorld, f: Fighter) -> Array:
 		add.call(h2, "A maior vitória", "Bate %s (%s): %s." % [String(h2["opp_name"]), String(h2["opp_rec"]), how.call(h2)], "good")
 	if best >= 4:
 		add.call(all[best_end], "%d vitórias seguidas" % best, "A maior sequência da carreira.", "good")
+	if international > 0:
+		var win: Dictionary = all[international]
+		var week := int(win.week)
+		if not out.any(func(item: Dictionary) -> bool: return int(item.week) == week):
+			var text := "Supera %s (%s) por %s." % [win.opp_name, DataDB.nation_name(opponent_country), how.call(win)]
+			add.call(win, "Vitória no circuito internacional", text, "good")
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["week"]) < int(b["week"]))
 	return out

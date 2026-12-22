@@ -19,36 +19,43 @@ static func mesh(c: Control, alpha: float) -> void:
 			c.draw_line(Vector2(x, 0), Vector2(x + h * 0.86 * float(sign_x), h), Color(Color.WHITE, alpha), 1.2, true)
 
 
-## Recorte gráfico na lateral do busto. A área do nome fica livre mesmo em tela estreita.
+## Fundo do busto no perfil: painel de transmissão. Campeão leva bronze com luz de cima;
+## as outras cores da casa usam o mesmo desenho, só no tom delas.
 static func backdrop(stage: Control, accent: Color, width: float) -> void:
 	stage.draw.connect(func():
-		var x := maxf(stage.size.x * 0.56, stage.size.x - width * 0.82)
-		var h := stage.size.y
-		slash(stage, x, 0, width + h, h, UIColors.INK_LINE)
-		slash(stage, x + 16, 0, width * 0.46, h, accent.darkened(0.22))
-		slash(stage, x + width * 0.54, 0, 5, h, accent)
-		var center := stage.size - Vector2(width * 0.32, h * 0.48)
-		for k in 3:
-			var pts := PackedVector2Array()
-			for j in 9:
-				pts.append(center + Vector2.from_angle((j + 0.5) * PI / 4.0) * width * (0.42 + k * 0.04))
-			stage.draw_polyline(pts, Color(Color.WHITE, 0.13), 2, true))
+		var x := maxf(stage.size.x * 0.4, stage.size.x - width * 1.2)
+		var box := Rect2(x, 0, stage.size.x - x, stage.size.y)
+		var gold := accent.r > 0.65 and accent.g > 0.45 and accent.b < 0.5
+		var deep := Color("#3A2A12") if gold else accent.darkened(0.72)
+		var lit := Color("#C4A15A") if gold else accent.lightened(0.15)
+		stage.draw_rect(box, deep)
+		var glow := Vector2(box.position.x + box.size.x * 0.62, box.size.y * 0.28)
+		for i in 5:
+			var t := float(i) / 4.0
+			stage.draw_circle(glow, box.size.x * (0.22 + t * 0.55), Color(lit, 0.16 * (1.0 - t)))
+		stage.draw_rect(Rect2(box.position.x, box.size.y * 0.72, box.size.x, box.size.y * 0.28), Color(Color.BLACK, 0.28))
+		stage.draw_rect(Rect2(box.position.x, 0, 3, box.size.y), Color(lit, 0.85))
+		stage.draw_rect(Rect2(box.position.x, box.size.y - 3, box.size.x, 3), Color(lit, 0.55)))
 
 
+## Fundo do frente a frente: azul e vermelho de transmissão, com luz em cada canto e um vão
+## escuro no meio. O retrato continua o desenho; o fundo é que ganha profundidade.
 static func poster(c: Control, left: Color, right: Color, arena := false) -> void:
 	var h := c.size.y
 	var w := c.size.x
-	var x := w * 0.5 + h * 0.145
+	var mid := w * 0.5
 	c.draw_rect(Rect2(Vector2.ZERO, c.size), UIColors.INK)
+	c.draw_rect(Rect2(0, 0, mid - 6, h), left.darkened(0.62))
+	c.draw_rect(Rect2(mid + 6, 0, w - mid - 6, h), right.darkened(0.62))
+	c.draw_rect(Rect2(mid - 6, 0, 12, h), Color(Color.BLACK, 0.72))
+	c.draw_rect(Rect2(mid - 1, 0, 2, h), Color(1, 0.95, 0.88, 0.35))
+	var lamps := [Vector2(w * 0.22, h * 0.18), Vector2(w * 0.78, h * 0.18)]
+	var tones := [left.lightened(0.35), right.lightened(0.35)]
 	for i in 2:
-		var accent := left if i == 0 else right
-		var dx := -1.0 if i == 0 else 1.0
-		slash(c, x - w if i == 0 else x, 0, w, h, accent.darkened(0.72))
-		slash(c, x - w * 0.42 if i == 0 else x + w * 0.11, 0, w * 0.31, h, accent.darkened(0.36))
-		for j in 3:
-			slash(c, x + dx * w * (0.43 + 0.018 * j), 0, w * 0.007, h, accent)
-	mesh(c, 0.078)
-	slash(c, x - 6, 0, 12, h, UIColors.INK)
+		for k in 4:
+			var t := float(k) / 3.0
+			c.draw_circle(lamps[i], w * (0.08 + t * 0.22), Color(tones[i], 0.14 * (1.0 - t)))
+	c.draw_rect(Rect2(0, h * 0.78, w, h * 0.22), Color(Color.BLACK, 0.35))
 	if not arena:
 		return
 	# Arquibancada em sombra, duas linhas de refletores. O plano fica atrás da guarda.
@@ -71,11 +78,3 @@ static func poster(c: Control, left: Color, right: Color, arena := false) -> voi
 	c.draw_rect(Rect2(0, h * 0.94, w, h * 0.06), UIColors.INK_LINE)
 	for j in 36:
 		c.draw_rect(Rect2(w * j / 36, h * 0.905, w / 44, 4), left if j < 18 else right)
-
-
-static func corner_marks(c: Control, color: Color) -> void:
-	# A marca continua visível com o botão pressionado. Em botões curtos preserva o texto.
-	c.draw.connect(func():
-		if c.size.x > 174:
-			for i in 3:
-				slash(c, c.size.x - 33 + 9 * i, 0, 4, 19, color))
