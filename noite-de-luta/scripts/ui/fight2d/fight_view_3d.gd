@@ -1036,6 +1036,8 @@ const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Rise := preload("res://scripts/ui/fight2d/rise_3d.gd")
+const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 var _inertia := HitInertia.new()
 var _capture := Capture.new()
@@ -1120,7 +1122,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		j.hip += Vector2(low.x, -low.y)
 		_capture.keep(who, 0, hip)
 		_capture.keep(who, 1, neck)
-	if not is_ref:
+	if is_ref:
+		f.ground = Vector3(hip.x, 0.0, hip.z)
+	else:
 		f.frame_hip = hip
 	if not walk.is_empty():
 		var trunk := hip.distance_to(neck)
@@ -1492,7 +1496,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		spots[LooseBody.KN + s] = kn
 		spots[LooseBody.AN + s] = an
 		spots[LooseBody.TO + s] = toe
-	var loose := {} if is_ref or f.walking or not walk.is_empty() else _let_go(f, r, spots, Uh)
+	var loose := {} if is_ref or f.walking or not walk.is_empty() else _let_go(f, r, spots, Uh, [lower[1], tf[1]])
 	if not loose.is_empty():
 		_lay(f, r, loose, Uh)
 		var spot: PackedVector3Array = loose.points
@@ -1502,6 +1506,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		waist_pt = hip.lerp(neck, 0.34)
 		up = (neck - hip).normalized()
 		fw = LooseBody.chest_of(spot).x
+		if loose.has("spine"):
+			waist_pt = hip + ((loose.spine[0] as Vector3).normalized() * 0.65 + up * 0.35).normalized() * hip.distance_to(neck) * 0.36
 		f.frame_hip = hip
 	if not swung.is_empty() and loose.is_empty():
 		f.root.transform = swung.root
@@ -1568,13 +1574,21 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var level := Capture.frame(gaze.normalized(), hu.lerp(Vector3.UP, 0.4))
 		hf = level.x
 		hu = level.y
-	if not loose.is_empty():
+	if loose.has("gaze"):
+		# Subindo, os olhos já estão no adversário.
+		var sight: Vector3 = loose.gaze
+		var level := Capture.frame(sight.normalized() if sight.length() > 0.01 else hf, (head - neck).normalized())
+		var mine := Capture.frame(hf, hu).get_rotation_quaternion().slerp(level.get_rotation_quaternion(), clampf(sight.length(), 0.0, 1.0))
+		hf = Basis(mine).x
+		hu = Basis(mine).y
+	elif not loose.is_empty():
 		var chest := LooseBody.chest_of(loose.points)
 		hu = (head - neck).normalized()
 		hf = Basis(hu, float(loose.roll)) * (chest.x - hu * hu.dot(chest.x)).normalized()
 	var lateral := hf.cross(hu).normalized() * r.dir
 	var head_scale := AthleteAnatomy.cranial_scale(r.face)
 	var hr := Uh * head_scale
+	f.frame_face = hf
 	body.pose_block(Body3D.B_HEAD, head, Basis(hf, hu, hf.cross(hu).normalized()),Vector3.ONE * head_scale)
 	body.settle(waist_pt, pair.get("head",head+hf*30.0*hr))
 	# Expressão: esforço, dor e fôlego movem pálpebra, testa, boca e dentes.
@@ -1683,19 +1697,32 @@ func _swing_point(t: Dictionary, part: int, to: Vector3) -> Vector3:
 
 ## O corpo de quem apagou, ou de quem caiu no knockdown: a queda da transmissão guia e os pontos soltos
 ## fazem o resto. Na reprise saem da gravação da luta. Vazio quando a pose da transmissão manda sozinha.
-func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float) -> Dictionary:
+func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float, line: Array) -> Dictionary:
 	var i := brain.rigs.find(r)
 	if i < 0 or i > 1:
 		return {}
 	var out := {}
 	if brain.in_replay():
 		_loose[i] = null
+		_rising[i] = null
 		if brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 4:
 			var take: PackedVector3Array = brain.capture_tape[i][4]
 			if take.size() > LooseBody.COUNT:
 				out = {"points": take.slice(0, LooseBody.COUNT), "roll": take[LooseBody.COUNT].x}
+				if take.size() > LooseBody.COUNT + 1:
+					out.gaze = take[LooseBody.COUNT + 1]
+				if take.size() > LooseBody.COUNT + 4:
+					out.spine = [take[LooseBody.COUNT + 2], take[LooseBody.COUNT + 3]]
+					out.palms = take[LooseBody.COUNT + 4]
 		f.erase("spots")
+		_free[i] = out
 		return out
+	if not brain._ended or brain._method != "FIN" or _floor.live:
+		_rest[i] = []
+	elif i == 1 - brain._winner and not AppSettings.reduce_motion and not r.boxing:
+		goal = _stay(f, i, goal, u)
+	var plain := goal
+	goal = _floor.over(i, goal)
 	var fall := clampf(float(r.pose.get("fall_mix", 0.0)), 0.0, 1.0) if not AppSettings.reduce_motion else 0.0
 	if fall > 0.02:
 		var clock := brain._end_t if brain._ended else float(brain._act.get("p", 0.0)) * float(brain._act.get("dur", 1.0))
@@ -1718,10 +1745,115 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float) -> Dic
 		out = {"points": LooseBody.blend(goal, body.points, smoothstep(0.0, 0.92, fall)), "roll": body.roll * fall}
 	else:
 		_loose[i] = null
+		out = _get_up(f, r, i, goal, plain, u)
+		if out.is_empty() and not (_rest[i] as Array).is_empty() and not _floor.busy:
+			out = {"points": goal, "roll": 0.0}
+		if out.is_empty() and _floor.busy:
+			var w := smoothstep(0.0, 1.0, _floor.weight)
+			var held: Array = _floor.spine[i]
+			var seen: Array = f.get("spots", [])
+			if seen.size() == 3 and int(seen[2]) == _tick - 1:
+				goal = Mat.brake(seen[0], goal, _dt, u, _floor.quick(i))
+			out = {"points": goal, "roll": 0.0, "gaze": _floor.gaze[i] * w, "spine": [(line[0] as Vector3).lerp(held[0], w), (line[1] as Vector3).lerp(held[1], w)],
+				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w)}
+	_free[i] = out
 	var shown: PackedVector3Array = out.points if not out.is_empty() else goal
 	var last: Array = f.get("spots", [])
 	f.spots = [shown, last[0] if last.size() == 3 and int(last[2]) == _tick - 1 else shown, _tick]
 	return out
+
+
+## Quem estava de costas na lona e volta a ficar em pé sobe com o movimento gravado (`rise_3d.gd`).
+## `plain` é a pose da transmissão sem a do chão: diz onde ele para.
+func _get_up(f: Dictionary, r: Rig2D, i: int, goal: PackedVector3Array, plain: PackedVector3Array, u: float) -> Dictionary:
+	var act: Dictionary = brain._act
+	if brain._ended and brain._method == "FIN" and i == brain._winner and not AppSettings.reduce_motion and not r.boxing:
+		return _rise_winner(f, r, i, goal, plain, u)
+	if not act.has("rise_to") or AppSettings.reduce_motion or r.boxing or String(brain.st.get("pos", "")) != "solto" or i == clampi(int(brain._prev.get("top", 0)), 0, 1):
+		_rising[i] = null
+		return {}
+	var known: Array = _rising[i] if _rising[i] != null else []
+	if known.is_empty() or int(known[0]) != brain._act_n:
+		var seen: Array = f.get("spots", [])
+		var from: PackedVector3Array = seen[0] if seen.size() == 3 and int(seen[2]) == _tick - 1 else goal
+		var rise: Rise = Rise.new() if Rise.fits(from, u) and float(act.p) < 0.2 else null
+		if rise != null:
+			rise.start(from)
+		known = [brain._act_n, rise]
+		_rising[i] = known
+	if known[1] == null:
+		return {}
+	return (known[1] as Rise).pose(goal, r, f.body, clampf(float(act.p), 0.0, 1.0), Vector3(float(act.rise_to[0][i]), 0.0, goal[LooseBody.HIP].z), float(act.rise_to[1][i]), u)
+
+
+## Quem foi finalizado fica onde a pegada soltou, virado para onde já estava, até se levantar.
+func _stay(f: Dictionary, i: int, goal: PackedVector3Array, u: float) -> PackedVector3Array:
+	var known: Array = _rest[i]
+	if known.is_empty():
+		var seen: Array = f.get("spots", [])
+		if _floor.weight < 0.5 or seen.size() != 3 or int(seen[2]) != _tick - 1:
+			return goal
+		var spot: Vector3 = seen[0][LooseBody.HIP]
+		var other: Array = _figs[1 - i].get("spots", [])
+		if other.size() == 3 and (other[0][LooseBody.HIP] as Vector3).distance_to(spot) < 1.3 * u:
+			# Quem estava nas costas dele o deita para o lado.
+			spot.z -= 1.2 * u
+		known = [spot, _feet_way(seen[0], u)]
+		_rest[i] = known
+	var hip := goal[LooseBody.HIP]
+	# De pé ele já responde à transmissão.
+	var w := 1.0 - smoothstep(1.4 * u, 2.6 * u, hip.y)
+	if w <= 0.0:
+		_rest[i] = []
+		return goal
+	var spin := Basis(Vector3.UP, -_feet_way(goal, u).angle_to(known[1]) * w)
+	var at := hip.lerp(Vector3((known[0] as Vector3).x, hip.y, (known[0] as Vector3).z), w)
+	var out := goal.duplicate()
+	for n in out.size():
+		out[n] = at + spin * (goal[n] - hip)
+	return out
+
+
+## Para onde os pés de quem está na lona apontam, no plano da lona.
+static func _feet_way(p: PackedVector3Array, u: float) -> Vector2:
+	var legs := (p[LooseBody.KN] + p[LooseBody.KN + 1]) * 0.5 - p[LooseBody.HIP]
+	if Vector2(legs.x, legs.z).length() < 0.35 * u:
+		legs = p[LooseBody.NECK] - p[LooseBody.HIP]
+	return Vector2(legs.x, legs.z)
+
+
+## Quem finalizou de costas na lona larga, senta e sobe com o mesmo movimento gravado, para o lado em que
+## já estava. Fica ali até o corte da câmera para a reprise ou para o anúncio.
+func _rise_winner(f: Dictionary, r: Rig2D, i: int, goal: PackedVector3Array, plain: PackedVector3Array, u: float) -> Dictionary:
+	if _floor.live or brain._ann > 0.0:
+		_rising[i] = null
+		return {}
+	var known: Array = _rising[i] if _rising[i] != null else []
+	if known.is_empty():
+		var seen: Array = f.get("spots", [])
+		var from: PackedVector3Array = seen[0] if seen.size() == 3 and int(seen[2]) == _tick - 1 else goal
+		var foe: Array = _figs[1 - i].get("spots", [])
+		var rise: Rise = Rise.new() if _floor.weight > 0.5 and foe.size() == 3 and Rise.fits(from, u) else null
+		var to := Vector3.ZERO
+		if rise != null:
+			rise.start(from)
+			var at: Vector3 = foe[0][LooseBody.HIP]
+			var away := from[LooseBody.HIP] - at
+			# Para na frente dos pés dele, do lado da câmera: o árbitro vem por trás. Quem apagou fica estendido.
+			to.x = at.x + (signf(away.x) if absf(away.x) > 0.2 * u else -r.dir) * (3.1 if brain._fin_how == "sleep" else 2.7) * u
+			to.z = at.z + 2.0 * u
+		known = [-1, rise, brain._end_t, to]
+		_rising[i] = known
+	if known.size() < 4 or known[1] == null:
+		return {}
+	var shift: Vector3 = (known[3] as Vector3) - plain[LooseBody.HIP] * Vector3(1, 0, 1)
+	var there := goal.duplicate()
+	for n in there.size():
+		there[n] = plain[n] + shift
+	var p := (brain._end_t - float(known[2])) / WINNER_RISE_S
+	if p >= 1.0:
+		return {"points": there, "roll": 0.0}
+	return (known[1] as Rise).pose(goal if p < 0.3 else there, r, f.body, p, known[3], r.dir, u, Vector2(0.5, 0.92))
 
 
 ## Veste os pontos soltos com a malha: tronco, membros, mãos abertas, sombras e pano.
@@ -1730,6 +1862,10 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 	var p: PackedVector3Array = loose.points
 	var chest := LooseBody.chest_of(p)
 	var pelvis := LooseBody.pelvis_of(p)
+	if loose.has("spine"):
+		# No chão a coluna dobra: a bacia e o peito têm cada um a sua inclinação.
+		pelvis = LooseBody._basis(loose.spine[0], p[LooseBody.HP] - p[LooseBody.HP + 1])
+		chest = LooseBody._basis(loose.spine[1], p[LooseBody.SH] - p[LooseBody.SH + 1])
 	var hip := p[LooseBody.HIP]
 	var neck := p[LooseBody.NECK]
 	body.pose_block(Body3D.B_PELVIS, hip, pelvis)
@@ -1754,7 +1890,18 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		var gd := (wr - el).normalized()
 		# Mão sem força: dedos meio abertos e o dorso para fora do corpo.
 		var back := side * 0.7 + chest.x * 0.35 + Vector3.UP * 0.25
-		body.pose_hand(s, (back - gd * gd.dot(back)).normalized(), 0.55 if r.ko else 0.35, 0.05)
+		back = (back - gd * gd.dot(back)).normalized()
+		if loose.has("palms"):
+			var palms: Vector3 = loose.palms
+			var was: Array = body._hand[s]
+			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, palms.z), lerpf(was[1], palms[s], palms.z), lerpf(was[2], 0.05, palms.z))
+		elif loose.has("gaze"):
+			# Quem levanta fecha a mão de novo quando chega à guarda.
+			var was: Array = body._hand[s]
+			var w := (loose.gaze as Vector3).length()
+			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, w), lerpf(was[1], 0.85 if wr.y < 0.5 * u else 0.45, w), lerpf(was[2], 0.05, w))
+		else:
+			body.pose_hand(s, back, 0.55 if r.ko else 0.35, 0.05)
 		f[sd + "_glove"] = wr + gd * 0.22 * u
 		var h0 := p[LooseBody.HP + s]
 		var kn := p[LooseBody.KN + s]
@@ -2000,7 +2147,7 @@ func _stage_cast() -> void:
 			var back := 1.25
 			var down := bool(_figs[0].rig.ko) or bool(_figs[1].rig.ko)
 			if not brain._ended or (brain.in_replay() and not down):
-				back = {"chao": 5.2, "clinch": 6.4}.get(String(brain.st.get("pos", "solto")), 8.6)
+				back = {"chao": 6.8, "clinch": 6.4}.get(String(brain.st.get("pos", "solto")), 8.6)
 			if check >= 0:
 				back = 0.15
 			elif brain._intro_p() >= 0.54:
@@ -2039,6 +2186,11 @@ func _stage_cast() -> void:
 		_inertia.play(brain.capture_tape)
 	else:
 		_inertia.step([_figs[0].rig, _figs[1].rig], brain.motion_cue(), _dt, not live)
+	# Na finalização a pegada fica até o árbitro separar, com a luta já encerrada.
+	if live and (paired or _floor.weight > 0.0 and _figs.size() == 2 and not brain._loc_on() and not corner):
+		_floor.step(brain, _figs)
+	elif live:
+		_floor.clear()
 	var contacts := _pair_targets() if paired else []
 	var first := StrikeContact.prepare(contacts)
 	for slot in _figs.size():
@@ -2051,9 +2203,14 @@ func _stage_cast() -> void:
 	brain.capture_tape = [_capture.tape(0, _inertia), _capture.tape(1, _inertia)]
 	for i in 2:
 		var spot := PackedVector3Array()
-		if _loose[i] != null and _figs[i].has("spots"):
-			spot = (_figs[i].spots[0] as PackedVector3Array).duplicate()
-			spot.append(Vector3((_loose[i] as LooseBody).roll, 0, 0))
+		var free: Dictionary = _free[i]
+		if not free.is_empty():
+			spot = (free.points as PackedVector3Array).duplicate()
+			spot.append(Vector3(float(free.roll), 0, 0))
+			if free.has("gaze"):
+				spot.append(free.gaze)
+			if free.has("spine"):
+				spot.append_array(PackedVector3Array([free.spine[0], free.spine[1], free.palms]))
 		brain.capture_tape[i].append(spot)
 		var swing: Dictionary = _figs[i].get("swing", {})
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
@@ -2161,12 +2318,20 @@ const SHOTS := {
 	"lateral": {"yaw": -0.15, "pitch": 6.0, "pad": 1.24},
 	"fechado": {"yaw": 0.48, "pitch": 8.0, "pad": 1.0},
 	"cima": {"yaw": 0.1, "pitch": 64.0, "pad": 1.3},
+	"aperto": {"yaw": 0.38, "pitch": 15.0, "pad": 1.02},
 	"replay1": {"yaw": -0.7, "pitch": 4.0, "pad": 1.25},
 	"replay2": {"yaw": 1.0, "pitch": 10.0, "pad": 1.05},
 }
 var _live_distance := 0.0
 ## Quem apagou ou caiu, o tranco mais recente de cada um e a conta dos quadros mostrados.
 var _loose: Array = [null, null]
+## Quem está se levantando do chão: [lance, `Rise` ou nulo]. E os pontos que mandaram na malha neste quadro.
+var _rising: Array = [null, null]
+const WINNER_RISE_S := 1.9
+## Onde e para que lado ficou quem foi finalizado: [quadril, rumo dos pés], ou vazio.
+var _rest: Array = [[], []]
+var _free: Array = [{}, {}]
+var _floor := Mat.new()
 var _twirl: Array = [Vector2.ZERO, Vector2.ZERO]
 var _tick := 0
 var _shot := "aberto"
@@ -2175,6 +2340,9 @@ var _shot_n := 0
 var _last_kd := false
 var _shot_age := 0.0
 var _last_ground := false
+## Há quanto tempo a dupla parou na lona, e quanto a câmera de lado espera antes de dar lugar à de cima.
+var _down_for := 0.0
+const DOWN_HOLD := 0.9
 var _struck := 1 ## quem recebeu o golpe do replay
 
 
@@ -2192,18 +2360,25 @@ func _bbox() -> AABB:
 		var r: Rig2D = f["rig"]
 		var j: Dictionary = f["joints"]
 		var depth := float(f.depth) + float(r.pose.get("zz", 0.0)) + float(r.pose.get("orbit", 0.0))
+		# O corpo solto não cai exatamente onde a queda da transmissão cairia, e o chão em volume tem o
+		# próprio encaixe: a câmera enquadra o que se vê.
+		var i := brain.rigs.find(r)
+		var free: Dictionary = _free[i] if i in [0, 1] else {}
+		var own := free.has("palms") and (free.palms as Vector3).z > 0.95
 		for k: String in ["hip", "head", "neck", "na_wr", "fa_wr", "nl_an", "fl_an", "nl_kn", "fl_kn"]:
+			if own:
+				break
 			var p := _v(j[k], depth)
 			if first:
 				box = AABB(p, Vector3.ZERO)
 				first = false
 			else:
 				box = box.expand(p)
-		# O corpo solto não cai exatamente onde a queda da transmissão cairia: a câmera enquadra o que se vê.
-		var i := brain.rigs.find(r)
-		var spots: Array = f.get("spots", [])
-		if i in [0, 1] and _loose[i] != null and spots.size() == 3:
-			for p: Vector3 in spots[0]:
+		if not free.is_empty():
+			for p: Vector3 in free.points:
+				if first:
+					box = AABB(p, Vector3.ZERO)
+					first = false
 				box = box.expand(p)
 	return box.grow(0.66)
 
@@ -2323,6 +2498,61 @@ func _follow_replay(delta: float, cut: bool, aspect: float) -> void:
 	_cam_pos = _above_crowd(_cam_pos)
 
 
+## O que tapa a vista de uma cabeça no chão: [ponta, ponta, raio] de cada pedaço de corpo, em U.
+const SCREENS := [[LooseBody.HIP, LooseBody.NECK, 0.62], [LooseBody.HP, LooseBody.KN, 0.40], [LooseBody.HP + 1, LooseBody.KN + 1, 0.40],
+	[LooseBody.KN, LooseBody.AN, 0.28], [LooseBody.KN + 1, LooseBody.AN + 1, 0.28], [LooseBody.SH, LooseBody.EL, 0.26], [LooseBody.SH + 1, LooseBody.EL + 1, 0.26],
+	[LooseBody.EL, LooseBody.WR, 0.22], [LooseBody.EL + 1, LooseBody.WR + 1, 0.22], [LooseBody.HEAD, LooseBody.HEAD, 0.50]]
+## Quanto o plano gira para mostrar os rostos no chão (vale até o próximo corte) e o rumo da tomada anterior.
+var _side := 0.0
+var _last_yaw := 9.0
+
+
+## No chão o diretor escolhe a câmera que mostra os dois rostos: nenhum corpo nem o árbitro na frente, a dupla
+## de lado e o mais perto possível do plano pedido. Nunca passa para as costas do árbitro.
+func _open_side(want: float, pitch: float) -> float:
+	var best := want
+	var top := -INF
+	for n in 13:
+		var yaw := -1.26 + 0.21 * n
+		var axis := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+		var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+		var score := -0.22 * absf(yaw - want) - (0.4 if absf(yaw - _last_yaw) < 0.4 else 0.0)
+		for i in 2:
+			var f: Dictionary = _figs[i]
+			var u: float = f.rig.height_k
+			var own: PackedVector3Array = _free[i].points
+			var head: Vector3 = f.frame_head
+			score += 0.55 * (f.frame_face as Vector3).dot(axis) + 0.35 * absf((own[LooseBody.NECK] - own[LooseBody.HIP]).normalized().dot(right))
+			var far := head + axis * 40.0
+			for j in 2:
+				var body: PackedVector3Array = _free[j].points
+				for one: Array in SCREENS:
+					if i == j and int(one[0]) == LooseBody.HEAD:
+						continue
+					var near := Geometry3D.get_closest_points_between_segments(head + axis * 0.5 * u, far, body[one[0]], body[one[1]] + Vector3.UP * 0.001)
+					var gap := near[0].distance_to(near[1]) / u
+					score -= 0.9 * (1.0 - smoothstep(float(one[2]) * 0.7, float(one[2]) + 0.45, gap)) * (1.0 if float(one[2]) > 0.3 else 0.45)
+			if not _ref_fig.is_empty() and _ref_fig.root.visible and _ref_fig.has("ground"):
+				var foot: Vector3 = _ref_fig.ground
+				var man := Geometry3D.get_closest_points_between_segments(head, far, foot, foot + Vector3.UP * 7.0)
+				score -= 2.0 * (1.0 - smoothstep(0.8, 1.7, man[0].distance_to(man[1])))
+		if score > top:
+			top = score
+			best = yaw
+	return best
+
+
+## Os dois estão no chão em volume (ao vivo ou na fita do replay).
+func _on_mat() -> bool:
+	if _figs.size() != 2:
+		return false
+	for i in 2:
+		var free: Dictionary = _free[i]
+		if not (free.has("palms") and (free.palms as Vector3).z > 0.5 and _figs[i].has("frame_face")):
+			return false
+	return true
+
+
 func _direct(delta: float) -> void:
 	var cut := _snap or _scene != _last_scene
 	_last_scene = _scene
@@ -2356,7 +2586,10 @@ func _direct(delta: float) -> void:
 			_shot_left = 3.0
 		_last_kd = kd
 		_shot_left -= delta
-		var ground := String(brain.st.get("pos", "solto")) == "chao"
+		# A queda inteira e a chegada na lona ficam no plano de lado. A câmera de cima entra depois.
+		var falling := String(brain._act.get("type", "")) in ["queda", "puxa_guarda", "mat_return"] and float(brain._act.get("p", 1.0)) < 0.98
+		_down_for = 0.0 if falling or String(brain.st.get("pos", "solto")) != "chao" else _down_for + delta
+		var ground := String(brain.st.get("pos", "solto")) == "chao" and (_down_for > DOWN_HOLD or _last_ground)
 		if ground and not _last_ground and not kd and box.size.y < 7.0:
 			want = "cima"
 			_shot_left = 3.55
@@ -2364,6 +2597,11 @@ func _direct(delta: float) -> void:
 			want = _pick_shot()
 			_shot_left = 4.5 + float(_shot_n % 3) * 1.5
 		_last_ground = ground and box.size.y < 7.0
+		# Finalização encaixada: a lente desce para a beira da lona e fica no aperto.
+		var squeeze: bool = String(brain._act.get("type", "")) == "aperta" or String(brain._act.get("type", "")) == "fin" and bool(brain._sub.get("lock", false)) and float(brain._act.get("p", 0.0)) > 0.7
+		if squeeze and _last_ground and _shot != "aperto":
+			want = "aperto"
+			_shot_left = 3.0
 	if want != _shot:
 		_shot = want
 		cut = true
@@ -2372,6 +2610,10 @@ func _direct(delta: float) -> void:
 		_follow_replay(delta, cut, maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y))))
 		return
 	var sp: Dictionary = SHOTS[_shot]
+	# O detalhe do replay no chão fecha nas duas cabeças e nos quadris, de um ponto mais alto.
+	var detail := _shot == "replay2" and _scene == "luta" and _on_mat()
+	if detail:
+		box = AABB(_figs[0].frame_head, Vector3.ZERO).expand(_figs[1].frame_head).expand(_figs[0].frame_hip).expand(_figs[1].frame_hip).grow(0.8)
 	var c := box.get_center()
 	var yaw := float(sp["yaw"])
 	if _shot == "aberto":
@@ -2381,9 +2623,15 @@ func _direct(delta: float) -> void:
 	if _scene == "luta" and not rep and not brain._ended and _shot != "cima":
 		# O operador acompanha a roda da luta em volta da grade, então os dois rostos aparecem.
 		yaw += 0.42 * sin(_t * 0.19) + 0.22 * sin(_t * 0.083 + 1.3)
+	if cut:
+		_side = 0.0
+		if _scene == "luta" and _shot != "cima" and _on_mat():
+			_side = _open_side(yaw, deg_to_rad(27.0 if detail else float(sp["pitch"]))) - yaw
+			_last_yaw = yaw + _side
+	yaw += _side
 	if AppSettings.reduce_motion:
 		yaw = 0.0
-	var pitch := deg_to_rad(float(sp["pitch"]))
+	var pitch := deg_to_rad(27.0 if detail else float(sp["pitch"]))
 	# O locutor, a entrada e o anúncio de cada canto têm planos separados.
 	# Afastar na passagem do nome para a ficha mostra a arena antes do toque.
 	var portrait := _scene in ["azul","vermelho","locutor","vitoria"]
@@ -2470,6 +2718,10 @@ func _direct(delta: float) -> void:
 		# A dupla fica acima do relógio, mesmo no chão.
 		c.y -= minf(0.54,box.size.y * 0.041)
 		dist *= 1.025
+		if _shot == "cima":
+			# Visto de cima quem sobe na tela é o fundo da lona, e não a altura.
+			c += Vector3(sin(yaw), 0.0, cos(yaw)) * hh * 0.17
+			dist *= 1.06
 	dist = clampf(dist, 5.5, 52.0)
 	var tgt := c + dirv * dist
 	tgt.y = maxf(tgt.y, 0.8)

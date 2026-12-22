@@ -44,6 +44,10 @@ PASSO = {
     "calmo": ("12_01", 26, 64), "firme": ("82_09", 215, 256), "largo": ("08_05", 24, 58),
     "lento": ("07_04", 14, 58), "comum": ("35_01", 1, 35),
 }
+# Sair do chão: (arquivo, início, fim) em segundos, até ficar em pé de frente.
+LEVANTA = {
+    "levanta_costas": ("140_08", 1.40, 5.35),
+}
 ANTES, DEPOIS = 0.42, 0.50
 VOLTA = 0.62  # a perna do chute demora mais para voltar que o braço
 CAMPOS = 73
@@ -127,6 +131,32 @@ class Clip:
         else:
             m = np.zeros(b - a)
         return np.concatenate([out, m[:, None]], 1)
+
+
+    def erguer(self, a, b):
+        """Do chão até ficar em pé, num eixo só: a frente do peito no último quadro.
+
+        Bacia, tornozelos e punhos são posições em pernas, com a origem embaixo da bacia no fim. Os
+        punhos ocupam os campos da escápula, que aqui não servem."""
+        N, g, R = self.N, self.g, self.R
+        F = unit(R[b - 1, N.index("Spine1"), :, 2] * [1, 0, 1])
+        M = np.stack([F, [0, 1.0, 0], np.cross(F, [0, 1.0, 0])])
+        L = lambda x: x[a:b] @ M.T
+        chao = np.percentile(np.minimum(g("LeftToeBase"), g("RightToeBase"))[:, 1], 5) - 0.03 * self.leg
+        origem = g("Hips")[b - 1] * [1, 0, 1] + [0, chao, 0]
+        lugar = lambda k: L(g(k) - origem) / self.leg
+        cols = [lugar("Hips")]
+        for k in ("Hips", "Spine1", "Head"):
+            q = R[:, N.index(k)]
+            cols += [L(q[:, :, 2]), L(q[:, :, 1])]
+        cols.append(L(unit(g("Neck1") - g("Hips"))))
+        for lado in ("Right", "Left"):
+            sh, el, wr = g(lado + "Arm"), g(lado + "ForeArm"), g(lado + "Hand")
+            cols += [lugar(lado + "Hand"), L(unit(el - sh)), L(unit(wr - el)), L(unit(g(lado + "HandIndex1") - wr + 1e-6))]
+        for lado in ("Right", "Left"):
+            hi, kn, an, to = g(lado + "UpLeg"), g(lado + "Leg"), g(lado + "Foot"), g(lado + "ToeBase")
+            cols += [L(unit(kn - hi)), L(unit(an - kn)), L(unit(to - an)), lugar(lado + "Foot")]
+        return np.concatenate(cols + [np.zeros((b - a, 1))], 1)
 
 
 def espelhar(x):
@@ -220,6 +250,10 @@ def main():
         a, b = a * 2 + 3, b * 2 + 3
         x = c.quadros(a, b + 10, "passo")
         por(nome, fechar(x, 10, True), stride=float(x[b - a, -1]))
+    for nome, (arq, a, b) in LEVANTA.items():
+        x = Clip(pasta, arq).erguer(int(a * FPS), int(b * FPS))
+        assert np.abs(x).max() < 3.9, nome
+        por(nome, x)
     raw = np.concatenate(blocos).tobytes()
     head = json.dumps(dict(fps=FPS, campos=CAMPOS, escala=8192, clipes=meta), separators=(",", ":")).encode()
     body = b"NLM1" + struct.pack("<I", len(head)) + head

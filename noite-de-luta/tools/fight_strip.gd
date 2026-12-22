@@ -143,6 +143,28 @@ func _cases() -> Dictionary:
 			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 2.0, "dist": 2, "rock": [0.0, 0.8]}),
 			_b("fim", 0, S, {"m": "KO", "ko": "costas"}),
 		],
+		# O chão inteiro: queda, golpes, passagens, raspagem e o triângulo.
+		"chao_inteiro": [
+			{"wait": 0.7},
+			_b("golpe", 1, S, {"k": "jab", "z": "head", "hit": false, "def": "slip"}),
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 0.5}),
+			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 2.0},
+			_b("gnp", 0, "chao:guarda:0", {"gk": "soco", "hit": true, "dmg": 0.6, "z": "head"}),
+			_b("gnp", 0, "chao:guarda:0", {"gk": "soco", "hit": false, "dmg": 0.0, "z": "head"}), {"wait": 1.0},
+			_b("passa", 0, "chao:meia:0"), {"wait": 1.4},
+			_b("gnp", 0, "chao:meia:0", {"gk": "cotovelada", "hit": true, "dmg": 0.8, "z": "head"}), {"wait": 0.6},
+			_b("passa", 0, "chao:lateral:0"), {"wait": 1.8},
+			_b("gnp", 0, "chao:lateral:0", {"gk": "joelhada", "hit": true, "dmg": 0.6, "z": "body"}), {"wait": 0.7},
+			_b("passa", 0, "chao:montada:0"), {"wait": 1.0},
+			_b("gnp", 0, "chao:montada:0", {"gk": "soco", "hit": true, "dmg": 0.8, "z": "head", "cut": [0.0, 0.8], "bleed": [0.0, 0.7]}),
+			_b("gnp", 0, "chao:montada:0", {"gk": "martelo", "hit": true, "dmg": 0.8, "z": "head"}), {"wait": 0.8},
+			_b("raspa", 1, "chao:guarda:1"), {"wait": 1.8},
+			_b("fin", 0, "chao:guarda:1", {"sub": "triangulo", "lock": true}),
+			_b("aperta", 0, "chao:guarda:1", {"sub": "triangulo", "n": 1, "of": 3, "tension": 0.33, "leverage": 0.1}),
+			_b("aperta", 0, "chao:guarda:1", {"sub": "triangulo", "n": 2, "of": 3, "tension": 0.66, "leverage": 0.2}),
+			_b("aperta", 0, "chao:guarda:1", {"sub": "triangulo", "n": 3, "of": 3, "tension": 1.0, "leverage": 0.3}),
+			_b("fim", 0, "chao:guarda:1", {"m": "FIN", "how": "tap"}),
+		],
 		"parado": [{"wait": 30.0}],
 		"castigo": _worn(0.55) + _worn(1.0),
 		"pos": [
@@ -154,6 +176,8 @@ func _cases() -> Dictionary:
 		],
 		"fins": _fins(subs_arg),
 		"quedas": _tds(tds_arg.split(",")),
+		# Levantar de cada posição do chão, com o de baixo saindo.
+		"levantadas": _rises(["guarda", "meia", "lateral", "montada", "costas"]),
 		# Queda que não entra: o outro sprawla (no meio e na grade), e o clinch na grade.
 		"sprawl": [_b("queda", 0, "solto", {"td": "duas_pernas", "ok": false}), {"wait": 1.0},
 			_b("queda", 0, "solto", {"td": "single", "ok": false}), {"wait": 1.0},
@@ -391,15 +415,29 @@ func _fins(spec: String) -> Array:
 			out.append(_b("passa", 0 if on_top else 1, pos))
 			out.append({"wait": 0.6})
 		out.append(_b("fin", 0, pos, {"sub": sub, "lock": how != "solta"}))
-		if how == "fim":
-			out.append(_b("fim", 0, pos, {"m": "FIN"}))
+		if how in ["fim", "apaga"]:
+			for n in 2:
+				out.append(_b("aperta", 0, pos, {"sub": sub, "n": n + 1, "of": 2, "tension": 0.5 * (n + 1), "leverage": 0.2}))
+			out.append(_b("fim", 0, pos, {"m": "FIN", "how": "sleep" if how == "apaga" else "tap"}))
 			out.append({"wait": 3.0})
 		elif how != "solta":
 			out.append(_b("escapa", 1, pos, {"sub": sub}))
 		out.append({"wait": 0.5})
-		if how != "fim":
+		if how not in ["fim", "apaga"]:
 			out.append(_b("levanta", 1, "solto"))
 			out.append({"wait": 0.5})
+	return out
+
+
+func _rises(from: Array) -> Array:
+	var out: Array = []
+	for g: String in from:
+		out.append(_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}))
+		if g != "guarda":
+			out.append(_b("passa", 0, "chao:%s:0" % g))
+		out.append({"wait": 0.5})
+		out.append(_b("levanta", 1, "solto"))
+		out.append({"wait": 0.8})
 	return out
 
 

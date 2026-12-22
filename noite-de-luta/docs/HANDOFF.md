@@ -1,5 +1,19 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 208 de 22/12/2026 — CagePulse MMA 3.93.0 (versionCode 240) — Luta 3D: chão, quedas e finalizações em volume
+
+Pedido do dono depois do vídeo da 3.87.0: "Ainda se movimentam de forma esquisita". A 3.91.0 cuidou de quem está em pé; esta cuida da queda até a levantada. Feita sobre a 3.92.0 (Rodada 207, PR 288).
+
+- **O que estava errado.** O chão vinha do desenho de lado: um plano só, com quem está no cem quilos deitado ao comprido em cima do outro, quase parado entre um lance e outro (mãos a 0,36 U/s, quadril a 0,17). A queda durava menos que uma queda de verdade e a câmera já cortava para cima no meio dela. Quem levantava era esticado de deitado para em pé.
+- **Posições.** `mat_positions.gd` tem 18 posturas (guarda, meia, cem quilos, montada e costas) com os dois corpos nos três eixos e cada mão e pé com onde pegar no corpo do outro. `mat_3d.gd` resolve o encaixe pelas medidas de cada atleta, troca de postura e de pegada, respira, empurra e cede com o cansaço. Mãos agora a 1,0 U/s, quadril a 0,37 e joelhos a 0,8 entre os lances.
+- **Golpes no chão.** Soco, martelo, cotovelada e joelhada armam, descem com o tronco e chegam na cabeça ou na costela. O freio (`Mat.brake`) impede mão, pé, dobra e tronco de trocar de lugar num quadro.
+- **Finalizações.** `mat_fins.gd` tem 20 encaixes, com entrada nas que passam por outro lugar (chave de braço, triângulo, omoplata, chave de calcanhar), aperto por etapa, reação de quem está preso, batida e apagão. As chaves de perna de quem está por baixo são a mesma ficha girada. A câmera desce para a beira da lona quando encaixa ("aperto" em `SHOTS`).
+- **Câmera do chão.** Em cada corte, `_open_side` escolhe o rumo que mostra os dois rostos sem corpo nem árbitro na frente; antes o ângulo era fixo e muitas vezes filmava as costas. O segundo replay fecha na pegada e o árbitro acompanha a 1,45 m, sem a mão por cima da dupla.
+- **Fim por finalização.** A pegada fica até o árbitro separar. Quem finalizou de costas senta e sobe com o movimento gravado, para o lado em que já estava; quem foi finalizado fica onde a pegada soltou.
+- **Quedas e levantada.** `FALL_S` 1,75 s, câmera de lado até a lona, e `rise_3d.gd` com a levantada gravada da CMU (senta, apoia a mão, recolhe o pé, sobe).
+- **Ensaios.** `tools/mat_sheet.gd` mostra cada postura, golpe, passagem e finalização por três câmeras. `fight_strip.gd --case=fins` aceita `:fim` e `:apaga`.
+- **Limites.** As posições e as finalizações são desenhadas, não gravadas: não achamos captura livre de luta agarrada. Sem teste em aparelho Android físico.
+
 ## Rodada 207 de 22/12/2026 — CagePulse MMA 3.92.0 (versionCode 239) — Menus: navegação e filtros
 
 Pedido do dono: "gosto bastante dos menus. Quero melhorar ainda mais eles, UI, UX e interfaces". O visual que ele aprovou fica; a rodada mexe em como se anda pelos menus. Feita sobre a 3.91.0 (Rodada 206, PR 285, que traz a 3.90.0 do PR 284).

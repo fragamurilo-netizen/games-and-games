@@ -75,6 +75,12 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.93.0 (código 240)
+
+Rodada 208 do HANDOFF. Chão da luta 3D em volume: posições (`mat_positions.gd`) e finalizações (`mat_fins.gd`)
+escritas nos três eixos, resolvidas por `mat_3d.gd`, e levantada gravada (`rise_3d.gd`). Como funciona e como
+mexer: "Como o chão funciona" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
 ## O que entrou na 3.92.0 (código 239)
 
 Rodada 207 do HANDOFF. Navegação dos menus: abas que encostam no alto e trocam com arrasto, filtros em
