@@ -49,10 +49,15 @@ func _ready() -> void:
 		match q:
 			"lado":
 				cam.fov = 45; cam.position = Vector3(xb + l * 22, 1.6, alvo.zc + 10); cam.look_at(Vector3(xb, H * 0.35, alvo.zc))
+			"mancha":
+				cam.fov = 16; cam.position = Vector3(xb + l * (12.0 + H * 3.2), 1.0 + H * 0.60, alvo.zc + 4 + H * 1.5); cam.look_at(Vector3(xb - l * 5, H * 0.62, alvo.zc + 1.0))
 			"impacto":
 				cam.fov = 26; cam.position = Vector3(xb + l * 14, 2.6, alvo.zc + 14); cam.look_at(Vector3(xb - l * 8, H * 0.45, alvo.zc + 2))
 			"cartao":
 				cam.fov = 50; cam.position = Vector3(xb + l * (9.0 + H * 4.2), 1.0 + H * 0.55, alvo.zc + 3 + H * 1.4); cam.look_at(Vector3(xb - l * 6, H * 0.62, alvo.zc + 4 + H * 1.6))
+			"cartaz":
+				# o cartão do menu: a onda de um lado e a terra do lugar do outro
+				cam.fov = float(a.get("fov", "60")); cam.position = Vector3(xb + l * (9.0 + H * 2.7), 1.0 + H * 0.55, alvo.zc + 4 + H * 1.6); cam.look_at(Vector3(xb - l * 14, 1.2 + H * 0.70, alvo.zc + H * 1.5 + float(a.get("terra", "8"))))
 			"frente":
 				cam.fov = 40; cam.position = Vector3(xb + l * 8, 2.2, alvo.zc + 24); cam.look_at(Vector3(xb + l * 4, H * 0.3, alvo.zc))
 			"espuma":
