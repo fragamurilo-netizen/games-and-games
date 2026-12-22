@@ -197,7 +197,10 @@ func chao(x: float, z: float) -> float:
 		if aberto:
 			return -prof_quebra * lerpf(0.42, 1.0, smoothstep(0.35, 1.0, q))
 		return -prof_quebra * lerpf(liso, laje, plato)
-	return -minf(prof_quebra + (zb - z) * declive_fora, 28.0)
+	# depois da bancada o fundo despenca: é onde se mergulha (a onda não muda, ela lê a bancada)
+	var fora := zb - z
+	var queda := lerpf(4.0, 8.5, float(pico.get("plato", 0.5)))
+	return -minf(prof_quebra + fora * declive_fora + queda * smoothstep(3.0, 30.0, fora), 28.0)
 
 
 # ------------------------------------------------------------------ séries de ondas

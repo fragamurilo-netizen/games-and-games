@@ -7,7 +7,7 @@ var feitos := 0
 
 
 func _ready() -> void:
-	var a := {"parte": "telas,ilha,tubarao,livre,bateria,circuito", "pico": "noronha"}
+	var a := {"parte": "telas,ilha,tubarao,livre,facil,mergulho,bateria,circuito", "pico": "noronha"}
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and "=" in s:
 			a[s.substr(2).get_slice("=", 0)] = s.get_slice("=", 1)
@@ -176,6 +176,92 @@ func _tubarao(_pico: String) -> void:
 			confere(mordeu, "a mordida não machucou")
 			await _espera(8.0)
 			confere(se.eu.estado == Surfista.TERRA, "o resgate não levou para a areia: %s" % Surfista.NOMES[se.eu.estado])
+
+
+func _aperta(acao: String, seg := 0.1) -> void:
+	Input.action_press(acao)
+	await _espera(seg)
+	Input.action_release(acao)
+	await get_tree().process_frame
+
+
+## Controle fácil de verdade, com as teclas: aula, onda, manobra, volta ao pico.
+func _facil(pico: String) -> void:
+	Perfil.d["controle"] = 0
+	Perfil.d["ondas"] = 0
+	Aula.recomecar()
+	await j.jogar({"modo": "livre", "pico": pico, "cond": {"altura": 2.0}, "rivais": ["pupo"]})
+	var se := j.se
+	confere(se.ctrl != null and se.ctrl.facil != null, "não ligou o controle fácil")
+	confere(se.aula.atual() == 0, "a aula não começou do início")
+	for n in 3:
+		confere(await _espera(12.0, func() -> bool: return se.eu.estado == Surfista.SENTADO), "onda %d: não está sentado no pico" % n)
+		await _aperta("levanta")
+		confere(se.ctrl.facil.quer_onda, "o botão não pediu a onda")
+		var ok := await _espera(300.0, func() -> bool: return se.eu.estado == Surfista.SURFANDO)
+		confere(ok, "onda %d: não ficou em pé (%s)" % [n, Surfista.NOMES[se.eu.estado]])
+		if not ok:
+			return
+		await _aperta("baixo", 1.0)
+		await _aperta("levanta", 0.1)
+		await _espera(1.4)
+		await _aperta("cima", 0.8)
+		await _aperta("levanta", 1.4)
+		confere(await _espera(90.0, func() -> bool: return int(Perfil.d["ondas"]) > n), "a onda %d não terminou" % n)
+	confere(se.aula.atual() < 0 or se.aula.atual() >= 3, "a aula não andou: passo %d" % se.aula.atual())
+	var modo := int(Perfil.d["controle"])
+	for m in [1, 2, 0]:
+		Perfil.d["controle"] = m
+		se.trocar_controle()
+		confere((se.ctrl.facil != null) == (m == 0), "troca de controle %d" % m)
+	Perfil.d["controle"] = modo
+
+
+## Larga a prancha, mergulha, pega uma concha, volta e monta; depois deixa a prancha na areia.
+func _mergulho(pico: String) -> void:
+	Perfil.d["controle"] = 0
+	Perfil.d["caderno"] = {}
+	await j.jogar({"modo": "livre", "pico": pico, "cond": {"altura": 1.5}, "rivais": []})
+	var se := j.se
+	var s := se.eu
+	await _espera(0.3)
+	await _aperta("fura")
+	confere(s.estado == Surfista.MERGULHO and s.longe, "não mergulhou: %s" % Surfista.NOMES[s.estado])
+	se.cam._inc = -0.7
+	await _aperta("cima", 1.5)
+	confere(s.prof > 0.8, "não desceu para onde olha: %.2f m" % s.prof)
+	confere(se.cam.global_position.y < se.mar.altura_em(se.cam.global_position.x, se.cam.global_position.z), "a câmera ficou fora da água")
+	confere(se.vida != null and se.vida.conchas.size() == 6, "sem conchas no fundo")
+	var c: Vector3 = se.vida.conchas[0]["pos"]
+	s.pos = c + Vector3(0.4, 0.6, 0)
+	s.vel = Vector3.ZERO
+	await _espera(0.1)
+	confere(se.vida.perto != "", "concha ao lado sem aviso")
+	var d0 := int(Perfil.d["dinheiro"])
+	se.vida.pegar()
+	confere(int(Perfil.d["dinheiro"]) == d0 + 80 and se.vida.conchas.size() == 5, "a concha não foi guardada")
+	await _aperta("levanta", 0.2)
+	Input.action_press("levanta")
+	confere(await _espera(12.0, func() -> bool: return s.estado == Surfista.NADANDO), "não voltou à tona")
+	Input.action_release("levanta")
+	var pr := se.meu.prancha.global_position
+	confere(pr.is_finite() and Vector2(pr.x - s.boia.x, pr.z - s.boia.z).length() < 12.0, "a prancha fugiu: %s" % [pr - s.boia])
+	s.pos = Vector3(s.pos_prancha.x + 1.0, 0, s.pos_prancha.z)
+	confere(s.pode_montar(), "ao lado da prancha e não pode montar")
+	s.montar_de_novo()
+	await _espera(0.3)
+	confere(s.estado in [Surfista.SENTADO, Surfista.REMANDO] and not s.longe, "não montou de volta")
+	# areia
+	var x := se.mar.lado * 12.0
+	s.por(Vector3(x, 0, se.mar.praia_z(x) + 8.0), Vector3(0, 0, -1), Surfista.TERRA)
+	s.na_mao = true
+	await _espera(0.2)
+	s.soltar_na_areia()
+	confere(not s.na_mao and s.longe, "não deixou a prancha na areia")
+	await _espera(1.0)
+	confere(absf(se.meu.prancha.global_position.y - se.mar.chao(s.boia.x, s.boia.z)) < 0.6, "prancha longe da areia")
+	s.soltar_na_areia()
+	confere(s.na_mao, "não pegou a prancha de volta")
 
 
 ## Free surf com a IA no lugar do jogador: ondas, notas, recordes, replay.

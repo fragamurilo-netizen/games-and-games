@@ -27,6 +27,7 @@ var _t_ceu := -9999.0
 var _dia := 0.0
 var dia := 1.0                     # 0 noite .. 1 sol alto
 var festa := false                 # tem campeonato e torcida na areia
+const OLHO := 1.75              # quanto o olho abre debaixo d'água
 var passo_dia := 0.0            ## horas de jogo por segundo; 0 = tempo parado
 
 
@@ -168,7 +169,7 @@ func luz(h: float) -> void:
 	sol.shadow_enabled = sol.light_energy > 0.01
 	# olho se acostuma: de noite abre, ao meio-dia fecha
 	_expo = lerpf(lerpf(5.5, 0.80, smoothstep(-0.22, 0.02, y)), 0.58, smoothstep(0.02, 0.4, y)) * lerpf(1.0, 1.35, fecha)
-	env.tonemap_exposure = _expo * (3.0 if submerso else 1.0)
+	env.tonemap_exposure = _expo * (OLHO if submerso else 1.0)
 	var sc := Vector3(cor.r, cor.g, cor.b) * dia * lerpf(1.0, 0.10, fecha)
 	if not de_dia:
 		sc = Vector3(0.62, 0.76, 1.0) * 0.022 * lua
@@ -264,13 +265,14 @@ func _nevoa() -> float:
 func submergir(sim: bool) -> void:
 	submerso = sim
 	mar.mat.set_shader_parameter("submersa", 1.0 if sim else 0.0)
-	env.tonemap_exposure = _expo * (3.0 if sim else 1.0)     # o olho abre lá embaixo
-	ceu.set_shader_parameter("mergulho", cor_fundo * 1.15 if sim else Vector3.ZERO)
-	env.fog_density = 0.070 if sim else _nevoa()
+	env.tonemap_exposure = _expo * (OLHO if sim else 1.0)     # o olho abre lá embaixo
+	ceu.set_shader_parameter("mergulho", cor_fundo * 1.15 * 3.0 / OLHO if sim else Vector3.ZERO)
+	var ab := Mar._v3((pico.get("agua", {}) as Dictionary).get("absorve", [0.42, 0.075, 0.05]))
+	env.fog_density = clampf(0.95 * ab.y, 0.036, 0.095) if sim else _nevoa()
 	env.fog_aerial_perspective = 0.0 if sim else 0.85
 	env.fog_sky_affect = 0.0
 	env.fog_light_color = Color(cor_fundo.x, cor_fundo.y, cor_fundo.z).linear_to_srgb() if sim else Color(0.52, 0.55, 0.61)
-	env.fog_light_energy = 1.15
+	env.fog_light_energy = 1.15 * 3.0 / OLHO if sim else 1.15
 	env.fog_sun_scatter = 0.0
 
 

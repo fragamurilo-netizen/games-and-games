@@ -14,7 +14,7 @@ const PASSOS := [
 	["manobra", "levanta", "Faça uma manobra", "Um toque: ele sobe e bate no lábio"],
 	["tubo", "tubo", "Entre no tubo", "Segure quando o lábio começar a cair"],
 	["aereo", "levanta", "Voe", "Com velocidade, segure o botão até sair do lábio"],
-	["mergulho", "fura", "Mergulhe", "Sentado na prancha. Embaixo d'água, siga para onde olha"],
+	["mergulho", "fura", "Mergulhe", "Sentado na prancha. No fundo, nade para onde olha"],
 ]
 var _alto := false
 var _baixo := false

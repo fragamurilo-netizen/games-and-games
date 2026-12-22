@@ -102,7 +102,7 @@ func _draw() -> void:
 		_faixa(W)
 	if _leg_t < 4.0 and _legenda != "":
 		var a := clampf(4.0 - _leg_t, 0.0, 1.0)
-		Tema.texto(self, Vector2(W.x * 0.5, W.y - 118), _legenda, "txt", 22, Color(Tema.ESPUMA, a), 0.5)
+		Tema.texto(self, Vector2(W.x * 0.5, W.y - (204 if se.eu != null and se.eu.estado == Surfista.MERGULHO else 118)), _legenda, "txt", 22, Color(Tema.ESPUMA, a), 0.5)
 	if _fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, W), Color(0.01, 0.03, 0.045, _fade))
 
@@ -173,7 +173,7 @@ func _onda_atual(W: Vector2) -> void:
 			draw_rect(r, Color(0, 0, 0, 0.4 * a))
 			draw_rect(Rect2(r.position, Vector2(220 * clampf(s.equilibrio, 0, 1), 5)), Color(Tema.PERIGO.lerp(Tema.SOL, clampf(s.equilibrio * 1.6, 0, 1)), a))
 	# tubo: tempo grande no alto, com anel que fecha
-	if _tubo > 0.01 and s.t_tubo > 0.0:
+	if _tubo > 0.01 and s.t_tubo > 0.0 and s.estado != Surfista.VOANDO:
 		var c := Vector2(W.x * 0.5, 112)
 		var a := _tubo
 		draw_circle(c, 58, Color(0.02, 0.07, 0.1, 0.62 * a), true, -1, true)
@@ -207,7 +207,7 @@ func _aula(W: Vector2) -> void:
 	if se.aula == null:
 		return
 	var i := se.aula.atual()
-	if i < 0 or _tubo > 0.01 or se.eu.estado == Surfista.VOANDO:
+	if i < 0 or _tubo > 0.01 or se.eu.estado in [Surfista.VOANDO, Surfista.MERGULHO, Surfista.TERRA]:
 		return
 	var p: Array = Aula.PASSOS[i]
 	var e := Tema.sai(se.aula.t_feito * 1.6)
@@ -228,7 +228,7 @@ func _mergulho(W: Vector2) -> void:
 	if s.estado != Surfista.MERGULHO:
 		return
 	Tema.texto(self, Vector2(54, W.y - 60), ("%.1f" % s.prof).replace(".", ","), "num", 88, Tema.ESPUMA)
-	Tema.texto(self, Vector2(54, W.y - 34), "metros de fundo", "cond", 22, Tema.CINZA)
+	Tema.texto(self, Vector2(54, W.y - 34), "m de profundidade", "cond", 22, Tema.CINZA)
 
 
 static func _cap(t: String) -> String:
@@ -258,6 +258,8 @@ func _corpo(W: Vector2) -> void:
 			draw_colored_polygon(PackedVector2Array([q + Vector2(0, -10), q + Vector2(9, 14), q + Vector2(10, 50), q + Vector2(6, 90), q + Vector2(-6, 90), q + Vector2(-10, 50), q + Vector2(-9, 14)]), cor)
 			if s.dano.quebrada:
 				draw_line(q + Vector2(-13, 44), q + Vector2(13, 38), Tema.TINTA, 5.0, true)
+	if not _nota.is_empty() and _nota["eu"] and s.estado != Surfista.MERGULHO:
+		return                       # o painel dos juízes ocupa este lugar
 	if s.folego < 0.98 or s.estado in [Surfista.MERGULHO, Surfista.CAINDO]:
 		var c := Vector2(W.x * 0.5, W.y - 92)
 		var cor := Tema.LAGOA if s.folego > 0.35 else (Tema.PERIGO if fmod(_t, 0.5) < 0.3 else Tema.SOL)
@@ -303,7 +305,7 @@ func _series(W: Vector2) -> void:
 
 func _dicas(W: Vector2) -> void:
 	var d := se.dicas()
-	if d.is_empty():
+	if d.is_empty() or (not _nota.is_empty() and _nota["eu"] and se.eu.estado != Surfista.MERGULHO):
 		return
 	var forte: bool = d[0].size() > 2
 	var tot := 0.0

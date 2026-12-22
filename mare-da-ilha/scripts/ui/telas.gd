@@ -867,11 +867,28 @@ func pausa() -> Dictionary:
 		it.append(b("Rever a última onda", func() -> void: j.ver_replay(j.se.ultima, func() -> void: m.trocar(pausa()))))
 	if not j.se.melhores.is_empty():
 		it.append(b("Melhores momentos", func() -> void: m.abrir(momentos(j.se.melhores, func() -> void: m.trocar(pausa())))))
+	it.append(b("Caderno do mar", func() -> void: m.abrir(caderno())))
 	it.append(b("Controles", func() -> void: m.abrir(controles())))
 	it.append(b("Ajustes", func() -> void: m.abrir(ajustes())))
 	it.append(b("Recomeçar", func() -> void: m.perguntar("Recomeçar", "A sessão volta do começo.", "Recomeçar", j.reiniciar)))
 	it.append(b("Sair para o menu", func() -> void: m.perguntar("Sair para o menu", "A bateria do circuito será jogada de novo depois." if j.circ else "O que você ganhou já está salvo.", "Sair", func() -> void: j.abrir_menu())))
 	return {"id": "pausa", "titulo": "Pausa", "sub": j.se.titulo, "itens": it, "voltar": j.continuar, "largura": 460.0}
+
+
+## Bichos já vistos no mergulho e conchas guardadas.
+func caderno() -> Dictionary:
+	var cad: Dictionary = Perfil.d["caderno"]
+	return {"id": "caderno", "titulo": "Caderno do mar", "sub": "%d de %d espécies, %d conchas" % [cad.size(), Vida.ESPECIES.size(), int(Perfil.d["conchas"])], "itens": [b("Voltar", m.voltar)], "painel": func(c: Menu, q: Rect2, a: float) -> void:
+		var w := 640.0
+		var o := Vector2(q.end.x - w, 160)
+		Tema.caixa(c, Rect2(o, Vector2(w, 58.0 * Vida.ESPECIES.size() + 40)), Color(Tema.TINTA, 0.84 * a), 6)
+		var i := 0
+		for k: String in Vida.ESPECIES:
+			var y := o.y + 54 + i * 58.0
+			var tem := cad.has(k)
+			Tema.texto(c, Vector2(o.x + 30, y), str(Vida.ESPECIES[k][0]) if tem else "Ainda não visto", "cond_b", 26, Color(Tema.ESPUMA if tem else Tema.CINZA, a))
+			Tema.texto(c, Vector2(o.x + w - 30, y), str(Dados.pico(cad[k])["nome"]) if tem else "R$ %d" % Vida.ESPECIES[k][1], "txt", 20, Color(Tema.LAGOA if tem else Tema.SOL, a), 1.0)
+			i += 1}
 
 
 func momentos(l: Array, volta: Callable) -> Dictionary:
