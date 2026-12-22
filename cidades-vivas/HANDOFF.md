@@ -1686,5 +1686,10 @@ Pedido do Murilo (22/12/2026): "animações muito melhores", já pensando na câ
 - Desempenho: longe da câmera lê o quadro mais próximo sem interpolar, `LOD_WAIT` limita as poses por
   segundo e quem está parado (`CALM`) usa 30. Medir com `bench_people` (`--max-fps 60`).
 - Conferir: `-- --tool=movimentos_test` e `-- --tool=preview_movimentos --poses=... --clipes=...`.
-- Falta: levantar da cadeira, pegar coisa do chão, abrir porta com a mão na maçaneta, trabalhos por
+- Levantar da cadeira (`SeatExit`): jogador e moradores perto da câmera levantam onde estavam e andam
+  até o ponto de saída. A rotina do morador espera por ele (`Person.rising`). Longe da câmera, com o
+  tempo acelerado ou em fuga, a troca é direta. Camas e bancos altos ainda saem direto.
+- Pegar objeto (`PickUp`, chamado por `Player._pick`): chega perto, abaixa (ou estende a mão se ele
+  está em cima de algo) e o objeto só se move quando as mãos chegam. Teste: `pegar_test`.
+- Falta: levantar da cama, abrir porta com a mão na maçaneta, trabalhos por
   profissão (varrer, martelar, cavar, colher já existem na origem), mãos presas ao objeto por IK.

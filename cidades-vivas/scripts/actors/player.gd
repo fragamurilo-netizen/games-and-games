@@ -57,6 +57,8 @@ var _prompt_mode := -1
 var _act: Callable
 var _cool := 0.0
 var _use_obj := -1
+var _seat_exit: SeatExit      # levantando do assento
+var _lift: PickUp             # abaixando para pegar um objeto
 var _use_slot := -1
 var _taxi: Vehicle
 var _taxi_dest := Vector3.ZERO
@@ -193,7 +195,12 @@ func _physics_process(delta: float) -> void:
 		FISH:
 			_fish(delta)
 		USE, SLEEP:
-			pass
+			if _seat_exit:
+				var out := _seat_exit.step(delta)
+				global_position = _seat_exit.pos
+				rotation.y = _seat_exit.yaw
+				if out:
+					_stop_use()
 	_jump_q = false
 	if mode != FOOT and binoculars:
 		binoculars = false
@@ -296,6 +303,11 @@ func _foot(delta: float) -> void:
 	_groom_t = maxf(_groom_t - delta, 0.0)
 	if _groom_t > 0.0:
 		anim.set_pose("escovar", 0.25)
+		return
+	if _lift:
+		if _lift.step(delta):
+			_lift = null
+		_carry_tick()
 		return
 	var cam: CameraRig = game.camera
 	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras", Pad.DEAD)
@@ -542,7 +554,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if mode == FOOT:
 			_update_prompt()
 		if mode == USE or mode == SLEEP:
-			_stop_use()
+			_get_up()
 		elif mode == FOOT and _act.is_valid():
 			if has_hold_prompt():
 				_held_door = _door_option
@@ -1125,6 +1137,7 @@ func _pick(p: PhysProp) -> void:
 	if carrying or not is_instance_valid(p) or not p.pickable or p.mass > carry_limit():
 		return
 	carrying = p
+	_lift = PickUp.new(self, p)
 	p.knock(Vector3.ZERO)
 	p.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	p.freeze = true
@@ -1138,10 +1151,12 @@ func _carry_tick() -> void:
 		return
 	if not is_instance_valid(carrying):
 		carrying = null
+		_lift = null
 		return
 	var fwd := global_transform.basis.z
 	var hold := global_position + fwd * (0.45 + carrying.size.z * 0.5) + Vector3(0, 1.05 - carrying.size.y * 0.5, 0)
-	carrying.global_transform = Transform3D(global_transform.basis, hold)
+	var xf := Transform3D(global_transform.basis, hold)
+	carrying.global_transform = _lift.place(xf) if _lift else xf
 
 
 func _drop(throw_vel := Vector3.ZERO) -> void:
@@ -1149,6 +1164,7 @@ func _drop(throw_vel := Vector3.ZERO) -> void:
 		return
 	var p := carrying
 	carrying = null
+	_lift = null
 	p.freeze = false
 	p.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 	p.sleeping = false
@@ -1164,6 +1180,8 @@ func _drop(throw_vel := Vector3.ZERO) -> void:
 
 
 func _throw() -> void:
+	if _lift:
+		return             # ainda está tirando do chão
 	var target := aim_point
 	var from := global_position + Vector3(0, 1.2, 0)
 	var dir := target - from
@@ -1580,7 +1598,19 @@ func _use(o: Dictionary, si: int, sleep: bool) -> void:
 		game.hud.toast("Dormindo… (E para acordar)", "info")
 
 
+## Sentado, levanta e sai andando; das outras posições sai direto.
+func _get_up() -> void:
+	if _seat_exit:
+		return
+	var slot: Dictionary = game.city.index.objects[_use_obj]["slots"][_use_slot] if _use_obj >= 0 else {}
+	if not slot.is_empty() and anim.pose in HumanAnimator.SEATS and SeatExit.fits(global_position, slot["approach"]):
+		_seat_exit = SeatExit.new(anim, global_position, rotation.y, slot["approach"])
+	else:
+		_stop_use()
+
+
 func _stop_use() -> void:
+	_seat_exit = null
 	if _use_obj >= 0:
 		var o: Dictionary = game.city.index.objects[_use_obj]
 		var s: Dictionary = o["slots"][_use_slot]

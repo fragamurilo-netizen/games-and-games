@@ -128,3 +128,4 @@ static func warm() -> void:
 						if d.get("espelho", false):
 							clip(name, true)
 	clip("sentar")
+	clip("levantar_assento")

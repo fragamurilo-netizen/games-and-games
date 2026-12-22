@@ -166,6 +166,8 @@ func _process(delta: float) -> void:
 	if held and is_instance_valid(held):
 		var fwd := global_transform.basis.z
 		held.place(fwd, anim.aiming if anim else false, fwd)
+	if (ragdoll and ragdoll.active) or not p.ride.is_empty():
+		_forget_seat()
 	if ragdoll and ragdoll.active:
 		_walking_outside = false
 		_ragdoll_tick(delta)
@@ -243,6 +245,8 @@ func _process(delta: float) -> void:
 		pose = "caido_brucos" if pose == "caido" else "morto_brucos"
 	elif not pose in ["caido", "morto"]:
 		_down_pose = ""
+	if _leave_seat(pose, delta):
+		return
 	anim.working = p.state == Person.ACT
 	anim.set_pose(pose, 0.3)
 	_face(p, pose, delta)
@@ -273,6 +277,44 @@ func _process(delta: float) -> void:
 	anim.update(delta)
 	if rival:
 		_duel_contact(rival)
+
+
+## De sentada para em pé, perto da câmera: levanta onde estava e anda até o ponto em que a rotina
+## a deixou, que espera por ela (`Person.rising`). Devolve verdadeiro enquanto isso.
+func _leave_seat(pose: String, delta: float) -> bool:
+	var p := person
+	if pose in HumanAnimator.SEATS:
+		_forget_seat()
+		_seat_pos = global_position
+		_seat_yaw = rotation.y
+		return false
+	var calm := pose in HumanAnimator.UPRIGHT and p.state != Person.FLEE and Clock.boost <= 1.0
+	if not _seat_exit:
+		if not calm or not _seat_pos.is_finite() or anim.lod > 1 or not SeatExit.fits(_seat_pos, p.pos):
+			_forget_seat()
+			return false
+		_seat_exit = SeatExit.new(anim, _seat_pos, _seat_yaw, p.pos)
+		p.pos = Vector3(_seat_exit.to.x, p.pos.y, _seat_exit.to.z)
+		p.rising = _seat_exit.length()
+	elif not calm:
+		_forget_seat()
+		return false
+	var done := _seat_exit.step(delta)
+	global_position = _seat_exit.pos
+	rotation.y = _seat_exit.yaw
+	_last_pos = global_position
+	_face(p, pose, delta)
+	if done:
+		_forget_seat()
+	anim.update(delta)
+	return true
+
+
+func _forget_seat() -> void:
+	if _seat_exit:
+		person.rising = 0.0
+	_seat_exit = null
+	_seat_pos = Vector3.INF
 
 
 static func _lod_view(vp: Viewport) -> void:
@@ -499,6 +541,9 @@ func _getup_tick(delta: float) -> void:
 	anim.update(delta)
 
 
+var _seat_exit: SeatExit             # levantando do assento e saindo dele
+var _seat_pos := Vector3.INF         # onde estava sentada no último quadro
+var _seat_yaw := 0.0
 var _push_next := 0                  # ms: próximo empurrão de carro que conta (reclamar, cair)
 
 

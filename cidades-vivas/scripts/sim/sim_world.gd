@@ -525,6 +525,9 @@ func _need_done(p: Person) -> bool:
 
 
 func _walk(p: Person, delta: float) -> void:
+	if p.rising > 0.0:
+		p.rising -= delta
+		return
 	var visible_walk := p.on_screen and p.state == Person.WALK and street_traffic != null
 	p.halt = false
 	if visible_walk:

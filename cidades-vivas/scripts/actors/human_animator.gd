@@ -72,6 +72,7 @@ var _rule: Dictionary = {}     # regra da pose em data/movimentos.json
 var _mode := ""
 var _clip: MotionClips.Clip
 var _clip_t := 0.0
+var _clip_rate := 1.0
 var _clip_for := INF           # quanto dura antes de escolher outro
 var _picks := 0
 var _spoke := false
@@ -106,6 +107,7 @@ var _street_motion := false
 const UPRIGHT := ["em_pe", "andar", "correr", "em_pe_falando", "conversar", "escutar", "celular"]
 const SEATS := ["sentado", "sentado_mesa", "sentar_falando", "comer"]
 const ENTER_RATE := 1.35       # o clipe de sentar roda um pouco mais rápido
+const LEAVE_RATE := 1.25
 const STREET_ACTIONS := ["", "olhar_faixa", "recuo_faixa", "agradecer_faixa"]
 var _speed_scale := 1.0
 var _age := 0.0
@@ -333,7 +335,7 @@ func shift_root(off: Vector3) -> void:
 
 ## Duração das poses que acabam sozinhas.
 static func pose_length(p: String) -> float:
-	return {"levantar_costas": 1.7, "levantar_brucos": 1.9}.get(p, 0.0)
+	return {"levantar_costas": 1.7, "levantar_brucos": 1.9, "levantar_assento": 0.86}.get(p, 0.0)
 
 
 ## Onde o quadril termina no chão (frente do corpo) ao fim de uma pose de levantar.
@@ -374,7 +376,7 @@ func update(delta: float) -> void:
 	t += delta
 	pose_t += delta
 	# as braçadas acompanham a velocidade de quem nada
-	_clip_t += delta * (clampf(speed / 1.2, 0.7, 1.6) if _mode == "agua" and _picks > 0 else 1.0)
+	_clip_t += delta * (clampf(speed / 1.2, 0.7, 1.6) if _mode == "agua" and _picks > 0 else _clip_rate)
 	# quem luta, está armado ou faz um gesto não muda de postura no meio
 	if _clip_t > _clip_for or (_by_talk and talking != _spoke) or (_mode == "agua" and (speed < 0.35) != (_picks == 0)):
 		if fight_style == "" and hold == "" and action == "":
@@ -613,6 +615,7 @@ func _pick_clip() -> void:
 	if _rule.is_empty():
 		return
 	_mode = _rule["modo"]
+	_clip_rate = float(_rule.get("ritmo", 1.0))
 	_spoke = talking
 	_by_talk = _rule.has("falando")
 	var list: Array = _rule["clipes"]
@@ -723,8 +726,48 @@ func _sit_down(r: Array, p: String, hip: float) -> Vector3:
 	var u := smoothstep(0.35, 1.0, f / (c.frames - 1))
 	root.x -= last.x
 	root.z += seat.z - last.z
-	root.y = lerpf(root.y, seat.y, u)
+	return _feet_down(r, root, lerpf(root.y, seat.y, u))
+
+
+## Levantar-se do assento: os pés ficam, o tronco vai à frente e o quadril sobe da altura dele.
+func _stand_up(r: Array, hip: float) -> Vector3:
+	var seat := _sit(r, "sentado", hip)
+	var c := MotionClips.clip("levantar_assento")
+	var f := c.at(pose_t * LEAVE_RATE)
+	var root := _sample(c, f, r, true)
+	var first := c.root[0] * _reach
+	root.x -= first.x
+	root.z += seat.z - first.z - seat_exit_offset(pose_t)
+	return _feet_down(r, root, lerpf(seat.y, root.y, smoothstep(0.1, 0.7, f / (c.frames - 1))))
+
+
+## O quadril vai para a altura `y` do assento e os joelhos se ajustam: a sola fica onde estava.
+func _feet_down(r: Array, root: Vector3, y: float) -> Vector3:
+	var pelvis: Quaternion = r[B.RAIZ]
+	var inv := pelvis.inverse()
+	for s in 2:
+		var side := 1 if s == 0 else -1
+		var b := B.COXA_E if s == 0 else B.COXA_D
+		var hip := root + pelvis * (_left_hip if s == 0 else _right_hip)
+		var g: Quaternion = pelvis * (r[b] as Quaternion)
+		var foot: Vector3 = hip + g * _knee_at[s]
+		g *= r[b + 1]
+		foot += g * _ankle_at[s]
+		var toe := g * (r[b + 2] as Quaternion) * Vector3.BACK
+		hip.y += y - root.y
+		_plant(r, side, hip, Vector3(atan2(-toe.y, Vector2(toe.x, toe.z).length()), foot.y, foot.z), inv,
+			Vector3(foot.x - _ankle_x * side, atan2(toe.x, toe.z), 0))
+	root.y = y
 	return root
+
+
+## Quanto o corpo já foi para a frente `time` segundos depois de começar a levantar. A pose desconta
+## isto do quadril e quem move o corpo (SeatExit) soma na posição: a câmera acompanha sem pulo.
+func seat_exit_offset(time := INF) -> float:
+	var c := MotionClips.clip("levantar_assento")
+	var hip := float(j.get("hip", 0.9))
+	var whole := (c.root[c.frames - 1].z - c.root[0].z) * _reach - (hip - float(j.get("knee", 0.5))) * 0.1
+	return whole * smoothstep(0.1, 1.0, time / pose_length("levantar_assento"))
 
 
 ## Na água: nadando, o corpo fica deitado logo abaixo da superfície; parado, em pé, só com a
@@ -806,6 +849,8 @@ func _compute(p: String, r: Array) -> Vector3:
 		return _finish(p, r, root)
 	if _clip and _mode == "agua":
 		return _float(r, hip)
+	if p == "levantar_assento":
+		return _stand_up(r, hip)
 	match p:
 		"car_transition":
 			return _through_door(r, hip)

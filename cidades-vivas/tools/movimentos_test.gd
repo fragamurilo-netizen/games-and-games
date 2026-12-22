@@ -36,7 +36,7 @@ func _run() -> void:
 
 func _catalog() -> void:
 	var clips := MotionClips.rules("clipes")
-	var used := {"sentar": true}
+	var used := {"sentar": true, "levantar_assento": true}
 	for rule: Dictionary in MotionClips.rules("poses").values():
 		for key: String in ["clipes", "criancas", "falando", "bravo", "parado"]:
 			for name: String in rule.get(key, []):
@@ -69,7 +69,7 @@ func _poses(sk: Skeleton3D, j: Dictionary, age: int) -> void:
 	var a := HumanAnimator.new()
 	a.setup(sk, j, 77)
 	a.update(DT)
-	for pose in ["em_pe", "em_pe_falando", "conversar", "escutar", "celular", "em_pe_usando", "dancar", "brincar", "agachado", "em_pe"]:
+	for pose in ["em_pe", "em_pe_falando", "conversar", "escutar", "celular", "em_pe_usando", "dancar", "brincar", "agachado", "pegar_chao", "em_pe"]:
 		a.set_pose(pose, 0.3)
 		var low := INF
 		var high := -INF
@@ -123,3 +123,36 @@ func _seat(sk: Skeleton3D, j: Dictionary) -> void:
 	var hip := float(j["hip"]) + a._cur_root.y
 	_check(absf(hip - 0.45 - 0.055 * a.H) < 0.02, "%.2f m: quadril fora do assento" % a.H)
 	_check(jump < 0.06, "%.2f m: pulo de %.0f mm ao sentar" % [a.H, jump * 1000])
+	_leave(a, j)
+
+
+## Levantar da cadeira: parte do assento, os pés não escorregam, termina em pé e chega ao destino.
+func _leave(a: HumanAnimator, j: Dictionary) -> void:
+	var from := Vector3(3, 0, 2)
+	var to := from + Vector3(0.7, 0, 0.1)
+	var out := SeatExit.new(a, from, 0.6, to)
+	var most := out.length()
+	var time := 0.0
+	var jump := 0.0
+	var slip := 0.0
+	var deep := 0.0
+	var hip := out.pos + Basis(Vector3.UP, out.yaw) * a._cur_root
+	var sole := a.sk.get_bone_global_pose(B.PE_E).origin
+	var done := false
+	while not done and time < 5.0:
+		done = out.step(DT)
+		a.update(DT)
+		time += DT
+		var now := out.pos + Basis(Vector3.UP, out.yaw) * a._cur_root
+		jump = maxf(jump, now.distance_to(hip))
+		hip = now
+		var foot := a.sk.get_bone_global_pose(B.PE_E).origin
+		if time > 0.25 and time < HumanAnimator.pose_length("levantar_assento"):
+			slip = maxf(slip, absf(foot.z - sole.z))
+			deep = minf(deep, _low(a))
+		sole = foot
+	_check(done and time <= most, "%.2f m: levantar levou %.2f s, previsto até %.2f" % [a.H, time, most])
+	_check(Vector2(out.pos.x - to.x, out.pos.z - to.z).length() < 0.07, "%.2f m: saiu do assento no lugar errado" % a.H)
+	_check(jump < 0.06, "%.2f m: pulo de %.0f mm ao levantar" % [a.H, jump * 1000])
+	_check(slip < 0.02, "%.2f m: pé escorrega %.0f mm por quadro ao levantar" % [a.H, slip * 1000])
+	_check(deep > -0.03, "%.2f m: sola %.0f mm abaixo do chão ao levantar" % [a.H, deep * 1000])
