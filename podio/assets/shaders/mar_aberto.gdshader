@@ -17,6 +17,7 @@ uniform vec2 corrente = vec2(0.0);
 uniform float carneiros = 0.4;
 uniform float mexida = 1.0;
 uniform float vida = 7.0;
+uniform float costa_z = -1e9;      // a água some para z menor que isto (praia em linha reta)
 varying vec3 wp;
 varying float alt;
 varying vec2 base;
@@ -49,6 +50,9 @@ void vertex() {
 
 void fragment() {
 	vec2 p = base;
+	if (p.y < costa_z) {
+		discard;
+	}
 	float px = max(length(dFdx(p)), length(dFdy(p)));
 	vec2 g;
 	float h = altura(p, max(celula * 0.35, px), g);

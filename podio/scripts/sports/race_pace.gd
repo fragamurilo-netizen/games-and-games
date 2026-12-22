@@ -16,6 +16,8 @@ var set_t := 0.0
 var state := "prontos"
 var fem := false
 var water: ShaderMaterial
+var _sea_dt := 0.0
+var sea: Sea                       # mar com ondas de verdade nas águas abertas e no triatlo
 var fx: Array = []
 var motor: Node3D                  # moto-guia do keirin
 var motor_s := 6.0
@@ -120,7 +122,11 @@ func _open_world(sk: String) -> void:
 
 func _sea() -> void:
 	Stage.sky(self, "manha", 200.0)
-	water = Stage.water(self, Vector2(2600, 1300), Vector3(300, 0, 620), {"deep": Color("#0a4468"), "shallow": Color("#1f8fa8"), "clarity": 0.2, "wave_h": 0.06, "wave_s": 0.7, "chop": 0.25}, 6.0)
+	# o mesmo mar da vela: marola baixa que os nadadores sobem e descem, carneirinhos e espuma atrás de cada um.
+	# A onda fica abaixo da areia da praia (12 cm) e a malha é cortada na linha da costa.
+	sea = Sea.make(self, {"alt": 0.11, "comp": 13.0, "dir": PI, "vento": Vector2(0, -4.0), "carneiros": 0.28, "mexida": 0.9,
+		"fundo": Color("#0a4468"), "raso": Color("#1f8fa8"), "raio": 2400.0, "seed": 9})
+	sea.mat.set_shader_parameter("costa_z", -8.5)
 	Stage.ground(self, "areia", Vector2(2600, 26), Vector3(300, 0.12, -20))
 	Stage.ground(self, "mato", Vector2(2600, 700), Vector3(300, 0.1, -380))
 	Stage.hills(self, 700.0, 110.0, Color("#6f8f66"), 7)
@@ -250,6 +256,7 @@ func _tick(dt: float) -> void:
 		if pl < last_place and u > 0.75 and pl <= 3:
 			cheer(0.5)
 		last_place = pl
+		_sea_dt = dt
 		_water()
 		if float(run[me]["done"]) > 0.0 and gun * clockK > float(run[me]["done"]) + 4.0 * clockK:
 			Sfx.stop_loops()
@@ -452,7 +459,9 @@ func _place(i: int, dt: float) -> void:
 				(r["bike"] as Node3D).visible = false
 				(r["hel"] as Node3D).visible = false
 			r["ph"] += dt * (0.62 + 0.22 * float(r["eff"]) + 0.2 * float(r.get("sprint", 0.0)))
-			n.position.y = 0.03 + sin(gun * 1.6 + i) * 0.04
+			n.position.y = (sea.h(n.position.x, n.position.z) + 0.04 if sea != null else 0.03 + sin(gun * 1.6 + i) * 0.04)
+			if sea != null and v > 0.8 and (i == me or i % 2 == 0):
+				sea.foam(t * Vector3(0, 0, -0.9), 0.8, 0.5)
 			var ph := float(r["ph"])
 			a.set_rig(Moves.crawl(ph, 0.8, maxf(0.0, sin(TAU * ph / 2.0)) if fposmod(ph, 2.0) > 1.0 else 0.0), 0.3)
 			var f: GPUParticles3D = fx[i]
@@ -463,6 +472,10 @@ func _place(i: int, dt: float) -> void:
 
 
 func _water() -> void:
+	if sea != null:
+		var fp: Vector3 = A().global_position if not ath.is_empty() else Vector3.ZERO
+		sea.step(_sea_dt, fp)
+		return
 	if water == null or not Sport.draw_anim or stages[int(run[me]["st"])]["modo"] != "swim":
 		return
 	var w := PackedVector4Array()
