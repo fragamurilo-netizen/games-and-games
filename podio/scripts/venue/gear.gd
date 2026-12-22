@@ -139,6 +139,18 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 				for k in 5:
 					var y := -r * (0.45 + k * 0.22)
 					b.tube([o + Vector3(-r * 0.95, y, r * 0.55), o + Vector3(-r * 0.5, y, r * 1.4), o + Vector3(r * 0.5, y, r * 1.4), o + Vector3(r * 0.95, y, r * 0.55)], 0.004, 5)
+		"integral":
+			b.color(c, 0.3)
+			var pr: Array = []
+			for i in 11:
+				var t := deg_to_rad(lerpf(-42, 90, i / 10.0))
+				pr.append([cos(t) * r * 1.2, sin(t) * r * 1.2])
+			b.lathe(o + Vector3(0, r * 0.02, -r * 0.16), pr, 22, Vector3(0.9, 1.0, 1.02))
+			b.tube([o + Vector3(-r * 1.0, -r * 0.55, r * 0.05), o + Vector3(-r * 0.72, -r * 0.92, r * 1.05), o + Vector3(0, -r * 0.98, r * 1.5), o + Vector3(r * 0.72, -r * 0.92, r * 1.05), o + Vector3(r * 1.0, -r * 0.55, r * 0.05)], r * 0.24, 8)
+			b.color(c.darkened(0.45), 0.4)
+			b.box(o + Vector3(0, r * 0.92, r * 1.05), Vector3(r * 1.35, r * 0.08, r * 1.0), Basis(Vector3.RIGHT, -0.12))
+			b.color(Color("#141820"), 0.12)
+			b.ball(o + Vector3(0, r * 0.02, r * 0.55), r * 0.86, 14, Vector3(0.95, 0.42, 0.72))
 		"boxe":
 			b.color(c, 0.45)
 			b.ball(o + Vector3(0, r * 0.16, -r * 0.30), r * 1.20, 20, Vector3(0.86, 0.98, 0.98))

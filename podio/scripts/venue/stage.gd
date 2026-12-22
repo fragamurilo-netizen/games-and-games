@@ -105,6 +105,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.fog_enabled = true
 		e.fog_light_color = {"dia": Color("#c4dcf2"), "manha": Color("#f4e2cc"), "tarde": Color("#f0b890"), "noite": Color("#18204a")}[kind]
 		e.fog_density = 0.0004
+		_haze = {"dia": Color("#a4c2e6"), "manha": Color("#b4c3d6"), "tarde": Color("#c08f92"), "noite": Color("#101838")}[kind]
 		e.fog_sky_affect = 0.0
 	parent.add_child(we)
 	parent.add_child(sun)
@@ -582,104 +583,216 @@ static func flags(parent: Node3D, a: Vector3, step: Vector3, codes: Array, h := 
 
 
 static func trees(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void:
+	if pts.is_empty():
+		return
+	# duas ou três formas por espécie, para o bosque não parecer carimbado
+	var nv := 1 if pts.size() < 6 else (3 if kind == "arvore" else 2)
+	for q in nv:
+		var part: Array = []
+		for i in range(q, pts.size(), nv):
+			part.append(pts[i])
+		_tree_set(parent, part, kind, sd * 7 + q, q)
+
+
+static func _leaf_mat(tex: String) -> ShaderMaterial:
+	if not _leaf.has(tex):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/folha.gdshader")
+		m.set_shader_parameter("tex", Build.relief(tex))
+		_leaf[tex] = m
+	return _leaf[tex]
+
+
+## Cartão de folhas: centro c, eixos x e y, normal de sombra n, claridade l e balanço w.
+static func _card(st: SurfaceTool, c: Vector3, x: Vector3, y: Vector3, n: Vector3, col: Color, l: float, w: float) -> void:
+	var q := [[-1.0, -1.0, 0.0, 1.0], [1.0, -1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 0.0], [-1.0, 1.0, 0.0, 0.0]]
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		var e: Array = q[i]
+		st.set_color(Color(col.r, col.g, col.b, w))
+		st.set_uv(Vector2(e[2], e[3]))
+		st.set_uv2(Vector2(l, 0))
+		st.set_normal(n)
+		st.add_vertex(c + x * float(e[0]) + y * float(e[1]))
+
+
+static func _tree_set(parent: Node3D, pts: Array, kind: String, sd: int, form: int) -> void:
 	var b := Build.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 40 + form * 13
+	var tex := "folhas"
 	if kind == "palmeira":
-		b.color("#8a6a48", 0.95)
+		tex = "palma"
+		b.color("#8a6f52", 0.95)
 		var tr: Array = []
-		for i in 7:
-			tr.append(Vector3(0.25 * sin(i * 0.35), i * 1.15, 0))
-		b.tube(tr, [0.22, 0.18, 0.16, 0.15, 0.14, 0.13, 0.12], 7)
+		var rr: Array = []
+		var bend := 0.32 + 0.3 * form
+		for i in 15:
+			tr.append(Vector3(bend * sin(i * 0.17), i * 0.52, bend * 0.3 * sin(i * 0.1)))
+			rr.append(lerpf(0.21, 0.115, i / 14.0) * (1.10 if i % 2 else 0.97) * (1.35 if i == 0 else 1.0))
+		b.tube(tr, rr, 9)
 		var top: Vector3 = tr[-1]
-		for i in 11:
-			var a := TAU * i / 11.0
+		b.color("#6e5a34", 0.9)
+		for i in 5:
+			var a := TAU * i / 5.0
+			b.ball(top + Vector3(cos(a) * 0.17, -0.18, sin(a) * 0.17), 0.11, 7)
+		for i in 17:
+			var a := TAU * i / 17.0 * 2.0 + rg.randf_range(-0.15, 0.15)
+			var rise := lerpf(1.0, -0.35, i / 16.0)
 			var dv := Vector3(cos(a), 0, sin(a))
-			var sd2 := Vector3(-dv.z, 0, dv.x)
-			b.color(Color("#3c7a34").lerp(Color("#7a9a3e"), (i % 3) * 0.25), 0.9)
+			var sdv := Vector3(-dv.z, 0, dv.x)
+			var col := Color("#4f8a38").lerp(Color("#8fa044"), rg.randf() * 0.5) if i < 14 else Color("#9a8a4e")
+			var L := rg.randf_range(2.5, 3.1)
 			var prev := top
-			for k in 4:
-				var u := (k + 1) / 4.0
-				var nx := top + dv * 2.5 * u + Vector3.UP * (0.75 * sin(u * 2.2) - 1.7 * u * u)
-				var w0 := 0.4 * sin(PI * (0.12 + 0.75 * k / 4.0))
-				var w1 := 0.4 * sin(PI * (0.12 + 0.75 * u))
-				b.quad(prev - sd2 * w0, nx - sd2 * w1, nx + sd2 * w1, prev + sd2 * w0)
+			for k in 5:
+				var u := (k + 1) / 5.0
+				var nx := top + dv * L * u * (1.0 - 0.18 * u) + Vector3.UP * (rise * 1.5 * u - 2.3 * u * u)
+				var up := (nx - prev).cross(sdv).normalized()
+				if up.y < 0.0:
+					up = -up
+				var hw := 0.52
+				for tq: Array in [[prev, -1.0, 0.0], [nx, -1.0, 1.0], [nx, 1.0, 1.0], [prev, -1.0, 0.0], [nx, 1.0, 1.0], [prev, 1.0, 0.0]]:
+					var v0 := 1.0 - (k + float(tq[2])) / 5.0
+					st.set_color(Color(col.r, col.g, col.b, 0.6 * u))
+					st.set_uv(Vector2(0.5 + 0.5 * float(tq[1]), v0))
+					st.set_uv2(Vector2(0.75 + 0.25 * u, 0))
+					st.set_normal(up)
+					# as laterais caem, como na folha de verdade
+					st.add_vertex((tq[0] as Vector3) + sdv * hw * float(tq[1]) - Vector3.UP * 0.16 * u)
 				prev = nx
 	elif kind == "pinheiro":
-		b.color("#6a4a30", 0.95)
-		b.cyl(Vector3.ZERO, Vector3(0, 2, 0), 0.18, 6)
-		for i in 4:
-			b.color(Color("#2f5f3a").lerp(Color("#4d8048"), i * 0.2), 0.95)
-			b.lathe(Vector3(0, 1.0 + i * 1.35, 0), [[1.75 - i * 0.38, 0.0], [0.9 - i * 0.22, 0.9], [0.0, 2.1 - i * 0.1]], 9)
+		tex = "agulhas"
+		b.color("#64503c", 0.95)
+		var H := 7.2 + form * 1.2
+		b.tube([Vector3.ZERO, Vector3(0, H * 0.5, 0), Vector3(0, H, 0)], [0.17, 0.10, 0.02], 8)
+		var rows := 15
+		for j in rows:
+			var u := j / float(rows - 1)
+			var y := lerpf(0.9, H - 0.25, u)
+			var R := lerpf(1.95, 0.30, pow(u, 0.85))
+			var m := int(lerpf(9.0, 4.0, u))
+			for i in m:
+				var a := TAU * (i + rg.randf() * 0.5) / m + j * 0.7
+				var dv := Vector3(cos(a), lerpf(-0.30, 0.55, u), sin(a)).normalized()
+				var sv := Vector3(-sin(a), 0, cos(a))
+				var c := Vector3(0, y, 0) + dv * R * 0.5
+				var col := Color("#3d6b45").lerp(Color("#5d8a50"), rg.randf() * 0.7)
+				_card(st, c, sv * R * 0.46, dv * R * 0.52, (Vector3(dv.x, 0.75, dv.z)).normalized(), col, lerpf(0.55, 1.0, u), 0.35)
 	else:
-		b.color("#75573a", 0.95)
-		b.tube([Vector3.ZERO, Vector3(0.05, 1.3, 0), Vector3(-0.05, 2.6, 0.1)], [0.2, 0.15, 0.1], 7)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 4
-		for i in 9:
-			var a := TAU * i / 8.0
-			var p := Vector3(cos(a) * 1.05, 3.0 + rng.randf_range(-0.3, 0.7), sin(a) * 1.05) if i < 8 else Vector3(0, 4.1, 0)
-			b.color(Color("#3f7d35").lerp(Color("#78a848"), rng.randf()), 0.95)
-			b.ball(p, rng.randf_range(0.85, 1.25), 8)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = b.mesh()
-	mm.instance_count = pts.size()
+		b.color("#6d543c", 0.95)
+		var hh := 2.3 + 0.35 * form
+		b.tube([Vector3.ZERO, Vector3(0.04, 0.12, 0), Vector3(0.05, hh * 0.55, 0), Vector3(-0.05, hh, 0.08), Vector3(0.05, hh + 1.3, 0)], [0.27, 0.19, 0.15, 0.12, 0.04], 9)
+		var blobs: Array = [[Vector3(0, hh + 1.55, 0), 1.35]]
+		var m := 5 + form
+		for i in m:
+			var a := TAU * i / m + rg.randf_range(-0.25, 0.25)
+			var p := Vector3(cos(a) * rg.randf_range(0.95, 1.35), hh + rg.randf_range(0.35, 1.25), sin(a) * rg.randf_range(0.95, 1.35))
+			blobs.append([p, rg.randf_range(0.85, 1.15)])
+			b.tube([Vector3(0, hh * rg.randf_range(0.65, 0.95), 0), p * 0.55 + Vector3(0, hh * 0.42, 0), p], [0.075, 0.05, 0.02], 6)
+		var mid := Vector3(0, hh + 0.9, 0)
+		var base := Color("#4c7d38") if form != 1 else Color("#6a8f3c")
+		for q: Array in blobs:
+			var c0: Vector3 = q[0]
+			var R := float(q[1])
+			for i in 26:
+				var dv := Vector3(rg.randfn(), rg.randfn() * 0.9 + 0.12, rg.randfn()).normalized()
+				var c := c0 + dv * R * rg.randf_range(0.55, 0.95)
+				var nn := ((c - mid).normalized() * 0.7 + dv * 0.5 + Vector3.UP * 0.35).normalized()
+				# cartão perto da superfície, virado para fora com folga
+				var f := (dv + Vector3(rg.randfn(), rg.randfn(), rg.randfn()) * 0.45).normalized()
+				var x := f.cross(Vector3.UP if absf(f.y) < 0.9 else Vector3.RIGHT).normalized().rotated(f, rg.randf() * TAU)
+				var y := f.cross(x)
+				var sz := rg.randf_range(0.50, 0.72)
+				var l := clampf(0.35 + 0.34 * (c.y - hh) / 1.6 + 0.30 * (c - mid).length() / 2.0, 0.25, 1.0)
+				_card(st, c, x * sz, y * sz, nn, base.lerp(Color("#86a64a"), rg.randf() * 0.45), l, 0.8)
 	var r2 := RandomNumberGenerator.new()
 	r2.seed = sd
+	var xs: Array[Transform3D] = []
 	for i in pts.size():
 		var s := r2.randf_range(0.8, 1.35)
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, r2.randf() * TAU).scaled(Vector3(s, s * r2.randf_range(0.9, 1.15), s)), pts[i]))
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = Build.material()
-	parent.add_child(mi)
+		xs.append(Transform3D(Basis(Vector3.UP, r2.randf() * TAU).scaled(Vector3(s, s * r2.randf_range(0.9, 1.15), s)), pts[i]))
+	for q: Array in [[b.mesh(), Build.material()], [st.commit(), _leaf_mat(tex)]]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = q[0]
+		mm.instance_count = xs.size()
+		for i in xs.size():
+			mm.set_instance_transform(i, xs[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = q[1]
+		parent.add_child(mi)
+
+
+static var _leaf := {}
 
 
 ## Morros ao longe: relevo de verdade em anel, com mata, capim seco e pedra nas encostas.
 static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"), sd := 3) -> void:
 	var no := FastNoiseLite.new()
 	no.seed = sd
-	no.frequency = 0.0042
-	no.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	no.frequency = 0.85 / r
+	no.fractal_type = FastNoiseLite.FRACTAL_FBM
 	no.fractal_octaves = 5
-	var spots := FastNoiseLite.new()
-	spots.seed = sd + 9
-	spots.frequency = 0.03
-	spots.fractal_octaves = 4
-	var na := 260
-	var nr := 26
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	no.fractal_gain = 0.42
+	no.domain_warp_enabled = true
+	no.domain_warp_amplitude = r * 0.22
+	no.domain_warp_frequency = 0.6 / r
+	var rid := FastNoiseLite.new()
+	rid.seed = sd + 5
+	rid.frequency = 0.0021 * 420.0 / r
+	rid.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	rid.fractal_octaves = 4
+	rid.fractal_gain = 0.36
+	var na := 300
+	var nr := 34
+	var P := PackedVector3Array()
 	for j in nr + 1:
 		var u := j / float(nr)
-		var R := r * lerpf(0.92, 3.1, pow(u, 1.35))
+		var R := r * lerpf(0.92, 3.1, pow(u, 1.25))
 		for i in na + 1:
-			var a := TAU * i / na
+			var a := TAU * (i % na) / na
 			var x := cos(a) * R
 			var z := sin(a) * R
-			var ramp := smoothstep(0.0, 0.30, u) * lerpf(1.0, 3.6, u)
-			var y := h * ramp * (0.35 + 0.65 * (no.get_noise_2d(x, z) * 0.5 + 0.5)) * (0.75 + 0.5 * spots.get_noise_2d(x * 0.12, z * 0.12)) - 6.0
-			var k := spots.get_noise_2d(x, z) * 0.5 + 0.5
-			var c := c1.lerp(Color("#a39460"), smoothstep(0.42, 0.68, k)).lerp(Color("#3f5a38"), smoothstep(0.50, 0.28, k) * 0.85)
-			c = c.lerp(Color("#8d8577"), smoothstep(0.55, 0.9, u) * 0.35)
-			st.set_color(c)
-			st.add_vertex(Vector3(x, y, z))
+			var ramp := smoothstep(0.0, 0.34, u) * lerpf(0.8, 3.0, u)
+			var k := clampf(no.get_noise_2d(x, z) * 0.5 + 0.55, 0.0, 1.0)
+			var y := h * ramp * (0.10 + 0.95 * k * k + 0.28 * k * (rid.get_noise_2d(x, z) * 0.5 + 0.5)) - 6.0
+			P.append(Vector3(x, y, z))
+	var N := PackedVector3Array()
+	var I := PackedInt32Array()
+	var w := na + 1
+	for j in nr + 1:
+		for i in w:
+			var e := P[j * w + (i + 1) % na] - P[j * w + (i - 1 + na) % na]
+			var f := P[mini(j + 1, nr) * w + i] - P[maxi(j - 1, 0) * w + i]
+			var n := e.cross(f).normalized()
+			N.append(n if n.y > 0.0 else -n)
 	for j in nr:
 		for i in na:
-			var q := j * (na + 1) + i
-			for k: int in [q, q + na + 1, q + 1, q + 1, q + na + 1, q + na + 2]:
-				st.add_index(k)
-	st.generate_normals()
+			var q := j * w + i
+			I.append_array(PackedInt32Array([q, q + w, q + 1, q + 1, q + w, q + w + 1]))
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = P
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_INDEX] = I
+	var ms := ArrayMesh.new()
+	ms.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 1.0
-	m.metallic_specular = 0.1
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.mesh = ms
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/morro.gdshader")
+	m.set_shader_parameter("mata", c1.lerp(Color("#3c6e34"), 0.5).darkened(0.25))
+	m.set_shader_parameter("capim", c1.lerp(Color("#93a355"), 0.4))
+	m.set_shader_parameter("longe", _haze)
+	m.set_shader_parameter("dist", maxf(r * 5.0, 2400.0))
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+
+
+static var _haze := Color("#a8c4e4")
 
 
 ## Prédios ao longe, com recuos, coberturas e janelas.

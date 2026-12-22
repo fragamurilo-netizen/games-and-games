@@ -85,3 +85,86 @@ save('areia', band(N, 3, 8, 30) * 1.0 + np.abs(band(N, 7, 16, 31)) * 0.5 + band(
 # concreto
 c = band(N, 2, 8, 40) * 0.25 + band(N, 30, 90, 41) * 0.22 - (band(N, 26, 44, 42) > 2.3) * 1.6
 save('concreto', c, 5)
+
+
+# ------------------------------------------------------------------ folhagem (RGB claro, A recorte)
+def folhagem(nome, desenha, n=512, seed=1):
+    from PIL import ImageDraw, ImageFilter
+    import random
+    r = random.Random(seed)
+    cor = Image.new('RGB', (n * 2, n * 2), (120, 150, 80))
+    alfa = Image.new('L', (n * 2, n * 2), 0)
+    desenha(ImageDraw.Draw(cor), ImageDraw.Draw(alfa), n * 2, r)
+    # espalha a cor para fora do recorte, para a borda não escurecer nos níveis menores
+    fundo = cor.filter(ImageFilter.GaussianBlur(14))
+    im = Image.composite(cor, fundo, alfa.point(lambda v: 255 if v > 20 else 0)).convert('RGBA')
+    im.putalpha(alfa)
+    im.resize((n, n), Image.LANCZOS).save(f'{out}/{nome}.png')
+
+
+def _folha(dc, da, x, y, ang, c, w, tom):
+    ca, sa = np.cos(ang), np.sin(ang)
+    pts = []
+    for lado in (1, -1):
+        us = np.linspace(0, 1, 9) if lado == 1 else np.linspace(1, 0, 9)
+        for u in us:
+            px, py = u * c, lado * w * np.sin(np.pi * u ** 0.8)
+            pts.append((x + px * ca - py * sa, y + px * sa + py * ca))
+    dc.polygon(pts, fill=tom)
+    da.polygon(pts, fill=255)
+    dc.line([(x, y), (x + c * ca, y + c * sa)], fill=tuple(min(255, int(v * 1.18)) for v in tom), width=max(1, int(w * 0.16)))
+
+
+def ramo(dc, da, n, r):
+    for _ in range(9):
+        a = r.uniform(0, 2 * np.pi)
+        x, y = n / 2, n / 2
+        L = r.uniform(0.26, 0.40) * n
+        for k in range(9):
+            u = (k + 1) / 9
+            px, py = x + np.cos(a + 0.35 * u) * L * u, y + np.sin(a + 0.35 * u) * L * u
+            for s in (-1, 1):
+                g = r.uniform(0.62, 1.0)
+                _folha(dc, da, px, py, a + s * r.uniform(0.5, 1.2), r.uniform(0.085, 0.125) * n, 0.026 * n, (int(190 * g), int(215 * g), int(150 * g)))
+
+
+def agulhas(dc, da, n, r):
+    # galho de pinheiro: raiz embaixo, ponta em cima
+    def galho(x, y, a, L):
+        x2, y2 = x + np.cos(a) * L, y + np.sin(a) * L
+        dc.line([(x, y), (x2, y2)], fill=(110, 90, 60), width=max(2, n // 170))
+        da.line([(x, y), (x2, y2)], fill=255, width=max(2, n // 170))
+        m = int(L / n * 150)
+        for k in range(m):
+            u = k / m
+            px, py = x + (x2 - x) * u, y + (y2 - y) * u
+            for s in (-1, 1):
+                b = a + s * r.uniform(0.6, 1.0)
+                c = n * 0.05 * (1.1 - 0.5 * u)
+                g = r.uniform(0.6, 1.0)
+                q = (px + np.cos(b) * c, py + np.sin(b) * c)
+                dc.line([(px, py), q], fill=(int(165 * g), int(205 * g), int(165 * g)), width=max(2, n // 220))
+                da.line([(px, py), q], fill=255, width=max(2, n // 220))
+    galho(n / 2, n * 0.98, -np.pi / 2, n * 0.92)
+    for k in range(9):
+        y = n * (0.9 - 0.085 * k)
+        for s in (-1, 1):
+            galho(n / 2, y, -np.pi / 2 + s * r.uniform(0.75, 0.95), n * (0.40 - 0.030 * k))
+
+
+def palma(dc, da, n, r):
+    # folha de palmeira: raiz embaixo, ponta em cima
+    for k in range(70):
+        u = k / 70
+        y = n * (0.97 - 0.86 * u)
+        for s in (-1, 1):
+            a = -np.pi / 2 + s * (1.25 - 0.75 * u)
+            g = r.uniform(0.68, 1.0)
+            _folha(dc, da, n / 2, y, a, n * 0.46 * (np.sin(np.pi * (0.16 + 0.78 * u)) ** 0.6), n * 0.0105, (int(180 * g), int(215 * g), int(140 * g)))
+    dc.line([(n / 2, n), (n / 2, n * 0.09)], fill=(190, 190, 120), width=n // 90)
+    da.line([(n / 2, n), (n / 2, n * 0.09)], fill=255, width=n // 90)
+
+
+folhagem('folhas', ramo, 512, 3)
+folhagem('agulhas', agulhas, 512, 4)
+folhagem('palma', palma, 512, 5)
