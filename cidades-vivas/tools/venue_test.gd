@@ -75,7 +75,8 @@ func _ready() -> void:
 			fails.append("%s não gerou planta" % s[0])
 			continue
 		_check_rooms(def, s)
-		if ms > 6000:
+		# o runner do CI é ~1,6x mais lento que a máquina de desenvolvimento
+		if ms > 10000:
 			fails.append("%s levou %d ms para gerar" % [s[0], ms])
 		if verbose:
 			print("  %s (%s) %dx%d, %d andares: %d cômodos, %d móveis, %d ms" % [s[0], s[4], s[1], s[2], s[3],

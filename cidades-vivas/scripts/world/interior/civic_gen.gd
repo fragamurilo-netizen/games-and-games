@@ -1276,19 +1276,21 @@ static func _grandstand(c: InteriorGen.Ctx) -> void:
 		var fb: Array
 		if fi == 0:
 			fa = [_it("enfermaria", 8, 4, {"unit": "restrito"}), _it("administracao", 6, 3, {"unit": "restrito"})] + _wc_pair(c)
-			fa = _fill_shops(c, fa, U - 2, ["lanchonete", "bar", "lanchonete", "acaiteria", "pizzaria"], 8)
-			fb = _wc_pair(c) + [_it("almoxarifado", 6, 3, {"unit": "restrito"})]
-			fb = _fill_shops(c, fb, U - 2, ["bar", "lanchonete", "loja_roupa", "lanchonete"], 8)
+			fa = _fill_shops(c, fa, U - 2, ["lanchonete", "bar", "lanchonete", "acaiteria", "pizzaria"], 12)
+			# do lado de fora só algumas lojas; o resto é banheiro, depósito e vestiário
+			fb = _wc_pair(c) + [_it("almoxarifado", 6, 3, {"unit": "restrito"}), _it("vestiario", 8, 3, {"unit": "restrito"})]
+			fb = _fill_shops(c, fb, mini(U - 2, 70), ["bar", "loja_roupa", "lanchonete"], 12)
+			fb = _fill_shops(c, fb, U - 2, ["lanchonete", "bar", "acaiteria"], 14)
 		else:
 			fa = []
-			var w := 12
+			var w := 16
 			var room := U - 2
 			while room >= w + 1:
 				ncam += 1
 				fa.append(_it("camarote", w, 6, {"unit": "camarote_%d" % ncam}))
 				room -= w + 1
 			fb = [_it("hospitalidade", clampi(U / 4, 10, 40), 6), _it("copa", 6, 3, {"unit": "restrito"})] + _wc_pair(c)
-			fb = _fill_rooms(fb, [_it("hospitalidade", 16, 6)], U - 2)
+			fb = _fill_rooms(fb, [_it("hospitalidade", 18, 6)], U - 2)
 		var made := _floor(c, fi, p, fa, fb, "circulacao_arquibancada")
 		if fi == 0:
 			# entradas nas duas pontas do corredor
