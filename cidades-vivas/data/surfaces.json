@@ -694,8 +694,21 @@
   "a": "#c9c7bf",
   "r": 0.25
  },
+ "aco_galvanizado": {"p": "liso", "a": "#8f9496", "r": 0.52, "m": 0.75},
+ "furo_concreto": {"p": "liso", "a": "#2b2926", "r": 1.0},
+ "placa_aluminio": {"p": "metal", "a": "#c3c6c7", "r": 0.4, "m": 0.7},
+ "madeira_cruzeta": {"p": "madeira", "a": "#7b6a55", "b": "#594b3b", "r": 0.95},
+ "aluminio_pintado": {"p": "liso", "a": "#8b9094", "r": 0.5},
+ "borracha_preta": {"p": "liso", "a": "#17181a", "r": 0.75},
+ "cobre_velho": {"p": "liso", "a": "#7d5138", "r": 0.45, "m": 0.7},
+ "papel_velho": {"p": "liso", "a": "#cfc6ae", "r": 0.95, "v": 2.5},
+ "papel_claro": {"p": "liso", "a": "#b8bdb5", "r": 0.95, "v": 2.5},
+ "fibra_marrom": {"p": "liso", "a": "#5a3a2a", "r": 0.5},
+ "tijolo_solto": {"p": "concreto", "a": "#a8593a", "b": "#8a4a33", "s": 3.0, "r": 0.95},
+ "ferro_ferrugem": {"p": "liso", "a": "#6b3b23", "r": 0.9, "v": 2.5},
+ "saco_rafia": {"p": "tecido", "a": "#d8d4c6"},
  "trafo_cinza": {
-  "p": "metal",
+  "p": "liso",
   "a": "#7c837d",
   "r": 0.55,
   "m": 0.3
@@ -886,13 +899,14 @@
   "b": "#4b4d50"
  },
  "tronco": {
-  "p": "madeira",
+  "p": "casca",
   "a": "#6e5039",
   "b": "#4b3625",
   "s": 0.5
  },
  "tronco_palmeira": {
-  "p": "madeira",
+  "p": "casca",
+  "lisa": true,
   "a": "#8d7a5c",
   "b": "#5d503d",
   "s": 0.3

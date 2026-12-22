@@ -80,45 +80,38 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 	var area: Dictionary = index.local.get(f.division + "/" + f.nation,{})
 	var result := first
 	var best := INF
-	var beard := HairShape.beard_profile(int(face.beard)) if not face.fem else HairShape.BD_NONE
-	# Reduzir repetições do mesmo contorno entre rivais, sobretudo
-	# dentro de um mesmo país. Conservar a compatibilidade de barba e
-	# luminosidade de cada alternativa. Nenhuma chamada usa w.rng.
-	for i in 18:
+	var goal := Studio._luma(Studio.photo_skin(face.skin))
+	# Reduzir repetições do mesmo contorno entre rivais, sobretudo dentro de
+	# um mesmo país. Cabelo e barba são camadas e não pesam mais na escolha.
+	# Nenhuma chamada usa w.rng.
+	for i in 14:
 		var p := first if i == 0 else Studio._parts(hash([person,"foto",i]),face,true)
-		if not face.fem and Studio._beard_cost(beard,Studio.GROOM[p.x]) >= 12.0:
-			continue
 		if index.used.has(p):
 			continue
-		var score := float(div.get(p.x,0))*.25 + float(area.get(p.x,0))*.82
-		var shade := absf(float(Studio.LANDMARKS[p.x][Studio.SKIN]) - face.skin_i)
-		score += maxf(0.0, shade - 1.9) * 0.92
+		var score := float(div.get(p.x,0))*.45 + float(area.get(p.x,0))*1.1
+		score += maxf(0.0, absf(Studio._luma(Studio.tone_of(p.x)) - goal) - 0.07) * 9.0
 		if index.pairs.has(Vector3i(p.x,p.y,p.z)):
 			score += 4.0
 		if score < best:
 			best = score
 			result = p
-		if score == 0.0 or (i >= 5 and best < 4.0) or i >= 11:
+		if score == 0.0 or (i >= 5 and best < 2.0):
 			break
 	if best == INF:
 		# Em grupos muito homogêneos, percorrer pares de regiões
 		# em vez de repetir o último sorteio. Priorizar tons próximos.
-		result = _available(index.used,first,face)
-		# Caso todos os pares deste contorno estejam ocupados, outro
-		# molde compatível pode ceder o maxilar e, se preciso, o bigode.
+		result = _available(index.used,first,goal,bool(face.fem))
+		# Caso todos os pares deste contorno estejam ocupados, outro cede o maxilar.
 		for x: int in Studio.sources(bool(face.fem)):
 			if not index.used.has(result):
 				break
-			if not face.fem and Studio._beard_cost(beard,Studio.GROOM[x]) >= 12.0:
-				continue
-			var lips := first.w if face.fem else (x if Studio.LANDMARKS[x][Studio.BEARD] > 0 else 0)
-			result = _available(index.used,Vector4i(x,first.y,first.z,lips),face)
+			result = _available(index.used,Vector4i(x,first.y,first.z,first.w),goal,bool(face.fem))
 	f.look[FIELD] = Studio.pack_parts(result)
 	_mark(index,f,result)
 
 
-static func _available(used: Dictionary, first: Vector4i, face: Dictionary) -> Vector4i:
-	var ids := Studio.sources(bool(face.fem))
+static func _available(used: Dictionary, first: Vector4i, goal: float, fem: bool) -> Vector4i:
+	var ids := Studio.sources(fem)
 	var result := first
 	var best := INF
 	for eye: int in ids:
@@ -126,7 +119,7 @@ static func _available(used: Dictionary, first: Vector4i, face: Dictionary) -> V
 			var p := Vector4i(first.x,eye,nose,first.w)
 			if used.has(p):
 				continue
-			var diff := absf(float(Studio.LANDMARKS[eye][Studio.SKIN])-face.skin_i) + absf(float(Studio.LANDMARKS[nose][Studio.SKIN])-face.skin_i)
+			var diff := absf(Studio._luma(Studio.tone_of(eye))-goal) + absf(Studio._luma(Studio.tone_of(nose))-goal)
 			if diff < best:
 				best = diff
 				result = p

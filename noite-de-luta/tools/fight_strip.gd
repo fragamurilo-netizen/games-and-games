@@ -93,6 +93,56 @@ func _cases() -> Dictionary:
 			_b("aperta", 0, "chao:lateral:0", {"sub": "kimura", "n": 2, "of": 2, "tension": 1.0}),
 			_b("escapa", 1, "chao:lateral:0", {"sub": "kimura"}),
 			_b("repoe", 1, "chao:meia:0"), {"wait": 0.3}],
+		# Resumo curto para vídeo: trocação, queda por golpe no corpo, corte, chão e nocaute.
+		# Um golpe de cada família de mão, com volta completa à guarda, para conferir a captura.
+		"maos": [
+			{"wait": 0.8},
+			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.3}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 0.4}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 0.4}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "uppercut_saida", "z": "head", "hit": true, "dmg": 0.4}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "overhand", "z": "head", "hit": true, "dmg": 0.4}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "gancho_figado", "z": "body", "hit": true, "dmg": 0.4}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "jab_plexo", "z": "body", "hit": true, "dmg": 0.3}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": false, "def": "slip"}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": false, "def": "block"}), {"wait": 0.35},
+		],
+		# Chutes, joelho e cotovelo em pé, com volta à guarda.
+		"pernas": [
+			{"wait": 0.8},
+			_b("golpe", 0, S, {"k": "chute_baixo", "z": "leg", "hit": true, "dmg": 0.4}), {"wait": 0.4},
+			_b("golpe", 1, S, {"k": "chute_corpo", "z": "body", "hit": true, "dmg": 0.4}), {"wait": 0.4},
+			_b("golpe", 0, S, {"k": "chute_alto", "z": "head", "hit": false, "def": "block"}), {"wait": 0.4},
+			_b("golpe", 1, S, {"k": "chute_frontal", "z": "body", "hit": true, "dmg": 0.4}), {"wait": 0.4},
+			_b("golpe", 0, S, {"k": "joelhada", "z": "body", "hit": true, "dmg": 0.4}), {"wait": 0.4},
+			_b("golpe", 1, S, {"k": "cotovelada", "z": "head", "hit": true, "dmg": 0.4}), {"wait": 0.4},
+			_b("golpe", 0, S, {"k": "chute_panturrilha", "z": "leg", "hit": true, "dmg": 0.4}), {"wait": 0.4},
+		],
+		"vitrine": [
+			{"wait": 0.9},
+			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "quality": 0.5, "dmg": 0.35}),
+			_b("golpe", 1, S, {"k": "direto", "z": "head", "hit": false, "def": "slip"}),
+			_b("golpe", 0, S, {"k": "direto_corpo", "z": "body", "hit": true, "quality": 0.8, "dmg": 0.5}),
+			{"wait": 0.6},
+			_b("golpe", 1, S, {"k": "chute_baixo_frente", "z": "leg", "hit": true, "dmg": 0.5}),
+			{"wait": 0.5},
+			_b("golpe", 1, S, {"k": "chute_alto", "z": "head", "hit": false, "def": "block"}),
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 1.0, "cut": [0.0, 0.7], "bleed": [0.0, 0.6], "head": [0.2, 1.2]}),
+			{"wait": 0.6},
+			_b("golpe", 0, S, {"k": "gancho_figado", "z": "body", "hit": true, "dmg": 1.2}),
+			_b("kd", 0, S, {"k": "gancho_figado", "z": "body", "next_guard": ""}),
+			{"wait": 0.9},
+			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 0.3},
+			_b("gnp", 0, "chao:guarda:0", {"gk": "soco", "hit": true, "dmg": 0.6, "z": "head"}),
+			_b("gnp", 0, "chao:guarda:0", {"gk": "cotovelada", "hit": true, "dmg": 0.8, "z": "head", "cut": [0.0, 1.0], "bleed": [0.0, 0.9], "head": [0.2, 1.7]}),
+			{"wait": 0.4},
+			_b("levanta", 1, S), {"wait": 0.7},
+			_b("golpe", 1, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4, "head": [0.5, 1.7]}),
+			{"wait": 0.4},
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 0.9, "head": [0.5, 2.0]}),
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 2.0, "dist": 2, "rock": [0.0, 0.8]}),
+			_b("fim", 0, S, {"m": "KO", "ko": "costas"}),
+		],
 		"parado": [{"wait": 30.0}],
 		"castigo": _worn(0.55) + _worn(1.0),
 		"pos": [
@@ -211,6 +261,12 @@ func _cases() -> Dictionary:
 			_b("clinch", 0, "clinch::-1:cage"), {"wait": 2.5},
 			_b("golpe", 0, "clinch::-1:cage", {"k": "joelhada", "z": "body", "hit": true, "dmg": 0.9}), {"wait": 1.0},
 			_b("golpe", 0, "clinch::-1:cage", {"k": "cotovelada", "z": "head", "hit": true, "dmg": 0.8}), {"wait": 1.5},
+		],
+		"tranco": [
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 1.2, "impulse": 0.85, "quality": 0.95}), {"wait": 0.8},
+			_b("golpe", 0, S, {"k": "uppercut", "z": "head", "hit": true, "dmg": 1.2, "impulse": 0.85, "quality": 0.95}), {"wait": 0.8},
+			_b("golpe", 0, S, {"k": "chute_alto", "z": "head", "hit": true, "dmg": 1.4, "impulse": 0.95, "quality": 0.95}), {"wait": 0.8},
+			_b("golpe", 0, S, {"k": "gancho_costela", "z": "body", "hit": true, "dmg": 1.0, "impulse": 0.85, "quality": 0.95}), {"wait": 0.8},
 		],
 		"dano": [
 			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.0, "cut": [0.0, 0.9], "head": [0.0, 1.6]}),
@@ -477,6 +533,16 @@ func _initialize() -> void:
 	w.rng.seed = 5
 	var fa := FighterGenerator.make(w, div, 70.0, 0, false, "BRA")
 	var fb := FighterGenerator.make(w, div, 70.0, 0, false, "USA")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--real="):
+			# Atletas do Mundo real pelo nome do endereço: --real=alex-pereira,jon-jones
+			RealWorld.pending = true
+			w = WorldGenerator.generate(2027)
+			for f: Fighter in w.fighters.values():
+				if RealPhotos.eligible(f, w):
+					var key := RealPhotos.slug(f.first, f.last)
+					if key == a.substr(7).get_slice(",", 0): fa = f
+					elif key == a.substr(7).get_slice(",", 1): fb = f
 	if "--tatuagens" in OS.get_cmdline_user_args():
 		fa.look.merge({"an_pecs":0.62, "an_veins":0.85, "an_cuts":0.77, "an_waist":-0.5,
 			"an_biceps":0.68, "an_delts":0.58, "an_quads":0.64, "an_upper":0.37,
@@ -492,15 +558,19 @@ func _initialize() -> void:
 		fb.look.merge({"hs":22, "kit_cut":1, "sh_print":2, "sh_fabric":2, "sh_c":3, "sh_t":1}, true)
 	fa.base = base_a
 	fb.base = base_b
-	fa.nickname = "Pitbull"
-	fa.record = {"w": 14, "l": 2, "d": 0}
-	fb.record = {"w": 9, "l": 3, "d": 1}
+	if not fa.vida.has("real"):
+		fa.nickname = "Pitbull"
+		fa.record = {"w": 14, "l": 2, "d": 0}
+		fb.record = {"w": 9, "l": 3, "d": 1}
 	var bg := ColorRect.new()
 	bg.color = Color("#1A1B20")
 	bg.size = Vector2(4000, 4000)
 	root.add_child(bg)
 	var st := FightStage2D.new()
-	st.setup(w, fa, fb)
+	if "--boxe" in OS.get_cmdline_user_args():
+		st.setup_boxing(w, fa, fb)
+	else:
+		st.setup(w, fa, fb)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--sangue="):
 			# Abre a cena com o sangue do rosto já no peito, no calção e nas luvas.
@@ -562,9 +632,15 @@ func _initialize() -> void:
 	var primitives := 0.0
 	if measure:
 		max_n = 210
+	var free_cam: Array = []
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--cam="):
+			for one in a.substr(6).split(";"):
+				free_cam.append(one.split_floats(","))
 	var display: Control = st
+	var view: FightView3D = null
 	if "--3d" in OS.get_cmdline_user_args():
-		var view := FightView3D.new()
+		view = FightView3D.new()
 		view.setup(st, st._org, st.logo)
 		view.size = Vector2(SW, SH)
 		display = view
@@ -575,6 +651,9 @@ func _initialize() -> void:
 		root.add_child(display)
 	await process_frame
 	st.set_process(false)
+	if view != null and not movie:
+		# A vista 3D tem molas e captura com memória: anda no mesmo passo do palco.
+		view.set_process(false)
 	var beats: Array = (_cases().get(which, []) as Array).duplicate()
 	var variations := which == "arena" and "--evolucao" in OS.get_cmdline_user_args()
 	if variations:
@@ -689,6 +768,22 @@ func _initialize() -> void:
 		var pending := contacts and not bool(st._act.get("hit", false))
 		var p0 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else -1.0
 		st._process(1.0 / 60.0)
+		if view != null and not movie:
+			view._process(1.0 / 60.0)
+			# Câmera livre para conferir a arena: --cam=x,y,z,alvo x,y,z,lente (várias, com ";", uma por foto).
+			if not free_cam.is_empty():
+				var c: PackedFloat64Array = free_cam[shots.size() % free_cam.size()]
+				view._cam.fov = c[6]
+				var eye := Vector3(c[0], c[1], c[2])
+				var goal := Vector3(c[3], c[4], c[5])
+				if c[0] >= 900.0:
+					# 900 ou 901,ângulo (graus, 0 de frente),altura,distância,descida do alvo,0,lente: segue o rosto do lutador.
+					var fig: Dictionary = view._figs[int(c[0]) - 900]
+					var turn := deg_to_rad(c[1])
+					goal = (fig.frame_head as Vector3) - Vector3.UP * c[4]
+					eye = goal + Vector3(fig.rig.dir * cos(turn), 0, sin(turn)) * c[3] + Vector3.UP * c[2]
+				view._cam.look_at_from_position(eye, goal)
+				view._hud.visible = false
 		var p1 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else 2.0
 		var hit_peak := pending and bool(st._act.get("hit", false))
 		for pk: float in peaks:

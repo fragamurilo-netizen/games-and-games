@@ -391,7 +391,10 @@ static func _fill(p: PackedVector2Array, m: PackedColorArray, it: Dictionary, px
 		poly.remove_at(poly.size() - 1)
 	var star := bool(it["star"])
 	if poly.size() < 3:
-		return
+		# Dente, lança e barra já nascem com poucos pontos: espaçar mais só os apagaria.
+		if src.size() > 9:
+			return
+		poly = src.duplicate()
 	var rows := PackedVector2Array()
 	if star:
 		var c := Vector2.ZERO

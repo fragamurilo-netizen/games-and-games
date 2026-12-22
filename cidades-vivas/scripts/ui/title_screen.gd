@@ -25,7 +25,7 @@ var f_body: Font
 const Backdrop := preload("res://scripts/ui/bay.gd")
 var bg: Backdrop
 var menu: VBoxContainer
-var options_panel: Preferences
+var options_panel: SettingsMenu
 var _art: VBoxContainer
 var _veil: ColorRect
 var loading: Label
@@ -117,7 +117,7 @@ func _ready() -> void:
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_veil.visible = false
 	add_child(_veil)
-	options_panel = Preferences.new()
+	options_panel = SettingsMenu.new()
 	options_panel.visible = false
 	options_panel.closed.connect(_close_options)
 	options_panel.changed.connect(func(changed: Dictionary) -> void: bg.set_motion(not bool(changed.reduzir_movimento)))
@@ -307,8 +307,20 @@ func _cancel_creator() -> void:
 
 
 func _created(opts: Dictionary) -> void:
-	_cancel_creator()
-	_start(opts)
+	# depois do personagem, onde e quando começar
+	creator.hide()
+	creator.process_mode = Node.PROCESS_MODE_DISABLED
+	var picker := StartPicker.new()
+	add_child(picker)
+	picker.confirmed.connect(func(choice: Dictionary) -> void:
+		picker.queue_free()
+		_cancel_creator()
+		opts.merge(choice, true)
+		_start(opts))
+	picker.canceled.connect(func() -> void:
+		picker.queue_free()
+		creator.process_mode = Node.PROCESS_MODE_INHERIT
+		creator.show())
 
 
 func _start(opts: Dictionary) -> void:
@@ -343,11 +355,11 @@ func _close_options() -> void:
 
 
 static func load_options() -> Dictionary:
-	return Preferences.load_options()
+	return SettingsMenu.load_all()
 
 
 static func apply_options(o: Dictionary) -> void:
-	Preferences.apply_options(o)
+	SettingsMenu.apply_all(o)
 
 
 class Wordmark extends Control:

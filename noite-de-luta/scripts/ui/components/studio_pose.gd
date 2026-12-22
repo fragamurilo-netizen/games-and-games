@@ -1,84 +1,55 @@
 extends Control
-## Retratos estáticos. Uma única textura RGBA de Portraits para as três
-## distâncias da câmera. Só o corpo e a iluminação mudam entre as poses.
+## Retratos de estúdio: rosto, meio corpo e cinturão. O corpo é uma pessoa do
+## BodyBank vista inteira e a cabeça é a mesma textura de Portraits que aparece
+## na ficha. Os dois usam a mesma régua (alturas de cabeça a partir do queixo),
+## então a emenda no pescoço cai sempre no mesmo lugar.
 ## Nenhuma escrita no lutador, nos títulos ou na sequência aleatória do mundo.
 
 enum { FACE, HALF, BELT }
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
-const ShaderPose := preload("res://assets/portrait/poses/studio_pose.gdshader")
-const ATLAS := [
-	"res://assets/portrait/poses/lean.png",
-	"res://assets/portrait/poses/athletic.png",
-	"res://assets/portrait/poses/power.png",
-	"res://assets/portrait/poses/compact.png",
-]
-# Mesmas quatro posturas e máscaras, com uma segunda base corporal.
-const ALTERNATES := [
-	"res://assets/portrait/poses/lean_alt.png",
-	"res://assets/portrait/poses/athletic_alt.png",
-	"res://assets/portrait/poses/power_alt.png",
-	"res://assets/portrait/poses/compact_alt.png",
-]
-# Cada par indica o eixo cervical e a meia largura do pescoço no primeiro
-# trecho de 627 px. Ordem por prancha: homem, homem com cinto, mulher, mulher com cinto.
-const NECK := [
-	[Vector2(314, 57), Vector2(315, 57), Vector2(316, 50), Vector2(309, 49)],
-	[Vector2(317, 55), Vector2(311, 55), Vector2(316, 49), Vector2(307, 48)],
-	[Vector2(316, 61), Vector2(307, 61), Vector2(317, 55), Vector2(311, 55)],
-	[Vector2(312, 58), Vector2(311, 58), Vector2(314, 50), Vector2(314, 50)],
-	[Vector2(314, 62), Vector2(317, 62), Vector2(317, 51), Vector2(313, 52)],
-	[Vector2(311, 54), Vector2(311, 54), Vector2(315, 45), Vector2(315, 45)],
-	[Vector2(311, 92), Vector2(310, 88), Vector2(311, 70), Vector2(310, 70)],
-	[Vector2(307, 59), Vector2(309, 58), Vector2(313, 49), Vector2(313, 49)],
-]
-const BASE := [
-	["c28e6b", "c7926b"], ["c08a67", "c48b62"], ["cb906d", "d5956a"], ["be8660", "cf9060"],
-	["c89272", "ca916c"], ["986246", "935e40"], ["865342", "8d5941"], ["bd815d", "c4855d"],
-]
+const Bank := preload("res://scripts/generation/face_bank.gd")
+const Bodies := preload("res://scripts/generation/body_bank.gd")
+const HeadShader := preload("res://assets/portrait/studio/cabeca_estudio.gdshader")
+const BeltShader := preload("res://assets/portrait/studio/cinturao.gdshader")
+## Região das tatuagens no corpo inteiro, em alturas de cabeça.
+const INK_AREA := Rect2(-1.25, -0.02, 2.5, 2.35)
+## Preparos prontos guardados: abrir de novo o mesmo atleta não refaz nada.
+const KEEP := 3
 
-const DIVIDER_SHIFT := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -12.0, 0.0]
-const PROFILE_COUNT := 6 * 6 * 6 * 6
+## O que a thread de apoio prepara para um atleta.
+class Session:
+	var key := 0
+	var task := -1
+	var params: Dictionary = {}
+	var images: Dictionary = {}
+	var ink: Image
+	var textures: Dictionary = {}
+	var ink_tex: Texture2D
 
+static var _ready_sessions: Array[Session] = []
 
 var pose := FACE
 var key := 0
 var texture: Texture2D
+## Quadro grande (ensaio aberto ou PNG): pede a cabeça em mais resolução.
+var sharp := false
 var _spec: Dictionary
 var _values: Dictionary
 var _waiting := false
-var _shader: ShaderMaterial
-var _markings := {}
+var _session: Session
+var _kit: Dictionary = {}
+var _relaxed := false
+var _torso: ColorRect
+var _prize: ColorRect
+var _face: TextureRect
 ## Cabeça desenhada (2D, ou visual personalizado no Realista) vai sobre o
-## corpo desenhado do jogo, nunca sobre o corpo fotográfico das pranchas.
+## corpo desenhado do jogo, nunca sobre o corpo fotográfico.
 var _body: BodyView
 var _world: GameWorld
 var _fighter: Fighter
 ## Até onde o quadro mostra o corpo desenhado, em fração da altura da
 ## figura: rosto e peito, até o calção, e até a coxa com o cinturão.
 const DRAWN_CROP := [0.29, 0.53, 0.6]
-
-
-## Seis gradações por medida. Não depende da paleta, do peso, da guarda
-## nem do RNG da carreira. A mesma estrutura acompanha o atleta ao subir de peso.
-@warning_ignore("integer_division")
-static func proportions(index: int) -> Vector4:
-	return (Vector4(index % 6, index / 6 % 6, index / 36 % 6, index / 216 % 6) - Vector4.ONE * 2.5) / 2.5
-
-
-## Ajustes relativos à anatomia que já leva em conta altura, gordura,
-## idade e força. Sem escala global do rosto, das luvas ou do cinturão.
-static func physique(index: int, build: Vector4, shape: Vector4, trunk: Vector4) -> Dictionary:
-	var p := proportions(index)
-	build.x *= 1.0 + 0.051 * p.x
-	build.y *= 1.0 + 0.078 * p.y
-	build.z *= 1.0 + 0.052 * p.z
-	shape.x += 0.019 * p.x
-	shape.y += 0.105 * p.w
-	shape.z += 0.071 * p.w
-	shape.w += 5.0 * p.z
-	trunk.x *= 1.0 + 0.037 * p.y
-	trunk.y -= 2.3 * p.x
-	return {"build":build, "shape":shape, "trunk":trunk}
 
 
 static func _rgb(c: Color) -> Vector3:
@@ -91,177 +62,43 @@ static func generated_spec(w: GameWorld, f: Fighter) -> Dictionary:
 	return Portraits.spec_of(w, f, AppSettings.portrait_style)
 
 
-static func parameters(f: Fighter, spec: Dictionary, relaxed := false) -> Dictionary:
-	var fem := f.is_female()
-	var who := int(spec.look.get("semente", spec.seed))
-	var dna := VisualIdentity.resolve(who, spec.look)
-	var kg := clampf(f.natural_kg, 39.0, 165.0)
-	var mass := clampf(inverse_lerp(50, 74, kg) if fem else inverse_lerp(58, 118, kg), 0.0, 1.0)
-	# O porte é do atleta. A escolha de ilustração muda o rosto, a pele
-	# e a junção cervical, mantendo torso, postura e equipamento.
-	var locks := false
-	var face := FaceGen.features(who, int(spec.eth), int(spec.age), spec.look)
-	var recipe := Studio.recipe(spec, face)
-	var build: Vector4 = recipe.build
-	var pigment: Vector3 = recipe.pigment
-	var chin: float = recipe.landmarks.w
-	var neck: float = recipe.neck_profile.y
-	var muscle: float = recipe.physique.y
-	var fat: float = recipe.physique.w
-	if spec.look.has("body_kg") or spec.look.has("wt"):
-		mass = lerpf(mass, recipe.physique.x, 0.49)
-	if not spec.get("procedural", false):
-		var style: Dictionary = PortraitView.STYLE_P[face.style]
-		locks = style.get("bk", "") in ["long", "long_short", "dreads", "curly_long", "braids", "mullet"]
-		chin = 0.751
-		neck = (0.138 if fem else 0.158) + build.x * 0.012
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([who, "estúdio", "porte"])
-	# Faixas parcialmente sobrepostas. Não transformar todo pesado em
-	# fisiculturista nem todo peso-palha no mesmo manequim.
-	var frame := mass + rng.randf_range(-0.152, 0.152) + (muscle - 0.53) * 0.108 + (fat - 0.19) * 0.39
-	var cm := clampf(float(f.height_cm), 145.0, 220.0)
-	var bmi := kg * 10000.0 / (cm * cm)
-	# Os mesmos quilos numa estrutura mais alta não formam um perfil
-	# pesado. Usar o porte relativo também na seleção de postura.
-	frame -= smoothstep(0.56, 0.86, mass) * (1.0 - smoothstep(22.4 if fem else 24.8, 26.0 if fem else 29.5, bmi)) * 0.214
-	var guard := float(hash([who, "guarda"]) % 1000) * 0.001
-	var plate := 1 if (hash([who, "luvas"]) & 1) == 1 else 3
-	# Há atletas de guarda alta em mais de uma categoria. Abrir a
-	# distribuição dos braços evita uma única pose em cada extremo.
-	var preference := float(hash([who, "postura"]) & 0xffff) / 65535.0
-	var crossed := smoothstep(0.68 if fem else 0.58, 1.04, frame)
-	if relaxed:
-		# Na faixa estreita dos rankings os braços ficam junto ao corpo.
-		plate = 1
-	elif frame > 0.992 or preference < crossed * 0.77:
-		plate = 2
-	elif guard < (0.442 - 0.383 * smoothstep(0.065, 0.74, frame)):
-		plate = 0
-	# Relação entre peso habitual e estrutura, comparada à média de porte.
-	# O limite da categoria não é o peso fora da balança. Alcance utiliza
-	# a diferença para a estatura, sem contar a largura dos ombros duas vezes.
-	var skeleton := AthleteAnatomy.measure(face, cm, f.reach_cm)
-	var volumes: Dictionary = skeleton.volumes
-	var expected := lerpf(21.7, 24.6, mass) if fem else lerpf(22.3, 32.1, mass)
-	var stock := clampf((bmi - expected) / 5.6, -1.0, 1.0)
-	var reach := clampf((float(f.reach_cm) - cm - (1.0 if fem else 3.0)) / 15.0, -1.0, 1.0)
-	var strength := clampf((float(f.attrs.get("forca", 61.0)) - 61.0) * 0.026, -1.0, 1.0)
-	var power := clampf((float(f.attrs.get("potencia", 59.0)) - 59.0) * 0.025, -1.0, 1.0)
-	var mature := smoothstep(32.0, 57.0, float(spec.age))
-	var growth := smoothstep(18.0, 26.0, float(spec.age))
-	var trap: float = recipe.neck_profile.w
-	var curves: Vector4 = recipe.frame
-	var bulk := muscle - 0.55 + 0.13 * strength + 0.06 * power - 0.12 * mature
-	var soft := clampf((fat - 0.14) / 0.39 + 0.12 * mature, -0.23, 1.0)
-	var tone := clampf(0.52 + 0.48 * bulk + 0.27 * dna.cuts - 0.53 * soft + 0.051 * growth, 0.0, 1.0)
-	var stature := clampf((cm - (165.0 if fem else 177.0)) / 22.0, -1, 1)
-	var scale_head := (272.0 if fem else 263.0) - 8.5 * stature + rng.randf_range(-4.5, 4.5)
-	scale_head *= AthleteAnatomy.cranial_scale(face) / 1.044
-	var shoulder := 0.977 + 0.077 * mass - 0.028 * stature + 0.063 * build.y + 0.078 * bulk
-	shoulder += clampf((skeleton.shoulder_span - (1.88 if fem else 2.15)) * 0.14, -0.035, 0.035)
-	shoulder += 0.042 * stock + 0.014 * reach - 0.017 * (1.0 - growth)
-	shoulder = clampf(shoulder + 0.018 * dna.upper + 0.022 * dna.delts, 0.868, 1.091)
-	if fem and plate == 2:
-		shoulder *= 0.955
-	elif plate != 0:
-		shoulder *= lerpf(0.943, 1.0, smoothstep(0.0, 0.43, mass))
-	var waist := 0.954 + 0.084 * mass + rng.randf_range(-0.028, 0.028) - 0.03 * stature
-	waist += 0.084 * dna.waist + 0.062 * dna.abdomen + 0.108 * soft + 0.051 * stock
-	waist += clampf((volumes.waist - 0.61) * 0.21, -0.039, 0.047)
-	waist = clampf(waist + 0.099 * (curves.x - 0.5) + 0.021 * mature, 0.815, 1.166)
-	if not fem and plate == 2:
-		# Transição gradual entre o meio-pesado e o pesado. A mesma
-		# medida vale para os braços cruzados e a pose com o cinturão.
-		waist *= lerpf(0.879, 1.0, smoothstep(0.655, 0.982, mass))
-	var height := 1.0 + 0.037 * stature + 0.061 * float(dna.torso) + rng.randf_range(-0.012, 0.012)
-	var hip := clampf(1.0 + 0.042 * stock + 0.065 * dna.hips + 0.085 * (curves.y - 0.5) + 0.055 * soft, 0.88, 1.16)
-	# Envergadura, divisão entre braço e antebraço, ponto de maior
-	# circunferência do bíceps e abertura relativa dos cotovelos.
-	var arms := Vector4(clampf(0.77 * reach + 0.16 * stature - 0.23 * build.y, -1.0, 1.0),
-		dna.arms, dna.bicep_peak, clampf(0.58 * dna.delts + 0.36 * bulk + 0.18 * power, -0.9, 0.9))
-	var trunk := Vector4(hip, 8.2 * dna.neck - 6.4 * (trap - 0.37) + 2.5 * mature,
-		0.6 * dna.pecs + 0.5 * (curves.z - 0.5), 0.67 * dna.lats + 0.23 * dna.ribs + 0.28 * bulk)
-	var skin := Vector4(tone, soft, mature, recipe.complexion.x)
-	var surface := Vector4(dna.veins, curves.w if not fem else 0.0, recipe.complexion.y, clampf(0.48 * dna.asym + 0.34 * dna.slope, -0.84, 0.84))
-	var contrast := 0.362 * (tone - 0.44) + rng.randf_range(-0.038, 0.043) - 0.11 * soft
-	# Controles regionais de caixa torácica, braços, antebraço e altura
-	# da cintura. Cada uma dessas medidas se dissolve antes do pescoço.
-	var shape := Vector4(0.026 * dna.pecs + 0.028 * dna.lats + 0.014 * dna.ribs,
-		0.104 * dna.biceps + 0.068 * dna.triceps + 0.123 * bulk + 0.054 * stock,
-		0.124 * dna.forearms + 0.059 * dna.wrists + 0.104 * bulk, 17.0 * dna.waist_height)
-	# Escala do bíceps idêntica à leitura de volume no esqueleto.
-	var arm_adjust := clampf((skeleton.arm_radius - (0.218 if fem else 0.236)) * 1.12, -0.089, 0.084)
-	shape.y += arm_adjust
-	shape.z += 0.78 * arm_adjust
-	# As placas femininas já trazem deltoides largos e antebraços em
-	# contração. Calibrar pela massa magra por altura e pela ossatura,
-	# mantendo a variação de tecidos, quadril e cintura independente.
-	var contour := Vector4.ZERO
-	if fem:
-		var lean := clampf((bmi * (1.0 - fat) - 17.65) / 4.2, -1.0, 1.0)
-		var upper := clampf(0.45 * lean + 0.65 * bulk + 0.29 * dna.upper + 0.14 * strength, -1.0, 1.0)
-		var bone := clampf((skeleton.shoulder_span - 1.88) * 3.7, -1.0, 1.0)
-		var pelvis := clampf((volumes.hips - 0.745) * 4.6, -1.0, 1.0)
-		var crossed_arms := float(plate == 2)
-		scale_head *= 0.929
-		shoulder *= 0.907 + 0.024 * lean + 0.014 * bone - 0.018 * crossed_arms
-		shoulder = clampf(shoulder, 0.798, 0.991)
-		waist = clampf(waist * (0.929 - 0.046 * crossed_arms) + 0.025 * soft, 0.786, 1.074)
-		hip = clampf(hip * 0.959 + 0.032 * pelvis - 0.034 * crossed_arms, 0.844, 1.084)
-		# Combinar encaixe torácico e inserção dos membros. A espessura
-		# da parede abdominal não aumenta automaticamente o braço.
-		shape.x = clampf(shape.x + 0.029 * (curves.z - 0.5), -0.067, 0.063)
-		shape.y = clampf(shape.y + 0.075 * upper - 0.153, -0.358, 0.095)
-		shape.z = clampf(shape.z + 0.051 * upper - 0.109, -0.298, 0.098)
-		arms.w = clampf(arms.w + 0.22 * upper - 0.31, -0.88, 0.58)
-		trunk.x = hip
-		trunk.y += 2.2 * (bone - upper) + 1.9 * stature
-		trunk.w = clampf(trunk.w + 0.26 * upper - 0.09, -1.0, 0.93)
-		skin.x = clampf(tone - 0.101 + 0.072 * lean, 0.045, 0.93)
-		contrast -= 0.059 - 0.026 * upper
-		contour = Vector4(upper, clampf(soft, 0.0, 1.0), bone, pelvis)
-	# A altura das costelas, a distribuição de tecido abdominal e a
-	# inclinação do quadril variam separadas da largura dos ombros.
-	var anatomy := Vector4(
-		clampf(0.72 * dna.ribs - 0.27 * dna.torso + 0.23 * bulk, -1.0, 1.0),
-		clampf(0.67 * dna.abdomen + 0.31 * stock + 0.55 * soft, -1.0, 1.0),
-		clampf(0.5 * dna.asym + rng.randf_range(-0.58, 0.58), -1.0, 1.0),
-		clampf(0.61 * dna.upper - 0.27 * dna.lower + 0.34 * power, -1.0, 1.0))
-	var guard_pose := Vector4(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0),
-		rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0))
-	var profile := posmod(hash([who, "estrutura corporal"]), PROFILE_COUNT)
-	var measurements := physique(profile, Vector4(shoulder, waist, height, contrast), shape, trunk)
-	# A versão de ombros largos favorece os pesos maiores, a mais esguia
-	# favorece os leves. Cada atleta carrega somente a prancha usada.
-	var chance := [0.24 + 0.56 * mass, 0.74 - 0.53 * mass, 0.26 + 0.34 * mass, 0.30]
-	var alternate := not relaxed and (hash([who, "ensaio corporal"]) & 65535) < 65536.0 * float(chance[plate])
-	return {"profile":profile, "alternate":alternate, "who": who, "fem": int(fem), "locks": locks, "drawn": not spec.get("procedural", false), "pigment": pigment, "chin": chin, "neck": neck, "head": scale_head,
-		"sheet": plate, "build": measurements.build, "slope": build.z, "southpaw": f.southpaw,
-		"arms": arms, "trunk": measurements.trunk, "skin": skin, "surface": surface,
-		"anatomy": anatomy, "guard_pose": guard_pose, "contour": contour, "top_style": recipe.surface.w,
-		"braids": recipe.braids if spec.get("procedural", false) or Studio._plaits(face) > 0 else Vector4.ZERO,
-		"plait_root": recipe.plait_root, "plait_trim": recipe.plait_trim, "hair": recipe.hair,
-		"shape": measurements.shape, "paint": rng.randf_range(0.34, 0.72), "gear": _rgb(spec.gear), "trim": _rgb(spec.trim)}
+## Medidas do retrato e do corpo. Só leitura, serve à thread e aos testes.
+static func parameters(spec: Dictionary) -> Dictionary:
+	var params := Studio.recipe(spec)
+	var mesh := Studio.mesh_of(params)
+	params["chin"] = mesh[152] / Bank.LADO
+	params["neck"] = (mesh[487].x - mesh[486].x) * 0.5 / Bank.LADO
+	params["jaw"] = Vector2((mesh[288].x - mesh[58].x) * 0.5, (mesh[288].y + mesh[58].y) * 0.5 - mesh[152].y) / Bank.LADO
+	return params
+
+
+static func _prepare(s: Session, spec: Dictionary, px: int) -> void:
+	s.params = parameters(spec)
+	if s.params.body.is_empty():
+		return
+	s.images = Bodies.pages(s.params.body, px)
+	if not Bodies.belts.is_empty():
+		s.images["belt_map"] = Bank.image(Bodies.belts[posmod(hash([spec.get("seed", 0), "cinturao"]), Bodies.belts.size())], 0, "corpos")
+	s.ink = Bodies.raster(s.params.ink, s.params.body, INK_AREA, 1024 if px > 256 else 512)
 
 
 func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false, relaxed := false) -> Control:
 	_release()
-	_markings.clear()
+	_clear_layers()
+	_leave()
+	_relaxed = relaxed
 	_spec = generated_spec(w, f)
 	if _spec.get("photo_only", false):
 		if _body != null:
 			_body.queue_free()
 			_body = null
 		_values = {}
-		_shader = null
-		material = null
 		texture = Portraits.SILHOUETTE
 		queue_redraw()
 		return self
 	if preview:
 		_spec.temp = true
-	_values = parameters(f, _spec, relaxed)
+	_values = {"drawn": not _spec.get("procedural", false), "fem": int(f.is_female())}
 	_world = w
 	_fighter = f
 	if _values.drawn:
@@ -271,32 +108,83 @@ func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false, relaxed
 	if _body != null:
 		_body.queue_free()
 		_body = null
-	_shader = ShaderMaterial.new()
-	_shader.shader = ShaderPose
-	_shader.set_shader_parameter(&"bodies", load((ALTERNATES if _values.alternate else ATLAS)[_values.sheet]))
-	if _values.braids.w > 0.0:
-		var page := mini(int(_values.plait_root.w), Studio.PAGES[1].size() - 1)
-		if page > 1 and not ResourceLoader.exists(Studio.PAGES[1][page]):
-			page = 1
-		_shader.set_shader_parameter(&"plait_map", load(Studio.PAGES[1][page]))
-	var kit := Wardrobe.fight_kit(w,f)
-	var print_map := preload("res://scripts/ui/fight2d/kit_print.gd").get_pattern(kit.pattern,kit.width)
-	_shader.set_shader_parameter(&"print_map",print_map)
-	_shader.set_shader_parameter(&"thread",_rgb(kit.thread))
-	var length := float(Rig2D.DrapeMotion.PANEL_LENGTH[Wardrobe.CUT_IDS[kit.cut]])
-	_shader.set_shader_parameter(&"shorts_cut",Vector4(length,float(kit.band),float(kit.stripe),float(print_map != null)))
-	material = _shader
+	_kit = Wardrobe.fight_kit(w, f)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	texture_filter = TEXTURE_FILTER_LINEAR
+	clip_contents = true
 	set_pose(mode)
+	_begin()
 	if is_inside_tree():
 		_retry()
 	return self
 
 
+## Corpo, roupa e tatuagens saem prontos de uma thread.
+func _begin() -> void:
+	var id := hash([_spec.get("seed", 0), _spec.get("eth", 0), _spec.get("age", 0), _spec.look, _spec.get("gear"), _spec.get("trim"), _spec.get("roster", false), _relaxed])
+	for s in _ready_sessions:
+		if s.key == id:
+			_session = s
+			_compose()
+			return
+	_session = Session.new()
+	_session.key = id
+	_session.task = WorkerThreadPool.add_task(_prepare.bind(_session, _spec.duplicate(true), 256 if _relaxed else 512), false, "ensaio de estúdio")
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if _session == null or _session.task < 0:
+		set_process(false)
+		return
+	if not WorkerThreadPool.is_task_completed(_session.task):
+		return
+	_collect()
+	_compose()
+
+
+## Recolhe a tarefa e sobe as imagens. Só na thread principal.
+func _collect() -> void:
+	if _session == null or _session.task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_session.task)
+	_session.task = -1
+	for name_id: String in _session.images:
+		if _session.images[name_id] != null:
+			_session.textures[name_id] = ImageTexture.create_from_image(_session.images[name_id])
+	if _session.ink != null:
+		_session.ink_tex = ImageTexture.create_from_image(_session.ink)
+	_session.images = {}
+	_session.ink = null
+	_ready_sessions.append(_session)
+	while _ready_sessions.size() > KEEP:
+		_ready_sessions.pop_front()
+
+
+## Pronto para fotografar: corpo e cabeça no lugar.
+func complete() -> bool:
+	if _values.is_empty() or _body != null:
+		return true
+	return texture != null and _session != null and _session.task < 0
+
+
+## A tarefa é curta e escreve numa sessão nossa: recolher antes de largar.
+func _leave() -> void:
+	if _session != null and _session.task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_session.task)
+		_session.task = -1
+	_session = null
+
+
+func _clear_layers() -> void:
+	for layer: Control in [_torso, _prize, _face]:
+		if layer != null:
+			layer.queue_free()
+	_torso = null
+	_prize = null
+	_face = null
+
+
 func _setup_drawn(w: GameWorld, f: Fighter) -> void:
-	material = null
-	_shader = null
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
 	if _body == null:
@@ -341,52 +229,140 @@ func set_pose(value: int) -> void:
 		_layout_drawn()
 		queue_redraw()
 		return
-	var m := _values
-	var plate := int(m.sheet)
-	var fem := int(m.fem)
-	var prize := int(pose == BELT)
-	var source := plate + (4 if m.alternate else 0)
-	var neck: Vector2 = NECK[source][fem * 2 + prize]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([m.who, "fotografia", pose])
-	# A posição no estúdio pode variar. A mão que segura o cinturão
-	# e a lateralidade do atleta permanecem as mesmas no ensaio.
-	var side := -1.0 if m.southpaw else 1.0
-	if hash([m.who, "lado do estúdio"]) % 5 < 2:
-		side *= -1.0
-	var angle := rng.randf_range(-0.021, 0.021)
-	var roll := rng.randf_range(-0.027, 0.027) + (0.018 * side if prize else 0.0)
-	var slope: float = rng.randf_range(-0.043, 0.043) + m.slope * 0.015 + m.surface.w * 0.011
-	var stance := Vector4(side, roll, slope, rng.randf_range(-11.0, 11.0) + angle * 189.0)
-	var light := Vector4(rng.randf_range(-0.115, 0.10), rng.randf_range(0.974, 1.027), rng.randf_range(0.04, 0.16), m.paint)
-	# A placa, as luvas e o braço escondem partes diferentes a cada pose.
-	if not _markings.has(prize):
-		_markings[prize] = preload("res://scripts/ui/components/studio_ink.gd").make(_spec, plate, prize == 1, side)
-	var ink: Texture2D = _markings.get(prize)
-	var uniforms := {
-		"divider_shift": DIVIDER_SHIFT[source],
-		"markings": ink, "has_ink": ink != null, "rashguard": plate == 3 and m.alternate,
-		"framing": Studio.FRAMING, "quadrant": Vector2(prize, fem), "plate": plate, "collar": Vector4(m.chin, m.neck, neck.x, neck.y),
-		"pigment": m.pigment, "drawn": m.drawn, "locks": m.locks, "reference": _rgb(Color(BASE[source][fem])),
-		"arms": m.arms, "trunk": m.trunk, "dermis": m.skin, "surface": m.surface,
-		"anatomy": m.anatomy, "guard_pose": m.guard_pose, "contour": m.contour, "top_style": m.top_style,
-		"braids": m.braids, "plait_root": m.plait_root, "plait_trim": m.plait_trim, "plait_color": m.hair,
-		"piping": m.trim, "garment": m.gear, "studio": light, "stance": stance, "build": m.build, "shape": m.shape,
-	}
-	for k: String in uniforms:
-		_shader.set_shader_parameter(k, uniforms[k])
-	queue_redraw()
+	_compose()
+
+
+## Quadro mostrado, em alturas de cabeça a partir do queixo do atleta.
+func view_rect() -> Rect2:
+	var params := _session.params
+	var square := Bodies.portrait_area(params.chin)
+	var b: Dictionary = Bodies.bodies[params.body.id]
+	var k := float(params.body.scale)
+	var tall := k * float(params.body.tall)
+	var rise := float(params.body.get("rise", 0.0)) * float(params.body.tall)
+	var un := float(b.un)
+	var waist := (float(b.cos) - float(b.queixo[1])) / un * tall - rise
+	var end := (float(b.tam[1]) - 3.0 - float(b.queixo[1])) / un * tall - rise
+	var left := (float(b.largura[0]) - float(b.queixo[0])) / un * k
+	var right := (float(b.largura[1]) - float(b.queixo[0])) / un * k
+	if params.body.mirror:
+		var swap := left
+		left = -right
+		right = -swap
+	var frame := square
+	if pose == FACE:
+		# A mesma proporção de crânio e busto da foto quadrada da ficha.
+		frame = square
+	else:
+		var top := square.position.y - 0.03
+		var low := waist + (0.24 if pose == HALF else 0.86)
+		var spread := maxf(2.05, (right - left) * (0.86 if _relaxed else 1.03))
+		frame = Rect2((left + right) * 0.5 * 0.8 - spread * 0.5, top, spread, minf(low, end) - top)
+	# Uma escala isotrópica: janelas largas, altas ou de cartaz nunca
+	# alteram a proporção do rosto, só mostram mais do corpo ou do fundo.
+	var unit := minf(size.x / frame.size.x, size.y / frame.size.y)
+	var view := Rect2(frame.position, size / unit)
+	view.position.x = frame.get_center().x - view.size.x * 0.5
+	if view.end.y > end:
+		# O corpo não pode acabar no ar: ele encosta na borda de baixo.
+		view.position.y = end - view.size.y
+	return view
+
+
+func _layer(order: int) -> ColorRect:
+	var r := ColorRect.new()
+	r.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(r)
+	move_child(r, order)
+	return r
+
+
+func _compose() -> void:
+	if _session == null or _session.task >= 0 or _session.params.is_empty() or _session.params.body.is_empty() or size.x < 4.0 or size.y < 4.0:
+		return
+	if texture == Portraits.SILHOUETTE or (texture != null and texture.has_meta(&"photograph")):
+		return
+	var params := _session.params
+	var view := view_rect()
+	var unit := size.x / view.size.x
+	var b: Dictionary = Bodies.bodies[params.body.id]
+	if _torso == null:
+		_torso = _layer(0)
+	_torso.size = size
+	var m := Bodies.material(params.body, view, params.neck, params, _session.textures, _session.ink_tex, INK_AREA)
+	if not _kit.is_empty():
+		var art := preload("res://scripts/ui/fight2d/kit_print.gd").get_pattern(_kit.pattern, _kit.width)
+		m.set_shader_parameter(&"has_print", art != null)
+		m.set_shader_parameter(&"print_map", art)
+		m.set_shader_parameter(&"thread", _rgb(_kit.thread))
+	_torso.material = m
+	# O corpo só aparece com a cabeça: nada de vulto sem rosto na tela.
+	_torso.visible = texture != null
+	if pose == BELT:
+		if _prize == null:
+			_prize = _layer(1)
+		_place_belt(b, view, unit)
+	if _prize != null:
+		_prize.visible = pose == BELT and texture != null
+	if texture == null:
+		return
+	if _face == null:
+		_face = TextureRect.new()
+		_face.mouse_filter = MOUSE_FILTER_IGNORE
+		_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_face.texture_filter = TEXTURE_FILTER_LINEAR
+		var fade := ShaderMaterial.new()
+		fade.shader = HeadShader
+		_face.material = fade
+		add_child(_face)
+	var area := Bodies.portrait_area(params.chin)
+	_face.texture = texture
+	_face.position = (area.position - view.position) * unit
+	_face.size = area.size * unit
+	(_face.material as ShaderMaterial).set_shader_parameter(&"chin", (-area.position.y) / area.size.y)
+
+
+## O cinturão abraça a cintura: a chapa fica de frente e as pontas somem atrás
+## do tronco, com o braço por cima quando ele passa na frente.
+func _place_belt(b: Dictionary, view: Rect2, unit: float) -> void:
+	var body: Dictionary = _session.params.body
+	var k := float(body.scale)
+	var tall := k * float(body.tall)
+	var un := float(b.un)
+	var side := -1.0 if body.mirror else 1.0
+	var left := (float(b.cintura[0]) - float(b.queixo[0])) / un
+	var right := (float(b.cintura[1]) - float(b.queixo[0])) / un
+	var center := (left + right) * 0.5 * side * k
+	var half := (right - left) * 0.5 * k * float(body.waist)
+	var waist := (float(b.cos) - float(b.queixo[1])) / un * tall - float(body.get("rise", 0.0)) * float(body.tall)
+	var tex: Texture2D = _session.textures.get("belt_map")
+	if tex == null:
+		return
+	var wide := half * 2.06
+	var high := wide * float(tex.get_height()) / float(tex.get_width())
+	_prize.size = Vector2(wide, high * 1.15) * unit
+	_prize.position = (Vector2(center - half, waist - high * 0.52) - view.position) * unit
+	var m := ShaderMaterial.new()
+	m.shader = BeltShader
+	m.set_shader_parameter(&"belt", tex)
+	_prize.material = m
 
 
 func _enter_tree() -> void:
+	add_to_group(&"ensaio")
 	_retry()
 	if _body != null:
 		_layout_drawn.call_deferred()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED and _body != null:
-		_layout_drawn()
+	if what == NOTIFICATION_RESIZED:
+		if _body != null:
+			_layout_drawn()
+		else:
+			_compose()
+	elif what == NOTIFICATION_PREDELETE:
+		_leave()
 
 
 func _exit_tree() -> void:
@@ -403,48 +379,24 @@ func _release() -> void:
 func _retry() -> void:
 	if _spec.is_empty() or not is_inside_tree() or _body != null:
 		return
-	key = Portraits.want(_spec, 220, self)
+	key = Portraits.want(_spec, 440 if sharp else 220, self)
 	texture = Portraits.texture(key)
 	_waiting = texture == null
+	_compose()
 	queue_redraw()
 
 
 func _on_texture(tex: Texture2D) -> void:
 	texture = tex
 	_waiting = false
+	_compose()
 	queue_redraw()
 
 
 func _draw() -> void:
-	if _body != null or texture == null or texture.has_meta(&"photograph") or size.x < 4.0 or size.y < 4.0:
-		return
-	if texture == Portraits.SILHOUETTE:
-		var side := minf(size.x, size.y)
-		var square := Vector2.ONE * side
+	if _body == null and texture == Portraits.SILHOUETTE and size.x >= 4.0 and size.y >= 4.0:
+		var square := Vector2.ONE * minf(size.x, size.y)
 		draw_texture_rect(texture, Rect2((size - square) * 0.5, square), false)
-		return
-	# Uma escala isotrópica. Cortes de foto verticais, quadrados e de
-	# cartaz nunca alteram a proporção do rosto.
-	# O desenho deixa mais respiro lateral ao redor da cabeça que a
-	# fotografia. Compensar nos dois eixos, sem alargar a mandíbula.
-	var head := float(_values.head) * (1.067 if _values.drawn else 1.0)
-	var crown := head * (float(_values.chin) + 0.033)
-	var fit := 0.306 if _values.sheet == 0 else 0.366
-	var frame := Vector2(head * 1.14, crown + fit * head)
-	if pose == FACE and not _values.drawn:
-		# A mesma proporção de crânio e busto da foto quadrada da ficha.
-		frame = Vector2.ONE * head / Studio.FRAMING.x
-	if pose == FACE:
-		# Em janelas largas o tronco deve alcançar as duas bordas.
-		# A abertura lateral não muda a escala da cabeça.
-		frame.x = maxf(frame.x, frame.y * size.aspect())
-	if pose != FACE:
-		var torso := float(_values.build.z) * (502.0 if pose == BELT else 609.0)
-		frame = Vector2(700.0, crown + torso)
-	var extent := frame * minf(size.x / frame.x, size.y / frame.y)
-	var p := (size - extent) * 0.5
-	_shader.set_shader_parameter(&"crop", Vector4(frame.x, frame.y, crown, head))
-	draw_texture_rect(texture, Rect2(p, extent), false)
 
 
 ## Atalho na prévia do editor. O botão recebe callback para
@@ -503,7 +455,7 @@ static func _light(bg: TextureRect, index: int) -> void:
 func capture() -> Image:
 	if _body != null:
 		return await _capture_drawn()
-	if texture == null or texture == Portraits.SILHOUETTE or texture.has_meta(&"photograph") or not is_inside_tree():
+	if not complete() or texture == null or texture == Portraits.SILHOUETTE or texture.has_meta(&"photograph") or not is_inside_tree():
 		return null
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1080, 1350)
@@ -513,13 +465,16 @@ func capture() -> Image:
 	_light(_background(vp_as_stage(vp)), pose)
 	var picture = new()
 	picture.size = vp.size
-	picture.texture_filter = TEXTURE_FILTER_LINEAR
 	picture._values = _values
-	picture._shader = _shader.duplicate()
-	picture.material = picture._shader
+	picture._spec = _spec
+	picture._kit = _kit
+	picture._session = _session
+	picture.clip_contents = true
 	picture.pose = pose
 	picture.texture = texture
 	vp.add_child(picture)
+	picture.texture = texture
+	picture._compose()
 	await RenderingServer.frame_post_draw
 	if not is_instance_valid(vp):
 		return null
@@ -582,7 +537,7 @@ func _capture_drawn() -> Image:
 
 
 func _save(label: String, button: Button) -> void:
-	if texture == null and _body == null:
+	if not complete():
 		UIManager.toast(I18n.t("Aguarde o retrato ficar pronto."))
 		return
 	button.disabled = true
@@ -640,6 +595,7 @@ static func open(w: GameWorld, f: Fighter, mode: int = HALF, preview := false) -
 	var bg := _background(stage)
 	var pic = new()
 	pic.name = "StudioPose"
+	pic.sharp = true
 	pic.setup(w, f, mode, preview)
 	stage.add_child(pic)
 	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

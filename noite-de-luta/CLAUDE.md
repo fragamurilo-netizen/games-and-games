@@ -32,6 +32,28 @@ git switch -c claude/cagepulse-continuacao
 cd noite-de-luta
 ```
 
+## Retratos realistas (3.86.0)
+
+- O modo Realista sem foto é montado por `scripts/generation/studio_portrait.gd`
+  com dois bancos: `face_bank.gd` (rostos numa malha comum) e `body_bank.gd`
+  (corpos inteiros, por porte). Dados em `data/retratos/`, shaders em
+  `assets/portrait/studio/`. O desenho 2D (`portrait_view.gd`) é outro caminho.
+- A receita é só número e cor, calculada na thread de `Portraits`. As imagens
+  também abrem nela. Só o desenho final usa a thread principal.
+- Medida nova de rosto: some um campo em `tools/retratos_hd/4_molde.py` e o
+  valor em `StudioPortrait._measures`. Não volte a deformar a foto no shader.
+- Pessoa ou corpo novo: `tools/retratos_hd/LEIAME.md`. O número das pessoas é
+  permanente (`studio_cast` está nos saves).
+- Lutador real: `portrait_likeness.gd` lê `data/world/scan_rostos.json` (só
+  números medidos em fotos, nunca a foto) e fixa malha, doadores, tom, cabelo e
+  barba. No modo Realista ele aparece assim no lugar da silhueta. Corte ou barba
+  trocados na carreira voltam a seguir a ficha. Rosto mexido no editor também.
+- Proporção medida em 560 fotos (3.89.0): `BodyBank._proportion` acerta ombro,
+  trapézio e pescoço pelo `perfil` do corpo. Cabeça grande quase sempre é
+  pescoço fino ou ombro baixo, não rosto largo.
+- Os doadores estão todos de boca fechada: `FaceBank._seal` não deixa abrir.
+- Mudou banco, receita ou shader: suba `Portraits.VERSION`.
+
 ## O que já funciona na 3.11.0
 
 - **Elenco UFC → Perfis reais → Visual** reúne Rose Namajunas, Valentina
@@ -52,6 +74,20 @@ cd noite-de-luta
   inclusive na câmera 3D. Replays e melhores momentos ficam na CagePulse TV.
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
+
+## O que entrou na 3.87.0 (código 234, `Portraits.VERSION` 102)
+
+Rodada 201 do HANDOFF. Luta 3D com arena em tamanho real, captura de movimento na guarda, nos socos
+e na entrada, guarda própria de 33 atletas (`OWN` em `capture_layer.gd`) e rosto sem a sombra da foto. Como a
+vista funciona, medidas e cuidados: [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
+## O que entrou na 3.80.0 (código 227)
+
+Rodada 198 do HANDOFF. Fôlego, volume, alvos e fins por round calibrados pelo UFCStats
+(`tools/incident_probe.gd` compara os dois lado a lado). Faltas e lesões dentro da luta
+(`FightEngine.Incidents`), córner com duas escolhas por intervalo (`FightEngine.Corner`), toalha do
+jogador e gritos que o atleta pode não ouvir. `method` "SR" é luta sem resultado; para saber se a
+luta foi até o gongo use `Bout.full_time`, nunca `method in ["DEC", "EMP"]`.
 
 ## O que entrou na 3.67.0 (código 214)
 

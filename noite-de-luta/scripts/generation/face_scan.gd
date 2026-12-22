@@ -177,7 +177,7 @@ static func sharp_enough(pts: PackedVector2Array) -> bool:
 
 ## Peso de cada fonte para a pele: o retrato oficial (fundo liso, luz de estúdio, de frente) vale
 ## mais; o Sherdog amplia fotos pequenas e a Wiki traz foto de evento, de óculos ou de lado.
-const SOURCE_WEIGHT := {"local": 1.0, "ufc": 1.0, "espn": 1.0, "pfl": 0.95, "one": 0.95, "sherdog": 0.45, "wiki": 0.4}
+const SOURCE_WEIGHT := {"local": 1.0, "ufc": 1.0, "espn": 1.0, "pfl": 0.95, "one": 0.95, "sherdog": 0.45, "fighthub": 0.9, "wiki": 0.4}
 ## Foto ampliada de uma menor: degraus de mesma largura na grade. Acima disso, fica pixelada.
 const MAX_BLOCKS := 1.75
 ## Rosto mais virado que isso estica o lado de trás na pele.

@@ -10,6 +10,7 @@ const R_LOAD := 2            ## células carregadas em volta do foco (5 × 5 = 1
 const R_KEEP := 3            ## descarrega o que passar disso
 const MAX_TASKS := 3
 const SUB := 2               ## plantas divididas em 2 × 2 blocos por célula (corte por câmera)
+const PROPS_NEAR := 125.0     ## bancos, postes e placas com todas as peças até aqui; depois, a malha simples
 const NO_SHADOW := ["capim", "capim_alto", "capim_serra", "capim_baixo", "soja", "cana", "arbusto", "arbusto_seco", "rocha", "samambaia", "samambaia_alta", "bromelia", "toco", "horta", "taboa"]
 const WATER_COLORS := {
 	"barrento": [Color(0.55, 0.45, 0.30), Color(0.33, 0.25, 0.15)],
@@ -33,8 +34,13 @@ var focus := Vector3.ZERO
 var ready_ok := false
 var cells: Dictionary = {}           # Vector2i -> Cell
 var _tasks: Dictionary = {}          # Vector2i -> id da tarefa
-var _done: Array = []                # [Vector2i, WorldCell, Dictionary multimesh]
+var _done: Array = []                # [Vector2i, WorldCell, Dictionary multimesh, número do pedido]
 var _mutex := Mutex.new()
+var _urgent: Dictionary = {}         # Vector2i -> true: tarefa de alta prioridade (teleporte)
+var _task_seq: Dictionary = {}       # Vector2i -> número do pedido atual (vai junto no resultado)
+var _seq := 0
+var _orphans: Array[int] = []        # tarefas de fundo trocadas por uma urgente; esperadas quando acabam
+var _timing: Dictionary = {}         # Vector2i -> [pedida, começou, terminou] em µs (diagnóstico do teleporte)
 var _stream_center := Vector2i(1 << 20, 0)
 var _stream_dirty := true
 var _data_task := -1
@@ -42,7 +48,6 @@ var _initial_quality: Dictionary = {}
 var m_terrain: ShaderMaterial
 var m_road: ShaderMaterial
 var m_facade: ShaderMaterial
-var lamp_mesh: Mesh
 var glow_mesh: Mesh                    ## disco no chão que acende à noite embaixo dos postes
 var _pole_meshes: Dictionary = {}      ## id do poste -> Mesh
 var m_trail: Material
@@ -66,6 +71,7 @@ class Cell:
 	var heights: PackedFloat32Array
 	var side: int
 	var step: float
+	var occupied: PackedByteArray  ## onde não nasce capim (WorldCell.occ)
 	var lights: Array = []
 	var storefronts: PackedVector4Array
 	var sign_bids: Array = []   ## prédios com letreiro de parede nesta célula
@@ -114,7 +120,6 @@ func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
 	# quem é hospital, delegacia, escola... antes da primeira célula (as threads só leem)
 	WorldCell.prepare_services(data)
 	_materials()
-	lamp_mesh = ObjectBuilder.mesh_for("poste_luz", 0)
 	glow_mesh = _make_glow_mesh()
 	_ocean()
 	# O mar com empuxo está em Oceano/mar. O plano geral abre espaço
@@ -154,10 +159,8 @@ func _materials() -> void:
 	m_facade.shader = load("res://assets/shaders/facade.gdshader")
 	Mats.bind_regions(m_facade)
 	Mats.bind_masonry(m_facade, true, true)
-	var tm := StandardMaterial3D.new()
-	tm.vertex_color_use_as_albedo = true
-	tm.roughness = 1.0
-	m_trail = tm
+	# a cor da trilha vem do vértice; o relevo é o da terra do chão em volta
+	m_trail = Mats.surface({"p": "terra", "a": "#ffffff", "b": "#d9cdbd"})
 	m_fall = ShaderMaterial.new()
 	m_fall.shader = load("res://assets/shaders/cachoeira.gdshader")
 	m_flame = ShaderMaterial.new()
@@ -234,6 +237,7 @@ func _far_terrain() -> void:
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	m_far = m_terrain.duplicate() as ShaderMaterial
 	m_far.set_shader_parameter("bump_strength", 0.4)
+	m_far.set_shader_parameter("canopy", 1.0)
 	m_far.set_shader_parameter("hole_b", Vector4(data.pa_rect.position.x, data.pa_rect.position.y, data.pa_rect.end.x, data.pa_rect.end.y))
 	am.surface_set_material(0, m_far)
 	far = MeshInstance3D.new()
@@ -241,6 +245,24 @@ func _far_terrain() -> void:
 	far.mesh = am
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(far)
+
+
+## Altura da malha do relevo distante (dois triângulos por quadrado de 100 m).
+func far_height(x: float, z: float) -> float:
+	var st := data.res * FAR_STEP
+	var fx := clampf((x - data.x0) / st, 0.0, float((data.w - 1) / FAR_STEP) - 0.001)
+	var fz := clampf((z - data.z0) / st, 0.0, float((data.h - 1) / FAR_STEP) - 0.001)
+	var i := int(fx)
+	var j := int(fz)
+	var u := fx - i
+	var v := fz - j
+	var b := data._hpx((i + 1) * FAR_STEP, j * FAR_STEP)
+	var c := data._hpx(i * FAR_STEP, (j + 1) * FAR_STEP)
+	if u + v <= 1.0:
+		var a := data._hpx(i * FAR_STEP, j * FAR_STEP)
+		return a + (b - a) * u + (c - a) * v - 0.6
+	var d := data._hpx((i + 1) * FAR_STEP, (j + 1) * FAR_STEP)
+	return d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v) - 0.6
 
 
 func _update_far_hole(c0: Vector2i) -> void:
@@ -387,8 +409,16 @@ func preload_around(p: Vector3, radius := 1, frame := Callable()) -> void:
 			var k := c0 + Vector2i(dx, dz)
 			if cells.has(k):
 				continue
+			if _tasks.has(k) and not _urgent.has(k) and not WorkerThreadPool.is_task_completed(_tasks[k]):
+				# Pedida antes, em segundo plano: a fila de baixa prioridade divide poucas threads com
+				# corpos e interiores e pode levar muitos segundos para chegar nela. Pede de novo na
+				# frente; a de fundo termina sozinha e o resultado repetido é descartado.
+				_orphans.append(_tasks[k])
+				_tasks.erase(k)
 			if not _tasks.has(k):
-				_tasks[k] = WorkerThreadPool.add_task(_build_task.bind(k), true, "celula_de_chegada")
+				_tasks[k] = WorkerThreadPool.add_task(_build_task.bind(k, _next_seq(k)), true, "celula_de_chegada")
+				_urgent[k] = true
+				_mark_queued(k)
 			pending.append(k)
 			if pending.size() >= MAX_TASKS:
 				_claim_cell(pending.pop_front())
@@ -405,8 +435,12 @@ func _claim_cell(k: Vector2i) -> void:
 	## A thread desta célula já foi pedida: espera o resultado e vira nó agora.
 	if not _tasks.has(k):
 		return
+	var t_wait := Time.get_ticks_usec()
 	WorkerThreadPool.wait_for_task_completion(_tasks[k])
 	_tasks.erase(k)
+	_task_seq.erase(k)
+	_urgent.erase(k)
+	_report_wait(k, t_wait)
 	var found: Array = []
 	_mutex.lock()
 	var keep: Array = []
@@ -432,6 +466,10 @@ func _process(_delta: float) -> void:
 	if not ready_ok:
 		return
 	_center_ocean()
+	for i in range(_orphans.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_orphans[i]):
+			WorkerThreadPool.wait_for_task_completion(_orphans[i])
+			_orphans.remove_at(i)
 	var c0 := cell_of(focus)
 	if not _stream_dirty and _tasks.is_empty() and c0 == _stream_center:
 		return
@@ -450,7 +488,13 @@ func _process(_delta: float) -> void:
 		for k: Vector2i in want:
 			if _tasks.size() >= MAX_TASKS:
 				break
-			_tasks[k] = WorkerThreadPool.add_task(_build_task.bind(k), false, "celula")
+			# A célula vizinha é o chão logo à frente: vai na fila da frente, junto com o teleporte.
+			# As de fora vão na fila de fundo, que divide poucas threads com corpos e interiores.
+			var close := maxi(absi(k.x - c0.x), absi(k.y - c0.y)) <= 1
+			_tasks[k] = WorkerThreadPool.add_task(_build_task.bind(k, _next_seq(k)), close, "celula")
+			if close:
+				_urgent[k] = true
+			_mark_queued(k)
 	# 2) monta no máximo uma pronta por quadro
 	var item: Array = []
 	_mutex.lock()
@@ -459,8 +503,17 @@ func _process(_delta: float) -> void:
 	_mutex.unlock()
 	if not item.is_empty():
 		var k: Vector2i = item[0]
-		WorkerThreadPool.wait_for_task_completion(_tasks[k])
-		_tasks.erase(k)
+		# Só fecha o pedido atual: com outro número é o resultado repetido de uma tarefa de
+		# fundo trocada no teleporte (a atual ainda vai chegar). A tarefa já pôs o resultado,
+		# então a espera aqui é só o fim da função dela.
+		if _tasks.has(k) and int(_task_seq.get(k, -1)) == int(item[3]):
+			WorkerThreadPool.wait_for_task_completion(_tasks[k])
+			_tasks.erase(k)
+			_task_seq.erase(k)
+			_urgent.erase(k)
+		_mutex.lock()
+		_timing.erase(k)
+		_mutex.unlock()
 		if absi(k.x - c0.x) <= R_KEEP and absi(k.y - c0.y) <= R_KEEP and not cells.has(k):
 			_instantiate(k, item[1], item[2])
 	# 3) solta as longe e atualiza o recorte apenas quando o conjunto muda
@@ -472,17 +525,18 @@ func _process(_delta: float) -> void:
 		_update_far_hole(c0)
 
 
-func _pole_mesh(obj: String) -> Mesh:
+func _pole_mesh(obj: String, far := false) -> ArrayMesh:
 	## "objeto" ou "objeto#variante" (mobília da rua e da praça com cor sorteada).
-	if not _pole_meshes.has(obj):
+	var key := obj + ("#longe" if far else "")
+	if not _pole_meshes.has(key):
 		var id := obj
 		var vi := 0
 		var cut := obj.find("#")
 		if cut > 0:
 			id = obj.substr(0, cut)
 			vi = int(obj.substr(cut + 1))
-		_pole_meshes[obj] = ObjectBuilder.mesh_for(id, vi) if DB.objects.has(id) else lamp_mesh
-	return _pole_meshes[obj]
+		_pole_meshes[key] = ObjectBuilder.mesh_for(id if DB.objects.has(id) else "poste_luz", vi, far)
+	return _pole_meshes[key]
 
 
 static func _make_glow_mesh() -> Mesh:
@@ -502,14 +556,46 @@ func _inside(k: Vector2i) -> bool:
 	return x >= data.x0 and z >= data.z0 and x < data.x0 + data.w * data.res and z < data.z0 + data.h * data.res
 
 
-func _build_task(k: Vector2i) -> void:
+## Teleporte que passa de 2 s esperando uma célula: diz se ela ficou na fila da WorkerThreadPool
+## (outras tarefas na frente) ou se a montagem em si demorou (trava dentro da thread).
+func _report_wait(k: Vector2i, t_wait: int) -> void:
+	var now := Time.get_ticks_usec()
+	_mutex.lock()
+	var row: Array = _timing.get(k, [])
+	_timing.erase(k)
+	_mutex.unlock()
+	if now - t_wait < 2_000_000 or row.size() < 3:
+		return
+	print("célula %s: esperou %d ms no teleporte (na fila %d ms, montando %d ms; %d outras pedidas)" % [
+		k, (now - t_wait) / 1000, (int(row[1]) - int(row[0])) / 1000, (int(row[2]) - int(row[1])) / 1000, _tasks.size()])
+
+
+func _mark_queued(k: Vector2i) -> void:
+	_mutex.lock()
+	_timing[k] = [Time.get_ticks_usec(), 0, 0]
+	_mutex.unlock()
+
+
+func _next_seq(k: Vector2i) -> int:
+	_seq += 1
+	_task_seq[k] = _seq
+	return _seq
+
+
+func _build_task(k: Vector2i, seq: int) -> void:
 	var t := Time.get_ticks_usec()
+	_mutex.lock()
+	if _timing.has(k):
+		_timing[k][1] = t
+	_mutex.unlock()
 	var wc := WorldCell.build(data, veg, k.x, k.y)
 	var mm := _multimesh_buffers(wc)
 	var ms := (Time.get_ticks_usec() - t) / 1000.0
 	_mutex.lock()
 	stats["ms_build"] += ms
-	_done.append([k, wc, mm])
+	if _timing.has(k):
+		_timing[k][2] = Time.get_ticks_usec()
+	_done.append([k, wc, mm, seq])
 	_mutex.unlock()
 
 
@@ -517,9 +603,15 @@ func _multimesh_buffers(wc: WorldCell) -> Dictionary:
 	## espécie -> [bloco] -> PackedFloat32Array (12 floats por planta), feito na thread
 	var out := {}
 	var sub_size := WorldData.CELL / SUB
+	var lots := {}
 	for sp: String in wc.plants:
+		lots[sp] = wc.plants[sp]
+	for obj: String in wc.poles:
+		lots["__poste:" + obj] = wc.poles[obj]
+	lots["__poste:poste_luz"] = (wc.poles.get("poste_luz", []) as Array) + Array(wc.lamps)
+	for sp: String in lots:
 		var groups := {}
-		for xf: Transform3D in wc.plants[sp]:
+		for xf: Transform3D in lots[sp]:
 			var si := clampi(int((xf.origin.x - wc.ox) / sub_size), 0, SUB - 1)
 			var sj := clampi(int((xf.origin.z - wc.oz) / sub_size), 0, SUB - 1)
 			var g := sj * SUB + si
@@ -530,9 +622,6 @@ func _multimesh_buffers(wc: WorldCell) -> Dictionary:
 		for g: int in groups:
 			packed[g] = _pack(groups[g])
 		out[sp] = packed
-	out["__postes"] = {0: _pack(wc.lamps)}
-	for obj: String in wc.poles:
-		out["__poste:" + obj] = {0: _pack(wc.poles[obj])}
 	# poça de luz no chão embaixo de cada poste (só aparece à noite, pelo shader)
 	var gl: Array = []
 	for g: Vector3 in wc.glows:
@@ -590,6 +679,7 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 	c.heights = tr.heights
 	c.side = wc.n
 	c.step = wc.step
+	c.occupied = wc.occ
 	if not wc._road_grid.is_empty():
 		var bucket := WorldCell.ROAD_BUCKET
 		for z in range(floori(wc.oz / bucket), ceili((wc.oz + WorldCell.CELL) / bucket)):
@@ -627,14 +717,13 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 	# plantas
 	var plants_far := float(Atmosphere.current.q("plantas_distancia", 0.0) if Atmosphere.current else _initial_quality.get("plantas_distancia", 0.0))
 	var plants_shadow := bool(Atmosphere.current.q("plantas_sombra", true) if Atmosphere.current else _initial_quality.get("plantas_sombra", true))
+	var near_range := float(Atmosphere.current.q("arvores_perto", 110.0) if Atmosphere.current else _initial_quality.get("arvores_perto", 110.0))
 	for sp: String in mm:
 		var mesh: Mesh
-		if sp == "__postes":
-			mesh = lamp_mesh
-		elif sp == "__brilho":
+		if sp == "__brilho":
 			mesh = glow_mesh
 		elif sp.begins_with("__poste:"):
-			mesh = _pole_mesh(sp.substr(8))
+			mesh = _pole_mesh(sp.substr(8), true)
 		else:
 			mesh = veg.meshes.get(sp)
 		if mesh == null:
@@ -655,7 +744,9 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if sp.begins_with("__"):
 				# Um lote de postes pode cobrir 250 m. Mantém margem para quem está na borda.
-				mmi.visibility_range_end = 550.0
+				# Banco, lixeira e placa têm peça miúda e somem antes: a essa distância são um ponto.
+				var small := sp.begins_with("__poste:") and not sp.begins_with("__poste:poste")
+				mmi.visibility_range_end = 340.0 if small else 550.0
 				mmi.visibility_range_end_margin = 25.0
 			else:
 				# Qualidade baixa/média: planta some de longe e (na baixa) não faz sombra.
@@ -671,6 +762,10 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 					mmi.visibility_range_end_margin = 30.0
 					mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			c.root.add_child(mmi)
+			if veg.near.has(sp):
+				_plants_near(c.root, mmi, veg.near[sp], near_range, buf)
+			elif sp.begins_with("__poste:"):
+				_plants_near(c.root, mmi, _pole_mesh(sp.substr(8)), PROPS_NEAR, buf)
 	# colisão: relevo, prédios, troncos
 	c.body = StaticBody3D.new()
 	c.body.collision_layer = 1
@@ -893,6 +988,9 @@ func _exit_tree() -> void:
 	for k in _tasks:
 		WorkerThreadPool.wait_for_task_completion(_tasks[k])
 	_tasks.clear()
+	for id in _orphans:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_orphans.clear()
 
 
 # ------------------------------------------------------------------ serviços
@@ -917,6 +1015,33 @@ func lights_near(p: Vector3, radius: float, storefronts: Array = []) -> Array:
 
 func place_name(p: Vector3) -> String:
 	return data.place_name(p)
+
+
+## O bloco perto da câmera usa a malha com galhos e ramos pequenos; o resto fica com a de longe.
+## As duas usam as mesmas posições (places), então nada se mexe na troca.
+static func _plants_near(root: Node3D, far: MultiMeshInstance3D, mesh: ArrayMesh, reach: float, places: PackedFloat32Array) -> void:
+	if reach <= 0.0:
+		return
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.mesh = mesh
+	m.instance_count = far.multimesh.instance_count
+	m.buffer = places
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = m
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Sem margem: com ela, um bloco que surge já perto do limite não mostrava nenhuma das duas.
+	mmi.visibility_range_end = reach
+	root.add_child(mmi)
+	# A sombra sai sempre da malha simples: na mata fechada, desenhar cada ramo de novo em cada
+	# corte da sombra custava mais que a própria árvore.
+	if far.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		var shade := MultiMeshInstance3D.new()
+		shade.multimesh = far.multimesh
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		shade.visibility_range_end = reach
+		root.add_child(shade)
+	far.visibility_range_begin = reach
 
 
 func ground_height(x: float, z: float) -> float:

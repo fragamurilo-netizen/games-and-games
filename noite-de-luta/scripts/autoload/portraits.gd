@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 93
+const VERSION := 104
 const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
 const SILHOUETTE_KEY := -2
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
@@ -28,7 +28,7 @@ static var DIR: String = _dir()
 static var VDIR: String = DIR.path_join("v%d" % VERSION)
 const OLD_DIR := "user://cache/retratos"
 ## Tamanhos guardados: [lado em que o retrato é montado, lado da textura].
-const SIZES := [[64, 144], [112, 256], [220, 512]]
+const SIZES := [[64, 144], [112, 256], [220, 512], [440, 1024]]
 ## Memória de textura que os retratos podem ocupar.
 const BUDGET := 80 * 1024 * 1024
 ## 3.45: no celular o teto é menor (as telas do Mundo real já passam de 600 MB com os scripts).
@@ -55,8 +55,8 @@ class Job:
 	## Camadas já assadas em triângulos (`PortraitBake`): a thread principal só as reproduz.
 	var layers: Array = []
 	var studio: Dictionary = {}
-	var pages: Array = []
-	var holds_atlas := false
+	var pages: Dictionary = {}
+	var holds_slot := false
 	var image: Image
 	var save := false
 	var path := ""
@@ -67,16 +67,10 @@ class Job:
 	## própria thread: fora da árvore, nada dele passa pela thread principal).
 	var spec: Dictionary = {}
 
-# Mantém só as pranchas efetivamente usadas. Dividem com os retratos o
-# mesmo teto de texturas, inclusive no Android.
-var _pages: Dictionary = {} # Caminho -> textura, em ordem de uso.
-var _torso: Texture2D
-# Os trabalhos de disco e de desenho seguem paralelos. Reservar o lote
-# de uma única pessoa até o fim da renderização evita que a fila de
-# espera retenha todas as pranchas do catálogo ao abrir uma lista.
+# As imagens de um retrato realista só existem até a foto. Uma pessoa por
+# vez com as referências abertas evita que uma lista inteira as retenha.
 var _page_slot := Semaphore.new()
-const ATLAS_GRACE_MS := 1500
-var _page_deadline := 0
+
 var _mem: Dictionary = {} # chave -> [textura, bytes]
 var _order: Array = [] # chaves, da menos para a mais recente
 var _bytes := 0
@@ -137,11 +131,6 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_OS_MEMORY_WARNING:
-		_lock.lock()
-		_pages.clear()
-		_torso = null
-		_lock.unlock()
-		_page_deadline = 0
 		_trim_mem(budget / 4)
 
 
@@ -151,7 +140,8 @@ static func bucket_for(px: int) -> int:
 		return 0
 	if px <= 150:
 		return 1
-	return 2
+	# O maior só serve ao ensaio de estúdio e à exportação em tela cheia.
+	return 2 if px <= 320 else 3
 
 
 ## O que identifica um retrato: {seed, eth, age, look, trim, suit, accent}.
@@ -159,9 +149,11 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 	var drawing := (AppSettings.portrait_style if preview_style == "" else preview_style) == "2d"
 	var real := RealPhotos.real_identity(f, w)
 	var saved := RealPhotos.has_photo(f, w)
-	# Um atleta real sem foto nunca entra na fila de geração. O caminho
-	# fica no pedido para a tela acompanhar a chegada do primeiro download.
-	if real and (not saved or (not drawing and preview_style.is_empty())):
+	# Atleta real sem foto no aparelho: o modo Realista mostra o retrato medido
+	# nas fotos dele (3.84). Sem medida, ou no modo 2D, continua a silhueta. O
+	# caminho fica no pedido para a tela acompanhar o primeiro download.
+	var scan := PortraitLikeness.key_for(f, w) if real and not drawing else ""
+	if real and ((not saved and scan.is_empty()) or (saved and not drawing and preview_style.is_empty())):
 		var record := {"photo_only":true, "studio":true}
 		if saved or RealPhotos.eligible(f, w):
 			record["photo_path"] = RealPhotos.path_of(f)
@@ -195,6 +187,10 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 		if real:
 			# A seleção acontece na exibição e não grava peças no save.
 			spec["roster"] = true
+			if not scan.is_empty():
+				spec["scan"] = scan
+				if not saved and preview_style.is_empty():
+					spec["photo_path"] = RealPhotos.path_of(f)
 		if drawing:
 			spec.look["fem"] = int(f.is_female())
 		elif Studio.eligible(f, spec.look, real):
@@ -240,6 +236,8 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 		base = hash([base, "estudio"])
 		if ver >= 90 and spec.get("roster", false):
 			base = hash([base, "elenco"])
+		if ver >= 100 and spec.has("scan"):
+			base = hash([base, spec.scan])
 	if ver >= 58 and spec.has("recovery"):
 		base = hash([base, spec.recovery])
 	# A mesma chave serve ao disco e à fila de renderização. Guardar os
@@ -247,7 +245,7 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 	# distinto mesmo se os resumos de 32 bits coincidirem.
 	if ver >= 85:
 		var cast := int(spec.get("look",{}).get("studio_cast",0))
-		base |= (cast & (0x1fffffff if ver >= 87 else 0xffffff)) << 32
+		base |= ((hash(cast) & 0x7fffffff) if ver >= 100 else (cast & 0x1fffffff)) << 32
 	return base
 
 
@@ -267,6 +265,8 @@ func texture(key: int) -> Texture2D:
 ## `who._on_texture` quando não estava na memória.
 func want(spec: Dictionary, px: int, who: Object = null) -> int:
 	var bucket := bucket_for(px)
+	if bucket == 3 and not spec.get("procedural", false):
+		bucket = 2
 	var key := key_of(spec, bucket)
 	if key == SILHOUETTE_KEY or _mem.has(key):
 		return key
@@ -396,12 +396,13 @@ func _worker() -> void:
 				if job.spec.get("procedural", false):
 					job.studio = Studio.recipe(job.spec)
 					job.studio["ink_mask"] = Studio.ink_for(job.studio)
+					job.studio["mesh"] = Studio.mesh_of(job.studio)
 					_page_slot.wait()
 					if _exit:
 						return
-					job.holds_atlas = true
-					job.pages = Studio.load_pages(bool(job.spec.look.get("fem", 0)), job.studio, _reserve_pages)
-					if job.pages.has(null):
+					job.holds_slot = true
+					job.pages = Studio.load_pages(bool(job.spec.look.get("fem", 0)), job.studio, int(SIZES[job.bucket][1]))
+					if job.pages.get("base_map") == null:
 						job.studio.clear()
 						_release_pages(job)
 				if job.studio.is_empty():
@@ -411,36 +412,10 @@ func _worker() -> void:
 		_lock.unlock()
 
 
-## A reserva acontece antes de abrir as imagens. A chave inserida por
-## último fica no fim do Dictionary, inclusive se a prancha já existia.
-## O pacote móvel comporta seis fotos e as clavículas (~44 MiB).
-func _reserve_pages(paths: Array) -> void:
-	_lock.lock()
-	for path: String in paths:
-		var retained: Texture2D = _pages.get(path)
-		_pages.erase(path)
-		_pages[path] = retained
-	_limit_pages(6 if budget < BUDGET else 10)
-	_lock.unlock()
-	_trim_for_studio.call_deferred()
-
-
-func _limit_pages(limit: int) -> void:
-	while _pages.size() > limit:
-		_pages.erase(_pages.keys()[0])
-
-
-func _trim_for_studio() -> void:
-	_lock.lock()
-	var reserved := Studio.texture_bytes(_pages.size())
-	_lock.unlock()
-	_trim_mem(budget - reserved)
-
-
 func _release_pages(job: Job) -> void:
-	if job.holds_atlas:
-		job.pages = []
-		job.holds_atlas = false
+	if job.holds_slot:
+		job.pages = {}
+		job.holds_slot = false
 		_page_slot.post()
 
 
@@ -574,11 +549,6 @@ func _trim_disk() -> void:
 func _process(delta: float) -> void:
 	if _jobs.is_empty() and _rendering == 0:
 		_slow = false
-		if _page_deadline > 0:
-			if Time.get_ticks_msec() < _page_deadline:
-				return
-			_limit_pages(3)
-			_page_deadline = 0
 		set_process(false)
 		return
 	_slow = delta > SLOW_FRAME
@@ -650,12 +620,6 @@ func _render(job: Job) -> void:
 	vp.gui_disable_input = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if not job.studio.is_empty():
-		_torso = job.pages[2]
-		for tex: Texture2D in job.pages:
-			if tex != _torso:
-				_pages[tex.resource_path] = tex
-		if budget < BUDGET and _pages.size() > 3:
-			_page_deadline = Time.get_ticks_msec() + ATLAS_GRACE_MS
 		vp.add_child(Studio.draw_at(px, job.studio, job.pages))
 	else:
 		var r := Replayer.new()
@@ -742,7 +706,7 @@ func _publish(job: Job, tex: Texture2D, bytes: int) -> void:
 		for who in lst:
 			if is_instance_valid(who):
 				who.call(&"_on_texture", tex)
-	_trim_for_studio()
+	_trim_mem(budget)
 
 
 func _trim_mem(limit: int) -> void:

@@ -22,6 +22,9 @@ static var fight_speed: int = 0
 const FIGHT_VIEWS: Array[String] = ["2d", "texto", "octagon3d"]
 const FIGHT_VIEW_NAMES: Array[String] = ["2D", "Texto", "3D"]
 static var fight_view: String = "octagon3d"
+## Luta em tela cheia (a escolha fica para as próximas) e o placar pequeno por cima dela.
+static var fight_theater: bool = false
+static var theater_score: bool = true
 ## Só apresentação: médico, estatísticas e resultado não dependem desta preferência.
 static var injuries: int = 0 # normal, reduzido, desligado
 
@@ -86,6 +89,8 @@ static func _read() -> void:
 	fight_speed = clampi(int(cfg.get_value("jogo", "fight_speed", fight_speed)), 0, FIGHT_SPEEDS.size() - 1)
 	injuries = clampi(int(cfg.get_value("jogo", "injuries", injuries)), 0, 2)
 	reduce_motion = bool(cfg.get_value("jogo", "reduce_motion", reduce_motion))
+	fight_theater = bool(cfg.get_value("jogo", "luta_tela_cheia", fight_theater))
+	theater_score = bool(cfg.get_value("jogo", "placar_tela_cheia", theater_score))
 	fight_view = String(cfg.get_value("jogo", "fight_view", fight_view))
 	if fight_view not in FIGHT_VIEWS:
 		fight_view = "2d"
@@ -134,6 +139,8 @@ static func save_settings() -> void:
 	cfg.set_value("jogo", "fight_speed", fight_speed)
 	cfg.set_value("jogo", "injuries", injuries)
 	cfg.set_value("jogo", "reduce_motion", reduce_motion)
+	cfg.set_value("jogo", "luta_tela_cheia", fight_theater)
+	cfg.set_value("jogo", "placar_tela_cheia", theater_score)
 	cfg.set_value("jogo", "fight_view", fight_view)
 	cfg.set_value("jogo", "lang", lang)
 	cfg.set_value("jogo", "mundo_real", world_real)
