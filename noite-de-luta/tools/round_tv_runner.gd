@@ -44,13 +44,23 @@ func _world(fight_seed: int) -> GameWorld:
 	return w
 
 
+func _seek(stoppage: bool) -> int:
+	for i in range(200, 260):
+		var w := _world(i)
+		var res := Career.engine_for(w, w.bout(1), true).run_all()
+		if (int(res.round) == 1) == stoppage:
+			return i
+	return 200
+
+
 func _run() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await _frames(6)
-	# Com o motor da 3.75.0, a luta 207 termina no primeiro round. A 204 chega ao gongo.
+	# A prova precisa de uma luta que acaba no primeiro round e de outra que chega ao gongo. Procura a
+	# semente no motor de agora, para não depender da calibragem de uma versão.
 	var stoppage := "--stoppage" in OS.get_cmdline_user_args()
-	var fight_seed := 207 if stoppage else 204
+	var fight_seed := _seek(stoppage)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seed="):
 			fight_seed = int(a.substr(7))
