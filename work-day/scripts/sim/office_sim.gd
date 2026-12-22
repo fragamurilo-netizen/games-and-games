@@ -13,6 +13,7 @@ signal day_ended(report: Dictionary)
 signal chapter_revealed(who: String, text: String)
 
 const RUN_MULTIPLIER := 2.15
+const SNEAK_MULTIPLIER := 0.62
 const WALK := 2.0              # metros por minuto de jogo
 const TALK_DIST := 0.85
 
@@ -66,6 +67,7 @@ var goals := preload("res://scripts/sim/daily_goals.gd").new()               # m
 var errands := Errands.new()   # o que foi pedido em conversa e a pessoa levantou para fazer
 var brawls := Brawls.new()     # discussão, empurrão e briga entre colegas (e contra a chefia)
 var rumors := Rumors.new()     # o que o andar comenta e quem já sabe
+var pcs := Computers.new()     # o que cada um faz de verdade no computador da firma
 var persistent := false       # campanha de verdade (o jogo), não uma simulação de teste
 var restored := false
 var perception := OfficePerception.new()
@@ -123,6 +125,7 @@ func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := fal
 	errands.setup(self)
 	brawls.setup(self)
 	rumors.setup(self)
+	pcs.setup(self)
 	confrontation.setup(self)
 	breaks.setup(self)
 	bonds.setup(self)
@@ -259,6 +262,7 @@ func tick(dm: float) -> void:
 	free.tick(dm)
 	brawls.tick()
 	rumors.tick()
+	pcs.tick(dm)
 	ai.tick(dm)
 	if abs_min >= _next_check and boss.task.get("acao") != "break_time" and visit.guest.is_empty() and not response.serving() and improv.active.is_empty() and confrontation.active.is_empty() and not improv.released:
 		_next_check = abs_min + 20.0
@@ -293,6 +297,7 @@ func _start_day(first := false) -> void:
 	errands.new_day()
 	brawls.new_day()
 	rumors.new_day()
+	pcs.new_day()
 	confrontation.new_day()
 	_arrived_today.clear()
 	_departed_today.clear()
@@ -473,7 +478,7 @@ func _work(e: Employee, dm: float) -> void:
 	var energy := 0.45 + 0.55 * e.v("energia")
 	var boost := 1.3 if abs_min < e.acelera_ate else 1.0
 	var pts := base * (0.45 + e.habilidade) * mood * energy * boost * dm
-	pts = ai.on_work(e, pts) * free.focus()
+	pts = ai.on_work(e, pts) * free.focus() * pcs.focus(e)
 	e.trabalho_min_hoje += dm
 	# Trabalho gasto não é sinônimo de pontos aplicados. Um bloqueio de validação
 	# pode limitar a produção; não atribuir ao funcionário crédito que o projeto não recebeu.
@@ -678,7 +683,8 @@ func _best_partner(e: Employee) -> Employee:
 	var best: Employee = null
 	var bs := 0.15
 	for o in staff:
-		if not social.available(e, o, abs_min):
+		# Quem está cumprindo um pedido não é parado no caminho para papear.
+		if errands.busy(o) or not social.available(e, o, abs_min):
 			continue
 		if ai.preferred_peer(e, o):
 			return o
@@ -1224,6 +1230,8 @@ func _boss_update(dm: float) -> void:
 		var step := WALK * 1.15 * dm * breaks.pace()
 		if boss.pose == "correr" and task.is_empty():
 			step *= RUN_MULTIPLIER
+		elif boss.pose == "esgueirar":
+			step *= SNEAK_MULTIPLIER
 		if abs_min < float(boss.get("wound_until", -1.0)):
 			step *= float(confrontation.data.wound_speed)
 		var path: PackedVector3Array = boss["path"]

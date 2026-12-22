@@ -33,6 +33,7 @@ var params: Dictionary = {}        # parâmetros misturados, prontos para o anim
 var _target: Dictionary = {}
 var _pick_in := 0.0
 var forced := ""                   # teste e editor: fixa uma emoção
+var screen_body := ""              # jeito de quem abriu outra coisa no computador (Computers.body)
 var forced_intensity := 1.0
 
 
@@ -177,7 +178,7 @@ func _motion(e: Employee, now_min: float, vars: Dictionary) -> void:
 	_target["office"] = {"role": role, "headset": "headset" in acc, "watch": "relogio" in acc,
 		"glasses": HumanBuilder._glasses_of(e.aparencia) not in ["", "nenhum"], "coffee": "cafe_toda_hora" in habits,
 		"punctual": "pontual" in habits or style == "pace", "disguise": disguise,
-		"curious": "fofoqueiro" in habits, "watched": watch > 0.35, "quiet": "silencioso" in habits}
+		"curious": "fofoqueiro" in habits, "watched": watch > 0.35, "quiet": "silencioso" in habits, "tela": screen_body}
 	# Resíduos emocionais aparecem mesmo se a emoção dominante for concentração.
 	var pressure := float(_target.get("tension", 0.0))
 	var assured := float(_target.get("confidence", 0.0)) * (1.0 - pressure)

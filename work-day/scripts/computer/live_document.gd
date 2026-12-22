@@ -26,9 +26,21 @@ var _phase := 0.0
 var _stage := 0
 var _accent := GREEN
 var _visible_row := 0
+var _web: RefCounted
 
 
 func refresh(row: Dictionary, catalog: Dictionary, stamp: String) -> bool:
+	if row.get("mode", View.OFF) == View.WEB:
+		# O relógio da sessão basta: não vale comparar o tabuleiro inteiro do joguinho.
+		if frame.get("layout", "") == row.layout and frame.get("seed", -1) == row.seed and frame.clock == row.clock:
+			return false
+		frame = row
+		caption = stamp
+		portal = catalog
+		visible_text = row.app
+		work_clock = row.clock
+		queue_redraw()
+		return true
 	if frame == row and caption == stamp and portal == catalog:
 		return false
 	caption = stamp
@@ -170,6 +182,11 @@ func _paragraph(x: float, y: float, px: int, step: int, width: int, caret := fal
 func _draw() -> void:
 	_rect(0, 0, 832, 468, UI.WELL)
 	if frame.get("mode", View.OFF) == View.OFF:
+		return
+	if frame.mode == View.WEB:
+		if _web == null:
+			_web = preload("res://scripts/computer/leisure_screens.gd").new()
+		_web.draw(self, frame)
 		return
 	if frame.mode == View.BREAK:
 		_pause()

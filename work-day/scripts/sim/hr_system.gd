@@ -427,7 +427,7 @@ func dismiss(id: String, justa_causa := false, style := "apoio") -> Dictionary:
 
 ## O que sustenta uma justa causa: confissão, agressão registrada ou três advertências no mês.
 func has_cause(e: Employee) -> bool:
-	return not e.segredos_resolvidos.is_empty() or e.mente.get("justa_causa", "") != "" or warnings(e) >= 3
+	return not e.segredos_resolvidos.is_empty() or e.mente.get("justa_causa", "") != "" or warnings(e) >= 3 or sim.pcs.proofs(e) >= 3
 
 
 ## Advertência por escrito. A terceira em 30 dias sustenta uma justa causa.

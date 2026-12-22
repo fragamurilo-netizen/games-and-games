@@ -317,6 +317,8 @@ func tick(delta: float, real_delta: float) -> void:
 			_scene_mood = left
 			expr.forced = left
 			expr.forced_intensity = 0.85
+	if emp != null:
+		expr.screen_body = sim.pcs.body(emp)
 	expr.update(emp, sim.abs_min, real_delta)
 	if rebuilt or reset_display:
 		expr.snap()

@@ -93,6 +93,8 @@ func _resume(e: Employee) -> void:
 		sim._start(e, DB.activities.get(j.atividade, {}))
 		return
 	sim._release(e)
+	e.moving = false          # larga o caminho que estava fazendo
+	e.path = PackedVector3Array()
 	e.slot = {}
 	e.act = {"id": ACT, "nome": str(j.nome), "onde": "", "carry": str(j.get("carry", ""))}
 	e.phase = "fazendo"
@@ -107,8 +109,8 @@ func update(e: Employee, dm: float) -> bool:
 		return false
 	var j: Dictionary = jobs[e.id]
 	if not j.on:
-		if e.talking or e.partner != null:
-			return false          # termina a conversa em que está
+		if e.talking:
+			return false          # termina a conversa em que está; se só ia puxar assunto, desiste
 		_resume(e)
 		return true
 	if e.act.get("id", "") != ACT:
@@ -181,6 +183,12 @@ func _enter(e: Employee, j: Dictionary, s: Dictionary) -> void:
 		"sair":
 			_leave_slot(e)
 			sim._route(e, sim.layout.entrance)
+		"tela":
+			var o: Employee = sim.by_id.get(j.alvo)
+			if o == null or not sim.pcs.at_desk(o):
+				_next(e, j)
+				return
+			_walk_to(e, sim.pcs.view_spot(o, 1.0 if e.id < o.id else -1.0))
 		"seguir", "esperar":
 			_leave_slot(e)
 			if str(s.faz) == "esperar":
@@ -270,6 +278,8 @@ func _run(e: Employee, j: Dictionary, s: Dictionary, dm: float) -> void:
 				_next(e, j)
 			else:
 				_next(e, j)
+		"tela":
+			_screen(e, j, dm)
 		"seguir":
 			_follow(e, j, dm)
 			if float(j.left) <= 0.0:
@@ -439,6 +449,31 @@ func _dirt(e: Employee) -> Dictionary:
 			near = d
 			best = m
 	return best
+
+
+## Em pé atrás de um colega: assistindo ao que ele mostra ou limpando o vírus.
+func _screen(e: Employee, j: Dictionary, dm: float) -> void:
+	var fixing: bool = j.id == "limpar_pc"
+	var o: Employee = sim.by_id.get(j.alvo)
+	var ok: bool = o != null and (sim.pcs.ills.has(o.id) and sim.pcs.at_desk(o) if fixing else true)
+	if ok and int(j.phase) == 0:
+		j.phase = 1
+		if fixing:
+			_face(e, o.pos + sim.pcs._fwd(o) * 0.6)
+			_speak(e, sim.pcs._line(sim.pcs.data.entre_eles.ti_chega, e))
+		else:
+			ok = sim.pcs.arrived(e, o.id)
+	elif ok and fixing:
+		e.pose = "em_pe_usando"
+	elif ok:
+		ok = sim.pcs.watch(e, o.id, dm)
+	if ok and float(j.left) > 0.0:
+		return
+	if ok and fixing:
+		sim.pcs.cure(o, e)
+	elif not fixing:
+		sim.pcs.left(e, j.alvo)
+	_next(e, j)
 
 
 # ------------------------------------------------------------------ falar com o colega

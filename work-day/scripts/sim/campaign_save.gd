@@ -9,7 +9,8 @@ const VERSION := 1
 const LIMIT := 4 * 1024 * 1024
 const PHASES := ["manha", "noite"]
 ## O que a cabeça de cada um leva de um dia para o outro. O resto é transitório ou já é salvo no social.
-const MIND := ["episodios", "tarefa", "agenda", "zoeira", "atrito", "ferido", "briga", "falada", "advertencias", "suspenso", "return_day", "justa_causa", "dedurou"]
+const MIND := ["episodios", "tarefa", "agenda", "zoeira", "atrito", "ferido", "briga", "falada", "advertencias", "suspenso", "return_day", "justa_causa", "dedurou",
+	"tela", "ultima_tela", "recordes", "aposta", "saida", "bico", "falta", "queixa_tela"]
 const PERSON := ["salario", "cargo", "queixas", "assedio", "recusou", "caso", "encontros", "processo",
 	"capitulos_vistos", "chegada_h", "saida_h", "dias_casa"]
 const LISTS := ["segredos_conhecidos", "segredos_resolvidos", "conhecidos", "memoria"]
@@ -86,7 +87,7 @@ static func store(sim: OfficeSim, phase: String) -> bool:
 		"minute": sim.abs_min, "hour": sim.hour, "money": sim.money, "reputation": sim.reputacao, "style": sim.estilo,
 		"serial": sim._project_serial, "seed": str(sim.rng.seed), "rng": str(sim.rng.state), "event_rng": str(sim._event_rng.state),
 		"sequence": sim.social.runtime_day(sim.day), "projects": sim.projects.duplicate(true), "lawsuits": sim.processos.duplicate(true),
-		"cooldowns": sim.ev_cool.duplicate(true), "report": sim.report.duplicate(true), "goals": sim.goals.to_save(), "rumors": sim.rumors.to_save(),
+		"cooldowns": sim.ev_cool.duplicate(true), "report": sim.report.duplicate(true), "goals": sim.goals.to_save(), "rumors": sim.rumors.to_save(), "screens": sim.pcs.to_save(),
 		"people": people, "systems": Campanha.snapshot()}
 	var file := path(str(sim.company.id), sex)
 	var text := JSON.stringify(d, "", true, true)
@@ -135,6 +136,7 @@ static func restore(sim: OfficeSim, d: Dictionary) -> void:
 	sim._event_rng.state = str(d.get("event_rng", "1")).to_int()
 	sim.goals.from_save(d.get("goals", {}))
 	sim.rumors.from_save(d.get("rumors", {}))
+	sim.pcs.from_save(d.get("screens", {}))
 	sim._next_check = sim.abs_min + 30.0
 	sim.reserved.clear()
 	for e: Employee in sim.staff:

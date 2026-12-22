@@ -309,7 +309,7 @@ func active_app(e: Employee) -> String:
 
 ## Projeção de leitura independente da permissão de operação. A tela nunca
 ## recebe o registro original, títulos privados, anexos, instruções ou anotações.
-enum View { OFF, PROJECT, MAIL, SUPPORT, EDIT, REVIEW, BREAK }
+enum View { OFF, PROJECT, MAIL, SUPPORT, EDIT, REVIEW, BREAK, WEB }
 
 
 func _app(frame: Dictionary, mode: View, layout: String) -> Dictionary:
@@ -397,6 +397,11 @@ func _support(e: Employee, frame: Dictionary) -> bool:
 func screen_frame(e: Employee, auxiliary := false) -> Dictionary:
 	if e == null or e.status != "presente" or e.moving or e.phase != "fazendo" or e.mesa.is_empty() or e.slot.get("owner") != e.mesa:
 		return {"mode": View.OFF}
+	# O que a pessoa abriu no lugar do trabalho. O segundo monitor segue com a planilha.
+	var other := {} if auxiliary else _sim.pcs.frame(e)
+	if not other.is_empty():
+		other.mode = View.WEB if other.has("layout") else View.OFF
+		return other
 	var clock := float(e.trabalho_min_hoje)
 	var frame := {"clock": clock, "progress": 0.0, "user": e.apelido, "job": e.cargo, "day": _sim.day,
 		"auxiliary": auxiliary, "variant": absi(hash(e.id)) % 12}

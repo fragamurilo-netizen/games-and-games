@@ -928,6 +928,10 @@ func _person_actions(e: Employee) -> void:
 	if not e.gone() and e.mesa != "":
 		var workstation := _button(tools, "", func() -> void: desk_request.emit(e.mesa))
 		UI.key(workstation, UI.Icon.COMPUTER, "Ver computador e objetos da mesa", 44, 44, 27)
+		if sim.pcs.at_desk(e):
+			var spy := _button(tools, "", func() -> void: play.game.peek.peek(e.id))
+			spy.name = "EspiarTela"
+			UI.key(spy, UI.Icon.EYE, "Espiar a tela: chegar de fininho por trás", 44, 44, 27)
 	if e.present() and not e.gone():
 		var chat := _button(tools, "Conversar por texto", func() -> void: chat_request.emit(e.id), "O chefe se aproxima antes de abrir a conversa.")
 		chat.icon = UI.icon(UI.Icon.NEWS)
@@ -1390,7 +1394,7 @@ func over_ui(p: Vector2) -> bool:
 	if is_instance_valid(coach) and ((coach.card.is_visible_in_tree() and coach.card.get_global_rect().has_point(p)) or coach.sheet.is_visible_in_tree()):
 		return true
 	if is_instance_valid(play):
-		for c: Control in play.rects() + play.game.brawl.rects():
+		for c: Control in play.rects() + play.game.brawl.rects() + play.game.peek.rects():
 			if c.is_visible_in_tree() and c.get_global_rect().has_point(p):
 				return true
 	if is_instance_valid(agenda) and agenda.ticket.is_visible_in_tree() and agenda.ticket.get_global_rect().has_point(p):

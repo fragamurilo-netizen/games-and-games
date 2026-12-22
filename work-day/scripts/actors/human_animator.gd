@@ -83,6 +83,7 @@ var glance := preload("res://scripts/actors/office_glance.gd").new()
 var confront := preload("res://scripts/actors/confrontation_motion.gd").new()
 var improv := preload("res://scripts/actors/improv_motion.gd").new()
 var free := preload("res://scripts/actors/free_motion.gd").new()
+var screen := preload("res://scripts/actors/screen_motion.gd").new()   # corpo de quem enrola no computador
 var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
 ## Expressão e linguagem corporal (NpcExpression.params): rosto, postura e jeito de andar.
 var emo: Dictionary = {}
@@ -286,6 +287,7 @@ func update(delta: float) -> void:
 	t += delta
 	pose_t += delta
 	support_motion.advance(self, delta)
+	screen.update(self, delta)
 	if pose == "digitar":
 		_work_clock += delta * (0.78 + 0.26 * _e("focus", 0.5) + 0.31 * _e("tension") + 0.18 * _var)
 	# inclinação para dentro da curva, proporcional a velocidade x giro
@@ -410,7 +412,7 @@ func _face_layer(delta: float) -> void:
 		lid = maxf(lid, 6.0 if pose in ["celular", "ler", "sentar_celular", "sentado_celular", "digitar"] else 0.0)
 	if not dead:
 		# pálpebra pesada no cansaço e no tédio, olho arregalado no susto e na ansiedade
-		lid = clampf(lid + _e("palpebra") * (1.0 - lid / 34.0), -8.0, 34.0)
+		lid = clampf(lid + (_e("palpebra") + screen.lid) * (1.0 - lid / 34.0), -8.0, 34.0)
 	var lq := qx(lid)
 	sk.set_bone_pose_rotation(Bn.PALPEBRA_E, lq)
 	sk.set_bone_pose_rotation(Bn.PALPEBRA_D, lq)
@@ -451,7 +453,7 @@ func _face_layer(delta: float) -> void:
 	sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(jaw))
 	# cantos da boca e sobrancelhas pelo humor (posição, em metros da cabeça)
 	var hh: float = float(j.get("head_h", 0.23))
-	var sm := clampf(_e("sorriso") + smile * (0.35 if not emo.is_empty() else 1.0), -1.0, 1.0)
+	var sm := clampf(_e("sorriso") + smile * (0.35 if not emo.is_empty() else 1.0) + screen.grin, -1.0, 1.0)
 	var wide := _e("boca_larga") - _e("tension") * 0.12
 	if pose == "break_time":
 		wide -= 0.53 * maxf(break_motion.inhale, break_motion.exhale)
@@ -512,7 +514,7 @@ func _face_layer(delta: float) -> void:
 			gesture = 1.0
 			g = break_motion.grip
 		if pose == "digitar" and emo.has("office"):
-			g = maxf(g, 0.12 + _pause_weight * 0.11)
+			g = maxf(maxf(g, 0.12 + _pause_weight * 0.11), screen.grip())
 		for f in range(1, 5):
 			# digitando: cada dedo bate no seu tempo, curvado sobre as teclas
 			var tap := 0.0
@@ -1224,6 +1226,8 @@ func _work_rhythm(r: Array, profile: Dictionary) -> void:
 	r[B.COLUNA] = qx(lean)
 	r[B.CABECA] = qy(yaw) * qz(tilt)
 	_head(r, pitch - 0.46 * lean)
+	if screen.weight > 0.0:
+		screen.pose(self, r)
 
 
 ## O posto padrão tem tampo a 75 cm e o teclado a 52 cm do assento.
@@ -1261,6 +1265,12 @@ func _desk_hands(r: Array, root: Vector3) -> void:
 			at = at.lerp(head + orientation * target * H, w)
 			at.z += sin(PI * w) * 0.061
 			hand = hand.slerp(orientation * qz(16) * qx(148 if ear else 163), w)
+		if screen.weight > 0.0:
+			var other := screen.hand(self, r, root, s)
+			if not other.is_empty():
+				at = at.lerp(other[0], screen.weight)
+				hand = hand.slerp(other[1], screen.weight)
+				to_head = lerpf(to_head, other[2], screen.weight)
 		_reach_handle(r, root, s, at, contact, hand, to_head)
 
 

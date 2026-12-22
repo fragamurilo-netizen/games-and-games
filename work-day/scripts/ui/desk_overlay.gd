@@ -2,6 +2,7 @@ class_name DeskOverlay
 extends CanvasLayer
 
 signal closed
+signal clock(running: bool)        # a parede de telas da equipe é ao vivo
 
 const UI := preload("res://scripts/ui/office_theme.gd")
 const PROJECTS := "Projetos"
@@ -11,8 +12,9 @@ const MUTED := UI.SOFT
 const ACCENT := UI.MINT
 const FILE_STATUS := preload("res://scripts/computer/workstation.gd").STATUS
 const TABS := ["Início", "Agenda", "Projetos", "Mensagens", "Arquivos", "Intranet", "Chamados", "Bloco de notas"]
+const SCREENS := "Telas da equipe"
 const MARKS := {"Início": "desktop", "Agenda": "calendar", "Projetos": "case", "Mensagens": "mail",
-	"Arquivos": "folder", "Intranet": "globe", "Chamados": "support", "Bloco de notas": "note", "Objetos": "case", "Computador": "desktop"}
+	"Arquivos": "folder", "Intranet": "globe", "Chamados": "support", "Bloco de notas": "note", "Objetos": "case", "Computador": "desktop", "Telas da equipe": "wall"}
 
 var _desk: String
 var _item: String
@@ -224,6 +226,9 @@ func _icon(b: Button, key: String) -> void:
 			for i in [-12, 8]:
 				b.draw_rect(Rect2(i, 0, 5, 8), fg)
 			b.draw_polyline(PackedVector2Array([Vector2(11,7), Vector2(8,12), Vector2(0,12)]), hi, 2, true)
+		"wall":
+			for i in 4:
+				b.draw_rect(Rect2(-13 + 14 * (i % 2), -11 + 12 * (i / 2), 12, 10), hi if i == 1 else fg, i == 1, -1 if i == 1 else 2)
 		"note":
 			b.draw_rect(Rect2(-10, -12, 20, 24), fg, false, 2)
 			for i in 3:
@@ -237,6 +242,8 @@ func _launcher(access: bool) -> void:
 		node.queue_free()
 	_nav.add_child(_plain("  APLICATIVOS", 16, MUTED, UI.NUMBERS))
 	var sections := TABS.duplicate() if access else ["Computador"]
+	if access and _desk == DeskInteractions.OWN_DESK:
+		sections.append(SCREENS)
 	if not _items.is_empty():
 		sections.append("Objetos")
 	var unread := 0
@@ -269,7 +276,7 @@ func _launcher(access: bool) -> void:
 	_rule(_nav)
 	_nav.add_child(_plain("REDE LOCAL", 15, ACCENT, UI.NUMBERS))
 	_nav.add_child(_label("Sessão da chefia" if access else "Estação bloqueada", 19, INK))
-	_nav.add_child(_label("O tempo do jogo volta a correr ao fechar a tela." if access else _station, 16, MUTED))
+	_nav.add_child(_label("As telas são ao vivo: o relógio corre aqui." if _tab == SCREENS else ("O tempo do jogo volta a correr ao fechar a tela." if access else _station), 16, MUTED))
 
 
 func _finish() -> void:
@@ -309,6 +316,13 @@ func _button(parent: Control, label: String, action: Callable) -> Button:
 	return b
 
 
+## Aviso no rodapé sem refazer a página (as telas ao vivo continuam correndo).
+func _set_feedback(s: String) -> void:
+	_status = s
+	_feedback.text = s
+	_feedback.add_theme_color_override("font_color", UI.GOLD)
+
+
 func _set_status(s: String) -> void:
 	_status = s
 	_refresh.call_deferred()
@@ -326,6 +340,7 @@ func open_projects(project_id := "") -> void:
 
 func _pick(tab: String) -> void:
 	_tab = tab
+	clock.emit(tab == SCREENS)
 	_status = ""
 	_scroll.scroll_vertical = 0
 	if tab == "Arquivos":
@@ -381,6 +396,10 @@ func _refresh() -> void:
 			"Mensagens": _show_messages()
 			"Chamados": _show_tickets()
 			"Bloco de notas": _show_notes()
+			SCREENS:
+				var wall := preload("res://scripts/ui/screens_tab.gd").new()
+				_body.add_child(wall)
+				wall.build(self, pc)
 			_: _show_agenda()
 	if prev_text != "":
 		for b: Node in _body.find_children("*", "Button", true, false):

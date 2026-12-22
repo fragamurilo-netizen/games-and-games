@@ -17,6 +17,7 @@
   {"id": "combo", "tipo": "zoeira", "texto": "Fazer um combo de {n} ações diferentes", "conta": "combo", "n": [3, 5], "maximo": true},
   {"id": "guerra", "tipo": "zoeira", "texto": "Começar uma guerra de papel (caos em 100)", "conta": "guerra", "n": [1, 1]},
   {"id": "revide", "tipo": "zoeira", "texto": "Levar {n} revides e continuar de pé", "conta": "revidou", "n": [2, 4]},
-  {"id": "torta", "tipo": "zoeira", "texto": "Dar uma torta na cara de {n} pessoas", "conta": "torta", "n": [1, 3]}
+  {"id": "torta", "tipo": "zoeira", "texto": "Dar uma torta na cara de {n} pessoas", "conta": "torta", "n": [1, 3]},
+  {"id": "flagra", "tipo": "zoeira", "texto": "Flagrar {n} telas que não são trabalho", "conta": "flagra", "n": [2, 4]}
  ]
 }

@@ -2,11 +2,13 @@
  "_doc": "O que cada um faz de verdade no computador. 'apps' são sites, jogos e janelas (peso e duração por perfil); 'rende' é a fração do trabalho que ainda sai. As telas são desenhadas em scripts/computer/leisure_screens.gd e os jogos rodam em scripts/computer/pc_games.gd. Site adulto aparece sempre borrado.",
  "ritmo": {
   "cada": [
-   6,
-   12
+   12,
+   25
   ],
-  "tentacao": "0.02 + 0.3 * (1.0 - disciplina) + 0.16 * (1.0 - motivacao) + 0.12 * maxf(0.0, estresse - 0.55) + 0.12 * excessos + 0.07 * m_celular + 0.14 * vicio - 0.3 * chefe_perto * (0.4 + medo) - 0.18 * pressao * disciplina - 0.22 * monitora * (0.4 + medo)",
-  "nota": "0.32 + 0.6 * de_frente + 0.28 * medo - 0.24 * imerso - 0.18 * fone - 0.26 * sorrateiro",
+  "boatos_dia": 4,
+  "vicio_do_dia": 35,
+  "tentacao": "0.01 + 0.31 * (1.0 - disciplina) + 0.13 * (1.0 - motivacao) + 0.12 * maxf(0.0, estresse - 0.55) + 0.12 * excessos + 0.07 * m_celular + 0.14 * vicio - 0.3 * chefe_perto * (0.4 + medo) - 0.18 * pressao * disciplina - 0.22 * monitora * (0.4 + medo)",
+  "nota": "0.3 + 1.7 * de_frente + 0.35 * medo - 0.24 * imerso - 0.2 * fone - 0.32 * sorrateiro",
   "esconde": "0.32 + medo * 0.5 + grave * 0.6 + (1.0 - orgulho) * 0.12 - excessos * 0.12",
   "avisa": "0.1 + sociabilidade * 0.25 + lealdade * 0.2 + amizade * 0.45 - respeito * 0.22",
   "volta": "0.7 - medo * 0.5 - disciplina * 0.35",
@@ -1366,6 +1368,14 @@
   "historico": {
    "nome": "Ver o histórico",
    "dica": "Descobre o que estava aberto antes"
+  },
+  "ler": {
+   "nome": "Ler por cima do ombro",
+   "dica": "Descobre o que falam no grupo sem você"
+  },
+  "elogiar": {
+   "nome": "Elogiar o trabalho",
+   "dica": "Estava trabalhando de verdade"
   }
  },
  "fala_chefia": {
@@ -1568,6 +1578,18 @@
   "historico_sujo": [
    "O histórico eu apag... ah. Não apaguei.",
    "Isso aí foi o estagiário. Eu SOU o estagiário? Então foi ninguém."
+  ],
+  "recado": [
+   "AI! Fechei! Já fechei!",
+   "Quem... a chefia tá VENDO?",
+   "Meu Deus do céu. Fechei. Fechei tudo.",
+   "Isso é legal? Isso é LEGAL?"
+  ],
+  "recado_a_toa": [
+   "Eu tava TRABALHANDO!",
+   "Mas eu não tava fazendo nada! Digo, eu tava fazendo tudo!",
+   "Que susto. Perdi até a linha.",
+   "Agora eu também vou espiar a sua."
   ]
  },
  "desculpa": {
@@ -1861,8 +1883,5 @@
   "secreto": "O monitoramento das telas está ligado. Ninguém foi avisado.",
   "desligar": "O monitoramento das telas foi desligado.",
   "vazou": "Descobriram que você espia as telas. O clima azedou."
- },
- "placar": {
-  "lances": 0
  }
 }

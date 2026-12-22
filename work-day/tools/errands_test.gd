@@ -11,7 +11,8 @@ func check(ok: bool, what: String) -> void:
 
 
 func _ready() -> void:
-	for company: String in ["agencia", "atendimento", "advocacia"]:
+	var one := OS.get_environment("FIRMA")
+	for company: String in (["agencia", "atendimento", "advocacia"] if one == "" else [one]):
 		_company(company)
 	print("OK tarefas pedidas em conversa" if bad == 0 else "FALHOU %d" % bad)
 	get_tree().quit(bad)

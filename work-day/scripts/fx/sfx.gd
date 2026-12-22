@@ -9,7 +9,7 @@ static var _rng := RandomNumberGenerator.new()
 
 
 const ALL := ["boing", "pum", "grito", "grito2", "ai", "susto", "risada", "riso", "tapa", "palma", "palmas", "toque", "baque", "vento",
-	"papel", "creme", "cafe", "metal", "xixi", "sirene", "meta", "combo", "clique", "batida", "soco", "bronca"]
+	"papel", "creme", "cafe", "metal", "xixi", "sirene", "meta", "combo", "clique", "batida", "soco", "bronca", "foto", "cabo", "virus"]
 static var _lock := Mutex.new()
 
 
@@ -59,6 +59,9 @@ static func _make(id: String) -> AudioStreamWAV:
 		"sirene": s = _tone(1.1, 520.0, 1040.0, 1.4, 0.4, 2.2)
 		"meta": s = _notes([523.25, 659.25, 783.99, 1046.5], 0.085, 0.30)
 		"combo": s = _notes([659.25, 987.77], 0.06, 0.22)
+		"foto": s = _mix(_noise(0.05, 1500.0, 7000.0, 60.0, 0.9), _join(_buf(0.09), _noise(0.07, 900.0, 5200.0, 46.0, 0.8)))
+		"cabo": s = _mix(_tone(0.62, 640.0, 46.0, 5.0, 0.5), _noise(0.05, 900.0, 7000.0, 60.0, 0.9))
+		"virus": s = _notes([987.77, 739.99, 987.77, 739.99], 0.13, 0.26)
 		"clique": s = _tone(0.05, 900.0, 600.0, 70.0, 0.3)
 		_: s = _tone(0.05, 300.0, 200.0, 60.0, 0.1)
 	var pcm := PackedByteArray()
@@ -72,6 +75,11 @@ static func _make(id: String) -> AudioStreamWAV:
 	wav.data = pcm
 	_cache[id] = wav
 	return wav
+
+
+static func _join(a: PackedFloat32Array, b: PackedFloat32Array) -> PackedFloat32Array:
+	a.append_array(b)
+	return a
 
 
 static func _buf(seconds: float) -> PackedFloat32Array:

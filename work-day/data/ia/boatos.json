@@ -419,6 +419,126 @@
     "{sobre} tá de saída. Já parou até de reclamar do ar. Quem para de reclamar já foi embora."
    ]
   },
+  "freela": {
+   "nome": "o bico de {sobre}",
+   "picante": 0.5,
+   "pudor": 0.35,
+   "rel": -1,
+   "efeito": {
+    "motivacao": -1
+   },
+   "vida": 5,
+   "grave": 0.5,
+   "reacoes": [
+    "choca",
+    "defende",
+    "ja_sabia"
+   ],
+   "abre": [
+    "{sobre} faz bico pra fora no horário daqui. E cobra mais caro que a firma.",
+    "{sobre} tá desenhando cardápio de bar. A gente não atende bar.",
+    "Eu vi {sobre} mandando nota pra outro cliente. Daqui. Da nossa internet."
+   ]
+  },
+  "robo": {
+   "nome": "o robô que trabalha por {sobre}",
+   "picante": 0.6,
+   "pudor": 0.25,
+   "rel": -3,
+   "efeito": {
+    "motivacao": -2
+   },
+   "vida": 5,
+   "grave": 0.35,
+   "reacoes": [
+    "ri",
+    "raiva",
+    "ja_sabia"
+   ],
+   "abre": [
+    "Aquele e-mail lindo de {sobre}? Foi o robô. Tinha até 'espero que esta mensagem o encontre bem'.",
+    "{sobre} pede tudo pro robô. TUDO. Até o 'bom dia'.",
+    "O texto de {sobre} foi pro cliente com 'Claro! Segue uma versão mais cansada'."
+   ]
+  },
+  "dormindo": {
+   "nome": "o cochilo de {sobre}",
+   "picante": 0.55,
+   "pudor": 0.25,
+   "rel": 0,
+   "efeito": {
+    "humor": 2
+   },
+   "vida": 4,
+   "grave": 0.4,
+   "reacoes": [
+    "ri",
+    "ri",
+    "pena"
+   ],
+   "abre": [
+    "{sobre} dorme de olho aberto com uma planilha falsa na tela. Dez horas de planilha falsa.",
+    "{sobre} roncou na reunião que era só {sobre} e o monitor.",
+    "Bati na mesa de {sobre} e ouvi: 'cinco minutinhos, mãe'."
+   ]
+  },
+  "chefe_jogando": {
+   "nome": "a chefia no joguinho com {com}",
+   "picante": 0.6,
+   "pudor": 0.0,
+   "rel": 0,
+   "rel_com": -1,
+   "efeito": {
+    "humor": 4,
+    "motivacao": -1
+   },
+   "chefe": {
+    "simpatia": 4,
+    "respeito": -3
+   },
+   "vida": 4,
+   "grave": 0.0,
+   "empresa": true,
+   "reacoes": [
+    "ri",
+    "choca",
+    "ja_sabia"
+   ],
+   "abre": [
+    "A chefia puxou uma cadeira e foi jogar com {com}. JOGAR.",
+    "Vi a chefia torcendo na tela de {com}. Eu vou pedir uma cadeira também.",
+    "Se a chefia pode ver {x} no expediente, eu também posso."
+   ]
+  },
+  "chefe_espia": {
+   "nome": "a chefia espiando as telas",
+   "picante": 0.9,
+   "pudor": 0.0,
+   "rel": 0,
+   "efeito": {
+    "medo": 5,
+    "estresse": 5,
+    "satisfacao": -3
+   },
+   "chefe": {
+    "simpatia": -6,
+    "respeito": -4,
+    "medo": 3
+   },
+   "vida": 7,
+   "grave": 0.0,
+   "empresa": true,
+   "reacoes": [
+    "raiva",
+    "choca",
+    "medo"
+   ],
+   "abre": [
+    "A chefia vê a nossa tela. De lá da sala. Agora. Sorri.",
+    "Fecha tudo, {nome}. Estão olhando as telas.",
+    "Apareceu um recado na tela: 'eu estou vendo'. Eu quase fui pra casa a pé."
+   ]
+  },
   "acidente": {
    "nome": "o acidente de {sobre}",
    "picante": 0.9,
