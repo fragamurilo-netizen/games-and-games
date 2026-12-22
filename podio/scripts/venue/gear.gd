@@ -452,6 +452,44 @@ static func skateboard(c: Color) -> Node3D:
 	return b.node()
 
 
+## Taco com o cabo na origem e a ponta em +Y. Críquete tem a lâmina virada para +X.
+static func bat(kind: String, c: Color) -> Node3D:
+	var b := Build.new()
+	if kind == "cricket":
+		b.color(c, 0.8)
+		b.cyl(Vector3(0, -0.06, 0), Vector3(0, 0.27, 0), 0.017, 10)
+		b.color(Color("#e2c690"), 0.5)
+		var pr := PackedVector2Array([Vector2(0.014, 0.25), Vector2(0.016, 0.82), Vector2(-0.012, 0.83), Vector2(-0.046, 0.70), Vector2(-0.034, 0.36), Vector2(-0.012, 0.25)])
+		b.prism(pr, -0.054, 0.054)
+		b.color(c, 0.5)
+		b.box(Vector3(0.0165, 0.45, 0), Vector3(0.002, 0.16, 0.08))
+		return b.node()
+	var wood := Color("#c89a5a") if kind == "beisebol" else Color("#d8dce4")
+	b.color(Color("#1c1e26"), 0.8)
+	b.lathe(Vector3.ZERO, [[0.0, -0.075], [0.026, -0.073], [0.026, -0.058], [0.0135, -0.05], [0.0135, 0.20]], 14)
+	b.color(wood, 0.35)
+	b.lathe(Vector3.ZERO, [[0.0135, 0.20], [0.016, 0.33], [0.025, 0.47], [0.033, 0.60], [0.034, 0.74], [0.028, 0.775], [0.0, 0.785]], 14)
+	b.color(c, 0.35)
+	b.lathe(Vector3.ZERO, [[0.0205, 0.40], [0.0255, 0.46]], 14)
+	return b.node()
+
+
+## Luva de couro para a mão esquerda.
+static func mitt(a: Athlete, c := Color("#8a4f26"), k := 1.0) -> Node3D:
+	var b := Build.new()
+	b.color(c, 0.7)
+	b.ball(Vector3(0, 0.02, 0.02), 0.115 * k, 14, Vector3(1.0, 1.15, 0.42))
+	b.color(c.darkened(0.35), 0.8)
+	b.ball(Vector3(0, 0.02, 0.05), 0.075 * k, 12, Vector3(1.0, 1.1, 0.30))
+	b.color(c.lightened(0.12), 0.7)
+	for i in 4:
+		var x := (i - 1.5) * 0.045 * k
+		b.tube([Vector3(x, 0.08 * k, 0.015), Vector3(x * 1.15, 0.155 * k, 0.035), Vector3(x * 1.1, 0.185 * k, 0.065)], 0.021 * k, 7)
+	var n := b.node()
+	a.hold(0, n)
+	return n
+
+
 ## Bola oval de rugby ou de futebol americano, com o eixo comprido em Z.
 static func oval(flag := false) -> MeshInstance3D:
 	var b := Build.new()
