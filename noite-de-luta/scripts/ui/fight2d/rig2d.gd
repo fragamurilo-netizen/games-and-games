@@ -282,6 +282,8 @@ var rim_light := Color(0, 0, 0, 0)
 var light_yaw := 0.0
 var view := Transform2D.IDENTITY
 var manner := {"tempo": 1.0, "bounce": 1.0, "sway": 1.0, "hands": 0.0, "habit": "", "every": 6.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
+## Guarda gravada própria deste atleta na luta 3D (vazio: a da escola). Ver `capture_layer.gd`.
+var capture_style := {}
 ## Pé que só encosta na ponta ou bate no chão no ritmo (a perna da frente do tailandês, o pulinho do caratê).
 var feet_tap := {"nl": 0.0, "fl": 0.0}
 var plant := false

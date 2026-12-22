@@ -94,6 +94,19 @@ func _cases() -> Dictionary:
 			_b("escapa", 1, "chao:lateral:0", {"sub": "kimura"}),
 			_b("repoe", 1, "chao:meia:0"), {"wait": 0.3}],
 		# Resumo curto para vídeo: trocação, queda por golpe no corpo, corte, chão e nocaute.
+		# Um golpe de cada família de mão, com volta completa à guarda, para conferir a captura.
+		"maos": [
+			{"wait": 0.8},
+			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.3}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 0.4}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 0.4}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "uppercut_tras", "z": "head", "hit": true, "dmg": 0.4}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "overhand", "z": "head", "hit": true, "dmg": 0.4}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "gancho_figado", "z": "body", "hit": true, "dmg": 0.4}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "jab_corpo", "z": "body", "hit": true, "dmg": 0.3}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": false, "def": "slip"}), {"wait": 0.35},
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": false, "def": "block"}), {"wait": 0.35},
+		],
 		"vitrine": [
 			{"wait": 0.9},
 			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "quality": 0.5, "dmg": 0.35}),
@@ -606,8 +619,9 @@ func _initialize() -> void:
 	if measure:
 		max_n = 210
 	var display: Control = st
+	var view: FightView3D = null
 	if "--3d" in OS.get_cmdline_user_args():
-		var view := FightView3D.new()
+		view = FightView3D.new()
 		view.setup(st, st._org, st.logo)
 		view.size = Vector2(SW, SH)
 		display = view
@@ -618,6 +632,9 @@ func _initialize() -> void:
 		root.add_child(display)
 	await process_frame
 	st.set_process(false)
+	if view != null and not movie:
+		# A vista 3D tem molas e captura com memória: anda no mesmo passo do palco.
+		view.set_process(false)
 	var beats: Array = (_cases().get(which, []) as Array).duplicate()
 	var variations := which == "arena" and "--evolucao" in OS.get_cmdline_user_args()
 	if variations:
@@ -732,6 +749,8 @@ func _initialize() -> void:
 		var pending := contacts and not bool(st._act.get("hit", false))
 		var p0 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else -1.0
 		st._process(1.0 / 60.0)
+		if view != null and not movie:
+			view._process(1.0 / 60.0)
 		var p1 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else 2.0
 		var hit_peak := pending and bool(st._act.get("hit", false))
 		for pk: float in peaks:

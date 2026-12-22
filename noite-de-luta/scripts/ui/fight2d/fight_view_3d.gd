@@ -1011,11 +1011,27 @@ static func _tucked(r: Rig2D, motion: Motion, sd: String, s0: Vector3, el: Vecto
 	return [s0 + axis*h + pole.normalized()*sqrt(maxf(0.0,arm*arm-h*h)),wr]
 
 
+## Quanto o braço gravado manda agora. Bloqueio, esquiva, entrada de queda e gesto de provocação
+## continuam com a mão que o lance pediu.
+static func _capture_arm(r: Rig2D, m: Motion, cap: Dictionary, sd: String) -> float:
+	var front := sd.left(1) == r.lead()
+	var hitting: bool = cap.arm != "" and (cap.arm == "L") == front
+	if hitting:
+		return lerpf(1.0, 0.55, clampf(m.answer, 0.0, 1.0))
+	var free := 1.0 - clampf(maxf(maxf(m.block, m.evade_cover * 0.75), maxf(m.shoot, m.sprawl)), 0.0, 1.0)
+	free *= 1.0 - 0.55 * clampf(m.reaction, 0.0, 1.0)
+	var stance: Dictionary = r.stance()
+	var gone := absf(float(r.pose.get(sd + "_s", 0.0)) - float(stance.get(sd + "_s", 0.0))) + 0.6 * absf(float(r.pose.get(sd + "_e", 0.0)) - float(stance.get(sd + "_e", 0.0)))
+	return free * lerpf(1.0 - smoothstep(38.0, 95.0, gone), 1.0, float(cap.strike))
+
+
 const Contact := preload("res://scripts/ui/fight2d/close_contact_3d.gd")
 const StrikeContact := preload("res://scripts/ui/fight2d/strike_contact_3d.gd")
 const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
+const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 var _inertia := HitInertia.new()
+var _capture := Capture.new()
 
 
 func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> void:
@@ -1044,11 +1060,13 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var az := 1.0 + float(r.pose.get("az", 0.0))
 	var sw := body.sw
 	var hw := body.hw * lz
-	var hip := _v(j["hip"], zz)
+	var cap: Dictionary = pair.get("cap", {})
+	var held := float(cap.get("w", 0.0))
+	var hip := _v(j["hip"], zz + float(cap.get("hip_z", 0.0)))
 	var slip := float(pair.get("slip",0.0))
-	var neck := _v(j["neck"],float(pair.get("neck_z",zz + 0.526*slip)))
+	var neck := _v(j["neck"],float(pair.get("neck_z",zz + 0.526*slip + float(cap.get("neck_z", 0.0)))))
 	var sh := _v(j["sh"], neck.z)
-	var waist_pt := _v(j.waist,zz + 0.29*slip*float(pair.get("lean",0.0)))
+	var waist_pt := _v(j.waist,zz + 0.29*slip*float(pair.get("lean",0.0)) + lerpf(float(cap.get("hip_z", 0.0)), float(cap.get("neck_z", 0.0)), 0.42))
 	if not is_ref:
 		f.frame_hip = hip
 	var tf := _frame(neck - waist_pt, r.dir)
@@ -1071,6 +1089,15 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var bc := Basis(Vector3.RIGHT, jolt.y) * Basis(Vector3.FORWARD, jolt.z * r.dir) * Basis(up, phi) * base
 	var hips := (phi - 0.45 * jolt.x) * 0.58 + (stance_sign * motion.pelvis_turn if motion != null else 0.0)
 	var bp := Basis(lower[1], hips) * Basis(lower[0],lower[1],lower[2])
+	if held > 0.001:
+		# Peito e bacia da gravação. Por cima ficam o tranco recebido e a torção da defesa.
+		var rest := 1.0 - float(cap.strike)
+		var chest: Basis = cap.chest
+		var sway := jolt.x + (stance_sign * motion.twist * rest if motion != null else 0.0)
+		chest = Basis(Vector3.RIGHT, jolt.y) * Basis(Vector3.FORWARD, jolt.z * r.dir) * Basis(chest.y, sway) * chest
+		var pelvis: Basis = Basis(Vector3.UP, sway * 0.4) * (cap.pelvis as Basis)
+		bc = Basis(bc.get_rotation_quaternion().slerp(chest.get_rotation_quaternion(), held))
+		bp = Basis(bp.get_rotation_quaternion().slerp(pelvis.get_rotation_quaternion(), held))
 	var acting := motion.face if motion!=null else Vector4.ZERO
 	var effort := motion.grip if motion!=null else 0.0
 	var exhale := motion.release_air if motion!=null else 0.0
@@ -1082,12 +1109,12 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var arm_len := (r.upper_arm + r.forearm) * Uh * r.reach_k
 	var thigh_a := Vector4.ZERO
 	var resting := not pair.is_empty() and not r.ko
-	var head := _v(j["head"], zz + slip) - up * Uh * (0.049 if is_ref else 0.011)
+	var head := _v(j["head"], zz + slip + float(cap.get("head_z", 0.0))) - up * Uh * (0.049 if is_ref else 0.011)
 	# O queixo se recolhe sem acompanhar toda a inclinação do tórax.
 	# Não neutralizar a reação a uma pancada ou o giro no solo.
 	if resting:
 		var stable := smoothstep(1.78,3.05,hip.y) * smoothstep(0.51,0.9,up.y)
-		stable *= 1.0 - smoothstep(0.043,0.67,maxf(r.wince,r.flash))
+		stable *= (1.0 - smoothstep(0.043,0.67,maxf(r.wince,r.flash))) * (1.0 - held)
 		var posture := (head-neck).normalized()
 		var inclination := atan2(posture.x*r.dir,posture.y)
 		var pitch := lerpf(inclination,clampf(inclination,0.014,0.174),stable*0.81)
@@ -1114,10 +1141,11 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var s0 := neck + bc * body.shoulder_offset(s, Uh)
 		# A omoplata sobe e avança junto com a guarda.
 		var socket := _v(j[sd + "_sh"],s0.z)
-		s0 = s0.lerp(socket,0.39)
+		s0 = s0.lerp(socket,0.39 * (1.0 - held))
 		var reach := clampf(((j[sd + "_wr"] as Vector2).distance_to(j[sd + "_sh"]) / arm_len - 0.6) / 0.35, 0.0, 1.0)
 		var el := _v(j[sd + "_el"], zz + z * (1.03 - 0.39 * reach)) + (s0 - socket) * 0.5
 		var wr := _v(j[sd + "_wr"], zz + z * 0.70 * (1.0 - 0.9 * reach))
+		var taken := 0.0
 		if resting:
 			var state := r.hand_near if near else r.hand_far
 			var face: Vector3 = pair.head
@@ -1150,6 +1178,15 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				var chain := motion.arm(r, pair, sd.left(1), s0, el, wr, head)
 				if motion._blend > 0.001:
 					chain = motion.bridge_arm(r,pair,sd.left(1),s0,el,wr,head,chain)
+				if held > 0.001:
+					taken = held * _capture_arm(r, motion, cap, sd)
+					if taken > 0.001:
+						var real := Capture.arm(r, cap, sd.left(1) == r.lead(), chain[0], Uh)
+						chain[2] = (chain[2] as Vector3).lerp(real[1], taken)
+						var hinge := (chain[1] as Vector3).lerp(real[0], taken)
+						var exact := Motion.solve(chain[0], hinge, chain[2], hinge - (chain[0] as Vector3).lerp(chain[2], 0.5), r.upper_arm*Uh*r.reach_k, r.forearm*Uh*r.reach_k, 0.1, 1.0)
+						chain[1] = exact[0]
+						chain[2] = exact[1]
 				Contact.arm(r,pair,near,chain,head)
 				if pair.has("aim"):
 					StrikeContact.punch(r,pair,sd.left(1),chain)
@@ -1158,8 +1195,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				wr = chain[2]
 		if not is_ref and not f.walking and not r.ko and not bool(pair.get("grapple",false)):
 			var guard := _tucked(r,motion,sd,s0,el,wr,head,(1.0 if near else -1.0),Uh)
-			el = guard[0]
-			wr = guard[1]
+			el = guard[0].lerp(el, taken)
+			wr = guard[1].lerp(wr, taken)
 		if pair.has("receive") and sd.begins_with(r.lead()):
 			pair.receive.shoulder = s0
 			pair.receive.elbow = el
@@ -1328,7 +1365,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.frame_head = head
 	var hfr := _frame(head-neck,r.dir)
 	var hu: Vector3 = hfr[1]
-	var turn := clampf(phi * 0.13,-0.13,0.13)
+	var turn := clampf(phi * 0.13,-0.13,0.13) * (1.0 - held)
 	if motion != null:
 		turn += motion.turn_head
 	if resting:
@@ -1342,6 +1379,17 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	hu = Basis(Vector3.RIGHT, snap.y * 0.6) * Basis(Vector3.FORWARD, snap.z * 0.75 * r.dir) * hu
 	hfr[0] = (Vector3(hfr[0]) - hu * hu.dot(hfr[0])).normalized()
 	var hf: Vector3 = Basis(hu,turn) * hfr[0]
+	if held > 0.001:
+		# Queixo guardado e olhos no adversário por baixo da sobrancelha.
+		var sight: Vector3 = ((pair.head as Vector3) - head) * Vector3(1, 0, 1)
+		if sight.length_squared() > 0.01:
+			var tuck := clampf(-float((cap.pose as PackedVector3Array)[Capture.HEAD_F].y), 0.02, 0.42) * 0.7 + 0.06
+			var gaze := sight.normalized()
+			gaze = (Basis(Vector3.UP, snap.x) * gaze - Vector3.UP * tuck).normalized()
+			var level := Capture.frame(gaze, hu.lerp(Vector3.UP, 0.35))
+			var mine := Basis(hf, hu, hf.cross(hu)).orthonormalized().get_rotation_quaternion().slerp(level.get_rotation_quaternion(), held * 0.8)
+			hf = Basis(mine).x
+			hu = Basis(mine).y
 	var lateral := hf.cross(hu).normalized() * r.dir
 	var head_scale := AthleteAnatomy.cranial_scale(r.face)
 	var hr := Uh * head_scale
@@ -1424,9 +1472,19 @@ func _pair_targets() -> Array:
 		var z := float(rig.pose.get("zz",0.0)) + float(rig.pose.get("orbit",0.0))
 		var guard := String(state.get("pos","")) == "chao" and int(state.get("top",-1)) != i and String(state.get("g","")) == "guarda"
 		var motion := Motion.new()
+		var cap := _capture.sample(i, rig, j, cue, _dt)
+		if not cap.is_empty():
+			Capture.torso(rig, j, cap)
 		var fade := Motion.bridge_weight(cue) if cue.has("previous") else 0.0
 		var carry := j.duplicate() if fade>0.0 else {}
+		var before := [j.hip, j.waist, j.neck, j.sh, j.head]
 		motion.sample(rig, j, i, cue)
+		if not cap.is_empty() and float(cap.strike) > 0.0:
+			# O peso do golpe gravado já está no corpo: não somar a transferência desenhada.
+			var own := float(cap.strike) * float(cap.w) * 0.85
+			for n in 5:
+				var joint: String = ["hip", "waist", "neck", "sh", "head"][n]
+				j[joint] = (j[joint] as Vector2).lerp(before[n], own)
 		motion.ready(rig,brain.rigs[1-i],i,cue,j)
 		if fade > 0.0:
 			var prior := Motion.new()
@@ -1438,11 +1496,11 @@ func _pair_targets() -> Array:
 		z += motion.shift
 		var front: Vector2 = j[rig.lead() + "l_kn"]
 		var lane := 1.0 if rig.lead() == "n" else -1.0
-		targets.append({"joints":j,"grapple":clinch,"motion":motion,"guard":guard,"slip":motion.slip,
+		targets.append({"cap":cap,"joints":j,"grapple":clinch,"motion":motion,"guard":guard,"slip":motion.slip,
 			"breath_clock":float(cue.rhythm[i]) if cue.has("rhythm") else _t,
 			"own":_v((j.neck as Vector2).lerp(j.waist,0.51),z + motion.slip * 0.36),
 			"pelvis":_v(j.hip,z),"lead_thigh":_v(front.lerp(j.hip,0.32),z + lane * 0.42 * j.U)})
-		heads.append(_v(j.head,z + motion.slip))
+		heads.append(_v(j.head,z + motion.slip + float(cap.get("head_z", 0.0))))
 	for i in 2:
 		var rig: Rig2D = _figs[i].rig
 		# De pé o tranco vale inteiro; no chão a lona segura o tronco.
@@ -1540,6 +1598,7 @@ func _stage_cast() -> void:
 	var paired := _figs.size() == 2 and not brain._loc_on() and not corner and (not brain._ended or not live)
 	if not paired or AppSettings.reduce_motion:
 		_inertia.clear()
+		_capture.clear()
 	else:
 		_inertia.step([_figs[0].rig, _figs[1].rig], brain.motion_cue(), _dt, not live)
 	var contacts := _pair_targets() if paired else []

@@ -2433,7 +2433,7 @@ func _start(b: Dictionary) -> void:
 		_breath_sound(int(b["side"]), k, d)
 	if type in ["golpe", "finta"] and String(st["pos"]) == "solto":
 		_eng_side = clampi(int(b["side"]), 0, 1)
-		var idle_gap: float = GAP[clampi(int(st["dist"]), 0, 2)]
+		var idle_gap := _idle_gap(int(st["dist"]))
 		var target := String(b.get("z", "head"))
 		_eng_gap = _attack_gap(_eng_side, k, target) if type == "golpe" else maxf(HIT_GAP["chute"], idle_gap - 0.9)
 		_eng_gap += _duel.miss_gap
@@ -6273,7 +6273,7 @@ func _base(s: Dictionary) -> Array:
 		return [poses, [_cx - 5.5, _cx + 5.5], dirs]
 	if pos == "chao":
 		return _ground_base(s)
-	var gap: float = GAP[clampi(int(s["dist"]), 0, 2)]
+	var gap := _idle_gap(int(s["dist"]))
 	if pos == "solto" and _fgt.size() == 2:
 		var span := float(_fgt[0].reach_cm + _fgt[1].reach_cm) * 0.5
 		gap += clampf((span - 181.0) * 0.016, -0.33, 0.40)
@@ -6501,6 +6501,29 @@ static func _hash01(k: int, i: int) -> float:
 	return fposmod(sin(float(k) * 12.9898 + float(i) * 78.233) * 43758.5453, 1.0)
 
 
+## Distância entre as cinturas fora da troca. Na luta 3D os dois se medem de mais longe, com espaço
+## para entrar e sair: sem a vista lateral, a distância curta do desenho lia como abraço.
+func _idle_gap(dist: int) -> float:
+	var step := clampi(dist, 0, 2)
+	var gap: float = GAP[step]
+	if spatial_view and not boxing:
+		gap += [1.15, 1.05, 0.85][step]
+	return gap
+
+
+## No 3D o soco gravado leva o ombro e o quadril junto: alcança de mais longe que o do desenho.
+func _spatial_reach(k: String, zone: String) -> float:
+	if not spatial_view or boxing or not CONTACT.has(k) or not String(CONTACT[k][0]).ends_with("a"):
+		return 0.0
+	if zone != "head":
+		return 0.75 if _hit_gap(k, zone) < 3.5 else 0.25
+	if k.begins_with("uppercut") or k.begins_with("soco"):
+		return 0.80
+	if k.begins_with("gancho") or k.begins_with("cruzado"):
+		return 0.62
+	return 0.42
+
+
 ## Distância entre quadris no contato. Só o segmento que alcança o alvo
 ## entra na conta, e subir o golpe consome parte da projeção horizontal.
 func _attack_gap(side: int, k: String, zone: String) -> float:
@@ -6521,7 +6544,7 @@ func _attack_gap(side: int, k: String, zone: String) -> float:
 	if zone == "head" and _fgt.size() == 2:
 		var rise := maxf(0.0, float(_fgt[1 - side].height_cm - _fgt[side].height_cm) / 23.0)
 		offset -= minf(0.21, rise * (0.29 if kick else 0.17))
-	return gap + clampf(offset, -0.44, 0.44)
+	return gap + clampf(offset, -0.44, 0.44) + _spatial_reach(k, zone)
 
 
 static func _hit_gap(k: String, z: String = "head") -> float:
@@ -11300,6 +11323,13 @@ var spatial_view := false
 var cage_sides := 8
 
 func set_spatial_view(on: bool) -> void:
+	if on != spatial_view and _fgt.size() == 2:
+		# O desenho lateral põe o pé da frente do ortodoxo do lado da câmera. Em volume esse é o lado
+		# direito do corpo: sem a troca, todo ortodoxo lutava de canhoto no 3D e vice-versa.
+		for i in 2:
+			var r: Rig2D = rigs[i]
+			r.southpaw = (_fgt[i] as Fighter).southpaw != on
+			r.pose = r.stance()
 	spatial_view = on
 	for layer: Node in get_children(true):
 		if layer is CanvasItem and layer.show_behind_parent:
