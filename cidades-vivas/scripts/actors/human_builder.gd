@@ -68,7 +68,7 @@ static func material() -> ShaderMaterial:
 	return _mat
 
 
-const TEXTURES := ["pele", "malha", "jeans", "tecido", "moletom", "couro", "cabelo", "cachos"]
+const TEXTURES := ["pele", "malha", "jeans", "tecido", "moletom", "couro", "cabelo", "cachos", "olho"]
 ## Pele do MakeHuman preparada por tools/content/makehuman_pele.py: corpo inteiro e recorte da cabeça.
 const SKIN_SETS := ["corpo", "rosto"]
 const SKIN_LAYERS := 8
@@ -369,7 +369,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 		var press := INF if look["hat"] == "" else center.y + 0.1 * hh
 		var grown := clampf(float(look["hair_growth_mm"]), 0.0, 85.0) * 0.001
 		Parts.add(ow, hair_piece["name"], ob.verts, H / 1.7, hh / 0.2244, look["hair"], center, hair_piece["volume"], press,
-				0.0, grown, hair_piece.get("hang", 0.0), hair_piece.get("fall", 0.0))
+				0.0, grown, hair_piece.get("hang", 0.0), hair_piece.get("fall", 0.0), look["gray"])
 		if hair_piece.get("bun", false) and look["hat"] == "":
 			Hair.bun(ow, head["q"], look["hair"], look["textura"], grown / hh)
 	ow.normals_from_tris()
@@ -416,6 +416,18 @@ static func assemble(r: Dictionary) -> Node3D:
 
 # ------------------------------------------------------------------ roupa e cores
 
+## Parte dos fios que já embranqueceu (0 a 1). Cada pessoa começa numa idade própria, entre
+## os 30 e os 55, e leva uns 28 anos até a cabeça quase toda branca, devagar no começo. Cabelo que já é cinza ou
+## branco na cor não ganha fios por cima; `grisalho` na ficha manda no valor.
+static func _gray_of(p: Dictionary, hair: Color, seed: int) -> float:
+	if p.has("grisalho"):
+		return clampf(float(p["grisalho"]), 0.0, 1.0)
+	if hair.s < 0.14 and hair.get_luminance() > 0.5:
+		return 0.0
+	var onset := 30.0 + 25.0 * float(absi(hash([seed, 7919])) % 1000) / 999.0
+	return minf(pow(clampf((float(p.get("idade", 30)) - onset) / 28.0, 0.0, 1.0), 1.5), 0.92)
+
+
 static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 	var skin := _c(p.get("pele", "#d9a582"))
 	var hair := _c(p.get("cabelo_cor", "#2b1d15"))
@@ -438,6 +450,7 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 	var shadow := 0.88 if mark in ["cansado", "olheiras"] else rng.randf_range(0.05, 0.47)
 	shadow = clampf(float(p.get("olheiras", shadow)), 0.0, 1.0)
 	var lk := {
+		"gray": _gray_of(p, hair, seed),
 		"makeup": clampf(float(p.get("maquiagem", 0.0)), 0.0, 1.0),
 		"hair_growth_mm": float(p.get("crescimento_mm", 0.0)), "beard_mm": float(p.get("barba_mm", -1.0)),
 		"freckles": clampf(float(p.get("sardas", freckles)), 0.0, 1.0), "frame_color": p.get("cor_oculos", ""),

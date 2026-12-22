@@ -109,8 +109,13 @@ def texture(source, cell=None):
     alpha = data[..., 3]
     light = data[..., :3] @ [.3, .59, .11]
     mean = float(np.average(light, weights=np.maximum(alpha, .001)))
-    # Desenho todo preto (sobrancelhas): só o recorte interessa.
-    light = np.clip(light / mean * .5, 0, 1) if mean > .03 else np.full_like(light, .5)
+    # Desenho todo preto (sobrancelhas): só o recorte interessa. Nos cabelos, o fio típico
+    # (mediana) vale 0,5 e a curva guarda folga para o brilho pintado não estourar em 1.
+    if mean > .03:
+        typical = float(np.median(light[alpha > .5]))
+        light = np.clip(.5 * (light / typical) ** .75, 0, 1)
+    else:
+        light = np.full_like(light, .5)
     # A luz dos fios vaza para a parte transparente: sem isso o filtro da textura
     # puxa preto para a borda de cada mecha.
     solid = (alpha > .5).astype(np.float32)
@@ -123,6 +128,34 @@ def texture(source, cell=None):
     out = Image.fromarray((np.dstack([light, alpha]) * 255 + .5).astype(np.uint8), "LA")
     side = SIZE // (cell[2] if cell else 1)
     return out.resize((side, side), Image.LANCZOS)
+
+
+def eye(source, side=256):
+    """Olho do acervo como detalhe: RGB = branco do olho com as veias, em volta de 0,5 (a cor
+    de base é do shader); A = desenho das fibras da íris, em volta de 0,5 (a cor é a da pessoa).
+    O centro da imagem é o centro da íris e a borda dela fica a 0,47 do raio."""
+    data = np.asarray(Image.open(source).convert("RGB"), dtype=np.float32) / 255
+    light = data @ [.3, .59, .11]
+    # Dos dois olhos pintados, o de cima: a íris é a mancha escura dessa parte da imagem.
+    marks, count = ndimage.label(light < .25)
+    spots = [np.nonzero(marks == k + 1) for k in range(count)]
+    spots = [s for s in spots if len(s[0]) > light.size // 400]
+    rows, cols = min(spots, key=lambda s: s[0].mean())
+    center = np.array([cols.mean(), rows.mean()])
+    radius = (np.ptp(cols) + np.ptp(rows)) / 4
+    reach = radius / .47
+    grid = (np.indices((side, side))[::-1].transpose(1, 2, 0) + .5) / side * 2 - 1
+    # v cresce para cima no olho do jogo
+    grid[..., 1] *= -1
+    at = center + grid * reach * [1, -1]
+    sample = [ndimage.map_coordinates(data[..., k], [at[..., 1], at[..., 0]], order=1, mode="nearest") for k in range(3)]
+    color = np.dstack(sample)
+    r = np.linalg.norm(grid, axis=-1)
+    white = np.median(color[(r > .6) & (r < .85)], axis=0)
+    fibers = color @ [.3, .59, .11]
+    fibers = fibers / np.median(fibers[(r > .22) & (r < .4)]) * .5
+    out = np.dstack([np.clip(color / white * .5, 0, 1), np.clip(fibers, 0, 1)])
+    return Image.fromarray((out * 255 + .5).astype(np.uint8), "RGBA")
 
 
 def brow_box(image, cell):
@@ -348,6 +381,7 @@ def main():
     solid("lingua", pack / "tongue/tongue01/tongue01.mhclo", pack / "tongue/tongue01/tongue01_diffuse.png", .3, dim=.72)
 
     TEXTURES.mkdir(parents=True, exist_ok=True)
+    eye(pack / "eyes/materials/brown_eye.png").save(TEXTURES.parent / "olho.png")
     layer = 0
     for name in HAIR:
         mhclo = pack / "hair" / name / f"{name}.mhclo"

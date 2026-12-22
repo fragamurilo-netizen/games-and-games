@@ -36,6 +36,105 @@ static func _indices(level: int, hide: PackedByteArray, shoes: bool) -> PackedIn
 
 
 ## `wear` recebe os cílios (fios com transparência, na superfície de dupla face).
+static var _face_ids := PackedInt32Array()
+static var _face_from := PackedInt32Array()
+static var _face_ring := PackedInt32Array()
+
+
+## Vértices da pele do rosto que podem ser alisados e os vizinhos de cada um. Ficam de fora
+## as bordas: pálpebra, lábio por dentro e a emenda com o pescoço não saem do lugar.
+static func _face_rings() -> void:
+	var parts: PackedByteArray = SKIN.get_meta("parts")
+	var atlas: PackedByteArray = SKIN.get_meta("atlas")
+	var dup: PackedInt32Array = SKIN.get_meta("dup")
+	var inside := PackedByteArray()
+	inside.resize(BASE)
+	for v in BASE:
+		inside[v] = 1 if parts[v] == HEAD and atlas[v] == 1 else 0
+	for k in dup.size():
+		if atlas[BASE + k] != 1:
+			inside[dup[k]] = 0
+	var around: Dictionary = {}
+	var tris: PackedInt32Array = SKIN.get_meta("fixed0")
+	for t in range(0, tris.size(), 3):
+		var corner := [tris[t], tris[t + 1], tris[t + 2]]
+		for c in 3:
+			if corner[c] >= BASE:
+				corner[c] = dup[corner[c] - BASE]
+		if inside[corner[0]] == 0 and inside[corner[1]] == 0 and inside[corner[2]] == 0:
+			continue
+		for c in 3:
+			var a: int = corner[c]
+			var b: int = corner[(c + 1) % 3]
+			if not around.has(a):
+				around[a] = {}
+			if not around.has(b):
+				around[b] = {}
+			around[a][b] = true
+			around[b][a] = true
+	for v: int in around:
+		if inside[v] == 0:
+			continue
+		var free := true
+		for n: int in around[v]:
+			if inside[n] == 0:
+				free = false
+				break
+		if not free:
+			continue
+		_face_ids.append(v)
+		_face_from.append(_face_ring.size())
+		for n: int in around[v]:
+			_face_ring.append(n)
+	_face_from.append(_face_ring.size())
+
+
+## Rosto de criança: a pele adulta, encolhida para o molde infantil, enruga entre os olhos e
+## no dorso do nariz, e a criança fica de cara franzida. Alisa a malha em volta da linha dos
+## olhos (quase nada no queixo, na boca e nas orelhas), na medida de
+## `kid` (1 = criança pequena, 0 = adulto).
+static func _soften_face(positions: PackedVector3Array, kid: float, eye_l: Vector3, eye_r: Vector3, hh: float) -> void:
+	if _face_from.is_empty():
+		_face_rings()
+	var count := _face_ids.size()
+	var pull := PackedFloat32Array()
+	pull.resize(count)
+	# as rugas ficam entre os olhos e logo abaixo deles; a sobrancelha, acima, fica quase como está
+	eye_l.y -= 0.05 * hh
+	eye_r.y -= 0.05 * hh
+	var across := eye_r - eye_l
+	var span := across.length_squared()
+	var strength := 0.7 * minf(kid * 1.4, 1.0)
+	var busy := PackedInt32Array()
+	for k in count:
+		var p := positions[_face_ids[k]]
+		var along := clampf((p - eye_l).dot(across) / span, -0.4, 1.4)
+		var away := p.distance_to(eye_l + across * along)
+		pull[k] = strength * lerpf(1.0, 0.12, smoothstep(0.13 * hh, 0.27 * hh, away))
+		if p.z < eye_l.z - 0.25 * hh:
+			# atrás da orelha a malha já é lisa
+			pull[k] = 0.0
+		else:
+			busy.append(k)
+	var moved := PackedVector3Array()
+	moved.resize(busy.size())
+	for step in 8:
+		for b in busy.size():
+			var k := busy[b]
+			var from := _face_from[k]
+			var to := _face_from[k + 1]
+			var mean := Vector3.ZERO
+			for r in range(from, to):
+				mean += positions[_face_ring[r]]
+			var here := positions[_face_ids[k]]
+			moved[b] = here + (mean / float(to - from) - here) * pull[k]
+		for b in busy.size():
+			positions[_face_ids[busy[b]]] = moved[b]
+	var dup: PackedInt32Array = SKIN.get_meta("dup")
+	for k in dup.size():
+		positions[BASE + k] = positions[dup[k]]
+
+
 static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, joints: Array, hidden: PackedByteArray, wear: MO = null) -> MO:
 	var o := MO.new()
 	var ids: PackedInt32Array = SKIN.get_meta("ids")
@@ -148,6 +247,8 @@ static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, join
 				bottom[k + ch] = src_bottom[a * 4 + ch]
 			top[k + 3] = src_top[a*4+3] * w.x + src_top[b*4+3] * w.y + src_top[c*4+3] * w.z
 			bottom[k + 3] = src_bottom[a*4+3] * w.x + src_bottom[b*4+3] * w.y + src_bottom[c*4+3] * w.z
+	if float(q["kid"]) > 0.05:
+		_soften_face(positions, float(q["kid"]), origin + eye_l * hh, origin + eye_r * hh, hh)
 	o.verts = positions
 	o.norms.resize(SIZE)
 	o.norms.fill(Vector3.UP)

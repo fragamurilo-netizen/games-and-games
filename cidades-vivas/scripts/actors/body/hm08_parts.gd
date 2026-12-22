@@ -67,8 +67,9 @@ static func brow_box(thickness: float) -> Vector4:
 ## `lift` afasta da pele (sobrancelha, que nasce rente). `growth` = cabelo crescido desde o
 ## último corte, em metros: os cortes curtos e os crespos ganham volume; os de fio solto ou
 ## preso (`hang` de 0 a 1) quase não, e descem pela nuca e pelos ombros (`drop` de 0 a 1).
+## `gray` = parte dos fios que já embranqueceu (0 a 1).
 static func add(o: MO, name: String, skin: PackedVector3Array, scale: float, head_scale: float, color: Color,
-		center: Vector3, volume := 1.0, press_y := INF, lift := 0.0, growth := 0.0, hang := 0.0, drop := 0.0) -> void:
+		center: Vector3, volume := 1.0, press_y := INF, lift := 0.0, growth := 0.0, hang := 0.0, drop := 0.0, gray := 0.0) -> void:
 	if not PARTS.has_meta(name + "_ids"):
 		return
 	var ids: PackedInt32Array = PARTS.get_meta(name + "_ids")
@@ -110,7 +111,8 @@ static func add(o: MO, name: String, skin: PackedVector3Array, scale: float, hea
 		tex[k] = uv[i].x
 		tex[k + 1] = uv[i].y
 		tex[k + 2] = layer
-		tex[k + 3] = 1.0
+		# 1 = tem desenho de fios; a fração acima disso é a parte de fios brancos
+		tex[k + 3] = 1.0 + clampf(gray, 0.0, 1.0) * 0.98
 	o.verts.append_array(verts)
 	o.norms.append_array(normals)
 	o.cols.append_array(colors)

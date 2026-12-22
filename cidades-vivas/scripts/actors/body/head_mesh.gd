@@ -844,10 +844,15 @@ static func _orbits(q: Dictionary, M: PackedVector3Array, nr: int, lidw: PackedF
 
 ## Parâmetros da pintura do rosto para o shader (uniformes por instância), em medida real.
 ## Cor da sobrancelha: a do cabelo um pouco mais escura; cabelo claro ou branco puxa para o castanho.
-static func brow_color(hair: Color) -> Color:
+## `gray` = parte dos fios brancos do cabelo: a sobrancelha embranquece junto, mais devagar.
+static func brow_color(hair: Color, gray := 0.0) -> Color:
+	var base := hair.darkened(0.15)
 	if hair.get_luminance() > 0.55:
-		return hair.darkened(0.4).lerp(Color(0.35, 0.3, 0.26), 0.4)
-	return hair.darkened(0.15)
+		if hair.s < 0.14:
+			# cabelo branco ou cinza: sobrancelha grisalha, não castanha
+			return hair.darkened(0.32)
+		base = hair.darkened(0.4).lerp(Color(0.35, 0.3, 0.26), 0.4)
+	return base.lerp(Color(0.6, 0.59, 0.57), 0.75 * smoothstep(0.25, 0.95, gray))
 
 
 static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictionary:
@@ -860,7 +865,7 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 	if not male_adult:
 		beard = "nenhuma"
 	var receding := receding_of(j)
-	var brow_col := brow_color(hair)
+	var brow_col := brow_color(hair, float(lk.get("gray", 0.0)))
 	var stubble := 0.0
 	if male_adult:
 		stubble = 0.16 if beard == "nenhuma" else (0.55 if beard == "rala" else 0.0)

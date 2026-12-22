@@ -49,6 +49,8 @@ uniform sampler2D tex_moletom : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_couro : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_cabelo : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_cachos : filter_linear_mipmap_anisotropic, repeat_enable;
+// Olho do acervo: RGB = veias do branco em volta de 0,5; A = fibras da íris em volta de 0,5.
+uniform sampler2D tex_olho : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool use_tex = false;
 // Pele (tools/content/makehuman_pele.py): variação em volta da cor da pessoa, 0,5 = a própria cor.
 // Camadas: tom * 2 + sexo, + 4 para a pele idosa. O corpo inteiro e o recorte da cabeça.
@@ -196,13 +198,22 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float aa = clamp(fw * 0.58, 0.01, 0.24);
 		vec3 iris = c;
 		float ang = atan(uv.y, uv.x);
-		float fib = vnoise(vec2(ang * 9.0, r * 30.0));
-		iris *= 0.84 + 0.42 * fib;
+		vec3 veins = vec3(1.0);
+		if (use_tex) {
+			// fibras de íris de verdade: raiadas, com criptas escuras, e um anel mais claro e
+			// quente em volta da pupila, como em quase todo olho
+			vec4 eye = textureGrad(tex_olho, uv * 0.5 + 0.5, dx * 0.5, dy * 0.5);
+			iris *= clamp(0.25 + 1.5 * eye.a, 0.4, 1.9);
+			iris = mix(iris, iris * vec3(1.4, 1.16, 0.78), 0.4 * (1.0 - smoothstep(0.18, 0.3, r)));
+			veins = clamp(eye.rgb * 2.0, 0.6, 1.2);
+		} else {
+			iris *= 0.84 + 0.42 * vnoise(vec2(ang * 9.0, r * 30.0));
+		}
 		iris = mix(iris * 1.32, iris * 0.5, smoothstep(0.31 - aa, 0.42 + aa, r));
 		// O branco do olho é quente e escurece para os cantos, onde aparece a carne rosada;
 		// um anel escuro fecha a íris.
 		// (a luz do céu que chega ao olho na sombra da testa é azul: o branco compensa)
-		vec3 sclera = vec3(0.62, 0.5, 0.41) * mix(1.0, 0.7, smoothstep(0.5, 0.9, r));
+		vec3 sclera = vec3(0.62, 0.5, 0.41) * veins * mix(1.0, 0.7, smoothstep(0.5, 0.9, r));
 		sclera = mix(sclera, vec3(0.2, 0.09, 0.08), 0.7 * smoothstep(0.66, 0.96, r));
 		float ir = 1.0 - smoothstep(0.47 - aa, 0.47 + aa, r);
 		float pu = 1.0 - smoothstep(0.17 - aa, 0.17 + aa, r);
@@ -211,6 +222,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		col = mix(col, vec3(0.004, 0.005, 0.012), pu);
 		// sombra da pálpebra de cima sobre o globo
 		col *= 1.0 - 0.51 * smoothstep(-0.15, 0.4, uv.y);
+		// ponto de luz na córnea: sem ele o olho na sombra parece de vidro fosco
+		col += vec3(0.3, 0.31, 0.33) * (1.0 - smoothstep(0.015, 0.055 + aa, length(uv - vec2(-0.13, 0.13)))) * clamp(1.6 - aa * 8.0, 0.0, 1.0);
 		c = col;
 		// Só a córnea é espelhada: no branco o reflexo do céu deixava o olho azulado e vidrado.
 		rough = mix(0.4, 0.14, ir);
@@ -707,6 +720,8 @@ void fragment() {
 	// Textura pela coordenada da malha (CUSTOM2). As derivadas saem daqui de fora.
 	vec2 sdx = dFdx(stx.xy);
 	vec2 sdy = dFdy(stx.xy);
+	float strand_l = 0.5;
+	float skin_l = 0.0;
 #ifdef WEAR
 	if (mid == 17) {
 		// Mechas: recorte pela transparência da textura, pontilhado de perto para a ponta
@@ -720,8 +735,22 @@ void fragment() {
 		if (strand.a * COLOR.a < cut) {
 			discard;
 		}
-		// A sombra entre as mechas não chega ao preto: cabelo claro continua claro por dentro.
-		c *= clamp(pow(2.0 * strand.r, 1.5), 0.42, 1.4);
+		strand_l = strand.r;
+		// Grisalho: parte dos fios perde a cor com a idade. Quem embranquece primeiro são os
+		// fios mais claros do próprio desenho, então as mechas brancas seguem o penteado.
+		float gray = clamp(stx.w - 1.0, 0.0, 1.0);
+		if (gray > 0.01) {
+			// (o desenho menos a média em volta: o brilho pintado na textura não vira mecha branca)
+			float fine = strand.r - textureLod(tex_fios, vec3(stx.xy, stx.z), 5.0).r;
+			float lock = clamp(0.5 + 2.2 * fine + 0.12 * (hash12(floor(stx.xy * 900.0)) - 0.5), 0.0, 1.0);
+			float level = 1.0 - gray;
+			// no começo são poucos fios no meio dos escuros: a mecha só clareia um pouco
+			c = mix(c, vec3(0.62, 0.61, 0.59), smoothstep(level - 0.35, level + 0.2, lock) * pow(min(1.0, gray * 1.6), 2.0));
+		}
+		// O desenho dos fios: a sombra entre as mechas não chega ao preto (cabelo claro continua
+		// claro por dentro) e o fio mais iluminado puxa um pouco para o dourado.
+		c *= clamp(0.28 + 1.44 * strand.r, 0.36, 1.75);
+		c = mix(c, c * vec3(1.1, 1.02, 0.88), 0.5 * smoothstep(0.55, 0.95, strand.r));
 	}
 #else
 	if (use_tex && stx.w > 0.5 && (mid == 0 || mid == 8 || mid == 10)) {
@@ -750,7 +779,9 @@ void fragment() {
 		}
 		// Criança: a textura é de adulto; metade do contraste basta para a pele lisa da idade.
 		vec3 detail = 2.0 * mix(young, aged, clamp(age, 0.0, 1.0));
-		c *= pow(mix(detail, vec3(1.0), 0.5 * face_h.w), vec3(2.2));
+		detail = mix(detail, vec3(1.0), 0.5 * face_h.w);
+		c *= pow(detail, vec3(2.2));
+		skin_l = dot(detail, vec3(0.3, 0.59, 0.11));
 	}
 #endif
 	bool shell = (lay & 512) != 0;
@@ -822,6 +853,19 @@ void fragment() {
 		face_paint(lt.xyz, hpx, c, rough, spec, h);
 		// face interna dos lábios (alfa da cor do vértice): sombra de dentro da boca
 		c *= mix(0.12, 1.0, COLOR.a);
+	}
+	if (mid == 17) {
+		// Relevo e brilho pelo desenho dos fios: cada mecha pega a luz por conta própria.
+		h += (strand_l - 0.5) * 0.22;
+		spec *= 0.55 + 1.1 * strand_l;
+		rough -= 0.16 * smoothstep(0.5, 0.95, strand_l);
+	} else if (skin_l > 0.0) {
+		// Relevo da pele pela própria textura: poro, dobra e ruga afundam, e o fundo deles
+		// brilha menos que a pele esticada em volta.
+		float pit = clamp(1.0 - skin_l, -0.35, 0.6);
+		h -= pit * 0.14;
+		spec *= 1.0 - 0.6 * max(pit, 0.0);
+		rough += 0.2 * max(pit, 0.0);
 	}
 	if (m == 6) {
 		METALLIC = 0.8;
