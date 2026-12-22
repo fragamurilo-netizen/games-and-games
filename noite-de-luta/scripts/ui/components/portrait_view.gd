@@ -5693,7 +5693,7 @@ func _mouth() -> void:
 	var lip := sk.lerp(Color(minf(1.0, red.r * rr), minf(1.0, red.g * rr), minf(1.0, red.b * rr)), pigment * (0.93 - darkness * 0.21)).darkened(0.038 + darkness * 0.038)
 	# 3.82: claridade e vermelho do lábio medidos nas fotos (mediana do elenco e o desvio do atleta em `tm`).
 	var tm: Array = look.get("tm", [100, 0, 0])
-	lip = FaceGen.toned(lip, (9.0 if bool(f.get("fem", false)) else 20.0) + 0.1 * float(tm[1]), 5.0 + 0.1 * float(tm[2]))
+	lip = FaceGen.toned(lip, (9.0 if bool(f.get("fem", false)) else 20.0) + 0.1 * float(tm[1]), 10.0 + 0.1 * float(tm[2]))
 	var lip_up := lip.darkened((0.088 if bool(f.get("fem", false)) else 0.136) + darkness * 0.07)
 	# Em pele escura o lábio de baixo puxa para o rosado, mas no mesmo brilho do lábio (clarear
 	# demais parece boca aberta)
@@ -6014,7 +6014,7 @@ func _mouth_finish() -> void:
 	var darkness := clampf(float(f["skin_i"]) / 9.0, 0.0, 1.0)
 	var tint := Color("#AC5C56").lerp(Color("#773D3F"), darkness)
 	var tm: Array = look.get("tm", [100, 0, 0])
-	tint = FaceGen.toned(tint, (8.0 if fem else 16.0) + 0.1 * float(tm[1]), 2.0 + 0.1 * float(tm[2]))
+	tint = FaceGen.toned(tint, (8.0 if fem else 16.0) + 0.1 * float(tm[1]), 6.0 + 0.1 * float(tm[2]))
 	var cosmetic := clampf(float(f.get("lip_tint_k", 0.0)), 0.0, 1.0)
 	if cosmetic > 0.0:
 		tint = tint.lerp(f.get("lip_tint", tint), cosmetic * 0.84)

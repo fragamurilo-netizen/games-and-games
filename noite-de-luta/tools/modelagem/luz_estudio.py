@@ -89,7 +89,7 @@ def main():
         field *= reach
         if old:
             field = field * 0.8 + np.array(old["luz"][sex]).reshape(NV, NU) / 10
-        out["luz"].append([int(n) for n in np.clip(np.round(field * 10), -400, 400).ravel()])
+        out["luz"].append([int(n) for n in np.clip(np.round(field * 10), -300, 300).ravel()])
     if not a.conferir:
         json.dump(out, open(OUT, "w"), separators=(",", ":"))
 

@@ -2524,6 +2524,10 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 		f.beard_col = (f.beard_col as Color).lerp(Color("#954522"), float(recipe.warm))
 	if salt > 0.0 and not look.has("stubble_tone"):
 		f.beard_col = (f.beard_col as Color).lerp(Color("#B9B5AC"), 0.58 * salt)
+	if look.has("tm") or look.has("molde"):
+		# Quem foi medido na foto não ganha pinta nem monocelha de sorteio.
+		f["mole"] = false
+		f["unibrow"] = false
 	# 3.82: cor do cabelo e da barba medidas na foto, sobre a cor da paleta para a qual foram medidas.
 	var pm: Variant = look.get("pm")
 	if pm is Array and (pm as Array).size() == 7 and int(pm[0]) == int(f.get("hair_i", -1)) and float(look.get("gr", 0.0)) <= 0.0:
