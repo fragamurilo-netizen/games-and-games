@@ -53,6 +53,8 @@ func _ready() -> void:
 			"ajustes":
 				j.vitrine(false)
 				m.trocar(j.telas.ajustes())
+			"caderno":
+				m.trocar(j.telas.caderno())
 			"controles":
 				m.trocar(j.telas.controles())
 		for i in 7:

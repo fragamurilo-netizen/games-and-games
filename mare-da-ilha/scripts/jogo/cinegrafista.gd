@@ -204,7 +204,7 @@ func passo(dt: float) -> void:
 			var co := alvo.corpo
 			var g := co.global_transform.basis * Basis(co._g[4]) if not co.solto else co.global_transform.basis * Basis(co._g[4])
 			var cab := co.global_transform * co._p[4]
-			var dirv := g * Vector3(0, -0.06, 1)
+			var dirv := g * Vector3(0, -0.34 if surf else -0.06, 1)
 			pos = cab + g * Vector3(0, 0.085, 0.115)
 			olha = pos + dirv.normalized() * 4.0
 			fv = 88.0
