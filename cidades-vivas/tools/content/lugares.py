@@ -52,6 +52,13 @@ ROOMS = {
                       {"obj": ["tv_parede"], "onde": "parede_alta", "n": [2, 4]}, {"obj": ["suporte_bandeiras"], "onde": "canto"}] + AR,
     "sala_cronometragem": [{"obj": ["monitor_telemetria"], "onde": "parede", "n": [1, 3]}, {"obj": ["painel_cronometragem"], "onde": "parede"},
                            {"obj": ["rack_servidores"], "onde": "canto"}] + AR,
+    # aeroporto · torre de controle
+    "cabine_controle_aereo": [{"obj": ["monitor_telemetria"], "onde": "parede", "n": [2, 4]}, {"obj": ["mesa_direcao_prova"], "onde": "parede"},
+                              {"obj": ["tv_parede"], "onde": "parede_alta", "n": [1, 2]}] + AR,
+    "controle_aproximacao": [{"obj": ["monitor_telemetria"], "onde": "fileiras", "eixo": "atravessado", "corredor": 1.2, "max": 6},
+                             {"obj": ["painel_cronometragem"], "onde": "parede"}, {"obj": ["rack_servidores"], "onde": "canto"}] + AR,
+    "sala_meteorologia": [{"obj": ["monitor_telemetria"], "onde": "parede"}, {"obj": ["arquivo"], "onde": "parede"},
+                          {"obj": ["quadro_branco"], "onde": "parede"}] + AR,
     "sala_comissarios": [{"obj": ["mesa_reuniao"], "onde": "centro"}, {"obj": ["tv_parede"], "onde": "parede_alta"},
                          {"obj": ["arquivo"], "onde": "parede"}, {"obj": ["quadro_branco"], "onde": "parede"}] + AR,
     # autódromo · arquibancada
@@ -87,8 +94,8 @@ ROOMS = {
                             {"obj": ["bancada_informatica", "bancada_laboratorio"], "onde": "parede"}] + AR,
 }
 
-NAO_JANELA = {"box_equipe", "sala_cronometragem", "centro_cirurgico_veterinario", "quarentena", "cozinha_animais", "hangar_manutencao", "circulacao_arquibancada"}
-PRIVADO = {"box_equipe", "sala_telemetria", "sala_equipe", "direcao_prova", "sala_cronometragem", "sala_comissarios", "consultorio_veterinario",
+NAO_JANELA = {"box_equipe", "sala_cronometragem", "controle_aproximacao", "centro_cirurgico_veterinario", "quarentena", "cozinha_animais", "hangar_manutencao", "circulacao_arquibancada"}
+PRIVADO = {"box_equipe", "cabine_controle_aereo", "controle_aproximacao", "sala_meteorologia", "sala_telemetria", "sala_equipe", "direcao_prova", "sala_cronometragem", "sala_comissarios", "consultorio_veterinario",
            "centro_cirurgico_veterinario", "quarentena", "cozinha_animais", "hangar_manutencao", "oficina_componentes"}
 
 
@@ -166,6 +173,8 @@ JOBS = [
     ["veterinario", "Médico veterinário", "trabalhar_servico", [7, 17], ALL, 260, "", [24, 64]],
     ["tratador", "Tratador de animais", "trabalhar_servico", [6, 16], ALL, 95, "", [18, 58]],
     ["biologo", "Biólogo", "trabalhar_mesa", [8, 17], [1, 2, 3, 4, 5], 210, "", [23, 64]],
+    ["controlador_voo", "Controlador de tráfego aéreo", "trabalhar_mesa", [0, 24], ALL, 520, "social", [22, 55]],
+    ["meteorologista", "Meteorologista", "trabalhar_mesa", [6, 18], ALL, 300, "", [24, 64]],
     ["mecanico_aeronaves", "Mecânico de aeronaves", "trabalhar_servico", [0, 24], ALL, 240, "", [20, 60]],
 ]
 VIDA = {"autodromo": ["mecânico de equipe", "engenheiro de pista", "fiscal de pista", "cronometrista"],

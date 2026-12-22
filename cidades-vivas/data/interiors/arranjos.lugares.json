@@ -473,6 +473,168 @@
    "p": 0.6
   }
  ],
+ "cabine_controle_aereo": [
+  {
+   "obj": [
+    "monitor_telemetria"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 4
+  },
+  {
+   "obj": [
+    "mesa_direcao_prova"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.5
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  }
+ ],
+ "controle_aproximacao": [
+  {
+   "obj": [
+    "monitor_telemetria"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 1.2,
+   "max": 6
+  },
+  {
+   "obj": [
+    "painel_cronometragem"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "rack_servidores"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.5
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  }
+ ],
+ "sala_meteorologia": [
+  {
+   "obj": [
+    "monitor_telemetria"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "quadro_branco"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.5
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  }
+ ],
  "sala_comissarios": [
   {
    "obj": [

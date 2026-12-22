@@ -42,6 +42,24 @@
   "privado": 2,
   "luz": "#f4f8ff"
  },
+ "cabine_controle_aereo": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "controle_aproximacao": {
+  "min": 3,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
+ "sala_meteorologia": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f4f8ff"
+ },
  "sala_comissarios": {
   "min": 3,
   "janela": "sim",

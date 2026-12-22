@@ -18,6 +18,7 @@ var verbose := false
 const SPECS := [
 	["boxes", 182, 18, 2, "autodromo", ["box_equipe", "sala_telemetria", "hospitalidade", "sala_imprensa"], ["elevador_automotivo", "painel_equipe", "aquecedor_pneus", "monitor_telemetria"]],
 	["torre_controle", 16, 16, 5, "autodromo", ["direcao_prova", "sala_cronometragem", "recepcao"], ["mesa_direcao_prova", "painel_cronometragem"]],
+	["torre_controle", 16, 16, 6, "aeroporto", ["cabine_controle_aereo", "controle_aproximacao", "sala_meteorologia"], ["monitor_telemetria"]],
 	["arquibancada", 242, 26, 3, "autodromo", ["camarote", "enfermaria", "loja"], ["assento_camarote"]],
 	["centro_medico", 32, 18, 1, "autodromo", ["sala_emergencia", "raio_x", "recepcao_saude"], []],
 	["bilheteria", 26, 14, 1, "zoologico", ["bilheteria", "loja_lembrancas"], ["guiche_ingresso", "catraca", "expositor_lembrancas"]],
@@ -171,7 +172,7 @@ func _check_rooms(def: Dictionary, s: Array) -> void:
 			fails.append("%s (%s): falta o móvel %s" % [s[0], s[4], o])
 	if s[0] == "boxes" and teams.size() < 8:
 		fails.append("boxes: só %d equipes" % teams.size())
-	if s[0] == "torre_controle" and not top.has("mesa_direcao_prova"):
+	if s[0] == "torre_controle" and s[4] == "autodromo" and not top.has("mesa_direcao_prova"):
 		fails.append("torre: a direção de prova não está no último andar")
 	if verbose:
 		print("    %s" % [rooms.keys()])

@@ -281,6 +281,10 @@ func _venue_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, vi: Dictionar
 		(spec["fachada"] as Dictionary)["letreiro"] = vi["nome"]
 		return
 	spec["uso"] = uso
+	if not CivicGen.handles(uso) and commerce != null and commerce.cfg.get("tipos", {}).has(uso):
+		# lanchonete, restaurante, loja do lugar: o salão de vendas do comércio de bairro
+		spec["uso"] = "loja"
+		spec["loja"] = uso
 	spec["nome"] = vi["nome"]
 	spec["lugar"] = vi["lugar"]
 	spec["lugar_nome"] = vi["lugar_nome"]

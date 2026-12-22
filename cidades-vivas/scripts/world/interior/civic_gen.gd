@@ -1235,9 +1235,11 @@ static func _boxes(c: InteriorGen.Ctx) -> void:
 
 
 static func _control_tower(c: InteriorGen.Ctx) -> void:
-	## Torre de controle do autódromo: recepção no térreo, cronometragem e imprensa no meio,
-	## direção de prova e comissários no último andar, com vista para a reta.
+	## Torre de controle. No autódromo: recepção no térreo, cronometragem e imprensa no meio,
+	## direção de prova e comissários no último andar, com vista para a reta. No aeroporto:
+	## controle de aproximação no meio e a cabine dos controladores de voo no alto.
 	c.kind = "servico"
+	var air := String(c.spec.get("lugar", "")) == "aeroporto"
 	var p := _plan(c, 2)
 	var U := p.fr.U
 	for fi in c.nfl:
@@ -1247,16 +1249,24 @@ static func _control_tower(c: InteriorGen.Ctx) -> void:
 			fa = _front(p, _it("recepcao", maxi(4, U / 3), 3), [_it("sala_comissarios", 5, 3, {"unit": "restrito"})], c.rng)
 			fb = [_it("almoxarifado", 3, 2, {"unit": "restrito"})] + _wc_pair(c)
 		elif fi == c.nfl - 1:
-			fa = [_it("direcao_prova", maxi(6, U - 8), 5, {"unit": "restrito", "fixo": true}), _it("sala_comissarios", 5, 3, {"unit": "restrito"})]
-			fb = [_it("sala_cronometragem", maxi(4, U / 2), 3, {"unit": "restrito"}), _it("copa", 3, 2, {"unit": "restrito"})]
+			fa = [_it("cabine_controle_aereo" if air else "direcao_prova", maxi(6, U - 8), 5, {"unit": "restrito", "fixo": true}),
+				_it("sala_comissarios" if not air else "sala_reuniao", 5, 3, {"unit": "restrito"})]
+			fb = [_it("sala_cronometragem" if not air else "sala_meteorologia", maxi(4, U / 2), 3, {"unit": "restrito"}), _it("copa", 3, 2, {"unit": "restrito"})]
 		else:
-			fa = [_it("sala_cronometragem" if fi % 2 == 1 else "sala_imprensa", maxi(5, U - 6), 4, {"unit": "restrito"})]
+			var mid := ("sala_cronometragem" if fi % 2 == 1 else "sala_imprensa") if not air else ("controle_aproximacao" if fi % 2 == 1 else "administracao")
+			fa = [_it(mid, maxi(5, U - 6), 4, {"unit": "restrito"})]
 			fb = [_it("sala_reuniao", 5, 3, {"unit": "restrito"})] + _wc_pair(c)
 		var made := _floor(c, fi, p, fa, fb if p.b > 0 else [], "circulacao")
 		if fi == 0:
 			var lb := _lobby_of(made["a"], "recepcao")
 			if lb:
 				_main_door(c, lb)
+	if air:
+		c.tags = ["aeroporto", "torre_controle"]
+		c.hours = [0, 24]
+		c.days = [0, 1, 2, 3, 4, 5, 6]
+		c.jobs = [{"job": "controlador_voo", "vagas": 6}, {"job": "meteorologista", "vagas": 1}, {"job": "vigilante", "vagas": 1}]
+		return
 	c.tags = ["autodromo", "torre_controle"]
 	c.hours = [7, 20]
 	c.days = [0, 1, 2, 3, 4, 5, 6]
