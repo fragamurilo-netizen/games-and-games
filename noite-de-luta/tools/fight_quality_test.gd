@@ -97,7 +97,14 @@ func _bench(level: int) -> void:
 			fans = count
 			sections += 1
 	check(sections == 1, "torcida em um lote")
-	check(fans > 400, "público")
+	# No piso ficam as cadeiras perto do octógono; a arquibancada é outro lote, em volta delas.
+	check(fans > 250, "público")
+	var stands := 0
+	for node in v._venue.find_children("*", "GeometryInstance3D", true, false):
+		var paint := (node as GeometryInstance3D).material_override as ShaderMaterial
+		if paint != null and paint.shader != null and paint.shader.resource_path.ends_with("bowl_3d.gdshader"):
+			stands += 1
+	check(stands > 0, "arquibancada")
 	check(v._vp.msaa_3d == Quality.MSAA[level], "MSAA")
 	var shadows := 0
 	for node in v._vp.get_children():

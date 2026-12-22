@@ -683,7 +683,7 @@ func _settle_foot(s: int) -> void:
 	# Com o calcanhar no ar e a ponta na lona, os dedos dobram e ficam planos.
 	var down := smoothstep(0.02, -0.35, dir.y) * (1.0 - smoothstep(0.10, 0.45, pos.y))
 	var flat := Vector3(dir.x, dir.y * 0.12, dir.z).normalized()
-	var toe := dir.slerp(flat, down * 0.85) if dir.dot(flat) > -0.9 else dir
+	var toe := dir.lerp(flat, down * 0.85).normalized() if dir.dot(flat) > -0.9 else dir
 	_bone(ball, pos, limb_basis(toe, ft.basis.x if down < 0.5 else ft.basis.x.lerp(Vector3.UP, 0.5)))
 
 

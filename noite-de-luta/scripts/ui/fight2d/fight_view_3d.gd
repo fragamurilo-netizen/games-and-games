@@ -985,18 +985,40 @@ static func _tucked(r: Rig2D, motion: Motion, sd: String, s0: Vector3, el: Vecto
 	return [s0 + axis*h + pole.normalized()*sqrt(maxf(0.0,arm*arm-h*h)),wr]
 
 
+## No soco a bacia fica entre os pés e na altura que as pernas permitem: quem alcança o que falta é o
+## tronco inclinado. Sem isso o corpo passava do pé da frente e afundava como numa estocada.
+static func _over_feet(r: Rig2D, j: Dictionary, hip: Vector3, neck: Vector3, u: float, w: float) -> Array:
+	var front: Vector2 = j[r.lead() + "l_an"]
+	var back: Vector2 = j[r.rear() + "l_an"]
+	var legs := (r.thigh_length + r.shin_length) * u
+	var limit := maxf(minf(front.x * r.dir + 0.10 * u, back.x * r.dir + 0.53 * legs), back.x * r.dir + 0.30 * legs)
+	var over := maxf(0.0, hip.x * r.dir - limit)
+	var to := hip - Vector3.RIGHT * r.dir * over * w
+	var tall := INF
+	for foot: Vector2 in [front, back]:
+		var apart := foot.x - to.x
+		tall = minf(tall, sqrt(maxf(0.01, legs * legs * 0.955 - apart * apart)) - foot.y)
+	to.y = lerpf(hip.y, maxf(hip.y, minf(tall, legs * 0.96)), w)
+	var trunk := hip.distance_to(neck)
+	var side := Vector2(neck.x - to.x, neck.z - to.z).limit_length(trunk * 0.54)
+	return [to, Vector3(to.x + side.x, to.y + sqrt(trunk * trunk - side.length_squared()), to.z + side.y)]
+
+
 ## Quanto o braço gravado manda agora. Bloqueio, esquiva, entrada de queda e gesto de provocação
 ## continuam com a mão que o lance pediu.
 static func _capture_arm(r: Rig2D, m: Motion, cap: Dictionary, sd: String) -> float:
+	var hands: Vector2 = cap.hands
 	var front := sd.left(1) == r.lead()
-	var hitting: bool = cap.arm != "" and (cap.arm == "L") == front
-	if hitting:
-		return lerpf(1.0, 0.55, clampf(m.answer, 0.0, 1.0))
+	var own := hands.x if front else hands.y
+	var other := hands.y if front else hands.x
 	var free := 1.0 - clampf(maxf(maxf(m.block, m.evade_cover * 0.75), maxf(m.shoot, m.sprawl)), 0.0, 1.0)
 	free *= 1.0 - 0.55 * clampf(m.reaction, 0.0, 1.0)
 	var stance: Dictionary = r.stance()
 	var gone := absf(float(r.pose.get(sd + "_s", 0.0)) - float(stance.get(sd + "_s", 0.0))) + 0.6 * absf(float(r.pose.get(sd + "_e", 0.0)) - float(stance.get(sd + "_e", 0.0)))
-	return free * lerpf(1.0 - smoothstep(38.0, 95.0, gone), 1.0, float(cap.strike))
+	free *= 1.0 - smoothstep(38.0, 95.0, gone)
+	# Enquanto uma mão bate, a outra volta para o queixo: na gravação ela desce demais para o MMA.
+	free = lerpf(free, minf(free, 0.18), smoothstep(0.0, 0.7, other))
+	return lerpf(free, lerpf(1.0, 0.55, clampf(m.answer, 0.0, 1.0)), smoothstep(0.0, 0.35, own))
 
 
 const Contact := preload("res://scripts/ui/fight2d/close_contact_3d.gd")
@@ -1044,6 +1066,49 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var neck := _v(j["neck"],float(pair.get("neck_z",zz + 0.526*slip + float(cap.get("neck_z", 0.0)))))
 	var sh := _v(j["sh"], neck.z)
 	var waist_pt := _v(j.waist,zz + 0.29*slip*float(pair.get("lean",0.0)) + lerpf(float(cap.get("hip_z", 0.0)), float(cap.get("neck_z", 0.0)), 0.42))
+	if held > 0.001 and motion != null and pair.has("aim"):
+		var fist := 0 if (motion.strike_side == "n") == (r.dir > 0.0) else 1
+		var step := StrikeContact.lunge(r, pair, neck + (cap.chest as Basis) * body.shoulder_offset(fist, Uh)) * held
+		if not (cap.hit as Array).is_empty():
+			pair.led = [Capture.world(cap.hit[0], r.dir, cap.south), Capture.world(cap.hit[1], r.dir, cap.south), held]
+		if step != Vector3.ZERO:
+			neck += step
+			sh += step
+			waist_pt += step * 0.72
+			hip += step * 0.52
+			for key: String in ["neck", "sh", "head", "na_sh", "fa_sh", "na_el", "fa_el", "na_wr", "fa_wr"]:
+				j[key].x += step.x
+			j.waist.x += step.x * 0.72
+			j.hip.x += step.x * 0.52
+	if held > 0.001 and motion != null and motion.part in ["", "a"]:
+		var base_w := held * clampf(maxf(float(cap.strike), motion.travel), 0.0, 1.0)
+		if base_w > 0.001:
+			var low := _over_feet(r, j, hip, neck, Uh, base_w)
+			waist_pt += (low[0] - hip).lerp(low[1] - neck, 0.42)
+			var rise: Vector3 = low[1] - neck
+			sh += rise
+			for key: String in ["neck", "sh", "head", "na_sh", "fa_sh", "na_el", "fa_el", "na_wr", "fa_wr"]:
+				j[key].y -= rise.y
+			hip = low[0]
+			neck = low[1]
+			j.hip = Vector2(hip.x, -hip.y)
+			j.waist = Vector2(waist_pt.x, -waist_pt.y)
+	var who := brain.rigs.find(r) if held > 0.001 and not is_ref else -1
+	if who >= 0:
+		# A troca de lance não salta: bacia e pescoço partem de onde estavam.
+		var from := [hip, neck]
+		hip = _capture.join(who, 0, hip, Uh)
+		neck = _capture.join(who, 1, neck, Uh)
+		var low: Vector3 = hip - from[0]
+		var high: Vector3 = neck - from[1]
+		sh += high
+		waist_pt += low.lerp(high, 0.42)
+		for key: String in ["neck", "sh", "head", "na_sh", "fa_sh", "na_el", "fa_el", "na_wr", "fa_wr"]:
+			j[key] += Vector2(high.x, -high.y)
+		j.waist += Vector2(lerpf(low.x, high.x, 0.42), -lerpf(low.y, high.y, 0.42))
+		j.hip += Vector2(low.x, -low.y)
+		_capture.keep(who, 0, hip)
+		_capture.keep(who, 1, neck)
 	if not is_ref:
 		f.frame_hip = hip
 	if not walk.is_empty():
@@ -1125,6 +1190,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var stem := head - neck
 		stem = Basis(Vector3.RIGHT, jolt.y * 0.8 + snap.y * 0.55) * Basis(Vector3.FORWARD, (jolt.z * 0.5 + snap.z * 0.40) * r.dir) * stem
 		head = neck + stem
+	if who >= 0:
+		head = neck + (_capture.join(who, 2, head, Uh) - neck).normalized() * neck.distance_to(head)
+		_capture.keep(who, 2, head)
 	if pair.has("receive"):
 		pair.receive.head = head
 		pair.receive.body = neck.lerp(hip,0.45)
@@ -1188,6 +1256,12 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 						var exact := Motion.solve(chain[0], hinge, chain[2], hinge - (chain[0] as Vector3).lerp(chain[2], 0.5), r.upper_arm*Uh*r.reach_k, r.forearm*Uh*r.reach_k, 0.1, 1.0)
 						chain[1] = exact[0]
 						chain[2] = exact[1]
+				if who >= 0:
+					var eased := _capture.join(who, 3 if near else 4, chain[2], Uh)
+					if not eased.is_equal_approx(chain[2]):
+						var exact := Motion.solve(chain[0], chain[1], eased, chain[1] - (chain[0] as Vector3).lerp(chain[2], 0.5), r.upper_arm*Uh*r.reach_k, r.forearm*Uh*r.reach_k, 0.1, 1.0)
+						chain[1] = exact[0]
+						chain[2] = exact[1]
 				Contact.arm(r,pair,near,chain,head)
 				if pair.has("aim"):
 					StrikeContact.punch(r,pair,sd.left(1),chain)
@@ -1198,6 +1272,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var guard := _tucked(r,motion,sd,s0,el,wr,head,(1.0 if near else -1.0),Uh)
 			el = guard[0].lerp(el, taken)
 			wr = guard[1].lerp(wr, taken)
+		if who >= 0:
+			_capture.keep(who, 3 if near else 4, wr)
 		if pair.has("receive") and sd.begins_with(r.lead()):
 			pair.receive.shoulder = s0
 			pair.receive.elbow = el
@@ -1522,6 +1598,23 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 	r.plant = keep[3]
 
 
+## Tronco gravado e, por cima, o que o lance pede ao corpo. A emenda de dois golpes passa pelo mesmo
+## caminho, para a pose de saída ser a que estava na tela.
+static func _recorded(rig: Rig2D, j: Dictionary, cap: Dictionary, motion: Motion, i: int, cue: Dictionary) -> void:
+	if cap.is_empty():
+		motion.sample(rig, j, i, cue)
+		return
+	Capture.torso(rig, j, cap)
+	var before := [j.hip, j.waist, j.neck, j.sh, j.head]
+	motion.sample(rig, j, i, cue)
+	if float(cap.strike) > 0.0:
+		# O peso do golpe gravado já está no corpo: não somar a transferência desenhada.
+		var own := float(cap.strike) * float(cap.w) * 0.85
+		for n in 5:
+			var joint: String = ["hip", "waist", "neck", "sh", "head"][n]
+			j[joint] = (j[joint] as Vector2).lerp(before[n], own)
+
+
 func _pair_targets() -> Array:
 	var targets := []
 	var heads := []
@@ -1534,24 +1627,21 @@ func _pair_targets() -> Array:
 		var z := float(rig.pose.get("zz",0.0)) + float(rig.pose.get("orbit",0.0))
 		var guard := String(state.get("pos","")) == "chao" and int(state.get("top",-1)) != i and String(state.get("g","")) == "guarda"
 		var motion := Motion.new()
-		var cap := _capture.sample(i, rig, j, cue, _dt)
-		if not cap.is_empty():
-			Capture.torso(rig, j, cap)
+		var cap := {}
+		if brain.in_replay() and brain.capture_tape.size() == 2:
+			var take: Array = brain.capture_tape[i][0]
+			if not take.is_empty():
+				cap = _capture.played(i, rig, cue, take)
+		else:
+			cap = _capture.sample(i, rig, j, cue, _dt)
 		var fade := Motion.bridge_weight(cue) if cue.has("previous") else 0.0
 		var carry := j.duplicate() if fade>0.0 else {}
-		var before := [j.hip, j.waist, j.neck, j.sh, j.head]
-		motion.sample(rig, j, i, cue)
-		if not cap.is_empty() and float(cap.strike) > 0.0:
-			# O peso do golpe gravado já está no corpo: não somar a transferência desenhada.
-			var own := float(cap.strike) * float(cap.w) * 0.85
-			for n in 5:
-				var joint: String = ["hip", "waist", "neck", "sh", "head"][n]
-				j[joint] = (j[joint] as Vector2).lerp(before[n], own)
+		_recorded(rig, j, cap, motion, i, cue)
 		motion.ready(rig,brain.rigs[1-i],i,cue,j)
 		if fade > 0.0:
 			var prior := Motion.new()
 			Motion.restore_exit(rig,carry,cue.previous,i,Vector3(0,0,1))
-			prior.sample(rig,carry,i,cue.previous)
+			_recorded(rig, carry, cap.duplicate(), prior, i, cue.previous)
 			prior.ready(rig,brain.rigs[1-i],i,cue.previous,carry)
 			Motion.bridge_joints(j,carry,fade)
 			motion.bridge_spatial(prior,fade)
@@ -1658,6 +1748,8 @@ func _stage_cast() -> void:
 	if not paired or AppSettings.reduce_motion:
 		_inertia.clear()
 		_capture.clear()
+	elif not live and brain.capture_tape.size() == 2:
+		_inertia.play(brain.capture_tape)
 	else:
 		_inertia.step([_figs[0].rig, _figs[1].rig], brain.motion_cue(), _dt, not live)
 	var contacts := _pair_targets() if paired else []
@@ -1669,6 +1761,7 @@ func _stage_cast() -> void:
 		_pose_fighter(fig,0.0,contacts[i] if paired else {})
 	if not live:
 		return
+	brain.capture_tape = [_capture.tape(0, _inertia), _capture.tape(1, _inertia)]
 	var intro := brain._intro_p()
 	if brain.announcer != null and (brain._loc_on() or (intro >= 0.135 and intro < 0.55) or brain.reading_verdict()):
 		var host := _guest(brain.announcer, 0.0 if brain._loc_on() else -4.0)

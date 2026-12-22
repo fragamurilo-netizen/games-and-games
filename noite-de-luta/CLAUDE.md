@@ -53,7 +53,7 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
-## O que entrou na 3.83.0 (código 230, `Portraits.VERSION` 102)
+## O que entrou na 3.87.0 (código 234, `Portraits.VERSION` 102)
 
 Rodada 201 do HANDOFF. Luta 3D com arena em tamanho real, captura de movimento na guarda, nos socos
 e na entrada, guarda própria de 33 atletas (`OWN` em `capture_layer.gd`) e rosto sem a sombra da foto. Como a

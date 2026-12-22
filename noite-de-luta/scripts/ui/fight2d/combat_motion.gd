@@ -26,6 +26,10 @@ var blocked := false
 var windup := 0.0
 var drive := 0.0
 var contact := 0.0
+## O golpe ainda está indo: a mão não chegou ao alvo.
+var coming := false
+## Quanto do caminho até o alvo já foi feito, da saída da guarda até a volta.
+var travel := 0.0
 var recoil := 0.0
 var return_arc := 0.0
 var load := 0.0
@@ -215,6 +219,8 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			load = _pulse(p, at * 0.16, at * 0.83, at + 0.33) * power * bridge
 			drive = _pulse(p, at * 0.39, at, at + (0.32 if leg else 0.23)) * on_feet
 			contact = impact * on_feet
+			coming = dt < 0.0
+			travel = _pulse(p, at * 0.06, at, at + 0.26) * on_feet
 			# A mão acelera por último, freia contra a guarda e volta
 			# antes do corpo. No vazio o cotovelo demora mais a dobrar.
 			var resisted := blocked or landed
