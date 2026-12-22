@@ -1,5 +1,21 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 207 de 22/12/2026 — CagePulse MMA 3.92.0 (versionCode 239) — Menus: navegação e filtros
+
+Pedido do dono: "gosto bastante dos menus. Quero melhorar ainda mais eles, UI, UX e interfaces". O visual que ele aprovou fica; a rodada mexe em como se anda pelos menus. Feita sobre a 3.91.0 (Rodada 206, PR 285, que traz a 3.90.0 do PR 284).
+
+- **O que atrapalhava.** Três desenhos de aba para a mesma coisa; no escuro, toda opção marcada em vermelho cheio, igual ao botão principal; cinco fileiras de filtro antes do ranking e seis antes da lista do Mercado; abas da ficha a mais de uma tela do alto; edição espalhada em seis botões; aviso em cima do título e do voltar; data do topo cortada.
+- **Abas e filtros.** Regras em "Abas, filtros e ajustes" no AGENTS.md. `BaseScreen.sections` (abas presas, arrasto lateral), `UIKit.segment` em trilha única, `PickSheet` (folha de opções), `UIKit.setting`. A marca desliza da opção antiga para a nova (`TabStreak`), só depois de um toque e respeitando "Menos animação".
+- **Arrasto lateral.** `TouchScroll` chama `BaseScreen.swipe` quando não há faixa rolável sob o dedo nem janela aberta. Nos Rankings troca de categoria.
+- **Rankings.** Uma linha com a categoria, setas para a vizinha e folha com liga, sexo, pesos, peso por peso, BMF e Elenco UFC; outra com TV, Lista, Cards, Radar e "?". Deitado, as duas dividem a linha. A tela larga segue com tudo à vista.
+- **Mercado.** Dois atalhos lado a lado, o estágio e dois filtros em folha (categoria e país).
+- **Ficha do atleta.** Cartaz, uma linha de ações (Editar, Seguir, 3 poses) e as abas. Editar abre uma folha com atleta, atributos, visual, foto e recorte. As médias e a última luta ficam só na aba Ficha. A barra de cima usa o nome curto.
+- **Nova carreira.** Ajustes em linha (nome à esquerda, opções à direita), sem títulos soltos nem parágrafos.
+- **Topo e avisos.** Apoio curto que encolhe antes de cortar, saldo que abre o extrato (`UIManager.open_cash`) e avisos acima do rodapé.
+- **Outros.** Cartaz do Início sem cortar a data no tablet e deitado; atalho ímpar ocupa a linha inteira; presidente (Dana White ou Eu mesmo) no pé do Panorama; manchetes das notícias num tamanho só; "Mudar o plano" virou botão.
+- **Ensaios.** `menus_navegacao_runner.gd` (novo, no CI) arrasta, prende a aba, abre as folhas e confere avisos e textos do topo. Os ensaios de ranking, destaques e ficha passam pela folha (`_pick`).
+- **Limites.** Sem teste em aparelho Android físico: a força do arrasto lateral só se sente no celular.
+
 ## Rodada 206 de 22/12/2026 — CagePulse MMA 3.91.0 (versionCode 238) — Luta 3D: movimento gravado nas pernas e nos chutes
 
 Pedido do dono depois de ver o vídeo da 3.87.0: "Ainda se movimentam de forma esquisita". Traz a 3.90.0 (Rodada 205, PR 284) e a 3.89.0. Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).
