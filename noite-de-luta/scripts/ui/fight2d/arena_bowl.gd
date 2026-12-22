@@ -104,7 +104,7 @@ func _floor() -> void:
 	disk.bottom_radius = disk.top_radius
 	disk.height = 0.2
 	disk.radial_segments = 40
-	_put(disk, view._shell_material(Color("#0B0C10")), Vector3(0, ground - 0.1, 0))
+	_put(disk, view._shell_material(Color("#14161C")), Vector3(0, ground - 0.1, 0))
 
 
 ## Saia da plataforma, passarela por fora da grade, portões e escadas de metal.
@@ -170,12 +170,29 @@ func _tiers() -> void:
 	# Cadeiras no piso, do corredor de serviço até a mureta.
 	var near := apothem + walkway + 22.0
 	var row_id := 0
-	var d := near - floor_b
-	while d < -5.0:
-		var k := (d + floor_b - near) / maxf(1.0, floor_b - near)
-		_strip(crowd, d, ground, steps, row_id, 0.05 + 0.2 * k, lerpf(0.52, 0.30, k), rng.randf() * 90.0)
-		row_id += 1
-		d += 4.6 * skip
+	# Setores retos dos quatro lados. Do lado da entrada fica o corredor do túnel até a jaula.
+	for side in 4:
+		var turn := PI * 0.5 * side
+		var facing := Vector3(sin(turn), 0, cos(turn))
+		var along := Vector3(facing.z, 0, -facing.x)
+		var long := side % 2 == 1
+		var reach := (floor_a if long else floor_b) - 7.0
+		var d := near
+		while d < reach:
+			var k := (d - near) / maxf(1.0, floor_a - near)
+			# Até onde a fila vai antes de encostar na mureta arredondada ou no setor vizinho.
+			var wide := (floor_b if long else floor_a) * pow(1.0 - pow(d / (floor_a if long else floor_b), 3.2), 1.0 / 3.2) - 5.0
+			if not long:
+				wide = minf(wide, d + 4.0)
+			else:
+				wide = minf(wide, maxf(d - 6.0, near * 0.6)) if d < floor_b - 7.0 else wide
+			for half: float in [-1.0, 1.0]:
+				var from := facing * d + along * half * (6.4 if long else 1.6) + Vector3.UP * ground
+				var to := facing * d + along * half * wide + Vector3.UP * ground
+				if wide > 9.0:
+					_line(crowd, from, to, row_id, 0.05 + 0.25 * k, lerpf(0.95, 0.62, k), rng.randf() * 90.0)
+			row_id += 1
+			d += 4.6 * skip
 	for tier in 2:
 		var count := lower if tier == 0 else upper
 		var from := 1.5 if tier == 0 else lower * ROW_D - 3.0
@@ -183,9 +200,9 @@ func _tiers() -> void:
 			var y := deck_y(tier, r)
 			var at := from + r * ROW_D
 			var far := clampf((r + (0 if tier == 0 else lower)) / float(lower + upper + 1), 0.0, 1.0)
-			_strip(crowd, at, y, steps, row_id, 0.25 + 0.75 * far, lerpf(0.30, 0.10, pow(far, 0.6)), rng.randf() * 90.0)
+			_strip(crowd, at, y, steps, row_id, 0.25 + 0.75 * far, lerpf(0.72, 0.26, pow(far, 0.7)), rng.randf() * 90.0)
 			row_id += 1
-			_tread(step, at, y, LOWER_H if tier == 0 else UPPER_H, ROW_D * skip, steps, house.seats.darkened(lerpf(0.62, 0.86, far)))
+			_tread(step, at, y, LOWER_H if tier == 0 else UPPER_H, ROW_D * skip, steps, house.seats.darkened(lerpf(0.45, 0.72, far)))
 		if count > 0:
 			# Mureta da frente de cada anel.
 			_wall(step, from - 1.6, deck_y(tier, 0) - (4.6 if tier == 0 else 5.0), deck_y(tier, 0) + 2.2, steps, Color("#101218"))
@@ -197,8 +214,8 @@ func _tiers() -> void:
 
 
 func _strip(b: SurfaceTool, d: float, y: float, steps: int, row: int, far: float, lum: float, offset: float) -> void:
-	const TALL := 6.8
-	const SEAT := 2.5
+	const TALL := 7.6
+	const SEAT := 2.15
 	var s := offset
 	var prev := ring_point(0.0, d, y)
 	for i in range(1, steps + 1):
@@ -211,6 +228,16 @@ func _strip(b: SurfaceTool, d: float, y: float, steps: int, row: int, far: float
 			b.add_vertex((v[0] as Vector3) + Vector3.UP * TALL * float(v[1]))
 		s += run
 		prev = next
+
+
+func _line(b: SurfaceTool, from: Vector3, to: Vector3, row: int, far: float, lum: float, offset: float) -> void:
+	const TALL := 7.2
+	var s1 := offset + from.distance_to(to) / 2.4
+	for v: Array in [[from, 0.0, offset], [to, 0.0, s1], [from, 1.0, offset], [to, 0.0, s1], [to, 1.0, s1], [from, 1.0, offset]]:
+		b.set_color(Color(lum, lum, lum))
+		b.set_uv(Vector2(v[2], v[1]))
+		b.set_uv2(Vector2(row, far))
+		b.add_vertex((v[0] as Vector3) + Vector3.UP * TALL * float(v[1]))
 
 
 func _tread(b: SurfaceTool, d: float, y: float, rise: float, deep: float, steps: int, tint: Color) -> void:
@@ -245,10 +272,10 @@ func _suites() -> void:
 	var tall := 5.4 if not house.low_roof() else 2.6
 	arch.scale = Vector3((floor_a + d + 3.0) / r, tall, (floor_b + d + 3.0) / r)
 	arch.position.y = y + 3.0 - 6.0 * house.rise * tall
-	(arch as GeometryInstance3D).material_override = view._shell_material(Color(0.62, 0.62, 0.62))
-	var bands := [[d - 0.6, y - 1.6, 3.4]]
+	(arch as GeometryInstance3D).material_override = view._shell_material(Color(1.0, 1.0, 1.0))
+	var bands := [[d - 0.6, y - 1.6, 5.0]]
 	if upper > 0:
-		bands.append([d - 4.4, y + 13.4, 4.0])
+		bands.append([d - 4.4, y + 12.6, 5.6])
 	for item: Array in bands:
 		var b := SurfaceTool.new()
 		b.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -264,9 +291,9 @@ func _suites() -> void:
 				b.set_uv(Vector2(q[1], q[2]))
 				b.add_vertex((q[0] as Vector3) + Vector3.UP * float(item[2]) * (1.0 - float(q[2])))
 			s = s1
-		var led := ArenaSet.led_material(Vector2(length * 1.6, float(item[2]) * 1.6), 0.85, view._org)
+		var led := ArenaSet.led_material(Vector2(length * 1.6, float(item[2]) * 1.6), 2.1, view._org)
+		led.set_shader_parameter("base", 0.34)
 		mats.append(led)
-		view._shell_led.append(led)
 		_put(b.commit(), led)
 		# Nome da liga e patrocinadores andando pela faixa.
 		var signs := 10 if house.low_roof() else 16
@@ -286,7 +313,7 @@ func _grid() -> void:
 	var low := house.low_roof()
 	var y := 30.0 if low else 43.0
 	var half := apothem + (9.0 if low else 18.0)
-	var truss := view._shell_material(Color("#23252B"))
+	var truss := view._shell_material(Color("#4A4E58"))
 	for off: float in [0.0, 2.2]:
 		for k in 4:
 			var a := PI * 0.5 * k
@@ -300,7 +327,7 @@ func _grid() -> void:
 	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lamp.albedo_color = Color(1.0, 0.98, 0.92)
 	var beam := ArenaSet.beam_material(Color("#FFF1DA"))
-	beam.set_shader_parameter("power", 0.05)
+	beam.set_shader_parameter("power", 0.11)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.5
 	cone.bottom_radius = 6.5
@@ -326,6 +353,16 @@ func _grid() -> void:
 			ray.transform = Transform3D(Basis(x, d, x.cross(d).normalized()), (at + target) * 0.5)
 			view._venue.add_child(ray)
 	view._cluster(view._venue, ArenaSet._box(1.7, 0.7, 1.0), view._lit(Color.WHITE), bulbs)
+	# Fundo do prédio: parede até o teto e o teto fechado, para o céu das luzes nunca aparecer.
+	var shell := SurfaceTool.new()
+	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var back := (lower + upper) * ROW_D + 6.0
+	_wall(shell, back, ground, roof + 6.0, 40, Color("#07080C"))
+	for i in 40:
+		for p: Vector3 in [ring_point(TAU * i / 40.0, back, roof + 6.0), ring_point(TAU * (i + 1) / 40.0, back, roof + 6.0), Vector3(0, roof + 6.0, 0)]:
+			shell.set_color(Color("#05060A"))
+			shell.add_vertex(p)
+	_put(shell.commit(), view._shell_material(Color.WHITE))
 	# Vigas do teto, quase no escuro.
 	var beams := []
 	var span := floor_a + lower * ROW_D

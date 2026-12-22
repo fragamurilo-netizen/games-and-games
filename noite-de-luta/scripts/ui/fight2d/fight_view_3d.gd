@@ -35,7 +35,6 @@ const VenueDesign := preload("res://scripts/ui/fight2d/venue_design.gd")
 var _house: VenueDesign
 var _bowl: ArenaBowl
 var _bowl_mats: Array[ShaderMaterial] = []
-var _shell_led: Array[ShaderMaterial] = []
 var _fans := ShaderMaterial.new()
 var _aisle: WalkSet3D
 var _shell: Array[ShaderMaterial] = []
@@ -204,7 +203,7 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 		[ap - 5.0, edge], [ap - 5.0, shade], [ap - 1.43, rail],
 		[ap - 1.43, edge], [ap - 1.24, edge], [ap - 1.24, accent],
 		[ap - 1.11, accent], [ap - 1.11, edge], [ap, edge.darkened(0.4)],
-		[ap, Color("#111319")], [ap + _bowl.walkway, Color("#15171D")]]
+		[ap, Color("#434954")], [ap + _bowl.walkway, Color("#3B404B")]]
 	var geom := SurfaceTool.new()
 	geom.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in segments:
@@ -333,6 +332,7 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 	haze.albedo_texture = _halo()
 	haze.cull_mode = BaseMaterial3D.CULL_DISABLED
 	haze.render_priority = -2
+	haze.disable_fog = true
 	var reflection := QuadMesh.new()
 	reflection.size = Vector2(9.67,6.26)
 	_cluster(_venue,reflection,haze,lenses)
@@ -428,9 +428,9 @@ func _build_world() -> void:
 		env.fog_depth_begin = 58.0
 		env.fog_depth_end = 250.0
 		env.fog_depth_curve = 1.64
-		env.fog_density = 0.35
+		env.fog_density = 0.30
 		env.fog_sky_affect = 0.12
-		env.fog_light_color = Color("#203B67").lerp(_house.seats, 0.54)
+		env.fog_light_color = Color("#0C1526").lerp(_house.seats.darkened(0.55), 0.4)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_env = env
@@ -628,7 +628,7 @@ func _build_world() -> void:
 	_cam = Camera3D.new()
 	_cam.fov = 32.0
 	_cam.near = 0.3
-	_cam.far = 400.0
+	_cam.far = 640.0
 	_cam.current = true
 	_vp.add_child(_cam)
 
@@ -670,7 +670,7 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 		var k := float(s[2])
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(s[1]) + PI).scaled_local(Vector3.ONE * k), s[0]))
 		var far := float(s[3])
-		var lum := lerpf(0.60, 0.13, pow(far, 0.7)) * seat_rng.randf_range(0.75, 1.15)
+		var lum := lerpf(0.72, 0.30, pow(far, 0.7)) * seat_rng.randf_range(0.75, 1.15)
 		var c := Color.WHITE.lerp(_house.light, 0.25 + 0.3 * far).lerp(Color("#5F7DB8"), 0.35 * far) * lum
 		mm.set_instance_color(i, c)
 		mm.set_instance_custom_data(i, Color(seat_rng.randf(), seat_rng.randf(), seat_rng.randf(), far))

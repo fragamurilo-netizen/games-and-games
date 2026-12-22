@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
 // Fileiras da arquibancada em tamanho real. Cada faixa é uma fila inteira: a posição ao longo dela
 // (UV.x, em cadeiras) sorteia a pessoa, a pose, a camisa e quem filma com o celular.
@@ -31,7 +31,7 @@ vec4 person(float id, float local, float v, vec2 dx, vec2 dy, out float who) {
 	float up = step(.20 + mood * .62 + far * .08, reaction.y);
 	float beat = sin(reaction.x * (4.3 + 3.8 * pace) + who * 6.283) * (1. - still);
 	float pose = up > .5 ? (pace < .62 ? 2. : 3.) : (mood < .55 ? 0. : 1.);
-	float u = (local + beat * .05 * up * v) / 1.95 + .5;
+	float u = (local + beat * .05 * up * v) / 2.35 + .5;
 	if (hash(id + row) > .5) u = 1. - u;
 	float y = 1. - v + max(0., beat) * .05 * up;
 	if (u < .02 || u > .98 || y < .012 || y > .988) return vec4(0.);
@@ -42,8 +42,8 @@ vec4 person(float id, float local, float v, vec2 dx, vec2 dy, out float who) {
 void fragment() {
 	if (gap > 0. && at.x < -17. && abs(at.z) < gap) discard;
 	float s = UV.x;
-	vec2 dx = vec2(dFdx(UV.x) / 1.95, -dFdx(UV.y)) / vec2(16., 4.);
-	vec2 dy = vec2(dFdy(UV.x) / 1.95, -dFdy(UV.y)) / vec2(16., 4.);
+	vec2 dx = vec2(dFdx(UV.x) / 2.35, -dFdx(UV.y)) / vec2(16., 4.);
+	vec2 dy = vec2(dFdy(UV.x) / 2.35, -dFdy(UV.y)) / vec2(16., 4.);
 	float id = floor(s);
 	float side = fract(s) - .5;
 	float who = 0.;
@@ -60,7 +60,7 @@ void fragment() {
 	}
 	if (c.a < .42) discard;
 	float shirt = hash(seat * 3.3 + row * 7.9);
-	vec3 tint = mix(vec3(1.), light, .30 + .35 * far) * COLOR.rgb * (.72 + .5 * shirt);
+	vec3 tint = mix(vec3(1.), light, .30 + .35 * far) * COLOR.rgb * (.70 + .55 * shirt);
 	float phone = step(.955 - .05 * reaction.y, hash(seat * 5.1 + row * 3.7 + floor(reaction.x * .09)));
 	vec3 col = c.rgb * tint * house;
 	vec2 q = vec2(side, UV.y - .70) * vec2(1., 2.7);
