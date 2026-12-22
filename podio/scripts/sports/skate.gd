@@ -48,6 +48,15 @@ var crouch := 0.0
 var push_t := 0.0
 var lean := 0.0
 var bound := Vector2(9, 20)
+var man := {}                      # manual (empinada): {t, bal, dr, dt}
+var bal := 0.0                     # equilíbrio no trilho
+var bal_d := 0.0
+var cb_h := 0.0                    # altura somada na sequência
+var cb_err := 0.0
+var used := {}                     # quantas vezes cada manobra já entrou na nota
+var switch := false                # andando com o pé trocado
+## Encaixe no trilho pela direção: nome, pontos, inclinação do shape (bico para cima é negativo).
+const GRINDS := {"": ["50-50", 5.0, 0.0], "u": ["Nosegrind", 7.5, 0.30], "d": ["5-0", 7.0, -0.30], "l": ["Smith", 8.5, 0.16], "r": ["Feeble", 8.0, -0.12]}
 var _leg := 0
 var _bt := 0.0
 var _h: Callable
@@ -280,6 +289,11 @@ func _begin(i: int) -> void:
 	grab = {}
 	air_parts = []
 	rail = {}
+	man = {}
+	used = {}
+	cb_h = 0.0
+	cb_err = 0.0
+	switch = false
 	crouch = 0.0
 	charge = 0.0
 	best_trick = tipo == "rua" and i >= 2
@@ -336,14 +350,25 @@ func _ground(dt: float) -> void:
 	var sp := v.length()
 	var steer := 0.0 if stop else -Ctl.dir.x
 	var flat := n.y > 0.94
+	if not man.is_empty():
+		_manual(dt, sp, flat)
+		if mode != "chao":
+			return
 	if sp > 0.3:
-		v = v.rotated(n.normalized(), steer * dt * (3.1 if not bmx else 2.6))
+		# curva com os eixos: fecha mais devagar quando está rápido e raspa um pouco de velocidade
+		v = v.rotated(n.normalized(), steer * dt * (3.1 if not bmx else 2.6) * lerpf(1.12, 0.80, clampf((sp - 3.0) / 7.0, 0.0, 1.0)))
+		v *= 1.0 - absf(steer) * 0.07 * dt
+	if man.is_empty() and not bmx and not stop and flat and sp > 2.0 and mt > 0.05 and Ctl.hit("b"):
+		_man_start()
 	lean = lerpf(lean, -steer, 1.0 - exp(-dt * 8.0))
 	# remada ou pedalada: sozinho até a velocidade de cruzeiro; para cima força mais
 	var top := (6.4 if not bmx else 7.8) + (1.5 if Ctl.dir.y > 0.3 else 0.0) - (4.0 if Ctl.dir.y < -0.4 else 0.0)
 	if stop:
 		top = 0.0
-	if flat:
+	if not man.is_empty():
+		push_t = 0.0
+		v *= 1.0 - 0.10 * dt
+	elif flat:
 		var d := v.normalized() if sp > 0.2 else Vector3(sin(yaw), 0, cos(yaw))
 		if sp < top:
 			v += d * dt * (3.6 if not Ctl.held("a") else 1.2)
@@ -388,11 +413,43 @@ func _ground(dt: float) -> void:
 		yaw = atan2(v.x, v.z)
 
 
+func _man_start() -> void:
+	man = {"t": 0.0, "bal": rng.randf_range(-0.25, 0.25), "dr": 0.0, "dt": 0.0}
+	Sfx.play("skate_bate", 0.3, 1.3)
+
+
+## Empinada: o corpo se equilibra nas rodas de trás e a sequência continua valendo.
+func _manual(dt: float, sp: float, flat: bool) -> void:
+	man["t"] = float(man["t"]) + dt
+	man["dt"] = float(man["dt"]) - dt
+	if float(man["dt"]) <= 0.0:
+		man["dt"] = rng.randf_range(0.3, 0.6)
+		man["dr"] = rng.randf_range(-0.9, 0.9) * byd(0.6, 1.0, 1.35) / ease_k()
+	var b := float(man["bal"])
+	b += (b * 1.5 + float(man["dr"]) - Ctl.dir.y * 3.0) * dt
+	man["bal"] = b
+	if b > 1.0 and mode == "chao":
+		_wipe("CAIU PARA TRÁS")
+		return
+	if b < -1.0 or not Ctl.held("b") or not flat or sp < 1.2:
+		_man_end()
+		_bank()
+
+
+func _man_end() -> void:
+	var tt := float(man["t"])
+	man = {}
+	if tt > 0.25:
+		air_parts.append(["Manual", 2.0 + 5.0 * minf(tt, 2.0)])
+
+
 func _launch(jump: bool) -> void:
+	if not man.is_empty():
+		_man_end()
 	var steep := n.y < 0.62 and v.y > 1.2
 	vert = steep
 	if jump:
-		v += (n if not steep else Vector3.UP) * (2.5 + 1.5 * charge) * (1.0 if not steep else 0.7) * (1.0 if not bmx else 0.95)
+		v += (n if not steep else Vector3.UP) * (2.75 + 1.55 * charge) * (1.0 if not steep else 0.7) * (1.0 if not bmx else 0.95)
 		Sfx.play("skate_bate", 0.8)
 	charge = 0.0
 	if steep:
@@ -419,7 +476,7 @@ func _key() -> String:
 
 
 func _air(dt: float) -> void:
-	v.y -= 9.0 * dt
+	v.y -= 9.8 * dt
 	p += v * dt
 	air_top = maxf(air_top, p.y)
 	crouch = lerpf(crouch, 0.55, 1.0 - exp(-dt * 8.0))
@@ -482,7 +539,10 @@ func _snap_rail() -> bool:
 		var turned := int(round(absf(spin) / 90.0)) % 2 == 1
 		if absf(spin) > 60.0:
 			air_parts.append(["%d" % (int(round(absf(spin) / 90.0)) * 90), absf(spin) / 45.0])
-		rail = {"r": r, "u": u, "s": s, "nome": ("Boardslide" if turned else ["50-50", "5-0", "Nosegrind", "Smith"][rng.randi() % 4])}
+		var gk: Array = GRINDS[_key()] if not turned else ["Boardslide", 7.5, 0.0]
+		rail = {"r": r, "u": u, "s": s, "nome": gk[0], "pts": gk[1], "inc": gk[2]}
+		bal = rng.randf_range(-0.2, 0.2)
+		bal_d = 0.0
 		spin = 90.0 if turned else 0.0
 		mode = "trilho"
 		mt = 0.0
@@ -509,6 +569,13 @@ func _grind(dt: float) -> void:
 	v = d * s
 	yaw = atan2(v.x, v.z)
 	n = Vector3.UP
+	# equilíbrio: a tábua tomba para um lado e o corpo corrige
+	if fmod(rail_t, 0.35) < dt:
+		bal_d = rng.randf_range(-1.1, 1.1) * byd(0.6, 1.0, 1.35) / ease_k()
+	bal += (bal * 1.8 + bal_d + Ctl.dir.x * 3.2) * dt
+	if absf(bal) > 1.0 and rail_t > 0.2:
+		_wipe("ESCAPOU DO TRILHO")
+		return
 	if fmod(rail_t, 0.12) < dt:
 		Fx.at(spark, p, -v.normalized() + Vector3.UP * 0.5)
 	var off := float(rail["u"]) > 1.0 or float(rail["u"]) < 0.0
@@ -520,7 +587,7 @@ func _grind(dt: float) -> void:
 		rail["u"] = 0.0 if s > 0.0 else 1.0
 		return
 	if off or Ctl.hit("a") or absf(s) < 0.6 or rail_t > 2.2:
-		air_parts.append(["%s na %s" % [rail["nome"], r["nome"]] if str(r["nome"]) in ["barra", "borda", "mureta", "crista"] else "%s no %s" % [rail["nome"], r["nome"]], 6.0 + 7.0 * minf(rail_t, 1.4)])
+		air_parts.append(["%s na %s" % [rail["nome"], r["nome"]] if str(r["nome"]) in ["barra", "borda", "mureta", "crista"] else "%s no %s" % [rail["nome"], r["nome"]], float(rail["pts"]) + 7.0 * minf(rail_t, 1.4)])
 		var jumped := Ctl.hit("a")
 		v.y = 2.3 if jumped else 0.9
 		if r.has("liga"):
@@ -563,6 +630,8 @@ func _land() -> void:
 	var turn := int(absf(half)) * 180
 	if turn >= 180:
 		air_parts.push_front([str(turn), 2.5 + turn / 60.0])
+	if int(absf(half)) % 2 == 1:
+		switch = not switch
 	var hgt := maxf(air_top - maxf(air_y0, p.y), 0.0)
 	var flown := mt
 	mode = "chao"
@@ -578,24 +647,40 @@ func _land() -> void:
 	v = v - n * v.dot(n)
 	if v.length() > 0.1 and n.y < 0.75:
 		v = v.normalized() * lerpf(v.length(), s, 0.9)
+	if air_parts.is_empty() and hgt > 0.9 and flown > 0.6:
+		air_parts.append(["Aéreo", 3.0])
+	cb_h += hgt if not air_parts.is_empty() else 0.0
+	cb_err = maxf(cb_err, err)
+	# segurou para empinar: a sequência continua
+	if not bmx and Ctl.held("b") and n.y > 0.94 and v.length() > 2.0 and acting:
+		_man_start()
+		return
+	_bank()
+
+
+## Fecha a sequência e dá a nota: soma das manobras, altura, limpeza e variedade.
+func _bank() -> void:
+	var hgt := cb_h
+	var err := cb_err
+	cb_h = 0.0
+	cb_err = 0.0
 	if air_parts.is_empty():
-		if hgt > 0.9 and flown > 0.6:
-			air_parts.append(["Aéreo", 3.0])
-		else:
-			return
+		return
 	var name := " + ".join(air_parts.map(func(q: Array) -> String: return q[0]))
 	var pts := 0.0
 	for q: Array in air_parts:
-		pts += float(q[1])
+		# repetir a mesma manobra vale cada vez menos
+		var c := int(used.get(q[0], 0))
+		used[q[0]] = c + 1
+		pts += float(q[1]) * pow(0.72, c)
+	if switch and not bmx:
+		pts *= 1.10
 	pts *= 1.0 + 0.16 * (air_parts.size() - 1)
 	pts += hgt * 4.0
-	pts *= lerpf(1.0, 0.75, err / 60.0)
+	pts *= lerpf(1.08, 0.72, clampf(err / 60.0, 0.0, 1.0))
+	if err < 10.0 and air_parts.size() > 1 and acting:
+		Sfx.play("skate_bate", 0.5, 1.2)
 	air_parts = []
-	var rep := 0
-	for m: Dictionary in moves:
-		if m["nome"] == name:
-			rep += 1
-	pts *= pow(0.5, rep)
 	moves.append({"nome": name, "nota": pts})
 	total += pts
 	note("%s %.1f" % [name, pts])
@@ -608,7 +693,7 @@ func _land() -> void:
 
 
 func score() -> float:
-	return clampf(100.0 * (1.0 - exp(-total / (15.0 if best_trick else float({"rua": 78.0, "park": 118.0, "bmx": 84.0}[tipo])))), 0.0, 99.5)
+	return clampf(100.0 * (1.0 - exp(-total / (24.0 if best_trick else float({"rua": 135.0, "park": 145.0, "bmx": 84.0}[tipo])))), 0.0, 99.5)
 
 
 func _close() -> void:
@@ -626,6 +711,9 @@ func _wipe(why: String) -> void:
 	grab = {}
 	air_parts = []
 	rail = {}
+	man = {}
+	cb_h = 0.0
+	cb_err = 0.0
 	spin = 0.0
 	total *= 0.9
 	p.y = maxf(p.y, H(p.x, p.z))
@@ -692,6 +780,8 @@ func _place(dt: float) -> void:
 	if spin != 0.0:
 		B = B * Basis(Vector3.UP, deg_to_rad(spin))
 	B = B * Basis(Vector3.BACK, lean * 0.16 * (1.0 if mode == "chao" else 0.0))
+	if mode == "trilho":
+		B = B * Basis(Vector3.BACK, -bal * 0.30)
 	if mode == "caiu":
 		a.transform = Transform3D(Basis(Vector3.UP, yaw), p)
 		board.position = p + Vector3(sin(yaw + 0.8), 0.05, cos(yaw + 0.8)) * minf(0.5 + mt, 1.6)
@@ -724,9 +814,18 @@ func _place(dt: float) -> void:
 				"u": bb = B * Basis(Vector3.UP, PI * e) * Basis(Vector3.BACK, TAU * e)
 				"l": bb = B * Basis(Vector3.BACK, -TAU * e)
 				_: bb = B * Basis(Vector3.BACK, TAU * e)
-			bp = p + up * 0.10 * hop
-	if mode == "ar" and not bmx:
-		bb = bb * Basis(Vector3.RIGHT, -0.35 * clampf(1.0 - mt * 3.0, 0.0, 1.0))
+			bp = p + up * 0.17 * hop
+	if mode == "ar" and not bmx and flip.is_empty():
+		# batida do tail: o bico sobe primeiro e o pé da frente nivela a tábua
+		var pk := clampf(1.0 - mt * 3.6, 0.0, 1.0) if not vert else 0.0
+		bb = bb * Basis(Vector3.RIGHT, -0.50 * pk)
+		bp += up * 0.12 * pk
+	elif mode == "trilho":
+		bb = bb * Basis(Vector3.RIGHT, float(rail["inc"]))
+	elif not man.is_empty():
+		var inc := 0.24 + 0.14 * float(man["bal"])
+		bb = bb * Basis(Vector3.RIGHT, -inc)
+		bp += up * sin(inc) * 0.21
 	board.transform = Transform3D(bb, bp)
 	a.transform = Transform3D(rider, bp if bmx else p)
 	if not draw_anim:
@@ -750,14 +849,33 @@ func _skate_pose(a: Athlete, _dt: float, hop: float) -> void:
 	for q: String in ["hip", "hl", "hr"]:
 		r[q] = (r[q] as Vector3) * k
 	var lift := 0.24 * hop
-	r["fl"] = Vector3(0.0, 0.19 + lift + 0.05 * air, 0.23)
-	r["fr"] = Vector3(0.0, 0.19 + lift, -0.27)
+	# o pé fica onde a tábua está, inclinada ou não; no giro ele solta, chuta a borda e espera a tábua voltar
+	var rel := a.transform.affine_inverse() * board.transform
+	var on := 1.0 - smoothstep(0.0, 0.25, hop)
+	var fl0 := Vector3(0.0, 0.19 + lift + 0.05 * air, 0.23)
+	var fr0 := Vector3(0.0, 0.19 + lift, -0.27)
+	if hop > 0.0 and not flip.is_empty():
+		var u := float(flip["t"]) / float(flip["dur"])
+		var kick := sin(PI * clampf(u / 0.45, 0.0, 1.0))
+		var sd: float = {"l": 1.0, "r": 0.0}.get(str(flip["k"]), -1.0)
+		fl0 += Vector3(0.20 * sd * kick, 0.04 * kick, 0.16 * kick)
+		fr0 += Vector3(-0.10 * sd * kick if str(flip["k"]) != "l" else 0.0, 0.05 * kick, 0.0)
+	r["fl"] = fl0.lerp(rel * Vector3(0, 0.19, 0.23), on)
+	r["fr"] = fr0.lerp(rel * Vector3(0, 0.19, -0.27), on)
+	if not man.is_empty():
+		var mb := float(man["bal"])
+		r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.10, -0.13 - 0.05 * mb)
+		r["hl"] = Vector3(0.40, 1.22 + 0.12 * mb, 0.50) * k
+		r["hr"] = Vector3(-0.40, 1.22 - 0.12 * mb, -0.50) * k
+	elif mode == "trilho":
+		r["hl"] = Vector3(0.30, 1.22 + 0.25 * bal, 0.62) * k
+		r["hr"] = Vector3(-0.30, 1.22 - 0.25 * bal, -0.62) * k
 	if not grab.is_empty():
 		var g := {"Indy": ["hr", Vector3(0.12, 0.15, -0.02)], "Melon": ["hl", Vector3(-0.12, 0.15, 0.02)], "Mute": ["hl", Vector3(0.12, 0.15, 0.10)], "Nosegrab": ["hl", Vector3(0.0, 0.2, 0.40)], "Stalefish": ["hr", Vector3(-0.12, 0.15, -0.12)]}[grab["nome"]] as Array
 		r[g[0]] = g[1]
 		r["hip"] = Vector3(-0.04, 0.50, 0) * k
 		r["spine"] = Vector3(50, -20, 0)
-	elif push_t > 0.15 and mode == "chao" and lo < 0.3:
+	elif push_t > 0.15 and mode == "chao" and lo < 0.3 and man.is_empty():
 		# remada: o pé de trás desce e empurra o chão
 		var c := fposmod(push_t * 1.25, 1.0)
 		var z := lerpf(0.30, -0.75, clampf(c / 0.5, 0, 1)) if c < 0.5 else lerpf(-0.75, 0.30, (c - 0.5) / 0.5)
@@ -840,10 +958,22 @@ func _hud(h: Hud) -> void:
 	for i in mini(moves.size(), 6):
 		var m: Dictionary = moves[moves.size() - 1 - i]
 		h.text(Vector2(h.W - 60, h.H * 0.46 + i * 30), "%s  %s" % [m["nome"], Sport.num(float(m["nota"]), 1)], 22, Color(Hud.WHITE, 1.0 - i * 0.14), "texto_forte", 1, 5)
-	if mode == "ar":
+	if mode == "trilho":
+		h.hint("{left}{right} equilibra  ·  {a} salta para sair", h.H - 52, 24)
+	elif not man.is_empty():
+		h.hint("{up}{down} equilibra  ·  segure {b}  ·  {a} salta e continua a sequência", h.H - 52, 24)
+	elif mode == "ar":
 		h.hint("{left}{right} gira  ·  {x} manobra  ·  segure {y} agarra%s" % ("" if bmx else "  ·  {b} trilho"), h.H - 52, 24)
 	else:
-		h.hint("{left}{right} vira  ·  segure e solte {a} para saltar" + ("" if bmx else "  ·  {b} no ar encaixa no trilho"), h.H - 52, 24)
+		h.hint("{left}{right} vira  ·  segure e solte {a} para saltar" + ("" if bmx else "  ·  {b} empina; no ar, encaixa no trilho"), h.H - 52, 24)
+	var e: Variant = bal if mode == "trilho" else (float(man["bal"]) if not man.is_empty() else null)
+	if e != null:
+		# barra de equilíbrio: de lado no trilho, para a frente e para trás na empinada
+		var bx := Vector2(h.W * 0.5, h.H - 150)
+		var bad := absf(float(e)) > 0.65
+		h.bar(Rect2(bx.x - 130, bx.y, 260, 10), 0.0, Hud.TEAL)
+		h.draw_circle(bx + Vector2(clampf(float(e), -1, 1) * 130, 5), 11, Hud.CORAL if bad else Hud.TEAL, true, -1, true)
+		h.text(bx + Vector2(0, -16), "Equilíbrio", 22, Hud.WHITE, "texto_forte", 0, 5)
 	if charge > 0.05 and mode == "chao":
 		h.bar(Rect2(h.W * 0.5 - 110, h.H - 118, 220, 12), charge, Hud.GOLD)
 
@@ -854,7 +984,7 @@ func _time_left() -> float:
 	var w := v
 	while tt < 2.5:
 		tt += 0.05
-		w.y -= 9.0 * 0.05
+		w.y -= 9.8 * 0.05
 		q += w * 0.05
 		if q.y <= H(q.x, q.z):
 			break
@@ -888,6 +1018,13 @@ func _bot(dt: float) -> void:
 		elif flip.is_empty() and left > 0.32 and _leg % 3 == 1:
 			Ctl.bot_btn["y"] = true
 		Ctl.bot_btn["b"] = left < 0.4
+		return
+	if mode == "trilho":
+		Ctl.bot_dir.x = clampf(-bal * 2.4, -1, 1)
+		return
+	if not man.is_empty():
+		Ctl.bot_dir.y = clampf(float(man["bal"]) * 2.4, -1, 1)
+		Ctl.bot_btn["b"] = float(man["t"]) < 0.9
 		return
 	if mode != "chao":
 		return
