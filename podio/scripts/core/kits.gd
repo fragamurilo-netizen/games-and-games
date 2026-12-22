@@ -45,8 +45,9 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			else:
 				k.merge({"top_hem": -0.3, "bot_leg": 0.34}, true)
 		"fundo":
-			sp.merge({"folga_cima": 0.45 if not fem else 0.0, "folga_baixo": 0.6 if not fem else 0.0}, true)
-			k.merge({"top_sleeve": -1.0, "top_hem": 0.08 if not fem else 0.5, "top_pattern": pat, "elastico": 1.0 if not fem else 0.0, "bot_leg": 0.17 if not fem else 0.12, "bot_waist": 0.32, "shoe_col": Color("#d8ff3a"),
+			# regata justa por dentro do short curto de corrida
+			sp.merge({"folga_cima": 0.0, "folga_baixo": 0.6 if not fem else 0.0}, true)
+			k.merge({"top_sleeve": -1.0, "top_hem": 0.22 if not fem else 0.5, "top_pattern": pat, "elastico": 1.0 if not fem else 0.0, "bot_leg": 0.17 if not fem else 0.12, "bot_waist": 0.32, "shoe_col": Color("#d8ff3a"),
 				"number": number(p["num"] + 100, 1), "bib": 1.0 if not fem else 0.0}, true)
 			if fem:
 				k["number"] = Vector4i(-1, -1, -1, 0)

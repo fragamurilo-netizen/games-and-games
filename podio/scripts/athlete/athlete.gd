@@ -63,6 +63,7 @@ var overlay_mirror := false
 var _grip := [-1.0, -1.0]
 var grip := [0.3, 0.3]             # dedos: 0 abertos, 1 fechados (esquerda, direita)
 var _blink := 0.0
+var stride_k := 1.0                # passada alongada da corrida (1 = como foi gravada)
 var cloth: Dictionary = {}         # física das roupas soltas (Cloth)
 
 
@@ -127,6 +128,7 @@ func play(c: String, o: Dictionary = {}) -> void:
 	clip_end = float(o.get("to", Clips.length(c)))
 	mirror = bool(o.get("mirror", false))
 	root_motion = bool(o.get("root", false))
+	stride_k = 1.0
 	_done = false
 
 
@@ -149,7 +151,16 @@ func run_at(v: float) -> void:
 		return
 	var c := "andar" if v < 2.2 else ("corrida_leve" if v < 5.0 else "corrida")
 	var per := Clips.stride(c) * hip_h
-	locomote(c, clampf(v / per * Clips.length(c), 0.4, 2.6))
+	var ratio := v / per * Clips.length(c)
+	if c == "andar":
+		locomote(c, clampf(ratio, 0.4, 2.6))
+		return
+	# correr mais rápido é principalmente passada mais longa: o ritmo das pernas sobe pouco (como num velocista
+	# de verdade, de uns 3 para uns 4,7 passos por segundo) e o resto vem da abertura das coxas
+	var cad := minf(ratio, 1.15 + 0.57 * smoothstep(4.0, 10.5, v) if c == "corrida" else 1.0 + 0.25 * smoothstep(2.6, 5.0, v))
+	var k := clampf(ratio / cad, 1.0, 1.85)
+	locomote(c, clampf(ratio / k, 0.4, 2.6))
+	stride_k = k
 
 
 ## Usa a marionete: r fica valendo a cada quadro até outra ordem (ver Rig em pose_rig).
@@ -221,6 +232,8 @@ func _step(dt: float) -> void:
 				pose.hip.z = 0.0
 			if STAND.has(clip):
 				_stand(float(STAND[clip]))
+			elif stride_k > 1.001 and (clip == "corrida" or clip == "corrida_leve"):
+				_stretch(stride_k)
 		1:
 			solve_rig(rig, pose)
 		2:
@@ -260,6 +273,18 @@ func _step(dt: float) -> void:
 	_blink -= dt
 	if _blink < -0.13:
 		_blink = randf_range(1.5, 5.0)
+
+
+## Alonga a passada da corrida gravada: coxas abrem mais, calcanhar sobe mais, braços balançam mais e o tronco inclina.
+func _stretch(k: float) -> void:
+	var e := k - 1.0
+	for b: int in [Bn.COXA_E, Bn.COXA_D]:
+		pose.q[b] = Quaternion.IDENTITY.slerp(pose.q[b], k)
+		pose.q[b + 1] = Quaternion.IDENTITY.slerp(pose.q[b + 1], 1.0 + 0.22 * e)
+	for b: int in [Bn.BRACO_E, Bn.BRACO_D]:
+		pose.q[b] = Quaternion.IDENTITY.slerp(pose.q[b], 1.0 + 0.45 * e)
+	pose.q[Bn.COLUNA] = pose.q[Bn.COLUNA] * Quaternion(Vector3.RIGHT, deg_to_rad(7.0 * e))
+	pose.q[Bn.PESCOCO] = pose.q[Bn.PESCOCO] * Quaternion(Vector3.RIGHT, deg_to_rad(-5.0 * e))
 
 
 ## Postura de espera natural: pés na largura do quadril, joelhos quase retos e braços soltos ao lado do corpo.

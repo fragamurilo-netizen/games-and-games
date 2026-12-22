@@ -4,6 +4,8 @@ extends RefCounted
 ## Cada quadro: giro local de 21 ossos e posição do quadril em alturas de quadril.
 
 const BPF := 21 * 8 + 12
+## Acerto da passada medido com tools/slide_test.gd: com estes fatores o pé de apoio fica parado no chão.
+const CAL := {"corrida": 0.91, "corrida_leve": 0.94, "andar": 1.04}
 
 static var meta: Dictionary = {}
 static var bones: PackedInt32Array
@@ -39,8 +41,10 @@ static func length(c: String) -> float:
 
 ## Quanto o corpo avança num ciclo, em alturas de quadril (corridas e caminhadas).
 static func stride(c: String) -> float:
+	# os ciclos gravados no lugar trazem "avanco" zero e a passada medida pelos pés em "passada"
 	var m: Dictionary = meta[c]
-	return float(m.get("avanco", m.get("passada", 0.0)))
+	var adv := float(m.get("avanco", 0.0))
+	return (adv if adv > 0.05 else float(m.get("passada", 0.0))) * float(CAL.get(c, 1.0))
 
 
 ## Instante (s) de maior velocidade de uma extremidade: mao_e, mao_d, pe_e, pe_d.
