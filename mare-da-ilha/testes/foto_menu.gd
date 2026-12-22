@@ -57,7 +57,10 @@ func _ready() -> void:
 				m.trocar(j.telas.controles())
 		for i in 7:
 			await get_tree().process_frame
-		m.preto = 0.0
+		for i in 60:              # espera a abertura clarear
+			if m.preto < 0.01:
+				break
+			await get_tree().process_frame
 		m._entra = 1.0
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw

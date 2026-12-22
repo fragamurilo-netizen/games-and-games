@@ -389,12 +389,13 @@ func _degrade(r: Rect2, a: Color, b: Color, deitado: bool) -> void:
 func _inicio(t: Dictionary, W: Vector2, e: float) -> void:
 	var lw := 470.0
 	draw_texture_rect(_logo, Rect2(X - 14, 76, lw, lw * _logo.get_height() / _logo.get_width()), false, Color(1, 1, 1, e))
-	var y := W.y * 0.36
+	var y := W.y * 0.34
+	# cabe tudo entre o logo e o rodapé, com qualquer número de opções
+	var h := minf(62.0, (W.y - 128.0 - y) / maxf(t["itens"].size() - 1.0, 1.0))
 	for i in t["itens"].size():
 		var it: Dictionary = t["itens"][i]
 		var s: bool = i == int(t["sel"])
 		var k := _anima(i, s)
-		var h := 62.0
 		draw_rect(Rect2(X - 24, y - 45, 7, 50), Color(Tema.CORAL, k * e))
 		var cor := Tema.ESPUMA if s else Color(Tema.ESPUMA, 0.70)
 		cor.a *= e
