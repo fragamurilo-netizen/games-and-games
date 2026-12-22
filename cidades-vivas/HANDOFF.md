@@ -1282,6 +1282,12 @@ trabalho, pessoas de terno trabalhando de verdade").
   painel da equipe no box inscreve no dia de pista (terça a sexta, 9h às 17h;
   `VenueService.has_track_day(player)` é para o fio dos carros liberar a pista); direção de
   prova e telão mostram o calendário; mapa do parque, os horários da alimentação.
+- Camping (áreas "camping" do mapa, usos "recepcao" e "banheiro" viram `recepcao_camping` e
+  `banheiros_camping`): recepção com diária, mapa das trilhas e mercadinho; bloco de banheiros
+  com chuveiros. Torre de área de aeroporto é torre de tráfego aéreo; uso de comércio
+  ("lanchonete") monta o salão de vendas do tipo. O nome da área do mapa vale sobre o padrão.
+- Conferido com o mapa da PR 255 (commit a01f98d1): os 19 pontos das 5 áreas acham prédio e
+  todos ganham interior.
 - Teste: `-- --tool=venue_test [--v]` (na verificação). Põe um autódromo de teste no mapa
   carregado para conferir a ligação ponto → prédio → interior.
 

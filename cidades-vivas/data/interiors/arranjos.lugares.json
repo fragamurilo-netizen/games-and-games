@@ -927,6 +927,61 @@
    "p": 0.6
   }
  ],
+ "recepcao_camping": [
+  {
+   "chave": "guiche",
+   "obj": [
+    "guiche_ingresso"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "mapa_parque"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "freezer_horizontal"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "banco_espera",
+    "cadeira_espera"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.5
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  }
+ ],
  "consultorio_veterinario": [
   {
    "chave": "mesa",

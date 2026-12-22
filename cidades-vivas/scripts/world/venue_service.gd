@@ -25,12 +25,12 @@ static func _tx(k: String, fallback := "") -> String:
 static func place_of(b: Building, rd: Dictionary) -> String:
 	## "autodromo" ou "zoologico", pelo cômodo (bilheteria) ou pelas marcas do prédio.
 	var s := String(rd.get("setor", ""))
-	if s in ["autodromo", "zoologico"]:
+	if s in ["autodromo", "zoologico", "camping"]:
 		return s
 	if s == "equipe":
 		return "autodromo"
 	for t: Variant in b.def.get("tags", []):
-		if String(t) in ["autodromo", "zoologico"]:
+		if String(t) in ["autodromo", "zoologico", "camping"]:
 			return String(t)
 	return ""
 
@@ -46,6 +46,8 @@ static func prompt(player: Node, o: Dictionary, idx: WorldIndex) -> Array:
 	var place := place_of(b, rd)
 	var hud: Object = player.game.hud
 	if "mapa_parque" in tags:
+		if place == "camping":
+			return ["E  Ver o mapa das trilhas", func() -> void: hud.toast(trails_text(), "info")]
 		return ["E  Ler o mapa do parque", func() -> void: hud.toast(park_text(), "info")]
 	if "direcao_prova" in tags or "painel_cronometragem" in tags:
 		return ["E  Ver o calendário de corridas", func() -> void: hud.toast(calendar_text(), "info")]
@@ -67,6 +69,11 @@ static func prompt(player: Node, o: Dictionary, idx: WorldIndex) -> Array:
 		return [_tx("fechado_dia", "Fechado hoje"), Callable()]
 	if not Clock.in_window(Clock.hour_f(), float(hr[0]), float(hr[1])):
 		return [_tx("fechado", "Fechado agora · abre às %02dh") % int(hr[0]), Callable()]
+	if place == "camping":
+		var dp := int(q.get("ingresso", {}).get("diaria", 60))
+		if has_ticket(player, place):
+			return [_tx("ingresso_camping", "Diária paga.") % "", Callable()]
+		return ["E  Diária do camping · R$ %d" % dp, func() -> void: buy_ticket(player, place, "diaria")]
 	if place == "zoologico":
 		var price := int(q.get("ingresso", {}).get("inteira", 45))
 		return ["E  Ingresso do zoológico · R$ %d" % price, func() -> void: buy_ticket(player, place, "inteira")]
@@ -102,7 +109,9 @@ static func buy_ticket(player: Node, place: String, kind: String) -> bool:
 	Clock.advance(2.0)
 	player.set_meta("ingresso_" + place, {"dia": Clock.day(), "tipo": kind})
 	var msg: String
-	if place == "zoologico":
+	if place == "camping":
+		msg = _tx("ingresso_camping", "Diária paga. %s") % String(q.get("regras", ""))
+	elif place == "zoologico":
 		msg = _tx("ingresso_zoo", "Ingresso comprado. %s") % ", ".join(q.get("alimentacao", []).slice(0, 2))
 	elif kind == "camarote":
 		msg = _tx("ingresso_camarote", "Camarote. Hoje: %s.") % today_event()
@@ -184,4 +193,13 @@ static func park_text() -> String:
 	var h: Array = q.get("horario", [9, 17])
 	var lines: Array = [_tx("mapa_parque", "Mapa do parque"), "Aberto de terça a domingo, %02dh às %02dh" % [int(h[0]), int(h[1])]]
 	lines.append_array(q.get("alimentacao", []))
+	return "\n".join(lines)
+
+
+static func trails_text() -> String:
+	var q: Dictionary = cfg().get("camping", {})
+	var lines: Array = [_tx("mapa_trilhas", "Trilhas")]
+	lines.append_array(q.get("trilhas", []))
+	if q.has("regras"):
+		lines.append(String(q["regras"]))
 	return "\n".join(lines)

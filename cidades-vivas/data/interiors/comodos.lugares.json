@@ -90,6 +90,12 @@
   "privado": 0,
   "luz": "#f4f8ff"
  },
+ "recepcao_camping": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#f4f8ff"
+ },
  "consultorio_veterinario": {
   "min": 3,
   "janela": "sim",

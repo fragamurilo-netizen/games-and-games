@@ -73,6 +73,10 @@ ROOMS = {
                    {"obj": ["mapa_parque"], "onde": "parede"}, {"obj": ["cadeira_espera"], "onde": "parede", "p": 0.5}] + AR,
     "loja_lembrancas": [{"obj": ["expositor_lembrancas"], "onde": "parede", "n": [2, 4]}, {"obj": ["caixa_balcao", "balcao_recepcao"], "onde": "parede", "perto_porta": True},
                         {"obj": ["expositor_lembrancas"], "onde": "centro", "p": 0.7}] + AR,
+    # camping
+    "recepcao_camping": [{"chave": "guiche", "obj": ["guiche_ingresso"], "onde": "parede", "longe_porta": True},
+                         {"obj": ["mapa_parque"], "onde": "parede"}, {"obj": ["freezer_horizontal"], "onde": "parede"},
+                         {"obj": ["banco_espera", "cadeira_espera"], "onde": "parede"}, {"obj": ["bebedouro"], "onde": "canto"}],
     # zoológico · clínica veterinária
     "consultorio_veterinario": [{"chave": "mesa", "obj": ["mesa_exame_veterinaria"], "onde": "centro"},
                                 {"obj": ["armario_medicamentos"], "onde": "parede"}, {"obj": ["geladeira_vacinas"], "onde": "canto"},
@@ -142,6 +146,12 @@ CFG = {
             {"nome": "Copa Aurora de Motovelocidade", "dias": [6, 0], "largada": 9},
         ],
     },
+    "camping": {
+        "ingresso": {"diaria": 60},
+        "horario": [7, 22],
+        "trilhas": ["Trilha da Cachoeira · 2,4 km, fácil", "Trilha do Mirante · 5 km, moderada", "Travessia da Serra · 11 km, difícil, sair até as 8h"],
+        "regras": "Silêncio das 22h às 7h. Fogueira só nas churrasqueiras.",
+    },
     "zoologico": {
         "ingresso": {"inteira": 45, "meia": 22},
         "horario": [9, 17],
@@ -152,6 +162,8 @@ CFG = {
         "ingresso_autodromo": "Ingresso da arquibancada comprado. Hoje: %s.",
         "ingresso_camarote": "Pulseira do camarote. Hoje: %s.",
         "ingresso_zoo": "Ingresso do zoológico. Alimentação dos animais: %s.",
+        "ingresso_camping": "Diária paga: pode armar a barraca em qualquer área livre. %s",
+        "mapa_trilhas": "Trilhas",
         "sem_evento": "sem corrida hoje; treinos livres e dia de pista",
         "fechado": "Fechado agora · abre às %02dh",
         "fechado_dia": "Fechado hoje",

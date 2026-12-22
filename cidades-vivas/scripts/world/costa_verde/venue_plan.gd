@@ -1,14 +1,17 @@
 class_name VenuePlan
 extends RefCounted
 ## Lugares grandes do mapa com prédios de função própria: autódromo (boxes, torre de controle,
-## arquibancada, centro médico, bilheteria), zoológico (bilheteria, hospital veterinário) e
-## aeroporto (terminal, hangar). O fio do mapa marca cada lugar como área do mundo.json com a
+## arquibancada, centro médico, bilheteria), zoológico (bilheteria, hospital veterinário),
+## aeroporto (terminal, torre, hangar) e camping (recepção, banheiros). O nome da área, quando
+## o mapa dá um, vale sobre o padrão de `lugares.json`. O fio do mapa marca cada lugar como área do mundo.json com a
 ## lista "predios": [{"uso": ..., "c": [x, z]}]; como os ids do predios.dat mudam a cada bake,
 ## o prédio é o de centro mais perto do ponto, achado ao abrir o jogo.
 ## Nomes e textos em `data/world/lugares.json`.
 
 const CFG := "res://data/world/lugares.json"
-const TIPOS := ["autodromo", "zoologico", "aeroporto"]
+const TIPOS := ["autodromo", "zoologico", "aeroporto", "camping"]
+## uso genérico da lista que muda de sentido pelo lugar
+const USO_LUGAR := {"camping": {"recepcao": "recepcao_camping", "banheiro": "banheiros_camping"}}
 const REACH := 60.0     ## distância máxima entre o ponto da lista e o centro do prédio
 
 var by_id: Dictionary = {}     ## id do prédio -> {uso, lugar, nome, lugar_nome, cidade, area}
@@ -61,12 +64,13 @@ func _run(data: WorldData) -> void:
 		var city := String(di.get("cidade", ""))
 		if city == "":
 			city = String(di.get("nome", "Costa Verde"))
-		var vname := String(names.get(tipo, "%s")) % city
+		var vname := String(a.get("nome", "")) if String(a.get("nome", "")) != "" else String(names.get(tipo, "%s")) % city
 		var v := {"tipo": tipo, "nome": vname, "cidade": city, "c": Vector2(cx, cz), "ids": []}
 		var vi := venues.size()
 		venues.append(v)
 		for pd: Dictionary in a.get("predios", []):
 			var uso := String(pd.get("uso", ""))
+			uso = String(USO_LUGAR.get(tipo, {}).get(uso, uso))
 			var pc: Array = pd.get("c", c)
 			var id := _nearest(data, Vector2(float(pc[0]), float(pc[1])))
 			if id < 0:

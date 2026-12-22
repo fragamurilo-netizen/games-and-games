@@ -14,7 +14,7 @@ extends RefCounted
 const USOS := ["escola", "creche", "faculdade", "posto_saude", "upa", "hospital", "bombeiros", "delegacia",
 	"base_policia", "batalhao", "hotel", "pousada", "supermercado", "atacarejo", "salas_comerciais",
 	"kitnets", "apartamentos_alto", "rodoviaria", "aeroporto", "boxes", "torre_controle", "arquibancada",
-	"centro_medico", "bilheteria", "veterinaria", "hangar"]
+	"centro_medico", "bilheteria", "veterinaria", "hangar", "recepcao_camping", "banheiros_camping"]
 
 const C_VOID := InteriorGen.C_VOID
 const C_ROOM := InteriorGen.C_ROOM
@@ -436,6 +436,10 @@ static func build(c: InteriorGen.Ctx, uso: String) -> void:
 			_vet_hospital(c)
 		"hangar":
 			_hangar(c)
+		"recepcao_camping":
+			_camp_reception(c)
+		"banheiros_camping":
+			_camp_baths(c)
 
 
 static func _wc_pair(c: InteriorGen.Ctx, unit := "publico") -> Array:
@@ -1424,6 +1428,49 @@ static func _hangar(c: InteriorGen.Ctx) -> void:
 	c.hours = [0, 24]
 	c.days = [0, 1, 2, 3, 4, 5, 6]
 	c.jobs = [{"job": "mecanico_aeronaves", "vagas": maxi(4, U / 6)}, {"job": "estoquista", "vagas": 1}, {"job": "vigilante", "vagas": 1}]
+
+
+static func _camp_reception(c: InteriorGen.Ctx) -> void:
+	## Recepção do camping: balcão onde se paga a diária, mapa das trilhas, venda de gelo,
+	## lenha e mantimentos, e a sala do caseiro nos fundos.
+	c.kind = "servico"
+	var p := _plan(c, 2)
+	var U := p.fr.U
+	var fa := _front(p, _it("recepcao_camping", maxi(4, U / 2), 3), [_shop(c, "mercadinho", maxi(4, U / 3), 3)], c.rng)
+	var fb: Array = [_it("almoxarifado", 3, 2, {"unit": "restrito"}), _it("copa", 3, 2, {"unit": "restrito"})] + _wc_pair(c)
+	var made := _floor(c, 0, p, fa, fb if p.b > 0 else [], "circulacao")
+	var lb := _lobby_of(made["a"], "recepcao_camping")
+	if lb:
+		_main_door(c, lb, true)
+		lb.extra["setor"] = "camping"
+		lb.extra["empresa"] = String(c.spec.get("lugar_nome", c.name))
+	for fi in range(1, c.nfl):
+		_floor(c, fi, p, [_it("alojamento", maxi(4, U / 2), 3, {"unit": "restrito"})], [_it("banheiro_publico", 3, 2, {"unit": "restrito", "janelas": 0})] if p.b > 0 else [], "circulacao", "restrito")
+	c.tags = ["camping", "recepcao_camping"]
+	c.hours = [7, 22]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "recepcionista", "vagas": 1}, {"job": "zelador", "vagas": 1}]
+
+
+static func _camp_baths(c: InteriorGen.Ctx) -> void:
+	## Bloco de banheiros do camping: masculino e feminino com chuveiros, e a área de lavar
+	## louça e roupa no meio.
+	c.kind = "servico"
+	var p := _plan(c, 2)
+	var U := p.fr.U
+	var half := maxi(3, (U - 4) / 2)
+	var fa: Array = [_it("vestiario", half, 3), _it("lavanderia", 3, 2)]
+	var fb: Array = [_it("vestiario", half, 3), _it("almoxarifado", 3, 2, {"unit": "restrito"})]
+	var made := _floor(c, 0, p, fa, fb if p.b > 0 else [], "circulacao")
+	for side in ["esq", "dir"]:
+		var cells := InteriorGen._edge_cells(c, 0, made["corr"], p.fr.grid_side(side))
+		if not cells.is_empty():
+			var cl: Vector2i = cells[cells.size() / 2]
+			c.grids[0].put(cl.x, cl.y, C_MAIN)
+	c.tags = ["camping", "banheiros"]
+	c.hours = [0, 24]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "servente", "vagas": 1}]
 
 
 # =================================================================== salas comerciais

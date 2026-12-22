@@ -24,6 +24,8 @@ const SPECS := [
 	["bilheteria", 26, 14, 1, "zoologico", ["bilheteria", "loja_lembrancas"], ["guiche_ingresso", "catraca", "expositor_lembrancas"]],
 	["bilheteria", 26, 14, 1, "autodromo", ["bilheteria"], ["guiche_ingresso"]],
 	["veterinaria", 42, 22, 2, "zoologico", ["consultorio_veterinario", "centro_cirurgico_veterinario", "quarentena", "cozinha_animais"], ["mesa_exame_veterinaria", "baia_recuperacao", "bancada_preparo_racao"]],
+	["recepcao_camping", 14, 10, 1, "camping", ["recepcao_camping"], ["guiche_ingresso", "mapa_parque"]],
+	["banheiros_camping", 16, 10, 1, "camping", ["vestiario"], ["chuveiro_box"]],
 	["hangar", 72, 52, 1, "aeroporto", ["hangar_manutencao", "oficina_componentes"], ["plataforma_manutencao"]],
 ]
 
@@ -101,6 +103,27 @@ func _check_plan(cv: CostaVerde) -> void:
 	for a: Dictionary in cv.data.meta.get("areas", []):
 		if String(a.get("tipo", "")) in VenuePlan.TIPOS:
 			real.append(a)
+	# lugares de verdade do mapa: todo ponto acha prédio e todo prédio ganha interior
+	var rp := VenuePlan.build(cv.data)
+	if not real.is_empty():
+		for m: Dictionary in rp.missing:
+			fails.append("%s: %s em %s sem prédio a menos de %d m" % [m["lugar"], m["uso"], m["c"], int(VenuePlan.REACH)])
+		var st0 := InteriorStreamer.new()
+		st0.costa = cv
+		st0.civic = CivicPlan.build(cv.data, InteriorStreamer.REGIONS)
+		st0.commerce = CommercePlan.build(cv.data, st0.civic)
+		st0.venues = rp
+		for id: int in rp.by_id:
+			var e: Dictionary = rp.by_id[id]
+			var bd: Dictionary = cv.data.building(id)
+			var spec := st0.spec_for(bd)
+			var ok := st0.supported(bd)
+			if not ok:
+				fails.append("%s · %s (%.0fx%.0f, %d andares, tipo %d) sem interior" % [e["lugar_nome"], e["uso"], bd["w"], bd["d"], bd["floors"], bd["kind"]])
+			if verbose:
+				print("  %s · %s -> prédio %d %.0fx%.0f, %d andares: uso %s%s" % [e["lugar_nome"], e["uso"], id, bd["w"], bd["d"], bd["floors"], spec["uso"],
+					(" (%s)" % spec["loja"]) if spec.has("loja") else ""])
+		st0.free()
 	var picks: Array = []
 	for cz in range(-4, 4):
 		for cx in range(-4, 4):
@@ -282,4 +305,20 @@ func _check_use(defs: Array) -> void:
 				fails.append("calendário curto demais: %s" % toasts[-1])
 			elif verbose:
 				print(toasts[-1])
+	var cb: Building = by.get("recepcao_camping|camping")
+	if cb:
+		var gc := _find(cb, idx, "bilheteria")
+		_at(4, 9)
+		var pc := VenueService.prompt(pl, gc, idx) if not gc.is_empty() else []
+		if pc.is_empty() or not (pc[1] as Callable).is_valid() or not String(pc[0]).contains("camping"):
+			fails.append("camping: a recepção não vende a diária (%s)" % [pc])
+		else:
+			(pc[1] as Callable).call()
+			if not VenueService.has_ticket(pl, "camping"):
+				fails.append("camping: diária não ficou com o jogador")
+		var mt := _find(cb, idx, "mapa_parque")
+		if not mt.is_empty():
+			(VenueService.prompt(pl, mt, idx)[1] as Callable).call()
+			if not String(toasts[-1]).contains("Trilha"):
+				fails.append("camping: mapa sem as trilhas (%s)" % toasts[-1])
 	pl.queue_free()
