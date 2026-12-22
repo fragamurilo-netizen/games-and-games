@@ -102,7 +102,7 @@ func _draw() -> void:
 		_faixa(W)
 	if _leg_t < 4.0 and _legenda != "":
 		var a := clampf(4.0 - _leg_t, 0.0, 1.0)
-		Tema.texto(self, Vector2(W.x * 0.5, W.y - 118), _legenda, "txt", 22, Color(Tema.ESPUMA, a), 0.5)
+		Tema.texto(self, Vector2(W.x * 0.5, W.y - (204 if se.eu != null and se.eu.estado == Surfista.MERGULHO else 118)), _legenda, "txt", 22, Color(Tema.ESPUMA, a), 0.5)
 	if _fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, W), Color(0.01, 0.03, 0.045, _fade))
 
@@ -207,7 +207,7 @@ func _aula(W: Vector2) -> void:
 	if se.aula == null:
 		return
 	var i := se.aula.atual()
-	if i < 0 or _tubo > 0.01 or se.eu.estado == Surfista.VOANDO:
+	if i < 0 or _tubo > 0.01 or se.eu.estado in [Surfista.VOANDO, Surfista.MERGULHO, Surfista.TERRA]:
 		return
 	var p: Array = Aula.PASSOS[i]
 	var e := Tema.sai(se.aula.t_feito * 1.6)
@@ -228,7 +228,7 @@ func _mergulho(W: Vector2) -> void:
 	if s.estado != Surfista.MERGULHO:
 		return
 	Tema.texto(self, Vector2(54, W.y - 60), ("%.1f" % s.prof).replace(".", ","), "num", 88, Tema.ESPUMA)
-	Tema.texto(self, Vector2(54, W.y - 34), "metros de fundo", "cond", 22, Tema.CINZA)
+	Tema.texto(self, Vector2(54, W.y - 34), "m de profundidade", "cond", 22, Tema.CINZA)
 
 
 static func _cap(t: String) -> String:

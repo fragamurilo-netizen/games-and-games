@@ -38,7 +38,7 @@ var tubarao: Tubarao = null
 var cam_externa := Callable()       # provador do menu
 var ultima := {}
 var aula: Aula = null
-var vida = null
+var vida: Vida = null
 var combo := 0                      # manobras emendadas na onda
 var _t_combo := 0.0
 var melhor_combo := 0
@@ -95,6 +95,12 @@ func montar(c: Dictionary, conta := Callable()) -> void:
 			aula.formou.connect(func() -> void:
 				hud.avisar("Aula completa  +R$ %d" % Aula.PREMIO)
 				_toca("conquista"))
+		vida = Vida.new()
+		mundo.add_child(vida)
+		vida.montar(mundo, eu)
+		vida.achou.connect(func(tx: String, v: int) -> void:
+			hud.legenda("%s  +R$ %d" % [tx, v])
+			_toca("conquista" if v > 90 else "caixa"))
 		if float(pico.get("tubarao", 0.0)) > 0.0 and bool(Perfil.d.get("tubarao", true)):
 			_poe_tubarao(pico)
 	_camada = CanvasLayer.new()
@@ -258,6 +264,8 @@ func _process(d: float) -> void:
 			_leva(k)
 	grava.gravar(d, mar, atletas)
 	_embalo(d)
+	if vida != null:
+		vida.passo(d, cam.global_position)
 	if aula != null:
 		aula.passo(real, eu, ctrl.facil if ctrl != null else null)
 	_camera_lenta()
@@ -285,6 +293,9 @@ func _adianta() -> bool:
 func _embalo(d: float) -> void:
 	if eu == null:
 		return
+	# perdeu a onda e foi parar no raso: volta de carona em vez de remar tudo de novo
+	if ctrl != null and ctrl.facil != null and ctrl.facil.quer_onda and eu.estado == Surfista.REMANDO and eu.pos.z > mar.z_pico + 20.0 + mar.cb * absf(eu.pos.x) / 7.0 and not _volta.has(meu_i):
+		_volta[meu_i] = 0.4
 	_t_combo -= d
 	if _t_combo <= 0.0 or not eu.estado in [Surfista.SURFANDO, Surfista.VOANDO]:
 		combo = 0

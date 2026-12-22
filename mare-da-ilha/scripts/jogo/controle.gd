@@ -22,9 +22,9 @@ const BOTOES := {
 	"camera": JOY_BUTTON_RIGHT_STICK, "festa": JOY_BUTTON_DPAD_UP, "replay": JOY_BUTTON_DPAD_DOWN, "pausa": JOY_BUTTON_START, "foto": JOY_BUTTON_BACK, "senta": JOY_BUTTON_LEFT_STICK,
 }
 const DESENHO := {
-	"xbox": {"levanta": "A", "tubo": "X", "fura": "B", "usa": "Y", "gira_e": "LB", "gira_d": "RB", "camera": "R3", "festa": "▲", "replay": "▼", "pausa": "≡", "foto": "⧉", "senta": "L3"},
-	"ps": {"levanta": "✕", "tubo": "□", "fura": "○", "usa": "△", "gira_e": "L1", "gira_d": "R1", "camera": "R3", "festa": "▲", "replay": "▼", "pausa": "≡", "foto": "⧉", "senta": "L3"},
-	"teclado": {"levanta": "ESPAÇO", "tubo": "SHIFT", "fura": "C", "usa": "E", "gira_e": "Q", "gira_d": "X", "camera": "V", "festa": "F", "replay": "R", "pausa": "ESC", "foto": "P", "senta": "Z"},
+	"xbox": {"cima": "L ↑", "baixo": "L ↓", "esq": "L ←", "dir": "L →", "levanta": "A", "tubo": "X", "fura": "B", "usa": "Y", "gira_e": "LB", "gira_d": "RB", "camera": "R3", "festa": "▲", "replay": "▼", "pausa": "≡", "foto": "⧉", "senta": "L3"},
+	"ps": {"cima": "L ↑", "baixo": "L ↓", "esq": "L ←", "dir": "L →", "levanta": "✕", "tubo": "□", "fura": "○", "usa": "△", "gira_e": "L1", "gira_d": "R1", "camera": "R3", "festa": "▲", "replay": "▼", "pausa": "≡", "foto": "⧉", "senta": "L3"},
+	"teclado": {"cima": "W", "baixo": "S", "esq": "A", "dir": "D", "levanta": "ESPAÇO", "tubo": "SHIFT", "fura": "C", "usa": "E", "gira_e": "Q", "gira_d": "X", "camera": "V", "festa": "F", "replay": "R", "pausa": "ESC", "foto": "P", "senta": "Z"},
 }
 
 
