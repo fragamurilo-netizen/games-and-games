@@ -6,8 +6,10 @@ extends Control
 ## partir das juntas de cada quadro, com profundidade (ombros e quadril abertos para os lados).
 ## Roda no renderizador de compatibilidade (o mesmo do celular).
 
-const R_OCT := 16.8 ## raio do octógono (vértices), em U; o lado plano fica em ARENA + 0.5
-const FENCE_H := 7.0
+## Raio dos vértices da jaula, em U; o lado plano fica em `brain.bounds` + 0,5. Vem do tamanho real
+## de cada local (`ArenaBowl`): 30 pés no octógono grande, 25 no Apex.
+var _oct := 16.8
+const FENCE_H := 8.1 ## 1,74 m de grade
 const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const ArenaEffects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
@@ -31,6 +33,9 @@ var _ref_fig: Dictionary = {}
 var _venue := Node3D.new()
 const VenueDesign := preload("res://scripts/ui/fight2d/venue_design.gd")
 var _house: VenueDesign
+var _bowl: ArenaBowl
+var _bowl_mats: Array[ShaderMaterial] = []
+var _shell_led: Array[ShaderMaterial] = []
 var _fans := ShaderMaterial.new()
 var _aisle: WalkSet3D
 var _shell: Array[ShaderMaterial] = []
@@ -199,7 +204,7 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 		[ap - 5.0, edge], [ap - 5.0, shade], [ap - 1.43, rail],
 		[ap - 1.43, edge], [ap - 1.24, edge], [ap - 1.24, accent],
 		[ap - 1.11, accent], [ap - 1.11, edge], [ap, edge.darkened(0.4)],
-		[ap, Color("#111319")], [ap + 3.0, Color("#111319")]]
+		[ap, Color("#111319")], [ap + _bowl.walkway, Color("#15171D")]]
 	var geom := SurfaceTool.new()
 	geom.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in segments:
@@ -229,7 +234,8 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 	if mark != null:
 		var logo := Sprite3D.new()
 		logo.texture = mark
-		logo.pixel_size = minf(9.3 / mark.get_width(), 6.5 / mark.get_height())
+		var spread := _oct / 16.8
+		logo.pixel_size = minf(9.3 / mark.get_width(), 6.5 / mark.get_height()) * spread
 		logo.modulate = Color(tint, 0.86)
 		logo.rotation.x = -PI * 0.5
 		logo.position.y = 0.023
@@ -246,8 +252,8 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 	for k in 8:
 		var yaw := PI * 0.25 * k
 		var outward := Vector3(sin(yaw), 0, cos(yaw))
-		var dist := 7.7 if k % 2 == 0 else 12.3
-		var ad := _print(_branding(k), outward * dist + Vector3.UP * 0.021, ink if k % 2 == 0 else edge, 5.6, 1.75)
+		var dist := (7.7 if k % 2 == 0 else 12.3) * _oct / 16.8
+		var ad := _print(_branding(k), outward * dist + Vector3.UP * 0.021, ink if k % 2 == 0 else edge, 5.6 * _oct / 16.8, 1.75 * _oct / 16.8)
 		ad.rotation = Vector3(-PI * 0.5, yaw if k < 3 or k > 5 else yaw + PI, 0)
 		ad.shaded = true
 
@@ -283,14 +289,12 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 	var spots := []
 	for i in roundi(FightQuality.PHONES[_quality.level] * minf(_house.depth, 1.0)):
 		var a := rng.randf() * TAU
-		var r := R_OCT + 6.0 + rng.randf_range(0.8, 10.7)*_house.depth
-		if sin(a) < 0.0 and absf(cos(a)) * r < WalkSet3D.GAP:
-			a += PI
-		var y := (r - R_OCT - 6) * 0.63 * _house.rise / _house.depth + rng.randf_range(0.9, 2.2)
+		var seat := rng.randi_range(0, _bowl.lower - 1)
+		var spot := _bowl.ring_point(a, seat * ArenaBowl.ROW_D + 1.0, _bowl.deck_y(0, seat) + 5.0)
 		var tint := Color("#B7D5FF").lerp(Color.WHITE, rng.randf())
-		spots.append([Vector3(sin(a) * r, y, cos(a) * r), tint * rng.randf_range(0.25, 0.95), a])
+		spots.append([spot, tint * rng.randf_range(0.25, 0.95), atan2(spot.x, spot.z)])
 	var phone := QuadMesh.new()
-	phone.size = Vector2(0.105, 0.16)
+	phone.size = Vector2(0.4, 0.6)
 	var glow := _lit(Color.WHITE)
 	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_cluster(_venue, phone, glow, spots)
@@ -298,9 +302,9 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 	# A luz difusa é desenhada também no renderizador móvel, sem pós-processar
 	# a transmissão, os rostos ou a tipografia do placar.
 	var lamp := BoxMesh.new()
-	lamp.size = Vector3(0.123,0.11,0.067)
+	lamp.size = Vector3(0.123,0.11,0.067) * 3.4
 	var shell := BoxMesh.new()
-	shell.size = Vector3(1.05,0.43,0.35)
+	shell.size = Vector3(1.05,0.43,0.35) * 3.4
 	var panels := []
 	var bulbs := []
 	var lenses := []
@@ -308,17 +312,17 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 	for k in banks:
 		var angle := TAU * (k+0.5) / banks
 		var radial := Vector3(sin(angle),0,cos(angle))
-		if radial.x < 0.0 and absf(radial.z) * (22.0 + 9.6 * _house.depth) < WalkSet3D.GAP:
-			continue
 		var tangent := Vector3(radial.z,0,-radial.x)
-		var point := radial*(22.0 + 9.6 * _house.depth) + Vector3.UP * ((7.67 if k%3!=1 else 5.95) * _house.rise + (1.2 if _house.low_roof() else 0.0))
+		var point := _bowl.ring_point(angle, _bowl.lower * ArenaBowl.ROW_D - 6.0, _bowl.deck_y(0, _bowl.lower) + (17.0 if k % 3 != 1 else 11.0))
+		radial = Vector3(point.x, 0, point.z).normalized()
+		tangent = Vector3(radial.z, 0, -radial.x)
 		var color := _house.light if k%3!=1 else _org.lerp(Color.WHITE,0.14)
 		panels.append([point,Color("#0A101C"),angle])
 		for n in 5:
 			for row in 2:
-				var lens := point + tangent*(n-2)*0.18 + Vector3.UP*(row-0.5)*0.17 - radial*0.19
+				var lens := point + tangent*(n-2)*0.62 + Vector3.UP*(row-0.5)*0.58 - radial*0.65
 				bulbs.append([lens,color.lightened(0.36),angle])
-		lenses.append([point-radial*0.23,color,angle])
+		lenses.append([point-radial*0.8,color,angle])
 	_cluster(_venue,shell,glow,panels)
 	_cluster(_venue,lamp,glow,bulbs)
 	if not AppSettings.cinema or _quality.level < FightQuality.HIGH:
@@ -385,6 +389,9 @@ func _dim_house(on: bool) -> void:
 	var gap := WalkSet3D.GAP if on else 0.0
 	_fans.set_shader_parameter("gap", gap)
 	_fans.set_shader_parameter("house", 0.38 if on else 1.0)
+	for m in _bowl_mats:
+		m.set_shader_parameter("gap", gap)
+		m.set_shader_parameter("house", 0.42 if on else 1.0)
 	for node in _walk_hidden:
 		node.visible = not on
 	for m in _shell:
@@ -410,15 +417,16 @@ func _shell_material(tint: Color) -> ShaderMaterial:
 func _build_world() -> void:
 	_vp.add_child(_venue)
 	_house = brain.building
-	_house.build(_venue, _quality.level)
+	_bowl = ArenaBowl.new(_house, brain.ring)
+	_oct = _bowl.apothem / cos(PI / 8.0)
 	var env := ArenaLight.environment(_quality.level, _house.light, brain._mat_face)
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
 		# A névoa se concentra na arquibancada. Na distância da lona e
 		# dos lutadores não altera as cores dos uniformes.
 		env.fog_enabled = true
 		env.fog_mode = Environment.FOG_MODE_DEPTH
-		env.fog_depth_begin = 25.5
-		env.fog_depth_end = 57.0
+		env.fog_depth_begin = 58.0
+		env.fog_depth_end = 250.0
 		env.fog_depth_curve = 1.64
 		env.fog_density = 0.35
 		env.fog_sky_affect = 0.12
@@ -427,7 +435,7 @@ func _build_world() -> void:
 	we.environment = env
 	_env = env
 	_vp.add_child(we)
-	(_venue.get_node("Arquibancada") as GeometryInstance3D).material_override = _shell_material(Color.WHITE)
+	_bowl.build(self)
 	# A grade de luz fica acima e um pouco atrás da câmera. O contraluz frio vem da galeria
 	# oposta e recorta ombro, cabeça e suor contra o fundo escuro.
 	var rim := DirectionalLight3D.new()
@@ -475,7 +483,7 @@ func _build_world() -> void:
 	var ropes := brain.ring
 	var segments := 4 if ropes else (24 if brain._circle else brain.cage_sides)
 	var half := PI / segments
-	var apothem := R_OCT * cos(PI / 8.0)
+	var apothem := _oct * cos(PI / 8.0)
 	var radius := apothem / cos(half)
 	_canvas(radius, segments, half)
 	# Grade: painéis de alambrado, postes pretos e acolchoado em cima.
@@ -554,15 +562,6 @@ func _build_world() -> void:
 		ad.rotation.y = va + PI
 		ad.rotate_object_local(Vector3.BACK, PI * 0.5)
 		_fence.append([[pst, ad], axis * radius])
-	# Arquibancada: um anel inclinado em volta do octógono, com a torcida sentada (corpo e cabeça).
-	var bowl := CylinderMesh.new()
-	bowl.top_radius = R_OCT + 5.2 + 12.8 * _house.depth
-	bowl.bottom_radius = R_OCT + 5.2
-	bowl.height = 6.6 * _house.rise
-	bowl.radial_segments = 32
-	bowl.cap_top = false
-	bowl.cap_bottom = false
-	_add(bowl, _shell_material(Color("#08090C")), Vector3(0, bowl.height * 0.5 - 0.6, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
 	_crowd(rng)
@@ -572,11 +571,11 @@ func _build_world() -> void:
 	screen_m.albedo_color = Color(0.05, 0.07, 0.12).lerp(_org, 0.12)
 	var screens := [PI] if _quality.level == FightQuality.PERFORMANCE or _house.low_roof() else [PI, PI - 1.05, PI + 1.05]
 	for sa: float in screens:
-		var sr := 22.0 + 10.4 * _house.depth
+		var sr := _bowl.floor_b + 6.0
 		var sq := QuadMesh.new()
-		var scale_k := 0.69 if _house.low_roof() else 1.0
+		var scale_k := 1.9 if _house.low_roof() else 3.6
 		sq.size = Vector2(11.0, 4.6) * scale_k
-		var sp0 := Vector3(sin(sa) * sr, 6.0 * _house.rise + 4.0, cos(sa) * sr)
+		var sp0 := Vector3(sin(sa) * sr, _bowl.deck_y(0, _bowl.lower) + (7.0 if _house.low_roof() else 2.0), cos(sa) * sr)
 		var before := _venue.get_child_count()
 		var smi := _add(sq, screen_m, sp0, sa + PI)
 		smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -616,52 +615,16 @@ func _build_world() -> void:
 		_venue.add_child(sl)
 		_side_board(before, sa)
 	_light_rig(rng)
-	# Grid de luz em cima: treliça, refletores acesos, fachos no ar e dois spots no octógono.
-	var truss := _mat(Color("#1B1C20"), 0.6)
-	for k in 4:
-		var bx := BoxMesh.new()
-		bx.size = Vector3(26.0, 0.6, 0.6)
-		var tb := _add(bx, truss, Vector3(0, 17.0, 0), deg_to_rad(90.0 * float(k)))
-		tb.position = Vector3(sin(deg_to_rad(90.0 * float(k))) * 13.0, 17.0, cos(deg_to_rad(90.0 * float(k))) * 13.0)
-		tb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var lamp := StandardMaterial3D.new()
-	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lamp.albedo_color = Color(1.0, 0.97, 0.88)
-	var beam := ArenaSet.beam_material(Color("#FFF1DA"))
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.35
-	cone.bottom_radius = 4.0
-	cone.height = 16.5
-	cone.radial_segments = 16
-	cone.cap_top = false
-	cone.cap_bottom = false
-	for k in 8:
-		var a := TAU * float(k) / 8.0 + 0.4
-		var lp := Vector3(sin(a) * 12.5, 16.6, cos(a) * 12.5)
-		var lb := BoxMesh.new()
-		lb.size = Vector3(0.7, 0.35, 0.7)
-		_add(lb, lamp, lp).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if k % 2 == 0 and _quality.level >= FightQuality.BALANCED:
-			var tgt := Vector3(sin(a) * 4.0, 0, cos(a) * 4.0)
-			var cmi := MeshInstance3D.new()
-			cmi.mesh = cone
-			cmi.material_override = beam
-			cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var d := (lp - tgt).normalized()
-			var x := d.cross(Vector3.FORWARD).normalized()
-			var z := x.cross(d).normalized()
-			cmi.transform = Transform3D(Basis(x, d, z), (lp + tgt) * 0.5)
-			_venue.add_child(cmi)
 	for k in 2:
 		var sp := SpotLight3D.new()
-		sp.position = Vector3(-9.0 + 18.0 * float(k), 15.0, 2.6)
-		sp.spot_range = 32.0
+		sp.position = Vector3(-14.0 + 28.0 * float(k), 26.0, 4.5)
+		sp.spot_range = 58.0
 		sp.spot_angle = 35.5
 		sp.spot_angle_attenuation = 0.81
 		sp.light_energy = 1.3
 		sp.light_color = Color("#E2ECFF") if k == 0 else Color("#FFF2E2")
 		_vp.add_child(sp)
-		sp.look_at_from_position(sp.position, Vector3(-2.8+5.6*k, 0.0, 0.0))
+		sp.look_at_from_position(sp.position, Vector3(-4.2+8.4*k, 0.0, 0.0))
 	_cam = Camera3D.new()
 	_cam.fov = 32.0
 	_cam.near = 0.3
@@ -679,20 +642,18 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 	var seat_rng := RandomNumberGenerator.new()
 	seat_rng.seed = hash([_house.key, "arquibancada"])
 	var spots: Array = []
-	var rows := _house.rows(FightQuality.CROWD_ROWS[_quality.level])
+	var rows := mini(FightQuality.CROWD_ROWS[_quality.level] / 2 + 1, 5)
+	var first := _bowl.apothem + _bowl.walkway + 9.0
 	for row in rows:
-		var depth := 6.0 * row / (rows - 1)
-		var r := R_OCT + 6.0 + depth * 1.6 * _house.depth
-		var cnt := int(TAU * r / 1.42)
+		var r := first + row * 4.3
+		var cnt := int(TAU * r / 2.5)
 		for i in cnt:
 			var a := TAU * float(i) / float(cnt) + rng.randf() * 0.02 + row * 0.03
-			if row > 0 and posmod(i, 16) == 0:
+			if posmod(i, 18) < 2:
 				continue
-			var y := -1.35 + depth * 0.9 * _house.rise + rng.randf() * 0.22
-			spots.append([Vector3(sin(a) * r, y, cos(a) * r), a + rng.randf_range(-0.2, 0.2), rng.randf_range(0.70, 0.80), depth / 6.0])
-	if not _house.low_roof() or _quality.level > FightQuality.PERFORMANCE:
-		for place: Array in ArenaSet.ringside(self, R_OCT, _org, _quality.level):
-			spots.push_front(place)
+			spots.append([Vector3(sin(a) * r, _bowl.ground + rng.randf_range(-0.5, 0.2), cos(a) * r), a + rng.randf_range(-0.2, 0.2), rng.randf_range(0.70, 0.80), 0.12 * row / rows])
+	for place: Array in ArenaSet.ringside(self, _bowl.apothem + _bowl.walkway + 3.4, _org, _quality.level, _bowl.ground):
+		spots.push_front(place)
 	# De trás para a frente, para o recorte suave não apagar quem está atrás.
 	spots.reverse()
 	var quad := QuadMesh.new()
@@ -1682,7 +1643,7 @@ func _seat(i: int) -> void:
 		var seat := Node3D.new()
 		_vp.add_child(seat)
 		_seats.append(seat)
-		seat.position.x = (-1.0 if index == 0 else 1.0) * (FightStage2D.ARENA - 2.4)
+		seat.position.x = (-1.0 if index == 0 else 1.0) * (brain.bounds - 2.4)
 		_building = seat
 		var pad := _part(_taper(1.0), _mat(UIColors.CORNER_RED if index == 0 else UIColors.CORNER_BLUE))
 		CeremonyProps.corner(seat, -1.0 if index == 0 else 1.0, UIColors.CORNER_RED if index == 0 else UIColors.CORNER_BLUE)
@@ -1760,9 +1721,10 @@ const FRAME_RADII := {"frame_head": 0.66, "frame_hip": 0.74, "na_glove": 0.43,
 
 ## Fora da primeira fila a câmera sobe com a arquibancada, por cima de quem está de pé.
 func _above_crowd(at: Vector3) -> Vector3:
-	var beyond := Vector2(at.x, at.z).length() - (R_OCT + 4.4)
+	# O piso fica 1,20 m abaixo da lona: a câmera só precisa passar por cima de quem está em pé.
+	var beyond := Vector2(at.x, at.z).length() - (_bowl.apothem + _bowl.walkway + 5.0)
 	if beyond > 0.0:
-		at.y = maxf(at.y, lerpf(at.y, 6.6 + beyond * 0.52 * _house.rise / _house.depth, smoothstep(0.0, 1.5, beyond)))
+		at.y = maxf(at.y, lerpf(at.y, 4.4, smoothstep(0.0, 4.0, beyond)))
 	return at
 
 
@@ -2032,18 +1994,19 @@ func _process(delta: float) -> void:
 	_t += delta
 	_dt = delta
 	_fans.set_shader_parameter(&"reaction", brain.audience_cue())
+	_bowl.tick(_t, brain.audience_cue())
 	_stage_cast()
 	_direct(delta)
 	var shake := Vector3.ZERO if AppSettings.reduce_motion else Vector3(sin(_t * 70.0), cos(_t * 53.0), 0) * brain._shake * 0.25
 	_cam.look_at_from_position(_cam_pos + shake, _cam_look + shake * 0.5)
 	var cflat := Vector3(_cam_pos.x, 0, _cam_pos.z)
 	var lflat := Vector3(_cam_look.x, 0, _cam_look.z)
-	var outside := cflat.length() > R_OCT * 0.8
+	var outside := cflat.length() > _oct * 0.8
 	for fs: Array in _fence:
 		var ctr: Vector3 = fs[1]
 		# Teste no plano da própria grade evita mostrar a coluna em primeiro
 		# plano quando a luta encosta numa lateral ou no canto do ringue.
-		var hide := outside and cflat.dot(ctr.normalized()) > R_OCT * 0.79 and ctr.dot(cflat-lflat) > 0.0 and _cam_pos.y < FENCE_H + 6.0
+		var hide := outside and cflat.dot(ctr.normalized()) > _oct * 0.79 and ctr.dot(cflat-lflat) > 0.0 and _cam_pos.y < FENCE_H + 6.0
 		for m: Node3D in fs[0]:
 			if m.visible == hide:
 				m.visible = not hide

@@ -1,0 +1,343 @@
+class_name ArenaBowl
+extends RefCounted
+## A arena em volta da jaula, em tamanho real. Uma unidade do palco vale 21,5 cm (o lutador de
+## 1,78 m tem 8,3): octógono de 30 pés entre as faces, plataforma a 1,20 m do piso, passarela por
+## fora da grade, cadeiras no piso, arquibancada baixa, anel de camarotes e anel superior.
+const VenueDesign := preload("res://scripts/ui/fight2d/venue_design.gd")
+const METER := 4.66
+const APEX_FEET := 25.0
+const UFC_FEET := 30.0
+
+var house: VenueDesign
+var view: FightView3D
+## Apótema da jaula (centro até a face) e altura do piso da arena em relação à lona.
+var apothem := 15.5
+var ground := -5.6
+var walkway := 5.0
+## Meio-eixos do piso até a mureta da arquibancada, comprimento em x.
+var floor_a := 140.0
+var floor_b := 82.0
+var lower := 22
+var upper := 14
+var roof := 125.0
+var mats: Array[ShaderMaterial] = []
+
+const ROW_D := 4.0
+const LOWER_H := 2.0
+const UPPER_H := 2.9
+
+
+func _init(design: VenueDesign, ring: bool) -> void:
+	house = design
+	apothem = half_width(design, ring)
+	var big := house.kind == VenueDesign.STADIUM
+	var k := clampf(house.depth, 0.3, 1.7)
+	if house.low_roof():
+		# Estúdio e ginásio: poucas fileiras perto da jaula e teto baixo.
+		floor_a = lerpf(62.0, 92.0, smoothstep(0.3, 0.66, k))
+		floor_b = lerpf(54.0, 70.0, smoothstep(0.3, 0.66, k))
+		lower = roundi(lerpf(7.0, 13.0, smoothstep(0.3, 0.66, k)))
+		upper = 0
+		roof = lerpf(46.0, 72.0, smoothstep(0.45, 0.70, house.rise))
+	elif big:
+		floor_a = 235.0
+		floor_b = 175.0
+		lower = 34
+		upper = 20
+		roof = 260.0
+	else:
+		floor_a = 118.0 + 22.0 * k
+		floor_b = 66.0 + 16.0 * k
+		lower = roundi(20.0 + 3.0 * house.rise)
+		upper = roundi(13.0 * house.rise)
+		roof = 104.0 + 24.0 * house.rise
+
+
+## Meia largura da jaula por local: 25 pés no Apex, 30 pés no octógono grande. O ringue de boxe
+## fica com os 6,7 m entre as cordas.
+static func half_width(design: VenueDesign, ring: bool) -> float:
+	if ring:
+		return 16.8 * cos(PI / 8.0)
+	var feet := APEX_FEET if design != null and design.key == "Meta APEX" else UFC_FEET
+	return feet * 0.3048 * 0.5 * METER
+
+
+## Ponto do anel a `d` da mureta. A planta é um retângulo de cantos redondos, como numa arena.
+func ring_point(angle: float, d: float, y: float) -> Vector3:
+	var c := cos(angle)
+	var s := sin(angle)
+	const N := 0.62
+	return Vector3(signf(c) * pow(absf(c), N) * (floor_a + d), y, signf(s) * pow(absf(s), N) * (floor_b + d))
+
+
+func _path(d: float, steps: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in steps + 1:
+		out.append(ring_point(TAU * i / steps, d, 0.0))
+	return out
+
+
+func deck_y(level: int, row: int) -> float:
+	if level == 0:
+		return ground + 4.6 + row * LOWER_H
+	return ground + 4.6 + lower * LOWER_H + 19.0 + row * UPPER_H
+
+
+func build(host: FightView3D) -> void:
+	view = host
+	_floor()
+	_platform()
+	_tiers()
+	_suites()
+	_grid()
+
+
+func _put(mesh: Mesh, mat: Material, at := Vector3.ZERO, turn := 0.0) -> MeshInstance3D:
+	var mi := view._add(mesh, mat, at, turn)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+func _floor() -> void:
+	var disk := CylinderMesh.new()
+	disk.top_radius = maxf(floor_a, floor_b) * 1.6
+	disk.bottom_radius = disk.top_radius
+	disk.height = 0.2
+	disk.radial_segments = 40
+	_put(disk, view._shell_material(Color("#0B0C10")), Vector3(0, ground - 0.1, 0))
+
+
+## Saia da plataforma, passarela por fora da grade, portões e escadas de metal.
+func _platform() -> void:
+	var sides: int = 4 if view.brain.ring else (24 if view.brain._circle else view.brain.cage_sides)
+	var half := PI / sides
+	var out := apothem + walkway
+	var width := 2.0 * out * tan(half)
+	var skirt := FightView3D._mat(Color("#0C0D11"), 0.7)
+	var lip := FightView3D._mat(view._org.darkened(0.12), 0.45)
+	var glow := view._lit(Color.WHITE)
+	glow.vertex_color_use_as_albedo = false
+	glow.albedo_color = view._org.lightened(0.18)
+	var show := ArenaSet.led_material(Vector2(width * 7.0, 34.0), 0.95, view._org)
+	mats.append(show)
+	for k in sides:
+		var a := 2.0 * half * k
+		var dir := Vector3(sin(a), 0, cos(a))
+		_put(ArenaSet._box(width, -ground, 0.3), skirt, dir * out + Vector3.UP * ground * 0.5, a)
+		_put(ArenaSet._box(width, 0.34, 0.5), lip, dir * out + Vector3.UP * -0.14, a)
+		if sides <= 8:
+			var panel := QuadMesh.new()
+			panel.size = Vector2(width * 0.96, -ground - 1.5)
+			_put(panel, show, dir * (out + 0.18) + Vector3.UP * (ground * 0.5 - 0.1), a)
+			var word := view._print(view._branding(k) if k % 2 == 1 else view._logo.to_upper(), dir * (out + 0.24) + Vector3.UP * (ground * 0.5 - 0.1), Color.WHITE, width * 0.6, 2.6)
+			word.rotation.y = a
+	if view.brain.ring:
+		return
+	# Portões opostos: o do corredor da entrada e o do outro canto, com escada de quatro degraus.
+	var steel := FightView3D._mat(Color("#3A3E46"), 0.35)
+	steel.metallic = 0.6
+	for sd: float in [-1.0, 1.0]:
+		for n in 5:
+			_put(ArenaSet._box(1.35, 0.22, 6.4), steel, Vector3(sd * (out + 0.9 + n * 1.3), -0.55 - n * 1.08, 0))
+		for z: float in [-3.3, 3.3]:
+			var rail := _put(ArenaSet._box(8.4, 0.16, 0.16), steel, Vector3(sd * (out + 3.4), 0.4, z))
+			rail.rotation.z = -sd * 0.69
+			for x: float in [0.6, 6.0]:
+				_put(ArenaSet._box(0.16, 4.2, 0.16), steel, Vector3(sd * (out + x), -0.2 - x * 0.72, z))
+
+
+func _crowd_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/ui/fight2d/bowl_3d.gdshader")
+	m.set_shader_parameter("people", preload("res://assets/corpo3d/torcida.png"))
+	m.set_shader_parameter("still", float(AppSettings.reduce_motion))
+	m.set_shader_parameter("light", Color("#8FA9DC").lerp(house.light, 0.4))
+	m.set_shader_parameter("pairs", 0.0 if view._quality.level == 0 else 1.0)
+	return m
+
+
+## Todas as filas numa malha só: uma faixa por fila, com a cadeira na coordenada da textura.
+func _tiers() -> void:
+	var level: int = view._quality.level
+	var steps: int = [36, 48, 64, 80][clampi(level, 0, 3)]
+	var crowd := SurfaceTool.new()
+	crowd.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var step := SurfaceTool.new()
+	step.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var skip := 1 if level > 0 else 2
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([house.key, "filas"])
+	# Cadeiras no piso, do corredor de serviço até a mureta.
+	var near := apothem + walkway + 22.0
+	var row_id := 0
+	var d := near - floor_b
+	while d < -5.0:
+		var k := (d + floor_b - near) / maxf(1.0, floor_b - near)
+		_strip(crowd, d, ground, steps, row_id, 0.05 + 0.2 * k, lerpf(0.52, 0.30, k), rng.randf() * 90.0)
+		row_id += 1
+		d += 4.6 * skip
+	for tier in 2:
+		var count := lower if tier == 0 else upper
+		var from := 1.5 if tier == 0 else lower * ROW_D - 3.0
+		for r in range(0, count, skip):
+			var y := deck_y(tier, r)
+			var at := from + r * ROW_D
+			var far := clampf((r + (0 if tier == 0 else lower)) / float(lower + upper + 1), 0.0, 1.0)
+			_strip(crowd, at, y, steps, row_id, 0.25 + 0.75 * far, lerpf(0.30, 0.10, pow(far, 0.6)), rng.randf() * 90.0)
+			row_id += 1
+			_tread(step, at, y, LOWER_H if tier == 0 else UPPER_H, ROW_D * skip, steps, house.seats.darkened(lerpf(0.62, 0.86, far)))
+		if count > 0:
+			# Mureta da frente de cada anel.
+			_wall(step, from - 1.6, deck_y(tier, 0) - (4.6 if tier == 0 else 5.0), deck_y(tier, 0) + 2.2, steps, Color("#101218"))
+	var mat := _crowd_material()
+	mats.append(mat)
+	view._bowl_mats.append(mat)
+	_put(crowd.commit(), mat)
+	_put(step.commit(), view._shell_material(Color.WHITE))
+
+
+func _strip(b: SurfaceTool, d: float, y: float, steps: int, row: int, far: float, lum: float, offset: float) -> void:
+	const TALL := 6.8
+	const SEAT := 2.5
+	var s := offset
+	var prev := ring_point(0.0, d, y)
+	for i in range(1, steps + 1):
+		var next := ring_point(TAU * i / steps, d, y)
+		var run := prev.distance_to(next) / SEAT
+		for v: Array in [[prev, 0.0, s], [next, 0.0, s + run], [prev, 1.0, s], [next, 0.0, s + run], [next, 1.0, s + run], [prev, 1.0, s]]:
+			b.set_color(Color(lum, lum, lum))
+			b.set_uv(Vector2(v[2], v[1]))
+			b.set_uv2(Vector2(row, far))
+			b.add_vertex((v[0] as Vector3) + Vector3.UP * TALL * float(v[1]))
+		s += run
+		prev = next
+
+
+func _tread(b: SurfaceTool, d: float, y: float, rise: float, deep: float, steps: int, tint: Color) -> void:
+	for i in steps:
+		var a := TAU * i / steps
+		var c := TAU * (i + 1) / steps
+		var p := [ring_point(a, d - 1.0, y - rise), ring_point(c, d - 1.0, y - rise), ring_point(a, d - 1.0, y), ring_point(c, d - 1.0, y),
+			ring_point(a, d - 1.0 + deep, y), ring_point(c, d - 1.0 + deep, y)]
+		for q: Array in [[0, 0.55], [1, 0.55], [2, 0.8], [1, 0.55], [3, 0.8], [2, 0.8], [2, 1.0], [3, 1.0], [4, 0.6], [3, 1.0], [5, 0.6], [4, 0.6]]:
+			b.set_color(tint * float(q[1]))
+			b.add_vertex(p[q[0]])
+
+
+func _wall(b: SurfaceTool, d: float, low: float, high: float, steps: int, tint: Color) -> void:
+	for i in steps:
+		var a := TAU * i / steps
+		var c := TAU * (i + 1) / steps
+		var p := [ring_point(a, d, low), ring_point(c, d, low), ring_point(a, d, high), ring_point(c, d, high)]
+		for q: int in [0, 1, 2, 1, 3, 2]:
+			b.set_color(tint)
+			b.add_vertex(p[q])
+
+
+## Anel de camarotes com a arquitetura de cada sede e as faixas de LED que correm em volta.
+func _suites() -> void:
+	var steps := 72
+	var y := deck_y(0, lower)
+	var d := lower * ROW_D + 1.0
+	house.build(view._venue, view._quality.level)
+	var arch: Node3D = view._venue.get_node("Arquibancada")
+	var r := 22.0 + house.depth * 12.8
+	var tall := 5.4 if not house.low_roof() else 2.6
+	arch.scale = Vector3((floor_a + d + 3.0) / r, tall, (floor_b + d + 3.0) / r)
+	arch.position.y = y + 3.0 - 6.0 * house.rise * tall
+	(arch as GeometryInstance3D).material_override = view._shell_material(Color(0.62, 0.62, 0.62))
+	var bands := [[d - 0.6, y - 1.6, 3.4]]
+	if upper > 0:
+		bands.append([d - 4.4, y + 13.4, 4.0])
+	for item: Array in bands:
+		var b := SurfaceTool.new()
+		b.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var length := 0.0
+		for i in steps:
+			length += ring_point(TAU * i / steps, item[0], 0).distance_to(ring_point(TAU * (i + 1) / steps, item[0], 0))
+		var s := 0.0
+		for i in steps:
+			var p0 := ring_point(TAU * i / steps, item[0], item[1])
+			var p1 := ring_point(TAU * (i + 1) / steps, item[0], item[1])
+			var s1 := s + p0.distance_to(p1) / length
+			for q: Array in [[p0, s, 1.0], [p1, s1, 1.0], [p0, s, 0.0], [p1, s1, 1.0], [p1, s1, 0.0], [p0, s, 0.0]]:
+				b.set_uv(Vector2(q[1], q[2]))
+				b.add_vertex((q[0] as Vector3) + Vector3.UP * float(item[2]) * (1.0 - float(q[2])))
+			s = s1
+		var led := ArenaSet.led_material(Vector2(length * 1.6, float(item[2]) * 1.6), 0.85, view._org)
+		mats.append(led)
+		view._shell_led.append(led)
+		_put(b.commit(), led)
+		# Nome da liga e patrocinadores andando pela faixa.
+		var signs := 10 if house.low_roof() else 16
+		for n in signs:
+			var a := TAU * (n + 0.5) / signs
+			var at := ring_point(a, float(item[0]) - 0.35, float(item[1]) + float(item[2]) * 0.5)
+			var word := view._print(view._logo.to_upper() if n % 2 == 0 else view._branding(n), at, Color(0.92, 0.94, 0.98), 26.0, float(item[2]) * 0.72)
+			var ahead := ring_point(a + 0.02, float(item[0]) - 0.35, at.y)
+			var along := (ahead - at).normalized()
+			word.basis = Basis(along * -1.0, Vector3.UP, (along * -1.0).cross(Vector3.UP)).orthonormalized()
+			if word.basis.z.dot(at) > 0.0:
+				word.basis = word.basis.rotated(Vector3.UP, PI)
+
+
+## Treliça de luz sobre a jaula, feixes, telões pendurados e vigas do teto.
+func _grid() -> void:
+	var low := house.low_roof()
+	var y := 30.0 if low else 43.0
+	var half := apothem + (9.0 if low else 18.0)
+	var truss := view._shell_material(Color("#23252B"))
+	for off: float in [0.0, 2.2]:
+		for k in 4:
+			var a := PI * 0.5 * k
+			_put(ArenaSet._box(half * 2.0, 0.34, 0.34), truss, Vector3(sin(a) * half, y + off, cos(a) * half), a)
+	for k in 4:
+		var a := PI * 0.5 * k
+		for n in 14:
+			var brace := _put(ArenaSet._box(0.2, 2.9, 0.2), truss, Vector3(sin(a) * half, y + 1.1, cos(a) * half) + Vector3(cos(a), 0, -sin(a)) * half * (n / 6.5 - 1.0), a)
+			brace.rotate_object_local(Vector3.BACK, 0.72 if n % 2 == 0 else -0.72)
+	var lamp := StandardMaterial3D.new()
+	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lamp.albedo_color = Color(1.0, 0.98, 0.92)
+	var beam := ArenaSet.beam_material(Color("#FFF1DA"))
+	beam.set_shader_parameter("power", 0.05)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.5
+	cone.bottom_radius = 6.5
+	cone.height = y - 1.0
+	cone.radial_segments = 16
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var bulbs := []
+	for k in 32:
+		var side := k / 8
+		var a := PI * 0.5 * side
+		var along := half * ((k % 8) / 3.5 - 1.0)
+		var at := Vector3(sin(a) * half, y - 0.6, cos(a) * half) + Vector3(cos(a), 0, -sin(a)) * along
+		bulbs.append([at, Color(1.0, 0.98, 0.92) * (1.0 if k % 3 else 0.6), a])
+		if k % 4 == 1 and view._quality.level >= 1:
+			var target := Vector3(at.x * 0.28, 0, at.z * 0.28)
+			var ray := MeshInstance3D.new()
+			ray.mesh = cone
+			ray.material_override = beam
+			ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var d := (at - target).normalized()
+			var x := d.cross(Vector3.FORWARD).normalized()
+			ray.transform = Transform3D(Basis(x, d, x.cross(d).normalized()), (at + target) * 0.5)
+			view._venue.add_child(ray)
+	view._cluster(view._venue, ArenaSet._box(1.7, 0.7, 1.0), view._lit(Color.WHITE), bulbs)
+	# Vigas do teto, quase no escuro.
+	var beams := []
+	var span := floor_a + lower * ROW_D
+	for k in 9:
+		beams.append([Vector3((k - 4) * span * 0.22, roof, 0), Color("#0C0E13"), 0.0])
+	view._cluster(view._venue, ArenaSet._box(2.4, 5.0, (floor_b + (lower + upper) * ROW_D) * 2.0), view._lit(Color.WHITE), beams)
+
+
+## Cor, pulso e reação do instante.
+func tick(clock: float, cue: Vector2) -> void:
+	for m in mats:
+		if m.shader.resource_path.ends_with("bowl_3d.gdshader"):
+			m.set_shader_parameter(&"reaction", cue)
+		else:
+			m.set_shader_parameter(&"pulse", Vector2(clock * 0.35, 0.15 + 0.35 * cue.y))
