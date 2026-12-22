@@ -10,7 +10,7 @@ Pedido do dono: "Dá para deixar os retratos mais naturais, cabeças mais propor
 - **Boca.** `FaceBank._seal` encosta os lábios: nenhum doador tem dentes, e lábio fino com sorriso abria uma fresta esticada.
 - **Corte.** `cabeleira.vazio` (em `rostos.json`) diz quanto do lado da cabeça ficou sem fio na foto do doador. O sorteio foge desses cortes fora do moicano e o couro recebe fio curto. 56 atletas reais que usavam um deles trocaram de corte, conferidos na foto (`CORTES` em `11_scan.py`).
 - **Banco.** Saiu o corpo `w_compacta_1`, com o pescoço torto. As pessoas de rosto mantêm o número. `Portraits.VERSION` **104**. Nada do save muda.
-- **Verificação.** VERIFICA
+- **Verificação.** `check_scripts` 891 scripts, 0 erros. `portrait_likeness_test` 14.894 conferências, `portrait_cast_probe` 10.652, `studio_pose_runner` 1.440, `look_studio_runner` 15.665, `studio_identity_probe` 2.943, `face_proportion_probe` 8.800 homens e 8.800 mulheres, `body_catalog_runner`, `studio_portrait_runner`, `headshots_runner`, `generated_cast_runner`, `portrait_standard_test`, `ink_studio_probe`, `portrait_detail_probe`, `skin_light_probe`, `real_photos_test`, `photo_lock_probe`, `real_photo_gallery_test` e `audience_probe`: 0 falhas. Save antigo abre e anda quatro semanas. 24 retratos novos em 6,1 s no servidor.
 - **Limites.** Aspinall, Holloway e Procházka seguem genéricos, e 248 atletas reais não têm medida. Sem teste em aparelho Android físico.
 
 ## Rodada 203 de 22/12/2026 — CagePulse MMA 3.86.0 (versionCode 233) — Retratos realistas medidos nos lutadores de verdade
