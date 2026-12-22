@@ -74,19 +74,10 @@ func setup(res: CityBuilder.Result, frame := Callable()) -> void:
 		_bus_t[ln["id"]] = rng.randf_range(5.0, float(ln["intervalo"]) * 0.6)
 	if frame.is_valid():
 		# O carregamento em etapas também prepara quem vai entrar pelas pontas da cidade.
-		# Um molde por vez, sem criar carros invisíveis nem mudar as escolhas do trânsito.
+		# Um molde por thread livre, sem criar carros invisíveis nem mudar as escolhas do trânsito.
 		var services: Dictionary = tr.get("servicos", {})
-		for id in DB.vehicles:
-			var def: Dictionary = DB.vehicles[id]
-			if float(def.get("transito", 0.0)) > 0.0 or int(services.get(id, def.get("frota_cidade", 0))) > 0:
-				var profile := String(def.get("perfil", def.get("classe", "sedan")))
-				if profile in VehicleCache.NO_RECOLOR:
-					for color in def.get("cores", ["#cccccc"]):
-						VehicleCache.prepare(def, DB.col(color))
-						await frame.call()
-				else:
-					VehicleCache.prepare(def, VehicleCache.MARK)
-					await frame.call()
+		await VehicleCache.prepare_all(DB.vehicles.values().filter(func(def: Dictionary) -> bool:
+			return float(def.get("transito", 0.0)) > 0.0 or int(services.get(def.id, def.get("frota_cidade", 0))) > 0), frame)
 	await _spawn_parked(frame)
 	# carros já espalhados pela cidade no começo
 	for i in _target_for(Clock.hour_f(), Clock.is_weekend()):

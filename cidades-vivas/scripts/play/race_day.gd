@@ -236,7 +236,7 @@ func _seat_driver(r: Racer) -> void:
 	p.label = "Correndo pela %s" % team["nome"]
 	r.v.driver_id = p.id
 	r.person = p
-	r.name = "%s %s" % [p.first.left(1) + ".", p.last]
+	r.name = "%s. %s" % [p.first.left(1), p.last.get_slice(" ", p.last.get_slice_count(" ") - 1)]
 
 
 ## Tira os carros da pista e devolve cada piloto à vida dele.

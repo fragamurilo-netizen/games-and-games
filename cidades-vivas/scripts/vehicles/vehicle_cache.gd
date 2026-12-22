@@ -44,11 +44,68 @@ static func build(def: Dictionary, color: Color, extra := {}) -> VehicleBuilder.
 	return out
 
 
-## A primeira cópia de cada modelo custa muito mais que as seguintes. Deixa o molde
-## pronto sem criar veículo, gastar a sequência de cores ou sortear uma placa.
-static func prepare(def: Dictionary, color: Color) -> void:
-	if enabled:
-		_ensure_mold(def, color, {})
+## Monta de uma vez os moldes de todos os modelos pedidos, um por thread livre, sem criar
+## veículo, gastar a sequência de cores nem sortear placa. A tela de carregamento continua
+## desenhando: `frame` é a espera de um quadro (sem ele, monta um por um, sem threads).
+## Os modelos que levam a cor no material (NO_RECOLOR) ganham um molde por cor.
+## A thread monta e dobra as malhas; empacotar fica na principal, porque o PackedScene consulta
+## o servidor de vídeo e cada consulta de outra thread espera um quadro inteiro.
+static func prepare_all(defs: Array, frame := Callable()) -> void:
+	if not enabled:
+		return
+	var jobs: Array = []           # [definição, cor]
+	var seen := {}
+	for def: Dictionary in defs:
+		var source: Dictionary = DB.vehicles[def.carroceria_base] if def.has("carroceria_base") else def
+		var colors: Array = [MARK]
+		if _profile(source) in NO_RECOLOR:
+			colors = source.get("cores", ["#cccccc"]).map(func(c: Variant) -> Color: return DB.col(c))
+		for color: Color in colors:
+			var key := _key(source, color, {})
+			if not seen.has(key) and not _molds.has(key):
+				seen[key] = true
+				jobs.append([source, color, key])
+	# sem tela, o servidor de vídeo de mentira do Godot não aceita malhas criadas fora da principal
+	var threads := frame.is_valid() and DisplayServer.get_name() != "headless"
+	if threads and not jobs.is_empty():
+		var ready := []
+		var lock := Mutex.new()
+		var work := func(i: int) -> void:
+			var p := _raw(jobs[i][0], jobs[i][1], {})
+			lock.lock()
+			ready.append([i, p])
+			lock.unlock()
+		var group := WorkerThreadPool.add_group_task(work, jobs.size(), -1, true, "moldes de veículo")
+		var left := jobs.size()
+		while left > 0:
+			await frame.call()
+			lock.lock()
+			var batch := ready.duplicate()
+			ready.clear()
+			lock.unlock()
+			for item: Array in batch:
+				var job: Array = jobs[item[0]]
+				_keep(job[2], item[1], not _profile(job[0]) in NO_RECOLOR)
+			left -= batch.size()
+		WorkerThreadPool.wait_for_group_task_completion(group)
+	else:
+		for job: Array in jobs:
+			_ensure_mold(job[0], job[1], {})
+			if frame.is_valid():
+				await frame.call()
+	# carga e bagagem: uma malha pequena sobre a carroceria que já está pronta
+	for def: Dictionary in defs:
+		if def.has("carroceria_base"):
+			_ensure_mold(def, MARK, {})
+
+
+static func _profile(def: Dictionary) -> String:
+	return def.get("perfil", def.get("classe", "sedan"))
+
+
+static func _key(def: Dictionary, color: Color, extra: Dictionary) -> String:
+	var tint := color.to_html() if _profile(def) in NO_RECOLOR else "*"
+	return "%s|%s|%s" % [def.get("id", def.get("classe", "")), tint, var_to_str(extra)]
 
 
 static func _ensure_mold(def: Dictionary, color: Color, extra: Dictionary) -> Mold:
@@ -61,18 +118,25 @@ static func _ensure_mold(def: Dictionary, color: Color, extra: Dictionary) -> Mo
 		return base
 	# A cor-marcadora define a área da pintura. O shader usa a tinta da cópia.
 	# Nos modelos de NO_RECOLOR o material muda, então a chave inclui a cor.
-	var prof := String(def.get("perfil", def.get("classe", "sedan")))
-	var recolor := not prof in NO_RECOLOR
-	var key := "%s|%s|%s" % [def.get("id", def.get("classe", "")), "*" if recolor else color.to_html(), var_to_str(extra)]
+	var recolor := not _profile(def) in NO_RECOLOR
+	var key := _key(def, color, extra)
 	var m: Mold = _molds.get(key)
-	if m == null:
-		var p := VehicleBuilder.build(def, MARK if recolor else color, extra)
-		# peças opacas num material só (uma chamada de desenho por malha, ver VehicleFold)
-		VehicleFold.fold_tree(p.root, p.head_mat, p.brake_mat)
-		stats["built"] += 1
-		m = _mold(p)
-		m.recolor = recolor
-		_molds[key] = m
+	return m if m else _keep(key, _raw(def, color, extra), recolor)
+
+
+## O visual completo, com as peças opacas num material só (uma chamada de desenho por malha,
+## ver VehicleFold). Pode rodar em outra thread.
+static func _raw(def: Dictionary, color: Color, extra: Dictionary) -> VehicleBuilder.Parts:
+	var p := VehicleBuilder.build(def, color if _profile(def) in NO_RECOLOR else MARK, extra)
+	VehicleFold.fold_tree(p.root, p.head_mat, p.brake_mat)
+	return p
+
+
+static func _keep(key: String, p: VehicleBuilder.Parts, recolor: bool) -> Mold:
+	var m := _mold(p)
+	m.recolor = recolor
+	stats["built"] += 1
+	_molds[key] = m
 	return m
 
 

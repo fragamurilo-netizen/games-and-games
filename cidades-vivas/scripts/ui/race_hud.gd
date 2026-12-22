@@ -110,6 +110,7 @@ func _tower(size: Vector2, rank: Array[RaceDay.Racer]) -> void:
 			_face.draw_rect(Rect2(at.x + 4, y - 2, w - 8, row - 2), Color(UI.ACCENT, 0.30))
 		var team: Dictionary = day.conf["equipes"][r.team]
 		_say(Vector2(at.x + 8, y + 21), str(i + 1), UI.HEAD, 23, UI.TXT, HORIZONTAL_ALIGNMENT_RIGHT, 24)
+		_face.draw_rect(Rect2(at.x + 40, y + 2, 8, row - 8), Color(UI.TXT, 0.55))
 		_face.draw_rect(Rect2(at.x + 41, y + 3, 6, row - 10), Color(String(team["cor"])))
 		_say(Vector2(at.x + 56, y + 21), r.name, UI.MED, 21, UI.TXT if not r.out else UI.DIM, HORIZONTAL_ALIGNMENT_LEFT, 150)
 		var note := ""
@@ -125,7 +126,7 @@ func _tower(size: Vector2, rank: Array[RaceDay.Racer]) -> void:
 
 func _mine(size: Vector2, rank: Array[RaceDay.Racer]) -> void:
 	var r := day.mine
-	var w := 520.0 if rank.size() > 1 else 400.0
+	var w := 548.0 if rank.size() > 1 else 406.0
 	var at := Vector2(size.x * 0.5 - w * 0.5, 78.0)
 	_panel(Rect2(at, Vector2(w, 74)))
 	var x := at.x + 18.0
@@ -133,10 +134,10 @@ func _mine(size: Vector2, rank: Array[RaceDay.Racer]) -> void:
 		_say(Vector2(x, at.y + 56), "%dº" % (rank.find(r) + 1), UI.HEAD, 58, UI.TXT)
 		_say(Vector2(x + 74, at.y + 56), "de %d" % rank.size(), UI.MED, 24, UI.DIM)
 		x += 150.0
-	for q: Array in [["ESTA VOLTA", RaceDay.stamp(r.lap_t) if day.state >= RaceDay.RACING else "0:00.000", UI.TXT], ["ÚLTIMA", RaceDay.stamp(r.last) if r.last > 0.0 else "sem tempo", UI.TXT], ["MELHOR", RaceDay.stamp(r.best) if r.best > 0.0 else "sem tempo", UI.TEAL]]:
+	for q: Array in [["ESTA VOLTA", RaceDay.stamp(r.lap_t) if day.state >= RaceDay.RACING else "0:00.000", UI.TXT], ["ÚLTIMA", RaceDay.stamp(r.last) if r.last > 0.0 else "-", UI.TXT], ["MELHOR", RaceDay.stamp(r.best) if r.best > 0.0 else "-", UI.TEAL]]:
 		_say(Vector2(x, at.y + 26), q[0], UI.MED, 17, UI.DIM)
 		_say(Vector2(x, at.y + 56), q[1], UI.HEAD, 28, q[2])
-		x += 122.0
+		x += 128.0
 	var warn := ""
 	if day.game.player.vehicle != r.v:
 		warn = "Volte para o carro ou a prova termina"

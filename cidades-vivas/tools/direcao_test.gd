@@ -95,7 +95,7 @@ func _run() -> void:
 			times["%.1f" % r.t100] = true
 		if v.def.classe == "carro":
 			_ok(r.t100 > 2.5 and r.t100 < 20.0, "%s faz 0 a 100 em %.1f s" % [r.id, r.t100])
-			_ok(r.g > 0.65 and r.g < 1.45, "%s curva a %.2f g" % [r.id, r.g])
+			_ok(r.g > 0.65 and r.g < (1.9 if v.def.get("cockpit", false) else 1.45), "%s curva a %.2f g" % [r.id, r.g])
 			_ok(rad_to_deg(r.solta) < 25.0, "%s roda sozinho na curva" % r.id)
 			_ok(rad_to_deg(r.angulo) > 12.0, "%s não escapa no freio de mão" % r.id)
 			_ok(rad_to_deg(r.fim) < 6.0 and r.giro_fim < 0.3, "%s não volta a apontar para a frente" % r.id)

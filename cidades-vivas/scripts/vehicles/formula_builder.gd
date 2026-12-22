@@ -302,7 +302,7 @@ static func _plate(b: MeshBatch, x: float, pts: Array, thick: float, mat: Materi
 static func _piece(p: VehicleBuilder.Parts, region: String, nm: String, b: MeshBatch) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = nm
-	mi.mesh = b.commit()
+	mi.mesh = b.commit(null, true)
 	p.root.add_child(mi)
 	VehicleBuilder._loose_add(p, region, mi)
 	return mi
@@ -404,7 +404,14 @@ static func _tire(r: float, w: float) -> Node3D:
 			b.box(Transform3D(turn * Basis(Vector3.BACK, -0.10), turn * Vector3(hw - 0.042, rr * 0.62, 0)), Vector3(0.010, rr * 0.50, 0.020), alu)
 			b.box(Transform3D(turn.rotated(Vector3.RIGHT, 0.31), turn.rotated(Vector3.RIGHT, 0.31) * Vector3(hw - 0.043, rr * 0.66, 0)), Vector3(0.008, rr * 0.34, 0.034), dark)
 		MB._lathe(b, [Vector2(hw - 0.022, 0.0), Vector2(hw - 0.022, 0.030), Vector2(hw - 0.030, 0.046), Vector2(hw - 0.055, 0.050)], Vector3.ZERO, Mats.painted(Color(0.75, 0.12, 0.10), 0.35, 0.6), 18)
-		_wheels[key] = b.commit()
+		var tire: ArrayMesh = b.commit(null, true)
+		# de longe: mesmo diâmetro, sem os rasgos da calota nem a faixa do composto
+		var far := MeshBatch.new()
+		MB._lathe(far, [Vector2(hw + 0.002, rr), Vector2(hw - 0.040, r), Vector2(-hw + 0.040, r), Vector2(-hw, rr)], Vector3.ZERO, tread, 16)
+		MB._annulus(far, Vector3(-hw + 0.03, 0, 0), 0.0, rr * 1.02, -1.0, dark, 12)
+		MB._lathe(far, [Vector2(hw - 0.050, 0.0), Vector2(hw - 0.036, rr * 0.88), Vector2(hw - 0.003, rr * 1.01)], Vector3.ZERO, rim, 12)
+		tire.set_meta(VehicleFold.WHEEL_LOD, far.commit(null, true))
+		_wheels[key] = tire
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = _wheels[key]
@@ -415,16 +422,18 @@ static func _tire(r: float, w: float) -> Node3D:
 # ------------------------------------------------------------------ piloto e pintura
 
 static func _cockpit(p: VehicleBuilder.Parts, k: Look) -> void:
-	var seat := Vector3(0, 0.12, 0.26)
-	VehicleBuilder._seat(p, seat, 0.13, "dirigir", "motorista")
+	var seat := Vector3(0, 0.09, 0.27)
+	VehicleBuilder._seat(p, seat, 0.11, "dirigir", "motorista")
 	var d: Dictionary = p.seats[0]
-	d["ceiling"] = 0.90
+	d["ceiling"] = 1.04
 	d["foot_z"] = 0.80
+	d["recline_min"] = 33.0
+	d["recline_max"] = 48.0        # piloto corre deitado; o mais alto deita mais
 	var wc := Vector3(0, 0.672, 0.465)
 	d["wheel_center"] = wc - seat
 	d["wheel_r"] = 0.125
 	d["capacete"] = true
-	p.seat_driver = seat + Vector3(0, 0.13, 0)
+	p.seat_driver = seat + Vector3(0, 0.11, 0)
 	p.exit_left = Vector3(1.35, 0, 0.1)
 	p.eye = Vector3(0, 0.940, 0.07)
 	p.cabin = Vector2(-0.40, 0.56)
@@ -449,7 +458,7 @@ static func _cockpit(p: VehicleBuilder.Parts, k: Look) -> void:
 		var c: Color = Color(0.1, 0.9, 0.25) if i < 4 else (Color(0.95, 0.12, 0.08) if i < 8 else Color(0.2, 0.35, 1.0))
 		b.box_at(Vector3((i - 5) * 0.0108, 0.053, 0.0125), Vector3(0.007, 0.006, 0.003), Mats.emissive(c, 1.2))
 	var mi := MeshInstance3D.new()
-	mi.mesh = b.commit()
+	mi.mesh = b.commit(null, true)
 	mi.visibility_range_end = CabinBuilder.NEAR
 	spin.add_child(mi)
 	hold.set_meta(&"cabine", true)

@@ -8,6 +8,8 @@ extends RefCounted
 ## A ordem dos vértices é resolvida pela normal desejada (Godot usa sentido horário na face da
 ## frente), então quem chama só diz para onde a face aponta.
 
+const KEPT := "vetores"        ## vetores guardados com a malha (ver commit)
+
 var _surfs: Dictionary = {}   # Material -> {v, n, c, uv, i}
 
 
@@ -380,7 +382,7 @@ static func _area(p: PackedVector2Array) -> float:
 func append_mesh(xf: Transform3D, mesh: ArrayMesh) -> void:
 	## Copia uma malha pronta (de outra MeshBatch) com transformação.
 	for si in mesh.get_surface_count():
-		var arr := mesh.surface_get_arrays(si)
+		var arr := arrays_of(mesh, si)
 		var mat := mesh.surface_get_material(si)
 		var s := _s(mat)
 		var base := s["v"].size() as int
@@ -395,7 +397,10 @@ func append_mesh(xf: Transform3D, mesh: ArrayMesh) -> void:
 			s["i"].append(base + i)
 
 
-func commit(into: ArrayMesh = null) -> ArrayMesh:
+## Com keep, os vetores ficam presos à malha enquanto ela existir. Quem ainda vai mexer na malha
+## (VehicleFold, CarSculpt) lê daqui, sem pedir de volta à placa de vídeo, o que travaria o quadro
+## e não anda fora da thread principal.
+func commit(into: ArrayMesh = null, keep := false) -> ArrayMesh:
 	var mesh := into if into else ArrayMesh.new()
 	for mat in _surfs:
 		var s: Dictionary = _surfs[mat]
@@ -410,4 +415,18 @@ func commit(into: ArrayMesh = null) -> ArrayMesh:
 		arr[Mesh.ARRAY_INDEX] = s["i"]
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+		if keep:
+			keep_arrays(mesh, arr)
 	return mesh
+
+
+static func keep_arrays(mesh: ArrayMesh, arrays: Array) -> void:
+	var all: Array = mesh.get_meta(KEPT, [])
+	all.append(arrays)
+	mesh.set_meta(KEPT, all)
+
+
+static func arrays_of(mesh: ArrayMesh, surface: int) -> Array:
+	if mesh.has_meta(KEPT):
+		return (mesh.get_meta(KEPT) as Array)[surface].duplicate()
+	return mesh.surface_get_arrays(surface)

@@ -43,7 +43,7 @@ const SPORT_FAIRING := [
 const STAND_UP := Vector3(1.35, 0, 0)
 const PARK_LEAN := -0.17
 
-static var _wheels: Dictionary = {}
+static var _wheels := SharedCache.new()
 
 
 class Look:
@@ -188,10 +188,10 @@ static func _annulus(b: MeshBatch, c: Vector3, r0: float, r1: float, side: float
 static func _wheel(r: float, w: float, rim: String, k: Look, rear: bool) -> Node3D:
 	var n := Node3D.new()
 	var key := "%.3f|%.3f|%s|%s|%d" % [r, w, rim, rear, k.gold.get_instance_id()]
-	var mesh: ArrayMesh = _wheels.get(key)
+	var mesh: ArrayMesh = _wheels.read(key)
 	if mesh == null:
 		mesh = _wheel_mesh(r, w, rim, k, rear)
-		_wheels[key] = mesh
+		mesh = _wheels.store(key, mesh)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	n.add_child(mi)
@@ -293,7 +293,7 @@ static func _wheel_mesh(r: float, w: float, rim: String, k: Look, rear: bool) ->
 		for q in 40:
 			var a := TAU * q / 40.0
 			b.box(Transform3D(Basis(Vector3.RIGHT, a), Vector3(0.0755, cos(a) * 0.100, sin(a) * 0.100)), Vector3(0.005, 0.008, 0.008), k.steel)
-	return b.commit()
+	return b.commit(null, true)
 
 
 static func _tire_strip(b: MeshBatch, r0: PackedVector3Array, r1: PackedVector3Array, mat: Material) -> void:
@@ -357,7 +357,7 @@ static func _node(p: VehicleBuilder.Parts, mb: MeshBatch, parent: Node3D, node_n
 	var mi := MeshInstance3D.new()
 	if node_name != "":
 		mi.name = node_name
-	mi.mesh = mb.commit()
+	mi.mesh = mb.commit(null, true)
 	parent.add_child(mi)
 	return mi
 
@@ -649,7 +649,7 @@ static func _windscreen(parent: Node3D, hw: float, h: float, at: Vector3, tilt: 
 	gbx.loft(rows, glass, false, false, Color.WHITE, [], Vector3(0, 0, 1))
 	var mi := MeshInstance3D.new()
 	mi.name = "para_brisa"
-	mi.mesh = gbx.commit()
+	mi.mesh = gbx.commit(null, true)
 	parent.add_child(mi)
 
 

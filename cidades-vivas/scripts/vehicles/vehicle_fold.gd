@@ -15,26 +15,25 @@ const PAINT_META := "vf_pintura"
 const MARK := Color(0.137, 0.871, 0.412)
 const WHEEL_LOD := "vf_roda_distante" ## geometria simplificada no molde original
 const LIGHTS_META := "vf_luzes"       ## malha dobrada que tem farol ou lanterna
-static var _done: Dictionary = {}      ## id da malha original -> malha dobrada (rodas são divididas)
-static var _mats: Array = [null, null] ## [uma face, duas faces]
+static var _done := SharedCache.new()  ## id da malha original -> malha dobrada (rodas são divididas)
+static var _mats := SharedCache.new()  ## duas faces? -> material
 static var stats := {"malhas": 0, "superficies_antes": 0, "superficies_depois": 0}
+static var _count := Mutex.new()
 static var enabled := true             ## desligado, o molde fica como o VehicleBuilder montou (banco de prova)
 
 
 static func material(two_sided := false) -> ShaderMaterial:
-	var i := 1 if two_sided else 0
-	if _mats[i] == null:
+	return _mats.fetch(two_sided, func() -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/vehicle_two_sided.gdshader" if two_sided else "res://assets/shaders/vehicle.gdshader")
 		var paint := Mats.car_paint() as StandardMaterial3D
 		m.set_shader_parameter("flakes", paint.roughness_texture)
 		m.set_shader_parameter("flake_scale", paint.uv1_scale.x)
-		_mats[i] = m
-	return _mats[i]
+		return m)
 
 
 static func is_folded(mat: Material) -> bool:
-	return mat != null and (mat == _mats[0] or mat == _mats[1])
+	return mat != null and mat in _mats.values()
 
 
 ## Dobra todas as malhas do visual (menos as que têm material_override, como a sirene).
@@ -62,14 +61,15 @@ static func light_nodes(root: Node, out: Array = []) -> Array:
 
 static func fold_mesh(mesh: ArrayMesh, head: Material, brake: Material) -> ArrayMesh:
 	var key := mesh.get_instance_id()
-	if _done.has(key):
-		return _done[key]
+	var known: ArrayMesh = _done.read(key)
+	if known:
+		return known
 	var buckets: Array = [_bucket(), _bucket()]
 	var keep: Array = []    # [arrays, material, nome]
 	var lights := false
 	for si in mesh.get_surface_count():
 		var mat := mesh.surface_get_material(si)
-		var arrays := mesh.surface_get_arrays(si)
+		var arrays := MeshBatch.arrays_of(mesh, si)
 		var spec := _spec(mat, head, brake)
 		if spec.is_empty() or mesh.surface_get_primitive_type(si) != Mesh.PRIMITIVE_TRIANGLES or arrays[Mesh.ARRAY_INDEX] == null:
 			keep.append([arrays, mat, mesh.surface_get_name(si)])
@@ -92,7 +92,7 @@ static func fold_mesh(mesh: ArrayMesh, head: Material, brake: Material) -> Array
 			b["i"] = PackedInt32Array()
 			for si in far_mesh.get_surface_count():
 				var spec := _spec(far_mesh.surface_get_material(si), head, brake)
-				_append(b, far_mesh.surface_get_arrays(si), spec)
+				_append(b, MeshBatch.arrays_of(far_mesh, si), spec)
 			lods[0.025] = b["i"]
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
@@ -106,8 +106,7 @@ static func fold_mesh(mesh: ArrayMesh, head: Material, brake: Material) -> Array
 		out.surface_set_material(out.get_surface_count() - 1, material(i == 1))
 		folded += 1
 	if folded == 0:
-		_done[key] = mesh
-		return mesh
+		return _done.store(key, mesh)
 	for k: Array in keep:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, k[0])
 		out.surface_set_material(out.get_surface_count() - 1, k[1])
@@ -115,11 +114,12 @@ static func fold_mesh(mesh: ArrayMesh, head: Material, brake: Material) -> Array
 	out.set_meta(PAINT_META, buckets[0].paint or buckets[1].paint)
 	if lights:
 		out.set_meta(LIGHTS_META, true)
+	_count.lock()
 	stats["malhas"] += 1
 	stats["superficies_antes"] += mesh.get_surface_count()
 	stats["superficies_depois"] += out.get_surface_count()
-	_done[key] = out
-	return out
+	_count.unlock()
+	return _done.store(key, out)
 
 
 static func clear() -> void:

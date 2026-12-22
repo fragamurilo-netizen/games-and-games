@@ -85,6 +85,19 @@ disso; mapa, moradores, interiores, minimapa e personagens são de outros.
 - `responders_test` e `commute_test` contam segundos de relógio de parede: rodados junto com outros
   testes pesados falham por falta de tempo. Rode sozinhos antes de procurar defeito.
 
+### Abertura com 115 moldes de carro
+
+`VehicleCache.prepare_all(modelos, frame)` monta os moldes em paralelo durante a tela de
+carregamento (um por thread livre) e empacota na principal. Regras para não quebrar isso:
+
+- Nada nos construtores de veículo pode pedir dados ao servidor de vídeo (`surface_get_arrays`,
+  `BoxMesh.get_mesh_arrays`, `PackedScene.pack`): fora da principal, cada pedido espera um quadro.
+  Use `MeshBatch.commit(null, true)` e `MeshBatch.arrays_of`.
+- O que é compartilhado entre modelos fica em `SharedCache` (dicionário com trava). `Mats` também
+  ganhou trava.
+- Sem tela (`--headless`) os moldes são montados um por um, porque o servidor de vídeo de mentira
+  não aceita malha criada em outra thread. Meça a abertura com Vulkan.
+
 ## Revisão de 20/12/2026 · Mundo e surfe
 
 Base em `d9828b4`, PR #245. O [guia de partida](docs/COMO-JOGAR.md) explica como marcar o aluguel no GPS e pegar a primeira onda. O botão em Achar consulta os veículos disponíveis em `RideSpots`. A cobrança continua em `Player._pay_rental`. O teste `integracao_test` usa o botão do celular, posiciona o jogador junto à prancha, pega o veículo e o posiciona no pico para conferir o painel e a saída.

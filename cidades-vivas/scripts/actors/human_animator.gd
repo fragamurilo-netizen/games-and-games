@@ -197,7 +197,7 @@ func _fit_car(st: Dictionary) -> void:
 	var room := ceiling - hip_y
 	var drop := clampf(torso - room, 0.0, minf(0.095, height - 0.075))
 	seat_h = height - drop
-	_car_recline = clampf(rad_to_deg(acos(clampf((room + drop) / torso, 0.0, 1.0))), 8.0, 28.0)
+	_car_recline = clampf(rad_to_deg(acos(clampf((room + drop) / torso, 0.0, 1.0))), float(st.get("recline_min", 8.0)), float(st.get("recline_max", 28.0)))
 	_car_foot_z = float(st["foot_z"])
 	_wheel_center = st.get("wheel_center", Vector3.ZERO)
 	_wheel_grip = float(st.get("wheel_r", 0.175))

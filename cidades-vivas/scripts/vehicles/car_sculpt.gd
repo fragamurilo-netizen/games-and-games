@@ -108,7 +108,7 @@ func batch(b: MeshBatch) -> void:
 func mesh(m: ArrayMesh) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for i in m.get_surface_count():
-		var arr := m.surface_get_arrays(i)
+		var arr := MeshBatch.arrays_of(m, i)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		_bend(v, n, _shiny(m.surface_get_material(i)))
@@ -116,6 +116,7 @@ func mesh(m: ArrayMesh) -> ArrayMesh:
 		arr[Mesh.ARRAY_NORMAL] = n
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		out.surface_set_material(i, m.surface_get_material(i))
+		MeshBatch.keep_arrays(out, arr)
 	return out
 
 

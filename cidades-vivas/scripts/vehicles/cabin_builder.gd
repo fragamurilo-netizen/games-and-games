@@ -11,7 +11,7 @@ class_name CabinBuilder
 const NEAR := 30.0
 const FACE := Vector3(0, 0, -1)     # quem dirige olha para +Z; as peças do painel olham para trás
 
-static var _book: Dictionary = {}
+static var _shared := SharedCache.new()
 
 
 class Room:
@@ -60,11 +60,10 @@ class Trim:
 
 
 static func recipe(id: String) -> Dictionary:
-	if _book.is_empty():
-		var f := FileAccess.open("res://data/cabines.json", FileAccess.READ)
-		_book = JSON.parse_string(f.get_as_text())
-	var own: Dictionary = (_book["modelos"] as Dictionary).get(id, {})
-	var out: Dictionary = (_book["estilos"][own.get("estilo", "compacto")] as Dictionary).duplicate()
+	var book: Dictionary = _shared.fetch("cabines", func() -> Dictionary:
+		return JSON.parse_string(FileAccess.get_file_as_string("res://data/cabines.json")))
+	var own: Dictionary = (book["modelos"] as Dictionary).get(id, {})
+	var out: Dictionary = (book["estilos"][own.get("estilo", "compacto")] as Dictionary).duplicate()
 	out.merge(own, true)
 	return out
 
@@ -107,7 +106,7 @@ static func build(p: VehicleBuilder.Parts, room: Room, def: Dictionary, color: C
 	_extras(p, b, room, r, t)
 	var near := MeshInstance3D.new()
 	near.name = "interior"
-	near.mesh = b.commit()
+	near.mesh = b.commit(null, true)
 	near.visibility_range_end = NEAR
 	near.set_meta(&"cabine", true)
 	p.root.add_child(near)
@@ -116,7 +115,7 @@ static func build(p: VehicleBuilder.Parts, room: Room, def: Dictionary, color: C
 		_door_card(d, room, r, t, side, room.door_z0 + 0.012, room.door_z1 - 0.012, true)
 		var mi := MeshInstance3D.new()
 		mi.name = "forro_porta_e" if side > 0.0 else "forro_porta_d"
-		mi.mesh = d.commit()
+		mi.mesh = d.commit(null, true)
 		mi.visibility_range_end = NEAR
 		mi.set_meta(&"cabine", true)
 		p.root.add_child(mi)
@@ -866,7 +865,7 @@ static func _far(p: VehicleBuilder.Parts, m: Room, t: Trim) -> void:
 			b.box(Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(x, float(row["seat_y"]) + 0.36, float(row["z"]) - 0.32)), Vector3(0.44, 0.60, 0.10), t.fabric)
 	var mi := MeshInstance3D.new()
 	mi.name = "interior_longe"
-	mi.mesh = b.commit()
+	mi.mesh = b.commit(null, true)
 	mi.visibility_range_begin = NEAR
 	mi.set_meta(&"cabine", true)
 	p.root.add_child(mi)
@@ -926,7 +925,7 @@ static func _steering(p: VehicleBuilder.Parts, m: Room, r: Dictionary, t: Trim) 
 	_sweep(b, [[Vector3(0, 0, -0.030), 0.050, 0.042, Vector3.UP, 2.6], [Vector3(0, 0, 0.004), 0.066, 0.055, Vector3.UP, 2.8], [Vector3(0, -0.002, 0.016), 0.058, 0.047, Vector3.UP, 2.8]], t.soft, 22)
 	b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.0165)), Vector3(0.017, 0.012, 0.0035), t.metal, Color.WHITE, 5, 16)
 	var mi := MeshInstance3D.new()
-	mi.mesh = b.commit()
+	mi.mesh = b.commit(null, true)
 	mi.visibility_range_end = NEAR
 	spin.add_child(mi)
 	# coluna, chave de seta e limpador (não giram)
@@ -937,7 +936,7 @@ static func _steering(p: VehicleBuilder.Parts, m: Room, r: Dictionary, t: Trim) 
 	if String(r["cambio"]) != "nenhum":
 		cb.cyl(Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(0.050, -0.012, -0.09)), 0.010, 0.010, 0.014, t.metal, Color.WHITE, 12)      # chave
 	var cm := MeshInstance3D.new()
-	cm.mesh = cb.commit()
+	cm.mesh = cb.commit(null, true)
 	cm.visibility_range_end = NEAR
 	hold.add_child(cm)
 	hold.set_meta(&"cabine", true)

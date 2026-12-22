@@ -8,35 +8,32 @@ extends RefCounted
 
 const Equipment = preload("res://scripts/vehicles/equipment.gd")
 const GLASS_COL := Color(0.1, 0.13, 0.17)
-static var _glass_cache: Dictionary = {}
-static var _shape_memo: Dictionary = {}     ## modelo -> buscas da pele já feitas
-static var _bumper_memo: Dictionary = {}    ## modelo|ponta -> anéis do para-choque
+static var _glass_cache := SharedCache.new()
+static var _shape_memo := SharedCache.new()     ## modelo -> buscas da pele já feitas
+static var _bumper_memo := SharedCache.new()    ## modelo|ponta -> anéis do para-choque
 
 
 static func car_glass(tint := Color(0.16, 0.2, 0.24), alpha := 0.48) -> Material:
 	## Vidro de veículo: dá para ver quem vai dentro (com insulfilm leve), reflete o céu.
 	var key := "%s|%.2f" % [tint.to_html(), alpha]
-	if _glass_cache.has(key):
-		return _glass_cache[key]
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://assets/shaders/vehicle_glass.gdshader")
-	m.set_shader_parameter("tint", Color(tint.r, tint.g, tint.b, alpha))
-	m.render_priority = 1
-	_glass_cache[key] = m
-	return m
+	return _glass_cache.fetch(key, func() -> Material:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://assets/shaders/vehicle_glass.gdshader")
+		m.set_shader_parameter("tint", Color(tint.r, tint.g, tint.b, alpha))
+		m.render_priority = 1
+		return m)
 
 
 ## Lentes que o VehicleFold acende por instância: seta esquerda (-3), seta direita (-4) e ré (-5).
-static var _lamps: Dictionary = {}
+static var _lamps := SharedCache.new()
 
 
 static func lamp(code: int) -> StandardMaterial3D:
-	if not _lamps.has(code):
+	return _lamps.fetch(code, func() -> Material:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.86, 0.87, 0.87) if code == -5 else Color(0.9, 0.42, 0.08)
 		m.roughness = 0.17
-		_lamps[code] = m
-	return _lamps[code]
+		return m)
 
 
 static func blinker(side: float) -> StandardMaterial3D:
@@ -44,8 +41,8 @@ static func blinker(side: float) -> StandardMaterial3D:
 
 
 static func lamp_code(mat: Material) -> float:
-	for code: int in _lamps:
-		if _lamps[code] == mat:
+	for code: int in [-3, -4, -5]:
+		if lamp(code) == mat:
 			return float(code)
 	return 0.0
 
@@ -177,7 +174,7 @@ static func build(def: Dictionary, color: Color, extra := {}) -> Parts:
 			_car(p, b, def, prof, color, L, W, H, extra)
 	p.body = MeshInstance3D.new()
 	p.body.name = "carroceria"
-	p.body.mesh = b.commit()
+	p.body.mesh = b.commit(null, true)
 	p.root.add_child(p.body)
 	return p
 
@@ -540,9 +537,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 	sh.n_top = 9.0 if base in ["van", "picape", "suv"] else 7.0
 	sh.n_bot = 11.0
 	var mkey := "%s|%.3f|%.3f|%.3f" % [def.get("id", prof), L, W, H]
-	if not _shape_memo.has(mkey):
-		_shape_memo[mkey] = {}
-	sh.memo = _shape_memo[mkey]
+	sh.memo = _shape_memo.store(mkey, {})
 	p.wheel_r = float(def.get("roda", 0.31 if base != "suv" and base != "picape" else 0.36))
 	sh.wr = p.wheel_r
 	sh.arch = p.wheel_r + 0.06
@@ -1090,7 +1085,7 @@ static func _bumpers(p: Parts, sh: CarShape, def: Dictionary, color: Color, unde
 		var rings: Array = []
 		var cols: Array = []
 		var bkey := "%s|%.0f|%.3f|%.3f|%.3f|%.3f" % [def.get("id", ""), e, sh.L, sh.W, sh.H, bh]
-		var memo_rings: Variant = _bumper_memo.get(bkey)
+		var memo_rings: Variant = _bumper_memo.read(bkey)
 		if memo_rings != null:
 			rings = memo_rings
 			arc = PackedVector2Array()
@@ -1126,7 +1121,7 @@ static func _bumpers(p: Parts, sh: CarShape, def: Dictionary, color: Color, unde
 				cc.append(under.lightened(0.04) if pr[2] else color)
 			rings.append(ring)
 			cols.append(cc)
-		_bumper_memo[bkey] = rings
+		_bumper_memo.store(bkey, rings)
 		var bb := MeshBatch.new()
 		if rings.size() >= 2:
 			bb.loft(rings, paint, false, false, color, cols)
@@ -1629,7 +1624,7 @@ static func _loose_piece(p: Parts, region: String, nm: String, batch: MeshBatch)
 		return
 	var mi := MeshInstance3D.new()
 	mi.name = nm
-	mi.mesh = batch.commit()
+	mi.mesh = batch.commit(null, true)
 	p.root.add_child(mi)
 	_loose_add(p, region, mi)
 
@@ -1691,7 +1686,7 @@ static func _beam(b: MeshBatch, a: Vector3, c: Vector3, w: float, mat: Material)
 	b.box(Transform3D(Basis(x, y, z), mid), Vector3(0.05, len, w), mat)
 
 
-static var _wheel_cache: Dictionary = {}
+static var _wheel_cache := SharedCache.new()
 
 
 static func _xcyl(b: MeshBatch, xa: float, xb: float, ra: float, rb: float, mat: Material, segs := 24, caps := false, col := Color.WHITE) -> void:
@@ -1752,7 +1747,7 @@ static func _wheel_lod(r: float, hw: float, rr: float, style: int, rim_mat: Mate
 		_xcyl(b, hw - 0.012, hw - 0.016, rr * 0.8, rr * 0.8, disc, 12, true)
 		_xcyl(b, hw + 0.006, hw - 0.006, r * 0.15, r * 0.17, rim_mat, 8, true)
 		_spokes(b, style, hw, r * 0.17, rr, rim_mat, true)
-	return b.commit()
+	return b.commit(null, true)
 
 
 static func _spokes(b: MeshBatch, style: int, hw: float, hub: float, rr: float, rim_mat: Material, simple: bool) -> void:
@@ -1769,7 +1764,7 @@ static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Nod
 	## Quatro desenhos: 5 raios duplos, 6 raios largos, 10 raios finos e roda de ferro com calota.
 	var n := Node3D.new()
 	var key := "%.3f|%.3f|%d|%d" % [r, width, style, rim_mat.get_instance_id()]
-	var mesh: ArrayMesh = _wheel_cache.get(key)
+	var mesh: ArrayMesh = _wheel_cache.read(key)
 	if mesh == null:
 		var b := MeshBatch.new()
 		var tire := Mats.painted(Color(0.075, 0.075, 0.08), 0.88)
@@ -1837,9 +1832,9 @@ static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Nod
 				var c := Vector3(hw + 0.012, cos(a) * hub * 0.55, sin(a) * hub * 0.55)
 				b.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), c), 0.009, 0.009, 0.012, disc, Color.WHITE, 6)
 		_xcyl(b, hw + 0.014, hw + 0.004, hub * 0.32, hub * 0.38, well, 12, true)
-		mesh = b.commit()
+		mesh = b.commit(null, true)
 		mesh.set_meta(VehicleFold.WHEEL_LOD, _wheel_lod(r, hw, rr, style, rim_mat, tire, disc))
-		_wheel_cache[key] = mesh
+		mesh = _wheel_cache.store(key, mesh)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	n.add_child(mi)
@@ -2673,7 +2668,7 @@ static func _bike(p: Parts, b: MeshBatch, color: Color, L: float, estilo := "") 
 			wb.tube(PackedVector3Array([hub, Vector3(0, sin(a), cos(a)) * (R - 0.03)]), PackedFloat32Array([0.0018, 0.0018]), alu, Color.WHITE, 3)
 		wb.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO), 0.022, 0.022, 0.07, alu, Color.WHITE, 10)
 		var mi := MeshInstance3D.new()
-		mi.mesh = wb.commit()
+		mi.mesh = wb.commit(null, true)
 		w.add_child(mi)
 		var holder := Node3D.new()
 		holder.position = Vector3(0, R, wz)
@@ -2710,7 +2705,7 @@ static func _bike(p: Parts, b: MeshBatch, color: Color, L: float, estilo := "") 
 			fr.append(0.02)
 		gb.tube(fender, fr, paint, Color.WHITE, 6)
 	var gmi := MeshInstance3D.new()
-	gmi.mesh = gb.commit()
+	gmi.mesh = gb.commit(null, true)
 	bars.add_child(gmi)
 	p.root.add_child(bars)
 	p.bars = bars
@@ -2735,7 +2730,7 @@ static func _bike(p: Parts, b: MeshBatch, color: Color, L: float, estilo := "") 
 		cb.tube(PackedVector3Array([arm_end, tip]), PackedFloat32Array([0.011, 0.009]), alu, Color.WHITE, 6)
 		cb.rbox(Transform3D(Basis.IDENTITY, tip + Vector3(side * 0.05, 0, 0)), Vector3(0.09, 0.018, 0.07), 0.006, black)
 	var cmi := MeshInstance3D.new()
-	cmi.mesh = cb.commit()
+	cmi.mesh = cb.commit(null, true)
 	crank.add_child(cmi)
 	p.root.add_child(crank)
 	p.crank = crank
@@ -2768,7 +2763,7 @@ static func _skate(p: Parts, b: MeshBatch, color: Color, L: float, W: float, wr 
 		db.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, wr, tz)), 0.009, 0.009, W * 0.92, metal, Color.WHITE, 8)
 		db.tube(PackedVector3Array([Vector3(0, y0 - 0.02, tz), Vector3(0, wr + 0.01, tz)]), PackedFloat32Array([0.014, 0.012]), metal, Color.WHITE, 6)
 	var dmi := MeshInstance3D.new()
-	dmi.mesh = db.commit()
+	dmi.mesh = db.commit(null, true)
 	deck.add_child(dmi)
 	p.wheel_r = wr
 	for wz: float in [L * 0.27, -L * 0.27]:
@@ -2777,7 +2772,7 @@ static func _skate(p: Parts, b: MeshBatch, color: Color, L: float, W: float, wr 
 			var wb := MeshBatch.new()
 			wb.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO), wr, wr, 0.035, Mats.painted(Color(0.95, 0.9, 0.7), 0.5), Color.WHITE, 12)
 			var mi := MeshInstance3D.new()
-			mi.mesh = wb.commit()
+			mi.mesh = wb.commit(null, true)
 			w.add_child(mi)
 			var holder := Node3D.new()
 			holder.position = Vector3(s * (W * 0.46), wr, wz)
