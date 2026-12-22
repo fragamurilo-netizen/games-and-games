@@ -567,6 +567,17 @@ func music(track: String, fade_s: float = 1.4, restart: bool = false) -> void:
 	if s is AudioStreamOggVorbis:
 		(s as AudioStreamOggVorbis).loop = true
 		(s as AudioStreamOggVorbis).loop_offset = float(LOOP_AT.get(track, 0.0))
+	_cross(s, track, fade_s)
+
+
+## Toca uma faixa que veio de fora (o trecho da música de entrada). `key` vale como nome dela.
+func music_stream(s: AudioStream, key: String, fade_s: float = 0.3) -> void:
+	_want = key
+	if s != null and AppSettings.music:
+		_cross(s, key, fade_s)
+
+
+func _cross(s: AudioStream, track: String, fade_s: float) -> void:
 	var old: AudioStreamPlayer = _mus[_mus_cur]
 	_mus_cur = 1 - _mus_cur
 	var cur: AudioStreamPlayer = _mus[_mus_cur]

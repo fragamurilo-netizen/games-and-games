@@ -58,6 +58,13 @@ static func music(track: String, fade_s: float = 1.4, restart: bool = false) -> 
 		a.music(track, fade_s, restart)
 
 
+## Faixa que veio de fora do jogo (o trecho da música de entrada).
+static func music_stream(s: AudioStream, key: String, fade_s: float = 0.3) -> void:
+	var a := _a()
+	if a != null:
+		a.music_stream(s, key, fade_s)
+
+
 static func apply_volumes() -> void:
 	var a := _a()
 	if a != null:

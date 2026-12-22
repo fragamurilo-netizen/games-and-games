@@ -1450,6 +1450,7 @@ func _foot(r: Rig2D, s: int, is_ref: bool) -> void:
 
 
 ## Origem na altura do corpo, meia altura, posição angular e meia largura.
+const TALL_INK := ["wings", "eagle", "pine_wings", "mural", "muralc", "tribal"]
 const INK_ZONES := {
 	"delt": Vector4(0.31,0.28,39,53),
 	"sleeve": Vector4(0.68,0.6,36,64),
@@ -1460,6 +1461,7 @@ const INK_ZONES := {
 	"chest": Vector4(1.93,0.41,0,49),
 	"pec": Vector4(1.94,0.31,24,21),
 	"sternum": Vector4(1.95,0.38,0,18),
+	"belly": Vector4(1.06,0.34,0,36),
 	"flank": Vector4(1.03,0.48,55,19),
 	"back": Vector4(1.82,0.60,128,48),
 	"neck": Vector4(2.58,0.13,64,20)
@@ -1489,6 +1491,14 @@ func _skin_map(r: Rig2D, left_end: int) -> Texture2D:
 			continue
 		q.x = (q.x - 0.5 + (1.0 if i >= left_end else 0.0)) * 0.5
 		_uv[i] = q
+	paint_ink(image,r,pieces)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+## Pinta as peças de tatuagem nas faixas de tronco, braço e perna. Devolve se pintou alguma.
+static func paint_ink(image: Image, r: Rig2D, pieces: Array) -> bool:
+	var painted := false
 	var dark := clampf(float(r.face.get("skin_i",3.0))/9.0,0.0,1.0)
 	for pc: Dictionary in pieces:
 		var zone := String(pc.z)
@@ -1501,6 +1511,9 @@ func _skin_map(r: Rig2D, left_end: int) -> Texture2D:
 		if not INK_ZONES.has(zone):
 			continue
 		var spec: Vector4 = INK_ZONES[zone]
+		if zone == "chest" and String(pc.get("m", "")) in TALL_INK:
+			# Asas, águia e murais cobrem o peito inteiro, até o esterno.
+			spec = Vector4(1.80, 0.64, 0, 52)
 		var row := spec.x
 		var span := spec.y
 		var anchor := Vector2(spec.z,0.0)
@@ -1530,10 +1543,10 @@ func _skin_map(r: Rig2D, left_end: int) -> Texture2D:
 		var colors: PackedColorArray = art.m
 		for i in points.size():
 			points[i] = anchor + points[i]*size
+		painted = true
 		for i in range(2,points.size()):
 			RigInk.paint_triangle(image,slot*2,points[i-2],points[i-1],points[i],colors[i-2],colors[i-1],colors[i])
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	return painted
 
 
 # --- Textura de músculos -----------------------------------------------------------------

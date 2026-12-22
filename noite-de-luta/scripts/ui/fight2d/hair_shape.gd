@@ -131,6 +131,29 @@ static func shape_for(style: int, cut: Dictionary) -> Dictionary:
 	return edited
 
 
+## O retrato soma ao corte o tipo de fio e o volume da pessoa. O boneco 2D e o 3D usam a mesma conta,
+## para a altura e o cacho serem iguais nas três vistas.
+static func like_portrait(shape: Dictionary, cut: Dictionary, face: Dictionary) -> Dictionary:
+	if bool(shape.bald) or bool(shape.buzz) or bool(shape.ridge) or bool(shape.strands) or int(shape.get("rows", 0)) > 0 \
+			or int(shape.bun) != BUN_NONE or cut.get("bk", "") in ["afro", "afro_curl"] or not face.has("texture"):
+		return shape
+	var own: String = ["str", "wavy", "curl", "coil"][clampi(int(face.texture), 0, 3)]
+	var tx := String(cut.get("tx", own))
+	if not tx in ["str", "wavy", "curl", "coil"]:
+		return shape
+	var out := shape.duplicate()
+	var vol := float(face.get("vol", 0.5)) * float(face.get("hair_volume", 1.0))
+	var bounce: float = {"str": 0.06, "wavy": 0.091, "curl": 0.112, "coil": 0.093}[tx]
+	var tp := (float(cut.get("tp", 0.08)) + 0.07) * (0.85 + vol * 0.3)
+	tp += 0.72 * bounce * (1.0 - smoothstep(0.18, 0.355, tp)) * (0.48 + vol * 0.74)
+	# O desenho do boneco ainda aumenta o alto em cerca de 15%.
+	out.top = maxf(float(shape.top), tp * 0.86)
+	out.fiber = {"str": 0, "wavy": 1, "curl": 2, "coil": 3}[tx]
+	if tx in ["curl", "coil"]:
+		out.curly = true
+	return out
+
+
 ## Duas mechas que se separam da risca e se abrem em direção à testa.
 ## A irregularidade acompanha o fio mesmo ao girar a cabeça.
 static func ribbon_mask(x: float, depth: float, span: float) -> float:
