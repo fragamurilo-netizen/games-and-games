@@ -185,7 +185,7 @@ func _recenter() -> void:
 
 
 func _zoom(factor: float) -> void:
-	zoom = clampf(zoom * factor, MIN_ZOOM, MAX_ZOOM)
+	zoom = clampf(zoom * factor, _min_zoom(), MAX_ZOOM)
 	queue_redraw()
 
 
@@ -212,7 +212,7 @@ func _process(delta: float) -> void:
 		return
 	center += ls * 700.0 * delta / maxf(zoom, MIN_ZOOM)
 	if absf(z) >= 0.1:
-		zoom = clampf(zoom * pow(2.2, z * delta), MIN_ZOOM, MAX_ZOOM)
+		zoom = clampf(zoom * pow(2.2, z * delta), _min_zoom(), MAX_ZOOM)
 	_hover = costa.place_name(Vector3(center.x, 0, center.y))
 	queue_redraw()
 
@@ -251,7 +251,7 @@ func _gui_input(ev: InputEvent) -> void:
 		if k != 1.0:
 			# o ponto embaixo do mouse fica parado
 			var before := _to_world(mb.position)
-			zoom = clampf(zoom * k, MIN_ZOOM, MAX_ZOOM)
+			zoom = clampf(zoom * k, _min_zoom(), MAX_ZOOM)
 			center += before - _to_world(mb.position)
 			queue_redraw()
 	elif ev is InputEventMouseMotion:
@@ -276,8 +276,30 @@ func _to_world(s: Vector2) -> Vector2:
 
 # ------------------------------------------------------------------ desenho
 
+## Menor zoom em que o mapa ainda cobre a tela inteira.
+func _min_zoom() -> float:
+	var d := costa.data
+	if d == null or d.w <= 0 or size.x <= 0.0:
+		return MIN_ZOOM
+	return maxf(MIN_ZOOM, maxf(size.x / (d.w * d.res), size.y / (d.h * d.res)))
+
+
+## A tela do mapa nunca mostra o que fica fora do mapa: trava o zoom e o centro na borda.
+func _clamp_view() -> void:
+	var d := costa.data
+	if d == null or d.w <= 0 or size.x <= 0.0:
+		return
+	zoom = clampf(zoom, _min_zoom(), MAX_ZOOM)
+	var lo := Vector2(d.x0, d.z0)
+	var hi := lo + Vector2(d.w, d.h) * d.res
+	var half := size * 0.5 / zoom
+	center.x = clampf(center.x, lo.x + half.x, hi.x - half.x) if hi.x - lo.x > half.x * 2.0 else (lo.x + hi.x) * 0.5
+	center.y = clampf(center.y, lo.y + half.y, hi.y - half.y) if hi.y - lo.y > half.y * 2.0 else (lo.y + hi.y) * 0.5
+
+
 func _draw() -> void:
 	var d := costa.data
+	_clamp_view()
 	draw_rect(Rect2(Vector2.ZERO, size), SEA)
 	var x0 := _to_screen(Vector2(d.x0, d.z0))
 	draw_texture_rect(tex, Rect2(x0, Vector2(d.w, d.h) * d.res * zoom), false)
@@ -1634,7 +1656,7 @@ func fit_route() -> void:
 	var usable := Rect2(430, 158, size.x - 522, size.y - FOOTER - 226)
 	if usable.size.x < 300:
 		usable = Rect2(56, 268, size.x - 112, size.y - FOOTER - 330)
-	zoom = clampf(minf(usable.size.x / maxf(1, area.size.x), usable.size.y / maxf(1, area.size.y)), MIN_ZOOM, MAX_ZOOM)
+	zoom = clampf(minf(usable.size.x / maxf(1, area.size.x), usable.size.y / maxf(1, area.size.y)), _min_zoom(), MAX_ZOOM)
 	center = area.get_center() - (usable.get_center() - size * 0.5) / zoom
 	queue_redraw()
 
