@@ -1239,6 +1239,24 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
   (o campo da Costa Verde passou a ser carregado ali), jogador 1,5 s. Em etapas a tela não
   congela; o maior bloco é um prédio da fatia ou o relevo (~1 s).
 
+### PC do Murilo (2026-12-22, medição interrompida a pedido dele)
+- Ryzen 7 5700X (8 núcleos/16 threads), RTX 3060 12 GB (driver 621.40), 32 GB, monitor
+  2560x1440 a 99 Hz. Opções salvas dele: qualidade "ultra", tela cheia, VSync.
+- Com a CPU disputada por outros programas não saiu FPS confiável. Visto: GPU com 5–25 % de uso
+  no 3D (sobrando, esperando a CPU); depois do pico da abertura (~1 min com ~11 núcleos, threads
+  de interiores/células/corpos) o jogo usa 0,7–1,9 núcleo: preso na thread principal.
+- Abertura lá: 70–80 s (cidade 17–33 s, trânsito 11 s, mapa 10 s, interiores 7 s).
+- `perf_test` agora aceita `--qualidade=ultra` e `--opcoes` (opções salvas do jogador) e, com
+  tela, imprime GPU/CPU de render e chamadas de desenho. Repetir no PC com tudo fechado:
+  `--qualidade=media` a 1080p e `--opcoes` a 1440p.
+- Testado na nuvem e desfeito: `physics/3d/run_on_separate_thread=true` deixa o quadro ~28 %
+  mais curto, mas quebra todo raio/forma consultado fora do `_physics_process` ("Space state is
+  inaccessible", `move_and_slide` no passo). Para ligar, antes é preciso levar as consultas de
+  `_process` (RegionSim._ground, NpcBody, câmera, interação do jogador...) para o tick de física.
+- Na main ed47d2f (nuvem, 4 núcleos): quadro ~37–44 ms parado; por script: region_sim 8 ms,
+  region_traffic 5,7, traffic 4,2, sim_world 3,4, npc_body 2,4. A física roda ~2 ticks por
+  quadro quando o quadro passa de 16 ms, então o que está no `_physics_process` pesa em dobro.
+
 ### Próximos passos (na ordem)
 1. Picos andando (~200 ms): `StreetGraph.build` ao trocar de célula (~60 ms) e `_refresh`
    (~10 ms); passar o grafo para uma thread.
