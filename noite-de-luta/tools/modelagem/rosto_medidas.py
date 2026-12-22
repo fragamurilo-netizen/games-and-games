@@ -179,7 +179,7 @@ def tones(args):
         old = out.setdefault(slug, {}).get("tm", [100, 0, 0])
         gain = old[0] * np.clip(max(brow, 3) / max(brow0, 6), 0.45, 1.8) ** 0.8
         gap = np.clip((lip - lip0)[:2] * [8, 7], [-90, -45], [90, 45])
-        out[slug]["tm"] = [int(np.clip(gain, 25, 200)), int(np.clip(old[1] + gap[0], -120, 120)), int(np.clip(old[2] + gap[1], -60, 60))]
+        out[slug]["tm"] = [int(np.clip(gain, 25, 200)), int(np.clip(old[1] + gap[0], -90, 90)), int(np.clip(old[2] + gap[1], -60, 60))]
     return out
 
 

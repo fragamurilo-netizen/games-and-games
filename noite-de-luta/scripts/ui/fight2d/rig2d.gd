@@ -1914,9 +1914,15 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 		# O cotovelo abre em profundidade quando a lona impede a
 		# flexão no plano da tela. A projeção diminui continuamente
 		# sem trocar de lado ou arrastar a mão para trás do ombro.
+		var elbow := base+normal*height
 		if normal.y>0.0:
-			height = minf(height,maxf(0.0,(hand_lim-base.y)/normal.y))
-		j[side+"_el"] = base+normal*height
+			var room := maxf(0.0,hand_lim-base.y)
+			if room<height*normal.y:
+				# Com a mão quase embaixo do ombro a flexão some de um quadro para o outro.
+				# Aí o cotovelo desliza rente à lona, e só recolhe quando a mão se afasta.
+				var flat := Vector2(signf(normal.x)*sqrt(maxf(0.0,height*height-room*room)),room)
+				elbow = base+flat.lerp(normal*room/normal.y,smoothstep(0.3,0.9,absf(u.x)))
+		j[side+"_el"] = elbow
 		j[side+"_wr"] = shp+u*d
 	if true:
 		# Ajoelhado, sentado ou de bruços o pé não entra na lona: deita com o peito do pé no chão

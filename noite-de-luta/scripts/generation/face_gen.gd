@@ -2530,7 +2530,7 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 		f["unibrow"] = false
 	# 3.82: cor do cabelo e da barba medidas na foto, sobre a cor da paleta para a qual foram medidas.
 	var pm: Variant = look.get("pm")
-	if pm is Array and (pm as Array).size() == 7 and int(pm[0]) == int(f.get("hair_i", -1)) and float(look.get("gr", 0.0)) <= 0.0:
+	if pm is Array and (pm as Array).size() == 7 and int(pm[0]) == int(f.get("hair_i", -1)) and float(look.get("gr", 0.0)) <= 0.05:
 		f["hair"] = toned(f["hair"], pm[1], pm[2], pm[3])
 		f["beard_col"] = toned(f["beard_col"], pm[4], pm[5], pm[6])
 

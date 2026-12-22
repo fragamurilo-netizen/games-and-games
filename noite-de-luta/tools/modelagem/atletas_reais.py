@@ -388,7 +388,13 @@ def main():
             out.setdefault(slug, {}).update(fix)
             fixed |= {(slug, k) for k in fix}
     # Cor dos olhos, expressão e tons do rosto na foto (rosto_medidas.py).
+    # A luz forte da foto clareia e avermelha a pele, e a pele entre os fios clareia a barba: só parte entra.
     for slug, row in traits.items():
+        row = dict(row)
+        if "ps" in row:
+            row["ps"] = [round(v * 0.5) for v in row["ps"]]
+        if "pm" in row:
+            row["pm"] = row["pm"][:4] + [round(v * k) for v, k in zip(row["pm"][4:], (0.55, 0.8, 0.8))]
         if slug in REVISADOS:
             row = {k: v for k, v in row.items() if k in ("tm", "pm", "ps")}
         out.setdefault(slug, {}).update({k: v for k, v in row.items() if (slug, k) not in fixed})
