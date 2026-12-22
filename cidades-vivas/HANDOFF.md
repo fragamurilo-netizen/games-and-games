@@ -971,6 +971,28 @@ Feito:
   manhã (alguém sai pela porta), loja (funcionário em vaga de funcionário). Com `--out=pasta` e
   tela tira fotos com o jogador como visita (sem disparar a invasão).
 
+Rodada de 22/12/2026 (pedido do dono: "caprichar em cada bairro... pessoas", "centro com
+arranha-céus funcionais, com trabalho, pessoas de terno trabalhando de vdd"):
+- `data/world/vida.json`: `perfis_bairro` por estilo de bairro (`mundo.json bairros[].estilo`):
+  arranjo da casa, filhos, idade, avô morando junto, renda, desemprego, chance de trabalhar
+  perto e ofícios de quem trabalha longe; `campo` para sítio e celeiro. `RegionSim.profile_of`,
+  `_family(r, perfil)`, `_give_work` lê o perfil (`meta perfil` em cada morador).
+- `escritorios` (mesmo arquivo): fração de torre, lâmina e prédio que vira escritório por estilo
+  de bairro (`RegionSim.is_office`). Escritório não tem morador; no `_work_in` vira o tipo
+  `escritorio` (empregos em `empregos.escritorio`) e a vaga pesa pelos andares
+  (`_pick_workplace`). Horário comercial de segunda a sexta (`entrada`, `horas`).
+- Roupa: estilo `executivo` em `appearance.json estilos` e `figurino.json uniformes` (camisa,
+  calça ou saia social, sapato, cinto). Paletó e gravata ainda não existem como peça: são do
+  fio dos personagens; quando entrarem, basta pôr no `executivo`.
+- `HomeLife`: no trabalho, pausa do café ou conversa (`casa.json trabalho.pausa`) e, sem posto
+  de funcionário na planta, trabalha na mesa ou no computador (`sem_posto`). O interior dos
+  escritórios (baias, sala de reunião, copa) é do fio dos prédios: hoje a planta dessas torres
+  ainda sai como apartamento.
+- Teste `bairro_test` (no CI, ~2 min): visita favela, centro e mansões de Porto Aurora; na
+  rodada local, favela com 1,8 filho por casa, R$ 80 na mão e 24% sem emprego; mansões com 0,4
+  filho, R$ 1.771 e 4%; 33 escritórios no Centro Velho, 187 pessoas trabalhando neles, 168 lá
+  ao meio-dia, 122 de roupa social.
+
 Cuidados e falta (por ordem de ganho):
 1. Quando outra regra toma a pessoa que está dentro (reação, conversa com o jogador, briga), o
    `HomeLife` solta a vaga e esquece, mas a pessoa continua no andar de cima; se depois ela

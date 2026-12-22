@@ -342,8 +342,8 @@ func _run() -> void:
 			if q.goal.get("role", "") == "trabalho" and int(q.goal.get("obj", -1)) >= 0:
 				var s: Dictionary = g.interiors.index.objects[int(q.goal.obj)]["slots"][int(q.goal.slot)]
 				staff += 1
-				if String(s["role"]) != "funcionario":
-					_fail("funcionário numa vaga de cliente")
+				if String(s["role"]) == "cliente":
+					_fail("funcionário trabalhando numa vaga de cliente")
 		print("loja %d montada %s: %d funcionários em posto; postos sorteados %d" % [shop, sb != null, staff, int(hl.stats["postos"])])
 		if _pending != "":
 			await _shot("loja")

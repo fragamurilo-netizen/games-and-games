@@ -23,6 +23,10 @@
  "duracao": {"assistir_tv": [25, 70], "descansar": [10, 25], "ler": [20, 45], "usar_computador": [25, 60], "brincar": [15, 35], "estudar": [30, 60], "cochilar": [25, 50], "banheiro": [5, 14], "lanchar": [5, 10], "lavar_louca": [8, 15], "trocar_roupa": [3, 6], "lavar_maos": [2, 3], "cozinhar": [20, 40]},
  "trabalho": {
   "troca": [40, 90],
+  "pausa": 0.15,
+  "pausas": ["tomar_cafe", "conversar", "beber_agua"],
+  "pausa_min": [5, 12],
+  "sem_posto": ["trabalhar_mesa", "usar_computador", "estudar", "ler"],
   "cliente": ["fazer_compras", "pagar"],
   "cliente_min": {"fazer_compras": [4, 9], "pagar": [2, 3], "esperar": [3, 8], "comer_fora": [15, 30], "tomar_cafe": [8, 15], "beber": [20, 45], "comprar_pao": [2, 4], "comprar_bebida": [2, 4]}
  },
@@ -43,5 +47,5 @@
   "cliente": ["Quanto é esse?", "Tem troco pra cinquenta?", "Só isso, obrigado.", "Bom dia."]
  },
  "conversa_cada": [25, 60],
- "rotulos": {"sofa": "Dormindo no sofá", "banheiro": "No banheiro", "indo_banheiro": "Indo ao banheiro", "saindo": "Saindo", "em_casa": "Em casa", "a_toa": "À toa", "indo": "Indo: "}
+ "rotulos": {"sofa": "Dormindo no sofá", "banheiro": "No banheiro", "indo_banheiro": "Indo ao banheiro", "saindo": "Saindo", "em_casa": "Em casa", "a_toa": "À toa", "indo": "Indo: ", "trabalhando": "Trabalhando"}
 }

@@ -700,7 +700,22 @@ func _work_pick(p: Person, site: Dictionary) -> Dictionary:
 			if DB.activities.get(aid, {}).get("trabalho", false):
 				options.append([uid, si, aid])
 				break
+	var tcfg: Dictionary = cfg.get("trabalho", {})
+	# pausa do café ou conversa no corredor, de vez em quando
+	if _r.randf() < float(tcfg.get("pausa", 0.15)) and String(p.goal.get("sub", "")) != "" and not String(p.goal.get("sub", "")) in tcfg.get("pausas", []):
+		for aid: String in tcfg.get("pausas", []):
+			var got := _find(all, aid, p, "cliente")
+			if not got.is_empty():
+				var pm: Array = tcfg.get("pausa_min", [5, 12])
+				return {"aid": aid, "uid": got[0], "si": got[1], "mins": _r.randf_range(float(pm[0]), float(pm[1]))}
 	if options.is_empty():
+		# sem posto de funcionário na planta (escritório ainda mobiliado como sala): trabalha sentado
+		# na mesa ou no computador que houver
+		for aid: String in tcfg.get("sem_posto", []):
+			var got := _find(all, aid, p, "")
+			if not got.is_empty():
+				var tr0: Array = tcfg.get("troca", [40, 90])
+				return {"aid": aid, "uid": got[0], "si": got[1], "mins": _r.randf_range(float(tr0[0]), float(tr0[1])), "nome": _label("trabalhando")}
 		return {}
 	var prev := int(p.goal.get("posto", -1))
 	var pick: Array = options[_r.randi() % options.size()]

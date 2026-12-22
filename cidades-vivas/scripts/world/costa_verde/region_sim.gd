@@ -38,6 +38,7 @@ class FamilyBatch:
 	var residents: Array[Person] = []
 	var options: Array = []
 	var work_cell := 0
+	var profile: Dictionary = {}          # perfil do bairro (vida.json: perfis_bairro)
 
 # Grafo novo e suas faixas são calculados juntos. Nenhuma tarefa lê o grafo em uso,
 # os carros ou os pedestres enquanto eles se movem.
@@ -572,6 +573,9 @@ func _populate(j: BuildingJob, deadline: int) -> bool:
 			fresh.count = fresh.random.randi_range(int(spec[0]), int(spec[1]))
 		fresh.door = _door(j.building)
 		fresh.address = _address(fresh.door)
+		fresh.profile = profile_of(j.building)
+		if is_office(j.building):
+			fresh.count = 0                 # prédio de escritórios: ninguém mora lá
 	var batch := j.batch
 	# A primeira busca de empregos lê 81 células. Divide também esta parte, na mesma
 	# ordem usada no sorteio, sem publicar uma lista de empregos incompleta.
@@ -613,7 +617,7 @@ func _add_family(batch: FamilyBatch, cell: Vector2i, bid: int) -> void:
 	var old_nicks := _body_nicks
 	rng = batch.random
 	_body_nicks = batch.nicks
-	var fam := _family(rng)
+	var fam := _family(rng, batch.profile)
 	var unit := "casa" if batch.count == 1 else "%d" % (101 + batch.index)
 	var fam_ids: Array = []
 	if fam.size() + batch.residents.size() > PER_BUILDING:
@@ -624,7 +628,9 @@ func _add_family(batch: FamilyBatch, cell: Vector2i, bid: int) -> void:
 		p.home_unit = unit
 		p.household = -1
 		p.pos = batch.door
-		p.money = rng.randi_range(20, 400) if p.is_adult() else rng.randi_range(0, 30)
+		var renda: Array = batch.profile.get("renda", [20, 400])
+		p.money = rng.randi_range(int(renda[0]), int(renda[1])) if p.is_adult() else rng.randi_range(0, 30)
+		p.set_meta("perfil", String(batch.profile.get("nome", "padrao")))
 		p.set_meta("regiao", true)
 		p.set_meta("predio", bid)
 		p.set_meta("porta", batch.door)
@@ -639,37 +645,84 @@ func _add_family(batch: FamilyBatch, cell: Vector2i, bid: int) -> void:
 	rng = old_rng
 
 
-func _family(r: RandomNumberGenerator) -> Array:
-	## Mesma lógica de casa da SimWorld (casal com filhos, casal de idosos, sozinho ou dividindo).
+func _family(r: RandomNumberGenerator, prof: Dictionary = {}) -> Array:
+	## Quem mora junto, pelo perfil do bairro (vida.json: perfis_bairro): casal com ou sem filhos,
+	## casal de idosos, mãe ou pai criando sozinho, quem mora só e quem divide (república).
 	var surname: String = _family_name()
 	var out: Array = []
-	var roll := r.randf()
-	if roll < 0.58:
-		var age_a := r.randi_range(23, 66)
-		var a := _person("m" if r.randf() < 0.5 else "f", age_a, surname, null, null)
-		var b2 := _person("f" if a.sex == "m" else ("m" if r.randf() < 0.85 else "f"), clampi(age_a + r.randi_range(-6, 6), 21, 80), surname, null, null)
-		out = [a, b2]
-		if age_a < 55:
-			for k in r.randi_range(0, 3):
-				var kage := clampi(age_a - r.randi_range(19, 36), 0, 17)
-				out.append(_person("m" if r.randf() < 0.5 else "f", kage, surname, a, b2))
-		if r.randf() < 0.12:
-			out.append(_person("f" if r.randf() < 0.7 else "m", r.randi_range(66, 88), _family_name(), null, null))
-	elif roll < 0.72:
-		out = [_person("m", r.randi_range(64, 86), surname, null, null), _person("f", r.randi_range(60, 84), surname, null, null)]
-	elif roll < 0.82:
-		# mãe ou pai com filhos
-		var age_a := r.randi_range(22, 50)
-		var a := _person("f" if r.randf() < 0.8 else "m", age_a, surname, null, null)
-		out = [a]
-		for k in r.randi_range(1, 3):
-			out.append(_person("m" if r.randf() < 0.5 else "f", clampi(age_a - r.randi_range(17, 30), 0, 17), surname, a, a))
-	else:
-		var a := _person("m" if r.randf() < 0.5 else "f", r.randi_range(19, 78), surname, null, null)
-		out = [a]
-		if r.randf() < 0.3:
-			out.append(_person("m" if r.randf() < 0.5 else "f", clampi(a.age + r.randi_range(-4, 4), 19, 45), _family_name(), null, null))
+	var kids: Array = prof.get("filhos", [0, 3])
+	var ages: Array = prof.get("idade_casal", [23, 66])
+	var kind := _weighted_key(r, prof.get("tipos", {"casal": 58, "idosos": 14, "solo_filhos": 10, "sozinho": 14, "republica": 4}))
+	match kind:
+		"casal":
+			var age_a := r.randi_range(int(ages[0]), int(ages[1]))
+			var a := _person("m" if r.randf() < 0.5 else "f", age_a, surname, null, null)
+			var b2 := _person("f" if a.sex == "m" else ("m" if r.randf() < 0.85 else "f"), clampi(age_a + r.randi_range(-6, 6), 19, 80), surname, null, null)
+			out = [a, b2]
+			if age_a < 55:
+				for k in r.randi_range(int(kids[0]), int(kids[1])):
+					var kage := clampi(age_a - r.randi_range(19, 36), 0, 17)
+					out.append(_person("m" if r.randf() < 0.5 else "f", kage, surname, a, b2))
+			if r.randf() < float(prof.get("avo", 0.12)):
+				out.append(_person("f" if r.randf() < 0.7 else "m", r.randi_range(66, 88), _family_name(), null, null))
+		"idosos":
+			out = [_person("m", r.randi_range(64, 86), surname, null, null), _person("f", r.randi_range(60, 84), surname, null, null)]
+		"solo_filhos":
+			var age_a := r.randi_range(maxi(19, int(ages[0]) - 2), mini(52, int(ages[1])))
+			var a := _person("f" if r.randf() < 0.8 else "m", age_a, surname, null, null)
+			out = [a]
+			for k in r.randi_range(maxi(1, int(kids[0])), maxi(1, int(kids[1]))):
+				out.append(_person("m" if r.randf() < 0.5 else "f", clampi(age_a - r.randi_range(17, 30), 0, 17), surname, a, a))
+			if r.randf() < float(prof.get("avo", 0.12)):
+				out.append(_person("f" if r.randf() < 0.75 else "m", clampi(age_a + r.randi_range(20, 30), 56, 88), surname, null, null))
+		"republica":
+			for k in r.randi_range(2, 4):
+				out.append(_person("m" if r.randf() < 0.5 else "f", r.randi_range(18, 30), surname if k == 0 else _family_name(), null, null))
+		_:
+			var a := _person("m" if r.randf() < 0.5 else "f", r.randi_range(maxi(19, int(ages[0]) - 4), mini(80, int(ages[1]) + 10)), surname, null, null)
+			out = [a]
+			if r.randf() < 0.3:
+				out.append(_person("m" if r.randf() < 0.5 else "f", clampi(a.age + r.randi_range(-4, 4), 19, 45), _family_name(), null, null))
 	return out
+
+
+static func _weighted_key(r: RandomNumberGenerator, table: Dictionary) -> String:
+	var total := 0.0
+	for k: String in table:
+		total += float(table[k])
+	var x := r.randf() * total
+	for k: String in table:
+		x -= float(table[k])
+		if x <= 0.0:
+			return k
+	return table.keys()[0] if not table.is_empty() else ""
+
+
+## Perfil de quem mora no prédio, pelo estilo do bairro (o campo vale para sítio e celeiro).
+## O "nome" é a chave usada.
+func profile_of(b: Dictionary) -> Dictionary:
+	var profiles: Dictionary = cfg.get("perfis_bairro", {})
+	var kind: String = kinds[int(b["kind"])] if int(b["kind"]) < kinds.size() else ""
+	var key := ""
+	if kind in ["sitio", "celeiro"]:
+		key = "campo"
+	else:
+		var d := data.building_district(b)
+		key = String(d.get("estilo", ""))
+	if not profiles.has(key):
+		key = "padrao"
+	var out: Dictionary = profiles.get(key, {}).duplicate()
+	out["nome"] = key
+	return out
+
+
+## Prédio de escritórios (vida.json: escritorios, fração por estilo do bairro e tipo): gente trabalha, ninguém mora.
+func is_office(b: Dictionary) -> bool:
+	var oc: Dictionary = cfg.get("escritorios", {})
+	var kind: String = kinds[int(b["kind"])] if int(b["kind"]) < kinds.size() else ""
+	var estilo := String(data.building_district(b).get("estilo", ""))
+	var share := float(oc.get("estilos", {}).get(estilo, {}).get(kind, 0.0))
+	return share >= 1.0 or (share > 0.0 and float(posmod(hash(int(b["id"]) * 2654435761), 1000)) / 1000.0 < share)
 
 
 func _person(sex: String, age: int, surname: String, pa: Person, pb: Person) -> Person:
@@ -695,19 +748,22 @@ func _give_work(p: Person, r: RandomNumberGenerator, home: Vector3) -> void:
 	if p.age < 18 or p.age >= 68:
 		p.job = "aposentado" if p.age >= 60 else ""
 		return
-	if r.randf() < 0.14:
+	var prof: Dictionary = (cfg.get("perfis_bairro", {}) as Dictionary).get(String(p.get_meta("perfil", "padrao")), {})
+	if r.randf() < float(prof.get("desemprego", 0.14)):
 		p.job = "desempregado" if r.randf() < 0.6 else "do lar"
 		return
 	var c := CostaVerde.cell_of(home)
 	var options: Array = _jobs_near[c]
 	var emp: Dictionary = cfg.get("empregos", {})
-	if not options.is_empty() and r.randf() < 0.72:
-		var o: Array = options[r.randi() % options.size()]
+	var office := false
+	if not options.is_empty() and r.randf() < float(prof.get("local", 0.72)):
+		var o: Array = _pick_workplace(options, r)
 		var jobs: Array = emp.get(o[1], ["trabalhador"])
 		p.job = jobs[r.randi() % jobs.size()]
 		p.set_meta("trabalho", {"pos": _door_by_id(int(o[0])), "nome": String(o[1]), "dentro": true, "bid": int(o[0])})
+		office = String(o[1]) == "escritorio"
 	else:
-		var far: Array = cfg.get("emprego_longe", ["trabalhador"])
+		var far: Array = prof.get("longe", cfg.get("emprego_longe", ["trabalhador"]))
 		p.job = far[r.randi() % far.size()]
 		var ang := r.randf() * TAU
 		var q := home + Vector3(cos(ang), 0, sin(ang)) * r.randf_range(1500.0, 4000.0)
@@ -715,7 +771,35 @@ func _give_work(p: Person, r: RandomNumberGenerator, home: Vector3) -> void:
 	p.set_meta("entrada", r.randf_range(6.0, 9.5) * 60.0)
 	p.set_meta("horas", r.randf_range(7.5, 9.5) * 60.0)
 	p.set_meta("folga_sabado", r.randf() < 0.6)
+	if office:
+		# escritório: horário comercial, de segunda a sexta
+		var oc: Dictionary = cfg.get("escritorios", {})
+		var w: Array = oc.get("entrada", [7.75, 9.5])
+		p.set_meta("entrada", r.randf_range(float(w[0]), float(w[1])) * 60.0)
+		p.set_meta("horas", float(oc.get("horas", 9.0)) * 60.0)
+		p.set_meta("folga_sabado", true)
 	routine.assign_work(p)                # plantão noturno, ambulante (sorteio próprio)
+
+
+## Sorteia o local de trabalho entre os de perto; prédio de escritórios pesa pelos andares.
+func _pick_workplace(options: Array, r: RandomNumberGenerator) -> Array:
+	var oc: Dictionary = cfg.get("escritorios", {})
+	var per := float(oc.get("vagas_por_andar", 1.5))
+	var cap := float(oc.get("vagas_max", 24))
+	var total := 0.0
+	var weights := PackedFloat32Array()
+	for o: Array in options:
+		var w := 1.0
+		if String(o[1]) == "escritorio":
+			w = clampf(float(data.building(int(o[0])).get("floors", 1)) * per, 1.0, cap)
+		weights.append(w)
+		total += w
+	var x := r.randf() * total
+	for i in options.size():
+		x -= weights[i]
+		if x <= 0.0:
+			return options[i]
+	return options[options.size() - 1]
 
 
 func _work_in(c: Vector2i) -> Array:
@@ -736,6 +820,8 @@ func _work_in(c: Vector2i) -> Array:
 			var shop := commerce.kind_of(int(b["id"]))
 			if shop != "":
 				kind = shop
+			elif is_office(b):
+				kind = "escritorio"
 		if emp.has(kind) and CostaVerde.cell_of(Vector3(float(b["x"]), 0, float(b["z"]))) == c:
 			out.append([int(b["id"]), kind])
 	_work_cache[c] = out
