@@ -35,6 +35,7 @@ var _pausado := false
 var _acel := false
 var som: Som = null
 var tubarao: Tubarao = null
+var aula: Aula = null
 var cam_externa := Callable()       # provador do menu
 var ultima := {}
 var rng := RandomNumberGenerator.new()
@@ -97,6 +98,10 @@ func montar(c: Dictionary, conta := Callable()) -> void:
 		juiz.manobra.connect(_manobra)
 	elif bateria != null and meu_i >= 0:
 		(bateria.gente[meu_i]["juiz"] as Juiz).manobra.connect(_manobra)
+	if bool(c.get("aula", false)) and eu != null:
+		aula = Aula.new()
+		aula.ligar(self)
+		eu.assist = maxf(eu.assist, 0.95)
 	_pausado = false
 
 
@@ -234,6 +239,8 @@ func _process(d: float) -> void:
 	_ar(d)
 	if tubarao != null and rep.is_empty():
 		tubarao.passo(d)
+	if aula != null:
+		aula.passo(d)
 	if demo and not cam_externa.is_valid():
 		_demo()
 	if som != null:
@@ -304,7 +311,7 @@ func _evento(i: int, n: String, d: Dictionary) -> void:
 			_t_onda[i] = mar.t - 2.6
 		"fim":
 			_guarda(i, false)
-			if i != meu_i:
+			if i != meu_i or (aula != null and aula.traz()):
 				_volta[i] = 2.6
 		"caiu":
 			a.leque.jato(a.s.pos + Vector3(0, 0.2, 0), 1.0)
@@ -315,7 +322,7 @@ func _evento(i: int, n: String, d: Dictionary) -> void:
 				_fala_do_dano(d.get("dano", {}))
 			_guarda(i, true)
 		"voltou":
-			if i != meu_i:
+			if i != meu_i or (aula != null and aula.traz()):
 				_volta[i] = 1.2
 		"decola":
 			if i == meu_i:
@@ -429,6 +436,8 @@ func _fala_do_dano(d: Dictionary) -> void:
 
 func _manobra(m: Dictionary) -> void:
 	hud.manobra(m)
+	if aula != null:
+		aula.manobra(m)
 	Controle.vibrar(0.15, clampf(float(m["valor"]) / 6.0, 0.1, 0.8), 0.16)
 	if som != null:
 		som.manobra(m)

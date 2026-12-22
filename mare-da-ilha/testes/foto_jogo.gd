@@ -1,7 +1,7 @@
 extends Node
-## Joga sozinho e fotografa a sessão inteira (câmera, tela, regra). --modo= --rivais= --seg=1,5,9 --cam= --rapido=segundos simulados antes
+## Joga sozinho e fotografa a sessão inteira (câmera, tela, regra). --modo= --rivais= --seg=1,5,9 --cam= --aula=0..7 --rapido=segundos simulados antes
 func _ready() -> void:
-	var a := {"modo": "bateria", "rivais": "italo,florence", "eu": "medina", "pico": "pipeline", "seg": "2,20,40", "cam": "0", "out": "/tmp/j", "hora": "9.5", "ia": "1", "quando": "", "tag": "", "dt": "0.025", "max": "90"}
+	var a := {"modo": "bateria", "rivais": "italo,florence", "eu": "medina", "pico": "pipeline", "seg": "2,20,40", "cam": "0", "out": "/tmp/j", "hora": "9.5", "ia": "1", "quando": "", "tag": "", "aula": "", "dt": "0.025", "max": "90"}
 	for x in OS.get_cmdline_user_args():
 		if x.begins_with("--") and "=" in x:
 			a[x.substr(2).get_slice("=", 0)] = x.get_slice("=", 1)
@@ -12,7 +12,11 @@ func _ready() -> void:
 	var c := {"modo": a["modo"], "pico": a["pico"], "cond": {"hora": float(a["hora"])}, "rivais": Array(str(a["rivais"]).split(",", false)), "tempo": 300.0, "titulo": "Bateria 3 · Pipeline"}
 	if a["modo"] != "demo":
 		c["jogador"] = Dados.surfista(a["eu"])
+	if a["aula"] != "":            # --aula=N abre a escola na lição N
+		c.merge(Aula.CFG.duplicate(true), true)
 	s.montar(c)
+	if s.aula != null:
+		s.aula.i = int(a["aula"])
 	s.set_process(false)
 	if s.eu != null and a["ia"] == "1":
 		var p := Piloto.new()

@@ -94,6 +94,8 @@ func _draw() -> void:
 			_corpo(W)
 			_series(W)
 			_dicas(W)
+		if se.aula != null:
+			_aula(se.aula)
 	if not _nota.is_empty() and not replay:
 		_juizes(W)
 	if _aviso_t < 3.2:
@@ -289,6 +291,45 @@ func _dicas(W: Vector2) -> void:
 			Tema.caixa(self, Rect2(x - 10, y - 21, lw + Tema.largura(Controle.tecla(q[0]), "cond_b", 18) + 46, 42), Color(0.024, 0.075, 0.106, 0.55), 6)
 		x += Tema.tecla(self, Vector2(x, y), q[0], 30) + 10
 		x += Tema.texto(self, Vector2(x, y + 7), q[1], "txt_b", 20, Tema.ESPUMA) + 40
+
+
+# ------------------------------------------------------------------ escola
+
+## Cartão da lição, no alto à esquerda, com o andamento embaixo.
+func _aula(u: Aula) -> void:
+	if u.pronta():
+		return
+	var l: Array = Aula.LICOES[u.i]
+	var ent := Tema.sai(clampf(u.t_ok * 2.2, 0.0, 1.0))      # o cartão novo entra deslizando
+	var w := 520.0
+	var o := Vector2(56.0 - 60.0 * (1.0 - ent), 56.0)
+	Tema.caixa(self, Rect2(o, Vector2(w, 208)), Color(Tema.TINTA, 0.84 * ent), 6)
+	for q in Aula.LICOES.size():
+		var c := Tema.LAGOA if q < u.i else (Tema.CORAL if q == u.i else Color(1, 1, 1, 0.16))
+		draw_rect(Rect2(o + Vector2(26 + q * 30.0, 24), Vector2(24, 5)), Color(c, c.a * ent))
+	Tema.texto(self, o + Vector2(w - 26, 33), "Lição %d de %d" % [u.i + 1, Aula.LICOES.size()], "txt", 17, Color(Tema.CINZA, ent), 1.0)
+	Tema.texto(self, o + Vector2(26, 78), str(l[0]).to_upper(), "tit", 34, Color(Tema.ESPUMA, ent))
+	var y := o.y + 110.0
+	for q: Array in [[l[1], Tema.ESPUMA], [l[2], Tema.CINZA]]:
+		for t: String in _quebra(q[0], w - 52.0, 19):
+			Tema.texto(self, Vector2(o.x + 26, y), t, "txt", 19, Color(q[1], ent))
+			y += 24.0
+	var x := o.x + w + 14.0
+	for a: String in l[3]:
+		x += Tema.tecla(self, Vector2(x, o.y + 24), a, 34) + 8.0
+	draw_rect(Rect2(o + Vector2(0, 204), Vector2(w * clampf(u.k, 0.0, 1.0), 4)), Color(Tema.CORAL, ent))
+
+
+## Quebra um texto em linhas que cabem na largura.
+static func _quebra(t: String, w: float, tam: int) -> Array:
+	var l := [""]
+	for p in t.split(" "):
+		var n: String = p if l[-1] == "" else l[-1] + " " + p
+		if Tema.largura(n, "txt", tam) > w and l[-1] != "":
+			l.append(p)
+		else:
+			l[-1] = n
+	return l
 
 
 # ------------------------------------------------------------------ juízes, avisos e replay

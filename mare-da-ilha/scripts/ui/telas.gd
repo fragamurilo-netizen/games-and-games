@@ -43,6 +43,7 @@ func inicio() -> Dictionary:
 		b("Bateria", func() -> void: m.abrir(picos("bateria")), {"sub": "Escolha o pico e os adversários"}),
 		b("Free surf", func() -> void: m.abrir(picos("livre")), {"sub": "O mar do jeito que você quiser"}),
 		b("A ilha", func() -> void: m.abrir(picos("praia")), {"sub": "Comece na areia, passe na loja, entre no mar"}),
+		b("Escola", func() -> void: j.aula(), {"sub": "Oito lições, do remo ao tubo"}),
 		b("Surfistas", func() -> void: _abre_surfistas(), {"sub": "O elenco e os seus"}),
 		b("Pranchas", func() -> void: _abre_quiver(), {"sub": "Seu quiver e o shaper"}),
 		b("Ajustes", func() -> void: m.abrir(ajustes()), {"sub": "Som, imagem e jogo"}),
@@ -867,6 +868,10 @@ func pausa() -> Dictionary:
 		it.append(b("Rever a última onda", func() -> void: j.ver_replay(j.se.ultima, func() -> void: m.trocar(pausa()))))
 	if not j.se.melhores.is_empty():
 		it.append(b("Melhores momentos", func() -> void: m.abrir(momentos(j.se.melhores, func() -> void: m.trocar(pausa())))))
+	if j.se.aula != null and not j.se.aula.pronta():
+		it.append(b("Pular esta lição", func() -> void:
+			j.continuar()
+			j.se.aula.cumpre()))
 	it.append(b("Controles", func() -> void: m.abrir(controles())))
 	it.append(b("Ajustes", func() -> void: m.abrir(ajustes())))
 	it.append(b("Recomeçar", func() -> void: m.perguntar("Recomeçar", "A sessão volta do começo.", "Recomeçar", j.reiniciar)))

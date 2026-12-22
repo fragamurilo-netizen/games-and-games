@@ -52,6 +52,8 @@ var rng := RandomNumberGenerator.new()
 var _prox_id := 0
 var _prox_t := 0.0
 var _serie_resta := 0
+var so_serie := false         # escola: toda onda é boa, sem espera
+var cavado := 0.0             # soma ao tipo das próximas ondas (mais tubo)
 var _pausa := 0
 var _img := PackedFloat32Array()
 var _tex_linhas: ImageTexture
@@ -74,6 +76,7 @@ func montar(p: Dictionary, cond := {}) -> void:
 	z_pico = float(p.get("z_pico", -120.0))
 	t_co = float(p.get("tubo_dura", 2.4))
 	rng.seed = int(cond.get("semente", 11))
+	so_serie = bool(cond.get("so_serie", false))
 	cb = 1.06 * sqrt(G * altura)
 	prof_quebra = altura / float(p.get("gama", 0.95))
 	declive_fora = float(p.get("declive", 0.05))
@@ -207,7 +210,10 @@ func _nova_onda() -> void:
 	o.id = _prox_id
 	_prox_id += 1
 	o.chegada = _prox_t
-	if _serie_resta > 0:
+	if so_serie:
+		o.serie = true
+		o.forca = rng.randf_range(0.95, 1.05)
+	elif _serie_resta > 0:
 		_serie_resta -= 1
 		o.serie = true
 		o.forca = rng.randf_range(0.9, 1.12)
@@ -228,7 +234,7 @@ func _preenche(o: Onda) -> void:
 	ru.seed = o.id * 31 + int(pico.get("semente", 3))
 	ru.frequency = 0.02
 	var var_s := float(pico.get("variacao", 0.5))
-	var base_cam := float(pico.get("tipo", 1.6))
+	var base_cam := float(pico.get("tipo", 1.6)) + cavado
 	var alc := float(pico.get("alcance", 160.0))
 	var alc2 := float(pico.get("alcance_tras", 60.0))
 	var sec_h: Array = pico.get("tubos", [])    # [[x, largura, camada], ...] trechos mais cavados

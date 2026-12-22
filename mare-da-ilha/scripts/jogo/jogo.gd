@@ -124,6 +124,9 @@ func abrir_menu(primeiro := false) -> void:
 	menu.preto = 1.0
 	create_tween().tween_property(menu, "preto", 0.0, 0.7)
 	som.musica("menu")
+	if primeiro and not bool(Perfil.d["tutorial"]) and int(Perfil.d["ondas"]) == 0 and Perfil.salvar_ligado:
+		menu.perguntar("Primeira vez no mar?", "A escola ensina a remar, ficar em pé, manobrar e entubar em oito lições curtas. Quem se forma ganha R$ %s." % Menu.milhar(Aula.PREMIO), "Fazer a aula", aula, "Agora não")
+		menu._pergunta["i"] = 0
 
 
 func vitrine(sim: bool) -> void:
@@ -158,9 +161,32 @@ func jogar(cfg: Dictionary, vale_circuito := false) -> void:
 	se.pediu.connect(_pedido)
 	se.terminou.connect(_acabou)
 	se.onda_feita.connect(_onda)
+	if se.aula != null:
+		se.aula.passou.connect(_licao)
 	menu.carregando = {}
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	som.musica("jogo")
+
+
+## Escola de surf, com a prancha que mais ajuda a aprender e o surfista escolhido.
+func aula() -> void:
+	var c: Dictionary = Aula.CFG.duplicate(true)
+	c["titulo"] = "Escola de surf"
+	await jogar(c)
+
+
+func _licao(i: int) -> void:
+	som.interface("conquista")
+	if i < Aula.LICOES.size():
+		se.hud.avisar("Boa! Próxima: %s" % str(Aula.LICOES[i][0]).to_lower())
+		return
+	var primeira := not bool(Perfil.d["tutorial"])
+	Perfil.d["tutorial"] = true
+	if primeira:
+		Perfil.ganhar(Aula.PREMIO)
+	Perfil.salvar()
+	se.hud.avisar("Você se formou!" + ("  +R$ %s" % Menu.milhar(Aula.PREMIO) if primeira else ""))
+	se.hud.legenda("O mar é seu. Pause para voltar ao menu quando quiser.")
 
 
 func _pedido(q: String) -> void:

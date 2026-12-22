@@ -1,13 +1,13 @@
 extends Node
 ## Sem tela: joga pelos mesmos caminhos do jogador e confere o que saiu.
-## bash: godot --headless --fixed-fps 20 --path . -- --tool=teste_fluxo --parte=telas,livre,ilha,tubarao,bateria,circuito
+## bash: godot --headless --fixed-fps 20 --path . -- --tool=teste_fluxo --parte=telas,aula,livre,ilha,tubarao,bateria,circuito
 var j: Jogo
 var erros := 0
 var feitos := 0
 
 
 func _ready() -> void:
-	var a := {"parte": "telas,ilha,tubarao,livre,bateria,circuito", "pico": "noronha"}
+	var a := {"parte": "telas,aula,ilha,tubarao,livre,bateria,circuito", "pico": "noronha"}
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and "=" in s:
 			a[s.substr(2).get_slice("=", 0)] = s.get_slice("=", 1)
@@ -54,6 +54,32 @@ func _espera(seg: float, ate := Callable()) -> bool:
 
 
 # ------------------------------------------------------------------ partes
+
+## A IA faz a aula de surf; o que ela não aprende sozinha (câmera) é apertado aqui.
+func _aula(_p: String) -> void:
+	var antes := int(Perfil.d["dinheiro"])
+	Perfil.d["tutorial"] = false
+	await j.aula()
+	confere(j.se != null and j.se.aula != null, "a escola não abriu")
+	_automatico()
+	var u := j.se.aula
+	var t := 0.0
+	var feitas := {}
+	j.se.juiz.manobra.connect(func(m: Dictionary) -> void: feitas[m["nome"]] = int(feitas.get(m["nome"], 0)) + 1)
+	while u.i < 7 and t < 260.0:
+		await _espera(1.0)
+		t += 1.0
+		if int(t) % 40 == 0:
+			print("  aula aos %d s: lição %d (%s)  manobras %s  ondas %d" % [int(t), u.i + 1, Aula.LICOES[mini(u.i, 7)][0], feitas, j.se.melhores.size()])
+	confere(u.i >= 5, "a IA parou na lição %d" % (u.i + 1))
+	while u.i < 7:
+		u.cumpre()
+	j.se.cam.proxima()
+	await _espera(0.5)
+	confere(u.pronta(), "a troca de câmera não fechou a aula")
+	confere(int(Perfil.d["dinheiro"]) >= antes + Aula.PREMIO, "a escola não pagou o prêmio")
+	await j.abrir_menu()
+
 
 ## Abre todas as telas, mexe em todos os controles de escolha e volta.
 func _telas(_p: String) -> void:
