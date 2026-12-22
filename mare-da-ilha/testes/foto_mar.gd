@@ -1,0 +1,71 @@
+extends Node
+## Fotos do mar: --pico=ID --out=DIR --cam=lado,tubo,praia,drone --t=segundos --hora=
+func _ready() -> void:
+	var a := {"pico": "pipeline", "out": "/tmp", "cam": "lado,frente,tubo,praia,drone", "t": "0", "hora": "", "tag": ""}
+	for s in OS.get_cmdline_user_args():
+		if s.begins_with("--") and "=" in s:
+			a[s.substr(2).get_slice("=", 0)] = s.get_slice("=", 1)
+	var t0 := Time.get_ticks_msec()
+	var m := Mundo.new()
+	add_child(m)
+	var c := {}
+	if a["hora"] != "":
+		c["hora"] = float(a["hora"])
+	m.montar(Dados.pico(a["pico"]), c)
+	print("montou em ", Time.get_ticks_msec() - t0)
+	# acha uma onda de série e espera ela abrir
+	var mar := m.mar
+	var alvo: Mar.Onda = null
+	for i in 4000:
+		mar.avancar(0.25)
+		for o in mar.ondas:
+			if o.serie and absf(mar.t - o.chegada - 6.0 - float(a["t"])) < 0.13:
+				alvo = o
+		if alvo != null:
+			break
+	var tr := mar.t - alvo.chegada
+	# ponto onde o lábio está tocando
+	var xb := 0.0
+	for k in 200:
+		var x := k * mar.lado
+		if mar.estado(alvo, x).p < 1.0:
+			xb = x
+			break
+	var l := mar.lado
+	print("onda ", alvo.id, " tr ", tr, " xb ", xb, " zc ", alvo.zc, " H ", mar.estado(alvo, xb).H)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.far = 9000
+	cam.near = 0.05
+	cam.current = true
+	for q: String in str(a["cam"]).split(","):
+		var H := mar.estado(alvo, xb).H
+		match q:
+			"lado":
+				cam.fov = 45; cam.position = Vector3(xb + l * 22, 1.6, alvo.zc + 10); cam.look_at(Vector3(xb, H * 0.35, alvo.zc))
+			"frente":
+				cam.fov = 40; cam.position = Vector3(xb + l * 8, 2.2, alvo.zc + 24); cam.look_at(Vector3(xb + l * 4, H * 0.3, alvo.zc))
+			"tubo":
+				var x := xb - l * 0.6
+				var e := mar.estado(alvo, x)
+				var pa := mar.ponto(alvo, x, 135.0, e)
+				var pb := mar.ponto(alvo, x, 94.0, e)
+				var c2 := pa.lerp(pb, 0.45)
+				cam.fov = 86; cam.position = Vector3(x, c2.y - 0.1, c2.z); cam.look_at(cam.position + Vector3(l * 10, -0.4, 2.2))
+			"praia":
+				var zs := mar.praia_z(0)
+				cam.fov = 14; cam.position = Vector3(20 * l, mar.chao(20 * l, zs + 24) + 1.9, zs + 24); cam.look_at(Vector3(xb + l * 4, 1.0, alvo.zc))
+			"areia":
+				var zs := mar.praia_z(0)
+				cam.fov = 60; cam.position = Vector3(0, mar.chao(0, zs + 16) + 1.7, zs + 16); cam.look_at(Vector3(xb * 0.6, 0.0, alvo.zc))
+			"drone":
+				cam.fov = 60; cam.position = Vector3(xb + l * 20, 34, alvo.zc + 55); cam.look_at(Vector3(xb - l * 4, 0, alvo.zc - 14))
+		mar.foco = Vector3(xb, 0, alvo.zc)
+		mar.t -= 1.2
+		for k in (14 if a.get("rapido", "0") == "0" else 4):
+			mar.avancar(1.2 / (14 if a.get('rapido', '0') == '0' else 4))
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s%s_%s.png" % [a["out"], a["pico"], a["tag"], q])
+		print(q, " ", Time.get_ticks_msec() - t0)
+	get_tree().quit()

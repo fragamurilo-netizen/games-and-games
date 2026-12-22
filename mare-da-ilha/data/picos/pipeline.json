@@ -1,0 +1,9 @@
+{
+ "id":"pipeline","ordem":2,"nome":"Banzai Pipeline","lugar":"Oahu, Havaí","pais":"HAV",
+ "lat":21.665,"lon":-158.0539,"rumo":125,"declinacao":-15,"hora":9.0,
+ "lado":1,"altura":3.2,"periodo":15,"vento":4,"z_pico":-92,
+ "corrida":8.2,"corrida_tras":9.5,"alcance":130,"alcance_tras":70,"arredonda":7,
+ "tipo":2.25,"tubos":[[38,26,2.7],[85,20,2.3]],"secoes":[[60,-0.25,10]],"variacao":0.35,"tubo_dura":2.9,
+ "declive":0.10,"gama":1.05,"plato":0.75,"coral":0.9,"areia_declive":0.12,"areia_topo":4.2,"obliquo":0.05,
+ "agua":{"absorve":[0.34,0.055,0.035],"espalha":[0.0022,0.0165,0.0215]},"nuvens":0.42,"areia_tinta":[1.55,1.42,1.22]
+}
