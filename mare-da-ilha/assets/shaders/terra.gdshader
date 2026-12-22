@@ -40,15 +40,15 @@ void fragment() {
 	vec3 cr = tri(rocha, wp, w, 0.035); cr = cr * 1.4 * tri(rocha, wp, w, 0.21) * 1.9 * pedra * mix(0.7, 1.35, r2.r) * 2.6;
 	vec3 ca = texture(areia, wp.xz * 0.35).rgb * mix(1.0, 0.86, r2.g) * areia_tinta;
 	vec3 c = mix(cc, cm, ma); c = mix(c, cr, ro); c = mix(c, ca, ar);
-	// estrada de terra: dois sulcos batidos, faixa de mato no meio e beira que se desfaz
+	// estrada de terra batida, com beira que se desfaz
 	if (verde_a.z > 0.0) {
 		vec2 uv = (wp.xz - verde_a.xy) * verde_a.zw;
 		if (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
 			vec4 vd = texture(verde_t, uv);
 			float de = (1.0 - vd.g) * 8.0 + (r3.g - 0.5) * 0.9;
-			float leito = smoothstep(3.3, 2.5, de), sulco = smoothstep(0.55, 0.15, abs(de - 0.95));
-			vec3 ct = ch * mix(vec3(1.15, 0.95, 0.72), vec3(0.95, 0.78, 0.60), sulco) * mix(0.9, 1.15, r2.r);
-			c = mix(c, ct, leito * mix(1.0, 0.45, smoothstep(0.45, 0.10, de) * step(0.4, r3.r)));
+			float leito = smoothstep(3.3, 2.5, de);
+			vec3 ct = mix(vec3(dot(ch, vec3(0.3, 0.5, 0.2))), ch, 0.30) * vec3(1.05, 0.93, 0.78) * mix(0.85, 1.12, r2.r);
+			c = mix(c, ct, leito);
 			c = mix(c, ch * vec3(1.05, 0.90, 0.72), vd.b * 0.6 * (1.0 - ar) * smoothstep(0.35, 0.6, r3.b + 0.2));
 			ma *= 1.0 - max(leito, vd.b);
 		}

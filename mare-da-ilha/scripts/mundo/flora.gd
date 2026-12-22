@@ -259,7 +259,7 @@ static func tufo(sem: int, h: float, mf: Material) -> ArrayMesh:
 		for q: Array in [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]:
 			st.set_uv(Vector2(q[0] * 0.5 + 0.5, 1.0 - q[1]))
 			st.set_color(Color(q[1] * 0.7, 0.55 + 0.45 * q[1], 0))
-			st.set_normal(Vector3.UP)
+			st.set_normal(Vector3.UP); st.set_tangent(Plane(u.x, 0, u.z, 1.0))
 			st.add_vertex(o + u * q[0] + Vector3(0, h * r.randf_range(0.85, 1.1) * q[1], 0))
 	var m := st.commit()
 	m.surface_set_material(0, mf)

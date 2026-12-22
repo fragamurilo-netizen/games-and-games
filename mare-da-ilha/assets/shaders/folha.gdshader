@@ -34,6 +34,7 @@ void fragment() {
 	ALBEDO = k * mix(0.30, 1.0, sombra);
 	ROUGHNESS = 0.50; SPECULAR = 0.35 * sombra;
 	BACKLIGHT = k * vec3(0.95, 1.0, 0.40) * 0.85 * sombra;
+	if (!FRONT_FACING) NORMAL = -NORMAL;     // a normal é a da copa, vale para os dois lados do cartão
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.12));
 	if (com_n > 0.5) { NORMAL_MAP = texture(tex_n, UV).xyz; NORMAL_MAP_DEPTH = 0.9; }
 	AO = mix(0.45, 1.0, sombra); AO_LIGHT_AFFECT = 0.25;
