@@ -5,6 +5,7 @@ extends Node
 
 
 func _ready() -> void:
+	await ShaderWarmup.prepare(self)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tool="):
 			var path := "res://tools/%s.gd" % a.substr(7)

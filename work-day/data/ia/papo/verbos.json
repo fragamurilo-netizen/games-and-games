@@ -1,0 +1,275 @@
+{
+ "_doc": "Verbos que a conversa livre entende (scripts/ai/talk/language.gd). 'classes': classe de sentido -> infinitivos; o conjugador gera todas as formas. 'irregulares': pres (eu tu ele nós eles), pret, subj (que eu... 5 formas), fut (radical do futuro), imp (radical do imperfeito do subjuntivo e do futuro do subjuntivo: 'fize' -> fizesse/fizer), impf (imperfeito), part (particípio), ger (gerúndio). O que faltar segue a regra. 'e_i', 'o_u', 'u_o': alternância de vogal dos verbos em -ir (sinto, durmo, some).",
+ "classes": {
+  "ser": "ser",
+  "estar": "estar ficar permanecer continuar",
+  "ter": "ter haver possuir",
+  "ir": "ir partir",
+  "vir": "vir voltar retornar chegar aparecer",
+  "gostar": "gostar adorar amar curtir apreciar admirar",
+  "odiar": "odiar detestar abominar aturar suportar aguentar",
+  "achar": "achar pensar acreditar considerar imaginar supor crer julgar",
+  "saber": "saber conhecer entender compreender perceber reparar notar descobrir",
+  "querer": "querer desejar pretender preferir planejar sonhar esperar",
+  "precisar": "precisar necessitar dever",
+  "poder": "poder conseguir",
+  "sentir": "sentir sofrer doer cansar enjoar emocionar",
+  "dizer": "dizer falar contar explicar responder perguntar comentar avisar informar confessar jurar prometer mentir gritar cochichar sussurrar conversar discutir reclamar xingar fofocar zoar brincar elogiar criticar agradecer desculpar pedir repetir mencionar inventar ofender calar opinar sugerir recomendar aconselhar questionar negar afirmar garantir",
+  "morte": "morrer falecer",
+  "nascer": "nascer parir",
+  "casar": "casar noivar",
+  "separar": "separar divorciar trair",
+  "perder": "perder sumir desaparecer quebrar estragar queimar rasgar derrubar bater capotar amassar furar vazar entupir pifar travar falhar errar",
+  "ganhar": "ganhar vencer receber herdar lucrar",
+  "comprar": "comprar adquirir pagar gastar vender alugar trocar economizar investir emprestar dever",
+  "crime": "roubar assaltar furtar matar sequestrar ameacar agredir golpear espancar esfaquear atirar",
+  "briga": "brigar bater socar chutar empurrar estapear humilhar perseguir assediar provocar ameacar atacar vingar sabotar",
+  "doenca": "adoecer gripar vomitar tossir espirrar desmaiar operar internar machucar engordar emagrecer sangrar",
+  "dormir": "dormir cochilar acordar descansar levantar deitar roncar",
+  "comer": "comer almocar jantar lanchar mastigar cozinhar provar engolir fritar assar pedir",
+  "beber": "beber tomar brindar",
+  "trabalho": "trabalhar produzir entregar terminar concluir acabar comecar iniciar revisar corrigir refazer fazer preparar organizar enviar mandar apresentar desenhar escrever programar digitar atender negociar assinar imprimir planejar resolver cumprir finalizar adiantar atrasar faltar caprichar montar analisar conferir editar publicar delegar supervisionar gerenciar liderar administrar publicar lancar cobrar faturar atrasar cadastrar registrar protocolar",
+  "estudo": "estudar aprender ensinar ler formar passar reprovar decorar lembrar esquecer",
+  "esporte": "correr nadar treinar malhar jogar pedalar lutar competir pescar chutar escalar surfar",
+  "diversao": "dancar cantar tocar assistir ver ouvir escutar viajar passear festejar comemorar beijar abracar namorar flertar transar ficar rir sorrir pular fotografar desenhar pintar sambar rebolar apostar brindar desfilar assobiar batucar filmar gravar postar curtir compartilhar comemorar",
+  "mover": "andar caminhar sair entrar subir descer cair correr fugir sentar parar seguir acompanhar dirigir estacionar mudar passar girar virar pisar escorregar tropecar deslizar rolar embarcar viajar nadar voar pousar atravessar cruzar rodar rebolar ajoelhar",
+  "dar": "dar oferecer entregar doar presentear",
+  "pegar": "pegar buscar trazer levar segurar carregar guardar jogar largar soltar esconder achar encontrar procurar catar puxar empurrar arremessar",
+  "objeto": "abrir fechar ligar desligar apagar acender limpar lavar varrer arrumar consertar arranjar usar mexer apertar colocar botar por tirar instalar regar encher esvaziar cortar colar plantar construir demolir pendurar embrulhar carregar baixar salvar deletar digitalizar copiar reiniciar testar aumentar diminuir subir",
+  "social": "chamar convidar encontrar visitar ajudar apoiar perdoar defender respeitar confiar combinar apresentar esperar incomodar atrapalhar cuidar criar mandar demitir contratar promover aumentar pagar abandonar largar conquistar casar proteger irritar receber acolher visitar juntar unir reunir ligar marcar remarcar cancelar adiar",
+  "sentimento": "chorar gargalhar irritar estressar relaxar acalmar animar desanimar surpreender assustar preocupar decepcionar magoar incomodar envergonhar orgulhar arrepender tentar desistir temer invejar odiar sentir",
+  "natureza": "chover nevar ventar esquentar esfriar gelar amanhecer anoitecer",
+  "corpo": "mijar cagar peidar arrotar cuspir suar feder cheirar tomar depilar barbear pentear vestir trocar tirar respirar tossir alongar meditar cocar tatuar maquiar bocejar piscar lamber morder soprar",
+  "mental": "decidir escolher mudar duvidar comparar calcular somar contar medir pesar olhar observar enxergar ver assistir prestar focar concentrar reparar existir acontecer rolar funcionar custar valer durar depender significar parecer combinar servir merecer faltar sobrar bastar importar adiantar demorar exagerar concordar discordar aceitar recusar negar evitar permitir proibir obrigar tratar considerar"
+ },
+ "irregulares": {
+  "ser": {
+   "pres": "sou és é somos são",
+   "pret": "fui foste foi fomos foram",
+   "subj": "seja sejas seja sejamos sejam",
+   "impf": "era eras era éramos eram",
+   "imp": "fo",
+   "part": "sido"
+  },
+  "estar": {
+   "pres": "estou estás está estamos estão",
+   "pret": "estive estiveste esteve estivemos estiveram",
+   "subj": "esteja estejas esteja estejamos estejam",
+   "imp": "estive"
+  },
+  "ter": {
+   "pres": "tenho tens tem temos têm",
+   "pret": "tive tiveste teve tivemos tiveram",
+   "subj": "tenha tenhas tenha tenhamos tenham",
+   "impf": "tinha tinhas tinha tínhamos tinham",
+   "imp": "tive"
+  },
+  "haver": {
+   "pres": "hei hás há havemos hão",
+   "pret": "houve houveste houve houvemos houveram",
+   "subj": "haja hajas haja hajamos hajam",
+   "imp": "houve"
+  },
+  "ir": {
+   "pres": "vou vais vai vamos vão",
+   "pret": "fui foste foi fomos foram",
+   "subj": "vá vás vá vamos vão",
+   "impf": "ia ias ia íamos iam",
+   "imp": "fo",
+   "ger": "indo",
+   "part": "ido"
+  },
+  "vir": {
+   "pres": "venho vens vem vimos vêm",
+   "pret": "vim vieste veio viemos vieram",
+   "subj": "venha venhas venha venhamos venham",
+   "impf": "vinha vinhas vinha vínhamos vinham",
+   "imp": "vie",
+   "ger": "vindo",
+   "part": "vindo"
+  },
+  "ver": {
+   "pres": "vejo vês vê vemos veem",
+   "pret": "vi viste viu vimos viram",
+   "subj": "veja vejas veja vejamos vejam",
+   "impf": "via vias via víamos viam",
+   "imp": "vi",
+   "part": "visto"
+  },
+  "dar": {
+   "pres": "dou dás dá damos dão",
+   "pret": "dei deste deu demos deram",
+   "subj": "dê dês dê demos deem",
+   "imp": "de"
+  },
+  "fazer": {
+   "pres": "faço fazes faz fazemos fazem",
+   "pret": "fiz fizeste fez fizemos fizeram",
+   "subj": "faça faças faça façamos façam",
+   "fut": "far",
+   "imp": "fize",
+   "part": "feito"
+  },
+  "dizer": {
+   "pres": "digo dizes diz dizemos dizem",
+   "pret": "disse disseste disse dissemos disseram",
+   "subj": "diga digas diga digamos digam",
+   "fut": "dir",
+   "imp": "disse",
+   "part": "dito"
+  },
+  "trazer": {
+   "pres": "trago trazes traz trazemos trazem",
+   "pret": "trouxe trouxeste trouxe trouxemos trouxeram",
+   "subj": "traga tragas traga tragamos tragam",
+   "fut": "trar",
+   "imp": "trouxe"
+  },
+  "poder": {
+   "pres": "posso podes pode podemos podem",
+   "pret": "pude pudeste pôde pudemos puderam",
+   "subj": "possa possas possa possamos possam",
+   "imp": "pude"
+  },
+  "querer": {
+   "pres": "quero queres quer queremos querem",
+   "pret": "quis quiseste quis quisemos quiseram",
+   "subj": "queira queiras queira queiramos queiram",
+   "imp": "quise"
+  },
+  "saber": {
+   "pres": "sei sabes sabe sabemos sabem",
+   "pret": "soube soubeste soube soubemos souberam",
+   "subj": "saiba saibas saiba saibamos saibam",
+   "imp": "soube"
+  },
+  "por": {
+   "pres": "ponho pões põe pomos põem",
+   "pret": "pus puseste pôs pusemos puseram",
+   "subj": "ponha ponhas ponha ponhamos ponham",
+   "impf": "punha punhas punha púnhamos punham",
+   "fut": "por",
+   "imp": "puse",
+   "ger": "pondo",
+   "part": "posto"
+  },
+  "supor": {
+   "pres": "suponho supões supõe supomos supõem",
+   "pret": "supus supuseste supôs supusemos supuseram",
+   "subj": "suponha suponhas suponha suponhamos suponham",
+   "impf": "supunha supunhas supunha supúnhamos supunham",
+   "fut": "supor",
+   "imp": "supuse",
+   "ger": "supondo",
+   "part": "suposto"
+  },
+  "perder": {
+   "pres": "perco perdes perde perdemos perdem",
+   "subj": "perca percas perca percamos percam"
+  },
+  "pedir": {
+   "pres": "peço pedes pede pedimos pedem",
+   "subj": "peça peças peça peçamos peçam"
+  },
+  "medir": {
+   "pres": "meço medes mede medimos medem",
+   "subj": "meça meças meça meçamos meçam"
+  },
+  "ouvir": {
+   "pres": "ouço ouves ouve ouvimos ouvem",
+   "subj": "ouça ouças ouça ouçamos ouçam"
+  },
+  "ler": {
+   "pres": "leio lês lê lemos leem",
+   "pret": "li leste leu lemos leram",
+   "subj": "leia leias leia leiamos leiam"
+  },
+  "crer": {
+   "pres": "creio crês crê cremos creem",
+   "pret": "cri creste creu cremos creram",
+   "subj": "creia creias creia creiamos creiam"
+  },
+  "rir": {
+   "pres": "rio ris ri rimos riem",
+   "pret": "ri riste riu rimos riram",
+   "subj": "ria rias ria riamos riam"
+  },
+  "sorrir": {
+   "pres": "sorrio sorris sorri sorrimos sorriem",
+   "pret": "sorri sorriste sorriu sorrimos sorriram",
+   "subj": "sorria sorrias sorria sorriamos sorriam"
+  },
+  "sair": {
+   "pres": "saio sais sai saímos saem",
+   "pret": "saí saíste saiu saímos saíram",
+   "subj": "saia saias saia saiamos saiam",
+   "impf": "saía saías saía saíamos saíam",
+   "part": "saído"
+  },
+  "cair": {
+   "pres": "caio cais cai caímos caem",
+   "pret": "caí caíste caiu caímos caíram",
+   "subj": "caia caias caia caiamos caiam",
+   "impf": "caía caías caía caíamos caíam",
+   "part": "caído"
+  },
+  "trair": {
+   "pres": "traio trais trai traímos traem",
+   "pret": "traí traíste traiu traímos traíram",
+   "subj": "traia traias traia traiamos traiam",
+   "impf": "traía traías traía traíamos traíam",
+   "part": "traído"
+  },
+  "valer": {
+   "pres": "valho vales vale valemos valem",
+   "subj": "valha valhas valha valhamos valham"
+  },
+  "doer": {
+   "pres": "doo dois dói doemos doem",
+   "pret": "doí doeste doeu doemos doeram",
+   "subj": "doa doas doa doamos doam"
+  },
+  "construir": {
+   "pres": "construo constróis constrói construímos constroem",
+   "pret": "construí construíste construiu construímos construíram",
+   "part": "construído"
+  },
+  "odiar": {
+   "pres": "odeio odeias odeia odiamos odeiam",
+   "subj": "odeie odeies odeie odiemos odeiem"
+  },
+  "sentar": {},
+  "escrever": {
+   "part": "escrito"
+  },
+  "abrir": {
+   "part": "aberto"
+  },
+  "pagar": {
+   "part": "pago"
+  },
+  "gastar": {
+   "part": "gasto"
+  },
+  "morrer": {
+   "part": "morto"
+  },
+  "descobrir": {
+   "part": "descoberto"
+  }
+ },
+ "e_i": "sentir mentir seguir servir vestir repetir divertir ferir sugerir preferir conseguir",
+ "o_u": "dormir engolir tossir descobrir",
+ "u_o": "subir sumir fugir cuspir sacudir",
+ "acentos": {
+  "almocar": "almoçar",
+  "comecar": "começar",
+  "abracar": "abraçar",
+  "dancar": "dançar",
+  "ameacar": "ameaçar",
+  "por": "pôr",
+  "cocar": "coçar",
+  "lancar": "lançar",
+  "tropecar": "tropeçar"
+ }
+}
