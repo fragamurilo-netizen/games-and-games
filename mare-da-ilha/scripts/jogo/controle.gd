@@ -10,6 +10,8 @@ var ativo := true
 var _sinal := 1.0
 var _pulo := 0.0
 var _rm := Vector2.ZERO
+var _ent := {}
+var _fura := false
 var facil: Facil = null       # controle fácil ligado (Ajustes > Controles)
 
 const ACOES := {
@@ -89,6 +91,7 @@ func usar(modo: int) -> void:
 func passo(dt: float) -> void:
 	var c := s.cmd
 	c.largar = false
+	_ent = {}
 	c.vertical = 0.0
 	if not ativo:
 		c.lado = 0.0; c.peso = 0.0; c.remar = 0.0; c.andar = Vector2.ZERO
@@ -126,10 +129,11 @@ func passo(dt: float) -> void:
 		c.furar = false
 		c.largar = true
 	if facil != null and s.estado in [Surfista.SENTADO, Surfista.REMANDO, Surfista.SURFANDO, Surfista.VOANDO] and not c.largar:
-		var fura := c.furar
-		facil.passo(dt, {"v": v, "acao": Input.is_action_pressed("levanta"), "acao_ja": Input.is_action_just_pressed("levanta"), "tubo": Input.is_action_pressed("tubo"),
-			"girar": Input.get_axis("gira_e", "gira_d") * _sinal, "mira": cam.mira() if cam != null else s.frente, "lado_tela": cam.global_transform.basis.x if cam != null else s.direita()})
-		c.furar = c.furar or (fura and s.estado == Surfista.REMANDO)
+		_fura = c.furar and s.estado == Surfista.REMANDO
+		_ent = {"v": v, "acao": Input.is_action_pressed("levanta"), "acao_ja": Input.is_action_just_pressed("levanta"), "tubo": Input.is_action_pressed("tubo"),
+			"girar": Input.get_axis("gira_e", "gira_d") * _sinal, "mira": cam.mira() if cam != null else s.frente, "lado_tela": cam.global_transform.basis.x if cam != null else s.direita()}
+	else:
+		_ent = {}
 	if cam != null and s.estado in [Surfista.TERRA, Surfista.NADANDO, Surfista.MERGULHO]:
 		var b := cam.global_transform.basis
 		var fr := Vector3(-b.z.x, 0, -b.z.z).normalized()
@@ -153,6 +157,16 @@ func passo(dt: float) -> void:
 		# solto na onda, a câmera volta para trás do surfista
 		if not cam.orbita() and s.estado in [Surfista.SURFANDO, Surfista.SUBINDO, Surfista.REMANDO] and r == Vector2.ZERO:
 			cam.giro = cam.giro.lerp(Vector2.ZERO, 1.0 - exp(-dt * 1.6))
+
+
+## Um passo de física do controle fácil: decide de novo a cada passo, não só a cada quadro.
+func fino(dt: float) -> void:
+	if facil == null or _ent.is_empty() or not s.estado in [Surfista.SENTADO, Surfista.REMANDO, Surfista.SURFANDO, Surfista.VOANDO]:
+		return
+	facil.passo(dt, _ent)
+	s.cmd.furar = s.cmd.furar or (_fura and s.estado == Surfista.REMANDO)
+	_ent["acao_ja"] = false
+	_fura = false
 
 
 ## Nenhuma onda chegando nos próximos segundos: dá para largar a prancha.

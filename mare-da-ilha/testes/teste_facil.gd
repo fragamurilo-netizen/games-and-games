@@ -3,12 +3,12 @@ extends Node
 ## novato aperta manobra de vez em quando e sobe e desce sem ritmo; parado só pega a onda; aereo segura o botão;
 ## errado mexe em tudo ao acaso.
 func _ready() -> void:
-	var a := {"pico": "pipeline", "seg": "240", "sem": "1", "jeito": "novato", "detalhe": "0"}
+	var a := {"pico": "pipeline", "seg": "240", "sem": "1", "jeito": "novato", "detalhe": "0", "alt": ""}
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("--") and "=" in q:
 			a[q.substr(2).get_slice("=", 0)] = q.get_slice("=", 1)
 	var m := Mar.new()
-	m.montar(Dados.pico(a["pico"]), {"semente": int(a["sem"])})
+	m.montar(Dados.pico(a["pico"]), {"semente": int(a["sem"])}.merged({"altura": float(a["alt"])} if a["alt"] != "" else {}))
 	m.set_process(false)
 	var s := Surfista.new()
 	s.montar(m, {"base": "regular", "peso_kg": 75, "atributos": {}}, {})
@@ -77,6 +77,8 @@ func _ready() -> void:
 			volta[0] -= dt
 			if volta[0] <= 0.0:
 				s.carona(Vector3(f.piloto.x_pico(), 0, f.piloto.pico_z()))
+		if a["detalhe"] == "3" and i % 45 == 0 and s.estado < 4:
+			print("  %.1f %s z%.1f (pico %.1f) x%.1f fz%.2f falta %.1f alvo %s fase %.2f rem %.1f h%.2f nz%.2f vz%.1f" % [m.t, Surfista.NOMES[s.estado], s.pos.z, m.z_pico, s.pos.x, s.frente.z, f.falta(), f.piloto.alvo.id if f.piloto.alvo != null else -1, s.est.p if s.est != null else -9.0, s.cmd.remar, s.altura_parede, s.normal.z, s.vel.z])
 		if a["detalhe"] == "2" and i % 14 == 0 and s.estado >= 4 and s.estado < 7:
 			print("  %.2f %s %s h%.2f p%.2f v%.1f eq%.2f fx%.2f tb%.1f" % [m.t, Surfista.NOMES[s.estado], f.fase, s.altura_parede, s.est.p if s.est != null else -9.0, s.vel_rel, s.equilibrio, s.frente.x * m.lado, s.no_tubo])
 	var med := 0.0

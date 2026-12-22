@@ -240,6 +240,8 @@ func _process(d: float) -> void:
 	mar.foco = cam.alvo.s.pos if cam.alvo != null and not cam_externa.is_valid() else cam.global_position
 	for i in n:
 		mar.avancar(dt)
+		if ctrl != null:
+			ctrl.fino(dt)
 		for k in atletas.size():
 			var s := atletas[k].s
 			if pilotos[k] != null:
@@ -384,7 +386,7 @@ func _evento(i: int, n: String, d: Dictionary) -> void:
 		"voltou":
 			if i != meu_i or bool(Perfil.d.get("volta_auto", true)):
 				_volta[i] = 1.2 if i != meu_i else 0.5
-		"largou", "areia":
+		"largou":
 			_volta.erase(i)
 		"decola":
 			if i == meu_i:
