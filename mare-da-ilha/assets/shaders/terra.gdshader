@@ -15,6 +15,11 @@ uniform float praia_alt = 3.4;     // até onde vai a areia
 uniform float chuva = 0.0;
 varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; }
+// duas leituras giradas em escalas sem múltiplo comum: a mata não repete desenho
+float copas(vec2 p) {
+	mat2 g = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)); vec2 q = g * p + (texture(ruido, p * 0.0037).rg - 0.5) * 34.0;
+	return texture(ruido, p * 0.043 + (texture(ruido, p * 0.0053).ba - 0.5) * 0.9).r * 0.42 + texture(ruido, q * 0.071).g * 0.33 + texture(ruido, q.yx * 0.203).r * 0.25;
+}
 vec3 tri(sampler2D s, vec3 p, vec3 w, float e) { return texture(s, p.zy * e).rgb * w.x + texture(s, p.xz * e).rgb * w.y + texture(s, p.xy * e).rgb * w.z; }
 void fragment() {
 	vec3 n = normalize(wn); vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z;
@@ -25,7 +30,7 @@ void fragment() {
 	float ar = smoothstep(praia_alt + 1.6, praia_alt - 0.6, wp.y + (nn - 0.5) * 2.6) * (1.0 - ro);
 	float ma = smoothstep(0.62, 0.38, r1.g * 0.6 + r2.r * 0.4 + (0.5 - verde)) * (1.0 - ar);
 	// mata vista de longe: copas claras em cima, buraco escuro entre elas
-	float copa = texture(ruido, wp.xz * 0.055).r * 0.55 + texture(ruido, wp.xz * 0.19).g * 0.45;
+	float copa = copas(wp.xz);
 	vec3 cm = mata * mix(0.35, 1.9, smoothstep(0.28, 0.75, copa)) * mix(vec3(0.85, 0.95, 0.9), vec3(1.25, 1.08, 0.75), r2.b);
 	vec3 ch = texture(chao_t, wp.xz * 0.23).rgb;
 	vec3 cc = capim * mix(0.55, 1.5, r3.g) * (0.6 + ch * 1.3);
@@ -38,7 +43,7 @@ void fragment() {
 	float perto = smoothstep(900.0, 60.0, dist);
 	vec3 rn = texture(rocha_n, (w.y > 0.5 ? wp.xz : (w.x > w.z ? wp.zy : wp.xy)) * 0.09).xyz * 2.0 - 1.0;
 	nt += (abs(n.y) > 0.7 ? vec3(rn.x, 0.0, rn.y) : vec3(rn.x * w.z, rn.y, rn.x * w.x)) * ro * 0.9 * max(perto, 0.25);
-	float e = 1.4; float h0 = copa, hx = texture(ruido, (wp.xz + vec2(e, 0.0)) * 0.055).r * 0.55 + texture(ruido, (wp.xz + vec2(e, 0.0)) * 0.19).g * 0.45, hz = texture(ruido, (wp.xz + vec2(0.0, e)) * 0.055).r * 0.55 + texture(ruido, (wp.xz + vec2(0.0, e)) * 0.19).g * 0.45;
+	float e = 1.4; float h0 = copa, hx = copas(wp.xz + vec2(e, 0.0)), hz = copas(wp.xz + vec2(0.0, e));
 	nt += vec3(h0 - hx, 0.0, h0 - hz) * 5.0 * ma * (1.0 - ro);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(nt), 0.0)).xyz);
 	c *= mix(1.0, 0.62, chuva * (1.0 - ma * 0.5));

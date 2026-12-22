@@ -169,25 +169,29 @@ func montar(r: Relevo, p: Dictionary, livres: Array) -> void:
 		"coqueiro": [coqueiro(1, 9.0, mp, cas), coqueiro(2, 11.5, mp, cas), coqueiro(3, 7.0, mp, cas)],
 		"arvore": [arvore(4, 7.5, Vector3(3.4, 2.4, 3.4), 110, mg, cas), arvore(5, 9.5, Vector3(3.8, 3.2, 3.8), 130, mg, cas)],
 		"arbusto": [arvore(6, 1.5, Vector3(1.4, 0.9, 1.4), 42, mg, cas, false), arvore(7, 1.0, Vector3(1.1, 0.7, 1.1), 34, mg, cas, false)],
+		"mata": [arvore(14, 6.5, Vector3(3.6, 2.6, 3.6), 30, mg, cas, false), arvore(15, 8.5, Vector3(4.4, 3.4, 4.4), 34, mg, cas, false), arvore(16, 5.0, Vector3(3.0, 2.0, 3.0), 26, mg, cas, false)],
 		"capim": [tufo(8, 0.55, mc), tufo(9, 0.8, mc)],
 	}
 	var plano: Dictionary = p.get("flora", {"coqueiro": 0.5, "arvore": 0.7, "arbusto": 1.0, "capim": 0.8})
 	var ini := float(p.get("flora_inicio", 46.0))
-	for k: String in ["coqueiro", "arvore", "arbusto", "capim"]:
-		var dens := float(plano.get(k, 0.0))
+	for k: String in ["coqueiro", "arvore", "arbusto", "mata", "capim"]:
+		var dens := float(plano.get(k, float(t.get("verde", 0.8)) * float(plano.get("arvore", 0.0)) if k == "mata" else 0.0))
 		if dens <= 0.0:
 			continue
-		var alcance: float = {"coqueiro": 260.0, "arvore": 640.0, "arbusto": 220.0, "capim": 90.0}[k]
-		var n := int({"coqueiro": 260.0, "arvore": 1700.0, "arbusto": 1100.0, "capim": 2600.0}[k] * dens)
+		var alcance: float = {"coqueiro": 260.0, "arvore": 640.0, "arbusto": 220.0, "mata": 1100.0, "capim": 90.0}[k]
+		var n := int({"coqueiro": 260.0, "arvore": 1700.0, "arbusto": 1100.0, "mata": 11000.0, "capim": 2600.0}[k] * dens)
 		_espalha(tipos[k], n, ini, alcance, k, livres)
 
 
 func _espalha(malhas: Array, n: int, ini: float, alcance: float, tipo: String, livres: Array) -> void:
 	var lotes := {}
+	var lote := 280.0 if tipo == "mata" else 140.0
 	var ru := FastNoiseLite.new(); ru.seed = 5; ru.frequency = 0.012
-	var meia := 420.0 if tipo != "capim" else 170.0
+	var meia: float = {"capim": 170.0, "mata": 1300.0, "arvore": 800.0}.get(tipo, 420.0)
+	if tipo == "mata":
+		ini += 130.0
 	for i in n:
-		var x := rng.randf_range(-meia, meia) * (1.0 if tipo != "arvore" else 1.9)
+		var x := rng.randf_range(-meia, meia)
 		var u := rng.randf()
 		var r := ini + (u * u if tipo in ["coqueiro", "arbusto"] else u) * alcance
 		var z := mar.praia_z(x) + r
@@ -209,7 +213,7 @@ func _espalha(malhas: Array, n: int, ini: float, alcance: float, tipo: String, l
 			continue
 		var e := rng.randf_range(0.75, 1.3)
 		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(e, e * rng.randf_range(0.9, 1.12), e))
-		var k := "%d|%d|%d" % [i % malhas.size(), floori(x / 140.0), floori(z / 140.0)]
+		var k := "%d|%d|%d" % [i % malhas.size(), floori(x / lote), floori(z / lote)]
 		if not lotes.has(k):
 			lotes[k] = []
 		(lotes[k] as Array).append(Transform3D(b, Vector3(x, y - 0.05, z)))
@@ -224,6 +228,8 @@ func _espalha(malhas: Array, n: int, ini: float, alcance: float, tipo: String, l
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.extra_cull_margin = 4.0
+		if tipo == "mata":
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if tipo == "capim":
 			mi.visibility_range_end = 130.0
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

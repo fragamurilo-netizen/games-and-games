@@ -370,13 +370,17 @@ static func povo() -> Array:
 	if not _povo.is_empty():
 		return _povo
 	var r := RandomNumberGenerator.new(); r.seed = 77
-	var poses := ["em_pe", "em_pe", "bracos_cruzados", "aplaudir", "sentado", "acenar"]
-	var cab := ["curto", "curto", "longo", "rabo", "curto", "medio"]
-	var peles := ["#d9a582", "#b67c55", "#8a5a3c", "#e0b48f", "#c08a62", "#6e4530"]
-	for i in 6:
-		var f := {"nome": "povo%d" % i, "sexo": "f" if i in [2, 3, 5] else "m", "idade": 20 + r.randi() % 25, "altura": r.randf_range(1.6, 1.85), "pele": peles[i], "cabelo": cab[i],
-			"cabelo_cor": ["#1e1510", "#3a2416", "#8a6038"][i % 3], "blusa": ["nenhuma", "camiseta", "camiseta", "regata", "camiseta", "regata"][i], "cor_blusa": ["#ffffff", "#e5383b", "#ffc52e", "#2a7de1", "#f4f4f2", "#22c7b8"][i],
-			"calca": "boardshort" if not i in [2, 3, 5] else "boardshort_curto", "cor_calca": ["#12325c", "#2f4a3c", "#c9ad7c", "#22223b", "#ff7a1a", "#6b2d5c"][i], "calcado": "descalco", "corpo": {"musculo": 0.4, "gordura": r.randf_range(0.2, 0.5)}}
+	var poses := ["em_pe", "bracos_cruzados", "aplaudir", "sentado", "acenar", "em_pe", "aplaudir", "sentado", "em_pe", "acenar"]
+	var peles := ["#d9a582", "#b67c55", "#8a5a3c", "#e0b48f", "#c08a62", "#6e4530", "#cf9c78", "#a66f4a", "#e6bf9d", "#7d5138"]
+	var cartoes := ["short04", "long01", "short01", "braid01", "short04", "ponytail01", "short01", "long01", "short04", "long01"]
+	var blusas := ["nenhuma", "regata", "camiseta", "blusa_alca", "camiseta", "cropped", "nenhuma", "camiseta", "regata", "baby_look"]
+	var cores := ["#ffffff", "#f4f4f2", "#2f6f8f", "#ff8a5c", "#e8e2d4", "#22b8a8", "#ffffff", "#f2c14e", "#37474f", "#d64550"]
+	var baixos := ["boardshort", "short_jeans", "bermuda", "boardshort_curto", "boardshort", "short", "boardshort", "short", "bermuda", "boardshort_curto"]
+	var cores2 := ["#12325c", "#5b7fa6", "#b9a27c", "#22223b", "#3f6b52", "#f3efe6", "#c4472d", "#3a3f4b", "#54606b", "#1e88a8"]
+	for i in 10:
+		var f := {"nome": "povo%d" % i, "sexo": "f" if i % 2 == 1 else "m", "idade": 19 + r.randi() % 26, "altura": r.randf_range(1.6, 1.72) if i % 2 == 1 else r.randf_range(1.70, 1.87), "pele": peles[i], "cabelo": "longo" if i % 2 == 1 else "curto", "cartao": cartoes[i],
+			"cabelo_cor": ["#1e1510", "#6b4426", "#2a1a12", "#a8824e"][i % 4], "blusa": blusas[i], "cor_blusa": cores[i],
+			"calca": baixos[i], "cor_calca": cores2[i], "calcado": "descalco", "corpo": {"musculo": r.randf_range(0.25, 0.6), "gordura": r.randf_range(0.2, 0.5)}}
 		var b := HumanBuilder.build(f)
 		var an := HumanAnimator.new()
 		var no := HumanBuilder.assemble(b)
@@ -423,8 +427,9 @@ static func _congela(mi: MeshInstance3D, sk: Skeleton3D) -> ArrayMesh:
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "", me.surface_get_format(s) & ~(Mesh.ARRAY_FORMAT_BONES | Mesh.ARRAY_FORMAT_WEIGHTS))
 		im.generate_lods(60.0, 25.0, [])
 		var nl := im.get_surface_lod_count(0)
-		if nl > 0:
-			arr[Mesh.ARRAY_INDEX] = im.get_surface_lod_indices(0, mini(nl - 1, 3))
+		if s == 0 and nl > 0:          # só o corpo perde detalhe; cabelo fica inteiro
+			arr[Mesh.ARRAY_INDEX] = im.get_surface_lod_indices(0, mini(nl - 1, 1))
+		print_verbose("povo sup %d: %d de %d indices" % [s, (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size()])
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, me.surface_get_format(s) & ~(Mesh.ARRAY_FORMAT_BONES | Mesh.ARRAY_FORMAT_WEIGHTS))
 		out.surface_set_material(out.get_surface_count() - 1, me.surface_get_material(s))
 	return out
