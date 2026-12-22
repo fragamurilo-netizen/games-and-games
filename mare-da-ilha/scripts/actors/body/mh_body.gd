@@ -751,7 +751,7 @@ static func _card_list(p: Dictionary, lk: Dictionary) -> Array:
 		if _cards.has(pick):
 			out.append([pick, hair])
 	var thin := str(p.get("sexo", "")) == "f"
-	out.append(["sobrancelha_fina" if thin else "sobrancelha", hair.darkened(0.25)])
+	out.append(["sobrancelha_fina" if thin else "sobrancelha", (lk.get("brow", hair) as Color).darkened(0.25)])
 	out.append(["cilios", Color(0.05, 0.04, 0.035)])
 	return out
 
@@ -1467,7 +1467,8 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, J: Dictio
 	var lips: Color = lk["lips"]
 	var nails := skin.lightened(0.25).lerp(Color(0.92, 0.78, 0.74), 0.4)
 	var hair: Color = lk["hair"]
-	var brow_col := hair.darkened(0.15).lerp(skin, 0.15)
+	var brow: Color = lk.get("brow", hair)
+	var brow_col := brow.darkened(0.15).lerp(skin, 0.15)
 	var mlip: PackedFloat32Array = _masks.get("labios", PackedFloat32Array())
 	var mnail: PackedFloat32Array = _masks.get("unhas", PackedFloat32Array())
 	var mlid: PackedFloat32Array = _masks.get("palpebras", PackedFloat32Array())
@@ -1526,7 +1527,8 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, J: Dictio
 			viva.b = bw
 			if mear.size() > r:
 				viva.r = maxf(viva.r, mear[r] * 0.75)
-		o.set_custom(sv, Color(hair.r, hair.g, hair.b, dl), viva)
+		var fio_c := brow if viva.b > 0.01 else hair
+		o.set_custom(sv, Color(fio_c.r, fio_c.g, fio_c.b, dl), viva)
 		var cov := -1.0
 		if top.size() > i:
 			cov = maxf(cov, top[i])
@@ -1628,9 +1630,9 @@ static func _beard_weight(p: Vector3, f: Array, kind: String) -> float:
 		"cavanhaque":
 			return maxf(big, corpo * (1.0 - smoothstep(mw * 1.05, mw * 1.5, x)))
 		"sombra":
-			return maxf(big, corpo) * 0.38
+			return maxf(big, corpo) * 0.26
 		"curta":
-			return maxf(big, corpo) * 0.72
+			return maxf(big * 0.62, corpo * lerpf(0.34, 0.62, 1.0 - smoothstep(-0.030, 0.012, y - topo * 0.4)))
 		_:
 			return maxf(big, corpo)
 

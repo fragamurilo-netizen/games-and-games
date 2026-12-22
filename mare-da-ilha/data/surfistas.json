@@ -25,14 +25,17 @@
     "perna": -0.1
    },
    "rosto": {
-    "mandibula": 0.35,
-    "queixo": 0.25,
-    "nariz_larg": 0.15,
-    "nariz_ponte": 0.2,
-    "labios": 0.2,
-    "sobrancelha_grossa": 0.5,
-    "olhos_tam": -0.1,
-    "macas": 0.25,
+    "cabeca_larg": 0.35,
+    "mandibula": 0.7,
+    "queixo": 0.35,
+    "nariz_larg": 0.35,
+    "nariz_ponte": 0.1,
+    "labios": 0.3,
+    "sobrancelha_grossa": 0.8,
+    "sobrancelha_osso": 0.35,
+    "olhos_tam": -0.35,
+    "olhos_dist": 0.1,
+    "macas": 0.35,
     "olhos_cor": "#4a2e1a"
    },
    "ancestralidade": {
@@ -120,12 +123,16 @@
     "m_coxas": 0.6
    },
    "rosto": {
-    "macas": 0.4,
-    "mandibula": 0.2,
-    "nariz_larg": 0.4,
-    "labios": 0.4,
-    "olhos_tam": 0.1,
-    "rosto_comp": -0.2,
+    "cabeca_larg": 0.3,
+    "rosto_comp": -0.5,
+    "macas": 0.7,
+    "mandibula": 0.15,
+    "nariz_larg": 0.75,
+    "nariz_ponte": -0.35,
+    "labios": 0.6,
+    "boca_larg": 0.5,
+    "olhos_tam": 0.15,
+    "bochechas": 0.2,
     "olhos_cor": "#3b2416"
    },
    "ancestralidade": {
@@ -187,7 +194,8 @@
      "pad": "#1a1a1c"
     }
    },
-   "cartao": "short04"
+   "cartao": "short04",
+   "sobrancelha_cor": "#1c120b"
   },
   {
    "id": "dora",
@@ -212,11 +220,15 @@
     "ombros": 0.1
    },
    "rosto": {
-    "rosto_comp": 0.35,
-    "nariz_comp": 0.25,
-    "queixo_proj": 0.1,
-    "labios": 0.05,
-    "mandibula": -0.05,
+    "rosto_comp": 0.75,
+    "cabeca_larg": -0.4,
+    "nariz_comp": 0.55,
+    "nariz_ponte": 0.3,
+    "queixo_proj": 0.25,
+    "mandibula": -0.35,
+    "macas": -0.1,
+    "labios": 0.1,
+    "sobrancelha_grossa": 0.3,
     "olhos_cor": "#5a3a22"
    },
    "ancestralidade": {
@@ -302,12 +314,16 @@
     "m_coxas": 0.4
    },
    "rosto": {
-    "mandibula": 0.1,
-    "queixo": 0.05,
-    "nariz_ponte": 0.25,
-    "nariz_comp": 0.2,
-    "sobrancelha_grossa": 0.4,
-    "rosto_comp": 0.15,
+    "rosto_comp": 0.4,
+    "cabeca_larg": -0.3,
+    "mandibula": -0.1,
+    "queixo": 0.15,
+    "nariz_ponte": 0.6,
+    "nariz_comp": 0.45,
+    "labios": -0.25,
+    "sobrancelha_grossa": 0.75,
+    "olhos_fundo": 0.25,
+    "olhos_dist": -0.2,
     "olhos_cor": "#4a2e1a"
    },
    "ancestralidade": {
@@ -392,11 +408,14 @@
     "ombros": 0.25
    },
    "rosto": {
-    "rosto_comp": 0.1,
-    "mandibula": 0.2,
-    "macas": 0.2,
-    "olhos_tam": 0.1,
-    "labios": 0.15,
+    "rosto_comp": 0.15,
+    "cabeca_larg": 0.15,
+    "mandibula": 0.45,
+    "macas": 0.4,
+    "olhos_tam": 0.25,
+    "labios": 0.3,
+    "nariz_ponta": 0.3,
+    "boca_larg": 0.3,
     "olhos_cor": "#6b4a2a"
    },
    "ancestralidade": {
@@ -481,10 +500,15 @@
     "ombros": 0.15
    },
    "rosto": {
-    "queixo": 0.2,
-    "mandibula": 0.2,
-    "nariz_ponte": 0.1,
-    "macas": 0.1,
+    "cabeca_larg": 0.25,
+    "rosto_comp": -0.1,
+    "queixo": 0.45,
+    "mandibula": 0.55,
+    "nariz_ponte": 0.25,
+    "nariz_larg": 0.15,
+    "macas": 0.15,
+    "olhos_tam": -0.15,
+    "sobrancelha_grossa": 0.55,
     "olhos_cor": "#4a2e1a"
    },
    "ancestralidade": {
@@ -571,11 +595,16 @@
     "braco": 0.2
    },
    "rosto": {
-    "rosto_comp": 0.15,
-    "mandibula": 0.25,
-    "nariz_comp": 0.05,
-    "labios": -0.1,
-    "olhos_fundo": 0.2,
+    "rosto_comp": 0.3,
+    "mandibula": 0.55,
+    "queixo": 0.3,
+    "nariz_comp": 0.15,
+    "nariz_ponta": -0.1,
+    "labios": -0.35,
+    "olhos_fundo": 0.55,
+    "olhos_tam": -0.35,
+    "sobrancelha_osso": 0.4,
+    "macas": 0.2,
     "olhos_cor": "#6f8a9a"
    },
    "ancestralidade": {
@@ -658,11 +687,17 @@
     "ombros": 0.25
    },
    "rosto": {
-    "mandibula": 0.35,
-    "queixo": 0.3,
-    "macas": 0.25,
-    "olhos_fundo": 0.2,
-    "nariz_ponta": -0.1,
+    "mandibula": 0.75,
+    "queixo": 0.6,
+    "queixo_proj": 0.3,
+    "macas": 0.45,
+    "olhos_fundo": 0.45,
+    "olhos_tam": -0.15,
+    "nariz_ponta": -0.25,
+    "nariz_larg": -0.1,
+    "labios": -0.1,
+    "cabeca_larg": 0.1,
+    "orelhas": 0.25,
     "olhos_cor": "#5b8a72"
    },
    "ancestralidade": {
@@ -745,10 +780,15 @@
     "ombros": 0.25
    },
    "rosto": {
-    "rosto_comp": 0.2,
-    "mandibula": 0.1,
-    "queixo_proj": 0.1,
-    "nariz_comp": 0.15,
+    "rosto_comp": 0.7,
+    "cabeca_larg": -0.45,
+    "mandibula": 0.05,
+    "queixo": 0.4,
+    "queixo_proj": 0.35,
+    "nariz_comp": 0.5,
+    "nariz_ponte": 0.4,
+    "labios": -0.1,
+    "olhos_dist": -0.15,
     "olhos_cor": "#5b7a8a"
    },
    "ancestralidade": {
@@ -832,9 +872,15 @@
     "m_coxas": 0.3
    },
    "rosto": {
-    "mandibula": 0.3,
-    "queixo": 0.15,
-    "labios": -0.1,
+    "rosto_comp": -0.05,
+    "cabeca_larg": 0.2,
+    "mandibula": 0.65,
+    "queixo": 0.3,
+    "labios": -0.45,
+    "olhos_tam": -0.3,
+    "nariz_larg": -0.05,
+    "nariz_comp": -0.1,
+    "testa": 0.2,
     "olhos_cor": "#6f8a9a"
    },
    "ancestralidade": {
@@ -917,9 +963,15 @@
     "ombros": 0.3
    },
    "rosto": {
-    "mandibula": 0.25,
-    "macas": 0.2,
-    "rosto_comp": 0.05,
+    "rosto_comp": 0.1,
+    "mandibula": 0.4,
+    "macas": 0.65,
+    "cabeca_larg": -0.1,
+    "queixo": 0.15,
+    "nariz_ponte": 0.3,
+    "olhos_incl": 0.25,
+    "olhos_fundo": 0.25,
+    "labios": 0.1,
     "olhos_cor": "#5b8a92"
    },
    "ancestralidade": {
@@ -1002,10 +1054,16 @@
     "ombros": 0.25
    },
    "rosto": {
-    "macas": 0.3,
+    "macas": 0.45,
     "nariz_larg": 0.1,
-    "palpebra": 0.5,
-    "mandibula": 0.1,
+    "nariz_ponte": 0.15,
+    "palpebra": 0.55,
+    "mandibula": -0.05,
+    "queixo": 0.1,
+    "rosto_comp": 0.2,
+    "labios": 0.25,
+    "sobrancelha_grossa": 0.35,
+    "olhos_incl": 0.3,
     "olhos_cor": "#2b1a10"
    },
    "ancestralidade": {
@@ -1088,10 +1146,15 @@
     "ombros": 0.3
    },
    "rosto": {
-    "mandibula": 0.3,
-    "queixo": 0.2,
-    "nariz_ponte": 0.3,
-    "sobrancelha_grossa": 0.4,
+    "mandibula": 0.65,
+    "queixo": 0.45,
+    "nariz_ponte": 0.75,
+    "nariz_comp": 0.4,
+    "sobrancelha_grossa": 0.8,
+    "sobrancelha_osso": 0.3,
+    "rosto_comp": 0.15,
+    "labios": 0.15,
+    "olhos_fundo": 0.3,
     "olhos_cor": "#5a3a22"
    },
    "ancestralidade": {
@@ -1174,10 +1237,15 @@
     "ombros": 0.25
    },
    "rosto": {
-    "macas": 0.25,
-    "nariz_larg": 0.3,
-    "labios": 0.25,
-    "rosto_comp": -0.05,
+    "macas": 0.5,
+    "nariz_larg": 0.6,
+    "nariz_ponte": -0.2,
+    "labios": 0.55,
+    "rosto_comp": -0.2,
+    "cabeca_larg": 0.1,
+    "mandibula": 0.2,
+    "olhos_tam": 0.15,
+    "boca_larg": 0.25,
     "olhos_cor": "#6b4a2a"
    },
    "ancestralidade": {
@@ -1263,10 +1331,16 @@
     "m_coxas": 0.35
    },
    "rosto": {
-    "macas": 0.3,
-    "labios": 0.2,
-    "bochechas": 0.2,
-    "mandibula": 0.1,
+    "cabeca_larg": 0.35,
+    "rosto_comp": -0.3,
+    "macas": 0.65,
+    "bochechas": 0.45,
+    "labios": 0.35,
+    "boca_larg": 0.45,
+    "nariz_larg": 0.35,
+    "nariz_ponte": -0.2,
+    "mandibula": 0.2,
+    "palpebra": 0.2,
     "olhos_cor": "#4a2e1a"
    },
    "ancestralidade": {
@@ -1352,9 +1426,15 @@
     "braco": 0.2
    },
    "rosto": {
-    "rosto_comp": 0.2,
-    "macas": 0.15,
-    "labios": 0.1,
+    "rosto_comp": 0.6,
+    "cabeca_larg": -0.15,
+    "macas": 0.35,
+    "queixo": 0.4,
+    "mandibula": 0.2,
+    "labios": 0.25,
+    "boca_larg": 0.6,
+    "nariz_comp": 0.4,
+    "olhos_tam": -0.1,
     "olhos_cor": "#5b7a6a"
    },
    "ancestralidade": {
@@ -1438,9 +1518,14 @@
     "ombros": 0.25
    },
    "rosto": {
-    "bochechas": 0.25,
-    "labios": 0.05,
-    "rosto_comp": -0.1,
+    "cabeca_larg": 0.25,
+    "rosto_comp": -0.35,
+    "bochechas": 0.55,
+    "mandibula": 0.3,
+    "nariz_comp": -0.35,
+    "nariz_ponta": 0.35,
+    "labios": 0.1,
+    "olhos_tam": 0.05,
     "olhos_cor": "#5b8a92"
    },
    "ancestralidade": {
@@ -1522,9 +1607,15 @@
     "gordura": 0.24
    },
    "rosto": {
-    "rosto_comp": -0.1,
-    "olhos_tam": 0.2,
-    "labios": 0,
+    "rosto_comp": -0.45,
+    "cabeca_larg": 0.05,
+    "olhos_tam": 0.45,
+    "olhos_dist": 0.25,
+    "nariz_comp": -0.45,
+    "nariz_larg": -0.1,
+    "labios": 0.0,
+    "bochechas": 0.3,
+    "mandibula": -0.25,
     "olhos_cor": "#5b7a46"
    },
    "ancestralidade": {
@@ -1609,8 +1700,15 @@
     "ombros": 0.15
    },
    "rosto": {
-    "bochechas": 0.2,
-    "mandibula": 0.1,
+    "bochechas": 0.35,
+    "mandibula": 0.3,
+    "rosto_comp": 0.05,
+    "nariz_larg": 0.1,
+    "nariz_ponta": 0.2,
+    "labios": -0.2,
+    "olhos_tam": -0.15,
+    "olhos_dist": 0.15,
+    "testa": 0.25,
     "olhos_cor": "#6f8a9a"
    },
    "ancestralidade": {
@@ -1694,8 +1792,14 @@
     "ombros": 0.25
    },
    "rosto": {
-    "macas": 0.2,
-    "labios": 0.2,
+    "macas": 0.45,
+    "labios": 0.4,
+    "rosto_comp": 0.15,
+    "nariz_ponte": 0.25,
+    "sobrancelha_grossa": 0.6,
+    "olhos_incl": 0.25,
+    "mandibula": 0.15,
+    "queixo": 0.1,
     "olhos_cor": "#5a3a22"
    },
    "ancestralidade": {
@@ -1779,9 +1883,15 @@
     "gordura": 0.25
    },
    "rosto": {
-    "labios": 0.3,
-    "macas": 0.25,
-    "olhos_tam": 0.15,
+    "labios": 0.65,
+    "macas": 0.45,
+    "olhos_tam": 0.4,
+    "rosto_comp": 0.1,
+    "cabeca_larg": -0.1,
+    "nariz_larg": 0.2,
+    "mandibula": -0.2,
+    "boca_larg": 0.2,
+    "sobrancelha_grossa": 0.35,
     "olhos_cor": "#5a3a22"
    },
    "ancestralidade": {
@@ -1866,8 +1976,15 @@
     "ombros": 0.1
    },
    "rosto": {
-    "olhos_tam": 0.2,
-    "macas": 0.15,
+    "olhos_tam": 0.5,
+    "macas": 0.35,
+    "cabeca_larg": -0.35,
+    "rosto_comp": 0.05,
+    "nariz_comp": -0.25,
+    "nariz_larg": -0.35,
+    "mandibula": -0.35,
+    "queixo": -0.15,
+    "labios": 0.2,
     "olhos_cor": "#5b8a92"
    },
    "ancestralidade": {
@@ -1950,10 +2067,14 @@
     "perna": 0.15
    },
    "rosto": {
-    "rosto_comp": 0.15,
-    "macas": 0.1,
+    "rosto_comp": 0.45,
+    "cabeca_larg": -0.35,
+    "macas": 0.2,
     "labios": 0.05,
-    "olhos_tam": 0.1,
+    "olhos_tam": 0.2,
+    "nariz_larg": -0.35,
+    "nariz_ponte": 0.3,
+    "mandibula": -0.25,
     "olhos_cor": "#6f97ab"
    },
    "ancestralidade": {
@@ -2037,10 +2158,14 @@
     "m_coxas": 0.35
    },
    "rosto": {
-    "mandibula": 0.2,
-    "macas": 0.25,
-    "rosto_comp": 0.05,
-    "labios": 0.05,
+    "mandibula": 0.6,
+    "macas": 0.6,
+    "rosto_comp": 0.15,
+    "queixo": 0.3,
+    "labios": -0.2,
+    "nariz_ponte": 0.35,
+    "olhos_fundo": 0.25,
+    "boca_larg": 0.35,
     "olhos_cor": "#5f8a86"
    },
    "ancestralidade": {
@@ -2124,10 +2249,15 @@
     "ombros": 0.15
    },
    "rosto": {
-    "rosto_comp": 0.05,
-    "macas": 0.2,
-    "labios": 0.15,
-    "bochechas": 0.1,
+    "rosto_comp": 0.1,
+    "cabeca_larg": 0.15,
+    "macas": 0.35,
+    "labios": 0.45,
+    "bochechas": 0.2,
+    "olhos_dist": 0.35,
+    "olhos_tam": 0.2,
+    "nariz_ponta": 0.2,
+    "mandibula": 0.05,
     "olhos_cor": "#6a8fa3"
    },
    "ancestralidade": {
@@ -2211,9 +2341,14 @@
     "ombros": 0.15
    },
    "rosto": {
-    "macas": 0.15,
-    "labios": 0.15,
-    "mandibula": 0.05,
+    "macas": 0.25,
+    "labios": 0.2,
+    "mandibula": 0.2,
+    "nariz_comp": 0.55,
+    "nariz_ponte": 0.55,
+    "sobrancelha_grossa": 0.7,
+    "rosto_comp": 0.3,
+    "olhos_fundo": 0.15,
     "olhos_cor": "#4f3420"
    },
    "ancestralidade": {
@@ -2296,10 +2431,16 @@
     "m_coxas": 0.25
    },
    "rosto": {
-    "macas": 0.3,
-    "labios": 0.25,
-    "olhos_tam": 0.05,
-    "bochechas": 0.1,
+    "macas": 0.6,
+    "labios": 0.5,
+    "olhos_tam": 0.1,
+    "olhos_incl": 0.35,
+    "palpebra": 0.35,
+    "bochechas": 0.2,
+    "nariz_ponte": -0.25,
+    "nariz_larg": 0.2,
+    "rosto_comp": -0.1,
+    "mandibula": -0.1,
     "olhos_cor": "#4a2f1c"
    },
    "ancestralidade": {
@@ -2385,10 +2526,16 @@
     "ombros": 0.35
    },
    "rosto": {
-    "mandibula": 0.25,
-    "macas": 0.15,
-    "labios": 0,
-    "bochechas": 0.1,
+    "mandibula": 0.65,
+    "cabeca_larg": 0.3,
+    "macas": 0.2,
+    "labios": -0.3,
+    "bochechas": 0.2,
+    "queixo": 0.35,
+    "nariz_larg": 0.15,
+    "olhos_tam": -0.2,
+    "sobrancelha_osso": 0.2,
+    "rosto_comp": -0.05,
     "olhos_cor": "#6b8a93"
    },
    "ancestralidade": {

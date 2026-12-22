@@ -372,7 +372,7 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 	var skin := natural_skin(_c(p.get("pele", "#d9a582")))
 	var hair := _c(p.get("cabelo_cor", "#2b1d15"))
 	var lk := {
-		"skin": skin, "hair": hair, "hair_style": p.get("cabelo", "curto"), "beard": p.get("barba", "nenhuma"),
+		"skin": skin, "hair": hair, "brow": _c(p.get("sobrancelha_cor", p.get("cabelo_cor", "#2b1d15"))), "hair_style": p.get("cabelo", "curto"), "beard": p.get("barba", "nenhuma"),
 		"shoe_col": _c(p.get("cor_calcado", "#1c1c1c")), "hat": p.get("chapeu", ""), "glasses": _glasses_of(p), "cinto": p.get("cinto", false),
 		"coldre": p.get("coldre", p.get("blusa", "") == "farda"), "chinelo": p.get("chinelo", false), "fem": j["fem"] > 0.5,
 		"lips": skin.darkened(0.16).lerp(Color(0.58, 0.27, 0.25), 0.14 + 0.12 * j["fem"]),

@@ -1,5 +1,5 @@
 extends Node
-## Fichas do elenco: rosto e corpo inteiro. --ids=a,b --out= --modo=rosto|corpo
+## Fichas do elenco: rosto e corpo inteiro. --ids=a,b --out= --modo=rosto|corpo|retrato (retrato: quadrado do circuito, vai para assets/telas/rosto_<id>.jpg)
 func _ready() -> void:
 	var a := {"ids": "", "out": "/tmp/e", "modo": "rosto", "m": "0", "ang": "0", "perto": "0"}
 	for x in OS.get_cmdline_user_args():
@@ -58,6 +58,12 @@ func _ready() -> void:
 			cam.fov = 17 if a["perto"] == "0" else 13
 			var an2 := deg_to_rad(18.0 + float(a["ang"]))
 			cam.position = Vector3(sin(an2) * 1.15, h - 0.08, 0.03 + cos(an2) * 1.15); cam.look_at(Vector3(0, h - 0.135, 0.03))
+		elif a["modo"] == "retrato":
+			cam.fov = 14
+			cam.environment = _estudio(e)
+			var cb := c.sk.global_transform * c.sk.get_bone_global_pose(HumanBuilder.CABECA).origin + Vector3(0, 0.085, 0.02)
+			var an3 := deg_to_rad(24.0 + float(a["ang"]))
+			cam.position = cb + Vector3(sin(an3) * 1.6, 0.02, cos(an3) * 1.6); cam.look_at(cb + Vector3(0, -0.012, 0))
 		else:
 			cam.fov = 30; cam.position = Vector3(1.3, h * 0.6, 3.6); cam.look_at(Vector3(0, h * 0.50, 0))
 		for i in 4:
@@ -66,3 +72,11 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_jpg("%s/%s_%s.jpg" % [a["out"], a["modo"], id], 0.92)
 		c.queue_free()
 	get_tree().quit()
+
+
+## Fundo liso cor de mar atrás do retrato, com a mesma luz.
+func _estudio(e: Environment) -> Environment:
+	var q := e.duplicate() as Environment
+	q.background_mode = Environment.BG_COLOR
+	q.background_color = Color(0.055, 0.17, 0.21)
+	return q

@@ -58,8 +58,8 @@ bash tools/exportar.sh /tmp/saida windows                       # ou linux; prec
 `--tool=NOME` roda `testes/NOME.gd`; o cabeçalho de cada arquivo lista as opções. Os testes sem tela
 não passam pelo vento nem pela água da placa de vídeo, então mudança visual precisa de foto.
 
-Última rodada, com o vento e as 28 fichas: `telas` 201, `circuito` 4 e `livre` 6 conferidos, 0 erros. As partes
-`ilha`, `tubarao` e `bateria` não foram repetidas depois do vento.
+Última rodada completa, com o vento e as 28 fichas: `telas` 201, `ilha` 27, `tubarao` 7, `livre` 6, `bateria` 2 e
+`circuito` 4 conferidos, 0 erros.
 
 ## Onde está cada coisa
 
@@ -73,7 +73,7 @@ não passam pelo vento nem pela água da placa de vídeo, então mudança visual
 | `scripts/jogo/` | `jogo.gd` amarra tudo; `sessao.gd` uma sessão no pico; `cinegrafista.gd` câmeras; `gravador.gd` replay; `circuito.gd`, `bateria.gd`, `perfil.gd` (save em `user://swellborn.json`), `som.gd` |
 | `scripts/ui/` | `menu.gd` navegação, `telas.gd` conteúdo de cada tela, `hud.gd`, `tema.gd` |
 | `data/` | `surfistas.json` (atletas), `picos/*.json` (picos), `clothes.json` (roupas) |
-| `assets/telas/` | `pico_<id>.jpg` prontos; `rosto_<id>.jpg` ainda não existem |
+| `assets/telas/` | `pico_<id>.jpg` e `rosto_<id>.jpg` prontos (rosto: `foto_elenco --modo=retrato`, 384x384) |
 | `tools/` | geradores: `ondas/` (simulação da onda), `relevo/`, `som/`, `flora/`, `marca/`, `humanos/` |
 | `pacote-agua/` | cópia da água para outros projetos (o Pódio usa). Sai de `python3 tools/empacota_agua.py`: rode de novo se mexer nos shaders do mar |
 
@@ -109,13 +109,12 @@ O jogo mede os quadros por segundo e desce a qualidade sozinho abaixo de 42 (`jo
 ## O que falta, em ordem
 
 1. Ouvir o retorno do dono sobre a prévia (abriu, rodou liso, qual placa) e corrigir o que ele apontar.
-2. Gerar os retratos: `foto_elenco --modo=rosto` e salvar como `assets/telas/rosto_<id>.jpg`.
-3. Conferir em imagem: mergulho, nado, aéreo, 1ª pessoa, ragdoll, melhores momentos, resultado da bateria
+2. Conferir em imagem: mergulho, nado, aéreo, 1ª pessoa, ragdoll, melhores momentos, resultado da bateria
    e do circuito, oficina de prancha, ajustes, tela de controles.
-4. Regerar a trilha (`tools/som/trilha.py`) com a equalização nova e ouvir.
-5. Mandar ao dono as fotos do menu e do criador de surfista e um vídeo com o surfista na onda (prometidos).
-6. Comparar lado a lado com Virtual Surfing e Barton Lynch Pro Surfing e abrir o PR para `main`.
-7. Confirmar os números de lycra de Lindblad, Peterson, Nichols e Erostarbe e a altura e o peso da Erostarbe
+3. Regerar a trilha (`tools/som/trilha.py`) com a equalização nova e ouvir.
+4. Mandar ao dono as fotos do menu e do criador de surfista e um vídeo com o surfista na onda (prometidos).
+5. Comparar lado a lado com Virtual Surfing e Barton Lynch Pro Surfing e abrir o PR para `main`.
+6. Confirmar os números de lycra de Lindblad, Peterson, Nichols e Erostarbe e a altura e o peso da Erostarbe
    (estimados; ver `_doc` em `data/surfistas.json`).
 
 ## Problemas conhecidos
