@@ -31,6 +31,7 @@ var minigames: Minigames
 var daily: Node
 var director: Node3D
 var household: Node
+var dealers: Dealerships          ## concessionárias do mapa
 var npcs: NpcManager
 var crime: CrimeSystem
 var fx: Fx
@@ -329,6 +330,11 @@ func _build() -> void:
 	household.name = "Patrimonio"
 	add_child(household)
 	household.setup(self)
+	if costa:
+		dealers = Dealerships.new()
+		dealers.name = "Concessionarias"
+		add_child(dealers)
+		dealers.setup(self)
 	consequences = preload("res://scripts/life/consequences.gd").new()
 	consequences.name = "Consequencias"
 	add_child(consequences)

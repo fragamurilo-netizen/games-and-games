@@ -83,6 +83,7 @@ func preload_data() -> void:
 	# Só um WorldData isolado é escrito pela tarefa. O terreno da cidade, a árvore e os
 	# materiais só serão ligados em setup, na thread principal e depois da espera.
 	if _data_task < 0 and not data.ok:
+		CarCatalog.cfg()   # lido aqui para a tarefa não abrir o arquivo em outra thread
 		_data_task = WorkerThreadPool.add_task(data.load_all, false, "dados_do_estado")
 
 

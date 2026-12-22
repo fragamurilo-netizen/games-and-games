@@ -461,6 +461,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 			game.college.interact()
 			get_viewport().set_input_as_handled()
 			return
+	if ev.is_action_pressed("interagir") and game and mode == FOOT and game.get("dealers") and game.dealers.prompt() != "":
+		game.dealers.interact()
+		get_viewport().set_input_as_handled()
+		return
 	if ev.is_action_pressed("interagir") and game and mode == FOOT and game.get("daily") and game.daily.prompt() != "":
 		game.daily.interact()
 		get_viewport().set_input_as_handled()
@@ -1303,6 +1307,10 @@ func _find_interaction() -> Array:
 		var task: String = game.careers.prompt()
 		if task != "":
 			return [task, game.careers.interact]
+	if game.get("dealers"):
+		var offer: String = game.dealers.prompt()
+		if offer != "":
+			return [offer, game.dealers.interact]
 	if game.get("college"):
 		var lesson: String = game.college.prompt()
 		if lesson != "":

@@ -117,6 +117,10 @@ func build(game: Node) -> void:
 				var bairro := String(costa.place_name(Vector3(at.x, 0.0, at.y))) if costa.has_method("place_name") else ""
 				var nome := String(c["nome"]) if bairro == "" else "%s · %s" % [_singular(c), bairro]
 				_add(c, nome, at, float(bd["base"]), c.get("horario", []), c.get("dias", []), null)
+		for c: Dictionary in cats:
+			if c.get("concessionarias", false):
+				for l: Dictionary in DealershipPlan.of(data).lots:
+					_add(c, String(l["nome"]), Vector2(l["x"], l["z"]), float(l["y"]), c.get("horario", []), c.get("dias", []), null)
 		# comércio do mapa grande (CommercePlan, da frente dos prédios com função): padarias,
 		# farmácias, bares, oficinas, bancos e lojas com nome próprio
 		var com: Object = _commerce(game)
@@ -318,6 +322,12 @@ static func draw_icon(ci: CanvasItem, p: Vector2, c: Dictionary, r := 7.5, dim :
 			ci.draw_rect(Rect2(s.call(Vector2(-3.0, -0.6)), Vector2(6.0, 1.2) * k), w)
 			ci.draw_rect(Rect2(s.call(Vector2(-4.8, -3.0)), Vector2(2.0, 6.0) * k), w)
 			ci.draw_rect(Rect2(s.call(Vector2(2.8, -3.0)), Vector2(2.0, 6.0) * k), w)
+		"carro":
+			ci.draw_colored_polygon(PackedVector2Array([s.call(Vector2(-5.0, 2.2)), s.call(Vector2(-5.0, -0.4)), s.call(Vector2(-3.2, -0.9)), s.call(Vector2(-1.8, -3.2)),
+				s.call(Vector2(2.0, -3.2)), s.call(Vector2(3.6, -0.9)), s.call(Vector2(5.0, -0.4)), s.call(Vector2(5.0, 2.2))]), w)
+			for x: float in [-2.8, 2.8]:
+				ci.draw_circle(s.call(Vector2(x, 2.4)), 1.5 * k, w)
+				ci.draw_circle(s.call(Vector2(x, 2.4)), 0.7 * k, col)
 		"igreja":
 			ci.draw_rect(Rect2(s.call(Vector2(-0.7, -4.8)), Vector2(1.4, 9.4) * k), w)
 			ci.draw_rect(Rect2(s.call(Vector2(-3.2, -2.4)), Vector2(6.4, 1.4) * k), w)

@@ -822,6 +822,24 @@ static func _extras(p: VehicleBuilder.Parts, b: MeshBatch, m: Room, r: Dictionar
 		var hook := xf * Vector3(0.105, 0, 0.03)
 		b.rbox(Transform3D(Basis.IDENTITY, hook), Vector3(0.030, 0.055, 0.045), 0.008, t.black)
 		b.tube(MotoBuilder._curve([hook, hook + Vector3(-0.02, -0.12, -0.03), hook + Vector3(0.05, -0.16, -0.01), xf * Vector3(0.07, -0.02, 0.05)], 6), PackedFloat32Array([0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004, 0.004]), t.black, Color.WHITE, 5)
+	if r.get("prateleira", false) and m.sh.yroof(m.z_d) - m.floor_y > 1.62:
+		# caminhão: prateleira sobre o para-brisa com rádio de estrada, microfone e papéis
+		var hw := m.half - 0.04
+		var y := m.sh.yroof(m.z_cf - 0.3) - 0.23
+		var z1 := m.z_cf - 0.10
+		var z0 := z1 - 0.36
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, y, (z0 + z1) * 0.5)), Vector3(hw * 2.0, 0.022, z1 - z0), 0.008, t.dash)
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, y + 0.035, z0)), Vector3(hw * 2.0, 0.062, 0.018), 0.008, t.soft)
+		for x: float in [-hw * 0.34, hw * 0.34]:
+			b.box_at(Vector3(x, y + 0.11, (z0 + z1) * 0.5), Vector3(0.014, 0.20, z1 - z0), t.dash)
+		var rx := _facing(Vector3(0, y + 0.115, z0 + 0.03), 0.0)
+		b.rbox(rx, Vector3(0.21, 0.062, 0.05), 0.006, t.black)
+		b.box(rx.translated_local(Vector3(0.03, 0.008, 0.0255)), Vector3(0.075, 0.024, 0.001), Mats.emissive(Color(0.95, 0.55, 0.12), 0.5))
+		for k in 2:
+			_knob(b, rx.translated_local(Vector3(-0.075 + k * 0.035, 0.004, 0.026)), 0.010, t)
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0.17, y - 0.045, z0 + 0.01)), Vector3(0.045, 0.062, 0.028), 0.010, t.black)
+		b.tube(PackedVector3Array([Vector3(0.17, y - 0.075, z0 + 0.01), Vector3(0.15, y - 0.17, z0), Vector3(0.10, y - 0.15, z0), Vector3(0.085, y + 0.08, z0 + 0.02)]), PackedFloat32Array([0.004, 0.004, 0.004, 0.004]), t.black, Color.WHITE, 5)
+		b.box(Transform3D(Basis(Vector3.UP, 0.12), Vector3(-hw * 0.66, y + 0.03, (z0 + z1) * 0.5)), Vector3(0.23, 0.03, 0.30), Mats.painted(Color(0.86, 0.84, 0.77), 0.9))
 	if r.get("grade_tras", false) and m.rows.size() > 1:
 		var z := m.z_d - 0.46
 		var hw := m.half - 0.08
@@ -864,7 +882,7 @@ static func _steering(p: VehicleBuilder.Parts, m: Room, r: Dictionary, t: Trim) 
 	var hold := Node3D.new()
 	hold.name = "volante"
 	# eixo do aro: +Z local aponta para o motorista
-	hold.transform = _facing(wc, 0.52)
+	hold.transform = _facing(wc, float(r.get("inclinacao", 0.52)))
 	var spin := Node3D.new()
 	spin.name = "giro"
 	hold.add_child(spin)

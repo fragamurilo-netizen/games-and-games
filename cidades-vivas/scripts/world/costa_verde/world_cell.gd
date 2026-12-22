@@ -149,6 +149,11 @@ func _run() -> void:
 		var tipo := String(a["tipo"])
 		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio":
 			_occ_rect(a["x"], a["z"], float(a["w"]) + 1.0, float(a["d"]) + 1.0, a["rot"])
+		elif tipo == DealershipPlan.AREA:
+			# pátio livre de mato e de mobiliário, com a saída dos carros desimpedida
+			_occ_rect(a["x"], a["z"], float(a["w"]) + 3.0, float(a["d"]) + 5.0, a["rot"])
+			for gate: Vector3 in Dealership.gate_points(a):
+				_doors.append(Vector2(gate.x, gate.z))
 		if int(floor(float(a["x"]) / CELL)) == cx and int(floor(float(a["z"]) / CELL)) == cz:
 			_area(a)
 	for bp: Dictionary in data.beach_points_in_cell(cx, cz):
