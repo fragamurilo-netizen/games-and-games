@@ -3927,7 +3927,7 @@ func _animate(dt: float) -> void:
 	var orbit := _track_space(dt)
 	var stepping := measuring and _eng < 0.14
 	for r: Rig2D in rigs:
-		r.walk_ahead = stepping
+		r.walk_ahead = stepping or String(st.pos) == "clinch"
 	var tg := _targets()
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
@@ -4083,6 +4083,11 @@ func _animate(dt: float) -> void:
 		var was := r.px
 		# Ninguém desliza mais rápido do que um passo largo (as idas ao canto são caminhadas).
 		var vmax := (18.0 if fast else 9.0) * dt
+		var doing := String(_act.get("type", ""))
+		if doing == "solta" or (String(s_now.pos) == "clinch" and doing in ["", "move", "pausa", "clinch", "estudo", "golpe"]):
+			# Empurrar alguém agarrado até a grade é trabalho de perna: a base acompanha em passos
+			# curtos. Mais rápido que isso o quadril caía e o joelho da frente raspava na lona.
+			vmax = (4.2 if fast else 3.4) * dt
 		var want := float(pxs[i]) + float(_push[i])
 		if absf(want) > ARENA - 0.6 and float(_push_v[i]) * want > 0.0:
 			# A grade cede, absorve a maior parte do impulso e devolve só uma fração.
@@ -10535,6 +10540,8 @@ func _build_layers() -> void:
 	_lay_actors = _add_layer(PaintLayer.new())
 	(_lay_actors as PaintLayer).paint = _paint_actors
 	_lay_actors.material = StageFX.actors()
+	for r: Rig2D in rigs:
+		r.sculpt = true
 	# A textura dos corpos termina nas bordas do atlas. O arame em
 	# primeiro plano precisa repetir sem alterar a amostragem do corpo.
 	_lay_rail = _add_layer(PaintLayer.new())
@@ -11038,7 +11045,7 @@ func _fx_params(ox: float) -> void:
 		m.set_shader_parameter("yaw", _azimuth)
 		m.set_shader_parameter("sheen", Vector2(0.2 + 0.58 * left.sheen, 0.2 + 0.58 * right.sheen))
 		m.set_shader_parameter("contrast", (0.78 if boxing else 0.836) + 0.13 * production)
-		m.set_shader_parameter("relief_k", StageFX.RELIEF_K if boxing else 0.963)
+		m.set_shader_parameter("relief_k", StageFX.RELIEF_K)
 		m.set_shader_parameter("lift", 1.025 if boxing else 1.046)
 		m.set_shader_parameter("direct_fill", not boxing and _lay_grade == null and AppSettings.cinema)
 		m.set_shader_parameter("ground_y", _ground)
@@ -11058,6 +11065,7 @@ func _fx_params(ox: float) -> void:
 				var hip := (_vo + Vector2(axis.z, axis.w) * _vzd) / size
 				g.set_shader_parameter("red_axis" if i == 0 else "blue_axis", Vector4(head.x,head.y,hip.x,hip.y))
 			g.set_shader_parameter("body_radius", 1.66 * _U * _vzd / h)
+			g.set_shader_parameter("stage_aspect", w / h)
 		var mid := 0.0
 		for r: Rig2D in rigs:
 			mid += r.px * 0.5
@@ -11241,11 +11249,11 @@ func _draw_wipe(w: float, h: float) -> void:
 ## Vinheta desenhada (sem a imagem de cinema, que faz a dela no shader): bordas do quadro mais
 ## escuras, como na transmissão; o olho vai para o meio, onde estão os dois.
 func _draw_vignette(w: float, h: float) -> void:
-	var vg := Color(0.01, 0.01, 0.03, 0.5)
+	var vg := Color(0.01, 0.01, 0.03, 0.30)
 	var v0 := Color(0.01, 0.01, 0.03, 0.0)
 	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w * 0.2, 0), Vector2(w * 0.2, h), Vector2(0, h)]), PackedColorArray([vg, v0, v0, vg]))
 	_quad(PackedVector2Array([Vector2(w, 0), Vector2(w * 0.8, 0), Vector2(w * 0.8, h), Vector2(w, h)]), PackedColorArray([vg, v0, v0, vg]))
-	var vt := Color(0.01, 0.01, 0.03, 0.5)
+	var vt := Color(0.01, 0.01, 0.03, 0.34)
 	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * 0.2), Vector2(0, h * 0.2)]), PackedColorArray([vt, vt, v0, v0]))
 	var vb := Color(0.01, 0.01, 0.03, 0.22)
 	_quad(PackedVector2Array([Vector2(0, h * 0.9), Vector2(w, h * 0.9), Vector2(w, h), Vector2(0, h)]), PackedColorArray([v0, v0, vb, vb]))
@@ -11949,8 +11957,11 @@ func _quad(pts: PackedVector2Array, cols: PackedColorArray) -> void:
 func _bake_arena(w: float, h: float, apex: bool) -> void:
 	var rows := 2 if apex else 3 + production * 2
 	if not apex and production > 0:
-		rows += [-2, -1, 0, 1][_quality_level]
+		rows += [-1, 0, 0, 1][_quality_level]
 	rows = building.rows(rows)
+	if not apex and production > 0:
+		# No celular em pé sobra ginásio acima da grade: mais degraus, sem vão entre as fileiras.
+		rows = maxi(rows, mini(11, ceili(h / _U * 0.42)))
 	if _bake_key == Vector2(w, h) and _crowd_layers.size() == rows:
 		return
 	_bake_key = Vector2(w, h)
@@ -11965,7 +11976,7 @@ func _bake_arena(w: float, h: float, apex: bool) -> void:
 		var rad := _U * lerpf(0.17, 0.325, d)
 		var row := Stands.new()
 		row.build(hash([_org_key, event_key, j, "plateia"]), w + _U * 4.0, y, rad,
-			lerpf(0.29, 0.82, d), _org.lerp(building.seats, 0.65), d > 0.48, false)
+			lerpf(0.42, 0.95, d), _org.lerp(building.seats, 0.65), d > 0.48, false)
 		_crowd_layers.append(row)
 
 
@@ -12073,7 +12084,7 @@ func _draw_arena(w: float, h: float) -> void:
 	var center := w * 0.5 - (_cam * 0.16 + _yaw_s * 14.0) * _U
 	var cornice := fence_top + _U * (1.65 if building.low_roof() else 1.08)
 	for l in _crowd_layers.size():
-		if l == mini(2, _crowd_layers.size() - 1):
+		if l == mini(maxi(2, _crowd_layers.size() / 3), _crowd_layers.size() - 1):
 			_view()
 			building.paint(_ci, near_edge, far_edge, center, cornice, _U)
 		var d := float(l) / maxi(1, _crowd_layers.size() - 1)
@@ -12085,7 +12096,7 @@ func _draw_arena(w: float, h: float) -> void:
 		var bob := (apron_y - _seats_base) * d
 		if not calm:
 			bob += _U * (sin(time * 1.7) * 0.018 - _shake * 0.12 - stands.y * absf(sin(time * (4.3 + d))) * 0.21)
-		if l == 3 and production == 2 and not apex:
+		if l == maxi(3, _crowd_layers.size() / 2) and production == 2 and not apex:
 			_view()
 			var apron := _ground - _U * _lens_height * OCT_R / (_lens_distance + OCT_R)
 			_balcony(w, lerpf(-0.025 * h, apron - _U * 0.87, 0.416))
@@ -12105,7 +12116,7 @@ func _draw_arena(w: float, h: float) -> void:
 	var right := maxf(w, (w - _vo.x) / _vzd + _U)
 	_ci.draw_rect(Rect2(left, -h, right-left, h), Color(0.02, 0.03, 0.05, 0.75))
 	_quad(PackedVector2Array([Vector2(left, 0), Vector2(right, 0), Vector2(right, fence_top), Vector2(left, fence_top)]),
-		PackedColorArray([Color(0.02, 0.03, 0.05, 0.62), Color(0.02, 0.03, 0.05, 0.62), Color(0.1, 0.12, 0.18, 0.0), Color(0.1, 0.12, 0.18, 0.0)]))
+		PackedColorArray([Color(0.02, 0.03, 0.05, 0.46), Color(0.02, 0.03, 0.05, 0.46), Color(0.1, 0.12, 0.18, 0.0), Color(0.1, 0.12, 0.18, 0.0)]))
 	var spill := Color(0.93, 0.83, 0.66, 0.09)
 	var spill0 := Color(1.0, 0.86, 0.66, 0.0)
 	var sp_top := fence_bot - (fence_bot - fence_top) * 0.55
@@ -12432,6 +12443,33 @@ func _oct_ring(a: float, b: float, ca: Color, cb: Color) -> void:
 		if i >= 8:
 			colors[i] = cb
 	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), RING_IDX, pts, colors)
+	if absf(b - a) < 0.05 and ca.a > 0.0:
+		_soft_ring(pts, ca, cb)
+
+
+## O celular desenha o 2D sem MSAA. Cada filete pintado ganha uma franja de um pixel dos dois
+## lados, que some no tecido, e as linhas compridas da lona deixam de virar escada.
+func _soft_ring(ring_pts: PackedVector2Array, inner: Color, outer: Color) -> void:
+	var fringe := PackedVector2Array()
+	var tones := PackedColorArray()
+	var idx := PackedInt32Array()
+	fringe.resize(32)
+	tones.resize(32)
+	var px := 1.1 / _vzd
+	for i in 8:
+		var out := (ring_pts[i + 8] - ring_pts[i]).normalized() * px
+		fringe[i] = ring_pts[i] - out
+		fringe[i + 8] = ring_pts[i]
+		fringe[i + 16] = ring_pts[i + 8]
+		fringe[i + 24] = ring_pts[i + 8] + out
+		tones[i] = Color(inner, 0.0)
+		tones[i + 8] = inner
+		tones[i + 16] = outer
+		tones[i + 24] = Color(outer, 0.0)
+		var j := (i + 1) % 8
+		for band: int in [0, 16]:
+			idx.append_array([band + i, band + j, band + i + 8, band + j, band + j + 8, band + i + 8])
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), idx, fringe, tones)
 
 
 ## Lona: o chão escuro do ginásio, o octógono claro com a luz forte no meio, a faixa escura junto
@@ -12839,9 +12877,9 @@ func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 		_ci.draw_polyline(PackedVector2Array([gate[0], gate[1], gate[3], gate[2]]), Color("#131720"), frame)
 		for f: float in [0.19, 0.75]:
 			var hinge := gate[0].lerp(gate[1], f)
-			_ci.draw_line(hinge, hinge.lerp(gate[1], 0.16), Color("#474E57"), frame * 1.78)
+			_ci.draw_line(hinge, hinge.lerp(gate[1], 0.07), Color("#232932"), frame * 1.35)
 		var latch := gate[2].lerp(gate[3], 0.44)
-		_ci.draw_line(latch, latch + Vector2(frame * 1.75, 0), Color("#343D48"), frame * 1.56)
+		_ci.draw_line(latch, latch + Vector2(frame * 1.5, 0), Color("#262D37"), frame * 0.8)
 	# Rodapé acolchoado (preto, com o filete da casa em cima) e as placas no painel do fundo.
 	_pad(a1, b1, bb0, ab0)
 	var ra := _tube_radius(a)

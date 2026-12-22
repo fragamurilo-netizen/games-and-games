@@ -6,6 +6,7 @@ uniform float time_s = 0.;
 uniform vec4 red_axis = vec4(0.);
 uniform vec4 blue_axis = vec4(0.);
 uniform float body_radius = 0.15;
+uniform float stage_aspect = 1.;
 
 // As duas cápsulas seguem a cabeça e o quadril na projeção da câmera.
 // A torcida continua no plano de fundo mesmo quando os atletas se separam.
@@ -26,9 +27,10 @@ float face_light(vec2 p, vec2 head, float aspect) {
 void fragment() {
 	vec2 texel = SCREEN_PIXEL_SIZE * 0.84;
 	vec2 st = SCREEN_UV;
-	float aspect = texel.y / texel.x;
-	float subject_weight = max(subject(st, red_axis, aspect), subject(st, blue_axis, aspect));
-	float face = max(face_light(st,red_axis.xy,aspect),face_light(st,blue_axis.xy,aspect));
+	// Os eixos vêm em fração do palco. A tela do celular é maior que ele, então a posição
+	// é a do próprio retângulo (UV), não a da tela inteira.
+	float subject_weight = max(subject(UV, red_axis, stage_aspect), subject(UV, blue_axis, stage_aspect));
+	float face = max(face_light(UV,red_axis.xy,stage_aspect),face_light(UV,blue_axis.xy,stage_aspect));
 	vec3 base = texture(screen_tex, st).rgb;
 	vec3 a = texture(screen_tex, st + texel * vec2(-1., -1.)).rgb;
 	vec3 b = texture(screen_tex, st + texel * vec2(1., 1.)).rgb;
@@ -81,7 +83,7 @@ void fragment() {
 	rgb += vec3(.010,.016,.026)*(1.-subject_weight)*smoothstep(.01,.17,light)*shadow;
 	// Plateia em penumbra e meios-tons mais neutros na pele.
 	float seats = (1.-subject_weight) * (1.-smoothstep(.1,.52,light));
-	rgb *= 1.-.28*seats;
+	rgb *= 1.-.12*seats;
 	rgb = mix(vec3(dot(rgb,y)),rgb,1.-.09*skin);
 	vec2 v = (UV - focus) * vec2(1.17,1.);
 	rgb *= 1. - 0.29*smoothstep(0.32,0.94,length(v))*(1.-0.74*subject_weight);

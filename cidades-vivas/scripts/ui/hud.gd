@@ -85,6 +85,7 @@ var pause: Control
 var intro: Control
 var bubbles: Control
 var dialogue: DialogueBox             # retrato + fala dos personagens da história
+var waypoint_name := ""               # nome do lugar, quando o destino veio de um ícone do mapa
 var waypoint := Vector3.INF           # destino marcado no mapa (botão direito no mapa M)
 var route := PackedVector3Array()     # rota do GPS (mundo)
 var route_len := 0.0
@@ -790,9 +791,18 @@ func set_prompt(text: String) -> void:
 ## Marca (ou tira, com Vector3.INF) o destino do GPS.
 func set_waypoint(p: Vector3) -> void:
 	waypoint = p
+	waypoint_name = ""
 	_update_route()
 	if p.is_finite():
 		toast("Destino marcado no GPS", "missao")
+
+
+## Destino que é um lugar do mapa (ícone): guarda o nome para o cartão da rota.
+func set_waypoint_named(p: Vector3, nome: String) -> void:
+	waypoint = p
+	waypoint_name = nome
+	_update_route()
+	toast("GPS: %s" % nome, "missao")
 
 
 func gps_target() -> Vector3:

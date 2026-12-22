@@ -43,6 +43,7 @@ signal dropped(b: Building)
 
 var costa: CostaVerde
 var civic: CivicPlan
+var commerce: CommercePlan
 var index: WorldIndex
 var focus := Vector3.ZERO
 var night := false
@@ -69,6 +70,7 @@ func setup(c: CostaVerde, idx: WorldIndex) -> void:
 	if Furnisher._ints.is_empty():
 		Furnisher.prepare()
 	civic = CivicPlan.of(c.data, REGIONS)
+	commerce = CommercePlan.of(c.data, civic)
 
 
 func _exit_tree() -> void:
@@ -127,7 +129,8 @@ func _process(delta: float) -> void:
 func supported(bd: Dictionary) -> bool:
 	if not USES.has(int(bd["kind"])):
 		return false
-	var side := MAX_SIDE_CIVIC if civic != null and civic.by_id.has(int(bd["id"])) else MAX_SIDE
+	var big := (civic != null and civic.by_id.has(int(bd["id"]))) or (commerce != null and commerce.by_id.has(int(bd["id"])))
+	var side := MAX_SIDE_CIVIC if big else MAX_SIDE
 	if int(bd["floors"]) > MAX_FLOORS or float(bd["w"]) > side or float(bd["d"]) > side:
 		return false
 	if float(bd["w"]) < 3.5 or float(bd["d"]) < 3.5:
@@ -208,12 +211,27 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 		fac["letreiro_fundo"] = sg[0]
 		fac["letreiro_cor"] = sg[1]
 		return
+	var co: Dictionary = commerce.info(id) if commerce != null else {}
+	if not co.is_empty():
+		# negócio do CommercePlan: o salão de vendas usa o programa do tipo e a fachada leva o nome
+		spec["loja"] = co["tipo"]
+		var fac2: Dictionary = spec["fachada"]
+		fac2["letreiro"] = co["nome"]
+		var lt: Array = commerce.cfg.get("letreiros", {}).get(String(co["tipo"]), ["#1d2a3a", "#ffe9c2"])
+		fac2["letreiro_fundo"] = lt[0]
+		fac2["letreiro_cor"] = lt[1]
+		if String(co["em"]) != "terreo":
+			spec["uso"] = "loja"
+			spec["nome"] = co["nome"]
+			spec.erase("loja_terreo")
+			return
 	if kind == WorldCell.K_TORRE:
 		spec["uso"] = "escritorio" if (int(bd["flags"]) & WorldCell.FL_GLASS) != 0 else "apartamentos"
 	elif kind == WorldCell.K_LAMINA and String(di.get("estilo", "")) in ["eixo", "centro_alto"] and id % 3 == 0:
 		spec["uso"] = "salas_comerciais"
 		spec.erase("loja_terreo")
-	if spec["uso"] == "apartamentos" and int(bd["floors"]) >= 3:
+	# a loja do plano no térreo fica: prédio de apartamentos comum, sem trocar para quitinetes
+	if spec["uso"] == "apartamentos" and int(bd["floors"]) >= 3 and not spec.has("loja"):
 		# quitinete nos bairros pobres e no centro velho; alto padrão nos bairros ricos
 		var r := CivicPlan._h(id * 31 + 7) % 100
 		if cls in ["D", "E"] and r < 35 or String(di.get("estilo", "")) == "centro_historico" and r < 25:

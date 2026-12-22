@@ -1,0 +1,4496 @@
+{
+ "_doc": "Programas do comércio de rua do mapa (tools/content/comercio.py).",
+ "padaria": {
+  "nome": "Padaria",
+  "horario": [
+   5,
+   21
+  ],
+  "dias": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "ceramica_bege",
+  "parede": "azulejo_branco",
+  "empregos": [
+   {
+    "job": "padeiro",
+    "vagas": 1
+   },
+   {
+    "job": "atendente_padaria",
+    "vagas": 1
+   },
+   {
+    "job": "caixa_padaria",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_padaria"
+    ],
+    "onde": "parede",
+    "chave": "balcao",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "estufa_salgados"
+    ],
+    "onde": "sobre",
+    "sobre": "balcao"
+   },
+   {
+    "obj": [
+     "prateleira_mercado"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 3
+   },
+   {
+    "obj": [
+     "expositor_bebidas"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "caixa_balcao"
+    ],
+    "onde": "parede",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "mesa_lanchonete",
+     "mesa_bar"
+    ],
+    "onde": "fileiras",
+    "eixo": "atravessado",
+    "corredor": 0.9,
+    "max": 4
+   },
+   {
+    "obj": [
+     "painel_cardapio"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "tv_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.5
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "producao_padaria",
+    "area": 8.0
+   },
+   {
+    "tipo": "estoque",
+    "area": 4.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "bar": {
+  "nome": "Bar",
+  "horario": [
+   10,
+   2
+  ],
+  "dias": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "ceramica_vermelha",
+  "parede": "azulejo_branco",
+  "empregos": [
+   {
+    "job": "bartender",
+    "vagas": 1
+   },
+   {
+    "job": "garcom",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_bar"
+    ],
+    "onde": "parede",
+    "chave": "balcao",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "prateleira_bebidas"
+    ],
+    "onde": "parede",
+    "frente": "balcao"
+   },
+   {
+    "obj": [
+     "freezer_horizontal"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "expositor_bebidas"
+    ],
+    "onde": "parede",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "mesa_bar",
+     "mesa_plastico"
+    ],
+    "onde": "fileiras",
+    "eixo": "atravessado",
+    "corredor": 0.9,
+    "max": 6
+   },
+   {
+    "obj": [
+     "sinuca"
+    ],
+    "onde": "centro",
+    "p": 0.45
+   },
+   {
+    "obj": [
+     "tv_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.85
+   },
+   {
+    "obj": [
+     "bandeira_time"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "poster",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 4.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   },
+   {
+    "tipo": "copa",
+    "area": 3.0
+   }
+  ]
+ },
+ "restaurante": {
+  "nome": "Restaurante por quilo",
+  "horario": [
+   11,
+   16
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "porcelanato",
+  "parede": "tinta_off_white",
+  "empregos": [
+   {
+    "job": "cozinheiro",
+    "vagas": 1
+   },
+   {
+    "job": "auxiliar_cozinha",
+    "vagas": 1
+   },
+   {
+    "job": "garcom",
+    "vagas": 1
+   },
+   {
+    "job": "caixa_restaurante",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "buffet_self_service"
+    ],
+    "onde": "parede",
+    "chave": "buffet",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "balanca_mercado"
+    ],
+    "onde": "parede",
+    "frente": "buffet"
+   },
+   {
+    "obj": [
+     "caixa_registradora"
+    ],
+    "onde": "parede",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "expositor_bebidas"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "mesa_restaurante"
+    ],
+    "onde": "fileiras",
+    "eixo": "atravessado",
+    "corredor": 1.0,
+    "max": 12
+   },
+   {
+    "obj": [
+     "tv_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "quadro_paisagem",
+     "quadro_mar"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "cozinha_industrial",
+    "area": 9.0
+   },
+   {
+    "tipo": "estoque",
+    "area": 4.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   },
+   {
+    "tipo": "vestiario",
+    "area": 3.0
+   }
+  ]
+ },
+ "pizzaria": {
+  "nome": "Pizzaria",
+  "horario": [
+   18,
+   24
+  ],
+  "dias": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "ceramica_rustica",
+  "parede": "tijolo_aparente",
+  "empregos": [
+   {
+    "job": "pizzaiolo",
+    "vagas": 1
+   },
+   {
+    "job": "garcom",
+    "vagas": 1
+   },
+   {
+    "job": "entregador",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "forno_pizza"
+    ],
+    "onde": "parede",
+    "chave": "forno",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "balcao_bar",
+     "balcao_padaria"
+    ],
+    "onde": "parede",
+    "frente": "forno"
+   },
+   {
+    "obj": [
+     "caixa_balcao"
+    ],
+    "onde": "parede",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "expositor_bebidas"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "mesa_restaurante"
+    ],
+    "onde": "fileiras",
+    "eixo": "atravessado",
+    "corredor": 1.0,
+    "max": 10
+   },
+   {
+    "obj": [
+     "painel_cardapio"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_paisagem",
+     "foto_fundador"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "cozinha_industrial",
+    "area": 9.0
+   },
+   {
+    "tipo": "estoque",
+    "area": 4.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "acaiteria": {
+  "nome": "Açaí e sorvete",
+  "horario": [
+   11,
+   23
+  ],
+  "dias": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "porcelanato",
+  "parede": "tinta_lilas",
+  "empregos": [
+   {
+    "job": "atendente_lanchonete",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "freezer_sorvete"
+    ],
+    "onde": "parede",
+    "chave": "balcao",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "caixa_balcao"
+    ],
+    "onde": "parede",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "expositor_bebidas"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "mesa_lanchonete"
+    ],
+    "onde": "fileiras",
+    "eixo": "atravessado",
+    "corredor": 0.9,
+    "max": 5
+   },
+   {
+    "obj": [
+     "painel_cardapio"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 6.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "hortifruti": {
+  "nome": "Hortifrúti",
+  "horario": [
+   7,
+   20
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "ceramica_antiderrapante",
+  "parede": "tinta_verde_agua",
+  "empregos": [
+   {
+    "job": "caixa_mercado",
+    "vagas": 1
+   },
+   {
+    "job": "repositor",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "caixa_mercado"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "balanca_mercado"
+    ],
+    "onde": "parede",
+    "frente": "caixa"
+   },
+   {
+    "obj": [
+     "expositor_refrigerado"
+    ],
+    "onde": "parede",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "banca_hortifruti"
+    ],
+    "onde": "fileiras",
+    "eixo": "frente",
+    "corredor": 1.1,
+    "max": 8,
+    "quebra": 4
+   },
+   {
+    "obj": [
+     "cestas_mercado"
+    ],
+    "onde": "parede",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 5.0
+   },
+   {
+    "tipo": "camara_fria",
+    "area": 3.0
+   }
+  ]
+ },
+ "agencia_banco": {
+  "nome": "Agência bancária",
+  "horario": [
+   10,
+   16
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "piso": "porcelanato_grande",
+  "parede": "tinta_cinza_claro",
+  "empregos": [
+   {
+    "job": "caixa_banco",
+    "vagas": 2
+   },
+   {
+    "job": "gerente_banco",
+    "vagas": 1
+   },
+   {
+    "job": "vigilante",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "guiche_banco"
+    ],
+    "onde": "parede",
+    "chave": "guiche",
+    "longe_porta": true,
+    "n": [
+     2,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "caixa_eletronico"
+    ],
+    "onde": "parede",
+    "perto_porta": true,
+    "n": [
+     2,
+     4
+    ]
+   },
+   {
+    "obj": [
+     "mesa_gerente"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "cadeira_espera"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "painel_senha"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "detector_metais"
+    ],
+    "onde": "parede",
+    "perto_porta": true,
+    "p": 0.7
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "escritorio_loja",
+    "area": 6.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   },
+   {
+    "tipo": "copa",
+    "area": 3.0
+   }
+  ]
+ },
+ "pet_shop": {
+  "nome": "Pet shop",
+  "horario": [
+   9,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "porcelanato",
+  "parede": "tinta_azul_claro",
+  "empregos": [
+   {
+    "job": "atendente_pet",
+    "vagas": 1
+   },
+   {
+    "job": "tosador",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_vitrine"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "estante_racao"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 3
+   },
+   {
+    "obj": [
+     "gaiola_passaros"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "aquario"
+    ],
+    "onde": "parede",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "cama_cachorro",
+     "pote_racao"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "banho_tosa",
+    "area": 6.0
+   },
+   {
+    "tipo": "estoque",
+    "area": 3.0
+   }
+  ]
+ },
+ "papelaria": {
+  "nome": "Papelaria e copiadora",
+  "horario": [
+   8,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "piso_vinilico",
+  "parede": "tinta_branca",
+  "empregos": [
+   {
+    "job": "vendedor_loja",
+    "vagas": 1
+   },
+   {
+    "job": "operador_copiadora",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_vitrine"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "prateleira_mercado"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 5
+   },
+   {
+    "obj": [
+     "copiadora"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "impressora"
+    ],
+    "onde": "parede",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "mochila_escolar"
+    ],
+    "onde": "parede",
+    "p": 0.5
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 6.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "otica": {
+  "nome": "Ótica",
+  "horario": [
+   9,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "porcelanato",
+  "parede": "tinta_off_white",
+  "empregos": [
+   {
+    "job": "vendedor_otica",
+    "vagas": 1
+   },
+   {
+    "job": "optometrista",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_vitrine_oculos"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "expositor_oculos"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 4
+   },
+   {
+    "obj": [
+     "espelho_parede"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "mesa_gerente"
+    ],
+    "onde": "parede",
+    "p": 0.7
+   },
+   {
+    "obj": [
+     "cadeira_espera"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "consultorio",
+    "area": 6.0
+   },
+   {
+    "tipo": "estoque",
+    "area": 3.0
+   }
+  ]
+ },
+ "material_construcao": {
+  "nome": "Material de construção",
+  "horario": [
+   7,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "cimento_queimado",
+  "parede": "tinta_cinza",
+  "empregos": [
+   {
+    "job": "vendedor_material",
+    "vagas": 1
+   },
+   {
+    "job": "estoquista",
+    "vagas": 1
+   },
+   {
+    "job": "caixa_mercado",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "caixa_registradora"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "estante_tintas"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 3
+   },
+   {
+    "obj": [
+     "estante_aco"
+    ],
+    "onde": "fileiras",
+    "eixo": "frente",
+    "corredor": 1.2,
+    "max": 8
+   },
+   {
+    "obj": [
+     "saco_cimento",
+     "pilha_tijolos"
+    ],
+    "onde": "parede",
+    "n": [
+     2,
+     4
+    ]
+   },
+   {
+    "obj": [
+     "carrinho_mao"
+    ],
+    "onde": "parede",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "almoxarifado",
+    "area": 8.0
+   },
+   {
+    "tipo": "escritorio_loja",
+    "area": 3.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "autopecas": {
+  "nome": "Autopeças",
+  "horario": [
+   8,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "cimento_queimado",
+  "parede": "tinta_cinza_claro",
+  "empregos": [
+   {
+    "job": "balconista_autopecas",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_autopecas"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "estante_aco"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 6
+   },
+   {
+    "obj": [
+     "pilha_pneus"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "tambores_oleo"
+    ],
+    "onde": "parede",
+    "p": 0.5
+   },
+   {
+    "obj": [
+     "poster"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 6.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "oficina_mecanica": {
+  "nome": "Oficina mecânica",
+  "horario": [
+   8,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "piso_industrial",
+  "parede": "tinta_cinza",
+  "empregos": [
+   {
+    "job": "mecanico",
+    "vagas": 2
+   },
+   {
+    "job": "auxiliar_mecanico",
+    "vagas": 1
+   },
+   {
+    "job": "recepcionista_oficina",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "elevador_automotivo"
+    ],
+    "onde": "parede",
+    "chave": "elevador",
+    "n": [
+     1,
+     3
+    ],
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "balcao_recepcao"
+    ],
+    "onde": "parede",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "bancada_ferramentas"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 3
+   },
+   {
+    "obj": [
+     "mesa_alinhamento"
+    ],
+    "onde": "parede",
+    "p": 0.5
+   },
+   {
+    "obj": [
+     "compressor_ar",
+     "caixa_ferramentas"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "pilha_pneus",
+     "tambores_oleo"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "armario_aco"
+    ],
+    "onde": "parede",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "calendario_parede",
+     "poster"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "escritorio_loja",
+    "area": 4.0
+   },
+   {
+    "tipo": "almoxarifado",
+    "area": 5.0
+   },
+   {
+    "tipo": "vestiario",
+    "area": 3.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "borracharia": {
+  "nome": "Borracharia",
+  "horario": [
+   7,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "cimento_queimado",
+  "parede": "tinta_descascada",
+  "empregos": [
+   {
+    "job": "borracheiro",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "pilha_pneus"
+    ],
+    "onde": "parede",
+    "n": [
+     2,
+     4
+    ],
+    "chave": "pneus"
+   },
+   {
+    "obj": [
+     "compressor_ar"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "bancada_ferramentas",
+     "caixa_ferramentas"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "cadeira_plastico"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ]
+ },
+ "igreja_evangelica": {
+  "nome": "Igreja",
+  "horario": [
+   18,
+   22
+  ],
+  "dias": [
+   0,
+   2,
+   4,
+   6
+  ],
+  "piso": "ceramica_branca",
+  "parede": "tinta_branca",
+  "empregos": [
+   {
+    "job": "pastor",
+    "vagas": 1
+   },
+   {
+    "job": "obreiro",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "pulpito"
+    ],
+    "onde": "parede",
+    "chave": "altar",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "instrumentos_louvor"
+    ],
+    "onde": "parede",
+    "frente": "altar",
+    "p": 0.85
+   },
+   {
+    "obj": [
+     "banco_igreja",
+     "cadeira_plastico"
+    ],
+    "onde": "fileiras",
+    "eixo": "frente",
+    "corredor": 0.9,
+    "max": 14,
+    "central": true
+   },
+   {
+    "obj": [
+     "aparelho_som"
+    ],
+    "onde": "parede",
+    "p": 0.7
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "escritorio",
+    "area": 4.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "distribuidora_bebidas": {
+  "nome": "Distribuidora de bebidas",
+  "horario": [
+   9,
+   23
+  ],
+  "dias": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "cimento_queimado",
+  "parede": "tinta_cinza",
+  "empregos": [
+   {
+    "job": "atendente_distribuidora",
+    "vagas": 1
+   },
+   {
+    "job": "entregador",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "caixa_balcao"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "paleteira_caixas"
+    ],
+    "onde": "fileiras",
+    "eixo": "frente",
+    "corredor": 1.1,
+    "max": 6
+   },
+   {
+    "obj": [
+     "freezer_horizontal"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "expositor_bebidas"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 3
+   },
+   {
+    "obj": [
+     "mesa_plastico"
+    ],
+    "onde": "parede",
+    "p": 0.5
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 8.0
+   }
+  ]
+ },
+ "lavanderia": {
+  "nome": "Lavanderia",
+  "horario": [
+   8,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "ceramica_branca",
+  "parede": "azulejo_branco",
+  "empregos": [
+   {
+    "job": "atendente_lavanderia",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_recepcao"
+    ],
+    "onde": "parede",
+    "chave": "balcao",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "lavadora_industrial"
+    ],
+    "onde": "parede",
+    "n": [
+     2,
+     4
+    ]
+   },
+   {
+    "obj": [
+     "secadora_industrial"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "arara_lavanderia"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "tabua_passar"
+    ],
+    "onde": "parede",
+    "p": 0.8
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 3.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "floricultura": {
+  "nome": "Floricultura",
+  "horario": [
+   8,
+   19
+  ],
+  "dias": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "ceramica_rustica",
+  "parede": "tinta_verde_agua",
+  "empregos": [
+   {
+    "job": "florista",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "caixa_balcao"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "baldes_flores"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 4
+   },
+   {
+    "obj": [
+     "vaso_planta_grande",
+     "planta_vaso"
+    ],
+    "onde": "parede",
+    "n": [
+     2,
+     4
+    ]
+   },
+   {
+    "obj": [
+     "vaso_flores"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 3.0
+   }
+  ]
+ },
+ "clinica_odonto": {
+  "nome": "Consultório odontológico",
+  "horario": [
+   8,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "porcelanato",
+  "parede": "tinta_branca",
+  "empregos": [
+   {
+    "job": "dentista",
+    "vagas": 1
+   },
+   {
+    "job": "auxiliar_saude_bucal",
+    "vagas": 1
+   },
+   {
+    "job": "recepcionista",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_recepcao"
+    ],
+    "onde": "parede",
+    "chave": "balcao",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "cadeira_espera"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "tv_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.7
+   },
+   {
+    "obj": [
+     "quadro_abstrato",
+     "quadro_flores"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "consultorio_odonto",
+    "area": 9.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "assistencia_celular": {
+  "nome": "Celulares e assistência técnica",
+  "horario": [
+   9,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "porcelanato",
+  "parede": "tinta_branca",
+  "empregos": [
+   {
+    "job": "tecnico_celular",
+    "vagas": 1
+   },
+   {
+    "job": "vendedor_loja",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_vitrine_celular"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "painel_acessorios"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 3
+   },
+   {
+    "obj": [
+     "bancada_informatica"
+    ],
+    "onde": "parede",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "bancada_conserto",
+    "area": 4.0
+   }
+  ]
+ },
+ "loja_calcados": {
+  "nome": "Loja de calçados",
+  "horario": [
+   9,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "porcelanato",
+  "parede": "tinta_off_white",
+  "empregos": [
+   {
+    "job": "vendedor_loja",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "caixa_registradora"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "prateleira_calcados"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 6
+   },
+   {
+    "obj": [
+     "banqueta"
+    ],
+    "onde": "centro",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "espelho_parede"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 6.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "loja_moveis": {
+  "nome": "Móveis e eletrodomésticos",
+  "horario": [
+   9,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "porcelanato_grande",
+  "parede": "tinta_off_white",
+  "empregos": [
+   {
+    "job": "vendedor_loja",
+    "vagas": 3
+   },
+   {
+    "job": "caixa_mercado",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "mesa_gerente"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "sofa_3",
+     "sofa_retratil",
+     "sofa_2"
+    ],
+    "onde": "parede",
+    "n": [
+     2,
+     4
+    ]
+   },
+   {
+    "obj": [
+     "geladeira_duplex",
+     "geladeira"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "fogao",
+     "maquina_lavar"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "rack_tv_lcd",
+     "tv_rack"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "mesa_jantar_6",
+     "mesa_jantar_4"
+    ],
+    "onde": "centro",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "guarda_roupa_6p",
+     "guarda_roupa_2p"
+    ],
+    "onde": "parede",
+    "p": 0.7
+   },
+   {
+    "obj": [
+     "cama_casal_box",
+     "cama_queen"
+    ],
+    "onde": "centro",
+    "p": 0.8
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "almoxarifado",
+    "area": 8.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "perfumaria": {
+  "nome": "Perfumaria e cosméticos",
+  "horario": [
+   9,
+   20
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "porcelanato",
+  "parede": "tinta_rosa",
+  "empregos": [
+   {
+    "job": "vendedor_loja",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_vitrine_perfume"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "prateleira_farmacia"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 5
+   },
+   {
+    "obj": [
+     "espelho_parede"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 6.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "joalheria": {
+  "nome": "Joalheria",
+  "horario": [
+   10,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "marmore_branco",
+  "parede": "tinta_off_white",
+  "empregos": [
+   {
+    "job": "vendedor_joalheria",
+    "vagas": 2
+   },
+   {
+    "job": "seguranca",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_vitrine_joias"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "n": [
+     2,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "cofre"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "espelho_parede"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "lustre"
+    ],
+    "onde": "teto",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "escritorio_loja",
+    "area": 4.0
+   }
+  ]
+ },
+ "autoescola": {
+  "nome": "Autoescola",
+  "horario": [
+   8,
+   20
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "piso_vinilico",
+  "parede": "tinta_azul_claro",
+  "empregos": [
+   {
+    "job": "instrutor_autoescola",
+    "vagas": 2
+   },
+   {
+    "job": "recepcionista",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "balcao_recepcao"
+    ],
+    "onde": "parede",
+    "chave": "balcao",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "simulador_direcao"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "cadeira_espera"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "poster"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "sala_aula",
+    "area": 12.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "variedades": {
+  "nome": "Bazar e utilidades",
+  "horario": [
+   8,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "ceramica_cinza",
+  "parede": "tinta_branca",
+  "empregos": [
+   {
+    "job": "vendedor_loja",
+    "vagas": 1
+   },
+   {
+    "job": "caixa_mercado",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "caixa_registradora"
+    ],
+    "onde": "parede",
+    "chave": "caixa",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "prateleira_mercado"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 6
+   },
+   {
+    "obj": [
+     "gondola_alta"
+    ],
+    "onde": "fileiras",
+    "eixo": "frente",
+    "corredor": 1.1,
+    "max": 6,
+    "quebra": 4
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "estoque",
+    "area": 6.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ },
+ "serralheria": {
+  "nome": "Serralheria",
+  "horario": [
+   7,
+   17
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "piso_industrial",
+  "parede": "tinta_cinza",
+  "empregos": [
+   {
+    "job": "serralheiro",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "bancada_ferramentas"
+    ],
+    "onde": "parede",
+    "chave": "bancada",
+    "n": "encher",
+    "max": 4
+   },
+   {
+    "obj": [
+     "compressor_ar",
+     "caixa_ferramentas"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "armario_aco",
+     "estante_aco"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "balcao_recepcao"
+    ],
+    "onde": "parede",
+    "perto_porta": true,
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "p": 0.6,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "p": 0.55,
+    "se": {
+     "classe": [
+      "A",
+      "B"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "ventilador_teto"
+    ],
+    "onde": "teto",
+    "p": 0.5,
+    "se": {
+     "classe": [
+      "C",
+      "D",
+      "E"
+     ],
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "foto_fundador",
+     "calendario_parede"
+    ],
+    "onde": "parede_alta",
+    "p": 0.35
+   },
+   {
+    "obj": [
+     "planta_vaso",
+     "vaso_planta_grande"
+    ],
+    "onde": "canto",
+    "p": 0.35
+   }
+  ],
+  "fundos": [
+   {
+    "tipo": "escritorio_loja",
+    "area": 3.0
+   },
+   {
+    "tipo": "banheiro_publico",
+    "area": 3.0
+   }
+  ]
+ }
+}
