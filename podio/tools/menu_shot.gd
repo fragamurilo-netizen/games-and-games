@@ -30,6 +30,28 @@ func _ready() -> void:
 			g.results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["p"]["eu"])
 			for k in g.results.size():
 				g.results[k]["txt"] = Sport.fmt_time(9.8 + k * 0.04)
+		if tl.begins_with("perfil"):
+			# apresentação de uma prova com a ficha de um atleta: perfil:PROVA:N
+			var q := tl.split(":")
+			g.ev = Roster.event(q[1] if q.size() > 1 else "100m")
+			g.people = Roster.make(g.ev, "BRA", 5)
+			g.mode = "livre"
+			g._clear_scene()
+			g.state = "carrega"
+			await g._load_event()
+			var n := int(q[2]) if q.size() > 2 else 0
+			g.sport.destaque = n
+			g.sport.destaque_cam = n > 0
+			g.set_process(false)          # na placa por software cada quadro leva um segundo: o tempo passa sem desenhar
+			for i in 80:
+				g.sport.step(1.0 / 30.0)
+			for i in 3:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl.replace(":", "_"), 0.9)
+			g.set_process(true)
+			g.sport.queue_free()
+			g.sport = null
+			continue
 		if tl == "cerimonia":
 			g._ceremony()
 			g.t = 6.0

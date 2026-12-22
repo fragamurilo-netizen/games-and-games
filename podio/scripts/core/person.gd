@@ -149,6 +149,76 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	}
 
 
+# o traço de cada atleta: rótulo (m, f), o que faz antes da prova e como comemora (Athlete.fidget e celebrate)
+const TRACO_TXT := {
+	"calmo": ["Calmo", "Calma", "Espera a chamada com as mãos na cintura, sem pressa.", "Braços para cima e um aceno para a arquibancada."],
+	"explosivo": ["Explosivo", "Explosiva", "Saltita e bate no peito para acordar o corpo.", "Braços para cima e soco no ar; quando perde, leva as mãos à cabeça."],
+	"showman": ["De palco", "De palco", "Acena, pede barulho e aplaude a torcida.", "Faz a festa: braços para cima, mão no peito e dedo para o céu."],
+	"timido": ["Tímido", "Tímida", "Fica na sua, soltando os braços.", "Um soco no ar discreto e um aceno rápido."],
+	"focado": ["Focado", "Focada", "Fecha os olhos e respira fundo.", "Braços para cima, depois aplaude os adversários."],
+	"brincalhao": ["Brincalhão", "Brincalhona", "Acena para a câmera e saltita.", "Comemora rindo, com dedo para o céu e aplausos."],
+	"frio": ["Frio", "Fria", "Mãos na cintura e olhar fixo à frente.", "Quase não comemora: um soco no ar e pronto."],
+	"emotivo": ["Emotivo", "Emotiva", "Aponta para o céu antes de competir.", "Leva as mãos à cabeça, sem acreditar, e desaba de emoção."],
+}
+const CURIOS := [
+	"Começou no esporte aos %d anos, numa escolinha do bairro.", "Treina desde os %d anos com a mesma técnica.", "Chegou ao esporte aos %d anos, depois de tentar outros três.",
+	"Estuda educação física entre um treino e outro.", "Cursa engenharia e leva os livros para as viagens.", "Toca violão para relaxar na véspera das provas.",
+	"Não compete sem a mesma meia da sorte.", "É a primeira pessoa da família a disputar os Jogos.", "Tem uma irmã que também compete pela seleção.",
+	"Cozinha para a equipe inteira nos períodos de treino.", "Coleciona os números de peito de todas as provas.", "Dá aulas para crianças do seu clube nas férias.",
+	"Voltou de uma lesão séria há duas temporadas.", "Mudou de cidade aos 15 anos para treinar.", "Escuta sempre a mesma música antes de entrar.",
+	"Anota cada treino num caderno desde a adolescência.", "Adotou um cachorro que virou mascote da equipe.", "Quer ser técnico quando parar de competir.",
+	"Aprendeu três idiomas viajando para competir.", "Divide o quarto da vila com o melhor amigo de infância.",
+]
+const MESES := ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
+static var _cities: Dictionary = {}
+
+
+## Perfil de um atleta, tirado sempre dos mesmos sorteios (a semente dele): idade, nascimento, cidade, medidas,
+## mão boa, jeito, ritual, comemoração, experiência e uma curiosidade. Linhas prontas para a tela em "linhas".
+static func profile(p: Dictionary) -> Dictionary:
+	if _cities.is_empty():
+		_cities = DB.read("cidades").get("cidades", {"": []})
+	var sp: Dictionary = p.get("spec", {})
+	var rg := RandomNumberGenerator.new()
+	rg.seed = int(p.get("semente", 1)) + 4242
+	var fem := str(p.get("sexo", "m")) == "f"
+	var idade := int(sp.get("idade", 25))
+	var mes := rg.randi_range(0, 11)
+	var dia := rg.randi_range(1, 28)
+	var ano := 2028 - idade - (1 if mes > 6 else 0)        # os Jogos são em julho de 2028
+	var h := float(sp.get("altura", 1.75))
+	var imc := clampf((20.4 if not fem else 19.0) + 8.0 * (float(sp.get("musculo", 0.6)) - 0.5) + 10.0 * (float(sp.get("gordura", 0.25)) - 0.25), 17.0, 38.0)
+	var peso := int(round(imc * h * h))
+	var cs: Array = _cities.get(str(p.get("pais", "")), [])
+	var cidade := str(cs[rg.randi() % cs.size()]) if not cs.is_empty() else str(country(str(p.get("pais", "BRA")))["nome"])
+	var tr: Array = TRACO_TXT.get(str(p.get("traco", "calmo")), TRACO_TXT["calmo"])
+	var jogos := clampi(1 + int((idade - 19 + rg.randi_range(-2, 2)) / 4.0), 1, 5)
+	var forca := float(p.get("forca", 0.6))
+	var estrelas := clampi(int(round(1.0 + (forca - 0.42) / 0.5 * 4.0)), 1, 5)
+	var cur := str(CURIOS[rg.randi() % CURIOS.size()])
+	if "%d" in cur:
+		cur = cur % rg.randi_range(6, 13)
+	if fem:
+		cur = cur.replace("o melhor amigo", "a melhor amiga").replace("ser técnico", "ser técnica").replace("com a mesma técnica", "com a mesma treinadora")
+	var mao := ("Canhot" if str(p.get("mao", "D")) == "E" else "Destr") + ("a" if fem else "o")
+	var out := {
+		"nome": full(p), "pais": str(country(str(p.get("pais", "BRA")))["nome"]), "idade": idade, "nascimento": "%d de %s de %d" % [dia, MESES[mes], ano],
+		"cidade": cidade, "altura": h, "peso": peso, "mao": mao, "jeito": str(tr[1 if fem else 0]), "ritual": str(tr[2]), "comemora": str(tr[3]),
+		"jogos": jogos, "estrelas": estrelas, "curiosidade": cur,
+	}
+	out["linhas"] = [
+		["Idade", "%d anos · %s" % [idade, out["nascimento"]]],
+		["De", "%s, %s" % [cidade, out["pais"]]],
+		["Medidas", ("%.2f m · %d kg · %s" % [h, peso, mao.to_lower()]).replace(".", ",")],
+		["Jogos", "Estreia nos Jogos" if jogos == 1 else "%dª participação nos Jogos" % jogos],
+		["Jeito", out["jeito"]],
+		["Antes da prova", out["ritual"]],
+		["Comemoração", out["comemora"]],
+		["Curiosidade", cur],
+	]
+	return out
+
+
 static func full(p: Dictionary) -> String:
 	return "%s %s" % [p["nome"], p["sobrenome"]]
 

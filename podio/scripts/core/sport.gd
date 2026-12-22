@@ -28,6 +28,8 @@ var _done_sent := false
 var _timers: Array = []
 var _shk := 0.0
 var _fid := false
+var destaque := 0                      # atleta em destaque na apresentação (índice em people): a ficha na tela é a dele
+var destaque_cam := false              # o jogador passou pelos atletas: a câmera vai até quem está em destaque
 
 
 func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
@@ -142,7 +144,19 @@ func step(dt: float) -> void:
 			for a in ath:
 				if a.mode == 0 and Athlete.STAND.has(a.clip) and not a.reacting():
 					a.fidget()
-		_intro_cam(clampf(pt / intro_len, 0, 1))
+		var dsp := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+		if dsp != 0 and people.size() > 1 and not Ctl.bot_on:
+			destaque = wrapi(destaque + dsp, 0, people.size())
+			destaque_cam = true
+			Sfx.play("ui_move")
+		var sa := athlete_of(destaque) if destaque_cam else null
+		if sa != null and sa.visible and sa.is_inside_tree():
+			# de perto, de frente, na altura do rosto
+			var x := sa.global_transform
+			var hp := sa.bone_pos(4)
+			cam.to(hp + x.basis.z * 3.0 + x.basis.x * 0.8 + Vector3(0, 0.05, 0), hp + Vector3(0, -0.20, 0) - x.basis.x * 0.10, 27, 4.5)
+		else:
+			_intro_cam(clampf(pt / intro_len, 0, 1))
 		if (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):
 			start_play()
 	elif phase == "play":
@@ -183,6 +197,7 @@ func start_play() -> void:
 	phase = "play"
 	pt = 0.0
 	t = 0.0
+	destaque_cam = false
 	for a in ath:
 		a.emote_stop()
 	Ctl.poll()
@@ -221,6 +236,17 @@ func finish(rows: Array, wait := 2.5) -> void:
 			var i := people.find(rows[k]["p"])
 			if i >= 0 and not ath[i].reacting() and ath[i].can_react():
 				ath[i].celebrate(k + 1, rows.size(), effort())
+
+
+## Atleta que representa people[i] na cena (o primeiro da equipe, nas provas de time e nos revezamentos).
+func athlete_of(i: int) -> Athlete:
+	if ath.is_empty() or i < 0 or i >= people.size():
+		return null
+	if ath.size() == people.size():
+		return ath[i]
+	if ath.size() % people.size() == 0:
+		return ath[i * (ath.size() / people.size())]
+	return null
 
 
 ## Cansaço que a prova deixa (0 tiro curto .. 1 prova de fundo): dita a respiração e as reações do fim.
