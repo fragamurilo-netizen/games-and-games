@@ -1037,6 +1037,7 @@ const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
 const Rise := preload("res://scripts/ui/fight2d/rise_3d.gd")
+const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 var _inertia := HitInertia.new()
 var _capture := Capture.new()
@@ -1503,6 +1504,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		waist_pt = hip.lerp(neck, 0.34)
 		up = (neck - hip).normalized()
 		fw = LooseBody.chest_of(spot).x
+		if loose.has("spine"):
+			waist_pt = hip + ((loose.spine[0] as Vector3).normalized() * 0.65 + up * 0.35).normalized() * hip.distance_to(neck) * 0.36
 		f.frame_hip = hip
 	if not swung.is_empty() and loose.is_empty():
 		f.root.transform = swung.root
@@ -1705,8 +1708,12 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float) -> Dic
 				out = {"points": take.slice(0, LooseBody.COUNT), "roll": take[LooseBody.COUNT].x}
 				if take.size() > LooseBody.COUNT + 1:
 					out.gaze = take[LooseBody.COUNT + 1]
+				if take.size() > LooseBody.COUNT + 4:
+					out.spine = [take[LooseBody.COUNT + 2], take[LooseBody.COUNT + 3]]
+					out.palms = take[LooseBody.COUNT + 4]
 		f.erase("spots")
 		return out
+	goal = _floor.over(i, goal)
 	var fall := clampf(float(r.pose.get("fall_mix", 0.0)), 0.0, 1.0) if not AppSettings.reduce_motion else 0.0
 	if fall > 0.02:
 		var clock := brain._end_t if brain._ended else float(brain._act.get("p", 0.0)) * float(brain._act.get("dur", 1.0))
@@ -1730,6 +1737,12 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float) -> Dic
 	else:
 		_loose[i] = null
 		out = _get_up(f, r, i, goal, u)
+		if out.is_empty() and _floor.weight > 0.0:
+			var w := smoothstep(0.0, 1.0, _floor.weight)
+			var line := (goal[LooseBody.NECK] - goal[LooseBody.HIP]).normalized()
+			var held: Array = _floor.spine[i]
+			out = {"points": goal, "roll": 0.0, "gaze": _floor.gaze[i] * w, "spine": [line.lerp(held[0], w), line.lerp(held[1], w)],
+				"palms": Vector3(_floor.open[i].x, _floor.open[i].y, w)}
 	_free[i] = out
 	var shown: PackedVector3Array = out.points if not out.is_empty() else goal
 	var last: Array = f.get("spots", [])
@@ -1763,6 +1776,10 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 	var p: PackedVector3Array = loose.points
 	var chest := LooseBody.chest_of(p)
 	var pelvis := LooseBody.pelvis_of(p)
+	if loose.has("spine"):
+		# No chão a coluna dobra: a bacia e o peito têm cada um a sua inclinação.
+		pelvis = LooseBody._basis(loose.spine[0], p[LooseBody.HP] - p[LooseBody.HP + 1])
+		chest = LooseBody._basis(loose.spine[1], p[LooseBody.SH] - p[LooseBody.SH + 1])
 	var hip := p[LooseBody.HIP]
 	var neck := p[LooseBody.NECK]
 	body.pose_block(Body3D.B_PELVIS, hip, pelvis)
@@ -1788,7 +1805,11 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		# Mão sem força: dedos meio abertos e o dorso para fora do corpo.
 		var back := side * 0.7 + chest.x * 0.35 + Vector3.UP * 0.25
 		back = (back - gd * gd.dot(back)).normalized()
-		if loose.has("gaze"):
+		if loose.has("palms"):
+			var palms: Vector3 = loose.palms
+			var was: Array = body._hand[s]
+			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, palms.z), lerpf(was[1], palms[s], palms.z), lerpf(was[2], 0.05, palms.z))
+		elif loose.has("gaze"):
 			# Quem levanta fecha a mão de novo quando chega à guarda.
 			var was: Array = body._hand[s]
 			var w := (loose.gaze as Vector3).length()
@@ -2079,6 +2100,10 @@ func _stage_cast() -> void:
 		_inertia.play(brain.capture_tape)
 	else:
 		_inertia.step([_figs[0].rig, _figs[1].rig], brain.motion_cue(), _dt, not live)
+	if live and paired:
+		_floor.step(brain, _figs)
+	elif live:
+		_floor.clear()
 	var contacts := _pair_targets() if paired else []
 	var first := StrikeContact.prepare(contacts)
 	for slot in _figs.size():
@@ -2097,6 +2122,8 @@ func _stage_cast() -> void:
 			spot.append(Vector3(float(free.roll), 0, 0))
 			if free.has("gaze"):
 				spot.append(free.gaze)
+			if free.has("spine"):
+				spot.append_array(PackedVector3Array([free.spine[0], free.spine[1], free.palms]))
 		brain.capture_tape[i].append(spot)
 		var swing: Dictionary = _figs[i].get("swing", {})
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
@@ -2213,6 +2240,7 @@ var _loose: Array = [null, null]
 ## Quem está se levantando do chão: [lance, `Rise` ou nulo]. E os pontos que mandaram na malha neste quadro.
 var _rising: Array = [null, null]
 var _free: Array = [{}, {}]
+var _floor := Mat.new()
 var _twirl: Array = [Vector2.ZERO, Vector2.ZERO]
 var _tick := 0
 var _shot := "aberto"
