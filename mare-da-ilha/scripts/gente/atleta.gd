@@ -77,10 +77,28 @@ func base_prancha() -> Transform3D:
 	return Transform3D(b.orthonormalized(), o)
 
 
+## O ar e a água em volta do corpo: vento do dia, plano da superfície e a velocidade da água.
+func _em_volta() -> void:
+	var a := corpo.ar
+	a["vento"] = Vector3(1.4, 0, -s.mar.vento)
+	if s.estado == Surfista.TERRA and s.pos.y > 0.6:
+		a["p"] = Vector3(0, -1000, 0)
+		a["n"] = Vector3.UP
+		return
+	a["n"] = Vector3.UP
+	a["p"] = Vector3(0, s.mar.altura_em(s.pos.x, s.pos.z), 0) if s.estado in [Surfista.MERGULHO, Surfista.NADANDO, Surfista.CAINDO, Surfista.FURANDO] else Vector3.ZERO
+	if s.estado in [Surfista.SURFANDO, Surfista.VOANDO, Surfista.REMANDO]:
+		a["n"] = s.normal
+		a["p"] = s.pos
+	var c: Array = _corrente(s.pos)
+	a["corrente"] = c[1] if s.estado not in [Surfista.SURFANDO, Surfista.REMANDO] else s.vel * 0.3
+
+
 func passo(dt: float) -> void:
 	if dt <= 0.0:
 		return
 	_agua_na_pele(dt)
+	_em_volta()
 	if s.estado == Surfista.TERRA:
 		_terra(dt)
 		return
@@ -328,6 +346,7 @@ func _terra(dt: float) -> void:
 	if v > 2.6:
 		terra.set_pose("correr")
 	terra.update(dt)
+	corpo.ventar(dt)
 	for i in Bones.MAIN:
 		var q := corpo.sk.get_bone_global_pose(i)
 		corpo._p[i] = q.origin

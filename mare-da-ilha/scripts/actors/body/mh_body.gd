@@ -69,6 +69,17 @@ const BOTTOMS := {
 const DENIM := ["calca_jeans", "bermuda_jeans", "short_jeans"]
 static var _skin_arr: Texture2DArray = null
 static var _card_mats: Dictionary = {}
+## Física do cabelo (tools/humanos/fisica_cabelo.py): por ponto, pai, ordem, distância ao couro e 4 ligações
+static var _fis: Dictionary = {}
+static var _fisb := PackedInt32Array()
+static var _viz_cartao: Dictionary = {}
+static var _trava := Mutex.new()
+## Quanto o penteado se segura: [rigidez entre pontos vizinhos, volta ao penteado]. Vale para a ponta.
+const FIOS := {
+	"long01": [0.030, 0.004], "ponytail01": [0.045, 0.006], "braid01": [0.16, 0.008], "tranca_francesa": [0.16, 0.008],
+	"bob01": [0.08, 0.02], "bob02": [0.08, 0.02], "blunt_bob": [0.08, 0.02], "blunt_bob_franja": [0.08, 0.02], "bob_curvo": [0.10, 0.025], "bob_invertido": [0.10, 0.025],
+	"curto_baguncado": [0.20, 0.035], "coque_solto": [0.35, 0.10], "afro01": [0.45, 0.12],
+}
 const SKIN_LAYERS := ["jovem_f", "jovem_m", "meia_f", "meia_m", "velho_f", "velho_m"]
 ## Penteado do jogo -> cartão de cabelo do MakeHuman (lista: escolhe pelo nome da pessoa)
 const HAIR_CARDS := {
@@ -122,6 +133,8 @@ static func _load() -> bool:
 	for k: String in mesh.get("mascaras", {}):
 		_masks[k] = PackedFloat32Array(mesh["mascaras"][k])
 	_cards = _read_json(DIR + "cartoes.json")
+	_fis = _read_json(DIR + "cabelo_fisica.json")
+	_fisb = FileAccess.get_file_as_bytes(DIR + "cabelo_fisica.bin").to_int32_array()
 	_clothes = _read_json(DIR + "roupas.json")
 	_tindex = _read_json(DIR + "alvos.json")
 	_tbuf = FileAccess.get_file_as_bytes(DIR + "alvos.bin")
@@ -438,6 +451,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var cover := _coverage(P, J, j, fit_shell, lk)
 	cover["lining"] = (fit_shell["bottom"] as Dictionary).has("saia") or (fit_shell["top"] as Dictionary).has("saia")
 	cover["hide_base"] = hide_base
+	cover["solto"] = (fit_shell["bottom"] as Dictionary).get("solto", false)
 	var com_cartao := _tem_cartao(p, lk)
 	if com_cartao:
 		lk["linha_cabelo"] = _linha_cabelo(J, _borda_do_cartao(P, J, p, lk))
@@ -468,7 +482,16 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 		var oc := MO.new()
 		_card(oc, P, J, str(cd[0]), cd[1])
 		if oc.verts.size() > 0:
-			surfaces.append({"arrays": oc.to_arrays(), "lods": {}, "wear": true, "card": cd[0]})
+			var sf := {"arrays": oc.to_arrays(), "lods": {}, "wear": true, "card": cd[0]}
+			var sim := _sim_cabelo(str(cd[0]), P, oc)
+			if not sim.is_empty():
+				sf["sim"] = sim
+			surfaces.append(sf)
+	if (fit_shell["bottom"] as Dictionary).get("solto", false):
+		var ob2 := MO.new()
+		var simc := _calcao(ob2, P, NT, J, j, lk, fit_shell["bottom"], cover["bottom"])
+		surfaces.append({"arrays": ob2.to_arrays(), "lods": {}, "wear": true, "sim": simc})
+	j["cranio"] = _cranio(P, J)
 	var face := {}
 	if _skin_arr != null:
 		var age := float(p.get("idade", 30))
@@ -734,6 +757,298 @@ static func _card_list(p: Dictionary, lk: Dictionary) -> Array:
 ## da malha base com pesos, mais um deslocamento na escala da cabeça (o formato .mhclo).
 static func _card(o: MO, P: PackedVector3Array, J: Dictionary, name: String, col: Color) -> void:
 	_proxy(o, P, J, _cards[name], col, [], 1.0, true)
+
+
+## Medidas do crânio desta pessoa, para o cabelo não atravessar a cabeça.
+static func _cranio(P: PackedVector3Array, J: Dictionary) -> Dictionary:
+	var ey := ((J["l-eye"] as Vector3).y + (J["r-eye"] as Vector3).y) * 0.5
+	var c := {"topo": -INF, "rx": 0.0, "zf": -INF, "zt": INF}
+	for i in _parts["pele"]["v"] as PackedInt32Array:
+		var p := P[i]
+		if p.y < ey + 0.03:
+			continue
+		c["topo"] = maxf(c["topo"], p.y)
+		c["rx"] = maxf(c["rx"], absf(p.x))
+		c["zf"] = maxf(c["zf"], p.z)
+		c["zt"] = minf(c["zt"], p.z)
+	return c
+
+
+## Dados do cabelo para o vento: onde cada ponto pende, quanto o fio mede e quanto o penteado segura.
+static func _sim_cabelo(nome: String, P: PackedVector3Array, o: MO) -> Dictionary:
+	if not _fis.has(nome):
+		return {}
+	var cd: Dictionary = _cards[nome]
+	var pos := _proxy_pontos(P, cd)
+	var n := pos.size()
+	var ini := int(_fis[nome]["ini"]) * 7
+	var pv: Array = cd["pv"]
+	var nr := pv.size()
+	var rend := PackedFloat32Array()
+	rend.resize(nr * 4)
+	var de := PackedInt32Array()          # um vértice de cada ponto (para pesos e normal)
+	de.resize(n)
+	de.fill(0)
+	var ids := PackedInt32Array()
+	ids.resize(nr)
+	for r in nr:
+		var i := int(pv[r])
+		ids[r] = i
+		de[i] = r
+		var m := o.norms[r]
+		rend[r * 4] = m.x
+		rend[r * 4 + 1] = m.y
+		rend[r * 4 + 2] = m.z
+	var idb := ids.to_byte_array().to_float32_array()      # o índice viaja nos bits do quarto número
+	for r in nr:
+		rend[r * 4 + 3] = idb[r]
+	var fio: Array = FIOS.get(nome, [0.45, 0.10])
+	var rest := PackedFloat32Array()
+	rest.resize(n * 12)
+	var lig := PackedInt32Array()
+	lig.resize(n * 4)
+	var L := PackedFloat32Array()
+	L.resize(n)
+	var raiz := PackedInt32Array()
+	raiz.resize(n)
+	var dist := _fisb.slice(ini, ini + n * 7).to_byte_array().to_float32_array()
+	for k in n:
+		var i := _fisb[ini + k * 7 + 1]
+		var pai := _fisb[ini + i * 7]
+		raiz[i] = i if pai < 0 else raiz[pai]
+		L[i] = 0.0 if pai < 0 else L[pai] + pos[i].distance_to(pos[pai]) * 1.02
+		var d := dist[i * 7 + 2]
+		var r := de[i]
+		var m := o.norms[r]
+		var solta := smoothstep(0.006, 0.030, d) * smoothstep(0.0, 0.05, L[i])
+		var q := i * 12
+		rest[q] = pos[i].x
+		rest[q + 1] = pos[i].y
+		rest[q + 2] = pos[i].z
+		rest[q + 3] = L[i]
+		rest[q + 4] = m.x
+		rest[q + 5] = m.y
+		rest[q + 6] = m.z
+		rest[q + 7] = minf(d, 0.12)
+		rest[q + 8] = L[i]
+		rest[q + 9] = lerpf(0.75, fio[0], solta)
+		rest[q + 10] = lerpf(0.55, fio[1], solta)
+		rest[q + 11] = 0.35 + 0.65 * solta
+		lig[i * 4] = pai
+		lig[i * 4 + 1] = raiz[i]
+		_pesos_em_bytes(o, r, lig, i * 4 + 2)
+	_trava.lock()
+	if not _viz_cartao.has(nome):
+		var adj := PackedInt32Array()
+		adj.resize(n * 16)
+		adj.fill(-1)
+		var cnt := PackedByteArray()
+		cnt.resize(n)
+		var tri: Array = cd["tri"]
+		var viu := {}
+		for t in range(0, tri.size(), 3):
+			for k in 3:
+				var a := ids[int(tri[t + k])]
+				var b := ids[int(tri[t + (k + 1) % 3])]
+				var ch := mini(a, b) * n + maxi(a, b)
+				if a == b or viu.has(ch):
+					continue
+				viu[ch] = true
+				if cnt[a] < 12:
+					adj[a * 16 + cnt[a]] = b
+					cnt[a] += 1
+				if cnt[b] < 12:
+					adj[b * 16 + cnt[b]] = a
+					cnt[b] += 1
+		for i in n:
+			for k in 4:
+				adj[i * 16 + 12 + k] = _fisb[ini + i * 7 + 3 + k]
+		_viz_cartao[nome] = adj
+	var viz: PackedInt32Array = _viz_cartao[nome]
+	_trava.unlock()
+	return {"cabelo": true, "nome": nome, "n": n, "nr": nr, "rest": rest, "lig": lig, "rend": rend, "adj": viz}
+
+
+## Quatro ossos e quatro pesos de um vértice em dois inteiros (ossos do rosto viram cabeça, dedos viram mão).
+static func _pesos_em_bytes(o: MO, r: int, lig: PackedInt32Array, em: int) -> void:
+	var b := PackedByteArray()
+	b.resize(8)
+	for k in 4:
+		var os := o.bones[r * 4 + k]
+		while os >= Bn.MAIN:
+			os = Bn.PARENTS[os]
+		b[k] = os
+		b[k + 4] = int(round(o.weights[r * 4 + k] * 255.0))
+	lig[em] = b.decode_s32(0)
+	lig[em + 1] = b.decode_s32(4)
+
+
+## Calção de surf de verdade: cós justo, perna larga e reta que balança. Malha própria, mais fina que
+## a do corpo, com os dados da física. Devolve o sim do Vento.
+static func _calcao(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dictionary, j: Dictionary, lk: Dictionary, b: Dictionary, dist: PackedFloat32Array) -> Dictionary:
+	var st: Dictionary = lk["bottom_style"]
+	var u := float(j["H"]) / 1.75
+	var pd: Dictionary = _parts["justa"]
+	var v: PackedInt32Array = pd["v"]
+	var uv: PackedVector2Array = pd["uv"]
+	var tri: PackedInt32Array = pd["tri"]
+	var off := 0.0035 + float(b.get("folga", 0.01)) * 0.35
+	var perna := float(b.get("perna", 3.5)) / 8.0 * (float(j["hip"]) - float(j["ankle"]))
+	var larg := float(b.get("largura", 1.0))
+	# pontos (sem as costuras de UV) e vértices desenhados
+	var no := {}                       # índice do molde -> ponto
+	var C := PackedVector3Array()
+	var ex := PackedVector4Array()     # distância até a borda, folga livre, x de repouso, z da normal
+	var pe: Array = []                 # pesos por ponto
+	var rv := {}                       # vértice do molde -> vértice novo
+	var rn := PackedInt32Array()       # vértice novo -> ponto
+	var ru := PackedVector2Array()
+	var T := PackedInt32Array()
+	for t in range(0, tri.size(), 3):
+		if maxf(dist[v[tri[t]]], maxf(dist[v[tri[t + 1]]], dist[v[tri[t + 2]]])) <= -Wear.MARGIN:
+			continue
+		for k in 3:
+			var r := tri[t + k]
+			var i := v[r]
+			if not no.has(i):
+				no[i] = C.size()
+				var p := P[i]
+				var nn := NT[i]
+				var q := p + nn * off
+				var livre := 0.003
+				var rg := _region_of(i)
+				if rg == 2 or rg == 4:
+					var s := "l" if p.x > 0.0 else "r"
+					var a: Vector3 = J[s + "-upper-leg"]
+					var kn: Vector3 = J[s + "-knee"]
+					var ab := kn - a
+					var tt := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+					var al := (p - a).dot(ab) / ab.length()
+					var fz := clampf(al / perna, 0.0, 1.1)
+					var on := a + ab * tt
+					var dv := p - on
+					var rr := dv.length()
+					var quer := maxf(lerpf(0.092, 0.112, smoothstep(0.1, 1.0, fz)) * u * larg, rr + lerpf(off, 0.012, fz))
+					if rr > 1e-4:
+						q = p.lerp(on + dv / rr * quer, smoothstep(0.0, 0.35, fz)) if quer > rr else q
+						if absf(q.x) < 0.004 or signf(q.x) != signf(p.x):
+							q.x = signf(p.x) * 0.004
+					livre = 0.003 + smoothstep(0.02, 1.0, fz) * 0.060 * u
+				else:
+					var cos_ := dist[i]
+					livre = 0.0 if cos_ < 0.035 else 0.010 * smoothstep(0.035, 0.12, cos_)
+				C.append(q)
+				ex.append(Vector4(dist[i], livre, p.x, nn.z))
+				var acc := {}
+				for w in 4:
+					if _weights[i * 4 + w] > 0.0:
+						acc[_bones[i * 4 + w]] = _weights[i * 4 + w]
+				pe.append(acc)
+			if not rv.has(r):
+				rv[r] = rn.size()
+				rn.append(no[i])
+				ru.append(uv[r] * 1.9)
+			T.append(rv[r])
+	# subdivisão no meio das arestas, com uma passada de alisamento
+	var pm := {}
+	var rm := {}
+	var F := PackedInt32Array()
+	for t in range(0, T.size(), 3):
+		var m := [0, 0, 0]
+		for k in 3:
+			var a := T[t + k]
+			var c := T[t + (k + 1) % 3]
+			var ch := Vector2i(mini(a, c), maxi(a, c))
+			if not rm.has(ch):
+				var na := rn[a]
+				var nc := rn[c]
+				var cn := Vector2i(mini(na, nc), maxi(na, nc))
+				if not pm.has(cn):
+					pm[cn] = C.size()
+					C.append((C[na] + C[nc]) * 0.5)
+					ex.append((ex[na] + ex[nc]) * 0.5)
+					var acc := {}
+					for q: Dictionary in [pe[na], pe[nc]]:
+						for os: int in q:
+							acc[os] = float(acc.get(os, 0.0)) + float(q[os]) * 0.5
+					pe.append(acc)
+				rm[ch] = rn.size()
+				rn.append(pm[cn])
+				ru.append((ru[a] + ru[c]) * 0.5)
+			m[k] = rm[ch]
+		F.append_array([T[t], m[0], m[2], m[0], T[t + 1], m[1], m[2], m[1], T[t + 2], m[0], m[1], m[2]])
+	var n := C.size()
+	var nr := rn.size()
+	var soma := PackedVector3Array()
+	var qt := PackedFloat32Array()
+	soma.resize(n)
+	qt.resize(n)
+	for t in range(0, F.size(), 3):
+		for k in 3:
+			var a := rn[F[t + k]]
+			var c := rn[F[t + (k + 1) % 3]]
+			soma[a] += C[c]
+			soma[c] += C[a]
+			qt[a] += 1.0
+			qt[c] += 1.0
+	for i in n:
+		if qt[i] >= 8.0 and absf(ex[i].x) > 0.004:
+			C[i] = C[i].lerp(soma[i] / qt[i], 0.45)
+	var N := PackedVector3Array()
+	N.resize(n)
+	var adj := PackedInt32Array()
+	adj.resize(n * 16)
+	adj.fill(-1)
+	var cnt := PackedByteArray()
+	cnt.resize(n)
+	for t in range(0, F.size(), 3):
+		var ids := [rn[F[t]], rn[F[t + 1]], rn[F[t + 2]]]
+		var fn := (C[ids[1]] - C[ids[0]]).cross(C[ids[2]] - C[ids[0]])
+		for k in 3:
+			var a: int = ids[k]
+			N[a] += fn
+			if cnt[a] < 8:
+				adj[a * 16 + cnt[a] * 2] = ids[(k + 2) % 3]
+				adj[a * 16 + cnt[a] * 2 + 1] = ids[(k + 1) % 3]
+				cnt[a] += 1
+	var rest := PackedFloat32Array()
+	rest.resize(n * 12)
+	var lig := PackedInt32Array()
+	lig.resize(n * 4)
+	lig.fill(-1)
+	var rend := PackedFloat32Array()
+	rend.resize(nr * 4)
+	var idb := rn.to_byte_array().to_float32_array()
+	var col2: Color = st["col2"]
+	for r in nr:
+		var i := rn[r]
+		var m := N[i].normalized()
+		var bw := []
+		for os: int in pe[i]:
+			bw.append([os, pe[i][os]])
+		bw.sort_custom(func(x: Array, y: Array) -> bool: return x[1] > y[1])
+		var vi := o.add(C[i], m, st["col"], st["mat"], ru[r], bw.slice(0, 4))
+		o.uvs[vi] = Vector2(st["mat"], float(CUT + int(st.get("pattern", 0))))
+		o.set_custom(vi, Color(col2.r, col2.g, col2.b, ex[i].x), Color(float(st.get("scale", 1.0)), 0, ex[i].z, ex[i].w))
+		rend[r * 4] = m.x
+		rend[r * 4 + 1] = m.y
+		rend[r * 4 + 2] = m.z
+		rend[r * 4 + 3] = idb[r]
+		var q := i * 12
+		rest[q] = C[i].x
+		rest[q + 1] = C[i].y
+		rest[q + 2] = C[i].z
+		rest[q + 3] = ex[i].y if ex[i].y > 0.001 else 0.0
+		rest[q + 4] = m.x
+		rest[q + 5] = m.y
+		rest[q + 6] = m.z
+		rest[q + 7] = clampf(ex[i].y * 0.55, 0.003, 0.030)
+		rest[q + 10] = 0.02
+		_pesos_em_bytes(o, vi, lig, i * 4 + 2)
+	for t in range(0, F.size(), 3):
+		var tt := PackedInt32Array([F[t], F[t + 2], F[t + 1]])
+		o.add_tris(tt, tt, tt)
+	return {"cabelo": false, "n": n, "nr": nr, "rest": rest, "lig": lig, "rend": rend, "adj": adj}
 
 
 ## Só as posições dos pontos de uma peça presa à malha.
@@ -1149,6 +1464,7 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, J: Dictio
 	var bot: PackedFloat32Array = cover["bottom"]
 	var shoe: PackedFloat32Array = cover["shoe"]
 	const HIDE := 0.02
+	var solto := bool(cover.get("solto", false))
 	var hb: PackedByteArray = cover.get("hide_base", PackedByteArray())
 	var brows := _brow_lines(P)
 	var brow_g := 0.44 if bool(lk.get("fem", false)) else 0.86
@@ -1201,7 +1517,8 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, J: Dictio
 		if top.size() > i:
 			cov = maxf(cov, top[i])
 		if bot.size() > i:
-			cov = maxf(cov, bot[i])
+			# calção solto abre na perna: a coxa continua desenhada lá dentro
+			cov = maxf(cov, bot[i] - (0.13 if solto else 0.0))
 		if shoe.size() > i:
 			cov = maxf(cov, shoe[i])
 		hidden[r] = 1 if cov > HIDE or (hb.size() > i and hb[i] == 1) else 0
@@ -1499,7 +1816,7 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 	var bot: PackedFloat32Array = cover["bottom"]
 	var top: PackedFloat32Array = cover["top"]
 	var shoe: PackedFloat32Array = cover["shoe"]
-	if bot.size() > 0:
+	if bot.size() > 0 and not (fit["bottom"] as Dictionary).get("solto", false):
 		var st: Dictionary = lk["bottom_style"]
 		if (fit["top"] as Dictionary).has("saia"):
 			st = lk["top_style"]

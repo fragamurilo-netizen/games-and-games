@@ -299,7 +299,8 @@
    "cos": 1.62,
    "perna": 3.5,
    "folga": 0.011,
-   "reto": 0.95
+   "reto": 0.95,
+   "solto": true
   },
   "boardshort_curto": {
    "camada": "baixo",
@@ -307,7 +308,9 @@
    "cos": 1.62,
    "perna": 2.6,
    "folga": 0.01,
-   "reto": 0.9
+   "reto": 0.9,
+   "largura": 0.96,
+   "solto": true
   },
   "lycra": {
    "camada": "cima",

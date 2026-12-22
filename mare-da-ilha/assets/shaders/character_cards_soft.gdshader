@@ -10,8 +10,13 @@ uniform float alpha_cut = 0.42;
 uniform float base_rough = 0.50;
 uniform float base_spec = 0.30;
 uniform float aniso = 0.55;
+instance uniform float soak = 0.0;
+uniform float fio_molha = 1.0;
 uniform float fio_k = 1.0;      // 0 onde o fio da textura não corre na vertical (tranças)
 
+uniform sampler2D solto_tex : filter_nearest, repeat_disable, hint_default_black;
+uniform int solto_linhas = 1;
+uniform float solto_on = 0.0;
 varying vec2 tuv;
 float ruido1(float x) {
 	float i = floor(x);
@@ -20,6 +25,12 @@ float ruido1(float x) {
 	return mix(fract(sin(i * 12.9898) * 43758.5453), fract(sin((i + 1.0) * 12.9898) * 43758.5453), f);
 }
 void vertex() {
+	if (solto_on > 0.5) {
+		// forma calculada pela física (Vento), já no espaço do corpo
+		ivec2 sc = ivec2(VERTEX_ID % 128, VERTEX_ID / 128);
+		VERTEX = texelFetch(solto_tex, sc, 0).xyz;
+		NORMAL = texelFetch(solto_tex, sc + ivec2(0, solto_linhas), 0).xyz;
+	}
 	tuv = UV2;
 }
 
@@ -53,8 +64,11 @@ void fragment() {
 		BINORMAL = normalize(cross(NORMAL, tg));
 		ANISOTROPY = aniso;
 	}
-	ROUGHNESS = base_rough;
-	SPECULAR = base_spec;
+	// encharcado: escurece, gruda em mechas e brilha
+	float enx = soak * fio_molha;
+	ALBEDO *= mix(1.0, 0.45, enx);
+	ROUGHNESS = mix(base_rough, 0.24, enx);
+	SPECULAR = mix(base_spec, 0.55, enx);
 	// raiz um pouco mais escura que as pontas (oclusão entre os fios)
 	BACKLIGHT = ALBEDO * 0.30;
 	AO = mix(0.55, 1.0, t.a);

@@ -28,12 +28,16 @@ var solto := false
 var pts: Array[Vector3] = []
 var ant: Array[Vector3] = []
 var _liga: Array = []
+## O ar e a água em volta, para o cabelo e o calção (quem anima o corpo preenche)
+var ar := {"vento": Vector3(1.4, 0, -2.0), "p": Vector3(0, -1000, 0), "n": Vector3.UP, "corrente": Vector3.ZERO, "molhado": 0.0}
+var solto_v := {}
 var _molha := 0.0
 var _seco_h := 0.0
 
 
 ## Monta o corpo da ficha (mesmos campos do gerador: altura, sexo, pele, cabelo, blusa, calca...).
 func montar(f: Dictionary) -> void:
+	Vento.largar(self)
 	for c in get_children():
 		c.queue_free()
 	HumanBuilder.warm_up()          # texturas da pele prontas antes do primeiro corpo
@@ -60,6 +64,18 @@ func montar(f: Dictionary) -> void:
 			var hd: Dictionary = (medidas["mh_hand"] as Dictionary)[1 if k == 0 else -1]
 			_eixo_dedo[k] = hd["A"]
 			_eixo_pol[k] = (hd["dt"] as Vector3).cross(-(hd["N"] as Vector3) - (hd["A"] as Vector3) * 0.6).normalized()
+	Vento.vestir(self, r.get("soltos", []))
+
+
+func _notification(o_que: int) -> void:
+	if o_que == NOTIFICATION_PREDELETE:
+		Vento.largar(self)
+
+
+## Diz ao cabelo e ao calção que passaram `dt` segundos.
+func ventar(dt: float) -> void:
+	if not solto_v.is_empty():
+		solto_v["dt"] = float(solto_v["dt"]) + dt
 
 
 static func _quadro(x: Vector3, y: Vector3) -> Basis:
@@ -125,6 +141,7 @@ func aplicar(dt: float) -> void:
 		sk.set_bone_pose_rotation(i, _g[sk.get_bone_parent(i)].inverse() * _g[i])
 	sk.set_bone_pose_rotation(0, _g[0])
 	sk.set_bone_pose_position(0, _p[0])
+	ventar(dt)
 
 
 func _fk(i: int) -> void:
@@ -328,5 +345,7 @@ func prender() -> void:
 ## Pele e roupa: 0 seco .. 1 encharcado; suor 0..1. A água escorre e seca de cima para baixo.
 func molhado(m: float, suor: float) -> void:
 	if malha != null:
-		malha.set_instance_shader_parameter("soak", m)
-		malha.set_instance_shader_parameter("soak_h", suor)
+		malha.set_instance_shader_parameter("soak", minf(m * 1.25, 1.0))
+		malha.set_instance_shader_parameter("soak_h", 0.10 + 3.2 * m)
+		malha.set_instance_shader_parameter("suor", suor)
+		ar["molhado"] = m

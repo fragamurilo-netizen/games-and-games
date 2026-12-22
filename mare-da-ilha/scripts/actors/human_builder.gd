@@ -227,7 +227,10 @@ static func build(p: Dictionary) -> Dictionary:
 static func finish(r: Dictionary) -> Dictionary:
 	var mesh := ArrayMesh.new()
 	var k := 0
+	var soltos: Array = []
 	for sf: Dictionary in r["surfaces"]:
+		if sf.has("sim"):
+			soltos.append({"k": k, "sim": sf["sim"]})
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf["arrays"], [], sf["lods"], MO.FORMAT)
 		if sf.has("card"):
 			mesh.surface_set_material(k, MhBody.card_material(str(sf["card"])))
@@ -235,7 +238,7 @@ static func finish(r: Dictionary) -> Dictionary:
 			mesh.surface_set_material(k, material_wear() if sf["wear"] else material())
 		k += 1
 	var sk := make_skeleton_from(r["bones"]) if r.has("bones") else make_skeleton(r["j"])
-	return {"mesh": mesh, "skeleton": sk, "j": r["j"], "face": r.get("face", {})}
+	return {"mesh": mesh, "skeleton": sk, "j": r["j"], "face": r.get("face", {}), "soltos": soltos}
 
 
 ## Só os vetores (pode rodar fora da thread principal). O corpo sai nu numa superfície; roupa,

@@ -50,6 +50,11 @@ uniform sampler2DArray skin_detail : filter_linear_mipmap_anisotropic, repeat_di
 uniform float skin_detail_k = 0.8;
 instance uniform float skin_layer = -1.0;
 
+#ifdef WEAR
+uniform sampler2D solto_tex : filter_nearest, repeat_disable, hint_default_black;
+uniform int solto_linhas = 1;
+uniform float solto_on = 0.0;
+#endif
 varying flat int mid;
 varying flat int lay;
 varying vec4 lt;
@@ -79,6 +84,14 @@ void vertex() {
 	lt = CUSTOM0;
 	lb = CUSTOM1;
 	puv = UV2;
+#ifdef WEAR
+	if (solto_on > 0.5) {
+		// forma calculada pela física (Vento), já no espaço do corpo
+		ivec2 sc = ivec2(VERTEX_ID % 128, VERTEX_ID / 128);
+		VERTEX = texelFetch(solto_tex, sc, 0).xyz;
+		NORMAL = texelFetch(solto_tex, sc + ivec2(0, solto_linhas), 0).xyz;
+	}
+#endif
 	body_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - NODE_POSITION_WORLD.y;
 }
 
