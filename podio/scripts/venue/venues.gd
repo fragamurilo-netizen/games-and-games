@@ -298,7 +298,7 @@ static func road(w: Node3D, c: Curve3D, o: Dictionary = {}) -> void:
 					var fd := A.basis.x * sg
 					seats.append(Transform3D(Basis(Vector3.UP, atan2(fd.x, fd.z)), q))
 	w.add_child(g.node(null, false))
-	Stage.crowd(w, seats, 0.95, 4)
+	Stage.crowd(w, seats, 0.95, 4, true)
 
 
 ## Posição na estrada a s metros do começo, frente +Z ao longo do caminho.

@@ -11,8 +11,9 @@ const VIOLET := Color("#6C3BD1")
 const CROWD_PAL := ["#e8e8ec", "#d03a3a", "#2c5fc4", "#f0c030", "#2e9e5a", "#1d2540", "#e87a30", "#8a4fc0", "#5ab4d8", "#c8c4b8", "#d86a90", "#3a4a5a"]
 
 static var _floor_shader: Shader
-static var _person: ArrayMesh
-static var _crowd_mat: ShaderMaterial
+static var _persons: Array = []
+static var _chair: ArrayMesh
+static var _chairs: Array = []
 static var _boards: Texture2D
 static var quality := 2            # 0 baixo, 1 médio, 2 alto (opções)
 
@@ -238,40 +239,70 @@ static func hype(v: float) -> void:
 	RenderingServer.global_shader_parameter_set("crowd_hype", v)
 
 
-static func _person_mesh() -> ArrayMesh:
-	if _person == null:
-		var b := Build.new()
-		b.col = Color(0.25, 0, 0, 1)
-		b.box(Vector3(0, 0.12, 0.2), Vector3(0.34, 0.16, 0.42))
-		b.box(Vector3(0, -0.12, 0.38), Vector3(0.3, 0.4, 0.13))
-		b.col = Color(0, 0, 0, 1)
-		b.lathe(Vector3(0, 0.16, 0), [[0.16, 0.0], [0.17, 0.2], [0.2, 0.42], [0.13, 0.53], [0.0, 0.55]], 7, Vector3(1.1, 1, 0.68))
-		b.col = Color(0.5, 0, 0, 1)
-		b.ball(Vector3(0, 0.82, 0.02), 0.115, 7, Vector3(0.9, 1.15, 1))
-		b.col = Color(1, 0, 0, 1)
-		b.ball(Vector3(0, 0.865, -0.015), 0.122, 6, Vector3(0.93, 1.0, 1))
-		for s: float in [-1.0, 1.0]:
-			b.col = Color(0, 1, 0, 1)
-			b.box(Vector3(0.235 * s, 0.5, 0.02), Vector3(0.08, 0.26, 0.09))
-			b.col = Color(0.5, 1, 0, 1)
-			b.box(Vector3(0.235 * s, 0.27, 0.1), Vector3(0.07, 0.2, 0.08))
-		_person = b.mesh()
-	return _person
-
-
-static func crowd_mat() -> ShaderMaterial:
-	if _crowd_mat == null:
-		_crowd_mat = ShaderMaterial.new()
-		_crowd_mat.shader = load("res://assets/shaders/crowd.gdshader")
+## Corpos do público (gerados por tools/gen_crowd.gd a partir do corpo dos atletas).
+static func _people() -> Array:
+	if _persons.is_empty():
 		var pal := PackedColorArray()
 		for c: String in CROWD_PAL:
 			pal.append(Color.html(c))
-		_crowd_mat.set_shader_parameter("pal", pal)
-	return _crowd_mat
+		for i in 8:
+			var m := ShaderMaterial.new()
+			m.shader = load("res://assets/shaders/crowd.gdshader")
+			m.set_shader_parameter("poses", load("res://assets/publico/poses%d.res" % i))
+			m.set_shader_parameter("pal", pal)
+			_persons.append([load("res://assets/publico/pessoa%d.res" % i), m])
+	return _persons
 
 
-## Público sentado nos lugares dados (Transform3D de cada cadeira).
-static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7) -> void:
+static func _chair_mesh() -> ArrayMesh:
+	if _chair == null:
+		var b := Build.new()
+		b.color(Color.WHITE, 0.45)
+		b.tube([Vector3(0, 0.05, 0.20), Vector3(0, 0.03, 0.10), Vector3(0, 0.03, -0.10), Vector3(0, 0.08, -0.17), Vector3(0, 0.24, -0.215), Vector3(0, 0.40, -0.235)], 0.018, 4)
+		var pr := [Vector2(0.21, 0.055), Vector2(0.12, 0.03), Vector2(-0.10, 0.03), Vector2(-0.17, 0.08), Vector2(-0.215, 0.24), Vector2(-0.24, 0.42)]
+		for i in pr.size() - 1:
+			var p: Vector2 = pr[i]
+			var q: Vector2 = pr[i + 1]
+			b.quad(Vector3(-0.22, p.y, p.x), Vector3(-0.22, q.y, q.x), Vector3(0.22, q.y, q.x), Vector3(0.22, p.y, p.x))
+			b.quad(Vector3(0.22, p.y - 0.02, p.x - 0.01), Vector3(0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, p.y - 0.02, p.x - 0.01))
+		b.color(Color(0.35, 0.36, 0.40), 0.5)
+		b.box(Vector3(0, -0.14, -0.05), Vector3(0.05, 0.32, 0.06))
+		_chair = b.mesh()
+	return _chair
+
+
+## Cadeiras guardadas por _stand_part, desenhadas em blocos.
+static func _flush_chairs(parent: Node3D) -> void:
+	var by: Dictionary = {}
+	for c: Array in _chairs:
+		var o: Vector3 = (c[0] as Transform3D).origin
+		var key := Vector2i(int(floorf(o.x / 30.0)), int(floorf(o.z / 30.0)))
+		if not by.has(key):
+			by[key] = []
+		by[key].append(c)
+	_chairs.clear()
+	for key: Vector2i in by:
+		var list: Array = by[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _chair_mesh()
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i][0])
+			mm.set_instance_color(i, list[i][1])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = Build.material()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+
+
+## Público nos lugares dados (Transform3D de cada cadeira). foot: gente de pé, sem cadeira.
+static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := false) -> void:
+	_flush_chairs(parent)
+	if not Sport.draw_anim:
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var f: float = fill * float([0.45, 0.75, 1.0][quality])
@@ -279,26 +310,28 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7) -> void:
 	for t: Transform3D in seats:
 		if rng.randf() > f:
 			continue
-		var key := Vector2i(int(floorf(t.origin.x / 30.0)), int(floorf(t.origin.z / 30.0)))
+		var key := Vector3i(int(floorf(t.origin.x / 30.0)), int(floorf(t.origin.z / 30.0)), rng.randi() % 8)
 		if not by.has(key):
 			by[key] = []
 		by[key].append(t)
-	for key: Vector2i in by:
+	var ppl := _people()
+	for key: Vector3i in by:
 		var list: Array = by[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
-		mm.mesh = _person_mesh()
+		mm.mesh = ppl[key.z][0]
 		mm.instance_count = list.size()
 		for i in list.size():
 			var t: Transform3D = list[i]
-			var s := rng.randf_range(0.9, 1.08)
-			mm.set_instance_transform(i, Transform3D(t.basis.rotated(Vector3.UP, rng.randf_range(-0.2, 0.2)).scaled(Vector3(s, s, s)), t.origin))
-			mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), pow(rng.randf(), 1.4), rng.randf()))
+			var s := rng.randf_range(0.93, 1.05)
+			mm.set_instance_transform(i, Transform3D(t.basis.rotated(Vector3.UP, rng.randf_range(-0.22, 0.22)).scaled(Vector3(s, s, s)), t.origin + Vector3.UP * (0.30 * s if foot else 0.0)))
+			mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf() * (-1.0 if foot else 1.0), pow(rng.randf(), 1.5), rng.randf()))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.material_override = crowd_mat()
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.material_override = ppl[key.z][1]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if foot else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.lod_bias = [0.5, 0.8, 1.2][quality]
 		parent.add_child(mi)
 
 
@@ -337,24 +370,39 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 		bd.quad(a0, a1, b1, b0)
 		bd.color(c1.darkened(0.3), 0.9)
 		bd.quad(a1, a1 + Vector3.UP * rise, b1 + Vector3.UP * rise, b1)
-		# fileira de cadeiras
+		# fileira de cadeiras, com corredor de escada a cada 22 lugares
 		var m0 := a0.lerp(a1, 0.42)
 		var m1 := b0.lerp(b1, 0.42)
 		var L := m0.distance_to(m1)
 		var d := (m1 - m0).normalized()
 		var nn := ((na + nb) * 0.5).normalized()
 		var sc := seat if (r / 4) % 2 == 0 else seat.lerp(o.get("seat2", CORAL), 0.85)
-		bd.color(sc, 0.6)
-		var up := Vector3.UP * 0.36
-		bd.quad(m0 + up, m0 + nn * 0.34 + up, m1 + nn * 0.34 + up, m1 + up)
-		bd.quad(m0 + up - Vector3.UP * 0.05, m0 + up, m1 + up, m1 + up - Vector3.UP * 0.05)
-		bd.quad(m0 + nn * 0.34 + up, m0 + nn * 0.4 + up * 2.1, m1 + nn * 0.4 + up * 2.1, m1 + nn * 0.34 + up)
 		var n := int(L / 0.56)
 		var face := Basis(Vector3.UP, atan2(-nn.x, -nn.z))
 		for i in n:
 			if n > 24 and i % 22 in [0, 1]:
+				if i % 22 == 0:
+					var c := m0 + d * (L * (i + 1.0) / n)
+					var w := L / n * 1.8
+					bd.color(c1.darkened(0.02), 0.85)
+					bd.box(c + nn * (depth * 0.33) + Vector3.UP * rise * 0.25, Vector3(w, rise * 0.5, depth * 0.5), face)
+					bd.color(Color("#ffd23d"), 0.7)
+					bd.box(c + nn * (depth * 0.085) + Vector3.UP * (rise * 0.5 + 0.004), Vector3(w, 0.008, 0.05), face)
+					bd.box(c - nn * (depth * 0.40) + Vector3.UP * 0.004, Vector3(w, 0.008, 0.05), face)
 				continue
-			seats.append(Transform3D(face, m0 + d * (L * (i + 0.5) / n) + nn * 0.2 + Vector3.UP * 0.3))
+			var t := Transform3D(face, m0 + d * (L * (i + 0.5) / n) + nn * 0.2 + Vector3.UP * 0.3)
+			_chairs.append([t, sc.lerp(sc.darkened(0.25), fmod(i * 0.618, 1.0) * 0.5)])
+			seats.append(t)
+	# guarda-corpo na frente
+	bd.color(Color(0.82, 0.84, 0.88), 0.3)
+	var ra := a + Vector3.UP * h0
+	var rb := b + Vector3.UP * h0
+	for hh: float in [0.10, 0.34]:
+		bd.tube([ra + Vector3.UP * hh, rb + Vector3.UP * hh], 0.02, 6)
+	var np := maxi(1, int(ra.distance_to(rb) / 2.2))
+	for i in np + 1:
+		var q := ra.lerp(rb, i / float(np))
+		bd.cyl(q - Vector3.UP * 0.1, q + Vector3.UP * 0.34, 0.018, 6)
 	# fundo
 	bd.color(o.get("wall", NAVY), 0.7)
 	var ty := a.y + h0 - 0.35 + rows * rise
