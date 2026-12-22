@@ -27,7 +27,7 @@ class Tile:
 
 var costa: CostaVerde
 var terrain: Terrain                 ## morros da fatia feita à mão
-var lawns: Array = []                ## [{rect, y, holes: [Rect2]}] gramados das praças da cidade
+var lawns: Array = []                ## [{rect, y, holes: [Rect2]}] gramados das praças e dos canteiros da cidade
 var tiles: Dictionary = {}           ## Vector2i -> Tile (null = ladrilho sem capim)
 var reach := 0.0
 var _side := 6.25
@@ -55,6 +55,8 @@ static func attach(owner_map: CostaVerde, city: CityBuilder.Result) -> GrassFiel
 			if not def.get("praca", false) or not str(def.get("miolo", "")).begins_with("grama"):
 				continue
 			f.lawns.append(_lawn(q["rect"], def))
+		for median: Rect2 in city.medians:
+			f.lawns.append({"rect": median.grow(-0.06), "y": CityBuilder.MEDIAN_H - 0.004, "holes": []})
 	owner_map.add_child(f)
 	return f
 

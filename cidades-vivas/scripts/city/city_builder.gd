@@ -6,6 +6,8 @@ extends RefCounted
 ## Devolve um CityBuilder.Result com tudo que o resto do jogo precisa consultar.
 
 const CURB_H := 0.15
+const MEDIAN_H := 0.2                  ## altura do canteiro central
+const MEDIAN_CURB := 0.18              ## largura da guia em volta dele
 const PAINT_Y := 0.006
 const CROSS_W := 3.2      # largura da faixa de pedestres
 const STOP_BACK := 4.4    # linha de retenção, antes do cruzamento
@@ -27,6 +29,7 @@ class Result:
 	var spawn := Vector3.ZERO
 	var walk_rects: Array = []       # Rect2 por onde se anda (calçadas, quarteirões, praia)
 	var crosswalks: Array = []       # Rect2 das faixas de pedestre
+	var medians: Array[Rect2] = []       ## grama dos canteiros centrais, a MEDIAN_H do chão
 	var hydrant_spots: Array = []    # Transform3D dos hidrantes da calçada (viram Breakable)
 	var breakables: Array = []       # Breakable (vitrines, cercas, hidrantes)
 	var ramp_points: Array = []      # Vector2 no meio-fio, na ponta de cada faixa de pedestre
@@ -309,8 +312,9 @@ static func _build_roads(r: Result) -> void:
 					var c1 := rd.a + d * mb
 					var hw := rd.median * 0.5
 					var mrect := Rect2(c0 - right * hw, Vector2.ZERO).expand(c1 + right * hw).expand(c0 + right * hw).expand(c1 - right * hw)
-					_raised(asph, mrect, 0.2, m_curb, m_grass, 0.18)
-					_box_collider(body, mrect, 0.0, 0.2)
+					_raised(asph, mrect, MEDIAN_H, m_curb, m_grass, MEDIAN_CURB)
+					_box_collider(body, mrect, 0.0, MEDIAN_H)
+					r.medians.append(mrect.grow(-MEDIAN_CURB))
 			# faixas de pedestres e linhas de retenção nas pontas com cruzamento
 			for end_i in 2:
 				var ii: int = sg["i0"] if end_i == 0 else sg["i1"]

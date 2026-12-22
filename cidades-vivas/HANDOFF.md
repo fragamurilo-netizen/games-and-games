@@ -1679,7 +1679,8 @@ O que existe:
 - **Texturas** (`assets/textures/natureza/`): refazer com `python3 tools/content/texturas_natureza.py`.
   Os sites de texturas CC0 estão bloqueados na nuvem, por isso são todas nossas.
 - **Grama 3D** (`grass_field.gd`, `relva.gdshader`): ladrilhos montados em tarefa, raio por
-  qualidade em `data/atmosphere.json` (`relva_raio`; 0 desliga).
+  qualidade em `data/atmosphere.json` (`relva_raio`; 0 desliga). Na cidade cresce nas praças, nos
+  morros e nos canteiros centrais (`CityBuilder.Result.medians`).
 - **Mata distante** (`far_forest.gd`, `mata_longe.gdshader`): só na câmera em perspectiva, alcance em
   `mata_distante`. A folha `longe.png` sai de `tools/bake_longe.gd`; refaça se mudar as árvores.
 - **Desgaste das ruas** (`road_wear.gdshaderinc`): vale para Porto Aurora e para o mapa. Na malha da
@@ -1702,5 +1703,4 @@ antes de chegar em vários deles, em falhas que a `main` já tinha: `physics_tes
 empurra o adulto) e, às vezes, `teleport_test` (um teleporte de 11 a 15 s). `natureza_test`,
 `detalhes_test` e `revestimentos_test` ainda não estão no fluxo do GitHub.
 
-Falta: capim 3D no canteiro central das avenidas; medir na placa de vídeo do Murilo; refazer
-`longe.png` se entrarem espécies novas.
+Falta: medir na placa de vídeo do Murilo; refazer `longe.png` se entrarem espécies novas.
