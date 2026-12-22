@@ -118,6 +118,7 @@ const HAND_POSES := ["brigar", "guarda", "car_transition", "car_driver", "dirigi
 var _lod_acc := 0.0
 var _lod_n := 0
 var _face_rested := true       # rosto voltou ao neutro quando a camada do rosto desligou
+var _mouth_shown := 0.0        # último valor de boca aberta mandado ao shader
 var _blink_in := 2.0
 var _blink_t := -1.0
 var _gaze := Vector2.ZERO
@@ -133,6 +134,7 @@ var _face_rest: Dictionary = {}
 
 func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	sk = skeleton
+	_mouth_shown = 0.0
 	j = proportions
 	H = float(j.get("H", 1.72))
 	_rest_root = sk.get_bone_rest(B.RAIZ).origin
@@ -351,11 +353,19 @@ func _face_rest_pose() -> void:
 		sk.set_bone_pose_rotation(b, Quaternion.IDENTITY)
 	for b: int in _face_rest:
 		sk.set_bone_pose_position(b, _face_rest[b] as Vector3)
-	# mandíbula suavizada e fala no shader da boca (nas versões que têm)
 	_jaw = 0.0
-	var mesh: Variant = get("_mesh")
-	if mesh is MeshInstance3D:
-		(mesh as MeshInstance3D).set_instance_shader_parameter("speech", 0.0)
+	_show_mouth(0.0)
+
+
+## Avisa o shader de quanto a boca abriu: dentes e língua só clareiam com ela aberta
+## (`mouth_open` em character.gdshaderinc). Só manda quando o valor muda de verdade.
+func _show_mouth(amount: float) -> void:
+	if absf(amount - _mouth_shown) < 0.05 and (amount > 0.0) == (_mouth_shown > 0.0):
+		return
+	_mouth_shown = amount
+	var mesh := sk.get_node_or_null(^"malha") as MeshInstance3D
+	if mesh != null:
+		mesh.set_instance_shader_parameter(&"mouth_open", amount)
 
 
 ## Camada do rosto e das mãos: as pálpebras piscam, os olhos passeiam (e acompanham o giro da
@@ -413,6 +423,7 @@ func _face_layer(delta: float) -> void:
 		jaw = 9.0
 	_jaw = lerpf(_jaw, jaw, minf(delta * 22.0, 1.0))
 	sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(_jaw))
+	_show_mouth(smoothstep(0.3, 2.2, _jaw))
 	# cantos da boca e sobrancelhas pelo humor (posição, em metros da cabeça)
 	var hh: float = float(j.get("head_h", 0.23))
 	var sm := clampf(smile, -1.0, 1.0)
