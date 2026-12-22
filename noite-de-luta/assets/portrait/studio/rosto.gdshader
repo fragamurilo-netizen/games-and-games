@@ -113,6 +113,15 @@ vec3 blend_part(vec3 c, vec3 low, sampler2D map, vec2 uv, vec3 tint, float m, in
 	return mix(c, out_color, k);
 }
 
+// Revelação: exposição, contraste e cor de uma foto oficial de pesagem. Os
+// valores foram ajustados contra as fotos de referência.
+vec3 develop(vec3 c) {
+	c = pow(clamp(c, 0.0, 1.0), vec3(0.89));
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.42);
+	float y = dot(c, vec3(0.299, 0.587, 0.114));
+	return clamp(mix(vec3(y), c, 1.16), 0.0, 1.0);
+}
+
 void fragment() {
 	vec2 uv = UV;
 	vec4 skin_px = texture(base_map, uv);
@@ -152,6 +161,13 @@ void fragment() {
 	vec3 settle = mix(vec3(1.0), clamp(even / max(field, vec3(0.012)), 0.6, 1.6), 0.62 * flesh * (1.0 - 0.9 * lip));
 	skin = clamp(skin * settle, 0.0, 1.0);
 	field *= settle;
+	// Manchas pequenas de cor (rosa, amarelo) da foto do doador perdem força.
+	float sy = luma(skin);
+	vec3 plain = sy < tone ? pigment * sy / tone : mix(pigment, vec3(1.0, 0.955, 0.915), (sy - tone) / max(0.02, 0.96 - tone));
+	skin = mix(skin, plain, 0.34 * (1.0 - globe) * (1.0 - lip) * (1.0 - relief.a));
+	// Contraste de foto comum: a do banco tem relevo e brilho exagerados.
+	float grain = max(0.004, luma(skin)) / max(0.02, luma(field));
+	skin *= mix(1.0, pow(grain, -0.06), (1.0 - 0.6 * globe) * (1.0 - 0.8 * detail.g) * (1.0 - 0.5 * lip));
 	c = skin;
 	if (fiber > 0.0) {
 		vec3 strand = brow_tone.rgb * (0.55 + 1.1 * luma(c));
@@ -164,14 +180,17 @@ void fragment() {
 		float ring = 1.0 - smoothstep(0.0175, 0.0225, length(at));
 		float y = luma(c);
 		float pupil = 1.0 - smoothstep(0.0062, 0.0088, length(at));
-		vec3 stained = iris * (0.42 + 2.1 * y) + vec3(max(0.0, y - 0.62) * 1.4);
-		c = mix(c, stained, ring * globe * 0.72 * (1.0 - pupil));
-		c = mix(c, vec3(luma(c)) * vec3(1.0, 0.985, 0.965), globe * (1.0 - ring) * 0.35);
+		vec3 stained = iris * (0.34 + mix(1.65, 1.15, smoothstep(0.22, 0.5, luma(iris))) * y) + vec3(max(0.0, y - 0.62) * 1.2);
+		// A íris do doador perde a cor inteira: olho castanho não herda o azul dele.
+		c = mix(c, mix(vec3(y), stained, 0.86), ring * smoothstep(0.05, 0.45, globe) * (1.0 - pupil));
+		c = mix(c, vec3(luma(c)) * vec3(1.0, 0.975, 0.95), smoothstep(0.1, 0.6, globe) * (1.0 - ring) * 0.72);
+		// O olho fica na sombra da pálpebra: branco puro dá cara de boneco.
+		c *= 1.0 - 0.13 * globe * (1.0 - ring);
 	}
 	// ---- lábio ----
 	if (lip_color.a > 0.0) {
 		vec3 tint = lip_color.rgb * (0.30 + luma(c) / max(0.12, luma(field)));
-		c = mix(c, tint, lip * lip_color.a * 0.62);
+		c = mix(c, tint, lip * lip_color.a * 0.40);
 	}
 	float open_skin = (1.0 - globe) * (1.0 - lip) * (1.0 - fiber);
 	// ---- rubor, olheiras e sardas ----
@@ -221,7 +240,10 @@ void fragment() {
 	float scalp = detail.a * fuzz.x;
 	if (scalp > 0.0) {
 		float grainy = 0.72 + 0.56 * noise(floor(uv * 620.0) + fuzz.w * 91.0);
-		vec3 stubbly = mix(field * 0.62, hair, 0.55) * (0.6 + 0.7 * luma(c) / max(0.05, luma(field)));
+		// Cabelo preso rente: já é cor de cabelo, com fios puxados para trás.
+		float slick = smoothstep(0.80, 0.92, fuzz.x);
+		grainy = mix(grainy, 0.96 + 0.10 * noise(floor(vec2(atan(uv.x - 0.5, uv.y - 0.05) * 170.0, 3.0))), slick);
+		vec3 stubbly = mix(field * 0.62, hair * mix(1.0, 0.8, slick), mix(0.55, 0.94, slick)) * (0.6 + 0.7 * luma(c) / max(0.05, luma(field)));
 		c = mix(c, stubbly, clamp(scalp * grainy, 0.0, 0.93));
 	}
 	float shadow = relief.b * fuzz.y * (1.0 - lip) * (1.0 - smoothstep(0.76, 0.80, uv.y));
@@ -240,7 +262,9 @@ void fragment() {
 			cover *= 1.0 - lip_shave * (1.0 - smoothstep(0.098, 0.128, lip_at.x)) * smoothstep(0.515, 0.535, lip_at.y) * (1.0 - smoothstep(0.612, 0.634, lip_at.y));
 			// Barba clara ou grisalha do doador não pode embranquecer a do atleta.
 			float y = min(0.62, luma(b.rgb) * 0.22 / max(0.075, beard_mean));
-			vec3 strand = beard.rgb * (0.50 + 2.3 * y) + vec3(0.18 * y * y);
+			float black = 1.0 - smoothstep(0.10, 0.34, luma(beard.rgb));
+			vec3 dye = mix(beard.rgb, vec3(luma(beard.rgb)) * vec3(1.06, 1.0, 0.95), 0.50 * black) * (1.0 - 0.30 * black);
+			vec3 strand = dye * (0.50 + 2.3 * y) + vec3(0.18 * y * y);
 			float gray = fuzz.z * smoothstep(0.35, 0.75, noise(floor(uv * vec2(420.0, 90.0))) + 0.25 * spot(vec2(dx, uv.y - 0.77), vec2(0.09, 0.05)));
 			strand = mix(strand, vec3(0.42 + 0.9 * y), gray);
 			c = mix(c, strand, cover);
@@ -282,13 +306,25 @@ void fragment() {
 		if (all(greaterThanEqual(q, vec2(0.0))) && all(lessThanEqual(q, vec2(1.0)))) {
 			vec4 s = texture(hair_map, q);
 			s.a = pow(max(s.a, 0.0), exp2(-0.9 * lids.w)) * smoothstep(0.0, 0.012, uv.y);
+			// A cor medida inclui o reflexo do estúdio: cabelo escuro volta a ser escuro e neutro.
+			float black = 1.0 - smoothstep(0.10, 0.34, luma(hair));
+			vec3 tint = mix(hair, vec3(luma(hair)) * vec3(1.05, 1.0, 0.96), 0.55 * black) * (1.0 - 0.36 * black);
+			// Loiro de foto é mais areia que amarelo.
+			tint = mix(tint, vec3(luma(tint)), 0.24 * smoothstep(0.34, 0.55, luma(hair)));
 			float y = luma(s.rgb) / max(0.02, luma(hair_mean));
+			// Na raiz e nas pontas ralas a cor do fio vem misturada com a pele e a luz de trás.
+			y = mix(min(y, 1.0) * 0.82, y, smoothstep(0.35, 0.95, s.a));
+			// Fio claro em pele escura: a pele do doador na raiz viraria um contorno aceso.
+			float clash = smoothstep(0.10, 0.35, luma(hair) - luma(pigment)) * smoothstep(0.02, 0.10, uv.y);
+			s.a = mix(s.a, smoothstep(0.30, 1.0, s.a), clash);
+			y = mix(y, min(y, 0.55 + 0.45 * smoothstep(0.55, 1.0, s.a)), clash);
 			// Pele clara que sobrou entre os fios não pode virar brilho.
 			y = y > 1.4 ? 1.4 + (y - 1.4) * mix(0.7, 0.2, smoothstep(0.15, 0.45, luma(hair))) : y;
+			y = y > 1.35 ? 1.35 + (y - 1.35) * mix(1.0, 0.42, smoothstep(0.12, 0.4, luma(hair))) : y;
 			// Fio escuro reflete a luz; fio claro a deixa passar. A curva
 			// guarda o brilho do original nos dois casos.
-			vec3 strand = hair * pow(max(y, 0.0), 0.82) + vec3(0.050, 0.052, 0.058) * max(0.0, y - 1.25);
-			strand = mix(strand, s.rgb * luma(hair) / max(0.02, luma(hair_mean)), 0.18);
+			vec3 strand = tint * pow(max(y, 0.0), mix(1.12, 0.86, smoothstep(0.10, 0.40, luma(hair)))) + vec3(0.050, 0.048, 0.046) * max(0.0, y - 1.25);
+			strand = mix(strand, s.rgb * luma(tint) / max(0.02, luma(hair_mean)), 0.18);
 			float gray = fuzz.z * smoothstep(0.30, 0.80, noise(floor(uv * vec2(520.0, 130.0))) + 0.35 * smoothstep(0.13, 0.21, abs(dx)));
 			strand = mix(strand, vec3(0.30 + 0.30 * y), gray);
 			float total = s.a + alpha * (1.0 - s.a);
@@ -296,5 +332,5 @@ void fragment() {
 			alpha = total;
 		}
 	}
-	COLOR = vec4(clamp(c, 0.0, 1.0), alpha);
+	COLOR = vec4(develop(c), alpha);
 }

@@ -7,6 +7,9 @@ extends RefCounted
 
 const DIR := "res://data/retratos/"
 const LADO := 1024.0
+## Linha em que os lábios se encostam, do canto esquerdo ao direito.
+const LIP_TOP := [191, 80, 81, 82, 13, 312, 311, 310, 415]
+const LIP_LOW := [95, 88, 178, 87, 14, 317, 402, 318, 324]
 
 static var _lock := Mutex.new()
 static var _loaded := false
@@ -20,6 +23,7 @@ static var depth := PackedFloat32Array()
 static var weights := PackedByteArray()
 static var _shapes := PackedByteArray()
 static var _fields: Array[PackedVector2Array] = []
+static var _lips: Dictionary = {}
 static var _by_sex: Array = [PackedInt32Array(), PackedInt32Array()]
 static var _masks: Array[Image] = []
 static var _mask_tex: Array[ImageTexture] = []
@@ -68,6 +72,7 @@ static func _open() -> void:
 		var img := Image.new()
 		img.load_webp_from_buffer(part.call("mascara%d" % (k + 1)))
 		_masks.append(img)
+	_find_lips()
 	var list: Array = index.pessoas
 	for i in list.size():
 		var sex := int(bool(list[i].fem))
@@ -149,7 +154,38 @@ static func shape(parts: Vector4i, own: float, values: Dictionary) -> PackedVect
 		var field := _fields[measures[key]]
 		for i in points:
 			out[i] += field[i] * k
+	_seal(out)
 	return out
+
+
+## Todos os doadores estão de boca fechada: lábio fino e sorriso não podem
+## abrir uma fresta, porque a textura não tem dentes para mostrar.
+static func _seal(out: PackedVector2Array) -> void:
+	var gaps := PackedFloat32Array()
+	for k in LIP_TOP.size():
+		gaps.append((out[LIP_LOW[k]].y - out[LIP_TOP[k]].y - 0.4) * 0.5)
+	for i: int in _lips:
+		var hold: Vector3 = _lips[i]
+		var k := int(hold.x)
+		out[i].y += lerpf(gaps[k], gaps[mini(k + 1, gaps.size() - 1)], hold.y) * hold.z
+
+
+static func _find_lips() -> void:
+	for i in points:
+		var p := canon[i]
+		var k := 0
+		while k < LIP_TOP.size() - 2 and p.x > canon[LIP_TOP[k + 1]].x:
+			k += 1
+		var a := (canon[LIP_TOP[k]] + canon[LIP_LOW[k]]) * 0.5
+		var b := (canon[LIP_TOP[k + 1]] + canon[LIP_LOW[k + 1]]) * 0.5
+		var t := (p.x - a.x) / (b.x - a.x)
+		var away := maxf(0.0, maxf(a.x - p.x if k == 0 else 0.0, p.x - b.x if k == LIP_TOP.size() - 2 else 0.0))
+		var rise := p.y - lerpf(a.y, b.y, clampf(t, 0.0, 1.0))
+		var hold := maxf(0.0, 1.0 - absf(rise) / 36.0) * maxf(0.0, 1.0 - away / 14.0)
+		if hold <= 0.0:
+			continue
+		var top := i in LIP_TOP or (i not in LIP_LOW and rise < 0.0)
+		_lips[i] = Vector3(k, clampf(t, 0.0, 1.0), hold if top else -hold)
 
 
 ## Giro leve da cabeça usando a profundidade média, em radianos.

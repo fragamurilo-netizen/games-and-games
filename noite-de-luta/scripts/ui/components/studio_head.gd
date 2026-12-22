@@ -27,7 +27,7 @@ func build(px: int) -> void:
 	var shape: PackedVector2Array = params.mesh if params.has("mesh") else Bank.mesh_of(params)
 	params["chin"] = shape[152] / Bank.LADO
 	params["neck"] = (shape[487].x - shape[486].x) * 0.5 / Bank.LADO
-	params["jaw"] = Vector2((shape[397].x - shape[172].x) * 0.5, (shape[397].y + shape[172].y) * 0.5 - shape[152].y) / Bank.LADO
+	params["jaw"] = Vector2((shape[288].x - shape[58].x) * 0.5, (shape[288].y + shape[58].y) * 0.5 - shape[152].y) / Bank.LADO
 	var body: Control = Bodies.draw_at(px, params, pages, textures)
 	if body != null:
 		body.show_behind_parent = true

@@ -50,6 +50,7 @@ static func recipe(person: int, f: Dictionary, look: Dictionary, params: Diction
 		body.shoulders += 0.045 * float(dna.get("shoulders", 0.0)) + 0.025 * float(dna.get("delts", 0.0))
 		body.waist += 0.045 * float(dna.get("waist", 0.0)) + 0.030 * float(dna.get("abdomen", 0.0))
 		body.tall += 0.022 * float(dna.get("torso", 0.0))
+		body.neck += 0.012 * float(dna.get("neck", 0.0)) + 0.008 * float(dna.get("neck_width", 0.0))
 		body["slope"] = 0.11 * float(dna.get("slope", 0.0))
 		body["arms"] = 0.05 * float(dna.get("arms", 0.0)) + 0.04 * float(dna.get("biceps", 0.0))
 	return body
@@ -80,10 +81,36 @@ static func choose(person: int, fem: bool, kg: float, cm: float, muscle: float, 
 	rng.seed = hash([person, "corpo"])
 	if choice < 0:
 		return {}
-	return {"id": choice, "mirror": rng.randf() < 0.5, "shoulders": 1.0 + rng.randf_range(-0.045, 0.045) + (muscle - float(bodies[choice].ms)) * 0.10,
+	var out := {"id": choice, "mirror": rng.randf() < 0.5, "shoulders": 1.0 + rng.randf_range(-0.045, 0.045) + (muscle - float(bodies[choice].ms)) * 0.10,
 		"waist": 1.0 + rng.randf_range(-0.03, 0.03) + clampf((fat - float(bodies[choice].bf)) * 0.45, -0.07, 0.07),
-		"tall": 1.0 + rng.randf_range(-0.02, 0.02) + clampf((cm - (165.0 if fem else 178.0)) * 0.0016, -0.03, 0.03),
-		"scale": 0.955 + clampf((bulk - 25.0) * 0.006, -0.035, 0.05) + rng.randf_range(-0.02, 0.02)}
+		"tall": 1.0 + rng.randf_range(-0.02, 0.02) + clampf((cm - (165.0 if fem else 178.0)) * 0.0016, -0.03, 0.03)}
+	_proportion(out, bodies[choice], fem, kg, muscle, rng)
+	return out
+
+
+## Cabeça, pescoço e ombros na proporção medida em 411 fotos oficiais de homens
+## e 149 de mulheres. A foto do corpo vem com a cabeça de outra pessoa e quase
+## sempre com pescoço comprido: aqui o corpo cresce até a distância real entre
+## os ombros, sobe até o trapézio ficar na altura certa e o pescoço engrossa.
+static func _proportion(body: Dictionary, b: Dictionary, fem: bool, kg: float, muscle: float, rng: RandomNumberGenerator) -> void:
+	var weight := clampf(inverse_lerp(50.0, 75.0, kg) if fem else inverse_lerp(57.0, 120.0, kg), 0.0, 1.0)
+	var span := lerpf(1.06, 1.16, weight) if fem else lerpf(1.11, 1.32, weight)
+	var own := absf(_joint(b, 0).x - _joint(b, 1).x)
+	var scale := clampf(span / maxf(0.5, own), 0.98, 1.18) * rng.randf_range(0.985, 1.015)
+	body["scale"] = scale
+	# Meia largura do contorno 0,12 cabeça abaixo do queixo.
+	var goal := (lerpf(0.325, 0.355, weight) if fem else lerpf(0.335, 0.405, weight)) + rng.randf_range(-0.022, 0.022)
+	var line: Array = b.perfil
+	# Corpo sem pescoço, com o ombro na altura do queixo: em vez de subir, desce.
+	var at := -0.8 * maxf(0.0, float(line[0]) * scale - goal)
+	for i in range(1, line.size()):
+		var a := float(line[i - 1]) * scale
+		var c := float(line[i]) * scale
+		if a < goal and c >= goal:
+			at = (i - 1 + clampf((goal - a) / maxf(0.001, c - a), 0.0, 1.0)) * 0.02 * scale
+			break
+	body["rise"] = clampf(at - 0.12, -0.11, 0.20)
+	body["neck"] = (lerpf(0.184, 0.197, weight) if fem else lerpf(0.204, 0.226, weight)) + (muscle - 0.55) * 0.02 + rng.randf_range(-0.007, 0.007)
 
 
 static func pages(body: Dictionary, px: int) -> Dictionary:
@@ -217,14 +244,15 @@ static func material(body: Dictionary, view: Rect2, neck: float, look: Dictionar
 	m.set_shader_parameter(&"frame", Vector4(axis, b.queixo[1], un, -1.0 if body.mirror else 1.0))
 	m.set_shader_parameter(&"sheet", Vector2(b.tam[0], b.tam[1]))
 	m.set_shader_parameter(&"bust_box", Vector4(b.busto[0], b.busto[1], b.busto[2] - b.busto[0], b.busto[3] - b.busto[1]))
-	var own := (float(b.pescoco[3]) - float(b.pescoco[2])) * 0.5 / un
+	var top := (float(b.pescoco[1]) - float(b.pescoco[0])) * 0.5 / un
+	var girth := float(body.get("neck", neck)) / scale
 	var shoulder := (_joint(b, 0).y + _joint(b, 1).y) * 0.5
-	m.set_shader_parameter(&"build", Vector4(clampf(neck / scale / maxf(0.05, own), 0.74, 1.36), body.shoulders, body.waist, body.tall))
+	m.set_shader_parameter(&"build", Vector4(clampf(girth / maxf(0.05, top), 0.74, 1.45), body.shoulders, body.waist, body.tall))
 	if look.has("jaw"):
 		var jaw: Vector2 = look.jaw / scale
-		var top := (float(b.pescoco[1]) - float(b.pescoco[0])) * 0.5 / un
 		var off := ((float(b.pescoco[0]) + float(b.pescoco[1])) * 0.5 - axis) / un * (-1.0 if body.mirror else 1.0)
 		m.set_shader_parameter(&"jaw", Vector4(jaw.x, jaw.y, off, top))
+	m.set_shader_parameter(&"rise", float(body.get("rise", 0.0)) / scale)
 	m.set_shader_parameter(&"drop", Vector2(body.get("slope", 0.0), body.get("arms", 0.0)))
 	m.set_shader_parameter(&"levels", Vector4(shoulder, (float(b.cos) - float(b.queixo[1])) / un, absf(_joint(b, 0).x), _joint(b, 2).y))
 	m.set_shader_parameter(&"tint", _tone(b))

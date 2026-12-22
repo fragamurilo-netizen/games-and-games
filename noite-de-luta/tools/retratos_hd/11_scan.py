@@ -6,6 +6,23 @@ As fotos ficam em SCAN, no computador de quem prepara, e nunca no jogo."""
 import sys
 from scan_base import *
 import base64
+# Conferidos na foto: o ajuste tinha escolhido um corte com os lados raspados que o atleta nao usa.
+CORTES={148:"abdi-iniestra marat-gafurov tanner-boser yusaku-nakamura andrew-sanchez hyuma-yasui luke-riley yuma-kurooka jean-alexander-romano",
+    78:"abdullah-sultani anton-yanchev chersi-dudaev dmitry-klimov donghun-choi eriglent-prizreni paulo-victor-santos-silva davlatmand-chuponov ibragim-magomedov kamil-magomedov karen-ghazaryan saul-tijerina tae-young-yoon",
+    8:"akhmad-gasanov rony-henrique erson-yamamoto takahiro-ashida",
+    62:"baissangour-chamsoudinov jakub-batfalsky kacper-fornalski lukasz-rajewski mantas-kondratavicius mikhail-dolgov moritz-merten igor-zhirkov",
+    95:"kacper-matyszewski karim-henniene lucas-seibert tom-mullen",
+    44:"maheshate-hayisaer murtazali-magomedov",
+    1:"viet-anh-do",
+    143:"eric-nolan melsik-baghdasaryan",
+    145:"hassan-shaaban",
+    131:"cam-nelson ryan-kuse",
+    55:"claudio-puelles mamoru-uoi",
+    129:"jarno-errens",
+    153:"taisei-nishitani",
+    116:"brajan-przysiwek tomasz-romanowski wojciech-janusz leo-brichta",
+    147:"khanyo-maqam",
+    71:"leidiane-fernandes"}
 
 
 def banco():
@@ -74,6 +91,8 @@ def junta():
     ks=sorted(os.listdir(SCAN+'/r')); A={}
     for f in ks:
         d=json.load(open(SCAN+'/r/'+f)); [d.pop(x,None) for x in('s','e','g','sc')]; 't' in d and confere(f[:-5],d); A[f[:-5]]=d
+    for c,l in CORTES.items():
+        for k in l.split(): A[k]['c']=c
     json.dump(dict(_doc="Ajuste da malha do retrato a cada lutador real: so numeros (tools/retratos_hd/11_scan.py). v = medidas em base64 (int8/48), p = doadores de pele, olhos, nariz e boca, c = cabelo, b = barba, hs/bd = corte e barba da ficha em que c e b valem.",versao=1,medidas=[n for n in NOM if n not in FIX],atletas=A),open(JOGO+'/data/world/scan_rostos.json','w'),separators=(',',':'),ensure_ascii=False)
     print(len(A),sum('p' in d for d in A.values()),sum('c' in d for d in A.values()),sum('b' in d for d in A.values()),os.path.getsize(JOGO+'/data/world/scan_rostos.json'))
 

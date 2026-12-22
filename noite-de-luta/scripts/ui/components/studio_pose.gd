@@ -68,7 +68,7 @@ static func parameters(spec: Dictionary) -> Dictionary:
 	var mesh := Studio.mesh_of(params)
 	params["chin"] = mesh[152] / Bank.LADO
 	params["neck"] = (mesh[487].x - mesh[486].x) * 0.5 / Bank.LADO
-	params["jaw"] = Vector2((mesh[397].x - mesh[172].x) * 0.5, (mesh[397].y + mesh[172].y) * 0.5 - mesh[152].y) / Bank.LADO
+	params["jaw"] = Vector2((mesh[288].x - mesh[58].x) * 0.5, (mesh[288].y + mesh[58].y) * 0.5 - mesh[152].y) / Bank.LADO
 	return params
 
 
@@ -239,9 +239,10 @@ func view_rect() -> Rect2:
 	var b: Dictionary = Bodies.bodies[params.body.id]
 	var k := float(params.body.scale)
 	var tall := k * float(params.body.tall)
+	var rise := float(params.body.get("rise", 0.0)) * float(params.body.tall)
 	var un := float(b.un)
-	var waist := (float(b.cos) - float(b.queixo[1])) / un * tall
-	var end := (float(b.tam[1]) - 3.0 - float(b.queixo[1])) / un * tall
+	var waist := (float(b.cos) - float(b.queixo[1])) / un * tall - rise
+	var end := (float(b.tam[1]) - 3.0 - float(b.queixo[1])) / un * tall - rise
 	var left := (float(b.largura[0]) - float(b.queixo[0])) / un * k
 	var right := (float(b.largura[1]) - float(b.queixo[0])) / un * k
 	if params.body.mirror:
@@ -333,7 +334,7 @@ func _place_belt(b: Dictionary, view: Rect2, unit: float) -> void:
 	var right := (float(b.cintura[1]) - float(b.queixo[0])) / un
 	var center := (left + right) * 0.5 * side * k
 	var half := (right - left) * 0.5 * k * float(body.waist)
-	var waist := (float(b.cos) - float(b.queixo[1])) / un * tall
+	var waist := (float(b.cos) - float(b.queixo[1])) / un * tall - float(body.get("rise", 0.0)) * float(body.tall)
 	var tex: Texture2D = _session.textures.get("belt_map")
 	if tex == null:
 		return

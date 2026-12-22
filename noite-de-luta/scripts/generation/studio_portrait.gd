@@ -295,6 +295,8 @@ static func _cap(person: int, f: Dictionary, goal: float) -> int:
 			score += 2.4
 		elif tag == "moicano":
 			score += 1.0
+		if tag != "moicano":
+			score += 3.0 * smoothstep(0.45, 0.75, float(h.get("vazio", 0.0)))
 		if bool(who.fem) != bool(f.fem):
 			score += 1.5 if f.fem else 3.4
 		score += absf(_luma(tone_of(i)) - goal) * 2.6
@@ -435,6 +437,11 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	elif int(cut.get("fd", 0)) >= 1:
 		# Lado passado na máquina: no moicano a pele raspada fica à mostra.
 		stubble_scalp = 0.42 if String((Bank.people[cap].cabeleira as Dictionary).get("tipo", "")) == "moicano" else 0.20
+	if cap >= 0:
+		# Lado sem fio na foto do doador: máquina baixa no homem, cabelo preso rente
+		# na mulher. Sem isto sobra um topete em cima de uma careca.
+		var bare := smoothstep(0.36, 0.56, float((Bank.people[cap].cabeleira as Dictionary).get("vazio", 0.0)))
+		stubble_scalp = maxf(stubble_scalp, bare * (0.93 if fem else 0.66))
 	var stubble := beard >= 0 and int(bp.get("tx", 1)) == 0
 	var density := clampf(float(grooming.get("beard_dens", 1.0)) * float(bp.get("op", 0.92)), 0.35, 1.0)
 	if stubble:
@@ -468,8 +475,8 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var hues := HairShape.growth(hash([person, "subtom"]))
 	pigment += Vector3(0.007 * hues.x, 0.004 * hues.y, -0.007 * hues.x)
 	var iris := _rgb(f.eye)
-	if not scan.is_empty():
-		iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.78, 0.5)
+	# Olho claro de verdade é acinzentado: a cor cheia da ficha parece lente.
+	iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.78, 0.55 if not scan.is_empty() else 0.45)
 	var values := _measures(morphology, f, dna, grooming, mass, fat, 0.92 if roster else 0.66)
 	if not scan.is_empty():
 		for key: String in scan.values:

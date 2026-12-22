@@ -137,6 +137,15 @@ def tira_soltos(im):
     return im
 
 
+def lado_vazio(im, couro):
+    """Quanto do couro cabeludo dos lados ficou sem fio: raspado na máquina, ou preso rente que o recorte perdeu."""
+    n = couro.shape[0]
+    a = cv2.resize(im[..., 3], (n, n), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    y, x = np.mgrid[0:n, 0:n] * 1024 / n
+    w = couro * (y < 350) * (np.abs(x - 513) > 130)
+    return round(float((w * (1 - a)).sum() / w.sum()), 3)
+
+
 def apara_barba(im):
     """Sobra de sombra do pescoço vira um risco: a barba termina no queixo, ou na ponta quando é comprida."""
     y = np.mgrid[0:im.shape[0], 0:im.shape[1]][0] * 1024 / im.shape[0]
@@ -171,6 +180,7 @@ def main():
     P = Pacote("rostos")
     boas = boas_orelhas(ids)
     print("orelhas inteiras", len(boas[-1]), len(boas[1]))
+    couro = cv2.imread(f"{OBRA}/mascara2.png", cv2.IMREAD_UNCHANGED)[..., 3].astype(np.float32) / 255
     pessoas = []
     forma = F["f"][[list(F["ids"]).index(i) for i in ids]]
     for i in ids:
@@ -183,6 +193,7 @@ def main():
                 im = reduz(f)
                 if parte == "cabelo":
                     im = tira_soltos(arredonda_topo(im))
+                    d["cabeleira"] = dict(d["cabeleira"], vazio=lado_vazio(im, couro))
                 if parte == "barba":
                     im = apara_barba(im)
                     w = im[..., 3] > 140

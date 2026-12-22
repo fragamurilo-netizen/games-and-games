@@ -46,7 +46,24 @@ def topo_do_pescoco(folha, d):
             x1 += 1
         achado.append((x1 - x0, x0, x1))
     largura, x0, x1 = min(achado)
+    # Corpo sem pescoço à vista (o queixo encosta no peito): a pele vira pescoço na largura normal.
+    meia = .24 * d["un"]
+    x0, x1 = max(x0, eixo - meia), min(x1, eixo + meia)
     return [float(x0), float(x1)] if largura > .2 * d["un"] else d["pescoco"][:2]
+
+
+def perfil(folha, d):
+    """Meia largura do contorno a cada 0,02 cabeça abaixo do queixo: diz onde começam os ombros."""
+    eixo, saida = int(sum(d["pescoco"][2:]) / 2), []
+    for q in range(26):
+        linha = folha[int(d["queixo"][1] + q * .02 * d["un"]), :, 3] > 127
+        x0 = x1 = eixo
+        while x0 > 0 and linha[x0 - 1]:
+            x0 -= 1
+        while x1 < len(linha) - 1 and linha[x1 + 1]:
+            x1 += 1
+        saida.append(round((x1 - x0) / 2 / d["un"], 3))
+    return saida
 
 
 def main():
@@ -64,6 +81,7 @@ def main():
         d = dict(d, id=i)
         d["largura"], d["cintura"] = extensao(folha, d)
         d["pescoco"] = topo_do_pescoco(folha, d) + d["pescoco"][2:]
+        d["perfil"] = perfil(folha, d)
         d["folha"] = P.poe(e.webp(folha, 84))
         d["recorte"] = P.poe(e.webp(cv2.resize(busto, None, fx=.857, fy=.857, interpolation=cv2.INTER_AREA), 80))
         # Vermelho top, verde calção, azul pele.

@@ -24,6 +24,7 @@ uniform vec3 thread = vec3(0.9);
 uniform vec4 finish = vec4(0.0, 0.0, 0.0, 1.0);   // sardas, faixa do cós, listra, luz
 uniform vec2 cloth_level = vec2(0.2);            // claridade média do top e do calção na foto
 uniform vec4 jaw = vec4(0.0);                      // ângulo do maxilar (meia largura, altura), pescoço no topo da foto (centro, meia largura)
+uniform float rise = 0.0;                         // quanto o corpo sobe para o trapézio ficar na altura real
 uniform vec4 shadow = vec4(0.0, 0.05, 0.24, 0.13); // sombra do queixo: centro e raio
 
 float luma(vec3 c) {
@@ -41,13 +42,22 @@ float bell(float x, float r) {
 	return exp(-q * q);
 }
 
+// Revelação: exposição, contraste e cor de uma foto oficial de pesagem. Os
+// valores foram ajustados contra as fotos de referência.
+vec3 develop(vec3 c) {
+	c = pow(clamp(c, 0.0, 1.0), vec3(0.89));
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.42);
+	float y = dot(c, vec3(0.299, 0.587, 0.114));
+	return clamp(mix(vec3(y), c, 1.16), 0.0, 1.0);
+}
+
 void fragment() {
 	vec2 p = view.xy + UV * view.zw;
 	vec2 at = p;
 	// Deformações suaves, só para um mesmo corpo não se repetir igual.
-	at.y /= build.w;
+	at.y = at.y / build.w + rise;
 	float ax = abs(at.x);
-	float neck = (1.0 - smoothstep(0.03, 0.26, at.y)) * (1.0 - smoothstep(0.24, 0.50, ax));
+	float neck = (1.0 - smoothstep(0.02, 0.17, at.y)) * (1.0 - smoothstep(0.24, 0.50, ax));
 	float upper = bell(at.y - levels.x - 0.25, 0.62) * smoothstep(0.12, 0.5, ax);
 	float middle = bell(at.y - mix(levels.x, levels.y, 0.82), 0.60);
 	at.y -= drop.x * smoothstep(0.16, levels.z, ax) * (1.0 - smoothstep(levels.x + 0.5, levels.x + 1.1, at.y));
@@ -57,13 +67,18 @@ void fragment() {
 	float hide = 1.0;
 	if (jaw.x > 0.0) {
 		// A foto termina logo acima do queixo. Daí para cima o pescoço continua,
-		// afinando até sumir atrás do maxilar, sem quina ao lado do rosto.
-		float side = p.x / min(build.x, jaw.x * 0.95 / max(0.05, jaw.w)) + jaw.z;
-		at.x = mix(side, at.x, smoothstep(0.0, 0.20, p.y));
-		at.y = max(at.y, -0.012);
-		hide = smoothstep(jaw.y - 0.07, jaw.y - 0.01, p.y);
+		// da largura real, e fecha atrás do maxilar sem quina ao lado do rosto.
+		float shut = mix(min(build.x, jaw.x * 0.97 / max(0.05, jaw.w)), build.x, smoothstep(jaw.y, jaw.y * 0.25, p.y));
+		at.x = mix(p.x / min(build.x, shut) + jaw.z, at.x, smoothstep(0.02, 0.17, p.y));
+		// Corpo sem pescoço na foto: a pele do colo, espelhada, completa o que falta.
+		float filled = rise < 0.0 ? 1.0 - smoothstep(0.02, 0.05, at.y) : 0.0;
+		at.y = rise < 0.0 ? 0.045 + abs(at.y - 0.045) * (at.y < 0.045 ? 0.75 : 1.0) : max(at.y, -0.012);
+		hide = smoothstep(jaw.y - 0.03, jaw.y + 0.02, p.y);
 		// Ao lado do pescoço só pode haver resto de cabelo ou de orelha da foto.
-		hide *= 1.0 - (1.0 - smoothstep(0.03, 0.10, p.y)) * smoothstep(jaw.w * 1.03, jaw.w * 1.10, abs(at.x - jaw.z));
+		// O limite abre na curva do trapézio, sem degrau nos corpos muito largos.
+		float t = max(0.0, p.y + 0.01);
+		float room = jaw.w * 1.03 + 1.3 * t + 13.0 * t * t;
+		hide *= 1.0 - smoothstep(room, room + 0.012 + 0.10 * t, abs(at.x - jaw.z)) * max(filled, 1.0 - smoothstep(0.10, 0.16, p.y)) * max(filled, 1.0 - smoothstep(0.55, 0.75, abs(at.x - jaw.z)));
 	}
 	vec2 px = frame.xy + vec2(at.x * frame.w, at.y) * frame.z;
 	vec2 uv = px / sheet;
@@ -84,6 +99,13 @@ void fragment() {
 	// Sombra puxa para o tom do atleta, luz abre para um branco morno.
 	float sy = luma(skin);
 	float py = max(0.02, luma(pigment));
+	// Luz de estúdio macia: a foto do banco tem sombra e brilho duros demais.
+	float soft = py * pow(max(sy, 0.004) / py, 0.90);
+	// Osso e suor não chegam a branco: brilho forte ali parece plástico.
+	float peak = py * 1.18;
+	soft = soft > peak ? peak + (soft - peak) * 0.42 : soft;
+	skin *= soft / max(0.004, sy);
+	sy = soft;
 	vec3 ramp = sy < py ? pigment * sy / py : mix(pigment, vec3(1.0, 0.955, 0.915), (sy - py) / max(0.02, 0.96 - py));
 	skin = mix(skin, ramp, 0.78);
 	if (has_ink) {
@@ -114,7 +136,11 @@ void fragment() {
 	vec3 color = mix(skin, clamp(dye, 0.0, 1.0), cloth);
 	// Queixo e maxilar fazem sombra no pescoço.
 	vec2 d = (p - shadow.xy) / shadow.zw;
-	color *= 1.0 - 0.36 * exp(-dot(d, d));
+	color *= 1.0 - 0.34 * exp(-dot(d, d));
+	if (jaw.x > 0.0) {
+		// Por baixo do maxilar a luz de cima não chega.
+		color *= mix(vec3(0.60, 0.54, 0.52), vec3(1.0), smoothstep(jaw.y * 0.55, 0.085, p.y - 0.10 * abs(p.x)));
+	}
 	color *= finish.w;
-	COLOR = vec4(clamp(color, 0.0, 1.0), c.a * hide);
+	COLOR = vec4(mix(develop(color), color, 0.6 * cloth), c.a * hide);
 }
