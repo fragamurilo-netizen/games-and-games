@@ -116,7 +116,7 @@ static func real_identity(f: Fighter, w: GameWorld = null) -> bool:
 
 
 static func needs_silhouette(f: Fighter, w: GameWorld = null) -> bool:
-	return real_identity(f, w) and not has_photo(f, w)
+	return real_identity(f, w) and not has_photo(f, w) and (AppSettings.portrait_style == "2d" or PortraitLikeness.key_for(f, w).is_empty())
 
 
 static func _changed(path: String) -> void:

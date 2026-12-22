@@ -5,6 +5,7 @@ deslocamento sobre os pontos da malha. O jogo soma os campos à forma dos
 doadores, sem tocar na textura.
 """
 import json
+import os
 import sys
 import cv2
 import numpy as np
@@ -109,6 +110,12 @@ modo("pescoco", np.sign(R) * 30 * np.exp(-((np.abs(R) - 232) / 95) ** 2) * deg(7
 modo("papada", 0, 15 * np.exp(-(R / 150) ** 2) * g(CX, 806, 999, 34))
 
 CAMPOS = np.stack(CAMPOS)
+# O que ainda falta para um rosto real depois das medidas acima: os modos mais
+# comuns do resto, medidos no elenco por `10_formas.py`.
+if os.path.exists(f"{OBRA}/modos_scan.npz"):
+    m = np.load(f"{OBRA}/modos_scan.npz")
+    NOMES += [str(x) for x in m["nomes"]]
+    CAMPOS = np.concatenate([CAMPOS, m["modos"]])
 
 # ---- relevo: profundidade média e normais ----
 F = np.load(f"{OBRA}/formas.npz")

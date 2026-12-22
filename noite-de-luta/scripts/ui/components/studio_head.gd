@@ -48,6 +48,7 @@ func build(px: int) -> void:
 		m.set_shader_parameter(&"hair_rect", Bank.rect_of(Bank.people[params.cap].cabelo))
 	if params.whiskers >= 0:
 		m.set_shader_parameter(&"beard_rect", Bank.rect_of(Bank.people[params.whiskers].barba))
+		m.set_shader_parameter(&"beard_mean", float(Bank.people[params.whiskers].pelos.get("luz", 0.22)))
 	var p: Vector4i = params.parts
 	m.set_shader_parameter(&"tint_base", Bank.tone_of(p.x))
 	m.set_shader_parameter(&"tint_eyes", Bank.tone_of(p.y))

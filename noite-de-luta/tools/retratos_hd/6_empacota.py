@@ -103,6 +103,10 @@ def apara_barba(im):
     cheia = a[int(840 * k):int(890 * k), int(450 * k):int(574 * k)].mean()
     fim = 806 + 150 * np.clip((cheia - .35) / .4, 0, 1)
     a *= 1 - np.clip((y - fim) / 44, 0, 1)
+    # Sombra rala abaixo do maxilar não é pelo: some sem deixar pintas no pescoço.
+    t = np.clip((cv2.GaussianBlur(a, (0, 0), 7 * k) - .20) / .30, 0, 1)
+    k2 = np.clip((y - 760) / 40, 0, 1)
+    a *= 1 - k2 * (1 - t * t * (3 - 2 * t))
     # Pontos soltos longe do corpo da barba.
     n, r, st, _ = cv2.connectedComponentsWithStats((a > .12).astype(np.uint8))
     for q in range(1, n):
@@ -135,7 +139,12 @@ def main():
             f = f"{OBRA}/cam/{i}_{parte}.png"
             if os.path.exists(f) and not d.get("sem_" + parte):
                 im = reduz(f)
-                im, caixa = corta(apara_barba(im) if parte == "barba" else im)
+                if parte == "barba":
+                    im = apara_barba(im)
+                    w = im[..., 3] > 140
+                    if w.sum() > 60:
+                        d["pelos"] = dict(d["pelos"], luz=round(float((im[w][:, :3] @ np.array([.114, .587, .299])).mean() / 255), 3))
+                im, caixa = corta(im)
                 d[parte] = P.poe(webp(im, q)) + caixa
             d.pop("sem_" + parte, None)
         pessoas.append(d)

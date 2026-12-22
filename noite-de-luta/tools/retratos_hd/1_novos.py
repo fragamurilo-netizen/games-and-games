@@ -43,8 +43,8 @@ def main():
         fundo = cv2.resize(fundo, (W // 2, H // 2))
         k = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * n + 1,) * 2)
         tri = np.full(fundo.shape, .5)
-        tri[cv2.erode((fundo < .1).astype(np.uint8), k(7)) > 0] = 1
-        tri[cv2.erode((fundo > .92).astype(np.uint8), k(9)) > 0] = 0
+        tri[cv2.erode((fundo < .14).astype(np.uint8), k(7)) > 0] = 1
+        tri[cv2.erode((fundo > .84).astype(np.uint8), k(9)) > 0] = 0
         a = estimate_alpha_cf(meio / 255., tri)
         a = cv2.resize(np.clip((a - .06) / .88, 0, 1), (W, H), interpolation=cv2.INTER_CUBIC).clip(0, 1)
         # Tira o fundo claro da borda dos fios.

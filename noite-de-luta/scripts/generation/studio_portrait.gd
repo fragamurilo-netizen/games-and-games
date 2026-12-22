@@ -112,8 +112,8 @@ static func photo_skin(c: Color) -> Vector3:
 	var base := _rgb(c)
 	var y := maxf(0.02, _luma(base))
 	var goal := 0.098 + 0.675 * y
-	const HUES := [Vector4(0.22, 1.316, 0.891, 0.742), Vector4(0.36, 1.312, 0.894, 0.735), Vector4(0.47, 1.297, 0.903, 0.727),
-		Vector4(0.57, 1.247, 0.915, 0.793), Vector4(0.64, 1.216, 0.922, 0.836), Vector4(0.72, 1.176, 0.934, 0.884)]
+	const HUES := [Vector4(0.22, 1.370, 0.872, 0.690), Vector4(0.36, 1.360, 0.876, 0.690), Vector4(0.47, 1.350, 0.881, 0.690),
+		Vector4(0.57, 1.300, 0.898, 0.742), Vector4(0.64, 1.260, 0.910, 0.780), Vector4(0.72, 1.205, 0.927, 0.845)]
 	var hue := Vector3(HUES[0].y, HUES[0].z, HUES[0].w)
 	for i in range(1, HUES.size()):
 		var a: Vector4 = HUES[i - 1]
@@ -386,6 +386,10 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var fem := bool(f.fem)
 	var parts := stored_parts(look, fem)
 	var roster := bool(spec.get("roster", false))
+	# Atleta real medido nas fotos: a malha, os doadores e os fios são os dele.
+	var scan := PortraitLikeness.recipe(String(spec.get("scan", "")))
+	if not scan.is_empty() and Bank.sexes_match(scan.parts, fem):
+		parts = scan.parts
 	if parts.x < 0:
 		parts = _parts(person, f, true)
 	var grooming := current if not current.is_empty() else (f if age == 28 else FaceGen.features(person, int(spec.eth), age, look))
@@ -402,10 +406,16 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var fat := float(f.get("body_fat", 0.16))
 	var chin := clampf(0.749 + 0.021 * float(dna.length) + 0.013 * float(dna.chin) + 0.006 * mature, 0.716, 0.797)
 	var morphology := _anatomy(f, dna, chin)
-	var pigment := photo_skin(grooming.skin)
+	var pigment: Vector3 = scan.tone if scan.has("tone") else photo_skin(grooming.skin)
 	var goal := _luma(pigment)
 	var cap := _cap(person, grooming, goal)
 	var beard := _whiskers(person, grooming)
+	# Corte ou barba trocados na carreira voltam a seguir a ficha.
+	if not scan.is_empty():
+		if scan.cap >= 0 and scan.hs == int(grooming.style):
+			cap = scan.cap
+		if scan.beard >= 0 and scan.bd == int(grooming.beard) and beard >= 0:
+			beard = scan.beard
 	var cut: Dictionary = PortraitView.STYLE_P[int(grooming.style)]
 	# Couro raspado: sombra dos fios na pele, mais forte quanto maior a máquina.
 	var stubble_scalp := 0.0
@@ -424,6 +434,15 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var beard_col := _rgb(grooming.beard_col)
 	var brow_col := _rgb(grooming.brow_col)
 	var hair_col := _rgb(grooming.hair)
+	var brow_ink := clampf(float(grooming.brow_dens), 0.0, 1.0)
+	if not scan.is_empty():
+		# A sobrancelha do doador já é a escolhida: pintar por cima só pesa.
+		brow_ink *= 0.35
+		if scan.has("hair") and cap == scan.cap:
+			hair_col = scan.hair
+			brow_col = brow_col.lerp(hair_col, 0.5)
+		if scan.has("fuzz") and beard == scan.beard:
+			beard_col = scan.fuzz
 	var hair_mean := Vector3.ONE * 0.2
 	if cap >= 0:
 		var c: Array = Bank.people[cap].cabeleira.cor
@@ -440,7 +459,12 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var hues := HairShape.growth(hash([person, "subtom"]))
 	pigment += Vector3(0.007 * hues.x, 0.004 * hues.y, -0.007 * hues.x)
 	var iris := _rgb(f.eye)
+	if not scan.is_empty():
+		iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.8, 0.4)
 	var values := _measures(morphology, f, dna, grooming, mass, fat, 0.92 if roster else 0.66)
+	if not scan.is_empty():
+		for key: String in scan.values:
+			values[key] = scan.values[key]
 	var ink := {}
 	for k in ["fem", "eth", "ink_seed", "body_tat", "tattoo", "age", "skin_i", "ink_options"]:
 		if grooming.has(k):
@@ -448,11 +472,11 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var params := {
 		"ink": ink,
 		"parts": parts, "cap": cap, "whiskers": beard, "elder": old,
-		"values": values, "own": 0.62 if roster else 0.94,
+		"values": values, "own": 0.0 if not scan.is_empty() else (0.62 if roster else 0.94),
 		"pose": Vector2(rng.randf_range(-0.085, 0.085), rng.randf_range(-0.022, 0.022)),
 		"pigment": pigment, "iris": iris, "hair": hair_col, "hair_mean": hair_mean,
 		"beard": Vector4(beard_col.x, beard_col.y, beard_col.z, density),
-		"brow_tone": Vector4(brow_col.x, brow_col.y, brow_col.z, clampf(float(grooming.brow_dens), 0.0, 1.0)),
+		"brow_tone": Vector4(brow_col.x, brow_col.y, brow_col.z, brow_ink),
 		"lip_color": Vector4(lip.x, lip.y, lip.z, float(grooming.get("lip_tint_k", 0.0)) * lerpf(0.42, 0.85, smoothstep(0.2, 0.6, goal)) if fem else 0.0),
 		"fuzz": Vector4(stubble_scalp, five, clampf(float(grooming.gray) + 0.25 * mature, 0.0, 1.0), float(hash([person, "fios"]) % 997) / 997.0),
 		"marks": Vector4(0.85 if f.get("freckles", false) else 0.0, 0.501 + mole.x * 0.225, 0.445 + 0.165 * mole.y if f.get("mole", false) else -1.0, 0.95 * mature),

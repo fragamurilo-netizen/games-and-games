@@ -149,9 +149,11 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 	var drawing := (AppSettings.portrait_style if preview_style == "" else preview_style) == "2d"
 	var real := RealPhotos.real_identity(f, w)
 	var saved := RealPhotos.has_photo(f, w)
-	# Um atleta real sem foto nunca entra na fila de geração. O caminho
-	# fica no pedido para a tela acompanhar a chegada do primeiro download.
-	if real and (not saved or (not drawing and preview_style.is_empty())):
+	# Atleta real sem foto no aparelho: o modo Realista mostra o retrato medido
+	# nas fotos dele (3.74). Sem medida, ou no modo 2D, continua a silhueta. O
+	# caminho fica no pedido para a tela acompanhar o primeiro download.
+	var scan := PortraitLikeness.key_for(f, w) if real and not drawing else ""
+	if real and ((not saved and scan.is_empty()) or (saved and not drawing and preview_style.is_empty())):
 		var record := {"photo_only":true, "studio":true}
 		if saved or RealPhotos.eligible(f, w):
 			record["photo_path"] = RealPhotos.path_of(f)
@@ -185,6 +187,10 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 		if real:
 			# A seleção acontece na exibição e não grava peças no save.
 			spec["roster"] = true
+			if not scan.is_empty():
+				spec["scan"] = scan
+				if not saved and preview_style.is_empty():
+					spec["photo_path"] = RealPhotos.path_of(f)
 		if drawing:
 			spec.look["fem"] = int(f.is_female())
 		elif Studio.eligible(f, spec.look, real):
@@ -230,6 +236,8 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 		base = hash([base, "estudio"])
 		if ver >= 90 and spec.get("roster", false):
 			base = hash([base, "elenco"])
+		if ver >= 100 and spec.has("scan"):
+			base = hash([base, spec.scan])
 	if ver >= 58 and spec.has("recovery"):
 		base = hash([base, spec.recovery])
 	# A mesma chave serve ao disco e à fila de renderização. Guardar os

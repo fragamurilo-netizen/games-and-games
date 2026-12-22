@@ -35,6 +35,9 @@ def main():
         if os.path.exists(f"{OBRA}/{f}"):
             pedidos = {j["id"]: j for j in json.load(open(f"{OBRA}/{f}"))}
 
+    # Corte de cada pessoa gerada (moicano, topo, afro, preso, mullet, longo, ralo).
+    tipos = json.load(open(f"{OBRA}/tipos.json")) if os.path.exists(f"{OBRA}/tipos.json") else {}
+
     def texto(fr):
         with torch.inference_mode():
             t = net.get_text_features(**pr(text=fr, return_tensors="pt", padding=True))
@@ -77,6 +80,8 @@ def main():
             cor = (h[..., 2::-1] * w[..., None]).sum((0, 1)) / max(w.sum(), 1) if w.sum() > 50 else np.zeros(3)
             d["cabeleira"] = {"alto": round(alto, 4), "lado": round(lado, 3), "fora": round(fora, 3), "testa": round(testa, 3), "queda": round(queda, 3),
                               "massa": round(float(a.mean()), 4), "tex": tex, "cor": [round(float(x), 3) for x in cor]}
+            if tipos.get(i) in ("moicano", "topo", "afro", "preso", "mullet", "longo", "ralo"):
+                d["cabeleira"]["tipo"] = tipos[i]
         f = f"{OBRA}/cam/{i}_barba.png"
         if os.path.exists(f) and not d["fem"]:
             b = cv2.imread(f, cv2.IMREAD_UNCHANGED).astype(np.float32) / 255

@@ -82,6 +82,14 @@ static func ids(fem: bool) -> PackedInt32Array:
 	return _by_sex[int(fem)]
 
 
+## Os quatro doadores existem e são do mesmo sexo do atleta.
+static func sexes_match(parts: Vector4i, fem: bool) -> bool:
+	for i in 4:
+		if parts[i] < 0 or parts[i] >= people.size() or bool(people[parts[i]].fem) != fem:
+			return false
+	return true
+
+
 ## Só na thread principal: as três máscaras são as mesmas em todos os retratos.
 static func masks() -> Array[ImageTexture]:
 	if _mask_tex.is_empty():
