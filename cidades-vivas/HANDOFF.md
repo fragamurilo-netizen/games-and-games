@@ -1985,10 +1985,13 @@ Pedido do Murilo (22/12/2026): "animações muito melhores", já pensando na câ
 - Conferir: `-- --tool=movimentos_test` e `-- --tool=preview_movimentos --poses=... --clipes=...`.
 - Levantar da cadeira (`SeatExit`): jogador e moradores perto da câmera levantam onde estavam e andam
   até o ponto de saída. A rotina do morador espera por ele (`Person.rising`). Longe da câmera, com o
-  tempo acelerado ou em fuga, a troca é direta. Camas e bancos altos ainda saem direto.
+  tempo acelerado ou em fuga, a troca é direta. Da cama, primeiro senta na beirada. Bancos altos
+  ainda saem direto.
 - Pegar objeto (`PickUp`, chamado por `Player._pick`): chega perto, abaixa (ou estende a mão se ele
   está em cima de algo) e o objeto só se move quando as mãos chegam. Teste: `pegar_test`.
-- Falta: levantar da cama, abrir porta com a mão na maçaneta, trabalhos por
+- Porta (`Door._hand_on`, `HumanAnimator.touch`): quem abre põe a mão na maçaneta e a folha espera
+  até 0,7 s por ela; correndo, abre de mais longe. `touch` serve para qualquer ponto do mundo.
+- Falta: trabalhos por
   profissão (varrer, martelar, cavar, colher já existem na origem), mãos presas ao objeto por IK.
 ## Voz dos moradores · branch `claude/project-thread-2mrvnp`
 

@@ -1784,12 +1784,13 @@ func _use(o: Dictionary, si: int, sleep: bool) -> void:
 		game.hud.toast("Dormindo… (E para acordar)", "info")
 
 
-## Sentado, levanta e sai andando; das outras posições sai direto.
+## Sentado ou deitado, levanta e sai andando; das outras posições sai direto.
 func _get_up() -> void:
 	if _seat_exit:
 		return
 	var slot: Dictionary = game.city.index.objects[_use_obj]["slots"][_use_slot] if _use_obj >= 0 else {}
-	if not slot.is_empty() and anim.pose in HumanAnimator.SEATS and SeatExit.fits(global_position, slot["approach"]):
+	if not slot.is_empty() and (anim.pose in HumanAnimator.SEATS or anim.pose in HumanAnimator.BEDS) and SeatExit.fits(global_position, slot["approach"]):
+		Clock.boost = 1.0
 		_seat_exit = SeatExit.new(anim, global_position, rotation.y, slot["approach"])
 	else:
 		_stop_use()
@@ -1810,7 +1811,7 @@ func _stop_use() -> void:
 
 func wake_if_morning() -> void:
 	if mode == SLEEP and Clock.hour_f() > 6.9 and Clock.hour_f() < 8.0:
-		_stop_use()
+		_get_up()
 		game.hud.toast("Bom dia! %s" % Clock.long_label(), "info")
 
 

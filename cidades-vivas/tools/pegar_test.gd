@@ -1,7 +1,7 @@
 extends Node
-## Levantar da cadeira e pegar do chão, no jogo de verdade: o jogador e um morador saem do assento
+## Levantar da cadeira e da cama, abrir porta com a mão e pegar do chão, no jogo de verdade: o jogador e um morador saem do assento
 ## andando até o ponto de saída, e o objeto só deixa o chão quando as mãos chegam nele.
-##   godot --headless --path . -- --tool=pegar_test   (com tela e --out=pasta, também tira fotos)
+##   godot --headless --path . -- --tool=pegar_test   (--so-porta para só a porta; com tela e --out=pasta, também tira fotos)
 
 var _out := ""
 var _fails := 0
@@ -29,31 +29,36 @@ func _shot(nm: String) -> void:
 
 
 func _run() -> void:
+	await _door()
+	if "--so-porta" in OS.get_cmdline_user_args():
+		get_tree().quit(_fails)
+		return
 	g = load("res://scripts/game_root.gd").new()
 	add_child(g)
 	for i in 30:
 		await get_tree().physics_frame
-	await _player_seat()
+	await _player_seat("sentado")
+	await _player_seat("deitado")
 	await _npc_seat()
 	await _floor()
 	print("pegar_test: ", "ok" if _fails == 0 else "%d falha(s)" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)
 
 
-func _free_seat() -> Array:
+func _free_seat(pose: String) -> Array:
 	for o: Dictionary in g.city.index.objects:
 		if int(o["building"]) < 0 or int(o.get("floor", 0)) != 0:
 			continue
 		var s: int = g.city.index.free_slot(o)
-		if s >= 0 and String(o["slots"][s]["pose"]) == "sentado":
+		if s >= 0 and String(o["slots"][s]["pose"]) == pose:
 			return [o, s]
 	return []
 
 
-func _player_seat() -> void:
+func _player_seat(pose: String) -> void:
 	var pl: Player = g.player
-	var found := _free_seat()
-	_check(not found.is_empty(), "nenhum assento livre na cidade")
+	var found := _free_seat(pose)
+	_check(not found.is_empty(), "nenhum lugar livre na cidade: " + pose)
 	if found.is_empty():
 		return
 	var slot: Dictionary = found[0]["slots"][found[1]]
@@ -61,7 +66,7 @@ func _player_seat() -> void:
 	pl._use(found[0], found[1], false)
 	for i in 100:
 		await get_tree().physics_frame
-	_check(pl.mode == Player.USE and pl.anim.pose == "sentado", "o jogador não sentou")
+	_check(pl.mode == Player.USE and pl.anim.pose == pose, "o jogador não ficou " + pose)
 	pl._get_up()
 	var last := pl.global_position
 	var jump := 0.0
@@ -72,9 +77,9 @@ func _player_seat() -> void:
 		jump = maxf(jump, Vector2(pl.global_position.x - last.x, pl.global_position.z - last.z).length())
 		last = pl.global_position
 		if frames in [12, 30, 60]:
-			await _shot("levantar_%d" % frames)
+			await _shot("%s_%d" % [pose, frames])
 			last = pl.global_position       # a foto demora: a física andou vários quadros
-	print("jogador: levantou em %d quadros, maior passo %.0f mm" % [frames, jump * 1000])
+	print("jogador %s: levantou em %d quadros, maior passo %.0f mm" % [pose, frames, jump * 1000])
 	_check(pl.mode == Player.FOOT and frames > 30, "o jogador não levantou andando")
 	_check(jump < 0.06, "o corpo do jogador pulou %.2f m" % jump)
 	_check(int(slot["user"]) == -1, "o assento continuou ocupado")
@@ -144,7 +149,79 @@ func _npc_seat() -> void:
 	sim.process_mode = Node.PROCESS_MODE_INHERIT
 
 
+class Walker:
+	extends CharacterBody3D
+	var anim := HumanAnimator.new()
+
+
+## Uma porta num lugar vazio, antes de a cidade montar: a pessoa vai até ela, põe a mão na maçaneta
+## e só então a folha gira. Quando ela passa, já está aberta; depois fecha.
+func _door() -> void:
+	var world := Node3D.new()
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 60, 0)
+	world.add_child(sun)
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	cam.look_at_from_position(Vector3(2.6, 1.7, -1.6), Vector3(0, 1.0, 0))
+	cam.make_current()
+	var door := Door.new()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.55, 0.38, 0.25)
+	world.add_child(door)
+	door.setup(0.9, 2.1, mat, mat)
+	var looks: Array = preload("res://tools/preview_people.gd").PEOPLE
+	for run: Array in [[-1.0, 1.35, 0], [1.0, 1.35, 1], [-1.0, 4.2, 0]]:
+		var way: float = -run[0]
+		var speed: float = run[1]
+		var w := Walker.new()
+		w.collision_layer = 2
+		var cs := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.28
+		cap.height = 1.7
+		cs.shape = cap
+		cs.position.y = 0.85
+		w.add_child(cs)
+		var body: Node3D = HumanBuilder.instantiate(looks[run[2]])
+		w.add_child(body)
+		w.position = Vector3(0, 0, -way * 2.8)
+		w.rotation.y = 0.0 if way > 0.0 else PI
+		world.add_child(w)
+		w.anim.setup(body.get_node("esqueleto"), body.get_meta("j"), 7)
+		w.anim.set_pose("correr" if speed > 2.6 else "andar", 0.01)
+		w.anim.speed = speed
+		var best := INF      # do punho; a mão tem uns 18 cm depois dele
+		var crossed := -1.0
+		var last := 0.0
+		var shots := 0
+		for i in 320:
+			await get_tree().physics_frame
+			w.position.z += way * speed / 60.0 if absf(w.position.z) < 4.0 else 0.0
+			w.anim.update(1.0 / 60.0)
+			if door._open < 0.6 and last <= door._open and crossed < 0.0:
+				var handle: Vector3 = door._leaf_pivot.global_transform * Vector3(door.width - 0.14, 1.0, -0.09 * way)
+				for bone in [HumanBuilder.MAO_E, HumanBuilder.MAO_D]:
+					best = minf(best, (w.anim.sk.global_transform * w.anim.sk.get_bone_global_pose(bone).origin).distance_to(handle))
+			last = door._open
+			if crossed < 0.0 and w.position.z * way > -0.15:
+				crossed = door._open
+			if door._open > shots * 0.3 and shots < 4:
+				shots += 1
+				await _shot("porta_%d_%d_%d" % [speed, way, shots])
+		print("porta a %.1f m/s: punho a %.0f mm da maçaneta, folha %.0f%% aberta ao passar" % [speed, best * 1000, crossed * 100])
+		_check(speed > 2.6 or best < 0.21, "a mão não chegou na maçaneta (%.0f mm)" % [best * 1000])
+		_check(crossed > 0.7, "passou com a porta %.0f%% aberta" % (crossed * 100))
+		_check(door._open == 0.0, "a porta não fechou")
+		_check(w.anim._touch_w <= 0.0, "a mão ficou presa na maçaneta")
+		w.queue_free()
+		await get_tree().physics_frame
+	world.queue_free()
+
+
 func _floor() -> void:
+	g.crime.clear()
 	var pl: Player = g.player
 	var best: PhysProp
 	for n: Node in get_tree().root.find_children("solto_*", "PhysProp", true, false):
