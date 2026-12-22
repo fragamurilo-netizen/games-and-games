@@ -266,9 +266,22 @@ func _target() -> int:
 	return maxi(roundi(full * demand()), mini(full, 2))
 
 
+var _held_dt := 0.0
+var _held_frame := -1
+
+
 func _physics_process(delta: float) -> void:
 	if region == null or region.graph == null:
 		return
+	# Com o quadro lento a física dá 2 ou 3 passos por quadro desenhado. O trânsito anda uma vez
+	# por quadro, com o tempo somado: a tela mostra o mesmo e o custo cai pela metade.
+	_held_dt += delta
+	var frame_now := Engine.get_process_frames()
+	if frame_now == _held_frame:
+		return
+	_held_frame = frame_now
+	delta = minf(_held_dt, 0.2)
+	_held_dt = 0.0
 	var t_us := Time.get_ticks_usec()
 	time += delta
 	var focus: Vector3 = region.focus

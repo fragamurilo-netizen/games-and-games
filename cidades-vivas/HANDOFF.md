@@ -1340,10 +1340,26 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
   region_traffic 5,7, traffic 4,2, sim_world 3,4, npc_body 2,4. A física roda ~2 ticks por
   quadro quando o quadro passa de 16 ms, então o que está no `_physics_process` pesa em dobro.
 
+### Rodada 5 (2026-12-22, main f4f0025a, só nuvem)
+- Na main: quadro 18–32 ms (varia muito entre rodadas no container), abertura ~21 s.
+  Com as PRs 264 (carros), 272 (animações) e 273 (chão e plantas) juntas num branch local:
+  39–57 ms e abertura 34 s (cidade 14 s em vez de 6 s, trânsito 7,7 s em vez de 3,4 s).
+- `traffic.gd` e `region_traffic.gd` continuam no `_physics_process`, mas andam uma vez só por
+  quadro desenhado, com o tempo dos passos pulados somado (`_held_dt`, teto de 0,2 s). Com a
+  física a ~1,8 passos por quadro, o custo caiu de ~6–8 para ~3,5 ms (região) e de ~3–4 para
+  ~1,7 ms (cidade). Verdes: traffic_test, traffic_lights_test, region_test, vehicle_test,
+  car_transition_test, drive_test.
+- `perf_test --scripts`: chama à mão o `_process`/`_physics_process` de cada nó com script e
+  soma por arquivo, andando de carro. Também imprime passos de física por quadro e o censo de
+  nós (35–45 mil; Porto Aurora tem ~17 mil, um prédio de escritórios aberto ~4,5 mil).
+- Por script andando (com 264/272/273): region_sim 6–10 ms (fila de famílias 2, agenda 1,4,
+  `_bodies` 1,1, perto 0,9), region_traffic 3,5, sim_world 2,5–3, npc_body 1,6–2, traffic 1,7,
+  player 1,2. Física em thread própria segue pendente: ~70 consultas em 27 arquivos.
+
 ### Próximos passos (na ordem)
 1. Picos andando (~200 ms): `StreetGraph.build` ao trocar de célula (~60 ms) e `_refresh`
    (~10 ms); passar o grafo para uma thread.
-2. `region_traffic.gd` (~5 ms, frente da IA): mesmo esquema de passo espaçado longe da câmera.
+2. `region_sim`: fila de famílias e `_bodies` (varre os ~4,4 mil moradores a cada 0,15 s).
 3. Abertura: `CostaVerde` "campo" (2,1 s) e relevo da fatia (1,1 s) em thread; molde de
    carro em disco (`user://`) para a primeira abertura.
 4. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
