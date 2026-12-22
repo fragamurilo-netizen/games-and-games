@@ -23,9 +23,14 @@ func _ready() -> void:
 	var ks := "futebol,raquete:f,basquete,judogi,boxe:f,volei"
 	var mov := ""
 	var suf := ""
+	var yaw := 25.0
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("--kits="):
 			ks = q.substr(7)
+		if q.begins_with("--nome="):
+			suf = "_" + q.substr(7)
+		if q.begins_with("--costas"):
+			yaw = 205.0
 		if q.begins_with("--clipe="):
 			mov = q.substr(8)
 			suf = "_" + mov
@@ -37,15 +42,15 @@ func _ready() -> void:
 		var a := Cast.make(p, kn.get_slice(":", 0))
 		w.add_child(a)
 		a.position.x = x
-		a.rotation_degrees.y = 25
+		a.rotation_degrees.y = yaw
 		if mov != "":
 			a.play(mov, {"blend": 0.0})
 		ath.append(a)
 		x += 0.8
 	var cam := Camera3D.new()
 	w.add_child(cam)
-	cam.position = Vector3(0, 1.15, 5.2)
-	cam.fov = 32
+	cam.position = Vector3(0, 1.0, 5.2)
+	cam.fov = 25
 	cam.look_at(Vector3(0, 0.95, 0))
 	for i in 40:
 		await get_tree().process_frame

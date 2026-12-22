@@ -28,7 +28,7 @@ const LOOKS := {
 	"et": [["#7a5038", "#4a3022"], {"african": 0.75, "caucasian": 0.25}, ["#0e0a08"]],
 }
 const HAIR_M := ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", "curto1", "curto2"]
-const HAIR_F := ["rabo", "tranca", "coque", "rabo", "coque", "chanel", "tranca"]
+const HAIR_F := ["rabo", "tranca2", "coque2", "rabo", "coque2", "tranca2", "tranca2", "chanel"]
 
 
 static func country(cod: String) -> Dictionary:
@@ -78,7 +78,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 		if rng.randf() < 0.45 and not (g in ["as", "se"]):
 			barba = rng.randf_range(0.35, 1.0)
 	elif g in ["af", "et"]:
-		hair = ["tranca", "coque", "afro", "rabo"][rng.randi() % 4]
+		hair = ["tranca2", "coque2", "afro", "coque2", "tranca2"][rng.randi() % 5]
 	var forca := 0.42 + float(c["nivel"]) * 0.075 + (0.12 if forte != "" and forte in c["fortes"] else 0.0) + rng.randfn(0.0, 0.07)
 	var genes := {}
 	var hc: Array = lk[2]

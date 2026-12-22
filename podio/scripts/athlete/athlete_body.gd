@@ -14,6 +14,7 @@ const HAIRS := {
 	"curto1": "short01", "curto2": "short02", "curto3": "short03", "curto4": "short04", "baguncado": "curto_baguncado",
 	"rabo": "ponytail01", "tranca": "tranca_francesa", "coque": "coque_solto", "afro": "afro01", "chanel": "blunt_bob",
 	"chanel2": "bob_curvo", "ondulado": "bob01", "topete": "hair_05",
+	"coque2": "coque_liso", "tranca2": "tranca_lisa", "longo": "long01",
 }
 
 static var _topo: Dictionary = {}
@@ -481,7 +482,7 @@ static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: 
 		var b0 := pv[tri[t + 1]]
 		var c0 := pv[tri[t + 2]]
 		var f := (vp[b0] - vp[a0]).cross(vp[c0] - vp[a0])
-		if round_n:
+		if round_n and part_of[a0] != 9:       # 9: mecha modelada (coque, trança), com volume próprio
 			var mid := (vp[a0] + vp[b0] + vp[c0]) / 3.0 - center
 			if f.dot(mid) < 0.0:
 				f = -f
@@ -499,7 +500,7 @@ static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: 
 		var p := vp[pv[r]]
 		pos[r] = p
 		var nn := acc[pv[r]].normalized()
-		if round_n:
+		if round_n and part_of[pv[r]] != 9:
 			nn = (nn + (p - center).normalized() * 1.5).normalized()
 		nrm[r] = nn
 		cu[r * 4] = p.y
@@ -611,6 +612,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("beard", float(spec.get("barba", 0.0)))
 	skin.set_shader_parameter("skin_detail", skin_detail())
 	skin.set_shader_parameter("skin_layer", (0.0 if int(spec.get("idade", 25)) < 34 else 2.0) + (0.0 if fem else 1.0))
+	skin.set_shader_parameter("shod", 1.0 if bool(spec.get("tenis", true)) else 0.0)
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []
 	var k := 0
@@ -649,7 +651,7 @@ static func _hair_mat(n: String) -> ShaderMaterial:
 	if not _tex.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/hair.gdshader")
-		m.set_shader_parameter("tex", texture(n))
+		m.set_shader_parameter("tex", texture("cartao_ponytail01" if n in ["cartao_coque_liso", "cartao_tranca_lisa"] else n))
 		m.set_shader_parameter("alpha_cut", 0.3 if n == "cartao_cilios" else (0.16 if "sobrancelha" in n else 0.48))
 		_tex[key] = m
 	return _tex[key]

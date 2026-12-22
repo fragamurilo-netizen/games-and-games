@@ -201,6 +201,10 @@ vec3 kit_text(vec3 c, float gate) {
 		return c;
 	}
 	bool back = c0.y < 0.0;
+	// letra que cai em cima de uma faixa da mesma cor troca para a cor que contrasta
+	float lb = dot(c, vec3(0.3, 0.59, 0.11));
+	float lt = dot(text_col, vec3(0.3, 0.59, 0.11));
+	vec3 tc = abs(lb - lt) > 0.16 ? text_col : (lt > 0.4 ? vec3(0.01, 0.015, 0.04) : vec3(1.0));
 	int side = back ? 2 : 1;
 	if (bib > 0.5) {
 		// papel branco com número, preso na barriga e nas costas
@@ -221,14 +225,14 @@ vec3 kit_text(vec3 c, float gate) {
 	if ((code.w & side) != 0) {
 		float cy = (back && (number.w & 2) != 0) ? 0.88 : 0.74;
 		float m = text_mask(back, vec2(0.0, cy), vec2(0.08, 0.026), code.xyz, 3);
-		c = mix(c, text_col, m);
+		c = mix(c, tc, m);
 	}
 	if ((number.w & side) != 0) {
 		int n = number.y < 0 ? 1 : 2;
 		vec2 h = back ? vec2(0.06 * float(n), 0.10) : vec2(0.026 * float(n), 0.042);
 		vec2 cc = back ? vec2(0.0, 0.62) : vec2(0.0, 0.58);
 		float m = text_mask(back, cc, h, ivec3(number.x, number.y, -1), n);
-		c = mix(c, text_col, m);
+		c = mix(c, tc, m);
 	}
 	return c;
 }

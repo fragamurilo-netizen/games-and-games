@@ -8,6 +8,7 @@ static func burst(parent: Node3D, kind: String, amount := 40) -> GPUParticles3D:
 		# cor, tamanho, vel min, vel max, abertura, gravidade, vida
 		"agua": [Color(0.92, 0.97, 1.0, 0.9), 0.05, 1.2, 4.2, 40.0, 9.8, 0.75],
 		"poeira": [Color("#c9b48c", 0.55), 0.12, 0.4, 1.8, 70.0, 1.2, 0.9],
+		"areia": [Color("#dcc28e", 0.95), 0.016, 0.9, 3.6, 42.0, 9.8, 0.75],
 		"terra": [Color("#8a6238"), 0.045, 1.0, 3.4, 45.0, 9.8, 0.7],
 		"magnesio": [Color(1, 1, 1, 0.16), 0.10, 0.2, 0.9, 90.0, 0.4, 1.3],
 		"faisca": [Color("#ffd870"), 0.02, 1.0, 3.5, 90.0, 6.0, 0.35],

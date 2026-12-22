@@ -40,6 +40,8 @@ var ring_lab := ""
 var rally := 0
 var win_pts := 7
 var dust: GPUParticles3D
+var sand: Sand
+var _bp0 := Vector3(0, 5, 0)
 var bot_q := {}
 
 
@@ -103,9 +105,9 @@ func _court_hall() -> void:
 
 func _court_beach() -> void:
 	Stage.sky(self, "tarde" if ev["sexo"] == "f" else "dia", 40.0)
-	Stage.ground(self, "areia", Vector2(60, 60), Vector3.ZERO)
+	sand = Sand.make(self, Rect2(-8, -12, 16, 24), 0.0, 60.0, 420)
 	Stage.water(self, Vector2(700, 260), Vector3(0, -0.5, -190), {}, 6.0)
-	Stage.lines(self, [["r", -4, -8, 4, 8]], 0.06, Color("#2457c8"), 0.012)
+	Stage.lines(self, [["r", -4, -8, 4, 8]], 0.06, Color("#2457c8"), 0.035)
 	Stage.stand(self, Vector3(-9.5, 0, -14), Vector3(-9.5, 0, 14), 12, {"seed": 4})
 	Stage.stand(self, Vector3(9.5, 0, 14), Vector3(9.5, 0, -14), 12, {"seed": 5})
 	Stage.stand(self, Vector3(8.5, 0, -15.5), Vector3(-8.5, 0, -15.5), 8, {"seed": 6})
@@ -262,6 +264,12 @@ func _tick(dt: float) -> void:
 			bp = q
 			if st_t > 1.7:
 				_after_point()
+	if sand != null:
+		sand.track(ath, dt)
+	if draw_anim and dt > 0.0:
+		# a rede cede e volta quando a bola encosta
+		NetCloth.ball(bp, (bp - _bp0) / dt, 0.11, dt)
+	_bp0 = bp
 	_guide(dt)
 	_step_movers(dt)
 	ball.position = bp
@@ -743,7 +751,11 @@ func _floor() -> void:
 		return
 	var w := last if not out else 1 - last
 	Sfx.play("quique", 0.9, 0.8)
-	Fx.at(dust, Vector3(bp.x, 0.03, bp.z))
+	if sand != null:
+		sand.dent(bp, 0.0, 0.11, 0.11, 0.035)
+		sand.puff(bp)
+	else:
+		Fx.at(dust, Vector3(bp.x, 0.03, bp.z))
 	st = "ponto"
 	st_t = 0.0
 	slow = 1.0

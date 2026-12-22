@@ -59,12 +59,18 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 ## Estado
 
 <!-- estado -->
-**78 provas no jogo.** Todas começam, jogam com o robô e terminam sozinhas.
+**94 provas no jogo.** Todas começam, jogam com o robô e terminam sozinhas (conferido em 22/12/2026).
 
 - Esportes de time (`team.gd`, `basket.gd`, `rugby.gd`): tempos oficiais encurtados (dicionário `REG`), prorrogação, gol de
   ouro e pênaltis conforme o esporte, marcação individual, colisão entre corpos, bola com arrasto e efeito, trave de verdade
   e rede de pano (`scripts/venue/net_cloth.gd`).
 - Surfe (`surf.gd`): onda do Swellborn, tubo, batida, rasgada, cutback e aéreo. Somam as 2 melhores de 4 ondas.
+- Skate e BMX freestyle (`skate.gd`), BMX corrida e mountain bike (`dirt.gd`): relevo de verdade em `scripts/venue/terrain.gd`.
+- Escalada: velocidade (`climb_speed.gd`), guiada e boulder (`climb.gd`); parede em `climb_wall.gd` e corpo com molas em `climber.gd`.
+- Areia 3D (`scripts/venue/sand.gd`): pegadas, marcas da bola e do corpo e grãos no ar, no vôlei de praia e na caixa de salto.
+- Uniformes com medidas reais por esporte em `kits.gd`: maiôs, collants com cristais, sungas de competição, leggings, shorts
+  e camisas em tamanho real, telas de ventilação e cós de elástico. Coque e trança em `tools/content/gerar_penteados.py`.
+- Árvores com folhas e montanhas com névoa em `Stage.trees` e `Stage.hills`.
 - Câmera: quatro vistas (TV, próxima, alta, no atleta), na tecla V ou no clique do analógico direito.
 - Acessibilidade: filtro para daltonismo, contraste, tamanho do texto, narração por voz, legenda de sons, ritmo do jogo,
   janela de tempo, alternar em vez de segurar, corrida automática, tremor de câmera.
@@ -76,11 +82,11 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 ## O que falta, na ordem
 
 <!-- falta -->
-1. Skate street e park, escalada, vela, hipismo (precisa de um cavalo), beisebol, softbol e críquete.
-2. BMX corrida e freestyle, mountain bike, canoagem slalom e pentatlo moderno.
+1. Vela, canoagem slalom, hipismo (precisa de um cavalo), beisebol, softbol e críquete.
+2. Pentatlo moderno no formato de 2028 (com pista de obstáculos no lugar do hipismo).
 3. Encurtar o tênis de mesa (`mesa_m`). Sugestão: ganhar em 7.
 4. Água nova também em águas abertas e triatlo (`race_pace.gd` ainda usa `Stage.water`).
-5. Vôlei e raquetes: a rede de pano já está lá, falta chamar `NetCloth.ball` para ela reagir à bola.
+5. Raquetes: falta chamar `NetCloth.ball` para a rede reagir à bola (no vôlei já reage).
 6. Luz, sombras, inércia da movimentação e IA dos concorrentes; texto de regulamento oficial por prova.
 7. Rodar `flow_test` com a campanha inteira e `pad_test`.
 8. Workflow de verificação no GitHub, como `verificar-cidades-vivas.yml`.

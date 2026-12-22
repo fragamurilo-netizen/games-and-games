@@ -65,6 +65,7 @@ static func _load() -> bool:
 	for k: String in mesh.get("mascaras", {}):
 		_masks[k] = PackedFloat32Array(mesh["mascaras"][k])
 	_cards = _read_json(DIR + "cartoes.json")
+	_cards.merge(_read_json(DIR + "penteados.json"))
 	_clothes = _read_json(DIR + "roupas.json")
 	_tindex = _read_json(DIR + "alvos.json")
 	_tbuf = FileAccess.get_file_as_bytes(DIR + "alvos.bin")

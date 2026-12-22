@@ -33,6 +33,7 @@ var run_len := 32.0
 var phase_q := 0.0
 var step2 := false
 var land_x := 0.0
+var pit: Sand
 var sand: GPUParticles3D
 
 
@@ -51,7 +52,8 @@ func _setup() -> void:
 		var px := BOARD + (2.0 if kind == "distancia" else 13.0 if not fem else 11.0)
 		if kind == "triplo":
 			Stage.ground(self, "tartan", Vector2(px - BOARD, 1.24), Vector3((px + BOARD) * 0.5, 0.02, Z))
-		Stage.ground(self, "areia", Vector2(9.5, 2.9), Vector3(px + 4.75, 0.03, Z))
+		pit = Sand.make(self, Rect2(px, Z - 1.45, 9.5, 2.9), 0.04, 0.0, 26, {"res": 0.022, "ondula": 0.012})
+		Stage.hole(self, Rect2(px, Z - 1.45, 9.5, 2.9))
 		var b := Build.new()
 		b.color(Color("#f2f2f2"), 0.7)
 		for sg: float in [-1.0, 1.0]:
@@ -210,6 +212,8 @@ func top_speed() -> float:
 
 
 func _tick(dt: float) -> void:
+	if pit != null:
+		pit.track(ath, dt)
 	if bar_fall and bar != null:
 		bar_vel.y -= 9.8 * dt
 		bar.position += bar_vel * dt
@@ -344,7 +348,7 @@ func _jump(dt: float) -> void:
 			var k := hop_q if step2 else 0.0
 			step2 = false
 			hop_q = 0.0
-			v *= 0.9 + 0.075 * k
+			v *= 0.93 + 0.062 * k
 			a.play_keys(_jump_keys(), {"blend": 0.09})
 			_launch(15.5 + 3.0 * k if hopping == 1 else 19.5 + 3.5 * k, 1.0)
 			return
@@ -357,6 +361,12 @@ func _jump(dt: float) -> void:
 			[1.1, {"hip": Vector3(0, 0.95, 0.75), "rot": Vector3(10, 0, 0), "spine": Vector3(10, 0, 0), "al": Vector3(20, 10, 0), "ar": Vector3(20, 10, 0), "tl": Vector3(20, 3, 0), "kl": 20.0, "tr": Vector3(-5, 3, 0), "kr": 10.0}]], {"blend": 0.06})
 		sand.position = Vector3(land_x + 0.35, 0.05, Z)
 		sand.restart()
+		if pit != null:
+			for sg: float in [-1.0, 1.0]:
+				pit.dent(Vector3(land_x + 0.42, 0, Z + sg * 0.11), PI * 0.5, 0.075, 0.14, 0.10, 0.4)
+			pit.dent(Vector3(land_x + 0.80, 0, Z), PI * 0.5, 0.21, 0.34, 0.085, 0.55)
+			pit.puff(Vector3(land_x + 0.5, 0, Z), Vector3(0.8, 0.9, 0.2).normalized())
+			pit.puff(Vector3(land_x + 0.6, 0, Z), Vector3(0.8, 0.9, -0.2).normalized())
 		Sfx.play("bracada", 0.9, 0.6)
 		cam.shake = 0.35
 		slow = 1.0

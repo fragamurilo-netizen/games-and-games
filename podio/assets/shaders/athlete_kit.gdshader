@@ -6,6 +6,9 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled;
 uniform sampler2D dobras : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D malha : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float seed = 0.0;
+uniform float tela = 0.0;           // painéis de tela nas axilas e nas costas
+uniform float brilho = 0.0;         // cristais do collant
+uniform float elastico = 0.0;       // cós largo de elástico na peça de baixo
 // Casca do uniforme: UV2.x = 0 peça de cima, 1 peça de baixo, 2 saia; UV2.y = folga (dobras aparecem mais)
 
 void fragment() {
@@ -29,6 +32,43 @@ void fragment() {
 		c = kit_text(c, d);
 	}
 	c = mix(trim_col, c, smoothstep(trim_w - 0.001, trim_w + 0.001, d));
+	// barra canelada: gola, punho e perna
+	float inb = 1.0 - smoothstep(trim_w * 0.8, trim_w, d);
+	float cane = 0.5 + 0.5 * sin((c0.x * 0.19 + c0.y + c1.y * 0.02) * 1500.0);
+	float fc0 = clamp(1.3 - fwidth(c0.x) * 90.0, 0.0, 1.0);
+	c *= 1.0 - 0.13 * inb * cane * fc0 * (1.0 - cloth_gloss);
+	// cós: elástico franzido e cordão
+	if (elastico > 0.0 && bottom && !skirt) {
+		float wd = (bot_waist - c1.z) * torso_m;
+		float el = 1.0 - smoothstep(0.030, 0.032, wd);
+		c = mix(c, bot_col * 0.82, el);
+		c *= 1.0 - 0.22 * el * (0.5 + 0.5 * sin(c0.x * 0.19 * 900.0)) * fc0;
+		float cord = step(0.0, c0.y) * (1.0 - smoothstep(0.0022, 0.0034, abs(abs(c0.x * 0.19) - 0.012 - 0.05 * max(wd - 0.02, 0.0)))) * step(0.018, wd) * step(wd, 0.085);
+		c = mix(c, trim_col, cord);
+	}
+	float buraco = 0.0;
+	if (tela > 0.0 && !bottom) {
+		float zone = max(smoothstep(0.70, 0.84, abs(c0.x)) * step(c0.z, 0.5), smoothstep(0.02, 0.05, -c0.y - 0.03) * smoothstep(0.78, 0.84, c1.z) * step(c0.z, 0.5));
+		vec2 h = vec2(c0.x * 0.19 + c0.y, c1.z * torso_m) * 260.0;
+		h.x += step(1.0, mod(h.y, 2.0)) * 0.5;
+		buraco = zone * (1.0 - smoothstep(0.22, 0.32, length(fract(h) - 0.5))) * clamp(1.4 - fwidth(h.x) * 2.0, 0.0, 1.0);
+		c *= 1.0 - 0.45 * buraco * tela - 0.06 * zone * tela;
+	}
+	float cris = 0.0;
+	if (brilho > 0.0 && !bottom) {
+		vec3 g = vec3(c0.x * 0.19, c0.y, c0.z > 0.5 ? c1.x * arm_m + 0.4 : c1.z * torso_m) * 62.0;
+		vec3 ic = floor(g);
+		vec3 h3 = fract(ic * vec3(0.1031, 0.1130, 0.0973));
+		h3 += dot(h3, h3.yzx + 33.33);
+		vec2 id = fract((h3.xx + h3.yz) * h3.zy) * 91.7;
+		float den = smoothstep(0.25, 0.95, c1.z) * 0.34 + 0.40 * smoothstep(0.05, 0.0, abs(c1.z - 0.62 + abs(c0.x) * 0.22));
+		float on = step(hash2(id), den * brilho);
+		vec3 o = vec3(hash2(id + 3.1), hash2(id + 7.7), hash2(id + 5.3)) * 0.3 + 0.35;
+		cris = on * (1.0 - smoothstep(0.24, 0.36, length(fract(g) - o)));
+		float tw = pow(hash2(id + floor(VIEW.xy * 26.0)), 5.0);
+		c = mix(c, vec3(0.93, 0.95, 1.0), cris * 0.8);
+		EMISSION = vec3(1.0, 0.98, 0.94) * cris * tw * 1.6;
+	}
 	// costuras: pesponto junto da barra, lateral, ombro e cava
 	float px = max(fwidth(d), 0.0002);
 	float st = 0.0;
@@ -74,8 +114,8 @@ void fragment() {
 	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 0.8 * amt);
 	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.05);
 	ALBEDO = c;
-	ROUGHNESS = mix(0.92, 0.42, cloth_gloss);
-	SPECULAR = 0.35;
+	ROUGHNESS = mix(mix(0.92, 0.42, cloth_gloss), 0.12, cris);
+	SPECULAR = mix(0.35, 0.9, cris);
 	RIM = 0.25 * (1.0 - cloth_gloss);
 	RIM_TINT = 0.7;
 	AO = mix(1.0, 0.5 + 0.7 * fo.a, amt);

@@ -2,12 +2,16 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 #include "athlete.gdshaderinc"
 #include "athlete_light.gdshaderinc"
+uniform float shod = 0.0;           // com tênis, o pé não precisa ser desenhado
 uniform sampler2D poros : filter_linear_mipmap_anisotropic, repeat_enable;
 
 void fragment() {
 	float ct = cover_top();
 	float cb = cover_bot();
 	if (max(ct, cb) > 0.018) {
+		discard;
+	}
+	if (shod > 0.5 && c1.w < -0.55) {
 		discard;
 	}
 	// a cor guardada é a da foto; o albedo é mais fundo e mais quente
@@ -61,5 +65,9 @@ void fragment() {
 	SPECULAR = mix(0.4, 0.45, skinny);
 	SSS_STRENGTH = 0.10 * skinny;
 	AO = 1.0 - 0.45 * max(cv, 0.0) * skinny;
+	float near = max(max(ct, cb), -1.0);
+	float edge = smoothstep(-0.016, 0.0, near) * skinny;
+	ALBEDO *= 1.0 - 0.38 * edge * edge;
+	AO *= 1.0 - 0.5 * edge;
 	AO_LIGHT_AFFECT = 0.35;
 }

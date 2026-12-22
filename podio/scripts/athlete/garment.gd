@@ -146,7 +146,7 @@ static func _make(tris: PackedInt32Array, tq: PackedFloat32Array, arm: PackedFlo
 			# a barra puxada acompanha um pouco a coxa do seu lado
 			var side := 0.0
 			if ring[ri[r]] > 0:
-				side = 0.62 * smoothstep(0.0, 1.0, float(ring[ri[r]]) / RINGS) * smoothstep(0.02, 0.12, absf(xs[c]))
+				side = 0.50 * smoothstep(0.0, 1.0, float(ring[ri[r]]) / RINGS) * smoothstep(0.02, 0.12, absf(xs[c]))
 				var th := AthleteBody.Bn.COXA_E if xs[c] > 0.0 else AthleteBody.Bn.COXA_D
 				acc[th] = float(acc.get(th, 0.0)) + side * rw[r]
 			for k in 4:
@@ -211,7 +211,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	c1.resize(nc)
 	ex.resize(nc)
 	var off := (0.0016 if part == 1 else (0.0022 if part == 0 else 0.004)) * u
-	var hem_y := crotch + (minf(hem, 0.02) - 0.03) * torso
+	var hem_y := crotch + (minf(hem, 0.06) - 0.03) * torso
 	for r in nc:
 		var i := cage[r]
 		var p := P[i]
@@ -222,9 +222,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var d := Vector2(p.x, p.z - cz)
 			var th := atan2(d.y, d.x)
 			var body := _radius(pr["quadril"], th)
-			var rad := lerpf(maxf(_radius(pr["borda"], th), d.length() + 0.004), body + 0.010 * u, smoothstep(0.0, 0.35, k)) + 0.012 * u * slack * k
+			var rad := lerpf(maxf(_radius(pr["borda"], th), d.length() + 0.004), body + (0.004 + 0.005 * slack) * u, smoothstep(0.0, 0.30, k)) + 0.004 * u * slack * k
 			if part == 2:
-				rad = body + (0.006 + 0.075 * k) * u + 0.012 * u * sin(th * 14.0) * smoothstep(0.1, 0.8, k)
+				rad = body + (0.006 + 0.052 * k) * u + 0.009 * u * sin(th * 18.0) * smoothstep(0.15, 0.8, k)
 			elif belt:
 				rad = maxf(d.length() + 0.008, body + 0.012) + (0.045 * k) * u
 			C[r] = Vector3(cos(th) * rad, y, cz + sin(th) * rad)
@@ -355,7 +355,7 @@ static func _profile(P: PackedVector3Array, L: Dictionary, _cage: PackedInt32Arr
 			cn += 1
 	cz /= maxf(cn, 1.0)
 	var out := {"cz": cz}
-	for q: Array in [["peito", 0.62, 0.78], ["borda", 0.10, 0.22], ["quadril", -0.06, 0.20]]:
+	for q: Array in [["peito", 0.62, 0.78], ["borda", 0.10, 0.22], ["quadril", 0.03, 0.22]]:
 		var b := PackedFloat32Array()
 		b.resize(32)
 		for i in v:

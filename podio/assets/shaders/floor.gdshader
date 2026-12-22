@@ -11,6 +11,7 @@ uniform sampler2D relevo : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float rel_m = 1.0;       // metros por repetição
 uniform float rel_k = 0.0;       // força
 uniform float rel_a = 0.0;       // quanto a altura escurece
+uniform vec4 furo = vec4(0.0);        // buraco retangular no piso (caixa de areia): x0, z0, x1, z1
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030) * 1.7); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
@@ -21,6 +22,9 @@ float n(vec2 p) {
 float fb(vec2 p) { return 0.55 * n(p) + 0.3 * n(p * 2.1 + 3.0) + 0.15 * n(p * 4.3 + 9.0); }
 void fragment() {
 	vec2 p = wp.xz;
+	if (p.x > furo.x && p.x < furo.z && p.y > furo.y && p.y < furo.w) {
+		discard;
+	}
 	float px = length(fwidth(p));
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	float near = clamp(1.4 - px * 60.0, 0.0, 1.0);

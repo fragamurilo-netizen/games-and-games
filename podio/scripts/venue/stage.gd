@@ -161,6 +161,17 @@ static func ground(parent: Node3D, kind: String, size: Vector2, pos := Vector3.Z
 	return mi
 
 
+## Abre um buraco retangular em todos os pisos já criados (a caixa de areia fica abaixo do gramado).
+static func hole(parent: Node, r: Rect2) -> void:
+	for c in parent.get_children():
+		if c is MeshInstance3D:
+			var m := (c as MeshInstance3D).material_override as ShaderMaterial
+			if m != null and m.shader == _floor_shader:
+				m.set_shader_parameter("furo", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
+		if c.get_child_count() > 0:
+			hole(c, r)
+
+
 ## Polígono de piso (contorno em XZ).
 static func patch(parent: Node3D, kind: String, poly: PackedVector2Array, y: float, over: Dictionary = {}) -> MeshInstance3D:
 	var st := SurfaceTool.new()
