@@ -153,6 +153,10 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			k.merge({"top_sleeve": 0.4, "top_hem": -0.3, "top_pattern": pat, "tela": 1.0, "bot_leg": 0.44, "bot_col": Color("#15171d") if not cod in ["NED", "BEL", "BRA"] else a, "sock": 0.3, "cloth_gloss": 0.4, "glove": 1.0, "glove_col": Color("#15151a"), "number": number(p["num"], 2)}, true)
 		"remo":
 			k.merge({"top_sleeve": -1.0, "top_hem": -0.3, "bot_leg": 0.4, "top_pattern": pat, "cloth_gloss": 0.3, "code": code(cod, 3)}, true)
+		"vela":
+			# roupa de neoprene inteira, botinha e luva; o colete entra na prova
+			k.merge({"top_sleeve": 0.92, "top_hem": -0.3, "top_col": Color("#1d2430"), "top_col2": a, "top_pattern": 1, "bot_leg": 0.93, "bot_col": Color("#1d2430"), "bot_pattern": 20, "bot_col2": a, "cloth_gloss": 0.35,
+				"glove": 1.0, "glove_col": Color("#1a1d24"), "shoe_col": Color("#1a1d24"), "shoe_col2": a, "sock": 0.3, "sock_col": Color("#1d2430"), "text_col": Color.WHITE, "code": code(cod, 3)}, true)
 		"colete":
 			k.merge({"top_sleeve": 0.9, "top_hem": 0.03, "top_pattern": 0, "bot_leg": 0.4, "cloth_gloss": 0.3, "code": code(cod, 3)}, true)
 		"neoprene":
