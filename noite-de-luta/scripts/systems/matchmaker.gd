@@ -120,7 +120,7 @@ static func make_bout(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, ti
 	x.b = fb.id if a_first else fa.id
 	x.division = fa.division
 	x.title = title
-	if not title and ev.tier == 0 and RealWorld.is_real(w):
+	if not title and ev.tier == 0 and RealWorld.is_real(w) and not Houses.active(w):
 		x.belt = RealOrgs.regional_belt(w, ev, fa, fb)
 		if not x.belt.is_empty():
 			x.billing = 3
@@ -234,12 +234,16 @@ static func book_cpu(w: GameWorld) -> void:
 	# Cinturões dos circuitos continentais e o Contender Series (ver Promotions).
 	Promotions.book_cont_titles(w)
 	Promotions.book_dwcs(w)
+	# As noites das outras organizações, com o elenco e o cinturão de cada uma (3.65.0).
+	var houses := Houses.active(w)
+	if houses:
+		Houses.book_cards(w)
 	var pools := {}
 	for f: Fighter in w.fighters.values():
 		if f.retired or w.is_user_fighter(f) or not f.is_pro() or Leagues.signed(f):
 			continue
 		# Quem assinou com a liga rival só luta nas noites dela (Rival.book).
-		if f.promo.has("rv"):
+		if f.promo.has("rv") or (houses and Houses.exclusive(w, f)):
 			continue
 		# Na casa do reality (ou técnico dele): só luta nos episódios e na final (Reality).
 		if Reality.busy(f):
@@ -264,7 +268,7 @@ static func book_cpu(w: GameWorld) -> void:
 			pools[key].append(f)
 	# Uma organização do Mundo real tem prioridade sobre os próprios atletas,
 	# inclusive os que estão um nível acima ou abaixo no circuito aberto.
-	if RealWorld.is_real(w):
+	if RealWorld.is_real(w) and not houses:
 		_book_hosts(w, pools)
 	for tier in [2, 1, 0]:
 		# Presidente: as noites da liga são do jogador (o matchmaker dele completa à parte, Org).
@@ -896,7 +900,7 @@ static func _make_offer(w: GameWorld, f: Fighter, opp_override: Fighter = null, 
 	elif w.rng.randf() < 0.15 and tier < 2 and (tier == 0 or not Promotions.expanded(w)):
 		tier += 1 # chance de subir de nível
 	# Sem noite na semana em que ele não luta (Ramadã): a proposta cairia ao aceitar.
-	var evs := Calendar.open_events(w, tier, maxi(w.week + 3, free_from(w, f)), w.week + 9).filter(func(e: FightEvent) -> bool: return not e.closed and e.kind == "" and can_fight_on(w, f, e.week))
+	var evs := Calendar.open_events(w, tier, maxi(w.week + 3, free_from(w, f)), w.week + 9).filter(func(e: FightEvent) -> bool: return not e.closed and e.kind == "" and can_fight_on(w, f, e.week) and Houses.event_ok(w, e, f))
 	if evs.is_empty():
 		return {}
 	var pick := w.rng.randi_range(0, mini(evs.size() - 1, 3))
@@ -937,7 +941,7 @@ static func _offer_set(w: GameWorld, f: Fighter) -> Array:
 	if not f.is_pro():
 		tier = 0
 	var lo := maxi(w.week + 3, free_from(w, f))
-	var evs := Calendar.open_events(w, tier, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return not e.closed and e.kind == "" and can_fight_on(w, f, e.week)).slice(0, 4)
+	var evs := Calendar.open_events(w, tier, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return not e.closed and e.kind == "" and can_fight_on(w, f, e.week) and Houses.event_ok(w, e, f)).slice(0, 4)
 	var up: Array = []
 	if f.is_pro() and tier < 2 and w.rng.randf() < 0.3 and (tier == 0 or not Promotions.expanded(w)):
 		up = Calendar.open_events(w, tier + 1, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return not e.closed and e.kind == "" and can_fight_on(w, f, e.week)).slice(0, 3)
@@ -1048,6 +1052,8 @@ static func slot_reason(w: GameWorld, ev: FightEvent, f: Fighter, o: Fighter, be
 			return "%s tem contrato exclusivo com a %s." % [athlete.short_name(), Leagues.name_of(Leagues.org_of(athlete))]
 		if Rival.signed(athlete) or Reality.busy(athlete):
 			return "%s já tem compromisso exclusivo em outra organização." % athlete.short_name()
+		if not Houses.event_ok(w, ev, athlete):
+			return "%s tem contrato exclusivo com o %s." % [athlete.short_name(), Houses.name_of(Houses.of(w, athlete))]
 		if athlete.bout_id >= 0:
 			return "%s já tem luta marcada." % athlete.short_name()
 		if not can_fight_on(w, athlete, ev.week) or (not athlete.injury.is_empty() and (athlete == o or int(athlete.injury.get("weeks", 0)) > 2)):
@@ -1101,7 +1107,7 @@ static func accept_offer(w: GameWorld, offer: Dictionary) -> String:
 	var active := _active_offer(w, int(offer.get("id", -1)))
 	if active.is_empty():
 		return "Essa proposta já foi respondida ou não está mais na Caixa."
-	for term: String in ["fighter","opp","event","week","expires","show","win","title","interim","belt","billing","dwcs","substituto"]:
+	for term: String in ["fighter","opp","event","week","expires","show","win","title","interim","belt","bint","billing","dwcs","substituto"]:
 		if active.get(term) != offer.get(term):
 			return "Os termos da proposta mudaram; confira a oferta atual."
 	offer = active
@@ -1120,7 +1126,9 @@ static func accept_offer(w: GameWorld, offer: Dictionary) -> String:
 		Titles.mark_interim(w, b)
 	if belt != "":
 		b.belt = belt
+		b.belt_interim = bool(offer.get("bint", false))
 		b.rounds = 5
+		Promotions.fit_rounds(w, b)
 	if bool(offer.get("substituto", false)):
 		b.short_notice = f.id
 	b.billing = int(offer.get("billing", 0))
@@ -1128,7 +1136,7 @@ static func accept_offer(w: GameWorld, offer: Dictionary) -> String:
 	b.purse_of(f.id)["win"] = float(offer["win"])
 	Card.refresh(w, ev)
 	w.offers = w.offers.filter(func(x: Dictionary) -> bool: return int(x["fighter"]) != f.id)
-	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else (" valendo o cinturão do %s" % Promotions.circuit_name(belt) if belt != "" else ""))
+	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else (" valendo o cinturão%s do %s" % [" interino" if b.belt_interim else "", Houses.belt_house(w, belt)] if belt != "" else ""))
 	w.add_news("equipe", "%s enfrenta %s na %s (%s)%s." % [f.display_name(), o.display_name(), ev.name, GameWorld.fight_date_text(ev.week), what], [f.id, o.id], title or interim)
 	return ""
 

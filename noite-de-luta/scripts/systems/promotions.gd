@@ -623,6 +623,10 @@ static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, an
 			return
 	# Quem vem de uma liga rival (contrato acabado) deixa a ficha dela para trás.
 	var ex_champ := Leagues.former_champ(w, f) if announce else ""
+	var from := RealOrgs.roster_code(w, f) if Houses.active(w) else ""
+	var ex_belt := Houses.holds_belt(w, f)
+	if from == "" and Houses.active(w) and w.week - int((f.vida.get("casa_ex", {}) as Dictionary).get("w", -99)) < 26:
+		from = String(f.vida.casa_ex.o)
 	if Leagues.signed(f):
 		Leagues.let_go(w, f, "assinou com o %s" % top_name())
 	if expanded(w) and how != "inicial":
@@ -636,10 +640,14 @@ static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, an
 				reason += " · " + String({"FIN":"finalização","KO":"nocaute","TKO":"nocaute técnico","DEC":"decisão"}[method])
 		if ex_champ != "":
 			reason = "Ex-campeão da %s" % ex_champ
+		elif ex_belt:
+			reason = "Campeão do %s" % Houses.name_of(from)
 		var returning := legend or f.promo.has("ex")
-		_log(w, f, "volta" if returning or RealBouts.ufc_passage(w, f) else "entrada", reason, n)
+		_log(w, f, "volta" if returning or RealBouts.ufc_passage(w, f) else "entrada", reason, n, from)
 		if returning:
 			how = "retorno"
+	if Houses.active(w):
+		Houses.leave(w, f, "ufc", "ufc")
 	f.promo = {"org": "ufc", "n": n, "s": w.week, "how": how, "k": 1.0, "l": 0}
 	if expanded(w) and how == "inicial":
 		# O cartel inicial já incorpora as lutas publicadas. Uma sequência negativa
@@ -659,7 +667,7 @@ static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, an
 			Morale.bump(w, f, 10.0, "Assinou com o %s" % top_name())
 		return
 	if mine or w.is_followed(f) or how in ["cinturao", "dwcs", "retorno", "presidente"] or f.level() >= 70:
-		var why: String = {"cinturao": "campeão do %s" % circuit_name(circuit_of(f)), "dwcs": "impressionou no Contender Series",
+		var why: String = {"cinturao": "campeão do %s" % (Houses.name_of(from) if from != "" else circuit_name(circuit_of(f))), "dwcs": "impressionou no Contender Series",
 			"substituto": "venceu como substituto de última hora", "estreia": "venceu na estreia", "ranking": "em alta no ranking", "retorno": "de volta depois de vencer fora", "olheiro": "destaque nos circuitos", "presidente": "escolha da presidência"}.get(how, "")
 		w.add_news("contrato", ("%s assina com o %s: %s, %s." % [f.display_name(), top_name(), Fmt.plural(n, "luta", "lutas"), why]) if why != "" else ("%s assina com o %s: %s." % [f.display_name(), top_name(), Fmt.plural(n, "luta", "lutas")]), [f.id], mine)
 	if mine:
@@ -707,9 +715,14 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 	var ev := w.event(b.event_id)
 	if ev == null:
 		return
+	var houses := Houses.active(w)
+	if houses and ev.tier < 2:
+		Houses.after_fight(w, b, winner_id)
 	if bool(b.result.get("overturned", false)) or b.result.get("method") == "SR":
 		return
-	if b.belt.begins_with(RealOrgs.BELT_PREFIX):
+	if houses:
+		pass
+	elif b.belt.begins_with(RealOrgs.BELT_PREFIX):
 		RealOrgs.settle_belt(w, b, winner_id)
 	elif b.belt != "":
 		_cont_result(w, b, winner_id)
@@ -752,7 +765,7 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 					# A qualidade da oposição é a diferença de rating anterior à luta.
 					var gap := float(b.result.get("edge", 0)) * (1 if side == 0 else -1)
 					var room := openings(w, f.division) > 0
-					p = 0.25 + (0.33 if fin else 0.0) + clampf((pf - 50) * 0.01, -0.22, 0.30)
+					p = 0.52 + (0.30 if fin else 0.0) + clampf((pf - 50) * 0.01, -0.22, 0.30)
 					p += clampf(-gap / 500.0, -0.16, 0.16) + (0.12 if room else 0.0)
 					if not fin and b.split_ballots():
 						p -= 0.18
@@ -975,10 +988,14 @@ static func cont_champ(w: GameWorld, confed: String, div: String) -> Fighter:
 	var f := w.fighter(int(w.cont_belts.get(cont_key(confed, div), -1)))
 	if f == null or f.retired or f.division != div or on_roster(w, f):
 		return null
+	if Houses.active(w) and RealOrgs.roster_code(w, f) != Houses.code_of_belt(confed):
+		return null
 	return f
 
 
 static func _holds_cont_belt(w: GameWorld, f: Fighter) -> bool:
+	if Houses.active(w):
+		return Houses.holds_belt(w, f)
 	var c := cont_champ(w, circuit_of(f), f.division)
 	return c != null and c.id == f.id
 
@@ -995,7 +1012,7 @@ static func _drop_cont_belt(w: GameWorld, f: Fighter) -> void:
 
 ## Disputa do cinturão continental na luta principal das noites do circuito.
 static func book_cont_titles(w: GameWorld) -> void:
-	if not ready(w):
+	if not ready(w) or Houses.active(w):
 		return
 	for ev: FightEvent in Calendar.open_events(w, 1, w.week + 3, w.week + 9):
 		if ev.kind != "" or _has_cont_belt(w, ev):
@@ -1173,11 +1190,24 @@ static func movements(w: GameWorld) -> Array:
 	return rows
 
 
-static func _log(w: GameWorld, f: Fighter, kind: String, reason: String, fights: int = 0) -> void:
+## De onde veio ou para onde foi, para o extrato do UFC ("" sem outra casa).
+static func move_place(m: Dictionary) -> String:
+	var other := Houses.name_of(String(m.get("x", "")))
+	if other == "":
+		return ""
+	return I18n.t("Foi para o %s" if m.kind == "saida" else "Veio do %s") % other
+
+
+## `x`: de onde o atleta veio (entrada) ou para onde foi (saída), pelo código da casa.
+static func _log(w: GameWorld, f: Fighter, kind: String, reason: String, fights: int = 0, x: String = "") -> void:
 	var rows: Array = w.event_counters.get("_ufc_moves", [])
-	rows.push_front({"id": f.id, "week": w.week, "div": f.division, "kind": kind, "reason": reason, "fights": fights})
-	if rows.size() > 160:
-		rows.resize(160)
+	var row := {"id": f.id, "week": w.week, "div": f.division, "kind": kind, "reason": reason, "fights": fights}
+	if x != "":
+		row["x"] = x
+	rows.push_front(row)
+	var keep := 480 if Houses.active(w) else 160
+	if rows.size() > keep:
+		rows.resize(keep)
 	w.event_counters["_ufc_moves"] = rows
 
 
@@ -1218,7 +1248,7 @@ static func wins_needed(w: GameWorld, f: Fighter) -> int:
 
 
 static func _outside(w: GameWorld, f: Fighter) -> bool:
-	return f != null and not f.retired and f.is_pro() and has_division(w, f.division) and not on_roster(w, f) and not Leagues.signed(f) and not Rival.signed(f) and not Reality.busy(f) and not Doping.suspended(f) and not _waiting(w, f)
+	return f != null and not f.retired and f.is_pro() and has_division(w, f.division) and not on_roster(w, f) and not Leagues.signed(f) and not Rival.signed(f) and not Reality.busy(f) and not Doping.suspended(f) and not _waiting(w, f) and Houses.can_leave(w, f)
 
 
 ## Até quatro resultados. O ranking e a vantagem no rating são os da noite da luta.
@@ -1294,7 +1324,7 @@ static func _candidate(w: GameWorld, f: Fighter) -> Dictionary:
 	var score := prospect_score(w, f, form)
 	var reason := Fmt.plural(f.streak, "vitória consecutiva", "vitórias consecutivas") if f.streak > 1 else "Vitória na última luta"
 	if belt:
-		reason = "Cinturão do %s" % circuit_name(circuit_of(f))
+		reason = "Cinturão do %s" % (Houses.name_of(RealOrgs.roster_code(w, f)) if Houses.active(w) else circuit_name(circuit_of(f)))
 	elif f.promo.has("ex"):
 		reason = "%s desde a saída" % Fmt.plural(int(form.wins), "vitória", "vitórias")
 	elif int(form.stops) >= 2:
@@ -1310,7 +1340,7 @@ static func direct_path(w: GameWorld, f: Fighter, score: float) -> String:
 	if w.age_of(f) < 18 or w.week - f.last_fight_week > 52 or f.streak < 1:
 		return "vitória nos últimos 12 meses"
 	if _holds_cont_belt(w,f):
-		return ""
+		return "" if not Houses.active(w) or Houses.called_up(w, f) else "mais uma defesa de cinturão"
 	var wins := int(f.record.w)
 	var losses := int(f.record.l)
 	if f.promo.has("ex"):
@@ -1363,6 +1393,8 @@ static func prospects(w: GameWorld, div: String = "") -> Array:
 static func recruit_block(w: GameWorld, f: Fighter) -> String:
 	if not expanded(w) or not w.plays_ufc():
 		return "A contratação é da presidência do UFC."
+	if Houses.active(w) and not Houses.can_leave(w, f):
+		return Houses.block_text(w, f)
 	if f == null or w.fighter(f.id) != f or _candidate(w, f).is_empty():
 		return "O atleta não está disponível para assinar."
 	var seats := int(w.event_counters.get("_ufc_slots_" + f.division, 0))
@@ -1444,13 +1476,16 @@ static func contract_review(w: GameWorld, f: Fighter, form: Dictionary) -> Dicti
 		return keep
 	# Uma má noite isolada nunca basta. Duas derrotas só abrem revisão
 	# antecipada com problemas de peso repetidos e derrotas contundentes.
-	if int(form.losses) < 2 or not on_roster(w, f):
-		return keep
-	if not expired and losses < CUT_STREAK and not (losses == 2 and form.misses >= 2 and form.decisive >= 2):
-		return keep
-	if expired and losses == 1 and form.losses < 3:
+	if int(form.losses) < (1 if expired and Houses.active(w) else 2) or not on_roster(w, f):
 		return keep
 	var rank := w.rank_of(f)
+	# 3.65: no UFC de verdade, uns 90 atletas por ano saem por dispensa ou por não renovar. Fora do
+	# ranking, duas derrotas seguidas, a última sem reação, já põem o contrato em jogo.
+	var fringe := Houses.active(w) and (rank < 0 or rank > 15)
+	if not expired and losses < CUT_STREAK and not (losses == 2 and form.misses >= 2 and form.decisive >= 2) and not (fringe and losses == 2 and form.decisive >= 1):
+		return keep
+	if expired and losses == 1 and form.losses < 3 and not fringe:
+		return keep
 	var top := rank >= 1 and rank <= 10
 	var former := f.titles_won > 0
 	var risk := (38 if expired else 6) + 26 * (losses - 2)
@@ -1460,6 +1495,8 @@ static func contract_review(w: GameWorld, f: Fighter, form: Dictionary) -> Dicti
 	risk -= 32 if top else (12 if rank > 10 and rank <= 15 else 0)
 	risk -= 20 if former else 0
 	risk -= 10 if f.popularity >= 75.0 else 0
+	if fringe:
+		risk += (30 if expired else 26) + clampi((w.age_of(f) - 34) * 4, 0, 24)
 	# Uma sequência muito longa pesa mesmo com adversários de ponta.
 	# Um bom retrospecto recente, por outro lado, evita perder o contrato
 	# só por duas derrotas no fim de uma passagem vitoriosa.
@@ -1467,7 +1504,7 @@ static func contract_review(w: GameWorld, f: Fighter, form: Dictionary) -> Dicti
 		risk = maxi(risk, 80 if losses == 5 else 100)
 	elif losses <= 3 and (top or former or form.tests >= 2) and form.misses < 2:
 		risk = 0
-	elif losses == 2 and form.wins >= 2 and form.misses == 0:
+	elif losses == 2 and form.wins >= 2 and form.misses == 0 and not (fringe and expired):
 		risk = 0
 	elif expired and losses >= 3 and form.tests == 0 and form.wins == 0:
 		risk = 100

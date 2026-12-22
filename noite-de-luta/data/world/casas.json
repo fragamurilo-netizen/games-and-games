@@ -1,0 +1,301 @@
+{
+	"_doc": "Como cada organização fora do UFC funciona no Mundo real (Houses). nivel 1: contrato exclusivo e bolsa grande; 2: vitrine regional com cláusula de saída para o UFC; 3: casa pequena, sem exclusividade. ano: noites por ano (ritmo de 2026 das páginas de cada organização e do ufcalendar.com/stats/2026, reduzido nas casas pequenas); card: lutas por noite; alvo: vagas do elenco por categoria com cinturão; paises: de onde vem a maior parte do elenco; ex: interesse por quem saiu do UFC.",
+	"casas": {
+		"ksw": {
+			"nivel": 1,
+			"ano": 11,
+			"card": 9,
+			"alvo": {"M120": 10, "M93": 10, "M84": 14, "M77": 17, "M70": 19, "M66": 18, "M61": 15, "F61": 6},
+			"paises": ["POL", "CZE", "UKR", "FRA", "GER"],
+			"ex": 0.8
+		},
+		"oktagon": {
+			"nivel": 1,
+			"ano": 16,
+			"card": 10,
+			"alvo": {"M120": 13, "M93": 13, "M84": 18, "M77": 21, "M70": 24, "M66": 23, "M61": 19, "M57": 15, "F61": 8, "F52": 11},
+			"paises": ["CZE", "SVK", "GER", "AUT", "POL", "ENG"],
+			"ex": 0.7
+		},
+		"aca": {
+			"nivel": 1,
+			"ano": 14,
+			"card": 10,
+			"alvo": {"M120": 15, "M93": 15, "M84": 20, "M77": 24, "M70": 27, "M66": 26, "M61": 22, "M57": 17},
+			"paises": ["RUS", "KGZ", "KAZ", "BLR", "TJK", "BRA", "ARM"],
+			"ex": 0.7
+		},
+		"rizin": {
+			"nivel": 1,
+			"ano": 9,
+			"card": 10,
+			"alvo": {"M120": 10, "M70": 18, "M66": 17, "M61": 15, "M57": 11, "F52": 9},
+			"paises": ["JPN", "KOR", "USA", "BRA"],
+			"ex": 0.6
+		},
+		"cw": {
+			"nivel": 2,
+			"ano": 14,
+			"card": 9,
+			"alvo": {"M93": 6, "M84": 8, "M77": 10, "M70": 11, "M66": 11, "M61": 9, "M57": 7, "F57": 5},
+			"paises": ["ENG", "IRL", "WAL", "SCO", "NIR", "ITA", "FRA", "SWE", "DEN", "NOR"],
+			"ex": 0.1
+		},
+		"lfa": {
+			"nivel": 2,
+			"ano": 18,
+			"card": 8,
+			"alvo": {"M120": 6, "M93": 6, "M84": 8, "M77": 9, "M70": 10, "M66": 10, "M61": 8, "M57": 6, "F57": 5, "F52": 5},
+			"paises": ["USA", "BRA", "CAN", "MEX"],
+			"ex": 0.12
+		},
+		"brave": {
+			"nivel": 2,
+			"ano": 6,
+			"card": 8,
+			"alvo": {"M120": 5, "M93": 5, "M84": 5, "M77": 6, "M70": 7, "M66": 7, "M61": 6, "M57": 5},
+			"paises": ["BHR", "KAZ", "KGZ", "UZB", "LTU", "PAK", "IND", "RSA", "SVN"],
+			"ex": 0.25
+		},
+		"uaew": {
+			"nivel": 2,
+			"ano": 8,
+			"card": 9,
+			"alvo": {"M93": 5, "M84": 6, "M77": 7, "M70": 8, "M66": 7, "M61": 6, "M57": 5, "F52": 5},
+			"paises": ["UAE", "JOR", "UZB", "BRA", "MAR", "EGY", "LBN", "TJK"],
+			"ex": 0.25
+		},
+		"jungle": {
+			"nivel": 2,
+			"ano": 12,
+			"card": 8,
+			"alvo": {"M120": 5, "M93": 5, "M84": 5, "M77": 6, "M70": 7, "M66": 7, "M61": 6, "M57": 5, "F57": 5, "F52": 5},
+			"paises": ["BRA", "PER", "ARG"],
+			"ex": 0.12
+		},
+		"cffc": {
+			"nivel": 2,
+			"ano": 8,
+			"card": 8,
+			"alvo": {"M120": 5, "M93": 5, "M84": 5, "M77": 6, "M70": 7, "M66": 6, "M61": 5, "M57": 5, "F61": 5, "F52": 5},
+			"paises": ["USA", "CAN"],
+			"ex": 0.12
+		},
+		"fury": {
+			"nivel": 2,
+			"ano": 8,
+			"card": 8,
+			"alvo": {"M120": 5, "M93": 5, "M84": 5, "M77": 6, "M70": 7, "M66": 6, "M61": 5, "M57": 5, "F57": 5},
+			"paises": ["USA", "MEX", "BRA"],
+			"ex": 0.12
+		},
+		"efc": {
+			"nivel": 2,
+			"ano": 6,
+			"card": 8,
+			"alvo": {"M120": 5, "M93": 5, "M84": 5, "M77": 5, "M70": 6, "M66": 6, "M61": 5, "M57": 5, "F61": 5, "F57": 5},
+			"paises": ["RSA", "ZIM", "COD", "ANG", "NGA", "CMR"],
+			"ex": 0.05
+		},
+		"eternal": {
+			"nivel": 2,
+			"ano": 7,
+			"card": 8,
+			"alvo": {"M93": 5, "M84": 5, "M77": 5, "M70": 6, "M66": 6, "M61": 5, "M57": 5, "F57": 5, "F52": 5},
+			"paises": ["AUS", "NZL", "PNG"],
+			"ex": 0.08
+		},
+		"deep": {
+			"nivel": 2,
+			"ano": 7,
+			"card": 8,
+			"alvo": {"M120": 5, "M84": 5, "M77": 6, "M70": 6, "M66": 6, "M61": 5, "M57": 5, "F52": 5},
+			"paises": ["JPN", "KOR"],
+			"ex": 0.05
+		},
+		"fen": {
+			"nivel": 2,
+			"ano": 4,
+			"card": 8,
+			"alvo": {"M93": 5, "M84": 5, "M77": 5, "M70": 6, "M66": 5, "M61": 5},
+			"paises": ["POL", "UKR", "CZE"],
+			"ex": 0.1
+		},
+		"lux": {
+			"nivel": 2,
+			"ano": 7,
+			"card": 8,
+			"alvo": {"M84": 5, "M77": 6, "M70": 7, "M66": 7, "M61": 6, "M57": 5, "F57": 5, "F52": 5},
+			"paises": ["MEX", "ARG", "CHI", "COL", "PER"],
+			"ex": 0.08
+		},
+		"ares": {
+			"nivel": 2,
+			"ano": 5,
+			"card": 8,
+			"alvo": {"M120": 5, "M93": 5, "M84": 5, "M77": 5, "M70": 5, "M66": 5, "M61": 5},
+			"paises": ["FRA", "CMR", "BEL", "SEN"],
+			"ex": 0.15
+		},
+		"shooto": {
+			"nivel": 2,
+			"ano": 6,
+			"card": 8,
+			"alvo": {"M77": 5, "M70": 6, "M66": 6, "M61": 5, "M57": 5, "F57": 5, "F52": 5},
+			"paises": ["BRA"],
+			"ex": 0.03
+		},
+		"roadfc": {
+			"nivel": 2,
+			"ano": 4,
+			"card": 7,
+			"alvo": {"M120": 5, "M84": 5, "M70": 6, "M66": 6, "M61": 5},
+			"paises": ["KOR", "JPN", "CHN", "MNG"],
+			"ex": 0.1
+		},
+		"unified": {
+			"nivel": 3,
+			"ano": 3,
+			"card": 7,
+			"alvo": {"M120": 3, "M84": 4, "M77": 4, "M70": 5, "M66": 5, "M61": 4},
+			"paises": ["CAN"],
+			"ex": 0.1
+		},
+		"hex": {
+			"nivel": 3,
+			"ano": 3,
+			"card": 7,
+			"alvo": {"M120": 3, "M84": 3, "M77": 4, "M70": 4, "M66": 4, "M61": 4},
+			"paises": ["AUS", "NZL"],
+			"ex": 0.05
+		},
+		"fightnights": {
+			"nivel": 3,
+			"ano": 3,
+			"card": 8,
+			"alvo": {"M120": 3, "M93": 3, "M84": 4, "M77": 5, "M70": 5, "M66": 5},
+			"paises": ["RUS", "KAZ"],
+			"ex": 0.2
+		},
+		"rcc": {
+			"nivel": 3,
+			"ano": 3,
+			"card": 7,
+			"alvo": {"M93": 3, "M84": 3, "M77": 4, "M70": 4, "M66": 4},
+			"paises": ["RUS"],
+			"ex": 0.2
+		},
+		"alash": {
+			"nivel": 3,
+			"ano": 4,
+			"card": 7,
+			"alvo": {"M84": 3, "M77": 4, "M70": 4, "M66": 4, "M61": 4, "M57": 3},
+			"paises": ["KAZ", "KGZ", "UZB"],
+			"ex": 0.03
+		},
+		"levels": {
+			"nivel": 3,
+			"ano": 3,
+			"card": 7,
+			"alvo": {"M84": 4, "M77": 4, "M70": 5, "M66": 5},
+			"paises": ["NED", "BEL"],
+			"ex": 0.03
+		},
+		"fightstar": {
+			"nivel": 3,
+			"ano": 2,
+			"card": 7,
+			"alvo": {"M77": 4, "M70": 5, "M66": 5, "M61": 4},
+			"paises": ["ENG"],
+			"ex": 0
+		},
+		"sft": {
+			"nivel": 3,
+			"ano": 3,
+			"card": 7,
+			"alvo": {"M77": 3, "M70": 4, "M66": 4, "M61": 3, "F61": 3, "F52": 3},
+			"paises": ["BRA"],
+			"ex": 0.03
+		},
+		"welovemma": {
+			"nivel": 3,
+			"ano": 3,
+			"card": 7,
+			"alvo": {"M77": 4, "M70": 5, "M66": 5},
+			"paises": ["GER", "AUT"],
+			"ex": 0
+		},
+		"tuffnuff": {
+			"nivel": 3,
+			"ano": 3,
+			"card": 7,
+			"alvo": {"M120": 3, "M77": 4, "M70": 4, "M66": 4, "M61": 3, "F61": 3},
+			"paises": ["USA"],
+			"ex": 0.1
+		},
+		"cagetitans": {
+			"nivel": 3,
+			"ano": 2,
+			"card": 7,
+			"alvo": {"M77": 3, "M70": 3, "M66": 3, "M61": 3},
+			"paises": ["USA"],
+			"ex": 0
+		},
+		"superior": {
+			"nivel": 3,
+			"ano": 2,
+			"card": 7,
+			"alvo": {"M93": 3, "M77": 3, "M70": 4, "M66": 3},
+			"paises": ["SWE", "FIN", "NOR"],
+			"ex": 0.05
+		},
+		"thunder": {
+			"nivel": 3,
+			"ano": 2,
+			"card": 7,
+			"alvo": {"M84": 3, "M77": 3, "M70": 3, "M61": 3},
+			"paises": ["BRA"],
+			"ex": 0
+		},
+		"future": {
+			"nivel": 3,
+			"ano": 2,
+			"card": 7,
+			"alvo": {"M77": 3, "M70": 4, "M66": 3},
+			"paises": ["BRA"],
+			"ex": 0
+		},
+		"cagedsteel": {
+			"nivel": 3,
+			"ano": 2,
+			"card": 7,
+			"alvo": {"M77": 4, "M70": 4, "M66": 4},
+			"paises": ["ENG"],
+			"ex": 0
+		},
+		"clanwars": {
+			"nivel": 3,
+			"ano": 2,
+			"card": 7,
+			"alvo": {"M70": 4, "M66": 3, "M61": 3},
+			"paises": ["NIR", "IRL"],
+			"ex": 0
+		},
+		"wwfc": {
+			"nivel": 3,
+			"ano": 2,
+			"card": 7,
+			"alvo": {"M77": 3, "M70": 4, "M66": 3},
+			"paises": ["UKR"],
+			"ex": 0
+		},
+		"uwc": {
+			"nivel": 3,
+			"ano": 2,
+			"card": 7,
+			"alvo": {"M70": 4, "M66": 3, "M61": 3, "M57": 3},
+			"paises": ["MEX"],
+			"ex": 0
+		}
+	}
+}
