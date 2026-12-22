@@ -94,7 +94,9 @@
     "escritorio_recursos_humanos": ["analista de RH", "recrutadora"],
     "escritorio_idiomas": ["professor de inglês", "secretária"],
     "escritorio_despachante": ["despachante", "auxiliar"],
-    "escritorio_banco_regional": ["analista de crédito", "gerente regional"]
+    "escritorio_banco_regional": ["analista de crédito", "gerente regional"],
+    "rodoviaria": ["atendente de guichê", "fiscal de plataforma", "faxineira", "segurança"],
+    "aeroporto": ["agente de aeroporto", "agente de proteção", "auxiliar de rampa", "policial federal", "atendente de locadora"]
   },
   "emprego_longe": ["pedreiro", "diarista", "vendedor ambulante", "motorista de aplicativo", "técnico de manutenção", "cozinheiro"],
   "_intervalos": "Uma saída por adulto livre, sorteio por mil. Horas locais, durações em minutos e alcance a pé em metros. O que sobrar fica sem saída extra.",

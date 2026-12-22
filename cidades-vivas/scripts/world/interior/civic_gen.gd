@@ -13,7 +13,7 @@ extends RefCounted
 
 const USOS := ["escola", "creche", "faculdade", "posto_saude", "upa", "hospital", "bombeiros", "delegacia",
 	"base_policia", "batalhao", "hotel", "pousada", "supermercado", "atacarejo", "salas_comerciais",
-	"kitnets", "apartamentos_alto"]
+	"kitnets", "apartamentos_alto", "rodoviaria", "aeroporto"]
 
 const C_VOID := InteriorGen.C_VOID
 const C_ROOM := InteriorGen.C_ROOM
@@ -417,6 +417,10 @@ static func build(c: InteriorGen.Ctx, uso: String) -> void:
 			_kitnets(c)
 		"apartamentos_alto":
 			_apartamentos_alto(c)
+		"rodoviaria":
+			_rodoviaria(c)
+		"aeroporto":
+			_aeroporto(c)
 
 
 static func _wc_pair(c: InteriorGen.Ctx, unit := "publico") -> Array:
@@ -972,6 +976,144 @@ static func _market(c: InteriorGen.Ctx, uso: String) -> void:
 		{"job": "seguranca", "vagas": 1}]
 	if uso == "atacarejo":
 		c.jobs.append({"job": "operador_empilhadeira", "vagas": 1 + area / 400})
+
+
+# =================================================================== rodoviária e aeroporto
+
+static func _shop(c: InteriorGen.Ctx, loja: String, w: int, mn := 4) -> Dictionary:
+	## Loja do terminal: cada uma é uma unidade própria (loja_1, loja_2...), como nas salas comerciais.
+	var n := int(c.get_meta("lojas_terminal", 0)) + 1
+	c.set_meta("lojas_terminal", n)
+	return _it("loja", w, mn, {"loja": loja, "unit": "loja_%d" % n})
+
+
+static func _apron_doors(c: InteriorGen.Ctx, fi: int, p: CPlan, rm: InteriorGen.Room, every: int) -> void:
+	## Portas para a plataforma (ônibus) ou para o pátio (avião) na parede do fundo da sala.
+	var g: InteriorGen.Grid = c.grids[fi]
+	var cells := InteriorGen._edge_cells(c, fi, rm, p.fr.grid_side("fundo"))
+	for i in range(every / 2, cells.size(), every):
+		var cl: Vector2i = cells[i]
+		g.put(cl.x, cl.y, C_DOOR)
+
+
+static func _name_rooms(made: Array, tipo: String, names: Array, setor: String, rng: RandomNumberGenerator) -> void:
+	## Guichê e balcão de cada viação ou companhia aérea levam o nome dela no def.
+	var pool := names.duplicate()
+	var k := rng.randi() % maxi(1, pool.size())
+	for rm: InteriorGen.Room in made:
+		if rm.tipo == tipo and not pool.is_empty():
+			rm.extra["empresa"] = String(pool[k % pool.size()])
+			rm.extra["setor"] = setor
+			k += 1
+
+
+static func _travel_cfg() -> Dictionary:
+	if FileAccess.file_exists("res://data/world/viagens.json"):
+		return JSON.parse_string(FileAccess.get_file_as_string("res://data/world/viagens.json"))
+	return {}
+
+
+static func _rodoviaria(c: InteriorGen.Ctx) -> void:
+	## Saguão comprido no meio; do lado da rua os guichês das viações, lanchonete, farmácia,
+	## banca e guarda-volumes; do lado das plataformas a sala de embarque com as portas para os
+	## ônibus. Em cima, restaurante e administração.
+	c.kind = "servico"
+	var p := _plan(c, clampi(p_cw(c, 8), 4, 10))
+	var empresas: Array = _travel_cfg().get("rodoviaria", {}).get("empresas", ["Viação Costa Verde"])
+	for fi in c.nfl:
+		var fa: Array
+		var fb: Array
+		if fi == 0:
+			var lobby := _it("saguao_rodoviaria", 10, 6)
+			var guiches: Array = []
+			for k in mini(4, empresas.size()):
+				guiches.append(_it("guiche_viacao", 3, 3, {"janelas": 0}))
+			fa = _front(p, lobby, guiches + _shuffle(c, [_shop(c, "lanchonete", 6), _shop(c, "farmacia", 5), _shop(c, "variedades", 5), _it("guarda_volumes", 4, 3, {"janelas": 0})]) + _wc_pair(c), c.rng)
+			var emb := _it("sala_embarque_rodoviaria", 26, 10)
+			emb["fixo"] = true
+			fb = [emb, _shop(c, "lanchonete", 5), _it("administracao", 5, 3, {"unit": "restrito"}), _it("sala_motoristas", 4, 3, {"unit": "restrito"})] + _wc_pair(c)
+		else:
+			fa = [_shop(c, "restaurante", 12, 6), _it("administracao", 6, 3, {"unit": "restrito"}), _it("sala_reuniao", 4, 3, {"unit": "restrito"}), _it("copa", 3, 2, {"unit": "restrito"})] + _wc_pair(c)
+			fb = [_shop(c, "acaiteria", 5), _shop(c, "lanchonete", 6), _it("almoxarifado", 4, 3, {"unit": "restrito"})] + _wc_pair(c)
+		var made := _floor(c, fi, p, fa, fb, "saguao_rodoviaria")
+		if fi == 0:
+			var lb := _lobby_of(made["a"], "saguao_rodoviaria")
+			if lb:
+				_main_door(c, lb, true)
+			_name_rooms(made["a"], "guiche_viacao", empresas, "rodoviaria", c.rng)
+			var em := _lobby_of(made["b"], "sala_embarque_rodoviaria")
+			if em:
+				_apron_doors(c, 0, p, em, 5)
+	c.tags = ["rodoviaria", "terminal"]
+	c.hours = [0, 24]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "bilheteiro", "vagas": 4}, {"job": "seguranca", "vagas": 2}, {"job": "zelador", "vagas": 2}]
+
+
+static func p_cw(c: InteriorGen.Ctx, want: int) -> int:
+	## Largura do saguão: cabe no prédio deixando faixas de pelo menos 6 células.
+	var V := mini(c.w, c.d) - 2
+	return mini(want, maxi(3, V - 2 - 12))
+
+
+static func _aeroporto(c: InteriorGen.Ctx) -> void:
+	## Terminal de passageiros. Térreo: do lado da rua o salão de check-in (com a entrada),
+	## lojas, câmbio, locadoras e a Polícia Federal; do lado do pátio a inspeção de segurança, a
+	## sala de embarque com os portões e a restituição de bagagem. 1º andar: praça de alimentação,
+	## sala VIP e mirante. 2º: administração e centro de operações.
+	c.kind = "servico"
+	var p := _plan(c, clampi(p_cw(c, 10), 4, 12))
+	var air: Dictionary = _travel_cfg().get("aeroporto", {})
+	var empresas: Array = air.get("empresas", ["Atlântica Linhas Aéreas"])
+	var U := p.fr.U
+	for fi in c.nfl:
+		var fa: Array
+		var fb: Array
+		if fi == 0:
+			var lobby := _it("checkin", maxi(14, U / 5), 8)
+			fa = _front(p, lobby, _shuffle(c, [_shop(c, "lanchonete", 8), _shop(c, "farmacia", 6), _shop(c, "perfumaria", 6), _it("locadora_carros", 8, 4),
+				_shop(c, "agencia_banco", 6), _it("policia_federal", 6, 4, {"unit": "restrito"}), _shop(c, "papelaria", 6), _shop(c, "loja_roupa", 8)]) + _wc_pair(c), c.rng)
+			var sec := _it("inspecao_seguranca", maxi(8, U / 20), 5)
+			sec["fixo"] = true
+			var gates := _it("sala_embarque_aeroporto", maxi(24, U / 3), 10)
+			gates["fixo"] = true
+			var bag := _it("restituicao_bagagem", maxi(14, U / 6), 8)
+			bag["fixo"] = true
+			fb = [bag, sec, gates, _shop(c, "lanchonete", 8), _shop(c, "acaiteria", 5)] + _wc_pair(c)
+		elif fi == 1:
+			fa = _fit([_shop(c, "restaurante", 16, 8), _shop(c, "lanchonete", 10, 5), _shop(c, "acaiteria", 6), _it("sala_vip", 18, 8)] + _wc_pair(c),
+				_shop(c, "restaurante", 12, 6), U, 3)
+			fb = [_it("mirante", maxi(16, U / 4), 8), _it("sala_embarque_aeroporto", maxi(20, U / 4), 10), _shop(c, "perfumaria", 6)] + _wc_pair(c)
+		else:
+			fa = [_it("administracao", 12, 5, {"unit": "restrito"}), _it("sala_reuniao", 6, 3, {"unit": "restrito"}), _it("centro_operacoes", 20, 8, {"unit": "restrito"}),
+				_it("copa", 4, 2, {"unit": "restrito"})] + _wc_pair(c)
+			fb = [_it("mirante", maxi(16, U / 4), 8), _it("vestiario", 8, 3, {"unit": "restrito"}), _it("almoxarifado", 6, 3, {"unit": "restrito"})]
+		var made := _floor(c, fi, p, fa, fb, "saguao_aeroporto")
+		if fi == 0:
+			var lb := _lobby_of(made["a"], "checkin")
+			if lb:
+				_main_door(c, lb, true)
+				# três portas largas na fachada do check-in (entrada de táxi, de ônibus e do estacionamento)
+				var g: InteriorGen.Grid = c.grids[0]
+				var cells := InteriorGen._edge_cells(c, 0, lb, p.fr.grid_side("frente"))
+				for k in [cells.size() / 5, cells.size() * 4 / 5]:
+					if k > 0 and k < cells.size() - 1:
+						var cl: Vector2i = cells[k]
+						g.put(cl.x, cl.y, C_DOOR)
+						var c2: Vector2i = cells[k + 1]
+						g.put(c2.x, c2.y, C_DOOR)
+				lb.extra["empresa"] = String(empresas[0])
+				lb.extra["setor"] = "aeroporto"
+			var gt := _lobby_of(made["b"], "sala_embarque_aeroporto")
+			if gt:
+				_apron_doors(c, 0, p, gt, 12)
+				gt.extra["setor"] = "aeroporto"
+				gt.extra["empresa"] = String(empresas[0])
+	c.tags = ["aeroporto", "terminal"]
+	c.hours = [0, 24]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "agente_aeroporto", "vagas": 10}, {"job": "agente_seguranca_aeroporto", "vagas": 6}, {"job": "policial_federal", "vagas": 2},
+		{"job": "operador_bagagem", "vagas": 6}, {"job": "atendente_locadora", "vagas": 2}, {"job": "seguranca", "vagas": 3}, {"job": "zelador", "vagas": 4}]
 
 
 # =================================================================== salas comerciais

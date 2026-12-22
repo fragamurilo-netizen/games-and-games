@@ -1094,5 +1094,11 @@
  {"id": "publicitario", "nome": "Publicitário", "atividade": "trabalhar_mesa", "turno": [9, 20], "dias": [1, 2, 3, 4, 5], "salario": 210, "uniforme": "", "idade": [21, 55]},
  {"id": "designer", "nome": "Designer", "atividade": "trabalhar_mesa", "turno": [9, 19], "dias": [1, 2, 3, 4, 5], "salario": 180, "uniforme": "", "idade": [20, 55]},
  {"id": "analista_rh", "nome": "Analista de recursos humanos", "atividade": "trabalhar_mesa", "turno": [8, 18], "dias": [1, 2, 3, 4, 5], "salario": 170, "uniforme": "social", "idade": [21, 60]},
- {"id": "professor_idiomas", "nome": "Professor de inglês", "atividade": "dar_aula", "turno": [8, 22], "dias": [1, 2, 3, 4, 5, 6], "salario": 150, "uniforme": "", "idade": [20, 66]}
+ {"id": "professor_idiomas", "nome": "Professor de inglês", "atividade": "dar_aula", "turno": [8, 22], "dias": [1, 2, 3, 4, 5, 6], "salario": 150, "uniforme": "", "idade": [20, 66]},
+ {"id": "bilheteiro", "nome": "Atendente de guichê", "atividade": "trabalhar_caixa", "turno": [5, 23], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 85, "uniforme": "", "idade": [18, 60]},
+ {"id": "agente_aeroporto", "nome": "Agente de aeroporto", "atividade": "trabalhar_balcao", "turno": [5, 23], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 140, "uniforme": "social", "idade": [19, 55]},
+ {"id": "agente_seguranca_aeroporto", "nome": "Agente de proteção da aviação", "atividade": "trabalhar_servico", "turno": [5, 23], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 125, "uniforme": "", "idade": [20, 55]},
+ {"id": "policial_federal", "nome": "Policial federal", "atividade": "trabalhar_mesa", "turno": [0, 24], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 420, "uniforme": "", "idade": [23, 60]},
+ {"id": "operador_bagagem", "nome": "Auxiliar de rampa", "atividade": "trabalhar_servico", "turno": [5, 23], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 95, "uniforme": "", "idade": [18, 50]},
+ {"id": "atendente_locadora", "nome": "Atendente de locadora", "atividade": "trabalhar_balcao", "turno": [6, 23], "dias": [0, 1, 2, 3, 4, 5, 6], "salario": 95, "uniforme": "", "idade": [18, 55]}
 ]

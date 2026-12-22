@@ -1399,6 +1399,10 @@ func _find_interaction() -> Array:
 	var cs := CivicService.prompt(self, best, idx)
 	if not cs.is_empty():
 		return cs
+	# rodoviária e aeroporto: passagem, check-in, raio-x, painel e portão de embarque
+	var ts := TerminalService.prompt(self, best, idx)
+	if not ts.is_empty():
+		return ts
 	# prédio de escritórios: elevador, portaria, quadro de empresas e recepção da empresa
 	var os_ := OfficeService.prompt(self, best, idx)
 	if not os_.is_empty():

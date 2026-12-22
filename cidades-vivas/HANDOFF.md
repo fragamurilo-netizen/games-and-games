@@ -1227,11 +1227,38 @@ trabalho, pessoas de terno trabalhando de verdade").
 - Combinado com o fio dos moradores (PR 263): quem trabalha e em que prédio é dele
   (`region_sim._work_in`); a planta e a empresa de cada andar são deste fio.
 
-**Próximos passos dos escritórios**
-1. Ligar `RegionSim.is_office` ao `OfficePlan` (uma regra só) e dar ao morador o setor da
-   empresa (`company(id, andar)`), com os rótulos `escritorio_<setor>` do vida.json.
-2. Terminal do aeroporto, zoológico e boxes/arquibancada do autódromo quando o fio do mapa mandar
-   as posições.
+**Rodoviária e aeroporto** (5ª etapa, 22/12/2026).
+- O prédio `terminal` do mapa (tipo 17) passa a ter interior: com mais de 150 m é aeroporto
+  (320x60, 3 andares), senão rodoviária (86x34, 2 andares). Streamer: `_terminal_spec` dá uso,
+  nome ("Aeroporto de {cidade}", "Terminal Rodoviário de {cidade}") e letreiro; lado máximo
+  `MAX_SIDE_TERMINAL` (330 m).
+- Planta (`CivicGen._rodoviaria`, `_aeroporto`): saguão comprido no meio. Rodoviária: guichês
+  com o nome de cada viação, lanchonete, farmácia, banca, guarda-volumes, sala de embarque com
+  portas para a plataforma, sala dos motoristas; em cima restaurante e administração.
+  Aeroporto: check-in com balcões em fileira e três portas na fachada, lojas, locadora,
+  Polícia Federal; do lado do pátio raio-x, sala de embarque com portões e restituição de
+  bagagem; 1º andar praça de alimentação, sala VIP, mirante; 2º administração e centro de
+  operações. Lojas são unidades `loja_N` com tipo do comércio (atendem pelo BusinessService).
+- Conteúdo: `tools/content/objetos_terminais.py` → `data/objects/terminais.json` (11 móveis) e
+  `tools/content/terminais.py` → `comodos/arranjos.terminais.json`, `data/world/viagens.json`
+  (viações, companhias aéreas, preço por km, horários, destinos fora do mapa), 6 empregos.
+  Peça única com `n` [a, b] coloca uma só (o furnisher não repete a peça na regra): o gerador
+  troca por `"n": "encher"` com `max`.
+- Uso (`scripts/world/terminal_service.gd`, no `player.gd` antes do OfficeService): guichê ou
+  check-in abre a lista de destinos (ChoicePanel) e cobra; a passagem fica no meta `passagem` do
+  jogador com a hora da próxima saída. No aeroporto o raio-x é obrigatório: arma de fogo,
+  explosivo ou arma proibida é apreendida e vira ocorrência (1 estrela). O portão espera até a
+  hora e embarca: ônibus para outra cidade do mapa leva à rodoviária ou praça de lá
+  (`game.teleport_player`); destino fora do mapa é ida e volta (passa a viagem e os dias, volta
+  ao mesmo terminal). Painel mostra as próximas partidas.
+- Teste: `-- --tool=terminal_test [--v]` (na verificação). Usa os terminais do mapa e, se o mapa
+  não tiver aeroporto (recorte novo), uma planta de exemplo do mesmo tamanho.
+
+**Próximos passos**
+1. Dar ao morador do mapa o setor da empresa (`OfficePlan.company(id, andar)`) — fio dos
+   moradores; o `RegionSim.is_office` já usa o OfficePlan (PR 263).
+2. Avião e ônibus de verdade saindo do pátio/plataforma (hoje o embarque é corte de cena).
+3. Zoológico e boxes/arquibancada do autódromo quando o fio do mapa mandar as posições.
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
 Pedido do Murilo (2026-12-16): rodar liso com o mapa inteiro (~343 mil prédios, milhares de

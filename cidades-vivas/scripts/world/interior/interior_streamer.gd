@@ -21,8 +21,9 @@ const BUDGET_US := 5000     ## tempo de montagem por quadro (o prédio sai em fa
 const USES := {
 	0: "casa", 1: "sobrado", 2: "apartamentos", 3: "apartamentos", 4: "loja", 5: "barraco", 6: "apartamentos",
 	7: "galpao", 9: "mansao", 10: "chale", 11: "chale", 12: "igreja", 13: "escola", 14: "apartamentos",
-	20: "sitio", 23: "palafita",
+	17: "rodoviaria", 20: "sitio", 23: "palafita",
 }
+const MAX_SIDE_TERMINAL := 330.0   ## terminal do aeroporto: o saguão passa de 300 m
 ## letreiro dos prédios de serviço: fundo e cor do texto
 const SIGNS := {
 	"posto_saude": ["#1f5fa8", "#ffffff"], "upa": ["#1f5fa8", "#ffffff"], "hospital": ["#f4f6f8", "#1f5fa8"],
@@ -30,6 +31,7 @@ const SIGNS := {
 	"batalhao": ["#1d2a3a", "#f2d27a"], "escola": ["#f4f6f8", "#1d3b6a"], "faculdade": ["#1d3b6a", "#ffffff"],
 	"creche": ["#f4f6f8", "#2f6b3a"], "hotel": ["#1d2a3a", "#f2d27a"], "pousada": ["#5a3a24", "#f6e6c8"],
 	"supermercado": ["#b3261e", "#ffffff"], "atacarejo": ["#f2c230", "#1d2a3a"],
+	"rodoviaria": ["#1d3b6a", "#ffffff"], "aeroporto": ["#f4f6f8", "#1d3b6a"],
 }
 ## cidade -> região e clima (para mobília, time do coração, fogão a lenha...)
 const REGIONS := {
@@ -133,6 +135,8 @@ func supported(bd: Dictionary) -> bool:
 		return false
 	var big := (civic != null and civic.by_id.has(int(bd["id"]))) or (commerce != null and commerce.by_id.has(int(bd["id"])))
 	var side := MAX_SIDE_CIVIC if big else MAX_SIDE
+	if int(bd["kind"]) == WorldCell.K_TERMINAL:
+		side = MAX_SIDE_TERMINAL
 	if int(bd["floors"]) > MAX_FLOORS or float(bd["w"]) > side or float(bd["d"]) > side:
 		return false
 	if float(bd["w"]) < 3.5 or float(bd["d"]) < 3.5:
@@ -213,6 +217,9 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 		fac["letreiro_fundo"] = sg[0]
 		fac["letreiro_cor"] = sg[1]
 		return
+	if kind == WorldCell.K_TERMINAL:
+		_terminal_spec(bd, spec, di)
+		return
 	var co: Dictionary = commerce.info(id) if commerce != null else {}
 	if not co.is_empty():
 		# negócio do CommercePlan: o salão de vendas usa o programa do tipo e a fachada leva o nome
@@ -254,6 +261,25 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 		elif cls == "A" and r < 60:
 			spec["padrao"] = "alto"
 			spec.erase("loja_terreo")
+
+
+func _terminal_spec(bd: Dictionary, spec: Dictionary, di: Dictionary) -> void:
+	## Terminal comprido (mais de 150 m) é aeroporto; o resto é rodoviária. O nome vem da cidade.
+	var air := maxf(float(bd["w"]), float(bd["d"])) >= 150.0
+	var uso := "aeroporto" if air else "rodoviaria"
+	var city := String(di.get("cidade", ""))
+	if city == "":
+		city = String(di.get("bairro", "Costa Verde"))
+	var nome := ("Aeroporto de %s" if air else "Terminal Rodoviário de %s") % city
+	spec["uso"] = uso
+	spec["nome"] = nome
+	spec["classe"] = "B"
+	spec.erase("loja_terreo")
+	var fac: Dictionary = spec["fachada"]
+	fac["letreiro"] = nome
+	var sg: Array = SIGNS[uso]
+	fac["letreiro_fundo"] = sg[0]
+	fac["letreiro_cor"] = sg[1]
 
 
 func _class_of(c: String, id: int) -> String:
