@@ -256,7 +256,9 @@ func _build() -> void:
 	camera.zoom = 22.0
 	camera._apply(true)
 	if not _is_tool():
-		camera.set_view(maxi(CameraRig.VIEWS.find(String(TitleScreen.load_options().get("visao", ""))), CameraRig.ISO))
+		var prefs := TitleScreen.load_options()
+		camera.set_view(maxi(CameraRig.VIEWS.find(String(prefs.get("visao", ""))), CameraRig.ISO))
+		player.apply_options(prefs)
 	await _stage("cavalos", "interface")
 	hud = Hud.new()
 	add_child(hud)
@@ -417,6 +419,7 @@ func _inputs() -> void:
 		"celular": [KEY_J], "salvar": [KEY_F5], "armario": [KEY_O],
 		"camera_aproximar": [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD], "camera_afastar": [KEY_MINUS, KEY_KP_SUBTRACT],
 		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME], "camera_vista": [KEY_V],
+		"trocar_acao": [KEY_Z], "trocar_ombro": [KEY_K],
 	}
 	for a in keys:
 		if InputMap.has_action(a):
@@ -432,6 +435,7 @@ func _inputs() -> void:
 			var mb := InputEventMouseButton.new()
 			mb.button_index = pair[1]
 			InputMap.action_add_event(pair[0], mb)
+	Keymap.setup()
 	# controle (DualSense, Xbox, 8BitDo...): ver scripts/core/pad.gd
 	Pad.bind_actions()
 
@@ -468,6 +472,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev.is_action_pressed("camera_vista") and not ev.is_echo():
 		change_view((camera.view + 1) % 3)
 		get_viewport().set_input_as_handled()
+	elif ev.is_action_pressed("trocar_ombro") and camera.view == CameraRig.THIRD:
+		camera.swap_shoulder()
 	elif ev.is_action_pressed("camera_padrao"):
 		if ev is InputEventJoypadButton:
 			_pad_adjusted = false
@@ -481,7 +487,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		camera.orbit((ev as InputEventMouseMotion).relative)
 	elif ev is InputEventMouseButton and ev.pressed:
 		var mb := ev as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_MIDDLE and mb.double_click:
+		if mb.button_index == MOUSE_BUTTON_MIDDLE and camera.view == CameraRig.THIRD:
+			camera.swap_shoulder()
+		elif mb.button_index == MOUSE_BUTTON_MIDDLE and mb.double_click:
 			camera.reset_view()
 		elif mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			# Alguns touchpads mandam frações de um passo da roda.
@@ -492,7 +500,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 ## Troca a vista, avisa na tela e guarda a escolha para a próxima partida.
 func change_view(v: int) -> void:
 	camera.set_view(v)
-	hud.toast(["Câmera isométrica", "3ª pessoa", "1ª pessoa"][camera.view] + "  ·  V troca a câmera", "info")
+	hud.toast(["Câmera isométrica", "3ª pessoa", "1ª pessoa"][camera.view] + "  ·  %s troca a câmera" % Keymap.label("camera_vista"), "info")
 	Hud.Preferences.store("visao", CameraRig.VIEWS[camera.view])
 
 

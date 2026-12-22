@@ -123,7 +123,7 @@ func apply_options(o: Dictionary) -> void:
 
 func _update_hint() -> void:
 	var action := "Continuar" if lbl_text.visible_ratio >= 1.0 else "Ler tudo"
-	_hint.text = "%s    %s" % [Pad.label("a") if Pad.active else "E", action]
+	_hint.text = "%s    %s" % [Pad.label("a") if Pad.active else Keymap.label("interagir"), action]
 
 
 ## Caminho do arquivo de retrato de um personagem numa expressão.

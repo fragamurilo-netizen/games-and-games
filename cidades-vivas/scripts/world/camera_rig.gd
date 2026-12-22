@@ -59,6 +59,9 @@ var tp_dist := 3.1
 var _tp_cur := 3.1
 var _pull := -1.0             ## recuo livre até a parede, suavizado (-1 = sem limite)
 var _fov_cur := 66.0
+var shoulder_side := 1.0      ## 1 = câmera sobre o ombro direito, -1 = esquerdo
+var pad_sens := 1.0           ## analógico direito (Opções)
+var aim_sens := 1.0           ## multiplica o mouse e o analógico enquanto mira
 var _shoulder := 0.42
 var _pivot_h := 1.5
 var _eye_off := Vector3.ZERO
@@ -79,6 +82,9 @@ func _ready() -> void:
 	invert_y = bool(o.get("inverter_y", false))
 	fov_first = float(o.get("campo_visao", fov_first))
 	head_bob = float(o.get("balanco", head_bob))
+	pad_sens = float(o.get("sens_controle", pad_sens))
+	aim_sens = float(o.get("sens_mira", aim_sens))
+	shoulder_side = -1.0 if String(o.get("ombro", "direito")) == "esquerdo" else 1.0
 	_probe.radius = 0.2
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -223,7 +229,7 @@ func tilt(deg: float) -> void:
 ## Mouse preso na tela: mover para a direita olha para a direita, para cima olha para cima.
 func look(rel: Vector2) -> void:
 	# Com a lente fechada (mira, binóculo) o mesmo gesto gira menos.
-	var k := mouse_sens * 0.36 * clampf(_fov_cur / 70.0, 0.12, 1.0)
+	var k := mouse_sens * 0.36 * clampf(_fov_cur / 70.0, 0.12, 1.0) * _aim_factor()
 	yaw_deg -= rel.x * k
 	tilt(rel.y * k * (-1.0 if invert_y else 1.0))
 
@@ -233,9 +239,19 @@ func look_stick(stick: Vector2, delta: float) -> void:
 	if stick.length_squared() < 0.0004:
 		return
 	var v := stick * lerpf(0.3, 1.0, stick.length())
-	var k := delta * clampf(mouse_sens / 0.28, 0.25, 3.0) * clampf(_fov_cur / 70.0, 0.12, 1.0)
+	var k := delta * pad_sens * clampf(_fov_cur / 70.0, 0.12, 1.0) * _aim_factor()
 	yaw_deg -= v.x * 170.0 * k
 	tilt(v.y * 105.0 * k * (-1.0 if invert_y else 1.0))
+
+
+func _aim_factor() -> float:
+	return aim_sens if target is Player and (target as Player).aim else 1.0
+
+
+## 3ª pessoa: passa a câmera para o outro ombro (espiar pela quina do outro lado).
+func swap_shoulder() -> void:
+	shoulder_side = -shoulder_side
+	TitleScreen.Preferences.store("ombro", "direito" if shoulder_side > 0.0 else "esquerdo")
 
 
 func reset_view(reset_zoom := false) -> void:
@@ -289,7 +305,7 @@ func control_stick(stick: Vector2, delta: float, incline: bool) -> bool:
 func orbit_stick(stick: Vector2, delta: float) -> void:
 	# Curva suave para pequenos acertos no analógico.
 	var v := stick * lerpf(0.36, 1.0, stick.length())
-	var dt := delta * clampf(mouse_sens / 0.28, 0.25, 3.0)
+	var dt := delta * pad_sens
 	yaw_deg -= v.x * KEY_YAW_SPEED * 1.2 * dt
 	tilt(v.y * KEY_PITCH_SPEED * dt * (-1.0 if invert_y else 1.0))
 
@@ -440,6 +456,8 @@ func _perspective(delta: float, snap: bool) -> void:
 	var jitter := Vector3.ZERO
 	if shake > 0.0:
 		jitter = basis * Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * 0.05
+	if target is Player and (target as Player).mode == Player.FOOT:
+		at.y += (target as Player).traversal.step
 	focus = at
 	global_position = focus
 	var xf := _first(delta, snap, basis, at, veh) if is_first() else _third(delta, snap, basis, at, veh)
@@ -472,7 +490,7 @@ func _third(delta: float, snap: bool, basis: Basis, at: Vector3, veh: Vehicle) -
 		# velocidade abre a lente e afasta um pouco
 		want = size.z * 0.55 + 1.2 + tp_dist * 0.6 + clampf(absf(veh.speed) / 30.0, 0.0, 1.0) * 1.1
 	elif target is Player:
-		h = clampf(_head_center(_pl).y - _pl.global_position.y - 0.08, 0.35, 1.75)
+		h = clampf(_head_center(_pl).y - _pl.global_position.y - _pl.traversal.step - 0.08, 0.35, 1.75)
 		if aiming:
 			side = 0.55
 			want = minf(tp_dist, 1.7)
@@ -483,7 +501,7 @@ func _third(delta: float, snap: bool, basis: Basis, at: Vector3, veh: Vehicle) -
 	if indoor:
 		want = minf(want, 2.3)
 	var k := 1.0 if snap else 1.0 - exp(-9.0 * delta)
-	_shoulder = lerpf(_shoulder, side, k)
+	_shoulder = lerpf(_shoulder, side * shoulder_side, k)
 	_pivot_h = lerpf(_pivot_h, h, k)
 	_tp_cur = lerpf(_tp_cur, want, k)
 	var speed_fov := clampf(absf(veh.speed) / 34.0, 0.0, 1.0) * 9.0 if veh else 0.0
@@ -497,7 +515,7 @@ func _third(delta: float, snap: bool, basis: Basis, at: Vector3, veh: Vehicle) -
 	var eye := at + Vector3.UP * (_pivot_h + _lift * 1.15)
 	var right := basis.x
 	# O ombro também respeita a parede; depois a câmera recua a partir dele.
-	eye += right * _free_way(eye, right, _shoulder)
+	eye += right * signf(_shoulder) * _free_way(eye, right * signf(_shoulder), absf(_shoulder))
 	var free := _free_way(eye, basis.z, _tp_cur)
 	if snap or _pull < 0.0 or free < _pull:
 		_pull = free
@@ -530,6 +548,8 @@ func _first(delta: float, snap: bool, basis: Basis, at: Vector3, veh: Vehicle) -
 		return Transform3D(basis, at + Vector3.UP * 1.6)
 	# O passo mexe a cabeça animada; `head_bob` diz quanto disso chega à vista.
 	var raw := _head_center(_pl) - _pl.global_position
+	if _pl.mode == Player.FOOT:
+		raw.y -= _pl.traversal.step   # já veio em `at`
 	var steady := 1.0 if snap else 1.0 - exp(-6.0 * delta)
 	_eye_off = _eye_off.lerp(raw, steady)
 	var off := _eye_off.lerp(raw, clampf(head_bob, 0.0, 1.0) * 0.7)

@@ -23,6 +23,8 @@ var _quality_note: Label
 var _picker: OptionButton
 var _preview: Reticle
 var _views: OptionButton
+var _controls: ControlsPanel
+var _keys_button: Button
 
 
 func _ready() -> void:
@@ -112,10 +114,25 @@ func _ready() -> void:
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer.add_child(note)
 	footer.add_spacer(false)
+	_controls = ControlsPanel.new()
+	_controls.setup(_options)
+	_controls.visible = false
+	_controls.option_changed.connect(_set_opt)
+	_controls.closed.connect(func() -> void:
+		col.show()
+		_keys_button.grab_focus())
+	_keys_button = UI.button("Controles", func() -> void:
+		col.hide()
+		_controls.open())
+	_keys_button.custom_minimum_size.x = 220
+	footer.add_theme_constant_override("separation", 16)
+	footer.add_child(_keys_button)
 	var back := UI.button("Voltar", close, true)
 	back.custom_minimum_size.x = 220
 	footer.add_child(back)
 	col.add_child(footer)
+	add_child(_controls)
+	_controls.add_theme_stylebox_override("panel", StyleBoxEmpty.new())   # a moldura já é a deste painel
 
 
 func _section(text: String) -> Label:
@@ -187,6 +204,7 @@ func _slider_value(key: String, x: float) -> String:
 func open() -> void:
 	# a tecla V pode ter trocado a vista depois que este painel foi montado
 	_options["visao"] = load_options()["visao"]
+	_options["ombro"] = load_options()["ombro"]
 	_views.select(VIEW_NAMES.keys().find(_options["visao"]))
 	show()
 	_picker.grab_focus()
@@ -198,7 +216,7 @@ func close() -> void:
 
 
 func _input(ev: InputEvent) -> void:
-	if visible and ev.is_action_pressed("ui_cancel"):
+	if visible and not _controls.visible and ev.is_action_pressed("ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
 
@@ -231,6 +249,7 @@ static func load_options() -> Dictionary:
 	var o := {"tela_cheia": false, "vsync": true, "inverter_y": false, "sens_camera": 0.28, "volume": 0.8,
 		"mira_tamanho": 1.0, "mira_cor": "branco", "mira_linha": true, "qualidade": DB.cfg("grafico.qualidade", "media"),
 		"visao": "isometrica", "campo_visao": 80.0, "balanco": 0.5,
+		"sens_controle": 1.0, "sens_mira": 1.0, "correr_alterna": false, "agachar_alterna": false, "ombro": "direito",
 		"legendas_grandes": false, "texto_imediato": false, "reduzir_movimento": false}
 	var cf := ConfigFile.new()
 	if cf.load(OPTIONS_PATH) == OK:

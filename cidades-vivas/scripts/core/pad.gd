@@ -204,7 +204,7 @@ static func update_light(delta: float, health: float, wanted: int) -> void:
 ## Troca a tecla de um aviso ("E", "Shift/C") pelo botão do controle ("pad:a", "pad:ls+pad:b").
 static func prompt_key(k: String) -> String:
 	if not active:
-		return k
+		return Keymap.shown(k)
 	if k.begins_with("1-"):
 		return "pad:dv+pad:a"
 	if PROMPT.has(k):

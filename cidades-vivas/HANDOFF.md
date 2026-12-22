@@ -22,6 +22,20 @@ perspectiva tinha saído em `d9828b4`; esta volta é nova e vale para tudo (a p�
   por cima do nível de qualidade.
 - Teste: `view_test` (no CI). Com `--out` tira fotos; `--so=custo` mede o tempo das três vistas.
 
+### Movimentação, interação e controles (mesma branch)
+
+- `scripts/actors/traversal.gd`: Espaço (✕/A sem nada para usar) lê a colisão à frente e decide entre
+  transpor (até 1,25 m e fino), escalar (até 2,15 m) e pular. Move o jogador por curva, põe as mãos na
+  beira com o IK do `GripPose` e desenha a pose por cima do `HumanAnimator`, sem mexer nele. Também
+  guarda `step` (degrau sem tranco no corpo e na câmera) e a velocidade da queda (`fall_damage`).
+- Interação: a distância desconta o quanto o alvo está na frente do olhar (`Player._attention`). Quem
+  está atrás não rouba a tecla E. Com pessoa e objeto ao alcance, Z alterna. E apertado até 0,3 s antes
+  de chegar vale ao chegar.
+- `scripts/core/keymap.gd` + `scripts/ui/controls_panel.gd`: troca de teclas em `user://controles.cfg`.
+  Texto de tecla na tela: escreva a tecla padrão e passe por `Pad.prompt_key` ou `Keymap.shown`, ou use
+  `Keymap.label("acao")`. Ação nova que o jogador possa trocar entra em `Keymap.GROUPS`.
+- Teste: `movement_test` (com `--out` tira fotos das passagens).
+
 ## Revisão de 20/12/2026 · Mundo e surfe
 
 Base em `d9828b4`, PR #245. O [guia de partida](docs/COMO-JOGAR.md) explica como marcar o aluguel no GPS e pegar a primeira onda. O botão em Achar consulta os veículos disponíveis em `RideSpots`. A cobrança continua em `Player._pay_rental`. O teste `integracao_test` usa o botão do celular, posiciona o jogador junto à prancha, pega o veículo e o posiciona no pico para conferir o painel e a saída.
