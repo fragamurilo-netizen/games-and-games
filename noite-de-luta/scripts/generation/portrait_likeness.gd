@@ -1,6 +1,6 @@
 class_name PortraitLikeness
 extends RefCounted
-## Semelhança com o lutador real (3.84). `data/world/scan_rostos.json` guarda
+## Semelhança com o lutador real (3.86). `data/world/scan_rostos.json` guarda
 ## só números, medidas tiradas de fotos oficiais usadas como referência: as
 ## pessoas do banco que emprestam pele, olhos, nariz e boca, o quanto cada
 ## medida da malha se desloca, e o cabelo e a barba mais próximos. Nenhuma foto

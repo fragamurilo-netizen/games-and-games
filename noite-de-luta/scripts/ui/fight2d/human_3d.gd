@@ -57,7 +57,6 @@ static func make(r: Rig2D, parent: Node) -> Human3D:
 func _make(r: Rig2D, parent: Node) -> void:
 	rig = r
 	H = r.height_k
-	build_shape = Build3D.new(r)
 	var d := HumanData.get_one()
 	var p := d.pos.duplicate()
 	var j := d.joints.duplicate()
@@ -80,6 +79,9 @@ func _make(r: Rig2D, parent: Node) -> void:
 			d.apply(p, j, tag, solved[tag])
 		for k: String in own:
 			d.morph(p, j, k, own[k])
+	var measured := HumanScan.offsets(String(r.face.get("real_key", "")))
+	if not measured.is_empty():
+		HumanScan.apply(d, p, j, measured)
 	if r.outfit in ["", "walk"]:
 		HumanFit.body(r, d, p, j)
 	_place(r, d, p, j)
@@ -352,6 +354,10 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 	var mid := []
 	for h in ROWS:
 		mid.append(sum[h] / maxf(1.0, count[h]) if count[h] > 0 else (mid[h - 1] if h > 0 else Vector2.ZERO))
+	for pass_ in 12:
+		var was := mid.duplicate()
+		for h in range(1, ROWS - 1):
+			mid[h] = (was[h] as Vector2) * 0.5 + ((was[h - 1] as Vector2) + (was[h + 1] as Vector2)) * 0.25
 	var ring := []
 	for h in ROWS:
 		var line := PackedFloat32Array()
@@ -380,6 +386,15 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 			var above: float = hull[h - 1][a]
 			if y > -0.72:
 				hull[h][a] = maxf(hull[h][a], above * keep)
+	# O pano estica de uma saliência à outra: a barriga e as costas não aparecem gomo por gomo.
+	for pass_ in 7:
+		var before := hull.duplicate(true)
+		for h in range(1, ROWS - 1):
+			var y := TOP + span * (h + 0.5) / ROWS
+			var free := smoothstep(-0.80, -0.62, y)
+			for a in RAYS:
+				var flat: float = before[h][a] * 0.4 + (before[h - 1][a] + before[h + 1][a]) * 0.22 + (before[h][(a + 1) % RAYS] + before[h][(a + RAYS - 1) % RAYS]) * 0.08
+				hull[h][a] = lerpf(before[h][a], flat, free)
 	for q: int in ids:
 		var y := d.cloth[q].y
 		var fh := clampf((y - TOP) / span * ROWS - 0.5, 0.0, ROWS - 1.001)
@@ -394,13 +409,13 @@ func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> Pack
 		var r1 := lerpf(hull[h + 1][a0], hull[h + 1][a1], w)
 		var to := lerpf(r0, r1, fh - h)
 		var k := (1.0 - smoothstep(0.05, 0.45, _tag_cache[q].r)) * smoothstep(-0.93, -0.70, y) * (1.0 - smoothstep(hem, hem + 0.12, y))
-		var grown := at.normalized() * maxf(at.length(), lerpf(at.length(), to, k))
+		var grown := at.normalized() * lerpf(at.length(), maxf(to, at.length() - 0.10 * unit), k)
 		out[q] = Vector3(center.x + grown.x, p[q].y, center.y + grown.y)
 	return out
 
 
 ## Deslocamento das expressões para os vértices de uma parte.
-func _shapes(d: HumanData, key: String) -> Array:
+func _shapes(d: HumanData, key: String, ns: PackedVector3Array) -> Array:
 	var span: Array = d.info.parts[key]
 	var a := int(span[0])
 	var n := int(span[1]) - a
@@ -410,6 +425,12 @@ func _shapes(d: HumanData, key: String) -> Array:
 		if not where.has(q):
 			where[q] = []
 		where[q].append(i)
+	# A normal da expressão é a do próprio rosto. Um vetor nulo aqui volta da compactação apontando
+	# sempre para o mesmo lado e o rosto inteiro perdia a luz ao fazer força.
+	var same := PackedVector3Array()
+	same.resize(n)
+	for i in n:
+		same[i] = ns[d.rpos[a + i]]
 	var out := []
 	var zero := PackedVector3Array()
 	zero.resize(n)
@@ -422,7 +443,40 @@ func _shapes(d: HumanData, key: String) -> Array:
 			if where.has(ids[i]):
 				for k: int in where[ids[i]]:
 					dv[k] = off[i] * unit
-		out.append([dv, zero, null])
+		out.append([dv, same, null])
+	return out
+
+
+## Dentes e língua ficam atrás dos lábios: a forma do rosto recua a boca e a arcada precisa ir junto,
+## senão o dente fura o lábio fechado e vira uma mancha branca.
+func _bite(d: HumanData, p: PackedVector3Array) -> PackedVector3Array:
+	var lip := PackedFloat32Array([-1e6, -1e6, -1e6])
+	var bite := lip.duplicate()
+	var inner := {}
+	for key: String in ["head", "teeth", "tongue"]:
+		var span: Array = d.info.parts[key]
+		for v in range(int(span[0]), int(span[1])):
+			var q := d.rpos[v]
+			if key != "head":
+				inner[q] = true
+			var at := d.pos[q]
+			var bin := int(absf(at.z) / 0.10)
+			if bin > 2 or key == "tongue":
+				continue
+			if key == "head" and absf(at.y - 6.605) < 0.14:
+				lip[bin] = maxf(lip[bin], p[q].x)
+			elif key == "teeth":
+				bite[bin] = maxf(bite[bin], p[q].x)
+	var push := 0.0
+	for bin in 3:
+		if lip[bin] > -1e5 and bite[bin] > -1e5:
+			push = maxf(push, bite[bin] - lip[bin] + 0.17 * unit)
+	push = minf(push, 0.35 * unit)
+	if push <= 0.0:
+		return p
+	var out := p.duplicate()
+	for q: int in inner:
+		out[q].x -= push
 	return out
 
 
@@ -458,8 +512,9 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	face.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
 	for name: String in EXPR:
 		face.add_blend_shape(name)
+	var mouth := _bite(d, p)
 	for key: String in ["head", "teeth", "tongue"]:
-		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, p, ns), _shapes(d, key), {}, FMT)
+		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, mouth, ns), _shapes(d, key, ns), {}, FMT)
 	face.surface_set_material(0, surface)
 	face.surface_set_material(1, dress.teeth())
 	face.surface_set_material(2, dress.tongue())
@@ -484,13 +539,6 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		var hmat := dress.hair(beard)
 		hair_mats.append(hmat)
 		_instance(hm, hmat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var locks := HumanLocks.build(r, d, p, unit)
-	if not locks.is_empty():
-		var lm := ArrayMesh.new()
-		lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, locks)
-		var lmat := dress.locks()
-		hair_mats.append(lmat)
-		_instance(lm, lmat)
 	if not staff and r.outfit != "walk" and not r.boxing:
 		var arr := dress.mitts(_surface(d, "body", p, ns), d)
 		var gm := ArrayMesh.new()
@@ -666,6 +714,51 @@ func damage(events: Array, index: int) -> void:
 	const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
 	Effects.skin(surface, rig)
 	surface.set_shader_parameter("pressure_at", _press_point(events, index))
+	_wear()
+
+
+## Vergões do tamanho e no lugar de cada golpe, e o sangue que desceu do rosto para o peito e o calção.
+## O registro é o mesmo da luta 2D (`BodyWear`); aqui cada marca ganha um ponto no molde.
+func _wear() -> void:
+	var level := AppSettings.damage_scale()
+	var gore := AppSettings.injuries == 0
+	var most: int = [4, 6, 10, 12][clampi(HumanDress.Quality.current(), 0, 3)]
+	var order := range(rig.wear.welts.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return rig.wear.welts[a].w > rig.wear.welts[b].w)
+	var spots := PackedVector4Array()
+	var ages := PackedFloat32Array()
+	var lead := 1.0 if rig.lead() == "n" else -1.0
+	lead *= rig.dir
+	for i: int in order.slice(0, most):
+		var w := rig.wear.welts[i]
+		if w.w < 0.05:
+			continue
+		var side := 1.0 if fposmod(sin(w.y * 41.3 + w.z * 17.7) * 43758.5, 1.0) > 0.42 else -1.0
+		var turn := clampf(0.95 - w.z * 1.5, 0.25, 1.75)
+		var at := Vector3.ZERO
+		match int(w.x):
+			Rig2D.BodyWear.TRUNK:
+				at = Vector3(0.15 + 1.05 * cos(turn), 3.4 + (w.y - 1.315) * 2.1, side * rig.dir * 1.25 * sin(turn))
+			Rig2D.BodyWear.THIGH:
+				at = Vector3(0.2 + 0.75 * cos(turn), 0.486 - 2.2 * w.y, lead * (1.25 + 0.75 * sin(turn)))
+			Rig2D.BodyWear.CALF:
+				at = Vector3(0.1 + 0.5 * cos(turn), 0.486 - 2.2 * w.y, lead * (1.85 + 0.5 * sin(turn)))
+			_:
+				continue
+		spots.append(Vector4(at.x, at.y, at.z, minf(1.0, w.w * 1.25) * level))
+		ages.append(rig.wear.settled(i))
+	var count := spots.size()
+	while spots.size() < 12:
+		spots.append(Vector4.ZERO)
+		ages.append(0.0)
+	surface.set_shader_parameter("welts", spots)
+	surface.set_shader_parameter("welt_age", ages)
+	surface.set_shader_parameter("welt_count", count)
+	var run := rig.wear.blood if gore else Vector4.ZERO
+	surface.set_shader_parameter("spill", run)
+	surface.set_shader_parameter("spill_wet", clampf(rig.bleed * 1.8, 0.0, 1.0))
+	if cloth_mat != null:
+		cloth_mat.set_shader_parameter("soak", Vector4(maxf(run.z, rig.smear * 0.42 if gore else 0.0), maxf(run.w * 0.8, rig.smear * 0.7 if gore else 0.0), run.y, float(int(rig.face.get("texture_seed", 0)) % 43)))
 
 
 ## O golpe chega medido no esqueleto da luta; aqui vira um ponto no molde.

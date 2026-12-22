@@ -122,6 +122,8 @@ jobs:
           bash tools/ci_run.sh especiais res://tools/tv_specials_probe.gd
           bash tools/ci_run.sh intervalo res://tools/design_shots.gd -- --runner=round_tv_runner
           bash tools/ci_run.sh interrupcao res://tools/design_shots.gd -- --runner=round_tv_runner --stoppage
+          bash tools/ci_run.sh tela-cheia-2d res://tools/design_shots.gd -- --runner=tela_cheia_runner --view=2d --atleta
+          bash tools/ci_run.sh tela-cheia-3d res://tools/design_shots.gd -- --runner=tela_cheia_runner --view=octagon3d
           bash tools/ci_run.sh temporada res://tools/design_shots.gd -- --runner=modes_shots_runner
           bash tools/ci_run.sh vitoria res://tools/victory_probe.gd
           bash tools/ci_run.sh chave res://tools/design_shots.gd -- --runner=specials_shots_runner
@@ -167,6 +169,10 @@ jobs:
           bash tools/ci_run.sh retrato-fem res://tools/face_proportion_probe.gd -- --fem
           bash tools/ci_run.sh atelie res://tools/atelier_probe.gd
           bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
+          bash tools/ci_run.sh musica-entrada res://tools/entrance_music_test.gd
+          bash tools/ci_run.sh arena-3d res://tools/arena_probe.gd
+          bash tools/ci_run.sh corpo-3d res://tools/corpo_medidas_probe.gd
+          bash tools/ci_run.sh rosto-3d res://tools/rosto_medidas_probe.gd
           bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
         run: |

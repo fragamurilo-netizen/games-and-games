@@ -1,5 +1,5 @@
 extends RefCounted
-## Banco de corpos dos retratos (3.84): pessoas comuns e atletas de verdade no
+## Banco de corpos dos retratos (3.86): pessoas comuns e atletas de verdade no
 ## porte, do magrinho ao barrigudo, em vez de um físico só esticado. Cada corpo
 ## vem inteiro, com máscara de pele e roupa e as juntas medidas.
 ## A régua é a altura da cabeça, contada a partir do queixo.

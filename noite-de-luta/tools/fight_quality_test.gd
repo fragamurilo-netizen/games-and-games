@@ -89,13 +89,14 @@ func _bench(level: int) -> void:
 	var fans := 0
 	var sections := 0
 	for node in v._venue.get_children():
-		# Uma placa por pessoa, com os próprios dados de reação.
+		# Uma placa por pessoa, com os dados de reação de cada uma.
 		if node is MultiMeshInstance3D and node.material_override == v._fans:
 			var count: int = node.multimesh.instance_count
-			check(node.multimesh.use_custom_data and node.multimesh.mesh is QuadMesh, "pessoas da torcida")
+			check(node.multimesh.use_custom_data and node.multimesh.mesh is QuadMesh, "torcida fotografada")
+			check(sections == 0 or count == fans, "assentos com cabeça e tronco")
 			fans = count
 			sections += 1
-	check(sections == 1, "uma malha só para a torcida")
+	check(sections == 1, "torcida em um lote")
 	check(fans > 400, "público")
 	check(v._vp.msaa_3d == Quality.MSAA[level], "MSAA")
 	var shadows := 0

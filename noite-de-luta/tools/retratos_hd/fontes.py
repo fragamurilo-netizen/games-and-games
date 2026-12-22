@@ -1,6 +1,6 @@
 """Endereço das 126 bases de estúdio nas pranchas originais.
 
-As pranchas (`m1.png` a `w7.png`) saíram do jogo na 3.84.0 e continuam no
+As pranchas (`m1.png` a `w7.png`) saíram do jogo na 3.86.0 e continuam no
 histórico do git (commit 73a9289). `PRANCHAS` diz onde foram extraídas.
 """
 import os
