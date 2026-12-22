@@ -104,6 +104,11 @@ def arredonda_topo(im):
     solto = np.random.default_rng(int(im[..., 3].sum()) % 9973).normal(0, 1, (3, 256))
     fim = 968 + sum(np.interp(np.arange(n), np.linspace(0, n, k), solto[j, :k]) * f for j, (k, f) in enumerate(((14, 22), (60, 13), (200, 7))))
     im[..., 3] = (im[..., 3] * np.clip((fim[None] - y) / 46 + .5, 0, 1)).astype(np.uint8)
+    # Cabelo muito largo também encosta nos lados.
+    y1 = np.arange(n)
+    lado = 26 + np.interp(y1, np.linspace(0, n, 26), solto[1, :26]) * 13 + np.interp(y1, np.linspace(0, n, 170), solto[2, :170]) * 6
+    perto = np.minimum(x, 1024 - x)
+    im[..., 3] = (im[..., 3] * np.clip((perto - lado[:, None]) / 34 + .5, 0, 1)).astype(np.uint8)
     borda = np.nonzero(im[max(1, n // 400), :, 3] > 90)[0]
     if len(borda) * 1024 / n < 60:
         return im

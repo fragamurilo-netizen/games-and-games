@@ -59,10 +59,21 @@ def mede(r,m,so):
 
 
 def junta():
+    from scan_ajuste import ELE,HUES
+    rgb=lambda h:np.array([int(h[i:i+2],16) for i in(0,2,4)])/255; hexa=lambda c:'%02x%02x%02x'%tuple(int(round(float(np.clip(x,0,1))*255)) for x in c); lu=np.array([.299,.587,.114])
+    def confere(k,d):
+        # luz colorida ou foto em preto e branco: a pele fica na faixa de pele de verdade
+        c=rgb(d['t']); l=float(c@lu); m=np.array([np.interp(l,[t[0] for t in HUES],[t[j] for t in HUES]) for j in(1,2,3)]); r=c/l/m
+        solta=.05 if os.path.exists(SCAN+f'/fotos/{k}.png') else .025
+        c=np.clip(r,1-solta,1+solta)*m; d['t']=hexa(c*l/float(c@lu))
+        # couro aparecendo entre os fios curtos le como cabelo grisalho
+        if 'h' in d and ELE[k]['idade']<40:
+            h=rgb(d['h']); f=rgb(d['f']) if 'f' in d else h
+            if h@lu>.2 and h.max()-h.min()<.13 and f@lu<.7*(h@lu): d['h']=hexa(f)
     FIX={'pescoco','papada','orelha_tam','orelha_lobulo'}
     ks=sorted(os.listdir(SCAN+'/r')); A={}
     for f in ks:
-        d=json.load(open(SCAN+'/r/'+f)); [d.pop(x,None) for x in('s','e','g','sc')]; A[f[:-5]]=d
+        d=json.load(open(SCAN+'/r/'+f)); [d.pop(x,None) for x in('s','e','g','sc')]; 't' in d and confere(f[:-5],d); A[f[:-5]]=d
     json.dump(dict(_doc="Ajuste da malha do retrato a cada lutador real: so numeros (tools/retratos_hd/11_scan.py). v = medidas em base64 (int8/48), p = doadores de pele, olhos, nariz e boca, c = cabelo, b = barba, hs/bd = corte e barba da ficha em que c e b valem.",versao=1,medidas=[n for n in NOM if n not in FIX],atletas=A),open(JOGO+'/data/world/scan_rostos.json','w'),separators=(',',':'),ensure_ascii=False)
     print(len(A),sum('p' in d for d in A.values()),sum('c' in d for d in A.values()),sum('b' in d for d in A.values()),os.path.getsize(JOGO+'/data/world/scan_rostos.json'))
 

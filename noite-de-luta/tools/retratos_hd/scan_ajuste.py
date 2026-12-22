@@ -148,7 +148,8 @@ PFORA=np.array([.06,.13,.05,.05])   # olho de outra origem engana mais que o res
 def estranho(eth):
     k=PARENTE[eth]; v=np.array([max([x*FICHA[i]['origem'].get(g,0.) for g,x in k.items()]) for i in bIDS]); return np.clip(1-v,0,1)
 # escolhas revistas a olho, que o ajuste automatico errava
-MAO={'amanda-nunes':dict(cabelo='w330'),'khamzat-chimaev':dict(barba='m300')}
+MAO={'amanda-nunes':dict(cabelo='w330'),'khamzat-chimaev':dict(barba='m300'),
+     'weili-zhang':dict(cabelo='m327'),'jean-silva':dict(cabelo=''),'brendan-allen':dict(cabelo='m309'),'quillan-salkilld':dict(cabelo='m317'),'paddy-pimblett':dict(cabelo='m309'),'rafael-fiziev':dict(eth=0),'manel-kape':dict(cor=(.09,.08,.08))}
 def scan(k,fem,passos=1,larg=6):
     a=analisa(alvo(k)); e=ELE.get(k)
     if e:
@@ -160,10 +161,10 @@ def scan(k,fem,passos=1,larg=6):
     if e and not fem and (e['bd']>0 or not e.get('sabe',[1,1])[1]) and not (not e.get('sabe',[1,1])[1] and zonas(a['P'])[:4].mean()<.16):
         q,t=barba_ficha(e,a['P'],luma(a['tom'])>.36); fio=np.array([sum(np.array(FICHA[i].get('cor'))) for i in bIDS]); t=t+.25*np.abs(np.log((TOM@[.299,.587,.114])/luma(a['tom']))); bb=list(np.argsort(t)[:6]); a['bb']=bb; a['bq']=t[bb]; a['bw']=q
     cb,sb=acha_cabelo(a['H'],a['tx'],a['ccab'],fem,quer=(fio_ficha(e['cut']) or ('liso' if luma(a['tom'])>.42 else '')) if e and e.get('sabe',[1,1])[0] else ''); fr,zero=0,0; bb=a.get('bb',[-1]); barba=a['bb'][0] if 'bb' in a else -1
-    m=MAO.get(k,{}); cb=[bIDS.index(m['cabelo'])]+cb if 'cabelo' in m else cb; barba=bIDS.index(m['barba']) if 'barba' in m else barba
+    m=MAO.get(k,{}); cb=[bIDS.index(m['cabelo']) if m['cabelo'] else -1]+cb if 'cabelo' in m else cb; a['ccab']=np.array(m['cor'])[::-1] if 'cor' in m else a['ccab']; barba=bIDS.index(m['barba']) if 'barba' in m else barba
     a.update(cabs=cb,scab=sb,bars=bb,sbar=a.get('bq',[0]),zero=zero,dens=fr,barba=barba,cabelo=cb[0])
     ok=np.where(FEM==fem)[0]; tt=np.abs(np.sqrt(TOM[ok]@[.299,.587,.114])-np.sqrt(luma(a['tom'])))
-    ok=ok[tt<np.sort(tt)[min(len(ok)-1,34)]+1e-6]; fora=estranho(e['eth']) if e else np.zeros(len(bIDS)); sim=B['emb'][ok]@a['emb']-.18*fora[ok]; cand=list(ok[np.argsort(-sim)][:larg+5])
+    ok=ok[tt<np.sort(tt)[min(len(ok)-1,34)]+1e-6]; fora=estranho(MAO.get(k,{}).get('eth',e['eth'])) if e else np.zeros(len(bIDS)); sim=B['emb'][ok]@a['emb']-.18*fora[ok]; cand=list(ok[np.argsort(-sim)][:larg+5])
     pt=[f[CINCO]/Q-.5]; a['raspa']=1. if e and e['mu']==0 and e.get('sabe',[1,1])[1] else 0.
     def nota(ps):
         ims=[monta(p,f,a['tom'],cb[0],a['ccab'],barba,a['cbar'],0.,a.get('olho'),a['raspa']) for p in ps]; return embute(ims,pt*len(ims))@a['emb']-np.array([fora[list(p)]@PFORA for p in ps])
