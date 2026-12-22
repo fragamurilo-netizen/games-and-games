@@ -760,7 +760,7 @@ func _hud(h: Hud) -> void:
 		srt.sort()
 		for i in 5:
 			h.rect(Rect2(h.W * 0.5 - 230 + i * 94, h.H - 150, 84, 58), Hud.NAVY, 10)
-			h.text(Vector2(h.W * 0.5 - 188 + i * 94, h.H - 107), Sport.num(judges[i], 1), 34, Hud.WHITE, "numero")
+			h.text(Vector2(h.W * 0.5 - 188 + i * 94, h.H - 121), Sport.num(judges[i], 1), 34, Hud.WHITE, "numero")
 	match st:
 		"escolha":
 			var r := Rect2(h.W * 0.5 - 390, h.H - 200, 780, 108)

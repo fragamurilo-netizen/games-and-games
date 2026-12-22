@@ -104,7 +104,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			e.ambient_light_energy = 0.6
 		e.fog_enabled = true
 		e.fog_light_color = {"dia": Color("#c4dcf2"), "manha": Color("#f4e2cc"), "tarde": Color("#f0b890"), "noite": Color("#18204a")}[kind]
-		e.fog_density = 0.0007
+		e.fog_density = 0.0004
 		e.fog_sky_affect = 0.0
 	parent.add_child(we)
 	parent.add_child(sun)
@@ -114,9 +114,9 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 # ------------------------------------------------------------------ pisos e linhas
 
 const FLOORS := {
-	"liso": [0, "#888888", "#777777"], "tartan": [1, "#a83c2c", "#90301f"], "tartan_azul": [1, "#2f6fb8", "#245a9c"], "grama": [2, "#3f8f35", "#4aa03e"],
+	"liso": [0, "#888888", "#777777"], "tartan": [1, "#a83c2c", "#90301f"], "tartan_azul": [1, "#2f6fb8", "#245a9c"], "grama": [2, "#47762f", "#568a3a"],
 	"madeira": [3, "#d29a5c", "#b57c42"], "areia": [4, "#e6cf9c", "#cfb27a"], "concreto": [5, "#b4b4b0", "#9c9c98"], "terra": [6, "#a5764a", "#86592f"],
-	"tatame": [7, "#e8c23a", "#e8c23a"], "lona": [8, "#dfe6ee", "#c8d2de"], "mato": [9, "#5d9440", "#7fa552"], "quadra_azul": [1, "#2a63b0", "#24569c"],
+	"tatame": [7, "#e8c23a", "#e8c23a"], "lona": [8, "#dfe6ee", "#c8d2de"], "mato": [9, "#5a7f3e", "#7b9150"], "quadra_azul": [1, "#2a63b0", "#24569c"],
 	"quadra_verde": [1, "#2f8a5c", "#27784f"], "asfalto": [5, "#55585e", "#484b52"],
 }
 
@@ -377,10 +377,17 @@ static func stand(parent: Node3D, a: Vector3, b: Vector3, rows: int, o: Dictiona
 	return out
 
 
+## Cor de plástico gasto pelo sol, para as cadeiras não gritarem.
+static func _mute(c: Color) -> Color:
+	var g := c.get_luminance()
+	return c.lerp(Color(g, g, g), 0.42).darkened(0.18)
+
+
 static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vector3, rows: int, o: Dictionary) -> Array:
 	var depth := float(o.get("depth", 0.82))
 	var rise := float(o.get("rise", 0.42))
-	var seat: Color = o.get("seat", VIOLET)
+	var seat: Color = _mute(o.get("seat", VIOLET))
+	var seat2: Color = _mute(o.get("seat2", CORAL))
 	var seats: Array = []
 	var c1 := Color(0.62, 0.64, 0.68)
 	# parede da frente
@@ -405,7 +412,7 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 		var L := m0.distance_to(m1)
 		var d := (m1 - m0).normalized()
 		var nn := ((na + nb) * 0.5).normalized()
-		var sc := seat if (r / 4) % 2 == 0 else seat.lerp(o.get("seat2", CORAL), 0.85)
+		var sc := seat if (r / 4) % 2 == 0 else seat2
 		var n := int(L / 0.56)
 		var face := Basis(Vector3.UP, atan2(-nn.x, -nn.z))
 		for i in n:
@@ -478,12 +485,33 @@ static func bowl(parent: Node3D, L: float, R: float, rows: int, o: Dictionary = 
 			var po: Vector3 = (p[0] as Vector3) + (p[1] as Vector3) * (depth + 2.0) + Vector3.UP * y
 			var qi: Vector3 = (q[0] as Vector3) + (q[1] as Vector3) * depth * 0.35 + Vector3.UP * (y + 2.0)
 			var qo: Vector3 = (q[0] as Vector3) + (q[1] as Vector3) * (depth + 2.0) + Vector3.UP * y
-			rb.color(Color(0.93, 0.94, 0.97), 0.6)
+			# lona clara em cima, treliça embaixo, refletores na ponta e anel colorido
+			rb.color(Color(0.90, 0.91, 0.94), 0.6)
 			rb.quad(pi, po, qo, qi)
-			rb.color([CORAL, GOLD, TEAL, VIOLET][i % 4], 0.6)
-			rb.tube([pi, qi], 0.35, 6)
-			rb.color(Color(0.8, 0.82, 0.86), 0.5)
-			rb.cyl(Vector3(po.x, 0, po.z), po, 0.3, 6)
+			rb.color(Color(0.74, 0.76, 0.80), 0.8)
+			var dd := Vector3.DOWN * 0.25
+			rb.quad(qi + dd, qo + dd, po + dd, pi + dd)
+			rb.color(_mute([CORAL, GOLD, TEAL, VIOLET][i % 4]), 0.6)
+			rb.tube([pi, qi], 0.30, 6)
+			rb.color(Color(0.80, 0.82, 0.86), 0.5)
+			var seg := maxi(1, int(pi.distance_to(qi) / 9.0))
+			for z in seg:
+				var u := z / float(seg)
+				var ti := pi.lerp(qi, u) + dd
+				var to := po.lerp(qo, u) + dd
+				truss(rb, ti, to, 1.3, 0.08)
+				rb.cyl(Vector3(to.x, 0, to.z), to, 0.28, 7)
+				rb.cyl(to + Vector3.DOWN * 5.0, ti.lerp(to, 0.45) + Vector3.DOWN * 1.2, 0.12, 5)
+			var fl := maxi(1, int(pi.distance_to(qi) / 3.0))
+			for z in fl:
+				var c := pi.lerp(qi, (z + 0.5) / fl) + Vector3.DOWN * 0.75
+				var fc := Basis(Vector3.UP, atan2(-(p[1] as Vector3).x, -(p[1] as Vector3).z))
+				rb.color(Color("#20263c"), 0.5)
+				rb.box(c, Vector3(1.5, 0.55, 0.3), fc)
+				rb.color(Color(1, 0.98, 0.93), 0.3)
+				rb.glow = 0.9
+				rb.box(c + fc.z * 0.17, Vector3(1.3, 0.38, 0.05), fc)
+				rb.glow = 0.0
 		parent.add_child(rb.node(null, true))
 
 
@@ -606,53 +634,97 @@ static func trees(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void
 	parent.add_child(mi)
 
 
-## Morros ao longe, em anel.
-static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#7d9a6a"), sd := 3) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = sd
+## Morros ao longe: relevo de verdade em anel, com mata, capim seco e pedra nas encostas.
+static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"), sd := 3) -> void:
 	var no := FastNoiseLite.new()
 	no.seed = sd
-	no.frequency = 0.9
-	for layer in 3:
-		var b := Build.new()
-		var R := r * (1.0 + layer * 0.45)
-		b.color(c1.lerp(Color("#a8c0d8"), 0.25 + 0.27 * layer), 1.0)
-		var n := 200
-		var prev := Vector3.ZERO
-		for i in n + 1:
-			var a := TAU * i / n
-			var hh := h * (1.0 + layer * 0.75) * (0.55 + 0.75 * no.get_noise_2d(cos(a) * 3.0 + layer * 9.0, sin(a) * 3.0) + 0.12 * no.get_noise_2d(cos(a) * 14.0, sin(a) * 14.0 + layer * 5.0))
-			var p := Vector3(cos(a) * R, hh, sin(a) * R)
-			if i > 0:
-				b.quad(Vector3(prev.x, -5, prev.z), Vector3(p.x, -5, p.z), p, prev)
-			prev = p
-		var mi := b.node(null, false)
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mi.material_override = m
-		parent.add_child(mi)
+	no.frequency = 0.0042
+	no.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	no.fractal_octaves = 5
+	var spots := FastNoiseLite.new()
+	spots.seed = sd + 9
+	spots.frequency = 0.03
+	spots.fractal_octaves = 4
+	var na := 260
+	var nr := 26
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in nr + 1:
+		var u := j / float(nr)
+		var R := r * lerpf(0.92, 3.1, pow(u, 1.35))
+		for i in na + 1:
+			var a := TAU * i / na
+			var x := cos(a) * R
+			var z := sin(a) * R
+			var ramp := smoothstep(0.0, 0.30, u) * lerpf(1.0, 3.6, u)
+			var y := h * ramp * (0.35 + 0.65 * (no.get_noise_2d(x, z) * 0.5 + 0.5)) * (0.75 + 0.5 * spots.get_noise_2d(x * 0.12, z * 0.12)) - 6.0
+			var k := spots.get_noise_2d(x, z) * 0.5 + 0.5
+			var c := c1.lerp(Color("#a39460"), smoothstep(0.42, 0.68, k)).lerp(Color("#3f5a38"), smoothstep(0.50, 0.28, k) * 0.85)
+			c = c.lerp(Color("#8d8577"), smoothstep(0.55, 0.9, u) * 0.35)
+			st.set_color(c)
+			st.add_vertex(Vector3(x, y, z))
+	for j in nr:
+		for i in na:
+			var q := j * (na + 1) + i
+			for k: int in [q, q + na + 1, q + 1, q + 1, q + na + 1, q + na + 2]:
+				st.add_index(k)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 1.0
+	m.metallic_specular = 0.1
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
 
 
-## Prédios ao longe.
+## Prédios ao longe, com recuos, coberturas e janelas.
 static func skyline(parent: Node3D, center: Vector3, width: float, n := 40, sd := 2, hmax := 70.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var b := Build.new()
-	for i in n:
+	for i in int(n * 1.8):
 		var x := (rng.randf() - 0.5) * width
-		var mid := exp(-pow(x / (width * 0.22), 2.0))
-		var h := rng.randf_range(8, 22) + mid * hmax * rng.randf_range(0.3, 1.0)
-		var w := rng.randf_range(9, 18)
-		var p := center + Vector3(x, 0, rng.randf_range(-25, 25))
-		b.color(Color("#a8b6c6").lerp(Color("#d8cfc0"), rng.randf()).lerp(Color("#7f94ac"), rng.randf() * 0.6), 0.5)
-		b.box(p + Vector3(0, h * 0.5, 0), Vector3(w, h, w))
-		b.color(Color("#5f7890"), 0.2)
-		for k in int(h / 4.0):
-			b.box(p + Vector3(0, 2.0 + k * 4.0, 0), Vector3(w + 0.15, 1.3, w + 0.15))
-	parent.add_child(b.node(null, false))
+		var mid := exp(-pow(x / (width * 0.20), 2.0))
+		var h := rng.randf_range(7, 20) + mid * hmax * rng.randf_range(0.25, 1.15)
+		var w := rng.randf_range(10, 20)
+		var d := rng.randf_range(10, 20)
+		var p := center + Vector3(x, -3, rng.randf_range(-45, 35))
+		b.color([Color("#c9c2b4"), Color("#a9afb8"), Color("#8f9aa8"), Color("#d6d2ca"), Color("#9c8a78")][rng.randi() % 5], 0.8)
+		var y := 0.0
+		var k := 1.0
+		# prédio alto recua em dois ou três degraus
+		var steps: Array = [1.0] if h < 30 else ([0.68, 0.32] if h < 52 else [0.55, 0.27, 0.18])
+		for f: float in steps:
+			var hh := h * f
+			b.box(p + Vector3(0, y + hh * 0.5, 0), Vector3(w * k, hh, d * k))
+			y += hh
+			k *= 0.74
+		if h > 45:
+			b.cyl(p + Vector3(0, y, 0), p + Vector3(0, y + h * 0.16, 0), 0.35, 5)
+	var mi := b.node(null, false)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/building.gdshader")
+	mi.material_override = m
+	parent.add_child(mi)
+
+
+## Treliça entre dois pontos: dois banzos e as diagonais.
+static func truss(b: Build, a: Vector3, c: Vector3, h := 1.4, r := 0.07) -> void:
+	var n := maxi(2, int(a.distance_to(c) / (h * 1.5)))
+	var dn := Vector3.DOWN * h
+	b.cyl(a, c, r, 5)
+	b.cyl(a + dn, c + dn, r, 5)
+	for i in n:
+		var p := a.lerp(c, i / float(n))
+		var q := a.lerp(c, (i + 1.0) / n)
+		var m := p.lerp(q, 0.5)
+		b.cyl(p, m + dn, r * 0.6, 4)
+		b.cyl(m + dn, q, r * 0.6, 4)
 
 
 ## Ginásio: arquibancada dos quatro lados, teto com treliças, refletores e telão.
@@ -671,29 +743,120 @@ static func arena(parent: Node3D, hw: float, hd: float, rows := 14, o: Dictionar
 	var W := hw + rows * 0.82 + 3.0
 	var D := hd + rows * 0.82 + 3.0
 	var H := float(o.get("height", 13.0 + rows * 0.35))
-	bd.color(Color("#141a36"), 0.95)
+	bd.color(Color("#2a3150"), 0.95)
+	var top := 1.3 - 0.35 + rows * 0.42 + 1.0       # topo da arquibancada
 	for w: Array in [[Vector3(-W, 0, -D), Vector3(W, 0, -D)], [Vector3(W, 0, -D), Vector3(W, 0, D)], [Vector3(W, 0, D), Vector3(-W, 0, D)], [Vector3(-W, 0, D), Vector3(-W, 0, -D)]]:
-		bd.quad(w[1], w[1] + Vector3.UP * H, w[0] + Vector3.UP * H, w[0])
-	bd.color(Color("#0d1228"), 1.0)
+		var wa: Vector3 = w[0]
+		var wb: Vector3 = w[1]
+		bd.color(Color("#2a3150"), 0.95)
+		bd.quad(wb, wb + Vector3.UP * H, wa + Vector3.UP * H, wa)
+		# painéis acústicos e pilares
+		var wd := (wb - wa).normalized()
+		var wn := wd.cross(Vector3.UP) * -1.0
+		if (wa + wn).length() > wa.length():
+			wn = -wn
+		var np := int(wa.distance_to(wb) / 3.2)
+		for i in np:
+			var c := wa.lerp(wb, (i + 0.5) / np) + wn * 0.12
+			var bs := Basis(Vector3.UP, atan2(wn.x, wn.z))
+			bd.color(Color("#3d4568") if i % 2 == 0 else Color("#343b5c"), 0.95)
+			if H - top > 3.0:
+				bd.box(c + Vector3.UP * (top + (H - top) * 0.5), Vector3(2.7, (H - top) * 0.72, 0.16), bs)
+			if i % 3 == 0:
+				bd.color(Color("#4a5274"), 0.7)
+				bd.box(wa.lerp(wb, float(i) / np) + wn * 0.2 + Vector3.UP * H * 0.5, Vector3(0.45, H, 0.45), bs)
+	# telhado de chapa e vigas nos dois sentidos
+	bd.color(Color("#1d2340"), 1.0)
 	bd.quad(Vector3(-W, H, -D), Vector3(-W, H, D), Vector3(W, H, D), Vector3(W, H, -D))
-	bd.color(Color("#39415f"), 0.6)
-	var nt := int(W * 2 / 7.0)
+	bd.color(Color("#262d4c"), 0.9)
+	for i in int(W * 2 / 1.4):
+		bd.box(Vector3(-W + i * 1.4, H - 0.06, 0), Vector3(0.14, 0.12, D * 2))
+	bd.color(Color("#8b93ad"), 0.45)
+	var nt := maxi(3, int(W * 2 / 8.0))
 	for i in nt + 1:
-		var x := -W + 2 * W * i / nt
-		bd.box(Vector3(x, H - 0.6, 0), Vector3(0.22, 0.22, D * 2))
-		bd.box(Vector3(x, H - 1.8, 0), Vector3(0.16, 0.16, D * 2))
-	bd.color(Color(1, 0.98, 0.92), 0.3)
-	bd.glow = 3.0
-	for i in nt:
-		for z: float in [-0.55, -0.2, 0.2, 0.55]:
-			bd.box(Vector3(-W + 2 * W * (i + 0.5) / nt, H - 1.9, z * D), Vector3(1.8, 0.12, 0.5))
-	bd.glow = 0.0
+		truss(bd, Vector3(-W + 2 * W * i / nt, H - 0.3, -D), Vector3(-W + 2 * W * i / nt, H - 0.3, D), 1.7, 0.09)
+	for z: float in [-0.62, 0.0, 0.62]:
+		truss(bd, Vector3(-W, H - 0.6, z * D), Vector3(W, H - 0.6, z * D), 1.2, 0.07)
+	# passarelas com refletores
+	var beams: Array = []
+	for z: float in [-0.62, 0.62]:
+		bd.color(Color("#2b3150"), 0.8)
+		bd.box(Vector3(0, H - 2.4, z * D), Vector3(W * 1.7, 0.08, 0.9))
+		for i in nt * 2:
+			var c := Vector3(-W * 0.8 + 1.6 * W * (i + 0.5) / (nt * 2), H - 2.75, z * D)
+			bd.color(Color("#15192c"), 0.5)
+			bd.box(c, Vector3(0.75, 0.5, 0.6))
+			bd.color(Color(1, 0.98, 0.92), 0.3)
+			bd.glow = 3.2
+			bd.box(c + Vector3(0, -0.27, 0), Vector3(0.62, 0.05, 0.48))
+			bd.glow = 0.0
+			if i % 2 == 0:
+				beams.append(c)
+	_beams(parent, beams, H - 2.8)
+	# faixa de luz no alto da arquibancada e bandeiras no teto
+	var ry := top - 0.7
+	var hw2 := hw + rows * 0.82 - 0.05
+	var hd2 := hd + rows * 0.82 - 0.05
+	boards(parent, Vector3(-hw, ry, -hd2), Vector3(hw, ry, -hd2), 0.7, 1)
+	boards(parent, Vector3(hw, ry, hd2), Vector3(-hw, ry, hd2), 0.7, 3)
+	boards(parent, Vector3(hw2, ry, -hd), Vector3(hw2, ry, hd), 0.7, 0)
+	boards(parent, Vector3(-hw2, ry, hd), Vector3(-hw2, ry, -hd), 0.7, 2)
+	_banners(parent, W * 0.80, D * 0.80, H - 2.6)
 	parent.add_child(bd.node(null, false))
 	crowd(parent, seats, float(o.get("fill", 0.88)), 11)
 	boards(parent, Vector3(-hw + 0.05, 0.02, -hd + 0.06), Vector3(hw - 0.05, 0.02, -hd + 0.06), 1.0, 0)
 	boards(parent, Vector3(hw - 0.05, 0.02, hd - 0.06), Vector3(-hw + 0.05, 0.02, hd - 0.06), 1.0, 2)
 	boards(parent, Vector3(hw - 0.06, 0.02, -hd), Vector3(hw - 0.06, 0.02, hd), 1.0, 1)
 	boards(parent, Vector3(-hw + 0.06, 0.02, hd), Vector3(-hw + 0.06, 0.02, -hd), 1.0, 3)
+
+
+## Fachos de luz descendo dos refletores.
+static func _beams(parent: Node3D, pts: Array, h: float) -> void:
+	if quality < 1:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p: Vector3 in pts:
+		var aim := Vector3(-p.x * 0.35, -h * 0.8, -p.z * 0.75)
+		for k in 14:
+			var q: Array = []
+			for e: Array in [[k, 0.0], [k + 1, 0.0], [k + 1, 1.0], [k, 1.0]]:
+				var a := TAU * float(e[0]) / 14.0
+				var d := Vector3(cos(a), 0, sin(a))
+				q.append([p + d * lerpf(0.28, 2.6, e[1]) + aim * float(e[1]), d, e[1]])
+			for v: int in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(q[v][1])
+				st.set_uv(Vector2(q[v][2], 0))
+				st.add_vertex(q[v][0])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/beam.gdshader")
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+## Bandeiras dos países penduradas em fila no teto, dos dois lados.
+static func _banners(parent: Node3D, w: float, d: float, y: float) -> void:
+	var codes: Array = DB.countries.map(func(c: Dictionary) -> String: return c["cod"])
+	var n := clampi(int(w * 2 / 2.6), 4, 22)
+	for s in 2:
+		for i in n:
+			var mi := MeshInstance3D.new()
+			var q := QuadMesh.new()
+			q.size = Vector2(1.8, 1.2)
+			mi.mesh = q
+			var m := StandardMaterial3D.new()
+			m.albedo_texture = flag_tex(codes[(i * 2 + s) % codes.size()])
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.roughness = 0.9
+			m.albedo_color = Color(0.82, 0.82, 0.82)
+			mi.material_override = m
+			mi.position = Vector3(-w + 2 * w * (i + 0.5) / n, y, d * (1 if s == 0 else -1))
+			mi.rotation_degrees.y = 180.0 * (1 - s)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(mi)
 
 
 ## Rede (vôlei, tênis, gols): malha de fios em dois tons.

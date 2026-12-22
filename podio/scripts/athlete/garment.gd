@@ -275,7 +275,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					var open := smoothstep(0.05, clampf(leg, 0.2, 0.5), al2)
 					var want3 := lerpf(0.100, 0.106, open) * u * (0.84 + 0.20 * slack)
 					if al2 > 0.45:
-						want3 = lerpf(want3, 0.082 * u * (0.8 + 0.3 * slack), smoothstep(0.45, 0.95, al2))
+						want3 = lerpf(want3, 0.076 * u * (0.82 + 0.16 * slack), smoothstep(0.45, 0.85, al2))
 					if rr3 > 1e-4 and rr3 < want3:
 						var pq := on2 + dv2 / rr3 * lerpf(rr3 + 0.004, want3, smoothstep(0.0, 0.2, al2))
 						pq.y = p.y
@@ -283,7 +283,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						if signf(pq.x) != signf(p.x) or absf(pq.x) < 0.004:
 							pq.x = signf(p.x) * 0.004
 						q = pq
-				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) + 0.006 * smoothstep(0.35, 0.0, t)
+				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) * (1.0 if leg < 0.6 else 0.55) + 0.006 * smoothstep(0.35, 0.0, t)
 		C[r] = q
 		ex[r] = Vector2(free * u, maxf((q - p).dot(N[i]) - 0.003, 0.0))
 	# mistura fixa: gaiola para malha lisa
