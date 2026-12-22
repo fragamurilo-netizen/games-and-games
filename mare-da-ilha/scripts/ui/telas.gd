@@ -940,8 +940,13 @@ func _p_resultado(c: Menu, q: Rect2, a: float, bt: Bateria, ord: Array) -> void:
 # ------------------------------------------------------------------ ajustes
 
 func controles() -> Dictionary:
-	return {"id": "controles", "titulo": "Controles", "sub": "Teclado, mouse e controles de Xbox e PlayStation", "itens": [b("Voltar", m.voltar)], "painel": func(c: Menu, q: Rect2, a: float) -> void:
-		var l := [["Direção", "Remar, curvar, andar", ["W A S D"], "Analógico esquerdo"], ["levanta", "Ficar em pé, saltar, subir à tona"], ["tubo", "Entubar, agarrar a prancha, correr"], ["fura", "Furar a onda, mergulhar"], ["usa", "Usar, voltar ao pico, acelerar o tempo"], ["gira_e", "Girar no ar para a esquerda"], ["gira_d", "Girar no ar para a direita"], ["camera", "Trocar de câmera"], ["replay", "Rever a última onda"], ["festa", "Comemorar"], ["senta", "Sentar na prancha"], ["foto", "Tirar foto"], ["pausa", "Pausa"]]
+	return {"id": "controles", "titulo": "Controles", "sub": "Teclado, mouse e controles de Xbox e PlayStation", "itens": [b("Voltar", m.voltar), e("Controle", ["Fácil", "Normal", "Simulação"], clampi(int(Perfil.d["controle"]), 0, 2), func(i: int) -> void:
+			Perfil.d["controle"] = i
+			if j.em_jogo:
+				j.se.trocar_controle())], "painel": func(c: Menu, q: Rect2, a: float) -> void:
+		var l := [["Direção", "Remar, curvar, andar", ["W A S D"], "Analógico esquerdo"], ["levanta", "Ficar em pé, saltar, subir à tona"], ["tubo", "Entubar, agarrar a prancha, correr"], ["fura", "Furar a onda; sentado, mergulhar"], ["usa", "Usar, voltar ao pico, acelerar o tempo"], ["gira_e", "Girar no ar para a esquerda"], ["gira_d", "Girar no ar para a direita"], ["camera", "Trocar de câmera"], ["replay", "Rever a última onda"], ["festa", "Comemorar"], ["senta", "Sentar; na areia, deixar a prancha"], ["foto", "Tirar foto"], ["pausa", "Pausa"]]
+		if int(Perfil.d["controle"]) == 0:
+			l = [["Direção", "Subir e descer a onda, remar, nadar", ["W A S D"], "Analógico esquerdo"], ["levanta", "Pegar a onda e ficar em pé"], ["levanta", "Na onda: toque faz manobra, segurar voa"], ["tubo", "Entubar; em terra e na água, ir rápido"], ["fura", "Mergulhar"], ["usa", "Usar, pegar, voltar à prancha"], ["camera", "Trocar de câmera"], ["replay", "Rever a última onda"], ["festa", "Comemorar"], ["senta", "Na areia, deixar a prancha"], ["foto", "Tirar foto"], ["pausa", "Pausa"]]
 		var w := 640.0
 		var o := Vector2(q.end.x - w, 120)
 		Tema.caixa(c, Rect2(o, Vector2(w, 46.0 * l.size() + 32)), Color(Tema.TINTA, 0.84 * a), 6)
@@ -966,12 +971,16 @@ func ajustes() -> Dictionary:
 			f.call())
 	return {"id": "ajustes", "titulo": "Ajustes", "itens": [
 		s("Jogo"),
-		e("Ajuda na pilotagem", ["Realista", "Média", "Alta"], 0 if float(Perfil.d["assistencia"]) < 0.4 else (1 if float(Perfil.d["assistencia"]) < 0.75 else 2), func(i: int) -> void:
-			Perfil.d["assistencia"] = [0.2, 0.6, 0.95][i]
+		e("Controle", ["Fácil", "Normal", "Simulação"], clampi(int(Perfil.d["controle"]), 0, 2), func(i: int) -> void:
+			Perfil.d["controle"] = i
 			if j.em_jogo:
-				j.se.eu.assist = Perfil.d["assistencia"]),
+				j.se.trocar_controle()),
+		sn.call("Voltar ao pico sozinho depois da onda", "volta_auto"),
 		e("Adversários", ["Amadores", "Profissionais", "Lendas"], Perfil.d["dificuldade"], func(i: int) -> void: Perfil.d["dificuldade"] = i),
 		sn.call("Machucados e prancha que quebra", "dano"), sn.call("Tubarões", "tubarao"), sn.call("Câmera lenta nos aéreos", "lenta_auto"),
+		b("Refazer a primeira aula", func() -> void:
+			Aula.recomecar()
+			m.avisar("A aula começa na próxima vez que você entrar na água")),
 		s("Som"), vol.call("Volume geral", "vol_geral"), vol.call("Mar e efeitos", "vol_mar"), vol.call("Música", "vol_musica"),
 		s("Imagem"),
 		sn.call("Baixar a qualidade se o jogo ficar lento", "auto"),

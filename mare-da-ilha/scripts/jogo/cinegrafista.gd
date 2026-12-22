@@ -22,6 +22,8 @@ var _fixo := Vector3.ZERO
 var _t := 0.0
 var _t_corte := 0.0
 var _dir := Vector3(0, 0, -1)
+var _inc := -0.22                 # inclinação do olhar livre (rad, + para cima)
+var _parado := 0.0                # há quanto tempo o jogador não mexe na câmera
 var _rng := RandomNumberGenerator.new()
 
 
@@ -41,6 +43,9 @@ func cortar(m := -1) -> void:
 	_corte = true
 	_t_corte = 0.0
 	giro = Vector2.ZERO
+	_inc = -0.22
+	if alvo != null and alvo.s != null:
+		_dir = Vector3(alvo.s.frente.x, 0, alvo.s.frente.z)
 
 
 func proxima() -> void:
@@ -69,6 +74,38 @@ func _livra(p: Vector3, folga := 0.45) -> Vector3:
 	return p
 
 
+## Andando, nadando e remando a câmera é do jogador: ele olha para onde quer e vai para lá.
+func orbita() -> bool:
+	if diretor or alvo == null or not alvo.s.humano or modo not in [ATRAS, PRIMEIRA]:
+		return false
+	return alvo.s.estado in [Surfista.TERRA, Surfista.NADANDO, Surfista.MERGULHO] or (alvo.s.facil and not _remando_so() and alvo.s.estado in [Surfista.REMANDO, Surfista.SENTADO])
+
+
+func _remando_so() -> bool:
+	return alvo.s.cmd.tela.length() < 0.2 and alvo.s.cmd.remar > 0.3
+
+
+func mira() -> Vector3:
+	if orbita():
+		return (_dir * cos(_inc) + Vector3.UP * sin(_inc)).normalized()
+	return -global_transform.basis.z
+
+
+func _orbitar(dt: float) -> void:
+	var s := alvo.s
+	_parado = 0.0 if giro.length() > 0.0005 else _parado + dt
+	_dir.y = 0.0
+	_dir = _dir.normalized() if _dir.length() > 0.05 else Vector3(0, 0, -1)
+	_dir = _dir.rotated(Vector3.UP, giro.x)
+	_inc = clampf(_inc + giro.y, -1.25, 1.15)
+	giro = Vector2.ZERO
+	# sem mouse nem analógico direito, andar de lado leva a câmera junto
+	if _parado > 0.6:
+		_dir = _dir.rotated(Vector3.UP, -s.cmd.tela.x * dt * 1.5)
+		if s.estado != Surfista.MERGULHO:
+			_inc = lerpf(_inc, -0.22, 1.0 - exp(-dt * 0.8))
+
+
 func passo(dt: float) -> void:
 	if alvo == null or alvo.corpo == null or alvo.corpo.sk == null:
 		return
@@ -89,9 +126,28 @@ func passo(dt: float) -> void:
 	var fv := 55.0
 	var k := 5.0
 	var livra := true
+	var livre := orbita()
+	if livre:
+		_orbitar(dt)
 	match modo:
 		ATRAS:
-			if surf and s.onda != null and s.est != null:
+			if livre:
+				var md := mira()
+				var em := s.estado == Surfista.MERGULHO
+				var d := 3.4 if em or s.estado == Surfista.TERRA else 4.8
+				var foco := c + Vector3(0, 0.45 if not em else 0.25, 0)
+				pos = foco - md * d
+				var ch := mar.chao(pos.x, pos.z) + 0.35
+				if pos.y < ch:
+					pos.y = ch
+				if em:
+					# a lente fica sempre do mesmo lado da superfície que o mergulhador
+					pos.y = minf(pos.y, maxf(mar.altura_em(pos.x, pos.z) - 0.22, ch))
+				olha = foco + md * 2.0
+				livra = not em
+				fv = 68.0 if em else 60.0
+				k = 9.0
+			elif surf and s.onda != null and s.est != null:
 				# anda na mesma linha da onda, alguns metros atrás; no tubo chega mais perto e fica lá dentro
 				var sent := signf(s.vel.x) if absf(s.vel.x) > 1.0 else l
 				var d := lerpf(4.8, 2.5, s.no_tubo)
@@ -108,6 +164,7 @@ func passo(dt: float) -> void:
 				if s.estado == Surfista.VOANDO:
 					pos.y = maxf(pos.y, c.y - 0.3)
 				olha = c + Vector3(sent * 1.6, 0.05, 0.1)
+				_dir = Vector3(sent, 0, -0.2).normalized()
 				fv = lerpf(62.0, 82.0, s.no_tubo) + clampf(s.vel_rel - 8.0, 0.0, 8.0) * 1.2
 				livra = s.no_tubo < 0.3
 				k = 7.0
@@ -177,7 +234,9 @@ func passo(dt: float) -> void:
 		v = v.rotated(ex, clampf(giro.y, -0.7, 0.9))
 		pos = olha + v
 		livra = livra or s.no_tubo < 0.3
-	if modo == PRIMEIRA:
+	if modo == PRIMEIRA and livre:
+		olha = pos + mira() * 4.0
+	elif modo == PRIMEIRA:
 		var b := Basis.looking_at(olha - pos, Vector3.UP).rotated(Vector3.UP, giro.x)
 		olha = pos - b.z * 4.0 + Vector3(0, -giro.y * 3.0, 0)
 	if livra:

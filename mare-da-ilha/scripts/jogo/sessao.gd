@@ -37,6 +37,11 @@ var som: Som = null
 var tubarao: Tubarao = null
 var cam_externa := Callable()       # provador do menu
 var ultima := {}
+var aula: Aula = null
+var vida = null
+var combo := 0                      # manobras emendadas na onda
+var _t_combo := 0.0
+var melhor_combo := 0
 var rng := RandomNumberGenerator.new()
 
 
@@ -83,6 +88,13 @@ func montar(c: Dictionary, conta := Callable()) -> void:
 		ctrl = Controle.new()
 		ctrl.s = eu
 		ctrl.cam = cam
+		trocar_controle()
+		if bateria == null:
+			aula = Aula.new()
+			aula.passou.connect(func(_t: String) -> void: _toca("caixa"))
+			aula.formou.connect(func() -> void:
+				hud.avisar("Aula completa  +R$ %d" % Aula.PREMIO)
+				_toca("conquista"))
 		if float(pico.get("tubarao", 0.0)) > 0.0 and bool(Perfil.d.get("tubarao", true)):
 			_poe_tubarao(pico)
 	_camada = CanvasLayer.new()
@@ -98,6 +110,23 @@ func montar(c: Dictionary, conta := Callable()) -> void:
 	elif bateria != null and meu_i >= 0:
 		(bateria.gente[meu_i]["juiz"] as Juiz).manobra.connect(_manobra)
 	_pausado = false
+
+
+## Aplica o tipo de controle dos ajustes, também no meio da sessão.
+func trocar_controle() -> void:
+	if ctrl == null:
+		return
+	ctrl.usar(clampi(int(Perfil.d.get("controle", 0)), 0, 2))
+	if ctrl.facil != null:
+		var i := meu_i
+		ctrl.facil.piloto.pode_ir = func(o: Mar.Onda) -> bool: return bateria.pode(i, o) if bateria != null else _ninguem_nela(o)
+
+
+func _ninguem_nela(o: Mar.Onda) -> bool:
+	for a in atletas:
+		if a != meu and a.s.onda == o and a.s.estado in [Surfista.SUBINDO, Surfista.SURFANDO, Surfista.VOANDO]:
+			return false
+	return true
 
 
 ## Corre o relógio sem desenhar até alguém estar na onda (o menu e as fotos abrem na ação).
@@ -124,7 +153,7 @@ func _entra(f: Dictionary, pr: Dictionary, cor: String, jogador: bool, linha := 
 	s.id = atletas.size()
 	s.humano = jogador
 	s.montar(mar, f, pr)
-	s.assist = float(Perfil.d.get("assistencia", 0.6)) if jogador else 0.85
+	s.assist = 0.85
 	s.dano.ligado = bool(Perfil.d.get("dano", true)) if jogador else false
 	var ff := f.duplicate()
 	if bateria != null:
@@ -173,6 +202,8 @@ func _onda_livre(i: int, o: Mar.Onda) -> bool:
 		if pilotos[k] != null:
 			if (pilotos[k] as Piloto).alvo == o:
 				return false
+		elif ctrl != null and ctrl.facil != null and ctrl.facil.quer_onda and ctrl.facil.piloto.alvo == o:
+			return false
 		elif s.estado == Surfista.REMANDO and s.frente.z > 0.3 and s.cmd.remar > 0.3 and s.pos.z - o.zc > -3.0 and s.pos.z - o.zc < 26.0:
 			return false
 	return true
@@ -195,7 +226,7 @@ func _process(d: float) -> void:
 	if not rep.is_empty():
 		_replay(d, real)
 		return
-	Engine.time_scale = _lento * (6.0 if _acel and _lento > 0.95 else 1.0)
+	Engine.time_scale = _lento * (6.0 if _acel or _adianta() else 1.0) if _lento > 0.95 else _lento
 	var n := clampi(ceili(d / 0.0105), 1, 12)
 	var dt := d / n
 	if ctrl != null:
@@ -226,6 +257,9 @@ func _process(d: float) -> void:
 			_volta.erase(k)
 			_leva(k)
 	grava.gravar(d, mar, atletas)
+	_embalo(d)
+	if aula != null:
+		aula.passo(real, eu, ctrl.facil if ctrl != null else null)
 	_camera_lenta()
 	if cam_externa.is_valid():
 		cam_externa.call(d)
@@ -238,6 +272,24 @@ func _process(d: float) -> void:
 		_demo()
 	if som != null:
 		som.passo(d)
+
+
+## Pediu uma onda e ela ainda está longe: o relógio corre até ela chegar.
+func _adianta() -> bool:
+	if ctrl == null or ctrl.facil == null or tubarao != null and tubarao.estado != Tubarao.FORA:
+		return false
+	return ctrl.facil.quer_onda and eu.estado in [Surfista.SENTADO, Surfista.REMANDO] and ctrl.facil.falta() > 7.0
+
+
+## Manobras emendadas na mesma onda soltam a prancha: cada uma dá um pouco mais de velocidade.
+func _embalo(d: float) -> void:
+	if eu == null:
+		return
+	_t_combo -= d
+	if _t_combo <= 0.0 or not eu.estado in [Surfista.SURFANDO, Surfista.VOANDO]:
+		combo = 0
+	var alvo := clampf((combo - 1) * 0.25, 0.0, 1.0) if int(Perfil.d.get("controle", 0)) < 2 else 0.0
+	eu.embalo = move_toward(eu.embalo, alvo, d * 0.6)
 
 
 ## Lente, chuva e a passagem para debaixo d'água seguem a câmera.
@@ -284,13 +336,15 @@ func _leva(k: int) -> void:
 		if cam.alvo == a:
 			cam.cortar()
 	if a == meu:
+		if ctrl != null and ctrl.facil != null:
+			ctrl.facil.quer_onda = false
 		hud.cortina(f)
 	else:
 		f.call()
 
 
 func voltar_ao_pico() -> void:
-	if meu_i >= 0 and eu.estado in [Surfista.REMANDO, Surfista.SENTADO, Surfista.NADANDO, Surfista.TERRA]:
+	if meu_i >= 0 and eu.estado in [Surfista.REMANDO, Surfista.SENTADO, Surfista.NADANDO, Surfista.MERGULHO, Surfista.TERRA]:
 		_volta.erase(meu_i)
 		_leva(meu_i)
 
@@ -299,12 +353,14 @@ func voltar_ao_pico() -> void:
 
 func _evento(i: int, n: String, d: Dictionary) -> void:
 	var a := atletas[i]
+	if i == meu_i and aula != null:
+		aula.evento(n)
 	match n:
 		"em_pe":
 			_t_onda[i] = mar.t - 2.6
 		"fim":
 			_guarda(i, false)
-			if i != meu_i:
+			if i != meu_i or bool(Perfil.d.get("volta_auto", true)):
 				_volta[i] = 2.6
 		"caiu":
 			a.leque.jato(a.s.pos + Vector3(0, 0.2, 0), 1.0)
@@ -315,8 +371,10 @@ func _evento(i: int, n: String, d: Dictionary) -> void:
 				_fala_do_dano(d.get("dano", {}))
 			_guarda(i, true)
 		"voltou":
-			if i != meu_i:
-				_volta[i] = 1.2
+			if i != meu_i or bool(Perfil.d.get("volta_auto", true)):
+				_volta[i] = 1.2 if i != meu_i else 0.5
+		"largou", "areia":
+			_volta.erase(i)
 		"decola":
 			if i == meu_i:
 				grava.marcos.append({"t": mar.t, "nome": "aereo"})
@@ -428,6 +486,11 @@ func _fala_do_dano(d: Dictionary) -> void:
 
 
 func _manobra(m: Dictionary) -> void:
+	combo = combo + 1 if _t_combo > 0.0 else 1
+	_t_combo = 5.0
+	melhor_combo = maxi(melhor_combo, combo)
+	if aula != null and not str(m["nome"]) in ["cavada", "drop no crítico"]:
+		aula.fez("manobra")
 	hud.manobra(m)
 	Controle.vibrar(0.15, clampf(float(m["valor"]) / 6.0, 0.1, 0.8), 0.16)
 	if som != null:
@@ -502,12 +565,22 @@ func dicas() -> Array:
 				return [["usa", {"loja": "Entrar na surf shop", "quiosque": "Pedir no quiosque", "salva_vidas": "Perguntar do mar"}[l], true]]
 			if s.na_mao and s.agua_y - mar.chao(s.pos.x, s.pos.z) > 0.25:
 				return [["cima", "Entre no mar"]]
-			return [["tubo", "Correr"], ["festa", "Comemorar"]] if s.t_estado < 8.0 else []
+			if not s.na_mao and s.pode_montar():
+				return [["senta", "Pegar a prancha"]]
+			return [["tubo", "Correr"], ["senta", "Deixar a prancha"], ["festa", "Comemorar"]] if s.t_estado < 8.0 and s.na_mao else []
+		Surfista.SENTADO when ctrl != null and ctrl.facil != null:
+			if _adianta():
+				return [["fura", "Mergulhar"]]
+			if ctrl.facil.quer_onda:
+				return []
+			return [["levanta", "Pegar a próxima onda", true], ["fura", "Mergulhar"]] + ([["replay", "Replay"]] if not ultima.is_empty() else [])
 		Surfista.SENTADO:
 			return [["cima", "Remar"], ["replay", "Replay"]] if not ultima.is_empty() else [["cima", "Remar"], ["usa", "Acelerar o tempo"]]
 		Surfista.REMANDO:
 			if s.pegou():
 				return [["levanta", "Fique em pé", true]]
+			if ctrl != null and ctrl.facil != null:
+				return [] if ctrl.facil.quer_onda else [["levanta", "Pegar a próxima onda", true], ["fura", "Mergulhar"]]
 			for o in mar.ondas:
 				var d := s.pos.z - o.zc
 				if d > 0.0 and d < 9.0 and s.frente.z < 0.0 and mar.estado(o, s.pos.x).p > -0.4:
@@ -517,10 +590,14 @@ func dicas() -> Array:
 			if s.pos.z > mar.z_pico + 24.0:
 				return [["usa", "Voltar ao pico de jet-ski"]]
 		Surfista.NADANDO:
-			return [["fura", "Mergulhar"], ["usa", "Voltar ao pico"]]
+			return [["fura", "Mergulhar"], ["usa", "Subir na prancha" if s.pode_montar() else "Voltar ao pico"]]
 		Surfista.MERGULHO:
-			return [["levanta", "Subir"]]
+			if vida != null and vida.perto != "":
+				return [["usa", vida.perto, true]]
+			return [["cima", "Nadar para onde olha"], ["levanta", "Subir"], ["fura", "Descer"], ["tubo", "Rápido"]] if s.t_estado < 9.0 or s.folego < 0.35 else []
 		Surfista.SURFANDO:
+			if ctrl != null and ctrl.facil != null:
+				return [["cima", "Subir"], ["baixo", "Descer"], ["levanta", "Manobra (segure: aéreo)"], ["tubo", "Tubo"]] if s.t_estado < 5.0 and int(Perfil.d.get("ondas", 0)) < 8 else []
 			if s.t_estado < 3.0 and int(Perfil.d.get("ondas", 0)) < 6:
 				return [["tubo", "Entubar"], ["levanta", "Saltar"]]
 	return []
@@ -556,12 +633,19 @@ func _unhandled_input(e: InputEvent) -> void:
 		if tubarao != null and tubarao.estado == Tubarao.INVESTE:
 			if not tubarao.soco():
 				hud.legenda("Cedo demais. Espere ele chegar perto")
+		elif eu.estado == Surfista.MERGULHO and vida != null and vida.perto != "":
+			vida.pegar()
+		elif eu.estado == Surfista.NADANDO and eu.pode_montar():
+			eu.montar_de_novo()
+			cam.cortar()
 		elif eu.estado == Surfista.SENTADO:
 			_acel = true
-		elif eu.estado in [Surfista.REMANDO, Surfista.NADANDO] and absf(eu.pos.z - _lugar(0).z) > 14.0:
+		elif eu.estado in [Surfista.REMANDO, Surfista.NADANDO] and (eu.longe or absf(eu.pos.z - _lugar(0).z) > 14.0):
 			voltar_ao_pico()
 		else:
 			pediu.emit("usa")
+	elif e.is_action_pressed("senta") and eu.estado == Surfista.TERRA:
+		eu.soltar_na_areia()
 	elif e.is_action_released("usa"):
 		_acel = false
 	elif e.is_action_pressed("foto"):

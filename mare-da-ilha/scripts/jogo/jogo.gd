@@ -17,7 +17,7 @@ var _ultimo_cfg := {}
 var _med_n := -90
 var _med_t := 0
 const DICAS := ["Reme com força quando a onda levantar a rabeta e só então fique em pé.", "No tubo, segure a linha alta: descer demais tira a prancha da parede.", "Manobra repetida vale menos. Varie para agradar aos juízes.",
-	"Fure a onda antes de o espumeiro chegar: a hora certa é quando ele está a uns três metros.", "Quem pega a onda perde a prioridade. Espere a melhor da série.", "Prancha com mais volume rema melhor; com menos, vira mais rápido.",
+	"Desça até o pé da onda antes de pedir a manobra: ela sai mais forte e vale mais.", "Sentado na prancha dá para largar tudo e mergulhar. Olhe no fundo: tem coisa lá.", "Quem pega a onda perde a prioridade. Espere a melhor da série.", "Prancha com mais volume rema melhor; com menos, vira mais rápido.",
 	"Corte na pele chama atenção de tubarão. Trate no quiosque.", "Quilha grande segura no tubo; quilha pequena solta a rabeta.", "Aperte R depois da onda para ver o replay."]
 
 
@@ -224,6 +224,12 @@ func _onda(r: Dictionary, valeu: bool) -> void:
 	o.reverse()
 	var tot: float = (o[0] if o.size() > 0 else 0.0) + (o[1] if o.size() > 1 else 0.0)
 	var novo := Perfil.recorde(p, "nota", r["nota"])
+	# toda onda completa paga um pouco; emendar manobras paga mais
+	if not r["queda"] and float(r["nota"]) >= 2.0:
+		var pago := int(round(float(r["nota"]) * 8.0 + maxi(se.melhor_combo - 1, 0) * 15.0) / 5.0) * 5
+		Perfil.ganhar(pago)
+		se.hud.legenda("+R$ %d%s" % [pago, "  combo de %d" % se.melhor_combo if se.melhor_combo > 1 else ""])
+	se.melhor_combo = 0
 	Perfil.recorde(p, "total", tot)
 	var tubo := 0.0
 	for m: Dictionary in r["manobras"]:

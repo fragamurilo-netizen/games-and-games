@@ -61,6 +61,8 @@ func _evento(nome: String, _d: Dictionary) -> void:
 	match nome:
 		"caiu":
 			_derruba()
+		"largou":
+			_larga()
 
 
 ## Base da prancha na água (X esquerda, Y deck, Z bico) com borda e arfagem da pose.
@@ -116,8 +118,9 @@ func passo(dt: float) -> void:
 		var up := s.normal
 		if s.estado == Surfista.MERGULHO:
 			up = Vector3.UP
-		var fr := s.frente
-		var bb := Basis(up.cross(fr).normalized(), up, fr).orthonormalized()
+		var lado := up.cross(s.frente).normalized()
+		var fr := s.frente.rotated(lado, -s.inclina)
+		var bb := Basis(lado, fr.cross(lado), fr).orthonormalized()
 		corpo.global_transform = Transform3D(bb, s.pos)
 		anima.passo(dt, bb)
 		corpo.aplicar(dt)
@@ -125,6 +128,7 @@ func passo(dt: float) -> void:
 		_corda(dt)
 		leque.passo(dt, s, tr, 0.0)
 		return
+	_pp.clear()
 	prancha.visible = true
 	prancha.global_transform = tr
 	anima.passo(dt, tr.basis)
@@ -153,6 +157,17 @@ var calor := 0.5
 
 
 # ------------------------------------------------------------------ queda
+
+## Largou de propósito: a prancha para de mexer com ele e fica boiando.
+func _larga() -> void:
+	var t := prancha.global_transform
+	_pp = [t * Vector3(0, 0.05, s.comp * 0.5), t * Vector3(0.24, 0.03, -s.comp * 0.5), t * Vector3(-0.24, 0.03, -s.comp * 0.5), t * Vector3(0, 0.26, 0)]
+	_pa = _pp.duplicate()
+	_pl.clear()
+	for i in 4:
+		for k in range(i + 1, 4):
+			_pl.append([i, k, _pp[i].distance_to(_pp[k])])
+
 
 func _derruba() -> void:
 	var giro := Vector3.ZERO
@@ -231,6 +246,9 @@ func _prancha_solta(dt: float) -> void:
 			var v := (_pp[i] - _pa[i]) / h
 			v += Vector3(0, -9.81 + sub * 27.0, 0) * h
 			v += ((w[1] as Vector3) - v) * (1.0 - exp(-lerpf(0.05, 3.4, sub) * h))
+			if s.longe:
+				# presa num fio até o fundo: a onda leva, mas ela volta para perto
+				v += Vector3(s.boia.x - _pp[i].x, 0, s.boia.z - _pp[i].z).limit_length(6.0) * 0.55 * h
 			_pa[i] = _pp[i]
 			_pp[i] += v.limit_length(15.0) * h
 		for q in 4:
@@ -240,7 +258,7 @@ func _prancha_solta(dt: float) -> void:
 				var c := d * (0.5 * (m - float(l[2])) / m)
 				_pp[l[0]] += c
 				_pp[l[1]] -= c
-		if not (s.dano != null and s.dano.solta):
+		if not s.longe and not (s.dano != null and s.dano.solta):
 			# cordinha puxa a rabeta quando estica (1,8 m)
 			var tor := _tornozelo()
 			var rab := (_pp[1] + _pp[2]) * 0.5
@@ -259,6 +277,7 @@ func _prancha_solta(dt: float) -> void:
 	var yv := z.cross(x).normalized()
 	x = yv.cross(z)
 	prancha.global_transform = Transform3D(Basis(x, yv, z), (ra + _pp[0]) * 0.5 - yv * 0.04)
+	s.pos_prancha = prancha.global_position
 
 
 # ------------------------------------------------------------------ cordinha
@@ -269,7 +288,7 @@ func _tornozelo() -> Vector3:
 
 
 func _corda(dt: float) -> void:
-	var solta := s.dano != null and s.dano.solta
+	var solta := s.longe or (s.dano != null and s.dano.solta)
 	cordinha.visible = not solta
 	if solta:
 		return
@@ -353,6 +372,8 @@ func _terra(dt: float) -> void:
 		corpo._g[i] = q.basis.get_rotation_quaternion()
 	if s.na_mao:
 		_debaixo_do_braco()
+	elif s.longe:
+		_prancha_solta(dt)
 	prancha.visible = true
 	cordinha.visible = false
 	leque.passo(dt, s, corpo.global_transform, 0.0)

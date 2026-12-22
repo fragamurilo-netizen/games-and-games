@@ -16,3 +16,6 @@ var correr := false
 var andar := Vector2.ZERO  # em terra ou nadando, no plano do mundo
 var mergulhar := false
 var subir := false
+var vertical := 0.0           # nado submerso: sobe (+) ou desce (-) para onde a câmera olha
+var largar := false           # solta a prancha e mergulha
+var tela := Vector2.ZERO      # direção crua na tela, para a câmera

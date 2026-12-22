@@ -94,6 +94,8 @@ func _draw() -> void:
 			_corpo(W)
 			_series(W)
 			_dicas(W)
+			_aula(W)
+			_mergulho(W)
 	if not _nota.is_empty() and not replay:
 		_juizes(W)
 	if _aviso_t < 3.2:
@@ -101,8 +103,6 @@ func _draw() -> void:
 	if _leg_t < 4.0 and _legenda != "":
 		var a := clampf(4.0 - _leg_t, 0.0, 1.0)
 		Tema.texto(self, Vector2(W.x * 0.5, W.y - 118), _legenda, "txt", 22, Color(Tema.ESPUMA, a), 0.5)
-	if se.eu != null and se.eu.estado == Surfista.MERGULHO:
-		pass
 	if _fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, W), Color(0.01, 0.03, 0.045, _fade))
 
@@ -194,9 +194,41 @@ func _onda_atual(W: Vector2) -> void:
 			draw_rect(Rect2(x - 120.0 * clampf(float(m["valor"]) / 8.0, 0.1, 1.0), y + 11, 120.0 * clampf(float(m["valor"]) / 8.0, 0.1, 1.0), 4), Color(Tema.SOL if forte else Tema.CORAL, a))
 			y += 18
 		y += 34
+	if se.combo > 1:
+		var cb := 1.0 + 0.25 * exp(-float(_man[0]["t"]) * 7.0) if not _man.is_empty() else 1.0
+		Tema.texto(self, Vector2(W.x - 54, W.y * 0.40 - 52), "combo %d" % se.combo, "num", int(46 * cb), Tema.CORAL, 1.0)
 	if s.estado == Surfista.VOANDO and s.t_ar > 0.15:
 		var g := absf(rad_to_deg(s.giro_ar))
 		Tema.texto(self, Vector2(W.x * 0.5, 128), "%d°" % int(g), "num", 72, Tema.ESPUMA, 0.5)
+
+
+## Passo atual da primeira aula, no alto e à esquerda.
+func _aula(W: Vector2) -> void:
+	if se.aula == null:
+		return
+	var i := se.aula.atual()
+	if i < 0 or _tubo > 0.01 or se.eu.estado == Surfista.VOANDO:
+		return
+	var p: Array = Aula.PASSOS[i]
+	var e := Tema.sai(se.aula.t_feito * 1.6)
+	var o := Vector2(40.0 - (1.0 - e) * 60.0, 36.0)
+	var n := Aula.PASSOS.size()
+	Tema.caixa(self, Rect2(o, Vector2(430, 104)), Color(0.024, 0.075, 0.106, 0.78), 6)
+	Tema.tecla(self, o + Vector2(20, 40), p[1], 34)
+	var x := 34.0 + maxf(Tema.largura(Controle.tecla(p[1]), "cond_b", 20) + 20.0, 34.0)
+	Tema.texto(self, o + Vector2(x, 49), str(p[2]), "cond_b", 28, Tema.ESPUMA)
+	Tema.texto(self, o + Vector2(20, 82), str(p[3]), "txt", 17, Tema.CINZA)
+	for k in n:
+		draw_rect(Rect2(o.x + 430.0 * k / n + 1.0, o.y + 101, 430.0 / n - 2.0, 3), Tema.LAGOA if k < i else Color(Tema.ESPUMA, 0.25))
+
+
+## Profundidade e achados, só debaixo d'água.
+func _mergulho(W: Vector2) -> void:
+	var s := se.eu
+	if s.estado != Surfista.MERGULHO:
+		return
+	Tema.texto(self, Vector2(54, W.y - 60), ("%.1f" % s.prof).replace(".", ","), "num", 88, Tema.ESPUMA)
+	Tema.texto(self, Vector2(54, W.y - 34), "metros de fundo", "cond", 22, Tema.CINZA)
 
 
 static func _cap(t: String) -> String:
