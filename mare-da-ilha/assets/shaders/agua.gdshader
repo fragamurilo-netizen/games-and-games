@@ -14,6 +14,7 @@ uniform vec3 centro;
 uniform float vento = 3.0;
 uniform float altura = 2.0;
 uniform float decl_areia = 0.085;
+uniform float mar_aberto = 0.0;   // 1 = recife no meio do oceano, sem areia
 uniform vec3 absorve = vec3(0.42, 0.075, 0.05);
 uniform vec3 espalha = vec3(0.004, 0.030, 0.036);
 uniform vec3 sol_dir = vec3(0.3, 0.5, -0.6);   // para o sol
@@ -88,7 +89,7 @@ void vertex() {
 	} else if (tipo < 0.0) {
 		Fase f = fase(0, x);
 		float zf = min(ondas[0].x + WF * f.H * f.st, zs + 45.0);
-		P = vec3(x, 0.0, mix(zf, max(zs + 45.0, zf), par));
+		P = vec3(x, 0.0, mix(zf, max(zs + 45.0, zf), par) + mar_aberto * 9000.0 * par * par * par * par);
 		v_mat = P.xz; v_mat2 = v_mat;
 	} else if (tipo < 199.0) {
 		int k = int(tipo - 100.0 + 0.5);
@@ -106,7 +107,7 @@ void vertex() {
 	float longe = smoothstep(420.0, 60.0, distance(P.xz, centro.xz));
 	P.y += swell_fundo(P.xz) * 0.6 + mare;
 	float am = (0.10 + abs(vento) * 0.035);
-	float calmo = smoothstep(zs + 1.0, zs - 14.0, P.z);
+	float calmo = max(smoothstep(zs + 1.0, zs - 14.0, P.z), mar_aberto * 0.6);
 	if (longe > 0.0) P.y += (marola_em(v_mat / 24.0, t_mar).b - 0.5) * 0.74 * am * 2.2 * longe * calmo * (1.0 - v_esp.x);
 	// espuma que a onda anterior deixou
 	float idade = 99.0;
@@ -120,10 +121,10 @@ void vertex() {
 		float u = sqrt(max(L.y, 0.15) / G);
 		if (quando > u * 1.4 && id > -0.5) idade = min(idade, max(id, 0.0) + (1.0 - smoothstep(0.35, 1.0, L.y / altura)) * 3.0);
 	}
-	v_esp.y = exp(-idade / 11.0); v_esp.z = idade;
+	v_esp.y = exp(-idade / 8.5); v_esp.z = idade;
 	// varrido na areia
 	v_molha = 1.0;
-	if (P.z > zs - 3.0) {
+	if (P.z > zs - 3.0 && mar_aberto < 0.5) {
 		float r = 0.0;
 		for (int k = 0; k < 4; k++) {
 			if (k >= n_ondas) break;
@@ -159,7 +160,7 @@ void fragment() {
 	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 Ng = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float dist = length(VERTEX);
-	if (v_molha < -0.02 && v_pos.y > -2.0 && v_pos.z > costa(v_pos.x).x - 2.5) discard;
+	if (mar_aberto < 0.5 && v_molha < -0.02 && v_pos.y > -2.0 && v_pos.z > costa(v_pos.x).x - 2.5) discard;
 	float p = v_onda.x, col = v_onda.y;
 	bool na_onda = v_esp.w > 0.5;
 	float curva = na_onda ? smoothstep(-0.6, 0.1, p) : 0.0;
@@ -177,10 +178,16 @@ void fragment() {
 	vec2 uve = vec2(m.x / 5.0, m.y / 22.0);
 	float e0 = texture(espuma, uve).a, e1 = texture(espuma, uve + vec2(0.006, 0.0)).a;
 	incl.x += ((e1 - e0) * 0.55 + (texture(espuma, uve * vec2(0.23, 0.5) + vec2(0.004, 0.0)).a - texture(espuma, uve * vec2(0.23, 0.5)).a) * 1.1) * parede * smoothstep(90.0, 10.0, dist);
+	// rente à água as ondinhas se escondem umas atrás das outras: a inclinação que se vê encolhe
+	// e o que some vira aspereza (senão o reflexo vira mancha recortada)
+	float raso = clamp(abs(dot(Ng, V)), 0.0, 1.0);
+	float encolhe = mix(mix(0.62, 0.30, smoothstep(15.0, 160.0, dist)), 1.0, smoothstep(0.03, 0.42, raso));
 	float ruga = length(incl);
+	float perdido = ruga * (1.0 - encolhe);
+	incl *= encolhe;
 	vec3 T = normalize((INV_VIEW_MATRIX * vec4(TANGENT, 0.0)).xyz), B = normalize((INV_VIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz);
 	vec3 n = normalize(Ng - T * incl.x * (FRONT_FACING ? 1.0 : -1.0) - B * incl.y);
-	if (dot(n, V) < 0.04) n = normalize(n + V * (0.04 - dot(n, V)));
+	{ float nv = dot(n, V); n = normalize(n + V * (0.5 * (sqrt(nv * nv + 0.012) - nv))); }
 	// ---- espuma
 	vec2 uvf = m / 4.6;
 	vec2 torce = (texture(ruido, m / 38.0 + t * 0.006).rg - 0.5) * 0.35;
@@ -188,6 +195,7 @@ void fragment() {
 	float velha = v_esp.y * smoothstep(-2.0, 2.0, v_esp.z + 2.0);
 	float man = texture(ruido, m / 55.0).b;
 	float man2 = texture(ruido, m / 17.0 + 0.37).b;
+	velha *= 1.0 - 0.45 * smoothstep(40.0, 220.0, dist);
 	float cob = clamp(velha * (0.86 + (man - 0.5) * 2.1 + (man2 - 0.5) * 1.3), 0.0, 0.94);
 	cob = mix(cob, cob * cob, 0.6);
 	// a parede estica a espuma velha em fios
@@ -200,7 +208,7 @@ void fragment() {
 	float furos2 = smoothstep(0.26 - cob * 0.22, 0.60 - cob * 0.24, g2);
 	fv *= mix(0.72, furos, 0.85 * (0.35 + 0.65 * perto1)) * mix(0.80, furos2, 0.75 * perto1) * mix(0.90, 0.55 + 0.6 * g3, perto2);
 	// véu fino que sobra em volta
-	fv = max(fv, renda(uvp * 3.3 + 0.2, cob * 0.66) * mix(0.42, furos2 * 0.55, perto1) * smoothstep(0.02, 0.3, cob));
+	fv = max(fv, renda(uvp * 3.3 + 0.2, cob * 0.66) * mix(0.42, furos2 * 0.55, perto1) * smoothstep(0.02, 0.3, cob) * (1.0 - 0.8 * smoothstep(25.0, 110.0, dist)));
 	fv *= 0.5 + 0.5 * smoothstep(0.1, 0.6, cob);
 	// sopro de cristas ao vento
 	float crista = smoothstep(0.55, 0.95, a.a * b.a * 2.4) * smoothstep(5.0, 10.0, abs(vento)) * 0.8;
@@ -290,7 +298,7 @@ void fragment() {
 	float cav = mix(0.72 + 0.28 * bol, 0.16 + 0.84 * fundo_t, rolo);
 	ALBEDO = mix(vec3(0.66, 0.70, 0.72), vec3(0.80, 0.83, 0.845), rolo) * F * cav;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(n, nesp, F)), 0.0)).xyz);
-	float micro = clamp(ruga * 0.12 + 0.045 + 0.13 * curva + smoothstep(20.0, 500.0, dist) * 0.16, 0.03, 0.35);
+	float micro = clamp(ruga * 0.12 + perdido * 0.34 + 0.045 + 0.13 * curva + smoothstep(20.0, 500.0, dist) * 0.16, 0.03, 0.42);
 	ROUGHNESS = mix(micro, 0.92, F);
 	SPECULAR = mix(0.255, 0.15, F);
 	METALLIC = 0.0;

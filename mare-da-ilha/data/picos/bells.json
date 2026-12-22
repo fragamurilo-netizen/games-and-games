@@ -102,12 +102,15 @@
   "casas": 0,
   "estilo": "branca",
   "torcida": 60,
-  "guarda_sois": 0
+  "guarda_sois": 0,
+  "escada": true,
+  "pedras": 24
  },
  "texto": "O campeonato mais antigo do circuito. Parede longa e cheia, paredão ocre e água gelada. Quem ganha toca o sino.",
  "fundo_txt": "Pedra e areia",
  "melhor": "Sudoeste, março a setembro",
  "perigo": 2,
  "frio": 1,
- "tubarao": 0.25
+ "tubarao": 0.25,
+ "praia_sobe": 24
 }

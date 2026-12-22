@@ -50,11 +50,13 @@ float hg(float mu, float g) { float q = 1.0 + g * g - 2.0 * g * mu; return (1.0 
 /// Densidade 0..1 no ponto p (x, altitude, z em metros).
 float dens(vec3 p, bool fino, float lod) {
 	vec2 w = p.xz + t * vento_ceu;
-	vec3 c = textureLod(cobertura, w / 21000.0, lod * 0.5).rgb;
+	// a borda do grupo entorta com a altura: sem isso a nuvem vira parede reta
+	vec2 tor = (textureLod(nuvem3d, vec3(w.x, p.y * 2.2, w.y) / 5200.0, 1.0).rg - 0.5) * 1500.0;
+	vec3 c = textureLod(cobertura, (w + tor) / 21000.0, lod * 0.5).rgb;
 	float alto = mix(0.35, 1.0, c.g) * (1.0 + chuva * 0.6);
 	float h = (p.y - base) / ((topo - base) * alto);
 	if (h <= 0.0 || h >= 1.0) return 0.0;
-	float cob = clamp(c.r * 1.15 - (1.0 - mix(nuvens, 1.0, chuva * 0.9)) * 0.98 + 0.12, 0.0, 1.0);
+	float cob = clamp(c.r * 1.15 - (1.0 - mix(nuvens, 1.0, chuva * 0.9)) * 0.98 + 0.075, 0.0, 1.0);
 	if (cob <= 0.01) return 0.0;
 	cob = smoothstep(0.0, 0.42, cob);
 	float perfil = smoothstep(0.0, 0.06, h) * (1.0 - smoothstep(0.30, 1.0, h));

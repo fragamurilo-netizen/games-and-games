@@ -92,8 +92,23 @@ func montar(r: Relevo, p: Dictionary, festa: bool) -> void:
 	rng.seed = hash(str(p["id"]) + "cen")
 	var l := float(mar.lado)
 	var c: Dictionary = p.get("cenario", {})
+	_barcos(int(c.get("barcos", 0)), int(c.get("jets", 0)))
+	if bool(c.get("torre", false)):
+		_torre_juiz()
 	if bool(c.get("sem_praia", false)):
 		return
+	if bool(c.get("irmaos", false)):
+		_irmaos()
+	if bool(c.get("farol", false)):
+		_farol(_alto(-900.0, -120.0, -200.0, 260.0) if not rel.tem else _promontorio())
+	if bool(c.get("igreja", false)):
+		_igreja(_alto(500.0, 1100.0, 40.0, 420.0))
+	if bool(c.get("templo", false)):
+		_templo(_alto(-260.0, -120.0, 90.0, 210.0))
+	if bool(c.get("escada", false)):
+		_escada(-l * 16.0)
+	_predios(int(c.get("predios", 0)))
+	_pedras(int(c.get("pedras", 0)))
 	var recuo := float(c.get("recuo", 34.0))
 	if festa:
 		_palanque(_chao(l * 26.0, recuo), PI)
@@ -359,6 +374,274 @@ func _casas(n: int, r: float, estilo: String) -> void:
 			p.barra("madeira", Vector3(sx * w, -0.8, -d * 0.5 - 1.2), Vector3(sx * w, pil + hs, -d * 0.5 - 1.2), 0.06, Color(0.9, 0.89, 0.86))
 		_telhado(p, Vector3(0, pil + hs, 0.0), w, d + 1.4, rng.randf_range(1.5, 2.4), 0.9, tel)
 		_por(p, o, rng.randf_range(-0.12, 0.12))
+
+
+# ------------------------------------------------------------------ marcos de cada lugar
+
+## Ponto mais alto do relevo num retângulo.
+func _alto(xa: float, xb: float, za: float, zb: float) -> Vector3:
+	var m := Vector3(xa, -1e9, za)
+	var x := xa
+	while x <= xb:
+		var z := za
+		while z <= zb:
+			var y := rel.altura(x, z)
+			if y > m.y:
+				m = Vector3(x, y, z)
+			z += 12.0
+		x += 12.0
+	return m
+
+
+## Ponta de terra alta mais perto do mar, à direita de quem olha para a praia.
+func _promontorio() -> Vector3:
+	return _alto(-260.0, -150.0, -30.0, 60.0)
+
+
+func _barcos(n: int, jets: int) -> void:
+	var l := float(mar.lado)
+	var g := povo() if n + jets > 0 else []
+	var ultimo := float(pico_v("alcance", 100.0))
+	for i in n + jets:
+		var j := i >= n
+		# o canal fica depois do ombro, fora do caminho da onda
+		var x := l * (minf(ultimo, 150.0) + 26.0 + (i % 4) * 11.0 + rng.randf_range(-3.0, 3.0))
+		var z := mar.z_pico + 14.0 + (i / 4) * 16.0 + rng.randf_range(-6.0, 6.0) + mar.cb * mar._tb_base(x) * 0.35
+		var b := Barco.new()
+		add_child(b)
+		b.montar(mar, Vector3(x, 0, z), PI + rng.randf_range(-0.7, 0.7) if not j else rng.randf() * TAU, j, rng, g)
+
+
+func pico_v(k: String, d: Variant) -> Variant:
+	return mar.pico.get(k, d)
+
+
+## Torre de juízes fincada no recife.
+func _torre_juiz() -> void:
+	var l := float(mar.lado)
+	var x := -l * 26.0
+	var z := mar.praia_z(x) + 30.0
+	var p := Peca.new()
+	var y0 := mar.chao(x, z) - 0.5
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			p.barra("madeira", Vector3(sx * 3.4, y0, sz * 2.6), Vector3(sx * 2.5, 7.0, sz * 1.9), 0.13, Color(0.5, 0.42, 0.33))
+		for k in 3:
+			var h0 := 0.8 + k * 2.0
+			p.barra("madeira", Vector3(-3.2 + k * 0.25, h0, sx * 2.45), Vector3(3.0 - k * 0.25, h0 + 1.9, sx * 2.25), 0.06, Color(0.5, 0.42, 0.33))
+	p.bloco("madeira", Vector3(0, 7.0, 0), Vector3(6.6, 0.2, 5.0), Color(0.6, 0.5, 0.4))
+	p.bloco("tinta", Vector3(0, 8.3, 0.9), Vector3(5.0, 2.3, 2.6), Color("#0d2a38"))
+	p.bloco("vidro", Vector3(0, 8.6, -0.44), Vector3(4.4, 1.1, 0.06), Color.WHITE)
+	p.quad("pano", Vector3(3.3, 7.0, -2.52), Vector3(-3.3, 7.0, -2.52), Vector3(-3.3, 5.7, -2.52), Vector3(3.3, 5.7, -2.52), Color("#ff5a36"), Vector2(3, 1))
+	for s: float in [-1.0, 1.0]:
+		p.quad("telhado", Vector3(-3.6, 10.6, 0.2), Vector3(3.6, 10.6, 0.2), Vector3(3.6, 9.4, 0.2 + s * 3.0), Vector3(-3.6, 9.4, 0.2 + s * 3.0), Color(0.6, 0.5, 0.33))
+		p.quad("telhado", Vector3(3.6, 10.58, 0.2), Vector3(-3.6, 10.58, 0.2), Vector3(-3.6, 9.38, 0.2 + s * 3.0), Vector3(3.6, 9.38, 0.2 + s * 3.0), Color(0.35, 0.28, 0.2))
+	_por(p, Vector3(x, 0, z))
+
+
+static func _rocha(sem: int, seg: int, forma: Callable) -> ArrayMesh:
+	var ru := FastNoiseLite.new(); ru.seed = sem; ru.frequency = 0.9; ru.fractal_octaves = 5
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var an := seg / 2
+	for j in an + 1:
+		var v := float(j) / an
+		for i in seg + 1:
+			var a := TAU * (i % seg) / seg
+			var d := Vector3(cos(a) * sin(PI * v), cos(PI * v), sin(a) * sin(PI * v))
+			var q: Vector3 = forma.call(d, ru)
+			st.set_color(Color(1, 1, 1))
+			st.set_uv(Vector2(float(i) / seg, v))
+			st.add_vertex(q)
+	for j in an:
+		for i in seg:
+			var a := j * (seg + 1) + i
+			for q: int in [a, a + 1, a + seg + 1, a + 1, a + seg + 2, a + seg + 1]:
+				st.add_index(q)
+	st.generate_normals()
+	return st.commit()
+
+
+static func mat_pedra(c: Color, esc := 0.12) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Texturas.de("res://assets/texturas/dirty_concrete_diff_2k.jpg")
+	m.normal_enabled = true
+	m.normal_texture = Texturas.de("res://assets/texturas/dirty_concrete_nor_gl_2k.jpg", true)
+	m.normal_scale = 1.6
+	m.albedo_color = c
+	m.uv1_triplanar = true; m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * esc
+	m.roughness = 0.9
+	return m
+
+
+## Morro Dois Irmãos: dois cones de basalto saindo da água, com mato no alto.
+func _irmaos() -> void:
+	var m := mat_pedra(Color(0.52, 0.44, 0.37), 0.045)
+	var sh := ShaderMaterial.new()
+	sh.shader = load("res://assets/shaders/penedo.gdshader")
+	sh.set_shader_parameter("rocha", m.albedo_texture)
+	sh.set_shader_parameter("rocha_n", m.normal_texture)
+	sh.set_shader_parameter("ruido", Texturas.mar("ruido"))
+	for i in 2:
+		var alt: float = [52.0, 43.0][i]; var lar: float = [44.0, 40.0][i]
+		var me := _rocha(31 + i, 96, func(d: Vector3, ru: FastNoiseLite) -> Vector3:
+			var y := maxf(d.y, -0.25)
+			var perfil := pow(1.0 - clampf(y, 0.0, 1.0), 0.86)
+			var r := lar * (0.16 * sqrt(maxf(1.0 - y * y, 0.0)) + 0.84 * perfil) if y >= 0.0 else lar * 1.05
+			var az := Vector2(d.x, d.z).normalized() if Vector2(d.x, d.z).length() > 1e-4 else Vector2.ZERO
+			var n := ru.get_noise_3d(az.x * 1.6 + i * 9.0, y * 2.6, az.y * 1.6)
+			var fen := absf(ru.get_noise_3d(az.x * 3.1, y * 0.9 + 5.0, az.y * 3.1))
+			r *= 1.0 + n * 0.34 - fen * 0.30
+			return Vector3(az.x * r, y * alt * (1.0 + n * 0.10), az.y * r * 0.85))
+		var mi := MeshInstance3D.new()
+		mi.mesh = me; mi.material_override = sh
+		var x: float = [-300.0, -372.0][i]
+		mi.position = Vector3(x, -1.0, [-46.0, -78.0][i])
+		mi.rotation.y = i * 1.9
+		add_child(mi)
+
+
+func _farol(o: Vector3) -> void:
+	# Forte de São Miguel Arcanjo: muralha, casa e o farolim vermelho
+	var p := Peca.new()
+	var mu := Color(0.80, 0.70, 0.55)
+	p.bloco("pedra", Vector3(0, 1.5, 0), Vector3(30, 11, 24), mu)
+	for i in 9:
+		p.bloco("pedra", Vector3(-13.5 + i * 3.4, 7.5, -11.7), Vector3(1.7, 1.0, 0.6), mu)
+		p.bloco("pedra", Vector3(-13.5 + i * 3.4, 7.5, 11.7), Vector3(1.7, 1.0, 0.6), mu)
+	for i in 7:
+		p.bloco("pedra", Vector3(-14.7, 7.5, -10 + i * 3.4), Vector3(0.6, 1.0, 1.7), mu)
+	p.bloco("parede", Vector3(4, 9.5, 3), Vector3(12, 5, 9), Color(0.93, 0.91, 0.86))
+	_telhado(p, Vector3(4, 12, 3), 12.4, 9.4, 2.0, 0.4, Color(0.66, 0.34, 0.22))
+	var c := Vector3(-9, 7, -7)
+	for k in 10:
+		var a0 := TAU * k / 10.0; var a1 := TAU * (k + 1) / 10.0
+		for q: Array in [[0.0, 6.4, 1.5, 1.25, Color("#c2311f")], [6.4, 6.8, 1.9, 1.9, Color(0.92, 0.92, 0.9)], [6.8, 8.6, 1.0, 1.0, Color(0.75, 0.85, 0.9)], [8.6, 9.6, 1.3, 0.05, Color("#c2311f")]]:
+			p.quad("tinta", c + Vector3(cos(a0) * q[3], q[1], sin(a0) * q[3]), c + Vector3(cos(a1) * q[3], q[1], sin(a1) * q[3]), c + Vector3(cos(a1) * q[2], q[0], sin(a1) * q[2]), c + Vector3(cos(a0) * q[2], q[0], sin(a0) * q[2]), q[4])
+	_por(p, o)
+	livres.append([o.x, o.z, 22.0, 18.0])
+	var luz := OmniLight3D.new()
+	luz.position = o + Vector3(-9, 14.7, -7); luz.light_color = Color(1, 0.35, 0.25); luz.light_energy = 3.0; luz.omni_range = 40.0
+	add_child(luz)
+
+
+func _igreja(o: Vector3) -> void:
+	# matriz branca de Nossa Senhora de Nazareth, no alto da pedra
+	var p := Peca.new()
+	var b := Color(1.0, 0.99, 0.96)
+	p.bloco("pedra", Vector3(0, -2.5, 0), Vector3(26, 6, 40), Color(0.6, 0.56, 0.5))
+	p.bloco("parede", Vector3(0, 5.4, 3), Vector3(12, 9.6, 26), b)
+	p.bloco("parede", Vector3(0, 5.8, -11), Vector3(14, 10.6, 3), b)
+	_telhado(p, Vector3(0, 10.2, 3), 12.6, 26.5, 3.2, 0.3, Color(0.70, 0.38, 0.25))
+	p.bloco("parede", Vector3(-7.6, 8.2, -10.4), Vector3(4.6, 15.4, 4.6), b)
+	for k in 4:
+		var a := k * PI * 0.5
+		var u := Vector3(cos(a), 0, sin(a)) * 2.3; var v := Vector3(-sin(a), 0, cos(a)) * 2.3
+		p.quad("tinta", Vector3(-7.6, 19.0, -10.4), Vector3(-7.6, 19.0, -10.4), Vector3(-7.6, 15.9, -10.4) + u + v, Vector3(-7.6, 15.9, -10.4) + u - v, Color(0.90, 0.88, 0.84))
+	p.barra("tinta", Vector3(0, 11.0, -11), Vector3(0, 14.0, -11), 0.10, b)
+	p.barra("tinta", Vector3(-0.8, 13.0, -11), Vector3(0.8, 13.0, -11), 0.10, b)
+	p.bloco("madeira", Vector3(0, 2.2, -12.55), Vector3(2.6, 3.6, 0.1), Color(0.16, 0.30, 0.45))
+	for i in 3:
+		p.bloco("vidro", Vector3(-4.0 + i * 4.0, 7.6, -12.55), Vector3(1.2, 2.0, 0.1), Color.WHITE)
+	for i in 5:
+		for s: float in [-1.0, 1.0]:
+			p.bloco("vidro", Vector3(s * 6.03, 6.0, -5 + i * 4.6), Vector3(0.1, 2.2, 1.2), Color.WHITE)
+	_por(p, o)
+	livres.append([o.x, o.z, 22.0, 26.0])
+
+
+func _templo(o: Vector3) -> void:
+	# Pura Luhur Uluwatu: meru de telhados empilhados na beira do penhasco
+	var p := Peca.new()
+	var pd := Color(0.62, 0.56, 0.47); var pal := Color(0.16, 0.13, 0.11)
+	p.bloco("pedra", Vector3(0, -2.0, 0), Vector3(34, 6, 22), pd)
+	for i in 12:
+		p.bloco("pedra", Vector3(-16 + i * 2.9, 1.7, -10.7), Vector3(1.0, 1.5, 0.6), pd)
+	for t: Array in [[Vector3(-6, 1, 0), 3], [Vector3(5, 1, 3), 2], [Vector3(12, 1, -3), 1]]:
+		var c: Vector3 = t[0]
+		p.bloco("pedra", c + Vector3(0, 0.9, 0), Vector3(4.6, 1.8, 4.6), pd)
+		p.bloco("madeira", c + Vector3(0, 3.0, 0), Vector3(2.8, 2.6, 2.8), Color(0.55, 0.30, 0.18))
+		for k in int(t[1]):
+			var w := 3.6 - k * 0.75; var y := 4.2 + k * 2.0
+			for q in 4:
+				var a := q * PI * 0.5
+				var u := Vector3(cos(a), 0, sin(a)); var v := Vector3(-sin(a), 0, cos(a))
+				p.quad("telhado", c + Vector3(0, y + 1.7, 0) + u * 0.5 + v * 0.5, c + Vector3(0, y + 1.7, 0) + u * 0.5 - v * 0.5, c + Vector3(0, y, 0) + (u - v) * w, c + Vector3(0, y, 0) + (u + v) * w, pal)
+				p.quad("telhado", c + Vector3(0, y + 1.6, 0) + u * 0.5 - v * 0.5, c + Vector3(0, y + 1.6, 0) + u * 0.5 + v * 0.5, c + Vector3(0, y - 0.05, 0) + (u + v) * w, c + Vector3(0, y - 0.05, 0) + (u - v) * w, pal)
+			p.bloco("madeira", c + Vector3(0, y + 1.7, 0), Vector3(1.2, 0.9, 1.2), Color(0.5, 0.28, 0.17))
+	_por(p, o)
+	livres.append([o.x, o.z, 20.0, 14.0])
+
+
+func _escada(x: float) -> void:
+	# escadaria de madeira que desce a falésia até a areia
+	var p := Peca.new()
+	var a := _chao(x, 14.0); var mad := Color(0.62, 0.52, 0.40)
+	var r := 14.0; var lado := 1.0; var ant := Vector3.ZERO
+	for i in 10:
+		r += 5.2
+		var b := _chao(x + lado * 3.0, r) - a + Vector3(0, 0.5, 0)
+		for k in 9:
+			var q := ant.lerp(b, k / 9.0)
+			p.bloco("madeira", q + Vector3(0, 0.05, 0), Vector3(1.8, 0.07, 0.5), mad)
+		for s: float in [-0.9, 0.9]:
+			p.barra("madeira", ant + Vector3(s, 1.0, 0), b + Vector3(s, 1.0, 0), 0.05, mad)
+			p.barra("madeira", b + Vector3(s, -2.5, 0), b + Vector3(s, 1.05, 0), 0.06, mad)
+		ant = b
+		lado = -lado
+	_por(p, a)
+	livres.append([x, a.z + 26.0, 6.0, 32.0])
+
+
+func _predios(n: int) -> void:
+	for i in n:
+		var x := rng.randf_range(-520.0, 420.0); var r := rng.randf_range(130.0, 430.0)
+		var o := _chao(x, r)
+		if o.y < 2.0:
+			continue
+		var w := rng.randf_range(16.0, 26.0); var d := rng.randf_range(14.0, 20.0); var nand := rng.randi_range(6, 24)
+		var p := Peca.new()
+		var c: Color = [Color(0.92, 0.91, 0.88), Color(0.82, 0.78, 0.70), Color(0.75, 0.80, 0.84), Color(0.88, 0.82, 0.76)][rng.randi() % 4]
+		p.bloco("parede", Vector3(0, nand * 1.6 - 2.0, 0), Vector3(w, nand * 3.2 + 4.0, d), c)
+		for a in nand:
+			var y := 1.8 + a * 3.2
+			p.bloco("vidro", Vector3(0, y + 0.2, -d * 0.5 - 0.02), Vector3(w * 0.94, 1.8, 0.1), Color.WHITE)
+			p.bloco("tinta", Vector3(0, y - 1.05, -d * 0.5 - 0.8), Vector3(w * 0.98, 0.9, 1.6), c.lightened(0.2))
+			for s: float in [-1.0, 1.0]:
+				p.bloco("vidro", Vector3(s * (w * 0.5 + 0.02), y + 0.2, 0), Vector3(0.1, 1.5, d * 0.7), Color.WHITE)
+		p.bloco("parede", Vector3(0, nand * 3.2 + 1.2, 0), Vector3(w * 0.35, 3.0, d * 0.4), c)
+		_por(p, o, rng.randf_range(-0.2, 0.2))
+		livres.append([o.x, o.z, w * 0.6, d * 0.8])
+
+
+func _pedras(n: int) -> void:
+	if n <= 0:
+		return
+	var ms := []
+	for i in 3:
+		ms.append(_rocha(50 + i, 28, func(d: Vector3, ru: FastNoiseLite) -> Vector3:
+			var k := 1.0 + ru.get_noise_3dv(d * 0.8 + Vector3.ONE * i * 7.0) * 0.9
+			k = lerpf(k, snappedf(k, 0.22), 0.45)
+			return d * Vector3(1.0, 0.62, 0.8) * k))
+	var t: Dictionary = mar.pico.get("terra", {})
+	var c := Mar._v3(t.get("pedra", [0.3, 0.26, 0.2]))
+	var mat := mat_pedra(Color(c.x * 2.0, c.y * 2.0, c.z * 2.0), 0.35)
+	var l := float(mar.lado)
+	for i in n:
+		# amontoadas nas pontas da praia e no canto do pico, nunca na frente da onda
+		var grupo := rng.randi() % 3
+		var x: float = [-l * 78.0, l * 195.0, -l * 150.0][grupo] + rng.randfn(0.0, 22.0)
+		if absf(x) < 58.0:
+			continue
+		var r := rng.randf_range(-9.0, 13.0)
+		var e := rng.randf_range(0.5, 1.6) * (2.0 if rng.randf() < 0.22 else 1.0)
+		var mi := MeshInstance3D.new()
+		mi.mesh = ms[i % 3]; mi.material_override = mat
+		mi.position = _chao(x, r) + Vector3(0, e * 0.12, 0)
+		mi.scale = Vector3(e, e, e) * 1.2
+		mi.rotation = Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))
+		add_child(mi)
 
 
 # ------------------------------------------------------------------ gente na areia

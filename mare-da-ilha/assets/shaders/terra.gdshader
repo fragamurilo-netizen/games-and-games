@@ -13,6 +13,7 @@ uniform vec3 pedra = vec3(0.30, 0.26, 0.21);
 uniform float verde = 0.8;         // quanto do chão é mata
 uniform float praia_alt = 3.4;     // até onde vai a areia
 uniform float chuva = 0.0;
+uniform float rocha_em = 0.20;     // inclinação em que o mato cede à pedra
 varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; }
 // duas leituras giradas em escalas sem múltiplo comum: a mata não repete desenho
@@ -26,7 +27,7 @@ void fragment() {
 	float incl = 1.0 - n.y; float dist = length(wp - CAMERA_POSITION_WORLD);
 	vec4 r1 = texture(ruido, wp.xz * 0.0021), r2 = texture(ruido, wp.xz * 0.017), r3 = texture(ruido, wp.xz * 0.11);
 	float nn = r1.r * 0.5 + r2.g * 0.3 + r3.b * 0.2;
-	float ro = smoothstep(0.20, 0.42, incl + (nn - 0.5) * 0.35);
+	float ro = smoothstep(rocha_em, rocha_em + 0.22, incl + (nn - 0.5) * 0.35);
 	float ar = smoothstep(praia_alt + 1.6, praia_alt - 0.6, wp.y + (nn - 0.5) * 2.6) * (1.0 - ro);
 	float ma = smoothstep(0.62, 0.38, r1.g * 0.6 + r2.r * 0.4 + (0.5 - verde)) * (1.0 - ar);
 	// mata vista de longe: copas claras em cima, buraco escuro entre elas

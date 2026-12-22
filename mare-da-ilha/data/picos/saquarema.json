@@ -62,9 +62,9 @@
  },
  "nuvens": 0.4,
  "areia_tinta": [
-  1.62,
-  1.5,
-  1.3
+  1.81,
+  1.68,
+  1.46
  ],
  "terra": {
   "mata": [
@@ -96,7 +96,9 @@
   "estilo": "branca",
   "torcida": 150,
   "guarda_sois": 46,
-  "banhistas": 30
+  "banhistas": 30,
+  "igreja": true,
+  "pedras": 0
  },
  "texto": "O Maracanã do surf. Praia lotada, torcida que empurra e uma esquerda com força de laje sobre a areia.",
  "fundo_txt": "Areia",

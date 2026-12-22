@@ -59,6 +59,7 @@ var _z_tab := PackedFloat32Array()   # z da crista por tempo relativo, passo 0,2
 var _z_t0 := 0.0
 var _livre: Array[int] = []
 var _sujo := true
+var aberto := false           # recife no meio do mar: depois da onda vem lagoa, não areia
 
 
 func montar(p: Dictionary, cond := {}) -> void:
@@ -69,6 +70,7 @@ func montar(p: Dictionary, cond := {}) -> void:
 	vento = float(cond.get("vento", p.get("vento", 3.0)))
 	mare = float(cond.get("mare", 0.0))
 	lado = int(p.get("lado", 1))
+	aberto = bool((p.get("cenario", {}) as Dictionary).get("sem_praia", false))
 	z_pico = float(p.get("z_pico", -120.0))
 	t_co = float(p.get("tubo_dura", 2.4))
 	rng.seed = int(cond.get("semente", 11))
@@ -175,6 +177,8 @@ func praia_z(x: float) -> float:
 func chao(x: float, z: float) -> float:
 	var zs := praia_z(x)
 	var r := z - zs
+	if r >= 0.0 and aberto:
+		return -prof_quebra * lerpf(0.42, 2.6, smoothstep(0.0, 160.0, r))
 	if r >= 0.0:
 		var decl := float(pico.get("areia_declive", 0.085))
 		var h := r * decl
@@ -190,6 +194,8 @@ func chao(x: float, z: float) -> float:
 		var plato := float(pico.get("plato", 0.5))      # 0 = praia lisa, 1 = laje rasa com degrau
 		var liso := pow(q, 0.8)
 		var laje := minf(q * 5.0, 1.0) * 0.55 + 0.45 * smoothstep(0.55, 1.0, q)
+		if aberto:
+			return -prof_quebra * lerpf(0.42, 1.0, smoothstep(0.35, 1.0, q))
 		return -prof_quebra * lerpf(liso, laje, plato)
 	return -minf(prof_quebra + (zb - z) * declive_fora, 28.0)
 
@@ -438,6 +444,7 @@ func _malha() -> void:
 	mat.set_shader_parameter("altura", altura)
 	mat.set_shader_parameter("fundo_ondas", fundo_ondas)
 	mat.set_shader_parameter("decl_areia", float(pico.get("areia_declive", 0.085)))
+	mat.set_shader_parameter("mar_aberto", 1.0 if aberto else 0.0)
 	mat.set_shader_parameter("costa_tex", _tex_costa())
 	for n: String in ["marola", "espuma", "espuma_n", "ruido"]:
 		mat.set_shader_parameter(n, Texturas.mar(n))
@@ -626,6 +633,8 @@ func frente_varrido(x: float) -> float:
 
 
 func _varrido(x: float, z: float) -> float:
+	if aberto:
+		return -1e9
 	var zs := praia_z(x)
 	if z < zs - 1.0:
 		return -1e9

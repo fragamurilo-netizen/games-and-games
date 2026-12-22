@@ -90,7 +90,10 @@
   "casas": 8,
   "estilo": "branca",
   "torcida": 80,
-  "guarda_sois": 0
+  "guarda_sois": 0,
+  "farol": true,
+  "pedras": 30,
+  "jets": 2
  },
  "reboque": true,
  "texto": "Um cânion submarino de 5 km de fundo joga a maior onda do mundo na frente do farol. Só de jet-ski.",

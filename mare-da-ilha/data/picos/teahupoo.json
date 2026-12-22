@@ -76,7 +76,8 @@
    0.14,
    0.11
   ],
-  "verde": 0.97
+  "verde": 0.97,
+  "rocha": 0.42
  },
  "flora": {
   "coqueiro": 1.2,
@@ -89,7 +90,9 @@
   "casas": 6,
   "estilo": "tropical",
   "torcida": 30,
-  "guarda_sois": 3
+  "guarda_sois": 3,
+  "barcos": 9,
+  "jets": 2
  },
  "texto": "Uma laje que vai de 50 m de fundo para quase nada. A onda não sobe, ela dobra. O tubo mais pesado do planeta.",
  "fundo_txt": "Laje de coral",

@@ -67,6 +67,18 @@ func _ready() -> void:
 				cam.fov = 58; cam.position = Vector3(-l * 32, mar.chao(-l * 32, zs + 26) + 1.9, zs + 26); cam.look_at(Vector3(-l * 42, 5.0, zs + 60))
 			"terra":
 				cam.fov = 64; cam.position = Vector3(l * 40, 9.0, alvo.zc - 60); cam.look_at(Vector3(-l * 10, 26.0, 200))
+			"canal":
+				var x := l * minf(float(mar.pico.get("alcance", 100)), 150.0) * 0.62
+				cam.fov = 52; cam.position = Vector3(x, 3.2, mar.z_pico + 6); cam.look_at(Vector3(-l * 30, 9.0, mar.z_pico + 120))
+			"direita":
+				cam.fov = 66; cam.position = Vector3(20, 6.0, mar.z_pico - 30); cam.look_at(Vector3(-260, 22.0, 0))
+			"esquerda":
+				cam.fov = 66; cam.position = Vector3(-20, 6.0, mar.z_pico - 30); cam.look_at(Vector3(300, 14.0, 40))
+			"barcos":
+				var x := l * (minf(float(mar.pico.get("alcance", 100)), 150.0) + 40.0)
+				cam.fov = 58; cam.position = Vector3(x - l * 34, 3.5, mar.z_pico - 8); cam.look_at(Vector3(x, 1.0, mar.z_pico + 30))
+			"alto":
+				cam.fov = 40; cam.position = Vector3(-250, 62.0, 20); cam.look_at(Vector3(xb - 30, 4.0, alvo.zc))
 			"drone":
 				cam.fov = 60; cam.position = Vector3(xb + l * 20, 34, alvo.zc + 55); cam.look_at(Vector3(xb - l * 4, 0, alvo.zc - 14))
 		mar.foco = Vector3(xb, 0, alvo.zc)

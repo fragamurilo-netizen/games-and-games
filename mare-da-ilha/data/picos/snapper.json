@@ -101,7 +101,11 @@
   "estilo": "branca",
   "torcida": 110,
   "guarda_sois": 22,
-  "banhistas": 24
+  "banhistas": 24,
+  "predios": 16,
+  "pedras": 26,
+  "barcos": 0,
+  "jets": 1
  },
  "texto": "O Superbank. A areia dragada fez a direita mais longa da Austrália, rápida e perfeita para manobra.",
  "fundo_txt": "Areia sobre pedra",

@@ -67,9 +67,9 @@
  },
  "nuvens": 0.35,
  "areia_tinta": [
-  1.5,
-  1.42,
-  1.28
+  1.8,
+  1.72,
+  1.6
  ],
  "terra": {
   "mata": [
@@ -110,7 +110,8 @@
   "casas": 16,
   "estilo": "branca",
   "torcida": 70,
-  "guarda_sois": 6
+  "guarda_sois": 6,
+  "pedras": 60
  },
  "texto": "A melhor direita do mundo. Mais de 200 m de parede que não acaba, com água fria e tubarão de verdade por perto.",
  "fundo_txt": "Pedra e areia",

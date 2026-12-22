@@ -46,10 +46,12 @@ func altura(x: float, z: float) -> float:
 	var topo := float(pico.get("areia_topo", 3.2))
 	var pr := topo * (1.0 - exp(-maxf(r, 0.0) * decl / topo)) if r >= 0.0 else maxf(r * 0.12, -6.0)
 	var h := bruto(x, z)
+	if mar.aberto:
+		return h if h > 1.0 and Vector2(x, z).length() > 900.0 else -8.0
 	if h < 0.8:
 		h = lerpf(-6.0, h, smoothstep(-2.0, 0.8, h))
 	var dentro := float(pico.get("praia_funda", 60.0))
-	var w := smoothstep(dentro, dentro + 90.0, r)
+	var w := smoothstep(dentro, dentro + float(pico.get("praia_sobe", 90.0)), r)
 	w = maxf(w, smoothstep(230.0, 380.0, absf(x)))
 	# perto da areia a terra nunca afunda abaixo da berma
 	var alvo := maxf(h, topo * 0.9) if r > 0.0 and absf(x) < 230.0 else h
@@ -72,6 +74,7 @@ func montar() -> void:
 	for k: String in ["mata", "capim", "pedra"]:
 		if t.has(k):
 			mat.set_shader_parameter(k, Mar._v3(t[k]))
+	mat.set_shader_parameter("rocha_em", float(t.get("rocha", 0.20)))
 	mat.set_shader_parameter("verde", float(t.get("verde", 0.8)))
 	_grade(-420.0, 420.0, -30.0, 610.0, 5.0, [])
 	_grade(-2040.0, 2040.0, -1016.0, 3040.0, 24.0, [-400.0, 400.0, -10.0, 590.0])

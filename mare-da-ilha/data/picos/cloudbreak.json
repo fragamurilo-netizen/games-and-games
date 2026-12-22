@@ -45,7 +45,7 @@
  "gama": 1.1,
  "plato": 0.85,
  "coral": 1.0,
- "areia_declive": 0.02,
+ "areia_declive": 0.05,
  "areia_topo": 0.05,
  "obliquo": 0.04,
  "agua": {
@@ -71,7 +71,10 @@
  },
  "flora": {},
  "cenario": {
-  "sem_praia": true
+  "sem_praia": true,
+  "barcos": 7,
+  "jets": 2,
+  "torre": true
  },
  "barcos": 5,
  "texto": "Um recife no meio do oceano. Sem praia, sem abrigo, só barcos e uma esquerda que acelera sem parar.",

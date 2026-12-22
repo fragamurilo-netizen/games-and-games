@@ -56,9 +56,9 @@
  },
  "nuvens": 0.36,
  "areia_tinta": [
-  1.6,
-  1.42,
-  1.15
+  1.79,
+  1.59,
+  1.29
  ],
  "terra": {
   "mata": [
@@ -90,7 +90,8 @@
   "estilo": "tropical",
   "torcida": 60,
   "guarda_sois": 8,
-  "irmaos": true
+  "irmaos": true,
+  "pedras": 40
  },
  "texto": "Tubos quadrados em água transparente, com o Morro Dois Irmãos na moldura. A sua ilha.",
  "fundo_txt": "Areia e pedra",

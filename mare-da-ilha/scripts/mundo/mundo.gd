@@ -40,7 +40,7 @@ func montar(p: Dictionary, c := {}) -> void:
 		add_child(relevo)
 		relevo.carregar(p, mar)
 		relevo.montar()
-		mar.relevo = relevo if relevo.tem else null
+		mar.relevo = relevo if relevo.tem and not mar.aberto else null
 		cenario = Cenario.new()
 		add_child(cenario)
 		cenario.montar(relevo, p, bool(c.get("festa", false)))
@@ -176,16 +176,16 @@ func _fundo() -> void:
 	xs.append(xs[xs.size() - 1] + 200.0); xs.append(xs[xs.size() - 1] + 700.0)
 	var rs := PackedFloat32Array()    # distância à linha d'água
 	var r := -420.0
-	while r < 70.0:
+	while r < (420.0 if mar.aberto else 70.0):
 		rs.append(r)
-		r += 1.0 if r > -14.0 and r < 26.0 else 3.0
+		r += (12.0 if r > 70.0 else 3.0) if mar.aberto or r < -14.0 or r > 26.0 else 1.0
 	var v := PackedVector3Array(); var idx := PackedInt32Array()
 	for zr in rs:
 		for xx in xs:
 			var z := mar.praia_z(xx) + zr
 			var yy := mar.chao(xx, z)
 			# fora do trecho da praia quem manda é o relevo de verdade
-			if zr > -6.0:
+			if zr > -6.0 and not mar.aberto:
 				yy -= 9.0 * smoothstep(300.0, 380.0, absf(xx)) + 2.0 * smoothstep(48.0, 66.0, zr)
 			v.append(Vector3(xx, yy, z))
 	var nx := xs.size()
