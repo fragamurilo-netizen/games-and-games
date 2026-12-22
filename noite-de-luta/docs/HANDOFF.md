@@ -1,8 +1,8 @@
 # CagePulse MMA — nota de passagem
 
-## Rodada 202 de 22/12/2026 — CagePulse MMA 3.85.0 (versionCode 232) — Luta em tela cheia, com pouco HUD
+## Rodada 202 de 22/12/2026 — CagePulse MMA 3.88.0 (versionCode 235) — Luta em tela cheia, com pouco HUD
 
-Pedido do dono: "poder assistir as lutas 2d e 3d maiores, sem tanto hud tbm". Feita sobre a 3.83.0 (luta 3D), que já traz a 3.80.0 e a 3.82.0. A 3.84.0/231 é da frente dos retratos e não está aqui.
+Pedido do dono: "poder assistir as lutas 2d e 3d maiores, sem tanto hud tbm". Feita sobre a 3.87.0 (luta 3D), que já traz a 3.80.0 e a 3.82.1. A primeira montagem saiu como 3.85.0/232, antes dos consertos do 3D. Os retratos novos (3.86.0/233) são de outra frente e não estão aqui.
 
 - **O problema medido.** Com o celular deitado (1333 × 600), o palco ficava em 666 × 322: um quarto da tela. Placar largo, abas, números e botões dividiam o resto.
 - **Tela cheia** (`FightTheater`, `scripts/ui/components/fight_theater.gd`). Botão no rodapé da luta, no boxe e nos replays da CagePulse TV. A imagem ocupa tudo, por baixo do recorte da câmera também. Em aparelho de mão o botão deita a tela (`screen_set_orientation`) e virar o aparelho na mão faz o mesmo. A escolha do botão fica salva (`AppSettings.fight_theater`).
@@ -13,12 +13,14 @@ Pedido do dono: "poder assistir as lutas 2d e 3d maiores, sem tanto hud tbm". Fe
 - **Conferir:** `tools/tela_cheia_runner.gd` (nova, também no CI, `--view=2d` e `--view=octagon3d`, `--atleta`). A `boxing_runner` cobre o boxe.
 - **Limites.** Sem teste em aparelho Android físico: a rotação pelo botão só pode ser vista nele. No servidor, a tela cheia foi conferida girando a janela. Regras, resultados e saves não mudam.
 
-## Rodada 201 de 22/12/2026 — CagePulse MMA 3.83.0 (versionCode 230) — Luta 3D: arena em tamanho real, captura de movimento e entradas novas
+## Rodada 201 de 22/12/2026 — CagePulse MMA 3.87.0 (versionCode 234) — Luta 3D: arena em tamanho real, captura de movimento e entradas novas
 
-Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em tamanho real do UFC, entradas e movimentação realistas, mais dano e sangue, estilos, rostos, cabelos, barbas e tatuagens reais. Inclui a 3.80.0 (Rodada 198) e a 3.82.0 (Rodada 200), que ainda estavam em PR. Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).
+Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em tamanho real do UFC, entradas e movimentação realistas, mais dano e sangue, estilos, rostos, cabelos, barbas e tatuagens reais. Inclui a 3.80.0 (Rodada 198) e a 3.82.1 (Rodada 200). Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).
 
 - **Arena em tamanho real.** `ArenaBowl` (`arena_bowl.gd`): octógono de 30 pés (25 no Apex), plataforma, piso com cadeiras, arquibancada em volta, camarotes, anel de LED, treliça e teto. Apex, ginásio, estádio e ringue de boxe têm medidas próprias. 1 metro são 4,66 U.
 - **Movimento capturado.** Guarda, socos e passada de entrada saem da captura da Universidade Carnegie Mellon (`capture_layer.gd`, `gait_3d.gd`, `data/corpo3d/captura.bin`, assada por `tools/captura/`). A base de destro e canhoto foi corrigida e a dupla guarda a distância real de luta.
+- **Contato e emenda.** O soco gravado sai da guarda já com o caminho corrigido até o alvo (`StrikeContact.punch`), o corpo entra junto quando o braço não alcança (`lunge`), o pé da frente pousa com a mão (`Rig2D.stride_out`) e a outra mão volta ao queixo. A bacia fica no meio da base. Na troca de lance a pose parte de onde estava e cede em décimos (`Capture.join`).
+- **Reprise.** `FightStage2D.capture_tape` grava a pose da captura e o tranco do golpe de cada quadro. A câmera lenta e os melhores momentos repetem exatamente o que foi ao ar, também do outro lado do octógono.
 - **Jeito de cada um.** `OWN` em `capture_layer.gd` dá guarda própria a 33 atletas conhecidos (Topuria, Pereira, Holloway, McGregor, Jones, Makhachev...).
 - **Entradas.** Túnel, corredor no piso com barricada e plateia dos dois lados, cinco planos de câmera, técnico, assistente e segurança, camisa preta com sobrenome e bandeira (`walk_set_3d.gd`, `walkout.gd`). Árbitro a dois metros da dupla.
 - **Dano e sangue.** Corte e filetes maiores, segundo filete, máscara de sangue e olho que fecha pelo inchaço (`human_skin.gdshader`, `arena_effects_3d.gd`).
@@ -29,9 +31,9 @@ Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em
 - **Conferir:** `tools/fight_strip.gd -- --3d --case=vitrine` (também `maos`, `pernas`, `castigo`), `--cam=` para câmera livre (900 ou 901 seguem o rosto), `--sede=` e `--boxe`; entradas em `tools/walkout_sheet.gd`.
 - **Limites.** Chutes, quedas e levantadas ainda são animação própria, sem captura. O elenco fora da lista de 33 usa a guarda da escola dele. Sem teste em aparelho Android físico.
 
-## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.0 (versionCode 229) — Rosto e corpo dos atletas medidos nas fotos
+## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.1 (versionCode 231) — Rosto e corpo dos atletas medidos nas fotos
 
-Pedido do dono: "temos que MELHORAR MUITO MAIS os atletas, quero que pareçam de vdd com os lutadores tipo scans" e "o corpo tbm tem que ser com base na vida real". Feita sobre a 3.79.0. Só entram no jogo números e escolhas medidos nas fotos. As fotos ficaram fora do repositório, do save e do APK.
+Pedido do dono: "temos que MELHORAR MUITO MAIS os atletas, quero que pareçam de vdd com os lutadores tipo scans" e "o corpo tbm tem que ser com base na vida real". Feita sobre a 3.79.0 e entregue como 3.82.0 / 229. A 3.82.1 / 231 é a mesma rodada junta com a 3.80.0 (Rodada 198, abaixo); o código 230 está reservado para a frente 3D. Só entram no jogo números e escolhas medidos nas fotos. As fotos ficaram fora do repositório, do save e do APK.
 
 - **Molde do rosto.** `FaceMould` (`scripts/generation/face_mould.gd`) desloca a malha do retrato por atleta, numa grade de 19 × 22 pontos. `data/world/moldes_rosto.bin` tem 1.805 atletas, medidos em 478 pontos da foto contra o retrato do jogo (`tools/modelagem/molde.py`). Em 323 conferidos, o erro médio caiu de 0,058 para 0,023 da distância entre as pupilas. O `.bin` precisa estar no `include_filter` da exportação.
 - **Tons.** Chaves novas no visual, lidas por `RosterLook`: `tm` (força da sobrancelha, claridade e vermelho do lábio), `pm` (cabelo e barba), `ps` (pele), `ey` (cor dos olhos) e `ex` (expressão). Medidas em 929 fotos oficiais por `tools/modelagem/rosto_medidas.py`, em passadas: desenha, mede, soma o que falta.

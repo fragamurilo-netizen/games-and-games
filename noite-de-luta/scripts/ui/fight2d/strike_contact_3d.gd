@@ -8,7 +8,7 @@ const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 static func prepare(pair: Array) -> int:
 	for i in pair.size():
 		var motion: Motion = pair[i].motion
-		if motion.contact <= 0.001 or not (motion.landed or motion.blocked):
+		if maxf(motion.contact, motion.travel) <= 0.001 or not (motion.landed or motion.blocked):
 			continue
 		if motion.part not in ["a","l","k"] or pair[i].grapple:
 			continue
@@ -29,8 +29,15 @@ static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vecto
 		var palm := wrist + elbow.direction_to(wrist)*0.323*u
 		var shield := Geometry3D.get_closest_point_to_segment(tip,elbow,palm)
 		var normal := shield.direction_to(shoulder)
-		var pad := 0.256 if m.zone=="head" else 0.217
-		return shield + normal*pad*u
+		var pad := (0.256 if m.zone=="head" else 0.217)*u
+		var spot := shield + normal*pad
+		# Golpe quase alinhado com o antebraço: a luva para na lateral dele, sem entrar na guarda.
+		var near := Geometry3D.get_closest_point_to_segment(spot,elbow,palm)
+		if near.distance_to(spot) < pad*0.98:
+			var side := normal.slide(elbow.direction_to(palm))
+			if side.length() > 0.05:
+				spot = near + near.direction_to(near.lerp(spot,0.5) + side*pad*0.5)*pad
+		return spot
 	if m.technique == "jab_ombro":
 		var deltoid: Vector3 = surface.shoulder
 		return deltoid + deltoid.direction_to(shoulder)*0.284*u
@@ -53,6 +60,25 @@ static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vecto
 	return center + outward.normalized() * u * radius
 
 
+## Quanto o corpo precisa entrar junto com o soco gravado. O braço tem o comprimento dele: quando a
+## gravação deixa o ombro longe do alvo, quem fecha a distância é o quadril e o tronco, como na
+## transferência de peso de verdade. O soco que errou não ganha esse empurrão.
+static func lunge(r: Rig2D, pair: Dictionary, shoulder: Vector3) -> Vector3:
+	var m: Motion = pair.motion
+	if m.part != "a" or r.boxing or not (pair.get("aim", {}) as Dictionary).has("wrist"):
+		return Vector3.ZERO
+	var u := m.u
+	var flank := Vector3.BACK if m.strike_side == "n" else Vector3.FORWARD
+	var target := _point(m, pair.aim, shoulder, pair.aim.wrist, flank, float(pair.foe_u))
+	var reach := (r.upper_arm + r.forearm) * u * r.reach_k + 0.44 * clampf(r.hand_size, 0.93, 1.12) * u
+	# O gancho e o uppercut chegam com o cotovelo dobrado.
+	reach *= 0.80 if m.hook or m.rising else 0.965
+	var line := target - shoulder
+	var flat := sqrt(maxf(0.0, reach * reach - line.y * line.y))
+	var lack := clampf(absf(line.x) - sqrt(maxf(0.0, flat * flat - line.z * line.z)), 0.0, 1.15 * u)
+	return Vector3(signf(line.x) * lack * m.travel, 0.0, 0.0)
+
+
 ## O comprimento do antebraço inclui provisoriamente o acolchoamento
 ## comprimido. Depois da solução o punho recua exatamente essa parcela.
 static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> void:
@@ -72,6 +98,14 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	var tip := wrist + elbow.direction_to(wrist)*glove
 	var target := _point(m,surface,shoulder,tip,flank,float(pair.foe_u))
 	var force := smoothstep(0.0,0.91,m.contact)
+	# O soco gravado já sai da guarda com o caminho corrigido: a distância entre onde a gravação
+	# acertaria e onde está o alvo entra aos poucos, sem puxão no último quadro.
+	var led: Array = pair.get("led", [])
+	if not led.is_empty():
+		var hit: Vector3 = shoulder + (led[0] as Vector3)*r.upper_arm*u*r.reach_k + (led[1] as Vector3)*(r.forearm*u*r.reach_k + glove)
+		tip += (target-hit).limit_length(1.9*u)*m.travel*float(led[2])
+		if m.coming:
+			force = lerpf(force, pow(force, 7.0), float(led[2]))
 	var end := tip + (target-tip).limit_length(0.923*u)*force
 	var a := r.upper_arm*u*r.reach_k
 	var b := r.forearm*u*r.reach_k
@@ -85,7 +119,7 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	var locked := Motion.solve(shoulder,elbow,end,pole,a,b+glove,0.244,1.0)
 	var hinge: Vector3 = locked[0]
 	var solved := hinge + hinge.direction_to(locked[1])*b
-	var weight := smoothstep(0.0,0.38,m.contact)
+	var weight := maxf(smoothstep(0.0,0.38,m.contact), 0.0 if led.is_empty() else float(led[2]) * smoothstep(0.0, 0.2, m.travel))
 	chain[0] = shoulder
 	chain[1] = elbow.lerp(hinge,weight)
 	chain[2] = wrist.lerp(solved,weight)

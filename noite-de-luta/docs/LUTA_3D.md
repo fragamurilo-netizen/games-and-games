@@ -28,3 +28,10 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 - `peles3d.bin` e `rostos3d.bin` guardam só números. Foto nunca entra no repositório, no save ou no APK.
 - `captura.bin` sai de `tools/captura/assar.py` com os BVH da CMU, que ficam fora do repositório.
 - Classe nova: importe o projeto e rode `python3 tools/gen_screen_warmup.py`.
+- A captura muda o ombro, então todo golpe novo precisa passar por `strike_chain`, `exchange_motion`,
+  `impact_sequence` e `drape_motion` (`tools/ci_transmission.sh`). Elas medem o contato da luva, a mão
+  livre, a emenda de dois golpes e a igualdade da reprise.
+- Estado novo que muda a pose do 3D entra em `Capture.tape`; sem isso a reprise diverge.
+- Na vista 3D a dupla guarda de 0,85 a 1,15 U a mais que no 2D quando ninguém bate
+  (`FightStage2D._idle_gap`). O giro, a guarda e a leitura do lance são os mesmos.
+- `lean` em `STYLES` e `OWN` soma aos 7 graus de `PLUMB`: a inclinação de quem foi gravado é tirada antes.

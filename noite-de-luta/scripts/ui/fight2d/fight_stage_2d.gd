@@ -21,6 +21,7 @@ signal event_shown(beat: Dictionary)
 const MatMotion := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
 const MatGrade := preload("res://scripts/ui/fight2d/mat_grade_2d.gdshader")
 const CombatMotion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+const Capture3D := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const DuelSpace := preload("res://scripts/ui/fight2d/duel_space.gd")
 const RangeResponse := preload("res://scripts/ui/fight2d/range_response.gd")
@@ -3207,6 +3208,8 @@ func _frame(dt: float) -> Dictionary:
 	fr["motion"] = motion_cue()
 	if not spatial_view and not boxing:
 		fr["pose_clock_2d"] = _time
+	if capture_tape.size() == 2:
+		fr["capture"] = capture_tape
 	if ring or not _net_depth.is_zero_approx():
 		fr["tension"] = [_net_depth, _cables[0], _cables[1]]
 	for r: Rig2D in [rigs[0], rigs[1], ref]:
@@ -3229,6 +3232,10 @@ func _highlight(score: float) -> void:
 	if score <= float(_best.get("score", 0.0)) or score <= float(_hl_pending.get("score", 0.0)):
 		return
 	_hl_pending = {"score": score, "at": _rec_clock, "until": _rec_clock + 1.3}
+
+
+## Pose capturada que a vista 3D mostrou por último, de cada atleta. Vai na gravação e volta na reprise.
+var capture_tape: Array = []
 
 
 ## Começa um replay: `wins` são as tomadas, [de, até, velocidade] no relógio da gravação.
@@ -3333,6 +3340,11 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 		if same and following.p >= _motion_replay.p:
 			_motion_replay.p = lerpf(_motion_replay.p, following.p, f)
 	_restore_damage(fr)
+	capture_tape = fr.get("capture", [])
+	if f > 0.001 and capture_tape.size() == 2 and (nxt.get("capture", []) as Array).size() == 2:
+		capture_tape = [Capture3D.between(capture_tape[0], nxt.capture[0], f), Capture3D.between(capture_tape[1], nxt.capture[1], f)]
+	if mirror and capture_tape.size() == 2:
+		capture_tape = capture_tape.map(Capture3D.turned)
 	var all := [rigs[0], rigs[1], ref]
 	var blend := not nxt.is_empty() and f > 0.001
 	_net_replay(fr, nxt, f, mirror)
@@ -4160,7 +4172,11 @@ func _animate(dt: float) -> void:
 			_vel[i] = lerpf(float(_vel[i]), (r.px - was) / dt, 1.0 - exp(-14.0 * dt))
 			var length := r.style_motion.gait.y if standing else 1.0
 			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / (3.0 * length)
-		r.lunge = move_toward(r.lunge, _lunge_weight(i), dt * 9.0)
+		var going := _lunge_weight(i)
+		# O pé da frente sai no primeiro quadro para pousar junto com a mão, e volta com ela.
+		var out_there: bool = going > 0.5 and float(_act.p) < float(_act.get("at", 0.4)) + 0.12
+		r.stride_out = _stride_out(String(_act.b.get("k", ""))) if out_there else r.stride_out.move_toward(Vector2.ZERO, dt * 6.0)
+		r.lunge = move_toward(r.lunge, going, dt * 9.0)
 		r.step_feet(dt)
 		if stepping:
 			_balance_taps(r)
@@ -4199,6 +4215,12 @@ func _lunge_weight(i: int) -> float:
 	if k in LEG_FREE or k in SPINS or not CONTACT.has(k):
 		return 0.0
 	return 1.0 - smoothstep(0.62, 0.86, float(_act.p))
+
+
+func _stride_out(k: String) -> Vector2:
+	if not spatial_view or boxing or not CONTACT.has(k) or not String(CONTACT[k][0]).ends_with("a"):
+		return Vector2.ZERO
+	return Vector2(0.90, 0.50) if String(CONTACT[k][0]).begins_with("L") else Vector2(0.72, 0.60)
 
 
 ## Soma à pose o que o corpo cedeu ao golpe. A pose limpa fica em `_raw` e
@@ -6535,12 +6557,12 @@ func _spatial_reach(k: String, zone: String) -> float:
 	if not spatial_view or boxing or not CONTACT.has(k) or not String(CONTACT[k][0]).ends_with("a"):
 		return 0.0
 	if zone != "head":
-		return 0.75 if _hit_gap(k, zone) < 3.5 else 0.25
+		return 0.55 if _hit_gap(k, zone) < 3.5 else 0.10
 	if k.begins_with("uppercut") or k.begins_with("soco"):
-		return 0.80
-	if k.begins_with("gancho") or k.begins_with("cruzado"):
 		return 0.62
-	return 0.42
+	if k.begins_with("gancho") or k.begins_with("cruzado"):
+		return 0.44
+	return 0.12
 
 
 ## Distância entre quadris no contato. Só o segmento que alcança o alvo
