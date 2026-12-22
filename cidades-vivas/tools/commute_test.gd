@@ -69,8 +69,16 @@ func _run() -> void:
 	var prof := ""
 	var off := false
 	var t := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t < 300000:
+	# Conta o tempo do jogo: numa máquina lenta o relógio de parede acabava no meio da viagem.
+	var played := 0.0
+	var told := 0.0
+	while played < 240.0 and Time.get_ticks_msec() - t < 900000:
 		await get_tree().physics_frame
+		played += get_physics_process_delta_time()
+		if played - told >= 15.0 and is_instance_valid(v):
+			told = played
+			var now := tr.car_of(v)
+			print("        %3.0f s de jogo: a %.0f m do destino, %.1f m/s, %s" % [played, v.global_position.distance_to(dest), absf(v.speed), "na rua, à frente %.0f m, parado há %.0f s" % [minf(minf(now.gap, now.stop_gap), 999.0), maxf(now.wait, now.blocked)] if now else "fora do trânsito"])
 		if p.state == Person.RIDE:
 			boarded = true
 			# o jogador vai atrás (o foco acompanha, senão o carro some de vista e a agenda resolve)

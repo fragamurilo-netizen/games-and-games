@@ -1,0 +1,121 @@
+{
+ "_doc": "Viagens a partir da rodoviária e do aeroporto (tools/content/terminais.py). Ônibus para outra cidade do mapa leva o jogador até a praça principal dela; destino fora do mapa é ida e volta (o tempo passa e ele volta ao saguão).",
+ "rodoviaria": {
+  "empresas": [
+   "Viação Costa Verde",
+   "Expresso Litoral",
+   "Auto Viação Aurora",
+   "Viação Serra Azul",
+   "Expresso Planalto",
+   "Viação Capim-Santo"
+  ],
+  "preco_km": 0.32,
+  "preco_min": 14,
+  "kmh": 52,
+  "espera_min": 25,
+  "partidas": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23
+  ],
+  "fora": [
+   {
+    "nome": "Nova Paulânia",
+    "horas": 5.5,
+    "preco": 118,
+    "dias": 2
+   },
+   {
+    "nome": "Serra Azul",
+    "horas": 4.0,
+    "preco": 86,
+    "dias": 2
+   },
+   {
+    "nome": "Ribeira do Norte",
+    "horas": 9.0,
+    "preco": 164,
+    "dias": 3
+   },
+   {
+    "nome": "Planalto Central",
+    "horas": 14.0,
+    "preco": 245,
+    "dias": 4
+   }
+  ]
+ },
+ "aeroporto": {
+  "empresas": [
+   "Atlântica Linhas Aéreas",
+   "Aero Litoral",
+   "Serra Azul Linhas Aéreas"
+  ],
+  "espera_min": 90,
+  "partidas": [
+   6,
+   8,
+   10,
+   12,
+   14,
+   16,
+   18,
+   20,
+   22
+  ],
+  "fora": [
+   {
+    "nome": "Planalto Central",
+    "horas": 1.8,
+    "preco": 640,
+    "dias": 3
+   },
+   {
+    "nome": "Nova Paulânia",
+    "horas": 1.1,
+    "preco": 420,
+    "dias": 3
+   },
+   {
+    "nome": "Ribeira do Norte",
+    "horas": 2.6,
+    "preco": 780,
+    "dias": 4
+   },
+   {
+    "nome": "Serra Azul",
+    "horas": 0.8,
+    "preco": 360,
+    "dias": 2
+   }
+  ]
+ },
+ "textos": {
+  "comprar_onibus": "Passagem comprada: %s, %s, saída às %s. Embarque na plataforma.",
+  "comprar_voo": "Check-in feito: voo %s para %s, %s, às %s. Passe pelo raio-x e vá ao portão.",
+  "sem_passagem": "Compre a passagem no guichê antes de embarcar.",
+  "sem_raio_x": "Passe pela inspeção de segurança antes de ir ao portão.",
+  "raio_x_ok": "Bagagem de mão liberada no raio-x.",
+  "raio_x_arma": "O raio-x mostra a arma na bagagem. A Polícia Federal apreende tudo e registra a ocorrência.",
+  "chegou": "Chegada em %s.",
+  "voltou": "Você passou %d dias em %s e está de volta.",
+  "sem_dinheiro": "Saldo insuficiente.",
+  "painel": "Próximas partidas"
+ }
+}

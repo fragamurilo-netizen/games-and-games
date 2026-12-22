@@ -15,6 +15,18 @@ import numpy as np
 OUT = Path(__file__).resolve().parents[2] / "assets/characters/makehuman.tres"
 
 
+def head_rect(coords, size=2048, step=16):
+    """Recorte da ilha da cabeça na textura de pele, [u0, v0, u1, v1] com a origem no alto.
+
+    `coords` são os vt do OBJ (v para cima). A borda anda em blocos de `step` pixels
+    da textura de `size`, com folga para o filtro não buscar fora do recorte.
+    """
+    lo = np.floor((coords.min(axis=0) * size - 6) / step) * step
+    hi = np.ceil((coords.max(axis=0) * size + 6) / step) * step
+    lo, hi = np.maximum(lo, 0) / size, np.minimum(hi, size) / size
+    return np.array([lo[0], 1 - hi[1], hi[0], 1 - lo[1]])
+
+
 def read_hm(folder, sex, stage):
     verts, groups = [], {}
     for line in (folder / "base.obj").read_text().splitlines():

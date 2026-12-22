@@ -294,8 +294,14 @@ func _slice_test() -> void:
 	g.camera.set_target(v)
 	var hits := [0]
 	var where := [0, 0.0]
+	var against := {}          # no que bateu, para a falha dizer
 	v.crashed.connect(func(_i: float, o: Object) -> void:
 		hits[0] += 1
+		var what := String((o as Node).name) if o is Node else str(o)
+		if o is NpcBody:
+			var who := (o as NpcBody).person
+			what = "pessoa %d, %d anos, estado %d, %s, saindo do assento %.1f s, em %s" % [who.id, who.age, who.state, (o as NpcBody).anim.pose, who.rising, who.pos.snapped(Vector3.ONE * 0.1)]
+		against[what] = int(against.get(what, 0)) + 1
 		if _verbose:
 			var ee: RoadNet.Edge = net.edges[where[0]]
 			var q := ee.point_at(where[1])
@@ -355,7 +361,7 @@ func _slice_test() -> void:
 		t += 1.0 / 60.0
 	print("fatia: %.0f m pelas faixas em 60 s, batidas %d, lataria %.0f" % [dist, hits[0], v.health])
 	if hits[0] > 0 or v.health < 100.0:
-		_fail("dirigindo pelas faixas da fatia o carro bateu (%d) ou perdeu lataria (%.0f)" % [hits[0], v.health])
+		_fail("dirigindo pelas faixas da fatia o carro bateu (%d) ou perdeu lataria (%.0f): %s" % [hits[0], v.health, against])
 	if dist < 300.0:
 		_fail("o carro mal andou na fatia (%.0f m)" % dist)
 	v.queue_free()
