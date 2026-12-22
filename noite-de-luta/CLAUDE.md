@@ -32,6 +32,28 @@ git switch -c claude/cagepulse-continuacao
 cd noite-de-luta
 ```
 
+## Retratos realistas (3.86.0)
+
+- O modo Realista sem foto é montado por `scripts/generation/studio_portrait.gd`
+  com dois bancos: `face_bank.gd` (rostos numa malha comum) e `body_bank.gd`
+  (corpos inteiros, por porte). Dados em `data/retratos/`, shaders em
+  `assets/portrait/studio/`. O desenho 2D (`portrait_view.gd`) é outro caminho.
+- A receita é só número e cor, calculada na thread de `Portraits`. As imagens
+  também abrem nela. Só o desenho final usa a thread principal.
+- Medida nova de rosto: some um campo em `tools/retratos_hd/4_molde.py` e o
+  valor em `StudioPortrait._measures`. Não volte a deformar a foto no shader.
+- Pessoa ou corpo novo: `tools/retratos_hd/LEIAME.md`. O número das pessoas é
+  permanente (`studio_cast` está nos saves).
+- Lutador real: `portrait_likeness.gd` lê `data/world/scan_rostos.json` (só
+  números medidos em fotos, nunca a foto) e fixa malha, doadores, tom, cabelo e
+  barba. No modo Realista ele aparece assim no lugar da silhueta. Corte ou barba
+  trocados na carreira voltam a seguir a ficha. Rosto mexido no editor também.
+- Proporção medida em 560 fotos (3.89.0): `BodyBank._proportion` acerta ombro,
+  trapézio e pescoço pelo `perfil` do corpo. Cabeça grande quase sempre é
+  pescoço fino ou ombro baixo, não rosto largo.
+- Os doadores estão todos de boca fechada: `FaceBank._seal` não deixa abrir.
+- Mudou banco, receita ou shader: suba `Portraits.VERSION`.
+
 ## O que já funciona na 3.11.0
 
 - **Elenco UFC → Perfis reais → Visual** reúne Rose Namajunas, Valentina
