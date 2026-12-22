@@ -714,6 +714,9 @@ static func tier_of(w: GameWorld, f: Fighter) -> int:
 		if r == 0 or Promotions.on_roster(w, f):
 			return 2
 		if Promotions.expanded(w):
+			# Contrato exclusivo: a camada é a das noites da casa (Houses).
+			if Houses.active(w) and Houses.exclusive(w, f):
+				return Houses.tier_of_house(Houses.of(w, f))
 			if not w.circuit_tiers.has(f.division):
 				w.circuit_tiers[f.division] = _circuit_tiers(w, f.division)
 			return int(w.circuit_tiers[f.division].get(f.id, 0))

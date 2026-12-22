@@ -266,6 +266,9 @@ func _build(w: GameWorld) -> void:
 			var details := Matchmaker.division_short(m.div) + "  ·  " + String(m.reason)
 			if int(m.fights) > 0:
 				details += "  ·  " + Fmt.plural(int(m.fights),"luta","lutas")
+			var place := Promotions.move_place(m)
+			if place != "":
+				details += "  ·  " + place
 			_entry(w,f,details,label,UIColors.D_RED if m.kind == "saida" else UIColors.D_GREEN)
 	elif view == "ufc":
 		if focus == "legends":
