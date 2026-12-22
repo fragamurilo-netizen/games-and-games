@@ -33,9 +33,11 @@ var focus := Vector3.ZERO
 var ready_ok := false
 var cells: Dictionary = {}           # Vector2i -> Cell
 var _tasks: Dictionary = {}          # Vector2i -> id da tarefa
-var _done: Array = []                # [Vector2i, WorldCell, Dictionary multimesh]
+var _done: Array = []                # [Vector2i, WorldCell, Dictionary multimesh, número do pedido]
 var _mutex := Mutex.new()
 var _urgent: Dictionary = {}         # Vector2i -> true: tarefa de alta prioridade (teleporte)
+var _task_seq: Dictionary = {}       # Vector2i -> número do pedido atual (vai junto no resultado)
+var _seq := 0
 var _orphans: Array[int] = []        # tarefas de fundo trocadas por uma urgente; esperadas quando acabam
 var _timing: Dictionary = {}         # Vector2i -> [pedida, começou, terminou] em µs (diagnóstico do teleporte)
 var _stream_center := Vector2i(1 << 20, 0)
@@ -397,7 +399,7 @@ func preload_around(p: Vector3, radius := 1, frame := Callable()) -> void:
 				_orphans.append(_tasks[k])
 				_tasks.erase(k)
 			if not _tasks.has(k):
-				_tasks[k] = WorkerThreadPool.add_task(_build_task.bind(k), true, "celula_de_chegada")
+				_tasks[k] = WorkerThreadPool.add_task(_build_task.bind(k, _next_seq(k)), true, "celula_de_chegada")
 				_urgent[k] = true
 				_mark_queued(k)
 			pending.append(k)
@@ -419,6 +421,7 @@ func _claim_cell(k: Vector2i) -> void:
 	var t_wait := Time.get_ticks_usec()
 	WorkerThreadPool.wait_for_task_completion(_tasks[k])
 	_tasks.erase(k)
+	_task_seq.erase(k)
 	_urgent.erase(k)
 	_report_wait(k, t_wait)
 	var found: Array = []
@@ -468,7 +471,12 @@ func _process(_delta: float) -> void:
 		for k: Vector2i in want:
 			if _tasks.size() >= MAX_TASKS:
 				break
-			_tasks[k] = WorkerThreadPool.add_task(_build_task.bind(k), false, "celula")
+			# A célula vizinha é o chão logo à frente: vai na fila da frente, junto com o teleporte.
+			# As de fora vão na fila de fundo, que divide poucas threads com corpos e interiores.
+			var close := maxi(absi(k.x - c0.x), absi(k.y - c0.y)) <= 1
+			_tasks[k] = WorkerThreadPool.add_task(_build_task.bind(k, _next_seq(k)), close, "celula")
+			if close:
+				_urgent[k] = true
 			_mark_queued(k)
 	# 2) monta no máximo uma pronta por quadro
 	var item: Array = []
@@ -478,10 +486,13 @@ func _process(_delta: float) -> void:
 	_mutex.unlock()
 	if not item.is_empty():
 		var k: Vector2i = item[0]
-		# Pode ser o resultado repetido de uma tarefa de fundo trocada no teleporte.
-		if _tasks.has(k) and WorkerThreadPool.is_task_completed(_tasks[k]):
+		# Só fecha o pedido atual: com outro número é o resultado repetido de uma tarefa de
+		# fundo trocada no teleporte (a atual ainda vai chegar). A tarefa já pôs o resultado,
+		# então a espera aqui é só o fim da função dela.
+		if _tasks.has(k) and int(_task_seq.get(k, -1)) == int(item[3]):
 			WorkerThreadPool.wait_for_task_completion(_tasks[k])
 			_tasks.erase(k)
+			_task_seq.erase(k)
 			_urgent.erase(k)
 		_mutex.lock()
 		_timing.erase(k)
@@ -547,7 +558,13 @@ func _mark_queued(k: Vector2i) -> void:
 	_mutex.unlock()
 
 
-func _build_task(k: Vector2i) -> void:
+func _next_seq(k: Vector2i) -> int:
+	_seq += 1
+	_task_seq[k] = _seq
+	return _seq
+
+
+func _build_task(k: Vector2i, seq: int) -> void:
 	var t := Time.get_ticks_usec()
 	_mutex.lock()
 	if _timing.has(k):
@@ -560,7 +577,7 @@ func _build_task(k: Vector2i) -> void:
 	stats["ms_build"] += ms
 	if _timing.has(k):
 		_timing[k][2] = Time.get_ticks_usec()
-	_done.append([k, wc, mm])
+	_done.append([k, wc, mm, seq])
 	_mutex.unlock()
 
 

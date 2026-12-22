@@ -1363,8 +1363,10 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
   prioridade) e a tarefa de fundo vira órfã, esperada quando acaba (`_orphans`). Reproduzido
   enchendo a fila com 30 tarefas de 400 ms: 11.034 ms antes, ~900 ms depois. Se passar de 2 s
   esperando uma célula, `costa_verde.gd` imprime quanto foi fila e quanto foi montagem.
-- O streaming normal de células continua em baixa prioridade; se o chão demorar a aparecer
-  andando rápido, a mesma fila é a primeira suspeita.
+- Cada pedido de célula leva um número (`_task_seq`, também no resultado em `_done`): o
+  `_process` só fecha `_tasks[k]` quando o número bate, senão é o resultado repetido da órfã.
+- A mesma fila prendia o streaming normal (9 de 25 células depois de 10 s com a fila cheia):
+  as células vizinhas da do jogador agora vão na fila da frente; o anel de fora segue no fundo.
 
 ### Próximos passos (na ordem)
 1. Picos andando (~200 ms): `StreetGraph.build` ao trocar de célula (~60 ms) e `_refresh`
