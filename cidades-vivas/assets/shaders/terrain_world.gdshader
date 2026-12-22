@@ -54,6 +54,66 @@ float fbm(vec2 p) {
 	return v;
 }
 
+// Praças e largos do centro: laje de concreto, bloquete, paralelepípedo ou pedra portuguesa,
+// sorteados por trecho de 36 m. As juntas perdem contraste quando ficam menores que o pixel.
+vec4 plaza(vec2 p, float fw, float mid, float fine) {
+	vec2 block = floor(p / 36.0);
+	float pick = hash12(block + 0.37);
+	vec2 rim = 18.0 - abs(p - block * 36.0 - 18.0);
+	float px = max(fw, 0.002);
+	vec2 cell;
+	float gap;
+	float shift;
+	if (min(rim.x, rim.y) < 0.3) {
+		pick = 2.0;
+		cell = rim.x < rim.y ? vec2(0.6, 1.2) : vec2(1.2, 0.6);
+		gap = 0.008;
+		shift = 0.0;
+	} else if (pick < 0.32) {
+		cell = vec2(2.0);
+		gap = 0.022;
+		shift = 0.0;
+	} else if (pick < 0.58) {
+		cell = vec2(0.2, 0.1);
+		gap = 0.005;
+		shift = 0.5;
+	} else if (pick < 0.78) {
+		cell = vec2(0.22, 0.14);
+		gap = 0.016;
+		shift = 0.5;
+	} else {
+		cell = vec2(0.07);
+		gap = 0.007;
+		shift = 0.0;
+	}
+	vec2 q = vec2(p.x + mod(floor(p.y / cell.y), 2.0) * cell.x * shift, p.y);
+	float joint = max(paving_stripe(q.x + gap * 0.5, gap, cell.x, px), paving_stripe(q.y + gap * 0.5, gap, cell.y, px));
+	float seen = 1.0 - smoothstep(0.25, 0.9, fw / cell.y);
+	float tone = mix(0.5, hash12(floor(q / cell) + block * 3.0), seen);
+	vec3 c;
+	if (pick > 1.0) {
+		c = vec3(0.21, 0.205, 0.20) * (0.85 + 0.3 * tone);
+	} else if (pick < 0.32) {
+		c = mix(vec3(0.42, 0.40, 0.37), vec3(0.32, 0.31, 0.29), tone * 0.7 + mid * 0.3);
+		float crack = clamp((0.010 + fw * 0.5 - abs(vnoise(p * 1.3 + floor(tone * 9.0)) - 0.5) * 0.7) / max(fw, 0.004), 0.0, 1.0);
+		c *= 1.0 - 0.45 * crack * step(0.72, tone) * seen * (1.0 - smoothstep(0.01, 0.05, fw));
+	} else if (pick < 0.58) {
+		float band = paving_stripe(p.y, 0.6, 4.0, px);
+		c = mix(vec3(0.30, 0.29, 0.27), vec3(0.27, 0.115, 0.072), band) * (0.78 + 0.44 * tone);
+	} else if (pick < 0.78) {
+		c = mix(vec3(0.16, 0.157, 0.153), vec3(0.31, 0.29, 0.26), tone);
+	} else {
+		float wave = sin(p.x * 0.45 + sin(p.y * 0.38) * 2.2 + block.y);
+		c = mix(vec3(0.040, 0.043, 0.047), vec3(0.43, 0.405, 0.345), smoothstep(-0.03 - fw, 0.03 + fw, wave));
+		c *= 0.8 + 0.4 * tone;
+	}
+	c *= 0.9 + 0.2 * fine;
+	// mato e terra na junta onde pisam pouco
+	float weed = smoothstep(0.52, 0.7, fbm(p * 0.6 + 7.0)) * seen;
+	c = mix(c, mix(c * 0.42, vec3(0.085, 0.115, 0.035), weed), joint * 0.85);
+	return vec4(c, 0.86 - joint * 0.5 + (tone - 0.5) * 0.12 * seen + fine * 0.05);
+}
+
 // cor (rgb), altura do relevo fino (a) e rugosidade de um bioma
 vec4 biome_col(int b, vec2 p, vec4 gd, float big, float mid, float fine, float fw, out float rough, out vec2 slope) {
 	rough = 0.92;
@@ -99,17 +159,12 @@ vec4 biome_col(int b, vec2 p, vec4 gd, float big, float mid, float fine, float f
 		vec4 g = g_grass(p, gd, fw, vec3(0.15, 0.33, 0.10), vec3(0.29, 0.47, 0.14), 0.0, 0.7, rough, slope);
 		c = mix(g.rgb, g.rgb * (0.92 + 0.1 * step(0.5, fract((p.x + p.y) / 5.0))), 0.6);
 		h = g.a;
-	} else if (b == 103) { // centro: calçamento de concreto em placas e pedra
-		vec2 tile = 1.0 - abs(fract(p / 2.0) * 2.0 - 1.0);
-		float edge = min(tile.x, tile.y);
-		// Junta de dilatação com cobertura proporcional à largura do pixel.
-		float joint = clamp((0.012 + fw * 0.5 - edge) / fw, 0.0, min(1.0, 0.024 / fw));
-		vec3 base = mix(vec3(0.42, 0.40, 0.37), vec3(0.32, 0.31, 0.29), hash12(floor(p / 2.0)) * 0.7 + mid * 0.3);
-		float bevel = 1.0 - smoothstep(0.01, 0.07, edge);
-		c = base * (0.9 + 0.16 * fine + 0.07 * bevel - joint * 0.5);
+	} else if (b == 103) { // centro: cada quadra com o seu piso, entre faixas de granito
+		vec4 floor_col = plaza(p, fw, mid, fine);
+		c = floor_col.rgb;
 		float dirt = smoothstep(0.56, 0.84, fbm(p * 0.15));
-		c = mix(c, vec3(0.21, 0.18, 0.14), dirt * (0.32 + bevel * 0.35));
-		h = 0.86 - joint * 0.48 - bevel * 0.16 + fine * 0.05;
+		c = mix(c, c * vec3(0.55, 0.49, 0.40), dirt * 0.7);
+		h = floor_col.a;
 		rough = 0.8;
 	} else if (b == 104) { // pátio industrial e de porto: concreto gasto, cascalho, mancha de óleo
 		vec3 conc = mix(vec3(0.39, 0.37, 0.33), vec3(0.26, 0.25, 0.22), mid);

@@ -210,6 +210,10 @@ void fragment() {
 		p = walk_pom(p, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), px, sunk);
 		col = sidewalk_at(p, px, mid, fine, joint, relief, rough);
 		h = fine * 0.28 - joint * 0.35;
+		// nas avenidas, a faixa tátil corre a 1,5 m do meio-fio; na esquina o x recomeça e ela para
+		if (abs(x) > 9.0) {
+			walk_tactile(abs(x) - 10.0, s, px, col, rough, h);
+		}
 		walk_wear(p, px, joint, col, rough, h);
 		col *= 1.0 - 0.19 * cv_wet;
 		col *= 1.0 - 0.35 * sunk;
@@ -310,6 +314,9 @@ void fragment() {
 				cement = road_gutter(p, x, s, curb - ax, px, cement, rough, wear_h);
 				col = mix(col, cement, gutter);
 				basin += 0.29 * gutter;
+				if (paint_mask > 0.9) {
+					road_drain(p, x, s, curb - ax, px, col, rough, wear_h, metal);
+				}
 			}
 		}
 		float worn = 0.72 + 0.2 * mid + (agg - 0.5) * 0.42;
@@ -355,6 +362,16 @@ void fragment() {
 			col = mix(bare, col, hold);
 			rough = mix(rough, 0.6, paint * hold);
 			wear_h += 0.22 * paint * hold * near22;
+			if (cls == 3) { // tachas no eixo e na borda da rodovia
+				road_studs(ax - 3.92, s, 16.0, vec3(0.80, 0.80, 0.74), px, col, rough, wear_h);
+				road_studs(x, s + 4.0, 16.0, vec3(0.90, 0.46, 0.03), px, col, rough, wear_h);
+			} else if (cls == 4) {
+				road_studs(ax - 3.9, s, 12.0, vec3(0.80, 0.80, 0.74), px, col, rough, wear_h);
+				// sonorizador fresado no acostamento
+				float mill = dash(s, 0.16, 0.34) * line(ax, 8.2, 0.38);
+				col *= 1.0 - 0.42 * mill;
+				wear_h -= 0.5 * mill * near6;
+			}
 			// terra trazida da beirada
 			float dust = (1.0 - smoothstep(0.0, 0.9, verge + 0.6 * (fine - 0.5))) * smoothstep(0.3, 0.6, mid);
 			col = mix(col, vec3(0.20, 0.145, 0.095), dust * 0.55);

@@ -1967,6 +1967,25 @@ empurra o adulto) e, às vezes, `teleport_test` (um teleporte de 11 a 15 s). `na
 `detalhes_test` e `revestimentos_test` ainda não estão no fluxo do GitHub.
 
 Falta: medir na placa de vídeo do Murilo; refazer `longe.png` se entrarem espécies novas.
+
+### Em andamento (22/12, parado a pedido do Murilo)
+
+Do branch do PC `claude/cv-costa-capricho` (a33fc69c) veio, refeito nas cores e filtros de agora, só o
+que faltava. Trinca, óleo, remendo, tampa e sarjeta já existiam aqui em `road_wear.gdshaderinc`.
+- `terrain_world.gdshader` `plaza()`: piso do centro por trecho de 36 m (laje, bloquete,
+  paralelepípedo, pedra portuguesa) entre faixas de granito.
+- `road_wear.gdshaderinc`: `road_drain` (boca de lobo), `road_studs` (tachas), `walk_tactile` (piso
+  tátil nas avenidas); sonorizador na pista dupla em `road.gdshader`.
+- `facade.gdshader`: `peel` (tinta descascando), `tag` (pichação), `condenser` (ar-condicionado),
+  pela idade do quarteirão (`age`).
+- `natureza_test` e `revestimentos_test` com pontos do mapa do recorte (só passam com a PR 255 dentro).
+
+Próximos passos: 1) a tinta descasca demais nos quarteirões velhos (`edge` em `peel`; ver
+`a:100:-2150:10:45:15:p` e `b:700:-1500:10:200:15:p`); 2) a pichação e o sonorizador ainda não foram
+vistos em foto; 3) rodar `check`, `natureza_test`, `revestimentos_test`, `detalhes_test` e
+`fachadas_test` depois dos shaders novos; 4) fotos de antes e depois e PR nova para a `main`.
+Para o fio do mapa: um pedaço do chão fura o asfalto da avenida perto de (380, -1900); já era assim
+antes destes shaders.
 ## Movimentos gravados · branch `claude/project-thread-da4yyy`
 
 Pedido do Murilo (22/12/2026): "animações muito melhores", já pensando na câmera em 1ª e 3ª pessoa.

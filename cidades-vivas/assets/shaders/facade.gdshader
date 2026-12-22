@@ -84,6 +84,71 @@ void timber(vec2 bay, vec2 span, float sill, float top, bool entry, float aa,
 	height += beam * 0.8;
 }
 
+// Tinta que solta em placas no quarteirão velho e mostra o reboco, com a borda levantada.
+void peel(vec2 uv, float seed, float age, float aa, float fine, inout vec3 color, inout float height) {
+	float near = 1.0 - smoothstep(0.05, 0.2, aa);
+	float n = vnoise(uv * 1.1 + seed * 23.0) * 0.62 + vnoise(uv * 4.3 + seed * 41.0) * 0.26 + mix(0.5, vnoise(uv * 17.0), near) * 0.12;
+	float edge = 0.80 - 0.17 * age - 0.05 * (1.0 - smoothstep(0.3, 1.6, uv.y));
+	float soft = 0.006 + aa * 0.5;
+	float bare = smoothstep(edge - soft, edge + soft, n) * smoothstep(0.35, 0.6, age);
+	float lip = (1.0 - smoothstep(0.0, 0.02 + aa * 0.4, abs(n - edge))) * step(0.01, bare) * near;
+	color = mix(color, vec3(0.265, 0.245, 0.21) * (0.8 + 0.4 * fine), bare * 0.9);
+	color *= 1.0 - 0.35 * lip;
+	height -= bare * 0.22 * near;
+}
+
+// Pichação: palavras de letras altas e retas, uma a cada trecho de 7 m sorteado.
+void tag(vec2 uv, float len, float seed, float age, float aa, inout vec3 color) {
+	float cell = floor(uv.x / 7.0);
+	float pick = hash12(vec2(cell + seed * 53.0, 6.1));
+	if (aa > 0.12 || pick > 0.42 * smoothstep(0.5, 0.8, age)) {
+		return;
+	}
+	float low = 0.55 + 0.5 * fract(pick * 31.0);
+	float tall = 0.75 + 0.45 * fract(pick * 57.0);
+	float n = 4.0 + floor(fract(pick * 97.0) * 6.0);
+	vec2 q = vec2((uv.x - cell * 7.0 - 0.7) / 0.42, (uv.y - low) / tall);
+	q.x -= q.y * 0.12;
+	float i = floor(q.x);
+	if (i < 0.0 || i >= n || (cell + 1.0) * 7.0 > len || q.y < -0.1 || q.y > 1.1) {
+		return;
+	}
+	vec2 f = vec2(fract(q.x), q.y);
+	float k = hash12(vec2(i, cell) + seed * 71.0);
+	float k2 = fract(k * 17.0);
+	// cada letra junta duas hastes e uma ou duas travessas
+	float d = abs(f.x - 0.2) * 0.42;
+	d = min(d, k > 0.35 ? abs(f.x - 0.8) * 0.42 : abs(f.y - f.x) * 0.36);
+	float cross_y = k2 > 0.5 ? 0.92 : 0.5;
+	d = min(d, max(abs(f.y - cross_y) * tall, (abs(f.x - 0.5) - 0.34) * 0.42));
+	if (k2 < 0.6) d = min(d, max(abs(f.y - 0.08 - 0.3 * k) * tall, (abs(f.x - 0.5) - 0.34) * 0.42));
+	d = max(d, (abs(f.y - 0.5) - 0.5) * tall);
+	float ink = 1.0 - smoothstep(0.020 - aa * 0.5, 0.026 + aa * 0.5, d);
+	ink *= (0.75 + 0.25 * vnoise(uv * 30.0)) * (1.0 - smoothstep(0.05, 0.12, aa));
+	color = mix(color, fract(pick * 7.0) > 0.8 ? vec3(0.23, 0.018, 0.014) : vec3(0.012, 0.012, 0.015), ink * 0.88);
+}
+
+// Condensadora na mão-francesa, ao lado da janela: grade redonda, sombra e a água que escorre.
+void condenser(vec2 at, float aa, float fine, inout vec3 color, inout float ao, inout float rough, inout float height) {
+	float drip = stripe(at.x - 0.12, 0.05, aa) * step(at.y, -0.27) * smoothstep(-1.5, -0.27, at.y);
+	color = mix(color, color * vec3(0.52, 0.50, 0.43), drip * 0.75);
+	float under = (1.0 - smoothstep(0.0, 0.30, -0.27 - at.y)) * step(at.y, -0.27) * (1.0 - smoothstep(0.33, 0.45, abs(at.x)));
+	color *= 1.0 - 0.45 * under;
+	ao *= 1.0 - 0.4 * under;
+	vec2 e = vec2(0.39, 0.27) - abs(at);
+	float body = clamp(0.5 + min(e.x, e.y) / aa, 0.0, 1.0);
+	float r = length(at + vec2(0.10, 0.0));
+	float near = 1.0 - smoothstep(0.012, 0.05, aa);
+	float fan = 1.0 - smoothstep(0.205 - aa * 0.5, 0.205 + aa * 0.5, r);
+	float rings = mix(0.45, 0.5 + 0.5 * cos(r * 210.0), near);
+	vec3 shell = vec3(0.50, 0.485, 0.43) * (0.86 + 0.18 * fine);
+	shell *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.02 + aa, min(e.x, e.y)));
+	shell = mix(shell, mix(vec3(0.02), vec3(0.30, 0.29, 0.26), rings), fan);
+	color = mix(color, shell, body);
+	rough = mix(rough, 0.55, body);
+	height = mix(height, 1.4 - 0.5 * fan + 0.3 * rings * fan, body);
+}
+
 bool hidden_by(vec4 a, vec4 b) {
 	if (b.x <= 0.0 || wpos.y < b.z) return false;
 	vec2 v = wpos.xz - a.xy;
@@ -280,6 +345,14 @@ void fragment() {
 		}
 	}
 
+	// idade do quarteirão: varia aos poucos pela cidade, sem cortar um prédio ao meio
+	float age = smoothstep(0.28, 0.78, vnoise(wpos.xz / 190.0 + 8.3) + (seed - 0.5) * 0.3);
+	if (wall && L >= 2.0 && (st == 0 || st == 3 || st == 12 || st == 14)) {
+		peel(vec2(u, v), seed, age, aa, fine, col, h);
+	}
+	if (wall && L >= 2.0 && (st == 0 || st == 1 || st == 4 || st == 14)) {
+		tag(vec2(u, v), L, seed, age, aa, col);
+	}
 	if (wall && st != 2 && st != 13 && st < 15 && L >= 2.0) {
 		cv_wall_weather(wpos.xz, v, mid, fine, cv_wet, col, rough, ao);
 	} else if (!wall && (st == 7 || st == 8 || st == 9)) {
@@ -465,6 +538,11 @@ void fragment() {
 				col = mix(col, vec3(0.8, 0.79, 0.75) * (0.9 + 0.15 * fine), sl);
 				h = mix(h, 0.9, sl);
 			}
+			// ar-condicionado em parte das janelas de cima, onde a parede tem espaço
+			float side = 0.5 * (bw - ww);
+			if ((st == 0 || st == 3) && !is_ground && inb > 0.5 && side > 0.80 && fract(wid * 41.0) < 0.34) {
+				condenser(vec2(bu - bw + side * 0.5, fv - 0.62), aa, fine, col, ao, rough, h);
+			}
 			if (door > 0.5) {
 				vec2 dsize = st == 11 ? vec2(2.2, 3.6) : vec2(1.0, 2.15);
 				vec2 local = vec2(u - L * 0.5, v);
@@ -510,7 +588,7 @@ void fragment() {
 	// sujeira de chão e escorridos
 	if (wall && st != 2 && st != 15) {
 		float grime = (1.0 - smoothstep(0.0, 0.7, v)) * 0.25;
-		float streak = smoothstep(0.55, 0.85, vnoise(vec2(u * 1.5, v * 0.12) + seed * 17.0)) * 0.18;
+		float streak = smoothstep(0.55, 0.85, vnoise(vec2(u * 1.5, v * 0.12) + seed * 17.0)) * (0.08 + 0.2 * age);
 		ao *= 1.0 - (1.0 - smoothstep(0.0, 0.34, v)) * 0.4;
 		col *= 1.0 - grime - streak * (1.0 - step(0.5, float(st == 4 || st == 10)));
 	}

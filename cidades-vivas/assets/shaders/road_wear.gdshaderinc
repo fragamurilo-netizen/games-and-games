@@ -185,3 +185,54 @@ void walk_wear(vec2 p, float px, float joint, inout vec3 col, inout float rough,
 	float spill = smoothstep(0.66, 0.78, rw_fbm(p * 0.9 + 41.0));
 	col *= 1.0 - 0.17 * spill * near;
 }
+
+// Boca de lobo na sarjeta: grelha de ferro de 90 cm com barras atravessadas, uma a cada 29 m e
+// sorteada para cada lado da rua.
+void road_drain(vec2 p, float x, float s, float from_curb, float px, inout vec3 col, inout float rough, inout float h, inout float metal) {
+	float cell = floor(s / 29.0);
+	if (px > 0.12 || hash12(vec2(cell, x > 0.0 ? 1.0 : 2.0)) < 0.45) {
+		return;
+	}
+	float near = 1.0 - smoothstep(0.05, 0.12, px);
+	float along = 0.45 - abs(s - cell * 29.0 - 14.5);
+	float across = min(from_curb - 0.01, 0.31 - from_curb);
+	float inside = smoothstep(-px, px, min(along, across)) * near;
+	if (inside <= 0.0) {
+		return;
+	}
+	float frame = 1.0 - smoothstep(0.028 - px, 0.028 + px, min(along, across));
+	float bar = max(paving_stripe(s, 0.026, 0.06, px), frame);
+	vec3 iron = mix(vec3(0.060, 0.054, 0.049), vec3(0.085, 0.044, 0.024), smoothstep(0.45, 0.75, vnoise(p * 13.0)) * 0.7);
+	col = mix(col, mix(vec3(0.004), iron, bar), inside);
+	rough = mix(rough, mix(0.95, 0.5, bar), inside);
+	metal = max(metal, inside * bar * 0.5);
+	h = mix(h, bar * 0.8 - 0.6, inside);
+}
+
+// Tachas refletivas da rodovia: base de resina de 10 cm com o refletor virado para quem vem.
+// d = metros até o eixo da fila.
+void road_studs(float d, float s, float period, vec3 lens, float px, inout vec3 col, inout float rough, inout float h) {
+	float near = 1.0 - smoothstep(0.03, 0.12, px);
+	vec2 q = vec2(d, mod(s, period) - period * 0.5);
+	float body = (1.0 - smoothstep(0.05 - px, 0.05 + px, max(abs(q.x), abs(q.y)))) * near;
+	float face = smoothstep(0.022 - px, 0.022 + px, abs(q.y)) * step(abs(q.x), 0.042);
+	col = mix(col, mix(vec3(0.62, 0.60, 0.54), lens, face), body);
+	rough = mix(rough, mix(0.6, 0.18, face), body);
+	h += body * 0.9;
+}
+
+// Piso tátil direcional: placa de 25 cm com quatro barras ao longo da calçada.
+void walk_tactile(float d, float s, float px, inout vec3 col, inout float rough, inout float h) {
+	float on = 1.0 - smoothstep(0.125 - 0.5 * px, 0.125 + 0.5 * px, abs(d));
+	if (on <= 0.0) {
+		return;
+	}
+	float bars = paving_stripe(d + 0.125, 0.034, 0.0625, px);
+	float joint = paving_stripe(s, 0.006, 0.25, px);
+	float worn = vnoise(vec2(d * 9.0, s * 1.3)) * 0.6 + vnoise(vec2(d * 40.0, s * 17.0)) * 0.4;
+	vec3 tile = mix(vec3(0.40, 0.235, 0.040), vec3(0.23, 0.17, 0.085), smoothstep(0.35, 0.75, worn));
+	tile *= (0.78 + 0.3 * bars) * (1.0 - 0.5 * joint);
+	col = mix(col, tile, on);
+	rough = mix(rough, 0.72, on);
+	h = mix(h, 0.45 * bars - 0.3 * joint, on);
+}
