@@ -112,9 +112,13 @@ func _setup() -> void:
 	pick = 1 if kind != "cama" else 0
 
 
+var water: AguaPiscina            # piscina dos saltos
+
+
 func _pool() -> void:
 	H0 = 10.0 if kind == "plataforma" else 3.0
-	Venues.pool(self, 25.0, 21.0, 5.0, {"rows": 12})
+	water = Venues.pool(self, 25.0, 21.0, 5.0, {"rows": 12, "agua": {"causticas": 0.4, "mexida": 0.3}})
+	water.sozinha = false
 	fx = Fx.burst(self, "agua", 160)
 	var b := Build.new()
 	var z := -10.5
@@ -308,6 +312,8 @@ func _off(a: Athlete) -> float:
 
 
 func _tick(dt: float) -> void:
+	if water != null and Sport.draw_anim:
+		water.avancar(dt)
 	st_t += dt
 	if board != null and kind == "trampolim":
 		bendv += (-bend * 340.0 - bendv * 5.0) * dt
@@ -455,6 +461,7 @@ func _touch() -> void:
 		pm.initial_velocity_max = lerpf(2.2, 6.5, big)
 		pm.spread = lerpf(12.0, 50.0, big)
 		Fx.at(fx, Vector3(a.position.x, -0.05, com.z))
+		water.bate(Vector3(a.position.x, -0.12, com.z), lerpf(0.7, 3.0, big), lerpf(0.28, 0.6, big))
 	Sfx.play("mergulho_limpo" if e < 9 else "mergulho", 0.9)
 	var sc := _judge(10.0 - e * 0.115 - (1.0 - q) * 1.4)
 	var pts := sc * float(trick[6])

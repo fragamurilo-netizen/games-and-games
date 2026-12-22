@@ -503,6 +503,9 @@ static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: 
 			nn = (nn + (p - center).normalized() * 1.5).normalized()
 		nrm[r] = nn
 		cu[r * 4] = p.y
+	if "sobrancelha" in mat:                # fica logo acima da pele, não enterrada nela
+		for r in n:
+			pos[r] += Vector3(signf(pos[r].x) * 0.0006, 0.0, 0.0030)
 	var idx := PackedInt32Array()
 	for t in range(0, tri.size(), 3):
 		if not parts.is_empty() and not part_of[pv[tri[t]]] in parts:
@@ -511,7 +514,7 @@ static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: 
 	var a := _arrays(pos, nrm, pk["uv"], idx, pk["bones"], pk["weights"])
 	a[Mesh.ARRAY_COLOR] = col
 	a[Mesh.ARRAY_CUSTOM0] = cu
-	return {"arrays": a, "lods": _lod(mat, a), "mat": mat, "fmt": Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT}
+	return {"arrays": a, "lods": _lod(mat, a) if not "sobrancelha" in mat else {}, "mat": mat, "fmt": Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT}
 
 
 static func _packed(cd: Dictionary) -> Dictionary:
@@ -647,7 +650,7 @@ static func _hair_mat(n: String) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/hair.gdshader")
 		m.set_shader_parameter("tex", texture(n))
-		m.set_shader_parameter("alpha_cut", 0.3 if n == "cartao_cilios" else (0.35 if "sobrancelha" in n else 0.48))
+		m.set_shader_parameter("alpha_cut", 0.3 if n == "cartao_cilios" else (0.16 if "sobrancelha" in n else 0.48))
 		_tex[key] = m
 	return _tex[key]
 

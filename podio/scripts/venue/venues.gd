@@ -97,8 +97,8 @@ static func _scoreboard(w: Node3D, p: Vector3, yaw: float) -> void:
 
 ## Parque aquático: piscina de comprimento L (eixo X) e largura W, borda em y = 0.
 ## Devolve o material da água. Superfície em y = -0.12.
-static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}) -> ShaderMaterial:
-	Stage.sky(w, "interno", 30.0)
+static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}) -> AguaPiscina:
+	var ceu := Stage.sky(w, "interno", 30.0)
 	var b := Build.new()
 	var tile := Color("#e4eaee")
 	var hx := L * 0.5
@@ -121,7 +121,9 @@ static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}
 		b.box(Vector3(0, 0.005, r[0].z), r[1])
 	w.add_child(b.node())
 	Stage.arena(w, hx + ox, hz + oz, int(o.get("rows", 13)), {"seat": Color("#1f6fc0"), "seat2": Color("#17c3b2"), "height": 20.0})
-	return Stage.water(w, Vector2(L, W), Vector3(0, -0.12, 0), o.get("agua", {}), 0.35)
+	var op := {"sol": ceu["sun"], "ceu": Color(0.55, 0.62, 0.70)}
+	op.merge(o.get("agua", {}), true)
+	return AguaPiscina.nova(w, Vector2(L, W), Vector3(0, -0.12, 0), op)
 
 
 ## Raia de remo e canoagem: água ao longo de X, com 8 raias de w metros, chegada em x = 0.

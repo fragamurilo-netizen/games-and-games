@@ -21,7 +21,7 @@ var state := "prontos"
 var rh: Rhythm
 var my_q := 0.7
 var breath := 1.0
-var water: ShaderMaterial
+var water: AguaPiscina
 var fx: Array = []
 var fem := false
 var turn_q := 0.5
@@ -34,7 +34,8 @@ func _setup() -> void:
 	strokes = ev["p"]["nados"]
 	laps = strokes.size()
 	vbase = float(ev["p"]["vel"])
-	water = Venues.pool(self, 50.0, 8 * LANE + 5.0)
+	water = Venues.pool(self, 50.0, 8 * LANE + 5.0, 2.4, {"agua": {"raias": range(9).map(func(k: int) -> float: return (k - 4) * LANE)}})
+	water.sozinha = false
 	_lanes()
 	for i in people.size():
 		run.append({"lane": [3, 4, 2, 5, 1, 6, 0, 7][(i - me + 8) % 8], "s": 0.0, "v": 0.0, "done": -1.0, "react": rng.randf_range(0.6, 0.72), "sub": 0.0, "ph": rng.randf(), "mode": "bloco", "mt": 0.0, "lap": 0, "y": 0.75})
@@ -201,7 +202,7 @@ func _tick(dt: float) -> void:
 		hype_base = 0.4 + 0.45 * clampf(float(run[me]["s"]) / (laps * 50.0), 0, 1)
 		for i in people.size():
 			_swim(i, dt)
-		_wakes()
+		_wakes(dt)
 		if float(run[me]["done"]) > 0.0 and (gun > float(run[me]["done"]) + 3.2 or run.all(func(r: Dictionary) -> bool: return float(r["done"]) > 0.0)):
 			finish(_order(true), 1.6)
 	_cams()
@@ -380,7 +381,7 @@ func _place(i: int) -> void:
 			a.set_rig(Moves.golfinho(mt * 2.1, st == "costas"), 0.2)
 			(fx[i] as GPUParticles3D).emitting = false
 		"nado":
-			a.position = Vector3(x, Y, z)
+			a.position = Vector3(x, Y - 0.07, z)      # o corpo flutua um pouco abaixo da linha da água
 			a.rotation.y = fwd
 			var ph := float(r["ph"])
 			var rig: Dictionary
@@ -408,23 +409,30 @@ func _place(i: int) -> void:
 			(fx[i] as GPUParticles3D).emitting = false
 
 
-func _wakes() -> void:
+func _wakes(dt: float) -> void:
 	if not Sport.draw_anim:
 		return
-	var w := PackedVector4Array()
 	for i in people.size():
 		var r: Dictionary = run[i]
-		var on := 0.0
+		var dr := _dir(int(r["lap"]))
+		var p := Vector3(_x(float(r["s"])), Y, _lane_z(i))
+		var era: String = r.get("era", "bloco")
 		if r["mode"] == "nado":
-			on = 1.0
-		elif r["mode"] in ["vira", "fim"] or (r["mode"] == "sub" and float(r["mt"]) < 0.5):
-			on = 0.6
-		var lap := int(r["lap"])
-		var x := _x(float(r["s"]))
-		w.append(Vector4(x - _dir(lap) * 0.9, _lane_z(i), 0.85 * on, 0.55))
-		w.append(Vector4(x - _dir(lap) * 2.1, _lane_z(i), 0.45 * on, 0.8))
-	water.set_shader_parameter("wakes", w)
-	water.set_shader_parameter("n_wakes", w.size())
+			water.nadador(p, Vector3(dr * float(r["v"]), 0, 0))
+			# duas entradas de mão por ciclo no livre e nas costas, uma nos outros
+			var n := int(floorf(float(r["ph"]) * (2.0 if strokes[int(r["lap"])] in ["livre", "costas"] else 1.0)))
+			if n != int(r.get("br", -1)):
+				r["br"] = n
+				water.bracada(p + Vector3(dr * 0.75, 0, 0.22 * (1 if n % 2 else -1)))
+		if era != r["mode"]:
+			if era == "voo":
+				water.bate(p, 1.5, 0.45)
+			elif r["mode"] == "vira":
+				water.bate(p, 0.8)
+			elif r["mode"] == "fim":
+				water.bate(p, 0.5)
+			r["era"] = r["mode"]
+	water.avancar(dt)
 
 
 func _cams() -> void:

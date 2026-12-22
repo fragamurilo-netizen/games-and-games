@@ -14,10 +14,17 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	float strand = fract(sin(floor(UV.x * 700.0) * 12.9898) * 43758.5);
-	ALBEDO *= 0.72 + 0.5 * strand;
-	ROUGHNESS = 0.62;
-	SPECULAR = 0.28;
+	// fios: cada um pega a luz num ângulo um pouco diferente
+	float id = floor(UV.x * 620.0);
+	float strand = fract(sin(id * 12.9898) * 43758.5);
+	float lock_ = fract(sin(floor(UV.x * 90.0) * 78.233) * 43758.5);
+	float far = clamp(1.0 - fwidth(UV.x) * 400.0, 0.0, 1.0);
+	ALBEDO = max(ALBEDO, vec3(0.010, 0.008, 0.007)) * mix(1.0, 0.70 + 0.55 * strand, far) * (0.88 + 0.24 * lock_);
+	vec3 side = normalize(dFdx(VERTEX) * dFdy(UV.y) - dFdy(VERTEX) * dFdx(UV.y) + vec3(1e-6));
+	NORMAL = normalize(NORMAL + side * ((strand - 0.5) * 0.30 * far + (lock_ - 0.5) * 0.25));
+	ROUGHNESS = 0.46;
+	SPECULAR = 0.42;
+	BACKLIGHT = ALBEDO * 0.35;
 	AO = mix(0.55, 1.0, t.a);
 	AO_LIGHT_AFFECT = 0.4;
 }

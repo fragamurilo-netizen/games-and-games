@@ -183,8 +183,12 @@ func _gym() -> void:
 		_ribbon_make()
 
 
+var water: AguaPiscina            # piscina do nado artístico
+
+
 func _pool() -> void:
-	Venues.pool(self, 30.0, 22.0, 3.0, {"rows": 12})
+	water = Venues.pool(self, 30.0, 22.0, 3.0, {"rows": 12, "agua": {"causticas": 0.5, "mexida": 0.4}})
+	water.sozinha = false
 	for i in team.size():
 		var f := Fx.burst(self, "agua", 26)
 		fxs.append(f)
@@ -295,6 +299,8 @@ func _close_el(i: int) -> void:
 
 
 func _tick(dt: float) -> void:
+	if water != null and Sport.draw_anim:
+		water.avancar(dt)
 	if end_t >= 0.0:
 		end_t += dt
 		if kind == "fita":
@@ -726,6 +732,7 @@ func _swim(dt: float) -> void:
 				if j > 0.1 and not e.has("s%d" % i):
 					e["s%d" % i] = 1
 					Fx.at(fxs[i], p + Vector3(0, -0.05, 0))
+					water.bate(Vector3(p.x, -0.12, p.z), 0.7, 0.35)
 					if i == 0:
 						Sfx.play("mergulho", 0.4)
 		elif c in ["vertical", "espacate"]:
@@ -770,7 +777,9 @@ func _swim(dt: float) -> void:
 			back["ark"] = 60.0
 			base["rot"] = Vector3.ZERO
 			r = Moves.mix(base, back, ee)
-		a.position = p + Vector3(0, -0.12, 0)
+		a.position = p + Vector3(0, -0.16, 0)
+		if Sport.draw_anim:
+			water.nadador(Vector3(p.x, -0.12, p.z), Vector3(sin(t * 1.3 + i), 0, cos(t * 1.3 + i)) * 0.5, 0.5, 0.25)
 		if c == "estrela_n":
 			# cabeças para o centro
 			var ang := rad_to_deg(atan2(p.x, p.z))
