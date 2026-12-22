@@ -476,6 +476,9 @@ func _read(c: Dictionary, f: Dictionary) -> Dictionary:
 		return _r("aceno", 0.7, say("acena_ruim" if m.dia == _today() and str(m.ask.get("tom", "")) == "ruim" else "acena", e, post))
 	if f.neg and not f.ask and f.qu == "" and f.verb in ["contar", "falar", "espalhar", "comentar", "dizer"] and f.subj in ["", "voce"] and (" ninguem " in " " + str(f.norm) + " " or f.words <= 5):
 		return _r("segredo", 0.96, say("segredo_guardado", e, post), {"emo": "neutra", "sigilo": true, "ef": {"simpatia": 1, "confianca": 1}})
+	var screen := _screen_order(c, f)
+	if not screen.is_empty():
+		return screen
 	match str(f.act):
 		"saudacao":
 			var key := "bom_dia" if "bom dia" in f.norm else ("boa_tarde" if "boa tarde" in f.norm else ("boa_noite" if "boa noite" in f.norm else "comprimento_duplo"))
@@ -522,6 +525,16 @@ func _read(c: Dictionary, f: Dictionary) -> Dictionary:
 		"tema":
 			return _topic(c, f)
 	return _report(c, f)
+
+
+## Pedido sobre a tela da pessoa, dito de qualquer jeito: "fecha isso", "posso jogar também?".
+func _screen_order(c: Dictionary, f: Dictionary) -> Dictionary:
+	if sim == null:
+		return {}
+	var got := Orders.read(f, sim, c.e.id)
+	if got.is_empty() or not got.order.has("tela") or got.order.tela == "juntar" and not sim.pcs.at_desk(c.e) and not sim.pcs.use.has(c.e.id):
+		return {}
+	return _start_order(c, f, got, Orders.decide(c.e, got.order, f, c.post, sim))
 
 
 ## Campos vindos da própria oração: eco com a pessoa trocada, objeto, sujeito, infinitivo.
@@ -741,6 +754,8 @@ func _question(c: Dictionary, f: Dictionary) -> Dictionary:
 	if sum != "":
 		x.conta = sum
 		return _r("conta", 1.0, say("conta_zero" if sum == "zero" else ("conta_feita" if e.habilidade > 0.32 else "conta_errada"), e, post, x), {"conta": sum})
+	if sim != null and sim.pcs.use.has(e.id) and RegEx.create_from_string("^(e )?(o )?que (e |eh |foi |era )?(isso|isto|aquilo)( ai| aqui| na tela)?$").search(text) != null:
+		return _from(c, {"id": "tela", "fonte": "tela"}, f, 1.0)
 	if text in ["por que", "porque", "por que nao", "por que sim", "como assim", "e por que", "por que isso"]:
 		if m.porque != "" and m.dia == _today():
 			x.porque = m.porque
@@ -886,6 +901,10 @@ func _from(c: Dictionary, q: Dictionary, f: Dictionary, sure: float, other: Empl
 		elif got.key.begins_with("ferido_") or got.key.begins_with("briga_"):
 			extra.emo = "brava" if got.key != "briga_paz" else "neutra"
 			sure = maxf(sure, 0.97)
+		elif got.key in ["aposta_vicio", "aposta_perde", "vaga_conta"]:
+			extra.emo = "triste"
+		elif got.key in ["tela_mente", "tela_troca", "tela_nega", "tela_viu", "adulto_nega", "adulto_conta", "robo_nega", "bico_nega", "vaga_nega", "aposta_nega"]:
+			extra.emo = "envergonhada"
 		if got.x.has("_boato"):
 			extra.boato_dito = got.x._boato
 		return _r(q.id, sure, source_line(got, e, c.post, c.x), extra)
@@ -1220,6 +1239,12 @@ func _start_order(c: Dictionary, f: Dictionary, got: Dictionary, topa: String, l
 	if topa == "nao":
 		return _r("recusa", 0.97, fill(choose(order.get("nao", d.recusa), e, c.post, "nao_" + order.id), x), {"emo": "brava" if warmth(e, c.post) == "-" else "neutra", "ordem": order.id})
 	var out := _r(order.id, 0.97, line, {"ordem": order.id, "ef": order.get("ef", {}), "emo": "neutra"})
+	if order.has("tela"):
+		if ScreenTalk.clean_line(e, order, sim, x):
+			out.line = fill(choose(order.limpo, e, c.post, "limpo_" + order.id), x)
+			return out
+		out.tela = order.tela
+		out.emo = "divertida" if order.tela == "juntar" else "envergonhada"
 	if line == "":
 		var pool: Array = order.get("mal" if topa == "mal" else "sim", [])
 		if pool.is_empty():
@@ -1648,6 +1673,8 @@ func commit(e: Employee, r: Dictionary) -> void:
 			sim.brawls.resent(e, sim.by_id[talk.id], str(talk.motivo), float(talk.atrito))
 		if talk.crush:
 			e.mente["soube_paixao"] = {"id": talk.id, "dia": today}
+	if sim != null and r.has("tela"):
+		sim.pcs.asked(e, r.tela)
 	if sim != null and r.has("boato_dito"):
 		var told := sim.rumors.by_id(int(r.boato_dito))
 		if not told.is_empty():

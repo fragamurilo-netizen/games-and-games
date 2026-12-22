@@ -985,9 +985,14 @@ func _do_ajudar(e: Employee, _s: Dictionary, _a: Dictionary, post: Dictionary) -
 	_end(e, "aceita_ajuda" if yes else "nega_ajuda", "Aceitou ajuda. A vontade de apostar caiu bastante." if yes else "Ainda não quer falar disso.", "triste" if yes else "", true)
 
 
-func _do_segurar(e: Employee, _s: Dictionary, _a: Dictionary, post: Dictionary) -> void:
+## O que mais falta para a pessoa ficar: dinheiro, respeito, futuro ou folga.
+func missing(e: Employee, post: Dictionary) -> String:
 	var needs := {"dinheiro": clampf((4600.0 - e.salario) / 3000.0, 0.0, 1.0) + 0.25, "respeito": post.raiva + post.humilhado, "futuro": e.t("ambicao") * 0.75, "folga": e.v("estresse") * 0.9}
-	var want: String = needs.keys().reduce(func(x: String, y: String) -> String: return x if needs[x] >= needs[y] else y)
+	return needs.keys().reduce(func(x: String, y: String) -> String: return x if needs[x] >= needs[y] else y)
+
+
+func _do_segurar(e: Employee, _s: Dictionary, _a: Dictionary, post: Dictionary) -> void:
+	var want := missing(e, post)
 	e.mente.falta = {"o_que": want, "dia": sim.day}
 	e.mente.saida = maxf(0.0, float(e.mente.get("saida", 0.0)) - 0.3)
 	e.add("simpatia", 6)
@@ -1042,6 +1047,32 @@ func _do_historico(e: Employee, _s: Dictionary, _a: Dictionary, _post: Dictionar
 	catches.push_front({"dia": sim.day, "hora": sim.clock_text(), "quem": e.id, "app": top, "prova": true})
 	_reveal(e, a)
 	_end(e, "historico_sujo", "%s: %d minutos hoje." % [a.nome, roundi(mine[top])], "envergonhado", true)
+
+
+## Pedido feito em conversa: "fecha isso", "me mostra o histórico", "posso jogar também?".
+func asked(e: Employee, what: String) -> void:
+	var s: Dictionary = use.get(e.id, {})
+	match what:
+		"fechar":
+			e.add("medo", 1)
+			scolded(e)
+		"mostrar":
+			var mine: Dictionary = spent.get(e.id, {})
+			var top: String = s.get("app", "")
+			for id: String in mine:
+				if top == "" or float(mine[id]) > float(mine.get(top, 0.0)):
+					top = id
+			if top == "":
+				return
+			e.add("estresse", 4)
+			e.mente.tela = {"app": top, "dia": sim.day, "min": sim.abs_min, "ha": roundi(mine.get(top, 0.0))}
+			_reveal(e, app(top))
+			scolded(e)
+		"juntar":
+			if s.is_empty():
+				s = open(e, "cobrinha" if e.t("disciplina") > 0.4 else "blocos", 30.0)
+			card = {"id": e.id, "mode": "tela", "since": sim.abs_min, "app": s.app, "secret": "", "result": "", "done": false}
+			_do_juntar(e, s, app(s.app), {})
 
 
 ## Bronca ou ordem dada por outro caminho (conversa, menu): fecha a tela e sossega um tempo.

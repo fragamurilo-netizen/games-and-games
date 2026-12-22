@@ -1,0 +1,480 @@
+{
+ "_doc": "Conversa sobre o que cada um faz no computador (scripts/ai/talk/screen_talk.gd). 'eu', 'colega' e 'empresa' entram nos padrões de perguntas.json; 'fontes' entra em fontes.json; 'ordens' entra em ordens.json ('tela' = o que acontece com a tela). Mesmos prefixos e marcas daqueles arquivos.",
+ "eu": [
+  {
+   "id": "tela",
+   "p": [
+    "que isso/isto/esse/essa/aquilo tela/computador/pc/monitor/notebook",
+    "que @ter tela/computador/pc/monitor/notebook",
+    "que @fazer computador/pc/internet/tela/notebook",
+    "que @ver/@assistir/@jogar/@ler/@olhar/@acessar ai/computador/tela/pc/internet",
+    "@estar jogando/assistindo/navegando que",
+    "que site esse/@ser/@estar",
+    "que jogo esse/@ser/@estar",
+    "que video esse/@ser/@estar",
+    "que aba/abas/janela",
+    "tela mudou/trocou/fechou",
+    "@fechar que ai/agora/rapido",
+    "@esconder que",
+    "@trocar tela/aba/janela"
+   ],
+   "fonte": "tela"
+  },
+  {
+   "id": "tela_trabalha",
+   "p": [
+    "@trabalhar mesmo/realmente/verdade/serio",
+    "@estar trabalhando !quanto !tempo !quantas",
+    "@enrolar",
+    "@jogar expediente/trabalho/servico/ai/agora",
+    "@brincar computador/trabalho/expediente",
+    "@trabalhar hoje quanto"
+   ],
+   "fonte": "tela"
+  },
+  {
+   "id": "recorde",
+   "p": [
+    "recorde seu/qual/quanto/quantos/cobrinha/blocos/minado/paciencia",
+    "quantos pontos @fazer/@ter",
+    "melhor cobrinha/blocos/minado/paciencia",
+    "quem recorde"
+   ],
+   "fonte": "recorde"
+  },
+  {
+   "id": "aposta",
+   "p": [
+    "@apostar quanto/voce/ainda/muito/dinheiro",
+    "@perder quanto aposta/apostas/jogo/tigrinho/capivara/cassino",
+    "@ganhar quanto aposta/apostas/capivara/cassino",
+    "viciado/viciada jogo/aposta/apostas",
+    "@dever aposta/apostas/agiota",
+    "@jogar tigrinho/capivara/cassino/caca-niquel"
+   ],
+   "fonte": "aposta"
+  },
+  {
+   "id": "vaga",
+   "p": [
+    "@procurar emprego/vaga/trabalho/servico",
+    "@buscar emprego/vaga",
+    "@mandar curriculo/curriculos",
+    "@fazer entrevista outra/outro/fora",
+    "proposta outra/outro/concorrente/emprego/empresa",
+    "outro emprego @querer/@ter/@procurar/@arrumar",
+    "@atualizar curriculo"
+   ],
+   "fonte": "vaga"
+  },
+  {
+   "id": "adulto",
+   "p": [
+    "@ver/@assistir/@entrar/@acessar porno/pornografia/putaria/sacanagem/adulto",
+    "site/sites/video/videos porno/adulto/adultos/pornografico/pornograficos",
+    "porno trabalho/computador/aqui/expediente"
+   ],
+   "fonte": "site_adulto"
+  },
+  {
+   "id": "robo",
+   "p": [
+    "@usar ia/robo/chatgpt/inteligencia",
+    "robo/ia @escrever/@fazer",
+    "texto/email robo/ia"
+   ],
+   "fonte": "robo"
+  },
+  {
+   "id": "bico",
+   "p": [
+    "@fazer bico/bicos/freela/freelance/frila/frilas",
+    "bico/freela/frila voce/seu/ainda"
+   ],
+   "fonte": "bico"
+  },
+  {
+   "id": "grupo_zap",
+   "p": [
+    "grupo sem mim",
+    "grupo @falar/@dizer/@comentar",
+    "grupo zap/whatsapp/zapinho/firma que"
+   ],
+   "fonte": "grupo_zap"
+  }
+ ],
+ "colega": [
+  {
+   "id": "tela_dele",
+   "p": [
+    "@fazer computador/pc/tela/internet",
+    "@ver/@jogar/@assistir computador/pc/tela/internet/expediente/ai/trabalho/que",
+    "tela/computador/pc @ter que",
+    "@trabalhar mesmo/verdade/realmente/serio",
+    "@enrolar",
+    "@ver/@assistir porno/site/video/videos/serie",
+    "@dormir mesa/trabalho/expediente",
+    "@apostar",
+    "@procurar emprego/vaga"
+   ],
+   "fonte": "colega_tela"
+  }
+ ],
+ "empresa": [
+  {
+   "id": "quem_enrola",
+   "p": [
+    "quem @jogar/@enrolar/@dormir/@apostar",
+    "quem @ver/@assistir porno/video/videos/serie/besteira",
+    "quem internet/redes",
+    "quem @trabalhar nao/menos",
+    "quem mais/tempo @perder/@enrolar"
+   ],
+   "fonte": "quem_enrola"
+  }
+ ],
+ "fontes": {
+  "tela_limpa": [
+   "Planilha. Duas colunas. Uma delas é emocionante.",
+   "Trabalho. Eu sei que parece mentira, mas é trabalho.",
+   "{Projeto}. Quer sentar e ver? São quarenta abas.",
+   "-O que você pediu. Quer conferir a ortografia também?",
+   "+Tô terminando o que você me passou. Vem ver, tá ficando bom.",
+   "!{Projeto}! E olha que beleza: hoje o sistema só caiu duas vezes."
+  ],
+  "tela_conta": [
+   "{confissao}",
+   "{App}. Faz uns {n} minutos. Pronto, falei.",
+   "Era {app}. Eu ia fechar. Em algum momento da vida.",
+   "+Você vai rir: {app}. {n} minutos. Já fechei.",
+   "-{App}. Vai descontar do salário?"
+  ],
+  "tela_mente": [
+   "{desculpa}",
+   "{desculpa} Já fechei, inclusive.",
+   "Isso? {desculpa}"
+  ],
+  "tela_troca": [
+   "Que tela? Essa? É a planilha. Sempre foi a planilha.",
+   "Mudou nada, não. É o monitor que pisca.",
+   "Você viu alguma coisa? Porque eu não vi nada.",
+   "-Eu mudo de janela o dia inteiro. Chama trabalhar."
+  ],
+  "tela_hoje": [
+   "Agora, trabalho. Mais cedo teve uns {n} minutos de {app}, não vou mentir.",
+   "Trabalhando. Se quer o histórico completo, tem {n} minutos de {app}. O resto é suor.",
+   "+Tô rendendo. Descontando {n} minutos de {app}, mas isso foi por saúde."
+  ],
+  "tela_nega": [
+   "Só trabalho, do começo ao fim. Por quê? Quem falou?",
+   "Eu? Nem lembro qual foi a última vez que abri outra coisa.",
+   "-Eu trabalho. Pode olhar em volta antes de vir em mim."
+  ],
+  "tela_viu": [
+   "Você viu o que era. {App}. Quer que eu repita em voz alta?",
+   "De novo isso? Foi {app}, foram {n} minutos, passou.",
+   "-Você já viu e já fez cara feia. Agora eu tô trabalhando.",
+   "+Depois daquela, só trabalho. Nem o papel de parede eu olho mais."
+  ],
+  "tela_fora": [
+   "Na tela? Eu tô longe da minha mesa, chefe. Deve estar passando o descanso de tela.",
+   "Deixei bloqueado. Tem nada lá, não. Nem adianta ir ver. Digo, pode ir."
+  ],
+  "recorde_meu": [
+   "{Jogo}: {pontos} pontos. Recorde do andar. Pode conferir.",
+   "!{Pontos} em {jogo}! Ninguém aqui chega perto. Quer tentar?",
+   "+{Pontos} pontos em {jogo}. Eu não me orgulho. Mentira, me orgulho muito."
+  ],
+  "recorde_outro": [
+   "Fiz {pontos} em {jogo}. O recorde do andar é {top}, de {quem}. Por enquanto.",
+   "{Pontos}. {Quem} tem {top} e lembra a gente disso todo dia."
+  ],
+  "recorde_nada": [
+   "Eu não jogo no trabalho. Mas dizem que {quem} fez {top} em {jogo}.",
+   "Recorde de quê? De fingir que leio e-mail? Invict(a).",
+   "-Eu venho aqui trabalhar."
+  ],
+  "aposta_perde": [
+   "Tô {saldo} no prejuízo. Não conta pra ninguém. Nem pra mim.",
+   "Perdi {saldo}. Ia recuperar na próxima. Faz um mês que é na próxima.",
+   "-{Saldo}. O dinheiro é meu e a vergonha também."
+  ],
+  "aposta_ganha": [
+   "Tô ganhando! {Saldo} no lucro. Se eu parasse hoje... eu não vou parar hoje.",
+   "+{Saldo} no azul. A capivara gosta de mim."
+  ],
+  "aposta_vicio": [
+   "Posso falar sério? Eu não tô conseguindo parar. Já foram {saldo}.",
+   "Eu digo que controlo. Eu não controlo, chefe. São {saldo}."
+  ],
+  "aposta_nada": [
+   "Aposto nada. Já trabalho aqui, chega de risco.",
+   "Só o bolão da firma. E perco.",
+   "-Não. E não gosto da pergunta."
+  ],
+  "aposta_nega": [
+   "Eu? Não. Quem falou?",
+   "Não aposto. Invisto em emoção. Quer dizer, não. Não aposto."
+  ],
+  "vaga_conta": [
+   "Tô olhando, sim. {Falta}.",
+   "Mandei uns currículos. Eu queria ficar, mas {falta}.",
+   "-Tô. {Falta}. Alguma surpresa?",
+   "+Tô, e me dói falar isso pra você. É que {falta}."
+  ],
+  "vaga_nega": [
+   "Eu? Não, imagina. Tô ótim(a). Por quê? Alguém falou alguma coisa?",
+   "Era pro meu primo.",
+   "Vaga? De garagem, só se for."
+  ],
+  "vaga_nao": [
+   "Não. Eu gosto daqui. Mais do que eu admito.",
+   "Se me ligarem, eu atendo. Mas procurar, não tô procurando.",
+   "+Sair daqui? E quem ia aguentar você?"
+  ],
+  "adulto_nunca": [
+   "No TRABALHO? Não! Que ideia.",
+   "Não, chefe. E agora eu vou passar o dia pensando em quem vê.",
+   "-Isso é pergunta que se faça? Não.",
+   "!Eu mal tenho coragem de abrir foto de praia aqui!"
+  ],
+  "adulto_nega": [
+   "Eu? NÃO. Nunca. Que calor aqui, né?",
+   "Quem falou? Digo, não. Nunca.",
+   "Aquilo foi vírus. Quer dizer, não foi nada. O que você viu?"
+  ],
+  "adulto_conta": [
+   "Foi uma vez. Duas. A internet daqui é melhor que a de casa, infelizmente.",
+   "Eu não me orgulho. E o computador travou bem na hora, se te serve de castigo.",
+   "Abri, me arrependi, fechei. Nessa ordem. Não vai repetir."
+  ],
+  "robo_sim": [
+   "Uso pra começar. Depois eu coloco meus erros, pra ficar natural.",
+   "Ele escreve, eu assino. É uma parceria.",
+   "+Uso, e rendo o dobro. Se você contar, eu nego."
+  ],
+  "robo_nega": [
+   "Robô? Eu? Claro! Segue uma versão mais... quer dizer, não.",
+   "Não. Eu escrevo tudo. Até os travessões."
+  ],
+  "robo_nao": [
+   "Não. Se é pra errar, eu erro com as minhas mãos.",
+   "Tentei uma vez. Ele pediu demissão antes de mim."
+  ],
+  "bico_sim": [
+   "Faço. Meu salário acaba no dia 20 e o mês não.",
+   "Um cardápio aqui, um logotipo ali. Nada que atrapalhe. Muito."
+  ],
+  "bico_nega": [
+   "Bico? Só o que eu tô fazendo agora pra essa pergunta.",
+   "Não. Aquele arquivo do Beto é... de um parente."
+  ],
+  "bico_nao": [
+   "Mal dou conta desse emprego, vou arrumar outro?",
+   "Não. Meu fim de semana é da minha cama."
+  ],
+  "grupo_zap_conta": [
+   "Tem o grupo com você e o grupo sem você. O sem você é bem mais animado.",
+   "Falam de tudo. Hoje o assunto é você. Ontem também.",
+   "+Tem um grupo sem você, sim. Seu apelido lá é bom. Não vou contar."
+  ],
+  "grupo_zap_nega": [
+   "Que grupo? Não tem grupo nenhum. Tem dois, mas não tem nenhum.",
+   "Grupo é só pra avisar que o café acabou. Juro."
+  ],
+  "colega_tela_conta": [
+   "{Alvo}? Hoje eu vi {app} naquela tela. Mas eu não falei nada.",
+   "Olha... foram uns {n} minutos de {app}. Eu conto porque depois sobra pra mim.",
+   "!Você não sabe? {App}! {N} minutos! Eu passo atrás de propósito.",
+   "-Já que perguntou: {app}. {N} minutos. E eu aqui, trabalhando pelos dois."
+  ],
+  "colega_tela_protege": [
+   "Eu não fico olhando a tela dos outros. E se ficasse, não contava.",
+   "{Alvo}? Trabalhando. Muito. Bastante. Por quê?",
+   "Pergunta pra {alvo}. Eu não sou câmera."
+  ],
+  "colega_tela_limpa": [
+   "{Alvo}? Trabalhando, que eu saiba. Chega a dar raiva.",
+   "Nunca vi {alvo} fazendo outra coisa. Hoje, pelo menos."
+  ],
+  "quem_enrola_conta": [
+   "Quer nome? {Quem_enrola}. Hoje foram {n} minutos de {app}.",
+   "Eu não sou de falar, mas {quem_enrola} e {app} estão num relacionamento sério.",
+   "!Todo mundo! Mas {quem_enrola} ganha: {n} minutos de {app}."
+  ],
+  "quem_enrola_protege": [
+   "Aqui todo mundo trabalha. Olha só que silêncio.",
+   "Você quer que eu entregue colega? Hoje não.",
+   "-Você tem uma sala com porta de vidro. Olha."
+  ],
+  "quem_enrola_nada": [
+   "Hoje? Ninguém. Tá todo mundo estranhamente produtivo.",
+   "Hoje o andar tá um convento. Nem o Zapinho apitou."
+  ]
+ },
+ "ordens": [
+  {
+   "id": "fechar_tela",
+   "tela": "fechar",
+   "custo": 0.02,
+   "frases": [
+    "fecha isso",
+    "fecha isso ai",
+    "fecha essa aba",
+    "fecha essa tela",
+    "fecha essa janela",
+    "fecha esse site",
+    "fecha esse jogo",
+    "fecha o jogo",
+    "fecha esse video",
+    "fecha o video",
+    "fecha essa porcaria",
+    "fecha essa merda",
+    "sai desse site",
+    "sai desse jogo",
+    "sai da internet",
+    "para de jogar",
+    "para de ver isso",
+    "para de ver video",
+    "para de ver videos",
+    "para de ver serie",
+    "para de assistir",
+    "para de apostar",
+    "para de enrolar",
+    "larga esse jogo",
+    "larga esse joguinho",
+    "larga esse site",
+    "chega de internet",
+    "chega de jogo",
+    "chega de joguinho",
+    "chega de video",
+    "sai do zap",
+    "sai do zapinho",
+    "larga o zap",
+    "desliga isso",
+    "desliga esse jogo",
+    "desliga esse video"
+   ],
+   "sim": [
+    "Fechei. Fechei tudo. Até o que era trabalho.",
+    "Pronto, fechado. Nunca existiu.",
+    "Tá. Só deixa eu salv... tá, fechei."
+   ],
+   "mal": [
+    "Eu tava quase passando de fase. Tá. Fechei.",
+    "Fechei. Mas registro que era o melhor momento do dia."
+   ],
+   "nao": [
+    "-Daqui a pouco eu fecho.",
+    "Eu rendo mais com uma pausa. Tem estudo sobre isso. Não li, mas tem."
+   ],
+   "limpo": [
+    "Fechar o quê? Eu tô trabalhando. Juro pela planilha.",
+    "Tá tudo fechado, chefe. Hoje eu sou um exemplo.",
+    "-Fechar o meu trabalho? Com prazer."
+   ]
+  },
+  {
+   "id": "mostrar_tela",
+   "tela": "mostrar",
+   "custo": 0.16,
+   "humilha": 0.12,
+   "frases": [
+    "mostra a tela",
+    "mostra sua tela",
+    "mostra a sua tela",
+    "me mostra a tela",
+    "me mostra sua tela",
+    "me mostra a sua tela",
+    "me mostra seu computador",
+    "me mostra o seu computador",
+    "deixa eu ver sua tela",
+    "deixa eu ver a sua tela",
+    "deixa eu ver a tela",
+    "deixa eu ver seu computador",
+    "deixa eu ver o seu computador",
+    "quero ver sua tela",
+    "quero ver a sua tela",
+    "quero ver seu computador",
+    "posso ver sua tela",
+    "posso ver seu computador",
+    "abre o historico",
+    "abre seu historico",
+    "abre o seu historico",
+    "me mostra o historico",
+    "me mostra seu historico",
+    "mostra o historico",
+    "mostra seu historico",
+    "quero ver seu historico",
+    "quero ver o historico",
+    "vira o monitor",
+    "vira a tela",
+    "vira essa tela"
+   ],
+   "sim": [
+    "Antes de você ver, eu queria dizer que {n} minutos de {app} não definem uma pessoa.",
+    "Tá aí. {App}, {n} minutos. E uma foto de cachorro. Desculpa.",
+    "Pode olhar. O histórico diz {app}, {n} minutos. O histórico é um traidor."
+   ],
+   "mal": [
+    "Tá. Olha. {App}, {n} minutos. Feliz?"
+   ],
+   "nao": [
+    "-Só com um pedido por escrito.",
+    "Prefiro não. Não é nada demais. Por isso mesmo.",
+    "Isso é pessoal. O computador é da firma, mas a vergonha é minha."
+   ],
+   "limpo": [
+    "Pode olhar. Só trabalho. Tô até com pena de mim.",
+    "Tá aí: planilha, planilha, e-mail, planilha. Quer que eu chore agora ou depois?"
+   ]
+  },
+  {
+   "id": "jogar_junto",
+   "tela": "juntar",
+   "custo": -0.12,
+   "frases": [
+    "posso jogar tambem",
+    "posso jogar com voce",
+    "posso jogar",
+    "deixa eu jogar",
+    "quero jogar tambem",
+    "quero jogar com voce",
+    "quero jogar",
+    "vamos jogar",
+    "bora jogar",
+    "joga comigo",
+    "vamos jogar junto",
+    "posso ver tambem",
+    "deixa eu ver tambem",
+    "me mostra esse video",
+    "mostra esse video",
+    "posso assistir tambem",
+    "posso assistir com voce",
+    "posso assistir",
+    "quero ver tambem",
+    "quero assistir tambem",
+    "chega pra la que eu quero ver",
+    "te ganho nesse jogo",
+    "ganho de voce nesse jogo",
+    "bato seu recorde",
+    "vou bater seu recorde",
+    "abre espaco que eu quero jogar"
+   ],
+   "sim": [
+    "Puxa a cadeira. Você fica com o teclado, eu fico com a culpa.",
+    "Sério? Senta aí. Se alguém perguntar, é reunião.",
+    "!BORA! Quem perder paga o café.",
+    "+Eu sabia que você era gente. Senta."
+   ],
+   "mal": [
+    "Tá... mas se o andar inteiro olhar, a ideia foi sua."
+   ],
+   "nao": [
+    "-Não mistura as coisas.",
+    "Agora? Na frente de todo mundo? Não.",
+    "Eu ia ficar com vergonha de ganhar de você."
+   ]
+  }
+ ]
+}

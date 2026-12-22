@@ -15,6 +15,10 @@ static func boot() -> void:
 	if bank.is_empty():
 		bank = DB._read("ia/papo/perguntas.json", {})
 		lines = DB._read("ia/papo/fontes.json", {})
+		var more: Dictionary = DB._read("ia/papo/telas.json", {})
+		for group: String in ["eu", "colega", "empresa"]:
+			bank[group].append_array(more[group])
+		lines.merge(more.fontes)
 
 
 # ------------------------------------------------------------------ padrões
@@ -205,7 +209,8 @@ static func source(id: String, e: Employee, f: Dictionary, post: Dictionary, sim
 		_:
 			if sim == null:
 				return {}
-			return _world(id, e, f, post, sim, other)
+			var got := ScreenTalk.source(id, e, post, sim, other)
+			return got if not got.is_empty() else _world(id, e, f, post, sim, other)
 	return {"key": key, "x": x}
 
 

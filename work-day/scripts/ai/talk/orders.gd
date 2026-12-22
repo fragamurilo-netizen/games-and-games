@@ -15,6 +15,7 @@ static func boot() -> void:
 		return
 	Language.boot()
 	data = DB._read("ia/papo/ordens.json", {})
+	data.ordens.append_array(DB._read("ia/papo/telas.json", {}).ordens)
 	for o: Dictionary in data.ordens:
 		for p: String in o.get("frases", []):
 			_phrases.append([p, o])
