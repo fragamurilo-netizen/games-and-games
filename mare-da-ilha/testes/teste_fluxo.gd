@@ -212,6 +212,14 @@ func _jipe(pico: String) -> void:
 	desce.action = "usa"; desce.pressed = true
 	se._unhandled_input(desce)
 	confere(se.jipe == null and se.eu.estado == Surfista.TERRA, "não desceu do jipe")
+	# a pé também não atravessa parede
+	se.eu.por(Vector3(cs[0], 0, cs[1] - 9.0), Vector3(0, 0, 1), Surfista.TERRA)
+	await _espera(8.0, func() -> bool:
+		se.eu.cmd.andar = Vector2(0, 1)
+		return false)
+	q = (Vector2(se.eu.pos.x, se.eu.pos.z) - Vector2(cs[0], cs[1])).rotated(cs[4])
+	confere(absf(q.x) > float(cs[2]) or absf(q.y) > float(cs[3]), "a pé atravessou a parede: %s" % q)
+	se.eu.cmd.andar = Vector2.ZERO
 	# o outro anda sozinho pela estrada
 	var ta0 := ta.pos
 	await _espera(12.0)

@@ -3,13 +3,13 @@
 Simulador de surf para PC em **Godot 4.7.2 (Forward+)**, em português do Brasil. É a refatoração do
 antigo "Maré da Ilha", por isso a pasta ainda se chama `mare-da-ilha/`.
 
-- **Parta daqui:** branch `claude/project-thread-su2wkk`, último commit. Ela já reúne tudo: a
-  `claude/project-thread-0ego41` (origem) e a `claude/project-thread-xb502h` (surfistas novos). Não precisa
-  juntar nenhuma das duas. Ainda sem PR, que vai para `main`.
+- **Parta daqui:** branch `claude/project-thread-eibqyr`, com PR aberto para `main`. Se o PR já entrou, parta da
+  `main`. Ela reúne tudo das branches `0ego41`, `xb502h` e `su2wkk`: não precisa juntar nenhuma.
 - **Surfistas (corpo, rosto, cabelo, Tripo):** leia também [HANDOFF-SURFISTAS.md](HANDOFF-SURFISTAS.md).
 - **Abrir:** `mare-da-ilha/project.godot` no Godot 4.7.2. Na primeira vez o editor importa tudo (os
   `.import` não vão para o git).
-- **Atualizado em:** 22/12/2026, versão 0.10.0, no fechamento da etapa de pessoas, árvores e montes.
+- **Atualizado em:** 22/12/2026, versão 0.11.0. O dono pediu para fechar como está, com exe e handoff. Grama 3D,
+  casas e jipe entraram e funcionam; o que ficou sem polir está em "O que falta" e "Problemas conhecidos".
 
 ## O que o dono pediu
 
@@ -31,9 +31,9 @@ quando estiver **superior a Virtual Surfing e Barton Lynch Pro Surfing**. Pedido
 | **Melhorar imensamente as animações** | feito no código: base do surfe, bomba, subida, espera, corrida, mergulho e golfinho. Falta fotografar aéreo, tubo, joelhinho, nado e boia |
 | **Pessoas da praia realistas, que andam e fazem coisas** | feito e fotografado (ver abaixo) |
 | **Árvores e montes mais bem trabalhados** | primeira versão feita e fotografada; dá para melhorar o chão e as pedras dos morros |
-| **Grama 3D** | **não começou**: ainda são tufos de cartão. O mapa de onde ela nasce já existe |
-| **Casas mais bem trabalhadas** | **não começou**: são as caixas antigas, com parede manchada |
-| **Jipe** | **não começou**: a estrada de terra para ele já existe |
+| **Grama 3D** | feito e fotografado: lâminas de verdade, com vento, que amassam sob pé e pneu |
+| **Casas mais bem trabalhadas** | feito e fotografado em Noronha e Nazaré: três modelos, loja, quiosque e torre novos |
+| **Jipe** | feito e fotografado: o jogador dirige um, outro roda sozinho na estrada (ver abaixo) |
 | Chuva realista, dia e noite, céu | feito |
 | Personagem se molha e sua | feito |
 | Músicas boas de surf e som forte | feito: 6 músicas originais, geradas de novo com a equalização nova (medida, ninguém ouviu ainda) |
@@ -59,7 +59,7 @@ cd mare-da-ilha
 godot --path .                                                  # jogar
 godot --headless --import --path .                              # importar e ver erro de script
 godot --headless --fixed-fps 20 --path . -- --tool=teste_fluxo --parte=PARTE
-#   PARTE: telas, ilha, tubarao, livre, facil, mergulho, bateria, circuito (cerca de meio minuto cada)
+#   PARTE: telas, ilha, jipe, tubarao, livre, facil, mergulho, bateria, circuito (cerca de meio minuto cada)
 godot --headless --path . -- --tool=teste_facil --pico=noronha --jeito=novato --seg=300   # robô no controle fácil
 #   jeito: novato, parado, aereo, errado
 godot --path . --resolution 1600x900 -- --tool=foto_praia --pico=noronha --t=12.3 --gente=1 --cam=anda,lado --out=/tmp
@@ -73,7 +73,8 @@ bash tools/exportar.sh /tmp/saida windows                       # ou linux; prec
 `--tool=NOME` roda `testes/NOME.gd`; o cabeçalho de cada arquivo lista as opções. Os testes sem tela
 não passam pelo vento nem pela água da placa de vídeo, então mudança visual precisa de foto.
 
-Última rodada (22/12/2026): as oito partes do `teste_fluxo` passaram com pessoas, árvores e montes novos.
+Última rodada (22/12/2026): as nove partes do `teste_fluxo` passaram. Depois disso, `jipe` e `ilha` passaram
+de novo com a colisão a pé, e a última mudança foi só no desenho do respingo do jipe.
 
 Para olhar qualquer ponto da praia, `foto_praia` tem três câmeras novas:
 
@@ -83,6 +84,15 @@ godot --path . --resolution 960x540 -- --tool=foto_praia --pico=noronha --t=1 --
 godot --path . --resolution 960x540 -- --tool=foto_praia --t=6 --cam=quem --quem=frescobol   # segue uma pessoa
 godot --path . --resolution 960x540 -- --tool=foto_praia --t=6 --cam=povo --px=-10          # a praia com gente
 godot --path . --resolution 900x500 -- --tool=tira_anim --estado=surf --cam=perfil          # tira de animação
+```
+
+Várias fotos numa abertura só (cada abertura custa perto de um minuto sem placa), e o jipe:
+
+```bash
+godot --path . --resolution 960x540 -- --tool=foto_praia --t=1 --sem_gente=1 --qualidade=2 "--vistas=casa0,2,1.7,8;-20,20,3>-40,60,1"
+#   casaN,lado,altura,distância  ou  x,r,h>x,r,h
+godot --path . --fixed-fps 25 --resolution 960x540 -- --tool=foto_jipe --cena=areia,agua,estrada,vaga --hora=18.6 --out=/tmp
+godot --path . --fixed-fps 25 --resolution 960x540 -- --tool=foto_jipe --cena=jogo --out=/tmp   # pela sessão de verdade
 ```
 
 Sem placa, abra no máximo duas janelas do jogo de uma vez: quatro já estouraram a memória.
@@ -149,8 +159,37 @@ onda: −1 a 0 armando, 0 a 1 lábio caindo, 1 a 2 tubo, 2 a 3 espumeiro. `mar.v
 - `scripts/mundo/flora.gd`: `arvore()` liga cada ponta da copa a um galho; `coqueiro()`, `bananeira()`,
   `arbusto()` e `copa_longe()`. Árvore e arbusto têm malha de perto e de longe.
 - `scripts/mundo/relevo.gd`: `altura()` ganhou grotas nos morros (`_sulco`); `estrada_r` é a distância da
-  estrada até a linha da praia. A altura da malha que se vê, já com o corte da estrada, é `pisa(x, z)`: use-a
-  para o jipe, as rodas e a grama, não `altura()`.
+  estrada até a linha da praia. A altura da malha que se vê, já com o corte da estrada, é `pisa(x, z)`: `solo(x, z)`
+  junta essa malha com a da praia. Para pisar em qualquer lugar use `mar.chao(x, z)`, que já escolhe.
+
+## Grama 3D
+
+- `scripts/mundo/grama.gd` (classe `Grama`): três camadas de ladrilhos que andam com a câmera (até 17, 46 e
+  108 m), com `fartura` por qualidade. `assets/shaders/grama.gdshader` faz lâmina, vento e o amassado.
+- `assets/shaders/gramado.gdshaderinc` decide onde há grama, terra e estrada. A grama, o chão perto
+  (`terra.gdshader`) e o chão longe (`fundo.gdshader`) usam a mesma conta.
+- Quem amassa a grama entra em `mundo.pisam` a cada quadro (x, z, raio, força), até seis por vez.
+- `assets/flora/capim.png` e `tools/flora/folhas.py` não servem mais para nada: podem sair.
+
+## Casas
+
+- `scripts/mundo/obra.gd` (classe `Obra`) é a caixa de ferramentas: parede com vão de verdade, janela, porta,
+  telhado, guarda-corpo, escada. `scripts/mundo/casas.gd` (classe `Casas`) tem os modelos (0 térrea, 1 sobrado,
+  2 chalé), a loja, o quiosque e a torre. Tudo é gerado; não há arquivo de modelo.
+- `assets/shaders/obra.gdshader` é o material (reboco, madeira, telha, pedra, palha) e `vidraca.gdshader` o vidro.
+- `cenario.anoitecer(q)` acende janela e varanda. `cenario.solidos` guarda as caixas em que se bate, e
+  `cenario.fora(p, r)` tira de dentro delas quem anda a pé.
+
+## Jipe
+
+- `scripts/mundo/jipe.gd` (classe `Jipe`): mola e amortecedor por roda, aderência por tipo de chão (`_piso()`),
+  batida, marca de pneu (`areia.rodar()`), poeira, respingo, farol e motor. Modos `PARADO`, `ESTRADA` e `JOGADOR`.
+- `cenario.frota()` cria os dois: um ao lado da loja (`vaga`) e outro na estrada, com motorista.
+- `sessao.gd`: `entrar_no_jipe()`, `sair_do_jipe()` e `_dirige()`. A câmera é `_no_volante()` em
+  `cinegrafista.gd` e o corpo no banco está em `atleta.gd` `_terra()`. O jipe não está em `cenario.lugares`.
+- A malha veio de `cidades-vivas` por `GODOT=... bash tools/veiculos/exporta.sh`, que trabalha numa cópia e não
+  altera aquele jogo. O som é `python3 tools/som/efeitos.py assets/som motor`.
+- Medido no teste: 28 m em 5 s de areia fofa, 10,6 m/s no fim.
 
 ## Vento no cabelo e no calção
 
@@ -180,31 +219,29 @@ Para desligar e comparar: `Vento.ligado = false`.
 
 ## O que falta, em ordem
 
-1. **Grama 3D.** `Relevo.plantar()` já gera `verde_tex` (r: grama, g: estrada, b: terreiro, 2 m por célula) e
-   `alt_tex` (altura exata da malha, `area` diz onde fica). Ideia: um MultiMesh de lâminas que anda com a
-   câmera e lê os dois mapas no shader. Antes de 58 m da linha d'água, a superfície visível é a da praia
-   (`areia_lisa` em `praia.gdshaderinc`), não a do relevo. O chão ali também precisa de cor de terra com grama.
-2. **Casas.** Refazer `_casas()` em `cenario.gd`: vãos de porta e janela de verdade, varanda, degraus, telha,
-   beiral. A mancha da parede vem de `dirty_concrete` no `material("parede")`; o reboco CC0
-   `plastered_wall_03` está em `cidades-vivas/assets/textures/construcao/` e pode ser copiado. Vale também
-   para a loja, o quiosque e a torre do salva-vidas (escada solta no ar).
-3. **Jipe.** Existe um pronto em `cidades-vivas`: ficha `jipe_ilha` em `data/vehicles/estrada.json`, montado por
-   `scripts/vehicles/vehicle_builder.gd`. Ideia: exportar a malha de lá e copiar, sem alterar aquele jogo.
-   Um rodando na estrada, um parado perto da loja e, se der, o jogador dirigindo na areia com marca de pneu.
+1. **Abrir o exe num Windows de verdade.** O 0.11.0 foi exportado em 22/12/2026 com `tools/exportar.sh`. O pacote
+   abriu sem erro no Linux, mas o `.exe` em si ainda não rodou em nenhum Windows.
+2. **Medir a velocidade numa placa de vídeo de verdade.** Tudo rodou por software. Pesos a vigiar: grama, corpos da
+   praia com cabelos de 7,6 mil a 16,5 mil vértices e sem versão leve, árvores de perto, água na areia. Se pesar,
+   comece por `fartura` em `grama.gd`.
+3. **Jipe, acabamento:** acrescentar as teclas dele na tela de controles (`telas.gd` `controles()`; hoje só há as dicas
+   durante o jogo), ouvir o som do motor, ajustar a direção com alguém jogando, espelhos e painel mais detalhados.
 4. **Montes, segunda passada:** chão de mato e pedra mais detalhado em `terra.gdshader` e pedras soltas.
 5. **Surfistas:** rostos femininos, topo do cabelo preso e Tripo, em `HANDOFF-SURFISTAS.md`.
 6. Conferir em foto: aéreo, tubo, joelhinho, nado, boia, queda, replay, 1ª pessoa e resultado das provas.
-7. Exportar para Windows de novo. A última exportação é anterior a tudo isto e nunca foi aberta num Windows.
+7. Fotografar grama, casas e jipe nos outros oito picos e na qualidade baixa. Só Noronha e Nazaré foram vistos.
 8. Mandar ao dono o vídeo do surfista na onda e do mergulho.
-9. **Medir a velocidade numa placa de vídeo de verdade.** Tudo rodou por software. Pesos a vigiar: corpos da
-   praia com cabelos de 7,6 mil a 16,5 mil vértices e sem versão leve, árvores de perto, água na areia.
-10. Comparar com Virtual Surfing e Barton Lynch Pro Surfing e abrir o PR para `main`.
+9. Comparar com Virtual Surfing e Barton Lynch Pro Surfing.
 
 ## Problemas conhecidos
 
+- De noite, a areia perto da lâmpada da loja brilha com pontinhos brancos demais (o cintilar dos grãos).
+- O respingo do jipe na água é uma névoa clara; faltam gotas soltas.
+- No sobrado de Nazaré, a escada da varanda aparece de frente como um bloco escuro.
+
 - Em Nazaré aparece uma emenda turquesa a uns 10 m da praia, onde começa a água simulada. A força da onda foi
   reduzida depois disso, sem nova foto.
-- As casas ficaram mais longe do mar para dar lugar à estrada; em pico inclinado algumas podem sumir.
+- Em pico inclinado algumas casas podem não achar lugar e sumir.
 - Nas atletas de rabo ou trança loira, o topo do cabelo preso ainda mostra as fitas de frente.
 - Os rostos femininos ainda são parecidos entre si; falta variar mais os números de `rosto` nas fichas.
 - A areia está um pouco alaranjada.

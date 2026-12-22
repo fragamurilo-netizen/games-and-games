@@ -145,7 +145,7 @@ func _materiais(cor: Color) -> Dictionary:
 
 func _poeira(c: Color, tam: float, agua: bool) -> GPUParticles3D:
 	var g := GPUParticles3D.new()
-	g.amount = 40 if not agua else 320
+	g.amount = 40 if not agua else 160
 	g.lifetime = 1.8 if not agua else 0.7
 	g.local_coords = false
 	g.emitting = false
@@ -164,7 +164,7 @@ func _poeira(c: Color, tam: float, agua: bool) -> GPUParticles3D:
 	if not agua:
 		p.scale_curve = cs
 	var gr := GradientTexture1D.new(); var gd := Gradient.new()
-	gd.colors = PackedColorArray([Color(c, 0.0), Color(c, 0.34 if not agua else 0.75), Color(c, 0.0)]); gd.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
+	gd.colors = PackedColorArray([Color(c, 0.0), Color(c, 0.34 if not agua else 0.6), Color(c, 0.0)]); gd.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
 	gr.gradient = gd
 	p.color_ramp = gr
 	g.process_material = p
@@ -176,6 +176,7 @@ func _poeira(c: Color, tam: float, agua: bool) -> GPUParticles3D:
 	rg.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)]); rg.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
 	rt.gradient = rg; rt.fill = GradientTexture2D.FILL_RADIAL; rt.fill_from = Vector2(0.5, 0.5); rt.fill_to = Vector2(1.0, 0.5); rt.width = 64; rt.height = 64
 	m.albedo_texture = rt
+	m.render_priority = 4                    # depois do mar, que é transparente
 	m.proximity_fade_enabled = not agua; m.proximity_fade_distance = 0.4
 	q.material = m
 	g.draw_pass_1 = q

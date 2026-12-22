@@ -365,6 +365,12 @@ func _desvia(g: Pessoa, d: Vector2) -> Vector2:
 		if L < o.z + 1.6 and q.dot(d) > 0.0:
 			var lado := signf(d.x * q.y - d.y * q.x)
 			w += Vector2(d.y, -d.x) * lado * (o.z + 1.6 - L) * 0.9
+	for j in cen.jipes:
+		var q := Vector2(j.pos.x, j.pos.z) - g.p
+		var L := q.length()
+		if L < 4.2 and q.dot(d) > 0.0:
+			var lado := signf(d.x * q.y - d.y * q.x)
+			w += Vector2(d.y, -d.x) * (lado if lado != 0.0 else 1.0) * (4.2 - L) * 0.9
 	for o in gente:
 		if o != g and o != g.par and o.par != g:
 			var q := o.p - g.p

@@ -266,6 +266,9 @@ func _process(d: float) -> void:
 	mundo.a_pe.clear()
 	for a in atletas:
 		if a.s.estado == Surfista.TERRA and a.carona == null:
+			if mundo.cenario != null and a.s.pos.z > mundo.mar.praia_z(a.s.pos.x):
+				var livre := mundo.cenario.fora(Vector2(a.s.pos.x, a.s.pos.z), 0.28)
+				a.s.pos.x = livre.x; a.s.pos.z = livre.y
 			mundo.a_pe.append(Vector2(a.s.pos.x, a.s.pos.z))
 			mundo.pisam.append(Vector4(a.s.pos.x, a.s.pos.z, 0.42, 0.85))
 	for k in atletas.size():

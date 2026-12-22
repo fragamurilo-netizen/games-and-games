@@ -151,6 +151,31 @@ func povoar(m: Mundo, festa: bool) -> void:
 	vivos.montar(self, m, [10, 16, 22, 26][clampi(int(Perfil.d.get("qualidade", 2)), 0, 3)], festa)
 
 
+## Tira um ponto de dentro das casas, dos troncos e dos jipes: quem anda a pé não atravessa.
+func fora(p: Vector2, r: float) -> Vector2:
+	for s: Array in solidos:
+		var d := p - Vector2(s[0], s[1])
+		if d.length_squared() < 150.0:
+			p = Vector2(s[0], s[1]) + _fora_da_caixa(d.rotated(s[4]), float(s[2]) + r, float(s[3]) + r).rotated(-float(s[4]))
+	for j in jipes:
+		var c := Vector2(j.pos.x, j.pos.z)
+		if p.distance_squared_to(c) < 16.0:
+			p = c + _fora_da_caixa((p - c).rotated(j.rumo), 0.98 + r, 2.0 + r).rotated(-j.rumo)
+	for o in troncos:
+		if absf(o.x - p.x) < 1.0 and absf(o.y - p.y) < 1.0:
+			var d := p - Vector2(o.x, o.y)
+			if d.length() < o.z + r and d.length() > 0.001:
+				p = Vector2(o.x, o.y) + d.normalized() * (o.z + r)
+	return p
+
+
+static func _fora_da_caixa(d: Vector2, mx: float, mz: float) -> Vector2:
+	var fx := mx - absf(d.x); var fz := mz - absf(d.y)
+	if fx <= 0.0 or fz <= 0.0:
+		return d
+	return Vector2(mx if d.x >= 0.0 else -mx, d.y) if fx < fz else Vector2(d.x, mz if d.y >= 0.0 else -mz)
+
+
 ## Jipe parado ao lado da loja, para o jogador, e outro rodando na estrada.
 func frota(m: Mundo) -> void:
 	if vaga == Vector3.INF:

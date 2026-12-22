@@ -14,6 +14,9 @@ func _ready() -> void:
 			a[s.substr(2).get_slice("=", 0)] = s.get_slice("=", 1)
 	if a.has("qualidade"):
 		Perfil.d["qualidade"] = int(a["qualidade"])
+	if a["cena"] == "jogo":
+		await _no_jogo(a)
+		return
 	var pico := Dados.pico(a["pico"]).duplicate(true)
 	(pico["cenario"] as Dictionary)["banhistas"] = int(a.get("gente", "0"))
 	m = Mundo.new(); add_child(m)
@@ -58,6 +61,36 @@ func _ready() -> void:
 				await _foto(a, "frente", j.pos + fr * 4.6 + l * 2.8 + Vector3(0, 1.3, 0), j.pos + Vector3(0, 0.95, 0), 50)
 				await _foto(a, "motorista", j.pos + l * 2.3 + fr * 1.7 + Vector3(0, 1.75, 0), j.transform * (Jipe.BANCO + Vector3(0, 0.75, 0.1)), 48)
 				await _foto(a, "rastro", j.pos - fr * 2.6 + l * 1.9 + Vector3(0, 1.3, 0), j.pos - fr * 4.8 - l * 0.4, 58)
+	get_tree().quit()
+
+
+## O jogo inteiro, com placar e câmera de jogador: entra no jipe pela tecla e dirige pelas teclas.
+func _no_jogo(a: Dictionary) -> void:
+	get_viewport().scaling_3d_scale = 0.25
+	var g := Jogo.new(); add_child(g)
+	await get_tree().process_frame
+	await g.jogar({"modo": "livre", "pico": a["pico"], "cond": {}, "rivais": [], "comeca": "praia"})
+	var se := g.se
+	var jp: Jipe = se.mundo.cenario.jipes[0]
+	se.eu.por(jp.porta(), Vector3(0, 0, 1), Surfista.TERRA)
+	var passos := [[0.5, "a_pe"], [0.8, "entrou"], [2.5, "dirigindo"], [0.3, "olhos"]]
+	for p: Array in passos:
+		match p[1]:
+			"entrou": g._usar()
+			"dirigindo": Input.action_press("cima")
+			"olhos":
+				se.cam.modo = Cinegrafista.PRIMEIRA
+		for k in int(float(p[0]) * 25.0):
+			await get_tree().process_frame
+		get_viewport().scaling_3d_scale = 1.0
+		for k in 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var f := "%s/jipe_jogo_%s.png" % [a["out"], p[1]]
+		get_viewport().get_texture().get_image().save_png(f)
+		print("foto ", f)
+		get_viewport().scaling_3d_scale = 0.25
+	Input.action_release("cima")
 	get_tree().quit()
 
 
