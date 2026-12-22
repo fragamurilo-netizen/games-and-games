@@ -540,7 +540,7 @@ func coluna_perto(o: Onda, x: float, z: float, y: float, col0 := -1.0, e: Est = 
 		if dd < md:
 			md = dd; mc = c
 		c += passo
-	for it in 5:
+	for it in 10:
 		passo *= 0.5
 		for s: float in [-passo, passo]:
 			var cc := clampf(mc + s, 0.0, Perfis.COL - 1)

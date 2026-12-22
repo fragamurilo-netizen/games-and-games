@@ -12,6 +12,8 @@ boot_splash/show_image=false
 
 [autoload]
 
+DB="*res://scripts/jogo/db.gd"
+
 Dados="*res://scripts/jogo/dados.gd"
 Perfil="*res://scripts/jogo/perfil.gd"
 
