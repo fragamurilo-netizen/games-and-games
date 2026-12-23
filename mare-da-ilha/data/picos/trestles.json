@@ -1,0 +1,114 @@
+{
+ "id": "trestles",
+ "ordem": 2,
+ "nome": "Lower Trestles",
+ "lugar": "San Clemente, Califórnia",
+ "pais": "EUA",
+ "lat": 33.382,
+ "lon": -117.588,
+ "rumo": 32,
+ "declinacao": 15,
+ "hora": 9.0,
+ "lado": -1,
+ "altura": 1.9,
+ "periodo": 15,
+ "vento": 3,
+ "z_pico": -80,
+ "corrida": 6.9,
+ "corrida_tras": 7.6,
+ "alcance": 170,
+ "alcance_tras": 95,
+ "arredonda": 9,
+ "tipo": 1.25,
+ "tubos": [],
+ "secoes": [
+  [
+   60,
+   -0.2,
+   12
+  ],
+  [
+   120,
+   -0.2,
+   14
+  ]
+ ],
+ "variacao": 0.3,
+ "tubo_dura": 1.8,
+ "declive": 0.035,
+ "gama": 0.9,
+ "plato": 0.35,
+ "coral": 0.15,
+ "areia_declive": 0.08,
+ "areia_topo": 3.2,
+ "obliquo": 0.04,
+ "agua": {
+  "absorve": [
+   0.44,
+   0.082,
+   0.082
+  ],
+  "espalha": [
+   0.0042,
+   0.0155,
+   0.014
+  ]
+ },
+ "nuvens": 0.22,
+ "areia_tinta": [
+  1.55,
+  1.42,
+  1.2
+ ],
+ "terra": {
+  "mata": [
+   0.085,
+   0.09,
+   0.045
+  ],
+  "capim": [
+   0.26,
+   0.23,
+   0.11
+  ],
+  "pedra": [
+   0.42,
+   0.33,
+   0.23
+  ],
+  "verde": 0.35,
+  "folha": [
+   0.85,
+   0.85,
+   0.75
+  ],
+  "folha_seca": [
+   1.35,
+   1.1,
+   0.75
+  ]
+ },
+ "flora": {
+  "coqueiro": 0,
+  "arvore": 0.12,
+  "arbusto": 1.7,
+  "capim": 1.7
+ },
+ "cenario": {
+  "recuo": 44,
+  "casas": 0,
+  "estilo": "branca",
+  "torcida": 120,
+  "guarda_sois": 14,
+  "banhistas": 14,
+  "pedras": 70,
+  "barcos": 0,
+  "jets": 1
+ },
+ "texto": "O skatepark do surf. Onda perfeita para os dois lados sobre pedra redonda, feita para manobra e aéreo.",
+ "fundo_txt": "Pedra redonda e areia",
+ "melhor": "Sul e sudoeste, maio a outubro",
+ "perigo": 1,
+ "frio": 1,
+ "tubarao": 0.15
+}

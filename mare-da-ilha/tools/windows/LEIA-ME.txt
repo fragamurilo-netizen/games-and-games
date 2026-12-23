@@ -1,0 +1,33 @@
+SWELLBORN - versão de teste VERSAO (Windows 64 bits)
+
+COMO ABRIR
+1. Clique com o botão direito no .zip e escolha "Extrair tudo". Não abra o jogo de dentro do zip.
+2. Abra Swellborn.exe. Os dois arquivos (Swellborn.exe e Swellborn.pck) precisam ficar juntos.
+3. Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações" e em
+   "Executar assim mesmo". Isso aparece porque o jogo ainda não tem assinatura digital.
+
+A primeira abertura demora mais, porque a placa de vídeo prepara os efeitos.
+Se ficar lento, o jogo baixa a qualidade sozinho. Dá para mudar em Ajustes, Imagem.
+
+APRENDER A SURFAR
+Na primeira vez, aceite "Entrar no mar": o jogo mostra um passo por vez. Ele vem no controle fácil,
+que rema e se posiciona por você. Em Ajustes, Controle, dá para passar para normal ou simulação.
+No menu, "Escola" ensina o controle completo em oito lições.
+
+TECLADO, NO CONTROLE FÁCIL
+Espaço             pegar a próxima onda e ficar em pé. Na onda: um toque faz manobra, segurar voa
+W A S D ou setas   subir e descer a parede, remar, andar e nadar
+Shift              entrar no tubo. Em terra e na água, ir mais rápido
+C                  sentado na prancha, mergulhar
+E                  usar, entrar na loja, dirigir o jipe, voltar para a prancha
+V                  trocar de câmera (inclui primeira pessoa)
+R                  replay da última onda
+F                  comemorar
+Z                  na areia, deixar a prancha
+P                  modo foto
+Esc                pausa
+F3                 mostra os quadros por segundo e o nome da placa de vídeo
+
+No jipe: W acelera, S freia, A e D viram, Espaço é o freio de mão e E desce (com ele parado).
+
+Também funciona com controle de Xbox e de PlayStation.

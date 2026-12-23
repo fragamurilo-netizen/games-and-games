@@ -1,0 +1,104 @@
+{
+ "id": "nazare",
+ "ordem": 14,
+ "nome": "Praia do Norte",
+ "lugar": "Nazaré, Portugal",
+ "pais": "POR",
+ "lat": 39.605,
+ "lon": -9.085,
+ "rumo": 112,
+ "declinacao": -18,
+ "hora": 10.0,
+ "lado": 1,
+ "altura": 17.0,
+ "periodo": 18,
+ "vento": 4,
+ "z_pico": -230,
+ "corrida": 11.5,
+ "corrida_tras": 13,
+ "alcance": 300,
+ "alcance_tras": 200,
+ "arredonda": 26,
+ "tipo": 1.05,
+ "tubos": [],
+ "secoes": [],
+ "variacao": 0.8,
+ "tubo_dura": 2.6,
+ "declive": 0.05,
+ "gama": 1.0,
+ "plato": 0.1,
+ "coral": 0,
+ "passo_x": 2.0,
+ "areia_declive": 0.06,
+ "areia_topo": 5.0,
+ "obliquo": 0.0,
+ "mexido": 0.45,
+ "agua": {
+  "absorve": [
+   0.45,
+   0.095,
+   0.085
+  ],
+  "espalha": [
+   0.004,
+   0.0125,
+   0.0125
+  ]
+ },
+ "nuvens": 0.62,
+ "areia_tinta": [
+  1.55,
+  1.42,
+  1.18
+ ],
+ "terra": {
+  "mata": [
+   0.06,
+   0.08,
+   0.04
+  ],
+  "capim": [
+   0.2,
+   0.19,
+   0.1
+  ],
+  "pedra": [
+   0.4,
+   0.31,
+   0.22
+  ],
+  "verde": 0.35,
+  "folha": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "folha_seca": [
+   1.2,
+   1.05,
+   0.8
+  ]
+ },
+ "flora": {
+  "coqueiro": 0,
+  "arvore": 0.15,
+  "arbusto": 1.4,
+  "capim": 1.4
+ },
+ "cenario": {
+  "recuo": 46,
+  "casas": 8,
+  "estilo": "branca",
+  "torcida": 80,
+  "guarda_sois": 0,
+  "farol": true,
+  "pedras": 30,
+  "jets": 2
+ },
+ "reboque": true,
+ "texto": "Um cânion submarino de 5 km de fundo joga a maior onda do mundo na frente do farol. Só de jet-ski.",
+ "fundo_txt": "Areia, com cânion ao lado",
+ "melhor": "Oeste e noroeste, outubro a março",
+ "perigo": 5,
+ "frio": 1
+}

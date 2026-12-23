@@ -1,0 +1,61 @@
+{
+ "id": "puntaroca",
+ "nome": "Punta Roca",
+ "lugar": "La Libertad, El Salvador",
+ "lado": -1,
+ "altura": 2.3,
+ "periodo": 16,
+ "vento": 3,
+ "z_pico": -75,
+ "corrida": 7.8,
+ "corrida_tras": 12,
+ "alcance": 215,
+ "alcance_tras": 40,
+ "arredonda": 8,
+ "tipo": 1.6,
+ "tubos": [
+  [
+   60,
+   22,
+   2.2
+  ]
+ ],
+ "secoes": [
+  [
+   105,
+   -0.2,
+   12
+  ],
+  [
+   165,
+   -0.25,
+   12
+  ]
+ ],
+ "variacao": 0.3,
+ "tubo_dura": 2.1,
+ "declive": 0.05,
+ "gama": 0.95,
+ "plato": 0.5,
+ "coral": 0.2,
+ "areia_declive": 0.085,
+ "areia_topo": 3.0,
+ "areia_tinta": [
+  0.72,
+  0.66,
+  0.6
+ ],
+ "obliquo": 0.1,
+ "agua": {
+  "absorve": [
+   0.4,
+   0.07,
+   0.075
+  ],
+  "espalha": [
+   0.005,
+   0.0175,
+   0.0145
+  ]
+ }
+}

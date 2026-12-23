@@ -1,0 +1,101 @@
+{
+ "_doc": "Anatomia dos moradores (GDD cap. 3.1, 7.7 e 27). Crescimento pela idade, composição do corpo (gordura e músculo) por idade e sexo, ancestralidade misturada que é herdada e puxa de leve pele, cabelo, olhos e traços do rosto, e o que cada trabalho faz com o corpo. Medidas em cm e frações de 0 a 1; genes do rosto e do corpo vão de -1 a 1 com a variação de cada pessoa maior que a média de qualquer grupo.",
+ "crescimento": {
+  "_doc": "Altura mediana (cm) por idade, curva da OMS reduzida para a média brasileira (IBGE). dp = desvio relativo na infância.",
+  "idades": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+  "m": [74.5, 85.6, 94.3, 101.4, 108.0, 113.8, 119.4, 125.0, 130.1, 135.2, 140.4, 146.3, 153.0, 160.0, 165.7, 169.4, 171.7, 172.6, 173.0],
+  "f": [73.0, 84.6, 93.9, 101.4, 108.0, 113.6, 119.2, 124.9, 130.8, 136.8, 142.1, 149.2, 154.3, 157.7, 159.6, 160.3, 160.7, 160.9, 161.0],
+  "dp": 0.042,
+  "adulto": {"m": [173.0, 7.0], "f": [161.0, 6.5]},
+  "encolhe_desde": 45,
+  "encolhe_cm_ano": 0.1,
+  "encolhe_cm_ano_70": 0.25
+ },
+ "gordura": {
+  "_doc": "Média e desvio da gordura (0 muito magro, 0,35 normal, 0,6 sobrepeso, 0,8 obeso) por faixa de idade.",
+  "faixas": [[0, 5], [6, 12], [13, 17], [18, 29], [30, 44], [45, 64], [65, 120]],
+  "m": [[0.38, 0.1], [0.32, 0.15], [0.3, 0.15], [0.33, 0.16], [0.42, 0.17], [0.48, 0.17], [0.45, 0.15]],
+  "f": [[0.38, 0.1], [0.33, 0.15], [0.36, 0.15], [0.37, 0.16], [0.45, 0.17], [0.5, 0.17], [0.47, 0.15]]
+ },
+ "musculo": {
+  "faixas": [[0, 12], [13, 17], [18, 39], [40, 59], [60, 74], [75, 120]],
+  "m": [[0.18, 0.06], [0.36, 0.14], [0.46, 0.15], [0.42, 0.14], [0.34, 0.12], [0.25, 0.1]],
+  "f": [[0.18, 0.06], [0.27, 0.12], [0.31, 0.13], [0.28, 0.12], [0.23, 0.1], [0.18, 0.08]]
+ },
+ "androide": {"m": [0.66, 0.12], "f": [0.3, 0.12], "f_apos_50": 0.15},
+ "ancestralidade": {
+  "_doc": "Perfis de mistura por cidade (europeia, africana, indígena, leste-asiática). Cada fundador sorteia um perfil pelo peso e mistura em volta dele; filhos herdam a média dos pais.",
+  "padrao": "porto_aurora",
+  "porto_aurora": [
+   {"peso": 0.41, "eur": 0.8, "afr": 0.12, "ind": 0.08, "asi": 0.0},
+   {"peso": 0.41, "eur": 0.48, "afr": 0.37, "ind": 0.15, "asi": 0.0},
+   {"peso": 0.155, "eur": 0.24, "afr": 0.71, "ind": 0.05, "asi": 0.0},
+   {"peso": 0.015, "eur": 0.1, "afr": 0.04, "ind": 0.01, "asi": 0.85},
+   {"peso": 0.01, "eur": 0.15, "afr": 0.1, "ind": 0.75, "asi": 0.0}
+  ],
+  "nova_paulania": [
+   {"peso": 0.5, "eur": 0.78, "afr": 0.12, "ind": 0.1, "asi": 0.0},
+   {"peso": 0.33, "eur": 0.5, "afr": 0.35, "ind": 0.15, "asi": 0.0},
+   {"peso": 0.1, "eur": 0.25, "afr": 0.7, "ind": 0.05, "asi": 0.0},
+   {"peso": 0.06, "eur": 0.08, "afr": 0.02, "ind": 0.0, "asi": 0.9},
+   {"peso": 0.01, "eur": 0.15, "afr": 0.1, "ind": 0.75, "asi": 0.0}
+  ],
+  "ribeira_do_norte": [
+   {"peso": 0.2, "eur": 0.7, "afr": 0.15, "ind": 0.15, "asi": 0.0},
+   {"peso": 0.55, "eur": 0.35, "afr": 0.25, "ind": 0.4, "asi": 0.0},
+   {"peso": 0.1, "eur": 0.2, "afr": 0.7, "ind": 0.1, "asi": 0.0},
+   {"peso": 0.15, "eur": 0.1, "afr": 0.05, "ind": 0.85, "asi": 0.0}
+  ]
+ },
+ "pele": {
+  "_doc": "Melanina (0 clara a 1 retinta) pela ancestralidade, mais variação própria; a cor sai da escala da paleta de pele.",
+  "melanina": {"eur": 0.1, "afr": 0.8, "ind": 0.42, "asi": 0.2},
+  "variacao": 0.075,
+  "variacao_filho": 0.05
+ },
+ "cabelo": {
+  "_doc": "Peso de cada textura pela ancestralidade e chance de cabelo claro ou ruivo.",
+  "textura": {
+   "liso": {"eur": 0.55, "afr": 0.0, "ind": 0.85, "asi": 0.95},
+   "ondulado": {"eur": 0.38, "afr": 0.2, "ind": 0.12, "asi": 0.05},
+   "cacheado": {"eur": 0.07, "afr": 0.38, "ind": 0.03, "asi": 0.0},
+   "crespo": {"eur": 0.0, "afr": 0.42, "ind": 0.0, "asi": 0.0}
+  },
+  "loiro_eur2": 0.24,
+  "ruivo_eur2": 0.04,
+  "estilos_por_textura": {
+   "black": ["crespo", "cacheado"],
+   "cacheado": ["cacheado", "crespo", "ondulado"],
+   "cacheado_curto": ["cacheado", "crespo"],
+   "trancas": ["crespo", "cacheado", "ondulado", "liso"],
+   "chanel": ["liso", "ondulado", "cacheado"]
+  }
+ },
+ "olhos": {
+  "cores": {"castanho_escuro": "#3b2416", "castanho": "#5a3a22", "mel": "#80602e", "verde": "#5b7a46", "azul": "#5d84a8", "cinza": "#7d8a92"},
+  "claro_eur2": 0.32
+ },
+ "rosto_por_origem": {
+  "_doc": "Quanto cada origem puxa a média de alguns genes do rosto (-1 a 1). A variação de cada pessoa (dp 0,35) é maior que esses desvios.",
+  "nariz_larg": {"eur": -0.2, "afr": 0.5, "ind": 0.15, "asi": 0.1},
+  "nariz_ponte": {"eur": 0.3, "afr": -0.35, "ind": -0.15, "asi": -0.45},
+  "nariz_comp": {"eur": 0.15, "afr": -0.05, "ind": 0.0, "asi": -0.1},
+  "labios": {"eur": -0.15, "afr": 0.5, "ind": 0.05, "asi": 0.0},
+  "palpebra": {"eur": -0.1, "afr": 0.0, "ind": 0.35, "asi": 0.9},
+  "macas": {"eur": -0.05, "afr": 0.1, "ind": 0.4, "asi": 0.35},
+  "olhos_fundo": {"eur": 0.2, "afr": -0.05, "ind": 0.0, "asi": -0.3},
+  "rosto_comp": {"eur": 0.1, "afr": 0.0, "ind": -0.05, "asi": -0.1}
+ },
+ "trabalho": {
+  "_doc": "O que o trabalho faz com o corpo (soma na gordura e no músculo; grupos musculares recebem o extra).",
+  "salva_vidas": {"musculo": 0.2, "gordura": -0.14, "grupos": ["m_ombros", "m_costas", "m_abdomen"]},
+  "policial": {"musculo": 0.12, "gordura": -0.05, "grupos": ["m_peito", "m_bracos"]},
+  "policial_noite": {"musculo": 0.12, "gordura": -0.03, "grupos": ["m_peito", "m_bracos"]},
+  "repositor": {"musculo": 0.08, "grupos": ["m_bracos", "m_costas"]},
+  "padeiro": {"gordura": 0.05, "musculo": 0.04, "grupos": ["m_bracos"]},
+  "quiosqueiro": {"musculo": 0.05, "gordura": 0.03},
+  "bartender": {"gordura": 0.04},
+  "delegado": {"gordura": 0.06},
+  "trabalho_fora": {}
+ }
+}

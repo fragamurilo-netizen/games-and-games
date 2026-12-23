@@ -1,0 +1,111 @@
+{
+ "id": "uluwatu",
+ "ordem": 9,
+ "nome": "Uluwatu",
+ "lugar": "Bali, Indonésia",
+ "pais": "INA",
+ "lat": -8.815,
+ "lon": 115.088,
+ "rumo": 112,
+ "declinacao": 15,
+ "hora": 16.0,
+ "lado": 1,
+ "altura": 2.6,
+ "periodo": 15,
+ "vento": 4,
+ "z_pico": -90,
+ "corrida": 8.0,
+ "corrida_tras": 12,
+ "alcance": 220,
+ "alcance_tras": 45,
+ "arredonda": 8,
+ "tipo": 1.95,
+ "tubos": [
+  [
+   60,
+   24,
+   2.5
+  ],
+  [
+   140,
+   26,
+   2.7
+  ]
+ ],
+ "secoes": [
+  [
+   100,
+   -0.2,
+   12
+  ]
+ ],
+ "variacao": 0.35,
+ "tubo_dura": 2.3,
+ "declive": 0.09,
+ "gama": 1.05,
+ "plato": 0.7,
+ "coral": 0.85,
+ "areia_declive": 0.11,
+ "areia_topo": 2.6,
+ "obliquo": 0.05,
+ "agua": {
+  "absorve": [
+   0.31,
+   0.048,
+   0.034
+  ],
+  "espalha": [
+   0.002,
+   0.017,
+   0.022
+  ]
+ },
+ "nuvens": 0.4,
+ "areia_tinta": [
+  1.79,
+  1.66,
+  1.4
+ ],
+ "praia_funda": 26,
+ "terra": {
+  "mata": [
+   0.05,
+   0.085,
+   0.025
+  ],
+  "capim": [
+   0.2,
+   0.2,
+   0.08
+  ],
+  "pedra": [
+   0.46,
+   0.4,
+   0.31
+  ],
+  "verde": 0.8
+ },
+ "flora": {
+  "coqueiro": 0.5,
+  "arvore": 0.9,
+  "arbusto": 1.2,
+  "capim": 0.5
+ },
+ "flora_inicio": 60,
+ "cenario": {
+  "recuo": 18,
+  "casas": 0,
+  "estilo": "tropical",
+  "torcida": 20,
+  "guarda_sois": 3,
+  "templo": true,
+  "pedras": 60,
+  "barcos": 2
+ },
+ "texto": "Você desce por dentro da caverna, embaixo do templo, e sai numa esquerda que corre pelo recife.",
+ "fundo_txt": "Recife de coral",
+ "melhor": "Sudoeste, maio a setembro",
+ "perigo": 3,
+ "frio": 0,
+ "praia_sobe": 26
+}

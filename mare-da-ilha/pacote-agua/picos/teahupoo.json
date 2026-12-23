@@ -1,0 +1,55 @@
+{
+ "id": "teahupoo",
+ "nome": "Teahupo'o",
+ "lugar": "Taiti, Polinésia Francesa",
+ "lado": 1,
+ "altura": 4.2,
+ "periodo": 15,
+ "vento": 2,
+ "z_pico": -150,
+ "corrida": 7.6,
+ "corrida_tras": 10,
+ "alcance": 95,
+ "alcance_tras": 55,
+ "arredonda": 6,
+ "tipo": 2.75,
+ "tubos": [
+  [
+   30,
+   30,
+   2.95
+  ],
+  [
+   70,
+   20,
+   2.8
+  ]
+ ],
+ "secoes": [],
+ "variacao": 0.25,
+ "tubo_dura": 3.0,
+ "declive": 0.22,
+ "gama": 1.25,
+ "plato": 0.85,
+ "coral": 1.0,
+ "areia_declive": 0.09,
+ "areia_topo": 2.6,
+ "areia_tinta": [
+  1.1,
+  1.02,
+  0.92
+ ],
+ "obliquo": 0.02,
+ "agua": {
+  "absorve": [
+   0.3,
+   0.045,
+   0.03
+  ],
+  "espalha": [
+   0.0018,
+   0.0165,
+   0.0225
+  ]
+ }
+}

@@ -1,0 +1,106 @@
+{
+ "id": "pipeline",
+ "ordem": 13,
+ "nome": "Banzai Pipeline",
+ "lugar": "Oahu, Havaí",
+ "pais": "HAV",
+ "lat": 21.665,
+ "lon": -158.0539,
+ "rumo": 130,
+ "declinacao": -15,
+ "hora": 9.0,
+ "lado": 1,
+ "altura": 4.6,
+ "periodo": 15,
+ "vento": 4,
+ "z_pico": -92,
+ "corrida": 8.2,
+ "corrida_tras": 9.5,
+ "alcance": 130,
+ "alcance_tras": 70,
+ "arredonda": 7,
+ "tipo": 2.25,
+ "tubos": [
+  [
+   38,
+   26,
+   2.7
+  ],
+  [
+   85,
+   20,
+   2.3
+  ]
+ ],
+ "secoes": [
+  [
+   60,
+   -0.25,
+   10
+  ]
+ ],
+ "variacao": 0.35,
+ "tubo_dura": 2.9,
+ "declive": 0.1,
+ "gama": 1.05,
+ "plato": 0.75,
+ "coral": 0.9,
+ "areia_declive": 0.12,
+ "areia_topo": 4.2,
+ "obliquo": 0.05,
+ "agua": {
+  "absorve": [
+   0.34,
+   0.055,
+   0.035
+  ],
+  "espalha": [
+   0.0022,
+   0.0165,
+   0.0215
+  ]
+ },
+ "nuvens": 0.42,
+ "areia_tinta": [
+  1.9,
+  1.78,
+  1.6
+ ],
+ "terra": {
+  "mata": [
+   0.05,
+   0.085,
+   0.022
+  ],
+  "capim": [
+   0.15,
+   0.18,
+   0.05
+  ],
+  "pedra": [
+   0.24,
+   0.2,
+   0.16
+  ],
+  "verde": 0.86
+ },
+ "flora": {
+  "coqueiro": 0.9,
+  "arvore": 0.8,
+  "arbusto": 1.0,
+  "capim": 0.5
+ },
+ "cenario": {
+  "recuo": 34,
+  "casas": 13,
+  "estilo": "tropical",
+  "torcida": 90,
+  "guarda_sois": 14,
+  "jets": 1
+ },
+ "texto": "A onda mais famosa do mundo. O swell bate num recife raso a 75 m da areia e o lábio cai em pé.",
+ "fundo_txt": "Recife de coral raso",
+ "melhor": "Norte e noroeste, novembro a março",
+ "perigo": 5,
+ "frio": 0
+}
