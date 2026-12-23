@@ -82,6 +82,11 @@ var ot0: Array = [0, 0]            # placar no começo da prorrogação do 3x3
 var scr_sw := -1.0                 # janela para o jogador trocar no corta-luz
 var scr_d: Mover = null
 var ftq := {}                      # lance livre de bônus a cobrar no próximo quadro
+var refs_p: Array = []             # árbitros (três no 5x5, dois no 3x3), atletas de uniforme no fim de `ath`
+var refs: Array = []               # [{a, st}]
+var boards: Array = []             # placar da mesa
+var faces: Array = []              # telão
+var _sc_t := 0.0
 
 
 func _rules() -> void:
@@ -98,6 +103,16 @@ func _rules() -> void:
 	sprint_l = false
 	hint_on = "{dir} corre  ·  {a} passe  {x} segure e solte no verde  {y} por cima  {b} drible  {r} arranca  ·  {l}+{dir} jogada"
 	hint_off = "{dir} corre  ·  {a} rouba  {x} toco  {b} troca de jogador  {r} arranca  ·  {l} zona ou individual"
+
+
+func _extra() -> Array:
+	if refs_p.is_empty():
+		for i in (2 if str(ev["p"]["tipo"]) == "3x3" else 3):
+			refs_p.append(PropsLutas.ref_person(int(rng.seed % 97) + i * 13))
+	var o: Array = []
+	for rp: Dictionary in refs_p:
+		o.append([rp, "arbitro"])
+	return o
 
 
 func W(s: int, q: Vector2) -> Vector3:
@@ -165,6 +180,92 @@ func _venue() -> void:
 		it.append(["l", -HW, 0.0, HW, 0.0])
 		it.append(["c", 0.0, 0.0, 1.8, 0.0, 360.0])
 	Stage.lines(self, it, 0.05, Color.WHITE, 0.014)
+	_surround()
+
+
+## Entorno: mesa de súmula com placar, bancos com reservas, técnicos, fotógrafos atrás das cestas, telão, câmeras
+## e os árbitros em quadra.
+func _surround() -> void:
+	var b := Build.new()
+	var ca := Person.col(P()["pais"], 0)
+	var cb := Person.col(foe_p()["pais"], 0)
+	if half:
+		# 3x3: mesa e os dois bancos curtos do mesmo lado, cercas de rua e torre de câmera no fundo
+		Props.officials(self, Props.xf(Vector3(-HW - 1.7, 0, -5.5), 90), 2.6, {"mon": 2, "col": Color("#2a4fa8"), "faixa": Color("#e0603a")})
+		PropsQuadra.team_bench(self, Props.xf(Vector3(-HW - 1.9, 0, -1.4), 90), 1.7, ca, 31, false)
+		PropsQuadra.team_bench(self, Props.xf(Vector3(-HW - 1.9, 0, -9.6), 90), 1.7, cb, 37, false)
+		var sb := Props.scoreboard(self, Props.xf(Vector3(HW + 2.4, 0, -5.5), -90), 2.6, 1.3, 1.0, "3x3")
+		boards = [sb]
+		Props.barrier(b, Vector3(-HW - 3.0, 0, 1.8), Vector3(HW + 3.0, 0, 1.8))
+		Props.photo_row(b, Vector3(-4.6, 0, -HL - 1.2), Vector3(-1.6, 0, -HL - 1.2), 3, Vector3(0, 0, -5))
+		Props.camera_crew(self, Props.facing(Vector3(HW + 2.0, 0, -HL - 1.6), Vector3(0, 0, -5)), 1.8)
+		Props.people(self, [Props.facing(Vector3(-3.1, 0, -HL - 1.2), Vector3(0, 0, -5)), Props.facing(Vector3(-2.1, 0, -HL - 1.2), Vector3(0, 0, -5))], true, 19)
+		PropsQuadra.ball_cart(b, Props.xf(Vector3(-HW - 1.6, 0, -12.4), 20), Color("#e0603a"), Color("#2a4fa8"))
+	else:
+		Props.officials(self, Props.xf(Vector3(-HW - 1.6, 0, 0), 90), 4.4, {"mon": 3, "col": Color("#1c2c6a")})
+		var sb := Props.scoreboard(self, Props.xf(Vector3(HW + 3.0, 0, 0), -90), 3.4, 1.5, 1.3, "BASQUETE")
+		boards = [sb]
+		for sz: float in [-1.0, 1.0]:
+			# enxugadores: toalha no chão perto da linha de fundo
+			PropsQuadra.towel(b, Props.xf(Vector3(HW + 1.2, -0.45, sz * (HL - 2.0)), 0))
+			PropsQuadra.team_bench(self, Props.xf(Vector3(-HW - 2.4, 0, sz * 6.4), 90), 4.4, ca if sz < 0 else cb, 23 + int(sz * 4))
+			# fotógrafos sentados atrás da cesta do fundo (na outra ponta ficariam na frente da câmera da TV)
+			if sz > 0.0:
+				continue
+			var seats := Props.photo_row(b, Vector3(-5.2, 0, sz * (HL + 1.3)), Vector3(-1.4, 0, sz * (HL + 1.3)), 4, Vector3(0, 0, sz * (HL - 4.0)))
+			seats += Props.photo_row(b, Vector3(1.4, 0, sz * (HL + 1.3)), Vector3(5.2, 0, sz * (HL + 1.3)), 4, Vector3(0, 0, sz * (HL - 4.0)))
+			Props.people(self, seats, true, 61 + int(sz * 3))
+		PropsQuadra.ball_cart(b, Props.xf(Vector3(-HW - 2.6, 0, -11.0), 15), Color("#e07a2c"), Color("#c96424"))
+		faces = Props.arena_kit(self, HW + 4.0, HL + 4.0, {"rows": 16, "title": "BASQUETE"})
+	add_child(b.node())
+	_score_boards()
+	# árbitros: atletas no fim da lista
+	var n := refs_p.size()
+	refs.clear()
+	for i in n:
+		var a: Athlete = ath[ath.size() - n + i]
+		refs.append({"a": a, "st": PropsLutas.ref_new(a, Vector3((HW + 0.7) * (1.0 if i % 2 == 0 else -1.0), 0, -2.0 * i))})
+
+
+func _score_boards() -> void:
+	if boards.is_empty() and faces.is_empty():
+		return
+	var sub := "Faltas %d · %d" % [tf[0], tf[1]]
+	PropsLutas.score(boards, faces, str(P()["pais"]), str(pts[0]), str(foe_p()["pais"]), str(pts[1]), _clock(), sub)
+
+
+## Os árbitros acompanham a jogada: no 5x5, o da frente na linha de fundo do ataque, o de trás e o do centro nas
+## laterais; no 3x3, um em cada lateral.
+func _refs_step(dt: float) -> void:
+	if refs.is_empty():
+		return
+	var atk := int(own.data["s"]) if own != null else (int(last.data["s"]) if last != null else 0)
+	var g := goal_of(atk)
+	var sg := signf(g.z)
+	for i in refs.size():
+		var r: Dictionary = refs[i]
+		var to := Vector3.ZERO
+		if half:
+			to = Vector3((HW + 0.7) * (1.0 if i == 0 else -1.0), 0, clampf(bp.z + (0.0 if i == 0 else 1.6), -HL + 0.8, -0.6))
+		else:
+			match i:
+				0: to = Vector3(clampf(-2.2 - bp.x * 0.2, -4.0, -1.4), 0, sg * (HL + 0.9))
+				1: to = Vector3(HW + 0.7, 0, clampf(bp.z - sg * 3.5, -HL + 1.0, HL - 1.0))
+				_: to = Vector3(-HW - 0.7, 0, clampf(bp.z - sg * 1.0, -HL + 2.0, HL - 2.0))
+		PropsLutas.ref_step(r["a"], r["st"], dt, to, bp, 3.2)
+
+
+## O árbitro mais perto da bola sinaliza.
+func _ref_sign(g: String, dur := 1.3) -> void:
+	var best: Dictionary = {}
+	var bd := 1e9
+	for r: Dictionary in refs:
+		var d := ((r["a"] as Athlete).position - bp).length()
+		if d < bd:
+			bd = d
+			best = r
+	if not best.is_empty():
+		PropsLutas.ref_sign(best["st"], g, dur)
 
 
 func _hoop(s: float) -> void:
@@ -249,6 +350,11 @@ func _tick(dt: float) -> void:
 	elif st == "jogo":
 		_rebound()
 	_bp1 = bp
+	_refs_step(dt)
+	_sc_t -= dt
+	if _sc_t <= 0.0:
+		_sc_t = 0.5
+		_score_boards()
 	if st == "cesta" and st_t > 1.0:
 		var s := int(shot["s"])
 		if shot.has("falta"):
@@ -641,6 +747,7 @@ func _basket(s: int) -> void:
 	pend = {}
 	rcv = null
 	bv = Vector3(bv.x * 0.15, clampf(bv.y * 0.5, -3.0, -1.6), bv.z * 0.15)
+	_ref_sign("cruz" if n == (2 if half else 3) else ("alto_d" if shot.has("falta") else "lado_e" if s == 0 else "lado_d"), 1.3)
 	if shot.has("falta"):
 		hud.pop("CESTA E FALTA!", Hud.GOLD if s == 0 else Hud.CORAL)
 	note("cesta %d de %d (%d a %d)" % [s, n, pts[0], pts[1]])
@@ -1084,6 +1191,7 @@ func _bfoul(m: Mover, o: Mover) -> void:
 	var s := 1 - fs
 	tf[fs] += 1
 	_stat("faltas", fs)
+	_ref_sign("alto_d", 1.4)
 	Sfx.play("apito")
 	o.data["stun"] = 0.5
 	m.data["stun"] = 0.6
@@ -1220,7 +1328,7 @@ func _hud(h: Hud) -> void:
 		var lim := 7 if half else 5
 		var ft := "Faltas  %d · %d" % [tf[0], tf[1]]
 		h.text(Vector2(h.W * 0.5, 160), ft, 19, Hud.WHITE, "texto_forte", 0, 4)
-		var dtx := "Defesa: %s" % ("zona 2-3" if defz[0] == "zona" else "individual")
+		var dtx := "Defesa: %s" % (("zona 1-2" if half else "zona 2-3") if defz[0] == "zona" else "individual")
 		var ptx: String = ("Jogada: " + PLAYS[play[0]["k"]]) if not (play[0] as Dictionary).is_empty() else ""
 		h.text(Vector2(48, h.H - 116), dtx + ("   " + ptx if ptx != "" else ""), 19, Hud.WHITE, "texto_forte", -1, 4)
 		if int(tf[1]) >= lim:
