@@ -1,0 +1,119 @@
+extends SceneTree
+## Filma a luta de verdade do motor na vista 3D, quadro a quadro, para comparar antes e depois de uma mudança.
+## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 720x480 --script res://tools/luta3d_filme.gd -- --dir=/tmp/filme [--de=4] [--ate=16] [--par=boxe,muay_thai] [--semente=11] [--cam=tv|perto|frente|busto|inteiro] [--cada=2] [--div=M77]
+## Depois: ffmpeg -framerate 30 -i /tmp/filme/%04d.png -pix_fmt yuv420p filme.mp4
+## `--cam=perto` filma de lado na altura do quadril; `--cam=frente` olha por trás de um atleta, para ver a bacia de frente.
+
+var W := 720
+var H := 480
+
+
+func _initialize() -> void:
+	var dir := "/tmp/filme"
+	var from := 4.0
+	var to := 16.0
+	var pair := PackedStringArray(["boxe", "muay_thai"])
+	var seed_v := 11
+	var cam := "tv"
+	var every := 2
+	var div := "M77"
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	AppSettings.fight_quality = 3
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--dir="):
+			dir = a.get_slice("=", 1)
+		elif a.begins_with("--de="):
+			from = float(a.get_slice("=", 1))
+		elif a.begins_with("--ate="):
+			to = float(a.get_slice("=", 1))
+		elif a.begins_with("--par="):
+			pair = a.get_slice("=", 1).split(",")
+		elif a.begins_with("--semente="):
+			seed_v = int(a.get_slice("=", 1))
+		elif a.begins_with("--cam="):
+			cam = a.get_slice("=", 1)
+		elif a.begins_with("--cada="):
+			every = int(a.get_slice("=", 1))
+		elif a.begins_with("--div="):
+			div = a.get_slice("=", 1)
+		elif a.begins_with("--qualidade="):
+			AppSettings.fight_quality = int(a.get_slice("=", 1))
+	var size := DisplayServer.window_get_size()
+	W = size.x
+	H = size.y
+	DirAccess.make_dir_recursive_absolute(dir)
+	var w := GameWorld.new()
+	w.rng.seed = seed_v
+	var fa := FighterGenerator.make(w, div, 74.0, 0, false, "BRA")
+	var fb := FighterGenerator.make(w, div, 74.0, 0, false, "USA")
+	fa.base = pair[0]
+	fb.base = pair[1]
+	var e := FightEngine.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_v
+	e.setup(fa, fb, 3, false, r, {"narrate": true})
+	var st := FightStage2D.new()
+	st.setup(w, fa, fb)
+	st.time_scale = AppSettings.FIGHT_MOTION[0]
+	st.size = Vector2(W, H)
+	st.intro = false
+	var view := FightView3D.new()
+	view.setup(st)
+	view.size = Vector2(W, H)
+	root.add_child(view)
+	await process_frame
+	st.set_process(false)
+	view.set_process(false)
+	var dt := 1.0 / 60.0
+	var clock := 0.0
+	var bi := 0
+	var real := 0.0
+	var tick := 0
+	var shot := 0
+	var warm := false
+	e.begin_round()
+	while real < to and e.round_live:
+		if not st.holding():
+			clock += dt
+		while e.round_live and e.t <= clock:
+			e.step_round()
+		while bi < e.beats.size() and float((e.beats[bi] as Dictionary)["t"]) <= clock:
+			st.add_beat(e.beats[bi])
+			bi += 1
+		st._process(dt)
+		view._process(dt)
+		real += dt
+		tick += 1
+		if real < from or tick % every != 0:
+			continue
+		if cam != "tv":
+			var a: Vector3 = view._figs[0].frame_hip
+			var b: Vector3 = view._figs[1].frame_hip
+			var mid := (a + b) * 0.5
+			view._hud.visible = false
+			if cam == "perto":
+				view._cam.fov = 40.0
+				view._cam.look_at_from_position(Vector3(mid.x, 4.2, 15.0), Vector3(mid.x, 3.6, 0.0))
+			elif cam == "busto":
+				# De três quartos, do peito para cima do atleta da esquerda: rosto, cabelo, barba, ombro e pele.
+				var toward := (b - a).normalized()
+				view._cam.fov = 15.0
+				view._cam.look_at_from_position(a + toward * 7.0 + Vector3(0, 3.3, 9.0), a + Vector3(0, 2.7, 0))
+			elif cam == "inteiro":
+				# Os dois de corpo inteiro, de perto: proporção, músculo, calção, mãos e pés.
+				view._cam.fov = 30.0
+				view._cam.look_at_from_position(Vector3(mid.x, 4.4, 19.0), Vector3(mid.x, 4.0, 0.0))
+			else:
+				var back := (a - b).normalized()
+				view._cam.fov = 36.0
+				view._cam.look_at_from_position(a + back * 11.0 + Vector3(0, 1.6, 0), b + Vector3(0, 0.6, 0))
+		await process_frame
+		await process_frame
+		if not warm:
+			# A primeira leitura da tela depois de andar a luta sem desenhar sai preta: o filme começa na seguinte.
+			warm = true
+			continue
+		root.get_texture().get_image().get_region(Rect2i(0, 0, W, H)).save_png("%s/%04d.png" % [dir, shot])
+		shot += 1
+	print("quadros=%d em %s" % [shot, dir])
+	quit()

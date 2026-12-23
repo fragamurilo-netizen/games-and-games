@@ -76,6 +76,7 @@ func _init() -> void:
 	f.add_child(fb)
 	_footer_node = f
 	_footer_box = fb
+	sc.get_v_scroll_bar().value_changed.connect(func(_v: float): _sync_pinned())
 
 
 func _notification(what: int) -> void:
@@ -163,6 +164,8 @@ func content() -> VBoxContainer:
 func reset() -> VBoxContainer:
 	var c := content()
 	UIKit.clear(c)
+	_section_strip = null
+	_drop_pinned.call_deferred()
 	if _footer_box != null:
 		UIKit.clear(_footer_box)
 	hide_footer()
@@ -203,6 +206,172 @@ func play_intro() -> void:
 					more = true
 			k += 1
 	Anim.stagger(nodes)
+
+
+## Seções da tela (3.92). As abas ficam no conteúdo; quando a rolagem passa por elas, uma cópia
+## encosta embaixo da barra de cima, e trocar de seção dali volta ao começo da seção nova. Arrastar
+## o conteúdo para o lado também troca (TouchScroll chama `swipe`). `cb` só guarda a escolha e
+## remonta: a rolagem e o movimento são daqui.
+var _section_strip: Control
+var _strip_items: Array = []
+var _strip_key := ""
+var _strip_cb := Callable()
+var _pinned: PanelContainer
+var _pinned_for := ""
+
+
+func sections(items: Array, selected: String, cb: Callable, parent: Container = null) -> Control:
+	_strip_items = items
+	_strip_key = selected
+	_strip_cb = cb
+	_section_strip = _section_tabs()
+	(parent if parent != null else content()).add_child(_section_strip)
+	if is_instance_valid(_pinned) and _pinned.visible:
+		_build_pinned()
+	_sync_pinned.call_deferred()
+	return _section_strip
+
+
+## Abas de largura cheia; se os nomes não cabem lado a lado, a faixa rola.
+func _section_tabs() -> Control:
+	var font := get_theme_font(&"font", &"TabButton")
+	var px := get_theme_font_size(&"font_size", &"TabButton")
+	var need := 0.0
+	for it: Array in _strip_items:
+		need += font.get_string_size(I18n.t(String(it[1])).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 26.0
+	if need > content_width():
+		return UIKit.scroll_tabs(_strip_items, _strip_key, pick_section)
+	return UIKit.tabs(_strip_items, _strip_key, pick_section)
+
+
+func _section_index(key: String) -> int:
+	for i in _strip_items.size():
+		if String(_strip_items[i][0]) == key:
+			return i
+	return -1
+
+
+func pick_section(key: String) -> void:
+	if not _strip_cb.is_valid():
+		return
+	var dir := signi(_section_index(key) - _section_index(_strip_key))
+	var pinned := is_instance_valid(_pinned) and _pinned.visible
+	var y := _scroll_node.scroll_vertical
+	_strip_cb.call(key)
+	if dir != 0:
+		enter_from(_section_strip, dir)
+	# Quem trocou lá de baixo cai no começo da seção nova; quem trocou no alto não sai do lugar.
+	for i in 2:
+		await get_tree().process_frame
+		if not is_instance_valid(self) or not is_instance_valid(_section_strip):
+			return
+	_scroll_node.scroll_vertical = int(_strip_top()) if pinned else y
+	_sync_pinned()
+
+
+## O que vem depois de `mark` no conteúdo chega do lado para onde se andou.
+func enter_from(mark: Control, dir: int) -> void:
+	if not Anim.on() or not is_instance_valid(mark) or mark.get_parent() != content():
+		return
+	var moving: Array = content().get_children().slice(mark.get_index() + 1).filter(func(n: Node) -> bool: return n is Control and n.visible).slice(0, 12)
+	for n: Control in moving:
+		n.modulate.a = 0.0
+	await get_tree().process_frame
+	for n: Variant in moving:
+		if not is_instance_valid(n):
+			continue
+		var x: float = n.position.x
+		n.position.x = x + dir * 28.0
+		var tw: Tween = n.create_tween().set_parallel()
+		tw.tween_property(n, "modulate:a", 1.0, 0.12)
+		tw.tween_property(n, "position:x", x, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Seção vizinha (-1 anterior, 1 seguinte). Telas com outra ordem de folhear sobrescrevem.
+func swipe(dir: int) -> bool:
+	if not can_swipe(dir):
+		return false
+	pick_section(String(_strip_items[_section_index(_strip_key) + dir][0]))
+	return true
+
+
+func can_swipe(dir: int) -> bool:
+	if not is_instance_valid(_section_strip):
+		return false
+	var at := _section_index(_strip_key) + dir
+	return at >= 0 and at < _strip_items.size() and _section_index(_strip_key) >= 0
+
+
+func has_swipe() -> bool:
+	return is_instance_valid(_section_strip)
+
+
+## O conteúdo acompanha o dedo, com freio, enquanto o arrasto lateral não se decide.
+func swipe_follow(dx: float) -> void:
+	if not is_instance_valid(_margin_node):
+		return
+	var pull := 0.35 if can_swipe(-signi(int(dx))) else 0.12
+	_margin_node.position.x = clampf(dx * pull, -90.0, 90.0)
+
+
+func swipe_release() -> void:
+	if not is_instance_valid(_margin_node) or is_zero_approx(_margin_node.position.x):
+		return
+	if not Anim.on():
+		_margin_node.position.x = 0.0
+		return
+	_margin_node.create_tween().tween_property(_margin_node, "position:x", 0.0, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Posição das abas dentro do conteúdo rolado.
+func _strip_top() -> float:
+	return _section_strip.global_position.y - _margin_node.global_position.y
+
+
+func _build_pinned() -> void:
+	if is_instance_valid(_pinned):
+		_pinned.queue_free()
+	_pinned = PanelContainer.new()
+	_pinned.name = "PinnedSections"
+	_pinned.z_index = 6
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = UIColors.BG
+	var side := _margin_node.get_theme_constant(&"margin_left")
+	paper.content_margin_left = side
+	paper.content_margin_right = side
+	_pinned.add_theme_stylebox_override(&"panel", paper)
+	_pinned.add_child(_section_tabs())
+	add_child(_pinned)
+	_pinned_for = _pinned_sig()
+	_place_pinned()
+
+
+func _pinned_sig() -> String:
+	return "%s|%s|%d|%s" % [_strip_items, _strip_key, int(size.x), UIColors.light]
+
+
+func _place_pinned() -> void:
+	_pinned.position = _scroll_node.global_position - global_position
+	_pinned.size = Vector2(_scroll_node.size.x, 0)
+
+
+func _sync_pinned() -> void:
+	if not is_instance_valid(_section_strip) or not _section_strip.is_visible_in_tree():
+		_drop_pinned()
+		return
+	var past := _scroll_node.scroll_vertical > _strip_top() + 4.0 and _scroll_node.scroll_vertical > 0
+	if past and (not is_instance_valid(_pinned) or _pinned_for != _pinned_sig()):
+		_build_pinned()
+	if is_instance_valid(_pinned):
+		_pinned.visible = past
+		if past:
+			_place_pinned()
+
+
+func _drop_pinned() -> void:
+	if not is_instance_valid(_section_strip) and is_instance_valid(_pinned):
+		_pinned.queue_free()
+		_pinned = null
 
 
 ## Área fixa na base da tela (o botão principal). Fica oculta até ser usada.
