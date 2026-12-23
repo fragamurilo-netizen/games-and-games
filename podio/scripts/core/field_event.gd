@@ -17,10 +17,40 @@ var lowest := false
 var wait_len := 3.0                # pausa entre tentativas
 var quiet := false                 # sem aviso grande a cada marca (tiros)
 
+# ---- formato de final (opcional; desligado, nada muda para quem já usa esta base) ----
+var final_fmt := false             # rodadas com ordem de chamada, corte e rivais em cena
+var cut_at := 3                    # rodadas antes do corte
+var cut_n := 4                     # quantos seguem depois do corte
+var order: Array = []              # quem tenta na rodada, em ordem
+var turn_i := 0
+var round_n := 0
+var now_i := -1                    # quem está tentando agora
+var cut_done := false
+var cut_on := true                 # false: rodadas em ordem, sem corte (tries fica como o esporte definiu)
+# ---- escolha antes da tentativa (opcional) ----
+var menu: Array = []               # linhas {t: título, o: [opções], s: escolhida, d: [explicações]}
+var menu_row := 0
+var menu_cb := Callable()
+var menu_title := ""
+var menu_t := 0.0
+
 
 func _play() -> void:
 	for p: Dictionary in people:
 		marks.append([])
+	if final_fmt:
+		if cut_on:
+			tries = cut_at * 2
+		for i in people.size():
+			order.append(i)
+		for i in range(order.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp: int = order[i]
+			order[i] = order[j]
+			order[j] = tmp
+		turn_i = -1
+		_next_turn()
+		return
 	next_attempt()
 
 
@@ -52,6 +82,10 @@ func done(m: float, note := "") -> void:
 			sub = "SUA MELHOR MARCA" + ("" if note == "" else " · " + note)
 		hud.say(Sport.num(m, dec) + " " + unit, sub, Hud.GOLD, 2.4)
 		cheer(clampf(inverse_lerp(float(span[0]) * 0.9, float(span[1]), m), 0.2, 1.0))
+	if final_fmt:
+		attempt += 1
+		after(wait_len, _next_turn)
+		return
 	_rivals_try()
 	attempt += 1
 	after(wait_len, _advance)
@@ -91,8 +125,169 @@ func standings() -> Array:
 	var rows: Array = []
 	for i in people.size():
 		var b := best(i)
-		rows.append({"p": people[i], "valor": b, "txt": Sport.num(b, dec) if b >= 0.0 else "sem marca"})
+		rows.append({"p": people[i], "valor": b, "txt": Sport.num(b, dec) if b >= 0.0 else "sem marca", "i": i, "v2": second(i)})
+	if final_fmt:
+		# empate na melhor marca: decide a segunda melhor
+		rows.sort_custom(func(a: Dictionary, c: Dictionary) -> bool:
+			if not is_equal_approx(float(a["valor"]), float(c["valor"])):
+				return float(a["valor"]) > float(c["valor"])
+			return float(a["v2"]) > float(c["v2"]))
+		return rows
 	return Sport.rank(rows)
+
+
+## Segunda melhor marca (desempate).
+func second(i: int) -> float:
+	var l: Array = (marks[i] as Array).duplicate()
+	l.sort()
+	return float(l[-2]) if l.size() > 1 else -1.0
+
+
+# ------------------------------------------------------------------ formato de final
+
+## Passa a vez: próximo da ordem, fim de rodada, corte e fim da prova.
+func _next_turn() -> void:
+	if phase != "play":
+		return
+	turn_i += 1
+	if turn_i >= order.size():
+		turn_i = 0
+		round_n += 1
+		if round_n >= tries:
+			now_i = -1
+			finish(standings(), 1.0)
+			return
+		if cut_on and round_n == cut_at and not cut_done:
+			cut_done = true
+			var st := standings()
+			order = []
+			for k in range(mini(cut_n, st.size()) - 1, -1, -1):
+				order.append(int(st[k]["i"]))
+			_cut(order.has(me))
+			if not order.has(me):
+				# fora do corte: os outros terminam sem o jogador ver
+				for r in range(cut_at, tries):
+					for i: int in order:
+						marks[i].append(rival_mark(i))
+				now_i = -1
+				finish(standings(), 2.6)
+				return
+	now_i = int(order[turn_i])
+	if now_i == me:
+		attempt = round_n
+		next_attempt()
+	else:
+		_rival_turn(now_i)
+
+
+## Aviso do corte. O esporte pode trocar.
+func _cut(inside: bool) -> void:
+	if inside:
+		hud.say("CLASSIFICADO", "Os %d melhores fazem mais %d tentativas, do pior para o melhor" % [cut_n, tries - cut_at], Hud.TEAL, 2.6)
+	else:
+		hud.say("FORA DO CORTE", "Só os %d melhores seguem" % cut_n, Hud.CORAL, 2.4)
+
+
+## Tentativa de um rival. Padrão: só a marca. O esporte mostra em cena e chama rival_done.
+func _rival_turn(i: int) -> void:
+	rival_done(i, rival_mark(i), 0.25)
+
+
+func rival_done(i: int, m: float, wait := 0.6) -> void:
+	marks[i].append(m)
+	after(wait, _next_turn)
+
+
+## Colocação atual de alguém (1 = líder).
+func place_of(i: int) -> int:
+	var st := standings()
+	for k in st.size():
+		if int(st[k]["i"]) == i:
+			return k + 1
+	return st.size()
+
+
+# ------------------------------------------------------------------ escolha antes da tentativa
+
+func menu_open(rows: Array, cb: Callable, title := "") -> void:
+	menu = rows
+	menu_row = 0
+	menu_cb = cb
+	menu_title = title
+	menu_t = 0.0
+
+
+func menu_on() -> bool:
+	return not menu.is_empty()
+
+
+## Lê as direções e o botão. Chame a cada quadro enquanto menu_on().
+func menu_step(dt: float) -> void:
+	if menu.is_empty():
+		return
+	menu_t += dt
+	if Ctl.hit("up"):
+		menu_row = posmod(menu_row - 1, menu.size())
+		Sfx.play("bipe_fino", 0.4)
+	if Ctl.hit("down"):
+		menu_row = posmod(menu_row + 1, menu.size())
+		Sfx.play("bipe_fino", 0.4)
+	var r: Dictionary = menu[menu_row]
+	var n: int = (r["o"] as Array).size()
+	var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+	if Ctl.pad:
+		d += int(Ctl.hit("r")) - int(Ctl.hit("l"))
+	if d != 0:
+		r["s"] = clampi(int(r["s"]) + d, 0, n - 1)
+		Sfx.play("bipe_fino", 0.5, 1.2)
+	if menu_t > 0.25 and Ctl.hit("a"):
+		menu_pick([])
+
+
+## Fecha a escolha. sel (opcional) troca as opções antes: é como o robô escolhe.
+func menu_pick(sel: Array) -> void:
+	if menu.is_empty():
+		return
+	var out: Array = []
+	for k in menu.size():
+		if k < sel.size():
+			menu[k]["s"] = clampi(int(sel[k]), 0, (menu[k]["o"] as Array).size() - 1)
+		out.append(int(menu[k]["s"]))
+	var cb := menu_cb
+	menu = []
+	Sfx.play("ok", 0.5)
+	cb.call(out)
+
+
+func menu_draw(h: Hud) -> void:
+	if menu.is_empty():
+		return
+	var w := 860.0
+	var rh := 86.0
+	var x := h.W * 0.5 - w * 0.5
+	var y := h.H - 150.0 - rh * menu.size()
+	if menu_title != "":
+		h.slab(Rect2(x, y - 50, w, 44), Hud.CORAL, 12)
+		h.text(Vector2(h.W * 0.5, y - 28), menu_title, 26, Hud.WHITE, "destaque")
+	for k in menu.size():
+		var r: Dictionary = menu[k]
+		var on := k == menu_row
+		var yy := y + k * rh
+		h.slab(Rect2(x, yy, w, rh - 6), Color(Hud.NAVY2 if on else Hud.NAVY, 0.93), 12)
+		if on:
+			h.slab(Rect2(x - 6, yy, 10, rh - 6), Hud.GOLD, 12)
+		h.text(Vector2(x + 26, yy + 22), str(r["t"]), 21, Hud.DIM, "texto_forte", -1)
+		var opts: Array = r["o"]
+		var ow := (w - 230.0) / opts.size()
+		for j in opts.size():
+			var sel := j == int(r["s"])
+			var rc := Rect2(x + 210 + j * ow, yy + 8, ow - 10, 36)
+			h.rect(rc, Hud.TEAL if sel else Color(1, 1, 1, 0.10), 6)
+			h.text(rc.get_center(), str(opts[j]), 22, Hud.NAVY if sel else Hud.WHITE, "texto_forte", 0, 0, ow - 20)
+		var ds: Array = r.get("d", [])
+		if int(r["s"]) < ds.size():
+			h.text(Vector2(x + 210, yy + 62), str(ds[int(r["s"])]), 19, Hud.WHITE if on else Hud.DIM, "texto", -1, 0, w - 230)
+	h.hint(("{up} {down} linha  ·  " if menu.size() > 1 else "") + "{left} {right} troca  ·  {a} confirma", h.H - 50, 24)
 
 
 func draw_board(h: Hud) -> void:
@@ -101,7 +296,7 @@ func draw_board(h: Hud) -> void:
 	h.board(str(ev["prova"]), standings())
 	var x := h.W - 48.0
 	h.slab(Rect2(x - 250, 48, 250, 44), Hud.CORAL, 12)
-	h.text(Vector2(x - 125, 70), "TENTATIVA %d/%d" % [mini(attempt + 1, tries), tries], 26, Hud.WHITE, "destaque")
+	h.text(Vector2(x - 125, 70), "TENTATIVA %d/%d" % [mini((round_n if final_fmt else attempt) + 1, tries), tries], 26, Hud.WHITE, "destaque")
 	for k in marks[me].size():
 		var m := float(marks[me][k])
 		h.slab(Rect2(x - 250, 96 + k * 40, 250, 37), Color(Hud.NAVY, 0.88), 12)

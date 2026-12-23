@@ -48,7 +48,7 @@ func _setup() -> void:
 	intro_len = 5.0
 	hype_base = 0.08
 	Stage.sky(self, "dia", 40.0)
-	Stage.ground(self, "mato", Vector2(1600, 1600), Vector3(200, 0, 0), {"col": Color("#4d7f44"), "col2": Color("#45753d")})
+	Stage.ground(self, "mato", Vector2(1600, 1600), Vector3(200, 0, 0), {"col": Color("#4d7f44"), "col2": Color("#45753d"), "alt": 0.085})
 	Stage.hills(self, 760, 90, Color("#68905e"))
 	ball = Gear.ball("golfe", 1.6)
 	add_child(ball)
@@ -86,18 +86,18 @@ func _load_hole(n: int) -> void:
 	for f: Array in H["fw"]:
 		var p := _blob(f[0], f[1], f[2], f[3], n + 1)
 		polys.append(["fairway", p])
-		Stage.patch(root, "grama", p, 0.03 + 0.012 * polys.size(), {"col": Color("#62a04f"), "col2": Color("#5a9649")})
+		Stage.patch(root, "grama", p, 0.03 + 0.012 * polys.size(), {"col": Color("#5c9a4b"), "col2": Color("#538f44"), "alt": 0.018, "scale": 1.4})
 	var col := _blob(L, off, 19, 16, n + 4)
 	polys.append(["fairway", col])
-	Stage.patch(root, "grama", col, 0.075, {"col": Color("#62a04f"), "col2": Color("#5a9649")})
+	Stage.patch(root, "grama", col, 0.075, {"col": Color("#5c9a4b"), "col2": Color("#538f44"), "alt": 0.018, "corte": 2})
 	greens = _blob(L, off, 14.5, 12, n + 4)
-	Stage.patch(root, "grama", greens, 0.10, {"col": Color("#7dbb68"), "col2": Color("#75b261")})
+	Stage.patch(root, "grama", greens, 0.10, {"col": Color("#74b060"), "col2": Color("#6aa658"), "alt": 0.007, "cel": 0.011, "corte": 1, "scale": 0.35})
 	for w: Array in H["agua"]:
 		var p := _blob(w[0], w[1], w[2], w[3], n + 7)
 		polys.append(["agua", p])
 		var big := _blob(w[0], w[1], w[2] + 1.6, w[3] + 1.6, n + 7)
 		Stage.patch(root, "areia", big, 0.05, {"col": Color("#c9b98a"), "col2": Color("#bfae80")})
-		var m := Stage.patch(root, "grama", p, 0.09)
+		var m := Stage.patch(root, "liso", p, 0.09)
 		var sm := StandardMaterial3D.new()
 		sm.albedo_color = Color("#2f86b8")
 		sm.roughness = 0.08
@@ -106,7 +106,7 @@ func _load_hole(n: int) -> void:
 	for w: Array in H["areia"]:
 		var p := _blob(w[0], w[1], w[2], w[3], n + 2)
 		polys.append(["areia", p])
-		Stage.patch(root, "areia", p, 0.115)
+		Stage.patch(root, "areia", p, 0.115, {"rastelo": 1.0})
 	# árvores fora da linha de jogo
 	var tr: Array = []
 	var r := RandomNumberGenerator.new()
@@ -123,6 +123,7 @@ func _load_hole(n: int) -> void:
 	var b := Build.new()
 	b.color(Color("#7fc862"), 0.9)
 	b.box(Vector3(0, 0.04, 0), Vector3(9, 0.08, 7))
+	Grass.cut(root, PackedVector2Array([Vector2(-4.5, -3.5), Vector2(4.5, -3.5), Vector2(4.5, 3.5), Vector2(-4.5, 3.5)]))
 	b.color(Stage.CORAL, 0.6)
 	for s: float in [-2.6, 2.6]:
 		b.ball(Vector3(0.4, 0.14, s), 0.09)

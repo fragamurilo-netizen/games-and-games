@@ -1,9 +1,10 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 23/12/2026. Branch: `claude/podio-revamp-0.5` (saiu de `claude/project-thread-v75wob`, da 0.3.0). Versão **0.5.0**:
-revamp de atletas, roupas, animação, câmeras e equipamentos, cerimônia do pódio e as provas que faltavam (hipismo e
-pentatlo moderno). A profundidade de jogo de cada esporte, a IA e os cenários seguem em outra frente ("Aprofundar todos os
-esportes do Pódio"), que parte deste branch. Ver "O que falta".
+Atualizado em 23/12/2026. Branch: `claude/podio-profundidade` (em cima da 0.5.0 da `main`). Versão **0.6.0**: primeira
+leva da frente "Aprofundar todos os esportes do Pódio". 38 provas com jogo mais fundo e cenário próprio (lutas, remo,
+canoagem, natação, lançamentos, saltos, ginástica, nado artístico, saltos ornamentais, trampolim, mesa e raquetes),
+grama 3D, torcida nas cores dos países, cestas, traves e placas de LED, e ginásios e estádios com arquitetura nova.
+O mapa do que cada prova ainda precisa está em "O que falta" e no bloco "Frente de profundidade" abaixo.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 
 ## O pedido do dono
@@ -141,10 +142,185 @@ passou inteiro.
 - Câmera: quatro vistas (TV, próxima, alta, no atleta), na tecla V ou no clique do analógico direito.
 - Acessibilidade: filtro para daltonismo, contraste, tamanho do texto, narração por voz, legenda de sons, ritmo do jogo,
   janela de tempo, alternar em vez de segurar, corrida automática, tremor de câmera.
+- **Provas de raia aprofundadas (23/12/2026):**
+  - Remo e canoagem (`boat_race.gd`): sem trilha de ritmo. Remo: segura {a} na puxada e solta na faixa (tarde enforca
+    o remo), a volta define a voga; canoagem: remadas alternadas livres, equilíbrio do caiaque e rumo corrigido
+    repetindo o lado. Energia, força total em {x}, vento, rajadas, marola, boia que freia, largada com luz
+    (advertência e depois desclassificação). Rivais usam a mesma física (`_phys`) com planos de prova (`_ai`) e a
+    força acertada por simulação (`_sim`). `DBG=1` imprime o resumo; `QUEIMA=1|2` faz o robô queimar a largada.
+  - Natação (`swim.gd`): ondulação submersa com limite de 15 m, filipina no peito, três ritmos de prova com ácido
+    lático, respiração livre no crawl, toque de duas mãos ({l}+{r}) em peito e borboleta, viradas por nado,
+    desclassificações, parciais, eliminatória que define as raias da final (`p.series`; o medley é final direta).
+    Rivais nadam com `_ai_step`. `NADO=queima|15m|umamao` testa as desclassificações com o robô.
+  - Cenário: `scripts/venue/props_raias.gd` (torre de chegada, pontão, torre do alinhador com semáforo, placas de
+    distância, lancha do árbitro, garagem, telão flutuante; blocos de partida, placas de toque, bandeirolas, cadeira
+    alta, cesto). `Venues.regatta` agora devolve um dicionário.
+  - Lugares do robô em três sementes: remo 4, 2, 3; canoagem 5, 3, 4; 50 livre 4, 4, 4; costas 3, 6, 4; peito 1, 3, 2;
+    borboleta 4, 3, 4; medley 1, 2, 2. Só o robô jogou: falta uma pessoa conferir a dificuldade.
+
+- **Atletismo de campo** (`field_throw.gd`, `field_jump.gd`, `sports/field_fly.gd`, `venue/props_campo.gd`), em 23/12/2026:
+  - Lançamentos: cada prova com a sua técnica (peso: deslize ou giro e toque para firmar os pés; disco: giro controlado ou
+    forte, vento e disco aberto ou fechado; martelo: 3 ou 4 voltas no ritmo cima e baixo e soltura pelo ponto da órbita;
+    dardo: corrida controlada ou cheia, ponta alta ou baixa, arco de falta). Voo em `FieldFly` (arrasto, sustentação, vento),
+    usado também pelos rivais. Faltas reais: anteparo, círculo, gaiola, setor (28,96° no dardo), linha e dardo chapado.
+  - Formato de final em `core/field_event.gd` (opção `final_fmt`, desligada para tiro, levantamento e os outros que usam a
+    base): 3 tentativas para os 8, mais 3 para os 4 melhores em ordem invertida, rivais em cena e desempate pela segunda
+    marca. A mesma base ganhou um menu de escolha (`menu_open`, `menu_step`, `menu_draw`, `menu_pick`).
+  - Distância e triplo: marca de corrida ajustável, o pé cai onde a passada cair (o toque adiantado encurta o passo), vento
+    que se espera antes de partir, ângulo por tempo de botão em cada fase do triplo e toque de queda.
+  - Altura e vara: altura de entrada, saltar ou passar, três falhas seguidas eliminam, desempate por falhas, rivais saltando
+    e falhando; vara com três varas e três posições dos postes. Sem salto de desempate.
+  - Cenário: gaiola com portões, anteparo, setor com placas e bandeirinhas, estacas de marca, fita do recorde, árbitro com
+    bandeiras branca e vermelha, medidor, placar de campo, biruta, bancos com guarda-sol, colchões, postes com régua, caixa
+    de encaixe, cavalete de varas. `tools/campo_fis.gd` imprime tabelas do voo.
+  - O robô ficou entre 1º e 8º conforme a semente. Cada prova leva de 1,5 a 2,5 minutos (segurar o botão acelera os rivais).
 
 Para criar outro esporte de time, estenda `TeamSport`: `_rules()` define números e formações, e dá para trocar `_venue`,
 `_end_line` (o que acontece na linha de fundo), `_shoot`, `_quality` (quando a IA chuta) e `_cams`. Com `DBG=1` cada partida
 imprime placar, chutes e posse; sem isso, nada aparece.
+
+**Lutas aprofundadas (23/12/2026, branch `claude/podio-prof-lutas`):** judô, luta livre, taekwondo, espada e boxe.
+- `sports/grapple.gd` (judô e luta): o direcional empurra e puxa o rival, que reage com atraso; inverter a força abre a postura
+  (disco no HUD) e lado + `a` escolhe o golpe. Bloqueio ou contragolpe no anel, golpe repetido rende menos, passividade,
+  saída da área, shido e hansoku-make, yuko/waza-ari/ippon, imobilização (osaekomi) e fuga no judô; na luta, queda (2),
+  arremesso (4 ou 5, com risco), rolamento e reversão no solo, dois períodos, relógio de atividade e critérios de desempate.
+- `sports/fight.gd`: boxe com golpe ao corpo, guarda alta ou baixa que cansa, recuo, pêndulo e mergulho, combinações, cordas,
+  cinco juízes e instrução do corner; taekwondo em melhor de três, giro de 4 e 5, contra-ataque no recuo, gam-jeom, 12 de
+  diferença e desempate por critério. O golpe não depende mais do relógio da animação (sem tela, nenhum golpe acertava).
+- `sports/fencing.gd`: linha alta, média e baixa no ataque e na parada, finta (toque curto), 15 toques em três períodos e
+  minuto extra com prioridade sorteada.
+- `venue/props_lutas.gd` (novo): plataforma elevada, entorno (mesa, técnicos, fotógrafos, entrada, placares vivos) e árbitro
+  central (`ref_new`, `ref_step`, `ref_sign`), que entra pelo `Duel._extra`.
+- Falta: pessoa jogando (só o robô jogou); o robô ainda ganha quase sempre o boxe; chave do torneio, repescagem e os dois
+  bronzes; estrangulamento e chave de braço; clinche e canhoto no boxe; revisão de vídeo no taekwondo.
+
+**Microdetalhes de cenário (23/12/2026, branch `claude/podio-prof-micro`):** só cenário, sem mexer em regra nem controle.
+- **Grama 3D** (`venue/grass.gd`, `assets/shaders/grama3d.gdshader` e `grama.gdshaderinc`): cascas de lâminas sobre todo piso
+  "grama" criado por `Stage.ground`/`Stage.patch` na altura do campo, com vento, faixas de corte (`corte`: 0 faixas, 1 xadrez,
+  2 liso), áreas gastas (`gasto`: lista de `Vector4(x, z, raio x, raio z)`), altura (`alt`, em metros; 0 desliga) e máscara
+  automática debaixo de qualquer piso mais alto e das arquibancadas (`Grass.cut` para o que não é piso). As linhas de
+  `Stage.lines` sobre grama pintam as lâminas. Malha própria de piso: `Stage.grass3d(mi, alt)` (estrada, trilha). Desligada na
+  qualidade baixa e sem tela. Golfe: rough 8,5 cm, fairway 1,8 cm, green rente; água do golfe deixou de ser piso "grama".
+- **Torcida** (`Stage.crowd`, `crowd.gdshader`): camisas nas cores dos países da prova em blocos (`Stage.nations` lê
+  `Sport.people`), gente de pé, ola na festa, bandeiras de mão (`bandeirinha.gdshader`), celulares e flashes em ginásio
+  (`torcida_luz.gdshader`), lugares vazios em manchas. Arquibancada: corrimão nas escadas, bocas de acesso (malha própria que
+  some a menos de 11 m da câmera), faixas no guarda-corpo, mastros com bandeiras no alto (`mastros`), seguranças de colete,
+  voluntários, lixeiras e garrafeiros na frente (`Stage.staff`; `apoio: false` desliga numa arquibancada).
+- **Peças de jogo** (`venue/props_jogo.gd`, `venue/hoop_net.gd`): cesta oficial com rede de pano e relógio de posse ligado ao
+  jogo (`PropsJogo.hoop`, `hoop_clock`), base de rua no 3x3, acabamento das traves (`goal_trim`), bandeirinha de canto
+  (`corner_flag`), postes em H (`rugby_posts`), postes de vôlei com antenas e cadeira do árbitro (`volley_posts`).
+- **Afins:** placas de LED (`placa_led.gdshader`: módulos, emenda, brilho, troca de anúncio), riscos de sola na madeira e no
+  piso sintético, bunker com rastelo (`rastelo` no piso "areia"). `tools/micro_shot.gd` fotografa de perto (`--o=grama|cesta|
+  traves|torcida`, `--q=0..2` imprime ms por quadro, `--sem` tira a grama).
+- Falta: cones e tapetes de entrada, drenos e bordas de piscina, rede de pano nas raquetes, luz de fim de período na tabela,
+  regenerar os corpos do público (`tools/gen_crowd.gd`) com mais tipos. Só visto em fotos por software, sem placa de vídeo.
+- `flow_test --dias=1` cai no fim do caiaque (`slalom.gd:522` → `sport.gd:254`); já caía antes desta frente.
+
+**Ginástica, fita e nado artístico aprofundados** (`sports/routine.gd`, lógica em `core/gym_perf.gd`, cenário em
+`venue/props_ginastica.gd`): o jogador monta a série (um elemento por grupo, três níveis de valor e risco), a nota é
+D + E de cinco juízes (caem a maior e a menor) e os rivais jogam a mesma lógica (`GymPerf.ai`); a rival mais forte se
+apresenta em cena enquanto o jogador monta. Gesto base: {a} no anel, segurar, soltar no verde; o erro vira passo, mãos
+no chão ou queda animada. Solo: diagonais com impulso e linha de fora. Trave: equilíbrio contínuo, queda e volta.
+Barras: embalo por chicote, largada e retomada com {b}, troca de barra (2,50 m e 1,70 m), saída. Fita: desenho por
+direções em ritmo (nó, fita no chão), lançamento e perda do aparelho. Nado: notas com sincronia do time, acrobacia com
+base e volante, entrada pela borda. Ginásio com pódios, os outros aparelhos, bancas D e E, placar físico, área de
+espera com as rivais sentadas; piscina com juízes em dois níveis e som subaquático. `rhythm.gd` não mudou e o nado só
+usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_ESPERA=12` segura o robô na montagem.
+
+**Saltos, trampolim e mesa mais fundos** (`sports/air.gd` reescrito, `venue/props_saltos.gd` novo; branch `claude/podio-prof-saltos`):
+
+- Uma simulação só para jogador, rivais e robô: cada apresentação é um `Act` com um ou dois `Fly` (corpo no ar). O jogador
+  manda pelos botões, os rivais por `_ai` (erro conforme a força). Quem salta ao lado da vez do jogador aparece em cena; os
+  outros rodam a mesma conta sem imagem (`_ghost`). O robô de teste usa a mesma mão de IA pelo controle.
+- Lista antes da prova (`_lb_step`, `_list_hud`): saltos ornamentais com catálogo por grupo, posição A/B/C/D e dificuldade
+  calculada (`_dd`), um grupo por rodada; trampolim com série de dez elementos sem repetir; mesa com dois saltos de
+  famílias diferentes. `x` troca a posição (saltos) ou sugere outra lista.
+- Voo: `a` segurado gira na posição, `x` segurado faz a pirueta (corpo reto), soltar abre, e `a` de novo no fim fecha a
+  entrada na água, crava a chegada ou para na lona. A barra GIRO mostra o erro previsto na chegada.
+- Plataforma: 5 rodadas somadas (o real tem 6), parada de mãos com equilíbrio no grupo 6, sete juízes com descarte.
+  Trampolim 3 m: passada, salto de preparação e `a` no fundo da tábua (a altura vem dos dois). Sincronizado: 4 rodadas, a
+  primeira obrigatória (2,0), parceira com tempo próprio, barra de sincronia, 3 + 3 juízes de execução e 5 de sincronia.
+- Ginástica de trampolim: eliminatória (uma série) e final das cinco melhores valendo do zero; nota = dificuldade +
+  execução (20) + tempo de voo + deslocamento (10); deriva na lona corrigida pelas setas, zona de salto, queda fora da lona,
+  altura que depende do empurrão, do erro anterior e da distância do centro.
+- Mesa: corrida de 25 m alternando esquerda/direita, reversão, Tsukahara e Yurchenko (rondada com colar de segurança),
+  repulsão, cravada, corredor com desconto, cinco juízes de execução e média dos dois saltos (`best`).
+- Cenário (`PropsSaltos`): torre com plataformas de 10, 7,5, 5, 3 e 1 m, escadas e corrimãos, trampolins de 3 e 1 m com
+  fulcro, borrifadores, bancadas de juízes dos dois lados, chuveiros, banheira, placar físico com as notas; no ginásio,
+  mesa de salto, trampolim de impulso, pista com fita métrica, colchões e corredor, paralelas, trave, tablado, observadores
+  e bancada elevada de juízes. `tools/saltos_shot.gd` fotografa o cenário de câmeras fixas.
+- `FieldEvent` ganhou `cut_on` (falso = rodadas em ordem, sem corte). As outras provas não mudam.
+- Falta: pessoa jogando (só o robô jogou); o saltador não nada até a borda depois do salto; rivais fora de cena só no
+  letreiro; fulcro regulável, corrida na plataforma e risco de bater na tábua; segunda série na eliminatória do trampolim;
+  provas do outro sexo.
+
+**Raquetes aprofundadas (23/12/2026, branch `claude/podio-prof-raquetes`):** tênis, tênis de mesa, badminton e squash.
+- `sports/racket.gd` refeito: cada esporte tem a sua física e os seus golpes (tabela `K`), com erro que nasce da pontaria
+  (folga sobre a rede e desvio do alvo pela qualidade do golpe), fôlego que pesa na corrida e na precisão, posição de espera
+  escolhida com toques de cima/baixo, rivais com estilo e ponto fraco (mostrados no HUD) que usam os mesmos golpes, e formato
+  pela opção de duração (`FMT`). `DBG=1` imprime o resumo da partida, `RASTRO2=1` cada golpe, `DUR=0|1|2` testa os formatos.
+- Tênis: primeiro e segundo saque (seguro, chapado, slice, kick) com dupla falta e área de saque conferida na diagonal,
+  topspin, chapada, slice, deixadinha, lob, voleio e smash na rede, ponto decisivo no 40 iguais, tie-break, juiz de linha que
+  erra bola na linha e desafio eletrônico (2 por partida), pegadores que buscam a bola morta.
+- Tênis de mesa: topspin, cortada e lateral mudam o que sai da raquete de quem responde; saque de dois quiques com efeito e
+  profundidade; flick na bola curta; distância da mesa; embalo e pedido de tempo; melhor de 3 games de 5.
+- Badminton: peteca integrada com arrasto, golpes pela altura (clear, smash, drop, lift, drive, rede), finta, saque curto ou
+  longo com área conferida, deixar a peteca que vai sair; um game até 9.
+- Squash: bola simulada com as quatro paredes, lata, linhas de fora (inclinada nas laterais) e linha de serviço valendo;
+  drive, cruzada, kill, drop, lob e boast; T disputado, corpos que não se atravessam, let e stroke; um game até 7.
+- `venue/props_raquetes.gd` (novo): entorno de cada quadra e placares físicos vivos. Quadra de squash de vidro com plateia atrás.
+- Robô em 3 sementes (antes era ouro em todas): squash 3, 3, 1; mesa 1, 3, 3; badminton 2, 2, 3; tênis m 1, 4, 1; tênis f
+  4, 1, 1. Torneios de 3 a 6 minutos. Falta: pessoa jogando; troca de lado; duplas; let de rede; voleio no squash; conferir a
+  ajuda na tela (os textos cresceram); o formato longo passa de 10 minutos por torneio.
+
+### Arquitetura dos ginásios, estádios e entorno (frente transversal)
+- `venue/arch.gd` (novo, `Arch`): `Stage.arena` agora monta um ginásio de verdade. Anel de baixo com cantos fechados em
+  leque e túnel dos atletas com portal; camarotes e tribuna de imprensa envidraçados entre os anéis; segundo anel em
+  balanço com frente de LED contínua; parede de fora com pilares, painéis ripados, cornija iluminada, janelas altas,
+  flâmulas, portas de emergência com sinal verde, placares de parede com relógio; dutos redondos com difusores;
+  passarelas técnicas, treliças de luz com refletores modelados, cachos de caixas de som; piso de serviço. Três tetos
+  (`espacial` com claraboia, `arco` com tímpanos de vidro, `forro` com luminárias e dutos), três portes (0, 1, 2) e três
+  plantas (`ret`, `oval`, `aquatico`: arquibancada só nos lados compridos, cabeceiras de vidro e abóbada clara).
+  O estilo vem de quem chama (`porte`, `planta`, `teto` no dicionário de `Stage.arena`) ou da prova (`Arch.STYLES`).
+- `venue/arch_out.gd` (novo, `ArchOut`): `Stage.bowl` ganhou segundo anel, camarotes, fachada com portões e brises,
+  cobertura em balanço com mastros, tirantes e refletores na borda, telão pendurado, faixa de LED nas curvas, túnel e,
+  no atletismo, peristilo com pira. `Stage.stand` fecha as pontas com parede em degraus e ganha estrutura tubular atrás;
+  as grandes (15 fileiras ou mais e 50 m ou mais: futebol, rúgbi, flag) viram estádio de dois anéis com cobertura.
+  Também: torre de iluminação treliçada, telão sobre pórticos (`Venues._scoreboard`), estacionamento com carros, rua com
+  postes, bancos de reservas cobertos (`ArchOut.field_lights`, chamado por futebol, rúgbi e flag no lugar dos postes
+  antigos), salão do velódromo com nervuras (`Arch.hall`), skyline com seis tipos de prédio.
+- `tools/arena_shot.gd`: fotos do ginásio ou estádio vazio de quatro ângulos (`--tipo=arena|estadio|campo|velodromo|
+  beisebol|cricket|estrada`, `--porte`, `--planta`, `--teto`).
+- Opções novas de `_stand_part`: `piso`, `piso_fundo` (de onde sobem as paredes) e `tunel` ([posição, meia largura]).
+- Estádios de campo (futebol, rúgbi, flag): `ArchOut.field_lights(pai, sx, sz, h, fileiras)` com `fileiras` >= 15 fecha os dois
+  cantos do fundo em leque (anel de cima, camarotes, fachada e cobertura) e monta esplanada, ruas, estacionamentos e árvores.
+  `Stage.stand` aceita `teto: true` (um anel com cobertura leve e fachada; usado nas arquibancadas do beisebol).
+- `venue/arch_city.gd` (novo, `ArchCity`): cidade das provas de rua (`Venues.road` com `cidade`). Prédios com térreo de loja,
+  portaria ou garagem, janelas com moldura, venezianas, sacadas com grade e floreira, ar-condicionado, cantoneiras, cornija
+  com dentículos, calha, telhado de duas águas ou laje equipada, fundos com escada de incêndio e segunda fila de prédios;
+  calçada de 4,6 m com banco, lixeira, hidrante, semáforo, abrigo de ônibus, floreira, bicicletário e banca; galhardetes nos
+  postes, faixas de pedestres e grades de contenção modeladas (lona de cor na reta final). Malha em pedaços de seis prédios.
+- O piso de serviço do ginásio é um anel: o miolo fica livre (na piscina a água está abaixo do piso). O túnel dos atletas
+  fica no lado curto oposto à câmera principal (z negativo quando a quadra é mais comprida em Z).
+- Custo (triângulos do quadro em `arena_shot`, qualidade alta, antes > depois): ginásio grande 324 mil > 754 mil; estádio de
+  atletismo 1,65 > 3,5 milhões; campo de futebol 1,1 > 2,4 milhões; rua de cidade 0,64 > 2,0 milhões (0,8 na qualidade baixa).
+  Na qualidade baixa e média o anel de cima recebe menos público (`Arch.thin`). Montar a cena ficou mais lento (atletismo e
+  maratona: de uns 3 s para 6 a 7 s no computador de teste, sem placa de vídeo).
+- Falta: quarto lado dos estádios de campo (fica atrás da câmera); cantos das arquibancadas soltas de tênis, vôlei de praia e
+  afins; entorno do velódromo por fora; conferir tudo com placa de vídeo de verdade (quadros por segundo) e na qualidade baixa.
+
+### Frente de profundidade: onde parou (23/12/2026)
+
+- **Prontas (38 provas):** luta, judo_m/f, tkd, espada, boxe_m/f, remo, canoagem, 50livre, 100costas, 100peito,
+  100borboleta, 200medley, peso_arr, disco, martelo, dardo, distancia, triplo, altura, vara, solo, trave, paralelas,
+  barra, fita, nado_art, sincro10, cama, plataforma, trampolim3, mesa, squash, mesa_m, badminton, tenis_m/f.
+- **Pela metade, em branches locais ainda não juntados:** `claude/podio-prof-precisao` (pistola, carabina e arco
+  prontos; skeet começado; levantamento e golfe por fazer), `claude/podio-prof-escalada` (velocidade pronta; guiada e
+  boulder começados), `claude/podio-prof-materiais` (materiais por classe, chanfro e texturas dos objetos e pisos).
+- **Por fazer:** pista (`race_track.gd`) e fundo (`race_pace.gd`), coletivos de `team.gd` (lacrosse, hóquei, handebol,
+  polo, futebol), flag e rúgbi, basquete e vôlei, rodas (`dirt.gd`, `skate.gd`), taco (`baseball.gd`, `cricket.gd`),
+  slalom, surfe e vela.
+- Peças de cenário por família em `scripts/venue/props_*.gd`; a base comum é `scripts/venue/props.gd`.
 
 ## O que falta, na ordem
 

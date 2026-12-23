@@ -182,6 +182,8 @@ func _strip(x0: float, x1: float, n: int, kind: String, fy: Callable, over: Dict
 	mi.mesh = st.commit()
 	mi.material_override = Stage.floor_mat(kind, over)
 	add_child(mi)
+	if kind == "mato":
+		Stage.grass3d(mi, 0.16 if tipo != "bmx" else 0.05)
 
 
 func _world() -> void:

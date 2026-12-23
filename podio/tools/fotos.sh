@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Fotos de provas em paralelo e uma grade com todas. Precisa de xvfb, Vulkan (lavapipe serve) e Pillow.
 # G=3 bash tools/fotos.sh "fut_m 9,16,24" "tenis_m 12,20 2"     ("prova segundos [semente] [câmera 0 a 3]")
+# PAR=1 tira uma foto por vez (máquina com pouca memória).
 cd "$(dirname "$0")/.."; O=$(mktemp -d); export O
 bash tools/chk.sh | tail -4
-printf '%s\n' "$@" | xargs -P 3 -L1 bash -c 'RES=${R:-1280x720} TMO=200 bash tools/run.sh --foto play_test --ev=$0 --sd=${2:-1} --cam=${3:-0} --fotos=$1 --out="$O/n${3:-0}" 2>&1 | grep -vE "^OK|Killed"'
+printf '%s\n' "$@" | xargs -P "${PAR:-3}" -L1 bash -c 'RES=${R:-1280x720} TMO=200 bash tools/run.sh --foto play_test --ev=$0 --sd=${2:-1} --cam=${3:-0} --fotos=$1 --out="$O/n${3:-0}" 2>&1 | grep -vE "^OK|Killed"'
 python3 - "${G:-2}" "$O" <<'P'
 import sys, glob
 from PIL import Image

@@ -1,0 +1,65 @@
+// Gramado: cor, faixas de corte e desgaste, usados pelo piso (floor.gdshader) e pelas cascas da grama 3D
+// (grama3d.gdshader), para as duas camadas baterem na cor e emendarem ao longe.
+uniform int kind = 0;
+uniform vec3 col : source_color = vec3(0.5);
+uniform vec3 col2 : source_color = vec3(0.4);
+uniform float scale = 1.0;
+uniform vec2 dir = vec2(1.0, 0.0);
+uniform int corte = 0;                // 0 faixas, 1 xadrez, 2 sem faixa
+uniform float alt = 0.0;              // altura da grama 3D em metros (0 = só textura)
+uniform float cel = 0.012;            // tamanho da touceira em metros
+uniform vec4 gasto[6];                // áreas gastas: x, z, raio em x, raio em z
+uniform int gasto_n = 0;
+uniform vec4 furo = vec4(0.0);        // buraco retangular no piso (caixa de areia): x0, z0, x1, z1
+float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030) * 1.7); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
+float n(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+}
+float fb(vec2 p) { return 0.55 * n(p) + 0.3 * n(p * 2.1 + 3.0) + 0.15 * n(p * 4.3 + 9.0); }
+// Faixa do cortador: 0 ou 1, alternando a cada 5,25 m (como no gramado de estádio).
+float turf_stripe(vec2 p) {
+	if (corte == 2) { return 0.5; }
+	float s = dot(p, dir) / (5.25 * scale);
+	float w = fwidth(s);
+	float a = smoothstep(0.25 - w, 0.25 + w, abs(fract(s * 0.5) - 0.5));
+	if (corte == 1) {
+		float s2 = dot(p, vec2(-dir.y, dir.x)) / (5.25 * scale);
+		float w2 = fwidth(s2);
+		a = abs(a - smoothstep(0.25 - w2, 0.25 + w2, abs(fract(s2 * 0.5) - 0.5)));
+	}
+	return a;
+}
+// Quanto a grama está gasta no ponto (0 inteira, 1 terra aparecendo).
+float turf_wear(vec2 p) {
+	float w = 0.0;
+	for (int i = 0; i < gasto_n; i++) {
+		vec2 d = (p - gasto[i].xy) / gasto[i].zw;
+		w = max(w, 1.0 - smoothstep(0.3, 1.0, length(d)));
+	}
+	if (w > 0.0) { w = smoothstep(0.22, 0.8, w * (0.3 + 1.1 * fb(p * 0.9 + 7.0))); }
+	return w;
+}
+vec3 turf_col(vec2 p, float st, float wear, float near, float mid) {
+	vec3 c;
+	if (kind == 9) {
+		c = mix(col, col2, fb(p * 0.12));
+		c *= 0.85 + 0.3 * fb(p * 1.7);
+		c *= 1.0 + (n(p * vec2(70.0, 70.0)) - 0.5) * 0.6 * near;
+	} else {
+		c = mix(col, col2, st);
+		c *= 0.93 + 0.14 * fb(p * 0.6);
+		float bl = n(p * vec2(140.0, 60.0)) * 0.6 + n(p * vec2(60.0, 150.0)) * 0.4;
+		c *= 1.0 + (bl - 0.5) * 0.95 * near + (n(p * 14.0) - 0.5) * 0.24 * mid;
+		c = mix(c, c * vec3(1.18, 1.08, 0.7), 0.35 * smoothstep(0.55, 0.8, fb(p * 0.9 + 4.0)) * mid);
+	}
+	if (wear > 0.0) {
+		// grama rala e amarelada; só no miolo aparece a terra, em manchas
+		vec3 dirt = mix(vec3(0.17, 0.14, 0.06), vec3(0.25, 0.21, 0.09), n(p * 9.0));
+		float bare = smoothstep(0.5, 1.0, wear) * smoothstep(0.3, 0.6, fb(p * 3.1 + 11.0));
+		c = mix(c, mix(c * vec3(1.24, 1.05, 0.6), dirt, bare * 0.75), wear * 0.8);
+	}
+	return c;
+}
+// Visibilidade das lâminas pela distância: 1 de perto, 0 quando a touceira fica menor que um pixel e meio.
+float turf_vis(float px, float c) { return clamp((c * 1.5 - px) / c, 0.0, 1.0); }
