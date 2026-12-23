@@ -111,7 +111,7 @@ Sem placa, abra no máximo duas janelas do jogo de uma vez: quatro já estourara
 | `data/` | `surfistas.json` (atletas), `picos/*.json` (picos), `clothes.json` (roupas) |
 | `assets/telas/` | `pico_<id>.jpg` e `rosto_<id>.jpg` (retratos dos 28 atletas; gere de novo se mudar rosto ou cabelo) |
 | `tools/` | geradores: `ondas/` (simulação da onda), `relevo/`, `som/`, `flora/`, `marca/`, `humanos/` |
-| `pacote-agua/` | cópia da água para outros projetos (o Pódio usa). Sai de `python3 tools/empacota_agua.py`: rode de novo se mexer nos shaders do mar. A água nova inclui `praia.gdshaderinc`: confira o pacote antes de mandar ao Pódio |
+| `pacote-agua/` | cópia da água para outros projetos (o Pódio usa), parada na 0.9.2. **Não rode `tools/empacota_agua.py` como está:** a água nova depende de `praia.gdshaderinc` e da classe `Varrido`, que o pacote ainda não leva |
 
 Eixos: X ao longo da praia, **+Z para a areia**, Y para cima. `lado` +1 é esquerda, −1 é direita. Fase da
 onda: −1 a 0 armando, 0 a 1 lábio caindo, 1 a 2 tubo, 2 a 3 espumeiro. `mar.vento` positivo é terral.
@@ -123,7 +123,8 @@ onda: −1 a 0 armando, 0 a 1 lábio caindo, 1 a 2 tubo, 2 a 3 espumeiro. `mar.v
   certo vira `s.merito`, que pesa na nota. Fácil, normal e simulação trocam em Ajustes, `Controle`.
 - `scripts/jogo/aula.gd` (classe `Aula`) é a primeira aula, em 7 passos; `escola.gd` (classe `Escola`) é a sessão de
   oito lições do controle completo, aberta por `jogo.escola()`: nela o controle é sempre o normal. Não confunda as duas.
-- `sessao.gd` `_calmaria()` e `_fora_da_quebra()`: o jogador nunca começa nem volta ao pico com onda quebrando ali; `sessao.gd` cuida de combo, volta ao pico e dicas.
+- `sessao.gd` `_calmaria()` e `_fora_da_quebra()`: o jogador nunca começa nem volta ao pico com
+  onda quebrando ali. `sessao.gd` cuida também de combo e dicas.
 - `scripts/mundo/vida.gd` é a vida marinha e as conchas. `surfista.gd` `_nadar()` nada para onde a câmera
   olha, com fôlego; `largar()` e `montar_de_novo()` soltam e pegam a prancha.
 
@@ -257,8 +258,8 @@ Para desligar e comparar: `Vento.ligado = false`.
 
 ## Prévia de Windows
 
-`bash tools/exportar.sh /tmp/saida windows` gera `Swellborn.exe` e `Swellborn.pck` com o LEIA-ME (cerca de um minuto). A 0.9.0
-e a 0.9.1 foram entregues ao dono em 22/12/2026 e a 0.9.2 em 23/12/2026, para ele testar no PC (a 0.9.1 saiu quase sem aéreos). O mesmo pacote para Linux abre até o menu; o .exe
+`bash tools/exportar.sh /tmp/saida windows` gera `Swellborn.exe` e `Swellborn.pck` com o LEIA-ME (cerca de um minuto). As prévias
+0.9.0, 0.9.1 (quase sem aéreos), 0.9.2 e 0.12.0 foram entregues ao dono em 22 e 23/12/2026. O mesmo pacote para Linux abre até o menu; o .exe
 ainda não rodou em Windows por aqui (o Wine deste ambiente fecha sozinho).
 
 O jogo mede os quadros por segundo e desce a qualidade sozinho abaixo de 42 (`jogo.gd` `_process`,
@@ -276,10 +277,11 @@ Dados das páginas da Steam e de duas análises, lidos em 22/12/2026
 | Picos | 12 praias | não informado | 14 reais, com relevo real |
 | Surfistas reais | 8 | não informado | 28 |
 | Carreira ou circuito | sim | não achei | sim, masculino e feminino |
-| Tutorial | sim, paga prêmio | não achei | sim, oito lições, paga prêmio |
+| Tutorial | sim, paga prêmio | não achei | primeira aula em sete passos e escola em oito lições, pagam prêmio |
 | Criar surfista e prancha | sim | sim | sim |
 | 1ª pessoa, replay, câmera lenta | não achei | câmera de tubo | sim |
-| Andar na praia, nadar, mergulhar, tubarão, lesão | não achei | não achei | sim |
+| Andar na praia, nadar, mergulhar com vida marinha, dirigir o jipe, tubarão, lesão | não achei | não achei | sim |
+| Controle fácil e simulação | não informado | não informado | três níveis |
 | Placar on-line | sim | não achei | **não tem** |
 | Críticas mais comuns | gráfico, água, personagens e animação duros, praias vazias | 65% de avaliações positivas | falta jogador de verdade testar |
 
@@ -288,22 +290,26 @@ O que ainda pode deixar o Swellborn atrás: **sensação do controle** (só foi 
 
 ## O que falta, em ordem
 
-1. **Abrir o exe num Windows de verdade.** O 0.11.0 foi exportado em 22/12/2026 com `tools/exportar.sh`. O pacote
-   abriu sem erro no Linux, mas o `.exe` em si ainda não rodou em nenhum Windows.
-2. **Medir a velocidade numa placa de vídeo de verdade.** Tudo rodou por software. Pesos a vigiar: grama, corpos da
-   praia com cabelos de 7,6 mil a 16,5 mil vértices e sem versão leve, árvores de perto, água na areia. Se pesar,
-   comece por `fartura` em `grama.gd`.
+1. **Retorno do dono sobre a prévia:** o exe abriu num Windows, rodou liso, qual placa de vídeo. Aqui só dá para abrir
+   o mesmo pacote em Linux, por software.
+2. **Medir a velocidade numa placa de vídeo de verdade.** Pesos a vigiar: grama, corpos da praia com cabelos de 7,6 mil a
+   16,5 mil vértices e sem versão leve, árvores de perto, água na areia. Se pesar, comece por `fartura` em `grama.gd`.
 3. **Jipe, acabamento:** acrescentar as teclas dele na tela de controles (`telas.gd` `controles()`; hoje só há as dicas
    durante o jogo), ouvir o som do motor, ajustar a direção com alguém jogando, espelhos e painel mais detalhados.
 4. **Montes, segunda passada:** chão de mato e pedra mais detalhado em `terra.gdshader` e pedras soltas.
-5. **Surfistas:** rostos femininos, topo do cabelo preso e Tripo, em `HANDOFF-SURFISTAS.md`.
-6. Conferir em foto: aéreo, tubo, joelhinho, nado, boia, queda, replay, 1ª pessoa e resultado das provas.
-7. Fotografar grama, casas e jipe nos outros oito picos e na qualidade baixa. Só Noronha e Nazaré foram vistos.
-8. Mandar ao dono o vídeo do surfista na onda e do mergulho.
-9. Comparar com Virtual Surfing e Barton Lynch Pro Surfing.
+5. **Surfistas:** rostos femininos ainda parecidos entre si e Tripo, em `HANDOFF-SURFISTAS.md`.
+6. Fotografar casas e jipe nos picos que faltam e na qualidade baixa (vistos: Noronha, Nazaré, Pipeline; grama também em
+   Bells).
+7. Ouvir a trilha e os sons com ouvido de gente: aqui só dá para medir volume e espectro.
+8. Confirmar os números de lycra de Lindblad, Peterson, Nichols e Erostarbe e a altura e o peso da Erostarbe
+   (estimados; ver `_doc` em `data/surfistas.json`).
+9. Placar on-line: é a única coisa que o Barton Lynch tem e o Swellborn não.
 
 ## Problemas conhecidos
 
+- **Não tire `worker_pool/max_threads=32` do `project.godot`.** Com o padrão do Godot (uma linha de trabalho por núcleo), num
+  processador de 4 núcleos o jogo congelava ao carregar: todas as linhas esperavam o mesmo shader e não sobrava
+  nenhuma para compilá-lo. Reproduzido sempre com `foto_jogo --quando=surfando`; com 32 não aconteceu mais.
 - De noite, a areia perto da lâmpada da loja brilha com pontinhos brancos demais (o cintilar dos grãos).
 - O respingo do jipe na água é uma névoa clara; faltam gotas soltas.
 - No sobrado de Nazaré, a escada da varanda aparece de frente como um bloco escuro.
@@ -312,6 +318,8 @@ O que ainda pode deixar o Swellborn atrás: **sensação do controle** (só foi 
   reduzida depois disso, sem nova foto.
 - Em pico inclinado algumas casas podem não achar lugar e sumir.
 - Nas atletas de rabo ou trança loira, o topo do cabelo preso ainda mostra as fitas de frente.
+- A IA cai pelo lábio em cerca de 20% das ondas (173 ondas medidas em oito picos, 23/12); nas ondas gordas de
+  Saquarema, Noronha e Gold Coast é onde mais acontece.
 - Os rostos femininos ainda são parecidos entre si; falta variar mais os números de `rosto` nas fichas.
 - A areia está um pouco alaranjada.
 - Visto de cima, o tubarão mostra pequenos rasgos na borda da imagem.

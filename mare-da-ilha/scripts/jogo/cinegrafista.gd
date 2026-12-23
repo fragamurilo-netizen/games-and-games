@@ -30,6 +30,7 @@ var _lado_caldo := 1.0
 var _cego := 0.0                  # há quanto tempo a água tapa o surfista
 var _t_corte := 0.0
 var _dir := Vector3(0, 0, -1)
+var _olho := Vector3(0, 0, -1)    # para onde a 1ª pessoa olha surfando, já suavizado
 var _inc := -0.22                 # inclinação do olhar livre (rad, + para cima)
 var _parado := 0.0                # há quanto tempo o jogador não mexe na câmera
 var _rng := RandomNumberGenerator.new()
@@ -300,7 +301,17 @@ func passo(dt: float) -> void:
 			var co := alvo.corpo
 			var g := co.global_transform.basis * Basis(co._g[4]) if not co.solto else co.global_transform.basis * Basis(co._g[4])
 			var cab := co.global_transform * co._p[4]
-			var dirv := g * Vector3(0, -0.34 if surf else -0.06, 1)
+			var dirv := (g * Vector3(0, -0.06, 1)).normalized()
+			if surf and not co.solto:
+				# a cabeça da pose mergulha com o corpo na cavada; o olho não: procura a linha à frente, com o
+				# bico da prancha e a mão da frente na parte de baixo da imagem
+				var bico := Vector3(s.frente.x, s.frente.y * 0.6, s.frente.z).normalized()
+				var para := (bico + Vector3(signf(s.vel.x) if absf(s.vel.x) > 1.0 else l, 0, 0) * (0.35 + 0.65 * s.no_tubo) + dirv * 0.25).normalized()
+				para.y = clampf(para.y - 0.26, -0.58, 0.30)
+				_olho = para if _corte else _olho.lerp(para, 1.0 - exp(-dt * 7.0))
+				dirv = _olho.normalized()
+			else:
+				_olho = dirv
 			pos = cab + g * Vector3(0, 0.085, 0.115)
 			olha = pos + dirv.normalized() * 4.0
 			fv = 88.0
@@ -385,7 +396,7 @@ func passo(dt: float) -> void:
 	if o.distance_to(p) > 0.05:
 		var up := Vector3.UP
 		if modo == PRIMEIRA and surf:
-			up = Vector3.UP.lerp(alvo.corpo.global_transform.basis * (Basis(alvo.corpo._g[4]) * Vector3.UP), 0.55).normalized()
+			up = Vector3.UP.lerp(alvo.corpo.global_transform.basis * (Basis(alvo.corpo._g[4]) * Vector3.UP), 0.30).normalized()
 		look_at(o, up)
 	fov = clampf(_fov / zoom, 3.0, 120.0)
 	if Engine.get_process_frames() % 3 == 0 or not is_inside_tree():

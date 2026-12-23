@@ -41,6 +41,10 @@ func _ready() -> void:
 		if n2 in ["fim", "voltou"]:
 			volta[0] = 3.0)
 	var n := 0
+	# a água da areia roda na placa a cada passo: sem placa de verdade, só liga na hora da foto
+	var rasa = s.mar.varrido
+	if rasa != null:
+		rasa.ligado = false
 	while t < float(a["max"]) and k < alvos.size():
 		var q0 := Time.get_ticks_usec()
 		s._process(dt)
@@ -50,6 +54,8 @@ func _ready() -> void:
 				var p0: Piloto = s.pilotos[0]
 				s.atletas[0].s.carona(Vector3(p0.x_pico(), 0, p0.pico_z())); p0.alvo = null
 		us += Time.get_ticks_usec() - q0
+		if n % 200 == 0:
+			printerr("  %d s reais, t %.1f, %s" % [Time.get_ticks_msec() / 1000, t, Surfista.NOMES[(s.eu if s.eu != null else s.atletas[0].s).estado]])
 		n += 1
 		t += dt
 		s.hud._process(dt)
@@ -58,6 +64,8 @@ func _ready() -> void:
 		if a["quando"] != "":      # do momento procurado em diante desenha todo quadro: os respingos vivem na placa de vídeo
 			var ea := s.eu if s.eu != null else s.atletas[0].s
 			vivo = vivo or (t > 1.0 and Surfista.NOMES[ea.estado] == a["quando"])
+			if vivo and rasa != null:
+				rasa.ligado = true
 			if vivo:
 				await get_tree().process_frame
 		var ok: bool = t >= float(alvos[k])

@@ -43,6 +43,10 @@ textures/default_filters/anisotropic_filtering_level=4
 environment/ssao/quality=2
 textures/vram_compression/import_etc2_astc=false
 
+[threading]
+
+worker_pool/max_threads=32
+
 [shader_globals]
 
 cv_wet={
