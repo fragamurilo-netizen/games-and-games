@@ -155,6 +155,33 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 - Falta: pessoa jogando (só o robô jogou); o robô ainda ganha quase sempre o boxe; chave do torneio, repescagem e os dois
   bronzes; estrangulamento e chave de braço; clinche e canhoto no boxe; revisão de vídeo no taekwondo.
 
+**Saltos, trampolim e mesa mais fundos** (`sports/air.gd` reescrito, `venue/props_saltos.gd` novo; branch `claude/podio-prof-saltos`):
+
+- Uma simulação só para jogador, rivais e robô: cada apresentação é um `Act` com um ou dois `Fly` (corpo no ar). O jogador
+  manda pelos botões, os rivais por `_ai` (erro conforme a força). Quem salta ao lado da vez do jogador aparece em cena; os
+  outros rodam a mesma conta sem imagem (`_ghost`). O robô de teste usa a mesma mão de IA pelo controle.
+- Lista antes da prova (`_lb_step`, `_list_hud`): saltos ornamentais com catálogo por grupo, posição A/B/C/D e dificuldade
+  calculada (`_dd`), um grupo por rodada; trampolim com série de dez elementos sem repetir; mesa com dois saltos de
+  famílias diferentes. `x` troca a posição (saltos) ou sugere outra lista.
+- Voo: `a` segurado gira na posição, `x` segurado faz a pirueta (corpo reto), soltar abre, e `a` de novo no fim fecha a
+  entrada na água, crava a chegada ou para na lona. A barra GIRO mostra o erro previsto na chegada.
+- Plataforma: 5 rodadas somadas (o real tem 6), parada de mãos com equilíbrio no grupo 6, sete juízes com descarte.
+  Trampolim 3 m: passada, salto de preparação e `a` no fundo da tábua (a altura vem dos dois). Sincronizado: 4 rodadas, a
+  primeira obrigatória (2,0), parceira com tempo próprio, barra de sincronia, 3 + 3 juízes de execução e 5 de sincronia.
+- Ginástica de trampolim: eliminatória (uma série) e final das cinco melhores valendo do zero; nota = dificuldade +
+  execução (20) + tempo de voo + deslocamento (10); deriva na lona corrigida pelas setas, zona de salto, queda fora da lona,
+  altura que depende do empurrão, do erro anterior e da distância do centro.
+- Mesa: corrida de 25 m alternando esquerda/direita, reversão, Tsukahara e Yurchenko (rondada com colar de segurança),
+  repulsão, cravada, corredor com desconto, cinco juízes de execução e média dos dois saltos (`best`).
+- Cenário (`PropsSaltos`): torre com plataformas de 10, 7,5, 5, 3 e 1 m, escadas e corrimãos, trampolins de 3 e 1 m com
+  fulcro, borrifadores, bancadas de juízes dos dois lados, chuveiros, banheira, placar físico com as notas; no ginásio,
+  mesa de salto, trampolim de impulso, pista com fita métrica, colchões e corredor, paralelas, trave, tablado, observadores
+  e bancada elevada de juízes. `tools/saltos_shot.gd` fotografa o cenário de câmeras fixas.
+- `FieldEvent` ganhou `cut_on` (falso = rodadas em ordem, sem corte). As outras provas não mudam.
+- Falta: pessoa jogando (só o robô jogou); o saltador não nada até a borda depois do salto; rivais fora de cena só no
+  letreiro; fulcro regulável, corrida na plataforma e risco de bater na tábua; segunda série na eliminatória do trampolim;
+  provas do outro sexo.
+
 ## O que falta, na ordem
 
 <!-- falta -->

@@ -1370,6 +1370,7 @@ func _dive_score(c: Act) -> void:
 	c.res["notas"] = _notes_txt(js)
 	if c.ghost:
 		return
+	_sb_show(c.i, str(c.res["linha"]), str(c.res["notas"]), Sport.num(c.pts, dec))
 	if _mine(c):
 		var good := f0.award >= 8.5
 		hud.say("%s PONTOS" % Sport.num(c.pts, 2), "%s%s · dificuldade %s" % [sub, ent if sub != "" else ent.substr(0, 1).to_upper() + ent.substr(1), Sport.num(dd, 1)], Hud.GOLD if good else Hud.WHITE, 3.0)
@@ -1564,6 +1565,8 @@ func _bed_total(c: Act) -> void:
 	var H := maxf(0.0, 10.0 * part - c.hd)
 	c.pts = c.D + E + c.tof + H
 	c.res = {"E": E, "H": H, "cod": "QUEDA" if c.fell else "D %s" % Sport.num(c.D, 1), "linha": "D %s   E %s   VOO %s   DESLOC. %s" % [Sport.num(c.D, 1), Sport.num(E, 1), Sport.num(c.tof, 2), Sport.num(H, 1)], "notas": "QUEDA" if c.fell else ""}
+	if not c.ghost:
+		_sb_show(c.i, str(c.res["linha"]), str(c.res["notas"]), Sport.num(c.pts, dec))
 
 
 # ------------------------------------------------------------------ salto sobre a mesa
@@ -1764,6 +1767,7 @@ func _vault_land(c: Act, f: Fly) -> void:
 	c.pts = float(c.tr["dd"]) + E
 	c.res = {"E": E, "como": how, "linha_d": line, "cod": FAM[str(c.tr["g"])], "linha": "%s  D %s" % [str(c.tr["nome"]), Sport.num(float(c.tr["dd"]), 1)], "notas": _notes_txt(js), "j": js}
 	if vis:
+		_sb_show(c.i, str(c.res["linha"]), str(c.res["notas"]), Sport.num(c.pts, dec))
 		var g := Vector3(x, 0.3, f.com.z)
 		Sfx.play("queda", 0.6 if e < 25 else 1.0)
 		Fx.at(dust, g + Vector3(0, 0.1, 0))
@@ -2039,7 +2043,7 @@ func _hud(h: Hud) -> void:
 	# últimos resultados dos rivais
 	for k in ticker.size():
 		var tk: Array = ticker[k]
-		var yy := 110.0 + k * 34.0
+		var yy := 182.0 + k * 34.0
 		h.slab(Rect2(h.W - 438, yy, 390, 30), Color(Hud.NAVY, 0.88 - 0.18 * k), 10)
 		h.text(Vector2(h.W - 424, yy + 15), "%s  %s" % [tk[0], str(tk[1]).get_slice(" ", 0)], 19, Hud.WHITE, "texto_forte", -1, 0, 170)
 		h.text(Vector2(h.W - 232, yy + 15), str(tk[2]), 18, Hud.DIM, "texto_forte", -1, 0, 100)
@@ -2126,7 +2130,7 @@ func _bed_hud(h: Hud, c: Act, f: Fly) -> void:
 	var x := 48.0
 	h.slab(Rect2(x, 48, 330, 40), Hud.CORAL, 12)
 	h.text(Vector2(x + 165, 68), "ELEMENTO %d/%d" % [mini(c.k + 1, n), n], 24, Hud.WHITE, "destaque")
-	var rows := [["DIFICULDADE", Sport.num(c.D, 1)], ["EXECUÇÃO", "-%s" % Sport.num(2.0 * c.ded, 1)], ["TEMPO DE VOO", Sport.num(c.tof, 2)], ["DESLOCAMENTO", "-%s" % Sport.num(c.hd, 1)], ["ALTURA AGORA", "%s s" % Sport.num(c.T, 2)]]
+	var rows := [["DIFICULDADE", Sport.num(c.D, 1)], ["EXECUÇÃO", ("-%s" % Sport.num(2.0 * c.ded, 1)) if c.ded > 0.004 else "0,0"], ["TEMPO DE VOO", Sport.num(c.tof, 2)], ["DESLOCAMENTO", ("-%s" % Sport.num(c.hd, 1)) if c.hd > 0.004 else "0,0"], ["ALTURA AGORA", "%s s" % Sport.num(c.T, 2)]]
 	for k in rows.size():
 		h.slab(Rect2(x, 92 + k * 36, 330, 33), Color(Hud.NAVY, 0.88), 10)
 		h.text(Vector2(x + 16, 108 + k * 36), str(rows[k][0]), 18, Hud.DIM, "texto_forte", -1)

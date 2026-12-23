@@ -217,18 +217,24 @@ static func judge_numbers(parent: Node3D, t: Transform3D, n: int, first := 1) ->
 
 ## Borrifador contínuo (agita a superfície para o saltador enxergar a água). dir = para onde joga.
 static func spray(parent: Node3D, p: Vector3, dir: Vector3) -> GPUParticles3D:
-	var g := Fx.burst(parent, "agua", 70)
+	var nb := Build.new()
+	nb.color(STEEL, 0.3)
+	nb.cyl(p - Vector3(0, 0.12, 0), p, 0.03, 8)
+	nb.cyl(p, p + dir.normalized() * 0.12, 0.022, 8)
+	parent.add_child(nb.node())
+	var g := Fx.burst(parent, "agua", 240)
 	g.one_shot = false
 	g.explosiveness = 0.0
-	g.lifetime = 0.95
+	g.preprocess = 1.2
+	g.lifetime = 1.0
 	var m := g.process_material as ParticleProcessMaterial
 	m.direction = dir.normalized()
-	m.spread = 9.0
-	m.initial_velocity_min = 3.4
-	m.initial_velocity_max = 4.6
+	m.spread = 6.0
+	m.initial_velocity_min = 4.2
+	m.initial_velocity_max = 5.6
 	m.emission_sphere_radius = 0.04
-	m.scale_min = 0.25
-	m.scale_max = 0.6
+	m.scale_min = 0.3
+	m.scale_max = 0.75
 	g.position = p
 	g.visibility_aabb = AABB(Vector3(-6, -3, -6), Vector3(12, 8, 12))
 	g.emitting = Sport.draw_anim
