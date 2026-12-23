@@ -75,6 +75,12 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.94.0 (código 241)
+
+Rodada 209 do HANDOFF. A bacia fica quieta na guarda da luta 3D: `Capture._settle` e `_quiet` (`capture_layer.gd`)
+deixam passar só parte do balanço gravado fora do golpe, `Footwork.WIDE` abre a base e `Gait.SWAY` assenta a entrada. Prova no CI:
+`tools/quadril_probe.gd`. Como funciona: "Como a bacia fica quieta" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
 ## O que entrou na 3.93.0 (código 240)
 
 Rodada 208 do HANDOFF. Chão da luta 3D em volume: posições (`mat_positions.gd`) e finalizações (`mat_fins.gd`)

@@ -14,6 +14,9 @@ const CELL := 0.2
 const CATCH := 0.24
 ## Quanto o pé no ar pode se desviar do caminho gravado, em pernas por segundo.
 const CORRECT := 1.3
+## Quem foi gravado lutava boxe quase em linha, com um pé na frente do outro. A base de MMA é mais aberta para o
+## lado: os pés gravados entram com esta largura a mais, e a busca compara já descontando.
+const WIDE := 1.24
 
 static var _raw := PackedByteArray()
 static var _from := 0
@@ -242,7 +245,7 @@ static func _raw_count() -> int:
 func _foot(i: int, a: int, b: int, k: float, root: Vector3, spin: Basis, legs: float, dt: float, jumped: bool) -> void:
 	var col := TOE + i * LEG_STEP
 	var rel := _vec(a, col).lerp(_vec(b, col), k)
-	var ideal := root + spin * Vector3(rel.x, 0.0, rel.z) * legs
+	var ideal := root + spin * Vector3(rel.x, 0.0, rel.z * WIDE) * legs
 	ideal.y = maxf(0.0, rel.y) * legs
 	# Quando a base muda de trecho, o alvo do passo em curso cede aos poucos.
 	if jumped and (_want[i] as Vector3).is_finite():
@@ -321,7 +324,7 @@ func _search(root: Vector3, spin: Basis, legs: float, pace: Vector2, urgent: boo
 	for i in 2:
 		var p: Vector3 = back * ((toes[i] as Vector3) - root) / legs
 		q.append(p.x)
-		q.append(p.z)
+		q.append(p.z / WIDE)
 	var up := [not bool(_held[0]), not bool(_held[1])]
 	var best := INF
 	var pick := -1
