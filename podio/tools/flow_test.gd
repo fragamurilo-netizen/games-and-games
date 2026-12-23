@@ -1,6 +1,6 @@
 extends Node
 ## Percorre a campanha como um jogador: título, menu, país, programa, provas, resultado, cerimônia, quadro e final.
-## Os menus andam com teclas de verdade; dentro da prova joga o robô, acelerado. --dias=N dias jogados (os outros passam).
+## Os menus andam com teclas de verdade; dentro da prova joga o robô, acelerado. --dias=N dias jogados (os outros passam). --so=0,4,8 joga só esses dias.
 ## --livre=N joga também N provas pelo modo livre. Não grava o progresso.
 var g: Node
 var bad := 0
@@ -15,9 +15,12 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(g)
 	var days := 1
 	var free := 2
+	var only: Array = []
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--dias="):
 			days = int(s.substr(7))
+		if s.begins_with("--so="):
+			only = Array(s.substr(5).split(",")).map(func(x: String) -> int: return int(x))
 		if s.begins_with("--livre="):
 			free = int(s.substr(8))
 	await _wait(10)
@@ -38,7 +41,7 @@ func _ready() -> void:
 			break
 		last = day
 		var es: Array = g.day_events(day)
-		if day < days:
+		if (day in only) if not only.is_empty() else day < days:
 			for i in es.size():
 				g.sel = i
 				await tap(KEY_ENTER)

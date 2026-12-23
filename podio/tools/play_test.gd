@@ -28,7 +28,7 @@ func _run(id: String, a: Dictionary) -> bool:
 		shots.append(float(s))
 	var photo := not shots.is_empty()
 	Sport.draw_anim = photo or a.has("anim")
-	Cast.stub = not photo or a.has("stub")
+	Cast.stub = not (photo or a.has("filme")) or a.has("stub")
 	var t0 := Time.get_ticks_msec()
 	hud = Hud.new()
 	var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
@@ -56,7 +56,25 @@ func _run(id: String, a: Dictionary) -> bool:
 			s.step(1.0 / 60.0)
 		await _snap("%s_%s_intro.jpg" % [a.get("out", "/tmp/s"), id])
 		Ctl.bot_on = true
+	# filme: a partir de cada instante, grava `dur` segundos a 30 quadros (com --fixed-fps 30, ver video.sh)
+	var film := float(a.get("filme", -1.0))
+	var dur := float(a.get("dur", 3.0))
+	var nf := 0
+	if film >= 0.0:
+		Sport.draw_anim = false
 	while res[0] == null and tt < mx:
+		var now := s.t + (s.pt if s.phase == "fim" else 0.0)
+		if film >= 0.0 and s.phase != "intro" and now > film - 1.0:
+			Sport.draw_anim = true
+			Cloth.tick()
+			if now >= film and int(tt * 60.0 + 0.5) % 2 == 0:
+				hud.queue_redraw()
+				await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg("%s_%04d.jpg" % [a.get("out", "/tmp/f"), nf], 0.94)
+				nf += 1
+				if nf >= int(dur * 30.0):
+					OS.kill(OS.get_process_id())
 		Ctl.poll()
 		s.step(1.0 / 60.0)
 		hud._process(1.0 / 60.0)

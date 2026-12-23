@@ -14,7 +14,8 @@ case "${1:-scripts}" in
     k=$(grep -cE "^ +[0-9]+ OK " <<< "$s"); echo "$k de $n provas chegaram ao fim"
     [[ "$k" == "$n" ]] && ! grep -qE "FALHOU|ERROR|TRAVA" <<< "$s" ;;
   campanha)
-    s=$(TMO=1200 LIN=400 bash tools/run.sh flow_test --dias="${2:-12}"); echo "$s" | tail -40
-    ! grep -qE "FALHOU|ERROR" <<< "$s" && grep -q "campanha: tudo certo" <<< "$s" ;;
+    # quatro campanhas ao mesmo tempo, cada uma joga três dos doze dias
+    s=$(printf '%s\n' 0,4,8 1,5,9 2,6,10 3,7,11 | xargs -P4 -I{} env TMO=1200 LIN=400 bash tools/run.sh flow_test --so={}); echo "$s"
+    ! grep -qE "FALHOU|FALHAS|ERROR" <<< "$s" && [[ $(grep -c "campanha: tudo certo" <<< "$s") == 4 ]] ;;
   *) echo "scripts, provas ou campanha"; exit 2 ;;
 esac
