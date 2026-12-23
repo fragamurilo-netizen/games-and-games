@@ -567,8 +567,13 @@ func _step_f(i: int, dt: float) -> void:
 			tgt -= u * (0.13 if str(m["l"]).begins_with("mao") else 0.18)
 			if dist < float(m["reach"]) + 0.25 and str(m["l"]).begins_with("mao"):
 				a.ik = {m["l"]: {"pos": a.to_local(tgt), "w": smoothstep(0, 1, w)}}
+			# o soco sai do quadril: o tronco gira para o lado do braço que bate e volta (só a pose)
+			var tw := 0.0
+			if str(m["l"]).begins_with("mao"):
+				tw = {"reto": 22.0 if str(m["l"]) == "mao_d" else -10.0, "gancho": -28.0, "uper": -12.0}.get(str(m.get("kind", "reto")), 0.0) * smoothstep(0.0, 1.0, w)
+			a.layers = {1: Vector3(0, tw * 0.45, 0), 2: Vector3(0, tw * 0.55, 0), 4: Vector3(0, -tw * 0.4, 0)}
 			if f["low"]:
-				a.layers = {1: Vector3(14.0 * w, 0, 0)}
+				a.layers[1] = Vector3(14.0 * w, tw * 0.45, 0)
 				a.hip_offset = Vector3(0, -0.10 * w, 0)
 			if ct < pk:
 				pos += u * dt * (0.9 if dist > 0.85 else 0.0)

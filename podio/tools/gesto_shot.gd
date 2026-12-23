@@ -70,8 +70,9 @@ func _ready() -> void:
 
 func _row(g: String, d: Dictionary, n: int, cam: Camera3D, lado: int, cw: int) -> Array:
 	var a := Athlete.create(SPEC, KIT, built)
-	a.set_process(false)
 	w.add_child(a)
+	# depois de entrar na árvore: senão o atleta anda sozinho com o tempo real das fotos e o clipe corre adiantado
+	a.set_process(false)
 	var m := Mover.new(a, Vector3.ZERO, 0.0)
 	m.face = Vector3(0, 0, 5)
 	m.stance = str(d.get("stance", "base"))
@@ -121,6 +122,8 @@ func _row(g: String, d: Dictionary, n: int, cam: Camera3D, lado: int, cw: int) -
 		cam.look_at(hp)
 		for i in 2:
 			await get_tree().process_frame
+		if OS.has_environment("DBG"):
+			print("foto ", want, " clip ", a.clip, " ", snappedf(a.clip_t, 0.01), " mao ", a.bone_pos(8), " esq ", a.sk.get_bone_global_pose(8).origin)
 		var img := get_viewport().get_texture().get_image()
 		var ch := img.get_height()
 		var x0 := (img.get_width() - cw) / 2
@@ -224,12 +227,12 @@ var G := {
 	"direto": {"perfil": true, "t0": 0.0, "t1": 0.7, "tc": 0.25, "go": _fight.bind("direto_d", 1.4), "tick": _fight_tick},
 	"gancho": {"perfil": true, "t0": 0.0, "t1": 0.75, "tc": 0.3, "go": _fight.bind("gancho_e", 1.3), "tick": _fight_tick},
 	"uper": {"perfil": true, "t0": 0.0, "t1": 0.78, "tc": 0.3, "go": _fight.bind("uper_e", 1.3), "tick": _fight_tick},
-	"golpe_rosto": {"perfil": true, "t0": 0.0, "t1": 0.8, "go": _fight.bind("golpe_rosto", 1.2), "tick": _fight_tick},
+	"golpe_rosto": {"perfil": true, "t0": 0.0, "t1": 0.8, "go": _fight.bind("guarda", 1.0), "tick": _dor.bind(true)},
 	"judo_seoi": {"t0": 0.0, "t1": 1.2, "tc": 0.96, "dist": 4.4, "cy": -0.2, "go": _judo_go.bind("left"), "tick": _judo},
 	"judo_osoto": {"t0": 0.0, "t1": 1.2, "tc": 0.96, "dist": 4.4, "cy": -0.2, "go": _judo_go.bind("right"), "tick": _judo},
 	"judo_uchi": {"t0": 0.0, "t1": 1.2, "tc": 0.96, "dist": 4.4, "cy": -0.2, "go": _judo_go.bind("up"), "tick": _judo},
 	"judo_tai": {"t0": 0.0, "t1": 1.2, "tc": 0.96, "dist": 4.4, "cy": -0.2, "go": _judo_go.bind("down"), "tick": _judo},
-	"golpe_corpo": {"perfil": true, "t0": 0.0, "t1": 0.8, "go": _fight.bind("golpe_corpo", 1.2), "tick": _fight_tick},
+	"golpe_corpo": {"perfil": true, "t0": 0.0, "t1": 0.8, "go": _fight.bind("guarda", 1.0), "tick": _dor.bind(false)},
 }
 
 
@@ -274,8 +277,8 @@ func _judo_go(s: Dictionary, k: String) -> void:
 	s["ks"] = g.TH[k][1]
 	s["g"] = g
 	var u := Athlete.create(SPEC, {"top_sleeve": -1.0, "top_hem": -0.3, "top_col": Color("#e8e8e8"), "bot_leg": 0.3, "bot_col": Color("#e8e8e8"), "sock": 0.15}, built)
-	u.set_process(false)
 	w.add_child(u)
+	u.set_process(false)
 	s["u"] = u
 	(s["a"] as Athlete).position = Vector3.ZERO
 
@@ -295,3 +298,17 @@ func _judo(s: Dictionary, dt: float) -> void:
 	u.advance(dt)
 	if tt >= float(s["ks"][-1][0]) + 0.05 and not s.has("fim"):
 		s["fim"] = true
+
+
+## Como o estado "dor" de fight.gd (gancho de esquerda: a cabeça vira).
+static func _dor(s: Dictionary, _dt: float, hi: bool) -> void:
+	var a: Athlete = s["a"]
+	var rt := float(s["t"])
+	var rw := smoothstep(0.0, 0.06, rt) * (1.0 - smoothstep(0.10, 0.30, rt))
+	var sd := 1.0
+	if hi:
+		a.layers = {1: Vector3(-8.0 * rw, 6.0 * sd * rw, 4.0 * sd * rw), 2: Vector3(-10.0 * rw, 8.0 * sd * rw, 0), 3: Vector3(-14.0 * rw, 16.0 * sd * rw, 6.0 * sd * rw), 4: Vector3(-16.0 * rw, 20.0 * sd * rw, 0)}
+		a.hip_offset = Vector3(0, -0.02 * rw, 0)
+	else:
+		a.layers = {1: Vector3(20.0 * rw, 0, 6.0 * sd * rw), 2: Vector3(16.0 * rw, 0, 0), 4: Vector3(-10.0 * rw, 0, 0)}
+		a.hip_offset = Vector3(0, -0.07 * rw, 0)
