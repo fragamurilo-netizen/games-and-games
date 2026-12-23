@@ -234,6 +234,32 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
   4, 1, 1. Torneios de 3 a 6 minutos. Falta: pessoa jogando; troca de lado; duplas; let de rede; voleio no squash; conferir a
   ajuda na tela (os textos cresceram); o formato longo passa de 10 minutos por torneio.
 
+### Materiais, texturas e acabamento da geometria dos cenários (frente transversal)
+- `venue/build.gd`: cada vértice leva uma classe de material (`b.color(...).mat("metal_escovado")`; lista em `Build.MATS`:
+  pintura, metal pintado, escovado, cromado, plástico, borracha, madeira, vinil, couro, tecido, lona, concreto, vidro,
+  acrílico, LED, polido, carpete, espuma, galvanizado, ferro, tela). Sem `mat()`, `Build.guess` escolhe pela cor e pela
+  aspereza. Vidro e acrílico saem numa superfície transparente à parte (`vidro.gdshader`).
+- Geometria: `box` já sai com chanfro pequeno de normal suave (`sharp = true` ou `ch = 0` dão canto vivo), `rbox` é a
+  caixa de cantos redondos, tubos curvam nas dobras e ganham tampa, cilindros, tornos e esferas ganham segmentos pelo
+  raio e por `Stage.quality` (`segs_for`). Perfis prontos: `beam`, `angle`, `sheet`, `bolt`, `rivet`, `foot`, `seam`,
+  `piping`. `lathe` aceita perfil em `[raio, y]` ou `Vector2`.
+- `prop.gdshader`: mapas triplanares no espaço da peça (camadas de `assets/texturas/mat_*.png`, feitas por
+  `tools/content/gerar_texturas.py`: normal, aspereza e cor fina), metálico de verdade, desgaste nas quinas (UV2.x),
+  riscos, poeira perto do chão, oclusão pintada (UV2.y), tela de LED em pontos, variação larga para ler de longe.
+  `q` (0, 1, 2) segue `Stage.quality`: 0 não lê mapas.
+- Pisos (`floor.gdshader`, `FLOORS`, `RELIEF`): taco de ginásio em réguas de 57 mm com veio e verniz, tartan com grânulos
+  e faixas gastas, tatame em placas, sintético com emendas, quadra dura (10) e asfalto (11) novos, concreto com manchas,
+  terra com riscos. `line.gdshader`: borda da tinta irregular, espessura da demão e falhas (`Stage.lines` passa a
+  distância ao eixo em UV).
+- Peças refeitas ou marcadas: tudo em `props.gd` e os `props_*.gd` (colchões e protetores de cantos redondos com costura,
+  tabela de basquete e quadra de squash com vidro em painéis e ferragens, guarda-sol de copa curva, cadeiras, mesas,
+  monitores, câmeras, placares, grades).
+- Fotos de perto: `bash tools/run.sh --foto material_shot --o=amostras|moveis|perfis|pisos|aparelhos|campo|cesta`.
+- Cuidado: com `cull_disabled` o motor já vira a normal das faces de trás; virar de novo no shader (como o `prop.gdshader`
+  ainda faz) escurece a face de trás. No vidro isso dava um véu quadriculado e foi tirado.
+- Falta: marcar os materiais nas peças montadas dentro de cada esporte (`scripts/sports/*.gd`, que hoje vão pelo palpite)
+  e em `stage.gd`/`venues.gd`; medir o custo numa placa de vídeo de verdade (só foi medido no desenho por software).
+
 ## O que falta, na ordem
 
 <!-- falta -->
