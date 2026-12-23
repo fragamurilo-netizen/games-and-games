@@ -208,4 +208,5 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		sp["tem_cima"] = false
 	if float(k.get("bot_on", 1.0)) < 0.5:
 		sp["tem_baixo"] = false
+	k.merge(Extras.pick(kind, p), false)
 	return [sp, k]

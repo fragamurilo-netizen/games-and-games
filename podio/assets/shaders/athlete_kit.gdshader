@@ -113,19 +113,19 @@ void fragment() {
 	vec2 m = vec2(c0.x * 0.19 + c0.y * 0.35, bottom && !skirt ? c1.y * limbs_m : (c0.z > 0.5 ? c1.x * arm_m + 0.4 : c1.z * torso_m));
 	vec2 fu = m * mix(vec2(1.5, 1.1), vec2(1.15, 0.95), loose) + vec2(seed, seed * 0.7 + (bottom ? 0.37 : 0.0));
 	float joint = bottom ? exp(-pow((c1.y - 0.03) * 8.0, 2.0)) : max(exp(-pow((c1.z - 0.26) * 5.0, 2.0)), c0.z > 0.5 ? exp(-pow((c1.x - 0.5) * 6.0, 2.0)) : 0.0);
-	float amt = mix(0.03 + 0.42 * joint, 1.0, loose);
+	float amt = mix(0.13 + 0.45 * joint, 1.0, loose);
 	vec2 fv = loose > 0.05 ? fu : fu.yx * vec2(2.0, 1.2);
 	vec4 fo = texture(dobras, fv);
 	vec2 wu = vec2(c0.x * 0.19 + c0.y * 0.2, bottom && !skirt ? c1.y * limbs_m : c1.z * torso_m + c1.x * arm_m) * 13.0;
 	vec4 we = texture(malha, wu);
 	c *= mix(1.0, 0.80 + 0.36 * fo.a, amt * 0.7);
-	c *= mix(1.0, 0.93 + 0.11 * we.a, 1.0 - 0.6 * cloth_gloss);
+	c *= mix(1.0, 0.85 + 0.24 * we.a, 1.0 - 0.6 * cloth_gloss);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 		c *= 0.4;
 	}
 	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 0.8 * amt);
-	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.05);
+	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.22);
 	ALBEDO = c;
 	ROUGHNESS = mix(mix(0.92, 0.42, cloth_gloss), 0.12, cris);
 	SPECULAR = mix(0.35, 0.9, cris);

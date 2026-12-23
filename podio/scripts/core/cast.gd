@@ -64,6 +64,8 @@ static func make(p: Dictionary, kind: String, away := false) -> Athlete:
 		built = _cache[h]
 	var a := Athlete.create(s, k[1], built)
 	a.info = p
+	if not stub:
+		Extras.wear(a, p, kind)
 	return a
 
 

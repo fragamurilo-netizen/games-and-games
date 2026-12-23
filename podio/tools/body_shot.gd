@@ -29,6 +29,10 @@ func _ready() -> void:
 			ks = q.substr(7)
 		if q.begins_with("--nome="):
 			suf = "_" + q.substr(7)
+		if q.begins_with("--extras"):
+			Extras.all = true
+		if q.begins_with("--tat"):
+			Extras.only_tat = true
 		if q.begins_with("--costas"):
 			yaw = 205.0
 		if q.begins_with("--clipe="):

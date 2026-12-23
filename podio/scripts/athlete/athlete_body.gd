@@ -754,6 +754,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		kit.set_shader_parameter("malha", Build.relief("malha"))
 		kit.set_shader_parameter("seed", fmod(float(spec.get("altura", 1.75)) * 37.7, 1.0))
 	skin.set_shader_parameter("poros", Build.relief("poros"))
+	skin.set_shader_parameter("eye_t", (float(L["eye_y"]) - float(L["crotch"])) / float(L["torso"]))
 	var sc := _c(spec.get("pele", "#c98f64"))
 	skin.set_shader_parameter("skin_col", sc)
 	skin.set_shader_parameter("lip_col", sc.darkened(0.2).lerp(Color(0.6, 0.22, 0.22), 0.3 if not fem else 0.45))
@@ -838,7 +839,7 @@ static func face(sk: Skeleton3D, e: Dictionary) -> void:
 		var bb := Bn.SOBRANCELHA_E if s == 1 else Bn.SOBRANCELHA_D
 		sk.set_bone_pose_position(bb, sk.get_bone_rest(bb).origin + Vector3(-s * 0.0012 * minf(br, 0.0), 0.0042 * br, 0.0) * u)
 		var bl := Bn.PALPEBRA_E if s == 1 else Bn.PALPEBRA_D
-		sk.set_bone_pose_rotation(bl, Quaternion(Vector3.RIGHT, deg_to_rad(26.0 * ly)))
+		sk.set_bone_pose_rotation(bl, Quaternion(Vector3.RIGHT, deg_to_rad(26.0 * ly - 7.0 * (1.0 - ly))))
 
 
 ## Aplica um uniforme (parâmetros dos shaders athlete_*).

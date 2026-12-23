@@ -114,6 +114,81 @@ static func spin(n: Node3D, kind: String, meters: float, ph: float) -> void:
 
 
 ## Capacete preso à cabeça do atleta. kind: bike, aero, boxe, hipismo, beisebol, skate, esgrima, cricket, flag, bone
+## Óculos esportivos envolventes: lente única curva, armação em cima, apoio do nariz e hastes até as orelhas.
+static func glasses(a: Athlete, frame := Color("#101114"), lens := Color("#15171c")) -> Node3D:
+	var b := Build.new()
+	var hd: Vector3 = a.gp[4]
+	var el: Vector3 = a.gp[20] - hd
+	var er: Vector3 = a.gp[21] - hd
+	var ey := (el.y + er.y) * 0.5
+	var half := absf(el.x - er.x) * 0.5
+	var W := half * 2.3
+	var z0 := (el.z + er.z) * 0.5 + half * 1.38
+	var n := 16
+	var top: Array = []
+	var bot: Array = []
+	for i in n + 1:
+		var s := -1.0 + 2.0 * i / n
+		var z := z0 - half * 0.95 * s * s - half * 1.25 * pow(s, 4.0)
+		var notch := exp(-pow(s / 0.16, 2.0))
+		top.append(Vector3(W * s, ey + half * (0.80 - 0.22 * s * s), z + half * 0.05))
+		bot.append(Vector3(W * s, ey - half * (0.92 - 0.52 * notch - 0.40 * s * s * s * s), z - half * 0.16 * (1.0 - notch)))
+	b.color(lens.darkened(0.45), 0.05)
+	for i in n:
+		b.quad(bot[i], bot[i + 1], top[i + 1], top[i])
+		b.quad(top[i], top[i + 1], bot[i + 1], bot[i])
+	b.color(frame, 0.35)
+	b.tube(top, half * 0.085, 6)
+	b.tube(bot, half * 0.035, 5)
+	# apoio do nariz
+	for sx: float in [-1.0, 1.0]:
+		b.tube([bot[n / 2] + Vector3(sx * half * 0.20, half * 0.05, -half * 0.05), bot[n / 2] + Vector3(sx * half * 0.30, -half * 0.22, -half * 0.42)], half * 0.05, 5)
+	# hastes largas na frente, finas atrás da orelha
+	for sx: float in [-1.0, 1.0]:
+		var t0: Vector3 = (top[n] as Vector3).lerp(bot[n], 0.35) if sx > 0.0 else (top[0] as Vector3).lerp(bot[0], 0.35)
+		b.tube([t0, t0 + Vector3(sx * half * 0.14, half * 0.02, -half * 1.5), t0 + Vector3(sx * half * 0.06, -half * 0.18, -half * 3.0), t0 + Vector3(-sx * half * 0.04, -half * 0.62, -half * 3.5)], [half * 0.13, half * 0.09, half * 0.06, half * 0.05], 6)
+	return a.attach(4, b.node())
+
+
+## Aba curva de boné ou viseira: chapa fina com espessura, mais larga junto da testa.
+static func _brim(b: Build, o: Vector3, r: float, lift := 0.0) -> void:
+	var n := 12
+	var inn: Array = []
+	var out: Array = []
+	for i in n + 1:
+		var x := -1.0 + 2.0 * i / n
+		var zi := r * (0.90 + 0.46 * sqrt(maxf(0.0, 1.0 - x * x * 0.8)))
+		var zo := r * (1.36 + 0.66 * sqrt(maxf(0.0, 1.0 - x * x * 0.92)))
+		inn.append(o + Vector3(x * r * 0.80, r * (lift + 0.06 - 0.09 * x * x), zi))
+		out.append(o + Vector3(x * r * 0.76, r * (lift - 0.05 - 0.14 * x * x), zo))
+	var th := Vector3(0, r * 0.035, 0)
+	for i in n:
+		b.quad(inn[i] + th, inn[i + 1] + th, out[i + 1] + th, out[i] + th)
+		b.quad(out[i] - th, out[i + 1] - th, inn[i + 1] - th, inn[i] - th)
+		b.quad(out[i] + th, out[i + 1] + th, out[i + 1] - th, out[i] - th)
+	b.quad(inn[0] + th, out[0] + th, out[0] - th, inn[0] - th)
+	b.quad(out[n] + th, inn[n] + th, inn[n] - th, out[n] - th)
+
+
+## Viseira: faixa de tecido na testa e aba curva, com a copa aberta para o cabelo.
+static func visor(a: Athlete, c := Color.WHITE) -> Node3D:
+	var b := Build.new()
+	var hd: Vector3 = a.gp[4]
+	var top := a.height() - hd.y
+	var r := top * 0.48 * 1.08
+	var o := Vector3(0, top * 0.62 - r * 0.24, 0.012 - r * 0.15)
+	b.color(c, 0.9)
+	var pc: Array = []
+	for i in 4:
+		var t := deg_to_rad(lerpf(-4.0, 20.0, i / 3.0))
+		pc.append([cos(t) * r * 1.17, sin(t) * r * 1.12])
+	b.at(Transform3D(Basis(Vector3.RIGHT, -0.04), o + Vector3(0, r * 0.08, 0)))
+	b.lathe(Vector3.ZERO, pc, 24, Vector3(0.94, 0.99, 1.20))
+	b.at(Transform3D.IDENTITY)
+	_brim(b, o, r, 0.04)
+	return a.attach(4, b.node())
+
+
 static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 	var b := Build.new()
 	var hd: Vector3 = a.gp[4]
@@ -135,10 +210,7 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 			b.at(Transform3D.IDENTITY)
 			b.color(c.darkened(0.3), 0.9)
 			b.ball(o + Vector3(0, r * 1.13, -r * 0.16), r * 0.07, 8)
-			for i in 9:
-				var x := (i - 4) / 4.0
-				var z1 := r * (1.36 + 0.62 * sqrt(maxf(0.0, 1.0 - x * x * 0.92)))
-				b.tube([o + Vector3(x * r * 0.74, r * (0.06 - 0.08 * x * x), r * (0.92 + 0.44 * sqrt(1.0 - x * x * 0.8))), o + Vector3(x * r * 0.72, r * (-0.04 - 0.12 * x * x), z1)], r * 0.13, 6)
+			_brim(b, o, r)
 		"bike", "skate", "hipismo", "beisebol", "cricket":
 			b.color(c, 0.35)
 			var sc := (Vector3(0.93, 0.98, 1.20) if kind != "bike" else Vector3(0.95, 1.02, 1.30)) if kind != "skate" else Vector3(0.92, 0.99, 1.12)
