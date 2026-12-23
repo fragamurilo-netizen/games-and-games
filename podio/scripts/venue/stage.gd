@@ -253,6 +253,8 @@ static func water(parent: Node3D, size: Vector2, pos: Vector3, over: Dictionary 
 	mi.mesh = pm
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/water.gdshader")
+	for n: String in ["marola", "espuma", "ruido"]:
+		m.set_shader_parameter(n, AguaTexturas.mar(n))
 	for k: String in over:
 		m.set_shader_parameter(k, over[k])
 	mi.material_override = m

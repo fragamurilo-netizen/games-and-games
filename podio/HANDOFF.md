@@ -80,7 +80,7 @@ imprime placar, chutes e posse; sem isso, nada aparece. Confrontos (semifinal, f
 ## O que falta, na ordem
 
 1. (feito) Tênis de mesa vai a 7 pontos.
-2. Água nova também em águas abertas e triatlo (`race_pace.gd` ainda usa `Stage.water`).
+2. (feito) Água aberta usa marola e espuma do Swellborn (`assets/shaders/water.gdshader`).
 3. Rodar todas as provas de novo e o `flow_test` com a campanha inteira. Com 2 dias jogados (15 provas) passou sem falhas.
 4. Workflow de verificação no GitHub, como `verificar-cidades-vivas.yml`.
 5. Licenças e créditos num arquivo e na tela do jogo, e entrada do Pódio no `AGENTS.md` da raiz.

@@ -1,29 +1,35 @@
 shader_type spatial;
 render_mode cull_back, specular_schlick_ggx;
+// Água aberta (raia, mar, lagos): marola e espuma do Swellborn sobre uma superfície plana, com
+// esteiras e rajadas. A textura da marola é um laço de 8 s em 48 quadros (inclinação em rg, altura em b).
+uniform sampler2D marola : filter_linear, repeat_disable;
+uniform sampler2D espuma : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform vec3 deep : source_color = vec3(0.0, 0.22, 0.42);
 uniform vec3 shallow : source_color = vec3(0.05, 0.55, 0.72);
-uniform vec3 foam : source_color = vec3(0.95, 0.98, 1.0);
-uniform float wave_h = 0.02;
-uniform float wave_s = 1.0;
-uniform float clarity = 0.75;     // 1 = fundo da piscina bem visível
+uniform float wave_h = 0.02;      // altura da ondulação (m)
+uniform float wave_s = 1.0;       // escala: menor = ondas mais compridas
+uniform float clarity = 0.75;     // quanto o verde claro aparece olhando de cima
 uniform vec4 wakes[16];           // xz, força, raio
 uniform int n_wakes = 0;
 uniform vec4 gusts[10];           // rajadas de vento: xz, raio, força
 uniform int n_gusts = 0;
 uniform vec2 flow = vec2(0.0);
-uniform float chop = 0.0;
+uniform float chop = 0.0;         // cristas quebrando ao vento
+uniform float amp = 1.0;          // 0 deixa a malha parada (tanques rasos)
 varying vec3 wp;
-float h2(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
-float n(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+
+vec4 marola_em(vec2 uv, float t) {
+	float f = fract(t / 8.0) * 48.0;
+	float a = floor(f);
+	float b = mod(a + 1.0, 48.0);
+	uv = fract(uv);
+	vec2 m = clamp(uv, 0.5 / 256.0, 1.0 - 0.5 / 256.0);
+	vec2 ca = vec2(mod(a, 8.0), floor(a / 8.0));
+	vec2 cb = vec2(mod(b, 8.0), floor(b / 8.0));
+	return mix(textureLod(marola, (ca + m) / vec2(8.0, 6.0), 0.0), textureLod(marola, (cb + m) / vec2(8.0, 6.0), 0.0), f - a);
 }
-float waves(vec2 p, float t) {
-	p = p * wave_s - flow * t * wave_s;
-	float a = sin(p.x * 1.3 + p.y * 0.7 + t * 1.6) + sin(p.x * -0.9 + p.y * 1.7 + t * 1.9) * 0.8;
-	a += sin(p.x * 3.1 + p.y * 2.3 - t * 2.7) * 0.35 + (n(p * 2.2 + t * 0.6) - 0.5) * 1.6 + (n(p * 5.1 - t * 0.9) - 0.5) * 0.8;
-	return a * 0.4;
-}
+
 float wake(vec2 p) {
 	float s = 0.0;
 	for (int i = 0; i < n_wakes; i++) {
@@ -32,41 +38,68 @@ float wake(vec2 p) {
 	}
 	return s;
 }
+
+// fração coberta -> renda de espuma pelo histograma da textura
+float renda(vec2 uv, float cob) {
+	float a = texture(espuma, uv).r;
+	return smoothstep(1.0 - cob - 0.16, 1.0 - cob + 0.10, a) * smoothstep(0.0, 0.08, cob);
+}
+
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec2 q = (wp.xz - flow * TIME) * wave_s;
 	float w = wake(wp.xz);
-	VERTEX.y += waves(wp.xz, TIME) * wave_h * (1.0 + w * 2.0) + w * 0.05 * sin(TIME * 9.0 + wp.x * 7.0 + wp.z * 5.0);
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.y += amp * ((marola_em(q / 24.0, TIME).b - 0.5) * wave_h * 2.6 + w * 0.04 * sin(TIME * 9.0 + wp.x * 7.0 + wp.z * 5.0));
+	wp.y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 }
+
 void fragment() {
-	vec2 p = wp.xz;
-	float e = 0.04;
-	float px = length(fwidth(p));
-	float fade = clamp(1.3 - px * 1.8, 0.08, 1.0);
-	float w = wake(p);
-	float a = waves(p, TIME);
-	float k = (0.05 + wave_h * 1.6 + w * 0.12) * fade / e;
-	vec3 nn = normalize(vec3((a - waves(p + vec2(e, 0), TIME)) * k, 1.0, (a - waves(p + vec2(0, e), TIME)) * k));
-	NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
-	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	vec3 c = mix(shallow, deep, clamp(0.35 + fr * 0.6 - a * 0.12, 0.0, 1.0));
-	// rajada: água mais escura e encrespada
+	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	float dist = length(VERTEX);
+	vec2 m = (wp.xz - flow * TIME) * wave_s;
+	float t = TIME;
+	float w = wake(wp.xz);
 	float gu = 0.0;
 	for (int i = 0; i < n_gusts; i++) {
-		vec2 q = (p - gusts[i].xy) / gusts[i].z;
-		q.y *= 0.72;
-		gu = max(gu, gusts[i].w * smoothstep(1.05, 0.35, length(q) + (n(p * 0.09) - 0.5) * 0.7));
+		vec2 g = (wp.xz - gusts[i].xy) / gusts[i].z;
+		g.y *= 0.72;
+		gu = max(gu, gusts[i].w * smoothstep(1.05, 0.35, length(g) + (texture(ruido, wp.xz / 60.0).b - 0.5) * 0.7));
 	}
-	c = mix(c, c * vec3(0.42, 0.52, 0.62), gu * (0.65 + 0.35 * n(p * vec2(1.1, 3.0) + TIME * 2.0)));
-	// rede de luz
-	float ca = abs(sin(n(p * 1.7 + TIME * 0.25) * 9.0 + TIME * 0.4)) * abs(sin(n(p * 2.1 - TIME * 0.2 + 5.0) * 8.0));
-	c += vec3(0.10, 0.18, 0.18) * pow(1.0 - ca, 6.0) * clarity * fade;
-	float fo = smoothstep(0.35, 0.9, w * (0.5 + n(p * 9.0 + TIME * 1.5) * 0.9 + n(p * 23.0 - TIME) * 0.5));
-	fo = max(fo, chop * smoothstep(0.62, 0.8, n(p * 0.7 * wave_s + TIME * 0.3) * 0.6 + a * 0.3 + n(p * 6.0) * 0.25));
-	c = mix(c, foam, fo * 0.9);
-	ALBEDO = c;
-	ROUGHNESS = mix(0.08 + 0.22 * gu, 0.7, fo);
+	// marola em quatro escalas; as miúdas somem com a distância
+	vec4 a = marola_em(m / 24.0, t);
+	vec4 b = marola_em(m.yx / 7.3 + 0.37, t * 1.31);
+	vec4 c = marola_em(m / 2.1 + vec2(0.61, 0.13), t * 1.9);
+	vec4 d = marola_em(m.yx / 0.83 + vec2(0.21, 0.73), t * 2.6);
+	float forca = 0.42 + min(wave_h, 0.12) * 4.2 + gu * 0.45 + min(w, 1.0) * 0.5;
+	vec2 incl = (a.rg - 0.5) * 1.44 + (b.gr - 0.5) * 0.88 * smoothstep(260.0, 40.0, dist);
+	incl += (c.rg - 0.5) * 0.67 * smoothstep(90.0, 10.0, dist) + (d.gr - 0.5) * 0.48 * smoothstep(26.0, 3.0, dist);
+	incl *= forca;
+	// rente à água as ondinhas se escondem umas atrás das outras; o que some vira aspereza
+	float raso = clamp(abs(V.y), 0.0, 1.0);
+	float encolhe = mix(mix(0.62, 0.30, smoothstep(15.0, 160.0, dist)), 1.0, smoothstep(0.03, 0.42, raso));
+	float ruga = length(incl);
+	float perdido = ruga * (1.0 - encolhe);
+	incl *= encolhe;
+	vec3 n = normalize(vec3(-incl.x, 1.0, -incl.y));
+	float nv = dot(n, V);
+	n = normalize(n + V * (0.5 * (sqrt(nv * nv + 0.012) - nv)));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// cor do corpo da água: mais clara nas cristas e olhando de cima
+	float ver = pow(clamp(dot(n, V), 0.0, 1.0), 1.5);
+	float claro = clamp(0.10 + clarity * 0.5 + (a.b - 0.5) * 0.7 + (b.b - 0.5) * 0.35 + w * 0.35, 0.0, 1.0) * mix(0.35, 1.0, ver);
+	vec3 corpo = mix(deep, shallow, claro) * (0.86 + 0.28 * texture(ruido, wp.xz / 90.0).b);
+	corpo *= mix(vec3(1.0), vec3(0.50, 0.58, 0.66), gu);
+	// espuma: esteiras e cristas ao vento
+	vec2 uvf = m / 4.6 + (texture(ruido, m / 38.0 + t * 0.006).rg - 0.5) * 0.35;
+	float man = texture(ruido, m / 17.0 + 0.37).b;
+	float cob = clamp(w * (0.75 + (man - 0.5) * 0.9), 0.0, 0.94);
+	float fo = renda(uvf * 1.7, cob);
+	fo *= mix(1.0, smoothstep(0.22, 0.60, texture(espuma, uvf * 6.3 + 0.57).r + cob * 0.25), smoothstep(40.0, 6.0, dist) * 0.8);
+	float alto = smoothstep(0.60, 0.92, a.b * 0.62 + b.b * 0.45) * chop * smoothstep(0.42, 0.70, texture(ruido, m / 46.0 + t * 0.012).b);
+	fo = max(fo, renda(uvf * 1.3, clamp(alto * 1.3, 0.0, 0.7)) * 0.85);
+	fo = clamp(fo, 0.0, 1.0);
+	ALBEDO = mix(corpo, vec3(0.86, 0.90, 0.92), fo);
+	ROUGHNESS = mix(clamp(ruga * 0.10 + perdido * 0.34 + 0.05 + smoothstep(20.0, 500.0, dist) * 0.16 + gu * 0.10, 0.04, 0.42), 0.9, fo);
+	SPECULAR = mix(0.32, 0.15, fo);
 	METALLIC = 0.0;
-	SPECULAR = 0.6;
-	ALPHA = clamp(mix(1.0 - clarity * 0.62, 1.0, fr) + fo, 0.0, 1.0);
 }
