@@ -126,54 +126,100 @@ static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}
 	return AguaPiscina.nova(w, Vector2(L, W), Vector3(0, -0.12, 0), op)
 
 
-## Raia de remo e canoagem: água ao longo de X, com 8 raias de w metros, chegada em x = 0.
-static func regatta(w: Node3D, L: float, lane: float, sky := "manha") -> ShaderMaterial:
+## Raia de remo e canoagem: água ao longo de X, com 8 raias de `lane` metros, largada em x = -L e chegada em x = 0.
+## o: {k: metros de prova por metro de jogo, caiaque: bool, prova: título do telão}.
+## Devolve {agua, lancha, luz: {red, green}, botas: [suportes de proa da canoagem], placar}.
+static func regatta(w: Node3D, L: float, lane: float, sky := "manha", o: Dictionary = {}) -> Dictionary:
+	var K := float(o.get("k", 1.0))
+	var kay := bool(o.get("caiaque", false))
+	var half := 4.0 * lane
+	var bank := maxf(56.0, half + 20.0)
 	Stage.sky(w, sky, 150.0)
-	var wm := Stage.water(w, Vector2(L + 700, 130), Vector3(-L * 0.5 + 60, 0, 0), {"deep": Color("#0d3f5c"), "shallow": Color("#2a7f94"), "clarity": 0.15, "wave_h": 0.03, "wave_s": 0.9}, 2.0)
+	var wm := Stage.water(w, Vector2(L + 700, bank * 2.0 + 18.0), Vector3(-L * 0.5 + 60, 0, 0), {"deep": Color("#0d3f5c"), "shallow": Color("#2a7f94"), "clarity": 0.15, "wave_h": 0.03, "wave_s": 0.9}, 2.0)
 	for sg: float in [-1.0, 1.0]:
-		Stage.ground(w, "mato", Vector2(L + 900, 300), Vector3(-L * 0.5 + 60, 0.35, sg * 206))
-		Stage.ground(w, "concreto", Vector2(L + 300, 5), Vector3(-L * 0.5 + 40, 0.4, sg * 58.5))
+		Stage.ground(w, "mato", Vector2(L + 900, 300), Vector3(-L * 0.5 + 60, 0.35, sg * (bank + 150)))
+		Stage.ground(w, "concreto", Vector2(L + 300, 5), Vector3(-L * 0.5 + 40, 0.4, sg * (bank + 2.5)))
 	Stage.ground(w, "mato", Vector2(400, 700), Vector3(490, 0.34, 0))
 	var b := Build.new()
 	b.color(Color("#8f8f88"), 0.95)
 	for sg: float in [-1.0, 1.0]:
-		b.box(Vector3(-L * 0.5 + 60, 0.1, sg * 56), Vector3(L + 700, 0.7, 0.5))
-	b.box(Vector3(290, 0.1, 0), Vector3(0.6, 0.7, 130))
-	# boias
+		b.box(Vector3(-L * 0.5 + 60, 0.1, sg * bank), Vector3(L + 700, 0.7, 0.5))
+	b.box(Vector3(290, 0.1, 0), Vector3(0.6, 0.7, bank * 2.0 + 18.0))
+	# boias de 10 em 10 m: vermelhas nos primeiros 100 m e nos últimos 250 m da prova, laranja a cada marca de distância
+	var mark := 100.0 if kay else 500.0
 	for k in 9:
 		var z := (k - 4) * lane
 		var x := 40.0
-		while x > -L - 40:
-			b.color(Color("#ff4a3e") if x > -L * 0.12 else (Color("#ffc83d") if k % 2 else Color("#f4f4f4")), 0.5)
-			b.ball(Vector3(x, 0.05, z), 0.16, 7)
+		while x > -L - 12:
+			var real := (x + L) * K
+			var c := Color("#ffc83d") if k % 2 else Color("#f4f4f4")
+			if x > 0.0 or real < 100.0 or real > L * K - 250.0:
+				c = Color("#ff4a3e")
+			var big := x <= 0.0 and x > -L + 1.0 and absf(fposmod(real + mark * 0.5, mark) - mark * 0.5) < 5.0 * K
+			if big:
+				c = Color("#ff8a1e")
+			b.color(c, 0.5)
+			b.ball(Vector3(x, 0.05, z), 0.26 if big else 0.16, 7)
 			x -= 10.0
-	# torre e linha de chegada
-	b.color(Stage.NAVY, 0.6)
-	b.box(Vector3(0, 5.0, -61), Vector3(5, 10, 5))
-	b.color(Stage.CORAL, 0.6)
-	b.box(Vector3(0, 10.3, -61), Vector3(6, 0.7, 6))
-	b.color(Color("#9ad4e8"), 0.15)
-	b.box(Vector3(0, 7.6, -58.45), Vector3(4, 2.4, 0.15))
+	PropsRaias.finish_line(b, half, lane)
+	# largada: pontão, quem segura os barcos e torre do alinhador com semáforo
+	var stern := -L - (2.6 if kay else 4.0)
+	var holders := PropsRaias.start_pontoon(b, stern, lane, -bank)
+	var botas: Array = []
+	if kay:
+		for k in 8:
+			var g := Build.new()
+			g.color(Color("#ffc83d"), 0.5)
+			for s: float in [-1.0, 1.0]:
+				g.box(Vector3(0.3, 0.1, 0.13 * s), Vector3(0.55, 0.2, 0.03), Basis(Vector3.UP, 0.25 * s))
+			g.color(Color("#3a4058"), 0.6)
+			g.box(Vector3(0.75, -0.02, 0), Vector3(0.4, 0.16, 0.6))
+			var n := g.node()
+			n.position = Vector3(-L + 2.45, 0, (k - 3.5) * lane)
+			w.add_child(n)
+			botas.append(n)
+	else:
+		Props.people(w, holders, true, 51)
+	for k in 8:
+		var z := (k - 3.5) * lane
+		Stage.label(w, str(k + 1), Vector3(stern - 2.64, 0.78, z + 0.75), 0.6, Color.WHITE, Vector3(0, 90, 0), "numero")
+	var luz := PropsRaias.starter_hut(w, Vector3(-L - 1.0, 0, -half - 5.5))
+	# placas de distância dos dois lados
+	var dd := mark
+	while dd < L * K - 1.0:
+		for sg: float in [-1.0, 1.0]:
+			PropsRaias.dist_sign(w, b, Vector3(-L + dd / K, 0, sg * (half + 4.0)), "%d" % int(dd))
+		dd += mark
+	# chegada: torre, arquibancadas, câmeras e telão flutuante
+	PropsRaias.boarding_dock(b, Vector3(-L * 0.5, 0, -bank + 2.0))
+	Props.people(w, [Props.cam_tower(b, Props.facing(Vector3(12, 0.4, -bank - 1.6), Vector3(0, 0, 0)), 3.0, 2.2), Props.tv_cam(b, Props.facing(Vector3(-L - 9.0, 0.4, -bank - 1.5), Vector3(-L, 0, 0)))], false, 5)
 	w.add_child(b.node())
-	Stage.stand(w, Vector3(-75, 0.4, -64), Vector3(-6, 0.4, -64), 14, {"base": 1.2, "inv": true})
-	Stage.stand(w, Vector3(8, 0.4, -64), Vector3(60, 0.4, -64), 14, {"base": 1.2, "inv": true, "seed": 9})
-	Stage.boards(w, Vector3(65, 0.45, -57.2), Vector3(-120, 0.45, -57.2), 1.1, 1)
+	PropsRaias.finish_tower(w, Vector3(0, 0.4, -bank - 5.0))
+	var placar := PropsRaias.floating_board(w, Vector3(-34.0, 0, -half - 9.0), str(o.get("prova", "FINAL")).to_upper() + " · FINAL")
+	var lancha := PropsRaias.launch_boat(w)
+	lancha.position = Vector3(-L - 26.0, 0, 0)
+	Stage.stand(w, Vector3(-75, 0.4, -bank - 8.0), Vector3(-6, 0.4, -bank - 8.0), 14, {"base": 1.2, "inv": true})
+	Stage.stand(w, Vector3(8, 0.4, -bank - 8.0), Vector3(60, 0.4, -bank - 8.0), 14, {"base": 1.2, "inv": true, "seed": 9})
+	Stage.boards(w, Vector3(65, 0.45, -bank - 1.2), Vector3(-120, 0.45, -bank - 1.2), 1.1, 1)
+	PropsRaias.boathouse(w, Vector3(-L * 0.5, 0.36, -bank - 22.0))
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
 	var t: Array = []
 	for i in 260:
 		var x := r.randf_range(-L - 250, 330)
 		var sg := -1.0 if r.randf() < 0.62 else 1.0
-		var z := sg * r.randf_range(68, 150)
+		var z := sg * (bank + r.randf_range(12, 94))
 		if sg < 0 and x > -90 and x < 75:
 			z -= 28
+		if sg < 0 and absf(x + L * 0.5) < 26.0:
+			z -= 34
 		t.append(Vector3(x, 0.35, z))
 	Stage.trees(w, t.slice(0, 150), "arvore", 3)
 	Stage.trees(w, t.slice(150), "pinheiro", 4)
 	Stage.hills(w, 520.0, 95.0, Color("#6f8f66"), 8)
 	var cd := ["BRA", "USA", "JPN", "GBR", "GER", "FRA", "AUS", "ITA", "CAN", "CHN"]
-	Stage.flags(w, Vector3(14, 0.4, -57.0), Vector3(4, 0, 0), cd, 8.0)
-	return wm
+	Stage.flags(w, Vector3(14, 0.4, -bank - 1.0), Vector3(4, 0, 0), cd, 8.0)
+	return {"agua": wm, "lancha": lancha, "luz": luz, "botas": botas, "placar": placar}
 
 
 ## Estrada por uma Curve3D: asfalto, acostamento, terreno que acompanha a altura, árvores, casas,
