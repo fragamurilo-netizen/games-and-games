@@ -102,6 +102,10 @@ func _kickoff(s: int) -> void:
 
 func _series(s: int, at: float) -> void:
 	off = s
+	# no desempate, como no regulamento, cada posse já começa na linha de 10 jardas do adversário:
+	# sem isso uma partida empatada podia ficar minutos sem ninguém marcar
+	if golden:
+		at = maxf(at, HL - 9.2)
 	los = clampf(at, -HL + 1.0, HL - 1.0)
 	down = 1
 	half_ok = los >= 0.0
