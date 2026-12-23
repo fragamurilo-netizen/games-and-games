@@ -664,7 +664,7 @@ static func _wall_bay(b: Build, gl: Build, pa: Vector3, pb: Vector3, na: Vector3
 	# pilar de concreto com mísula e sapata
 	var tp := fr(pa, na)
 	b.at(tp)
-	b.color(Color("#4a5274"), 0.75)
+	b.color(Color("#4a5274") if not glassy else Color(0.84, 0.86, 0.90), 0.75)
 	b.box(Vector3(0, H * 0.5, 0.28), Vector3(0.55, H, 0.6))
 	b.box(Vector3(0, H - 0.8, 0.85), Vector3(0.45, 0.5, 0.7), Basis(Vector3.RIGHT, 0.5))
 	b.color(Color("#3a4160"), 0.8)
@@ -672,9 +672,11 @@ static func _wall_bay(b: Build, gl: Build, pa: Vector3, pb: Vector3, na: Vector3
 	b.at(Transform3D.IDENTITY)
 	if glassy:
 		# pele de vidro: montantes, travessas e a claridade de fora
-		b.color(Color(0.78, 0.86, 0.94), 0.5)
-		b.glow = 0.85
-		b.quad(pa + na * 0.25 + up * 0.0, pa + na * 0.25 + up * H, pb + nb * 0.25 + up * H, pb + nb * 0.25)
+		# lá fora: faixa de jardim embaixo, céu que escurece para cima
+		for band: Array in [[0.0, 2.6, Color(0.42, 0.58, 0.44), 0.35], [2.6, H * 0.45, Color(0.74, 0.84, 0.94), 0.6], [H * 0.45, H * 0.75, Color(0.60, 0.76, 0.93), 0.6], [H * 0.75, H, Color(0.46, 0.66, 0.90), 0.6]]:
+			b.color(band[2], 0.5)
+			b.glow = float(band[3])
+			b.quad(pa + na * 0.25 + up * float(band[0]), pa + na * 0.25 + up * float(band[1]), pb + nb * 0.25 + up * float(band[1]), pb + nb * 0.25 + up * float(band[0]))
 		b.glow = 0.0
 		gl.quad(pa + up * 0.6, pa + up * H, pb + up * H, pb + up * 0.6)
 		b.color(Color("#dfe4ea"), 0.4)
