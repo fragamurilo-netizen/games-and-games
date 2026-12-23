@@ -238,6 +238,15 @@ func cheer(v := 0.8) -> void:
 	Sfx.cheer(v)
 
 
+## Índice de uma pessoa em people, pela identidade. Não use people.find(p): ele compara os dicionários campo a
+## campo, e na campanha as pessoas guardam resultados que apontam de volta para elas (a comparação não termina).
+func index_of(p: Dictionary) -> int:
+	for i in people.size():
+		if is_same(people[i], p):
+			return i
+	return -1
+
+
 ## Encerra a disputa. rows do melhor para o pior: {p, valor, txt}.
 func finish(rows: Array, wait := 2.5) -> void:
 	if phase == "fim":
@@ -250,8 +259,9 @@ func finish(rows: Array, wait := 2.5) -> void:
 	# nas provas individuais, quem está em pé ou andando reage ao próprio resultado
 	if ath.size() == people.size():
 		for k in rows.size():
-			var i := people.find(rows[k]["p"])
-			if i >= 0 and not ath[i].reacting() and ath[i].can_react():
+			var i := index_of(rows[k]["p"])
+			# no caiaque cross quem é eliminado sai da cena junto com o barco: atleta que já não existe não reage
+			if i >= 0 and is_instance_valid(ath[i]) and not ath[i].reacting() and ath[i].can_react():
 				ath[i].celebrate(k + 1, rows.size(), effort())
 
 

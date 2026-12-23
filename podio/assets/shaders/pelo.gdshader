@@ -32,14 +32,18 @@ void fragment() {
 	}
 	// fios por metro: a barba é mais grossa e mais rala que o cabelo. De longe os fios viram mechas,
 	// sempre com mais de um pixel, para a borda não serrilhar nem virar máscara chapada
-	float freq = barba ? mix(1500.0, 1150.0, crespo) : 1900.0;
+	float freq = barba ? mix(2300.0, 1700.0, crespo) : 2100.0;
 	vec3 fw3 = fwidth(base);
 	float px = max(fw3.x, max(fw3.y, fw3.z)) * freq;
-	float lod = max(0.0, ceil(log2(max(px, 1e-4) * 1.6)));
-	float far = clamp(lod / 3.0, 0.0, 1.0);
+	float lod = max(0.0, ceil(log2(max(px, 1e-4) * 1.05)));
+	float far = clamp(lod / 4.0, 0.0, 1.0);
 	// o fio não sai reto da pele: cai com o peso e ondula um pouco, mais ainda no crespo
 	vec3 lean = vec3(0.0, -0.75, 0.25) * (barba ? 1.0 : 0.35) + vec3(sin(base.y * 180.0 + base.x * 90.0), 0.0, cos(base.x * 170.0)) * mix(0.25, 0.9, crespo);
 	vec3 q = (base + lean * h * comp * 0.9) * freq / exp2(lod);
+	// o corte de cada fio é um risco no sentido em que ele cresce, não um ponto: de camada em camada
+	// os riscos se emendam e viram fio comprido. O crespo enrola, então o risco é mais curto
+	vec3 grow = normalize(barba ? vec3(0.0, -1.0, 0.28) : vec3(0.0, -0.3, -1.0));
+	q -= grow * dot(q, grow) * (barba ? mix(0.66, 0.35, crespo) : 0.45);
 	vec3 c = floor(q);
 	vec3 f = fract(q) - 0.5;
 	float r1 = h31(c + lod * 3.7);
@@ -49,20 +53,30 @@ void fragment() {
 	float cover = (barba ? dens : 1.0) * smoothstep(0.04, 0.75, mask);
 	// o fio afina até a ponta e cada um tem o seu comprimento; as mechas de longe são mais cheias
 	float tip = mix(0.35, 0.55, far) + mix(0.65, 0.45, far) * r2;
-	float rad = mix(mix(barba ? 0.62 : 0.70, 0.74, far), mix(barba ? 0.20 : 0.30, 0.34, far), clamp(h / tip, 0.0, 1.0));
-	if (r1 > mix(cover, cover * 1.15, far) || h > tip || d > rad || comp < 0.0003) {
+	float rad = mix(mix(barba ? 0.58 : 0.66, 0.78, far), mix(barba ? 0.22 : 0.30, 0.42, far), clamp(h / tip, 0.0, 1.0));
+	// onde a barba rareia (borda, bigode fino, barba por fazer) os fios ficam mais finos antes de ficarem
+	// mais raros: a borda some aos poucos em vez de virar pontos soltos
+	float pc = sqrt(clamp(cover, 0.0, 1.0));
+	rad *= mix(0.50, 1.0, smoothstep(0.0, 0.8, cover));
+	if (r1 > mix(pc, pc * 1.15, far) || h > tip || d > rad || comp < 0.0003) {
 		discard;
 	}
 	vec3 col = max(barba ? beard_col : hair_col, vec3(0.012, 0.010, 0.009));
-	float lum = mix(0.60, 1.0, h) * mix(0.80 + 0.32 * r1, 0.90 + 0.16 * r1, far);
+	// barba e cabelo claros são cor de palha, não dourado: limita o brilho e a saturação da cor
+	float cl = dot(col, vec3(0.3, 0.5, 0.2));
+	col *= min(1.0, (barba ? 0.20 : 0.34) / max(cl, 0.001));
+	col = mix(vec3(dot(col, vec3(0.3, 0.5, 0.2))), col, 0.80);
+	float lum = mix(0.62, 1.0, h) * mix(0.78 + 0.36 * r1, 0.93 + 0.12 * r1, far);
 	// alguns fios mais claros ou mais quentes, como em barba de verdade
-	vec3 tone = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.02, 0.012, 0.004), step(0.82, r2) * 0.55);
-	ALBEDO = tone * lum;
+	vec3 tone = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.02, 0.012, 0.004), step(0.82, r2) * mix(0.55, 0.25, far));
+	ALBEDO = max(tone, vec3(0.020, 0.017, 0.015)) * lum;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	ROUGHNESS = mix(0.80, 0.40, wet);
-	SPECULAR = 0.10;
+	// cada fio brilha num ângulo: sem isso a barba escura vira uma mancha chapada
+	NORMAL = normalize(NORMAL + (vec3(r1, r2, h31(c + 41.0)) - 0.5) * mix(0.9, 0.5, far));
+	ROUGHNESS = mix(0.62, 0.38, wet);
+	SPECULAR = 0.26;
 	AO = mix(0.74, 1.0, h);
 	AO_LIGHT_AFFECT = 0.5;
 }

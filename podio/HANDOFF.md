@@ -1,8 +1,9 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 22/12/2026. Branch: `claude/project-thread-v75wob` (junta `claude/project-thread-hsdpmn`, dos esportes de time e
-skate, e continua `claude/project-thread-u9rf15`). Versão **0.3.0**. O jogo **não está completo**: o dono pediu para fechar esta
-versão como estava, com exe e esta passagem. Ver "O que falta".
+Atualizado em 23/12/2026. Branch: `claude/podio-revamp-0.5` (saiu de `claude/project-thread-v75wob`, da 0.3.0). Versão **0.5.0**:
+revamp de atletas, roupas, animação, câmeras e equipamentos, cerimônia do pódio e as provas que faltavam (hipismo e
+pentatlo moderno). A profundidade de jogo de cada esporte, a IA e os cenários seguem em outra frente ("Aprofundar todos os
+esportes do Pódio"), que parte deste branch. Ver "O que falta".
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 
 ## O pedido do dono
@@ -65,8 +66,45 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 ## Estado
 
 <!-- estado -->
-**106 provas no jogo.** Todas começam, jogam com o robô e terminam sozinhas (semente 1, sem tela, em 22/12/2026).
-No mesmo dia, `flow_test --dias=2` passou com 19 provas e `pad_test` passou inteiro.
+**111 provas de 49 esportes.** Todas começam, jogam com o robô e terminam sozinhas (sementes 1, 2 e 3, sem tela, em
+23/12/2026). `tools/ci.sh` roda isso e é o que o GitHub executa em `.github/workflows/verificar-podio.yml`.
+No mesmo dia, `flow_test --dias=12` passou com a campanha inteira (113 provas, do título à cerimônia final) e `pad_test`
+passou inteiro.
+
+### O que entrou na 0.5
+
+- **Atletas:** rosto com 24 traços, altura e corpo variados, pele com poros, sardas, pintas, barba por fazer e zonas de
+  cor; olhos com íris, veias e brilho (`eye.gdshader`); tatuagens, mangas, munhequeiras, fitas, óculos e viseiras por
+  pessoa (`scripts/core/extras.gd`). Ficha de cada atleta na apresentação da prova.
+- **Cabelo e barba:** barba e cabelo raspado em camadas (`pelo.gdshader`): o corte de cada fio é um risco no sentido do
+  crescimento, com brilho por fio e borda que some aos poucos. Cabelo em cartões (`hair.gdshader`): os fios vêm da pintura
+  de cada penteado, medidos contra a vizinhança; `proc` diz quanto o shader desenha (medido em `AthleteBody._hair_proc`,
+  com exceções por penteado em `_hair_mat`).
+- **Roupas:** corte novo dos 33 uniformes, trama e dobras foscas, escudo e estampa tom sobre tom (`sub`, `crest` em
+  `athlete_kit.gdshader`), calças compridas que acompanham a perna (`garment.gd`).
+- **Movimento:** parado com o peso numa perna e braços soltos ao lado do corpo (`Athlete._stand`), 15 reações antes e depois
+  das provas (`fidget`, `celebrate`), respiração e expressão do rosto.
+- **Câmeras de transmissão** (`scripts/core/tv_cam.gd`): lente longa, fundo desfocado, cortes e chegada de frente.
+- **Equipamentos** (`scripts/venue/gear.gd` e scripts das provas): bolas, armas, tacos, raquetes, luvas, capacetes, remo de
+  caiaque, tacos de hóquei e lacrosse.
+- **Hipismo** (`sports/equestrian.gd`): saltos (13 obstáculos, varas que caem, refugo, tempo concedido), adestramento (onze
+  movimentos no ritmo, nota em porcentagem) e cross-country do concurso completo. Só o conjunto do jogador aparece; os
+  rivais são simulados.
+- **Pentatlo moderno** (`sports/pentathlon.gd`): junta esgrima, natação de 200 m, pista de obstáculos (`obstacle.gd`) e
+  corrida com tiro a laser (`laser_run.gd`). Os pontos viram vantagem na largada da corrida. `ETAPA=n` começa na etapa n.
+- **Cerimônia do pódio** (`scripts/venue/podium.gd`, `Game._ceremony` e `_pod_cam`): palco, três degraus, painel, mastros,
+  flores, voluntários, medalhas com fita e cinco planos de câmera.
+- **Menus:** na lista de provas, `{y}` mostra a regra oficial e o que o jogo encurta (`data/regras.json`); Opções > Créditos.
+  Licenças em `CREDITOS.md`.
+- **Skate:** a queda em velocidade rola com o embalo, o atleta se recompõe e o skate segue sozinho. `QUEDA=3` força uma
+  queda aos 3 segundos, para foto.
+- **Caiaque cross:** o jogo fechava quando o jogador chegava à final, porque a reação ao resultado chamava atletas que já
+  tinham saído da cena com o barco. `Sport.finish` agora confere se o atleta existe; use `index_of(p)`, não `people.find(p)`.
+- **Flag football:** no desempate cada posse começa na linha de 10 jardas (antes uma partida empatada podia não acabar).
+- **Ferramentas novas:** `tools/ci.sh`, `tools/medidas.gd`, `play_test --perto=3.0`, `body_shot --extras --tat --foco=x,y,dist
+  --giro=`, `menu_shot --telas=resultado,cerimonia:SEGUNDOS,regras,creditos`, `face_shot` com `--cabelos` e `--barbas`.
+
+### O que já existia
 
 - Críquete T20 masculino e feminino (`cricket.gd`, sobre `bat_game.gd`): rápidos e efeito com quatro bolas cada, rebatida por
   direção e tempo (rasteira, alta e defesa), bowled, LBW, pegada, run out, wide, no-ball com free hit e super over.
@@ -237,45 +275,27 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
 ## O que falta, na ordem
 
 <!-- falta -->
-1. **Hipismo** (saltos, adestramento e concurso completo). O cavalo existe, mas **nenhuma prova usa**:
-   - Pronto: `tools/content/gerar_cavalo.py` esculpe corpo, crina, cauda e arreios em `assets/animais/cavalo.bin` e `.json`;
-     shaders `cavalo`, `crina` e `arreio`; `scripts/athlete/horse.gd` com seis pelagens, andaduras (`GAITS`), pose de salto
-     (`ju` de 0 a 1, `jh` altura) e cavaleiro na sela (`ride`).
-   - Conferido em foto: só o trote, de lado (`bash tools/run.sh --foto horse_shot --gait=trote --v=3.6`, sai em
-     `/tmp/cavalo_trote.jpg`). Passo, galope, passage, piaffe, salto (`--salto`) e troca de andadura nunca foram vistos.
-   - Falta: conferir essas andaduras, `venue` da pista de areia, obstáculos com varas que caem, o script das provas, os
-     eventos em `data/esportes.json`, som dos cascos (`steps` conta as batidas; o som "galope" existe). Para o adestramento,
-     `scripts/core/rhythm.gd` serve de base.
-2. **Pentatlo moderno** no formato de 2028: esgrima, natação, pista de obstáculos e corrida com tiro a laser. Não começou.
-   Reaproveitar `fencing.gd`, `swim.gd`, `shooting.gd` e `race_*.gd`; só a pista de obstáculos é nova.
-3. **Revisão geral** de física, diversão, luz e IA dos rivais. Só os esportes citados em "Estado" passaram por ela. Os itens
-   4 a 11 são o que já se sabe, e nos esportes de time, skate e BMX ficou pela metade:
-   - Flag: o robô termina quase sempre em 4º (flag_m 4,4,4; flag_f 2,4,4). Já era difícil antes; pode ter piorado.
-   - Futebol: rivais fracos contra o robô (3,0 a 1,5 e 2,5 a 0,7 gols por jogo), poucos escanteios e laterais.
-   - Rúgbi masculino fácil (robô 1º nas 3 sementes). Hóquei e polo com poucos chutes.
-   - Basquete: rivais quase não acertam de três; a câmera aberta não enquadra bem o lance livre.
-   - Skate: a queda ainda é um escorregão simples. Notas ajustadas só contra o robô, que raramente cai.
-   - BMX não ganhou equilíbrio nem manual, só as mudanças gerais. O surfe do Pódio não foi mexido.
-4. Beisebol e softbol: rever o equilíbrio. Em 4 sementes por prova o robô ficou com 2 pratas e 2 quartos lugares em cada
-   uma, sem ouro, e houve um jogo com 11 corridas numa entrada. Cada torneio leva de 7 a 9 minutos e meio. Todo rebatedor é
-   destro. Os capacetes foram refeitos e o
-   cabelo não atravessa mais nas fotos feitas.
-5. Encurtar o tênis de mesa (`mesa_m`). Sugestão: ganhar em 7.
-6. Água nova também em águas abertas e triatlo (`race_pace.gd` ainda usa `Stage.water`).
-7. Raquetes: falta chamar `NetCloth.ball` para a rede reagir à bola (no vôlei já reage).
-8. Passar por todos os esportes conferindo física, realismo e diversão. Já se sabe: o robô ganha quase sempre a escalada e
-   algumas outras provas, e a grama do golfe está verde demais.
-9. Luz, sombras, materiais, inércia da movimentação e IA dos concorrentes.
-10. Texto de regulamento e formato oficial por prova, dizendo o que foi encurtado.
-11. Rodar `flow_test` com a campanha inteira.
-12. Workflow de verificação no GitHub, como `verificar-cidades-vivas.yml`.
-13. Licenças e créditos num arquivo e na tela do jogo, e entrada do Pódio no `AGENTS.md` da raiz.
-14. PR para a `main`, fotos e vídeo. O exe sai com `bash tools/exportar.sh` e não vai para o git. Precisa de
-    `version.txt` e `windows_release_x86_64.exe`, do `Godot_v4.7.2-stable_export_templates.tpz` (GitHub do Godot), em
-    `~/.local/share/godot/export_templates/4.7.2.stable/`.
+A frente "Aprofundar todos os esportes do Pódio" cuida dos itens 1 a 4 (regras, controles, modos, IA, equilíbrio e cenários).
+
+1. **Revisão geral** de física, diversão, luz e IA dos rivais, esporte por esporte. Já se sabe:
+   - Flag: o robô termina quase sempre em 4º. Futebol: rivais fracos contra o robô, poucos escanteios e laterais.
+   - Rúgbi masculino fácil. Hóquei e polo com poucos chutes. Basquete: rivais quase não acertam de três.
+   - Skate: notas ajustadas só contra o robô, que raramente cai. BMX sem equilíbrio nem manual.
+   - Beisebol e softbol: o robô não ganha ouro, e houve um jogo com 11 corridas numa entrada. Todo rebatedor é destro.
+   - O robô ganha quase sempre a escalada, o pentatlo e o hipismo; a grama do golfe está verde demais.
+2. Encurtar o tênis de mesa (`mesa_m`). Sugestão: ganhar em 7.
+3. Cenários: geometria e textura de arenas, torcida, cestas, grama e mobília.
+4. Hipismo e pentatlo: os rivais são simulados em números (não aparecem na pista, a não ser um na pista de obstáculos e
+   todos na corrida com tiro a laser); som de cascos; saltos do concurso completo no estádio.
+5. Rosto de muito perto, mãos e barra das roupas (sem espessura) ainda são o ponto mais fraco dos atletas.
+6. Vídeo do jogo e teste num PC com Windows, placa de vídeo e controle de verdade.
+7. O exe sai com `bash tools/exportar.sh` e não vai para o git. Precisa de `version.txt` e `windows_release_x86_64.exe`, do
+   `Godot_v4.7.2-stable_export_templates.tpz` (GitHub do Godot), em `~/.local/share/godot/export_templates/4.7.2.stable/`.
 
 ## Não verificado
 
+- Da 0.5: tudo foi visto só em foto, com vídeo por software. A queda nova do skate foi vista numa sequência forçada;
+  a cerimônia, em cinco instantes; hipismo e pentatlo, em tiras de fotos e com o robô. Ninguém jogou essas provas à mão.
 - Pessoa jogando, controle de verdade, desempenho em placa de vídeo real (até aqui só por software).
 - Visual depois das mudanças: futebol, handebol, críquete, rúgbi, flag, vôlei de praia, park e BMX foram vistos só em uma foto
   cada, sem erro aparente. Hóquei, polo, lacrosse e 3x3 não foram vistos. Barreira, cartões, escanteio, lateral, enterrada e

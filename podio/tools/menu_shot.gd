@@ -52,11 +52,28 @@ func _ready() -> void:
 			g.sport.queue_free()
 			g.sport = null
 			continue
-		if tl == "cerimonia":
-			g._ceremony()
-			g.t = 6.0
+		if tl.begins_with("cerimonia"):
+			# cerimonia ou cerimonia:SEGUNDOS: a premiação no instante pedido
+			if g.state != "cerimonia":
+				g._ceremony()
+			var until := float(tl.get_slice(":", 1)) if tl.contains(":") else 6.0
+			g.set_process(false)
+			while g.t < until:
+				g.t += 1.0 / 30.0
+				g._menus(1.0 / 30.0)
+				for a: Node in g.back_ath:
+					if a.has_method("_process"):
+						a._process(1.0 / 30.0)
 			for i in 3:
 				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl.replace(":", "_"), 0.9)
+			g.set_process(true)
+			continue
+		elif tl == "regras":
+			# a lista de provas com o regulamento aberto
+			g.state = "lista"
+			g._regras = true
+			g.sel = 4
 		else:
 			g.state = tl
 		if tl == "pais":

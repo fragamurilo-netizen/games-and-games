@@ -22,9 +22,9 @@ func refresh() -> void:
 	for div: Dictionary in divs:
 		filters.append([div.id, Matchmaker.division_short(div.id)])
 	var current := String(params.get("division",""))
-	c.add_child(UIKit.scroll_tabs(filters, current,func(id: String):
+	sections(filters, current, func(id: String):
 		params["division"] = id
-		refresh()))
+		refresh())
 	var links := UIKit.hbox(5)
 	for item: Array in [["Histórico","history"],["Legado","legacy"],["Rivais","rivalidade"],["Mundo","competicao"]]:
 		var target := String(item[1])

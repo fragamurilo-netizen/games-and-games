@@ -66,25 +66,159 @@ func _set_sex(code: String) -> void:
 			return
 
 
-func _pick_weight(items: Array) -> void:
-	var list := UIKit.vbox(0)
-	for item: Array in items:
-		var id := String(item[0])
-		var weight := Fmt.kg(float(DataDB.division(id).limit_kg))
-		var row := UIKit.hbox(18)
-		row.custom_minimum_size.y = UITokens.H_BUTTON
-		row.add_child(Index.line(Matchmaker.division_title(id).to_upper(), 26, UIColors.TEXT, "headline"))
-		if id == _div:
-			row.add_child(UIKit.icon_rect("check", 24, UIColors.TEXT))
-		row.add_child(UIKit.colored(weight, UIColors.MUTED, "Small"))
-		list.add_child(Index.link(row, func():
+## A ordem de folhear: peso por peso, as categorias do sexo escolhido e, entre os homens, o BMF.
+func _order() -> Array:
+	var out: Array = ["p4p"]
+	for d: Dictionary in DataDB.divisions():
+		if d.sex == _sex:
+			out.append(String(d.id))
+	if _sex == "m" and not _worldwide:
+		out.append("bmf")
+	return out
+
+
+func _name_of(id: String) -> String:
+	match id:
+		"p4p":
+			return "Peso por peso" if _sex == "m" else "Peso por peso feminino"
+		"bmf":
+			return "Cinturão BMF"
+	return Matchmaker.division_title(id)
+
+
+## No celular, uma linha só para a categoria: setas para a vizinha e o nome, que abre todas as
+## opções. Antes eram três fileiras de filtro em cima do ranking.
+var _stepper: Control
+
+
+func _step_bar() -> Control:
+	var strip := PanelContainer.new()
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = UIColors.SURFACE
+	plate.border_color = UIColors.L_RED
+	plate.border_width_bottom = 4
+	strip.add_theme_stylebox_override(&"panel", plate)
+	var row := UIKit.hbox(0)
+	row.add_child(_step_button("back", "Categoria anterior", -1))
+	var pick := Index.action(_name_of(_div), _pick_division, false, 31)
+	pick.text += "  ▾"
+	pick.add_theme_font_override(&"font", Index.Art.headline())
+	pick.add_theme_color_override(&"font_color", UIColors.TEXT)
+	for state: StringName in [&"normal", &"hover", &"pressed"]:
+		pick.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	pick.name = "DivisionPicker"
+	pick.accessibility_name = I18n.t("Escolher categoria")
+	pick.clip_text = true
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UIKit.shrink_button(pick)
+	row.add_child(pick)
+	row.add_child(_step_button("forward", "Próxima categoria", 1))
+	strip.add_child(row)
+	_stepper = strip
+	return strip
+
+
+func _step_button(icon_name: String, title: String, dir: int) -> Button:
+	var b := Button.new()
+	b.theme_type_variation = "IconButton"
+	b.icon = UIKit.icon(icon_name)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_constant_override(&"icon_max_width", 26)
+	b.custom_minimum_size = Vector2(66, 66)
+	b.accessibility_name = I18n.t(title)
+	b.focus_mode = Control.FOCUS_ALL
+	b.disabled = not can_swipe(dir)
+	b.pressed.connect(func():
+		Sfx.play("tab", -6.0)
+		swipe(dir))
+	return b
+
+
+func has_swipe() -> bool:
+	return is_instance_valid(_stepper)
+
+
+func can_swipe(dir: int) -> bool:
+	var at := _order().find(_div) + dir
+	return at >= 0 and at < _order().size()
+
+
+func swipe(dir: int) -> bool:
+	if not can_swipe(dir):
+		return false
+	_set_division(String(_order()[_order().find(_div) + dir]))
+	enter_from(_stepper, dir)
+	return true
+
+
+## Folha com tudo o que muda a lista: a liga, o sexo e a categoria. Liga e sexo já valem na
+## hora, com a folha aberta; escolher a categoria fecha.
+func _pick_division() -> void:
+	var sheet := UIKit.vbox(UITokens.S2)
+	_fill_picker(sheet)
+	UIManager.show_modal(sheet, true)
+
+
+func _fill_picker(sheet: VBoxContainer) -> void:
+	var w := world()
+	UIKit.clear(sheet)
+	sheet.add_child(UIKit.section_header("Categoria"))
+	sheet.add_child(UIKit.segment([["league", w.league_short()], ["world", "Mundial"]], "world" if _worldwide else "league", func(key: String):
+		_switch_ranking(key)
+		_fill_picker(sheet)))
+	sheet.add_child(UIKit.segment([["m", "Masculino"], ["f", "Feminino"]], _sex, func(key: String):
+		_set_sex(key)
+		_fill_picker(sheet)))
+	var items: Array = []
+	for id: String in _order():
+		var kg := "" if id in ["p4p", "bmf"] else Fmt.kg(float(DataDB.division(id).limit_kg))
+		items.append([id, "BMF" if id == "bmf" else ("Peso por peso" if id == "p4p" else Matchmaker.division_short(id)), kg])
+	sheet.add_child(PickSheet.grid(items, _div, func(id: String):
+		UIManager.close_modal()
+		_set_division(id), 3 if UILayout.is_landscape() else 2))
+	if w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
+		sheet.add_child(UIKit.menu_row("users", "Elenco UFC", "Fichas de todos os lutadores", func():
 			UIManager.close_modal()
-			_set_division(id), Matchmaker.division_title(id)))
-	list.add_child(Index.action("Fechar", UIManager.close_modal))
-	UIManager.show_modal(list, true)
+			UIManager.push("ufc_roster", {"career": true, "div": "" if _div in ["bmf", "p4p"] else _div})))
 
 
-func _filters(c: VBoxContainer, w: GameWorld, compact := false) -> void:
+## O modo de ver a lista e, no canto, como ela é feita.
+func _view_bar(w: GameWorld, tv: bool, radar: bool, ids: Array) -> Control:
+	var points := _div == "p4p"
+	var views := []
+	if tv:
+		views.append(["tv", "TV"])
+	views.append(["lista", "Lista"])
+	if not points:
+		views.append_array([["cards", "Cards"], ["radar", "Radar"]])
+	var view := "radar" if radar else ("tv" if tv and _broadcast else ("lista" if points else AppSettings.roster_view))
+	var bar := UIKit.hbox(UITokens.S1)
+	var modes := UIKit.segment(views, view, _change_view)
+	modes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(modes)
+	if not points or not ids.is_empty():
+		var why := Button.new()
+		why.theme_type_variation = "IconButton"
+		why.text = "?"
+		why.focus_mode = Control.FOCUS_ALL
+		why.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		why.add_theme_font_size_override(&"font_size", 26)
+		why.custom_minimum_size = Vector2(58, UIKit.segment_height())
+		why.accessibility_name = I18n.t("Ver pontos" if points else "Critérios")
+		why.tooltip_text = why.accessibility_name
+		why.pressed.connect(func():
+			Sfx.click()
+			if points:
+				_p4p_guide(w, ids)
+			else:
+				_rank_guide())
+		bar.add_child(why)
+	return bar
+
+
+## Tela larga: tudo à vista, em duas linhas.
+func _filters(c: VBoxContainer, w: GameWorld) -> void:
 	var upper := UIKit.hbox(12)
 	var by_sex := Index.choices([["m","Masculino"], ["f","Feminino"]], _sex, _set_sex, 24)
 	upper.add_child(by_sex)
@@ -102,18 +236,8 @@ func _filters(c: VBoxContainer, w: GameWorld, compact := false) -> void:
 	var options := [["p4p", "Peso por peso"]]
 	if _sex == "m" and not _worldwide:
 		options.append(["bmf", "BMF"])
-	if not compact and content_width() >= 990:
-		options.append_array(items)
-	var lower := Index.choices(options, _div, _set_division, 23)
-	if compact or content_width() < 990:
-		var active := _div not in ["bmf","p4p"]
-		var title := Matchmaker.division_title(_div) if active else I18n.t("Categoria")
-		var picker := Index.action(title + "  ▾", _pick_weight.bind(items), active, 23)
-		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		picker.clip_text = true
-		picker.size_flags_stretch_ratio = 1.5
-		lower.add_child(picker)
-	c.add_child(lower)
+	options.append_array(items)
+	c.add_child(Index.choices(options, _div, _set_division, 23))
 
 
 ## Na tela larga a foto e a disputa ocupam a coluna da esquerda. O topo
@@ -174,7 +298,7 @@ func refresh() -> void:
 	var challenger := w.fighter(int(params.get("challenger", -1)))
 	if challenger != null and _div in ["p4p", "bmf"]:
 		_div = challenger.division
-	screen_subtitle = ("Escolha quem %s vai desafiar" % challenger.short_name()) if challenger != null else ("Peso por peso" if _div == "p4p" else ("Cinturão BMF" if _div == "bmf" else Matchmaker.division_title(_div)))
+	screen_subtitle = ("Escolha quem %s vai desafiar" % challenger.short_name()) if challenger != null else ("Mundial" if _worldwide else w.league_name())
 	UIManager.refresh_chrome()
 	var c := reset()
 	_wide = content_width() >= 900
@@ -187,30 +311,56 @@ func refresh() -> void:
 	var side := tv and not _worldwide and not radar and _broadcast and content_width() >= 1280
 	var panels := _columns(c) if side else [c,c]
 	var filters: VBoxContainer = panels[0]
-	if challenger == null:
+	# No celular e na coluna estreita do PC, uma linha para a categoria e uma para o modo de ver.
+	# Com o celular deitado as duas dividem a mesma linha: a altura é o que falta.
+	var short := UILayout.is_short() and not side
+	var slim := challenger == null and (side or short or content_width() < 990)
+	_stepper = null
+	if slim:
+		c.add_theme_constant_override(&"separation", UITokens.S1)
+		if short:
+			var pair := UIKit.hbox(UITokens.S2)
+			pair.add_child(_step_bar())
+			_stepper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			filters.add_child(pair)
+			filters = VBoxContainer.new()
+			filters.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			filters.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			filters.visible = not _worldwide and _div != "bmf"
+			pair.add_child(filters)
+			_stepper = pair
+		else:
+			filters.add_child(_step_bar())
+		if _worldwide:
+			_world_list(w, c)
+			return
+	elif challenger == null:
 		filters.add_child(Index.choices([["league",w.league_short()],["world","Mundial"]],
 			"world" if _worldwide else "league", _switch_ranking, 23))
-		_filters(filters, w, side)
+		_filters(filters, w)
 		if _worldwide:
 			_world_list(w,c)
 			return
-	filters.add_child(Index.rule())
+	if not slim:
+		filters.add_child(Index.rule())
+	var points := _div == "p4p"
+	var ids: Array = Rankings.p4p(w, _sex) if points else (OpeningRanks.ids(w, _div) if tv else [])
+	if slim and _div != "bmf":
+		filters.add_child(_view_bar(w, tv, radar, ids))
+	if short:
+		filters = c
 	if tv:
-		var points := _div == "p4p"
-		var ids := Rankings.p4p(w, _sex) if points else OpeningRanks.ids(w, _div)
-		var view := "tv" if _broadcast else AppSettings.roster_view
-		var views := [["tv", "TV"], ["lista", "Lista"]]
-		if not points:
-			views.append(["cards", "Cards"])
-			views.append(["radar", "Radar"])
-			if radar:
-				view = "radar"
-		var options := Index.choices(views, "lista" if points and view != "tv" else view, _change_view, 20)
-		if not points:
-			options.add_child(Index.action("Critérios", _rank_guide, false, 20))
-		elif _broadcast and not ids.is_empty():
-			options.add_child(Index.action("Ver pontos", _p4p_guide.bind(w, ids), false, 20))
-		filters.add_child(options)
+		if not slim:
+			var views := [["tv", "TV"], ["lista", "Lista"]]
+			if not points:
+				views.append_array([["cards", "Cards"], ["radar", "Radar"]])
+			var view := "radar" if radar else ("tv" if _broadcast else ("lista" if points else AppSettings.roster_view))
+			var options := Index.choices(views, view, _change_view, 20)
+			if not points:
+				options.add_child(Index.action("Critérios", _rank_guide, false, 20))
+			elif _broadcast and not ids.is_empty():
+				options.add_child(Index.action("Ver pontos", _p4p_guide.bind(w, ids), false, 20))
+			filters.add_child(options)
 		if not radar and _broadcast and (not points or not ids.is_empty()):
 			var holder := w.fighter(int(w.champions.get(_div, -1)))
 			var board := Board.new()
@@ -223,7 +373,7 @@ func refresh() -> void:
 				filters.add_child(UIKit.label(I18n.t("As setas comparam com a edição mensal anterior."), "Small", true))
 			TutorialKit.tip(self, "rankings")
 			return
-	elif regular:
+	elif regular and not slim:
 		filters.add_child(Index.choices([["rank", "Ranking"], ["radar", "Radar"]], "radar" if radar else "rank", _change_view))
 	if radar:
 		Radar.build(self, c, w, _div, _scope, _set_scope, content_width() >= 1340, _mode, _ready_only)
@@ -264,7 +414,7 @@ func refresh() -> void:
 	story.add_child(Index.line(counts, 20, UIColors.MUTED))
 	if challenger == null and not no_belt:
 		story.add_child(DivisionDesk.title_race(w, _div))
-	if not tv:
+	if not tv and not slim:
 		var controls := UIKit.hbox(12)
 		var views := Index.choices([["lista", "Lista"],["cards", "Cards"]], AppSettings.roster_view, _change_view)
 		controls.add_child(views)

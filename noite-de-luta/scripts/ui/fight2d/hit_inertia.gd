@@ -100,11 +100,12 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 			if kick and round_path:
 				power *= 1.18
 			_hv[1 - a] += Vector3(from * r.dir * side * 0.95, from * side * 0.62, chin * 0.62) * power * HEAD * 1.45
-			_tv[1 - a] += Vector3(from * r.dir * side * 0.34, from * side * 0.13, chin * 0.10) * power * TRUNK * 1.4
+			# O tronco acompanha a cabeça: vai para trás no direto e no uppercut, dobra no overhand.
+			_tv[1 - a] += Vector3(from * r.dir * side * 0.34, from * side * 0.13, chin * 0.24) * power * TRUNK * 1.4
 			_dv[1 - a] -= from * side * power * 0.30 * STEP
 		"body":
 			# O tronco fecha sobre o lado atingido e a cabeça vem junto, atrasada.
-			_tv[1 - a] += Vector3(from * r.dir * 0.26, -from * (0.24 if round_path else 0.06), 0.22) * power * TRUNK * 1.4
+			_tv[1 - a] += Vector3(from * r.dir * 0.26, -from * (0.24 if round_path else 0.06), 0.26) * power * TRUNK * 1.4
 			_hv[1 - a] += Vector3(0.0, -from * 0.14, 0.30) * power * HEAD * 1.2
 			_dv[1 - a] -= from * power * (0.30 if kick else 0.16) * STEP
 		_:

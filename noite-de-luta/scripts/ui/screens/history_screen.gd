@@ -23,13 +23,9 @@ func refresh() -> void:
 	screen_subtitle = w.league_name()
 	UIManager.refresh_chrome()
 	var c := reset()
-	if RealWorld.is_real(w):
-		c.add_child(UIKit.menu_row("user", I18n.t("Histórico de lutas"), I18n.t("Buscar atletas, aposentados e adversários"), UIManager.push.bind("real_catalog", {"section":"history"})))
-		c.add_child(UIKit.menu_row("team", I18n.t("Academias"), I18n.t("Equipes e atletas"), UIManager.push.bind("academias")))
-	c.add_child(UIKit.segment([["campeoes", "Campeões"], ["eras", "Eras"], ["lendas", "Lendas"], ["lutas", "Lutas"]], _tab, func(k: String):
+	sections([["campeoes", "Campeões"], ["eras", "Eras"], ["lendas", "Lendas"], ["lutas", "Lutas"]], _tab, func(k: String):
 		_tab = k
-		refresh()
-		scroll_to_top()))
+		refresh())
 	match _tab:
 		"eras":
 			_eras(w, c)
@@ -39,6 +35,10 @@ func refresh() -> void:
 			_fights(w, c)
 		_:
 			_champions(w, c)
+	if RealWorld.is_real(w):
+		c.add_child(UIKit.menu_group([
+			UIKit.menu_row("user", I18n.t("Histórico de lutas"), I18n.t("Buscar atletas, aposentados e adversários"), UIManager.push.bind("real_catalog", {"section":"history"})),
+			UIKit.menu_row("team", I18n.t("Academias"), I18n.t("Equipes e atletas"), UIManager.push.bind("academias"))]))
 
 
 # --- Campeões --------------------------------------------------------------------------------
@@ -47,9 +47,10 @@ func _champions(w: GameWorld, c: VBoxContainer) -> void:
 	var divs: Array = DataDB.divisions().map(func(d: Dictionary) -> String: return String(d["id"]))
 	if _div == "" or not divs.has(_div):
 		_div = String(divs[0])
-	c.add_child(UIKit.scroll_tabs(divs.map(func(d: String) -> Array: return [d, Matchmaker.division_short(d)]), _div, func(k: String):
-		_div = k
-		refresh()))
+	c.add_child(PickSheet.button(Matchmaker.division_title(_div), func():
+		PickSheet.divisions("", _div, func(k: String):
+			_div = k
+			refresh()), false, "Categoria"))
 	var rs := History.reigns(w, _div)
 	if rs.is_empty():
 		c.add_child(UIKit.state_block("empty", "Nenhum campeão ainda"))

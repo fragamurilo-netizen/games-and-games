@@ -14,7 +14,7 @@ const UPPER := [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 const ARMS := [5, 6, 7, 8, 9, 10, 11, 12]
 ## Movimentos de espera: o original vem com as pernas muito abertas e os braços arqueados.
 ## Valor: quanto os braços descem para o lado do corpo (0 deixa o gesto do movimento).
-const STAND := {"parado": 0.8, "falando": 0.0}
+const STAND := {"parado": 1.0, "falando": 0.0}
 
 signal clip_finished(name: String)
 
@@ -356,10 +356,13 @@ func _stand(arms: float) -> void:
 		var a: int = Bn.BRACO_E if left else Bn.BRACO_D
 		var sg := 1.0 if left else -1.0
 		var len := ((gp[a + 1] as Vector3) - (gp[a] as Vector3)).length() + ((gp[a + 2] as Vector3) - (gp[a + 1] as Vector3)).length()
-		var t := P[a] + Vector3(sg * 0.052 * u, -len * 0.945, 0.070 * u)
-		_limb(a, {"pos": t, "polo": Vector3(sg * 0.35, 0.0, -1), "palma_no_alvo": false}, arms, Q, P, true, left)
-		# punho solto, palma virada para a coxa
-		pose.q[a + 2] = pose.q[a + 2].slerp(Quaternion.IDENTITY, arms)
+		var t := P[a] + Vector3(sg * 0.052 * u, -len * 0.968, 0.094 * u)
+		# a mão passa por fora do quadril, que em muita gente é mais largo que o ombro
+		var hipx := absf(P[Bn.COXA_E if left else Bn.COXA_D].x - P[0].x) + 0.116 * u
+		t.x = P[0].x + sg * maxf(absf(t.x - P[0].x), hipx)
+		# punho solto na linha do antebraço: dedos para baixo e um pouco à frente, palma virada para a coxa
+		_limb(a, {"pos": t, "polo": Vector3(sg * 0.14, 0.0, -1), "palma_no_alvo": false,
+			"dedos": Vector3(-sg * 0.05, -1.0, 0.16), "palma": Vector3(-sg, 0.0, -0.58)}, arms, Q, P, true, left)
 
 
 # ------------------------------------------------------------------ reações

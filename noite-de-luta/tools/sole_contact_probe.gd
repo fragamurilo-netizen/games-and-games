@@ -100,7 +100,7 @@ func _step_elbow(hz: int) -> void:
 ## O joelho dobra na preparação e outra vez durante o recolhimento.
 ## No alto, o pé deixa de seguir a cabeça do defensor após o impacto.
 ## O pivô acontece sobre os dedos, sem arrastar a base atrás do alvo.
-func _kick_arc(move: String, hz: int) -> void:
+func _kick_arc(move: String, hz: int, wait := 0.42) -> void:
 	var w := GameWorld.new()
 	w.rng.seed = 11
 	var a := FighterGenerator.make(w, "M77", 74, 28, false, "BRA")
@@ -117,7 +117,7 @@ func _kick_arc(move: String, hz: int) -> void:
 	var front := move == "chute_frontal"
 	var limb := (r.lead() if front else r.rear()) + "l"
 	var brace := (r.rear() if front else r.lead()) + "l"
-	for i in roundi(hz * 0.42):
+	for i in roundi(hz * wait):
 		stage._process(dt)
 	stage.add_beat({"r":1, "t":12.3, "type":"golpe", "pos":"solto", "side":0, "top":-1, "g":"",
 		"cage":false, "dist":1, "hit":true, "dmg":0.75, "k":move, "z":FightEngine.STRIKES[move].zone})
@@ -224,6 +224,9 @@ func _initialize() -> void:
 	for move: String in ["chute_alto", "chute_corpo", "chute_frontal", "chute_baixo"]:
 		for hz in [30, 60, 120]:
 			_kick_arc(move, hz)
+	# O apoio segura em qualquer instante da movimentação, não só no começo do ensaio.
+	for wait: float in [0.52, 0.63, 0.74, 0.85, 0.96, 1.07]:
+		_kick_arc("chute_alto", 60, wait)
 	_step_elbow(30)
 	_step_elbow(60)
 	for div: String in ["M77", "F57"]:

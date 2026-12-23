@@ -35,21 +35,22 @@ func refresh() -> void:
 	var w := world()
 	_f = w.fighter(int(params["id"]))
 	var f := _f
-	screen_title = f.display_name()
+	# O cartaz logo abaixo traz o nome inteiro; na barra, o que cabe em letra grande.
+	screen_title = f.short_name()
 	screen_subtitle = Matchmaker.division_short(f.division) + " · " + w.rank_text(f)
 	UIManager.refresh_chrome()
 	var c := reset()
 	c.add_child(_header(w, f))
-	if AttributeSheet.available(w, f):
-		c.add_child(UIKit.button(I18n.t("Editar atributos"), "GhostButton", _open_attributes.bind(w, f), "tactics"))
 	var tabs := [["ficha", "Ficha"], ["tecnicas", I18n.t("Técnicas")], ["carreira", "Carreira"]]
 	var mine := w.is_user_fighter(f)
 	if mine:
 		tabs.append(["treino", "Treino"])
 		tabs.append(["contrato", "Contrato"])
-	c.add_child(UIKit.tabs(tabs, _tab, func(k: String):
+	if _tab not in tabs.map(func(it: Array) -> String: return it[0]):
+		_tab = "ficha"
+	sections(tabs, _tab, func(k: String):
 		_tab = k
-		refresh()))
+		refresh())
 	match _tab:
 		"ficha":
 			_ficha(w, f, c)
@@ -141,6 +142,12 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	var root := UIKit.vbox(UITokens.S2)
 	root.name = "AthleteProfileHeader"
 	root.add_child(_profile_hero(w, f))
+	_profile_buttons(w, f, root)
+	return root
+
+
+## Os números de agora: médias, cinturões, forma, situação e última luta. Abre a Ficha.
+func _data_card(w: GameWorld, f: Fighter) -> Control:
 	var data := UIKit.card("Card", UITokens.S2)
 	# A arte termina no retrato. Dados e ações seguem a aparência do resto da ficha.
 	var panel := UIKit.card_panel(data)
@@ -171,24 +178,26 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	preload("res://scripts/ui/components/spotlight.gd").profile(w,f,data)
 	var st := FightKit.status_text(w, f)
 	data.add_child(UIKit.colored(String(st[0]), st[1], "Small", true))
-	if _tab == "ficha":
-		var past := f.history if not f.history.is_empty() else PastFights.of(w, f)
-		if not past.is_empty():
-			data.add_child(UIKit.separator())
-			data.add_child(UIKit.section_header(I18n.t("Última luta"), I18n.t("Histórico completo"), _open_history))
-			data.add_child(_fight_row(w, past.back()))
-	data.add_child(UIKit.separator())
+	var past := f.history if not f.history.is_empty() else PastFights.of(w, f)
+	if not past.is_empty():
+		data.add_child(UIKit.separator())
+		data.add_child(UIKit.section_header(I18n.t("Última luta"), I18n.t("Histórico completo"), _open_history))
+		data.add_child(_fight_row(w, past.back()))
 	if AthleteRoutes.LegendSheet.Return.candidate(w, f):
+		data.add_child(UIKit.separator())
 		data.add_child(AthleteRoutes.LegendSheet.invitation(w, f, refresh))
-	_profile_buttons(w, f, data)
-	root.add_child(panel)
-	return root
+	return panel
+
+
+## Com o celular deitado o cartaz encolhe para as abas aparecerem sem rolar.
+func _hero_height() -> float:
+	return 246.0 if UILayout.is_short() else clampf(content_width() * 0.74, 280.0, 350.0)
 
 
 func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 	var stage := Control.new()
 	stage.name = "AthleteHero"
-	stage.custom_minimum_size.y = clampf(content_width() * 0.74, 280.0, 350.0)
+	stage.custom_minimum_size.y = _hero_height()
 	stage.clip_contents = true
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var champ := not f.retired and int(w.champions.get(f.division, -1)) == f.id
@@ -208,7 +217,7 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 	ArenaArt.shade(background, 0.48, 0.02)
 	var edge := Color("#EFC67A") if scene == ArenaArt.Scene.BELT else (Color("#3F96F3") if scene == ArenaArt.Scene.BLUE else Color("#E31D32"))
 	ArenaArt.rail(background, edge, edge.darkened(0.47))
-	var portrait_size := clampi(roundi(content_width() * 0.53), 180, 410)
+	var portrait_size := clampi(roundi(content_width() * 0.53), 180, mini(410, roundi(_hero_height() * 1.17)))
 	# A ficha usa o mesmo busto recortado das listas. Os corpos de meio
 	# quadro e o ensaio com o cinturão ficam no seletor de poses.
 	var cut := FightKit.cutout(w, f, portrait_size)
@@ -318,7 +327,7 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 		if is_instance_valid(given):
 			_fit_headline(given, wide, clampi(roundi(stage.size.x * 0.071), 19, 32), 16)
 		_fit_headline(title, wide, clampi(roundi(stage.size.x * 0.113), 29, 56), 23)
-		stage.custom_minimum_size.y = maxf(clampf(content_width() * 0.74, 280.0, 350.0),
+		stage.custom_minimum_size.y = maxf(_hero_height(),
 			v.get_combined_minimum_size().y + 27.0)
 	v.resized.connect(resize_title)
 	v.minimum_size_changed.connect(resize_title)
@@ -357,12 +366,10 @@ static func _fit_headline(label: Label, width: int, desired: int, minimum: int) 
 		label.add_theme_font_size_override(&"font_size", px)
 
 
+## Uma linha só debaixo do cartaz: editar (tudo num lugar), acompanhar e as poses.
 func _profile_buttons(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
-	var actions := GridContainer.new()
+	var actions := UIKit.hbox(UITokens.S1)
 	actions.name = "AthleteProfileActions"
-	actions.columns = 6 if content_width() >= 940.0 else (3 if content_width() >= 700.0 else 2)
-	actions.add_theme_constant_override(&"h_separation", 8)
-	actions.add_theme_constant_override(&"v_separation", 6)
 	var following := w.is_followed(f)
 	var follow := UIKit.button("Seguindo" if following else "Seguir", "GhostButton", func():
 		w.toggle_follow(f)
@@ -371,29 +378,44 @@ func _profile_buttons(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 		refresh(), "star")
 	if following:
 		follow.add_theme_color_override(&"icon_normal_color", UIColors.ORANGE)
-	# 3.48: editar vem primeiro, com destaque (o Eduardo pediu edição fácil na carreira).
-	var buttons: Array[Button] = [
-		UIKit.button("Editar atleta", "PrimaryButton", _open_career_editor.bind(w,f.id), "gear"),
-		follow,
-		UIKit.button("Visual", "GhostButton", func(): UIManager.push("look", {"id":f.id}), "palette"),
-		UIKit.button("Foto", "GhostButton", _photo_menu.bind(f), "user"),
-	]
-	buttons[0].tooltip_text = I18n.t("Perfil, estilo, atributos e aparência nesta carreira")
+	var edit := UIKit.button("Editar", "InkButton", _edit_menu.bind(w, f), "gear")
+	edit.name = "EditAthlete"
+	edit.tooltip_text = I18n.t("Perfil, estilo, atributos e aparência nesta carreira")
+	var buttons: Array[Button] = [edit, follow]
 	if not RealPhotos.needs_silhouette(f, w):
 		var champ := not f.retired and int(w.champions.get(f.division, -1)) == f.id
 		var mode := StudioPose.BELT if champ else StudioPose.HALF
 		var poses := UIKit.button(I18n.t("3 poses"), "GhostButton", StudioPose.open.bind(w, f, mode), "swap")
 		poses.name = "StudioPoses"
 		buttons.append(poses)
-	if RealPhotos.has_photo(f, w):
-		buttons.append(UIKit.button("Recortar", "GhostButton", _adjust_crop.bind(f), "user"))
 	for button: Button in buttons:
-		button.add_theme_font_size_override(&"font_size", 18)
-		button.custom_minimum_size.y = 48
+		button.add_theme_font_size_override(&"font_size", 20)
+		button.custom_minimum_size.y = UIKit.segment_height()
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.accessibility_name = I18n.t(button.text)
 		actions.add_child(button)
 	card.add_child(actions)
+
+
+## Tudo o que se edita no atleta, numa folha: a ficha, os atributos, o visual e a foto.
+func _edit_menu(w: GameWorld, f: Fighter) -> void:
+	if UIManager.has_modal():
+		return
+	var go := func(then: Callable):
+		UIManager.close_modal()
+		then.call()
+	var rows: Array = [
+		UIKit.menu_row("user", "Editar atleta", "Nome, categoria, estilo e carreira", go.bind(_open_career_editor.bind(w, f.id)))]
+	if AttributeSheet.available(w, f):
+		rows.append(UIKit.menu_row("tactics", "Editar atributos", "Golpes, chão e físico", go.bind(_open_attributes.bind(w, f))))
+	rows.append(UIKit.menu_row("palette", "Visual", "Rosto, cabelo, corpo e tatuagens", go.bind(func(): UIManager.push("look", {"id": f.id}))))
+	rows.append(UIKit.menu_row("camera", "Foto", "Baixar, escolher na galeria ou voltar ao desenho", go.bind(_photo_menu.bind(f))))
+	if RealPhotos.has_photo(f, w):
+		rows.append(UIKit.menu_row("tela_cheia", "Recortar", "Enquadrar a foto no retrato", go.bind(_adjust_crop.bind(f))))
+	var v := UIKit.vbox(UITokens.S1)
+	v.add_child(UIKit.section_header(f.display_name()))
+	v.add_child(UIKit.menu_group(rows))
+	UIManager.show_modal(v, true)
 
 
 # Médias reais: ícone de referência sem substituir texto ou número.
@@ -591,6 +613,10 @@ func _photo_done(f: Fighter, path: String) -> void:
 
 
 func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
+	var data := _data_card(w, f)
+	var wide := UILayout.columns_for(content_width(), 2) > 1
+	if not wide:
+		c.add_child(data)
 	# 1.75: a ficha na ordem em que se procura, sem repetir nada. Primeiro como ele luta (os três
 	# blocos de atributos e o estilo no mesmo cartão: o estilo aparecia em três lugares, um deles no
 	# pé da página) e o atleta (o corpo e os dados do site numa grade). Depois como ele está agora
@@ -633,6 +659,8 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var sm := CareerKit.social_money_card(w, f)
 	if sm != null:
 		cards.append(sm)
+	if wide:
+		cards.push_front(data)
 	for x: Control in cards:
 		c.add_child(x)
 	columnize(c, start, 2)

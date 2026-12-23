@@ -22,9 +22,11 @@ void fragment() {
 		float r = length(UV2);
 		float ang = atan(UV2.y, UV2.x);
 		// esclera: branco quebrado, rosada para os cantos, com veias finas
-		vec3 c = mix(vec3(0.74, 0.73, 0.71), vec3(0.66, 0.50, 0.47), smoothstep(0.8, 1.7, r));
+		vec3 c = mix(vec3(0.63, 0.62, 0.60), vec3(0.58, 0.44, 0.41), smoothstep(0.7, 1.6, r));
 		float veins = smoothstep(0.55, 0.8, en(vec2(ang * 5.0, r * 1.6) + 7.0)) * smoothstep(0.5, 0.75, en(UV2 * 9.0 + 3.0));
 		c = mix(c, vec3(0.72, 0.30, 0.27), veins * 0.30 * smoothstep(0.6, 1.2, r));
+		// a íris ocupa um pouco mais do olho aberto: menos branco em volta, olhar menos arregalado
+		r *= 0.93;
 		// íris: fibras radiais, anel claro junto da pupila e anel escuro na borda
 		float fib = en(vec2(ang * 9.0, r * 2.0)) * 0.55 + en(vec2(ang * 26.0, r * 6.0)) * 0.45;
 		vec3 ic = iris_col * mix(1.75, 0.85, smoothstep(0.16, 0.5, r));
@@ -34,7 +36,8 @@ void fragment() {
 		c = mix(c, ic, 1.0 - smoothstep(0.49, 0.56, r));
 		c = mix(c, vec3(0.010), 1.0 - smoothstep(0.155, 0.20, r));
 		// sombra da pálpebra de cima
-		c *= 1.0 - 0.42 * smoothstep(0.18, 0.8, UV2.y);
+		c *= 1.0 - 0.58 * smoothstep(0.05, 0.75, UV2.y);
+		c *= 1.0 - 0.22 * smoothstep(-0.3, -0.9, UV2.y);
 		ALBEDO = c;
 		ROUGHNESS = 0.05;
 		SPECULAR = 0.75;

@@ -399,7 +399,7 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 			if th < 1.65:
 				var hi := lerpf(mo.y + 0.018 * u, eye_y - 0.02 * u, smoothstep(0.75, 1.35, th))
 				var lo_y := lerpf(mo.y - 0.075 * u, mo.y - 0.03 * u, smoothstep(0.6, 1.4, th))
-				be = (1.0 - smoothstep(hi - 0.012 * u, hi + 0.004 * u, p.y)) * smoothstep(lo_y - 0.012 * u, lo_y + 0.005 * u, p.y)
+				be = (1.0 - smoothstep(hi - 0.030 * u, hi + 0.006 * u, p.y)) * smoothstep(lo_y - 0.022 * u, lo_y + 0.012 * u, p.y)
 				be *= (1.0 - smoothstep(1.35, 1.6, th)) * (1.0 - smoothstep(0.05, 0.35, mlip[r])) * (1.0 - smoothstep(0.1, 0.4, mear[r]))
 				be *= _beard_style(bstyle, th, (p.y - mo.y) / u)
 		col[r] = Color(smoothstep(0.15, 0.7, mlip[r]), smoothstep(0.2, 0.7, mnail[r]), sc, be)
@@ -421,7 +421,7 @@ static func _beard_style(st: String, th: float, dy: float) -> float:
 		"queixo":
 			return (1.0 - smoothstep(0.34, 0.54, th)) * (1.0 - smoothstep(-0.024, -0.013, dy))
 		"costeleta":
-			return smoothstep(0.80, 1.00, th) * smoothstep(-0.004, 0.014, dy)
+			return smoothstep(0.80, 1.00, th) * smoothstep(0.016, 0.034, dy)
 		"sem_bigode":
 			return 1.0 - (1.0 - smoothstep(0.50, 0.70, th)) * smoothstep(-0.008, 0.001, dy)
 	return 1.0
@@ -824,8 +824,37 @@ static func _hair_mat(n: String) -> ShaderMaterial:
 		m.shader = load("res://assets/shaders/hair.gdshader")
 		m.set_shader_parameter("tex", texture("cartao_ponytail01" if n in ["cartao_coque_liso", "cartao_tranca_lisa"] else n))
 		m.set_shader_parameter("alpha_cut", 0.14 if n == "cartao_cilios" else (0.10 if "sobrancelha" in n else 0.48))
+		# quanto do fio o shader desenha: medido na textura, menos nas que são claras demais para os fios aparecerem
+		m.set_shader_parameter("proc", float({"cartao_long01": 0.75, "cartao_ponytail01": 0.45, "cartao_coque_solto": 0.8, "cartao_bob_invertido": 0.8}.get(n, _hair_proc(m.get_shader_parameter("tex")))))
 		_tex[key] = m
 	return _tex[key]
+
+
+## Quanto o shader precisa desenhar os fios: 1 quando a textura do cabelo é lisa, pouco quando ela já traz os fios.
+static func _hair_proc(tx: Texture2D) -> float:
+	if tx == null:
+		return 1.0
+	var img := tx.get_image()
+	if img == null:
+		return 1.0
+	if img.is_compressed():
+		img.decompress()
+	img = img.duplicate()
+	img.resize(48, 48, Image.INTERPOLATE_BILINEAR)
+	var sum := 0.0
+	var sq := 0.0
+	var n := 0.0
+	for y in 48:
+		for x in 48:
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5:
+				sum += c.r
+				sq += c.r * c.r
+				n += 1.0
+	if n < 8.0:
+		return 1.0
+	var sd := sqrt(maxf(sq / n - (sum / n) * (sum / n), 0.0))
+	return lerpf(1.0, 0.18, smoothstep(0.015, 0.06, sd))
 
 
 ## Expressão do rosto pelos ossos da face. e: sorriso (-1 boca caída .. 1 sorriso), boca (0 fechada .. 1 aberta),
@@ -847,7 +876,7 @@ static func face(sk: Skeleton3D, e: Dictionary) -> void:
 		var bb := Bn.SOBRANCELHA_E if s == 1 else Bn.SOBRANCELHA_D
 		sk.set_bone_pose_position(bb, sk.get_bone_rest(bb).origin + Vector3(-s * 0.0012 * minf(br, 0.0), 0.0042 * br, 0.0) * u)
 		var bl := Bn.PALPEBRA_E if s == 1 else Bn.PALPEBRA_D
-		sk.set_bone_pose_rotation(bl, Quaternion(Vector3.RIGHT, deg_to_rad(26.0 * ly - 7.0 * (1.0 - ly))))
+		sk.set_bone_pose_rotation(bl, Quaternion(Vector3.RIGHT, deg_to_rad(26.0 * ly - 2.5 * (1.0 - ly))))
 
 
 ## Aplica um uniforme (parâmetros dos shaders athlete_*).
