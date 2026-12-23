@@ -1,10 +1,11 @@
 # Pódio: passagem de trabalho
 
 Atualizado em 23/12/2026. Branch: `claude/podio-profundidade`. Versão **0.7.0**: segunda leva da frente "Aprofundar
-todos os esportes do Pódio". Somam 49 provas com jogo mais fundo e cenário próprio (às 38 da 0.6.0 juntaram-se pistola,
-carabina, arco, skeet, levantamento masculino e feminino, golfe em andamento e as seis da escalada), materiais por classe
+todos os esportes do Pódio". Somam 53 provas com jogo mais fundo e cenário próprio (às 38 da 0.6.0 juntaram-se pistola,
+carabina, arco, skeet, levantamento masculino e feminino, golfe, 100m, 110mb, 4x100 e as seis da escalada), materiais por classe
 com chanfro e texturas em todo o cenário, luz de ginásio com sombras curtas e sombra de contato, areia e grama mais
-naturais, e atletas que não patinam mais, seguem a bola com a cabeça e respiram parados.
+naturais, e atletas que não patinam mais, seguem a bola com a cabeça e respiram parados; chute, passe, goleiro, arremesso do handebol e do basquete, rebote, saque e golpes do tênis,
+reação ao golpe no boxe e projeções do judô refeitos.
 O mapa do que cada prova ainda precisa está em "O que falta" e no bloco "Frente de profundidade" abaixo.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 
@@ -363,11 +364,12 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
   100borboleta, 200medley, peso_arr, disco, martelo, dardo, distancia, triplo, altura, vara, solo, trave, paralelas,
   barra, fita, nado_art, sincro10, cama, plataforma, trampolim3, mesa, squash, mesa_m, badminton, tenis_m/f.
 - **Juntadas na 0.7.0:** escalada (velocidade, guiada e boulder), pistola, carabina, arco, skeet, peso_m e peso_f.
-  Golfe ficou pela metade (relevo, tipos de tacada e grupo começados; termina com o robô).
+  Golfe fechado, e 100m, 110mb e 4x100 refeitos (largada com blocos e reação, barreiras, zonas de passagem).
 - **Transversais juntadas na 0.7.0:** materiais e chanfro (`build.gd`, `prop.gdshader`), luz e sombra (`venue/lights.gd`),
   areia e grama, e locomoção dos atletas (pé travado, olhar, respiração). Gestos por esporte (chute, saque, golpes,
-  tacadas) ainda não foram refeitos.
-- **Por fazer:** pista (`race_track.gd`) e fundo (`race_pace.gd`), coletivos de `team.gd` (lacrosse, hóquei, handebol,
+  tacadas) refeitos em parte: faltam saque, cortada e bloqueio do vôlei, bandeja e enterrada, socos e chutes do boxe
+  e do taekwondo, uchi-mata e o-soto-gari, rúgbi, flag, lacrosse e polo.
+- **Por fazer:** fundo (`race_pace.gd`), coletivos de `team.gd` (lacrosse, hóquei, handebol,
   polo, futebol), flag e rúgbi, basquete e vôlei, rodas (`dirt.gd`, `skate.gd`), taco (`baseball.gd`, `cricket.gd`),
   slalom, surfe e vela.
 - Peças de cenário por família em `scripts/venue/props_*.gd`; a base comum é `scripts/venue/props.gd`.
