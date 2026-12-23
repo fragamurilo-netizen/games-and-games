@@ -234,7 +234,7 @@ func _agua(dt: float) -> void:
 				_revira = 0.0 if absf(_revira) <= dt * 8.5 else _revira - g
 			# parede que passou da vertical: ninguém surfa no teto do tubo, o peso traz a prancha de volta
 			# (antes de o lábio virar ainda é batida ou aéreo: aí a prancha pode passar da vertical)
-			teto = smoothstep(0.10, -0.22, n.y) * smoothstep(0.38, 0.62, fase) if onda != null else 0.0
+			teto = smoothstep(0.10, -0.22, n.y) * smoothstep(0.28, 0.46, fase) if onda != null else 0.0
 			if teto > 0.0:
 				var desce: Vector3 = (q[1] as Vector3).normalized()
 				a += desce * G * 2.2 * teto
@@ -534,7 +534,8 @@ func _na_onda(dt: float, fase: float, uf: float, n: Vector3) -> void:
 		_t_livre += 0.0
 		if t_estado > 0.6:
 			evento.emit("fim", {"limpo": true})
-			vel *= 0.4
+			# com a espuma atrás ele deita e deixa ela levar; parar ali seria um caldo
+			vel = Vector3(vel.x * 0.3, 0.0, mar.cb * 0.95) if onda != null and fase > 0.9 else vel * 0.4
 			_muda(REMANDO)
 			energia = maxf(energia, 0.6)
 		return

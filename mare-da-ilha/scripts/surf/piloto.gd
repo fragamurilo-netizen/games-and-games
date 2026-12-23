@@ -7,7 +7,7 @@ static var BAIXO := 0.26       # altura da linha sob um lábio curto; no tubo la
 static var RETO := 1.35
 static var GANHO := 7.0         # firmeza no leme dentro do tubo: folga ali é cabeça no lábio
 static var TP := 0.80          # fase prevista no fim da manobra até a qual ainda vale subir
-static var SOBRA := 0.15
+static var SOBRA := 0.8          # quanto o lábio pode ganhar dele por segundo antes de desistir da parede
 static var OMBRO := 12.0
 var s: Surfista
 var alvo: Mar.Onda = null
