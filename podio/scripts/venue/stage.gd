@@ -91,6 +91,11 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		parent.add_child(rim)
 	else:
 		var d: Array = P[kind]
+		# sol: sombra mais definida (borda curta) e um pouco mais quente; o céu, mais frio, preenche por baixo
+		sun.shadow_blur = 0.9
+		sun.light_angular_distance = 0.0
+		e.ssao_intensity = 2.0
+		e.ssao_radius = 1.1
 		sun.rotation_degrees = Vector3(-float(d[0]), sun_yaw, 0)
 		sun.light_energy = float(d[1])
 		sun.light_color = d[2]
@@ -117,6 +122,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.fog_sky_affect = 0.0
 	parent.add_child(we)
 	parent.add_child(sun)
+	Lights.make(parent, sun, e, kind == "interno")
 	return {"env": e, "sun": sun}
 
 
