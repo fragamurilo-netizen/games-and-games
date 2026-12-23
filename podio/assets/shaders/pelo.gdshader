@@ -37,7 +37,9 @@ void fragment() {
 	float px = max(fw3.x, max(fw3.y, fw3.z)) * freq;
 	float lod = max(0.0, ceil(log2(max(px, 1e-4) * 1.6)));
 	float far = clamp(lod / 3.0, 0.0, 1.0);
-	vec3 q = base * freq / exp2(lod);
+	// o fio não sai reto da pele: cai com o peso e ondula um pouco, mais ainda no crespo
+	vec3 lean = vec3(0.0, -0.75, 0.25) * (barba ? 1.0 : 0.35) + vec3(sin(base.y * 180.0 + base.x * 90.0), 0.0, cos(base.x * 170.0)) * mix(0.25, 0.9, crespo);
+	vec3 q = (base + lean * h * comp * 0.9) * freq / exp2(lod);
 	vec3 c = floor(q);
 	vec3 f = fract(q) - 0.5;
 	float r1 = h31(c + lod * 3.7);
@@ -52,13 +54,15 @@ void fragment() {
 		discard;
 	}
 	vec3 col = max(barba ? beard_col : hair_col, vec3(0.012, 0.010, 0.009));
-	float lum = mix(0.50, 1.0, h) * mix(0.80 + 0.30 * r1, 0.92 + 0.12 * r1, far);
-	ALBEDO = col * lum;
+	float lum = mix(0.60, 1.0, h) * mix(0.80 + 0.32 * r1, 0.90 + 0.16 * r1, far);
+	// alguns fios mais claros ou mais quentes, como em barba de verdade
+	vec3 tone = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.02, 0.012, 0.004), step(0.82, r2) * 0.55);
+	ALBEDO = tone * lum;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	ROUGHNESS = mix(0.66, 0.34, wet);
-	SPECULAR = 0.16;
-	AO = mix(0.55, 1.0, h);
+	ROUGHNESS = mix(0.80, 0.40, wet);
+	SPECULAR = 0.10;
+	AO = mix(0.74, 1.0, h);
 	AO_LIGHT_AFFECT = 0.5;
 }

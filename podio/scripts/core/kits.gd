@@ -208,4 +208,9 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		sp["tem_cima"] = false
 	if float(k.get("bot_on", 1.0)) < 0.5:
 		sp["tem_baixo"] = false
+	# estampa tom sobre tom e escudo: por país, nos uniformes de tecido estampado
+	if not kind.trim_suffix("_azul") in ["natacao", "sunga", "collant", "collant_curto", "judogi", "dobok", "boxe", "neoprene", "esgrima", "mira", "arbitro", "hipismo", "luta", "praia"]:
+		k["sub"] = int(hash(cod + "s") % 5)
+		k["crest"] = 1.0
+	k.merge(Extras.pick(kind, p), false)
 	return [sp, k]

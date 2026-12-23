@@ -82,7 +82,7 @@ var _emo_lift := 0.0
 var _emo_grip := [-1.0, -1.0]
 var _pant_t := 0.0
 var _expr := {"sorriso": 0.0, "boca": 0.0, "testa": 0.0, "olhos": 0.0}
-var _face_on := false
+var _face_on := true               # a primeira pose do rosto vale já no primeiro quadro
 
 
 ## Monta o atleta já com malha (rápido se `built` veio de AthleteBody.build em outra thread).
@@ -310,6 +310,16 @@ func _stretch(k: float) -> void:
 ## Mantém o balanço e a respiração do movimento original.
 func _stand(arms: float) -> void:
 	var u := hip_h / 0.95
+	# ninguém fica parado com o peso igual nas duas pernas: cada atleta descansa numa delas, do seu jeito
+	var sem := int(info.get("semente", 0))
+	var wl := sem % 2 == 0                          # perna de apoio: a esquerda?
+	var cp := (0.55 + 0.45 * float((sem / 2) % 5) / 4.0) * (1.0 if not info.is_empty() else 0.0)
+	var wsg := 1.0 if wl else -1.0
+	pose.hip.x += wsg * 0.026 * cp * u / hip_h
+	pose.q[0] = pose.q[0] * Quaternion(Vector3(0, 0, 1), deg_to_rad(wsg * 3.6 * cp))
+	pose.q[1] = pose.q[1] * Quaternion(Vector3(0, 0, 1), deg_to_rad(-wsg * 2.4 * cp))
+	pose.q[2] = pose.q[2] * Quaternion(Vector3(0, 0, 1), deg_to_rad(-wsg * 2.0 * cp))
+	pose.q[4] = pose.q[4] * Quaternion(Vector3(0, 0, 1), deg_to_rad(wsg * 1.2 * cp))
 	var f := fk(pose.hip * hip_h, pose.q[0])
 	var P: PackedVector3Array = f["P"]
 	var Q: Array[Quaternion] = f["Q"]
@@ -321,8 +331,12 @@ func _stand(arms: float) -> void:
 		var sg := 1.0 if left else -1.0
 		var len := ((gp[a + 1] as Vector3) - (gp[a] as Vector3)).length() + ((gp[a + 2] as Vector3) - (gp[a + 1] as Vector3)).length()
 		var t := Vector3(sg * 0.108 * u + P[a + 2].x * 0.12, (gp[a + 2] as Vector3).y, P[a + 2].z * 0.45 + sg * 0.012 * u)
+		var free := left != wl
+		if free:
+			# a perna solta vai um pouco à frente e para fora, com o joelho relaxado
+			t += Vector3(sg * 0.030, 0.0, 0.075) * cp * u
 		var hz := Vector2(t.x - P[a].x, t.z - P[a].z).length()
-		var reach := len * 0.992
+		var reach := len * (0.992 if not free else lerpf(0.992, 1.03, cp))
 		drop = minf(drop, t.y + sqrt(maxf(reach * reach - hz * hz, 0.01)) - P[a].y)
 		goal.append(t)
 	# quadril na altura em que a perna mais esticada quase fecha o joelho
@@ -333,7 +347,8 @@ func _stand(arms: float) -> void:
 	for s in 2:
 		var left := s == 0
 		var sg := 1.0 if left else -1.0
-		_limb(Bn.COXA_E if left else Bn.COXA_D, {"pos": goal[s], "polo": Vector3(sg * 0.12, 0, 1), "dedos": Vector3(sg * 0.16, 0, 1)}, 1.0, Q, P, false, left)
+		var fo := (0.22 * cp) if left != wl else 0.0
+		_limb(Bn.COXA_E if left else Bn.COXA_D, {"pos": goal[s], "polo": Vector3(sg * (0.12 + fo), 0, 1), "dedos": Vector3(sg * (0.16 + fo), 0, 1)}, 1.0, Q, P, false, left)
 	if arms <= 0.0:
 		return
 	for s in 2:
@@ -341,7 +356,7 @@ func _stand(arms: float) -> void:
 		var a: int = Bn.BRACO_E if left else Bn.BRACO_D
 		var sg := 1.0 if left else -1.0
 		var len := ((gp[a + 1] as Vector3) - (gp[a] as Vector3)).length() + ((gp[a + 2] as Vector3) - (gp[a + 1] as Vector3)).length()
-		var t := P[a] + Vector3(sg * 0.075 * u, -len * 0.965, 0.045 * u)
+		var t := P[a] + Vector3(sg * 0.052 * u, -len * 0.945, 0.070 * u)
 		_limb(a, {"pos": t, "polo": Vector3(sg * 0.35, 0.0, -1), "palma_no_alvo": false}, arms, Q, P, true, left)
 		# punho solto, palma virada para a coxa
 		pose.q[a + 2] = pose.q[a + 2].slerp(Quaternion.IDENTITY, arms)
@@ -656,6 +671,8 @@ func _apply() -> void:
 	sk.set_bone_pose_rotation(29, pose.q[29])
 	for s in 2:
 		var gs: float = grip[s] if _emo_grip[s] < 0.0 else lerpf(grip[s], _emo_grip[s], emo_w)
+		if mode == 0 and STAND.has(clip) and not held[s] and _emo_grip[s] < 0.0:
+			gs = minf(gs, 0.15)        # parado, de mão vazia: dedos soltos
 		if absf(_grip[s] - gs) > 0.01:
 			_grip[s] = gs
 			_fingers(s, gs)
@@ -671,7 +688,9 @@ func _fingers(s: int, g: float) -> void:
 				var e := Vector3([-10.0, -8.0, -12.0][k] * g, 0.0, sg * [18.0, 22.0, 30.0][k] * g)
 				sk.set_bone_pose_rotation(b, Quaternion.from_euler(e * (PI / 180.0)))
 			else:
-				var a: float = [78.0, 95.0, 62.0][k] * g + (4.0 * (f - 1) if k == 0 else 0.0) * (1.0 - g)
+				# mão solta não fecha igual: o indicador fica mais reto e o mínimo mais curvo
+				var gf := g * lerpf([1.0, 0.72, 0.95, 1.12, 1.28][f], 1.0, smoothstep(0.45, 0.8, g))
+				var a: float = [78.0, 95.0, 62.0][k] * gf + (4.0 * (f - 1) if k == 0 else 0.0) * (1.0 - g)
 				sk.set_bone_pose_rotation(b, Quaternion(Vector3(0, 0, 1), deg_to_rad(sg * a)))
 
 

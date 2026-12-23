@@ -9,7 +9,9 @@ uniform float seed = 0.0;
 uniform float tela = 0.0;           // painéis de tela nas axilas e nas costas
 uniform float brilho = 0.0;         // cristais do collant
 uniform float elastico = 0.0;       // cós largo de elástico na peça de baixo
-uniform float belt_bot = 0.0;       // cinto com passadores na calça (beisebol)
+uniform float belt_bot = 0.0;
+uniform int sub = 0;                // estampa tom sobre tom da camisa (0 = lisa)
+uniform float crest = 0.0;          // escudo no peito esquerdo       // cinto com passadores na calça (beisebol)
 // Casca do uniforme: UV2.x = 0 peça de cima, 1 peça de baixo, 2 saia; UV2.y = folga (dobras aparecem mais)
 
 void fragment() {
@@ -31,7 +33,41 @@ void fragment() {
 		}
 	} else {
 		c = kit_pattern(top_pattern, top_col, top_col2, top_col3);
+		// estampa tom sobre tom, como nas camisas sublimadas
+		if (sub > 0) {
+			vec2 sp = vec2(c0.x * 0.19 + (c0.z > 0.5 ? c1.x * arm_m : 0.0), c1.z * torso_m);
+			float sv = 0.5;
+			if (sub == 1) {
+				sv = smoothstep(0.42, 0.58, abs(fract((sp.x * sign(c0.y + 0.0001) + sp.y) * 38.0) - 0.5) * 2.0);
+			} else if (sub == 2) {
+				vec2 hx = sp * 44.0;
+				hx.x += 0.5 * floor(hx.y);
+				sv = smoothstep(0.28, 0.40, length(fract(hx) - 0.5));
+			} else if (sub == 3) {
+				sv = smoothstep(0.30, 0.70, fract(sp.y * 12.0)) * smoothstep(0.25, 0.80, c1.z) + 0.5 * (1.0 - smoothstep(0.25, 0.80, c1.z));
+			} else {
+				sv = smoothstep(0.40, 0.60, fract(noise2(sp * 8.0 + seed * 9.0) * 6.0));
+			}
+			float fa = clamp(1.3 - fwidth(sp.y) * 420.0, 0.0, 1.0);
+			c *= 1.0 + (sv - 0.5) * 0.14 * fa;
+		}
 		c = kit_text(c, d);
+		// escudo no peito esquerdo: contorno claro, duas cores do país e uma estrela
+		if (crest > 0.5 && c0.y > 0.0 && c0.z < 0.5) {
+			vec2 q = vec2(c0.x * 0.19 - 0.070, (c1.z - 0.835) * torso_m) / 0.026;
+			float w = q.y > -0.1 ? 0.80 : 0.80 * sqrt(clamp((q.y + 1.0) / 0.9, 0.0, 1.0));
+			float e = min(w - abs(q.x), 0.86 - q.y);
+			float ea = max(fwidth(e), 0.01);
+			float inside = smoothstep(0.0, ea, e);
+			vec3 cc = q.y > 0.28 ? top_col3 : (q.x < 0.0 ? top_col2 : trim_col);
+			if (distance(cc, c) < 0.25) {
+				cc = mix(cc, vec3(1.0) - cc, 0.55);
+			}
+			float star = 1.0 - smoothstep(0.16, 0.16 + ea, length(q - vec2(0.0, 0.56)));
+			cc = mix(cc, text_col, star);
+			cc = mix(text_col, cc, smoothstep(0.10, 0.10 + ea, e));
+			c = mix(c, cc, inside);
+		}
 	}
 	c = mix(trim_col, c, smoothstep(trim_w - 0.001, trim_w + 0.001, d));
 	// barra canelada: gola, punho e perna
@@ -113,22 +149,26 @@ void fragment() {
 	vec2 m = vec2(c0.x * 0.19 + c0.y * 0.35, bottom && !skirt ? c1.y * limbs_m : (c0.z > 0.5 ? c1.x * arm_m + 0.4 : c1.z * torso_m));
 	vec2 fu = m * mix(vec2(1.5, 1.1), vec2(1.15, 0.95), loose) + vec2(seed, seed * 0.7 + (bottom ? 0.37 : 0.0));
 	float joint = bottom ? exp(-pow((c1.y - 0.03) * 8.0, 2.0)) : max(exp(-pow((c1.z - 0.26) * 5.0, 2.0)), c0.z > 0.5 ? exp(-pow((c1.x - 0.5) * 6.0, 2.0)) : 0.0);
-	float amt = mix(0.03 + 0.42 * joint, 1.0, loose);
+	float amt = mix(0.13 + 0.45 * joint, 1.0, loose);
 	vec2 fv = loose > 0.05 ? fu : fu.yx * vec2(2.0, 1.2);
 	vec4 fo = texture(dobras, fv);
 	vec2 wu = vec2(c0.x * 0.19 + c0.y * 0.2, bottom && !skirt ? c1.y * limbs_m : c1.z * torso_m + c1.x * arm_m) * 13.0;
 	vec4 we = texture(malha, wu);
-	c *= mix(1.0, 0.80 + 0.36 * fo.a, amt * 0.7);
-	c *= mix(1.0, 0.93 + 0.11 * we.a, 1.0 - 0.6 * cloth_gloss);
+	c *= mix(1.0, 0.70 + 0.52 * fo.a, amt * 0.9);
+	// fio a fio a cor nunca é igual: mescla fina e um desbotado leve onde o tecido estica
+	float hea = noise2(wu * 23.0) * 0.6 + noise2(wu * 61.0 + 3.0) * 0.4;
+	c *= 0.93 + 0.14 * hea;
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.90);
+	c *= mix(1.0, 0.85 + 0.24 * we.a, 1.0 - 0.6 * cloth_gloss);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 		c *= 0.4;
 	}
-	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 0.8 * amt);
-	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.05);
+	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.15 * amt);
+	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.30);
 	ALBEDO = c;
-	ROUGHNESS = mix(mix(0.92, 0.42, cloth_gloss), 0.12, cris);
-	SPECULAR = mix(0.35, 0.9, cris);
+	ROUGHNESS = mix(mix(0.96, 0.50, cloth_gloss), 0.12, cris);
+	SPECULAR = mix(0.22, 0.9, cris);
 	RIM = 0.25 * (1.0 - cloth_gloss);
 	RIM_TINT = 0.7;
 	AO = mix(1.0, 0.5 + 0.7 * fo.a, amt);
