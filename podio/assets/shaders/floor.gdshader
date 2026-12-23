@@ -29,13 +29,16 @@ void fragment() {
 		c = mix(col, col2, 0.25 * fb(p * 0.35));
 		float gr = n(p * 110.0) * 0.6 + n(p * 230.0) * 0.4;
 		c *= 1.0 + (gr - 0.5) * 0.45 * near;
-		c *= 0.94 + 0.12 * fb(p * vec2(0.9, 0.25));
+		c *= 0.90 + 0.20 * fb(p * vec2(0.9, 0.25));
+		// remendos e manchas de umidade, largos e de borda mole
+		c *= 1.0 - 0.10 * smoothstep(0.52, 0.72, fb(p * 0.22 + 17.0)) * mid;
 		// grânulos de cores um pouco diferentes e faixas gastas (mais claras e lisas) no sentido da corrida
 		c *= 1.0 + (h(floor(p * 420.0)) - 0.5) * 0.22 * near;
 		vec2 qd = vec2(dot(p, dir), dot(p, vec2(-dir.y, dir.x)));
 		float wr = smoothstep(0.5, 0.85, fb(qd * vec2(0.05, 1.3) + 3.0));
-		c = mix(c, c * 1.10 + 0.015, 0.32 * wr * mid);
-		r = 0.84 - 0.08 * wr;
+		c = mix(c, c * 1.14 + 0.02, 0.5 * wr * mid);
+		r = 0.84 - 0.14 * wr;
+		sp = 0.32;
 	} else if (kind == 2 || kind == 9) {
 		// gramado: de perto as lâminas 3D (cascas) cobrem o piso, que escurece como a terra entre os tufos
 		float wear = turf_wear(p);
@@ -53,7 +56,7 @@ void fragment() {
 		float plank = floor(lx);
 		float tone = h(vec2(row, plank));
 		vec4 g = texture(relevo, vec2(q.x / 0.8 + tone * 7.3, q.y / 0.4 + h(vec2(plank, row + 9.0)) * 5.0));
-		c = mix(col, col2, tone * 0.5 * mid);
+		c = mix(col, col2, clamp(tone * 0.62 + 0.3 * h(vec2(floor(row / 5.0), floor(lx * 0.5) + 2.0)), 0.0, 1.0) * mid);
 		c *= 1.0 + (g.a - 0.5) * 0.42 * mid;
 		float wy = fwidth(q.y / bw);
 		float wx = fwidth(lx);

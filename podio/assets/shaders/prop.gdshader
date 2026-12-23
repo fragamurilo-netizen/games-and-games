@@ -137,8 +137,11 @@ void fragment() {
 			av = 0.0;
 			rv = t.a * 2.0;
 		}
-		c *= 1.0 + av * B.y;
-		r = clamp(r + rv * B.x, 0.04, 1.0);
+		// variação larga (palmos): o que se vê de longe, quando o grão fino já sumiu
+		float lf = n3(mp * 2.3) * 0.6 + n3(mp * 7.1 + 3.0) * 0.4 - 0.5;
+		float lk = (id == 4 || id == 13 || id == 14 || id == 15 || id == 16 || id == 21) ? 0.15 : 1.0;
+		c *= 1.0 + av * B.y + lf * (0.06 + 0.25 * B.y) * lk;
+		r = clamp(r + rv * B.x + lf * (0.05 + 0.5 * B.x) * lk, 0.04, 1.0);
 		pert *= A.z;
 		if (q >= 2) {
 			// desgaste: riscos (A) e sujeira em manchas (B), pela face dominante

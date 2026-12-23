@@ -100,6 +100,11 @@ static func guess(k: Color, rough: float) -> int:
 		if mx > 0.7 and k.b >= k.r + 0.08 and sat < 0.5:
 			return 14                                   # azul claro polido: acrílico, garrafa
 		return 16
+	# castanho (r > g > b, saturação média): madeira; quase preto e fosco: borracha
+	if rough >= 0.45 and rough <= 0.86 and k.r - k.g > 0.07 and k.g - k.b > 0.09 and sat > 0.3 and sat < 0.7 and mx > 0.3 and mx < 0.88:
+		return 7
+	if rough >= 0.6 and mx < 0.16:
+		return 6
 	if rough <= 0.5:
 		if sat < 0.26 and mx > 0.38 and mx < 0.9:
 			return 3 if rough <= 0.42 else 19           # cinza: aço escovado ou galvanizado
