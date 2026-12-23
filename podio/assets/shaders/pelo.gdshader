@@ -54,7 +54,7 @@ void fragment() {
 		discard;
 	}
 	vec3 col = max(barba ? beard_col : hair_col, vec3(0.012, 0.010, 0.009));
-	float lum = mix(0.42, 1.0, h) * mix(0.66 + 0.58 * r1, 0.86 + 0.24 * r1, far);
+	float lum = mix(0.60, 1.0, h) * mix(0.80 + 0.32 * r1, 0.90 + 0.16 * r1, far);
 	// alguns fios mais claros ou mais quentes, como em barba de verdade
 	vec3 tone = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.02, 0.012, 0.004), step(0.82, r2) * 0.55);
 	ALBEDO = tone * lum;
@@ -63,6 +63,6 @@ void fragment() {
 	}
 	ROUGHNESS = mix(0.80, 0.40, wet);
 	SPECULAR = 0.10;
-	AO = mix(0.55, 1.0, h);
+	AO = mix(0.74, 1.0, h);
 	AO_LIGHT_AFFECT = 0.5;
 }

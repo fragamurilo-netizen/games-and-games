@@ -46,8 +46,8 @@ func _setup() -> void:
 	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.02, 0))
 	Stage.ground(self, "tartan_azul", Vector2(8.0, 70.0), Vector3(0, 0.0, 30.0))
 	Stage.hills(self, 420, 60)
-	Stage.stand(self, Vector3(-9, 0, 62), Vector3(-9, 0, -2), 12)
-	Stage.stand(self, Vector3(9, 0, -2), Vector3(9, 0, 62), 12, {"seed": 6})
+	Stage.stand(self, Vector3(-9, 0, -2), Vector3(-9, 0, 62), 12)
+	Stage.stand(self, Vector3(9, 0, 62), Vector3(9, 0, -2), 12, {"seed": 6})
 	Stage.boards(self, Vector3(-6.2, 0, 60), Vector3(-6.2, 0, 0), 0.9, 0)
 	Stage.boards(self, Vector3(6.2, 0, 0), Vector3(6.2, 0, 60), 0.9, 1)
 	Stage.lines(self, [["l", -3.2, 0.0, 3.2, 0.0], ["l", 0.0, 0.0, 0.0, 56.0]], 0.07, Color.WHITE, 0.012)
@@ -85,9 +85,9 @@ func _setup() -> void:
 				# parede curva: sobe correndo e agarra a borda
 				var ln2 := float(o["len"])
 				b.color(Stage.NAVY, 0.45)
-				for k in 12:
-					var u0 := k / 12.0
-					var u1 := (k + 1) / 12.0
+				for k in 32:
+					var u0 := k / 32.0
+					var u1 := (k + 1) / 32.0
 					b.quad(Vector3(-3.2, h * u0 * u0, z + ln2 * u0), Vector3(3.2, h * u0 * u0, z + ln2 * u0), Vector3(3.2, h * u1 * u1, z + ln2 * u1), Vector3(-3.2, h * u1 * u1, z + ln2 * u1))
 				b.color(Color("#1b2a66"), 0.6)
 				b.box(Vector3(0, h * 0.5, z + ln2 + 1.5), Vector3(6.4, h, 3.0))
@@ -107,7 +107,7 @@ func _setup() -> void:
 		R(k).position = Vector3(float(run[k]["x"]), 0, -0.6)
 		R(k).play("parado", {"from": k * 0.9})
 	for i in people.size():
-		sim.append(-1.0 if i == me or i == foe else snappedf(maxf(19.5, 27.5 - 6.5 * clampf(power(i), 0.3, 1.05) + rng.randfn(0.0, 0.9)), 0.01))
+		sim.append(-1.0 if i == me or i == foe else snappedf(maxf(16.8, 23.5 - 6.0 * clampf(power(i), 0.3, 1.05) + rng.randfn(0.0, 0.7)), 0.01))
 
 
 func _play() -> void:
@@ -437,6 +437,7 @@ func _ramp(r: Dictionary, a: Athlete, dt: float) -> void:
 		r["t"] = 0.0
 		r["done"] = gun
 		sim[int(r["i"])] = snappedf(gun, 0.01)
+		note("chegou %d em %.2f" % [int(r["i"]), gun])
 		a.position = Vector3(float(r["x"]), h, float(r["z"]))
 		a.rotation = Vector3(0, PI, 0)
 		a.play("parado", {"blend": 0.25})
