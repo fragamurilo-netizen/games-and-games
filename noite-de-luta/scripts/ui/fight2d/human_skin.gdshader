@@ -470,7 +470,7 @@ void fragment() {
 	}
 	// Sangue fino é transparente e escurece a pele; só o filete grosso cobre.
 	base *= exp(-(stain * 1.05 + thin * .55) * vec3(.34, 1.70, 1.45));
-	vec3 fluid = mix(vec3(.165, .010, .010), vec3(.33, .010, .011), fresh);
+	vec3 fluid = mix(vec3(.180, .010, .010), vec3(.40, .012, .012), fresh);
 	base = mix(base, fluid, smoothstep(.38, .92, stain) * .95);
 
 	float rough = mix(.60, .52, face * smoothstep(1.2, 1.5, tp.x));

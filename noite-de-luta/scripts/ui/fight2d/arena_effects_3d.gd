@@ -3,8 +3,13 @@ extends RefCounted
 ## replay. Não avança relógios nem consome números aleatórios do simulador.
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const WATER_LIMIT := 96
-const BLOOD_LIMIT := 90
-const FLOOR_LIMIT := 72
+const BLOOD_LIMIT := 110
+const FLOOR_LIMIT := 96
+## A gota e a marca são desenhadas maiores do que são: na distância da transmissão, e na tela do
+## celular, o sangue no tamanho real some. A trajetória e o lugar do pouso continuam os da luta.
+const DROP_SIZE := 1.55
+const MARK_SIZE := 1.28
+const SWEAT_SIZE := 1.4
 var _water: MultiMesh
 var _water_limit := WATER_LIMIT
 static var _print_cache: Texture2D
@@ -125,7 +130,8 @@ func setup(parent: Node) -> void:
 	var stain := StandardMaterial3D.new()
 	stain.vertex_color_use_as_albedo = true
 	stain.albedo_texture = _imprint()
-	stain.roughness = 0.48
+	stain.roughness = 0.34
+	stain.metallic_specular = 0.6
 	stain.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	stain.render_priority = 4
 	_floor = _batch(parent,plane,stain,FLOOR_LIMIT)
@@ -173,8 +179,8 @@ func _blood(e: Dictionary, index: int) -> int:
 			head.z = -FightStage2D._spray_depth(e,i,p.x)
 			back.z = -FightStage2D._spray_depth(e,i,tail.x)
 		var mass := 0.85 if drip else clampf((1.9-drag)/1.12,0.0,1.0)
-		var width := (0.019+0.030*mass)*(0.84+float(e.pw)*0.36)
-		_bead(_red,index,head,back,width,Color("#680A12").lerp(Color("#AD1119"),mass))
+		var width := (0.019+0.030*mass)*(0.84+float(e.pw)*0.36)*DROP_SIZE
+		_bead(_red,index,head,back,width,Color("#74090F").lerp(Color("#C2121C"),mass))
 		index += 1
 	return index
 
@@ -222,7 +228,7 @@ func _sweat(e: Dictionary, index: int) -> int:
 		alpha *= smoothstep(0.0,0.019,t)*(0.84+0.16*cos(48.0*t+seed_v+i*0.83))
 		var glint := maxf(0.0,cos(53.0*t+group*1.97))
 		alpha *= (0.48+0.58*glint*glint)*(0.77 if small else 1.0)
-		_bead(_water,index,p,tail,0.008+0.019*mass,Color(0.74+0.13*glint,0.86+0.08*glint,1.0,alpha))
+		_bead(_water,index,p,tail,(0.008+0.019*mass)*SWEAT_SIZE,Color(0.74+0.13*glint,0.86+0.08*glint,1.0,alpha))
 		index += 1
 	return index
 
@@ -237,11 +243,12 @@ func _marks(stains: Array) -> void:
 		var jitter := FightStage2D._hash01(int(m.seed),69)-0.5
 		var direction := atan2(jitter,velocity)+jitter*lerpf(3.5,0.54,smoothstep(0.0,2.7,absf(velocity)))
 		var pool := bool(m.get("pool",false))
-		var width := float(m.w)*(5.2 if pool else 3.95)*lerpf(0.55,1.0,smoothstep(0.0,0.074,age))
+		var width := float(m.w)*(5.2 if pool else 3.95)*MARK_SIZE*lerpf(0.55,1.0,smoothstep(0.0,0.074,age))
 		var center := Vector3(float(m.x),0.040+0.00019*i,-float(m.get("depth",0.0)))
 		var stretch := 1.0+0.91*smoothstep(0.18,3.7,absf(velocity))
 		var basis := Basis(Vector3.UP,direction).scaled_local(Vector3(width*stretch,1,width/sqrt(stretch)))
-		var ink := Color("#8E0B16").lerp(Color("#461118"),smoothstep(0.54,23.0,age))
+		# Fresco é vermelho vivo e brilha; em meio minuto escurece e perde o brilho no pano.
+		var ink := Color("#A80C17").lerp(Color("#4A1016"),smoothstep(0.8,26.0,age))
 		if pool:
 			# A poça embaixo da cabeça continua escura e molhada.
 			ink = Color("#7A0912").lerp(Color("#3A0A0F"),smoothstep(2.0,40.0,age))

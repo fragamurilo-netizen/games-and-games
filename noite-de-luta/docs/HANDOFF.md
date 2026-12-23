@@ -1,5 +1,20 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 212 de 23/12/2026 — CagePulse MMA 3.97.0 (versionCode 244) — Luta 3D: tranco que leva o corpo, cambaleio de quem sentiu e sangue que aparece
+
+Segunda parte do pedido do dono por mais um salto na luta 3D ("dano, sangue, impacto de golpes, animações", "movimentação também, reações"). Feita sobre a 3.96.0 (Rodada 211, PR 294). Guia em "Tranco, cambaleio e sangue" no [LUTA_3D.md](LUTA_3D.md).
+
+- **O que estava errado.** No golpe limpo a cabeça de quem apanhava girava no lugar: o tronco só rodava o peito, sem sair de cima do quadril. Medido com `tranco_probe`, a cabeça viajava uns 12 cm no direto, no gancho e no uppercut, quase o mesmo que no jab. Quem o motor marcava como balançado (`rock`) seguia na guarda normal no 3D, porque as pernas e o tronco vêm da captura e o cambaleio do desenho de lado não chegava lá. O sangue no calção azul saía roxo, e gota e mancha no tamanho real sumiam na distância da transmissão.
+- **Tranco.** `FightView3D.ROCK` faz o tranco do tronco inclinar o corpo inteiro em torno do quadril: para trás no golpe na cabeça, dobrando sobre o golpe no corpo. `HitInertia` passou a mandar mais tranco para trás no direto e no uppercut e um pouco mais de dobra no golpe no corpo. Viagem da cabeça em cm, antes e depois: jab 11 e 13, direto 13 e 22, gancho 12 e 18, uppercut 12 e 28, chute alto 16 e 20, direto no corpo 14 e 28, chute no corpo 16 e 31. O giro da cabeça ficou igual (35 graus no direto, 71 no chute alto).
+- **Cambaleio.** `Capture.sample` recebe `hurt` (do `rock` do motor) e `_stagger` pende o tronco, deixa a cabeça cair e baixa as mãos; `_reel_seat` afunda a bacia e a faz passear sobre os pés. Entra em décimos e sai devagar. A careta da pancada (`felt`) baixa as mãos por um instante. No desenho de lado, quem está balançado afunda um pouco mais.
+- **Sangue.** No calção o sangue tira primeiro o azul e o verde do pano: sai marrom-avermelhado, não roxo. Gotas no ar 55% maiores e mais vivas, manchas na lona 28% maiores, vermelho vivo e brilhante quando frescas, escurecendo em meio minuto. Cada respingo solta mais gotas (de 3 a 16 para 4 a 21) e a lona guarda 96 marcas (antes 72). Sangue fresco na pele um pouco mais claro. Suor do golpe 40% maior.
+- **Câmera.** A tremida do impacto na vista 3D subiu um terço.
+- **Reprise.** Tranco, cambaleio e pés vão para `Capture.tape`; as provas de igualdade da reprise passaram.
+- **Ensaios.** `tools/tranco_probe.gd` (novo, no CI como "tranco") dá oito golpes limpos e cobra giro e viagem da cabeça e resposta do tronco. `fight_strip.gd --case=abalado` (novo) mostra quem ficou balançado.
+- **Motor da luta.** Sem mudança: quem bate, quanto machuca e quem fica balançado continuam decididos pelo motor.
+- **Verificação.** `check_scripts` e 27 provas da luta passaram (tranco, contato, emenda, reprise, alcance, luvas, colisão, impacto, reação, juntas, quedas, respostas, quadris, entradas, tecido, calções, ferimentos, luz, arena, octógono, vitória, rebolado).
+- **Limites.** O joelho que cede na pancada forte continua pequeno (2 a 3 cm no direto): a altura do quadril da captura não segue o `crouch` da reação. O recuo de quem apanha na lona ficou como era (9 cm no direto). Sem teste em aparelho Android físico.
+
 ## Rodada 211 de 23/12/2026 — CagePulse MMA 3.96.0 (versionCode 243) — Luta 3D: jaula acesa, plateia na penumbra e árbitro que olha a luta
 
 Pedido do dono depois da 3.94.0: "Tá melhorando, dar mais um salto em questão de realismo, gráfico, dano, sangue, impacto de golpes, animações", e em seguida "Movimentação também, reações, juiz, gráfico do octógono, iluminação". Esta rodada cuida da luz, do octógono e do juiz. Feita sobre a 3.95.0 (Rodada 210, PR 292). Guia em "Luz da luta e árbitro" no [LUTA_3D.md](LUTA_3D.md).

@@ -1057,6 +1057,8 @@ const Rise := preload("res://scripts/ui/fight2d/rise_3d.gd")
 const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 var _inertia := HitInertia.new()
+## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
+const ROCK := 1.8
 var _capture := Capture.new()
 
 
@@ -2083,7 +2085,9 @@ func _pair_targets() -> Array:
 			if not take.is_empty():
 				cap = _capture.played(i, rig, j, cue, take)
 		else:
-			cap = _capture.sample(i, rig, j, cue, _dt, _facing(rig, brain.rigs[1 - i]))
+			# Balançado pelo golpe (o motor avisa) ou ainda sentindo a pancada que acabou de levar.
+			var hurt := smoothstep(0.12, 0.6, float(brain.rock[i]))
+			cap = _capture.sample(i, rig, j, cue, _dt, _facing(rig, brain.rigs[1 - i]), hurt, smoothstep(0.5, 0.97, rig.wince))
 		var fade := Motion.bridge_weight(cue) if cue.has("previous") else 0.0
 		var carry := j.duplicate() if fade>0.0 else {}
 		_recorded(rig, j, cap, motion, i, cue)
@@ -2112,6 +2116,18 @@ func _pair_targets() -> Array:
 		var off := float(_inertia.drift[i]) * free * float(targets[i].joints.U)
 		targets[i].slip += off
 		heads[i] = heads[i] + Vector3.BACK * off
+		# O tranco leva o corpo junto, não só gira o peito: o tronco vai para trás com o golpe na cabeça
+		# e dobra sobre o golpe no corpo, em torno do quadril. No contato ainda é zero, então a luva
+		# chega onde a cabeça estava.
+		var lean := float((targets[i].trunk as Vector3).z) * ROCK * rig.dir
+		if absf(lean) > 0.0005:
+			var j: Dictionary = targets[i].joints
+			var was: Vector2 = j.head
+			for key: String in ["neck", "sh", "head", "na_sh", "fa_sh", "na_el", "fa_el", "na_wr", "fa_wr"]:
+				j[key] = (j.hip as Vector2) + ((j[key] as Vector2) - (j.hip as Vector2)).rotated(lean)
+			j.waist = (j.hip as Vector2) + ((j.waist as Vector2) - (j.hip as Vector2)).rotated(lean * 0.5)
+			var moved: Vector2 = (j.head as Vector2) - was
+			heads[i] = heads[i] + Vector3(moved.x, -moved.y, 0.0)
 	var gap: Vector3 = heads[0]-heads[1]
 	var radius := 0.419*(float(targets[0].joints.U)+float(targets[1].joints.U))
 	var delta := sqrt(maxf(0.0,radius*radius-gap.x*gap.x-gap.y*gap.y))
@@ -2800,7 +2816,7 @@ func _process(delta: float) -> void:
 	_bowl.tick(_t, brain.audience_cue())
 	_stage_cast()
 	_direct(delta)
-	var shake := Vector3.ZERO if AppSettings.reduce_motion else Vector3(sin(_t * 70.0), cos(_t * 53.0), 0) * brain._shake * 0.25
+	var shake := Vector3.ZERO if AppSettings.reduce_motion else Vector3(sin(_t * 70.0), cos(_t * 53.0), 0) * brain._shake * 0.34
 	_cam.look_at_from_position(_cam_pos + shake, _cam_look + shake * 0.5)
 	var cflat := Vector3(_cam_pos.x, 0, _cam_pos.z)
 	var lflat := Vector3(_cam_look.x, 0, _cam_look.z)
