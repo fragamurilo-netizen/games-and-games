@@ -3,13 +3,13 @@
 Simulador de surf para PC em **Godot 4.7.2 (Forward+)**, em português do Brasil. É a refatoração do
 antigo "Maré da Ilha", por isso a pasta ainda se chama `mare-da-ilha/`.
 
-- **Parta daqui:** branch `claude/project-thread-0ego41` (0.12.0), com PR para `main`. Se o PR já entrou, parta da
+- **Parta daqui:** branch `claude/project-thread-0ego41` (0.12.1), com o PR 293 para `main`. Se o PR já entrou, parta da
   `main`. Ela junta as duas linhas que andaram em paralelo: a `0ego41` (0.9.2) e a `hrkxy0`/`eibqyr` (0.11.1, PRs
   286 e 287). Não continue das antigas.
 - **Surfistas (corpo, rosto, cabelo, Tripo):** leia também [HANDOFF-SURFISTAS.md](HANDOFF-SURFISTAS.md).
 - **Abrir:** `mare-da-ilha/project.godot` no Godot 4.7.2. Na primeira vez o editor importa tudo (os
   `.import` não vão para o git).
-- **Atualizado em:** 23/12/2026, versão 0.12.0 (junção da 0.9.2 com a 0.11.1).
+- **Atualizado em:** 23/12/2026, versão 0.12.1 (a 0.12.0 juntou a 0.9.2 com a 0.11.1).
 
 ## O que o dono pediu
 
@@ -68,13 +68,14 @@ godot --path . --resolution 960x540 -- --tool=video_jogo --cena=onda --seg=13 --
 godot --headless --path . -- --tool=teste_surf --pico=pipeline --seg=120   # a IA surfa e mostra as notas
 godot --path . --resolution 900x900 -- --tool=foto_elenco --ids=medina,moore --modo=rosto --ang=0 --out=/tmp/e
 godot --path . --resolution 1600x900 -- --tool=foto_mar --pico=pipeline --cam=cartaz --out=/tmp/c
+godot --path . --resolution 1280x720 -- --tool=foto_agua --pico=saquarema --out=/tmp/ag   # água de perto, alguém sentado na prancha
 bash tools/exportar.sh /tmp/saida windows                       # ou linux; precisa dos modelos 4.7.2
 ```
 
 `--tool=NOME` roda `testes/NOME.gd`; o cabeçalho de cada arquivo lista as opções. Os testes sem tela
 não passam pelo vento nem pela água da placa de vídeo, então mudança visual precisa de foto.
 
-Última rodada (23/12/2026, 0.12.0): as onze partes passaram; `facil` passou em oito picos.
+Última rodada (23/12/2026, 0.12.1): as onze partes passaram; na 0.12.0 `facil` passou em oito picos.
 
 Para olhar qualquer ponto da praia, `foto_praia` tem três câmeras novas:
 
@@ -259,7 +260,7 @@ Para desligar e comparar: `Vento.ligado = false`.
 ## Prévia de Windows
 
 `bash tools/exportar.sh /tmp/saida windows` gera `Swellborn.exe` e `Swellborn.pck` com o LEIA-ME (cerca de um minuto). As prévias
-0.9.0, 0.9.1 (quase sem aéreos), 0.9.2 e 0.12.0 foram entregues ao dono em 22 e 23/12/2026. O mesmo pacote para Linux abre até o menu; o .exe
+0.9.0, 0.9.1 (quase sem aéreos), 0.9.2, 0.12.0 e 0.12.1 foram entregues ao dono em 22 e 23/12/2026. O mesmo pacote para Linux abre até o menu; o .exe
 ainda não rodou em Windows por aqui (o Wine deste ambiente fecha sozinho).
 
 O jogo mede os quadros por segundo e desce a qualidade sozinho abaixo de 42 (`jogo.gd` `_process`,
@@ -292,12 +293,12 @@ O que ainda pode deixar o Swellborn atrás: **sensação do controle** (só foi 
 
 1. **Retorno do dono sobre a prévia:** o exe abriu num Windows, rodou liso, qual placa de vídeo. Aqui só dá para abrir
    o mesmo pacote em Linux, por software.
-2. **Medir a velocidade numa placa de vídeo de verdade.** Pesos a vigiar: grama, corpos da praia com cabelos de 7,6 mil a
+2. **Medir a velocidade numa placa de vídeo de verdade.** A tecla F3 mostra quadros por segundo, tempo da placa e o ajuste em uso
+   (`scripts/ui/medidor.gd`); `Perfil.partida()` escolhe a qualidade da primeira abertura e `Jogo._process()` desce degraus. Pesos a vigiar: grama, corpos da praia com cabelos de 7,6 mil a
    16,5 mil vértices e sem versão leve, árvores de perto, água na areia. Se pesar, comece por `fartura` em `grama.gd`.
-3. **Jipe, acabamento:** acrescentar as teclas dele na tela de controles (`telas.gd` `controles()`; hoje só há as dicas
-   durante o jogo), ouvir o som do motor, ajustar a direção com alguém jogando, espelhos e painel mais detalhados.
+3. **Jipe, acabamento:** ouvir o som do motor, ajustar a direção com alguém jogando, espelhos e painel mais detalhados.
 4. **Montes, segunda passada:** chão de mato e pedra mais detalhado em `terra.gdshader` e pedras soltas.
-5. **Surfistas:** rostos femininos ainda parecidos entre si e Tripo, em `HANDOFF-SURFISTAS.md`.
+5. **Surfistas:** topo do cabelo loiro preso e Tripo, em `HANDOFF-SURFISTAS.md`.
 6. Fotografar casas e jipe nos picos que faltam e na qualidade baixa (vistos: Noronha, Nazaré, Pipeline; grama também em
    Bells).
 7. Ouvir a trilha e os sons com ouvido de gente: aqui só dá para medir volume e espectro.
@@ -310,19 +311,15 @@ O que ainda pode deixar o Swellborn atrás: **sensação do controle** (só foi 
 - **Não tire `worker_pool/max_threads=32` do `project.godot`.** Com o padrão do Godot (uma linha de trabalho por núcleo), num
   processador de 4 núcleos o jogo congelava ao carregar: todas as linhas esperavam o mesmo shader e não sobrava
   nenhuma para compilá-lo. Reproduzido sempre com `foto_jogo --quando=surfando`; com 32 não aconteceu mais.
-- De noite, a areia perto da lâmpada da loja brilha com pontinhos brancos demais (o cintilar dos grãos).
 - O respingo do jipe na água é uma névoa clara; faltam gotas soltas.
 - No sobrado de Nazaré, a escada da varanda aparece de frente como um bloco escuro.
 
-- Em Nazaré aparece uma emenda turquesa a uns 10 m da praia, onde começa a água simulada. A força da onda foi
-  reduzida depois disso, sem nova foto.
 - Em pico inclinado algumas casas podem não achar lugar e sumir.
 - Nas atletas de rabo ou trança loira, o topo do cabelo preso ainda mostra as fitas de frente.
 - A IA cai pelo lábio em cerca de 20% das ondas (173 ondas medidas em oito picos, 23/12); nas ondas gordas de
   Saquarema, Noronha e Gold Coast é onde mais acontece.
-- Os rostos femininos ainda são parecidos entre si; falta variar mais os números de `rosto` nas fichas.
-- A areia está um pouco alaranjada.
-- Visto de cima, o tubarão mostra pequenos rasgos na borda da imagem.
+- Visto de cima, o tubarão mostrava rasgos na borda da imagem. A refração foi corrigida na 0.12.1 (a prancha tinha o
+  mesmo defeito), mas o tubarão ainda não foi fotografado de novo.
 - Os PNG de cabelo passaram por `tools/humanos/achata_cabelo.py`; não rode de novo sobre eles, só sobre os
   originais do MakeHuman.
 - Depois de trocar uma imagem em `assets/`, rode `godot --headless --import` antes de fotografar.

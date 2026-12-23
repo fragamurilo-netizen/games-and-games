@@ -19,7 +19,7 @@ realista (proporção, pele, rosto, cabelo). O repositório é público: nada de
 | Olhos, boca, barba e sobrancelha revistos | feito |
 | 28 atletas com cabelo escolhido e retrato em `assets/telas/rosto_<id>.jpg` | feito (27 com cabelo; o Slater é careca) |
 | Modelos do Tripo | **não começou**: falta a chave da conta do dono |
-| Rostos femininos diferentes entre si | falta |
+| Rostos femininos diferentes entre si | feito na 0.12.1: fichas mais distantes e traço feminino em `FEMININO`, `mh_body.gd` |
 | Topo do cabelo loiro preso (parece fita vista de frente) | falta |
 | Custo numa placa de vídeo de verdade | falta medir |
 
@@ -53,8 +53,7 @@ Depois de mudar rosto ou cabelo, refaça os retratos com o `foto_elenco` acima e
 
 ## O que falta, em ordem
 
-1. **Rostos femininos.** Várias fichas têm `rosto` quase igual. Varie mais os números; os nomes que valem
-   estão em `genes`, em `data/makehuman.json`.
+1. **Rostos femininos.** Feito na 0.12.1. Para provar mais diferença antes de gravar: `foto_elenco --ganho=1.5`.
 2. **Topo do cabelo preso.** Em `surf_rabo()`, as fitas nascem de pé na testa e a borda aparece. Deite a raiz
    e use mais fitas, mais finas, perto da linha do cabelo.
 3. **Tripo.** O ambiente de nuvem "Default" já libera `api.tripo3d.ai` e `platform.tripo3d.ai`.
