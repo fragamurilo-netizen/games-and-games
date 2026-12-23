@@ -269,9 +269,9 @@ func _furniture() -> void:
 		var l := Stage.label(self, _wind_txt(), wp + Vector3(0, 1.55, 0), 0.32, Color("#ffd23d"), Vector3.ZERO, "numero")
 		l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	# trilho de câmera do lado de fora da reta, com o carrinho que acompanha a corrida
-	PropsPista.cam_rail(b, Vector3(-72, 0, outer + 1.4), Vector3(fx + 6, 0, outer + 1.4))
+	PropsPista.cam_rail(b, Vector3(-72, 0, outer + 3.0), Vector3(fx + 6, 0, outer + 3.0))
 	dolly = PropsPista.cam_dolly(self)
-	dolly.position = Vector3((Venues.TL - dist + 4.0) if not relay else 0.0, 0, outer + 1.4)
+	dolly.position = Vector3((Venues.TL - dist - 8.0) if not relay else 0.0, 0, outer + 3.0)
 	# juiz de partida no pedestal (no gramado, à frente da largada, olhando os blocos)
 	var st0 := _pos(me, 0.0)
 	var sp: Vector3
@@ -422,6 +422,7 @@ func _play() -> void:
 	state = "ajuste"
 	st_t = 0.0
 	pick = 1
+	cam.tele = 2.4
 	Sfx.crowd(0.1)
 	hud.say("MARCA DE SAÍDA" if relay else "BLOCOS", "", Hud.WHITE, 1.4)
 
@@ -1110,7 +1111,7 @@ func _cams(dt: float) -> void:
 	var side := c.basis.x                # esquerda do corredor (para dentro do campo)
 	var s := float(r["s"])
 	if dolly != null and (not relay or int(r["leg"]) == 3):
-		dolly.position.x = move_toward(dolly.position.x, clampf(c.origin.x + 3.0, -70.0, Venues.TL + 5.0), dt * 13.0)
+		dolly.position.x = move_toward(dolly.position.x, clampf(c.origin.x - 12.0, -70.0, Venues.TL + 5.0), dt * 13.0)
 	if state in ["ajuste", "marcas", "prontos", "volta", "dq"]:
 		if state == "volta" and recall_who >= 0 and recall_who != me:
 			var o := _pos(recall_who, 0.0)
@@ -1152,7 +1153,8 @@ func _cams(dt: float) -> void:
 			lead = clampf((float(r["rs"]) - s) * 0.5, 1.2, 6.0)
 		cam.to(c.origin + f * (5.6 + lead) + side * 7.4 + Vector3(0, 2.7, 0), c.origin + f * lead + Vector3(0, 0.95, 0) - side * 0.6, 42, 6.0)
 		return
-	cam.to(c.origin + f * lerpf(5.0, 6.4, u) - side * lerpf(4.0, 7.6, u) + Vector3(0, lerpf(1.5, 2.9, u), 0), c.origin + f * lerpf(0.0, 1.6, u) + Vector3(0, 0.95, 0) + side * 0.8, 42, 6.0)
+	# de fora da pista, sem passar das placas: a lente longa multiplica a distância (antes a câmera caía na torcida)
+	cam.to(c.origin + f * lerpf(5.0, 6.4, u) - side * lerpf(4.0, 5.0, u) + Vector3(0, lerpf(1.5, 2.6, u), 0), c.origin + f * lerpf(0.0, 1.6, u) + Vector3(0, 0.95, 0) + side * 0.8, 42, 6.0)
 
 
 ## Relógio da chegada: corre até o primeiro cruzar e para no tempo do vencedor.
