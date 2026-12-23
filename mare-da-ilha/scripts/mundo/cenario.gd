@@ -9,8 +9,16 @@ var rng := RandomNumberGenerator.new()
 var loja := Vector3.ZERO
 var quiosque := Vector3.ZERO
 var lugares := {}                 # nome -> posição (o jogador interage perto)
+var troncos := PackedVector3Array()   # x, z, raio (Flora)
+var jipes: Array[Jipe] = []
+var vaga := Vector3.INF           # onde o jipe da loja fica parado
 var livres: Array = []            # [x, z, meia largura, meia fundura] sem mato
-var gente: Array = []
+var vivos: GentePraia = null      # quem anda e faz coisas (GentePraia)
+var sois: Array = []              # onde há canga ao lado do guarda-sol
+var casas: Array = []             # nós das casas assentadas
+var solidos: Array = []           # [x, z, meia largura, meia fundura, giro] em que carro bate
+var luzes: Array = []             # [OmniLight3D, força à noite]
+var postes: Array = []            # Vector3(x, z, raio) do que se contorna andando
 static var _mats := {}
 
 
@@ -115,22 +123,82 @@ func montar(r: Relevo, p: Dictionary, festa: bool) -> void:
 		_bandeiras(l * 26.0, recuo - 12.0)
 		_tendas(l * 26.0, recuo + 4.0)
 	loja = _chao(-l * 30.0, recuo + 14.0)
-	_loja(loja)
+	Casas.loja(self, loja, _barro())
 	quiosque = _chao(-l * 48.0, recuo + 8.0)
-	_quiosque(quiosque)
+	Casas.quiosque(self, quiosque)
 	lugares["loja"] = loja + Vector3(0, 0, -4.4)
+	if rel.tem:
+		vaga = _chao(-l * 39.0, recuo + 16.5)
+		livres.append([vaga.x, vaga.z, 4.2, 4.2])
 	lugares["quiosque"] = quiosque + Vector3(0, 0, -3.4)
 	var sv := _chao(-l * 6.0, recuo - 14.0)
-	_salva_vidas(sv)
+	Casas.torre(self, sv)
+	postes.append(Vector3(sv.x, sv.z, 2.2))
 	lugares["salva_vidas"] = sv + Vector3(0, 0, -2.6)
 	_guarda_sois(int(c.get("guarda_sois", 16)), recuo - 12.0)
 	_casas(int(c.get("casas", 12)), recuo + 34.0, str(c.get("estilo", "tropical")))
-	_torcida(int(c.get("torcida", 60)) if festa else int(c.get("banhistas", 12)), recuo - 13.0, festa, l * 26.0)
+	if festa:          # o fundo da torcida é parado; quem está na frente é gente viva
+		_torcida(int(float(c.get("torcida", 60)) * 0.7), recuo - 12.0, festa, l * 26.0)
+
+
+## Põe a gente que se mexe. Precisa do mundo pronto.
+func povoar(m: Mundo, festa: bool) -> void:
+	var c: Dictionary = mar.pico.get("cenario", {})
+	if bool(c.get("sem_praia", false)) or int(c.get("banhistas", 12)) <= 0:
+		return
+	vivos = GentePraia.new()
+	add_child(vivos)
+	vivos.montar(self, m, [10, 16, 22, 26][clampi(int(Perfil.d.get("qualidade", 2)), 0, 3)], festa)
+
+
+## Tira um ponto de dentro das casas, dos troncos e dos jipes: quem anda a pé não atravessa.
+func fora(p: Vector2, r: float) -> Vector2:
+	for s: Array in solidos:
+		var d := p - Vector2(s[0], s[1])
+		if d.length_squared() < 150.0:
+			p = Vector2(s[0], s[1]) + _fora_da_caixa(d.rotated(s[4]), float(s[2]) + r, float(s[3]) + r).rotated(-float(s[4]))
+	for j in jipes:
+		var c := Vector2(j.pos.x, j.pos.z)
+		if p.distance_squared_to(c) < 16.0:
+			p = c + _fora_da_caixa((p - c).rotated(j.rumo), 0.98 + r, 2.0 + r).rotated(-j.rumo)
+	for o in troncos:
+		if absf(o.x - p.x) < 1.0 and absf(o.y - p.y) < 1.0:
+			var d := p - Vector2(o.x, o.y)
+			if d.length() < o.z + r and d.length() > 0.001:
+				p = Vector2(o.x, o.y) + d.normalized() * (o.z + r)
+	return p
+
+
+static func _fora_da_caixa(d: Vector2, mx: float, mz: float) -> Vector2:
+	var fx := mx - absf(d.x); var fz := mz - absf(d.y)
+	if fx <= 0.0 or fz <= 0.0:
+		return d
+	return Vector2(mx if d.x >= 0.0 else -mx, d.y) if fx < fz else Vector2(d.x, mz if d.y >= 0.0 else -mz)
+
+
+## Jipe parado ao lado da loja, para o jogador, e outro rodando na estrada.
+func frota(m: Mundo) -> void:
+	if vaga == Vector3.INF:
+		return
+	var a := Jipe.new()
+	add_child(a)
+	a.montar(m, vaga.x, vaga.z, PI + 0.5 * float(mar.lado), Color("#3d6f73"), 1)
+	jipes.append(a)
+	if rel.estrada_r > 0.0:
+		var b := Jipe.new()
+		add_child(b)
+		var x := -70.0 * float(mar.lado)
+		b.montar(m, x, mar.praia_z(x) + rel.estrada_r, PI * 0.5, Color("#c88e31"), 2)
+		b.modo = Jipe.ESTRADA
+		jipes.append(b)
+		if vivos != null:
+			var g := vivos.motorista()
+			b.sentar(g.no, g.an)
 
 
 func _chao(x: float, r: float) -> Vector3:
 	var z := mar.praia_z(x) + r
-	return Vector3(x, rel.altura(x, z) if rel.tem else mar.chao(x, z), z)
+	return Vector3(x, rel.solo(x, z) if rel.tem else mar.chao(x, z), z)
 
 
 func _por(p: Peca, o: Vector3, giro := 0.0) -> MeshInstance3D:
@@ -229,86 +297,6 @@ func _telhado(p: Peca, c: Vector3, w: float, d: float, alt: float, beiral: float
 		p.quad("parede", Vector3(x, c.y, c.z + d * 0.5), Vector3(x, c.y + alt, c.z), Vector3(x, c.y + alt, c.z), Vector3(x, c.y, c.z - d * 0.5), Color(0.8, 0.78, 0.72))
 
 
-func _loja(o: Vector3) -> void:
-	livres.append([o.x, o.z, 9.0, 8.0])
-	var p := Peca.new()
-	var mad := Color(0.66, 0.50, 0.36)
-	p.bloco("madeira", Vector3(0, -0.2, -0.6), Vector3(11.0, 1.1, 8.6), Color(0.52, 0.42, 0.32))
-	p.bloco("parede", Vector3(0, 1.85, 2.9), Vector3(9.6, 3.0, 0.2), Color(0.42, 0.62, 0.62))
-	for s: float in [-1.0, 1.0]:
-		p.bloco("parede", Vector3(s * 4.8, 1.85, 0.7), Vector3(0.2, 3.0, 4.6), Color(0.42, 0.62, 0.62))
-		p.bloco("parede", Vector3(s * 3.9, 1.85, -1.6), Vector3(1.9, 3.0, 0.2), Color(0.42, 0.62, 0.62))
-		p.bloco("vidro", Vector3(s * 3.9, 1.9, -1.72), Vector3(1.3, 1.3, 0.04), Color.WHITE)
-	p.bloco("parede", Vector3(0, 3.1, -1.6), Vector3(6.2, 0.5, 0.2), Color(0.42, 0.62, 0.62))
-	p.bloco("madeira", Vector3(0, 0.9, 1.0), Vector3(3.4, 1.0, 0.7), mad)
-	_telhado(p, Vector3(0, 3.35, 0.4), 10.4, 6.4, 1.7, 1.3, Color(0.55, 0.50, 0.44))
-	for i in 5:
-		p.barra("madeira", Vector3(-4.8 + i * 2.4, 0.3, -4.4), Vector3(-4.8 + i * 2.4, 2.9, -4.4), 0.07, mad)
-	# placa
-	p.bloco("madeira", Vector3(0, 3.35, -4.7), Vector3(5.6, 0.9, 0.08), Color(0.20, 0.13, 0.09))
-	_por(p, o)
-	var l := Label3D.new()
-	l.text = "SURF SHOP"
-	l.font = Tema.fonte("tit"); l.font_size = 150; l.pixel_size = 0.0046; l.outline_size = 0
-	l.modulate = Color(0.96, 0.93, 0.86); l.shaded = true
-	l.position = o + Vector3(0, 3.35, -4.76); l.rotation.y = PI
-	add_child(l)
-	# pranchas na parede
-	var k := 0
-	for f: Dictionary in Dados.surfistas:
-		if k >= 7:
-			break
-		var pr := Prancha3D.new()
-		add_child(pr)
-		pr.montar(f["prancha"])
-		var x := -3.6 + k * 1.2
-		pr.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0.12, -1).normalized(), Vector3(0, 1, 0.12).normalized()), o + Vector3(x, 1.35, 2.55))
-		k += 1
-
-
-func _quiosque(o: Vector3) -> void:
-	livres.append([o.x, o.z, 6.0, 5.0])
-	var p := Peca.new()
-	p.bloco("madeira", Vector3(0, -0.2, 0), Vector3(6.4, 0.9, 5.0), Color(0.55, 0.45, 0.35))
-	p.bloco("madeira", Vector3(0, 0.85, -1.3), Vector3(4.4, 1.15, 0.5), Color("#c7502f"))
-	p.bloco("madeira", Vector3(0, 1.46, -1.4), Vector3(4.7, 0.07, 0.8), Color(0.72, 0.60, 0.46))
-	p.bloco("parede", Vector3(0, 1.5, 1.6), Vector3(4.4, 2.5, 0.16), Color(0.93, 0.80, 0.52))
-	for sx: float in [-2.2, 2.2]:
-		for sz: float in [-1.5, 1.6]:
-			p.barra("madeira", Vector3(sx, 0.2, sz), Vector3(sx, 2.8, sz), 0.08, Color(0.45, 0.35, 0.26))
-	# palha
-	var c := Vector3(0, 4.6, 0)
-	for k in 12:
-		var a0 := TAU * k / 12.0; var a1 := TAU * (k + 1) / 12.0
-		var a := Vector3(cos(a0) * 3.9, 2.55, sin(a0) * 3.3); var b := Vector3(cos(a1) * 3.9, 2.55, sin(a1) * 3.3)
-		p.quad("telhado", a, b, c, c, Color(0.66, 0.54, 0.34))
-		p.quad("telhado", b, a, c, c, Color(0.30, 0.23, 0.15))
-	for i in 4:
-		var x := -1.7 + i * 1.15
-		p.bloco("tinta", Vector3(x, 0.72, -2.4), Vector3(0.36, 0.05, 0.36), Color(0.95, 0.93, 0.88))
-		p.barra("metal", Vector3(x, 0.2, -2.4), Vector3(x, 0.70, -2.4), 0.03, Color(0.7, 0.7, 0.7))
-	_por(p, o)
-
-
-func _salva_vidas(o: Vector3) -> void:
-	var p := Peca.new()
-	var a := Color("#f2c230")
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			p.barra("madeira", Vector3(sx * 1.25, -0.8, sz * 1.25), Vector3(sx * 1.05, 2.2, sz * 1.05), 0.07, Color(0.88, 0.88, 0.85))
-	p.bloco("madeira", Vector3(0, 2.25, 0), Vector3(3.1, 0.12, 3.1), Color(0.86, 0.85, 0.80))
-	p.bloco("tinta", Vector3(0, 3.0, 0.5), Vector3(2.0, 1.4, 1.5), a)
-	p.bloco("vidro", Vector3(0, 3.25, -0.27), Vector3(1.6, 0.65, 0.05), Color.WHITE)
-	p.bloco("vidro", Vector3(-1.02, 3.25, 0.4), Vector3(0.05, 0.6, 1.0), Color.WHITE)
-	p.bloco("vidro", Vector3(1.02, 3.25, 0.4), Vector3(0.05, 0.6, 1.0), Color.WHITE)
-	p.bloco("tinta", Vector3(0, 3.78, 0.3), Vector3(2.7, 0.10, 2.4), Color(0.93, 0.93, 0.91))
-	for i in 6:
-		p.bloco("madeira", Vector3(0, 0.3 + i * 0.34, -1.6 + i * 0.05), Vector3(0.7, 0.05, 0.16), Color(0.86, 0.85, 0.8))
-	p.barra("metal", Vector3(1.4, 2.2, 1.4), Vector3(1.4, 5.0, 1.4), 0.025, Color(0.9, 0.9, 0.9))
-	p.quad("pano", Vector3(1.44, 4.95, 1.4), Vector3(2.4, 4.9, 1.4), Vector3(2.4, 4.3, 1.4), Vector3(1.44, 4.3, 1.4), Color("#d62828"), Vector2(0.4, 0.4))
-	_por(p, o)
-
-
 func _guarda_sois(n: int, r: float) -> void:
 	for i in n:
 		var x := rng.randf_range(-130.0, 130.0)
@@ -328,54 +316,60 @@ func _guarda_sois(n: int, r: float) -> void:
 		p.bloco("tinta", Vector3(0.6, 0.02, 0.4), Vector3(0.8, 0.025, 1.8), Color.from_hsv(rng.randf(), 0.5, 0.85), rng.randf() * 0.5)
 		if rng.randf() < 0.6:
 			p.bloco("tinta", Vector3(-0.6, 0.18, 0.5), Vector3(0.5, 0.36, 0.34), Color(0.85, 0.2, 0.18) if rng.randf() < 0.5 else Color(0.15, 0.35, 0.7))
-		_por(p, o, rng.randf() * TAU)
+		var gi := rng.randf() * TAU
+		_por(p, o, gi)
+		postes.append(Vector3(o.x, o.z, 1.2))
+		sois.append(Transform3D(Basis(Vector3.UP, gi), o))
 
 
+## Seis modelos por pico, repetidos com outra cor e outro terreno.
 func _casas(n: int, r: float, estilo: String) -> void:
+	if n <= 0:
+		return
 	var l := float(mar.lado)
+	var barro := _barro()
+	var mods := []
+	for i in mini(n, 6):
+		var tipo: int = [0, 1, 2, 0, 1, 2][i] if estilo == "tropical" else [1, 0, 1, 1, 0, 1][i]
+		mods.append(Casas.modelo(tipo, hash(str(mar.pico["id"])) % 9973 + i * 31, barro))
+	var cores: Array = Casas.CORES[estilo if Casas.CORES.has(estilo) else "tropical"]
+	var portugal := str(mar.pico.get("pais", "")) == "POR"
+	var k := 0
 	for i in n:
-		var x := (-150.0 + 300.0 * (i + 0.5) / n) + rng.randf_range(-6.0, 6.0)
-		if absf(x + l * 30.0) < 13.0:
+		var m: Dictionary = mods[k % mods.size()]
+		var x := (-150.0 + 300.0 * (i + 0.5) / n) + rng.randf_range(-3.0, 3.0)
+		var fundo := rng.randf_range(0.0, 5.0) + (15.0 if i % 2 == 0 and n > 8 else 0.0)
+		if absf(x + l * 30.0) < 13.0 and rel.estrada_r <= 0.0:
 			continue
-		var o := _chao(x, r + rng.randf_range(0.0, 26.0) + (10.0 if i % 2 == 0 else 0.0))
+		var base := rel.estrada_r + 6.5 if rel.estrada_r > 0.0 else r
+		var o := _chao(x, base + float(m["d"]) * 0.5 + fundo)
 		if o.y < 2.0:
 			continue
-		var dif := absf(rel.altura(o.x + 6, o.z) - rel.altura(o.x - 6, o.z)) if rel.tem else 0.0
+		var dif := 0.0
+		if rel.tem:
+			dif = maxf(absf(rel.pisa(o.x + 5, o.z) - rel.pisa(o.x - 5, o.z)), absf(rel.pisa(o.x, o.z + 5) - rel.pisa(o.x, o.z - 5)))
 		if dif > 5.0:
 			continue
-		livres.append([o.x, o.z, 9.5, 9.5])
-		var w := rng.randf_range(8.0, 13.0); var d := rng.randf_range(7.0, 9.0)
-		var and2 := rng.randf() < 0.55
-		var p := Peca.new()
-		var cor: Color
-		if estilo == "tropical":
-			cor = [Color(0.88, 0.86, 0.78), Color(0.62, 0.72, 0.66), Color(0.74, 0.66, 0.54), Color(0.55, 0.62, 0.68), Color(0.80, 0.70, 0.58)][rng.randi() % 5]
-		else:
-			cor = [Color(0.94, 0.93, 0.90), Color(0.90, 0.88, 0.83), Color(0.86, 0.80, 0.70)][rng.randi() % 3]
-		var tel := Color(0.36, 0.32, 0.30) if estilo == "tropical" else Color(0.72, 0.38, 0.24)
-		var pil := 1.0 if estilo == "tropical" else 0.2
-		for sx: float in [-0.45, 0.0, 0.45]:
-			for sz: float in [-0.45, 0.45]:
-				p.barra("madeira", Vector3(sx * w, -3.0, sz * d), Vector3(sx * w, pil + 0.2, sz * d), 0.13, Color(0.5, 0.42, 0.34))
-		if estilo != "tropical":
-			p.bloco("pedra", Vector3(0, -1.2, 0), Vector3(w + 0.1, 3.0, d + 0.1), Color(0.7, 0.66, 0.6))
-		var hs := 2.9 * (2.0 if and2 else 1.0)
-		p.bloco("parede", Vector3(0, pil + hs * 0.5, 0.8), Vector3(w, hs, d - 1.6), cor)
-		p.bloco("madeira", Vector3(0, pil + 0.0, -d * 0.5 + 0.2), Vector3(w + 0.6, 0.16, 3.0), Color(0.58, 0.47, 0.36))
-		for a in (2 if and2 else 1):
-			var y := pil + 1.45 + a * 2.9
-			var nj := int(w / 2.6)
-			for k in nj:
-				var xx := -w * 0.5 + w * (k + 0.5) / nj
-				p.bloco("vidro", Vector3(xx, y, -d * 0.5 + 1.56), Vector3(1.5, 1.7 if k % 2 == 0 else 1.1, 0.06), Color.WHITE)
-				p.bloco("tinta", Vector3(xx, y + (0.9 if k % 2 == 0 else 0.6), -d * 0.5 + 1.55), Vector3(1.66, 0.09, 0.09), Color(0.95, 0.94, 0.92))
-			p.barra("madeira", Vector3(-w * 0.5, y - 0.45, -d * 0.5 - 1.2), Vector3(w * 0.5, y - 0.45, -d * 0.5 - 1.2), 0.035, Color(0.92, 0.91, 0.88))
-			if a == 1:
-				p.bloco("madeira", Vector3(0, pil + 2.9, -d * 0.5 + 0.2), Vector3(w + 0.6, 0.14, 3.0), Color(0.58, 0.47, 0.36))
-		for sx: float in [-0.5, 0.0, 0.5]:
-			p.barra("madeira", Vector3(sx * w, -0.8, -d * 0.5 - 1.2), Vector3(sx * w, pil + hs, -d * 0.5 - 1.2), 0.06, Color(0.9, 0.89, 0.86))
-		_telhado(p, Vector3(0, pil + hs, 0.0), w, d + 1.4, rng.randf_range(1.5, 2.4), 0.9, tel)
-		_por(p, o, rng.randf_range(-0.12, 0.12))
+		k += 1
+		var cor: Color = cores[rng.randi() % cores.size()]
+		var faixa := Color(1, 1, 1, 0)
+		if portugal or rng.randf() < 0.3:
+			faixa = [Color(0.10, 0.22, 0.50), Color(0.78, 0.52, 0.10), Color(0.42, 0.16, 0.12)][rng.randi() % 3]
+			faixa.a = 0.85
+		Casas.assentar(self, m, o.x, o.z, rng.randf_range(-0.10, 0.10), cor, faixa, rng, rng.randf() < 0.75)
+
+
+## Telha de barro onde se usa; no Pacífico, na Austrália e em Bali o telhado é de chapa pintada.
+func _barro() -> bool:
+	return str(mar.pico.get("pais", "")) in ["BRA", "POR", "AFS", "INA"]
+
+
+## Lâmpadas de varanda e janela acendem ao anoitecer (q = 0 dia .. 1 noite).
+func anoitecer(q: float) -> void:
+	Obra.anoitecer(q)
+	for l: Array in luzes:
+		(l[0] as OmniLight3D).visible = q > 0.02
+		(l[0] as OmniLight3D).light_energy = float(l[1]) * q
 
 
 # ------------------------------------------------------------------ marcos de cada lugar
@@ -676,7 +670,8 @@ static func povo() -> Array:
 		an.update(0.7 + i)
 		var mi: MeshInstance3D = (b["skeleton"] as Skeleton3D).get_node("malha")
 		_povo.append(_congela(mi, b["skeleton"]))
-		no.free()
+		no.get_parent().remove_child(no)
+		_moldes.append({"no": no, "j": b["j"]})
 	return _povo
 
 
@@ -718,6 +713,14 @@ static func _congela(mi: MeshInstance3D, sk: Skeleton3D) -> ArrayMesh:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, me.surface_get_format(s) & ~(Mesh.ARRAY_FORMAT_BONES | Mesh.ARRAY_FORMAT_WEIGHTS))
 		out.surface_set_material(out.get_surface_count() - 1, me.surface_get_material(s))
 	return out
+
+
+static var _moldes: Array = []
+
+## Os mesmos corpos, ainda com esqueleto, para quem se mexe.
+static func moldes() -> Array:
+	povo()
+	return _moldes
 
 
 func _torcida(n: int, r: float, festa: bool, xc: float) -> void:

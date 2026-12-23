@@ -97,7 +97,7 @@
      "pad": "#141416"
     }
    },
-   "cartao": "short04"
+   "cartao": "surf_curto"
   },
   {
    "id": "italo",
@@ -194,7 +194,7 @@
      "pad": "#1a1a1c"
     }
    },
-   "cartao": "short04",
+   "cartao": "surf_curto",
    "sobrancelha_cor": "#1c120b"
   },
   {
@@ -290,7 +290,7 @@
      "pad": "#1d1d1f"
     }
    },
-   "cartao": "curto_baguncado"
+   "cartao": "surf_medio"
   },
   {
    "id": "toledo",
@@ -385,7 +385,7 @@
      "pad": "#151515"
     }
    },
-   "cartao": "short01"
+   "cartao": "surf_curto"
   },
   {
    "id": "chumbinho",
@@ -477,7 +477,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "curto_baguncado"
+   "cartao": "surf_medio"
   },
   {
    "id": "pupo",
@@ -570,7 +570,7 @@
      "pad": "#222222"
     }
    },
-   "cartao": "short01"
+   "cartao": "surf_curto"
   },
   {
    "id": "florence",
@@ -664,7 +664,7 @@
      "pad": "#1b1b1b"
     }
    },
-   "cartao": "curto_baguncado"
+   "cartao": "surf_medio"
   },
   {
    "id": "slater",
@@ -757,7 +757,8 @@
      "cor3": "#26495c",
      "pad": "#1b1b1b"
     }
-   }
+   },
+   "oculos": "nenhum"
   },
   {
    "id": "colapinto",
@@ -848,7 +849,7 @@
      "pad": "#1b1b1b"
     }
    },
-   "cartao": "curto_baguncado"
+   "cartao": "surf_medio"
   },
   {
    "id": "ewing",
@@ -940,7 +941,7 @@
      "pad": "#202020"
     }
    },
-   "cartao": "short01"
+   "cartao": "surf_curto"
   },
   {
    "id": "robinson",
@@ -1031,7 +1032,7 @@
      "pad": "#1b1b1b"
     }
    },
-   "cartao": "curto_baguncado"
+   "cartao": "surf_medio"
   },
   {
    "id": "igarashi",
@@ -1123,7 +1124,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "short01"
+   "cartao": "surf_curto"
   },
   {
    "id": "fioravanti",
@@ -1214,7 +1215,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "short04"
+   "cartao": "surf_curto"
   },
   {
    "id": "vaast",
@@ -1307,7 +1308,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "curto_baguncado"
+   "cartao": "surf_medio"
   },
   {
    "id": "moore",
@@ -1402,7 +1403,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "ponytail01"
+   "cartao": "surf_rabo"
   },
   {
    "id": "gilmore",
@@ -1494,7 +1495,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "long01"
+   "cartao": "surf_longo"
   },
   {
    "id": "picklum",
@@ -1585,7 +1586,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "braid01"
+   "cartao": "surf_tranca"
   },
   {
    "id": "simmers",
@@ -1676,7 +1677,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "braid01"
+   "cartao": "surf_tranca"
   },
   {
    "id": "marks",
@@ -1768,7 +1769,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "tranca_francesa"
+   "cartao": "surf_longo"
   },
   {
    "id": "bryan",
@@ -1861,7 +1862,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "ponytail01"
+   "cartao": "surf_rabo"
   },
   {
    "id": "luana",
@@ -1953,7 +1954,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "braid01"
+   "cartao": "surf_tranca"
   },
   {
    "id": "brooks",
@@ -2044,7 +2045,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "tranca_francesa"
+   "cartao": "surf_tranca"
   },
   {
    "id": "lindblad",
@@ -2134,7 +2135,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "long01"
+   "cartao": "surf_longo"
   },
   {
    "id": "peterson",
@@ -2225,7 +2226,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "braid01"
+   "cartao": "surf_tranca"
   },
   {
    "id": "nichols",
@@ -2317,7 +2318,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "long01"
+   "cartao": "surf_longo"
   },
   {
    "id": "erostarbe",
@@ -2408,7 +2409,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "ponytail01"
+   "cartao": "surf_rabo"
   },
   {
    "id": "sakura",
@@ -2502,7 +2503,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "long01"
+   "cartao": "surf_longo"
   },
   {
    "id": "wright",
@@ -2595,7 +2596,7 @@
      "pad": "#1a1a1a"
     }
    },
-   "cartao": "ponytail01"
+   "cartao": "surf_rabo"
   }
  ]
 }

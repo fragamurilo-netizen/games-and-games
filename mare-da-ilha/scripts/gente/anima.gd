@@ -12,6 +12,10 @@ var atual := Pose.new()
 var est := {}                      # estilo do atleta
 var t := 0.0
 var fase_nado := 0.0
+var _golfinho := 0.0               # 0 nado de peito, 1 pernada de golfinho (correndo)
+var _aux := Pose.new()
+var _acl := Vector3.ZERO            # aceleração sentida, para o braço que fica para trás
+var _bomba := 0.0                  # estica e encolhe para ganhar velocidade
 var torce := 0.0                   # torção do tronco acumulada na curva (rad)
 var _rol := 0.0
 var _rolv := 0.0
@@ -61,7 +65,7 @@ func passo(dt: float, b: Basis) -> void:
 			_em_pe(dt, b, 1.0)
 		Surfista.SUBINDO:
 			_levanta(dt, b)
-			kc = 20.0; km = 22.0; kp = 22.0
+			kc = 26.0; km = 24.0; kp = 40.0
 		Surfista.REMANDO:
 			_deitado(dt, b)
 			km = 26.0
@@ -80,8 +84,9 @@ func passo(dt: float, b: Basis) -> void:
 	if _primeira:
 		_primeira = false
 		atual.rumo(alvo, 1.0, 1.0, 1.0)
+		atual.parar()
 	else:
-		atual.rumo(alvo, 1.0 - exp(-dt * kc), 1.0 - exp(-dt * km), 1.0 - exp(-dt * kp))
+		atual.mola(alvo, dt, kc, km, kp)
 	c.pose = atual
 
 
@@ -112,6 +117,11 @@ func _em_pe(dt: float, b: Basis, ar: float) -> void:
 	_slide = lerpf(_slide, clampf(s.deslize / 4.0, -1.0, 1.0), 1.0 - exp(-dt * 9.0))
 	_ar = lerpf(_ar, ar, 1.0 - exp(-dt * 10.0))
 	var peso := s.peso
+	_acl = _acl.lerp(_loc(b, s.acel), 1.0 - exp(-dt * 7.0))
+	# descendo a parede encolhe, subindo estica: é a bombada
+	var linha := 1.0 - clampf(absf(_rol) * 2.0, 0.0, 1.0)
+	_bomba = lerpf(_bomba, linha * clampf(s.vel.y * 0.42, -1.0, 1.0) * (1.0 - _tubo) * (1.0 - ar), 1.0 - exp(-dt * 6.0))
+	_comp = clampf(_comp - _bomba * dt * 1.6, 0.0, 1.0)
 	# gravidade aparente no espaço da prancha
 	var ap := _loc(b, (s.acel + Vector3(0, 9.81, 0)) if ar < 0.5 else (b.y * 9.81 + Vector3(0, 4, 0)))
 	if ap.length() < 1.0:
@@ -125,7 +135,7 @@ func _em_pe(dt: float, b: Basis, ar: float) -> void:
 	frontal = clampf(curva * (1.0 if _rol * -g > 0.0 else 0.0), 0.0, 1.0)   # rolagem + = direita = rosto do regular (g=-1)
 	var costas := clampf(curva - frontal, 0.0, 1.0)
 	# pés
-	var larg := (0.395 + 0.06 * e("base_aberta", 0.0)) * H
+	var larg := (0.355 + 0.06 * e("base_aberta", 0.0)) * H
 	var zf := -0.245 + larg + 0.05 * peso
 	var zb := -0.245 - larg + 0.02 * peso
 	var tz := c.tornozelo + 0.004
@@ -137,23 +147,27 @@ func _em_pe(dt: float, b: Basis, ar: float) -> void:
 	a.q_pe[kb] = Quaternion(Vector3.UP, yb)
 	# quadril
 	var cc := clampf(_comp + 0.25 * _tubo, 0.0, 1.0)
-	var alt_q := lerpf(0.755, 0.33, cc) * pl / 0.86
+	var alt_q := lerpf(0.785, 0.47, cc) * pl / 0.86
 	var pe_y := (float(a.pe[kf].y) + float(a.pe[kb].y)) * 0.5
-	var frente_peso := clampf(-0.02 + 0.17 * peso + 0.10 * _tubo + 0.06 * e("frente", 0.0), -0.20, 0.24)
+	var frente_peso := clampf(-0.075 + 0.16 * peso + 0.10 * _tubo + 0.06 * e("frente", 0.0), -0.20, 0.24)
 	var face := Vector3(g, 0, 0)
 	var base := Vector3(0, pe_y, (zf + zb) * 0.5 + frente_peso * H)
-	var atras := -(0.05 + 0.17 * cc) * (1.0 - 0.45 * frontal) + 0.05 * frontal
+	# agachado, o quadril senta para trás dos calcanhares e o peito vai para a frente dos dedos
+	var atras := -(0.03 + 0.21 * cc) * (1.0 - 0.40 * frontal) + 0.04 * frontal - 0.05 * costas
 	a.quadril = base + _gu * alt_q + face * atras * H
-	a.quadril.y += 0.010 * sin(t * 1.9)
+	# respira, e as pernas comem o que a água treme
+	var treme := clampf(s.vel_rel / 10.0, 0.0, 1.0) * (1.0 - ar)
+	a.quadril.y += 0.008 * sin(t * 1.9) + treme * (0.012 * sin(t * 9.1 + 1.0) + 0.008 * sin(t * 14.7))
+	a.quadril.z += treme * 0.012 * sin(t * 3.7 + 2.0)
 	# giro: ombros abrem a curva, o quadril vem atrás
 	var alvo_t := -_rol * (0.62 + 0.25 * e("torce", 0.0)) - _rolv * 0.045
 	torce = lerpf(torce, clampf(alvo_t, -0.95, 0.95), 1.0 - exp(-dt * 7.5))
 	var abre := (30.0 + 12.0 * e("aberto", 0.0)) * DEG
 	var yaw_q := g * (PI * 0.5 - abre * 0.85) + torce * 0.38 + _slide * 0.20
 	var yaw_p := g * (-abre * 0.55) + torce * 0.75
-	var incl := (13.0 + 34.0 * cc + 7.0 * frontal - 5.0 * costas) * DEG
+	var incl := (13.0 + 27.0 * cc + 7.0 * frontal - 5.0 * costas) * DEG
 	var ql := Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, _gu), 0.80)
-	var tomba := (5.0 * peso - 3.0 + 6.0 * _tubo) * DEG       # tronco pende para o bico
+	var tomba := (7.0 * peso - 2.0 + 6.0 * _tubo + 4.0 * _bomba) * DEG       # tronco pende para o bico
 	a.q = ql * Quaternion(Vector3.RIGHT, tomba) * Quaternion(Vector3.UP, yaw_q) * Quaternion(Vector3.RIGHT, incl * 0.62)
 	a.coluna = Quaternion(Vector3.UP, yaw_p * 0.45) * Quaternion(Vector3.RIGHT, incl * 0.42)
 	a.peito = Quaternion(Vector3.UP, yaw_p * 0.55) * Quaternion(Vector3.RIGHT, incl * 0.16 + 4.0 * DEG)
@@ -161,7 +175,11 @@ func _em_pe(dt: float, b: Basis, ar: float) -> void:
 	var pc := a.quadril + a.q * (c._r[2] - c._r[0])
 	# joelhos: o da frente aponta para fora do bico, o de trás cai para dentro
 	a.joelho[kf] = (Quaternion(Vector3.UP, yf) * Vector3(0, 0.1, 1) + Vector3(0, 0, 0.18 + 0.25 * _tubo)).normalized()
-	a.joelho[kb] = (Quaternion(Vector3.UP, yb) * Vector3(0, 0.0, 1) + Vector3(0, 0, 0.30 + 0.35 * e("joelho", 0.5) + 0.45 * cc)).normalized()
+	a.joelho[kb] = (Quaternion(Vector3.UP, yb) * Vector3(0, 0.12, 1) + Vector3(0, 0, -0.06 + 0.26 * e("joelho", 0.5) + 0.10 * cc)).normalized()
+	# calcanhar de trás descola quando o joelho cai para dentro, e o pé inclina com a borda
+	var solta := clampf(cc * 0.5 + frontal * 0.5 - 0.35, 0.0, 0.5)
+	a.q_pe[kb] = (a.q_pe[kb] as Quaternion) * Quaternion(Vector3.RIGHT, solta * 0.55)
+	a.pe[kb] += Vector3(0, 0.055 * solta, 0)
 	# braços, no quadro do peito: o da frente aponta a linha, o de trás equilibra
 	var sf := 1.0 if kf == 0 else -1.0
 	var abr := 1.0 + 0.18 * e("bracos_abertos", 0.0)
@@ -171,7 +189,7 @@ func _em_pe(dt: float, b: Basis, ar: float) -> void:
 	var mb := Vector3(-sf * 0.74 * abr, 0.02 + alto + 0.05 * sin(t * 1.1 + 2.0), 0.30)
 	# cavada: mão de dentro perto da água, a de fora sobe puxando o giro
 	mf = mf.lerp(Vector3(sf * 0.62, 0.18, 0.60), frontal * 0.8)
-	mb = mb.lerp(Vector3(-sf * 0.36, -0.55, 0.62), frontal * 0.75)
+	mb = mb.lerp(Vector3(-sf * 0.52, lerpf(-0.12, -0.58, smoothstep(0.45, 0.95, frontal)), 0.58), minf(frontal * 1.2, 0.9))
 	mf = mf.lerp(Vector3(sf * 0.80, 0.12, 0.10), costas * 0.8)
 	mb = mb.lerp(Vector3(-sf * 0.40, 0.18, 0.72), costas * 0.75)
 	# batida/rabeta: os braços jogam contra o giro
@@ -182,11 +200,16 @@ func _em_pe(dt: float, b: Basis, ar: float) -> void:
 		var sobe := clampf(s.t_ar * 3.0, 0.0, 1.0)
 		mf = mf.lerp(Vector3(sf * 0.80, 0.42, 0.25), sobe)
 		mb = mb.lerp(Vector3(-sf * 0.80, 0.50, 0.10), sobe)
-	var pesos := [0.0, 0.0]
+	# bombeando: os braços puxam para cima junto com o corpo
+	mf += Vector3(0, 0.22, 0.05) * _bomba
+	mb += Vector3(0, 0.26, -0.05) * _bomba
+	# o que o corpo acelera, o braço sente atrasado
+	var inerc := _acl * -0.011
+	inerc = inerc.limit_length(0.16)
 	for k in 2:
 		var m: Vector3 = mf if k == kf else mb
 		var omb := pc + a.q * a.coluna * a.peito * (c._r[6 if k == 0 else 10] - c._r[2])
-		a.mao[k] = omb + qc * (m.normalized() * minf(m.length(), 0.97) * rr)
+		a.mao[k] = omb + qc * (m.normalized() * minf(m.length(), 0.97) * rr) + inerc * (1.0 if k == kf else 1.3)
 		a.cotovelo[k] = qc * Vector3(0.25 if k == 0 else -0.25, -0.75, -0.55)
 		a.w_mao[k] = 0.0
 		a.dedos[k] = 0.16 + 0.10 * sin(t * 0.7 + k)
@@ -333,11 +356,13 @@ func _deitado(dt: float, b: Basis) -> void:
 		a.mao[k] = m
 		a.cotovelo[k] = cot
 	# o corpo gira um pouco para o lado do braço que puxa
-	var giro := sin(s.bracada * TAU) * 7.0 * forca * DEG
+	var giro := sin(s.bracada * TAU) * 11.0 * forca * DEG
 	a.q = Quaternion(Vector3.BACK, giro) * a.q
-	a.quadril.x = 0.012 * sin(s.bracada * TAU) * forca
+	a.quadril.x = 0.016 * sin(s.bracada * TAU) * forca
+	a.peito = Quaternion(Vector3.UP, sin(s.bracada * TAU + 0.6) * 9.0 * forca * DEG) * a.peito
+	a.quadril.z += 0.014 * sin(s.bracada * TAU * 2.0) * forca
 	for k in 2:
-		a.pe[k] += Vector3(0.02 * sin(s.bracada * TAU + k), 0.03 * maxf(sin(s.bracada * TAU + PI * k), 0.0), 0) * forca
+		a.pe[k] += Vector3(0.035 * sin(s.bracada * TAU + k), 0.07 * maxf(sin(s.bracada * TAU + PI * k), 0.0), 0) * forca
 	var olha := Vector3(0, 0.12, 1)
 	# checa a onda por cima do ombro quando ela vem
 	if s.onda == null and s.frente.z > 0.3 and fposmod(t, 3.4) > 2.2:
@@ -375,36 +400,49 @@ func _joelhinho(_dt: float, _b: Basis) -> void:
 	afunda = 0.05
 
 
+## Fica em pé num gesto só: empurra o peito, o quadril sobe em pico, os pés passam por baixo num arco
+## e pousam na base; só então as mãos largam o deck e o corpo cede com o impacto.
 func _levanta(dt: float, b: Basis) -> void:
-	var f := s.t_estado / 0.62
-	if f < 0.42:
-		# mãos na altura do peito, tronco sobe, pés saem da água
-		var k := smoothstep(0.0, 0.42, f)
-		_base_deitado(0.6 + 0.6 * k)
-		var a := alvo
-		var H := c.alt / 1.78
-		a.quadril += Vector3(0, 0.34, -0.06) * k * H
-		a.q = Quaternion(Vector3.RIGHT, lerpf(82.0, 78.0, k) * DEG)
-		for i in 2:
-			var x := 1.0 if i == 0 else -1.0
-			a.mao[i] = Vector3(x * 0.22, deck(0.2) + 0.03, a.quadril.z + 0.34 * H)
-			a.q_mao[i] = Quaternion(Vector3.UP, x * -1.35)
-			a.w_mao[i] = 0.0
-			a.cotovelo[i] = Vector3(x * 0.45, 0.35, -1)
-			a.dedos[i] = 0.05
-			a.pe[i] = (a.pe[i] as Vector3).lerp(Vector3(x * 0.10, deck(-0.7) + 0.12, -0.72), k)
-			a.joelho[i] = Vector3(x * 0.3, -0.6, 0.9)
-		a.olhar = Vector3(0, 0.05, 1)
-		rolagem_prancha = s.rolagem * 10.0
-		arfagem_prancha = 0.0
-		afunda = 0.03
-	else:
-		s.compressao = 0.95
-		_comp = 0.98
-		_em_pe(dt, b, 0.0)
-		if f < 0.62:
-			var kb := 0 if s.goofy else 1
-			alvo.mao[kb] = Vector3((1.0 if kb == 0 else -1.0) * 0.23, deck(0.05) + 0.03, 0.08)
+	var f := clampf(s.t_estado / 0.62, 0.0, 1.0)
+	var H := c.alt / 1.78
+	s.compressao = 0.92
+	_comp = 0.94
+	_em_pe(dt, b, 0.0)
+	var rp := rolagem_prancha
+	_aux.rumo(alvo, 1.0, 1.0, 1.0)                 # chegada
+	_base_deitado(0.55 + 0.75 * smoothstep(0.0, 0.25, f))
+	var a := alvo
+	var empurra := smoothstep(0.0, 0.26, f)
+	a.quadril += Vector3(0, 0.10, -0.02) * empurra * H
+	var no_deck := [Vector3.ZERO, Vector3.ZERO]
+	for i in 2:
+		var x := 1.0 if i == 0 else -1.0
+		no_deck[i] = Vector3(x * 0.21, deck(0.2) + 0.03, 0.20 * H)
+		a.mao[i] = no_deck[i]
+		a.q_mao[i] = Quaternion(Vector3.UP, x * -1.35)
+		a.cotovelo[i] = Vector3(x * 0.40, 0.30, -1)
+		a.dedos[i] = 0.05
+	var q := smoothstep(0.20, 0.66, f)
+	var pico := sin(PI * q)
+	var pes_deitado := [a.pe[0], a.pe[1]]
+	a.misturar(_aux, q)
+	a.quadril += Vector3(0, 0.20 * pico, -0.05 * pico) * H
+	a.q = Quaternion(Vector3.RIGHT, 0.32 * pico) * a.q
+	var kf := 1 if s.goofy else 0
+	for i in 2:
+		var u := smoothstep(0.24, 0.60, f) if i != kf else smoothstep(0.27, 0.68, f)
+		var arco := sin(PI * u)
+		a.pe[i] = (pes_deitado[i] as Vector3).lerp(_aux.pe[i], u) + Vector3(0, (0.10 if i == kf else 0.16) * arco, 0)
+		a.joelho[i] = (Vector3(0.25 if i == 0 else -0.25, -0.5, 1.0).lerp(_aux.joelho[i], u)).normalized()
+		# a mão de trás sai primeiro, a da frente segura a linha até o pé pousar
+		var m := smoothstep(0.50, 0.78, f) if i != kf else smoothstep(0.62, 0.90, f)
+		a.mao[i] = (no_deck[i] as Vector3).lerp(_aux.mao[i], m) + Vector3((0.12 if i == 0 else -0.12), 0.06, 0) * sin(PI * m)
+		a.cotovelo[i] = (Vector3((0.40 if i == 0 else -0.40), 0.30, -1).lerp(_aux.cotovelo[i], m)).normalized()
+	a.olhar = Vector3(0, 0.02, 1).slerp(_aux.olhar, q) if _aux.olhar.z > -0.9 else _aux.olhar
+	a.boca = 0.35 * pico
+	rolagem_prancha = lerpf(s.rolagem * 10.0, rp, q)
+	arfagem_prancha = lerpf(0.0, arfagem_prancha, q)
+	afunda = lerpf(0.03, afunda, q) + 0.02 * smoothstep(0.55, 0.68, f) * (1.0 - smoothstep(0.7, 1.0, f))
 
 
 # ------------------------------------------------------------------ sentado, nado
@@ -413,32 +451,46 @@ func _sentado(_dt: float, b: Basis) -> void:
 	var a := alvo
 	var H := c.alt / 1.78
 	var zq := -0.24
-	a.quadril = Vector3(0.01 * sin(t * 0.9), deck(zq) + 0.085 * H, zq)
-	var bal := 3.0 * sin(t * 0.8) * DEG
-	# a prancha empina; o tronco fica em pé
-	a.q = Quaternion(Vector3.RIGHT, (17.0 + 5.0) * DEG) * Quaternion(Vector3.BACK, bal)
-	a.coluna = Quaternion(Vector3.RIGHT, 10.0 * DEG)
-	a.peito = Quaternion(Vector3.RIGHT, 8.0 * DEG) * Quaternion(Vector3.BACK, -bal * 0.7)
+	var ar_ := sin(t * 1.35)                          # respiração
+	a.quadril = Vector3(0.014 * sin(t * 0.9), deck(zq) + 0.085 * H, zq)
+	var bal := (4.0 * sin(t * 0.8) + 2.0 * sin(t * 1.31)) * DEG
+	# o corpo compensa a prancha: o ombro fica no lugar e quem mexe é o quadril
+	a.q = Quaternion(Vector3.RIGHT, (17.0 + 5.0 + 2.0 * sin(t * 0.9 + 0.5)) * DEG) * Quaternion(Vector3.BACK, bal)
+	a.coluna = Quaternion(Vector3.RIGHT, (11.0 - 1.5 * ar_) * DEG) * Quaternion(Vector3.BACK, -bal * 0.5)
+	a.peito = Quaternion(Vector3.RIGHT, (9.0 - 2.5 * ar_) * DEG) * Quaternion(Vector3.BACK, -bal * 0.6)
+	# ciclo de coisas que se faz esperando: olha a série, mexe na água, passa a mão no cabelo, olha para o lado
+	var ciclo := fposmod(t + e("solto", 1.0) * 3.0, 26.0)
+	var agua := smoothstep(6.0, 7.0, ciclo) * (1.0 - smoothstep(11.0, 12.0, ciclo))
+	var cabelo := smoothstep(15.0, 15.7, ciclo) * (1.0 - smoothstep(17.0, 17.9, ciclo))
 	for k in 2:
 		var x := 1.0 if k == 0 else -1.0
 		var rem := sin(t * 1.7 + k * PI)
 		a.joelho[k] = Vector3(x * 0.75, 0.25, 1.0)
-		a.pe[k] = a.quadril + Vector3(x * (0.34 + 0.04 * rem), -0.50, 0.20 + 0.08 * rem) * H
-		a.q_pe[k] = Quaternion(Vector3.UP, x * 0.35) * Quaternion(Vector3.RIGHT, 0.5)
-		a.mao[k] = Vector3(x * 0.16, a.quadril.y + 0.10, zq + 0.42) * Vector3(1, 1, 1)
+		a.pe[k] = a.quadril + Vector3(x * (0.34 + 0.05 * rem), -0.50 + 0.02 * cos(t * 1.7 + k * PI), 0.20 + 0.12 * rem) * H
+		a.q_pe[k] = Quaternion(Vector3.UP, x * 0.35) * Quaternion(Vector3.RIGHT, 0.5 + 0.25 * cos(t * 1.7 + k * PI))
+		var coxa := Vector3(x * 0.17, a.quadril.y + 0.105, zq + 0.36)
+		var w := t * 2.1 + (0.0 if k == 0 else 1.4)
+		var na_agua := Vector3(x * (0.44 + 0.07 * sin(w)), a.quadril.y - 0.10 + 0.03 * cos(w), zq + 0.26 + 0.16 * cos(w))
+		a.mao[k] = coxa.lerp(na_agua, agua)
 		a.cotovelo[k] = Vector3(x * 0.8, -0.3, -0.8)
+		a.dedos[k] = lerpf(0.35, 0.10, agua)
 		a.w_mao[k] = 0.0
-		a.dedos[k] = 0.35
+	if cabelo > 0.0:
+		var pc := a.quadril + a.q * (c._r[4] - c._r[0])
+		var desliza := smoothstep(15.8, 17.2, ciclo)
+		a.mao[1] = (a.mao[1] as Vector3).lerp(pc + a.q * Vector3(-0.09, 0.17 - 0.03 * desliza, 0.10 - 0.17 * desliza), cabelo)
+		a.cotovelo[1] = (a.cotovelo[1] as Vector3).lerp(Vector3(-1.0, 0.5, 0.3), cabelo)
+		a.dedos[1] = lerpf(a.dedos[1], 0.25, cabelo)
 	var mar_ := _loc(b, Vector3(0.25 * sin(t * 0.23), 0.02, -1.0))
-	a.olhar = mar_ if fposmod(t, 11.0) < 8.0 else _loc(b, Vector3(s.mar.lado, 0.0, 0.15))
+	a.olhar = mar_ if ciclo < 19.0 or ciclo > 24.0 else _loc(b, Vector3(s.mar.lado, 0.0, 0.15))
 	a.cima = _loc(b, Vector3.UP)
-	a.boca = 0.05
+	a.boca = 0.05 + 0.05 * maxf(ar_, 0.0)
 	a.sorriso = 0.0
 	if comemora > 0:
 		_festa(a, 0, 1, a.quadril + Vector3(0, 0.30, 0), a.q * a.coluna * a.peito, c.braco)
-	rolagem_prancha = 2.5 * sin(t * 1.1)
-	arfagem_prancha = 17.0 + 2.0 * sin(t * 0.9)
-	afunda = 0.20
+	rolagem_prancha = 3.0 * sin(t * 1.1) + 1.5 * sin(t * 0.63)
+	arfagem_prancha = 17.0 + 2.5 * sin(t * 0.9)
+	afunda = 0.20 + 0.012 * sin(t * 1.2)
 
 
 func _nado(dt: float, b: Basis) -> void:
@@ -490,25 +542,38 @@ func _nado(dt: float, b: Basis) -> void:
 func _mergulho(dt: float, _b: Basis) -> void:
 	var a := alvo
 	var H := c.alt / 1.78
-	fase_nado = fposmod(fase_nado + dt * 0.62, 1.0)
+	var anda := clampf(s.vel.length() / 1.4, 0.0, 1.0)
+	_golfinho = lerpf(_golfinho, 1.0 if s.cmd.correr and anda > 0.3 else 0.0, 1.0 - exp(-dt * 3.0))
+	fase_nado = fposmod(fase_nado + dt * lerpf(lerpf(0.30, 0.62, anda), 1.35, _golfinho), 1.0)
 	# nado de peito submerso: puxa até o quadril, recolhe e desliza, perna de sapo
 	var f := fase_nado
 	var puxa := smoothstep(0.0, 0.34, f) * (1.0 - smoothstep(0.42, 0.70, f))
 	var chuta := smoothstep(0.36, 0.56, f) * (1.0 - smoothstep(0.56, 0.74, f))
-	a.quadril = Vector3(0, 0.0, -0.05)
-	a.q = Quaternion(Vector3.RIGHT, 88.0 * DEG)
-	a.coluna = Quaternion(Vector3.RIGHT, -6.0 * DEG)
-	a.peito = Quaternion(Vector3.RIGHT, -8.0 * DEG)
-	a.olhar = Vector3(0, -0.05, 1)
+	# golfinho: a onda nasce no peito, passa pelo quadril e estala nos pés
+	var w := fase_nado * TAU
+	var g := _golfinho
+	a.quadril = Vector3(0, 0.055 * sin(w - 1.1) * g + 0.02 * sin(t * 1.1) * (1.0 - g), -0.05)
+	a.q = Quaternion(Vector3.RIGHT, (88.0 + 13.0 * cos(w - 1.1) * g - 5.0 * puxa * (1.0 - g)) * DEG)
+	a.coluna = Quaternion(Vector3.RIGHT, (-6.0 + 12.0 * cos(w - 0.2) * g - 5.0 * puxa * (1.0 - g)) * DEG)
+	a.peito = Quaternion(Vector3.RIGHT, (-8.0 + 9.0 * cos(w + 0.6) * g - 5.0 * puxa * (1.0 - g)) * DEG)
+	a.olhar = Vector3(0.35 * sin(t * 0.5) * (1.0 - g), -0.05, 1)
 	a.cima = Vector3.UP
 	for k in 2:
 		var x := 1.0 if k == 0 else -1.0
-		a.mao[k] = Vector3(x * 0.07, 0.0, 1.04 * H).lerp(Vector3(x * 0.42, -0.14, 0.42 * H), smoothstep(0.0, 0.5, puxa)).lerp(Vector3(x * 0.20, -0.05, -0.02), smoothstep(0.5, 1.0, puxa))
+		var peito := Vector3(x * 0.07, 0.0, 1.04 * H).lerp(Vector3(x * 0.46, -0.12, 0.46 * H), smoothstep(0.0, 0.5, puxa)).lerp(Vector3(x * 0.20, -0.05, -0.02), smoothstep(0.5, 1.0, puxa))
+		var flecha := Vector3(x * 0.045, 0.03 + 0.05 * sin(w + 0.9), 1.06 * H)
+		a.mao[k] = peito.lerp(flecha, g)
 		a.cotovelo[k] = Vector3(x, 0.3, -0.2)
 		a.dedos[k] = 0.05
-		a.pe[k] = Vector3(x * 0.07, 0.02, a.quadril.z - c.perna * 0.98).lerp(Vector3(x * 0.30, 0.10, a.quadril.z - 0.42 * H), chuta)
-		a.joelho[k] = Vector3(x * 0.9, -0.7, 0.4)
-		a.q_pe[k] = Quaternion(Vector3.RIGHT, 160.0 * DEG)
+		var sapo := Vector3(x * 0.07, 0.02, a.quadril.z - c.perna * 0.98).lerp(Vector3(x * 0.30, 0.10, a.quadril.z - 0.42 * H), chuta)
+		# as duas pernas juntas, com o joelho dobrando só na subida do pé
+		var dobra := maxf(sin(w - 2.2), 0.0)
+		var cauda := Vector3(x * 0.05, 0.02 + 0.20 * sin(w - 2.5), a.quadril.z - c.perna * (0.97 - 0.10 * dobra))
+		# parado: pernas soltas, um pouco abertas
+		var solto := Vector3(x * 0.16, -0.10 + 0.06 * sin(t * 1.6 + k * PI), a.quadril.z - c.perna * 0.90)
+		a.pe[k] = solto.lerp(sapo, smoothstep(0.05, 0.4, anda)).lerp(cauda, g)
+		a.joelho[k] = Vector3(x * 0.9, -0.7, 0.4).lerp(Vector3(x * 0.1, -1.0, 0.1), g).normalized()
+		a.q_pe[k] = Quaternion(Vector3.RIGHT, (160.0 + 14.0 * cos(w - 2.9) * g) * DEG)
 	a.boca = 0.0
 	a.olhos = 0.35
 	rolagem_prancha = 0.0; arfagem_prancha = 0.0; afunda = 0.0

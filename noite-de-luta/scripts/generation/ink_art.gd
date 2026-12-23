@@ -129,6 +129,8 @@ static func motif(piece: Dictionary) -> Array:
 	match String(piece.get("m", "rose")):
 		"mural", "muralc":
 			_mural(o, r, asp, piece.get("m") == "muralc", zone)
+		"polinesio":
+			_polynesian(o, asp, zone)
 		"portrait", "virgin":
 			_holy_face(o, r, piece.get("m") == "virgin")
 		"band":
@@ -2208,6 +2210,52 @@ static func _mural(o: Array, r: RandomNumberGenerator, asp: float, colored: bool
 		for i in pts.size():
 			pts[i] = Vector2(clampf(pts[i].x, -asp, asp), clampf(pts[i].y, -1.0, 1.0))
 		item.p = pts
+
+
+## Tatuagem polinésia fechada: anéis que nascem do ombro (no peito) ou faixas em volta do braço, com
+## dentes de tubarão, pontas de lança, figuras e barras cheias. O desenho é a pele que sobra entre
+## as áreas pretas, por isso quase tudo aqui é preenchimento.
+static func _polynesian(o: Array, asp: float, zone: String) -> void:
+	if zone == "chest":
+		for sx: float in [-1.0, 1.0]:
+			var c := Vector2(sx * asp * 0.98, -0.34)
+			var far := asp * 0.90
+			var rings := [[0.10, 0.27, "barra"], [0.30, 0.44, "dente"], [0.47, 0.57, "lanca"], [0.59, 0.66, "barra"], [0.68, 0.83, "dente"], [0.85, 0.96, "figura"]]
+			for ring: Array in rings:
+				var at := func(u: float, v: float) -> Vector2:
+					var ang := lerpf(PI * 0.96, PI * 0.30, u)
+					var rad := lerpf(ring[0], ring[1], v)
+					return Vector2(clampf(c.x - sx * absf(cos(ang)) * signf(-cos(ang)) * rad * far, -asp, asp), clampf(c.y + sin(ang) * rad * 1.45 - 0.42 * (1.0 - sin(ang)) * rad, -1.0, 1.0))
+				_carve(o, at, ring[2], clampi(roundi(5.0 + float(ring[1]) * 9.0), 5, 14))
+		return
+	var w := asp * 0.98
+	var rows := [[-0.99, -0.72, "barra"], [-0.68, -0.44, "dente"], [-0.40, -0.18, "lanca"], [-0.14, -0.03, "barra"], [0.01, 0.27, "figura"], [0.31, 0.53, "dente"], [0.57, 0.68, "barra"], [0.72, 0.98, "lanca"]]
+	for row: Array in rows:
+		var at := func(u: float, v: float) -> Vector2:
+			return Vector2(lerpf(-w, w, u), clampf(lerpf(row[0], row[1], v) + 0.07 * cos((u - 0.5) * PI), -1.0, 1.0))
+		_carve(o, at, row[2], clampi(roundi(asp * 6.0), 4, 8))
+
+
+## Uma faixa do desenho polinésio. `at` leva (ao longo, através) ao lugar dela na pele.
+static func _carve(o: Array, at: Callable, kind: String, n: int) -> void:
+	var cell := func(k: int, pts: Array, alpha: float) -> void:
+		var out := PackedVector2Array()
+		for p: Vector2 in pts:
+			out.append(at.call((k + p.x) / n, p.y))
+		_fl(o, out, alpha)
+	for k in n:
+		match kind:
+			"barra":
+				cell.call(k, [Vector2(0.0, 0), Vector2(0.5, 0), Vector2(1.02, 0), Vector2(1.02, 1), Vector2(0.5, 1), Vector2(0.0, 1)], 0.95)
+			"dente":
+				cell.call(k, [Vector2(0.03, 0), Vector2(0.97, 0), Vector2(0.5, 0.86)], 0.97)
+				cell.call(k, [Vector2(0.62, 1), Vector2(1.38, 1), Vector2(1.0, 0.34)], 0.9)
+			"lanca":
+				cell.call(k, [Vector2(0.06, 0.05), Vector2(0.55, 0.05), Vector2(0.94, 0.5), Vector2(0.55, 0.95), Vector2(0.06, 0.95), Vector2(0.42, 0.5)], 0.96)
+			_:
+				# Enata: a figura humana estilizada, repetida lado a lado.
+				cell.call(k, [Vector2(0.38, 0.0), Vector2(0.62, 0.0), Vector2(0.62, 0.24), Vector2(0.38, 0.24)], 0.96)
+				cell.call(k, [Vector2(0.06, 0.32), Vector2(0.94, 0.32), Vector2(0.72, 0.62), Vector2(0.94, 1.0), Vector2(0.60, 1.0), Vector2(0.5, 0.78), Vector2(0.40, 1.0), Vector2(0.06, 1.0), Vector2(0.28, 0.62)], 0.96)
 
 
 ## Junta o desenho de um assunto no lugar dele, com o traço um pouco mais grosso para não sumir.

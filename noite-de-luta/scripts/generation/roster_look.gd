@@ -21,7 +21,7 @@ const OPTIONS := {
 	"sh_t": Wardrobe.SHORTS_COLORS, "sh_ink": Wardrobe.SHORTS_COLORS, "sh_thread":Wardrobe.WEIGHTS, "sh_print": Wardrobe.PRINTS,
 	"sh_walk": Wardrobe.WALK, "sh_fabric": Wardrobe.FABRICS, "sh_title": Wardrobe.TITLE_KITS,
 }
-const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1}
+const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1, "fab": 4294967295}
 
 
 static func _controls(source: Dictionary) -> Dictionary:
@@ -49,6 +49,25 @@ static func _controls(source: Dictionary) -> Dictionary:
 			var ink := InkStudio.clean(v)
 			if not ink.is_empty():
 				out[k] = ink
+			continue
+		if k == "mc":
+			# Medidas do corpo na foto (AthleteAnatomy.MEASURED), em milésimos.
+			if v is Array and (v as Array).size() == AthleteAnatomy.MEASURED.size() and (v as Array).all(func(n: Variant) -> bool: return typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(n))):
+				out[k] = (v as Array).map(func(n: Variant) -> int: return clampi(int(n), -300, 300))
+			continue
+		if k == "tm":
+			# Tons do rosto na foto: sobrancelha (%), claridade e vermelho do lábio (décimos de Lab).
+			if v is Array and (v as Array).size() == 3 and (v as Array).all(func(n: Variant) -> bool: return typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(n))):
+				out[k] = [clampi(int(v[0]), 15, 220), clampi(int(v[1]), -150, 150), clampi(int(v[2]), -80, 80)]
+			continue
+		if k == "ps":
+			if v is Array and (v as Array).size() == 3 and (v as Array).all(func(n: Variant) -> bool: return typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(n))):
+				out[k] = (v as Array).map(func(n: Variant) -> int: return clampi(int(n), -15, 15))
+			continue
+		if k == "pm":
+			# Cor do cabelo e da barba na foto: [cor da paleta, L a b do cabelo, L a b da barba].
+			if v is Array and (v as Array).size() == 7 and (v as Array).all(func(n: Variant) -> bool: return typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(n))):
+				out[k] = (v as Array).map(func(n: Variant) -> int: return clampi(int(n), -60, 60))
 			continue
 		if k == "cu" and v is String and v.length() <= 80:
 			out[k] = v

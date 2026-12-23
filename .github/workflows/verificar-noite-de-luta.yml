@@ -16,7 +16,8 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Leva uns 23 minutos na máquina rápida e passou de 30 na lenta. O mesmo teto dos trabalhos longos.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: noite-de-luta
@@ -35,6 +36,10 @@ jobs:
         run: bash tools/ci_run.sh compilar res://tools/check_scripts.gd
       - name: Lutas (amostra do motor)
         run: bash tools/ci_run.sh lutas res://tools/fight_soak.gd -- --n=60
+      - name: Faltas, lesões, fôlego e córner
+        run: |
+          bash tools/ci_run.sh incidentes res://tools/incident_probe.gd -- --n=40 --check
+          bash tools/ci_run.sh corner res://tools/design_shots.gd -- --runner=corner_minute_runner
       - name: Mundo por um ano (empresário)
         run: bash tools/ci_run.sh mundo-empresario res://tools/world_sim.gd -- --weeks=52
       - name: Mundo por um ano (presidente)
@@ -117,6 +122,8 @@ jobs:
           bash tools/ci_run.sh especiais res://tools/tv_specials_probe.gd
           bash tools/ci_run.sh intervalo res://tools/design_shots.gd -- --runner=round_tv_runner
           bash tools/ci_run.sh interrupcao res://tools/design_shots.gd -- --runner=round_tv_runner --stoppage
+          bash tools/ci_run.sh tela-cheia-2d res://tools/design_shots.gd -- --runner=tela_cheia_runner --view=2d --atleta
+          bash tools/ci_run.sh tela-cheia-3d res://tools/design_shots.gd -- --runner=tela_cheia_runner --view=octagon3d
           bash tools/ci_run.sh temporada res://tools/design_shots.gd -- --runner=modes_shots_runner
           bash tools/ci_run.sh vitoria res://tools/victory_probe.gd
           bash tools/ci_run.sh chave res://tools/design_shots.gd -- --runner=specials_shots_runner
@@ -136,7 +143,7 @@ jobs:
       - name: Apoios, músculos e transferência de impacto
         run: |
           bash tools/ci_run.sh apoio res://tools/footwork_probe.gd
-          bash tools/ci_run.sh passos res://tools/gait_probe.gd -- --secs=40 --seeds=2
+          bash tools/ci_run.sh passos res://tools/gait_probe.gd -- --secs=40 --seeds=5
           bash tools/ci_run.sh musculatura res://tools/muscle_probe.gd
           bash tools/ci_run.sh alcance res://tools/strike_reach_probe.gd
           bash tools/ci_run.sh luvas res://tools/glove_probe.gd
@@ -162,6 +169,10 @@ jobs:
           bash tools/ci_run.sh retrato-fem res://tools/face_proportion_probe.gd -- --fem
           bash tools/ci_run.sh atelie res://tools/atelier_probe.gd
           bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
+          bash tools/ci_run.sh musica-entrada res://tools/entrance_music_test.gd
+          bash tools/ci_run.sh arena-3d res://tools/arena_probe.gd
+          bash tools/ci_run.sh corpo-3d res://tools/corpo_medidas_probe.gd
+          bash tools/ci_run.sh rosto-3d res://tools/rosto_medidas_probe.gd
           bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
         run: |

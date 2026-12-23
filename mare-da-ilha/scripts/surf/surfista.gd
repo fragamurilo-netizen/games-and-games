@@ -49,6 +49,13 @@ var massa := 78.0
 var dano: Dano
 var id := 0
 var humano := false
+var facil := false            # controle fácil: perdoa mais, sem mudar a onda nem a prancha
+var merito := 1.0             # controle fácil: manobra que saiu sem o jogador pedir vale menos
+var embalo := 0.0             # 0..1 manobras emendadas dão velocidade
+var longe := false            # largou a prancha de propósito: ela fica boiando em `boia`
+var boia := Vector3.ZERO
+var pos_prancha := Vector3.ZERO   # onde a prancha está de verdade (Atleta preenche)
+var inclina := 0.0            # nado submerso: bico para cima ou para baixo (rad)
 var prof := 0.0               # profundidade do corpo (m) no mergulho e no joelhinho
 var agua_y := 0.0
 var na_mao := true            # prancha debaixo do braço (terra)
@@ -117,6 +124,11 @@ func por(p: Vector3, f: Vector3, e: int) -> void:
 	_muda(e)
 
 
+## Tira equilíbrio. No controle fácil o corpo perdoa quase tudo; o que é grave ainda derruba.
+func _perde(q: float) -> void:
+	equilibrio -= q * (0.34 if facil else 1.0)
+
+
 func _muda(e: int) -> void:
 	if e == estado and t_estado > 0.0:
 		return
@@ -149,7 +161,7 @@ func passo(dt: float) -> void:
 			if no_tubo < 0.5:          # de cabeça para fora, o fôlego volta
 				folego = minf(folego + dt * 0.10, 1.0)
 	acel = acel.lerp((vel - _vant) / dt, 1.0 - exp(-dt * 14.0))
-	equilibrio = minf(equilibrio + dt * 0.28 * (0.6 + at("equilibrio") * 0.8) * estab, 1.0)
+	equilibrio = minf(equilibrio + dt * (0.55 if facil else 0.28) * (0.6 + at("equilibrio") * 0.8) * estab, 1.0)
 	if estado in [SURFANDO, VOANDO] and equilibrio <= 0.0:
 		cair("equilibrio")
 
@@ -247,8 +259,11 @@ func _agua(dt: float) -> void:
 				tr *= 1.45
 			a -= frente * tr * signf(uf) * minf(absf(uf) / 0.6, 1.0)
 			# bombear: estica e comprime a favor da parede
-			var bomba := maxf(peso, 0.0) * (0.9 + 0.9 * at("velocidade")) * smoothstep(11.5, 5.0, uf) * (0.45 + 0.55 * altura_parede if onda != null else 0.2)
+			var bomba := maxf(peso, 0.0) * (0.9 + 0.9 * at("velocidade")) * (1.0 + 0.45 * embalo) * smoothstep(11.5 + 2.0 * embalo, 5.0, uf) * (0.45 + 0.55 * altura_parede if onda != null else 0.2)
 			a += frente * bomba
+			# controle fácil: ficando para trás da onda, a prancha ganha um empurrão para a parede limpa
+			if facil and onda != null and frente.x * mar.lado > 0.15:
+				a += frente * 7.0 * (smoothstep(0.55, 1.15, fase) if cmd.tubo else smoothstep(0.20, 0.90, fase)) * smoothstep(15.0, 11.0, uf)
 			# quilha e borda: seguram até o limite; depois a rabeta solta
 			var lim := aderencia * G * minf(g_ef, 1.6) * (0.75 + 0.35 * at("curva"))
 			if fase > 1.0 and col > Perfis.C_A - 6.0:
@@ -258,7 +273,7 @@ func _agua(dt: float) -> void:
 			var as_ := clampf(us * (2.6 + absf(uf) * 1.5), -lim, lim)
 			a -= r * as_
 			if absf(us) > 2.4 and _revira == 0.0:
-				equilibrio -= dt * (absf(us) - 2.4) * 0.28 / (0.6 + at("equilibrio"))
+				_perde(dt * (absf(us) - 2.4) * 0.28 / (0.6 + at("equilibrio")))
 			_rasto(us, uf)
 		SUBINDO:
 			a -= frente * (0.09 * G + 0.02 * uf * uf) * signf(uf)
@@ -274,6 +289,9 @@ func _agua(dt: float) -> void:
 			# deitado: remada empurra até a velocidade de cruzeiro; planando na parede o arrasto cai
 			var al := vel_remada * (0.85 + 0.3 * at("remada")) * lerpf(0.72, 1.0, energia)
 			var forca := cmd.remar * 1.55 * maxf(1.0 - uf / (al * 1.75), 0.0)
+			# controle fácil: a onda certa sempre embala quem rema para a praia
+			if facil and onda != null and cmd.remar > 0.5 and frente.z > 0.3 and fase > -0.55 and fase < 0.5 and altura_parede > 0.3:
+				forca += 4.0 * clampf((mar.cb * 0.7 - vel.z) / 2.0, 0.0, 1.0)
 			remando_forca = lerpf(remando_forca, cmd.remar, 1.0 - exp(-dt * 6.0))
 			energia = clampf(energia + dt * (0.035 if cmd.remar < 0.2 else -0.014 * (1.4 - at("remada"))), 0.15, 1.0)
 			bracada = fposmod(bracada + dt * (0.35 + 0.75 * cmd.remar) * (1.0 if cmd.remar > 0.05 else 0.0), 1.0)
@@ -287,7 +305,7 @@ func _agua(dt: float) -> void:
 		if estado != FURANDO:
 			var forte := est.H * est.A * smoothstep(3.0, 1.4, fase)
 			vel = vel.lerp(Vector3(0, 0, mar.cb * 0.95), dt * 3.5)
-			if forte > 1.1 and t_estado > 0.35 and absf(vel.z - mar.cb) > 1.0:
+			if forte > 1.1 and not (facil and estado == SUBINDO) and t_estado > 0.35 and absf(vel.z - mar.cb) > 1.0:
 				cair("espumeiro")
 				return
 	vel += a * dt
@@ -305,7 +323,7 @@ func _agua(dt: float) -> void:
 		carga = lerpf(carga, 0.0, 1.0 - exp(-dt * 16.0))
 		_t_livre += dt
 	if em_pe and -antes > 5.5 + 3.0 * at("equilibrio"):
-		equilibrio -= (-antes - 5.5) * 0.10
+		_perde((-antes - 5.5) * 0.10)
 	# anda sobre a superfície
 	if onda != null:
 		var Tc: Vector3 = q[1]
@@ -402,13 +420,48 @@ func _transicoes(dt: float, fase: float, uf: float, n: Vector3) -> void:
 				evento.emit("drop", {"fase": fase, "altura": est.H})
 			elif cmd.sentar and uf < 2.0:
 				_muda(SENTADO)
+			elif cmd.largar:
+				largar()
+				return
 			_raso()
 		SENTADO:
+			if cmd.largar:
+				largar()
+				return
 			if cmd.remar > 0.1 or cmd.furar:
 				_muda(REMANDO)
 			energia = minf(energia + dt * 0.05, 1.0)
 		SURFANDO:
 			_na_onda(dt, fase, uf, n)
+
+
+## Solta a cordinha e mergulha; a prancha fica boiando por perto.
+func largar() -> void:
+	longe = true
+	na_mao = false
+	boia = Vector3(pos.x, 0, pos.z)
+	pos_prancha = pos
+	onda = null
+	col = -1.0
+	est = null
+	vel = Vector3(frente.x, 0, frente.z).normalized() * 1.6 + Vector3(0, -1.6, 0)
+	pos += Vector3(0, -0.35, 0)
+	inclina = -0.8
+	_muda(MERGULHO)
+	evento.emit("largou", {})
+	evento.emit("mergulhou", {})
+
+
+## Sobe de volta na prancha que ficou boiando.
+func montar_de_novo() -> void:
+	var f := frente
+	por(Vector3(pos_prancha.x, 0, pos_prancha.z), Vector3(f.x, 0, f.z), SENTADO)
+	longe = false
+	prof = 0.0
+	inclina = 0.0
+	normal = Vector3.UP
+	equilibrio = 1.0
+	evento.emit("montou", {})
 
 
 ## Joelhinho: afunda a prancha e passa por baixo; perto da superfície a espuma ainda arrasta.
@@ -482,7 +535,7 @@ func _na_onda(dt: float, fase: float, uf: float, n: Vector3) -> void:
 		var c2 := mar.coluna_perto(onda, pos.x, cab.z, cab.y, Perfis.C_A + 4.0, est)
 		var lp := mar.ponto(onda, pos.x, c2, est)
 		if c2 < Perfis.C_A + 14.0 and lp.distance_to(cab) < 0.32:
-			equilibrio -= dt * (3.4 if not cmd.tubo else 1.6) * (0.5 + est.H * 0.4) * (1.25 - at("tubo") * 0.6)
+			_perde(dt * (3.4 if not cmd.tubo else 1.6) * (0.5 + est.H * 0.4) * (1.25 - at("tubo") * 0.6))
 			if equilibrio <= 0.0:
 				cair("labio")
 				return
@@ -491,7 +544,7 @@ func _na_onda(dt: float, fase: float, uf: float, n: Vector3) -> void:
 		var f := smoothstep(1.35, 1.9, fase) * est.H * est.A
 		# de lado a espuma derruba; de bico para a praia ela só empurra
 		f *= lerpf(1.0, 0.25, smoothstep(0.45, 0.88, frente.z))
-		equilibrio -= dt * clampf(f, 0.0, 3.0) * 0.55 / (0.5 + at("equilibrio"))
+		_perde(dt * clampf(f, 0.0, 3.0) * 0.55 / (0.5 + at("equilibrio")))
 		vel = vel.lerp(Vector3(vel.x * 0.6, vel.y, mar.cb), dt * 1.8)
 	# bico enterrado: a frente da prancha entra na água na transição
 	_bico_t -= dt
@@ -502,7 +555,7 @@ func _na_onda(dt: float, fase: float, uf: float, n: Vector3) -> void:
 		var sp := mar.ponto(onda, b.x, cb2)
 		var fundo := (sp - b).dot(normal)
 		if fundo > 0.22 and uf > 3.2 and frente.y < -0.25:
-			equilibrio -= (fundo - 0.22) * (2.2 + peso * 1.4) * (1.3 - at("drop") * 0.7)
+			_perde((fundo - 0.22) * (2.2 + peso * 1.4) * (1.3 - at("drop") * 0.7))
 			if equilibrio <= 0.0:
 				cair("bico")
 				return
@@ -550,6 +603,8 @@ func _voar(dt: float) -> void:
 	vel.y -= G * dt
 	vel *= 1.0 - 0.02 * dt
 	var w := (cmd.girar if absf(cmd.girar) > 0.05 else cmd.lado) * (3.2 + 4.4 * at("aereo"))
+	if facil:
+		w = _alinha_pouso(w)
 	giro_ar += w * dt
 	agarrando = cmd.agarrar
 	var eixo := normal.slerp(Vector3.UP, 1.0 - exp(-dt * 2.5)).normalized()
@@ -583,12 +638,35 @@ func _voar(dt: float) -> void:
 		cair("aereo")
 
 
+## Ajuda do controle fácil: perto da água a prancha procura a direção em que o corpo está indo.
+func _alinha_pouso(w: float) -> float:
+	var h := pos.y - mar.altura_em(pos.x, pos.z)
+	var cai := maxf(-vel.y, 0.5)
+	if vel.y > 0.5 or h / cai > 0.55 or t_ar < 0.15:
+		return w
+	var vh := Vector3(vel.x, 0, vel.z)
+	var fh := Vector3(frente.x, 0, frente.z)
+	if vh.length() < 0.5 or fh.length() < 0.1:
+		return w
+	var ang := fh.signed_angle_to(vh, Vector3.UP)
+	return clampf(-ang * 9.0, -9.0, 9.0)
+
+
 func _pousar(n: Vector3, c: float, o: Mar.Onda, vs := Vector3.ZERO) -> void:
 	var rel := vel - vs
 	var bate := maxf(-rel.dot(n), 0.0)
 	var vt := rel - n * rel.dot(n)
 	var f := (frente - n * frente.dot(n)).normalized()
 	var alinh := f.dot(vt.normalized()) if vt.length() > 1.0 else 1.0
+	if facil and o != null and alinh < 0.8:
+		# pousa de frente para a parede, já andando
+		frente = f.slerp(vt.normalized(), 0.8).normalized() if alinh > -0.7 and vt.length() > 1.0 else vt.normalized() if vt.length() > 1.0 else f
+		if frente.x * mar.lado < 0.25:
+			frente = (Vector3(mar.lado, 0, 0.45) - n * Vector3(mar.lado, 0, 0.45).dot(n)).normalized()
+		f = frente
+		alinh = 1.0
+	if facil and o != null:
+		vel += f * maxf(6.5 - vel.dot(f), 0.0)
 	var troca := alinh < -0.35       # caiu de rabeta: de "fakie", dá para salvar
 	var custo := maxf(bate - 2.8, 0.0) * 0.20 + (1.0 - absf(alinh)) * 1.35 + (0.18 if troca else 0.0)
 	custo *= 1.35 - 0.75 * at("aereo")
@@ -605,7 +683,7 @@ func _pousar(n: Vector3, c: float, o: Mar.Onda, vs := Vector3.ZERO) -> void:
 		_revira -= TAU * signf(_revira)
 	var d := {"tempo": t_ar, "giro": rad_to_deg(giro_ar), "agarrou": agarrando, "bate": bate}
 	agarrando = false
-	equilibrio -= custo
+	_perde(custo)
 	if equilibrio <= 0.0:
 		if _saltou:
 			evento.emit("aereo_errado", d)
@@ -620,6 +698,8 @@ func _pousar(n: Vector3, c: float, o: Mar.Onda, vs := Vector3.ZERO) -> void:
 ## Volta ao pico de carona no jet-ski (a tela cobre a viagem).
 func carona(p: Vector3) -> void:
 	por(p, Vector3(0, 0, -1), SENTADO)
+	longe = false
+	inclina = 0.0
 	prof = 0.0
 	normal = Vector3.UP
 	energia = maxf(energia, 0.8)
@@ -674,22 +754,29 @@ func _cair(dt: float) -> void:
 func _nadar(dt: float) -> void:
 	agua_y = mar.altura_em(pos.x, pos.z)
 	var chao := mar.chao(pos.x, pos.z)
-	var alvo := Vector3(cmd.andar.x, 0, cmd.andar.y) * (1.55 if cmd.correr else 1.05)
+	var alvo := Vector3(cmd.andar.x, 0, cmd.andar.y) * (2.1 if cmd.correr else 1.4)
+	var fundo_agora := agua_y - pos.y
 	# depois de um caldo o corpo pode estar virado: na água a frente é sempre na horizontal
 	frente.y = 0.0
 	frente = frente.normalized() if frente.length() > 0.05 else Vector3(0, 0, 1)
 	if estado == MERGULHO:
-		alvo *= 0.9
-		alvo.y = (1.0 if cmd.subir else 0.0) - (1.0 if cmd.mergulhar else 0.0) + 0.12
-		folego = maxf(folego - dt * 0.028 * (1.5 - at("folego")), 0.0)
+		# embaixo d'água nada para onde olha: a pernada de golfinho rende mais que o crawl
+		alvo = Vector3(cmd.andar.x, cmd.vertical, cmd.andar.y).limit_length(1.0) * (3.0 if cmd.correr else 2.0)
+		alvo.y += (1.5 if cmd.subir else 0.0) - (1.5 if cmd.mergulhar else 0.0)
+		if alvo.length() < 0.1 and fundo_agora < 1.5:
+			alvo.y += 0.35                       # raso e parado o corpo boia
+		var gasto := (0.010 if facil else 0.018) * (1.5 if cmd.correr else 1.0)
+		folego = maxf(folego - dt * gasto * (1.5 - at("folego")), 0.0)
 		if folego <= 0.0:
-			alvo.y = 1.4
+			alvo.y = 1.8
 			dano.sofrer("folego", 0.06 * dt)
-	elif cmd.mergulhar:
+	elif cmd.mergulhar and agua_y - chao > 1.1:
 		_muda(MERGULHO)
-		vel.y = -1.4
+		vel.y = -1.8
 		evento.emit("mergulhou", {})
 	vel = vel.lerp(alvo, 1.0 - exp(-dt * 2.6))
+	var hor := Vector2(vel.x, vel.z).length()
+	inclina = lerpf(inclina, clampf(atan2(vel.y, maxf(hor, 0.5)), -1.25, 1.25) if estado == MERGULHO else 0.0, 1.0 - exp(-dt * 3.5))
 	var turb := mar.turbulencia(pos.x, pos.z)
 	var raso := clampf(1.0 - (agua_y - pos.y) / 2.5, 0.0, 1.0)
 	pos += (vel + Vector3(0, 0, mar.cb * 0.6 * turb * raso)) * dt
@@ -700,16 +787,37 @@ func _nadar(dt: float) -> void:
 	normal = Vector3.UP
 	if estado == NADANDO:
 		pos.y = agua_y - 0.05
-		folego = minf(folego + dt * 0.10, 1.0)
+		folego = minf(folego + dt * 0.22, 1.0)
 	else:
-		pos.y = clampf(pos.y, chao + 0.25, agua_y)
+		pos.y = clampf(pos.y, chao + 0.45, agua_y)
 		prof = agua_y - pos.y
 		if prof < 0.08 and t_estado > 0.6:
 			_muda(NADANDO)
 			evento.emit("emergiu", {})
 	bracada = fposmod(bracada + dt * 0.7, 1.0)
 	if agua_y - chao < 0.85:
+		if not longe:
+			na_mao = not (dano.quebrada or dano.solta)
+		inclina = 0.0
 		_muda(TERRA)
+
+
+## Finca a prancha na areia para andar e nadar livre, ou pega de volta.
+func soltar_na_areia() -> void:
+	if na_mao:
+		longe = true
+		na_mao = false
+		boia = Vector3(pos.x, 0, pos.z)
+		pos_prancha = pos
+		evento.emit("largou", {})
+	elif pode_montar():
+		longe = false
+		na_mao = true
+		evento.emit("montou", {})
+
+
+func pode_montar() -> bool:
+	return longe and Vector2(pos_prancha.x - pos.x, pos_prancha.z - pos.z).length() < 2.6
 
 
 func _terra(dt: float) -> void:
@@ -730,7 +838,7 @@ func _terra(dt: float) -> void:
 	folego = minf(folego + dt * 0.2, 1.0)
 	energia = minf(energia + dt * 0.08, 1.0)
 	if fundo > (0.75 if na_mao else 0.95):
-		if na_mao and not dano.quebrada:
+		if na_mao and not longe and not dano.quebrada:
 			_muda(REMANDO)
 			frente = Vector3(vel.x, 0, vel.z).normalized() if vel.length() > 0.5 else Vector3(0, 0, -1)
 			evento.emit("na_agua", {})

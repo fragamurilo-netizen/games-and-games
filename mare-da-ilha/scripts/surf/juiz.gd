@@ -147,7 +147,7 @@ func _add(nome: String, valor: float, d: Dictionary) -> void:
 	for m: Dictionary in lista:
 		if m["nome"] == nome:
 			rep += 1
-	var m := {"nome": nome, "valor": valor * pow(0.80, rep), "t": t, "onda": onda_id, "pos": s.pos}
+	var m := {"nome": nome, "valor": valor * pow(0.80, rep) * s.merito, "t": t, "onda": onda_id, "pos": s.pos}
 	m.merge(d)
 	lista.append(m)
 	manobra.emit(m)

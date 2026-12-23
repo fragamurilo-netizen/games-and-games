@@ -43,6 +43,8 @@ const INJURIES := {
 	"nariz": ["Nariz quebrado", "rosto", 3, 6, 0],
 	"orbita": ["Fratura na órbita", "rosto", 8, 12, 1],
 	"mao": ["Mão fraturada", "mao", 6, 10, 1],
+	"mao_leve": ["Mão machucada", "mao", 2, 5, 0],
+	"joelho_leve": ["Joelho torcido", "joelho", 3, 7, 0],
 	"costela": ["Costela trincada", "costela", 4, 8, 1],
 	"ombro": ["Lesão no ombro", "ombro", 6, 14, 1],
 	"joelho": ["Lesão no joelho", "joelho", 8, 20, 1],
@@ -373,9 +375,13 @@ static func after_fight(w: GameWorld, f: Fighter, b: Bout, st: Dictionary, res_c
 	# Suspensão médica da comissão: nocaute pede de dois a três meses sem contato; luta dura e
 	# corte feio também tiram de combate por umas semanas.
 	if ko_loss:
-		var strikes := method == "KO" or not String(b.result.get("detail", "")).contains("médic")
+		# Só o golpe que apaga ou o árbitro que salva conta para o protocolo de concussão. Corte,
+		# lesão e toalha param antes disso (é o que a toalha protege).
+		var how := String(b.result.get("detail", ""))
+		var strikes := method == "KO" or not (how.contains("médic") or how == "desistência no corner")
 		f.suspension = maxi(f.suspension, r.randi_range(9, 13) if method == "KO" else (r.randi_range(6, 9) if strikes else r.randi_range(4, 6)))
-		_concussion(w, f, r)
+		if strikes:
+			_concussion(w, f, r)
 	elif dmg > 1.6:
 		f.suspension = maxi(f.suspension, r.randi_range(4, 6))
 	# Finalização em que não bateu: apagou no estrangulamento (a comissão suspende como um
@@ -390,8 +396,26 @@ static func after_fight(w: GameWorld, f: Fighter, b: Bout, st: Dictionary, res_c
 			sub_injury = "joelho" if (det.contains("calcanhar") or det.contains("joelho") or det.contains("botinha")) else "ombro"
 	if cut > 0.6:
 		f.suspension = maxi(f.suspension, r.randi_range(3, 5))
+	# O que aconteceu lá dentro (FightIncidents) é a lesão de depois.
+	var side := 0 if b.a == f.id else 1
+	var hurts: Array = b.result.get("hurts", [[], []])
+	var seen := ""
+	var grade := 0
+	for h: Array in hurts[side]:
+		if int(h[1]) > grade:
+			grade = int(h[1])
+			seen = String(h[0])
+	if seen != "" and sub_injury == "":
+		f.relapse = {}
+		var key0 := "lca" if seen == "joelho" and grade >= 3 else seen
+		if grade < 2 and INJURIES.has(seen + "_leve"):
+			key0 = seen + "_leve"
+		var span: Array = INJURIES[key0]
+		injure(w, f, key0, "na luta", clampi(r.randi_range(int(span[2]), int(span[3])) + (2 if grade >= 2 else 0), 1, 40))
+		f.rest_until = w.week + rest_weeks(w, f, b, dmg, res_code, method, rounds_done, last_time)
+		return
 	# Lesão da luta: pelo dano que levou (corte feio abre o supercílio).
-	var p := clampf(dmg * 0.12 + (0.3 if cut > 0.6 else 0.0), 0.0, 0.6)
+	var p := clampf(dmg * 0.092 + (0.3 if cut > 0.6 else 0.0), 0.0, 0.6)
 	if not f.relapse.is_empty():
 		p += float(f.relapse.get("p", 0.0)) * 0.35
 	if sub_injury == "" and r.randf() < p:

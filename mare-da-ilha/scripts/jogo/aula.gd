@@ -1,88 +1,81 @@
 class_name Aula
 extends RefCounted
-## Escola de surf: oito lições curtas dentro de uma sessão de free surf. Cada uma espera o jogador
-## fazer o movimento de verdade; nada é cronometrado e cair não custa nada.
+## Primeira aula: aparece sozinha até a pessoa ter feito cada coisa uma vez. Um passo por vez, sem
+## parar o jogo. O que já foi feito fica salvo em Perfil.d["aula"].
 
-signal passou(i: int)
+signal passou(titulo: String)
 signal formou
 
-const PREMIO := 1000
-## Pico e mar da aula: onda comprida, terral fraco, tamanho de gente.
-const CFG := {"modo": "livre", "aula": true, "pico": "saquarema", "rivais": [], "cond": {"altura": 1.8, "periodo": 13.0, "vento": 2.5, "hora": 9.2, "chuva": 0.0, "nuvens": 0.35, "semente": 12, "so_serie": true}}
-
-## [título, o que fazer, por quê, teclas]
-const LICOES := [
-	["Reme", "Segure para a frente e sinta a prancha ganhar velocidade.", "A remada cansa: solte um pouco para o fôlego voltar.", ["cima"]],
-	["Aponte para a praia", "Vire a prancha até o bico olhar para a areia.", "Quem está virado para a praia já sai na frente quando a onda chega.", ["esq", "dir"]],
-	["Pegue a onda e fique em pé", "Quando a onda levantar a rabeta, reme forte e fique em pé.", "Apertar cedo demais afoga o bico. Espere o aviso aparecer embaixo.", ["cima", "levanta"]],
-	["Corra a linha", "Siga na parede por quatro segundos, sempre para o lado aberto.", "Longe da espuma a onda empurra mais. Suba e desça para ganhar velocidade.", ["esq", "dir"]],
-	["Faça uma manobra", "Desça até a base, vire para cima e jogue a prancha no alto da onda.", "Quanto mais perto do lábio e mais rápido, mais a manobra vale.", ["cima", "esq", "dir"]],
-	["Entre no tubo", "Fique perto da espuma, na altura do peito, e segure quando o lábio cair.", "As próximas ondas vêm mais cavadas. Se o lábio passar na frente, suba a linha.", ["tubo"]],
-	["Fure a onda", "Reme para o fundo e mergulhe com a prancha antes de o espumeiro chegar.", "A hora certa é quando ele está a uns três metros.", ["cima", "fura"]],
-	["Escolha a sua câmera", "Troque de câmera até achar a que mais gosta. Tem primeira pessoa também.", "Depois de uma onda, dá para rever tudo no replay.", ["camera"]],
+const PREMIO := 500
+const PASSOS := [
+	["pegar", "levanta", "Pegue uma onda", "O surfista rema sozinho até a próxima boa"],
+	["em_pe", "levanta", "Fique em pé", "Aperte quando o aviso acender"],
+	["sobe", "cima", "Suba e desça a parede", "Para cima vai ao lábio, para baixo ganha velocidade"],
+	["manobra", "levanta", "Faça uma manobra", "Um toque: ele sobe e bate no lábio"],
+	["tubo", "tubo", "Entre no tubo", "Segure quando o lábio começar a cair"],
+	["aereo", "levanta", "Voe", "Com velocidade, segure o botão até sair do lábio"],
+	["mergulho", "fura", "Mergulhe", "Sentado na prancha. No fundo, nade para onde olha"],
 ]
-
-var se: Sessao
-var i := 0
-var k := 0.0                 # andamento da lição, 0..1
-var t_ok := 9.0              # segundos desde a última lição cumprida
-var _cam := -1
+var _alto := false
+var _baixo := false
+var t_feito := 9.0            # tempo desde o último passo cumprido (animação)
 
 
-func ligar(s: Sessao) -> void:
-	se = s
-	_cam = s.cam.modo
+static func feita() -> bool:
+	return bool(Perfil.d.get("tutorial", false))
 
 
-func pronta() -> bool:
-	return i >= LICOES.size()
+static func _marcas() -> Dictionary:
+	if not Perfil.d.has("aula"):
+		Perfil.d["aula"] = {}
+	return Perfil.d["aula"]
 
 
-## O jet-ski da escola devolve o aluno ao pico depois de cada onda; para furar onda, ele volta remando.
-func traz() -> bool:
-	return i < 6
+## Índice do passo atual, ou -1 quando acabou.
+func atual() -> int:
+	if feita():
+		return -1
+	for i in PASSOS.size():
+		if not _marcas().has(PASSOS[i][0]):
+			return i
+	return -1
 
 
-func manobra(m: Dictionary) -> void:
-	var n := str(m["nome"])
-	if i == 4 and not n.begins_with("tubo") and not n.begins_with("drop") and n != "cavada":
-		k = 1.0
-	elif i == 5 and n.begins_with("tubo"):
-		k = 1.0
-
-
-func passo(d: float) -> void:
-	t_ok += d
-	if pronta():
+func fez(k: String) -> void:
+	if feita() or _marcas().has(k):
 		return
-	var s := se.eu
-	match i:
-		0:
-			k += d / 2.5 if s.remando_forca > 0.25 and s.estado == Surfista.REMANDO else 0.0
-		1:
-			k += d / 0.8 if s.frente.z > 0.85 and s.estado in [Surfista.REMANDO, Surfista.SENTADO, Surfista.SUBINDO, Surfista.SURFANDO] else 0.0
-		2:
-			k = clampf(s.t_estado / 1.0, 0.0, 1.0) if s.estado == Surfista.SURFANDO else 0.0
-		3:
-			k = clampf(s.t_estado / 4.0, 0.0, 1.0) if s.estado == Surfista.SURFANDO else 0.0
-		5:
-			k = maxf(k, clampf(s.t_tubo / 0.7, 0.0, 1.0)) if s.no_tubo > 0.5 else k
-		6:
-			if s.estado == Surfista.FURANDO:
-				k = 1.0
-		7:
-			if se.cam.modo != _cam:
-				k = 1.0
-	if k >= 1.0:
-		cumpre()
-
-
-func cumpre() -> void:
-	i += 1
-	k = 0.0
-	t_ok = 0.0
-	_cam = se.cam.modo
-	se.mar.cavado = 0.65 if i == 5 else 0.0
-	passou.emit(i)
-	if pronta():
+	for i in PASSOS.size():
+		if PASSOS[i][0] == k:
+			_marcas()[k] = true
+			t_feito = 0.0
+			passou.emit(str(PASSOS[i][2]))
+	if atual() < 0:
+		Perfil.d["tutorial"] = true
+		Perfil.ganhar(PREMIO)
 		formou.emit()
+
+
+func passo(dt: float, s: Surfista, f: Facil) -> void:
+	if feita():
+		return
+	t_feito += dt
+	if f != null and f.quer_onda:
+		fez("pegar")
+	if s.estado == Surfista.SURFANDO and s.t_estado > 0.8:
+		_alto = _alto or s.altura_parede > 0.72
+		_baixo = _baixo or (s.altura_parede < 0.28 and s.altura_parede > 0.0)
+		if _alto and _baixo:
+			fez("sobe")
+
+
+func evento(n: String) -> void:
+	match n:
+		"em_pe": fez("pegar"); fez("em_pe")
+		"tubo_entra": fez("tubo")
+		"decola": fez("aereo")
+		"mergulhou": fez("mergulho")
+
+
+static func recomecar() -> void:
+	Perfil.d["tutorial"] = false
+	Perfil.d["aula"] = {}

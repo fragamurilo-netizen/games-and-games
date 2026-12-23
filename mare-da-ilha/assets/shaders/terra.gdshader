@@ -8,12 +8,14 @@ uniform sampler2D chao_t : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D ruido : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 areia_tinta = vec3(1.4, 1.3, 1.15);
 uniform vec3 mata = vec3(0.055, 0.085, 0.022);
-uniform vec3 capim = vec3(0.16, 0.17, 0.06);
 uniform vec3 pedra = vec3(0.30, 0.26, 0.21);
 uniform float verde = 0.8;         // quanto do chão é mata
 uniform float praia_alt = 3.4;     // até onde vai a areia
 uniform float chuva = 0.0;
 uniform float rocha_em = 0.20;     // inclinação em que o mato cede à pedra
+uniform sampler2D costa_tex : filter_linear, repeat_disable;
+uniform float x0 = -256.0; uniform float dx = 1.0;
+#include "res://assets/shaders/gramado.gdshaderinc"
 varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; }
 // duas leituras giradas em escalas sem múltiplo comum: a mata não repete desenho
@@ -38,6 +40,20 @@ void fragment() {
 	vec3 cr = tri(rocha, wp, w, 0.035); cr = cr * 1.4 * tri(rocha, wp, w, 0.21) * 1.9 * pedra * mix(0.7, 1.35, r2.r) * 2.6;
 	vec3 ca = texture(areia, wp.xz * 0.35).rgb * mix(1.0, 0.86, r2.g) * areia_tinta;
 	vec3 c = mix(cc, cm, ma); c = mix(c, cr, ro); c = mix(c, ca, ar);
+	// grama, terreiro batido e estrada de terra com dois trilhos de roda
+	vec4 vd = verde_em(wp.xz);
+	if (vd.a > 0.0) {
+		vec3 barro = mix(vec3(dot(ch, vec3(0.3, 0.5, 0.2))), ch, 0.45) * vec3(1.08, 0.90, 0.70);
+		c = mix(c, chao_verde(wp.xz, barro, dist), gramado(wp.xz, vd) * (1.0 - ro));
+		float de = da_estrada(wp.xz, vd) + (r3.g - 0.5) * 0.9;
+		float leito = smoothstep(3.3, 2.3, de);
+		float trilho = exp(-pow((de - 0.78) / 0.30, 2.0));
+		vec3 ct = barro * mix(0.88, 1.12, r2.r) * mix(1.0, 0.74, trilho) * mix(1.10, 1.0, smoothstep(0.2, 0.9, de));
+		float mato = gramado(wp.xz, vd) * smoothstep(2.0, 0.6, de);
+		c = mix(c, mix(ct, chao_verde(wp.xz, barro, dist), mato * 0.8), leito);
+		c = mix(c, barro * mix(0.9, 1.15, r3.g), smoothstep(0.35, 0.85, vd.b + (r3.b - 0.5) * 0.5) * 0.85);
+		ma *= 1.0 - max(leito, vd.b);
+	}
 	// linha escura molhada perto d'água
 	c *= mix(0.55, 1.0, smoothstep(0.15, 0.9, wp.y + (nn - 0.5) * 0.5));
 	vec3 nt = n;

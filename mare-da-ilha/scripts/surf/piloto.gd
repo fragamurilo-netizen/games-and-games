@@ -15,6 +15,7 @@ var ajuste_z := -3.0
 var linha := 0                # variação de posição no pico
 var t_fase := 0.0
 var fase_entrada := -0.35      # quanto a onda já armou quando ele fica em pé (0 = vertical)
+var _passa := -1               # onda que ele já viu que não alcança: deixa passar
 var _p_id := -1
 var _p_ant := 0.0
 var _p_seg := 0.6
@@ -92,7 +93,8 @@ func _escolher() -> void:
 		return
 	for o in s.mar.ondas:
 		var falta := s.pos.z - o.zc
-		if falta > 14.0 and falta < 95.0 and o.forca > float(_querer.get("exigencia", 0.8)) and pode_ir.call(o):
+		if falta > 14.0 and falta < 95.0 and o.forca > float(_querer.get("exigencia", 0.8)) and o.id != _passa and pode_ir.call(o) \
+				and s.mar.quando(o, s.pos.x, fase_entrada) - s.mar.t > 0.8:      # a que já vem quebrando se fura, não se rema
 			alvo = o
 			return
 
@@ -117,6 +119,11 @@ func _remar(dt: float) -> void:
 		var falta := t_ent - m.t
 		var praia := Vector3(0.12 * m.lado, 0, 1).normalized()
 		if falta < -1.6 or (falta > 3.0 and absf(z_ent - s.pos.z) > falta * 1.7 + 4.0):
+			alvo = null
+			return
+		# faltou remar para fora: a onda quebraria antes de chegar nele. Deixa passar e fura
+		if falta > 0.5 and falta < 5.2 and s.pos.z - z_ent > 3.0 + falta * 0.5:
+			_passa = alvo.id
 			alvo = null
 			return
 		if falta > 5.2:

@@ -42,6 +42,10 @@ jobs:
         run: bash tools/ci_run.sh sim_test --horas=24
       - name: Partida (sem tela)
         run: bash tools/ci_run.sh play_test
+      - name: 1ª e 3ª pessoa (troca de vista, mira no centro, paredes, dentro de casa, carro)
+        run: bash tools/ci_run.sh view_test
+      - name: Movimentação e controles (pular, transpor, escalar, degrau, queda, troca de teclas)
+        run: bash tools/ci_run.sh movement_test
       - name: Teleporte pelo mapa (chão, célula e estado do jogador)
         run: bash tools/ci_run.sh teleport_test
       - name: Física (Jolt, objetos soltos, batidas)
@@ -60,6 +64,12 @@ jobs:
         run: bash tools/ci_run.sh civic_map_test
       - name: Comércio de bairro no mapa (padaria, bar, oficina, banco; nomes e atendimento)
         run: bash tools/ci_run.sh commerce_test
+      - name: Escritórios do centro (empresa por andar, elevador, portaria e recepções)
+        run: bash tools/ci_run.sh office_test
+      - name: Rodoviária e aeroporto por dentro (passagem, raio-x, portão e viagem)
+        run: bash tools/ci_run.sh terminal_test
+      - name: Autódromo, zoológico e hangar (boxes, torre, camarotes, veterinária, ingresso e dia de pista)
+        run: bash tools/ci_run.sh venue_test
       - name: Lugares marcantes do mapa (cada um acha lugar no relevo e a obra fica de pé)
         run: bash tools/ci_run.sh marcos_test
       - name: Mobília da rua e das praças no mapa (ponto de ônibus, orelhão, placa, parquinho)
@@ -90,11 +100,19 @@ jobs:
         run: bash tools/ci_run.sh home_test
       - name: Moradores pelo bairro e escritórios do centro
         run: bash tools/ci_run.sh bairro_test
+      - name: Voz dos moradores (cada um com a sua, boca com o som, nada sobre a cabeça)
+        run: |
+          python3 tools/content/vozes.py --conferir || echo "::warning::há fala sem gravação (sai em simlish); rode tools/content/vozes.py"
+          bash tools/ci_run.sh voices_test
       - name: Bicicleta, skate (grind e pista) e surf
         run: bash tools/ci_run.sh ride_test
       - name: Controle (DualSense, Xbox, 8BitDo)
         run: bash tools/ci_run.sh pad_test
       - name: Câmera aberta dentro de casa (sem recorte, não atravessa parede nem porta)
         run: bash tools/ci_run.sh indoor_cam_shots
+      - name: Movimentos gravados (sola no chão, sem tranco, braço contra perna)
+        run: bash tools/ci_run.sh movimentos_test
+      - name: Levantar da cadeira e pegar do chão (jogador e morador, no jogo)
+        run: bash tools/ci_run.sh pegar_test
       - name: Cavalos e pesca (assobio, montar, andamentos, manadas, píer, fisgar, vender)
         run: bash tools/ci_run.sh horse_fish_test

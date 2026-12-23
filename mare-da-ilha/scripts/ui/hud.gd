@@ -94,17 +94,17 @@ func _draw() -> void:
 			_corpo(W)
 			_series(W)
 			_dicas(W)
-		if se.aula != null:
-			_aula(se.aula)
+			_aula(W)
+			_mergulho(W)
+		if se.escola != null:
+			_escola(se.escola)
 	if not _nota.is_empty() and not replay:
 		_juizes(W)
 	if _aviso_t < 3.2 and not replay:
 		_faixa(W)
 	if _leg_t < 4.0 and not replay and _legenda != "":
 		var a := clampf(4.0 - _leg_t, 0.0, 1.0)
-		Tema.texto(self, Vector2(W.x * 0.5, W.y - 118), _legenda, "txt", 22, Color(Tema.ESPUMA, a), 0.5)
-	if se.eu != null and se.eu.estado == Surfista.MERGULHO:
-		pass
+		Tema.texto(self, Vector2(W.x * 0.5, W.y - (204 if se.eu != null and se.eu.estado == Surfista.MERGULHO else 118)), _legenda, "txt", 22, Color(Tema.ESPUMA, a), 0.5)
 	if _fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, W), Color(0.01, 0.03, 0.045, _fade))
 
@@ -175,7 +175,7 @@ func _onda_atual(W: Vector2) -> void:
 			draw_rect(r, Color(0, 0, 0, 0.4 * a))
 			draw_rect(Rect2(r.position, Vector2(220 * clampf(s.equilibrio, 0, 1), 5)), Color(Tema.PERIGO.lerp(Tema.SOL, clampf(s.equilibrio * 1.6, 0, 1)), a))
 	# tubo: tempo grande no alto, com anel que fecha
-	if _tubo > 0.01 and s.t_tubo > 0.0:
+	if _tubo > 0.01 and s.t_tubo > 0.0 and s.estado != Surfista.VOANDO:
 		var c := Vector2(W.x * 0.5, 112)
 		var a := _tubo
 		draw_circle(c, 58, Color(0.02, 0.07, 0.1, 0.62 * a), true, -1, true)
@@ -196,9 +196,41 @@ func _onda_atual(W: Vector2) -> void:
 			draw_rect(Rect2(x - 120.0 * clampf(float(m["valor"]) / 8.0, 0.1, 1.0), y + 11, 120.0 * clampf(float(m["valor"]) / 8.0, 0.1, 1.0), 4), Color(Tema.SOL if forte else Tema.CORAL, a))
 			y += 18
 		y += 34
+	if se.combo > 1:
+		var cb := 1.0 + 0.25 * exp(-float(_man[0]["t"]) * 7.0) if not _man.is_empty() else 1.0
+		Tema.texto(self, Vector2(W.x - 54, W.y * 0.40 - 52), "combo %d" % se.combo, "num", int(46 * cb), Tema.CORAL, 1.0)
 	if s.estado == Surfista.VOANDO and s.t_ar > 0.15:
 		var g := absf(rad_to_deg(s.giro_ar))
 		Tema.texto(self, Vector2(W.x * 0.5, 128), "%d°" % int(g), "num", 72, Tema.ESPUMA, 0.5)
+
+
+## Passo atual da primeira aula, no alto e à esquerda.
+func _aula(W: Vector2) -> void:
+	if se.aula == null:
+		return
+	var i := se.aula.atual()
+	if i < 0 or _tubo > 0.01 or se.eu.estado in [Surfista.VOANDO, Surfista.MERGULHO, Surfista.TERRA]:
+		return
+	var p: Array = Aula.PASSOS[i]
+	var e := Tema.sai(se.aula.t_feito * 1.6)
+	var o := Vector2(40.0 - (1.0 - e) * 60.0, 36.0)
+	var n := Aula.PASSOS.size()
+	Tema.caixa(self, Rect2(o, Vector2(430, 104)), Color(0.024, 0.075, 0.106, 0.78), 6)
+	Tema.tecla(self, o + Vector2(20, 40), p[1], 34)
+	var x := 34.0 + maxf(Tema.largura(Controle.tecla(p[1]), "cond_b", 20) + 20.0, 34.0)
+	Tema.texto(self, o + Vector2(x, 49), str(p[2]), "cond_b", 28, Tema.ESPUMA)
+	Tema.texto(self, o + Vector2(20, 82), str(p[3]), "txt", 17, Tema.CINZA)
+	for k in n:
+		draw_rect(Rect2(o.x + 430.0 * k / n + 1.0, o.y + 101, 430.0 / n - 2.0, 3), Tema.LAGOA if k < i else Color(Tema.ESPUMA, 0.25))
+
+
+## Profundidade e achados, só debaixo d'água.
+func _mergulho(W: Vector2) -> void:
+	var s := se.eu
+	if s.estado != Surfista.MERGULHO:
+		return
+	Tema.texto(self, Vector2(54, W.y - 60), ("%.1f" % s.prof).replace(".", ","), "num", 88, Tema.ESPUMA)
+	Tema.texto(self, Vector2(54, W.y - 34), "m de profundidade", "cond", 22, Tema.CINZA)
 
 
 static func _cap(t: String) -> String:
@@ -228,6 +260,8 @@ func _corpo(W: Vector2) -> void:
 			draw_colored_polygon(PackedVector2Array([q + Vector2(0, -10), q + Vector2(9, 14), q + Vector2(10, 50), q + Vector2(6, 90), q + Vector2(-6, 90), q + Vector2(-10, 50), q + Vector2(-9, 14)]), cor)
 			if s.dano.quebrada:
 				draw_line(q + Vector2(-13, 44), q + Vector2(13, 38), Tema.TINTA, 5.0, true)
+	if not _nota.is_empty() and _nota["eu"] and s.estado != Surfista.MERGULHO:
+		return                       # o painel dos juízes ocupa este lugar
 	if s.folego < 0.98 or s.estado in [Surfista.MERGULHO, Surfista.CAINDO]:
 		var nota_na_tela: bool = not _nota.is_empty() and _nota["eu"]
 		var c := Vector2(W.x * 0.5 - (430.0 if nota_na_tela else 0.0), W.y - (182.0 if nota_na_tela else 92.0))
@@ -274,7 +308,7 @@ func _series(W: Vector2) -> void:
 
 func _dicas(W: Vector2) -> void:
 	var d := se.dicas()
-	if d.is_empty():
+	if d.is_empty() or (not _nota.is_empty() and _nota["eu"] and se.eu.estado != Surfista.MERGULHO):
 		return
 	var forte: bool = d[0].size() > 2
 	var tot := 0.0
@@ -297,18 +331,19 @@ func _dicas(W: Vector2) -> void:
 # ------------------------------------------------------------------ escola
 
 ## Cartão da lição, no alto à esquerda, com o andamento embaixo.
-func _aula(u: Aula) -> void:
+## Lição da escola: título, o que fazer, por quê e as teclas ao lado do cartão.
+func _escola(u: Escola) -> void:
 	if u.pronta():
 		return
-	var l: Array = Aula.LICOES[u.i]
+	var l: Array = Escola.LICOES[u.i]
 	var ent := Tema.sai(clampf(u.t_ok * 2.2, 0.0, 1.0))      # o cartão novo entra deslizando
 	var w := 560.0
 	var o := Vector2(56.0 - 60.0 * (1.0 - ent), 56.0)
 	Tema.caixa(self, Rect2(o, Vector2(w, 208)), Color(Tema.TINTA, 0.84 * ent), 6)
-	for q in Aula.LICOES.size():
+	for q in Escola.LICOES.size():
 		var c := Tema.LAGOA if q < u.i else (Tema.CORAL if q == u.i else Color(1, 1, 1, 0.16))
 		draw_rect(Rect2(o + Vector2(26 + q * 30.0, 24), Vector2(24, 5)), Color(c, c.a * ent))
-	Tema.texto(self, o + Vector2(w - 26, 33), "Lição %d de %d" % [u.i + 1, Aula.LICOES.size()], "txt", 17, Color(Tema.CINZA, ent), 1.0)
+	Tema.texto(self, o + Vector2(w - 26, 33), "Lição %d de %d" % [u.i + 1, Escola.LICOES.size()], "txt", 17, Color(Tema.CINZA, ent), 1.0)
 	Tema.texto(self, o + Vector2(26, 78), str(l[0]).to_upper(), "tit", 34, Color(Tema.ESPUMA, ent))
 	var y := o.y + 110.0
 	for q: Array in [[l[1], Tema.ESPUMA], [l[2], Tema.CINZA]]:

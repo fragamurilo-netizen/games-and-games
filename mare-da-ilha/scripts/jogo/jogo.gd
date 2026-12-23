@@ -17,7 +17,7 @@ var _ultimo_cfg := {}
 var _med_n := -90
 var _med_t := 0
 const DICAS := ["Reme com força quando a onda levantar a rabeta e só então fique em pé.", "No tubo, segure a linha alta: descer demais tira a prancha da parede.", "Manobra repetida vale menos. Varie para agradar aos juízes.",
-	"Fure a onda antes de o espumeiro chegar: a hora certa é quando ele está a uns três metros.", "Quem pega a onda perde a prioridade. Espere a melhor da série.", "Prancha com mais volume rema melhor; com menos, vira mais rápido.",
+	"Desça até o pé da onda antes de pedir a manobra: ela sai mais forte e vale mais.", "Sentado na prancha dá para largar tudo e mergulhar. Olhe no fundo: tem coisa lá.", "Quem pega a onda perde a prioridade. Espere a melhor da série.", "Prancha com mais volume rema melhor; com menos, vira mais rápido.",
 	"Corte na pele chama atenção de tubarão. Trate no quiosque.", "Quilha grande segura no tubo; quilha pequena solta a rabeta.", "Aperte R depois da onda para ver o replay."]
 
 
@@ -125,7 +125,7 @@ func abrir_menu(primeiro := false) -> void:
 	create_tween().tween_property(menu, "preto", 0.0, 0.7)
 	som.musica("menu")
 	if primeiro and not bool(Perfil.d["tutorial"]) and int(Perfil.d["ondas"]) == 0 and Perfil.salvar_ligado:
-		menu.perguntar("Primeira vez no mar?", "A escola ensina a remar, ficar em pé, manobrar e entubar em oito lições curtas. Quem se forma ganha R$ %s." % Menu.milhar(Aula.PREMIO), "Fazer a aula", aula, "Agora não")
+		menu.perguntar("Primeira vez no mar?", "Entre num mar fácil e o jogo mostra, um passo por vez, o que apertar: pegar a onda, manobrar, entubar e voar. Completar a aula paga R$ %s." % Menu.milhar(Aula.PREMIO), "Entrar no mar", estreia, "Agora não")
 		menu._pergunta["i"] = 0
 
 
@@ -161,31 +161,39 @@ func jogar(cfg: Dictionary, vale_circuito := false) -> void:
 	se.pediu.connect(_pedido)
 	se.terminou.connect(_acabou)
 	se.onda_feita.connect(_onda)
-	if se.aula != null:
-		se.aula.passou.connect(_licao)
+	if se.escola != null:
+		se.escola.passou.connect(_licao)
 	menu.carregando = {}
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	som.musica("jogo")
 
 
+## Primeira vez no mar: free surf no mar da escola, com a primeira aula do controle escolhido.
+func estreia() -> void:
+	var c: Dictionary = Escola.CFG.duplicate(true)
+	c.erase("escola")
+	c["titulo"] = "Primeira aula"
+	await jogar(c)
+
+
 ## Escola de surf, com a prancha que mais ajuda a aprender e o surfista escolhido.
-func aula() -> void:
-	var c: Dictionary = Aula.CFG.duplicate(true)
+func escola() -> void:
+	var c: Dictionary = Escola.CFG.duplicate(true)
 	c["titulo"] = "Escola de surf"
 	await jogar(c)
 
 
 func _licao(i: int) -> void:
 	som.interface("conquista")
-	if i < Aula.LICOES.size():
-		se.hud.avisar("Boa! Próxima: %s" % str(Aula.LICOES[i][0]).to_lower())
+	if i < Escola.LICOES.size():
+		se.hud.avisar("Boa! Próxima: %s" % str(Escola.LICOES[i][0]).to_lower())
 		return
-	var primeira := not bool(Perfil.d["tutorial"])
-	Perfil.d["tutorial"] = true
+	var primeira := not bool(Perfil.d["escola"])
+	Perfil.d["escola"] = true
 	if primeira:
-		Perfil.ganhar(Aula.PREMIO)
+		Perfil.ganhar(Escola.PREMIO)
 	Perfil.salvar()
-	se.hud.avisar("Você se formou!" + ("  +R$ %s" % Menu.milhar(Aula.PREMIO) if primeira else ""))
+	se.hud.avisar("Você se formou!" + ("  +R$ %s" % Menu.milhar(Escola.PREMIO) if primeira else ""))
 	se.hud.legenda("O mar é seu. Pause para voltar ao menu quando quiser.")
 
 
@@ -250,6 +258,12 @@ func _onda(r: Dictionary, valeu: bool) -> void:
 	o.reverse()
 	var tot: float = (o[0] if o.size() > 0 else 0.0) + (o[1] if o.size() > 1 else 0.0)
 	var novo := Perfil.recorde(p, "nota", r["nota"])
+	# toda onda completa paga um pouco; emendar manobras paga mais
+	if not r["queda"] and float(r["nota"]) >= 2.0:
+		var pago := int(round(float(r["nota"]) * 8.0 + maxi(se.melhor_combo - 1, 0) * 15.0) / 5.0) * 5
+		Perfil.ganhar(pago)
+		se.hud.legenda("+R$ %d%s" % [pago, "  combo de %d" % se.melhor_combo if se.melhor_combo > 1 else ""])
+	se.melhor_combo = 0
 	Perfil.recorde(p, "total", tot)
 	var tubo := 0.0
 	for m: Dictionary in r["manobras"]:
@@ -307,6 +321,8 @@ func _usar() -> void:
 			_na_ilha(telas.loja())
 		"quiosque":
 			_na_ilha(telas.quiosque())
+		"jipe":
+			se.entrar_no_jipe()
 		"salva_vidas":
 			se.hud.legenda(telas.boletim())
 

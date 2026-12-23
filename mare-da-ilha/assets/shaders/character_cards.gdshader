@@ -67,9 +67,11 @@ void fragment() {
 	float enx = soak * fio_molha;
 	ALBEDO *= mix(1.0, 0.45, enx);
 	ROUGHNESS = mix(base_rough, 0.33, enx);
-	SPECULAR = mix(base_spec, 0.40, enx);
+	// a mecha afina na ponta e de longe vira um borrão: ali o brilho some em vez de virar pó branco
+	SPECULAR = mix(base_spec, 0.40, enx) * mix(0.25, 1.0, perto) * smoothstep(1.0, 0.55, tuv.y);
 	// raiz um pouco mais escura que as pontas (oclusão entre os fios)
-	BACKLIGHT = ALBEDO * 0.30;
+	// a luz que atravessa já é multiplicada pelo albedo: com cor aqui o topo do cabelo ficava laranja
+	BACKLIGHT = vec3(0.34);
 	AO = mix(0.55, 1.0, t.a);
 	AO_LIGHT_AFFECT = 0.4;
 }

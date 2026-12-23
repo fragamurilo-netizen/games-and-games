@@ -8,7 +8,13 @@ signal som(qual: String)
 var pilha: Array = []                 # {id, titulo, sub, itens, sel, painel, fundo, voltar, largura}
 var _rot: Dictionary = {}             # animação por item
 var _entra := 0.0
-var _rep := 0.0
+var _seg := Vector2i.ZERO              # direção que está sendo segurada
+var _seg_t := 0.0                     # há quanto tempo
+var _rep := 0.0                       # quanto falta para repetir
+var _repete := false                  # só repete a direção que começou nesta tela
+var _alav := {}                       # aparelho -> posição do analógico esquerdo
+var _alav_d := Vector2i.ZERO
+var _cruz := {}                       # aparelho -> {botão do direcional: true}
 var _rol := 0.0
 var _t := 0.0
 var _ret: Array = []                  # retângulos clicáveis [Rect2, indice, parte]
@@ -28,6 +34,15 @@ var ativo := true
 var dicas_extra: Array = []
 
 const X := 84.0
+# Repetição ao segurar uma direção, em segundos
+const ESPERA := 0.45                  # antes da primeira repetição
+const PASSO_LISTA := 0.17
+const PASSO_ESCOLHA := 0.32           # opções que dão a volta
+const PASSO_BARRA := 0.10
+# Analógico: só conta depois de LIGA e só solta abaixo de SOLTA, para o tremor não virar toque
+const LIGA := 0.55
+const SOLTA := 0.35
+const CRUZ := {JOY_BUTTON_DPAD_UP: Vector2i.UP, JOY_BUTTON_DPAD_DOWN: Vector2i.DOWN, JOY_BUTTON_DPAD_LEFT: Vector2i.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2i.RIGHT}
 
 
 func _ready() -> void:
@@ -35,6 +50,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_logo = Texturas.de("res://assets/marca/logo.png")
+	Input.joy_connection_changed.connect(func(ap: int, _ligou: bool) -> void:
+		_alav.erase(ap)
+		_cruz.erase(ap))
 
 
 func foto(n: String) -> Texture2D:
@@ -93,6 +111,7 @@ func refazer(itens: Array) -> void:
 func _chegou() -> void:
 	_entra = 0.0
 	_rol = 0.0
+	_repete = false
 	_rot.clear()
 	var t := tela()
 	if t["itens"].size() > 0 and t["itens"][t["sel"]].get("k", "b") == "s":
@@ -200,9 +219,91 @@ func _editar(it: Dictionary) -> void:
 		texto_edit = null)
 
 
+func _ouvindo() -> bool:
+	return ativo and not pilha.is_empty() and carregando.is_empty() and preto <= 0.5
+
+
+## Guarda analógico e direcional de cada aparelho. Devolve true se o evento era de um deles.
+func _le_controle(e: InputEvent) -> bool:
+	if e is InputEventJoypadMotion:
+		var m := e as InputEventJoypadMotion
+		if m.axis != JOY_AXIS_LEFT_X and m.axis != JOY_AXIS_LEFT_Y:
+			return false
+		var v: Vector2 = _alav.get(m.device, Vector2.ZERO)
+		if m.axis == JOY_AXIS_LEFT_X:
+			v.x = m.axis_value
+		else:
+			v.y = m.axis_value
+		_alav[m.device] = v
+		return true
+	if e is InputEventJoypadButton and CRUZ.has((e as InputEventJoypadButton).button_index):
+		var b := e as InputEventJoypadButton
+		var c: Dictionary = _cruz.get_or_add(b.device, {})
+		if b.pressed:
+			c[b.button_index] = true
+		else:
+			c.erase(b.button_index)
+		return true
+	return false
+
+
+## Uma direção por vez, juntando analógico, direcional e teclado.
+func _rumo() -> Vector2i:
+	var v := Vector2.ZERO
+	for q: Vector2 in _alav.values():
+		if q.length() > v.length():
+			v = q
+	var preso := v.dot(Vector2(_alav_d))
+	var solto := absf(v.y) if _alav_d.x != 0 else absf(v.x)
+	if _alav_d == Vector2i.ZERO or preso < SOLTA or solto > preso + 0.2:
+		_alav_d = Vector2i.ZERO
+		if maxf(absf(v.x), absf(v.y)) > LIGA:
+			_alav_d = Vector2i(int(signf(v.x)), 0) if absf(v.x) > absf(v.y) else Vector2i(0, int(signf(v.y)))
+	if _alav_d != Vector2i.ZERO:
+		return _alav_d
+	var d := Vector2i.ZERO
+	for c: Dictionary in _cruz.values():
+		for b: int in c:
+			d += CRUZ[b]
+	for q: Array in [["esq", Vector2i.LEFT], ["dir", Vector2i.RIGHT], ["cima", Vector2i.UP], ["baixo", Vector2i.DOWN]]:
+		for k: int in Controle.ACOES[q[0]]:
+			if Input.is_physical_key_pressed(k):
+				d += q[1]
+				break
+	d = d.sign()
+	return Vector2i(0, d.y) if d.y != 0 else d
+
+
+func _move(d: Vector2i, rapido := false) -> void:
+	if not _pergunta.is_empty():
+		if d.x != 0:
+			_pergunta["i"] = 1 - int(_pergunta["i"])
+			som.emit("anda")
+	elif d.y != 0:
+		_anda(d.y)
+	else:
+		_ajusta(d.x, rapido)
+
+
 func _input(e: InputEvent) -> void:
 	Controle.observar(e)
-	if not ativo or pilha.is_empty() or not carregando.is_empty() or preto > 0.5:
+	var do_controle := _le_controle(e)
+	var ouve := _ouvindo() and texto_edit == null
+	if do_controle or e is InputEventKey:
+		var d := _rumo()
+		if d != _seg:
+			_seg = d
+			_seg_t = 0.0
+			_rep = ESPERA
+			_repete = ouve and d != Vector2i.ZERO
+			if _repete:
+				_move(d)
+				get_viewport().set_input_as_handled()
+				return
+		if do_controle and ouve:
+			get_viewport().set_input_as_handled()
+			return
+	if not _ouvindo():
 		return
 	if texto_edit != null:
 		if e.is_action_pressed("pausa"):
@@ -213,10 +314,7 @@ func _input(e: InputEvent) -> void:
 	var ok: bool = e.is_action_pressed("levanta") or (e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER])
 	var nao: bool = e.is_action_pressed("pausa") or e.is_action_pressed("fura") and not e is InputEventKey or (e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_BACKSPACE)
 	if not _pergunta.is_empty():
-		if e.is_action_pressed("esq") or e.is_action_pressed("dir"):
-			_pergunta["i"] = 1 - int(_pergunta["i"])
-			som.emit("anda")
-		elif ok:
+		if ok:
 			var p := _pergunta
 			_pergunta = {}
 			som.emit("ok" if p["i"] == 0 else "volta")
@@ -235,15 +333,7 @@ func _input(e: InputEvent) -> void:
 					break
 		get_viewport().set_input_as_handled()
 		return
-	if e.is_action_pressed("cima"):
-		_anda(-1); _rep = -0.35
-	elif e.is_action_pressed("baixo"):
-		_anda(1); _rep = -0.35
-	elif e.is_action_pressed("esq"):
-		_ajusta(-1); _rep = -0.35
-	elif e.is_action_pressed("dir"):
-		_ajusta(1); _rep = -0.35
-	elif ok:
+	if ok:
 		_aceita()
 	elif nao:
 		voltar()
@@ -285,7 +375,7 @@ func _input(e: InputEvent) -> void:
 	else:
 		var t := tela()
 		for q: Array in t.get("atalhos", []):
-			if e.is_action_pressed(q[0]):
+			if Controle.apertou(e, q[0]):
 				(q[2] as Callable).call()
 				som.emit("ok")
 				break
@@ -313,20 +403,18 @@ func _process(_d: float) -> void:
 	_aviso_t += dt
 	_fundo_k = minf(_fundo_k + dt * 2.6, 1.0)
 	_entra = minf(_entra + dt * 3.2, 1.0)
-	if not pilha.is_empty() and ativo:
-		# segura o direcional: repete
-		var y := int(Input.is_action_pressed("baixo")) - int(Input.is_action_pressed("cima"))
-		var x := int(Input.is_action_pressed("dir")) - int(Input.is_action_pressed("esq"))
-		if (y != 0 or x != 0) and texto_edit == null and _pergunta.is_empty():
-			_rep += dt
-			if _rep > 0.09:
-				_rep = 0.0
-				if y != 0:
-					_anda(y)
-				else:
-					_ajusta(x, true)
+	# segura a direção: repete
+	if _repete and _ouvindo() and texto_edit == null and _pergunta.is_empty():
+		if _rumo() != _seg:
+			_repete = false                   # soltou sem aviso (a janela perdeu o foco)
+			_seg = Vector2i.ZERO
 		else:
-			_rep = -0.35
+			_seg_t += dt
+			_rep -= dt
+			if _rep <= 0.0:
+				var barra := _seg.x != 0 and str(tela()["itens"][tela()["sel"]].get("k", "b")) == "r"
+				_rep = PASSO_LISTA if _seg.y != 0 else PASSO_BARRA if barra else PASSO_ESCOLHA
+				_move(_seg, _seg_t > 1.5)
 	queue_redraw()
 
 

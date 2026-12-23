@@ -4,6 +4,8 @@ extends RefCounted
 ## Não precisa gravar quadros, narrar ou rodar a luta de novo no mundo de hoje.
 
 const LEAD := 5
+## Encaixe do corpo no chão e física do impacto: aqui o replay precisa da terceira casa.
+const FINE := ["pin", "posture", "frame", "impulse", "recoil", "imbalance"]
 const VITALS := ["stamina", "head", "body", "legs", "calf", "swell", "cut", "bleed", "rock"]
 
 var _round := 0
@@ -20,6 +22,7 @@ static func _weight(kind: String, data: Dictionary) -> float:
 		"fin": return 12.0 if data.lock else 2.1
 		"balanca": return 10.0
 		"queda", "segura_chute": return 3.2 if data.ok else 0.2
+		"lesao": return 5.0
 		"raspa", "mat_return": return 3.1
 		"passa": return 2.6
 		"golpe", "gnp":
@@ -75,7 +78,7 @@ func pack() -> Array:
 			var data: Dictionary = r[10]
 			for k: String in data:
 				if data[k] is float:
-					data[k] = snappedf(data[k], 0.001)
+					data[k] = snappedf(data[k], 0.001 if k in FINE else 0.01)
 	return clips
 
 

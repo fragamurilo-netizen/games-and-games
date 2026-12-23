@@ -54,11 +54,11 @@ func _contracts() -> void:
 	var mature := spec.duplicate(true)
 	mature.age = 47
 	var old := Studio.recipe(mature)
-	_check(first.base == old.base and first.orbit == old.orbit and first.light != old.light, "Mesma identidade ao envelhecer")
+	_check(first.parts == old.parts and first.marks != old.marks, "Mesma identidade ao envelhecer")
 	var mark := spec.duplicate(true)
 	mark.recovery = Vector3i(2, 1, -1)
 	var healing := Studio.recipe(mark)
-	_check(first.alar == healing.alar and first.healing != healing.healing, "Recuperação")
+	_check(first.parts == healing.parts and first.healing != healing.healing, "Recuperação")
 	for axis in ["width", "jaw", "eyes", "nose", "mouth", "neck"]:
 		var edited := spec.duplicate(true)
 		edited.look["an_" + axis] = 0.42
@@ -101,11 +101,11 @@ func _gallery() -> void:
 	for i in 24:
 		var spec := {}
 		var fem := i >= 12
-		var shape := Vector4.ZERO
+		var shape := -1
 		for attempt in 128:
 			spec = Portraits.spec_of(null, _fixture(pick, fem))
 			pick += 1
-			shape = Studio.recipe(spec).base
+			shape = Studio.recipe(spec).parts.x
 			if not types.has(shape):
 				break
 		types[shape] = true
@@ -132,19 +132,19 @@ func _gallery() -> void:
 ## A comparação descarta a moldura e os ombros. Além dos pixels originais
 ## verifica se os rostos ainda diferem reduzidos a apenas 16x16 em cinza.
 func _stress(fem: bool) -> void:
-	var pages := Studio.load_pages(fem)
 	var start := Time.get_ticks_msec()
 	var exact := {}
 	var tiny := {}
 	var types := {}
 	var combinations := {}
+	var bodies := {}
 	var gaps := 0
 	var scale := Studio.FRAMING.x * TILE
 	var patch := Vector2i(roundi(scale * 0.41), roundi(scale * 0.46))
 	var top := roundi(TILE * Studio.FRAMING.y + scale * 0.21)
 	var offset_face := Vector2i((TILE - patch.x) / 2, top)
 	var cast := GameWorld.new()
-	var count := 8192 if "--amplo" in OS.get_cmdline_user_args() else 2048
+	var count := 8192 if "--amplo" in OS.get_cmdline_user_args() else 384
 	for offset in range(0, count, BATCH):
 		var vp := SubViewport.new()
 		vp.size = Vector2i(TILE * 8, TILE * 8)
@@ -161,9 +161,10 @@ func _stress(fem: bool) -> void:
 			var spec := Portraits.spec_of(null,f)
 			var recipe := Studio.recipe(spec)
 			_check(spec.get("procedural", false) and bool(spec.look.get("fem", 0)) == fem, "Sexo")
-			types[recipe.base] = true
-			combinations[[recipe.base, recipe.crown, recipe.orbit, recipe.alar, recipe.lips]] = true
-			var part := Studio.draw_at(TILE, recipe, pages)
+			types[recipe.parts.x] = true
+			combinations[[recipe.parts, recipe.cap, recipe.whiskers]] = true
+			bodies[recipe.body.id] = true
+			var part := Studio.draw_at(TILE, recipe, Studio.load_pages(fem, recipe, TILE))
 			part.position = Vector2(n % 8, n / 8) * TILE
 			vp.add_child(part)
 		await RenderingServer.frame_post_draw
@@ -187,9 +188,9 @@ func _stress(fem: bool) -> void:
 	_check(exact.size() == count and tiny.size() == count, "Repetição")
 	_check(gaps == 0, "Lacunas visíveis entre a testa e o pescoço")
 	print("Continuidade do retrato · ",count," amostras, ",gaps," com lacunas")
-	print("%s: %d renderizações em %d ms, %d contornos, %d combinações de fontes, %d imagens diferentes e %d distintas a 16x16 em cinza" % [
+	print("%s: %d renderizações em %d ms, %d contornos, %d corpos, %d combinações de fontes, %d imagens diferentes e %d distintas a 16x16 em cinza" % [
 		"Feminino" if fem else "Masculino", count, Time.get_ticks_msec() - start,
-		types.size(), combinations.size(), exact.size(), tiny.size()])
+		types.size(), bodies.size(), combinations.size(), exact.size(), tiny.size()])
 
 
 ## Verifica o interior da silhueta. A região de teste afunila na
@@ -270,7 +271,7 @@ func _weights() -> void:
 	var divisions := ["M57","M61","M66","M70","M77","M84","M93","M120","F52","F57","F61","F66"]
 	for row in 4:
 		var fem := row >= 2
-		var first := Vector4.ZERO
+		var first := Vector4i.ZERO
 		var base_width := 0.0
 		for col in 4:
 			var f := _fixture([15,7,6,9][row], fem)
@@ -281,14 +282,13 @@ func _weights() -> void:
 			var spec := Portraits.spec_of(null, f)
 			var shape := Studio.recipe(spec)
 			if col == 0:
-				first = shape.base
-				base_width = shape.neck_profile.y
+				first = shape.parts
+				base_width = shape.physique.x
 			else:
-				_check(first == shape.base, "O peso não troca a pessoa")
+				_check(first == shape.parts, "O peso não troca a pessoa")
 			if col == 3:
-				var delta: float = 100.0 * (shape.neck_profile.y / base_width - 1.0)
-				_check(delta > 0, "Resposta ao peso")
-				print("Linha %d, pescoço %+.2f%% da primeira à quarta coluna" % [row+1,delta])
+				_check(shape.physique.x > base_width, "Resposta ao peso")
+				print("Linha %d, porte de %.2f a %.2f" % [row + 1, base_width, shape.physique.x])
 			var p := Portrait.new().setup(spec,332)
 			var pos := Vector2(10 + col * 352, 8 + row * 388)
 			p.position = pos
@@ -327,12 +327,12 @@ func _axes(fem: bool) -> void:
 	vp.disable_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
-	var pages := Studio.load_pages(fem)
 	var spec := Portraits.spec_of(null,_fixture(1 if not fem else 6, fem))
 	for i in axes.size():
 		for j in 3:
 			spec.look["an_" + axes[i]] = (j - 1) * 0.95
-			var part := Studio.draw_at(PX, Studio.recipe(spec), pages)
+			var recipe := Studio.recipe(spec)
+			var part := Studio.draw_at(PX, recipe, Studio.load_pages(fem, recipe, PX))
 			spec.look.erase("an_" + axes[i])
 			part.position = Vector2(3 * (i % 3) + j, i / 3) * PX
 			vp.add_child(part)

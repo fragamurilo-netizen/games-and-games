@@ -24,10 +24,10 @@ func _read(f: Fighter, keys: Dictionary) -> void:
 	check(Studio.stored_parts(copy.look,copy.is_female()) == p, "Reserva perdida ao reabrir")
 	var spec := {"seed":copy.face_seed,"age":28,"eth":copy.eth,"look":copy.look}
 	var v := Studio.recipe(spec)
-	check(v.base == Studio._patch(p.x,Studio.EYE_Y) and v.orbit == Studio._patch(p.y,Studio.EYE_Y) and v.alar == Studio._patch(p.z,Studio.NOSE) and v.lips == Studio._patch(p.w,Studio.MOUTH), "Recortes não aplicados")
+	check(v.parts == p, "Peças não aplicadas")
 	spec.age = 43
 	var aged := Studio.recipe(spec)
-	check(v.base == aged.base and v.orbit == aged.orbit and v.alar == aged.alar and v.lips == aged.lips, "Aniversário trocou identidade")
+	check(v.parts == aged.parts and v.body.is_empty() == aged.body.is_empty(), "Aniversário trocou identidade")
 
 
 func _batch() -> void:
@@ -98,7 +98,7 @@ func _batch() -> void:
 	check(people.size()==400,"Sementes de fisionomia repetidas")
 	var feat := Cast._base(root)
 	var occupied := Studio._parts(root.face_seed,feat)
-	var free := Cast._available({occupied:true},occupied,feat)
+	var free := Cast._available({occupied:true},occupied,Studio._luma(Studio.photo_skin(feat.skin)),false)
 	check(free != occupied and free.x == occupied.x and free.w == occupied.w, "Colisão de uma só base")
 	print("Mesma semente de entrada · %d combinações, %d fisionomias em 400 tentativas" % [forced.size(),people.size()])
 
@@ -125,29 +125,32 @@ func _roster() -> void:
 
 
 func _sheets() -> void:
-	var total := Studio.LANDMARKS.size()
-	check(total == 126 and Studio.GROOM.size() == total and Studio.NECK_HALF.size() == total and Studio.THROAT.size() == total, "Medidas incompletas")
+	const Bank := Studio.Bank
+	var total := Bank.people.size() if Bank.ready() else 0
+	check(total >= Studio.LEGACY, "Catálogo incompleto")
+	check(Bank.points > 600 and Bank.canon.size() == Bank.points and Bank.depth.size() == Bank.points and Bank.triangles.size() % 3 == 0, "Molde do rosto")
+	check(Bank._shapes.size() == total * Bank.points * 4, "Formas de todas as pessoas")
 	for fem in [false,true]:
 		var ids := Studio.sources(fem)
-		check(ids.size() == 63 and Studio.PAGES[int(fem)].size() == 7, "Catálogo incompleto")
-		for i in ids.size():
+		check(ids.size() >= 63, "Poucas pessoas de referência")
+		var size := ids.size()
+		for i in size:
 			var id := int(ids[i])
-			var p := Vector4i(id, ids[(i+9)%63], ids[(i+27)%63], ids[(i+54)%63])
+			var p := Vector4i(id, ids[(i+9)%size], ids[(i+27)%size], ids[(i+54)%size])
 			var code := Studio.pack_parts(p)
 			var look: Dictionary = JSON.parse_string(JSON.stringify({Cast.FIELD: code}))
 			check(Studio.stored_parts(look,fem) == p, "Reserva perdida no JSON %d" % id)
 			check(Studio.stored_parts(look,not fem).x < 0,"Mistura de catálogos")
-			check(int(Studio._patch(id,Studio.EYE_Y).w) == i/9, "Página %d" % id)
-			var m: Array = Studio.LANDMARKS[id]
-			check(int(m[Studio.CX])/418 == i%3 and int(m[Studio.EYE_Y])/418 == (i/3)%3
-				and m[Studio.TOP] < m[Studio.EYE_Y] and m[Studio.EYE_Y] < m[Studio.NOSE]
-				and m[Studio.NOSE] < m[Studio.MOUTH] and m[Studio.MOUTH] < m[Studio.CHIN]
-				and m[Studio.CHIN] < m[Studio.BOTTOM], "Pontos fora da célula %d" % id)
+			var skin := Bank.image(Bank.people[id].pele)
+			check(skin != null and skin.get_width() == Bank.tile, "Pele da pessoa %d" % id)
+			# As reservas de seis e de sete bits das versões anteriores.
 			if id < 54:
-				var legacy := id | (id << 6) | (id << 12) | (id << 18)
-				check(Studio.stored_parts({Cast.FIELD:legacy},fem) == Vector4i(id,id,id,id), "Reserva antiga %d" % id)
-		for code in [-1, 1 << 24, (1 << 29) - 1, 1 << 29, 0xffffffff]:
+				check(Studio.stored_parts({Cast.FIELD:id | (id << 6) | (id << 12) | (id << 18)},fem) == Vector4i(id,id,id,id), "Reserva antiga %d" % id)
+			if id < Studio.LEGACY:
+				check(Studio.stored_parts({Cast.FIELD:Studio.EXTENDED | id | (id << 7) | (id << 14) | (id << 21)},fem) == Vector4i(id,id,id,id), "Reserva da 3.60 %d" % id)
+		for code in [-1, 1 << 24, (1 << 29) - 1, 1 << 29, 0xffffffff, 1 << 41]:
 			check(Studio.stored_parts({Cast.FIELD:code},fem).x < 0,"Código inválido")
+	print("Banco de rostos · %d pessoas, %d pontos" % [total, Bank.points])
 
 
 func _initialize() -> void:

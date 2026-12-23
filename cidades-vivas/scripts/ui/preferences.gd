@@ -13,6 +13,7 @@ const QUALITY_NOTE := {
 	"alta": "Resolução nativa, sombras distantes e reflexos em tempo real.",
 	"ultra": "Neblina volumétrica e sombras de alta precisão. Exige mais da placa de vídeo."
 }
+const VIEW_NAMES := {"isometrica": "Isométrica", "terceira": "3ª pessoa", "primeira": "1ª pessoa"}
 const OPTIONS_PATH := "user://opcoes.cfg"
 
 var in_game := false
@@ -21,6 +22,9 @@ var _hint: Label
 var _quality_note: Label
 var _picker: OptionButton
 var _preview: Reticle
+var _views: OptionButton
+var _controls: ControlsPanel
+var _keys_button: Button
 
 
 func _ready() -> void:
@@ -69,11 +73,24 @@ func _ready() -> void:
 	_switch(left, "Tela cheia", "tela_cheia")
 	_switch(left, "Sincronia vertical (VSync)", "vsync")
 	_slider(left, "Volume geral", "volume", 0.0, 1.0)
+	_slider(left, "Vozes dos moradores", "volume_vozes", 0.0, 1.0)
 	left.add_child(_section("Leitura e movimento"))
+	_switch(left, "Legenda das falas dos moradores", "legendas_falas")
 	_switch(left, "Texto maior nos diálogos", "legendas_grandes")
 	_switch(left, "Mostrar falas completas de imediato", "texto_imediato")
 	_switch(left, "Reduzir animações da interface", "reduzir_movimento")
 	var right := _column(cols, "Câmera e mira")
+	var views := OptionButton.new()
+	views.custom_minimum_size.x = 190
+	for key: String in VIEW_NAMES:
+		views.add_item(VIEW_NAMES[key])
+		if key == _options.visao:
+			views.select(views.item_count - 1)
+	views.item_selected.connect(func(i: int) -> void: _set_opt("visao", VIEW_NAMES.keys()[i]))
+	_views = views
+	_add_control(_row(right, "Vista (tecla V)"), views, "Vista da câmera")
+	_slider(right, "Campo de visão em 1ª pessoa", "campo_visao", 60.0, 100.0)
+	_slider(right, "Balanço da cabeça em 1ª pessoa", "balanco", 0.0, 1.0)
 	_switch(right, "Inverter o eixo vertical", "inverter_y")
 	_slider(right, "Sensibilidade da câmera", "sens_camera", 0.08, 0.8)
 	_slider(right, "Tamanho da mira", "mira_tamanho", 0.6, 1.8)
@@ -90,7 +107,7 @@ func _ready() -> void:
 	_switch(right, "Linha do cano ao mirar", "mira_linha")
 	_preview = Reticle.new()
 	_preview.options = _options
-	_preview.custom_minimum_size.y = 132
+	_preview.custom_minimum_size.y = 70
 	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_preview)
 	var footer := HBoxContainer.new()
@@ -99,10 +116,25 @@ func _ready() -> void:
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer.add_child(note)
 	footer.add_spacer(false)
+	_controls = ControlsPanel.new()
+	_controls.setup(_options)
+	_controls.visible = false
+	_controls.option_changed.connect(_set_opt)
+	_controls.closed.connect(func() -> void:
+		col.show()
+		_keys_button.grab_focus())
+	_keys_button = UI.button("Controles", func() -> void:
+		col.hide()
+		_controls.open())
+	_keys_button.custom_minimum_size.x = 220
+	footer.add_theme_constant_override("separation", 16)
+	footer.add_child(_keys_button)
 	var back := UI.button("Voltar", close, true)
 	back.custom_minimum_size.x = 220
 	footer.add_child(back)
 	col.add_child(footer)
+	add_child(_controls)
+	_controls.add_theme_stylebox_override("panel", StyleBoxEmpty.new())   # a moldura já é a deste painel
 
 
 func _section(text: String) -> Label:
@@ -166,10 +198,16 @@ func _slider(col: Control, title: String, key: String, lo: float, hi: float) -> 
 
 
 func _slider_value(key: String, x: float) -> String:
+	if key == "campo_visao":
+		return "%d°" % roundi(x)
 	return ("%.2f" % x).replace(".", ",") if key == "sens_camera" else "%d%%" % roundi(x * 100.0)
 
 
 func open() -> void:
+	# a tecla V pode ter trocado a vista depois que este painel foi montado
+	_options["visao"] = load_options()["visao"]
+	_options["ombro"] = load_options()["ombro"]
+	_views.select(VIEW_NAMES.keys().find(_options["visao"]))
 	show()
 	_picker.grab_focus()
 
@@ -180,7 +218,7 @@ func close() -> void:
 
 
 func _input(ev: InputEvent) -> void:
-	if visible and ev.is_action_pressed("ui_cancel"):
+	if visible and not _controls.visible and ev.is_action_pressed("ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
 
@@ -198,16 +236,31 @@ func _set_opt(key: String, val: Variant) -> void:
 	changed.emit(_options)
 
 
+## Grava uma opção só, trocada fora deste painel (tecla V).
+static func store(key: String, val: Variant) -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tool="):
+			return
+	var cf := ConfigFile.new()
+	cf.load(OPTIONS_PATH)
+	cf.set_value("opcoes", key, val)
+	cf.save(OPTIONS_PATH)
+
+
 static func load_options() -> Dictionary:
-	var o := {"tela_cheia": false, "vsync": true, "inverter_y": false, "sens_camera": 0.28, "volume": 0.8,
+	var o := {"tela_cheia": false, "vsync": true, "inverter_y": false, "sens_camera": 0.28, "volume": 0.8, "volume_vozes": 1.0,
 		"mira_tamanho": 1.0, "mira_cor": "branco", "mira_linha": true, "qualidade": DB.cfg("grafico.qualidade", "media"),
-		"legendas_grandes": false, "texto_imediato": false, "reduzir_movimento": false}
+		"visao": "isometrica", "campo_visao": 80.0, "balanco": 0.5,
+		"sens_controle": 1.0, "sens_mira": 1.0, "correr_alterna": false, "agachar_alterna": false, "ombro": "direito",
+		"legendas_falas": false, "legendas_grandes": false, "texto_imediato": false, "reduzir_movimento": false}
 	var cf := ConfigFile.new()
 	if cf.load(OPTIONS_PATH) == OK:
 		for k: String in o:
 			o[k] = cf.get_value("opcoes", k, o[k])
 	if not QUALITY.has(o["qualidade"]):
 		o["qualidade"] = "media"
+	if not VIEW_NAMES.has(o["visao"]):
+		o["visao"] = "isometrica"
 	return o
 
 
@@ -221,6 +274,7 @@ static func apply_options(o: Dictionary, apply_quality := true) -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(o["vsync"]) else DisplayServer.VSYNC_DISABLED)
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(float(o["volume"]), 0.0001)))
+	AudioServer.set_bus_volume_db(Voices.ensure_bus(), linear_to_db(maxf(float(o["volume_vozes"]), 0.0001)))
 
 
 class Reticle extends Control:
