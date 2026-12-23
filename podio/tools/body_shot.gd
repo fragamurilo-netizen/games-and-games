@@ -24,6 +24,7 @@ func _ready() -> void:
 	var mov := ""
 	var suf := ""
 	var yaw := 25.0
+	var foco := Vector3(-0.4, 1.45, 2.6)
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("--kits="):
 			ks = q.substr(7)
@@ -33,6 +34,11 @@ func _ready() -> void:
 			Extras.all = true
 		if q.begins_with("--tat"):
 			Extras.only_tat = true
+		if q.begins_with("--foco="):
+			var v := q.substr(7).split_floats(",")
+			foco = Vector3(v[0], v[1], v[2])
+		if q.begins_with("--giro="):
+			yaw = float(q.substr(7))
 		if q.begins_with("--costas"):
 			yaw = 205.0
 		if q.begins_with("--clipe="):
@@ -59,8 +65,8 @@ func _ready() -> void:
 	for i in 40:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_jpg("/tmp/body" + suf + ".jpg", 0.9)
-	cam.position = Vector3(-0.4, 1.6, 2.6)
-	cam.look_at(Vector3(-0.4, 1.45, 0))
+	cam.position = Vector3(foco.x, foco.y + 0.15, foco.z)
+	cam.look_at(Vector3(foco.x, foco.y, 0))
 	for i in 3:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_jpg("/tmp/body2" + suf + ".jpg", 0.9)

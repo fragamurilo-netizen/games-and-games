@@ -318,6 +318,10 @@ var _fstep := {"nl": {}, "fl": {}}
 var steps_landed := 0
 ## O palco liga quando os dois só se movimentam (sem golpe nem pegada).
 var walk_ahead := false
+## Vista 3D: o passo dura o que dura o de uma pessoa (a do desenho é mais curta, para a leitura de lado).
+var full_step := false
+## Vista 3D: onde os pés pisaram na tela. O próximo passo sai daqui; o quadro atual já está fechado.
+var tread := {}
 var _frest := 0.0
 var _fbase := 0.0
 var _fbase_ok := false
@@ -1406,6 +1410,7 @@ func stance_z(sd: String) -> float:
 ## Põe os dois pés onde a pose manda, sem passo (entrada em cena, virada, replay).
 func reset_feet() -> void:
 	_frest = 0.0
+	tread = {}
 	_foot_speed = 0.0
 	_foot_predict = 0.0
 	_depth_speed = 0.0
@@ -1479,6 +1484,13 @@ func _swing_foot(sd: String, dt: float, home: float, must_land: bool) -> float:
 func step_feet(dt: float) -> void:
 	if not plant or dt <= 0.0:
 		return
+	for sd: String in tread:
+		var spot: Vector2 = tread[sd]
+		feet[sd] = spot.x
+		feet_depth[sd] = spot.y
+		feet_up[sd] = 0.0
+		_fstep[sd] = {}
+	tread = {}
 	var fk := _foot_fk()
 	var base := float(fk.base)
 	if not _fbase_ok:
@@ -1502,7 +1514,9 @@ func step_feet(dt: float) -> void:
 	for sd: String in ["nl", "fl"]:
 		var other := "fl" if sd == "nl" else "nl"
 		var home := float(fk[sd][0])
-		if not on_ground or float(_free_w[sd]) > 0.5 or float(fk[sd][1]) > 1.0:
+		# Em volume a marca na lona só some quando a perna já não pesa nada nela: trocada na metade do
+		# caminho, o pé do chute saltava de lugar num quadro.
+		if not on_ground or float(_free_w[sd]) > (0.999 if full_step else 0.5) or float(fk[sd][1]) > 1.0:
 			feet[sd] = home
 			feet_depth[sd] = depth + stance_z(sd)
 			feet_up[sd] = 0.0
@@ -1586,6 +1600,8 @@ func step_feet(dt: float) -> void:
 	dur *= 1.0 + 0.18 * (inertia - 1.0) + 0.12 * leg_dmg
 	dur = lerpf(dur, 0.134 * step_k, pace)
 	dur = maxf(0.127, dur / gait.x)
+	if full_step:
+		dur = clampf(dur * 1.42, 0.20, 0.27)
 	var bounds := Vector2(-INF, INF)
 	if shuffle:
 		var other := float(feet[rear_foot if pick == lead_foot else lead_foot])

@@ -21,6 +21,8 @@ var mode := "livre"                # livre ou jogos
 var paused := false
 var filt: ColorRect
 var _said := ""
+var _pod_shot := -1
+var _regras := false              # a lista de provas mostra o regulamento no lugar dos controles
 var show_fps := false              # F3
 var psel := 0
 var flash_rec := false
@@ -291,6 +293,7 @@ func _ceremony() -> void:
 	_clear_scene()
 	state = "cerimonia"
 	t = 0.0
+	_pod_shot = -1
 	back = Node3D.new()
 	add_child(back)
 	Venues.athletics(back, "noite")
@@ -300,20 +303,8 @@ func _ceremony() -> void:
 	back_cam = TvCam.new()
 	back.add_child(back_cam)
 	back_cam.make_current()
-	var o := Vector3(10, 0, 24)
-	var b := Build.new()
-	var hs := [0.75, 0.5, 0.32]
-	var xs := [0.0, -1.35, 1.35]
-	for i in 3:
-		b.color(Stage.NAVY, 0.5)
-		b.box(o + Vector3(xs[i], hs[i] * 0.5, 0), Vector3(1.3, hs[i], 1.2))
-		b.color([Hud.GOLD, Hud.SILVER, Hud.BRONZE][i], 0.35)
-		b.box(o + Vector3(xs[i], hs[i] - 0.03, 0), Vector3(1.34, 0.07, 1.24))
-	b.color(Color("#1a2660"), 0.8)
-	b.box(o + Vector3(0, 0.02, 0.5), Vector3(7.5, 0.05, 4.5))
-	back.add_child(b.node())
-	for i in 3:
-		Stage.label(back, str(i + 1), o + Vector3(xs[i], hs[i] * 0.45, 0.62), 0.5, [Hud.GOLD, Hud.SILVER, Hud.BRONZE][i], Vector3.ZERO, "numero")
+	var o := POD
+	Podium.build(back, o, str(ev.get("prova", "")).to_upper() if not ev.is_empty() else "")
 	var ps := results.slice(0, 3)
 	var sp: Array = []
 	for r: Dictionary in ps:
@@ -321,19 +312,37 @@ func _ceremony() -> void:
 	for i in mini(3, ps.size()):
 		var a := Athlete.create(sp[i], _pod_kit(ps[i]["p"])[1])
 		back.add_child(a)
-		a.position = o + Vector3(xs[i], hs[i], 0)
-		a.play("comemorar_pulo" if i == 0 else "parado", {"loop": i != 0})
+		a.position = Podium.spot(o, i)
+		a.info = ps[i]["p"]
+		a.play("parado")
+		a.expr = {"sorriso": 1.0 if i == 0 else 0.7, "boca": 0.25 if i == 0 else 0.1, "testa": 0.3}
+		# o ouro comemora, a prata e o bronze acenam e aplaudem; na hora das bandeiras todos param para olhar
+		a.emote_seq([["bracos", 2.6], ["aceno", 3.2], ["punho", 1.6], ["", 9.0], ["aceno", 3.0], ["aplauso", 2.4]] if i == 0
+			else [["aceno", 2.8 + 0.5 * i], ["aplauso", 2.6], ["", 10.0], ["aplauso", 2.4], ["aceno", 2.6]], true)
 		back_ath.append(a)
 		var m := Build.new()
 		var chest: Vector3 = a.gp[2]
+		var hu := a.height() / 1.75
 		var y := a.height() * 0.70 - chest.y
-		var zc := 0.155 * a.height() / 1.75
-		m.color(Color("#2457c8"), 0.8)
+		var zc := 0.178 * hu - chest.z
+		# fita larga que desce dos ombros em V e medalha com aro, relevo e argola
+		m.color(Color("#2457c8"), 0.85)
 		for s: float in [-1.0, 1.0]:
-			m.tube([Vector3(0.075 * s, y + 0.27, -0.02), Vector3(0.085 * s, y + 0.2, zc * 0.72), Vector3(0.0, y + 0.02, zc)], 0.009, 5)
-		m.color([Hud.GOLD, Hud.SILVER, Hud.BRONZE][i], 0.2)
-		m.at(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, y - 0.03, zc + 0.012)))
-		m.lathe(Vector3.ZERO, [[0.0, -0.005], [0.045, -0.005], [0.048, 0.0], [0.045, 0.005], [0.0, 0.005]], 24)
+			var top := Vector3(0.085 * s * hu, y + 0.30 * hu, 0.02 * hu - chest.z)
+			var mid := Vector3(0.075 * s * hu, y + 0.20 * hu, zc * 0.86)
+			var low := Vector3(0.012 * s * hu, y + 0.035 * hu, zc + 0.004)
+			for q: Array in [[top, mid], [mid, low]]:
+				var d: Vector3 = ((q[1] as Vector3) - (q[0] as Vector3))
+				var sd := d.cross(Vector3(0, 0, 1)).normalized() * 0.013
+				m.quad((q[0] as Vector3) - sd, (q[0] as Vector3) + sd, (q[1] as Vector3) + sd, (q[1] as Vector3) - sd)
+				m.quad((q[0] as Vector3) + sd, (q[0] as Vector3) - sd, (q[1] as Vector3) - sd, (q[1] as Vector3) + sd)
+		var mc: Color = [Hud.GOLD, Hud.SILVER, Hud.BRONZE][i]
+		m.color(mc, 0.22)
+		m.ring(Vector3(0, y + 0.028 * hu, zc + 0.006), 0.011, 0.003, Vector3(0, 0, 1), 10, 5)
+		m.at(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, y - 0.035 * hu, zc + 0.008)))
+		m.lathe(Vector3.ZERO, [[0.0, -0.006], [0.050, -0.006], [0.056, -0.002], [0.056, 0.002], [0.050, 0.006], [0.040, 0.004], [0.036, 0.007], [0.0, 0.008]], 28)
+		m.color(mc.lightened(0.25), 0.18)
+		m.lathe(Vector3.ZERO, [[0.0, 0.008], [0.018, 0.008], [0.018, 0.0105], [0.0, 0.0105]], 5)
 		a.attach(2, m.node())
 		var f := MeshInstance3D.new()
 		var qm := QuadMesh.new()
@@ -345,14 +354,64 @@ func _ceremony() -> void:
 		fm.set_shader_parameter("tex", Stage.flag_tex(ps[i]["p"]["pais"]))
 		f.material_override = fm
 		back.add_child(f)
-		f.position = o + Vector3(xs[i] * 1.9, 1.0, -5.5)
-		_lift.append([f, [6.6, 5.4, 4.6][i]])
-		var pl := Build.new()
-		pl.color(Color("#dfe3ea"), 0.4)
-		pl.cyl(o + Vector3(xs[i] * 1.9 - 1.12, 0, -5.5), o + Vector3(xs[i] * 1.9 - 1.12, 7.8, -5.5), 0.035, 6)
-		back.add_child(pl.node())
-	Fx.confetti(back, o + Vector3(0, 6.5, 0))
-	back_cam.cut(o + Vector3(-3.4, 1.4, 6.8), o + Vector3(0, 1.5, 0), 40)
+		f.position = o + Vector3(Podium.X[i] * 1.75, 4.95, -5.5)
+		_lift.append([f, [7.2, 6.5, 6.0][i]])
+	# quem entrega as medalhas: dois voluntários ao lado da mesa e do outro lado do palco, aplaudindo
+	for k in 2:
+		var vp: Dictionary = Roster.make(ev if not ev.is_empty() else Roster.event("100m"), str(ps[0]["p"]["pais"]), 61 + k * 7)[0]
+		var v := Cast.make(vp, "arbitro")
+		back.add_child(v)
+		v.position = o + Vector3([-3.9, 4.2][k], Podium.FLOOR, [0.0, -0.2][k])
+		v.rotation.y = [0.5, -0.5][k]
+		v.play("parado")
+		v.expr = {"sorriso": 0.6}
+		v.emote_seq([["aplauso", 3.0], ["", 2.0 + k], ["aplauso", 2.6], ["quadril", 3.0]], true)
+		back_ath.append(v)
+	Fx.confetti(back, o + Vector3(0, 6.5, 0.5))
+	back_cam.cut(o + Vector3(-4.6, 1.5, 9.5), o + Vector3(0, 1.5, 0), 34)
+
+
+const POD := Vector3(10, 0, 24)
+
+## Cerimônia em planos de transmissão: geral do palco, o ouro de perto, passeio pelos três, as bandeiras
+## subindo vistas de baixo e a geral final.
+func _pod_cam() -> void:
+	var o := POD
+	var shot := 0 if t < 3.6 else (1 if t < 6.6 else (2 if t < 9.6 else (3 if t < 15.5 else 4)))
+	var u := 0.0
+	var p := Vector3.ZERO
+	var l := Vector3.ZERO
+	var z := 34.0
+	match shot:
+		0:
+			u = t / 3.6
+			p = o + Vector3(lerpf(-4.6, -3.2, u), 1.5, lerpf(9.5, 8.6, u))
+			l = o + Vector3(0, 1.5, 0)
+		1:
+			u = (t - 3.6) / 3.0
+			p = o + Vector3(lerpf(0.9, 0.5, u), 2.2, 4.4)
+			l = o + Vector3(0, Podium.FLOOR + Podium.H[0] + 1.42, 0)
+			z = 17.0
+		2:
+			u = (t - 6.6) / 3.0
+			p = o + Vector3(lerpf(-2.4, 2.4, u), 2.0, 6.4)
+			l = o + Vector3(lerpf(-1.3, 1.3, u), 1.72, 0)
+			z = 26.0
+		3:
+			u = (t - 9.6) / 5.9
+			p = o + Vector3(lerpf(1.8, 0.6, u), 1.3, 10.5)
+			l = o + Vector3(0, lerpf(4.6, 5.9, smoothstep(0.0, 1.0, u)), -5.5)
+			z = 30.0
+		_:
+			u = smoothstep(0.0, 8.0, t - 15.5)
+			p = o + Vector3(lerpf(3.4, 1.2, u), lerpf(1.3, 1.7, u), lerpf(8.4, 7.2, u))
+			l = o + Vector3(0, 1.7, 0)
+			z = 36.0
+	if shot != _pod_shot:
+		_pod_shot = shot
+		back_cam.cut(p, l, z)
+	else:
+		back_cam.to(p, l, z, 3.0)
 
 
 func _pod_kit(p: Dictionary) -> Array:
@@ -488,14 +547,10 @@ func _menus(dt: float) -> void:
 	_mouse_scan()
 	if back_cam != null and is_instance_valid(back_cam):
 		if state == "cerimonia":
-			var o := Vector3(10, 0, 24)
-			var u := smoothstep(0.0, 10.0, t)
-			back_cam.to(o + Vector3(lerpf(-3.4, 2.2, u), lerpf(1.4, 1.9, u), lerpf(6.8, 5.0, u)), o + Vector3(0, 1.6, 0), 42, 3.0)
+			_pod_cam()
 			for i in _lift.size():
 				var f: Node3D = _lift[i][0]
-				f.position.y = lerpf(1.0, float(_lift[i][1]), smoothstep(1.0, 9.0, t))
-			if back_ath.size() > 0 and (back_ath[0] as Athlete).is_done() and t < 14:
-				(back_ath[0] as Athlete).play("parado", {"blend": 0.4})
+				f.position.y = lerpf(4.95, float(_lift[i][1]), smoothstep(9.0, 15.5, t))
 		else:
 			back_cam.to(Vector3(26 + sin(t * 0.12) * 0.9, 1.75 + sin(t * 0.09) * 0.12, 46.8), Vector3(17.9, 1.15, 40.5), 38, 2.0)
 		back_cam.step(dt)
@@ -568,6 +623,9 @@ func _menus(dt: float) -> void:
 				filter = fs[(fs.find(filter) + (1 if Ctl.hit("right") else fs.size() - 1)) % fs.size()]
 				sel = 0
 				Sfx.play("ui_move")
+			if Ctl.hit("y"):
+				_regras = not _regras
+				Sfx.play("ui_move")
 			if Ctl.hit("x"):
 				_open("pais_livre")
 			elif _back():
@@ -583,7 +641,7 @@ func _menus(dt: float) -> void:
 				_open("menu")
 		"opcoes", "acesso":
 			var L: Array = OPTS if state == "opcoes" else ACCESS
-			var bt: Array = ["controles", "acesso", "menu"] if state == "opcoes" else ["opcoes"]
+			var bt: Array = ["controles", "acesso", "creditos", "menu"] if state == "opcoes" else ["opcoes"]
 			sel = _nav(L.size() + bt.size(), sel)
 			var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
 			if _clicked and _hover.is_valid_int():
@@ -600,6 +658,9 @@ func _menus(dt: float) -> void:
 				_open(bt[-1])
 		"controles":
 			_controls()
+		"creditos":
+			if _ok() or _back() or (_clicked and t > 0.4):
+				_open("opcoes")
 		"resultado":
 			if t > 0.8 and (_ok() or _clicked):
 				var pos := 99
@@ -695,7 +756,8 @@ func _hud(h: Hud) -> void:
 		"quadro", "quadro_livre", "final": _table(h)
 		"lista": _list(h)
 		"recordes": _records(h)
-		"opcoes": _options(h, "Opções", OPTS, ["Controles e botões", "Acessibilidade", "Voltar"])
+		"opcoes": _options(h, "Opções", OPTS, ["Controles e botões", "Acessibilidade", "Créditos", "Voltar"])
+		"creditos": _credits(h)
 		"acesso": _options(h, "Acessibilidade", ACCESS, ["Voltar"])
 		"controles": _pads(h)
 		"carrega": _card(h, 1.0)
@@ -929,8 +991,16 @@ func _list(h: Hud) -> void:
 		h.text(Vector2(x + 30, 119), str(e["prova"]).to_upper(), 36, Hud.WHITE, "destaque", -1, 0, 440)
 		h.rect(Rect2(x, 150, 484, 330), Color(Hud.NAVY, 0.88), 0)
 		var y := 172.0
-		for s: String in e["ajuda"]:
-			y += _help_line(h, Vector2(x + 26, y), s, 436) + 12
+		if _regras:
+			# regulamento: como é na competição de verdade e o que esta versão encurta
+			var rg: Array = rules().get(str(e["esporte"]), [])
+			for k in rg.size():
+				h.text(Vector2(x + 26, y + 10), ["NA COMPETIÇÃO OFICIAL", "NESTE JOGO"][k], 17, Hud.GOLD, "texto_forte", -1)
+				y += 26
+				y += _help_line(h, Vector2(x + 26, y), str(rg[k]), 436, 19.0) + 10
+		else:
+			for s: String in e["ajuda"]:
+				y += _help_line(h, Vector2(x + 26, y), s, 436) + 12
 		y = 494
 		h.rect(Rect2(x, y, 484, 84), Color(Hud.NAVY, 0.88), 0)
 		if e.has("rm"):
@@ -946,7 +1016,19 @@ func _list(h: Hud) -> void:
 		h.flag(cod, Rect2(x + 26, 606, 46, 34))
 		h.text(Vector2(x + 88, 623), Person.country(cod)["nome"], 26, Hud.WHITE, "texto_forte", -1)
 		h.key(Vector2(x + 420, 623), "x", 32)
-	h.hint("{ok} disputa  ·  {left}{right} esporte  ·  {x} país  ·  {back} volta", -1, 22)
+	h.hint("{ok} disputa  ·  {left}{right} esporte  ·  {x} país  ·  {y} " + ("controles" if _regras else "regras") + "  ·  {back} volta", -1, 22)
+
+
+static var _rules := {}
+## Texto de regulamento por esporte: [como é na competição oficial, o que este jogo encurta].
+static func rules() -> Dictionary:
+	if _rules.is_empty():
+		var f := FileAccess.open("res://data/regras.json", FileAccess.READ)
+		if f != null:
+			var v: Variant = JSON.parse_string(f.get_as_text())
+			if v is Dictionary:
+				_rules = v
+	return _rules
 
 
 static func mark(e: Dictionary, v: float) -> String:
@@ -956,27 +1038,50 @@ static func mark(e: Dictionary, v: float) -> String:
 
 
 ## Linha de ajuda com teclas no meio do texto e quebra de linha. Devolve a altura.
-func _help_line(h: Hud, p: Vector2, s: String, w: float) -> float:
+func _help_line(h: Hud, p: Vector2, s: String, w: float, sz := 22.0) -> float:
 	var x := 0.0
 	var y := 14.0
-	var sz := 22.0
+	var step := 34.0 if sz >= 22.0 else sz + 8.0
 	for part in s.replace("{", " {").replace("}", "} ").split(" ", false):
 		if part.begins_with("{"):
 			var b := part.substr(1, part.length() - 2)
 			var kw := h.key_w(b, 28)
 			if x + kw > w:
 				x = 0
-				y += 34
+				y += step
 			h.key(p + Vector2(x, y), b, 28)
 			x += kw + 7
 		else:
 			var tw := h.text_w(part + " ", sz, "texto")
 			if x + tw > w:
 				x = 0
-				y += 34
+				y += step
 			h.text(p + Vector2(x, y), part, sz, Hud.WHITE, "texto", -1)
 			x += tw
 	return y + 16.0
+
+
+## Créditos e licenças do que o jogo usa. O texto completo fica em CREDITOS.md.
+const CREDITS := [
+	["Pódio", "Jogo independente feito no Godot Engine, de licença MIT. Marca fictícia: Jogos Mundiais 2028."],
+	["Corpos, cabelos e roupas de base", "MakeHuman e MPFB 2, ativos em CC0 1.0."],
+	["Movimentos", "CMU Graphics Lab Motion Capture Database, de uso livre, e Universal Animation Library, de Quaternius, em CC0 1.0."],
+	["Bandeiras", "flag-icons, de Panayiotis Lipiridis, licença MIT."],
+	["Letras", "Barlow, de Jeremy Tribby, licença SIL Open Font 1.1."],
+	["Sons, texturas, placas, cavalos e arenas", "Gerados pelos programas do próprio jogo."],
+	["Sem vínculo oficial", "Atletas, nomes e marcas são inventados. O jogo não tem ligação com nenhuma entidade esportiva."],
+]
+
+
+func _credits(h: Hud) -> void:
+	_shade(h, 0.86)
+	_head(h, "Créditos", "")
+	var y := 150.0
+	for c: Array in CREDITS:
+		h.text(Vector2(100, y), str(c[0]), 24, Hud.GOLD, "texto_forte", -1)
+		y += 14
+		y += _help_line(h, Vector2(100, y), str(c[1]), h.W - 200.0, 20.0) + 16
+	h.hint("{back} volta", -1, 22)
 
 
 func _records(h: Hud) -> void:
@@ -1020,7 +1125,7 @@ func _options(h: Hud, title: String, L: Array, bt: Array) -> void:
 		h.text(Vector2(r.end.x - 40, r.position.y + 26), opt_text(o), 27, Hud.GOLD if i != sel else Hud.WHITE, "numero", 1)
 	var x := 70.0
 	for i in bt.size():
-		var w: float = [300.0, 230.0, 150.0][i] if bt.size() > 1 else 230.0
+		var w: float = [300.0, 230.0, 170.0, 150.0][i] if bt.size() > 1 else 230.0
 		_button(h, Rect2(x, 130 + L.size() * 58 + 14, w, 58), bt[i], "", sel == L.size() + i, str(L.size() + i))
 		x += w + 14
 	h.hint("{left}{right} muda  ·  {back} volta", -1, 24)

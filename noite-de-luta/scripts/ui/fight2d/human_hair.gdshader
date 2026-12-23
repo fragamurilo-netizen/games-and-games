@@ -68,16 +68,22 @@ void fragment() {
 	if (keep < edge) discard;
 	// Onde o cabelo rareia (degradê, borda, falha) somem fios inteiros, da raiz à ponta.
 	float thin = hn(tp * mix(vec3(60.), beard ? vec3(120., 46., 120.) : mix(vec3(120., 40., 120.), vec3(26., 60., 130.), crown), close_k));
+	// De longe o ruído fio a fio vira chuvisco na borda: lá o corte é uma linha limpa, que recua camada a camada.
+	thin = mix(.5, thin, max(close_k, .22));
 	if (thin > cover * mix(.25, 1.25, smoothstep(.0, .035, len)) + .10 - .25 * layer) discard;
 	// Cabelo raspado é um tapete quase liso; a mecha só aparece quando o fio tem comprimento.
 	float body = mix(.30, 1., smoothstep(.05, .22, len));
-	vec3 c = tint.rgb * (.80 + mix(.45, 1.15, body) * (mix(fine, lock, .35) - .5)) * mix(mix(.95, .42, smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
+	// Na borda há menos fio em cima da raiz: menos sombra, e a pele aparece entre eles.
+	float rare = 1. - smoothstep(.25, .85, cover);
+	vec3 c = tint.rgb * (.80 + mix(.45, 1.15, body) * (mix(fine, lock, .35) - .5)) * mix(mix(.95, mix(.42, .85, rare), smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
+	// Fio escuro não é massa preta: alguns fios pegam a luz e aparecem um a um, mais na ponta.
+	c += (vec3(.034, .028, .022) + tint.rgb * .30) * smoothstep(.56, .92, fine) * close_k * mix(.35, 1., layer);
 	c = mix(c, tips.rgb, tips.a * smoothstep(.3, .8, layer));
 	ALBEDO = c * (1. - .35 * damp_k);
 	gloss = fine * close_k + .5 * (1. - close_k);
 	ROUGHNESS = mix(.62, .34, damp_k);
 	SPECULAR = .3;
-	AO = mix(mix(1., .45, smoothstep(.03, .12, len)), 1., layer);
+	AO = mix(mix(1., mix(.45, .9, rare), smoothstep(.03, .12, len)), 1., layer);
 	AO_LIGHT_AFFECT = .5;
 }
 

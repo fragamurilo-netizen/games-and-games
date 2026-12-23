@@ -21,6 +21,9 @@ var arena: FightView3D
 var samples := {}
 var old_feet := {}
 var replay := []
+## Medindo o desenho de lado (sem o 3D) ou o corpo em volume.
+var flat := false
+var split := false
 var errors := 0
 var gallery := ""
 const CAPTURE := [0,1,2,3,5,6,8,9,11,13,16,17]
@@ -64,6 +67,9 @@ func _initialize() -> void:
 
 
 func _mean(tag: String, value: float) -> void:
+	# Cada vista mede a si mesma: no 3D o desenho para mais longe e quem fecha a distância é o corpo gravado.
+	if split and tag.begins_with("2D") != flat:
+		return
 	if not is_finite(value):
 		errors += 1
 		return
@@ -99,15 +105,18 @@ func _feet(i: int, j: Dictionary) -> void:
 	for side: String in ["n","f"]:
 		var ld := side+"l"
 		var key := str(i)+ld
-		var a := _limb(i,side,Body3D.P_FOOT)
+		# Quem gira ou transfere o peso levanta o calcanhar: a sola que recebeu carga é a bola do pé.
+		var a := _body(i).get_bone_pose_position(Human3D.B_BALL + (0 if (side == "n") == (r.dir > 0.0) else 1))
 		var b: Vector2 = j[ld+"_an"]
 		var grounded: bool = r.plant and r._free_w[ld] < 0.01 and r.feet_up[ld] + r.feet_tap[ld] < 0.002
+		# O pé gravado que está no ar também não carrega ninguém.
+		grounded = grounded and arena._capture.resting(i, 1 if side == r.lead() else 0)
 		var stamp := Vector2(r.feet[ld],r.feet_depth[ld])
 		if grounded and old_feet.has(key):
 			var prev: Array = old_feet[key]
 			if stamp.distance_to(prev[0]) < 0.001 and a.y < 0.15 and prev[1].y < 0.15:
 				var delta: Vector3 = a - prev[1]
-				if "--detail" in OS.get_cmdline_user_args() and delta.length() > 0.18:
+				if "--detail" in OS.get_cmdline_user_args() and delta.length() > 0.05:
 					print("PIS ",stage.motion_cue().k," ",stage.motion_cue().p," ",side," ",r.lead()==side," ",delta.snappedf(0.01)," 2d=",(b-Vector2(prev[2])).snappedf(0.01)," 3d=",(a-Vector3(stamp.x,0,stamp.y)).snappedf(0.01)," hold=",r.hold[ld])
 				_mean("3D_apoio",Vector2(delta.x,delta.z).length()/r.height_k)
 				_mean("2D_apoio",absf(b.x-float(prev[2].x))/r.height_k)
@@ -214,7 +223,9 @@ func _sample(cue: Dictionary, drawings: Array) -> void:
 		print("%d %-23s 3D=%+.3f  2D=%+.3f  luva=%s alvo=%s" % [i,label,gap,diff,tip.snappedf(0.01),target.snappedf(0.01)])
 
 
-func _test(seed_: int, hz: int, div: String) -> void:
+func _test(seed_: int, hz: int, div: String, lateral := false) -> void:
+	split = true
+	flat = lateral
 	var w := GameWorld.new()
 	w.rng.seed = seed_
 	var a := FighterGenerator.make(w, div, 70.0, 0, false, "BRA")
@@ -227,6 +238,8 @@ func _test(seed_: int, hz: int, div: String) -> void:
 	arena.setup(stage)
 	root.add_child(arena)
 	arena.size = Vector2(root.size) if gallery!="" else Vector2(540,360)
+	if flat:
+		stage.set_spatial_view(false)
 	stage.set_process(false)
 	arena.set_process(false)
 	if gallery != "":
@@ -251,7 +264,9 @@ func _test(seed_: int, hz: int, div: String) -> void:
 			stage._process(dt)
 			var cue := stage.motion_cue()
 			if cue.get("type") == "golpe":
-				if gallery == "":
+				if flat:
+					pass
+				elif gallery == "":
 					arena._stage_cast()
 				else:
 					arena._process(dt)
@@ -265,7 +280,7 @@ func _test(seed_: int, hz: int, div: String) -> void:
 					Mat.contact(stage.rigs,drawings,cue)
 					_sample(cue,drawings)
 					replay.append([stage._frame(dt),_posture(0),_posture(1)])
-					if gallery != "":
+					if gallery != "" and not flat:
 						await _capture(id)
 			if stage.idle():
 				break
@@ -275,6 +290,8 @@ func _test(seed_: int, hz: int, div: String) -> void:
 		errors += 1
 	stage.replay = {"test":true}
 	stage._ended = true
+	if flat:
+		replay.clear()
 	for frame: Array in replay:
 		stage._apply_frame(frame[0])
 		arena._stage_cast()
@@ -283,6 +300,8 @@ func _test(seed_: int, hz: int, div: String) -> void:
 			for k in poses.size():
 				var gap := Vector3(poses[k]).distance_to(frame[1+i][k])
 				_mean("3D_replay",gap)
+				if gap > 0.0005 and "--detail" in OS.get_cmdline_user_args():
+					print("REP lutador=%d junta=%d diferença=%s lance=%s" % [i,k,(Vector3(poses[k])-Vector3(frame[1+i][k])).snappedf(0.001),stage.motion_cue().get("k","")])
 	replay.clear()
 	arena.free()
 
@@ -312,9 +331,12 @@ func _run() -> void:
 			gallery = arg.trim_prefix("--gallery=")
 			root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	await _test(5,60,"M77")
+	await _test(5,60,"M77",true)
 	if gallery == "" and "--quick" not in OS.get_cmdline_user_args():
 		await _test(786,30,"F57")
 		await _test(841,90,"M77")
+		await _test(786,30,"F57",true)
+		await _test(841,90,"M77",true)
 	for name: String in samples:
 		var v: Vector3 = samples[name]
 		print("%-15s n=%5d média=%.5f máx=%.5f" % [name,v.y,v.x/v.y,v.z])

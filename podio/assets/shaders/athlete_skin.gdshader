@@ -87,7 +87,7 @@ void fragment() {
 	float hs = noise2(suv * 900.0);
 	c = mix(c, hair_col * (0.8 + 0.4 * hs), clamp(COLOR.b * scalp * (0.85 + 0.3 * hs), 0.0, 1.0));
 	// por baixo dos fios a barba é cheia: de longe lê como barba, não como pontinhos
-	float bbase = smoothstep(0.10, 0.42, COLOR.a * beard);
+	float bbase = smoothstep(0.16, 0.80, COLOR.a * beard);
 	c = mix(c, beard_col * (0.8 + 0.5 * hs), clamp(max(COLOR.a * beard * (0.75 + 0.5 * hs), bbase * 0.9), 0.0, 0.96));
 	if (cap > 0.5 && COLOR.b > 0.35) {
 		c = cap_col;

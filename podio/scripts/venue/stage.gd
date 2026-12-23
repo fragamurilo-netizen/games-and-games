@@ -648,6 +648,8 @@ static func stand(parent: Node3D, a: Vector3, b: Vector3, rows: int, o: Dictiona
 	var dir := (b - a).normalized()
 	var back := dir.cross(Vector3.UP) if not bool(o.get("inv", false)) else -dir.cross(Vector3.UP)
 	var out := _stand_part(bd, a, b, back, back, rows, o)
+	# pontas fechadas, estrutura de fundo e, nas grandes, segundo anel com cobertura (ArchOut)
+	out.append_array(ArchOut.stand_extra(parent, bd, a, b, back, rows, o))
 	var nd := bd.node(null, true)
 	parent.add_child(nd)
 	var dp := back * (rows * float(o.get("depth", 0.82)))
@@ -664,6 +666,9 @@ static func stand(parent: Node3D, a: Vector3, b: Vector3, rows: int, o: Dictiona
 		var nf := clampi(int(wl / 7.0), 3, 12)
 		var top := a.y + float(o.get("base", 1.1)) - 0.35 + rows * float(o.get("rise", 0.42)) + 1.0
 		var ini := a + dp + Vector3.UP * (top - a.y) + (b - a) * (0.5 / nf) + back * 0.25
+		var rb := ArchOut.roof_back(a, b, rows, o)       # estádio com cobertura: mastros na borda de trás dela
+		if rb.x > 0.0:
+			ini = a + back * rb.x + Vector3.UP * (rb.y - a.y) + (b - a) * (0.5 / nf)
 		var hold := Node3D.new()
 		hold.transform = Transform3D(Basis(Vector3.UP, atan2(-dir.z, dir.x)), Vector3.ZERO)
 		parent.add_child(hold)
@@ -692,9 +697,11 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 	# parede da frente
 	bd.color(o.get("wall", NAVY), 0.7)
 	var h0 := float(o.get("base", 1.1))
-	var fa := Vector3(a.x, 0, a.z)
-	var fb := Vector3(b.x, 0, b.z)
-	bd.quad(fa, fa + Vector3.UP * (a.y + h0), fb + Vector3.UP * (b.y + h0), fb)
+	var fy := float(o.get("piso", 0.0))          # de onde sobe a parede da frente (anel de cima: do balanço)
+	var fa := Vector3(a.x, fy, a.z)
+	var fb := Vector3(b.x, fy, b.z)
+	bd.quad(fa, Vector3(a.x, a.y + h0, a.z), Vector3(b.x, b.y + h0, b.z), fb)
+	var tun: Array = o.get("tunel", [])          # [posição 0..1 ao longo do trecho, meia largura]: túnel dos atletas
 	for r in rows:
 		var y := a.y + h0 - 0.35 + r * rise
 		var a0 := a + na * (r * depth) + Vector3.UP * (y - a.y)
@@ -718,13 +725,23 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 		var rv := int(rows * 0.38)
 		for i in n:
 			var im := i % 22
+			if not tun.is_empty() and r < 6 and absf(L * (i + 0.5) / n - L * float(tun[0])) < float(tun[1]) + 0.25:
+				continue
 			if n > 24 and rows >= 12 and r >= rv and r < rv + 5 and ((i + 3) / 22) % 2 == 1 and (im >= 20 or im <= 3) and i + 4 < n and i > 3:
 				if im == 0 and r == rv:
 					# malha própria: some quando a câmera fica colada nela (câmeras de dentro da arquibancada)
 					var vb := Build.new()
 					var c := m0 + d * (L * (i + 1.0) / n) - nn * (depth * 0.42)
-					vb.color(c1.darkened(0.08), 0.9)
+					vb.color((o.get("wall", NAVY) as Color).lightened(0.16), 0.8)
 					vb.box(c + nn * (depth * 2.5) + Vector3.UP * 1.15, Vector3(3.3, 2.3, depth * 5.0), face)
+					vb.color(c1.darkened(0.1), 0.85)
+					vb.box(c + nn * (depth * 2.5) + Vector3.UP * 2.33, Vector3(3.5, 0.08, depth * 5.0 + 0.1), face)
+					for e: float in [-1.0, 1.0]:
+						vb.box(c - nn * 0.06 + face.x * (1.28 * e) + Vector3.UP * 1.02, Vector3(0.28, 2.04, 0.1), face)
+					vb.color(Color("#0f8a4a"), 0.4)
+					vb.glow = 2.0
+					vb.box(c - nn * 0.1 + Vector3.UP * 2.17, Vector3(0.72, 0.2, 0.04), face)
+					vb.glow = 0.0
 					vb.color(Color(0.035, 0.04, 0.055), 1.0)
 					vb.box(c - nn * 0.02 + Vector3.UP * 1.02, Vector3(2.2, 2.04, 0.08), face)
 					vb.color(o.get("wall", NAVY), 0.7)
@@ -785,75 +802,16 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 	var ty := a.y + h0 - 0.35 + rows * rise
 	var ta := a + na * (rows * depth)
 	var tb := b + nb * (rows * depth)
-	bd.quad(Vector3(ta.x, 0, ta.z), Vector3(ta.x, ty + 1.0, ta.z), Vector3(tb.x, ty + 1.0, tb.z), Vector3(tb.x, 0, tb.z))
+	var by := float(o.get("piso_fundo", 0.0))
+	bd.quad(Vector3(ta.x, by, ta.z), Vector3(ta.x, ty + 1.0, ta.z), Vector3(tb.x, ty + 1.0, tb.z), Vector3(tb.x, by, tb.z))
 	return seats
 
 
-## Anel de arquibancada em volta de um oval (retas de comprimento 2*L em X e curvas de raio R em Z).
+## Anel de estádio em volta de um oval (retas de comprimento 2*L em X e curvas de raio R em Z): ver ArchOut.bowl.
+## o: base, depth, rise, seat, seat2, fill, segs, skip, roof (cobertura em balanço), anel2 (fileiras do anel de
+## cima; 0 = sem), teloes, pira (peristilo com pira na cabeceira de x negativo), tunel, placas.
 static func bowl(parent: Node3D, L: float, R: float, rows: int, o: Dictionary = {}) -> void:
-	var pts: Array = []
-	var segs := int(o.get("segs", 12))
-	for i in segs + 1:
-		var t := -PI / 2 + PI * i / segs
-		pts.append([Vector3(L + cos(t) * R, 0, sin(t) * R), Vector3(cos(t), 0, sin(t))])
-	for i in segs + 1:
-		var t := PI / 2 + PI * i / segs
-		pts.append([Vector3(-L + cos(t) * R, 0, sin(t) * R), Vector3(cos(t), 0, sin(t))])
-	var bd := Build.new()
-	var seats: Array = []
-	var n := pts.size()
-	var skip: Array = o.get("skip", [])
-	for i in n:
-		if i in skip:
-			continue
-		var p: Array = pts[i]
-		var q: Array = pts[(i + 1) % n]
-		if (p[0] as Vector3).distance_to(q[0]) < 0.01:
-			continue
-		seats.append_array(_stand_part(bd, q[0], p[0], q[1], p[1], rows, o))
-	parent.add_child(bd.node(null, true))
-	crowd(parent, seats, float(o.get("fill", 0.88)), 3)
-	if bool(o.get("roof", true)):
-		var rb := Build.new()
-		var depth := float(o.get("depth", 0.82)) * rows
-		var y := float(o.get("base", 1.1)) + rows * float(o.get("rise", 0.42)) + 6.0
-		for i in n:
-			if i in skip:
-				continue
-			var p: Array = pts[i]
-			var q: Array = pts[(i + 1) % n]
-			var pi: Vector3 = (p[0] as Vector3) + (p[1] as Vector3) * depth * 0.35 + Vector3.UP * (y + 2.0)
-			var po: Vector3 = (p[0] as Vector3) + (p[1] as Vector3) * (depth + 2.0) + Vector3.UP * y
-			var qi: Vector3 = (q[0] as Vector3) + (q[1] as Vector3) * depth * 0.35 + Vector3.UP * (y + 2.0)
-			var qo: Vector3 = (q[0] as Vector3) + (q[1] as Vector3) * (depth + 2.0) + Vector3.UP * y
-			# lona clara em cima, treliça embaixo, refletores na ponta e anel colorido
-			rb.color(Color(0.90, 0.91, 0.94), 0.6)
-			rb.quad(pi, po, qo, qi)
-			rb.color(Color(0.74, 0.76, 0.80), 0.8)
-			var dd := Vector3.DOWN * 0.25
-			rb.quad(qi + dd, qo + dd, po + dd, pi + dd)
-			rb.color(_mute([CORAL, GOLD, TEAL, VIOLET][i % 4]), 0.6)
-			rb.tube([pi, qi], 0.30, 6)
-			rb.color(Color(0.80, 0.82, 0.86), 0.5)
-			var seg := maxi(1, int(pi.distance_to(qi) / 9.0))
-			for z in seg:
-				var u := z / float(seg)
-				var ti := pi.lerp(qi, u) + dd
-				var to := po.lerp(qo, u) + dd
-				truss(rb, ti, to, 1.3, 0.08)
-				rb.cyl(Vector3(to.x, 0, to.z), to, 0.28, 7)
-				rb.cyl(to + Vector3.DOWN * 5.0, ti.lerp(to, 0.45) + Vector3.DOWN * 1.2, 0.12, 5)
-			var fl := maxi(1, int(pi.distance_to(qi) / 3.0))
-			for z in fl:
-				var c := pi.lerp(qi, (z + 0.5) / fl) + Vector3.DOWN * 0.75
-				var fc := Basis(Vector3.UP, atan2(-(p[1] as Vector3).x, -(p[1] as Vector3).z))
-				rb.color(Color("#20263c"), 0.5)
-				rb.box(c, Vector3(1.5, 0.55, 0.3), fc)
-				rb.color(Color(1, 0.98, 0.93), 0.3)
-				rb.glow = 0.9
-				rb.box(c + fc.z * 0.17, Vector3(1.3, 0.38, 0.05), fc)
-				rb.glow = 0.0
-		parent.add_child(rb.node(null, true))
+	ArchOut.bowl(parent, L, R, rows, o)
 
 
 ## Placas de LED da identidade dos jogos ao longo de uma linha (placa_led.gdshader): módulos com emenda, brilho
@@ -1159,11 +1117,29 @@ static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"),
 static var _haze := Color("#a8c4e4")
 
 
-## Prédios ao longe, com recuos, coberturas e janelas.
+## Prédios ao longe, de formas variadas: torres com recuos, cilíndricas, lâminas com coroamento inclinado, gêmeas
+## com passarela, torre sobre embasamento e zigurate; todos com platibanda, casa de máquinas, caixa-d'água ou antena.
 static func skyline(parent: Node3D, center: Vector3, width: float, n := 40, sd := 2, hmax := 70.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var b := Build.new()
+	var pal := [Color("#c9c2b4"), Color("#a9afb8"), Color("#8f9aa8"), Color("#d6d2ca"), Color("#9c8a78"), Color("#7f8fa6"), Color("#b9a48c"), Color("#5f6f86"), Color("#d8cdb8")]
+	# telhado: platibanda, casa de máquinas, aparelhos de ar e caixa-d'água
+	var top := func(p: Vector3, y: float, w: float, d: float, col: Color) -> void:
+		b.color(col.darkened(0.18), 0.85)
+		b.box(p + Vector3(0, y + 0.35, 0), Vector3(w + 0.5, 0.7, d + 0.5))
+		b.color(col.darkened(0.35), 0.9)
+		b.box(p + Vector3(0, y + 0.72, 0), Vector3(w - 0.6, 0.06, d - 0.6))
+		b.color(Color("#8a8f98"), 0.8)
+		b.box(p + Vector3(w * rng.randf_range(-0.2, 0.2), y + 1.9, d * rng.randf_range(-0.2, 0.2)), Vector3(w * 0.32, 2.4, d * 0.3))
+		for k in 2 + rng.randi() % 3:
+			b.box(p + Vector3(w * rng.randf_range(-0.38, 0.38), y + 1.1, d * rng.randf_range(-0.38, 0.38)), Vector3(1.6, 0.9, 1.1))
+		if rng.randf() < 0.5:
+			var tp := p + Vector3(w * rng.randf_range(-0.3, 0.3), y + 0.7, d * rng.randf_range(-0.3, 0.3))
+			b.color(Color("#6f6a62"), 0.8)
+			b.lathe(tp + Vector3.UP * 1.6, [[1.1, 0.0], [1.15, 2.0], [0.0, 2.7]], 10)
+			for e: Array in [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]:
+				b.cyl(tp + Vector3(e[0], 0, e[1]), tp + Vector3(e[0], 1.6, e[1]), 0.07, 4)
 	for i in int(n * 1.8):
 		var x := (rng.randf() - 0.5) * width
 		var mid := exp(-pow(x / (width * 0.20), 2.0))
@@ -1171,18 +1147,96 @@ static func skyline(parent: Node3D, center: Vector3, width: float, n := 40, sd :
 		var w := rng.randf_range(10, 20)
 		var d := rng.randf_range(10, 20)
 		var p := center + Vector3(x, -3, rng.randf_range(-45, 35))
-		b.color([Color("#c9c2b4"), Color("#a9afb8"), Color("#8f9aa8"), Color("#d6d2ca"), Color("#9c8a78")][rng.randi() % 5], 0.8)
-		var y := 0.0
-		var k := 1.0
-		# prédio alto recua em dois ou três degraus
-		var steps: Array = [1.0] if h < 30 else ([0.68, 0.32] if h < 52 else [0.55, 0.27, 0.18])
-		for f: float in steps:
-			var hh := h * f
-			b.box(p + Vector3(0, y + hh * 0.5, 0), Vector3(w * k, hh, d * k))
-			y += hh
-			k *= 0.74
-		if h > 45:
-			b.cyl(p + Vector3(0, y, 0), p + Vector3(0, y + h * 0.16, 0), 0.35, 5)
+		var col: Color = pal[rng.randi() % pal.size()]
+		var kind := rng.randi() % 6
+		b.color(col, 0.8)
+		if h < 26.0:
+			# prédio baixo: bloco (às vezes em L) com marquise e telhado equipado ou de duas águas
+			b.box(p + Vector3(0, h * 0.5, 0), Vector3(w, h, d))
+			if kind % 2 == 0:
+				b.box(p + Vector3(w * 0.55, h * 0.36, d * 0.2), Vector3(w * 0.5, h * 0.72, d * 0.6))
+				top.call(p + Vector3(w * 0.55, 0, d * 0.2), h * 0.72, w * 0.5, d * 0.6, col)
+			b.color(col.darkened(0.3), 0.8)
+			b.box(p + Vector3(0, 4.2, d * 0.5 + 0.6), Vector3(w * 0.9, 0.3, 1.4))
+			if kind == 1 or kind == 3:
+				b.color(Color("#8a4a3a") if kind == 1 else Color("#5a6068"), 0.85)
+				b.at(Transform3D(Basis.IDENTITY, p + Vector3(0, h, 0)))
+				b.prism(PackedVector2Array([Vector2(-w * 0.53, 0), Vector2(w * 0.53, 0), Vector2(0, w * 0.28)]), -d * 0.53, d * 0.53)
+				b.at(Transform3D.IDENTITY)
+			else:
+				top.call(p, h, w, d, col)
+			continue
+		match kind:
+			0, 1:
+				# torre com recuos e platibanda em cada degrau
+				var y := 0.0
+				var k := 1.0
+				var steps: Array = [0.68, 0.32] if h < 52 else [0.55, 0.27, 0.18]
+				for f: float in steps:
+					var hh := h * f
+					b.color(col, 0.8)
+					b.box(p + Vector3(0, y + hh * 0.5, 0), Vector3(w * k, hh, d * k))
+					b.color(col.darkened(0.2), 0.85)
+					b.box(p + Vector3(0, y + hh + 0.3, 0), Vector3(w * k + 0.5, 0.6, d * k + 0.5))
+					# pilastras nos cantos
+					for e: Array in [[-1, -1], [1, -1], [-1, 1], [1, 1]]:
+						b.box(p + Vector3(w * k * 0.5 * float(e[0]), y + hh * 0.5, d * k * 0.5 * float(e[1])), Vector3(0.9, hh, 0.9))
+					y += hh
+					k *= 0.74
+				b.color(Color("#8a8f98"), 0.6)
+				b.cyl(p + Vector3(0, y, 0), p + Vector3(0, y + h * 0.18, 0), 0.35, 5)
+				b.box(p + Vector3(0, y + 1.2, 0), Vector3(w * k * 0.8, 2.4, d * k * 0.8))
+			2:
+				# torre cilíndrica de vidro com anel no topo e pináculo
+				var r := minf(w, d) * 0.5
+				b.color(col.lerp(Color("#5f7896"), 0.5), 0.5)
+				b.cyl(p, p + Vector3(0, h, 0), r, 16)
+				b.color(col.darkened(0.25), 0.7)
+				b.cyl(p + Vector3(0, h, 0), p + Vector3(0, h + 1.0, 0), r + 0.4, 16)
+				b.cyl(p + Vector3(0, h + 1.0, 0), p + Vector3(0, h + 4.5, 0), r * 0.6, 12)
+				b.lathe(p + Vector3(0, h + 4.5, 0), [[r * 0.6, 0.0], [r * 0.2, 2.0], [0.12, 2.6], [0.0, 12.0]], 8)
+				for f: float in [0.33, 0.66]:
+					b.cyl(p + Vector3(0, h * f, 0), p + Vector3(0, h * f + 0.5, 0), r + 0.25, 16)
+			3:
+				# lâmina com coroamento inclinado
+				b.box(p + Vector3(0, h * 0.5, 0), Vector3(w, h, d * 0.6))
+				b.at(Transform3D(Basis.IDENTITY, p + Vector3(0, h, 0)))
+				b.prism(PackedVector2Array([Vector2(-w * 0.5, 0), Vector2(w * 0.5, 0), Vector2(w * 0.5, h * 0.06), Vector2(-w * 0.5, h * 0.2)]), -d * 0.3, d * 0.3)
+				b.at(Transform3D.IDENTITY)
+				b.color(col.darkened(0.25), 0.8)
+				for e: float in [-1.0, 1.0]:
+					b.box(p + Vector3(e * (w * 0.5 + 0.3), h * 0.5, 0), Vector3(0.6, h, d * 0.6 + 0.6))
+				b.box(p + Vector3(0, 3.0, 0), Vector3(w + 4.0, 6.0, d + 2.0))
+				b.cyl(p + Vector3(-w * 0.4, h, 0), p + Vector3(-w * 0.4, h * 1.32, 0), 0.25, 5)
+			4:
+				# torres gêmeas de alturas diferentes, com embasamento comum e passarela
+				b.box(p + Vector3(0, 4.0, 0), Vector3(w * 1.5, 8.0, d))
+				top.call(p, 8.0, w * 1.5, d, col)
+				for e: float in [-1.0, 1.0]:
+					var hh := h * (1.0 if e < 0 else 0.82)
+					b.color(col if e < 0 else col.lerp(Color("#5f7896"), 0.35), 0.75)
+					b.box(p + Vector3(e * w * 0.45, hh * 0.5, 0), Vector3(w * 0.5, hh, d * 0.7))
+					b.color(col.darkened(0.2), 0.85)
+					b.box(p + Vector3(e * w * 0.45, hh + 0.4, 0), Vector3(w * 0.5 + 0.5, 0.8, d * 0.7 + 0.5))
+					b.box(p + Vector3(e * w * 0.45, hh + 1.8, 0), Vector3(w * 0.25, 2.2, d * 0.3))
+				b.color(Color("#5f7896"), 0.5)
+				b.box(p + Vector3(0, h * 0.55, 0), Vector3(w * 0.5, 3.2, d * 0.3))
+			_:
+				# torre oitavada sobre embasamento, com topo em zigurate e pináculo
+				b.box(p + Vector3(0, 5.0, 0), Vector3(w * 1.2, 10.0, d * 1.2))
+				b.color(col.darkened(0.2), 0.85)
+				b.box(p + Vector3(0, 10.3, 0), Vector3(w * 1.2 + 0.6, 0.6, d * 1.2 + 0.6))
+				b.color(col, 0.75)
+				var r := minf(w, d) * 0.55
+				b.cyl(p + Vector3(0, 10.0, 0), p + Vector3(0, h * 0.82, 0), r, 8)
+				var y := h * 0.82
+				for k in 4:
+					var rr := r * (0.86 - k * 0.17)
+					b.color(col.darkened(0.08 * k), 0.8)
+					b.cyl(p + Vector3(0, y, 0), p + Vector3(0, y + h * 0.045, 0), rr, 8)
+					y += h * 0.045
+				b.color(Color("#8a8f98"), 0.6)
+				b.cyl(p + Vector3(0, y, 0), p + Vector3(0, y + h * 0.2, 0), 0.3, 5)
 	var mi := b.node(null, false)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/building.gdshader")
@@ -1204,87 +1258,12 @@ static func truss(b: Build, a: Vector3, c: Vector3, h := 1.4, r := 0.07) -> void
 		b.cyl(m + dn, q, r * 0.6, 4)
 
 
-## Ginásio: arquibancada dos quatro lados, teto com treliças, refletores e telão.
+## Ginásio completo (anéis, camarotes, parede, cobertura, passarelas e refletores): ver Arch.arena.
+## o: seat, seat2, open (lados sem arquibancada: 0 z-, 1 z+, 2 x-, 3 x+), height, fill e, para variar o prédio,
+## porte (0 pequeno, 1 médio, 2 grande), planta ("ret", "oval", "aquatico") e teto ("espacial", "arco", "forro").
+## Sem essas três, o estilo vem da prova em cena (Arch.STYLES).
 static func arena(parent: Node3D, hw: float, hd: float, rows := 14, o: Dictionary = {}) -> void:
-	var bd := Build.new()
-	var seats: Array = []
-	var so := {"base": 1.3, "seat": o.get("seat", VIOLET), "seat2": o.get("seat2", Color("#3b2a8a")), "wall": NAVY}
-	var sides := [[Vector3(hw, 0, -hd), Vector3(-hw, 0, -hd), Vector3(0, 0, -1)], [Vector3(-hw, 0, hd), Vector3(hw, 0, hd), Vector3(0, 0, 1)],
-		[Vector3(-hw, 0, -hd), Vector3(-hw, 0, hd), Vector3(-1, 0, 0)], [Vector3(hw, 0, hd), Vector3(hw, 0, -hd), Vector3(1, 0, 0)]]
-	var open: Array = o.get("open", [])
-	for i in 4:
-		if i in open:
-			continue
-		var s: Array = sides[i]
-		seats.append_array(_stand_part(bd, s[0], s[1], s[2], s[2], rows, so))
-	var W := hw + rows * 0.82 + 3.0
-	var D := hd + rows * 0.82 + 3.0
-	var H := float(o.get("height", 13.0 + rows * 0.35))
-	bd.color(Color("#2a3150"), 0.95)
-	var top := 1.3 - 0.35 + rows * 0.42 + 1.0       # topo da arquibancada
-	for w: Array in [[Vector3(-W, 0, -D), Vector3(W, 0, -D)], [Vector3(W, 0, -D), Vector3(W, 0, D)], [Vector3(W, 0, D), Vector3(-W, 0, D)], [Vector3(-W, 0, D), Vector3(-W, 0, -D)]]:
-		var wa: Vector3 = w[0]
-		var wb: Vector3 = w[1]
-		bd.color(Color("#2a3150"), 0.95)
-		bd.quad(wb, wb + Vector3.UP * H, wa + Vector3.UP * H, wa)
-		# painéis acústicos e pilares
-		var wd := (wb - wa).normalized()
-		var wn := wd.cross(Vector3.UP) * -1.0
-		if (wa + wn).length() > wa.length():
-			wn = -wn
-		var np := int(wa.distance_to(wb) / 3.2)
-		for i in np:
-			var c := wa.lerp(wb, (i + 0.5) / np) + wn * 0.12
-			var bs := Basis(Vector3.UP, atan2(wn.x, wn.z))
-			bd.color(Color("#3d4568") if i % 2 == 0 else Color("#343b5c"), 0.95)
-			if H - top > 3.0:
-				bd.box(c + Vector3.UP * (top + (H - top) * 0.5), Vector3(2.7, (H - top) * 0.72, 0.16), bs)
-			if i % 3 == 0:
-				bd.color(Color("#4a5274"), 0.7)
-				bd.box(wa.lerp(wb, float(i) / np) + wn * 0.2 + Vector3.UP * H * 0.5, Vector3(0.45, H, 0.45), bs)
-	# telhado de chapa e vigas nos dois sentidos
-	bd.color(Color("#1d2340"), 1.0)
-	bd.quad(Vector3(-W, H, -D), Vector3(-W, H, D), Vector3(W, H, D), Vector3(W, H, -D))
-	bd.color(Color("#262d4c"), 0.9)
-	for i in int(W * 2 / 1.4):
-		bd.box(Vector3(-W + i * 1.4, H - 0.06, 0), Vector3(0.14, 0.12, D * 2))
-	bd.color(Color("#8b93ad"), 0.45)
-	var nt := maxi(3, int(W * 2 / 8.0))
-	for i in nt + 1:
-		truss(bd, Vector3(-W + 2 * W * i / nt, H - 0.3, -D), Vector3(-W + 2 * W * i / nt, H - 0.3, D), 1.7, 0.09)
-	for z: float in [-0.62, 0.0, 0.62]:
-		truss(bd, Vector3(-W, H - 0.6, z * D), Vector3(W, H - 0.6, z * D), 1.2, 0.07)
-	# passarelas com refletores
-	var beams: Array = []
-	for z: float in [-0.62, 0.62]:
-		bd.color(Color("#2b3150"), 0.8)
-		bd.box(Vector3(0, H - 2.4, z * D), Vector3(W * 1.7, 0.08, 0.9))
-		for i in nt * 2:
-			var c := Vector3(-W * 0.8 + 1.6 * W * (i + 0.5) / (nt * 2), H - 2.75, z * D)
-			bd.color(Color("#15192c"), 0.5)
-			bd.box(c, Vector3(0.75, 0.5, 0.6))
-			bd.color(Color(1, 0.98, 0.92), 0.3)
-			bd.glow = 3.2
-			bd.box(c + Vector3(0, -0.27, 0), Vector3(0.62, 0.05, 0.48))
-			bd.glow = 0.0
-			if i % 2 == 0:
-				beams.append(c)
-	_beams(parent, beams, H - 2.8)
-	# faixa de luz no alto da arquibancada e bandeiras no teto
-	var ry := top - 0.7
-	var hw2 := hw + rows * 0.82 - 0.05
-	var hd2 := hd + rows * 0.82 - 0.05
-	boards(parent, Vector3(-hw, ry, -hd2), Vector3(hw, ry, -hd2), 0.7, 1)
-	boards(parent, Vector3(hw, ry, hd2), Vector3(-hw, ry, hd2), 0.7, 3)
-	boards(parent, Vector3(hw2, ry, -hd), Vector3(hw2, ry, hd), 0.7, 0)
-	boards(parent, Vector3(-hw2, ry, hd), Vector3(-hw2, ry, -hd), 0.7, 2)
-	_banners(parent, W * 0.80, D * 0.80, H - 2.6)
-	parent.add_child(bd.node(null, false))
-	crowd(parent, seats, float(o.get("fill", 0.88)), 11)
-	boards(parent, Vector3(-hw + 0.05, 0.02, -hd + 0.06), Vector3(hw - 0.05, 0.02, -hd + 0.06), 1.0, 0)
-	boards(parent, Vector3(hw - 0.05, 0.02, hd - 0.06), Vector3(-hw + 0.05, 0.02, hd - 0.06), 1.0, 2)
-	boards(parent, Vector3(hw - 0.06, 0.02, -hd), Vector3(hw - 0.06, 0.02, hd), 1.0, 1)
-	boards(parent, Vector3(-hw + 0.06, 0.02, hd), Vector3(-hw + 0.06, 0.02, -hd), 1.0, 3)
+	Arch.arena(parent, hw, hd, rows, o)
 
 
 ## Fachos de luz descendo dos refletores.

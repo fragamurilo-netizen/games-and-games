@@ -75,6 +75,57 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.98.0 (código 245)
+
+Rodada 213 do HANDOFF. Corpos da luta 3D: a pele perde o laranja e ganha cor por região, esforço e brilho em manchas
+(`human_skin.gdshader`), o músculo aparece em todo lutador (piso de definição em `HumanDress.skin`), o calção amassa
+(`creases` em `human_cloth.gdshader`), a barba escura mostra fios e o joelho cede no golpe forte
+(`FightView3D.BUCKLE`). `tranco_probe` cobra o joelho. Como funciona: "Pele, músculo e pano" em
+[docs/LUTA_3D.md](docs/LUTA_3D.md).
+
+## O que entrou na 3.97.0 (código 244)
+
+Rodada 212 do HANDOFF. Na luta 3D o tranco do golpe inclina o corpo inteiro (`FightView3D.ROCK`), quem o motor marca
+como balançado cambaleia (`Capture._stagger`, `_reel_seat`) e o sangue aparece: calção sem roxo, gotas e manchas
+maiores (`ArenaEffects.DROP_SIZE`, `MARK_SIZE`). Prova no CI: `tools/tranco_probe.gd`. Como funciona: "Tranco,
+cambaleio e sangue" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
+## O que entrou na 3.96.0 (código 243)
+
+Rodada 211 do HANDOFF. Luz da luta 3D: plateia na penumbra (`FightView3D.HOUSE`), refletor principal e contraluz mais
+fortes, preenchimento mais fraco, cantos da imagem escurecidos (`broadcast_grade.gdshader`). O árbitro olha para a dupla
+e fica mais longe (`_ref_watch`, `FightStage2D.ref_free`), de mãos soltas. Rodapé da grade visível do lado da câmera.
+Como funciona: "Luz da luta e árbitro" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
+## O que entrou na 3.95.0 (código 242)
+
+Rodada 210 do HANDOFF. Menos passinhos na guarda da luta 3D: `Footwork._tap` segura o pé quando o passo gravado
+pousaria quase no mesmo lugar (`TAP`), sem fechar a base (`NARROW`). `quadril_probe.gd` conta os passos por segundo.
+
+## O que entrou na 3.94.0 (código 241)
+
+Rodada 209 do HANDOFF. A bacia fica quieta na guarda da luta 3D: `Capture._settle` e `_quiet` (`capture_layer.gd`)
+deixam passar só parte do balanço gravado fora do golpe, `Footwork.WIDE` abre a base e `Gait.SWAY` assenta a entrada. Prova no CI:
+`tools/quadril_probe.gd`. Como funciona: "Como a bacia fica quieta" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
+## O que entrou na 3.93.0 (código 240)
+
+Rodada 208 do HANDOFF. Chão da luta 3D em volume: posições (`mat_positions.gd`) e finalizações (`mat_fins.gd`)
+escritas nos três eixos, resolvidas por `mat_3d.gd`, e levantada gravada (`rise_3d.gd`). Como funciona e como
+mexer: "Como o chão funciona" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
+## O que entrou na 3.92.0 (código 239)
+
+Rodada 207 do HANDOFF. Navegação dos menus: abas que encostam no alto e trocam com arrasto, filtros em
+folha, Rankings e Mercado com duas linhas de filtro, edição do atleta num botão só, avisos embaixo.
+As regras estão em "Abas, filtros e ajustes" no [AGENTS.md](AGENTS.md).
+
+## O que entrou na 3.91.0 (código 238)
+
+Rodada 206 do HANDOFF. Movimento da luta 3D: as pernas andam por gravação (`footwork_3d.gd`, `passada.bin`), os
+chutes saem de um carateca gravado (`kick_layer_3d.gd`) e o corpo não trava nem salta entre um lance e outro.
+Como funciona: "Como as pernas andam" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
 ## O que entrou na 3.87.0 (código 234, `Portraits.VERSION` 102)
 
 Rodada 201 do HANDOFF. Luta 3D com arena em tamanho real, captura de movimento na guarda, nos socos

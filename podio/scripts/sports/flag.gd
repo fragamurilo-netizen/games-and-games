@@ -51,7 +51,7 @@ func _venue() -> void:
 	Stage.boards(self, Vector3(sx - 0.1, 0, -sz), Vector3(sx - 0.1, 0, sz), 1.0, 3)
 	Stage.hills(self)
 	Stage.skyline(self, Vector3(-120, 0, -330), 420)
-	_lights(sx + 17.0, sz)
+	ArchOut.field_lights(self, sx, sz, 46.0, 15)
 	for s: float in [-1.0, 1.0]:
 		var z0 := minf(s * HL, s * (HL + EZ))
 		var z1 := maxf(s * HL, s * (HL + EZ))
@@ -102,6 +102,10 @@ func _kickoff(s: int) -> void:
 
 func _series(s: int, at: float) -> void:
 	off = s
+	# no desempate, como no regulamento, cada posse já começa na linha de 10 jardas do adversário:
+	# sem isso uma partida empatada podia ficar minutos sem ninguém marcar
+	if golden:
+		at = maxf(at, HL - 9.2)
 	los = clampf(at, -HL + 1.0, HL - 1.0)
 	down = 1
 	half_ok = los >= 0.0

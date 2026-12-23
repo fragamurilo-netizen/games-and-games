@@ -284,7 +284,13 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					var rr3 := dv2.length()
 					var open := smoothstep(0.05, clampf(leg, 0.2, 0.5), al2)
 					var want3 := lerpf(0.100, 0.106, open) * u * (0.84 + 0.20 * slack)
-					if al2 > 0.45:
+					if leg >= 0.6:
+						# calça comprida: acompanha a perna, afina no joelho e fecha na canela;
+						# só as de quimono e as bem largas descem retas
+						var wide := smoothstep(0.55, 1.3, slack)
+						want3 = lerpf(want3, lerpf(0.069, 0.082, wide) * u, smoothstep(0.26, 0.52, al2))
+						want3 = lerpf(want3, lerpf(0.053, 0.080, wide) * u, smoothstep(0.55, 0.95, al2))
+					elif al2 > 0.45:
 						want3 = lerpf(want3, 0.076 * u * (0.82 + 0.16 * slack), smoothstep(0.45, 0.85, al2))
 					if rr3 > 1e-4 and rr3 < want3:
 						var pq := on2 + dv2 / rr3 * lerpf(rr3 + 0.004, want3, smoothstep(0.0, 0.2, al2))

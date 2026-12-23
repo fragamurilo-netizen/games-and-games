@@ -195,6 +195,12 @@ func _walk(spatial: bool, film: bool) -> Array:
 	return sampled
 
 
+## Giro da dupla, leitura por região e saída lateral de um instante.
+static func _track(at: Array) -> Array:
+	var read: Vector4 = at[1]
+	return [float(at[0].y), read.y, read.z, read.w, float(at[2])]
+
+
 func _run() -> void:
 	w.rng.seed = 19531
 	a = FighterGenerator.make(w,"M77",75.0,29,false,"BRA")
@@ -221,19 +227,34 @@ func _run() -> void:
 		var first := await _walk(false,false)
 		var next := await _walk(true,false)
 		# Na luta 3D os dois guardam mais distância quando ninguém bate: a vista lateral encurta o
-		# desenho. O giro, a guarda e a leitura do lance são os mesmos nas duas vistas.
+		# desenho. O giro, a guarda e a leitura do lance são os mesmos nas duas vistas, com um atraso: em
+		# volume o golpe espera a passada que leva ao alcance e a dupla anda até a linha nova.
 		_check(first.size()==next.size(),"Mesma duração nas duas vistas")
 		var wider := 0.0
+		var peak_flat := Vector4.ZERO
+		var peak_deep := Vector4.ZERO
 		for n in mini(first.size(),next.size()):
-			var flat: Vector2 = first[n][0]
-			var deep: Vector2 = next[n][0]
-			var read_flat: Vector4 = first[n][1]
-			var read_deep: Vector4 = next[n][1]
-			_check(deep.x>flat.x-0.06 and deep.x<flat.x+1.4,"Distância da vista 3D")
-			_check(absf(deep.y-flat.y)<0.06,"Mesmo giro nas duas vistas")
-			_check(Vector3(read_flat.y,read_flat.z,read_flat.w).is_equal_approx(Vector3(read_deep.y,read_deep.z,read_deep.w)),"Mesma leitura do lance")
-			_check(absf(float(first[n][2])-float(next[n][2]))<0.09,"Mesma saída lateral")
-			wider = maxf(wider,deep.x-flat.x)
+			var deep: Array = _track(next[n])
+			var low: Array = _track(first[n])
+			var high: Array = low.duplicate()
+			for back in range(maxi(0,n-13),n):
+				var past: Array = _track(first[back])
+				for part in past.size():
+					low[part] = minf(low[part],past[part])
+					high[part] = maxf(high[part],past[part])
+			var gap: float = next[n][0].x-first[n][0].x
+			var nearest: float = first[n][0].x
+			for back in range(maxi(0,n-13),n):
+				nearest = minf(nearest,first[back][0].x)
+			_check(next[n][0].x>nearest-0.06 and gap<1.4,"Distância da vista 3D")
+			for part in deep.size():
+				_check(deep[part]>low[part]-0.06 and deep[part]<high[part]+0.06,"%s igual nas duas vistas" % ["O giro","A leitura da cabeça","A leitura do corpo","A leitura da perna","A saída lateral"][part])
+			if n > 0:
+				_check(absf(next[n][0].y-next[n-1][0].y)<9.4*4.0/60.0,"A dupla gira na velocidade de quem pisa")
+			peak_flat = peak_flat.max(first[n][1])
+			peak_deep = peak_deep.max(next[n][1])
+			wider = maxf(wider,gap)
+		_check(Vector3(peak_flat.y,peak_flat.z,peak_flat.w).distance_to(Vector3(peak_deep.y,peak_deep.z,peak_deep.w))<0.02,"Mesma força de leitura nas duas vistas")
 		_check(wider>0.5,"A luta 3D precisa de distância real")
 	_check(seed_before==w.rng.state,"A transmissão não sorteia resultados")
 	print("Leitura · %d verificações · %d falhas" % [checks, errors])
