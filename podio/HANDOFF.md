@@ -1,9 +1,10 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 23/12/2026. Branch: `claude/podio-revamp-0.5` (saiu de `claude/project-thread-v75wob`, da 0.3.0). Versão **0.5.0**:
-revamp de atletas, roupas, animação, câmeras e equipamentos, cerimônia do pódio e as provas que faltavam (hipismo e
-pentatlo moderno). A profundidade de jogo de cada esporte, a IA e os cenários seguem em outra frente ("Aprofundar todos os
-esportes do Pódio"), que parte deste branch. Ver "O que falta".
+Atualizado em 23/12/2026. Branch: `claude/podio-profundidade` (em cima da 0.5.0 da `main`). Versão **0.6.0**: primeira
+leva da frente "Aprofundar todos os esportes do Pódio". 38 provas com jogo mais fundo e cenário próprio (lutas, remo,
+canoagem, natação, lançamentos, saltos, ginástica, nado artístico, saltos ornamentais, trampolim, mesa e raquetes),
+grama 3D, torcida nas cores dos países, cestas, traves e placas de LED, e ginásios e estádios com arquitetura nova.
+O mapa do que cada prova ainda precisa está em "O que falta" e no bloco "Frente de profundidade" abaixo.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 
 ## O pedido do dono
@@ -307,6 +308,19 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
   maratona: de uns 3 s para 6 a 7 s no computador de teste, sem placa de vídeo).
 - Falta: quarto lado dos estádios de campo (fica atrás da câmera); cantos das arquibancadas soltas de tênis, vôlei de praia e
   afins; entorno do velódromo por fora; conferir tudo com placa de vídeo de verdade (quadros por segundo) e na qualidade baixa.
+
+### Frente de profundidade: onde parou (23/12/2026)
+
+- **Prontas (38 provas):** luta, judo_m/f, tkd, espada, boxe_m/f, remo, canoagem, 50livre, 100costas, 100peito,
+  100borboleta, 200medley, peso_arr, disco, martelo, dardo, distancia, triplo, altura, vara, solo, trave, paralelas,
+  barra, fita, nado_art, sincro10, cama, plataforma, trampolim3, mesa, squash, mesa_m, badminton, tenis_m/f.
+- **Pela metade, em branches locais ainda não juntados:** `claude/podio-prof-precisao` (pistola, carabina e arco
+  prontos; skeet começado; levantamento e golfe por fazer), `claude/podio-prof-escalada` (velocidade pronta; guiada e
+  boulder começados), `claude/podio-prof-materiais` (materiais por classe, chanfro e texturas dos objetos e pisos).
+- **Por fazer:** pista (`race_track.gd`) e fundo (`race_pace.gd`), coletivos de `team.gd` (lacrosse, hóquei, handebol,
+  polo, futebol), flag e rúgbi, basquete e vôlei, rodas (`dirt.gd`, `skate.gd`), taco (`baseball.gd`, `cricket.gd`),
+  slalom, surfe e vela.
+- Peças de cenário por família em `scripts/venue/props_*.gd`; a base comum é `scripts/venue/props.gd`.
 
 ## O que falta, na ordem
 
