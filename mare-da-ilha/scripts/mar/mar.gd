@@ -312,6 +312,11 @@ func _atualiza(delta: float) -> void:
 			vivos.append(o)
 	ondas = vivos
 	# as MAXO mais próximas da praia têm linha na textura (a lista já está em ordem de chegada)
+	# no replay voltam ondas que já tinham morrido: as que sobram no fundo da fila devolvem a linha delas
+	for i in range(MAXO, ondas.size()):
+		if _tem_linha(ondas[i]):
+			_livre.append(ondas[i].linha)
+			ondas[i].remove_meta("ok")
 	for i in mini(ondas.size(), MAXO):
 		if not _tem_linha(ondas[i]):
 			_grava(ondas[i])

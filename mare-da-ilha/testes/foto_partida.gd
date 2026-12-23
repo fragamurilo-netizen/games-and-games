@@ -27,6 +27,9 @@ func _ready() -> void:
 		for i in 3:
 			await _quadros(28)
 			_foto("replay_%d" % i)
+			if a.has("mostra"):
+				var mr := j.se.mar
+				print("t ", mr.t, " foco ", mr.foco, " ondas ", mr.ondas.map(func(o: Mar.Onda) -> String: return "z%.0f l%d%s" % [o.zc, o.linha, "" if mr._tem_linha(o) else " sem linha"]), " livres ", mr._livre.size(), " rep ", j.se.rep.get("t", -1.0), " quadros ", j.se.rep["g"].quadros.size() if not j.se.rep.is_empty() else 0)
 	if "mergulho" in partes:
 		await j.jogar({"modo": "livre", "pico": a["pico"], "jogador": Dados.surfista(a["eu"]), "cond": {"altura": 1.6}, "rivais": []})
 		var s := j.se.eu
@@ -73,5 +76,7 @@ func _quadros(n: int) -> void:
 
 
 func _foto(nome: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [a["out"], nome], 0.9)
 	print("foto ", nome)

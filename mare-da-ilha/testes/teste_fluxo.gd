@@ -237,6 +237,25 @@ func _bateria(pico: String) -> void:
 			print("  %-18s total %5.2f  ondas %s%s" % [b.gente[i]["nome"], b.total_de(i), o.map(func(r: Dictionary) -> String: return "%.1f%s" % [r["nota"], "x" if r["queda"] else ""]), "  interferência" if b.gente[i]["interf"] else ""])
 		confere(b.classificacao().size() == 4, "classificação incompleta")
 	await get_tree().process_frame
+	# melhores momentos: as ondas do passado voltam com a linha delas na textura, senão o mar abre um buraco
+	confere(not j.se.melhores.is_empty(), "a bateria não guardou melhores momentos")
+	if not j.se.melhores.is_empty():
+		var velho: Dictionary = j.se.melhores[0]
+		for x: Dictionary in j.se.melhores:
+			if x["g"].quadros[0].t < velho["g"].quadros[0].t:
+				velho = x
+		var fim := [false]
+		j.ver_replay(velho, func() -> void: fim[0] = true)
+		var buraco := 0
+		for i in 2400:
+			await get_tree().process_frame
+			if fim[0]:
+				break
+			for k in mini(Mar.MAXO, j.se.mar.ondas.size()):
+				if not j.se.mar._tem_linha(j.se.mar.ondas[k]):
+					buraco += 1
+		confere(fim[0], "o replay da bateria não terminou")
+		confere(buraco == 0, "replay com %d ondas sem linha" % buraco)
 
 
 ## Uma temporada inteira: joga a primeira bateria de verdade e fecha o resto pelos resultados.
