@@ -113,4 +113,10 @@ func _snap(path: String) -> void:
 	hud.queue_redraw()
 	for i in 2:
 		await get_tree().process_frame
+	if OS.get_environment("MS") != "":
+		# MS=1: mede o custo do quadro parado (ms por quadro, desenho por software) antes da foto
+		var t0 := Time.get_ticks_usec()
+		for i in 6:
+			await RenderingServer.frame_post_draw
+		print("MS %s %.0f ms por quadro" % [path.get_file(), (Time.get_ticks_usec() - t0) / 6000.0])
 	get_viewport().get_texture().get_image().save_jpg(path, 0.9)

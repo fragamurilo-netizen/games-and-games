@@ -25,13 +25,14 @@ static func glass(a := 0.10) -> StandardMaterial3D:
 static func towel_box(b: Build, t: Transform3D, col := Color("#2457c8")) -> void:
 	var old := b.xf
 	b.at(t)
-	b.color(col, 0.6)
+	b.color(col, 0.6).mat("plastico")
 	b.box(Vector3(0, 0.03, 0), Vector3(0.46, 0.04, 0.34))
 	for s: float in [-1.0, 1.0]:
 		b.box(Vector3(0.23 * s, 0.24, 0), Vector3(0.025, 0.42, 0.34))
 		b.box(Vector3(0, 0.24, 0.17 * s), Vector3(0.46, 0.42, 0.025))
-	b.color(WHITE, 0.9)
-	b.box(Vector3(0.02, 0.44, 0.1), Vector3(0.34, 0.05, 0.22), Basis(Vector3.RIGHT, 0.5))
+	b.color(WHITE, 0.9).mat("tecido")
+	b.rbox(Vector3(0.02, 0.44, 0.1), Vector3(0.34, 0.05, 0.22), 0.022, Basis(Vector3.RIGHT, 0.5))
+	b.rbox(Vector3(0.02, 0.33, 0.185), Vector3(0.34, 0.2, 0.03), 0.014)
 	b.at(old)
 
 
@@ -48,19 +49,19 @@ static func tennis(parent: Node3D, title: String) -> Dictionary:
 	var sit: Array = []
 	var stand: Array = []
 	# palitos de simples e faixa central da rede
-	b.color(Color("#d8dce6"), 0.4)
+	b.color(Color("#d8dce6"), 0.4).mat("metal_pintado")
 	for s: float in [-1.0, 1.0]:
 		b.cyl(Vector3(5.03 * s, 0, 0), Vector3(5.03 * s, 1.07, 0), 0.02, 8)
 		b.cyl(Vector3(6.4 * s, 0, 0), Vector3(6.4 * s, 1.07, 0), 0.05, 10)
 		b.box(Vector3(6.4 * s, 1.09, 0), Vector3(0.14, 0.04, 0.14))
-	b.color(WHITE, 0.8)
+	b.color(WHITE, 0.8).mat("lona")
 	b.box(Vector3(0, 0.46, 0), Vector3(0.05, 0.92, 0.012))
 	# marca central das linhas de fundo
 	for s: float in [-1.0, 1.0]:
 		b.box(Vector3(0, 0.013, (11.885 - 0.06) * s), Vector3(0.06, 0.004, 0.12))
 	# cadeira alta do árbitro, do lado esquerdo, na linha da rede
 	sit.append(PropsRaias.high_chair(b, Props.xf(Vector3(-7.5, 0, 0), 90.0), 1.9))
-	b.color(Color("#1d2a55"), 0.7)
+	b.color(Color("#1d2a55"), 0.7).mat("lona")
 	b.box(Vector3(-7.5, 2.9, 0), Vector3(0.9, 0.04, 0.9))
 	# bancos dos jogadores com guarda-sol, toalhas e bolsas
 	for s: float in [-1.0, 1.0]:
@@ -77,21 +78,21 @@ static func tennis(parent: Node3D, title: String) -> Dictionary:
 		stand.append(Props.facing(Vector3(7.6 * s, 0, -17.4), Vector3(0, 0, 0)))
 		towel_box(b, Props.xf(Vector3(6.3 * s, 0, -17.6), 0.0), Color("#17c3b2"))
 	# lonas de fundo e laterais (onde a bola fica fácil de ver)
-	b.color(Color("#12305a"), 0.95)
+	b.color(Color("#12305a"), 0.95).mat("lona")
 	b.box(Vector3(0, 1.3, -18.55), Vector3(21.6, 2.6, 0.08))
 	for s: float in [-1.0, 1.0]:
 		b.box(Vector3(10.75 * s, 0.9, -15.0), Vector3(0.08, 1.8, 7.0))
 		b.box(Vector3(10.75 * s, 0.9, 15.0), Vector3(0.08, 1.8, 7.0))
-	b.color(STEEL, 0.5)
+	b.color(STEEL, 0.5).mat("galvanizado")
 	for i in 10:
 		b.cyl(Vector3(-10.8 + i * 2.4, 0, -18.62), Vector3(-10.8 + i * 2.4, 2.7, -18.62), 0.035, 6)
 	# torres de luz nos quatro cantos
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			var p := Vector3(11.6 * sx, 0, 19.8 * sz)
-			b.color(STEEL, 0.5)
+			b.color(STEEL, 0.5).mat("galvanizado")
 			b.cyl(p, p + Vector3.UP * 17.0, 0.16, 8)
-			b.color(Color("#15192c"), 0.5)
+			b.color(Color("#15192c"), 0.5).mat("metal_pintado")
 			b.box(p + Vector3(0, 17.4, 0), Vector3(3.0, 1.6, 0.4), Basis(Vector3.UP, atan2(-sx, -sz)))
 			b.color(Color(1, 0.98, 0.9), 0.3)
 			b.glow = 2.4
@@ -132,26 +133,26 @@ static func table_tennis(parent: Node3D, title: String) -> Dictionary:
 			var x := -3.5 + (i + 0.5) * 7.0 / 3.0
 			_sep(b, Vector3(x, 0, 7.0 * s), 7.0 / 3.0 - 0.06, false)
 	# mesa do árbitro à esquerda, na linha da rede
-	b.color(Color("#d9dbe2"), 0.5)
+	b.color(Color("#d9dbe2"), 0.5).mat("plastico")
 	b.box(Vector3(-2.75, 0.72, 0), Vector3(0.6, 0.04, 1.1))
-	b.color(Color("#1d2a55"), 0.8)
+	b.color(Color("#1d2a55"), 0.8).mat("tecido")
 	b.box(Vector3(-2.47, 0.36, 0), Vector3(0.03, 0.72, 1.1))
 	for z: float in [-0.53, 0.53]:
 		b.box(Vector3(-2.75, 0.36, z), Vector3(0.6, 0.72, 0.03))
 	sit.append(Props.chair(b, Props.xf(Vector3(-3.15, 0, 0), 90.0)))
 	# placar de virar em cima da mesa
-	b.color(Color("#15192c"), 0.5)
+	b.color(Color("#15192c"), 0.5).mat("plastico")
 	b.box(Vector3(-2.62, 0.93, 0), Vector3(0.06, 0.38, 0.86))
-	b.color(WHITE, 0.6)
+	b.color(WHITE, 0.6).mat("plastico")
 	for z: float in [-0.24, 0.24]:
 		b.box(Vector3(-2.585, 0.94, z), Vector3(0.012, 0.30, 0.30))
 	for z: float in [-0.05, 0.05]:
 		b.box(Vector3(-2.585, 1.02, z), Vector3(0.012, 0.12, 0.08))
 	# árbitro auxiliar do outro lado
 	sit.append(Props.chair(b, Props.xf(Vector3(3.05, 0, 0), -90.0)))
-	b.color(Color("#d9dbe2"), 0.5)
+	b.color(Color("#d9dbe2"), 0.5).mat("plastico")
 	b.box(Vector3(2.7, 0.5, 0), Vector3(0.4, 0.04, 0.5))
-	b.color(Color("#1d2a55"), 0.8)
+	b.color(Color("#1d2a55"), 0.8).mat("metal_pintado")
 	b.box(Vector3(2.7, 0.25, 0), Vector3(0.06, 0.5, 0.06))
 	# toalheiros perto do árbitro, um de cada jogador
 	for s: float in [-1.0, 1.0]:
@@ -177,11 +178,11 @@ static func table_tennis(parent: Node3D, title: String) -> Dictionary:
 
 static func _sep(b: Build, c: Vector3, w: float, along_z: bool) -> void:
 	var bs := Basis(Vector3.UP, PI * 0.5) if along_z else Basis.IDENTITY
-	b.color(Color("#1b3f96"), 0.8)
+	b.color(Color("#1b3f96"), 0.8).mat("lona")
 	b.box(c + Vector3(0, 0.40, 0), Vector3(w, 0.70, 0.04), bs)
-	b.color(Color("#e8ecf6"), 0.8)
+	b.color(Color("#e8ecf6"), 0.8).mat("lona")
 	b.box(c + Vector3(0, 0.62, 0), Vector3(w, 0.10, 0.046), bs)
-	b.color(Color("#15192c"), 0.6)
+	b.color(Color("#15192c"), 0.6).mat("plastico")
 	for k: float in [-0.42, 0.42]:
 		b.box(c + bs * Vector3(w * k, 0.025, 0), Vector3(0.05, 0.05, 0.36), bs)
 
@@ -196,12 +197,12 @@ static func badminton(parent: Node3D, title: String) -> Dictionary:
 	sit.append(PropsRaias.high_chair(b, Props.xf(Vector3(-4.0, 0, 0), 90.0), 1.55))
 	sit.append(Props.chair(b, Props.xf(Vector3(4.0, 0, 0), -90.0)))
 	# caixa de petecas ao lado do juiz de serviço: tubos em pé
-	b.color(Color("#2457c8"), 0.6)
+	b.color(Color("#2457c8"), 0.6).mat("plastico")
 	b.box(Vector3(4.05, 0.14, 0.62), Vector3(0.42, 0.28, 0.30))
-	b.color(WHITE, 0.6)
+	b.color(WHITE, 0.6).mat("plastico")
 	for i in 4:
 		b.cyl(Vector3(3.92 + i * 0.085, 0.28, 0.62), Vector3(3.92 + i * 0.085, 0.62, 0.62), 0.036, 8)
-	b.color(Color("#c8342c"), 0.6)
+	b.color(Color("#c8342c"), 0.6).mat("plastico")
 	for i in 4:
 		b.cyl(Vector3(3.92 + i * 0.085, 0.62, 0.62), Vector3(3.92 + i * 0.085, 0.64, 0.62), 0.038, 8)
 	# juízes de linha: laterais (atrás do fundo) e linhas de fundo e de saque (ao lado)
@@ -219,9 +220,9 @@ static func badminton(parent: Node3D, title: String) -> Dictionary:
 		for k in 2:
 			sit.append(Props.chair(b, Props.facing(Vector3(5.6 + k * 0.7, 0, 9.4 * s), Vector3(0, 0, 0)), Props.TEAL if s > 0 else Props.CORAL))
 	# esfregão de quadra encostado
-	b.color(STEEL, 0.5)
+	b.color(STEEL, 0.5).mat("metal_escovado")
 	b.cyl(Vector3(5.6, 0.02, -2.0), Vector3(5.9, 1.3, -2.3), 0.015, 6)
-	b.color(Color("#2a9a5a"), 0.9)
+	b.color(Color("#2a9a5a"), 0.9).mat("carpete")
 	b.box(Vector3(5.6, 0.03, -2.0), Vector3(0.9, 0.05, 0.14), Basis(Vector3.UP, 0.6))
 	var ph := Props.photo_row(b, Vector3(5.3, 0, 1.0), Vector3(5.3, 0, 4.6), 5, Vector3(0, 0, 0))
 	parent.add_child(b.node())
@@ -245,11 +246,11 @@ static func squash_out(z: float) -> float:
 static func squash(parent: Node3D, title: String) -> Dictionary:
 	var b := Build.new()
 	# parede da frente: painel claro, lata, linha de serviço e linha de fora
-	b.color(Color("#e9eef7"), 0.45)
+	b.color(Color("#e9eef7"), 0.45).mat("pintura")
 	b.box(Vector3(0, 2.75, -9.85), Vector3(6.6, 5.5, 0.2))
-	b.color(Color("#7d879e"), 0.25)
+	b.color(Color("#7d879e"), 0.25).mat("metal_escovado")
 	b.box(Vector3(0, 0.235, -9.735), Vector3(6.4, 0.47, 0.03))
-	b.color(RED, 0.5)
+	b.color(RED, 0.5).mat("pintura")
 	b.box(Vector3(0, 0.455, -9.725), Vector3(6.4, 0.05, 0.04))
 	b.box(Vector3(0, 1.78, -9.74), Vector3(6.4, 0.05, 0.02))
 	b.box(Vector3(0, 4.57, -9.74), Vector3(6.4, 0.05, 0.02))
@@ -258,7 +259,7 @@ static func squash(parent: Node3D, title: String) -> Dictionary:
 		b.cyl(Vector3(3.185 * s, 4.57, -9.75), Vector3(3.185 * s, 2.13, 0), 0.022, 6)
 	b.cyl(Vector3(-3.2, 2.13, 0), Vector3(3.2, 2.13, 0), 0.022, 6)
 	# estrutura de aço: montantes, travessas e moldura da porta
-	b.color(Color("#c8ccd8"), 0.3)
+	b.color(Color("#c8ccd8"), 0.3).mat("metal_escovado")
 	for z: float in [-9.75, -6.5, -3.25, 0.0]:
 		for s: float in [-1.0, 1.0]:
 			b.box(Vector3(3.26 * s, 2.9, z), Vector3(0.07, 5.8, 0.07))
@@ -267,10 +268,10 @@ static func squash(parent: Node3D, title: String) -> Dictionary:
 		b.box(Vector3(0.48 * s, 1.065, 0.0), Vector3(0.04, 2.13, 0.04))
 	b.box(Vector3(0, 5.8, -9.75), Vector3(6.6, 0.07, 0.07))
 	b.box(Vector3(0, 5.8, 0), Vector3(6.6, 0.07, 0.07))
-	b.color(Color("#15192c"), 0.4)
+	b.color(Color("#15192c"), 0.4).mat("ferro")
 	b.box(Vector3(0.4, 1.02, 0.03), Vector3(0.03, 0.14, 0.05))
 	# teto de luz sobre a quadra
-	b.color(STEEL, 0.45)
+	b.color(STEEL, 0.45).mat("galvanizado")
 	Stage.truss(b, Vector3(-3.3, 6.6, -9.8), Vector3(-3.3, 6.6, 0.1), 0.7, 0.05)
 	Stage.truss(b, Vector3(3.3, 6.6, -9.8), Vector3(3.3, 6.6, 0.1), 0.7, 0.05)
 	for z: float in [-8.6, -6.1, -3.6, -1.1]:
@@ -280,7 +281,7 @@ static func squash(parent: Node3D, title: String) -> Dictionary:
 		for x: float in [-1.7, 1.7]:
 			b.box(Vector3(x, 6.3, z), Vector3(1.6, 0.05, 0.5))
 		b.glow = 0.0
-		b.color(STEEL, 0.45)
+		b.color(STEEL, 0.45).mat("galvanizado")
 	for sx: float in [-1.0, 1.0]:
 		for z: float in [-9.8, 0.1]:
 			b.cyl(Vector3(3.3 * sx, 5.8, z), Vector3(3.3 * sx, 6.6, z), 0.05, 6)
@@ -290,7 +291,7 @@ static func squash(parent: Node3D, title: String) -> Dictionary:
 		sit.append(Props.chair(b, Props.xf(Vector3(2.55 * s, 0, 0.9), 180.0), Props.CORAL if s > 0 else Props.TEAL))
 		Props.bag(b, Props.xf(Vector3(2.0 * s, 0, 0.8), 70.0), Props.NAVY, 0.75)
 		towel_box(b, Props.xf(Vector3(3.0 * s, 0, 0.5), 180.0))
-	b.color(Color("#30364f"), 0.8)
+	b.color(Color("#30364f"), 0.8).mat("carpete")
 	b.box(Vector3(0, 0.2, 3.3), Vector3(7.4, 0.4, 1.0))
 	sit.append_array(Props.bench(b, Props.xf(Vector3(-2.3, 0, 2.3), 180.0), 2.8, Color("#2457c8")))
 	sit.append_array(Props.bench(b, Props.xf(Vector3(2.3, 0, 2.3), 180.0), 2.8, Color("#2457c8")))
@@ -299,12 +300,33 @@ static func squash(parent: Node3D, title: String) -> Dictionary:
 	Props.people(parent, sit, true, 71)
 	Props.officials(parent, Props.xf(Vector3(0, 0, 1.35), 180.0), 1.9, {"mon": 1, "txt": "ÁRBITRO"})
 	# vidros: laterais com o topo acima da linha de fora e parede de trás
+	# (vidro temperado de 12 mm em painéis, com junta entre eles, aletas de vidro atrás e ferragens de inox)
 	var g := Build.new()
+	g.color(Color(0.80, 0.90, 1.0), 0.06).mat("vidro")
 	for s: float in [-1.0, 1.0]:
 		var x := 3.22 * s
-		g.quad(Vector3(x, 0, -9.75), Vector3(x, 5.8, -9.75), Vector3(x, 5.8, 0), Vector3(x, 0, 0))
-	g.quad(Vector3(-3.2, 0, 0.01), Vector3(-3.2, 2.13, 0.01), Vector3(3.2, 2.13, 0.01), Vector3(3.2, 0, 0.01))
-	var gn := g.node(glass(0.09), false)
+		for k in 3:
+			var z0 := -9.75 + k * 3.25 + 0.04
+			var z1 := -9.75 + (k + 1) * 3.25 - 0.04
+			g.box(Vector3(x, 2.9, (z0 + z1) * 0.5), Vector3(0.012, 5.78, z1 - z0))
+	var bx := [-3.2, -1.84, -0.48, 0.48, 1.84, 3.2]
+	for k in 5:
+		var x0: float = bx[k] + 0.004
+		var x1: float = bx[k + 1] - 0.004
+		g.box(Vector3((x0 + x1) * 0.5, 1.065, 0.01), Vector3(x1 - x0, 2.12, 0.012))
+	for x: float in [-1.84, 1.84]:
+		g.box(Vector3(x, 1.065, 0.17), Vector3(0.012, 2.12, 0.30))
+	g.color(Color("#c8ccd8"), 0.3).mat("metal_escovado")
+	for x: float in [-1.84, 1.84]:
+		for y: float in [0.25, 1.065, 1.88]:
+			g.box(Vector3(x, y, 0.03), Vector3(0.11, 0.07, 0.03))
+			for d: float in [-0.035, 0.035]:
+				g.bolt(Vector3(x + d, y, 0.045), Vector3(0, 0, 1), 0.008)
+	# dobradiças e puxador da porta
+	for y: float in [0.3, 1.8]:
+		g.box(Vector3(-0.46, y, 0.02), Vector3(0.09, 0.12, 0.035))
+	g.tube([Vector3(0.36, 0.9, 0.02), Vector3(0.36, 0.9, 0.07), Vector3(0.36, 1.2, 0.07), Vector3(0.36, 1.2, 0.02)], 0.011, 8)
+	var gn := g.node(null, false)
 	parent.add_child(gn)
 	Stage.label(parent, "JOGOS MUNDIAIS 2028", Vector3(0, 3.2, -9.73), 0.55, Color("#b8c2da"))
 	var boards: Array = []

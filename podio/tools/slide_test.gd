@@ -1,6 +1,6 @@
 extends Node
 ## Mede quanto o pé de apoio escorrega no chão em cada velocidade (m/s de pé parado deveria dar 0).
-## bash tools/run.sh slide_test [--mover]   Com --mover usa o Mover dos esportes de quadra (com peso).
+## bash tools/run.sh slide_test [--planta] [--sem]   --planta mede na base dos dedos; --sem desliga a trava do pé.
 func _ready() -> void:
 	AthleteBody.warm_up()
 	Cast.stub = true
@@ -8,6 +8,9 @@ func _ready() -> void:
 	add_child(a)
 	a.set_process(false)
 	var worst := 0.0
+	var planta := "--planta" in OS.get_cmdline_user_args()   # mede na base dos dedos, onde o pé apoia ao correr
+	if "--sem" in OS.get_cmdline_user_args():
+		a.foot_lock = false
 	for v: float in [0.8, 1.4, 2.0, 2.6, 3.5, 4.5, 5.5, 7.0, 8.5, 10.0]:
 		var x := 0.0
 		var last := [Vector3.ZERO, Vector3.ZERO]
@@ -21,7 +24,7 @@ func _ready() -> void:
 				a.position = Vector3(0, 0, x)
 				a.advance(1.0 / 120.0)
 				for s in 2:
-					var p := a.bone_pos(15 if s == 0 else 18)
+					var p := a.bone_pos((15 if s == 0 else 18) if not planta else (28 if s == 0 else 29))
 					if pass_ == 0:
 						low[s] = minf(low[s], p.y)
 					elif i > 30:

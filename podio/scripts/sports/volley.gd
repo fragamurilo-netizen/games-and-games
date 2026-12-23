@@ -294,6 +294,7 @@ func _step_movers(dt: float) -> void:
 	for s in 2:
 		for m: Mover in M[s]:
 			m.face = Vector3(bp.x, 0, bp.z) if st != "saque" else Vector3(m.p.x, 0, 0)
+			m.watch = bp if st != "saque" else null      # os olhos seguem a bola
 			m.step(dt, draw_anim)
 
 

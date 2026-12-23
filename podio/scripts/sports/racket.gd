@@ -891,7 +891,7 @@ func _serve(_dt: float) -> void:
 		return
 	serve_u = (st_t - serve_t0) / 0.80
 	var over_h := kind == "tenis"
-	f["stroke"] = "smash" if over_h else "fore"
+	f["stroke"] = "serve" if over_h else "fore"
 	f["k"] = clampf(serve_u, 0, 1.0) * 0.35
 	var go := false
 	var q := 0.7
@@ -1896,7 +1896,7 @@ func _pose(dt: float) -> void:
 		a.rotation.y = base + float(f["yaw"])
 		if str(f["stroke"]) != "" and float(f["k"]) >= 0.0:
 			f["yaw"] = lerpf(float(f["yaw"]), 0.0, 1.0 - exp(-dt * 16.0))
-			var keys: Array = {"fore": Strokes.FOREHAND, "back": Strokes.BACKHAND, "smash": Strokes.SMASH}[f["stroke"]]
+			var keys: Array = {"fore": Strokes.FOREHAND, "back": Strokes.BACKHAND, "smash": Strokes.SMASH, "serve": Strokes.SERVE}[f["stroke"]]
 			var ct: Variant = null
 			if f["ct"] != null and st != "saque":
 				ct = a.to_local(f["ct"])
@@ -1916,6 +1916,8 @@ func _pose(dt: float) -> void:
 			_steps(f, r, v, dt, a, 1.0)
 			a.set_rig(r, 0.14)
 		a.grip = [0.4, 1.0]
+		# os olhos acompanham a bola (ou a peteca) durante o jogo
+		a.look = ball.global_position if ball != null and ball.visible and ball.is_inside_tree() and a.global_position.distance_to(ball.global_position) > 0.7 else null
 
 
 ## Passos laterais curtos enquanto se ajusta.

@@ -1,9 +1,11 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 23/12/2026. Branch: `claude/podio-profundidade` (em cima da 0.5.0 da `main`). Versão **0.6.0**: primeira
-leva da frente "Aprofundar todos os esportes do Pódio". 38 provas com jogo mais fundo e cenário próprio (lutas, remo,
-canoagem, natação, lançamentos, saltos, ginástica, nado artístico, saltos ornamentais, trampolim, mesa e raquetes),
-grama 3D, torcida nas cores dos países, cestas, traves e placas de LED, e ginásios e estádios com arquitetura nova.
+Atualizado em 23/12/2026. Branch: `claude/podio-profundidade`. Versão **0.7.0**: segunda leva da frente "Aprofundar
+todos os esportes do Pódio". Somam 53 provas com jogo mais fundo e cenário próprio (às 38 da 0.6.0 juntaram-se pistola,
+carabina, arco, skeet, levantamento masculino e feminino, golfe, 100m, 110mb, 4x100 e as seis da escalada), materiais por classe
+com chanfro e texturas em todo o cenário, luz de ginásio com sombras curtas e sombra de contato, areia e grama mais
+naturais, e atletas que não patinam mais, seguem a bola com a cabeça e respiram parados; chute, passe, goleiro, arremesso do handebol e do basquete, rebote, saque e golpes do tênis,
+reação ao golpe no boxe e projeções do judô refeitos.
 O mapa do que cada prova ainda precisa está em "O que falta" e no bloco "Frente de profundidade" abaixo.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 
@@ -273,6 +275,32 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
   4, 1, 1. Torneios de 3 a 6 minutos. Falta: pessoa jogando; troca de lado; duplas; let de rede; voleio no squash; conferir a
   ajuda na tela (os textos cresceram); o formato longo passa de 10 minutos por torneio.
 
+### Materiais, texturas e acabamento da geometria dos cenários (frente transversal)
+- `venue/build.gd`: cada vértice leva uma classe de material (`b.color(...).mat("metal_escovado")`; lista em `Build.MATS`:
+  pintura, metal pintado, escovado, cromado, plástico, borracha, madeira, vinil, couro, tecido, lona, concreto, vidro,
+  acrílico, LED, polido, carpete, espuma, galvanizado, ferro, tela). Sem `mat()`, `Build.guess` escolhe pela cor e pela
+  aspereza. Vidro e acrílico saem numa superfície transparente à parte (`vidro.gdshader`).
+- Geometria: `box` já sai com chanfro pequeno de normal suave (`sharp = true` ou `ch = 0` dão canto vivo), `rbox` é a
+  caixa de cantos redondos, tubos curvam nas dobras e ganham tampa, cilindros, tornos e esferas ganham segmentos pelo
+  raio e por `Stage.quality` (`segs_for`). Perfis prontos: `beam`, `angle`, `sheet`, `bolt`, `rivet`, `foot`, `seam`,
+  `piping`. `lathe` aceita perfil em `[raio, y]` ou `Vector2`.
+- `prop.gdshader`: mapas triplanares no espaço da peça (camadas de `assets/texturas/mat_*.png`, feitas por
+  `tools/content/gerar_texturas.py`: normal, aspereza e cor fina), metálico de verdade, desgaste nas quinas (UV2.x),
+  riscos, poeira perto do chão, oclusão pintada (UV2.y), tela de LED em pontos, variação larga para ler de longe.
+  `q` (0, 1, 2) segue `Stage.quality`: 0 não lê mapas.
+- Pisos (`floor.gdshader`, `FLOORS`, `RELIEF`): taco de ginásio em réguas de 57 mm com veio e verniz, tartan com grânulos
+  e faixas gastas, tatame em placas, sintético com emendas, quadra dura (10) e asfalto (11) novos, concreto com manchas,
+  terra com riscos. `line.gdshader`: borda da tinta irregular, espessura da demão e falhas (`Stage.lines` passa a
+  distância ao eixo em UV).
+- Peças refeitas ou marcadas: tudo em `props.gd` e os `props_*.gd` (colchões e protetores de cantos redondos com costura,
+  tabela de basquete e quadra de squash com vidro em painéis e ferragens, guarda-sol de copa curva, cadeiras, mesas,
+  monitores, câmeras, placares, grades).
+- Fotos de perto: `bash tools/run.sh --foto material_shot --o=amostras|moveis|perfis|pisos|aparelhos|campo|cesta`.
+- Cuidado: com `cull_disabled` o motor já vira a normal das faces de trás; virar de novo no shader (como o `prop.gdshader`
+  ainda faz) escurece a face de trás. No vidro isso dava um véu quadriculado e foi tirado.
+- Falta: marcar os materiais nas peças montadas dentro de cada esporte (`scripts/sports/*.gd`, que hoje vão pelo palpite)
+  e em `stage.gd`/`venues.gd`; medir o custo numa placa de vídeo de verdade (só foi medido no desenho por software).
+
 ### Arquitetura dos ginásios, estádios e entorno (frente transversal)
 - `venue/arch.gd` (novo, `Arch`): `Stage.arena` agora monta um ginásio de verdade. Anel de baixo com cantos fechados em
   leque e túnel dos atletas com portal; camarotes e tribuna de imprensa envidraçados entre os anéis; segundo anel em
@@ -309,18 +337,139 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
 - Falta: quarto lado dos estádios de campo (fica atrás da câmera); cantos das arquibancadas soltas de tênis, vôlei de praia e
   afins; entorno do velódromo por fora; conferir tudo com placa de vídeo de verdade (quadros por segundo) e na qualidade baixa.
 
-### Frente de profundidade: onde parou (23/12/2026)
+### Escalada esportiva (velocidade, guiada e boulder)
+- Velocidade (`sports/climb_speed.gd`): via padrão de 15 m igual nas duas raias, sequência de mãos e pés no ritmo, saltos
+  nos trechos marcados, escorregão e queda, largada com sensor (queimar desclassifica), classificatória de duas subidas e
+  chave em duelo com o rival na raia ao lado, placa de chegada com cronômetro.
+- Guiada (`sports/climb.gd`, `tipo: guiada`): leitura da via com a câmera subindo a parede, 30 agarras de quatro tipos,
+  bifurcações (curta e ruim ou longa que pula um passo; perto e ruim ou longe e boa), costuras feitas pelo jogador (mão
+  certa ou cruzada; passar duas agarras da costura encerra), descanso com sacudida, magnésio, "+" por sair para a agarra
+  seguinte, 2 minutos de relógio, topo empatado decidido no tempo. Segurador com corda em barriga, queda na corda, e o
+  competidor anterior ainda na parede durante a leitura.
+- Boulder (`tipo: boulder`): quatro problemas de 1 minuto (placa, teto, coordenação com balanço para segurar, reglete), cada
+  um com mais de uma solução, zona baixa 5, zona alta 10, topo 25, 0,1 a menos por tentativa extra; no colchão dá para
+  descansar, escovar e passar magnésio com o relógio correndo. Um rival tenta o problema ao lado.
+- Parede (`venue/climb_wall.gd`): painéis granulados com bisel, junta, seis parafusos e malha de furos; volumes com aba
+  parafusada, quinas arredondadas e furos; seis agarras de resina com relevo de pega e parafuso allen; cantoneira com
+  rebites nas quinas e testeira parafusada. `venue/props_escalada.gd`: estrutura de treliça com passarela e escada,
+  cobertura com refletores, pilares com sapata, cintas e LED, colchão de vinil em módulos com faixas costuradas e alças,
+  costuras, escovas, baldes de magnésio, isolamento, autoassegurador, placas de largada e chegada, praça.
+- Foto de perto: `bash tools/run.sh --foto escalada_shot --o=parede|agarras|colchao` (sai em `/tmp/escalada_<o>.jpg`).
+- Falta: formato combinado (boulder + guiada numa medalha só), semifinal e final, pés como ação própria, topo do boulder
+  com as duas mãos por um instante; a faixa de impulso do boulder é estreita e não foi provada por gente no controle.
+
+### Frente de profundidade: onde parou (23/12/2026, 0.7.0)
 
 - **Prontas (38 provas):** luta, judo_m/f, tkd, espada, boxe_m/f, remo, canoagem, 50livre, 100costas, 100peito,
   100borboleta, 200medley, peso_arr, disco, martelo, dardo, distancia, triplo, altura, vara, solo, trave, paralelas,
   barra, fita, nado_art, sincro10, cama, plataforma, trampolim3, mesa, squash, mesa_m, badminton, tenis_m/f.
-- **Pela metade, em branches locais ainda não juntados:** `claude/podio-prof-precisao` (pistola, carabina e arco
-  prontos; skeet começado; levantamento e golfe por fazer), `claude/podio-prof-escalada` (velocidade pronta; guiada e
-  boulder começados), `claude/podio-prof-materiais` (materiais por classe, chanfro e texturas dos objetos e pisos).
-- **Por fazer:** pista (`race_track.gd`) e fundo (`race_pace.gd`), coletivos de `team.gd` (lacrosse, hóquei, handebol,
+- **Juntadas na 0.7.0:** escalada (velocidade, guiada e boulder), pistola, carabina, arco, skeet, peso_m e peso_f.
+  Golfe fechado, e 100m, 110mb e 4x100 refeitos (largada com blocos e reação, barreiras, zonas de passagem).
+- **Transversais juntadas na 0.7.0:** materiais e chanfro (`build.gd`, `prop.gdshader`), luz e sombra (`venue/lights.gd`),
+  areia e grama, e locomoção dos atletas (pé travado, olhar, respiração). Gestos por esporte (chute, saque, golpes,
+  tacadas) refeitos em parte: faltam saque, cortada e bloqueio do vôlei, bandeja e enterrada, socos e chutes do boxe
+  e do taekwondo, uchi-mata e o-soto-gari, rúgbi, flag, lacrosse e polo.
+- **Por fazer:** fundo (`race_pace.gd`), coletivos de `team.gd` (lacrosse, hóquei, handebol,
   polo, futebol), flag e rúgbi, basquete e vôlei, rodas (`dirt.gd`, `skate.gd`), taco (`baseball.gd`, `cricket.gd`),
   slalom, surfe e vela.
 - Peças de cenário por família em `scripts/venue/props_*.gd`; a base comum é `scripts/venue/props.gd`.
+
+### Luz e sombra das quadras, areia e grama (frente transversal, branch `claude/podio-prof-luz`)
+- Luz (`venue/lights.gd`, novo, criado por `Stage.sky` em toda cena): nos ginásios de `Arch.arena` (as treliças avisam
+  por `Lights.mark`), o sol falso virou duas luzes quase a pino, uma de cada treliça, com sombra curta e macia que se
+  cruza debaixo do atleta; refletores sem sombra nas treliças (4 ou 2 por treliça) fazem a poça de luz no centro e o
+  brilho no verniz; o céu do ginásio (`arena_sky.gdshader`, `ginasio = 1`) ficou escuro com duas fileiras de
+  refletores, que é o que o piso reflete; ambiente baixo, de cor, em vez do céu (que achatava tudo). Toda prova ganhou
+  sombra de contato: decalques nos pés e sob o corpo de cada atleta de `Sport.ath` (albedo e oclusão/aspereza: o
+  verniz perde o reflexo debaixo do pé). Desligada em água, barco, escalada, bicicleta e cavalo. Qualidade 0: uma luz
+  a pino só e a mancha do corpo. Ao ar livre: sombra do sol mais definida.
+- Sombra de refletor (SpotLight3D) não serve aqui: com mais de uma acesa no ginásio, as sombras sumiam no Vulkan por
+  software; por isso as sombras vêm de luzes direcionais. Sonda de reflexo testada e tirada (custava 3 vezes o quadro).
+- Areia (`areia3d.gdshader`, `Sand.make`): montinhos, marolas do vento, sulcos do rastelo que somem onde alguém pisou,
+  umidade (fundo do sulco, cavado), grãos de quatro tipos com inclinação própria e brilho de quartzo. Caixa de salto
+  nivelada, rastelada e úmida, malha de 4 cm; praia com montinhos e passada de rodo. Opções em `o` de `Sand.make`:
+  `montes`, `marolas`, `rastelo`, `dir_r`, `umido`. Bunker (piso "areia"): grãos e fundo do sulco úmido.
+- Grama (`grama3d.gdshader`, `grama.gdshaderinc`): lâminas achatadas com largura, giro e curva próprios, cor por
+  lâmina e algumas secas; faixas de corte com brilho que muda conforme a câmera olha a favor ou contra (`turf_lean`);
+  manchas largas de tom para o gramado não ficar liso ao longe.
+- Custo (desenho por software, `tools/luz_shot.gd` rodado em seguida antes e depois): ginásio 7,8 > 7,6 s por quadro
+  (q2) e 2,0 > 2,0 (q0); quadra ao ar livre 1,9 > 1,6. Fotos em `/mnt/project-files/podio/prof/luz/{antes,depois}`.
+- Falta: pisada amassando a grama; contenção da caixa de salto (é do `field_jump.gd`); medir em placa de vídeo.
+
+### Animação dos atletas: pé no chão, peso e olhar (23/12/2026, branch `claude/podio-prof-animacoes`)
+- **Pé travado no chão** (`Athlete._plant`): no andar, trote e corrida a base dos dedos fica onde tocou o chão e solta
+  com um passinho quando o ciclo a levanta; o quadril desce o que os ciclos gravados deixavam o corpo flutuar. Também
+  vale com o corpo levado devagar (< 2,6 m/s) em movimentos de chão da lista `Athlete.PLANT` (guarda, espera, golpes).
+  Escorregão medido na planta do pé: 13 a 22% da velocidade antes, 0 a 1% depois (`slide_test --planta`, `--sem`).
+  `foot_lock = false` desliga num atleta. O que um esporte pede em `ik["pe_e"|"pe_d"]` tem prioridade.
+- **Olhar** (`look`): vai e volta com atraso e não torce o pescoço para trás. O `Mover` olha para `watch`, senão para o
+  contato da ação ou para `face` (`gaze = false` desliga); futebol, handebol, hóquei, basquete, vôlei e raquetes olham a bola.
+- **Peso e vida:** respiração por cima de toda marionete (`Athlete._breath`, `breathe`); no `Mover`, quadril que se
+  prepara antes do salto e cede na aterrissagem conforme a altura (`_dip`), inclinação ao arrancar, frear e fazer curva
+  também sem `inert`, passos de ajuste sem patinar, respiração, troca de peso e quique nas posturas de espera, joelhos
+  sobre os pés (antes caíam para dentro); espera em pé (`_stand`) de peito aberto e queixo alto.
+- Custo (`tools/anim_cost.gd`, sem desenho, CPU desta máquina): 64 para 82 µs por atleta e quadro (22 atletas: +0,4 ms).
+- Ferramentas: `tools/tira.sh PROVA SEGUNDO [semente] [câmera]` (quadros seguidos de uma prova, `PERTO=3`),
+  `loco_shot.gd` (andar e correr de verdade pelo chão; `--sem`, `--para`, `--clip=`), `stance_shot.gd`, `anim_cost.gd`.
+- Falta: IK do pé no relevo (só trava x e z; a altura é a do movimento), giro do quadril na troca de direção, queda
+  com física, clipes novos do CMU para gestos (tênis, vôlei, defesa lateral) e uma caminhada menos cansada.
+
+### Golfe fechado e provas de pista refeitas (23/12/2026, branch `claude/podio-prof-pista`)
+- **Golfe** (`sports/golf.gd`): terminado o que a 0.7.0 deixou em andamento. Relevo, pisos que mudam a tacada (tee,
+  pista, mato, areia, colar, green), tipos cheia, punch, flop, chip e, novo, putt de fora do green (colar ou pista a menos
+  de 30 m), draw e fade em {l}{r}, leitura de queda, mapa com rota e onde a bola cai e para ({y}; `GOLFE_MAPA=1` abre no
+  robô, para foto), grupo de três em cena, 3, 4 ou 6 buracos pela duração. Grama menos saturada e pista com faixas de
+  corte. Prova renomeada para "Jogo por tacadas" (`esportes.json` e a linha do golfe em `regras.json`).
+- **Pista** (`sports/race_track.gd`, cenário em `venue/props_pista.gd`, novo): 100 m e 110 m correm no prolongamento
+  da reta (antes largavam dentro da curva). Largada: ajuste dos blocos (agrupado, médio, alongado), às suas marcas,
+  prontos, tiro, reação no sensor (abaixo de 0,100 s é queima), cartão amarelo na primeira queima e vermelho na
+  segunda (no real a primeira já desclassifica; dito na ajuda), rivais com reação e perfil próprios que também queimam.
+  Corrida: tronco baixo até {up} erguer (faixa 20 a 32 m; 6 a 10,5 m nas barreiras), velocidade máxima, manutenção com
+  cansaço, vento no anemômetro e no tempo, peito a 1 m da linha, foto-finish com milésimos quando empata no centésimo.
+  Barreiras: pisadas previstas no HUD, {up}{down} alongam ou encurtam a passada, {a} ataca na pisada seguinte (segurar =
+  passagem alta), 3 passadas mantêm a perna certa, barreira batida cai, duas batidas fortes seguidas derrubam.
+  Revezamento: zonas de 30 m escalonadas e pintadas, marca de saída (curta, média, longa), receptora que sai na marca,
+  {a} por baixo, {x} por cima, bastão no chão ({a} apanha), desclassificação fora da zona; a primeira perna larga nos
+  blocos. `QUEIMA=n` faz o robô queimar as n primeiras largadas.
+- Cenário: blocos com trilho dentado, pedais, sensor e cabo; barreiras com base em L, contrapeso e travessa listrada;
+  juiz de partida (atleta com uniforme de árbitro, gestos de `PropsLutas`) no pedestal com pistola; quadro de tempo
+  vivo, duas câmeras de foto-finish, juízes da chegada numa arquibancadinha, anemômetro com o vento, trilho e carrinho
+  de câmera que acompanha a corrida, fiscais de barreira e de zona com bandeira, cubos de raia, cestos e fitas de marca.
+- Robô (sementes 1, 2, 3): 100 m 1, 1, 3; 110 m 2, 8, 1; 4x100 3, 7, 2; golfe 2, 2, 2. Antes: 100 m 1, 1, 2; 110 m 2, 2, 3;
+  4x100 1, 1, 1. As 111 provas passaram na semente 1, `pad_test` e `flow_test --dias=1` também. Só o robô jogou.
+- Câmera de TV da reta com lente mais curta (`cam.tele = 2.4` em `_play`): com 3,0 o ponto fixo caía na torcida.
+- Falta: eliminatórias e semifinal; receptora olhando para trás e troca de mão; gramado do estádio ainda vazio de
+  aparelhos de campo; fotos-finish em imagem de linha (hoje é câmera na linha e milésimos); golfe com playoff de
+  desempate e mais rivais em cena.
+
+### Gestos de cada esporte (23/12/2026, branch `claude/podio-prof-gestos`)
+- **Pé de apoio preso no chão durante a ação** (`Mover._pins`): o pé que a trilha de quadros-chave põe no chão fica
+  onde pousou no mundo mesmo com o corpo andando; solta quando a trilha o levanta ou o corpo passa 0,5 m dele.
+  `"livre": true` num quadro desliga (mergulho do goleiro). Vale para toda ação de `Mover.act`.
+- **Futebol, handebol, hóquei** (`Plays.KICK`, `PASS_IN`, `HAND_SHOT`, `HAND_PASS`, `Plays.dive`, `team._stick_body`):
+  chute com apoio ao lado da bola, perna que arma e acompanha alta; passe com a parte de dentro do pé; goleiro que
+  dá o passo de impulsão, voa esticado de lado e cai sobre o lado; arremesso em suspensão com joelho alto e bola
+  atrás da cabeça; passe de ombro; ombros e tronco que giram na tacada do hóquei (camadas da coluna).
+- **Basquete**: arremesso em suspensão e lance livre por quadros-chave (`Basket.JUMPER`, `FREE_THROW`; os clipes
+  antigos terminavam parados de braços soltos) e rebote com braços que sobem do balanço (`Plays.REBOUND`).
+- **Vôlei**: levantamento com joelhos (o resto já era razoável; ver "Falta").
+- **Raquetes**: saque do tênis próprio (`Strokes.SERVE`: lado para a rede, toss, troféu, raquete atrás das costas,
+  batida no alto e perna de trás que sobe); direita em base semiaberta com giro de ombros e terminação por cima do
+  ombro; esquerda com o pé direito cruzando. Valem para tênis, badminton, squash e mesa (mesma trilha).
+- **Lutas**: quem toma golpe não baixa mais a guarda (o clipe antigo voltava à pose em pé): a cabeça estala para trás
+  e de lado no rosto, o tronco dobra no corpo, e volta em 0,3 s (`fight.gd`, estado "dor"). Judô: seoi-nage com
+  joelhos dobrados até o fim e tai-otoshi com trilha própria (perna estendida na frente das canelas).
+- O instante do contato e a duração de cada ação não mudaram: as 111 provas (semente 1) terminam com os mesmos
+  lugares de antes; `pad_test` e `flow_test --dias=1` passaram.
+- Custo (`tools/gesto_cost.gd`, CPU desta máquina, sem desenho): durante o gesto, 80 a 87 µs por atleta e quadro
+  contra 15 a 17 µs do clipe antigo (é o mesmo custo da postura parada, que já era marionete); fora do gesto, igual.
+- Boxe: o tronco gira para o lado do braço que bate (camadas da coluna, `fight.gd`, estado "golpe").
+- Ferramentas: `tools/gesto_shot.gd` (gestos isolados em grade, como o esporte os dispara; `--g=chute,passe,...`)
+  e `tools/gesto_cost.gd` (custo). Fotos em `/mnt/project-files/podio/prof/gestos/{antes,depois}`.
+- Falta: socos e chutes das lutas continuam os clipes do CMU (bons, mas sem pé de trás girando de propósito);
+  cortada, saque e bloqueio do vôlei sem retoque; enterrada e bandeja sem retoque; badminton e mesa usam a mesma
+  trilha do tênis (falta saque baixo de backhand do badminton e o saque da mesa); hóquei só gira o tronco
+  (pernas seguem a postura); rúgbi e flag não foram tocados.
 
 ## O que falta, na ordem
 

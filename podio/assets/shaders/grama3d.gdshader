@@ -19,20 +19,27 @@ void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 // Uma lâmina por célula: devolve a altura relativa do ponto dentro dela (0 raiz, 1 ponta) ou -1 se está fora.
-// A lâmina afina para a ponta e tomba para um lado sorteado, sem sair da célula.
+// Cada lâmina tem largura própria e é achatada (folha, não fio), virada para um lado sorteado; afina para a ponta e
+// se curva cada vez mais perto dela, sem sair da célula.
 float blade1(vec2 q, float top, out float tone) {
 	vec2 id = floor(q);
 	vec2 f = fract(q) - 0.5;
 	float r1 = h(id);
 	float r2 = h(id + 17.3);
 	float r3 = h(id + 41.7);
+	float r4 = h(id + 63.1);
 	tone = r2;
 	float hb = mix(0.4, 1.0, r1) * top;
 	if (lay > hb) { return -1.0; }
 	float tt = lay / hb;
-	vec2 d = f - (vec2(r2, r3) - 0.5) * 0.36 - (vec2(h(id + 5.1), h(id + 9.7)) - 0.5) * 0.52 * tt;
-	float rad = mix(0.20, 0.045, tt);
-	return dot(d, d) > rad * rad ? -1.0 : tt;
+	vec2 cv = (vec2(h(id + 5.1), h(id + 9.7)) - 0.5) * (0.30 * tt + 0.42 * tt * tt);
+	vec2 d = f - (vec2(r2, r3) - 0.5) * 0.36 - cv;
+	float ang = r4 * 3.1416;
+	vec2 ax = vec2(cos(ang), sin(ang));
+	vec2 e = vec2(dot(d, ax), dot(d, vec2(-ax.y, ax.x)));
+	float w = mix(0.14, 0.27, h(id + 77.7)) * mix(1.0, 0.18, tt);
+	float th = w * mix(0.45, 0.7, r1);
+	return (e.x * e.x) / (w * w) + (e.y * e.y) / (th * th) > 1.0 ? -1.0 : tt;
 }
 // Três grades giradas e de tamanhos diferentes, para o gramado não mostrar fileiras.
 float blade(vec2 q, float top, out float tone) {
@@ -62,9 +69,12 @@ void fragment() {
 	if (v1 > 0.0) { tt = blade((p - bend) / cel, top * v1, tone); }
 	if (tt < 0.0 && v2 > 0.0) { tt = blade((p - bend) / (cel * 4.0) + 31.0, top * v2 * (1.0 - 0.5 * v1), tone); }
 	if (tt < 0.0) { discard; }
-	vec3 c = turf_col(p, st, wear, 0.0, 1.0);
+	vec3 c = turf_col(p, st, wear, 0.0, 1.0) * turf_lean(p, st, CAMERA_POSITION_WORLD.xz);
 	c *= (0.50 + 0.85 * tt) * (0.80 + 0.40 * tone);
+	// cor por lâmina: umas mais amareladas, outras azuladas; a ponta clareia; uma ou outra seca
+	c *= mix(vec3(1.10, 1.04, 0.80), vec3(0.88, 1.0, 1.06), fract(tone * 7.31));
 	c = mix(c, c * vec3(1.12, 1.06, 0.78), 0.3 * tt * tone);
+	c = mix(c, vec3(0.55, 0.50, 0.30) * (0.7 + 0.3 * tt), step(0.965, fract(tone * 13.7)) * 0.75);
 	if (kind == 9) { c *= 1.0 + 0.18 * gust * tt; }
 	if (tinta.a > 0.0) { c = mix(c, tinta.rgb * (0.72 + 0.28 * tt), tinta.a * 0.93); }
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }

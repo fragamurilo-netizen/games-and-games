@@ -33,10 +33,17 @@ static func make(parent: Node3D, r: Rect2, y := 0.0, big := 0.0, wear := 260, o:
 		var p := r.position + Vector2(rg.randf(), rg.randf()) * r.size
 		var a := rg.randf() * TAU
 		s.foot(Vector3(p.x, 0, p.y), a, rg.randf_range(0.35, 0.8))
+	# caixa de salto (sem pano em volta): nivelada, rastelada e molhada; praia: montinhos, marolas e passada de rodo
+	var d := {"rastelo": 1.0, "montes": 0.12, "umido": 0.35, "marolas": 0.0} if big <= 0.0 else {"rastelo": 0.3, "montes": 0.45, "umido": 0.0, "marolas": 1.0}
+	d["dir_r"] = Vector2(1, 0) if r.size.x >= r.size.y else Vector2(0, 1)
+	d.merge(o)
+	o = d
 	s.mat = s._material(o)
-	s._plane(r, 0.07, s.mat)
+	s._plane(r, 0.04 if big <= 0.0 else (0.06 if Stage.quality >= 2 else 0.08), s.mat)
 	if big > 0.0:
-		var m2 := s._material(o)
+		var o2 := o.duplicate()
+		o2["rastelo"] = 0.0
+		var m2 := s._material(o2)
 		var c := r.get_center()
 		var hb := big * 0.5
 		# quatro panos em volta da caixa deformável
