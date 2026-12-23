@@ -1613,7 +1613,7 @@ func _after_point() -> void:
 			var set_over: bool = games[g] >= maxi(fmt_n, 1) or tiebreak
 			if set_over:
 				sets[g] += 1
-				hist.append([games[0], games[1]])
+				hist.append([a, b] if fmt_n == 0 else [games[0], games[1]])
 				hud.say("SET", "%s  %d a %d" % [name_of(P() if g == 0 else foe_p()), games[g], games[1 - g]], Hud.GOLD if g == 0 else Hud.CORAL, 1.8)
 				tiebreak = false
 				if sets[g] >= fmt_win:

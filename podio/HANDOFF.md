@@ -155,6 +155,25 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 - Falta: pessoa jogando (só o robô jogou); o robô ainda ganha quase sempre o boxe; chave do torneio, repescagem e os dois
   bronzes; estrangulamento e chave de braço; clinche e canhoto no boxe; revisão de vídeo no taekwondo.
 
+**Raquetes aprofundadas (23/12/2026, branch `claude/podio-prof-raquetes`):** tênis, tênis de mesa, badminton e squash.
+- `sports/racket.gd` refeito: cada esporte tem a sua física e os seus golpes (tabela `K`), com erro que nasce da pontaria
+  (folga sobre a rede e desvio do alvo pela qualidade do golpe), fôlego que pesa na corrida e na precisão, posição de espera
+  escolhida com toques de cima/baixo, rivais com estilo e ponto fraco (mostrados no HUD) que usam os mesmos golpes, e formato
+  pela opção de duração (`FMT`). `DBG=1` imprime o resumo da partida, `RASTRO2=1` cada golpe, `DUR=0|1|2` testa os formatos.
+- Tênis: primeiro e segundo saque (seguro, chapado, slice, kick) com dupla falta e área de saque conferida na diagonal,
+  topspin, chapada, slice, deixadinha, lob, voleio e smash na rede, ponto decisivo no 40 iguais, tie-break, juiz de linha que
+  erra bola na linha e desafio eletrônico (2 por partida), pegadores que buscam a bola morta.
+- Tênis de mesa: topspin, cortada e lateral mudam o que sai da raquete de quem responde; saque de dois quiques com efeito e
+  profundidade; flick na bola curta; distância da mesa; embalo e pedido de tempo; melhor de 3 games de 5.
+- Badminton: peteca integrada com arrasto, golpes pela altura (clear, smash, drop, lift, drive, rede), finta, saque curto ou
+  longo com área conferida, deixar a peteca que vai sair; um game até 9.
+- Squash: bola simulada com as quatro paredes, lata, linhas de fora (inclinada nas laterais) e linha de serviço valendo;
+  drive, cruzada, kill, drop, lob e boast; T disputado, corpos que não se atravessam, let e stroke; um game até 7.
+- `venue/props_raquetes.gd` (novo): entorno de cada quadra e placares físicos vivos. Quadra de squash de vidro com plateia atrás.
+- Robô em 3 sementes (antes era ouro em todas): squash 3, 3, 1; mesa 1, 3, 3; badminton 2, 2, 3; tênis m 1, 4, 1; tênis f
+  4, 1, 1. Torneios de 3 a 6 minutos. Falta: pessoa jogando; troca de lado; duplas; let de rede; voleio no squash; conferir a
+  ajuda na tela (os textos cresceram); o formato longo passa de 10 minutos por torneio.
+
 ## O que falta, na ordem
 
 <!-- falta -->
