@@ -19,6 +19,28 @@ const RIM_R := 0.235               # raio do aro no centro do tubo
 const TUBE := 0.014
 ## Desvio da mira (m) para cada chance de acerto, medido simulando 1500 arremessos por ponto com esta mesma física.
 const AIM := [[1.0, 0.02], [0.9, 0.06], [0.79, 0.09], [0.65, 0.12], [0.48, 0.16], [0.36, 0.20], [0.25, 0.26], [0.19, 0.34], [0.12, 0.45], [0.03, 0.7]]
+## Arremesso em suspensão (soltura em 0,62 s): joelhos dobram com a bola no peito, a bola sobe pela frente do rosto
+## até acima da testa com o cotovelo embaixo dela, as pernas empurram e, no alto do salto, o braço estica e o punho
+## quebra para baixo; a mão fica no alto até a queda. A mão esquerda só apoia do lado.
+const JUMPER := [
+	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.14, 1.12, 0.30), "hr": Vector3(-0.10, 1.08, 0.32), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.16, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[0.22, {"hip": Vector3(0, 0.70, -0.02), "spine": Vector3(26, 0, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.13, 1.08, 0.30), "hr": Vector3(-0.09, 1.04, 0.30), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.16, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[0.40, {"hip": Vector3(0, 0.94, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.04, 1.74, 0.22), "hr": Vector3(-0.12, 1.68, 0.20), "hrp": Vector3(-0.2, -0.3, 1), "hrf": Vector3(0, 0.4, -1), "hrn": Vector3(0, 1, 0.2), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.16, 0.10, 0.08), "fr": Vector3(-0.16, 0.10, -0.02), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, -0.6, 1)}],
+	[0.55, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(-2, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.03, 2.02, 0.12), "hr": Vector3(-0.12, 1.98, 0.12), "hrp": Vector3(-0.2, -0.3, 1), "hrf": Vector3(0, 0.3, -1), "hrn": Vector3(0, 1, 0.3), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.16, 0.16, 0.02), "fr": Vector3(-0.14, 0.17, -0.04), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
+	[0.62, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(0, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.10, 1.98, 0.16), "hr": Vector3(-0.10, 2.24, 0.40), "hrp": Vector3(-0.2, -0.2, 1), "hrf": Vector3(0, -0.6, 1), "hrn": Vector3(0, -1, 0.2), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.16, 0.16, 0.02), "fr": Vector3(-0.14, 0.17, -0.04), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
+	[0.80, {"hip": Vector3(0, 0.95, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.14, 1.86, 0.18), "hr": Vector3(-0.10, 2.20, 0.42), "hrf": Vector3(0, -0.8, 0.8), "hrn": Vector3(0, -1, -0.2), "fl": Vector3(0.17, 0.12, 0.06), "fr": Vector3(-0.15, 0.12, 0.0), "flf": Vector3(0, -0.6, 1), "frf": Vector3(0, -0.6, 1)}],
+	[0.92, {"hip": Vector3(0, 0.76, 0.0), "spine": Vector3(14, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.22, 1.40, 0.24), "hr": Vector3(-0.10, 1.80, 0.40), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.16, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[1.25, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.26, 1.00, 0.32), "hr": Vector3(-0.26, 1.00, 0.32), "fl": Vector3(0.20, 0.085, 0.10), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+]
+## Lance livre: o mesmo gesto sem o salto; sobe na ponta dos pés na soltura e segura a mão no alto.
+const FREE_THROW := [
+	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(14, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.14, 1.10, 0.30), "hr": Vector3(-0.10, 1.06, 0.32), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[0.22, {"hip": Vector3(0, 0.72, -0.02), "spine": Vector3(22, 0, 0), "head": Vector3(-18, 0, 0), "hl": Vector3(0.13, 1.06, 0.30), "hr": Vector3(-0.09, 1.02, 0.30), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[0.42, {"hip": Vector3(0, 0.84, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.03, 1.88, 0.12), "hr": Vector3(-0.12, 1.84, 0.12), "hrp": Vector3(-0.2, -0.3, 1), "hrf": Vector3(0, 0.3, -1), "hrn": Vector3(0, 1, 0.3), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[0.55, {"hip": Vector3(0, 0.90, 0.02), "spine": Vector3(2, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.10, 1.84, 0.16), "hr": Vector3(-0.10, 2.12, 0.42), "hrp": Vector3(-0.2, -0.2, 1), "hrf": Vector3(0, -0.6, 1), "hrn": Vector3(0, -1, 0.2), "fl": Vector3(0.17, 0.12, 0.10), "fr": Vector3(-0.15, 0.12, 0.0), "flf": Vector3(0.1, -0.7, 1), "frf": Vector3(-0.1, -0.7, 1)}],
+	[0.85, {"hip": Vector3(0, 0.86, 0.02), "spine": Vector3(6, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.16, 1.70, 0.20), "hr": Vector3(-0.10, 2.08, 0.42), "hrf": Vector3(0, -0.8, 0.8), "hrn": Vector3(0, -1, -0.2), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[1.1, {"hip": Vector3(0, 0.84, 0.0), "spine": Vector3(12, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.24, 1.10, 0.30), "hr": Vector3(-0.14, 1.40, 0.38), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+]
 const CHEST := [
 	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.12, 1.24, 0.26), "hr": Vector3(-0.12, 1.24, 0.26), "fl": Vector3(0.16, 0.085, 0.14), "fr": Vector3(-0.16, 0.085, -0.12), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
 	[0.17, {"hip": Vector3(0, 0.86, 0.08), "spine": Vector3(20, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.11, 1.30, 0.66), "hr": Vector3(-0.11, 1.30, 0.66), "fl": Vector3(0.16, 0.085, 0.26), "fr": Vector3(-0.16, 0.10, -0.14), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.4, 1)}],
@@ -398,7 +420,7 @@ func _rebound() -> void:
 
 func _leap_ball(m: Mover, q: Vector3, tc: float) -> void:
 	m.leap(clampf(q.y - 2.25, 0.25, 0.62), tc)
-	m.act(Plays.BLOCK, 0.0, 0.6, q, 0.30, 1.05)
+	m.act(Plays.REBOUND, 0.0, 0.6, q, 0.30, 1.05)
 	m.data["blk"] = 0.5
 
 
@@ -478,7 +500,7 @@ func _ft_tick(dt: float) -> void:
 				if (Ctl.hit("x") or Ctl.hit("a") or u > 7.0) if s == 0 else u > 1.6:
 					charge = 0.0
 					m.yaw = atan2(g.x - m.p.x, g.z - m.p.z)
-					m.clip("lance_livre", {"from": 1.22, "speed": 1.05, "blend": 0.16, "loop": false}, 1.1)
+					m.act(FREE_THROW, 0.0, 1.1)
 					ft["alvo"] = 0.72 + rng.randfn(0, 0.05 * (1.4 - skill(m)))
 				return
 			if pend.is_empty():
@@ -605,7 +627,7 @@ func _jumper(m: Mover) -> void:
 	m.face = g
 	m.yaw = atan2(g.x - m.p.x, g.z - m.p.z)
 	m.go(m.p)
-	m.clip("arremesso_basquete", {"from": 0.36, "speed": 1.05, "blend": 0.12, "loop": false}, 1.25)
+	m.act(JUMPER, 0.0, 1.25)
 	m.leap(0.26, 0.62)
 	_contest(m)
 
