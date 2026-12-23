@@ -15,12 +15,12 @@ const LIE_NAME := {"tee": "TEE", "fairway": "PISTA", "rough": "MATO", "areia": "
 # buraco: par, comprimento, desvio do green, altura do tee, subida até o green, relevo, rota (pontos de queda),
 # pistas, lagos e bancas ([x, z, raio x, raio z]) e árvores de destaque
 const HOLES := [
-	{"par": 4, "len": 332.0, "off": 34.0, "tee": 1.2, "up": 1.5, "amp": 2.2, "rt": [[150, 2], [255, 18]], "fw": [[140, 2, 95, 17], [262, 18, 64, 16]], "agua": [[235, -28, 40, 14]], "areia": [[205, 34, 9, 6], [318, 14, 7, 5], [338, 54, 6, 6]], "arv": [[196, 52], [204, 60], [214, 56]]},
+	{"par": 4, "len": 332.0, "off": 34.0, "tee": 1.2, "up": 1.5, "amp": 2.2, "rt": [[226, 12]], "fw": [[140, 2, 95, 17], [262, 18, 64, 16]], "agua": [[235, -28, 40, 14]], "areia": [[205, 34, 9, 6], [318, 14, 7, 5], [338, 54, 6, 6]], "arv": [[196, 52], [204, 60], [214, 56]]},
 	{"par": 3, "len": 148.0, "off": 0.0, "tee": 3.0, "up": -1.0, "amp": 1.4, "rt": [], "fw": [], "agua": [[70, 0, 26, 40]], "areia": [[134, -17, 7, 5], [152, 18, 6, 6]], "arv": []},
-	{"par": 5, "len": 448.0, "off": -30.0, "tee": 1.5, "up": 0.0, "amp": 2.6, "rt": [[165, 0], [335, -14]], "fw": [[150, 0, 108, 18], [318, -14, 72, 18]], "agua": [[396, -10, 13, 28]], "areia": [[210, 24, 9, 6], [440, -52, 6, 7], [470, -8, 6, 5]], "arv": [[262, -42], [270, -50]]},
-	{"par": 4, "len": 285.0, "off": -18.0, "tee": 0.8, "up": -2.0, "amp": 1.8, "rt": [[172, -6]], "fw": [[150, -4, 88, 15]], "agua": [[212, 26, 48, 11]], "areia": [[232, -24, 8, 6], [268, -38, 6, 5], [296, 2, 6, 5]], "arv": [[120, -34], [128, -40]]},
+	{"par": 5, "len": 448.0, "off": -30.0, "tee": 1.5, "up": 0.0, "amp": 2.6, "rt": [[226, -4], [358, -15]], "fw": [[150, 0, 108, 18], [318, -14, 72, 18]], "agua": [[396, -10, 13, 28]], "areia": [[210, 24, 9, 6], [440, -52, 6, 7], [470, -8, 6, 5]], "arv": [[262, -42], [270, -50]]},
+	{"par": 4, "len": 285.0, "off": -18.0, "tee": 0.8, "up": -2.0, "amp": 1.8, "rt": [[214, -7]], "fw": [[150, -4, 88, 15]], "agua": [[212, 26, 48, 11]], "areia": [[232, -24, 8, 6], [268, -38, 6, 5], [296, 2, 6, 5]], "arv": [[120, -34], [128, -40]]},
 	{"par": 3, "len": 172.0, "off": 10.0, "tee": 0.5, "up": 4.0, "amp": 1.6, "rt": [], "fw": [[92, 5, 40, 13]], "agua": [], "areia": [[156, -8, 7, 5], [160, 30, 6, 5], [192, 12, 5, 6]], "arv": [[60, 30], [66, 36]]},
-	{"par": 5, "len": 476.0, "off": 36.0, "tee": 2.5, "up": -4.0, "amp": 2.4, "rt": [[170, 4], [345, 24]], "fw": [[150, 4, 105, 19], [330, 22, 80, 18]], "agua": [[436, 0, 12, 18]], "areia": [[215, -18, 9, 6], [250, 42, 8, 6], [470, 60, 6, 6], [500, 30, 5, 7]], "arv": [[275, 52], [283, 58], [268, 60]]},
+	{"par": 5, "len": 476.0, "off": 36.0, "tee": 2.5, "up": -4.0, "amp": 2.4, "rt": [[228, 8], [392, 28]], "fw": [[150, 4, 105, 19], [330, 22, 80, 18]], "agua": [[436, 0, 12, 18]], "areia": [[215, -18, 9, 6], [250, 42, 8, 6], [470, 60, 6, 6], [500, 30, 5, 7]], "arv": [[275, 52], [283, 58], [268, 60]]},
 ]
 const BR := 0.03                   # folga da bola sobre o piso
 
@@ -1278,6 +1278,9 @@ func _rival_idle(q: Dictionary, tee: bool) -> void:
 	else:
 		var d := Vector2(flag.x - p.x, flag.z - p.z).normalized()
 		var s := Vector2(-d.y, d.x) * 0.9 - d * 0.4
+		if _surface(p.x, p.z) == "green":
+			# no green, sai da linha de quem vai bater
+			s = Vector2(-d.y, d.x) * 2.6 - d * 3.2
 		a.position = Vector3(p.x + s.x, _h(p.x + s.x, p.z + s.y), p.z + s.y)
 		a.rotation.y = atan2(d.x, d.y)
 	a.visible = tee or not bool(q["done"])
@@ -1372,7 +1375,7 @@ func _hud(h: Hud) -> void:
 	if big_map and st == "mira":
 		_map(h, Rect2(h.W * 0.5 - 300, 110, 600, h.H - 330), true)
 	else:
-		_map(h, Rect2(h.W - 250, 420, 202, 330), false)
+		_map(h, Rect2(h.W - 288, 410, 240, 380), false)
 	if st == "rival":
 		var q: Dictionary = rv["q"]
 		h.text(Vector2(h.W * 0.5, 150), "%s  ·  tacada %d" % [str(people[int(q["i"])]["sobrenome"]).to_upper(), int(rv["n"])], 28, Hud.WHITE, "destaque", 0, 6)
@@ -1419,8 +1422,8 @@ func _hud(h: Hud) -> void:
 ## Mapa do buraco visto de cima, com a rota, a previsão da tacada e os rivais.
 func _map(h: Hud, rc: Rect2, big: bool) -> void:
 	h.rect(rc, Color(Hud.NAVY, 0.88), 10)
-	var zmin := minf(0.0, off) - 62.0
-	var zmax := maxf(0.0, off) + 62.0
+	var zmin := minf(0.0, off) - 46.0
+	var zmax := maxf(0.0, off) + 46.0
 	var sc := minf((rc.size.y - 24.0) / (L + 60.0), (rc.size.x - 16.0) / (zmax - zmin))
 	var o := Vector2(rc.position.x + rc.size.x * 0.5 - (zmin + zmax) * 0.5 * sc, rc.end.y - 12.0 - 24.0 * sc)
 	var T := func(x: float, z: float) -> Vector2: return o + Vector2(z * sc, -x * sc)
