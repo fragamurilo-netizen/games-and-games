@@ -375,6 +375,39 @@ func name_card(p: Dictionary, right := "", sub := "", x := 48.0, y := -1.0) -> v
 		text(Vector2(x + w + rw * 0.5 - 6, y + 34), right, 40, WHITE, "numero")
 
 
+## Ficha do atleta (Person.profile): nome, bandeira, nível em estrelas e as linhas do perfil. Devolve a altura usada.
+func profile(p: Dictionary, x: float, y: float, w := 470.0, tag := "") -> float:
+	var pr := Person.profile(p)
+	var rows: Array = pr["linhas"]
+	# mede primeiro, para o fundo ter a altura certa
+	var hh := 112.0
+	var lens: Array = []
+	for r: Array in rows:
+		var lh := maxf(26.0, _para_h(str(r[1]), 19, w - 196))
+		lens.append(lh)
+		hh += lh + 8.0
+	slab(Rect2(x, y, w, 84), Color(NAVY2, 0.96), 16)
+	slab(Rect2(x - 8, y, 12, 84), CORAL, 16)
+	flag(p["pais"], Rect2(x + 26, y + 20, 58, 44))
+	text(Vector2(x + 100, y + 30), str(p["sobrenome"]).to_upper(), 34, GOLD if p.get("eu", false) else WHITE, "destaque", -1, 0, w - 220)
+	text(Vector2(x + 100, y + 60), "%s · %s%s" % [p["nome"], pr["pais"], tag], 19, DIM, "texto_forte", -1, 0, w - 220)
+	for i in 5:
+		var c := Vector2(x + w - 112 + i * 20, y + 30)
+		draw_circle(c, 7.0, GOLD if i < int(pr["estrelas"]) else Color(1, 1, 1, 0.16))
+	text(Vector2(x + w - 72, y + 60), "nível", 16, DIM, "texto_forte")
+	rect(Rect2(x, y + 88, w - 22, hh - 92), Color(NAVY, 0.9), 0)
+	var yy := y + 104.0
+	for i in rows.size():
+		text(Vector2(x + 24, yy + 12), str(rows[i][0]).to_upper(), 15, TEAL, "texto_forte", -1)
+		para(Vector2(x + 168, yy), str(rows[i][1]), 19, w - 196, WHITE)
+		yy += float(lens[i]) + 8.0
+	return hh
+
+
+func _para_h(s: String, sz: float, w: float) -> float:
+	return (F["texto"] as Font).get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, w, int(sz)).y
+
+
 ## Classificação na lateral. rows: [{pos, p, txt}] já em ordem.
 func board(title: String, rows: Array, x := 48.0, y := 48.0, maxn := 8, w := 390.0) -> void:
 	slab(Rect2(x, y, w, 46), CORAL, 12)

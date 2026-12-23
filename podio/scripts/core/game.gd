@@ -1147,11 +1147,18 @@ func _card(h: Hud, solid: float) -> void:
 	for s: String in ev["ajuda"]:
 		yy += _help_line(h, Vector2(x + 34, yy), s, 556) + 12
 	if not people.is_empty():
-		h.name_card(people[0], "", "%s · %s" % [people[0].get("nome", ""), Person.country(people[0]["pais"])["nome"]], x + 8, y + 430)
+		# a ficha de quem está em destaque: o seu atleta e, com esquerda e direita, cada adversário
+		var i := clampi(sport.destaque if sport != null and solid < 0.5 else 0, 0, people.size() - 1)
+		var q: Dictionary = people[i]
+		var tag := "" if not ev.get("time", false) else (" · capitã" if str(q.get("sexo", "m")) == "f" else " · capitão")
+		var pw := 480.0
+		var ph := h.profile(q, h.W - pw - 60, y, pw, tag)
+		if people.size() > 1 and solid < 0.5:
+			h.text(Vector2(h.W - pw * 0.5 - 60 - 11, y + ph + 26), "%d de %d  ·  %s" % [i + 1, people.size(), "você" if q.get("eu", false) else "adversário"], 20, Hud.WHITE, "texto_forte", 0, 6)
 	if solid > 0.5:
 		h.text(Vector2(h.W - 80, h.H - 70), "Preparando os atletas" + ".".repeat(int(t * 3) % 4), 28, Hud.WHITE, "texto_forte", 1, 6)
 	elif sport.pt > 0.4:
-		h.hint("{ok} começar", -1, 34)
+		h.hint("{ok} começar   {left} {right} ver os atletas" if people.size() > 1 else "{ok} começar", -1, 34)
 
 
 func _pause(h: Hud) -> void:

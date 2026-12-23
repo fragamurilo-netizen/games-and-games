@@ -18,16 +18,20 @@ func _ready() -> void:
 	Stage.sky(w, "dia", 20.0)
 	for i in 6:
 		var ev := Roster.event("cricket_f" if i > 2 else "cricket_m")
-		var a := Cast.make(Roster.make(ev, ["BRA", "GBR", "IND", "BRA", "AUS", "JPN"][i], i + 3)[0], kit)
+		var pp: Dictionary = Roster.make(ev, ["BRA", "GBR", "IND", "BRA", "AUS", "JPN"][i], i + 3)[0]
+		(pp["spec"] as Dictionary)["cabelo"] = "" if peca == "esgrima" else ("curto1" if i < 3 else "coque2")
+		var a := Cast.make(pp, kit)
 		w.add_child(a)
-		a.position.x = (i - 2.5) * 0.55
+		a.position.x = (i - 2.5) * 0.42
 		a.rotation_degrees.y = [15.0, 90.0, 200.0, 15.0, 90.0, 200.0][i]
-		if peca != "":
-			Gear.helmet(a, peca, Color("#1c3a78"))
+		if peca == "goleiro":
+			Gear.keeper_gloves(a)
+		elif peca != "":
+			Gear.helmet(a, peca, Color("#1c3a78") if i % 2 == 0 else Color("#f2f2ee"))
 	var cam := Camera3D.new()
 	w.add_child(cam)
 	cam.position = Vector3(0, alt, 4.0)
-	cam.fov = 26
+	cam.fov = 13
 	cam.look_at(Vector3(0, alt, 0))
 	for i in 12:
 		await get_tree().process_frame

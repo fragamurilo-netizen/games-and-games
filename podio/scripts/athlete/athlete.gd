@@ -65,6 +65,24 @@ var grip := [0.3, 0.3]             # dedos: 0 abertos, 1 fechados (esquerda, dir
 var _blink := 0.0
 var stride_k := 1.0                # passada alongada da corrida (1 = como foi gravada)
 var cloth: Dictionary = {}         # física das roupas soltas (Cloth)
+# reações por cima do movimento (emote, fidget, celebrate)
+var emo := ""
+var emo_t := 0.0
+var emo_w := 0.0
+var emo_k := 1.0
+var arfar := 0.0                   # 0 a 1: respiração pesada depois do esforço; passa sozinha
+var expr: Dictionary = {}          # rosto pedido: sorriso, boca, testa, olhos (AthleteBody.face)
+var held := [false, false]         # mão ocupada (hold): a reação não mexe nesse braço
+var _emo_next := ""
+var _emo_seq: Array = []
+var _emo_i := -1
+var _emo_left := 0.0
+var _emo_loop := false
+var _emo_lift := 0.0
+var _emo_grip := [-1.0, -1.0]
+var _pant_t := 0.0
+var _expr := {"sorriso": 0.0, "boca": 0.0, "testa": 0.0, "olhos": 0.0}
+var _face_on := false
 
 
 ## Monta o atleta já com malha (rápido se `built` veio de AthleteBody.build em outra thread).
@@ -267,6 +285,7 @@ func _step(dt: float) -> void:
 			_tmp.copy_from(pose)
 			pose.copy_from(_from)
 			pose.blend_to(_tmp, w)
+	_emo_step(dt)
 	for b: int in layers:
 		var e: Vector3 = layers[b]
 		pose.q[b] = pose.q[b] * Quaternion.from_euler(e * (PI / 180.0))
@@ -328,9 +347,304 @@ func _stand(arms: float) -> void:
 		pose.q[a + 2] = pose.q[a + 2].slerp(Quaternion.IDENTITY, arms)
 
 
+# ------------------------------------------------------------------ reações
+
+## Reação por cima do movimento (em pé, andando ou trotando): braços, tronco, cabeça e pulinhos.
+## n: "" (nenhuma), quadril, joelhos, cabeca, bracos, punho, aceno, aplauso, soltar, pulinhos, alongar, ceu, peito,
+## lamento, foco, dedo. k: intensidade.
+func emote(n: String, k := 1.0) -> void:
+	_emo_seq = []
+	_emo_next = n
+	emo_k = k
+
+
+## Fila de reações: [[nome, segundos, intensidade, rosto], ...]. Com loop, recomeça do início.
+func emote_seq(seq: Array, loop := false) -> void:
+	_emo_seq = seq
+	_emo_i = -1
+	_emo_left = 0.0
+	_emo_loop = loop
+
+
+func emote_stop() -> void:
+	_emo_seq = []
+	_emo_next = ""
+	expr = {}
+
+
+func reacting() -> bool:
+	return not _emo_seq.is_empty() or _emo_next != ""
+
+
+## As reações valem por cima da espera em pé, da caminhada e do trote; nos outros movimentos ficam guardadas.
+func can_react() -> bool:
+	return mode == 0 and overlay == "" and (STAND.has(clip) or clip == "andar" or clip == "corrida_leve" or clip == "corrida")
+
+
+## Espera antes da prova com o jeito de cada um (o traço do perfil): uns soltam os braços, uns saltitam,
+## uns acenam para a torcida, uns fecham os olhos e se concentram.
+func fidget() -> void:
+	var rg := RandomNumberGenerator.new()
+	rg.seed = int(info.get("semente", 7)) + 31
+	var base: Array = {
+		"calmo": [["", 2.6], ["quadril", 3.2], ["alongar", 3.0], ["", 2.0]],
+		"explosivo": [["pulinhos", 2.2], ["soltar", 2.0], ["peito", 1.5], ["", 1.2]],
+		"showman": [["aceno", 2.6], ["aplauso", 1.8], ["pulinhos", 1.6], ["dedo", 1.8]],
+		"timido": [["", 2.8], ["soltar", 2.2], ["aceno", 1.5, 0.7], ["quadril", 2.4]],
+		"focado": [["foco", 3.4], ["soltar", 2.0], ["quadril", 2.6], ["pulinhos", 1.4]],
+		"brincalhao": [["aceno", 2.2], ["pulinhos", 1.8], ["soltar", 2.0], ["aplauso", 1.6]],
+		"frio": [["quadril", 4.0], ["", 3.0], ["alongar", 2.6]],
+		"emotivo": [["ceu", 2.4], ["foco", 2.6], ["soltar", 2.0], ["peito", 1.4]],
+	}.get(str(info.get("traco", "calmo")), [["", 3.0], ["soltar", 2.0]])
+	var seq: Array = []
+	var from := rg.randi() % base.size()
+	for j in base.size():
+		var e: Array = (base[(from + j) % base.size()] as Array).duplicate()
+		e[1] = float(e[1]) * rg.randf_range(0.8, 1.25)
+		seq.append(e)
+	expr = {"sorriso": 0.5} if str(info.get("traco", "")) in ["showman", "brincalhao"] else {}
+	emote_seq(seq, true)
+
+
+## Depois da prova: lugar (1 = venceu) entre n, e o cansaço que a prova deixa (0 tiro curto .. 1 prova de fundo).
+## Quem vence comemora do seu jeito; quem fica no meio respira com a mão na cintura e aplaude; quem vai mal lamenta.
+func celebrate(place: int, n: int, effort := 0.4) -> void:
+	var rg := RandomNumberGenerator.new()
+	rg.seed = int(info.get("semente", 7)) + 97 + place
+	var tr := str(info.get("traco", "calmo"))
+	arfar = clampf(0.3 + effort * 0.7, 0.0, 1.0)
+	var seq: Array = []
+	if place == 1:
+		match tr:
+			"showman", "brincalhao":
+				seq = [["bracos", 2.4], ["peito", 1.7], ["aceno", 3.0], ["dedo", 2.0], ["aplauso", 2.2]]
+			"emotivo":
+				seq = [["cabeca", 2.2], ["joelhos", 2.2], ["ceu", 2.6], ["aceno", 3.0]]
+			"timido", "frio":
+				seq = [["punho", 1.5], ["aceno", 2.6], ["quadril", 3.0], ["aplauso", 2.0]]
+			_:
+				seq = [["bracos", 2.6], ["punho", 1.6], ["aceno", 3.0], ["aplauso", 2.4]]
+		expr = {"sorriso": 1.0, "boca": 0.45, "testa": 0.5}
+	elif place <= 3 and n > 4:
+		seq = [["punho", 1.4], ["quadril", 2.6], ["aceno", 2.4], ["aplauso", 2.2]] if rg.randf() < 0.6 else [["aplauso", 2.0], ["quadril", 3.0], ["aceno", 2.2]]
+		expr = {"sorriso": 0.6, "boca": 0.3 * effort}
+	elif place <= int(ceil(n * 0.6)) or n <= 2 and place == 1:
+		seq = [["quadril", 3.4], ["aplauso", 2.0], ["", 2.0], ["quadril", 4.0]]
+		expr = {"boca": 0.45 * effort}
+	else:
+		seq = [["cabeca", 2.8], ["lamento", 4.0], ["joelhos", 3.6]] if tr in ["emotivo", "explosivo", "showman"] else [["lamento", 3.6], ["quadril", 3.6], ["joelhos", 3.2]]
+		expr = {"sorriso": -0.8, "testa": -0.7, "boca": 0.3 * effort}
+	if effort > 0.6 and place > 1:
+		seq.push_front(["joelhos", 3.0 + 2.5 * effort])
+	for e: Array in seq:
+		e[1] = float(e[1]) * rg.randf_range(0.85, 1.2)
+	emote_seq(seq, true)
+
+
+func _emo_step(dt: float) -> void:
+	if not _emo_seq.is_empty():
+		_emo_left -= dt
+		if _emo_left <= 0.0:
+			_emo_i += 1
+			if _emo_i >= _emo_seq.size():
+				_emo_i = 0
+				if not _emo_loop:
+					_emo_seq = []
+					_emo_next = ""
+			if not _emo_seq.is_empty():
+				var e: Array = _emo_seq[_emo_i]
+				_emo_next = str(e[0])
+				_emo_left = float(e[1])
+				emo_k = float(e[2]) if e.size() > 2 else 1.0
+	if emo != _emo_next:
+		emo_w = move_toward(emo_w, 0.0, dt * 4.5)
+		if emo_w <= 0.0:
+			emo = _emo_next
+			emo_t = 0.0
+	elif emo != "":
+		emo_w = move_toward(emo_w, 1.0, dt * 3.0)
+	emo_t += dt
+	_emo_lift = 0.0
+	_emo_grip[0] = -1.0
+	_emo_grip[1] = -1.0
+	if not can_react():
+		return
+	if arfar > 0.01:
+		_pant_t += dt
+		arfar = maxf(0.0, arfar - dt * 0.035)
+		var ph := sin(_pant_t * TAU * lerpf(0.5, 1.0, arfar))
+		pose.q[Bn.COLUNA] = pose.q[Bn.COLUNA] * Quaternion(Vector3.RIGHT, deg_to_rad((2.5 + 1.5 * ph) * arfar))
+		pose.q[Bn.PEITO] = pose.q[Bn.PEITO] * Quaternion(Vector3.RIGHT, deg_to_rad(-3.4 * arfar * ph))
+		pose.q[Bn.OMBRO_E] = pose.q[Bn.OMBRO_E] * Quaternion(Vector3(0, 0, 1), deg_to_rad(4.5 * arfar * (0.5 + 0.5 * ph)))
+		pose.q[Bn.OMBRO_D] = pose.q[Bn.OMBRO_D] * Quaternion(Vector3(0, 0, 1), deg_to_rad(-4.5 * arfar * (0.5 + 0.5 * ph)))
+	if emo != "" and emo_w > 0.0:
+		_emote()
+
+
+func _emote() -> void:
+	var w := smoothstep(0.0, 1.0, emo_w)
+	var k := emo_k
+	var t := emo_t
+	var u := hip_h / 0.95
+	var standing := mode == 0 and STAND.has(clip)
+	var dom := 1 if str(info.get("mao", "D")) == "E" else 0      # 1: a mão boa é a esquerda
+	var pitch := 0.0     # coluna para a frente, graus
+	var chest := 0.0
+	var neck := 0.0      # cabeça para baixo
+	var yaw := 0.0
+	var crouch := 0.0    # metros
+	var back := 0.0      # quadril para trás, metros
+	var hop := absf(sin(t * PI / 0.46))
+	var nm := emo
+	if not standing and nm == "joelhos":
+		nm = "lamento"       # andando ninguém apoia as mãos nos joelhos
+	match nm:
+		"joelhos":
+			pitch = 42.0
+			chest = 14.0
+			neck = 10.0 + 6.0 * sin(t * 2.1)
+			crouch = 0.075 * u
+			back = 0.10 * u
+		"cabeca":
+			pitch = -4.0
+			neck = -9.0
+		"bracos":
+			pitch = -7.0
+			neck = -12.0
+		"ceu", "dedo":
+			pitch = -5.0
+			neck = -24.0 if emo == "ceu" else -8.0
+		"lamento":
+			pitch = 9.0
+			neck = 27.0
+			yaw = 13.0 * sin(t * 3.3)
+		"foco":
+			neck = 9.0
+			chest = -3.0 * sin(t * 1.15)
+		"quadril":
+			pitch = 3.0
+			neck = 4.0 * sin(t * 0.8)
+			yaw = 16.0 * sin(t * 0.55)
+		"punho":
+			pitch = 7.0 * exp(-t * 0.9)
+		"aceno":
+			yaw = 8.0 * sin(t * 0.9)
+			neck = -5.0
+		"pulinhos":
+			_emo_lift = 0.075 * k * pow(hop, 1.3) * w * u if standing else 0.0
+			crouch = 0.035 * u * (1.0 - hop)
+		"soltar":
+			_emo_lift = 0.018 * w * u * absf(sin(t * 6.2)) if standing else 0.0
+			crouch = 0.012 * u
+			yaw = 6.0 * sin(t * 1.3)
+		"alongar":
+			yaw = (-14.0 if dom == 1 else 14.0)
+	pose.q[Bn.COLUNA] = pose.q[Bn.COLUNA] * Quaternion(Vector3.RIGHT, deg_to_rad(pitch * w * k))
+	pose.q[Bn.PEITO] = pose.q[Bn.PEITO] * Quaternion(Vector3.RIGHT, deg_to_rad(chest * w * k))
+	pose.q[Bn.PESCOCO] = pose.q[Bn.PESCOCO] * Quaternion(Vector3.RIGHT, deg_to_rad(neck * w * 0.5)) * Quaternion(Vector3.UP, deg_to_rad(yaw * w * 0.5))
+	pose.q[Bn.CABECA] = pose.q[Bn.CABECA] * Quaternion(Vector3.RIGHT, deg_to_rad(neck * w * 0.5)) * Quaternion(Vector3.UP, deg_to_rad(yaw * w * 0.5))
+	var f := fk(pose.hip * hip_h, pose.q[0])
+	var P: PackedVector3Array = f["P"]
+	var Q: Array[Quaternion] = f["Q"]
+	if standing and (crouch > 0.0 or back > 0.0):
+		# os pés ficam onde estavam; o quadril desce e os joelhos dobram
+		var feet := [P[Bn.PE_E], P[Bn.PE_D]]
+		pose.hip.y -= crouch * w * k / hip_h
+		pose.hip.z -= back * w * k / hip_h
+		f = fk(pose.hip * hip_h, pose.q[0])
+		P = f["P"]
+		Q = f["Q"]
+		for s in 2:
+			var sg := 1.0 if s == 0 else -1.0
+			_limb(Bn.COXA_E if s == 0 else Bn.COXA_D, {"pos": feet[s], "polo": Vector3(sg * 0.12, 0, 1), "dedos": Vector3(sg * 0.16, 0, 1)}, 1.0, Q, P, false, s == 0)
+	var B := Basis(Q[Bn.PEITO])
+	var mid := (P[Bn.BRACO_E] + P[Bn.BRACO_D]) * 0.5
+	for s in 2:
+		if held[s]:
+			continue
+		var left := s == 0
+		var sg := 1.0 if left else -1.0
+		var a: int = Bn.BRACO_E if left else Bn.BRACO_D
+		var sh := P[a]
+		var ln := ((gp[a + 1] as Vector3) - (gp[a] as Vector3)).length() + ((gp[a + 2] as Vector3) - (gp[a + 1] as Vector3)).length()
+		var good := (s == 0) == (dom == 1)
+		var g := {}
+		var fist := -1.0
+		match nm:
+			"quadril", "lamento":
+				var hj := P[Bn.COXA_E if left else Bn.COXA_D]
+				g = {"pos": hj + Vector3(sg * 0.088 * u, 0.105 * u, 0.0), "polo": Vector3(sg, 0.1, -0.6), "dedos": Vector3(-sg * 0.3, -0.75, 0.55), "palma": Vector3(-sg, 0, 0)}
+			"joelhos":
+				var kn := P[Bn.CANELA_E if left else Bn.CANELA_D]
+				g = {"pos": kn + Vector3(sg * 0.01, 0.05 * u, 0.055 * u), "polo": Vector3(sg, 0.2, -0.4), "dedos": Vector3(-sg * 0.25, -0.8, 0.5), "palma": Vector3(0, -0.5, -0.85)}
+			"cabeca":
+				g = {"pos": P[Bn.CABECA] + Q[Bn.CABECA] * Vector3(sg * 0.065 * u, 0.155 * u, 0.02 * u), "polo": Vector3(sg, -0.15, 0.3), "dedos": Vector3(-sg, 0.2, -0.25), "palma": Vector3(0, -1, 0)}
+			"bracos":
+				g = {"pos": sh + B * Vector3(sg * 0.40, 1.0, 0.10).normalized() * ln * 0.965 + Vector3(0, 0.03 * sin(t * 7.5 + float(s)), 0), "polo": Vector3(sg, 0, -0.3), "palma_no_alvo": false}
+				fist = 0.95
+			"ceu":
+				g = {"pos": sh + B * Vector3(sg * 0.15, 1.0, 0.14).normalized() * ln * 0.97, "polo": Vector3(sg, 0, -0.4), "palma_no_alvo": false}
+				fist = 0.15
+			"dedo":
+				if good:
+					g = {"pos": sh + B * Vector3(sg * 0.12, 1.0, 0.12).normalized() * ln * 0.97, "polo": Vector3(sg, 0, -0.4), "palma_no_alvo": false}
+					fist = 0.2
+			"punho":
+				if good:
+					var pump := pow(maxf(0.0, sin(t * 8.5)), 2.0) * exp(-t * 0.8)
+					g = {"pos": sh + B * Vector3(sg * 0.03, 0.02 + 0.17 * pump, 0.25) * u, "polo": Vector3(sg * 0.6, -1, -0.2), "palma_no_alvo": false}
+					fist = 1.0
+			"aceno":
+				if good:
+					var sw := sin(t * 7.0)
+					g = {"pos": sh + B * Vector3(sg * (0.21 + 0.09 * sw), 0.47, 0.12) * u, "polo": Vector3(sg, -0.6, -0.2), "dedos": Vector3(sg * 0.3 * sw, 1, 0.1), "palma": Vector3(0, 0, 1)}
+					fist = 0.0
+			"aplauso":
+				var clap := maxf(0.0, sin(t * 10.5))
+				g = {"pos": mid + B * Vector3(sg * (0.014 + 0.07 * clap) * u, -0.06 * u, 0.25 * u), "polo": Vector3(sg * 0.7, -1, -0.2), "dedos": Vector3(-sg * 0.25, 0.75, 0.6), "palma": Vector3(-sg, 0, 0)}
+				fist = 0.0
+			"soltar":
+				g = {"pos": sh + Vector3(sg * (0.10 + 0.02 * sin(t * 13.0 + float(s))) * u, -ln * 0.93, (0.06 + 0.05 * sin(t * 11.0 + float(s) * 2.0)) * u), "polo": Vector3(sg * 0.35, 0, -1), "palma_no_alvo": false}
+			"pulinhos":
+				g = {"pos": sh + Vector3(sg * 0.10 * u, (-0.27 + 0.04 * hop) * u, 0.20 * u), "polo": Vector3(sg * 0.4, -0.3, -1), "palma_no_alvo": false}
+				fist = 0.6
+			"alongar":
+				var osh := P[Bn.BRACO_D if left else Bn.BRACO_E]
+				if good:
+					g = {"pos": osh + B * Vector3(-sg * 0.07 * u, -0.03 * u, 0.13 * u), "polo": Vector3(0, -1, 0.25), "palma_no_alvo": false}
+				else:
+					g = {"pos": mid + B * Vector3(-sg * 0.05 * u, -0.07 * u, 0.17 * u), "polo": Vector3(sg * 0.3, -1, 0), "palma_no_alvo": false}
+			"peito":
+				if good:
+					var th := absf(sin(t * 5.5))
+					g = {"pos": mid + B * Vector3(sg * 0.05 * u, -0.07 * u, (0.12 + 0.07 * th) * u), "polo": Vector3(sg, -0.5, -0.2), "palma_no_alvo": false}
+					fist = 1.0
+		if g.is_empty():
+			continue
+		_limb(a, g, w, Q, P, true, left)
+		_emo_grip[s] = fist
+
+
+## Rosto: pisca, e vai para a expressão pedida em `expr`. A boca abre com a respiração pesada.
+func _face() -> void:
+	var blink := 1.0 if _blink < 0.0 else 0.0
+	var want := {"sorriso": float(expr.get("sorriso", 0.0)), "testa": float(expr.get("testa", 0.0)),
+		"boca": maxf(float(expr.get("boca", 0.0)), arfar * (0.45 + 0.25 * sin(_pant_t * TAU * lerpf(0.5, 1.0, arfar)))),
+		"olhos": maxf(maxf(float(expr.get("olhos", 0.0)), blink), 1.0 if emo == "foco" and emo_w > 0.5 else 0.0)}
+	var moved := false
+	for key: String in want:
+		var v := lerpf(float(_expr[key]), float(want[key]), 0.5 if key == "olhos" else 0.12)
+		if absf(v - float(_expr[key])) > 0.002:
+			moved = true
+		_expr[key] = v
+	if moved or _face_on:
+		_face_on = moved
+		AthleteBody.face(sk, _expr)
+
+
 ## Aplica pose, alvos e dedos no esqueleto.
 func _apply() -> void:
-	var hip := pose.hip * hip_h + hip_offset
+	var hip := pose.hip * hip_h + hip_offset + Vector3(0, _emo_lift, 0)
 	var q0 := hip_turn * pose.q[0]
 	if not ik.is_empty() or look != null:
 		_solve_ik(hip, q0)
@@ -341,9 +655,11 @@ func _apply() -> void:
 	sk.set_bone_pose_rotation(28, pose.q[28])
 	sk.set_bone_pose_rotation(29, pose.q[29])
 	for s in 2:
-		if absf(_grip[s] - grip[s]) > 0.01:
-			_grip[s] = grip[s]
-			_fingers(s, grip[s])
+		var gs: float = grip[s] if _emo_grip[s] < 0.0 else lerpf(grip[s], _emo_grip[s], emo_w)
+		if absf(_grip[s] - gs) > 0.01:
+			_grip[s] = gs
+			_fingers(s, gs)
+	_face()
 
 
 func _fingers(s: int, g: float) -> void:
@@ -651,4 +967,5 @@ func hold(s: int, node: Node3D, extra := Transform3D.IDENTITY) -> Node3D:
 	var out := Vector3(1 if s == 0 else -1, 0, 0)
 	var y := Vector3(0, 0, 1)
 	var base := Basis(y.cross(out), y, out)
+	held[s] = true
 	return attach(b, node, Transform3D(base, palm_local(s)) * extra)

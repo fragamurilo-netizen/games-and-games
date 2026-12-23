@@ -201,23 +201,7 @@ func _pose() -> void:
 		arrow = ar.node()
 		A().add_child(arrow)
 	else:
-		var b := Build.new()
-		if kind == "pistola":
-			b.color(Color("#2a2d36"), 0.35)
-			b.box(Vector3(0, 0.05, 0.1), Vector3(0.028, 0.032, 0.3))
-			b.cyl(Vector3(0, 0.025, 0.02), Vector3(0, 0.025, 0.22), 0.013, 8)
-			b.color(Color("#a8703c"), 0.6)
-			b.box(Vector3(0, -0.015, -0.01), Vector3(0.036, 0.11, 0.05), Basis(Vector3.RIGHT, 0.25))
-		else:
-			var shot := kind == "skeet"
-			b.color(Color("#2a2d36"), 0.3)
-			b.cyl(Vector3(0, 0.05, 0.1), Vector3(0, 0.05, 0.86), 0.011, 8)
-			b.cyl(Vector3(0, 0.028 if shot else 0.082, 0.1 if shot else -0.05), Vector3(0, 0.028 if shot else 0.082, 0.86 if shot else 0.16), 0.011, 8)
-			b.box(Vector3(0, 0.03, 0.03), Vector3(0.035, 0.06, 0.2))
-			b.color(Color("#9a5f30") if shot else Hud.CORAL, 0.45)
-			b.box(Vector3(0, 0.005, 0.32), Vector3(0.042, 0.04, 0.3))
-			b.tube([Vector3(0, 0.0, -0.03), Vector3(0, -0.025, -0.16), Vector3(0, -0.03, -0.36)], [0.022, 0.028, 0.04], 8)
-		gun_node = b.node()
+		gun_node = Gear.gun(kind)
 		A().add_child(gun_node)
 	_rig()
 
