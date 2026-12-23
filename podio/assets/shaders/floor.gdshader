@@ -83,7 +83,11 @@ void fragment() {
 		r += 0.16 * fosco + 0.2 * risco;
 	} else if (kind == 4) {
 		c = mix(col, col2, fb(p * 1.3) * 0.6);
+		// grãos de tipos diferentes (claros, rosados, escuros) e manchas mais úmidas
+		float gt = h(floor(p * 260.0) + 17.0);
+		c *= mix(vec3(1.0), gt < 0.08 ? vec3(0.45, 0.38, 0.30) : gt < 0.18 ? vec3(1.04, 0.88, 0.78) : vec3(1.0), near);
 		c *= 1.0 + (h(floor(p * 260.0)) - 0.5) * 0.25 * near;
+		c *= 1.0 - 0.14 * smoothstep(0.55, 0.8, fb(p * 0.5 + 23.0));
 		float rp = n(p * 5.0) - n(p * 5.0 + vec2(0.12, 0.1));
 		c *= 1.0 + rp * 0.5 * mid;
 		if (rastelo > 0.0) {
@@ -91,6 +95,7 @@ void fragment() {
 			float u = dot(p, vec2(dir.y, dir.x)) / 0.055 + 1.6 * n(p * 0.9) + 0.4 * n(p * 4.0);
 			float sulco = sin(u * 6.283);
 			c *= 1.0 + 0.16 * sulco * rastelo * mid;
+			c *= 1.0 - 0.08 * (1.0 - smoothstep(-0.8, 0.3, sulco)) * rastelo * mid;     // fundo do sulco mais úmido
 			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(dir.y, 0.0, dir.x, 0.0)).xyz * cos(u * 6.283) * 0.35 * rastelo * mid);
 		}
 		r = 1.0;
