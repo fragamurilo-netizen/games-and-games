@@ -272,6 +272,42 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
   4, 1, 1. Torneios de 3 a 6 minutos. Falta: pessoa jogando; troca de lado; duplas; let de rede; voleio no squash; conferir a
   ajuda na tela (os textos cresceram); o formato longo passa de 10 minutos por torneio.
 
+### Arquitetura dos ginásios, estádios e entorno (frente transversal)
+- `venue/arch.gd` (novo, `Arch`): `Stage.arena` agora monta um ginásio de verdade. Anel de baixo com cantos fechados em
+  leque e túnel dos atletas com portal; camarotes e tribuna de imprensa envidraçados entre os anéis; segundo anel em
+  balanço com frente de LED contínua; parede de fora com pilares, painéis ripados, cornija iluminada, janelas altas,
+  flâmulas, portas de emergência com sinal verde, placares de parede com relógio; dutos redondos com difusores;
+  passarelas técnicas, treliças de luz com refletores modelados, cachos de caixas de som; piso de serviço. Três tetos
+  (`espacial` com claraboia, `arco` com tímpanos de vidro, `forro` com luminárias e dutos), três portes (0, 1, 2) e três
+  plantas (`ret`, `oval`, `aquatico`: arquibancada só nos lados compridos, cabeceiras de vidro e abóbada clara).
+  O estilo vem de quem chama (`porte`, `planta`, `teto` no dicionário de `Stage.arena`) ou da prova (`Arch.STYLES`).
+- `venue/arch_out.gd` (novo, `ArchOut`): `Stage.bowl` ganhou segundo anel, camarotes, fachada com portões e brises,
+  cobertura em balanço com mastros, tirantes e refletores na borda, telão pendurado, faixa de LED nas curvas, túnel e,
+  no atletismo, peristilo com pira. `Stage.stand` fecha as pontas com parede em degraus e ganha estrutura tubular atrás;
+  as grandes (15 fileiras ou mais e 50 m ou mais: futebol, rúgbi, flag) viram estádio de dois anéis com cobertura.
+  Também: torre de iluminação treliçada, telão sobre pórticos (`Venues._scoreboard`), estacionamento com carros, rua com
+  postes, bancos de reservas cobertos (`ArchOut.field_lights`, chamado por futebol, rúgbi e flag no lugar dos postes
+  antigos), salão do velódromo com nervuras (`Arch.hall`), skyline com seis tipos de prédio.
+- `tools/arena_shot.gd`: fotos do ginásio ou estádio vazio de quatro ângulos (`--tipo=arena|estadio|campo|velodromo|
+  beisebol|cricket|estrada`, `--porte`, `--planta`, `--teto`).
+- Opções novas de `_stand_part`: `piso`, `piso_fundo` (de onde sobem as paredes) e `tunel` ([posição, meia largura]).
+- Estádios de campo (futebol, rúgbi, flag): `ArchOut.field_lights(pai, sx, sz, h, fileiras)` com `fileiras` >= 15 fecha os dois
+  cantos do fundo em leque (anel de cima, camarotes, fachada e cobertura) e monta esplanada, ruas, estacionamentos e árvores.
+  `Stage.stand` aceita `teto: true` (um anel com cobertura leve e fachada; usado nas arquibancadas do beisebol).
+- `venue/arch_city.gd` (novo, `ArchCity`): cidade das provas de rua (`Venues.road` com `cidade`). Prédios com térreo de loja,
+  portaria ou garagem, janelas com moldura, venezianas, sacadas com grade e floreira, ar-condicionado, cantoneiras, cornija
+  com dentículos, calha, telhado de duas águas ou laje equipada, fundos com escada de incêndio e segunda fila de prédios;
+  calçada de 4,6 m com banco, lixeira, hidrante, semáforo, abrigo de ônibus, floreira, bicicletário e banca; galhardetes nos
+  postes, faixas de pedestres e grades de contenção modeladas (lona de cor na reta final). Malha em pedaços de seis prédios.
+- O piso de serviço do ginásio é um anel: o miolo fica livre (na piscina a água está abaixo do piso). O túnel dos atletas
+  fica no lado curto oposto à câmera principal (z negativo quando a quadra é mais comprida em Z).
+- Custo (triângulos do quadro em `arena_shot`, qualidade alta, antes > depois): ginásio grande 324 mil > 754 mil; estádio de
+  atletismo 1,65 > 3,5 milhões; campo de futebol 1,1 > 2,4 milhões; rua de cidade 0,64 > 2,0 milhões (0,8 na qualidade baixa).
+  Na qualidade baixa e média o anel de cima recebe menos público (`Arch.thin`). Montar a cena ficou mais lento (atletismo e
+  maratona: de uns 3 s para 6 a 7 s no computador de teste, sem placa de vídeo).
+- Falta: quarto lado dos estádios de campo (fica atrás da câmera); cantos das arquibancadas soltas de tênis, vôlei de praia e
+  afins; entorno do velódromo por fora; conferir tudo com placa de vídeo de verdade (quadros por segundo) e na qualidade baixa.
+
 ## O que falta, na ordem
 
 <!-- falta -->
