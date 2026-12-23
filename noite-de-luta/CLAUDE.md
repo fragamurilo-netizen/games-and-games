@@ -75,6 +75,13 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.96.0 (código 243)
+
+Rodada 211 do HANDOFF. Luz da luta 3D: plateia na penumbra (`FightView3D.HOUSE`), refletor principal e contraluz mais
+fortes, preenchimento mais fraco, cantos da imagem escurecidos (`broadcast_grade.gdshader`). O árbitro olha para a dupla
+e fica mais longe (`_ref_watch`, `FightStage2D.ref_free`), de mãos soltas. Rodapé da grade visível do lado da câmera.
+Como funciona: "Luz da luta e árbitro" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
 ## O que entrou na 3.95.0 (código 242)
 
 Rodada 210 do HANDOFF. Menos passinhos na guarda da luta 3D: `Footwork._tap` segura o pé quando o passo gravado

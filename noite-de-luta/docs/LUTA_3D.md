@@ -61,6 +61,23 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 - Prova: `tools/quadril_probe.gd` (no CI, "rebolado") anda pela luta de verdade e cobra giro, tombo, empino, balanço,
   postura da guarda parada e passos por segundo. `--solto` só mostra os números. Filme: `tools/luta3d_filme.gd -- --cam=perto`.
 
+## Luz da luta e árbitro
+
+- A jaula fica acesa e a plateia na penumbra. `FightView3D.HOUSE` é quanto da luz geral chega às arquibancadas e aos
+  camarotes durante a luta; na entrada quem manda continua sendo `_dim_house`. `KEY` é o refletor principal (o único
+  com sombra), `RIM` o contraluz frio e `FILL` os dois de preenchimento, que só abrem o rosto de quem olha para
+  longe do principal. Preenchimento alto achata o corpo: o músculo some.
+- `broadcast_grade.gdshader` escurece de leve os cantos da imagem da luta (`AppSettings.cinema`). Só multiplica a
+  cor da cena; placar e legendas são desenhados por cima.
+- O rodapé acolchoado da grade continua no lugar quando o painel sai da frente da câmera. Sem ele, quem encostava na
+  grade do lado da câmera parecia apoiado no ar.
+- O árbitro vem do desenho de lado, onde ele só encara o eixo da luta. `_ref_watch` gira o boneco em torno dos pés
+  até ele olhar para o meio da dupla e o traz para perto da linha do meio; `_ref_back` é a distância no fundo
+  (uns 2,5 m em pé, menos no clinch e no chão). Vale só enquanto `FightStage2D.ref_free()` diz que ele apenas
+  acompanha; em sinal, contagem, separação, revista e anúncio a pose do desenho manda sozinha.
+- Mãos do árbitro: `ref_hands_apart()` diz quando ele não toca em ninguém; aí cada mão fica na frente do próprio
+  quadril. Na linha do meio as duas se encontravam.
+
 ## Como o chão funciona
 
 - A transmissão 2D diz a posição, quem está por cima e o lance. `FightView3D._floor` (`mat_3d.gd`) monta os dois
