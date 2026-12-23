@@ -177,6 +177,17 @@ imprime placar, chutes e posse; sem isso, nada aparece.
   regenerar os corpos do público (`tools/gen_crowd.gd`) com mais tipos. Só visto em fotos por software, sem placa de vídeo.
 - `flow_test --dias=1` cai no fim do caiaque (`slalom.gd:522` → `sport.gd:254`); já caía antes desta frente.
 
+**Ginástica, fita e nado artístico aprofundados** (`sports/routine.gd`, lógica em `core/gym_perf.gd`, cenário em
+`venue/props_ginastica.gd`): o jogador monta a série (um elemento por grupo, três níveis de valor e risco), a nota é
+D + E de cinco juízes (caem a maior e a menor) e os rivais jogam a mesma lógica (`GymPerf.ai`); a rival mais forte se
+apresenta em cena enquanto o jogador monta. Gesto base: {a} no anel, segurar, soltar no verde; o erro vira passo, mãos
+no chão ou queda animada. Solo: diagonais com impulso e linha de fora. Trave: equilíbrio contínuo, queda e volta.
+Barras: embalo por chicote, largada e retomada com {b}, troca de barra (2,50 m e 1,70 m), saída. Fita: desenho por
+direções em ritmo (nó, fita no chão), lançamento e perda do aparelho. Nado: notas com sincronia do time, acrobacia com
+base e volante, entrada pela borda. Ginásio com pódios, os outros aparelhos, bancas D e E, placar físico, área de
+espera com as rivais sentadas; piscina com juízes em dois níveis e som subaquático. `rhythm.gd` não mudou e o nado só
+usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_ESPERA=12` segura o robô na montagem.
+
 ## O que falta, na ordem
 
 <!-- falta -->
