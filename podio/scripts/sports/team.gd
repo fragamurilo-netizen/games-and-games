@@ -119,6 +119,7 @@ var kick := {}                     # reposição: {s, pos, m, tipo}
 var safe := 0.0
 var fixo := 0.0                    # cobrança parada: quem cobra não sai do lugar
 var ref_t := 0.0
+var sprint_l := true              # {l} também arranca (o basquete usa {l} para chamar jogadas)
 var poss := [0.0, 0.0]             # há quanto tempo cada time ataca sem perder a bola
 var line := [0.0, 0.0]             # última linha de defesa de cada time (0..1)
 var water: AguaPiscina
@@ -1625,7 +1626,7 @@ func _user(dt: float) -> void:
 	var m := ctl
 	if m == null or (m.data["gk"] and own != m):
 		return
-	var run := Ctl.held("r") or Ctl.held("l")
+	var run := Ctl.held("r") or (sprint_l and Ctl.held("l"))
 	stam = clampf(stam + dt * (-0.16 if run and Ctl.dir.length() > 0.3 else 0.09), 0.0, 1.0)
 	var top := float(C["sprint"]) if run and stam > 0.05 else float(C["run"])
 	if own == m:

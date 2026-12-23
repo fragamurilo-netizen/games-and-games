@@ -70,6 +70,18 @@ var scr_t := 2.0                   # próximo corta-luz
 var _bp1 := Vector3.ZERO
 var hoops: Array = []              # [nó, lado]
 var clocks: Array = []             # cestas (PropsJogo.hoop), para o relógio de posse em cima da tabela
+## Jogadas chamadas com {l} + direção: {up} pick and roll, {left} isolamento, {right} corte pela linha de fundo,
+## {down} abrir para o três. Os rivais chamam as mesmas.
+const PLAYS := {"pick": "PICK AND ROLL", "iso": "ISOLAMENTO", "corte": "CORTE PELO FUNDO", "tres": "ABRIR PARA O TRÊS"}
+var play: Array = [{}, {}]         # jogada em curso de cada time: {k, t, m}
+var called: Array = [false, false] # já chamou nesta posse
+var defz: Array = ["indiv", "indiv"]   # defesa de cada time: individual ou zona 2-3
+var tf: Array = [0, 0]             # faltas coletivas cometidas no período (no 3x3, no jogo)
+var tf_per := 0
+var ot0: Array = [0, 0]            # placar no começo da prorrogação do 3x3
+var scr_sw := -1.0                 # janela para o jogador trocar no corta-luz
+var scr_d: Mover = null
+var ftq := {}                      # lance livre de bônus a cobrar no próximo quadro
 
 
 func _rules() -> void:
@@ -83,8 +95,9 @@ func _rules() -> void:
 	drib = 0.55
 	zone = Vector2(0.64, 0.80)
 	gold_txt = "PRORROGAÇÃO"
-	hint_on = "{dir} corre  ·  {a} passe  {x} segure e solte no verde  {y} por cima  {b} drible  {r} arranca"
-	hint_off = "{dir} corre  ·  {a} rouba  {x} toco  {b} troca de jogador  {r} arranca"
+	sprint_l = false
+	hint_on = "{dir} corre  ·  {a} passe  {x} segure e solte no verde  {y} por cima  {b} drible  {r} arranca  ·  {l}+{dir} jogada"
+	hint_off = "{dir} corre  ·  {a} rouba  {x} toco  {b} troca de jogador  {r} arranca  ·  {l} zona ou individual"
 
 
 func W(s: int, q: Vector2) -> Vector3:
@@ -184,9 +197,22 @@ func _kickoff(s: int) -> void:
 
 func gain(m: Mover) -> void:
 	var other: bool = last == null or last.data["s"] != m.data["s"]
+	var miss := missed
+	var s: int = m.data["s"]
 	super.gain(m)
 	if other and not half:
-		poss[m.data["s"]] = 0.0
+		poss[s] = 0.0
+	elif not other and miss and st == "jogo":
+		# rebote de ataque: o relógio de posse volta a 14 (no 3x3, a 12)
+		poss[s] = 0.0 if half else minf(float(poss[s]), 15.0 * 10.0 / 24.0)
+	if other:
+		play = [{}, {}]
+		called = [false, false]
+		if not half and st == "jogo":
+			# contra-ataque: os alas saem correndo
+			for o: Mover in M[s]:
+				if o != m and int(o.data["i"]) in [1, 2]:
+					o.data["run"] = 1.5
 	lay = false
 	m.data["mao"] = 1.0
 	if half and other and st == "jogo":
@@ -194,7 +220,18 @@ func gain(m: Mover) -> void:
 
 
 func _tick(dt: float) -> void:
+	if not ftq.is_empty() and st == "jogo":
+		var q := ftq
+		ftq = {}
+		_ft_start(int(q["s"]), q["m"], 2)
+	if per != tf_per:
+		tf = [0, 0]
+		tf_per = per
+		_ai_defense_pick()
 	super._tick(dt)
+	for m: Mover in all:
+		if m.data.has("cst"):
+			m.data["cst"] = maxf(0.0, float(m.data["cst"]) - dt)
 	net_k = move_toward(net_k, 0.0, dt * 1.8)
 	for h: Array in hoops:
 		(h[0] as Node3D).visible = not (float(h[1]) > 0.0 and cam.position.z > HL - 3.5)
@@ -231,12 +268,18 @@ func _tick(dt: float) -> void:
 
 
 func _restart(s: int, pos: Vector3, tipo: String) -> void:
+	# 3x3: bola morta (fora, falta sem lance livre, tempo de posse) recomeça com o "check" no topo do arco
+	var check := half and tipo == "lateral"
+	if check:
+		pos = Vector3(0, 0, goal_of(s).z + 7.6)
 	super._restart(s, pos, tipo)
 	if half:
 		bp.z = minf(bp.z, -0.6)
 		(kick["pos"] as Vector3).z = bp.z
 		kick["pos"] = Vector3(bp.x, 0, bp.z)
-		clear_need = true
+		clear_need = not check
+		if check:
+			hud.pop("CHECK", Hud.GOLD if s == 0 else Hud.WHITE)
 
 
 func _carry_limits() -> void:
@@ -425,6 +468,21 @@ func _leap_ball(m: Mover, q: Vector3, tc: float) -> void:
 
 
 func _user(dt: float) -> void:
+	if scr_sw > 0.0:
+		scr_sw -= dt
+		if Ctl.hit("y") and scr_d != null:
+			scr_sw = -1.0
+			hud.pop("TROCOU NO CORTA-LUZ", Hud.TEAL)
+		elif scr_sw <= 0.0 and scr_d != null:
+			scr_d.data["stun"] = 0.6
+			hud.pop("PRESO NO CORTA-LUZ", Hud.WHITE)
+			scr_sw = -1.0
+	if st == "jogo" and Ctl.hit("l") and own != null:
+		if own == ctl and not called[0]:
+			_call(0, _pick_dir(Ctl.dir))
+		elif int(own.data["s"]) == 1:
+			defz[0] = "zona" if defz[0] == "indiv" else "indiv"
+			hud.pop("DEFESA POR ZONA" if defz[0] == "zona" else "DEFESA INDIVIDUAL", Hud.TEAL)
 	super._user(dt)
 	# bola solta: saltar no rebote é com o jogador
 	if own == null and ctl != null and rcv != ctl and not ctl.air() and float(ctl.data["cool"]) <= 0.0 and (Ctl.hit("a") or Ctl.hit("x")):
@@ -597,6 +655,12 @@ func _basket(s: int) -> void:
 		hype = maxf(hype, 0.55)
 	if half and pts[s] >= 21:
 		_end()
+	elif half and golden:
+		# prorrogação do 3x3: vence quem fizer 2 pontos primeiro
+		if pts[s] - int(ot0[s]) >= 2:
+			after(1.0, func() -> void:
+				if st in ["cesta", "parada"]:
+					_end())
 	elif pts[0] != pts[1] and (golden or tm >= T_all) and not shot.has("falta"):
 		after(1.0, func() -> void:
 			if st in ["cesta", "parada"]:
@@ -611,6 +675,8 @@ func _worth(m: Mover) -> int:
 
 
 func _charge_begin(m: Mover) -> void:
+	m.data["bal"] = m.v.length()
+	m.data["cs"] = own_t
 	if half and clear_need:
 		charge = -1.0
 		hud.pop("SAIA DO ARCO", Hud.WHITE)
@@ -665,6 +731,12 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 		return
 	var wait := 0.0
 	var e := 0.0
+	if m != ctl:
+		# o robô junta os pés antes de subir: só a metade do embalo atrapalha
+		m.data["bal"] = m.v.length() * 0.5
+		m.data["cs"] = own_t
+	var bal := float(m.data.get("bal", 0.0))
+	var cs := float(m.data.get("cs", 9.0)) < 1.3 and bal < 2.4
 	if m == ctl:
 		e = absf(pw - 0.72)
 		wait = maxf(0.0, 0.55 - pw * 0.92)
@@ -675,9 +747,15 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 	pend = {"m": m, "t": wait, "f": func() -> void:
 		var d := arc(m.p, s)
 		var bias := 0.0
-		var base := lerpf(0.54, 0.36, smoothstep(3.0, 7.0, d)) - 0.10 * maxf(0.0, d - 7.4)
+		var base := lerpf(0.60, 0.52, smoothstep(3.0, 7.0, d)) - 0.10 * maxf(0.0, d - 7.4)
 		base *= 0.80 + 0.40 * skill(m)
 		base -= 0.18 * _pressure(m)
+		# quem arremessa correndo ou desequilibrado erra mais; quem recebe parado e solta logo acerta mais
+		base -= 0.16 * smoothstep(2.4, 5.0, bal)
+		if _contested(m):
+			base -= 0.10
+		if cs:
+			base += 0.06
 		var good := byd(0.075, 0.055, 0.04) if m == ctl else 0.045
 		if e < good:
 			base += 0.24 if m == ctl else 0.08
@@ -698,7 +776,7 @@ func _layup(m: Mover, run: bool) -> void:
 	var g := goal_of(s)
 	var dir := g - m.p
 	dir.y = 0.0
-	var dunk: bool = run and str(ev["sexo"]) == "m" and m.dist(g) < 2.9 and m.v.length() > 2.4 and skill(m) > 0.45
+	var dunk: bool = run and (str(ev["sexo"]) == "m" or skill(m) > 0.85) and m.dist(g) < 2.9 and m.v.length() > 2.4 and skill(m) > 0.45
 	m.face = g
 	m.yaw = atan2(dir.x, dir.z)
 	var stop := g - dir.normalized() * (0.55 if dunk else 0.75)
@@ -747,6 +825,7 @@ func _launch(m: Mover, p: float, T: float, dunk := false, bias := 0.0) -> void:
 	for o: Mover in M[1 - s]:
 		if o.dist(m.p) < 0.95 and not half_ft() and rng.randf() < (0.13 if lay else 0.07) * (1.0 if o != ctl or o.air() else 0.3):
 			shot["falta"] = true
+			tf[1 - s] += 1
 			Sfx.play("apito", 0.7)
 			break
 	if st == "jogo":
@@ -783,6 +862,9 @@ func _quality(m: Mover) -> float:
 		q = 0.55 * (1.0 - pr * 0.7)
 	if m != ctl:
 		q *= byd(1.0, 1.35, 1.6) if s == 1 else 1.2
+	# recebeu livre na jogada: arremessa de primeira
+	if float(m.data.get("cst", 0.0)) > 0.0 and own_t < 1.2 and pr < 0.45 and (d < 2.7 or d > 6.8):
+		q += 0.5
 	return clampf(q + smoothstep(3.2, 7.0, float(poss[s])) * 0.6, 0.0, 1.0)
 
 
@@ -791,6 +873,16 @@ func _ai_owner(dt: float) -> void:
 	if half and clear_need and own != null and own != ctl and pend.is_empty():
 		own.go(Vector3(own.p.x * 0.8, 0, -1.6), float(C["sprint"]))
 		return
+	if own != null and own != ctl and pend.is_empty() and fixo <= 0.0 and charge < 0.0:
+		var s := int(own.data["s"])
+		var pl: Dictionary = play[s]
+		if not pl.is_empty() and pl.has("m") and rng.randf() < dt * 4.0:
+			var r: Mover = pl["m"]
+			var near: bool = str(pl["k"]) == "tres" or arc(r.p, s) < 3.4
+			if r != own and near and _lane(own, r.p) > 1.1 and _pressure(r) < 0.45:
+				r.data["cst"] = 1.6
+				_pass(own, r)
+				return
 	super._ai_owner(dt)
 
 
@@ -808,6 +900,10 @@ func _ai_shape(dt: float) -> void:
 		_box_out()
 	elif own != null and st == "jogo":
 		_screen(dt)
+	if own != null and st == "jogo":
+		var s := int(own.data["s"])
+		_run_play(s, dt)
+		_team_defense(1 - s)
 	if half:
 		for m: Mover in all:
 			m.goal.z = minf(m.goal.z, -0.4)
@@ -836,6 +932,184 @@ func _box_out() -> void:
 		m.face = g
 
 
+# ------------------------------------------------------------------ jogadas, defesa e faltas
+
+func _pick_dir(d: Vector2) -> String:
+	if d.length() < 0.3:
+		return "pick"
+	if absf(d.x) > absf(d.y):
+		return "iso" if d.x < 0.0 else "corte"
+	return "pick" if d.y > 0.0 else "tres"
+
+
+func _call(s: int, k: String) -> void:
+	play[s] = {"k": k, "t": 0.0}
+	called[s] = true
+	if s == 0:
+		hud.pop(PLAYS[k], Hud.TEAL, Vector2(hud.W * 0.5, hud.H * 0.22), 1.2)
+	note("jogada %d %s" % [s, k])
+
+
+## Quem marca a bola trombou no corta-luz: troca (a defesa segue inteira) ou fica preso um instante.
+func _screened(d: Mover) -> void:
+	if d == ctl and int(d.data["s"]) == 0:
+		scr_sw = 0.75
+		scr_d = d
+		return
+	var sw := 0.5 if int(d.data["s"]) == 0 else 0.30 + 0.45 * lv()
+	if rng.randf() >= sw:
+		d.data["stun"] = 0.55
+
+
+## Os quatro companheiros de quem tem a bola seguem a jogada chamada.
+func _run_play(s: int, dt: float) -> void:
+	var pl: Dictionary = play[s]
+	if pl.is_empty():
+		# o rival chama uma jogada quando passa do meio da quadra
+		if s == 1 and not called[1] and own_t > 1.0 and prog(1, own.p) > 0.5:
+			var r := rng.randf()
+			_call(1, "pick" if r < 0.4 else ("iso" if r < 0.58 else ("corte" if r < 0.78 else "tres")))
+		return
+	pl["t"] = float(pl["t"]) + dt
+	if float(pl["t"]) > 7.0:
+		play[s] = {}
+		return
+	var g := goal_of(s)
+	var back := -signf(g.z)
+	var side := signf(own.p.x + 0.001)
+	var sp := float(C["sprint"])
+	var mates: Array = M[s].filter(func(m: Mover) -> bool: return m != own and not m.busy() and float(m.data["stun"]) <= 0.0)
+	match str(pl["k"]):
+		"iso":
+			# todos abrem para o lado fraco e deixam o um contra um
+			var spots := [Vector2(-side * 6.4, 0.9), Vector2(-side * 5.0, 5.4), Vector2(-side * 2.4, 7.6), Vector2(side * 6.6, 0.9)]
+			for i in mates.size():
+				var m: Mover = mates[i]
+				var q: Vector2 = spots[i % spots.size()]
+				m.go(Vector3(q.x, 0, g.z + back * q.y), sp * 0.9)
+		"corte":
+			# o mais longe da bola desce pelo fundo e corta por baixo da cesta
+			if not pl.has("m"):
+				var far: Mover = null
+				for m: Mover in mates:
+					if far == null or absf(m.p.x - own.p.x) > absf(far.p.x - own.p.x):
+						far = m
+				pl["m"] = far
+			var c: Mover = pl["m"]
+			if c != null and mates.has(c):
+				var sx := signf(c.p.x + 0.001)
+				var to := Vector3(sx * 5.4, 0, g.z + back * 0.6) if float(pl["t"]) < 1.4 else Vector3(-sx * 0.9, 0, g.z + back * 1.1)
+				c.go(to, sp)
+		"tres":
+			# dois nos cantos e um no topo, para o passe e o arremesso de primeira
+			var spots := [Vector2(-6.5, 1.0), Vector2(6.5, 1.0), Vector2(0.0, 7.5), Vector2(-4.8, 5.6)]
+			if half:
+				spots = [Vector2(-6.4, 1.0), Vector2(6.4, 1.0)]
+			for i in mates.size():
+				var m: Mover = mates[i]
+				var q: Vector2 = spots[i % spots.size()]
+				m.go(Vector3(q.x, 0, g.z + back * q.y), sp)
+			if not pl.has("m") and float(pl["t"]) > 1.3 and not mates.is_empty():
+				var best: Mover = null
+				for m: Mover in mates:
+					if best == null or _pressure(m) < _pressure(best):
+						best = m
+				pl["m"] = best
+
+
+## Defesa por zona 2-3 (no 3x3, 1-2) e ajuda na individual quando o marcador é batido.
+func _team_defense(d: int) -> void:
+	var g := goal_of(1 - d)
+	var back := -signf(g.z)
+	var press_m := _nearest(d, own.p, ctl if d == 0 else null)
+	var sp := float(C["sprint"]) * (_pace(d) if d == 1 else 1.0)
+	if defz[d] == "zona":
+		var spots := [Vector2(1.9, 5.4), Vector2(-1.9, 5.4), Vector2(2.9, 1.5), Vector2(-2.9, 1.5), Vector2(0.0, 1.0)]
+		if half:
+			spots = [Vector2(0.0, 5.6), Vector2(2.2, 1.6), Vector2(-2.2, 1.6)]
+		for m: Mover in M[d]:
+			if m == press_m or (m == ctl and d == 0) or m.busy() or float(m.data["stun"]) > 0.0:
+				continue
+			var q: Vector2 = spots[int(m.data["i"]) % spots.size()]
+			m.go(Vector3(q.x + own.p.x * 0.3, 0, g.z + back * q.y), sp * 0.9)
+			m.face = own.p
+		return
+	if press_m == null or arc(own.p, 1 - d) > 4.6 or press_m.dist(own.p) < 1.4:
+		return
+	if Vector2(press_m.p.x - g.x, press_m.p.z - g.z).length() < Vector2(own.p.x - g.x, own.p.z - g.z).length():
+		return
+	# o marcador ficou para trás: o mais perto sai do seu homem e fecha o caminho
+	var help: Mover = null
+	for m: Mover in M[d]:
+		if m == press_m or (m == ctl and d == 0) or m.busy() or float(m.data["stun"]) > 0.0:
+			continue
+		if help == null or m.dist(own.p) < help.dist(own.p):
+			help = m
+	if help != null:
+		help.go(own.p.lerp(Vector3(g.x, 0, g.z), 0.35), sp)
+		help.face = own.p
+
+
+func _ai_defense_pick() -> void:
+	defz[1] = "zona" if not half and rng.randf() < 0.20 + 0.20 * lv() else "indiv"
+
+
+## Alguém de frente, perto e no ar (ou com os braços para cima) contesta o arremesso.
+func _contested(m: Mover) -> bool:
+	var g := goal_of(int(m.data["s"]))
+	var fw := (g - m.p) * Vector3(1, 0, 1)
+	fw = fw.normalized() if fw.length() > 0.05 else Vector3(0, 0, -1)
+	for o: Mover in M[1 - int(m.data["s"])]:
+		var v := (o.p - m.p) * Vector3(1, 0, 1)
+		if v.length() < 1.4 and v.normalized().dot(fw) > 0.3 and (o.air() or float(o.data["blk"]) > 0.0 or o.stance == "marca"):
+			return true
+	return false
+
+
+## Tentativa de roubo: além do sorteio do roubo, a mão no braço vira falta (mais vezes por trás).
+func _tackle(m: Mover, slide := false) -> void:
+	var o := own
+	super._tackle(m, slide)
+	if o == null or own != o or int(o.data["s"]) == int(m.data["s"]) or st != "jogo" or safe > 0.0 or m.dist(o.p) > 1.5:
+		return
+	var beh := (o.p - m.p).normalized().dot(Vector3(sin(o.yaw), 0, cos(o.yaw)))
+	var ch := (0.10 + 0.14 * maxf(beh, 0.0)) * (1.0 if m == ctl else 0.7)
+	if rng.randf() < ch:
+		_bfoul(m, o)
+
+
+## Falta pessoal fora do arremesso: reposição na lateral ou, com o time no bônus, dois lances livres.
+func _bfoul(m: Mover, o: Mover) -> void:
+	var fs: int = m.data["s"]
+	var s := 1 - fs
+	tf[fs] += 1
+	_stat("faltas", fs)
+	Sfx.play("apito")
+	o.data["stun"] = 0.5
+	m.data["stun"] = 0.6
+	note("falta de %d (%d no período)" % [fs, tf[fs]])
+	var lim := 7 if half else 5
+	if int(tf[fs]) >= lim:
+		hud.pop("FALTA · BÔNUS: 2 LANCES", Hud.GOLD if s == 0 else Hud.CORAL, Vector2(-1, -1), 1.3)
+		pend = {}
+		safe = 1.0
+		ftq = {"s": s, "m": o}
+	else:
+		hud.pop("FALTA", Hud.GOLD if s == 0 else Hud.CORAL)
+		_restart(s, Vector3(signf(o.p.x + 0.01) * HW, 0, o.p.z), "lateral")
+
+
+## 3x3 empatado no tempo: prorrogação em que vence quem fizer 2 pontos primeiro.
+func _tied() -> void:
+	if not half:
+		super._tied()
+		return
+	Sfx.play("apito")
+	golden = true
+	ot0 = pts.duplicate()
+	hud.say("PRORROGAÇÃO", "Vence quem fizer 2 pontos primeiro", Hud.GOLD, 2.0)
+
+
 func N_BIG() -> int:
 	return 1 if half else 3
 
@@ -854,9 +1128,13 @@ func _screen(dt: float) -> void:
 			big.data["scr"] = 0.0
 			big.data["run"] = 1.6
 		return
+	var want: bool = str(play[s].get("k", "")) == "pick" and float(play[s].get("t", 0.0)) > 0.4
 	if scr_t < -4.0:
 		scr_t = rng.randf_range(2.0, 4.5)
-	if scr_t > 0.0 or arc(own.p, s) < 5.0 or prog(s, own.p) < 0.5:
+	if want:
+		if arc(own.p, s) < 4.0 or prog(s, own.p) < 0.4:
+			return
+	elif scr_t > 0.0 or arc(own.p, s) < 5.0 or prog(s, own.p) < 0.5:
 		return
 	var d: Mover = _nearest(1 - s, own.p)
 	if d.dist(own.p) > 2.6:
@@ -868,14 +1146,43 @@ func _screen(dt: float) -> void:
 		big.data["scr"] = 0.95
 		big.v = Vector3.ZERO
 		scr_t = rng.randf_range(4.0, 7.0)
+		if want:
+			play[s]["m"] = big
+		_screened(d)
 
 
 func _bot_charge() -> float:
 	return clampf(0.72 + rng.randfn(0, 0.07), 0.4, 0.98)
 
 
+func _match() -> void:
+	tf = [0, 0]
+	tf_per = 0
+	play = [{}, {}]
+	called = [false, false]
+	defz = ["indiv", "indiv"]
+	ot0 = [0, 0]
+	scr_sw = -1.0
+	ftq = {}
+	super._match()
+	_ai_defense_pick()
+
+
 func _bot(dt: float) -> void:
 	super._bot(dt)
+	if st == "jogo" and own != null:
+		# chama uma jogada no começo da posse; na defesa às vezes troca para zona; no corta-luz às vezes troca
+		if own == ctl and not called[0] and own_t > 0.7 and pend.is_empty() and charge < 0.0:
+			Ctl.bot_btn = {"l": true}
+			Ctl.bot_dir = [Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2.ZERO][rng.randi() % 5]
+		elif int(own.data["s"]) == 1 and rng.randf() < dt * 0.03:
+			Ctl.bot_btn["l"] = true
+		if scr_sw > 0.0:
+			if not _bq.has("sw"):
+				_bq["sw"] = rng.randf() < 0.6
+			Ctl.bot_btn["y"] = bool(_bq["sw"]) and scr_sw < 0.5
+		else:
+			_bq.erase("sw")
 	if st == "ll":
 		if int(ft["s"]) == 0 and str(ft["fase"]) == "mira" and pend.is_empty() and float(ft["t"]) > 1.2:
 			if charge < 0.0:
@@ -909,11 +1216,28 @@ func _cams() -> void:
 
 func _hud(h: Hud) -> void:
 	super._hud(h)
+	if phase == "play" and st != "pen":
+		var lim := 7 if half else 5
+		var ft := "Faltas  %d · %d" % [tf[0], tf[1]]
+		h.text(Vector2(h.W * 0.5, 160), ft, 19, Hud.WHITE, "texto_forte", 0, 4)
+		var dtx := "Defesa: %s" % ("zona 2-3" if defz[0] == "zona" else "individual")
+		var ptx: String = ("Jogada: " + PLAYS[play[0]["k"]]) if not (play[0] as Dictionary).is_empty() else ""
+		h.text(Vector2(48, h.H - 116), dtx + ("   " + ptx if ptx != "" else ""), 19, Hud.WHITE, "texto_forte", -1, 4)
+		if int(tf[1]) >= lim:
+			h.text(Vector2(h.W * 0.5, 184), "Rival estourou as faltas: cada falta dele vale 2 lances", 18, Hud.GOLD, "texto_forte", 0, 4)
+		elif int(tf[0]) >= lim:
+			h.text(Vector2(h.W * 0.5, 184), "Seu time estourou as faltas: cuidado no roubo", 18, Hud.CORAL, "texto_forte", 0, 4)
+		if scr_sw > 0.0:
+			h.hint("CORTA-LUZ!  {y} troca de marcação", h.H * 0.3, 28)
 	if phase == "play" and st == "ll" and int(ft["s"]) == 0 and str(ft["fase"]) == "mira":
 		h.hint("Segure {x} e solte na faixa verde", h.H - 90, 26)
 	if phase == "play" and st == "jogo" and own != null:
 		var lim := 12.0 if half else 15.0
 		var r := clampf(1.0 - float(poss[own.data["s"]]) / lim, 0.0, 1.0) * (12.0 if half else 24.0)
 		h.text(Vector2(h.W * 0.5, 132), "Posse %d" % ceili(r), 24, Hud.CORAL if r < 5.0 else Hud.WHITE, "texto_forte", 0, 5)
+		if ctl != null and own == ctl and charge >= 0.0 and draw_anim:
+			var c := _spt(ctl.p + Vector3(0, 2.15 + ctl.y, 0))
+			var lab := "DESEQUILIBRADO" if float(ctl.data.get("bal", 0.0)) > 3.4 else ("CONTESTADO" if _contested(ctl) else ("MARCADO" if _pressure(ctl) > 0.55 else "LIVRE"))
+			h.text(c + Vector2(0, -96), lab, 20, Hud.TEAL if lab == "LIVRE" else Hud.CORAL, "texto_forte", 0, 4)
 		if half and clear_need and own.data["s"] == 0:
 			h.text(Vector2(h.W * 0.5, h.H * 0.26), "Leve a bola para fora do arco", 30, Hud.GOLD, "texto_forte", 0, 6)
