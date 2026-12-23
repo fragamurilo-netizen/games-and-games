@@ -304,9 +304,9 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 	var seats: Array = []
 	var coarse := rrect(A, B, c, mc)
 	var N := coarse.size()
-	var tun := 3 if hw >= hd else 1             # lado do túnel dos atletas: um dos lados curtos
+	var tun := 3 if hw >= hd else 0             # lado do túnel dos atletas: um dos lados curtos (z-: longe da câmera principal)
 	if tun in nost:
-		tun = 2 if hw >= hd else 0
+		tun = 2 if hw >= hd else 1
 	if tun in nost or rows < 9:
 		tun = -1
 	# ---- anel de baixo, cantos fechados e túnel
@@ -437,8 +437,17 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 	var fl := PackedVector2Array()
 	for a: Array in wall:
 		fl.append(Vector2((a[0] as Vector3).x, (a[0] as Vector3).z))
-	var fm := Stage.patch(parent, "concreto", fl, -0.03, {"col": Color("#39415e") if not aqua else Color("#8fa3b0"), "col2": Color("#333a55") if not aqua else Color("#8799a6")})
-	fm.name = "piso_servico"
+	# em anel: o miolo (área de jogo, que na piscina tem a água abaixo do piso) fica livre
+	var big := maxf(Ax, Bz) + 20.0
+	var ki := 0
+	for rc: Array in [[-big, -big, big, -hd], [-big, hd, big, big], [-big, -hd, -hw, hd], [hw, -hd, big, hd]]:
+		var clip := PackedVector2Array([Vector2(rc[0], rc[1]), Vector2(rc[2], rc[1]), Vector2(rc[2], rc[3]), Vector2(rc[0], rc[3])])
+		for pg: PackedVector2Array in Geometry2D.intersect_polygons(fl, clip):
+			if pg.size() < 3:
+				continue
+			var fm := Stage.patch(parent, "concreto", pg, -0.03, {"col": Color("#39415e") if not aqua else Color("#8fa3b0"), "col2": Color("#333a55") if not aqua else Color("#8799a6")})
+			fm.name = "piso_servico%d" % ki
+			ki += 1
 	# ---- cobertura
 	var Xi := hw + d1 * (0.55 if porte > 0 else 0.3)
 	var Zi := hd + d1 * (0.55 if porte > 0 else 0.3)
