@@ -12,6 +12,10 @@ func _ready() -> void:
 	await s.montar({"modo": "livre", "pico": a["pico"], "cond": {"hora": float(a["hora"])}, "rivais": [], "jogador": Dados.surfista(a["eu"])})
 	s.set_process(false)
 	s.ctrl = null
+	get_viewport().disable_3d = true           # a cortina de abertura corre com os quadros: espera ela sair
+	for i in 40:
+		await get_tree().process_frame
+	get_viewport().disable_3d = false
 	s.hud._fade = 0.0
 	s._process(0.02)
 	s.eu.frente = Vector3(0, 0, -1)
