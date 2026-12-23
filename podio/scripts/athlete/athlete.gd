@@ -356,6 +356,11 @@ func _stand(arms: float) -> void:
 	pose.q[1] = pose.q[1] * Quaternion(Vector3(0, 0, 1), deg_to_rad(-wsg * 2.4 * cp))
 	pose.q[2] = pose.q[2] * Quaternion(Vector3(0, 0, 1), deg_to_rad(-wsg * 2.0 * cp))
 	pose.q[4] = pose.q[4] * Quaternion(Vector3(0, 0, 1), deg_to_rad(wsg * 1.2 * cp))
+	if arms > 0.0:
+		# o movimento de espera gravado vem cabisbaixo e de ombros caídos: atleta espera de peito aberto e queixo alto
+		pose.q[Bn.PEITO] = pose.q[Bn.PEITO] * Quaternion(Vector3.RIGHT, deg_to_rad(-4.0 * arms))
+		pose.q[Bn.PESCOCO] = pose.q[Bn.PESCOCO] * Quaternion(Vector3.RIGHT, deg_to_rad(-7.0 * arms))
+		pose.q[Bn.CABECA] = pose.q[Bn.CABECA] * Quaternion(Vector3.RIGHT, deg_to_rad(-5.0 * arms))
 	var f := fk(pose.hip * hip_h, pose.q[0])
 	var P: PackedVector3Array = f["P"]
 	var Q: Array[Quaternion] = f["Q"]
