@@ -15,7 +15,7 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 | --- | --- |
 | Cena, câmeras, luz, árbitro, poses | `fight_view_3d.gd`, `arena_light.gd` |
 | Arena, público, LED | `arena_bowl.gd`, `arena_set.gd`, `bowl_3d.gdshader`, `led_3d.gdshader` |
-| Captura na guarda e nos socos, guarda por atleta (`OWN`) | `capture_layer.gd` |
+| Captura na guarda e nos socos, guarda por atleta (`OWN`), bacia assentada | `capture_layer.gd` |
 | Passos: procura na gravação o andar que a luta pede | `footwork_3d.gd` |
 | Chutes gravados: perna, pé de apoio e mira | `kick_layer_3d.gd` (o trecho e o tronco saem de `Capture.kick`) |
 | Últimos centímetros da canela e da luva | `shin_contact.gd`, `strike_contact_3d.gd` |
@@ -40,6 +40,22 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
   continuam com a velocidade que o corpo tinha.
 - Para ver um golpe raro: `footwork_3d_probe.gd -- --golpes=chute_alto:head --fotos=4,6,6 --tira=a.png` (com tela).
   `--out=` grava os pontos por quadro. `tools/captura/comparar.py` compara com a gravação.
+
+## Como a bacia fica quieta
+
+- Quem foi gravado treinava boxe sozinho, quicando: a bacia dele gira de 28 a 41 graus para cada lado a cada ciclo de
+  guarda, e a busca de passos troca de trecho umas três vezes por segundo. Solto na luta, isso vira rebolado.
+- `Capture._settle` guarda duas leituras da bacia da passada (frente, cima e lugar sobre os pés): a postura, que anda
+  devagar, e o gesto, que anda depressa. Fora do golpe só uma parte do gesto passa (`SETTLE_TURN`, `SETTLE_SLIDE`,
+  `SETTLE_BOB`). No golpe (`_busy`) a bacia gravada volta inteira, porque ali o quadril é o motor.
+- `Capture._quiet` faz o mesmo com o peito, o prumo e a cabeça do ciclo de guarda (`SETTLE_CHEST`). As mãos seguem
+  inteiras. `STAND` diz até onde a perna da guarda estica; a guarda ficou mais alta que a do boxeador gravado.
+- `Footwork.WIDE` abre para o lado os pés gravados: o boxeador da gravação pisa quase em linha e a base de MMA é mais
+  larga. A busca de passos compara já descontando essa largura.
+- Na entrada, `Gait.SWAY` tira parte do giro e do tombo das passadas largas e lentas.
+- O que sai de `_settle` vai para `Capture.tape` junto com os pés, então a reprise repete o mesmo quadro.
+- Prova: `tools/quadril_probe.gd` (no CI, "rebolado") anda pela luta de verdade e cobra giro, tombo, empino, balanço
+  e postura da guarda parada. `--solto` só mostra os números. Filme: `tools/luta3d_filme.gd -- --cam=perto`.
 
 ## Como o chão funciona
 

@@ -116,6 +116,26 @@ var _feet: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array
 var _turn := [0.0, 0.0]
 var _side := [0.0, 0.0]
 var _sway := [Vector3.ZERO, Vector3.ZERO]
+## Bacia assentada: onde ela mora na guarda (devagar), onde a gravação a põe agora (depressa) e quanto do
+## corpo está num golpe. Frente, cima e lugar sobre os pés.
+var _home: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+var _near: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+var _busy := [0.0, 0.0]
+## Quanto do balanço gravado da bacia fica na guarda: giro e tombo, lugar sobre os pés e sobe-e-desce. Quem foi
+## gravado treinava boxe sozinho, quicando; quem luta MMA guarda a bacia e só a solta no golpe.
+const SETTLE_TURN := 0.30
+const SETTLE_SLIDE := 0.42
+const SETTLE_BOB := 0.40
+## O peito e o prumo da guarda gravada ficam com esta parte do balanço; as mãos seguem inteiras.
+const SETTLE_CHEST := 0.34
+## A guarda de MMA fica mais alta que a do boxeador gravado: quanto a bacia sobe, em pernas, e até onde.
+const SETTLE_LIFT := 0.030
+const SETTLE_TALL := 0.945
+const SETTLE_LOW := 0.872
+## Até onde a perna mais esticada da guarda estica: o quadrado da fração do osso (0,962 deixa o joelho com uns 22 graus).
+const STAND := 0.962
+var _trunk_home: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+var _trunk_near: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 
 
 static func ready() -> bool:
@@ -521,12 +541,15 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		feet.append(got.knees[n])
 	_feet[i] = feet
 	var firm := float(_firm[i])
-	pose[HIP_F] = _toward(pose[HIP_F], got.pelvis_f, firm)
-	pose[HIP_U] = _toward(pose[HIP_U], got.pelvis_u, firm)
+	var seat := _settle(i, got.hip, got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed))
+	feet[0] = seat[0]
+	_feet[i] = feet
+	pose[HIP_F] = _toward(pose[HIP_F], seat[1], firm)
+	pose[HIP_U] = _toward(pose[HIP_U], seat[2], firm)
 	# O peito acompanha o balanço de quem pisa sem perder a postura da escola.
 	var neck: Vector3 = got.neck
 	_sway[i] = neck if _sway[i] == Vector3.ZERO else (_sway[i] as Vector3).lerp(neck, 1.0 - exp(-dt * 0.8))
-	pose[NECK] = (pose[NECK] + (neck - (_sway[i] as Vector3)) * 0.6 * firm).normalized()
+	pose[NECK] = (pose[NECK] + (neck - (_sway[i] as Vector3)) * lerpf(0.26, 0.6, float(_busy[i])) * firm).normalized()
 	if firm > 0.02 and not leaving:
 		# O cérebro continua dos pés que estão na tela, com a bola do pé no mesmo lugar: o calcanhar é que assenta.
 		for n in 2:
@@ -538,6 +561,58 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 			var spot := Vector2(toe.x - flat, toe.z - float(r.pose.get("zz", 0.0)) - (0.12 if sd == "nl" else -0.12) * u)
 			r.tread[sd] = Vector2(float(r.feet[sd]), float(r.feet_depth[sd])).lerp(spot, firm)
 	_plant(r, j, feet, firm)
+
+
+## A bacia da gravação, assentada. Fora do golpe ela fica perto de onde mora na guarda: sai o rebolado de quem
+## foi gravado quicando e o tremor de cada troca de trecho. No golpe volta inteira, porque ali o quadril é o motor.
+func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, striking: bool, tempo: float) -> Array:
+	var raw := PackedVector3Array([hip, front, up])
+	if _home[i].size() != 3 or not _walk[i].live() or float(_firm[i]) < 0.02:
+		_home[i] = raw.duplicate()
+		_near[i] = raw.duplicate()
+		_busy[i] = 1.0 if striking else 0.0
+		return [hip, front, up]
+	var busy := float(_busy[i])
+	busy = lerpf(busy, 1.0 if striking else 0.0, 1.0 - exp(-dt * (22.0 if striking else 5.0)))
+	_busy[i] = busy
+	# Devagar: a postura. Depressa: o gesto, sem o estalo da troca de trecho.
+	var slow := 1.0 - exp(-dt / lerpf(1.15, 0.30, busy))
+	var fast := 1.0 - exp(-dt / lerpf(0.11, 0.022, busy))
+	var out := []
+	# Guarda mais solta (caratê, taekwondo) quica mais que a plantada do muay thai.
+	var loose := clampf((tempo - 0.9) / 0.4, 0.0, 1.0)
+	for n in 3:
+		_home[i][n] = _home[i][n].lerp(raw[n], slow)
+		_near[i][n] = _near[i][n].lerp(raw[n], fast)
+		var off := _near[i][n] - _home[i][n]
+		if n == 0:
+			var keep := lerpf(lerpf(SETTLE_SLIDE, 0.62, loose), 1.0, busy)
+			var bob := lerpf(lerpf(SETTLE_BOB, 0.70, loose), 1.0, busy)
+			var at := _home[i][n] + Vector3(off.x * keep, off.y * bob, off.z * keep)
+			# Quem afunda de propósito (wrestler, entrada de queda) chega pelo `crouch` do lance, não por aqui.
+			var tall := clampf(maxf(_home[i][n].y, SETTLE_LOW) + SETTLE_LIFT, 0.0, maxf(SETTLE_TALL, _home[i][n].y)) + off.y * bob
+			at.y = lerpf(at.y, tall, 1.0 - 0.6 * busy)
+			out.append(at)
+		else:
+			out.append((_home[i][n] + off * lerpf(SETTLE_TURN, 1.0, busy)).normalized())
+	return out
+
+
+## O tronco da guarda gravada, assentado: o peito e o prumo balançam menos que os de quem treinava sozinho.
+## Vale só para o ciclo da guarda; o golpe gravado entra depois, inteiro.
+func _quiet(i: int, pose: PackedVector3Array, dt: float) -> PackedVector3Array:
+	if _trunk_home[i].size() != pose.size() or _out[i].is_empty():
+		_trunk_home[i] = pose.duplicate()
+		_trunk_near[i] = pose.duplicate()
+		return pose
+	var slow := 1.0 - exp(-dt / 1.2)
+	var fast := 1.0 - exp(-dt / 0.085)
+	for n: int in [HIP, HIP_F, HIP_U, CHEST_F, CHEST_U, HEAD_F, HEAD_U, NECK]:
+		_trunk_home[i][n] = _trunk_home[i][n].lerp(pose[n], slow)
+		_trunk_near[i][n] = _trunk_near[i][n].lerp(pose[n], fast)
+		var at := _trunk_home[i][n] + (_trunk_near[i][n] - _trunk_home[i][n]) * SETTLE_CHEST
+		pose[n] = at if n == HIP else at.normalized()
+	return pose
 
 
 ## O pé (0 o de trás, 1 o da frente) está preso na lona neste quadro? Para as provas.
@@ -571,6 +646,8 @@ func clear() -> void:
 		_walk[i].reset()
 		_firm[i] = 0.0
 		_feet[i] = PackedVector3Array()
+		_home[i] = PackedVector3Array()
+		_trunk_home[i] = PackedVector3Array()
 
 
 ## Pose gravada deste instante, já misturada (ciclo de guarda, golpe e troca de trecho), no eixo do
@@ -640,6 +717,7 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 		if turn > 0.001:
 			var second := clip(String(idle[1]))
 			pose = mix(pose, _level(second, read(second, beat + seed * 53.0, true)), turn)
+	pose = _quiet(i, pose, dt)
 	var strike := 0.0
 	var key := "guarda"
 	var blow := {}
@@ -782,14 +860,14 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 		hip.y = lerpf(hip.y, minf(hip.y, floor_y - tall - shift.y), strike * w * 0.85)
 	# Parado na guarda o joelho só cede um pouco: quem luta agachado de verdade é o wrestler.
 	var sunk := float(r.pose.get("crouch", 0.0)) - float(stance.get("crouch", 0.0))
-	var ease := (1.0 - strike) * w * (1.0 - smoothstep(0.04, 0.30, sunk)) * (0.35 if r.family() in ["wrestler", "greco", "sumo"] else 0.80) * (1.0 - 0.35 * r.winded)
+	var ease := (1.0 - strike) * w * (1.0 - smoothstep(0.04, 0.30, sunk)) * (0.35 if r.family() in ["wrestler", "greco", "sumo"] else 0.94) * (1.0 - 0.35 * r.winded)
 	if ease > 0.0:
 		# Peso no meio da base (`mid`, acima): com o quadril em cima do pé da frente só um joelho trabalhava, dobrado
 		# como num agachamento.
 		var goal := INF
 		for foot: Vector2 in [j.nl_an, j.fl_an]:
 			var apart := foot.x - hip.x
-			goal = minf(goal, sqrt(maxf(0.01, legs * legs * 0.925 - apart * apart)) + (float(j.gy) - foot.y))
+			goal = minf(goal, sqrt(maxf(0.01, legs * legs * STAND - apart * apart)) + (float(j.gy) - foot.y))
 		if firm > 0.0:
 			goal = lerpf(goal, minf(goal * 1.04, legs * (cap.feet as PackedVector3Array)[0].y), firm)
 		hip.y = lerpf(hip.y, minf(hip.y, float(j.gy) - goal), ease)

@@ -1,5 +1,22 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 209 de 23/12/2026 — CagePulse MMA 3.94.0 (versionCode 241) — Luta 3D: bacia quieta na guarda, sem rebolado
+
+Pedido do dono, partindo da 3.93.0: "melhorar imensamente o gráfico do 3d, os corpos, realismo da simulação e animações reais de vdd, sem o corpo ficar mexendo o quadril rebolando". Esta rodada é a primeira parte e cuida do quadril. Guia em "Como a bacia fica quieta" no [LUTA_3D.md](LUTA_3D.md).
+
+- **O que estava errado.** Medido na luta de verdade do motor, com os dois em pé e ninguém batendo: a bacia girava 91 graus por segundo em média (tombo 24, empino 25), o peito 78 e o tronco balançava 60. As pernas e a bacia vêm de treinos de boxe gravados, com gente quicando sozinha: nos ciclos de guarda a bacia vai de 28 a 41 graus para cada lado, e a busca de passos troca de trecho umas três vezes por segundo. Cada troca sacudia a bacia de novo.
+- **Bacia assentada.** `Capture._settle` separa a postura (devagar) do gesto (depressa) e deixa passar só parte do gesto fora do golpe: giro e tombo (`SETTLE_TURN`), lugar sobre os pés (`SETTLE_SLIDE`) e sobe-e-desce (`SETTLE_BOB`). No golpe a bacia gravada volta inteira em poucos centésimos, porque ali o quadril é o motor. Guarda solta (caratê, taekwondo) fica com mais quique que a plantada.
+- **Peito e prumo.** `Capture._quiet` faz o mesmo com o peito, o prumo e a cabeça do ciclo de guarda (`SETTLE_CHEST`). As mãos seguem inteiras. O balanço do tronco que vinha da passada também diminuiu fora do golpe.
+- **Guarda mais alta.** A perna da guarda estica mais (`STAND`) e o joelho cede menos; quem afunda de propósito continua chegando pelo `crouch` do lance.
+- **Base mais aberta.** Quem foi gravado pisava quase em linha, um pé na frente do outro, e de frente as pernas se cruzavam como em passarela. `Footwork.WIDE` abre os pés gravados para o lado (de 0,31 para 0,40 perna de largura, em média) e a busca de passos desconta essa largura.
+- **Entrada.** As passadas "largo" e "lento" foram gravadas com o dobro do giro de bacia de uma caminhada comum; `Gait.SWAY` tira parte dele.
+- **Números depois.** Bacia 27 graus por segundo (tombo 5, empino 6), peito 28, tronco 24, quadril sobre os pés de 0,88 para 0,27 U/s, joelho da guarda de 47 para 42 graus. O golpe continua com o giro inteiro.
+- **Reprise.** O que sai de `_settle` já ia para `Capture.tape` com os pés e a pose: a reprise repete o mesmo quadro.
+- **Ensaios.** `tools/quadril_probe.gd` (novo, no CI como "rebolado") cobra giro, tombo, empino, balanço e postura da guarda parada em três lutas. `tools/luta3d_filme.gd` (novo) filma a luta do motor quadro a quadro, de transmissão, de lado na altura do quadril ou por trás de um atleta. `human_sheet.gd --pele=` confere a luz em tons de pele diferentes.
+- **Motor da luta.** `incident_probe --n=40 --check` segue na régua do UFCStats (3,97 golpes por minuto contra 3,93; alvos 61/25/14 contra 63/21/16). Nada do motor mudou nesta rodada.
+- **Verificação.** `check_scripts` 905 scripts, 0 erros. As 21 provas da luta que a captura alcança passaram (contato, emenda, reprise, apoio, alcance, luvas, colisão, impacto, reação, juntas, quedas, respostas, quadris, entradas, tecido, calções, passos).
+- **Limites.** Gráficos, corpos e o resto do pedido ficam para as próximas rodadas desta frente. Sem teste em aparelho Android físico.
+
 ## Rodada 208 de 22/12/2026 — CagePulse MMA 3.93.0 (versionCode 240) — Luta 3D: chão, quedas e finalizações em volume
 
 Pedido do dono depois do vídeo da 3.87.0: "Ainda se movimentam de forma esquisita". A 3.91.0 cuidou de quem está em pé; esta cuida da queda até a levantada. Feita sobre a 3.92.0 (Rodada 207, PR 288).
