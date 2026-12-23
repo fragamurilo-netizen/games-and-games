@@ -83,6 +83,19 @@ var _emo_grip := [-1.0, -1.0]
 var _pant_t := 0.0
 var _expr := {"sorriso": 0.0, "boca": 0.0, "testa": 0.0, "olhos": 0.0}
 var _face_on := true               # a primeira pose do rosto vale já no primeiro quadro
+## Pé travado no chão durante o apoio dos ciclos de andar e correr (não patina).
+const LOCO := {"andar": true, "trote": true, "corrida_leve": true, "corrida": true, "sprint": true, "drible": true}
+var foot_lock := true
+var dip := Vector3.ZERO            # metros somados ao quadril por quem anima (aterrissagem, frenagem); não mexa de fora
+var _adt := 0.0
+var _lk_on := [false, false]       # pé travado agora
+var _lk := [Vector3.ZERO, Vector3.ZERO]        # ponto travado no mundo
+var _lk_off := [Vector3.ZERO, Vector3.ZERO]    # desvio aplicado ao pé (espaço do atleta)
+var _lk_prev := [Vector3.ZERO, Vector3.ZERO]   # posição natural do pé no quadro anterior (espaço do atleta)
+var _lk_w := [0.0, 0.0]
+var _fl := 0.0                     # quanto o ciclo deixa o pé acima do chão (m)
+var _fl_w := 0.0
+var _sink := 0.0
 
 
 ## Monta o atleta já com malha (rápido se `built` veio de AthleteBody.build em outra thread).
@@ -228,6 +241,7 @@ func _process(dt: float) -> void:
 
 
 func advance(dt: float) -> void:
+	_adt = dt if not paused else 0.0
 	if not paused:
 		_step(dt)
 	_apply()
@@ -662,10 +676,11 @@ func _face() -> void:
 
 ## Aplica pose, alvos e dedos no esqueleto.
 func _apply() -> void:
-	var hip := pose.hip * hip_h + hip_offset + Vector3(0, _emo_lift, 0)
+	var hip := pose.hip * hip_h + hip_offset + dip + Vector3(0, _emo_lift, 0)
 	var q0 := hip_turn * pose.q[0]
 	if not ik.is_empty() or look != null:
 		_solve_ik(hip, q0)
+	hip = _plant(hip, q0)
 	sk.set_bone_pose_position(0, hip)
 	sk.set_bone_pose_rotation(0, q0)
 	for i in range(1, 19):
@@ -680,6 +695,79 @@ func _apply() -> void:
 			_grip[s] = gs
 			_fingers(s, gs)
 	_face()
+
+
+## Trava o pé de apoio onde ele tocou o chão e solta com um passo curto quando o ciclo o levanta.
+## O ponto travado é a planta do pé (a base dos dedos), em volta da qual o pé rola do calcanhar à ponta.
+## O quadril desce o quanto os ciclos gravados deixam o corpo flutuar (pé que nunca chega ao chão).
+func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
+	var loco := mode == 0 and LOCO.has(clip) and not root_motion
+	var settling := _blend_len > 0.0 and (bool(_lk_on[0]) or bool(_lk_on[1]))
+	var dt := _adt
+	_fl_w = move_toward(_fl_w, 1.0 if loco and foot_lock else 0.0, dt * 4.0)
+	if not foot_lock or not is_inside_tree() or (not loco and not settling and _fl_w <= 0.0 and (_lk_off[0] as Vector3).length_squared() < 1e-6 and (_lk_off[1] as Vector3).length_squared() < 1e-6):
+		_lk_on[0] = false
+		_lk_on[1] = false
+		_fl = 0.0
+		return hip
+	var u := hip_h / 0.95
+	var sink := clampf(_fl, -0.03, 0.09) * _fl_w
+	hip.y -= sink
+	var f := fk(hip, q0)
+	var P: PackedVector3Array = f["P"]
+	var Q: Array[Quaternion] = f["Q"]
+	var gt := global_transform
+	var inv := gt.affine_inverse()
+	var lowest := INF
+	for s in 2:
+		var left := s == 0
+		var leg: int = Bn.COXA_E if left else Bn.COXA_D
+		var toe: int = Bn.DEDOS_PE_E if left else Bn.DEDOS_PE_D
+		var nat := P[leg + 2]
+		var ball := P[toe]
+		var c := minf(nat.y - (gp[leg + 2] as Vector3).y, ball.y - (gp[toe] as Vector3).y)
+		lowest = minf(lowest, c + sink)
+		if ik.has("pe_e" if left else "pe_d"):
+			_lk_on[s] = false
+			continue
+		if dt > 0.0:
+			var vz := (ball.z - (_lk_prev[s] as Vector3).z) / dt
+			if bool(_lk_on[s]):
+				var cur: Vector3 = inv * (_lk[s] as Vector3)
+				var off := Vector3(cur.x - ball.x, 0, cur.z - ball.z)
+				# solta quando o ciclo levanta o pé, quando ele começa a voltar para a frente ou se esticaria demais
+				if c > 0.05 * u or (loco and vz > 0.4) or off.length() > 0.24 * u or not (loco or settling):
+					_lk_on[s] = false
+					_lk_off[s] = off
+			elif loco and c < 0.03 * u and vz < -0.2:
+				_lk_on[s] = true
+				_lk[s] = gt * ball
+				_lk_w[s] = 0.0
+		_lk_prev[s] = ball
+		var o: Vector3
+		if bool(_lk_on[s]):
+			var cur2: Vector3 = inv * (_lk[s] as Vector3)
+			_lk_w[s] = minf(1.0, float(_lk_w[s]) + dt / 0.02)
+			o = Vector3(cur2.x - ball.x, 0, cur2.z - ball.z) * float(_lk_w[s])
+			if o.length() > 0.45:
+				# o atleta foi levado para outro lugar: nada de esticar a perna atrás dele
+				_lk_on[s] = false
+				o = Vector3.ZERO
+			_lk_off[s] = o
+		else:
+			o = (_lk_off[s] as Vector3) * exp(-dt * 22.0)
+			if o.length() < 0.003:
+				o = Vector3.ZERO
+			_lk_off[s] = o
+			# o que ainda falta acertar vira um passinho, não um deslize
+			o.y += minf(o.length(), 0.12) * 0.6
+		if o.length_squared() > 1e-6:
+			_limb(leg, {"pos": nat + o}, 1.0, Q, P, false, left)
+	# o chão do ciclo: o ponto mais baixo dos pés no último passo (sobe devagar, desce na hora)
+	if dt > 0.0 and loco:
+		_fl = minf(_fl + dt * 0.025, lowest) if _fl_w > 0.01 else lowest
+	_sink = sink
+	return hip
 
 
 func _fingers(s: int, g: float) -> void:
