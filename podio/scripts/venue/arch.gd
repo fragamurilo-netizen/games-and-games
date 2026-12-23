@@ -485,6 +485,7 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 	# ---- passarelas técnicas, treliças de luz, refletores e caixas de som
 	var yc := H - 3.4
 	var beams: Array = []
+	var lrows: Array = []
 	var longx := hw >= hd
 	var half_l := (Ax if longx else Bz) - 3.0
 	var half_s := (hd if longx else hw)
@@ -505,6 +506,7 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 		for k in nh + 1:
 			var hp := la.lerp(lb, k / float(nh))
 			bar(bd, hp + Vector3.UP * 0.25, Vector3(hp.x, H - 0.4, hp.z), 0.018)
+		lrows.append([la, lb])
 		var ns := clampi(int(la.distance_to(lb) / (2.1 if q >= 2 else 3.4)), 4, 26)
 		for k in ns:
 			var sp := la.lerp(lb, (k + 0.5) / ns) + Vector3.DOWN * 0.28
@@ -519,6 +521,7 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 		if absf(e) > 0.1:
 			catwalk(bd, a, b, H, 0.8)
 	Stage._beams(parent, beams, yc)
+	Lights.mark(parent, lrows, yc, hw, hd, H)
 	var sx := (hw if longx else hd) * 0.55 + 2.0
 	var sz := (hd if longx else hw) * 0.35 + 1.0
 	for e: Array in [[-1, -1], [1, -1], [-1, 1], [1, 1]] + ([[0, -1], [0, 1]] if porte >= 2 else []):

@@ -47,8 +47,11 @@ vec3 turf_col(vec2 p, float st, float wear, float near, float mid) {
 		c *= 0.85 + 0.3 * fb(p * 1.7);
 		c *= 1.0 + (n(p * vec2(70.0, 70.0)) - 0.5) * 0.6 * near;
 	} else {
-		c = mix(col, col2, st);
+		c = mix(col, col2, mix(0.5, st, 0.75));
 		c *= 0.93 + 0.14 * fb(p * 0.6);
+		// manchas largas de tom (adubo, sombra de nuvem passada, rega desigual) para não virar verde liso ao longe
+		c *= 0.92 + 0.16 * fb(p * 0.045 + 13.0);
+		c = mix(c, c * vec3(1.06, 1.0, 0.86), 0.5 * smoothstep(0.5, 0.8, fb(p * 0.08 + 2.0)));
 		float bl = n(p * vec2(140.0, 60.0)) * 0.6 + n(p * vec2(60.0, 150.0)) * 0.4;
 		c *= 1.0 + (bl - 0.5) * 0.95 * near + (n(p * 14.0) - 0.5) * 0.24 * mid;
 		c = mix(c, c * vec3(1.18, 1.08, 0.7), 0.35 * smoothstep(0.55, 0.8, fb(p * 0.9 + 4.0)) * mid);
@@ -60,6 +63,21 @@ vec3 turf_col(vec2 p, float st, float wear, float near, float mid) {
 		c = mix(c, mix(c * vec3(1.24, 1.05, 0.6), dirt, bare * 0.75), wear * 0.8);
 	}
 	return c;
+}
+// Brilho das faixas de corte pelo ângulo: o cortador deita as lâminas de uma faixa para um lado e as da vizinha
+// para o outro. Olhando a favor da lâmina deitada, ela reflete o céu (faixa clara); contra, mostra a sombra entre as
+// lâminas (faixa escura). Por isso as faixas trocam de tom quando a câmera passa para o outro lado do campo.
+float turf_lean(vec2 p, float st, vec2 cam) {
+	if (corte == 2 || kind == 9) { return 1.0; }
+	vec2 v = p - cam;
+	float l = length(v);
+	vec2 vd = v / max(l, 0.001);
+	float s = st * 2.0 - 1.0;
+	float a = dot(vd, dir);
+	if (corte == 1) { a = a * 0.6 + dot(vd, vec2(-dir.y, dir.x)) * 0.4; }
+	// de cima (perto da câmera, olhando para baixo) quase não muda; rasante, muda muito
+	float k = 0.20 * smoothstep(1.0, 14.0, l);
+	return 1.0 - k * s * a;
 }
 // Visibilidade das lâminas pela distância: 1 de perto, 0 quando a touceira fica menor que um pixel e meio.
 float turf_vis(float px, float c) { return clamp((c * 1.5 - px) / c, 0.0, 1.0); }

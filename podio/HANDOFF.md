@@ -369,6 +369,28 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
   slalom, surfe e vela.
 - Peças de cenário por família em `scripts/venue/props_*.gd`; a base comum é `scripts/venue/props.gd`.
 
+### Luz e sombra das quadras, areia e grama (frente transversal, branch `claude/podio-prof-luz`)
+- Luz (`venue/lights.gd`, novo, criado por `Stage.sky` em toda cena): nos ginásios de `Arch.arena` (as treliças avisam
+  por `Lights.mark`), o sol falso virou duas luzes quase a pino, uma de cada treliça, com sombra curta e macia que se
+  cruza debaixo do atleta; refletores sem sombra nas treliças (4 ou 2 por treliça) fazem a poça de luz no centro e o
+  brilho no verniz; o céu do ginásio (`arena_sky.gdshader`, `ginasio = 1`) ficou escuro com duas fileiras de
+  refletores, que é o que o piso reflete; ambiente baixo, de cor, em vez do céu (que achatava tudo). Toda prova ganhou
+  sombra de contato: decalques nos pés e sob o corpo de cada atleta de `Sport.ath` (albedo e oclusão/aspereza: o
+  verniz perde o reflexo debaixo do pé). Desligada em água, barco, escalada, bicicleta e cavalo. Qualidade 0: uma luz
+  a pino só e a mancha do corpo. Ao ar livre: sombra do sol mais definida.
+- Sombra de refletor (SpotLight3D) não serve aqui: com mais de uma acesa no ginásio, as sombras sumiam no Vulkan por
+  software; por isso as sombras vêm de luzes direcionais. Sonda de reflexo testada e tirada (custava 3 vezes o quadro).
+- Areia (`areia3d.gdshader`, `Sand.make`): montinhos, marolas do vento, sulcos do rastelo que somem onde alguém pisou,
+  umidade (fundo do sulco, cavado), grãos de quatro tipos com inclinação própria e brilho de quartzo. Caixa de salto
+  nivelada, rastelada e úmida, malha de 4 cm; praia com montinhos e passada de rodo. Opções em `o` de `Sand.make`:
+  `montes`, `marolas`, `rastelo`, `dir_r`, `umido`. Bunker (piso "areia"): grãos e fundo do sulco úmido.
+- Grama (`grama3d.gdshader`, `grama.gdshaderinc`): lâminas achatadas com largura, giro e curva próprios, cor por
+  lâmina e algumas secas; faixas de corte com brilho que muda conforme a câmera olha a favor ou contra (`turf_lean`);
+  manchas largas de tom para o gramado não ficar liso ao longe.
+- Custo (desenho por software, `tools/luz_shot.gd` rodado em seguida antes e depois): ginásio 7,8 > 7,6 s por quadro
+  (q2) e 2,0 > 2,0 (q0); quadra ao ar livre 1,9 > 1,6. Fotos em `/mnt/project-files/podio/prof/luz/{antes,depois}`.
+- Falta: pisada amassando a grama; contenção da caixa de salto (é do `field_jump.gd`); medir em placa de vídeo.
+
 ## O que falta, na ordem
 
 <!-- falta -->
