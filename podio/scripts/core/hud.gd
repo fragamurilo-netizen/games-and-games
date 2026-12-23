@@ -74,6 +74,12 @@ func pop(t: String, color := WHITE, pos := Vector2(-1, -1), k := 1.0) -> void:
 		Ctl.rumble(0.0, 0.35, 0.14)
 	if pos.x < 0:
 		pos = Vector2(W * 0.5, H * 0.62)
+		# dois avisos quase juntos: o novo empurra os outros para cima
+		for q: Dictionary in _pops:
+			if q.has("solto") and absf((q["pos"] as Vector2).y - pos.y) < 300.0 and float(q["t"]) < 0.8:
+				q["pos"] = (q["pos"] as Vector2) - Vector2(0, 66)
+		_pops.append({"t": 0.0, "text": t, "color": color, "pos": pos, "k": k, "solto": true})
+		return
 	_pops.append({"t": 0.0, "text": t, "color": color, "pos": pos, "k": k})
 
 

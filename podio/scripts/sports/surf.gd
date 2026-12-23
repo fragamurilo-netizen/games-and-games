@@ -337,7 +337,7 @@ void fragment() {
 	ALBEDO = vec3(0.95, 0.98, 1.0);
 	EMISSION = vec3(0.22, 0.25, 0.27);
 	ROUGHNESS = 0.8;
-	ALPHA = clamp(smoothstep(0.62 - 0.55 * COLOR.a, 0.95 - 0.45 * COLOR.a, e + 0.25 * borda) * smoothstep(0.0, 0.35, borda) * COLOR.a * 1.3, 0.0, 0.9);
+	ALPHA = clamp(smoothstep(0.72 - 0.42 * COLOR.a, 1.0 - 0.36 * COLOR.a, e + 0.22 * borda) * smoothstep(0.0, 0.55, borda) * smoothstep(0.0, 0.25, COLOR.a), 0.0, 0.85);
 }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh
@@ -367,6 +367,12 @@ func _wake(dt: float) -> void:
 		var l := mar.lugar(o, float(q[0]), float(q[1]))
 		ps.append(l["pos"])
 		ns.append(l["normal"])
+	# curva fechada: suaviza o caminho para a fita não dobrar em bico
+	for _k in 3:
+		var sm := ps.duplicate()
+		for i in range(1, ps.size() - 1):
+			sm[i] = ps[i] * 0.5 + (ps[i - 1] + ps[i + 1]) * 0.25
+		ps = sm
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in ps.size():
 		var dd := ps[mini(i + 1, ps.size() - 1)] - ps[maxi(i - 1, 0)]
@@ -374,7 +380,7 @@ func _wake(dt: float) -> void:
 		s = s.normalized() if s.length_squared() > 1e-9 else Vector3.RIGHT
 		var age := float(wake[i][2]) / 1.7
 		var w := 0.10 + 0.55 * age
-		var al := float(wake[i][3]) * (1.0 - age) * (1.0 if st == "onda" or i < ps.size() - 1 else 0.0)
+		var al := float(wake[i][3]) * (1.0 - age) * smoothstep(0.0, 4.0, float(i)) * smoothstep(0.0, 3.0, float(ps.size() - 1 - i))
 		for k: float in [-1.0, 1.0]:
 			im.surface_set_normal(ns[i])
 			im.surface_set_color(Color(1, 1, 1, al))
@@ -533,7 +539,9 @@ func _place(dt: float) -> void:
 	if st == "remando":
 		pos.x = xb + lado() * d if st_t > 0.0 else mar.x_da_quebra(o) + lado() * d
 	var q := mar.lugar(o, pos.x, col)
-	pos = Vector3(pos.x, (q["pos"] as Vector3).y + 0.05, (q["pos"] as Vector3).z)
+	# descola da parede pela normal: com só um ajuste vertical a rabeta afundava na parte em pé
+	var up := (q["normal"] as Vector3).normalized() * (0.13 if st != "remando" else 0.05)
+	pos = Vector3(pos.x, (q["pos"] as Vector3).y + maxf(up.y, 0.03), (q["pos"] as Vector3).z + up.z)
 	if st == "remando":
 		_orient(dt, q["normal"], 0.0, 0.0)
 	else:

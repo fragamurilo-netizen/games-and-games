@@ -1,6 +1,6 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 23/12/2026. Branch: `claude/project-thread-ddmyl1`. Versão 1.0.0. Pacote do Windows gerado
+Atualizado em 23/12/2026. Branch: `claude/project-thread-ddmyl1`. Versão 1.0.1. Pacote do Windows gerado
 por `bash tools/exportar.sh`.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 

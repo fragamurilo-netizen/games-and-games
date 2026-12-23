@@ -27,7 +27,7 @@ func _run(id: String, a: Dictionary) -> bool:
 	for s in str(a.get("fotos", "")).split(",", false):
 		shots.append(float(s))
 	var photo := not shots.is_empty()
-	Sport.draw_anim = photo or a.has("anim")
+	Sport.draw_anim = photo or a.has("anim") or a.has("filme")
 	Cast.stub = not (photo or a.has("filme")) or a.has("stub")
 	var t0 := Time.get_ticks_msec()
 	hud = Hud.new()
