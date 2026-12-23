@@ -4,40 +4,40 @@ extends Duel
 ## mesa, arrasto da peteca, paredes no squash). Quem recebe corre até o ponto de encontro e acerta o tempo do golpe
 ## (o anel fecha na hora certa). O que cada esporte tem de próprio: saque com risco, efeito, subida à rede, altura
 ## da peteca, paredes, let e stroke, fôlego, games e sets, desafio eletrônico e pedido de tempo.
-## DBG=1 imprime o resumo de cada partida.
+## DBG=1 imprime o resumo de cada partida; RASTRO2=1, cada golpe; DUR=0|1|2 testa os formatos curto, normal e longo.
 
 const D := {
 	# meia largura, meio comprimento, rede, alcance, corrida, palma até o centro da raquete, câmera lenta, altura boa de batida,
 	# raio da bola, som, peso do efeito na queda, posições de espera (à frente, normal, atrás), gasto de fôlego
 	"tenis": {"hw": 4.115, "hl": 11.885, "net": 0.95, "reach": 1.2, "run": 4.9, "L": 0.52, "slow": 0.86, "hy": 1.0, "bola": 0.05, "som": "raquete", "ks": 5.0, "base": [3.2, 12.6, 14.3], "drain": 1.0},
-	"mesa": {"hw": 0.7625, "hl": 1.37, "net": 0.1525, "reach": 0.8, "run": 2.4, "L": 0.13, "slow": 0.60, "hy": 1.02, "bola": 0.02, "som": "mesa", "ks": 9.0, "base": [1.75, 2.1, 2.9], "drain": 0.6},
-	"badminton": {"hw": 2.59, "hl": 6.7, "net": 1.55, "reach": 1.3, "run": 6.0, "L": 0.52, "slow": 0.80, "hy": 1.75, "bola": 0.03, "som": "peteca", "ks": 0.0, "base": [2.5, 3.5, 4.7], "drain": 1.25},
+	"mesa": {"hw": 0.7625, "hl": 1.37, "net": 0.1525, "reach": 0.8, "run": 2.4, "L": 0.13, "slow": 0.60, "hy": 1.02, "bola": 0.02, "som": "mesa", "ks": 9.0, "base": [1.75, 2.1, 2.9], "drain": 1.7},
+	"badminton": {"hw": 2.59, "hl": 6.7, "net": 1.55, "reach": 1.3, "run": 6.0, "L": 0.52, "slow": 0.90, "hy": 1.75, "bola": 0.03, "som": "peteca", "ks": 0.0, "base": [2.5, 3.5, 4.7], "drain": 1.25},
 	"squash": {"hw": 3.2, "hl": 9.75, "net": 0.48, "reach": 1.0, "run": 4.0, "L": 0.5, "slow": 0.92, "hy": 0.9, "bola": 0.03, "som": "raquete", "ks": 0.0, "base": [-5.6, -4.1, -2.6], "drain": 1.35},
 }
 ## Formato por duração (curta, normal, longa). Tênis: games por set e sets para vencer. Os outros: pontos por game e games para vencer.
 const FMT := {
-	"tenis": {"n": [2, 3, 4], "win": [1, 1, 2]},
-	"mesa": {"n": [7, 7, 11], "win": [1, 2, 2]},
-	"badminton": {"n": [7, 5, 11], "win": [1, 2, 2]},
-	"squash": {"n": [5, 9, 7], "win": [1, 1, 2]},
+	"tenis": {"n": [0, 2, 3], "win": [1, 1, 2]},      # 0 = a partida é um super tie-break até 7
+	"mesa": {"n": [7, 5, 11], "win": [1, 2, 2]},
+	"badminton": {"n": [5, 9, 11], "win": [1, 1, 2]},
+	"squash": {"n": [5, 7, 7], "win": [1, 1, 2]},
 }
 ## Golpes. v = velocidade (m/s) ou T = tempo até o quique; deep = profundidade (fração da meia quadra ou metros no saque);
 ## spin (+ topspin, - cortada); nm = folga sobre a rede e sn o quanto ela varia; sx, sz = erro em metros no pior golpe;
 ## e, h = quique (altura e avanço que sobram); cost = fôlego.
 const K := {
 	"tenis": {
-		"top": {"n": "TOPSPIN", "v": 23.0, "deep": 0.78, "spin": 1.0, "nm": 0.55, "sn": 0.34, "sx": 2.2, "sz": 3.2, "e": 0.82, "h": 0.84, "cost": 2.5},
-		"chapada": {"n": "CHAPADA", "v": 32.0, "deep": 0.82, "spin": 0.1, "nm": 0.20, "sn": 0.45, "sx": 3.2, "sz": 4.6, "e": 0.74, "h": 0.80, "heat": 0.55, "cost": 5.0},
-		"slice": {"n": "SLICE", "v": 18.0, "deep": 0.74, "spin": -0.8, "nm": 0.30, "sn": 0.28, "sx": 1.8, "sz": 2.6, "e": 0.48, "h": 0.62, "cost": 1.5},
+		"top": {"n": "TOPSPIN", "v": 25.0, "deep": 0.78, "spin": 1.0, "nm": 0.55, "sn": 0.36, "sx": 2.5, "sz": 3.9, "e": 0.82, "h": 0.84, "heat": 0.25, "cost": 2.5},
+		"chapada": {"n": "CHAPADA", "v": 36.0, "deep": 0.82, "spin": 0.1, "nm": 0.20, "sn": 0.50, "sx": 3.6, "sz": 5.4, "e": 0.74, "h": 0.80, "heat": 0.75, "cost": 5.0},
+		"slice": {"n": "SLICE", "v": 19.0, "deep": 0.74, "spin": -0.8, "nm": 0.30, "sn": 0.28, "sx": 1.8, "sz": 2.6, "e": 0.48, "h": 0.62, "cost": 1.5},
 		"deixada": {"n": "DEIXADINHA", "v": 10.5, "deep": 0.17, "spin": -1.0, "nm": 0.32, "sn": 0.40, "sx": 1.3, "sz": 1.6, "e": 0.40, "h": 0.40, "heat": 0.3, "cost": 1.5},
 		"lob": {"n": "LOB", "T": 1.95, "deep": 0.86, "spin": 0.5, "nm": 2.6, "sn": 0.0, "sx": 1.8, "sz": 2.6, "e": 0.70, "h": 0.72, "cost": 2.0},
-		"voleio": {"n": "VOLEIO", "v": 23.0, "deep": 0.76, "spin": -0.3, "nm": 0.28, "sn": 0.30, "sx": 1.8, "sz": 2.4, "e": 0.58, "h": 0.70, "heat": 0.4, "cost": 2.0},
+		"voleio": {"n": "VOLEIO", "v": 26.0, "deep": 0.76, "spin": -0.3, "nm": 0.28, "sn": 0.30, "sx": 1.8, "sz": 2.4, "e": 0.58, "h": 0.70, "heat": 0.4, "cost": 2.0},
 		"voleio_curto": {"n": "VOLEIO CURTO", "v": 9.0, "deep": 0.15, "spin": -1.0, "nm": 0.25, "sn": 0.36, "sx": 1.2, "sz": 1.3, "e": 0.36, "h": 0.36, "cost": 1.5},
 		"smash": {"n": "SMASH", "v": 36.0, "deep": 0.62, "spin": 0.0, "nm": 0.45, "sn": 0.22, "sx": 2.2, "sz": 2.6, "e": 0.84, "h": 0.86, "heat": 0.85, "cost": 6.0},
 		"s_seguro": {"n": "SAQUE SEGURO", "v": 21.0, "deep": 4.5, "spin": 0.5, "nm": 0.60, "sn": 0.22, "sx": 0.8, "sz": 0.8, "e": 0.76, "h": 0.78, "cost": 1.0},
-		"s_chapado": {"n": "SAQUE CHAPADO", "v": 35.0, "deep": 5.55, "spin": 0.0, "nm": 0.13, "sn": 0.40, "sx": 1.4, "sz": 1.7, "e": 0.78, "h": 0.86, "heat": 0.7, "cost": 4.0},
-		"s_slice": {"n": "SAQUE SLICE", "v": 28.0, "deep": 5.2, "spin": -0.2, "side": 1.0, "nm": 0.30, "sn": 0.30, "sx": 1.3, "sz": 1.3, "e": 0.55, "h": 0.80, "heat": 0.45, "cost": 2.5},
-		"s_kick": {"n": "SAQUE KICK", "v": 24.0, "deep": 5.0, "spin": 1.0, "nm": 0.70, "sn": 0.30, "sx": 1.1, "sz": 1.0, "e": 0.96, "h": 0.80, "heat": 0.4, "cost": 2.5},
+		"s_chapado": {"n": "SAQUE CHAPADO", "v": 35.0, "deep": 5.7, "spin": 0.0, "nm": 0.10, "sn": 0.55, "sx": 1.5, "sz": 2.2, "e": 0.78, "h": 0.86, "heat": 0.95, "cost": 4.0},
+		"s_slice": {"n": "SAQUE SLICE", "v": 28.0, "deep": 5.2, "spin": -0.2, "side": 1.0, "nm": 0.28, "sn": 0.40, "sx": 1.4, "sz": 1.5, "e": 0.55, "h": 0.80, "heat": 0.65, "cost": 2.5},
+		"s_kick": {"n": "SAQUE KICK", "v": 24.0, "deep": 5.0, "spin": 1.0, "nm": 0.70, "sn": 0.30, "sx": 1.1, "sz": 1.0, "e": 0.96, "h": 0.80, "heat": 0.55, "cost": 2.5},
 	},
 	"mesa": {
 		"drive": {"n": "DRIVE", "T": 0.46, "deep": 0.70, "spin": 0.3, "nm": 0.05, "sn": 0.09, "sx": 0.38, "sz": 0.50, "e": 0.80, "h": 0.82, "heat": 0.3, "cost": 1.0},
@@ -53,22 +53,22 @@ const K := {
 	},
 	"badminton": {
 		# el = ângulo de saída fixo (resolve a força); v = força fixa (resolve o ângulo)
-		"clear": {"n": "CLEAR", "el": 40.0, "deep": 0.90, "nm": 0.8, "sn": 0.0, "sx": 1.0, "sz": 1.5, "cost": 3.0},
-		"smash": {"n": "SMASH", "v": 52.0, "deep": 0.52, "nm": 0.12, "sn": 0.20, "sx": 1.2, "sz": 1.2, "heat": 0.85, "cost": 6.5},
-		"drop": {"n": "DROP", "el": 6.0, "deep": 0.26, "nm": 0.10, "sn": 0.16, "sx": 0.8, "sz": 0.7, "heat": 0.3, "cost": 1.5},
-		"lift": {"n": "LIFT", "el": 56.0, "deep": 0.88, "nm": 0.8, "sn": 0.0, "sx": 1.0, "sz": 1.5, "cost": 2.0},
+		"clear": {"n": "CLEAR", "el": 33.0, "deep": 0.90, "nm": 0.8, "sn": 0.0, "sx": 1.0, "sz": 1.5, "cost": 3.0},
+		"smash": {"n": "SMASH", "v": 62.0, "deep": 0.50, "nm": 0.12, "sn": 0.20, "sx": 1.2, "sz": 1.2, "heat": 0.85, "cost": 6.5},
+		"drop": {"n": "DROP", "el": 2.0, "deep": 0.24, "nm": 0.10, "sn": 0.16, "sx": 0.8, "sz": 0.7, "heat": 0.3, "cost": 1.5},
+		"lift": {"n": "LIFT", "el": 44.0, "deep": 0.88, "nm": 0.8, "sn": 0.0, "sx": 1.0, "sz": 1.5, "cost": 2.0},
 		"drive": {"n": "DRIVE", "v": 30.0, "deep": 0.70, "nm": 0.10, "sn": 0.20, "sx": 1.1, "sz": 1.4, "heat": 0.3, "cost": 3.0},
-		"net": {"n": "NET SHOT", "el": 52.0, "deep": 0.13, "nm": 0.06, "sn": 0.12, "sx": 0.6, "sz": 0.5, "heat": 0.3, "cost": 1.0},
+		"net": {"n": "NET SHOT", "el": 12.0, "deep": 0.10, "nm": 0.05, "sn": 0.12, "sx": 0.6, "sz": 0.5, "heat": 0.3, "cost": 1.0},
 		"s_curto": {"n": "SAQUE CURTO", "el": 30.0, "deep": 2.25, "nm": 0.06, "sn": 0.10, "sx": 0.5, "sz": 0.45, "cost": 0.5},
 		"s_longo": {"n": "SAQUE LONGO", "el": 56.0, "deep": 6.15, "nm": 0.8, "sn": 0.0, "sx": 0.6, "sz": 0.9, "cost": 0.5},
 	},
 	"squash": {
 		# wy = altura na parede da frente; lx, lz = onde quica (lx em fração do lado escolhido)
-		"drive": {"n": "DRIVE", "wy": 1.25, "lx": 2.82, "lz": -1.2, "sn": 1.0, "sx": 0.9, "sz": 1.4, "heat": 0.3, "cost": 2.5},
-		"kill": {"n": "KILL", "wy": 0.66, "lx": 2.6, "lz": -5.9, "sn": 0.55, "sx": 0.9, "sz": 1.0, "heat": 0.7, "cost": 5.0},
+		"drive": {"n": "DRIVE", "wy": 1.25, "lx": 2.82, "lz": -1.2, "sn": 0.6, "sx": 0.9, "sz": 1.4, "heat": 0.3, "cost": 2.5},
+		"kill": {"n": "KILL", "wy": 0.66, "lx": 2.6, "lz": -5.9, "sn": 0.45, "sx": 0.9, "sz": 1.0, "heat": 0.7, "cost": 5.0},
 		"drop": {"n": "DROP", "wy": 0.66, "lx": 2.7, "lz": -8.4, "sn": 0.42, "sx": 0.7, "sz": 0.6, "heat": 0.3, "cost": 1.5},
 		"lob": {"n": "LOB", "wy": 3.75, "lx": 2.6, "lz": -0.9, "sn": 1.1, "sx": 0.9, "sz": 0.9, "cost": 2.0},
-		"boast": {"n": "BOAST", "wy": 0.95, "lx": 1.9, "lz": -7.7, "sn": 0.55, "sx": 0.8, "sz": 0.8, "heat": 0.3, "cost": 2.5},
+		"boast": {"n": "BOAST", "wy": 1.0, "lx": 1.9, "lz": -7.7, "sn": 0.4, "sx": 0.8, "sz": 0.8, "heat": 0.3, "cost": 2.5},
 		"s_lob": {"n": "SAQUE ALTO", "wy": 3.5, "lx": 2.5, "lz": -1.3, "sn": 0.9, "sx": 0.6, "sz": 0.8, "cost": 0.5},
 		"s_forte": {"n": "SAQUE FORTE", "wy": 2.2, "lx": 2.6, "lz": -2.3, "sn": 0.8, "sx": 0.7, "sz": 1.0, "heat": 0.3, "cost": 1.0},
 	},
@@ -163,6 +163,8 @@ func _setup() -> void:
 	hype_base = 0.2
 	intro_len = 5.0
 	var dur := clampi(int(Save.opt("dur")), 0, 2)
+	if OS.has_environment("DUR"):
+		dur = clampi(int(OS.get_environment("DUR")), 0, 2)       # teste: DUR=0|1|2 troca o formato
 	fmt_n = int(ev["p"].get("n", FMT[kind]["n"][dur]))
 	fmt_win = int(ev["p"].get("win", FMT[kind]["win"][dur]))
 	_split()
@@ -338,7 +340,7 @@ func _match() -> void:
 	games = [0, 0]
 	sets = [0, 0]
 	hist = []
-	tiebreak = false
+	tiebreak = kind == "tenis" and fmt_n == 0
 	deuce_n = 0
 	chal_left = [2, 2]
 	timeout_left = [1, 1]
@@ -424,7 +426,7 @@ func _pts_txt(i: int) -> String:
 	if tiebreak:
 		return str(a)
 	if a >= 3 and b >= 3:
-		return "40" if a <= b else "V"
+		return "40"
 	return ["0", "15", "30", "40"][mini(a, 3)]
 
 
@@ -731,7 +733,7 @@ func _plan() -> void:
 		"badminton":
 			for k in range(10, b0):
 				var p := tr[k]
-				if p.z * s < 0.15:
+				if p.z * s < 0.75:
 					continue
 				var e := absf(p.y - 2.45) * 0.8 if p.y > 1.2 else 1.0 + absf(p.y - 0.8)
 				e += maxf(0.0, absf(p.z) - 6.2) * 2.0 + k * 0.0015
@@ -755,7 +757,7 @@ func _plan() -> void:
 					ih = -1
 			if ih < 0:
 				best = 1e9
-				for k in range(b0 + 4, b1):
+				for k in range(b0 + 4, maxi(b0 + 5, b1 - 12)):
 					var p := tr[k]
 					var descending := tr[mini(k + 1, tr.size() - 1)].y < p.y
 					var e := absf(p.y - hy) + (0.0 if descending else 0.25)
@@ -769,7 +771,7 @@ func _plan() -> void:
 			var short := bn.size() > 1 and tr[mini(b1, tr.size() - 1)].y > 0.6
 			var zmin := 0.55 if short else 1.42
 			var zw := float(c["base"][1 - int(f["posz"])]) - 0.50
-			for k in range(b0 + 4, b1):
+			for k in range(b0 + 4, maxi(b0 + 5, b1 - 12)):
 				var p := tr[k]
 				if p.z * s < zmin:
 					continue
@@ -778,7 +780,7 @@ func _plan() -> void:
 					best = e
 					ih = k
 		"squash":
-			for k in range(b0 + 4, b1):
+			for k in range(b0 + 4, maxi(b0 + 5, b1 - 12)):
 				var p := tr[k]
 				var descending := tr[mini(k + 1, tr.size() - 1)].y < p.y
 				var e := absf(p.y - hy) + (0.0 if descending else 0.25) + maxf(0.0, p.z + 0.7) * 6.0 + maxf(0.0, -9.0 - p.z) * 6.0
@@ -787,7 +789,7 @@ func _plan() -> void:
 					best = e
 					ih = k
 	if ih < 0 and kind != "badminton" and b1 - b0 > 6:
-		ih = b1 - 4
+		ih = maxi(b0 + 3, b1 - 14)
 	if ih >= 0:
 		var hp := tr[ih]
 		var dx := (hp.x - fp.x) * _face(j)
@@ -824,8 +826,6 @@ func _want_z(j: int) -> float:
 
 func _tick(dt: float) -> void:
 	st_t += dt
-	if OS.has_environment("RASTRO2") and int(t * 60.0) % 300 == 0:
-		print("  .. t=%.1f st=%s st_t=%.1f hitter=%d ih=%d nb=%d bn=%s tb=%.2f fate=%s rally=%d su=%.2f srv=%d" % [t, st, st_t, hitter, ih, nb, bn, tb, fate, rally, serve_u, server])
 	for k: String in ["a", "x", "b", "y"]:
 		if Ctl.hit(k):
 			press_t = t
@@ -880,7 +880,7 @@ func _shoulder_l() -> void:
 func _serve(_dt: float) -> void:
 	var f: Dictionary = F[server]
 	for kd: Dictionary in kids:
-		if int(kd["st"]) != 0 and st_t < 3.2:
+		if int(kd["st"]) != 0 and st_t < 2.4:
 			serve_t0 = st_t + 0.2
 	if st_t < serve_t0:
 		serve_u = -1.0
@@ -979,7 +979,7 @@ func _serve_go(i: int, btn: String, dir: Vector2, q: float) -> void:
 	F[1 - i]["heat"] = float(sp.get("heat", 0.15)) * clampf(q * 1.3, 0.3, 1.0)
 	_launch_end(sp, q)
 	slow = float(c["slow"]) * byd(0.86, 1.0, 1.1)
-	note("saque %d %s q=%.2f %s" % [i, sk, q, fate])
+	note("saque %d %s q=%.2f %s ih=%d bn=%s n=%d" % [i, sk, q, fate, ih, bn.slice(0, 3), tr.size()])
 
 
 func _hit_point(i: int) -> Vector3:
@@ -1048,6 +1048,7 @@ func _rally(_dt: float) -> void:
 		elif tau < -w and not missed:
 			missed = true
 			f["k"] = 0.36
+			note("jogador não bateu: aperto %.2f s antes, bola em %s, jogador em %s" % [t - press_t, tr[ih], f["p"]])
 	elif tau <= 0.0:
 		_ai_strike()
 
@@ -1195,9 +1196,10 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 	var fp: Vector3 = f["p"]
 	var dist := absf(fp.x - _want_x(i)) + 0.5 * maxf(0.0, absf(fp.z - _want_z(i)) - 0.4)
 	if i == 0:
-		var rc := float(c["reach"]) * byd(1.15, 1.0, 0.9)
+		var rc := float(c["reach"]) * byd(1.15, 1.0, 0.9) * (1.0 - 0.4 * float(f.get("heat", 0.0)))
 		if dist > rc * 0.95:
 			missed = true
+			note("jogador não chegou: faltou %.2f m, bola em %s, jogador em %s" % [dist, tr[ih], fp])
 			hud.pop("NÃO CHEGOU", Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.32))
 			press_t = -9.0
 			return
@@ -1293,6 +1295,8 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 	last_name[i] = sk
 	last_t[i] = t
 	_count(sk)
+	if OS.has_environment("RASTRO2"):
+		print("    %d %s q=%.2f de %s para %s voo %.2f s ih=%d fate=%s" % [i, sk, q, hp, tr[mini(int(bn[0]) if not bn.is_empty() else 0, tr.size() - 1)], (float(bn[0]) if not bn.is_empty() else 0.0) * DT, ih, fate])
 	press_t = -9.0
 	ring_u = -1.0
 	blocked = [0.0, 0.0]
@@ -1365,7 +1369,7 @@ func _ai_strike() -> void:
 		if outby > 0.25 and rng.randf() < 0.45 + 0.45 * L:
 			ih = -1
 			return
-	if d > float(c["reach"]) * 0.8:
+	if d > float(c["reach"]) * 0.8 * (1.0 - 0.4 * float(f.get("heat", 0.0))):
 		# squash: se o jogador fechou o caminho, pede let
 		if kind == "squash" and blocked[1] > 0.25 and let_ask < 0:
 			_let(1)
@@ -1376,7 +1380,7 @@ func _ai_strike() -> void:
 	var press := clampf(d / float(c["reach"]) * 0.55 + (float(f.get("q_in", 0.5)) - 0.5) * 0.35, 0.0, 1.0)
 	var mu := 0.50 + 0.36 * L - press * 0.30 - float(f.get("heat", 0.0)) * 0.30 - maxf(0.0, rally - 9.0) * (0.02 if style == "sacador" else 0.011)
 	mu += {"defensivo": 0.05, "agressivo": -0.04}.get(style, 0.0)
-	mu -= {"squash": 0.05}.get(kind, 0.0)
+	mu -= {"squash": 0.05, "badminton": 0.04, "tenis": -0.06}.get(kind, 0.0)
 	if kind == "mesa":
 		mu += 0.025 * minf(float(streak[1]), 4.0)
 	mu *= byd(0.92, 1.0, 1.06)
@@ -1583,18 +1587,19 @@ func _after_point() -> void:
 	var game_over := false
 	srv_n = 1
 	for i in 2:
-		F[i]["sta"] = minf(100.0, float(F[i]["sta"]) + {"tenis": 8.0, "mesa": 5.0, "badminton": 6.0, "squash": 5.0}[kind])
+		F[i]["sta"] = minf(100.0, float(F[i]["sta"]) + {"tenis": 8.0, "mesa": 5.0, "badminton": 4.0, "squash": 5.0}[kind])
 	if kind == "tenis":
 		if tiebreak:
-			game_over = maxi(a, b) >= 5 and absi(a - b) >= 2 or maxi(a, b) >= 7
+			var to := 7 if fmt_n == 0 else 5
+			game_over = maxi(a, b) >= to and absi(a - b) >= 2 or maxi(a, b) >= to + 2
 			if not game_over and (a + b) % 2 == 1:
 				server = 1 - server
 		else:
-			var golden := deuce_n >= 2
+			# sem vantagem: no 40 iguais o ponto seguinte decide o game
+			var golden := deuce_n >= 1
 			if a == b and a >= 3:
 				deuce_n += 1
-				if deuce_n == 2:
-					hud.say("PONTO DECISIVO", "quem ganhar leva o game", Hud.GOLD, 1.4)
+				hud.say("PONTO DECISIVO", "40 iguais: quem ganhar leva o game", Hud.GOLD, 1.4)
 			game_over = maxi(a, b) >= 4 and (absi(a - b) >= 2 or golden)
 		if game_over:
 			var g := 0 if a > b else 1
@@ -1605,7 +1610,7 @@ func _after_point() -> void:
 			server = game_first
 			for i in 2:
 				F[i]["sta"] = minf(100.0, float(F[i]["sta"]) + 18.0)
-			var set_over: bool = games[g] >= fmt_n or tiebreak
+			var set_over: bool = games[g] >= maxi(fmt_n, 1) or tiebreak
 			if set_over:
 				sets[g] += 1
 				hist.append([games[0], games[1]])
@@ -1615,7 +1620,7 @@ func _after_point() -> void:
 					_end(g == 0)
 					return
 				games = [0, 0]
-			elif games[0] == fmt_n - 1 and games[1] == fmt_n - 1:
+			elif fmt_n > 0 and games[0] == fmt_n - 1 and games[1] == fmt_n - 1:
 				tiebreak = true
 				hud.say("TIE-BREAK", "até 5 pontos, com 2 de diferença", Hud.GOLD, 1.8)
 			else:
@@ -1721,6 +1726,7 @@ func _kid_call() -> void:
 	if tr.is_empty():
 		return
 	var p := tr[k]
+	note("bola morta em %s" % p)
 	if absf(p.z) > 6.5 or absf(p.x) > 6.0:
 		return
 	var best := 0 if p.x > 0.0 else 1
@@ -2075,9 +2081,9 @@ func _hud(h: Hud) -> void:
 		h.text(Vector2(48, h.H - 104), pos_txt, 22, Hud.WHITE if pz == 0 else Hud.GOLD, "texto_forte", -1, 5)
 	h.text(Vector2(h.W - 48, h.H - 104), "%s · fraco: %s" % [style.to_upper(), WEAK[weak]], 20, Hud.DIM, "texto_forte", 1, 5)
 	if kind == "tenis":
-		h.text(Vector2(48, h.H - 196), "DESAFIOS %d" % chal_left[0], 20, Hud.DIM, "texto_forte", -1, 5)
+		h.text(Vector2(48, h.H - 208), "DESAFIOS %d" % chal_left[0], 20, Hud.DIM, "texto_forte", -1, 5)
 	elif kind == "mesa":
-		h.text(Vector2(48, h.H - 196), "PEDIDO DE TEMPO: 1" if timeout_left[0] > 0 else "TEMPO USADO", 20, Hud.DIM, "texto_forte", -1, 5)
+		h.text(Vector2(48, h.H - 208), "PEDIDO DE TEMPO: 1" if timeout_left[0] > 0 else "TEMPO USADO", 20, Hud.DIM, "texto_forte", -1, 5)
 		if streak[1] >= 3:
 			h.text(Vector2(h.W - 48, h.H - 196), "RIVAL EMBALADO", 20, Hud.CORAL, "texto_forte", 1, 5)
 	# último golpe de cada um
@@ -2085,7 +2091,7 @@ func _hud(h: Hud) -> void:
 		if t - float(last_t[i]) < 1.3 and str(last_name[i]) != "":
 			var nm := str(last_name[i])
 			var lbl := str(K[kind][nm]["n"]) if K[kind].has(nm) else nm.to_upper()
-			h.text(Vector2(h.W * (0.28 if i == 0 else 0.72), h.H * 0.22), lbl, 24, Hud.GOLD if i == 0 else Hud.CORAL, "destaque", 0, 6)
+			h.text(Vector2(h.W * (0.28 if i == 0 else 0.72), h.H * 0.30), lbl, 28, Hud.GOLD if i == 0 else Hud.CORAL, "destaque", 0, 6)
 	if st == "saque":
 		if server == 0 and serve_u > 0.0:
 			h.ring(serve_u, absf(serve_u - 1.0) < 0.1, "a", "2º SAQUE" if srv_n == 2 else "SAQUE", Vector2(h.W * 0.72, h.H * 0.5))
@@ -2133,7 +2139,7 @@ func _bot(_dt: float) -> void:
 		if server == 0:
 			if bot_r != -2:
 				bot_r = -2
-				bot_su = 0.99 + absf(rng.randfn(0.0, 0.06))
+				bot_su = 0.99 + absf(rng.randfn(0.0, 0.10))
 				var r := rng.randf()
 				match kind:
 					"tenis":
