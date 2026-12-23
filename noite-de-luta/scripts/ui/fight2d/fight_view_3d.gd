@@ -43,11 +43,22 @@ var _env: Environment
 var _sun: DirectionalLight3D
 var _rim: DirectionalLight3D
 var _fill: Array[DirectionalLight3D] = []
-const FILL := 0.80
-var _dimmed := false
+## Luz da luta: a jaula acesa pela treliça e a plateia na penumbra, como na transmissão. O refletor
+## principal modela o corpo; os de preenchimento só abrem o rosto de quem olha para longe dele.
+const FILL := 0.56
+const KEY := 1.02
+const RIM := 1.12
+const AMBIENT := 0.40
+## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
+const HOUSE := 0.64
+var _dimmed := -1
+var _grade: ShaderMaterial
 var _walk_hidden: Array[Node3D] = []
 var _walk_last := -1
 var _ref_back := 0.0
+var _ref_loose := 0.0
+var _ref_apart := 0.0
+var _ref_aim := Vector3.ZERO
 const WalkoutFlag := preload("res://scripts/ui/fight2d/walkout_flag_3d.gd")
 var _flags := {}
 var _ground_shadow: Texture2D
@@ -112,6 +123,10 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	surface.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	surface.texture = _vp.get_texture()
+	if AppSettings.cinema:
+		_grade = ShaderMaterial.new()
+		_grade.shader = preload("res://scripts/ui/fight2d/broadcast_grade.gdshader")
+		surface.material = _grade
 	add_child(surface)
 	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_resize_surface()
@@ -197,8 +212,8 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 	# Queda da luz na lona calculada uma só vez. O centro recebe a
 	# reflexão quente do alto e o perímetro entra na luz fria da grade.
 	var pool := base * Color(1.025,1.036,1.054)
-	var shade := base * Color(0.802,0.867,0.951)
-	var rail := base * Color(0.57,0.635,0.741)
+	var shade := base * Color(0.93,0.95,0.98)
+	var rail := base * Color(0.84,0.87,0.92)
 	var layers := [
 		[0.0, pool], [ap * 0.27, pool], [ap * 0.27, pool],
 		[ap * 0.498, base], [ap * 0.498, base], [ap - 5.08, shade], [ap - 5.08, edge],
@@ -387,23 +402,23 @@ func _pace(data: Dictionary) -> float:
 
 ## A plateia escurece na entrada e a jaula fica acesa no fim do corredor.
 func _dim_house(on: bool) -> void:
-	if _dimmed == on:
+	if _dimmed == int(on):
 		return
-	_dimmed = on
-	_sun.light_energy = (0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else 0.82
-	_rim.light_energy = 0.25 if on else 0.75
+	_dimmed = int(on)
+	_sun.light_energy = (0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else KEY
+	_rim.light_energy = 0.25 if on else RIM
 	for fill in _fill:
 		fill.light_energy = 0.10 if on else FILL
-	_env.ambient_light_energy = (0.40 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else 0.50
+	_env.ambient_light_energy = (0.40 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else AMBIENT
 	_env.fog_enabled = not on and AppSettings.cinema and _quality.level >= FightQuality.BALANCED
 	var gap := WalkSet3D.GAP if on else 0.0
 	var span := Vector2(_bowl.ground + 0.4, _bowl.ground + WalkSet3D.LINTEL)
 	_fans.set_shader_parameter("gap", gap)
-	_fans.set_shader_parameter("house", 0.38 if on else 1.0)
+	_fans.set_shader_parameter("house", 0.38 if on else HOUSE)
 	for m in _bowl_mats:
 		m.set_shader_parameter("gap", gap)
 		m.set_shader_parameter("span", span)
-		m.set_shader_parameter("house", 0.42 if on else 1.0)
+		m.set_shader_parameter("house", 0.42 if on else HOUSE + 0.06)
 	for node in _walk_hidden:
 		node.visible = not on
 	for m in _shell:
@@ -453,7 +468,7 @@ func _build_world() -> void:
 	# oposta e recorta ombro, cabeça e suor contra o fundo escuro.
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-34, 163, 0)
-	rim.light_energy = 0.75
+	rim.light_energy = RIM
 	rim.light_color = Color("#DDE9FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
@@ -473,8 +488,8 @@ func _build_world() -> void:
 		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-61, 27, 0)
-	sun.light_energy = 0.82
-	sun.light_color = Color("#FFF3E6")
+	sun.light_energy = KEY
+	sun.light_color = Color("#FFF1E0")
 	sun.light_angular_distance = 1.2
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
 	# Nos aparelhos mais simples ficam as sombras de contato dos pés,
@@ -545,11 +560,13 @@ func _build_world() -> void:
 		# Rodapé acolchoado com a faixa da liga.
 		var base := BoxMesh.new()
 		base.size = Vector3(side, 0.55, 0.4)
-		var bm0 := _add(base, _mat(Color("#101116")), Vector3(sin(a) * (apothem + 0.05), 0.27, cos(a) * (apothem + 0.05)), a)
+		var bm0 := _add(base, _mat(Color("#101116")), Vector3(sin(a) * (apothem + 0.26), 0.27, cos(a) * (apothem + 0.26)), a)
 		var stripe := BoxMesh.new()
 		stripe.size = Vector3(side, 0.09, 0.42)
-		var sm0 := _add(stripe, _mat(_org.darkened(0.1)), Vector3(sin(a) * (apothem + 0.05), 0.5, cos(a) * (apothem + 0.05)), a)
-		var wall := [p, pm, bm0, sm0]
+		var sm0 := _add(stripe, _mat(_org.darkened(0.1)), Vector3(sin(a) * (apothem + 0.26), 0.5, cos(a) * (apothem + 0.26)), a)
+		# O rodapé com a faixa da liga continua no lugar quando o painel sai da frente da câmera:
+		# sem ele, quem encostava na grade parecia apoiado no ar, na beira da lona.
+		var wall := [p, pm]
 		var facing := Vector3(sin(a), 0, cos(a))
 		if not brain._circle or k % 2 == 0:
 			var rail := _print(_branding(k), facing * (apothem - 0.32) + Vector3.UP * (FENCE_H + 0.2),
@@ -1322,6 +1339,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			wr.z = lerpf(wr.z,zz + flank*Uh*(0.93+0.12*r.belly),lower_arm*close_arm)
 			var lower_elbow := 1.0 - smoothstep(1.63,2.45,(el-hip).dot(up)/Uh)
 			el.z = lerpf(el.z,zz + flank*Uh*(1.04+0.09*r.belly),lower_elbow)
+			if is_ref and _ref_apart > 0.001:
+				# Acompanhando a luta, cada mão fica na frente do próprio quadril. Na linha do meio
+				# as duas se encontravam e ele parecia esperar de mãos cruzadas.
+				wr.z = lerpf(wr.z, zz + flank*Uh*(0.66+0.10*r.belly), _ref_apart * (1.0 - lower_arm*close_arm))
 			if f.walking:
 				# Na câmera de frente o punho erguido taparia o rosto: ele para na altura do peito, ao lado do queixo.
 				var over := smoothstep(-0.95,-0.35,(wr-head).dot(up)/Uh) * (1.0-smoothstep(0.75,1.25,(wr-head).dot(up)/Uh))
@@ -2124,6 +2145,34 @@ func _pose_belt(f: Dictionary, waist: Vector3, facing: Vector3, up: Vector3, uni
 		_ell(piece,waist + facing * (0.65+i*0.061)*unit,up,facing,right,Vector3(width,1.0,width*1.26)*unit)
 
 
+## O árbitro olha para a dupla. Na vista lateral ele encara só o eixo da luta; aqui, recuado no
+## fundo, ficaria de perfil para os dois, assistindo à grade. Gira o boneco em torno dos pés e o
+## traz para perto da linha do meio, fechando o triângulo que o árbitro de verdade mantém.
+func _ref_watch(loose: bool) -> void:
+	var f := _ref_fig
+	var goal := 1.0 if loose else 0.0
+	_ref_loose = goal if _snap else move_toward(_ref_loose, goal, _dt * (1.5 if loose else 5.0))
+	if _ref_loose <= 0.001:
+		f.root.transform = Transform3D.IDENTITY
+		_ref_aim = Vector3.ZERO
+		return
+	var at: Vector3 = f.ground
+	# A posição vem do palco: no primeiro quadro os atletas ainda não foram montados.
+	var mid := Vector3((float(brain.rigs[0].px) + float(brain.rigs[1].px)) * 0.5, 0.0, 0.0)
+	var k := smoothstep(0.0, 1.0, _ref_loose)
+	var slide := Vector3((mid.x - at.x) * 0.5 * k, 0.0, 0.0)
+	var to := mid - (at + slide)
+	if to.length() < 0.5:
+		to = Vector3(float(f.rig.dir), 0.0, 0.0)
+	to = to.normalized()
+	_ref_aim = to if _snap or _ref_aim == Vector3.ZERO else _ref_aim.lerp(to, 1.0 - exp(-3.2 * _dt)).normalized()
+	var dir := float(f.rig.dir)
+	var turn := atan2(-dir * _ref_aim.z, dir * _ref_aim.x) * k
+	var spin := Basis(Vector3.UP, turn)
+	f.root.transform = Transform3D(spin, at + slide - spin * at)
+	f.ground = at + slide
+
+
 func _stage_cast() -> void:
 	for fig: Dictionary in _cast.values():
 		fig.root.visible = false
@@ -2143,17 +2192,24 @@ func _stage_cast() -> void:
 	if not _ref_fig.is_empty():
 		_ref_fig.root.visible = not walk and not brain._loc_on() and not corner
 		if _ref_fig.root.visible:
-			# O árbitro circula a uns dois metros da dupla e fecha a distância no chão e na parada.
+			# O árbitro circula a uns dois metros e meio da dupla e fecha a distância no chão e na parada.
 			var back := 1.25
 			var down := bool(_figs[0].rig.ko) or bool(_figs[1].rig.ko)
+			var loose := false
 			if not brain._ended or (brain.in_replay() and not down):
-				back = {"chao": 6.8, "clinch": 6.4}.get(String(brain.st.get("pos", "solto")), 8.6)
+				back = {"chao": 7.0, "clinch": 8.4}.get(String(brain.st.get("pos", "solto")), 11.6)
+				loose = brain.ref_free()
 			if check >= 0:
 				back = 0.15
+				loose = false
 			elif brain._intro_p() >= 0.54:
 				back = 1.64
-			_ref_back = back if _snap or _ref_back <= 0.0 else move_toward(_ref_back, back, _dt * 9.0)
+				loose = false
+			_ref_back = back if _snap or _ref_back <= 0.0 else move_toward(_ref_back, back, _dt * (4.2 if loose else 9.0))
+			var apart := 1.0 if brain.ref_hands_apart() and check < 0 and not down else 0.0
+			_ref_apart = apart if _snap else move_toward(_ref_apart, apart, _dt * 4.0)
 			_pose_fighter(_ref_fig, -_ref_back)
+			_ref_watch(loose)
 	if walk:
 		var who := brain._wk.who()
 		for pole: WalkoutFlag in _flags.values():

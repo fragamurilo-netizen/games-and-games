@@ -50,7 +50,7 @@ static func environment(level: int, gallery: Color, canvas: Color) -> Environmen
 	env.background_color = Color("#030509")
 	env.sky = sky(gallery, canvas)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.42
+	env.ambient_light_energy = 0.40
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.0

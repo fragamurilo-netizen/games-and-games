@@ -3608,6 +3608,23 @@ func in_replay() -> bool:
 
 # --- Árbitro -------------------------------------------------------------------------------
 
+## O árbitro só acompanha a luta, sem gesto nem intervenção: a vista 3D pode virá-lo para a dupla.
+func ref_free() -> bool:
+	if (_ended and replay.is_empty()) or _between or _ann > 0.0 or _intro_p() >= 0.0 or _act.has("count"):
+		return false
+	var type := String(_act.get("type", ""))
+	if type in ["solta", "falta", "kd", "medico", "balanca", "aviso", "fim", "levanta", "round"]:
+		return false
+	return true
+
+
+## As mãos do árbitro não tocam em ninguém neste instante: cada uma fica do seu lado do corpo.
+func ref_hands_apart() -> bool:
+	if (_ended and replay.is_empty()) or _between or _ann > 0.0 or _intro_p() >= 0.0:
+		return false
+	return not String(_act.get("type", "")) in ["solta", "falta", "medico", "fim", "levanta"]
+
+
 ## Acompanha a dupla pelo lado com mais espaço; separa o clinch, aponta no knockdown, entra para
 ## parar a luta e levanta a mão do vencedor.
 func _animate_ref(dt: float) -> void:
@@ -3628,7 +3645,9 @@ func _animate_ref(dt: float) -> void:
 	var off := (half + 3.8) * _ref_lane
 	var pos := String(st.get("pos", "solto"))
 	var p := _relaxed(ref)
-	p.merge({"na_s": 22.0, "na_e": 44.0, "fa_s": 16.0, "fa_e": 50.0, "crouch": 0.14, "torso": 9.0}, true)
+	# Mãos soltas na altura do cinto, cotovelos junto do corpo: com os antebraços estendidos para a
+	# frente o tempo todo ele parecia pedir a separação a cada segundo.
+	p.merge({"na_s": 9.0, "na_e": 36.0, "fa_s": 5.0, "fa_e": 40.0, "crouch": 0.14, "torso": 9.0}, true)
 	var tx := mid + off
 	# Para onde ele olha quando a cena manda (0: segue a regra de sempre).
 	var face := 0.0
@@ -3814,10 +3833,11 @@ func _animate_ref(dt: float) -> void:
 		# braços oscilam em oposição aos passos, mantendo as mãos livres.
 		var watch := 1.0 - smoothstep(1.05, 2.98, half)
 		var breath := sin(_rt * 2.12 + ref.staff_phase)
-		p["na_s"] += swing + watch * 5.0 - 4.5
-		p["fa_s"] -= swing + 8.0 - 2.0 * breath
-		p["na_e"] -= 5.0 + swing * 0.31
-		p["fa_e"] -= 10.0 - swing * 0.27
+		# De longe os braços pendem; quando a dupla encurta, as mãos sobem prontas para entrar.
+		p["na_s"] += swing * 0.7 + watch * 9.0 - 4.5
+		p["fa_s"] -= swing * 0.7 + 3.0 - 2.0 * breath - watch * 6.0
+		p["na_e"] += watch * 16.0 - 9.0 - swing * 0.31
+		p["fa_e"] += watch * 14.0 - 12.0 + swing * 0.27
 		p["torso"] += move * 4.0 + watch * 5.6
 		p["tw"] = 5.4 * breath - swing * 0.8 + 6.0 * watch
 		p["rib"] = 0.65 * breath
