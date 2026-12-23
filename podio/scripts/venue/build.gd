@@ -439,6 +439,14 @@ func cyl(a: Vector3, b: Vector3, r: float, segs := 14) -> Build:
 func lathe(c: Vector3, prof: Array, segs := 20, scl := Vector3.ONE) -> Build:
 	# normal de cada trecho do perfil; nos pontos em que o perfil dobra pouco, a normal é a média dos dois
 	# trechos (superfície lisa, sem faixas); nas quinas de verdade, cada trecho fica com a sua
+	# o perfil aceita [raio, y] ou Vector2(raio, y)
+	var pf: Array = []
+	for e: Variant in prof:
+		if e is Vector2:
+			pf.append([(e as Vector2).x, (e as Vector2).y])
+		else:
+			pf.append(e)
+	prof = pf
 	var m := prof.size()
 	var rmx := 0.0
 	for pr: Array in prof:
