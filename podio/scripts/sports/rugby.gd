@@ -57,7 +57,7 @@ func _rules() -> void:
 func _venue() -> void:
 	Stage.sky(self, "dia", 35.0)
 	Stage.ground(self, "mato", Vector2(700, 700), Vector3(0, -0.06, 0))
-	Stage.ground(self, "grama", Vector2(HW * 2 + 14, (HL + FUNDO) * 2 + 8), Vector3.ZERO)
+	Stage.ground(self, "grama", Vector2(HW * 2 + 14, (HL + FUNDO) * 2 + 8), Vector3.ZERO, {"gasto": [Vector4(0, -HL + 3.0, 7.0, 4.0), Vector4(0, HL - 3.0, 7.0, 4.0), Vector4(0, 0, 6.0, 3.5)]})
 	var sx := HW + 7.5
 	var sz := HL + FUNDO + 5.0
 	Stage.stand(self, Vector3(sx, 0, -sz), Vector3(-sx, 0, -sz), 20, {"seed": 4})

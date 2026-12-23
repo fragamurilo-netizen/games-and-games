@@ -183,7 +183,8 @@ func _venue() -> void:
 				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 14, HL * 2 + 14), Vector3(0, -0.01, 0), {"col": Color("#2f7f4a"), "col2": Color("#2a7343")})
 				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 4, HL * 2 + 4), Vector3.ZERO, {"col": Color("#2560a8"), "col2": Color("#21579a")})
 			else:
-				Stage.ground(self, "grama", Vector2(HW * 2 + 16, HL * 2 + 16), Vector3.ZERO)
+				# gramado gasto onde mais se pisa: as duas pequenas áreas e o círculo central
+				Stage.ground(self, "grama", Vector2(HW * 2 + 16, HL * 2 + 16), Vector3.ZERO, {"gasto": [Vector4(0, -HL + 2.6, 5.5, 4.2), Vector4(0, HL - 2.6, 5.5, 4.2), Vector4(0, 0, 4.0, 4.0), Vector4(0, -HL + 9.5, 2.2, 2.2), Vector4(0, HL - 9.5, 2.2, 2.2)]})
 			var rows := 20 if kind == "futebol" else 14
 			var sx := HW + 9.0
 			var sz := HL + 10.0

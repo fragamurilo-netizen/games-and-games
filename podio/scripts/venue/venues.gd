@@ -264,6 +264,8 @@ static func road(w: Node3D, c: Curve3D, o: Dictionary = {}) -> void:
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.add_child(mi)
+		if kind == "mato":
+			Stage.grass3d(mi, 0.10 if absf(x0) < W + 4.0 and absf(x1) < W + 4.0 else 0.16)
 	var b := Build.new()
 	b.color(Color("#f0f0ec"), 0.8)
 	for i in n:
@@ -499,7 +501,7 @@ static func diamond(w: Node3D, o: Dictionary, sky := "dia") -> void:
 	var K := B / 27.43
 	Stage.sky(w, sky, -52.0)
 	Stage.ground(w, "mato", Vector2(1400, 1400), Vector3(60, -0.05, 0))
-	Stage.ground(w, "grama", Vector2(ct + 60, ct * 1.7), Vector3(ct * 0.5 - 8.0, 0, 0), {"col": Color("#3f7430"), "col2": Color("#4f8a3a")})
+	Stage.ground(w, "grama", Vector2(ct + 60, ct * 1.7), Vector3(ct * 0.5 - 8.0, 0, 0), {"col": Color("#3f7430"), "col2": Color("#4b8437"), "corte": 1, "dir": Vector2(0.7071, 0.7071)})
 	var clay := {"col": Color("#96694a"), "col2": Color("#87593c"), "rel_m": 0.9, "rel_k": 0.32, "rel_a": 0.2}
 	# faixa de aviso junto à cerca
 	var ring := PackedVector2Array()
@@ -526,7 +528,7 @@ static func diamond(w: Node3D, o: Dictionary, sky := "dia") -> void:
 		var g := 2.3 * K
 		var c := B * 0.7071
 		var sq := PackedVector2Array([Vector2(4.6, 0), Vector2(c - g * 0.4, -c + 4.0), Vector2(c + g * 0.2, -c + 4.0), Vector2(2.0 * c - 4.6, 0), Vector2(c + g * 0.2, c - 4.0), Vector2(c - g * 0.4, c - 4.0)])
-		Stage.patch(w, "grama", sq, 0.024, {"col": Color("#417a32"), "col2": Color("#518e3c")})
+		Stage.patch(w, "grama", sq, 0.024, {"col": Color("#417a32"), "col2": Color("#4d8839"), "corte": 1, "dir": Vector2(0.7071, 0.7071), "scale": 0.5})
 	var circ := func(cx: float, r: float) -> PackedVector2Array:
 		var out := PackedVector2Array()
 		for i in 28:
@@ -649,12 +651,12 @@ static func cricket(w: Node3D, cx: float, R: float, pl: float, sky := "dia") -> 
 		for i in n:
 			o.append(Vector2(cx + cos(TAU * i / n) * r, sin(TAU * i / n) * r))
 		return o
-	Stage.patch(w, "grama", disc.call(R + 9.0), 0.0, {"col": Color("#416f2f"), "col2": Color("#4c7d37")})
+	Stage.patch(w, "grama", disc.call(R + 9.0), 0.0, {"col": Color("#416f2f"), "col2": Color("#4c7d37"), "corte": 1, "scale": 1.5})
 	Stage.patch(w, "grama", disc.call(27.4), 0.006, {"col": Color("#497a35"), "col2": Color("#54883e")})
 	# faixas de terra batida: a do jogo no meio e as vizinhas mais verdes
 	for i: int in [-2, -1, 1, 2]:
 		var z := i * 3.6
-		Stage.patch(w, "grama", PackedVector2Array([Vector2(-2.2, z - 1.6), Vector2(pl + 2.2, z - 1.6), Vector2(pl + 2.2, z + 1.6), Vector2(-2.2, z + 1.6)]), 0.010, {"col": Color("#6d8748"), "col2": Color("#6d8748")})
+		Stage.patch(w, "grama", PackedVector2Array([Vector2(-2.2, z - 1.6), Vector2(pl + 2.2, z - 1.6), Vector2(pl + 2.2, z + 1.6), Vector2(-2.2, z + 1.6)]), 0.010, {"col": Color("#6d8748"), "col2": Color("#6d8748"), "alt": 0.008, "cel": 0.011, "corte": 2})
 	Stage.patch(w, "terra", PackedVector2Array([Vector2(-2.4, -1.52), Vector2(pl + 2.4, -1.52), Vector2(pl + 2.4, 1.52), Vector2(-2.4, 1.52)]), 0.014, {"col": Color("#c4ab7c"), "col2": Color("#b89d6c"), "rel_m": 1.6, "rel_k": 0.14, "rel_a": 0.12})
 	# linhas: boleio (nas estacas), popping (1,22 m à frente) e as de retorno
 	var L: Array = []
