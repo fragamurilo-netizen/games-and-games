@@ -1,3 +1,4 @@
+class_name Volley
 extends Duel
 ## Vôlei de quadra (6 contra 6) e de praia (duplas).
 ## Cada toque é um voo da bola até a mão de alguém: passe, levantamento, ataque. O jogador controla
@@ -47,6 +48,50 @@ var bot_q := {}
 const ORDER := [5, 3, 1, 2, 0]
 var rot := [0, 0]
 var pv := Vector3.ZERO             # velocidade da bola depois do ponto
+## Rodízio de verdade (quadra): quem ocupa as posições 1 a 6 no rodízio 0. 0 levantador, 1 e 5 ponteiros, 2 central
+## (o outro central é o líbero, 4, que joga só no fundo e não saca), 3 oposto. Frente = posições 2, 3 e 4.
+const SEQ := [0, 1, 2, 3, 5, 2]
+## Praia: sinal de bloqueio nas costas antes do saque do parceiro.
+const CALLS := ["linha", "diag", "recua"]
+const CALL_TXT := {"linha": "FECHA A PARALELA", "diag": "FECHA A DIAGONAL", "recua": "FINTA E RECUA"}
+## Ataque e saque em suspensão (contato em 0,35): pés plantam com os braços jogados para trás, os dois braços sobem
+## no impulso, arco e flecha no alto (braço esquerdo aponta a bola, cotovelo direito alto e atrás, tronco girado),
+## o braço bate esticado na frente do ombro, o tronco fecha e a mão cruza para o quadril; cai nos dois pés.
+const SPIKE := [
+	[0.0, {"hip": Vector3(0, 0.74, -0.02), "spine": Vector3(26, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.30, 0.86, -0.32), "hr": Vector3(-0.34, 0.86, -0.34), "hlf": Vector3(0, -1, -0.3), "hrf": Vector3(0, -1, -0.3), "fl": Vector3(0.16, 0.085, 0.14), "fr": Vector3(-0.16, 0.085, -0.06), "flf": Vector3(0.0, 0, 1), "frf": Vector3(-0.3, 0, 1)}],
+	[0.12, {"hip": Vector3(0, 0.98, 0), "spine": Vector3(2, -6, 0), "head": Vector3(-26, 10, 0), "hl": Vector3(0.20, 1.90, 0.30), "hr": Vector3(-0.30, 1.80, 0.12), "fl": Vector3(0.14, 0.10, -0.04), "fr": Vector3(-0.16, 0.12, -0.10), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
+	[0.24, {"hip": Vector3(0, 0.98, 0), "rot": Vector3(-8, -30, 0), "spine": Vector3(-18, -24, 0), "head": Vector3(-14, 44, 0), "hl": Vector3(0.14, 2.02, 0.36), "hr": Vector3(-0.42, 1.80, -0.20), "hrp": Vector3(-1, 0.4, -0.5), "hrf": Vector3(0.1, 0.6, -0.8), "hrn": Vector3(0.3, 0.8, 0.5), "fl": Vector3(0.12, 0.26, -0.20), "fr": Vector3(-0.16, 0.42, -0.36), "flf": Vector3(0, -1, 0.1), "frf": Vector3(0, -1, -0.5)}],
+	[0.35, {"hip": Vector3(0, 0.98, 0), "rot": Vector3(4, 6, 0), "spine": Vector3(8, 10, 4), "head": Vector3(-12, 0, 0), "hl": Vector3(0.26, 1.12, 0.20), "hr": Vector3(-0.12, 2.12, 0.30), "hrp": Vector3(-1, 0.2, 0.2), "hrf": Vector3(0, 1, 0.3), "hrn": Vector3(0, -0.3, 1), "fl": Vector3(0.12, 0.20, -0.02), "fr": Vector3(-0.16, 0.26, -0.12), "flf": Vector3(0, -1, 0.4), "frf": Vector3(0, -1, 0.2)}],
+	[0.52, {"hip": Vector3(0, 0.95, 0.02), "rot": Vector3(10, 24, 0), "spine": Vector3(36, 16, 0), "head": Vector3(-20, -18, 0), "hl": Vector3(0.30, 1.02, 0.10), "hr": Vector3(0.14, 0.94, 0.48), "hrf": Vector3(0.2, -0.8, 0.5), "hrn": Vector3(0.3, -0.4, -0.8), "fl": Vector3(0.14, 0.14, 0.14), "fr": Vector3(-0.16, 0.14, 0.10), "flf": Vector3(0, -0.6, 1), "frf": Vector3(0, -0.6, 1)}],
+	[0.72, {"hip": Vector3(0, 0.84, 0.02), "spine": Vector3(26, 6, 0), "head": Vector3(-16, 0, 0), "hl": Vector3(0.32, 1.00, 0.28), "hr": Vector3(-0.06, 0.96, 0.42), "fl": Vector3(0.18, 0.10, 0.10), "fr": Vector3(-0.18, 0.10, 0.04), "flf": Vector3(0.1, -0.3, 1), "frf": Vector3(-0.1, -0.3, 1)}],
+	[0.90, {"hip": Vector3(0, 0.72, 0), "spine": Vector3(30, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.30, 0.94, 0.32), "hr": Vector3(-0.28, 0.92, 0.34), "hrf": Vector3(0, 0, 1), "hrn": Vector3(1, 0, 0), "fl": Vector3(0.20, 0.085, 0.10), "fr": Vector3(-0.20, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
+]
+## Bloqueio (topo do salto em 0,30): pernas dobradas com as mãos na altura dos ombros, as mãos sobem juntas e passam
+## por cima da rede, ombros encolhidos e dedos abertos; na descida as mãos voltam na vertical para não tocar a rede.
+const BLOCK := [
+	[0.0, {"hip": Vector3(0, 0.76, -0.02), "spine": Vector3(12, 0, 0), "head": Vector3(-16, 0, 0), "hl": Vector3(0.26, 1.46, 0.24), "hr": Vector3(-0.26, 1.46, 0.24), "hlf": Vector3(0, 1, 0.1), "hrf": Vector3(0, 1, 0.1), "hln": Vector3(0, 0, 1), "hrn": Vector3(0, 0, 1), "fl": Vector3(0.20, 0.085, 0.04), "fr": Vector3(-0.20, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[0.12, {"hip": Vector3(0, 0.64, -0.04), "spine": Vector3(18, 0, 0), "head": Vector3(-22, 0, 0), "hl": Vector3(0.24, 1.30, 0.22), "hr": Vector3(-0.24, 1.30, 0.22), "hlf": Vector3(0, 1, 0.1), "hrf": Vector3(0, 1, 0.1), "hln": Vector3(0, 0, 1), "hrn": Vector3(0, 0, 1), "fl": Vector3(0.20, 0.085, 0.04), "fr": Vector3(-0.20, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[0.30, {"hip": Vector3(0, 0.98, 0.0), "spine": Vector3(10, 0, 0), "head": Vector3(-6, 0, 0), "hl": Vector3(0.17, 2.18, 0.44), "hr": Vector3(-0.17, 2.18, 0.44), "hlf": Vector3(0.1, 1, 0.6), "hrf": Vector3(-0.1, 1, 0.6), "hln": Vector3(0, -0.4, 1), "hrn": Vector3(0, -0.4, 1), "fl": Vector3(0.13, 0.10, 0.0), "fr": Vector3(-0.13, 0.10, -0.02), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
+	[0.55, {"hip": Vector3(0, 0.98, -0.02), "spine": Vector3(4, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.18, 2.14, 0.22), "hr": Vector3(-0.18, 2.14, 0.22), "hlf": Vector3(0, 1, 0.1), "hrf": Vector3(0, 1, 0.1), "hln": Vector3(0, 0, 1), "hrn": Vector3(0, 0, 1), "fl": Vector3(0.14, 0.12, 0.0), "fr": Vector3(-0.14, 0.12, 0.0), "flf": Vector3(0, -1, 0.5), "frf": Vector3(0, -1, 0.5)}],
+	[0.85, {"hip": Vector3(0, 0.74, -0.02), "spine": Vector3(16, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.28, 1.42, 0.26), "hr": Vector3(-0.28, 1.42, 0.26), "hlf": Vector3(0, 1, 0.2), "hrf": Vector3(0, 1, 0.2), "hln": Vector3(0, 0, 1), "hrn": Vector3(0, 0, 1), "fl": Vector3(0.20, 0.085, 0.04), "fr": Vector3(-0.20, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+]
+## Manchete (contato em 0,35): base larga e baixa, braços juntos e esticados formando a plataforma antes da bola,
+## as pernas empurram (não os braços) e os braços acompanham até o peito, sem passar dos ombros.
+const DIG := [
+	[0.0, {"hip": Vector3(0, 0.70, -0.06), "spine": Vector3(34, 0, 0), "head": Vector3(-22, 0, 0), "hl": Vector3(0.20, 0.80, 0.40), "hr": Vector3(-0.20, 0.80, 0.40), "hln": Vector3(-1, 0.3, 0), "hrn": Vector3(1, 0.3, 0), "fl": Vector3(0.32, 0.085, 0.12), "fr": Vector3(-0.32, 0.085, -0.10), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
+	[0.22, {"hip": Vector3(0, 0.56, -0.08), "spine": Vector3(38, 0, 0), "head": Vector3(-28, 0, 0), "hl": Vector3(0.035, 0.48, 0.54), "hr": Vector3(-0.035, 0.48, 0.54), "hlf": Vector3(0, -0.5, 1), "hrf": Vector3(0, -0.5, 1), "hln": Vector3(-1, 0.4, 0), "hrn": Vector3(1, 0.4, 0), "fl": Vector3(0.34, 0.085, 0.18), "fr": Vector3(-0.34, 0.085, -0.12), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
+	[0.35, {"hip": Vector3(0, 0.64, -0.02), "spine": Vector3(32, 0, 0), "head": Vector3(-26, 0, 0), "hl": Vector3(0.035, 0.62, 0.62), "hr": Vector3(-0.035, 0.62, 0.62), "hlf": Vector3(0, -0.3, 1), "hrf": Vector3(0, -0.3, 1), "hln": Vector3(-1, 0.4, 0), "hrn": Vector3(1, 0.4, 0), "fl": Vector3(0.34, 0.085, 0.18), "fr": Vector3(-0.34, 0.085, -0.12), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
+	[0.55, {"hip": Vector3(0, 0.80, 0.04), "spine": Vector3(20, 0, 0), "head": Vector3(-26, 0, 0), "hl": Vector3(0.035, 0.96, 0.60), "hr": Vector3(-0.035, 0.96, 0.60), "hlf": Vector3(0, 0.1, 1), "hrf": Vector3(0, 0.1, 1), "hln": Vector3(-1, 0.4, 0), "hrn": Vector3(1, 0.4, 0), "fl": Vector3(0.30, 0.085, 0.16), "fr": Vector3(-0.30, 0.11, -0.08), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, -0.3, 1)}],
+	[0.80, {"hip": Vector3(0, 0.80, 0), "spine": Vector3(24, 0, 0), "head": Vector3(-16, 0, 0), "hl": Vector3(0.24, 0.90, 0.40), "hr": Vector3(-0.24, 0.90, 0.40), "hln": Vector3(-1, 0.2, 0), "hrn": Vector3(1, 0.2, 0), "fl": Vector3(0.28, 0.085, 0.08), "fr": Vector3(-0.28, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
+]
+## Sinal de bloqueio nas costas (praia): mãos atrás da lombar, tronco reto, de frente para a rede.
+const SIGNAL := [
+	[0.0, {"hip": Vector3(0, 0.86, 0), "spine": Vector3(10, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.10, 0.98, -0.20), "hr": Vector3(-0.10, 0.98, -0.20), "hlf": Vector3(0, -0.3, -1), "hrf": Vector3(0, -0.3, -1), "hln": Vector3(0, 0, -1), "hrn": Vector3(0, 0, -1), "fl": Vector3(0.18, 0.085, 0.04), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[9.0, {"hip": Vector3(0, 0.86, 0), "spine": Vector3(10, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.10, 0.98, -0.20), "hr": Vector3(-0.10, 0.98, -0.20), "hlf": Vector3(0, -0.3, -1), "hrf": Vector3(0, -0.3, -1), "hln": Vector3(0, 0, -1), "hrn": Vector3(0, 0, -1), "fl": Vector3(0.18, 0.085, 0.04), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
+]
+var wind := Vector3.ZERO           # praia: aceleração que o vento dá à bola (m/s²)
+var bcall := ["linha", "linha"]
+var grade := ""                    # passe que chega ao levantador: A, B ou C
 
 
 func _side(p: Dictionary, fora: bool) -> Array:
@@ -144,7 +189,11 @@ func W(s: int, q: Vector2, y := 0.0) -> Vector3:
 func _match() -> void:
 	server = rng.randi() % 2
 	pts = [0, 0]
-	rot = [rng.randi() % 2, rng.randi() % 2] if beach else [0, 0]
+	rot = [rng.randi() % 2, rng.randi() % 2] if beach else [0, rng.randi() % 6]
+	wind = Vector3.ZERO
+	if beach:
+		var a := rng.randf() * TAU
+		wind = Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.25, 1.0)
 	_new_point()
 
 
@@ -163,8 +212,11 @@ func _new_point() -> void:
 	slow = 1.0
 	if trail:
 		trail.clear()
-	srv = rot[server] % 2 if beach else ORDER[rot[server] % ORDER.size()]
+	srv = rot[server] % 2 if beach else int(SEQ[rot[server] % 6])
 	last = server
+	grade = ""
+	if beach:
+		bcall[1] = CALLS[rng.randi() % 3] if rng.randf() < 0.7 else "linha"
 	_shape("saque")
 
 
@@ -177,19 +229,58 @@ func _shape(fase: String) -> void:
 			var defend := false
 			match fase:
 				"saque":
-					base = (HOME2 if beach else HOME6)[i]
+					base = _home(s, i)
 					if s == server and i == srv:
 						base = Vector2(1.8, HL + (1.3 if not beach else 1.0))
 					elif s == server:
-						base = (DEF2[0] if beach else DEF6[i])
+						base = (DEF2[0] if beach else _def(s, i))
 				"ataque0", "ataque1":
 					defend = s != int(fase.right(1))
-					base = (DEF2 if beach else DEF6)[i] if defend else (HOME2 if beach else HOME6)[i]
+					base = (DEF2[i] if beach else _def(s, i)) if defend else _home(s, i)
 				_:
-					base = (HOME2 if beach else HOME6)[i]
+					base = _home(s, i)
 			m.goal = W(s, base)
 			m.top = 5.0
 			m.stance = "rede" if defend and base.y < 1.2 else ("baixa" if base.y > 4.0 else "base")
+
+
+# ------------------------------------------------------------------ rodízio
+
+## Quem está na rede (posições 2, 3 e 4) no rodízio atual do lado s. Na praia, os dois.
+func _front(s: int) -> Array:
+	if beach:
+		return [0, 1]
+	var k := int(rot[s]) % 6
+	return [SEQ[(1 + k) % 6], SEQ[(2 + k) % 6], SEQ[(3 + k) % 6]]
+
+
+## Ponteiro da rede e ponteiro do fundo.
+func _oh(s: int, front: bool) -> int:
+	var f := 1 in _front(s)
+	return (1 if f else 5) if front else (5 if f else 1)
+
+
+## Lugar de espera de cada um (x para a direita do time, z para o fundo), conforme o rodízio.
+func _home(s: int, i: int) -> Vector2:
+	if beach:
+		return HOME2[i]
+	var fr := _front(s)
+	match i:
+		0: return Vector2(1.0, 1.0)
+		2: return Vector2(-0.2, 1.6)
+		4: return Vector2(0.2, 6.8)
+		3: return Vector2(3.0, 2.4) if 3 in fr else Vector2(3.2, 5.6)
+	return Vector2(-3.1, 2.6) if i in fr else Vector2(-3.0, 6.0)
+
+
+## Lugar na defesa: os três da rede para o bloqueio, os outros no fundo.
+func _def(s: int, i: int) -> Vector2:
+	var fr := _front(s)
+	match i:
+		2: return Vector2(0.0, 0.9)
+		4: return Vector2(0.0, 7.4)
+		0, 3: return Vector2(3.0, 0.9) if i in fr else Vector2(3.3, 5.4)
+	return Vector2(-3.0, 0.9) if i in fr else Vector2(-3.3, 5.4)
 
 
 # ------------------------------------------------------------------ voo da bola
@@ -198,7 +289,7 @@ func _shape(fase: String) -> void:
 func _launch(p0: Vector3, p1: Vector3, T: float, g := 9.8, w := 0.0) -> void:
 	var v := (p1 - p0) / T
 	v.y += 0.5 * g * T
-	fl = {"p0": p0, "v": v, "g": g, "T": T, "w": w}
+	fl = {"p0": p0, "v": v, "g": g, "T": T, "w": w, "wk": 1.0}
 	tb = 0.0
 	trail.clear()
 
@@ -209,7 +300,14 @@ func _bpos(u: float) -> Vector3:
 	if w != 0.0:
 		var k := clampf(u / float(fl["T"]), 0.0, 1.0)
 		q.x += w * sin(k * TAU * 1.5) * sin(PI * k)
+	if wind != Vector3.ZERO:
+		q += _drift(u)
 	return q
+
+
+## Quanto o vento empurrou a bola depois de u segundos de voo.
+func _drift(u: float) -> Vector3:
+	return wind * float(fl.get("wk", 1.0)) * 0.5 * u * u
 
 
 func _is_out(L: Vector3) -> bool:
@@ -235,6 +333,8 @@ func _receive(s: int, hard: float) -> void:
 			c += 0.35
 		if i == 0 and not beach:
 			c += 0.30
+		if i == 4 and not beach:
+			c -= 0.12      # o líbero chama a bola
 		if s == last and i == last_i:
 			c += 9.0
 		if c < best:
@@ -303,6 +403,16 @@ func _step_movers(dt: float) -> void:
 func _serve() -> void:
 	var m: Mover = M[server][srv]
 	m.stance = "base"
+	if beach:
+		# o parceiro na rede mostra o sinal de bloqueio nas costas; {l} muda o sinal antes do nosso saque
+		var bk: Mover = M[server][1 - srv]
+		bk.goal = W(server, DEF2[0])
+		if st_t > 0.3 and bk.at_goal(0.4) and not (bk.k >= 0.0 and bk.keys == SIGNAL):
+			bk.yaw = PI if server == 0 else 0.0
+			bk.act(SIGNAL, 0.0, 9.0)
+		if server == 0 and Ctl.hit("l"):
+			bcall[0] = CALLS[(CALLS.find(bcall[0]) + 1) % 3]
+			hud.pop(CALL_TXT[bcall[0]], Hud.TEAL, Vector2(hud.W * 0.5, hud.H * 0.24), 0.9)
 	if st_t < 1.0:
 		press_t = -9.0
 		bp = m.a.palm(0) + Vector3(0, 0.12, 0)
@@ -311,7 +421,7 @@ func _serve() -> void:
 	var power := serve_u
 	if m.k < 0.0 and serve_u > 0.45:
 		m.hands = 1
-		m.act(Plays.SPIKE, 0.0, 0.9, null, 0.35, 0.35 / 0.52)
+		m.act(SPIKE, 0.0, 0.9, null, 0.35, 0.35 / 0.52)
 		m.leap(0.38, 0.52)
 		m.goal = m.p + W(server, Vector2(0, -0.8))
 	var hand: Vector3 = m.p + W(server, Vector2(0.10, -0.55)) + Vector3(0, HC - 0.45, 0)
@@ -368,7 +478,13 @@ func _serve() -> void:
 	out = _is_out(L)
 	# viagem mergulha com o giro; flutuante vem sem giro e balança
 	_launch(bp, L, T, 13.0 if kd == "x" else 9.8, (rng.randf_range(0.16, 0.34) * (1.0 if rng.randf() < 0.5 else -1.0)) if kd == "y" else 0.0)
+	fl["wk"] = {"x": 0.6, "y": 1.6}.get(kd, 1.0)
 	_lift_over()
+	if beach:
+		out = _is_out(_bpos(float(fl["T"])))
+		for mm: Mover in M[server]:
+			if mm.k >= 0.0 and mm.keys == SIGNAL:
+				mm.release()
 	slow = 0.92 if o == 0 else 1.0
 	_shape("ataque%d" % server if false else "saque")
 	_receive(o, float({"x": 0.42, "y": 0.28}.get(kd, 0.12)) * q)
@@ -385,7 +501,9 @@ func _lift_over() -> void:
 		var tn := -p0.z / v.z
 		if _bpos(tn).y > NET + 0.16:
 			return
-		_launch(p0, _bpos(float(fl["T"])), float(fl["T"]) * 1.05, float(fl["g"]), float(fl.get("w", 0.0)))
+		var wk := float(fl.get("wk", 1.0))
+		_launch(p0, _bpos(float(fl["T"])) - _drift(float(fl["T"])), float(fl["T"]) * 1.05, float(fl["g"]), float(fl.get("w", 0.0)))
+		fl["wk"] = wk
 
 
 func _net_fault(s: int) -> void:
@@ -411,7 +529,7 @@ func _play_ball() -> void:
 					nx = {}
 				return
 			"dig":
-				_prep(tn - tb, Plays.DIG if (M[s][nx["i"]] as Mover).dist(nx["pos"]) < 1.25 else Plays.DIVE)
+				_prep(tn - tb, DIG if (M[s][nx["i"]] as Mover).dist(nx["pos"]) < 1.25 else Plays.DIVE)
 				if tb >= tn:
 					_dig()
 			"set":
@@ -432,7 +550,7 @@ func _prep(left: float, kk: Array) -> void:
 	if left < 0.35 and m.k < 0.0 and not nx.has("armou"):
 		nx["armou"] = true
 		m.hands = 1 if kk == Plays.DIVE else 2
-		m.ct_off = [Vector3(0.04, -0.10, 0.02), Vector3(-0.04, -0.10, 0.02)] if kk == Plays.DIG else ([Vector3(0.12, -0.02, -0.05), Vector3(-0.12, -0.02, -0.05)] if kk == Plays.SET else [Vector3.ZERO, Vector3(0, -0.05, 0)])
+		m.ct_off = [Vector3(0.04, -0.10, 0.02), Vector3(-0.04, -0.10, 0.02)] if kk == DIG else ([Vector3(0.12, -0.02, -0.05), Vector3(-0.12, -0.02, -0.05)] if kk == Plays.SET else [Vector3.ZERO, Vector3(0, -0.05, 0)])
 		m.act(kk, 0.35 - maxf(left, 0.02), -1.0, nx["pos"], 0.35)
 		if kk == Plays.DIVE:
 			m.freeze = true
@@ -515,6 +633,8 @@ func _dig() -> void:
 	var sm: Mover = M[s][si]
 	tp.y = 2.10 * sm.a.hip_h / 0.95
 	_launch(bp, tp, 1.35 if not beach else 1.45)
+	if beach:
+		tp = _bpos(float(fl["T"]))
 	nx = {"kind": "set", "s": s, "i": si, "t": fl["T"], "pos": tp, "hard": 0.0, "pq": q}
 	_shape("ataque%d" % s)
 
@@ -527,23 +647,49 @@ func _lift() -> void:
 	var q := 0.4
 	var ch := 1
 	var tip := false
+	var alta := false
+	# o passe decide o cardápio: A tudo, B sem bola rápida, C só bola alta na ponta ou na saída
+	grade = "A" if pq >= 0.68 else ("B" if pq >= 0.40 else "C")
+	var L := lv()
+	var dw := Vector3.ZERO
 	if s == 0:
 		var pt := _timing(0.45)
 		q = 0.32 if pt < 0.0 else pt
 		if pt >= 0.0:
 			_praise(q)
 			tip = press_k == "b"
+			alta = press_k == "x"
 		var dx := press_d.x if pt >= 0.0 else Ctl.dir.x
 		var dy := press_d.y if pt >= 0.0 else Ctl.dir.y
+		dw = Vector3(dx, 0, -dy)
 		ch = 3 if dx > 0.3 else (2 if dy > 0.4 and dx > -0.3 else (4 if dy < -0.4 and dx > -0.3 else 1))
+		if pt >= 0.0 and press_k == "y":
+			ch = 6
 	else:
-		var L := lv()
 		q = clampf(rng.randfn(0.55 + 0.35 * L, 0.12), 0.2, 1.0)
 		tip = rng.randf() < 0.03 + 0.04 * L
 		var r := rng.randf()
-		ch = 1 if r < 0.38 else (3 if r < 0.66 else (2 if r < 0.86 else 4))
-	if m.a.info.get("eu", false) and beach:
-		pass
+		match grade:
+			"A": ch = 1 if r < 0.32 else (2 if r < 0.52 else (3 if r < 0.74 else (4 if r < 0.86 else 6)))
+			"B": ch = 1 if r < 0.45 else (3 if r < 0.80 else 4)
+			_: ch = 1 if r < 0.6 else 3
+		alta = grade == "C" or rng.randf() < 0.08
+	if not beach:
+		if grade == "B" and ch in [2, 6]:
+			ch = 1
+			if s == 0:
+				hud.pop("PASSE B: SEM BOLA RÁPIDA", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.24), 0.9)
+		elif grade == "C":
+			if ch in [2, 4, 6]:
+				ch = 1
+			if s == 0 and not alta:
+				hud.pop("PASSE C: SÓ BOLA ALTA", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.24), 0.9)
+			alta = true
+		# ataque de segunda só para quem está na rede
+		if tip and not int(nx["i"]) in _front(s):
+			tip = false
+			if s == 0:
+				hud.pop("LEVANTADOR NO FUNDO: NÃO PODE ATACAR", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.24), 1.0)
 	q *= 1.0 - 0.4 * smoothstep(0.7, 2.2, d)
 	q = clampf(q * lerpf(0.75, 1.05, pq), 0.1, 1.0)
 	Sfx.play("soco", 0.25, 2.2)
@@ -555,27 +701,65 @@ func _lift() -> void:
 		nx = {"kind": "atk", "s": s, "i": last_i, "t": 0.0, "pos": bp, "q": 0.6, "tip": true}
 		_attack()
 		return
-	var hi := ch
-	var hx: float = {1: -3.5, 2: 0.0, 3: 3.4, 4: 0.4}[ch]
-	if ch == 4 and not beach:
-		hi = 5            # pipe: ataque do fundo, por trás da linha de 3 m
+	var hi := 1
+	var hx := -3.5
+	var hy := 0.85
+	var T := 1.30
 	if beach:
 		hi = 1 - last_i
 		hx = clampf((M[s][hi] as Mover).p.x * (1 if s == 0 else -1) * 0.85, -2.8, 2.8)
-	elif hi == last_i:
-		hi = 1
-		hx = -3.5
-	if pq < 0.35 and ch in [2, 4] and not beach:
-		hi = 1
-		hx = -3.5
-	var T := 1.30 if not ch in [2, 4] or beach else (0.80 if ch == 2 else 1.05)
-	var tp := W(s, Vector2(hx + rng.randfn(0, 0.5) * (1.0 - q), (0.85 if hi != 5 else 2.7) + (1.0 - q) * rng.randf_range(0.1, 1.5)))
+		T = 1.30
+	else:
+		var fr := _front(s)
+		match ch:
+			1:
+				hi = _oh(s, true)
+			2:
+				hi = 2
+				hx = 0.0
+				T = 0.62          # bola rápida de meio (tempo 1)
+			3:
+				hi = 3
+				hx = 3.4
+				if not 3 in fr:
+					hy = 2.7      # oposto no fundo: ataca de trás da linha de 3 m
+					hx = 3.0
+					T = 1.15
+			4:
+				hi = _oh(s, false)
+				hx = 0.4
+				hy = 2.7
+				T = 1.05
+			6:
+				hi = 2
+				hx = 2.3
+				T = 0.72          # china: o central corre por trás do levantador
+		if hi == last_i:
+			hi = _oh(s, true) if last_i != _oh(s, true) else 3
+			hx = -3.5 if hi != 3 else 3.4
+			hy = 0.85
+			T = 1.30
+	if alta:
+		T = 1.65
+		q = minf(q + 0.08, 1.0)
+	var tp := W(s, Vector2(hx + rng.randfn(0, 0.5) * (1.0 - q), hy + (1.0 - q) * rng.randf_range(0.1, 1.5)))
 	tp.y = HC * lerpf(0.93, 1.0, q)
-	_launch(bp, tp, T)
-	nx = {"kind": "atk", "s": s, "i": hi, "t": T, "pos": tp, "q": q}
+	if beach and wind != Vector3.ZERO:
+		# o vento leva o levantamento: o levantador compensa (o jogador apontando contra o vento)
+		var comp := 0.35 + 0.5 * L if s == 1 else 0.3 + 0.65 * clampf(dw.dot(-wind.normalized()), 0.0, 1.0)
+		var dr := wind * 0.5 * T * T
+		_launch(bp, tp - dr * comp, T)
+		var real := _bpos(T)
+		var miss := Vector2(real.x - tp.x, real.z - tp.z).length()
+		q *= 1.0 - 0.35 * clampf(miss / 1.2, 0.0, 1.0)
+		tp = real
+	else:
+		_launch(bp, tp, T)
+	nx = {"kind": "atk", "s": s, "i": hi, "t": T, "pos": tp, "q": q, "set": ch, "alta": alta}
+	note("levantamento %d passe %s jogada %d%s" % [s, grade, ch, " alta" if alta else ""])
 	_shape("ataque%d" % s)
 	_cover(s, hi, tp)
-	_set_block(1 - s, tp, T, ch)
+	_set_block(1 - s, tp, T, ch, alta)
 
 
 ## Cobertura: quem ataca ganha companheiros em volta para a bola que volta do bloqueio; a defesa acompanha o lado do ataque.
@@ -600,28 +784,59 @@ func _cover(s: int, hi: int, tp: Vector3) -> void:
 		m.goal.x = clampf(m.goal.x + tp.x * 0.22, -HW + 0.4, HW - 0.4)
 
 
-## Prepara o bloqueio do lado s contra o ataque em tp daqui a T segundos.
-func _set_block(s: int, tp: Vector3, T: float, ch: int) -> void:
+## Prepara o bloqueio do lado s contra o ataque em tp daqui a T segundos. Bola rápida pega bloqueio simples e
+## atrasado; bola alta dá tempo de fechar duplo ou triplo. Na praia o bloqueador segue o sinal combinado.
+func _set_block(s: int, tp: Vector3, T: float, ch: int, alta := false) -> void:
 	blk = [[], []]
+	var L := lv() if s == 1 else 0.6
+	if beach:
+		_beach_block(s, tp, T, L)
+		return
 	var cand: Array = []
-	for i in N:
-		if beach and i != 0 or not beach and not i in [0, 1, 2]:
-			continue
+	for i: int in _front(s):
 		cand.append([absf((M[s][i] as Mover).p.x - tp.x), i])
 	cand.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var L := lv() if s == 1 else 0.6
-	var n := 1 if beach or ch in [2, 4] else (2 if rng.randf() < 0.45 + 0.4 * L else 1)
+	var quick := ch in [2, 6]
+	var n := 1 if quick else (mini(3, cand.size()) if alta else (2 if rng.randf() < 0.45 + 0.4 * L else 1))
 	for k in n:
 		var m: Mover = M[s][cand[k][1]]
-		var gx := tp.x + (0.0 if k == 0 else 0.62 * signf(m.p.x - tp.x + 0.001))
+		var gx := tp.x + (0.0 if k == 0 else 0.62 * (1.0 if k == 1 else -1.0) * signf(m.p.x - tp.x + 0.001))
 		if s == 1 and rng.randf() > 0.45 + 0.45 * L:
 			gx += rng.randf_range(-1.4, 1.4)
 		m.goal = Vector3(clampf(gx, -HW, HW), 0, 0.55 if s == 0 else -0.55)
 		m.top = 4.4
 		m.stance = "rede"
-		blk[s].append({"m": m, "jump": T + rng.randfn(0.02, 0.05 + 0.10 * (1.0 - L)), "on": false, "k": k})
+		var late := rng.randf_range(0.03, 0.10) if quick else 0.0
+		blk[s].append({"m": m, "jump": T + late + rng.randfn(0.02, 0.05 + 0.10 * (1.0 - L)), "on": false, "k": k})
 	if s == 0:
 		my_blk = blk[0][0]["m"]
+
+
+## Praia: o bloqueador fecha a paralela ou a diagonal (ou finge e recua) e o parceiro defende o outro lado.
+func _beach_block(s: int, tp: Vector3, T: float, L: float) -> void:
+	var c: String = bcall[s]
+	var hs := signf(tp.x + 0.001)
+	var zs := 1.0 if s == 0 else -1.0
+	var bm: Mover = M[s][0]
+	var dm: Mover = M[s][1]
+	dm.top = 5.0
+	dm.stance = "baixa"
+	if c == "recua":
+		bm.goal = Vector3(tp.x * 0.5, 0, zs * 3.0)
+		bm.stance = "baixa"
+		dm.goal = Vector3(-tp.x * 0.3, 0, zs * 6.0)
+		my_blk = null
+		return
+	var gx := tp.x + hs * 0.30 if c == "linha" else tp.x - hs * 0.40
+	if s == 1 and rng.randf() > 0.5 + 0.4 * L:
+		gx += rng.randf_range(-0.8, 0.8)
+	bm.goal = Vector3(clampf(gx, -HW, HW), 0, zs * 0.55)
+	bm.top = 4.4
+	bm.stance = "rede"
+	dm.goal = Vector3(-hs * 1.8, 0, zs * 5.4) if c == "linha" else Vector3(hs * 2.9, 0, zs * 5.6)
+	blk[s].append({"m": bm, "jump": T + rng.randfn(0.02, 0.05 + 0.10 * (1.0 - L)), "on": false, "k": 0})
+	if s == 0:
+		my_blk = bm
 
 
 ## Corrida e salto do atacante; salto dos bloqueadores.
@@ -640,7 +855,7 @@ func _approach(left: float) -> void:
 		m.ct_off = [Vector3.ZERO, Vector3(0, -0.10, -0.06)]
 		var need := maxf(0.35, pos.y - 2.08 * m.a.hip_h / 0.95 - 0.05)
 		m.leap(need, maxf(left, 0.2))
-		m.act(Plays.SPIKE, 0.0, 0.9, pos, 0.35, 0.35 / maxf(left, 0.2))
+		m.act(SPIKE, 0.0, 0.9, pos, 0.35, 0.35 / maxf(left, 0.2))
 		var land := pos + back * 0.22 - W(s, Vector2(0.16, 0))
 		m.v = Vector3(land.x - m.p.x, 0, land.z - m.p.z) / maxf(left, 0.2)
 		m.goal = land
@@ -663,7 +878,7 @@ func _approach(left: float) -> void:
 			b["on"] = true
 			bm.hands = 2
 			bm.leap(0.62 if ev["sexo"] == "m" else 0.52, tc)
-			bm.act(Plays.BLOCK, 0.0)
+			bm.act(BLOCK, 0.0)
 			bm.freeze = true
 
 
@@ -767,13 +982,22 @@ func _attack() -> void:
 		if bestd < 0.62:
 			var tim := 1.0 - absf(tb - float(hitb["jump"])) / 0.24
 			var pb := (0.86 - bestd * 0.55) * lerpf(0.55, 1.0, tim) * lerpf(1.0, 0.62, q) * (byd(1.15, 1.0, 0.9) if o == 0 else lerpf(0.75, 1.05, L))
+			# duplo e triplo fecham mais a rede
+			var more := 0
+			for b: Dictionary in blk[o]:
+				if b["on"] and b != hitb and absf((b["m"] as Mover).p.x - xc) < 1.3:
+					more += 1
+			pb *= 1.0 + 0.16 * more
 			if rng.randf() < pb:
 				_blocked(o, hitb["m"], xc, tim)
 				return
 	out = _is_out(tgt)
 	var lift := kd in ["b", "y"]
 	_launch(from, tgt, T, 13.5 if kd == "x" else (12.0 if kd == "a" else 9.8))
+	fl["wk"] = {"x": 0.3, "a": 0.5}.get(kd, 1.2)
 	_lift_over()
+	if beach:
+		out = _is_out(_bpos(float(fl["T"])))
 	if lift and o == 0:
 		hud.pop("LARGADA!" if kd == "b" else "POR CIMA!", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.26), 0.7)
 	slow = byd(0.62, 0.74, 0.86) if o == 0 and kd in ["a", "x"] else 1.0
@@ -866,6 +1090,9 @@ func _after_point() -> void:
 			m.clip("comemorar_pulo", {"blend": 0.3, "from": 0.0}, 9.0)
 		over(win, "%d a %d" % [a, b])
 	else:
+		if beach and (a + b) % 7 == 0:
+			wind = -wind
+			hud.say("TROCA DE LADO", "O vento agora sopra do outro lado", Hud.WHITE, 1.6)
 		_new_point()
 
 
@@ -955,11 +1182,30 @@ func _hud(h: Hud) -> void:
 		h.ring(serve_u, absf(serve_u - 1.0) < 0.1, "a", "SAQUE", Vector2(h.W * 0.74, h.H * 0.56))
 	elif ring_u > 0.0:
 		h.ring(ring_u, absf(ring_u - 1.0) < 0.14, "a", ring_lab, Vector2(h.W * 0.80, h.H * 0.58))
+	# rodízio (quadra), vento e sinal de bloqueio (praia), passe que chegou ao levantador
+	if beach:
+		var c := Vector2(h.W - 110, 190)
+		var wd := Vector2(wind.x, wind.z)
+		h.draw_circle(c, 34, Color(Hud.NAVY, 0.6), true, -1, true)
+		if wd.length() > 0.01:
+			var e := c + wd.normalized() * 26.0
+			h.draw_line(c - wd.normalized() * 22.0, e, Hud.GOLD, 4.0, true)
+			h.draw_colored_polygon(PackedVector2Array([e + wd.normalized() * 8.0, e + wd.normalized().orthogonal() * 7.0, e - wd.normalized().orthogonal() * 7.0]), Hud.GOLD)
+		h.text(c + Vector2(0, 54), "Vento %d km/h" % roundi(wind.length() * 18.0), 18, Hud.WHITE, "texto_forte", 0, 4)
+		if st == "saque" and server == 0:
+			h.text(Vector2(48, h.H - 116), "Sinal: %s  ({l} muda)" % CALL_TXT[bcall[0]], 20, Hud.TEAL, "texto_forte", -1, 4)
+	else:
+		var fr := _front(0)
+		h.text(Vector2(48, h.H - 116), "Rodízio %d · levantador %s" % [int(rot[0]) % 6 + 1, "na rede" if 0 in fr else "no fundo"], 19, Hud.WHITE, "texto_forte", -1, 4)
+	if ring_lab == "LEVANTE" and grade == "" and not nx.is_empty():
+		var g := "A" if float(nx.get("pq", 0.5)) >= 0.68 else ("B" if float(nx.get("pq", 0.5)) >= 0.40 else "C")
+		var gt: String = {"A": "Passe A: todas as bolas", "B": "Passe B: sem bola rápida", "C": "Passe C: só bola alta"}[g]
+		h.text(Vector2(h.W * 0.5, h.H * 0.20), gt, 26, Hud.TEAL if g == "A" else (Hud.GOLD if g == "B" else Hud.CORAL), "texto_forte", 0, 5)
 	if t < 45.0 or ring_lab == "LEVANTE":
-		var s := "{dir} mira  ·  {a} saque seguro  {x} viagem  {y} flutuante"
+		var s := "{dir} mira  ·  {a} saque seguro  {x} viagem (forte, erra mais)  {y} flutuante"
 		match ring_lab:
 			"PASSE", "DEFESA": s = "{a} na hora em que a bola chega  ·  {dir} corre"
-			"LEVANTE": s = "{left} ponta   {up} meio   {right} saída   {down} fundo  +  {a}    {b} largada de segunda" if not beach else "{a} levanta  ·  {b} larga de segunda"
+			"LEVANTE": s = "{left} ponta  {up} meio  {right} saída  {down} pipe  + {a}   {y} china   {x} bola alta   {b} de segunda" if not beach else "{a} levanta ({dir} contra o vento corrige)  ·  {b} larga de segunda"
 			"ATAQUE": s = "{dir} mira  ·  {a} cortada  {x} pancada  {b} largada  {y} por cima"
 			"BLOQUEIO": s = "{a} salta no bloqueio  ·  {left} {right} ajusta"
 		h.hint(s, h.H - 44, 23)
@@ -970,6 +1216,7 @@ func _bot(_dt: float) -> void:
 	Ctl.bot_dir = Vector2.ZERO
 	if st == "saque":
 		Ctl.bot_btn["a"] = server == 0 and serve_u > 0.98
+		Ctl.bot_btn["l"] = beach and server == 0 and st_t > 0.4 and st_t < 0.45 and rng.randf() < 0.5
 		Ctl.bot_dir.x = sin(t)
 		return
 	if st != "jogo" or nx.is_empty() or str(nx["kind"]) == "rede":
@@ -983,6 +1230,9 @@ func _bot(_dt: float) -> void:
 		match str(nx["kind"]):
 			"set": Ctl.bot_dir = [Vector2(-1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(0, -1)][int(t) % 4]
 			"atk": Ctl.bot_dir = Vector2(sin(t * 3.0), cos(t * 2.0))
-		Ctl.bot_btn["x" if int(t) % 4 == 0 else ("b" if int(t) % 9 == 0 and str(nx["kind"]) == "atk" else "a")] = true
+		var k := "x" if int(t) % 4 == 0 else ("b" if int(t) % 9 == 0 and str(nx["kind"]) == "atk" else "a")
+		if str(nx["kind"]) == "set" and int(t) % 5 == 1:
+			k = "y"
+		Ctl.bot_btn[k] = true
 	elif nx["s"] == 1 and str(nx["kind"]) == "atk" and left < 0.24 + d and not blk[0].is_empty() and not blk[0][0]["on"]:
 		Ctl.bot_btn["a"] = true
