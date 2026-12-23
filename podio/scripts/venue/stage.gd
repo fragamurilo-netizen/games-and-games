@@ -125,15 +125,17 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 const FLOORS := {
 	"liso": [0, "#888888", "#777777"], "tartan": [1, "#a83c2c", "#90301f"], "tartan_azul": [1, "#2f6fb8", "#245a9c"], "grama": [2, "#47762f", "#568a3a"],
 	"madeira": [3, "#d29a5c", "#b57c42"], "areia": [4, "#e6cf9c", "#cfb27a"], "concreto": [5, "#b4b4b0", "#9c9c98"], "terra": [6, "#a5764a", "#86592f"],
-	"tatame": [7, "#e8c23a", "#e8c23a"], "lona": [8, "#dfe6ee", "#c8d2de"], "mato": [9, "#5a7f3e", "#7b9150"], "quadra_azul": [1, "#2a63b0", "#24569c"],
-	"quadra_verde": [1, "#2f8a5c", "#27784f"], "asfalto": [5, "#55585e", "#484b52"],
+	"tatame": [7, "#e8c23a", "#e8c23a"], "lona": [8, "#dfe6ee", "#c8d2de"], "mato": [9, "#5a7f3e", "#7b9150"], "quadra_azul": [10, "#2a63b0", "#24569c"],
+	"quadra_verde": [10, "#2f8a5c", "#27784f"], "asfalto": [11, "#55585e", "#484b52"],
 }
 
 
-## Relevo de cada piso: textura, metros por repetição, força, escurecimento.
+## Relevo de cada piso: textura, metros por repetição, força, escurecimento e (mapas mat_*) variação de aspereza.
 const RELIEF := {
-	1: ["borracha", 0.32, 0.55, 0.35], 2: ["grama", 0.62, 0.95, 0.75], 4: ["areia", 1.9, 0.75, 0.35], 5: ["concreto", 1.4, 0.5, 0.25],
-	6: ["areia", 2.6, 0.7, 0.4], 7: ["malha", 0.5, 0.3, 0.2], 8: ["malha", 0.35, 0.14, 0.12], 9: ["grama", 1.1, 1.0, 0.8],
+	1: ["mat_borracha", 0.30, 0.6, 0.35, 0.12], 2: ["grama", 0.62, 0.95, 0.75], 3: ["mat_taco", 1.0, 1.0, 0.0], 4: ["areia", 1.9, 0.75, 0.35],
+	5: ["mat_concreto", 1.5, 0.6, 0.3, 0.2], 6: ["mat_saibro", 0.7, 0.7, 0.35, 0.1], 7: ["mat_tatame", 0.20, 0.38, 0.25, 0.12],
+	8: ["mat_sintetico", 0.30, 0.22, 0.16, 0.12], 9: ["grama", 1.1, 1.0, 0.8], 10: ["mat_sintetico", 0.22, 0.4, 0.22, 0.16],
+	11: ["mat_asfalto", 0.45, 0.85, 0.45, 0.2],
 }
 
 
@@ -152,6 +154,8 @@ static func floor_mat(kind: String, over: Dictionary = {}) -> ShaderMaterial:
 		m.set_shader_parameter("rel_m", rl[1])
 		m.set_shader_parameter("rel_k", rl[2])
 		m.set_shader_parameter("rel_a", rl[3])
+		if rl.size() > 4:
+			m.set_shader_parameter("rel_r", rl[4])
 	for k: String in over:
 		m.set_shader_parameter(k, over[k])
 	return m
@@ -231,8 +235,13 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 		var d := (b - a).normalized()
 		var s := Vector2(-d.y, d.x) * ww * 0.5
 		var e := Vector2.ZERO
-		for p: Vector2 in [a - s - e, b + s + e, b - s + e, a - s - e, a + s - e, b + s + e]:
+		# UV: distância ao eixo da faixa e meia largura, para a borda da tinta sair irregular (line.gdshader)
+		var hw := ww * 0.5
+		var q := [[a - s - e, -hw], [b + s + e, hw], [b - s + e, -hw], [a - s - e, -hw], [a + s - e, hw], [b + s + e, hw]]
+		for k: Array in q:
+			var p: Vector2 = k[0]
 			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(float(k[1]), hw))
 			st.add_vertex(Vector3(p.x, y, p.y))
 	for it: Array in items:
 		match str(it[0]):
@@ -264,13 +273,18 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 					var p1 := Vector2(cos(t1), sin(t1))
 					if str(it[0]) == "c":
 						var q := [c + p0 * (r - w * 0.5), c + p0 * (r + w * 0.5), c + p1 * (r + w * 0.5), c + p1 * (r - w * 0.5)]
+						var us := [-w * 0.5, w * 0.5, w * 0.5, -w * 0.5]
 						for k: int in [0, 1, 2, 0, 2, 3]:
 							st.set_normal(Vector3.UP)
+							st.set_uv(Vector2(us[k], w * 0.5))
 							st.add_vertex(Vector3(q[k].x, y, q[k].y))
 					else:
-						for p: Vector2 in [c, c + p0 * r, c + p1 * r]:
+						var ud := [0.0, r, r]
+						var pd := [c, c + p0 * r, c + p1 * r]
+						for k in 3:
 							st.set_normal(Vector3.UP)
-							st.add_vertex(Vector3(p.x, y, p.y))
+							st.set_uv(Vector2(ud[k], r))
+							st.add_vertex(Vector3(pd[k].x, y, pd[k].y))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var m := ShaderMaterial.new()
