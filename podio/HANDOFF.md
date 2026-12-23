@@ -335,6 +335,27 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
 - Falta: quarto lado dos estádios de campo (fica atrás da câmera); cantos das arquibancadas soltas de tênis, vôlei de praia e
   afins; entorno do velódromo por fora; conferir tudo com placa de vídeo de verdade (quadros por segundo) e na qualidade baixa.
 
+### Escalada esportiva (velocidade, guiada e boulder)
+- Velocidade (`sports/climb_speed.gd`): via padrão de 15 m igual nas duas raias, sequência de mãos e pés no ritmo, saltos
+  nos trechos marcados, escorregão e queda, largada com sensor (queimar desclassifica), classificatória de duas subidas e
+  chave em duelo com o rival na raia ao lado, placa de chegada com cronômetro.
+- Guiada (`sports/climb.gd`, `tipo: guiada`): leitura da via com a câmera subindo a parede, 30 agarras de quatro tipos,
+  bifurcações (curta e ruim ou longa que pula um passo; perto e ruim ou longe e boa), costuras feitas pelo jogador (mão
+  certa ou cruzada; passar duas agarras da costura encerra), descanso com sacudida, magnésio, "+" por sair para a agarra
+  seguinte, 2 minutos de relógio, topo empatado decidido no tempo. Segurador com corda em barriga, queda na corda, e o
+  competidor anterior ainda na parede durante a leitura.
+- Boulder (`tipo: boulder`): quatro problemas de 1 minuto (placa, teto, coordenação com balanço para segurar, reglete), cada
+  um com mais de uma solução, zona baixa 5, zona alta 10, topo 25, 0,1 a menos por tentativa extra; no colchão dá para
+  descansar, escovar e passar magnésio com o relógio correndo. Um rival tenta o problema ao lado.
+- Parede (`venue/climb_wall.gd`): painéis granulados com bisel, junta, seis parafusos e malha de furos; volumes com aba
+  parafusada, quinas arredondadas e furos; seis agarras de resina com relevo de pega e parafuso allen; cantoneira com
+  rebites nas quinas e testeira parafusada. `venue/props_escalada.gd`: estrutura de treliça com passarela e escada,
+  cobertura com refletores, pilares com sapata, cintas e LED, colchão de vinil em módulos com faixas costuradas e alças,
+  costuras, escovas, baldes de magnésio, isolamento, autoassegurador, placas de largada e chegada, praça.
+- Foto de perto: `bash tools/run.sh --foto escalada_shot --o=parede|agarras|colchao` (sai em `/tmp/escalada_<o>.jpg`).
+- Falta: formato combinado (boulder + guiada numa medalha só), semifinal e final, pés como ação própria, topo do boulder
+  com as duas mãos por um instante; a faixa de impulso do boulder é estreita e não foi provada por gente no controle.
+
 ### Frente de profundidade: onde parou (23/12/2026)
 
 - **Prontas (38 provas):** luta, judo_m/f, tkd, espada, boxe_m/f, remo, canoagem, 50livre, 100costas, 100peito,
