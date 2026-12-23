@@ -78,7 +78,7 @@ cd noite-de-luta
 ## O que entrou na 3.95.0 (código 242)
 
 Rodada 210 do HANDOFF. Menos passinhos na guarda da luta 3D: `Footwork._tap` segura o pé quando o passo gravado
-pousaria quase no mesmo lugar (`TAP`). `quadril_probe.gd` conta os passos por segundo.
+pousaria quase no mesmo lugar (`TAP`), sem fechar a base (`NARROW`). `quadril_probe.gd` conta os passos por segundo.
 
 ## O que entrou na 3.94.0 (código 241)
 

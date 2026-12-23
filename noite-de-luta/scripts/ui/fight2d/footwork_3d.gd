@@ -18,7 +18,9 @@ const CORRECT := 1.3
 ## lado: os pés gravados entram com esta largura a mais, e a busca compara já descontando.
 const WIDE := 1.24
 ## Passo gravado mais curto que isto, em pernas, não tira o pé da lona.
-const TAP := 0.19
+const TAP := 0.27
+## Largura da base, em pernas, abaixo da qual qualquer passo que abra para o lado sai.
+const NARROW := 0.34
 
 static var _raw := PackedByteArray()
 static var _from := 0
@@ -179,7 +181,7 @@ func step(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, stri
 	else:
 		if at >= 0.0 and _take == "":
 			var clip := Vector2(_num(int(at), SPEED), _num(int(at), SPEED + 1)).length()
-			var rate := clampf(maxf(pace.length(), 0.12) / maxf(clip, 0.12), 0.85, 1.55) * lerpf(1.0, tempo, 0.5)
+			var rate := clampf(maxf(pace.length(), 0.12) / maxf(clip, 0.12), 0.80, 1.20) * lerpf(1.0, tempo, 0.5)
 			at += dt * 30.0 * rate
 		var urgent := at < 0.0 or _take != "" or at >= float(_stop) - 1.0
 		if urgent or _wait <= 0.0:
@@ -319,6 +321,12 @@ func _tap(i: int, from: int, root: Vector3, spin: Basis, legs: float, now: Vecto
 	var flight := float(land - from) / 30.0
 	var rel := _vec(land, TOE + i * LEG_STEP)
 	var there := root + _speed * legs * flight + spin * Vector3(rel.x, 0.0, rel.z * WIDE) * legs
+	# Base fechada demais para o lado: o passo que abre vale, por menor que seja.
+	var side := spin.z.normalized()
+	var other: Vector3 = toes[1 - i]
+	var open_now := absf((now - other).dot(side))
+	if open_now < NARROW * legs and absf((there - other).dot(side)) > open_now + 0.05 * legs:
+		return false
 	return Vector2(there.x - now.x, there.z - now.z).length() < TAP * legs
 
 

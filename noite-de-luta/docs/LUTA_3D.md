@@ -54,7 +54,8 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
   larga. A busca de passos compara já descontando essa largura.
 - `Footwork._tap` segura o pé na lona quando o passo gravado pousaria a menos de `TAP` de onde ele já está. Quem foi
   gravado quicava no lugar; quem luta só tira o pé para ir a algum lugar. O passo de verdade continua saindo, pela
-  gravação ou por conta própria quando o corpo sai de cima do pé.
+  gravação ou por conta própria quando o corpo sai de cima do pé. Com a base fechada para o lado (`NARROW`), o passo
+  que abre sai sempre. O trecho gravado acelera no máximo 20% para acompanhar a luta.
 - Na entrada, `Gait.SWAY` tira parte do giro e do tombo das passadas largas e lentas.
 - O que sai de `_settle` vai para `Capture.tape` junto com os pés, então a reprise repete o mesmo quadro.
 - Prova: `tools/quadril_probe.gd` (no CI, "rebolado") anda pela luta de verdade e cobra giro, tombo, empino, balanço,

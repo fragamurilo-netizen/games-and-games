@@ -2,15 +2,18 @@
 
 ## Rodada 210 de 23/12/2026 — CagePulse MMA 3.95.0 (versionCode 242) — Luta 3D: sem sapateado na guarda
 
-Segunda parte do pedido do dono a partir da 3.93.0 (gráficos, corpos, simulação e animações "sem o corpo ficar mexendo o quadril rebolando"). Feita sobre a 3.94.0 (Rodada 209).
+Segunda parte do pedido do dono a partir da 3.93.0 (gráficos, corpos, simulação e animações "sem o corpo ficar mexendo o quadril rebolando"). Feita sobre a 3.94.0 (Rodada 209, PR 291).
 
-- **O que estava errado.** Cada atleta em pé dava de 3,4 a 4,2 passos por segundo, a maioria de poucos centímetros, sem sair do lugar: o ponto da lona que a luta conduz anda a 0,15 m/s e pediria um passo por segundo. Os passinhos vêm de quem foi gravado, que quicava sozinho num treino de boxe.
-- **Pé que fica.** `Footwork._tap` olha onde o passo gravado vai pousar. Se for a menos de `TAP` (0,19 perna, uns 16 cm) de onde o pé já está, ele não sai da lona. O passo de verdade continua saindo pela gravação, e quando o corpo se afasta do pé o passo por conta própria (`CATCH`) entra como antes.
-- **Números.** Passos por segundo e atleta nas três lutas da prova: de 3,42, 3,78 e 4,19 para 2,48, 3,05 e 3,69. Passo mediano de 17 para 21 cm.
+- **O que estava errado.** Cada atleta em pé dava de 3,2 a 4,2 passos por segundo, um em cada quatro com menos de 8 cm, sem sair do lugar. O ponto da lona que a luta conduz anda a uns 0,15 m/s e pediria bem menos. Os passinhos vêm de quem foi gravado, que quicava sozinho num treino de boxe, e a gravação ainda era acelerada em até 55% para acompanhar a luta.
+- **Pé que fica.** `Footwork._tap` olha onde o passo gravado vai pousar. Se for a menos de `TAP` (0,27 perna, uns 23 cm) de onde o pé já está, ele não sai da lona. O passo de verdade continua saindo pela gravação, e quando o corpo se afasta do pé o passo por conta própria (`CATCH`) entra como antes.
+- **Base.** Com a base fechada para o lado (`NARROW`), o passo que abre sai por menor que seja: segurar o pé não devolve a pisada em linha da 3.93.0.
+- **Ritmo.** O trecho gravado acelera no máximo 20% para acompanhar a luta (antes 55%).
+- **Números.** Nas duas lutas de 40 s do `footwork_3d_probe`: passos por segundo de 3,2, 3,3, 3,7 e 4,2 para 2,2, 2,3, 2,8 e 2,9; passo mediano de 15 para 22 cm; passos com menos de 8 cm de 27% para 12%; tempo com os dois pés parados na guarda de 50% para 56%. Largura da base de 0,31 para 0,42 perna. O giro da bacia ficou em 24 graus por segundo.
 - **Ensaios.** `quadril_probe.gd` passou a contar os passos por segundo e cobra o teto (`MAX_STEPS`).
-- **Gráficos e corpos, conferidos.** Corpos em pose de descanso em quatro tons de pele (`human_sheet --pele=`), calção, pele e costas em 1440 por 960, e a mesma cena nos quatro perfis de imagem. Malha, pele, tecido e luz estão no nível das rodadas 201 a 208; o que destoava era pose e passo. No celular o perfil Automático escolhe Equilibrado (ou Desempenho com até 4 núcleos); Alto e Ultra ficam em Ajustes.
+- **Gráficos e corpos, conferidos.** Corpos em pose de descanso em quatro tons de pele (`human_sheet --pele=`), calção, pele e costas em 1440 por 960, um trecho de 72 s quadro a quadro e a mesma cena nos perfis de imagem 0, 1 e 3. Malha, pele, tecido e luz estão no nível das rodadas 201 a 208, e nada apareceu quebrado; o que destoava era pose e passo. No celular o perfil Automático escolhe Equilibrado (ou Desempenho com até 4 núcleos); Alto e Ultra ficam em Ajustes.
+- **Motor da luta.** Sem mudança. `incident_probe --n=40 --check` na régua do UFCStats.
 - **Verificação.** As 21 provas da luta que a captura alcança e `check_scripts` passaram.
-- **Limites.** A cadência de passos ainda fica acima da de uma luta de verdade nos estilos que quicam. Sem teste em aparelho Android físico.
+- **Limites.** A luta de chão e quem quica por estilo (caratê) seguem com mais passos que os demais. A cadência varia um pouco de uma execução para outra na dupla wrestling contra caratê. Sem teste em aparelho Android físico.
 
 ## Rodada 209 de 23/12/2026 — CagePulse MMA 3.94.0 (versionCode 241) — Luta 3D: bacia quieta na guarda, sem rebolado
 
