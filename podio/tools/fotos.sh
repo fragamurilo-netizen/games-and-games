@@ -3,7 +3,7 @@
 # G=3 bash tools/fotos.sh "fut_m 9,16,24" "tenis_m 12,20 2"     ("prova segundos [semente]")
 cd "$(dirname "$0")/.."; O=$(mktemp -d); export O
 bash tools/chk.sh | tail -4
-printf '%s\n' "$@" | xargs -P 4 -L1 bash -c 'RES=${R:-1280x720} TMO=200 bash tools/run.sh --foto play_test --ev=$0 --sd=${2:-1} --fotos=$1 --out="$O/n" 2>&1 | grep -vE "^OK|Killed"'
+printf '%s\n' "$@" | xargs -P 4 -L1 bash -c 'RES=${R:-1280x720} TMO=200 bash tools/run.sh --foto play_test --ev=$0 --sd=${2:-1} --fotos=$1 --out="$O/n_$$" 2>&1 | grep -vE "^OK|Killed"'
 python3 - "${G:-2}" "$O" <<'P'
 import sys, glob
 from PIL import Image
