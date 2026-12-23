@@ -103,6 +103,21 @@ No mesmo dia, `flow_test --dias=2` passou com 19 provas e `pad_test` passou inte
 - Câmera: quatro vistas (TV, próxima, alta, no atleta), na tecla V ou no clique do analógico direito.
 - Acessibilidade: filtro para daltonismo, contraste, tamanho do texto, narração por voz, legenda de sons, ritmo do jogo,
   janela de tempo, alternar em vez de segurar, corrida automática, tremor de câmera.
+- **Provas de raia aprofundadas (23/12/2026):**
+  - Remo e canoagem (`boat_race.gd`): sem trilha de ritmo. Remo: segura {a} na puxada e solta na faixa (tarde enforca
+    o remo), a volta define a voga; canoagem: remadas alternadas livres, equilíbrio do caiaque e rumo corrigido
+    repetindo o lado. Energia, força total em {x}, vento, rajadas, marola, boia que freia, largada com luz
+    (advertência e depois desclassificação). Rivais usam a mesma física (`_phys`) com planos de prova (`_ai`) e a
+    força acertada por simulação (`_sim`). `DBG=1` imprime o resumo; `QUEIMA=1|2` faz o robô queimar a largada.
+  - Natação (`swim.gd`): ondulação submersa com limite de 15 m, filipina no peito, três ritmos de prova com ácido
+    lático, respiração livre no crawl, toque de duas mãos ({l}+{r}) em peito e borboleta, viradas por nado,
+    desclassificações, parciais, eliminatória que define as raias da final (`p.series`; o medley é final direta).
+    Rivais nadam com `_ai_step`. `NADO=queima|15m|umamao` testa as desclassificações com o robô.
+  - Cenário: `scripts/venue/props_raias.gd` (torre de chegada, pontão, torre do alinhador com semáforo, placas de
+    distância, lancha do árbitro, garagem, telão flutuante; blocos de partida, placas de toque, bandeirolas, cadeira
+    alta, cesto). `Venues.regatta` agora devolve um dicionário.
+  - Lugares do robô em três sementes: remo 4, 2, 3; canoagem 5, 3, 4; 50 livre 4, 4, 4; costas 3, 6, 4; peito 1, 3, 2;
+    borboleta 4, 3, 4; medley 1, 2, 2. Só o robô jogou: falta uma pessoa conferir a dificuldade.
 
 Para criar outro esporte de time, estenda `TeamSport`: `_rules()` define números e formações, e dá para trocar `_venue`,
 `_end_line` (o que acontece na linha de fundo), `_shoot`, `_quality` (quando a IA chuta) e `_cams`. Com `DBG=1` cada partida
