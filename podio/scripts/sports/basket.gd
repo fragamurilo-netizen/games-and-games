@@ -47,6 +47,7 @@ var ft := {}                       # lance livre: {s, m, n, k, t, fase}
 var scr_t := 2.0                   # próximo corta-luz
 var _bp1 := Vector3.ZERO
 var hoops: Array = []              # [nó, lado]
+var clocks: Array = []             # cestas (PropsJogo.hoop), para o relógio de posse em cima da tabela
 
 
 func _rules() -> void:
@@ -132,49 +133,12 @@ func _venue() -> void:
 
 
 func _hoop(s: float) -> void:
-	var b := Build.new()
-	var bz := s * (HL - 1.2)
-	var hz := s * (HL - 1.575)
-	b.color(Color("#1b2550"), 0.5)
-	b.box(Vector3(0, 0.45, s * (HL + 1.9)), Vector3(1.1, 0.9, 1.7))
-	b.cyl(Vector3(0, 0.6, s * (HL + 1.4)), Vector3(0, 3.3, s * (HL + 0.5)), 0.11, 10)
-	b.cyl(Vector3(0, 3.3, s * (HL + 0.5)), Vector3(0, 3.35, bz + s * 0.06), 0.09, 10)
-	b.color(Color("#f4f6fa"), 0.4)
-	for q: Array in [[-0.9, 2.9, 0.9, 2.9], [-0.9, 3.95, 0.9, 3.95], [-0.9, 2.9, -0.9, 3.95], [0.9, 2.9, 0.9, 3.95], [-0.295, 3.05, 0.295, 3.05], [-0.295, 3.5, 0.295, 3.5], [-0.295, 3.05, -0.295, 3.5], [0.295, 3.05, 0.295, 3.5]]:
-		b.cyl(Vector3(q[0], q[1], bz), Vector3(q[2], q[3], bz), 0.028, 6)
-	b.color(Color("#ff5a1e"), 0.35)
-	b.ring(Vector3(0, RIM, hz), 0.235, 0.014, Vector3.UP, 28, 8)
-	b.box(Vector3(0, RIM - 0.02, s * (HL - 1.27)), Vector3(0.14, 0.05, 0.16))
-	var hn := Node3D.new()
-	add_child(hn)
-	hoops.append([hn, s])
-	hn.add_child(b.node())
-	var g := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(1.8, 1.05, 0.03)
-	g.mesh = bm
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.82, 0.92, 1.0, 0.24)
-	m.roughness = 0.05
-	g.material_override = m
-	g.position = Vector3(0, 3.425, bz)
-	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	hn.add_child(g)
-	var n := Build.new()
-	n.color(Color("#fafafa"), 0.8)
-	for i in 12:
-		for dirx: float in [1.0, -1.0]:
-			var pp: Array = []
-			for j in 5:
-				var a := TAU * (i + dirx * j * 0.5) / 12.0
-				var r := lerpf(0.235, 0.135, smoothstep(0.0, 1.0, j / 4.0))
-				pp.append(Vector3(cos(a) * r, -j * 0.105, sin(a) * r))
-			n.tube(pp, 0.0045, 4)
-	var nd := n.node(null, false)
-	nd.position = Vector3(0, RIM, hz)
-	hn.add_child(nd)
-	nets.append(nd)
+	# a cesta inteira (tabela, aro, rede de pano, braço, base e relógio de posse) vem de PropsJogo
+	var h := PropsJogo.hoop(self, s, HL, RIM, {"meia": half, "posse": 12 if half else 24})
+	(h["rede"] as HoopNet).src = func() -> Vector3: return bp
+	hoops.append([h["no"], s])
+	nets.append(h["rede"])
+	clocks.append(h)
 
 
 # ------------------------------------------------------------------ regras
@@ -217,6 +181,10 @@ func _tick(dt: float) -> void:
 		var k := net_k if i == int(shot.get("cesta", 0)) else 0.0
 		n.scale = Vector3(1.0 - 0.18 * k, 1.0 + 0.22 * sin(k * 9.0) * k, 1.0 - 0.18 * k)
 		n.rotation = Vector3(sin(k * 14.0) * 0.22, 0, cos(k * 11.0) * 0.12) * k
+	# relógio de posse em cima das tabelas, na mesma conta do placar da tela
+	var full := 12.0 if half else 24.0
+	for h: Dictionary in clocks:
+		PropsJogo.hoop_clock(h, clampf(1.0 - float(poss[own.data["s"]]) / (12.0 if half else 15.0), 0.0, 1.0) * full if st == "jogo" and own != null and shot.is_empty() else full)
 	if st == "ll":
 		_ft_tick(dt)
 	elif st == "jogo":

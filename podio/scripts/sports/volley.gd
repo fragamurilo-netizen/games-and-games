@@ -79,16 +79,7 @@ func _setup() -> void:
 	nn.position.y = NET - 1.0
 	add_child(nn)
 	Stage.net(nn, Vector3(-HW - 0.4, 0, 0), Vector3(HW + 0.4, 0, 0), 1.0, 0.1, 0.07)
-	var b := Build.new()
-	b.color(Hud.CORAL if beach else Color("#2a55c0"), 0.5)
-	for s: float in [-1.0, 1.0]:
-		b.cyl(Vector3((HW + 0.9) * s, 0, 0), Vector3((HW + 0.9) * s, 2.55, 0), 0.07, 12)
-		b.color(Color.WHITE, 0.5)
-		for i in 6:
-			b.color(Color("#d8202c") if i % 2 == 0 else Color.WHITE, 0.5)
-			b.cyl(Vector3(HW * s, NET - 0.2 + i * 0.17, 0), Vector3(HW * s, NET - 0.03 + i * 0.17, 0), 0.008, 6)
-		b.color(Hud.CORAL if beach else Color("#2a55c0"), 0.5)
-	add_child(b.node())
+	PropsJogo.volley_posts(self, HW, HW + 0.9, NET, Hud.CORAL if beach else Color("#2a55c0"), {"praia": beach})
 	ball = Gear.ball("praia" if beach else "volei", 1.12)
 	add_child(ball)
 	trail = Trail.new(0.07, Color(1, 1, 0.85, 0.45), 16)

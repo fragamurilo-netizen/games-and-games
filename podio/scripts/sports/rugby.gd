@@ -57,7 +57,7 @@ func _rules() -> void:
 func _venue() -> void:
 	Stage.sky(self, "dia", 35.0)
 	Stage.ground(self, "mato", Vector2(700, 700), Vector3(0, -0.06, 0))
-	Stage.ground(self, "grama", Vector2(HW * 2 + 14, (HL + FUNDO) * 2 + 8), Vector3.ZERO)
+	Stage.ground(self, "grama", Vector2(HW * 2 + 14, (HL + FUNDO) * 2 + 8), Vector3.ZERO, {"gasto": [Vector4(0, -HL + 3.0, 7.0, 4.0), Vector4(0, HL - 3.0, 7.0, 4.0), Vector4(0, 0, 6.0, 3.5)]})
 	var sx := HW + 7.5
 	var sz := HL + FUNDO + 5.0
 	Stage.stand(self, Vector3(sx, 0, -sz), Vector3(-sx, 0, -sz), 20, {"seed": 4})
@@ -76,20 +76,12 @@ func _venue() -> void:
 			it.append(["l", x, z, x + 2.0, z])
 			x += 5.0
 	Stage.lines(self, it, 0.10, Color.WHITE, 0.014)
-	var b := Build.new()
+	# postes em H com protetor e as bandeirinhas das linhas de gol e de fundo
 	for s: float in [-1.0, 1.0]:
-		for x: float in [-2.8, 2.8]:
-			b.color(Color("#f6f7fa"), 0.4)
-			b.cyl(Vector3(x, 0, s * HL), Vector3(x, 10.0, s * HL), 0.06, 10)
-			b.color(Color("#7a3fd0"), 0.7)
-			b.cyl(Vector3(x, 0, s * HL), Vector3(x, 1.9, s * HL), 0.20, 14)
-		b.color(Color("#f6f7fa"), 0.4)
-		b.cyl(Vector3(-2.8, 3.0, s * HL), Vector3(2.8, 3.0, s * HL), 0.05, 10)
+		PropsJogo.rugby_posts(self, s * HL)
 		for x: float in [-HW, HW]:
-			b.color(Color("#ff5a4e"), 0.6)
-			b.cyl(Vector3(x, 0, s * HL), Vector3(x, 1.2, s * HL), 0.03, 6)
-			b.box(Vector3(x + 0.18, 1.08, s * HL), Vector3(0.34, 0.24, 0.02))
-	add_child(b.node())
+			PropsJogo.corner_flag(self, Vector3(x, 0, s * HL), Color("#ff5a4e"), 1.2, 0.0 if x > 0 else PI)
+			PropsJogo.corner_flag(self, Vector3(x, 0, s * (HL + FUNDO)), Color("#ff5a4e"), 1.2, 0.0 if x > 0 else PI)
 
 
 # ------------------------------------------------------------------ andamento
