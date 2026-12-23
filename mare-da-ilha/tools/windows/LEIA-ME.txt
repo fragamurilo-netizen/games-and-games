@@ -10,19 +10,20 @@ A primeira abertura demora mais, porque a placa de vídeo prepara os efeitos.
 Se ficar lento, o jogo baixa a qualidade sozinho. Dá para mudar em Ajustes, Imagem.
 
 APRENDER A SURFAR
-No menu, abra "Escola": são oito lições, do remo ao tubo, e quem se forma ganha R$ 1.000.
+Na primeira vez, aceite "Entrar no mar": o jogo mostra um passo por vez. Ele vem no controle fácil,
+que rema e se posiciona por você. Em Ajustes, Controle, dá para passar para normal ou simulação.
+No menu, "Escola" ensina o controle completo em oito lições.
 
-TECLADO
-W A S D ou setas   remar, descer, subir e virar na onda
-Espaço             ficar em pé, e escolher nos menus
-Shift              entrar e ficar no tubo
-C                  furar a onda ou mergulhar
-Q e X              girar no ar
-E                  usar, conversar, entrar na loja
+TECLADO, NO CONTROLE FÁCIL
+Espaço             pegar a próxima onda e ficar em pé. Na onda: um toque faz manobra, segurar voa
+W A S D ou setas   subir e descer a parede, remar, andar e nadar
+Shift              entrar no tubo. Em terra e na água, ir mais rápido
+C                  sentado na prancha, mergulhar
+E                  usar, entrar na loja, dirigir o jipe, voltar para a prancha
 V                  trocar de câmera (inclui primeira pessoa)
-R                  replay
+R                  replay da última onda
 F                  comemorar
-Z                  sentar na prancha
+Z                  na areia, deixar a prancha
 P                  modo foto
 Esc                pausa
 
