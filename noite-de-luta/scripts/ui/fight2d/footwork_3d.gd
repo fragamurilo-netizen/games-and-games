@@ -17,6 +17,8 @@ const CORRECT := 1.3
 ## Quem foi gravado lutava boxe quase em linha, com um pé na frente do outro. A base de MMA é mais aberta para o
 ## lado: os pés gravados entram com esta largura a mais, e a busca compara já descontando.
 const WIDE := 1.24
+## Passo gravado mais curto que isto, em pernas, não tira o pé da lona.
+const TAP := 0.19
 
 static var _raw := PackedByteArray()
 static var _from := 0
@@ -286,6 +288,11 @@ func _foot(i: int, a: int, b: int, k: float, root: Vector3, spin: Basis, legs: f
 			_held[i] = false
 		toes[i] = now
 		return
+	if _held[i] and not jumped and _tap(i, a, root, spin, legs, now):
+		# Passinho de quem quica no lugar: o pé fica onde está.
+		now.y = lerpf(now.y, 0.0, 1.0 - exp(-24.0 * dt))
+		toes[i] = now
+		return
 	if _held[i] or jumped or phase < float(_since[i]):
 		_held[i] = false
 		_off[i] = now - ideal
@@ -298,6 +305,21 @@ func _foot(i: int, a: int, b: int, k: float, root: Vector3, spin: Basis, legs: f
 			return
 	var gone := smoothstep(0.0, 1.0, clampf((phase - float(_since[i])) / maxf(0.12, 0.94 - float(_since[i])), 0.0, 1.0))
 	toes[i] = ideal + (_off[i] as Vector3) * (1.0 - gone)
+
+
+## O passo gravado que começa agora pousa quase onde o pé já está? Quem foi gravado quicava sem sair do lugar;
+## quem luta só tira o pé da lona para ir a algum lugar.
+func _tap(i: int, from: int, root: Vector3, spin: Basis, legs: float, now: Vector3) -> bool:
+	var last := _raw_count() - 1
+	var land := from
+	for n in 20:
+		land = mini(from + n, last)
+		if land >= last or _num(land, PHASE + i) <= 0.0:
+			break
+	var flight := float(land - from) / 30.0
+	var rel := _vec(land, TOE + i * LEG_STEP)
+	var there := root + _speed * legs * flight + spin * Vector3(rel.x, 0.0, rel.z * WIDE) * legs
+	return Vector2(there.x - now.x, there.z - now.z).length() < TAP * legs
 
 
 ## A perna não estica além do osso: se o quadril foi longe demais, o pé sai da lona e vai atrás dele.

@@ -15,6 +15,8 @@ const MAX_BOB := 0.52
 ## Postura: a bacia não empina mais que isto para trás (graus) e o joelho da guarda não passa disto.
 const MAX_TILT := 13.0
 const MAX_KNEE := 50.0
+## Passos por segundo de cada atleta em pé: acima disto a guarda vira sapateado.
+const MAX_STEPS := 3.5
 
 var _fail := 0
 
@@ -54,6 +56,10 @@ func _initialize() -> void:
 		if not ok and not loose:
 			_fail += 1
 	print("  base (pé a pé)         média %6.2f pernas" % _mean(all.base))
+	var steps := _mean(all.steps)
+	print("  passos por segundo     média %6.2f  limite %5.1f  %s" % [steps, MAX_STEPS, "ok" if steps <= MAX_STEPS else "FALHA"])
+	if steps > MAX_STEPS and not loose:
+		_fail += 1
 	print("quadril_probe: %s" % ("ok" if _fail == 0 else "%d falha(s)" % _fail))
 	quit(1 if _fail > 0 else 0)
 
@@ -107,6 +113,9 @@ func _run(ba: String, bb: String, seed_v: int, secs: float, csv: FileAccess) -> 
 	var out := {"yaw": [], "roll": [], "pitch": [], "slide": [], "bob": [], "tilt": [], "knee": [], "chest": [], "base": [], "rock": []}
 	var last := [{}, {}]
 	var calm := [0, 0]
+	var planted := [[true, true], [true, true]]
+	var lifts := 0
+	var stood := 0.0
 	e.begin_round()
 	while real < secs and e.round_live:
 		if not st.holding():
@@ -129,6 +138,13 @@ func _run(ba: String, bb: String, seed_v: int, secs: float, csv: FileAccess) -> 
 				last[i] = {}
 				calm[i] = 0
 				continue
+			if String(st.st.get("pos", "")) == "solto" and float(view._capture._firm[i]) > 0.5:
+				stood += dt
+				for n in 2:
+					var down: bool = view._capture._walk[i]._held[n]
+					if planted[i][n] and not down:
+						lifts += 1
+					planted[i][n] = down
 			var body: Human3D = fig.body
 			var at: Transform3D = (fig.root as Node3D).transform
 			var bp := at.basis * Basis(body.skel.get_bone_pose_rotation(Body3D.B_PELVIS))
@@ -172,6 +188,8 @@ func _run(ba: String, bb: String, seed_v: int, secs: float, csv: FileAccess) -> 
 			last[i] = now
 	print("%s x %s: giro %.1f°/s, tombo %.1f, empino %.1f, quadril %.2f U/s, sobe-desce %.2f, bacia empinada %.1f°, joelho %.1f°, base %.2f (%d quadros)" % [ba, bb,
 		_mean(out.yaw), _mean(out.roll), _mean(out.pitch), _mean(out.slide), _mean(out.bob), _mean(out.tilt), _mean(out.knee), _mean(out.base), (out.yaw as Array).size()])
+	out["steps"] = [lifts / maxf(1.0, stood)]
+	print("   passos por segundo e atleta: %.2f" % float(out.steps[0]))
 	view.queue_free()
 	st.queue_free()
 	await process_frame

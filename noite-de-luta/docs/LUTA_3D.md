@@ -52,10 +52,13 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
   inteiras. `STAND` diz até onde a perna da guarda estica; a guarda ficou mais alta que a do boxeador gravado.
 - `Footwork.WIDE` abre para o lado os pés gravados: o boxeador da gravação pisa quase em linha e a base de MMA é mais
   larga. A busca de passos compara já descontando essa largura.
+- `Footwork._tap` segura o pé na lona quando o passo gravado pousaria a menos de `TAP` de onde ele já está. Quem foi
+  gravado quicava no lugar; quem luta só tira o pé para ir a algum lugar. O passo de verdade continua saindo, pela
+  gravação ou por conta própria quando o corpo sai de cima do pé.
 - Na entrada, `Gait.SWAY` tira parte do giro e do tombo das passadas largas e lentas.
 - O que sai de `_settle` vai para `Capture.tape` junto com os pés, então a reprise repete o mesmo quadro.
-- Prova: `tools/quadril_probe.gd` (no CI, "rebolado") anda pela luta de verdade e cobra giro, tombo, empino, balanço
-  e postura da guarda parada. `--solto` só mostra os números. Filme: `tools/luta3d_filme.gd -- --cam=perto`.
+- Prova: `tools/quadril_probe.gd` (no CI, "rebolado") anda pela luta de verdade e cobra giro, tombo, empino, balanço,
+  postura da guarda parada e passos por segundo. `--solto` só mostra os números. Filme: `tools/luta3d_filme.gd -- --cam=perto`.
 
 ## Como o chão funciona
 
