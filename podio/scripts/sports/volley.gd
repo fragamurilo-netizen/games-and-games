@@ -92,6 +92,11 @@ const SIGNAL := [
 var wind := Vector3.ZERO           # praia: aceleração que o vento dá à bola (m/s²)
 var bcall := ["linha", "linha"]
 var grade := ""                    # passe que chega ao levantador: A, B ou C
+var ref2_p := {}                   # segundo árbitro (atleta de uniforme no fim de `ath`)
+var ref2_st := {}
+var boards: Array = []
+var faces: Array = []
+var flags: Array = []              # bandeiras de vento da praia
 
 
 func _side(p: Dictionary, fora: bool) -> Array:
@@ -103,6 +108,12 @@ func _side(p: Dictionary, fora: bool) -> Array:
 		return [[p, k, f], [ms[0], k, f]]
 	# levantador, ponta (o craque), central, oposto, líbero, ponta 2
 	return [[ms[0], k, f], [p, k, f], [ms[1], k, f], [ms[2], k, f], [ms[3], k, not f], [ms[4], k, f]]
+
+
+func _extra() -> Array:
+	if ref2_p.is_empty():
+		ref2_p = PropsLutas.ref_person(int(rng.seed % 97) + 5)
+	return [[ref2_p, "arbitro"]]
 
 
 func _setup() -> void:
@@ -131,6 +142,7 @@ func _setup() -> void:
 	add_child(trail)
 	dust = Fx.burst(self, "poeira" if not beach else "terra", 26)
 	_movers()
+	_surround()
 	_new_point()
 	_step_movers(0.02)
 
@@ -159,6 +171,67 @@ func _court_beach() -> void:
 		pts.append(Vector3(-30 + i * 5.6 + rng.randf() * 2.0, 0, -27.0 - rng.randf() * 4.0))
 	Stage.trees(self, pts, "palmeira", 3)
 	Stage.skyline(self, Vector3(-220, 0, -260), 200, 20)
+
+
+## Entorno: segundo árbitro em pé no poste oposto à cadeira, juízes de linha com bandeira, mesa, bancos, placares;
+## na quadra, zona de ataque e prolongamento tracejado da linha de 3 m; na praia, cerca, bandeiras de vento,
+## cadeiras com guarda-sol dos jogadores e o pessoal do rastelo.
+func _surround() -> void:
+	var b := Build.new()
+	var ca := Person.col(P()["pais"], 0)
+	var cb := Person.col(foe_p()["pais"], 0)
+	var jl: Array = []
+	if beach:
+		for x: float in [-8.4, 8.4]:
+			PropsQuadra.fence(b, Vector3(x, 0, 12.4), Vector3(x, 0, -12.4), Color("#2457c8"))
+		PropsQuadra.fence(b, Vector3(-8.4, 0, -12.4), Vector3(8.4, 0, -12.4), Color("#2457c8"))
+		for q: Vector2 in [Vector2(-7.6, -11.6), Vector2(7.6, -11.6), Vector2(-7.6, 9.5), Vector2(7.6, 9.5)]:
+			flags.append(PropsQuadra.wind_flag(self, Vector3(q.x, 0, q.y), Hud.CORAL if q.x < 0 else Color("#ffd23d")))
+		# cadeiras e guarda-sóis dos dois times do lado oposto ao árbitro
+		var seats: Array = []
+		for sz: float in [-1.0, 1.0]:
+			var c := Vector3(6.3, 0, sz * 2.8)
+			PropsCampo.umbrella(b, c + Vector3(0.6, 0, 0), ca if sz > 0 else cb, 1.5)
+			for k in 2:
+				seats.append(Props.chair(b, Props.xf(c + Vector3(0, 0, (k - 0.5) * 0.8), -90), ca if sz > 0 else cb))
+			Props.cooler(b, Props.xf(c + Vector3(0.5, 0, sz * 1.0), -90), ca if sz > 0 else cb)
+			PropsQuadra.towel(b, seats[-1], Color.WHITE, true)
+		# rastelos e quem alisa a areia entre os pontos
+		PropsCampo.rake(b, Props.xf(Vector3(-6.6, 0, -10.0), 20))
+		PropsCampo.rake(b, Props.xf(Vector3(6.8, 0, 9.0), -30))
+		Props.people(self, [Props.facing(Vector3(-6.4, 0, -10.8), Vector3.ZERO), Props.facing(Vector3(7.2, 0, 8.4), Vector3.ZERO)], false, 71)
+		var sb := Props.scoreboard(self, Props.facing(Vector3(5.8, 0, -11.6), Vector3(0, 0, 0)), 2.2, 1.0, 1.0, "PRAIA")
+		boards = [sb]
+		Props.camera_crew(self, Props.facing(Vector3(-6.0, 0, -11.8), Vector3.ZERO), 2.0)
+		jl = [Props.facing(Vector3(HW + 1.6, 0, -HL - 1.6), Vector3.ZERO), Props.facing(Vector3(-HW - 1.6, 0, HL + 1.6), Vector3.ZERO)]
+	else:
+		# zona de ataque mais escura e a linha de 3 m tracejada para fora da quadra
+		for sz: float in [-1.0, 1.0]:
+			Stage.patch(self, "lona", PackedVector2Array([Vector2(-4.5, 0.0), Vector2(4.5, 0.0), Vector2(4.5, sz * 3.0), Vector2(-4.5, sz * 3.0)]) if sz > 0 else PackedVector2Array([Vector2(-4.5, -3.0), Vector2(4.5, -3.0), Vector2(4.5, 0.0), Vector2(-4.5, 0.0)]), 0.008, {"col": Color("#d9632c"), "col2": Color("#d25f2a")})
+			var it: Array = []
+			for sx: float in [-1.0, 1.0]:
+				for k in 5:
+					var x0 := sx * (4.65 + k * 0.35)
+					it.append(["l", x0, sz * 3.0, x0 + sx * 0.15, sz * 3.0])
+			Stage.lines(self, it, 0.05, Color.WHITE, 0.012)
+			PropsQuadra.warm_square(self, Vector3(9.8, 0, sz * 11.8), Color("#ffffff"))
+			PropsQuadra.team_bench(self, Props.xf(Vector3(9.0, 0, sz * 5.4), -90), 3.4, ca if sz > 0 else cb, 43 + int(sz * 5))
+		Props.officials(self, Props.xf(Vector3(7.6, 0, 0), -90), 3.0, {"mon": 2, "col": Color("#1d9384")})
+		PropsQuadra.ball_cart(b, Props.xf(Vector3(8.2, 0, -2.6), 0), Color("#f2d24a"), Color("#2a55c0"))
+		var sb := Props.scoreboard(self, Props.xf(Vector3(-10.6, 0, -4.0), 90), 3.0, 1.4, 1.2, "VÔLEI")
+		boards = [sb]
+		faces = Props.arena_kit(self, 12.0, 16.0, {"rows": 16, "title": "VÔLEI"})
+		jl = [Props.facing(Vector3(HW + 1.3, 0, HL + 1.3), Vector3.ZERO), Props.facing(Vector3(-HW - 1.3, 0, HL + 1.3), Vector3.ZERO),
+			Props.facing(Vector3(HW + 1.3, 0, -HL - 1.3), Vector3.ZERO), Props.facing(Vector3(-HW - 1.3, 0, -HL - 1.3), Vector3.ZERO)]
+	for i in jl.size():
+		PropsQuadra.line_judge(self, b, jl[i], 81 + i)
+	add_child(b.node())
+	ref2_st = PropsLutas.ref_new(ath[-1], Vector3(HW + 1.2, 0, 0))
+	_score_boards()
+
+
+func _score_boards() -> void:
+	PropsLutas.score(boards, faces, str(P()["pais"]), str(pts[0]), str(foe_p()["pais"]), str(pts[1]), "SET 1", "Saque: %s" % str((P() if server == 0 else foe_p())["pais"]))
 
 
 func _movers() -> void:
@@ -198,6 +271,8 @@ func _match() -> void:
 
 
 func _new_point() -> void:
+	if not boards.is_empty():
+		_score_boards()
 	st = "saque"
 	st_t = 0.0
 	serve_u = 0.0
@@ -383,6 +458,12 @@ func _tick(dt: float) -> void:
 	_bp0 = bp
 	_guide(dt)
 	_step_movers(dt)
+	if not ref2_st.is_empty():
+		var rz := clampf(bp.z * 0.12, -0.8, 0.8)
+		PropsLutas.ref_step(ath[-1], ref2_st, dt, Vector3(HW + 1.2, 0, rz), bp, 1.5)
+	for i in flags.size():
+		var f: Node3D = flags[i]
+		f.rotation.y = atan2(-wind.z, wind.x) + sin(t * (3.0 + wind.length() * 3.0) + i) * (0.35 - 0.2 * minf(wind.length(), 1.0))
 	ball.position = bp
 	ball.rotate_x(dt * 7.0)
 	if st != "saque":
@@ -1060,6 +1141,8 @@ func _floor() -> void:
 	hud.pop(txt, Hud.GOLD if w == 0 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.36), 1.4)
 	note("ponto %d (%s) rali %d placar %s" % [w, txt, rally, pts])
 	cheer(clampf(0.45 + rally * 0.05, 0.4, 1.0) if w == 0 else 0.4)
+	if not ref2_st.is_empty():
+		PropsLutas.ref_sign(ref2_st, "lado_e" if w == 0 else "lado_d", 1.4)
 	if server != w:
 		rot[w] += 1
 	server = w

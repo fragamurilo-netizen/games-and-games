@@ -198,7 +198,7 @@ var G := {
 	"volei_saque": {"t0": 0.0, "t1": 1.3, "tc": 0.52, "cy": 0.3,
 		"go": func(s: Dictionary) -> void:
 			(s["m"] as Mover).hands = 1
-			(s["m"] as Mover).act(Plays.SPIKE, 0.0, 0.9, null, 0.35, 0.35 / 0.52)
+			(s["m"] as Mover).act(Volley.SPIKE, 0.0, 0.9, null, 0.35, 0.35 / 0.52)
 			(s["m"] as Mover).leap(0.38, 0.52)},
 	"cortada": {"bola": Vector3(-0.2, 3.05, 0.45), "t0": 0.0, "t1": 1.3, "tc": 0.5, "cy": 0.4,
 		"go": func(s: Dictionary) -> void:
@@ -206,12 +206,12 @@ var G := {
 			m.hands = 1
 			m.ct_off = [Vector3.ZERO, Vector3(0, -0.10, -0.06)]
 			m.leap(0.62, 0.5)
-			m.act(Plays.SPIKE, 0.0, 0.9, Vector3(-0.2, 3.05, 0.45), 0.35, 0.35 / 0.5)},
+			m.act(Volley.SPIKE, 0.0, 0.9, Vector3(-0.2, 3.05, 0.45), 0.35, 0.35 / 0.5)},
 	"manchete": {"bola": Vector3(0, 0.62, 0.62), "t0": 0.0, "t1": 0.8, "tc": 0.35, "stance": "baixa",
 		"go": func(s: Dictionary) -> void:
 			var m: Mover = s["m"]
 			m.ct_off = [Vector3(0.04, -0.10, 0.02), Vector3(-0.04, -0.10, 0.02)]
-			m.act(Plays.DIG, 0.0, -1.0, Vector3(0, 0.62, 0.62), 0.35)},
+			m.act(Volley.DIG, 0.0, -1.0, Vector3(0, 0.62, 0.62), 0.35)},
 	"levantamento": {"bola": Vector3(0, 2.05, 0.2), "t0": 0.0, "t1": 0.8, "tc": 0.35,
 		"go": func(s: Dictionary) -> void:
 			var m: Mover = s["m"]
@@ -221,7 +221,9 @@ var G := {
 		"go": func(s: Dictionary) -> void:
 			(s["m"] as Mover).hands = 2
 			(s["m"] as Mover).leap(0.62, 0.30)
-			(s["m"] as Mover).act(Plays.BLOCK, 0.0)},
+			(s["m"] as Mover).act(Volley.BLOCK, 0.0)},
+	"sinal": {"t0": 0.0, "t1": 1.0, "tc": 0.5, "stance": "rede",
+		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Volley.SIGNAL, 0.0, 9.0)},
 	"tenis_fore": {"taco": "raquete", "bola": Vector3(-0.85, 0.95, 0.55), "t0": 0.0, "t1": 0.8, "tc": 0.35, "tick": _stroke.bind("fore"), "go": _k0},
 	"tenis_back": {"taco": "raquete", "bola": Vector3(0.8, 0.95, 0.55), "t0": 0.0, "t1": 0.8, "tc": 0.35, "tick": _stroke.bind("back"), "go": _k0},
 	"tenis_smash": {"taco": "raquete", "t0": 0.0, "t1": 0.8, "tc": 0.35, "cy": 0.3, "tick": _stroke.bind("smash"), "go": _k0},
