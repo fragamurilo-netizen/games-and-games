@@ -471,6 +471,29 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
   trilha do tênis (falta saque baixo de backhand do badminton e o saque da mesa); hóquei só gira o tronco
   (pernas seguem a postura); rúgbi e flag não foram tocados.
 
+### Basquete e vôlei aprofundados (23/12/2026, branch `claude/podio-prof-quadra`)
+- **Basquete** (`sports/basket.gd`): {l}+direção chama jogada (pick and roll, isolamento, corte pelo fundo, abrir para o
+  três; os rivais chamam as mesmas em `_run_play` e passam para o rolador, o cortador ou o arremessador livre); defesa
+  individual ou zona 2-3 ({l} na defesa; rival escolhe por quarto), ajuda quando o marcador é batido, troca no corta-luz
+  ({y} numa janela de 0,75 s, senão o marcador fica preso). Arremesso pior correndo (`bal`) ou contestado
+  (`_contested`), melhor de primeira; rebote de ataque volta o relógio a 14 (12 no 3x3); falta no roubo (mais por trás),
+  faltas coletivas e bônus de 2 lances (5ª no 5x5, 7ª no 3x3). 3x3: check no topo do arco depois de bola morta,
+  prorrogação até 2 pontos. `team.gd` ganhou só a opção `sprint_l`.
+- **Vôlei** (`sports/volley.gd`, agora `class_name Volley`): rodízio de seis posições (`SEQ`, `_front`, `_home`,
+  `_def`; líbero sempre no fundo, quem está na rede bloqueia, oposto e ponteiro do fundo atacam de trás da linha de 3 m,
+  levantador do fundo não ataca de segunda); passe A/B/C define o cardápio do levantador (ponta, meio rápido, saída,
+  pipe, china em {y}, bola alta em {x}); bloqueio simples na bola rápida, duplo ou triplo na alta. Praia: vento por
+  partida (`wind`, `_drift`, peso por golpe em `fl.wk`), troca de lado a cada 7 pontos (o vento vira; a câmera fica),
+  sinal de bloqueio nas costas ({l}: paralela, diagonal, finta e recua) com o parceiro defendendo o outro lado.
+- **Gestos:** bandeja de dois tempos, enterrada de duas mãos e de uma pendurando no aro (`Basket.LAY/DUNK/DUNK1`);
+  ataque e saque em suspensão, bloqueio, manchete e sinal (`Volley.SPIKE/BLOCK/DIG/SIGNAL`). `plays.gd` não mudou.
+- **Cenário** (`venue/props_quadra.gd`, novo): banco com reservas, toalhas e garrafas, carrinho de bolas, juiz de linha
+  com bandeira, quadrado de aquecimento, bandeira que tremula com o vento, cerca de lona. Basquete: mesa, bancos,
+  placar e telão vivos, fotógrafos, três árbitros (dois no 3x3) que acompanham e sinalizam. Vôlei: segundo árbitro,
+  juízes de linha, zona de ataque e 3 m tracejada, mesa, bancos; praia com cerca, bandeiras, guarda-sóis, rastelos.
+- Falta: pessoa jogando (só o robô); formato em sets; substituições, tempos e desafio de vídeo; dois toques e
+  invasão; violações do basquete (passos, 3 s, 8 s) e falta de ataque; a ajuda ficou longa (conferir na tela).
+
 ## O que falta, na ordem
 
 <!-- falta -->
