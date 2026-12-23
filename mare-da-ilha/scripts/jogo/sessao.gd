@@ -165,6 +165,7 @@ func _calmaria() -> void:
 func adiantar(max_s := 60.0, conta := Callable()) -> void:
 	var t := 0.0
 	var k := 0
+	mundo.adiantando = true
 	while t < max_s:
 		_process(0.05)
 		t += 0.05
@@ -176,7 +177,9 @@ func adiantar(max_s := 60.0, conta := Callable()) -> void:
 			if a.s.estado == Surfista.SURFANDO and a.s.t_estado > 0.4:
 				cam.alvo = a
 				cam.cortar(Cinegrafista.CANAL)
+				mundo.adiantando = false
 				return
+	mundo.adiantando = false
 
 
 func _entra(f: Dictionary, pr: Dictionary, cor: String, jogador: bool, linha := 0) -> void:

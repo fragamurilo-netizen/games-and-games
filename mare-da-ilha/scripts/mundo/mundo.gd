@@ -22,6 +22,7 @@ var luz_ar := Vector3.ONE           # luz média do ar, para gota e névoa
 var cor_fundo := Vector3(0.05, 0.25, 0.3)
 var hora := 9.5
 var submerso := false
+var adiantando := false          # relógio correndo sem desenhar: a água da areia espera
 var _expo := 1.0
 var _sol_cor := Color.WHITE
 var _sol_forca := 1.0
@@ -403,7 +404,7 @@ func viver(dt: float) -> void:
 
 ## A água corre com o relógio do mar e a areia fina acompanha quem olha.
 func _anda_praia() -> void:
-	if mar.varrido == null or not mar.varrido.ligado:
+	if adiantando or mar.varrido == null or not mar.varrido.ligado:
 		return
 	mar.varrido.passo()
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
