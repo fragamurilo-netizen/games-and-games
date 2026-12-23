@@ -10,6 +10,9 @@ Repositório de jogos do Murilo. Jogos ativos:
 - **Work Day** (pasta `work-day/`, Godot 4.7.2, gestão de escritório em 3D para PC, +18: você é
   o chefe de uma agência, de um escritório de advocacia ou de uma central de atendimento).
   Instruções em `work-day/AGENTS.md`; leia antes de mexer lá.
+- **Swellborn** (pasta `mare-da-ilha/`, Godot 4.7.2 Forward+, simulador de surf para PC: circuito
+  mundial, free surf e a ilha). Leia `mare-da-ilha/HANDOFF.md` antes de mexer lá: tem o estado, o
+  que falta em ordem e como testar sem tela.
 
 ## Regras gerais
 

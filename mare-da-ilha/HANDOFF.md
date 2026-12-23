@@ -161,8 +161,8 @@ O que ainda pode deixar o Swellborn atrás: **sensação do controle** (só foi 
 ## O que falta, em ordem
 
 1. Ouvir o retorno do dono sobre a prévia (abriu, rodou liso, qual placa) e corrigir o que ele apontar.
-2. Conferir em imagem: mergulho, nado, aéreo, 1ª pessoa, ragdoll, melhores momentos, resultado da bateria
-   e do circuito, oficina de prancha, ajustes, tela de controles.
+2. Conferir em imagem: 1ª pessoa, resultado do circuito, oficina de prancha, tela de controles. Aéreo, queda,
+   mergulho, replay e resultado da bateria já foram vistos em 23/12 (`--tool=foto_partida`, `foto_jogo`).
 3. Ouvir a trilha (regerada em 22/12 com a mixagem nova; aqui só dá para medir volume e espectro).
 4. Fotos dos menus e vídeo com surfista na onda: entregues em 22/12.
 5. Comparar lado a lado com Virtual Surfing e Barton Lynch Pro Surfing e abrir o PR para `main`.
