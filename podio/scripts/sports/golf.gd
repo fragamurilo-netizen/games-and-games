@@ -8,8 +8,8 @@ extends Sport
 ## Encurtado: 3, 4 ou 6 buracos (opção de duração) em vez de 72; empate decide pelo último buraco jogado.
 
 const CLUBS := [["Driver", 236.0, 15.0], ["Madeira 3", 208.0, 17.0], ["Ferro 4", 180.0, 21.0], ["Ferro 6", 156.0, 25.0], ["Ferro 8", 132.0, 30.0], ["Pitching wedge", 106.0, 37.0], ["Sand wedge", 74.0, 47.0]]
-const TYPES := ["CHEIA", "PUNCH", "FLOP", "CHIP"]
-const TYPE_TIP := ["voo normal", "baixa: foge do vento e rola mais", "alta e curta: para logo", "rasteira: voa pouco e rola até a bandeira"]
+const TYPES := ["CHEIA", "PUNCH", "FLOP", "CHIP", "PUTT"]
+const TYPE_TIP := ["voo normal", "baixa: foge do vento e rola mais", "alta e curta: para logo", "rasteira: voa pouco e rola até a bandeira", "de fora do green: seguro, mas freia na grama mais alta"]
 const SHAPES := ["DRAW FORTE", "DRAW", "RETA", "FADE", "FADE FORTE"]
 const LIE_NAME := {"tee": "TEE", "fairway": "PISTA", "rough": "MATO", "areia": "AREIA", "green": "GREEN", "colar": "COLAR", "agua": "ÁGUA", "ob": "FORA"}
 # buraco: par, comprimento, desvio do green, altura do tee, subida até o green, relevo, rota (pontos de queda),
@@ -85,6 +85,7 @@ var rv := {}
 var lider := {}
 var bot_plan := {}
 var bot_err := 0.0
+var _dbg_map := OS.get_environment("GOLFE_MAPA") == "1"
 
 
 func _setup() -> void:
@@ -94,7 +95,7 @@ func _setup() -> void:
 	var d := int(Save.opt("dur"))
 	order = [1, 0, 2] if d == 0 else ([0, 1, 3, 2] if d == 1 else [0, 1, 2, 3, 4, 5])
 	Stage.sky(self, "dia", 40.0)
-	Stage.ground(self, "mato", Vector2(1800, 1800), Vector3(220, -0.06, 0), {"col": Color("#4d7f44"), "col2": Color("#45753d"), "alt": 0.085})
+	Stage.ground(self, "mato", Vector2(1800, 1800), Vector3(220, -0.06, 0), {"col": Color("#4a7342"), "col2": Color("#41693a"), "alt": 0.085})
 	Stage.hills(self, 800, 90, Color("#68905e"))
 	ball = Gear.ball("golfe", 1.6)
 	add_child(ball)
@@ -409,19 +410,19 @@ func _build_hole(r: RandomNumberGenerator) -> void:
 	var grp := _blob(gblob[0], gblob[1], gblob[2], gblob[3], gblob[4])
 	var teep := PackedVector2Array([Vector2(-4.5, -3.5), Vector2(4.5, -3.5), Vector2(4.5, 3.5), Vector2(-4.5, 3.5)])
 	# base de mato com lâminas
-	var base := Terrain.mesh(root, _hb, Rect2(-96, minf(0.0, off) - 150.0, L + 236.0, absf(off) + 300.0), 3.0, _gmat("mato", {"col": Color("#4d7f44"), "col2": Color("#45753d"), "alt": 0.085}), false)
+	var base := Terrain.mesh(root, _hb, Rect2(-96, minf(0.0, off) - 150.0, L + 236.0, absf(off) + 300.0), 3.0, _gmat("mato", {"col": Color("#4a7342"), "col2": Color("#41693a"), "alt": 0.085}), false)
 	Stage.grass3d(base, 0.085)
 	# pistas (cortadas onde há banca, lago ou green), colar, green, tee
-	var fm := _gmat("grama", {"col": Color("#5c9a4b"), "col2": Color("#538f44"), "alt": 0.018, "scale": 1.4, "corte": 2})
+	var fm := _gmat("grama", {"col": Color("#58894a"), "col2": Color("#4d7c40"), "alt": 0.018, "scale": 1.4, "corte": 0})
 	var cutp: Array = sandp + bankp
 	cutp.append(colp)
 	for p: PackedVector2Array in fwp:
 		var mi := _overlay(p, 3.0, 0.03, fm, cutp)
 		Stage.grass3d(mi, 0.018)
 		mp.append(["fairway", p])
-	_overlay(colp, 0.75, 0.035, _gmat("grama", {"col": Color("#62a351"), "col2": Color("#599848"), "alt": 0.0, "corte": 2}), sandp)
-	_overlay(grp, 0.75, 0.05, _gmat("grama", {"col": Color("#74b060"), "col2": Color("#6aa658"), "alt": 0.0, "corte": 1, "scale": 0.35}))
-	_overlay(teep, 1.5, 0.03, _gmat("grama", {"col": Color("#7fc862"), "col2": Color("#74bc58"), "alt": 0.0, "corte": 1, "scale": 0.5}))
+	_overlay(colp, 0.75, 0.035, _gmat("grama", {"col": Color("#5d924c"), "col2": Color("#558845"), "alt": 0.0, "corte": 2}), sandp)
+	_overlay(grp, 0.75, 0.05, _gmat("grama", {"col": Color("#699b58"), "col2": Color("#619351"), "alt": 0.0, "corte": 1, "scale": 0.35}))
+	_overlay(teep, 1.5, 0.03, _gmat("grama", {"col": Color("#6b9f57"), "col2": Color("#62964f"), "alt": 0.0, "corte": 1, "scale": 0.5}))
 	mp.append(["colar", colp])
 	mp.append(["green", grp])
 	# lagos: margem de terra e areia que desce até o fundo, e a água
@@ -757,7 +758,7 @@ func _min_club(li: String) -> int:
 ## Plano de tacada: {putt, ang, club, typ, pw, dist} para alguém em p; skill (0..1) é o quanto lê vento e queda.
 func _plan(p: Vector3, li: String, skill: float) -> Dictionary:
 	var df := Vector2(flag.x - p.x, flag.z - p.z).length()
-	if li == "green":
+	if li == "green" or (li == "colar" and df < 16.0):
 		var aim := Vector2(flag.x, flag.z)
 		var dist := df * 1.06 + 0.25
 		var fwd := Vector2(flag.x - p.x, flag.z - p.z).normalized()
@@ -770,7 +771,7 @@ func _plan(p: Vector3, li: String, skill: float) -> Dictionary:
 			var lat := miss - fwd * miss.dot(fwd)
 			aim -= lat * 0.9 * skill
 			dist = clampf(dist - (miss.dot(fwd) - 0.3) * 0.8, 0.3, 60.0)
-		return {"putt": true, "ang": atan2(aim.y - p.z, aim.x - p.x), "dist": dist, "club": 0, "typ": 0, "pw": 0.0}
+		return {"putt": true, "ang": atan2(aim.y - p.z, aim.x - p.x), "dist": dist, "club": 0, "typ": 0 if li == "green" else 4, "pw": 0.0}
 	var mc := _min_club(li)
 	var lk: float = {"rough": 0.82, "areia": 0.62, "colar": 0.97}.get(li, 1.0)
 	var tg := _target(p, float(CLUBS[mc][1]) * lk)
@@ -823,7 +824,12 @@ func _start_hole() -> void:
 
 
 func _putting() -> bool:
-	return lie == "green"
+	return lie == "green" or typ == 4
+
+
+## Força máxima do putt: de fora do green a grama freia mais, então o medidor vai mais longe.
+func _set_putt_max() -> void:
+	putt_max = clampf(ceilf(_dist() * (1.7 if lie == "green" else 3.0) + 1.0), 3.0, 60.0)
 
 
 func _dist() -> float:
@@ -850,7 +856,7 @@ func _address() -> void:
 	var tg := flag if _putting() else _target(bp, float(CLUBS[_min_club(lie)][1]) * _lie_k())
 	aimang = atan2(tg.z - bp.z, tg.x - bp.x)
 	if _putting():
-		putt_max = clampf(ceilf(d * 1.7 + 1.0), 3.0, 40.0)
+		_set_putt_max()
 	else:
 		var dtg := Vector2(tg.x - bp.x, tg.z - bp.z).length()
 		club = _min_club(lie)
@@ -937,6 +943,8 @@ func _type_ok(tp: int) -> bool:
 			return club >= 5
 		3:
 			return lie != "areia" and _dist() < 55.0
+		4:
+			return lie in ["colar", "fairway"] and _dist() < 30.0
 	return true
 
 
@@ -947,23 +955,27 @@ func _tick(dt: float) -> void:
 		"mira":
 			var turn := (0.10 if not _putting() else 0.16) * (1.0 + minf(st_t, 1.0)) * (2.4 if Ctl.held("b") else 1.0)
 			aimang += Ctl.dir.x * dt * turn
-			if not _putting():
-				if typ != 3:
+			if lie != "green":
+				if typ != 3 and typ != 4:
 					if Ctl.hit("up"):
 						club = maxi(club - 1, _min_club(lie))
 					if Ctl.hit("down"):
 						club = mini(club + 1, CLUBS.size() - 1)
 				if Ctl.hit("x"):
-					for k in 4:
-						typ = (typ + 1) % 4
+					for k in 5:
+						typ = (typ + 1) % 5
 						if typ == 3:
 							club = 5
 						if _type_ok(typ):
 							break
 					Sfx.play("bipe_fino", 0.4)
+					if typ == 4:
+						_set_putt_max()
+						shape = 0
 				if not _type_ok(typ):
 					typ = 0
-				shape = clampi(shape + int(Ctl.hit("r")) - int(Ctl.hit("l")), -2, 2)
+				if typ != 4:
+					shape = clampi(shape + int(Ctl.hit("r")) - int(Ctl.hit("l")), -2, 2)
 				_make_stick()
 			if Ctl.hit("y"):
 				big_map = not big_map
@@ -1391,6 +1403,9 @@ func _hud(h: Hud) -> void:
 		if g.length() > 0.002:
 			_arrow(h, c, (-g).rotated(-aimang - PI / 2).normalized() * 36.0, Hud.TEAL)
 		h.text(c + Vector2(0, 66), "QUEDA %s%%" % Sport.num(g.length() * 100.0, 1), 19, Hud.WHITE, "destaque", 0, 5)
+		if lie != "green":
+			h.text(Vector2(h.W * 0.5, h.H - 196), "PUTT DE FORA DO GREEN", 28, Hud.WHITE, "destaque", 0, 7)
+			h.text(Vector2(h.W * 0.5, h.H - 164), "até %d m no green (%s)" % [int(putt_max), TYPE_TIP[4]], 20, Hud.GOLD, "texto_forte", 0, 5)
 	else:
 		var v := Vector2(wind.x, wind.z).rotated(-aimang - PI / 2)
 		_arrow(h, c, v.normalized() * 36.0, Hud.TEAL)
@@ -1416,6 +1431,8 @@ func _hud(h: Hud) -> void:
 	var tip := "{left}{right} mira · {up}{down} taco · {x} tipo · {l}{r} efeito · {y} mapa · {a} começa"
 	if _putting():
 		tip = "{left}{right} mira: a bola cai para onde as setas apontam  ·  {a} começa o putt"
+		if lie != "green":
+			tip = "{left}{right} mira  ·  {x} volta às tacadas no ar  ·  {a} começa o putt"
 	h.hint({"mira": tip, "forca": "{a} na força certa (a marca vermelha é a distância até a bandeira, sem contar o vento)", "volta": "{a} na faixa dourada"}[st], h.H - 50, 22)
 
 
@@ -1439,7 +1456,9 @@ func _map(h: Hud, rc: Rect2, big: bool) -> void:
 	if big:
 		for key: Vector2i in tgrid:
 			for tp: Vector3 in tgrid[key]:
-				h.draw_circle(T.call(tp.x, tp.z), maxf(2.6 * sc, 1.5), Color("#1f4a22"), true, -1, true)
+				var tm: Vector2 = T.call(tp.x, tp.z)
+				if rc.grow(-4.0).has_point(tm):
+					h.draw_circle(tm, maxf(2.6 * sc, 1.5), Color("#1f4a22"), true, -1, true)
 	# rota sugerida
 	for k in route.size() - 1:
 		h.draw_dashed_line(T.call(route[k].x, route[k].y), T.call(route[k + 1].x, route[k + 1].y), Color(1, 1, 1, 0.35), 1.5, 6.0)
@@ -1515,14 +1534,18 @@ func _bot(_dt: float) -> void:
 			var diff := wrapf(float(bot_plan["ang"]) + (bot_err if not _putting() else bot_err * 0.5) - aimang, -PI, PI)
 			var ready := absf(diff) < 0.006
 			Ctl.bot_dir.x = clampf(diff * 30.0, -1.0, 1.0)
-			if not _putting():
+			if lie != "green":
 				var tick := int(t * 20) % 2 == 0
 				if typ != int(bot_plan["typ"]):
 					Ctl.bot_btn["x"] = tick
 					ready = false
-				elif typ != 3 and club != int(bot_plan["club"]):
+				elif typ != 3 and typ != 4 and club != int(bot_plan["club"]):
 					Ctl.bot_dir.y = (1.0 if club > int(bot_plan["club"]) else -1.0) if tick else 0.0
 					ready = false
+			if _dbg_map and lie != "green":
+				# teste: GOLFE_MAPA=1 abre o mapa grande e espera um pouco antes de bater (para foto)
+				Ctl.bot_btn["y"] = not big_map and st_t > 0.3 and st_t < 0.5
+				ready = ready and st_t > 3.0
 			Ctl.bot_btn["a"] = st_t > 0.8 and ready
 		"forca":
 			var goal := float(bot_plan.get("pw", 0.5))

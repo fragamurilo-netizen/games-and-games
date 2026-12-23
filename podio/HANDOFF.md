@@ -412,6 +412,34 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
 - Falta: IK do pé no relevo (só trava x e z; a altura é a do movimento), giro do quadril na troca de direção, queda
   com física, clipes novos do CMU para gestos (tênis, vôlei, defesa lateral) e uma caminhada menos cansada.
 
+### Golfe fechado e provas de pista refeitas (23/12/2026, branch `claude/podio-prof-pista`)
+- **Golfe** (`sports/golf.gd`): terminado o que a 0.7.0 deixou em andamento. Relevo, pisos que mudam a tacada (tee,
+  pista, mato, areia, colar, green), tipos cheia, punch, flop, chip e, novo, putt de fora do green (colar ou pista a menos
+  de 30 m), draw e fade em {l}{r}, leitura de queda, mapa com rota e onde a bola cai e para ({y}; `GOLFE_MAPA=1` abre no
+  robô, para foto), grupo de três em cena, 3, 4 ou 6 buracos pela duração. Grama menos saturada e pista com faixas de
+  corte. Prova renomeada para "Jogo por tacadas" (`esportes.json` e a linha do golfe em `regras.json`).
+- **Pista** (`sports/race_track.gd`, cenário em `venue/props_pista.gd`, novo): 100 m e 110 m correm no prolongamento
+  da reta (antes largavam dentro da curva). Largada: ajuste dos blocos (agrupado, médio, alongado), às suas marcas,
+  prontos, tiro, reação no sensor (abaixo de 0,100 s é queima), cartão amarelo na primeira queima e vermelho na
+  segunda (no real a primeira já desclassifica; dito na ajuda), rivais com reação e perfil próprios que também queimam.
+  Corrida: tronco baixo até {up} erguer (faixa 20 a 32 m; 6 a 10,5 m nas barreiras), velocidade máxima, manutenção com
+  cansaço, vento no anemômetro e no tempo, peito a 1 m da linha, foto-finish com milésimos quando empata no centésimo.
+  Barreiras: pisadas previstas no HUD, {up}{down} alongam ou encurtam a passada, {a} ataca na pisada seguinte (segurar =
+  passagem alta), 3 passadas mantêm a perna certa, barreira batida cai, duas batidas fortes seguidas derrubam.
+  Revezamento: zonas de 30 m escalonadas e pintadas, marca de saída (curta, média, longa), receptora que sai na marca,
+  {a} por baixo, {x} por cima, bastão no chão ({a} apanha), desclassificação fora da zona; a primeira perna larga nos
+  blocos. `QUEIMA=n` faz o robô queimar as n primeiras largadas.
+- Cenário: blocos com trilho dentado, pedais, sensor e cabo; barreiras com base em L, contrapeso e travessa listrada;
+  juiz de partida (atleta com uniforme de árbitro, gestos de `PropsLutas`) no pedestal com pistola; quadro de tempo
+  vivo, duas câmeras de foto-finish, juízes da chegada numa arquibancadinha, anemômetro com o vento, trilho e carrinho
+  de câmera que acompanha a corrida, fiscais de barreira e de zona com bandeira, cubos de raia, cestos e fitas de marca.
+- Robô (sementes 1, 2, 3): 100 m 1, 1, 3; 110 m 2, 8, 1; 4x100 3, 7, 2; golfe 2, 2, 2. Antes: 100 m 1, 1, 2; 110 m 2, 2, 3;
+  4x100 1, 1, 1. As 111 provas passaram na semente 1, `pad_test` e `flow_test --dias=1` também. Só o robô jogou.
+- Câmera de TV da reta com lente mais curta (`cam.tele = 2.4` em `_play`): com 3,0 o ponto fixo caía na torcida.
+- Falta: eliminatórias e semifinal; receptora olhando para trás e troca de mão; gramado do estádio ainda vazio de
+  aparelhos de campo; fotos-finish em imagem de linha (hoje é câmera na linha e milésimos); golfe com playoff de
+  desempate e mais rivais em cena.
+
 ## O que falta, na ordem
 
 <!-- falta -->
