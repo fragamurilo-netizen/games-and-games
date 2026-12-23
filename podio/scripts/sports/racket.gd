@@ -1916,6 +1916,8 @@ func _pose(dt: float) -> void:
 			_steps(f, r, v, dt, a, 1.0)
 			a.set_rig(r, 0.14)
 		a.grip = [0.4, 1.0]
+		# os olhos acompanham a bola (ou a peteca) durante o jogo
+		a.look = ball.global_position if ball != null and ball.visible and ball.is_inside_tree() and a.global_position.distance_to(ball.global_position) > 0.7 else null
 
 
 ## Passos laterais curtos enquanto se ajusta.

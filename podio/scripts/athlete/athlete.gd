@@ -88,6 +88,8 @@ var _face_on := true               # a primeira pose do rosto vale já no primei
 ## Pé travado no chão durante o apoio dos ciclos de andar e correr (não patina).
 const LOCO := {"andar": true, "trote": true, "corrida_leve": true, "corrida": true, "sprint": true, "drible": true}
 var foot_lock := true
+var breathe := true                # respiração sutil por cima da marionete (pose parada não vira estátua)
+var _br_t := randf() * 10.0
 var dip := Vector3.ZERO            # metros somados ao quadril por quem anima (aterrissagem, frenagem); não mexa de fora
 var _adt := 0.0
 var _lk_on := [false, false]       # pé travado agora
@@ -271,7 +273,7 @@ func _step(dt: float) -> void:
 			elif stride_k > 1.001 and (clip == "corrida" or clip == "corrida_leve"):
 				_stretch(stride_k)
 		1:
-			solve_rig(rig, pose)
+			solve_rig(_breath(rig, dt), pose)
 		2:
 			key_t += dt * key_speed
 			var total := keys_length()
@@ -283,7 +285,7 @@ func _step(dt: float) -> void:
 					if not _done:
 						_done = true
 						clip_finished.emit("keys")
-			solve_rig(sample_keys(_keys, key_t, keys_loop), pose)
+			solve_rig(_breath(sample_keys(_keys, key_t, keys_loop), dt), pose)
 	if overlay != "":
 		overlay_t += dt * overlay_speed
 		if not bool(Clips.meta[overlay]["laco"]) and overlay_t > Clips.length(overlay) - 0.15:
@@ -310,6 +312,22 @@ func _step(dt: float) -> void:
 	_blink -= dt
 	if _blink < -0.13:
 		_blink = randf_range(1.5, 5.0)
+
+
+## Peito que sobe e desce e ombros que acompanham, devagar; mais forte com `arfar`. Entra no rig antes de resolver
+## as mãos e os pés, que continuam nos seus alvos.
+func _breath(r: Dictionary, dt: float) -> Dictionary:
+	if not breathe or dt <= 0.0:
+		return r
+	_br_t += dt * lerpf(0.27, 0.6, arfar)
+	var b := sin(_br_t * TAU)
+	var k := 1.0 + 1.5 * arfar
+	var o := r.duplicate()
+	o["spine"] = (r.get("spine", Vector3.ZERO) as Vector3) + Vector3(-1.2 * b * k, 0, 0)
+	o["head"] = (r.get("head", Vector3.ZERO) as Vector3) + Vector3(0.9 * b * k, 0, 0)
+	var sh: Vector2 = r.get("sh", Vector2.ZERO)
+	o["sh"] = sh + Vector2(1.0, 1.0) * (0.9 * b * k)
+	return o
 
 
 ## Alonga a passada da corrida gravada: coxas abrem mais, calcanhar sobe mais, braços balançam mais e o tronco inclina.
@@ -868,7 +886,8 @@ func _solve_ik(hip: Vector3, q0: Quaternion) -> void:
 			var up_fix := Quaternion.IDENTITY
 			var want := turn * Q[2] * up_fix
 			var ql := Q[2].inverse() * want
-			var lw := smoothstep(0.0, 1.0, _look_w)
+			# alvo atrás do corpo: ninguém torce o pescoço até lá, a cabeça volta para a frente
+			var lw := smoothstep(0.0, 1.0, _look_w) * (1.0 - smoothstep(1.6, 2.2, fwd.angle_to(d)))
 			pose.q[3] = pose.q[3].slerp(Quaternion.IDENTITY.slerp(ql, 0.45), lw)
 			pose.q[4] = pose.q[4].slerp(Quaternion.IDENTITY.slerp(ql, 0.55), lw)
 	for key: String in ik:
