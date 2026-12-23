@@ -49,6 +49,7 @@ var fake := false
 var ring := -1.0
 var r_k := "right"
 var r_ql := 0.0
+var ring_len := 0.68               # o rival varia o tempo da entrada
 var ai_t := 3.0
 var sta := [100.0, 100.0]
 var pas := [0.0, 0.0]              # medidor de passividade
@@ -151,7 +152,7 @@ func _build_moves() -> void:
 	if judo:
 		TH = {"right": ["O-soto-gari", osoto, 1, 0.45], "left": ["Seoi-nage", seoi, 1, 0.45], "up": ["Uchi-mata", uchi, 1, 0.45], "down": ["Tai-otoshi", seoi, 1, 0.45]}
 	else:
-		TH = {"right": ["Queda de duas pernas", dupla, 2, 0.42], "left": ["Arremesso", suplex, 4, 0.60]}
+		TH = {"right": ["Queda de duas pernas", dupla, 2, 0.42, "Queda"], "left": ["Arremesso", suplex, 4, 0.60, "Arremesso"]}
 
 
 func _extra() -> Array:
@@ -578,7 +579,7 @@ func _try(dt: float, L: float) -> void:
 			return
 	# ataque do adversário
 	if ring >= 0.0:
-		ring += dt / byd(0.85, 0.68, 0.56)
+		ring += dt / ring_len
 		var hit := Ctl.hit("b")
 		if hit or ring > 1.2:
 			var e := absf(ring - 1.0)
@@ -599,11 +600,12 @@ func _try(dt: float, L: float) -> void:
 					ql = clampf(r_ql + 0.15, 0.0, 0.99)
 					fake = false
 					_begin_move(1, r_k)
-			elif hit and e < 0.26 * Sport.ease_k():
+			elif hit and e < 0.22 * Sport.ease_k():
 				hud.pop("BLOQUEOU!", Hud.TEAL)
 				note("bloqueou")
 				Sfx.play("ok", 0.6)
 				sta[1] = maxf(0.0, sta[1] - 12.0)
+				sta[0] = maxf(0.0, sta[0] - 5.0)
 				bal = bal * 0.3
 			else:
 				ql = r_ql
@@ -617,7 +619,7 @@ func _try(dt: float, L: float) -> void:
 		if sta[1] < 18.0:
 			return
 		sta[1] -= 16.0
-		r_ql = clampf(0.47 + 0.24 * L + 0.18 * commit - 0.25 * (1.0 - sta[1] / 100.0) + 0.12 * (1.0 - sta[0] / 100.0) + rng.randfn(0.0, 0.07), 0.2, 0.98)
+		r_ql = clampf((0.43 if judo else 0.47) + 0.24 * L + 0.18 * commit - 0.25 * (1.0 - sta[1] / 100.0) + 0.12 * (1.0 - sta[0] / 100.0) + rng.randfn(0.0, 0.07), 0.2, 0.98)
 		var ks: Array = TH.keys()
 		r_k = ks[rng.randi() % ks.size()]
 		if not judo:
@@ -634,6 +636,7 @@ func _try(dt: float, L: float) -> void:
 		else:
 			pas[1] = 0.0
 			ring = 0.0
+			ring_len = byd(0.85, 0.68, 0.56) * rng.randf_range(0.8, 1.25)
 			if commit > 0.5:
 				hud.pop("ELE USOU A SUA FORÇA!", Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.27), 1.0)
 
@@ -793,7 +796,7 @@ func _floor(dt: float) -> void:
 					_solo_begin()
 					return
 			elif st_t > 0.6:
-				if rng.randf() < 0.45 + 0.4 * lv():
+				if rng.randf() < 0.30 + 0.35 * lv():
 					_solo_begin()
 					return
 				can_solo = false
@@ -1106,7 +1109,7 @@ func _hud(h: Hud) -> void:
 	if judo:
 		h.score(P(), foe_p(), str(waza[0]), str(waza[1]), _clock_txt(), sub, [["Y%d" % yuko[0], "Y%d" % yuko[1]], ["S%d" % shido[0], "S%d" % shido[1]]])
 	else:
-		h.score(P(), foe_p(), str(pts[0]), str(pts[1]), _clock_txt(), sub, [["A" if shido[0] > 0 else "", "A" if shido[1] > 0 else ""]])
+		h.score(P(), foe_p(), str(pts[0]), str(pts[1]), _clock_txt(), sub, [["A" if shido[0] > 0 else "", "A" if shido[1] > 0 else ""]] if shido[0] + shido[1] > 0 else [])
 	for i in 2:
 		var x := h.W * 0.5 - 470 if i == 0 else h.W * 0.5 + 110
 		# fôlego
@@ -1139,7 +1142,7 @@ func _chip(h: Hud, p: Vector2, txt: String, sz: float, col: Color, al := 0) -> v
 func _hud_grip(h: Hud) -> void:
 	var L := lv()
 	# disco de postura do rival, com um golpe em cada lado
-	var c := Vector2(h.W - 430, h.H * 0.60)
+	var c := Vector2(h.W - 330, h.H * 0.60)
 	var R := 92.0
 	h.draw_circle(c, R + 10, Color(Hud.NAVY, 0.92), true, -1, true)
 	h.draw_arc(c, R, 0, TAU, 48, Color(1, 1, 1, 0.35), 2, true)
@@ -1158,7 +1161,7 @@ func _hud_grip(h: Hud) -> void:
 			col = Hud.GOLD
 		var a0 := sd.angle()
 		h.draw_arc(c, R + 4, a0 - 0.6, a0 + 0.6, 16, col if q >= thr else Color(1, 1, 1, 0.22), 10 if q >= thr else 4, true)
-		var nm := str(TH[k][0]) + ("" if judo else " (%d)" % int(TH[k][2]))
+		var nm := str(TH[k][0]) if judo else "%s (%d)" % [TH[k][4], int(TH[k][2])]
 		if absf(sd.x) > 0.5:
 			# golpes da esquerda e da direita: nome em cima e embaixo do lado, com a seta
 			_chip(h, c + Vector2(sd.x * (R + 26), 0), nm, 21, col, -1 if sd.x > 0 else 1)
@@ -1252,7 +1255,7 @@ func _bot(dt: float) -> void:
 			else:
 				Ctl.bot_dir = Vector2(1 if int(t * 9.0) % 2 == 0 else -1, 0)
 		elif roll_t < 0.0 and s_ring >= 0.0:
-			var aim := 0.93 + 0.14 * z
+			var aim := 0.84 + 0.36 * z
 			if top == 0:
 				Ctl.bot_btn["a"] = s_ring >= aim
 			else:
@@ -1264,7 +1267,7 @@ func _bot(dt: float) -> void:
 		return
 	if ring >= 0.0:
 		# bloqueia perto do tempo certo, com erro; de vez em quando arrisca o contragolpe
-		if ring > 0.80 + 0.36 * z:
+		if ring > 0.77 + 0.43 * z:
 			Ctl.bot_btn["b"] = true
 			if fposmod(t * 0.53, 1.0) > 0.78:
 				Ctl.bot_dir = DV[bot["k"]]

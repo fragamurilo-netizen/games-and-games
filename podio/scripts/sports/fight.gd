@@ -500,7 +500,7 @@ func _ai(dt: float) -> void:
 	if float(f["sta"]) < 16.0:
 		f["mv"] = Vector2(-1, rng.randf_range(-0.8, 0.8))
 		return
-	var eager := (0.50 + 0.45 * L) * (0.36 if tkd else 1.0) * (1.2 if str(f["plan"]) == "pressionar" else 1.0)
+	var eager := (0.56 + 0.45 * L) * (0.36 if tkd else 1.0) * (1.2 if str(f["plan"]) == "pressionar" else 1.0)
 	if int(o["rope"]) > 0:
 		eager *= 1.3
 	if float(f["contra"]) > 0.0:
@@ -660,7 +660,7 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		return
 	var low: bool = f["low"]
 	var high := _high(f, m)
-	var pw := lerpf(0.8, 1.15, float(P()["forca"]) if i == 0 else lv()) * (byd(1.25, 1.0, 0.9) if i == 0 else byd(0.75, 1.05, 1.2)) * lerpf(0.55, 1.0, float(f["sta"]) / 100.0)
+	var pw := lerpf(0.8, 1.15, float(P()["forca"]) if i == 0 else lv()) * (byd(1.25, 1.0, 0.9) if i == 0 else byd(0.78, 1.12, 1.25)) * lerpf(0.55, 1.0, float(f["sta"]) / 100.0)
 	if o["st"] == "esquiva" and float(o["esq"]) > 0.0:
 		if tkd or _evades(o["dk"], m["kind"], low, int(o["rope"])):
 			# o recuo simples sai do golpe mas fica longe demais para o contragolpe do boxe
