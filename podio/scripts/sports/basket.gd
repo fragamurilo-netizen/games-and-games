@@ -46,18 +46,38 @@ const CHEST := [
 	[0.17, {"hip": Vector3(0, 0.86, 0.08), "spine": Vector3(20, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.11, 1.30, 0.66), "hr": Vector3(-0.11, 1.30, 0.66), "fl": Vector3(0.16, 0.085, 0.26), "fr": Vector3(-0.16, 0.10, -0.14), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.4, 1)}],
 	[0.48, {"hip": Vector3(0, 0.84, 0.04), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.28, 1.05, 0.34), "hr": Vector3(-0.28, 1.05, 0.34), "fl": Vector3(0.18, 0.085, 0.16), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
 ]
+## Bandeja (destro) com a passada de dois tempos: pé direito recolhe a bola, o esquerdo planta baixo e impulsiona,
+## o joelho direito sobe alto, a bola vai na mão direita até o aro (soltura em 0,38 s) e a esquerda protege; cai nos dois pés.
 const LAY := [
-	[0.0, {"hip": Vector3(0, 0.80, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.16, 1.10, 0.36), "hr": Vector3(-0.14, 1.12, 0.36), "fl": Vector3(0.14, 0.085, 0.24), "fr": Vector3(-0.14, 0.085, -0.22)}],
-	[0.22, {"hip": Vector3(0, 0.98, 0.04), "spine": Vector3(-4, 0, 0), "head": Vector3(-26, 0, 0), "hl": Vector3(0.22, 1.60, 0.36), "hr": Vector3(-0.12, 1.86, 0.30), "fl": Vector3(0.12, 0.06, -0.10), "fr": Vector3(-0.13, 0.52, 0.34), "frp": Vector3(-0.1, 0.4, 1)}],
-	[0.38, {"hip": Vector3(0, 1.0, 0.04), "spine": Vector3(-2, -10, 0), "head": Vector3(-28, 0, 0), "hl": Vector3(0.40, 1.30, 0.30), "hr": Vector3(-0.10, 2.32, 0.34), "fl": Vector3(0.12, 0.05, -0.14), "fr": Vector3(-0.13, 0.46, 0.30), "frp": Vector3(-0.1, 0.4, 1)}],
-	[0.85, {"hip": Vector3(0, 0.82, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.36, 0.98, 0.26), "hr": Vector3(-0.34, 1.10, 0.36), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.18, 0.085, 0.0)}],
+	[0.0, {"hip": Vector3(0, 0.82, 0.02), "spine": Vector3(14, 0, 0), "head": Vector3(-16, 0, 0), "hl": Vector3(0.14, 1.10, 0.32), "hr": Vector3(-0.12, 1.12, 0.34), "fl": Vector3(0.14, 0.20, -0.26), "fr": Vector3(-0.12, 0.085, 0.30), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[0.12, {"hip": Vector3(0, 0.76, 0.06), "spine": Vector3(18, 0, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.02, 1.10, 0.34), "hr": Vector3(-0.18, 1.06, 0.30), "fl": Vector3(0.12, 0.085, 0.32), "fr": Vector3(-0.12, 0.22, -0.22), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.7, 1)}],
+	[0.22, {"hip": Vector3(0, 0.98, 0.06), "spine": Vector3(-2, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.10, 1.62, 0.34), "hr": Vector3(-0.14, 1.72, 0.36), "fl": Vector3(0.12, 0.06, 0.02), "fr": Vector3(-0.13, 0.56, 0.32), "flf": Vector3(0, -1, 0.4), "frf": Vector3(0, -0.6, 1), "frp": Vector3(-0.1, 0.4, 1)}],
+	[0.38, {"hip": Vector3(0, 1.0, 0.04), "spine": Vector3(-4, -10, 0), "head": Vector3(-28, 0, 0), "hl": Vector3(0.34, 1.42, 0.30), "hr": Vector3(-0.10, 2.32, 0.36), "hrf": Vector3(0, 1, 0.3), "hrn": Vector3(0, 0, 1), "fl": Vector3(0.12, 0.10, -0.12), "fr": Vector3(-0.13, 0.48, 0.28), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -0.6, 1), "frp": Vector3(-0.1, 0.4, 1)}],
+	[0.56, {"hip": Vector3(0, 0.98, 0.02), "spine": Vector3(4, -4, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.32, 1.30, 0.28), "hr": Vector3(-0.14, 1.86, 0.38), "fl": Vector3(0.14, 0.14, 0.0), "fr": Vector3(-0.14, 0.24, 0.10), "flf": Vector3(0, -0.8, 0.6), "frf": Vector3(0, -0.8, 0.6)}],
+	[0.85, {"hip": Vector3(0, 0.78, 0), "spine": Vector3(18, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.34, 0.98, 0.28), "hr": Vector3(-0.32, 1.06, 0.34), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.15, 0, 1)}],
 ]
+## Enterrada com as duas mãos: penúltima passada baixa, recolhe a bola na cintura, sobe com os dois pés levando a
+## bola atrás da cabeça, crava no aro em 0,40 s e fica pendurado no aro enquanto o corpo desce, solta e cai flexionado.
 const DUNK := [
-	[0.0, {"hip": Vector3(0, 0.76, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.16, 1.00, 0.34), "hr": Vector3(-0.16, 1.00, 0.34), "fl": Vector3(0.14, 0.085, 0.20), "fr": Vector3(-0.14, 0.085, -0.20)}],
-	[0.24, {"hip": Vector3(0, 1.0, 0), "spine": Vector3(-16, 0, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.10, 2.10, -0.06), "hr": Vector3(-0.10, 2.10, -0.06), "fl": Vector3(0.18, 0.40, -0.44), "fr": Vector3(-0.18, 0.46, -0.40)}],
-	[0.40, {"hip": Vector3(0, 0.98, 0), "spine": Vector3(18, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.10, 2.10, 0.46), "hr": Vector3(-0.10, 2.10, 0.46), "fl": Vector3(0.20, 0.30, 0.16), "fr": Vector3(-0.20, 0.34, 0.20)}],
-	[0.62, {"hip": Vector3(0, 0.96, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-6, 0, 0), "hl": Vector3(0.14, 1.90, 0.52), "hr": Vector3(-0.14, 1.90, 0.52), "fl": Vector3(0.20, 0.22, 0.10), "fr": Vector3(-0.20, 0.22, 0.14)}],
-	[1.0, {"hip": Vector3(0, 0.74, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.40, 1.0, 0.30), "hr": Vector3(-0.40, 1.0, 0.30), "fl": Vector3(0.24, 0.085, 0.10), "fr": Vector3(-0.24, 0.085, 0.0)}],
+	[0.0, {"hip": Vector3(0, 0.76, 0), "spine": Vector3(22, 0, 0), "head": Vector3(-18, 0, 0), "hl": Vector3(0.16, 1.04, 0.34), "hr": Vector3(-0.16, 1.04, 0.34), "fl": Vector3(0.14, 0.20, -0.24), "fr": Vector3(-0.14, 0.085, 0.26), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[0.14, {"hip": Vector3(0, 0.68, 0.0), "spine": Vector3(30, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.14, 0.92, 0.38), "hr": Vector3(-0.14, 0.92, 0.38), "fl": Vector3(0.17, 0.085, 0.16), "fr": Vector3(-0.17, 0.085, 0.10), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.15, 0, 1)}],
+	[0.27, {"hip": Vector3(0, 1.0, 0), "spine": Vector3(-12, 0, 0), "head": Vector3(-22, 0, 0), "hl": Vector3(0.12, 2.06, -0.04), "hr": Vector3(-0.12, 2.06, -0.04), "fl": Vector3(0.16, 0.40, -0.30), "fr": Vector3(-0.16, 0.44, -0.26), "flf": Vector3(0, -1, -0.2), "frf": Vector3(0, -1, -0.2)}],
+	[0.40, {"hip": Vector3(0, 0.98, 0.02), "spine": Vector3(16, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.12, 2.12, 0.48), "hr": Vector3(-0.12, 2.12, 0.48), "hlf": Vector3(0, 0.3, 1), "hrf": Vector3(0, 0.3, 1), "fl": Vector3(0.18, 0.26, 0.10), "fr": Vector3(-0.18, 0.28, 0.14), "flf": Vector3(0, -1, 0.4), "frf": Vector3(0, -1, 0.4)}],
+	[0.55, {"hip": Vector3(0, 0.98, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.12, 2.28, 0.48), "hr": Vector3(-0.12, 2.28, 0.48), "hlf": Vector3(0, 1, 0.2), "hrf": Vector3(0, 1, 0.2), "fl": Vector3(0.14, 0.10, 0.08), "fr": Vector3(-0.14, 0.10, 0.10), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
+	[0.70, {"hip": Vector3(0, 0.98, -0.02), "spine": Vector3(0, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.12, 2.42, 0.46), "hr": Vector3(-0.12, 2.42, 0.46), "hlf": Vector3(0, 1, 0.1), "hrf": Vector3(0, 1, 0.1), "fl": Vector3(0.16, 0.30, -0.08), "fr": Vector3(-0.16, 0.30, -0.06), "flf": Vector3(0, -1, 0), "frf": Vector3(0, -1, 0)}],
+	[0.80, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(10, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.30, 1.70, 0.36), "hr": Vector3(-0.30, 1.70, 0.36), "fl": Vector3(0.18, 0.12, 0.04), "fr": Vector3(-0.18, 0.12, 0.06), "flf": Vector3(0, -0.8, 0.6), "frf": Vector3(0, -0.8, 0.6)}],
+	[1.0, {"hip": Vector3(0, 0.72, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.42, 1.0, 0.30), "hr": Vector3(-0.42, 1.0, 0.30), "fl": Vector3(0.24, 0.085, 0.10), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
+]
+## Enterrada com uma mão (em velocidade): sai do pé esquerdo com o joelho direito alto, a bola sobe na direita e
+## desce no aro em 0,40 s; o braço esquerdo abre para equilibrar; pendura com a direita um instante.
+const DUNK1 := [
+	[0.0, {"hip": Vector3(0, 0.80, 0.02), "spine": Vector3(16, 0, 0), "head": Vector3(-18, 0, 0), "hl": Vector3(0.14, 1.08, 0.32), "hr": Vector3(-0.14, 1.10, 0.34), "fl": Vector3(0.14, 0.20, -0.26), "fr": Vector3(-0.12, 0.085, 0.30), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, 0, 1)}],
+	[0.14, {"hip": Vector3(0, 0.72, 0.06), "spine": Vector3(22, 0, 0), "head": Vector3(-22, 0, 0), "hl": Vector3(0.06, 1.04, 0.34), "hr": Vector3(-0.20, 1.00, 0.30), "fl": Vector3(0.12, 0.085, 0.32), "fr": Vector3(-0.12, 0.22, -0.22), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.7, 1)}],
+	[0.27, {"hip": Vector3(0, 1.0, 0.04), "spine": Vector3(-8, -6, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.38, 1.50, 0.26), "hr": Vector3(-0.14, 2.20, 0.04), "fl": Vector3(0.12, 0.10, -0.16), "fr": Vector3(-0.13, 0.58, 0.30), "flf": Vector3(0, -1, 0.2), "frf": Vector3(0, -0.6, 1), "frp": Vector3(-0.1, 0.4, 1)}],
+	[0.40, {"hip": Vector3(0, 1.0, 0.02), "spine": Vector3(10, -8, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.48, 1.46, 0.18), "hr": Vector3(-0.10, 2.14, 0.50), "hrf": Vector3(0, 0.2, 1), "fl": Vector3(0.12, 0.16, -0.10), "fr": Vector3(-0.14, 0.36, 0.20), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.5)}],
+	[0.58, {"hip": Vector3(0, 0.98, 0.0), "spine": Vector3(2, -4, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.46, 1.40, 0.16), "hr": Vector3(-0.10, 2.34, 0.48), "hrf": Vector3(0, 1, 0.2), "fl": Vector3(0.14, 0.10, 0.02), "fr": Vector3(-0.14, 0.14, 0.08), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
+	[0.76, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(10, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.40, 1.30, 0.22), "hr": Vector3(-0.22, 1.80, 0.40), "fl": Vector3(0.18, 0.12, 0.04), "fr": Vector3(-0.18, 0.12, 0.06), "flf": Vector3(0, -0.8, 0.6), "frf": Vector3(0, -0.8, 0.6)}],
+	[1.0, {"hip": Vector3(0, 0.72, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.42, 1.0, 0.30), "hr": Vector3(-0.42, 1.0, 0.30), "fl": Vector3(0.24, 0.085, 0.10), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
 ]
 
 var half := false                  # 3x3, meia quadra
@@ -890,7 +910,7 @@ func _layup(m: Mover, run: bool) -> void:
 	var tt := 0.40 if dunk else 0.38
 	m.v = (stop - m.p) / tt * 0.95
 	m.go(stop, 6.0)
-	m.act(DUNK if dunk else LAY, 0.0, -1.0)
+	m.act((DUNK1 if m.v.length() > 4.6 or rng.randf() < 0.3 else DUNK) if dunk else LAY, 0.0, -1.0)
 	m.leap(0.92 if dunk else 0.50, tt)
 	lay = true
 	_contest(m)

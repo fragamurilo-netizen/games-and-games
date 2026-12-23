@@ -181,6 +181,10 @@ var G := {
 		"go": func(s: Dictionary) -> void:
 			(s["m"] as Mover).act(Basket.DUNK, 0.0, -1.0)
 			(s["m"] as Mover).leap(0.92, 0.40)},
+	"enterrada1": {"t0": 0.0, "t1": 1.0, "tc": 0.40,
+		"go": func(s: Dictionary) -> void:
+			(s["m"] as Mover).act(Basket.DUNK1, 0.0, -1.0)
+			(s["m"] as Mover).leap(0.92, 0.40)},
 	"toco": {"t0": 0.0, "t1": 0.75, "tc": 0.24,
 		"go": func(s: Dictionary) -> void:
 			(s["m"] as Mover).leap(0.48, 0.24)
