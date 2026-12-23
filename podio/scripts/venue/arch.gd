@@ -244,6 +244,18 @@ static func end_wall(b: Build, p: Vector3, n: Vector3, rows: int, depth: float, 
 		bar(b, pts[i], pts[i + 1], 0.025)
 
 
+## Corte de custo do anel de cima (longe da câmera): na qualidade baixa senta gente em metade dos lugares,
+## na média em três de cada quatro.
+static func thin(seats: Array) -> Array:
+	if Stage.quality >= 2:
+		return seats
+	var out: Array = []
+	for i in seats.size():
+		if (i % 2 == 0) if Stage.quality <= 0 else (i % 4 != 3):
+			out.append(seats[i])
+	return out
+
+
 ## Estilo do ginásio: o que quem chama pediu ou o da prova em cena.
 static func style(parent: Node, o: Dictionary, rows: int) -> Array:
 	var st: Array = [1 if rows >= 13 else 0, "ret", "espacial"]
@@ -337,7 +349,7 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 		if porte > 0:
 			var ua := pa + na * dU + Vector3.UP * (y2 - 0.55)
 			var ub := pb + nb * dU + Vector3.UP * (y2 - 0.55)
-			seats.append_array(Stage._stand_part(bd, ub, ua, nb, na, R2, up))
+			seats.append_array(thin(Stage._stand_part(bd, ub, ua, nb, na, R2, up)))
 			leds.append([ua + Vector3.UP * (-0.42) - na * 0.05, ub + Vector3.UP * (-0.42) - nb * 0.05])
 			if _skip(prev, nost):
 				end_wall(bd, ua, na, R2, 0.8, 0.52, y2, y2 - 1.1, Stage.NAVY)

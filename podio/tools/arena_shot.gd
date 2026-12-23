@@ -2,6 +2,7 @@ extends Node
 ## Fotos do ginásio ou do estádio vazio, de quatro ângulos:
 ## bash tools/run.sh --foto arena_shot --tipo=arena --porte=2 --planta=oval --teto=arco --hw=14 --hd=12 --rows=16 --out=/tmp/arq
 ## --tipo=arena | estadio | campo | velodromo | beisebol | cricket | estrada. Saem /tmp/arq_0.jpg a _3.jpg.
+## --q=0..2 força a qualidade gráfica; --cam=N tira só um dos ângulos. No fim imprime triângulos e desenhos do quadro.
 func _ready() -> void:
 	var a := {}
 	for s in OS.get_cmdline_user_args():
@@ -10,6 +11,8 @@ func _ready() -> void:
 	var w := Node3D.new()
 	add_child(w)
 	Sport.draw_anim = true
+	if a.has("q"):
+		Stage.quality = int(a["q"])      # 0 baixa, 1 média, 2 alta: para medir o corte de custo
 	var tipo := str(a.get("tipo", "arena"))
 	var hw := float(a.get("hw", 14.0))
 	var hd := float(a.get("hd", 12.0))

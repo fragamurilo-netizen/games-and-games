@@ -323,7 +323,7 @@ static func grand(parent: Node3D, bd: Build, gl: Build, nodes: Array, closed: bo
 					var aim := lp - nm * 30.0
 					aim.y = 0.0
 					Arch.spot(bd, lp, aim, 1.5)
-	return seats
+	return Arch.thin(seats)
 
 
 ## Fachada de um vão entre dois pilares (wp, wq), vista de fora: n aponta para fora.
