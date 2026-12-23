@@ -6,17 +6,19 @@ extends SceneTree
 ## abaixo do piso de cada golpe (ou passa do teto, que é a cabeça virando do avesso). `--solto` só mostra;
 ## `--serie=golpe` imprime o tranco desse golpe quadro a quadro (x positivo é para a frente de quem apanha).
 
-## [golpe, zona, dano, piso do giro da cabeça em graus, piso da viagem da cabeça em cm, piso do giro do tronco]
+## [golpe, zona, dano, piso do giro da cabeça em graus, piso da viagem da cabeça em cm, piso do giro do tronco, piso do joelho em cm]
 const BLOWS := [
-	["jab", "head", 0.25, 8.0, 5.0, 0.0],
-	["direto", "head", 0.65, 22.0, 14.0, 8.0],
-	["gancho", "head", 0.75, 28.0, 10.0, 8.0],
-	["uppercut", "head", 0.65, 28.0, 16.0, 8.0],
-	["chute_alto", "head", 0.85, 40.0, 12.0, 10.0],
-	["direto_corpo", "body", 0.55, 0.0, 14.0, 10.0],
-	["chute_corpo", "body", 0.75, 0.0, 16.0, 10.0],
-	["chute_baixo", "leg", 0.55, 0.0, 6.0, 6.0],
+	["jab", "head", 0.25, 8.0, 5.0, 0.0, 0.0],
+	["direto", "head", 0.65, 22.0, 14.0, 8.0, 4.5],
+	["gancho", "head", 0.75, 28.0, 10.0, 8.0, 4.0],
+	["uppercut", "head", 0.65, 28.0, 16.0, 8.0, 5.0],
+	["chute_alto", "head", 0.85, 40.0, 12.0, 10.0, 4.0],
+	["direto_corpo", "body", 0.55, 0.0, 14.0, 10.0, 5.0],
+	["chute_corpo", "body", 0.75, 0.0, 16.0, 10.0, 5.0],
+	["chute_baixo", "leg", 0.55, 0.0, 6.0, 6.0, 0.0],
 ]
+## Joelho de jab que afunda mais que isto é exagero: jab incomoda, não derruba.
+const MAX_JAB_SINK := 5.0
 ## Teto: acima disto o pescoço dobra mais do que um pescoço dobra.
 const MAX_HEAD := 90.0
 const CM := 21.5
@@ -107,7 +109,8 @@ func _initialize() -> void:
 			_fail += 1
 			continue
 		var ok: bool = peak.head >= float(blow[3]) and peak.travel >= float(blow[4]) and peak.chest >= float(blow[5]) and peak.head <= MAX_HEAD
-		print("  %-13s %9.1f %9.1f %9.1f %9.1f %9.1f  %s" % [kind, peak.head, peak.travel, peak.chest, peak.back, peak.sink, "ok" if ok else "FALHA (pisos %.0f° %.1f cm %.0f°)" % [blow[3], blow[4], blow[5]]])
+		ok = ok and peak.sink >= float(blow[6]) and (kind != "jab" or peak.sink <= MAX_JAB_SINK)
+		print("  %-13s %9.1f %9.1f %9.1f %9.1f %9.1f  %s" % [kind, peak.head, peak.travel, peak.chest, peak.back, peak.sink, "ok" if ok else "FALHA (pisos %.0f° %.1f cm %.0f° joelho %.1f cm)" % [blow[3], blow[4], blow[5], blow[6]]])
 		if not ok and not loose:
 			_fail += 1
 	print("tranco_probe: %s" % ("ok" if _fail == 0 else "%d falha(s)" % _fail))

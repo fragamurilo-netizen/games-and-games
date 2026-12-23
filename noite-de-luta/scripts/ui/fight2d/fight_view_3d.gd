@@ -1059,6 +1059,10 @@ const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
 const ROCK := 1.8
+## Quanto a bacia desce (em unidades do corpo) por radiano de tranco, a partir de quanto tranco e o teto disso.
+const BUCKLE := 2.0
+const BUCKLE_FROM := 0.04
+const BUCKLE_MAX := 0.40
 var _capture := Capture.new()
 
 
@@ -2128,6 +2132,18 @@ func _pair_targets() -> Array:
 			j.waist = (j.hip as Vector2) + ((j.waist as Vector2) - (j.hip as Vector2)).rotated(lean * 0.5)
 			var moved: Vector2 = (j.head as Vector2) - was
 			heads[i] = heads[i] + Vector3(moved.x, -moved.y, 0.0)
+		# A pancada forte dobra o joelho: a bacia desce com o tronco e a perna cede por baixo, porque o pé
+		# continua onde estava. No jab quase não aparece; no golpe que balança são uns 6 cm. O gancho e o
+		# chute alto viram o tronco de lado, então a conta olha o tranco nos três eixos.
+		var jolt := (targets[i].trunk as Vector3) * Vector3(0.55, 0.45, ROCK)
+		var sink := clampf((jolt.length() - BUCKLE_FROM) * BUCKLE, 0.0, BUCKLE_MAX) * float(targets[i].joints.U)
+		if sink > 0.0:
+			var j: Dictionary = targets[i].joints
+			for key: String in ["hip", "waist", "neck", "sh", "head", "na_sh", "fa_sh", "na_el", "fa_el", "na_wr", "fa_wr"]:
+				j[key] = (j[key] as Vector2) + Vector2(0.0, sink)
+			for key: String in ["nl_kn", "fl_kn"]:
+				j[key] = (j[key] as Vector2) + Vector2(0.0, sink * 0.5)
+			heads[i] = heads[i] + Vector3(0.0, -sink, 0.0)
 	var gap: Vector3 = heads[0]-heads[1]
 	var radius := 0.419*(float(targets[0].joints.U)+float(targets[1].joints.U))
 	var delta := sqrt(maxf(0.0,radius*radius-gap.x*gap.x-gap.y*gap.y))
