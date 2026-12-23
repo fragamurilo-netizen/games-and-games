@@ -68,6 +68,8 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 <!-- estado -->
 **111 provas de 49 esportes.** Todas começam, jogam com o robô e terminam sozinhas (sementes 1, 2 e 3, sem tela, em
 23/12/2026). `tools/ci.sh` roda isso e é o que o GitHub executa em `.github/workflows/verificar-podio.yml`.
+No mesmo dia, `flow_test --dias=12` passou com a campanha inteira (113 provas, do título à cerimônia final) e `pad_test`
+passou inteiro.
 
 ### O que entrou na 0.5
 
@@ -96,6 +98,8 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
   Licenças em `CREDITOS.md`.
 - **Skate:** a queda em velocidade rola com o embalo, o atleta se recompõe e o skate segue sozinho. `QUEDA=3` força uma
   queda aos 3 segundos, para foto.
+- **Caiaque cross:** o jogo fechava quando o jogador chegava à final, porque a reação ao resultado chamava atletas que já
+  tinham saído da cena com o barco. `Sport.finish` agora confere se o atleta existe; use `index_of(p)`, não `people.find(p)`.
 - **Flag football:** no desempate cada posse começa na linha de 10 jardas (antes uma partida empatada podia não acabar).
 - **Ferramentas novas:** `tools/ci.sh`, `tools/medidas.gd`, `play_test --perto=3.0`, `body_shot --extras --tat --foco=x,y,dist
   --giro=`, `menu_shot --telas=resultado,cerimonia:SEGUNDOS,regras,creditos`, `face_shot` com `--cabelos` e `--barbas`.
