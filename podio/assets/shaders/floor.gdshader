@@ -42,7 +42,8 @@ void fragment() {
 	} else if (kind == 2 || kind == 9) {
 		// gramado: de perto as lâminas 3D (cascas) cobrem o piso, que escurece como a terra entre os tufos
 		float wear = turf_wear(p);
-		c = turf_col(p, turf_stripe(p), wear, near, mid);
+		float stp = turf_stripe(p);
+		c = turf_col(p, stp, wear, near, mid) * turf_lean(p, stp, CAMERA_POSITION_WORLD.xz);
 		if (alt > 0.0) { c *= mix(1.0, 0.6, turf_vis(px, cel) * (1.0 - 0.7 * wear)); }
 		r = kind == 2 ? 0.86 : 0.9;
 		sp = kind == 2 ? 0.18 : 0.25;
