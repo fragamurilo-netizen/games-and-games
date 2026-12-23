@@ -391,6 +391,24 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
   (q2) e 2,0 > 2,0 (q0); quadra ao ar livre 1,9 > 1,6. Fotos em `/mnt/project-files/podio/prof/luz/{antes,depois}`.
 - Falta: pisada amassando a grama; contenção da caixa de salto (é do `field_jump.gd`); medir em placa de vídeo.
 
+### Animação dos atletas: pé no chão, peso e olhar (23/12/2026, branch `claude/podio-prof-animacoes`)
+- **Pé travado no chão** (`Athlete._plant`): no andar, trote e corrida a base dos dedos fica onde tocou o chão e solta
+  com um passinho quando o ciclo a levanta; o quadril desce o que os ciclos gravados deixavam o corpo flutuar. Também
+  vale com o corpo levado devagar (< 2,6 m/s) em movimentos de chão da lista `Athlete.PLANT` (guarda, espera, golpes).
+  Escorregão medido na planta do pé: 13 a 22% da velocidade antes, 0 a 1% depois (`slide_test --planta`, `--sem`).
+  `foot_lock = false` desliga num atleta. O que um esporte pede em `ik["pe_e"|"pe_d"]` tem prioridade.
+- **Olhar** (`look`): vai e volta com atraso e não torce o pescoço para trás. O `Mover` olha para `watch`, senão para o
+  contato da ação ou para `face` (`gaze = false` desliga); futebol, handebol, hóquei, basquete, vôlei e raquetes olham a bola.
+- **Peso e vida:** respiração por cima de toda marionete (`Athlete._breath`, `breathe`); no `Mover`, quadril que se
+  prepara antes do salto e cede na aterrissagem conforme a altura (`_dip`), inclinação ao arrancar, frear e fazer curva
+  também sem `inert`, passos de ajuste sem patinar, respiração, troca de peso e quique nas posturas de espera, joelhos
+  sobre os pés (antes caíam para dentro); espera em pé (`_stand`) de peito aberto e queixo alto.
+- Custo (`tools/anim_cost.gd`, sem desenho, CPU desta máquina): 64 para 82 µs por atleta e quadro (22 atletas: +0,4 ms).
+- Ferramentas: `tools/tira.sh PROVA SEGUNDO [semente] [câmera]` (quadros seguidos de uma prova, `PERTO=3`),
+  `loco_shot.gd` (andar e correr de verdade pelo chão; `--sem`, `--para`, `--clip=`), `stance_shot.gd`, `anim_cost.gd`.
+- Falta: IK do pé no relevo (só trava x e z; a altura é a do movimento), giro do quadril na troca de direção, queda
+  com física, clipes novos do CMU para gestos (tênis, vôlei, defesa lateral) e uma caminhada menos cansada.
+
 ## O que falta, na ordem
 
 <!-- falta -->

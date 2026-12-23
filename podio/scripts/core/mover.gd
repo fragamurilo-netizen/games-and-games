@@ -3,7 +3,7 @@ extends RefCounted
 ## Um jogador em quadra ou campo: corre para um lugar, olha para um ponto, salta e faz ações.
 ## Ações são quadros-chave de marionete (com a mão indo ao ponto de contato) ou movimentos capturados.
 
-const FT := {"fl": Vector3(0.26, 0.085, 0.06), "fr": Vector3(-0.26, 0.085, 0.0), "flp": Vector3(0.35, 0.1, 1), "frp": Vector3(-0.35, 0.1, 1), "flf": Vector3(0.25, 0, 1), "frf": Vector3(-0.25, 0, 1)}
+const FT := {"fl": Vector3(0.26, 0.085, 0.06), "fr": Vector3(-0.26, 0.085, 0.0), "flp": Vector3(0.55, 0.0, 1), "frp": Vector3(-0.55, 0.0, 1), "flf": Vector3(0.25, 0, 1), "frf": Vector3(-0.25, 0, 1)}
 ## Posturas paradas.
 const STANCE := {
 	"base": {"hip": Vector3(0, 0.84, -0.02), "spine": Vector3(20, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.26, 0.98, 0.34), "hr": Vector3(-0.26, 0.98, 0.34)},
@@ -45,6 +45,15 @@ var _j0 := -1.0
 var _jt := 0.0
 var _jh := 0.0
 var _ph := randf()
+## Para onde os olhos vão (Vector3 no mundo). Sem isso, a cabeça segue o contato da ação ou o ponto de `face`.
+var watch: Variant = null
+var _life := randf() * 20.0
+var _who := randf()                # jeito de cada um respirar e balançar
+var gaze := true                   # falso: a cabeça fica como o movimento manda
+var _dip := 0.0                    # quadril que desce ao aterrissar e se prepara antes do salto (m)
+var _land_t := -1.0
+var _land_d := 0.0
+var _air_y := 0.0
 
 
 func _init(p_a: Athlete, pos: Vector3, p_yaw := 0.0) -> void:
@@ -117,6 +126,23 @@ func step(dt: float, anim := true) -> void:
 		if u > up:
 			_j0 = -1.0
 			y = 0.0
+		elif u < -up:
+			# prepara o salto: dobra joelho e quadril no último quarto de segundo antes de sair do chão
+			var pre := clampf(1.0 - (-up - u) / 0.25, 0.0, 1.0)
+			_dip = -minf(0.05 + _jh * 0.12, 0.16) * sin(PI * 0.5 * pre)
+	if y <= 0.02 and _air_y > 0.12:
+		# aterrissagem: quanto mais alto caiu, mais o joelho e o quadril cedem
+		_land_t = 0.0
+		_land_d = clampf(_air_y * 0.22 + 0.03, 0.04, 0.17)
+	_air_y = maxf(_air_y, y) if y > 0.02 else 0.0
+	if _land_t >= 0.0:
+		_land_t += dt
+		var lt := _land_t / 0.42
+		_dip = -_land_d * sin(PI * minf(lt, 1.0)) * (1.0 - 0.35 * lt) if lt < 1.0 else 0.0
+		if lt >= 1.0:
+			_land_t = -1.0
+	elif _j0 < 0.0 or y > 0.02:
+		_dip = move_toward(_dip, 0.0, dt * 0.6)
 	# andar
 	var d := Vector3(goal.x - p.x, 0, goal.z - p.z)
 	var want := d.normalized() * minf(top, d.length() * 5.0) if d.length() > 0.04 and not freeze else Vector3.ZERO
@@ -149,14 +175,26 @@ func step(dt: float, anim := true) -> void:
 			want_yaw = atan2(f.x, f.z)
 	yaw = lerp_angle(yaw, want_yaw, 1.0 - exp(-dt * turn))
 	a.position = Vector3(p.x, p.y + y, p.z)
-	if inert and dt > 0.0:
-		_tilt((v - v0) / dt, dt)
+	if dt > 0.0 and (inert or _ln.length_squared() > 1e-7 or (v - v0).length() > 0.02):
+		# sem `inert` o corpo também inclina ao arrancar, frear e fazer curva, só que menos
+		_tilt((v - v0) / dt * (1.0 if inert else 0.6), dt)
 	else:
 		a.rotation.y = yaw
+	if gaze:
+		var w: Variant = watch
+		if w == null and k >= 0.0 and ct != null:
+			w = ct
+		if w == null and face != null and not running:
+			w = (face as Vector3) + Vector3(0, 1.2 if (face as Vector3).y < 0.3 else 0.0, 0)
+		if w != null and dist(w as Vector3) < 0.6:
+			w = null
+		a.look = w
 	if not anim:
 		return
 	if k >= 0.0:
-		a.set_rig(_pose_keys(dt), 0.08)
+		var rk := _pose_keys(dt)
+		_sink(rk)
+		a.set_rig(rk, 0.08)
 	elif clip_t > 0.0:
 		pass
 	elif running:
@@ -166,7 +204,15 @@ func step(dt: float, anim := true) -> void:
 		r.merge(FT)
 		_scale(r)
 		_shuffle(r, dt)
+		_sink(r)
 		a.set_rig(r, 0.16)
+
+
+## Desce o quadril da marionete (os pés ficam no chão e os joelhos dobram).
+func _sink(r: Dictionary) -> void:
+	if absf(_dip) > 0.002 and r.has("hip") and y <= 0.02:
+		r["hip"] = (r["hip"] as Vector3) + Vector3(0, _dip, 0)
+		r["spine"] = (r.get("spine", Vector3.ZERO) as Vector3) + Vector3(-_dip * 90.0, 0, 0)
 
 
 func _scale(r: Dictionary) -> void:
@@ -197,16 +243,28 @@ func _pose_keys(dt: float) -> Dictionary:
 func _shuffle(r: Dictionary, dt: float) -> void:
 	var l := Basis(Vector3.UP, yaw).inverse() * v
 	var sp := Vector2(l.x, l.z).length()
-	var fr := 1.2 + sp * (1.4 if not inert else 0.7)
+	var fr := 1.2 + sp * (1.1 if not inert else 0.7)
 	_ph += dt * fr
 	var ph := _ph * TAU
 	var am := clampf(sp / 1.8, 0.0, 1.0)
-	# com peso, o passo tem o tamanho que o pé precisa para não patinar
-	var amp := 0.17 * am if not inert else minf(sp / (TAU * fr) * 1.15, 0.26)
+	# o passo tem o tamanho que o pé precisa para não patinar no chão
+	var amp := minf(sp / (TAU * fr) * 1.15, 0.26)
 	var d := Vector3(l.x, 0, l.z).normalized() * amp if sp > 0.1 else Vector3.ZERO
 	r["fl"] = (r["fl"] as Vector3) + d * cos(ph) + Vector3(0, maxf(0, sin(ph)) * 0.09 * am, 0)
 	r["fr"] = (r["fr"] as Vector3) - d * cos(ph) + Vector3(0, maxf(0, -sin(ph)) * 0.09 * am, 0)
-	r["hip"] = (r["hip"] as Vector3) + Vector3(0, sin(_ph * 5.0) * 0.010 * (1.0 - am), 0)
+	# parado não é estátua: respira, passa o peso de uma perna à outra e, na espera, quica de leve na ponta dos pés
+	_life += dt
+	var still := (1.0 - am) * (0.2 if k >= 0.0 else 1.0)
+	var br := sin(_life * TAU * (0.28 + 0.06 * _who) + _who * 9.0)
+	var sway := sin(_life * TAU * (0.11 + 0.03 * _who) + _who * 4.0)
+	var ready := 1.0 if stance in ["base", "baixa", "goleiro", "marca"] else 0.35
+	var bounce := maxf(0.0, sin(_life * TAU * (1.5 + 0.3 * _who))) * 0.014 * ready * still
+	r["hip"] = (r["hip"] as Vector3) + Vector3(sway * 0.022 * still, sin(_ph * 5.0) * 0.006 * still + bounce - 0.006 * ready * still, 0)
+	r["spine"] = (r.get("spine", Vector3.ZERO) as Vector3) + Vector3(1.6 * br, 2.5 * sway, -1.5 * sway) * still
+	r["head"] = (r.get("head", Vector3.ZERO) as Vector3) + Vector3(-1.0 * br, 0, 0) * still
+	for n: String in ["hl", "hr"]:
+		if r.has(n):
+			r[n] = (r[n] as Vector3) + Vector3(0, 0.012 * br + bounce * 0.6, 0.008 * br) * still
 
 
 ## Muda a velocidade como um corpo de verdade: a arrancada enfraquece perto do máximo e a curva depende do atrito.

@@ -2125,6 +2125,7 @@ func _step_one(m: Mover, dt: float) -> void:
 		var k := _keep_out(m, m.p)
 		if float(C["area"]) > 0.0 and k.distance_to(m.p) > 0.02 and not m.data["gk"]:
 			m.p = m.p.move_toward(Vector3(k.x, m.p.y, k.z), dt * 7.0)
+	m.watch = bp + Vector3(0, 0.1, 0)        # os olhos seguem a bola
 	m.step(dt, draw_anim)
 	if m.data["gk"] and m.busy() and m.k > 0.9 and m.freeze:
 		m.freeze = false
