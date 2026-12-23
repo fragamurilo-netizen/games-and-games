@@ -475,7 +475,7 @@ func _hit_top(w: int) -> void:
 
 ## Tempo de quem não está em cena (mesma conta do rival em cena: fichas, saltos e escorregões).
 func _sim_time(i: int) -> float:
-	var L := clampf(power(i) - 0.06, 0.1, 1.08)
+	var L := clampf(power(i) - 0.03, 0.1, 1.08)
 	if rng.randf() < lerpf(0.10, 0.03, clampf(L, 0, 1)):
 		return 99.0
 	var n := 22.0 - 3.0 * 0.45 - (3.0 * lerpf(0.10, 0.80, clampf(L, 0, 1)) * 0.85)

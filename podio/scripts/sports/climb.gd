@@ -56,6 +56,7 @@ var away := false                  # mão livre fora da parede (descanso, magné
 var ret_p := Vector2.ZERO
 var swing_t := 0.0                 # > 0: precisa segurar o balanço depois do salto
 var best_pts := 0.0
+var top_left := 0.0                # tempo que sobrou ao costurar o topo
 var got := ""
 var stopped := ""
 var dyn := false
@@ -310,17 +311,16 @@ func _venue_lead() -> void:
 	var b := Build.new()
 	PropsEscalada.mat(b, Vector3(0, 0, 3.4), 10.4, 7.2, 0.3)
 	# rolo de corda e lona no pé da via
-	b.color(Color("#30364f"), 0.9)
+	b.color(Color("#30364f"), 0.9).mat("lona")
 	b.box(Vector3(2.4, 0.31, 4.6), Vector3(1.3, 0.02, 1.3))
-	b.color(Color("#ff7a3a"), 0.8)
-	for i in 4:
-		b.ring(Vector3(2.4, 0.33 + 0.02 * i, 4.6), 0.3 - 0.03 * i, 0.012, Vector3.UP, 16, 5)
+	b.color(Color("#ff7a3a"), 0.8).mat("tecido")
+	for i in 5:
+		b.ring(Vector3(2.4 + 0.02 * sin(i * 2.1), 0.33 + 0.02 * i, 4.6 + 0.02 * cos(i * 1.7)), 0.3 - 0.03 * i, 0.012, Vector3.UP, 20, 6)
 	PropsEscalada.chalk_bucket(b, Props.xf(Vector3(-2.6, 0.3, 2.2)))
 	PropsEscalada.brush(b, Props.xf(Vector3(-4.7, 0.0, 0.5), 0.0), 3.2)
 	PropsEscalada.brush(b, Props.xf(Vector3(4.75, 0.0, 0.5), 0.0), 2.6)
 	for sx: float in [-1.0, 1.0]:
-		b.color(Color("#2a2f3a"), 0.6)
-		b.box(Vector3(sx * 4.7, 7.1, -0.3), Vector3(0.6, 14.2, 1.6))
+		PropsEscalada.pillar(b, Vector3(sx * 4.7, 0, -0.3), 0.6, 14.2, 1.6, Color("#ff5a4e"))
 	Props.bench(b, Props.xf(Vector3(-6.4, 0, 7.4), 55.0), 2.6)
 	Props.bag(b, Props.xf(Vector3(-5.2, 0, 6.6), 20.0))
 	add_child(b.node())
@@ -381,13 +381,12 @@ func _venue_boulder() -> void:
 		var w := walls[i]
 		PropsEscalada.frame(self, w, -2.6, 2.6, 3.6, 1.6)
 		# divisória entre os problemas, escova, balde e a cadeira do juiz
-		b.color(Color("#2a2f3a"), 0.6)
-		b.box(Vector3(x - 2.75, 2.5, -0.2), Vector3(0.22, 5.0, 1.8))
+		PropsEscalada.pillar(b, Vector3(x - 2.75, MAT_H - 0.02, -0.2), 0.22, 5.0 - MAT_H, 1.8, Color(COLS[i % 4]))
 		PropsEscalada.brush(b, Props.xf(Vector3(x + 2.35, MAT_H, 0.45), 0.0), 2.4)
 		PropsEscalada.chalk_bucket(b, Props.xf(Vector3(x - 2.1, MAT_H, 1.1), 30.0 * i))
 		seats.append(Props.chair(b, Props.facing(Vector3(x + 1.9, 0, 7.4), Vector3(x, 2.0, 0)), Props.CORAL))
 		boards.append(Props.scoreboard(self, Props.xf(Vector3(x - 2.75, 4.9, 0.78)), 1.3, 0.7, 0.0, ""))
-	b.box(Vector3(wx[-1] + 2.75, 2.5, -0.2), Vector3(0.22, 5.0, 1.8))
+	PropsEscalada.pillar(b, Vector3(wx[-1] + 2.75, MAT_H - 0.02, -0.2), 0.22, 5.0 - MAT_H, 1.8, Color(COLS[0]))
 	Props.people(self, seats, true, 41)
 	# cadeiras de espera, de costas para a parede
 	var wait: Array = []
@@ -513,7 +512,7 @@ func _need() -> Vector2:
 		# a via aperta perto do topo
 		w *= lerpf(1.0, 0.62, float(at_i) / route.size())
 	else:
-		w *= 0.7 * float(STY[prob]["band"]) * (0.9 if at_i > route.size() - 4 else 1.0)
+		w *= 0.74 * float(STY[prob]["band"]) * (0.9 if at_i > route.size() - 4 else 1.0)
 		if brushed and int(q["k"]) in [1, 2]:
 			w *= 1.22
 	if q.has("pula"):
@@ -730,6 +729,12 @@ func _reach(need: Vector2) -> void:
 			stam = maxf(0.0, stam - 0.03)
 			return
 		var lim := 2.3 if lead else 1.5
+		if slab and over > 0.0 and e < need.y * 1.45:
+			# passou um pouco do ponto: o pé raspa na placa, mas segura
+			hud.pop("O PÉ RASPOU", Hud.CORAL, Vector2(-1, -1), 0.8)
+			stam = maxf(0.0, stam - 0.08)
+			c.vel += Vector2(rng.randf_range(-1, 1), -1.0)
+			return
 		if slab and over > 0.0 or e > need.y * lim and int(q["k"]) != 0 or e > need.y * (lim + 0.9) or q.has("pula") and e > need.y * 1.5:
 			_fall("PERDEU O EQUILÍBRIO" if slab else "ERROU A AGARRA")
 			return
@@ -807,6 +812,7 @@ func _zone_check() -> void:
 
 func _top() -> void:
 	mode = "topo"
+	top_left = maxf(clock, 0.0)
 	mt = 0.0
 	busy_what = ""
 	away = false
@@ -923,7 +929,8 @@ func score() -> float:
 	if not lead:
 		return best_pts
 	if mode == "topo":
-		return _nmax() + 0.6
+		# topo empatado decide no relógio: quem gastou menos tempo fica na frente
+		return _nmax() + 0.6 + 0.3 * clampf(top_left / LEAD_T, 0.0, 1.0)
 	return float(at_i - 1) + (0.5 if plus and stopped == "" else 0.0)
 
 
@@ -931,7 +938,8 @@ func _lead_txt(v: float) -> String:
 	if v < 0.0:
 		return "sem marca"
 	if v > _nmax() + 0.55:
-		return "TOPO"
+		var sec := int(roundf(LEAD_T * (1.0 - clampf((v - _nmax() - 0.6) / 0.3, 0.0, 1.0))))
+		return "TOPO %d:%02d" % [sec / 60, sec % 60]
 	return "%d%s" % [int(v), "+" if v - floorf(v) > 0.25 else ""]
 
 
@@ -940,7 +948,7 @@ func _close() -> void:
 		return
 	var v := score()
 	if lead:
-		hud.say(_lead_txt(v) if mode == "topo" else "AGARRA " + _lead_txt(v), "Topo com a corda costurada!" if mode == "topo" else ("Tentativa encerrada pelo juiz" if stopped == "costura" else ("Acabou o tempo" if stopped == "tempo" else "O + vale por ter saído para a agarra seguinte" if plus else "")), Hud.GOLD, 2.6)
+		hud.say("TOPO" if mode == "topo" else "AGARRA " + _lead_txt(v), "Corda costurada no topo. No empate vale o tempo." if mode == "topo" else ("Tentativa encerrada pelo juiz" if stopped == "costura" else ("Acabou o tempo" if stopped == "tempo" else "O + vale por ter saído para a agarra seguinte" if plus else "")), Hud.GOLD, 2.6)
 		cheer(clampf(v / _nmax(), 0.2, 1.0))
 		done(v)
 	else:
@@ -953,9 +961,10 @@ func _close() -> void:
 func _lead_mark(i: int) -> float:
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
 	var n := LEAD_N
-	var tg := n * (0.40 + 0.56 * u) + rng.randfn(0.0, 2.6)
-	if tg >= n - 0.5 and rng.randf() < 0.45 + 0.3 * u:
-		return n + 0.6
+	var tg := n * (0.60 + 0.48 * u) + rng.randfn(0.0, 3.0)
+	if tg >= n - 0.5 and rng.randf() < 0.5 + 0.3 * u:
+		# topo: os fortes sobem mais depressa
+		return n + 0.6 + 0.3 * clampf(lerpf(0.28, 0.55, u) + rng.randfn(0.0, 0.08), 0.05, 0.75)
 	return clampf(floorf(tg), 6.0, n - 1.0) + (0.5 if rng.randf() < 0.55 else 0.0)
 
 
@@ -973,7 +982,7 @@ func _rivals_try() -> void:
 func rival_mark(i: int) -> float:
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
 	var hd: float = [0.0, 0.06, 0.14, 0.09][clampi(attempt, 0, 3)]
-	var ptop := clampf(0.14 + 0.68 * u - hd, 0.03, 0.93)
+	var ptop := clampf(0.19 + 0.68 * u - hd, 0.03, 0.93)
 	var r := rng.randf()
 	var k := mini(rng.randi_range(0, 3), rng.randi_range(0, 5))
 	if r < ptop:
@@ -1335,7 +1344,7 @@ func _bot(dt: float) -> void:
 	if load_on:
 		# já está carregando: solta quando o impulso chega no alvo (o erro é sorteado uma vez por lance)
 		var nd := _need()
-		Ctl.bot_btn["a"] = force < nd.x + _bn * nd.y
+		Ctl.bot_btn["a"] = force < nd.x + _bn * nd.y - 0.02
 		return
 	if c.busy(0) or c.busy(1):
 		if away and not Ctl.held("b"):
@@ -1368,11 +1377,11 @@ func _bot(dt: float) -> void:
 		if (st["o"] as Array).size() > 1:
 			# escolhe a longa (ou a boa de longe) quando está inteiro; senão a curta
 			var want := int(st["def"])
-			if stam > 0.5 and sk > 0.5:
+			if stam > 0.5 and sk > 0.5 and (at_i * 7 + int(sk * 100.0)) % 3 != 0:
 				want = 1 - want
 			if sel != want:
 				Ctl.bot_dir = Vector2(-1 if want == 0 else 1, 0) if _pf else Vector2.ZERO
 				return
 	# aperta e segura até a carga começar
 	Ctl.bot_btn["a"] = true
-	_bn = rng.randfn(0.0, 0.45 + 0.6 * (1.0 - sk))
+	_bn = rng.randfn(0.0, 0.58 + 0.7 * (1.0 - sk))

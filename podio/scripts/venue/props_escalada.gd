@@ -21,7 +21,7 @@ static func frame(parent: Node3D, w: ClimbWall, x0: float, x1: float, depth := 4
 	var xs: Array = []
 	for i in n:
 		xs.append(w.base.x + lerpf(x0 + 0.25, x1 - 0.25, i / float(n - 1)))
-	b.color(STEEL, 0.45)
+	b.color(STEEL, 0.45).mat("galvanizado")
 	for x: float in xs:
 		for z: float in [zb, w.base.z - thick - 0.15]:
 			b.box(Vector3(x, (H + 0.5) * 0.5, z), Vector3(0.20, H + 0.5, 0.20))
@@ -57,7 +57,7 @@ static func frame(parent: Node3D, w: ClimbWall, x0: float, x1: float, depth := 4
 	var xb0: float = w.base.x + x1
 	b.color(Color("#3a4050"), 0.7)
 	b.box(Vector3((xa0 + xb0) * 0.5, H + 0.55, (zb + w.base.z + fwd) * 0.5), Vector3(xb0 - xa0, 0.07, w.base.z + fwd - zb))
-	b.color(STEEL, 0.4)
+	b.color(STEEL, 0.4).mat("galvanizado")
 	for z: float in [zb + 0.05, w.base.z + fwd - 0.05]:
 		b.cyl(Vector3(xa0, H + 1.6, z), Vector3(xb0, H + 1.6, z), 0.03, 5)
 		b.cyl(Vector3(xa0, H + 1.1, z), Vector3(xb0, H + 1.1, z), 0.022, 5)
@@ -85,13 +85,13 @@ static func frame(parent: Node3D, w: ClimbWall, x0: float, x1: float, depth := 4
 ## c = meio do topo da parede; out = quanto avança para o público. Devolve os pontos dos refletores.
 static func canopy(parent: Node3D, c: Vector3, half: float, out := 5.0, lit := true) -> void:
 	var b := Build.new()
-	b.color(STEEL, 0.4)
+	b.color(STEEL, 0.4).mat("galvanizado")
 	for x: float in [-half, -half * 0.33, half * 0.33, half]:
 		Stage.truss(b, c + Vector3(x, 1.9, -1.2), c + Vector3(x, 2.5, out), 0.7, 0.045)
 	Stage.truss(b, c + Vector3(-half, 2.5, out), c + Vector3(half, 2.5, out), 0.7, 0.045)
 	Stage.truss(b, c + Vector3(-half, 2.2, out * 0.5), c + Vector3(half, 2.2, out * 0.5), 0.6, 0.04)
 	# lona esticada por cima
-	b.color(Color("#e9ecf2"), 0.85)
+	b.color(Color("#e9ecf2"), 0.85).mat("lona")
 	var a0 := c + Vector3(-half - 0.2, 2.02, -1.3)
 	var a1 := c + Vector3(half + 0.2, 2.02, -1.3)
 	var b0 := c + Vector3(-half - 0.2, 2.62, out + 0.2)
@@ -102,7 +102,7 @@ static func canopy(parent: Node3D, c: Vector3, half: float, out := 5.0, lit := t
 	var n := maxi(4, int(half * 1.6))
 	for i in n:
 		var p := c + Vector3(lerpf(-half + 0.4, half - 0.4, i / float(n - 1)), 1.7, out - 0.1)
-		b.color(DARK, 0.5)
+		b.color(DARK, 0.5).mat("metal_pintado")
 		b.box(p, Vector3(0.34, 0.26, 0.22), Basis(Vector3.RIGHT, -0.7))
 		b.cyl(p + Vector3(0, 0.12, 0), p + Vector3(0, 0.36, 0), 0.02, 5)
 		if lit:
@@ -115,7 +115,7 @@ static func canopy(parent: Node3D, c: Vector3, half: float, out := 5.0, lit := t
 
 ## Torre de luz de evento (treliça em pé com barra de refletores).
 static func light_tower(b: Build, p: Vector3, h := 12.0, look := Vector3.ZERO) -> void:
-	b.color(STEEL, 0.45)
+	b.color(STEEL, 0.45).mat("galvanizado")
 	for q: Vector3 in [Vector3(-0.25, 0, -0.25), Vector3(0.25, 0, -0.25), Vector3(0.25, 0, 0.25), Vector3(-0.25, 0, 0.25)]:
 		b.cyl(p + q, p + q + Vector3.UP * h, 0.035, 5)
 	var y := 0.0
@@ -127,18 +127,18 @@ static func light_tower(b: Build, p: Vector3, h := 12.0, look := Vector3.ZERO) -
 			b.cyl(p + q0 + Vector3.UP * y, p + q1 + Vector3.UP * (y + 0.8), 0.018, 4)
 		y += 0.8
 		k += 1
-	b.color(DARK, 0.6)
+	b.color(DARK, 0.6).mat("metal_pintado")
 	b.box(p + Vector3(0, 0.1, 0), Vector3(1.6, 0.2, 1.6))
 	var d := (look - p)
 	d.y = 0.0
 	var t := Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), p + Vector3.UP * h)
 	b.at(t)
-	b.color(STEEL, 0.4)
+	b.color(STEEL, 0.4).mat("galvanizado")
 	b.box(Vector3(0, 0.1, 0), Vector3(2.6, 0.08, 0.08))
 	b.box(Vector3(0, 0.75, 0), Vector3(2.6, 0.08, 0.08))
 	for i in 8:
 		var q := Vector3(-1.05 + 0.7 * (i % 4), 0.25 + 0.65 * (i / 4), 0.1)
-		b.color(DARK, 0.5)
+		b.color(DARK, 0.5).mat("metal_pintado")
 		b.box(q, Vector3(0.5, 0.42, 0.22), Basis(Vector3.RIGHT, 0.35))
 		b.color(Color("#fff6de"), 0.3)
 		b.glow = 3.2
@@ -149,12 +149,12 @@ static func light_tower(b: Build, p: Vector3, h := 12.0, look := Vector3.ZERO) -
 
 ## Autoassegurador no topo da raia: caixa, alça, fita retrátil e mosquetão. p = ponto de fixação.
 static func autobelay(b: Build, p: Vector3) -> void:
-	b.color(STEEL, 0.4)
+	b.color(STEEL, 0.4).mat("galvanizado")
 	b.box(p + Vector3(0, 0.34, -0.1), Vector3(0.5, 0.08, 0.5))
 	b.cyl(p + Vector3(0, 0.30, 0), p + Vector3(0, 0.16, 0), 0.02, 6)
 	b.color(Color("#f08a1c"), 0.5)
 	b.box(p + Vector3(0, 0, 0), Vector3(0.30, 0.34, 0.2))
-	b.color(DARK, 0.5)
+	b.color(DARK, 0.5).mat("metal_pintado")
 	b.box(p + Vector3(0, 0.0, 0.102), Vector3(0.2, 0.2, 0.01))
 	b.cyl(p + Vector3(0, -0.17, 0), p + Vector3(0, -0.24, 0), 0.035, 8)
 	b.color(Color("#f4f4f0"), 0.5)
@@ -165,7 +165,7 @@ static func autobelay(b: Build, p: Vector3) -> void:
 ## t = ponto da parede (z sai dela). Devolve onde escrever o tempo (Transform3D da face do cronômetro).
 static func finish_pad(b: Build, t: Transform3D) -> Transform3D:
 	b.at(t)
-	b.color(DARK, 0.5)
+	b.color(DARK, 0.5).mat("metal_pintado")
 	b.box(Vector3(0, 0, 0.03), Vector3(0.46, 0.36, 0.06))
 	b.color(Color("#ffd23a"), 0.4)
 	b.glow = 0.6
@@ -174,7 +174,7 @@ static func finish_pad(b: Build, t: Transform3D) -> Transform3D:
 	b.color(Color("#d6242c"), 0.4)
 	b.cyl(Vector3(0, 0, 0.085), Vector3(0, 0, 0.1), 0.09, 16)
 	# cronômetro da raia
-	b.color(DARK, 0.5)
+	b.color(DARK, 0.5).mat("metal_pintado")
 	b.box(Vector3(0, 0.62, 0.06), Vector3(1.5, 0.52, 0.12))
 	b.color(Color(0.03, 0.04, 0.08), 0.25)
 	b.glow = 0.3
@@ -186,7 +186,7 @@ static func finish_pad(b: Build, t: Transform3D) -> Transform3D:
 
 ## Placa de largada no chão, com o sensor de pé e o cabo até a mesa.
 static func start_pad(b: Build, p: Vector3, to := Vector3.ZERO) -> void:
-	b.color(DARK, 0.6)
+	b.color(DARK, 0.6).mat("metal_pintado")
 	b.box(p + Vector3(0, 0.025, 0), Vector3(0.9, 0.05, 0.6))
 	b.color(Color("#ffd23a"), 0.5)
 	b.box(p + Vector3(0, 0.055, 0.05), Vector3(0.42, 0.012, 0.3))
@@ -200,7 +200,7 @@ static func start_pad(b: Build, p: Vector3, to := Vector3.ZERO) -> void:
 ## Coluna de luzes da largada (duas vermelhas e uma verde) com alto-falante. Devolve as três lâmpadas (de cima para baixo).
 static func start_lights(parent: Node3D, p: Vector3) -> Array:
 	var b := Build.new()
-	b.color(DARK, 0.5)
+	b.color(DARK, 0.5).mat("metal_pintado")
 	b.box(p + Vector3(0, 0.03, 0), Vector3(0.5, 0.06, 0.5))
 	b.cyl(p, p + Vector3(0, 1.5, 0), 0.03, 8)
 	b.box(p + Vector3(0, 1.85, 0), Vector3(0.24, 0.72, 0.16))
@@ -234,30 +234,74 @@ static func lamp(m: MeshInstance3D, on: bool) -> void:
 	(m.material_override as StandardMaterial3D).emission_energy_multiplier = 3.5 if on else 0.0
 
 
-## Colchão de segurança grosso em módulos, com emendas cobertas e borda. c = centro no chão.
+## Colchão de segurança grosso em módulos de vinil, com cantos redondos, emendas cobertas por faixa costurada,
+## rodapé e alças. c = centro no chão.
 static func mat(b: Build, c: Vector3, sx: float, sz: float, h := 0.4, col := MATC) -> void:
 	var nx := maxi(1, int(roundf(sx / 2.0)))
 	var nz := maxi(1, int(roundf(sz / 2.0)))
+	var w := sx / nx
+	var d := sz / nz
 	for i in nx:
 		for j in nz:
-			b.color(col.darkened(0.06 * ((i + j) % 2)), 0.9)
-			var w := sx / nx
-			var d := sz / nz
-			b.box(c + Vector3(-sx * 0.5 + w * (i + 0.5), h * 0.5, -sz * 0.5 + d * (j + 0.5)), Vector3(w - 0.012, h, d - 0.012))
-	# faixas que cobrem as emendas
-	b.color(col.lightened(0.18), 0.85)
+			b.color(col.darkened(0.06 * ((i + j) % 2)), 0.75).mat("vinil")
+			b.rbox(c + Vector3(-sx * 0.5 + w * (i + 0.5), h * 0.5, -sz * 0.5 + d * (j + 0.5)), Vector3(w - 0.012, h, d - 0.012), 0.045)
+	# faixas de vinil que cobrem as emendas, com costura dos dois lados
+	var lc := col.lightened(0.18)
 	for i in range(1, nx):
-		b.box(c + Vector3(-sx * 0.5 + sx / nx * i, h + 0.004, 0), Vector3(0.16, 0.008, sz - 0.05))
+		var x := c.x - sx * 0.5 + w * i
+		b.color(lc, 0.7).mat("vinil")
+		b.box(Vector3(x, c.y + h + 0.004, c.z), Vector3(0.2, 0.008, sz - 0.1))
+		b.color(Color("#eef1f6"), 0.9)
+		for e: float in [-0.085, 0.085]:
+			b.seam([Vector3(x + e, c.y + h + 0.009, c.z - sz * 0.5 + 0.06), Vector3(x + e, c.y + h + 0.009, c.z + sz * 0.5 - 0.06)], Vector3.UP, 0.04, 0.005)
 	for j in range(1, nz):
-		b.box(c + Vector3(0, h + 0.005, -sz * 0.5 + sz / nz * j), Vector3(sx - 0.05, 0.008, 0.16))
-	# rodapé escuro e alças
-	b.color(col.darkened(0.45), 0.9)
-	b.box(c + Vector3(0, 0.05, sz * 0.5 + 0.006), Vector3(sx, 0.1, 0.012))
+		var z := c.z - sz * 0.5 + d * j
+		b.color(lc, 0.7).mat("vinil")
+		b.box(Vector3(c.x, c.y + h + 0.005, z), Vector3(sx - 0.1, 0.008, 0.2))
+		b.color(Color("#eef1f6"), 0.9)
+		for e: float in [-0.085, 0.085]:
+			b.seam([Vector3(c.x - sx * 0.5 + 0.06, c.y + h + 0.01, z + e), Vector3(c.x + sx * 0.5 - 0.06, c.y + h + 0.01, z + e)], Vector3.UP, 0.04, 0.005)
+	# rodapé escuro, debrum na borda de cima e alças de fita
+	b.color(col.darkened(0.45), 0.8).mat("vinil")
+	b.box(c + Vector3(0, 0.06, sz * 0.5 + 0.004), Vector3(sx - 0.08, 0.12, 0.012))
 	for sgn: float in [-1.0, 1.0]:
-		b.box(c + Vector3(sgn * (sx * 0.5 + 0.006), 0.05, 0), Vector3(0.012, 0.1, sz))
-	b.color(Color("#101218"), 0.8)
+		b.box(c + Vector3(sgn * (sx * 0.5 + 0.004), 0.06, 0), Vector3(0.012, 0.12, sz - 0.08))
+	b.color(col.darkened(0.3), 0.7).mat("vinil")
+	b.piping([c + Vector3(-sx * 0.5 + 0.03, h - 0.02, sz * 0.5), c + Vector3(sx * 0.5 - 0.03, h - 0.02, sz * 0.5)], 0.012)
+	b.color(Color("#101218"), 0.8).mat("tecido")
 	for i in nx:
-		b.box(c + Vector3(-sx * 0.5 + sx / nx * (i + 0.5), h * 0.55, sz * 0.5 + 0.012), Vector3(0.3, 0.04, 0.02))
+		var hx := c.x - sx * 0.5 + w * (i + 0.5)
+		b.tube([Vector3(hx - 0.16, c.y + h * 0.6, c.z + sz * 0.5 + 0.004), Vector3(hx - 0.1, c.y + h * 0.5, c.z + sz * 0.5 + 0.03), Vector3(hx + 0.1, c.y + h * 0.5, c.z + sz * 0.5 + 0.03), Vector3(hx + 0.16, c.y + h * 0.6, c.z + sz * 0.5 + 0.004)], 0.012, 5)
+
+
+## Pilar de fechamento ao lado da parede: caixão de chapa pintada com sapata chumbada, cantoneiras nas quinas,
+## cintas com rebites, faixa de cor e uma régua de LED na frente. p = meio do pé.
+static func pillar(b: Build, p: Vector3, w: float, h: float, d: float, accent := Color("#ff5a4e")) -> void:
+	b.color(Color("#2a2f3a"), 0.6).mat("metal_pintado")
+	b.box(p + Vector3(0, h * 0.5, 0), Vector3(w, h, d))
+	b.color(Color("#3a4050"), 0.7).mat("ferro")
+	b.box(p + Vector3(0, 0.03, 0), Vector3(w + 0.24, 0.06, d + 0.24))
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			b.bolt(p + Vector3(sx * (w * 0.5 + 0.07), 0.06, sz * (d * 0.5 + 0.07)), Vector3.UP, 0.02)
+	b.color(STEEL, 0.4).mat("galvanizado")
+	for sx: float in [-1.0, 1.0]:
+		b.beam(p + Vector3(sx * w * 0.5, 0.06, d * 0.5), p + Vector3(sx * w * 0.5, h, d * 0.5), 0.05, 0.05, Vector3.BACK)
+	var y := 1.2
+	while y < h - 0.3:
+		b.color(STEEL, 0.4).mat("galvanizado")
+		b.box(p + Vector3(0, y, 0), Vector3(w + 0.016, 0.07, d + 0.016))
+		for sz: float in [-0.8, -0.4, 0.0, 0.4, 0.8]:
+			for sx: float in [-1.0, 1.0]:
+				b.rivet(p + Vector3(sx * (w * 0.5 + 0.008), y, sz * d * 0.5), Vector3(sx, 0, 0), 0.01)
+		y += 2.4
+	b.color(accent, 0.6).mat("metal_pintado")
+	b.box(p + Vector3(0, h - 0.25, d * 0.5 + 0.006), Vector3(w * 0.86, 0.34, 0.012))
+	if w > 0.4:
+		b.color(Color("#fff4d8"), 0.3).mat("led")
+		b.glow = 1.6
+		b.box(p + Vector3(0, h * 0.5, d * 0.5 + 0.01), Vector3(0.05, h - 1.6, 0.012))
+		b.glow = 0.0
 
 
 ## Costura (fita expressa): chapeleta na parede, fita e mosquetão. t = ponto da parede. Devolve o ponto do mosquetão.
@@ -321,14 +365,14 @@ static func isolation(parent: Node3D, t: Transform3D, w := 7.0, d := 4.0) -> Arr
 		for z: float in [-d * 0.5, d * 0.5]:
 			b.cyl(Vector3(x, 0, z), Vector3(x, 2.5, z), 0.04, 6)
 	# lona: fundo, laterais até meia profundidade e duas águas
-	b.color(Color("#f1f3f7"), 0.9)
+	b.color(Color("#f1f3f7"), 0.9).mat("lona")
 	b.box(Vector3(0, 1.25, -d * 0.5), Vector3(w, 2.5, 0.02))
 	b.color(Color("#0b1437"), 0.85)
 	b.box(Vector3(0, 2.25, d * 0.5 + 0.012), Vector3(w, 0.5, 0.02))
-	b.color(Color("#f1f3f7"), 0.9)
+	b.color(Color("#f1f3f7"), 0.9).mat("lona")
 	for sx: float in [-1.0, 1.0]:
 		b.box(Vector3(sx * w * 0.5, 1.25, -d * 0.2), Vector3(0.02, 2.5, d * 0.6))
-	b.color(Color("#e3e6ee"), 0.9)
+	b.color(Color("#e3e6ee"), 0.9).mat("lona")
 	for sg: float in [-1.0, 1.0]:
 		var p0 := Vector3(-w * 0.5 - 0.15, 2.5, sg * (d * 0.5 + 0.15))
 		var p1 := Vector3(w * 0.5 + 0.15, 2.5, sg * (d * 0.5 + 0.15))
