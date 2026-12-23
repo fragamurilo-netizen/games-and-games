@@ -395,7 +395,7 @@ func _stance(p: float) -> void:
 		"peso":
 			# no deslize o tronco fica bem mais deitado sobre a perna de trás
 			var low := 1.0 if mode_i == 0 else 0.0
-			rig.merge({"rot": Vector3(18 + 16 * low - (14 + 14 * low) * p, 0, 0), "spine": Vector3(16 + 14 * low - (12 + 12 * low) * p, -30, 0), "hr": Vector3(-0.17, h * 0.8 + 0.5 - 0.12 * low * (1.0 - p), 0.12), "hrp": Vector3(-1, -0.4, 0.1), "hrf": Vector3(0.3, 0.6, 0.6), "hrn": Vector3(0.3, 0.9, 0), "al": Vector3(70, 30, 0), "el": 40.0})
+			rig.merge({"rot": Vector3(18 + 7 * low - (14 + 6 * low) * p, 0, 0), "spine": Vector3(16 + 8 * low - (12 + 7 * low) * p, -30, 0), "hr": Vector3(-0.17, h * 0.8 + 0.5 - 0.05 * low * (1.0 - p), 0.12), "hrp": Vector3(-1, -0.4, 0.1), "hrf": Vector3(0.3, 0.6, 0.6), "hrn": Vector3(0.3, 0.9, 0), "al": Vector3(70, 30, 0), "el": 40.0})
 			a.grip[1] = 0.35
 	a.set_rig(rig, 0.25)
 
@@ -833,12 +833,12 @@ func _cams() -> void:
 	if st == "rival":
 		var ip := item_r.global_position
 		var fx := maxf(ip.x, O.x + 2.0) - O.x
-		cam.to(Vector3(O.x - 8.5 + fx * 0.14, 4.4 + fx * 0.09, 8.5 + fx * 0.16), Vector3(O.x + 1.5 + fx * 0.5, 1.0 + ip.y * 0.25, ip.z * 0.5), 50, 3.5)
+		cam.to(Vector3(O.x - (11.5 if kind == "dardo" else 8.5) + fx * 0.14, 4.4 + fx * 0.09, 8.5 + fx * 0.16), Vector3(O.x + 1.5 + fx * 0.5, 1.0 + ip.y * 0.25, ip.z * 0.5), 50, 3.5)
 	elif st == "escolhe":
 		if kind == "dardo":
 			cam.to(p + Vector3(-4.6, 2.3, 2.0), p + Vector3(3.0, 1.25, 0), 48, 3.0)
 		else:
-			cam.to(O + Vector3(-5.0, 2.4, 3.0), O + Vector3(1.6, 1.0, -0.4), 46, 3.0)
+			cam.to(O + Vector3(-5.6, 2.9, 3.6), O + Vector3(1.2, 0.0, -0.4), 46, 3.0)
 	elif st == "gira" or st == "angulo" or st == "orbita":
 		if kind == "dardo":
 			var u := smoothstep(-14.0, -5.0, rx)

@@ -104,6 +104,23 @@ No mesmo dia, `flow_test --dias=2` passou com 19 provas e `pad_test` passou inte
 - Acessibilidade: filtro para daltonismo, contraste, tamanho do texto, narração por voz, legenda de sons, ritmo do jogo,
   janela de tempo, alternar em vez de segurar, corrida automática, tremor de câmera.
 
+- **Atletismo de campo** (`field_throw.gd`, `field_jump.gd`, `sports/field_fly.gd`, `venue/props_campo.gd`), em 23/12/2026:
+  - Lançamentos: cada prova com a sua técnica (peso: deslize ou giro e toque para firmar os pés; disco: giro controlado ou
+    forte, vento e disco aberto ou fechado; martelo: 3 ou 4 voltas no ritmo cima e baixo e soltura pelo ponto da órbita;
+    dardo: corrida controlada ou cheia, ponta alta ou baixa, arco de falta). Voo em `FieldFly` (arrasto, sustentação, vento),
+    usado também pelos rivais. Faltas reais: anteparo, círculo, gaiola, setor (28,96° no dardo), linha e dardo chapado.
+  - Formato de final em `core/field_event.gd` (opção `final_fmt`, desligada para tiro, levantamento e os outros que usam a
+    base): 3 tentativas para os 8, mais 3 para os 4 melhores em ordem invertida, rivais em cena e desempate pela segunda
+    marca. A mesma base ganhou um menu de escolha (`menu_open`, `menu_step`, `menu_draw`, `menu_pick`).
+  - Distância e triplo: marca de corrida ajustável, o pé cai onde a passada cair (o toque adiantado encurta o passo), vento
+    que se espera antes de partir, ângulo por tempo de botão em cada fase do triplo e toque de queda.
+  - Altura e vara: altura de entrada, saltar ou passar, três falhas seguidas eliminam, desempate por falhas, rivais saltando
+    e falhando; vara com três varas e três posições dos postes. Sem salto de desempate.
+  - Cenário: gaiola com portões, anteparo, setor com placas e bandeirinhas, estacas de marca, fita do recorde, árbitro com
+    bandeiras branca e vermelha, medidor, placar de campo, biruta, bancos com guarda-sol, colchões, postes com régua, caixa
+    de encaixe, cavalete de varas. `tools/campo_fis.gd` imprime tabelas do voo.
+  - O robô ficou entre 1º e 8º conforme a semente. Cada prova leva de 1,5 a 2,5 minutos (segurar o botão acelera os rivais).
+
 Para criar outro esporte de time, estenda `TeamSport`: `_rules()` define números e formações, e dá para trocar `_venue`,
 `_end_line` (o que acontece na linha de fundo), `_shoot`, `_quality` (quando a IA chuta) e `_cams`. Com `DBG=1` cada partida
 imprime placar, chutes e posse; sem isso, nada aparece.
