@@ -1,9 +1,10 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 23/12/2026. Branch: `claude/podio-profundidade` (em cima da 0.5.0 da `main`). Versão **0.6.0**: primeira
-leva da frente "Aprofundar todos os esportes do Pódio". 38 provas com jogo mais fundo e cenário próprio (lutas, remo,
-canoagem, natação, lançamentos, saltos, ginástica, nado artístico, saltos ornamentais, trampolim, mesa e raquetes),
-grama 3D, torcida nas cores dos países, cestas, traves e placas de LED, e ginásios e estádios com arquitetura nova.
+Atualizado em 23/12/2026. Branch: `claude/podio-profundidade`. Versão **0.7.0**: segunda leva da frente "Aprofundar
+todos os esportes do Pódio". Somam 49 provas com jogo mais fundo e cenário próprio (às 38 da 0.6.0 juntaram-se pistola,
+carabina, arco, skeet, levantamento masculino e feminino, golfe em andamento e as seis da escalada), materiais por classe
+com chanfro e texturas em todo o cenário, luz de ginásio com sombras curtas e sombra de contato, areia e grama mais
+naturais, e atletas que não patinam mais, seguem a bola com a cabeça e respiram parados.
 O mapa do que cada prova ainda precisa está em "O que falta" e no bloco "Frente de profundidade" abaixo.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 
@@ -356,14 +357,16 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
 - Falta: formato combinado (boulder + guiada numa medalha só), semifinal e final, pés como ação própria, topo do boulder
   com as duas mãos por um instante; a faixa de impulso do boulder é estreita e não foi provada por gente no controle.
 
-### Frente de profundidade: onde parou (23/12/2026)
+### Frente de profundidade: onde parou (23/12/2026, 0.7.0)
 
 - **Prontas (38 provas):** luta, judo_m/f, tkd, espada, boxe_m/f, remo, canoagem, 50livre, 100costas, 100peito,
   100borboleta, 200medley, peso_arr, disco, martelo, dardo, distancia, triplo, altura, vara, solo, trave, paralelas,
   barra, fita, nado_art, sincro10, cama, plataforma, trampolim3, mesa, squash, mesa_m, badminton, tenis_m/f.
-- **Pela metade, em branches locais ainda não juntados:** `claude/podio-prof-precisao` (pistola, carabina e arco
-  prontos; skeet começado; levantamento e golfe por fazer), `claude/podio-prof-escalada` (velocidade pronta; guiada e
-  boulder começados), `claude/podio-prof-materiais` (materiais por classe, chanfro e texturas dos objetos e pisos).
+- **Juntadas na 0.7.0:** escalada (velocidade, guiada e boulder), pistola, carabina, arco, skeet, peso_m e peso_f.
+  Golfe ficou pela metade (relevo, tipos de tacada e grupo começados; termina com o robô).
+- **Transversais juntadas na 0.7.0:** materiais e chanfro (`build.gd`, `prop.gdshader`), luz e sombra (`venue/lights.gd`),
+  areia e grama, e locomoção dos atletas (pé travado, olhar, respiração). Gestos por esporte (chute, saque, golpes,
+  tacadas) ainda não foram refeitos.
 - **Por fazer:** pista (`race_track.gd`) e fundo (`race_pace.gd`), coletivos de `team.gd` (lacrosse, hóquei, handebol,
   polo, futebol), flag e rúgbi, basquete e vôlei, rodas (`dirt.gd`, `skate.gd`), taco (`baseball.gd`, `cricket.gd`),
   slalom, surfe e vela.
