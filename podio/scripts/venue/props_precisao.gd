@@ -562,7 +562,7 @@ static func tent(b: Build, t: Transform3D, col := WHITE, s := 3.0) -> void:
 
 
 ## Sede do clube de tiro: casa térrea comprida com varanda coberta. A frente (varanda) olha para +Z. L = comprimento.
-static func clubhouse(parent: Node3D, t: Transform3D, L := 18.0) -> void:
+static func clubhouse(parent: Node3D, t: Transform3D, L := 18.0, title := "CLUBE DE TIRO") -> void:
 	var b := Build.new()
 	b.at(t)
 	var D := 7.0
@@ -681,7 +681,7 @@ static func clubhouse(parent: Node3D, t: Transform3D, L := 18.0) -> void:
 	b.box(Vector3(L * 0.3, 0.3 + H + rise * 0.7, -D * 0.5 - 1.0), Vector3(0.7, 1.6, 0.7), Basis.IDENTITY, 0.015)
 	b.box(Vector3(L * 0.3, 0.3 + H + rise * 0.7 + 0.84, -D * 0.5 - 1.0), Vector3(0.86, 0.1, 0.86), Basis.IDENTITY, 0.015)
 	parent.add_child(b.node())
-	var l := Stage.label(parent, "CLUBE DE TIRO", t * Vector3(0, 3.58, 3.46), 0.36, Color.WHITE)
+	var l := Stage.label(parent, title, t * Vector3(0, 3.58, 3.46), 0.36, Color.WHITE)
 	l.basis = t.basis
 	l.double_sided = false
 
@@ -982,3 +982,151 @@ static func warmup_platform(b: Build, t: Transform3D) -> void:
 		b.color(Color("#c8262f"), 0.5).mat("metal_pintado")
 	b.beam(Vector3(-0.6, 0.2, -2.05), Vector3(0.6, 0.2, -2.05), 0.05, 0.05)
 	b.at(old)
+
+
+
+# ------------------------------------------------------------------ golfe
+
+## Carrinho de golfe: chassi, capota em quatro colunas, para-brisa, banco, volante, rodas e duas bolsas atrás.
+## A frente olha para +Z.
+static func golf_cart(b: Build, t: Transform3D, col := Color("#f4f4f0")) -> void:
+	var old := b.xf
+	b.at(t)
+	# chassi e carenagem
+	b.color(Color("#2a2e3c"), 0.6).mat("metal_pintado")
+	b.box(Vector3(0, 0.30, 0), Vector3(1.05, 0.10, 2.2), Basis.IDENTITY, 0.02)
+	b.color(col, 0.35).mat("plastico")
+	b.rbox(Vector3(0, 0.52, 0.82), Vector3(1.16, 0.38, 0.72), 0.12)
+	b.rbox(Vector3(0, 0.50, -0.62), Vector3(1.16, 0.34, 0.9), 0.1)
+	b.box(Vector3(0, 0.37, 0.1), Vector3(1.16, 0.06, 0.8), Basis.IDENTITY, 0.02)
+	# faróis e para-choque
+	b.color(Color(1.0, 0.98, 0.9), 0.2).mat("vidro")
+	for sx: float in [-0.38, 0.38]:
+		b.ball(Vector3(sx, 0.56, 1.17), 0.07, 8, Vector3(1, 1, 0.4))
+	b.color(Color("#16181e"), 0.7).mat("borracha")
+	b.rbox(Vector3(0, 0.34, 1.2), Vector3(1.1, 0.09, 0.07), 0.03)
+	# banco e encosto
+	b.color(Color("#d9cdb4"), 0.8).mat("couro")
+	b.rbox(Vector3(0, 0.76, -0.38), Vector3(1.04, 0.14, 0.5), 0.05)
+	b.rbox(Vector3(0, 1.08, -0.66), Vector3(1.04, 0.44, 0.12), 0.05, Basis(Vector3.RIGHT, -0.15))
+	# painel, coluna e volante
+	b.color(Color("#16181e"), 0.6).mat("plastico")
+	b.box(Vector3(0, 0.78, 0.5), Vector3(1.0, 0.14, 0.1), Basis(Vector3.RIGHT, -0.5), 0.02)
+	b.cyl(Vector3(-0.26, 0.74, 0.46), Vector3(-0.26, 1.02, 0.14), 0.016, 6)
+	b.ring(Vector3(-0.26, 1.03, 0.13), 0.17, 0.014, Vector3(0, 0.66, -0.75), 18, 6)
+	# capota: quatro colunas, teto com borda e para-brisa
+	b.color(Color("#2a2e3c"), 0.5).mat("metal_pintado")
+	for sx: float in [-0.5, 0.5]:
+		b.tube([Vector3(sx, 0.68, 0.98), Vector3(sx, 1.2, 0.8), Vector3(sx, 1.86, 0.6)], 0.018, 6)
+		b.tube([Vector3(sx, 0.64, -1.0), Vector3(sx, 1.3, -0.96), Vector3(sx, 1.86, -0.86)], 0.018, 6)
+	b.color(col, 0.35).mat("plastico")
+	b.rbox(Vector3(0, 1.9, -0.12), Vector3(1.22, 0.07, 1.74), 0.03)
+	b.color(Color(0.7, 0.85, 0.92), 0.1).mat("acrilico")
+	b.box(Vector3(0, 1.3, 0.78), Vector3(0.98, 1.1, 0.006), Basis(Vector3.RIGHT, -0.3), 0.0)
+	# rodas com calota
+	for sx: float in [-0.56, 0.56]:
+		for sz: float in [0.78, -0.72]:
+			b.color(Color("#141418"), 0.9).mat("borracha")
+			b.at(t * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(sx, 0.2, sz)))
+			b.lathe(Vector3.ZERO, [[0.1, -0.09], [0.19, -0.09], [0.2, -0.07], [0.2, 0.07], [0.19, 0.09], [0.1, 0.09]], 18)
+			b.color(Color("#d9dce3"), 0.3).mat("cromado")
+			b.lathe(Vector3.ZERO, [[0.0, -0.095], [0.1, -0.095], [0.1, 0.095], [0.0, 0.095]], 12)
+			b.at(t)
+	# bolsas de tacos na traseira
+	for sx: float in [-0.26, 0.26]:
+		golf_bag(b, t * Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(sx, 0.68, -1.08)), CORAL if sx < 0 else NAVY, false)
+	b.at(old)
+
+
+## Bolsa de tacos em pé (com tripé quando legs), com as cabeças dos tacos aparecendo.
+static func golf_bag(b: Build, t: Transform3D, col := NAVY, legs := true) -> void:
+	var old := b.xf
+	b.at(t)
+	b.color(col, 0.8).mat("tecido")
+	b.lathe(Vector3.ZERO, [[0.0, 0.0], [0.11, 0.0], [0.12, 0.03], [0.125, 0.5], [0.135, 0.84], [0.14, 0.86]], 14)
+	b.color(col.darkened(0.3), 0.7).mat("couro")
+	b.lathe(Vector3.ZERO, [[0.127, 0.3], [0.133, 0.32], [0.133, 0.4], [0.127, 0.42]], 14)
+	b.rbox(Vector3(0, 0.45, 0.13), Vector3(0.14, 0.34, 0.06), 0.025)
+	b.color(Color("#16181e"), 0.6).mat("plastico")
+	b.lathe(Vector3(0, 0.86, 0), [[0.14, 0.0], [0.145, 0.02], [0.13, 0.03]], 14)
+	b.color(Color("#16181e"), 0.8).mat("tecido")
+	b.tube([Vector3(0, 0.8, -0.12), Vector3(0, 0.6, -0.2), Vector3(0, 0.3, -0.13)], 0.018, 6)
+	for k in 6:
+		var a := k * 1.05
+		var p := Vector3(cos(a) * 0.07, 0.86, sin(a) * 0.07)
+		b.color(Color("#cfd4dc"), 0.2).mat("cromado")
+		b.cyl(p, p + Vector3(cos(a) * 0.03, 0.22 + (k % 3) * 0.05, sin(a) * 0.03), 0.005, 5)
+		b.color(Color("#16181e") if k < 2 else Color("#c4c9d2"), 0.3).mat("metal_pintado" if k < 2 else "cromado")
+		b.ball(p + Vector3(cos(a) * 0.035, 0.25 + (k % 3) * 0.05, sin(a) * 0.035), 0.036 if k < 2 else 0.022, 8, Vector3(1, 0.8, 1.3))
+	if legs:
+		b.color(Color("#cfd4dc"), 0.3).mat("metal_escovado")
+		for sx: float in [-1.0, 1.0]:
+			b.cyl(Vector3(sx * 0.06, 0.7, 0.1), Vector3(sx * 0.24, 0.0, 0.46), 0.007, 5)
+	b.at(old)
+
+
+## Placa do tee: pedestal de pedra, quadro de madeira e painel (o texto fica por conta de quem chama).
+## Devolve o centro do painel.
+static func tee_sign(b: Build, t: Transform3D) -> Transform3D:
+	var old := b.xf
+	b.at(t)
+	b.color(Color("#9a968c"), 0.9).mat("concreto")
+	b.rbox(Vector3(0, 0.2, 0), Vector3(1.3, 0.4, 0.42), 0.05)
+	b.color(Color("#6a4a34"), 0.7).mat("madeira")
+	for sx: float in [-0.52, 0.52]:
+		b.beam(Vector3(sx, 0.4, 0), Vector3(sx, 1.55, 0), 0.09, 0.09, Vector3.RIGHT)
+	b.box(Vector3(0, 1.58, 0), Vector3(1.3, 0.08, 0.16), Basis.IDENTITY, 0.01)
+	b.color(Color("#1c4a2e"), 0.6).mat("metal_pintado")
+	b.box(Vector3(0, 1.02, 0), Vector3(0.95, 0.9, 0.03), Basis.IDENTITY, 0.006)
+	b.color(Color("#e8d9a8"), 0.5).mat("pintura")
+	b.box(Vector3(0, 0.74, 0.017), Vector3(0.8, 0.012, 0.004), Basis.IDENTITY, 0.0)
+	b.at(old)
+	return t * Transform3D(Basis.IDENTITY, Vector3(0, 1.02, 0.02))
+
+
+## Lavador de bolas num poste, com lixeira.
+static func ball_washer(b: Build, p: Vector3) -> void:
+	b.color(Color("#1c4a2e"), 0.5).mat("metal_pintado")
+	b.cyl(p, p + Vector3(0, 0.9, 0), 0.025, 8)
+	b.lathe(p, [[0.12, 0.0], [0.12, 0.02], [0.03, 0.05]], 10)
+	b.color(Color("#c8262f"), 0.4).mat("plastico")
+	b.rbox(p + Vector3(0, 1.0, 0), Vector3(0.14, 0.26, 0.14), 0.03)
+	b.color(Color("#16181e"), 0.5).mat("plastico")
+	b.cyl(p + Vector3(0, 1.13, 0), p + Vector3(0, 1.22, 0), 0.012, 6)
+	b.ball(p + Vector3(0, 1.24, 0), 0.03, 8)
+	b.color(Color("#f4f4f0"), 0.8).mat("tecido")
+	b.box(p + Vector3(0.1, 0.72, 0), Vector3(0.01, 0.3, 0.16), Basis.IDENTITY, 0.0)
+
+
+## Estaca de distância (100, 150, 200 m): poste baixo com faixa de cor.
+static func yard_post(b: Build, p: Vector3, col: Color) -> void:
+	b.color(Color("#f4f4f0"), 0.7).mat("madeira")
+	b.cyl(p, p + Vector3(0, 0.75, 0), 0.045, 10)
+	b.color(col, 0.6).mat("pintura")
+	b.cyl(p + Vector3(0, 0.5, 0), p + Vector3(0, 0.68, 0), 0.047, 10)
+	b.color(Color("#f4f4f0"), 0.7).mat("madeira")
+	b.ball(p + Vector3(0, 0.76, 0), 0.045, 8, Vector3(1, 0.5, 1))
+
+
+## Mastro da bandeira com copo, bandeirola de pano com dobras e pomo. p = centro do buraco, no nível do green.
+static func pin(b: Build, p: Vector3, col := CORAL, wind := Vector3(1, 0, 0)) -> void:
+	b.color(Color("#0c0d10"), 1.0).mat("plastico")
+	b.cyl(p + Vector3(0, -0.11, 0), p + Vector3(0, 0.004, 0), 0.056, 20)
+	b.color(Color("#f4f4f0"), 0.6).mat("plastico")
+	b.ring(p + Vector3(0, 0.003, 0), 0.058, 0.004, Vector3.UP, 20, 4)
+	b.color(Color("#f2e23a"), 0.5).mat("plastico")
+	b.tube([p + Vector3(0, -0.1, 0), p + Vector3(0, 1.1, 0), p + Vector3(0, 2.2, 0)], [0.012, 0.008, 0.006], 8)
+	b.color(Color("#16181e"), 0.5).mat("plastico")
+	for y: float in [0.5, 1.0, 1.5]:
+		b.cyl(p + Vector3(0, y, 0), p + Vector3(0, y + 0.08, 0), 0.0095, 8)
+	b.ball(p + Vector3(0, 2.22, 0), 0.016, 8)
+	var d := Vector3(wind.x, 0, wind.z).normalized() if Vector3(wind.x, 0, wind.z).length() > 0.01 else Vector3(1, 0, 0)
+	var s := d.cross(Vector3.UP)
+	b.color(col, 0.8).mat("tecido")
+	var n := 7
+	for i in n:
+		var u0 := float(i) / n
+		var u1 := float(i + 1) / n
+		var a0 := p + Vector3(0, 2.18, 0) + d * (0.5 * u0) + s * (sin(u0 * 7.0) * 0.035 * u0)
+		var a1 := p + Vector3(0, 2.18, 0) + d * (0.5 * u1) + s * (sin(u1 * 7.0) * 0.035 * u1)
+		b.quad(a0, a1, a1 + Vector3(0, -0.34 + 0.05 * u1, 0), a0 + Vector3(0, -0.34 + 0.05 * u0, 0))
