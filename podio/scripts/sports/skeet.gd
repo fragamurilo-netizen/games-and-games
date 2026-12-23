@@ -142,83 +142,150 @@ func _sim(y0: float, v: float, ang: float, dc: float) -> Vector2:
 func _field() -> void:
 	Stage.sky(self, "dia", 200.0)
 	Stage.ground(self, "mato", Vector2(900, 900))
-	# gramado aparado do campo de tiro e caminho das estações
+	# gramado aparado do campo de tiro
 	var lawn := PackedVector2Array()
-	for k in 40:
-		var a := TAU * k / 40.0
-		lawn.append(Vector2(cos(a) * 46.0, sin(a) * 30.0 - 4.0))
+	for k in 48:
+		var a := TAU * k / 48.0
+		lawn.append(Vector2(cos(a) * 50.0, sin(a) * 33.0 - 3.0))
 	Stage.patch(self, "grama", lawn, 0.012, {"col": Color("#5c9a4b"), "col2": Color("#538f44"), "corte": 2, "scale": 1.3})
+	# calçadas de concreto: o arco das estações, a linha de base entre as casas e o acesso pela área de espera
+	var walk := {"col": Color("#cfc8b4"), "col2": Color("#c2bba6")}
+	var arc := PackedVector2Array()
+	for k in 41:
+		var a := deg_to_rad(lerpf(-76.5, 76.5, k / 40.0))
+		arc.append(Vector2(sin(a), cos(a)) * (RAD + 0.75))
+	for k in 41:
+		var a := deg_to_rad(lerpf(76.5, -76.5, k / 40.0))
+		arc.append(Vector2(sin(a), cos(a)) * (RAD - 0.75))
+	Stage.patch(self, "concreto", arc, 0.022, walk)
+	Stage.patch(self, "concreto", PackedVector2Array([Vector2(-17.4, CH - 0.6), Vector2(17.4, CH - 0.6), Vector2(17.4, CH + 0.6), Vector2(-17.4, CH + 0.6)]), 0.021, walk)
+	Stage.patch(self, "concreto", PackedVector2Array([Vector2(-1.0, RAD + 0.7), Vector2(1.0, RAD + 0.7), Vector2(1.0, 25.0), Vector2(-1.0, 25.0)]), 0.021, walk)
+	Stage.patch(self, "concreto", PackedVector2Array([Vector2(-13.0, 25.0), Vector2(20.5, 25.0), Vector2(20.5, 29.4), Vector2(-13.0, 29.4)]), 0.02, walk)
 	Stage.hills(self, 330, 46)
 	var t: Array = []
 	for i in 110:
 		var a := lerpf(-1.6, 1.6, i / 110.0)
 		t.append(Vector3(sin(a) * (105 + (i * 7) % 40), 0, -cos(a) * (105 + (i * 7) % 40)))
 	Stage.trees(self, t, "pinheiro", 2)
+	# renques de árvores entre os campos e em volta da sede
+	var t2: Array = []
+	for i in 26:
+		t2.append(Vector3(-56.0 - (i % 3) * 3.5, 0, 30.0 - i * 4.4))
+		t2.append(Vector3(58.0 + (i % 4) * 4.0, 0, 36.0 - i * 5.2))
+	for i in 8:
+		t2.append(Vector3(38.0 + i * 5.0, 0, 44.0 + (i % 2) * 5.0))
+		t2.append(Vector3(-36.0 - i * 5.0, 0, 46.0 + (i % 3) * 4.0))
+	Stage.trees(self, t2, "arvore", 5)
 	Stage.stand(self, Vector3(-24, 0, 33), Vector3(24, 0, 33), 9)
 	Stage.boards(self, Vector3(24, 0, 32.2), Vector3(-24, 0, 32.2), 1.0, 2)
-	var path: Array = [["c", 0.0, 0.0, RAD, 90.0 - 73.4, 90.0 + 73.4], ["l", -18.4, CH, 18.4, CH]]
-	Stage.lines(self, path, 1.3, Color("#cdbf9a"), 0.02)
 	var b := Build.new()
 	PropsPrecisao.skeet_house(b, Props.xf(Vector3(TRAP[0].x, 0, TRAP[0].z), 90.0), true, Stage.CORAL)
 	PropsPrecisao.skeet_house(b, Props.xf(Vector3(TRAP[1].x, 0, TRAP[1].z), -90.0), false, Stage.TEAL)
+	# campo vizinho, à esquerda (casas e lajes, sem jogo)
+	PropsPrecisao.skeet_house(b, Props.xf(Vector3(-95.0, 0, 9.0), 90.0), true, Color("#6C3BD1"))
+	PropsPrecisao.skeet_house(b, Props.xf(Vector3(-63.0, 0, 9.0), -90.0), false, Stage.GOLD)
+	for i in range(1, 8):
+		var q := _station(i) * 0.83 + Vector3(-79.0, 0, 3.5)
+		PropsPrecisao.skeet_pad(b, q, 0.0, false)
+	var hulls: Array = []
 	for i in range(1, 9):
 		var p := _station(i)
-		PropsPrecisao.skeet_pad(b, p, atan2(-p.x, -p.z), false)
-		var l := Stage.label(self, str(i), p + Vector3(0, 0.07, 0) + Vector3(p.x, 0, p.z).normalized() * 0.75, 0.5, Color("#fff4c8"), Vector3(-90, rad_to_deg(atan2(-p.x, -p.z)) + 180.0, 0))
+		var out := Vector3(p.x, 0, p.z).normalized() if i < 8 else Vector3(0, 0, 1)
+		PropsPrecisao.skeet_pad(b, p, atan2(-p.x, -p.z) if i < 8 else PI, i < 8)
+		var l := Stage.label(self, str(i), p + Vector3(0, 0.07, 0) + out * 0.78, 0.5, Color("#fff4c8"), Vector3(-90, rad_to_deg(atan2(-p.x, -p.z)) + 180.0, 0))
 		pad_lbl.append(l)
 		if i < 8:
-			PropsRaias.basket(b, Props.xf(p + Vector3(p.x, 0, p.z).normalized() * 0.2 + Vector3(0.75, 0, 0), 0.0), Color("#3a4058"))
-	# estaca do ponto de cruzamento e marcos de limite (40,3 m de cada casa) e de alcance
-	b.color(Color.WHITE, 0.6)
-	b.cyl(Vector3.ZERO, Vector3(0, 0.9, 0), 0.03, 6)
-	b.color(Stage.CORAL, 0.6)
-	b.cyl(Vector3(0, 0.9, 0), Vector3(0, 1.05, 0), 0.04, 6)
+			# cesto de cartuchos vazios à direita de quem atira e estaca com o número
+			var side := out.cross(Vector3.UP)
+			PropsRaias.basket(b, Transform3D(Basis(Vector3.UP, atan2(-p.x, -p.z)), p + out * 0.25 - side * 0.95), Color("#3a4058"))
+			hulls.append(p - side * 0.2)
+			var sp := p + out * 1.25 + side * 0.75
+			b.color(Color("#f2efe6"), 0.75).mat("madeira")
+			b.beam(sp, sp + Vector3(0, 0.7, 0), 0.05, 0.05, out)
+			b.color(Stage.NAVY, 0.6).mat("metal_pintado")
+			b.box(sp + Vector3(0, 0.82, 0), Vector3(0.26, 0.26, 0.02), Basis(Vector3.UP, atan2(out.x, out.z)), 0.004)
+			var sl := Stage.label(self, str(i), sp + Vector3(0, 0.82, 0) + out * 0.013, 0.2, Color.WHITE)
+			sl.rotation.y = atan2(out.x, out.z)
+			sl.double_sided = false
+	# estaca do ponto de cruzamento e marcos de limite (40,3 m de cada casa) e de alcance (66 m)
+	b.color(Color.WHITE, 0.6).mat("metal_pintado")
+	b.cyl(Vector3.ZERO, Vector3(0, 0.9, 0), 0.03, 8)
+	b.lathe(Vector3.ZERO, [[0.12, 0.0], [0.12, 0.02], [0.035, 0.06]], 10)
+	b.color(Stage.CORAL, 0.6).mat("plastico")
+	b.ball(Vector3(0, 0.98, 0), 0.085, 10)
 	for k in 2:
 		var tr: Vector3 = TRAP[k]
 		var hd := Vector3(-tr.x, 0, -tr.z).normalized()
 		for d: float in [40.3, 66.0]:
 			var q := Vector3(tr.x, 0, tr.z) + hd * d
-			b.color(Color("#ff7a2e") if d < 50.0 else Color("#f4f4f2"), 0.6)
-			b.cyl(q, q + Vector3(0, 1.2, 0), 0.035, 6)
-			b.box(q + Vector3(0, 1.3, 0), Vector3(0.3, 0.2, 0.03), Basis(Vector3.UP, atan2(hd.x, hd.z)))
-	# talude de contenção com rede ao fundo
-	b.color(Color("#4f7f42"), 0.95)
-	for k in 14:
-		var a0 := lerpf(-1.25, 1.25, k / 14.0)
-		var a1 := lerpf(-1.25, 1.25, (k + 1) / 14.0)
+			b.color(Color("#f2efe6"), 0.7).mat("madeira")
+			b.beam(q, q + Vector3(0, 1.3, 0), 0.07, 0.07, hd)
+			b.color(Color("#ff7a2e") if d < 50.0 else Color("#f4f4f2"), 0.6).mat("metal_pintado")
+			b.box(q + Vector3(0, 1.25, 0) - hd * 0.045, Vector3(0.42, 0.3, 0.015), Basis(Vector3.UP, atan2(hd.x, hd.z)), 0.004)
+	# talude de contenção ao fundo, com postes, cabos e rede de segurança
+	for k in 16:
+		var a0 := lerpf(-1.25, 1.25, k / 16.0)
+		var a1 := lerpf(-1.25, 1.25, (k + 1) / 16.0)
 		var p0 := Vector3(sin(a0) * 84.0, 0, -cos(a0) * 84.0 + 8.0)
 		var p1 := Vector3(sin(a1) * 84.0, 0, -cos(a1) * 84.0 + 8.0)
 		var n0 := Vector3(sin(a0), 0, -cos(a0)) * 9.0
 		var n1 := Vector3(sin(a1), 0, -cos(a1)) * 9.0
 		var up := Vector3(0, 3.2, 0)
-		b.quad(p0, p1, p1 + n1 * 0.45 + up, p0 + n0 * 0.45 + up)
-		b.quad(p0 + n0 * 0.45 + up, p1 + n1 * 0.45 + up, p1 + n1, p0 + n0)
-		b.color(Props.STEEL, 0.4)
-		b.cyl(p0 + n0 * 0.45 + up, p0 + n0 * 0.45 + up + Vector3(0, 6.0, 0), 0.07, 6)
-		b.cyl(p0 + n0 * 0.45 + up + Vector3(0, 6.0, 0), p1 + n1 * 0.45 + up + Vector3(0, 6.0, 0), 0.03, 5)
-		b.cyl(p0 + n0 * 0.45 + up + Vector3(0, 3.0, 0), p1 + n1 * 0.45 + up + Vector3(0, 3.0, 0), 0.02, 5)
-		b.color(Color("#4f7f42"), 0.95)
-	# área de espera: bancos, mesa, cabide de armas, cercas e câmeras
-	var seats := Props.bench(b, Props.xf(Vector3(-6.5, 0, 27.0), 180.0), 4.4, Stage.TEAL)
-	seats.append_array(Props.bench(b, Props.xf(Vector3(6.5, 0, 27.0), 180.0), 4.4, Stage.CORAL))
-	PropsCampo.umbrella(b, Vector3(-6.5, 0, 27.9), Color("#17c3b2"), 2.2)
-	PropsCampo.umbrella(b, Vector3(6.5, 0, 27.9), Color("#ff5a4e"), 2.2)
-	Props.cooler(b, Props.xf(Vector3(10.2, 0, 27.0), 180.0))
-	Props.barrier(b, Vector3(-24, 0, 29.6), Vector3(-2.0, 0, 29.6))
-	Props.barrier(b, Vector3(2.0, 0, 29.6), Vector3(24, 0, 29.6))
+		b.color(Color("#4f7f42"), 0.95).mat("tecido")
+		# perfil arredondado do talude: pé, encosta, crista e costas
+		var prof := [[0.0, 0.0], [0.12, 0.45], [0.3, 0.86], [0.45, 1.0], [0.62, 0.9], [0.84, 0.4], [1.0, 0.0]]
+		for j in prof.size() - 1:
+			var u0: float = prof[j][0]
+			var u1: float = prof[j + 1][0]
+			var h0: float = prof[j][1]
+			var h1: float = prof[j + 1][1]
+			b.quad(p0 + n0 * u0 + up * h0, p1 + n1 * u0 + up * h0, p1 + n1 * u1 + up * h1, p0 + n0 * u1 + up * h1)
+		var c0 := p0 + n0 * 0.45 + up
+		var c1 := p1 + n1 * 0.45 + up
+		b.color(Props.STEEL, 0.45).mat("galvanizado")
+		b.tube([c0 - Vector3(0, 0.3, 0), c0 + Vector3(0, 3.0, 0), c0 + Vector3(0, 6.0, 0)], [0.08, 0.07, 0.05], 8)
+		for hh: float in [6.0, 4.5, 3.0, 1.5, 0.3]:
+			b.cyl(c0 + Vector3(0, hh, 0), c1 + Vector3(0, hh, 0), 0.012, 4)
+		for j in range(1, 12):
+			var cc := c0.lerp(c1, j / 12.0)
+			b.cyl(cc + Vector3(0, 0.3, 0), cc + Vector3(0, 6.0, 0), 0.006, 3)
+	# área de espera: bancos, tenda do júri, cabide de armas, cercas, lixeiras e som
+	var seats := Props.bench(b, Props.xf(Vector3(-6.5, 0, 27.4), 180.0), 4.4, Stage.TEAL)
+	seats.append_array(Props.bench(b, Props.xf(Vector3(6.5, 0, 27.4), 180.0), 4.4, Stage.CORAL))
+	PropsCampo.umbrella(b, Vector3(-6.5, 0, 28.3), Color("#17c3b2"), 2.2)
+	PropsCampo.umbrella(b, Vector3(6.5, 0, 28.3), Color("#ff5a4e"), 2.2)
+	Props.cooler(b, Props.xf(Vector3(10.2, 0, 27.4), 180.0))
+	Props.bag(b, Props.xf(Vector3(-3.4, 0, 27.9), 140.0), Stage.NAVY)
+	Props.bag(b, Props.xf(Vector3(3.3, 0, 28.0), 200.0), Stage.CORAL)
+	PropsPrecisao.rail_fence(b, Vector3(-26, 0, 30.0), Vector3(-1.6, 0, 30.0))
+	PropsPrecisao.rail_fence(b, Vector3(1.6, 0, 30.0), Vector3(26, 0, 30.0))
+	PropsPrecisao.rail_fence(b, Vector3(-26, 0, 30.0), Vector3(-29.0, 0, 8.0))
+	PropsPrecisao.rail_fence(b, Vector3(26, 0, 30.0), Vector3(29.0, 0, 8.0))
+	PropsPrecisao.rail_fence(b, Vector3(-48.0, 0, 34.0), Vector3(-50.0, 0, -24.0))
+	PropsPrecisao.tent(b, Props.xf(Vector3(-14.5, 0, 26.6), 160.0), Color("#f4f4f0"), 3.6)
+	PropsPrecisao.tent(b, Props.xf(Vector3(17.6, 0, 26.9), 200.0), Color("#2457c8"), 3.4)
+	PropsPrecisao.bin(b, Vector3(-10.6, 0, 28.6))
+	PropsPrecisao.bin(b, Vector3(12.2, 0, 28.6))
+	PropsPrecisao.speaker_pole(b, Vector3(-27.5, 0, 28.5), 2.4)
+	PropsPrecisao.speaker_pole(b, Vector3(27.5, 0, 28.5), -2.4)
+	PropsPrecisao.speaker_pole(b, Vector3(-30.0, 0, 2.0), 1.6)
+	PropsPrecisao.speaker_pole(b, Vector3(30.0, 0, 2.0), -1.6)
+	# mesa de munição com caixas de cartuchos
+	Props.table(b, Props.xf(Vector3(17.6, 0, 26.9), 200.0), 2.0, {"mon": 0, "cad": 1, "col": Color("#30364f")})
 	add_child(b.node())
 	var sub: Array = []
 	for k in seats.size():
 		if k % 3 != 1:
 			sub.append(seats[k])
 	Props.people(self, sub, true, 13)
-	PropsPrecisao.gun_rack(self, Props.xf(Vector3(0, 0, 26.6), 180.0), 6)
+	PropsPrecisao.gun_rack(self, Props.xf(Vector3(0, 0, 27.6), 180.0), 6)
 	Props.officials(self, Props.xf(Vector3(-14.5, 0, 26.5), 160.0), 3.0, {"txt": "JÚRI"})
-	Props.camera_crew(self, Props.xf(Vector3(12.5, 0, 22.0), 215.0), 2.0)
+	Props.camera_crew(self, Props.xf(Vector3(12.5, 0, 23.0), 215.0), 2.0)
 	Props.camera_crew(self, Props.xf(Vector3(-22.5, 0, 12.0), 110.0))
 	Props.camera_crew(self, Props.xf(Vector3(23.0, 0, 11.0), -110.0))
-	PropsPrecisao.shards(self, Rect2(-34, -44, 68, 40), 420)
-	tela = Props.scoreboard(self, Props.xf(Vector3(17.0, 0, 26.0), 200.0), 5.2, 2.9, 1.5, "SKEET · JOGOS MUNDIAIS 2028")
+	PropsPrecisao.shards(self, Rect2(-34, -44, 68, 40), 520, 4, hulls)
+	PropsPrecisao.clubhouse(self, Props.xf(Vector3(50.0, 0, 14.0), -105.0), 18.0)
+	tela = Props.scoreboard(self, Props.xf(Vector3(-21.0, 0, 26.5), 150.0), 5.2, 2.9, 1.5, "SKEET · JOGOS MUNDIAIS 2028")
 
 
 ## Põe o jogador na estação, o esquadrão na fila atrás e o árbitro ao lado.
@@ -226,6 +293,10 @@ func _place() -> void:
 	var p := _station(station)
 	var back := Vector3(p.x, 0, p.z).normalized() if station < 8 else Vector3(0, 0, 1)
 	var side := back.cross(Vector3.UP)
+	if station in [1, 7]:
+		# colado na casa: o esquadrão e o árbitro ficam do lado do público
+		back = Vector3(0, 0, 1)
+		side = Vector3(signf(p.x), 0, 0) * -1.0
 	base = atan2(-p.x, -p.z)
 	var who := actor if final_on and actor >= 0 else me
 	var k := 0
@@ -236,11 +307,11 @@ func _place() -> void:
 			a.position = p
 			a.rotation.y = base
 		else:
-			a.position = p + back * (3.0 + (k % 2) * 0.9) + side * ((k - 2.0) * 1.05)
-			a.rotation.y = base + (k - 2.0) * 0.1
+			a.position = p + back * (4.6 + (k % 2) * 0.9) + side * (2.6 + k * 1.0)
+			a.rotation.y = base - 0.25
 			_rig(a, guns[i], 0.3, 0.0, 0.0)
 			k += 1
-	ump.position = p + back * 1.7 - side * 1.5
+	ump.position = p + back * 2.6 - side * 0.4 if station in [1, 7] else p + back * 0.9 + side * 2.7
 	ump.rotation.y = base
 	for i in pad_lbl.size():
 		(pad_lbl[i] as Label3D).modulate = Hud.GOLD if i + 1 == station else Color("#fff4c8")
@@ -400,7 +471,20 @@ func _tick(dt: float) -> void:
 	var e := a.position + Vector3(0, EYE, 0)
 	var f := _aim_dir()
 	var r := f.cross(Vector3.UP).normalized()
-	cam.to(e - f * 2.5 + r * 0.8 + Vector3(0, 0.45, 0), e + f * 30.0, 54, 14.0)
+	cam.to(_clear(e - f * 2.5 + r * 0.8 + Vector3(0, 0.45, 0), e), e + f * 30.0, 54, 14.0)
+
+
+## Nas estações 1 e 7 o atirador fica colado na casa: a câmera encosta no ombro em vez de entrar na parede.
+func _clear(c: Vector3, e: Vector3) -> Vector3:
+	for k in 2:
+		var hx: float = TRAP[k].x
+		var x0 := minf(hx, hx + signf(hx) * 2.7) - 0.9
+		var x1 := maxf(hx, hx + signf(hx) * 2.7) + 0.9
+		if c.x > x0 and c.x < x1 and c.z > CH - 2.2 and c.z < CH + 2.2:
+			var f := _aim_dir()
+			var r := f.cross(Vector3.UP).normalized()
+			return e - f * 0.6 + r * 0.42 + Vector3(0, 0.22, 0)
+	return c
 
 
 ## Arma no ombro antes de o prato aparecer: advertência na primeira vez, prato perdido depois.
@@ -666,7 +750,7 @@ func _rival_tick(dt: float) -> void:
 		_fin_next()
 		return
 	var p := _station(4)
-	cam.to(p + Vector3(3.4, 2.3, 4.6), Vector3(0, 6.0, -4.0), 56, 4.0)
+	cam.to(p + Vector3(2.6, 2.0, 4.0), Vector3(-1.0, 5.0, 0.0), 58, 4.0)
 
 
 func standings(fim := false) -> Array:

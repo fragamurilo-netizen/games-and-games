@@ -304,7 +304,9 @@ static func bow(b: Build, t: Transform3D, col := Color("#ff5a4e")) -> void:
 # ------------------------------------------------------------------ skeet
 
 ## Casa de lançamento do skeet. A janela olha para +Z da peça, com o centro na origem em XZ e na altura `win`
-## (3,05 m na casa alta, 1,07 m na baixa). col = faixa de cor.
+## (3,05 m na casa alta, 1,07 m na baixa). col = faixa de cor. Sapata de concreto, paredes de tábuas sobrepostas
+## com cantoneiras, telhado de chapa ondulada com calha, janela com moldura, portinhola e calha de saída, anteparo
+## de proteção, porta com dobradiças, eletroduto com caixa e luminária; a casa alta tem escada com guarda-corpo.
 static func skeet_house(b: Build, t: Transform3D, high: bool, col := CORAL) -> void:
 	var old := b.xf
 	b.at(t)
@@ -312,50 +314,152 @@ static func skeet_house(b: Build, t: Transform3D, high: bool, col := CORAL) -> v
 	var d := 2.6
 	var h := 3.9 if high else 2.1
 	var win := 3.05 if high else 1.07
-	var z0 := -d - 0.05
-	# paredes de tábua com rodapé de concreto
-	b.color(Color("#bfc4cc"), 0.9)
-	b.box(Vector3(0, 0.15, z0 * 0.5), Vector3(w + 0.1, 0.3, d + 0.1))
-	b.color(Color("#e9e4d6"), 0.85)
-	b.box(Vector3(0, h * 0.5 + 0.15, z0 * 0.5), Vector3(w, h - 0.3, d))
-	b.color(Color("#d9d3c2"), 0.85)
-	for k in int((h - 0.3) / 0.24):
-		b.box(Vector3(0, 0.36 + k * 0.24, -0.045), Vector3(w + 0.02, 0.02, 0.012))
-		b.box(Vector3(w * 0.5 + 0.005, 0.36 + k * 0.24, z0 * 0.5), Vector3(0.012, 0.02, d))
-		b.box(Vector3(-w * 0.5 - 0.005, 0.36 + k * 0.24, z0 * 0.5), Vector3(0.012, 0.02, d))
-	# faixa de cor, telhado de uma água e beiral
-	b.color(col, 0.7)
-	b.box(Vector3(0, h - 0.12, z0 * 0.5), Vector3(w + 0.04, 0.32, d + 0.04))
-	b.color(Color("#3a4058"), 0.7)
-	b.box(Vector3(0, h + 0.16, z0 * 0.5), Vector3(w + 0.5, 0.1, d + 0.6), Basis(Vector3.RIGHT, -0.10))
-	# janela de lançamento com calha
-	b.color(Color("#12141c"), 0.9)
-	b.box(Vector3(0, win, -0.03), Vector3(0.62, 0.34, 0.06))
-	b.color(STEEL, 0.4)
-	b.box(Vector3(0, win - 0.2, 0.10), Vector3(0.7, 0.03, 0.3))
-	b.box(Vector3(0, win + 0.2, 0.04), Vector3(0.74, 0.04, 0.14))
-	# porta lateral e escada da casa alta
-	b.color(Color("#5a6078"), 0.7)
-	b.box(Vector3(w * 0.5 + 0.012, 1.15, z0 * 0.5 - 0.3), Vector3(0.02, 1.9, 0.8))
+	var zc := -d * 0.5 - 0.05
+	# sapata e calçada em volta
+	b.color(Color("#b9b9b2"), 0.9).mat("concreto")
+	b.box(Vector3(0, 0.03, zc), Vector3(w + 1.1, 0.06, d + 1.1), Basis.IDENTITY, 0.01)
+	b.box(Vector3(0, 0.19, zc), Vector3(w + 0.12, 0.30, d + 0.12), Basis.IDENTITY, 0.015)
+	# miolo da parede e tábuas sobrepostas (cada uma inclinada, com sombra na de baixo)
+	b.color(Color("#d6cfbc"), 0.85).mat("madeira")
+	b.box(Vector3(0, 0.34 + (h - 0.34) * 0.5, zc), Vector3(w - 0.04, h - 0.34, d - 0.04), Basis.IDENTITY, 0.0)
+	var nb := int((h - 0.36) / 0.17)
+	for k in nb:
+		var y := 0.36 + (k + 0.5) * 0.17
+		b.color(Color("#ece6d6") if k % 2 == 0 else Color("#e4ddcb"), 0.82).mat("madeira")
+		for s: float in [-1.0, 1.0]:
+			b.box(Vector3(0, y, zc + s * (d * 0.5 + 0.004)), Vector3(w, 0.175, 0.022), Basis(Vector3.RIGHT, s * 0.10), 0.004)
+			b.box(Vector3(s * (w * 0.5 + 0.004), y, zc), Vector3(0.022, 0.175, d), Basis(Vector3.BACK, -s * 0.10), 0.004)
+	# cantoneiras e rodateto
+	b.color(Color("#f6f3ea"), 0.7).mat("pintura")
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			b.box(Vector3(sx * (w * 0.5 + 0.012), 0.34 + (h - 0.34) * 0.5, zc + sz * (d * 0.5 + 0.012)), Vector3(0.09, h - 0.34, 0.09), Basis.IDENTITY, 0.008)
+	b.color(col, 0.7).mat("pintura")
+	b.box(Vector3(0, h - 0.13, zc), Vector3(w + 0.07, 0.26, d + 0.07), Basis.IDENTITY, 0.01)
+	# telhado de uma água em chapa ondulada, com terças, testeira e calha com condutor
+	var rb := Basis(Vector3.RIGHT, -0.12)
+	b.color(Color("#5b4a38"), 0.8).mat("madeira")
+	for k in 4:
+		var zz := zc - d * 0.5 - 0.2 + k * (d + 0.4) / 3.0
+		b.beam(Vector3(-w * 0.5 - 0.25, h + 0.05 + (zz - zc) * 0.12, zz), Vector3(w * 0.5 + 0.25, h + 0.05 + (zz - zc) * 0.12, zz), 0.06, 0.09)
+	b.color(Color("#7d8794"), 0.45).mat("galvanizado")
+	var pf := PackedVector2Array()
+	var nw := 26
+	for i in nw + 1:
+		pf.append(Vector2(-w * 0.5 - 0.32 + (w + 0.64) * i / nw, 0.018 if i % 2 == 0 else -0.018))
+	b.at(t * Transform3D(rb, Vector3(0, h + 0.13, zc)))
+	b.sheet(pf, -d * 0.5 - 0.42, d * 0.5 + 0.42, 0.004)
+	b.at(t)
+	b.color(Color("#f6f3ea"), 0.7).mat("pintura")
+	b.box(Vector3(0, h + 0.03 + (d * 0.5 + 0.4) * 0.12, zc + d * 0.5 + 0.42), Vector3(w + 0.66, 0.14, 0.025), Basis.IDENTITY, 0.004)
+	b.color(Color("#8b93a0"), 0.4).mat("galvanizado")
+	var gy := h + 0.0 - (d * 0.5 + 0.4) * 0.12
+	b.beam(Vector3(-w * 0.5 - 0.32, gy, zc - d * 0.5 - 0.46), Vector3(w * 0.5 + 0.32, gy, zc - d * 0.5 - 0.46), 0.11, 0.08)
+	b.tube([Vector3(w * 0.5 + 0.2, gy - 0.03, zc - d * 0.5 - 0.46), Vector3(w * 0.5 + 0.2, gy - 0.25, zc - d * 0.5 - 0.2), Vector3(w * 0.5 + 0.2, gy - 0.45, zc - d * 0.5 - 0.06), Vector3(w * 0.5 + 0.2, 0.2, zc - d * 0.5 - 0.06)], 0.035, 8)
+	# janela de lançamento: vão escuro, moldura, calha de chapa, portinhola aberta e braço da máquina lá dentro
+	b.color(Color("#0e1016"), 0.95).mat("pintura")
+	b.box(Vector3(0, win, -0.02), Vector3(0.70, 0.42, 0.10), Basis.IDENTITY, 0.0)
+	b.color(Color("#f6f3ea"), 0.7).mat("pintura")
+	for s: float in [-1.0, 1.0]:
+		b.box(Vector3(s * 0.39, win, 0.035), Vector3(0.08, 0.58, 0.03), Basis.IDENTITY, 0.005)
+		b.box(Vector3(0, win + s * 0.25, 0.035), Vector3(0.86, 0.08, 0.03), Basis.IDENTITY, 0.005)
+	b.color(Color("#8b93a0"), 0.4).mat("galvanizado")
+	b.box(Vector3(0, win - 0.20, 0.17), Vector3(0.66, 0.012, 0.34), Basis(Vector3.RIGHT, 0.10), 0.0)
+	for s: float in [-1.0, 1.0]:
+		b.box(Vector3(s * 0.33, win - 0.165, 0.17), Vector3(0.012, 0.07, 0.34), Basis(Vector3.RIGHT, 0.10), 0.0)
+	b.color(Color("#3a4058"), 0.6).mat("metal_pintado")
+	b.box(Vector3(0, win + 0.36, 0.17), Vector3(0.74, 0.018, 0.36), Basis(Vector3.RIGHT, -0.5), 0.003)
+	for s: float in [-1.0, 1.0]:
+		b.cyl(Vector3(s * 0.34, win + 0.22, 0.05), Vector3(s * 0.34, win + 0.30, 0.30), 0.006, 5)
+	b.color(Color("#c8303a"), 0.5).mat("metal_pintado")
+	b.box(Vector3(0.05, win - 0.08, -0.04), Vector3(0.30, 0.05, 0.05), Basis(Vector3.UP, 0.5), 0.005)
+	b.color(Color("#ff7a2a"), 0.6).mat("plastico")
+	b.cyl(Vector3(0.14, win - 0.05, 0.0), Vector3(0.14, win - 0.035, 0.0), 0.055, 14)
+	# anteparo de proteção ao lado da janela (protege quem atira na estação colada à casa)
+	b.color(Color("#ff7a2e"), 0.6).mat("metal_pintado")
+	b.box(Vector3(0.62, win - 0.05, 0.35), Vector3(0.02, 0.9, 0.7), Basis.IDENTITY, 0.004)
+	b.color(STEEL, 0.4).mat("galvanizado")
+	for zz: float in [0.06, 0.64]:
+		b.cyl(Vector3(0.62, 0.06 if not high else win - 0.5, zz), Vector3(0.62, win - 0.5, zz), 0.02, 6)
 	if high:
-		b.color(STEEL, 0.4)
-		for sx: float in [-0.25, 0.25]:
-			b.cyl(Vector3(-w * 0.5 - 0.1, 0, z0 * 0.5 + sx), Vector3(-w * 0.5 - 0.1, h - 0.4, z0 * 0.5 + sx), 0.02, 5)
-		for k in 10:
-			b.cyl(Vector3(-w * 0.5 - 0.1, 0.3 + k * 0.33, z0 * 0.5 - 0.25), Vector3(-w * 0.5 - 0.1, 0.3 + k * 0.33, z0 * 0.5 + 0.25), 0.014, 4)
+		for zz: float in [0.06, 0.64]:
+			b.cyl(Vector3(0.62, win - 0.52, zz), Vector3(0.62, win - 0.9, 0.0), 0.016, 6)
+	# porta do lado, com marco, almofadas, dobradiças, maçaneta e degrau
+	var dz := zc - 0.25
+	var dx := w * 0.5 + 0.02
+	b.color(Color("#f6f3ea"), 0.7).mat("pintura")
+	b.box(Vector3(dx, 1.33, dz), Vector3(0.03, 2.02, 0.98), Basis.IDENTITY, 0.005) if high else b.box(Vector3(dx, 1.13, dz), Vector3(0.03, 1.62, 0.98), Basis.IDENTITY, 0.005)
+	var dh := 1.9 if high else 1.5
+	b.color(Color("#4f5670"), 0.6).mat("metal_pintado")
+	b.box(Vector3(dx + 0.012, 0.36 + dh * 0.5, dz), Vector3(0.03, dh, 0.84), Basis.IDENTITY, 0.006)
+	b.color(Color("#454c66"), 0.6).mat("metal_pintado")
+	for k in 2:
+		b.box(Vector3(dx + 0.03, 0.36 + dh * (0.27 + k * 0.46), dz), Vector3(0.012, dh * 0.36, 0.62), Basis.IDENTITY, 0.004)
+	b.color(STEEL, 0.3).mat("cromado")
+	b.ball(Vector3(dx + 0.07, 0.36 + dh * 0.5, dz + 0.32), 0.032, 10)
+	b.cyl(Vector3(dx + 0.02, 0.36 + dh * 0.5, dz + 0.32), Vector3(dx + 0.06, 0.36 + dh * 0.5, dz + 0.32), 0.012, 8)
+	for k in 3:
+		b.cyl(Vector3(dx + 0.03, 0.36 + dh * (0.15 + k * 0.35), dz - 0.42), Vector3(dx + 0.03, 0.36 + dh * (0.15 + k * 0.35) + 0.1, dz - 0.42), 0.012, 6)
+	b.color(Color("#b9b9b2"), 0.9).mat("concreto")
+	b.box(Vector3(dx + 0.35, 0.12, dz), Vector3(0.6, 0.12, 1.1), Basis.IDENTITY, 0.012)
+	# eletroduto, caixa de comando e luminária
+	b.color(Color("#9aa1ad"), 0.4).mat("galvanizado")
+	b.tube([Vector3(-w * 0.5 - 0.035, 0.1, zc + 0.9), Vector3(-w * 0.5 - 0.035, h - 0.5, zc + 0.9), Vector3(-w * 0.5 - 0.035, h - 0.42, zc + 1.0), Vector3(-w * 0.5 - 0.035, h - 0.42, -0.06)], 0.014, 6)
+	b.color(Color("#d9dbe2"), 0.5).mat("plastico")
+	b.box(Vector3(-w * 0.5 - 0.06, 1.35, zc + 0.9), Vector3(0.10, 0.30, 0.22), Basis.IDENTITY, 0.01)
+	b.color(DARK, 0.5).mat("metal_pintado")
+	b.tube([Vector3(-0.8, h - 0.42, -0.04), Vector3(-0.8, h - 0.40, 0.18), Vector3(-0.8, h - 0.48, 0.26)], 0.012, 6)
+	b.lathe(Vector3(-0.8, h - 0.62, 0.26), [[0.0, 0.14], [0.05, 0.13], [0.11, 0.03], [0.12, 0.0]], 12)
+	b.color(Color(1.0, 0.96, 0.82), 0.3)
+	b.glow = 1.4
+	b.ball(Vector3(-0.8, h - 0.6, 0.26), 0.045, 8)
+	b.glow = 0.0
+	# placa de aviso e número do campo
+	b.color(Color("#ffd23d"), 0.6).mat("metal_pintado")
+	b.box(Vector3(-0.75, 1.55 if high else 1.65, 0.02), Vector3(0.42, 0.30, 0.012), Basis.IDENTITY, 0.004)
+	b.color(Color("#16181e"), 0.6).mat("pintura")
+	b.prism(PackedVector2Array([Vector2(-0.75, 1.66 if high else 1.76), Vector2(-0.66, 1.48 if high else 1.58), Vector2(-0.84, 1.48 if high else 1.58)]), 0.027, 0.03)
+	if high:
+		# escada de marinheiro com gaiola de proteção
+		var lx := -w * 0.5 - 0.16
+		b.color(STEEL, 0.4).mat("galvanizado")
+		for sz: float in [-0.24, 0.24]:
+			b.tube([Vector3(lx, 0.0, zc - 0.6 + sz), Vector3(lx, h + 0.5, zc - 0.6 + sz), Vector3(lx + 0.2, h + 0.62, zc - 0.6 + sz)], 0.02, 6)
+		for k in int(h / 0.3):
+			b.cyl(Vector3(lx, 0.3 + k * 0.3, zc - 0.84), Vector3(lx, 0.3 + k * 0.3, zc - 0.36), 0.012, 5)
+		for k in 4:
+			var yy := 2.2 + k * 0.55
+			b.tube([Vector3(lx, yy, zc - 0.84), Vector3(lx - 0.5, yy, zc - 0.84), Vector3(lx - 0.62, yy, zc - 0.6), Vector3(lx - 0.5, yy, zc - 0.36), Vector3(lx, yy, zc - 0.36)], 0.01, 5)
+		for a: float in [-0.84, -0.6, -0.36]:
+			b.cyl(Vector3(lx - (0.5 if a != -0.6 else 0.62), 2.2, zc + a), Vector3(lx - (0.5 if a != -0.6 else 0.62), 3.85, zc + a), 0.008, 4)
 	b.at(old)
 
 
-## Estação do skeet: laje de concreto de 91 cm com moldura. O número fica por conta de quem chama.
-static func skeet_pad(b: Build, p: Vector3, yaw: float, on := false) -> void:
+## Estação do skeet: laje de concreto de 91 cm com cantoneira de aço, juntas e (nas marcadas) pedestal do microfone
+## que solta o prato pela voz. O número fica por conta de quem chama.
+static func skeet_pad(b: Build, p: Vector3, yaw: float, mic := true) -> void:
 	var old := b.xf
 	b.at(Transform3D(Basis(Vector3.UP, yaw), p))
-	b.color(Color("#c9c9c3"), 0.9)
-	b.box(Vector3(0, 0.03, 0), Vector3(0.91, 0.06, 0.91))
-	b.color(GOLD if on else Color("#8e8e88"), 0.8)
+	b.color(Color("#c9c9c3"), 0.9).mat("concreto")
+	b.box(Vector3(0, 0.03, 0), Vector3(0.91, 0.06, 0.91), Basis.IDENTITY, 0.008)
+	b.color(Color("#a9a9a3"), 0.95).mat("concreto")
+	b.box(Vector3(0, 0.0605, 0), Vector3(0.012, 0.002, 0.91), Basis.IDENTITY, 0.0)
+	b.box(Vector3(0, 0.0605, 0), Vector3(0.91, 0.002, 0.012), Basis.IDENTITY, 0.0)
+	b.color(Color("#7d8794"), 0.5).mat("galvanizado")
 	for s: float in [-1.0, 1.0]:
-		b.box(Vector3(s * 0.465, 0.035, 0), Vector3(0.03, 0.07, 0.96))
-		b.box(Vector3(0, 0.035, s * 0.465), Vector3(0.96, 0.07, 0.03))
+		b.box(Vector3(s * 0.465, 0.034, 0), Vector3(0.022, 0.068, 0.952), Basis.IDENTITY, 0.004)
+		b.box(Vector3(0, 0.034, s * 0.465), Vector3(0.952, 0.068, 0.022), Basis.IDENTITY, 0.004)
+	if mic:
+		# microfone de chamada num pedestal baixo, à frente e à esquerda da laje
+		var m := Vector3(-0.62, 0, 0.55)
+		b.color(DARK, 0.5).mat("metal_pintado")
+		b.lathe(m, [[0.13, 0.0], [0.13, 0.02], [0.03, 0.04]], 12)
+		b.cyl(m + Vector3(0, 0.03, 0), m + Vector3(0, 1.05, 0), 0.011, 6)
+		b.tube([m + Vector3(0, 1.05, 0), m + Vector3(0.08, 1.2, -0.06), m + Vector3(0.2, 1.26, -0.16)], 0.007, 5)
+		b.color(Color("#2a2e3c"), 0.9).mat("espuma")
+		b.ball(m + Vector3(0.22, 1.27, -0.18), 0.04, 8, Vector3(1, 1, 1.4))
+		b.color(Color("#16181e"), 0.7).mat("borracha")
+		b.tube([m + Vector3(0.0, 0.5, 0.012), m + Vector3(0.02, 0.2, 0.05), m + Vector3(0.1, 0.012, 0.16), m + Vector3(0.5, 0.012, 0.3)], 0.006, 5)
 	b.at(old)
 
 
@@ -364,11 +468,18 @@ static func gun_rack(parent: Node3D, t: Transform3D, n := 5) -> void:
 	var b := Build.new()
 	b.at(t)
 	var w := 0.24 * n + 0.3
-	b.color(WOOD, 0.8)
+	b.color(WOOD, 0.8).mat("madeira")
 	for sx: float in [-1.0, 1.0]:
-		b.box(Vector3(sx * w * 0.5, 0.55, 0), Vector3(0.06, 1.1, 0.5))
-	b.box(Vector3(0, 0.08, 0.05), Vector3(w, 0.06, 0.32))
-	b.box(Vector3(0, 0.98, -0.12), Vector3(w, 0.08, 0.08))
+		b.box(Vector3(sx * w * 0.5, 0.55, 0), Vector3(0.06, 1.1, 0.5), Basis.IDENTITY, 0.01)
+		b.box(Vector3(sx * w * 0.5, 0.03, 0), Vector3(0.1, 0.06, 0.7), Basis.IDENTITY, 0.01)
+	b.box(Vector3(0, 0.08, 0.05), Vector3(w, 0.06, 0.32), Basis.IDENTITY, 0.008)
+	b.box(Vector3(0, 0.98, -0.12), Vector3(w, 0.08, 0.08), Basis.IDENTITY, 0.008)
+	b.color(Color("#2f6f5a"), 0.95).mat("carpete")
+	b.box(Vector3(0, 0.113, 0.05), Vector3(w - 0.08, 0.008, 0.28), Basis.IDENTITY, 0.0)
+	for k in n:
+		b.color(Color("#2f6f5a"), 0.95).mat("carpete")
+		for s: float in [-1.0, 1.0]:
+			b.box(Vector3((k - (n - 1) * 0.5) * 0.24 + s * 0.045, 1.03, -0.12), Vector3(0.02, 0.05, 0.085), Basis.IDENTITY, 0.004)
 	parent.add_child(b.node())
 	for k in n:
 		var g := Gear.gun("skeet")
@@ -376,8 +487,8 @@ static func gun_rack(parent: Node3D, t: Transform3D, n := 5) -> void:
 		parent.add_child(g)
 
 
-## Cacos de prato espalhados no chão (laranja), num retângulo.
-static func shards(parent: Node3D, r: Rect2, n := 260, sd := 4) -> void:
+## Cacos de prato espalhados no chão (laranja), num retângulo, e (hulls > 0) cartuchos vazios perto de `at`.
+static func shards(parent: Node3D, r: Rect2, n := 260, sd := 4, hulls: Array = []) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var b := Build.new()
@@ -385,7 +496,238 @@ static func shards(parent: Node3D, r: Rect2, n := 260, sd := 4) -> void:
 		var p := Vector3(rng.randf_range(r.position.x, r.end.x), 0.02, rng.randf_range(r.position.y, r.end.y))
 		var a := rng.randf() * TAU
 		var s := rng.randf_range(0.02, 0.06)
-		b.color(Color("#ff7a2a") if k % 5 != 0 else Color("#1c1c20"), 0.6)
-		b.tri(p, p + Vector3(cos(a) * s, 0.01, sin(a) * s), p + Vector3(cos(a + 1.9) * s, 0.0, sin(a + 1.9) * s))
-		b.tri(p, p + Vector3(cos(a + 1.9) * s, 0.0, sin(a + 1.9) * s), p + Vector3(cos(a) * s, 0.01, sin(a) * s))
+		b.color(Color("#ff7a2a") if k % 5 != 0 else Color("#1c1c20"), 0.6).mat("plastico")
+		b.tri(p, p + Vector3(cos(a) * s, 0.012, sin(a) * s), p + Vector3(cos(a + 1.9) * s, 0.0, sin(a + 1.9) * s))
+		b.tri(p + Vector3(0, 0.008, 0), p + Vector3(cos(a + 1.9) * s, 0.0, sin(a + 1.9) * s), p + Vector3(cos(a + 3.6) * s * 0.7, 0.006, sin(a + 3.6) * s * 0.7))
+	for h: Vector3 in hulls:
+		for k in 7:
+			var q := h + Vector3(rng.randf_range(0.5, 1.3), 0.045, rng.randf_range(-0.8, 0.8))
+			var a2 := rng.randf() * TAU
+			var dir := Vector3(cos(a2), 0, sin(a2))
+			b.color(Color(["#c8303a", "#2a5ad0", "#16181e"][k % 3]), 0.5).mat("plastico")
+			b.cyl(q, q + dir * 0.055, 0.0105, 6)
+			b.color(Color("#d9b24a"), 0.3).mat("cromado")
+			b.cyl(q - dir * 0.012, q, 0.011, 6)
 	parent.add_child(b.node(null, false))
+
+
+## Tenda de 3 x 3 m: pés telescópicos com sapata, treliça em tesoura, lona em pirâmide com saia e bandô.
+static func tent(b: Build, t: Transform3D, col := WHITE, s := 3.0) -> void:
+	var old := b.xf
+	b.at(t)
+	var hs := s * 0.5
+	b.color(Color("#d8dbe2"), 0.4).mat("metal_escovado")
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var p := Vector3(sx * hs, 0, sz * hs)
+			b.beam(p, p + Vector3(0, 2.2, 0), 0.04, 0.04, Vector3.RIGHT)
+			b.box(p + Vector3(0, 0.006, 0), Vector3(0.12, 0.012, 0.12), Basis.IDENTITY, 0.002)
+	for k in 4:
+		var bq := Basis(Vector3.UP, k * PI * 0.5)
+		for j in 3:
+			var x0 := lerpf(-hs, hs, j / 3.0)
+			var x1 := lerpf(-hs, hs, (j + 1) / 3.0)
+			b.cyl(bq * Vector3(x0, 2.15, hs), bq * Vector3(x1, 1.85, hs), 0.008, 4)
+			b.cyl(bq * Vector3(x0, 1.85, hs), bq * Vector3(x1, 2.15, hs), 0.008, 4)
+	b.cyl(Vector3(0, 2.2, 0), Vector3(0, 3.05, 0), 0.015, 6)
+	# lona: quatro águas com barriga leve e bandô
+	var top := Vector3(0, 3.1, 0)
+	for k in 4:
+		var ang := k * PI * 0.5
+		var bx := Basis(Vector3.UP, ang)
+		b.color(col if k % 2 == 0 else col.darkened(0.04), 0.8).mat("lona")
+		var n := 4
+		for i in n:
+			for j in n:
+				var q: Array = []
+				for e: Array in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+					var u: float = float(e[0]) / n
+					var v: float = float(e[1]) / n
+					var edge := Vector3(lerpf(-hs - 0.04, hs + 0.04, u), 2.22, hs + 0.04)
+					var pt := top.lerp(edge, v)
+					pt.y -= 0.07 * sin(v * PI) * sin(u * PI)
+					q.append(bx * pt)
+				if j == 0:
+					b.tri(q[0], q[3], q[2])
+				else:
+					b.quad(q[0], q[3], q[2], q[1])
+		b.color(col.darkened(0.12), 0.8).mat("lona")
+		var pv := PackedVector2Array()
+		for i in 13:
+			pv.append(Vector2(lerpf(-hs - 0.04, hs + 0.04, i / 12.0), hs + 0.045 + (0.012 if i % 2 == 0 else 0.0)))
+		b.at(t * Transform3D(bx * Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))
+		b.sheet(pv, -2.23, -1.98, 0.004)
+		b.at(t)
+	b.at(old)
+
+
+## Sede do clube de tiro: casa térrea comprida com varanda coberta. A frente (varanda) olha para +Z. L = comprimento.
+static func clubhouse(parent: Node3D, t: Transform3D, L := 18.0) -> void:
+	var b := Build.new()
+	b.at(t)
+	var D := 7.0
+	var H := 3.1
+	# base, paredes rebocadas com faixa, cunhais
+	b.color(Color("#b9b9b2"), 0.9).mat("concreto")
+	b.box(Vector3(0, 0.15, -1.0), Vector3(L + 0.6, 0.3, D + 5.4), Basis.IDENTITY, 0.02)
+	b.color(Color("#efe9da"), 0.85).mat("pintura")
+	b.box(Vector3(0, 0.3 + H * 0.5, -D * 0.5), Vector3(L, H, D), Basis.IDENTITY, 0.01)
+	b.color(Color("#6a4a34"), 0.8).mat("madeira")
+	b.box(Vector3(0, 0.75, -D * 0.5), Vector3(L + 0.03, 0.9, D + 0.03), Basis.IDENTITY, 0.01)
+	# telhado de duas águas com telha de chapa, cumeeira, beirais e empenas
+	var rise := 1.9
+	for s: float in [-1.0, 1.0]:
+		var ang := atan2(rise, D * 0.5 + 0.6)
+		var len := sqrt(rise * rise + (D * 0.5 + 0.6) * (D * 0.5 + 0.6))
+		b.color(Color("#8a3b30"), 0.55).mat("metal_pintado")
+		var pf := PackedVector2Array()
+		var nw := int(L / 0.18)
+		for i in nw + 1:
+			pf.append(Vector2(-L * 0.5 - 0.5 + (L + 1.0) * i / nw, 0.02 if i % 2 == 0 else -0.02))
+		b.at(t * Transform3D(Basis(Vector3.RIGHT, s * ang), Vector3(0, 0.3 + H + rise * 0.5 + 0.03, -D * 0.5 + s * (D * 0.25 + 0.3))))
+		b.sheet(pf, -len * 0.5, len * 0.5, 0.005)
+		b.at(t)
+		b.color(Color("#f6f3ea"), 0.7).mat("pintura")
+		b.box(Vector3(0, 0.3 + H - 0.02, -D * 0.5 + s * (D * 0.5 + 0.6)), Vector3(L + 1.0, 0.16, 0.03), Basis.IDENTITY, 0.005)
+	b.color(Color("#6f2f27"), 0.5).mat("metal_pintado")
+	b.beam(Vector3(-L * 0.5 - 0.5, 0.3 + H + rise + 0.05, -D * 0.5), Vector3(L * 0.5 + 0.5, 0.3 + H + rise + 0.05, -D * 0.5), 0.24, 0.08)
+	b.color(Color("#efe9da"), 0.85).mat("pintura")
+	for sx: float in [-1.0, 1.0]:
+		b.at(t * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(sx * L * 0.5, 0, -D * 0.5)))
+		b.prism(PackedVector2Array([Vector2(-D * 0.5, 0.3 + H), Vector2(D * 0.5, 0.3 + H), Vector2(0, 0.3 + H + rise * 0.86)]), -0.1, 0.1)
+		b.at(t)
+	# varanda: deque de tábuas, pilares, viga, cobertura e guarda-corpo
+	b.color(Color("#9a7448"), 0.8).mat("madeira")
+	for k in int(3.4 / 0.14):
+		b.box(Vector3(0, 0.32, 0.08 + k * 0.14), Vector3(L, 0.035, 0.13), Basis.IDENTITY, 0.004)
+	var np := int(L / 3.0) + 1
+	for i in np:
+		var x := -L * 0.5 + 0.15 + (L - 0.3) * i / (np - 1)
+		b.color(Color("#f6f3ea"), 0.7).mat("pintura")
+		b.beam(Vector3(x, 0.33, 3.3), Vector3(x, 2.95, 3.3), 0.14, 0.14, Vector3.RIGHT)
+		b.box(Vector3(x, 0.42, 3.3), Vector3(0.2, 0.16, 0.2), Basis.IDENTITY, 0.01)
+		b.box(Vector3(x, 2.88, 3.3), Vector3(0.2, 0.12, 0.2), Basis.IDENTITY, 0.01)
+		if i < np - 1 and i != np / 2 - 1:
+			var x1 := -L * 0.5 + 0.15 + (L - 0.3) * (i + 1) / (np - 1)
+			b.beam(Vector3(x, 1.25, 3.3), Vector3(x1, 1.25, 3.3), 0.07, 0.05)
+			b.beam(Vector3(x, 0.5, 3.3), Vector3(x1, 0.5, 3.3), 0.05, 0.05)
+			var nbal := int((x1 - x) / 0.13)
+			for j in range(1, nbal):
+				b.beam(Vector3(lerpf(x, x1, float(j) / nbal), 0.5, 3.3), Vector3(lerpf(x, x1, float(j) / nbal), 1.23, 3.3), 0.025, 0.025, Vector3.RIGHT, 0.0)
+	b.color(Color("#f6f3ea"), 0.7).mat("pintura")
+	b.beam(Vector3(-L * 0.5, 3.05, 3.3), Vector3(L * 0.5, 3.05, 3.3), 0.16, 0.2)
+	b.color(Color("#8a3b30"), 0.55).mat("metal_pintado")
+	var pv := PackedVector2Array()
+	var nv := int(L / 0.18)
+	for i in nv + 1:
+		pv.append(Vector2(-L * 0.5 - 0.3 + (L + 0.6) * i / nv, 0.02 if i % 2 == 0 else -0.02))
+	b.at(t * Transform3D(Basis(Vector3.RIGHT, 0.09), Vector3(0, 3.33, 1.75)))
+	b.sheet(pv, -1.95, 1.95, 0.005)
+	b.at(t)
+	# janelas com caixilho, vidro, peitoril e venezianas; portas duplas no meio
+	var nwn := int(L / 3.0)
+	for i in nwn:
+		var x := -L * 0.5 + (i + 0.5) * L / nwn
+		if i == nwn / 2:
+			b.color(Color("#5a3d2a"), 0.6).mat("madeira")
+			b.box(Vector3(x, 1.42, 0.02), Vector3(1.9, 2.24, 0.06), Basis.IDENTITY, 0.01)
+			for s: float in [-1.0, 1.0]:
+				b.color(Color("#7a5538"), 0.6).mat("madeira")
+				b.box(Vector3(x + s * 0.44, 1.38, 0.05), Vector3(0.82, 2.08, 0.04), Basis.IDENTITY, 0.008)
+				b.color(Color(0.55, 0.72, 0.8), 0.1).mat("vidro")
+				b.box(Vector3(x + s * 0.44, 1.75, 0.062), Vector3(0.6, 1.0, 0.012), Basis.IDENTITY, 0.0)
+				b.color(STEEL, 0.3).mat("cromado")
+				b.cyl(Vector3(x + s * 0.08, 1.2, 0.08), Vector3(x + s * 0.08, 1.5, 0.08), 0.012, 6)
+			continue
+		b.color(Color("#f6f3ea"), 0.7).mat("pintura")
+		b.box(Vector3(x, 1.75, 0.02), Vector3(1.5, 1.3, 0.06), Basis.IDENTITY, 0.008)
+		b.box(Vector3(x, 1.08, 0.06), Vector3(1.62, 0.05, 0.14), Basis.IDENTITY, 0.01)
+		b.color(Color(0.5, 0.68, 0.78), 0.1).mat("vidro")
+		b.box(Vector3(x, 1.75, 0.045), Vector3(1.34, 1.14, 0.012), Basis.IDENTITY, 0.0)
+		b.color(Color("#f6f3ea"), 0.7).mat("pintura")
+		b.box(Vector3(x, 1.75, 0.055), Vector3(0.04, 1.14, 0.02), Basis.IDENTITY, 0.0)
+		b.box(Vector3(x, 1.75, 0.055), Vector3(1.34, 0.04, 0.02), Basis.IDENTITY, 0.0)
+		b.color(Color("#2f6f5a"), 0.7).mat("madeira")
+		for s: float in [-1.0, 1.0]:
+			b.box(Vector3(x + s * 1.02, 1.75, 0.03), Vector3(0.5, 1.26, 0.035), Basis.IDENTITY, 0.006)
+			for k in 9:
+				b.box(Vector3(x + s * 1.02, 1.22 + k * 0.132, 0.052), Vector3(0.42, 0.03, 0.012), Basis(Vector3.RIGHT, 0.4), 0.0)
+	# degraus da varanda, bancos, vasos e letreiro
+	b.color(Color("#b9b9b2"), 0.9).mat("concreto")
+	for k in 2:
+		b.box(Vector3(0, 0.08 + k * 0.12, 3.75 + (1 - k) * 0.3), Vector3(3.2, 0.14, 0.34), Basis.IDENTITY, 0.012)
+	for sx: float in [-1.0, 1.0]:
+		var bx := sx * (L * 0.5 - 2.6)
+		b.color(Color("#7a5538"), 0.7).mat("madeira")
+		for k in 3:
+			b.box(Vector3(bx, 0.78, 0.45 + k * 0.13), Vector3(1.8, 0.035, 0.11), Basis.IDENTITY, 0.006)
+		for k in 2:
+			b.box(Vector3(bx, 1.02 + k * 0.14, 0.34), Vector3(1.8, 0.11, 0.03), Basis.IDENTITY, 0.006)
+		b.color(DARK, 0.5).mat("ferro")
+		for s2: float in [-0.8, 0.8]:
+			b.tube([Vector3(bx + s2, 0.34, 0.76), Vector3(bx + s2, 0.76, 0.72), Vector3(bx + s2, 0.76, 0.36), Vector3(bx + s2, 1.22, 0.32)], 0.018, 6)
+			b.cyl(Vector3(bx + s2, 0.34, 0.38), Vector3(bx + s2, 0.76, 0.4), 0.018, 6)
+		b.color(Color("#a8553a"), 0.85).mat("concreto")
+		b.lathe(Vector3(sx * 2.3, 0.34, 2.9), [[0.0, 0.0], [0.2, 0.0], [0.28, 0.45], [0.31, 0.47], [0.31, 0.5], [0.25, 0.5]], 14)
+		b.color(Color("#3f7a3a"), 0.9).mat("tecido")
+		for k in 5:
+			b.ball(Vector3(sx * 2.3 + cos(k * 1.3) * 0.12, 0.98 + (k % 2) * 0.12, 2.9 + sin(k * 1.3) * 0.12), 0.2, 8, Vector3(1, 0.85, 1))
+	b.color(NAVY, 0.6).mat("metal_pintado")
+	b.box(Vector3(0, 3.55, 3.42), Vector3(5.6, 0.62, 0.06), Basis.IDENTITY, 0.01)
+	b.color(GOLD, 0.5).mat("metal_pintado")
+	b.box(Vector3(0, 3.22, 3.455), Vector3(5.6, 0.04, 0.012), Basis.IDENTITY, 0.0)
+	# chaminé e antena
+	b.color(Color("#a8553a"), 0.9).mat("concreto")
+	b.box(Vector3(L * 0.3, 0.3 + H + rise * 0.7, -D * 0.5 - 1.0), Vector3(0.7, 1.6, 0.7), Basis.IDENTITY, 0.015)
+	b.box(Vector3(L * 0.3, 0.3 + H + rise * 0.7 + 0.84, -D * 0.5 - 1.0), Vector3(0.86, 0.1, 0.86), Basis.IDENTITY, 0.015)
+	parent.add_child(b.node())
+	var l := Stage.label(parent, "CLUBE DE TIRO", t * Vector3(0, 3.58, 3.46), 0.36, Color.WHITE)
+	l.basis = t.basis
+	l.double_sided = false
+
+
+## Poste com alto-falantes de corneta e refletor. h = altura.
+static func speaker_pole(b: Build, p: Vector3, yaw := 0.0, h := 6.0) -> void:
+	var old := b.xf
+	b.at(old * Transform3D(Basis(Vector3.UP, yaw), p))
+	b.color(Color("#9aa1ad"), 0.45).mat("galvanizado")
+	b.tube([Vector3.ZERO, Vector3(0, h * 0.5, 0), Vector3(0, h, 0)], [0.07, 0.06, 0.045], 8)
+	b.lathe(Vector3.ZERO, [[0.16, 0.0], [0.16, 0.03], [0.08, 0.2]], 10)
+	b.beam(Vector3(-0.5, h - 0.3, 0), Vector3(0.5, h - 0.3, 0), 0.05, 0.05)
+	for s: float in [-1.0, 1.0]:
+		b.color(Color("#d9dbe2"), 0.5).mat("plastico")
+		b.at(old * Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.UP, s * 0.5) * Basis(Vector3.RIGHT, PI * 0.5 + 0.2), p + Basis(Vector3.UP, yaw) * Vector3(s * 0.42, h - 0.45, 0.05)))
+		b.lathe(Vector3.ZERO, [[0.03, 0.0], [0.04, 0.12], [0.09, 0.26], [0.17, 0.36], [0.18, 0.36], [0.0, 0.1]], 14)
+		b.at(old * Transform3D(Basis(Vector3.UP, yaw), p))
+	b.color(DARK, 0.5).mat("metal_pintado")
+	b.box(Vector3(0, h + 0.1, 0.1), Vector3(0.5, 0.3, 0.16), Basis(Vector3.RIGHT, 0.5), 0.01)
+	b.color(Color(1.0, 0.97, 0.9), 0.2)
+	b.glow = 0.8
+	b.box(Vector3(0, h + 0.06, 0.17), Vector3(0.44, 0.24, 0.01), Basis(Vector3.RIGHT, 0.5), 0.0)
+	b.glow = 0.0
+	b.at(old)
+
+
+## Cerca baixa de mourões e duas réguas de madeira, de a até c.
+static func rail_fence(b: Build, a: Vector3, c: Vector3, h := 1.1) -> void:
+	var L := a.distance_to(c)
+	var n := maxi(1, int(L / 2.4))
+	for i in n + 1:
+		var p := a.lerp(c, float(i) / n)
+		b.color(Color("#f2efe6"), 0.75).mat("madeira")
+		b.beam(p, p + Vector3(0, h + 0.08, 0), 0.11, 0.11, (c - a).normalized())
+		b.color(Color("#d9d5c8"), 0.75).mat("madeira")
+		b.box(p + Vector3(0, h + 0.1, 0), Vector3(0.14, 0.03, 0.14), Basis.IDENTITY, 0.008)
+		if i < n:
+			var q := a.lerp(c, float(i + 1) / n)
+			b.color(Color("#f2efe6"), 0.75).mat("madeira")
+			for y: float in [h * 0.45, h * 0.88]:
+				b.beam(p + Vector3(0, y, 0), q + Vector3(0, y, 0), 0.035, 0.12)
+
+
+## Lixeira de tela com saco.
+static func bin(b: Build, p: Vector3) -> void:
+	b.color(Color("#3a4058"), 0.6).mat("metal_pintado")
+	b.lathe(p, [[0.0, 0.0], [0.2, 0.0], [0.2, 0.02], [0.24, 0.7], [0.26, 0.72], [0.24, 0.72], [0.19, 0.04]], 14)
+	b.color(Color("#16181e"), 0.5).mat("plastico")
+	b.lathe(p + Vector3(0, 0.6, 0), [[0.235, 0.0], [0.255, 0.13], [0.27, 0.10], [0.26, 0.0]], 14)
