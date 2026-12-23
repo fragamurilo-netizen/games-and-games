@@ -1,5 +1,19 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 211 de 23/12/2026 — CagePulse MMA 3.96.0 (versionCode 243) — Luta 3D: jaula acesa, plateia na penumbra e árbitro que olha a luta
+
+Pedido do dono depois da 3.94.0: "Tá melhorando, dar mais um salto em questão de realismo, gráfico, dano, sangue, impacto de golpes, animações", e em seguida "Movimentação também, reações, juiz, gráfico do octógono, iluminação". Esta rodada cuida da luz, do octógono e do juiz. Feita sobre a 3.95.0 (Rodada 210, PR 292). Guia em "Luz da luta e árbitro" no [LUTA_3D.md](LUTA_3D.md).
+
+- **O que estava errado.** A plateia recebia a mesma luz da jaula e disputava o olhar com a luta. Os dois refletores de preenchimento, sem sombra, tinham quase a força do principal e achatavam o corpo. O árbitro ficava de perfil para a dupla, olhando a grade, com os dois antebraços estendidos para a frente a luta inteira; quando baixava as mãos, elas se cruzavam na frente do corpo. Com o painel da grade escondido do lado da câmera, quem encostava nela parecia apoiado no ar. A faixa de fora da lona escurecia a ponto de parecer outro piso.
+- **Luz.** Plateia e camarotes a 64% durante a luta (`HOUSE`); refletor principal mais forte (`KEY`), contraluz mais forte (`RIM`), preenchimento mais fraco (`FILL`) e ambiente um pouco menor. A entrada dos atletas segue como era.
+- **Imagem.** `broadcast_grade.gdshader` escurece de leve os cantos da cena, sem tocar no placar.
+- **Octógono.** O rodapé acolchoado com a faixa da liga fica visível do lado da câmera, e foi um palmo para fora, para o pé de quem encosta não atravessar. A queda de luz da lona até a grade ficou suave.
+- **Árbitro.** Na vista 3D ele gira para olhar o meio da dupla e fica mais longe (de 1,85 m para 2,5 m em pé; 1,8 m no clinch; 1,5 m no chão), mais perto da linha do meio. Mãos soltas na altura do cinto, cada uma do seu lado, e sobem quando a dupla encurta. Sinal de round, contagem, separação, revista, mão do vencedor e nocaute continuam como eram.
+- **Reprise.** O árbitro usa as mesmas regras ao vivo e na reprise (`ref_free`, `ref_hands_apart`).
+- **Motor da luta.** Sem mudança.
+- **Verificação.** `check_scripts` e 25 provas passaram: luz, arena, octógono, entradas, vitória, placares, margens do celular, luz da pele, sedes, ferimentos, rebolado e as da luta (contato, emenda, reprise, alcance, colisão, impacto, reação, quedas, respostas, quadris). Conferidos em imagem: luta em pé, clinch na grade, chão, apresentação, revista, knockdown, nocaute, anúncio com cinturão e entrevista.
+- **Limites.** Dano, sangue, impacto e reações ficam para a próxima rodada desta frente. O pé de quem é prensado na grade ainda passa um pouco da linha da grade. Sem teste em aparelho Android físico.
+
 ## Rodada 210 de 23/12/2026 — CagePulse MMA 3.95.0 (versionCode 242) — Luta 3D: sem sapateado na guarda
 
 Segunda parte do pedido do dono a partir da 3.93.0 (gráficos, corpos, simulação e animações "sem o corpo ficar mexendo o quadril rebolando"). Feita sobre a 3.94.0 (Rodada 209, PR 291).
