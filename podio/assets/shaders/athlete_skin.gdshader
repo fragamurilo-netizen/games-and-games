@@ -4,6 +4,9 @@ render_mode blend_mix, depth_draw_opaque, cull_back;
 #include "athlete_light.gdshaderinc"
 uniform vec3 beard_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform float eye_t = 1.34;        // altura dos olhos, na medida do tronco (c1.z)
+uniform float freckles = 0.0;       // sardas nas maçãs e no nariz
+uniform float stubble = 0.0;        // barba por fazer
+uniform vec4 moles = vec4(9.0);     // duas pintas: (x, y) e (x, y) em metros a partir do meio dos olhos
 uniform float shod = 0.0;
 // marcas e acessórios pintados na pele (Extras): tatuagens, mangas de compressão, munhequeiras, fitas e faixa de cabeça
 uniform ivec4 tattoo = ivec4(0);    // estilo no braço esquerdo, no direito, na panturrilha e no pescoço (0 = sem)
@@ -69,11 +72,13 @@ void fragment() {
 		discard;
 	}
 	// a cor guardada é a da foto; o albedo é mais fundo e mais quente
-	vec3 c = mix(pow(skin_col, vec3(1.18)), skin_col * 1.04, 0.55) * vec3(0.80, 0.735, 0.70);
-	float rough = mix(0.58, 0.3, wet);
+	// pele escura não pode afundar no preto: quanto mais escuro o tom, menos a curva aperta
+	float slum = dot(skin_col, vec3(0.3, 0.59, 0.11));
+	vec3 c = mix(skin_col * 1.16 + vec3(0.022, 0.012, 0.008), mix(pow(skin_col, vec3(1.18)), skin_col * 1.04, 0.55), smoothstep(0.08, 0.42, slum)) * vec3(0.80, 0.735, 0.70);
+	float rough = mix(0.68, 0.3, wet);
 	float skinny = 1.0;
 	vec4 sd = texture(skin_detail, vec3(suv.x, 1.0 - suv.y, skin_layer));
-	c *= mix(vec3(1.0), pow(max(sd.rgb * 2.0, vec3(0.0)), vec3(2.2)), 0.75);
+	c *= mix(vec3(1.0), pow(max(sd.rgb * 2.0, vec3(0.0)), vec3(2.2)), mix(0.45, 0.75, smoothstep(0.08, 0.42, slum)));
 	// articulações e extremidades um pouco mais quentes
 	c = mix(c, c * vec3(1.05, 0.86, 0.82), 0.35 * step(0.5, abs(c1.w)));
 	c = mix(c, lip_col, COLOR.r * 0.8);
@@ -81,7 +86,9 @@ void fragment() {
 	c = mix(c, mix(c, vec3(0.9, 0.72, 0.66), 0.45), COLOR.g);
 	float hs = noise2(suv * 900.0);
 	c = mix(c, hair_col * (0.8 + 0.4 * hs), clamp(COLOR.b * scalp * (0.85 + 0.3 * hs), 0.0, 1.0));
-	c = mix(c, beard_col * (0.8 + 0.5 * hs), clamp(COLOR.a * beard * (0.75 + 0.5 * hs), 0.0, 0.96));
+	// por baixo dos fios a barba é cheia: de longe lê como barba, não como pontinhos
+	float bbase = smoothstep(0.10, 0.42, COLOR.a * beard);
+	c = mix(c, beard_col * (0.8 + 0.5 * hs), clamp(max(COLOR.a * beard * (0.75 + 0.5 * hs), bbase * 0.9), 0.0, 0.96));
 	if (cap > 0.5 && COLOR.b > 0.35) {
 		c = cap_col;
 		rough = 0.35;
@@ -203,7 +210,7 @@ void fragment() {
 		c *= 0.92 + 0.12 * po.a + 0.05 * po2.a;
 		NORMAL = relief(NORMAL, VERTEX, suv, po.rgb, 0.22);
 		NORMAL = relief(NORMAL, VERTEX, suv * 3.44, po2.rgb, 0.10);
-		rough = mix(rough, 0.36, 0.55 * noise2(suv * 90.0) * smoothstep(-0.2, 0.6, -cv + 0.2));
+		rough = mix(rough, 0.46, 0.45 * noise2(suv * 90.0) * smoothstep(-0.2, 0.6, -cv + 0.2));
 		// rosto: maçãs, nariz e orelhas mais corados, olheira leve, testa e nariz mais lisos e brilhantes
 		float hw = smoothstep(0.4, 0.9, c0.w);
 		if (hw > 0.0) {
@@ -214,10 +221,27 @@ void fragment() {
 			float nose = exp(-(pow(hx / 0.017, 2.0) + pow((dy + 0.040) / 0.022, 2.0))) * fr;
 			float ear = smoothstep(0.066, 0.080, hx) * (1.0 - smoothstep(0.03, 0.06, abs(dy + 0.012)));
 			c = mix(c, c * vec3(1.12, 0.80, 0.77), clamp(0.6 * blush + 0.5 * nose + 0.22 * ear, 0.0, 1.0) * 0.6 * hw);
+			// sardas, pintas e barba por fazer
+			if (freckles > 0.0) {
+				vec2 fp = vec2(c0.x * 0.19, c1.z * torso_m) * 520.0;
+				vec2 fi = floor(fp);
+				float fd = length(fract(fp) - 0.5 - 0.3 * (vec2(hash2(fi), hash2(fi + 7.3)) - 0.5));
+				float fz = max(blush, nose * 0.9) + 0.25 * exp(-pow((dy - 0.04) / 0.03, 2.0));
+				float dot_ = (1.0 - smoothstep(0.10, 0.24, fd)) * step(0.45, hash2(fi + 3.1)) * clamp(fz * 1.6, 0.0, 1.0) * fr;
+				c = mix(c, c * vec3(0.66, 0.50, 0.42), dot_ * freckles * 0.75);
+			}
+			float sx = c0.x * 0.19;
+			float mo = (1.0 - smoothstep(0.0012, 0.0022, length(vec2(sx - moles.x, dy - moles.y)))) + (1.0 - smoothstep(0.0009, 0.0017, length(vec2(sx - moles.z, dy - moles.w))));
+			c = mix(c, c * vec3(0.30, 0.22, 0.18), clamp(mo, 0.0, 1.0) * fr * 0.85);
+			if (stubble > 0.0) {
+				float sn = 0.55 + 0.45 * noise2(vec2(c0.x * 0.19, c1.z * torso_m) * 2600.0);
+				c = mix(c, c * vec3(0.66, 0.68, 0.74), COLOR.a * stubble * sn * 0.8);
+				rough = mix(rough, 0.7, COLOR.a * stubble * 0.6);
+			}
 			float under = exp(-(pow((hx - 0.032) / 0.017, 2.0) + pow((dy + 0.015) / 0.008, 2.0))) * fr;
 			c *= 1.0 - 0.15 * under * hw;
 			float tz = max(exp(-(pow(hx / 0.034, 2.0) + pow((dy - 0.052) / 0.03, 2.0))) * fr, nose);
-			rough = mix(rough, 0.33, 0.6 * tz * hw);
+			rough = mix(rough, 0.46, 0.5 * tz * hw);
 			BACKLIGHT = vec3(0.10, 0.02, 0.012) * ear * hw;
 		}
 		// lábios: úmidos, com as ruguinhas verticais
@@ -227,7 +251,7 @@ void fragment() {
 	}
 	ALBEDO = c;
 	ROUGHNESS = rough;
-	SPECULAR = mix(0.4, 0.5, skinny);
+	SPECULAR = mix(0.4, mix(0.50, 0.36, smoothstep(0.08, 0.42, slum)), skinny);
 	SSS_STRENGTH = 0.22 * skinny;
 	AO = 1.0 - 0.45 * max(cv, 0.0) * skinny;
 	float near = max(max(ct, cb), -1.0);

@@ -757,7 +757,12 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("eye_t", (float(L["eye_y"]) - float(L["crotch"])) / float(L["torso"]))
 	var sc := _c(spec.get("pele", "#c98f64"))
 	skin.set_shader_parameter("skin_col", sc)
-	skin.set_shader_parameter("lip_col", sc.darkened(0.2).lerp(Color(0.6, 0.22, 0.22), 0.3 if not fem else 0.45))
+	var lab := float(spec.get("labio", 0.5))
+	skin.set_shader_parameter("lip_col", sc.darkened(0.2).lerp(Color(0.6, 0.22, 0.22), (0.24 + 0.14 * lab) if not fem else (0.36 + 0.30 * lab)))
+	skin.set_shader_parameter("freckles", float(spec.get("sardas", 0.0)))
+	skin.set_shader_parameter("stubble", float(spec.get("barba_rala", 0.0)))
+	var pt: Array = spec.get("pintas", [0, 0, 0, 0, 0])
+	skin.set_shader_parameter("moles", Vector4(float(pt[0]), float(pt[1]), float(pt[2]), float(pt[3])) if float(pt[4]) > 0.5 else Vector4(9, 9, 9, 9))
 	skin.set_shader_parameter("hair_col", _c(spec.get("cabelo_cor", "#1a120d")))
 	var hairn := str(spec.get("cabelo", ""))
 	var bcomp := float(spec.get("barba_comp", 0.004))
@@ -800,7 +805,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				if "sobrancelha" in str(sf["mat"]) and spec.has("sobrancelha"):
 					# sobrancelha mais cheia ou mais fina, de pessoa para pessoa
 					m = m.duplicate()
-					(m as ShaderMaterial).set_shader_parameter("alpha_cut", lerpf(0.19, 0.05, float(spec["sobrancelha"])))
+					(m as ShaderMaterial).set_shader_parameter("alpha_cut", lerpf(0.13, 0.03, float(spec["sobrancelha"])))
 		mesh.surface_set_material(k, m)
 		k += 1
 	var mi := MeshInstance3D.new()
@@ -818,7 +823,7 @@ static func _hair_mat(n: String) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/hair.gdshader")
 		m.set_shader_parameter("tex", texture("cartao_ponytail01" if n in ["cartao_coque_liso", "cartao_tranca_lisa"] else n))
-		m.set_shader_parameter("alpha_cut", 0.3 if n == "cartao_cilios" else (0.16 if "sobrancelha" in n else 0.48))
+		m.set_shader_parameter("alpha_cut", 0.14 if n == "cartao_cilios" else (0.10 if "sobrancelha" in n else 0.48))
 		_tex[key] = m
 	return _tex[key]
 
@@ -829,6 +834,9 @@ static func face(sk: Skeleton3D, e: Dictionary) -> void:
 	var sm := float(e.get("sorriso", 0.0))
 	var op := float(e.get("boca", 0.0))
 	var br := float(e.get("testa", 0.0))
+	# o rosto parado não é carrancudo: cantos da boca um nada para cima e testa solta
+	sm += 0.16 * (1.0 - absf(sm))
+	br += 0.10 * (1.0 - absf(br))
 	var ly := float(e.get("olhos", 0.0))
 	var u := sk.get_bone_rest(Bn.CABECA).origin.length() / 0.11
 	sk.set_bone_pose_position(Bn.MANDIBULA, sk.get_bone_rest(Bn.MANDIBULA).origin + Vector3(0, -0.016 * op, -0.003 * op) * u)

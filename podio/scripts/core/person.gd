@@ -145,6 +145,11 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 			"etnia": lk[1], "pele": "#" + tone.to_html(false), "cabelo": hair, "cabelo_cor": "#" + cor.to_html(false), "barba": barba,
 			"barba_tipo": estilo, "barba_comp": comp, "barba_cor": "#" + cor_barba.to_html(false), "olhos": ey[ra.randi() % ey.size()], "genes": genes,
 			"sobrancelha": snappedf(ra.randf_range(0.0, 1.0), 0.01),
+			# marcas do rosto: sardas (pele clara), barba por fazer, duas pintas e lábios mais ou menos corados
+			"sardas": snappedf(ra.randf_range(0.35, 1.0), 0.01) if ra.randf() < (0.22 if tone.get_luminance() > 0.5 else 0.03) else 0.0,
+			"barba_rala": snappedf(ra.randf_range(0.25, 0.75), 0.01) if sexo == "m" and barba <= 0.0 and ra.randf() < 0.55 else 0.0,
+			"pintas": [snappedf(ra.randf_range(-0.055, 0.055), 0.001), snappedf(ra.randf_range(-0.075, 0.03), 0.001), snappedf(ra.randf_range(-0.05, 0.05), 0.001), snappedf(ra.randf_range(-0.07, 0.045), 0.001), 1.0 if ra.randf() < 0.45 else 0.0],
+			"labio": snappedf(ra.randf_range(0.0, 1.0), 0.01),
 		},
 	}
 

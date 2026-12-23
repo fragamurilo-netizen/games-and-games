@@ -154,17 +154,21 @@ void fragment() {
 	vec4 fo = texture(dobras, fv);
 	vec2 wu = vec2(c0.x * 0.19 + c0.y * 0.2, bottom && !skirt ? c1.y * limbs_m : c1.z * torso_m + c1.x * arm_m) * 13.0;
 	vec4 we = texture(malha, wu);
-	c *= mix(1.0, 0.80 + 0.36 * fo.a, amt * 0.7);
+	c *= mix(1.0, 0.70 + 0.52 * fo.a, amt * 0.9);
+	// fio a fio a cor nunca é igual: mescla fina e um desbotado leve onde o tecido estica
+	float hea = noise2(wu * 23.0) * 0.6 + noise2(wu * 61.0 + 3.0) * 0.4;
+	c *= 0.93 + 0.14 * hea;
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.90);
 	c *= mix(1.0, 0.85 + 0.24 * we.a, 1.0 - 0.6 * cloth_gloss);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 		c *= 0.4;
 	}
-	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 0.8 * amt);
-	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.22);
+	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.15 * amt);
+	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.30);
 	ALBEDO = c;
-	ROUGHNESS = mix(mix(0.92, 0.42, cloth_gloss), 0.12, cris);
-	SPECULAR = mix(0.35, 0.9, cris);
+	ROUGHNESS = mix(mix(0.96, 0.50, cloth_gloss), 0.12, cris);
+	SPECULAR = mix(0.22, 0.9, cris);
 	RIM = 0.25 * (1.0 - cloth_gloss);
 	RIM_TINT = 0.7;
 	AO = mix(1.0, 0.5 + 0.7 * fo.a, amt);
