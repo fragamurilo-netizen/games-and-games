@@ -68,7 +68,7 @@ func _venue() -> void:
 	Stage.boards(self, Vector3(sx - 0.1, 0, -sz), Vector3(sx - 0.1, 0, sz), 1.0, 3)
 	Stage.hills(self)
 	Stage.skyline(self, Vector3(-120, 0, -330), 420)
-	ArchOut.field_lights(self, sx, sz)
+	ArchOut.field_lights(self, sx, sz, 46.0, 18)
 	var it: Array = [["r", -HW, -HL - FUNDO, HW, HL + FUNDO], ["l", -HW, -HL, HW, -HL], ["l", -HW, HL, HW, HL], ["l", -HW, 0.0, HW, 0.0], ["l", -HW, -HL + 17.0, HW, -HL + 17.0], ["l", -HW, HL - 17.0, HW, HL - 17.0]]
 	for z: float in [-8.0, 8.0, -HL + 5.0, HL - 5.0]:
 		var x := -HW + 1.0

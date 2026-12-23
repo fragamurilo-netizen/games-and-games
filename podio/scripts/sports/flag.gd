@@ -51,7 +51,7 @@ func _venue() -> void:
 	Stage.boards(self, Vector3(sx - 0.1, 0, -sz), Vector3(sx - 0.1, 0, sz), 1.0, 3)
 	Stage.hills(self)
 	Stage.skyline(self, Vector3(-120, 0, -330), 420)
-	ArchOut.field_lights(self, sx, sz)
+	ArchOut.field_lights(self, sx, sz, 46.0, 15)
 	for s: float in [-1.0, 1.0]:
 		var z0 := minf(s * HL, s * (HL + EZ))
 		var z1 := maxf(s * HL, s * (HL + EZ))

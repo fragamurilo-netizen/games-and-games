@@ -195,7 +195,7 @@ func _venue() -> void:
 				Stage.boards(self, q[0], q[1], 1.0, rng.randi() % 4)
 			Stage.hills(self)
 			Stage.skyline(self, Vector3(-120, 0, -330), 420)
-			ArchOut.field_lights(self, sx, sz)
+			ArchOut.field_lights(self, sx, sz, 46.0, rows)
 		"handebol":
 			Stage.sky(self, "interno", 40.0)
 			Stage.arena(self, HW + 3.5, HL + 4.0, 15, {"seat": Color("#2f6fd0"), "seat2": Color("#ff5a4e")})

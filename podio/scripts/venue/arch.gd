@@ -420,7 +420,19 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 			var nm := (na + nb).normalized()
 			bd.tube([dm - nm * 0.3, dm - nm * 0.75 + Vector3.DOWN * 0.25], [0.2, 0.26], 8)
 		if tag < 10 and absf(pa.lerp(pb, 0.5).x if (tag == 0 or tag == 1) else pa.lerp(pb, 0.5).z) < 2.4 and not glassy:
-			marks.append([pa.lerp(pb, 0.5), (na + nb).normalized(), tag])
+			# um só por lado: o vão mais perto do meio (com dois vãos vizinhos os letreiros se sobrepunham)
+			var mid := pa.lerp(pb, 0.5)
+			var dm2 := absf(mid.x if (tag == 0 or tag == 1) else mid.z)
+			var had := false
+			for mk: Array in marks:
+				if int(mk[2]) == tag:
+					had = true
+					if dm2 < float(mk[3]):
+						mk[0] = mid
+						mk[1] = (na + nb).normalized()
+						mk[3] = dm2
+			if not had:
+				marks.append([mid, (na + nb).normalized(), tag, dm2])
 	# placares de parede com relógio nos lados curtos e nome dos jogos nos compridos
 	for mk: Array in marks:
 		var tag := int(mk[2])

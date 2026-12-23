@@ -524,6 +524,7 @@ static func stand_extra(parent: Node3D, bd: Build, a: Vector3, b: Vector3, back:
 	var base := float(o.get("base", 1.1))
 	var L := a.distance_to(b)
 	var big := rows >= 15 and L >= 50.0 and bool(o.get("cobertura", true)) and absf(a.y) < 1.0
+	var teto := bool(o.get("teto", false)) and not big     # um anel só, com cobertura leve em balanço e fachada
 	var wall: Color = o.get("wall", Stage.NAVY)
 	var y0 := a.y + base - 0.35
 	var ybot := minf(a.y, 0.0) - 0.3
@@ -531,9 +532,9 @@ static func stand_extra(parent: Node3D, bd: Build, a: Vector3, b: Vector3, back:
 		Arch.end_wall(bd, p, back, rows, depth, rise, y0, ybot, wall)
 	var d1 := rows * depth
 	var y1 := y0 + rows * rise
-	if big:
+	if big or teto:
 		var gl := Build.new()
-		var go := {"rows": rows, "base": base, "depth": depth, "rise": rise, "ay": a.y, "anel2": int(o.get("anel2", int(rows * 0.5))), "roof": true, "seat": o.get("seat", Stage.VIOLET), "seat2": o.get("seat2", Stage.CORAL), "wall": wall}
+		var go := {"rows": rows, "base": base, "depth": depth, "rise": rise, "ay": a.y, "anel2": int(o.get("anel2", int(rows * 0.5))) if big else 0, "roof": true, "seat": o.get("seat", Stage.VIOLET), "seat2": o.get("seat2", Stage.CORAL), "wall": wall}
 		var seats := grand(parent, bd, gl, [[a, back], [b, back]], false, go)
 		parent.add_child(gl.node(Arch.glass(), false))
 		return seats
@@ -564,17 +565,80 @@ static func stand_extra(parent: Node3D, bd: Build, a: Vector3, b: Vector3, back:
 
 ## Quatro torres de iluminação nos cantos de um campo cercado por arquibancadas retas (sx, sz = frente delas)
 ## e dois bancos de reservas cobertos na lateral de x negativo.
-static func field_lights(parent: Node3D, sx: float, sz: float, h := 46.0) -> void:
+## rows > 0 (fileiras das arquibancadas laterais): fecha os dois cantos do fundo em leque, com anel de cima e
+## cobertura, e monta o entorno (esplanada, rua de acesso, estacionamento e árvores).
+static func field_lights(parent: Node3D, sx: float, sz: float, h := 46.0, rows := 0) -> void:
 	var b := Build.new()
+	var far := 9.0
+	if rows >= 15:
+		far = roof_back(Vector3(0, 0, 0), Vector3(60, 0, 0), rows, {}).x * 0.72 + 6.0
+		_field_corners(parent, sx, sz, rows)
+		_field_surround(parent, sx, sz, rows)
 	for e: Array in [[-1, -1], [1, -1], [-1, 1], [1, 1]]:
-		var p := Vector3(float(e[0]) * (sx + 9.0), 0, float(e[1]) * (sz + 9.0))
-		light_tower(b, p, h, Vector3(float(e[0]) * sx * 0.2, 0, float(e[1]) * sz * 0.2))
+		var k := far if int(e[1]) < 0 else 9.0
+		var p := Vector3(float(e[0]) * (sx + k), 0, float(e[1]) * (sz + k))
+		light_tower(b, p, h + (6.0 if k > 9.0 else 0.0), Vector3(float(e[0]) * sx * 0.2, 0, float(e[1]) * sz * 0.2))
 	# bancos de reservas cobertos, um de cada lado do meio-campo
 	var seats: Array = []
 	for e: float in [-1.0, 1.0]:
 		seats.append_array(Props.bench(b, Props.xf(Vector3(-sx + 3.3, 0, e * 11.0), 90.0), 6.6, Stage.TEAL if e < 0 else Stage.CORAL, true))
 	Props.people(parent, seats, true, 31)
 	parent.add_child(b.node(null, true))
+
+
+## Cantos do fundo de um campo com três arquibancadas retas (fundo em z = -sz, laterais em x = ±sx): leque de
+## arquibancada com anel de cima, camarotes, fachada e cobertura, para o estádio não ter frestas nos cantos.
+static func _field_corners(parent: Node3D, sx: float, sz: float, rows: int) -> void:
+	var bd := Build.new()
+	var gl := Build.new()
+	var seats: Array = []
+	var m := 5 if Stage.quality >= 2 else 3
+	var so := {"seed": 7}
+	var go := {"rows": rows, "base": 1.1, "depth": 0.82, "rise": 0.42, "ay": 0.0, "anel2": int(rows * 0.5), "roof": true, "seat": Stage.VIOLET, "seat2": Stage.CORAL, "wall": Stage.NAVY, "vao": 6.0}
+	for e: float in [1.0, -1.0]:
+		var t0 := -PI * 0.5 if e > 0.0 else PI
+		var c := Vector3(e * (sx - 0.02), 0, -sz + 0.02)
+		var nodes: Array = []
+		for k in m + 1:
+			var t := t0 + PI * 0.5 * k / m
+			var nr := Vector3(cos(t), 0, sin(t))
+			nodes.append([c + nr * 0.03, nr])
+		for k in m:
+			seats.append_array(Stage._stand_part(bd, nodes[k + 1][0], nodes[k][0], nodes[k + 1][1], nodes[k][1], rows, so))
+		seats.append_array(grand(parent, bd, gl, nodes, false, go))
+	parent.add_child(bd.node(null, true))
+	parent.add_child(gl.node(Arch.glass(), false))
+	Stage.crowd(parent, seats, 0.88, 17)
+
+
+## Entorno de um estádio de campo: esplanada de concreto, rua de acesso com postes atrás do fundo e das laterais,
+## estacionamentos e renques de árvores.
+static func _field_surround(parent: Node3D, sx: float, sz: float, rows: int) -> void:
+	var D := roof_back(Vector3(0, 0, 0), Vector3(60, 0, 0), rows, {}).x + 26.0
+	var pl := PackedVector2Array()
+	for k in 13:
+		var t := PI + PI * 0.5 * k / 12.0
+		pl.append(Vector2(-sx + cos(t) * D, -sz + sin(t) * D))
+	for k in 13:
+		var t := -PI * 0.5 + PI * 0.5 * k / 12.0
+		pl.append(Vector2(sx + cos(t) * D, -sz + sin(t) * D))
+	pl.append(Vector2(sx + D, sz + 6.0))
+	pl.append(Vector2(-sx - D, sz + 6.0))
+	Stage.patch(parent, "concreto", pl, -0.04, {"col": Color("#a9a69c"), "col2": Color("#9a978e")})
+	street(parent, Vector3(-sx - D - 30.0, 0, -sz - D - 6.0), Vector3(sx + D + 30.0, 0, -sz - D - 6.0), 3)
+	parking(parent, Vector3(0, 0, -sz - D - 42.0), Vector2((sx + D) * 2.0, 56), 0.0, 6)
+	if Stage.quality >= 1:
+		for e: float in [-1.0, 1.0]:
+			street(parent, Vector3(e * (sx + D + 6.0), 0, -sz - D), Vector3(e * (sx + D + 6.0), 0, sz + 6.0), 4 + int(e))
+			parking(parent, Vector3(e * (sx + D + 42.0), 0, -sz * 0.3), Vector2(56, sz * 1.6), 0.0, 8 + int(e))
+	var tr: Array = []
+	for k in 16:
+		var t := PI + PI * k / 15.0
+		tr.append(Vector3(cos(t) * (sx + D - 4.0) * (1.0 if absf(cos(t)) > 0.5 else 1.15), 0, -sz + sin(t) * (D - 4.0)))
+	for e: float in [-1.0, 1.0]:
+		for k in 6:
+			tr.append(Vector3(e * (sx + D - 4.0), 0, -sz + 12.0 + k * (sz * 2.0 - 10.0) / 5.0))
+	Stage.trees(parent, tr, "arvore", 12)
 
 
 ## Linhas de Stage.lines levadas do sistema local t para o mundo (só retas).
@@ -714,9 +778,10 @@ static func street(parent: Node3D, a: Vector3, c: Vector3, sd := 2, w := 7.0) ->
 ## Onde fica a borda de trás da cobertura de uma arquibancada reta grande: x = distância da frente, y = altura.
 ## Devolve x = 0 quando a arquibancada não ganha cobertura.
 static func roof_back(a: Vector3, b: Vector3, rows: int, o: Dictionary) -> Vector2:
-	if not (rows >= 15 and a.distance_to(b) >= 50.0 and bool(o.get("cobertura", true)) and absf(a.y) < 1.0):
+	var big := rows >= 15 and a.distance_to(b) >= 50.0 and bool(o.get("cobertura", true)) and absf(a.y) < 1.0
+	if not big and not bool(o.get("teto", false)):
 		return Vector2.ZERO
-	var R2 := int(o.get("anel2", int(rows * 0.5)))
+	var R2 := int(o.get("anel2", int(rows * 0.5))) if big else 0
 	var d1 := rows * float(o.get("depth", 0.82))
 	var y1 := a.y + float(o.get("base", 1.1)) - 0.35 + rows * float(o.get("rise", 0.42))
 	if R2 > 0:

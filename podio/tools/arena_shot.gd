@@ -30,7 +30,7 @@ func _ready() -> void:
 			Stage.arena(w, hw, hd, rows, o)
 			var far := maxf(hw, hd)
 			cams = [[Vector3(hw * 0.9, 2.2, hd * 0.9), Vector3(-hw * 2.0, 12.0, -hd * 2.0), 70.0], [Vector3(0, 9.0, hd + 9.0), Vector3(0, 9.0, -hd - 12.0), 75.0],
-				[Vector3(-hw - 8.0, 16.0, 0), Vector3(hw + 10.0, 9.0, 0), 80.0], [Vector3(0, 1.7, 0), Vector3(far * 0.5, 16.0, -far * 0.8), 85.0]]
+				[Vector3(-hw - (2.0 if str(a.get("planta", "")) == "aquatico" else 8.0), 16.0, 0), Vector3(hw + 10.0, 9.0, 0), 80.0], [Vector3(0, 1.7, 0), Vector3(far * 0.5, 16.0, -far * 0.8), 85.0]]
 		"estadio":
 			Venues.athletics(w, str(a.get("ceu", "dia")))
 			cams = [[Vector3(30, 3.0, 20), Vector3(-80, 18, -50), 65.0], [Vector3(0, 38.0, 75.0), Vector3(0, 5.0, -40.0), 70.0],
@@ -46,6 +46,7 @@ func _ready() -> void:
 			Stage.stand(w, Vector3(sx, 0, sz), Vector3(sx, 0, -sz), 20, {"seed": 6})
 			Stage.hills(w)
 			Stage.skyline(w, Vector3(-120, 0, -330), 420)
+			ArchOut.field_lights(w, sx, sz, 46.0, 20)
 			cams = [[Vector3(10, 2.5, 30), Vector3(-60, 14, -70), 65.0], [Vector3(0, 30.0, 95.0), Vector3(0, 6.0, -30.0), 65.0],
 				[Vector3(120, 40.0, 150), Vector3(0, 8, 0), 55.0], [Vector3(-20, 1.8, 0), Vector3(60, 16, -10), 75.0]]
 		"velodromo":
@@ -64,7 +65,7 @@ func _ready() -> void:
 			Venues.road(w, c, {"cidade": true, "w": 9.0, "publico": 200.0, "publico_antes": 0.4})
 			Stage.hills(w)
 			Stage.skyline(w, Vector3(0, 0, 900), 600)
-			cams = [[Vector3(0, 1.8, 40), Vector3(4, 6, 140), 65.0], [Vector3(-3, 12, 100), Vector3(20, 2, 260), 65.0], [Vector3(-90, 60, 60), Vector3(20, 0, 220), 60.0], [Vector3(2, 3, 380), Vector3(40, 40, 900), 60.0]]
+			cams = [[Vector3(0, 1.8, 40), Vector3(4, 6, 140), 65.0], [Vector3(-3, 12, 100), Vector3(20, 2, 260), 65.0], [Vector3(-90, 60, 60), Vector3(20, 0, 220), 60.0], [Vector3(2.5, 1.7, 118), Vector3(-9, 5.5, 131), 70.0]]
 	var cam := Camera3D.new()
 	w.add_child(cam)
 	cam.far = 3000.0

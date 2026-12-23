@@ -246,7 +246,8 @@ static func road(w: Node3D, c: Curve3D, o: Dictionary = {}) -> void:
 	var L := c.get_baked_length()
 	var n := int(L / 3.0)
 	var city := bool(o.get("cidade", false))
-	var strips := [[-W, W, 0.0, 0.0, "asfalto"], [-W - 3.0, -W, 0.05, 0.05, "concreto" if city else "mato"], [W, W + 3.0, 0.05, 0.05, "concreto" if city else "mato"], [-55.0, -W - 3.0, -1.0, 0.05, "mato"], [W + 3.0, 55.0, 0.05, -1.0, "mato"]]
+	var SW := 4.6 if city else 3.0              # largura da calçada (ou do acostamento)
+	var strips := [[-W, W, 0.0, 0.0, "asfalto"], [-W - SW, -W, 0.05, 0.05, "concreto" if city else "mato"], [W, W + SW, 0.05, 0.05, "concreto" if city else "mato"], [-55.0, -W - SW, -1.0, 0.05, "mato"], [W + SW, 55.0, 0.05, -1.0, "mato"]]
 	var mar := bool(o.get("mar", false))
 	var P: Array = []
 	for i in n + 1:
@@ -257,7 +258,7 @@ static func road(w: Node3D, c: Curve3D, o: Dictionary = {}) -> void:
 		var x0 := float(sp[0])
 		var x1 := float(sp[1])
 		var kind := str(sp[4])
-		if mar and x0 == W + 3.0:
+		if mar and x0 == W + SW:
 			x1 = 26.0
 			kind = "areia"
 		for i in n:
@@ -312,11 +313,11 @@ static func road(w: Node3D, c: Curve3D, o: Dictionary = {}) -> void:
 	for i in int(L / 7.0):
 		var t: Transform3D = P[r.randi() % (n + 1)]
 		var sg := -1.0 if r.randf() < 0.5 or mar else 1.0
-		var off := r.randf_range(W + 4.5, 34.0)
+		var off := r.randf_range(W + SW + 1.5, 34.0)
 		var p := t.origin - t.basis.x * off * sg
-		if near.call(p, W + 4.0):
+		if near.call(p, W + SW + 1.0):
 			continue
-		p.y = lerpf(t.origin.y, minf(t.origin.y - 0.5, t.origin.y * 0.25), (off - W - 3.0) / (52.0 - W))
+		p.y = lerpf(t.origin.y, minf(t.origin.y - 0.5, t.origin.y * 0.25), (off - W - SW) / (55.0 - W - SW))
 		tr.append(p)
 	Stage.trees(w, tr, "palmeira" if mar else "arvore", 5)
 	if mar:
@@ -325,58 +326,7 @@ static func road(w: Node3D, c: Curve3D, o: Dictionary = {}) -> void:
 			pl.append(P[i] * Vector3(-W - 5.0, 0.0, 0))
 		Stage.trees(w, pl, "palmeira", 9)
 	if city:
-		var h := Build.new()
-		var i := 3
-		while i < n - 2:
-			var t: Transform3D = P[i]
-			for sg: float in ([-1.0] if mar else [-1.0, 1.0]):
-				var dw := r.randf_range(9, 15)
-				var hh := r.randf_range(8, 26)
-				var p := t.origin - t.basis.x * sg * (W + 4.5 + dw * 0.5 + r.randf_range(0, 2.5))
-				if near.call(p, W + 3.5 + dw * 0.5):
-					continue
-				var col: Color = [Color("#e8d8bc"), Color("#d89a78"), Color("#f0ece4"), Color("#b8c8d0"), Color("#e0b868"), Color("#c87860"), Color("#a8bca0")][r.randi() % 7]
-				var yaw := atan2(t.basis.z.x, t.basis.z.z)
-				h.at(Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, -0.5, 0)))
-				h.color(col, 0.85)
-				h.box(Vector3(0, hh * 0.5, 0), Vector3(dw, hh, dw))
-				# embasamento de loja, cornija por andar, platibanda e telhado com casa de máquinas e aparelhos
-				h.color(col.darkened(0.45), 0.7)
-				h.box(Vector3(0, 1.7, 0), Vector3(dw + 0.12, 3.4, dw + 0.12))
-				h.color(Color("#1c2430"), 0.15)
-				h.box(Vector3(sg * (dw * 0.5 + 0.08), 1.7, 0), Vector3(0.06, 2.4, dw * 0.8))
-				h.color(col.darkened(0.2), 0.85)
-				h.box(Vector3(0, 3.5, 0), Vector3(dw + 0.5, 0.25, dw + 0.5))
-				h.box(Vector3(0, hh + 0.3, 0), Vector3(dw + 0.5, 0.7, dw + 0.5))
-				h.color(col.darkened(0.4), 0.9)
-				h.box(Vector3(0, hh + 0.66, 0), Vector3(dw - 0.4, 0.05, dw - 0.4))
-				h.color(Color("#8a8f98"), 0.8)
-				h.box(Vector3(dw * 0.15, hh + 1.6, -dw * 0.1), Vector3(dw * 0.3, 2.0, dw * 0.28))
-				h.box(Vector3(-dw * 0.25, hh + 1.0, dw * 0.2), Vector3(1.5, 0.8, 1.0))
-				if int(hh) % 2 == 0:
-					h.color(Color("#6f6a62"), 0.8)
-					h.lathe(Vector3(-dw * 0.2, hh + 2.0, -dw * 0.25), [[0.9, 0.0], [0.95, 1.6], [0.0, 2.2]], 10)
-					for e: Array in [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]:
-						h.cyl(Vector3(-dw * 0.2 + float(e[0]), hh + 0.6, -dw * 0.25 + float(e[1])), Vector3(-dw * 0.2 + float(e[0]), hh + 2.0, -dw * 0.25 + float(e[1])), 0.06, 4)
-				# sacadas com grade nos andares de cima da frente
-				if int(dw) % 2 == 0:
-					for f in range(1, int(hh / 3.3)):
-						h.color(col.darkened(0.12), 0.85)
-						h.box(Vector3(sg * (dw * 0.5 + 0.5), 1.25 + f * 3.3, 0), Vector3(1.0, 0.12, dw * 0.7))
-						h.color(Color("#3a3f4c"), 0.5)
-						h.box(Vector3(sg * (dw * 0.5 + 0.98), 1.8 + f * 3.3, 0), Vector3(0.04, 1.0, dw * 0.7))
-				h.color(col.darkened(0.2), 0.85)
-				var fl := int(hh / 3.3)
-				for f in fl:
-					for k in 3:
-						h.color(Color("#4a6478") if r.randf() < 0.85 else Color("#ffe6a0"), 0.2)
-						h.box(Vector3(sg * dw * 0.5, 2.2 + f * 3.3, (k - 1) * dw * 0.3), Vector3(0.12, 1.5, dw * 0.18))
-						h.box(Vector3((k - 1) * dw * 0.3, 2.2 + f * 3.3, -dw * 0.5), Vector3(dw * 0.18, 1.5, 0.12))
-				if r.randf() < 0.6:
-					h.color([Stage.CORAL, Stage.TEAL, Stage.GOLD, Color("#4a8a5a")][r.randi() % 4], 0.8)
-					h.box(Vector3(sg * (dw * 0.5 + 0.7), 3.0, 0), Vector3(1.5, 0.12, dw * 0.8), Basis(Vector3.BACK, -sg * 0.25))
-			i += r.randi_range(4, 6)
-		w.add_child(h.node())
+		_city(w, P, W, mar, r, near)
 	# grades com público
 	var seats: Array = []
 	var g := Build.new()
@@ -391,16 +341,79 @@ static func road(w: Node3D, c: Curve3D, o: Dictionary = {}) -> void:
 			var B: Transform3D = P[i + 1]
 			var p0 := A * Vector3(-sg * (W + 0.7), 0.1, 0)
 			var p1 := B * Vector3(-sg * (W + 0.7), 0.1, 0)
-			g.color([Stage.NAVY, Stage.CORAL, Stage.TEAL, Stage.VIOLET][(i / 4) % 4] if s > from else Color("#c4c8d0"), 0.6)
-			g.quad(p0, p0 + Vector3.UP * 1.05, p1 + Vector3.UP * 1.05, p1)
+			ArchCity.barrier(g, p0, p1, Stage._mute([Stage.NAVY, Stage.CORAL, Stage.TEAL, Stage.VIOLET][(i / 4) % 4]), s > from, Stage.quality >= 2)
 			for row in 2:
 				for k in 5:
 					var q := p0.lerp(p1, (k + r.randf()) / 5.0) - A.basis.x * sg * (0.45 + row * 0.6)
 					q.y += 0.55 + row * 0.12
 					var fd := A.basis.x * sg
 					seats.append(Transform3D(Basis(Vector3.UP, atan2(fd.x, fd.z)), q))
-	w.add_child(g.node(null, false))
+	w.add_child(g.node(null, true))
 	Stage.crowd(w, seats, 0.95, 4, true)
+
+
+## Cidade ao longo da rua: prédios de fachada completa dos dois lados (um só na orla), segunda fila ao fundo,
+## mobília de calçada, galhardetes nos postes e faixas de pedestres. P: quadros da rua a cada 3 m.
+static func _city(w: Node3D, P: Array, W: float, mar: bool, r: RandomNumberGenerator, near: Callable) -> void:
+	var q := Stage.quality
+	var n := P.size() - 1
+	var pal := [Color("#e8d8bc"), Color("#d89a78"), Color("#f0ece4"), Color("#b8c8d0"), Color("#e0b868"), Color("#c87860"), Color("#a8bca0"), Color("#d8c0a8"), Color("#c9d2b8"), Color("#e6c7c0")]
+	for sg: float in ([-1.0] if mar else [-1.0, 1.0]):
+		var h := Build.new()
+		var cnt := 0
+		var i := 3
+		var last := Vector3(1e9, 0, 0)
+		var lastw := 0.0
+		while i < n - 2:
+			var t: Transform3D = P[i]
+			var dw := r.randf_range(9.0, 15.0)
+			var dd := r.randf_range(9.0, 13.0)
+			var hh := r.randf_range(8.0, 26.0)
+			var set := r.randf_range(0.6, 2.4)
+			var p := t.origin - t.basis.x * sg * (W + 4.6 + set + dd * 0.5)
+			if near.call(p, W + 4.4 + dd * 0.5) or p.distance_to(last) < (dw + lastw) * 0.5 + 0.8:
+				i += 1
+				continue
+			var col: Color = pal[r.randi() % pal.size()]
+			var yaw := atan2(t.basis.z.x, t.basis.z.z) + (0.0 if sg > 0.0 else PI)
+			ArchCity.building(h, Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, -0.15, 0)), dw, dd, hh, col, r, q)
+			# segunda fila, mais alta, para a rua não ficar com um prédio só de fundo
+			if q >= 1 and r.randf() < 0.75:
+				var hb := hh + r.randf_range(4.0, 16.0)
+				var pb := p - t.basis.x * sg * (dd * 0.5 + r.randf_range(9.0, 14.0))
+				if not near.call(pb, W + 12.0):
+					ArchCity.back_building(h, Transform3D(Basis(Vector3.UP, yaw), pb + Vector3(0, -1.2, 0)), dw * r.randf_range(0.8, 1.1), 11.0, hb, pal[r.randi() % pal.size()].darkened(0.06), r)
+			last = p
+			lastw = dw
+			cnt += 1
+			i += maxi(1, int(dw / 3.0 * 0.5))
+			# um pedaço de malha a cada seis prédios: o que está fora da câmera não é desenhado
+			if cnt % 6 == 0:
+				w.add_child(h.node())
+				h = Build.new()
+		w.add_child(h.node())
+	# calçada: mobília, galhardetes nos postes e faixa de pedestres de tempos em tempos
+	var f := Build.new()
+	var cols := [Stage.CORAL, Stage.TEAL, Stage.GOLD, Stage.VIOLET]
+	var k := 0
+	for i in range(5, n - 2, 4):
+		var A: Transform3D = P[i]
+		for sg: float in ([-1.0] if mar else [-1.0, 1.0]):
+			k += 1
+			var kind := [0, 5, 1, 6, 0, 2, 5, 3, 0, 7, 5, 4][(k * 5 + i) % 12] as int
+			if q < 1 and kind > 3:
+				continue
+			var fx := Transform3D(Basis(-A.basis.x * sg, Vector3.UP, -A.basis.z * sg), A * Vector3(-sg * (W + 3.6), 0.05, 0))
+			ArchCity.furniture(f, fx, kind, Stage._mute(cols[k % 4]))
+		if i % 60 == 1:
+			ArchCity.crosswalk(f, A, W)
+	for i in range(2, n, 8):
+		var A: Transform3D = P[i]
+		var sg := 1.0 if (i / 8) % 2 == 0 else -1.0
+		if mar:
+			sg = -1.0
+		ArchCity.pole_banner(f, A * Vector3(-sg * (W + 2.2), 0.05, 0), A.basis.z, Stage._mute(cols[(i / 8) % 4]))
+	w.add_child(f.node())
 
 
 ## Posição na estrada a s metros do começo, frente +Z ao longo do caminho.
@@ -642,7 +655,7 @@ static func diamond(w: Node3D, o: Dictionary, sky := "dia") -> void:
 			b.color(Color("#0b1437"), 0.7)
 			var nt := Stage.net(w, p0 + Vector3.UP * 1.0, p1 + Vector3.UP * 1.0, 8.0, 0.18, 0.05, Color(0.12, 0.13, 0.16), 0.0)
 			nt.set_process(false)
-		Stage.stand(w, p1 + bkv * 1.5, p0 + bkv * 1.5, 14 if not soft else 10, {"seed": i + 2, "base": 1.6, "seat": Stage.TEAL, "seat2": Stage.NAVY})
+		Stage.stand(w, p1 + bkv * 1.5, p0 + bkv * 1.5, 14 if not soft else 10, {"seed": i + 2, "base": 1.6, "seat": Stage.TEAL, "seat2": Stage.NAVY, "teto": true})
 	# bancos de reservas cobertos: fosso rebaixado, mureta acolchoada, banco com encosto, cobertura em balanço
 	for s: float in [-1.0, 1.0]:
 		var d := Vector3(0.7071, 0, s * 0.7071)
