@@ -54,6 +54,8 @@ var hip_offset := Vector3.ZERO     # metros, somado ao quadril
 var hip_turn := Quaternion.IDENTITY
 var ik: Dictionary = {}            # "mao_e","mao_d","pe_e","pe_d" -> {pos, w, polo, dedos, palma} em espaço do atleta
 var look: Variant = null           # Vector3 no mundo para onde a cabeça olha
+var _look_p := Vector3.ZERO        # ponto olhado, acompanhado com atraso (o olhar não salta)
+var _look_w := 0.0
 var overlay := ""                  # clipe do tronco por cima do movimento das pernas
 var overlay_t := 0.0
 var overlay_speed := 1.0
@@ -96,6 +98,8 @@ var _lk_w := [0.0, 0.0]
 var _fl := 0.0                     # quanto o ciclo deixa o pé acima do chão (m)
 var _fl_w := 0.0
 var _sink := 0.0
+var _nv := Vector3.ZERO            # velocidade do atleta no mundo (medida)
+var _gpos_prev := Vector3.ZERO
 
 
 ## Monta o atleta já com malha (rápido se `built` veio de AthleteBody.build em outra thread).
@@ -678,7 +682,10 @@ func _face() -> void:
 func _apply() -> void:
 	var hip := pose.hip * hip_h + hip_offset + dip + Vector3(0, _emo_lift, 0)
 	var q0 := hip_turn * pose.q[0]
-	if not ik.is_empty() or look != null:
+	if look != null:
+		_look_p = look if _look_w <= 0.0 else _look_p.lerp(look, 1.0 - exp(-_adt * 9.0))
+	_look_w = move_toward(_look_w, 1.0 if look != null else 0.0, _adt * 3.5)
+	if not ik.is_empty() or _look_w > 0.0:
 		_solve_ik(hip, q0)
 	hip = _plant(hip, q0)
 	sk.set_bone_pose_position(0, hip)
@@ -702,10 +709,18 @@ func _apply() -> void:
 ## O quadril desce o quanto os ciclos gravados deixam o corpo flutuar (pé que nunca chega ao chão).
 func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 	var loco := mode == 0 and LOCO.has(clip) and not root_motion
-	var settling := _blend_len > 0.0 and (bool(_lk_on[0]) or bool(_lk_on[1]))
 	var dt := _adt
+	var gpos := global_position if is_inside_tree() else position
+	if dt > 0.0:
+		_nv = _nv.lerp((gpos - _gpos_prev) / dt, 0.5) if (gpos - _gpos_prev).length() < 1.0 else Vector3.ZERO
+	_gpos_prev = gpos
+	var nsp := Vector2(_nv.x, _nv.z).length()
+	# outros movimentos gravados (gestos, chutes, espera) com o corpo sendo levado devagar pelo chão: o pé de apoio
+	# também fica onde pisou e o atleta dá passinhos em vez de deslizar
+	var other := mode == 0 and not loco and not root_motion and nsp < 2.6 and (nsp > 0.5 or bool(_lk_on[0]) or bool(_lk_on[1]))
+	var settling := _blend_len > 0.0 and (bool(_lk_on[0]) or bool(_lk_on[1]))
 	_fl_w = move_toward(_fl_w, 1.0 if loco and foot_lock else 0.0, dt * 4.0)
-	if not foot_lock or not is_inside_tree() or (not loco and not settling and _fl_w <= 0.0 and (_lk_off[0] as Vector3).length_squared() < 1e-6 and (_lk_off[1] as Vector3).length_squared() < 1e-6):
+	if not foot_lock or not is_inside_tree() or (not loco and not other and not settling and _fl_w <= 0.0 and (_lk_off[0] as Vector3).length_squared() < 1e-6 and (_lk_off[1] as Vector3).length_squared() < 1e-6):
 		_lk_on[0] = false
 		_lk_on[1] = false
 		_fl = 0.0
@@ -732,14 +747,15 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 			continue
 		if dt > 0.0:
 			var vz := (ball.z - (_lk_prev[s] as Vector3).z) / dt
+			var vl := Vector2(ball.x - (_lk_prev[s] as Vector3).x, ball.z - (_lk_prev[s] as Vector3).z).length() / dt
 			if bool(_lk_on[s]):
 				var cur: Vector3 = inv * (_lk[s] as Vector3)
 				var off := Vector3(cur.x - ball.x, 0, cur.z - ball.z)
 				# solta quando o ciclo levanta o pé, quando ele começa a voltar para a frente ou se esticaria demais
-				if c > 0.05 * u or (loco and vz > 0.4) or off.length() > 0.24 * u or not (loco or settling):
+				if c > 0.05 * u or (loco and vz > 0.4) or (other and vl > 2.5) or off.length() > (0.24 if loco else 0.3) * u or not (loco or other or settling):
 					_lk_on[s] = false
 					_lk_off[s] = off
-			elif loco and c < 0.03 * u and vz < -0.2:
+			elif (loco and c < 0.03 * u and vz < -0.2) or (other and c < 0.03 * u and vl < 1.0):
 				_lk_on[s] = true
 				_lk[s] = gt * ball
 				_lk_w[s] = 0.0
@@ -842,8 +858,8 @@ func _solve_ik(hip: Vector3, q0: Quaternion) -> void:
 	var f := fk(hip, q0)
 	var Q: Array[Quaternion] = f["Q"]
 	var P: PackedVector3Array = f["P"]
-	if look != null:
-		var t: Vector3 = global_transform.affine_inverse() * (look as Vector3)
+	if _look_w > 0.0:
+		var t: Vector3 = global_transform.affine_inverse() * _look_p
 		var d := (t - P[4]).normalized()
 		var fwd := Q[2] * Vector3(0, 0, 1)
 		var ang := clampf(fwd.angle_to(d), 0.0, 1.15)
@@ -852,8 +868,9 @@ func _solve_ik(hip: Vector3, q0: Quaternion) -> void:
 			var up_fix := Quaternion.IDENTITY
 			var want := turn * Q[2] * up_fix
 			var ql := Q[2].inverse() * want
-			pose.q[3] = Quaternion.IDENTITY.slerp(ql, 0.45)
-			pose.q[4] = Quaternion.IDENTITY.slerp(ql, 0.55)
+			var lw := smoothstep(0.0, 1.0, _look_w)
+			pose.q[3] = pose.q[3].slerp(Quaternion.IDENTITY.slerp(ql, 0.45), lw)
+			pose.q[4] = pose.q[4].slerp(Quaternion.IDENTITY.slerp(ql, 0.55), lw)
 	for key: String in ik:
 		var g: Dictionary = ik[key]
 		var w := float(g.get("w", 1.0))

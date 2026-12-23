@@ -1,6 +1,7 @@
 extends Node
 ## Tira de quadros da locomoção com o atleta andando de verdade pelo chão (a trava do pé precisa do deslocamento):
-## --v=1.4,4,8 --n=8 --out=/tmp/loco.jpg [--sem] (sem a trava do pé) [--para=1] (corre e para no meio)
+## --v=1.4,4,8 --n=8 --out=/tmp/loco.jpg [--sem] (sem a trava do pé) [--para] (corre e para no fim)
+## [--clip=guarda] (toca esse movimento enquanto o corpo é levado na velocidade v)
 func _ready() -> void:
 	var args := {"v": "1.4,4,8", "n": "8", "out": "/tmp/loco.jpg"}
 	for a in OS.get_cmdline_user_args():
@@ -36,7 +37,10 @@ func _ready() -> void:
 			a.foot_lock = not args.has("sem")
 			w.add_child(a)
 			a.rotation_degrees.y = 90
-			a.run_at(v)
+			if args.has("clip"):
+				a.play(str(args["clip"]), {"loop": true, "blend": 0.0})
+			else:
+				a.run_at(v)
 			# cada um começa numa fase do ciclo
 			a.advance(Clips.length(a.clip) / maxf(a.speed, 0.01) * k / float(n))
 			all.append({"a": a, "v": v, "x0": (k - (n - 1) * 0.5) * gap, "y": -r * 2.3})
@@ -50,7 +54,8 @@ func _ready() -> void:
 			if args.has("para") and t > T - 0.9:
 				v = maxf(0.0, v - (t - (T - 0.9)) * 9.0)
 			e["d"] = float(e.get("d", 0.0)) + v / 60.0
-			a.run_at(v)
+			if not args.has("clip"):
+				a.run_at(v)
 			a.position = Vector3(float(e["x0"]) + float(e["d"]) - T * float(e["v"]) * 0.5, float(e["y"]), 0)
 			a.advance(1.0 / 60.0)
 	var cam := Camera3D.new()
