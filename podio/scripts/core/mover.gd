@@ -54,6 +54,11 @@ var _dip := 0.0                    # quadril que desce ao aterrissar e se prepar
 var _land_t := -1.0
 var _land_d := 0.0
 var _air_y := 0.0
+## Pé de apoio preso no chão durante uma ação (chute, arremesso, golpe): o ponto do mundo onde o pé pousou.
+var _pin: Array = [null, null]
+var _pin_w := [0.0, 0.0]
+var _pin_off := [Vector3.ZERO, Vector3.ZERO]
+var _pin_k := -1.0
 
 
 func _init(p_a: Athlete, pos: Vector3, p_yaw := 0.0) -> void:
@@ -77,6 +82,9 @@ func at_goal(r := 0.25) -> bool:
 ## Ação por quadros-chave. contact no mundo; ct_time = tempo do contato na trilha.
 func act(kk: Array, from := 0.0, end := -1.0, contact: Variant = null, ct_time := 0.35, spd := 1.0) -> void:
 	keys = kk
+	_pin = [null, null]
+	_pin_w = [0.0, 0.0]
+	_pin_k = from
 	k = from
 	k_end = end if end > 0.0 else float(kk[-1][0])
 	ct = contact
@@ -235,14 +243,44 @@ func _pose_keys(dt: float) -> Dictionary:
 				var n := "hl" if s == 0 else "hr"
 				r[n] = (r[n] as Vector3).lerp(c + (ct_off[s] as Vector3), w)
 	if y <= 0.02:
-		_shuffle(r, dt)
+		_shuffle(r, dt, false)
+	_pins(r, dt)
 	return r
 
 
+## Pé que a trilha põe no chão fica onde pousou no mundo, mesmo com o corpo ainda andando (o apoio do chute, a
+## passada do arremesso, a base do golpe). Solta quando a trilha levanta o pé ou quando o corpo já foi longe demais.
+func _pins(r: Dictionary, dt: float) -> void:
+	var s := a.hip_h / 0.95
+	var x := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, p.y + y, p.z))
+	var free := bool(r.get("livre", false))
+	for i in 2:
+		var n := "fl" if i == 0 else "fr"
+		if not r.has(n):
+			continue
+		var f: Vector3 = r[n]
+		var down := f.y < 0.115 * s and y <= 0.02 and not free
+		if down and _pin[i] == null and k > _pin_k + 0.02:
+			_pin[i] = x * Vector3(f.x, 0.0, f.z)
+		if not down:
+			_pin[i] = null
+		if _pin[i] != null:
+			var w: Vector3 = x.affine_inverse() * (_pin[i] as Vector3)
+			var off := Vector3(w.x - f.x, 0.0, w.z - f.z)
+			if off.length() > 0.5 * s:
+				# o corpo passou do pé: ele sai do chão e volta para a trilha
+				_pin[i] = null
+			else:
+				_pin_off[i] = off
+		_pin_w[i] = move_toward(float(_pin_w[i]), 1.0 if _pin[i] != null else 0.0, dt * (30.0 if _pin[i] != null else 7.0))
+		if float(_pin_w[i]) > 0.0:
+			r[n] = f + (_pin_off[i] as Vector3) * float(_pin_w[i])
+
+
 ## Passos curtos enquanto se ajusta sem correr.
-func _shuffle(r: Dictionary, dt: float) -> void:
+func _shuffle(r: Dictionary, dt: float, steps := true) -> void:
 	var l := Basis(Vector3.UP, yaw).inverse() * v
-	var sp := Vector2(l.x, l.z).length()
+	var sp := Vector2(l.x, l.z).length() if steps else 0.0
 	var fr := 1.2 + sp * (1.1 if not inert else 0.7)
 	_ph += dt * fr
 	var ph := _ph * TAU

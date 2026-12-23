@@ -440,6 +440,35 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
   aparelhos de campo; fotos-finish em imagem de linha (hoje é câmera na linha e milésimos); golfe com playoff de
   desempate e mais rivais em cena.
 
+### Gestos de cada esporte (23/12/2026, branch `claude/podio-prof-gestos`)
+- **Pé de apoio preso no chão durante a ação** (`Mover._pins`): o pé que a trilha de quadros-chave põe no chão fica
+  onde pousou no mundo mesmo com o corpo andando; solta quando a trilha o levanta ou o corpo passa 0,5 m dele.
+  `"livre": true` num quadro desliga (mergulho do goleiro). Vale para toda ação de `Mover.act`.
+- **Futebol, handebol, hóquei** (`Plays.KICK`, `PASS_IN`, `HAND_SHOT`, `HAND_PASS`, `Plays.dive`, `team._stick_body`):
+  chute com apoio ao lado da bola, perna que arma e acompanha alta; passe com a parte de dentro do pé; goleiro que
+  dá o passo de impulsão, voa esticado de lado e cai sobre o lado; arremesso em suspensão com joelho alto e bola
+  atrás da cabeça; passe de ombro; ombros e tronco que giram na tacada do hóquei (camadas da coluna).
+- **Basquete**: arremesso em suspensão e lance livre por quadros-chave (`Basket.JUMPER`, `FREE_THROW`; os clipes
+  antigos terminavam parados de braços soltos) e rebote com braços que sobem do balanço (`Plays.REBOUND`).
+- **Vôlei**: levantamento com joelhos (o resto já era razoável; ver "Falta").
+- **Raquetes**: saque do tênis próprio (`Strokes.SERVE`: lado para a rede, toss, troféu, raquete atrás das costas,
+  batida no alto e perna de trás que sobe); direita em base semiaberta com giro de ombros e terminação por cima do
+  ombro; esquerda com o pé direito cruzando. Valem para tênis, badminton, squash e mesa (mesma trilha).
+- **Lutas**: quem toma golpe não baixa mais a guarda (o clipe antigo voltava à pose em pé): a cabeça estala para trás
+  e de lado no rosto, o tronco dobra no corpo, e volta em 0,3 s (`fight.gd`, estado "dor"). Judô: seoi-nage com
+  joelhos dobrados até o fim e tai-otoshi com trilha própria (perna estendida na frente das canelas).
+- O instante do contato e a duração de cada ação não mudaram: as 111 provas (semente 1) terminam com os mesmos
+  lugares de antes; `pad_test` e `flow_test --dias=1` passaram.
+- Custo (`tools/gesto_cost.gd`, CPU desta máquina, sem desenho): durante o gesto, 80 a 87 µs por atleta e quadro
+  contra 15 a 17 µs do clipe antigo (é o mesmo custo da postura parada, que já era marionete); fora do gesto, igual.
+- Boxe: o tronco gira para o lado do braço que bate (camadas da coluna, `fight.gd`, estado "golpe").
+- Ferramentas: `tools/gesto_shot.gd` (gestos isolados em grade, como o esporte os dispara; `--g=chute,passe,...`)
+  e `tools/gesto_cost.gd` (custo). Fotos em `/mnt/project-files/podio/prof/gestos/{antes,depois}`.
+- Falta: socos e chutes das lutas continuam os clipes do CMU (bons, mas sem pé de trás girando de propósito);
+  cortada, saque e bloqueio do vôlei sem retoque; enterrada e bandeja sem retoque; badminton e mesa usam a mesma
+  trilha do tênis (falta saque baixo de backhand do badminton e o saque da mesa); hóquei só gira o tronco
+  (pernas seguem a postura); rúgbi e flag não foram tocados.
+
 ## O que falta, na ordem
 
 <!-- falta -->

@@ -955,7 +955,7 @@ func _pen_keeper() -> void:
 		if kind == "polo":
 			gk.data["salto"] = [0.0, clampf(lx, -1.6, 1.6), 0.6, maxf(float(shot["T"]), 0.18)]
 		else:
-			gk.act(_dive_keys(clampf(lx, -3.0, 3.0), 0.8), 0.0, 1.3, null, 0.35, clampf(0.35 / maxf(float(shot["T"]), 0.12), 0.5, 2.2))
+			gk.act(Plays.dive(clampf(lx, -3.0, 3.0), 0.8), 0.0, 1.3, null, 0.35, clampf(0.35 / maxf(float(shot["T"]), 0.12), 0.5, 2.2))
 
 
 func _pen_ball(from: Vector3) -> void:
@@ -1386,19 +1386,22 @@ func _release(m: Mover, to: Vector3, tipo: String, f: Callable) -> void:
 				tt = 0.05
 			else:
 				var sp := 1.7 if tipo == "passe" else 1.35
-				m.clip("chute", {"from": 0.58, "speed": sp, "blend": 0.09, "loop": false}, 0.42 if tipo == "passe" else 0.6)
 				tt = (0.80 - 0.58) / sp
+				# pé de apoio ao lado da bola, perna que arma e acompanha; o contato cai no mesmo instante de antes
+				var k0 := 0.35 - tt
+				m.act(Plays.PASS_IN if tipo == "passe" else Plays.KICK, k0, k0 + (0.42 if tipo == "passe" else 0.6), null, 0.35, 1.0)
 		"mao":
 			if tipo == "chute":
 				m.leap(0.42, 0.26)
-				m.act(Plays.SPIKE, 0.06, 0.85, null, 0.35, 1.1)
 				tt = 0.29
+				# arremesso em suspensão: soltura em 0,35 da trilha, no mesmo instante e com a mesma duração de antes
+				m.act(Plays.HAND_SHOT, 0.35 - tt * 1.1, 0.35 - tt * 1.1 + 0.79, null, 0.35, 1.1)
 			elif kind in ["basquete", "3x3"]:
 				m.act(Basket.CHEST, 0.0, -1.0, null, 0.35, 1.15)
 				tt = 0.15
 			else:
-				m.act(Plays.SPIKE, 0.18, 0.62, null, 0.35, 1.25)
 				tt = 0.15
+				m.act(Plays.HAND_PASS, 0.35 - tt * 1.25, 0.35 - tt * 1.25 + 0.44, null, 0.35, 1.25)
 		"braco":
 			if tipo == "chute":
 				m.clip("chute", {"from": 0.5, "speed": 1.3, "blend": 0.09, "loop": false}, 0.7)
@@ -1522,29 +1525,8 @@ func _keeper_read(s: int, to: Vector3, T: float, d: float) -> void:
 	if kind == "polo":
 		gk.data["salto"] = [0.0, clampf(lx * miss, -1.6, 1.6), clampf(y, 0.3, 1.1), maxf(T, 0.18)]
 		return
-	gk.act(_dive_keys(clampf(lx * miss, -3.4, 3.4), y), 0.0, 1.3, null, 0.35, clampf(0.35 / maxf(T, 0.12), 0.5, 2.2))
+	gk.act(Plays.dive(clampf(lx * miss, -3.4, 3.4), y), 0.0, 1.3, null, 0.35, clampf(0.35 / maxf(T, 0.12), 0.5, 2.2))
 	gk.freeze = true
-
-
-func _dive_keys(x: float, y: float) -> Array:
-	var sg := signf(x)
-	var ax := absf(x)
-	var k := smoothstep(0.7, 1.6, ax)
-	var hx := sg * maxf(0.0, ax - lerpf(0.25, 1.15, k))
-	var hy := lerpf(0.80, clampf(y - 0.05, 0.28, 1.25), k)
-	var hnd := Vector3(x, clampf(y, 0.12, 2.35), 0.32)
-	var up := hnd + Vector3(sg * 0.0, 0.12, 0)
-	var lead := "fr" if sg < 0 else "fl"
-	var rest := {"hip": Vector3(0, 0.74, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.40, 0.92, 0.34), "hr": Vector3(-0.40, 0.92, 0.34), "fl": Vector3(0.26, 0.085, 0), "fr": Vector3(-0.26, 0.085, 0)}
-	var fly := {"hip": Vector3(hx, hy, 0.05), "rot": Vector3(0, 0, sg * 78.0 * k), "spine": Vector3(8, 0, sg * 8.0), "head": Vector3(-6, 0, 0), "hl": hnd if sg > 0 or k > 0.4 or ax < 0.5 else Vector3(0.4, 0.9, 0.3), "hr": up if sg < 0 or k > 0.4 or ax < 0.5 else Vector3(-0.4, 0.9, 0.3),
-		"fl": Vector3(lerpf(0.26, hx - sg * 0.80, k) + 0.05, lerpf(0.085, hy - 0.05, k), -0.08), "fr": Vector3(lerpf(-0.26, hx - sg * 0.88, k), lerpf(0.085, hy + 0.10, k), 0.05)}
-	var land := fly.duplicate()
-	land["hip"] = Vector3(hx + sg * 0.25 * k, lerpf(0.76, 0.20, k), 0.05)
-	land["hl"] = Vector3((fly["hl"] as Vector3).x + sg * 0.15 * k, lerpf((fly["hl"] as Vector3).y, 0.20, k), 0.30)
-	land["hr"] = Vector3((fly["hr"] as Vector3).x + sg * 0.15 * k, lerpf((fly["hr"] as Vector3).y, 0.26, k), 0.30)
-	land["fl"] = Vector3((fly["fl"] as Vector3).x + sg * 0.2 * k, lerpf(0.085, 0.12, k), -0.05)
-	land["fr"] = Vector3((fly["fr"] as Vector3).x + sg * 0.2 * k, lerpf(0.085, 0.20, k), 0.05)
-	return [[0.0, rest], [0.35, fly], [0.62, land], [1.3, land]]
 
 
 func _save() -> void:
@@ -2289,6 +2271,7 @@ func _stick(m: Mover, dt: float) -> void:
 			var u := clampf(sw, 0, 1)
 			var ang := lerpf(-1.9, 1.5, smoothstep(0.0, 1.0, u))
 			tip = Vector3(-0.22 - sin(ang) * 0.9 * (1.0 if ang < 0 else -0.8), 0.06 + 0.75 * (1.0 - cos(ang * 0.8)), 0.62 + 0.34 * cos(ang))
+		_stick_body(m, sw)
 	else:
 		var c := sin(t * 5.0 + float(m.data["ph"])) * 0.08
 		top = Vector3(0.02, 0.86, 0.30)
@@ -2318,6 +2301,24 @@ func _stick(m: Mover, dt: float) -> void:
 	var side := wd.cross(fw).normalized()
 	n.global_transform = Transform3D(Basis(side, -wd, side.cross(-wd)).orthonormalized(), wt - wd * 0.06)
 	m.data["tip"] = wt + wd * (L if kind == "hoquei" else 0.92)
+
+
+## Tacada do hóquei com o corpo: os ombros giram para trás com o taco, o tronco desce por cima da bola e volta
+## girando para o alvo, e o tronco acompanha depois do contato. Só a pose; a tacada continua a mesma.
+func _stick_body(m: Mover, sw: float) -> void:
+	var a := m.a
+	if sw < 0.0:
+		if a.layers.has(1):
+			a.layers.erase(1)
+			a.layers.erase(2)
+			a.layers.erase(4)
+		return
+	var u := clampf(sw, 0.0, 1.0)
+	var tw := lerpf(-34.0, 30.0, smoothstep(0.15, 0.75, u)) * sin(PI * minf(u * 1.15 + 0.12, 1.0))
+	var lean := 14.0 * sin(PI * clampf(u * 1.2, 0.0, 1.0))
+	a.layers[1] = Vector3(lean * 0.5, tw * 0.45, 0)
+	a.layers[2] = Vector3(lean * 0.5, tw * 0.55, 0)
+	a.layers[4] = Vector3(0, -tw * 0.6, 0)
 
 
 ## Polo: nada de cabeça alta quando anda e fica em pé na água quando para ou arremessa.

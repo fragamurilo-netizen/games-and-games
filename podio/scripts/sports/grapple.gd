@@ -98,11 +98,11 @@ func _build_moves() -> void:
 		[0.0, T0, U0],
 		[0.32, {"hip": Vector3(0, 0.66, 0.08), "rot": Vector3(0, 180, 0), "spine": Vector3(24, 0, 0), "head": Vector3(0, 0, 0), "hl": Vector3(-0.16, 1.18, -0.22), "hr": Vector3(0.10, 1.20, -0.20), "fl": Vector3(-0.18, 0.085, 0.0), "fr": Vector3(0.18, 0.085, 0.0), "flf": Vector3(-0.2, 0, -1), "frf": Vector3(0.2, 0, -1)},
 			{"hip": Vector3(0, 0.95, 0.36), "rot": Vector3(18, 180, 0), "spine": Vector3(16, 0, 0), "head": Vector3(0, 0, 0), "al": Vector3(80, 10, 0), "ar": Vector3(85, 5, 0), "el": 10.0, "er": 10.0, "tl": Vector3(6, 6, 0), "kl": 14.0, "tr": Vector3(6, 6, 0), "kr": 14.0}],
-		[0.62, {"hip": Vector3(0, 0.84, 0.12), "rot": Vector3(0, 180, 0), "spine": Vector3(74, 0, 0), "head": Vector3(10, 0, 0), "hl": Vector3(-0.14, 0.86, -0.56), "hr": Vector3(0.12, 0.84, -0.54), "fl": Vector3(-0.20, 0.085, 0.0), "fr": Vector3(0.20, 0.085, 0.0), "flf": Vector3(-0.2, 0, -1), "frf": Vector3(0.2, 0, -1)},
+		[0.62, {"hip": Vector3(0, 0.66, 0.14), "rot": Vector3(16, 180, 0), "spine": Vector3(50, 0, 0), "head": Vector3(-6, 0, 0), "hl": Vector3(-0.14, 0.86, -0.50), "hr": Vector3(0.12, 0.84, -0.48), "fl": Vector3(-0.24, 0.085, 0.0), "fr": Vector3(0.24, 0.085, 0.0), "flf": Vector3(-0.2, 0, -1), "frf": Vector3(0.2, 0, -1)},
 			{"hip": Vector3(0, 1.36, 0.02), "rot": Vector3(112, 180, 0), "spine": Vector3(10, 0, 0), "head": Vector3(10, 0, 0), "al": Vector3(120, 10, 0), "ar": Vector3(120, 10, 0), "el": 10.0, "er": 10.0, "tl": Vector3(-6, 12, 0), "kl": 30.0, "tr": Vector3(10, 8, 0), "kr": 16.0}],
-		[0.88, {"hip": Vector3(0, 0.80, 0.06), "rot": Vector3(0, 180, 0), "spine": Vector3(82, 0, 0), "head": Vector3(10, 0, 0), "hl": Vector3(-0.12, 0.48, -0.66), "hr": Vector3(0.14, 0.50, -0.62), "fl": Vector3(-0.22, 0.085, 0.0), "fr": Vector3(0.22, 0.085, 0.0), "flf": Vector3(-0.2, 0, -1), "frf": Vector3(0.2, 0, -1)},
+		[0.88, {"hip": Vector3(0, 0.64, 0.08), "rot": Vector3(18, 180, 0), "spine": Vector3(56, 0, 0), "head": Vector3(-4, 0, 0), "hl": Vector3(-0.12, 0.54, -0.64), "hr": Vector3(0.14, 0.56, -0.60), "fl": Vector3(-0.26, 0.085, 0.0), "fr": Vector3(0.26, 0.085, 0.0), "flf": Vector3(-0.2, 0, -1), "frf": Vector3(0.2, 0, -1)},
 			{"hip": Vector3(0, 0.72, -0.88), "rot": Vector3(218, 180, 0), "spine": Vector3(16, 0, 0), "head": Vector3(24, 0, 0), "al": Vector3(90, 20, 0), "ar": Vector3(90, 20, 0), "el": 10.0, "er": 10.0, "tl": Vector3(26, 10, 0), "kl": 20.0, "tr": Vector3(12, 8, 0), "kr": 20.0}],
-		[1.06, {"hip": Vector3(0, 0.78, 0.02), "rot": Vector3(0, 180, 0), "spine": Vector3(78, 0, 0), "head": Vector3(0, 0, 0), "hl": Vector3(-0.14, 0.40, -0.62), "hr": Vector3(0.14, 0.42, -0.58), "fl": Vector3(-0.22, 0.085, 0.0), "fr": Vector3(0.22, 0.085, 0.0), "flf": Vector3(-0.2, 0, -1), "frf": Vector3(0.2, 0, -1)},
+		[1.06, {"hip": Vector3(0, 0.68, 0.04), "rot": Vector3(12, 180, 0), "spine": Vector3(50, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(-0.14, 0.56, -0.62), "hr": Vector3(0.14, 0.58, -0.58), "fl": Vector3(-0.26, 0.085, 0.0), "fr": Vector3(0.26, 0.085, 0.0), "flf": Vector3(-0.2, 0, -1), "frf": Vector3(0.2, 0, -1)},
 			{"hip": Vector3(0, 0.14, -1.12), "rot": Vector3(270, 180, 0), "spine": Vector3(14, 0, 0), "head": Vector3(18, 0, 0), "al": Vector3(20, 70, 0), "ar": Vector3(40, 50, 0), "el": 8.0, "er": 10.0, "tl": Vector3(34, 10, 0), "kl": 46.0, "tr": Vector3(18, 8, 0), "kr": 26.0}],
 	]
 	var uchi: Array = []
@@ -116,6 +116,26 @@ func _build_moves() -> void:
 		d["tr"] = Vector3(-62 if i == 2 else -40, 14, 0)
 		d["kr"] = 12.0
 		uchi[i][2]["rot"] = Vector3(uchi[i][2]["rot"].x, 180, 34 if i == 2 else 16)
+	# tai-otoshi: quem ataca gira menos fundo, fica mais alto e estica a perna direita na frente das canelas de quem
+	# defende; quem defende tropeça por cima da perna, girando de lado, num arco mais baixo que o do seoi-nage
+	var tai: Array = []
+	for k: Array in seoi:
+		tai.append([k[0], (k[1] as Dictionary).duplicate(), (k[2] as Dictionary).duplicate()])
+	for i: int in [1, 2, 3, 4]:
+		var d: Dictionary = tai[i][1]
+		var hy := (d["hip"] as Vector3).y
+		d["hip"] = Vector3(-0.12, hy + 0.04, (d["hip"] as Vector3).z)
+		d["spine"] = Vector3(minf((d["spine"] as Vector3).x, 34.0), 0, -8.0)
+		d["rot"] = Vector3(8, 180 + (10 if i > 1 else 4), 0)
+		d["fr"] = Vector3(0.40 if i > 1 else 0.22, 0.12, 0.40 if i > 1 else 0.22)
+		d["frf"] = Vector3(0.3, -0.3, 1)
+		d["frp"] = Vector3(0.6, 0.6, -0.3)
+		d["fl"] = Vector3(-0.30, 0.085, -0.02)
+	var tu: Array = [null, null, {"hip": Vector3(0.10, 1.02, 0.10), "rot": Vector3(78, 205, -18)}, {"hip": Vector3(0.06, 0.62, -0.62), "rot": Vector3(170, 200, -24)}, null]
+	for i: int in [2, 3]:
+		var d: Dictionary = tai[i][2]
+		d["hip"] = tu[i]["hip"]
+		d["rot"] = tu[i]["rot"]
 	var osoto := [
 		[0.0, T0, U0],
 		[0.30, {"hip": Vector3(-0.26, 0.90, -0.02), "rot": Vector3(0, 0, 0), "spine": Vector3(4, 0, 0), "head": Vector3(0, 0, 0), "hl": Vector3(0.20, 1.18, 0.30), "hr": Vector3(-0.02, 1.36, 0.36), "fl": Vector3(-0.10, 0.085, 0.10), "flf": Vector3(0, 0, 1), "tr": Vector3(62, 4, 0), "kr": 20.0},
@@ -150,7 +170,7 @@ func _build_moves() -> void:
 			{"hip": Vector3(0, 0.16, -1.36), "rot": Vector3(270, 180, 0), "spine": Vector3(14, 0, 0), "head": Vector3(20, 0, 0), "al": Vector3(30, 66, 0), "ar": Vector3(30, 66, 0), "el": 10.0, "er": 10.0, "tl": Vector3(40, 12, 0), "kl": 50.0, "tr": Vector3(20, 12, 0), "kr": 40.0}],
 	]
 	if judo:
-		TH = {"right": ["O-soto-gari", osoto, 1, 0.45], "left": ["Seoi-nage", seoi, 1, 0.45], "up": ["Uchi-mata", uchi, 1, 0.45], "down": ["Tai-otoshi", seoi, 1, 0.45]}
+		TH = {"right": ["O-soto-gari", osoto, 1, 0.45], "left": ["Seoi-nage", seoi, 1, 0.45], "up": ["Uchi-mata", uchi, 1, 0.45], "down": ["Tai-otoshi", tai, 1, 0.45]}
 	else:
 		TH = {"right": ["Queda de duas pernas", dupla, 2, 0.42, "Queda"], "left": ["Arremesso", suplex, 4, 0.60, "Arremesso"]}
 
