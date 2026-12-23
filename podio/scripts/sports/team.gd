@@ -364,6 +364,8 @@ func _movers() -> void:
 			var m := Mover.new(l[i], W(s, F[i]), PI if s == 0 else 0.0)
 			m.data = {"s": s, "i": i, "gk": i == 0 and has_gk, "base": F[i], "dec": rng.randf(), "cool": 0.0, "stun": 0.0, "burst": 0.0, "scr": 0.0, "ph": rng.randf() * TAU, "run": 0.0, "blk": 0.0, "roll": -1, "sw": -1.0, "nado": rng.randf()}
 			m.stance = "goleiro" if i == 0 and has_gk else "base"
+			if i == 0 and has_gk and C["modo"] == "pe":
+				Gear.keeper_gloves(l[i])
 			m.acc = 13.0 if kind != "polo" else 2.6
 			if kind != "polo":
 				m.inert = true

@@ -1,0 +1,127 @@
+shader_type spatial;
+// Bolas pintadas por pixel a partir do ponto na esfera: gomos e costuras de verdade, sem serrilhado de face.
+// tipo: 0 futebol/handebol (32 gomos), 1 basquete/polo (canais), 2 vôlei (18 gomos), 3 tênis, 4 beisebol/softbol,
+// 5 críquete, 6 golfe/hóquei (covinhas), 7 lisa (mesa, lacrosse), 8 squash, 20 rúgbi, 21 bola oval de couro com cadarço.
+uniform int tipo = 0;
+uniform vec3 c1 : source_color = vec3(1.0);
+uniform vec3 c2 : source_color = vec3(0.05);
+uniform vec3 c3 : source_color = vec3(1.0);
+uniform vec3 esc = vec3(1.0);
+uniform float rug = 0.45;
+varying vec3 on;
+
+const float G = 1.618034;
+const vec3 PV[12] = vec3[](vec3(0, 1, G), vec3(0, 1, -G), vec3(0, -1, G), vec3(0, -1, -G), vec3(1, G, 0), vec3(1, -G, 0),
+	vec3(-1, G, 0), vec3(-1, -G, 0), vec3(G, 0, 1), vec3(G, 0, -1), vec3(-G, 0, 1), vec3(-G, 0, -1));
+const float IG = 0.618034;
+const vec3 HV[20] = vec3[](vec3(1, 1, 1), vec3(1, 1, -1), vec3(1, -1, 1), vec3(1, -1, -1), vec3(-1, 1, 1), vec3(-1, 1, -1), vec3(-1, -1, 1), vec3(-1, -1, -1),
+	vec3(0, G, IG), vec3(0, G, -IG), vec3(0, -G, IG), vec3(0, -G, -IG), vec3(IG, 0, G), vec3(IG, 0, -G), vec3(-IG, 0, G), vec3(-IG, 0, -G),
+	vec3(G, IG, 0), vec3(G, -IG, 0), vec3(-G, IG, 0), vec3(-G, -IG, 0));
+
+float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n3(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+void vertex() {
+	on = normalize(VERTEX / esc);
+}
+
+void fragment() {
+	vec3 n = normalize(on);
+	vec3 col = c1;
+	float seam = 0.0;      // 1 no fundo da costura
+	float rough = rug;
+	float aa = fwidth(n.x) + fwidth(n.y) + fwidth(n.z);
+	if (tipo == 0) {
+		// icosaedro truncado: 12 pentágonos e 20 hexágonos; a costura é a fronteira entre os dois gomos mais próximos
+		float d1 = 9.0; float d2 = 9.0; bool pent = false;
+		for (int i = 0; i < 12; i++) {
+			float d = acos(clamp(dot(n, normalize(PV[i])), -1.0, 1.0)) / 0.86;
+			if (d < d1) { d2 = d1; d1 = d; pent = true; } else if (d < d2) { d2 = d; }
+		}
+		for (int i = 0; i < 20; i++) {
+			float d = acos(clamp(dot(n, normalize(HV[i])), -1.0, 1.0));
+			if (d < d1) { d2 = d1; d1 = d; pent = false; } else if (d < d2) { d2 = d; }
+		}
+		col = pent ? c2 : c1;
+		seam = 1.0 - smoothstep(0.012, 0.030 + aa, d2 - d1);
+	} else if (tipo == 1) {
+		float w = 0.022 + aa;
+		float l = min(min(abs(n.x), abs(n.y)), abs(abs(n.z) - 0.55 - 0.25 * n.y * n.y));
+		seam = 1.0 - smoothstep(w * 0.6, w, l);
+		col = mix(c1 * (0.86 + 0.28 * n3(n * 70.0)), c2, seam);
+		seam *= 0.5;
+		rough = 0.62;
+	} else if (tipo == 2) {
+		vec3 a = abs(n);
+		vec2 uv; float par;
+		if (a.x >= a.y && a.x >= a.z) { uv = vec2(n.y, n.z) / a.x; par = 0.0; }
+		else if (a.y >= a.z) { uv = vec2(n.z, n.x) / a.y; par = 1.0; }
+		else { uv = vec2(n.x, n.y) / a.z; par = 2.0; }
+		vec2 t = atan(uv) * 1.2732395;
+		float s = (t.y + 1.0) * 1.5;
+		float idx = floor(s);
+		float e = min(min(fract(s), 1.0 - fract(s)) / 1.5, 1.0 - abs(t.x));
+		seam = 1.0 - smoothstep(0.012, 0.03 + aa * 2.0, e);
+		col = idx == 1.0 ? c2 : (mod(par, 2.0) < 0.5 ? c1 : c3);
+	} else if (tipo == 3 || tipo == 4) {
+		float ph = atan(n.x, n.z);
+		float w = n.y - 0.45 * sin(2.0 * ph);
+		if (tipo == 3) {
+			seam = 1.0 - smoothstep(0.03, 0.05 + aa, abs(w));
+			col = mix(c1 * (0.9 + 0.2 * n3(n * 160.0)), c2, seam);
+			seam *= 0.25;
+			rough = 0.95;
+		} else {
+			seam = 1.0 - smoothstep(0.006, 0.014 + aa, abs(w));
+			float band = smoothstep(0.02, 0.03, abs(w)) * (1.0 - smoothstep(0.075, 0.09, abs(w)));
+			float tick = 1.0 - smoothstep(0.14, 0.22, abs(fract(ph * 22.0 + sign(w) * abs(w) * 5.0) - 0.5));
+			col = mix(c1, c2, band * mix(tick, 0.45, smoothstep(0.03, 0.09, aa)));
+			rough = 0.6;
+		}
+	} else if (tipo == 5) {
+		float band = 1.0 - smoothstep(0.085, 0.10, abs(n.y));
+		float rows = 1.0 - smoothstep(0.25, 0.4, abs(fract(n.y * 34.0) - 0.5));
+		float tick = 1.0 - smoothstep(0.2, 0.3, abs(fract(atan(n.x, n.z) * 12.0) - 0.5));
+		col = mix(c1, mix(c1 * 0.8, c2, rows * tick), band);
+		seam = (1.0 - smoothstep(0.004, 0.010 + aa, abs(n.y))) * 0.8;
+		rough = 0.35;
+	} else if (tipo == 6) {
+		vec3 q = n * 11.0;
+		float d = length(fract(q) - 0.5);
+		float dm = 1.0 - smoothstep(0.22, 0.44, d);
+		col = c1 * (1.0 - 0.16 * dm * (1.0 - smoothstep(0.02, 0.06, aa)));
+		rough = 0.3;
+	} else if (tipo == 8) {
+		float dot_ = max(dot(n, normalize(vec3(0.3, 0.9, 0.3))), dot(n, normalize(vec3(-0.3, -0.9, -0.3))));
+		col = mix(c1, c2, smoothstep(0.985, 0.99, dot_));
+		rough = 0.7;
+	} else if (tipo == 20 || tipo == 21) {
+		float th = atan(n.x, n.y);
+		float pan = abs(fract(th / 1.5707963 + 0.5) - 0.5) * 1.5707963 * length(n.xy);
+		seam = 1.0 - smoothstep(0.012, 0.028 + aa, pan);
+		if (tipo == 20) {
+			col = mix(c1, c2, smoothstep(0.80, 0.82, abs(n.z)));
+			col = mix(col, c2, (1.0 - smoothstep(0.03, 0.04, abs(abs(n.z) - 0.58))));
+			rough = 0.5;
+		} else {
+			col = c1 * (0.85 + 0.3 * n3(n * 90.0));
+			col = mix(col, c2, 1.0 - smoothstep(0.035, 0.045, abs(abs(n.z) - 0.66)));
+			// cadarço em cima
+			float lace = step(0.0, n.y) * (1.0 - smoothstep(0.34, 0.36, abs(n.z)));
+			float line = 1.0 - smoothstep(0.012, 0.02, abs(n.x));
+			float cross_ = (1.0 - smoothstep(0.05, 0.06, abs(n.x))) * (1.0 - smoothstep(0.15, 0.25, abs(fract(n.z * 11.0) - 0.5)));
+			col = mix(col, c2, lace * max(line, cross_));
+			rough = 0.65;
+		}
+	}
+	col = mix(col, col * 0.28, seam);
+	ALBEDO = col;
+	ROUGHNESS = clamp(rough + seam * 0.3, 0.1, 1.0);
+	SPECULAR = 0.45;
+	AO = 1.0 - 0.5 * seam;
+	AO_LIGHT_AFFECT = 0.6;
+}

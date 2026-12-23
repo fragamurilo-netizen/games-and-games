@@ -230,20 +230,7 @@ func _make_stick() -> void:
 	stick_kind = k
 	if stick != null:
 		stick.queue_free()
-	var b := Build.new()
-	var L := 0.98 if k == 0 else 0.92
-	b.color(Color("#22252d"), 0.8)
-	b.cyl(Vector3(0, 0, -0.08), Vector3(0, 0, 0.2), 0.013, 8)
-	b.color(Color("#d8dce4"), 0.25)
-	b.cyl(Vector3(0, 0, 0.2), Vector3(0, 0, L), 0.006, 6)
-	if k == 0:
-		b.color(Color("#1a1c24"), 0.25)
-		b.ball(Vector3(-0.02, 0.035, L), 0.05, 14, Vector3(0.9, 1.25, 0.7))
-	elif k == 1:
-		b.box(Vector3(0, 0.03, L + 0.01), Vector3(0.018, 0.085, 0.045), Basis(Vector3(0, 1, 0), 0.4))
-	else:
-		b.box(Vector3(0, 0.02, L), Vector3(0.03, 0.11, 0.028))
-	stick = b.node()
+	stick = Gear.club(k)
 	A().add_child(stick)
 
 

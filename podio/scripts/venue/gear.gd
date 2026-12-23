@@ -141,22 +141,46 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 				b.tube([o + Vector3(x * r * 0.74, r * (0.06 - 0.08 * x * x), r * (0.92 + 0.44 * sqrt(1.0 - x * x * 0.8))), o + Vector3(x * r * 0.72, r * (-0.04 - 0.12 * x * x), z1)], r * 0.13, 6)
 		"bike", "skate", "hipismo", "beisebol", "cricket":
 			b.color(c, 0.35)
-			var sc := Vector3(0.93, 0.98, 1.20) if kind != "skate" else Vector3(0.92, 0.99, 1.12)
+			var sc := (Vector3(0.93, 0.98, 1.20) if kind != "bike" else Vector3(0.95, 1.02, 1.30)) if kind != "skate" else Vector3(0.92, 0.99, 1.12)
 			# o crânio fica atrás do eixo da cabeça: casco centrado nele e folgado para o cabelo caber
 			o += Vector3(0, -r * 0.20, -r * 0.20)
 			r *= 1.08
 			var prof: Array = []
 			for i in 11:
-				var t := deg_to_rad(lerpf(-4 if kind == "bike" else -24, 90, i / 10.0))
+				var t := deg_to_rad(lerpf(-20 if kind == "bike" else -24, 90, i / 10.0))
 				prof.append([cos(t) * r * 1.22, sin(t) * r * 1.22])
 			# borda sobe na testa e desce na nuca
 			b.at(Transform3D(Basis(Vector3.RIGHT, -0.05), o))
 			b.lathe(Vector3.ZERO, prof, 26, sc)
 			b.at(Transform3D.IDENTITY)
 			if kind == "bike":
-				b.color(c.darkened(0.75), 0.6)
-				for k: float in [-0.55, 0.0, 0.55]:
-					b.box(o + Vector3(k * r * 0.75, r * (0.98 - absf(k) * 0.42), 0.0), Vector3(r * 0.16, r * 0.1, r * 1.3), Basis(Vector3.FORWARD, k * 0.9))
+				# aberturas de ventilação compridas, em leque, na casca, e regulagem na nuca
+				b.color(c.darkened(0.82), 0.75)
+				for kx: float in [-0.62, -0.32, 0.0, 0.32, 0.62]:
+					for jz: float in [-0.55, 0.0, 0.55]:
+						var dv := Vector3(kx, 0.82 - absf(kx) * 0.25, jz).normalized()
+						b.ball(o + dv * sc * r * 1.13, r * 0.15, 8, Vector3(0.50, 0.30, 2.1))
+				b.color(Color("#1c1c22"), 0.6)
+				b.ball(o + Vector3(0, -r * 0.34, -r * 1.48), r * 0.13, 8, Vector3(1.6, 1.0, 0.6))
+			if kind in ["bike", "skate", "hipismo"]:
+				# tiras: da têmpora e de trás da orelha até debaixo do queixo, com fecho (medidas do próprio rosto)
+				b.color(Color("#1c1c22"), 0.8)
+				var eye: Vector3 = (a.gp[20] as Vector3) - hd
+				var mouth: Vector3 = ((a.gp[26] as Vector3) + (a.gp[27] as Vector3)) * 0.5 - hd
+				var fu := absf(eye.x) / 0.032
+				var under := Vector3(0, mouth.y - 0.066 * fu, mouth.z - 0.040 * fu)
+				for sx: float in [-1.0, 1.0]:
+					var jn := Vector3(sx * 0.081 * fu, mouth.y + 0.012 * fu, eye.z - 0.072 * fu)
+					b.tube([o + Vector3(sx * r * 1.04, -r * 0.16, r * 0.50), jn], 0.003, 5)
+					b.tube([o + Vector3(sx * r * 1.02, -r * 0.20, -r * 0.60), jn], 0.003, 5)
+					b.tube([jn, Vector3(sx * 0.058 * fu, mouth.y - 0.046 * fu, mouth.z - 0.058 * fu), under], 0.003, 5)
+				b.color(Color("#d8dce4"), 0.4)
+				b.box(under + Vector3(0.022 * fu, 0.006, 0.004), Vector3(0.014, 0.009, 0.008))
+			if kind == "skate":
+				b.color(c.darkened(0.8), 0.7)
+				for sx: float in [-1.0, 1.0]:
+					for kz: float in [-0.35, 0.25]:
+						b.ball(o + Vector3(sx * r * 0.52, r * 0.98, r * kz), r * 0.085, 8, Vector3(1.0, 0.5, 1.6))
 			if kind in ["hipismo", "beisebol", "cricket"]:
 				b.color(c.darkened(0.25), 0.45)
 				b.box(o + Vector3(0, -r * 0.30, r * 1.58), Vector3(r * 1.25, r * 0.09, r * 0.62), Basis(Vector3.RIGHT, 0.2))
@@ -193,6 +217,16 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 			b.color(Color("#f2f3f7"), 0.8)
 			b.ball(o + Vector3(0, -r * 0.18, -r * 0.12), r * 1.24, 20, Vector3(0.9, 1.14, 0.95))
 			b.lathe(o + Vector3(0, -r * 1.75, r * 0.15), [[r * 0.95, 0], [r * 0.85, r * 0.6]], 16)
+			# tela de arame na frente e faixa de cor do lado
+			b.color(Color("#8e939f"), 0.35)
+			for k in 7:
+				var u := (k - 3) / 3.0
+				var w := sqrt(maxf(0.0, 1.0 - u * u * 0.8))
+				b.tube([o + Vector3(u * r * 0.86, -r * 1.25 * w, r * (0.2 + 1.04 * w * 0.55)), o + Vector3(u * r * 0.9, -r * 0.28, r * (0.2 + 1.24 * w)), o + Vector3(u * r * 0.86, r * 0.75 * w, r * (0.2 + 1.04 * w * 0.6))], 0.0016, 4)
+			for k in 7:
+				var v := -1.15 + k * 0.30
+				var w2 := sqrt(maxf(0.0, 1.0 - pow((v + 0.28) / 1.2, 2.0)))
+				b.tube([o + Vector3(-r * 0.92 * w2, r * v, r * 0.45), o + Vector3(0, r * v, r * (0.2 + 1.24 * w2)), o + Vector3(r * 0.92 * w2, r * v, r * 0.45)], 0.0016, 4)
 		"arqueiro":
 			pass
 	var n := b.node()
@@ -233,6 +267,181 @@ static func goggles(a: Athlete, c := Color("#1a2a4a"), big := false) -> void:
 	for s: float in [-1.0, 1.0]:
 		b.tube([Vector3(s * 0.052, y, z - 0.008), Vector3(s * 0.076, y + 0.01, z - 0.07), Vector3(s * 0.06, y + 0.02, -0.05)], 0.0035, 5)
 	a.attach(4, b.node())
+
+
+# ------------------------------------------------------------------ armas, tacos e luvas (detalhe)
+
+## Arma de tiro esportivo com o cano em +Z e a empunhadura perto da origem. kind: pistola, carabina, skeet.
+static func gun(kind: String, accent := Color("#ff5a4e")) -> Node3D:
+	var b := Build.new()
+	var steel := Color("#23262e")
+	var alu := Color("#aeb4c0")
+	if kind == "pistola":
+		# pistola de ar: cano fino, cilindro de ar embaixo, mira regulável e punho anatômico de madeira
+		b.color(steel, 0.32)
+		b.cyl(Vector3(0, 0.058, -0.02), Vector3(0, 0.058, 0.27), 0.0085, 10)
+		b.box(Vector3(0, 0.052, 0.01), Vector3(0.026, 0.034, 0.15))
+		b.cyl(Vector3(0, 0.058, 0.245), Vector3(0, 0.058, 0.285), 0.0125, 10)
+		b.color(alu, 0.22)
+		b.cyl(Vector3(0, 0.030, 0.035), Vector3(0, 0.030, 0.225), 0.0135, 12)
+		b.color(accent, 0.4)
+		b.cyl(Vector3(0, 0.030, 0.225), Vector3(0, 0.030, 0.238), 0.0142, 12)
+		b.color(steel, 0.4)
+		# miras: alça atrás e massa na frente
+		for sx: float in [-1.0, 1.0]:
+			b.box(Vector3(sx * 0.008, 0.078, -0.055), Vector3(0.005, 0.012, 0.006))
+		b.box(Vector3(0, 0.072, -0.055), Vector3(0.024, 0.006, 0.012))
+		b.box(Vector3(0, 0.076, 0.27), Vector3(0.004, 0.016, 0.006))
+		# guarda-mato e gatilho
+		b.tube([Vector3(0, 0.034, 0.02), Vector3(0, 0.008, 0.028), Vector3(0, 0.0, 0.0), Vector3(0, 0.012, -0.028), Vector3(0, 0.034, -0.03)], 0.0028, 5)
+		b.color(alu, 0.3)
+		b.tube([Vector3(0, 0.032, 0.0), Vector3(0, 0.014, 0.004)], 0.0026, 5)
+		b.color(Color("#9a6a3a"), 0.62)
+		b.tube([Vector3(0, 0.040, -0.035), Vector3(0, 0.0, -0.048), Vector3(0, -0.045, -0.066), Vector3(0, -0.075, -0.076)], [0.021, 0.024, 0.025, 0.022], 10)
+		b.color(Color("#84582e"), 0.62)
+		b.box(Vector3(0, -0.078, -0.060), Vector3(0.050, 0.012, 0.060), Basis(Vector3.RIGHT, 0.25))
+		b.box(Vector3(0, 0.030, -0.070), Vector3(0.030, 0.020, 0.035), Basis(Vector3.RIGHT, -0.3))
+		return b.node()
+	var shot := kind == "skeet"
+	if shot:
+		# espingarda de dois canos sobrepostos, com fita de mira, coronha e telha de madeira
+		b.color(steel, 0.28)
+		b.cyl(Vector3(0, 0.050, 0.10), Vector3(0, 0.050, 0.86), 0.0105, 10)
+		b.cyl(Vector3(0, 0.029, 0.10), Vector3(0, 0.029, 0.86), 0.0105, 10)
+		b.box(Vector3(0, 0.0395, 0.48), Vector3(0.006, 0.020, 0.74))
+		b.box(Vector3(0, 0.0625, 0.48), Vector3(0.008, 0.004, 0.76))
+		for z: float in [0.12, 0.30, 0.48, 0.66, 0.84]:
+			b.box(Vector3(0, 0.059, z), Vector3(0.005, 0.006, 0.006))
+		b.color(Color("#f2f2ee"), 0.5)
+		b.ball(Vector3(0, 0.067, 0.85), 0.003, 6)
+		b.color(Color("#3a3d46"), 0.25)
+		b.box(Vector3(0, 0.038, 0.03), Vector3(0.034, 0.056, 0.17))
+		b.tube([Vector3(0, 0.068, 0.0), Vector3(0, 0.074, -0.03)], 0.004, 5)
+		b.color(steel, 0.4)
+		b.tube([Vector3(0, 0.012, 0.06), Vector3(0, -0.012, 0.05), Vector3(0, -0.018, 0.015), Vector3(0, -0.006, -0.02), Vector3(0, 0.012, -0.03)], 0.0028, 5)
+		b.tube([Vector3(0, 0.010, 0.02), Vector3(0, -0.008, 0.024)], 0.0026, 5)
+		b.color(Color("#8a5428"), 0.42)
+		b.tube([Vector3(0, 0.030, 0.12), Vector3(0, 0.022, 0.22), Vector3(0, 0.020, 0.40)], [0.019, 0.023, 0.019], 10)
+		b.tube([Vector3(0, 0.030, -0.05), Vector3(0, 0.005, -0.10), Vector3(0, -0.012, -0.20), Vector3(0, -0.020, -0.37)], [0.020, 0.021, 0.027, 0.036], 10)
+		b.color(Color("#1c1c20"), 0.8)
+		b.box(Vector3(0, -0.020, -0.378), Vector3(0.040, 0.105, 0.016))
+		return b.node()
+	# carabina de ar: cano pesado, cilindro de ar, dióptro, túnel de mira e coronha de alumínio regulável
+	b.color(steel, 0.3)
+	b.cyl(Vector3(0, 0.050, 0.10), Vector3(0, 0.050, 0.82), 0.0105, 10)
+	b.cyl(Vector3(0, 0.050, 0.80), Vector3(0, 0.050, 0.86), 0.0125, 10)
+	b.color(alu, 0.22)
+	b.cyl(Vector3(0, 0.024, 0.16), Vector3(0, 0.024, 0.52), 0.0125, 12)
+	b.color(accent, 0.4)
+	b.cyl(Vector3(0, 0.024, 0.52), Vector3(0, 0.024, 0.535), 0.0132, 12)
+	b.color(steel, 0.35)
+	b.box(Vector3(0, 0.040, 0.05), Vector3(0.034, 0.050, 0.20))
+	# dióptro (mira de trás) e túnel com o anel (mira da frente)
+	b.cyl(Vector3(0, 0.086, -0.045), Vector3(0, 0.086, 0.01), 0.010, 10)
+	b.box(Vector3(0, 0.072, -0.015), Vector3(0.016, 0.020, 0.03))
+	b.cyl(Vector3(0.012, 0.086, -0.02), Vector3(0.024, 0.086, -0.02), 0.006, 8)
+	b.ring(Vector3(0, 0.074, 0.83), 0.0095, 0.0022, Vector3(0, 0, 1), 14, 5)
+	b.box(Vector3(0, 0.062, 0.83), Vector3(0.004, 0.008, 0.02))
+	# guarda-mato, gatilho e punho
+	b.tube([Vector3(0, 0.016, 0.075), Vector3(0, -0.010, 0.068), Vector3(0, -0.016, 0.03), Vector3(0, -0.004, -0.005), Vector3(0, 0.016, -0.012)], 0.0028, 5)
+	b.color(alu, 0.3)
+	b.tube([Vector3(0, 0.014, 0.035), Vector3(0, -0.004, 0.04)], 0.0026, 5)
+	b.color(accent, 0.45)
+	b.tube([Vector3(0, 0.018, -0.02), Vector3(0, -0.03, -0.045), Vector3(0, -0.075, -0.06)], [0.019, 0.021, 0.018], 10)
+	b.tube([Vector3(0, 0.014, 0.10), Vector3(0, 0.006, 0.22), Vector3(0, 0.004, 0.46)], [0.021, 0.024, 0.020], 10)
+	# coronha vazada: trilho, apoio do rosto e soleira com gancho
+	b.color(alu, 0.3)
+	b.box(Vector3(0, 0.020, -0.19), Vector3(0.018, 0.022, 0.30))
+	b.box(Vector3(0, -0.030, -0.22), Vector3(0.012, 0.010, 0.24))
+	b.color(accent, 0.45)
+	b.box(Vector3(0, 0.060, -0.20), Vector3(0.036, 0.030, 0.15))
+	b.color(Color("#1c1c20"), 0.8)
+	b.box(Vector3(0, 0.0, -0.345), Vector3(0.034, 0.125, 0.014))
+	b.tube([Vector3(0, -0.062, -0.345), Vector3(0, -0.085, -0.33), Vector3(0, -0.092, -0.30)], 0.006, 6)
+	return b.node()
+
+
+## Taco de golfe com a empunhadura na origem e a cabeça em +Z. k: 0 madeira (driver), 1 ferro, 2 putter.
+static func club(k: int) -> Node3D:
+	var b := Build.new()
+	var L := 0.98 if k == 0 else 0.92
+	# empunhadura de borracha com tampa e vara que afina até a cabeça
+	b.color(Color("#1e2026"), 0.85)
+	b.tube([Vector3(0, 0, -0.085), Vector3(0, 0, 0.05), Vector3(0, 0, 0.20)], [0.0135, 0.0125, 0.0105], 10)
+	b.color(Color("#d8dce4"), 0.5)
+	b.cyl(Vector3(0, 0, -0.088), Vector3(0, 0, -0.084), 0.012, 10)
+	b.color(Color("#cfd4dc"), 0.2)
+	b.tube([Vector3(0, 0, 0.20), Vector3(0, 0, L * 0.6), Vector3(0, 0, L - 0.03)], [0.0062, 0.0050, 0.0042], 8)
+	b.color(Color("#22252d"), 0.3)
+	b.cyl(Vector3(0, 0, L - 0.05), Vector3(0, 0, L - 0.012), 0.0068, 8)
+	if k == 0:
+		# cabeça grande e oca, face clara com ranhuras e sola prateada
+		b.color(Color("#16181e"), 0.2)
+		b.ball(Vector3(-0.022, 0.040, L + 0.004), 0.052, 18, Vector3(0.95, 1.22, 0.66))
+		b.color(Color("#d8dce4"), 0.3)
+		b.box(Vector3(0.022, 0.042, L + 0.006), Vector3(0.008, 0.086, 0.044))
+		b.color(Color("#3a3d46"), 0.4)
+		for i in 5:
+			b.box(Vector3(0.0265, 0.042, L - 0.010 + i * 0.008), Vector3(0.001, 0.070, 0.0015))
+		b.color(Color("#ff5a4e"), 0.4)
+		b.box(Vector3(-0.022, 0.060, L + 0.039), Vector3(0.030, 0.006, 0.002))
+	elif k == 1:
+		# lâmina de ferro inclinada, com ranhuras na face
+		var tilt := Basis(Vector3(0, 1, 0), 0.45)
+		b.color(Color("#c4c9d2"), 0.22)
+		b.box(Vector3(0, 0.036, L + 0.012), Vector3(0.016, 0.082, 0.042), tilt)
+		b.box(Vector3(-0.006, 0.036, L + 0.028), Vector3(0.020, 0.086, 0.012), tilt)
+		b.color(Color("#3a3d46"), 0.4)
+		for i in 5:
+			b.box(tilt * Vector3(0.0088, 0, -0.012 + i * 0.006) + Vector3(0, 0.040, L + 0.012), Vector3(0.001, 0.062, 0.0012), tilt)
+	else:
+		# putter de cabeça larga com linha de mira
+		b.color(Color("#c4c9d2"), 0.25)
+		b.box(Vector3(0, 0.024, L + 0.006), Vector3(0.024, 0.112, 0.026))
+		b.box(Vector3(-0.022, 0.024, L + 0.006), Vector3(0.024, 0.070, 0.020))
+		b.color(Color("#16181e"), 0.5)
+		b.box(Vector3(-0.012, 0.024, L - 0.0075), Vector3(0.040, 0.004, 0.001))
+	return b.node()
+
+
+## Luva de boxe: mão acolchoada, polegar à parte, punho com faixa e debrum. Origem no centro da mão, dedos em +Z.
+## lado: 1 esquerda, -1 direita (o polegar fica para dentro).
+static func boxing_glove(c: Color, lado := 1.0) -> MeshInstance3D:
+	var b := Build.new()
+	b.color(c, 0.3)
+	b.ball(Vector3(0, 0, 0.004), 0.074, 26, Vector3(0.96, 1.10, 1.22))
+	b.ball(Vector3(-lado * 0.058, -0.012, -0.012), 0.036, 16, Vector3(0.85, 0.95, 1.55))
+	b.color(c.darkened(0.25), 0.35)
+	b.ring(Vector3(0, 0, -0.045), 0.052, 0.006, Vector3(0, 0, 1), 20, 6)
+	b.color(Color("#f4f4f4"), 0.5)
+	b.cyl(Vector3(0, 0, -0.05), Vector3(0, 0, -0.13), 0.048, 16)
+	b.color(c, 0.4)
+	b.cyl(Vector3(0, 0, -0.085), Vector3(0, 0, -0.105), 0.0492, 16)
+	b.color(c.darkened(0.35), 0.4)
+	b.ring(Vector3(0, 0, -0.13), 0.048, 0.004, Vector3(0, 0, 1), 20, 6)
+	return b.node()
+
+
+## Luvas de goleiro: mão maior (espuma), dorso em gomos e fecho no punho.
+static func keeper_gloves(a: Athlete, c := Color("#f4f4f4"), c2 := Color("#1c1c22")) -> void:
+	for s in 2:
+		var hb := 8 if s == 0 else 12
+		a.sk.set_bone_pose_scale(hb, Vector3(1.22, 1.22, 1.22))
+		var b := Build.new()
+		var d := a.palm_local(s)
+		var fwd := d.normalized()
+		var up := Vector3(0, 0, -1)          # dorso da mão (repouso: palma para a frente)
+		var side := fwd.cross(up).normalized()
+		b.color(c2, 0.6)
+		for i in 4:
+			var o := d * (0.75 + 0.14 * i) + up * 0.013
+			b.box(o, Vector3(0.012, 0.062, 0.004), Basis(side, fwd, up))
+		b.color(c2, 0.5)
+		b.ring(d * -0.18, 0.031, 0.0065, fwd, 16, 6)
+		b.color(c, 0.5)
+		b.ring(d * -0.34, 0.030, 0.005, fwd, 16, 6)
+		a.attach(hb, b.node())
+
 
 
 # ------------------------------------------------------------------ barcos
@@ -332,70 +541,61 @@ const BALLS := {
 }
 
 
-## Bola oval de rugby ou de futebol americano, com o eixo comprido em Z.
+const BALL_TIPO := {"futebol": 0, "handebol": 0, "basquete": 1, "polo": 1, "volei": 2, "praia": 2, "tenis": 3, "beisebol": 4, "softbol": 4,
+	"cricket": 5, "golfe": 6, "hoquei": 6, "mesa": 7, "lacrosse": 7, "squash": 8}
+static var _ball_mesh: Dictionary = {}
+
+
+static func _ball_node(key: String, tipo: int, c1: Color, c2: Color, c3: Color, R: float, esc := Vector3.ONE, rug := 0.45) -> MeshInstance3D:
+	var mk := "%s|%.4f" % [key, R]
+	if not _ball_mesh.has(mk):
+		var sm := SphereMesh.new()
+		sm.radius = 1.0
+		sm.height = 2.0
+		sm.radial_segments = 48 if R > 0.05 else 28
+		sm.rings = 24 if R > 0.05 else 14
+		# a esfera vira malha com a escala da bola já aplicada (as ovais não são redondas)
+		var arr := sm.get_mesh_arrays()
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		for i in vs.size():
+			var v := vs[i]
+			vs[i] = v * esc * R
+			ns[i] = (v / esc).normalized()
+		arr[Mesh.ARRAY_VERTEX] = vs
+		arr[Mesh.ARRAY_NORMAL] = ns
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/bola.gdshader")
+		m.set_shader_parameter("tipo", tipo)
+		m.set_shader_parameter("c1", c1)
+		m.set_shader_parameter("c2", c2)
+		m.set_shader_parameter("c3", c3)
+		m.set_shader_parameter("esc", esc * R)
+		m.set_shader_parameter("rug", rug)
+		am.surface_set_material(0, m)
+		_ball_mesh[mk] = am
+	var mi := MeshInstance3D.new()
+	mi.mesh = _ball_mesh[mk]
+	return mi
+
+
+## Bola oval de rugby ou de futebol americano, com o eixo comprido em Z: gomos costurados e, na de couro, cadarço.
 static func oval(flag := false) -> MeshInstance3D:
-	var b := Build.new()
-	b.color(Color("#8a4a26") if flag else Color("#f4f4f0"), 0.5)
-	b.ball(Vector3.ZERO, 0.10, 20, Vector3(0.88, 0.88, 1.45))
-	b.color(Color("#f4f4f0") if flag else Color("#1f5fd0"), 0.5)
 	if flag:
-		for i in 5:
-			b.box(Vector3(0, 0.088 - absf(i - 2) * 0.002, (i - 2) * 0.022), Vector3(0.04, 0.006, 0.006))
-	for z: float in [-0.075, 0.075]:
-		b.ring(Vector3(0, 0, z), 0.0755, 0.006, Vector3.BACK, 22, 6)
-	return b.node()
+		return _ball_node("oval_flag", 21, Color("#8a4a26"), Color("#f4f4f0"), Color.WHITE, 0.10, Vector3(0.88, 0.88, 1.45))
+	return _ball_node("oval_rugbi", 20, Color("#f4f4f0"), Color("#1f5fd0"), Color.WHITE, 0.10, Vector3(0.88, 0.88, 1.45))
 
 
+## Bola de cada esporte, com gomos, costuras, canais, covinhas ou feltro pintados por pixel (bola.gdshader).
 static func ball(kind: String, k := 1.0) -> MeshInstance3D:
 	var d: Array = BALLS[kind]
-	var R: float = float(d[0]) * k
-	var c1 := Color(str(d[1]))
 	var c2 := Color(str(d[2]))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ico: Array = []
-	var g := (1.0 + sqrt(5.0)) / 2.0
-	for s: float in [-1.0, 1.0]:
-		for s2: float in [-1.0, 1.0]:
-			ico.append(Vector3(0, s, g * s2).normalized())
-			ico.append(Vector3(s, g * s2, 0).normalized())
-			ico.append(Vector3(g * s2, 0, s).normalized())
-	var tint := func(n: Vector3) -> Color:
-		match kind:
-			"futebol", "handebol":
-				for v: Vector3 in ico:
-					if n.dot(v) > 0.935:
-						return c2
-				return c1
-			"basquete":
-				if absf(n.x) < 0.035 or absf(n.y) < 0.035 or absf(absf(n.z) - 0.55 - 0.25 * n.y * n.y) < 0.04:
-					return c2
-				return c1
-			"volei", "praia":
-				return c2 if sin(atan2(n.x, n.z) * 3.0 + n.y * 3.0) > 0.25 else c1
-			"beisebol", "softbol", "tenis", "cricket":
-				var w := n.y - 0.45 * sin(2.0 * atan2(n.x, n.z)) if kind != "cricket" else n.y
-				return c2 if absf(w) < 0.07 else c1
-		return c1
-	var S := 40 if float(d[0]) > 0.06 else 20
-	var T := S / 2
-	for i in T:
-		for j in S:
-			var q: Array = []
-			for e: Array in [[0, 0], [1, 0], [1, 1], [0, 1]]:
-				var th := PI * (i + int(e[0])) / T
-				var ph := TAU * (j + int(e[1])) / S
-				q.append(Vector3(sin(th) * cos(ph), cos(th), sin(th) * sin(ph)))
-			var c: Color = tint.call((q[0] + q[1] + q[2] + q[3]).normalized())
-			for x: int in [0, 1, 2, 0, 2, 3]:
-				st.set_color(Color(c.r, c.g, c.b, 0.55))
-				st.set_uv(Vector2.ZERO)
-				st.set_normal(q[x])
-				st.add_vertex(q[x] * R)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = Build.material()
-	return mi
+	if kind == "polo":
+		c2 = Color("#1c1c22")
+	return _ball_node(kind, int(BALL_TIPO.get(kind, 7)), Color(str(d[1])), c2, Color("#f6f6f2"), float(d[0]) * k, Vector3.ONE,
+		float({"mesa": 0.35, "lacrosse": 0.6, "futebol": 0.4, "volei": 0.5, "praia": 0.55}.get(kind, 0.45)))
 
 
 ## Raquete: cabo na origem (palma), cabeça para +Y, face para +Z.
@@ -434,7 +634,13 @@ static func racket(kind: String, c: Color) -> Node3D:
 		pts.append(ctr + Vector3(cos(t) * R.x, sin(t) * R.y, 0))
 	b.tube(pts, 0.0095 if kind != "badminton" else 0.006, 6, true)
 	b.color(Color("#f2f2e4"), 0.8)
-	var k := 9
+	# fita branca na empunhadura e tampa
+	b.color(Color("#eeeeea"), 0.85)
+	b.cyl(Vector3(0, -0.118, 0), Vector3(0, 0.02, 0), (0.016 if kind != "badminton" else 0.012) + 0.0012, 8)
+	b.color(Color("#17181d"), 0.6)
+	b.cyl(Vector3(0, -0.125, 0), Vector3(0, -0.117, 0), (0.016 if kind != "badminton" else 0.012) + 0.0035, 8)
+	b.color(Color("#f2f2e4"), 0.8)
+	var k := 15
 	for i in range(1, k):
 		var u := i / float(k) * 2.0 - 1.0
 		var h2 := sqrt(1.0 - u * u)

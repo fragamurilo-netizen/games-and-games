@@ -85,12 +85,7 @@ func _gear() -> void:
 			Gear.vest(a, Color("#d8303a") if i == 0 else Color("#2a5ad0"))
 		else:
 			for s in 2:
-				var b := Build.new()
-				b.color(Color("#d8303a") if i == 0 else Color("#2a5ad0"), 0.3)
-				b.ball(Vector3(0, 0, 0), 0.075, 28, Vector3(0.95, 1.12, 1.25))
-				b.color(Color("#f4f4f4"), 0.5)
-				b.cyl(Vector3(0, 0, -0.05), Vector3(0, 0, -0.13), 0.048, 12)
-				var n := b.node()
+				var n := Gear.boxing_glove(Color("#d8303a") if i == 0 else Color("#2a5ad0"), 1.0 if s == 0 else -1.0)
 				var bi := 8 if s == 0 else 12
 				var f := (a.palm_local(s)).normalized()
 				var up := Vector3(0, 0, 1)
@@ -116,15 +111,10 @@ func _gear_one(a: Athlete) -> void:
 	away[0] = a
 	# só o adversário novo recebe luvas azuis
 	for s in 2:
-		var b := Build.new()
-		b.color(Color("#2a5ad0"), 0.3)
-		b.ball(Vector3(0, 0, 0), 0.075, 28, Vector3(0.95, 1.12, 1.25))
-		b.color(Color("#f4f4f4"), 0.5)
-		b.cyl(Vector3(0, 0, -0.05), Vector3(0, 0, -0.13), 0.048, 12)
 		var f := (a.palm_local(s)).normalized()
 		var up := Vector3(0, 0, 1)
 		var x := up.cross(f).normalized()
-		a.attach(8 if s == 0 else 12, b.node(), Transform3D(Basis(x, f.cross(x), f), a.palm_local(s) * 1.05 - Vector3(0.02 if s == 1 else -0.02, 0, 0)))
+		a.attach(8 if s == 0 else 12, Gear.boxing_glove(Color("#2a5ad0"), 1.0 if s == 0 else -1.0), Transform3D(Basis(x, f.cross(x), f), a.palm_local(s) * 1.05 - Vector3(0.02 if s == 1 else -0.02, 0, 0)))
 	a.grip = [1.0, 1.0]
 	home[0] = keep
 	away[0] = c

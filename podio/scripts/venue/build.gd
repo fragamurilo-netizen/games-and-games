@@ -139,21 +139,32 @@ func cyl(a: Vector3, b: Vector3, r: float, segs := 14) -> Build:
 
 ## Sólido de revolução em volta de Y: perfil [[raio, y], ...] de baixo para cima.
 func lathe(c: Vector3, prof: Array, segs := 20, scl := Vector3.ONE) -> Build:
-	for i in prof.size() - 1:
+	# normal de cada trecho do perfil; nos pontos em que o perfil dobra pouco, a normal é a média dos dois
+	# trechos (superfície lisa, sem faixas); nas quinas de verdade, cada trecho fica com a sua
+	var m := prof.size()
+	var sn: Array = []
+	for i in m - 1:
+		sn.append(Vector2(float(prof[i + 1][1]) - float(prof[i][1]), float(prof[i][0]) - float(prof[i + 1][0])).normalized())
+	for i in m - 1:
 		var r0 := float(prof[i][0])
 		var y0 := float(prof[i][1])
 		var r1 := float(prof[i + 1][0])
 		var y1 := float(prof[i + 1][1])
-		var nn := Vector2(y1 - y0, r0 - r1).normalized()
+		var na: Vector2 = sn[i]
+		var nb: Vector2 = sn[i]
+		if i > 0 and (sn[i - 1] as Vector2).dot(sn[i]) > 0.6:
+			na = ((sn[i - 1] as Vector2) + (sn[i] as Vector2)).normalized()
+		if i < m - 2 and (sn[i + 1] as Vector2).dot(sn[i]) > 0.6:
+			nb = ((sn[i + 1] as Vector2) + (sn[i] as Vector2)).normalized()
 		for k in segs:
 			var t0 := TAU * k / segs
 			var t1 := TAU * (k + 1) / segs
 			var d0 := Vector3(cos(t0), 0, sin(t0))
 			var d1 := Vector3(cos(t1), 0, sin(t1))
 			var p := [d0 * r0 + Vector3.UP * y0, d1 * r0 + Vector3.UP * y0, d1 * r1 + Vector3.UP * y1, d0 * r1 + Vector3.UP * y1]
-			var nr := [d0 * nn.x + Vector3.UP * nn.y, d1 * nn.x + Vector3.UP * nn.y]
-			for q: Array in [[0, 0], [1, 1], [2, 1], [0, 0], [2, 1], [3, 0]]:
-				_v(c + (p[q[0]] as Vector3) * scl, nr[q[1]])
+			var nr := [d0 * na.x + Vector3.UP * na.y, d1 * na.x + Vector3.UP * na.y, d1 * nb.x + Vector3.UP * nb.y, d0 * nb.x + Vector3.UP * nb.y]
+			for q: int in [0, 1, 2, 0, 2, 3]:
+				_v(c + (p[q] as Vector3) * scl, (nr[q] as Vector3) / scl)
 	return self
 
 
