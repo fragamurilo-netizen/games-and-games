@@ -2,7 +2,8 @@ extends Node
 ## Foto de perto dos materiais e do acabamento das peças do cenário, num estúdio.
 ## bash tools/run.sh --foto material_shot --o=amostras     (sai em /tmp/mat_<o><n>.jpg e imprime ms por quadro)
 ## --o=amostras (uma caixa, uma esfera e um tubo de cada classe de material), moveis (mobília de Props de perto),
-##     perfis (perfis e miudezas do Build), pisos (faixas de cada piso com linhas pintadas)
+##     perfis (perfis e miudezas do Build), pisos (faixas de cada piso com linhas pintadas), aparelhos (ginástica,
+##     natação e raquetes), campo (atletismo de campo), cesta (cesta de basquete e postes de vôlei)
 ## --q=0|1|2 qualidade   --x --h --z posição da câmera   --lx --ly --lz para onde olha   --ceu=dia|interno   --n=sufixo
 func _ready() -> void:
 	var a := {}
@@ -92,6 +93,43 @@ func _ready() -> void:
 			w.add_child(b.node())
 			pos = Vector3(0.1, 0.9, 1.9)
 			look = Vector3(0.1, 0.1, -0.4)
+		"aparelhos":
+			Stage.ground(w, "lona", Vector2(30, 20))
+			var b := Build.new()
+			PropsGinastica.beam(b, Props.xf(Vector3(-3.2, 0, 0), 90.0))
+			PropsGinastica.mat(b, Vector3(-3.2, 0, 1.6), 3.0, 2.0, 0.2)
+			PropsGinastica.pommel(b, Props.xf(Vector3(1.0, 0, -0.5)))
+			PropsGinastica.springboard(b, Props.xf(Vector3(3.6, 0, 1.2), 200.0))
+			PropsRaias.start_block(b, Props.xf(Vector3(-0.6, 0, 2.2), 160.0))
+			PropsRaias.basket(b, Props.xf(Vector3(0.4, 0, 2.4), 20.0))
+			PropsRaquetes.towel_box(b, Props.xf(Vector3(1.3, 0, 2.5), -15.0))
+			PropsGinastica.deck_speaker(b, Props.xf(Vector3(4.4, 0, -0.6), -20.0))
+			w.add_child(b.node())
+			PropsSaltos.vault_table(w, -2.6)
+			pos = Vector3(0.3, 1.9, 6.2)
+			look = Vector3(0.3, 0.6, 0)
+		"campo":
+			Stage.ground(w, "grama", Vector2(30, 20))
+			var b := Build.new()
+			Props.people(w, PropsCampo.athletes_area(b, Props.xf(Vector3(-2.6, 0, -0.5)), 3.0), true, 5)
+			PropsCampo.rack(b, Props.xf(Vector3(1.2, 0, 0.6)), "peso")
+			PropsCampo.rack(b, Props.xf(Vector3(1.4, 0, -1.2)), "martelo")
+			PropsCampo.edm(b, Props.xf(Vector3(2.9, 0, 0.9), -20.0))
+			PropsCampo.chalk(b, Props.xf(Vector3(0.0, 0, 1.4)))
+			PropsCampo.cone(b, Vector3(-0.6, 0, 1.8))
+			PropsCampo.mat(b, Vector3(5.6, 0, -1.0), 3.0, 4.0, 0.7)
+			PropsCampo.standards(b, Vector3(3.9, 0, -1.0), 2.0, 2.4)
+			Props.people(w, [PropsRaias.high_chair(b, Props.xf(Vector3(-5.4, 0, 0.4), 30.0))], true, 9)
+			w.add_child(b.node())
+			PropsCampo.circle(w, Vector3(-0.2, 0, 3.4), 1.0675, true)
+			pos = Vector3(0.6, 1.9, 6.8)
+			look = Vector3(0.6, 0.8, 0)
+		"cesta":
+			Stage.ground(w, "madeira", Vector2(30, 20))
+			PropsJogo.hoop(w, -1.0, 4.0, 3.05)
+			PropsJogo.volley_posts(w, 2.0, 2.6, 2.43, Color("#2a55c0"))
+			pos = Vector3(2.6, 2.6, 2.2)
+			look = Vector3(0.0, 2.6, -3.2)
 		"pisos":
 			var kinds: Array = str(a.get("k", "madeira,tartan,tatame,lona,concreto,asfalto,terra,areia,quadra_azul,grama")).split(",")
 			for i in kinds.size():

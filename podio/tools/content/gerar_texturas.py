@@ -253,7 +253,7 @@ h = band(M, 2, 8, 170) * 0.25 + band(M, 30, 90, 171) * 0.22 - (band(M, 26, 44, 1
 man = band(M, 1.5, 5, 174)
 save_mat('concreto', h, 4.5, soft(man, 0.16), 0.5 + 0.13 * man / 2.0 + 0.10 * band(M, 20, 70, 175) / 2.0 - 0.3 * (band(M, 26, 44, 172) > 2.3))
 # 8 desgaste: A = riscos (0 sem, 1 risco), B = sujeira em manchas (0 limpo, 1 sujo); normal dos riscos
-rs = np.maximum(riscos(M, 260, 180), 0.6 * riscos(M, 500, 181, (1, 1), (6, 40)))
+rs = np.maximum(riscos(M, 70, 180, (1, 1), (30, 150)) * 0.8, 0.5 * riscos(M, 260, 181, (1, 1), (6, 40))) ** 1.3
 suj = nz(band(M, 3, 9, 182) + 0.5 * band(M, 12, 40, 183))
 save_mat('desgaste', -rs, 2.0, suj, rs)
 # 9 carpete e feltro: fibras curtas em todas as direções

@@ -142,7 +142,7 @@ void fragment() {
 		pert *= A.z;
 		if (q >= 2) {
 			// desgaste: riscos (A) e sujeira em manchas (B), pela face dominante
-			vec3 pw = mp / 0.85;
+			vec3 pw = mp / 0.55;
 			vec3 gx = dFdx(pw);
 			vec3 gy = dFdy(pw);
 			vec4 ds;
@@ -153,9 +153,9 @@ void fragment() {
 			float suj = ds.b;
 			float liso = 1.0 - smoothstep(0.3, 0.7, r);
 			// riscos aparecem no que é liso; manchas foscas no resto
-			float rk = (metal > 0.5 ? 0.45 : 1.0) * liso;
+			float rk = (metal > 0.5 ? 0.22 : 1.0) * liso;
 			r = clamp(r + risco * 0.26 * rk + (suj - 0.5) * 0.10, 0.04, 1.0);
-			c = mix(c, c * 1.12 + 0.015, risco * 0.30 * rk);
+			c = mix(c, c * 1.10 + 0.012, risco * 0.24 * rk);
 			c *= 1.0 - 0.10 * smoothstep(0.5, 0.9, suj) * (1.0 - liso);
 			// quinas: tinta gasta, metal aparecendo, madeira e plástico mais claros
 			float gasto = edge * smoothstep(0.30, 0.75, suj * 0.7 + risco + 0.25 * n3(mp * 37.0));
