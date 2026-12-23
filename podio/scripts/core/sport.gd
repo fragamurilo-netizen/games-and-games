@@ -1,0 +1,226 @@
+class_name Sport
+extends Node3D
+## Base de todas as provas. Fluxo: load_all() monta o cenário e os atletas, depois step(dt) roda
+## apresentação, disputa e resultado. O jogo ouve `finished` com a classificação.
+##
+## Cada esporte escreve: _casting() (uniformes), _setup() (cenário e lugar dos atletas), _play()
+## (começo da disputa), _tick(dt), _hud(h), _bot(dt) (joga sozinho nos testes).
+
+signal finished(results: Array)
+
+var ev: Dictionary = {}            # prova (data/esportes.json)
+var people: Array = []             # atletas; people[me] é o do jogador
+var me := 0
+var dif := 1                       # 0 fácil, 1 normal, 2 difícil
+var rng := RandomNumberGenerator.new()
+var cam: TvCam
+var hud: Hud
+var ath: Array[Athlete] = []
+var phase := "intro"               # intro, play, fim
+var t := 0.0                       # tempo desde o começo da disputa
+var pt := 0.0                      # tempo na fase
+var results: Array = []            # [{p, valor, txt}] do melhor para o pior
+var hype := 0.25
+var hype_base := 0.25
+var intro_len := 6.0
+var slow := 1.0                    # câmera lenta
+var _done_sent := false
+var _timers: Array = []
+var _shk := 0.0
+
+
+func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
+	ev = p_ev
+	people = p_people
+	hud = p_hud
+	if sd == 0:
+		rng.randomize()
+	else:
+		rng.seed = sd
+	for i in people.size():
+		if people[i].get("eu", false):
+			me = i
+	cam = TvCam.new()
+	add_child(cam)
+	cam.make_current()
+
+
+## Uniforme de cada atleta: [[pessoa, tipo, fora?], ...]. Padrão: um corpo por pessoa.
+func _casting() -> Array:
+	var out: Array = []
+	for p: Dictionary in people:
+		out.append([p, str(ev.get("kit", "atletismo"))])
+	return out
+
+
+func specs() -> Array:
+	var out: Array = []
+	for c: Array in _casting():
+		out.append(Cast.spec_of(c[0], Kits.make(c[1], c[0], c.size() > 2 and c[2])[0]))
+	return out
+
+
+## Monta tudo na cena (corpos já prontos em Cast).
+func build() -> void:
+	for c: Array in _casting():
+		var a := Cast.make(c[0], c[1], c.size() > 2 and c[2])
+		add_child(a)
+		ath.append(a)
+	_setup()
+	_intro_cam(0.0)
+	cam.cut(cam.pos, cam.at, cam.zoom)
+
+
+func P(i := -1) -> Dictionary:
+	return people[me if i < 0 else i]
+
+
+func A(i := -1) -> Athlete:
+	return ath[me if i < 0 else i]
+
+
+# ------------------------------------------------------------------ a escrever em cada esporte
+
+func _setup() -> void:
+	pass
+
+
+func _play() -> void:
+	pass
+
+
+func _tick(_dt: float) -> void:
+	pass
+
+
+func _hud(_h: Hud) -> void:
+	pass
+
+
+func _bot(_dt: float) -> void:
+	pass
+
+
+func _intro_cam(u: float) -> void:
+	cam.to(Vector3(lerpf(-14, -6, u), lerpf(6, 3, u), 14), Vector3(0, 1, 0), 45, 3.0)
+
+
+## Linhas de explicação da prova, com teclas entre chaves.
+func help() -> Array:
+	return ev.get("ajuda", [])
+
+
+# ------------------------------------------------------------------ laço
+
+func step(dt: float) -> void:
+	dt *= slow
+	pt += dt
+	if phase == "intro":
+		_intro_cam(clampf(pt / intro_len, 0, 1))
+		if (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):
+			start_play()
+	elif phase == "play":
+		t += dt
+		if Ctl.bot_on:
+			_bot(dt)
+		for i in range(_timers.size() - 1, -1, -1):
+			_timers[i][0] -= dt
+			if _timers[i][0] <= 0.0:
+				var f: Callable = _timers[i][1]
+				_timers.remove_at(i)
+				f.call()
+		_tick(dt)
+	elif phase == "fim":
+		_after(dt)
+	hype = move_toward(hype, hype_base, dt * 0.16)
+	Stage.hype(clampf(hype, 0, 1))
+	Sfx.crowd(0.35 + 0.65 * clampf(hype, 0, 1))
+	# toda pancada que treme a câmera também treme o controle
+	if cam.shake > _shk + 0.02:
+		Ctl.rumble(cam.shake * 0.8, minf(cam.shake * 1.8, 1.0), 0.12 + cam.shake * 0.35)
+	_shk = cam.shake
+	cam.step(dt)
+	if not visible_anim():
+		return
+	for a in ath:
+		a.set_process(false)
+		if a.visible:
+			a.advance(dt)
+
+
+static var draw_anim := true
+static func visible_anim() -> bool:
+	return draw_anim
+
+
+func start_play() -> void:
+	phase = "play"
+	pt = 0.0
+	t = 0.0
+	Ctl.poll()
+	_play()
+
+
+## Anota o instante de um lance no teste (RASTRO=1), para escolher as fotos.
+func note(m: String) -> void:
+	if OS.has_environment("RASTRO"):
+		print("  t=%.2f %s" % [t, m])
+
+
+func after(sec: float, f: Callable) -> void:
+	_timers.append([sec, f])
+
+
+func cheer(v := 0.8) -> void:
+	if v >= 1.0:
+		Ctl.rumble(0.5, 0.35, 0.45)
+	hype = maxf(hype, v)
+	Sfx.cheer(v)
+
+
+## Encerra a disputa. rows do melhor para o pior: {p, valor, txt}.
+func finish(rows: Array, wait := 2.5) -> void:
+	if phase == "fim":
+		return
+	results = rows
+	phase = "fim"
+	pt = 0.0
+	slow = 1.0
+	set_meta("espera", wait)
+
+
+func _after(_dt: float) -> void:
+	if not _done_sent and pt > float(get_meta("espera", 2.5)):
+		_done_sent = true
+		finished.emit(results)
+
+
+## Ordena linhas por valor. low = menor vence.
+static func rank(rows: Array, low := false) -> Array:
+	var r := rows.duplicate()
+	r.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["valor"]) < float(b["valor"]) if low else float(a["valor"]) > float(b["valor"]))
+	return r
+
+
+static func fmt_time(s: float, dec := 2) -> String:
+	if s < 60.0:
+		return (("%." + str(dec) + "f") % s).replace(".", ",")
+	var m := int(s / 60.0)
+	if m >= 60:
+		return "%d:%02d:%02d" % [m / 60, m % 60, int(s) % 60]
+	return (("%d:%0" + str(3 + dec) + "." + str(dec) + "f") % [m, s - m * 60.0]).replace(".", ",") if dec > 0 else "%d:%02d" % [m, int(s) % 60]
+
+
+static func num(v: float, dec := 2) -> String:
+	return (("%." + str(dec) + "f") % v).replace(".", ",")
+
+
+## Força de um rival nesta prova (0..1), já com a dificuldade.
+func power(i: int) -> float:
+	return clampf(float(people[i]["forca"]) + [-0.12, 0.0, 0.1][dif], 0.15, 1.1)
+
+
+## Valor pela dificuldade (fácil, normal, difícil).
+func byd(a: float, b: float, c: float) -> float:
+	return a if dif == 0 else (b if dif == 1 else c)

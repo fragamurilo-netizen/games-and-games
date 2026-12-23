@@ -1,0 +1,39 @@
+name: Verificar Pódio
+# Roda em cada PR e em cada push na main que mexa no jogo. Falha se algum script não compilar, se uma
+# prova travar ou der erro com o robô jogando, ou se a campanha não chegar ao fim.
+on:
+  pull_request:
+    paths: ['podio/**', '.github/workflows/verificar-podio.yml']
+  push:
+    branches: [main]
+    paths: ['podio/**', '.github/workflows/verificar-podio.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verificar-podio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: podio
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Scripts compilam
+        run: bash tools/ci.sh scripts
+      - name: Todas as provas, jogadas pelo robô
+        run: bash tools/ci.sh provas
+      - name: Campanha do título à cerimônia final
+        run: bash tools/ci.sh campanha

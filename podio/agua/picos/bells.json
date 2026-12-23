@@ -1,0 +1,56 @@
+{
+ "id": "bells",
+ "nome": "Bells Beach",
+ "lugar": "Victoria, Austrália",
+ "lado": -1,
+ "altura": 2.7,
+ "periodo": 14,
+ "vento": 4,
+ "z_pico": -95,
+ "corrida": 7.4,
+ "corrida_tras": 11,
+ "alcance": 200,
+ "alcance_tras": 45,
+ "arredonda": 12,
+ "tipo": 1.15,
+ "tubos": [
+  [
+   120,
+   20,
+   1.7
+  ]
+ ],
+ "secoes": [
+  [
+   80,
+   -0.2,
+   14
+  ]
+ ],
+ "variacao": 0.4,
+ "tubo_dura": 2.0,
+ "declive": 0.045,
+ "gama": 0.88,
+ "plato": 0.45,
+ "coral": 0.25,
+ "areia_declive": 0.095,
+ "areia_topo": 3.2,
+ "areia_tinta": [
+  1.45,
+  1.2,
+  0.88
+ ],
+ "obliquo": 0.05,
+ "agua": {
+  "absorve": [
+   0.46,
+   0.095,
+   0.08
+  ],
+  "espalha": [
+   0.0038,
+   0.0135,
+   0.014
+  ]
+ }
+}
