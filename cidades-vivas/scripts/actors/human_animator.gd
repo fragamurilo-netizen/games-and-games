@@ -89,6 +89,10 @@ var _wait_n := 0
 var _wait_legs: Array = []
 var _wait_root := Vector3.ZERO
 var _wait_weight := 0.0
+var _touch_at := Vector3.ZERO  # ponto do mundo que a mão toca (maçaneta)
+var _touch_t := 0.0
+var _touch_w := 0.0
+var _touch_side := 1
 var _hands := Vector2.ZERO     # mão esquerda e direita: 0 solta, 1 punho
 var _phase := 0.0
 var _run := 0.0
@@ -106,6 +110,7 @@ var _planted := false
 var _street_motion := false
 const UPRIGHT := ["em_pe", "andar", "correr", "em_pe_falando", "conversar", "escutar", "celular"]
 const SEATS := ["sentado", "sentado_mesa", "sentar_falando", "comer"]
+const BEDS := ["dormir", "deitado"]
 const ENTER_RATE := 1.35       # o clipe de sentar roda um pouco mais rápido
 const LEAVE_RATE := 1.25
 const STREET_ACTIONS := ["", "olhar_faixa", "recuo_faixa", "agradecer_faixa"]
@@ -310,6 +315,8 @@ func set_pose(p: String, fade := 0.25) -> void:
 	_blend = 0.0
 	_picks = 0
 	_pick_clip()
+	if p == "sentar_na_cama":
+		_fade = pose_length(p)      # deitado até sentado na beirada, num movimento só
 	_enter = MotionClips.clip("sentar") if stood and p in SEATS else null
 
 
@@ -338,7 +345,7 @@ func shift_root(off: Vector3) -> void:
 
 ## Duração das poses que acabam sozinhas.
 static func pose_length(p: String) -> float:
-	return {"levantar_costas": 1.7, "levantar_brucos": 1.9, "levantar_assento": 0.86}.get(p, 0.0)
+	return {"levantar_costas": 1.7, "levantar_brucos": 1.9, "levantar_assento": 0.86, "sentar_na_cama": 1.05}.get(p, 0.0)
 
 
 ## Onde o quadril termina no chão (frente do corpo) ao fim de uma pose de levantar.
@@ -413,6 +420,8 @@ func update(delta: float) -> void:
 			rots[i] = (_from_rot[i] as Quaternion).slerp(rots[i], k)
 		root = _from_root.lerp(root, k)
 	_cur_root = root
+	if _touch_t > 0.0 or _touch_w > 0.0:
+		_touch_layer(rots, root, delta)
 	for i in rots.size():
 		sk.set_bone_pose_rotation(i, rots[i])
 	sk.set_bone_pose_position(B.RAIZ, _rest_root + root)
@@ -870,7 +879,7 @@ func _compute(p: String, r: Array) -> Vector3:
 			return _through_door(r, hip)
 		"andar", "correr", "esgueirar":
 			root = _locomotion(r, p)
-		"sentado", "sentado_mesa", "sentar_falando", "sentado_alto", "dirigir", "car_driver", "car_passenger", "comer", "balanco":
+		"sentado", "sentar_na_cama", "sentado_mesa", "sentar_falando", "sentado_alto", "dirigir", "car_driver", "car_passenger", "comer", "balanco":
 			root = _sit(r, p, hip)
 		"deitado", "dormir", "intimidade", "morto", "caido":
 			root = _lie(r, p, hip)
@@ -1582,6 +1591,11 @@ func _locomotion(r: Array, p: String) -> Vector3:
 
 ## Resolve o cotovelo no plano do braço até o aro, sem alongar os ossos.
 func _hold_wheel(r: Array, side: int, root: Vector3) -> void:
+	_arm_to(r, side, root, _wheel_center + Vector3(side * 0.175, -0.015, -0.065), Vector3(side * 0.3, -1, 0))
+
+
+## Leva o punho até `wrist` (no espaço do esqueleto); o cotovelo dobra para o lado de `hint`.
+func _arm_to(r: Array, side: int, root: Vector3, wrist: Vector3, hint: Vector3) -> void:
 	var arm := B.BRACO_E if side == 1 else B.BRACO_D
 	var shoulder := _rest_root + root
 	var parent := Quaternion.IDENTITY
@@ -1590,15 +1604,41 @@ func _hold_wheel(r: Array, side: int, root: Vector3) -> void:
 		parent *= r[bone]
 	var upper := sk.get_bone_rest(arm + 1).origin
 	var lower := sk.get_bone_rest(arm + 2).origin
-	var wrist := _wheel_center + Vector3(side * 0.175, -0.015, -0.065)
 	var axis := (wrist - shoulder).normalized()
 	var distance := clampf(shoulder.distance_to(wrist), 0.05, upper.length() + lower.length() - 0.001)
 	var along := (upper.length_squared() - lower.length_squared() + distance * distance) / (2.0 * distance)
-	var bend := Vector3(side * 0.3, -1, 0).slide(axis).normalized()
+	var bend := hint.slide(axis).normalized()
 	var elbow := axis * along + bend * sqrt(maxf(0.0, upper.length_squared() - along * along))
 	r[arm] = Quaternion(upper.normalized(), parent.inverse() * elbow.normalized())
 	var forearm := parent * (r[arm] as Quaternion)
 	r[arm + 1] = Quaternion(lower.normalized(), forearm.inverse() * (axis * distance - elbow).normalized())
+
+
+## A mão vai até um ponto do mundo (a maçaneta). Quem chama repete a cada quadro enquanto quiser a
+## mão lá; parou de chamar, o braço volta sozinho.
+func touch(at: Vector3) -> void:
+	_touch_at = at
+	_touch_t = 0.12
+
+
+func _touch_layer(r: Array, root: Vector3, delta: float) -> void:
+	_touch_t -= delta
+	var at := sk.global_transform.affine_inverse() * _touch_at
+	if _touch_w <= 0.0:
+		_touch_side = 1 if at.x > 0.0 else -1
+	var busy := carrying or hold != "" or aiming or action != "" or fight_style != "" or lod > 1
+	var shoulder := Vector3(_touch_side * 0.1 * H, 0.81 * H, 0.0)
+	var near := at.z > 0.08 and at.distance_to(shoulder) < 0.62 * H
+	_touch_w = move_toward(_touch_w, 1.0 if _touch_t > 0.0 and near and not busy else 0.0, delta * 5.0)
+	if _touch_w <= 0.0:
+		return
+	var arm := B.BRACO_E if _touch_side == 1 else B.BRACO_D
+	var upper: Quaternion = r[arm]
+	var lower: Quaternion = r[arm + 1]
+	_arm_to(r, _touch_side, root, at - (at - shoulder).normalized() * 0.05 * H, Vector3(_touch_side * 0.5, -1, -0.2))
+	var k := smoothstep(0.0, 1.0, _touch_w)
+	r[arm] = upper.slerp(r[arm], k)
+	r[arm + 1] = lower.slerp(r[arm + 1], k)
 
 
 func _through_door(r: Array, hip: float) -> Vector3:

@@ -1985,10 +1985,18 @@ Pedido do Murilo (22/12/2026): "animações muito melhores", já pensando na câ
 - Conferir: `-- --tool=movimentos_test` e `-- --tool=preview_movimentos --poses=... --clipes=...`.
 - Levantar da cadeira (`SeatExit`): jogador e moradores perto da câmera levantam onde estavam e andam
   até o ponto de saída. A rotina do morador espera por ele (`Person.rising`). Longe da câmera, com o
-  tempo acelerado ou em fuga, a troca é direta. Camas e bancos altos ainda saem direto.
+  tempo acelerado ou em fuga, a troca é direta. Da cama, primeiro senta na beirada. Bancos altos
+  ainda saem direto.
 - Pegar objeto (`PickUp`, chamado por `Player._pick`): chega perto, abaixa (ou estende a mão se ele
   está em cima de algo) e o objeto só se move quando as mãos chegam. Teste: `pegar_test`.
-- Falta: levantar da cama, abrir porta com a mão na maçaneta, trabalhos por
+- Porta (`Door._hand_on`, `HumanAnimator.touch`): quem abre põe a mão na maçaneta e a folha espera
+  até 0,7 s por ela; correndo, abre de mais longe. `touch` serve para qualquer ponto do mundo.
+- Próximo passo (parado em 22/12 a pedido do Murilo): conferir a verificação do PR de cama e porta; na
+  porta aberta pelo lado de trás (-Z) o punho para a 20 cm da maçaneta (do outro lado, 12 cm), vale
+  aproximar; rever levantar e porta em 1ª pessoa, que ainda não foi olhado; medir no PC dele.
+- `enter_test` (fora do CI) falha em 5 de 9 prédios também na main sem este trabalho: na casa, na loja e
+  na mansão o chão fica abaixo da porta (4,7 m na casa); sobrado e barraco falham lá dentro.
+- Falta: trabalhos por
   profissão (varrer, martelar, cavar, colher já existem na origem), mãos presas ao objeto por IK.
 ## Voz dos moradores · branch `claude/project-thread-2mrvnp`
 
