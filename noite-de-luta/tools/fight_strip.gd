@@ -16,7 +16,7 @@ extends SceneTree
 ## --estilos usa os dez golpes da 1.91, pressão no clinch e disputa da guarda no caso arena.
 ## --evolucao abre o caso arena com as variações de encontro, troca de base e passo.
 ## --entrada inclui a apresentação inteira. --marcas inclui contato e cortes de teste no caso arena.
-## Caso castigo: dois atletas já machucados trocando golpes. --sangue=0 a 1 abre a cena com sangue no corpo, no calção e nas luvas.
+## Caso abalado: dois golpes limpos deixam o atleta 1 balançado. Caso castigo: dois atletas já machucados trocando golpes. --sangue=0 a 1 abre a cena com sangue no corpo, no calção e nas luvas.
 ## Casos: corner, exame, cerimonia (--decision=0 --announce=cinturao), intro, troca, clinch, chao, intervalo, ko (e ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo, ko_perna, ko_em_pe), golpes (golpes2..9), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
 ## vencedor depois do fim (use --tail=9 para ver tudo).
 
@@ -143,8 +143,36 @@ func _cases() -> Dictionary:
 			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 2.0, "dist": 2, "rock": [0.0, 0.8]}),
 			_b("fim", 0, S, {"m": "KO", "ko": "costas"}),
 		],
+		# O chão inteiro: queda, golpes, passagens, raspagem e o triângulo.
+		"chao_inteiro": [
+			{"wait": 0.7},
+			_b("golpe", 1, S, {"k": "jab", "z": "head", "hit": false, "def": "slip"}),
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 0.5}),
+			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 2.0},
+			_b("gnp", 0, "chao:guarda:0", {"gk": "soco", "hit": true, "dmg": 0.6, "z": "head"}),
+			_b("gnp", 0, "chao:guarda:0", {"gk": "soco", "hit": false, "dmg": 0.0, "z": "head"}), {"wait": 1.0},
+			_b("passa", 0, "chao:meia:0"), {"wait": 1.4},
+			_b("gnp", 0, "chao:meia:0", {"gk": "cotovelada", "hit": true, "dmg": 0.8, "z": "head"}), {"wait": 0.6},
+			_b("passa", 0, "chao:lateral:0"), {"wait": 1.8},
+			_b("gnp", 0, "chao:lateral:0", {"gk": "joelhada", "hit": true, "dmg": 0.6, "z": "body"}), {"wait": 0.7},
+			_b("passa", 0, "chao:montada:0"), {"wait": 1.0},
+			_b("gnp", 0, "chao:montada:0", {"gk": "soco", "hit": true, "dmg": 0.8, "z": "head", "cut": [0.0, 0.8], "bleed": [0.0, 0.7]}),
+			_b("gnp", 0, "chao:montada:0", {"gk": "martelo", "hit": true, "dmg": 0.8, "z": "head"}), {"wait": 0.8},
+			_b("raspa", 1, "chao:guarda:1"), {"wait": 1.8},
+			_b("fin", 0, "chao:guarda:1", {"sub": "triangulo", "lock": true}),
+			_b("aperta", 0, "chao:guarda:1", {"sub": "triangulo", "n": 1, "of": 3, "tension": 0.33, "leverage": 0.1}),
+			_b("aperta", 0, "chao:guarda:1", {"sub": "triangulo", "n": 2, "of": 3, "tension": 0.66, "leverage": 0.2}),
+			_b("aperta", 0, "chao:guarda:1", {"sub": "triangulo", "n": 3, "of": 3, "tension": 1.0, "leverage": 0.3}),
+			_b("fim", 0, "chao:guarda:1", {"m": "FIN", "how": "tap"}),
+		],
 		"parado": [{"wait": 30.0}],
 		"castigo": _worn(0.55) + _worn(1.0),
+		# Um golpe limpo deixa o atleta 1 balançado: pernas, cabeça e mãos de quem sentiu.
+		"abalado": [_b("estudo", -1, "solto"), {"wait": 0.8},
+			_b("golpe", 0, "solto", {"k": "gancho", "z": "head", "hit": true, "dmg": 0.9, "rock": [0.0, 0.85]}), {"wait": 0.2},
+			_b("estudo", -1, "solto", {"rock": [0.0, 0.8]}), {"wait": 1.6},
+			_b("golpe", 0, "solto", {"k": "direto", "z": "head", "hit": true, "dmg": 0.8, "rock": [0.0, 0.9]}), {"wait": 0.2},
+			_b("estudo", -1, "solto", {"rock": [0.0, 0.7]}), {"wait": 2.0}],
 		"pos": [
 			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 2.0},
 			_b("passa", 0, "chao:meia:0"), {"wait": 2.0},
@@ -153,7 +181,9 @@ func _cases() -> Dictionary:
 			_b("passa", 0, "chao:costas:0"), {"wait": 2.0},
 		],
 		"fins": _fins(subs_arg),
-		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
+		"quedas": _tds(tds_arg.split(",")),
+		# Levantar de cada posição do chão, com o de baixo saindo.
+		"levantadas": _rises(["guarda", "meia", "lateral", "montada", "costas"]),
 		# Queda que não entra: o outro sprawla (no meio e na grade), e o clinch na grade.
 		"sprawl": [_b("queda", 0, "solto", {"td": "duas_pernas", "ok": false}), {"wait": 1.0},
 			_b("queda", 0, "solto", {"td": "single", "ok": false}), {"wait": 1.0},
@@ -236,6 +266,19 @@ func _cases() -> Dictionary:
 			_b("clinch", 0, "clinch::-1:cage"),
 			_b("golpe", 0, "clinch::-1:cage", {"k": "joelhada", "z": "body", "hit": true, "dmg": 0.6}),
 			_b("solta", 0, S),
+		],
+		# Cada pegada do clinch com tempo para ver a briga por dentro: colar, tranca na cintura,
+		# nuca, joelhos, cotovelo e a pressão na grade.
+		"pegadas": [
+			_b("clinch", 0, "clinch"), {"wait": 1.4},
+			_b("clinch", 0, "clinch", {"control": 0, "grip": "cintura", "tie": 0.7}), {"wait": 1.4},
+			_b("golpe", 0, "clinch", {"control": 0, "grip": "cintura", "k": "soco_curto", "z": "head", "hit": true, "dmg": 0.43}), {"wait": 0.6},
+			_b("clinch", 1, "clinch", {"control": 1, "grip": "nuca", "tie": 0.6, "switch": true}), {"wait": 1.2},
+			_b("golpe", 1, "clinch", {"control": 1, "grip": "nuca", "k": "joelhada_curta", "z": "body", "hit": true, "dmg": 0.56}), {"wait": 0.6},
+			_b("golpe", 1, "clinch", {"control": 1, "grip": "nuca", "k": "cotovelada", "z": "head", "hit": true, "dmg": 0.6}), {"wait": 0.6},
+			_b("clinch", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "tie": 0.8}), {"wait": 1.6},
+			_b("golpe", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "k": "joelhada_coxa", "z": "leg", "hit": true, "dmg": 0.3}), {"wait": 0.8},
+			_b("solta", 0, S), {"wait": 0.6},
 		],
 		"chao": [
 			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}),
@@ -357,6 +400,7 @@ func _cases() -> Dictionary:
 
 
 var subs_arg := "mata_leao:t:costas"
+var tds_arg := "duas_pernas,single,suplex,quadril,uchi_mata,seoi,trip,puxar_guarda"
 
 
 ## Finalizações: "sub:t|b:posição[:fim|solta|sprawl]", separadas por vírgula. Cada uma parte da
@@ -377,15 +421,29 @@ func _fins(spec: String) -> Array:
 			out.append(_b("passa", 0 if on_top else 1, pos))
 			out.append({"wait": 0.6})
 		out.append(_b("fin", 0, pos, {"sub": sub, "lock": how != "solta"}))
-		if how == "fim":
-			out.append(_b("fim", 0, pos, {"m": "FIN"}))
+		if how in ["fim", "apaga"]:
+			for n in 2:
+				out.append(_b("aperta", 0, pos, {"sub": sub, "n": n + 1, "of": 2, "tension": 0.5 * (n + 1), "leverage": 0.2}))
+			out.append(_b("fim", 0, pos, {"m": "FIN", "how": "sleep" if how == "apaga" else "tap"}))
 			out.append({"wait": 3.0})
 		elif how != "solta":
 			out.append(_b("escapa", 1, pos, {"sub": sub}))
 		out.append({"wait": 0.5})
-		if how != "fim":
+		if how not in ["fim", "apaga"]:
 			out.append(_b("levanta", 1, "solto"))
 			out.append({"wait": 0.5})
+	return out
+
+
+func _rises(from: Array) -> Array:
+	var out: Array = []
+	for g: String in from:
+		out.append(_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}))
+		if g != "guarda":
+			out.append(_b("passa", 0, "chao:%s:0" % g))
+		out.append({"wait": 0.5})
+		out.append(_b("levanta", 1, "solto"))
+		out.append({"wait": 0.8})
 	return out
 
 
@@ -517,6 +575,8 @@ func _initialize() -> void:
 			ptypes = Array(a.substr(8).split(","))
 		elif a.begins_with("--only="):
 			only = a.substr(7)
+		elif a.begins_with("--tds="):
+			tds_arg = a.substr(6)
 		elif a.begins_with("--subs="):
 			subs_arg = a.substr(7)
 		elif a == "--fem":

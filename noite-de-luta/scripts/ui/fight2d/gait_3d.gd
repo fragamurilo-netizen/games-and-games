@@ -13,6 +13,9 @@ const STYLES := {
 	"bandeira": ["largo", 0.92], "equipe": ["comum", 1.0],
 }
 
+## Quanto do giro e do tombo gravados da bacia sai de cada passada.
+const SWAY := {"largo": 0.55, "lento": 0.55, "firme": 0.30}
+
 
 static func ready() -> bool:
 	return not Capture.clip("comum").is_empty()
@@ -69,7 +72,10 @@ static func solve(r: Rig2D, u: float, entry: String, moved: float, x: float, z: 
 	# Tronco: o peso da gravação, mais ereto quando ele para na frente da escada.
 	var calm := 0.75 * still
 	var chest := Capture.frame(swing(pose[Capture.CHEST_F].lerp(Vector3.RIGHT, calm), r.dir), swing(pose[Capture.CHEST_U].lerp(Vector3.UP, calm), r.dir))
-	var pelvis := Capture.frame(swing(pose[Capture.HIP_F].lerp(Vector3.RIGHT, calm), r.dir), swing(pose[Capture.HIP_U].lerp(Vector3.UP, calm), r.dir))
+	# A bacia de quem anda gira uns 4 graus para cada lado. As passadas largas e lentas foram gravadas com o dobro:
+	# no corredor isso vira rebolado.
+	var tame := maxf(calm, float(SWAY.get(String(s[0]), 0.22)))
+	var pelvis := Capture.frame(swing(pose[Capture.HIP_F].lerp(Vector3.RIGHT, tame), r.dir), swing(pose[Capture.HIP_U].lerp(Vector3.UP, tame), r.dir))
 	var spine := swing(pose[Capture.NECK].lerp(Vector3.UP, calm), r.dir).normalized()
 	var look := swing(pose[Capture.HEAD_F].lerp(Vector3.RIGHT, 0.45 + 0.4 * still), r.dir)
 	look = Basis(Vector3.UP, turn) * look

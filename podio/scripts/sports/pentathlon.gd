@@ -82,14 +82,14 @@ func _stage_done(rows: Array) -> void:
 	match str(_stages()[stage]["script"]):
 		"fencing":
 			for k in n:
-				gain[people.find(rows[k]["p"])] = 250 - 10 * k
+				gain[index_of(rows[k]["p"])] = 250 - 10 * k
 		"swim":
 			var ref := 0.5 * (float(cur.ev["p"]["faixa"][0]) + float(cur.ev["p"]["faixa"][1]))
 			for r: Dictionary in rows:
-				gain[people.find(r["p"])] = clampi(250 + int(round((ref - float(r["valor"])) * 2.0)), 150, 320)
+				gain[index_of(r["p"])] = clampi(250 + int(round((ref - float(r["valor"])) * 2.0)), 150, 320)
 		"obstacle":
 			for r: Dictionary in rows:
-				gain[people.find(r["p"])] = clampi(250 + int(round((20.0 - float(r["valor"])) * 3.0)), 150, 300)
+				gain[index_of(r["p"])] = clampi(250 + int(round((20.0 - float(r["valor"])) * 3.0)), 150, 300)
 		_:
 			# a corrida fecha a prova: a ordem de chegada é a classificação final
 			mode = "fim"

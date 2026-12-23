@@ -1,0 +1,908 @@
+extends RefCounted
+## Luta de chão em volume. A transmissão diz a posição, quem está por cima e o lance; daqui saem os dois
+## corpos encaixados (`mat_positions.gd`), que trocam de postura e de pegada o tempo todo, se empurram,
+## respiram, batem com o peso do tronco e finalizam (`mat_fins.gd`). Queda e levantada seguem os caminhos
+## delas: a passagem entre um e outro é misturada em `over`.
+## Só mexe na malha mostrada. Devolve os pontos do corpo solto, que a gravação guarda e a reprise repete.
+const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+const Positions := preload("res://scripts/ui/fight2d/mat_positions.gd")
+const Fins := preload("res://scripts/ui/fight2d/mat_fins.gd")
+
+const HIP := LooseBody.HIP
+const NECK := LooseBody.NECK
+const HEAD := LooseBody.HEAD
+const SH := LooseBody.SH
+const EL := LooseBody.EL
+const WR := LooseBody.WR
+const HP := LooseBody.HP
+const KN := LooseBody.KN
+const AN := LooseBody.AN
+const TO := LooseBody.TO
+## Nestes lances quem manda é a queda, a levantada ou o fim da luta.
+const YIELD: Array[String] = ["levanta", "kd", "fim", "solta"]
+const HOLDS: Array[String] = ["fin", "aperta", "pega_pescoco"]
+const LANDING: Array[String] = ["queda", "puxa_guarda", "mat_return"]
+## Mais depressa que isto (U por segundo) só a mão que bate; a dobra do cotovelo e do joelho gira até tantos radianos por segundo.
+const REACH_V := 34.0
+const BLOW_V := 62.0
+const BEND_V := 11.0
+const TRUNK_V := 8.0
+const SHIFTS: Array[String] = ["passa", "raspa", "repoe"]
+
+
+## Um corpo no espaço: tronco, cabeça e o que cada mão e cada pé procura.
+class Stance extends RefCounted:
+	var hip := Vector3.ZERO
+	var pel := Quaternion.IDENTITY
+	var che := Quaternion.IDENTITY
+	var head := Quaternion.IDENTITY
+	var hand := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+	var elbow := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+	var foot := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+	var knee := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+	var toe := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+	var open := PackedFloat32Array([0.4, 0.4])
+
+	## A bacia sai primeiro, o peito vem junto, e mãos e pés trocam um de cada vez.
+	func toward(to: Stance, u: float, unit: float) -> Stance:
+		var out := Stance.new()
+		var w := smoothstep(0.0, 1.0, u)
+		out.hip = hip.lerp(to.hip, w)
+		out.pel = pel.slerp(to.pel, w)
+		out.che = che.slerp(to.che, smoothstep(0.04, 1.0, u))
+		out.head = head.slerp(to.head, smoothstep(0.0, 0.8, u))
+		for s in 2:
+			var late := 0.16 * float(s)
+			var h := smoothstep(0.04 + late, 0.76 + late, u)
+			var gap := hand[s].distance_to(to.hand[s])
+			out.hand[s] = hand[s].lerp(to.hand[s], h) + Vector3.UP * sin(PI * h) * minf(0.30 * unit, gap * 0.22)
+			out.elbow[s] = elbow[s].lerp(to.elbow[s], h)
+			out.open[s] = lerpf(open[s], to.open[s], h) + 0.35 * sin(PI * h) * clampf(gap / unit, 0.0, 1.0)
+			late = 0.18 * float(1 - s)
+			var f := smoothstep(0.02 + late, 0.74 + late, u)
+			var stride := foot[s].distance_to(to.foot[s])
+			out.foot[s] = foot[s].lerp(to.foot[s], f) + Vector3.UP * sin(PI * f) * minf(0.35 * unit, stride * 0.16)
+			out.knee[s] = knee[s].lerp(to.knee[s], f)
+			out.toe[s] = toe[s].lerp(to.toe[s], f)
+		return out
+
+
+	## Mistura simples, sem levantar mão nem pé.
+	func mixed(to: Stance, w: float) -> Stance:
+		var out := Stance.new()
+		out.hip = hip.lerp(to.hip, w)
+		out.pel = pel.slerp(to.pel, w)
+		out.che = che.slerp(to.che, w)
+		out.head = head.slerp(to.head, w)
+		for s in 2:
+			out.hand[s] = hand[s].lerp(to.hand[s], w)
+			out.elbow[s] = elbow[s].normalized().lerp(to.elbow[s].normalized(), w)
+			out.open[s] = lerpf(open[s], to.open[s], w)
+			out.foot[s] = foot[s].lerp(to.foot[s], w)
+			out.knee[s] = knee[s].normalized().lerp(to.knee[s].normalized(), w)
+			out.toe[s] = toe[s].normalized().lerp(to.toe[s].normalized(), w)
+		return out
+
+
+## Medidas de cada um: tronco, pescoço, braço, antebraço, coxa, canela, meia bacia e ombro.
+class Build extends RefCounted:
+	var u := 1.0
+	var trunk := 2.35
+	var stalk := 0.64
+	var arm := PackedFloat32Array([1.45, 1.30])
+	var leg := PackedFloat32Array([1.73, 1.77])
+	var hips := 0.48
+	var shoulder: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+
+
+## Quanto a pose em volume vale agora (0 a 1) e os pontos de cada um.
+var weight := 0.0
+var live := false
+## Verdadeiro da entrada da queda até a última mistura da saída.
+var busy := false
+var shown: Array = [PackedVector3Array(), PackedVector3Array()]
+var gaze: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT]
+var spine: Array = [[Vector3.UP, Vector3.UP], [Vector3.UP, Vector3.UP]]
+var open: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+## Só para conferir uma postura de cada vez (`tools/mat_sheet.gd`).
+var pinned := -1
+
+var _build: Array[Build] = [Build.new(), Build.new()]
+var _now: Array = [null, null]
+var _from: Array = [null, null]
+var _g := ""
+var _top := 0
+var _pick := 0
+var _u := 1.0
+var _span := 0.7
+var _hold := 1.0
+var _clock := -1.0
+var _beat := 0
+var _act_n := -1
+var _yaw := 0.0
+var _at := Vector3.ZERO
+var _flat := Vector3.ZERO
+var _flat_yaw := 0.0
+var _flip := false
+var _salt := 0
+var _last: Array = [null, null]
+var _ease: Array = [null, null]
+var _ease_age := 1.0
+var _eased := -1
+var _quick := Vector2i(-1, -1)
+const EASE_S := 0.16
+## A finalização em curso: a cena, a ficha dela, em que etapa está e quanto aperta (0 a 1).
+var _key := ""
+var _fin := {}
+var _prey := 0
+var _stage := "lock"
+var _taut := 0.0
+var _limp := 0.0
+var _tap := -1.0
+
+
+func clear() -> void:
+	weight = 0.0
+	live = false
+	_g = ""
+	_now = [null, null]
+	_from = [null, null]
+	_last = [null, null]
+	_ease = [null, null]
+	_key = ""
+	_fin = {}
+	_taut = 0.0
+	_limp = 0.0
+	_tap = -1.0
+
+
+## A cena da finalização que está na lona agora, ou vazio. Quem não encaixa larga antes do fim do lance;
+## depois da batida a pegada fica até o árbitro separar.
+func _held(brain: FightStage2D, type: String, p: float) -> String:
+	if brain._sub.is_empty() or not Fins.V.has(String(brain._sub.key)) and String(brain._sub.key) not in ["darce_s", "anaconda"]:
+		return ""
+	if brain._ended:
+		if brain._method != "FIN" or brain._end_t > (1.7 if brain._fin_how == "sleep" else 1.0):
+			return ""
+	elif type not in HOLDS or type == "fin" and not bool(brain._sub.lock) and p > 0.66:
+		return ""
+	return "frontal" if bool(brain._sub.sprawl) and int(brain._sub.a) == int(brain._sub.s.top) else String(brain._sub.key)
+
+
+## Acerta os dois corpos deste quadro. `figs` são os atletas da vista.
+func step(brain: FightStage2D, figs: Array) -> void:
+	var state := brain.st
+	var act := brain._act
+	var type := String(act.get("type", ""))
+	var p := float(act.get("p", 0.0))
+	var t := brain._time
+	var dt := clampf(t - _clock, 0.0, 0.1) if _clock >= 0.0 else 0.0
+	_clock = t
+	var ground := String(state.get("pos", "solto")) == "chao" and int(state.get("top", -1)) in [0, 1]
+	var held := _held(brain, type, p) if ground else ""
+	var want := held != "" or ground and not brain._ended and not brain._between and type not in YIELD and not brain.boxing
+	if type in LANDING and p < 0.74:
+		want = false
+	_quick = Vector2i(-1, -1)
+	if type == "gnp":
+		var kind := String(act.get("gk", "soco"))
+		var arm := 0 if String(act.get("arm", "na")) == "na" else 1
+		_quick = Vector2i(int(act.get("side", -1)), {"cotovelada": FREE + arm, "joelhada": FREE + 2 + (1 if _mirror() < 0.0 else 0)}.get(kind, arm))
+	# A queda que vai para o chão também passa pelo freio, antes de o encaixe assumir.
+	busy = not AppSettings.reduce_motion and not brain.boxing and (ground and not brain._ended or held != "" or weight > 0.0)
+	if AppSettings.reduce_motion or brain.boxing or (not ground and weight <= 0.0):
+		clear()
+		return
+	if ground:
+		_flat = Vector3(brain._ground_x0(state), 0.0, 0.0)
+		_flat_yaw = PI if brain._ground_e(state) > 0.0 else 0.0
+	for i in 2:
+		_measure(i, figs[i])
+	if want and (_g == "" or weight <= 0.0 and not live):
+		_begin(brain, state)
+	if want or weight > 0.0:
+		_grip(brain, held, type, p, dt)
+		if held == "":
+			_change(brain, state, type, act)
+		_drift(dt, type)
+		_solve(brain, act, type, p, t, dt)
+	live = want
+	weight = move_toward(weight, 1.0 if want else 0.0, dt / (0.42 if want else (0.85 if brain._ended else 0.36) + 0.2 * absf(_twist())))
+	if weight <= 0.0 and not ground:
+		clear()
+
+
+## A pose da transmissão já no lugar e na direção em que os dois estão na lona, misturada com a do chão.
+func over(i: int, goal: PackedVector3Array) -> PackedVector3Array:
+	if _g == "":
+		return goal
+	var body := goal
+	var turn := _twist()
+	if absf(turn) > 0.001 or _flat.distance_squared_to(_at) > 0.0001:
+		# Fora do chão o desvio some junto com a pose.
+		var k := 1.0 if live or _keeps else smoothstep(0.0, 1.0, weight)
+		var spin := Basis(Vector3.UP, turn * k)
+		var shift := (_at - _flat) * k
+		body = goal.duplicate()
+		for n in body.size():
+			body[n] = _flat + shift + spin * (goal[n] - _flat)
+	if weight <= 0.0 or (shown[i] as PackedVector3Array).is_empty():
+		return body
+	return LooseBody.blend(body, shown[i], smoothstep(0.0, 1.0, weight))
+
+
+var _keeps := false
+
+
+## Nenhuma mão nem pé troca de lugar num quadro, e o cotovelo não vira para o outro lado de repente.
+## `was` são os pontos do quadro anterior e `quick` a mão que está batendo (-1 sem golpe).
+static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u: float, quick: int) -> PackedVector3Array:
+	if was.size() != now.size() or dt <= 0.0 or was[HIP].distance_to(now[HIP]) > 1.2 * u:
+		return now
+	now = now.duplicate()
+	# O tronco também não troca de inclinação num quadro.
+	var line := now[NECK] - now[HIP]
+	var before := was[NECK] - was[HIP]
+	var lean := before.angle_to(line)
+	if lean > TRUNK_V * dt and lean < PI - 0.01:
+		var held := before.normalized().slerp(line.normalized(), TRUNK_V * dt / lean) * line.length() - line
+		for n: int in [NECK, HEAD, SH, SH + 1, EL, EL + 1, WR, WR + 1]:
+			now[n] += held
+	var out := now.duplicate()
+	for limb in 4:
+		if limb == quick - FREE:
+			continue
+		var s := limb % 2
+		var leg := limb > 1
+		var a := (HP if leg else SH) + s
+		var m := (KN if leg else EL) + s
+		var e := (AN if leg else WR) + s
+		var reach := (BLOW_V if limb == quick else REACH_V) * u * dt
+		# O limite acompanha o corpo: só conta o que a mão anda além do ombro.
+		var from := was[e] + (now[a] - was[a])
+		var tip := from + (now[e] - from).limit_length(reach)
+		var ray := (tip - now[a]).normalized()
+		var pole := (now[m] - now[a]).slide((now[e] - now[a]).normalized())
+		var old := (was[m] - was[a]).slide((was[e] - was[a]).normalized())
+		var one := now[a].distance_to(now[m])
+		var two := now[m].distance_to(now[e])
+		pole = pole.slide(ray)
+		old = old.slide(ray)
+		if pole.length() < 0.04 * u and old.length() >= 0.04 * u:
+			pole = old
+		elif old.length() >= 0.04 * u:
+			pole = pole.normalized()
+			old = old.normalized()
+			var turn := old.angle_to(pole)
+			var most := BEND_V * dt * (1.8 if limb == quick else 1.0)
+			if turn > most:
+				var axis := old.cross(pole)
+				axis = ray if axis.length() < 0.001 else axis.normalized()
+				pole = old.rotated(axis, most)
+		var got := Motion.solve(now[a], now[m], tip, pole, one, two, 0.1, 1.0)
+		out[m] = got[0]
+		out[e] = got[1]
+		if leg:
+			var toe := (now[TO + s] - now[e]).normalized()
+			var last := (was[TO + s] - was[e]).normalized()
+			var swing := last.angle_to(toe)
+			if swing > BEND_V * dt and swing < PI - 0.01:
+				toe = last.slerp(toe, BEND_V * dt / swing)
+			out[TO + s] = out[e] + toe * now[e].distance_to(now[TO + s])
+	return out
+
+
+func quick(i: int) -> int:
+	return _quick.y if _quick.x == i else -1
+
+
+## Somado ao membro que bate com o cotovelo ou o joelho: esse segue o próprio arco, sem freio.
+const FREE := 8
+
+
+func _twist() -> float:
+	return wrapf(_yaw - _flat_yaw, -PI, PI)
+
+
+func _measure(i: int, fig: Dictionary) -> void:
+	var r: Rig2D = fig.rig
+	var body: Human3D = fig.body
+	var b := _build[i]
+	b.u = float(r.joints(0.0, 0.0, 1.0).U)
+	b.trunk = r.torso_length * b.u
+	b.stalk = 0.65 * b.u
+	b.arm = PackedFloat32Array([r.upper_arm * r.reach_k * b.u, r.forearm * r.reach_k * b.u])
+	b.leg = PackedFloat32Array([r.thigh_length * b.u, r.shin_length * b.u])
+	b.hips = body.hw
+	b.shoulder = [body.shoulder_offset(0, b.u), body.shoulder_offset(1, b.u)]
+
+
+func _begin(brain: FightStage2D, state: Dictionary) -> void:
+	_g = String(state.g)
+	_top = clampi(int(state.top), 0, 1)
+	_yaw = _flat_yaw
+	_at = _flat
+	_salt = brain._act_n
+	# Quem está de lado fica quase sempre do outro lado do corpo, com o rosto para a câmera.
+	_flip = (cos(_yaw) < 0.0) != (brain._hash01(_salt, 5) < 0.2)
+	_pick = _choose(brain, 0)
+	_u = 1.0
+	_hold = 0.9
+	_now = [null, null]
+	_act_n = brain._act_n
+
+
+## Entra na finalização, passa de uma etapa para a outra, aperta e, na defesa, volta para a posição.
+func _grip(brain: FightStage2D, held: String, type: String, p: float, dt: float) -> void:
+	if held == "":
+		_taut = 0.0
+		_tap = -1.0
+		if _key != "":
+			_key = ""
+			_fin = {}
+			if not brain._ended:
+				# Quem escapou é quem se mexe primeiro.
+				_go(_choose(brain, -1 if int(brain._act.get("side", _top)) == _top else 1), 0.62, brain)
+		return
+	var span := float(brain._act.get("dur", 1.2)) / maxf(brain.time_scale, 0.2)
+	if held != _key:
+		_key = held
+		_fin = Fins.sheet(held, _g)
+		_prey = 1 - int(brain._sub.a)
+		_stage = "pre" if _fin.has("pre") and type == "fin" else "lock"
+		_go(_pick, clampf(span * (0.42 if _stage == "pre" else 0.58), 0.35, 0.95), brain)
+	elif _stage == "pre" and _u >= 0.94:
+		_stage = "lock"
+		_go(_pick, clampf(span * 0.44, 0.35, 0.8), brain)
+	_act_n = brain._act_n
+	var goal := 0.0
+	if brain._ended:
+		goal = 1.0 if brain._end_t < 0.55 or brain._fin_how == "sleep" and brain._end_t < 1.1 else 0.0
+	elif type == "aperta":
+		# Cada etapa aperta um pouco mais, com o esforço subindo e cedendo dentro dela.
+		goal = clampf((float(brain._sub.get("peak", 0.62)) - 0.62) / 0.2, 0.0, 1.0) * 0.72 + 0.28 * sin(PI * p)
+	elif _stage == "lock" and _u >= 1.0:
+		goal = 0.22
+	_taut = move_toward(_taut, goal, dt * 2.6)
+	var slept := brain._ended and brain._fin_how == "sleep"
+	_limp = smoothstep(0.1, 0.8, brain._end_t) if slept else 0.0
+	_tap = brain._end_t if brain._ended and brain._fin_how in ["", "tap"] and brain._end_t < 0.7 else -1.0
+
+
+## A ficha com o aperto somado e, na hora de bater, com a mão de quem está preso no lugar da batida.
+func _tight(sheet: Dictionary) -> Dictionary:
+	var out := {}
+	var pull: Dictionary = _fin.pull if _stage == "lock" else {}
+	var loser := "T" if _prey == _top else "B"
+	for who: String in ["T", "B"]:
+		var body := (sheet[who] as Dictionary).duplicate()
+		var more: Dictionary = pull.get(who, {})
+		body.hip += (more.get("hip", Vector3.ZERO) as Vector3) * _taut
+		for part: String in ["pel", "che"]:
+			var lean := float(more.get(part, 0.0)) * _taut
+			if lean != 0.0:
+				var f: Vector3 = body[part][0]
+				var up: Vector3 = body[part][1]
+				var axis := f.cross(up).normalized()
+				body[part] = [f.rotated(axis, lean), up.rotated(axis, lean)]
+				if part == "che":
+					body.head = (body.head as Vector3).rotated(axis, lean)
+		for limb: String in ["arm", "leg"]:
+			var list: Array = (body[limb] as Array).duplicate()
+			for n in 2:
+				var add: Vector3 = (more.get(limb + str(n), Vector3.ZERO) as Vector3) * _taut
+				if add != Vector3.ZERO:
+					list[n] = [_plus(list[n][0], add), list[n][1], list[n][2]]
+			if limb == "arm" and who == loser and _tap >= 0.0:
+				var tap: Array = _fin.tap
+				list[int(tap[0])] = [_plus(tap[1], Vector3.UP * FightStage2D._tap_distance(_tap) * 2.0), tap[2], 0.9]
+			body[limb] = list
+		out[who] = body
+	return out
+
+
+static func _plus(at: Variant, add: Vector3) -> Variant:
+	return (at as Vector3) + add if at is Vector3 else [at[0], (at[1] as Vector3) + add]
+
+
+## Troca de posição, de postura ou de quem manda.
+func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictionary) -> void:
+	var g := String(state.get("g", ""))
+	var fresh := brain._act_n != _act_n
+	if String(state.get("pos", "")) == "chao" and (g != _g or int(state.top) != _top) and Positions.V.has(g):
+		var swapped := int(state.top) != _top
+		_g = g
+		_top = clampi(int(state.top), 0, 1)
+		if swapped and _now[1 - _top] != null:
+			# Quem estava por cima agora está deitado: o quadro do par passa para o quadril dele.
+			_at = (_now[1 - _top] as Stance).hip * Vector3(1, 0, 1)
+		var wait := float(act.get("dur", 0.75)) / maxf(brain.time_scale, 0.2) * 0.96 if type in SHIFTS else 0.7
+		_go(0 if type in SHIFTS else _choose(brain, 0), clampf(wait, 0.45, 1.5), brain)
+	elif fresh and type == "gnp" and int(act.get("side", -1)) == _top:
+		var ready := _striking()
+		if ready != _pick:
+			_go(ready, 0.42, brain)
+		_hold = maxf(_hold, 0.9)
+	elif fresh and type == "disputa":
+		var who := 1 if int(act.get("side", -1)) == _top else -1
+		_go(_choose(brain, who), 0.55, brain)
+	elif _u >= 1.0 and _hold <= 0.0 and type in ["", "pausa", "estudo", "move"]:
+		var edge := brain._pin_edge
+		var who := 1 if brain._hash01(_beat, 71) < 0.5 + 0.32 * edge else -1
+		var tired := _tired(brain, _top if who == 1 else 1 - _top)
+		_go(_choose(brain, who), lerpf(0.62, 1.0, brain._hash01(_beat, 23)) * (1.0 + 0.5 * tired), brain)
+	_act_n = brain._act_n
+
+
+func _tired(brain: FightStage2D, i: int) -> float:
+	return clampf(1.0 - float(brain.stamina[i]), 0.0, 1.0)
+
+
+func _go(pick: int, span: float, brain: FightStage2D) -> void:
+	_beat += 1
+	_pick = pick
+	if _now[0] != null:
+		_from = _now.duplicate()
+		_u = 0.0
+	_span = span
+	_hold = lerpf(0.35, 1.7, brain._hash01(_beat + _salt, 37)) * (1.0 + 0.6 * _tired(brain, _top))
+	_hold = minf(_hold, float((Positions.V[_g][_pick] as Dictionary).get("hold", 9.0)))
+
+
+func _striking() -> int:
+	var list: Array = Positions.V[_g]
+	if pinned >= 0:
+		return pinned % list.size()
+	for n in list.size():
+		if bool((list[n] as Dictionary).get("hit", false)):
+			return n
+	return 0
+
+
+## Uma postura diferente da atual. `who` é quem toma a iniciativa: 1 por cima, -1 por baixo.
+func _choose(brain: FightStage2D, who: int) -> int:
+	var list: Array = Positions.V[_g]
+	if pinned >= 0:
+		return pinned % list.size()
+	var able: Array[int] = []
+	for n in list.size():
+		var by := int((list[n] as Dictionary).get("by", 0))
+		if n != _pick and (who == 0 or by == 0 or by == who):
+			able.append(n)
+	if able.is_empty():
+		for n in list.size():
+			if n != _pick:
+				able.append(n)
+	return able[int(brain._hash01(_beat + _salt, 13) * able.size()) % able.size()] if not able.is_empty() else 0
+
+
+## O par gira e desliza devagar na lona e volta, sem pressa, para onde a transmissão o espera.
+func _drift(dt: float, type: String) -> void:
+	_u = minf(1.0, _u + dt / _span)
+	if _u >= 1.0:
+		_hold -= dt
+	var rate := 0.9 if type in SHIFTS else (0.45 if _u < 1.0 else 0.10)
+	_yaw = _yaw - clampf(_twist(), -rate * dt, rate * dt)
+	_at = _at.move_toward(_flat, dt * (1.6 if _u < 1.0 else 0.5))
+
+
+static func _wave(t: float, seed_v: float) -> float:
+	return 0.55 * sin(t * 1.9 + seed_v) + 0.30 * sin(t * 3.37 + seed_v * 2.3) + 0.15 * sin(t * 6.1 + seed_v * 4.1)
+
+
+## Empurrão curto de quem tenta sair ou segurar: sobe depressa e cede.
+static func _shove(t: float, period: float, seed_v: float) -> float:
+	var c := t / period + seed_v
+	var k := floorf(c)
+	var u := (c - k) * period
+	var luck := fposmod(sin(k * 12.99 + seed_v * 78.2) * 43758.5453, 1.0)
+	return smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.22, 0.75, u)) * (0.45 + 0.55 * luck) if luck > 0.25 else 0.0
+
+
+func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: float, dt: float) -> void:
+	var list: Array = Positions.V[_g]
+	var sheet: Dictionary = list[_pick % list.size()] if _key == "" else _tight(_fin[_stage])
+	var nudge := _struggle(brain, t)
+	var blow := _blow(brain, act, type, p)
+	var aim := _place(sheet, nudge)
+	var bodies: Array = [aim[0], aim[1]]
+	if _u < 1.0 and _from[0] != null:
+		for i in 2:
+			bodies[i] = (_from[i] as Stance).toward(aim[i], _u, _build[i].u)
+	_now = [bodies[0], bodies[1]]
+	if _key != "":
+		_suffer(bodies, t)
+	if not blow.is_empty():
+		bodies = _strike(blow, bodies)
+	# Um golpe emenda no outro antes de a mão voltar: o corpo parte de onde estava.
+	if brain._act_n != _eased:
+		_eased = brain._act_n
+		_ease = _last.duplicate()
+		_ease_age = 0.0
+	_ease_age += dt
+	if _ease[0] != null and _ease_age < EASE_S:
+		for i in 2:
+			bodies[i] = (_ease[i] as Stance).mixed(bodies[i], smoothstep(0.0, 1.0, _ease_age / EASE_S))
+	_last = [bodies[0], bodies[1]]
+	for i in 2:
+		var pts := _bones(i, bodies[i], blow if int(blow.get("side", -1)) == i else {})
+		shown[i] = pts
+		var b: Stance = bodies[i]
+		gaze[i] = Basis(b.head).x
+		spine[i] = [Basis(b.pel).y, Basis(b.che).y]
+		open[i] = Vector2(b.open[0], b.open[1])
+
+
+## Quem está preso esperneia enquanto tem força, e quem apagou larga tudo.
+func _suffer(bodies: Array, t: float) -> void:
+	var i := _prey
+	var b := (bodies[i] as Stance).mixed(bodies[i], 1.0)
+	var u := _build[i].u
+	var legs: Array = _fin[_stage]["T" if i == _top else "B"].leg
+	var kick := (0.35 + 0.65 * _taut) * (1.0 - _limp) * (1.0 if _tap < 0.0 else 0.4)
+	for s in 2:
+		var n := (1 - s) if _mirror() < 0.0 else s
+		if legs[n][0] is Vector3:
+			var lift := pow(maxf(0.0, sin(t * 5.3 + 2.6 * float(s))), 2.0)
+			b.foot[s] += Vector3(_wave(t * 1.7, 3.0 + s) * 0.24, 0.42 * lift, _wave(t * 1.4, 7.0 + s) * 0.12) * u * kick
+	if _limp > 0.0:
+		var p := _trunk(i, b)
+		var che := Basis(b.che)
+		for s in 2:
+			var rest := p[SH + s] + (che.z * (1.0 if s == 0 else -1.0) * 0.8 - che.y * 1.5) * u
+			rest.y = LooseBody.RADIUS[WR] * u
+			b.hand[s] = b.hand[s].lerp(rest, _limp)
+			b.open[s] = lerpf(b.open[s], 0.65, _limp)
+	bodies[i] = b
+
+
+## O que nunca para: respiração, peso que muda de lado e empurrões. [deslocamento do quadril, giro do peito, giro da cabeça, mãos que largam].
+func _struggle(brain: FightStage2D, t: float) -> Array:
+	var out := [[], []]
+	var bot := 1 - _top
+	var edge := brain._pin_edge
+	for i in 2:
+		var u := _build[i].u
+		var s := 2.1 * float(i) + 0.7
+		var fresh := 1.0 - 0.45 * _tired(brain, i)
+		var winded := float((brain.rigs[i] as Rig2D).winded)
+		var heave := (0.014 + 0.028 * winded) * sin(float(brain._rhythm_phase[i]) * (2.6 + winded * 1.3))
+		var hip := Vector3(_wave(t, s), 0.35 * _wave(t * 0.8, s + 5.0), _wave(t * 0.9, s + 9.0)) * 0.055 * u * fresh
+		var chest := Vector3(_wave(t * 0.9, s + 3.0), _wave(t * 0.7, s + 6.0), _wave(t, s + 8.0)) * 0.055 * fresh
+		chest.z += heave * 1.6
+		var head := Vector3(_wave(t * 1.1, s + 1.0), _wave(t * 0.8, s + 2.0), _wave(t * 1.2, s + 4.0)) * 0.10
+		# As mãos largam e pegam de novo, uma de cada vez.
+		var regrip := Vector2(_shove(t, 1.9, s), _shove(t, 2.6, s + 0.41)) * fresh
+		out[i] = [hip, chest, head, regrip]
+	# Por baixo ele empurra o quadril; por cima o outro acompanha e devolve o peso.
+	var push := _shove(t, 2.3, 0.37 + 0.11 * float(_salt % 7)) * (1.0 - 0.5 * _tired(brain, bot)) * (1.0 - 0.4 * maxf(0.0, edge))
+	var press := _shove(t, 2.9, 0.81) * (1.0 - 0.5 * _tired(brain, _top)) * (1.0 + 0.4 * maxf(0.0, edge))
+	var side := 1.0 if fposmod(floorf(t / 2.3), 2.0) < 1.0 else -1.0
+	var u := _build[bot].u
+	out[bot][0] += Vector3(-0.05, 0.16, 0.12 * side) * push * u
+	out[bot][1] += Vector3(0.14 * side, 0.0, 0.06) * push
+	out[_top][0] += Vector3(0.02, 0.13, 0.07 * side) * push * u + Vector3(0.07, -0.05, 0.0) * press * u
+	out[_top][1] += Vector3(0.05 * side, 0.03 * side, -0.05) * push + Vector3(0.0, 0.0, -0.07) * press
+	out[_top][2] += Vector3(0.0, 0.0, -0.10) * press
+	return out
+
+
+## Põe os dois corpos da ficha no mundo, com as pegadas resolvidas no corpo do outro.
+func _place(sheet: Dictionary, nudge: Array) -> Array:
+	var turn := Basis(Vector3.UP, _yaw)
+	var z := _mirror()
+	var k := (_build[0].u + _build[1].u) * 0.5
+	var out: Array = [Stance.new(), Stance.new()]
+	var pts: Array = [PackedVector3Array(), PackedVector3Array()]
+	var specs: Array = [{}, {}]
+	specs[_top] = sheet.T
+	specs[1 - _top] = sheet.B
+	var way := func(v: Vector3) -> Vector3: return turn * Vector3(v.x, v.y, v.z * z)
+	for i in 2:
+		var spec: Dictionary = specs[i]
+		var b: Stance = out[i]
+		var n: Array = nudge[i]
+		b.hip = _at + way.call((spec.hip as Vector3) * k) + turn * (n[0] as Vector3)
+		b.hip.y = maxf(b.hip.y, LooseBody.RADIUS[HIP] * k)
+		var pel := _frame(way.call(spec.pel[0]), way.call(spec.pel[1]))
+		var che := _frame(way.call(spec.che[0]), way.call(spec.che[1]))
+		var sway := n[1] as Vector3
+		che = Basis(che.y, sway.x) * Basis(che.x, sway.y) * Basis(che.z, sway.z) * che
+		pel = Basis(pel.y, sway.x * 0.5) * Basis(pel.z, sway.z * 0.4) * pel
+		b.pel = pel.get_rotation_quaternion()
+		b.che = che.get_rotation_quaternion()
+		b.head = _frame(che.x, way.call(spec.head)).get_rotation_quaternion()
+		pts[i] = PackedVector3Array()
+		(pts[i] as PackedVector3Array).resize(LooseBody.COUNT)
+		pts[i] = _trunk(i, b)
+	for i in 2:
+		# O olhar procura o rosto do outro, menos quando a cabeça está colada no corpo dele.
+		var spec: Dictionary = specs[i]
+		var b: Stance = out[i]
+		var sway := nudge[i][2] as Vector3
+		var crown := Basis(b.head).y
+		var look: Vector3 = way.call(spec.look) if spec.has("look") else (pts[1 - i][HEAD] - pts[i][HEAD]).normalized()
+		look = (look + way.call(spec.che[0]) * 0.35).normalized()
+		var set_to := _frame(look, crown)
+		b.head = (Basis(set_to.y, sway.x) * Basis(set_to.z, sway.z) * set_to).get_rotation_quaternion()
+		pts[i] = _trunk(i, b)
+	for pass_n in 2:
+		for i in 2:
+			for s in 2:
+				var n := (1 - s) if z < 0.0 else s
+				var ask: Array = specs[i].leg[n]
+				var late := ask[0] is Array and String(ask[0][0]).substr(2, 2) in ["kn", "an"]
+				if late != (pass_n == 1):
+					continue
+				var b: Stance = out[i]
+				b.foot[s] = _anchor(ask[0], i, pts, out, way, k)
+				b.knee[s] = way.call(ask[1])
+				b.toe[s] = way.call(ask[2])
+				pts[i] = _leg(i, s, b, pts[i])
+	for pass_n in 2:
+		for i in 2:
+			for s in 2:
+				var n := (1 - s) if z < 0.0 else s
+				var ask: Array = specs[i].arm[n]
+				var late := ask[0] is Array and String(ask[0][0]).begins_with("F.") and String(ask[0][0]).substr(2, 2) in ["wr", "el"]
+				if late != (pass_n == 1):
+					continue
+				var b: Stance = out[i]
+				b.hand[s] = _anchor(ask[0], i, pts, out, way, k)
+				b.elbow[s] = way.call(ask[1])
+				b.open[s] = float(ask[2])
+				var off := float(nudge[i][3][s])
+				if off > 0.0:
+					b.hand[s] += (Vector3.UP * 0.26 + Basis(b.che) * Vector3(0.0, -0.12, 0.10 if s == 0 else -0.10)) * off * _build[i].u
+					b.open[s] = lerpf(b.open[s], 0.8, off * 0.7)
+				pts[i] = _arm(i, s, b, pts[i])
+	return out
+
+
+## A ficha da meia-guarda foi escrita com o quadril de quem passa do outro lado: a passagem para o cem
+## quilos sai do lado em que ele já está.
+func _mirror() -> float:
+	return -1.0 if _flip != (_g == "meia" and _key == "") else 1.0
+
+
+func _anchor(at: Variant, i: int, pts: Array, bodies: Array, way: Callable, k: float) -> Vector3:
+	if at is Vector3:
+		return _at + way.call((at as Vector3) * k)
+	var name := String(at[0])
+	var who := 1 - i if name.begins_with("F") else i
+	var part := name.substr(2)
+	var off: Vector3 = at[1]
+	var u := _build[who].u
+	var b: Stance = bodies[who]
+	var p: PackedVector3Array = pts[who]
+	var side := _mirror()
+	match part:
+		"che":
+			return p[NECK] + Basis(b.che) * (off * Vector3(1, 1, side)) * u
+		"pel":
+			return p[HIP] + Basis(b.pel) * (off * Vector3(1, 1, side)) * u
+		"head":
+			return p[HEAD] + Basis(b.head) * (off * Vector3(1, 1, side)) * u
+	var s := int(part.substr(2))
+	if side < 0.0:
+		s = 1 - s
+	return p[int({"sh": SH, "el": EL, "wr": WR, "kn": KN, "an": AN}[part.left(2)]) + s] + way.call(off) * u
+
+
+static func _frame(f: Vector3, up: Vector3) -> Basis:
+	var y := up.normalized()
+	var x := (f - y * y.dot(f)).normalized()
+	return Basis(x, y, x.cross(y))
+
+
+func _trunk(i: int, b: Stance) -> PackedVector3Array:
+	var m := _build[i]
+	var out := PackedVector3Array()
+	out.resize(LooseBody.COUNT)
+	var pel := Basis(b.pel)
+	var che := Basis(b.che)
+	out[HIP] = b.hip
+	out[NECK] = b.hip + (pel.y + che.y).normalized() * m.trunk
+	out[NECK].y = maxf(out[NECK].y, LooseBody.RADIUS[NECK] * m.u)
+	# O ombro de baixo não entra na lona: o peito sobe o que faltar.
+	var low := minf((che * m.shoulder[0]).y, (che * m.shoulder[1]).y) + out[NECK].y
+	out[NECK].y += maxf(0.0, 0.24 * m.u - low)
+	out[HEAD] = out[NECK] + Basis(b.head).y * m.stalk
+	out[HEAD].y = maxf(out[HEAD].y, LooseBody.RADIUS[HEAD] * m.u)
+	for s in 2:
+		out[SH + s] = out[NECK] + che * m.shoulder[s]
+		out[HP + s] = b.hip + pel.z * m.hips * (1.0 if s == 0 else -1.0)
+	return out
+
+
+## Dobra de dois ossos com a articulação do meio fora da lona.
+static func _bend(o: Vector3, tip: Vector3, hint: Vector3, a: float, b: float, least: float) -> Array:
+	var pole := hint.normalized()
+	var got := Motion.solve(o, o, tip, pole, a, b, 0.18, 1.0)
+	for n in 5:
+		if (got[0] as Vector3).y >= least:
+			break
+		pole = (pole + Vector3.UP * 0.45).normalized()
+		got = Motion.solve(o, o, tip, pole, a, b, 0.18, 1.0)
+	got[0].y = maxf(got[0].y, least)
+	return got
+
+
+func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Array:
+	var m := _build[i]
+	var tip := b.foot[s]
+	tip.y = maxf(tip.y, LooseBody.RADIUS[AN] * m.u)
+	var got := _bend(p[HP + s], tip, b.knee[s], m.leg[0], m.leg[1], LooseBody.RADIUS[KN] * m.u)
+	p[KN + s] = got[0]
+	p[AN + s] = got[1]
+	p[TO + s] = got[1] + b.toe[s].normalized() * 0.55 * m.u
+	p[TO + s].y = maxf(p[TO + s].y, LooseBody.RADIUS[TO] * m.u)
+	return p
+
+
+func _arm(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Array:
+	var m := _build[i]
+	var tip := b.hand[s]
+	tip.y = maxf(tip.y, LooseBody.RADIUS[WR] * m.u)
+	var got := _bend(p[SH + s], tip, b.elbow[s], m.arm[0], m.arm[1], LooseBody.RADIUS[EL] * m.u)
+	p[EL + s] = got[0]
+	p[WR + s] = got[1]
+	return p
+
+
+func _bones(i: int, b: Stance, blow: Dictionary) -> PackedVector3Array:
+	var p := _trunk(i, b)
+	for s in 2:
+		p = _leg(i, s, b, p)
+		p = _arm(i, s, b, p)
+	if blow.has("bend"):
+		# Cotovelo e joelho batem com a ponta: é a articulação que chega no alvo.
+		var w := float(blow.bend_w)
+		var s := int(blow.limb)
+		var m := _build[i]
+		var leg := bool(blow.leg)
+		var o := p[(HP if leg else SH) + s]
+		var size := m.leg if leg else m.arm
+		var mid := (KN if leg else EL) + s
+		var tip := (AN if leg else WR) + s
+		var joint: Vector3 = o + ((blow.bend as Vector3) - o).normalized() * size[0]
+		p[mid] = o + (p[mid].lerp(joint, w) - o).normalized() * size[0]
+		var trail: Vector3 = p[mid] + (blow.trail as Vector3).normalized() * size[1]
+		p[tip] = p[mid] + (p[tip].lerp(trail, w) - p[mid]).normalized() * size[1]
+		if leg:
+			p[TO + s] = p[tip] + (p[tip] - p[mid]).normalized() * 0.55 * m.u
+	return p
+
+
+## O golpe do chão: arma, desce com o tronco e volta. Vazio fora do golpe.
+func _blow(brain: FightStage2D, act: Dictionary, type: String, p: float) -> Dictionary:
+	if type != "gnp" or not int(act.get("side", -1)) in [0, 1]:
+		return {}
+	var b: Dictionary = act.b
+	var side := int(act.side)
+	var limb := 0 if String(act.get("arm", "na")) == "na" else 1
+	var kind := String(act.get("gk", b.get("gk", "soco")))
+	var out := {"side": side, "p": p, "at": FightStage2D._contact_time(String(b.get("k", ""))), "kind": kind, "leg": kind == "joelhada",
+		"hit": bool(b.get("hit", true)), "body": String(b.get("z", "head")) == "body", "dmg": clampf(float(b.get("dmg", 0.5)), 0.0, 1.2), "limb": limb}
+	if out.leg:
+		# O joelho que bate é o do lado do quadril de quem está embaixo.
+		out.limb = 1 if _mirror() < 0.0 else 0
+	return out
+
+
+## De `a` até `b` girando em volta do ombro `o`: a mão não corta caminho por dentro da própria axila.
+static func _around(o: Vector3, a: Vector3, b: Vector3, w: float) -> Vector3:
+	var x := a - o
+	var y := b - o
+	if x.length() < 0.05 or y.length() < 0.05 or x.angle_to(y) > PI - 0.05:
+		return a.lerp(b, w)
+	return o + x.normalized().slerp(y.normalized(), w) * lerpf(x.length(), y.length(), w)
+
+
+func _strike(blow: Dictionary, bodies: Array) -> Array:
+	var a := int(blow.side)
+	var d := 1 - a
+	var me := (bodies[a] as Stance)
+	var foe := (bodies[d] as Stance)
+	var ma := _build[a]
+	var md := _build[d]
+	var p := float(blow.p)
+	var at := float(blow.at)
+	var s := int(blow.limb)
+	var zl := 1.0 if s == 0 else -1.0
+	var load := smoothstep(0.0, 0.25, p) * (1.0 - smoothstep(0.25, at, p))
+	var drop := pow(clampf((p - 0.25) / (at - 0.25), 0.0, 1.0), 1.75) * (1.0 - smoothstep(at + 0.05, 0.86, p))
+	var back := smoothstep(at + 0.05, 0.90, p)
+	me = me.mixed(me, 1.0)
+	foe = foe.mixed(foe, 1.0)
+	# O peito abre para armar e gira junto com o golpe.
+	var che := Basis(me.che)
+	var heavy: bool = blow.kind in ["martelo", "cotovelada"]
+	var swing := zl * (-0.42 * load + 0.46 * drop)
+	che = Basis(che.y, swing) * Basis(che.z, (0.22 if heavy else 0.15) * load - 0.20 * drop) * che
+	me.che = che.get_rotation_quaternion()
+	me.pel = (Basis(Basis(me.pel).y, swing * 0.35) * Basis(me.pel)).get_rotation_quaternion()
+	var mine := _trunk(a, me)
+	var theirs := _trunk(d, foe)
+	# O alvo: a cabeça ou as costelas. O golpe que não entra passa ao lado e morre na lona.
+	var spot: Vector3 = theirs[HEAD] if not blow.body else theirs[NECK].lerp(theirs[HIP], 0.46)
+	var girth := (0.40 if not blow.body else 0.52) * md.u
+	var o := mine[(HP if blow.leg else SH) + s]
+	var line := (spot - o).normalized()
+	if not blow.hit:
+		var miss := line.cross(Vector3.UP).normalized() * zl
+		spot += miss * 0.62 * md.u - Vector3.UP * 0.12 * md.u
+		line = (spot - o).normalized()
+	var bent: bool = blow.kind in ["cotovelada", "joelhada"]
+	var tool := (0.12 if bent else 0.36) * ma.u
+	var goal := spot - line * (girth + tool)
+	# Falta braço: o tronco desce até o golpe chegar.
+	var span := (ma.leg[0] if blow.leg else ma.arm[0]) if bent else ma.arm[0] + ma.arm[1]
+	var short := maxf(0.0, o.distance_to(goal) - span * 0.96)
+	if short > 0.0 and drop > 0.0 and not blow.leg:
+		var from := mine[NECK] - mine[HIP]
+		var to := (from + line * short * 1.15).normalized() * from.length()
+		var tip := Quaternion(from.normalized(), to.normalized())
+		tip = Quaternion.IDENTITY.slerp(tip, drop)
+		me.che = tip * me.che
+		me.pel = tip * me.pel
+		me.head = Quaternion.IDENTITY.slerp(tip, 0.4) * me.head
+		me.hip += (line * Vector3(1, 0.2, 1)) * short * 0.35 * drop
+		mine = _trunk(a, me)
+		o = mine[(HP if blow.leg else SH) + s]
+	che = Basis(me.che)
+	if bent:
+		var cock: Vector3
+		if blow.leg:
+			# A coxa abre para fora e para cima, e entra de lado nas costelas.
+			cock = o + (Basis(me.pel).z * zl * 0.75 + Vector3.UP * 0.30 - line * 0.10) * ma.u
+			blow.trail = -line * Vector3(1, 0, 1) + Vector3.UP * 0.10
+		else:
+			cock = o + che * Vector3(-0.15, 0.75, 0.55 * zl) * ma.u + Vector3.UP * 0.35 * ma.u
+			blow.trail = (che * Vector3(0.25, 0.30, -0.85 * zl)) + Vector3.UP * 0.35
+		# A ponta gira em volta do ombro ou do quadril, sem atalho por dentro do corpo.
+		blow.bend = o + (cock - o).normalized().slerp((goal - o).normalized(), drop) if p < at else goal
+		blow.bend_w = maxf(load, maxf(drop, smoothstep(0.0, 0.25, p) * (1.0 - back)))
+	else:
+		var cock: Vector3 = o + che * (Vector3(-0.30, 0.65, 0.35 * zl) if blow.kind == "martelo" else Vector3(-0.10, 0.60, 0.50 * zl)) * ma.u + Vector3.UP * (1.45 if blow.kind == "martelo" else 0.40) * ma.u
+		var home := me.hand[s]
+		var way: Vector3
+		if p < 0.25:
+			way = _around(o, home, cock, smoothstep(0.0, 0.25, p))
+		elif p < at:
+			# Desce em arco por fora, não em linha reta.
+			var e := pow((p - 0.25) / (at - 0.25), 1.75)
+			var bow := cock.lerp(goal, 0.5) + che * Vector3(0.0, 0.25, 0.45 * zl) * ma.u
+			way = cock.lerp(bow, e).lerp(bow.lerp(goal, e), e)
+		else:
+			way = _around(o, goal, home, back)
+		me.hand[s] = way
+		var loose := smoothstep(0.0, 0.12, p) * (1.0 - smoothstep(0.8, 1.0, p))
+		me.elbow[s] = me.elbow[s].normalized().lerp(che * Vector3(-0.60, 0.0, 0.80 * zl), loose)
+		me.open[s] = lerpf(me.open[s], 0.02, loose)
+	# Quem apanha cobre o rosto; o golpe que entra passa antes da mão chegar.
+	var cover := smoothstep(0.02, 0.26, p) * (1.0 - smoothstep(0.66, 1.0, p)) * (0.42 if blow.hit else 0.9)
+	var skull := Basis(foe.head)
+	var knock := smoothstep(at - 0.012, at + 0.10, p) * (1.0 - smoothstep(at + 0.12, 0.94, p)) * (0.35 + 0.65 * float(blow.dmg))
+	if not blow.hit:
+		knock *= 0.12
+	if blow.body:
+		# Costela: o corpo encolhe para o lado do golpe.
+		foe.che = (Basis((line.cross(Vector3.UP)).normalized(), 0.0) * Basis(Basis(foe.che).z, -0.30 * knock) * Basis(foe.che)).get_rotation_quaternion()
+		cover *= 0.4
+	else:
+		var axis := skull.y.cross(line)
+		if axis.length() > 0.05:
+			skull = Basis(axis.normalized(), 0.42 * knock) * Basis(skull.y, -zl * 0.65 * knock) * skull
+			foe.head = skull.get_rotation_quaternion()
+	for k in 2:
+		var kz := 1.0 if k == 0 else -1.0
+		var guard := theirs[HEAD] + skull * Vector3(0.52, 0.05, 0.38 * kz) * md.u
+		foe.hand[k] = _around(theirs[SH + k], foe.hand[k], guard, cover)
+		foe.elbow[k] = foe.elbow[k].normalized().lerp(Basis(foe.che) * Vector3(0.5, -0.8, 0.45 * kz), cover)
+		foe.open[k] = lerpf(foe.open[k], 0.25, cover)
+	var out: Array = [null, null]
+	out[a] = me
+	out[d] = foe
+	return out
