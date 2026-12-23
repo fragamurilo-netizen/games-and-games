@@ -75,6 +75,14 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.98.0 (código 245)
+
+Rodada 213 do HANDOFF. Corpos da luta 3D: a pele perde o laranja e ganha cor por região, esforço e brilho em manchas
+(`human_skin.gdshader`), o músculo aparece em todo lutador (piso de definição em `HumanDress.skin`), o calção amassa
+(`creases` em `human_cloth.gdshader`), a barba escura mostra fios e o joelho cede no golpe forte
+(`FightView3D.BUCKLE`). `tranco_probe` cobra o joelho. Como funciona: "Pele, músculo e pano" em
+[docs/LUTA_3D.md](docs/LUTA_3D.md).
+
 ## O que entrou na 3.97.0 (código 244)
 
 Rodada 212 do HANDOFF. Na luta 3D o tranco do golpe inclina o corpo inteiro (`FightView3D.ROCK`), quem o motor marca

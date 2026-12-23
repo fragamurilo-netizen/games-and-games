@@ -1,6 +1,6 @@
 extends SceneTree
 ## Filma a luta de verdade do motor na vista 3D, quadro a quadro, para comparar antes e depois de uma mudança.
-## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 720x480 --script res://tools/luta3d_filme.gd -- --dir=/tmp/filme [--de=4] [--ate=16] [--par=boxe,muay_thai] [--semente=11] [--cam=tv|perto|frente] [--cada=2]
+## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 720x480 --script res://tools/luta3d_filme.gd -- --dir=/tmp/filme [--de=4] [--ate=16] [--par=boxe,muay_thai] [--semente=11] [--cam=tv|perto|frente|busto|inteiro] [--cada=2] [--div=M77]
 ## Depois: ffmpeg -framerate 30 -i /tmp/filme/%04d.png -pix_fmt yuv420p filme.mp4
 ## `--cam=perto` filma de lado na altura do quadril; `--cam=frente` olha por trás de um atleta, para ver a bacia de frente.
 
@@ -16,6 +16,7 @@ func _initialize() -> void:
 	var seed_v := 11
 	var cam := "tv"
 	var every := 2
+	var div := "M77"
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	AppSettings.fight_quality = 3
 	for a in OS.get_cmdline_user_args():
@@ -33,6 +34,8 @@ func _initialize() -> void:
 			cam = a.get_slice("=", 1)
 		elif a.begins_with("--cada="):
 			every = int(a.get_slice("=", 1))
+		elif a.begins_with("--div="):
+			div = a.get_slice("=", 1)
 		elif a.begins_with("--qualidade="):
 			AppSettings.fight_quality = int(a.get_slice("=", 1))
 	var size := DisplayServer.window_get_size()
@@ -41,8 +44,8 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var w := GameWorld.new()
 	w.rng.seed = seed_v
-	var fa := FighterGenerator.make(w, "M77", 74.0, 0, false, "BRA")
-	var fb := FighterGenerator.make(w, "M77", 74.0, 0, false, "USA")
+	var fa := FighterGenerator.make(w, div, 74.0, 0, false, "BRA")
+	var fb := FighterGenerator.make(w, div, 74.0, 0, false, "USA")
 	fa.base = pair[0]
 	fb.base = pair[1]
 	var e := FightEngine.new()
@@ -91,6 +94,15 @@ func _initialize() -> void:
 			if cam == "perto":
 				view._cam.fov = 40.0
 				view._cam.look_at_from_position(Vector3(mid.x, 4.2, 15.0), Vector3(mid.x, 3.6, 0.0))
+			elif cam == "busto":
+				# De três quartos, do peito para cima do atleta da esquerda: rosto, cabelo, barba, ombro e pele.
+				var toward := (b - a).normalized()
+				view._cam.fov = 15.0
+				view._cam.look_at_from_position(a + toward * 7.0 + Vector3(0, 3.3, 9.0), a + Vector3(0, 2.7, 0))
+			elif cam == "inteiro":
+				# Os dois de corpo inteiro, de perto: proporção, músculo, calção, mãos e pés.
+				view._cam.fov = 30.0
+				view._cam.look_at_from_position(Vector3(mid.x, 4.4, 19.0), Vector3(mid.x, 4.0, 0.0))
 			else:
 				var back := (a - b).normalized()
 				view._cam.fov = 36.0

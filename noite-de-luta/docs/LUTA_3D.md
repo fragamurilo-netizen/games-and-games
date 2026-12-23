@@ -97,6 +97,30 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
   quanto o tronco responde; `--serie=direto` mostra quadro a quadro. `fight_strip.gd --case=abalado` mostra quem
   ficou balançado; `--case=castigo --sangue=0.8` mostra dano e sangue.
 
+## Pele, músculo e pano
+
+- A cor de pele da ficha (`r.skin`) vem de retrato de estúdio e é mais viva que pele. `human_skin.gdshader` mistura a
+  cor com o próprio cinza (74% a 82%) e garante o azul perto de um terço do vermelho, depois de textura, relevo e
+  regiões e antes de tatuagem, pelo, hematoma e sangue. Mexer na saturação é ali, não em `HumanDress.tone`.
+- A luz que atravessa a pele (`wrap` em `light()`) tem pouca diferença entre os canais. Com o vermelho muito à frente
+  a sombra virava uma faixa laranja. A lona devolve luz fria para cima só nas luzes direcionais
+  (`LIGHT_IS_DIRECTIONAL`), então ela cai junto quando os refletores caem.
+- Definição: `body_look.x` (de `AthleteAnatomy.definition`, com piso de 0,34 para lutador em `HumanDress.skin`)
+  comanda a força do relevo (`relevo_*.png`, R e G), o sulco entre os músculos (B, elevado a `1 + 1,5 × definição`)
+  e a sombra da dobra virada para baixo. Gordura alta continua apagando tudo. A forma do corpo vem das medidas da
+  ficha (`HumanFit.body`); o piso só mexe na pele.
+- Regiões: joelho e cotovelo (`worn`) mais escuros e foscos; esforço (`wet.x` e `expression.w`) avermelha rosto,
+  pescoço, ombros e alto do peito, mais em pele clara; o brilho (`rough`) varia em manchas e cai na testa, no nariz,
+  no ombro e no peito.
+- Calção: `folds` é a ondulação larga, que também empurra a malha; `creases` são os vincos finos, que entram na cor
+  ponto a ponto e só 3% no relevo. Como relevo forte eles quebravam em blocos, porque a inclinação sai da derivada
+  da tela (`dFdx`). A crista é arredondada (`1 - x²`); com ponta em bico a luz fazia degraus.
+- Cabelo e barba: de longe (`close_k` baixo) o ruído fio a fio não decide o corte, senão a borda chuvisca.
+- Joelho: `FightView3D.BUCKLE`, `BUCKLE_FROM` e `BUCKLE_MAX` descem a bacia e tudo acima dela pelo tamanho do tranco
+  do tronco (`HitInertia.trunk`, três eixos). A perna dobra sozinha porque o pé não sai do lugar.
+- Para ver: `tools/luta3d_filme.gd --cam=busto` (peito para cima) e `--cam=inteiro` (os dois de perto), com
+  `--div=F57` ou `M120`; `tools/human_sheet.gd` mostra os corpos parados, mas com outra luz.
+
 ## Como o chão funciona
 
 - A transmissão 2D diz a posição, quem está por cima e o lance. `FightView3D._floor` (`mat_3d.gd`) monta os dois
