@@ -75,6 +75,11 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.95.0 (código 242)
+
+Rodada 210 do HANDOFF. Menos passinhos na guarda da luta 3D: `Footwork._tap` segura o pé quando o passo gravado
+pousaria quase no mesmo lugar (`TAP`), sem fechar a base (`NARROW`). `quadril_probe.gd` conta os passos por segundo.
+
 ## O que entrou na 3.94.0 (código 241)
 
 Rodada 209 do HANDOFF. A bacia fica quieta na guarda da luta 3D: `Capture._settle` e `_quiet` (`capture_layer.gd`)
