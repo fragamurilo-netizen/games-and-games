@@ -233,6 +233,19 @@ func switch_area(a: String) -> void:
 	_animate_in(top, 0.0)
 
 
+## O saldo da barra de cima leva ao extrato de quem joga.
+func open_cash() -> void:
+	var w := GameManager.world
+	if w == null:
+		return
+	if w.is_president():
+		goto("org", {"tab": "extrato"})
+	elif w.role == "atleta":
+		push("athlete_office")
+	else:
+		goto("gym", {"tab": "fin"})
+
+
 func pop_to_root() -> void:
 	nav_frame = Engine.get_process_frames()
 	close_all_modals()
@@ -826,6 +839,7 @@ func toast(text: String, color: Color = UIColors.TEXT) -> void:
 	row.add_child(l)
 	p.add_child(row)
 	_ink(p)
+	main.place_toasts()
 	main.toast_host.add_child(p)
 	main.toast_host.move_child(p, 0)
 	if (good or bad) and OS.has_feature("mobile") and not AppSettings.reduce_motion:
@@ -834,9 +848,10 @@ func toast(text: String, color: Color = UIColors.TEXT) -> void:
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, 0.1)
 	if Anim.on():
-		# Desce do alto e assenta (o VBox reposiciona os filhos; o tranco vai no deslocamento do
+		# Vem da beira mais próxima e assenta (o VBox reposiciona os filhos; o tranco vai no deslocamento do
 		# desenho, sem mexer no layout).
-		p.pivot_offset = Vector2(0, 0)
+		if main.toasts_low:
+			p.resized.connect(func(): p.pivot_offset = Vector2(0, p.size.y))
 		p.scale = Vector2(1.0, 0.6)
 		p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(clampf(1.3 + text.length() * 0.022, 1.6, 3.2))
@@ -878,7 +893,7 @@ func _ink(n: Node) -> void:
 		_ink(c)
 
 
-## A semana que começou, com o que mudou, num aviso só no alto da tela: o título e, embaixo, os
+## A semana que começou, com o que mudou, num aviso só: o título e, embaixo, os
 ## itens lado a lado, cada um na sua cor. Não segura o toque e não cobre o conteúdo.
 func banner(title: String, lines: Array = []) -> void:
 	if main == null or DisplayServer.get_name() == "headless":
@@ -911,6 +926,7 @@ func banner(title: String, lines: Array = []) -> void:
 			v.add_child(l)
 	p.add_child(v)
 	_ink(p)
+	main.place_toasts()
 	main.toast_host.add_child(p)
 	main.toast_host.move_child(p, 0)
 	p.modulate.a = 0.0
@@ -1078,6 +1094,7 @@ func _award_show(title: String, text: String, icon_name: String, hold: float) ->
 	row.add_child(v)
 	p.add_child(row)
 	_ink(p)
+	main.place_toasts()
 	main.toast_host.add_child(p)
 	p.modulate.a = 0.0
 	var tw := p.create_tween()

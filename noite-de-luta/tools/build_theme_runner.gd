@@ -240,16 +240,16 @@ func _buttons(th: Theme) -> void:
 	_button_colors(th, "DangerButton", lv(UIColors.RED, Color("#FFB0B4")), Color.WHITE)
 	th.set_font(&"font", "DangerButton", f_semi)
 	# Chip (filtros, gritos do corner, seleções em grupo): etiqueta de cantos cortados; o
-	# escolhido vira chapa amarela.
+	# escolhido vira chapa cheia (preta no claro, branca no escuro).
 	th.add_type("ChipButton")
 	th.set_type_variation("ChipButton", "Button")
 	var cs: int = 0
 	_button_states(th, "ChipButton",
 		sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), cs, UIColors.LINE, 2, 16, 6),
 		sb(UIColors.SURFACE_3, cs, UIColors.LINE, 2, 16, 6),
-		sb(lv(UIColors.TEXT, UIColors.L_RED), cs, clear, 0, 16, 6),
+		sb(UIColors.TEXT, cs, clear, 0, 16, 6),
 		sb(UIColors.SURFACE, cs, lv(UIColors.LINE, UITokens.HAIRLINE), 2, 16, 6))
-	_button_colors(th, "ChipButton", UIColors.TEXT, Color.WHITE)
+	_button_colors(th, "ChipButton", UIColors.TEXT, lv(Color.WHITE, UIColors.INK))
 	th.set_font(&"font", "ChipButton", f_cond)
 	th.set_font_size(&"font_size", "ChipButton", 22)
 	# Abas (seções de uma tela): caixa alta pesada, barra vermelha embaixo da ativa.
@@ -269,14 +269,14 @@ func _buttons(th: Theme) -> void:
 	_button_colors(th, "TabButton", UIColors.DIM, UIColors.TEXT)
 	th.set_font(&"font", "TabButton", Fonts.condensed(500))
 	th.set_font_size(&"font_size", "TabButton", 23)
-	# Segmento (seletor compacto dentro de uma caixa "Segment"): o escolhido é a chapa clara.
+	# Segmento (seletor compacto dentro da trilha "Segment"). 3.92: as opções dividem uma trilha só e
+	# a marcada é a chapa cheia, preta no claro e branca no escuro. O vermelho cheio fica para a
+	# ação principal da tela.
 	th.add_type("SegmentButton")
 	th.set_type_variation("SegmentButton", "Button")
-	# 3.35: cada opção é uma plaquinha cinza (a marcada, preta), como os filtros de jogo.
-	var seg_off: Color = lv(UIColors.L_SURFACE_3, UIColors.D_SURFACE_2)
-	_button_states(th, "SegmentButton", sb(seg_off, 0, clear, 0, 10, 6), sb(seg_off.darkened(0.06), 0, clear, 0, 10, 6),
-		sb(lv(UIColors.TEXT, UIColors.L_RED), 0, clear, 0, 10, 6), sb(seg_off, 0, clear, 0, 10, 6))
-	_button_colors(th, "SegmentButton", UIColors.MUTED, Color.WHITE)
+	_button_states(th, "SegmentButton", sb(clear, 0, clear, 0, 8, 6), sb(Color(tint, 0.06), 0, clear, 0, 8, 6),
+		sb(UIColors.TEXT, 0, clear, 0, 8, 6), sb(clear, 0, clear, 0, 8, 6))
+	_button_colors(th, "SegmentButton", UIColors.MUTED, lv(Color.WHITE, UIColors.INK))
 	th.set_font(&"font", "SegmentButton", f_cond)
 	th.set_font_size(&"font_size", "SegmentButton", 22)
 	# Navegação inferior (a marca da aba ativa é desenhada pela BottomNav)
@@ -351,7 +351,7 @@ func _panels(th: Theme) -> void:
 	_panel_var(th, "RowPanel", row)
 	_panel_var(th, "Pill", sb(UIColors.SURFACE_3, 0, clear, 0, 10, 2))
 	# Caixa que agrupa SegmentButtons
-	_panel_var(th, "Segment", sb(clear, 0, clear, 0, 0, 0))
+	_panel_var(th, "Segment", sb(lv(UIColors.L_SURFACE_3, UIColors.D_SURFACE_2), 0, clear, 0, 3, 3))
 	# Ícone das linhas de menu: solto, sem o ladrilho cinza atrás (o quadradinho de fundo é cara de
 	# modelo pronto); a margem continua para o texto não andar.
 	_panel_var(th, "IconTile", sb(clear, 0, clear, 0, 6, 10))

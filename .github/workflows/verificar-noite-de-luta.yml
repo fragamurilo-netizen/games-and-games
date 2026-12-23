@@ -165,6 +165,7 @@ jobs:
         run: |
           bash tools/ci_run.sh respostas res://tools/fight_response_probe.gd
           bash tools/ci_run.sh quadris res://tools/pelvis_probe.gd
+          bash tools/ci_run.sh rebolado res://tools/quadril_probe.gd
           bash tools/ci_run.sh retrato res://tools/face_proportion_probe.gd
           bash tools/ci_run.sh retrato-fem res://tools/face_proportion_probe.gd -- --fem
           bash tools/ci_run.sh atelie res://tools/atelier_probe.gd
@@ -206,6 +207,7 @@ jobs:
       - name: Contagem de toques (caminhos comuns na interface)
         run: |
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner
+          bash tools/ci_run.sh menus-navegacao res://tools/design_shots.gd -- --runner=menus_navegacao_runner
           grep "^\[toques\]" "$RUNNER_TEMP/ndl-toques.log" >> "$GITHUB_STEP_SUMMARY" || true
       - name: Impressão digital do mundo (só aviso)
         run: |

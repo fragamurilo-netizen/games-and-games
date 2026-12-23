@@ -1,4 +1,5 @@
 extends BaseScreen
+const MenuKit := preload("res://scripts/ui/career_menu.gd")
 ## Mercado: lutadores sem equipe (amadores, profissionais e veteranos, como no LEATHER) e
 ## candidatos a staff.
 
@@ -18,33 +19,41 @@ func setup(p: Dictionary) -> void:
 func refresh() -> void:
 	var w := world()
 	var c := reset()
-	c.add_child(UIKit.tabs([["lutadores", "Lutadores"], ["staff", "Staff"]], _tab, func(k: String):
+	c.add_theme_constant_override(&"separation", UITokens.S2)
+	sections([["lutadores", "Lutadores"], ["staff", "Staff"]], _tab, func(k: String):
 		_tab = k
-		refresh()))
+		refresh())
 	if _tab == "staff":
 		_staff(w, c)
 		return
-	c.add_child(UIKit.menu_row("search", I18n.t("Buscar talentos"), I18n.t("Circuitos, viagens e relatórios"), UIManager.push.bind("talentos")))
-	_scout_finds(w, c)
+	var blind := Scouting.quality(w) <= 0.0
+	var desks: Array = [["search", I18n.t("Buscar talentos"), UIManager.push.bind("talentos"), I18n.t("Circuitos, viagens e relatórios")]]
+	if blind:
+		# Sem olheiro o potencial fica oculto: o atalho leva aos candidatos.
+		desks.append(["user", I18n.t("Contratar olheiro"), pick_section.bind("staff"), I18n.t("Sem olheiro, o potencial fica oculto")])
+	c.add_child(MenuKit.grid(desks, content_width()))
+	if not blind:
+		_scout_finds(w, c)
 	c.add_child(UIKit.segment([["amador", "Amadores"], ["profissional", "Profissionais"], ["veterano", "Veteranos"]], _stage, func(k: String):
 		_stage = k
 		refresh()))
-	var items: Array = [["", "Todas"]]
-	for d: Dictionary in DataDB.divisions():
-		items.append([String(d["id"]), Matchmaker.division_short(String(d["id"]))])
-	c.add_child(UIKit.scroll_tabs(items, _div, func(k: String):
-		_div = k
-		refresh()))
 	var home := w.user_team().nation
-	c.add_child(UIKit.segment([["", "Todos os países"], ["terra", "Conterrâneos"]], _from, func(k: String):
-		_from = k
-		refresh()))
+	var filters := UIKit.hbox(UITokens.S1)
+	filters.add_child(PickSheet.button(Matchmaker.division_title(_div) if _div != "" else "Todas as categorias", func():
+		PickSheet.divisions("Todas", _div, func(k: String):
+			_div = k
+			refresh()), _div != "", "Categoria"))
+	filters.add_child(PickSheet.button(DataDB.nation_name(home) if _from != "" else "Todos os países", func():
+		PickSheet.open("País", [["", "Todos os países"], ["terra", DataDB.nation_name(home)]], _from, func(k: String):
+			_from = k
+			refresh()), _from != "", "País"))
+	c.add_child(filters)
 	var y := w.year()
 	var m := w.month()
 	var lst: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
 		return not f.retired and f.team_id < 0 and f.stage(y, m) == _stage and (_div == "" or f.division == _div) and (_from == "" or f.nation == home))
 	Scouting.sort_market(w, lst)
-	screen_subtitle = Fmt.plural(lst.size(), "lutador livre", "lutadores livres")
+	screen_subtitle = Fmt.plural(lst.size(), "livre", "livres")
 	UIManager.refresh_chrome()
 	if lst.is_empty():
 		c.add_child(UIKit.state_block("empty", "Ninguém livre aqui agora", "Contratos acabam e novos amadores aparecem todo mês."))
@@ -66,14 +75,6 @@ func refresh() -> void:
 ## Indicações do olheiro: os nomes que ele trouxe do mercado nos últimos meses, com a faixa do
 ## teto que ele enxerga em cada um.
 func _scout_finds(w: GameWorld, c: VBoxContainer) -> void:
-	if Scouting.quality(w) <= 0.0:
-		# Sem olheiro: uma linha que leva direto aos candidatos, em vez de um parágrafo.
-		c.add_child(UIKit.menu_group([
-			UIKit.menu_row("search", "Sem olheiro", "O potencial fica oculto. Ver candidatos", func():
-				_tab = "staff"
-				refresh()),
-		]))
-		return
 	var finds := Scouting.finds(w)
 	var jobs := Scouting.jobs(w)
 	if finds.is_empty() and jobs.is_empty():
@@ -89,7 +90,6 @@ func _scout_finds(w: GameWorld, c: VBoxContainer) -> void:
 		var jf := w.fighter(int(j["id"]))
 		if jf != null:
 			c.add_child(UIKit.colored("Olheiro observando %s: relatório em %s." % [jf.display_name(), Fmt.plural(int(j["left"]), "semana", "semanas")], UIColors.ACCENT, "Small", true))
-	c.add_child(UIKit.section_header("Lutadores livres"))
 
 
 func _staff(w: GameWorld, c: VBoxContainer) -> void:

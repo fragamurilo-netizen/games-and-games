@@ -71,13 +71,15 @@ void fragment() {
 	if (thin > cover * mix(.25, 1.25, smoothstep(.0, .035, len)) + .10 - .25 * layer) discard;
 	// Cabelo raspado é um tapete quase liso; a mecha só aparece quando o fio tem comprimento.
 	float body = mix(.30, 1., smoothstep(.05, .22, len));
-	vec3 c = tint.rgb * (.80 + mix(.45, 1.15, body) * (mix(fine, lock, .35) - .5)) * mix(mix(.95, .42, smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
+	// Na borda há menos fio em cima da raiz: menos sombra, e a pele aparece entre eles.
+	float rare = 1. - smoothstep(.25, .85, cover);
+	vec3 c = tint.rgb * (.80 + mix(.45, 1.15, body) * (mix(fine, lock, .35) - .5)) * mix(mix(.95, mix(.42, .85, rare), smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
 	c = mix(c, tips.rgb, tips.a * smoothstep(.3, .8, layer));
 	ALBEDO = c * (1. - .35 * damp_k);
 	gloss = fine * close_k + .5 * (1. - close_k);
 	ROUGHNESS = mix(.62, .34, damp_k);
 	SPECULAR = .3;
-	AO = mix(mix(1., .45, smoothstep(.03, .12, len)), 1., layer);
+	AO = mix(mix(1., mix(.45, .9, rare), smoothstep(.03, .12, len)), 1., layer);
 	AO_LIGHT_AFFECT = .5;
 }
 

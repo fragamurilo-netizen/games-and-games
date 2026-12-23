@@ -27,6 +27,12 @@ GOLPES = {
     "gancho_corpo": [("13_17", 611, "L")],
     "gancho_corpo_tras": [("13_17", 619, "R")],
 }
+# Chutes de carateca: (arquivo, quadro de 60 fps da perna mais esticada, perna que chuta).
+CHUTES = {
+    "circular": [("135_07", 58, "R"), ("135_07", 220, "L"), ("135_07", 386, "R"), ("135_07", 562, "L")],
+    "frontal": [("135_04", 187, "R"), ("135_04", 291, "L"), ("135_04", 405, "R")],
+    "lateral": [("135_11", 172, "R"), ("135_11", 442, "R"), ("135_11", 786, "L")],
+}
 # nome: (arquivo, início, fim) em quadros de 30 fps; o fim volta ao começo
 GINGA = {
     "boxe_a": ("13_17", 1014, 1098), "boxe_b": ("13_17", 686, 733), "boxe_c": ("13_17", 364, 406),
@@ -38,7 +44,12 @@ PASSO = {
     "calmo": ("12_01", 26, 64), "firme": ("82_09", 215, 256), "largo": ("08_05", 24, 58),
     "lento": ("07_04", 14, 58), "comum": ("35_01", 1, 35),
 }
+# Sair do chão: (arquivo, início, fim) em segundos, até ficar em pé de frente.
+LEVANTA = {
+    "levanta_costas": ("140_08", 1.40, 5.35),
+}
 ANTES, DEPOIS = 0.42, 0.50
+VOLTA = 0.62  # a perna do chute demora mais para voltar que o braço
 CAMPOS = 73
 
 
@@ -78,7 +89,7 @@ class Clip:
         v = v[:, [0, 2]]
         if face == "golpe":
             m = v[a:b].mean(0)
-            alvo = (g(mira[1] + "Hand") - g("Neck"))[mira[0], [0, 2]]
+            alvo = (g(mira[1]) - g("Hips" if mira[1].endswith("Foot") else "Neck"))[mira[0], [0, 2]]
             self.desvio = float(np.degrees(np.arctan2(m[0] * alvo[1] - m[1] * alvo[0], m @ alvo)))
             v = np.tile(alvo, (len(v), 1))
         else:
@@ -120,6 +131,32 @@ class Clip:
         else:
             m = np.zeros(b - a)
         return np.concatenate([out, m[:, None]], 1)
+
+
+    def erguer(self, a, b):
+        """Do chão até ficar em pé, num eixo só: a frente do peito no último quadro.
+
+        Bacia, tornozelos e punhos são posições em pernas, com a origem embaixo da bacia no fim. Os
+        punhos ocupam os campos da escápula, que aqui não servem."""
+        N, g, R = self.N, self.g, self.R
+        F = unit(R[b - 1, N.index("Spine1"), :, 2] * [1, 0, 1])
+        M = np.stack([F, [0, 1.0, 0], np.cross(F, [0, 1.0, 0])])
+        L = lambda x: x[a:b] @ M.T
+        chao = np.percentile(np.minimum(g("LeftToeBase"), g("RightToeBase"))[:, 1], 5) - 0.03 * self.leg
+        origem = g("Hips")[b - 1] * [1, 0, 1] + [0, chao, 0]
+        lugar = lambda k: L(g(k) - origem) / self.leg
+        cols = [lugar("Hips")]
+        for k in ("Hips", "Spine1", "Head"):
+            q = R[:, N.index(k)]
+            cols += [L(q[:, :, 2]), L(q[:, :, 1])]
+        cols.append(L(unit(g("Neck1") - g("Hips"))))
+        for lado in ("Right", "Left"):
+            sh, el, wr = g(lado + "Arm"), g(lado + "ForeArm"), g(lado + "Hand")
+            cols += [lugar(lado + "Hand"), L(unit(el - sh)), L(unit(wr - el)), L(unit(g(lado + "HandIndex1") - wr + 1e-6))]
+        for lado in ("Right", "Left"):
+            hi, kn, an, to = g(lado + "UpLeg"), g(lado + "Leg"), g(lado + "Foot"), g(lado + "ToeBase")
+            cols += [L(unit(kn - hi)), L(unit(an - kn)), L(unit(to - an)), lugar(lado + "Foot")]
+        return np.concatenate(cols + [np.zeros((b - a, 1))], 1)
 
 
 def espelhar(x):
@@ -176,14 +213,14 @@ def main():
             t = contato * 2 + 3  # a marcação foi feita em 30 fps, sem os dois primeiros quadros
             a, b = int(t - ANTES * FPS), int(t + DEPOIS * FPS)
             mao = "Left" if lado == "L" else "Right"
-            x = c.quadros(a, b, "golpe", (t, mao))
+            x = c.quadros(a, b, "golpe", (t, mao + "Hand"))
             # O contato fica um quadro antes de o punho parar de avançar.
             i = 24 if lado == "R" else 36
             frente = x[:, 21] * 0.75 + x[:, i + 3] * 0.4 + x[:, i + 6] * 0.35
             m = t - a
             t += int(np.argmax(frente[m - 5:m + 8])) - 5 - 1
             a, b = int(t - ANTES * FPS), int(t + DEPOIS * FPS)
-            x = c.quadros(a, b, "golpe", (t, mao))
+            x = c.quadros(a, b, "golpe", (t, mao + "Hand"))
             if nome == "gancho":
                 x = fechar_cotovelo(x, i, 0.28, -1 if lado == "L" else 1)
             # Tudo é guardado com a esquerda na frente; a luta espelha para o canhoto.
@@ -191,6 +228,14 @@ def main():
             if lado != ("R" if tras else "L"):
                 x = espelhar(x)
             por(nome, x, hit=t - a, desvio=round(c.desvio, 1))
+    for nome, lista in CHUTES.items():
+        for arq, t, lado in lista:
+            c = Clip(pasta, arq)
+            t -= 1  # a canela chega um quadro antes de a perna esticar toda
+            a, b = int(t - ANTES * FPS), int(t + VOLTA * FPS)
+            x = c.quadros(a, b, "golpe", (t, ("Left" if lado == "L" else "Right") + "Foot"))
+            # Guardado com a direita chutando; a luta espelha para a perna da frente e para o canhoto.
+            por(nome, espelhar(x) if lado == "L" else x, hit=t - a)
     for nome, (arq, a, b) in GINGA.items():
         c = Clip(pasta, arq)
         a, b = a * 2 + 3, b * 2 + 3
@@ -205,6 +250,10 @@ def main():
         a, b = a * 2 + 3, b * 2 + 3
         x = c.quadros(a, b + 10, "passo")
         por(nome, fechar(x, 10, True), stride=float(x[b - a, -1]))
+    for nome, (arq, a, b) in LEVANTA.items():
+        x = Clip(pasta, arq).erguer(int(a * FPS), int(b * FPS))
+        assert np.abs(x).max() < 3.9, nome
+        por(nome, x)
     raw = np.concatenate(blocos).tobytes()
     head = json.dumps(dict(fps=FPS, campos=CAMPOS, escala=8192, clipes=meta), separators=(",", ":")).encode()
     body = b"NLM1" + struct.pack("<I", len(head)) + head
@@ -215,4 +264,5 @@ def main():
         print(k, [{q: w for q, w in i.items() if q != "mean"} for i in v])
 
 
-main()
+if __name__ == "__main__":
+    main()

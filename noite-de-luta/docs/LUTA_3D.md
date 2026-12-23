@@ -15,11 +15,68 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 | --- | --- |
 | Cena, câmeras, luz, árbitro, poses | `fight_view_3d.gd`, `arena_light.gd` |
 | Arena, público, LED | `arena_bowl.gd`, `arena_set.gd`, `bowl_3d.gdshader`, `led_3d.gdshader` |
-| Captura na guarda e nos socos, guarda por atleta (`OWN`) | `capture_layer.gd` |
+| Captura na guarda e nos socos, guarda por atleta (`OWN`), bacia assentada | `capture_layer.gd` |
+| Passos: procura na gravação o andar que a luta pede | `footwork_3d.gd` |
+| Chutes gravados: perna, pé de apoio e mira | `kick_layer_3d.gd` (o trecho e o tronco saem de `Capture.kick`) |
+| Últimos centímetros da canela e da luva | `shin_contact.gd`, `strike_contact_3d.gd` |
+| Corpo solto no nocaute e no knockdown | `loose_body_3d.gd` |
+| Chão: encaixe, postura, golpes, aperto | `mat_3d.gd`, com as fichas em `mat_positions.gd` e `mat_fins.gd` |
+| Levantada gravada de quem estava de costas | `rise_3d.gd` |
 | Entrada: passada, corredor, câmeras | `gait_3d.gd`, `walk_set_3d.gd`, `walkout.gd` |
 | Malha, medidas do corpo, rosto medido | `human_3d.gd`, `human_fit.gd`, `human_scan.gd` |
 | Pele, cabelo, roupa, luva | `human_dress.gd`, `human_locks.gd`, `human_*.gdshader` |
 | Sangue no ar e na lona | `arena_effects_3d.gd` |
+| Sangue, hematoma e suor na pele | `human_skin.gdshader` (`rill`: por onde cada filete desce), medidas em `body_wear.gd` |
+
+## Como as pernas andam
+
+- `passada.bin` guarda sete treinos de boxe inteiros da CMU a 30 quadros por segundo (`tools/captura/passada.py`).
+  A cada passo `footwork_3d.gd` procura o instante em que a pessoa gravada andava como a luta pede e tinha os
+  pés onde os do atleta estão. Pé carregado fica onde pisou; pé no ar segue a gravação.
+- O chute sai de três gravações de carateca (`circular`, `frontal`, `lateral`; `CHUTES` em `assar.py`). Quem não
+  tem gravação está em `OWN_KICKS` e segue desenhado. `FightStage2D._step_into_kick` põe o pé de apoio na
+  distância da perna, e `_spatial_reach` diz de quão longe o chute sai.
+- Na troca de um lance por outro, tronco e mãos passam por `Capture.join` e as pernas por `_swing_round`. Os dois
+  continuam com a velocidade que o corpo tinha.
+- Para ver um golpe raro: `footwork_3d_probe.gd -- --golpes=chute_alto:head --fotos=4,6,6 --tira=a.png` (com tela).
+  `--out=` grava os pontos por quadro. `tools/captura/comparar.py` compara com a gravação.
+
+## Como a bacia fica quieta
+
+- Quem foi gravado treinava boxe sozinho, quicando: a bacia dele gira de 28 a 41 graus para cada lado a cada ciclo de
+  guarda, e a busca de passos troca de trecho umas três vezes por segundo. Solto na luta, isso vira rebolado.
+- `Capture._settle` guarda duas leituras da bacia da passada (frente, cima e lugar sobre os pés): a postura, que anda
+  devagar, e o gesto, que anda depressa. Fora do golpe só uma parte do gesto passa (`SETTLE_TURN`, `SETTLE_SLIDE`,
+  `SETTLE_BOB`). No golpe (`_busy`) a bacia gravada volta inteira, porque ali o quadril é o motor.
+- `Capture._quiet` faz o mesmo com o peito, o prumo e a cabeça do ciclo de guarda (`SETTLE_CHEST`). As mãos seguem
+  inteiras. `STAND` diz até onde a perna da guarda estica; a guarda ficou mais alta que a do boxeador gravado.
+- `Footwork.WIDE` abre para o lado os pés gravados: o boxeador da gravação pisa quase em linha e a base de MMA é mais
+  larga. A busca de passos compara já descontando essa largura.
+- `Footwork._tap` segura o pé na lona quando o passo gravado pousaria a menos de `TAP` de onde ele já está. Quem foi
+  gravado quicava no lugar; quem luta só tira o pé para ir a algum lugar. O passo de verdade continua saindo, pela
+  gravação ou por conta própria quando o corpo sai de cima do pé. Com a base fechada para o lado (`NARROW`), o passo
+  que abre sai sempre. O trecho gravado acelera no máximo 20% para acompanhar a luta.
+- Na entrada, `Gait.SWAY` tira parte do giro e do tombo das passadas largas e lentas.
+- O que sai de `_settle` vai para `Capture.tape` junto com os pés, então a reprise repete o mesmo quadro.
+- Prova: `tools/quadril_probe.gd` (no CI, "rebolado") anda pela luta de verdade e cobra giro, tombo, empino, balanço,
+  postura da guarda parada e passos por segundo. `--solto` só mostra os números. Filme: `tools/luta3d_filme.gd -- --cam=perto`.
+
+## Como o chão funciona
+
+- A transmissão 2D diz a posição, quem está por cima e o lance. `FightView3D._floor` (`mat_3d.gd`) monta os dois
+  corpos por cima disso e devolve os 17 pontos do corpo solto, mais a inclinação da bacia e do peito e a abertura
+  das mãos. Tudo vai para `Capture.tape`, então a reprise repete o mesmo quadro.
+- As fichas usam o quadro do par, em U: X do quadril à cabeça de quem está por baixo, Y para cima, Z à esquerda dele.
+  Mão e pé podem mirar um ponto da lona ou uma parte do corpo (`["F.che", ...]` do outro, `["M.wr0", ...]` do
+  próprio). O encaixe sai certo para corpos de tamanhos diferentes.
+- `by` diz quem troca para aquela postura, `hit` de onde saem os golpes e `hold` quanto ela dura (a ponte cai logo).
+- Finalização: `pre` é a entrada, `lock` o encaixe, `pull` o que muda no aperto e `tap` onde a mão bate. A chave é o
+  nome da cena de `sub_scenes.gd`; `frontal` atende quem pegou o pescoço na defesa da queda.
+- Para conferir: `mat_sheet.gd -- --pos=guarda --postura=0,1`, `--lance=soco`, `--passa=meia` e
+  `--fin=triangulo:b:guarda` (com tela). Com a luta inteira: `fight_strip.gd -- --3d --case=fins --subs=mata_leao:t:costas:fim`.
+- Em cada corte de câmera no chão, `_open_side` testa 13 rumos e escolhe o que mostra os dois rostos sem corpo nem
+  árbitro na frente. O detalhe do replay fecha nas cabeças e nos quadris (`_on_mat`). Filme: `fight_strip.gd --case=chao_inteiro`.
+- Queda e levantada continuam nos caminhos delas; `Mat.over` mistura a passagem e `Mat.brake` segura os saltos.
 
 ## Cuidados
 

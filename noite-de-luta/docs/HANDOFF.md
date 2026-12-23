@@ -1,5 +1,96 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 210 de 23/12/2026 — CagePulse MMA 3.95.0 (versionCode 242) — Luta 3D: sem sapateado na guarda
+
+Segunda parte do pedido do dono a partir da 3.93.0 (gráficos, corpos, simulação e animações "sem o corpo ficar mexendo o quadril rebolando"). Feita sobre a 3.94.0 (Rodada 209, PR 291).
+
+- **O que estava errado.** Cada atleta em pé dava de 3,2 a 4,2 passos por segundo, um em cada quatro com menos de 8 cm, sem sair do lugar. O ponto da lona que a luta conduz anda a uns 0,15 m/s e pediria bem menos. Os passinhos vêm de quem foi gravado, que quicava sozinho num treino de boxe, e a gravação ainda era acelerada em até 55% para acompanhar a luta.
+- **Pé que fica.** `Footwork._tap` olha onde o passo gravado vai pousar. Se for a menos de `TAP` (0,27 perna, uns 23 cm) de onde o pé já está, ele não sai da lona. O passo de verdade continua saindo pela gravação, e quando o corpo se afasta do pé o passo por conta própria (`CATCH`) entra como antes.
+- **Base.** Com a base fechada para o lado (`NARROW`), o passo que abre sai por menor que seja: segurar o pé não devolve a pisada em linha da 3.93.0.
+- **Ritmo.** O trecho gravado acelera no máximo 20% para acompanhar a luta (antes 55%).
+- **Números.** Nas duas lutas de 40 s do `footwork_3d_probe`: passos por segundo de 3,2, 3,3, 3,7 e 4,2 para 2,2, 2,3, 2,8 e 2,9; passo mediano de 15 para 22 cm; passos com menos de 8 cm de 27% para 12%; tempo com os dois pés parados na guarda de 50% para 56%. Largura da base de 0,31 para 0,42 perna. O giro da bacia ficou em 24 graus por segundo.
+- **Ensaios.** `quadril_probe.gd` passou a contar os passos por segundo e cobra o teto (`MAX_STEPS`).
+- **Gráficos e corpos, conferidos.** Corpos em pose de descanso em quatro tons de pele (`human_sheet --pele=`), calção, pele e costas em 1440 por 960, um trecho de 72 s quadro a quadro e a mesma cena nos perfis de imagem 0, 1 e 3. Malha, pele, tecido e luz estão no nível das rodadas 201 a 208, e nada apareceu quebrado; o que destoava era pose e passo. No celular o perfil Automático escolhe Equilibrado (ou Desempenho com até 4 núcleos); Alto e Ultra ficam em Ajustes.
+- **Motor da luta.** Sem mudança. `incident_probe --n=40 --check` na régua do UFCStats.
+- **Verificação.** As 21 provas da luta que a captura alcança e `check_scripts` passaram.
+- **Limites.** A luta de chão e quem quica por estilo (caratê) seguem com mais passos que os demais. A cadência varia um pouco de uma execução para outra na dupla wrestling contra caratê. Sem teste em aparelho Android físico.
+
+## Rodada 209 de 23/12/2026 — CagePulse MMA 3.94.0 (versionCode 241) — Luta 3D: bacia quieta na guarda, sem rebolado
+
+Pedido do dono, partindo da 3.93.0: "melhorar imensamente o gráfico do 3d, os corpos, realismo da simulação e animações reais de vdd, sem o corpo ficar mexendo o quadril rebolando". Esta rodada é a primeira parte e cuida do quadril. Guia em "Como a bacia fica quieta" no [LUTA_3D.md](LUTA_3D.md).
+
+- **O que estava errado.** Medido na luta de verdade do motor, com os dois em pé e ninguém batendo: a bacia girava 91 graus por segundo em média (tombo 24, empino 25), o peito 78 e o tronco balançava 60. As pernas e a bacia vêm de treinos de boxe gravados, com gente quicando sozinha: nos ciclos de guarda a bacia vai de 28 a 41 graus para cada lado, e a busca de passos troca de trecho umas três vezes por segundo. Cada troca sacudia a bacia de novo.
+- **Bacia assentada.** `Capture._settle` separa a postura (devagar) do gesto (depressa) e deixa passar só parte do gesto fora do golpe: giro e tombo (`SETTLE_TURN`), lugar sobre os pés (`SETTLE_SLIDE`) e sobe-e-desce (`SETTLE_BOB`). No golpe a bacia gravada volta inteira em poucos centésimos, porque ali o quadril é o motor. Guarda solta (caratê, taekwondo) fica com mais quique que a plantada.
+- **Peito e prumo.** `Capture._quiet` faz o mesmo com o peito, o prumo e a cabeça do ciclo de guarda (`SETTLE_CHEST`). As mãos seguem inteiras. O balanço do tronco que vinha da passada também diminuiu fora do golpe.
+- **Guarda mais alta.** A perna da guarda estica mais (`STAND`) e o joelho cede menos; quem afunda de propósito continua chegando pelo `crouch` do lance.
+- **Base mais aberta.** Quem foi gravado pisava quase em linha, um pé na frente do outro, e de frente as pernas se cruzavam como em passarela. `Footwork.WIDE` abre os pés gravados para o lado (de 0,31 para 0,40 perna de largura, em média) e a busca de passos desconta essa largura.
+- **Entrada.** As passadas "largo" e "lento" foram gravadas com o dobro do giro de bacia de uma caminhada comum; `Gait.SWAY` tira parte dele.
+- **Números depois.** Bacia 27 graus por segundo (tombo 5, empino 6), peito 28, tronco 24, quadril sobre os pés de 0,88 para 0,27 U/s, joelho da guarda de 47 para 42 graus. O golpe continua com o giro inteiro.
+- **Reprise.** O que sai de `_settle` já ia para `Capture.tape` com os pés e a pose: a reprise repete o mesmo quadro.
+- **Ensaios.** `tools/quadril_probe.gd` (novo, no CI como "rebolado") cobra giro, tombo, empino, balanço e postura da guarda parada em três lutas. `tools/luta3d_filme.gd` (novo) filma a luta do motor quadro a quadro, de transmissão, de lado na altura do quadril ou por trás de um atleta. `human_sheet.gd --pele=` confere a luz em tons de pele diferentes.
+- **Motor da luta.** `incident_probe --n=40 --check` segue na régua do UFCStats (3,97 golpes por minuto contra 3,93; alvos 61/25/14 contra 63/21/16). Nada do motor mudou nesta rodada.
+- **Verificação.** `check_scripts` 905 scripts, 0 erros. As 21 provas da luta que a captura alcança passaram (contato, emenda, reprise, apoio, alcance, luvas, colisão, impacto, reação, juntas, quedas, respostas, quadris, entradas, tecido, calções, passos).
+- **Limites.** Gráficos, corpos e o resto do pedido ficam para as próximas rodadas desta frente. Sem teste em aparelho Android físico.
+
+## Rodada 208 de 22/12/2026 — CagePulse MMA 3.93.0 (versionCode 240) — Luta 3D: chão, quedas e finalizações em volume
+
+Pedido do dono depois do vídeo da 3.87.0: "Ainda se movimentam de forma esquisita". A 3.91.0 cuidou de quem está em pé; esta cuida da queda até a levantada. Feita sobre a 3.92.0 (Rodada 207, PR 288).
+
+- **O que estava errado.** O chão vinha do desenho de lado: um plano só, com quem está no cem quilos deitado ao comprido em cima do outro, quase parado entre um lance e outro (mãos a 0,36 U/s, quadril a 0,17). A queda durava menos que uma queda de verdade e a câmera já cortava para cima no meio dela. Quem levantava era esticado de deitado para em pé.
+- **Posições.** `mat_positions.gd` tem 18 posturas (guarda, meia, cem quilos, montada e costas) com os dois corpos nos três eixos e cada mão e pé com onde pegar no corpo do outro. `mat_3d.gd` resolve o encaixe pelas medidas de cada atleta, troca de postura e de pegada, respira, empurra e cede com o cansaço. Mãos agora a 1,0 U/s, quadril a 0,37 e joelhos a 0,8 entre os lances.
+- **Golpes no chão.** Soco, martelo, cotovelada e joelhada armam, descem com o tronco e chegam na cabeça ou na costela. O freio (`Mat.brake`) impede mão, pé, dobra e tronco de trocar de lugar num quadro.
+- **Finalizações.** `mat_fins.gd` tem 20 encaixes, com entrada nas que passam por outro lugar (chave de braço, triângulo, omoplata, chave de calcanhar), aperto por etapa, reação de quem está preso, batida e apagão. As chaves de perna de quem está por baixo são a mesma ficha girada. A câmera desce para a beira da lona quando encaixa ("aperto" em `SHOTS`).
+- **Câmera do chão.** Em cada corte, `_open_side` escolhe o rumo que mostra os dois rostos sem corpo nem árbitro na frente; antes o ângulo era fixo e muitas vezes filmava as costas. O segundo replay fecha na pegada e o árbitro acompanha a 1,45 m, sem a mão por cima da dupla.
+- **Fim por finalização.** A pegada fica até o árbitro separar. Quem finalizou de costas senta e sobe com o movimento gravado, para o lado em que já estava; quem foi finalizado fica onde a pegada soltou.
+- **Quedas e levantada.** `FALL_S` 1,75 s, câmera de lado até a lona, e `rise_3d.gd` com a levantada gravada da CMU (senta, apoia a mão, recolhe o pé, sobe).
+- **Ensaios.** `tools/mat_sheet.gd` mostra cada postura, golpe, passagem e finalização por três câmeras. `fight_strip.gd --case=fins` aceita `:fim` e `:apaga`.
+- **Limites.** As posições e as finalizações são desenhadas, não gravadas: não achamos captura livre de luta agarrada. Sem teste em aparelho Android físico.
+
+## Rodada 207 de 22/12/2026 — CagePulse MMA 3.92.0 (versionCode 239) — Menus: navegação e filtros
+
+Pedido do dono: "gosto bastante dos menus. Quero melhorar ainda mais eles, UI, UX e interfaces". O visual que ele aprovou fica; a rodada mexe em como se anda pelos menus. Feita sobre a 3.91.0 (Rodada 206, PR 285, que traz a 3.90.0 do PR 284).
+
+- **O que atrapalhava.** Três desenhos de aba para a mesma coisa; no escuro, toda opção marcada em vermelho cheio, igual ao botão principal; cinco fileiras de filtro antes do ranking e seis antes da lista do Mercado; abas da ficha a mais de uma tela do alto; edição espalhada em seis botões; aviso em cima do título e do voltar; data do topo cortada.
+- **Abas e filtros.** Regras em "Abas, filtros e ajustes" no AGENTS.md. `BaseScreen.sections` (abas presas, arrasto lateral), `UIKit.segment` em trilha única, `PickSheet` (folha de opções), `UIKit.setting`. A marca desliza da opção antiga para a nova (`TabStreak`), só depois de um toque e respeitando "Menos animação".
+- **Arrasto lateral.** `TouchScroll` chama `BaseScreen.swipe` quando não há faixa rolável sob o dedo nem janela aberta. Nos Rankings troca de categoria.
+- **Rankings.** Uma linha com a categoria, setas para a vizinha e folha com liga, sexo, pesos, peso por peso, BMF e Elenco UFC; outra com TV, Lista, Cards, Radar e "?". Deitado, as duas dividem a linha. A tela larga segue com tudo à vista.
+- **Mercado.** Dois atalhos lado a lado, o estágio e dois filtros em folha (categoria e país).
+- **Ficha do atleta.** Cartaz, uma linha de ações (Editar, Seguir, 3 poses) e as abas. Editar abre uma folha com atleta, atributos, visual, foto e recorte. As médias e a última luta ficam só na aba Ficha. A barra de cima usa o nome curto.
+- **Nova carreira.** Ajustes em linha (nome à esquerda, opções à direita), sem títulos soltos nem parágrafos.
+- **Topo e avisos.** Apoio curto que encolhe antes de cortar, saldo que abre o extrato (`UIManager.open_cash`) e avisos acima do rodapé.
+- **Outros.** Cartaz do Início sem cortar a data no tablet e deitado; atalho ímpar ocupa a linha inteira; presidente (Dana White ou Eu mesmo) no pé do Panorama; manchetes das notícias num tamanho só; "Mudar o plano" virou botão.
+- **Ensaios.** `menus_navegacao_runner.gd` (novo, no CI) arrasta, prende a aba, abre as folhas e confere avisos e textos do topo. Os ensaios de ranking, destaques e ficha passam pela folha (`_pick`).
+- **Limites.** Sem teste em aparelho Android físico: a força do arrasto lateral só se sente no celular.
+
+## Rodada 206 de 22/12/2026 — CagePulse MMA 3.91.0 (versionCode 238) — Luta 3D: movimento gravado nas pernas e nos chutes
+
+Pedido do dono depois de ver o vídeo da 3.87.0: "Ainda se movimentam de forma esquisita". Traz a 3.90.0 (Rodada 205, PR 284) e a 3.89.0. Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).
+
+- **O que estava estranho.** Medido ponto a ponto contra a gravação de boxeadores (`tools/captura/comparar.py`): as pernas eram desenhadas, o quadril saltava de um quadro para o outro na troca de lance, o pé de apoio escorregava no golpe e o chute virava dentro do adversário.
+- **Passos.** `footwork_3d.gd` procura a cada passo, em sete treinos de boxe da Carnegie Mellon (`passada.bin`, 786 KB), o instante em que a pessoa gravada andava como a luta pede e tinha os pés onde os do atleta estão. Pé carregado não sai do lugar. Antes de bater, quem está longe entra andando, em vez de deslizar (`step_in`).
+- **Chutes.** Circular, frontal e lateral vêm de um carateca gravado (`kick_layer_3d.gd`): o joelho sobe, o quadril vira sobre a bola do pé de apoio, a canela chega esticada e a perna volta para a guarda, mais depressa quando já há outro golpe engatilhado. A luta continua dona do instante, do alvo e do resultado. Chutes sem gravação (`OWN_KICKS`: chicote, machado, giratório, voador e outros) seguem desenhados.
+- **Emenda.** Quadril, tronco, mãos e pernas continuam com a velocidade que tinham quando um lance vira outro (`Capture.join`, `_swing_round`). Golpe girado dá a volta inteira em vez de trocar de lado num quadro. Saltos de um quadro em duas lutas de 40 s: de 131 para 53, e os que sobraram são quase todos de impacto.
+- **Contato.** Soco que erra não atravessa a cabeça, a canela encosta por ângulo sem segurar a perna reta, e o pescoço não estica.
+- **Nocaute e knockdown.** O corpo de quem apaga cai solto também no 3D (`loose_body_3d.gd`), guiado pela queda da transmissão, e a câmera enquadra o corpo que se vê (`_bbox`). A reprise repete a mesma queda.
+- **Sangue no rosto.** Saiu a máscara vermelha. Cada corte solta filetes que descem pelo lado do nariz, da boca e da mandíbula (`rill` em `human_skin.gdshader`), e o sangue fino escurece a pele em vez de cobrir.
+- **Testa.** Junto do cabelo a pele medida acaba e trazia pontas de fio da foto; a cor da testa continua até a raiz.
+- **Ensaios.** `footwork_3d_probe.gd` (novo, fora do CI) grava os pontos da luta e monta tiras; `--golpes=` troca os golpes para ver um chute raro. `exchange_motion_probe`, `strike_chain_probe` e `range_response_probe` medem o 3D pelo ponto que a malha usa: a bola do pé de apoio, e até 13 amostras de atraso do 3D para o 2D, porque a passada gravada tem peso.
+- **Verificação.** Os 45 ensaios da luta passaram no código junto com a 3.90.0 (contato, apoio, emenda, reprise, quedas, tecido, câmera, alcance); os 8 de câmera e queda foram repetidos depois do último ajuste. Reprise do 3D com diferença zero. Pé de apoio de quem bate desliza no máximo 0,034 U; a canela fica em média a 0,010 U do alvo no ensaio curto. As telas de carreira e de mundo ficam para o CI.
+- **Limites.** Quedas, clinch, chão e levantadas do 3D ainda não têm captura. Sem teste em aparelho Android físico.
+
+## Rodada 205 de 22/12/2026 — CagePulse MMA 3.90.0 (versionCode 237) — Luta 2D: corpo solto no nocaute, clinch e quedas
+
+Pedido do dono: "melhorar ainda mais o 2d, movimentação, animação, golpes, quedas, clinch, ragdoll em nocautes realista". Feita sobre a 3.89.0 (Rodada 204).
+
+- **Nocaute.** `ragdoll.gd` entra no lugar de `fall_dynamics.gd`: doze massas com osso de comprimento fixo, limite em cada junta, tônus que apaga aos poucos, atrito na lona e no alambrado. De cara, os joelhos dobram e o tronco passa por cima; desligado, cai duro; na grade, escorrega até sentar; de peito na grade, ajoelha e tomba para trás. A mesma semente dá a mesma queda na reprise e em qualquer taxa de quadros. A câmera acompanha pelo tamanho que o corpo vai ocupar (`span`).
+- **Clinch.** Braços dobrados e mãos nas costas, na nuca e na cintura, disputa por dentro e cabeça baixa de quem está perdendo a pegada.
+- **Quedas.** Duas pernas, uma perna, suplex, levantamento, quadril e arremessos num arco só, sem corte. O defensor segura a nuca ou as costas de quem entrou, apoia a mão na lona e a cabeça chicoteia na chegada.
+- **Movimentação e golpes.** `guard_capture.gd` leva para o 2D o balanço da guarda e o quadril do soco das gravações da Carnegie Mellon que o 3D já usava. No 3D fica desligado, porque lá a captura chega pelo `capture_layer.gd`.
+- **Apoio e alcance.** No chute alto o pé de apoio era arrastado até 0,43 U depois do contato; agora pousa contando com a entrada e não sai do lugar. O golpe que vem de longe demora um pouco mais, em vez de a mão disparar; a conta é pela distância do motor (`dist`), para o 2D e o 3D ficarem no mesmo instante do lance (`range_response_probe`).
+- **Ensaios.** `ragdoll_probe` agora cobra que o joelho chegue antes do tronco em quem desaba e acompanha por mais tempo quem bate de peito na grade. `sole_contact_probe` mede o chute alto em mais seis instantes. `fight_strip` ganhou o caso `pegadas` e `--tds=`.
+- **Verificação.** Os 40 ensaios da luta (movimento, física, juntas, apoio, luvas, tecido, luz, arena, reprise, boxe) e as telas do CI (tela cheia 2D e 3D, intervalo, interrupção, corner, boxe, canais, prévia), `fight_soak` com 60 lutas e `check_scripts`: 0 falhas. Custo por quadro igual ao da 3.89.0.
+- **Limites.** `duel_space_test` (fora do CI) já falhava na 3.89.0, em equivalência 2D/3D, e continua igual. Sem teste em aparelho Android físico.
+
 ## Rodada 204 de 22/12/2026 — CagePulse MMA 3.89.0 (versionCode 236) — Retratos mais naturais, cabeça na proporção
 
 Pedido do dono: "Dá para deixar os retratos mais naturais, cabeças mais proporcionais e melhores". Feita sobre a 3.86.0 (Rodada 203) e junta com a 3.88.0 (tela cheia) e a 3.87.0 (luta 3D).
