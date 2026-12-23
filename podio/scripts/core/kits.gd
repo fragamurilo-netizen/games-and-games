@@ -164,7 +164,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			sp["tenis"] = false
 			k.merge({"top_sleeve": 0.3, "top_hem": 0.03, "top_pattern": pat, "bot_leg": 0.42, "wet": 0.7, "cloth_gloss": 0.5, "number": number(p["num"] % 9 + 1, 3), "code": code("", 0)}, true)
 		"mira":
-			sp.merge({"folga_cima": 0.8, "folga_baixo": 0.85}, true)
+			sp.merge({"folga_cima": 0.7, "folga_baixo": 0.5}, true)
 			k.merge({"top_sleeve": 0.34, "top_hem": 0.06, "top_pattern": pat, "bot_leg": 0.95, "bot_col": Color("#1c2438"), "code": code(cod, 3)}, true)
 		"hipismo":
 			sp["folga_cima"] = 0.4

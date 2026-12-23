@@ -569,11 +569,39 @@ static func kayak(c: Color, c2: Color, slalom := false) -> Node3D:
 
 static func paddle() -> Node3D:
 	var b := Build.new()
-	b.color(Color("#22252d"), 0.4)
-	b.cyl(Vector3(-0.9, 0, 0), Vector3(0.9, 0, 0), 0.014, 8)
-	b.color(Hud.CORAL, 0.4)
+	# haste de carbono com empunhaduras e anéis pinga-gotas; pás em colher, assimétricas e desencontradas
+	b.color(Color("#16181e"), 0.3)
+	b.cyl(Vector3(-0.86, 0, 0), Vector3(0.86, 0, 0), 0.0145, 10)
+	b.color(Color("#2a2d36"), 0.9)
 	for s: float in [-1.0, 1.0]:
-		b.ball(Vector3(1.06 * s, 0, 0), 0.24, 14, Vector3(1.0, 0.36, 0.07))
+		b.cyl(Vector3(0.20 * s, 0, 0), Vector3(0.44 * s, 0, 0), 0.0165, 10)
+		b.color(Color("#0e0f13"), 0.6)
+		b.ring(Vector3(0.70 * s, 0, 0), 0.022, 0.006, Vector3.RIGHT, 12, 5)
+		b.color(Color("#2a2d36"), 0.9)
+	for s: float in [-1.0, 1.0]:
+		var n := 12
+		var up: Array = []
+		var dn: Array = []
+		var rot := Basis(Vector3.RIGHT, deg_to_rad(30.0 * s))
+		for i in n + 1:
+			var u := i / float(n)
+			var x := (0.84 + 0.46 * u) * s
+			# contorno em gota, mais cheio na ponta e com um lado mais comprido
+			var hw := 0.092 * pow(sin(PI * clampf(u * 0.86 + 0.05, 0.0, 1.0)), 0.62)
+			var spoon := 0.022 * sin(PI * u) + 0.012 * u * u
+			up.append(Vector3(x, 0, 0) + rot * Vector3(0, hw * 1.08, spoon))
+			dn.append(Vector3(x, 0, 0) + rot * Vector3(0, -hw * 0.90, spoon * 0.9))
+		b.color(Hud.CORAL, 0.35)
+		for i in n:
+			var m0: Vector3 = ((up[i] as Vector3) + (dn[i] as Vector3)) * 0.5 + rot * Vector3(0, 0, -0.012 * sin(PI * i / float(n)))
+			var m1: Vector3 = ((up[i + 1] as Vector3) + (dn[i + 1] as Vector3)) * 0.5 + rot * Vector3(0, 0, -0.012 * sin(PI * (i + 1) / float(n)))
+			b.quad(up[i], up[i + 1], m1, m0)
+			b.quad(m0, m1, dn[i + 1], dn[i])
+			b.quad(m0, m1, up[i + 1], up[i])
+			b.quad(dn[i], dn[i + 1], m1, m0)
+		# nervura da pá e reforço na ponta
+		b.color(Color("#16181e"), 0.3)
+		b.tube([Vector3(0.84 * s, 0, 0), Vector3(1.02 * s, 0, 0) + rot * Vector3(0, 0, 0.004), Vector3(1.20 * s, 0, 0) + rot * Vector3(0, 0, 0.014)], [0.0145, 0.010, 0.004], 8)
 	return b.node()
 
 

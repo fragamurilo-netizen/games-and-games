@@ -391,20 +391,42 @@ func _stick_node(s: int, gk: bool) -> Node3D:
 	var b := Build.new()
 	var c := Person.col((P() if s == 0 else foe_p())["pais"], 0)
 	if kind == "hoquei":
-		b.color(Color("#1c1e26"), 0.5)
-		b.cyl(Vector3.ZERO, Vector3(0, -0.34, 0), 0.017, 8)
-		b.color(c, 0.35)
-		b.box(Vector3(0, -0.60, 0), Vector3(0.022, 0.54, 0.045))
-		b.tube([Vector3(0, -0.86, 0), Vector3(0, -0.93, 0.02), Vector3(0, -0.945, 0.07), Vector3(0, -0.92, 0.115), Vector3(0, -0.88, 0.125)], 0.018, 6)
+		# empunhadura com fita em espiral, haste que afina e alarga até o gancho chato
+		b.color(Color("#1c1e26"), 0.85)
+		b.cyl(Vector3(0, 0.02, 0), Vector3(0, -0.36, 0), 0.0165, 10)
+		b.color(Color("#2c2f3a"), 0.8)
+		for k in 12:
+			b.ring(Vector3(0, -0.01 - k * 0.029, 0), 0.0168, 0.0022, Vector3(0.12, 1, 0), 10, 4)
+		b.color(Color("#f2f2ee"), 0.6)
+		b.ball(Vector3(0, 0.025, 0), 0.019, 8, Vector3(1, 0.5, 1))
+		b.at(Transform3D(Basis.from_scale(Vector3(0.52, 1.0, 1.0)), Vector3.ZERO))
+		b.color(c, 0.32)
+		b.tube([Vector3(0, -0.36, 0), Vector3(0, -0.60, 0), Vector3(0, -0.80, 0.0), Vector3(0, -0.90, 0.006), Vector3(0, -0.945, 0.03), Vector3(0, -0.955, 0.07), Vector3(0, -0.935, 0.108), Vector3(0, -0.895, 0.124), Vector3(0, -0.865, 0.122)],
+			[0.017, 0.020, 0.024, 0.026, 0.027, 0.027, 0.026, 0.024, 0.016], 10)
+		b.color(Color("#f2f2ee"), 0.4)
+		b.tube([Vector3(0, -0.48, 0), Vector3(0, -0.52, 0)], 0.0215, 10)
+		b.tube([Vector3(0, -0.70, 0), Vector3(0, -0.715, 0)], 0.0235, 10)
+		b.color(c.darkened(0.45), 0.4)
+		b.tube([Vector3(0, -0.54, 0), Vector3(0, -0.69, 0)], 0.0222, 10)
+		b.at(Transform3D.IDENTITY)
 	else:
 		b.color(Color("#b8bcc8"), 0.3)
 		b.cyl(Vector3.ZERO, Vector3(0, -0.78, 0), 0.013, 8)
 		b.color(c, 0.4)
 		var w := 0.13 if gk else 0.085
 		b.tube([Vector3(0, -0.78, 0), Vector3(w * 0.6, -0.86, 0), Vector3(w, -1.00, 0), Vector3(w * 0.8, -1.07, 0), Vector3(0, -1.085, 0), Vector3(-w * 0.8, -1.07, 0), Vector3(-w, -1.00, 0), Vector3(-w * 0.6, -0.86, 0), Vector3(0, -0.78, 0)], 0.010, 6)
+		# bolsa de malha: cordas cruzadas que afundam para trás, e a fita da empunhadura
 		b.color(Color("#f4f4f6"), 0.8)
+		for k in 7:
+			var y := -0.84 - k * 0.034
+			var hw := w * (0.55 + 0.42 * sin(PI * clampf((k + 0.5) / 7.0, 0.0, 1.0)))
+			b.tube([Vector3(-hw, y, 0), Vector3(-hw * 0.5, y, -0.03), Vector3(0, y, -0.045), Vector3(hw * 0.5, y, -0.03), Vector3(hw, y, 0)], 0.0028, 4)
 		for k in 5:
-			b.cyl(Vector3(-w * 0.8, -0.88 - k * 0.04, -0.02), Vector3(w * 0.8, -0.88 - k * 0.04, -0.02), 0.003, 4)
+			var x := (k - 2) * w * 0.36
+			b.tube([Vector3(x * 0.6, -0.80, -0.005), Vector3(x, -0.90, -0.035 * (1.0 - absf(x) / w)), Vector3(x, -1.00, -0.045 * (1.0 - absf(x) / w)), Vector3(x * 0.7, -1.07, -0.01)], 0.0028, 4)
+		b.color(Color("#1c1e26"), 0.85)
+		b.cyl(Vector3(0, 0.0, 0), Vector3(0, -0.26, 0), 0.0145, 8)
+		b.ball(Vector3(0, 0.005, 0), 0.018, 8, Vector3(1, 0.5, 1))
 	return b.node()
 
 
