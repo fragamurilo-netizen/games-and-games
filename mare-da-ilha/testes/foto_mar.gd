@@ -38,7 +38,7 @@ func _ready() -> void:
 	if a.has("sem_spray"):
 		m.spray.visible = false
 	if a.has("dbg"):
-		mar.mat.set_shader_parameter("dbg", 1.0)
+		mar.mat.set_shader_parameter("dbg", float(a["dbg"]))
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.far = 9000

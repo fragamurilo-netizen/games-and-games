@@ -218,11 +218,12 @@ func chao(x: float, z: float) -> float:
 		if relevo != null and (r > 44.0 or absf(x) > 200.0):
 			return maxf(relevo.solo(x, z), 0.0)
 		return h
-	var zb := _am(quebra_z, x)
+	var plato := float(pico.get("plato", 0.5))          # 0 = praia lisa, 1 = laje rasa com degrau
+	# a laje de coral termina em dedos e canais, não numa linha reta (só o fundo que se vê; a onda lê quebra_z)
+	var zb := _am(quebra_z, x) - (sin(x * 0.17 + 0.4) + 1.3 * sin(x * 0.071 + 1.7) + 0.55 * sin(x * 0.43 + sin(x * 0.05) * 2.0)) * 3.6 * plato
 	var larg := maxf(zs - zb, 8.0)
 	var q := -r / larg
 	if q < 1.0:
-		var plato := float(pico.get("plato", 0.5))      # 0 = praia lisa, 1 = laje rasa com degrau
 		var liso := pow(q, 0.8)
 		var laje := minf(q * 5.0, 1.0) * 0.55 + 0.45 * smoothstep(0.55, 1.0, q)
 		if aberto:
@@ -230,7 +231,7 @@ func chao(x: float, z: float) -> float:
 		return -prof_quebra * lerpf(liso, laje, plato)
 	# depois da bancada o fundo despenca: é onde se mergulha (a onda não muda, ela lê a bancada)
 	var fora := zb - z
-	var queda := lerpf(4.0, 8.5, float(pico.get("plato", 0.5)))
+	var queda := lerpf(4.0, 8.5, plato)
 	return -minf(prof_quebra + fora * declive_fora + queda * smoothstep(3.0, 30.0, fora), 28.0)
 
 

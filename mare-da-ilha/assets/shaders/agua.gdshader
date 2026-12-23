@@ -327,15 +327,23 @@ void fragment() {
 	}
 	float atras = max(zlin + VERTEX.z, 0.0);
 	vec3 nv = normalize((VIEW_MATRIX * vec4(normalize(Ng - T * incl_g.x * (FRONT_FACING ? 1.0 : -1.0) - B * incl_g.y), 0.0)).xyz);
-	vec2 desv = (nv.xy - normalize((VIEW_MATRIX * vec4(Ng, 0.0)).xyz).xy) * 0.16 * clamp(atras * 0.35, 0.0, 1.0) / max(1.0, dist * 0.10);
+	// o raio entorta um quarto da inclinação da água; o desvio na tela cresce com a água que há até a coisa vista.
+	// Três voltas: a cada uma, a espessura é a de onde o raio caiu. Coisa rente à superfície quase não sai do lugar.
 	vec2 bq = smoothstep(vec2(0.0), vec2(0.10), suv) * smoothstep(vec2(1.0), vec2(0.90), suv);
-	desv *= bq.x * bq.y;
-	vec2 suv2 = clamp(suv + desv, 0.001, 0.999);
-	float d1 = textureLod(prof, suv2, 0.0).r;
-	vec4 w1 = INV_PROJECTION_MATRIX * vec4(suv2 * 2.0 - 1.0, d1, 1.0); float zl1 = -w1.z / w1.w;
-	// o desvio não pode buscar coisa que está na frente ou acima da água (a prancha escorria na parede)
-	vec3 am = (INV_VIEW_MATRIX * vec4(w1.xyz / w1.w - VERTEX, 0.0)).xyz;
-	if (zl1 < -VERTEX.z || (dot(am, Ng) > -0.24 && dot(am, am) < 16.0)) { suv2 = suv; zl1 = zlin; }
+	vec2 tilt = (nv.xy - normalize((VIEW_MATRIX * vec4(Ng, 0.0)).xyz).xy) * 0.36 * bq.x * bq.y;
+	vec2 foco = 0.5 * vec2(PROJECTION_MATRIX[0][0], -PROJECTION_MATRIX[1][1]);
+	float esp_r = min(atras, 6.0), zl1 = zlin; vec2 suv2 = suv;
+	for (int k = 0; k < 3; k++) {
+		vec2 dv = tilt * foco * esp_r / max(-VERTEX.z + esp_r, 0.2);
+		dv *= min(1.0, 0.07 / max(length(dv), 1e-5));
+		vec2 q2 = clamp(suv + dv, 0.001, 0.999);
+		vec4 w1 = INV_PROJECTION_MATRIX * vec4(q2 * 2.0 - 1.0, textureLod(prof, q2, 0.0).r, 1.0); float zq = -w1.z / w1.w;
+		// não pode buscar coisa que está na frente ou acima da água (a prancha escorria na parede)
+		vec3 am = (INV_VIEW_MATRIX * vec4(w1.xyz / w1.w - VERTEX, 0.0)).xyz;
+		if (zq < -VERTEX.z || (dot(am, Ng) > -0.01 && dot(am, am) < 16.0)) { esp_r *= 0.35; continue; }
+		suv2 = q2; zl1 = zq;
+		esp_r = min(esp_r, zq + VERTEX.z);
+	}
 	float cam_k = dist / max(-VERTEX.z, 0.01);
 	float caminho = max(zl1 + VERTEX.z, 0.0) * cam_k;
 	// espessura do lábio: fino na ponta, cresce para a crista e para a parede
@@ -380,7 +388,7 @@ void fragment() {
 	float cav = mix(0.72 + 0.28 * bol, 0.16 + 0.84 * fundo_t, rolo);
 	ALBEDO = mix(vec3(0.66, 0.70, 0.72), vec3(0.80, 0.83, 0.845), rolo) * F * cav;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(n, nesp, F)), 0.0)).xyz);
-	float micro = clamp(ruga * 0.12 + perdido * 0.34 + 0.07 + 0.13 * curva + smoothstep(2.0, 24.0, dist) * 0.15 + smoothstep(20.0, 500.0, dist) * 0.12
+	float micro = clamp(ruga * 0.14 + perdido * 0.34 + 0.10 + 0.13 * curva + smoothstep(2.0, 24.0, dist) * 0.15 + smoothstep(20.0, 500.0, dist) * 0.12
 		+ parede * 0.11, 0.03, 0.46);   // na parede as estrias finas espalham o sol: sem fileira de risquinhos brancos
 	ROUGHNESS = mix(micro, 0.92, F);
 	ROUGHNESS = min(ROUGHNESS + chuva * 0.16 * smoothstep(6.0, 40.0, dist), 0.95);
@@ -429,7 +437,8 @@ void fragment() {
 		c0 = mix(c0, (sol_cor * 0.34 * solh + ceu_cor * 0.30) * vec3(0.62, 0.95, 1.0) * (0.45 + 0.8 * tur), clamp(F, 0.0, 1.0) * 0.88);
 		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; EMISSION = c0; BACKLIGHT = vec3(0.0); AO = 1.0;
 	}
-	if (dbg > 0.5) { ALBEDO = vec3(0.0); SPECULAR = 0.0; BACKLIGHT = vec3(0.0); EMISSION = vec3(col / 224.0, p / 3.0, tubo) * 1.5; }
+	if (dbg > 1.5) { if (dbg < 2.5) { ALBEDO *= 0.0; EMISSION = agua; ROUGHNESS = micro; SPECULAR = 0.255; } else if (dbg < 3.5) { SPECULAR = 0.0; ROUGHNESS = 1.0; } else if (dbg < 4.5) { EMISSION = vec3(F); ALBEDO = vec3(0.0); SPECULAR = 0.0; } else { EMISSION = vec3(0.0); ALBEDO = vec3(0.0); } }
+	else if (dbg > 0.5) { ALBEDO = vec3(0.0); SPECULAR = 0.0; BACKLIGHT = vec3(0.0); EMISSION = vec3(col / 224.0, p / 3.0, tubo) * 1.5; }
 	if (v_zona > 0.0) {
 		float fim = mix(1.0, smoothstep(0.0028, 0.010, vp.x), step(-2.0, v_pos.z - costa(v_pos.x).x));
 		ALPHA = 1.0;
