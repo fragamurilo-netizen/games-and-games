@@ -26,6 +26,7 @@ var turn_i := 0
 var round_n := 0
 var now_i := -1                    # quem está tentando agora
 var cut_done := false
+var cut_on := true                 # false: rodadas em ordem, sem corte (tries fica como o esporte definiu)
 # ---- escolha antes da tentativa (opcional) ----
 var menu: Array = []               # linhas {t: título, o: [opções], s: escolhida, d: [explicações]}
 var menu_row := 0
@@ -38,7 +39,8 @@ func _play() -> void:
 	for p: Dictionary in people:
 		marks.append([])
 	if final_fmt:
-		tries = cut_at * 2
+		if cut_on:
+			tries = cut_at * 2
 		for i in people.size():
 			order.append(i)
 		for i in range(order.size() - 1, 0, -1):
@@ -155,7 +157,7 @@ func _next_turn() -> void:
 			now_i = -1
 			finish(standings(), 1.0)
 			return
-		if round_n == cut_at and not cut_done:
+		if cut_on and round_n == cut_at and not cut_done:
 			cut_done = true
 			var st := standings()
 			order = []
