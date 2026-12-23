@@ -87,6 +87,11 @@ var _expr := {"sorriso": 0.0, "boca": 0.0, "testa": 0.0, "olhos": 0.0}
 var _face_on := true               # a primeira pose do rosto vale já no primeiro quadro
 ## Pé travado no chão durante o apoio dos ciclos de andar e correr (não patina).
 const LOCO := {"andar": true, "trote": true, "corrida_leve": true, "corrida": true, "sprint": true, "drible": true}
+## Movimentos em pé no chão em que o pé de apoio também fica onde pisou quando o corpo é levado devagar (guarda,
+## espera, golpes). Os outros (skate, cavalo, água, aparelhos) ficam como foram gravados.
+const PLANT := {"guarda": true, "parado": true, "falando": true, "espada_parado": true, "espada_ataque": true, "agachado": true,
+	"jab": true, "cruzado": true, "direto_d": true, "jab_e": true, "gancho_e": true, "cruzado_d": true, "uper_e": true,
+	"golpe_corpo": true, "golpe_rosto": true, "defesa": true, "pegar": true}
 var foot_lock := true
 var breathe := true                # respiração sutil por cima da marionete (pose parada não vira estátua)
 var _br_t := randf() * 10.0
@@ -740,7 +745,7 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 	var nsp := Vector2(_nv.x, _nv.z).length()
 	# outros movimentos gravados (gestos, chutes, espera) com o corpo sendo levado devagar pelo chão: o pé de apoio
 	# também fica onde pisou e o atleta dá passinhos em vez de deslizar
-	var other := mode == 0 and not loco and not root_motion and nsp < 2.6 and (nsp > 0.5 or bool(_lk_on[0]) or bool(_lk_on[1]))
+	var other := mode == 0 and PLANT.has(clip) and not root_motion and nsp < 2.6 and (nsp > 0.5 or bool(_lk_on[0]) or bool(_lk_on[1]))
 	var settling := _blend_len > 0.0 and (bool(_lk_on[0]) or bool(_lk_on[1]))
 	_fl_w = move_toward(_fl_w, 1.0 if loco and foot_lock else 0.0, dt * 4.0)
 	if not foot_lock or not is_inside_tree() or (not loco and not other and not settling and _fl_w <= 0.0 and (_lk_off[0] as Vector3).length_squared() < 1e-6 and (_lk_off[1] as Vector3).length_squared() < 1e-6):
