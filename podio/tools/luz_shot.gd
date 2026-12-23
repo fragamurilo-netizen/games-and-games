@@ -1,7 +1,8 @@
 extends Node
 ## Fotos de luz e piso sem prova (rápidas): bash tools/run.sh --foto luz_shot --o=ginasio --q=2 --out=/tmp/luz
 ## --o=ginasio (quadra coberta com bonecos), sol (quadra ao ar livre), areia (caixa de areia de perto), grama (gramado
-## de perto e de longe). --cam=0|1 (0 alta de TV, 1 baixa de perto). Imprime ms por quadro e salva <out>_<o><cam>.jpg.
+## de perto e de longe). --cam=0|1|2 (0 alta de TV, 1 baixa de perto, 2 de cima, só no ginásio), --q=0..2, --decal (mancha
+## de contato solta para conferir). Imprime ms por quadro e salva <out>_<o><cam>.jpg.
 func _ready() -> void:
 	var a := {}
 	for s in OS.get_cmdline_user_args():
