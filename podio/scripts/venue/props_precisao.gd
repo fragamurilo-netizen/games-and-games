@@ -299,3 +299,93 @@ static func bow(b: Build, t: Transform3D, col := Color("#ff5a4e")) -> void:
 	b.color(STEEL, 0.4)
 	b.cyl(Vector3(-0.02, 0.05, -0.01), Vector3(0.02, 0.05, -0.01), 0.004, 4)
 	b.at(old)
+
+
+# ------------------------------------------------------------------ skeet
+
+## Casa de lançamento do skeet. A janela olha para +Z da peça, com o centro na origem em XZ e na altura `win`
+## (3,05 m na casa alta, 1,07 m na baixa). col = faixa de cor.
+static func skeet_house(b: Build, t: Transform3D, high: bool, col := CORAL) -> void:
+	var old := b.xf
+	b.at(t)
+	var w := 2.5
+	var d := 2.6
+	var h := 3.9 if high else 2.1
+	var win := 3.05 if high else 1.07
+	var z0 := -d - 0.05
+	# paredes de tábua com rodapé de concreto
+	b.color(Color("#bfc4cc"), 0.9)
+	b.box(Vector3(0, 0.15, z0 * 0.5), Vector3(w + 0.1, 0.3, d + 0.1))
+	b.color(Color("#e9e4d6"), 0.85)
+	b.box(Vector3(0, h * 0.5 + 0.15, z0 * 0.5), Vector3(w, h - 0.3, d))
+	b.color(Color("#d9d3c2"), 0.85)
+	for k in int((h - 0.3) / 0.24):
+		b.box(Vector3(0, 0.36 + k * 0.24, -0.045), Vector3(w + 0.02, 0.02, 0.012))
+		b.box(Vector3(w * 0.5 + 0.005, 0.36 + k * 0.24, z0 * 0.5), Vector3(0.012, 0.02, d))
+		b.box(Vector3(-w * 0.5 - 0.005, 0.36 + k * 0.24, z0 * 0.5), Vector3(0.012, 0.02, d))
+	# faixa de cor, telhado de uma água e beiral
+	b.color(col, 0.7)
+	b.box(Vector3(0, h - 0.12, z0 * 0.5), Vector3(w + 0.04, 0.32, d + 0.04))
+	b.color(Color("#3a4058"), 0.7)
+	b.box(Vector3(0, h + 0.16, z0 * 0.5), Vector3(w + 0.5, 0.1, d + 0.6), Basis(Vector3.RIGHT, -0.10))
+	# janela de lançamento com calha
+	b.color(Color("#12141c"), 0.9)
+	b.box(Vector3(0, win, -0.03), Vector3(0.62, 0.34, 0.06))
+	b.color(STEEL, 0.4)
+	b.box(Vector3(0, win - 0.2, 0.10), Vector3(0.7, 0.03, 0.3))
+	b.box(Vector3(0, win + 0.2, 0.04), Vector3(0.74, 0.04, 0.14))
+	# porta lateral e escada da casa alta
+	b.color(Color("#5a6078"), 0.7)
+	b.box(Vector3(w * 0.5 + 0.012, 1.15, z0 * 0.5 - 0.3), Vector3(0.02, 1.9, 0.8))
+	if high:
+		b.color(STEEL, 0.4)
+		for sx: float in [-0.25, 0.25]:
+			b.cyl(Vector3(-w * 0.5 - 0.1, 0, z0 * 0.5 + sx), Vector3(-w * 0.5 - 0.1, h - 0.4, z0 * 0.5 + sx), 0.02, 5)
+		for k in 10:
+			b.cyl(Vector3(-w * 0.5 - 0.1, 0.3 + k * 0.33, z0 * 0.5 - 0.25), Vector3(-w * 0.5 - 0.1, 0.3 + k * 0.33, z0 * 0.5 + 0.25), 0.014, 4)
+	b.at(old)
+
+
+## Estação do skeet: laje de concreto de 91 cm com moldura. O número fica por conta de quem chama.
+static func skeet_pad(b: Build, p: Vector3, yaw: float, on := false) -> void:
+	var old := b.xf
+	b.at(Transform3D(Basis(Vector3.UP, yaw), p))
+	b.color(Color("#c9c9c3"), 0.9)
+	b.box(Vector3(0, 0.03, 0), Vector3(0.91, 0.06, 0.91))
+	b.color(GOLD if on else Color("#8e8e88"), 0.8)
+	for s: float in [-1.0, 1.0]:
+		b.box(Vector3(s * 0.465, 0.035, 0), Vector3(0.03, 0.07, 0.96))
+		b.box(Vector3(0, 0.035, s * 0.465), Vector3(0.96, 0.07, 0.03))
+	b.at(old)
+
+
+## Cabide de espingardas: cavalete de madeira com n armas em pé.
+static func gun_rack(parent: Node3D, t: Transform3D, n := 5) -> void:
+	var b := Build.new()
+	b.at(t)
+	var w := 0.24 * n + 0.3
+	b.color(WOOD, 0.8)
+	for sx: float in [-1.0, 1.0]:
+		b.box(Vector3(sx * w * 0.5, 0.55, 0), Vector3(0.06, 1.1, 0.5))
+	b.box(Vector3(0, 0.08, 0.05), Vector3(w, 0.06, 0.32))
+	b.box(Vector3(0, 0.98, -0.12), Vector3(w, 0.08, 0.08))
+	parent.add_child(b.node())
+	for k in n:
+		var g := Gear.gun("skeet")
+		g.transform = t * Transform3D(Basis(Vector3.RIGHT, -PI / 2 + 0.16), Vector3((k - (n - 1) * 0.5) * 0.24, 0.50, 0.0))
+		parent.add_child(g)
+
+
+## Cacos de prato espalhados no chão (laranja), num retângulo.
+static func shards(parent: Node3D, r: Rect2, n := 260, sd := 4) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sd
+	var b := Build.new()
+	for k in n:
+		var p := Vector3(rng.randf_range(r.position.x, r.end.x), 0.02, rng.randf_range(r.position.y, r.end.y))
+		var a := rng.randf() * TAU
+		var s := rng.randf_range(0.02, 0.06)
+		b.color(Color("#ff7a2a") if k % 5 != 0 else Color("#1c1c20"), 0.6)
+		b.tri(p, p + Vector3(cos(a) * s, 0.01, sin(a) * s), p + Vector3(cos(a + 1.9) * s, 0.0, sin(a + 1.9) * s))
+		b.tri(p, p + Vector3(cos(a + 1.9) * s, 0.0, sin(a + 1.9) * s), p + Vector3(cos(a) * s, 0.01, sin(a) * s))
+	parent.add_child(b.node(null, false))

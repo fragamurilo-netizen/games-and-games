@@ -1,516 +1,706 @@
-extends FieldEvent
-## Tiro com arco, pistola de ar, carabina e skeet.
-## Alvo parado: mirar com o mouse ou a alavanca enquanto a mira balança, prender o fôlego e soltar.
-## Skeet: acompanhar os pratos no ar e atirar um pouco à frente.
+extends Sport
+## Skeet: campo oficial (duas casas a 36,8 m, estações num arco de 19,2 m em volta do ponto de cruzamento).
+## Classificação encurtada: 16 pratos em cinco estações (1, 3, 4, 5 e 7), com simples da casa alta, da baixa e duplas.
+## Os quatro melhores vão à final: duplas na estação 4, e o pior sai a cada rodada, até sobrar o campeão.
+## O atirador escolhe onde esperar o prato, chama, o prato sai com atraso, e só então a arma sobe ao ombro.
+## Um cartucho por prato; é preciso atirar à frente do prato (o chumbo leva tempo para chegar).
 
-const RINGS := {
-	"arco": [["#ffffff", 10], ["#ffffff", 9], ["#1a1c22", 8], ["#1a1c22", 7], ["#3a9ad8", 6], ["#3a9ad8", 5], ["#e0303a", 4], ["#e0303a", 3], ["#ffd23d", 2], ["#ffd23d", 1]],
-	"pistola": [["#f4f2ea", 10], ["#f4f2ea", 9], ["#f4f2ea", 8], ["#f4f2ea", 7], ["#1a1c22", 6], ["#1a1c22", 5], ["#1a1c22", 4], ["#1a1c22", 3], ["#1a1c22", 2], ["#1a1c22", 1]],
-}
-var kind := "arco"
-var aimp := Vector2.ZERO           # mira, em anéis (10 = borda do alvo)
-var sway := Vector2.ZERO
+const RAD := 19.2
+const CH := 5.49                   # do ponto de cruzamento (origem) até a linha de base das casas
+const TRAP := [Vector3(-19.0, 3.05, 5.49), Vector3(19.0, 1.07, 5.49)]      # casa alta, casa baixa
+const EYE := 1.62
+const SHOT_V := 380.0
+const NAMES := {"H": "SIMPLES · CASA ALTA", "L": "SIMPLES · CASA BAIXA", "D": "DUPLA"}
+
+var calls: Array = []              # [estação, tipo]
+var ci := 0
+var total := 16
+var pts: Array = []                # pratos na classificação
+var fpts: Array = []               # pratos na final
+var shot_n := 0                    # pratos já lançados para o jogador
+var final_on := false
+var alive: Array = []
+var out: Array = []
 var st := "espera"
 var st_t := 0.0
-var draw := 0.0
-var breath := 1.0
-var steady := 0.0
-var wind := Vector2.ZERO
-var hits: Array = []
-var last_hit := Vector2.ZERO
-var last_score := 0.0
-var str_node: MeshInstance3D
-var arrow: Node3D
-var gun_node: Node3D
-var target: Node3D
-var TD := 70.0
-var recoil := 0.0
-var swt := 0.0
-# skeet
-var clays: Array = []
+var station := 1
+var typ := "H"
 var yaw := 0.0
-var pitch := 0.12
-var shots := 0
+var pitch := 0.14
+var base := 0.0                    # giro que encara o ponto de cruzamento
+var mount := 0.0
+var recoil := 0.0
+var shells := 0
+var delay := 0.0
+var clays: Array = []
+var broke := 0
+var warned := false
+var fault := false
+var v0: Array = []
+var guns: Array = []
 var fx: GPUParticles3D
-var station := 0
+var fin_round := 0
+var fin_seq: Array = []            # ordem da rodada: [atirador, dupla]
+var fin_k := 0
+var doubles := 2
+var actor := -1
+var rv := {}                       # rival em cena: tempos e mira
+var ump: Athlete
+var ump_st := {}
+var tela: Dictionary = {}
+var say_miss := ""
+var pad_lbl: Array = []
+var bot_see := 0.0
 
 
 func _setup() -> void:
 	cam.locked = true
-	kind = str(ev["p"]["tipo"])
-	tries = int(ev["p"]["tiros"])
-	sum_mode = true
-	unit = "pontos" if kind != "skeet" else "pratos"
-	dec = 1 if kind in ["pistola", "carabina"] else 0
-	span = ev["p"]["faixa"]
-	foul_chance = 0.0
-	quiet = true
-	wait_len = 1.5 if kind != "arco" else 1.9
 	hype_base = 0.12
-	swt = rng.randf() * 100.0
-	if kind == "arco":
-		_range_arco()
-	elif kind == "skeet":
-		_range_skeet()
-	else:
-		_range_indoor()
-	_pose()
-
-
-func _range_arco() -> void:
-	TD = 70.0
-	Stage.sky(self, "dia", 70.0)
-	Stage.ground(self, "grama", Vector2(260, 200), Vector3(35, 0, 0), {"scale": 0.8})
-	Stage.stand(self, Vector3(75, 0, -16), Vector3(-5, 0, -16), 13)
-	Stage.stand(self, Vector3(-5, 0, 22), Vector3(75, 0, 22), 13, {"seed": 8})
-	Stage.boards(self, Vector3(-5, 0, -15.2), Vector3(80, 0, -15.2), 1.0, 0)
-	Stage.hills(self, 420, 70)
-	Stage.skyline(self, Vector3(330, 0, 0), 60, 24, 4)
-	var b := Build.new()
-	b.color(Color("#4a9a48"), 0.9)
-	b.box(Vector3(80, 3, 0), Vector3(0.5, 6, 30))
-	add_child(b.node())
-	Stage.boards(self, Vector3(79.6, 1.5, -14), Vector3(79.6, 1.5, 14), 1.6, 0)
-	Stage.lines(self, [["l", 0.35, -6, 0.35, 6], ["l", -2, -6, -2, 6]], 0.06, Color.WHITE, 0.012)
-	target = _target(Vector3(TD, 1.3, 0), 0.61, "arco")
-	target.rotation.y = -PI / 2
-	_target(Vector3(TD, 1.3, 3.2), 0.61, "arco").rotation.y = -PI / 2
-	A().rotation.y = 0.0
-	if ath.size() > 1:
-		for i in ath.size():
-			if i != me:
-				ath[i].position = Vector3(-6 - (i % 3) * 0.8, 0, -4 + i * 1.1)
-				ath[i].rotation.y = PI / 2
-				ath[i].play("parado")
-
-
-func _range_indoor() -> void:
-	TD = 10.0 if kind == "pistola" else 30.0
-	Stage.arena(self, 22, 11, 10, {"open": [3], "height": 12.0, "seat": Color("#2457c8"), "seat2": Color("#17c3b2")})
-	Stage.sky(self, "interno", 60)
-	Stage.ground(self, "concreto", Vector2(46, 24), Vector3.ZERO, {"col": Color("#5a6484"), "col2": Color("#515b7a")})
-	var b := Build.new()
-	b.color(Color("#e8eaf2"), 0.7)
-	b.box(Vector3(12.4, 2.5, 0), Vector3(0.4, 5, 21))
-	b.color(Stage.NAVY, 0.6)
-	b.box(Vector3(12.15, 1.4, 0), Vector3(0.1, 1.1, 20))
-	b.color(Color("#d8dce8"), 0.5)
-	for i in 8:
-		b.box(Vector3(1.0, 0.72, -7 + i * 2.0), Vector3(0.6, 0.06, 1.1))
-		b.box(Vector3(1.0, 0.36, -7 + i * 2.0), Vector3(0.08, 0.7, 0.9))
-	add_child(b.node())
-	for i in 8:
-		var t := _target(Vector3(12.05, 1.4, -7 + i * 2.0), 0.085 if kind == "pistola" else 0.08, "pistola")
-		t.rotation.y = -PI / 2
-		if i == 3:
-			target = t
-	A().position = Vector3(0, 0, -1.0)
+	intro_len = 5.0
+	var short := int(Save.opt("dur")) == 0
+	for s: int in ([1, 4, 7] if short else [1, 3, 4, 5, 7]):
+		calls.append([s, "H"])
+		calls.append([s, "L"])
+		if s in [1, 4, 7]:
+			calls.append([s, "D"])
+	doubles = 1 if short else 2
+	total = 0
+	for c: Array in calls:
+		total += 2 if c[1] == "D" else 1
+	for k in 2:
+		v0.append(_solve(TRAP[k]))
+	for i in people.size():
+		pts.append(0)
+		fpts.append(0)
+	_field()
 	for i in ath.size():
-		if i != me:
-			var k: int = [0, 1, 2, 4, 5, 6, 7][(i - 1) % 7]
-			ath[i].position = Vector3(0, 0, -7 + k * 2.0)
+		var g := Gear.gun("skeet")
+		ath[i].add_child(g)
+		guns.append(g)
+	fx = Fx.burst(self, "prato", 40)
+	ump = Cast.make(PropsLutas.ref_person(int(rng.seed % 97)), "arbitro")
+	add_child(ump)
+	ump_st = PropsLutas.ref_new(ump, Vector3.ZERO)
+	station = int(calls[0][0])
+	_place()
 
 
-func _range_skeet() -> void:
+## Estação i (1 a 8). 1 a 7 no arco, da casa alta para a baixa; 8 no meio da linha de base.
+func _station(i: int) -> Vector3:
+	if i >= 8:
+		return Vector3(0, 0, CH)
+	var a := deg_to_rad(-73.4 + (i - 1) * 24.467)
+	return Vector3(sin(a) * RAD, 0, cos(a) * RAD)
+
+
+## Velocidade de saída para o prato passar a 4,57 m sobre o ponto de cruzamento e cair a uns 66 m.
+func _solve(trap: Vector3) -> Vector3:
+	var hd := Vector2(-trap.x, -trap.z)
+	var dc := hd.length()
+	hd = hd / dc
+	var lo := 14.0
+	var hi := 40.0
+	var best := Vector3.ZERO
+	for it in 22:
+		var v := (lo + hi) * 0.5
+		var a0 := 0.0
+		var a1 := 0.9
+		for jt in 22:
+			var a := (a0 + a1) * 0.5
+			if _sim(trap.y, v, a, dc).x < 4.57:
+				a0 = a
+			else:
+				a1 = a
+		var ang := (a0 + a1) * 0.5
+		best = Vector3(hd.x * cos(ang), sin(ang), hd.y * cos(ang)) * v
+		if _sim(trap.y, v, ang, dc).y < 66.0:
+			lo = v
+		else:
+			hi = v
+	return best
+
+
+## Voo do prato em 2D: devolve (altura ao passar pela distância dc, alcance).
+func _sim(y0: float, v: float, ang: float, dc: float) -> Vector2:
+	var p := Vector2(0, y0)
+	var vv := Vector2(cos(ang), sin(ang)) * v
+	var yc := -1.0
+	var dt := 1.0 / 60.0
+	for k in 900:
+		vv.y -= 9.8 * 0.72 * dt
+		vv *= 1.0 - 0.12 * dt
+		var q := p + vv * dt
+		if yc < 0.0 and q.x >= dc:
+			yc = lerpf(p.y, q.y, (dc - p.x) / maxf(q.x - p.x, 0.0001))
+		p = q
+		if p.y <= 0.0:
+			break
+	return Vector2(yc, p.x)
+
+
+## Campo de skeet com as medidas oficiais e o entorno.
+func _field() -> void:
 	Stage.sky(self, "dia", 200.0)
 	Stage.ground(self, "mato", Vector2(900, 900))
+	# gramado aparado do campo de tiro e caminho das estações
+	var lawn := PackedVector2Array()
+	for k in 40:
+		var a := TAU * k / 40.0
+		lawn.append(Vector2(cos(a) * 46.0, sin(a) * 30.0 - 4.0))
+	Stage.patch(self, "grama", lawn, 0.012, {"col": Color("#5c9a4b"), "col2": Color("#538f44"), "corte": 2, "scale": 1.3})
 	Stage.hills(self, 330, 46)
 	var t: Array = []
-	for i in 90:
-		var a := lerpf(-1.5, 1.5, i / 90.0)
-		t.append(Vector3(sin(a) * (95 + (i * 7) % 40), 0, -cos(a) * (95 + (i * 7) % 40)))
+	for i in 110:
+		var a := lerpf(-1.6, 1.6, i / 110.0)
+		t.append(Vector3(sin(a) * (105 + (i * 7) % 40), 0, -cos(a) * (105 + (i * 7) % 40)))
 	Stage.trees(self, t, "pinheiro", 2)
-	Stage.stand(self, Vector3(-30, 0, 9), Vector3(30, 0, 9), 10)
+	Stage.stand(self, Vector3(-24, 0, 33), Vector3(24, 0, 33), 9)
+	Stage.boards(self, Vector3(24, 0, 32.2), Vector3(-24, 0, 32.2), 1.0, 2)
+	var path: Array = [["c", 0.0, 0.0, RAD, 90.0 - 73.4, 90.0 + 73.4], ["l", -18.4, CH, 18.4, CH]]
+	Stage.lines(self, path, 1.3, Color("#cdbf9a"), 0.02)
 	var b := Build.new()
-	for s: float in [-1.0, 1.0]:
-		b.color(Color("#e8e2d2"), 0.8)
-		b.box(Vector3(21.0 * s, 1.7 if s < 0 else 1.0, 0), Vector3(2.4, 3.4 if s < 0 else 2.0, 2.4))
-		b.color(Stage.CORAL if s < 0 else Stage.TEAL, 0.7)
-		b.box(Vector3(21.0 * s, 3.6 if s < 0 else 2.2, 0), Vector3(3.0, 0.4, 3.0))
-	b.color(Color("#c8c8c2"), 0.9)
-	for i in 8:
+	PropsPrecisao.skeet_house(b, Props.xf(Vector3(TRAP[0].x, 0, TRAP[0].z), 90.0), true, Stage.CORAL)
+	PropsPrecisao.skeet_house(b, Props.xf(Vector3(TRAP[1].x, 0, TRAP[1].z), -90.0), false, Stage.TEAL)
+	for i in range(1, 9):
 		var p := _station(i)
-		b.box(Vector3(p.x, 0.02, p.z), Vector3(0.92, 0.05, 0.92))
+		PropsPrecisao.skeet_pad(b, p, atan2(-p.x, -p.z), false)
+		var l := Stage.label(self, str(i), p + Vector3(0, 0.07, 0) + Vector3(p.x, 0, p.z).normalized() * 0.75, 0.5, Color("#fff4c8"), Vector3(-90, rad_to_deg(atan2(-p.x, -p.z)) + 180.0, 0))
+		pad_lbl.append(l)
+		if i < 8:
+			PropsRaias.basket(b, Props.xf(p + Vector3(p.x, 0, p.z).normalized() * 0.2 + Vector3(0.75, 0, 0), 0.0), Color("#3a4058"))
+	# estaca do ponto de cruzamento e marcos de limite (40,3 m de cada casa) e de alcance
+	b.color(Color.WHITE, 0.6)
+	b.cyl(Vector3.ZERO, Vector3(0, 0.9, 0), 0.03, 6)
+	b.color(Stage.CORAL, 0.6)
+	b.cyl(Vector3(0, 0.9, 0), Vector3(0, 1.05, 0), 0.04, 6)
+	for k in 2:
+		var tr: Vector3 = TRAP[k]
+		var hd := Vector3(-tr.x, 0, -tr.z).normalized()
+		for d: float in [40.3, 66.0]:
+			var q := Vector3(tr.x, 0, tr.z) + hd * d
+			b.color(Color("#ff7a2e") if d < 50.0 else Color("#f4f4f2"), 0.6)
+			b.cyl(q, q + Vector3(0, 1.2, 0), 0.035, 6)
+			b.box(q + Vector3(0, 1.3, 0), Vector3(0.3, 0.2, 0.03), Basis(Vector3.UP, atan2(hd.x, hd.z)))
+	# talude de contenção com rede ao fundo
+	b.color(Color("#4f7f42"), 0.95)
+	for k in 14:
+		var a0 := lerpf(-1.25, 1.25, k / 14.0)
+		var a1 := lerpf(-1.25, 1.25, (k + 1) / 14.0)
+		var p0 := Vector3(sin(a0) * 84.0, 0, -cos(a0) * 84.0 + 8.0)
+		var p1 := Vector3(sin(a1) * 84.0, 0, -cos(a1) * 84.0 + 8.0)
+		var n0 := Vector3(sin(a0), 0, -cos(a0)) * 9.0
+		var n1 := Vector3(sin(a1), 0, -cos(a1)) * 9.0
+		var up := Vector3(0, 3.2, 0)
+		b.quad(p0, p1, p1 + n1 * 0.45 + up, p0 + n0 * 0.45 + up)
+		b.quad(p0 + n0 * 0.45 + up, p1 + n1 * 0.45 + up, p1 + n1, p0 + n0)
+		b.color(Props.STEEL, 0.4)
+		b.cyl(p0 + n0 * 0.45 + up, p0 + n0 * 0.45 + up + Vector3(0, 6.0, 0), 0.07, 6)
+		b.cyl(p0 + n0 * 0.45 + up + Vector3(0, 6.0, 0), p1 + n1 * 0.45 + up + Vector3(0, 6.0, 0), 0.03, 5)
+		b.cyl(p0 + n0 * 0.45 + up + Vector3(0, 3.0, 0), p1 + n1 * 0.45 + up + Vector3(0, 3.0, 0), 0.02, 5)
+		b.color(Color("#4f7f42"), 0.95)
+	# área de espera: bancos, mesa, cabide de armas, cercas e câmeras
+	var seats := Props.bench(b, Props.xf(Vector3(-6.5, 0, 27.0), 180.0), 4.4, Stage.TEAL)
+	seats.append_array(Props.bench(b, Props.xf(Vector3(6.5, 0, 27.0), 180.0), 4.4, Stage.CORAL))
+	PropsCampo.umbrella(b, Vector3(-6.5, 0, 27.9), Color("#17c3b2"), 2.2)
+	PropsCampo.umbrella(b, Vector3(6.5, 0, 27.9), Color("#ff5a4e"), 2.2)
+	Props.cooler(b, Props.xf(Vector3(10.2, 0, 27.0), 180.0))
+	Props.barrier(b, Vector3(-24, 0, 29.6), Vector3(-2.0, 0, 29.6))
+	Props.barrier(b, Vector3(2.0, 0, 29.6), Vector3(24, 0, 29.6))
 	add_child(b.node())
-	fx = Fx.burst(self, "prato", 40)
+	var sub: Array = []
+	for k in seats.size():
+		if k % 3 != 1:
+			sub.append(seats[k])
+	Props.people(self, sub, true, 13)
+	PropsPrecisao.gun_rack(self, Props.xf(Vector3(0, 0, 26.6), 180.0), 6)
+	Props.officials(self, Props.xf(Vector3(-14.5, 0, 26.5), 160.0), 3.0, {"txt": "JÚRI"})
+	Props.camera_crew(self, Props.xf(Vector3(12.5, 0, 22.0), 215.0), 2.0)
+	Props.camera_crew(self, Props.xf(Vector3(-22.5, 0, 12.0), 110.0))
+	Props.camera_crew(self, Props.xf(Vector3(23.0, 0, 11.0), -110.0))
+	PropsPrecisao.shards(self, Rect2(-34, -44, 68, 40), 420)
+	tela = Props.scoreboard(self, Props.xf(Vector3(17.0, 0, 26.0), 200.0), 5.2, 2.9, 1.5, "SKEET · JOGOS MUNDIAIS 2028")
+
+
+## Põe o jogador na estação, o esquadrão na fila atrás e o árbitro ao lado.
+func _place() -> void:
+	var p := _station(station)
+	var back := Vector3(p.x, 0, p.z).normalized() if station < 8 else Vector3(0, 0, 1)
+	var side := back.cross(Vector3.UP)
+	base = atan2(-p.x, -p.z)
+	var who := actor if final_on and actor >= 0 else me
+	var k := 0
 	for i in ath.size():
-		if i != me:
-			ath[i].position = Vector3(-6 + i * 1.6, 0, 6.5)
-			ath[i].rotation.y = PI
-			ath[i].play("parado", {"from": i * 0.7})
+		var a := ath[i]
+		a.visible = not final_on or i in alive or i == me
+		if i == who:
+			a.position = p
+			a.rotation.y = base
+		else:
+			a.position = p + back * (3.0 + (k % 2) * 0.9) + side * ((k - 2.0) * 1.05)
+			a.rotation.y = base + (k - 2.0) * 0.1
+			_rig(a, guns[i], 0.3, 0.0, 0.0)
+			k += 1
+	ump.position = p + back * 1.7 - side * 1.5
+	ump.rotation.y = base
+	for i in pad_lbl.size():
+		(pad_lbl[i] as Label3D).modulate = Hud.GOLD if i + 1 == station else Color("#fff4c8")
 
 
-func _station(i: int) -> Vector3:
-	if i >= 7:
-		return Vector3(0, 0, -0.5)
-	var a := PI - PI * i / 6.0
-	return Vector3(cos(a) * 14.0, 0, sin(a) * 4.0 + 0.4)
-
-
-func _target(p: Vector3, R: float, k: String) -> Node3D:
-	var b := Build.new()
-	var bz := R * 1.12
-	b.color(Color("#e8d8b0") if k == "arco" else Color("#ffffff"), 0.9)
-	if k == "arco":
-		b.box(Vector3(0, 0, -0.12), Vector3(bz * 2, bz * 2, 0.22))
-		b.color(Color("#7a5a3a"), 0.9)
-		b.cyl(Vector3(-0.5, -1.3, -0.2), Vector3(-0.35, 0.8, -0.24), 0.035, 6)
-		b.cyl(Vector3(0.5, -1.3, -0.2), Vector3(0.35, 0.8, -0.24), 0.035, 6)
-		b.cyl(Vector3(0, -1.3, -1.0), Vector3(0, 0.8, -0.26), 0.035, 6)
-	else:
-		b.box(Vector3(0, 0, -0.02), Vector3(bz * 2.2, bz * 2.2, 0.03))
-	var z := 0.0
-	for r: Array in RINGS[k]:
-		z += 0.0012
-		b.color(r[0], 0.8)
-		var rr := R * float(r[1]) / 10.0
-		var n := 40
-		for i in n:
-			var t0 := TAU * i / n
-			var t1 := TAU * (i + 1) / n
-			b.tri(Vector3(0, 0, z), Vector3(cos(t0) * rr, sin(t0) * rr, z), Vector3(cos(t1) * rr, sin(t1) * rr, z))
-	var nd := b.node()
-	nd.position = p
-	add_child(nd)
-	return nd
-
-
-func _pose() -> void:
-	str_node = MeshInstance3D.new()
-	str_node.material_override = Build.material()
-	A().add_child(str_node)
-	if kind == "arco":
-		var b := Build.new()
-		b.color(Hud.CORAL, 0.35)
-		b.tube([Vector3(0, -0.3, 0.02), Vector3(0, -0.12, -0.03), Vector3(0, 0.12, -0.03), Vector3(0, 0.3, 0.02)], [0.018, 0.022, 0.022, 0.018], 8)
-		b.color(Color("#f4f4f4"), 0.35)
-		for s: float in [-1.0, 1.0]:
-			b.tube([Vector3(0, 0.3 * s, 0.02), Vector3(0, 0.55 * s, 0.0), Vector3(0, 0.74 * s, -0.1), Vector3(0, 0.82 * s, -0.08)], [0.016, 0.013, 0.01, 0.008], 6)
-		b.color(Color("#22252d"), 0.4)
-		b.cyl(Vector3(0, -0.02, 0.0), Vector3(0, -0.02, 0.75), 0.008, 6)
-		b.cyl(Vector3(0, 0.05, 0.0), Vector3(-0.02, 0.05, 0.14), 0.006, 6)
-		gun_node = b.node()
-		A().add_child(gun_node)
-		var ar := Build.new()
-		ar.color(Color("#22252d"), 0.4)
-		ar.cyl(Vector3.ZERO, Vector3(0, 0, 0.74), 0.0035, 6)
-		ar.color(Hud.GOLD, 0.6)
-		for k in 3:
-			var a := TAU * k / 3
-			ar.quad(Vector3(0, 0, 0.02), Vector3(cos(a) * 0.016, sin(a) * 0.016, 0.02), Vector3(cos(a) * 0.012, sin(a) * 0.012, 0.09), Vector3(0, 0, 0.1))
-		arrow = ar.node()
-		A().add_child(arrow)
-	else:
-		gun_node = Gear.gun(kind)
-		A().add_child(gun_node)
-	_rig()
-
-
-func _rig() -> void:
-	var a := A()
+## Pose com a espingarda: mt 0 = arma baixa (pronta, na cintura), 1 = no ombro. px = elevação da mira.
+func _rig(a: Athlete, g: Node3D, px: float, mt: float, rc: float) -> void:
 	var h := a.hip_h / 0.95
-	match kind:
-		"arco":
-			# lado esquerdo para o alvo (+X)
-			var dv := smoothstep(0.0, 1.0, draw)
-			var y := 1.47 * h
-			var hl := Vector3(0.74 * h, y - 0.02, 0.06)
-			var nock := Vector3(lerpf(0.52, -0.02, dv) * h, y + lerpf(0.0, 0.01, dv), 0.09)
-			a.set_rig({"hip": Vector3(0, a.hip_h * 0.985, 0), "rot": Vector3(0, 0, 0), "spine": Vector3(0, 18, -3), "head": Vector3(2, 58, 0), "fl": Vector3(0.2, 0.085, 0.02), "fr": Vector3(-0.2, 0.085, -0.02), "flf": Vector3(0.4, 0, 1), "frf": Vector3(-0.1, 0, 1),
-				"hl": hl, "hlp": Vector3(0, -0.4, -1), "hlf": Vector3(0.9, 0.35, 0), "hln": Vector3(0.3, -0.8, 0), "hr": nock + Vector3(-0.035, 0.0, -0.02), "hrp": Vector3(-1, 0.15, -0.6), "hrf": Vector3(1, 0, 0.1), "hrn": Vector3(0, 0, -1)}, 0.25)
-			a.grip = [0.55, 0.75 if draw < 1.5 else 0.1]
-			var fw := Vector3(1, 0, 0)
-			gun_node.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3.UP, fw), hl + Vector3(0.02, 0, 0.0))
-			var b := Build.new()
-			b.color(Color("#f4f4e8"), 0.6)
-			var n2 := nock if arrow.visible else Vector3(hl.x - 0.06, y, 0.06)
-			for s: float in [-1.0, 1.0]:
-				b.tube([gun_node.transform * Vector3(0, 0.82 * s, -0.08), n2], 0.0022, 4)
-			str_node.mesh = b.mesh()
-			arrow.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3.UP, fw), nock)
-		"pistola":
-			# lado direito para o alvo (+X): corpo virado para -Z
-			a.rotation.y = PI
-			var hr := Vector3(-0.72 * h, (1.44 - 0.45 * (1.0 - draw)) * h, 0.08)
-			a.set_rig({"hip": Vector3(0, a.hip_h * 0.985, 0), "spine": Vector3(0, -8, -4), "head": Vector3(0, -66, 0), "fl": Vector3(0.17, 0.085, 0), "fr": Vector3(-0.17, 0.085, 0.03), "flf": Vector3(0.3, 0, 1), "frf": Vector3(-0.4, 0, 1),
-				"hr": hr, "hrp": Vector3(0, -1, 0), "hrf": Vector3(-1, -0.2, 0), "hrn": Vector3(0, -0.3, 1), "hl": Vector3(0.21, 0.93 * h, 0.1), "hlp": Vector3(1, 0, -0.5), "hlf": Vector3(-0.2, -0.8, 0.4), "hln": Vector3(-1, 0, 0)}, 0.25)
-			a.grip = [0.4, 1.0]
-			var d := Vector3(-1, -0.6 * (1.0 - draw), 0).normalized()
-			var zb := Basis(Vector3.UP.cross(d).normalized(), d.cross(Vector3.UP.cross(d).normalized()), d)
-			gun_node.transform = Transform3D(zb * Basis(Vector3.RIGHT, -recoil * 0.25), hr)
-		_:
-			var up := 1.36 * h
-			var px := pitch if kind == "skeet" else 0.0
-			if kind == "carabina":
-				a.rotation.y = PI / 2
-			var org := Vector3(-0.13, up, 0.2)
-			var f := Vector3(0, sin(px), cos(px))
-			var zb := Basis(Vector3.RIGHT, -px)
-			gun_node.transform = Transform3D(zb, org + f * (-0.05 * recoil))
-			var g := gun_node.transform
-			var twist := 28.0
-			a.set_rig({"hip": Vector3(0, a.hip_h * 0.97, 0), "rot": Vector3(0, -twist, 0), "spine": Vector3(6 - rad_to_deg(px) * 0.6, 0, 0), "head": Vector3(8, twist, 10), "fl": Vector3(0.12, 0.085, 0.24), "fr": Vector3(-0.16, 0.085, -0.16), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.6, 0, 1),
-				"hl": g * Vector3(0.0, -0.035, 0.36), "hlp": Vector3(0.4, -1, 0), "hlf": Vector3(-0.3, 0.2, 1), "hln": Vector3(0, 1, 0), "hr": g * Vector3(-0.01, -0.03, -0.05), "hrp": Vector3(-1, -0.4, 0), "hrf": Vector3(0.4, 0.2, 1), "hrn": Vector3(1, 0.3, 0)}, 0.2)
-			a.grip = [0.6, 0.8]
+	var org := Vector3(lerpf(-0.17, -0.13, mt), lerpf(1.12, 1.36, mt) * h, lerpf(0.24, 0.2, mt))
+	var gp := px * lerpf(0.55, 1.0, mt) + (1.0 - mt) * 0.30
+	var f := Vector3(0, sin(gp), cos(gp))
+	g.transform = Transform3D(Basis(Vector3.RIGHT, -gp), org + f * (-0.05 * rc))
+	var x := g.transform
+	var twist := 28.0
+	a.set_rig({"hip": Vector3(0, a.hip_h * 0.97, 0), "rot": Vector3(0, -twist, 0), "spine": Vector3(6 - rad_to_deg(px) * 0.6, 0, 0), "head": Vector3(8 * mt - rad_to_deg(px) * 0.5 * (1.0 - mt), twist, 10 * mt), "fl": Vector3(0.12, 0.085, 0.24), "fr": Vector3(-0.16, 0.085, -0.16), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.6, 0, 1),
+		"hl": x * Vector3(0.0, -0.035, 0.36), "hlp": Vector3(0.4, -1, 0), "hlf": Vector3(-0.3, 0.2, 1), "hln": Vector3(0, 1, 0), "hr": x * Vector3(-0.01, -0.03, -0.05), "hrp": Vector3(-1, -0.4, 0), "hrf": Vector3(0.4, 0.2, 1), "hrn": Vector3(1, 0.3, 0)}, 0.2)
+	a.grip = [0.6, 0.8]
 
 
 func _intro_cam(u: float) -> void:
+	cam.tele = 1.0
 	var p := A().position
-	if kind == "skeet":
-		cam.to(p + Vector3(lerpf(3, 1.6, u), 1.7, -3.0), p + Vector3(0, 1.3, 0), 42, 3.0)
-	else:
-		cam.to(p + Vector3(lerpf(3.4, 2.4, u), 1.7, lerpf(3.4, 1.9, u) * (1.0 if kind != "pistola" else -1.0)), p + Vector3(0.1, 1.3, 0), 38, 3.0)
+	cam.to(p + Vector3(lerpf(7.0, 4.5, u), lerpf(3.2, 2.2, u), lerpf(9.0, 6.0, u)), Vector3(0, 3.0, 0), 46, 3.0)
 
 
-func _begin(n: int) -> void:
-	st = "mira"
-	st_t = 0.0
-	draw = 0.0
-	steady = 0.0
-	breath = 1.0
-	if arrow != null:
-		arrow.visible = true
-	if kind == "skeet":
-		_skeet_begin(n)
+func _play() -> void:
+	cam.tele = 1.0
+	hud.say("CLASSIFICAÇÃO", "%d pratos · os 4 melhores vão à final" % total, Hud.GOLD, 2.4)
+	_screen()
+	_start_call()
+
+
+func _start_call() -> void:
+	if phase != "play":
 		return
-	aimp = Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5))
-	if n % 3 == 0:
-		wind = Vector2(rng.randf_range(-2.2, 2.2), 0) if kind == "arco" else Vector2.ZERO
-	if n % 3 == 0 and kind == "arco":
-		hits = []
-	if kind != "arco" and n == 5:
-		hits = []
-
-
-func _skeet_begin(n: int) -> void:
-	station = mini(n / 2, 7) if tries > 8 else n
-	var p := _station(station)
-	A().position = p
-	shots = 0
-	yaw = 0.0
-	pitch = 0.14
-	for c: Dictionary in clays:
-		(c["n"] as Node3D).queue_free()
+	var c: Array = calls[ci] if not final_on else [4, "D"]
+	if int(c[0]) != station:
+		station = int(c[0])
+		_place()
+		yaw = 0.0
+		pitch = 0.14
+		hud.say("ESTAÇÃO %d" % station, "", Hud.WHITE, 1.4)
+		cam.cut(A().position + Vector3(0, 2.2, 0) - _aim_dir() * 4.0, A().position + _aim_dir() * 20.0, 52)
+	typ = str(c[1])
+	shells = 2 if typ == "D" else 1
+	for q: Dictionary in clays:
+		(q["n"] as Node3D).queue_free()
 	clays = []
-	st = "chama"
-	set_meta("quebrou", 0)
-
-
-func _tick(dt: float) -> void:
-	st_t += dt
-	swt += dt
-	recoil = maxf(0.0, recoil - dt * 4.0)
-	if kind == "skeet":
-		_skeet(dt)
-		return
-	match st:
-		"mira":
-			var hold := Ctl.held("a")
-			if kind == "arco":
-				draw = move_toward(draw, 1.0 if hold else 0.0, dt * (1.7 if hold else 2.5))
-			else:
-				draw = move_toward(draw, 1.0, dt * 1.6)
-			var fix := Ctl.held("b") and breath > 0.0
-			breath = clampf(breath + dt * (-0.33 if fix else 0.16), 0, 1)
-			steady = move_toward(steady, 1.0 if fix else 0.0, dt * 3.0)
-			var tired := maxf(0.0, st_t - 7.0) * 0.12
-			var amp := (1.0 - 0.72 * steady) * (1.9 if kind == "arco" else 1.65) * (1.0 + tired) * byd(0.8, 1.0, 1.2) * (1.25 - 0.4 * float(P()["forca"]))
-			if kind == "arco":
-				amp *= 2.0 - draw
-			sway = Vector2(sin(swt * 1.31) + 0.6 * sin(swt * 2.73 + 1.0) + 0.25 * sin(swt * 6.1), sin(swt * 1.07 + 2.0) + 0.6 * sin(swt * 2.31) + 0.25 * sin(swt * 5.3 + 1.0)) * amp
-			aimp += Vector2(Ctl.aim.x, -Ctl.aim.y) * (9.0 if not Ctl.bot_on else 1.0)
-			aimp = aimp.limit_length(13.0)
-			_rig()
-			var fire := (Ctl.up("a") and draw > 0.95) if kind == "arco" else (Ctl.hit("a") and st_t > 0.6)
-			if fire:
-				_fire()
-			elif st_t > 20.0:
-				done(0.0, "TEMPO")
-				st = "espera"
-		"voo":
-			if st_t > (0.55 if kind == "arco" else 0.12):
-				_land()
-		_:
-			pass
-	_cams()
-
-
-func _fire() -> void:
-	recoil = 1.0
-	st = "voo"
+	broke = 0
+	fault = false
+	say_miss = ""
+	mount = 0.0
+	st = "pronto"
 	st_t = 0.0
-	last_hit = aimp + sway + wind * 1.0 + Vector2(rng.randfn(0, 0.25), rng.randfn(0, 0.25))
-	Sfx.play("arco" if kind == "arco" else "pistola", 0.9 if kind == "arco" else 0.6, 1.0 if kind != "carabina" else 0.9)
-	if arrow != null:
-		arrow.visible = false
-		draw = 2.0
-		_rig()
+	note("chamada %s na estação %d" % [typ, station])
 
 
-func _land() -> void:
-	st = "espera"
-	st_t = 0.0
-	var d := last_hit.length()
-	var s := 0.0
-	if kind == "arco":
-		s = clampf(10.0 - floorf(d), 0, 10)
-	else:
-		s = snappedf(clampf(10.9 - d * 0.98, 0.0, 10.9), 0.1)
-		if s < 1.0:
-			s = 0.0
-	last_score = s
-	hits.append([last_hit, s])
-	Sfx.play("alvo", 0.8)
-	var R := {"arco": 0.61, "pistola": 0.085, "carabina": 0.08}[kind] as float
-	var b := Build.new()
-	if kind == "arco":
-		b.color(Color("#22252d"), 0.4)
-		b.cyl(Vector3.ZERO, Vector3(0, 0, 0.6), 0.004, 6)
-		b.color(Hud.GOLD, 0.6)
-		b.cyl(Vector3(0, 0, 0.5), Vector3(0, 0, 0.6), 0.012, 6)
-	else:
-		b.color(Hud.CORAL, 0.6)
-		b.ball(Vector3.ZERO, 0.0035, 8)
-	var nd := b.node()
-	target.add_child(nd)
-	nd.position = Vector3(last_hit.x, last_hit.y, 0) * R / 10.0 + Vector3(0, 0, 0.014)
-	var good := s >= (9.0 if kind == "arco" else 10.2)
-	hud.pop(("X! 10" if d < 0.5 else str(int(s))) if kind == "arco" else Sport.num(s, 1), Hud.GOLD if good else Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.4), 1.8)
-	if good:
-		cheer(0.45)
-		Sfx.play("ok", 0.5)
-	done(s)
+func _aim_dir() -> Vector3:
+	var y := base + yaw
+	return Vector3(sin(y) * cos(pitch), sin(pitch), cos(y) * cos(pitch))
 
 
-func rival_mark(i: int) -> float:
-	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
-	var m := lerpf(float(span[0]), float(span[1]), u)
-	if kind == "arco":
-		return clampf(roundf(m + rng.randfn(0.0, 0.75)), 5, 10)
-	if kind == "skeet":
-		var c := 0.0
-		for k in 2:
-			c += 1.0 if rng.randf() < m else 0.0
-		return c
-	return snappedf(clampf(m + rng.randfn(0.0, 0.32), 7.0, 10.9), 0.1)
-
-
-# ------------------------------------------------------------------ skeet
-
-func _launch(from_left: bool, delay: float) -> void:
+func _launch(k: int, d: float) -> void:
 	var b := Build.new()
 	b.color(Color("#ff7a2a"), 0.6)
 	b.lathe(Vector3.ZERO, [[0.0, 0.03], [0.05, 0.028], [0.075, 0.0], [0.08, -0.012], [0.0, -0.012]], 18)
 	var n := b.node()
 	n.scale = Vector3.ONE * 1.9
 	add_child(n)
-	var s := -1.0 if from_left else 1.0
-	var p := Vector3(19.8 * s, 3.05 if from_left else 1.2, -0.6)
-	var v := Vector3(-19.5 * s, 9.2 if from_left else 11.4, -7.5 + rng.randf_range(-0.6, 0.6))
-	clays.append({"n": n, "p": p, "v": v, "d": delay, "ok": 0})
-	n.position = p
+	var v: Vector3 = v0[k]
+	v = v.rotated(Vector3.UP, rng.randf_range(-0.012, 0.012)) * rng.randf_range(0.985, 1.015)
+	clays.append({"n": n, "p": TRAP[k], "v": v, "d": d, "ok": 0, "k": k})
+	n.position = TRAP[k]
 	n.visible = false
 
 
-func _skeet(dt: float) -> void:
+## Anda com os pratos. Devolve quantos ainda estão no ar (ou por sair).
+func _fly(dt: float) -> int:
+	var live := 0
+	for c: Dictionary in clays:
+		if c["ok"] != 0:
+			continue
+		c["d"] = float(c["d"]) - dt
+		if float(c["d"]) > 0.0:
+			live += 1
+			continue
+		var n: Node3D = c["n"]
+		if not n.visible:
+			n.visible = true
+			Sfx.play("vento_passa", 0.5, 1.4)
+		c["v"] = (c["v"] as Vector3) + Vector3(0, -9.8 * 0.72, 0) * dt
+		c["v"] = (c["v"] as Vector3) * (1.0 - 0.12 * dt)
+		c["p"] = (c["p"] as Vector3) + (c["v"] as Vector3) * dt
+		n.position = c["p"]
+		n.rotation.y += dt * 22.0
+		if (c["p"] as Vector3).y < 0.1:
+			c["ok"] = -1
+			n.visible = false
+		else:
+			live += 1
+	return live
+
+
+func _seen() -> bool:
+	for c: Dictionary in clays:
+		if float(c["d"]) <= 0.0:
+			return true
+	return false
+
+
+func _tick(dt: float) -> void:
+	st_t += dt
+	recoil = maxf(0.0, recoil - dt * 4.0)
+	PropsLutas.ref_step(ump, ump_st, dt, ump.position, Vector3(0, 3, 0))
+	if actor >= 0 and actor != me:
+		_rival_tick(dt)
+		return
 	var a := A()
-	yaw = clampf(yaw - Ctl.aim.x * (0.9 if not Ctl.bot_on else 1.0), -1.5, 1.5)
-	pitch = clampf(pitch - Ctl.aim.y * (0.9 if not Ctl.bot_on else 1.0), -0.05, 0.9)
-	a.rotation.y = PI + yaw
-	_rig()
+	var k := (1.7 if Ctl.pad else 0.9) if not Ctl.bot_on else 1.0
+	yaw = clampf(yaw - Ctl.aim.x * k, -2.4, 2.4)
+	pitch = clampf(pitch - Ctl.aim.y * k, -0.05, 1.35)
+	a.rotation.y = base + yaw
+	var up := Ctl.held("l") or Ctl.held("b")
+	mount = move_toward(mount, 1.0 if up else 0.0, dt * (3.6 if up else 3.0))
+	_rig(a, guns[me], pitch, mount, recoil)
 	match st:
-		"chama":
-			if Ctl.hit("a") or st_t > 4.0:
-				st = "voa"
-				st_t = 0.0
-				Sfx.play("bipe", 0.5)
-				var L := attempt % 2 == 0
-				_launch(L, 0.35)
-				_launch(not L, 0.35 if attempt % 3 == 2 else 1.5)
-				slow = byd(0.6, 0.72, 0.85)
-		"voa":
-			var live := 0
-			for c: Dictionary in clays:
-				if c["ok"] != 0:
-					continue
-				c["d"] = float(c["d"]) - dt
-				if float(c["d"]) > 0.0:
-					live += 1
-					continue
-				var n: Node3D = c["n"]
-				if not n.visible:
-					n.visible = true
-					Sfx.play("vento_passa", 0.5, 1.4)
-				c["v"] = (c["v"] as Vector3) + Vector3(0, -9.8 * 0.72, 0) * dt
-				c["v"] = (c["v"] as Vector3) * (1.0 - 0.12 * dt)
-				c["p"] = (c["p"] as Vector3) + (c["v"] as Vector3) * dt
-				n.position = c["p"]
-				n.rotation.y += dt * 22.0
-				if (c["p"] as Vector3).y < 0.1:
-					c["ok"] = -1
-					n.visible = false
+		"pronto":
+			if st_t > 0.4 and (Ctl.hit("a") or Ctl.hit("r") or st_t > 12.0):
+				if mount > 0.15:
+					hud.pop("BAIXE A ARMA PARA CHAMAR", Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.62), 0.9)
 				else:
-					live += 1
-			if Ctl.hit("a") and st_t > 0.15 and shots < 2 and recoil < 0.5:
-				_blast()
-			if live == 0:
-				st = "espera"
-				slow = 1.0
-				var q := int(get_meta("quebrou"))
-				if q == 2:
-					cheer(0.5)
-				hud.pop(["NENHUM", "UM PRATO", "DOIS PRATOS!"][q], [Hud.CORAL, Hud.WHITE, Hud.GOLD][q], Vector2(hud.W * 0.5, hud.H * 0.35), 1.4)
-				done(float(q))
-	var e := a.position + Vector3(0, 1.62, 0)
+					st = "chamou"
+					st_t = 0.0
+					Sfx.play("bipe", 0.5)
+					delay = rng.randf_range(0.25, byd(1.4, 2.2, 3.0))
+					if typ != "L":
+						_launch(0, delay)
+					if typ != "H":
+						_launch(1, delay)
+					slow = byd(0.7, 0.85, 1.0)
+		"chamou", "voa":
+			var live := _fly(dt)
+			if st == "chamou":
+				if _seen():
+					st = "voa"
+					st_t = 0.0
+				elif mount > 0.3:
+					_gun_up()
+					return
+			if st == "voa" and (Ctl.hit("a") or Ctl.hit("r")) and shells > 0 and recoil < 0.5:
+				if mount < 0.85:
+					hud.pop("SUBA A ARMA", Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.62), 0.7)
+				else:
+					_blast()
+			if live == 0 and st != "pronto":
+				_end_call()
+	var e := a.position + Vector3(0, EYE, 0)
 	var f := _aim_dir()
 	var r := f.cross(Vector3.UP).normalized()
-	cam.to(e - f * 2.3 + r * 0.75 + Vector3(0, 0.42, 0), e + f * 30.0, 52, 14.0)
+	cam.to(e - f * 2.5 + r * 0.8 + Vector3(0, 0.45, 0), e + f * 30.0, 54, 14.0)
 
 
-func _aim_dir() -> Vector3:
-	var y := PI + yaw
-	return Vector3(sin(y) * cos(pitch), sin(pitch), cos(y) * cos(pitch))
+## Arma no ombro antes de o prato aparecer: advertência na primeira vez, prato perdido depois.
+func _gun_up() -> void:
+	slow = 1.0
+	for q: Dictionary in clays:
+		(q["n"] as Node3D).queue_free()
+	clays = []
+	PropsLutas.ref_sign(ump_st, "frente", 1.4)
+	if not warned:
+		warned = true
+		hud.say("ADVERTÊNCIA", "A arma só sobe depois que o prato aparece", Hud.GOLD, 2.2)
+		st = "pausa"
+		after(2.2, _start_call)
+	else:
+		fault = true
+		hud.say("ARMA ALTA", "Prato perdido", Hud.CORAL, 2.0)
+		Sfx.aww(0.5)
+		st = "pausa"
+		_end_call()
 
 
 func _blast() -> void:
-	shots += 1
+	shells -= 1
 	recoil = 1.0
 	cam.shake = 0.35
 	Sfx.play("espingarda", 0.8)
-	var e := A().position + Vector3(0, 1.62, 0)
+	var e := A().position + Vector3(0, EYE, 0)
 	var f := _aim_dir()
+	var best_c := {}
+	var best_a := 9.0
+	var best_lead := Vector3.ZERO
 	for c: Dictionary in clays:
 		if c["ok"] != 0 or float(c["d"]) > 0.0:
 			continue
 		var to := (c["p"] as Vector3) - e
-		var lead := to + (c["v"] as Vector3) * (to.length() / 380.0)
-		if f.angle_to(lead.normalized()) < deg_to_rad(byd(3.6, 2.7, 2.1)):
-			c["ok"] = 1
-			(c["n"] as Node3D).visible = false
-			Fx.at(fx, c["p"])
-			Sfx.play("prato", 0.8)
-			set_meta("quebrou", int(get_meta("quebrou")) + 1)
-			break
-
-
-# ------------------------------------------------------------------ câmera e grafismo
-
-func _cams() -> void:
-	var p := A().position
-	var sz := -1.0 if kind == "pistola" else 1.0
-	if kind == "arco" and (st == "voo" or (st == "espera" and st_t < 1.1)):
-		if st == "voo":
-			cam.to(p + Vector3(6, 1.7, 1.6), Vector3(TD, 1.3, 0), 30, 14.0)
-		else:
-			cam.cut(target.position + Vector3(-2.2, 0.25, 0.75), target.position, 38)
-	elif st == "espera" and st_t < 1.2:
-		cam.to(p + Vector3(1.5, 1.6, 1.0 * sz), p + Vector3(0.0, 1.5, 0), 34, 5.0)
-	elif kind == "carabina":
-		cam.to(p + Vector3(1.9, 1.62, 1.5), p + Vector3(0.2, 1.3, -0.1), 40, 4.0)
+		var lead := (to + (c["v"] as Vector3) * (to.length() / SHOT_V) * byd(0.6, 1.0, 1.0)).normalized()
+		var ang := f.angle_to(lead)
+		if ang < best_a:
+			best_a = ang
+			best_c = c
+			best_lead = lead
+	if best_c.is_empty():
+		return
+	if best_a < deg_to_rad(byd(3.3, 2.5, 2.0)) * Sport.ease_k():
+		_break(best_c)
+		broke += 1
 	else:
-		if kind == "arco" and st == "mira" and st_t < 0.1:
-			cam.cut(p + Vector3(2.2, 1.65, 2.0), p + Vector3(0.2, 1.35, 0), 40)
-		cam.to(p + Vector3(2.2, 1.65, 2.0 * sz), p + Vector3(0.25, 1.35, 0), 40, 4.0)
+		# diz para que lado errou, para o jogador aprender a antecipação
+		var vd := (best_c["v"] as Vector3).normalized()
+		var along := (f - best_lead).dot(vd)
+		var upd := (f - best_lead).dot(Vector3.UP)
+		say_miss = ("ATRÁS DO PRATO" if along < 0.0 else "À FRENTE DEMAIS") if absf(along) > absf(upd) else ("ALTO" if upd > 0.0 else "BAIXO")
+		hud.pop(say_miss, Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.62), 0.9)
+
+
+func _break(c: Dictionary) -> void:
+	c["ok"] = 1
+	(c["n"] as Node3D).visible = false
+	Fx.at(fx, c["p"])
+	Sfx.play("prato", 0.8)
+
+
+func _end_call() -> void:
+	slow = 1.0
+	st = "pausa"
+	st_t = 0.0
+	var n := 2 if typ == "D" else 1
+	shot_n += n
+	if fault:
+		broke = 0
+	if broke == n:
+		cheer(0.5 if n == 2 else 0.35)
+	else:
+		PropsLutas.ref_sign(ump_st, "alto_d", 1.2)
+	hud.pop((["PERDIDO", "QUEBROU!"] if n == 1 else ["NENHUM", "UM PRATO", "DOIS PRATOS!"])[broke], [Hud.CORAL, Hud.WHITE if n == 2 else Hud.GOLD, Hud.GOLD][broke], Vector2(hud.W * 0.5, hud.H * 0.35), 1.4)
+	note("resultado %d de %d" % [broke, n])
+	if final_on:
+		fpts[me] += broke
+		_screen()
+		after(1.5, _fin_next)
+		return
+	pts[me] += broke
+	# os rivais fazem a mesma chamada na mesma estação
+	for i in people.size():
+		if i != me:
+			pts[i] += _rival_hits(i, typ)
+	_screen()
+	ci += 1
+	if ci >= calls.size():
+		after(1.6, _cut)
+	else:
+		after(1.5, _start_call)
+
+
+## Chance de um rival quebrar um prato: a força dele, com as duplas e as estações do meio mais difíceis.
+func _chance(i: int, second: bool) -> float:
+	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
+	var m := lerpf(0.72, 0.96, u)
+	if second:
+		m -= 0.07
+	if station in [3, 4, 5]:
+		m -= 0.03
+	if final_on:
+		m -= 0.03
+	return m
+
+
+func _rival_hits(i: int, tp: String) -> int:
+	var c := 0
+	for k in (2 if tp == "D" else 1):
+		c += 1 if rng.randf() < _chance(i, k == 1) else 0
+	return c
+
+
+# ------------------------------------------------------------------ final
+
+func _cut() -> void:
+	var order := _rank(pts)
+	alive = order.slice(0, 4)
+	if not me in alive:
+		hud.say("FORA DA FINAL", "%dº na classificação com %d pratos" % [order.find(me) + 1, pts[me]], Hud.CORAL, 2.6)
+		Sfx.aww(0.6)
+		# a final acontece sem o jogador
+		while alive.size() > 1:
+			for i: int in alive:
+				for d in doubles:
+					fpts[i] += _rival_hits(i, "D")
+			_drop(_worst())
+		finish(standings(true), 2.6)
+		return
+	final_on = true
+	hud.say("FINAL", "Duplas na estação 4 · o pior sai a cada rodada", Hud.GOLD, 2.8)
+	cheer(0.7)
+	fin_round = 0
+	after(2.8, _fin_round)
+
+
+func _rank(v: Array) -> Array:
+	var o: Array = []
+	for i in people.size():
+		o.append(i)
+	o.sort_custom(func(a: int, b: int) -> bool:
+		if v[a] != v[b]:
+			return v[a] > v[b]
+		return power(a) > power(b) if a != me and b != me else a == me)
+	return o
+
+
+func _worst() -> int:
+	var w: int = alive[0]
+	for i: int in alive:
+		if fpts[i] < fpts[w] or (fpts[i] == fpts[w] and pts[i] < pts[w]) or (fpts[i] == fpts[w] and pts[i] == pts[w] and i != me and (w == me or power(i) < power(w))):
+			w = i
+	return w
+
+
+func _drop(i: int) -> void:
+	alive.erase(i)
+	out.append(i)
+
+
+func _fin_round() -> void:
+	fin_round += 1
+	fin_seq = []
+	var ord := alive.duplicate()
+	ord.sort_custom(func(a: int, b: int) -> bool: return fpts[a] + pts[a] * 0.01 < fpts[b] + pts[b] * 0.01)
+	for d in doubles:
+		for i: int in ord:
+			fin_seq.append(i)
+	fin_k = -1
+	_fin_next()
+
+
+func _fin_next() -> void:
+	if phase != "play":
+		return
+	fin_k += 1
+	if fin_k >= fin_seq.size():
+		var w := _worst()
+		_drop(w)
+		_screen()
+		if w == me:
+			hud.say("ELIMINADO", "%dº lugar" % (alive.size() + 1), Hud.CORAL, 2.4)
+			Sfx.aww(0.6)
+			while alive.size() > 1:
+				for i: int in alive:
+					for d in doubles:
+						fpts[i] += _rival_hits(i, "D")
+				_drop(_worst())
+			finish(standings(true), 2.4)
+		elif alive.size() <= 1:
+			cheer(1.0)
+			finish(standings(true), 1.6)
+		else:
+			hud.say("%s ELIMINADO" % str(people[w]["sobrenome"]).to_upper(), "%dº lugar · restam %d" % [alive.size() + 1, alive.size()], Hud.WHITE, 2.2)
+			after(2.3, _fin_round)
+		return
+	actor = int(fin_seq[fin_k])
+	station = 0        # força recolocar
+	if actor == me:
+		_start_call()
+	else:
+		station = 4
+		_place()
+		_rival_begin(actor)
+
+
+## Um rival atira a dupla em cena, com a mesma arma baixa, o mesmo atraso e a chance dele por prato.
+func _rival_begin(i: int) -> void:
+	for q: Dictionary in clays:
+		(q["n"] as Node3D).queue_free()
+	clays = []
+	st = "rival"
+	st_t = 0.0
+	var d := rng.randf_range(0.5, 1.4)
+	_launch(0, d)
+	_launch(1, d)
+	Sfx.play("bipe", 0.4)
+	rv = {"i": i, "yaw": -0.5, "pitch": 0.25, "mount": 0.0, "rec": 0.0, "k": 0, "next": d + rng.randf_range(0.80, 1.0), "hits": 0, "end": -1.0}
+	note("rival atira")
+
+
+func _rival_tick(dt: float) -> void:
+	var i := int(rv["i"])
+	var a := ath[i]
+	var live := _fly(dt)
+	rv["rec"] = maxf(0.0, float(rv["rec"]) - dt * 4.0)
+	var e := a.position + Vector3(0, EYE, 0)
+	var k := int(rv["k"])
+	if _seen():
+		rv["mount"] = move_toward(float(rv["mount"]), 1.0, dt * 3.6)
+	if k < clays.size():
+		var c: Dictionary = clays[k]
+		if float(c["d"]) <= 0.0 and c["ok"] == 0:
+			var to := (c["p"] as Vector3) - e
+			to += (c["v"] as Vector3) * (to.length() / SHOT_V)
+			var ty := wrapf(atan2(to.x, to.z) - base, -PI, PI)
+			var tp := atan2(to.y, Vector2(to.x, to.z).length())
+			rv["yaw"] = lerpf(float(rv["yaw"]), ty, 1.0 - exp(-dt * 9.0))
+			rv["pitch"] = lerpf(float(rv["pitch"]), tp, 1.0 - exp(-dt * 9.0))
+		if st_t >= float(rv["next"]) and float(rv["mount"]) > 0.9:
+			rv["rec"] = 1.0
+			Sfx.play("espingarda", 0.6)
+			if c["ok"] == 0 and rng.randf() < _chance(i, k == 1):
+				_break(c)
+				rv["hits"] = int(rv["hits"]) + 1
+			rv["k"] = k + 1
+			rv["next"] = st_t + rng.randf_range(0.6, 0.8)
+	a.rotation.y = base + float(rv["yaw"])
+	_rig(a, guns[i], float(rv["pitch"]), float(rv["mount"]), float(rv["rec"]))
+	if live == 0 and float(rv["end"]) < 0.0:
+		rv["end"] = st_t + 0.9
+		fpts[i] += int(rv["hits"])
+		hud.pop("%s: %s" % [people[i]["pais"], ["NENHUM", "UM PRATO", "DOIS PRATOS"][int(rv["hits"])]], Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.35), 1.3)
+		if int(rv["hits"]) < 2:
+			PropsLutas.ref_sign(ump_st, "alto_d", 1.0)
+		_screen()
+	if float(rv["end"]) > 0.0 and st_t > float(rv["end"]):
+		rv["mount"] = 0.0
+		_rig(a, guns[i], 0.3, 0.0, 0.0)
+		actor = -1
+		_fin_next()
+		return
+	var p := _station(4)
+	cam.to(p + Vector3(3.4, 2.3, 4.6), Vector3(0, 6.0, -4.0), 56, 4.0)
+
+
+func standings(fim := false) -> Array:
+	var rows: Array = []
+	if final_on or not out.is_empty():
+		var o := alive.duplicate()
+		o.sort_custom(func(a: int, b: int) -> bool: return fpts[a] + pts[a] * 0.01 > fpts[b] + pts[b] * 0.01)
+		for k in range(out.size() - 1, -1, -1):
+			o.append(out[k])
+		for i: int in _rank(pts):
+			if not i in o:
+				o.append(i)
+		for k in o.size():
+			var i: int = o[k]
+			var inf: bool = i in alive or i in out
+			rows.append({"p": people[i], "valor": 100 - k, "txt": ("%d" % fpts[i] if i in alive or fim else "(%d)" % fpts[i]) if inf else "%d/%d" % [pts[i], total], "i": i})
+		return rows
+	for i: int in _rank(pts):
+		rows.append({"p": people[i], "valor": pts[i], "txt": str(pts[i]), "i": i})
+	return rows
+
+
+func _screen() -> void:
+	if tela.is_empty():
+		return
+	var rows := standings()
+	Props.board_text(tela, "fase", "FINAL · RODADA %d" % maxi(fin_round, 1) if final_on else "CLASSIFICAÇÃO", Vector2(0, 0.22), 0.10, Color.WHITE)
+	for k in rows.size():
+		var r: Dictionary = rows[k]
+		var x := -0.25 if k < 3 else 0.25
+		var y := 0.06 - (k % 3) * 0.16
+		var col := Hud.GOLD if int(r["i"]) == me else Color.WHITE
+		Props.board_text(tela, "n%d" % k, "%d %s" % [k + 1, r["p"]["pais"]], Vector2(x - 0.08, y), 0.12, col)
+		Props.board_text(tela, "s%d" % k, str(r["txt"]), Vector2(x + 0.14, y), 0.12, col)
 
 
 func _hud(h: Hud) -> void:
@@ -518,74 +708,77 @@ func _hud(h: Hud) -> void:
 		h.board(str(ev["prova"]), results)
 	if phase != "play":
 		return
-	h.board(str(ev["prova"]), standings())
-	h.clock("%d/%d" % [mini(attempt + 1, tries), tries], "TIRO" if kind != "skeet" else "DUPLA")
-	if kind == "skeet":
-		var c := h.size * 0.5
-		h.draw_arc(c, 34, 0, TAU, 40, Color.WHITE, 3, true)
-		h.draw_circle(c, 4, Hud.CORAL, true, -1, true)
-		h.hint("{a} chama os pratos" if st == "chama" else "{mouse} mira um pouco à frente  ·  {a} atira (2 tiros)", h.H - 50, 24)
-		for i in 2:
-			h.draw_circle(Vector2(h.W - 90 - i * 40, 180), 13, Hud.GOLD if i < 2 - shots else Color(1, 1, 1, 0.2), true, -1, true)
-		return
-	# luneta
-	var R := 190.0
-	var c := Vector2(h.W - 290, h.H * 0.5 + 20)
-	h.draw_circle(c, R + 44, Color(Hud.NAVY, 0.92), true, -1, true)
-	h.draw_circle(c, R + 34, Color("#9fc48a") if kind == "arco" else Color("#e8eaf2"), true, -1, true)
-	for r: Array in RINGS["arco" if kind == "arco" else "pistola"]:
-		var rr := R * float(r[1]) / 10.0
-		h.draw_circle(c, rr, Color(str(r[0])), true, -1, true)
-		var dark := Color(str(r[0])).get_luminance() < 0.3
-		h.draw_arc(c, rr, 0, TAU, 64, Color(1, 1, 1, 0.35) if dark else Color(0, 0, 0, 0.35), 1.2, true)
-	for k in hits.size():
-		var p: Vector2 = c + Vector2(hits[k][0].x, -hits[k][0].y) * R / 10.0
-		if p.distance_to(c) < R + 30:
-			h.draw_circle(p, 7, Hud.NAVY, true, -1, true)
-			h.draw_circle(p, 5, Hud.TEAL if k < hits.size() - 1 else Hud.CORAL, true, -1, true)
-	if st == "mira" and acting:
-		var a := aimp + sway
-		var p := c + Vector2(a.x, -a.y) * R / 10.0
-		p = c + (p - c).limit_length(R + 26)
-		h.draw_arc(p, 17, 0, TAU, 32, Color.BLACK, 5, true)
-		h.draw_arc(p, 17, 0, TAU, 32, Hud.TEAL if steady > 0.5 else Color.WHITE, 3, true)
-		h.draw_circle(p, 3.0, Hud.CORAL, true, -1, true)
-	h.bar(Rect2(c.x - 150, c.y + R + 74, 300, 14), breath, Hud.TEAL if breath > 0.3 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "")
-	h.text(Vector2(c.x, c.y + R + 104), "FÔLEGO", 20, Hud.WHITE, "destaque", 0, 5)
-	if kind == "arco":
-		h.text(Vector2(c.x, c.y - R - 84), "VENTO %s %s" % ["◀" if wind.x < 0 else "▶", Sport.num(absf(wind.x) * 1.5, 1)], 26, Hud.GOLD, "destaque", 0, 6)
-		if st == "mira":
-			h.bar(Rect2(h.W * 0.5 - 150, h.H - 120, 300, 14), clampf(draw, 0, 1), Hud.GOLD, Vector2(-1, -1), Vector2(-1, -1), "")
-		h.hint("Segure {a} para puxar, {mouse} mira, {b} prende o fôlego, solte {a}", h.H - 50, 24)
+	h.board("FINAL" if final_on else "CLASSIFICAÇÃO", standings())
+	if final_on:
+		h.clock("R%d" % maxi(fin_round, 1), "FINAL · %d NA DISPUTA" % alive.size())
 	else:
-		h.hint("{mouse} mira  ·  segure {b} para prender o fôlego  ·  {a} atira", h.H - 50, 24)
+		h.clock("%d/%d" % [mini(shot_n + (2 if typ == "D" else 1), total), total], "PRATO")
+	# mapa do campo: casas, estações e onde está o atirador
+	var mc := Vector2(h.W - 150, 250)
+	h.slab(Rect2(mc.x - 110, mc.y - 62, 220, 150), Color(Hud.NAVY, 0.88), 12)
+	var sc := 4.6
+	h.draw_rect(Rect2(mc + Vector2(-19.6, CH) * sc + Vector2(-9, -6), Vector2(9, 12)), Hud.CORAL)
+	h.draw_rect(Rect2(mc + Vector2(19.6, CH) * sc + Vector2(0, -4), Vector2(9, 8)), Hud.TEAL)
+	h.draw_line(mc + Vector2(-19, CH) * sc, mc + Vector2(8, -6) * sc, Color(Hud.CORAL, 0.6), 2, true)
+	h.draw_line(mc + Vector2(19, CH) * sc, mc + Vector2(-8, -6) * sc, Color(Hud.TEAL, 0.6), 2, true)
+	for i in range(1, 9):
+		var p := _station(i)
+		var on := i == station
+		h.draw_circle(mc + Vector2(p.x, p.z) * sc, 9 if on else 5, Hud.GOLD if on else Color(1, 1, 1, 0.5), true, -1, true)
+	if actor >= 0 and actor != me:
+		h.hint("Vez de %s" % people[actor]["sobrenome"], h.H - 50, 24)
+		return
+	if st in ["pronto", "chamou", "voa"]:
+		h.text(Vector2(h.W * 0.5, 150), "ESTAÇÃO %d  ·  %s" % [station, NAMES[typ]], 26, Hud.WHITE, "destaque", 0, 6)
+	var c := h.size * 0.5
+	var up := mount > 0.85
+	h.draw_arc(c, 34, 0, TAU, 40, Color.WHITE if up else Color(1, 1, 1, 0.45), 3, true)
+	h.draw_circle(c, 4, Hud.CORAL if up else Color(1, 1, 1, 0.5), true, -1, true)
+	if not up and st in ["chamou", "voa", "pronto"]:
+		h.text(c + Vector2(0, 58), "arma baixa", 20, Hud.GOLD, "texto_forte", 0, 4)
+	for i in (2 if typ == "D" else 1):
+		h.draw_circle(Vector2(h.W - 90 - i * 40, 380), 13, Hud.GOLD if i < shells else Color(1, 1, 1, 0.2), true, -1, true)
+	match st:
+		"pronto":
+			h.hint("{mouse} escolhe onde esperar o prato  ·  {a} chama (arma baixa)", h.H - 50, 24)
+		"chamou":
+			h.hint("O prato sai a qualquer momento: não suba a arma antes", h.H - 50, 24)
+		"voa":
+			h.hint("Segure {l} para subir a arma  ·  {mouse} mira à frente do prato  ·  {a} atira (um cartucho por prato)", h.H - 50, 22)
 
 
 func _bot(_dt: float) -> void:
 	Ctl.bot_btn = {}
 	Ctl.bot_aim = Vector2.ZERO
-	if kind == "skeet":
-		if st == "chama":
-			Ctl.bot_btn["a"] = st_t > 0.3
+	if actor >= 0 and actor != me:
+		return
+	var e0 := A().position + Vector3(0, EYE, 0)
+	if st == "pronto":
+		# ponto de espera: a um terço do caminho entre a casa e o cruzamento
+		var k := 1 if typ == "L" else 0
+		var hp: Vector3 = (TRAP[k] as Vector3).lerp(Vector3(0, 4.57, 0), 0.45) - e0
+		var ey := wrapf(atan2(hp.x, hp.z) - base - yaw, -PI, PI)
+		var ep := atan2(hp.y, Vector2(hp.x, hp.z).length()) - pitch
+		Ctl.bot_aim = Vector2(-clampf(ey, -0.06, 0.06), -clampf(ep, -0.06, 0.06))
+		Ctl.bot_btn["a"] = st_t > 0.9 and absf(ey) < 0.1
+		return
+	if st != "voa":
+		bot_see = 0.0
+		return
+	# reage com atraso, erra um pouco a antecipação de cada prato e não gira mais depressa que uma pessoa
+	bot_see += _dt
+	if bot_see < 0.22:
+		return
+	Ctl.bot_btn["l"] = true
+	for c: Dictionary in clays:
+		if c["ok"] == 0 and float(c["d"]) <= 0.0:
+			if not c.has("bot"):
+				c["bot"] = [rng.randf_range(0.45, 1.5), Vector2(rng.randfn(0, 0.013), rng.randfn(0, 0.013))]
+			var to: Vector3 = (c["p"] as Vector3) - e0
+			to += (c["v"] as Vector3) * (to.length() / SHOT_V * float(c["bot"][0]) + 0.05)
+			var y := wrapf(atan2(to.x, to.z) - base - yaw, -PI, PI)
+			var pi2 := atan2(to.y, Vector2(to.x, to.z).length()) - pitch
+			var e := Vector2(y, pi2) + (c["bot"][1] as Vector2)
+			Ctl.bot_aim = Vector2(-clampf(e.x * 0.5, -0.04, 0.04), -clampf(e.y * 0.5, -0.04, 0.04))
+			Ctl.bot_btn["a"] = mount > 0.9 and e.length() < 0.03 and int(t * 60) % 7 == 0
 			return
-		for c: Dictionary in clays:
-			if c["ok"] == 0 and float(c["d"]) <= 0.0:
-				var to: Vector3 = (c["p"] as Vector3) + (c["v"] as Vector3) * 0.06 - A().position - Vector3(0, 1.62, 0)
-				var y := wrapf(atan2(to.x, to.z) - PI, -PI, PI)
-				var pi2 := atan2(to.y, Vector2(to.x, to.z).length())
-				var e := Vector2(y - yaw, pi2 - pitch)
-				Ctl.bot_aim = Vector2(-clampf(e.x, -0.05, 0.05), -clampf(e.y, -0.05, 0.05))
-				Ctl.bot_btn["a"] = e.length() < 0.03 and int(t * 60) % 9 == 0
-				return
-		return
-	if st != "mira":
-		return
-	var want := -wind * (0.85)
-	var e := want - aimp - sway * 0.35
-	Ctl.bot_aim = Vector2(clampf(e.x, -0.12, 0.12), -clampf(e.y, -0.12, 0.12))
-	Ctl.bot_btn["b"] = st_t > 1.6
-	var good := (aimp + sway + wind).length() < 0.8 + maxf(0, st_t - 3.0) * 0.4
-	if kind == "arco":
-		Ctl.bot_btn["a"] = not (st_t > 2.0 and good and draw > 0.97)
-	else:
-		Ctl.bot_btn["a"] = st_t > 2.0 and good
