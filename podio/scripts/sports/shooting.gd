@@ -1,516 +1,635 @@
 extends FieldEvent
-## Tiro com arco, pistola de ar, carabina e skeet.
-## Alvo parado: mirar com o mouse ou a alavanca enquanto a mira balança, prender o fôlego e soltar.
-## Skeet: acompanhar os pratos no ar e atirar um pouco à frente.
+## Pistola e carabina de ar 10 m, em formato de final: uma série curta e depois tiros de eliminação (o último sai a
+## cada dois tiros, até sobrar o campeão). Os oito atiram ao mesmo tempo, cada um no seu posto.
+## A mira é movida por três coisas que se leem: o balanço do corpo, a respiração (sobe e desce) e o batimento
+## (um tranco a cada pulso). O gatilho tem dois estágios: segurar {a} prepara, soltar dispara.
 
-const RINGS := {
-	"arco": [["#ffffff", 10], ["#ffffff", 9], ["#1a1c22", 8], ["#1a1c22", 7], ["#3a9ad8", 6], ["#3a9ad8", 5], ["#e0303a", 4], ["#e0303a", 3], ["#ffd23d", 2], ["#ffd23d", 1]],
-	"pistola": [["#f4f2ea", 10], ["#f4f2ea", 9], ["#f4f2ea", 8], ["#f4f2ea", 7], ["#1a1c22", 6], ["#1a1c22", 5], ["#1a1c22", 4], ["#1a1c22", 3], ["#1a1c22", 2], ["#1a1c22", 1]],
+const K := {
+	"pistola": {"R": 0.0778, "sway": 1.45, "breath": 1.5, "beat": 1.0, "hold": 7.0, "bpm": 68.0, "jerk": 2.4, "pellet": 0.10},
+	"carabina": {"R": 0.0228, "sway": 1.15, "breath": 1.9, "beat": 0.8, "hold": 10.0, "bpm": 62.0, "jerk": 1.7, "pellet": 0.14},
 }
-var kind := "arco"
-var aimp := Vector2.ZERO           # mira, em anéis (10 = borda do alvo)
+const X0 := -3.0                   # linha de tiro
+const GAP := 1.6                   # distância entre postos
+const SHOT_T := 25.0               # tempo por tiro
+
+var kind := "pistola"
+var kk: Dictionary = {}
+var series := 4                    # tiros antes da primeira eliminação
+var aimp := Vector2.ZERO           # para onde o atirador aponta, em anéis (0 = centro, 10 = borda)
 var sway := Vector2.ZERO
+var off := Vector2.ZERO            # soma de balanço, respiração e pulso
 var st := "espera"
 var st_t := 0.0
+var rel := 0.0                     # relógio do tiro em andamento (o mesmo para todos)
 var draw := 0.0
-var breath := 1.0
-var steady := 0.0
-var wind := Vector2.ZERO
+var up_t := 0.0                    # tempo com a arma no alto
+var air := 1.0
+var holding := false
+var gasp := 0.0
+var br_ph := 0.0
+var hb_t := 0.0
+var bpm := 66.0
+var hb_s := 1.0
+var trig := 0.0                    # tempo com o gatilho no primeiro estágio
 var hits: Array = []
 var last_hit := Vector2.ZERO
 var last_score := 0.0
-var str_node: MeshInstance3D
-var arrow: Node3D
-var gun_node: Node3D
-var target: Node3D
-var TD := 70.0
+var jerked := false
 var recoil := 0.0
 var swt := 0.0
-# skeet
-var clays: Array = []
-var yaw := 0.0
-var pitch := 0.12
-var shots := 0
-var fx: GPUParticles3D
-var station := 0
+var guns: Array = []
+var lane: Array = []               # posto de cada pessoa
+var alive: Array = []
+var out: Array = []                # eliminados, na ordem em que saíram
+var r_fire: Array = []             # rivais: instante do tiro (-1 = já atirou)
+var r_hit: Array = []
+var r_draw: Array = []
+var r_rec: Array = []
+var mon: Array = []                # rótulos por pessoa: [monitor, placa]
+var dots: Array = []               # marcas no alvo de cada um
+var tgt: Array = []                # centro do alvo de cada pessoa
+var tela: Array = []
+var pend := -1.0                   # meu tiro à espera dos rivais
+var tie: Array = []                # desempate em andamento: [eu, rival]
+var ecg: PackedFloat32Array = PackedFloat32Array()
+var seen: Array = []               # o robô enxerga a mira com atraso, como uma pessoa
 
 
 func _setup() -> void:
 	cam.locked = true
 	kind = str(ev["p"]["tipo"])
-	tries = int(ev["p"]["tiros"])
+	kk = K[kind]
+	series = [3, 4, 5][clampi(Save.opt("dur"), 0, 2)]
+	tries = series + 2 * (people.size() - 1)
 	sum_mode = true
-	unit = "pontos" if kind != "skeet" else "pratos"
-	dec = 1 if kind in ["pistola", "carabina"] else 0
+	unit = "pontos"
+	dec = 1
 	span = ev["p"]["faixa"]
 	foul_chance = 0.0
 	quiet = true
-	wait_len = 1.5 if kind != "arco" else 1.9
-	hype_base = 0.12
+	wait_len = 1.6
+	hype_base = 0.10
 	swt = rng.randf() * 100.0
-	if kind == "arco":
-		_range_arco()
-	elif kind == "skeet":
-		_range_skeet()
-	else:
-		_range_indoor()
-	_pose()
+	ecg.resize(90)
+	_range()
+	for i in ath.size():
+		var g := Gear.gun(kind, Person.col(str(people[i]["pais"]), 0))
+		ath[i].add_child(g)
+		guns.append(g)
+		alive.append(true)
+		r_fire.append(-1.0)
+		r_hit.append(Vector2.ZERO)
+		r_draw.append(0.0)
+		r_rec.append(0.0)
+		_rig(i, 0.0, 0.0)
 
 
-func _range_arco() -> void:
-	TD = 70.0
-	Stage.sky(self, "dia", 70.0)
-	Stage.ground(self, "grama", Vector2(260, 200), Vector3(35, 0, 0), {"scale": 0.8})
-	Stage.stand(self, Vector3(75, 0, -16), Vector3(-5, 0, -16), 13)
-	Stage.stand(self, Vector3(-5, 0, 22), Vector3(75, 0, 22), 13, {"seed": 8})
-	Stage.boards(self, Vector3(-5, 0, -15.2), Vector3(80, 0, -15.2), 1.0, 0)
-	Stage.hills(self, 420, 70)
-	Stage.skyline(self, Vector3(330, 0, 0), 60, 24, 4)
-	var b := Build.new()
-	b.color(Color("#4a9a48"), 0.9)
-	b.box(Vector3(80, 3, 0), Vector3(0.5, 6, 30))
-	add_child(b.node())
-	Stage.boards(self, Vector3(79.6, 1.5, -14), Vector3(79.6, 1.5, 14), 1.6, 0)
-	Stage.lines(self, [["l", 0.35, -6, 0.35, 6], ["l", -2, -6, -2, 6]], 0.06, Color.WHITE, 0.012)
-	target = _target(Vector3(TD, 1.3, 0), 0.61, "arco")
-	target.rotation.y = -PI / 2
-	_target(Vector3(TD, 1.3, 3.2), 0.61, "arco").rotation.y = -PI / 2
-	A().rotation.y = 0.0
-	if ath.size() > 1:
-		for i in ath.size():
-			if i != me:
-				ath[i].position = Vector3(-6 - (i % 3) * 0.8, 0, -4 + i * 1.1)
-				ath[i].rotation.y = PI / 2
-				ath[i].play("parado")
+func _lane_z(k: int) -> float:
+	return (k - (people.size() - 1) * 0.5) * GAP
 
 
-func _range_indoor() -> void:
-	TD = 10.0 if kind == "pistola" else 30.0
-	Stage.arena(self, 22, 11, 10, {"open": [3], "height": 12.0, "seat": Color("#2457c8"), "seat2": Color("#17c3b2")})
+## Estande de final: linha de tiro com oito postos, alvos eletrônicos a 10 m, parede de fundo com para-balas e dois
+## telões, e atrás dos atiradores os técnicos, o júri, as câmeras e a arquibancada.
+func _range() -> void:
+	var n := people.size()
+	Stage.arena(self, 13, 10, 10, {"open": [3], "height": 11.0, "seat": Color("#2457c8"), "seat2": Color("#17c3b2")})
 	Stage.sky(self, "interno", 60)
-	Stage.ground(self, "concreto", Vector2(46, 24), Vector3.ZERO, {"col": Color("#5a6484"), "col2": Color("#515b7a")})
+	Stage.ground(self, "concreto", Vector2(60, 44), Vector3.ZERO, {"col": Color("#4c5676"), "col2": Color("#465070")})
+	# tapete da linha de tiro e corredor dos alvos
+	Stage.ground(self, "lona", Vector2(3.4, n * GAP + 1.2), Vector3(X0 - 0.4, 0.012, 0), {"col": Color("#27304f"), "col2": Color("#232b48")})
+	var items: Array = [["l", X0 + 0.42, -n * GAP * 0.5, X0 + 0.42, n * GAP * 0.5]]
+	for k in n + 1:
+		items.append(["l", X0 + 1.3, (k - n * 0.5) * GAP, X0 + 9.2, (k - n * 0.5) * GAP])
+	Stage.lines(self, items, 0.05, Color("#ff5a4e"), 0.016)
 	var b := Build.new()
-	b.color(Color("#e8eaf2"), 0.7)
-	b.box(Vector3(12.4, 2.5, 0), Vector3(0.4, 5, 21))
-	b.color(Stage.NAVY, 0.6)
-	b.box(Vector3(12.15, 1.4, 0), Vector3(0.1, 1.1, 20))
-	b.color(Color("#d8dce8"), 0.5)
-	for i in 8:
-		b.box(Vector3(1.0, 0.72, -7 + i * 2.0), Vector3(0.6, 0.06, 1.1))
-		b.box(Vector3(1.0, 0.36, -7 + i * 2.0), Vector3(0.08, 0.7, 0.9))
-	add_child(b.node())
-	for i in 8:
-		var t := _target(Vector3(12.05, 1.4, -7 + i * 2.0), 0.085 if kind == "pistola" else 0.08, "pistola")
-		t.rotation.y = -PI / 2
-		if i == 3:
-			target = t
-	A().position = Vector3(0, 0, -1.0)
-	for i in ath.size():
-		if i != me:
-			var k: int = [0, 1, 2, 4, 5, 6, 7][(i - 1) % 7]
-			ath[i].position = Vector3(0, 0, -7 + k * 2.0)
-
-
-func _range_skeet() -> void:
-	Stage.sky(self, "dia", 200.0)
-	Stage.ground(self, "mato", Vector2(900, 900))
-	Stage.hills(self, 330, 46)
-	var t: Array = []
-	for i in 90:
-		var a := lerpf(-1.5, 1.5, i / 90.0)
-		t.append(Vector3(sin(a) * (95 + (i * 7) % 40), 0, -cos(a) * (95 + (i * 7) % 40)))
-	Stage.trees(self, t, "pinheiro", 2)
-	Stage.stand(self, Vector3(-30, 0, 9), Vector3(30, 0, 9), 10)
-	var b := Build.new()
+	var hz := n * GAP * 0.5 + 1.4
+	# parede de fundo: painéis, para-balas e viga de luz
+	b.color(Color("#dfe2ea"), 0.8)
+	b.box(Vector3(X0 + 10.75, 3.0, 0), Vector3(0.3, 6.0, hz * 2 + 6))
+	b.color(Color("#3b4262"), 0.85)
+	for k in int(hz * 2 / 1.2) + 1:
+		b.box(Vector3(X0 + 10.57, 1.35, -hz + k * 1.2), Vector3(0.06, 1.9, 1.12))
+	b.color(Stage.NAVY, 0.7)
+	b.box(Vector3(X0 + 10.57, 2.42, 0), Vector3(0.08, 0.16, hz * 2))
+	b.color(Stage.CORAL, 0.6)
+	b.box(Vector3(X0 + 10.56, 2.56, 0), Vector3(0.08, 0.06, hz * 2))
+	b.color(Props.DARK, 0.5)
+	b.box(Vector3(X0 + 9.5, 2.95, 0), Vector3(0.5, 0.12, hz * 2))
+	b.color(Color(1.0, 0.97, 0.9), 0.3)
+	b.glow = 2.6
+	b.box(Vector3(X0 + 9.5, 2.88, 0), Vector3(0.36, 0.03, hz * 2 - 0.4))
+	b.glow = 0.0
+	b.color(Props.STEEL, 0.4)
 	for s: float in [-1.0, 1.0]:
-		b.color(Color("#e8e2d2"), 0.8)
-		b.box(Vector3(21.0 * s, 1.7 if s < 0 else 1.0, 0), Vector3(2.4, 3.4 if s < 0 else 2.0, 2.4))
-		b.color(Stage.CORAL if s < 0 else Stage.TEAL, 0.7)
-		b.box(Vector3(21.0 * s, 3.6 if s < 0 else 2.2, 0), Vector3(3.0, 0.4, 3.0))
-	b.color(Color("#c8c8c2"), 0.9)
-	for i in 8:
-		var p := _station(i)
-		b.box(Vector3(p.x, 0.02, p.z), Vector3(0.92, 0.05, 0.92))
+		b.cyl(Vector3(X0 + 9.5, 3.0, s * (hz - 0.2)), Vector3(X0 + 10.6, 3.6, s * (hz - 0.2)), 0.03, 6)
+	# mureta baixa na frente dos alvos e laterais do corredor
+	b.color(Color("#2b3150"), 0.8)
+	b.box(Vector3(X0 + 9.3, 0.3, 0), Vector3(0.12, 0.6, hz * 2))
+	for s: float in [-1.0, 1.0]:
+		b.color(Color("#353c5c"), 0.85)
+		b.box(Vector3(X0 + 5.4, 1.1, s * hz), Vector3(10.6, 2.2, 0.12))
+		b.color(Stage.TEAL, 0.6)
+		b.box(Vector3(X0 + 5.4, 2.24, s * hz), Vector3(10.6, 0.08, 0.14))
+	# trilhos no teto do corredor (um par por posto)
+	b.color(Props.STEEL, 0.4)
+	for k in n:
+		for dz: float in [-0.12, 0.12]:
+			b.cyl(Vector3(X0 + 1.2, 2.75, _lane_z(k) + dz), Vector3(X0 + 9.5, 2.75, _lane_z(k) + dz), 0.012, 5)
+	b.box(Vector3(X0 + 1.2, 2.78, 0), Vector3(0.08, 0.08, hz * 2))
+	for s: float in [-1.0, 1.0]:
+		b.cyl(Vector3(X0 + 1.2, 0, s * hz), Vector3(X0 + 1.2, 2.8, s * hz), 0.04, 8)
+	# postos e alvos
+	var R := float(kk["R"])
+	var fps: Array = []
+	var cs: Array = []
+	for k in n:
+		var z := _lane_z(k)
+		fps.append(PropsPrecisao.firing_point(b, Props.xf(Vector3(X0, 0, z), 90.0), GAP))
+		var c := Vector3(X0 + 10.0, 1.4, z)
+		cs.append(c)
+		PropsPrecisao.e_target(self, b, Props.xf(c, -90.0), kind, R, char(65 + k))
+		# cadeira e bolsa atrás de cada posto
+		Props.chair(b, Props.xf(Vector3(X0 - 2.0, 0, z + 0.2), 90.0))
+		Props.bag(b, Props.xf(Vector3(X0 - 1.9, 0, z - 0.45), 20.0 + k * 31.0), [Stage.NAVY, Stage.CORAL, Stage.TEAL][k % 3])
+	# técnicos, júri e câmeras atrás
+	var seats: Array = []
+	for k in n:
+		seats.append(Props.chair(b, Props.xf(Vector3(X0 - 4.2, 0, _lane_z(k) * 1.1), 90.0), Stage.TEAL))
+		if k % 3 == 0:
+			PropsPrecisao.scope(b, Props.xf(Vector3(X0 - 3.5, 0, _lane_z(k) * 1.1 + 0.5), 90.0), 1.05)
+	Props.barrier(b, Vector3(X0 - 5.2, 0, -hz), Vector3(X0 - 5.2, 0, hz))
 	add_child(b.node())
-	fx = Fx.burst(self, "prato", 40)
-	for i in ath.size():
-		if i != me:
-			ath[i].position = Vector3(-6 + i * 1.6, 0, 6.5)
-			ath[i].rotation.y = PI
-			ath[i].play("parado", {"from": i * 0.7})
+	Props.people(self, seats, true, 5)
+	Props.officials(self, Props.xf(Vector3(X0 - 6.6, 0, 0), 90.0), 4.2, {"txt": "JÚRI"})
+	Props.camera_crew(self, Props.xf(Vector3(X0 - 3.0, 0, hz - 0.6), 150.0))
+	Props.camera_crew(self, Props.xf(Vector3(X0 + 0.2, 0, -hz + 0.5), 35.0))
+	Props.camera_crew(self, Props.xf(Vector3(X0 - 7.4, 0, -6.0), 75.0), 1.8)
+	# telões da final sobre os alvos
+	for s: float in [-1.0, 1.0]:
+		tela.append(Props.scoreboard(self, Props.xf(Vector3(X0 + 10.5, 3.15, s * 3.3), -90.0), 5.6, 2.5, 0.0, "FINAL · " + str(ev["prova"]).to_upper()))
+	Stage.label(self, "JOGOS MUNDIAIS 2028", Vector3(X0 + 10.52, 2.42, 0), 0.13, Color.WHITE, Vector3(0, -90, 0))
+	# cada um no seu posto: o jogador no meio
+	var ks: Array = []
+	for k in n:
+		ks.append(k)
+	var mine := n / 2 - 1
+	ks.erase(mine)
+	lane.resize(n)
+	var q := 0
+	for i in n:
+		if i == me:
+			lane[i] = mine
+		else:
+			lane[i] = ks[q]
+			q += 1
+	mon.resize(n)
+	tgt.resize(n)
+	dots.resize(n)
+	for i in n:
+		var k: int = lane[i]
+		ath[i].position = Vector3(X0, 0, _lane_z(k))
+		var fp: Dictionary = fps[k]
+		var l1 := Stage.label(self, "", (fp["mon"] as Transform3D).origin, 0.085, Color("#9fe8ff"))
+		l1.basis = (fp["mon"] as Transform3D).basis
+		var l2 := Stage.label(self, char(65 + k) + "  " + str(people[i]["pais"]), (fp["placa"] as Transform3D).origin, 0.17, Color.WHITE)
+		l2.basis = (fp["placa"] as Transform3D).basis
+		l2.double_sided = false
+		mon[i] = [l1, l2]
+		tgt[i] = cs[k]
+		dots[i] = []
 
 
-func _station(i: int) -> Vector3:
-	if i >= 7:
-		return Vector3(0, 0, -0.5)
-	var a := PI - PI * i / 6.0
-	return Vector3(cos(a) * 14.0, 0, sin(a) * 4.0 + 0.4)
-
-
-func _target(p: Vector3, R: float, k: String) -> Node3D:
-	var b := Build.new()
-	var bz := R * 1.12
-	b.color(Color("#e8d8b0") if k == "arco" else Color("#ffffff"), 0.9)
-	if k == "arco":
-		b.box(Vector3(0, 0, -0.12), Vector3(bz * 2, bz * 2, 0.22))
-		b.color(Color("#7a5a3a"), 0.9)
-		b.cyl(Vector3(-0.5, -1.3, -0.2), Vector3(-0.35, 0.8, -0.24), 0.035, 6)
-		b.cyl(Vector3(0.5, -1.3, -0.2), Vector3(0.35, 0.8, -0.24), 0.035, 6)
-		b.cyl(Vector3(0, -1.3, -1.0), Vector3(0, 0.8, -0.26), 0.035, 6)
-	else:
-		b.box(Vector3(0, 0, -0.02), Vector3(bz * 2.2, bz * 2.2, 0.03))
-	var z := 0.0
-	for r: Array in RINGS[k]:
-		z += 0.0012
-		b.color(r[0], 0.8)
-		var rr := R * float(r[1]) / 10.0
-		var n := 40
-		for i in n:
-			var t0 := TAU * i / n
-			var t1 := TAU * (i + 1) / n
-			b.tri(Vector3(0, 0, z), Vector3(cos(t0) * rr, sin(t0) * rr, z), Vector3(cos(t1) * rr, sin(t1) * rr, z))
-	var nd := b.node()
-	nd.position = p
-	add_child(nd)
-	return nd
-
-
-func _pose() -> void:
-	str_node = MeshInstance3D.new()
-	str_node.material_override = Build.material()
-	A().add_child(str_node)
-	if kind == "arco":
-		var b := Build.new()
-		b.color(Hud.CORAL, 0.35)
-		b.tube([Vector3(0, -0.3, 0.02), Vector3(0, -0.12, -0.03), Vector3(0, 0.12, -0.03), Vector3(0, 0.3, 0.02)], [0.018, 0.022, 0.022, 0.018], 8)
-		b.color(Color("#f4f4f4"), 0.35)
-		for s: float in [-1.0, 1.0]:
-			b.tube([Vector3(0, 0.3 * s, 0.02), Vector3(0, 0.55 * s, 0.0), Vector3(0, 0.74 * s, -0.1), Vector3(0, 0.82 * s, -0.08)], [0.016, 0.013, 0.01, 0.008], 6)
-		b.color(Color("#22252d"), 0.4)
-		b.cyl(Vector3(0, -0.02, 0.0), Vector3(0, -0.02, 0.75), 0.008, 6)
-		b.cyl(Vector3(0, 0.05, 0.0), Vector3(-0.02, 0.05, 0.14), 0.006, 6)
-		gun_node = b.node()
-		A().add_child(gun_node)
-		var ar := Build.new()
-		ar.color(Color("#22252d"), 0.4)
-		ar.cyl(Vector3.ZERO, Vector3(0, 0, 0.74), 0.0035, 6)
-		ar.color(Hud.GOLD, 0.6)
-		for k in 3:
-			var a := TAU * k / 3
-			ar.quad(Vector3(0, 0, 0.02), Vector3(cos(a) * 0.016, sin(a) * 0.016, 0.02), Vector3(cos(a) * 0.012, sin(a) * 0.012, 0.09), Vector3(0, 0, 0.1))
-		arrow = ar.node()
-		A().add_child(arrow)
-	else:
-		gun_node = Gear.gun(kind)
-		A().add_child(gun_node)
-	_rig()
-
-
-func _rig() -> void:
-	var a := A()
+## Pose de tiro de qualquer atirador. dr: 0 arma baixa, 1 apontada. rc: recuo.
+func _rig(i: int, dr: float, rc: float) -> void:
+	var a := ath[i]
+	var g: Node3D = guns[i]
 	var h := a.hip_h / 0.95
-	match kind:
-		"arco":
-			# lado esquerdo para o alvo (+X)
-			var dv := smoothstep(0.0, 1.0, draw)
-			var y := 1.47 * h
-			var hl := Vector3(0.74 * h, y - 0.02, 0.06)
-			var nock := Vector3(lerpf(0.52, -0.02, dv) * h, y + lerpf(0.0, 0.01, dv), 0.09)
-			a.set_rig({"hip": Vector3(0, a.hip_h * 0.985, 0), "rot": Vector3(0, 0, 0), "spine": Vector3(0, 18, -3), "head": Vector3(2, 58, 0), "fl": Vector3(0.2, 0.085, 0.02), "fr": Vector3(-0.2, 0.085, -0.02), "flf": Vector3(0.4, 0, 1), "frf": Vector3(-0.1, 0, 1),
-				"hl": hl, "hlp": Vector3(0, -0.4, -1), "hlf": Vector3(0.9, 0.35, 0), "hln": Vector3(0.3, -0.8, 0), "hr": nock + Vector3(-0.035, 0.0, -0.02), "hrp": Vector3(-1, 0.15, -0.6), "hrf": Vector3(1, 0, 0.1), "hrn": Vector3(0, 0, -1)}, 0.25)
-			a.grip = [0.55, 0.75 if draw < 1.5 else 0.1]
-			var fw := Vector3(1, 0, 0)
-			gun_node.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3.UP, fw), hl + Vector3(0.02, 0, 0.0))
-			var b := Build.new()
-			b.color(Color("#f4f4e8"), 0.6)
-			var n2 := nock if arrow.visible else Vector3(hl.x - 0.06, y, 0.06)
-			for s: float in [-1.0, 1.0]:
-				b.tube([gun_node.transform * Vector3(0, 0.82 * s, -0.08), n2], 0.0022, 4)
-			str_node.mesh = b.mesh()
-			arrow.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3.UP, fw), nock)
-		"pistola":
-			# lado direito para o alvo (+X): corpo virado para -Z
-			a.rotation.y = PI
-			var hr := Vector3(-0.72 * h, (1.44 - 0.45 * (1.0 - draw)) * h, 0.08)
-			a.set_rig({"hip": Vector3(0, a.hip_h * 0.985, 0), "spine": Vector3(0, -8, -4), "head": Vector3(0, -66, 0), "fl": Vector3(0.17, 0.085, 0), "fr": Vector3(-0.17, 0.085, 0.03), "flf": Vector3(0.3, 0, 1), "frf": Vector3(-0.4, 0, 1),
-				"hr": hr, "hrp": Vector3(0, -1, 0), "hrf": Vector3(-1, -0.2, 0), "hrn": Vector3(0, -0.3, 1), "hl": Vector3(0.21, 0.93 * h, 0.1), "hlp": Vector3(1, 0, -0.5), "hlf": Vector3(-0.2, -0.8, 0.4), "hln": Vector3(-1, 0, 0)}, 0.25)
-			a.grip = [0.4, 1.0]
-			var d := Vector3(-1, -0.6 * (1.0 - draw), 0).normalized()
-			var zb := Basis(Vector3.UP.cross(d).normalized(), d.cross(Vector3.UP.cross(d).normalized()), d)
-			gun_node.transform = Transform3D(zb * Basis(Vector3.RIGHT, -recoil * 0.25), hr)
-		_:
-			var up := 1.36 * h
-			var px := pitch if kind == "skeet" else 0.0
-			if kind == "carabina":
-				a.rotation.y = PI / 2
-			var org := Vector3(-0.13, up, 0.2)
-			var f := Vector3(0, sin(px), cos(px))
-			var zb := Basis(Vector3.RIGHT, -px)
-			gun_node.transform = Transform3D(zb, org + f * (-0.05 * recoil))
-			var g := gun_node.transform
-			var twist := 28.0
-			a.set_rig({"hip": Vector3(0, a.hip_h * 0.97, 0), "rot": Vector3(0, -twist, 0), "spine": Vector3(6 - rad_to_deg(px) * 0.6, 0, 0), "head": Vector3(8, twist, 10), "fl": Vector3(0.12, 0.085, 0.24), "fr": Vector3(-0.16, 0.085, -0.16), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.6, 0, 1),
-				"hl": g * Vector3(0.0, -0.035, 0.36), "hlp": Vector3(0.4, -1, 0), "hlf": Vector3(-0.3, 0.2, 1), "hln": Vector3(0, 1, 0), "hr": g * Vector3(-0.01, -0.03, -0.05), "hrp": Vector3(-1, -0.4, 0), "hrf": Vector3(0.4, 0.2, 1), "hrn": Vector3(1, 0.3, 0)}, 0.2)
-			a.grip = [0.6, 0.8]
+	if kind == "pistola":
+		# lado direito para o alvo (+X): corpo virado para -Z, braço estendido, a outra mão no bolso
+		a.rotation.y = PI
+		var hr := Vector3(-0.72 * h, (1.44 - 0.52 * (1.0 - dr)) * h, 0.08)
+		a.set_rig({"hip": Vector3(0, a.hip_h * 0.985, 0), "spine": Vector3(0, -8, -4), "head": Vector3(0, -66, 0), "fl": Vector3(0.17, 0.085, 0), "fr": Vector3(-0.17, 0.085, 0.03), "flf": Vector3(0.3, 0, 1), "frf": Vector3(-0.4, 0, 1),
+			"hr": hr, "hrp": Vector3(0, -1, 0), "hrf": Vector3(-1, -0.2, 0), "hrn": Vector3(0, -0.3, 1), "hl": Vector3(0.21, 0.93 * h, 0.1), "hlp": Vector3(1, 0, -0.5), "hlf": Vector3(-0.2, -0.8, 0.4), "hln": Vector3(-1, 0, 0)}, 0.25)
+		a.grip = [0.4, 1.0]
+		var d := Vector3(-1, -0.75 * (1.0 - dr), 0).normalized()
+		var zb := Basis(Vector3.UP.cross(d).normalized(), d.cross(Vector3.UP.cross(d).normalized()), d)
+		g.transform = Transform3D(zb * Basis(Vector3.RIGHT, -rc * 0.25), hr)
+	else:
+		# em pé, de lado para o alvo: quadril empurrado para a frente, tronco para trás e o cotovelo de apoio no quadril
+		a.rotation.y = PI / 2
+		var px := -0.55 * (1.0 - dr)
+		var up := 1.39 * h
+		var org := Vector3(-0.13, up, 0.17)
+		var f := Vector3(0, sin(px), cos(px))
+		g.transform = Transform3D(Basis(Vector3.RIGHT, -px), org + f * (-0.03 * rc))
+		var x := g.transform
+		var twist := 30.0
+		a.set_rig({"hip": Vector3(0.0, a.hip_h * 0.985, 0.05 * dr), "rot": Vector3(0, -twist, 0), "spine": Vector3(-6 * dr, 0, 6 * dr), "head": Vector3(8, twist, 10), "fl": Vector3(0.12, 0.085, 0.24), "fr": Vector3(-0.16, 0.085, -0.16), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.6, 0, 1),
+			"hl": x * Vector3(0.0, -0.045, 0.27), "hlp": Vector3(0.2, -1, -0.3), "hlf": Vector3(-0.3, 0.2, 1), "hln": Vector3(0, 1, 0), "hr": x * Vector3(-0.01, -0.03, -0.05), "hrp": Vector3(-1, -0.5, -0.2), "hrf": Vector3(0.4, 0.2, 1), "hrn": Vector3(1, 0.3, 0)}, 0.2)
+		a.grip = [0.5, 0.8]
 
 
 func _intro_cam(u: float) -> void:
+	cam.tele = 1.0
 	var p := A().position
-	if kind == "skeet":
-		cam.to(p + Vector3(lerpf(3, 1.6, u), 1.7, -3.0), p + Vector3(0, 1.3, 0), 42, 3.0)
-	else:
-		cam.to(p + Vector3(lerpf(3.4, 2.4, u), 1.7, lerpf(3.4, 1.9, u) * (1.0 if kind != "pistola" else -1.0)), p + Vector3(0.1, 1.3, 0), 38, 3.0)
+	cam.to(p + Vector3(lerpf(-6.5, -4.2, u), lerpf(3.4, 2.4, u), lerpf(7.5, 4.6, u)), p + Vector3(3.5, 1.2, -1.5), 46, 3.0)
+
+
+func _play() -> void:
+	cam.tele = 1.0
+	super._play()
+	_screens()
+	hud.say("FINAL", "%d tiros, depois o último sai a cada dois tiros" % series, Hud.GOLD, 2.6)
+
+
+func _alive_n() -> int:
+	var c := 0
+	for v: bool in alive:
+		c += 1 if v else 0
+	return c
+
+
+## Colocação entre os que ainda atiram (1 = líder).
+func _place(i: int) -> int:
+	var p := 1
+	for j in people.size():
+		if j != i and alive[j] and best(j) > best(i):
+			p += 1
+	return p
+
+
+## Depois de quantos tiros sai o próximo.
+func _next_cut() -> int:
+	var c := attempt + 1
+	if c <= series + 2:
+		return series + 2
+	return c + ((c - series) % 2)
 
 
 func _begin(n: int) -> void:
 	st = "mira"
 	st_t = 0.0
+	rel = 0.0
 	draw = 0.0
-	steady = 0.0
-	breath = 1.0
-	if arrow != null:
-		arrow.visible = true
-	if kind == "skeet":
-		_skeet_begin(n)
-		return
-	aimp = Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5))
-	if n % 3 == 0:
-		wind = Vector2(rng.randf_range(-2.2, 2.2), 0) if kind == "arco" else Vector2.ZERO
-	if n % 3 == 0 and kind == "arco":
-		hits = []
-	if kind != "arco" and n == 5:
-		hits = []
+	up_t = 0.0
+	trig = 0.0
+	air = 1.0
+	gasp = 0.0
+	holding = false
+	jerked = false
+	pend = -1.0
+	aimp = Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4))
+	# pressão: perto do corte e no fim o pulso acelera
+	var risk := 0.0
+	if n >= series and _place(me) >= _alive_n() - 1:
+		risk = 1.0
+	bpm = float(kk["bpm"]) + 9.0 * risk + 16.0 * float(n) / tries + byd(-4.0, 0.0, 5.0)
+	for i in people.size():
+		r_fire[i] = -1.0
+		if i != me and alive[i] and (tie.is_empty() or i in tie):
+			r_fire[i] = rng.randf_range(3.2, 9.5)
+			r_hit[i] = _rival_hit(i)
+	if not tie.is_empty():
+		hud.say("DESEMPATE", "Um tiro: o menor sai", Hud.CORAL, 2.0)
+	elif n == series:
+		hud.say("ELIMINAÇÃO", "O último sai a cada dois tiros", Hud.CORAL, 2.2)
+	note("tiro %d" % (n + 1))
 
 
-func _skeet_begin(n: int) -> void:
-	station = mini(n / 2, 7) if tries > 8 else n
-	var p := _station(station)
-	A().position = p
-	shots = 0
-	yaw = 0.0
-	pitch = 0.14
-	for c: Dictionary in clays:
-		(c["n"] as Node3D).queue_free()
-	clays = []
-	st = "chama"
-	set_meta("quebrou", 0)
+## Ponto de impacto de um rival, em anéis: o mesmo alvo e a mesma conta do jogador.
+func _rival_hit(i: int) -> Vector2:
+	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
+	var m := lerpf(float(span[0]), float(span[1]), u)
+	var sg := (10.9 - m) / (0.98 * 1.2533)
+	# quem está na zona de corte sente o tiro
+	if attempt >= series and _place(i) >= _alive_n() - 1:
+		sg *= rng.randf_range(0.9, 1.3)
+	return Vector2(rng.randfn(0, sg), rng.randfn(0, sg))
+
+
+static func score_of(hit: Vector2) -> float:
+	var s := snappedf(clampf(10.9 - hit.length() * 0.98, 0.0, 10.9), 0.1)
+	return s if s >= 1.0 else 0.0
 
 
 func _tick(dt: float) -> void:
 	st_t += dt
 	swt += dt
 	recoil = maxf(0.0, recoil - dt * 4.0)
-	if kind == "skeet":
-		_skeet(dt)
-		return
+	if st in ["mira", "voo", "aguarda"]:
+		rel += dt
+	_rivals(dt)
 	match st:
 		"mira":
-			var hold := Ctl.held("a")
-			if kind == "arco":
-				draw = move_toward(draw, 1.0 if hold else 0.0, dt * (1.7 if hold else 2.5))
-			else:
-				draw = move_toward(draw, 1.0, dt * 1.6)
-			var fix := Ctl.held("b") and breath > 0.0
-			breath = clampf(breath + dt * (-0.33 if fix else 0.16), 0, 1)
-			steady = move_toward(steady, 1.0 if fix else 0.0, dt * 3.0)
-			var tired := maxf(0.0, st_t - 7.0) * 0.12
-			var amp := (1.0 - 0.72 * steady) * (1.9 if kind == "arco" else 1.65) * (1.0 + tired) * byd(0.8, 1.0, 1.2) * (1.25 - 0.4 * float(P()["forca"]))
-			if kind == "arco":
-				amp *= 2.0 - draw
-			sway = Vector2(sin(swt * 1.31) + 0.6 * sin(swt * 2.73 + 1.0) + 0.25 * sin(swt * 6.1), sin(swt * 1.07 + 2.0) + 0.6 * sin(swt * 2.31) + 0.25 * sin(swt * 5.3 + 1.0)) * amp
-			aimp += Vector2(Ctl.aim.x, -Ctl.aim.y) * (9.0 if not Ctl.bot_on else 1.0)
-			aimp = aimp.limit_length(13.0)
-			_rig()
-			var fire := (Ctl.up("a") and draw > 0.95) if kind == "arco" else (Ctl.hit("a") and st_t > 0.6)
-			if fire:
-				_fire()
-			elif st_t > 20.0:
-				done(0.0, "TEMPO")
-				st = "espera"
+			_aim(dt)
 		"voo":
-			if st_t > (0.55 if kind == "arco" else 0.12):
+			if st_t > 0.10:
 				_land()
-		_:
-			pass
+		"aguarda":
+			var left := false
+			for i in people.size():
+				left = left or float(r_fire[i]) >= 0.0
+			if not left and st_t > 0.5:
+				_close_shot()
+	_rig(me, draw, recoil)
 	_cams()
+
+
+func _aim(dt: float) -> void:
+	# {x} baixa a arma: descansa o braço, recupera o ar e recomeça (o relógio não para)
+	if Ctl.hit("x") and draw > 0.5:
+		up_t = -1.6
+		trig = 0.0
+		Sfx.play("bipe_fino", 0.3, 0.8)
+	var resting := up_t < 0.0
+	draw = move_toward(draw, 0.0 if resting else 1.0, dt * (2.2 if resting else 1.5))
+	up_t += dt
+	if resting:
+		air = minf(1.0, air + dt * 0.6)
+		gasp = 0.0
+		bpm = maxf(float(kk["bpm"]), bpm - dt * 3.0)
+	# respiração: segurar {b} para o sobe e desce enquanto houver ar
+	var want := Ctl.held("b") and not resting
+	if want and not holding and air < 0.3:
+		want = false
+	if holding and air <= 0.0:
+		want = false
+		gasp = 2.0
+		Sfx.play("vento_passa", 0.3, 0.7)
+	holding = want
+	gasp = maxf(0.0, gasp - dt)
+	if holding:
+		air = maxf(0.0, air - dt / 6.5)
+		if air < 0.45:
+			bpm += dt * 4.0
+	else:
+		air = minf(1.0, air + dt * 0.24)
+		br_ph += dt * TAU * (0.30 if gasp <= 0.0 else 0.62)
+	# pulso
+	hb_t += dt
+	if hb_t > 60.0 / bpm:
+		hb_t = 0.0
+		hb_s = -hb_s
+	var pulse := exp(-hb_t * 9.0) * sin(hb_t * 22.0) * 1.7
+	ecg.remove_at(0)
+	ecg.append(pulse)
+	# gatilho em dois estágios
+	if Ctl.held("a") and draw > 0.95:
+		trig += dt
+	var k := byd(0.8, 1.0, 1.2) * (1.25 - 0.4 * float(P()["forca"]))
+	var settle := 1.0 + 1.3 * clampf(1.0 - up_t / 1.6, 0.0, 1.0)
+	var tired := maxf(0.0, up_t - float(kk["hold"])) * 0.16
+	var focus := 0.86 if trig > 0.35 and trig < 2.6 else 1.0
+	var shake := 1.0 + maxf(0.0, trig - 2.6) * 0.55
+	var amp := float(kk["sway"]) * settle * (1.0 + tired) * focus * shake * k
+	sway = Vector2(sin(swt * 0.83) + 0.55 * sin(swt * 1.93 + 1.0) + 0.16 * sin(swt * 6.1) * shake, sin(swt * 0.71 + 2.0) + 0.5 * sin(swt * 1.61) + 0.16 * sin(swt * 5.3 + 1.0) * shake) * amp
+	var br := float(kk["breath"]) * k * (1.7 if gasp > 0.0 else 1.0)
+	off = sway + Vector2(0.12 * br * sin(br_ph * 0.5), br * sin(br_ph)) + Vector2(0.28 * hb_s, 1.0) * pulse * float(kk["beat"]) * k * (1.0 + maxf(0.0, bpm - 80.0) / 60.0)
+	aimp += Vector2(Ctl.aim.x, -Ctl.aim.y) * (9.0 if not Ctl.bot_on else 1.0)
+	aimp = aimp.limit_length(13.0)
+	if Ctl.up("a") and trig > 0.0:
+		jerked = trig < 0.35 / Sport.ease_k()
+		_fire()
+	elif st_t > SHOT_T:
+		st = "aguarda"
+		st_t = 0.0
+		pend = 0.0
+		last_score = 0.0
+		hud.pop("TEMPO!", Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.4), 1.6)
+		_hurry()
 
 
 func _fire() -> void:
 	recoil = 1.0
 	st = "voo"
 	st_t = 0.0
-	last_hit = aimp + sway + wind * 1.0 + Vector2(rng.randfn(0, 0.25), rng.randfn(0, 0.25))
-	Sfx.play("arco" if kind == "arco" else "pistola", 0.9 if kind == "arco" else 0.6, 1.0 if kind != "carabina" else 0.9)
-	if arrow != null:
-		arrow.visible = false
-		draw = 2.0
-		_rig()
+	var pl := float(kk["pellet"])
+	last_hit = aimp + off + Vector2(rng.randfn(0, pl), rng.randfn(0, pl))
+	if jerked:
+		last_hit += Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.6, 1.0) * float(kk["jerk"])
+	Sfx.play("pistola", 0.6, 1.0 if kind == "pistola" else 0.9)
+	holding = false
+	trig = 0.0
+	_hurry()
+
+
+## Depois do meu tiro, quem ainda não atirou dispara logo.
+func _hurry() -> void:
+	for i in people.size():
+		if float(r_fire[i]) >= 0.0:
+			r_fire[i] = minf(float(r_fire[i]), rel + rng.randf_range(0.3, 1.5))
 
 
 func _land() -> void:
+	st = "aguarda"
+	st_t = 0.0
+	var s := score_of(last_hit)
+	last_score = s
+	pend = s
+	hits.append([last_hit, s])
+	if hits.size() > 6:
+		hits.remove_at(0)
+	Sfx.play("alvo", 0.8)
+	_dot(me, last_hit, s)
+	var good := s >= 10.3
+	hud.pop(Sport.num(s, 1), Hud.GOLD if good else (Hud.CORAL if s < 9.0 else Hud.WHITE), Vector2(hud.W * 0.5, hud.H * 0.4), 1.8)
+	if jerked:
+		hud.pop("PUXOU O GATILHO", Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.48), 1.0)
+	if good:
+		cheer(0.4)
+		Sfx.play("ok", 0.5)
+	note("meu tiro %s" % Sport.num(s, 1))
+
+
+## Marca no alvo e no monitor de um posto.
+func _dot(i: int, hit: Vector2, s: float) -> void:
+	var b := Build.new()
+	b.color(Hud.CORAL if i == me else Color("#ffb020"), 0.5)
+	b.glow = 0.8
+	PropsPrecisao.disc(b, 0.004 if kind == "pistola" else 0.0022, 0.0, 10)
+	var nd := b.node(null, false)
+	add_child(nd)
+	var R := float(kk["R"])
+	nd.transform = Props.xf((tgt[i] as Vector3) + Vector3(-0.012, hit.y * R / 10.0, hit.x * R / 10.0), -90.0)
+	(dots[i] as Array).append(nd)
+	if (dots[i] as Array).size() > 5:
+		((dots[i] as Array).pop_front() as Node3D).queue_free()
+	(mon[i][0] as Label3D).text = Sport.num(s, 1)
+
+
+func _rivals(dt: float) -> void:
+	for i in people.size():
+		if i == me:
+			continue
+		r_rec[i] = maxf(0.0, float(r_rec[i]) - dt * 4.0)
+		var tf := float(r_fire[i])
+		var want := 1.0 if alive[i] and tf >= 0.0 and rel > tf - 2.6 else 0.0
+		var d0 := float(r_draw[i])
+		r_draw[i] = move_toward(d0, want, dt * 1.3)
+		if tf >= 0.0 and rel >= tf and float(r_draw[i]) > 0.97:
+			r_fire[i] = -1.0
+			r_rec[i] = 1.0
+			Sfx.play("pistola", 0.22, rng.randf_range(0.9, 1.1))
+			_dot(i, r_hit[i], score_of(r_hit[i]))
+		if alive[i] and (d0 != float(r_draw[i]) or float(r_rec[i]) > 0.0):
+			_rig(i, float(r_draw[i]), float(r_rec[i]))
+
+
+## Fecha o tiro de todos: soma, desempate e eliminação.
+func _close_shot() -> void:
 	st = "espera"
 	st_t = 0.0
-	var d := last_hit.length()
-	var s := 0.0
-	if kind == "arco":
-		s = clampf(10.0 - floorf(d), 0, 10)
+	if not tie.is_empty():
+		_close_tie()
+		return
+	done(pend)
+
+
+func _rivals_try() -> void:
+	for i in people.size():
+		if i != me and alive[i]:
+			marks[i].append(score_of(r_hit[i]))
+
+
+func _advance() -> void:
+	var c := attempt
+	_screens()
+	if c > series and (c - series) % 2 == 0:
+		var low := _lowest()
+		if low.size() > 1 and me in low:
+			# empate no corte com o jogador: um tiro de desempate
+			tie = [me, low[0] if low[0] != me else low[1]]
+			next_attempt()
+			return
+		_drop(low[rng.randi() % low.size()])
+		if phase != "play":
+			return
+	if _alive_n() <= 1:
+		_end()
 	else:
-		s = snappedf(clampf(10.9 - d * 0.98, 0.0, 10.9), 0.1)
-		if s < 1.0:
-			s = 0.0
-	last_score = s
-	hits.append([last_hit, s])
-	Sfx.play("alvo", 0.8)
-	var R := {"arco": 0.61, "pistola": 0.085, "carabina": 0.08}[kind] as float
-	var b := Build.new()
-	if kind == "arco":
-		b.color(Color("#22252d"), 0.4)
-		b.cyl(Vector3.ZERO, Vector3(0, 0, 0.6), 0.004, 6)
-		b.color(Hud.GOLD, 0.6)
-		b.cyl(Vector3(0, 0, 0.5), Vector3(0, 0, 0.6), 0.012, 6)
+		next_attempt()
+
+
+## Quem tem a menor soma entre os que ainda atiram (mais de um = empate).
+func _lowest() -> Array:
+	var lo := 1e9
+	var who: Array = []
+	for i in people.size():
+		if alive[i]:
+			var s := best(i)
+			if s < lo - 0.04:
+				lo = s
+				who = [i]
+			elif absf(s - lo) <= 0.04:
+				who.append(i)
+	return who
+
+
+func _close_tie() -> void:
+	var a := pend
+	var b := score_of(r_hit[tie[1]])
+	hud.pop("%s × %s" % [Sport.num(a, 1), Sport.num(b, 1)], Hud.GOLD if a > b else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.32), 1.6)
+	if is_equal_approx(a, b):
+		after(wait_len, next_attempt)
+		return
+	var loser: int = tie[1] if a > b else me
+	tie = []
+	after(wait_len, func() -> void:
+		_drop(loser)
+		if phase == "play":
+			if _alive_n() <= 1:
+				_end()
+			else:
+				next_attempt())
+
+
+## Tira um atirador da final. Se for o jogador, o resto é resolvido sem ele ver.
+func _drop(i: int) -> void:
+	alive[i] = false
+	out.append(i)
+	var pl := _alive_n() + 1
+	(mon[i][1] as Label3D).modulate = Color("#ff7a70")
+	(mon[i][1] as Label3D).text = "%dº  %s" % [pl, people[i]["pais"]]
+	if i != me:
+		guns[i].visible = false
+		ath[i].position.x = X0 - 1.25
+		ath[i].rotation.y = PI / 2
+		ath[i].play("parado", {"blend": 0.4, "from": i * 0.7})
+		hud.say("%s ELIMINADO" % str(people[i]["sobrenome"]).to_upper(), "%dº lugar · %s" % [pl, _cut_txt()], Hud.WHITE, 2.0)
+		if pl <= 3:
+			cheer(0.6)
 	else:
-		b.color(Hud.CORAL, 0.6)
-		b.ball(Vector3.ZERO, 0.0035, 8)
-	var nd := b.node()
-	target.add_child(nd)
-	nd.position = Vector3(last_hit.x, last_hit.y, 0) * R / 10.0 + Vector3(0, 0, 0.014)
-	var good := s >= (9.0 if kind == "arco" else 10.2)
-	hud.pop(("X! 10" if d < 0.5 else str(int(s))) if kind == "arco" else Sport.num(s, 1), Hud.GOLD if good else Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.4), 1.8)
-	if good:
-		cheer(0.45)
-		Sfx.play("ok", 0.5)
-	done(s)
+		hud.say("ELIMINADO", "%dº lugar" % pl, Hud.CORAL, 2.6)
+		Sfx.aww(0.6)
+		_sim_rest()
+		_end(2.4)
+	_screens()
 
 
-func rival_mark(i: int) -> float:
-	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
-	var m := lerpf(float(span[0]), float(span[1]), u)
-	if kind == "arco":
-		return clampf(roundf(m + rng.randfn(0.0, 0.75)), 5, 10)
-	if kind == "skeet":
-		var c := 0.0
-		for k in 2:
-			c += 1.0 if rng.randf() < m else 0.0
-		return c
-	return snappedf(clampf(m + rng.randfn(0.0, 0.32), 7.0, 10.9), 0.1)
+func _cut_txt() -> String:
+	var n := _alive_n()
+	return "restam %d" % n if n > 2 else ("decisão do ouro" if n == 2 else "fim")
 
 
-# ------------------------------------------------------------------ skeet
-
-func _launch(from_left: bool, delay: float) -> void:
-	var b := Build.new()
-	b.color(Color("#ff7a2a"), 0.6)
-	b.lathe(Vector3.ZERO, [[0.0, 0.03], [0.05, 0.028], [0.075, 0.0], [0.08, -0.012], [0.0, -0.012]], 18)
-	var n := b.node()
-	n.scale = Vector3.ONE * 1.9
-	add_child(n)
-	var s := -1.0 if from_left else 1.0
-	var p := Vector3(19.8 * s, 3.05 if from_left else 1.2, -0.6)
-	var v := Vector3(-19.5 * s, 9.2 if from_left else 11.4, -7.5 + rng.randf_range(-0.6, 0.6))
-	clays.append({"n": n, "p": p, "v": v, "d": delay, "ok": 0})
-	n.position = p
-	n.visible = false
+## Sem o jogador: os outros seguem atirando até sobrar um.
+func _sim_rest() -> void:
+	var c := attempt
+	while _alive_n() > 1:
+		for i in people.size():
+			if alive[i]:
+				marks[i].append(score_of(_rival_hit(i)))
+		c += 1
+		if c > series and (c - series) % 2 == 0:
+			var low := _lowest()
+			var j: int = low[rng.randi() % low.size()]
+			alive[j] = false
+			out.append(j)
 
 
-func _skeet(dt: float) -> void:
-	var a := A()
-	yaw = clampf(yaw - Ctl.aim.x * (0.9 if not Ctl.bot_on else 1.0), -1.5, 1.5)
-	pitch = clampf(pitch - Ctl.aim.y * (0.9 if not Ctl.bot_on else 1.0), -0.05, 0.9)
-	a.rotation.y = PI + yaw
-	_rig()
-	match st:
-		"chama":
-			if Ctl.hit("a") or st_t > 4.0:
-				st = "voa"
-				st_t = 0.0
-				Sfx.play("bipe", 0.5)
-				var L := attempt % 2 == 0
-				_launch(L, 0.35)
-				_launch(not L, 0.35 if attempt % 3 == 2 else 1.5)
-				slow = byd(0.6, 0.72, 0.85)
-		"voa":
-			var live := 0
-			for c: Dictionary in clays:
-				if c["ok"] != 0:
-					continue
-				c["d"] = float(c["d"]) - dt
-				if float(c["d"]) > 0.0:
-					live += 1
-					continue
-				var n: Node3D = c["n"]
-				if not n.visible:
-					n.visible = true
-					Sfx.play("vento_passa", 0.5, 1.4)
-				c["v"] = (c["v"] as Vector3) + Vector3(0, -9.8 * 0.72, 0) * dt
-				c["v"] = (c["v"] as Vector3) * (1.0 - 0.12 * dt)
-				c["p"] = (c["p"] as Vector3) + (c["v"] as Vector3) * dt
-				n.position = c["p"]
-				n.rotation.y += dt * 22.0
-				if (c["p"] as Vector3).y < 0.1:
-					c["ok"] = -1
-					n.visible = false
-				else:
-					live += 1
-			if Ctl.hit("a") and st_t > 0.15 and shots < 2 and recoil < 0.5:
-				_blast()
-			if live == 0:
-				st = "espera"
-				slow = 1.0
-				var q := int(get_meta("quebrou"))
-				if q == 2:
-					cheer(0.5)
-				hud.pop(["NENHUM", "UM PRATO", "DOIS PRATOS!"][q], [Hud.CORAL, Hud.WHITE, Hud.GOLD][q], Vector2(hud.W * 0.5, hud.H * 0.35), 1.4)
-				done(float(q))
-	var e := a.position + Vector3(0, 1.62, 0)
-	var f := _aim_dir()
-	var r := f.cross(Vector3.UP).normalized()
-	cam.to(e - f * 2.3 + r * 0.75 + Vector3(0, 0.42, 0), e + f * 30.0, 52, 14.0)
+func _end(wait := 1.2) -> void:
+	_screens()
+	finish(standings(), wait)
 
 
-func _aim_dir() -> Vector3:
-	var y := PI + yaw
-	return Vector3(sin(y) * cos(pitch), sin(pitch), cos(y) * cos(pitch))
+func standings() -> Array:
+	var rows: Array = []
+	for i in people.size():
+		if alive[i]:
+			var b := best(i)
+			rows.append({"p": people[i], "valor": b, "txt": Sport.num(b, 1), "i": i})
+	rows = Sport.rank(rows)
+	for k in range(out.size() - 1, -1, -1):
+		var i: int = out[k]
+		rows.append({"p": people[i], "valor": best(i), "txt": Sport.num(best(i), 1) if phase == "fim" or not alive[me] and _alive_n() <= 1 else "(%s)" % Sport.num(best(i), 1), "i": i})
+	return rows
 
 
-func _blast() -> void:
-	shots += 1
-	recoil = 1.0
-	cam.shake = 0.35
-	Sfx.play("espingarda", 0.8)
-	var e := A().position + Vector3(0, 1.62, 0)
-	var f := _aim_dir()
-	for c: Dictionary in clays:
-		if c["ok"] != 0 or float(c["d"]) > 0.0:
-			continue
-		var to := (c["p"] as Vector3) - e
-		var lead := to + (c["v"] as Vector3) * (to.length() / 380.0)
-		if f.angle_to(lead.normalized()) < deg_to_rad(byd(3.6, 2.7, 2.1)):
-			c["ok"] = 1
-			(c["n"] as Node3D).visible = false
-			Fx.at(fx, c["p"])
-			Sfx.play("prato", 0.8)
-			set_meta("quebrou", int(get_meta("quebrou")) + 1)
-			break
+## Classificação nos telões da parede.
+func _screens() -> void:
+	if marks.is_empty():
+		return
+	var st2 := standings()
+	for d: Dictionary in tela:
+		for k in st2.size():
+			var r: Dictionary = st2[k]
+			var gone: bool = not alive[int(r["i"])]
+			var col := Color("#8088a8") if gone else (Hud.GOLD if int(r["i"]) == me else Color.WHITE)
+			var x := -0.26 if k < 4 else 0.24
+			var y := 0.20 - (k % 4) * 0.155
+			Props.board_text(d, "n%d" % k, "%d  %s" % [k + 1, r["p"]["pais"]], Vector2(x - 0.12, y), 0.105, col)
+			Props.board_text(d, "s%d" % k, Sport.num(best(int(r["i"])), 1), Vector2(x + 0.12, y), 0.105, col)
 
-
-# ------------------------------------------------------------------ câmera e grafismo
 
 func _cams() -> void:
 	var p := A().position
 	var sz := -1.0 if kind == "pistola" else 1.0
-	if kind == "arco" and (st == "voo" or (st == "espera" and st_t < 1.1)):
-		if st == "voo":
-			cam.to(p + Vector3(6, 1.7, 1.6), Vector3(TD, 1.3, 0), 30, 14.0)
-		else:
-			cam.cut(target.position + Vector3(-2.2, 0.25, 0.75), target.position, 38)
-	elif st == "espera" and st_t < 1.2:
-		cam.to(p + Vector3(1.5, 1.6, 1.0 * sz), p + Vector3(0.0, 1.5, 0), 34, 5.0)
-	elif kind == "carabina":
-		cam.to(p + Vector3(1.9, 1.62, 1.5), p + Vector3(0.2, 1.3, -0.1), 40, 4.0)
+	if st in ["aguarda", "espera"] and st_t < 1.6 and pend >= 0.0:
+		# a linha de tiro inteira, com os monitores
+		cam.to(Vector3(X0 - 3.4, 2.5, p.z + 5.4 * sz), Vector3(X0 + 2.0, 1.3, p.z - 1.2 * sz), 46, 3.5)
 	else:
-		if kind == "arco" and st == "mira" and st_t < 0.1:
-			cam.cut(p + Vector3(2.2, 1.65, 2.0), p + Vector3(0.2, 1.35, 0), 40)
-		cam.to(p + Vector3(2.2, 1.65, 2.0 * sz), p + Vector3(0.25, 1.35, 0), 40, 4.0)
+		if st == "mira" and st_t < 0.05:
+			cam.cut(p + Vector3(-2.5, 2.1, 1.25 * sz), p + Vector3(6.0, 1.15, -0.5 * sz), 46)
+		cam.to(p + Vector3(-2.5, 2.1, 1.25 * sz), p + Vector3(6.0, 1.15, -0.5 * sz), 46, 4.0)
 
 
 func _hud(h: Hud) -> void:
@@ -519,73 +638,86 @@ func _hud(h: Hud) -> void:
 	if phase != "play":
 		return
 	h.board(str(ev["prova"]), standings())
-	h.clock("%d/%d" % [mini(attempt + 1, tries), tries], "TIRO" if kind != "skeet" else "DUPLA")
-	if kind == "skeet":
-		var c := h.size * 0.5
-		h.draw_arc(c, 34, 0, TAU, 40, Color.WHITE, 3, true)
-		h.draw_circle(c, 4, Hud.CORAL, true, -1, true)
-		h.hint("{a} chama os pratos" if st == "chama" else "{mouse} mira um pouco à frente  ·  {a} atira (2 tiros)", h.H - 50, 24)
-		for i in 2:
-			h.draw_circle(Vector2(h.W - 90 - i * 40, 180), 13, Hud.GOLD if i < 2 - shots else Color(1, 1, 1, 0.2), true, -1, true)
-		return
-	# luneta
+	h.clock("%d/%d" % [mini(attempt + 1, tries), tries], "DESEMPATE" if not tie.is_empty() else "TIRO")
+	# aviso do corte
+	var pl := _place(me)
+	var last := attempt >= series - 1 and pl >= _alive_n()
+	var lo := 1e9
+	for i in people.size():
+		if alive[i] and i != me:
+			lo = minf(lo, best(i))
+	var gap := best(me) - lo
+	var msg := "Corte depois do tiro %d  ·  você: %dº de %d" % [_next_cut(), pl, _alive_n()]
+	if attempt > 0:
+		msg += "  ·  %s do último" % (("+" if gap >= 0.0 else "−") + Sport.num(absf(gap), 1))
+	var w := h.text_w(msg, 22, "texto_forte") + 44
+	var by := 48.0 + 50.0 + 41.0 * people.size() + 6.0
+	h.slab(Rect2(48, by, w, 36), Color(Hud.CORAL if last else Hud.NAVY, 0.92), 10)
+	h.text(Vector2(48 + 22, by + 18), msg, 22, Hud.WHITE, "texto_forte", -1)
+	# luneta: o alvo ampliado
 	var R := 190.0
-	var c := Vector2(h.W - 290, h.H * 0.5 + 20)
+	var c := Vector2(h.W - 290, h.H * 0.5 + 10)
 	h.draw_circle(c, R + 44, Color(Hud.NAVY, 0.92), true, -1, true)
-	h.draw_circle(c, R + 34, Color("#9fc48a") if kind == "arco" else Color("#e8eaf2"), true, -1, true)
-	for r: Array in RINGS["arco" if kind == "arco" else "pistola"]:
-		var rr := R * float(r[1]) / 10.0
-		h.draw_circle(c, rr, Color(str(r[0])), true, -1, true)
-		var dark := Color(str(r[0])).get_luminance() < 0.3
-		h.draw_arc(c, rr, 0, TAU, 64, Color(1, 1, 1, 0.35) if dark else Color(0, 0, 0, 0.35), 1.2, true)
+	h.draw_circle(c, R + 34, Color("#e8eaf2"), true, -1, true)
+	for ring in range(1, 11):
+		var rr := R * (11 - ring) / 10.0
+		if kind == "carabina" and ring == 10:
+			rr = R * 0.03
+		var col := PropsPrecisao.ring_color(kind, ring)
+		h.draw_circle(c, rr, col, true, -1, true)
+		h.draw_arc(c, rr, 0, TAU, 64, Color(1, 1, 1, 0.4) if col.get_luminance() < 0.3 else Color(0, 0, 0, 0.4), 1.2, true)
 	for k in hits.size():
-		var p: Vector2 = c + Vector2(hits[k][0].x, -hits[k][0].y) * R / 10.0
-		if p.distance_to(c) < R + 30:
-			h.draw_circle(p, 7, Hud.NAVY, true, -1, true)
-			h.draw_circle(p, 5, Hud.TEAL if k < hits.size() - 1 else Hud.CORAL, true, -1, true)
+		var q: Vector2 = c + Vector2(hits[k][0].x, -hits[k][0].y) * R / 10.0
+		if q.distance_to(c) < R + 30:
+			h.draw_circle(q, 7, Hud.NAVY, true, -1, true)
+			h.draw_circle(q, 5, Hud.TEAL if k < hits.size() - 1 else Hud.CORAL, true, -1, true)
 	if st == "mira" and acting:
-		var a := aimp + sway
-		var p := c + Vector2(a.x, -a.y) * R / 10.0
-		p = c + (p - c).limit_length(R + 26)
-		h.draw_arc(p, 17, 0, TAU, 32, Color.BLACK, 5, true)
-		h.draw_arc(p, 17, 0, TAU, 32, Hud.TEAL if steady > 0.5 else Color.WHITE, 3, true)
-		h.draw_circle(p, 3.0, Hud.CORAL, true, -1, true)
-	h.bar(Rect2(c.x - 150, c.y + R + 74, 300, 14), breath, Hud.TEAL if breath > 0.3 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "")
-	h.text(Vector2(c.x, c.y + R + 104), "FÔLEGO", 20, Hud.WHITE, "destaque", 0, 5)
-	if kind == "arco":
-		h.text(Vector2(c.x, c.y - R - 84), "VENTO %s %s" % ["◀" if wind.x < 0 else "▶", Sport.num(absf(wind.x) * 1.5, 1)], 26, Hud.GOLD, "destaque", 0, 6)
-		if st == "mira":
-			h.bar(Rect2(h.W * 0.5 - 150, h.H - 120, 300, 14), clampf(draw, 0, 1), Hud.GOLD, Vector2(-1, -1), Vector2(-1, -1), "")
-		h.hint("Segure {a} para puxar, {mouse} mira, {b} prende o fôlego, solte {a}", h.H - 50, 24)
-	else:
-		h.hint("{mouse} mira  ·  segure {b} para prender o fôlego  ·  {a} atira", h.H - 50, 24)
+		var a := aimp + off
+		var q := c + (Vector2(a.x, -a.y) * R / 10.0).limit_length(R + 26)
+		if draw > 0.9:
+			var beat := hb_t < 0.22
+			h.draw_arc(q, 17, 0, TAU, 32, Color.BLACK, 5, true)
+			h.draw_arc(q, 17, 0, TAU, 32, Hud.CORAL if beat else (Hud.TEAL if trig > 0.35 else Color.WHITE), 3, true)
+			h.draw_circle(q, 3.0, Hud.CORAL, true, -1, true)
+		else:
+			h.text(c + Vector2(0, R + 4), "ARMA BAIXA", 22, Hud.GOLD, "destaque", 0, 5)
+		# relógio do tiro em volta da luneta
+		h.draw_arc(c, R + 39, -PI / 2, -PI / 2 + TAU * clampf(1.0 - st_t / SHOT_T, 0, 1), 64, Hud.GOLD if st_t < SHOT_T - 6.0 else Hud.CORAL, 6, true)
+	# painel do atirador: ar, pulso e gatilho
+	var px := c.x - 210.0
+	var py := c.y + R + 66.0
+	h.slab(Rect2(px - 14, py - 16, 448, 104), Color(Hud.NAVY, 0.9), 12)
+	h.text(Vector2(px, py + 4), "AR", 19, Hud.WHITE, "destaque", -1)
+	h.bar(Rect2(px + 100, py - 3, 150, 14), air, Hud.TEAL if air > 0.3 else Hud.CORAL)
+	h.text(Vector2(px + 268, py + 4), "PRESO" if holding else ("OFEGANTE" if gasp > 0.0 else "respirando"), 18, Hud.TEAL if holding else (Hud.CORAL if gasp > 0.0 else Hud.DIM), "texto_forte", -1)
+	h.text(Vector2(px, py + 36), "PULSO", 19, Hud.WHITE, "destaque", -1)
+	var pts := PackedVector2Array()
+	for k in ecg.size():
+		pts.append(Vector2(px + 100 + k * 150.0 / ecg.size(), py + 36 - ecg[k] * 11.0))
+	h.draw_polyline(pts, Hud.CORAL, 2.0, true)
+	h.text(Vector2(px + 268, py + 36), "%d bpm" % int(bpm), 18, Hud.WHITE if bpm < 84.0 else Hud.CORAL, "numero", -1)
+	h.text(Vector2(px, py + 68), "GATILHO", 19, Hud.WHITE, "destaque", -1)
+	h.bar(Rect2(px + 100, py + 61, 150, 14), clampf(trig / 3.2, 0, 1), Hud.TEAL, Vector2(0.11, 0.81))
+	h.text(Vector2(px + 268, py + 68), "" if trig <= 0.0 else ("cedo: puxão" if trig < 0.35 else ("NO PONTO" if trig < 2.6 else "tremendo")), 18, Hud.TEAL if trig >= 0.35 and trig < 2.6 else Hud.CORAL, "texto_forte", -1)
+	h.hint("{mouse} mira  ·  {b} prende o ar  ·  segure {a} e solte entre dois pulsos  ·  {x} baixa a arma", h.H - 50, 22)
 
 
 func _bot(_dt: float) -> void:
 	Ctl.bot_btn = {}
 	Ctl.bot_aim = Vector2.ZERO
-	if kind == "skeet":
-		if st == "chama":
-			Ctl.bot_btn["a"] = st_t > 0.3
-			return
-		for c: Dictionary in clays:
-			if c["ok"] == 0 and float(c["d"]) <= 0.0:
-				var to: Vector3 = (c["p"] as Vector3) + (c["v"] as Vector3) * 0.06 - A().position - Vector3(0, 1.62, 0)
-				var y := wrapf(atan2(to.x, to.z) - PI, -PI, PI)
-				var pi2 := atan2(to.y, Vector2(to.x, to.z).length())
-				var e := Vector2(y - yaw, pi2 - pitch)
-				Ctl.bot_aim = Vector2(-clampf(e.x, -0.05, 0.05), -clampf(e.y, -0.05, 0.05))
-				Ctl.bot_btn["a"] = e.length() < 0.03 and int(t * 60) % 9 == 0
-				return
+	if st != "mira" or draw < 0.95:
 		return
-	if st != "mira":
-		return
-	var want := -wind * (0.85)
-	var e := want - aimp - sway * 0.35
-	Ctl.bot_aim = Vector2(clampf(e.x, -0.12, 0.12), -clampf(e.y, -0.12, 0.12))
-	Ctl.bot_btn["b"] = st_t > 1.6
-	var good := (aimp + sway + wind).length() < 0.8 + maxf(0, st_t - 3.0) * 0.4
-	if kind == "arco":
-		Ctl.bot_btn["a"] = not (st_t > 2.0 and good and draw > 0.97)
+	# segue devagar a parte lenta do erro; o pulso e o tremor ele só espera passar
+	seen.append(aimp + off)
+	if seen.size() > 13:
+		seen.remove_at(0)
+	var cur: Vector2 = seen[0]
+	var e := -(aimp + sway * 0.45 + Vector2(0, 0.88 * float(kk["breath"]) * sin(br_ph)))
+	Ctl.bot_aim = Vector2(clampf(e.x * 0.12, -0.07, 0.07), -clampf(e.y * 0.12, -0.07, 0.07))
+	Ctl.bot_btn["b"] = up_t > 1.4 and air > 0.05
+	var tol := 1.25 + maxf(0.0, up_t - 3.0) * 0.3
+	var calm := hb_t > 0.30
+	if trig <= 0.0:
+		Ctl.bot_btn["a"] = up_t > 2.0 and cur.length() < tol * 2.2
 	else:
-		Ctl.bot_btn["a"] = st_t > 2.0 and good
+		Ctl.bot_btn["a"] = not (trig > 0.42 and calm and cur.length() < tol) and trig < 3.4
