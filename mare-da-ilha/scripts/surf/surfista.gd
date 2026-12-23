@@ -146,6 +146,8 @@ func passo(dt: float) -> void:
 			_voar(dt)
 		_:
 			_agua(dt)
+			if no_tubo < 0.5:          # de cabeça para fora, o fôlego volta
+				folego = minf(folego + dt * 0.10, 1.0)
 	acel = acel.lerp((vel - _vant) / dt, 1.0 - exp(-dt * 14.0))
 	equilibrio = minf(equilibrio + dt * 0.28 * (0.6 + at("equilibrio") * 0.8) * estab, 1.0)
 	if estado in [SURFANDO, VOANDO] and equilibrio <= 0.0:
@@ -672,6 +674,9 @@ func _nadar(dt: float) -> void:
 	agua_y = mar.altura_em(pos.x, pos.z)
 	var chao := mar.chao(pos.x, pos.z)
 	var alvo := Vector3(cmd.andar.x, 0, cmd.andar.y) * (1.55 if cmd.correr else 1.05)
+	# depois de um caldo o corpo pode estar virado: na água a frente é sempre na horizontal
+	frente.y = 0.0
+	frente = frente.normalized() if frente.length() > 0.05 else Vector3(0, 0, 1)
 	if estado == MERGULHO:
 		alvo *= 0.9
 		alvo.y = (1.0 if cmd.subir else 0.0) - (1.0 if cmd.mergulhar else 0.0) + 0.12
@@ -689,7 +694,8 @@ func _nadar(dt: float) -> void:
 	pos += (vel + Vector3(0, 0, mar.cb * 0.6 * turb * raso)) * dt
 	if alvo.length() > 0.2 and Vector2(alvo.x, alvo.z).length() > 0.1:
 		var f := Vector3(alvo.x, 0, alvo.z).normalized()
-		frente = frente.slerp(f, 1.0 - exp(-dt * 3.0)).normalized() if frente.dot(f) > -0.98 else frente.rotated(Vector3.UP, 0.05)
+		var ang := frente.signed_angle_to(f, Vector3.UP)
+		frente = frente.rotated(Vector3.UP, ang * (1.0 - exp(-dt * 3.0))).normalized()
 	normal = Vector3.UP
 	if estado == NADANDO:
 		pos.y = agua_y - 0.05

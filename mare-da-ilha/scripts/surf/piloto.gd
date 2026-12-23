@@ -5,13 +5,19 @@ extends RefCounted
 
 static var BAIXO := 0.26       # altura da linha sob um lábio curto; no tubo largo fica mais alta, longe de onde ele cai
 static var RETO := 1.35
-static var TP := 0.35          # até que fase da onda ainda dá tempo de subir para manobrar
+static var GANHO := 7.0         # firmeza no leme dentro do tubo: folga ali é cabeça no lábio
+static var TP := 0.80          # fase prevista no fim da manobra até a qual ainda vale subir
+static var SOBRA := 0.15
+static var OMBRO := 12.0
 var s: Surfista
 var alvo: Mar.Onda = null
 var ajuste_z := -3.0
 var linha := 0                # variação de posição no pico
 var t_fase := 0.0
 var fase_entrada := -0.35      # quanto a onda já armou quando ele fica em pé (0 = vertical)
+var _p_id := -1
+var _p_ant := 0.0
+var _p_seg := 0.6
 var fase := "linha"           # linha, cavar, subir, bater, voltar, tubo
 var rng := RandomNumberGenerator.new()
 var pode_ir: Callable = func(_o: Mar.Onda) -> bool: return true
@@ -74,7 +80,9 @@ func _esperar(dt: float) -> void:
 
 
 func x_pico() -> float:
-	return (3.0 + linha * 5.0) * s.mar.lado
+	# onda cavada se pega no fundo do pico; a gorda, mais no ombro, com parede aberta pela frente
+	var fundo := smoothstep(2.0, 2.4, float(s.mar.pico.get("tipo", 1.6)))
+	return (lerpf(OMBRO, 3.0, fundo) + linha * 5.0) * s.mar.lado
 
 
 func _escolher() -> void:
@@ -158,6 +166,18 @@ func _surfar(dt: float) -> void:
 	var ef := m.estado(s.onda, s.pos.x + l * 7.0)
 	var atras := m.estado(s.onda, s.pos.x - l * 4.0)
 	var cav := e.cam
+	# leitura da onda: quanto a fase muda por metro para a frente e por segundo parado, e onde ele
+	# estaria nela depois de uma manobra, que custa quase um segundo de corrida
+	var por_m := (e.p - ef.p) / 7.0
+	var vx := s.vel.x * l
+	if _p_id == s.onda.id and dt > 0.0:
+		_p_seg = lerpf(_p_seg, clampf((e.p - _p_ant) / dt + por_m * vx, 0.0, 4.0), minf(dt * 6.0, 1.0))
+	else:
+		_p_seg = 0.6
+	_p_id = s.onda.id
+	_p_ant = e.p
+	var depois := e.p + (_p_seg - por_m * 3.5) * 0.9
+	var corrida := _p_seg - por_m * maxf(vx, 0.0)      # > 0: o lábio está ganhando dele
 	var quer := s.rumo_para(0.45)
 	var baixo := lerpf(BAIXO, 0.34, smoothstep(1.3, 1.7, cav))
 	match fase:
@@ -170,7 +190,7 @@ func _surfar(dt: float) -> void:
 			c.peso = 0.9 if e.p > -0.5 or v < 6.0 else 0.35
 			if e.p < -1.0 and v > 4.5:
 				fase = "voltar"; t_fase = 0.0
-			elif t_fase > 0.45 and v > 5.0 and ef.p < 0.2 and (e.p < TP or cav > 1.65):
+			elif t_fase > 0.45 and v > 5.0 and ef.p < 0.2 and (depois < TP or cav > 1.65):
 				if cav > 1.65 and e.p > -0.35 and rng.randf() < 0.55 + gosta("tubo") * 0.4:
 					fase = "tubo"
 				else:
@@ -178,7 +198,7 @@ func _surfar(dt: float) -> void:
 				t_fase = 0.0
 			if ef.p > 0.55:           # seção fechando à frente: acelera por baixo
 				quer = s.rumo_para(0.22); c.peso = 1.0
-			elif e.p > TP:          # o lábio já vem: corre para a parede aberta antes de subir
+			elif depois > TP:          # o lábio já vem: corre para a parede aberta antes de subir
 				quer = s.rumo_para(0.34); c.peso = 1.0
 		"subir":
 			quer = s.rumo_para(0.98, 1.0, 5.5)
@@ -226,7 +246,8 @@ func _surfar(dt: float) -> void:
 		if fase in ["linha", "cavar"]:
 			quer = s.rumo_para(baixo); c.peso = 1.0
 	# a espuma alcançou: vira de bico para a praia, aguenta o tranco e encerra a onda em pé
-	if e.p > RETO and h < 0.62:
+	# ou a seção fechou e não há tubo para passar: melhor sair pela frente do que levar o lábio na cabeça
+	if (e.p > RETO and h < 0.62) or (cav < 1.5 and e.p > 0.45 and corrida > SOBRA) or (fase == "reto" and e.p > 0.45):
 		if fase != "reto":
 			fase = "reto"; t_fase = 0.0
 		c.tubo = false
@@ -236,4 +257,4 @@ func _surfar(dt: float) -> void:
 		c.sentar = t_fase > 1.5
 	elif fase == "reto":
 		fase = "linha"; t_fase = 0.0
-	c.lado = _virar_para(quer, 2.6)
+	c.lado = _virar_para(quer, lerpf(2.6, GANHO, smoothstep(0.25, 0.55, e.p)))

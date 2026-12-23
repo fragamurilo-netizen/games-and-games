@@ -32,14 +32,34 @@ func _ready() -> void:
 	var alvos: Array = Array(str(a["seg"]).split(",")).map(func(q: String) -> float: return float(q))
 	var k := 0
 	var us := 0
+	var vivo := false
+	var cont := {}
+	var volta := [0.0]          # sem gente no controle, volta de jet-ski ao pico depois de cada onda
+	s.atletas[0].s.evento.connect(func(n2: String, d2: Dictionary) -> void:
+		var ch := n2 + (" " + str(d2["motivo"]) if d2.has("motivo") else "")
+		cont[ch] = int(cont.get(ch, 0)) + 1
+		if n2 in ["fim", "voltou"]:
+			volta[0] = 3.0)
 	var n := 0
 	while t < float(a["max"]) and k < alvos.size():
 		var q0 := Time.get_ticks_usec()
 		s._process(dt)
+		if volta[0] > 0.0:
+			volta[0] -= dt
+			if volta[0] <= 0.0 and s.pilotos[0] != null:
+				var p0: Piloto = s.pilotos[0]
+				s.atletas[0].s.carona(Vector3(p0.x_pico(), 0, p0.pico_z())); p0.alvo = null
 		us += Time.get_ticks_usec() - q0
 		n += 1
 		t += dt
 		s.hud._process(dt)
+		for tw in get_tree().get_processed_tweens():       # a cortina e os letreiros também andam no tempo simulado
+			tw.custom_step(dt)
+		if a["quando"] != "":      # do momento procurado em diante desenha todo quadro: os respingos vivem na placa de vídeo
+			var ea := s.eu if s.eu != null else s.atletas[0].s
+			vivo = vivo or (t > 1.0 and Surfista.NOMES[ea.estado] == a["quando"])
+			if vivo:
+				await get_tree().process_frame
 		var ok: bool = t >= float(alvos[k])
 		if a["quando"] != "":
 			var e := s.eu if s.eu != null else s.atletas[0].s
@@ -50,7 +70,7 @@ func _ready() -> void:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("%s/%s%s_%d.jpg" % [a["out"], a["modo"], a["tag"], k], 0.9)
-			print("foto ", k, " t ", snappedf(t, 0.1), " estado ", Surfista.NOMES[s.atletas[0].s.estado])
+			print("foto ", k, " t ", snappedf(t, 0.1), " estado ", Surfista.NOMES[s.atletas[0].s.estado], " fôlego ", snappedf(s.atletas[0].s.folego, 0.01), " escuro ", snappedf(s.mundo.tempo.escuro, 0.01), " câmera ", s.cam.global_position.snappedf(0.1), " atleta ", s.atletas[0].s.pos.snappedf(0.1), " água ", snappedf(s.mar.altura_em(s.cam.global_position.x, s.cam.global_position.z), 0.1))
 			k += 1
-	print("media por passo ", us / maxi(n, 1), " us (", n, " passos de ", dt, " s)")
+	print("media por passo ", us / maxi(n, 1), " us (", n, " passos de ", dt, " s)  ", cont)
 	get_tree().quit()

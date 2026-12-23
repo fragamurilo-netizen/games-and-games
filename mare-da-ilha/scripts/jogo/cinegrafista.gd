@@ -24,6 +24,9 @@ var _t := 0.0
 var _junto := false
 var _cand := 0
 var _t_cand := 0.0
+var _caldo := false
+var _olha_caldo := Vector3.ZERO
+var _lado_caldo := 1.0
 var _cego := 0.0                  # há quanto tempo a água tapa o surfista
 var _t_corte := 0.0
 var _dir := Vector3(0, 0, -1)
@@ -118,7 +121,25 @@ func passo(dt: float) -> void:
 	var fv := 55.0
 	var k := 5.0
 	var livra := true
-	match modo:
+	if s.estado == Surfista.CAINDO and modo in [ATRAS, CANAL, AGUA] and s.t_estado > 0.12:
+		# caldo: sobe para ver por cima da espuma onde ele some e onde a prancha e a cabeça voltam
+		var topo := Vector3(c.x, maxf(mar.altura_em(c.x, c.z), c.y) + 0.35, c.z)
+		var lista: Array[Vector3] = []
+		if not _caldo:
+			_lado_caldo = signf(global_position.x - c.x)       # fica do lado em que já estava
+		for q: Vector3 in [Vector3(5.5, 2.4, 3.5), Vector3(5.5, 3.6, 2.5), Vector3(4.0, 4.6, 2.5), Vector3(2.0, 5.6, 3.0), Vector3(3.0, 4.6, -4.0)]:
+			lista.append(topo + Vector3(_lado_caldo * q.x, q.y, q.z))
+		pos = _escolhe(lista, topo, dt)
+		_caldo = true
+		_olha_caldo = topo
+	elif _caldo and s.t_estado > 0.6:
+		_caldo = false
+		_corte = modo == AGUA
+	match modo if not (_caldo and s.estado == Surfista.CAINDO) else -1:
+		-1:
+			olha = _olha_caldo
+			fv = 52.0
+			k = 5.0
 		ATRAS:
 			if surf and s.onda != null and s.est != null:
 				# anda na mesma linha da onda, alguns metros atrás; no tubo chega mais perto e fica lá dentro
@@ -144,7 +165,7 @@ func passo(dt: float) -> void:
 				livra = false
 				fv = 68.0
 			else:
-				_dir = _dir.slerp(fr, 1.0 - exp(-dt * 2.2)).normalized() if _dir.dot(fr) > -0.95 else (_dir + Vector3(0.05, 0, 0.02)).normalized()
+				_dir = _dir.lerp(fr, 1.0 - exp(-dt * 2.2)).normalized() if _dir.dot(fr) > -0.95 else (_dir + Vector3(0.05, 0, 0.02)).normalized()
 				var d := 4.6 if s.estado != Surfista.TERRA else 3.6
 				pos = c - _dir * d + Vector3(0, 1.45 if s.estado != Surfista.TERRA else 0.75, 0)
 				olha = c + _dir * 2.0 + Vector3(0, 0.25, 0)
@@ -247,7 +268,7 @@ func passo(dt: float) -> void:
 		_olha = _olha.lerp(olha - c, 1.0 - exp(-dt * k * 1.4))
 		_fov = lerpf(_fov, fv, 1.0 - exp(-dt * 3.0))
 	var p := c + _off
-	if modo == PRAIA or (modo == AGUA and not _junto):
+	if modo == PRAIA or (modo == AGUA and not _junto and not (_caldo and s.estado == Surfista.CAINDO)):
 		p = pos                       # tripé: a câmera fica, só o olhar acompanha
 	if livra:
 		p = _livra(p, 0.30)

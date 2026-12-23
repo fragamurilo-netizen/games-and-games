@@ -229,7 +229,8 @@ func _corpo(W: Vector2) -> void:
 			if s.dano.quebrada:
 				draw_line(q + Vector2(-13, 44), q + Vector2(13, 38), Tema.TINTA, 5.0, true)
 	if s.folego < 0.98 or s.estado in [Surfista.MERGULHO, Surfista.CAINDO]:
-		var c := Vector2(W.x * 0.5, W.y - 92)
+		var nota_na_tela: bool = not _nota.is_empty() and _nota["eu"]
+		var c := Vector2(W.x * 0.5 - (430.0 if nota_na_tela else 0.0), W.y - (182.0 if nota_na_tela else 92.0))
 		var cor := Tema.LAGOA if s.folego > 0.35 else (Tema.PERIGO if fmod(_t, 0.5) < 0.3 else Tema.SOL)
 		draw_arc(c, 30, 0, TAU, 48, Color(0, 0, 0, 0.45), 8.0, true)
 		draw_arc(c, 30, -PI * 0.5, -PI * 0.5 + TAU * clampf(s.folego, 0.0, 1.0), 48, cor, 6.0, true)
