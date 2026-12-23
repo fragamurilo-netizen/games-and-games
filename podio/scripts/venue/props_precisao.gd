@@ -159,3 +159,143 @@ static func scope(b: Build, t: Transform3D, h := 1.2) -> void:
 	b.color(DARK, 0.4)
 	b.cyl(Vector3(0, h, -0.16), Vector3(0, h + 0.07, -0.24), 0.018, 8)
 	b.at(old)
+
+
+# ------------------------------------------------------------------ tiro com arco
+
+## Alvo de arco: fardo de espuma em cavalete de madeira de três pés, face de 122 cm, número embaixo e estacas de
+## amarração. O centro da face fica na origem da peça (a 1,30 m do chão), virada para +Z.
+static func butt(parent: Node3D, b: Build, t: Transform3D, R := 0.61, num := "1") -> void:
+	var old := b.xf
+	b.at(t)
+	var s := R * 2.18
+	# fardo em camadas
+	for k in 6:
+		b.color(Color("#d9c99a") if k % 2 == 0 else Color("#cdbb88"), 0.95)
+		b.box(Vector3(0, -s * 0.5 + (k + 0.5) * s / 6.0, -0.13), Vector3(s, s / 6.0 - 0.006, 0.24))
+	b.color(Color("#5a4630"), 0.8)
+	for sx: float in [-0.36, 0.36]:
+		b.box(Vector3(sx * s, 0, -0.005), Vector3(0.035, s + 0.02, 0.012))
+	b.color(Color("#f1efe6"), 0.9)
+	b.box(Vector3(0, 0, -0.006), Vector3(R * 2.06, R * 2.06, 0.006))
+	target_face(b, R, "arco", 0.0)
+	# cavalete
+	b.color(WOOD, 0.85)
+	b.cyl(Vector3(-0.62, -1.3, 0.10), Vector3(-0.42, 0.86, -0.27), 0.04, 6)
+	b.cyl(Vector3(0.62, -1.3, 0.10), Vector3(0.42, 0.86, -0.27), 0.04, 6)
+	b.cyl(Vector3(0, -1.3, -1.25), Vector3(0, 0.86, -0.30), 0.04, 6)
+	b.box(Vector3(0, -0.70, -0.06), Vector3(1.3, 0.07, 0.05))
+	b.box(Vector3(0, -0.66, -0.13), Vector3(1.25, 0.04, 0.26))
+	# estacas e cabos
+	b.color(STEEL, 0.5)
+	for sx: float in [-1.0, 1.0]:
+		b.cyl(Vector3(sx * 0.45, 0.8, -0.28), Vector3(sx * 1.6, -1.3, -1.5), 0.006, 4)
+	# placa do número
+	b.color(NAVY, 0.6)
+	b.box(Vector3(0, -0.98, 0.07), Vector3(0.42, 0.34, 0.02))
+	b.at(old)
+	var l := Stage.label(parent, num, t * Vector3(0, -0.98, 0.085), 0.30, Color.WHITE)
+	l.basis = t.basis
+	l.double_sided = false
+
+
+## Bandeirola de vento numa haste (em cima do alvo ou na linha). Devolve o nó do pano: gire em Y para onde o vento vai
+## e incline em Z conforme a força (0 caída, 1 esticada) com wind_flag_set.
+static func wind_flag(parent: Node3D, p: Vector3, h := 0.9, col := Color("#ff5a4e")) -> Node3D:
+	var b := Build.new()
+	b.color(Color("#d8dbe2"), 0.4)
+	b.cyl(p, p + Vector3.UP * h, 0.008, 5)
+	parent.add_child(b.node())
+	var c := Build.new()
+	c.color(col, 0.85)
+	c.quad(Vector3(0, 0, 0), Vector3(0.42, -0.02, 0), Vector3(0.42, -0.24, 0), Vector3(0, -0.22, 0))
+	c.quad(Vector3(0, 0, 0), Vector3(0, -0.22, 0), Vector3(0.42, -0.24, 0), Vector3(0.42, -0.02, 0))
+	var n := c.node(null, false)
+	n.position = p + Vector3.UP * h
+	parent.add_child(n)
+	return n
+
+
+## Aponta a bandeirola: w = vento no mundo (x, z) em m/s.
+static func wind_flag_set(n: Node3D, w: Vector2, t: float) -> void:
+	var f := clampf(w.length() / 5.0, 0.0, 1.0)
+	n.rotation = Vector3(0, -atan2(w.y, w.x) + sin(t * 7.0 + n.position.x) * 0.12 * (0.4 + f), -(1.0 - f) * 1.25 + sin(t * 5.0) * 0.06)
+
+
+## Relógio de contagem com semáforo (verde, amarelo, vermelho) num pedestal. Devolve {"txt": Label3D, "luz": [nós]}.
+static func shot_clock(parent: Node3D, t: Transform3D) -> Dictionary:
+	var b := Build.new()
+	b.at(t)
+	b.color(STEEL, 0.4)
+	b.cyl(Vector3(0, 0, 0), Vector3(0, 1.1, 0), 0.03, 6)
+	b.box(Vector3(0, 0.02, 0), Vector3(0.5, 0.04, 0.4))
+	b.color(DARK, 0.4)
+	b.box(Vector3(0, 1.45, 0), Vector3(1.0, 0.7, 0.14))
+	b.color(Color(0.04, 0.06, 0.14), 0.3)
+	b.glow = 0.5
+	b.box(Vector3(0.16, 1.45, 0.072), Vector3(0.60, 0.56, 0.004))
+	b.glow = 0.0
+	parent.add_child(b.node())
+	var luz: Array = []
+	var cols := [Color("#3ddc5a"), Color("#ffd23d"), Color("#ff3a30")]
+	for k in 3:
+		var lb := Build.new()
+		lb.at(t)
+		lb.color(cols[k], 0.3)
+		lb.glow = 2.4
+		disc(lb, 0.085, 0.075, 16, Vector2(-0.34, 1.66 - k * 0.21))
+		var ln := lb.node(null, false)
+		parent.add_child(ln)
+		luz.append(ln)
+	var l := Stage.label(parent, "20", t * Vector3(0.16, 1.45, 0.08), 0.42, Color("#ffd23d"), Vector3.ZERO, "numero")
+	l.basis = t.basis
+	l.double_sided = false
+	return {"txt": l, "luz": luz}
+
+
+## Suporte de arco no chão com um arco apoiado (figurino da área de espera).
+static func bow_stand(b: Build, t: Transform3D, col := Color("#ff5a4e")) -> void:
+	var old := b.xf
+	b.at(t)
+	b.color(DARK, 0.5)
+	for sx: float in [-1.0, 1.0]:
+		b.cyl(Vector3(sx * 0.22, 0, 0.16), Vector3(0, 0.45, 0), 0.008, 4)
+	b.cyl(Vector3(0, 0, -0.26), Vector3(0, 0.45, 0), 0.008, 4)
+	bow(b, Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 0.86, 0.06)), col)
+	b.at(old)
+
+
+## Arco recurvo olímpico desenhado no Build: punho, lâminas, mira, estabilizador longo e dois laterais.
+## Origem no punho; as lâminas seguem Y, o alvo fica em +Z e a corda em -Z (a corda é do esporte, que a estica).
+static func bow(b: Build, t: Transform3D, col := Color("#ff5a4e")) -> void:
+	var old := b.xf
+	b.at(old * t)
+	# punho usinado, com janela
+	b.color(col, 0.3)
+	b.tube([Vector3(0, -0.32, 0.03), Vector3(0, -0.16, -0.035), Vector3(0, -0.04, -0.045), Vector3(0, 0.06, -0.02), Vector3(0, 0.20, -0.03), Vector3(0, 0.32, 0.03)], [0.016, 0.020, 0.024, 0.015, 0.018, 0.016], 8)
+	b.color(DARK, 0.6)
+	b.tube([Vector3(0, -0.09, -0.05), Vector3(0, -0.02, -0.062), Vector3(0, 0.03, -0.045)], [0.02, 0.023, 0.018], 8)
+	# lâminas recurvas
+	b.color(Color("#f4f4f4"), 0.35)
+	for s: float in [-1.0, 1.0]:
+		b.tube([Vector3(0, 0.30 * s, 0.03), Vector3(0, 0.48 * s, 0.02), Vector3(0, 0.66 * s, -0.04), Vector3(0, 0.78 * s, -0.11), Vector3(0, 0.84 * s, -0.10)], [0.017, 0.015, 0.012, 0.009, 0.007], 6, false)
+		b.color(DARK, 0.5)
+		b.box(Vector3(0, 0.31 * s, 0.03), Vector3(0.036, 0.05, 0.03))
+		b.color(Color("#f4f4f4"), 0.35)
+	# mira: haste, trilho e pino
+	b.color(DARK, 0.4)
+	b.cyl(Vector3(0.022, 0.10, -0.02), Vector3(0.022, 0.10, 0.20), 0.005, 5)
+	b.box(Vector3(0.022, 0.13, 0.20), Vector3(0.008, 0.12, 0.012))
+	b.ring(Vector3(0.022, 0.14, 0.205), 0.011, 0.002, Vector3(0, 0, 1), 10, 4)
+	# estabilizadores
+	b.cyl(Vector3(0, -0.06, 0.0), Vector3(0, -0.10, 0.78), 0.008, 6)
+	b.color(col, 0.4)
+	b.cyl(Vector3(0, -0.10, 0.74), Vector3(0, -0.103, 0.80), 0.016, 8)
+	b.color(DARK, 0.4)
+	for s: float in [-1.0, 1.0]:
+		b.cyl(Vector3(0, -0.07, 0.03), Vector3(0.13 * s, -0.12, -0.26), 0.006, 5)
+		b.cyl(Vector3(0.13 * s, -0.12, -0.24), Vector3(0.137 * s, -0.123, -0.29), 0.013, 6)
+	# apoio da flecha e botão de pressão
+	b.color(STEEL, 0.4)
+	b.cyl(Vector3(-0.02, 0.05, -0.01), Vector3(0.02, 0.05, -0.01), 0.004, 4)
+	b.at(old)
