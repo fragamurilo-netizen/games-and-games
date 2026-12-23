@@ -731,3 +731,254 @@ static func bin(b: Build, p: Vector3) -> void:
 	b.lathe(p, [[0.0, 0.0], [0.2, 0.0], [0.2, 0.02], [0.24, 0.7], [0.26, 0.72], [0.24, 0.72], [0.19, 0.04]], 14)
 	b.color(Color("#16181e"), 0.5).mat("plastico")
 	b.lathe(p + Vector3(0, 0.6, 0), [[0.235, 0.0], [0.255, 0.13], [0.27, 0.10], [0.26, 0.0]], 14)
+
+
+# ------------------------------------------------------------------ levantamento de peso
+
+## Anilhas oficiais: [kg, cor, raio, largura]. As de 10 kg para cima são de borracha, com 45 cm de diâmetro.
+const PLATES := [[25.0, "#c8262f", 0.225, 0.064], [20.0, "#2450c4", 0.225, 0.054], [15.0, "#eebb18", 0.225, 0.042], [10.0, "#23904a", 0.225, 0.034],
+	[5.0, "#f2f2f2", 0.115, 0.027], [2.5, "#c8262f", 0.095, 0.02], [2.0, "#2450c4", 0.086, 0.018], [1.5, "#eebb18", 0.078, 0.016], [1.0, "#23904a", 0.07, 0.014], [0.5, "#f2f2f2", 0.062, 0.012]]
+
+
+## Uma anilha em x (a face de dentro), crescendo para o lado s (+1 ou -1) do eixo X da peça.
+static func plate(b: Build, x: float, s: float, spec: Array) -> void:
+	var R: float = spec[2]
+	var th: float = spec[3]
+	var old := b.xf
+	b.at(old * Transform3D(Basis(Vector3.BACK, -PI * 0.5 * s), Vector3(x * s, 0, 0)))
+	var c := Color(str(spec[1]))
+	if R > 0.2:
+		# borracha com aro rebaixado, friso claro e cubo de aço
+		b.color(c, 0.62).mat("borracha")
+		b.lathe(Vector3.ZERO, [[0.074, 0.0], [0.078, th * 0.14], [R * 0.84, th * 0.14], [R * 0.9, 0.0], [R - 0.004, 0.0], [R, 0.005], [R, th - 0.005], [R - 0.004, th], [R * 0.9, th], [R * 0.84, th * 0.86], [0.078, th * 0.86], [0.074, th]], 40)
+		b.color(c.lightened(0.55), 0.6).mat("pintura")
+		for y: float in [th * 0.14 - 0.0006, th * 0.86 + 0.0006]:
+			b.lathe(Vector3.ZERO, [[R * 0.56, y], [R * 0.62, y]], 40)
+		b.color(Color("#cfd3db"), 0.3).mat("metal_escovado")
+		b.lathe(Vector3.ZERO, [[0.0255, -0.001], [0.07, -0.001], [0.075, 0.004], [0.075, th - 0.004], [0.07, th + 0.001], [0.0255, th + 0.001]], 24)
+	else:
+		b.color(c, 0.5).mat("metal_pintado")
+		b.lathe(Vector3.ZERO, [[0.0255, 0.0], [R - 0.004, 0.0], [R, 0.004], [R, th - 0.004], [R - 0.004, th], [0.0255, th]], 28)
+		b.color(c.darkened(0.25), 0.5).mat("metal_pintado")
+		for y: float in [-0.0005, th + 0.0005]:
+			b.lathe(Vector3.ZERO, [[R * 0.55, y], [R * 0.7, y]], 28)
+	b.at(old)
+
+
+## Presilha de 2,5 kg: corpo, anel de aperto e borboleta.
+static func collar(b: Build, x: float, s: float) -> void:
+	var old := b.xf
+	b.at(old * Transform3D(Basis(Vector3.BACK, -PI * 0.5 * s), Vector3(x * s, 0, 0)))
+	b.color(Color("#d9dce3"), 0.25).mat("cromado")
+	b.lathe(Vector3.ZERO, [[0.0255, 0.0], [0.05, 0.0], [0.053, 0.004], [0.053, 0.02], [0.04, 0.024], [0.04, 0.05], [0.036, 0.054], [0.0255, 0.054]], 20)
+	b.color(Color("#2a2e3c"), 0.5).mat("metal_pintado")
+	b.cyl(Vector3(0.04, 0.037, 0), Vector3(0.085, 0.037, 0), 0.007, 6)
+	b.cyl(Vector3(0.085, 0.022, 0), Vector3(0.085, 0.052, 0), 0.009, 6)
+	b.at(old)
+
+
+## Barra olímpica carregada com w kg (20 kg a masculina, 15 kg a feminina; duas presilhas de 2,5 kg).
+## Devolve um nó com o eixo no meio e as duas pontas carregadas em nós próprios ("L" e "R"), para a barra vergar.
+static func barbell(w: float, female := false, loaded := true) -> Node3D:
+	var root := Node3D.new()
+	var half := 0.655
+	var sl := 0.32 if female else 0.415
+	var rs := 0.0125 if female else 0.014
+	var b := Build.new()
+	b.color(Color("#c8ccd6"), 0.28).mat("metal_escovado")
+	b.cyl(Vector3(-half, 0, 0), Vector3(half, 0, 0), rs, 14)
+	# recartilhado em faixas (a feminina não tem a faixa do meio)
+	b.color(Color("#9ea3ae"), 0.6).mat("metal_escovado")
+	for k: Array in [[0.10, 0.48], [0.50, 0.62]] + ([] if female else [[0.0, 0.06]]):
+		for s: float in [-1.0, 1.0]:
+			b.cyl(Vector3(s * float(k[0]), 0, 0), Vector3(s * float(k[1]), 0, 0), rs + 0.0005, 14)
+	root.add_child(b.node())
+	var left := (w - (15.0 if female else 20.0) - 5.0) * 0.5
+	for s: float in [-1.0, 1.0]:
+		var e := Build.new()
+		# ombro da luva, luva e tampa
+		e.color(Color("#b8bcc8"), 0.25).mat("cromado")
+		e.at(Transform3D(Basis(Vector3.BACK, -PI * 0.5 * s), Vector3.ZERO))
+		e.lathe(Vector3.ZERO, [[rs, -0.01], [0.04, -0.01], [0.042, 0.0], [0.042, 0.022], [0.025, 0.03], [0.025, sl], [0.022, sl + 0.004], [0.0, sl + 0.004]], 18)
+		e.at(Transform3D.IDENTITY)
+		var x := 0.031
+		var r := left if loaded else 0.0
+		for p: Array in PLATES:
+			if float(p[0]) < 5.0:
+				continue
+			while r >= float(p[0]) - 0.01 and x < sl - 0.08:
+				r -= float(p[0])
+				plate(e, x, s, p)
+				x += float(p[3]) + 0.0015
+		if loaded:
+			collar(e, x, s)
+			x += 0.056
+		# as anilhas pequenas vão por fora da presilha
+		for p: Array in PLATES:
+			if float(p[0]) >= 5.0:
+				continue
+			while r >= float(p[0]) - 0.01 and x < sl - 0.01:
+				r -= float(p[0])
+				plate(e, x, s, p)
+				x += float(p[3]) + 0.001
+		var n := e.node()
+		n.name = "R" if s > 0 else "L"
+		n.position = Vector3(half * s, 0, 0)
+		root.add_child(n)
+	return root
+
+
+## Plataforma de competição de 4 x 4 m: tábuas com emendas, moldura pintada, faixa central e cantoneiras.
+## A origem fica no centro, no nível do estrado; o tampo fica a h.
+static func lift_platform(b: Build, h := 0.1, col := TEAL) -> void:
+	# base de borracha e tábuas (corridas em X, como a barra)
+	b.color(Color("#1a1c24"), 0.9).mat("borracha")
+	b.box(Vector3(0, 0.012, 0), Vector3(4.06, 0.024, 4.06), Basis.IDENTITY, 0.004)
+	var nb := 20
+	for k in nb:
+		var z := -2.0 + (k + 0.5) * 4.0 / nb
+		for j in 2:
+			var x0 := -2.0 + j * 2.0 + (0.5 if k % 2 == 0 else -0.5) * j
+			var x1 := 2.0 if j == 1 else x0 + 2.0 + (0.5 if k % 2 == 0 else -0.5)
+			b.color(Color("#d9b27a").lerp(Color("#c79c62"), fposmod(k * 0.37 + j * 0.61, 1.0)), 0.5).mat("madeira")
+			b.box(Vector3((x0 + x1) * 0.5, 0.024 + (h - 0.024) * 0.5, z), Vector3(x1 - x0 - 0.002, h - 0.024, 4.0 / nb - 0.002), Basis.IDENTITY, 0.0025)
+	# moldura pintada de 5 cm por dentro da borda e marca do centro
+	b.color(col, 0.55).mat("pintura")
+	for s: float in [-1.0, 1.0]:
+		b.box(Vector3(s * 1.955, h + 0.0006, 0), Vector3(0.05, 0.0012, 3.96), Basis.IDENTITY, 0.0)
+		b.box(Vector3(0, h + 0.0006, s * 1.955), Vector3(3.96, 0.0012, 0.05), Basis.IDENTITY, 0.0)
+	b.color(Color("#f4f4f0"), 0.55).mat("pintura")
+	b.box(Vector3(0, h + 0.0006, 0), Vector3(0.6, 0.0012, 0.03), Basis.IDENTITY, 0.0)
+	b.box(Vector3(0, h + 0.0006, 0), Vector3(0.03, 0.0012, 0.3), Basis.IDENTITY, 0.0)
+	# cantoneira de alumínio na borda e parafusos
+	b.color(Color("#b9bdc8"), 0.35).mat("metal_escovado")
+	for k in 4:
+		var bq := Basis(Vector3.UP, k * PI * 0.5)
+		b.angle(bq * Vector3(-2.02, h + 0.003, 2.02), bq * Vector3(2.02, h + 0.003, 2.02), 0.035, 0.004, Vector3.DOWN)
+		for j in 9:
+			b.rivet(bq * Vector3(-1.8 + j * 0.45, h + 0.004, 2.005), Vector3.UP, 0.005)
+
+
+## Árvore de anilhas: cavalete com pinos e as anilhas guardadas por cor, e barras de reserva deitadas em cima.
+static func plate_rack(b: Build, t: Transform3D, female := false) -> void:
+	var old := b.xf
+	b.at(t)
+	b.color(Color("#2a2e3c"), 0.5).mat("metal_pintado")
+	for sx: float in [-0.75, 0.75]:
+		b.beam(Vector3(sx, 0, -0.3), Vector3(sx, 0, 0.3), 0.06, 0.05)
+		b.beam(Vector3(sx, 0.02, 0), Vector3(sx, 0.62, 0), 0.06, 0.06, Vector3.RIGHT)
+		b.foot(Vector3(sx, 0, -0.28), 0.02, 0.01)
+		b.foot(Vector3(sx, 0, 0.28), 0.02, 0.01)
+	b.beam(Vector3(-0.75, 0.3, 0), Vector3(0.75, 0.3, 0), 0.06, 0.06)
+	b.beam(Vector3(-0.75, 0.62, 0), Vector3(0.75, 0.62, 0), 0.06, 0.06)
+	var xs := [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6]
+	for k in xs.size():
+		for sz: float in [-1.0, 1.0]:
+			var x: float = xs[k]
+			b.color(Color("#b8bcc8"), 0.3).mat("cromado")
+			b.cyl(Vector3(x, 0.3, sz * 0.03), Vector3(x, 0.33, sz * 0.26), 0.024, 10)
+			var spec: Array = PLATES[(k + (0 if sz > 0 else 2)) % 5]
+			var z := 0.05
+			for j in (3 if float(spec[2]) > 0.2 else 4):
+				b.at(t * Transform3D(Basis(Vector3.UP, -PI * 0.5 * sz) * Basis(Vector3.BACK, 0.11), Vector3(x, 0.3 + z * 0.115, 0)))
+				plate(b, z, 1.0, spec)
+				z += float(spec[3]) + 0.003
+				b.at(t)
+	b.at(old)
+
+
+## Mesa de árbitro: cadeira, mesinha com saia, caixa de comando com botão branco e vermelho e bandeirinha.
+## Devolve o lugar de quem senta.
+static func ref_desk(b: Build, t: Transform3D, col := NAVY) -> Transform3D:
+	var old := b.xf
+	b.at(t)
+	b.color(Color("#d9dbe2"), 0.45).mat("plastico")
+	b.box(Vector3(0, 0.72, 0.55), Vector3(0.8, 0.03, 0.5), Basis.IDENTITY, 0.006)
+	b.color(STEEL, 0.4).mat("metal_pintado")
+	for sx: float in [-0.34, 0.34]:
+		b.tube([Vector3(sx, 0.7, 0.36), Vector3(sx, 0.02, 0.36), Vector3(sx, 0.02, 0.74), Vector3(sx, 0.7, 0.74)], 0.012, 6)
+	b.color(col, 0.9).mat("tecido")
+	b.box(Vector3(0, 0.37, 0.81), Vector3(0.82, 0.68, 0.006), Basis.IDENTITY, 0.0)
+	b.color(GOLD, 0.6).mat("lona")
+	b.box(Vector3(0, 0.6, 0.815), Vector3(0.82, 0.03, 0.004), Basis.IDENTITY, 0.0)
+	b.color(DARK, 0.5).mat("plastico")
+	b.rbox(Vector3(0, 0.765, 0.52), Vector3(0.26, 0.06, 0.16), 0.012)
+	b.color(Color("#f4f4f4"), 0.4).mat("plastico")
+	b.lathe(Vector3(-0.06, 0.795, 0.52), [[0.03, 0.0], [0.03, 0.012], [0.024, 0.018], [0.0, 0.018]], 12)
+	b.color(Color("#e8202c"), 0.4).mat("plastico")
+	b.lathe(Vector3(0.06, 0.795, 0.52), [[0.03, 0.0], [0.03, 0.012], [0.024, 0.018], [0.0, 0.018]], 12)
+	b.color(Color("#16181e"), 0.7).mat("borracha")
+	b.tube([Vector3(0.13, 0.76, 0.52), Vector3(0.3, 0.74, 0.6), Vector3(0.38, 0.4, 0.78), Vector3(0.4, 0.01, 0.9), Vector3(0.9, 0.01, 1.3)], 0.006, 5)
+	Props.bottle(b, Vector3(-0.3, 0.735, 0.62), TEAL)
+	b.at(old)
+	return Props.chair(b, t, col)
+
+
+## Luzes dos árbitros para o público e o atleta: barra com três lanternas duplas num poste.
+## Devolve [[branca, vermelha], ...] (nós para acender com lights_set).
+static func ref_lights(parent: Node3D, t: Transform3D, h := 2.4) -> Array:
+	var b := Build.new()
+	b.at(t)
+	b.color(STEEL, 0.4).mat("metal_pintado")
+	b.tube([Vector3(0, 0, 0), Vector3(0, h * 0.5, 0), Vector3(0, h - 0.2, 0)], [0.04, 0.035, 0.03], 8)
+	b.lathe(Vector3.ZERO, [[0.26, 0.0], [0.26, 0.025], [0.05, 0.06]], 14)
+	b.color(DARK, 0.5).mat("metal_pintado")
+	b.rbox(Vector3(0, h, 0), Vector3(1.26, 0.44, 0.16), 0.03)
+	for k in 3:
+		b.color(Color("#0a0b10"), 0.4).mat("plastico")
+		b.at(t * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3((k - 1) * 0.4, h, 0.08)))
+		b.lathe(Vector3.ZERO, [[0.15, 0.0], [0.165, 0.06], [0.155, 0.06], [0.14, 0.004], [0.0, 0.004]], 20)
+		b.at(t)
+	parent.add_child(b.node())
+	var out: Array = []
+	for k in 3:
+		var pair: Array = []
+		for c: Color in [Color(1.0, 0.98, 0.92), Color("#ff2a22")]:
+			var lb := Build.new()
+			lb.at(t)
+			lb.color(c, 0.3).mat("led")
+			lb.glow = 2.6
+			disc(lb, 0.138, 0.088, 24, Vector2((k - 1) * 0.4, h))
+			var ln := lb.node(null, false)
+			ln.visible = false
+			parent.add_child(ln)
+			pair.append(ln)
+		out.append(pair)
+	return out
+
+
+## Acende as luzes: v = [] apaga tudo; senão três valores (true branca, false vermelha).
+static func lights_set(lamps: Array, v: Array) -> void:
+	for k in lamps.size():
+		(lamps[k][0] as Node3D).visible = k < v.size() and bool(v[k])
+		(lamps[k][1] as Node3D).visible = k < v.size() and not bool(v[k])
+
+
+## Plataforma de aquecimento: tablado de madeira entre duas faixas de borracha, com suporte de agachamento ao fundo.
+static func warmup_platform(b: Build, t: Transform3D) -> void:
+	var old := b.xf
+	b.at(t)
+	b.color(Color("#1a1c24"), 0.9).mat("borracha")
+	for s: float in [-1.0, 1.0]:
+		b.box(Vector3(s * 1.0, 0.025, 0), Vector3(0.9, 0.05, 2.5), Basis.IDENTITY, 0.006)
+	for k in 5:
+		b.color(Color("#d2a970") if k % 2 == 0 else Color("#c49a60"), 0.5).mat("madeira")
+		b.box(Vector3(-0.44 + k * 0.22, 0.025, 0), Vector3(0.218, 0.05, 2.5), Basis.IDENTITY, 0.003)
+	b.color(Color("#b9bdc8"), 0.35).mat("metal_escovado")
+	for k in 4:
+		var bq := Basis(Vector3.UP, k * PI * 0.5)
+		var hw := 1.46 if k % 2 == 0 else 1.26
+		var hl := 1.26 if k % 2 == 0 else 1.46
+		b.angle(bq * Vector3(-hw, 0.052, hl), bq * Vector3(hw, 0.052, hl), 0.03, 0.004, Vector3.DOWN)
+	# suporte de agachamento
+	b.color(Color("#c8262f"), 0.5).mat("metal_pintado")
+	for s: float in [-1.0, 1.0]:
+		b.beam(Vector3(s * 0.6, 0, -1.7), Vector3(s * 0.6, 1.75, -1.7), 0.07, 0.07, Vector3.RIGHT)
+		b.beam(Vector3(s * 0.6, 0.03, -2.1), Vector3(s * 0.6, 0.03, -1.3), 0.07, 0.06)
+		b.beam(Vector3(s * 0.6, 0.06, -2.05), Vector3(s * 0.6, 0.9, -1.72), 0.05, 0.05, Vector3.RIGHT)
+		b.color(Color("#b8bcc8"), 0.3).mat("cromado")
+		b.box(Vector3(s * 0.6, 1.42, -1.6), Vector3(0.06, 0.02, 0.14), Basis.IDENTITY, 0.004)
+		b.box(Vector3(s * 0.6, 1.46, -1.535), Vector3(0.06, 0.1, 0.012), Basis.IDENTITY, 0.004)
+		b.color(Color("#c8262f"), 0.5).mat("metal_pintado")
+	b.beam(Vector3(-0.6, 0.2, -2.05), Vector3(0.6, 0.2, -2.05), 0.05, 0.05)
+	b.at(old)
