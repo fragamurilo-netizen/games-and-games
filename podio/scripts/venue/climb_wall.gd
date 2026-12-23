@@ -7,6 +7,7 @@ var pts: Array[Vector2] = []       # (altura, avanço) em cada quebra
 var ss: Array[float] = []          # comprimento acumulado
 var base := Vector3.ZERO
 var top := 0.0
+var vols: Array = []               # volumes: [x, s, meia largura, meia altura, saliência, fração do topo plano]
 
 
 func _init(prof: Array, p_base := Vector3.ZERO) -> void:
@@ -24,8 +25,51 @@ func _init(prof: Array, p_base := Vector3.ZERO) -> void:
 	top = s
 
 
-## Ponto da parede: x para a direita de quem escala, y sobe pela parede, z sai dela.
+## Ponto da parede: x para a direita de quem escala, y sobe pela parede, z sai dela. Os volumes empurram o ponto
+## para fora (agarras e escaladores seguem a superfície deles).
 func at(x: float, s: float) -> Transform3D:
+	var t := plane(x, s)
+	var out := 0.0
+	for v: Array in vols:
+		var u := maxf(absf(x - float(v[0])) / float(v[2]), absf(s - float(v[1])) / float(v[3]))
+		if u < 1.0:
+			out = maxf(out, float(v[4]) * minf(1.0, (1.0 - u) / (1.0 - float(v[5]))))
+	if out > 0.0:
+		t.origin += t.basis.z * out
+	return t
+
+
+## Volume (tronco de pirâmide de compensado) preso à parede. Registra a saliência para at().
+func volume(b: Build, x: float, s: float, hw: float, hh: float, d: float, c: Color, flat := 0.3) -> void:
+	var k := [[-1.0, -1.0], [-1.0, 1.0], [1.0, 1.0], [1.0, -1.0]]
+	var lo: Array = []
+	var hi: Array = []
+	for q: Array in k:
+		var t := plane(x + float(q[0]) * hw, s + float(q[1]) * hh)
+		lo.append(t.origin + t.basis.z * 0.003)
+		var t2 := plane(x + float(q[0]) * hw * flat, s + float(q[1]) * hh * flat)
+		hi.append(t2.origin + t2.basis.z * d)
+	var n := plane(x, s).basis.z
+	b.color(c, 0.9)
+	b.quad(hi[0], hi[1], hi[2], hi[3])
+	for i in 4:
+		var j := (i + 1) % 4
+		b.color(c.darkened(0.05 + 0.05 * i), 0.9)
+		var want: Vector3 = ((lo[i] as Vector3) + (lo[j] as Vector3)) * 0.5 - plane(x, s).origin + n * 0.5
+		var pts := [lo[i], lo[j], hi[j], hi[i]]
+		if ((pts[2] as Vector3) - (pts[0] as Vector3)).cross((pts[1] as Vector3) - (pts[0] as Vector3)).dot(want) < 0.0:
+			pts.reverse()
+		b.quad(pts[0], pts[1], pts[2], pts[3])
+	# parafusos nos cantos
+	b.color(Color("#c8ccd4"), 0.3)
+	for q: Array in k:
+		var t := at(x + float(q[0]) * hw * 0.86, s + float(q[1]) * hh * 0.86)
+		b.cyl(t.origin, t.origin + t.basis.z * 0.012, 0.014, 6)
+	vols.append([x, s, hw, hh, d, flat])
+
+
+## Ponto da parede lisa, sem os volumes.
+func plane(x: float, s: float) -> Transform3D:
 	var i := 0
 	while i < ss.size() - 2 and s > ss[i + 1]:
 		i += 1
@@ -103,6 +147,15 @@ func hold(b: Build, x: float, s: float, kind: int, c: Color, rot := 0.0, k := 1.
 			b.box(Vector3(0, 0.004, 0.036) * k, Vector3(0.15, 0.02, 0.02) * k)
 		3:
 			b.ball(Vector3(0, 0, 0.035) * k, 0.075 * k, 10, Vector3(0.62, 1.7, 0.9))
+		4:
+			# agarra padrão da via de velocidade: corpo largo em gota com a pega funda num dos lados
+			b.ball(Vector3(0, 0, 0.02) * k, 0.15 * k, 14, Vector3(1.25, 0.85, 0.42))
+			b.ball(Vector3(0.10, 0.07, 0.035) * k, 0.085 * k, 10, Vector3(1.2, 0.7, 0.6))
+			b.ball(Vector3(-0.11, 0.05, 0.03) * k, 0.07 * k, 10, Vector3(1.0, 0.8, 0.6))
+			b.ball(Vector3(0, -0.07, 0.03) * k, 0.07 * k, 10, Vector3(1.6, 0.6, 0.55))
+		5:
+			# apoio de pé padrão: botão pequeno
+			b.ball(Vector3(0, 0, 0.012) * k, 0.045 * k, 10, Vector3(1.2, 0.9, 0.7))
 	b.color(Color("#c8ccd4"), 0.3)
 	b.cyl(Vector3(0, -0.02, 0.05) * k, Vector3(0, -0.02, 0.098) * k, 0.011, 7)
 	b.at(Transform3D.IDENTITY)
