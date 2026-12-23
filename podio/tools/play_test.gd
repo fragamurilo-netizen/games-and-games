@@ -68,7 +68,26 @@ func _run(id: String, a: Dictionary) -> bool:
 		if photo and k < shots.size() and s.t + (s.pt if s.phase == "fim" else 0.0) > shots[k] - 0.5:
 			Cloth.tick()     # o tecido já chega balançando na foto
 		if photo and k < shots.size() and s.phase != "intro" and s.t + (s.pt if s.phase == "fim" else 0.0) >= shots[k]:
-			await _snap("%s_%s_%d.jpg" % [a.get("out", "/tmp/s"), id, k])
+			if a.has("perto"):
+				# foto de perto do atleta do jogador, com o que ele veste e segura
+				var who: Athlete = s.athlete_of(s.me) if s.athlete_of(s.me) != null else (s.ath[0] if not s.ath.is_empty() else null)
+				if who != null:
+					var c2 := Camera3D.new()
+					add_child(c2)
+					var g := who.global_transform
+					var hp := g.origin + Vector3(0, who.hip_h, 0)
+					var dist := float(a.get("perto", 3.2))
+					c2.global_position = hp + g.basis.z * dist + g.basis.x * dist * 0.45 + Vector3(0, 0.45, 0)
+					c2.look_at(hp + Vector3(0, 0.15, 0))
+					c2.fov = 32
+					c2.make_current()
+					hud.visible = false
+					await _snap("%s_%s_%d.jpg" % [a.get("out", "/tmp/s"), id, k])
+					hud.visible = true
+					c2.queue_free()
+					s.cam.make_current()
+			else:
+				await _snap("%s_%s_%d.jpg" % [a.get("out", "/tmp/s"), id, k])
 			k += 1
 			if k >= shots.size() and not a.has("tudo"):
 				break

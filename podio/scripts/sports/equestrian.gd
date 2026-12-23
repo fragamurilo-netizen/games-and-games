@@ -151,6 +151,7 @@ func _arena_jumps() -> void:
 			_fence(float(plan[i][0]), str(plan[i][1]), float(plan[i][2]), i)
 	_gate(2.0, "LARGADA")
 	_gate(L - 2.0, "CHEGADA")
+	_dress_jumps()
 	vref = 6.25
 
 
@@ -194,6 +195,7 @@ func _field() -> void:
 		k += 1
 	_gate(2.0, "LARGADA")
 	_gate(L - 2.0, "CHEGADA")
+	_dress_field()
 	vmin = 6.0
 	vmax = 11.0
 	vref = 9.0
@@ -312,14 +314,33 @@ func _fence(d: float, tipo: String, h: float, idx: int) -> void:
 		var zs := {}
 		for r: Array in rows:
 			zs[float(r[0])] = maxf(float(zs.get(float(r[0]), 0.0)), float(r[1]))
+		var zmin := 99.0
 		for z: float in zs:
+			zmin = minf(zmin, z)
 			for sx: float in [-1.0, 1.0]:
-				b.color(Color("#f4f4f0"), 0.6)
-				b.box(Vector3(sx * (w * 0.5 + 0.12), (float(zs[z]) + 0.35) * 0.5, z), Vector3(0.10, float(zs[z]) + 0.35, 0.10))
-				b.color(c, 0.6)
-				b.box(Vector3(sx * (w * 0.5 + 0.55), (float(zs[z]) + 0.1) * 0.42, z), Vector3(0.75, (float(zs[z]) + 0.1) * 0.84, 0.06))
-				b.color(Color("#2f7a34"), 0.95)
-				b.ball(Vector3(sx * (w * 0.5 + 0.55), 0.22, z + 0.35), 0.26, 8, Vector3(1.4, 0.9, 1.0))
+				_wing(b, sx, w, float(zs[z]), z, c, idx)
+		# suportes de metal de cada vara
+		b.color(Color("#c9ced8"), 0.35)
+		for r: Array in rows:
+			for sx: float in [-1.0, 1.0]:
+				b.box(Vector3(sx * (w * 0.5 + 0.05), float(r[1]) - 0.055, float(r[0])), Vector3(0.07, 0.025, 0.13))
+				b.box(Vector3(sx * (w * 0.5 + 0.075), float(r[1]) - 0.02, float(r[0])), Vector3(0.02, 0.09, 0.11))
+		if tipo != "ria" and tipo != "muro":
+			_flowers(b, w * 0.9, zmin - 0.42, c, idx)
+			# vara de chão, que marca a base do salto
+			b.color(Color("#f4f4f0"), 0.5)
+			b.cyl(Vector3(-w * 0.5, 0.05, zmin - 0.18), Vector3(w * 0.5, 0.05, zmin - 0.18), 0.048, 10)
+		if tipo == "muro":
+			# pilares e capa do muro
+			b.color(Color("#a8866a"), 0.9)
+			for sx: float in [-1.0, 1.0]:
+				b.box(Vector3(sx * w * 0.42, h * 0.5 + 0.06, 0), Vector3(0.36, h + 0.12, 0.52))
+				b.color(Color("#e8e2d2"), 0.8)
+				b.box(Vector3(sx * w * 0.42, h + 0.15, 0), Vector3(0.44, 0.07, 0.60))
+				b.ball(Vector3(sx * w * 0.42, h + 0.29, 0), 0.11, 12)
+				b.color(Color("#a8866a"), 0.9)
+			b.color(Color("#e8e2d2"), 0.8)
+			b.box(Vector3(0, h - 0.11, 0), Vector3(w * 0.72, 0.06, 0.50))
 		for r: Array in rows:
 			var pole := Build.new()
 			for q in 6:
@@ -333,6 +354,261 @@ func _fence(d: float, tipo: String, h: float, idx: int) -> void:
 	if not fixo or tipo != "agua":
 		Stage.label(root, str(fences.size() + 1), Vector3(-w * 0.5 - (0.55 if not fixo else 0.3), h + 0.45, 0.06), 0.4, Color.WHITE, Vector3(0, 0, 0))
 	fences.append({"s": d, "h": h, "w": w, "tipo": tipo, "vara": vara, "feito": false, "deep": deep, "ref": 0})
+
+
+## Asa do obstáculo: dois montantes com pés, travessas ou treliça, esfera no topo e um pinheirinho no vaso.
+func _wing(b: Build, sx: float, w: float, h: float, z: float, c: Color, idx: int) -> void:
+	var x0 := sx * (w * 0.5 + 0.12)
+	var x1 := sx * (w * 0.5 + 1.02)
+	var h0 := h + 0.42
+	var h1 := h * 0.62 + 0.30
+	var white := Color("#f4f4f0")
+	b.color(white, 0.55)
+	b.box(Vector3(x0, h0 * 0.5, z), Vector3(0.09, h0, 0.09))
+	b.box(Vector3(x1, h1 * 0.5, z), Vector3(0.09, h1, 0.09))
+	for x: float in [x0, x1]:
+		b.box(Vector3(x, 0.035, z), Vector3(0.10, 0.07, 0.62))
+	b.color(Hud.GOLD, 0.35)
+	b.ball(Vector3(x0, h0 + 0.07, z), 0.075, 12)
+	b.ball(Vector3(x1, h1 + 0.06, z), 0.06, 12)
+	match idx % 3:
+		0:
+			# travessas horizontais em duas cores, com a de cima em rampa
+			for k in 5:
+				var y := 0.16 + k * (h1 - 0.22) / 4.0
+				b.color(c if k % 2 == 0 else white, 0.55)
+				b.box(Vector3((x0 + x1) * 0.5, y, z), Vector3(0.84, 0.075, 0.04))
+			b.color(c, 0.55)
+			b.cyl(Vector3(x0, h0 - 0.10, z), Vector3(x1, h1 - 0.05, z), 0.035, 8)
+		1:
+			# painel cheio com faixa diagonal
+			b.color(c, 0.55)
+			b.box(Vector3((x0 + x1) * 0.5, h1 * 0.5, z), Vector3(0.84, h1 - 0.16, 0.035))
+			b.color(white, 0.55)
+			b.cyl(Vector3(x0, 0.16, z + 0.02), Vector3(x1, h1 - 0.10, z + 0.02), 0.045, 6)
+			b.cyl(Vector3(x0, 0.16, z - 0.02), Vector3(x1, h1 - 0.10, z - 0.02), 0.045, 6)
+			b.cyl(Vector3(x0, h0 - 0.10, z), Vector3(x1, h1 - 0.05, z), 0.035, 8)
+		_:
+			# treliça
+			b.color(c, 0.55)
+			for k in 4:
+				var u0 := k / 4.0
+				var u1 := (k + 1) / 4.0
+				b.cyl(Vector3(lerpf(x0, x1, u0), 0.12, z), Vector3(lerpf(x0, x1, u1), lerpf(h0, h1, u1) - 0.12, z), 0.022, 6)
+				b.cyl(Vector3(lerpf(x0, x1, u1), 0.12, z), Vector3(lerpf(x0, x1, u0), lerpf(h0, h1, u0) - 0.12, z), 0.022, 6)
+			b.color(white, 0.55)
+			b.box(Vector3((x0 + x1) * 0.5, 0.12, z), Vector3(0.84, 0.07, 0.04))
+			b.cyl(Vector3(x0, h0 - 0.10, z), Vector3(x1, h1 - 0.05, z), 0.035, 8)
+	_conifer(b, Vector3(sx * (w * 0.5 + 1.55), 0, z + 0.1), 1.15 + 0.35 * ((idx + int(sx + 1.0)) % 2))
+
+
+## Pinheirinho de vaso.
+func _conifer(b: Build, p: Vector3, h: float) -> void:
+	b.color(Color("#8a5a3a"), 0.8)
+	b.lathe(p, [[0.15, 0.0], [0.20, 0.34], [0.17, 0.34], [0.0, 0.33]], 12)
+	b.color(Color("#24602c"), 0.95)
+	b.lathe(p, [[0.05, 0.36], [0.30, 0.44], [0.24, 0.44 + (h - 0.44) * 0.35], [0.15, 0.44 + (h - 0.44) * 0.7], [0.0, h]], 12)
+
+
+## Canteiro baixo com flores, na frente do obstáculo.
+func _flowers(b: Build, w: float, z: float, c: Color, idx: int) -> void:
+	b.color(Color("#f4f4f0"), 0.6)
+	b.box(Vector3(0, 0.11, z), Vector3(w, 0.22, 0.28))
+	b.color(Color("#2f7a34"), 0.95)
+	b.box(Vector3(0, 0.25, z), Vector3(w * 0.97, 0.10, 0.24))
+	var cols := [c, Color("#ffd23a"), Color("#f4f4f0"), Color("#ff6fa8")]
+	var n := int(w / 0.16)
+	for i in n:
+		var x := -w * 0.47 + i * w * 0.94 / maxf(1.0, n - 1.0)
+		b.color(cols[(i + idx) % cols.size()], 0.7)
+		b.ball(Vector3(x, 0.34 + 0.03 * sin(i * 2.7), z + 0.05 * sin(i * 1.9)), 0.055, 6)
+		b.color(Color("#3c8f3e"), 0.95)
+		b.ball(Vector3(x + 0.05, 0.31, z - 0.04), 0.06, 5, Vector3(1.2, 0.7, 1.0))
+
+
+## Tenda branca de evento: quatro postes, saia e teto em pirâmide.
+func _tent(b: Build, p: Vector3, sz: float, c := Color("#f4f4f0")) -> void:
+	b.color(Color("#c9ced8"), 0.4)
+	for sx: float in [-1.0, 1.0]:
+		for sz2: float in [-1.0, 1.0]:
+			b.cyl(p + Vector3(sx * sz * 0.5, 0, sz2 * sz * 0.5), p + Vector3(sx * sz * 0.5, 2.3, sz2 * sz * 0.5), 0.04, 8)
+	b.color(c, 0.85)
+	b.at(Transform3D(Basis(Vector3.UP, PI * 0.25), p))
+	b.lathe(Vector3.ZERO, [[sz * 0.74, 2.05], [sz * 0.74, 2.35], [sz * 0.36, 3.0], [0.0, 3.45]], 4)
+	b.at(Transform3D.IDENTITY)
+	b.color(Stage.CORAL, 0.6)
+	b.ball(p + Vector3(0, 3.5, 0), 0.09, 8)
+
+
+## Cabine de juiz: casinha elevada, com janela, telhado e escada.
+func _hut(b: Build, p: Vector3, yaw: float, w := 3.0, tall := 0.0) -> void:
+	var t := Transform3D(Basis(Vector3.UP, yaw), p)
+	b.at(t)
+	b.color(Color("#c9ced8"), 0.5)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			b.box(Vector3(sx * w * 0.45, (0.5 + tall) * 0.5, sz * 0.8), Vector3(0.10, 0.5 + tall, 0.10))
+	b.color(Color("#e8e2d2"), 0.8)
+	b.box(Vector3(0, 0.56 + tall, 0), Vector3(w + 0.2, 0.12, 2.1))
+	b.box(Vector3(0, 1.05 + tall, 0), Vector3(w, 0.9, 1.9))
+	b.box(Vector3(0, 2.52 + tall, -0.8), Vector3(w, 0.5, 0.3))
+	for sx: float in [-1.0, 1.0]:
+		b.box(Vector3(sx * (w * 0.5 - 0.06), 2.0 + tall, 0), Vector3(0.12, 1.0, 1.9))
+	b.color(Color("#141a2c"), 0.15)
+	b.box(Vector3(0, 2.0 + tall, -0.6), Vector3(w - 0.3, 0.95, 0.06))
+	b.color(Stage.NAVY, 0.6)
+	b.box(Vector3(0, 2.86 + tall, 0), Vector3(w + 0.7, 0.10, 2.7), Basis(Vector3.RIGHT, 0.06))
+	b.color(Stage.CORAL, 0.6)
+	b.box(Vector3(0, 0.80 + tall, 0.96), Vector3(w, 0.36, 0.03))
+	b.at(Transform3D.IDENTITY)
+
+
+## Público em pé atrás da cerca, olhando para dentro.
+func _standing(a: Vector3, c: Vector3, n: int, face: Vector3, sd: int, deep := 2) -> void:
+	var seats: Array = []
+	var bs := Basis.looking_at(-face, Vector3.UP)
+	var rg := RandomNumberGenerator.new()
+	rg.seed = sd
+	for i in n:
+		for k in deep:
+			var p := a.lerp(c, (i + rg.randf() * 0.7) / n) - face * (k * 0.7 + rg.randf() * 0.3)
+			seats.append(Transform3D(bs, p))
+	Stage.crowd(self, seats, 0.8, sd, true)
+
+
+func _dress_jumps() -> void:
+	var b := Build.new()
+	# floreiras ao longo da cerca
+	var x := -44.0
+	while x <= 44.1:
+		for sz: float in [-1.0, 1.0]:
+			b.color(Color("#f4f4f0"), 0.6)
+			b.box(Vector3(x, 0.2, sz * 32.6), Vector3(1.4, 0.4, 0.45))
+			b.color(Color("#2f7a34"), 0.95)
+			b.ball(Vector3(x, 0.52, sz * 32.6), 0.36, 10, Vector3(1.7, 0.7, 0.6))
+			b.color([Stage.CORAL, Color("#ffd23a"), Color("#f4f4f0")][int(absf(x)) % 3], 0.7)
+			for k in 5:
+				b.ball(Vector3(x - 0.5 + k * 0.25, 0.74 + 0.04 * sin(k * 2.1 + x), sz * 32.6 + 0.08 * sin(k * 1.3)), 0.07, 6)
+		x += 8.0
+	# torre do júri, placar e tendas nas cabeceiras
+	_hut(b, Vector3(-51.5, 0, 0), -PI * 0.5, 4.2, 1.6)
+	b.color(Stage.NAVY, 0.5)
+	b.box(Vector3(51.6, 3.4, 0), Vector3(0.3, 3.2, 7.0))
+	b.box(Vector3(51.6, 0.9, -2.8), Vector3(0.22, 1.8, 0.22))
+	b.box(Vector3(51.6, 0.9, 2.8), Vector3(0.22, 1.8, 0.22))
+	for k in 5:
+		_tent(b, Vector3(-56.0, 0, -22.0 + k * 5.2) if k < 2 else Vector3(-56.0, 0, 11.0 + (k - 2) * 5.2), 4.2)
+	# pórtico de entrada da pista
+	var g := _at(0.0)
+	b.color(Stage.NAVY, 0.5)
+	for sx: float in [-1.0, 1.0]:
+		b.box(g * Vector3(sx * 4.6, 2.0, -6.0), Vector3(0.5, 4.0, 0.5))
+	b.box(g * Vector3(0, 4.2, -6.0), Vector3(10.0, 0.9, 0.5), g.basis)
+	add_child(b.node())
+	Stage.label(self, "JOGOS MUNDIAIS 2028", Vector3(51.42, 4.3, 0), 0.62, Color.WHITE, Vector3(0, -90, 0))
+	Stage.label(self, "HIPISMO · SALTOS", Vector3(51.42, 3.2, 0), 0.5, Hud.GOLD, Vector3(0, -90, 0))
+	Stage.label(self, "PISTA", g * Vector3(0, 4.2, -5.72), 0.6, Color.WHITE, Vector3(0, rad_to_deg(atan2(g.basis.z.x, g.basis.z.z)), 0))
+	var cods: Array = []
+	for p: Dictionary in people:
+		cods.append(p["pais"])
+	Stage.flags(self, Vector3(-49.5, 0, -26.0), Vector3(0, 0, 7.4), cods, 7.5)
+	_standing(Vector3(50.0, 0, -30.0), Vector3(50.0, 0, -6.0), 26, Vector3(-1, 0, 0), 11)
+	_standing(Vector3(50.0, 0, 6.0), Vector3(50.0, 0, 30.0), 26, Vector3(-1, 0, 0), 12)
+
+
+func _dress_dressage() -> void:
+	var b := Build.new()
+	# as cinco cabines dos juízes, em volta do picadeiro
+	_hut(b, Vector3(0, 0, 34.6), 0.0, 3.4)
+	_hut(b, Vector3(-7.0, 0, 34.6), 0.0, 2.2)
+	_hut(b, Vector3(7.0, 0, 34.6), 0.0, 2.2)
+	_hut(b, Vector3(13.6, 0, 0), -PI * 0.5, 2.2)
+	_hut(b, Vector3(-13.6, 0, 0), PI * 0.5, 2.2)
+	# postes da cerquinha e canteiros nos cantos
+	b.color(Color("#f4f4f0"), 0.6)
+	var z := -30.0
+	while z <= 30.1:
+		for sx: float in [-1.0, 1.0]:
+			b.box(Vector3(sx * 10.0, 0.19, z), Vector3(0.09, 0.38, 0.09))
+		z += 4.0
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			b.color(Color("#f4f4f0"), 0.6)
+			b.box(Vector3(sx * 11.4, 0.25, sz * 31.4), Vector3(1.2, 0.5, 1.2))
+			b.color(Color("#2f7a34"), 0.95)
+			b.ball(Vector3(sx * 11.4, 0.78, sz * 31.4), 0.6, 12, Vector3(1.0, 0.8, 1.0))
+			b.color([Stage.CORAL, Color("#ffd23a")][int(sx + sz + 2.0) % 2], 0.7)
+			for k in 9:
+				b.ball(Vector3(sx * 11.4 + 0.45 * cos(k * 0.7), 1.0 + 0.12 * sin(k * 1.9), sz * 31.4 + 0.45 * sin(k * 0.7)), 0.08, 6)
+		_conifer(b, Vector3(sx * 12.2, 0, -12.0), 1.5)
+		_conifer(b, Vector3(sx * 12.2, 0, 12.0), 1.5)
+	for k in 3:
+		_tent(b, Vector3(-8.0 + k * 8.0, 0, -41.0), 5.0)
+	add_child(b.node())
+	var cods: Array = []
+	for p: Dictionary in people:
+		cods.append(p["pais"])
+	Stage.flags(self, Vector3(-13.0, 0, -36.5), Vector3(3.7, 0, 0), cods, 7.0)
+	_standing(Vector3(-9.0, 0, -35.0), Vector3(9.0, 0, -35.0), 22, Vector3(0, 0, 1), 21)
+
+
+func _dress_field() -> void:
+	var b := Build.new()
+	var seats: Array = []
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 77
+	# cordas dos dois lados da pista, com estacas, e gente assistindo junto dos obstáculos
+	var d := 0.0
+	var prev := [Vector3.ZERO, Vector3.ZERO]
+	while d < L:
+		var t := _at(d)
+		for k in 2:
+			var sx := -1.0 if k == 0 else 1.0
+			var p := t.origin + t.basis.x * sx * 6.2
+			b.color(Color("#f4f4f0"), 0.7)
+			b.cyl(p, p + Vector3(0, 1.0, 0), 0.03, 6)
+			if d > 0.0:
+				b.color(Color("#e8e2d2"), 0.8)
+				b.cyl(prev[k] + Vector3(0, 0.92, 0), p + Vector3(0, 0.92, 0), 0.012, 4)
+			prev[k] = p
+		d += 6.0
+	for f: Dictionary in fences:
+		var t2 := _at(float(f["s"]) - 6.0)
+		for k in 16:
+			var sx2 := -1.0 if k % 2 == 0 else 1.0
+			var p2 := t2.origin + t2.basis.x * sx2 * rg.randf_range(7.0, 9.4) + t2.basis.z * rg.randf_range(-7.0, 9.0)
+			seats.append(Transform3D(Basis.looking_at(-(t2.origin + t2.basis.z * 6.0 - p2).normalized() * Vector3(1, 0, 1), Vector3.UP), p2))
+		# fardos de feno ao lado do obstáculo
+		var t3 := _at(float(f["s"]))
+		b.color(Color("#d9b45a"), 0.95)
+		for sx3: float in [-1.0, 1.0]:
+			b.at(Transform3D(t3.basis, t3.origin + t3.basis.x * sx3 * (float(f["w"]) * 0.5 + 1.4)))
+			b.box(Vector3(0, 0.25, 0), Vector3(1.1, 0.5, 0.6))
+			b.box(Vector3(0.1, 0.75, 0.05), Vector3(0.9, 0.5, 0.55), Basis(Vector3.UP, 0.4))
+			b.at(Transform3D.IDENTITY)
+		if str(f["tipo"]) == "agua":
+			# juncos e pedras na beira da água
+			for k in 22:
+				var p3 := t3.origin + t3.basis.x * rg.randf_range(-3.6, 3.6) * 1.05 + t3.basis.z * (1.4 + (2.6 if k % 2 == 0 else -1.9) + rg.randf_range(-0.3, 0.3))
+				if k % 3 == 0:
+					b.color(Color("#8a8d8a"), 0.8)
+					b.ball(p3 + Vector3(0, 0.05, 0), rg.randf_range(0.18, 0.34), 8, Vector3(1.3, 0.6, 1.0))
+				else:
+					b.color(Color("#4f7a3a"), 0.9)
+					for q in 4:
+						b.cyl(p3 + Vector3(q * 0.05, 0, 0), p3 + Vector3(q * 0.05 + rg.randf_range(-0.1, 0.1), rg.randf_range(0.6, 1.1), rg.randf_range(-0.1, 0.1)), 0.012, 4)
+	add_child(b.node())
+	Stage.crowd(self, seats, 0.85, 31, true)
+	var cods: Array = []
+	for p: Dictionary in people:
+		cods.append(p["pais"])
+	var t0 := _at(4.0)
+	Stage.flags(self, t0.origin + Vector3(-14.0, 0, -9.0), Vector3(3.6, 0, 0), cods, 7.0)
+	var b2 := Build.new()
+	_tent(b2, t0.origin + Vector3(-8.0, 0, -14.0), 5.0)
+	_tent(b2, t0.origin + Vector3(0.0, 0, -14.0), 5.0)
+	_hut(b2, _at(L - 2.0).origin + Vector3(0, 0, -9.0), PI, 3.4, 1.2)
+	add_child(b2.node())
 
 
 func _rivals() -> void:
@@ -381,18 +657,12 @@ func _arena_dressage() -> void:
 			Vector3(0, 90 if p.x < 0 else (-90 if p.x > 0 else (0 if p.z < 0 else 180)), 0))
 		b.color(Color("#2f7a34"), 0.95)
 		b.ball(p + Vector3(0, 0.72, 0), 0.24, 8, Vector3(1.2, 0.8, 1.2))
-	# mesa dos juízes em C
-	b.color(Color("#e8e2d2"), 0.8)
-	b.box(Vector3(0, 0.6, 34.2), Vector3(5.0, 1.2, 1.4))
-	b.color(Stage.NAVY, 0.7)
-	b.box(Vector3(0, 2.4, 34.6), Vector3(5.6, 0.12, 2.6))
-	for sx: float in [-1.0, 1.0]:
-		b.box(Vector3(sx * 2.6, 1.2, 35.6), Vector3(0.1, 2.4, 0.1))
 	add_child(b.node())
 	var pts := [Vector3(0, 0, -36), Vector3(0, 0, -20), Vector3(0, 0, 0), Vector3(0, 0, 18), Vector3(-5, 0, 27.5), Vector3(-9, 0, 20), Vector3(-9, 0, 4), Vector3(-9, 0, -14),
 		Vector3(-6, 0, -26), Vector3(0, 0, -28.4), Vector3(6, 0, -26), Vector3(9, 0, -14), Vector3(0, 0, 0), Vector3(-9, 0, 14), Vector3(-8.4, 0, 24), Vector3(-3, 0, 28.3),
 		Vector3(4, 0, 28.3), Vector3(8.6, 0, 23), Vector3(9, 0, 8), Vector3(9, 0, -6), Vector3(5, 0, -15), Vector3(0, 0, -13), Vector3(0, 0, -2), Vector3(0, 0, 4)]
 	_spline(pts)
+	_dress_dressage()
 
 
 func _plan_test() -> void:

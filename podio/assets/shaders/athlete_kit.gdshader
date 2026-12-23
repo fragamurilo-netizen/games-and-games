@@ -9,7 +9,9 @@ uniform float seed = 0.0;
 uniform float tela = 0.0;           // painéis de tela nas axilas e nas costas
 uniform float brilho = 0.0;         // cristais do collant
 uniform float elastico = 0.0;       // cós largo de elástico na peça de baixo
-uniform float belt_bot = 0.0;       // cinto com passadores na calça (beisebol)
+uniform float belt_bot = 0.0;
+uniform int sub = 0;                // estampa tom sobre tom da camisa (0 = lisa)
+uniform float crest = 0.0;          // escudo no peito esquerdo       // cinto com passadores na calça (beisebol)
 // Casca do uniforme: UV2.x = 0 peça de cima, 1 peça de baixo, 2 saia; UV2.y = folga (dobras aparecem mais)
 
 void fragment() {
@@ -31,7 +33,41 @@ void fragment() {
 		}
 	} else {
 		c = kit_pattern(top_pattern, top_col, top_col2, top_col3);
+		// estampa tom sobre tom, como nas camisas sublimadas
+		if (sub > 0) {
+			vec2 sp = vec2(c0.x * 0.19 + (c0.z > 0.5 ? c1.x * arm_m : 0.0), c1.z * torso_m);
+			float sv = 0.5;
+			if (sub == 1) {
+				sv = smoothstep(0.42, 0.58, abs(fract((sp.x * sign(c0.y + 0.0001) + sp.y) * 38.0) - 0.5) * 2.0);
+			} else if (sub == 2) {
+				vec2 hx = sp * 44.0;
+				hx.x += 0.5 * floor(hx.y);
+				sv = smoothstep(0.28, 0.40, length(fract(hx) - 0.5));
+			} else if (sub == 3) {
+				sv = smoothstep(0.30, 0.70, fract(sp.y * 12.0)) * smoothstep(0.25, 0.80, c1.z) + 0.5 * (1.0 - smoothstep(0.25, 0.80, c1.z));
+			} else {
+				sv = smoothstep(0.40, 0.60, fract(noise2(sp * 8.0 + seed * 9.0) * 6.0));
+			}
+			float fa = clamp(1.3 - fwidth(sp.y) * 420.0, 0.0, 1.0);
+			c *= 1.0 + (sv - 0.5) * 0.14 * fa;
+		}
 		c = kit_text(c, d);
+		// escudo no peito esquerdo: contorno claro, duas cores do país e uma estrela
+		if (crest > 0.5 && c0.y > 0.0 && c0.z < 0.5) {
+			vec2 q = vec2(c0.x * 0.19 - 0.070, (c1.z - 0.835) * torso_m) / 0.026;
+			float w = q.y > -0.1 ? 0.80 : 0.80 * sqrt(clamp((q.y + 1.0) / 0.9, 0.0, 1.0));
+			float e = min(w - abs(q.x), 0.86 - q.y);
+			float ea = max(fwidth(e), 0.01);
+			float inside = smoothstep(0.0, ea, e);
+			vec3 cc = q.y > 0.28 ? top_col3 : (q.x < 0.0 ? top_col2 : trim_col);
+			if (distance(cc, c) < 0.25) {
+				cc = mix(cc, vec3(1.0) - cc, 0.55);
+			}
+			float star = 1.0 - smoothstep(0.16, 0.16 + ea, length(q - vec2(0.0, 0.56)));
+			cc = mix(cc, text_col, star);
+			cc = mix(text_col, cc, smoothstep(0.10, 0.10 + ea, e));
+			c = mix(c, cc, inside);
+		}
 	}
 	c = mix(trim_col, c, smoothstep(trim_w - 0.001, trim_w + 0.001, d));
 	// barra canelada: gola, punho e perna
