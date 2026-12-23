@@ -209,6 +209,9 @@ func _venue() -> void:
 	_marks()
 	for s: float in [-1.0, 1.0]:
 		_goal(s)
+		if kind == "futebol" or kind == "hoquei":
+			for sx: float in [-1.0, 1.0]:
+				PropsJogo.corner_flag(self, Vector3(sx * HW, 0, s * HL), Color("#ffd23d") if kind == "futebol" else Color("#ff5a4e"), 1.5 if kind == "futebol" else 1.2, 0.0 if sx > 0 else PI)
 
 
 ## Torres de refletores nos cantos.
@@ -330,6 +333,7 @@ func _goal(s: float) -> void:
 		for sx: float in [-1.0, 1.0]:
 			b.box(Vector3(gw * sx, 0.23, z + bk * 0.5), Vector3(0.05, 0.46, gd))
 	add_child(b.node())
+	PropsJogo.goal_trim(self, kind, gw, gh, bk, y, z)
 	# rede solta: teto, fundo e lados, presa na trave e no chão
 	var o := {"cell": 0.12 if kind != "futebol" else 0.14, "folga": 1.0, "barriga": 0.10, "malha": 0.42 if kind == "futebol" else 0.26, "presa": "cb"}
 	var A := Vector3(-gw, y + gh, z)

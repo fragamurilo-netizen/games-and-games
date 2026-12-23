@@ -28,6 +28,28 @@ func _ready() -> void:
 			w.add_child(b.node())
 			cam.position = Vector3(float(a.get("x", 0.0)), float(a.get("h", 0.9)), float(a.get("z", 3.2)))
 			cam.look_at(Vector3(float(a.get("x", 0.0)) * 0.5, 0.0, -3.0))
+		"cesta":
+			Stage.sky(w, "interno", 40.0)
+			Stage.ground(w, "madeira", Vector2(20, 30))
+			var street := a.has("rua")
+			var h := PropsJogo.hoop(w, -1.0, 14.0, 3.05, {"meia": street, "posse": 12 if street else 24})
+			PropsJogo.hoop_clock(h, float(a.get("seg", 7)))
+			cam.position = Vector3(float(a.get("x", 3.4)), float(a.get("h", 2.4)), -14.0 + float(a.get("z", 7.5)))
+			cam.look_at(Vector3(0, float(a.get("ly", 2.3)), -14.0 - 0.3))
+		"traves":
+			Stage.sky(w, "dia", 30.0)
+			Stage.ground(w, "grama", Vector2(60, 40))
+			PropsJogo.goal_trim(w, "futebol", 3.66, 2.44, -2.0, 0.0, -6.0)
+			var b := Build.new()
+			b.color(Color("#f6f7fa"), 0.35)
+			b.tube([Vector3(-3.66, 0, -6), Vector3(-3.66, 2.44, -6), Vector3(3.66, 2.44, -6), Vector3(3.66, 0, -6)], 0.06, 10)
+			w.add_child(b.node())
+			PropsJogo.corner_flag(w, Vector3(-6.5, 0, -5), Color("#ffd23d"))
+			PropsJogo.rugby_posts(w, -14.0)
+			PropsJogo.volley_posts(w, 4.5, 5.4, 2.43, Color("#2a55c0"))
+			Stage.net(w, Vector3(-4.9, 1.43, 0), Vector3(4.9, 1.43, 0), 1.0, 0.1, 0.07)
+			cam.position = Vector3(float(a.get("x", 2.0)), float(a.get("h", 2.6)), float(a.get("z", 9.0)))
+			cam.look_at(Vector3(0, 1.6, -4.0))
 	for i in 14:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_jpg("/tmp/micro_%s%s.jpg" % [what, str(a.get("n", ""))], 0.9)

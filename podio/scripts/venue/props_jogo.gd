@@ -35,12 +35,13 @@ static func hoop(parent: Node3D, s: float, HL: float, RIM: float, o: Dictionary 
 	for x: float in [-0.56, 0.56]:
 		for d: float in [1.35, 2.95]:
 			b.cyl(Vector3(x - 0.05, 0.10, Z.call(d)), Vector3(x + 0.05, 0.10, Z.call(d)), 0.10, 12)
+	var ph := 1.5 if street else 1.12
 	b.color(pad, 0.85)
-	b.box(Vector3(0, 1.08, Z.call(1.14)), Vector3(1.36, 2.15, 0.16))
+	b.box(Vector3(0, ph * 0.5 + 0.02, Z.call(1.14)), Vector3(1.36, ph, 0.16))
 	for x: float in [-0.68, 0.68]:
-		b.box(Vector3(x, 0.62, Z.call(1.75)), Vector3(0.10, 1.2, 1.1))
+		b.box(Vector3(x, ph * 0.5 + 0.02, Z.call(1.75)), Vector3(0.10, ph, 1.1))
 	b.color(pad.lightened(0.25), 0.85)
-	b.box(Vector3(0, 2.0, Z.call(1.05)), Vector3(1.36, 0.10, 0.02))
+	b.box(Vector3(0, ph - 0.08, Z.call(1.055)), Vector3(1.36, 0.10, 0.02))
 	# braço: duas longarinas da base até atrás da tabela, com travessas, escora e o pistão de regulagem
 	var A := Vector3(0, 0.95, Z.call(2.25))
 	var E := Vector3(0, 3.42, Z.call(0.25))
@@ -54,6 +55,12 @@ static func hoop(parent: Node3D, s: float, HL: float, RIM: float, o: Dictionary 
 		b.cyl(q + Vector3(-0.17, 0, 0), q + Vector3(0.17, 0, 0), 0.03, 6)
 	b.color(STEEL, 0.25)
 	b.cyl(Vector3(0, 0.78, Z.call(1.9)), A.lerp(E, 0.35), 0.035, 8)
+	# espuma em volta do braço até 2,15 m, onde um jogador pode bater
+	b.color(pad, 0.85)
+	var bd := (E - A).normalized()
+	var p0 := A.lerp(E, 0.08)
+	var p1 := A + bd * ((2.15 - A.y) / bd.y)
+	b.box((p0 + p1) * 0.5, Vector3(0.52, 0.22, p0.distance_to(p1)), Basis.looking_at(bd, Vector3.UP))
 	# o braço também é acolchoado por baixo, onde um jogador pode bater
 	b.color(pad, 0.85)
 	var mid := E.lerp(C, 0.5)
