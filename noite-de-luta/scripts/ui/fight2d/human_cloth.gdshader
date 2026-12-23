@@ -194,7 +194,9 @@ void fragment() {
 		float wetness = smoothstep(.04, -.05, along + .20 - soak.x * (.45 + 1.1 * tongue)) * smoothstep(.02, .2, soak.x);
 		float drops = smoothstep(.92 - .14 * soak.y, .95, cn(q * vec2(7., 9.))) * smoothstep(.05, .4, soak.y);
 		float k = max(wetness * (.72 + .28 * cn(q * 9.)), drops * .9) * ahead;
-		col = mix(col, mix(vec3(.24, .014, .016), col * vec3(.55, .10, .10), .28), k * .88);
+		// O sangue tira primeiro o azul e o verde do pano. Misturado por igual, o calção azul meio molhado saía roxo.
+		vec3 soaked = mix(vec3(.24, .014, .016), col * vec3(.55, .10, .10), .28);
+		col = mix(col, soaked, clamp(vec3(k * .88, k * 2.1, k * 2.4), 0., 1.));
 		rough = mix(rough, .46, k * .5);
 	}
 	col *= .88 + .22 * weave;

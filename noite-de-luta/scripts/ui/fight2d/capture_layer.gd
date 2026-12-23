@@ -134,6 +134,18 @@ const SETTLE_TALL := 0.945
 const SETTLE_LOW := 0.872
 ## Até onde a perna mais esticada da guarda estica: o quadrado da fração do osso (0,962 deixa o joelho com uns 22 graus).
 const STAND := 0.962
+## Balançado (`reel`, de 0 a 1): quanto o tronco pende e oscila, a cabeça cai, as mãos descem e a bacia afunda.
+const REEL_BOW := 11.0 ## graus para a frente
+const REEL_ROLL := 9.0 ## graus para cada lado
+const REEL_NOD := 16.0 ## graus do queixo para o peito
+const REEL_SINK := 0.060 ## pernas
+const REEL_DRIFT := 0.055 ## pernas, para cada lado
+const REEL_HANDS := 0.55 ## quanto o antebraço da guarda desce
+var _reel := [0.0, 0.0]
+var _reel_t := [0.0, 0.0]
+## A pancada que acabou de entrar: as mãos descem por um instante, sem o tronco ir junto (ele está indo
+## para trás com o golpe). O joelho que cede nessa hora vem do `crouch` da reação (`HitReaction`).
+var _dip := [0.0, 0.0]
 var _trunk_home: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _trunk_near: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 
@@ -542,7 +554,7 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	_feet[i] = feet
 	var firm := float(_firm[i])
 	var seat := _settle(i, got.hip, got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed))
-	feet[0] = seat[0]
+	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase))
 	_feet[i] = feet
 	pose[HIP_F] = _toward(pose[HIP_F], seat[1], firm)
 	pose[HIP_U] = _toward(pose[HIP_U], seat[2], firm)
@@ -615,6 +627,51 @@ func _quiet(i: int, pose: PackedVector3Array, dt: float) -> PackedVector3Array:
 	return pose
 
 
+## Ondas lentas do cambaleio: lado, frente e joelho. Cada atleta tem a sua fase.
+func _reel_waves(i: int, phase: float) -> Vector3:
+	var t := float(_reel_t[i])
+	return Vector3(sin(t * 2.9 + phase * 5.0), sin(t * 4.3 + phase * 3.0 + 1.1), sin(t * 1.7 + phase))
+
+
+## Balançado, a bacia afunda (o joelho cede) e passeia sobre os pés. Em pernas, no eixo do atleta.
+func _reel_seat(i: int, phase: float) -> Vector3:
+	var k := float(_reel[i])
+	if k <= 0.001:
+		return Vector3.ZERO
+	var w := _reel_waves(i, phase)
+	return Vector3(-0.030 * k + 0.028 * k * w.z, -REEL_SINK * k * (0.62 + 0.38 * maxf(0.0, w.y)), REEL_DRIFT * k * w.x)
+
+
+## O corpo de quem sentiu o golpe: o tronco pende para a frente e oscila para os lados, a cabeça cai, as
+## mãos descem. Entra na pose gravada, antes da emenda dos lances, então a reprise repete o mesmo quadro.
+func _stagger(i: int, pose: PackedVector3Array, phase: float, weight: float) -> PackedVector3Array:
+	var k := float(_reel[i]) * weight
+	var dip := float(_dip[i]) * weight
+	if k <= 0.001 and dip <= 0.001:
+		return pose
+	var w := _reel_waves(i, phase)
+	var roll := deg_to_rad(REEL_ROLL * w.x + 0.4 * REEL_ROLL * w.z) * k
+	var bow := deg_to_rad(REEL_BOW * (0.7 + 0.3 * w.y)) * k
+	# Inclinar para a frente é girar em torno da direita do atleta; tombar, em torno da frente.
+	var trunk := Basis(Vector3(1, 0, 0), roll) * Basis(Vector3(0, 0, -1), bow)
+	for n: int in [CHEST_F, CHEST_U, NECK]:
+		pose[n] = (trunk * pose[n]).normalized()
+	var half := Basis(Vector3(1, 0, 0), roll * 0.4) * Basis(Vector3(0, 0, -1), bow * 0.3)
+	for n: int in [HIP_F, HIP_U]:
+		pose[n] = (half * pose[n]).normalized()
+	var nod := Basis(Vector3(1, 0, 0), roll * 1.6 + deg_to_rad(6.0 * w.z) * k) * Basis(Vector3(0, 0, -1), bow + deg_to_rad(REEL_NOD) * k)
+	for n: int in [HEAD_F, HEAD_U]:
+		pose[n] = (nod * pose[n]).normalized()
+	# As mãos saem do queixo: o antebraço desce para a frente do peito e o cotovelo abre.
+	var low := REEL_HANDS * minf(1.0, k + 0.45 * dip)
+	for n: int in [R_FORE, L_FORE]:
+		var out := 0.16 if n == R_FORE else -0.16
+		pose[n] = _toward(pose[n], Vector3(0.80, -0.10 + 0.12 * w.y, out).normalized(), low)
+	for n: int in [R_UP, L_UP]:
+		pose[n] = _toward(pose[n], Vector3(0.10, -1.0, 0.0).normalized(), low * 0.5)
+	return pose
+
+
 ## O pé (0 o de trás, 1 o da frente) está preso na lona neste quadro? Para as provas.
 func resting(i: int, n: int) -> bool:
 	return float(_firm[i]) < 0.02 or (_feet[i].size() == 7 and bool(_walk[i]._held[n]))
@@ -648,13 +705,19 @@ func clear() -> void:
 		_feet[i] = PackedVector3Array()
 		_home[i] = PackedVector3Array()
 		_trunk_home[i] = PackedVector3Array()
+		_reel[i] = 0.0
+		_reel_t[i] = 0.0
+		_dip[i] = 0.0
 
 
 ## Pose gravada deste instante, já misturada (ciclo de guarda, golpe e troca de trecho), no eixo do
 ## atleta. `w` é quanto ela manda no corpo; `strike` quanto o golpe gravado manda nela.
-func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, facing := 0.0) -> Dictionary:
+func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, facing := 0.0, hurt := 0.0, felt := 0.0) -> Dictionary:
 	if not ready():
 		return {}
+	# Quem sentiu o golpe demora a se recompor: o corpo entra no cambaleio em décimos e sai devagar.
+	_reel[i] = hurt if _cold[i] else lerpf(float(_reel[i]), hurt, 1.0 - exp(-maxf(delta, 0.0) * (4.0 if hurt > float(_reel[i]) else 1.6)))
+	_dip[i] = felt if _cold[i] else lerpf(float(_dip[i]), felt, 1.0 - exp(-maxf(delta, 0.0) * (11.0 if felt > float(_dip[i]) else 3.2)))
 	var depth := (float(j.gy) - float(j.hip.y)) / float(j.U)
 	var goal := smoothstep(1.55, 2.75, depth) * (1.0 - smoothstep(0.04, 0.35, float(r.pose.get("fall_mix", 0.0))))
 	var kind := String(cue.get("type", ""))
@@ -690,6 +753,7 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 		# O tempo vem do relógio da própria luta: a mesma cena dá a mesma pose em qualquer cadência.
 		dt = clampf(absf(now - float(_clock[i])) / maxf(0.4, float(r.manner.tempo)), 0.0, 0.1)
 	_clock[i] = now
+	_reel_t[i] = now if cue.has("rhythm") else float(_reel_t[i]) + delta
 	_step[i] = maxf(dt, delta)
 	_w[i] = goal if _cold[i] else lerpf(float(_w[i]), goal, 1.0 - exp(-maxf(dt, delta * 0.2) * (9.0 if goal < float(_w[i]) else 5.0)))
 	var middle := (((j.nl_an as Vector2).x + (j.fl_an as Vector2).x) * 0.5 - (j.hip as Vector2).x) * r.dir / float(j.U)
@@ -750,6 +814,7 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 		var shot := kick(i, r, cue, facing)
 		if not shot.is_empty():
 			pose = _lean_back(pose, shot)
+	pose = _stagger(i, pose, float(r.manner.phase), 1.0 - 0.6 * strike)
 	# Quando o lance muda de repente, a diferença some aos poucos em vez de saltar.
 	var hands := Vector2.ZERO
 	if name != "":

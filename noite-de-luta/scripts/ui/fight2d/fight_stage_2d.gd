@@ -2934,7 +2934,7 @@ static func _flight(v: Vector2, t: float, drag: float) -> Vector2:
 
 ## Um corte aberto solta um leque de gotas. Um raspão solta duas ou três.
 static func _drop_count(f: Dictionary) -> int:
-	return 3 + floori(13.0 * float(f.pw))
+	return 4 + floori(17.0 * float(f.pw))
 
 
 static func _drop_drag(sd: int, i: int) -> float:
@@ -8449,7 +8449,7 @@ func _life(s: Dictionary, poses: Array) -> void:
 				var wob2 := sin(_time * 4.7 + 0.6)
 				p["nl_k"] = float(p.get("nl_k", 0.0)) + 24.0 * rk * maxf(0.0, wob)
 				p["fl_k"] = float(p.get("fl_k", 0.0)) + 24.0 * rk * maxf(0.0, -wob)
-				p["crouch"] = float(p.get("crouch", 0.0)) + 0.13 * rk * (0.6 + 0.4 * wob2)
+				p["crouch"] = float(p.get("crouch", 0.0)) + 0.19 * rk * (0.6 + 0.4 * wob2)
 				p["torso"] = float(p.get("torso", 0.0)) + 9.0 * rk * wob2
 				p["head"] = float(p.get("head", 0.0)) + 14.0 * rk * sin(_time * 2.3 + float(i)) + 8.0 * rk
 				p["x"] = float(p.get("x", 0.0)) - 0.35 * rk + 0.25 * rk * sin(_time * 1.9)
@@ -11292,7 +11292,7 @@ func _pose_doctor() -> void:
 var _stain_pts := PackedVector2Array()
 var _stain_cols := PackedColorArray()
 var _stain_idx := PackedInt32Array()
-const STAIN_LIMIT := 72
+const STAIN_LIMIT := 96
 const RING := [Vector2(1, 0), Vector2(0.766, 0.643), Vector2(0.174, 0.985), Vector2(-0.5, 0.866), Vector2(-0.940, 0.342),
 	Vector2(-0.940, -0.342), Vector2(-0.5, -0.866), Vector2(0.174, -0.985), Vector2(0.766, -0.643)]
 

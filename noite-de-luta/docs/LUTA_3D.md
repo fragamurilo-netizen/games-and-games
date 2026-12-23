@@ -78,6 +78,25 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 - Mãos do árbitro: `ref_hands_apart()` diz quando ele não toca em ninguém; aí cada mão fica na frente do próprio
   quadril. Na linha do meio as duas se encontravam.
 
+## Tranco, cambaleio e sangue
+
+- O tranco do golpe mora em `HitInertia` (cabeça, tronco e saída da linha), é gravado na fita e vale igual na reprise.
+  `FightView3D.ROCK` faz o tranco do tronco (`trunk.z`) inclinar o corpo inteiro em torno do quadril: para trás no
+  golpe na cabeça, dobrando sobre o golpe no corpo. Sem isso só o peito girava e a cabeça rodava no lugar. No
+  quadro do contato o tranco ainda é zero, então a luva chega onde a cabeça estava.
+- Balançado: o motor avisa em `rock` (`FightStage2D.rock`). `Capture.sample` recebe `hurt` e `_stagger` pende o
+  tronco, deixa a cabeça cair e baixa as mãos; `_reel_seat` afunda a bacia e a faz passear sobre os pés
+  (`REEL_*`). Entra em décimos e sai devagar. `felt` (a careta da pancada, `Rig2D.wince`) só baixa as mãos por
+  um instante. Tudo isso altera a pose e os pés que vão para `Capture.tape`.
+- A reação desenhada de lado (`HitReaction`) não chega ao tronco da captura: mexer nela não muda o 3D.
+- Sangue: a trajetória da gota e o lugar da mancha são do palco (`_drop_velocity`, `_spot`) e não mudam com o
+  tamanho desenhado. `ArenaEffects.DROP_SIZE`, `MARK_SIZE` e `SWEAT_SIZE` aumentam só o desenho, porque no tamanho
+  real o sangue some na distância da transmissão. No calção, o sangue tira primeiro o azul e o verde do pano
+  (`human_cloth.gdshader`); misturado por igual, calção azul meio molhado saía roxo.
+- Provas: `tools/tranco_probe.gd` (no CI, "tranco") dá oito golpes limpos e cobra quanto a cabeça gira e viaja e
+  quanto o tronco responde; `--serie=direto` mostra quadro a quadro. `fight_strip.gd --case=abalado` mostra quem
+  ficou balançado; `--case=castigo --sangue=0.8` mostra dano e sangue.
+
 ## Como o chão funciona
 
 - A transmissão 2D diz a posição, quem está por cima e o lance. `FightView3D._floor` (`mat_3d.gd`) monta os dois

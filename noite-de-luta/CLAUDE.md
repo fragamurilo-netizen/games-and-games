@@ -75,6 +75,13 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.97.0 (código 244)
+
+Rodada 212 do HANDOFF. Na luta 3D o tranco do golpe inclina o corpo inteiro (`FightView3D.ROCK`), quem o motor marca
+como balançado cambaleia (`Capture._stagger`, `_reel_seat`) e o sangue aparece: calção sem roxo, gotas e manchas
+maiores (`ArenaEffects.DROP_SIZE`, `MARK_SIZE`). Prova no CI: `tools/tranco_probe.gd`. Como funciona: "Tranco,
+cambaleio e sangue" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
 ## O que entrou na 3.96.0 (código 243)
 
 Rodada 211 do HANDOFF. Luz da luta 3D: plateia na penumbra (`FightView3D.HOUSE`), refletor principal e contraluz mais
