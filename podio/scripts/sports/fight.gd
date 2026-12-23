@@ -598,8 +598,22 @@ func _step_f(i: int, dt: float) -> void:
 						_fall(i)
 		"dor":
 			pos -= u * dt * 0.7 * maxf(0.0, 1.0 - float(f["t"]) * 3.0)
-			if float(f["t"]) > (0.30 if not tkd else 0.42):
+			var dl := 0.30 if not tkd else 0.42
+			# reação ao golpe: estalo rápido (60 ms) e volta mais devagar; no rosto a cabeça vira e vai para trás,
+			# no corpo o tronco dobra e o quadril cede
+			var rt := float(f["t"])
+			var rw := smoothstep(0.0, 0.06, rt) * (1.0 - smoothstep(0.10, dl, rt)) * float(f.get("dor_k", 1.0))
+			var sd := float(f.get("dor_sd", 0.35))
+			if bool(f.get("dor_hi", true)):
+				a.layers = {1: Vector3(-8.0 * rw, 6.0 * sd * rw, 4.0 * sd * rw), 2: Vector3(-10.0 * rw, 8.0 * sd * rw, 0), 3: Vector3(-14.0 * rw, 16.0 * sd * rw, 6.0 * sd * rw), 4: Vector3(-16.0 * rw, 20.0 * sd * rw, 0)}
+				a.hip_offset = Vector3(0, -0.02 * rw, 0)
+			else:
+				a.layers = {1: Vector3(20.0 * rw, 0, 6.0 * sd * rw), 2: Vector3(16.0 * rw, 0, 0), 4: Vector3(-10.0 * rw, 0, 0)}
+				a.hip_offset = Vector3(0, -0.07 * rw, 0)
+			if float(f["t"]) > dl:
 				f["st"] = "livre"
+				a.layers = {}
+				a.hip_offset = Vector3.ZERO
 				a.play("guarda", {"blend": 0.15})
 		"caido":
 			if float(f["t"]) > 1.0 and st == "luta":
@@ -731,8 +745,11 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		o["buf"] = ""
 		oa.layers = {}
 		oa.hip_offset = Vector3.ZERO
-		oa.play("golpe_rosto" if high else "golpe_corpo", {"blend": 0.05, "loop": false, "speed": 1.2})
-		oa.clip_loop = false
+		# a guarda não cai: a cabeça e o tronco recuam com o golpe (ver "dor" em _fighter) e voltam
+		oa.play("guarda", {"blend": 0.08})
+		o["dor_hi"] = high
+		o["dor_sd"] = (1.0 if str(m["l"]).ends_with("_e") else -1.0) * (1.0 if str(m.get("kind", "")) in ["gancho", "giro"] else 0.35)
+		o["dor_k"] = clampf(float(m["dmg"]) * pw / 8.0, 0.5, 1.4)
 	if not tkd and float(o["hp"]) <= 0.0:
 		_down(1 - i)
 	elif tkd and st == "luta" and absi(pts[0] - pts[1]) >= 12:
