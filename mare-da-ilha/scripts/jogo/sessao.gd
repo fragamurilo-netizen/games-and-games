@@ -558,7 +558,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		Perfil.d["camera"] = cam.modo
 		hud.legenda("Câmera: %s" % Cinegrafista.NOMES[cam.modo])
 	elif e.is_action_pressed("replay") and not ultima.is_empty() and eu.estado in [Surfista.SENTADO, Surfista.REMANDO, Surfista.NADANDO, Surfista.TERRA]:
-		tocar_replay(ultima["g"])
+		tocar_replay(ultima["g"], Callable(), int(ultima.get("i", -1)))
 	elif e.is_action_pressed("festa"):
 		festejar(1 + rng.randi() % 6)
 	elif e.is_action_pressed("usa"):
@@ -579,7 +579,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 # ------------------------------------------------------------------ replay
 
-func tocar_replay(g: Gravador, ao_fim := Callable()) -> void:
+## `quem` = surfista da onda gravada (-1 mantém o que a câmera já seguia).
+func tocar_replay(g: Gravador, ao_fim := Callable(), quem := -1) -> void:
 	if g.quadros.size() < 4 or not rep.is_empty():
 		return
 	Engine.time_scale = 1.0
@@ -589,6 +590,8 @@ func tocar_replay(g: Gravador, ao_fim := Callable()) -> void:
 	for a in atletas:
 		antes.gente.append(Gravador.fotografa(a))
 	rep = {"g": g, "t": g.quadros[0].t, "antes": antes, "modo": cam.modo, "fim": ao_fim, "alvo": cam.alvo, "dir": true, "lento": false}
+	if quem >= 0 and quem < atletas.size():
+		cam.alvo = atletas[quem]
 	cam.diretor = true
 	cam.cortar(Cinegrafista.CANAL)
 	hud.replay = true

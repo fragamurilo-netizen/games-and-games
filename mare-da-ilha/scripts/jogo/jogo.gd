@@ -295,7 +295,7 @@ func ver_replay(m: Dictionary, volta: Callable) -> void:
 	se.pausar(false)
 	se.tocar_replay(m["g"], func() -> void:
 		se.pausar(true)
-		volta.call())
+		volta.call(), int(m.get("i", -1)))
 
 
 # ------------------------------------------------------------------ ilha

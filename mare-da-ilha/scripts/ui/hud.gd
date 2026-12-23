@@ -98,9 +98,9 @@ func _draw() -> void:
 			_aula(se.aula)
 	if not _nota.is_empty() and not replay:
 		_juizes(W)
-	if _aviso_t < 3.2:
+	if _aviso_t < 3.2 and not replay:
 		_faixa(W)
-	if _leg_t < 4.0 and _legenda != "":
+	if _leg_t < 4.0 and not replay and _legenda != "":
 		var a := clampf(4.0 - _leg_t, 0.0, 1.0)
 		Tema.texto(self, Vector2(W.x * 0.5, W.y - 118), _legenda, "txt", 22, Color(Tema.ESPUMA, a), 0.5)
 	if se.eu != null and se.eu.estado == Surfista.MERGULHO:
