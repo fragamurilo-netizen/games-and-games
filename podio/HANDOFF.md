@@ -108,6 +108,21 @@ Para criar outro esporte de time, estenda `TeamSport`: `_rules()` define número
 `_end_line` (o que acontece na linha de fundo), `_shoot`, `_quality` (quando a IA chuta) e `_cams`. Com `DBG=1` cada partida
 imprime placar, chutes e posse; sem isso, nada aparece.
 
+**Lutas aprofundadas (23/12/2026, branch `claude/podio-prof-lutas`):** judô, luta livre, taekwondo, espada e boxe.
+- `sports/grapple.gd` (judô e luta): o direcional empurra e puxa o rival, que reage com atraso; inverter a força abre a postura
+  (disco no HUD) e lado + `a` escolhe o golpe. Bloqueio ou contragolpe no anel, golpe repetido rende menos, passividade,
+  saída da área, shido e hansoku-make, yuko/waza-ari/ippon, imobilização (osaekomi) e fuga no judô; na luta, queda (2),
+  arremesso (4 ou 5, com risco), rolamento e reversão no solo, dois períodos, relógio de atividade e critérios de desempate.
+- `sports/fight.gd`: boxe com golpe ao corpo, guarda alta ou baixa que cansa, recuo, pêndulo e mergulho, combinações, cordas,
+  cinco juízes e instrução do corner; taekwondo em melhor de três, giro de 4 e 5, contra-ataque no recuo, gam-jeom, 12 de
+  diferença e desempate por critério. O golpe não depende mais do relógio da animação (sem tela, nenhum golpe acertava).
+- `sports/fencing.gd`: linha alta, média e baixa no ataque e na parada, finta (toque curto), 15 toques em três períodos e
+  minuto extra com prioridade sorteada.
+- `venue/props_lutas.gd` (novo): plataforma elevada, entorno (mesa, técnicos, fotógrafos, entrada, placares vivos) e árbitro
+  central (`ref_new`, `ref_step`, `ref_sign`), que entra pelo `Duel._extra`.
+- Falta: pessoa jogando (só o robô jogou); o robô ainda ganha quase sempre o boxe; chave do torneio, repescagem e os dois
+  bronzes; estrangulamento e chave de braço; clinche e canhoto no boxe; revisão de vídeo no taekwondo.
+
 ## O que falta, na ordem
 
 <!-- falta -->

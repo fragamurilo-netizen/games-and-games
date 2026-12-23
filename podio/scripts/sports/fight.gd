@@ -1008,8 +1008,23 @@ func _ref(dt: float) -> void:
 		goal = Vector3(0, FY, 0)
 		c = Vector3(0, FY, 4)
 	var m := lim - 0.25
+	if st == "luta" and maxf(absf(goal.x), absf(goal.z)) > m + 0.5:
+		# o par está nas cordas do lado de lá: o árbitro fica ao lado, não em cima da luta
+		var g1 := c + ax * 2.1
+		var g2 := c - ax * 2.1
+		goal = g1 if maxf(absf(g1.x), absf(g1.z)) < maxf(absf(g2.x), absf(g2.z)) else g2
 	goal = Vector3(clampf(goal.x, -m, m), FY, clampf(goal.z, -m, m))
 	PropsLutas.ref_step(ath[-1], ref_st, dt, goal, c, 2.2)
+	if st == "luta":
+		# nunca passa entre a câmera e os lutadores
+		var rp: Vector3 = ath[-1].position
+		var k := (rp - c).dot(n * cam_side)
+		if k > 0.0:
+			rp -= n * cam_side * k
+			var along := (rp - c).dot(ax)
+			if absf(along) < 1.5:
+				rp += ax * (1.5 - absf(along)) * (1.0 if along >= 0.0 else -1.0)
+			ath[-1].position = Vector3(clampf(rp.x, -m, m), FY, clampf(rp.z, -m, m))
 
 
 func _clock_txt() -> String:
@@ -1050,6 +1065,9 @@ func _cams() -> void:
 		var o2 := maxf(absf(p2.x), absf(p2.z))
 		if o1 > 3.6 and o2 < o1 - 1.2:
 			cam_side = -cam_side
+			# o árbitro troca de lado junto, para não ficar entre a câmera e a luta
+			var rg := c - n * cam_side * 2.0
+			ath[-1].position = Vector3(clampf(rg.x, -lim + 0.25, lim - 0.25), FY, clampf(rg.z, -lim + 0.25, lim - 0.25))
 	cam.to(c + n * R * cam_side + Vector3(0, 1.55, 0), c + Vector3(0, 1.0, 0), 36, 4.0)
 
 
