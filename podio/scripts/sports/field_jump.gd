@@ -459,7 +459,7 @@ func _vault(dt: float) -> void:
 		hop_q = clampf(1.0 - absf(u - ring_t) / 0.2, 0.0, 1.0)
 		hud.pop("IMPULSÃO PERFEITA" if hop_q > 0.75 else ("BOA IMPULSÃO" if hop_q > 0.35 else "FORA DE HORA"), Hud.TEAL if hop_q > 0.75 else Hud.GOLD)
 	var hq := hop_q if step2 else 0.0
-	var reach := (4.75 if not fem else 3.85) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08)
+	var reach := (4.75 if not fem else 3.62) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08)
 	var L := reach * 0.84
 	var hipw: Vector3
 	var rig := {}

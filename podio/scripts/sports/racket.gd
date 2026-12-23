@@ -6,7 +6,7 @@ extends Duel
 const D := {
 	# meia largura, meio comprimento, rede, recuo do jogador, alcance, velocidade do jogador, tempos (normal, forte, curto, alto)
 	"tenis": {"hw": 4.115, "hl": 11.885, "net": 1.0, "back": 12.6, "reach": 1.15, "run": 4.7, "T": [0.98, 0.66, 1.05, 1.75], "L": 0.52, "win": 4, "slow": 0.86, "hy": 1.0, "bola": 0.05, "som": "raquete"},
-	"mesa": {"hw": 0.7625, "hl": 1.37, "net": 0.1525, "back": 1.95, "reach": 0.75, "run": 2.3, "T": [0.48, 0.30, 0.54, 0.95], "L": 0.13, "win": 9, "slow": 0.60, "hy": 1.02, "bola": 0.02, "som": "mesa"},
+	"mesa": {"hw": 0.7625, "hl": 1.37, "net": 0.1525, "back": 1.95, "reach": 0.75, "run": 2.3, "T": [0.48, 0.30, 0.54, 0.95], "L": 0.13, "win": 7, "slow": 0.60, "hy": 1.02, "bola": 0.02, "som": "mesa"},
 	"badminton": {"hw": 2.59, "hl": 6.7, "net": 1.55, "back": 3.5, "reach": 1.25, "run": 6.0, "T": [1.05, 0.50, 0.85, 1.55], "L": 0.52, "win": 7, "slow": 0.80, "hy": 1.75, "bola": 0.03, "som": "peteca"},
 	"squash": {"hw": 3.2, "hl": 9.75, "net": 0.48, "back": 0.0, "reach": 1.15, "run": 4.0, "T": [0.86, 0.62, 0.95, 1.45], "L": 0.5, "win": 6, "slow": 0.80, "hy": 0.9, "bola": 0.03, "som": "raquete"},
 }

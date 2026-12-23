@@ -54,7 +54,7 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 
 ## Estado
 
-**109 provas jogáveis.** Todas passaram pelo robô do começo ao fim e foram conferidas em foto.
+**150 provas jogáveis.** Todas passaram pelo robô do começo ao fim e foram conferidas em foto.
 
 | Família | Arquivo | Provas |
 |---|---|---|
@@ -79,7 +79,7 @@ imprime placar, chutes e posse; sem isso, nada aparece. Confrontos (semifinal, f
 
 ## O que falta, na ordem
 
-1. Encurtar o tênis de mesa (`mesa_m`): a partida é longa. Sugestão: ganhar em 7.
+1. (feito) Tênis de mesa vai a 7 pontos.
 2. Água nova também em águas abertas e triatlo (`race_pace.gd` ainda usa `Stage.water`).
 3. Rodar todas as provas de novo e o `flow_test` com a campanha inteira. Com 2 dias jogados (15 provas) passou sem falhas.
 4. Workflow de verificação no GitHub, como `verificar-cidades-vivas.yml`.
