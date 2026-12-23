@@ -6,6 +6,6 @@ cd "$(dirname "$0")/.."; export PATH="$HOME/.local/bin:$PATH"
 bash tools/chk.sh | tail -1
 mkdir -p build/windows; touch build/.gdignore
 godot --headless --path . --export-release Windows build/windows/Podio.exe 2>&1 | grep -E "ERR|rror" || true
-cp tools/LEIA-ME-windows.txt build/windows/LEIA-ME.txt
-(cd build/windows && zip -q -9 ../Podio-windows.zip Podio.exe LEIA-ME.txt)
+cp tools/LEIA-ME-windows.txt build/windows/LEIA-ME.txt; cp LICENCAS.txt build/windows/
+(cd build/windows && zip -q -9 ../Podio-windows.zip Podio.exe LEIA-ME.txt LICENCAS.txt)
 ls -la build/Podio-windows.zip

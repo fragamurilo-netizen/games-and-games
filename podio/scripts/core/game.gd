@@ -484,7 +484,7 @@ func _menus(dt: float) -> void:
 				sel = 0
 				t = 0.0
 		"menu":
-			sel = _nav(5, sel)
+			sel = _nav(6, sel)
 			if _ok():
 				match sel:
 					0:
@@ -495,7 +495,8 @@ func _menus(dt: float) -> void:
 					1: _open("lista")
 					2: _open("recordes")
 					3: _open("opcoes")
-					4: get_tree().quit()
+					4: _open("creditos")
+					5: get_tree().quit()
 		"pais", "pais_livre":
 			sel = _nav(DB.countries.size(), sel, 11)
 			if _back():
@@ -577,6 +578,9 @@ func _menus(dt: float) -> void:
 				_opt(sel, d if d != 0 else 1)
 			elif _back():
 				_open("menu")
+		"creditos":
+			if _ok() or _back() or (_clicked and t > 0.4):
+				_open("menu")
 		"controles":
 			_controls()
 		"resultado":
@@ -654,6 +658,7 @@ func _hud(h: Hud) -> void:
 		"recordes": _records(h)
 		"opcoes": _options(h)
 		"controles": _pads(h)
+		"creditos": _credits(h)
 		"carrega": _card(h, 1.0)
 		"prova":
 			if sport != null:
@@ -712,10 +717,10 @@ func _menu(h: Hud) -> void:
 	logo(h, Vector2(370, 150), 100)
 	h.text(Vector2(92, 236), "JOGOS MUNDIAIS 2028 · LOS ANGELES", 24, Hud.GOLD, "texto_forte", -1)
 	var on := not games().is_empty()
-	var it := [["Os Jogos", ("Dia %d de %d com %s" % [mini(int(games()["dia"]) + 1, DAYS), DAYS, Person.country(games()["pais"])["nome"]]) if on else "Escolha um país e dispute o quadro de medalhas"], ["Prova livre", "Qualquer uma das %d provas" % DB.sports.size()], ["Recordes", "Suas marcas e as mundiais"], ["Opções", "Dificuldade, gráficos e som"], ["Sair", ""]]
+	var it := [["Os Jogos", ("Dia %d de %d com %s" % [mini(int(games()["dia"]) + 1, DAYS), DAYS, Person.country(games()["pais"])["nome"]]) if on else "Escolha um país e dispute o quadro de medalhas"], ["Prova livre", "Qualquer uma das %d provas" % DB.sports.size()], ["Recordes", "Suas marcas e as mundiais"], ["Opções", "Dificuldade, gráficos e som"], ["Créditos", "Quem fez o que está aqui dentro"], ["Sair", ""]]
 	for i in it.size():
-		var y := 320.0 + i * 96
-		_button(h, Rect2(70, y, 500 - i * 14, 80), it[i][0], it[i][1], i == sel, str(i))
+		var y := 300.0 + i * 88
+		_button(h, Rect2(70, y, 500 - i * 14, 76), it[i][0], it[i][1], i == sel, str(i))
 
 
 func _button(h: Hud, r: Rect2, a: String, b: String, on: bool, id: String) -> void:
@@ -978,6 +983,33 @@ func _options(h: Hud) -> void:
 	_button(h, Rect2(70, 150 + OPTS.size() * 70 + 10, 420, 60), "Controles e botões", "", sel == OPTS.size(), str(OPTS.size()))
 	_button(h, Rect2(520, 150 + OPTS.size() * 70 + 10, 210, 60), "Voltar", "", sel == OPTS.size() + 1, str(OPTS.size() + 1))
 	h.hint("{left}{right} muda  ·  {back} volta", -1, 24)
+
+
+const CREDITS := [
+	["Movimentos dos atletas", "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), criada com apoio da NSF EIA-0196217", "Uso livre"],
+	["", "Universal Animation Library, de Quaternius", "CC0"],
+	["Corpos, rostos e cabelos", "MakeHuman e MPFB, comunidade MakeHuman", "CC0"],
+	["Água do mar e das piscinas", "Swellborn, jogo irmão deste repositório", ""],
+	["Areia da praia", "Poly Haven", "CC0"],
+	["Bandeiras", "flag-icons, de Panayiotis Lipiridis", "MIT"],
+	["Letras", "Barlow, The Barlow Project Authors", "OFL 1.1"],
+	["Motor do jogo", "Godot Engine, Juan Linietsky, Ariel Manzur e colaboradores", "MIT"],
+	["Sons, músicas e cenários", "Feitos para o Pódio", ""],
+]
+
+
+func _credits(h: Hud) -> void:
+	_shade(h, 0.88)
+	_head(h, "Créditos", "Obrigado a quem deixou seu trabalho aberto para todo mundo usar")
+	var y := 210.0
+	for c: Array in CREDITS:
+		if c[0] != "":
+			h.text(Vector2(72, y), c[0], 28, Hud.GOLD, "destaque", -1)
+		h.text(Vector2(470, y), c[1], 25, Hud.WHITE, "texto_forte", -1, 0, h.W - 470 - 240)
+		h.text(Vector2(h.W - 80, y), c[2], 25, Hud.TEAL, "texto_forte", 1)
+		y += 58.0
+	h.para(Vector2(72, y + 26), "Os Jogos Mundiais 2028 e todos os atletas são inventados. O jogo não tem ligação com nenhum comitê, federação ou patrocinador. As licenças completas estão no arquivo LICENCAS.txt, ao lado do jogo.", 23, h.W - 160, Hud.DIM, "texto_forte")
+	h.hint("{back} volta", -1, 24)
 
 
 const PAD_OPTS := [["Vibração", "vibra", "v"], ["Sensibilidade da alavanca", "stick", "m"], ["Zona morta", "dead", "z"], ["Inverter mira vertical", "invert", "b"], ["Desenho dos botões", "icons", "i"]]

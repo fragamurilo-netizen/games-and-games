@@ -1,6 +1,6 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 22/12/2026. Branch: `claude/project-thread-ddmyl1`. Ainda **sem PR**. Já existe uma prévia para Windows (0.2), gerada
+Atualizado em 23/12/2026. Branch: `claude/project-thread-ddmyl1`. Versão 1.0.0. Pacote do Windows gerado
 por `bash tools/exportar.sh`.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 
@@ -79,12 +79,13 @@ imprime placar, chutes e posse; sem isso, nada aparece. Confrontos (semifinal, f
 
 ## O que falta, na ordem
 
-1. (feito) Tênis de mesa vai a 7 pontos.
-2. (feito) Água aberta usa marola e espuma do Swellborn (`assets/shaders/water.gdshader`).
-3. Rodar todas as provas de novo e o `flow_test` com a campanha inteira. Com 2 dias jogados (15 provas) passou sem falhas.
-4. Workflow de verificação no GitHub, como `verificar-cidades-vivas.yml`.
-5. Licenças e créditos num arquivo e na tela do jogo, e entrada do Pódio no `AGENTS.md` da raiz.
-6. Versão final para Windows, fotos, vídeo e PR para a `main`.
+1. Retorno de quem jogou no Windows: fluidez (F3 mostra os quadros por segundo), controle físico, dificuldade.
+2. Jogos de inverno, se o dono quiser. Hoje o programa é o de verão de 2028.
+
+## Verificação
+
+`bash tools/ci.sh scripts`, `provas` (as 150, uns 2 minutos com 4 núcleos) e `campanha` (os 12 dias, do título à
+cerimônia final). O mesmo roda no GitHub em `.github/workflows/verificar-podio.yml`.
 
 ## Não verificado
 
@@ -94,6 +95,8 @@ imprime placar, chutes e posse; sem isso, nada aparece. Confrontos (semifinal, f
   executável oficial do Godot, então o do Windows só pode ser testado num PC.
 
 ## Origem dos materiais
+
+Textos completos em `LICENCAS.txt`; a tela Créditos do menu mostra o resumo.
 
 - Movimentos: CMU Motion Capture Database (uso livre) e Universal Animation Library do Quaternius (CC0).
   Ver `tools/content/gerar_clipes.py`.
