@@ -54,8 +54,10 @@ vec3 turf_col(vec2 p, float st, float wear, float near, float mid) {
 		c = mix(c, c * vec3(1.18, 1.08, 0.7), 0.35 * smoothstep(0.55, 0.8, fb(p * 0.9 + 4.0)) * mid);
 	}
 	if (wear > 0.0) {
-		vec3 dirt = mix(vec3(0.24, 0.17, 0.08), vec3(0.32, 0.26, 0.12), n(p * 9.0));
-		c = mix(c, mix(c * vec3(1.2, 1.02, 0.62), dirt, smoothstep(0.35, 1.0, wear)), wear * 0.9);
+		// grama rala e amarelada; só no miolo aparece a terra, em manchas
+		vec3 dirt = mix(vec3(0.17, 0.14, 0.06), vec3(0.25, 0.21, 0.09), n(p * 9.0));
+		float bare = smoothstep(0.5, 1.0, wear) * smoothstep(0.3, 0.6, fb(p * 3.1 + 11.0));
+		c = mix(c, mix(c * vec3(1.24, 1.05, 0.6), dirt, bare * 0.75), wear * 0.8);
 	}
 	return c;
 }

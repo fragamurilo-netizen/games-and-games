@@ -20,8 +20,8 @@ void vertex() {
 		pw = go * (1.0 - smoothstep(0.0, 0.05 * rate + 0.02, t)) * 9.0;
 		sz = 0.34 * step(0.01, pw);
 	} else {
-		pw = (0.55 + 0.25 * sin(TIME * 0.7 + ph * 40.0)) * INSTANCE_CUSTOM.w;
-		sz = 0.085;
+		pw = (1.5 + 0.5 * sin(TIME * 0.7 + ph * 40.0)) * INSTANCE_CUSTOM.w;
+		sz = 0.11;
 	}
 	pw *= dark;
 	vec3 c = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;

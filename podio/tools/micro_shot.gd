@@ -50,6 +50,14 @@ func _ready() -> void:
 			Stage.net(w, Vector3(-4.9, 1.43, 0), Vector3(4.9, 1.43, 0), 1.0, 0.1, 0.07)
 			cam.position = Vector3(float(a.get("x", 2.0)), float(a.get("h", 2.6)), float(a.get("z", 9.0)))
 			cam.look_at(Vector3(0, 1.6, -4.0))
+		"torcida":
+			Stage.sky(w, str(a.get("ceu", "interno")), 40.0)
+			Stage.ground(w, "concreto", Vector2(80, 60))
+			Stage.stand(w, Vector3(24, 0, -8), Vector3(-24, 0, -8), 14, {"seed": 4})
+			Stage.boards(w, Vector3(-24, 0, -7.9), Vector3(24, 0, -7.9), 1.0, 0)
+			Stage.hype(float(a.get("festa", 0.3)))
+			cam.position = Vector3(float(a.get("x", 4.0)), float(a.get("h", 4.5)), float(a.get("z", 6.0)))
+			cam.look_at(Vector3(float(a.get("x", 4.0)) - 2.0, float(a.get("ly", 3.5)), -12.0))
 	for i in 14:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_jpg("/tmp/micro_%s%s.jpg" % [what, str(a.get("n", ""))], 0.9)

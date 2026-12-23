@@ -106,7 +106,7 @@ func _load_hole(n: int) -> void:
 	for w: Array in H["areia"]:
 		var p := _blob(w[0], w[1], w[2], w[3], n + 2)
 		polys.append(["areia", p])
-		Stage.patch(root, "areia", p, 0.115)
+		Stage.patch(root, "areia", p, 0.115, {"rastelo": 1.0})
 	# árvores fora da linha de jogo
 	var tr: Array = []
 	var r := RandomNumberGenerator.new()
