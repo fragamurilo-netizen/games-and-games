@@ -1,0 +1,233 @@
+class_name Person
+extends RefCounted
+## Gera atletas: nome do país, idade, corpo, aparência e nível.
+
+const BODIES := {
+	"veloz": [[1.82, 0.05, 0.86, 0.24], [1.70, 0.05, 0.74, 0.28]],
+	"fundo": [[1.75, 0.05, 0.46, 0.10], [1.65, 0.05, 0.42, 0.14]],
+	"forca": [[1.91, 0.05, 0.97, 0.80], [1.79, 0.05, 0.86, 0.74]],
+	"nado": [[1.91, 0.05, 0.78, 0.26], [1.78, 0.05, 0.66, 0.30]],
+	"ginasta": [[1.67, 0.04, 0.97, 0.16], [1.57, 0.04, 0.74, 0.24]],
+	"luta": [[1.77, 0.06, 0.92, 0.32], [1.67, 0.05, 0.78, 0.34]],
+	"alto": [[1.99, 0.06, 0.74, 0.28], [1.85, 0.05, 0.62, 0.32]],
+	"equipe": [[1.82, 0.06, 0.74, 0.27], [1.70, 0.05, 0.62, 0.31]],
+	"tecnico": [[1.78, 0.06, 0.55, 0.42], [1.67, 0.05, 0.45, 0.40]],
+	"leve": [[1.76, 0.05, 0.68, 0.18], [1.65, 0.05, 0.56, 0.24]],
+}
+# tom de pele (claro, escuro), origem do rosto, cores de cabelo
+const LOOKS := {
+	"eu": [["#f0c8a8", "#d8a07a"], {"caucasian": 1.0}, ["#2a1a10", "#5a3a20", "#8a6034", "#c89a58", "#1a120c", "#6a3018"]],
+	"af": [["#7a4e34", "#3c261a"], {"african": 1.0}, ["#120c08"]],
+	"la": [["#d8a078", "#9a6444"], {"caucasian": 0.6, "african": 0.2, "asian": 0.2}, ["#1a100a", "#2c1a10", "#3e2616"]],
+	"as": [["#f0cca4", "#d8a878"], {"asian": 1.0}, ["#0e0a0a", "#161010"]],
+	"se": [["#d8a878", "#a87048"], {"asian": 0.85, "african": 0.15}, ["#0e0a0a"]],
+	"sa": [["#b98458", "#7a5034"], {"caucasian": 0.7, "african": 0.15, "asian": 0.15}, ["#0e0a0a", "#1a100c"]],
+	"me": [["#dca880", "#b07c54"], {"caucasian": 0.9, "african": 0.1}, ["#0e0a08", "#1e120c"]],
+	"ca": [["#e8bc94", "#c89468"], {"asian": 0.6, "caucasian": 0.4}, ["#0e0a08", "#1e120c"]],
+	"pa": [["#a87450", "#744a30"], {"asian": 0.4, "african": 0.4, "caucasian": 0.2}, ["#0e0a08", "#1a100c"]],
+	"et": [["#7a5038", "#4a3022"], {"african": 0.75, "caucasian": 0.25}, ["#0e0a08"]],
+}
+const HAIR_M := ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", "curto1", "curto2", "raspado", "maquina", "maquina", "careca", "rabo"]
+const HAIR_F := ["rabo", "tranca2", "coque2", "rabo", "coque2", "tranca2", "tranca2", "chanel", "chanel2", "franja", "invertido", "tranca", "coque", "curto4", "trancinha"]
+const HAIR_AF_M := ["raspado", "raspado", "maquina", "maquina", "afro", "curto1", "curto1", "careca", "tranca2"]
+const HAIR_AF_F := ["tranca2", "coque2", "afro", "coque2", "tranca2", "trancinha", "maquina", "tranca", "coque"]
+# barba modelada: nome e comprimento em metros (AthleteBody._fur)
+const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005], ["curta", 0.007], ["cheia", 0.011], ["cheia", 0.016],
+	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010]]
+const EYES := {
+	"eu": ["#4a2c18", "#3a2414", "#5e4a2a", "#3e5670", "#34506e", "#4a6249", "#55656f", "#65532f"],
+	"la": ["#3a2414", "#4a2c18", "#2e1c10", "#5e4a2a", "#47562f"], "me": ["#3a2414", "#4a2c18", "#5e4a2a", "#4c5a3e"],
+}
+# genes do rosto e do corpo (data/makehuman.json) e o desvio de cada grupo
+const GENES_FACE := ["nariz_larg", "nariz_comp", "nariz_ponte", "nariz_ponta", "boca_larg", "labios", "labio_sup", "olhos_tam", "olhos_dist", "olhos_incl",
+	"palpebra", "olhos_fundo", "queixo", "queixo_proj", "mandibula", "macas", "bochechas", "orelhas", "orelhas_abertas", "testa", "sobrancelha_osso",
+	"cabeca_larg", "cabeca_comp", "rosto_comp"]
+const GENES_BODY := ["ombros", "quadril", "cintura", "pescoco"]
+const TRACOS := ["calmo", "explosivo", "showman", "timido", "focado", "brincalhao", "frio", "emotivo"]
+
+
+static func country(cod: String) -> Dictionary:
+	for c: Dictionary in DB.countries:
+		if c["cod"] == cod:
+			return c
+	return DB.countries[0]
+
+
+static func col(cod: String, i := 0) -> Color:
+	return Color.html(country(cod)["cores"][i])
+
+
+## Um atleta novo. tipo é a chave de BODIES; forte, a chave do esporte nos "fortes" do país.
+static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGenerator, forte := "") -> Dictionary:
+	var c := country(cod)
+	var total := 0.0
+	for k: String in c["gente"]:
+		total += float(c["gente"][k])
+	var r := rng.randf() * total
+	var g := "eu"
+	for k: String in c["gente"]:
+		r -= float(c["gente"][k])
+		if r <= 0.0:
+			g = k
+			break
+	var nm: Dictionary = DB.names[c["nomes"]]
+	var first: Array = nm[sexo]
+	var last: Array = nm["s"]
+	var nome := str(first[rng.randi() % first.size()])
+	var sobre := str(last[rng.randi() % last.size()])
+	if sexo == "f":
+		for e: Array in [["ov", "ova"], ["ev", "eva"], ["skyi", "ska"], ["sky", "skaya"], ["ski", "ska"], ["cki", "cka"]]:
+			if sobre.ends_with(e[0]):
+				sobre = sobre.trim_suffix(e[0]) + str(e[1])
+				break
+	var lk: Array = LOOKS[g]
+	var bt: Array = BODIES[tipo][0 if sexo == "m" else 1]
+	var tone := Color.html(lk[0][0]).lerp(Color.html(lk[0][1]), rng.randf())
+	var afro := g in ["af", "et"]
+	var hair: String = (HAIR_M if sexo == "m" else HAIR_F)[rng.randi() % (HAIR_M if sexo == "m" else HAIR_F).size()]
+	var barba := 0.0
+	if sexo == "m":
+		if afro:
+			hair = ["", "", "afro", "curto1", "curto1"][rng.randi() % 5]
+		elif rng.randf() < 0.06:
+			hair = ""
+		if rng.randf() < 0.45 and not (g in ["as", "se"]):
+			barba = rng.randf_range(0.35, 1.0)
+	elif afro:
+		hair = ["tranca2", "coque2", "afro", "coque2", "tranca2"][rng.randi() % 5]
+	var forca := 0.42 + float(c["nivel"]) * 0.075 + (0.12 if forte != "" and forte in c["fortes"] else 0.0) + rng.randfn(0.0, 0.07)
+	var hc: Array = lk[2]
+	var num := rng.randi_range(2, 99)
+	var sem := rng.randi()
+	var idade := rng.randi_range(19, 33)
+	var altura := rng.randfn(float(bt[0]), float(bt[1]))
+	var musculo := clampf(rng.randfn(float(bt[2]), 0.05), 0.1, 1.0)
+	var gordura := clampf(rng.randfn(float(bt[3]), 0.05), 0.05, 1.0)
+	var cor := Color.html(str(hc[rng.randi() % hc.size()]))
+	# a aparência tem sorteio próprio: mexer nela não muda a força nem o resultado das provas
+	var ra := RandomNumberGenerator.new()
+	ra.seed = sem
+	var genes := {}
+	for gn: String in GENES_FACE:
+		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.46 if sexo == "m" else 0.40), -1.0, 1.0), 0.01)
+	for gn: String in GENES_BODY:
+		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.28), -0.7, 0.7), 0.01)
+	altura = clampf(altura + ra.randfn(0.0, 0.05), float(bt[0]) - 0.17, float(bt[0]) + 0.18)
+	idade = clampi(idade + int(round(ra.randfn(0.0, 2.6))), 17, 39)
+	var hl: Array = (HAIR_AF_M if afro else HAIR_M) if sexo == "m" else (HAIR_AF_F if afro else HAIR_F)
+	hair = hl[ra.randi() % hl.size()]
+	var estilo := ""
+	var comp := 0.0
+	var dens := 0.0
+	if sexo == "m" and ra.randf() < (0.22 if g in ["as", "se"] else (0.62 if g in ["me", "sa"] else 0.5)):
+		var bd: Array = BEARDS[ra.randi() % BEARDS.size()]
+		estilo = bd[0]
+		comp = float(bd[1]) * ra.randf_range(0.85, 1.2)
+		dens = ra.randf_range(0.7, 1.0)
+	barba = dens
+	cor = cor.lightened(ra.randf_range(0.0, 0.10)).darkened(ra.randf_range(0.0, 0.25))
+	var cor_barba := cor
+	if g == "eu" and ra.randf() < 0.05:
+		cor = Color.html("#a84a22")        # ruivo
+	elif ra.randf() < 0.035:
+		cor = Color.html("#d8c08a")        # descolorido
+	var grisalho := clampf((float(idade) - 31.0) / 16.0, 0.0, 0.4) * ra.randf()
+	cor = cor.lerp(Color(0.62, 0.62, 0.62), grisalho)
+	cor_barba = cor_barba.lerp(Color(0.62, 0.62, 0.62), grisalho * 1.3)
+	var ey: Array = EYES.get(g, ["#3a2414", "#2e1c10", "#4a2c18"])
+	var mao := "E" if ra.randf() < 0.11 else "D"
+	return {
+		"nome": nome, "sobrenome": sobre, "pais": cod, "sexo": sexo, "forca": clampf(forca, 0.3, 1.0), "eu": false,
+		"num": num, "semente": sem, "mao": mao, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo,
+		"spec": {
+			"sexo": sexo, "idade": idade, "altura": snappedf(altura, 0.01),
+			"musculo": musculo, "gordura": gordura,
+			"etnia": lk[1], "pele": "#" + tone.to_html(false), "cabelo": hair, "cabelo_cor": "#" + cor.to_html(false), "barba": barba,
+			"barba_tipo": estilo, "barba_comp": comp, "barba_cor": "#" + cor_barba.to_html(false), "olhos": ey[ra.randi() % ey.size()], "genes": genes,
+			"sobrancelha": snappedf(ra.randf_range(0.0, 1.0), 0.01),
+			# marcas do rosto: sardas (pele clara), barba por fazer, duas pintas e lábios mais ou menos corados
+			"sardas": snappedf(ra.randf_range(0.35, 1.0), 0.01) if ra.randf() < (0.22 if tone.get_luminance() > 0.5 else 0.03) else 0.0,
+			"barba_rala": snappedf(ra.randf_range(0.25, 0.75), 0.01) if sexo == "m" and barba <= 0.0 and ra.randf() < 0.55 else 0.0,
+			"pintas": [snappedf(ra.randf_range(-0.055, 0.055), 0.001), snappedf(ra.randf_range(-0.075, 0.03), 0.001), snappedf(ra.randf_range(-0.05, 0.05), 0.001), snappedf(ra.randf_range(-0.07, 0.045), 0.001), 1.0 if ra.randf() < 0.45 else 0.0],
+			"labio": snappedf(ra.randf_range(0.0, 1.0), 0.01),
+		},
+	}
+
+
+# o traço de cada atleta: rótulo (m, f), o que faz antes da prova e como comemora (Athlete.fidget e celebrate)
+const TRACO_TXT := {
+	"calmo": ["Calmo", "Calma", "Espera a chamada com as mãos na cintura, sem pressa.", "Braços para cima e um aceno para a arquibancada."],
+	"explosivo": ["Explosivo", "Explosiva", "Saltita e bate no peito para acordar o corpo.", "Braços para cima e soco no ar; quando perde, leva as mãos à cabeça."],
+	"showman": ["De palco", "De palco", "Acena, pede barulho e aplaude a torcida.", "Faz a festa: braços para cima, mão no peito e dedo para o céu."],
+	"timido": ["Tímido", "Tímida", "Fica na sua, soltando os braços.", "Um soco no ar discreto e um aceno rápido."],
+	"focado": ["Focado", "Focada", "Fecha os olhos e respira fundo.", "Braços para cima, depois aplaude os adversários."],
+	"brincalhao": ["Brincalhão", "Brincalhona", "Acena para a câmera e saltita.", "Comemora rindo, com dedo para o céu e aplausos."],
+	"frio": ["Frio", "Fria", "Mãos na cintura e olhar fixo à frente.", "Quase não comemora: um soco no ar e pronto."],
+	"emotivo": ["Emotivo", "Emotiva", "Aponta para o céu antes de competir.", "Leva as mãos à cabeça, sem acreditar, e desaba de emoção."],
+}
+const CURIOS := [
+	"Começou no esporte aos %d anos, numa escolinha do bairro.", "Treina desde os %d anos com a mesma técnica.", "Chegou ao esporte aos %d anos, depois de tentar outros três.",
+	"Estuda educação física entre um treino e outro.", "Cursa engenharia e leva os livros para as viagens.", "Toca violão para relaxar na véspera das provas.",
+	"Não compete sem a mesma meia da sorte.", "É a primeira pessoa da família a disputar os Jogos.", "Tem uma irmã que também compete pela seleção.",
+	"Cozinha para a equipe inteira nos períodos de treino.", "Coleciona os números de peito de todas as provas.", "Dá aulas para crianças do seu clube nas férias.",
+	"Voltou de uma lesão séria há duas temporadas.", "Mudou de cidade aos 15 anos para treinar.", "Escuta sempre a mesma música antes de entrar.",
+	"Anota cada treino num caderno desde a adolescência.", "Adotou um cachorro que virou mascote da equipe.", "Quer ser técnico quando parar de competir.",
+	"Aprendeu três idiomas viajando para competir.", "Divide o quarto da vila com o melhor amigo de infância.",
+]
+const MESES := ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
+static var _cities: Dictionary = {}
+
+
+## Perfil de um atleta, tirado sempre dos mesmos sorteios (a semente dele): idade, nascimento, cidade, medidas,
+## mão boa, jeito, ritual, comemoração, experiência e uma curiosidade. Linhas prontas para a tela em "linhas".
+static func profile(p: Dictionary) -> Dictionary:
+	if _cities.is_empty():
+		_cities = DB.read("cidades").get("cidades", {"": []})
+	var sp: Dictionary = p.get("spec", {})
+	var rg := RandomNumberGenerator.new()
+	rg.seed = int(p.get("semente", 1)) + 4242
+	var fem := str(p.get("sexo", "m")) == "f"
+	var idade := int(sp.get("idade", 25))
+	var mes := rg.randi_range(0, 11)
+	var dia := rg.randi_range(1, 28)
+	var ano := 2028 - idade - (1 if mes > 6 else 0)        # os Jogos são em julho de 2028
+	var h := float(sp.get("altura", 1.75))
+	var imc := clampf((20.4 if not fem else 19.0) + 8.0 * (float(sp.get("musculo", 0.6)) - 0.5) + 10.0 * (float(sp.get("gordura", 0.25)) - 0.25), 17.0, 38.0)
+	var peso := int(round(imc * h * h))
+	var cs: Array = _cities.get(str(p.get("pais", "")), [])
+	var cidade := str(cs[rg.randi() % cs.size()]) if not cs.is_empty() else str(country(str(p.get("pais", "BRA")))["nome"])
+	var tr: Array = TRACO_TXT.get(str(p.get("traco", "calmo")), TRACO_TXT["calmo"])
+	var jogos := clampi(1 + int((idade - 19 + rg.randi_range(-2, 2)) / 4.0), 1, 5)
+	var forca := float(p.get("forca", 0.6))
+	var estrelas := clampi(int(round(1.0 + (forca - 0.42) / 0.5 * 4.0)), 1, 5)
+	var cur := str(CURIOS[rg.randi() % CURIOS.size()])
+	if "%d" in cur:
+		cur = cur % rg.randi_range(6, 13)
+	if fem:
+		cur = cur.replace("o melhor amigo", "a melhor amiga").replace("ser técnico", "ser técnica").replace("com a mesma técnica", "com a mesma treinadora")
+	var mao := ("Canhot" if str(p.get("mao", "D")) == "E" else "Destr") + ("a" if fem else "o")
+	var out := {
+		"nome": full(p), "pais": str(country(str(p.get("pais", "BRA")))["nome"]), "idade": idade, "nascimento": "%d de %s de %d" % [dia, MESES[mes], ano],
+		"cidade": cidade, "altura": h, "peso": peso, "mao": mao, "jeito": str(tr[1 if fem else 0]), "ritual": str(tr[2]), "comemora": str(tr[3]),
+		"jogos": jogos, "estrelas": estrelas, "curiosidade": cur,
+	}
+	out["linhas"] = [
+		["Idade", "%d anos · %s" % [idade, out["nascimento"]]],
+		["De", "%s, %s" % [cidade, out["pais"]]],
+		["Medidas", ("%.2f m · %d kg · %s" % [h, peso, mao.to_lower()]).replace(".", ",")],
+		["Jogos", "Estreia nos Jogos" if jogos == 1 else "%dª participação nos Jogos" % jogos],
+		["Jeito", out["jeito"]],
+		["Antes da prova", out["ritual"]],
+		["Comemoração", out["comemora"]],
+		["Curiosidade", cur],
+	]
+	return out
+
+
+static func full(p: Dictionary) -> String:
+	return "%s %s" % [p["nome"], p["sobrenome"]]
+
+
+## Nome curto de placar: "Souza" (ou "J. Souza" se longo couber).
+static func short(p: Dictionary) -> String:
+	return "%s. %s" % [str(p["nome"]).left(1), p["sobrenome"]]

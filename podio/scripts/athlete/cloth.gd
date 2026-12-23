@@ -1,0 +1,203 @@
+class_name Cloth
+extends Node
+## Física das roupas na placa de vídeo (assets/shaders/cloth.glsl). Cada peça solta vira partículas
+## que seguem o corpo, sentem gravidade, vento e velocidade, e devolvem a forma pronta numa textura
+## que o shader do uniforme lê. Sem placa (testes sem tela) ou longe da câmera, a roupa só acompanha o corpo.
+
+const STRIDE := 64                  # vec4 por atleta no buffer de ossos
+const MAX := 48
+const FAR := 38.0
+static var on := true
+static var wind := Vector3(0.6, 0.0, 0.3)
+static var _me: Cloth
+static var _rd: RenderingDevice
+static var _shader := RID()
+static var _pipe := RID()
+static var _bones := RID()
+static var _set1 := RID()
+static var _adj: Dictionary = {}    # peça -> [vizinhos, pesos]
+static var _list: Array = []        # atletas com roupa solta
+static var _time := 0.0
+
+
+static func available() -> bool:
+	if not on or DisplayServer.get_name() == "headless":
+		return false
+	if _pipe.is_valid():
+		return true
+	_rd = RenderingServer.get_rendering_device()
+	if _rd == null:
+		on = false
+		return false
+	var f: RDShaderFile = load("res://assets/shaders/cloth.glsl")
+	_shader = _rd.shader_create_from_spirv(f.get_spirv())
+	if not _shader.is_valid():
+		on = false
+		return false
+	_pipe = _rd.compute_pipeline_create(_shader)
+	_bones = _rd.storage_buffer_create(MAX * STRIDE * 16)
+	_set1 = _rd.uniform_set_create([_u(0, _bones)], _shader, 1)
+	return true
+
+
+static func _u(b: int, r: RID, t := RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER) -> RDUniform:
+	var u := RDUniform.new()
+	u.binding = b
+	u.uniform_type = t
+	u.add_id(r)
+	return u
+
+
+## Liga a física nas peças soltas de um corpo montado. mats: material de cada peça.
+static func dress(a: Athlete, pieces: Array) -> void:
+	if pieces.is_empty() or not available():
+		return
+	if _me == null or not is_instance_valid(_me):
+		_me = Cloth.new()
+		_me.process_priority = 1000
+		_me.process_mode = Node.PROCESS_MODE_ALWAYS
+		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_me)
+	var ps: Array = []
+	for pc: Dictionary in pieces:
+		var kind: String = pc["topo"]
+		var tp: Dictionary = Garment._topo[kind]
+		var n: int = tp["n"]
+		if not _adj.has(kind):
+			_adj[kind] = [_buf(tp["adj"]), _buf(tp["skin"])]
+		var rows := int(ceil(n / 128.0))
+		var fmt := RDTextureFormat.new()
+		fmt.width = 128
+		fmt.height = rows * 2
+		fmt.format = RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT
+		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
+		var tex := _rd.texture_create(fmt, RDTextureView.new())
+		var own: Array = [_buf(pc["sim"])]
+		for k in 3:
+			own.append(_rd.storage_buffer_create(n * 16))
+		own.append(_rd.storage_buffer_create(n * 32))
+		var st := _rd.uniform_set_create([_u(0, own[0]), _u(1, _adj[kind][1]), _u(2, _adj[kind][0]), _u(3, own[1]), _u(4, own[2]), _u(5, own[3]), _u(6, own[4]),
+			_u(7, tex, RenderingDevice.UNIFORM_TYPE_IMAGE)], _shader, 0)
+		var t2 := Texture2DRD.new()
+		t2.texture_rd_rid = tex
+		var m: ShaderMaterial = pc["mat"]
+		m.set_shader_parameter("cloth_tex", t2)
+		m.set_shader_parameter("cloth_rows", rows)
+		m.set_shader_parameter("cloth_on", 0.0)
+		ps.append({"n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
+	a.cloth = {"p": ps, "fresh": true, "live": false, "dt": 0.0, "last": 1.0 / 60.0, "o": Vector3.ZERO, "b": Basis.IDENTITY}
+	_list.append(a)
+
+
+static func _buf(b: PackedByteArray) -> RID:
+	return _rd.storage_buffer_create(b.size(), b)
+
+
+static func release(a: Athlete) -> void:
+	_list.erase(a)
+	if a.cloth.is_empty():
+		return
+	for p: Dictionary in a.cloth["p"]:
+		(p["mat"] as ShaderMaterial).set_shader_parameter("cloth_on", 0.0)
+		(p["t2"] as Texture2DRD).texture_rd_rid = RID()
+		_rd.free_rid(p["set"])
+		for r: RID in p["own"]:
+			_rd.free_rid(r)
+		_rd.free_rid(p["tex"])
+	a.cloth = {}
+
+
+func _process(_dt: float) -> void:
+	tick()
+
+
+## Um passo da física para todos, com o tempo que cada atleta andou desde o último.
+static func tick() -> void:
+	if _list.is_empty() or not _pipe.is_valid():
+		return
+	var cam := (Engine.get_main_loop() as SceneTree).root.get_viewport().get_camera_3d()
+	var eye := cam.global_position if cam != null else Vector3.ZERO
+	var data := PackedFloat32Array()
+	var run: Array = []
+	for a: Athlete in _list:
+		var c: Dictionary = a.cloth
+		if not a.is_inside_tree():
+			continue
+		var near := cam != null and a.is_visible_in_tree() and a.global_position.distance_to(eye) < FAR * (1.0 if not c["live"] else 1.15) * (45.0 / maxf(cam.fov, 8.0)) and run.size() < MAX
+		if near != bool(c["live"]):
+			c["live"] = near
+			c["fresh"] = true
+			for p: Dictionary in c["p"]:
+				(p["mat"] as ShaderMaterial).set_shader_parameter("cloth_on", 1.0 if near else 0.0)
+		if not near:
+			c["dt"] = 0.0
+			continue
+		var dt := float(c["dt"])
+		if dt <= 0.0 and not c["fresh"]:
+			continue
+		c["dt"] = 0.0
+		dt = clampf(dt, 1.0 / 240.0, 1.0 / 25.0)
+		var x := a.sk.global_transform
+		var hip := x * a.sk.get_bone_pose_position(0)
+		if hip.distance_to(c["o"]) > 0.9 or x.basis.z.dot((c["b"] as Basis).z) < 0.3:
+			c["fresh"] = true               # corte de cena: começa de novo no lugar certo
+		c["o"] = hip
+		c["b"] = x.basis
+		run.append([a, dt, run.size()])
+		_pack(a, x, data)
+	if run.is_empty():
+		return
+	_rd.buffer_update(_bones, 0, data.size() * 4, data.to_byte_array())
+	_time += float(run[0][1])
+	var cl := _rd.compute_list_begin()
+	_rd.compute_list_bind_compute_pipeline(cl, _pipe)
+	_rd.compute_list_bind_uniform_set(cl, _set1, 1)
+	for s: int in [0, 1, 2, 1, 2, 1, 2, 1, 2, 3]:
+		for r: Array in run:
+			var c: Dictionary = (r[0] as Athlete).cloth
+			for p: Dictionary in c["p"]:
+				var pc := PackedByteArray()
+				pc.resize(48)
+				pc.encode_u32(0, p["n"])
+				pc.encode_u32(4, int(r[2]) * STRIDE)
+				pc.encode_u32(8, s)
+				pc.encode_u32(12, 1 if c["fresh"] else 0)
+				pc.encode_float(16, wind.x)
+				pc.encode_float(20, wind.y)
+				pc.encode_float(24, wind.z)
+				pc.encode_float(28, r[1])
+				pc.encode_float(32, clampf(float(r[1]) / float(c["last"]), 0.3, 3.0) * 0.985)
+				pc.encode_float(36, fmod(_time, 500.0))
+				pc.encode_float(40, p["rows"])
+				pc.encode_float(44, 9.8)
+				_rd.compute_list_bind_uniform_set(cl, p["set"], 0)
+				_rd.compute_list_set_push_constant(cl, pc, 48)
+				_rd.compute_list_dispatch(cl, int(ceil(int(p["n"]) / 64.0)), 1, 1)
+		_rd.compute_list_add_barrier(cl)
+	_rd.compute_list_end()
+	for r: Array in run:
+		var c: Dictionary = (r[0] as Athlete).cloth
+		c["fresh"] = false
+		c["last"] = r[1]
+
+
+static func _row(d: PackedFloat32Array, m: Transform3D) -> void:
+	var b := m.basis
+	var o := m.origin
+	d.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
+
+
+## 19 ossos no mundo, o inverso do atleta e as cápsulas das coxas.
+static func _pack(a: Athlete, x: Transform3D, d: PackedFloat32Array) -> void:
+	var gp: Array = a.gp
+	var W: Array[Transform3D] = []
+	for i in 19:
+		var par: int = AthleteBody.Bn.PARENTS[i]
+		var l := a.sk.get_bone_pose(i)
+		W.append(x * l if par < 0 else W[par] * l)
+		_row(d, W[i].translated_local(-(gp[i] as Vector3)))
+	_row(d, x.affine_inverse())
+	var u := a.height() / 1.75
+	# coxas medidas num corpo de atleta; mais largas que isso empurravam a barra da camisa para fora
+	for q: Array in [[13, 0.097], [14, 0.082], [16, 0.097], [17, 0.082]]:
+		var p := W[q[0]].origin
+		d.append_array([p.x, p.y, p.z, float(q[1]) * u])
