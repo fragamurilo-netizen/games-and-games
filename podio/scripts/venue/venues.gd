@@ -72,27 +72,44 @@ static func athletics(w: Node3D, sky := "dia") -> Dictionary:
 	for i in 8:
 		var n := Stage.label(w, str(i + 1), Vector3(TL - 1.2, 0.01, TR + (i + 0.5) * LANE), 0.8, Color.WHITE, Vector3(-90, 90, 0), "numero")
 		n.shaded = true
-	Stage.bowl(w, TL + 8, 57.0, 22, {"base": 1.6})
+	Stage.bowl(w, TL + 8, 57.0, 22, {"base": 1.6, "pira": true})
 	Stage.boards(w, Vector3(TL + 8, 0, -56.6), Vector3(-TL - 8, 0, -56.6), 1.1, 0)
 	Stage.boards(w, Vector3(-TL - 8, 0, 56.6), Vector3(TL + 8, 0, 56.6), 1.1, 2)
 	Stage.hills(w)
 	Stage.skyline(w, Vector3(60, 0, -360), 520)
-	_scoreboard(w, Vector3(-TL - 58, 22, 0), 90.0)
+	# entorno: esplanada, ruas de acesso e estacionamentos dos dois lados
+	Stage.patch(w, "concreto", oval(TL + 8, 57.0 + 46.0), -0.04, {"col": Color("#a9a69c"), "col2": Color("#9a978e")})
+	for sg: float in [-1.0, 1.0]:
+		ArchOut.street(w, Vector3(-150, 0, sg * 112), Vector3(150, 0, sg * 112), 3 + int(sg))
+		ArchOut.parking(w, Vector3(0, 0, sg * 150), Vector2(200, 56), 0.0, 5 + int(sg))
 	return r
 
 
 static func _scoreboard(w: Node3D, p: Vector3, yaw: float) -> void:
+	# telão sobre dois pórticos treliçados, com passarela de manutenção atrás
 	var b := Build.new()
-	b.color(Stage.NAVY, 0.6)
-	b.box(Vector3.ZERO, Vector3(24, 9, 0.8))
-	b.color(Stage.CORAL, 0.6)
-	b.box(Vector3(0, 4.9, 0), Vector3(24, 0.8, 0.9))
-	var n := b.node()
-	n.position = p
-	n.rotation_degrees.y = yaw
-	w.add_child(n)
-	Stage.label(n, "MUNDIAIS 2028", Vector3(0, 1.4, 0.45), 2.9, Color.WHITE)
-	Stage.label(n, "LOS ANGELES", Vector3(0, -1.9, 0.45), 1.9, Stage.GOLD)
+	var t := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), p)
+	ArchOut.big_screen(w, b, t, 24.0, 9.0)
+	b.color(Color(0.74, 0.76, 0.80), 0.45)
+	for e: float in [-8.0, 8.0]:
+		var top := t * Vector3(e, -4.5, -1.2)
+		var foot := Vector3(top.x, 0, top.z)
+		for k: Array in [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]:
+			var q := t.basis * Vector3(float(k[0]), 0, float(k[1]))
+			Arch.bar(b, foot + q * 1.6, top + q, 0.12)
+		var nl := maxi(2, int(top.y / 3.5))
+		for i in nl:
+			var u0 := i / float(nl)
+			var u1 := (i + 1.0) / nl
+			for k in 4:
+				var qa := t.basis * Vector3([-0.9, 0.9, 0.9, -0.9][k], 0, [-0.9, -0.9, 0.9, 0.9][k])
+				var qb := t.basis * Vector3([0.9, 0.9, -0.9, -0.9][k], 0, [-0.9, 0.9, 0.9, -0.9][k])
+				Arch.bar(b, foot.lerp(top, u0) + qa * lerpf(1.6, 1.0, u0), foot.lerp(top, u1) + qb * lerpf(1.6, 1.0, u1), 0.05)
+				Arch.bar(b, foot.lerp(top, u1) + qa * lerpf(1.6, 1.0, u1), foot.lerp(top, u1) + qb * lerpf(1.6, 1.0, u1), 0.05)
+		b.color(Color(0.45, 0.47, 0.52), 0.85)
+		b.box(foot + Vector3.UP * 0.4, Vector3(4.6, 0.8, 4.6), t.basis)
+		b.color(Color(0.74, 0.76, 0.80), 0.45)
+	w.add_child(b.node())
 
 
 ## Parque aquático: piscina de comprimento L (eixo X) e largura W, borda em y = 0.
@@ -276,6 +293,17 @@ static func road(w: Node3D, c: Curve3D, o: Dictionary = {}) -> void:
 		if i % 3 == 0:
 			b.quad(A * Vector3(-0.06, 0.02, 0), A * Vector3(0.06, 0.02, 0), B * Vector3(0.06, 0.02, 0), B * Vector3(-0.06, 0.02, 0))
 	w.add_child(b.node(null, false))
+	# postes de luz alternados dos dois lados (na cidade, mais juntos)
+	var lp := Build.new()
+	var gap := 8 if city else 22
+	for i in range(2, n, gap):
+		var A: Transform3D = P[i]
+		var sg := 1.0 if (i / gap) % 2 == 0 else -1.0
+		if mar and sg > 0.0:
+			sg = -1.0
+		var fd := A.basis.x * sg
+		ArchOut.lamp_post(lp, A * Vector3(-sg * (W + 2.2), 0.05, 0), 8.5, atan2(fd.z, fd.x))
+	w.add_child(lp.node(null, true))
 	var r := RandomNumberGenerator.new()
 	r.seed = int(o.get("sd", 3))
 	var near := func(p: Vector3, d: float) -> bool:
@@ -312,8 +340,32 @@ static func road(w: Node3D, c: Curve3D, o: Dictionary = {}) -> void:
 				h.at(Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, -0.5, 0)))
 				h.color(col, 0.85)
 				h.box(Vector3(0, hh * 0.5, 0), Vector3(dw, hh, dw))
+				# embasamento de loja, cornija por andar, platibanda e telhado com casa de máquinas e aparelhos
+				h.color(col.darkened(0.45), 0.7)
+				h.box(Vector3(0, 1.7, 0), Vector3(dw + 0.12, 3.4, dw + 0.12))
+				h.color(Color("#1c2430"), 0.15)
+				h.box(Vector3(sg * (dw * 0.5 + 0.08), 1.7, 0), Vector3(0.06, 2.4, dw * 0.8))
 				h.color(col.darkened(0.2), 0.85)
-				h.box(Vector3(0, hh + 0.2, 0), Vector3(dw + 0.5, 0.5, dw + 0.5))
+				h.box(Vector3(0, 3.5, 0), Vector3(dw + 0.5, 0.25, dw + 0.5))
+				h.box(Vector3(0, hh + 0.3, 0), Vector3(dw + 0.5, 0.7, dw + 0.5))
+				h.color(col.darkened(0.4), 0.9)
+				h.box(Vector3(0, hh + 0.66, 0), Vector3(dw - 0.4, 0.05, dw - 0.4))
+				h.color(Color("#8a8f98"), 0.8)
+				h.box(Vector3(dw * 0.15, hh + 1.6, -dw * 0.1), Vector3(dw * 0.3, 2.0, dw * 0.28))
+				h.box(Vector3(-dw * 0.25, hh + 1.0, dw * 0.2), Vector3(1.5, 0.8, 1.0))
+				if int(hh) % 2 == 0:
+					h.color(Color("#6f6a62"), 0.8)
+					h.lathe(Vector3(-dw * 0.2, hh + 2.0, -dw * 0.25), [[0.9, 0.0], [0.95, 1.6], [0.0, 2.2]], 10)
+					for e: Array in [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]:
+						h.cyl(Vector3(-dw * 0.2 + float(e[0]), hh + 0.6, -dw * 0.25 + float(e[1])), Vector3(-dw * 0.2 + float(e[0]), hh + 2.0, -dw * 0.25 + float(e[1])), 0.06, 4)
+				# sacadas com grade nos andares de cima da frente
+				if int(dw) % 2 == 0:
+					for f in range(1, int(hh / 3.3)):
+						h.color(col.darkened(0.12), 0.85)
+						h.box(Vector3(sg * (dw * 0.5 + 0.5), 1.25 + f * 3.3, 0), Vector3(1.0, 0.12, dw * 0.7))
+						h.color(Color("#3a3f4c"), 0.5)
+						h.box(Vector3(sg * (dw * 0.5 + 0.98), 1.8 + f * 3.3, 0), Vector3(0.04, 1.0, dw * 0.7))
+				h.color(col.darkened(0.2), 0.85)
 				var fl := int(hh / 3.3)
 				for f in fl:
 					for k in 3:
@@ -466,16 +518,7 @@ static func velodrome(w: Node3D) -> void:
 	w.add_child(b.node())
 	Stage.patch(w, "concreto", oval(VL, VR - 1.0), 0.0, {"col": Color("#3a4a78"), "col2": Color("#344270")})
 	Stage.bowl(w, VL + 1, VR + 9.5, 13, {"base": 5.6, "roof": false, "seat": Color("#2457c8"), "seat2": Color("#17c3b2")})
-	var h := Build.new()
-	h.color(Color("#10162e"), 1.0)
-	h.lathe(Vector3(0, 0, 0), [[86.0, -1.0], [86.0, 24.0], [0.0, 31.0]], 48, Vector3(1.12, 1, 0.92))
-	h.color(Color(1, 0.98, 0.92), 0.3)
-	h.glow = 3.0
-	for i in 14:
-		for z: float in [-26, -9, 9, 26]:
-			h.box(Vector3(-52 + i * 8, 23.0, z), Vector3(3.0, 0.15, 0.6))
-	h.glow = 0.0
-	w.add_child(h.node(null, false))
+	Arch.hall(w, ArchOut.oval_nodes(VL + 1, VR + 9.5, 18 if Stage.quality >= 2 else 12), 13 * 0.82 + 3.2, 5.6 - 0.35 + 13 * 0.42, 19.5, 29.5, VL + 1)
 	Stage.boards(w, Vector3(VL + 6, 0, -17), Vector3(-VL - 6, 0, -17), 1.0, 0, true)
 
 
@@ -600,21 +643,51 @@ static func diamond(w: Node3D, o: Dictionary, sky := "dia") -> void:
 			var nt := Stage.net(w, p0 + Vector3.UP * 1.0, p1 + Vector3.UP * 1.0, 8.0, 0.18, 0.05, Color(0.12, 0.13, 0.16), 0.0)
 			nt.set_process(false)
 		Stage.stand(w, p1 + bkv * 1.5, p0 + bkv * 1.5, 14 if not soft else 10, {"seed": i + 2, "base": 1.6, "seat": Stage.TEAL, "seat2": Stage.NAVY})
-	# bancos de reservas cobertos
+	# bancos de reservas cobertos: fosso rebaixado, mureta acolchoada, banco com encosto, cobertura em balanço
 	for s: float in [-1.0, 1.0]:
 		var d := Vector3(0.7071, 0, s * 0.7071)
 		var nrm := Vector3(-0.7071, 0, s * 0.7071)
 		var c := d * 19.0 * K + nrm * 11.2 * K
 		var bz := Basis(Vector3.UP, atan2(nrm.x, nrm.z))
+		var wl := 15.0 * K
+		b.at(Transform3D(bz, c))
 		b.color(Color("#0b1437"), 0.7)
-		b.box(c + Vector3.UP * 2.5 + nrm * 0.6, Vector3(15 * K, 0.18, 2.8), bz)
-		b.box(c + Vector3.UP * 1.2 + nrm * 1.7, Vector3(15 * K, 2.4, 0.15), bz)
-		b.color(Color("#9aa0ac"), 0.6)
-		b.box(c + Vector3.UP * 0.45 + nrm * 1.2, Vector3(13 * K, 0.08, 0.45), bz)
+		b.box(Vector3(0, 1.25, 1.75), Vector3(wl, 2.5, 0.16))
+		for e: float in [-1.0, 1.0]:
+			b.box(Vector3(e * wl * 0.5, 1.25, 0.6), Vector3(0.16, 2.5, 2.4))
+		# cobertura com testeira, calha e pilares
+		b.color(Color("#16204a"), 0.6)
+		b.box(Vector3(0, 2.56, 0.45), Vector3(wl + 0.5, 0.14, 3.0), Basis(Vector3.RIGHT, 0.06))
+		b.color(Color("#ffd23d"), 0.5)
+		b.box(Vector3(0, 2.43, -1.03), Vector3(wl + 0.5, 0.26, 0.06))
+		b.color(Color(0.80, 0.82, 0.86), 0.35)
+		var np := maxi(3, int(wl / 3.2))
+		for k in np + 1:
+			var x := -wl * 0.5 + wl * k / np
+			b.cyl(Vector3(x, 0, -0.95), Vector3(x, 2.4, -0.95), 0.045, 6)
+		# mureta acolchoada e corrimão
+		b.color(Color("#1d4a34"), 0.8)
+		b.box(Vector3(0, 0.5, -1.0), Vector3(wl, 1.0, 0.14))
 		b.color(Color("#ffd23d"), 0.4)
-		b.box(c + Vector3.UP * 0.95 - nrm * 0.6, Vector3(13 * K, 0.06, 0.06), bz)
-		for k in 4:
-			b.box(c + bz.x * ((k - 1.5) * 4.0 * K) + Vector3.UP * 0.48 - nrm * 0.6, Vector3(0.06, 0.95, 0.06), bz)
+		b.cyl(Vector3(-wl * 0.5, 1.03, -1.0), Vector3(wl * 0.5, 1.03, -1.0), 0.04, 6)
+		# banco de madeira com encosto, prateleira de capacetes e bebedouro
+		b.color(Color("#a8845c"), 0.7)
+		b.box(Vector3(0, 0.45, 1.2), Vector3(wl * 0.88, 0.07, 0.45))
+		b.box(Vector3(0, 0.85, 1.48), Vector3(wl * 0.88, 0.5, 0.06))
+		b.color(Color("#5c6270"), 0.6)
+		for k in np + 1:
+			b.box(Vector3(-wl * 0.44 + wl * 0.88 * k / np, 0.22, 1.2), Vector3(0.06, 0.44, 0.4))
+		b.color(Color("#3a4058"), 0.6)
+		b.box(Vector3(0, 1.9, 1.55), Vector3(wl * 0.88, 0.05, 0.3))
+		for k in int(wl / 0.6):
+			b.color([Color("#c8342c"), Color("#2457c8"), Color("#e8e4d8")][k % 3], 0.4)
+			b.ball(Vector3(-wl * 0.42 + k * 0.6, 2.03, 1.55), 0.12, 8, Vector3(1, 0.85, 1.1))
+		b.color(Color("#e8842c"), 0.5)
+		b.lathe(Vector3(wl * 0.47, 0.0, 0.2), [[0.2, 0.0], [0.2, 0.75], [0.22, 0.78], [0.22, 1.2], [0.0, 1.25]], 12)
+		b.at(Transform3D.IDENTITY)
+	# torres de iluminação em volta do campo
+	for tw: Array in [[-PI * 0.80, bs + 24.0], [PI * 0.80, bs + 24.0], [-PI * 0.36, ln + 22.0], [PI * 0.36, ln + 22.0], [-0.09, ct + 20.0], [0.09 + 0.3, ct + 22.0]]:
+		ArchOut.light_tower(b, polar(float(tw[0]), float(tw[1])), 40.0, Vector3(ct * 0.35, 0, 0), 8, 5)
 	w.add_child(b.node(null, true))
 	# arquibancadas atrás da cerca e placar
 	var st := 7
@@ -640,6 +713,9 @@ static func diamond(w: Node3D, o: Dictionary, sky := "dia") -> void:
 	w.add_child(city)
 	Stage.skyline(city, Vector3.ZERO, 360.0, 34, 5)
 	Stage.hills(w, 640, 80)
+	# atrás das arquibancadas da casa: rua de acesso com postes e estacionamento
+	ArchOut.street(w, Vector3(-bs - 34.0, 0, -bs - 30.0), Vector3(-bs - 34.0, 0, bs + 30.0), 4)
+	ArchOut.parking(w, Vector3(-bs - 72.0, 0, 0), Vector2(58, 110), 0.0, 8)
 
 
 ## Campo oval de críquete: centro em (cx, 0), corda no raio R, faixa de jogo de x = 0 a x = pl.
@@ -700,8 +776,15 @@ static func cricket(w: Node3D, cx: float, R: float, pl: float, sky := "dia") -> 
 	var c := Node3D.new()
 	c.position = Vector3(cx, 0, 0)
 	w.add_child(c)
-	Stage.bowl(c, 1.0, R + 9.5, 16, {"base": 1.6, "segs": 14, "roof": false})
-	_scoreboard(w, Vector3(cx + R + 30, 17, 42), -90.0 - 25.0)
+	Stage.bowl(c, 1.0, R + 9.5, 16, {"base": 1.6, "segs": 20 if Stage.quality >= 2 else 14, "roof": true, "anel2": 0, "teloes": true, "vao": 10.5})
+	# seis torres de iluminação, rua de contorno e estacionamento
+	var tb := Build.new()
+	for k in 6:
+		var ta := TAU * (k + 0.5) / 6.0
+		ArchOut.light_tower(tb, Vector3(cx + cos(ta) * (R + 44.0), 0, sin(ta) * (R + 44.0)), 52.0, Vector3(cx, 0, 0), 8, 6)
+	w.add_child(tb.node())
+	ArchOut.street(w, Vector3(cx - R - 60, 0, R + 58), Vector3(cx + R + 60, 0, R + 58), 6)
+	ArchOut.parking(w, Vector3(cx, 0, R + 96), Vector2(180, 56), 0.0, 9)
 	Stage.hills(w)
 	var city := Node3D.new()
 	city.position = Vector3(430, 0, 90)
