@@ -318,8 +318,6 @@ O que ainda pode deixar o Swellborn atrás: **sensação do controle** (só foi 
 - Nas atletas de rabo ou trança loira, o topo do cabelo preso ainda mostra as fitas de frente.
 - A IA cai pelo lábio em cerca de 20% das ondas (173 ondas medidas em oito picos, 23/12); nas ondas gordas de
   Saquarema, Noronha e Gold Coast é onde mais acontece.
-- Visto de cima, o tubarão mostrava rasgos na borda da imagem. A refração foi corrigida na 0.12.1 (a prancha tinha o
-  mesmo defeito), mas o tubarão ainda não foi fotografado de novo.
 - Os PNG de cabelo passaram por `tools/humanos/achata_cabelo.py`; não rode de novo sobre eles, só sobre os
   originais do MakeHuman.
 - Depois de trocar uma imagem em `assets/`, rode `godot --headless --import` antes de fotografar.
