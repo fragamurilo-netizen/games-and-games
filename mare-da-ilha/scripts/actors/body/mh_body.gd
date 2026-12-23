@@ -205,6 +205,8 @@ static func target(name: String) -> Array:
 
 # ------------------------------------------------------------------ forma (sistema macro)
 
+const FEMININO := {"mandibula": -0.30, "queixo": -0.25, "sobrancelha_osso": -0.40, "pescoco": -0.35, "olhos_tam": 0.22, "labios": 0.20, "labio_sup": 0.25, "nariz_larg": -0.15}
+
 ## Pesos dos alvos para uma aparência: {nome do alvo: peso}.
 static func target_weights(p: Dictionary, j: Dictionary) -> Dictionary:
 	var out := {}
@@ -250,6 +252,9 @@ static func target_weights(p: Dictionary, j: Dictionary) -> Dictionary:
 	# genes de rosto e corpo
 	var genes: Dictionary = (j["f"] as Dictionary).duplicate()
 	genes.merge(b)
+	if float(j["fem"]) > 0.5:             # corpo de atleta endurece o rosto: devolve o traço feminino
+		for g3: String in FEMININO:
+			genes[g3] = float(genes.get(g3, 0.0)) + float(FEMININO[g3])
 	for gene: String in _cfg.get("genes", {}):
 		if not genes.has(gene):
 			continue

@@ -137,6 +137,20 @@ func _tecla(k: int, sim: bool) -> void:
 
 ## Um toque anda um item, no analógico, no direcional e no teclado; segurar repete devagar.
 func _controle(_p: String) -> void:
+	var hd := Vector2i(1920, 1080)
+	confere(Perfil.partida(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, hd) == [2, 1.0], "placa dedicada em Full HD não abre na alta")
+	confere(is_equal_approx(float(Perfil.partida(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, hd * 2)[1]), 0.7), "tela 4K não abre com resolução interna menor")
+	confere(Perfil.partida(RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, hd)[0] == 1, "placa integrada não abre na média")
+	var antes := [Perfil.d["qualidade"], Perfil.d["escala"]]
+	Perfil.d["qualidade"] = 2; Perfil.d["escala"] = 1.0
+	for i in Perfil.degraus_a_descer(12.0):
+		Perfil.descer_qualidade()
+	confere(int(Perfil.d["qualidade"]) == 1 and is_equal_approx(float(Perfil.d["escala"]), 0.6), "a 12 quadros por segundo não desceu três degraus")
+	for i in 9:
+		Perfil.descer_qualidade()
+	confere(int(Perfil.d["qualidade"]) == 0 and is_equal_approx(float(Perfil.d["escala"]), 0.5), "não parou no degrau mais leve")
+	Perfil.d["qualidade"] = antes[0]; Perfil.d["escala"] = antes[1]
+	Perfil.aplicar_qualidade()
 	var m := j.menu
 	var conta := [0, 0]
 	var itens: Array = []

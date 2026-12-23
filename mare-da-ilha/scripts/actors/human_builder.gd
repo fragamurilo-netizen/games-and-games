@@ -375,7 +375,7 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 		"skin": skin, "hair": hair, "brow": _c(p.get("sobrancelha_cor", p.get("cabelo_cor", "#2b1d15"))), "hair_style": p.get("cabelo", "curto"), "beard": p.get("barba", "nenhuma"),
 		"shoe_col": _c(p.get("cor_calcado", "#1c1c1c")), "hat": p.get("chapeu", ""), "glasses": _glasses_of(p), "cinto": p.get("cinto", false),
 		"coldre": p.get("coldre", p.get("blusa", "") == "farda"), "chinelo": p.get("chinelo", false), "fem": j["fem"] > 0.5,
-		"lips": skin.darkened(0.16).lerp(Color(0.58, 0.27, 0.25), 0.14 + 0.12 * j["fem"]),
+		"lips": skin.darkened(0.08).lerp(Color(0.74, 0.36, 0.34), 0.18 + 0.12 * j["fem"]),
 		"eye_col": _c((j["f"] as Dictionary).get("olhos_cor", "#5a3a22")), "textura": j["textura"],
 		"acc": p.get("acessorios", []), "tie_col": _c(p.get("cor_gravata", "#7b241c")),
 		"metal_col": Color(0.83, 0.66, 0.3) if str(p.get("metal", "prata")) == "ouro" else Color(0.78, 0.79, 0.8),

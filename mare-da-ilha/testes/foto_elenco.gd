@@ -1,5 +1,5 @@
 extends Node
-## Fichas do elenco: rosto e corpo inteiro. --ids=a,b --out= --modo=rosto|corpo|retrato --ang=graus --cartao=penteado
+## Fichas do elenco: rosto e corpo inteiro. --ids=a,b --out= --modo=rosto|corpo|retrato --ang=graus --cartao=penteado --ganho=1.8
 ## retrato: quadrado do circuito, vai para assets/telas/rosto_<id>.jpg
 func _ready() -> void:
 	var a := {"ids": "", "out": "/tmp/e", "modo": "rosto", "m": "0", "ang": "0", "perto": "0", "cartao": ""}
@@ -44,6 +44,10 @@ func _ready() -> void:
 		ids = Dados.surfistas.map(func(s: Dictionary) -> String: return s["id"])
 	for id: String in ids:
 		var f := Dados.surfista(id).duplicate(true)
+		if a.has("ganho"):                    # exagera os números do rosto, para provar antes de gravar na ficha
+			for g: String in f["rosto"]:
+				if f["rosto"][g] is float:
+					f["rosto"][g] = float(f["rosto"][g]) * float(a["ganho"])
 		if a["cartao"] != "":
 			f["cartao"] = a["cartao"]
 		var c := Corpo.new()

@@ -17,6 +17,10 @@ func _ready() -> void:
 			"inicio":
 				j.vitrine(false)
 				m.trocar(j.telas.inicio())
+			"medidor":
+				j.vitrine(false)
+				m.trocar(j.telas.inicio())
+				j.medidor.visible = true
 			"picos":
 				m.trocar(j.telas.picos("livre"))
 			"preparar":

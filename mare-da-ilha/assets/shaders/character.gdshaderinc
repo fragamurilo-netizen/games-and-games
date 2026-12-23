@@ -744,9 +744,10 @@ void fragment() {
 	// Relevo pela derivada da tela. Na borda da silhueta (det perto de zero) e quando a pessoa fica
 	// pequena na tela a conta degenera e a normal vira zero ou NaN: a luz estoura e o brilho da tela
 	// espalha uma bola branca. Nesses casos fica a normal lisa da malha.
+	bool beira = shell && edge < 0.006;      // na beira do corte da roupa as derivadas também degeneram
 	vec3 nb = abs(det) * NORMAL - grad * 0.012;
 	float l2 = dot(nb, nb);
-	if (fade > 0.0 && l2 > 1e-24) {
+	if (fade > 0.0 && !beira && l2 > 1e-24) {
 		vec3 bn = nb * inversesqrt(l2);
 		if (dot(bn, NORMAL) > 0.3) {
 			NORMAL = normalize(mix(NORMAL, bn, fade));
@@ -763,7 +764,7 @@ void fragment() {
 		tt *= im;
 		bb *= im;
 		vec3 nn = normalize(NORMAL + (tt * dn.x + bb * dn.y));
-		if (dot(nn, NORMAL) > 0.2) {
+		if (dot(nn, NORMAL) > 0.2 && !beira) {
 			NORMAL = nn;
 		}
 		if ((m == 4 || m == 9) && dot(tt, tt) > 1e-12 && dot(bb, bb) > 1e-12) {

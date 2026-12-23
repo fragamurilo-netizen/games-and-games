@@ -890,7 +890,7 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 	var fdev: float = j["fdev"]
 	var mat: float = q["mat"]
 	var sx: float = q["sx"]
-	var thick := (1.0 + 0.35 * _gene(j, "sobrancelha_grossa")) * lerpf(1.0, 0.8, fdev) * lerpf(0.6, 1.0, mat)
+	var thick := (1.0 + 0.35 * _gene(j, "sobrancelha_grossa")) * lerpf(1.0, 0.68, fdev) * lerpf(0.6, 1.0, mat)
 	var hp := hairline_params(q, receding)
 	var makeup := float(lk.get("makeup", 0.0))
 	var mel := 1.0 - skin.get_luminance()

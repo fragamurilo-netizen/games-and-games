@@ -22,6 +22,10 @@ func _ready() -> void:
 		if j is Dictionary:
 			for k: String in j:
 				d[k] = j[k]
+	elif DisplayServer.get_name() != "headless":
+		var ini := partida(RenderingServer.get_video_adapter_type(), DisplayServer.screen_get_size())
+		d["qualidade"] = ini[0]
+		d["escala"] = ini[1]
 	aplicar_tela()
 
 
@@ -58,6 +62,18 @@ func aplicar_qualidade() -> void:
 
 
 const DEGRAUS := [[2, 1.0], [2, 0.75], [1, 0.75], [1, 0.6], [0, 0.6], [0, 0.5]]
+
+## Qualidade da primeira abertura: placa integrada começa leve, tela 4K começa com a resolução interna menor.
+static func partida(tipo: int, tela: Vector2i) -> Array:
+	if tipo == RenderingDevice.DEVICE_TYPE_CPU:
+		return [0, 0.5]
+	var alvo := 1.3e6 if tipo == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU else 3.8e6
+	return [1 if tipo == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU else 2, clampf(snappedf(sqrt(alvo / maxf(float(tela.x) * tela.y, 1.0)), 0.05), 0.5, 1.0)]
+
+
+static func degraus_a_descer(fps: float) -> int:
+	return 3 if fps < 16.0 else 2 if fps < 28.0 else 1
+
 
 ## Próximo degrau mais leve do ajuste automático.
 func descer_qualidade() -> void:

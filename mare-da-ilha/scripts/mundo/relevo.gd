@@ -170,7 +170,7 @@ func montar() -> void:
 	mat.set_shader_parameter("rocha_n", Texturas.de("res://assets/texturas/dirty_concrete_nor_gl_2k.jpg", true))
 	mat.set_shader_parameter("chao_t", Texturas.de("res://assets/texturas/gravel_road_diff_1k.jpg"))
 	mat.set_shader_parameter("ruido", Texturas.mar("ruido"))
-	mat.set_shader_parameter("areia_tinta", Mar._v3(pico.get("areia_tinta", [1.4, 1.3, 1.15])))
+	mat.set_shader_parameter("areia_tinta", Mundo.tinta_areia(pico))
 	mat.set_shader_parameter("praia_alt", float(pico.get("areia_topo", 3.2)) + 0.6)
 	var t: Dictionary = pico.get("terra", {})
 	for k: String in ["mata", "capim", "pedra"]:

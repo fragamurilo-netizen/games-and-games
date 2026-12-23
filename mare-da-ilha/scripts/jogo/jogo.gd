@@ -14,8 +14,10 @@ var circ := false                 # a sessão atual vale pelo circuito
 var seq := 0                      # ondas seguidas sem cair
 var _ondas_livres: Array = []
 var _ultimo_cfg := {}
-var _med_n := -90
-var _med_t := 0
+var _med := PackedFloat32Array()  # tempos de quadro da medida em curso, em ms
+var _med_ini := 0
+var _med_ant := 0
+var medidor: Medidor
 const DICAS := ["Reme com força quando a onda levantar a rabeta e só então fique em pé.", "No tubo, segure a linha alta: descer demais tira a prancha da parede.", "Manobra repetida vale menos. Varie para agradar aos juízes.",
 	"Desça até o pé da onda antes de pedir a manobra: ela sai mais forte e vale mais.", "Sentado na prancha dá para largar tudo e mergulhar. Olhe no fundo: tem coisa lá.", "Quem pega a onda perde a prioridade. Espere a melhor da série.", "Prancha com mais volume rema melhor; com menos, vira mais rápido.",
 	"Corte na pele chama atenção de tubarão. Trate no quiosque.", "Quilha grande segura no tubo; quilha pequena solta a rabeta.", "Aperte R depois da onda para ver o replay."]
@@ -32,6 +34,9 @@ func _ready() -> void:
 	add_child(_cl)
 	menu = Menu.new()
 	_cl.add_child(menu)
+	medidor = Medidor.new()
+	_cl.add_child(medidor)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	menu.som.connect(som.interface)
 	telas = Telas.new()
 	telas.j = self
@@ -41,18 +46,27 @@ func _ready() -> void:
 	await abrir_menu(true)
 
 
-## Mede os quadros por segundo e desce um degrau de cada vez enquanto o PC não dá conta.
+## Mede os quadros por segundo e baixa a qualidade enquanto a placa não dá conta: quanto mais longe, mais degraus.
 func _process(_dt: float) -> void:
+	var t := Time.get_ticks_usec()
 	if not Perfil.salvar_ligado or not Perfil.d["auto"] or se == null or not menu.carregando.is_empty() or not get_window().has_focus():
-		_med_n = -90                     # espera assentar (sombreadores, troca de cena)
+		_med_ini = t + 1500000           # espera assentar (sombreadores, troca de cena)
+		_med.clear()
 		return
-	_med_n += 1
-	if _med_n == 0:
-		_med_t = Time.get_ticks_usec()
-	elif _med_n >= 120 or (_med_n > 20 and Time.get_ticks_usec() - _med_t > 4000000):
-		var fps := _med_n * 1e6 / maxf(Time.get_ticks_usec() - _med_t, 1.0)
-		_med_n = -90
-		if fps < 42.0:
+	if t < _med_ini:
+		_med_ant = t
+		return
+	_med.append((t - _med_ant) / 1000.0)
+	_med_ant = t
+	if _med.size() < 120 and (_med.size() < 8 or t - _med_ini < 2500000):
+		return
+	_med.sort()
+	var fps := 1000.0 / maxf(_med[int(_med.size() * 0.6)], 0.01)      # um engasgo solto não conta
+	_med.clear()
+	_med_ini = t + 1500000
+	var placa := RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+	if fps < 42.0 and not (placa > 0.0 and placa < 9.0):      # com a placa folgada, quem segura é o processador
+		for i in Perfil.degraus_a_descer(fps):
 			Perfil.descer_qualidade()
 
 

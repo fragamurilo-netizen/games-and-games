@@ -967,11 +967,11 @@ func controles() -> Dictionary:
 			Perfil.d["controle"] = i
 			if j.em_jogo:
 				j.se.trocar_controle())], "painel": func(c: Menu, q: Rect2, a: float) -> void:
-		var l := [["Direção", "Remar, curvar, andar", ["W A S D"], "Analógico esquerdo"], ["levanta", "Ficar em pé, saltar, subir à tona"], ["tubo", "Entubar, agarrar a prancha, correr"], ["fura", "Furar a onda; sentado, mergulhar"], ["usa", "Usar, voltar ao pico, acelerar o tempo"], ["gira_e", "Girar no ar para a esquerda"], ["gira_d", "Girar no ar para a direita"], ["camera", "Trocar de câmera"], ["replay", "Rever a última onda"], ["festa", "Comemorar"], ["senta", "Sentar; na areia, deixar a prancha"], ["foto", "Tirar foto"], ["pausa", "Pausa"]]
+		var l := [["Direção", "Remar, curvar, andar", ["W A S D"], "Analógico esquerdo"], ["levanta", "Ficar em pé, saltar, subir à tona"], ["tubo", "Entubar, agarrar a prancha, correr"], ["fura", "Furar a onda; sentado, mergulhar"], ["usa", "Usar, voltar ao pico, acelerar o tempo"], ["gira_e", "Girar no ar para a esquerda"], ["gira_d", "Girar no ar para a direita"], ["camera", "Trocar de câmera"], ["replay", "Rever a última onda"], ["festa", "Comemorar"], ["senta", "Sentar; na areia, deixar a prancha"], ["foto", "Tirar foto"], ["pausa", "Pausa"], ["usa", "Jipe: entrar e, parado, descer"], ["levanta", "Jipe: freio de mão"]]
 		if int(Perfil.d["controle"]) == 0:
-			l = [["Direção", "Subir e descer a onda, remar, nadar", ["W A S D"], "Analógico esquerdo"], ["levanta", "Pegar a onda e ficar em pé"], ["levanta", "Na onda: toque faz manobra, segurar voa"], ["tubo", "Entubar; em terra e na água, ir rápido"], ["fura", "Mergulhar"], ["usa", "Usar, pegar, voltar à prancha"], ["camera", "Trocar de câmera"], ["replay", "Rever a última onda"], ["festa", "Comemorar"], ["senta", "Na areia, deixar a prancha"], ["foto", "Tirar foto"], ["pausa", "Pausa"]]
+			l = [["Direção", "Subir e descer a onda, remar, nadar", ["W A S D"], "Analógico esquerdo"], ["levanta", "Pegar a onda e ficar em pé"], ["levanta", "Na onda: toque faz manobra, segurar voa"], ["tubo", "Entubar; em terra e na água, ir rápido"], ["fura", "Mergulhar"], ["usa", "Usar, pegar, voltar à prancha"], ["camera", "Trocar de câmera"], ["replay", "Rever a última onda"], ["festa", "Comemorar"], ["senta", "Na areia, deixar a prancha"], ["foto", "Tirar foto"], ["pausa", "Pausa"], ["usa", "Jipe: entrar e, parado, descer"], ["levanta", "Jipe: freio de mão"]]
 		var w := 640.0
-		var o := Vector2(q.end.x - w, 120)
+		var o := Vector2(q.end.x - w, 90)
 		Tema.caixa(c, Rect2(o, Vector2(w, 46.0 * l.size() + 32)), Color(Tema.TINTA, 0.84 * a), 6)
 		for i in l.size():
 			var y := o.y + 42 + i * 46.0

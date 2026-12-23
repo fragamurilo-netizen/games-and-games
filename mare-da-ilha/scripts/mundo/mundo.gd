@@ -205,11 +205,21 @@ func luz(h: float) -> void:
 	mar.mat.set_shader_parameter("sol_cor", sc)
 	mar.mat.set_shader_parameter("ceu_cor", cz)
 	fundo_mat.set_shader_parameter("sol_dir", f)
+	fundo_mat.set_shader_parameter("dia", smoothstep(-0.02, 0.10, y))
 	var alta := cor_sol(y, 0.035)
 	ceu.set_shader_parameter("sol_dir", d)
 	ceu.set_shader_parameter("lua_dir", dl)
 	ceu.set_shader_parameter("sol_luz", Vector3(alta.r, alta.g, alta.b) * smoothstep(-0.075, 0.05, y))
 	ceu.set_shader_parameter("lua_luz", 0.05 * lua)
+
+
+## Tinta da areia do pico com a cor média levada para perto da areia de verdade: a foto usada de base é mais
+## escura e mais alaranjada que areia de quartzo seca.
+static func tinta_areia(pc: Dictionary) -> Vector3:
+	var media := Vector3(0.1654, 0.1270, 0.0818)        # sand_03 em linear, já com o ganho do sombreador
+	var c := media * Mar._v3(pc.get("areia_tinta", [1.4, 1.3, 1.15]))
+	var l := c.dot(Vector3(0.2126, 0.7152, 0.0722))
+	return Vector3(l, l, l).lerp(c, 0.66) * 1.14 / media
 
 
 func _fundo() -> void:
@@ -224,7 +234,7 @@ func _fundo() -> void:
 	fundo_mat.set_shader_parameter("x0", mar.x0)
 	fundo_mat.set_shader_parameter("dx", mar.dx)
 	fundo_mat.set_shader_parameter("coral", float(pico.get("coral", 0.0)))
-	fundo_mat.set_shader_parameter("tinta", Mar._v3(pico.get("areia_tinta", [1, 1, 1])))
+	fundo_mat.set_shader_parameter("tinta", tinta_areia(pico))
 	# malha em x fino no meio e z fino perto da linha d'água
 	var xs := PackedFloat32Array()
 	var x := -float(Mar.N) * mar.dx * 0.5

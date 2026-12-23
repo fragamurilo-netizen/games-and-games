@@ -20,6 +20,7 @@ uniform float fino = 0.0;                                    // 1 = malha fina e
 uniform vec4 janela = vec4(0.0);                             // centro x,z da malha fina, meia-largura, ligada
 uniform float chuva = 0.0;
 uniform vec3 sol_dir = vec3(0.3, 0.6, -0.5);
+uniform float dia = 1.0;                  // 0 com o sol abaixo do horizonte (sol_dir vira a lua)
 #include "res://assets/shaders/praia.gdshaderinc"
 #include "res://assets/shaders/gramado.gdshaderinc"
 varying vec3 w;
@@ -93,7 +94,7 @@ void fragment() {
 	}
 	// grão: cor de cada grão e o brilho do quartzo
 	if (dist < 7.0) {
-		float kg = smoothstep(7.0, 1.0, dist);
+		float kg = smoothstep(7.0, 1.0, dist) * mix(0.45, 1.0, dia);
 		vec3 a = h33(vec3(floor(w.xz * 620.0), 1.0)), b = h33(vec3(floor(w.xz * 260.0) + 7.0, 3.0));
 		cor *= 1.0 + kg * ((a.x - 0.5) * 0.34 + (b.x - 0.5) * 0.22) * mix(1.0, 0.6, um);
 		cor = mix(cor, cor * vec3(0.42, 0.38, 0.36), step(0.965, b.y) * kg * 0.75);
@@ -170,6 +171,9 @@ void fragment() {
 	ROUGHNESS = rug; SPECULAR = mix(0.3, 0.5, um) * smoothstep(-0.35, 0.02, w.y);
 	vec3 n = normalize(NORMAL);
 	vec3 T = normalize((VIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz), B = normalize((VIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+	// de noite a única luz direta é a da lâmpada, rasante: o relevo miúdo vira pontinho aceso
+	SPECULAR *= mix(0.35, 1.0, max(dia, filme));
+	dn *= mix(0.55, 1.0, max(dia, um));
 	NORMAL = normalize(n + (T * dn.x + B * dn.y));
 	AO = 1.0 + 0.55 * min(cava, 0.0); AO_LIGHT_AFFECT = 0.35;
 	// quartzo: poucos grãos espelham o sol, e mudam quando a cabeça anda

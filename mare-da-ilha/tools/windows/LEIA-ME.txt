@@ -26,5 +26,8 @@ F                  comemorar
 Z                  na areia, deixar a prancha
 P                  modo foto
 Esc                pausa
+F3                 mostra os quadros por segundo e o nome da placa de vídeo
+
+No jipe: W acelera, S freia, A e D viram, Espaço é o freio de mão e E desce (com ele parado).
 
 Também funciona com controle de Xbox e de PlayStation.
