@@ -10,12 +10,12 @@ extends RefCounted
 static func platform(parent: Node3D, hw: float, hd: float, h: float, o: Dictionary = {}) -> void:
 	var b := Build.new()
 	var col: Color = o.get("col", Props.NAVY)
-	b.color(col, 0.85)
-	b.box(Vector3(0, h * 0.5 - 0.004, 0), Vector3(hw * 2.0, h - 0.008, hd * 2.0))
+	b.color(col, 0.85).mat("lona")
+	b.box(Vector3(0, h * 0.5 - 0.004, 0), Vector3(hw * 2.0, h - 0.008, hd * 2.0), Basis.IDENTITY, 0.02)
 	# rodapé e faixa de cima
-	b.color(col.darkened(0.35), 0.8)
+	b.color(col.darkened(0.35), 0.8).mat("borracha")
 	b.box(Vector3(0, 0.04, 0), Vector3(hw * 2.0 + 0.06, 0.08, hd * 2.0 + 0.06))
-	b.color(o.get("edge", Props.GOLD), 0.6)
+	b.color(o.get("edge", Props.GOLD), 0.6).mat("lona")
 	for s: float in [-1.0, 1.0]:
 		b.box(Vector3(0, h - 0.05, s * (hd + 0.006)), Vector3(hw * 2.0 + 0.02, 0.06, 0.012))
 		b.box(Vector3(s * (hw + 0.006), h - 0.05, 0), Vector3(0.012, 0.06, hd * 2.0 + 0.02))

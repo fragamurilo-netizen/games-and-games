@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
-#include "toon.gdshaderinc"
 // Linhas pintadas no chão: empurradas um tico para a câmera para não brigar com o piso.
+// UV.x = distância ao eixo da faixa, UV.y = meia largura (Stage.lines): a borda da tinta sai um pouco irregular,
+// com a espessura da demão pegando luz, e a tinta falha em manchas onde mais se pisa.
 uniform vec3 col : source_color = vec3(1.0);
 uniform float wear = 0.12;
 varying vec3 wp;
@@ -12,9 +13,30 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * v;
 }
 float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+float n(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+}
 void fragment() {
-	ALBEDO = col * (1.0 - wear * h(floor(wp.xz * 60.0)));
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	ROUGHNESS = 0.9;
-	SPECULAR = 0.2;
+	vec2 p = wp.xz;
+	float px = length(fwidth(p));
+	float near = clamp(1.3 - px * 120.0, 0.0, 1.0);
+	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	vec3 nn = up;
+	float gasto = wear * h(floor(p * 60.0));
+	if (UV.y > 0.0) {
+		float d = UV.y - abs(UV.x);                      // metros até a borda
+		float rg = (n(p * 110.0) * 0.6 + n(p * 330.0) * 0.4 - 0.5) * 0.007 * near;
+		if (d + rg < 0.0) { discard; }
+		// a demão tem espessura: perto da borda a normal cai para fora
+		float bd = (1.0 - smoothstep(0.0, 0.004, d + rg)) * near;
+		vec3 g = dFdx(d) * dFdx(VERTEX) + dFdy(d) * dFdy(VERTEX);
+		nn = normalize(up - g / max(length(g), 0.000001) * bd * 0.7);
+		// tinta falhada em manchas, e marcas do rolo
+		gasto += wear * 1.4 * smoothstep(0.55, 0.85, n(p * 2.3) * 0.6 + n(p * 9.0) * 0.4) * (0.5 + 0.5 * n(p * 140.0)) * clamp(1.4 - px * 30.0, 0.0, 1.0);
+	}
+	ALBEDO = col * (1.0 - gasto);
+	NORMAL = nn;
+	ROUGHNESS = 0.78 + 0.5 * gasto;
+	SPECULAR = 0.3;
 }
