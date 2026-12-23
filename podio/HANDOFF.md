@@ -155,6 +155,28 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 - Falta: pessoa jogando (só o robô jogou); o robô ainda ganha quase sempre o boxe; chave do torneio, repescagem e os dois
   bronzes; estrangulamento e chave de braço; clinche e canhoto no boxe; revisão de vídeo no taekwondo.
 
+**Microdetalhes de cenário (23/12/2026, branch `claude/podio-prof-micro`):** só cenário, sem mexer em regra nem controle.
+- **Grama 3D** (`venue/grass.gd`, `assets/shaders/grama3d.gdshader` e `grama.gdshaderinc`): cascas de lâminas sobre todo piso
+  "grama" criado por `Stage.ground`/`Stage.patch` na altura do campo, com vento, faixas de corte (`corte`: 0 faixas, 1 xadrez,
+  2 liso), áreas gastas (`gasto`: lista de `Vector4(x, z, raio x, raio z)`), altura (`alt`, em metros; 0 desliga) e máscara
+  automática debaixo de qualquer piso mais alto e das arquibancadas (`Grass.cut` para o que não é piso). As linhas de
+  `Stage.lines` sobre grama pintam as lâminas. Malha própria de piso: `Stage.grass3d(mi, alt)` (estrada, trilha). Desligada na
+  qualidade baixa e sem tela. Golfe: rough 8,5 cm, fairway 1,8 cm, green rente; água do golfe deixou de ser piso "grama".
+- **Torcida** (`Stage.crowd`, `crowd.gdshader`): camisas nas cores dos países da prova em blocos (`Stage.nations` lê
+  `Sport.people`), gente de pé, ola na festa, bandeiras de mão (`bandeirinha.gdshader`), celulares e flashes em ginásio
+  (`torcida_luz.gdshader`), lugares vazios em manchas. Arquibancada: corrimão nas escadas, bocas de acesso (malha própria que
+  some a menos de 11 m da câmera), faixas no guarda-corpo, mastros com bandeiras no alto (`mastros`), seguranças de colete,
+  voluntários, lixeiras e garrafeiros na frente (`Stage.staff`; `apoio: false` desliga numa arquibancada).
+- **Peças de jogo** (`venue/props_jogo.gd`, `venue/hoop_net.gd`): cesta oficial com rede de pano e relógio de posse ligado ao
+  jogo (`PropsJogo.hoop`, `hoop_clock`), base de rua no 3x3, acabamento das traves (`goal_trim`), bandeirinha de canto
+  (`corner_flag`), postes em H (`rugby_posts`), postes de vôlei com antenas e cadeira do árbitro (`volley_posts`).
+- **Afins:** placas de LED (`placa_led.gdshader`: módulos, emenda, brilho, troca de anúncio), riscos de sola na madeira e no
+  piso sintético, bunker com rastelo (`rastelo` no piso "areia"). `tools/micro_shot.gd` fotografa de perto (`--o=grama|cesta|
+  traves|torcida`, `--q=0..2` imprime ms por quadro, `--sem` tira a grama).
+- Falta: cones e tapetes de entrada, drenos e bordas de piscina, rede de pano nas raquetes, luz de fim de período na tabela,
+  regenerar os corpos do público (`tools/gen_crowd.gd`) com mais tipos. Só visto em fotos por software, sem placa de vídeo.
+- `flow_test --dias=1` cai no fim do caiaque (`slalom.gd:522` → `sport.gd:254`); já caía antes desta frente.
+
 ## O que falta, na ordem
 
 <!-- falta -->

@@ -7,6 +7,7 @@ func _ready() -> void:
 		if "=" in s:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
 	var what := str(a.get("o", "grama"))
+	Stage.quality = int(a.get("q", 2))     # --q=0|1|2: mede o custo por qualidade (imprime ms por quadro)
 	var w := Node3D.new()
 	add_child(w)
 	Sport.draw_anim = true
@@ -16,8 +17,9 @@ func _ready() -> void:
 	match what:
 		"grama":
 			Stage.sky(w, "dia", 30.0)
-			Stage.ground(w, "mato", Vector2(200, 200), Vector3(0, -0.02, 0), {"alt": 0.14})
-			Stage.ground(w, "grama", Vector2(24, 30), Vector3.ZERO, {"gasto": [Vector4(3, -4, 3, 2.5)]})
+			# --sem: mesma cena sem as lâminas, para medir o custo da grama 3D
+			Stage.ground(w, "mato", Vector2(200, 200), Vector3(0, -0.02, 0), {"alt": 0.0 if a.has("sem") else 0.14})
+			Stage.ground(w, "grama", Vector2(24, 30), Vector3.ZERO, {"gasto": [Vector4(3, -4, 3, 2.5)], "alt": 0.0 if a.has("sem") else Grass.LAWN})
 			Stage.patch(w, "terra", PackedVector2Array([Vector2(-6, -8), Vector2(-3, -8), Vector2(-3, -3), Vector2(-6, -3)]), 0.012)
 			Stage.lines(w, [["l", -8.0, -2.0, 8.0, -2.0], ["c", 0.0, -2.0, 3.0, 0.0, 360.0]], 0.10, Color.WHITE, 0.014)
 			var b := Build.new()
@@ -60,5 +62,9 @@ func _ready() -> void:
 			cam.look_at(Vector3(float(a.get("x", 4.0)) - 2.0, float(a.get("ly", 3.5)), -12.0))
 	for i in 14:
 		await get_tree().process_frame
+	var t0 := Time.get_ticks_usec()
+	for i in 12:
+		await RenderingServer.frame_post_draw
+	print("%s q%d: %.0f ms por quadro" % [what, Stage.quality, (Time.get_ticks_usec() - t0) / 12000.0])
 	get_viewport().get_texture().get_image().save_jpg("/tmp/micro_%s%s.jpg" % [what, str(a.get("n", ""))], 0.9)
 	OS.kill(OS.get_process_id())
