@@ -1,0 +1,55 @@
+{
+ "id": "trestles",
+ "nome": "Lower Trestles",
+ "lugar": "San Clemente, Califórnia",
+ "lado": -1,
+ "altura": 1.9,
+ "periodo": 15,
+ "vento": 3,
+ "z_pico": -80,
+ "corrida": 6.9,
+ "corrida_tras": 7.6,
+ "alcance": 170,
+ "alcance_tras": 95,
+ "arredonda": 9,
+ "tipo": 1.25,
+ "tubos": [],
+ "secoes": [
+  [
+   60,
+   -0.2,
+   12
+  ],
+  [
+   120,
+   -0.2,
+   14
+  ]
+ ],
+ "variacao": 0.3,
+ "tubo_dura": 1.8,
+ "declive": 0.035,
+ "gama": 0.9,
+ "plato": 0.35,
+ "coral": 0.15,
+ "areia_declive": 0.08,
+ "areia_topo": 3.2,
+ "areia_tinta": [
+  1.55,
+  1.42,
+  1.2
+ ],
+ "obliquo": 0.04,
+ "agua": {
+  "absorve": [
+   0.44,
+   0.082,
+   0.082
+  ],
+  "espalha": [
+   0.0042,
+   0.0155,
+   0.014
+  ]
+ }
+}

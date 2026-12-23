@@ -1,0 +1,55 @@
+{
+ "id": "supertubos",
+ "nome": "Supertubos",
+ "lugar": "Peniche, Portugal",
+ "lado": -1,
+ "altura": 2.5,
+ "periodo": 13,
+ "vento": 5,
+ "z_pico": -62,
+ "corrida": 8.4,
+ "corrida_tras": 9.0,
+ "alcance": 90,
+ "alcance_tras": 80,
+ "arredonda": 6,
+ "tipo": 2.4,
+ "tubos": [
+  [
+   25,
+   18,
+   2.8
+  ],
+  [
+   -22,
+   14,
+   2.7
+  ]
+ ],
+ "secoes": [],
+ "variacao": 0.5,
+ "tubo_dura": 2.3,
+ "declive": 0.055,
+ "gama": 1.1,
+ "plato": 0.3,
+ "coral": 0,
+ "areia_declive": 0.095,
+ "areia_topo": 4.0,
+ "areia_tinta": [
+  1.7,
+  1.55,
+  1.28
+ ],
+ "obliquo": 0.0,
+ "agua": {
+  "absorve": [
+   0.45,
+   0.088,
+   0.08
+  ],
+  "espalha": [
+   0.0042,
+   0.0145,
+   0.0135
+  ]
+ }
+}

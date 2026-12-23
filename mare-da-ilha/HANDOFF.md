@@ -6,7 +6,7 @@ antigo "Maré da Ilha", por isso a pasta ainda se chama `mare-da-ilha/`.
 - **Branch:** `claude/project-thread-0ego41` (ainda sem PR; o PR vai para `main`)
 - **Abrir:** `mare-da-ilha/project.godot` no Godot 4.7.2. Na primeira vez o editor importa tudo (os
   `.import` não vão para o git).
-- **Atualizado em:** 22/12/2026, depois da prévia de Windows 0.9.1.
+- **Atualizado em:** 23/12/2026, na prévia de Windows 0.9.2.
 
 ## O que o dono pediu
 
@@ -22,7 +22,7 @@ quando estiver **superior a Virtual Surfing e Barton Lynch Pro Surfing**. Pedido
 | Criar surfista e customizar prancha | feito |
 | Tubarão, dano, ragdoll ao cair | feito |
 | Câmeras 1ª e 3ª pessoa, câmera lenta, melhores momentos, controle, comemoração, pular na água | feito |
-| Mergulhar e fazer tudo que um surfista faz | feito, falta conferir em imagem |
+| Mergulhar e fazer tudo que um surfista faz | feito |
 | Chuva realista, dia e noite, céu | feito |
 | Personagem se molha e sua | feito |
 | Músicas boas de surf e som forte | 6 músicas originais e efeitos; trilha já com a mixagem nova |
@@ -110,10 +110,27 @@ alto do lábio e não serve dentro do tubo. Para medir quantos quadros cada câm
 godot --headless --fixed-fps 20 --path . -- --tool=video_surf --so_mede=1 --eu=simmers --pico=teahupoo --semente=9
 ```
 
+## Física do lábio e IA
+
+- **Teto** (`Surfista.teto`): só empurra a prancha para baixo quando a parede passou da vertical **e** o lábio já
+  virou (`fase` acima de 0,4). Sem a segunda condição os aéreos somem, e foi o que aconteceu na 0.9.1.
+- **Salto no lábio** (`_transicoes`): espaço com velocidade, no alto da parede e antes de o lábio cair. O pouso
+  (`_pousar`) mede o tranco contra a parede que anda; de rabeta, a prancha termina o giro na água (`_revira`).
+- **IA** (`piloto.gd`): prevê a fase da onda no fim da manobra (`depois`) e se o lábio está ganhando dele
+  (`corrida`). Com folga sobe e manobra; sem folga corre na linha; sem saída, vira de bico para a praia.
+- Depois de mexer nisso, rode alguns picos e olhe quedas por `labio`, `decola` e `teto` (perto de zero):
+
+```bash
+godot --headless --path . -- --tool=teste_surf --pico=trestles --seg=400 --sem=1 --detalhe=1
+```
+
+Fotos de um momento da onda: `--tool=foto_jogo --quando=voando|caindo|tubo --seg=0.1,0.4`. A partir do momento
+procurado ele desenha todos os quadros, senão a espuma sai sem respingos e parece gelo.
+
 ## Prévia de Windows
 
 `bash tools/exportar.sh /tmp/saida windows` gera `Swellborn.exe` e `Swellborn.pck` com o LEIA-ME (cerca de um minuto). A 0.9.0
-e a 0.9.1 foram entregues ao dono em 22/12/2026 para ele testar no PC. O mesmo pacote para Linux abre até o menu; o .exe
+e a 0.9.1 foram entregues ao dono em 22/12/2026 e a 0.9.2 em 23/12/2026, para ele testar no PC (a 0.9.1 saiu quase sem aéreos). O mesmo pacote para Linux abre até o menu; o .exe
 ainda não rodou em Windows por aqui (o Wine deste ambiente fecha sozinho).
 
 O jogo mede os quadros por segundo e desce a qualidade sozinho abaixo de 42 (`jogo.gd` `_process`,

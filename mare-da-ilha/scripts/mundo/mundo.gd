@@ -20,6 +20,8 @@ var cor_fundo := Vector3(0.05, 0.25, 0.3)
 var hora := 9.5
 var submerso := false
 var _expo := 1.0
+var _sol_cor := Color.WHITE
+var _sol_forca := 1.0
 var _molha := PackedFloat32Array()
 var _molha_tex: ImageTexture
 var _mk := 0
@@ -163,12 +165,13 @@ func luz(h: float) -> void:
 		f = Vector3(f.x, 0.012, f.z).normalized()
 	sol.look_at_from_position(f * 100.0, Vector3.ZERO, Vector3.UP if absf(f.y) < 0.99 else Vector3.FORWARD)
 	var cor := cor_sol(y)
-	sol.light_color = cor if de_dia else Color(0.62, 0.76, 1.0)
-	sol.light_energy = (2.6 * dia if de_dia else 0.055 * lua) * lerpf(1.0, 0.10, fecha)
+	_sol_cor = cor if de_dia else Color(0.62, 0.76, 1.0)
+	_sol_forca = (2.6 * dia if de_dia else 0.055 * lua) * lerpf(1.0, 0.10, fecha)
+	_sol_na_agua()
 	sol.shadow_enabled = sol.light_energy > 0.01
 	# olho se acostuma: de noite abre, ao meio-dia fecha
 	_expo = lerpf(lerpf(5.5, 0.80, smoothstep(-0.22, 0.02, y)), 0.58, smoothstep(0.02, 0.4, y)) * lerpf(1.0, 1.35, fecha)
-	env.tonemap_exposure = _expo * (3.0 if submerso else 1.0)
+	env.tonemap_exposure = _expo * (2.0 if submerso else 1.0)
 	var sc := Vector3(cor.r, cor.g, cor.b) * dia * lerpf(1.0, 0.10, fecha)
 	if not de_dia:
 		sc = Vector3(0.62, 0.76, 1.0) * 0.022 * lua
@@ -263,15 +266,22 @@ func _nevoa() -> float:
 ## Debaixo d'água o ar vira água: some o horizonte e a cor é a do pico.
 func submergir(sim: bool) -> void:
 	submerso = sim
+	_sol_na_agua()
 	mar.mat.set_shader_parameter("submersa", 1.0 if sim else 0.0)
-	env.tonemap_exposure = _expo * (3.0 if sim else 1.0)     # o olho abre lá embaixo
-	ceu.set_shader_parameter("mergulho", cor_fundo * 1.15 if sim else Vector3.ZERO)
+	env.tonemap_exposure = _expo * (2.0 if sim else 1.0)     # o olho abre lá embaixo
+	ceu.set_shader_parameter("mergulho", cor_fundo * 1.40 if sim else Vector3.ZERO)
 	env.fog_density = 0.070 if sim else _nevoa()
 	env.fog_aerial_perspective = 0.0 if sim else 0.85
 	env.fog_sky_affect = 0.0
 	env.fog_light_color = Color(cor_fundo.x, cor_fundo.y, cor_fundo.z).linear_to_srgb() if sim else Color(0.52, 0.55, 0.61)
-	env.fog_light_energy = 1.15
+	env.fog_light_energy = 1.40 if sim else 1.15
 	env.fog_sun_scatter = 0.0
+
+
+## Alguns metros de água comem o vermelho e metade da luz: sem isso a pele estoura com o olho aberto.
+func _sol_na_agua() -> void:
+	sol.light_color = _sol_cor * (Color(0.58, 0.93, 1.0) if submerso else Color.WHITE)
+	sol.light_energy = _sol_forca * (0.40 if submerso else 1.0)
 
 
 ## Chuva molha terra, casa, tenda e areia.

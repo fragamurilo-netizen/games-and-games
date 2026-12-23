@@ -281,7 +281,7 @@ func _dicas(W: Vector2) -> void:
 	for q: Array in d:
 		tot += Tema.largura(Controle.tecla(q[0]), "cond_b", 18) + 24 + Tema.largura(q[1], "txt_b", 20) + 40
 	var x := W.x * 0.5 - tot * 0.5
-	var y := W.y - (150.0 if se.eu.folego < 0.98 else 84.0)
+	var y := W.y - (150.0 if se.eu.folego < 0.98 or se.eu.estado in [Surfista.MERGULHO, Surfista.CAINDO] else 84.0)
 	if forte:
 		var p := 0.5 + 0.5 * sin(_t * 11.0)
 		Tema.caixa(self, Rect2(x - 22, y - 28, tot + 14, 56), Color(Tema.CORAL, 0.88), 6)

@@ -1,0 +1,56 @@
+{
+ "id": "margaret",
+ "nome": "Main Break",
+ "lugar": "Margaret River, Austrália",
+ "lado": 1,
+ "altura": 3.8,
+ "periodo": 16,
+ "vento": 5,
+ "z_pico": -150,
+ "corrida": 7.9,
+ "corrida_tras": 9.5,
+ "alcance": 165,
+ "alcance_tras": 80,
+ "arredonda": 11,
+ "tipo": 1.55,
+ "tubos": [
+  [
+   40,
+   22,
+   2.1
+  ]
+ ],
+ "secoes": [
+  [
+   90,
+   -0.25,
+   14
+  ]
+ ],
+ "variacao": 0.45,
+ "tubo_dura": 2.2,
+ "declive": 0.07,
+ "gama": 0.95,
+ "plato": 0.5,
+ "coral": 0.45,
+ "areia_declive": 0.09,
+ "areia_topo": 3.4,
+ "areia_tinta": [
+  1.85,
+  1.7,
+  1.45
+ ],
+ "obliquo": 0.04,
+ "agua": {
+  "absorve": [
+   0.36,
+   0.055,
+   0.036
+  ],
+  "espalha": [
+   0.0022,
+   0.0145,
+   0.0195
+  ]
+ }
+}

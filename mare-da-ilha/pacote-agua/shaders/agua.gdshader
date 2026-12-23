@@ -102,9 +102,12 @@ void vertex() {
 			// níveis de detalhe casados com o passo da malha (0,34 m): sem bicos de triângulo
 			float g1 = tufos(vec2(x, arco), 9.0, cb * 0.5, 0.45, 5.4).r, g2 = tufos(vec2(x + 3.0, arco), 3.4, cb * 0.65, 0.8, 7.2).r;
 			float jog = textureLod(ruido, vec2(x * 0.035 + v_extra * 7.0, t_mar * 0.25), 0.0).r;
-			P += N * r * hy * ((g1 - 0.42) * 0.55 + (g2 - 0.45) * 0.22 + 0.05 + (jog - 0.5) * 0.36);
+			// os altos arredondam (couve-flor), só os vãos são fundos: sem pico de montanha
+			float vol = (g1 - 0.42) * 0.55 + (g2 - 0.45) * 0.22 + (jog - 0.5) * 0.36;
+			vol = vol > 0.0 ? 0.17 * (1.0 - exp(-vol / 0.17)) : vol;
+			P += N * r * hy * (vol + 0.05);
 			// jatos que saltam da crista do rolo
-			P.y += r * hy * (0.03 + 0.15 * smoothstep(0.35, 1.0, g2 * 0.5 + g1 * 0.5) * smoothstep(34.0, 4.0, abs(col - C_A - 8.0)) * (1.0 - dentro));
+			P.y += r * hy * (0.03 + 0.09 * smoothstep(0.35, 1.0, g2 * 0.5 + g1 * 0.5) * smoothstep(34.0, 4.0, abs(col - C_A - 8.0)) * (1.0 - dentro));
 		}
 	} else if (tipo < 0.0) {
 		Fase f = fase(0, x);
