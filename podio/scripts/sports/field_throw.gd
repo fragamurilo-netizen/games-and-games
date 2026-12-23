@@ -122,7 +122,7 @@ func _setup() -> void:
 		add_child(chain)
 	add_child(trail)
 	var hm := float(c["ang"])
-	vmax = FieldFly.speed_for(kind, fem, float(ev["p"]["max"]) + r0 - _lead(), hm, float(c["h"]), hm) * ({"dardo": 0.982, "martelo": 0.994, "disco": 0.994}.get(kind, 1.0) as float)
+	vmax = FieldFly.speed_for(kind, fem, float(ev["p"]["max"]) + r0 - _lead(), hm, float(c["h"]), hm) * ({"dardo": 0.982, "martelo": 0.994, "disco": 0.986}.get(kind, 1.0) as float)
 	var wa := rng.randf() * TAU
 	wind0 = Vector3(cos(wa), 0, sin(wa)) * rng.randf_range(0.6, 3.4)
 	wind = wind0

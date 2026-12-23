@@ -10,6 +10,17 @@ const YELLOW := Color("#ffd23d")
 const MAT_BLUE := Color("#2457c8")
 
 
+## Face (3 ou 4 pontos) com a normal para o lado de want, seja qual for a ordem dos pontos.
+static func face(b: Build, p: Array, want: Vector3) -> void:
+	var q := p.duplicate()
+	if ((q[2] as Vector3) - (q[0] as Vector3)).cross((q[1] as Vector3) - (q[0] as Vector3)).dot(want) < 0.0:
+		q.reverse()
+	if q.size() == 3:
+		b.tri(q[0], q[1], q[2])
+	else:
+		b.quad(q[0], q[1], q[2], q[3])
+
+
 ## Círculo de lançamento de concreto com aro, linhas laterais de 75 cm e, no peso, o anteparo curvo.
 static func circle(parent: Node3D, O: Vector3, r: float, stop := false) -> void:
 	var b := Build.new()
@@ -67,7 +78,6 @@ static func sector(parent: Node3D, C: Vector3, r0: float, half_deg: float, marks
 			b.cyl(p, p + Vector3.UP * 0.5, 0.008, 5)
 			b.color(RED, 0.7)
 			b.tri(p + Vector3.UP * 0.5, p + Vector3(0.22, 0.43, 0), p + Vector3.UP * 0.36)
-			b.tri(p + Vector3.UP * 0.5, p + Vector3.UP * 0.36, p + Vector3(0.22, 0.43, 0))
 	parent.add_child(b.node())
 
 
@@ -147,8 +157,7 @@ static func flag(col: Color) -> Node3D:
 	b.color(Color("#d8dbe2"), 0.4)
 	b.cyl(Vector3(0, -0.08, 0), Vector3(0, 0.5, 0), 0.009, 5)
 	b.color(col, 0.75)
-	b.quad(Vector3(0, 0.5, 0), Vector3(0, 0.5, 0.34), Vector3(0, 0.24, 0.34), Vector3(0, 0.24, 0))
-	b.quad(Vector3(0, 0.24, 0), Vector3(0, 0.24, 0.34), Vector3(0, 0.5, 0.34), Vector3(0, 0.5, 0))
+	b.box(Vector3(0, 0.37, 0.17), Vector3(0.006, 0.26, 0.34))
 	return b.node()
 
 
@@ -292,8 +301,7 @@ static func umbrella(b: Build, p: Vector3, col := Color("#17c3b2"), r := 1.7) ->
 		var top := p + Vector3.UP * 2.55
 		var e0 := p + Vector3(cos(a0) * r, 2.15, sin(a0) * r)
 		var e1 := p + Vector3(cos(a1) * r, 2.15, sin(a1) * r)
-		b.tri(top, e1, e0)
-		b.tri(top, e0, e1)
+		face(b, [top, e1, e0], Vector3.UP)
 
 
 ## Banco dos atletas com guarda-sóis, bolsas e caixa térmica. Devolve os lugares do banco.
@@ -341,15 +349,10 @@ static func mat(b: Build, c: Vector3, sx: float, sz: float, h: float, wedge := f
 			var poly := [Vector3(x0, 0, 0), Vector3(x0, h * 0.92, 0), Vector3(x0 - 1.9, 0.12, 0), Vector3(x0 - 1.9, 0, 0)]
 			var a := Vector3(0, c.y, c.z + z0)
 			var d := Vector3(0, c.y, c.z + z1)
-			b.quad(poly[1] + a, poly[1] + d, poly[2] + d, poly[2] + a)
-			b.quad(poly[1] + d, poly[1] + a, poly[2] + a, poly[2] + d)
-			b.quad(poly[2] + a, poly[2] + d, poly[3] + d, poly[3] + a)
-			b.quad(poly[2] + d, poly[2] + a, poly[3] + a, poly[3] + d)
-			for e: Vector3 in [a, d]:
-				b.tri(poly[0] + e, poly[1] + e, poly[2] + e)
-				b.tri(poly[0] + e, poly[2] + e, poly[1] + e)
-				b.tri(poly[0] + e, poly[2] + e, poly[3] + e)
-				b.tri(poly[0] + e, poly[3] + e, poly[2] + e)
+			face(b, [poly[1] + a, poly[1] + d, poly[2] + d, poly[2] + a], Vector3(-0.3, 1, 0))
+			face(b, [poly[2] + a, poly[2] + d, poly[3] + d, poly[3] + a], Vector3.LEFT)
+			face(b, [poly[0] + a, poly[1] + a, poly[2] + a, poly[3] + a], Vector3(0, 0, -sg))
+			face(b, [poly[0] + d, poly[1] + d, poly[2] + d, poly[3] + d], Vector3(0, 0, sg))
 
 
 ## Par de postes do salto em altura ou com vara: base, coluna com régua e suporte do sarrafo.
@@ -393,16 +396,14 @@ static func plant_box(parent: Node3D, p: Vector3) -> void:
 	b.color(Color("#c9ccd4"), 0.35)
 	var a := p + Vector3(-1.0, 0.02, 0)
 	var e := p + Vector3(0, -0.2, 0)
-	b.quad(a + Vector3(0, 0, 0.3), a + Vector3(0, 0, -0.3), e + Vector3(0, 0, -0.08), e + Vector3(0, 0, 0.08))
+	face(b, [a + Vector3(0, 0, 0.3), a + Vector3(0, 0, -0.3), e + Vector3(0, 0, -0.08), e + Vector3(0, 0, 0.08)], Vector3.UP)
 	for sg: float in [-1.0, 1.0]:
 		var top0 := a + Vector3(0, 0, sg * 0.3)
 		var top1 := p + Vector3(0, 0.02, sg * 0.2)
 		var bot1 := e + Vector3(0, 0, sg * 0.08)
-		b.tri(top0, top1, bot1)
-		b.tri(top0, bot1, top1)
+		face(b, [top0, top1, bot1], Vector3(0, 0.5, -sg))
 	b.color(Color("#8e9096"), 0.4)
-	b.quad(e + Vector3(0, 0, 0.08), e + Vector3(0, 0, -0.08), p + Vector3(0.05, 0.02, -0.2), p + Vector3(0.05, 0.02, 0.2))
-	b.quad(e + Vector3(0, 0, -0.08), e + Vector3(0, 0, 0.08), p + Vector3(0.05, 0.02, 0.2), p + Vector3(0.05, 0.02, -0.2))
+	face(b, [e + Vector3(0, 0, 0.08), e + Vector3(0, 0, -0.08), p + Vector3(0.05, 0.02, -0.2), p + Vector3(0.05, 0.02, 0.2)], Vector3.LEFT)
 	parent.add_child(b.node())
 	Stage.lines(parent, [["r", p.x - 1.0, p.z - 0.32, p.x + 0.06, p.z + 0.32]], 0.04, Color.WHITE, 0.026)
 
