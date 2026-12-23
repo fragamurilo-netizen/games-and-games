@@ -17,6 +17,11 @@ var p := Vector3.ZERO
 var v := Vector3.ZERO
 var n := Vector3.UP
 var mode := "chao"                 # chao, ar, trilho, caiu, fim
+var fall_fast := false             # queda em velocidade: rola com o embalo antes de parar
+var fall_stage := 0                # 0 caindo, 1 se recompondo
+var board_p := Vector3.ZERO        # o skate (ou a bicicleta) segue sozinho depois da queda
+var board_v := Vector3.ZERO
+var board_roll := 0.0
 var mt := 0.0
 var clock := 30.0
 var run_len := 30.0
@@ -316,11 +321,21 @@ func _tick(dt: float) -> void:
 		"ar": _air(dt)
 		"trilho": _grind(dt)
 		"caiu":
-			v = v.move_toward(Vector3.ZERO, dt * 7.0)
+			# quem cai em velocidade não para na hora: rola com o embalo e só depois freia e se levanta
+			var rolling := fall_fast and mt < 0.85
+			v = v.move_toward(Vector3.ZERO, dt * (3.2 if rolling else 8.0))
 			p.x += v.x * dt
 			p.z += v.z * dt
 			p.y = move_toward(p.y, H(p.x, p.z), dt * 6.0)
-			if mt > 1.7 and acting:
+			board_v = board_v.move_toward(Vector3.ZERO, dt * 2.6)
+			board_p += board_v * dt
+			board_p.y = H(board_p.x, board_p.z) + 0.05
+			board_roll += board_v.length() * dt * 3.4
+			if fall_stage == 0 and mt > (0.95 if fall_fast else 1.15):
+				fall_stage = 1
+				if draw_anim:
+					A().play("agachado", {"blend": 0.35})
+			if mt > 2.0 and acting:
 				_spawn()
 				mode = "chao"
 				mt = 0.0
@@ -344,8 +359,16 @@ func _bounds() -> void:
 		v.z = -v.z * 0.4
 
 
+var _dbg_fall := float(OS.get_environment("QUEDA")) if OS.has_environment("QUEDA") else -1.0   # teste: cai aos N segundos de chão
+
 func _ground(dt: float) -> void:
 	var stop := mode == "fim"
+	if _dbg_fall >= 0.0 and acting:
+		_dbg_fall -= dt
+		if _dbg_fall < 0.0 and v.length() > 3.4:
+			_wipe("TESTE")
+			return
+		_dbg_fall = maxf(_dbg_fall, 0.0)
 	n = Terrain.normal(_h, p.x, p.z)
 	var sp := v.length()
 	var steer := 0.0 if stop else -Ctl.dir.x
@@ -717,12 +740,25 @@ func _wipe(why: String) -> void:
 	spin = 0.0
 	total *= 0.9
 	p.y = maxf(p.y, H(p.x, p.z))
-	v = Vector3(v.x, 0, v.z) * 0.5
+	var hv := Vector3(v.x, 0, v.z)
+	fall_fast = hv.length() > 3.4
+	fall_stage = 0
+	# o skate sai para o lado e continua rolando; o corpo vai na direção em que vinha
+	var side := hv.normalized().cross(Vector3.UP) * (1.0 if rng.randf() < 0.5 else -1.0)
+	board_p = p + Vector3(0, 0.05, 0)
+	board_v = hv * 0.85 + side * (1.2 + hv.length() * 0.15)
+	board_roll = 0.0
+	v = hv * (0.72 if fall_fast else 0.5)
+	if fall_fast:
+		yaw = atan2(hv.x, hv.z)
 	Sfx.play("queda", 0.9)
 	Sfx.aww(0.5)
 	cam.shake = 0.35
 	if draw_anim:
-		A().play("queda", {"blend": 0.08, "from": 0.35, "speed": 1.5})
+		if fall_fast:
+			A().play("rolar", {"blend": 0.06, "speed": 1.15})
+		else:
+			A().play("queda", {"blend": 0.08, "from": 0.35, "speed": 1.5})
 	if acting:
 		hud.pop(why, Hud.CORAL)
 		if best_trick:
@@ -784,8 +820,10 @@ func _place(dt: float) -> void:
 		B = B * Basis(Vector3.BACK, -bal * 0.30)
 	if mode == "caiu":
 		a.transform = Transform3D(Basis(Vector3.UP, yaw), p)
-		board.position = p + Vector3(sin(yaw + 0.8), 0.05, cos(yaw + 0.8)) * minf(0.5 + mt, 1.6)
-		board.rotation = Vector3(0, yaw + mt, 1.4 if bmx else 3.0)
+		board.position = board_p
+		# rola e gira enquanto tem embalo e assenta de lado (a bicicleta) ou virado (o skate)
+		var bk := clampf(board_v.length() / 2.0, 0.0, 1.0)
+		board.rotation = Vector3(0, yaw + board_roll * 0.6, lerpf(1.4 if bmx else PI, (1.4 if bmx else PI) + sin(board_roll * 2.0) * 1.2, bk))
 		return
 	var bb := B
 	var bp := p

@@ -1,7 +1,7 @@
 extends Node
 ## Percorre a campanha como um jogador: título, menu, país, programa, provas, resultado, cerimônia, quadro e final.
 ## Os menus andam com teclas de verdade; dentro da prova joga o robô, acelerado. --dias=N dias jogados (os outros passam).
-## --livre=N joga também N provas pelo modo livre. Não grava o progresso.
+## --livre=N joga também N provas pelo modo livre. --so=a,b joga só essas provas, pelo modo livre. Não grava o progresso.
 var g: Node
 var bad := 0
 var played: Array = []
@@ -15,16 +15,32 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(g)
 	var days := 1
 	var free := 2
+	var only := PackedStringArray()
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--dias="):
 			days = int(s.substr(7))
 		if s.begins_with("--livre="):
 			free = int(s.substr(8))
+		if s.begins_with("--so="):
+			only = s.substr(5).split(",")
 	await _wait(10)
 	Save.d["jogos"] = {}
 	await _until("titulo", 0.7)
 	await tap(KEY_ENTER)
 	await _want("menu")
+	if only.size() > 0:
+		await tap(KEY_DOWN)
+		await tap(KEY_ENTER)
+		await _want("lista")
+		for id: String in only:
+			for i in DB.sports.size():
+				if str(DB.sports[i]["id"]) == id:
+					g.sel = i
+			await tap(KEY_ENTER)
+			await _event("lista")
+		print("provas: %s  %d: %s" % ["tudo certo" if bad == 0 else "%d FALHAS" % bad, played.size(), ", ".join(played)])
+		OS.kill(OS.get_process_id())
+		return
 	await tap(KEY_ENTER)
 	await _want("pais")
 	await tap(KEY_RIGHT)
@@ -71,6 +87,7 @@ func _event(back: String) -> void:
 	if g.sport == null or bad > 0:
 		return
 	played.append(str(g.ev["id"]))
+	print("prova ", g.ev["id"])
 	Ctl.bot_on = true
 	Sport.draw_anim = false
 	var n := 0
