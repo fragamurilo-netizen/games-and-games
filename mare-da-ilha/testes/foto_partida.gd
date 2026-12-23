@@ -20,10 +20,10 @@ func _ready() -> void:
 		await _quadros(26)
 		_foto("resultado")
 	if "replay" in partes:
-		var it: Array = j.menu.tela()["itens"]
-		print("itens ", it.map(func(q: Dictionary) -> String: return str(q.get("t", "?"))))
-		var m: Dictionary = j.se.melhores[0] if "melhores" in j.se and not j.se.melhores.is_empty() else j.se.ultima
-		j.ver_replay(m, func() -> void: pass)
+		# sem quadros desenhados os relógios da sessão não andam: recorta aqui a última cena marcada (tubo ou aéreo)
+		var gr := j.se.grava
+		var tm: float = gr.marcos[-1]["t"] if not gr.marcos.is_empty() else j.se.mar.t - 8.0
+		j.ver_replay({"g": gr.recorte(tm - 1.2, tm + 6.0)}, func() -> void: pass)
 		for i in 3:
 			await _quadros(28)
 			_foto("replay_%d" % i)

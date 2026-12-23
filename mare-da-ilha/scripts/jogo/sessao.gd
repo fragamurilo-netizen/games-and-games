@@ -640,6 +640,7 @@ func pausar(p: bool) -> void:
 	Engine.time_scale = 1.0
 	for e in mundo.spray.emis:
 		e.speed_scale = 0.0 if p else 1.0
+	hud.visible = not p           # placar, avisos e dicas não disputam lugar com o menu por cima
 
 
 func _exit_tree() -> void:
