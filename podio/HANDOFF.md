@@ -89,7 +89,9 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 ## Estado
 
 <!-- estado -->
-@@ESTADO@@
+**152 provas de 49 esportes.** Todas começam, jogam com o robô e terminam sozinhas: `tools/ci.sh` na versão final passou em
+152 de 152 (semente 1, sem tela, em 24/12/2026) e é o que o GitHub executa em `.github/workflows/verificar-podio.yml`.
+`pad_test` passou. Campanha: ver "Não verificado".
 
 ### O que entrou na 0.5
 
@@ -532,6 +534,7 @@ A frente "Aprofundar todos os esportes do Pódio" cuida dos itens 1 a 4 (regras,
 
 ## Não verificado
 
+- Campanha inteira (`flow_test --dias=12`) com 152 provas: a rodada ainda não tinha terminado quando isto foi escrito.
 - Da 0.5: tudo foi visto só em foto, com vídeo por software. A queda nova do skate foi vista numa sequência forçada;
   a cerimônia, em cinco instantes; hipismo e pentatlo, em tiras de fotos e com o robô. Ninguém jogou essas provas à mão.
 - Pessoa jogando, controle de verdade, desempenho em placa de vídeo real (até aqui só por software).
@@ -543,7 +546,7 @@ A frente "Aprofundar todos os esportes do Pódio" cuida dos itens 1 a 4 (regras,
 - Beisebol e softbol jogados por uma pessoa: só o robô jogou, e as fotos cobrem rebatida, arremesso e defesa, não o home run
   nem a escorregada na base.
 - Os cristais dos collants depois do último acerto de posição não foram fotografados de novo.
-- O `.exe` no Windows. @@EXPORT@@ o Wine daqui não abre nem o
+- O `.exe` no Windows. O pacote 1.0.0 exportado para Linux, com o mesmo conteúdo, jogou três provas sem erro; o Wine daqui não abre nem o
   executável oficial do Godot, então o do Windows só pode ser testado num PC.
 
 ## PR #290
