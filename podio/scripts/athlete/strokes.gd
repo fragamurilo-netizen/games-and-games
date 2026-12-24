@@ -67,6 +67,24 @@ static func fix(a: Athlete, r: Dictionary, gap := 0.10) -> Dictionary:
 	return r
 
 
+## Espelha uma pose já acertada por fix(): canhoto, com o alvo em -X.
+static func mirror(r: Dictionary) -> Dictionary:
+	var out := {}
+	const SWAP := {"hl": "hr", "hr": "hl", "fl": "fr", "fr": "fl"}
+	for k: String in r:
+		var n: String = k
+		for pre: String in SWAP:
+			if k.begins_with(pre):
+				n = str(SWAP[pre]) + k.substr(2)
+		if r[k] is Vector3:
+			var v: Vector3 = r[k]
+			# ângulos: inclinar para a frente fica, girar e tombar trocam de sinal
+			out[n] = Vector3(v.x, -v.y, -v.z) if k in ["rot", "spine", "head"] else Vector3(-v.x, v.y, v.z)
+		else:
+			out[n] = r[k]
+	return out
+
+
 ## Põe o taco (cabo na origem, ponta em +Z, face de batida em +X) nas mãos da pose r.
 static func place(node: Node3D, r: Dictionary, roll := 0.0) -> void:
 	var c: Vector3 = r["club"]

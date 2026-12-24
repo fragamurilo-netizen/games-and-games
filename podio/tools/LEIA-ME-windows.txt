@@ -1,9 +1,9 @@
-PÓDIO - versão 0.5 para Windows
+PÓDIO - versão 1.0 para Windows
 
 1. Extraia o arquivo zip e abra Podio.exe.
 2. O programa não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador".
    Clique em "Mais informações" e depois em "Executar assim mesmo".
-3. No menu, "Prova livre" abre qualquer uma das 111 provas direto. Na lista, Q mostra as regras de cada esporte.
+3. No menu, "Prova livre" abre qualquer uma das 152 provas direto. Na lista, Q mostra as regras de cada esporte.
 
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.

@@ -354,7 +354,7 @@ func _dropped() -> void:
 # ------------------------------------------------------------------ taco
 
 ## Batedor na pose do golpe no tempo tk; pt é onde a bola encontra o taco (mundo), se houver.
-func _bat_pose(a: Athlete, club: Node3D, keys: Array, tk: float, tc: float, hit_y: float, base_y: float) -> void:
+func _bat_pose(a: Athlete, club: Node3D, keys: Array, tk: float, tc: float, hit_y: float, base_y: float, lefty := false) -> void:
 	var r := Athlete.sample_keys(keys, tk).duplicate()
 	var w := 1.0 - smoothstep(0.0, 0.20, absf(tk - tc))
 	var dy := clampf(hit_y - base_y, -0.5, 0.45) * w
@@ -365,6 +365,11 @@ func _bat_pose(a: Athlete, club: Node3D, keys: Array, tk: float, tc: float, hit_
 		r["club"] = (r["club"] as Vector3) + Vector3(sin(t * 3.1) * 0.10, 0, cos(t * 2.7) * 0.08)
 		r["hip"] = (r["hip"] as Vector3) + Vector3(sin(t * 1.6) * 0.012, 0, 0)
 	Strokes.fix(a, r)
+	if lefty:
+		var m := Strokes.mirror(r)
+		a.set_rig(m, 0.10)
+		Strokes.place(club, {"club": m["club"], "hl": m["hr"]})
+		return
 	a.set_rig(r, 0.10)
 	Strokes.place(club, r)
 

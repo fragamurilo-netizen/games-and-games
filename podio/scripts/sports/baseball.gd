@@ -259,8 +259,8 @@ func _reset_play() -> void:
 		m.y = 0.0
 		m.face = Vector3(0, 0, 0) if int(m.data["i"]) != 1 else Vector3(20, 0, 0)
 		m.yaw = -PI / 2 if int(m.data["i"]) != 1 else PI / 2
-	batter.position = Vector3(-0.36, 0, -1.06)
-	batter.rotation.y = 0.0
+	batter.position = Vector3(-0.36, 0, 1.06 if lefty() else -1.06)
+	batter.rotation.y = PI if lefty() else 0.0
 	batter.visible = true
 	if club.get_parent() != batter:
 		club.reparent(batter)
@@ -280,6 +280,11 @@ func _reset_play() -> void:
 		r["v"] = 0.0
 		r["bat"] = false
 		r["forced"] = false
+
+
+## Três em cada nove rebatem do outro lado da placa. CANHOTO=1 põe todos, para foto.
+func lefty() -> bool:
+	return bat_a in [2, 5, 7] or OS.has_environment("CANHOTO")
 
 
 func occupied(b: int) -> bool:
@@ -509,9 +514,10 @@ func _contact() -> void:
 	var ev_ := lerpf(vm * 0.42, vm, clampf(q + rng.randfn(0, 0.06), 0, 1.05)) * (1.07 if pw else 1.0)
 	# taco por baixo da bola levanta; por cima, rola
 	var la := 9.0 - d.y * 150.0 + rng.randfn(0, 5.0) + (7.0 if pw else 0.0)
-	var sp := e * 42.0 + d.x * 40.0 + rng.randfn(0, 6.0)
+	# adiantado puxa para o lado do corpo: terceira base no destro, primeira no canhoto
+	var sp := e * 42.0 * (-1.0 if lefty() else 1.0) + d.x * 40.0 + rng.randfn(0, 6.0)
 	if absf(e) > 1.35:
-		sp = signf(e) * rng.randf_range(50, 100)
+		sp = signf(e) * rng.randf_range(50, 100) * (-1.0 if lefty() else 1.0)
 		ev_ *= 0.7
 	la = clampf(la, -28.0, 74.0)
 	foul = absf(sp) > 45.0
@@ -996,7 +1002,7 @@ func _anim_batter() -> void:
 			running = true
 	if running:
 		if club.get_parent() == batter:
-			_club_down(club, Vector3(0.9, 0.05, -1.7), 0.5)
+			_club_down(club, Vector3(0.9, 0.05, 1.7 if lefty() else -1.7), 0.5)
 		return
 	if club.get_parent() != batter:
 		if st == "vivo" or st == "morta":
@@ -1008,7 +1014,7 @@ func _anim_batter() -> void:
 	if not sw.is_empty():
 		var now := pt_t if st == "voo" else float(pit["F"]) + (lt if st == "vivo" else 99.0)
 		tk = clampf(0.48 + now - float(sw["anim"]), 0.26, 1.55)
-	_bat_pose(batter, club, Strokes.BAT, tk, 0.48, float(sw.get("y", 0.9)), 0.98)
+	_bat_pose(batter, club, Strokes.BAT, tk, 0.48, float(sw.get("y", 0.9)), 0.98, lefty())
 
 
 func _anim_runner(r: Dictionary) -> void:

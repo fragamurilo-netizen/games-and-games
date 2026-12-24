@@ -136,7 +136,8 @@ func _lineup() -> void:
 			(ribbons[m] as Node3D).visible = true
 		m.go(_spot(m), float(C["run"]))
 		m.face = bp
-	ctl = M[0][0] if off == 0 else M[0][1]
+	# na defesa começa com quem pressiona o lançador: assim nenhum recebedor fica sem marcação
+	ctl = M[0][0]
 
 
 ## Lugar de cada um na formação.
@@ -634,8 +635,12 @@ func _bot(dt: float) -> void:
 			if float(_bq["t"]) <= 0.0 and snap_t > 1.0:
 				_bq["t"] = 0.25
 				var b := _best()
-				if float(b[1]) > lerpf(3.3, 1.4, smoothstep(1.2, 4.0, snap_t)):
+				if float(b[1]) > lerpf(3.3, 1.4, smoothstep(1.2, 4.0, snap_t)) or own.dist((M[1][0] as Mover).p) < 1.9:
 					Ctl.bot_btn[BTN[(b[0] as Mover).data["i"]]] = true
+			# escapa de quem vem puxar a fita
+			var aw: Vector3 = own.p - (M[1][0] as Mover).p
+			if aw.length() < 4.0 and Ctl.bot_btn.is_empty():
+				Ctl.bot_dir = Vector2(signf(aw.x + 0.01), -0.4)
 			return
 		_run_line(own)
 		var d := (own.goal - own.p).normalized()
