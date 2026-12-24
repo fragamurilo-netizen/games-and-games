@@ -106,7 +106,7 @@ func _setup() -> void:
 	if fem:
 		h_first = 13.0
 		h_gap = 8.5
-	vmax = 11.95 if not fem else 10.75
+	vmax = 11.95 if not fem else (10.75 if hurdles == 0 else 11.15)
 	dbg_fs = OS.get_environment("QUEIMA").to_int()
 	if not relay:
 		wind = snappedf(clampf(rng.randfn(0.6, 1.0), -1.8, 2.8), 0.1)
@@ -343,7 +343,7 @@ func _plan_rivals() -> void:
 		var pw := power(i)
 		var best := {100.0: [9.72, 10.62], 110.0: [12.95, 14.1], 400.0: [37.3, 40.2]}
 		var bf := {100.0: [10.72, 11.6], 400.0: [41.8, 44.6]}
-		var r0: Array = [12.35, 13.4] if fem and hurdles > 0 else (bf if fem else best).get(dist, best[100.0])
+		var r0: Array = [12.42, 13.5] if fem and hurdles > 0 else (bf if fem else best).get(dist, best[100.0])
 		var tt := lerpf(r0[1], r0[0], clampf((pw - 0.35) / 0.65, 0, 1.05)) + rng.randfn(0.0, 0.07)
 		if not relay:
 			tt -= wind * 0.05 * dist / 100.0
@@ -707,7 +707,8 @@ func _judge(_n: Dictionary, q: float, g: String) -> void:
 func _stride(v: float, adj := 9.0) -> float:
 	var k := 1.0 + 0.07 * clampf(Ctl.dir.y if adj > 2.0 else adj, -1.0, 1.0)
 	if hurdles > 0 and int(run[me]["h"]) > 0:
-		return 1.86 * pow(clampf(v, 4.0, 12.0) / 9.3, 0.35) * k
+		# o intervalo feminino é 64 cm menor: as mesmas três passadas, mais curtas
+		return (1.86 if not fem else 1.75) * pow(clampf(v, 4.0, 12.0) / 9.3, 0.35) * k
 	return clampf(v / CAD, 0.5, 2.25) * k
 
 

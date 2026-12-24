@@ -615,7 +615,7 @@ func _rivals() -> void:
 	for i in people.size():
 		var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
 		if kind == "adestramento":
-			rival.append([snappedf(clampf(65.0 + 17.0 * u + rng.randfn(0.0, 1.6), 58.0, 92.0), 0.001)])
+			rival.append([snappedf(clampf(69.0 + 19.5 * u + rng.randfn(0.0, 1.8), 60.0, 93.5), 0.001)])
 		elif kind == "cce":
 			var pen := 0.0
 			if rng.randf() < 0.42 - 0.32 * u:
@@ -715,7 +715,7 @@ func _dressage(dt: float) -> void:
 	mt = clock - float(m["t0"])
 	if mt >= float(m["d"]):
 		# nota do movimento que acabou, de 0 a 10 em meios pontos
-		marks[mi] = snappedf(clampf(1.5 + 8.3 * pow(_sum[mi] / maxf(1.0, float(_cnt[mi])), 1.6), 0.0, 10.0), 0.5)
+		marks[mi] = snappedf(clampf(1.3 + 8.0 * pow(_sum[mi] / maxf(1.0, float(_cnt[mi])), 1.6), 0.0, 10.0), 0.5)
 		hud.pop(Sport.num(marks[mi], 1), Hud.GOLD if float(marks[mi]) >= 8.0 else Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.36), 1.4)
 		if float(marks[mi]) >= 8.5:
 			cheer(0.5)

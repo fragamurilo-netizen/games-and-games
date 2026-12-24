@@ -67,7 +67,8 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			if fem:
 				k.merge({"top_sleeve": -1.0, "top_hem": -0.3, "top_neck": Vector4(0.18, 0, 0.42, 0.62), "top_cut": 0.24, "bot_on": 0.0, "top_pattern": 8}, true)
 			else:
-				k.merge({"top_on": 0.0, "bot_leg": 0.08, "bot_waist": 0.17, "code": code("", 0)}, true)
+				# corte reto: com a coxa levantada (carpado, grupado) a sunga curta sumia da vista
+				k.merge({"top_on": 0.0, "bot_leg": 0.18, "bot_waist": 0.22, "code": code("", 0)}, true)
 			k.merge({"wet": 1.0, "cloth_gloss": 0.45}, true)
 			if a.get_luminance() > 0.75:
 				k["bot_col"] = c

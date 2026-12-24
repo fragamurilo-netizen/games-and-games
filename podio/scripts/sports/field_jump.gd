@@ -445,9 +445,14 @@ func _place_run() -> void:
 	a.rotation.y = atan2(n.x, n.z)
 
 
+## Quanto a corrida feminina rende perto da masculina (a distância pede mais velocidade que o triplo).
+func _fk() -> float:
+	return 1.0 if not fem else (0.905 if kind == "distancia" else 0.87)
+
+
 func top_speed() -> float:
 	var m := {"distancia": 10.9, "triplo": 10.6, "altura": 7.9, "vara": 9.9}[kind] as float
-	return m * (0.87 if fem else 1.0) * (0.66 + 0.34 * q) * (0.985 + 0.03 * float(P()["forca"])) * (1.0 + 0.004 * wind_v)
+	return m * _fk() * (0.66 + 0.34 * q) * (0.985 + 0.03 * float(P()["forca"])) * (1.0 + 0.004 * wind_v)
 
 
 func _freq(vv: float) -> float:
@@ -463,7 +468,7 @@ func _calib_run() -> float:
 	var best := -99.0
 	var top := 10.9 if kind == "distancia" else 10.6
 	for n in 2400:
-		var ts := top * (0.87 if fem else 1.0) * (0.66 + 0.34 * qq) * (0.985 + 0.03 * float(P()["forca"]))
+		var ts := top * _fk() * (0.66 + 0.34 * qq) * (0.985 + 0.03 * float(P()["forca"]))
 		vv = lerpf(vv, ts, 1.0 - exp(-0.95 / 120.0))
 		var f := _freq(vv)
 		var was := floorf(pos)
@@ -935,7 +940,7 @@ func _flop(dt: float) -> void:
 		hold += dt
 	var hold_q := clampf(1.0 - absf(hold - 0.2) / 0.16, 0.0, 1.0)
 	# altura do quadril no ponto mais alto
-	var reach := (1.92 if not fem else 1.63) + 0.2 * phase_q + 0.13 * hold_q + 0.2 * (q - 0.5) + 0.05 * float(P()["forca"]) + byd(0.05, 0.0, -0.03)
+	var reach := (1.92 if not fem else 1.605) + 0.2 * phase_q + 0.13 * hold_q + 0.2 * (q - 0.5) + 0.05 * float(P()["forca"]) + byd(0.05, 0.0, -0.03)
 	var u := fly / 0.45
 	var down := _flop_body(a, fly, reach, p0, 1.0 - s)
 	slow = 0.4 if u > 0.55 and u < 1.5 else 1.0
@@ -1044,7 +1049,7 @@ func _vault(dt: float) -> void:
 	# vara dura sem energia não dobra: devolve o atleta
 	var lack := maxf(0.0, float(pl["need"]) - last_e)
 	var dx := depth - float(POSTS[post_i])
-	var reach := (4.5 if not fem else 3.5) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6
+	var reach := (4.42 if not fem else 3.34) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6
 	var eff := reach - 1.6 * dx * dx
 	var hy := _vault_body(a, fly, reach, depth)
 	slow = 0.5 if u > 0.7 and u < 1.15 else 1.0

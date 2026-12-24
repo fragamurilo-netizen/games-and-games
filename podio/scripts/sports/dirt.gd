@@ -68,7 +68,7 @@ func _reset(i: int) -> void:
 	var r: Dictionary = run[i]
 	var pw := power(i) if i != me else float(P()["forca"]) * 0.5 + 0.42
 	r.merge({"s": -0.2, "x": (i - (people.size() - 1) * 0.5) * 1.02, "v": 0.0, "y": 0.0, "vy": 0.0, "ar": false, "at": 0.0, "E": 1.0, "ph": rng.randf(), "done": -1.0,
-		"k": 0.962 + 0.05 * clampf((pw - 0.35) / 0.65, 0.0, 1.05) + rng.randfn(0, 0.006), "wx": 0.0, "gx": 0.0, "pump": 0.0, "low": 0.0, "down": 0.0, "react": rng.randf_range(0.02, 0.22), "tilt": 0.0, "whip": 0.0, "place": 0, "roll": 0.0}, true)
+		"k": (0.962 if tipo == "mtb" or i == me else 0.969) + 0.05 * clampf((pw - 0.35) / 0.65, 0.0, 1.05) + rng.randfn(0, 0.006), "wx": 0.0, "gx": 0.0, "pump": 0.0, "low": 0.0, "down": 0.0, "react": rng.randf_range(0.02, 0.22), "tilt": 0.0, "whip": 0.0, "place": 0, "roll": 0.0}, true)
 	if tipo == "mtb":
 		r["s"] = -0.3 - (i / 4) * 2.2
 		r["x"] = ((i % 4) - 1.5) * 1.15
@@ -387,7 +387,7 @@ func _move(i: int, dt: float) -> void:
 	var lead := 0.0
 	for q: Dictionary in run:
 		lead = maxf(lead, float(q["s"]))
-	var top := vmax * (1.0 + 0.0022 * clampf(lead - s, 0.0, 25.0)) * float(r["k"]) * (byd(1.025, 1.0, 0.985) if i == me else 1.0)
+	var top := vmax * (1.0 + 0.0022 * clampf(lead - s, 0.0, 25.0)) * float(r["k"]) * (byd(1.025, 1.0 if tipo == "mtb" else 0.990, 0.985 if tipo == "mtb" else 0.976) if i == me else 1.0)
 	if r["ar"]:
 		r["at"] = float(r["at"]) + dt
 		r["vy"] = float(r["vy"]) - G * dt

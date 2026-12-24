@@ -982,7 +982,7 @@ func _rivals_try() -> void:
 func rival_mark(i: int) -> float:
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
 	var hd: float = [0.0, 0.06, 0.14, 0.09][clampi(attempt, 0, 3)]
-	var ptop := clampf(0.19 + 0.68 * u - hd, 0.03, 0.93)
+	var ptop := clampf(0.25 + 0.66 * u - hd, 0.03, 0.93)
 	var r := rng.randf()
 	var k := mini(rng.randi_range(0, 3), rng.randi_range(0, 5))
 	if r < ptop:

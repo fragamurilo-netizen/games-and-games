@@ -154,6 +154,10 @@ func _sexk() -> float:
 	return 1.0 if ev["sexo"] == "m" else 1.2
 
 
+func _rivk() -> float:
+	return 0.955 if ev["sexo"] == "m" else 1.2
+
+
 # ------------------------------------------------------------------ formato
 
 func _play() -> void:
@@ -442,7 +446,7 @@ func _foe() -> void:
 	var i := int(s["i"])
 	var tk: Dictionary = seq[i]
 	var L := lv()
-	var per := lerpf(0.40, 0.256, clampf(L, 0, 1.08)) * _sexk() * rng.randf_range(0.93, 1.07)
+	var per := lerpf(0.40, 0.256, clampf(L, 0, 1.08)) * _rivk() * rng.randf_range(0.93, 1.07)
 	if rng.randf() < lerpf(0.045, 0.012, clampf(L, 0, 1)):
 		_slip(1, "")
 		return
@@ -479,7 +483,7 @@ func _sim_time(i: int) -> float:
 	if rng.randf() < lerpf(0.10, 0.03, clampf(L, 0, 1)):
 		return 99.0
 	var n := 22.0 - 3.0 * 0.45 - (3.0 * lerpf(0.10, 0.80, clampf(L, 0, 1)) * 0.85)
-	var tt := lerpf(0.30, 0.14, clampf(L, 0, 1)) + n * lerpf(0.40, 0.256, L) * _sexk() * rng.randf_range(0.97, 1.04)
+	var tt := lerpf(0.30, 0.14, clampf(L, 0, 1)) + n * lerpf(0.40, 0.256, L) * _rivk() * rng.randf_range(0.97, 1.04)
 	while rng.randf() < lerpf(0.5, 0.2, clampf(L, 0, 1)):
 		tt += 0.45
 	return tt
