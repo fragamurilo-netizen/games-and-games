@@ -674,7 +674,7 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		return
 	var low: bool = f["low"]
 	var high := _high(f, m)
-	var pw := lerpf(0.8, 1.15, float(P()["forca"]) if i == 0 else lv()) * (byd(1.25, 1.0, 0.9) if i == 0 else byd(0.78, 1.12, 1.25)) * lerpf(0.55, 1.0, float(f["sta"]) / 100.0)
+	var pw := lerpf(0.8, 1.15, float(P()["forca"]) if i == 0 else lv()) * (byd(1.25, 1.0, 0.9) if i == 0 else byd(0.78, 1.12 if tkd else 1.27, 1.25 if tkd else 1.42)) * lerpf(0.55, 1.0, float(f["sta"]) / 100.0)
 	if o["st"] == "esquiva" and float(o["esq"]) > 0.0:
 		if tkd or _evades(o["dk"], m["kind"], low, int(o["rope"])):
 			# o recuo simples sai do golpe mas fica longe demais para o contragolpe do boxe

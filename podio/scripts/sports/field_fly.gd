@@ -47,7 +47,8 @@ static func step(s: Dictionary, kind: String, fem: bool, wind: Vector3) -> void:
 			acc += up * (cl * qd) - d * (cd * qd)
 			if kind == "dardo":
 				# o dardo procura o vento relativo e baixa a ponta aos poucos
-				s["att"] = float(s["att"]) - (0.75 * (V / 26.0) * al + 0.04) * DT
+				# (o feminino voa mais devagar, mas tem o peso mais à frente: vira no mesmo ritmo)
+				s["att"] = float(s["att"]) - (0.75 * (V / (26.0 if not fem else 20.5)) * al + (0.04 if not fem else 0.062)) * DT
 	v += acc * DT
 	s["v"] = v
 	s["p"] = (s["p"] as Vector3) + v * DT

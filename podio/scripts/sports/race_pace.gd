@@ -285,7 +285,7 @@ func _move(i: int, dt: float) -> void:
 	var st := int(r["st"])
 	var S: Dictionary = stages[st]
 	var M: Dictionary = INFO[S["modo"]]
-	var Vc := float(S["V"]) * float(r["c"]) * (byd(1.02, 1.0, 0.985) if i == me else 1.0)
+	var Vc := float(S["V"]) * float(r["c"]) * (byd(1.02, 1.0, 0.985) * (1.006 if kind == "keirin" else 1.0) if i == me else 1.0)
 	var u := total_done(r) / total_len()
 	var grade := _xf(st, float(r["s"]), 0).basis.z.y
 	# quem está na frente e perto

@@ -342,7 +342,7 @@ func _plan_rivals() -> void:
 			continue
 		var pw := power(i)
 		var best := {100.0: [9.72, 10.62], 110.0: [12.95, 14.1], 400.0: [37.3, 40.2]}
-		var bf := {100.0: [10.72, 11.6], 400.0: [41.8, 44.6]}
+		var bf := {100.0: [10.66, 11.45], 400.0: [41.8, 44.6]}
 		var r0: Array = [12.42, 13.5] if fem and hurdles > 0 else (bf if fem else best).get(dist, best[100.0])
 		var tt := lerpf(r0[1], r0[0], clampf((pw - 0.35) / 0.65, 0, 1.05)) + rng.randfn(0.0, 0.07)
 		if not relay:
