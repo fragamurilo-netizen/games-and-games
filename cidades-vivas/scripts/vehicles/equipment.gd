@@ -8,7 +8,7 @@ static func build(kind: String, roof: Vector3, bed: Vector3) -> ArrayMesh:
 		_payload(b, kind, bed)
 	else:
 		_roof(b, kind, roof)
-	return b.commit()
+	return b.commit(null, true)
 
 
 static func _cylinder(b: MeshBatch, xf: Transform3D, bottom: float, top: float, length: float, mat: Material, color := Color.WHITE, segs := 14, caps := true) -> void:

@@ -182,6 +182,43 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   Chamados a menos de 90 m viram um só. Números em `fluxo.json`, "atendimento". Teste:
   `tools/responders_test.gd` (CI).
 
+- `flow/road_service.gd` (`RoadService`, `region_traffic.service`): ônibus, táxis e entregas nas
+  ruas geradas. Os pontos são os abrigos que a `WorldCell` montou. `RegionSim._next` pergunta
+  `try_ride` a quem trabalha longe e não tem carro: ele anda até o abrigo, espera em fila e
+  embarca (`riders`), ou chama um táxi. O `Player` fala com o serviço pela `_cab_desk`, com as mesmas
+  funções do `Traffic` da área inicial. Teste: `tools/servicos_rua_test.gd` (CI).
+- Encostar: `RegionTraffic.dock(carro, a, b, s, lateral, alerta)`; quando `RCar.docked` fica
+  verdadeiro o carro parou; `undock` liga a seta, espera a brecha (`_rear_clear`) e volta à faixa.
+
+## Direção
+
+- `vehicles/powertrain.gd` (`Powertrain`, `Vehicle.power`): ficha mecânica do modelo
+  (`data/mecanica.json`: classe, perfil, carroceria e modelo, nesta ordem), força do motor pela
+  rotação, marchas, freio-motor. O `Speedometer` mostra a marcha e o giro dele.
+- `vehicles/chassis.gd`: pneus com limite de aderência por eixo, transferência de peso, ABS e
+  controle de estabilidade conforme a ficha. `skid_marks.gd` e `engine_audio.gd` leem o resultado.
+- Teste: `tools/direcao_test.gd` (CI).
+
+## Concessionárias (`scripts/play/car_*.gd`, `dealerships.gd`)
+
+- `CarCatalog` junta o anúncio (`data/traffic/concessionarias.json`), a ficha da frota e as três fotos
+  de `assets/catalogo/`. `CarOrders` cobra, financia e entrega; vive dentro do `Marketplace`, então a
+  revenda e a partida salva já conhecem o carro comprado.
+- `DealershipPlan` escolhe os terrenos a partir das avenidas do `WorldData`, que aplana o lote antes
+  de o chão ser montado. `Dealership` é o prédio; `Dealerships` põe carros, vendedor e visitantes
+  conforme a distância. `CarStore` é a mesma tela no celular e na mesa do vendedor.
+- Teste: `tools/concessionaria_test.gd` (CI).
+
+## Corrida (`scripts/play/race_day.gd`, `race_track.gd`)
+
+- `RaceTrack` transforma a via fechada do autódromo em linha de corrida (menor curvatura) e em
+  velocidade por ponto, respeitando asa, pneu e a elipse de atrito da freada.
+- `RaceDay` é a prova. O adversário calcula a aceleração lateral que quer (curva da linha mais uma
+  correção com amortecimento) e converte em volante; perto do jogador passa por `Vehicle.drive` no
+  modo `RACE`, longe segue o traçado. Pilotos são `Person` da simulação.
+- `ui/race_hud.gd` desenha luzes, tempos e classificação; `ui/race_window.gd`, inscrição e resultado.
+- Teste: `tools/corrida_test.gd` (CI).
+
 ## Regras por idade (`ActionGate`)
 
 - `core/action_gate.gd`: ponto único que decide se uma ação (catálogo em `data/actions.json`)

@@ -86,6 +86,9 @@ func occupancy(cls: int) -> float:
 		return 0.0
 	var h := Clock.hour_f()
 	var night := Clock.in_window(h, 19.0, 7.0)
+	var beat := traffic.rhythm()
+	if cls == 0 and not beat.is_empty():       # rua comum: cada bairro enche numa hora
+		row = beat["vagas"]
 	return float((row as Array)[1 if night else 0])
 
 
@@ -148,7 +151,7 @@ func update(delta: float, focus: Vector3) -> void:
 			seen += 1
 			var r := RandomNumberGenerator.new()
 			r.seed = hash(Vector3i(at.round())) ^ _seed
-			var want := r.randf() < occ
+			var want := r.randf() < occ and not traffic.service.at_stop(at)
 			var has := spots.has(key)
 			if has:
 				filled += 1

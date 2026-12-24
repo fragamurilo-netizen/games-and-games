@@ -4,7 +4,7 @@ extends Control
 ## de 240° com marcas a cada 10 km/h e números a cada 20, arco preenchido que esquenta do
 ## branco ao coral conforme a velocidade, faixa vermelha perto do máximo do veículo, conta-giros
 ## fino por dentro, marcha no centro e luzes de aviso embaixo (farol, freio de mão, sirene,
-## lataria). Câmbio e giro do motor são simulados a partir da velocidade.
+## lataria). Marcha e giro são os do motor do veículo (Powertrain).
 
 const UI := preload("res://scripts/ui/aurora.gd")
 const ACCENT := UI.ACCENT
@@ -28,8 +28,7 @@ var siren := false
 var damage := 0.0          # 0 = inteiro, 1 = destruído
 var vname := ""
 var boat := false
-var _shift_t := 0.0        # tranco de troca de marcha (o giro cai)
-var _last_gear := "N"
+var side := 0              # seta do veículo (Vehicle.signal_side)
 
 
 func setup(big: Font, med: Font, small: Font) -> void:
@@ -49,37 +48,20 @@ func feed(v: Vehicle, delta: float) -> void:
 	vname = String(v.def.get("nome", ""))
 	lights = v.lights_on
 	siren = v.siren_on
+	side = v.signal_side
 	handbrake = Input.is_action_pressed("freio_mao")
 	damage = clampf(1.0 - v.health / 100.0, 0.0, 1.0)
-	# câmbio simulado: 5 marchas (6 nos rápidos), cada uma cobre uma fatia da máxima
-	var n := 6 if top_kmh > 170.0 else 5
+	# marcha e giro vêm do motor do veículo (Powertrain)
 	var g := "N"
 	var r := 0.12
-	if v.speed < -0.4:
-		g = "R"
-		r = 0.25 + clampf(real / 30.0, 0.0, 0.6)
+	if not boat and v.power:
+		g = v.power.label(v.speed)
+		r = v.power.rpm
 	elif real > 1.0:
-		var frac := clampf(real / maxf(top_kmh, 1.0), 0.0, 1.0)
-		# marchas curtas embaixo, longas em cima
-		var edges: Array[float] = []
-		for i in n:
-			edges.append(pow(float(i + 1) / n, 1.35))
-		var gi := 0
-		while gi < n - 1 and frac > edges[gi]:
-			gi += 1
-		var lo := 0.0 if gi == 0 else edges[gi - 1]
-		var t := (frac - lo) / maxf(edges[gi] - lo, 0.001)
-		g = str(gi + 1)
-		r = lerpf(0.30, 0.92, clampf(t, 0.0, 1.0))
-	if (Input.is_action_pressed("pedal_frente") or Input.is_action_pressed("acelerar")) and real < 2.0:
-		r = maxf(r, 0.45)
-	if g != _last_gear and g != "N" and _last_gear != "N":
-		_shift_t = 0.18
-	_last_gear = g
+		g = "R" if v.speed < 0.0 else "1"
+		r = lerpf(0.3, 0.92, clampf(real / maxf(top_kmh, 1.0), 0.0, 1.0))
 	gear = g
-	_shift_t = maxf(_shift_t - delta, 0.0)
-	var target := r * (0.75 if _shift_t > 0.0 else 1.0)
-	rpm = lerpf(rpm, target, clampf(delta * 9.0, 0.0, 1.0))
+	rpm = lerpf(rpm, r, clampf(delta * 9.0, 0.0, 1.0))
 	queue_redraw()
 
 
@@ -139,8 +121,8 @@ func _draw() -> void:
 	var nd := Vector2(cos(a_now), sin(a_now))
 	var tip := c + nd * (R - 14.0)
 	var base := c + nd * (R - 60.0)
-	var side := Vector2(-nd.y, nd.x) * 3.0
-	draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), ACCENT.lerp(Color.WHITE, 0.15))
+	var half := Vector2(-nd.y, nd.x) * 3.0
+	draw_colored_polygon(PackedVector2Array([tip, base + half, base - half]), ACCENT.lerp(Color.WHITE, 0.15))
 	# número grande no centro
 	var sp := str(int(round(kmh)))
 	var fsb := 66
@@ -161,6 +143,12 @@ func _draw() -> void:
 	_lamp(Vector2(c.x + 18, y), "SIR", siren, Color("4d8dff"))
 	var dcol := Color("58d68d") if damage < 0.35 else (Color("f5b041") if damage < 0.7 else HOT)
 	_lamp(Vector2(c.x + 54, y), "MOTOR", damage > 0.35, dcol)
+	if side != 0 and fposmod(Time.get_ticks_msec() * 0.001 * Vehicle.BLINK_HZ, 1.0) < 0.5:
+		for s: float in [-1.0, 1.0]:
+			if side == Vehicle.HAZARD or side == -int(s):
+				var o := c + Vector2(s * 62.0, -44.0)
+				draw_colored_polygon(PackedVector2Array([o + Vector2(s * 15, 0), o + Vector2(0, -11), o + Vector2(0, 11)]), Color("58d68d"))
+				draw_rect(Rect2(o.x - (9.0 if s > 0.0 else 0.0), o.y - 4.5, 9.0, 9.0), Color("58d68d"))
 
 
 func _lamp(p: Vector2, txt: String, on: bool, col: Color) -> void:

@@ -47,7 +47,7 @@ func _check_car(v: Vehicle, occupants: Array, plates: Dictionary) -> void:
 	if plates.has(v.plate) or v.plate.length() != 7:
 		_fail("%s: placa inválida ou repetida" % v.kind)
 	plates[v.plate] = true
-	for region in ["frente", "tras"]:
+	for region in ([] if v.def.get("cockpit", false) else ["frente", "tras"]):       # carro de pista não tem placa
 		var bumper: Node3D = v.parts.loose[region][0]
 		var label := bumper.get_node_or_null("placa") as Label3D
 		if not label or label.text != v.plate:

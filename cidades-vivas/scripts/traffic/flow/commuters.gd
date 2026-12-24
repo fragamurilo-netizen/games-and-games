@@ -9,6 +9,7 @@ extends Node
 ## e fica ali. Só começa viagem perto do jogador (longe da vista a agenda já resolve o resto).
 
 enum { TO_CAR, DRIVING, PARKING }
+const UNSEEN := 130.0        ## a esta distância do jogador o carro pode sair de cena
 
 class Trip:
 	var p: Person
@@ -223,22 +224,11 @@ func _board(tr: Trip) -> void:
 	if seat < 0:
 		_give_up(tr, true)
 		return
-	var graph: StreetGraph = traffic._graph
-	var n := graph.nearest(v.global_position, true, 40.0)
-	if n < 0:
-		_give_up(tr, true)
-		return
-	# a mão em que o carro está parado
-	var fwd := v.global_transform.basis.z
-	var nb := graph.car_neighbors(n)
-	var best := -1
-	var bd := -2.0
-	for m: int in nb:
-		var d := traffic.net.dir(n, m).dot(fwd)
-		if d > bd:
-			bd = d
-			best = m
-	if best < 0:
+	# o trecho e a mão em que o carro está parado
+	var at := traffic.locate(v.global_position, 40.0, v.global_transform.basis.z)
+	if at.is_empty():
+		at = traffic.locate(v.global_position, 40.0)
+	if at.is_empty():
 		_give_up(tr, true)
 		return
 	var st: Dictionary = v.parts.seats[seat]
@@ -250,12 +240,19 @@ func _board(tr: Trip) -> void:
 	p.path = PackedVector3Array()
 	p.label = "Dirigindo (%s)" % ("indo trabalhar" if String(tr.place.get("nome", "")) != "casa" else "voltando para casa")
 	traffic.game.loose_vehicles.erase(v)
-	var rel := v.global_position - graph.pos[n]
-	var s := clampf(rel.dot(traffic.net.dir(n, best)), 0.0, traffic.net.length(n, best) * 0.6)
-	var c := traffic.add_car(v.kind, n, best, s, v, -1, false)
+	var spot := v.global_transform
+	var c := traffic.add_car(v.kind, at.a, at.b, at.s, v, 0, false)
 	v.driver_id = p.id
 	c.resident = p.id
 	c.spd = 0.0
+	# sai de onde estava: liga a seta, espera a brecha e desliza da vaga para a faixa
+	var off := (spot.origin - traffic._graph.pos[at.a]).dot(LaneNet.right_of(traffic.net.dir(at.a, at.b)))
+	if absf(off - c.lat) < 5.0:
+		v.global_transform = spot
+		c.shift = off - c.lat
+		c.shift_target = c.shift
+		c.docked = true
+		traffic.undock(c)
 	# o jeito de dirigir é o dele (idade e traços)
 	traffic._profile(c)
 	traffic._edge_speed(c)
@@ -297,6 +294,17 @@ func _driving(tr: Trip) -> void:
 		print("  [morador %d] a %d b %d nxt %d dest %d dist %.0f vel %.1f v0 %.1f gap %.1f tipo %d stop %.1f espera %.1f rota %d/%d" % [p.id, c.a, c.b, c.nxt, tr.dest, dn, c.spd, c.v0, c.gap, c.lead_kind, c.stop_gap, c.wait, c.ri, c.route.size()])
 	if c.b == tr.dest or c.nxt == tr.dest:
 		c.v0 = minf(c.v0, 4.0 + dn * 0.15)
+	# perto do destino já procura vaga no meio-fio, como quem conhece a rua
+	if dn < 85.0 and c.dock_a < 0 and c.tu < 0.0 and not c.docked and not c.pull_out and c.lane == 0:
+		var spot := traffic.free_curb(c, 9.0 + c.spd * 2.2)
+		var curb := Vector3.INF
+		if not spot.is_empty():
+			curb = traffic.net.point(spot.a, spot.b, spot.s, traffic.curb_lat(spot.a, spot.b, c.half_w))
+		if curb.is_finite() and curb.distance_to(node) < 45.0 and not traffic.service.at_stop(curb):
+			traffic.dock(c, spot.a, spot.b, spot.s, traffic.curb_lat(spot.a, spot.b, c.half_w))
+			c.job = "morador"
+			tr.state = PARKING
+			return
 	var arrived := dn < 16.0 or (c.a == tr.dest)
 	if arrived and c.tu < 0.0 and c.in_j < 0:
 		c.halt = true
@@ -304,7 +312,8 @@ func _driving(tr: Trip) -> void:
 		tr.state = PARKING
 	elif c.route.size() > 0 and c.ri + 2 >= c.route.size() and c.b != tr.dest and dn > 30.0:
 		traffic.route_to(c, tr.dest)
-	if _clock - tr.t0 > float(cfg.get("desiste_s", 240.0)):
+	# demorou demais e ninguém está vendo: chega pela agenda. À vista do jogador o carro não some.
+	if _clock - tr.t0 > float(cfg.get("desiste_s", 240.0)) and here.distance_to(traffic.region.focus) > UNSEEN:
 		_finish_far(tr)
 
 
@@ -314,9 +323,17 @@ func _parking(tr: Trip) -> void:
 		_finish_far(tr)
 		return
 	tr.p.pos = tr.v.global_position
+	if c.job == "morador":
+		if c.dock_a < 0:
+			c.job = ""                          # a vaga ficou para trás: procura outra
+			tr.state = DRIVING
+			return
+		if not c.docked:
+			return
 	if c.spd > 0.2:
 		return
 	traffic._drop(c)
+	c.job = ""
 	tr.v.set_mode(Vehicle.PARKED)
 	tr.v.set_brake(true)
 	tr.v.speed = 0.0

@@ -100,7 +100,7 @@ func _run() -> void:
 	_check(hud._pause_grid.get_child_count() == 44, "Faltam comandos do controle")
 	Pad.active = false
 	hud._fill_pause_keys()
-	_check(hud._pause_grid.get_child_count() == 64, "Faltam comandos do teclado")
+	_check(hud._pause_grid.get_child_count() == 68, "Faltam comandos do teclado")
 	_check(hud._pause_grid.get_children().any(func(c): return c is Label and c.text == "Trocar de roupa"), "Atalho do guarda-roupa ausente")
 	hud._show_settings()
 	_check(hud._preferences._picker.has_focus(), "Opções na pausa sem foco")

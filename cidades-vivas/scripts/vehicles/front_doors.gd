@@ -2,6 +2,7 @@ extends RefCounted
 ## Recorta os triângulos da própria carroceria e do vidro no primeiro embarque.
 ## Cada malha (inclusive uma já amassada) guarda seu recorte. Carros fechados
 ## continuam com a malha única e não precisam de nós nem materiais adicionais.
+## O forro é do CabinBuilder e gira junto com a porta.
 
 const CACHE := &"front_door_panels"
 const OPEN_ANGLE := deg_to_rad(67.0)
@@ -23,6 +24,8 @@ func move(parts: VehicleBuilder.Parts, side: float, amount: float) -> bool:
 	var turn := Basis(Vector3.UP, -side * OPEN_ANGLE * amount)
 	var xf := Transform3D(turn, hinge - turn * hinge)
 	panels[index].transform = xf
+	if index < parts.door_cards.size():
+		(parts.door_cards[index] as Node3D).transform = xf
 	# O retrovisor continua sendo uma peça destacável por colisão.
 	for piece: Node3D in parts.loose.get("esquerda" if side > 0.0 else "direita", []):
 		if is_instance_valid(piece):
@@ -47,7 +50,62 @@ func replace_body(parts: VehicleBuilder.Parts, mesh: ArrayMesh) -> void:
 	move(parts, -1.0, opening.y)
 
 
+## Com a porta aberta o interior aparece de bem mais longe do que pelo vidro.
+func _show_cabin(parts: VehicleBuilder.Parts, far: float) -> void:
+	for n in parts.root.get_children():
+		if not n.has_meta(&"cabine"):
+			continue
+		for g: Node in [n] + n.find_children("*", "MeshInstance3D", true, false):
+			if g is MeshInstance3D:
+				if n.name == &"interior_longe":
+					(g as MeshInstance3D).visibility_range_begin = far
+				else:
+					(g as MeshInstance3D).visibility_range_end = far
+
+
+## Estoura o vidro da porta: a malha inteira passa a não ter aquele vidro, e continua assim depois de
+## fechar. Devolve a moldura {"at", "size"} no espaço da carroceria, ou {} se a porta não tem vidro.
+func break_glass(parts: VehicleBuilder.Parts, side: float) -> Dictionary:
+	if not closed:
+		_mount(parts)
+	var index := 0 if side > 0.0 else 1
+	var cut: Array = closed.get_meta(CACHE)
+	var box := AABB()
+	var whole := ArrayMesh.new()
+	for si in closed.get_surface_count():
+		var mat := closed.surface_get_material(si)
+		var arrays := closed.surface_get_arrays(si)
+		if _is_glass(mat):
+			var surface := CutSurface.new()
+			_cut(surface, arrays, parts, true)
+			var gone := surface.left if index == 0 else surface.right
+			for i in gone:
+				box = AABB(surface.vertices[i], Vector3.ZERO) if box.size == Vector3.ZERO and box.position == Vector3.ZERO else box.expand(surface.vertices[i])
+			var kept := surface.fixed.duplicate()
+			kept.append_array(surface.right if index == 0 else surface.left)
+			arrays = surface.packed(arrays, kept)
+			if kept.is_empty():
+				continue
+		whole.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		whole.surface_set_material(whole.get_surface_count() - 1, mat)
+	if box.size.length() < 0.2:
+		return {}
+	var panel := ArrayMesh.new()
+	var old: ArrayMesh = cut[index + 1]
+	for si in old.get_surface_count():
+		if not _is_glass(old.surface_get_material(si)):
+			panel.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, old.surface_get_arrays(si))
+			panel.surface_set_material(panel.get_surface_count() - 1, old.surface_get_material(si))
+	var next := cut.duplicate()
+	next[index + 1] = panel
+	whole.set_meta(CACHE, next)
+	closed = whole
+	panels[index].mesh = panel
+	return {"at": box.get_center(), "size": Vector2(box.size.z, box.size.y)}
+
+
 func _unmount(parts: VehicleBuilder.Parts) -> void:
+	_show_cabin(parts, CabinBuilder.NEAR)
 	parts.body.mesh = closed
 	for panel in panels:
 		panel.free()
@@ -64,6 +122,7 @@ func _mount(parts: VehicleBuilder.Parts) -> void:
 					decals[child] = child.transform
 	if not closed.has_meta(CACHE):
 		closed.set_meta(CACHE, _split(parts))
+	_show_cabin(parts, 90.0)
 	var meshes: Array = closed.get_meta(CACHE)
 	parts.body.mesh = meshes[0]
 	for i in 2:
@@ -78,67 +137,29 @@ func _mount(parts: VehicleBuilder.Parts) -> void:
 		panels.append(panel)
 
 
+static func _is_glass(mat: Material) -> bool:
+	return mat is ShaderMaterial and mat.shader == preload("res://assets/shaders/vehicle_glass.gdshader")
+
+
 func _split(parts: VehicleBuilder.Parts) -> Array:
-	var hinge := parts.front_door_hinge
-	var roof := parts.front_door_roof
 	var meshes := [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]
 	for si in closed.get_surface_count():
 		var mat := closed.surface_get_material(si)
-		var glass: bool = mat is ShaderMaterial and mat.shader == preload("res://assets/shaders/vehicle_glass.gdshader")
-		# No vidro o recorte vai até a calha. Na chapa, para na cintura
-		# para deixar as colunas, o painel e o teto presos à carroceria.
+		var arrays := closed.surface_get_arrays(si)
 		var surface := CutSurface.new()
-		surface.split(closed.surface_get_arrays(si), meshes, mat,
-			roof.x - 0.018 if glass else hinge.x * 0.84,
-			parts.front_door_sill, roof.y + 0.012 if glass else hinge.y + 0.014,
-			parts.front_door_rear + 0.012, hinge.z)
-	for i in 2:
-		_line_panel(meshes[i + 1], parts, 1.0 if i == 0 else -1.0)
-	_line_cabin(meshes[0], parts)
+		_cut(surface, arrays, parts, _is_glass(mat))
+		surface.emit(arrays, meshes, mat)
 	return meshes
 
 
-## Pela porta aberta dá para ver sob a linha das janelas. O assoalho, as
-## soleiras e os assentos só entram na malha usada durante a animação.
-func _line_cabin(mesh: ArrayMesh, parts: VehicleBuilder.Parts) -> void:
-	if parts.seats.is_empty():
-		return
-	var h := parts.front_door_hinge
-	var floor_y: float = parts.seats[0].p.y
-	var length := h.z - parts.front_door_rear
-	var mid := h.z - length * 0.5
-	var batch := MeshBatch.new()
-	var trim := Mats.painted(Color("24262c"), 0.85)
-	var fabric := Mats.painted(Color("3b424b"), 0.93)
-	var steel := Mats.painted(Color("676e73"), 0.47, 0.55)
-	batch.box_at(Vector3(0, floor_y - 0.03, mid), Vector3(h.x * 1.9, 0.065, length + 0.12), trim)
-	for side: float in [-1.0, 1.0]:
-		var sill := Vector3(side * h.x * 0.88, parts.front_door_sill - 0.012, mid)
-		batch.rbox(Transform3D(Basis.IDENTITY, sill), Vector3(h.x * 0.18, 0.094, length + 0.02), 0.02, trim)
-		batch.box_at(sill + Vector3.UP * 0.049, Vector3(0.063, 0.006, length * 0.73), steel)
-	# As bases seguem a posição e a altura definidas no modelo, inclusive no banco corrido.
-	for st: Dictionary in parts.seats:
-		var feet: Vector3 = st.p
-		if absf(feet.z - parts.seats[0].p.z) > 0.12:
-			continue
-		var height: float = st.h
-		batch.box_at(feet + Vector3(0, height * 0.39, 0), Vector3(0.4, height * 0.78, 0.38), trim)
-		batch.rbox(Transform3D(Basis.IDENTITY, feet + Vector3(0, height - 0.044, 0.045)), Vector3(0.48, 0.105, 0.51), 0.044, fabric)
-		batch.rbox(Transform3D(Basis(Vector3.RIGHT, -0.18), feet + Vector3(0, height + 0.21, -0.205)), Vector3(0.48, 0.52, 0.102), 0.04, fabric)
-	batch.commit(mesh)
-
-
-## Forração, apoio de braço e puxador visíveis pelo lado de dentro.
-func _line_panel(mesh: ArrayMesh, parts: VehicleBuilder.Parts, side: float) -> void:
-	var h := parts.front_door_hinge
-	var length := h.z - parts.front_door_rear - 0.045
-	var height := h.y - parts.front_door_sill - 0.022
-	var center := Vector3(side * h.x * 0.88, h.y - height * 0.5 - 0.022, h.z - length * 0.5 - 0.018)
-	var batch := MeshBatch.new()
-	batch.rbox(Transform3D(Basis.IDENTITY, center), Vector3(0.076, height, length), 0.027, Mats.painted(Color("292b30"), 0.8))
-	batch.rbox(Transform3D(Basis.IDENTITY, center + Vector3(-side * 0.063, 0, 0)), Vector3(0.082, 0.068, length * 0.64), 0.025, Mats.painted(Color("414349"), 0.68))
-	batch.rbox(Transform3D(Basis.IDENTITY, center + Vector3(-side * 0.05, height * 0.25, length * 0.19)), Vector3(0.032, 0.028, 0.14), 0.012, Mats.painted(Color("babcc0"), 0.24, 0.75))
-	batch.commit(mesh)
+## No vidro o recorte vai até a calha. Na chapa, para na cintura para deixar as colunas, o painel e
+## o teto presos à carroceria.
+static func _cut(surface: CutSurface, arrays: Array, parts: VehicleBuilder.Parts, glass: bool) -> void:
+	var hinge := parts.front_door_hinge
+	var roof := parts.front_door_roof
+	surface.split(arrays, roof.x - 0.018 if glass else hinge.x * 0.84,
+		parts.front_door_sill, roof.y + 0.012 if glass else hinge.y + 0.014,
+		parts.front_door_rear + 0.012, hinge.z)
 
 
 ## Divide só os triângulos de fronteira e interpola os atributos no corte.
@@ -153,7 +174,7 @@ class CutSurface:
 	var left := PackedInt32Array()
 	var right := PackedInt32Array()
 
-	func split(arrays: Array, meshes: Array, mat: Material, x: float, y0: float, y1: float, z0: float, z1: float) -> void:
+	func split(arrays: Array, x: float, y0: float, y1: float, z0: float, z1: float) -> void:
 		vertices = arrays[Mesh.ARRAY_VERTEX]
 		normals = arrays[Mesh.ARRAY_NORMAL]
 		colors = arrays[Mesh.ARRAY_COLOR]
@@ -193,6 +214,14 @@ class CutSurface:
 				if poly.is_empty():
 					break
 			_emit(poly, left if positive else right)
+
+	func emit(arrays: Array, meshes: Array, mat: Material) -> void:
+		_add(meshes[0], packed(arrays, fixed), mat)
+		_panel_mesh(meshes[1], left, mat)
+		_panel_mesh(meshes[2], right, mat)
+
+	## Os atributos já cortados com estes índices, no lugar dos originais.
+	func packed(arrays: Array, idx: PackedInt32Array) -> Array:
 		arrays[Mesh.ARRAY_VERTEX] = vertices
 		arrays[Mesh.ARRAY_TANGENT] = null  # o Godot recalcula para a nova contagem de vértices
 		arrays[Mesh.ARRAY_NORMAL] = normals
@@ -200,10 +229,8 @@ class CutSurface:
 		arrays[Mesh.ARRAY_TEX_UV] = uv
 		if not uv2.is_empty():
 			arrays[Mesh.ARRAY_TEX_UV2] = uv2
-		arrays[Mesh.ARRAY_INDEX] = fixed
-		_add(meshes[0], arrays, mat)
-		_panel_mesh(meshes[1], left, mat)
-		_panel_mesh(meshes[2], right, mat)
+		arrays[Mesh.ARRAY_INDEX] = idx
+		return arrays
 
 	func _clip(poly: PackedInt32Array, plane: Plane) -> PackedInt32Array:
 		var inside := PackedInt32Array()

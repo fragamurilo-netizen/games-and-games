@@ -77,6 +77,28 @@ func _measure(secs: float) -> Dictionary:
 	return {"vel": spd / maxf(total, 1), "andando": float(moving) / maxf(total, 1), "encavalados": overlaps, "menor_dist": worst, "amostras": samples}
 
 
+## Cada tipo de bairro tem a sua hora: centro vazio na noite de sábado em que a orla está cheia.
+func _rhythms() -> void:
+	var beats: Dictionary = tr.cfg["ritmos"]
+	var now := Clock.minutes
+	tr._beat_at = tr.region.focus
+	var at := {}
+	for want: Array in [["util", 3, 8.0], ["util", 3, 14.0], ["util", 3, 2.5], ["sabado", 6, 22.0]]:
+		while Clock.weekday() != int(want[1]):
+			Clock.minutes += 1440.0
+		Clock.minutes += float(want[2]) * 60.0 - Clock.minute_of_day()
+		for kind: String in ["comercial", "residencial", "orla", "industrial", "tranquilo"]:
+			tr._beat = beats[kind]
+			at["%s %s %s" % [kind, want[0], want[2]]] = tr.demand()
+		print("ritmos %s %sh: " % [want[0], want[2]], ["comercial", "residencial", "orla", "industrial", "tranquilo"].map(func(k: String) -> String: return "%s %.2f" % [k, at["%s %s %s" % [k, want[0], want[2]]]]))
+	if at["orla sabado 22.0"] < at["comercial sabado 22.0"] * 2.0:
+		_fail("a orla não enche na noite de sábado")
+	if at["residencial util 14.0"] > at["residencial util 8.0"] * 0.8 or at["comercial util 2.5"] > 0.1:
+		_fail("o trânsito não acompanha a hora")
+	Clock.minutes = now
+	tr._beat_at = Vector3.INF
+
+
 func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	g = load("res://scripts/game_root.gd").new()
@@ -267,6 +289,7 @@ func _run() -> void:
 		if int(tr.stats["buzinas"]) == honks:
 			_fail("ninguém buzinou para o jogador parado na rua")
 	# 5) madrugada: bem menos carro
+	_rhythms()
 	var peak := tr._target()
 	Clock.advance(fposmod(3.0 * 60.0 - Clock.minute_of_day(), 1440.0))
 	await _secs(6.0)

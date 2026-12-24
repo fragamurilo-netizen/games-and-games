@@ -70,7 +70,7 @@ func _ready() -> void:
 		var p := VehicleCache.build(def, Color.WHITE)
 		var other := VehicleCache.build(def, Color.BLACK)
 		_check(p.body.mesh == other.body.mesh, id + " carroceria duplicada para outra cor")
-		_check(p.light_nodes.size() >= 4, id + " faltam faróis ou lanternas")
+		_check(p.light_nodes.size() >= 4 or def.get("cockpit", false), id + " faltam faróis ou lanternas")
 		if def.get("perfil") == "sedan" and def.get("portas", 4) == 4:
 			_check_sedan(p.body.mesh, def)
 		for node: MeshInstance3D in p.light_nodes:

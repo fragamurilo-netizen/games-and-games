@@ -9,6 +9,7 @@ extends RefCounted
 
 const DIR := "res://data/world/"
 const CELL := 250.0
+const PAD_EDGE := 7.0      # metros em que o lote aplainado volta ao terreno
 
 enum { OCEANO, AREIA, PASTO, MATA, CERRADO, CANA, LAVOURA, ROCHA, MANGUE, URBANO, LEITO, AMAZONIA,
 	RESTINGA, PARQUE, CAMPO_ALTO, TERRA, EUCALIPTO, BANANAL }
@@ -75,6 +76,7 @@ var _beach_idx: Dictionary = {}      # Vector2i da célula -> Array de pontos de
 var beaches: Array = []               # [{nome, urbana}] na ordem do mundo.json
 var wilds: Wilds                     # lagoas, cabanas, acampamentos, cavernas, povoados, trilhas (campo.json)
 var _mtn_cfg: Dictionary = {}
+var _pads: Dictionary = {}           # Vector2i da célula -> terrenos aplainados (concessionárias)
 var _areas_idx: Dictionary = {}      # Vector2i da célula -> Array de áreas (praça, campo, cemitério...)
 
 
@@ -117,6 +119,7 @@ func load_all() -> bool:
 	wilds = Wilds.new()
 	wilds.setup(self)
 	_mtn_cfg = wilds.mtn
+	DealershipPlan.of(self)
 	print("[costa_verde] campo: %s em %.0f ms" % [str(wilds.counts) + str(wilds.dbg), wilds.ms_index])
 	ok = true
 	return true
@@ -441,7 +444,31 @@ func base_height(x: float, z: float) -> float:
 		var pz := clampf(z, pa_rect.position.y, pa_rect.end.y)
 		var ph := pa_terrain.height(px, pz)
 		hh = lerpf(ph, hh, smoothstep(0.0, 70.0, d))
+	return hh if _pads.is_empty() else _padded(x, z, hh)
+
+
+func _padded(x: float, z: float, hh: float) -> float:
+	for p: Dictionary in _pads.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
+		var off := Vector2(x, z) - (p["c"] as Vector2)
+		var dx := absf(off.dot(p["side"])) - float(p["hw"])
+		var dz := absf(off.dot(p["front"])) - float(p["hd"])
+		var out := Vector2(maxf(dx, 0.0), maxf(dz, 0.0)).length()
+		if out < PAD_EDGE:
+			hh = lerpf(float(p["y"]), hh, smoothstep(0.0, PAD_EDGE, out))
 	return hh
+
+
+## Aplaina o chão de um lote: plano no retângulo e emenda suave em volta. Vale para a malha, a
+## colisão e toda consulta de altura. Só antes de montar as células.
+func level_ground(x: float, z: float, width: float, depth: float, rot: float, y: float) -> void:
+	var pad := {"c": Vector2(x, z), "side": Vector2(cos(rot), -sin(rot)), "front": Vector2(sin(rot), cos(rot)), "hw": width * 0.5, "hd": depth * 0.5, "y": y}
+	var r := Vector2(width, depth).length() * 0.5 + PAD_EDGE
+	for cz in range(floori((z - r) / CELL), floori((z + r) / CELL) + 1):
+		for cx in range(floori((x - r) / CELL), floori((x + r) / CELL) + 1):
+			var k := Vector2i(cx, cz)
+			if not _pads.has(k):
+				_pads[k] = []
+			(_pads[k] as Array).append(pad)
 
 
 ## Decodifica uma vez as vias que alteram o relevo. Cada casa, carro e morador
@@ -639,6 +666,18 @@ func roads_in_cell(cx: int, cz: int) -> Array:
 	return out
 
 
+## Ids de todas as vias com este nome.
+func roads_named(nm: String) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var at := road_names.find(nm)
+	if at < 0:
+		return out
+	for id in _vias_offs.size():
+		if _vias.decode_u16(_vias_body + _vias_offs[id] + 2) == at:
+			out.append(id)
+	return out
+
+
 func road(id: int) -> Dictionary:
 	var p := _vias_body + _vias_offs[id]
 	var cls := _vias.decode_u8(p)
@@ -747,18 +786,26 @@ func _index_areas() -> void:
 	var id := 0
 	for a: Dictionary in meta.get("areas", []):
 		var c: Array = a["c"]
-		var area := {"id": id, "tipo": String(a["tipo"]), "x": float(c[0]), "z": float(c[1]), "w": float(a["w"]), "d": float(a["d"]),
-			"rot": float(a["rot"]), "dist": int(a.get("bairro", 0))}
+		_put_area({"id": id, "tipo": String(a["tipo"]), "x": float(c[0]), "z": float(c[1]), "w": float(a["w"]), "d": float(a["d"]),
+			"rot": float(a["rot"]), "dist": int(a.get("bairro", 0))})
 		id += 1
-		var r := 0.5 * sqrt(float(area["w"]) * float(area["w"]) + float(area["d"]) * float(area["d"]))
-		var c0 := Vector2i(int(floor((float(area["x"]) - r) / CELL)), int(floor((float(area["z"]) - r) / CELL)))
-		var c1 := Vector2i(int(floor((float(area["x"]) + r) / CELL)), int(floor((float(area["z"]) + r) / CELL)))
-		for j in range(c0.y, c1.y + 1):
-			for i in range(c0.x, c1.x + 1):
-				var k := Vector2i(i, j)
-				if not _areas_idx.has(k):
-					_areas_idx[k] = []
-				(_areas_idx[k] as Array).append(area)
+
+
+func _put_area(area: Dictionary) -> void:
+	var r := 0.5 * sqrt(float(area["w"]) * float(area["w"]) + float(area["d"]) * float(area["d"]))
+	var c0 := Vector2i(int(floor((float(area["x"]) - r) / CELL)), int(floor((float(area["z"]) - r) / CELL)))
+	var c1 := Vector2i(int(floor((float(area["x"]) + r) / CELL)), int(floor((float(area["z"]) + r) / CELL)))
+	for j in range(c0.y, c1.y + 1):
+		for i in range(c0.x, c1.x + 1):
+			var k := Vector2i(i, j)
+			if not _areas_idx.has(k):
+				_areas_idx[k] = []
+			(_areas_idx[k] as Array).append(area)
+
+
+## Lote escolhido ao abrir o jogo (concessionárias). Só antes de montar as células.
+func add_area(tipo: String, x: float, z: float, width: float, depth: float, rot: float, district: int) -> void:
+	_put_area({"id": 1000000 + hash(Vector2i(roundi(x), roundi(z))) % 1000000, "tipo": tipo, "x": x, "z": z, "w": width, "d": depth, "rot": rot, "dist": district})
 
 
 func _index_beaches() -> void:

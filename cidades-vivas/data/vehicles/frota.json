@@ -1,6 +1,7 @@
 [
  {
   "id": "hatch_popular",
+  "cintura": 0,
   "nome": "Hatch popular (geração 2008)",
   "classe": "carro",
   "perfil": "hatch",
@@ -1627,7 +1628,7 @@
  {
   "id": "caminhao_carroceria",
   "nome": "Caminhão toco carroceria",
-  "classe": "caminhao",
+  "frente": "classica", "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "carroceria",
   "comp": 8.2,
@@ -1710,7 +1711,7 @@
  {
   "id": "caminhao_cacamba",
   "nome": "Caminhão caçamba",
-  "classe": "caminhao",
+  "frente": "classica", "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "cacamba",
   "comp": 7.8,
@@ -1784,7 +1785,7 @@
  {
   "id": "guincho",
   "nome": "Guincho plataforma",
-  "classe": "caminhao",
+  "frente": "classica", "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "plataforma",
   "comp": 7.4,
@@ -2000,6 +2001,7 @@
  },
  {
   "id": "sedan_classico",
+  "cintura": 0,
   "nome": "Sedã clássico dos anos 90",
   "classe": "carro",
   "perfil": "sedan",

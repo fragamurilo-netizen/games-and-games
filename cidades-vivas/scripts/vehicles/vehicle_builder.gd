@@ -8,22 +8,43 @@ extends RefCounted
 
 const Equipment = preload("res://scripts/vehicles/equipment.gd")
 const GLASS_COL := Color(0.1, 0.13, 0.17)
-static var _glass_cache: Dictionary = {}
-static var _shape_memo: Dictionary = {}     ## modelo -> buscas da pele já feitas
-static var _bumper_memo: Dictionary = {}    ## modelo|ponta -> anéis do para-choque
+static var _glass_cache := SharedCache.new()
+static var _shape_memo := SharedCache.new()     ## modelo -> buscas da pele já feitas
+static var _bumper_memo := SharedCache.new()    ## modelo|ponta -> anéis do para-choque
 
 
 static func car_glass(tint := Color(0.16, 0.2, 0.24), alpha := 0.48) -> Material:
 	## Vidro de veículo: dá para ver quem vai dentro (com insulfilm leve), reflete o céu.
 	var key := "%s|%.2f" % [tint.to_html(), alpha]
-	if _glass_cache.has(key):
-		return _glass_cache[key]
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://assets/shaders/vehicle_glass.gdshader")
-	m.set_shader_parameter("tint", Color(tint.r, tint.g, tint.b, alpha))
-	m.render_priority = 1
-	_glass_cache[key] = m
-	return m
+	return _glass_cache.fetch(key, func() -> Material:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://assets/shaders/vehicle_glass.gdshader")
+		m.set_shader_parameter("tint", Color(tint.r, tint.g, tint.b, alpha))
+		m.render_priority = 1
+		return m)
+
+
+## Lentes que o VehicleFold acende por instância: seta esquerda (-3), seta direita (-4) e ré (-5).
+static var _lamps := SharedCache.new()
+
+
+static func lamp(code: int) -> StandardMaterial3D:
+	return _lamps.fetch(code, func() -> Material:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.86, 0.87, 0.87) if code == -5 else Color(0.9, 0.42, 0.08)
+		m.roughness = 0.17
+		return m)
+
+
+static func blinker(side: float) -> StandardMaterial3D:
+	return lamp(-3 if side > 0.0 else -4)
+
+
+static func lamp_code(mat: Material) -> float:
+	for code: int in [-3, -4, -5]:
+		if lamp(code) == mat:
+			return float(code)
+	return 0.0
 
 
 static func _seat(p: Parts, pos: Vector3, h: float, pose: String, role: String, yaw := 0.0) -> void:
@@ -43,6 +64,11 @@ class Parts:
 	var front_door_rear := 0.0            # coluna B
 	var front_door_sill := 0.0
 	var front_door_roof := Vector3.ZERO
+	var door_cards: Array = []            # forro das portas da frente (abre com elas): [esquerda, direita]
+	var cabin := Vector2.ZERO             # trecho aberto da carroceria (z de trás, z da frente)
+	var steering: Node3D                  # volante: gira em Z, no eixo da coluna
+	var dash := {}                        # onde ficam ponteiros e telas (DashLive)
+	var eye := Vector3.ZERO               # olhos de quem dirige (frente = +Z)
 	var seat_driver := Vector3.ZERO
 	var exit_left := Vector3.ZERO
 	var wheel_r := 0.31
@@ -51,7 +77,9 @@ class Parts:
 	## desse chão (0 = em pé), yaw, pose, papel ("motorista", "passageiro", "cobrador"...)}
 	var seats: Array = []
 	var crank: Node3D             # bicicleta: pedivela com os pedais (gira com a pedalada)
-	var bars: Node3D              # bicicleta: guidão e garfo (esterçam)
+	var bars: Node3D              # bicicleta e moto: guidão e garfo (esterçam)
+	var steer_axis := Vector3.UP  # eixo da direção (inclinado na moto)
+	var stand: Node3D             # moto: descanso lateral (baixa quando estacionada)
 	var light_nodes: Array = []   # malhas dobradas (VehicleFold) com farol ou lanterna
 
 	## Acende farol e freio deste veículo: nos materiais próprios (peça não dobrada) e nos
@@ -66,6 +94,12 @@ class Parts:
 				(n as GeometryInstance3D).set_instance_shader_parameter("head_energy", head_e)
 				(n as GeometryInstance3D).set_instance_shader_parameter("brake_energy", brake_e)
 
+	## Setas (0 ou 1 de cada lado), ré e a defasagem do pisca. O shader pisca sozinho.
+	func set_signals(left: float, right: float, reverse: float, phase: float) -> void:
+		for n: Variant in light_nodes:
+			if is_instance_valid(n):
+				(n as GeometryInstance3D).set_instance_shader_parameter("signals", Vector4(left, right, reverse, phase))
+
 	## Pó e barro deste veículo (0 = limpo, 1 = bem sujo): parâmetro por instância do material
 	## dobrado em todas as malhas, menos as rodas (que giram).
 	func set_dirt(amount: float) -> void:
@@ -76,6 +110,8 @@ class Parts:
 		_set_dirt(root, amount, skip)
 
 	func _set_dirt(n: Node, amount: float, skip: Dictionary) -> void:
+		if n.has_meta(&"cabine"):
+			return
 		if n is MeshInstance3D and not skip.has(n):
 			(n as MeshInstance3D).set_instance_shader_parameter("dirt", amount)
 		for c in n.get_children():
@@ -123,7 +159,9 @@ static func build(def: Dictionary, color: Color, extra := {}) -> Parts:
 		"caminhao":
 			_truck(p, b, def, color, L, W, H)
 		"moto":
-			_moto(p, b, def, color, L, W, H)
+			MotoBuilder.build(p, b, def, color)
+		"formula":
+			FormulaBuilder.build(p, b, color, extra)
 		"bicicleta":
 			_bike(p, b, color, L, String(def.get("estilo", "")))
 		"skate":
@@ -136,7 +174,7 @@ static func build(def: Dictionary, color: Color, extra := {}) -> Parts:
 			_car(p, b, def, prof, color, L, W, H, extra)
 	p.body = MeshInstance3D.new()
 	p.body.name = "carroceria"
-	p.body.mesh = b.commit()
+	p.body.mesh = b.commit(null, true)
 	p.root.add_child(p.body)
 	return p
 
@@ -161,6 +199,25 @@ static func _profile(prof: String, L: float, H: float) -> Dictionary:
 			d["low"] = [[-0.5, 0.2], [0.5, 0.2], [0.5, 0.34], [0.485, 0.45], [0.44, 0.5], [0.2, 0.55], [-0.27, 0.57], [-0.45, 0.55], [-0.5, 0.48], [-0.5, 0.36]]
 			d["cab"] = [[0.2, 0.55], [0.02, 1.0], [-0.2, 1.0], [-0.33, 0.57]]
 	return d
+
+
+## Quanto a linha da cintura sobe em relação ao perfil desenhado (fração da altura): carro atual
+## tem porta alta e vidro baixo. Os antigos usam "cintura": 0 na ficha.
+const CINTURA := {"sedan": 0.055, "hatch": 0.045, "cupe": 0.045, "suv": 0.025, "picape": 0.015, "perua": 0.045, "minivan": 0.02, "van": 0.0}
+
+
+static func _raise_belt(pr: Dictionary, up: float) -> Dictionary:
+	if up == 0.0:
+		return pr
+	var out := {"low": [], "cab": []}
+	if pr.has("bed"):
+		out["bed"] = pr["bed"]
+	for q: Array in pr["low"]:
+		out["low"].append([q[0], float(q[1]) + up * smoothstep(0.40, 0.57, float(q[1]))])
+	for i in 4:
+		var q: Array = pr["cab"][i]
+		out["cab"].append([q[0], float(q[1]) + (up if i == 0 or i == 3 else 0.0)])
+	return out
 
 
 ## Raio dos cantos em planta e largura do teto em relação à cintura.
@@ -246,8 +303,22 @@ class CarShape:
 		var dz := maxf(0.0, absf(z) - (L * 0.5 - rc))
 		return W * 0.5 - rc + sqrt(maxf(rc * rc - dz * dz, 0.0))
 
+	var _line: PackedFloat32Array = []
+
 	func ytop(z: float) -> float:
-		return poly_top(low, clampf(z / L, -0.4999, 0.4999)) * H
+		## Linha do capô e da tampa, com os cantos do perfil arredondados (média numa janela que
+		## encolhe perto das pontas, para o bico não baixar).
+		if _line.is_empty():
+			for i in 161:
+				var u := lerpf(-0.4999, 0.4999, i / 160.0)
+				var w := minf(0.045, 0.5 - absf(u))
+				var sum := 0.0
+				for q in 9:
+					sum += poly_top(low, clampf(u + (q - 4) * 0.25 * w, -0.4999, 0.4999))
+				_line.append(sum / 9.0 * H)
+		var f := clampf(z / L + 0.5, 0.0, 1.0) * 160.0
+		var i0 := mini(int(f), 159)
+		return lerpf(_line[i0], _line[i0 + 1], f - i0)
 
 	func ybot(z: float) -> float:
 		var y := y_bot0 + 0.05 * H * smoothstep(L * 0.5 - 0.4, L * 0.5, absf(z))
@@ -265,7 +336,33 @@ class CarShape:
 		var n := n_top if r >= 0.0 else n_bot
 		return hw(z) * pow(maxf(1.0 - pow(absf(r), n), 0.0), 1.0 / n)
 
-	func body_ring(z: float, m: int) -> PackedVector3Array:
+	var _plan: PackedVector2Array = []
+
+	func ring_plan() -> PackedVector2Array:
+		## Seção da carroceria em (x, altura) de -1 a 1. Os pontos se espalham por igual na lateral e
+		## no capô, para a escultura (CarSculpt) ter vértice onde curvar, e se juntam nas quinas.
+		if _plan.is_empty():
+			var ct := pow(0.5, 1.0 / n_top)
+			var cb := pow(0.5, 1.0 / n_bot)
+			var right: PackedVector2Array = []
+			for k in 10:
+				var y := -cb * (1.0 - k / 10.0)
+				right.append(Vector2(pow(1.0 - pow(-y, n_bot), 1.0 / n_bot), y))
+			for k in 11:
+				var y := ct * k / 10.0
+				right.append(Vector2(pow(1.0 - pow(y, n_top), 1.0 / n_top), y))
+			for k in range(1, 8):
+				var x := ct * (1.0 - k / 7.0)
+				right.append(Vector2(x, pow(1.0 - pow(x, n_top), 1.0 / n_top)))
+			_plan.append_array(right)
+			for k in range(right.size() - 2, -1, -1):
+				_plan.append(Vector2(-right[k].x, right[k].y))
+			for k in range(1, 5):
+				var x := lerpf(-cb, cb, k / 5.0)
+				_plan.append(Vector2(x, -pow(1.0 - pow(absf(x), n_bot), 1.0 / n_bot)))
+		return _plan
+
+	func body_ring(z: float) -> PackedVector3Array:
 		var yb := ybot(z)
 		var yt := ytop(z)
 		var a := hw(z)
@@ -278,12 +375,10 @@ class CarShape:
 			var t := (z - u_cf * L) / maxf(L * (0.5 - u_cf), 0.01)
 			ridge = 0.018 * smoothstep(0.06, 0.28, t) * (1.0 - smoothstep(0.66, 0.92, t))
 		var out := PackedVector3Array()
-		for i in m:
-			var t := TAU * i / m
-			var s := sin(t)
-			var n := n_top if s >= 0.0 else n_bot
-			var u := se(cos(t), 2.0 / n)
-			var y := yc + hh * se(s, 2.0 / n)
+		for q in ring_plan():
+			var s := q.y
+			var u := q.x
+			var y := yc + hh * s
 			if s > 0.0 and ridge > 0.0:
 				y += ridge * (0.65 + absf(u) * 0.55) * (1.0 - smoothstep(0.6, 0.77, absf(u)))
 			out.append(Vector3(a * u, y, z))
@@ -295,11 +390,15 @@ class CarShape:
 	func yroof(z: float) -> float:
 		var u := z / L
 		var raw := cab_top(z)
+		# Para-brisa e teto se encontram numa curva, e o teto arqueia de leve de ponta a ponta.
+		var room := minf(u - u_cr, u_cf - u)
+		var span := minf(0.032, room * 0.8)
 		var sm := 0.0
-		for k in 5:
-			sm += cab_top(z + (k - 2) * 0.006 * L)
-		var w := smoothstep(0.0, 0.05, minf(u - u_cr, u_cf - u))
-		return maxf(lerpf(raw, sm / 5.0, w), ytop(z) - 0.03)
+		for k in 7:
+			sm += cab_top(z + (k - 3) * 0.333 * span * L)
+		var along := clampf((u - u_cr) / maxf(u_cf - u_cr, 0.01), 0.0, 1.0)
+		var bow := 0.016 * H * sin(PI * along) * smoothstep(0.0, 0.1, room)
+		return maxf(sm / 7.0 + bow if room > 0.0 else raw, ytop(z) - 0.03)
 
 	func glass_ratio(z: float) -> float:
 		# O para-brisa ocupa a largura da base e estreita até a calha.
@@ -419,13 +518,13 @@ const ROOF_T := 0.694   # ângulo da borda do teto (acima dele é chapa, abaixo 
 
 static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: Color, L: float, W: float, H: float, extra: Dictionary) -> void:
 	var paint := Mats.car_paint()
-	var glass := car_glass(DB.col(def.get("vidro", "#29333d")), float(def.get("vidro_alfa", 0.48)))
+	var glass := car_glass(DB.col(def.get("vidro", "#1c242b")), float(def.get("vidro_alfa", 0.60)))
 	var black := Mats.painted(Color(0.05, 0.05, 0.06), 0.55)
 	var chrome := Mats.painted(Color(0.78, 0.79, 0.8), 0.12, 0.95)
 	var plastic := Mats.painted(Color(0.1, 0.1, 0.11), 0.65)
 	var under := Color(0.07, 0.07, 0.08)
 	var base := "sedan" if prof in ["taxi", "viatura"] else prof
-	var pr: Dictionary = def["lateral"] if def.has("lateral") else _profile(base, L, H)
+	var pr := _raise_belt(def["lateral"] if def.has("lateral") else _profile(base, L, H), float(def.get("cintura", CINTURA.get(base, 0.05))))
 	var sh := CarShape.new()
 	sh.L = L
 	sh.W = W
@@ -438,9 +537,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 	sh.n_top = 9.0 if base in ["van", "picape", "suv"] else 7.0
 	sh.n_bot = 11.0
 	var mkey := "%s|%.3f|%.3f|%.3f" % [def.get("id", prof), L, W, H]
-	if not _shape_memo.has(mkey):
-		_shape_memo[mkey] = {}
-	sh.memo = _shape_memo[mkey]
+	sh.memo = _shape_memo.store(mkey, {})
 	p.wheel_r = float(def.get("roda", 0.31 if base != "suv" and base != "picape" else 0.36))
 	sh.wr = p.wheel_r
 	sh.arch = p.wheel_r + 0.06
@@ -455,65 +552,6 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 	var z_cr := sh.u_cr * L
 	var z_rf := float(sh.cab[1][0]) * L
 	var z_rr := float(sh.cab[2][0]) * L
-	# estações ao longo do carro: uniformes + densas nas caixas de roda, pontas e cabine
-	var zs: Array[float] = []
-	for i in 37:
-		zs.append(-L * 0.5 + L * i / 36.0)
-	for az: float in sh.axles:
-		for f: float in [-1.0, -0.985, -0.94, -0.85, -0.7, -0.5, -0.25, 0.0, 0.25, 0.5, 0.7, 0.85, 0.94, 0.985, 1.0]:
-			zs.append(az + f * sh.arch)
-	for e: float in [-1.0, 1.0]:
-		for f: float in [0.0, 0.01, 0.03, 0.07, 0.13, 0.22, 0.34, 0.5, 0.7, 0.9]:
-			zs.append(e * (L * 0.5 - sh.rc * f))
-	for z: float in [z_cf, z_cr, z_rf, z_rr, z_cf - 0.03, z_cr + 0.03]:
-		zs.append(z)
-	zs.sort()
-	var st: Array[float] = []
-	for z in zs:
-		if st.is_empty() or z - st[-1] > 0.006:
-			st.append(z)
-	# carroceria de baixo (anel fechado por estação; parte de baixo escura)
-	var M := 36
-	var rings: Array = []
-	var cols: Array = []
-	for z in st:
-		var r := sh.body_ring(z, M)
-		rings.append(r)
-		var cc := PackedColorArray()
-		for i in M:
-			cc.append(under if sin(TAU * i / M) < -0.4 else color)
-		cols.append(cc)
-	b.loft(rings, paint, true, true, color, cols)
-	# cabine de vidro, teto pintado e colunas
-	var cab_st: Array[float] = []
-	for z in st:
-		if z >= z_cr - 1e-4 and z <= z_cf + 1e-4:
-			cab_st.append(z)
-	# Os anéis do vidro e das colunas coincidem nos dois lados da calha.
-	var glass_angles: Array[float] = []
-	for k in 6:
-		glass_angles.append(PI - ROOF_T * k / 6.0)
-	for k in 11:
-		glass_angles.append(PI - ROOF_T - (PI - 2.0 * ROOF_T) * k / 10.0)
-	for k in 6:
-		glass_angles.append(ROOF_T * (5 - k) / 6.0)
-	var g_rings: Array = []
-	for z in cab_st:
-		var r := PackedVector3Array()
-		for angle in glass_angles:
-			r.append(sh.glass_pt(z, angle))
-		g_rings.append(r)
-	b.loft(g_rings, glass, false)
-	var roof_rings: Array = []
-	for z in cab_st:
-		if z < z_rr - 0.04 or z > z_rf + 0.015:
-			continue
-		var r := PackedVector3Array()
-		for i in 11:
-			var q := sh.glass_pt(z, PI - ROOF_T - (PI - 2.0 * ROOF_T) * i / 10.0)
-			r.append(Vector3(q.x * 1.018, q.y + 0.011, q.z))
-		roof_rings.append(r)
-	b.loft(roof_rings, paint, false, false, DB.col(def.cor_teto) if def.has("cor_teto") else color)
 	var four_doors := int(def.get("portas", 2 if base in ["hatch", "picape", "cupe"] else 4)) >= 4
 	var z_b := lerpf(z_rf, z_rr, float(def.get("coluna_b", 0.42 if four_doors else 0.62)))
 	var c_len := {"sedan": 0.42, "suv": 0.16, "hatch": 0.2, "picape": 0.06}
@@ -535,6 +573,88 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 	p.front_door_rear = z_b
 	p.front_door_sill = sh.y_bot0 + 0.05
 	p.front_door_roof = sh.glass_pt(z_rf, ROOF_T)
+	_cabin(p, sh, def, color, z_cf, z_cr, W, H)
+	# estações ao longo do carro: uniformes + densas nas caixas de roda, pontas e cabine
+	var zs: Array[float] = []
+	for i in 37:
+		zs.append(-L * 0.5 + L * i / 36.0)
+	for az: float in sh.axles:
+		for f: float in [-1.0, -0.985, -0.94, -0.85, -0.7, -0.5, -0.25, 0.0, 0.25, 0.5, 0.7, 0.85, 0.94, 0.985, 1.0]:
+			zs.append(az + f * sh.arch)
+	for e: float in [-1.0, 1.0]:
+		for f: float in [0.0, 0.01, 0.03, 0.07, 0.13, 0.22, 0.34, 0.5, 0.7, 0.9]:
+			zs.append(e * (L * 0.5 - sh.rc * f))
+	for z: float in [z_cf, z_cr, z_rf, z_rr, z_cf - 0.03, z_cr + 0.03, p.cabin.x, p.cabin.y]:
+		zs.append(z)
+	zs.sort()
+	var st: Array[float] = []
+	for z in zs:
+		if st.is_empty() or z - st[-1] > 0.006:
+			st.append(z)
+	# carroceria de baixo (anel fechado por estação; parte de baixo escura)
+	var rings: Array = []
+	var cols: Array = []
+	var cc := PackedColorArray()
+	for q in sh.ring_plan():
+		cc.append(under if q.y < -0.88 else color)
+	for z in st:
+		rings.append(sh.body_ring(z))
+		cols.append(cc)
+	b.loft(rings, paint, true, false, color, cols)
+	_open_cabin(b, sh, paint, p.cabin)
+	# pontas em anéis até o centro: a chapa acompanha o arco do bico e da traseira
+	for e: float in [1.0, -1.0]:
+		var rim: PackedVector3Array = rings[-1] if e > 0.0 else rings[0]
+		var mid := Vector3(0, (sh.ytop(e * L * 0.5) + sh.ybot(e * L * 0.5)) * 0.5, e * L * 0.5)
+		var cap: Array = []
+		for f: float in [1.0, 0.9, 0.75, 0.55, 0.3, 0.02]:
+			var ring := PackedVector3Array()
+			for q in rim:
+				ring.append(mid + (q - mid) * f)
+			cap.append(ring)
+		b.loft(cap, paint, true, false, color, [], Vector3(0, 0, e))
+	# cabine de vidro, teto pintado e colunas
+	var cab_st: Array[float] = []
+	for z in st:
+		if z >= z_cr - 1e-4 and z <= z_cf + 1e-4:
+			cab_st.append(z)
+	var open_top: bool = def.get("conversivel", false)
+	# Os anéis do vidro e das colunas coincidem nos dois lados da calha.
+	var glass_angles: Array[float] = []
+	for k in 6:
+		glass_angles.append(PI - ROOF_T * k / 6.0)
+	for k in 11:
+		glass_angles.append(PI - ROOF_T - (PI - 2.0 * ROOF_T) * k / 10.0)
+	for k in 6:
+		glass_angles.append(ROOF_T * (5 - k) / 6.0)
+	var g_rings: Array = []
+	for z in cab_st:
+		if open_top and z < z_rf - 0.004:
+			continue            # sem capota: só o para-brisa
+		var r := PackedVector3Array()
+		for angle in glass_angles:
+			r.append(sh.glass_pt(z, angle))
+		g_rings.append(r)
+	b.loft(g_rings, glass, false)
+	var roof_rings: Array = []
+	for z in cab_st:
+		if open_top or z < z_rr - 0.04 or z > z_rf + 0.015:
+			continue
+		var r := PackedVector3Array()
+		# O teto desce um palmo pela lateral: é a calha acima das janelas.
+		for i in 13:
+			var angle := PI - ROOF_T - (PI - 2.0 * ROOF_T) * clampf((i - 1) / 10.0, 0.0, 1.0)
+			if i == 0:
+				angle = PI - ROOF_T * 0.86
+			elif i == 12:
+				angle = ROOF_T * 0.86
+			var q := sh.glass_pt(z, angle)
+			r.append(Vector3(q.x + signf(q.x) * 0.014, q.y + (0.011 if i > 0 and i < 12 else 0.0), q.z))
+		roof_rings.append(r)
+	if open_top:
+		_open_top(b, sh, def, z_rf, p.cabin.x, z_cr, paint, black, color)
+	else:
+		b.loft(roof_rings, paint, false, false, DB.col(def.cor_teto) if def.has("cor_teto") else color)
 	for side: float in [-1.0, 1.0]:
 		var t0 := PI if side < 0.0 else 0.0
 		var t1 := PI - ROOF_T if side < 0.0 else ROOF_T
@@ -546,43 +666,10 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 			# A borda já sobe com o perfil do vidro. Interpolar também a
 			# altura da seção fazia a coluna descer em arco nas picapes.
 			pa.append(_out(sh.glass_pt(lerpf(z_cf, z_rf, f), t1), 0.009))
-			ra.append(lerpf(0.04, 0.033, f))
+			ra.append(lerpf(0.031, 0.026, f))
 		b.tube(pa, ra, paint, color, 8)
-		# coluna B
-		var pb := PackedVector3Array()
-		var rb := PackedFloat32Array()
-		for k in 7:
-			pb.append(_out(sh.glass_pt(z_b, lerpf(t0, t1, k / 6.0)), 0.01))
-			rb.append(0.03)
-		b.tube(pb, rb, black if four_doors else paint, Color.WHITE if four_doors else color, 8)
-		# A janela de canto das peruas e utilitários fica fixa após a porta.
-		if base != "van" and rear_door and rear_edge - z_c > 0.16:
-			var fixed := PackedVector3Array()
-			for i in 3:
-				fixed.append(_out(sh.glass_pt(rear_edge, lerpf(t0, t1, i * 0.5)), 0.008))
-			b.tube(fixed, PackedFloat32Array([0.022, 0.023, 0.024]), black, Color.WHITE, 6)
-		# Travessas entre os vidros laterais das vans de passageiros.
-		if base == "van" and not def.get("painel_traseiro", false):
-			for k in [1, 2]:
-				var post_z := lerpf(z_b, z_c, k / 3.0)
-				var post := PackedVector3Array()
-				for i in 3:
-					post.append(_out(sh.glass_pt(post_z, lerpf(t0, t1, i * 0.5)), 0.008))
-				b.tube(post, PackedFloat32Array([0.031, 0.031, 0.031]), black, Color.WHITE, 6)
-		# coluna C: chapa larga entre a janela de trás e o vidro traseiro
-		var c_rings: Array = []
-		for z in cab_st:
-			if z > z_c:
-				continue
-			var r := PackedVector3Array()
-			for k in 7:
-				r.append(_out(sh.glass_pt(z, lerpf(t0, t1, k / 6.0)), 0.007))
-			c_rings.append(r)
-		var zc_end := PackedVector3Array()
-		for k in 7:
-			zc_end.append(_out(sh.glass_pt(z_c, lerpf(t0, t1, k / 6.0)), 0.007))
-		c_rings.append(zc_end)
-		b.loft(c_rings, paint, false, false, color, [], Vector3(side, 0.35, 0))
+		if not open_top:
+			_side_posts(b, sh, def, base, side, [z_b, z_c, rear_edge], cab_st, four_doors, rear_door, paint, black, color)
 		# friso preto na linha da cintura
 		var pt := PackedVector3Array()
 		var rt := PackedFloat32Array()
@@ -601,16 +688,6 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 				lip.append(Vector3(side * (sh.side_x(z, y) + 0.002), y, z))
 				radii.append(0.019 if tall else 0.009)
 			b.tube(lip, radii, plastic if tall else paint, Color.WHITE if tall else color, 6)
-		# Vinco de ombro começa na caixa traseira e sobe até a dianteira.
-		var crease := PackedVector3Array()
-		var widths := PackedFloat32Array()
-		for i in 17:
-			var f := i / 16.0
-			var z := lerpf(sh.axles[1] + sh.arch, sh.axles[0] - sh.arch, f)
-			var y := sh.ytop(z) - lerpf(0.17, 0.145, f)
-			crease.append(Vector3(side * sh.side_x(z, y), y, z))
-			widths.append(0.002 + sin(PI * f) * 0.009)
-		b.tube(crease, widths, paint, color, 4)
 		# portas: vincos e maçanetas na lateral
 		var seams: Array[float] = [z_cf + 0.06, z_b]
 		if rear_door:
@@ -650,7 +727,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		mb.sphere(shell, Vector3(w * 0.44, 0.007, 0.045), chrome, Color.WHITE, 2, 12, -1.0, 0.0)
 		if def.get("led", false):
 			var indicator := Transform3D(turn, center + turn * Vector3(side * 0.012, -0.01, 0.061))
-			mb.box(indicator, Vector3(w * 0.45, 0.01, 0.015), Mats.painted(Color("edab46"), 0.2))
+			mb.box(indicator, Vector3(w * 0.45, 0.012, 0.015), blinker(side))
 		_loose_piece(p, "esquerda" if side > 0.0 else "direita", "retrovisor", mb)
 	_bumpers(p, sh, def, color, under)
 	_front_rear(p, b, sh, def, base, chrome, black)
@@ -663,20 +740,13 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		var bw := sh.side_x((z0 + z1) * 0.5, ytp - 0.03)
 		b.box_at(Vector3(0, ytp + 0.006, (z0 + z1) * 0.5), Vector3(bw * 2.0 - 0.12, 0.012, z1 - z0), black)
 		for s: float in [-1.0, 1.0]:
-			b.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (bw - 0.03), ytp + 0.13, (z0 + z1) * 0.5)), Vector3(0.06, 0.26, z1 - z0), 0.025, paint, color)
+			b.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (bw - 0.03), ytp + 0.095, (z0 + z1) * 0.5)), Vector3(0.06, 0.33, z1 - z0), 0.025, paint, color)
 		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, ytp + 0.13, z0)), Vector3(bw * 2.0 - 0.02, 0.26, 0.06), 0.025, paint, color)
 		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, ytp + 0.13, z1)), Vector3(bw * 2.0 - 0.02, 0.26, 0.06), 0.025, paint, color)
 	var roof_y := sh.yroof((z_rf + z_rr) * 0.5)
 	var roof_z := (z_rf + z_rr) * 0.5
 	p.roof_anchor = Vector3(0, roof_y + 0.011, roof_z)
-	if def.get("aerofolio", false):
-		var z := -L * 0.453
-		var top := sh.ytop(z)
-		for s: float in [-1.0, 1.0]:
-			b.box_at(Vector3(s * W * 0.256, top + 0.037, z), Vector3(0.052, 0.206, 0.105), black)
-			b.box_at(Vector3(s * W * 0.419, top + 0.155, z), Vector3(0.025, 0.113, 0.245), paint, color)
-		b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.09), Vector3(0, top + 0.147, z)), Vector3(W * 0.84, 0.042, 0.202), 0.018, black)
-	_cabin(p, b, sh, def, z_cf, z_cr, W, H)
+	_dress(b, sh, def, [z_cf, z_cr, z_rf, z_rr, p.cabin.x], paint, black, chrome, color)
 	if def.has("pintura"):
 		_livery(p, b, sh, def["pintura"], roof_y, roof_z, W, H, L)
 	if prof == "taxi":
@@ -740,6 +810,262 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		var s0: Dictionary = p.seats[0]
 		p.seat_driver = (s0["p"] as Vector3) + Vector3(0, float(s0["h"]), 0)
 	p.exit_left = Vector3(W * 0.5 + 0.65, 0.0, p.seat_driver.z + 0.12)
+	_sculpt(p, b, sh, def, base)
+
+
+## Acessórios de cada modelo: aerofólio, faixas de corrida, tomada de ar, estepe na traseira,
+## santantônio, quebra-mato, faróis de milha, para-lama de borracha e escapamentos.
+static func _dress(b: MeshBatch, sh: CarShape, def: Dictionary, at: Array, paint: Material, black: Material, chrome: Material, color: Color) -> void:
+	var L := sh.L
+	var W := sh.W
+	var z_cf: float = at[0]
+	var z_cr: float = at[1]
+	var z_rr: float = at[3]
+	var wing: Variant = def.get("aerofolio", false)
+	if wing is bool and wing:
+		var z := -L * 0.453
+		var top := sh.ytop(z)
+		for s: float in [-1.0, 1.0]:
+			b.box_at(Vector3(s * W * 0.256, top + 0.037, z), Vector3(0.052, 0.206, 0.105), black)
+			b.box_at(Vector3(s * W * 0.419, top + 0.155, z), Vector3(0.025, 0.113, 0.245), paint, color)
+		b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.09), Vector3(0, top + 0.147, z)), Vector3(W * 0.84, 0.042, 0.202), 0.018, black)
+	elif wing is String:
+		# "labio": filete na tampa do porta-malas; "teto": aba no fim do teto
+		var roof: bool = wing == "teto"
+		var rows: Array = []
+		for i in 15:
+			var u := lerpf(-1.0, 1.0, i / 14.0)
+			var edge := 1.0 - 0.6 * pow(absf(u), 6.0)
+			if roof:
+				var q := sh.glass_pt(z_rr + 0.02, lerpf(PI - ROOF_T, ROOF_T, (u + 1.0) * 0.5))
+				rows.append(PackedVector3Array([q + Vector3(0, 0.014, 0.05), q + Vector3(0, 0.026, -0.05), q + Vector3(0, 0.020, -0.05 - 0.17 * edge), q + Vector3(0, -0.004, -0.05 - 0.17 * edge), q + Vector3(0, -0.006, -0.03)]))
+			else:
+				var z := -L * 0.5 + 0.10 + 0.05 * u * u
+				var x := u * sh.side_x(z, sh.ytop(z) - 0.03) * 0.93
+				var y := sh.top_y(z, x)
+				rows.append(PackedVector3Array([Vector3(x, y - 0.004, z + 0.13), Vector3(x, y + 0.022 * edge, z + 0.05), Vector3(x, y + 0.062 * edge, z - 0.05), Vector3(x, y + 0.050 * edge, z - 0.062), Vector3(x, y - 0.012, z - 0.05)]))
+		b.loft(rows, paint if not def.get("aerofolio_preto", false) else black, false, false, color if not def.get("aerofolio_preto", false) else Color.WHITE, [], Vector3(0, 1, -0.4))
+	if def.has("faixas"):
+		var tape := Mats.painted(DB.col(def["faixas"]), 0.22, 0.05, 0.9)
+		var spans: Array = [[z_cf + 0.05, L * 0.5 - 0.09, false], [-L * 0.5 + 0.03, z_cr - 0.05, false]]
+		if not def.get("conversivel", false):
+			spans.append([z_rr + 0.02, float(at[2]) - 0.01, true])
+		for span: Array in spans:
+			if float(span[1]) - float(span[0]) < 0.15:
+				continue
+			for s: float in [-1.0, 1.0]:
+				var rows: Array = []
+				for i in 17:
+					var z := lerpf(span[0], span[1], i / 16.0)
+					var row := PackedVector3Array()
+					for k in 4:
+						var x := s * lerpf(0.045, 0.215, k / 3.0)
+						if span[2]:
+							var half := absf(sh.glass_pt(z, ROOF_T).x)
+							row.append(sh.glass_pt(z, PI * 0.5 - signf(x) * (PI * 0.5 - ROOF_T) * absf(x) / half) + Vector3(0, 0.0145, 0))
+						else:
+							row.append(Vector3(x, _hood_y(sh, z, x) + 0.0035, z))
+					rows.append(row)
+				b.loft(rows, tape, false, false, Color.WHITE, [], Vector3.UP)
+	if def.get("tomada_ar", false):
+		var z := lerpf(z_cf, L * 0.5, 0.42)
+		var y := _hood_y(sh, z, 0.0)
+		var rows: Array = []
+		for q: Array in [[-0.36, 0.10, -0.004], [-0.22, 0.17, 0.030], [0.05, 0.20, 0.058], [0.20, 0.19, 0.060]]:
+			var ring := PackedVector3Array()
+			var zz := z + float(q[0])
+			for k in 9:
+				var u := lerpf(-1.0, 1.0, k / 8.0)
+				ring.append(Vector3(u * float(q[1]), _hood_y(sh, zz, u * float(q[1])) - 0.004 + maxf(float(q[2]), 0.0) * (1.0 - pow(absf(u), 5.0)), zz))
+			rows.append(ring)
+		b.loft(rows, paint, false, false, color, [], Vector3.UP)
+		b.quad(Vector3(-0.175, y - 0.02, z + 0.195), Vector3(0.175, y - 0.02, z + 0.195), Vector3(0.165, y + 0.044, z + 0.195), Vector3(-0.165, y + 0.044, z + 0.195), Vector3(0, 0, 1), black)
+	if def.get("estepe", false):
+		var c := Vector3(0, sh.ytop(-L * 0.5 + 0.1) - 0.10, -L * 0.5 - 0.10)
+		b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), c), sh.wr * 0.96, sh.wr * 0.96, 0.20, Mats.painted(Color(0.07, 0.07, 0.075), 0.9), Color.WHITE, 28)
+		b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), c + Vector3(0, 0, -0.104)), sh.wr * 0.62, sh.wr * 0.62, 0.012, Mats.painted(DB.col(def.get("cor_estepe", "#2b2d30")), 0.6), Color.WHITE, 24)
+		b.box_at(c + Vector3(0, -0.05, 0.11), Vector3(0.22, 0.26, 0.08), black)
+	if def.get("santantonio", false):
+		var z := z_cr - 0.16
+		var y0 := sh.ytop(z) + 0.10
+		var y1 := sh.yroof(z_rr) - 0.03
+		var hw := sh.side_x(z, sh.ytop(z) - 0.03) - 0.07
+		var pts := MotoBuilder._curve([Vector3(-hw, y0, z), Vector3(-hw * 0.93, lerpf(y0, y1, 0.75), z), Vector3(-hw * 0.76, y1, z), Vector3(hw * 0.76, y1, z), Vector3(hw * 0.93, lerpf(y0, y1, 0.75), z), Vector3(hw, y0, z)], 4)
+		var rr := PackedFloat32Array()
+		rr.resize(pts.size())
+		rr.fill(0.032)
+		b.tube(pts, rr, black, Color.WHITE, 10)
+		for s: float in [-1.0, 1.0]:
+			b.tube(PackedVector3Array([Vector3(s * hw * 0.90, lerpf(y0, y1, 0.80), z), Vector3(s * hw, y0 + 0.10, z - 0.55)]), PackedFloat32Array([0.028, 0.028]), black, Color.WHITE, 8)
+	if def.get("quebra_mato", false):
+		var y0 := sh.ybot(L * 0.5 - 0.05) + 0.02
+		var y1 := sh.ytop(L * 0.5 - 0.02) + 0.02
+		var z := L * 0.5 + 0.07
+		for s: float in [-1.0, 1.0]:
+			b.tube(PackedVector3Array([Vector3(s * W * 0.17, y0, z - 0.05), Vector3(s * W * 0.17, lerpf(y0, y1, 0.5), z), Vector3(s * W * 0.15, y1, z - 0.02)]), PackedFloat32Array([0.026, 0.026, 0.024]), black, Color.WHITE, 10)
+		for f: float in [0.45, 1.0]:
+			b.tube(PackedVector3Array([Vector3(-W * 0.36 if f < 0.9 else -W * 0.15, lerpf(y0, y1, f), z - 0.06 if f < 0.9 else z - 0.02), Vector3(0, lerpf(y0, y1, f), z + 0.01), Vector3(W * 0.36 if f < 0.9 else W * 0.15, lerpf(y0, y1, f), z - 0.06 if f < 0.9 else z - 0.02)]), PackedFloat32Array([0.024, 0.026, 0.024]), black, Color.WHITE, 10)
+	if def.get("farois_milha", false):
+		var y := sh.yroof(float(at[2])) + 0.07
+		for k in 4:
+			var c := Vector3((k - 1.5) * 0.25, y, float(at[2]) - 0.02)
+			b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), c), 0.075, 0.060, 0.07, black, Color.WHITE, 16)
+			b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), c + Vector3(0, 0, 0.036)), 0.066, 0.066, 0.004, Mats.painted(Color(0.86, 0.88, 0.90), 0.06, 0.4), Color.WHITE, 16)
+		b.box_at(Vector3(0, y - 0.065, float(at[2]) - 0.02), Vector3(1.0, 0.03, 0.04), black)
+	var pipes := int(def.get("escapes", 0))
+	for k in pipes:
+		var x := (W * 0.30 + (k / 2) * 0.10) * (1.0 if k % 2 == 0 else -1.0)
+		var c := Vector3(x, sh.ybot(-L * 0.5 + 0.03) + 0.045, -L * 0.5 + 0.03)
+		b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), c), 0.042, 0.042, 0.16, chrome, Color.WHITE, 16)
+		b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), c + Vector3(0, 0, -0.0805)), 0.034, 0.034, 0.002, black, Color.WHITE, 14)
+
+
+## Altura da chapa do capô ou da tampa, já com a nervura do centro (body_ring).
+static func _hood_y(sh: CarShape, z: float, x: float) -> float:
+	var y := sh.top_y(z, x)
+	if z > sh.u_cf * sh.L:
+		var t := (z - sh.u_cf * sh.L) / maxf(sh.L * (0.5 - sh.u_cf), 0.01)
+		var u := absf(x) / maxf(sh.hw(z), 0.01)
+		y += 0.018 * smoothstep(0.06, 0.28, t) * (1.0 - smoothstep(0.66, 0.92, t)) * (0.65 + u * 0.55) * (1.0 - smoothstep(0.6, 0.77, u))
+	return y
+
+
+## Colunas B e C, moldura do vidro fixo e travessas das vans.
+static func _side_posts(b: MeshBatch, sh: CarShape, def: Dictionary, base: String, side: float, at: Array, cab_st: Array[float], four_doors: bool, rear_door: bool, paint: Material, black: Material, color: Color) -> void:
+	var z_b: float = at[0]
+	var z_c: float = at[1]
+	var rear_edge: float = at[2]
+	var t0 := PI if side < 0.0 else 0.0
+	var t1 := PI - ROOF_T if side < 0.0 else ROOF_T
+	# coluna B
+	var pb := PackedVector3Array()
+	var rb := PackedFloat32Array()
+	for k in 7:
+		pb.append(_out(sh.glass_pt(z_b, lerpf(t0, t1, k / 6.0)), 0.01))
+		rb.append(0.03)
+	b.tube(pb, rb, black if four_doors else paint, Color.WHITE if four_doors else color, 8)
+	# A janela de canto das peruas e utilitários fica fixa após a porta.
+	if base != "van" and rear_door and rear_edge - z_c > 0.16:
+		var fixed := PackedVector3Array()
+		for i in 3:
+			fixed.append(_out(sh.glass_pt(rear_edge, lerpf(t0, t1, i * 0.5)), 0.008))
+		b.tube(fixed, PackedFloat32Array([0.022, 0.023, 0.024]), black, Color.WHITE, 6)
+	# Travessas entre os vidros laterais das vans de passageiros.
+	if base == "van" and not def.get("painel_traseiro", false):
+		for k in [1, 2]:
+			var post_z := lerpf(z_b, z_c, k / 3.0)
+			var post := PackedVector3Array()
+			for i in 3:
+				post.append(_out(sh.glass_pt(post_z, lerpf(t0, t1, i * 0.5)), 0.008))
+			b.tube(post, PackedFloat32Array([0.031, 0.031, 0.031]), black, Color.WHITE, 6)
+	# coluna C: chapa larga entre a janela de trás e o vidro traseiro
+	var c_rings: Array = []
+	for z in cab_st:
+		if z > z_c:
+			continue
+		var r := PackedVector3Array()
+		for k in 7:
+			r.append(_out(sh.glass_pt(z, lerpf(t0, t1, k / 6.0)), 0.007))
+		c_rings.append(r)
+	var zc_end := PackedVector3Array()
+	for k in 7:
+		zc_end.append(_out(sh.glass_pt(z_c, lerpf(t0, t1, k / 6.0)), 0.007))
+	c_rings.append(zc_end)
+	b.loft(c_rings, paint, false, false, color, [], Vector3(side, 0.35, 0))
+
+
+## Carro aberto: travessa do para-brisa, capota recolhida atrás dos bancos e arcos de proteção.
+static func _open_top(b: MeshBatch, sh: CarShape, def: Dictionary, z_rf: float, z_back: float, z_cr: float, paint: Material, black: Material, color: Color) -> void:
+	var bar := PackedVector3Array()
+	var thick := PackedFloat32Array()
+	for k in 13:
+		bar.append(sh.glass_pt(z_rf, lerpf(ROOF_T, PI - ROOF_T, k / 12.0)))
+		thick.append(0.024)
+	b.tube(bar, thick, paint, color, 8)
+	var style := String(def.get("capota", "lona"))
+	var metal := Mats.painted(Color(0.70, 0.71, 0.73), 0.22, 0.9)
+	var y := sh.ytop(z_back)
+	var hw := sh.side_x(z_back, y - 0.03) - 0.10
+	if style == "lona":
+		# lona dobrada em três pregas e capa por cima
+		var cloth := Mats.painted(DB.col(def.get("cor_capota", "#23211f")), 0.95)
+		for q: Array in [[-0.05, 0.030, 0.085, 0.050], [-0.17, 0.040, 0.095, 0.058], [-0.29, 0.024, 0.080, 0.044]]:
+			var z := z_back + float(q[0])
+			var rings: Array = []
+			for i in 15:
+				var u := lerpf(-1.0, 1.0, i / 14.0)
+				var ring := PackedVector3Array()
+				var fall := 1.0 - 0.75 * pow(absf(u), 5.0)
+				for k in 12:
+					var a := TAU * k / 12.0
+					ring.append(Vector3(u * hw, y + float(q[1]) * fall + sin(a) * float(q[3]) * fall, z - 0.10 * u * u * u * u * -1.0 + cos(a) * float(q[2]) * fall))
+				rings.append(ring)
+			b.loft(rings, cloth, true, true)
+		for s: float in [-1.0, 1.0]:
+			var x := s * sh.W * 0.225
+			b.tube(PackedVector3Array([Vector3(x - 0.15, y - 0.02, z_back + 0.05), Vector3(x - 0.13, y + 0.17, z_back + 0.03), Vector3(x - 0.07, y + 0.23, z_back + 0.02), Vector3(x + 0.07, y + 0.23, z_back + 0.02), Vector3(x + 0.13, y + 0.17, z_back + 0.03), Vector3(x + 0.15, y - 0.02, z_back + 0.05)]), PackedFloat32Array([0.019, 0.019, 0.019, 0.019, 0.019, 0.019]), metal, Color.WHITE, 10)
+	else:
+		# gaiola tubular do bugue: arco atrás dos bancos, barras até o para-brisa e reforços
+		var top := sh.yroof(z_rf) + 0.10
+		var tube := metal if style == "gaiola_cromada" else black
+		var arch := PackedVector3Array([Vector3(-hw, y - 0.05, z_back), Vector3(-hw * 0.94, y + (top - y) * 0.72, z_back + 0.02), Vector3(-hw * 0.76, top, z_back + 0.03), Vector3(hw * 0.76, top, z_back + 0.03), Vector3(hw * 0.94, y + (top - y) * 0.72, z_back + 0.02), Vector3(hw, y - 0.05, z_back)])
+		var fine := MotoBuilder._curve(Array(arch), 4)
+		var rr := PackedFloat32Array()
+		rr.resize(fine.size())
+		rr.fill(0.024)
+		b.tube(fine, rr, tube, Color.WHITE, 10)
+		var foot := maxf(z_back - 0.55, -sh.L * 0.5 + 0.30)
+		for s: float in [-1.0, 1.0]:
+			var a := Vector3(s * hw * 0.74, top, z_back + 0.03)
+			var front := sh.glass_pt(z_rf, ROOF_T if s > 0.0 else PI - ROOF_T)
+			b.tube(PackedVector3Array([a, a.lerp(front, 0.5) + Vector3(0, 0.03, 0), front]), PackedFloat32Array([0.022, 0.022, 0.022]), tube, Color.WHITE, 10)
+			b.tube(PackedVector3Array([a, Vector3(s * hw * 0.82, sh.ytop(foot) - 0.02, foot)]), PackedFloat32Array([0.020, 0.020]), tube, Color.WHITE, 8)
+
+
+## Tira a chapa que fecharia a carroceria na altura das janelas: ali é a cabine.
+static func _open_cabin(b: MeshBatch, sh: CarShape, paint: Material, span: Vector2) -> void:
+	var s: Dictionary = b._surfs[paint]
+	var v: PackedVector3Array = s["v"]
+	var idx: PackedInt32Array = s["i"]
+	var keep := PackedInt32Array()
+	for k in range(0, idx.size(), 3):
+		var c := (v[idx[k]] + v[idx[k + 1]] + v[idx[k + 2]]) / 3.0
+		if c.z > span.x and c.z < span.y and c.y > sh.ytop(c.z) - 0.06 and absf(c.x) < sh.hw(c.z) * 0.915:
+			continue
+		keep.append(idx[k])
+		keep.append(idx[k + 1])
+		keep.append(idx[k + 2])
+	s["i"] = keep
+
+
+## Curva a carroceria pronta (CarSculpt): malha principal, peças soltas, letreiros e giroflex.
+static func _sculpt(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, base: String) -> void:
+	var form := CarSculpt.new()
+	form.setup(sh, def, base)
+	form.batch(b)
+	for n: Node in p.root.get_children():
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh is ArrayMesh:
+			var mi := n as MeshInstance3D
+			mi.mesh = form.mesh(mi.mesh as ArrayMesh)
+			for label: Node in mi.get_children():
+				if label is Node3D:
+					(label as Node3D).position += form.shift((label as Node3D).position)
+		elif n is Label3D:
+			(n as Label3D).position += form.shift((n as Label3D).position)
+	p.front_door_hinge += form.shift(p.front_door_hinge)
+	p.front_door_roof += form.shift(p.front_door_roof)
+	for key: String in ["xf", "map"]:
+		if p.dash.has(key):
+			var at: Transform3D = p.dash[key] if key == "xf" else p.dash[key]["xf"]
+			at.origin += form.shift(at.origin)
+			if key == "xf":
+				p.dash[key] = at
+			else:
+				p.dash[key]["xf"] = at
+	for g: Dictionary in p.dash.get("gauges", []):
+		var at: Transform3D = g["xf"]
+		at.origin += form.shift(at.origin)
+		g["xf"] = at
 
 
 static func _bumpers(p: Parts, sh: CarShape, def: Dictionary, color: Color, under: Color) -> void:
@@ -759,7 +1085,7 @@ static func _bumpers(p: Parts, sh: CarShape, def: Dictionary, color: Color, unde
 		var rings: Array = []
 		var cols: Array = []
 		var bkey := "%s|%.0f|%.3f|%.3f|%.3f|%.3f" % [def.get("id", ""), e, sh.L, sh.W, sh.H, bh]
-		var memo_rings: Variant = _bumper_memo.get(bkey)
+		var memo_rings: Variant = _bumper_memo.read(bkey)
 		if memo_rings != null:
 			rings = memo_rings
 			arc = PackedVector2Array()
@@ -795,7 +1121,7 @@ static func _bumpers(p: Parts, sh: CarShape, def: Dictionary, color: Color, unde
 				cc.append(under.lightened(0.04) if pr[2] else color)
 			rings.append(ring)
 			cols.append(cc)
-		_bumper_memo[bkey] = rings
+		_bumper_memo.store(bkey, rings)
 		var bb := MeshBatch.new()
 		if rings.size() >= 2:
 			bb.loft(rings, paint, false, false, color, cols)
@@ -906,6 +1232,60 @@ static func _projector(b: MeshBatch, sh: CarShape, cx: float, cy: float, r: floa
 		b.tri(center, a, c, face if face.dot(normal) > 0 else -face, lens)
 
 
+## Lanterna de um lado: na quina da caçamba, em faixa, redonda ou a caixa comum.
+static func _tail(p: Parts, sh: CarShape, def: Dictionary, base: String, s: float, xa: float, bump_top: float, chrome: Material, gloss: Material) -> void:
+	var L := sh.L
+	var W := sh.W
+	if base == "picape" or def.get("cacamba", false):
+		# picape: lanterna em pé na quina da caçamba
+		var zb := -L * 0.5 + 0.06
+		var ytb := sh.ytop(-L * 0.5 + 0.3)
+		var bwb := sh.side_x(-L * 0.5 + 0.3, ytb - 0.03)
+		var pb := MeshBatch.new()
+		pb.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (bwb - 0.05), ytb + 0.1, zb - 0.034)), Vector3(0.09, 0.26, 0.014), 0.006, gloss)
+		pb.box_at(Vector3(s * (bwb - 0.05), ytb + 0.14, zb - 0.042), Vector3(0.07, 0.15, 0.008), p.brake_mat)
+		pb.box_at(Vector3(s * (bwb - 0.05), ytb + 0.045, zb - 0.042), Vector3(0.07, 0.034, 0.008), blinker(s))
+		pb.box_at(Vector3(s * (bwb - 0.05), ytb + 0.008, zb - 0.042), Vector3(0.07, 0.034, 0.008), lamp(-5))
+		_loose_piece(p, "tras", "lanterna", pb)
+		return
+	var kind := String(def.get("lanternas", "padrao"))
+	if kind == "faixa" or kind == "redondas":
+		var top := sh.ytop(-L * 0.5 + 0.005) - 0.03
+		var rb := MeshBatch.new()
+		if kind == "faixa":
+			_end_patch(rb, sh, -1.0, xa, 0.0, top - 0.075, top, 0.005, gloss, Color.WHITE, 12, 1)
+			_end_patch(rb, sh, -1.0, xa, 0.0, top - 0.030, top - 0.008, 0.012, p.brake_mat, Color.WHITE, 12, 1)
+			_end_patch(rb, sh, -1.0, xa, xa - s * 0.20 * W, top - 0.066, top - 0.036, 0.012, p.brake_mat, Color.WHITE, 5, 1)
+			_end_patch(rb, sh, -1.0, xa - s * 0.205 * W, xa - s * 0.27 * W, top - 0.066, top - 0.036, 0.012, blinker(s), Color.WHITE, 2, 1)
+			_end_patch(rb, sh, -1.0, xa - s * 0.275 * W, xa - s * 0.32 * W, top - 0.066, top - 0.036, 0.012, lamp(-5), Color.WHITE, 2, 1)
+		else:
+			var radius := float(def.get("lanterna_r", 0.058))
+			var mats: Array = [p.brake_mat, blinker(s) if int(def.get("lanterna_n", 2)) > 1 else p.brake_mat, lamp(-5)]
+			for k in int(def.get("lanterna_n", 2)):
+				var cx := s * (absf(xa) - radius - 0.02 - k * radius * 2.3)
+				var cy := top - radius - 0.02
+				var c := Vector3(cx, cy, sh.end_z(-1.0, cx, cy))
+				var turn := Basis(Vector3.RIGHT, PI * 0.5)
+				rb.cyl(Transform3D(turn, c), radius * 1.16, radius * 1.10, 0.030, chrome, Color.WHITE, 22)
+				rb.sphere(Transform3D(turn, c + Vector3(0, 0, -0.012)), Vector3(radius, 0.020, radius), mats[k], Color.WHITE, 5, 20)
+		_loose_piece(p, "tras", "lanterna", rb)
+		return
+	# lanterna: caixa, luz de freio e luz de ré branca na ponta de dentro
+	var tail_top := sh.ytop(-L * 0.5 + 0.005) - 0.025
+	var ty0 := minf(tail_top - 0.055, maxf(tail_top - float(def.get("lanterna_alt", 0.13)), bump_top + 0.01))
+	var tw := float(def.get("lanterna_larg", 0.34)) * W / 1.75
+	var tb := MeshBatch.new()
+	_end_patch(tb, sh, -1.0, xa + s * 0.01, xa - s * (tw + 0.01), ty0 - 0.01, tail_top + 0.01, 0.004, gloss)
+	_end_patch(tb, sh, -1.0, xa, xa - s * tw * 0.72, ty0, tail_top, 0.008, p.brake_mat)
+	var band := lerpf(ty0, tail_top, 0.69)
+	_end_patch(tb, sh, -1.0, xa - s * tw * 0.74, xa - s * tw, ty0, band, 0.008, lamp(-5), Color.WHITE, 3, 2)
+	# seta: faixa âmbar na quina, por baixo da luz de freio
+	_end_patch(tb, sh, -1.0, xa, xa - s * tw * 0.42, ty0, lerpf(ty0, tail_top, 0.34), 0.013, blinker(s), Color.WHITE, 5, 1)
+	_end_patch(tb, sh, -1.0, xa - s * tw * 0.72, xa - s * tw, band + 0.005, tail_top, 0.008, p.brake_mat, Color.WHITE, 3, 1)
+	_end_patch(tb, sh, -1.0, xa, xa - s * tw * 0.72, band, band + 0.005, 0.012, gloss, Color.WHITE, 8, 1)
+	_loose_piece(p, "tras", "lanterna", tb)
+
+
 static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, base: String, chrome: Material, black: Material) -> void:
 	## Faróis e lanternas que dobram a quina, grade com moldura e frisos, pisca, ré e emblema.
 	var L := sh.L
@@ -925,7 +1305,30 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 		var xb := s * (edge - hl_w)
 		# Farol com fundo escuro, projetores individuais e assinatura de luz.
 		var hb := MeshBatch.new()
+		var face := String(def.get("farois", "padrao"))
 		var reflector := Mats.painted(Color("42505e"), 0.17, 0.68, 0.85)
+		if face == "redondos" or face == "duplos":
+			# faróis redondos de aro cromado, um ou dois de cada lado
+			var size := minf(float(def.get("farol_r", 0.085)), (hy1 - bump_top) * 0.5)
+			var cy := hy1 - size + 0.006
+			for k in (2 if face == "duplos" else 1):
+				var cx := s * (edge - size - 0.035 - k * size * 2.15)
+				_projector(hb, sh, cx, cy, size, chrome, p.head_mat)
+			_end_patch(hb, sh, 1.0, s * (edge - 0.03), s * (edge - 0.03 - size * 1.6), cy - size - 0.045, cy - size - 0.015, 0.010, blinker(s), Color.WHITE, 4, 1)
+			_loose_piece(p, "frente", "farol", hb)
+			_tail(p, sh, def, base, s, xa, bump_top, chrome, gloss)
+			continue
+		if face == "faixa":
+			# filete de luz de ponta a ponta e o farol fino logo abaixo
+			_end_patch(hb, sh, 1.0, xa, 0.0, hy1 - 0.020, hy1 - 0.004, 0.012, Mats.emissive(Color(0.82, 0.93, 1.0), 1.4), Color.WHITE, 12, 1)
+			_end_patch(hb, sh, 1.0, xa, xb, hy1 - 0.075, hy1 - 0.024, 0.006, gloss, Color.WHITE, 6, 1)
+			for f: float in [0.30, 0.55, 0.80]:
+				var cx := lerpf(xa, xb, f)
+				_end_patch(hb, sh, 1.0, cx - 0.030, cx + 0.030, hy1 - 0.066, hy1 - 0.034, 0.012, p.head_mat, Color.WHITE, 2, 1)
+			_end_patch(hb, sh, 1.0, xa, lerpf(xa, xb, 0.18), hy1 - 0.066, hy1 - 0.034, 0.012, blinker(s), Color.WHITE, 2, 1)
+			_loose_piece(p, "frente", "farol", hb)
+			_tail(p, sh, def, base, s, xa, bump_top, chrome, gloss)
+			continue
 		_lamp_band(hb, sh, xa + s * 0.01, xb - s * 0.01, hy0 - 0.011, hy1 + 0.009, 0.0, 1.0, 0.005, gloss)
 		_lamp_band(hb, sh, xa, xb, hy0, hy1, 0.0, 1.0, 0.009, reflector)
 		for f: float in [0.36, 0.72]:
@@ -933,39 +1336,23 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 			var cy := lerpf(hy0, hy1, 0.49 if f < 0.5 else 0.43)
 			var radius := minf(minf(0.051, hl_w * 0.155), (hy1 - hy0) * (0.365 if f < 0.5 else 0.32))
 			_projector(hb, sh, cx, cy, radius, chrome, p.head_mat)
-		var amber := Mats.painted(Color("ed922b"), 0.17, 0.15, 0.8)
-		_end_patch(hb, sh, 1.0, xa, lerpf(xa, xb, 0.12), lerpf(hy0, hy1, 0.38), lerpf(hy0, hy1, 0.73), 0.016, amber, Color.WHITE, 3, 1)
+		_end_patch(hb, sh, 1.0, xa, lerpf(xa, xb, 0.15), lerpf(hy0, hy1, 0.3), lerpf(hy0, hy1, 0.8), 0.016, blinker(s), Color.WHITE, 3, 1)
 		var strip := Mats.emissive(Color(0.82, 0.93, 1.0), 1.2) if def.get("led", false) else chrome
 		_lamp_band(hb, sh, xa, xb, hy0, hy1, 0.88, 1.0, 0.014, strip)
 		_loose_piece(p, "frente", "farol", hb)
-		if base == "picape" or def.get("cacamba", false):
-			# picape: lanterna em pé na quina da caçamba
-			var zb := -L * 0.5 + 0.06
-			var ytb := sh.ytop(-L * 0.5 + 0.3)
-			var bwb := sh.side_x(-L * 0.5 + 0.3, ytb - 0.03)
-			var pb := MeshBatch.new()
-			pb.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (bwb - 0.05), ytb + 0.1, zb - 0.034)), Vector3(0.09, 0.26, 0.014), 0.006, gloss)
-			pb.box_at(Vector3(s * (bwb - 0.05), ytb + 0.14, zb - 0.042), Vector3(0.07, 0.15, 0.008), p.brake_mat)
-			pb.box_at(Vector3(s * (bwb - 0.05), ytb + 0.03, zb - 0.042), Vector3(0.07, 0.06, 0.008), Mats.painted(Color(0.92, 0.92, 0.9), 0.1, 0.2))
-			_loose_piece(p, "tras", "lanterna", pb)
-			continue
-		# lanterna: caixa, luz de freio e luz de ré branca na ponta de dentro
-		var tail_top := sh.ytop(-L * 0.5 + 0.005) - 0.025
-		var ty0 := minf(tail_top - 0.055, maxf(tail_top - float(def.get("lanterna_alt", 0.13)), bump_top + 0.01))
-		var tw := float(def.get("lanterna_larg", 0.34)) * W / 1.75
-		var tb := MeshBatch.new()
-		_end_patch(tb, sh, -1.0, xa + s * 0.01, xa - s * (tw + 0.01), ty0 - 0.01, tail_top + 0.01, 0.004, gloss)
-		_end_patch(tb, sh, -1.0, xa, xa - s * tw * 0.72, ty0, tail_top, 0.008, p.brake_mat)
-		var band := lerpf(ty0, tail_top, 0.69)
-		_end_patch(tb, sh, -1.0, xa - s * tw * 0.74, xa - s * tw, ty0, band, 0.008, Mats.painted(Color(0.8, 0.82, 0.83), 0.1, 0.32), Color.WHITE, 3, 2)
-		_end_patch(tb, sh, -1.0, xa - s * tw * 0.72, xa - s * tw, band + 0.005, tail_top, 0.008, p.brake_mat, Color.WHITE, 3, 1)
-		_end_patch(tb, sh, -1.0, xa, xa - s * tw * 0.72, band, band + 0.005, 0.012, gloss, Color.WHITE, 8, 1)
-		_loose_piece(p, "tras", "lanterna", tb)
+		_tail(p, sh, def, base, s, xa, bump_top, chrome, gloss)
 	# grade entre os faróis: moldura cromada, fundo preto e frisos
 	var gx := edge - hl_w - 0.03
 	var gy0 := bump_top + 0.008
 	var gy1 := hy1 - 0.005
-	if gx > 0.12 and gy1 - gy0 > 0.04:
+	if String(def.get("farois", "")) == "duplos":
+		gx = edge - minf(float(def.get("farol_r", 0.085)), (hy1 - bump_top) * 0.5) * 4.4 - 0.05
+	if String(def.get("grade", "")) == "fechada":
+		# elétrico: só a entrada de ar baixa e o emblema
+		_end_patch(b, sh, 1.0, -W * 0.27, W * 0.27, bump_top - 0.10, bump_top - 0.035, 0.030, black, Color.WHITE, 8, 1)
+		var cy := lerpf(gy0, gy1, 0.45)
+		b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, cy, sh.end_z(1.0, 0.0, cy) + 0.004)), Vector3(0.042, 0.024, 0.008), chrome, Color.WHITE, 4, 12)
+	elif gx > 0.12 and gy1 - gy0 > 0.04:
 		_end_patch(b, sh, 1.0, -gx - 0.012, gx + 0.012, gy0 - 0.01, gy1 + 0.01, 0.004, chrome, Color.WHITE, 8, 2)
 		_end_patch(b, sh, 1.0, -gx, gx, gy0, gy1, 0.007, black, Color.WHITE, 8, 2)
 		var grille := String(def.get("grade", "cromada"))
@@ -985,7 +1372,7 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 	# atrás: friso cromado entre as lanternas (sedã e perua) e emblema
 	var tt := sh.ytop(-L * 0.5 + 0.005) - 0.06
 	var inner := edge - float(def.get("lanterna_larg", 0.34)) * W / 1.75
-	if inner > 0.15:
+	if inner > 0.15 and String(def.get("lanternas", "")) != "faixa":
 		_end_patch(b, sh, -1.0, -inner, inner, tt - 0.012, tt + 0.012, 0.007, chrome if base in ["sedan", "perua"] else gloss, Color.WHITE, 6, 1)
 	b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, tt + 0.05, sh.end_z(-1.0, 0.0, tt + 0.05) - 0.01)), Vector3(0.045, 0.025, 0.008), chrome, Color.WHITE, 4, 12)
 
@@ -1083,7 +1470,7 @@ static func _trim(b: MeshBatch, sh: CarShape, def: Dictionary, base: String, col
 			for zz: float in [za + 0.03, zb - 0.03]:
 				var q := sh.glass_pt(zz, t)
 				b.rbox(Transform3D(Basis.IDENTITY, q + Vector3(0, 0.03, 0)), Vector3(0.04, 0.06, 0.08), 0.012, plastic)
-	elif base in ["sedan", "hatch"]:
+	elif base in ["sedan", "hatch"] and not def.get("conversivel", false):
 		# antena tubarão no fim do teto
 		var q := sh.glass_pt(z_rr + 0.08, PI * 0.5)
 		b.sphere(Transform3D(Basis.IDENTITY, q + Vector3(0, 0.02, 0)), Vector3(0.03, 0.035, 0.08), Mats.car_paint(), color, 4, 10, 0.0, 1.0)
@@ -1095,30 +1482,17 @@ static func _trim(b: MeshBatch, sh: CarShape, def: Dictionary, base: String, col
 			b.box_at(Vector3(xm, sh.wr * 0.42, za - sh.wr * 0.95), Vector3(sh.wr * 0.7, sh.wr * 0.55, 0.012), plastic)
 
 
-static func _cabin(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, z_cf: float, z_cr: float, W: float, H: float) -> void:
-	## Interior: forração, bancos com encosto de cabeça (fileiras até onde a cabine deixa),
-	## painel com instrumentos e central, volante, câmbio e retrovisor. Registra os lugares.
-	var tc := DB.col(def.get("interior", "#2b2d31"))
-	var fabric := Mats.painted(tc, 0.92)
-	var carpet := Mats.painted(tc.darkened(0.45), 0.95)
-	var fabric2 := Mats.painted(tc.lightened(0.1), 0.88)
-	var dash := Mats.painted(Color(0.08, 0.08, 0.09), 0.72)
-	var gloss := Mats.painted(Color(0.02, 0.025, 0.03), 0.08, 0.2)
-	var alu := Mats.painted(Color(0.6, 0.61, 0.63), 0.3, 0.85)
+static func _cabin(p: Parts, sh: CarShape, def: Dictionary, color: Color, z_cf: float, z_cr: float, W: float, H: float) -> void:
+	## Onde ficam os lugares, o painel e o volante (as medidas que o corpo de quem senta usa). As
+	## peças da cabine são do CabinBuilder.
 	var belt := -INF
 	for k in 11:
 		belt = maxf(belt, sh.ytop(lerpf(z_cr, z_cf, k / 10.0)))
 	var deck := belt + 0.006
-	# forração (piso visto por cima, na altura da cintura), em pedaços que seguem a largura
-	var nseg := 6
-	for k in nseg:
-		var za := lerpf(z_cr + 0.05, z_cf - 0.03, k / float(nseg))
-		var zb := lerpf(z_cr + 0.05, z_cf - 0.03, (k + 1) / float(nseg))
-		var hw := minf(sh.side_x(za, sh.ytop(za) - 0.03), sh.side_x(zb, sh.ytop(zb) - 0.03)) - 0.035
-		b.box_at(Vector3(0, deck, (za + zb) * 0.5), Vector3(hw * 2.0, 0.012, zb - za + 0.002), carpet)
-	var hw_in := sh.side_x((z_cf + z_cr) * 0.5, belt - 0.03) - 0.05
-	# Referência em metros a partir do solo. O piso físico fica sob a forração
-	# visual da cintura. Não elevar o banco de um cupê até a linha da janela.
+	# acima da chapa side_x devolve 0: em teto muito baixo o meio da cabine fica abaixo do ombro
+	var z_m := (z_cf + z_cr) * 0.5
+	var hw_in := sh.side_x(z_m, minf(belt, sh.ytop(z_m)) - 0.03) - 0.05
+	# Referência em metros a partir do solo. Não elevar o banco de um cupê até a linha da janela.
 	var footwell := clampf(sh.y_bot0 - (0.045 if H < 1.42 else 0.0), 0.14, 0.34)
 	var cushion := clampf(H - 1.01, footwell + 0.15, footwell + 0.39)
 	var x_d := minf(W * 0.225, hw_in - 0.23)
@@ -1132,11 +1506,20 @@ static func _cabin(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, z_cf: 
 	var pitch := float(def.get("passo_fileira", 0.82))
 	if rows > 1:
 		pitch = clampf((z_d - z_cr - 0.35) / (rows - 1), 0.71, pitch)
+	var room := CabinBuilder.Room.new()
+	room.sh = sh
+	room.floor_y = footwell
+	room.belt = belt
+	room.z_cf = z_cf
+	room.z_cr = z_cr
+	room.x_d = x_d
+	room.z_d = z_d
+	room.half = hw_in
+	room.door_z0 = p.front_door_rear
+	room.door_z1 = z_cf + 0.06
 	var z := z_d
 	var row := 0
 	while row < rows and z - 0.3 > z_cr - 0.02:
-		var room := sh.yroof(z - 0.28) - deck
-		var back_h := clampf(room - 0.32, 0.18, 0.44)
 		var count := (3 if bench else 2) if row == 0 else mini(3, places - p.seats.size())
 		if row < layout.size():
 			count = int(layout[row])
@@ -1150,81 +1533,30 @@ static func _cabin(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, z_cf: 
 			xs = [-spread]
 		# No vidro inclinado a altura disponível muda com a fileira.
 		var ceiling := minf(sh.yroof(z - 0.14), sh.yroof(z + 0.05)) - 0.055
+		if def.get("conversivel", false):
+			ceiling = maxf(ceiling, footwell + 1.45)      # sem teto
 		var seat_y := maxf(footwell + 0.13, minf(cushion, ceiling - 0.93))
-		if row == 0:
-			for x: float in xs:
-				var bk := Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(x, deck + back_h * 0.5 - 0.04, z - 0.27))
-				b.rbox(bk, Vector3(0.48, back_h + 0.08, 0.11), 0.04, fabric2)
-				b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(x, deck + back_h - 0.02, z - 0.3)), Vector3(0.5, 0.05, 0.13), 0.02, fabric)
-		else:
-			var bw := hw_in * 2.0 - 0.06
-			b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.18), Vector3(0, deck + back_h * 0.5 - 0.04, z - 0.27)), Vector3(bw, back_h + 0.08, 0.11), 0.04, fabric2)
-			for k in xs.size() - 1:
-				var xm := lerpf(xs[k], xs[k + 1], 0.5)
-				b.box_at(Vector3(xm, deck + back_h * 0.5, z - 0.215), Vector3(0.012, back_h * 0.9, 0.01), fabric)
-		var hr_y := minf(deck + back_h + 0.1, sh.yroof(z - 0.3) - 0.09)
 		for x: float in xs:
-			b.rbox(Transform3D(Basis.IDENTITY, Vector3(x, hr_y, z - 0.31)), Vector3(0.26, 0.15, 0.09), 0.035, fabric2)
-			if row == 0:
-				for s: float in [-1.0, 1.0]:
-					b.cyl(Transform3D(Basis.IDENTITY, Vector3(x + s * 0.07, hr_y - 0.12, z - 0.31)), 0.008, 0.008, 0.06, alu, Color.WHITE, 5)
 			var role := "motorista" if row == 0 and x > 0.0 else "passageiro"
 			_seat(p, Vector3(x, footwell, z), seat_y - footwell, "dirigir" if role == "motorista" else "sentado", role)
 			p.seats[-1]["ceiling"] = ceiling - footwell
 			p.seats[-1]["foot_z"] = 0.59 if row == 0 else pitch - 0.22
+		room.rows.append({"z": z, "xs": xs, "seat_y": seat_y, "count": count})
 		z -= pitch
 		row += 1
-	# painel, instrumentos e central multimídia
-	# o painel fica atrás do para-brisa inclinado: a frente dele começa onde o vidro já passa
-	# da altura do painel
-	var zd1 := z_d + 0.485
-	var zd0 := minf(z_cf - 0.04, zd1 + 0.38)
-	while zd0 > zd1 + 0.1 and sh.yroof(zd0) < deck + 0.18:
-		zd0 -= 0.015
-	# A largura precisa caber dentro da parte inclinada do vidro. Nos
-	# esportivos o painel e a cobertura dos instrumentos também são mais baixos.
-	var dh := clampf(sh.yroof(zd0) - deck - 0.045, 0.045, 0.13)
-	var dw := minf(sh.side_x(zd1, sh.ytop(zd1) - 0.03), sh.side_x(zd0, sh.ytop(zd0) - 0.03)) * 2.0 * sh.roof_ratio - 0.045
-	var gauge := minf(dh + 0.017, sh.yroof(zd1 + 0.115) - deck - 0.08)
-	var screen := minf(dh + 0.035, sh.yroof(zd1 + 0.065) - deck - 0.095)
-	b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.08), Vector3(0, deck + dh * 0.5, (zd0 + zd1) * 0.5)), Vector3(dw, dh, zd0 - zd1), minf(dh * 0.4, 0.04), dash)
-	b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(x_d, deck + gauge, zd1 + 0.05)), Vector3(0.34, 0.065, 0.12), 0.027, dash)
-	b.box_at(Vector3(x_d, deck + gauge - 0.01, zd1), Vector3(0.28, 0.06, 0.012), gloss)
-	b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0, deck + screen, zd1 + 0.02)), Vector3(0.22, 0.13, 0.03), 0.012, gloss)
-	for s: float in [-1.0, 1.0]:
-		b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * (dw * 0.5 - 0.09), deck + dh - 0.032, zd1 - 0.005)), 0.035, 0.035, 0.02, alu, Color.WHITE, 10)
-	# volante (aro, cubo e coluna) inclinado para o motorista
+	room.seat_y = room.rows[0]["seat_y"]
+	room.z_back = maxf(z_cr + 0.045, float(room.rows[-1]["z"]) - 0.47)
 	var driver: Dictionary = p.seats[0]
 	var wc := Vector3(x_d, minf(deck + 0.085, footwell + float(driver["h"]) + 0.52), z_d + 0.37)
 	driver["wheel_center"] = wc - (driver["p"] as Vector3)
-	var n := Vector3(0, 0.5, -0.866)
-	var u := Vector3.RIGHT
-	var v := n.cross(u).normalized()
-	var ring := PackedVector3Array()
-	var rr := PackedFloat32Array()
-	for k in 25:
-		var a := TAU * k / 24.0
-		ring.append(wc + (u * cos(a) + v * sin(a)) * 0.185)
-		rr.append(0.018)
-	b.tube(ring, rr, dash, Color.WHITE, 6)
-	b.cyl(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5 + 0.52), wc), 0.06, 0.05, 0.05, dash, Color.WHITE, 12)
-	for a: float in [0.0, PI, -PI * 0.5]:
-		b.tube(PackedVector3Array([wc, wc + (u * cos(a) + v * sin(a)) * 0.17]), PackedFloat32Array([0.016, 0.012]), dash, Color.WHITE, 5)
-	b.tube(PackedVector3Array([wc - n * 0.02, wc - n * 0.02 + Vector3(0, -0.06, 0.2)]), PackedFloat32Array([0.035, 0.04]), dash, Color.WHITE, 8)
-	# console, câmbio e freio de mão
-	if not bench:
-		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, deck + 0.05, z_d + 0.08)), Vector3(0.2, 0.1, 0.62), 0.035, dash)
-		b.cyl(Transform3D(Basis.IDENTITY, Vector3(0, deck + 0.08, z_d + 0.26)), 0.008, 0.01, 0.09, alu, Color.WHITE, 6)
-		b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, deck + 0.18, z_d + 0.26)), Vector3(0.025, 0.025, 0.025), dash, Color.WHITE, 5, 8)
-	# retrovisor interno, colado no alto do para-brisa
-	var zm := z_cf - 0.02
-	for k in 30:
-		var zt := lerpf(z_cf, z_d, k / 29.0)
-		if sh.yroof(zt) - sh.ytop(zt) > 0.3 and sh.cab_top(zt) >= sh.yroof(z_d) - 0.04:
-			zm = zt
-			break
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, sh.yroof(zm) - 0.1, zm - 0.04)), Vector3(0.24, 0.065, 0.03), 0.015, dash)
-	b.box_at(Vector3(0, sh.yroof(zm) - 0.1, zm - 0.057), Vector3(0.21, 0.045, 0.004), alu)
+	# O volante fica livre na frente do painel: onde a cintura é alta (vans), o painel recua.
+	room.top = minf(belt + 0.015, wc.y + 0.17)
+	room.face_z = z_d + 0.485 + clampf((room.top - wc.y) * 0.45, 0.0, 0.08)
+	room.top = minf(room.top, sh.yroof(room.face_z + 0.10) - 0.13)
+	driver["wheel_r"] = float((CabinBuilder.recipe(String(def.get("id", "")))["volante"] as Dictionary)["r"])
+	p.eye = Vector3(x_d, footwell + minf(float(driver["h"]) + 0.77, float(driver["ceiling"]) - 0.09), z_d - 0.02)
+	p.cabin = Vector2(room.z_back, z_cf - 0.02)
+	CabinBuilder.build(p, room, def, color)
 
 
 static func _livery(p: Parts, b: MeshBatch, sh: CarShape, pt: Dictionary, roof_y: float, roof_z: float, W: float, H: float, L: float) -> void:
@@ -1292,7 +1624,7 @@ static func _loose_piece(p: Parts, region: String, nm: String, batch: MeshBatch)
 		return
 	var mi := MeshInstance3D.new()
 	mi.name = nm
-	mi.mesh = batch.commit()
+	mi.mesh = batch.commit(null, true)
 	p.root.add_child(mi)
 	_loose_add(p, region, mi)
 
@@ -1354,12 +1686,30 @@ static func _beam(b: MeshBatch, a: Vector3, c: Vector3, w: float, mat: Material)
 	b.box(Transform3D(Basis(x, y, z), mid), Vector3(0.05, len, w), mat)
 
 
-static var _wheel_cache: Dictionary = {}
+static var _wheel_cache := SharedCache.new()
 
 
 static func _xcyl(b: MeshBatch, xa: float, xb: float, ra: float, rb: float, mat: Material, segs := 24, caps := false, col := Color.WHITE) -> void:
 	## Cilindro deitado no eixo X, de xa (raio ra) até xb (raio rb), com xa > xb.
 	b.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(xa, 0, 0)), ra, rb, xa - xb, mat, col, segs, caps)
+
+
+## O mesmo cilindro deitado em qualquer lugar: p e q são (x, raio), com p.x > q.x.
+static func _xcyl_at(b: MeshBatch, c: Vector3, p: Vector2, q: Vector2, mat: Material, segs := 24, inward := false) -> void:
+	var ra: PackedVector3Array = []
+	var rb: PackedVector3Array = []
+	for i in segs:
+		var a := TAU * i / segs
+		var d := Vector3(0, cos(a), sin(a))
+		ra.append(c + Vector3(p.x, 0, 0) + d * p.y)
+		rb.append(c + Vector3(q.x, 0, 0) + d * q.y)
+	if not inward:
+		b.loft([ra, rb], mat, true)
+		return
+	for i in segs:
+		var j := (i + 1) % segs
+		var a := TAU * (i + 0.5) / segs
+		b.quad(ra[i], ra[j], rb[j], rb[i], -Vector3(0, cos(a), sin(a)), mat)
 
 
 static func _spoke(b: MeshBatch, angle: float, hw: float, hub: float, rr: float, width: float, metal: Material, simple: bool) -> void:
@@ -1397,7 +1747,7 @@ static func _wheel_lod(r: float, hw: float, rr: float, style: int, rim_mat: Mate
 		_xcyl(b, hw - 0.012, hw - 0.016, rr * 0.8, rr * 0.8, disc, 12, true)
 		_xcyl(b, hw + 0.006, hw - 0.006, r * 0.15, r * 0.17, rim_mat, 8, true)
 		_spokes(b, style, hw, r * 0.17, rr, rim_mat, true)
-	return b.commit()
+	return b.commit(null, true)
 
 
 static func _spokes(b: MeshBatch, style: int, hw: float, hub: float, rr: float, rim_mat: Material, simple: bool) -> void:
@@ -1414,7 +1764,7 @@ static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Nod
 	## Quatro desenhos: 5 raios duplos, 6 raios largos, 10 raios finos e roda de ferro com calota.
 	var n := Node3D.new()
 	var key := "%.3f|%.3f|%d|%d" % [r, width, style, rim_mat.get_instance_id()]
-	var mesh: ArrayMesh = _wheel_cache.get(key)
+	var mesh: ArrayMesh = _wheel_cache.read(key)
 	if mesh == null:
 		var b := MeshBatch.new()
 		var tire := Mats.painted(Color(0.075, 0.075, 0.08), 0.88)
@@ -1482,9 +1832,9 @@ static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Nod
 				var c := Vector3(hw + 0.012, cos(a) * hub * 0.55, sin(a) * hub * 0.55)
 				b.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), c), 0.009, 0.009, 0.012, disc, Color.WHITE, 6)
 		_xcyl(b, hw + 0.014, hw + 0.004, hub * 0.32, hub * 0.38, well, 12, true)
-		mesh = b.commit()
+		mesh = b.commit(null, true)
 		mesh.set_meta(VehicleFold.WHEEL_LOD, _wheel_lod(r, hw, rr, style, rim_mat, tire, disc))
-		_wheel_cache[key] = mesh
+		mesh = _wheel_cache.store(key, mesh)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	n.add_child(mi)
@@ -1492,6 +1842,299 @@ static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Nod
 
 
 # ------------------------------------------------------------------ caminhões
+
+## Cabine reta de caminhão com as mesmas perguntas que o CabinBuilder faz ao carro: paredes de pé,
+## para-brisa vertical e teto plano.
+class BoxCab extends CarShape:
+	var zf := 1.0
+	var zc := -1.0
+	var bottom := 1.0
+	var sill := 1.7
+	var head := 2.6
+
+	func setup(length: float, width: float, height: float, front: float, rear: float, floor_y: float, belt: float, roof: float) -> void:
+		L = length
+		W = width
+		H = height
+		zf = front
+		zc = rear
+		bottom = floor_y
+		sill = belt
+		head = roof
+		u_cf = zf / L
+		u_cr = zc / L
+		cab = [[u_cf, sill / H], [(zf - 0.14) / L, head / H], [(zc + 0.10) / L, head / H], [u_cr, sill / H]]
+
+	func ytop(_z: float) -> float:
+		return sill + 0.02
+
+	func ybot(_z: float) -> float:
+		return bottom - 0.035
+
+	func side_x(_z: float, _y: float) -> float:
+		return W * 0.5 - 0.03
+
+	func yroof(_z: float) -> float:
+		return head
+
+	func glass_pt(z: float, t: float) -> Vector3:
+		var angle := minf(t, PI - t)
+		var side := 1.0 if t < PI * 0.5 else -1.0
+		var half := W * 0.5 - 0.05
+		if angle <= ROOF_T:
+			return Vector3(side * half, lerpf(sill, head, angle / ROOF_T), z)
+		return Vector3(side * half * (1.0 - (angle - ROOF_T) / (PI * 0.5 - ROOF_T)), head, z)
+
+
+## Volta da cabine do caminhão em planta: retângulo de quinas redondas com a lateral subdividida,
+## para o recorte da roda acompanhar a chapa. (x, z) a partir do meio da cabine.
+static func _cab_plan(W: float, length: float, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var hx := W * 0.5
+	var hz := length * 0.5
+	for q in 4:
+		var c := Vector2([hx - r, -hx + r, -hx + r, hx - r][q], [hz - r, hz - r, -hz + r, -hz + r][q])
+		for k in 7:
+			var a := PI * 0.5 * (q + k / 6.0)
+			out.append(c + Vector2(cos(a), sin(a)) * r)
+		if q == 1 or q == 3:
+			var far := (hz - r) * (-1.0 if q == 1 else 1.0)
+			for k in range(1, 28):
+				out.append(Vector2(out[-1].x, lerpf(c.y, far, k / 28.0)))
+	return out
+
+
+static func _cab_row(plan: PackedVector2Array, zm: float, inset: float, lean: float, y: Callable) -> PackedVector3Array:
+	## Uma altura da cabine: encolhe `inset` por igual e recua a frente `lean`.
+	var hx := 0.0
+	var hz := 0.0
+	for q in plan:
+		hx = maxf(hx, q.x)
+		hz = maxf(hz, q.y)
+	var out := PackedVector3Array()
+	for q in plan:
+		var z := q.y * (hz - inset) / hz
+		z -= lean * smoothstep(-hz, hz, q.y)
+		out.append(Vector3(q.x * (hx - inset) / hx, y.call(zm + q.y), zm + z))
+	return out
+
+
+static func _truck_cab(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: float, W: float, cab_h: float, cab_l: float, wr: float, sill: float, head: float, axle: float, classic: bool) -> void:
+	## Cabine por fora: chapa com a caixa de roda recortada, para-brisa inclinado, colunas de quina
+	## redonda, teto abaulado, frente (grade, faróis, para-choque), degraus, retrovisores e portas.
+	var paint := Mats.car_paint()
+	var glass := car_glass(DB.col(def.get("vidro", "#26313b")), 0.42)
+	var black := Mats.painted(Color(0.05, 0.05, 0.06), 0.6)
+	var dark := Mats.painted(Color(0.13, 0.13, 0.14), 0.7)
+	var steel := Mats.painted(Color(0.62, 0.63, 0.65), 0.35, 0.8)
+	var chrome := Mats.painted(Color(0.75, 0.76, 0.78), 0.15, 0.9)
+	var zf := L * 0.5
+	var zc := zf - cab_l
+	var zm := zf - cab_l * 0.5
+	var y0 := wr + 0.16
+	var arch := wr + 0.10
+	var plan := _cab_plan(W, cab_l, 0.17)
+	var lean := 0.13
+	var cut := func(z: float) -> float:
+		var dz := z - axle
+		return maxf(y0, wr + sqrt(arch * arch - dz * dz)) if absf(dz) < arch else y0
+	var hull: Array = []
+	for q: Vector2 in [Vector2(0.0, 0.04), Vector2(0.03, 0.006), Vector2(0.10, 0.0), Vector2(0.35, -0.012), Vector2(0.62, -0.012), Vector2(0.90, 0.0), Vector2(0.97, 0.008), Vector2(1.0, 0.03)]:
+		hull.append(_cab_row(plan, zm, q.y, 0.0, func(z: float) -> float: return lerpf(cut.call(z), sill, q.x)))
+	hull.append(_cab_row(plan, zm, 0.07, 0.0, func(_z: float) -> float: return sill - 0.012))
+	b.loft(hull, paint, true, false, color)
+	# teto
+	var roof: Array = []
+	for q: Vector2 in [Vector2(head - 0.02, 0.05), Vector2(head, 0.022), Vector2(cab_h - 0.12, 0.015), Vector2(cab_h - 0.05, 0.045), Vector2(cab_h - 0.012, 0.12), Vector2(cab_h, 0.30)]:
+		roof.append(_cab_row(plan, zm, q.y, lean, func(_z: float) -> float: return q.x))
+	b.loft(roof, paint, true, true, color)
+	# colunas e vidros entre a chapa e o teto
+	var low := _cab_row(plan, zm, 0.03, 0.0, func(_z: float) -> float: return sill - 0.01)
+	var high := _cab_row(plan, zm, 0.03, lean, func(_z: float) -> float: return head + 0.01)
+	var n := plan.size()
+	var strip := func(from: int, to: int, mat: Material, col: Color, inset: float) -> void:
+		var lo := PackedVector3Array()
+		var hi := PackedVector3Array()
+		for k in range(from, to + 1):
+			var a := low[k % n]
+			var c := high[k % n]
+			lo.append(Vector3(a.x * (1.0 - inset), a.y, zm + (a.z - zm) * (1.0 - inset)))
+			hi.append(Vector3(c.x * (1.0 - inset), c.y, zm + (c.z - zm) * (1.0 - inset)))
+		var mid := (lo[0] + lo[-1]) * 0.5
+		b.loft([lo, hi], mat, false, false, col, [], Vector3(mid.x, 0, mid.z - zm))
+	# índices do plano: quina 0 em 0..6, quina 1 em 7..13, lateral direita 14..40, quina 2 em 41..47,
+	# quina 3 em 48..54, lateral esquerda 55..81
+	strip.call(0, 5, paint, color, 0.0)
+	strip.call(8, 13, paint, color, 0.0)
+	strip.call(33, 48, paint, color, 0.0) if def.get("carga", "") == "forte" else strip.call(33, 46, paint, color, 0.0)
+	strip.call(49, 62, paint, color, 0.0)
+	strip.call(5, 8, glass, Color.WHITE, 0.004)
+	strip.call(13, 33, glass, Color.WHITE, 0.004)
+	strip.call(62, 82, glass, Color.WHITE, 0.004)
+	strip.call(46, 49, glass, Color.WHITE, 0.004)
+	var hx := W * 0.5
+	var z1 := zf - 0.21              # porta: dobradiça e batente
+	var z0 := zf - cab_l * 0.80
+	for s: float in [-1.0, 1.0]:
+		# moldura do vidro da porta e vigia
+		b.box_at(Vector3(s * (hx - 0.032), (sill + head) * 0.5, z0 + 0.03), Vector3(0.02, head - sill, 0.06), black)
+		b.box_at(Vector3(s * (hx - 0.030), sill + 0.012, (z0 + z1) * 0.5), Vector3(0.03, 0.03, z1 - z0), black)
+		# frestas, maçaneta e friso
+		for z: float in [z0, z1]:
+			var foot: float = maxf(cut.call(z), y0) + 0.05
+			b.box_at(Vector3(s * (hx + 0.009), (foot + sill) * 0.5, z), Vector3(0.010, sill - foot, 0.008), black)
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (hx + 0.028), sill - 0.14, z0 + 0.14)), Vector3(0.028, 0.038, 0.17), 0.012, black if not classic else chrome)
+		if classic:
+			b.box_at(Vector3(s * (hx + 0.013), sill - 0.26, zm), Vector3(0.010, 0.035, cab_l - 0.45), chrome)
+		# arco da roda
+		var ring := PackedVector3Array()
+		var rr := PackedFloat32Array()
+		for k in 19:
+			var a := lerpf(0.06, PI - 0.06, k / 18.0)
+			ring.append(Vector3(s * (hx + 0.004), wr + sin(a) * arch, axle + cos(a) * arch))
+			rr.append(0.030)
+		b.tube(ring, rr, black, Color.WHITE, 8)
+		# degraus atrás da roda, com piso de chapa
+		for k in 2:
+			b.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (hx - 0.10), wr - 0.02 + k * 0.30, axle - arch - 0.20)), Vector3(0.24, 0.05, 0.36), 0.015, dark)
+			b.box_at(Vector3(s * (hx - 0.10), wr + 0.008 + k * 0.30, axle - arch - 0.20), Vector3(0.20, 0.008, 0.32), steel)
+		# alça atrás da porta
+		b.tube(PackedVector3Array([Vector3(s * hx, sill - 0.5, z0 - 0.09), Vector3(s * (hx + 0.055), sill - 0.46, z0 - 0.09), Vector3(s * (hx + 0.055), head - 0.25, z0 - 0.09), Vector3(s * (hx - 0.02), head - 0.21, z0 - 0.09)]), PackedFloat32Array([0.014, 0.014, 0.014, 0.014]), black if not classic else chrome, Color.WHITE, 7)
+		# retrovisores: o grande, o de ângulo aberto embaixo e o braço
+		var mx := s * (hx + 0.24)
+		b.tube(PackedVector3Array([Vector3(s * (hx - 0.03), head - 0.06, zf - 0.20), Vector3(mx, head - 0.05, zf - 0.02), Vector3(mx, sill + 0.05, zf - 0.02), Vector3(s * (hx - 0.01), sill - 0.02, zf - 0.17)]), PackedFloat32Array([0.013, 0.013, 0.013, 0.013]), black, Color.WHITE, 7)
+		b.rbox(Transform3D(Basis(Vector3.UP, s * 0.16), Vector3(mx, head - 0.27, zf - 0.03)), Vector3(0.21, 0.34, 0.085), 0.035, black)
+		b.box(Transform3D(Basis(Vector3.UP, s * 0.16), Vector3(mx, head - 0.27, zf - 0.03)).translated_local(Vector3(0, 0, -0.0435)), Vector3(0.17, 0.30, 0.002), Mats.painted(Color(0.50, 0.56, 0.62), 0.03, 0.95))
+		b.rbox(Transform3D(Basis(Vector3.UP, s * 0.16), Vector3(mx, sill + 0.13, zf - 0.03)), Vector3(0.20, 0.17, 0.08), 0.03, black)
+	# frente: grade e faróis em dois desenhos
+	var gy := y0 + (sill - y0) * 0.56
+	if classic:
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, gy, zf + 0.012)), Vector3(W * 0.60, 0.42, 0.05), 0.02, chrome)
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, gy, zf + 0.024)), Vector3(W * 0.57, 0.37, 0.05), 0.015, black)
+		for k in 6:
+			b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, gy - 0.15 + k * 0.06, zf + 0.050)), Vector3(W * 0.56, 0.018, 0.018), 0.006, chrome)
+	else:
+		# painel preto único, mais largo embaixo, com filetes
+		var face := PackedVector2Array([Vector2(-W * 0.40, gy - 0.30), Vector2(W * 0.40, gy - 0.30), Vector2(W * 0.33, gy + 0.26), Vector2(-W * 0.33, gy + 0.26)])
+		b.extrude(Transform3D(Basis.IDENTITY, Vector3(0, 0, zf + 0.012)), face, 0.045, black, Color.WHITE, 0.012)
+		for k in 5:
+			var hw := lerpf(W * 0.385, W * 0.335, k / 4.0)
+			b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, gy - 0.23 + k * 0.105, zf + 0.040)), Vector3(hw * 2.0, 0.030, 0.022), 0.009, dark)
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, gy + 0.255, zf + 0.040)), Vector3(W * 0.62, 0.020, 0.022), 0.007, chrome)
+	# emblema
+	b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, gy + 0.125, zf + 0.060)), Vector3(0.075, 0.045, 0.012), chrome, Color.WHITE, 8, 18)
+	# para-choque com vão de ar, neblina e placa
+	var by := wr + 0.05
+	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, by, zf + 0.015)), Vector3(W + 0.01, 0.32, 0.22), 0.07, chrome if classic else paint, Color.WHITE if classic else color)
+	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, by - 0.03, zf + 0.112)), Vector3(W * 0.42, 0.15, 0.04), 0.02, black)
+	b.box_at(Vector3(0, by - 0.20, zf - 0.02), Vector3(W * 0.86, 0.12, 0.10), dark)
+	for s: float in [-1.0, 1.0]:
+		b.sphere(Transform3D(Basis.IDENTITY, Vector3(s * W * 0.31, by - 0.02, zf + 0.122)), Vector3(0.055, 0.055, 0.018), Mats.painted(Color(0.86, 0.88, 0.9), 0.08, 0.3), Color.WHITE, 6, 14)
+		b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * W * 0.31, by - 0.02, zf + 0.108)), 0.072, 0.072, 0.022, black, Color.WHITE, 16)
+		var at := Vector3(s * (hx - 0.24), y0 + 0.20, zf + 0.018)
+		var fl := MeshInstance3D.new()
+		if classic:
+			# farol redondo em moldura cromada
+			b.rbox(Transform3D(Basis.IDENTITY, at), Vector3(0.40, 0.23, 0.05), 0.02, chrome)
+			b.rbox(Transform3D(Basis.IDENTITY, at + Vector3(0, 0, 0.012)), Vector3(0.375, 0.205, 0.05), 0.015, black)
+			var sm := SphereMesh.new()
+			sm.radius = 0.085
+			sm.height = 0.17
+			sm.radial_segments = 20
+			sm.rings = 8
+			fl.mesh = sm
+			fl.scale = Vector3(1, 1, 0.35)
+			fl.position = at + Vector3(-s * 0.075, 0, 0.030)
+		else:
+			b.rbox(Transform3D(Basis(Vector3.BACK, s * 0.14), at), Vector3(0.42, 0.21, 0.06), 0.045, black)
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.29, 0.085, 0.03)
+			fl.mesh = bm
+			fl.position = at + Vector3(-s * 0.045, 0.010, 0.026)
+			fl.rotation.z = s * 0.14
+		fl.material_override = p.head_mat
+		p.root.add_child(fl)
+		b.box_at(at + Vector3(s * 0.145, 0.015, 0.024), Vector3(0.075, 0.11, 0.030), blinker(s))
+		# luz de seta na lateral
+		b.box_at(Vector3(s * (hx + 0.014), sill - 0.30, z1 + 0.06), Vector3(0.016, 0.05, 0.085), blinker(s))
+	# limpadores, quebra-sol e lanternas do teto
+	for x: float in [-W * 0.18, W * 0.10, W * 0.38]:
+		var foot := Vector3(x, sill + 0.015, zf + 0.012)
+		b.tube(PackedVector3Array([foot, foot + Vector3(-0.16, 0.035, 0.004), foot + Vector3(-0.34, 0.060, 0.0)]), PackedFloat32Array([0.010, 0.008, 0.006]), black, Color.WHITE, 6)
+		b.box(Transform3D(Basis(Vector3.BACK, -0.05), foot + Vector3(-0.30, 0.050, -0.006)), Vector3(0.50, 0.014, 0.014), black)
+	b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.42), Vector3(0, head + 0.015, zf - 0.03)), Vector3(W * 0.88, 0.016, 0.22), 0.006, Mats.painted(Color(0.03, 0.035, 0.04), 0.15))
+	for x: float in [-W * 0.38, 0.0, W * 0.38]:
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(x, cab_h - 0.045, zf - 0.17)), Vector3(0.13, 0.035, 0.05), 0.012, Mats.painted(Color(0.95, 0.55, 0.12), 0.2))
+	if def.get("defletor", false):
+		var fair: Array = []
+		for k in 9:
+			var f := k / 8.0
+			var line := PackedVector3Array()
+			var half := W * 0.5 - 0.08
+			for q in 13:
+				var u := lerpf(-1.0, 1.0, q / 12.0)
+				var edge := pow(absf(u), 5.0)
+				line.append(Vector3(u * half, cab_h - 0.03 + (0.66 * sin(f * PI * 0.5)) * (1.0 - edge * 0.9), lerpf(zf - 0.42, zc + 0.10, f) - 0.10 * edge * (1.0 - f)))
+			fair.append(line)
+		b.loft(fair, paint, false, false, color, [], Vector3(0, 1, 0.3))
+		for s: float in [-1.0, 1.0]:
+			b.tri(Vector3(s * (W * 0.5 - 0.08), cab_h - 0.03, zf - 0.52), Vector3(s * (W * 0.5 - 0.08), cab_h - 0.03, zc + 0.10), Vector3(s * (W * 0.5 - 0.10), cab_h + 0.60, zc + 0.10), Vector3(s, 0, 0), paint, color)
+
+
+static func _ring_z(b: MeshBatch, at: Vector3, r: float, mat: Material) -> void:
+	## Cinta em volta do tanque.
+	var ring := PackedVector3Array()
+	var rad := PackedFloat32Array()
+	for k in 33:
+		ring.append(at + Vector3(cos(TAU * k / 32.0), sin(TAU * k / 32.0), 0) * r)
+		rad.append(0.014)
+	b.tube(ring, rad, mat, Color.WHITE, 5)
+
+
+static func _truck_rear(p: Parts, b: MeshBatch, L: float, W: float, wr: float, zc: float, rear: float, last: float, carga: String) -> void:
+	## O que fica embaixo e atrás: proteção lateral, para-barro, barra traseira com lanternas e placa,
+	## e as faixas refletivas da lateral.
+	var dark := Mats.painted(Color(0.13, 0.13, 0.14), 0.7)
+	var steel := Mats.painted(Color(0.62, 0.63, 0.65), 0.35, 0.8)
+	var red := Mats.painted(Color(0.78, 0.07, 0.06), 0.35)
+	var white := Mats.painted(Color(0.92, 0.92, 0.90), 0.35)
+	var hx := W * 0.5
+	var ze := -L * 0.5
+	var za := zc - 1.15
+	var zb := rear + wr + 0.16
+	for s: float in [-1.0, 1.0]:
+		if za - zb > 0.5:
+			for y: float in [wr - 0.02, wr + 0.24]:
+				b.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (hx - 0.05), y, (za + zb) * 0.5)), Vector3(0.035, 0.10, za - zb), 0.012, steel)
+			for z: float in [zb + 0.12, za - 0.12]:
+				b.box_at(Vector3(s * (hx - 0.09), wr + 0.14, z), Vector3(0.04, 0.42, 0.05), dark)
+		b.box_at(Vector3(s * (hx - 0.28), wr * 0.80, last - wr - 0.12), Vector3(0.5, wr * 1.05, 0.015), dark)
+		var tl := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(0.22, 0.12, 0.03)
+		tl.mesh = tm
+		tl.material_override = p.brake_mat
+		tl.position = Vector3(s * (hx - 0.36), wr + 0.12, ze - 0.030)
+		p.root.add_child(tl)
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (hx - 0.27), wr + 0.12, ze - 0.005)), Vector3(0.48, 0.17, 0.05), 0.015, dark)
+		b.box_at(Vector3(s * (hx - 0.18), wr + 0.12, ze - 0.030), Vector3(0.10, 0.12, 0.03), blinker(s))
+		b.box_at(Vector3(s * (hx - 0.085), wr + 0.12, ze - 0.030), Vector3(0.07, 0.12, 0.03), lamp(-5))
+		b.box_at(Vector3(s * 0.45, wr + 0.01, ze + 0.13), Vector3(0.10, 0.36, 0.26), dark)
+	# barra contra colisão, zebrada
+	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, wr - 0.13, ze + 0.02)), Vector3(W - 0.06, 0.13, 0.07), 0.015, white)
+	var n := 6
+	for k in n:
+		b.box_at(Vector3(lerpf(-hx + 0.15, hx - 0.15, k / float(n - 1)), wr - 0.13, ze - 0.017), Vector3(0.17, 0.118, 0.004), red)
+	if carga in ["bau", "frigorifico", "carroceria", "tanque", "cacamba"]:
+		var y := wr * 2.0 + 0.20
+		var z := zc - 0.35
+		var k := 0
+		while z > ze + 0.2:
+			for s: float in [-1.0, 1.0]:
+				b.box_at(Vector3(s * (hx + (0.045 if carga in ["bau", "frigorifico"] else 0.012)), y, z), Vector3(0.006, 0.05, 0.26), red if k % 2 == 0 else white)
+			z -= 0.52
+			k += 1
+
 
 static func _truck(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: float, W: float, H: float) -> void:
 	## Caminhão de cabine avançada (o comum no Brasil): cabine com vidro, bancos, painel e volante
@@ -1510,77 +2153,50 @@ static func _truck(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: flo
 	p.wheel_r = wr
 	var zf := L * 0.5
 	var zc := zf - cab_l           # traseira da cabine
-	var floor_y := wr * 2.0 + 0.25
-	var sill := floor_y + 0.75
-	var head := cab_h - 0.28
+	var floor_y := wr * 2.0 + 0.04
+	var sill := floor_y + 0.76
+	var head := cab_h - 0.20
+	var axle_f := zf - 0.95
+	var classic: bool = def.get("frente", "") == "classica"
 	# chassi: longarinas, tanque, caixa de bateria
 	for s: float in [-1.0, 1.0]:
 		b.box_at(Vector3(s * 0.45, wr + 0.08, -0.1), Vector3(0.12, 0.26, L - 0.6), dark)
 	b.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(W * 0.5 - 0.15, wr + 0.12, zc - 0.7)), 0.27, 0.27, 0.62, steel, Color.WHITE, 14)
 	b.rbox(Transform3D(Basis.IDENTITY, Vector3(-(W * 0.5 - 0.3), wr + 0.12, zc - 0.6)), Vector3(0.5, 0.4, 0.6), 0.03, black)
-	# cabine: caixa arredondada até o peitoril, vidro em volta, teto e defletor
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, (wr + 0.25 + sill) * 0.5, zf - cab_l * 0.5)), Vector3(W, sill - wr - 0.25, cab_l), 0.12, paint, color)
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, head + (cab_h - head) * 0.5, zf - cab_l * 0.5 - 0.02)), Vector3(W - 0.02, cab_h - head, cab_l - 0.04), 0.1, paint, color)
-	for s: float in [-1.0, 1.0]:
-		b.box_at(Vector3(s * (W * 0.5 - 0.01), (sill + head) * 0.5, zf - cab_l * 0.5 - 0.15), Vector3(0.012, head - sill, cab_l - 0.6), glass)
-		# colunas da frente e de trás
-		b.box_at(Vector3(s * (W * 0.5 - 0.05), (sill + head) * 0.5, zf - 0.08), Vector3(0.1, head - sill + 0.04, 0.12), paint, color)
-		b.box_at(Vector3(s * (W * 0.5 - 0.05), (sill + head) * 0.5, zc + 0.08), Vector3(0.1, head - sill + 0.04, 0.16), paint, color)
-		b.box_at(Vector3(s * (W * 0.5 - 0.05), (sill + head) * 0.5, zf - cab_l * 0.42), Vector3(0.1, head - sill + 0.04, 0.08), paint, color)
-		# retrovisor grande
-		b.tube(PackedVector3Array([Vector3(s * (W * 0.5), head - 0.15, zf - 0.2), Vector3(s * (W * 0.5 + 0.25), head - 0.05, zf - 0.1), Vector3(s * (W * 0.5 + 0.3), head - 0.3, zf - 0.08)]), PackedFloat32Array([0.022, 0.022, 0.022]), black, Color.WHITE, 6)
-		b.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (W * 0.5 + 0.3), head - 0.55, zf - 0.08)), Vector3(0.07, 0.42, 0.2), 0.03, black)
-		# degraus
-		for k in 2:
-			b.box_at(Vector3(s * (W * 0.5 - 0.08), wr + 0.3 + k * 0.38, zf - cab_l * 0.62), Vector3(0.18, 0.04, 0.45), steel)
-	b.box_at(Vector3(0, (sill + head) * 0.5, zf + 0.005), Vector3(W - 0.18, head - sill, 0.012), glass)
-	b.box_at(Vector3(0, (sill + head) * 0.5, zc + 0.005), Vector3(W - 0.3, (head - sill) * 0.55, 0.012), glass)
-	if def.get("defletor", false):
-		b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(0, cab_h + 0.35, zf - cab_l * 0.55)), Vector3(W - 0.2, 0.7, 0.9), 0.08, paint, color)
-	# grade, para-choque, faróis e lanternas
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, wr + 0.75, zf + 0.02)), Vector3(W * 0.62, 0.5, 0.06), 0.03, black)
-	for k in 5:
-		b.box_at(Vector3(0, wr + 0.56 + k * 0.09, zf + 0.055), Vector3(W * 0.58, 0.02, 0.01), chrome)
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, wr + 0.18, zf + 0.06)), Vector3(W + 0.02, 0.3, 0.2), 0.05, dark)
-	for s: float in [-1.0, 1.0]:
-		var fl := MeshInstance3D.new()
-		var fm := BoxMesh.new()
-		fm.size = Vector3(0.36, 0.16, 0.05)
-		fl.mesh = fm
-		fl.material_override = p.head_mat
-		fl.position = Vector3(s * (W * 0.5 - 0.3), wr + 0.42, zf + 0.04)
-		p.root.add_child(fl)
-		var tl := MeshInstance3D.new()
-		var tm := BoxMesh.new()
-		tm.size = Vector3(0.28, 0.14, 0.04)
-		tl.mesh = tm
-		tl.material_override = p.brake_mat
-		tl.position = Vector3(s * (W * 0.5 - 0.25), wr + 0.25, -L * 0.5 - 0.01)
-		p.root.add_child(tl)
-		# para-lama da frente
-		b.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (W * 0.5 - 0.15), wr * 2.0 + 0.06, zf - 0.9)), Vector3(0.36, 0.06, wr * 2.4), 0.03, black)
-	# interior da cabine
-	var tc := Mats.painted(DB.col(def.get("interior", "#3a3c40")), 0.9)
-	b.box_at(Vector3(0, sill + 0.005, zf - cab_l * 0.5), Vector3(W - 0.2, 0.012, cab_l - 0.25), Mats.painted(Color(0.18, 0.18, 0.19), 0.95))
+	_truck_cab(p, b, def, color, L, W, cab_h, cab_l, wr, sill, head, axle_f, classic)
+	# interior: o mesmo construtor dos carros, numa cabine reta, alta e larga
+	var sh := BoxCab.new()
+	sh.setup(L, W, cab_h, zf, zc, floor_y, sill, head)
 	var xd := W * 0.27
-	var zd := zf - 1.15
+	var room := CabinBuilder.Room.new()
+	room.sh = sh
+	room.floor_y = floor_y
+	room.belt = sill
+	room.z_cf = zf - 0.07
+	room.z_cr = zc + 0.05
+	room.z_back = zc + 0.07
+	room.x_d = xd
+	room.z_d = zf - 1.15
+	room.half = W * 0.5 - 0.09
+	room.door_z0 = zf - cab_l * 0.80
+	room.door_z1 = zf - 0.12
 	var xs: Array = def.get("bancos_cabine", [xd, -xd] if W < 2.3 else [xd, 0.0, -xd])
 	for x: float in xs:
-		b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.15), Vector3(x, sill + 0.28, zd - 0.32)), Vector3(0.5 if absf(x) > 0.1 else 0.4, 0.68, 0.12), 0.04, tc)
-		b.rbox(Transform3D(Basis.IDENTITY, Vector3(x, sill + 0.7, zd - 0.38)), Vector3(0.28, 0.17, 0.1), 0.04, tc)
-		_seat(p, Vector3(x, floor_y, zd), 0.48, "dirigir" if x > 0.2 else "sentado", "motorista" if x > 0.2 else "passageiro")
-	b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3(0, sill + 0.1, zf - 0.32)), Vector3(W - 0.24, 0.24, 0.48), 0.06, black)
-	var wc := Vector3(xd, sill + 0.24, zd + 0.48)
-	var n := Vector3(0, 0.77, -0.64)
-	var v := n.cross(Vector3.RIGHT).normalized()
-	var ring := PackedVector3Array()
-	var rr := PackedFloat32Array()
-	for k in 25:
-		var a := TAU * k / 24.0
-		ring.append(wc + (Vector3.RIGHT * cos(a) + v * sin(a)) * 0.23)
-		rr.append(0.02)
-	b.tube(ring, rr, black, Color.WHITE, 6)
-	b.cyl(Transform3D(Basis.IDENTITY, wc - Vector3(0, 0.32, -0.08)), 0.04, 0.04, 0.32, black, Color.WHITE, 8)
+		_seat(p, Vector3(x, floor_y, room.z_d), 0.48, "dirigir" if x > 0.2 else "sentado", "motorista" if x > 0.2 else "passageiro")
+		p.seats[-1]["ceiling"] = head - floor_y
+		p.seats[-1]["foot_z"] = 0.59
+	room.seat_y = floor_y + 0.48
+	room.rows.append({"z": room.z_d, "xs": xs, "seat_y": room.seat_y, "count": 2 if xs.size() == 2 else 3})
+	var driver: Dictionary = p.seats[0]
+	var wc := Vector3(xd, floor_y + 0.92, room.z_d + 0.40)
+	driver["wheel_center"] = wc - (driver["p"] as Vector3)
+	room.top = sill + 0.12
+	room.face_z = room.z_d + 0.60
+	driver["wheel_r"] = float((CabinBuilder.recipe(String(def.get("id", "")))["volante"] as Dictionary)["r"])
+	p.eye = Vector3(xd, floor_y + 0.48 + 0.77, room.z_d - 0.02)
+	p.cabin = Vector2(room.z_back, room.z_cf)
+	p.front_door_rear = room.door_z0
+	CabinBuilder.build(p, room, def, color)
 	# carga
 	var cz1 := zc - 0.12
 	var cz0 := -L * 0.5 + 0.05
@@ -1618,7 +2234,11 @@ static func _truck(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: flo
 					b.box_at(Vector3(0, bed + 0.15 + k * 0.2, e), Vector3(W, 0.15, 0.05), wood)
 		"tanque":
 			var r := minf(W * 0.5, (H - bed) * 0.5) - 0.02
-			b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, bed + r, cz0 + 0.1)), r, r, cl - 0.2, bpaint, body_col, 20)
+			b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, bed + r, cz0 + 0.1)), r, r, cl - 0.2, bpaint, body_col, 28, false)
+			for e: float in [cz0 + 0.1, cz1 - 0.1]:
+				b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, bed + r, e)), Vector3(r, r, 0.16), bpaint, body_col, 12, 28)
+			for k in 4:
+				_ring_z(b, Vector3(0, bed + r, lerpf(cz0 + 0.35, cz1 - 0.35, k / 3.0)), r + 0.006, steel)
 			for k in 3:
 				b.cyl(Transform3D(Basis.IDENTITY, Vector3(0, bed + r * 2.0 - 0.05, cm + (k - 1) * cl * 0.3)), 0.22, 0.22, 0.12, steel, Color.WHITE, 12)
 			b.box_at(Vector3(0, bed + r * 2.0 + 0.02, cm), Vector3(0.5, 0.04, cl - 0.4), steel)
@@ -1695,14 +2315,14 @@ static func _truck(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: flo
 				p.root.add_child(sm)
 				p.siren.append(sm)
 	# rodas: dianteira simples, traseira dupla; truck tem dois eixos atrás
-	var axles: Array = [zf - 0.95]
+	var axles: Array = [axle_f]
 	var rear := float(def.get("eixo_tras", -L * 0.5 + 1.6))
 	axles.append(rear)
 	if def.get("truck", false):
 		axles.append(rear - 1.35)
 	for wz: float in axles:
 		for s: float in [-1.0, 1.0]:
-			var w := _wheel(wr, 0.28 if wz == axles[0] else 0.5, chrome)
+			var w := _wheel(wr, 0.28 if wz == axles[0] else 0.5, chrome, 3)
 			var holder := Node3D.new()
 			holder.position = Vector3(s * (W * 0.5 - (0.17 if wz == axles[0] else 0.28)), wr, wz)
 			if s < 0:
@@ -1714,8 +2334,9 @@ static func _truck(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: flo
 				p.front_wheels.append(holder)
 			elif carga != "bombeiro":
 				b.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (W * 0.5 - 0.28), wr * 2.0 + 0.08, wz)), Vector3(0.6, 0.05, wr * 2.3), 0.02, black)
-	p.seat_driver = Vector3(xd, floor_y + 0.48, zd)
-	p.exit_left = Vector3(W * 0.5 + 0.9, 0.0, zd)
+	_truck_rear(p, b, L, W, wr, zc, rear, axles[-1], String(def.get("carga", "bau")))
+	p.seat_driver = Vector3(xd, floor_y + 0.48, room.z_d)
+	p.exit_left = Vector3(W * 0.5 + 0.9, 0.0, room.z_d)
 
 
 # ------------------------------------------------------------------ ônibus
@@ -1778,13 +2399,12 @@ static func _bus(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: float
 			st.append(z)
 	var rings: Array = []
 	var cols: Array = []
-	var M := 34
 	var under := Color(0.08, 0.08, 0.09)
+	var cc := PackedColorArray()
+	for q in lo.ring_plan():
+		cc.append(under if q.y < -0.80 else color)
 	for z in st:
-		rings.append(lo.body_ring(z, M))
-		var cc := PackedColorArray()
-		for i in M:
-			cc.append(under if sin(TAU * i / M) < -0.3 else color)
+		rings.append(lo.body_ring(z))
 		cols.append(cc)
 	b.loft(rings, paint, true, true, color, cols)
 	# teto: da verga da janela até o alto, aberto embaixo (o salão fica oco)
@@ -1882,6 +2502,7 @@ static func _bus(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: float
 		tl.material_override = p.brake_mat
 		tl.position = Vector3(s * (fw * 0.5 - 0.16), 0.95, zr - 0.01)
 		p.root.add_child(tl)
+	_box_lamps(b, fw * 0.5 - 0.1, Vector2(0.98, zf + 0.012), Vector2(1.2, zr - 0.012), Vector3(0.14, 0.09, 0.05))
 	var chrome := Mats.painted(Color(0.7, 0.7, 0.72), 0.2, 0.8)
 	for wz: float in sh.axles:
 		for s: float in [-1.0, 1.0]:
@@ -2000,81 +2621,6 @@ static func _band(b: MeshBatch, sh: CarShape, side: float, z0: float, z1: float,
 
 # ------------------------------------------------------------------ duas rodas, skate, barco
 
-static func _moto(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: float, W: float, H: float) -> void:
-	var paint := Mats.painted(color, 0.25, 0.4, 0.8)
-	var black := Mats.painted(Color(0.06, 0.06, 0.07), 0.6)
-	var chrome := Mats.painted(Color(0.75, 0.76, 0.78), 0.15, 0.9)
-	b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 0.82, 0.25)), Vector3(0.3, 0.22, 0.55), 0.08, paint)
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.82, -0.28)), Vector3(0.28, 0.1, 0.6), 0.04, black)
-	b.box_at(Vector3(0, 0.55, 0.0), Vector3(0.22, 0.32, 0.55), Mats.painted(Color(0.2, 0.2, 0.22), 0.4, 0.6))
-	b.cyl(Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(0, 0.35, 0.72)), 0.025, 0.025, 0.75, chrome, Color.WHITE, 8)
-	b.box_at(Vector3(0, 1.08, 0.58), Vector3(0.7, 0.03, 0.03), black)
-	b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-0.14, 0.42, -0.2)), 0.045, 0.045, 0.6, chrome, Color.WHITE, 8)
-	var fl := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.08
-	sm.height = 0.12
-	fl.mesh = sm
-	fl.material_override = p.head_mat
-	fl.position = Vector3(0, 0.98, 0.72)
-	p.root.add_child(fl)
-	var tl := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(0.12, 0.05, 0.03)
-	tl.mesh = tm
-	tl.material_override = p.brake_mat
-	tl.position = Vector3(0, 0.8, -0.6)
-	p.root.add_child(tl)
-	p.wheel_r = 0.3
-	for wz: float in [0.68, -0.62]:
-		var w := _wheel(0.3, 0.1, chrome)
-		var holder := Node3D.new()
-		holder.position = Vector3(-0.05, 0.3, wz)
-		holder.add_child(w)
-		p.root.add_child(holder)
-		p.wheels.append(w)
-		if wz > 0:
-			p.front_wheels.append(holder)
-	var estilo := String(def.get("estilo", "rua"))
-	match estilo:
-		"scooter":
-			# escudo da frente e assoalho de pôr os pés
-			b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 0.62, 0.5)), Vector3(0.42, 0.62, 0.1), 0.06, paint)
-			b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.36, 0.12)), Vector3(0.36, 0.06, 0.55), 0.03, black)
-			b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.62, -0.38)), Vector3(0.36, 0.34, 0.55), 0.1, paint)
-		"trail":
-			b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0, 0.72, 0.82)), Vector3(0.16, 0.03, 0.42), 0.015, paint)
-			b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(0, 0.95, -0.62)), Vector3(0.18, 0.03, 0.5), 0.015, paint)
-			b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.13, 0.5, -0.45)), 0.04, 0.035, 0.5, black, Color.WHITE, 8)
-		"entrega":
-			var box_c := DB.col(def.get("cor_bau", "#c0392b"))
-			b.box_at(Vector3(0, 0.88, -0.52), Vector3(0.36, 0.04, 0.34), black)
-			b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 1.1, -0.52)), Vector3(0.46, 0.42, 0.44), 0.04, Mats.painted(box_c, 0.45), box_c)
-			b.box_at(Vector3(0, 1.1, -0.745), Vector3(0.3, 0.12, 0.01), Mats.painted(Color(0.95, 0.95, 0.95), 0.4))
-		"policia":
-			for k in 2:
-				var smi := MeshInstance3D.new()
-				var bm := BoxMesh.new()
-				bm.size = Vector3(0.08, 0.06, 0.06)
-				smi.mesh = bm
-				var mat := StandardMaterial3D.new()
-				mat.albedo_color = Color(0.6, 0.05, 0.05) if k == 0 else Color(0.05, 0.1, 0.6)
-				mat.emission_enabled = true
-				mat.emission = Color(1, 0.1, 0.1) if k == 0 else Color(0.15, 0.3, 1.0)
-				mat.emission_energy_multiplier = 0.0
-				smi.material_override = mat
-				smi.position = Vector3((-1 if k == 0 else 1) * 0.16, 1.12, 0.58)
-				p.root.add_child(smi)
-				p.siren.append(smi)
-			for s2: float in [-1.0, 1.0]:
-				b.rbox(Transform3D(Basis.IDENTITY, Vector3(s2 * 0.24, 0.62, -0.38)), Vector3(0.16, 0.3, 0.42), 0.05, Mats.painted(Color(0.95, 0.95, 0.95), 0.35))
-	p.seat_driver = Vector3(0, 0.82, -0.2)
-	p.exit_left = Vector3(0.8, 0, 0)
-	_seat(p, Vector3(0, 0, -0.15), 0.8, "dirigir", "motorista")
-	if estilo != "entrega" and int(def.get("assentos", 2)) >= 2:
-		_seat(p, Vector3(0, 0, -0.45), 0.86, "sentado", "passageiro")
-
-
 static func _bike(p: Parts, b: MeshBatch, color: Color, L: float, estilo := "") -> void:
 	## Quadro diamante com tubos de verdade (superior, inferior, selim, garfo, balancins), selim,
 	## guidão reto (urbana: com cesto e para-lamas; speed: guidão curvo e pneu fino) e pedivela
@@ -2122,7 +2668,7 @@ static func _bike(p: Parts, b: MeshBatch, color: Color, L: float, estilo := "") 
 			wb.tube(PackedVector3Array([hub, Vector3(0, sin(a), cos(a)) * (R - 0.03)]), PackedFloat32Array([0.0018, 0.0018]), alu, Color.WHITE, 3)
 		wb.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO), 0.022, 0.022, 0.07, alu, Color.WHITE, 10)
 		var mi := MeshInstance3D.new()
-		mi.mesh = wb.commit()
+		mi.mesh = wb.commit(null, true)
 		w.add_child(mi)
 		var holder := Node3D.new()
 		holder.position = Vector3(0, R, wz)
@@ -2159,7 +2705,7 @@ static func _bike(p: Parts, b: MeshBatch, color: Color, L: float, estilo := "") 
 			fr.append(0.02)
 		gb.tube(fender, fr, paint, Color.WHITE, 6)
 	var gmi := MeshInstance3D.new()
-	gmi.mesh = gb.commit()
+	gmi.mesh = gb.commit(null, true)
 	bars.add_child(gmi)
 	p.root.add_child(bars)
 	p.bars = bars
@@ -2184,7 +2730,7 @@ static func _bike(p: Parts, b: MeshBatch, color: Color, L: float, estilo := "") 
 		cb.tube(PackedVector3Array([arm_end, tip]), PackedFloat32Array([0.011, 0.009]), alu, Color.WHITE, 6)
 		cb.rbox(Transform3D(Basis.IDENTITY, tip + Vector3(side * 0.05, 0, 0)), Vector3(0.09, 0.018, 0.07), 0.006, black)
 	var cmi := MeshInstance3D.new()
-	cmi.mesh = cb.commit()
+	cmi.mesh = cb.commit(null, true)
 	crank.add_child(cmi)
 	p.root.add_child(crank)
 	p.crank = crank
@@ -2217,7 +2763,7 @@ static func _skate(p: Parts, b: MeshBatch, color: Color, L: float, W: float, wr 
 		db.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, wr, tz)), 0.009, 0.009, W * 0.92, metal, Color.WHITE, 8)
 		db.tube(PackedVector3Array([Vector3(0, y0 - 0.02, tz), Vector3(0, wr + 0.01, tz)]), PackedFloat32Array([0.014, 0.012]), metal, Color.WHITE, 6)
 	var dmi := MeshInstance3D.new()
-	dmi.mesh = db.commit()
+	dmi.mesh = db.commit(null, true)
 	deck.add_child(dmi)
 	p.wheel_r = wr
 	for wz: float in [L * 0.27, -L * 0.27]:
@@ -2226,7 +2772,7 @@ static func _skate(p: Parts, b: MeshBatch, color: Color, L: float, W: float, wr 
 			var wb := MeshBatch.new()
 			wb.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO), wr, wr, 0.035, Mats.painted(Color(0.95, 0.9, 0.7), 0.5), Color.WHITE, 12)
 			var mi := MeshInstance3D.new()
-			mi.mesh = wb.commit()
+			mi.mesh = wb.commit(null, true)
 			w.add_child(mi)
 			var holder := Node3D.new()
 			holder.position = Vector3(s * (W * 0.46), wr, wz)
@@ -2286,6 +2832,15 @@ static func _surfboard(p: Parts, b: MeshBatch, color: Color, L: float, W: float,
 	p.seat_driver = Vector3(0, T + 0.02, 0)
 	p.exit_left = Vector3(0.7, 0, 0)
 	_seat(p, Vector3(0, T + 0.02, 0), 0.0, "surf_em_pe", "motorista", -PI * 0.5)
+
+
+## Setas e luz de ré em caixinhas, para ônibus, caminhão e moto. Frente e trás no mesmo lado.
+static func _box_lamps(b: MeshBatch, x: float, front: Vector2, back: Vector2, size: Vector3, reverse := true) -> void:
+	for s: float in [-1.0, 1.0]:
+		b.box_at(Vector3(s * x, front.x, front.y), size, blinker(s))
+		b.box_at(Vector3(s * x, back.x, back.y), size, blinker(s))
+		if reverse:
+			b.box_at(Vector3(s * (x - size.x - 0.03), back.x, back.y), size, lamp(-5))
 
 
 static func _boat(p: Parts, b: MeshBatch, color: Color, L: float, W: float, H: float) -> void:

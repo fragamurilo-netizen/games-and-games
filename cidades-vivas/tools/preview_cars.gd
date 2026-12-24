@@ -1,10 +1,12 @@
 extends Node
 ## Cada carro sozinho, de perto, de frente (3/4), de trás (3/4) e de lado, para caprichar o visual.
 ## xvfb-run godot --path . --rendering-driver vulkan -- --tool=preview_cars --out=/tmp/carros [--so=id1,id2] [--hora=15.5]
+## --setas=1 (esquerda), -1 (direita) ou 2 (pisca-alerta) fotografa com as luzes acesas, mais a de ré.
 
 var _out := "/tmp/carros"
 var _only: Array = []
 var _hour := 15.5
+var _signal := 0
 
 
 func _ready() -> void:
@@ -15,6 +17,8 @@ func _ready() -> void:
 			_only = Array(a.substr(5).split(","))
 		elif a.begins_with("--hora="):
 			_hour = float(a.substr(7))
+		elif a.begins_with("--setas="):
+			_signal = int(a.substr(8))
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -44,6 +48,9 @@ func _run() -> void:
 		world.add_child(v)
 		if _hour > 19.0 or _hour < 5.5:
 			v.set_lights(true)
+		if _signal != 0:
+			v.set_signal(_signal)
+			v.set_reverse_light(true)
 		var L := float(vd.get("comp", 4.4))
 		rig.focus = Vector3(0, 0.75, 0)
 		rig.zoom = L * 0.95 + 1.2

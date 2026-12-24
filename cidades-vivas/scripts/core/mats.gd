@@ -13,6 +13,7 @@ const PATTERNS := {
 }
 
 static var _cache: Dictionary = {}
+static var _lock := Mutex.new()     ## veículos e células são montados em outras threads
 static var _surface_shader: Shader
 static var _glass_shader: Shader
 static var _foliage_shader: Shader
@@ -65,8 +66,11 @@ static func bind_masonry(mat: ShaderMaterial, plaster: bool, slab: bool) -> void
 static func surface(spec: Variant, cut_mode := 0, outer_wall := false) -> Material:
 	var d: Dictionary = _resolve(spec)
 	var key := "s|%s|%d|%d" % [JSON.stringify(d), cut_mode, int(outer_wall)]
+	_lock.lock()
 	if _cache.has(key):
-		return _cache[key]
+		var known: Material = _cache[key]
+		_lock.unlock()
+		return known
 	if _surface_shader == null:
 		_surface_shader = load("res://assets/shaders/surface.gdshader")
 	if d.get("p", "") == "casca":
@@ -100,13 +104,17 @@ static func surface(spec: Variant, cut_mode := 0, outer_wall := false) -> Materi
 	if cut_mode == 1:
 		m.render_priority = 0
 	_cache[key] = m
+	_lock.unlock()
 	return m
 
 
 static func glass(tint := Color(0.55, 0.7, 0.78), opacity := 0.38) -> Material:
 	var key := "g|%s|%.2f" % [tint.to_html(), opacity]
+	_lock.lock()
 	if _cache.has(key):
-		return _cache[key]
+		var known: Material = _cache[key]
+		_lock.unlock()
+		return known
 	if _glass_shader == null:
 		_glass_shader = load("res://assets/shaders/glass.gdshader")
 	var m := ShaderMaterial.new()
@@ -114,13 +122,17 @@ static func glass(tint := Color(0.55, 0.7, 0.78), opacity := 0.38) -> Material:
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("opacity", opacity)
 	_cache[key] = m
+	_lock.unlock()
 	return m
 
 
 static func foliage(a: Color, b: Color, mode := 0) -> Material:
 	var key := "f|%s|%s|%d" % [a.to_html(), b.to_html(), mode]
+	_lock.lock()
 	if _cache.has(key):
-		return _cache[key]
+		var known: Material = _cache[key]
+		_lock.unlock()
+		return known
 	if _foliage_shader == null:
 		_foliage_shader = load("res://assets/shaders/foliage.gdshader")
 	var m := ShaderMaterial.new()
@@ -129,6 +141,7 @@ static func foliage(a: Color, b: Color, mode := 0) -> Material:
 	m.set_shader_parameter("leaf_b", b)
 	m.set_shader_parameter("mode", mode)
 	_cache[key] = m
+	_lock.unlock()
 	return m
 
 
@@ -160,14 +173,18 @@ static func _plant(shader: String, params: Dictionary) -> Material:
 
 static func emissive(c: Color, energy := 3.0) -> Material:
 	var key := "e|%s|%.2f" % [c.to_html(), energy]
+	_lock.lock()
 	if _cache.has(key):
-		return _cache[key]
+		var known: Material = _cache[key]
+		_lock.unlock()
+		return known
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.emission_enabled = true
 	m.emission = c
 	m.emission_energy_multiplier = energy
 	_cache[key] = m
+	_lock.unlock()
 	return m
 
 
@@ -175,8 +192,11 @@ static func painted(c: Color, rough := 0.5, metal := 0.0, clearcoat := 0.0) -> M
 	## Material liso para coisas que se mexem (carros, gente): padrões em coordenada de mundo
 	## "escorregariam" sobre um objeto em movimento.
 	var key := "p|%s|%.2f|%.2f|%.2f" % [c.to_html(), rough, metal, clearcoat]
+	_lock.lock()
 	if _cache.has(key):
-		return _cache[key]
+		var known: Material = _cache[key]
+		_lock.unlock()
+		return known
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = rough
@@ -186,14 +206,18 @@ static func painted(c: Color, rough := 0.5, metal := 0.0, clearcoat := 0.0) -> M
 		m.clearcoat = clearcoat
 		m.clearcoat_roughness = 0.15
 	_cache[key] = m
+	_lock.unlock()
 	return m
 
 
 static func car_paint() -> Material:
 	## Pintura de carro com a cor no vértice: todos os carros dividem o mesmo material (menos
 	## trocas de estado na GPU) e a parte de baixo/caixas de roda saem escuras na mesma malha.
+	_lock.lock()
 	if _cache.has("car_paint"):
-		return _cache["car_paint"]
+		var known: Material = _cache["car_paint"]
+		_lock.unlock()
+		return known
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
@@ -215,17 +239,22 @@ static func car_paint() -> Material:
 	m.clearcoat = 0.9
 	m.clearcoat_roughness = 0.1
 	_cache["car_paint"] = m
+	_lock.unlock()
 	return m
 
 
 static func vertex_colored(rough := 0.7) -> Material:
 	var key := "vc|%.2f" % rough
+	_lock.lock()
 	if _cache.has(key):
-		return _cache[key]
+		var known: Material = _cache[key]
+		_lock.unlock()
+		return known
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.roughness = rough
 	_cache[key] = m
+	_lock.unlock()
 	return m
 
 

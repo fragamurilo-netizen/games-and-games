@@ -21,7 +21,6 @@ var _walk_shape: CapsuleShape3D
 
 enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN, RIDE, FISH, BOARDING }
 
-const CarAccess := preload("res://scripts/actors/car_access.gd")
 var _access: CarAccess
 
 const WALK := 1.55
@@ -296,6 +295,7 @@ func _ride_body() -> void:
 		if _riding:
 			_riding = false
 			body.transform = _body_rest
+			RiderHelmet.take_off(body)
 		return
 	if not _riding:
 		_riding = true
@@ -306,7 +306,15 @@ func _ride_body() -> void:
 	body.visible = true
 	body.global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
 	if st.has("ceiling"):
+		anim.wheel_turn = v.steering_angle() if v.parts.steering else 0.0
+		if st.get("capacete", false):
+			RiderHelmet.put_on(body, 0, false, "#e9eaea")
 		anim.sit_in_car(st)
+		return
+	if st.has("moto"):
+		if v.owner_id == -2:       # na moto que é dele; em moto levada na rua não há capacete
+			RiderHelmet.put_on(body, 0, st["moto"]["estilo"] == "scooter")
+		anim.ride_moto(st, v.speed, v.front_angle())
 		return
 	if float(st.get("h", 0.0)) > 0.0:
 		anim.seat_h = float(st["h"])
@@ -568,6 +576,14 @@ func _unhandled_input(ev: InputEvent) -> void:
 			game.college.interact()
 			get_viewport().set_input_as_handled()
 			return
+	if ev.is_action_pressed("interagir") and game and mode == FOOT and game.get("race") and game.race.prompt() != "":
+		game.race.interact()
+		get_viewport().set_input_as_handled()
+		return
+	if ev.is_action_pressed("interagir") and game and mode == FOOT and game.get("dealers") and game.dealers.prompt() != "":
+		game.dealers.interact()
+		get_viewport().set_input_as_handled()
+		return
 	if ev.is_action_pressed("interagir") and game and mode == FOOT and game.get("daily") and game.daily.prompt() != "":
 		game.daily.interact()
 		get_viewport().set_input_as_handled()
@@ -680,6 +696,14 @@ func _unhandled_input(ev: InputEvent) -> void:
 		game.sim.scare(vehicle.global_position + vehicle.global_transform.basis.z * 6.0, 7.0, "buzina", false)
 		Bus.noise.emit(vehicle.global_position, 28.0, "buzina", vehicle)
 		game.hud.toast("Bííí!", "info")
+	elif ev.is_action_pressed("seta_esq") and mode == DRIVE and not vehicle.is_light():
+		vehicle.set_signal(0 if vehicle.signal_side == 1 else 1)
+	elif ev.is_action_pressed("seta_dir") and mode == DRIVE and not vehicle.is_light():
+		vehicle.set_signal(0 if vehicle.signal_side == -1 else -1)
+	elif ev.is_action_pressed("alerta") and mode == DRIVE and not vehicle.is_light():
+		vehicle.set_signal(0 if vehicle.signal_side == Vehicle.HAZARD else Vehicle.HAZARD)
+	elif ev.is_action_pressed("farol") and mode == DRIVE and not vehicle.is_light():
+		vehicle.set_lights(not vehicle.lights_on)
 	elif ev.is_action_pressed("sirene") and mode == DRIVE and vehicle.is_police:
 		vehicle.siren_on = not vehicle.siren_on
 	elif ev.is_action_pressed("roda_armas"):
@@ -1466,6 +1490,14 @@ func _find_interaction() -> Array:
 		var task: String = game.careers.prompt()
 		if task != "":
 			return [task, game.careers.interact]
+	if game.get("race"):
+		var grid: String = game.race.prompt()
+		if grid != "":
+			return [grid, game.race.interact]
+	if game.get("dealers"):
+		var offer: String = game.dealers.prompt()
+		if offer != "":
+			return [offer, game.dealers.interact]
 	if game.get("college"):
 		var lesson: String = game.college.prompt()
 		if lesson != "":
@@ -1885,7 +1917,7 @@ func _passenger_seat(v: Vehicle) -> int:
 
 func _start_access(v: Vehicle, feet: Vector3, entering: bool, taxi := false) -> void:
 	var index := _passenger_seat(v) if taxi else 0
-	_access = CarAccess.new(v, feet, rotation.y, entering, taxi, index)
+	_access = MotoAccess.new(v, feet, rotation.y, entering, _firearm()) if v.def.get("classe") == "moto" else CarAccess.new(v, feet, rotation.y, entering, taxi, index, _firearm())
 	if not _riding:
 		_body_rest = body.transform
 	mode = BOARDING
@@ -1899,7 +1931,7 @@ func _start_access(v: Vehicle, feet: Vector3, entering: bool, taxi := false) -> 
 		binoculars = false
 		binoculars_changed.emit(false)
 	if held:
-		held.visible = false
+		held.visible = _access.method == CarAccess.RENDER
 	body.visible = true
 	_collide(false)
 	_update_prompt()
@@ -1938,7 +1970,7 @@ func _access_tick(delta: float) -> void:
 		return
 	if not seq.entering:
 		# Um pedestre pode ter chegado à porta enquanto o jogador descia.
-		var safe := _car_exit(seq.car, seq.side < 0.0)
+		var safe := seq.outside if seq is MotoAccess else _car_exit(seq.car, seq.side < 0.0)
 		if not safe.is_finite() or safe.distance_to(seq.outside) > 0.45:
 			game.hud.toast("A passagem ficou bloqueada. Tente sair de novo.", "info")
 			_clear_access()
@@ -1985,12 +2017,15 @@ func _try_enter_vehicle() -> void:
 		game.crime.commit("furto", v.global_position)
 		game.hud.toast("Cadeado cortado. Você levou a %s." % String(v.def.get("nome", "bicicleta")).to_lower() if v.def.get("classe", "") == "bicicleta" else "Você pegou o skate de alguém.", "crime")
 		v.locked = false
-	var taxi: bool = v.is_taxi and v.mode == Vehicle.AI and game.traffic.car_of(v) != null
-	if v.def.get("classe") == "carro" and not v.parts.seats.is_empty():
+	var taxi: bool = v.is_taxi and v.mode == Vehicle.AI and _cab_desk(v) != null
+	if v.def.get("classe") == "carro" and not v.def.get("cockpit", false) and not v.parts.seats.is_empty():
 		if v.mode == Vehicle.AI and (v.to_local(global_position).x > 0.0) == taxi:
 			game.hud.toast("Entre pelo lado do passageiro." if taxi else "Vá até a porta do motorista.", "info")
 			return
 		_start_access(v, global_position, true, taxi)
+		return
+	if v.def.get("classe") == "moto" and v.parts.seats[0].has("moto"):
+		_start_access(v, global_position, true)
 		return
 	if taxi:
 		_board_taxi(v)
@@ -2044,12 +2079,18 @@ func _exit_vehicle(force := false) -> void:
 			var safe := _car_exit(vehicle)
 			if safe.is_finite():
 				out = safe
-				if not force and not vehicle.parts.seats.is_empty():
+				if not force and not vehicle.def.get("cockpit", false) and not vehicle.parts.seats.is_empty():
 					_start_access(vehicle, out, false)
 					return
 			elif not force:
 				game.hud.toast("Portas bloqueadas. Estacione em outro lugar.", "info")
 				return
+		elif vehicle.def.get("classe") == "moto" and not force and vehicle.parts.seats[0].has("moto"):
+			if not vehicle.can_board():
+				game.hud.toast("Reduza a velocidade para descer.", "info")
+				return
+			_start_access(vehicle, out, false)
+			return
 	_finish_exit(out)
 
 
@@ -2089,12 +2130,25 @@ func _on_push_person(nb: Node, fell: bool) -> void:
 
 # ------------------------------------------------------------------ táxi
 
+## Quem comanda este táxi: o trânsito da área inicial ou o das ruas do estado. Nulo se está ocupado.
+func _cab_desk(t: Vehicle) -> Node:
+	if game.traffic.car_of(t) != null:
+		return game.traffic
+	var rt: RegionTraffic = game.region_traffic
+	return rt.service if rt and rt.service.boardable(t) else null
+
+
 func _call_taxi() -> void:
-	var t: Vehicle = game.traffic.nearest_taxi(global_position, 400.0)
+	var t: Vehicle
+	var out: bool = game.region_traffic != null and game.costa != null and not game.costa.in_handmade_slice(global_position)
+	if out:
+		t = game.region_traffic.service.nearest_taxi(global_position)
+	else:
+		t = game.traffic.nearest_taxi(global_position, 400.0)
 	if t == null:
 		game.hud.toast("Nenhum táxi livre por perto.", "info")
 		return
-	if game.traffic.call_taxi(t, global_position):
+	if _cab_desk(t).call_taxi(t, global_position):
 		_taxi = t
 		anim.play_action("aceno")
 		game.hud.toast("Táxi a caminho. Espere na calçada.", "info")
@@ -2114,8 +2168,7 @@ func on_taxi_arrived(t: Vehicle) -> void:
 
 func _board_taxi(t: Vehicle) -> void:
 	_taxi = t
-	game.traffic.free_taxi(t)
-	(game.traffic.car_of(t) as Traffic.Car).taxi_job = {"busy": true}
+	_cab_desk(t).hold_taxi(t)
 	mode = TAXI
 	_taxi_dest = Vector3.ZERO
 	_taxi_start = t.global_position
@@ -2129,7 +2182,8 @@ func _board_taxi(t: Vehicle) -> void:
 
 func _taxi_go(opt: Dictionary) -> void:
 	_taxi_dest = opt["pos"]
-	if not game.traffic.send_taxi_to(_taxi, _taxi_dest):
+	var desk := _cab_desk(_taxi)
+	if desk == null or not desk.send_taxi_to(_taxi, _taxi_dest):
 		game.hud.toast("O taxista não sabe chegar lá.", "info")
 		_taxi_dest = Vector3.ZERO
 		return
@@ -2153,11 +2207,15 @@ func _taxi_skip() -> void:
 	Game.add_money(-mini(fare, Game.money))
 	game.hud.toast("Corrida: R$ %d" % fare, "dinheiro")
 	_arrival_fare = 0
-	game.traffic.free_taxi(_taxi)
+	if _cab_desk(_taxi):
+		_cab_desk(_taxi).free_taxi(_taxi)
 	mode = FOOT
 	body.visible = true
 	_collide(true)
-	global_position = game.sidewalk_near(_taxi_dest)
+	if game.costa and not game.costa.in_handmade_slice(_taxi_dest):
+		game.teleport_player(Vector2(_taxi_dest.x, _taxi_dest.z))
+	else:
+		global_position = game.sidewalk_near(_taxi_dest)
 	game.camera.set_target(self)
 	game.camera._apply(true)
 	_taxi = null
@@ -2183,8 +2241,8 @@ func _taxi_leave() -> void:
 
 
 func _finish_taxi_leave(feet: Vector3) -> void:
-	if is_instance_valid(_taxi):
-		game.traffic.free_taxi(_taxi)
+	if is_instance_valid(_taxi) and _cab_desk(_taxi):
+		_cab_desk(_taxi).free_taxi(_taxi)
 	global_position = feet
 	if _arrival_fare > 0:
 		Game.add_money(-mini(_arrival_fare, Game.money))
@@ -2202,7 +2260,7 @@ func _finish_taxi_leave(feet: Vector3) -> void:
 # ------------------------------------------------------------------ bicicleta, skate e prancha
 
 func _vehicle_prompt(v: Vehicle) -> String:
-	if v.is_taxi and v.mode == Vehicle.AI and game.traffic.car_of(v):
+	if v.is_taxi and v.mode == Vehicle.AI and _cab_desk(v):
 		return "Pegar o táxi" if v.to_local(global_position).x < 0.0 else "Táxi · use a porta do passageiro"
 	if v.is_light():
 		var price := int(v.get_meta("aluguel", 0))

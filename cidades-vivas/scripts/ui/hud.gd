@@ -683,14 +683,14 @@ func _fill_pause_keys() -> void:
 			["F", "Entrar, roubar ou sair do veículo / montar e desmontar do cavalo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera (segure)"],
 			["Roda ou +/−", "Zoom (o binóculo guarda uma ampliação própria)"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Restaurar o ângulo isométrico"], ["Ctrl + roda", "Inclinar a câmera"],
 			["1 a 9", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["X", "Golpe forte / recarregar"], ["N", "Estilo de luta / modo de tiro"], ["Clique", "Golpe rápido / atirar"], ["Botão dir.", "Guarda / mirar"],
-			["Espaço", "Pular, transpor e escalar / freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (clique marca, Enter teleporta)"],
+			["Espaço", "Pular, transpor e escalar / freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], [",  .", "Seta esquerda e direita"], ["K  L", "Pisca-alerta e farol"], ["M", "Mapa (clique marca, Enter teleporta)"],
 			["Esc", "Pausa"], ["J", "Celular"], ["F5", "Salvar partida"], ["Shift / C", "A cavalo: sobe e desce o andamento"], ["E", "Na beira da água: pescar (1-4 isca)"],
 			["O", "Trocar de roupa"], ["V", "Trocar a câmera: isométrica, 3ª pessoa, 1ª pessoa"],
 			["Z", "Trocar a ação sugerida"], ["K", "Trocar de ombro na 3ª pessoa (ou botão do meio)"],
 		]
 		_pause_hint.text = "Esc para voltar  ·  F10 para sair do jogo"
 	# Os índices apontam para a lista do dispositivo ativo, sem perder comandos.
-	var groups := [[0, 2, 3, 4, 12, 18, 17, 19], [1, 9, 10, 11, 13, 16], [5, 6, 7, 8, 14, 15, 20, 21]] if Pad.active else [[0, 1, 2, 3, 30, 19, 6, 22, 23, 24, 25, 28], [29, 31, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], [4, 5, 20, 21, 26, 27]]
+	var groups := [[0, 2, 3, 4, 12, 18, 17, 19], [1, 9, 10, 11, 13, 16], [5, 6, 7, 8, 14, 15, 20, 21]] if Pad.active else [[0, 1, 2, 3, 32, 19, 6, 24, 25, 26, 27, 30], [31, 33, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], [4, 5, 20, 21, 22, 23, 28, 29]]
 	for group in groups.size():
 		for i: int in groups[group]:
 			var k: Array = keys[i]

@@ -74,6 +74,7 @@ class Cell:
 	var occupied: PackedByteArray  ## onde não nasce capim (WorldCell.occ)
 	var lights: Array = []
 	var storefronts: PackedVector4Array
+	var bus_stops: Array = []    ## Transform3D dos abrigos de ônibus (RoadService)
 	var sign_bids: Array = []   ## prédios com letreiro de parede nesta célula
 	var outdoor_gym: Array = []  ## aparelhos realmente instalados nas praças
 
@@ -88,6 +89,7 @@ func preload_data() -> void:
 	# Só um WorldData isolado é escrito pela tarefa. O terreno da cidade, a árvore e os
 	# materiais só serão ligados em setup, na thread principal e depois da espera.
 	if _data_task < 0 and not data.ok:
+		CarCatalog.cfg()   # lido aqui para a tarefa não abrir o arquivo em outra thread
 		_data_task = WorkerThreadPool.add_task(data.load_all, false, "dados_do_estado")
 
 
@@ -810,6 +812,7 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 		in_holder += 1
 	c.lights = wc.lights
 	c.storefronts = wc.storefronts
+	c.bus_stops = wc.bus_stops
 	# Entra na árvore já com os corpos completos. O motor de física não precisa
 	# reconstruir cada composto a cada caixa ou tronco acrescentado.
 	add_child(c.root)

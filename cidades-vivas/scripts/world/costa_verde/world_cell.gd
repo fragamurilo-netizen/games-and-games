@@ -73,6 +73,7 @@ var _pole_i := 0
 var trails_buf := GeoBuf.new()        # trilhas e caminhos de terra (WildBuilder)
 var falls_buf := GeoBuf.new()         # lâminas e espuma das cachoeiras
 var waters: Array = []                # [{poly: PackedVector2Array, y, kind, flow?}] lagoas e poços
+var bus_stops: Array = []             # Transform3D dos abrigos de ônibus (de frente para a rua)
 var fires: Array = []                 # Vector3 de fogueiras (chama e fumaça)
 var mists: Array = []                 # Vector3 de névoa no pé das quedas
 var signs: Array = []                 # [Transform3D, texto, cor do texto, tamanho do pixel, id do prédio ou -1] letreiro dos prédios de serviço
@@ -148,6 +149,11 @@ func _run() -> void:
 		var tipo := String(a["tipo"])
 		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio":
 			_occ_rect(a["x"], a["z"], float(a["w"]) + 1.0, float(a["d"]) + 1.0, a["rot"])
+		elif tipo == DealershipPlan.AREA:
+			# pátio livre de mato e de mobiliário, com a saída dos carros desimpedida
+			_occ_rect(a["x"], a["z"], float(a["w"]) + 3.0, float(a["d"]) + 5.0, a["rot"])
+			for gate: Vector3 in Dealership.gate_points(a):
+				_doors.append(Vector2(gate.x, gate.z))
 		if int(floor(float(a["x"]) / CELL)) == cx and int(floor(float(a["z"]) / CELL)) == cz:
 			_area(a)
 	for bp: Dictionary in data.beach_points_in_cell(cx, cz):
@@ -1636,7 +1642,8 @@ func _street_kit(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteArray, h
 				continue
 			var face: Vector3 = -(sp["nn"] as Vector3)
 			var rot := Basis(Vector3.UP, atan2(face.x, face.z))
-			_prop(String(bus.get("objeto", "ponto_onibus")), Transform3D(rot, sp["p"]))
+			if _prop(String(bus.get("objeto", "ponto_onibus")), Transform3D(rot, sp["p"])):
+				bus_stops.append(Transform3D(rot, sp["p"]))
 			if r.randf() < float(bus.get("banca_chance", 0.0)):
 				for dt: float in [9.0, -9.0, 13.0, -13.0]:
 					var bp := _kit_spot(pts, fl, arcs, junc, t + dt, side, hw + sw - 1.15, corner * 0.5, 2.4, own)
