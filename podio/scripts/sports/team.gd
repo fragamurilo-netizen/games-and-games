@@ -1990,7 +1990,8 @@ func _ai_owner(dt: float) -> void:
 	if float(m.data["dec"]) <= 0.0:
 		m.data["dec"] = rng.randf_range(0.28, 0.5)
 		var q := _quality(m)
-		if rng.randf() < q * lerpf(0.75, 1.25, skill(m)):
+		# no futebol o rival chuta de mais longe e com mais vontade: conduzindo até a cara do gol, perdia a bola antes
+		if rng.randf() < q * lerpf(0.75, 1.25, skill(m)) * (byd(1.2, 1.7, 2.0) if s == 1 and kind == "futebol" else 1.0):
 			_shoot(m, _corner(s), rng.randf_range(0.15, 0.72))
 			return
 		var o := _option(m)

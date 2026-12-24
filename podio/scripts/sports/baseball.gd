@@ -493,7 +493,7 @@ func _ai_swing() -> void:
 func _swing(tc: float, c: Vector2, pw: bool) -> void:
 	var F: float = pit["F"]
 	var e := tc - F
-	var w := (0.085 * ease_k() * byd(1.3, 1.0, 0.85)) if ours() else 0.080
+	var w := (0.085 * ease_k() * byd(1.3, 1.0 if soft else 1.12, 0.88)) if ours() else 0.080
 	var RR := (0.27 if not pw else 0.19) * (byd(1.2, 1.0, 0.9) if ours() else 1.0)
 	var b := Vector2(ball_at(F).z, ball_at(F).y)
 	var d := c - b
