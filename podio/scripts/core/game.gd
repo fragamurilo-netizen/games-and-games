@@ -892,8 +892,15 @@ func _program(h: Hud) -> void:
 		h.clickables.append([r, str(i)])
 		var dn: bool = games()["res"].has(e["id"])
 		h.slab(r, Hud.CORAL if i == sel else Color(1, 1, 1, 0.05 if dn else 0.09), 14)
-		h.text(r.position + Vector2(34, r.size.y * 0.5 - 13), e["prova"], 30, Color(1, 1, 1, 0.5 if dn and i != sel else 1.0), "destaque", -1, 0, 480)
-		h.text(r.position + Vector2(34, r.size.y * 0.5 + 16), "%s · %s" % [e["esporte"], {"m": "masculino", "f": "feminino", "x": "misto"}[e["sexo"]]], 19, Color(1, 1, 1, 0.75), "texto_forte", -1)
+		var sub := "%s · %s" % [e["esporte"], SEX[e["sexo"]]]
+		var tint := Color(1, 1, 1, 0.5 if dn and i != sel else 1.0)
+		if rh >= 66.0:
+			h.text(r.position + Vector2(34, r.size.y * 0.5 - 13), e["prova"], 30, tint, "destaque", -1, 0, 480)
+			h.text(r.position + Vector2(34, r.size.y * 0.5 + 16), sub, 19, Color(1, 1, 1, 0.75), "texto_forte", -1)
+		else:
+			# dia cheio: uma linha só por prova
+			h.text(r.position + Vector2(28, r.size.y * 0.5), e["prova"], 25, tint, "destaque", -1, 0, 285)
+			h.text(r.position + Vector2(322, r.size.y * 0.5), sub, 17, Color(1, 1, 1, 0.75), "texto_forte", -1, 0, 205)
 		if dn:
 			var p: Array = games()["res"][e["id"]]["podio"]
 			for k in p.size():
@@ -959,6 +966,7 @@ func _table(h: Hud) -> void:
 	h.hint("{ok} continua", -1, 28)
 
 
+const SEX := {"m": "masculino", "f": "feminino", "x": "misto"}
 func _list(h: Hud) -> void:
 	_side(h, 860)
 	_head(h, "Prova livre", "")
@@ -973,8 +981,8 @@ func _list(h: Hud) -> void:
 		var r := Rect2(70, 160 + k * 58, 700, 52)
 		h.clickables.append([r, str(i)])
 		h.slab(r, Hud.CORAL if i == sel else Color(1, 1, 1, 0.07), 12)
-		h.text(r.position + Vector2(28, 26), e["prova"], 28, Hud.WHITE, "destaque", -1, 0, 400)
-		h.text(Vector2(r.end.x - 60, r.position.y + 26), e["esporte"], 20, Color(1, 1, 1, 0.8), "texto_forte", 1)
+		h.text(r.position + Vector2(28, 26), e["prova"], 28, Hud.WHITE, "destaque", -1, 0, 350)
+		h.text(Vector2(r.end.x - 60, r.position.y + 26), "%s · %s" % [e["esporte"], SEX[e["sexo"]]], 19, Color(1, 1, 1, 0.8), "texto_forte", 1)
 		var b := int(Save.d["total"].get(e["id"], 99))
 		if b <= 3 and b > 0:
 			h.medal(Vector2(r.end.x - 32, r.position.y + 26), b - 1, 14)
@@ -985,11 +993,11 @@ func _list(h: Hud) -> void:
 		var e: Dictionary = l[sel]
 		if str(e["id"]) != _said:
 			_said = str(e["id"])
-			Hud.speak("%s, %s" % [e["prova"], e["esporte"]])
+			Hud.speak("%s, %s, %s" % [e["prova"], e["esporte"], SEX[e["sexo"]]])
 		var x := h.W - 560.0
 		h.slab(Rect2(x, 90, 500, 58), Hud.CORAL, 14)
 		h.text(Vector2(x + 30, 119), str(e["prova"]).to_upper(), 36, Hud.WHITE, "destaque", -1, 0, 440)
-		h.rect(Rect2(x, 150, 484, 330), Color(Hud.NAVY, 0.88), 0)
+		h.rect(Rect2(x, 150, 484, 460), Color(Hud.NAVY, 0.88), 0)
 		var y := 172.0
 		if _regras:
 			# regulamento: como é na competição de verdade e o que esta versão encurta
@@ -999,9 +1007,8 @@ func _list(h: Hud) -> void:
 				y += 26
 				y += _help_line(h, Vector2(x + 26, y), str(rg[k]), 436, 19.0) + 10
 		else:
-			for s: String in e["ajuda"]:
-				y += _help_line(h, Vector2(x + 26, y), s, 436) + 12
-		y = 494
+			_help_box(h, Vector2(x + 26, y), e["ajuda"], 436, 425)
+		y = 624
 		h.rect(Rect2(x, y, 484, 84), Color(Hud.NAVY, 0.88), 0)
 		if e.has("rm"):
 			h.text(Vector2(x + 26, y + 24), "Recorde mundial: " + mark(e, float(e["rm"])), 22, Hud.GOLD, "texto_forte", -1)
@@ -1010,12 +1017,12 @@ func _list(h: Hud) -> void:
 		else:
 			h.text(Vector2(x + 26, y + 42), "Melhor colocação: " + ("%dº" % int(Save.d["total"][e["id"]]) if Save.d["total"].has(e["id"]) else "ainda não disputou"), 22, Hud.WHITE, "texto_forte", -1)
 		var cod := str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA")))
-		var pr := Rect2(x, 592, 484, 62)
+		var pr := Rect2(x, 722, 484, 62)
 		h.clickables.append([pr, "pais"])
 		h.rect(pr, Color(Hud.NAVY2, 0.95), 0)
-		h.flag(cod, Rect2(x + 26, 606, 46, 34))
-		h.text(Vector2(x + 88, 623), Person.country(cod)["nome"], 26, Hud.WHITE, "texto_forte", -1)
-		h.key(Vector2(x + 420, 623), "x", 32)
+		h.flag(cod, Rect2(x + 26, 736, 46, 34))
+		h.text(Vector2(x + 88, 753), Person.country(cod)["nome"], 26, Hud.WHITE, "texto_forte", -1)
+		h.key(Vector2(x + 420, 753), "x", 32)
 	h.hint("{ok} disputa  ·  {left}{right} esporte  ·  {x} país  ·  {y} " + ("controles" if _regras else "regras") + "  ·  {back} volta", -1, 22)
 
 
@@ -1037,28 +1044,50 @@ static func mark(e: Dictionary, v: float) -> String:
 	return Sport.num(v, int(e.get("dec", 2))) + " " + str(e.get("un", ""))
 
 
+## Textos de ajuda numa caixa: a letra diminui até tudo caber em `room` de altura. O tamanho achado fica guardado.
+var _fit := {}
+func _help_box(h: Hud, p: Vector2, lines: Array, w: float, room: float) -> void:
+	var id := "%d %d %.1f %s" % [w, room, h.text_w("M", 22.0, "texto"), "|".join(lines)]
+	if not _fit.has(id):
+		var sz := 23.0
+		var tall := INF
+		while tall > room and sz > 13.0:
+			sz -= 1.0
+			tall = -sz * 0.55
+			for q: String in lines:
+				tall += _help_line(h, Vector2.ZERO, q, w, sz, false) + sz * 0.55
+		_fit[id] = sz
+	var k: float = _fit[id]
+	var y := 0.0
+	for q: String in lines:
+		y += _help_line(h, p + Vector2(0, y), q, w, k) + k * 0.55
+
+
 ## Linha de ajuda com teclas no meio do texto e quebra de linha. Devolve a altura.
-func _help_line(h: Hud, p: Vector2, s: String, w: float, sz := 22.0) -> float:
+func _help_line(h: Hud, p: Vector2, s: String, w: float, sz := 22.0, draw := true) -> float:
 	var x := 0.0
 	var y := 14.0
 	var step := 34.0 if sz >= 22.0 else sz + 8.0
+	var ks := 28.0 * minf(1.0, (sz + 2.0) / 24.0)
 	for part in s.replace("{", " {").replace("}", "} ").split(" ", false):
 		if part.begins_with("{"):
 			var b := part.substr(1, part.length() - 2)
-			var kw := h.key_w(b, 28)
+			var kw := h.key_w(b, ks)
 			if x + kw > w:
 				x = 0
 				y += step
-			h.key(p + Vector2(x, y), b, 28)
+			if draw:
+				h.key(p + Vector2(x, y), b, ks)
 			x += kw + 7
 		else:
 			var tw := h.text_w(part + " ", sz, "texto")
 			if x + tw > w:
 				x = 0
 				y += step
-			h.text(p + Vector2(x, y), part, sz, Hud.WHITE, "texto", -1)
+			if draw:
+				h.text(p + Vector2(x, y), part, sz, Hud.WHITE, "texto", -1)
 			x += tw
-	return y + 16.0
+	return y + minf(16.0, sz * 0.73)
 
 
 ## Créditos e licenças do que o jogo usa. O texto completo fica em CREDITOS.md.
@@ -1099,7 +1128,7 @@ func _records(h: Hud) -> void:
 		var r := Rect2(70, y, h.W - 140, 42)
 		h.clickables.append([r, str(i)])
 		h.slab(r, Color(Hud.CORAL, 0.75) if i == sel else Color(1, 1, 1, 0.06), 12)
-		h.text(Vector2(100, y + 21), "%s · %s, %s" % [e["prova"], e["esporte"], {"m": "masculino", "f": "feminino", "x": "misto"}[e["sexo"]]], 23, Hud.WHITE, "texto_forte", -1, 0, h.W * 0.32)
+		h.text(Vector2(100, y + 21), "%s · %s, %s" % [e["prova"], e["esporte"], SEX[e["sexo"]]], 23, Hud.WHITE, "texto_forte", -1, 0, h.W * 0.32)
 		if e.has("rm"):
 			h.text(Vector2(h.W * 0.52, y + 21), mark(e, float(e["rm"])), 24, Hud.GOLD, "numero", 1)
 		var rr: Dictionary = Save.d["recordes"].get(e["id"], {})
@@ -1246,11 +1275,9 @@ func _card(h: Hud, solid: float) -> void:
 	var y := h.H * 0.5 - 230.0
 	h.slab(Rect2(x, y, 640, 104), Color(Hud.CORAL, 0.97), 22)
 	h.text(Vector2(x + 44, y + 40), str(ev["prova"]).to_upper(), 52, Hud.WHITE, "destaque", -1, 0, 560)
-	h.text(Vector2(x + 44, y + 80), "%s · %s" % [ev["esporte"], {"m": "masculino", "f": "feminino", "x": "misto"}[ev["sexo"]]], 24, Hud.WHITE, "texto_forte", -1)
-	h.rect(Rect2(x, y + 108, 618, 300), Color(Hud.NAVY, 0.9), 0)
-	var yy := y + 130
-	for s: String in ev["ajuda"]:
-		yy += _help_line(h, Vector2(x + 34, yy), s, 556) + 12
+	h.text(Vector2(x + 44, y + 80), "%s · %s" % [ev["esporte"], SEX[ev["sexo"]]], 24, Hud.WHITE, "texto_forte", -1)
+	h.rect(Rect2(x, y + 108, 618, 330), Color(Hud.NAVY, 0.9), 0)
+	_help_box(h, Vector2(x + 34, y + 126), ev["ajuda"], 556, 300)
 	if not people.is_empty():
 		# a ficha de quem está em destaque: o seu atleta e, com esquerda e direita, cada adversário
 		var i := clampi(sport.destaque if sport != null and solid < 0.5 else 0, 0, people.size() - 1)

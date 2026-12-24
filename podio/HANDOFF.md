@@ -1,13 +1,33 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 23/12/2026. Branch: `claude/podio-profundidade`. Versão **0.7.0**: segunda leva da frente "Aprofundar
-todos os esportes do Pódio". Somam 53 provas com jogo mais fundo e cenário próprio (às 38 da 0.6.0 juntaram-se pistola,
-carabina, arco, skeet, levantamento masculino e feminino, golfe, 100m, 110mb, 4x100 e as seis da escalada), materiais por classe
-com chanfro e texturas em todo o cenário, luz de ginásio com sombras curtas e sombra de contato, areia e grama mais
-naturais, e atletas que não patinam mais, seguem a bola com a cabeça e respiram parados; chute, passe, goleiro, arremesso do handebol e do basquete, rebote, saque e golpes do tênis,
-reação ao golpe no boxe e projeções do judô refeitos.
-O mapa do que cada prova ainda precisa está em "O que falta" e no bloco "Frente de profundidade" abaixo.
+Atualizado em 24/12/2026. Branch: `claude/project-thread-u9rf15`. Versão **1.0.0**, feita sobre a `main` (0.7.0) mais a
+frente de basquete e vôlei (`claude/podio-prof-quadra`). **152 provas de 49 esportes**: cada prova do jogo que o programa
+oficial tem nos dois sexos agora existe nos dois.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
+
+### O que entrou na 1.0
+
+- **41 provas novas** que completam masculino e feminino. Em `data/esportes.json` cada uma tem `"par"` com o id da prova
+  irmã, de onde vem o estilo do ginásio (`Arch.style`). Diferenças reais: barreiras de 100 m (primeira a 13,00 m, intervalo
+  de 8,50 m, 0,838 m de altura), solo masculino com cinco diagonais e sem música, K1 1000 m, marcas e recordes próprios.
+- **Equilíbrio medido** com o robô em 152 provas e 4 sementes (608 rodadas, nenhuma sem terminar). Reequilibradas depois
+  disso: flag, futebol, hóquei, polo, beisebol, boxe, 100 m e 100 m com barreiras femininos, distância e dardo femininos,
+  peso feminino, altura, vara, 200 medley feminino, skeet, slalom feminino, BMX corrida, boulder, velocidade masculina,
+  adestramento e keirin. Lugares depois dos ajustes, logo abaixo.
+- **Dardo feminino**: voava devagar demais para baixar a ponta, caía chapado e era anulado mesmo no ângulo ideal
+  (`FieldFly.step`). Em dois de quatro sorteios o robô ficava sem marca.
+- **Flag**: na defesa você começa com quem pressiona o lançador; antes o controlado largava o recebedor que devia marcar.
+- **Futebol e hóquei**: rivais chutam mais; goleiro de hóquei defende (antes, zero defesas).
+- **Beisebol e softbol**: três dos nove rebatedores são canhotos (`Strokes.mirror`). `CANHOTO=1` põe todos, para foto.
+- **Menus**: a ajuda escolhe o tamanho da letra para caber na caixa (`Game._help_box`), a lista de provas diz masculino ou
+  feminino. `menu_shot --telas=lista:PROVA` fotografa a ajuda de uma prova.
+- **Sunga dos saltos** com corte reto: a antiga sumia atrás da coxa no carpado e no grupado.
+
+Lugares do robô depois dos ajustes (sementes em ordem): flag m/f 4 ouros em 10 torneios; futebol m 1 a 4, f 1, 1, 2, 3;
+hóquei m 2, 2, 4, f 2, 3, 4; polo m 1, 4, 4, f 1, 1, 4; beisebol 1, 2, 2, 4; boxe m 2, 1, 2, 3, f 2, 3, 1, 2; 100 m com barreiras 3, 1, 5, 1, 2, 4;
+100 m f 1, 1, 2, 1; distância f 2, 4, 6, 8; dardo f 2, 1, 5, 1; vara f 2, 2, 1; medley f 3, 2, 3; BMX m 1, 2, 1, f 2, 3, 1;
+adestramento 1, 1, 2; velocidade m 3, 2, 2, 2; keirin m 5, 6, 7, 6. Ainda pendem para o ouro: arco, BMX freestyle, park feminino, triplo
+masculino e vela. Ainda pendem para o fim: plataforma feminina, sincronizado, cama elástica.
 
 ## O pedido do dono
 
@@ -17,7 +37,7 @@ Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no
 3. Suporte total a controles. Feito, testado só com controle simulado.
 4. Roupas melhores, com física no tecido. Feito.
 5. Usar no surfe e na natação a água do jogo de surfe (Swellborn). Natação, saltos, nado artístico e polo feitos.
-   Surfe feito. Faltam águas abertas e triatlo.
+   Surfe, águas abertas e triatlo feitos.
 6. Finalizar o resto dos esportes, opções de câmera, acessibilidade, movimentação melhor e mais realista, provas mais
    divertidas, gráficos melhores, física de bola e de rede, sombras e iluminação, animações, IA dos concorrentes,
    regulamento e formatos oficiais. Em andamento: ver "O que falta".
@@ -69,10 +89,7 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 ## Estado
 
 <!-- estado -->
-**111 provas de 49 esportes.** Todas começam, jogam com o robô e terminam sozinhas (sementes 1, 2 e 3, sem tela, em
-23/12/2026). `tools/ci.sh` roda isso e é o que o GitHub executa em `.github/workflows/verificar-podio.yml`.
-No mesmo dia, `flow_test --dias=12` passou com a campanha inteira (113 provas, do título à cerimônia final) e `pad_test`
-passou inteiro.
+@@ESTADO@@
 
 ### O que entrou na 0.5
 
@@ -499,13 +516,12 @@ usa o desenho dele. Calibrar: `bash tools/run.sh gym_sim`. Foto da rival: `GYM_E
 <!-- falta -->
 A frente "Aprofundar todos os esportes do Pódio" cuida dos itens 1 a 4 (regras, controles, modos, IA, equilíbrio e cenários).
 
-1. **Revisão geral** de física, diversão, luz e IA dos rivais, esporte por esporte. Já se sabe:
-   - Flag: o robô termina quase sempre em 4º. Futebol: rivais fracos contra o robô, poucos escanteios e laterais.
-   - Rúgbi masculino fácil. Hóquei e polo com poucos chutes. Basquete: rivais quase não acertam de três.
-   - Skate: notas ajustadas só contra o robô, que raramente cai. BMX sem equilíbrio nem manual.
-   - Beisebol e softbol: o robô não ganha ouro, e houve um jogo com 11 corridas numa entrada. Todo rebatedor é destro.
-   - O robô ganha quase sempre a escalada, o pentatlo e o hipismo; a grama do golfe está verde demais.
-2. Encurtar o tênis de mesa (`mesa_m`). Sugestão: ganhar em 7.
+1. **Uma pessoa jogar.** Tudo foi medido com o robô. O que mais precisa de mão humana: dificuldade, clareza da ajuda e
+   ritmo das provas longas (pentatlo passa de 8 minutos, beisebol de 7, basquete de 6).
+2. **Aprofundar** as provas que ainda estão no primeiro formato: fundo (`race_pace.gd`), times de `team.gd`, flag, rúgbi,
+   rodas (`dirt.gd`, `skate.gd`), taco, slalom, surfe e vela. Skate: o robô raramente cai. BMX sem equilíbrio nem manual.
+   Provas oficiais que faltam: as outras distâncias e categorias de peso, duplas, equipes, revezamentos de natação,
+   velocidade e omnium no ciclismo de pista, contrarrelógio, ginástica por aparelho restante e fita por equipes.
 3. Cenários: geometria e textura de arenas, torcida, cestas, grama e mobília.
 4. Hipismo e pentatlo: os rivais são simulados em números (não aparecem na pista, a não ser um na pista de obstáculos e
    todos na corrida com tiro a laser); som de cascos; saltos do concurso completo no estádio.
@@ -520,15 +536,20 @@ A frente "Aprofundar todos os esportes do Pódio" cuida dos itens 1 a 4 (regras,
   a cerimônia, em cinco instantes; hipismo e pentatlo, em tiras de fotos e com o robô. Ninguém jogou essas provas à mão.
 - Pessoa jogando, controle de verdade, desempenho em placa de vídeo real (até aqui só por software).
 - Visual depois das mudanças: futebol, handebol, críquete, rúgbi, flag, vôlei de praia, park e BMX foram vistos só em uma foto
-  cada, sem erro aparente. Hóquei, polo, lacrosse e 3x3 não foram vistos. Barreira, cartões, escanteio, lateral, enterrada e
+  cada, sem erro aparente. Hóquei, polo, lacrosse e 3x3 foram vistos em uma foto cada na 1.0. Barreira, cartões, escanteio, lateral, enterrada e
   rebote também não.
 - Nenhuma partida foi conferida especificamente com expulsão.
 - Críquete jogado por uma pessoa: só o robô jogou.
 - Beisebol e softbol jogados por uma pessoa: só o robô jogou, e as fotos cobrem rebatida, arremesso e defesa, não o home run
   nem a escorregada na base.
 - Os cristais dos collants depois do último acerto de posição não foram fotografados de novo.
-- O `.exe` no Windows. O pacote 0.3 exportado para Linux, com o mesmo conteúdo, passou em 11 provas e desenhou os menus; o Wine daqui não abre nem o
+- O `.exe` no Windows. @@EXPORT@@ o Wine daqui não abre nem o
   executável oficial do Godot, então o do Windows só pode ser testado num PC.
+
+## PR #290
+
+Existe um PR antigo, o #290 ("Pódio 1.0.0", branch `claude/project-thread-ddmyl1`), que partiu da 0.2.0 e entra em conflito
+com a `main`. Esta 1.0 substitui aquela: dele só vieram os dados de masculino e feminino. O dono precisa fechá-lo.
 
 ## Origem dos materiais
 

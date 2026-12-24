@@ -1,5 +1,5 @@
 extends Node
-## Fotos dos menus: percorre as telas do jogo. --telas=menu,pais,...
+## Fotos dos menus: percorre as telas do jogo. --telas=menu,pais,lista:arco,...
 func _ready() -> void:
 	var g: Node = (load("res://scripts/core/game.gd") as Script).new()
 	get_tree().root.add_child.call_deferred(g)
@@ -69,6 +69,13 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl.replace(":", "_"), 0.9)
 			g.set_process(true)
 			continue
+		elif tl.begins_with("lista:"):
+			# lista:PROVA mostra a ajuda daquela prova
+			g.state = "lista"
+			g._regras = false
+			for k in DB.sports.size():
+				if str(DB.sports[k]["id"]) == tl.get_slice(":", 1):
+					g.sel = k
 		elif tl == "regras":
 			# a lista de provas com o regulamento aberto
 			g.state = "lista"
@@ -80,5 +87,5 @@ func _ready() -> void:
 			g.sel = 3
 		for i in 2:
 			await get_tree().process_frame
-		get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl, 0.9)
+		get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl.replace(":", "_"), 0.9)
 	OS.kill(OS.get_process_id())
