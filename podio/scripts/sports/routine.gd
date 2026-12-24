@@ -103,7 +103,8 @@ func _setup() -> void:
 	hype_base = 0.16
 	intro_len = 5.0
 	wk = byd(1.2, 1.0, 0.86) * Sport.ease_k()
-	for n in (GymPerf.SLOTS[kind] as Array).size():
+	GymPerf.masc = str(ev["sexo"]) == "m"
+	for n in GymPerf.slots(kind).size():
 		picks.append(1)
 	bot_skill = 0.66 + 0.28 * rng.randf()
 	if kind == "nado":
@@ -446,7 +447,10 @@ func _intro_cam(u: float) -> void:
 
 
 func _play() -> void:
-	Sfx.music({"solo": "samba", "fita": "valsa", "nado": "valsa", "trave": "tensao", "barra": "tensao", "paralelas": "tensao"}[kind], 0.8)
+	if kind == "solo" and GymPerf.masc:
+		pass                           # o solo masculino é sem música
+	else:
+		Sfx.music({"solo": "samba", "fita": "valsa", "nado": "valsa", "trave": "tensao", "barra": "tensao", "paralelas": "tensao"}[kind], 0.8)
 	mode = "monta"
 	mt = 0.0
 	_board()
@@ -1639,7 +1643,7 @@ func _hud(h: Hud) -> void:
 
 
 func _hud_monta(h: Hud) -> void:
-	var sl: Array = GymPerf.SLOTS[kind]
+	var sl: Array = GymPerf.slots(kind)
 	var x := 48.0
 	var y := 150.0
 	var w := 640.0

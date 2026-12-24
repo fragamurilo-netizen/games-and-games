@@ -1,5 +1,5 @@
 extends Sport
-## Corridas rápidas na pista: 100 m, 110 m com barreiras e revezamento 4x100 m.
+## Corridas rápidas na pista: 100 m, 110 m (ou 100 m) com barreiras e revezamento 4x100 m.
 ##
 ## Largada de verdade: ajuste dos blocos (agrupado, médio, alongado), "às suas marcas", "prontos" e tiro; tempo de
 ## reação medido pelo sensor do bloco, e reação abaixo de 0,100 s é queima. Encurtado: a primeira queima de cada
@@ -16,8 +16,8 @@ extends Sport
 ## deixar o bastão cair. Foto-finish com milésimos quando dois tempos empatam no centésimo.
 ## Teste: QUEIMA=n faz o robô queimar as n primeiras largadas.
 
-const H_FIRST := 13.72
-const H_GAP := 9.14
+var h_first := 13.72               # 110 m; nos 100 m femininos são 13,00 e 8,50
+var h_gap := 9.14
 const H_TAKE := 2.10               # distância ideal de impulso antes da barreira
 const H_LAND := 1.45
 const CAD := 4.6                   # passadas por segundo na saída dos blocos
@@ -103,6 +103,9 @@ func runner(i: int, leg := -1) -> Athlete:
 
 func _setup() -> void:
 	Venues.athletics(self, str(ev["p"].get("ceu", "dia")))
+	if fem:
+		h_first = 13.0
+		h_gap = 8.5
 	vmax = 11.95 if not fem else 10.75
 	dbg_fs = OS.get_environment("QUEIMA").to_int()
 	if not relay:
@@ -180,7 +183,7 @@ func _marks_paint() -> void:
 		it.append(across.call(0.0))
 		if hurdles > 0:
 			for k in hurdles:
-				var hs := H_FIRST + H_GAP * k
+				var hs := h_first + h_gap * k
 				for e: float in [-0.58, 0.58]:
 					var a := _pos(i, hs - 0.05, e).origin
 					var c := _pos(i, hs + 0.05, e).origin
@@ -236,7 +239,7 @@ func _build_hurdles() -> void:
 		for k in hurdles:
 			var n := PropsPista.hurdle(hh)
 			add_child(n)
-			n.transform = _pos(i, H_FIRST + H_GAP * k)
+			n.transform = _pos(i, h_first + h_gap * k)
 			row.append(n)
 		bars.append(row)
 
@@ -288,7 +291,7 @@ func _furniture() -> void:
 	var fs: Array = []
 	if hurdles > 0:
 		for k in range(0, hurdles, 2):
-			var p := Vector3(Venues.TL - dist + H_FIRST + H_GAP * k, 0, Venues.TR - 1.6)
+			var p := Vector3(Venues.TL - dist + h_first + h_gap * k, 0, Venues.TR - 1.6)
 			fs.append(PropsCampo.judge_seat(b, Props.facing(p, p + Vector3(0, 0, 1))))
 	Props.people(self, fs, true, 43)
 	var zs: Array = []
@@ -339,8 +342,8 @@ func _plan_rivals() -> void:
 			continue
 		var pw := power(i)
 		var best := {100.0: [9.72, 10.62], 110.0: [12.95, 14.1], 400.0: [37.3, 40.2]}
-		var bf := {100.0: [10.72, 11.6], 110.0: [12.35, 13.4], 400.0: [41.8, 44.6]}
-		var r0: Array = (bf if fem else best).get(dist, best[100.0])
+		var bf := {100.0: [10.72, 11.6], 400.0: [41.8, 44.6]}
+		var r0: Array = [12.35, 13.4] if fem and hurdles > 0 else (bf if fem else best).get(dist, best[100.0])
 		var tt := lerpf(r0[1], r0[0], clampf((pw - 0.35) / 0.65, 0, 1.05)) + rng.randfn(0.0, 0.07)
 		if not relay:
 			tt -= wind * 0.05 * dist / 100.0
@@ -711,7 +714,7 @@ func _stride(v: float, adj := 9.0) -> float:
 ## Pisadas previstas a partir da próxima, até a barreira.
 func _plants(r: Dictionary, adj := 9.0) -> Array:
 	var out: Array = []
-	var hs := H_FIRST + H_GAP * int(r["h"])
+	var hs := h_first + h_gap * int(r["h"])
 	var p := float(r["pn"])
 	var ls := _stride(float(r["v"]), adj)
 	while p < hs - 0.6 and out.size() < 12:
@@ -724,7 +727,7 @@ func _my_hurdles(r: Dictionary) -> void:
 	var k := int(r["h"])
 	if k >= hurdles:
 		return
-	var hs := H_FIRST + H_GAP * k
+	var hs := h_first + h_gap * k
 	var s := float(r["s"])
 	if float(r["jump"]) >= 0.0:
 		# no ar: passa a barreira e cai do outro lado
@@ -759,7 +762,7 @@ func _takeoff(r: Dictionary, k: int, gap: float, forced: bool) -> void:
 	r["forced"] = forced
 	# perna de impulso: com 3 passadas entre barreiras o impulso é sempre na mesma perna
 	r["wrong"] = k > 0 and int(r["pc"]) % 2 == 0
-	r["land"] = H_FIRST + H_GAP * k + H_LAND + (0.15 if bool(r["alto"]) else 0.0)
+	r["land"] = h_first + h_gap * k + H_LAND + (0.15 if bool(r["alto"]) else 0.0)
 	note("barreira %d e=%.2f passadas %d" % [k + 1, gap - H_TAKE, int(r["pc"])])
 
 
@@ -960,7 +963,7 @@ func _rival(i: int, dt: float) -> void:
 	r["v"] = _curve(float(r["pk"]), r, tt, float(r["s"])) * (1.0 - float(r["pen"]))
 	r["s"] += float(r["v"]) * dt
 	if hurdles > 0 and int(r["h"]) < hurdles:
-		var gap := H_FIRST + H_GAP * int(r["h"]) - float(r["s"])
+		var gap := h_first + h_gap * int(r["h"]) - float(r["s"])
 		if gap < H_TAKE and float(r["jump"]) < 0.0:
 			r["jump"] = 0.0
 		if gap < 0.0:
@@ -1296,7 +1299,7 @@ func _choice_hud(h: Hud) -> void:
 
 ## Faixa das barreiras: pisadas previstas até a próxima barreira e a faixa boa de impulso.
 func _hurdle_hud(h: Hud, r: Dictionary) -> void:
-	var hs := H_FIRST + H_GAP * int(r["h"])
+	var hs := h_first + h_gap * int(r["h"])
 	var s := float(r["s"])
 	var span := 9.0
 	var rc := Rect2(h.W * 0.5 - 330, h.H - 262, 660, 44)
@@ -1432,7 +1435,7 @@ func _bot_hurdles(r: Dictionary) -> void:
 	if bot_off == 0.0:
 		bot_off = rng.randfn(0.0, 0.26) + 0.0001
 		bot_kind = 1 if rng.randf() < 0.2 else 0
-	var hs := H_FIRST + H_GAP * int(r["h"])
+	var hs := h_first + h_gap * int(r["h"])
 	var pl := _plants(r, 0.0)
 	if pl.is_empty():
 		return

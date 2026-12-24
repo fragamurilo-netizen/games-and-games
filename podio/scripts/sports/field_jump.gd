@@ -1044,7 +1044,7 @@ func _vault(dt: float) -> void:
 	# vara dura sem energia não dobra: devolve o atleta
 	var lack := maxf(0.0, float(pl["need"]) - last_e)
 	var dx := depth - float(POSTS[post_i])
-	var reach := (4.5 if not fem else 3.6) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6
+	var reach := (4.5 if not fem else 3.5) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6
 	var eff := reach - 1.6 * dx * dx
 	var hy := _vault_body(a, fly, reach, depth)
 	slow = 0.5 if u > 0.7 and u < 1.15 else 1.0

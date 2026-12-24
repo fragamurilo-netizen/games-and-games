@@ -19,6 +19,36 @@ const SEQ := {"esp": ["right", "down", "left", "up"], "ser": ["up", "down"], "ci
 const PAD_NAME := {"esp": "ESPIRAL", "ser": "SERPENTINA", "cir": "CÍRCULOS"}
 
 # grupo: [rótulo, técnica, [[nome, valor, folga, parâmetros] x 3]]  (do mais seguro ao mais arriscado)
+## O solo masculino não tem dança: são cinco diagonais. Use slots(kind), que troca a lista quando `masc` está ligado.
+static var masc := false
+const SOLO_M := [
+	["1ª diagonal", "acro", [
+		["Rodante e duplo grupado", 0.4, 1.1, {"need": 720.0, "T": 1.08, "sh": "gru"}],
+		["Rodante e duplo carpado", 0.5, 0.95, {"need": 720.0, "T": 1.1, "sh": "car"}],
+		["Rodante e duplo esticado com pirueta", 0.8, 0.76, {"need": 720.0, "T": 1.16, "sh": "est", "tw": 360.0}]]],
+	["2ª diagonal", "acro", [
+		["Reversão e mortal para frente", 0.2, 1.2, {"need": 360.0, "T": 0.9, "sh": "gru", "fr": 1}],
+		["Reversão e mortal esticado com pirueta", 0.4, 1.0, {"need": 360.0, "T": 0.98, "sh": "est", "fr": 1, "tw": 360.0}],
+		["Reversão e duplo mortal para frente", 0.6, 0.82, {"need": 720.0, "T": 1.1, "sh": "gru", "fr": 1}]]],
+	["3ª diagonal", "acro", [
+		["Rodante e mortal esticado com pirueta", 0.2, 1.2, {"need": 360.0, "T": 0.96, "sh": "est", "tw": 360.0}],
+		["Rodante e mortal com dupla pirueta", 0.3, 1.0, {"need": 360.0, "T": 1.0, "sh": "est", "tw": 720.0}],
+		["Rodante e mortal com tripla pirueta", 0.5, 0.78, {"need": 360.0, "T": 1.04, "sh": "est", "tw": 1080.0}]]],
+	["4ª diagonal", "acro", [
+		["Reversão e mortal carpado", 0.2, 1.2, {"need": 360.0, "T": 0.9, "sh": "car", "fr": 1}],
+		["Reversão e mortal com dupla pirueta", 0.4, 0.98, {"need": 360.0, "T": 1.0, "sh": "est", "fr": 1, "tw": 720.0}],
+		["Reversão e duplo carpado para frente", 0.7, 0.78, {"need": 720.0, "T": 1.12, "sh": "car", "fr": 1}]]],
+	["Diagonal final", "acro", [
+		["Rodante e mortal carpado", 0.2, 1.15, {"need": 360.0, "T": 0.92, "sh": "car"}],
+		["Rodante e duplo carpado", 0.5, 0.95, {"need": 720.0, "T": 1.1, "sh": "car"}],
+		["Rodante e duplo com dupla pirueta", 0.7, 0.74, {"need": 720.0, "T": 1.16, "sh": "gru", "tw": 720.0}]]],
+]
+
+
+static func slots(k: String) -> Array:
+	return SOLO_M if masc and k == "solo" else SLOTS[k]
+
+
 const SLOTS := {
 	"solo": [
 		["1ª diagonal", "acro", [
@@ -230,7 +260,7 @@ func _init(k: String, picks: Array, sd: int, window := 1.0, sk := 0.7) -> void:
 	rng.seed = sd
 	wk = window
 	skill = sk
-	var sl: Array = SLOTS[k]
+	var sl: Array = slots(k)
 	for n in sl.size():
 		var o: Array = sl[n][2][clampi(int(picks[n]), 0, 2)]
 		var d: Dictionary = (o[3] as Dictionary).duplicate()
@@ -253,7 +283,7 @@ func _init(k: String, picks: Array, sd: int, window := 1.0, sk := 0.7) -> void:
 ## Valor de partida de uma série (todos os elementos valendo).
 static func d_of(k: String, picks: Array) -> float:
 	var v := float(BASE[k])
-	var sl: Array = SLOTS[k]
+	var sl: Array = slots(k)
 	for n in sl.size():
 		v += float(sl[n][2][clampi(int(picks[n]), 0, 2)][1])
 	return v
@@ -262,7 +292,7 @@ static func d_of(k: String, picks: Array) -> float:
 ## Série que um atleta com esta habilidade escolheria.
 static func ai_picks(k: String, sk: float, r: RandomNumberGenerator) -> Array:
 	var out: Array = []
-	for n in (SLOTS[k] as Array).size():
+	for n in slots(k).size():
 		out.append(clampi(int(round((sk - 0.5) / 0.4 * 2.0 + r.randfn(0.0, 0.55))), 0, 2))
 	return out
 

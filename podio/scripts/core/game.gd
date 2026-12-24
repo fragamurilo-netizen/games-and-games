@@ -1099,7 +1099,7 @@ func _records(h: Hud) -> void:
 		var r := Rect2(70, y, h.W - 140, 42)
 		h.clickables.append([r, str(i)])
 		h.slab(r, Color(Hud.CORAL, 0.75) if i == sel else Color(1, 1, 1, 0.06), 12)
-		h.text(Vector2(100, y + 21), "%s · %s" % [e["prova"], e["esporte"]], 23, Hud.WHITE, "texto_forte", -1, 0, h.W * 0.32)
+		h.text(Vector2(100, y + 21), "%s · %s, %s" % [e["prova"], e["esporte"], {"m": "masculino", "f": "feminino", "x": "misto"}[e["sexo"]]], 23, Hud.WHITE, "texto_forte", -1, 0, h.W * 0.32)
 		if e.has("rm"):
 			h.text(Vector2(h.W * 0.52, y + 21), mark(e, float(e["rm"])), 24, Hud.GOLD, "numero", 1)
 		var rr: Dictionary = Save.d["recordes"].get(e["id"], {})

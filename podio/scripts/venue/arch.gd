@@ -262,8 +262,9 @@ static func style(parent: Node, o: Dictionary, rows: int) -> Array:
 	var sp := Grass._scene(parent)
 	if sp is Sport:
 		var ev: Dictionary = (sp as Sport).ev
-		if STYLES.has(str(ev.get("id", ""))):
-			st = (STYLES[str(ev["id"])] as Array).duplicate()
+		var id := str(ev.get("par", ev.get("id", "")))      # a versão do outro sexo usa o mesmo ginásio
+		if STYLES.has(id):
+			st = (STYLES[id] as Array).duplicate()
 		elif STYLES.has(str(ev.get("script", ""))):
 			st = (STYLES[str(ev["script"])] as Array).duplicate()
 	if o.has("porte"):
