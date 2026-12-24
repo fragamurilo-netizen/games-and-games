@@ -91,7 +91,8 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 <!-- estado -->
 **152 provas de 49 esportes.** Todas começam, jogam com o robô e terminam sozinhas: `tools/ci.sh` na versão final passou em
 152 de 152 (semente 1, sem tela, em 24/12/2026) e é o que o GitHub executa em `.github/workflows/verificar-podio.yml`.
-`pad_test` passou. Campanha: ver "Não verificado".
+`pad_test` passou. A campanha inteira (`flow_test --dias=12`, 154 provas do título à cerimônia final, uns 40 minutos) passou;
+ela começou antes dos últimos acertos de menu, e `flow_test --dias=1` passou de novo com o código final.
 
 ### O que entrou na 0.5
 
@@ -534,7 +535,6 @@ A frente "Aprofundar todos os esportes do Pódio" cuida dos itens 1 a 4 (regras,
 
 ## Não verificado
 
-- Campanha inteira (`flow_test --dias=12`) com 152 provas: a rodada ainda não tinha terminado quando isto foi escrito.
 - Da 0.5: tudo foi visto só em foto, com vídeo por software. A queda nova do skate foi vista numa sequência forçada;
   a cerimônia, em cinco instantes; hipismo e pentatlo, em tiras de fotos e com o robô. Ninguém jogou essas provas à mão.
 - Pessoa jogando, controle de verdade, desempenho em placa de vídeo real (até aqui só por software).
