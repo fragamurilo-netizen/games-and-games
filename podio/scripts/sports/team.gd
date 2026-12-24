@@ -1509,6 +1509,9 @@ func _keeper_read(s: int, to: Vector3, T: float, d: float) -> void:
 		return
 	var lat := absf(to.x - gk.p.x)
 	var need := 0.16 + maxf(0.0, lat - 0.45) / (5.2 if kind != "polo" else 3.6) + maxf(0.0, y - 1.7) * 0.10
+	# o goleiro do hóquei fecha o gol com caneleiras e luvas grandes: precisa de menos tempo
+	if kind == "hoquei":
+		need -= 0.13
 	var pr := smoothstep(-0.16, 0.24, T - need) * (0.52 + 0.34 * skill(gk)) + (0.10 if lat < 0.35 else 0.0)
 	if s == 0:
 		pr *= byd(1.12, 1.0, 0.9)
@@ -1990,8 +1993,8 @@ func _ai_owner(dt: float) -> void:
 	if float(m.data["dec"]) <= 0.0:
 		m.data["dec"] = rng.randf_range(0.28, 0.5)
 		var q := _quality(m)
-		# no futebol o rival chuta de mais longe e com mais vontade: conduzindo até a cara do gol, perdia a bola antes
-		if rng.randf() < q * lerpf(0.75, 1.25, skill(m)) * (byd(1.2, 1.7, 2.0) if s == 1 and kind == "futebol" else 1.0):
+		# no futebol e no hóquei o rival chuta de mais longe e com mais vontade: conduzindo até a cara do gol, perdia a bola antes
+		if rng.randf() < q * lerpf(0.75, 1.25, skill(m)) * (byd(1.2, 1.7, 2.0) if s == 1 and kind in ["futebol", "hoquei"] else 1.0):
 			_shoot(m, _corner(s), rng.randf_range(0.15, 0.72))
 			return
 		var o := _option(m)
@@ -2076,7 +2079,7 @@ func _quality(m: Mover) -> float:
 	if d > A:
 		return 0.0
 	var ang := atan2(absf(m.p.x), absf(g.z - m.p.z))
-	var q := pow(1.0 - (d - float(C["area"])) / maxf(A - float(C["area"]) + 0.5, 1.0), 1.1)
+	var q := pow(1.0 - (d - float(C["area"])) / maxf(A - float(C["area"]) + 0.5, 1.0), {"hoquei": 0.45, "polo": 0.8}.get(kind, 1.1) as float)
 	q *= 1.0 - smoothstep(0.9, 1.4, ang)
 	q *= lerpf(0.45, 1.0, smoothstep(0.3, 1.3, _lane(m, g)))
 	# ataque demorado: o juiz marca jogo passivo, então o time arrisca
