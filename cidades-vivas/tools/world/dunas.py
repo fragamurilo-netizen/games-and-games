@@ -62,13 +62,14 @@ def bake(seed):
     elev = low+(256.0*raster[:, :, 0]+raster[:, :, 1])*(high-low)/65535.0
     eligible = np.isin(raster[:, :, 2], [1, 12])  # areia ou restinga sem via, água e área urbana
     x0, z0, res = meta['x0'], meta['z0'], meta['res']
-    assert res == 20 and meta['celula'] == CELL
+    assert meta['celula'] == CELL
+    half = res*0.5 + 1          # meia amostra do raster (11 m na grade de 20 m)
     # Corredor de areia livre entre a água e a primeira crista.
     clearance = distance_transform_edt(eligible)*res
     rows, cols = np.nonzero(eligible)
     tiles = set()
-    for dx in (-11, 11):
-        for dz in (-11, 11):
+    for dx in (-half, half):
+        for dz in (-half, half):
             tiles.update(zip(((x0+cols*res+dx)//CELL).astype(int),
                              ((z0+rows*res+dz)//CELL).astype(int)))
     guards = list(blockers(meta))

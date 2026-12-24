@@ -666,6 +666,113 @@ Estado do `drive_test` (16/12, 22:30 UTC): passa inteiro (fatia 590 m sem batida
 Melhoria futura: fazer a rampa já no `bake_world.py` (perfil das pontes de vias sem perfil),
 para o mapa 2D e o jogo baterem.
 
+### Mapa menor e caprichado: recorte A (21/12, branch `claude/project-thread-mphh09`, base main 44c7b443)
+
+Pedido do Murilo: reduzir o mapa e caprichar muito mais, com jogos de mundo aberto como régua.
+Ele escolheu o recorte A (GTA 5 ~80 km²): Porto Aurora, Capim-Santo, orla e serra.
+- `data/world/costa_verde.json` ganhou o bloco `recorte` (`retangulo_km` [-5, -7, 6.5, 3],
+  `margem_km` 2.5, `metros_por_pixel` 10). Tirar o bloco volta ao estado inteiro.
+- `bake_world.py` `apply_crop()`: limites = retângulo + margem; divisa jogável = retângulo; saem
+  cidades, vilas, marcos, lagos, ilhas e balsas de fora. Fora da divisa o chão sobe em serra
+  (`build_terrain`, "borda do recorte"): o mapa vira uma bacia entre serra e mar e as rodovias
+  saem em túnel. `cityplan._playable()`: cidade e vila só a 250 m para dentro da divisa.
+- `dunas.py` aceitava só grade de 20 m; agora qualquer `res`.
+- Assado: ~2 min, 83 mil prédios (Porto Aurora + Capim-Santo), 3.075 ruas, 16 praias.
+  `--tool=check` e `--tool=region_test` passam.
+
+Segunda etapa (22/12, mesma branch, PR 255):
+- Divisa no jogo: `mundo.json` meta `divisa` (polilinha a cada 40 m) e `world_cell._border_wall()`
+  (parede invisível de 900 m). Rodovias cortadas 60 m antes da divisa, nunca dentro de túnel;
+  vicinais só com 90% dentro.
+- **Via Expressa da Aurora** (CV-101E, `elevado: true` no JSON): `road_profile(elevado=True)` põe o
+  tabuleiro 9 m acima do chão (`ELEVADO_VAO`), rampa de 320 m nas pontas, vira túnel onde o perfil
+  corta o morro (Morro do Farol, ~390 m). 7,6 km, 6,5 km elevados. Prédios a menos de hw+6 m do eixo
+  saem (958). O `cityplan` ignora a elevada (rua passa por baixo).
+- Bocas de túnel: `refine_tunnel_mouths()` põe pontos a cada 5 m na boca e o túnel começa onde o
+  morro tem 7 m (`PORTAL_COBERTURA`) em cima; `fix_tunnel_mouths()` depois de todo o mexe-mexe no
+  chão vira corte aberto o que ficou raso. No jogo: rampa de colisão do asfalto até o piso do túnel
+  (o piso ficava 11 cm acima e o carro batia) e `_in_tunnel` sem o círculo em volta das pontas
+  (abria buraco no corte depois da boca).
+- `terrace_lots()`: chão de cada lote num patamar (porta alta na ladeira caiu de 13,5% para 8,1%
+  dos prédios com mais de 2 m). Ponte de rua: rampa sai 0,4 m de dentro do chão.
+- Fatia ligada ao mapa: ruas de `porto_aurora.json` vão até a borda do retângulo da fatia e
+  `cityplan._slice_exits()` puxa uma rua de 160 m para fora em cada saída (mesmo nome);
+  `ligar_pontas` aceita rua (não só avenida) na emenda. As 10 saídas ligam (ver `ligacoes.json`).
+- `gps_test`: pontos do mapa antigo trocados pelas saídas da fatia.
+- Testes verdes em 22/12: check, play_test, gps_test, drive_test (fatia e Costa Verde, 4 túneis
+  e 3 pontes da via expressa). O erro de índice em `calendar_events.gd:31` no log é de outra frente.
+- O Murilo pediu (21/12) autódromo de F1, aeroporto, zoológico, campings, fazendas, cidadezinhas,
+  bairros com cara própria, orla e praias caprichadas, trilhas, cachoeiras, rios e lagos. Uma sessão
+  no PC dele fez autódromo/aeroportos/zoológico/campings no branch local `claude/cv-costa-capricho`
+  (commit 4b24bc35, sem push), mas sobre o mapa inteiro: autódromo e aeroportos ficaram perto de
+  Nova Paulânia e Planalto, fora do recorte. Se esse branch subir, trazer os lugares para dentro.
+  O fio dos prédios (PR 266) faz o aeroporto por dentro a partir de um prédio "terminal" (17) com
+  ~320x60 m e 3 andares.
+
+Terceira etapa (22/12, mesma branch, PR 255): lugares grandes e cidade com lógica de cidade real.
+- Fonte: lista `lugares` em `costa_verde.json` (tipo, nome, rua, centro em km, w/d em km, rot).
+  Código do gerador em `tools/world/lugares.py`: `flatten` (aplaina, duas passadas: antes das vias
+  e no fim do bake), `roads` (pistas), `contents` (prédios e áreas), `settle` (lugar fora da cidade
+  procura chão plano num raio de 1,5 km, longe de vias e dos outros lugares). Dentro da cidade quem
+  monta é `cityplan._lugares` (reserva o retângulo, avenida em volta com o nome de `rua`).
+- Autódromo (Ponta Dourada, centro 5000,-280): traçado de 3,9 km com curvas de raio real
+  (`TRACADO` + `_fillet_loop`), classe PISTA_AVIAO com largura 15 m (hw 7 no jogo), Pista dos Boxes,
+  4 boxes, torre, centro médico, paddock, largada (4950,50), 6 arquibancadas (áreas). Sentido da
+  corrida: +x na reta dos boxes.
+- Aeroporto (oeste, centro -3750,-1300): pista de 45 m ao longo de z, taxiway, pátio com aviões e
+  fingers, terminal tipo 17 de 320x60 m e 3 andares, torre, 4 hangares, estacionamento. A CV-101E
+  agora começa a leste do aeroporto.
+- Zoológico (-1450,-3300): muro, portão, caminhos, 8 recintos (`especie`, `lago`), bilheteria,
+  veterinária e lanchonete. Campings Recanto da Serra e Pedra do Sol (barracas, mesas, fogueiras).
+- No jogo: `scripts/world/costa_verde/lugares_render.gd` desenha as áreas desses tipos e a pista
+  (zebras, caixa de brita, guard-rail com colisão, pintura de pista de pouso). `world_cell._area`
+  chama `LUGARES.area()` primeiro; `_road` chama `LUGARES.pista()` na classe PISTA_AVIAO.
+- Contrato com o fio dos prédios: área grande com `nome` e lista `predios` [{uso, c}]. Arquibancada
+  é área, não prédio.
+- Cidade real (pedido do Murilo, 22/12): `cityplan._arterials` liga os centros de bairro com
+  avenidas (árvore mínima da triangulação + 1/3 dos atalhos; não sobe favela, não cruza água larga
+  nem ladeira). Lote em avenida vira comércio (45%) ou prédio (20%, se o bairro tem prédio).
+  Bairro novo **Centro Empresarial** (`torres`, 550,-720, no fim da lista para não mudar os ids) e
+  campo `centro` da cidade: a altura dos prédios cai com a distância do centro (`cbds`, 1,4 km).
+  Avenida autoral não passa da divisa jogável (`_inner`, 60 m). Perfil de acabamento do bairro novo
+  em `data/world/cidades/porto_aurora.json` (o `revestimentos.py` exige um por bairro).
+- `estradas_test`: os pontos fixos do mapa antigo saíram; agora confere os cruzamentos da própria
+  geração (leito no meio e nenhuma calçada). `drive_test --ids=1,2,3` repete só as vias que falharam.
+- `calendar_events.gd`: índice do bairro é 1-based (dava erro fora da lista com 23 bairros).
+
+- Orla (22/12, depois): `cityplan._beira_mar` traça a avenida beira-mar acompanhando a praia (linha
+  da costa suavizada, deslocada `beach_w + 16 m` para dentro; só em bairro de orla/residencial, sem
+  costão, longe 120 m de outra avenida). Esquina de bairro residencial vira comércio (38%).
+  Os morros da fatia feita à mão continuam para fora dela (`info["pa_morro"]`: sem cidade, bioma
+  mata); antes a cidade gerada aplainava tudo e deixava um degrau reto na divisa da fatia. Na foto
+  o morro de fora ainda sai com cor de terra (material do chão em ladeira, frente das texturas).
+- drive_test (22/12, último bake): 1 de 21 vias com batida leve (via 3277, ponte de rua curta logo
+  depois de um cruzamento em 3110,-1790: degrau de 0,9 m em 8 m na entrada da ponte). Falta suavizar
+  a rampa quando a ponte começa colada no cruzamento. `physics_test` falha também na main (não é do mapa).
+
+- Fim do dia 22/12 (Murilo pediu para encerrar e seguir depois):
+  - Estrada do Capim-Santo estava 745 m acima do chão: o perfil das rodovias agora usa só o trecho
+    dentro do recorte (túneis caíram de 64 km para 3,7 km).
+  - Arquibancada da reta oposta do autódromo recuada para (0,-262) local, 25 m do eixo (o fio dos
+    carros, PR 264, achou ela fechando a pista; conferir com `--tool=corrida_test --so=mapa`).
+  - Praças: `cityplan.spot(max_relief=4)` evita ladeira e `level_plazas()` nivela num plano de
+    até 3% (12 niveladas). O desenho de dentro das praças é do fio "Refazer os parques e praças"
+    (`praca_render.gd`); este fio só decide lugar e tamanho.
+  - `revestimentos_test` e `natureza_test` (das texturas) estavam com pontos do mapa antigo:
+    o de revestimentos agora procura calçada perto do centro de 5 bairros; o de natureza exige
+    mata, pasto, mangue e areia (o recorte não tem amazônia, cerrado, cana nem restinga). Os dois
+    passam. drive_test do último bake (CI em 186c269b): falham a via 2664 (ponte de rua, carro preso) e a 940 (avenida, batida leve); repetir com `drive_test --so=costa --ids=2664,940 --verbose` e corrigir a rampa da ponte.
+  - Texturas do PC: o branch `claude/cv-costa-capricho` (a33fc69c) foi enviado ao GitHub em
+    22/12 com o aval do Murilo; o fio das texturas decide o que entra (a PR 273 também refez ruas
+    e calçadas). O commit 4b24bc35 (autódromo etc. no mapa antigo) não deve entrar.
+  - Campo: o recorte tem pouco pasto (quase tudo mata/eucalipto na serra) e só ~10 sítios.
+    Próximo passo: fazendas e cidadezinhas no norte do recorte, restinga atrás das praias de fora
+    da cidade, lagoa e cachoeira com nome dentro do recorte (hoje só fora), depois trilhas.
+
+Falta (em ordem): bairros com cara própria (mais nuance por estilo); orla e praias; campo com
+fazendas e cidadezinhas; trilhas, cachoeiras, rios e lagos (o bake já planta 353 trilhas e 38
+cachoeiras: conferir nas fotos); viadutos em cruzamentos de avenida. Sem pesar mais.
+
 ### Próximos passos (na ordem)
 
 1. Rodar o jogo de verdade (`play_test` ou `godot --path .`) e sair da fatia a pé e de carro:

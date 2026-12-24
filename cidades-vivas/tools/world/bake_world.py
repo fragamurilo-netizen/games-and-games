@@ -35,6 +35,7 @@ from geo import Grid, km, catmull, resample, fractal, meander, FieldAcc  # noqa:
 from noise import Noise, smoothstep  # noqa: E402
 import maprender  # noqa: E402
 import ligar_pontas  # noqa: E402
+import lugares  # noqa: E402
 import gps  # noqa: E402
 import revestimentos  # noqa: E402
 
@@ -184,6 +185,11 @@ def build_terrain(src, g, nz, rng, pa_def):
     dpa = np.hypot(dx, dz)
     wpa = smoothstep(260.0, 40.0, dpa)
     h = h * (1 - wpa) + pa * wpa
+    # os morros da fatia continuam para fora dela como morro de verdade (mata, sem cidade em cima),
+    # em vez de a cidade gerada aplainar tudo e deixar um degrau reto na divisa da fatia
+    flat_pa = dict(pa_def["relevo"], morros=[])
+    hills = (pa - pa_height(X, Z, flat_pa)) * wpa
+    info["pa_morro"] = (hills > 5.0) & (dpa > 0.0)
 
     # morros com nome (gaussianas, como as de Porto Aurora)
     for m in src["relevo"]["morros"]:
@@ -193,6 +199,14 @@ def build_terrain(src, g, nz, rng, pa_def):
         t = d / r
         bump = m["h"] * np.exp(-t * t * 2.2) * (0.85 + 0.3 * ridge)
         h = h + np.where(land, bump * smoothstep(0.0, 120.0, d_land), 0.0)
+
+    # borda do recorte jogável: o chão sobe em serra fora da divisa (fecha o mapa como uma bacia
+    # entre a serra e o mar; rodovia que sai passa em túnel). Sem recorte, a divisa é a do estado
+    # e a serra de oeste já está lá.
+    if src.get("recorte"):
+        d_out = ndimage.distance_transform_edt(~info["state"]) * g.res
+        wall = smoothstep(0.0, 1400.0, d_out) * (420.0 + ridge * 380.0) + smoothstep(0.0, 300.0, d_out) * 40.0
+        h = h + np.where(land, wall * smoothstep(0.0, 400.0, d_land), 0.0)
 
     info.update(mtn=mtn, ridge=ridge, X=X, Z=Z, wpa=wpa)
     return h, info
@@ -446,7 +460,11 @@ TUNNEL_CUT = 18.0   # corte mais fundo que isso (m) vira túnel
 PROFILED = {"rodovia", "rodovia_dupla", "estrada_terra", "ferrovia", "pista_aviao", "vicinal"}
 
 
-def road_profile(g, h, water_any, pts, cls, levels_fn):
+ELEVADO_VAO = 9.0      # altura do tabuleiro da via elevada sobre o chão (rua e ônibus passam embaixo)
+ELEVADO_RAMPA = 320.0  # comprimento da rampa de cada ponta até o vão cheio
+
+
+def road_profile(g, h, water_any, pts, cls, levels_fn, elevado=False):
     _, hw, grade, _ = ROAD_CLASSES[cls]
     ds = np.r_[np.linalg.norm(np.diff(pts, axis=0), axis=1)]
     t = g.sample(h, pts[:, 0], pts[:, 1])
@@ -467,9 +485,22 @@ def road_profile(g, h, water_any, pts, cls, levels_fn):
         for i in range(len(y) - 2, -1, -1):
             y[i] = np.clip(y[i], y[i + 1] - grade * ds[i], y[i + 1] + grade * ds[i])
         y = np.where(wet, np.maximum(y, wl + 6.5), y)
+    if elevado:
+        # via elevada: o tabuleiro passa ELEVADO_VAO acima do chão, menos onde o perfil já corta
+        # o morro (lá vira túnel); nas pontas desce em rampa até o nível da via que continua
+        L = np.r_[0.0, np.cumsum(ds)]
+        ramp = smoothstep(0.0, ELEVADO_RAMPA, np.minimum(L, L[-1] - L))
+        cut = y < t - 3.0
+        lift = np.where(cut, y, np.maximum(y, t + ELEVADO_VAO))
+        y = y + (lift - y) * ramp
+        for _ in range(4):
+            for i in range(1, len(y)):
+                y[i] = np.clip(y[i], y[i - 1] - grade * ds[i - 1], y[i - 1] + grade * ds[i - 1])
+            for i in range(len(y) - 2, -1, -1):
+                y[i] = np.clip(y[i], y[i + 1] - grade * ds[i], y[i + 1] + grade * ds[i])
     flags = np.zeros(len(pts), dtype=np.uint8)
     above = y - t
-    bridge = wet | (above > 9.0)
+    bridge = wet | (above > (3.5 if elevado else 9.0))
     flags[bridge] |= 2
     # corte fundo demais vira túnel (a via passa por baixo do morro, o relevo fica inteiro)
     tunnel = ~bridge & (-above > TUNNEL_CUT)
@@ -498,6 +529,87 @@ def carve_roads(g, h, roads):
     h2 = np.where(near & ~br, h * t + y * (1 - t), h)
     corridor = near & (d < hw + 10.0) & ~br
     return h2, corridor
+
+
+PORTAL_COBERTURA = 7.0   # boca de túnel só onde o morro passa pelo menos isso acima da pista
+
+
+def fix_tunnel_mouths(g, h, roads):
+    """Depois de todo o mexe-mexe no chão (ruas, patamares, campos), confere a cobertura de cada
+    túnel. Onde o morro ficou raso demais sobre a pista (a boca caía em chão quase plano e o carro
+    batia na beirada do relevo), o trecho deixa de ser túnel e vira corte a céu aberto."""
+    cut_roads = []
+    n = 0
+    for rd in roads:
+        fl = rd["flags"]
+        tun = (fl & 4) > 0
+        if not tun.any():
+            continue
+        cover = g.sample(h, rd["pts"][:, 0], rd["pts"][:, 1]) - rd["y"]
+        idx = np.arange(len(fl))
+        runs = np.split(idx, np.nonzero(np.diff(tun.astype(np.int8)) != 0)[0] + 1)
+        cleared = np.zeros(len(fl), bool)
+        for r in runs:
+            if not tun[r[0]]:
+                continue
+            a, b = r[0], r[-1]
+            while a <= b and cover[a] < PORTAL_COBERTURA:
+                cleared[a] = True
+                a += 1
+            while b >= a and cover[b] < PORTAL_COBERTURA:
+                cleared[b] = True
+                b -= 1
+        if not cleared.any():
+            continue
+        n += int(cleared.sum())
+        fl[cleared] &= ~np.uint8(4)
+        # corta o chão nos pontos que saíram do túnel (e no vizinho de cada lado)
+        near = ndimage.binary_dilation(cleared, iterations=1) & ((fl & 6) == 0)
+        sel = np.nonzero(near)[0]
+        for grp in np.split(sel, np.nonzero(np.diff(sel) != 1)[0] + 1):
+            if len(grp) >= 2:
+                cut_roads.append({"cls": rd["cls"], "pts": rd["pts"][grp], "y": rd["y"][grp],
+                                  "flags": np.zeros(len(grp), np.uint8)})
+    if cut_roads:
+        h, _ = carve_roads(g, h, cut_roads)
+    return h, n
+
+
+def refine_tunnel_mouths(g, h, rd, step=5.0):
+    """Os pontos da rodovia ficam a 25 m. Na boca do túnel isso deixava um trecho de 25 m entre o
+    último ponto aberto e o primeiro dentro do morro: o jogo cortava o chão só até a metade e o
+    carro batia na encosta ao lado da faixa. Aqui a boca ganha pontos a cada 5 m, e o túnel começa
+    no primeiro deles com PORTAL_COBERTURA de morro em cima (antes dele, corte aberto)."""
+    pts, y, fl = rd["pts"], rd["y"], rd["flags"]
+    tun = (fl & 4) > 0
+    if not tun.any():
+        return
+    P, Y, F = [pts[0]], [y[0]], [fl[0]]
+    for i in range(len(pts) - 1):
+        if tun[i] != tun[i + 1]:
+            L = float(np.linalg.norm(pts[i + 1] - pts[i]))
+            n = max(int(L // step), 1)
+            fs = np.arange(1, n) / n
+            q = pts[i][None, :] * (1 - fs[:, None]) + pts[i + 1][None, :] * fs[:, None]
+            qy = y[i] * (1 - fs) + y[i + 1] * fs
+            cover = g.sample(h, q[:, 0], q[:, 1]) - qy
+            inside = cover >= PORTAL_COBERTURA
+            # o lado de dentro tem de ser contínuo até o ponto do túnel
+            if tun[i + 1]:
+                inside = np.flip(np.cumprod(np.flip(inside)).astype(bool))
+            else:
+                inside = np.cumprod(inside).astype(bool)
+            base = fl[i] if not tun[i] else fl[i + 1]
+            for k in range(len(fs)):
+                P.append(q[k])
+                Y.append(qy[k])
+                F.append(np.uint8((base & ~np.uint8(4) & ~np.uint8(16)) | (4 if inside[k] else 0)))
+        P.append(pts[i + 1])
+        Y.append(y[i + 1])
+        F.append(fl[i + 1])
+    rd["pts"] = np.asarray(P, np.float64)
+    rd["y"] = np.asarray(Y, np.float64)
+    rd["flags"] = np.asarray(F, np.uint8)
 
 
 def chunk_line(pts, ys, flags, maxlen=160.0):
@@ -827,6 +939,82 @@ def build_links(src, g, h, info, plan, water_any, highways, rng):
     return links
 
 
+def terrace_lots(g, h, buildings, streets, water_any):
+    """Corte e aterro dos lotes: o chão embaixo de cada prédio (e 3 m em volta) fica num patamar
+    só, na média do terreno ali. Sem isso a casa em ladeira ficava nivelada no ponto mais alto e
+    a porta do lado de baixo subia 2 a 5 m acima da calçada. Não mexe no leito das ruas."""
+    m = np.zeros(g.shape(), bool)
+    for st in streets:
+        pts = resample(np.asarray(st["pts"], np.float64), g.res * 0.5)
+        ix = np.clip(np.rint((pts[:, 0] - g.x0) / g.res).astype(int), 0, g.w - 1)
+        iz = np.clip(np.rint((pts[:, 1] - g.z0) / g.res).astype(int), 0, g.h - 1)
+        m[iz, ix] = True
+    road_d = ndimage.distance_transform_edt(~m) * g.res
+    acc = np.zeros(g.shape(), np.float64)
+    cnt = np.zeros(g.shape(), np.float64)
+    for b in buildings:
+        r = 0.5 * math.hypot(b["w"], b["d"]) + 3.0
+        c0 = max(0, int((b["x"] - r - g.x0) / g.res))
+        c1 = min(g.w - 1, int((b["x"] + r - g.x0) / g.res) + 1)
+        r0 = max(0, int((b["z"] - r - g.z0) / g.res))
+        r1 = min(g.h - 1, int((b["z"] + r - g.z0) / g.res) + 1)
+        if c1 < c0 or r1 < r0:
+            continue
+        win = h[r0:r1 + 1, c0:c1 + 1]
+        lvl = float(win.mean())
+        acc[r0:r1 + 1, c0:c1 + 1] += lvl
+        cnt[r0:r1 + 1, c0:c1 + 1] += 1.0
+    has = (cnt > 0) & ~water_any & (road_d > 7.0)
+    tgt = np.where(cnt > 0, acc / np.maximum(cnt, 1.0), h)
+    w = has.astype(np.float64) * smoothstep(7.0, 12.0, road_d)
+    return h * (1.0 - w) + tgt * w
+
+
+def level_plazas(g, h, areas, streets, water_any, max_grade=0.03):
+    """Praça num plano só: ajusta um plano ao relevo do terreno com inclinação de no máximo 3% e
+    emenda em talude até a calçada (o leito das ruas não muda, como nos lotes)."""
+    m = np.zeros(g.shape(), bool)
+    for st in streets:
+        pts = resample(np.asarray(st["pts"], np.float64), g.res * 0.5)
+        ix = np.clip(np.rint((pts[:, 0] - g.x0) / g.res).astype(int), 0, g.w - 1)
+        iz = np.clip(np.rint((pts[:, 1] - g.z0) / g.res).astype(int), 0, g.h - 1)
+        m[iz, ix] = True
+    road_d = ndimage.distance_transform_edt(~m) * g.res
+    out = h.copy()
+    n = 0
+    for a in areas:
+        if a.get("tipo") != "praca":
+            continue
+        w, d, rot = float(a["w"]), float(a["d"]), float(a["rot"])
+        r = 0.5 * math.hypot(w, d) + 2.0
+        c0 = max(0, int((a["x"] - r - g.x0) / g.res)); c1 = min(g.w - 1, int((a["x"] + r - g.x0) / g.res) + 1)
+        r0 = max(0, int((a["z"] - r - g.z0) / g.res)); r1 = min(g.h - 1, int((a["z"] + r - g.z0) / g.res) + 1)
+        if c1 <= c0 or r1 <= r0:
+            continue
+        X, Z = np.meshgrid(g.xs[c0:c1 + 1], g.zs[r0:r1 + 1])
+        dx, dz = X - a["x"], Z - a["z"]
+        cs, sn = math.cos(rot), math.sin(rot)
+        lx = dx * cs - dz * sn          # inversa de (x + lx·cos + lz·sin, z − lx·sin + lz·cos)
+        lz = dx * sn + dz * cs
+        inside = (np.abs(lx) <= w * 0.5) & (np.abs(lz) <= d * 0.5)
+        if inside.sum() < 4:
+            continue
+        win = h[r0:r1 + 1, c0:c1 + 1]
+        A = np.c_[np.ones(inside.sum()), dx[inside], dz[inside]]
+        coef, *_ = np.linalg.lstsq(A, win[inside], rcond=None)
+        gr = math.hypot(coef[1], coef[2])
+        if gr > max_grade:
+            coef[1:] *= max_grade / gr
+        plane = coef[0] + coef[1] * dx + coef[2] * dz
+        if float(np.abs(win[inside] - plane[inside]).max()) < 0.4:
+            continue
+        rd = road_d[r0:r1 + 1, c0:c1 + 1]
+        wt = inside * smoothstep(6.0, 10.0, rd) * (~water_any[r0:r1 + 1, c0:c1 + 1])
+        out[r0:r1 + 1, c0:c1 + 1] = win * (1.0 - wt) + plane * wt
+        n += 1
+    return out, n
+
+
 def smooth_street_ground(g, h, streets, water_any, sigma_m=30.0):
     """Tira as lombadas do chão embaixo das ruas (o carro decolava no alto da ladeira e o pouso
     contava como batida). Média ponderada só pela terra (não puxa a rua para dentro do rio ou do
@@ -1120,6 +1308,36 @@ def render_saved_map(g, info, src, meta, preview):
     revestimentos.OUT.write_bytes(revestimentos.build())
 
 
+def apply_crop(src):
+    """Recorte jogável (bloco "recorte" da fonte): o mapa vira o retângulo + margem, com a
+    resolução do recorte; a divisa jogável passa a ser o retângulo (a margem é só paisagem);
+    cidades, vilas, marcos, lagos e ilhas de fora saem. Rios, rodovias e ferrovias ficam: são
+    linhas que atravessam a borda e somem na paisagem."""
+    rec = src.get("recorte")
+    if not rec:
+        return
+    x0, z0, x1, z1 = rec["retangulo_km"]
+    m = float(rec.get("margem_km", 2.0))
+    src["limites_km"] = [x0 - m, z0 - m, x1 + m, z1 + m]
+    src["metros_por_pixel"] = float(rec.get("metros_por_pixel", src["metros_por_pixel"]))
+
+    def inside(c, pad=0.0):
+        return x0 - pad <= c[0] <= x1 + pad and z0 - pad <= c[1] <= z1 + pad
+
+    def centre(pts):
+        a = np.asarray(pts, np.float64)
+        return a.mean(axis=0)
+
+    src["cidades"] = [c for c in src["cidades"] if inside(centre(c["contornos"][0] if isinstance(c["contornos"][0][0], list) else c["contornos"]))]
+    src["vilas"] = [v for v in src["vilas"] if inside(v["c"])]
+    src["marcos"] = [mk for mk in src["marcos"] if inside(mk["c"])]
+    src["lagos"] = [lk for lk in src["lagos"] if inside(centre(lk["pontos"]), m)]
+    src["ilhas"] = [il for il in src["ilhas"] if inside(centre(il["pontos"] if isinstance(il, dict) else il), m)]
+    src["balsas"] = [b for b in src["balsas"] if inside(b["de"]) and inside(b["ate"])]
+    # divisa: oeste, norte e leste do retângulo; o sul é o mar
+    src["fronteira"] = dict(src["fronteira"], pontos=[[x0, z1 + m + 1.0], [x0, z0], [x1, z0], [x1, z1 + m + 1.0]])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", default="")
@@ -1135,6 +1353,7 @@ def main():
     seed = int(src.get("semente", 2026))
     rng = np.random.default_rng(seed)
     nz = Noise(seed)
+    apply_crop(src)
     lim = km(src["limites_km"][:2]).tolist() + km(src["limites_km"][2:]).tolist()
     res = float(src["metros_por_pixel"]) * (2 if args.rapido else 1)
     g = Grid(lim[0], lim[1], lim[2], lim[3], res)
@@ -1153,7 +1372,7 @@ def main():
     info["beach_w"] = (55.0 + 75.0 * (nz.fbm(info["X"] / 900.0, info["Z"] / 900.0, 2) * 0.5 + 0.5)).astype(np.float32)
     # cidades: contornos e bairros (antes dos rios: o plano urbano é aplainado)
     plan = cityplan.CityPlan(src, g, nz, rng, info, PA_RECT)
-    main_roads = [catmull(km(r["pontos"]), 25.0) for r in src["rodovias"] if r["classe"] in ("rodovia", "rodovia_dupla", "estrada_terra")]
+    main_roads = [catmull(km(r["pontos"]), 25.0) for r in src["rodovias"] if r["classe"] in ("rodovia", "rodovia_dupla", "estrada_terra") and not r.get("elevado")]
     plan.build_districts(h, main_roads)
     h = flatten_cities(h, g, info, plan.city_mask, plan.flat_strength)
     # morros com nome reaparecem por cima do plano (favelas na encosta)
@@ -1194,10 +1413,18 @@ def main():
     def levels_fn(pts):
         return np.maximum(g.nearest(wl_grid, pts[:, 0], pts[:, 1]), -1e8)
 
+    # lugares grandes feitos à mão (autódromo, aeroporto, zoológico, campings): chão nivelado
+    lug = lugares.load(src)
+    h = lugares.flatten(g, h, lug, water_any)
+    plan.lugares = lug
+    if lug:
+        log("lugares: " + ", ".join("%s (%.0f m)" % (a["nome"], a["nivel"]) for a in lug))
+
     # rodovias, ferrovia, pistas de pouso
     highways = []
     for r in src["rodovias"]:
-        highways.append({"nome": r["nome"], "id": r.get("id", ""), "cls": r["classe"], "pts": catmull(km(r["pontos"]), 25.0)})
+        highways.append({"nome": r["nome"], "id": r.get("id", ""), "cls": r["classe"], "pts": catmull(km(r["pontos"]), 25.0),
+                         "elevado": bool(r.get("elevado", False))})
     for r in src.get("ferrovias", []):
         highways.append({"nome": r["nome"], "cls": "ferrovia", "pts": catmull(km(r["pontos"]), 25.0)})
     for c in src["cidades"]:
@@ -1206,11 +1433,40 @@ def main():
                 a, b = km([e["de"]])[0], km([e["ate"]])[0]
                 highways.append({"nome": e["nome"], "cls": "pista_aviao", "pts": resample(np.array([a, b]), 25.0), "largura": e["largura"]})
     highways += build_links(src, g, h, info, plan, water_any, highways, rng)
+    for a in lug:
+        highways += lugares.roads(a)
     block = (water_any | plan.city_mask.astype(bool) | (info["wpa"] > 0.3)).astype(np.uint8)
     vic = gen_vicinais(src, g, h, info, block, rng, nz, [r for r in highways if r["cls"] in ("rodovia", "rodovia_dupla", "estrada_terra")])
+    if src.get("recorte"):
+        # estrada de fazenda só dentro da divisa (fora é serra fechada)
+        def _inside_share(pts):
+            ix = np.clip(((pts[:, 0] - g.x0) / g.res).astype(int), 0, g.w - 1)
+            iz = np.clip(((pts[:, 1] - g.z0) / g.res).astype(int), 0, g.h - 1)
+            return float(info["state"][iz, ix].mean())
+        vic = [r for r in vic if _inside_share(np.asarray(r["pts"])) > 0.9]
+    if src.get("recorte"):
+        # rodovia que vem de fora: o perfil é feito só com o trecho de dentro. Antes o perfil
+        # começava lá em cima da serra da borda (~1000 m) e, com a rampa limitada, a estrada
+        # chegava a Capim-Santo 745 m acima do chão, em ponte.
+        inner_pre = ndimage.distance_transform_edt(info["state"]) * g.res > 30.0
+        trimmed = []
+        for rd in highways:
+            p = np.asarray(rd["pts"])
+            ix = np.clip(((p[:, 0] - g.x0) / g.res).astype(int), 0, g.w - 1)
+            iz = np.clip(((p[:, 1] - g.z0) / g.res).astype(int), 0, g.h - 1)
+            ok = inner_pre[iz, ix]
+            if ok.all() or rd["cls"] == "pista_aviao":
+                trimmed.append(rd)
+                continue
+            runs = np.split(np.arange(len(p)), np.nonzero(np.diff(ok.astype(np.int8)) != 0)[0] + 1)
+            for r in runs:
+                if ok[r[0]] and len(r) >= 3:
+                    trimmed.append(dict(rd, pts=p[r]))
+        highways = trimmed
     profiled = highways + vic
     for rd in profiled:
-        rd["y"], rd["flags"] = road_profile(g, h, water_any, rd["pts"], rd["cls"], levels_fn)
+        rd["y"], rd["flags"] = road_profile(g, h, water_any, rd["pts"], rd["cls"], levels_fn, rd.get("elevado", False))
+        refine_tunnel_mouths(g, h, rd)
     # estrada vicinal não tem túnel: onde precisaria, ela acaba antes (é ramal de fazenda)
     kept = []
     for rd in profiled:
@@ -1237,10 +1493,37 @@ def main():
     plan.wl = wl_grid
     plan.wcls = np.where(info["ocean"] | water_l, 3, np.where(water_r, 2, np.where(water_c, 1, 0))).astype(np.uint8)
     streets, buildings = plan.build_streets_and_buildings()
+    # embaixo da via elevada não fica prédio (o tabuleiro e os pilares passam ali; rua passa)
+    elev = [r for r in profiled if r.get("elevado")]
+    if elev:
+        from scipy.spatial import cKDTree as _KD
+        ep = np.vstack([resample(np.asarray(r["pts"], np.float64), 4.0) for r in elev])
+        tree = _KD(ep)
+        hw_e = ROAD_CLASSES["rodovia_dupla"][1]
+        keep = []
+        for b in buildings:
+            d, _ = tree.query([b["x"], b["z"]])
+            if d > hw_e + 6.0 + 0.5 * math.hypot(b["w"], b["d"]):
+                keep.append(b)
+        log("via elevada: %d prédios tirados de baixo do viaduto" % (len(buildings) - len(keep)))
+        buildings = keep
     h = smooth_street_ground(g, h, streets, water_any)
+    h = terrace_lots(g, h, buildings, streets, water_any)
+    h, n_pr = level_plazas(g, h, plan.areas, streets, water_any)
+    log("praças niveladas: %d" % n_pr)
     plan.h = h
     farms = plan.build_farms(vic)
     buildings += farms
+    # lugares fora das cidades (campings na serra e na orla)
+    for a in lug:
+        if a.get("feito"):
+            continue
+        a["dist"] = 0
+        lugares.settle(g, h, a, streets, buildings, water_any, others=[o for o in lug if o is not a])
+        bs, ars = lugares.contents(a, cityplan.K, cityplan.FL_GLASS)
+        hit = lugares.blocked(g, [a], np.array([[b["x"], b["z"]] for b in buildings]).reshape(-1, 2), 10.0) if buildings else []
+        buildings = [b for b, k in zip(buildings, hit) if not k] + bs
+        plan.areas.extend(ars)
     log("ruas: %d, prédios: %d (sítios %d)" % (len(streets), len(buildings), len(farms)))
     from collections import Counter
     cnt = Counter(cityplan.KIND_NAMES[b["kind"]] for b in buildings)
@@ -1265,6 +1548,10 @@ def main():
         win = h[r0:r1, c0:c1]
         level = float((win * m).sum() / m.sum())
         h[r0:r1, c0:c1] = np.where(water_any[r0:r1, c0:c1], win, win * (1 - m) + level * m)
+    h = lugares.flatten(g, h, lug, water_any, again=True)
+    h, n_mouth = fix_tunnel_mouths(g, h, profiled)
+    if n_mouth:
+        log("bocas de túnel: %d pontos rasos viraram corte aberto" % n_mouth)
     if args.despejo:
         import pickle
         with open(args.despejo, "wb") as f:
@@ -1277,6 +1564,16 @@ def main():
                          "districts": [{"nome": d["nome"], "c": d["c"], "estilo": d["estilo"]} for d in plan.districts]}, f)
     urban, parks = plan.urban_masks(streets, buildings)
     biome, flags = build_biomes(src, g, nz, h, info, river_acc, water_lr, urban, parks, corridor, rng, plan=plan, creek_acc=creek_acc)
+    # dentro dos lugares grandes o chão é gramado aberto (sem eucaliptal nem mata em cima da pista)
+    for a in lug:
+        if a["tipo"] == "camping":
+            continue
+        m = lugares.reserve_mask(g, [a], 12.0) & (biome != OCEANO) & (biome != LEITO)
+        biome[m] = PARQUE if a["tipo"] == "zoologico" else PASTO
+    # morros da fatia que saem dela: mata atlântica, como os morros de uma cidade da costa
+    pm = info.get("pa_morro")
+    if pm is not None:
+        biome[pm & (biome != OCEANO) & (biome != LEITO) & (biome != AREIA) & ~urban.astype(bool)] = MATA
     log("biomas")
     beaches = build_beaches(g, h, info, biome, plan, rng)
     log("praias: %d (%.1f km de areia, %d urbanas)" % (len(beaches), sum(len(b["pts"]) for b in beaches) * BEACH_STEP / 1000.0,
@@ -1304,6 +1601,32 @@ def main():
         return name_id[s]
 
     chunks = []
+    if src.get("recorte"):
+        # rodovia que sai do recorte acaba antes da divisa (e nunca dentro de um túnel: o trecho
+        # termina no último ponto a céu aberto), em vez de bater na parede da borda
+        inner = ndimage.distance_transform_edt(info["state"]) * g.res > 60.0
+        clipped = []
+        for rd in profiled:
+            p = rd["pts"]
+            ix = np.clip(((p[:, 0] - g.x0) / g.res).astype(int), 0, g.w - 1)
+            iz = np.clip(((p[:, 1] - g.z0) / g.res).astype(int), 0, g.h - 1)
+            ok = inner[iz, ix]
+            if ok.all():
+                clipped.append(rd)
+                continue
+            idx = np.arange(len(p))
+            runs = np.split(idx, np.nonzero(np.diff(ok.astype(np.int8)) != 0)[0] + 1)
+            for r in runs:
+                if not ok[r[0]]:
+                    continue
+                a, b = r[0], r[-1]
+                while a <= b and (rd["flags"][a] & 4):
+                    a += 1
+                while b >= a and (rd["flags"][b] & 4):
+                    b -= 1
+                if b - a + 1 >= 3:
+                    clipped.append(dict(rd, pts=p[a:b + 1], y=rd["y"][a:b + 1], flags=rd["flags"][a:b + 1]))
+        profiled = clipped
     for rd in profiled:
         ys = rd["y"]
         for pts, yy, fl in chunk_line(rd["pts"], ys, rd["flags"]):
@@ -1352,6 +1675,8 @@ def main():
         "x0": g.x0, "z0": g.z0, "res": g.res, "w": g.w, "h": g.h,
         "h_min": H_MIN, "h_max": H_MAX, "celula": CELL, "nivel_mar": src["nivel_mar"],
         "fatia_porto_aurora": list(PA_RECT),
+        # divisa jogável do recorte (linha de oeste a leste pelo norte; o jogo ergue parede nela)
+        "divisa": [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in resample(np.asarray(info["border"], np.float64), 40.0)] if src.get("recorte") else [],
         "classes_via": {k: {"id": v[0], "meia_largura": v[1]} for k, v in ROAD_CLASSES.items()},
         "tipos_predio": cityplan.KIND_NAMES,
         "biomas": ["oceano", "areia", "pasto", "mata", "cerrado", "cana", "lavoura", "rocha", "mangue", "urbano", "leito",
@@ -1368,8 +1693,9 @@ def main():
         "marcos": [{"nome": m["nome"], "c": [m["c"][0] * 1000, m["c"][1] * 1000], "tipo": m.get("tipo", "")} for m in src["marcos"]],
         "balsas": [{"nome": b["nome"], "de": [b["de"][0] * 1000, b["de"][1] * 1000], "ate": [b["ate"][0] * 1000, b["ate"][1] * 1000]} for b in src["balsas"]],
         "rodovias": [{"id": r.get("id", ""), "nome": r["nome"], "cls": r["cls"], "c": [round(float(v), 1) for v in r["pts"][len(r["pts"]) // 2]]} for r in highways],
-        "areas": [{"tipo": a["tipo"], "c": [round(a["x"], 1), round(a["z"], 1)], "w": round(a["w"], 1), "d": round(a["d"], 1),
-                   "rot": round(a["rot"], 3), "bairro": a["dist"]} for a in plan.areas],
+        "areas": [dict({"tipo": a["tipo"], "c": [round(a["x"], 1), round(a["z"], 1)], "w": round(a["w"], 1), "d": round(a["d"], 1),
+                        "rot": round(a["rot"], 3), "bairro": a["dist"]},
+                       **{k: a[k] for k in ("nome", "predios", "especie", "lago", "coberta") if k in a}) for a in plan.areas],
         "praias": beaches,
         "contagem": {"predios": len(buildings), "vias": len(chunks)},
     }
