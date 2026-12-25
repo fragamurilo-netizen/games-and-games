@@ -253,7 +253,7 @@ static func _lights(parent: Node3D, o: Vector3) -> void:
 		var sp := SpotLight3D.new()
 		parent.add_child(sp)
 		sp.position = o + Vector3(X[i] * 1.6, 6.2, 6.0)
-		sp.look_at(o + Vector3(X[i], FLOOR + H[i] + 1.0, 0))
+		sp.basis = Basis.looking_at(o + Vector3(X[i], FLOOR + H[i] + 1.0, 0) - sp.position)
 		sp.spot_range = 14.0
 		sp.spot_angle = 16.0
 		sp.spot_attenuation = 0.6
@@ -263,7 +263,7 @@ static func _lights(parent: Node3D, o: Vector3) -> void:
 	var rim := SpotLight3D.new()
 	parent.add_child(rim)
 	rim.position = o + Vector3(0, 4.6, -2.0)
-	rim.look_at(o + Vector3(0, 1.2, 0.3))
+	rim.basis = Basis.looking_at(o + Vector3(0, 1.2, 0.3) - rim.position)
 	rim.spot_range = 9.0
 	rim.spot_angle = 48.0
 	rim.light_energy = 1.6
@@ -287,7 +287,7 @@ static func _lights(parent: Node3D, o: Vector3) -> void:
 			parent.add_child(d)
 			var q := o + Vector3(s * 6.3 - 0.54 + k * 0.36, 5.05, 2.6)
 			d.position = q + Vector3(-s * 0.165, -0.066, -0.145)
-			d.look_at(d.position + Vector3(-s * 0.16, -0.16, -0.14), Vector3.UP)
+			d.basis = Basis.looking_at(Vector3(-s * 0.16, -0.16, -0.14))
 			d.rotate_object_local(Vector3.RIGHT, PI / 2)
 	# friso de luz embaixo do tampo de cada degrau
 	for i in 3:

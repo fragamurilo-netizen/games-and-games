@@ -20,7 +20,7 @@ A pasta se chamava `podio/`; quem tem trabalho antigo faz `git merge` normalment
 | Câmera | Em aprimoramento | `TvCam` com tripé, lente longa e foco. Sem replay e sem câmera lenta |
 | Som | Precisa ser substituído | 14 vozes sem posição, sem canais de mixagem, sem reverberação; sons sintetizados |
 | Menus e placar | Precisa ser substituído | Tudo desenhado à mão em `game.gd` e `hud.gd`; funciona, mas o visual é simples |
-| Desempenho | Em aprimoramento | Nunca medido em placa de vídeo real. Montar a cena trava de 2 a 12 s; nada carrega em segundo plano |
+| Desempenho | Em aprimoramento | Nunca medido em placa de vídeo real. A cena já é montada em segundo plano; falta aquecer o primeiro desenho |
 
 ## Quem mexe em quê
 
@@ -70,6 +70,13 @@ As metas ainda não foram conferidas: a nuvem não tem placa de vídeo.
   virtual, cabelo em fios, DLSS. Os três primeiros dá para construir; os outros, não de forma razoável.
 - **Cuidados:** SDFGI vale para o que não se move. TAA borra o que se mexe só no shader (público, grama, água). Várias SpotLight com sombra
   no ginásio falharam no Vulkan por software. Godot roda o jogo em um núcleo principal: 22 atletas já custam 1,8 ms por quadro.
+
+## Montagem em segundo plano
+
+A arena e os atletas são montados em outra linha, **fora da árvore**, por `core/mount.gd`; antes a tela parava de 1 a 7 s.
+Dentro de `_setup` e de tudo em `scripts/venue/`, `global_transform`, `global_position`, `look_at` e `get_tree()` não valem.
+Use `Mount.world(no)` e `Basis.looking_at`. Quem precisa da árvore faz isso em `_ready` ou no primeiro quadro.
+`Mount.progress` vai de 0 a 1 para a tela de carregamento. `tools/run.sh load_cost --ids=100m,solo` mede cada etapa.
 
 ## Maior ganho visual, na ordem
 

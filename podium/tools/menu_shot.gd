@@ -7,10 +7,9 @@ func _ready() -> void:
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--telas="):
 			telas = s.substr(8)
-	for i in 60:
+	var t0 := Time.get_ticks_msec()           # o estádio do fundo é montado em segundo plano
+	while g.back_ath.size() < 4 and Time.get_ticks_msec() - t0 < 60000:
 		await get_tree().process_frame
-		if g.back_ath.size() >= 4:
-			break
 	seed(5)
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--marca="):
@@ -55,7 +54,7 @@ func _ready() -> void:
 		if tl.begins_with("cerimonia"):
 			# cerimonia ou cerimonia:SEGUNDOS: a premiação no instante pedido
 			if g.state != "cerimonia":
-				g._ceremony()
+				await g._ceremony()
 			var until := float(tl.get_slice(":", 1)) if tl.contains(":") else 6.0
 			g.set_process(false)
 			while g.t < until:

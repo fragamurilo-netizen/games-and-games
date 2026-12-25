@@ -4,6 +4,7 @@ extends RefCounted
 
 static var stub := false            # testes sem tela: um corpo só para todos
 static var _stub_built: Dictionary = {}
+static var _lock := Mutex.new()
 static var _cache: Dictionary = {}  # semente -> malha pronta
 
 
@@ -32,12 +33,11 @@ static func start(specs: Array) -> int:
 			todo.append([k, s])
 	if todo.is_empty():
 		return -1
-	var m := Mutex.new()
 	return WorkerThreadPool.add_group_task(func(i: int) -> void:
 		var r := AthleteBody.build(todo[i][1])
-		m.lock()
+		_lock.lock()
 		_cache[todo[i][0]] = r
-		m.unlock(), todo.size(), -1, true)
+		_lock.unlock(), todo.size(), -1, true)
 
 
 static func ready(id: int) -> bool:
@@ -59,9 +59,14 @@ static func make(p: Dictionary, kind: String, away := false) -> Athlete:
 		built = _stub_built
 	else:
 		var h := _key(s)
-		if not _cache.has(h):
-			_cache[h] = AthleteBody.build(s)
-		built = _cache[h]
+		_lock.lock()
+		built = _cache.get(h, {})
+		_lock.unlock()
+		if built.is_empty():
+			built = AthleteBody.build(s)
+			_lock.lock()
+			_cache[h] = built
+			_lock.unlock()
 	var a := Athlete.create(s, k[1], built)
 	a.info = p
 	if not stub:
@@ -71,5 +76,7 @@ static func make(p: Dictionary, kind: String, away := false) -> Athlete:
 
 ## Limpa corpos que não serão usados logo (chamado entre provas).
 static func trim() -> void:
+	_lock.lock()
 	if _cache.size() > 40:
 		_cache.clear()
+	_lock.unlock()

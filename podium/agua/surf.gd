@@ -65,7 +65,7 @@ func luz() -> void:
 	var dir := Vector3(0.3, 0.6, -0.5).normalized()
 	var cor := Color(1, 1, 1)
 	if sol != null:
-		dir = sol.global_basis.z
+		dir = Mount.world(sol).basis.z
 		cor = sol.light_color.srgb_to_linear() * sol.light_energy * forca_sol
 	mar.mat.set_shader_parameter("sol_dir", dir)
 	mar.mat.set_shader_parameter("sol_cor", Vector3(cor.r, cor.g, cor.b))

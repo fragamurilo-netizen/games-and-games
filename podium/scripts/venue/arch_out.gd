@@ -666,6 +666,7 @@ static func parking(parent: Node3D, c: Vector3, size: Vector2, yaw := 0.0, sd :=
 	rng.seed = sd
 	var it: Array = []
 	var b := Build.new()
+	var cars := {}
 	var nr := maxi(1, int(size.y / 17.0))
 	var nc := int(size.x / 2.6) - 2
 	for r in nr:
@@ -677,23 +678,51 @@ static func parking(parent: Node3D, c: Vector3, size: Vector2, yaw := 0.0, sd :=
 		for k in nc:
 			for sg in 2:
 				if rng.randf() < 0.72:
-					_car(b, t * Transform3D(Basis(Vector3.UP, PI * sg + rng.randf_range(-0.04, 0.04)), Vector3((k + 0.5 - nc * 0.5) * 2.6, 0.02, z0 + 2.5 + sg * 5.0)), rng)
+					_car(cars, t * Transform3D(Basis(Vector3.UP, PI * sg + rng.randf_range(-0.04, 0.04)), Vector3((k + 0.5 - nc * 0.5) * 2.6, 0.02, z0 + 2.5 + sg * 5.0)), rng)
 		# postes de luz no canteiro
 		for k in range(0, nc + 1, 8):
 			lamp_post(b, t * Vector3((k - nc * 0.5) * 2.6, 0.02, z0 + 5.0), 9.0, yaw, true)
 	Stage.lines(parent, _to_world(t, it), 0.10, Color(0.9, 0.9, 0.86), c.y + 0.03)
 	parent.add_child(b.node(null, true))
+	_flush_cars(parent, cars)
 
 
-static func _car(b: Build, t: Transform3D, rng: RandomNumberGenerator) -> void:
-	var col: Color = [Color("#d8dade"), Color("#2a2d34"), Color("#8a8f98"), Color("#a82a2a"), Color("#2a4a8a"), Color("#e8e4d8"), Color("#3a5a48"), Color("#c8b070")][rng.randi() % 8]
-	var van := rng.randf() < 0.25
-	b.at(t)
+const CAR_COLS := ["#d8dade", "#2a2d34", "#8a8f98", "#a82a2a", "#2a4a8a", "#e8e4d8", "#3a5a48", "#c8b070"]
+static var _car_mesh: Dictionary = {}   # [cor, furgão, qualidade] -> malha: cada modelo é gerado uma vez só
+
+
+## Anota um carro em `cars`; quem chama entrega a lista a _flush_cars, que desenha todos como instâncias.
+static func _car(cars: Dictionary, t: Transform3D, rng: RandomNumberGenerator) -> void:
+	var key := [rng.randi() % CAR_COLS.size(), rng.randf() < 0.25, Stage.quality]
+	if not cars.has(key):
+		cars[key] = []
+	cars[key].append(t)
+
+
+static func _flush_cars(parent: Node3D, cars: Dictionary) -> void:
+	for key: Array in cars:
+		if not _car_mesh.has(key):
+			_car_mesh[key] = _car_model(Color(CAR_COLS[key[0]]), key[1])
+		var list: Array = cars[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _car_mesh[key]
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = Build.material()
+		parent.add_child(mi)
+
+
+static func _car_model(col: Color, van: bool) -> ArrayMesh:
+	var b := Build.new()
 	var hh := 1.05 if van else 0.72
 	b.color(col, 0.3)
 	# carroceria: prisma de perfil arredondado
 	var prof := PackedVector2Array([Vector2(-2.1, 0.28), Vector2(-2.15, 0.62), Vector2(-1.9, hh), Vector2(-1.2 if not van else -1.9, hh + (0.52 if not van else 0.75)), Vector2(0.55, hh + (0.55 if not van else 0.78)), Vector2(1.15, hh + 0.05), Vector2(2.05, hh - 0.08), Vector2(2.2, 0.5), Vector2(2.15, 0.28)])
-	b.at(t * Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO))
+	b.at(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO))
 	b.prism(prof, -0.86, 0.86)
 	# vidros e faróis
 	b.color(Color("#1c2430"), 0.12)
@@ -711,7 +740,7 @@ static func _car(b: Build, t: Transform3D, rng: RandomNumberGenerator) -> void:
 	for x: float in [-1.35, 1.4]:
 		for z: float in [-0.8, 0.8]:
 			b.cyl(Vector3(x, 0.33, z - 0.1), Vector3(x, 0.33, z + 0.1), 0.33, 10)
-	b.at(Transform3D.IDENTITY)
+	return b.mesh()
 
 
 ## Poste de rua: fuste que afina, braço curvo e luminária. arm_yaw: para onde o braço aponta; dois: braço dos dois lados.
@@ -767,12 +796,14 @@ static func street(parent: Node3D, a: Vector3, c: Vector3, sd := 2, w := 7.0) ->
 			b.at(Transform3D.IDENTITY)
 		x += 16.0
 		k += 1
+	var cars := {}
 	x = -L * 0.5 + 5.0
 	while x < L * 0.5 - 5.0:
 		if rng.randf() < 0.55:
-			_car(b, t * Transform3D(Basis(Vector3.UP, PI * 0.5 + rng.randf_range(-0.03, 0.03)), Vector3(x, 0.02, -w * 0.5 + 1.25)), rng)
+			_car(cars, t * Transform3D(Basis(Vector3.UP, PI * 0.5 + rng.randf_range(-0.03, 0.03)), Vector3(x, 0.02, -w * 0.5 + 1.25)), rng)
 		x += 5.6
 	parent.add_child(b.node(null, true))
+	_flush_cars(parent, cars)
 
 
 ## Onde fica a borda de trás da cobertura de uma arquibancada reta grande: x = distância da frente, y = altura.
