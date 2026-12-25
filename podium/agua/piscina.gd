@@ -83,7 +83,7 @@ func _monta(o: Dictionary) -> void:
 		if o.has(k):
 			mat.set_shader_parameter(k, o[k])
 	material_override = mat
-	centro = global_position
+	centro = Mount.world(self).origin
 	_grade = Vector2i(ceili(tam.x / CEL), ceili(tam.y / CEL))
 	mat.set_shader_parameter("area", Vector4(centro.x, centro.z, _grade.x * CEL, _grade.y * CEL))
 	mat.set_shader_parameter("cel", CEL)
@@ -145,7 +145,7 @@ func luz() -> void:
 	var dir := Vector3(0.25, 0.9, 0.3).normalized()
 	var cor := Color(1, 1, 1)
 	if sol != null:
-		dir = sol.global_basis.z
+		dir = Mount.world(sol).basis.z
 		cor = sol.light_color.srgb_to_linear() * sol.light_energy * forca_sol
 	mat.set_shader_parameter("sol_dir", dir)
 	mat.set_shader_parameter("sol_cor", Vector3(cor.r, cor.g, cor.b))

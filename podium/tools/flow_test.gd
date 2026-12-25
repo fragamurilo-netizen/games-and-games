@@ -147,10 +147,15 @@ func _until(s: String, tt: float) -> void:
 
 
 func _want(s: String, n := 60) -> void:
-	for i in n:
+	var t0 := Time.get_ticks_msec()
+	var i := 0
+	while i < n:
 		if g.state == s and g.fade <= 0.0:
 			g.t = 3.0
 			return
 		OS.delay_msec(4)
 		await get_tree().process_frame
+		# o cenário é montado em segundo plano: carregando, o prazo é de relógio (60 s) e não de quadros
+		if g.state != "carrega" or Time.get_ticks_msec() - t0 > 60000:
+			i += 1
 	ok("chega em " + s, false)
