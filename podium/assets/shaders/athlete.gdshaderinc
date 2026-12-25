@@ -246,6 +246,9 @@ uniform float cloth_on = 0.0;
 #endif
 
 void vertex() {
+#ifdef ROSTO
+	rosto(VERTEX, NORMAL, TANGENT, CUSTOM2);
+#endif
 #ifdef CLOTH
 	if (cloth_on > 0.5) {
 		ivec2 vc = ivec2(VERTEX_ID % 128, VERTEX_ID / 128);

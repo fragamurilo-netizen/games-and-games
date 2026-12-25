@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 uniform vec3 iris_col : source_color = vec3(0.25, 0.14, 0.08);
 #include "athlete_light.gdshaderinc"
+#include "rosto.gdshaderinc"
 
 float eh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float en(vec2 p) {
@@ -9,6 +10,10 @@ float en(vec2 p) {
 	vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(eh(i), eh(i + vec2(1, 0)), f.x), mix(eh(i + vec2(0, 1)), eh(i + vec2(1, 1)), f.x), f.y);
+}
+
+void vertex() {
+	rosto(VERTEX, NORMAL, TANGENT, CUSTOM2);
 }
 
 void fragment() {

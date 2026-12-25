@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
+#define ROSTO
+#include "rosto.gdshaderinc"
 #include "athlete.gdshaderinc"
 #include "athlete_light.gdshaderinc"
 uniform vec3 beard_col : source_color = vec3(0.05, 0.03, 0.02);
