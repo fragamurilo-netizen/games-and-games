@@ -34,3 +34,14 @@ MakeHuman (hm08-mh_system_CC0, https://github.com/Makehuman-2/MH2_Asset_Reposito
 - Cabelos extras do pacote da comunidade (legacy-community_hair_pack1_CC0, mesmo repositório, CC0):
   blunt_bob, bob com franja, bob curvo, bob invertido, coque solto, trança francesa, hair_05, curto
   bagunçado. Gerar: `python3 tools/content/gerar_makehuman_texturas.py <assets do sistema> <pacote de cabelos>`.
+
+## Anatomia esculpida, rosto, pele, boca e cabelo em fios
+
+Tudo fica preso à malha base acima. Como cada peça funciona e como gerar de novo: `docs/personagens.md`.
+
+- `alvos.bin`, alvos `realista/male` e `realista/female`: anatomia dos corpos do Human Base Meshes 1.4.1 (CC0 1.0, Dan
+  Ulrich, Blender Studio). Valem sempre com peso 1. Mãos e pés continuam os do MakeHuman.
+- `rosto_fino.*`: cabeça com uma subdivisão a mais. `expressoes.*`: 16 canais de expressão numa textura.
+- `boca.*`: dentes e gengiva. `cabelos.*` e `cartao_fios.png`: penteados em fitas de fios.
+- `pele_relevo_m.png`, `pele_relevo_f.png`, `pele_zonas.png` e `assets/texturas/pele_fina.png`: mapas da pele, sem foto.
+- `pele_<idade>_<sexo>.png` só é usada por `tools/gen_crowd.gd`, que faz a torcida.

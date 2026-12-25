@@ -1,5 +1,6 @@
 extends Node
 ## Retratos de perto de gente de vários países. Salva /tmp/rosto.jpg (ou --out=).
+## --lente=graus (menor = mais perto) --suor=0..1 --esforco=0..1 --canais=boca:0.5;bico:1,... (FineHead, um grupo por pessoa)
 ## --sd=N --ev=100m --paises=BRA,JPN,SWE,FRA,NGA,IND --cabelos=rabo,tranca --barbas=cheia:0.012,bigode:0.007 --giro=graus
 func _ready() -> void:
 	AthleteBody.warm_up()
@@ -13,6 +14,10 @@ func _ready() -> void:
 	var evs := PackedStringArray(["100m", "volei_f"])
 	var yaw := 0.0
 	var exs := PackedStringArray()
+	var chs := PackedStringArray()
+	var fov := 0.0
+	var suor := 0.0
+	var esforco := 0.0
 	var out := "/tmp/rosto.jpg"
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--sd="):
@@ -29,6 +34,14 @@ func _ready() -> void:
 			exs = s.substr(7).split(",")
 		if s.begins_with("--giro="):
 			yaw = float(s.substr(7))
+		if s.begins_with("--lente="):
+			fov = float(s.substr(8))
+		if s.begins_with("--suor="):
+			suor = float(s.substr(7))
+		if s.begins_with("--esforco="):
+			esforco = float(s.substr(10))
+		if s.begins_with("--canais="):
+			chs = s.substr(9).split(",")
 		if s.begins_with("--out="):
 			out = s.substr(6)
 	var n := cs.size()
@@ -54,6 +67,12 @@ func _ready() -> void:
 		if exs.size() > 0:
 			var q2 := exs[k % exs.size()].split(":")
 			AthleteBody.face(sk, {"sorriso": float(q2[0]), "boca": float(q2[1]) if q2.size() > 1 else 0.0, "testa": float(q2[2]) if q2.size() > 2 else 0.0, "olhos": float(q2[3]) if q2.size() > 3 else 0.0})
+		if chs.size() > 0:
+			var e := {}
+			for one in chs[k % chs.size()].split(";", false):
+				e[one.get_slice(":", 0)] = float(one.get_slice(":", 1))
+			FineHead.express(sk, e)
+		AthleteBody.dress(b, {"suor": suor, "esforco": esforco})
 		sk.rotation_degrees.y = -18 + 36.0 * float(k) / maxf(float(n - 1), 1.0) + yaw
 		x += gap
 		k += 1
@@ -61,6 +80,8 @@ func _ready() -> void:
 	w.add_child(cam)
 	cam.position = Vector3(0, 1.60, 3.4)
 	cam.fov = 9.0 * float(n) / 4.0 * 1.22
+	if fov > 0.0:
+		cam.fov = fov
 	for i in 4:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_jpg(out, 0.92)

@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back;
+render_mode blend_mix, depth_draw_opaque, cull_back, sss_mode_skin;
+#define ROSTO
+#include "rosto.gdshaderinc"
 #include "athlete.gdshaderinc"
 #include "athlete_light.gdshaderinc"
 uniform vec3 beard_col : source_color = vec3(0.05, 0.03, 0.02);
@@ -20,7 +22,63 @@ uniform vec4 tape = vec4(0.0);      // fita: joelho esq., joelho dir., punhos, f
 uniform vec3 tape_col : source_color = vec3(0.1, 0.5, 0.9);
 uniform float headband = 0.0;
 uniform vec3 headband_col : source_color = vec3(1.0);           // com tênis, o pé não precisa ser desenhado
-uniform sampler2D poros : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D pele_relevo : filter_linear_mipmap_anisotropic, repeat_disable;   // tools/content/gerar_pele.py
+uniform sampler2D pele_zonas : filter_linear_mipmap, repeat_disable;
+uniform sampler2D pele_fina : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float suor = 0.0;           // 0 seco .. 1 pingando
+uniform float esforco = 0.0;        // sangue no rosto
+uniform float vincos = 0.0;         // rugas que ficam mesmo com o rosto parado (idade)
+uniform float cicatriz = 0.0;       // semente da cicatriz no rosto; 0 = sem
+varying float viva;                 // 1 na pele, 0 no que é pintado por cima dela
+varying float brilho;               // película de suor e oleosidade
+
+// Relevo a partir de uma altura em metros, sem tangentes.
+vec3 sobe(vec3 n, vec3 v, float h) {
+	vec3 a = dFdx(v);
+	vec3 b = dFdy(v);
+	vec3 r1 = cross(b, n);
+	vec3 r2 = cross(n, a);
+	float d = dot(a, r1);
+	return normalize(max(abs(d), 1e-12) * n - sign(d) * (dFdx(h) * r1 + dFdy(h) * r2));
+}
+
+float risco(float d, float w) {
+	return exp(-d * d / (w * w));
+}
+
+// Vincos da expressão: testa, entre as sobrancelhas, canto do olho. p em metros a partir do meio dos olhos.
+float vinco(vec2 p, float hx) {
+	float ond = 0.0012 * (noise2(vec2(p.x * 90.0, 3.0)) - 0.5) + hx * hx * -1.1;
+	float ergue = clamp(max(expr_b.x, 0.5 * (expr_b.x + expr_b.y)) + vincos * 0.35, 0.0, 1.0);
+	float t = (p.y + ond - 0.036) / 0.0085;
+	float testa = pow(0.5 + 0.5 * cos(t * TAU), 7.0) * smoothstep(-0.4, 0.1, t) * (1.0 - smoothstep(2.9, 3.4, t)) * (1.0 - smoothstep(0.022, 0.046, hx));
+	testa *= 0.6 + 0.8 * noise2(vec2(p.x * 60.0, floor(t + 0.5) * 5.0));
+	float bravo = clamp(expr_b.z + vincos * 0.22, 0.0, 1.0);
+	float gl = risco(hx - 0.0085 - 0.10 * (p.y - 0.02), 0.0011) * smoothstep(0.006, 0.014, p.y) * (1.0 - smoothstep(0.024, 0.034, p.y));
+	float riso = clamp(max(expr_a.w, 0.8 * max(expr_c.x, expr_c.y)) + vincos * 0.30, 0.0, 1.0);
+	vec2 q = vec2(hx - 0.044, p.y + 0.001);
+	float an = atan(q.y, q.x);
+	float pe = pow(0.5 + 0.5 * cos(an * 13.0 + 0.6), 5.0) * smoothstep(0.006, 0.011, length(q)) * (1.0 - smoothstep(0.013, 0.021, length(q))) * smoothstep(1.0, 0.6, abs(an));
+	return testa * ergue + gl * bravo + 0.75 * pe * riso;
+}
+
+// Gotas de suor: x altura (0..1), y miolo da gota.
+vec2 gotas(vec2 p, float quanto) {
+	vec2 i = floor(p);
+	vec2 best = vec2(0.0);
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = i + vec2(float(x), float(y));
+			float r = hash2(c + 5.1);
+			if (r < quanto) {
+				float raio = 0.16 + 0.30 * hash2(c + 9.7);
+				float d = length(p - c - 0.2 - 0.6 * vec2(hash2(c), hash2(c + 2.3))) / raio;
+				best = max(best, vec2(sqrt(max(1.0 - d * d, 0.0)) * raio, 1.0 - smoothstep(0.7, 1.0, d)));
+			}
+		}
+	}
+	return best;
+}
 
 // Tinta da tatuagem em p (metros ao longo do membro, metros de frente para trás). k escolhe o desenho.
 float ink(int k, vec2 p, float u) {
@@ -77,15 +135,33 @@ void fragment() {
 	vec3 c = mix(skin_col * 1.16 + vec3(0.022, 0.012, 0.008), mix(pow(skin_col, vec3(1.18)), skin_col * 1.04, 0.55), smoothstep(0.08, 0.42, slum)) * vec3(0.80, 0.735, 0.70);
 	float rough = mix(0.68, 0.3, wet);
 	float skinny = 1.0;
-	vec4 sd = texture(skin_detail, vec3(suv.x, 1.0 - suv.y, skin_layer));
-	c *= mix(vec3(1.0), pow(max(sd.rgb * 2.0, vec3(0.0)), vec3(2.2)), mix(0.45, 0.75, smoothstep(0.08, 0.42, slum)));
+	viva = 1.0;
+	brilho = 0.0;
+	vec2 puv = vec2(suv.x, 1.0 - suv.y);
+	vec4 zona = texture(pele_zonas, puv);
+	vec4 rel = texture(pele_relevo, puv);
+	float hw = smoothstep(0.4, 0.9, c0.w);
+	float claro = smoothstep(0.08, 0.42, slum);
+	// pele clara puxa para o rosado, não para o amarelo
+	c = mix(c, dot(c, vec3(0.3, 0.59, 0.11)) * vec3(1.40, 0.94, 0.74), 0.32 * claro) * mix(1.0, 0.80, claro);
+	// sangue e melanina: onde a pele é mais corada, mais funda ou mais pálida
+	float sangue = (zona.r - 0.5) * 2.0;
+	sangue += esforco * hw * (0.25 + 0.9 * max(sangue, 0.0));
+	c *= mix(vec3(1.0), sangue > 0.0 ? vec3(1.06, 0.62, 0.60) : vec3(0.96, 1.10, 1.12), clamp(abs(sangue), 0.0, 1.0) * mix(0.38, 0.50, claro));
+	c *= mix(vec3(1.0), zona.g > 0.5 ? vec3(0.66, 0.54, 0.47) : vec3(1.35, 1.38, 1.40), clamp(abs(zona.g - 0.5) * 2.0, 0.0, 1.0) * mix(0.40, 1.0, hw));
+	// manchas largas e miúdas: nenhuma pele tem uma cor só
+	float ma = noise2(suv * 38.0) * 0.6 + noise2(suv * 111.0) * 0.4;
+	c *= mix(vec3(0.93, 0.88, 0.86), vec3(1.06, 1.08, 1.09), ma);
 	// articulações e extremidades um pouco mais quentes
 	c = mix(c, c * vec3(1.05, 0.86, 0.82), 0.35 * step(0.5, abs(c1.w)));
 	c = mix(c, lip_col, COLOR.r * 0.8);
 	float lipm = COLOR.r;
-	c = mix(c, mix(c, vec3(0.9, 0.72, 0.66), 0.45), COLOR.g);
+	float goela = COLOR.g * hw;
+	c = mix(c, mix(c, vec3(0.9, 0.72, 0.66), 0.45), COLOR.g * (1.0 - hw));
 	float hs = noise2(suv * 900.0);
-	c = mix(c, hair_col * (0.8 + 0.4 * hs), clamp(COLOR.b * scalp * (0.85 + 0.3 * hs), 0.0, 1.0));
+	// raiz do cabelo: escura e fosca, porque os fios fazem sombra nela
+	float raiz = clamp(smoothstep(0.05, 0.60, COLOR.b + (hs - 0.5) * 0.9 * COLOR.b * (1.0 - COLOR.b)) * scalp, 0.0, 1.0);
+	c = mix(c, hair_col * (0.3 * hs + (scalp > 0.85 && scalp < 0.95 ? 0.45 : 0.72)), raiz);      // debaixo de cabelo rente ela fica mais clara
 	// por baixo dos fios a barba é cheia: de longe lê como barba, não como pontinhos
 	float bbase = smoothstep(0.16, 0.80, COLOR.a * beard);
 	c = mix(c, beard_col * (0.8 + 0.5 * hs), clamp(max(COLOR.a * beard * (0.75 + 0.5 * hs), bbase * 0.9), 0.0, 0.96));
@@ -202,17 +278,21 @@ void fragment() {
 	// sulcos e volumes do corpo, poros e suor
 	float cv = clamp(cav, -1.0, 1.0);
 	if (skinny > 0.5) {
-		c *= mix(vec3(1.0), vec3(0.55, 0.42, 0.38), max(cv, 0.0) * 0.85);
-		c *= 1.0 + 0.18 * max(-cv, 0.0);
-		c *= 0.92 + 0.16 * noise2(suv * 38.0);
-		vec4 po = texture(poros, suv * 9.0);
-		vec4 po2 = texture(poros, suv * 31.0 + 0.37);
-		c *= 0.92 + 0.12 * po.a + 0.05 * po2.a;
-		NORMAL = relief(NORMAL, VERTEX, suv, po.rgb, 0.22);
-		NORMAL = relief(NORMAL, VERTEX, suv * 3.44, po2.rgb, 0.10);
-		rough = mix(rough, 0.46, 0.45 * noise2(suv * 90.0) * smoothstep(-0.2, 0.6, -cv + 0.2));
-		// rosto: maçãs, nariz e orelhas mais corados, olheira leve, testa e nariz mais lisos e brilhantes
-		float hw = smoothstep(0.4, 0.9, c0.w);
+		vec3 fn = NORMAL;
+		float lado = sign(dot(dFdx(VERTEX), cross(dFdy(VERTEX), fn)) + 1e-20);
+		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), 1.0 * lado);
+		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
+		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
+		float poro = mix(0.55, 1.25, zona.b);
+		NORMAL = relief(NORMAL, VERTEX, suv, vec3(fi.rg, 1.0), 0.95 * poro * lado);
+		c *= 1.0 + (fi.b - 0.5) * 0.34 * poro;
+		// dobras guardam sombra quente; as saliências são mais claras
+		float curva = (rel.a - 0.5) * 2.0;
+		c *= mix(vec3(1.0), vec3(0.62, 0.44, 0.38), clamp(-curva, 0.0, 1.0) * 0.75);
+		c *= 1.0 + 0.16 * clamp(curva, 0.0, 1.0);
+		c *= mix(vec3(0.70, 0.52, 0.47), vec3(1.0), smoothstep(0.15, 0.85, rel.b));
+		rough = mix(0.62, 0.40, zona.a) + (fi.a - 0.5) * 0.22;
+		float molhado = clamp(max(wet, suor), 0.0, 1.0);
 		if (hw > 0.0) {
 			float hx = abs(c0.x) * 0.19;
 			float dy = (c1.z - eye_t) * torso_m;
@@ -220,12 +300,26 @@ void fragment() {
 			float blush = exp(-(pow((hx - 0.047) / 0.024, 2.0) + pow((dy + 0.042) / 0.024, 2.0))) * fr;
 			float nose = exp(-(pow(hx / 0.017, 2.0) + pow((dy + 0.040) / 0.022, 2.0))) * fr;
 			float ear = smoothstep(0.066, 0.080, hx) * (1.0 - smoothstep(0.03, 0.06, abs(dy + 0.012)));
-			c = mix(c, c * vec3(1.12, 0.80, 0.77), clamp(0.6 * blush + 0.5 * nose + 0.22 * ear, 0.0, 1.0) * 0.6 * hw);
+			float vi = vinco(vec2(c0.x * 0.19, dy), hx) * fr * hw;
+			if (cicatriz > 0.0) {
+				// cicatriz: risco claro e liso na sobrancelha, na maçã ou no queixo
+				float lx = cicatriz > 0.5 ? 1.0 : -1.0;
+				float qual = fract(cicatriz * 7.0) * 3.0;
+				vec2 em = qual < 1.0 ? vec2(0.040, 0.020) : (qual < 2.0 ? vec2(0.050, -0.040) : vec2(0.014, -0.098));
+				vec2 sp = vec2(c0.x * 0.19 * lx, dy) - em;
+				float g = 0.5 + 1.8 * fract(cicatriz * 31.0);
+				sp = mat2(vec2(cos(g), -sin(g)), vec2(sin(g), cos(g))) * sp;
+				float cz = risco(sp.y + 0.0012 * sin(sp.x * 300.0), 0.0011) * (1.0 - smoothstep(0.006, 0.010, abs(sp.x))) * fr;
+				c = mix(c, c * vec3(1.16, 1.02, 1.0) + 0.025, cz * 0.8);
+				vi += cz * 0.5;
+			}
+			NORMAL = sobe(NORMAL, VERTEX, -0.00055 * vi);
+			c *= mix(vec3(1.0), vec3(0.72, 0.56, 0.50), clamp(vi, 0.0, 1.0) * 0.55);
 			// sardas, pintas e barba por fazer
 			if (freckles > 0.0) {
-				vec2 fp = vec2(c0.x * 0.19, c1.z * torso_m) * 520.0;
+				vec2 fp = vec2(c0.x * 0.19, c1.z * torso_m) * 430.0 + 0.7 * vec2(noise2(suv * 260.0), noise2(suv * 260.0 + 9.0));
 				vec2 fi = floor(fp);
-				float fd = length(fract(fp) - 0.5 - 0.3 * (vec2(hash2(fi), hash2(fi + 7.3)) - 0.5));
+				float fd = length(fract(fp) - 0.5 - 0.62 * (vec2(hash2(fi), hash2(fi + 7.3)) - 0.5)) * mix(0.8, 1.9, hash2(fi + 11.9));
 				float fz = max(blush, nose * 0.9) + 0.25 * exp(-pow((dy - 0.04) / 0.03, 2.0));
 				float dot_ = (1.0 - smoothstep(0.10, 0.24, fd)) * step(0.45, hash2(fi + 3.1)) * clamp(fz * 1.6, 0.0, 1.0) * fr;
 				c = mix(c, c * vec3(0.66, 0.50, 0.42), dot_ * freckles * 0.75);
@@ -238,25 +332,68 @@ void fragment() {
 				c = mix(c, c * vec3(0.66, 0.68, 0.74), COLOR.a * stubble * sn * 0.8);
 				rough = mix(rough, 0.7, COLOR.a * stubble * 0.6);
 			}
-			float under = exp(-(pow((hx - 0.032) / 0.017, 2.0) + pow((dy + 0.015) / 0.008, 2.0))) * fr;
-			c *= 1.0 - 0.15 * under * hw;
-			float tz = max(exp(-(pow(hx / 0.034, 2.0) + pow((dy - 0.052) / 0.03, 2.0))) * fr, nose);
-			rough = mix(rough, 0.46, 0.5 * tz * hw);
-			BACKLIGHT = vec3(0.10, 0.02, 0.012) * ear * hw;
+			BACKLIGHT = vec3(0.34, 0.07, 0.035) * ear * hw * mix(0.35, 1.0, claro);
 		}
 		// lábios: úmidos, com as ruguinhas verticais
 		float lv = noise2(vec2(c0.x * 0.19 * 1400.0, c1.z * torso_m * 90.0));
 		c *= 1.0 - 0.16 * lipm * lv;
-		rough = mix(rough, 0.30, lipm * 0.8);
+		rough = mix(rough, 0.34, lipm * 0.8);
+		// suor: primeiro o brilho nas partes oleosas, depois as gotas
+		brilho = clamp(molhado * (0.45 + 0.75 * zona.a), 0.0, 1.0);
+		if (suor > 0.05) {
+			vec2 gp = suv * mix(1.95, 1.0, hw) * 560.0 * vec2(1.0, 0.8);
+			float perto = 1.0 - smoothstep(0.25, 0.7, max(fwidth(gp.x), fwidth(gp.y)));
+			if (perto > 0.0) {
+				vec2 go = gotas(gp, smoothstep(0.1, 1.0, suor) * smoothstep(0.35, 0.95, zona.a) * 0.42) * perto;
+				NORMAL = sobe(NORMAL, VERTEX, go.x * 0.00028);
+				rough = mix(rough, 0.08, go.y);
+				brilho = max(brilho, go.y);
+			}
+		}
+		rough = mix(rough, 0.26, brilho * 0.62);
+		c *= 1.0 - 0.10 * brilho;
 	}
+	if (goela > 0.0) {
+		// por dentro da boca: mucosa escura e úmida
+		c = mix(c, vec3(0.10, 0.022, 0.020), goela);
+		rough = mix(rough, 0.45, goela);
+	}
+	rough = mix(rough, 0.95, raiz);
+	viva = skinny * (1.0 - goela) * (1.0 - raiz);
 	ALBEDO = c;
 	ROUGHNESS = rough;
-	SPECULAR = mix(0.4, mix(0.50, 0.36, smoothstep(0.08, 0.42, slum)), skinny);
-	SSS_STRENGTH = 0.22 * skinny;
-	AO = 1.0 - 0.45 * max(cv, 0.0) * skinny;
+	SPECULAR = mix(0.4, 0.42, skinny) * (1.0 - 0.8 * goela) * (1.0 - 0.9 * raiz);
+	SSS_STRENGTH = mix(0.07, 0.12, claro) * skinny;
+	AO = mix(1.0, smoothstep(0.0, 0.9, rel.b), skinny) * (1.0 - 0.92 * goela);
 	float near = max(max(ct, cb), -1.0);
 	float edge = smoothstep(-0.016, 0.0, near) * skinny;
 	ALBEDO *= 1.0 - 0.38 * edge * edge;
 	AO *= 1.0 - 0.5 * edge;
-	AO_LIGHT_AFFECT = 0.35;
+	AO_LIGHT_AFFECT = 0.45;
+}
+
+// Luz na pele: a sombra começa avermelhada, porque o sangue espalha a luz, e o brilho tem duas camadas (pele e película oleosa).
+float ggx(float nh, float a) {
+	float a2 = a * a;
+	float d = nh * nh * (a2 - 1.0) + 1.0;
+	return a2 / (PI * d * d);
+}
+
+void light() {
+	float nl = dot(NORMAL, LIGHT);
+	vec3 w = vec3(0.20, 0.09, 0.06) * viva;
+	vec3 dif = clamp((vec3(nl) + w) / ((1.0 + w) * (1.0 + w)), 0.0, 1.0);
+	vec3 som = mix(vec3(ATTENUATION), vec3(pow(ATTENUATION, 0.80), ATTENUATION, ATTENUATION), viva);
+	DIFFUSE_LIGHT += (dif * som + BACKLIGHT * clamp(-nl, 0.0, 1.0) * ATTENUATION) * LIGHT_COLOR / PI;
+	if (nl > 0.0) {
+		vec3 h = normalize(VIEW + LIGHT);
+		float nh = clamp(dot(NORMAL, h), 0.0, 1.0);
+		float nv = max(dot(NORMAL, VIEW), 0.05);
+		float f = 0.028 + 0.972 * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0);
+		float a = max(ROUGHNESS * ROUGHNESS, 0.004);
+		float k = a * 0.5;
+		float vis = 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
+		float d = mix(ggx(nh, a), ggx(nh, a * 0.42), 0.16 * viva + 0.2 * brilho);
+		SPECULAR_LIGHT += d * vis * f * nl * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
+	}
 }

@@ -9,6 +9,7 @@ uniform float dens = 0.9;
 uniform float crespo = 0.0;
 uniform float cap = 0.0;
 uniform float wet = 0.0;
+#include "rosto.gdshaderinc"
 varying vec3 base;
 varying float comp;
 
@@ -19,6 +20,7 @@ float h31(vec3 p) {
 }
 
 void vertex() {
+	rosto(VERTEX, NORMAL, TANGENT, CUSTOM2);
 	base = CUSTOM0.xyz;
 	comp = CUSTOM0.w;
 }

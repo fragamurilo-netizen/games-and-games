@@ -7,6 +7,9 @@ os nomes e os uniformes são inventados, e o jogo não tem ligação com nenhuma
 | --- | --- | --- |
 | Motor | [Godot Engine](https://godotengine.org) 4.7.2 | MIT |
 | Corpos, cabelos e roupas de base | Ativos do [MakeHuman / MPFB 2](https://github.com/makehumancommunity/mpfb2). Só os ativos entram; o código do MPFB 2 não é usado | CC0 1.0 |
+| Anatomia dos corpos e dos rostos | [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) 1.4.1, corpos esculpidos por Dan Ulrich (Blender Studio), levados para a malha do jogo por `tools/content/gerar_anatomia.py` | CC0 1.0 |
+| Expressões do rosto | Alvos de expressão do MPFB 2, convertidos por `tools/content/gerar_expressoes.py` | CC0 1.0 |
+| Pele, dentes e penteados em fios | Gerados por `tools/content/gerar_pele.py`, `gerar_boca.py` e `gerar_cabelo.py`; a base dos penteados e a textura dos fios vêm do Swellborn, do mesmo dono | Própria |
 | Movimentos captados | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu) | Uso livre, inclusive comercial |
 | Movimentos de apoio | Universal Animation Library, de Quaternius | CC0 1.0 |
 | Bandeiras | [flag-icons](https://github.com/lipis/flag-icons), de Panayiotis Lipiridis | MIT |
