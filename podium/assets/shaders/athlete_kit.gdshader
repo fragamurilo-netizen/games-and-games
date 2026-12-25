@@ -30,7 +30,7 @@ float prega(bool bottom, float solta) {
 		vec2 q = vec2(abs(c0.x) * 0.19 - 0.02, c1.y * limbs_m - 0.02);
 		float an = atan(q.y, q.x);
 		float r = length(q);
-		return 0.0034 * (noise2(vec2(an * 4.5 + seed * 7.0, 2.0 + sign(c0.x) * 3.0)) - 0.5) * exp(-r / 0.11) * smoothstep(0.01, 0.05, r) * solta;
+		return 0.0034 * (noise2(vec2(an * 4.5 + seed * 7.0, 2.0 + sign(c0.x) * 3.0)) - 0.5) * exp(-r / 0.11) * smoothstep(0.01, 0.05, r) * solta * 0.45;
 	}
 	vec2 p = vec2(abs(c0.x) * 0.19, c1.z * torso_m);
 	float lado = sign(c0.x) * 3.0 + sign(c0.y) * 7.0;
@@ -45,7 +45,7 @@ float prega(bool bottom, float solta) {
 		float al = c1.x * arm_m;
 		h += 0.0030 * (noise2(vec2(al * 70.0 + 2.0 * noise2(vec2(c0.y * 30.0, al * 9.0)), c0.y * 14.0 + lado)) - 0.5) * exp(-pow((c1.x - 0.5) / 0.16, 2.0));
 	}
-	return h * solta;
+	return h * solta * 0.45;
 }
 
 void fragment() {
@@ -201,8 +201,7 @@ void fragment() {
 	}
 	float pr = skirt ? 0.0 : prega(bottom, 0.25 + 0.75 * loose);
 	NORMAL = sobe(NORMAL, VERTEX, pr);
-	c *= 1.0 + clamp(pr * 90.0, -0.16, 0.08);
-	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.35 * amt);
+	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.1 * amt);
 	// a trama só existe de perto: de longe ela viraria faixas que tremem
 	float trama = clamp(1.6 - px_m * 1300.0, 0.0, 1.0);
 	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.30 * trama);

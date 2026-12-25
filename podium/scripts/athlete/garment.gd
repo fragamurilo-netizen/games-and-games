@@ -210,6 +210,18 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	c0.resize(nc)
 	c1.resize(nc)
 	ex.resize(nc)
+	# frente do calção largo: o ponto mais avançado em cada altura, que só cresce de cima para baixo
+	var tent := PackedFloat32Array()
+	if part == 1 and slack > 0.0:
+		tent.resize(24)
+		tent.fill(-1.0)
+		for r in nc:
+			var p := P[cage[r]]
+			var b := int((0.45 - (p.y - crotch) / torso) * 24.0)
+			if absf(p.x) < 0.12 * u and b >= 0 and b < 24:
+				tent[b] = maxf(tent[b], p.z)
+		for b in range(1, 24):
+			tent[b] = maxf(tent[b], tent[b - 1] - 0.002 * u)
 	var off := (0.0016 if part == 1 else (0.0022 if part == 0 else 0.004)) * u
 	var hem_y := crotch + (minf(hem, 0.06) - 0.03) * torso
 	for r in nc:
@@ -299,9 +311,16 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						if signf(pq.x) != signf(p.x) or absf(pq.x) < 0.004:
 							pq.x = signf(p.x) * 0.004
 						q = pq
+				if not tent.is_empty() and p.z > 0.0:
+					var bf := clampf((0.45 - t) * 24.0, 0.0, 22.99)
+					var zt := lerpf(tent[int(bf)], tent[int(bf) + 1], fposmod(bf, 1.0)) + 0.004 * u
+					var kt := smoothstep(0.15, 0.05, absf(p.x) / u) * smoothstep(0.42, 0.25, t) * smoothstep(0.0, 0.05, p.z / u) * smoothstep(0.35, 0.15, al2) * clampf(slack * 1.6, 0.0, 1.0)
+					q.z = lerpf(q.z, maxf(q.z, zt), 0.85 * kt)
 				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) * (1.0 if leg < 0.6 else 0.55) + 0.006 * smoothstep(0.35, 0.0, t)
 		C[r] = q
-		ex[r] = Vector2(free * u, maxf((q - p).dot(N[i]) - 0.003, 0.0))
+		# abaixo da cintura a camisa não encosta na pele: tem o calção no meio
+		var under := 0.012 * u * smoothstep(0.52, 0.40, t) if part == 0 and slack > 0.0 and arm[i] < 0.5 and not belt else 0.0
+		ex[r] = Vector2(free * u, maxf((q - p).dot(N[i]) - 0.003 - under, 0.0))
 	# mistura fixa: gaiola para malha lisa
 	var n: int = tp["n"]
 	var start: PackedInt32Array = tp["start"]
@@ -354,6 +373,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	a[Mesh.ARRAY_CUSTOM0] = a0.to_byte_array().to_float32_array()
 	a[Mesh.ARRAY_CUSTOM1] = a1.to_byte_array().to_float32_array()
 	return {"arrays": a, "lods": AthleteBody._lod(kind, a), "mat": "kit%d" % part, "fmt": AthleteBody.FMT,
+		"musc": (a[Mesh.ARRAY_CUSTOM0] as PackedFloat32Array).to_byte_array() + (a[Mesh.ARRAY_CUSTOM1] as PackedFloat32Array).to_byte_array(),
 		"sim": sim.to_byte_array() if slack > 0.0 or part == 2 else PackedByteArray(), "topo": kind}
 
 

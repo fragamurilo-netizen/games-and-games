@@ -13,6 +13,7 @@ layout(set = 0, binding = 4, std430) buffer PosB { vec4 pb[]; };
 layout(set = 0, binding = 5, std430) buffer Prev { vec4 prev[]; };
 layout(set = 0, binding = 6, std430) buffer Target { vec4 tg[]; };            // 2 por vértice: alvo, normal
 layout(set = 0, binding = 7, rgba32f) uniform writeonly image2D img;
+layout(set = 0, binding = 8, std430) readonly buffer Musc { vec4 musc[]; };   // CUSTOM0 de todos, depois CUSTOM1
 layout(set = 1, binding = 0, std430) readonly buffer Bones { vec4 bones[]; };
 
 layout(push_constant, std430) uniform Pc {
@@ -30,6 +31,9 @@ layout(push_constant, std430) uniform Pc {
 
 const uint NONE = 0xffffffffu;
 const uint CAPS = 60u;
+const uint MUSC = 64u;
+
+#include "musculo.gdshaderinc"
 
 vec3 xf(uint b, vec3 p, float w) {
 	uint o = pc.boff + b * 3u;
@@ -78,6 +82,7 @@ void main() {
 		}
 		s /= max(dot(w, vec4(1.0)), 1e-4);
 		m = normalize(m);
+		s += m * musculo(musc[i], musc[pc.n + i], bones[pc.boff + MUSC], bones[pc.boff + MUSC + 1u], bones[pc.boff + MUSC + 2u].x);
 		vec3 old = tg[i * 2u].xyz;
 		tg[i * 2u] = vec4(s, 1.0);
 		tg[i * 2u + 1u] = vec4(m, 0.0);

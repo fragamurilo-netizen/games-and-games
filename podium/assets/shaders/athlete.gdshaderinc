@@ -267,10 +267,10 @@ void vertex() {
 #endif
 #ifdef CLOTH
 	// a barra da camisa e a saia ficam por fora do calção: um tiquinho mais perto da câmera
-	float over = UV2.y * (UV2.x > 1.5 ? 1.0 : (UV2.x < 0.5 ? smoothstep(0.30, 0.10, CUSTOM1.z) * step(CUSTOM0.z, 0.5) : 0.0));
+	float over = UV2.y * (UV2.x > 1.5 ? 1.0 : (UV2.x < 0.5 ? smoothstep(0.52, 0.38, CUSTOM1.z) * step(CUSTOM0.z, 0.5) : 0.0));
 	if (over > 0.0) {
 		vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-		vp.xyz *= 1.0 - 0.035 * over / max(length(vp.xyz), 0.5);
+		vp.xyz *= 1.0 - 0.050 * over / max(length(vp.xyz), 0.5);
 		POSITION = PROJECTION_MATRIX * vp;
 	} else {
 		POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));

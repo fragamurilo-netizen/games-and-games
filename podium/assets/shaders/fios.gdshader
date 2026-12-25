@@ -15,8 +15,39 @@ float h1(float x) {
 	return fract(sin(x * 12.9898) * 43758.5453);
 }
 
+// Física (HairMotion). fio.w: 0 preso à cabeça; 0..1 solto, desloca com a corrente; 2..3 rabo ou trança, dobra com ela.
+const int NOS = 7;
+uniform float solta = 0.0;
+uniform float agito = 0.0;               // vento sentido pelo cabelo, 0..1
+uniform vec3 no_p[NOS];                  // onde cada nó está
+uniform vec3 no_r[NOS];                  // onde estaria sem física
+uniform vec4 no_q[NOS];                  // quanto girou
+
+vec3 gira(vec4 q, vec3 v) {
+	return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
+
 void vertex() {
 	fio = CUSTOM0;
+	if (solta > 0.5 && fio.w > 0.0) {
+		bool rabo = fio.w > 1.5;
+		float s = clamp(rabo ? fio.w - 2.0 : fio.w, 0.0, 1.0) * float(NOS - 1);
+		int i = min(int(s), NOS - 2);
+		float f = s - float(i);
+		if (rabo) {
+			vec3 a = no_p[i] + gira(no_q[i], VERTEX - no_r[i]);
+			vec3 b = no_p[i + 1] + gira(no_q[i + 1], VERTEX - no_r[i + 1]);
+			vec4 q = normalize(mix(no_q[i], no_q[i + 1], f));
+			VERTEX = mix(a, b, f);
+			NORMAL = gira(q, NORMAL);
+			TANGENT = gira(q, TANGENT);
+		} else {
+			VERTEX += mix(no_p[i] - no_r[i], no_p[i + 1] - no_r[i + 1], f);
+		}
+		// cada mecha treme por conta própria com o ar
+		float p = s / float(NOS - 1);
+		VERTEX += vec3(sin(TIME * 13.0 + fio.x * 41.0 + p * 5.0), 0.5 * sin(TIME * 17.0 + fio.x * 67.0 + p * 6.0), cos(TIME * 11.0 + fio.x * 53.0 + p * 4.0)) * (0.011 * agito * p * p);
+	}
 }
 
 void fragment() {

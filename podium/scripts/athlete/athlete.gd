@@ -258,6 +258,9 @@ func advance(dt: float) -> void:
 	_apply()
 	if not cloth.is_empty():
 		cloth["dt"] = float(cloth["dt"]) + dt
+	var hair: Dictionary = body.get("hair", {})
+	if not hair.is_empty():
+		HairMotion.step(hair, sk, gp, _adt)
 
 
 func _step(dt: float) -> void:

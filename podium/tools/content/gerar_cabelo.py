@@ -101,12 +101,19 @@ def linha(p, testa, nuca):
 
 def raizes(n, rng, testa=0.062, nuca=-0.070, borda=0):
     m = B[TRI].mean(1)
-    ok = (m[:, 1] > linha(m, testa, nuca)) & (orelha[TRI].max(1) < 0.05) & (m[:, 1] > OLHO[1] - 0.1)
+    ok = (m[:, 1] > linha(m, testa, nuca) - 0.008) & (orelha[TRI].max(1) < 0.05) & (m[:, 1] > OLHO[1] - 0.1)
     ok &= (fn * (m - C)).sum(1) > 0
-    p, q = amostra(TRI[ok], n, rng)
+    # sorteia numa faixa um pouco maior e corta pela linha, para a borda não seguir os triângulos da malha
+    def corta(tri, k):
+        p, q = amostra(tri, int(k * 1.12), rng)
+        d = p[:, 1] - linha(p, testa, nuca) + rng.normal(0, 0.0012, len(p))
+        i = np.argsort(d < 0, kind="stable")[:k]
+        i = i[d[i] >= 0]
+        return p[i], q[i]
+    p, q = corta(TRI[ok], n)
     if borda:
         # a linha da raiz recebe fios a mais, para não ficar rala
-        pb, qb = amostra(TRI[ok & (m[:, 1] < linha(m, testa, nuca) + 0.012)], borda, rng)
+        pb, qb = corta(TRI[ok & (m[:, 1] < linha(m, testa, nuca) + 0.012)], borda)
         p, q = np.r_[p, pb], np.r_[q, qb]
     return p, q
 
@@ -297,13 +304,23 @@ def cacheado(rng):
 
 
 def afro(rng):
-    """Black power curto: cachos miúdos para todos os lados, com contorno redondo."""
-    def rumo(q, n, t):
-        k = q * 330.0
-        return uni(q - C) * 1.0 + 1.0 * np.stack([np.sin(k[:, 1] + t * 15), np.sin(k[:, 2] + t * 13), np.sin(k[:, 0] + t * 14)], 1)
-    return camadas(rng, [(1300, 0.004, 0.011, 1, 6), (1500, 0.014, 0.010, 2, 7), (900, 0.022, 0.009, 3, 7)], rumo,
-                   lambda p, r: (0.058 + 0.030 * altura(p, 0.0, 0.10)) * (0.55 + 0.5 * r.random(len(p))),
-                   testa=0.063, sobe=1.6, seg=6, onda=0.5, freq=2.0, mecha=0.9, rola=1.5, ponta=0.6)
+    """Black power curto: cada fita é um cacho em mola que sai da cabeça e para na mesma forma redonda."""
+    out, S = [], 11
+    t = np.linspace(0, 1, S)
+    for c, (n, r0, r1, larg) in enumerate([(1000, 0.60, 0.82, 0.0100), (1350, 0.86, 1.0, 0.0078)]):
+        p, nn = raizes(n, rng, testa=0.063)
+        d = uni(uni(p - C) * 1.2 + nn * 0.6 + rng.normal(0, 0.10, (n, 3)))
+        # forma: quase uma esfera, mais baixa na nuca e na costeleta
+        alt = (0.026 + 0.034 * altura(p, -0.03, 0.09)) * (r0 + (r1 - r0) * rng.random(n))
+        a = uni(np.cross(d, V3(0.3, 0.8, 0.5)))
+        b = np.cross(d, a)
+        g = rng.random((n, 1)) * 6.28 + t[None] * 6.28 * (1.6 + 0.8 * rng.random((n, 1)))
+        raio = 0.0042 * passo(0.0, 0.35, t)[None] * (0.7 + 0.6 * rng.random((n, 1)))
+        # a ponta da mola deita, sem virar espeto
+        sobe = np.minimum(t * 1.15, 1.0)[None] * alt[:, None]
+        cam = p[:, None] + d[:, None] * sobe[..., None] + (a[:, None] * np.cos(g)[..., None] + b[:, None] * np.sin(g)[..., None]) * raio[..., None]
+        out.append((c, *fitas(cam, larg * (0.8 + 0.4 * rng.random(n)), rng.integers(0, 3, n), rng, rola=1.5, ponta=0.95), S))
+    return out
 
 
 SOLTA = np.zeros(0)                       # quanto cada fio foge da risca, para os lados se cruzarem
@@ -371,7 +388,7 @@ def rabo_de(rng, no, comp0, n=190, sobe=0.0):
     out = []
     for q in (0, 1):
         m = c if q == 0 else ~c
-        out.append((q, *fitas(cam[m], 0.014 * (0.7 + 0.5 * rng.random(m.sum())), rng.integers(0, 7, m.sum()), rng, rola=1.5, ponta=0.4), S))
+        out.append((q, *fitas(cam[m], 0.014 * (0.7 + 0.5 * rng.random(m.sum())), rng.integers(0, 7, m.sum()), rng, rola=1.5, ponta=0.4), S, "rabo"))
     return out
 
 
@@ -398,7 +415,7 @@ def trancado(rng, no, comp, giros):
                                  no[1] - comp * t + 0.012 * np.sin(np.pi * np.clip(t * 5, 0, 1)),
                                  no[2] - 0.034 * passo(0, 0.2, t) + 0.018 * passo(0.4, 1, t) + np.sin(2 * a) * 0.0068 * fino + np.sin(g) * r * ap], 1))
     n = len(cam)
-    return [(0, *fitas(np.array(cam), 0.0085 * (0.8 + 0.4 * rng.random(n)), rng.integers(0, 3, n), rng, rola=1.5, ponta=0.6), S)]
+    return [(0, *fitas(np.array(cam), 0.0085 * (0.8 + 0.4 * rng.random(n)), rng.integers(0, 3, n), rng, rola=1.5, ponta=0.6), S, "rabo")]
 
 
 def tranca(rng):
@@ -515,6 +532,28 @@ def prende(P):
     return t, np.stack([u, v, w], 1), P - (a * u[:, None] + b * v[:, None] + c * w[:, None])
 
 
+def solto(nome, p, S, tipo):
+    """Quanto cada ponto obedece à física (fios.gdshader): 0 preso; 0..1 solto; 2..3 rabo, pela distância ao elástico."""
+    q = p.reshape(-1, S, 2, 3).mean(2)
+    if tipo:
+        arco = np.concatenate([np.zeros((len(q), 1)), np.cumsum(np.linalg.norm(np.diff(q, axis=1), axis=2), 1)], 1)
+        return np.repeat((2 + np.clip(arco / np.quantile(arco[:, -1], 0.98), 0, 1)).ravel(), 2)
+    if nome not in SOLTOS:
+        return np.zeros(len(p))
+    # solto é o que pende abaixo da orelha ou está longe da pele; a raiz nunca sai do lugar
+    v = q.reshape(-1, 3)
+    d, i = KD.query(v)
+    alto, longe = SOLTOS[nome]
+    pende = np.clip((OLHO[1] + 0.03 - v[:, 1]) / alto, 0, 1) if alto else 0
+    w = np.maximum(pende, 0.75 * np.clip(d / longe, 0, 1) ** 1.5)
+    t = np.tile(np.linspace(0, 1, S), len(q))
+    return np.repeat(np.maximum(w * passo(0.05, 0.45, t), 0), 2)
+
+
+# penteados soltos: comprimento que pende (0 = só volume) e distância da pele em que o fio fica solto de vez
+SOLTOS = {"longo": (0.26, 0.10), "chanel": (0.15, 0.08), "medio": (0.14, 0.06), "cacheado": (0, 0.055), "afro": (0, 0.075)}
+
+
 def grava():
     blob, ind = bytearray(), {}
     velho = json.load(open(D + "cabelos.json")) if SO and os.path.exists(D + "cabelos.json") else {"penteados": {}}
@@ -531,9 +570,10 @@ def grava():
             ind[nome] = {k: poe(antes[x[0]:x[0] + x[1]]) if isinstance(x, list) else x for k, x in v.items()}
             continue
         rng = np.random.default_rng(11)
-        P, U, M, tudo, meio, longe, o = [], [], [], [], [], [], 0
+        P, U, M, F, tudo, meio, longe, o = [], [], [], [], [], [], [], 0
         ORELHA[:] = [0.0, 0.012]
-        for c, p, u, t, S in f(rng):
+        for c, p, u, t, S, *tipo in f(rng):
+            F.append(solto(nome, p, S, tipo))
             n = len(p) // (S * 2)
             fio = np.repeat(rng.random(n), S * 2)
             ao = np.tile(np.repeat(np.linspace(0, 1, S), 2), n)
@@ -552,6 +592,7 @@ def grava():
         t, w, off = prende(P)
         ind[nome] = {"n": len(P), "ref": poe(t.astype("<i4").tobytes()), "peso": poe(w.astype("<f4").tobytes()), "desl": poe(off.astype("<f4").tobytes()),
                      "uv": poe(U.astype("<f4").tobytes()), "fio": poe(M.astype("<f4").tobytes()),
+                     **({"solto": poe(np.concatenate(F).astype("<f4").tobytes())} if max(x.max() for x in F) > 0 else {}),
                      **{k: poe(np.concatenate(x).astype("<i4").tobytes()) for k, x in (("tri", tudo), ("meio", meio), ("longe", longe))}}
         print(nome, len(P), "vértices", len(np.concatenate(tudo)) // 3, len(np.concatenate(meio)) // 3, len(np.concatenate(longe)) // 3, "triângulos")
     # tamanho da cabeça de referência: na de cada atleta o deslocamento cresce ou encolhe junto

@@ -4,7 +4,7 @@ extends Node
 ## que seguem o corpo, sentem gravidade, vento e velocidade, e devolvem a forma pronta numa textura
 ## que o shader do uniforme lê. Sem placa (testes sem tela) ou longe da câmera, a roupa só acompanha o corpo.
 
-const STRIDE := 64                  # vec4 por atleta no buffer de ossos
+const STRIDE := 68                  # vec4 por atleta no buffer de ossos
 const MAX := 48
 const FAR := 38.0
 static var on := true
@@ -91,10 +91,12 @@ static func _dress(a: Athlete, pieces: Array) -> void:
 		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
 		var tex := _rd.texture_create(fmt, RDTextureView.new())
 		var own: Array = [_buf(pc["sim"])]
+		var musc := _buf(pc["musc"])
 		for k in 3:
 			own.append(_rd.storage_buffer_create(n * 16))
 		own.append(_rd.storage_buffer_create(n * 32))
-		var st := _rd.uniform_set_create([_u(0, own[0]), _u(1, _adj[kind][1]), _u(2, _adj[kind][0]), _u(3, own[1]), _u(4, own[2]), _u(5, own[3]), _u(6, own[4]),
+		own.append(musc)
+		var st := _rd.uniform_set_create([_u(0, own[0]), _u(1, _adj[kind][1]), _u(2, _adj[kind][0]), _u(3, own[1]), _u(4, own[2]), _u(5, own[3]), _u(6, own[4]), _u(8, musc),
 			_u(7, tex, RenderingDevice.UNIFORM_TYPE_IMAGE)], _shader, 0)
 		var t2 := Texture2DRD.new()
 		t2.texture_rd_rid = tex
@@ -230,4 +232,14 @@ static func _pack(a: Athlete, x: Transform3D, d: PackedFloat32Array) -> void:
 	# coxas medidas num corpo de atleta; mais largas que isso empurravam a barra da camisa para fora
 	for q: Array in [[13, 0.097], [14, 0.082], [16, 0.097], [17, 0.082]]:
 		var p := W[q[0]].origin
-		d.append_array([p.x, p.y, p.z, float(q[1]) * u])
+		# coxa erguida: a camisa passa por cima do calção, que também subiu
+		var c: int = 13 if q[0] < 16 else 16
+		var up := (W[c + 1].origin - W[c].origin).normalized().dot(-W[0].basis.y)
+		d.append_array([p.x, p.y, p.z, float(q[1]) * u * (1.0 + 0.30 * smoothstep(0.97, 0.6, up))])
+	var mi: MeshInstance3D = a.body["mesh"]
+	for key: String in ["musc_a", "musc_b"]:
+		var m: Variant = mi.get_instance_shader_parameter(key)
+		var v: Vector4 = m if m is Vector4 else Vector4.ZERO
+		d.append_array([v.x, v.y, v.z, v.w])
+	var mk: Variant = mi.get_instance_shader_parameter("musc_k")
+	d.append_array([float(mk) if mk != null else 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])

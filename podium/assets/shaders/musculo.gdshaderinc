@@ -15,7 +15,7 @@ float musculo(vec4 a, vec4 b, vec4 ma, vec4 mb, float mk) {
 	float cot = l ? ma.x : ma.y;
 	float omb = l ? mb.x : mb.y;
 	float v = br * (monte(b.x, 0.31, 0.13) * (0.0095 * cot * frente + 0.0045 * (1.0 - cot) * omb * (1.0 - frente))
-		+ monte(b.x, 0.66, 0.10) * 0.0035 * cot + monte(b.x, 0.08, 0.10) * 0.0050 * omb);
+		+ monte(b.x, 0.66, 0.10) * 0.0035 * cot + monte(b.x, 0.08, 0.10) * 0.0025 * omb);
 	float pe = (1.0 - br) * smoothstep(0.05, 0.16, b.y);
 	float joe = l ? ma.z : ma.w;
 	float tor = l ? mb.z : mb.w;

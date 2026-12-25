@@ -840,6 +840,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fios.set_shader_parameter("crespo", 1.0 if (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6 else 0.0)
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []
+	var hair := {}
 	var k := 0
 	for sf: Dictionary in r["surfaces"]:
 		var a: Array = sf["arrays"]
@@ -852,7 +853,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 			"kit0", "kit1", "kit2":
 				m = kits[int(str(sf["mat"]).right(1))]
 				if not (sf["sim"] as PackedByteArray).is_empty():
-					pieces.append({"topo": sf["topo"], "sim": sf["sim"], "mat": m})
+					pieces.append({"topo": sf["topo"], "sim": sf["sim"], "musc": sf["musc"], "mat": m})
 			"tenis": m = shoe
 			"eye":
 				var em := ShaderMaterial.new()
@@ -861,7 +862,10 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				em.set_shader_parameter("iris_col", _c(spec.get("olhos", "#4a2c18")))
 				m = em
 			"pelo": m = fur
-			"fios": m = fios
+			"fios":
+				m = fios
+				if sf.has("nos"):
+					hair = HairMotion.make(sf["estilo"], sf["nos"], fios, gp, float(spec.get("altura", 1.75)) / 1.75)
 			_:
 				m = _hair_mat(str(sf["mat"]))
 				if "sobrancelha" in str(sf["mat"]) and spec.has("sobrancelha"):
@@ -880,7 +884,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	mi.skin = sk.create_skin_from_rest_transforms()
 	mi.set_instance_shader_parameter("expr_k", r.get("olho", Vector4(1, 1, 0, 0)))
 	Muscle.attach(sk, mi, float(spec.get("musculo", 0.6)))
-	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp}
+	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "hair": hair, "shoe": shoe, "L": L, "bones": gp}
 
 
 static func _hair_mat(n: String) -> ShaderMaterial:

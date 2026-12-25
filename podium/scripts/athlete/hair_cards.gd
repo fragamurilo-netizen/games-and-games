@@ -61,7 +61,7 @@ static func _load(style: String) -> Dictionary:
 				t[i + 2] = x
 			idx[k] = t
 		e["pronto"] = {"n": n, "ref": _cut(e["ref"]).to_int32_array(), "peso": _cut(e["peso"]).to_float32_array(), "desl": _cut(e["desl"]).to_float32_array(),
-			"uv": _vec2(_cut(e["uv"]).to_float32_array()), "fio": _cut(e["fio"]).to_float32_array(), "bones": bo, "weights": we, "idx": idx}
+			"uv": _vec2(_cut(e["uv"]).to_float32_array()), "fio": _cut(e["fio"]).to_float32_array(), "solto": _cut(e["solto"]).to_float32_array() if e.has("solto") else PackedFloat32Array(), "bones": bo, "weights": we, "idx": idx}
 	_mutex.unlock()
 	return e["pronto"]
 
@@ -75,6 +75,13 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	var off: PackedFloat32Array = d["desl"]
 	var fio: PackedFloat32Array = d["fio"]
 	var k := H / _ref_h
+	# corrente da física: o meio das fitas soltas em cada altura (HairMotion). De capacete o cabelo fica preso
+	var sol: PackedFloat32Array = d["solto"]
+	var move := casco <= 0.0 and not sol.is_empty()
+	var nos := PackedVector3Array()
+	var cnt := PackedInt32Array()
+	nos.resize(HairMotion.N)
+	cnt.resize(HairMotion.N)
 	var hd: Vector3 = J["head"]
 	var center := hd + Vector3(0, 0.03, 0)
 	var r := (casco - hd.y) * 0.48
@@ -101,7 +108,11 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 		cu[i * 4] = fio[a]
 		cu[i * 4 + 1] = fio[a + 1]
 		cu[i * 4 + 2] = fio[a + 2]
-		cu[i * 4 + 3] = p.y
+		if move and sol[i] > 0.0:
+			cu[i * 4 + 3] = sol[i]
+			var c := roundi((sol[i] - (2.0 if sol[i] > 1.5 else 0.0)) * (HairMotion.N - 1))
+			nos[c] += p
+			cnt[c] += 1
 	# a normal mistura a da fita com a da cabeça, e a tangente segue o fio: a luz corre pelo volume do penteado
 	var tg := PackedFloat32Array()
 	tg.resize(n * 4)
@@ -131,5 +142,10 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	for q: Array in [[0.004, "meio"], [0.011, "longe"]]:
 		if (idx[q[1]] as PackedInt32Array).size() < (idx[top] as PackedInt32Array).size():
 			lods[q[0]] = idx[q[1]]
-	return {"arrays": arr, "lods": lods, "mat": "fios",
+	for i in HairMotion.N:
+		if cnt[i] == 0:
+			nos = PackedVector3Array()
+			break
+		nos[i] /= float(cnt[i])
+	return {"arrays": arr, "lods": lods, "mat": "fios", "nos": nos, "estilo": style,
 		"fmt": Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT}
