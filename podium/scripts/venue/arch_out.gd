@@ -396,6 +396,7 @@ static func _facade(b: Build, gl: Build, wp: Vector3, wq: Vector3, n: Vector3, y
 ## Anel de estádio: anel de baixo (como sempre), mais segundo anel, camarotes, fachada, cobertura com mastros e
 ## tirantes, telões nas cabeceiras, faixa de LED na mureta das curvas, túnel central e, se pedido, peristilo com pira.
 static func bowl(parent: Node3D, L: float, R: float, rows: int, o: Dictionary) -> void:
+	Lights.mark_out(parent, [Vector3(-L - R, 0, -R), Vector3(L + R, 0, R)])
 	var q := Stage.quality
 	var segs := int(o.get("segs", 18 if q >= 2 else 12))
 	var pts: Array = []

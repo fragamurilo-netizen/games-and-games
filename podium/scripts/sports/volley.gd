@@ -158,7 +158,9 @@ func _court_hall() -> void:
 func _court_beach() -> void:
 	Stage.sky(self, "tarde" if ev["sexo"] == "f" else "dia", 40.0)
 	sand = Sand.make(self, Rect2(-8, -12, 16, 24), 0.0, 60.0, 420)
-	Stage.water(self, Vector2(700, 260), Vector3(0, -0.5, -190), {}, 6.0)
+	# praia que desce até a água e mar até o horizonte
+	Stage.ground(self, "areia", Vector2(1600, 130), Vector3(0, -0.10, 27), {"col": Color("#c9b088"), "col2": Color("#b89c74")})
+	Stage.water(self, Vector2(3600, 2600), Vector3(0, -0.45, -1337), {}, 12.0)
 	Stage.lines(self, [["r", -4, -8, 4, 8]], 0.06, Color("#2457c8"), 0.035)
 	Stage.stand(self, Vector3(-9.5, 0, -14), Vector3(-9.5, 0, 14), 12, {"seed": 4})
 	Stage.stand(self, Vector3(9.5, 0, 14), Vector3(9.5, 0, -14), 12, {"seed": 5})

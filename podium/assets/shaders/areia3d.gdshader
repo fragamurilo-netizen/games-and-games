@@ -7,8 +7,8 @@ render_mode cull_disabled;
 uniform sampler2D marcas : filter_linear, repeat_disable;
 uniform vec4 area = vec4(-7.0, -11.0, 14.0, 22.0);   // canto e tamanho do mapa, em metros
 uniform vec2 px = vec2(0.0025, 0.0016);
-uniform vec3 seca : source_color = vec3(0.90, 0.80, 0.61);
-uniform vec3 umida : source_color = vec3(0.63, 0.50, 0.33);
+uniform vec3 seca : source_color = vec3(0.80, 0.70, 0.535);
+uniform vec3 umida : source_color = vec3(0.56, 0.45, 0.31);
 uniform sampler2D relevo : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float ondula = 0.022;
 uniform float borda = 0.0;           // 1 = pano grande em volta, sem mapa

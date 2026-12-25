@@ -23,7 +23,7 @@ float fbm(vec2 p) {
 	return s;
 }
 vec3 limpo(float az, float el) {
-	vec3 c = texture(atm, vec2(abs(az) / PI, 1.0 - clamp(sqrt(el), 0.004, 0.996))).rgb * ganho;
+	vec3 c = texture(atm, vec2(abs(az) / PI, 1.0 - clamp(sqrt(el), 0.004, 0.996))).rgb * ganho * vec3(0.93, 0.98, 1.10);
 	return max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, viva), vec3(0.0));
 }
 void sky() {
@@ -80,5 +80,7 @@ void sky() {
 		vec3 g = chao * (noite > 0.5 ? 0.12 : 1.0) * (LIGHT0_ENABLED && noite < 0.5 ? 1.15 : 1.0);
 		c = mix(hz * 0.92, g, smoothstep(0.0, 0.10, -el));
 	}
+	// a câmera da transmissão compensa o azul da sombra: a luz ambiente entra menos colorida que o céu que se vê
+	if (AT_CUBEMAP_PASS) { c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.62); }
 	COLOR = c;
 }

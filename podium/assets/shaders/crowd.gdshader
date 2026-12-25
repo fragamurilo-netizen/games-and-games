@@ -21,10 +21,12 @@ varying vec3 cc;
 varying float ao;
 varying vec2 pat;
 varying flat float part;
+varying vec3 rp;                      // posição em repouso, origem entre os olhos: x lado, y altura, z frente
 float rnd(float x) { return fract(sin(x * 127.1) * 43758.5453); }
 vec3 grab(int v, int p, int n) { return texelFetch(poses, ivec2(v, p * 2 + n), 0).xyz; }
 void vertex() {
 	int v = int(UV.x + 0.5);
+	rp = texelFetch(poses, ivec2(v, 16), 0).xyz;
 	float ph = INSTANCE_CUSTOM.x * 6.2831;
 	float en0 = abs(INSTANCE_CUSTOM.y);
 	float en = min(en0, 1.0);
@@ -84,6 +86,10 @@ void vertex() {
 		if (t >= times) { t = 0; }
 		sa = time_cor[t * 2];
 		sb = time_cor[t * 2 + 1];
+		// tecido tingido de verdade, cada camisa com o seu tanto de lavagens
+		float lav = 0.70 + 0.25 * rnd(cu.w * 41.0);
+		sa = mix(vec3(dot(sa, vec3(0.3, 0.6, 0.1))), sa, lav) * (0.72 + 0.2 * lav);
+		sb = mix(vec3(dot(sb, vec3(0.3, 0.6, 0.1))), sb, lav) * (0.72 + 0.2 * lav);
 		if (part > 5.5) { cc = sb * COLOR.g; }
 	}
 	if (role > 1.5) {
@@ -94,20 +100,68 @@ void vertex() {
 	cc *= COLOR.g;
 	ao = mix(0.35, 1.0, smoothstep(-0.25, 0.75, p.y));
 }
+float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n3(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+// Relevo a partir de uma altura (metros), pelas derivadas na tela.
+vec3 relevo(vec3 nr, vec3 pv, float alt) {
+	vec3 dx = dFdx(pv);
+	vec3 dy = dFdy(pv);
+	vec3 r1 = cross(dy, nr);
+	vec3 r2 = cross(nr, dx);
+	float det = dot(dx, r1);
+	vec3 g = sign(det) * (dFdx(alt) * r1 + dFdy(alt) * r2);
+	return normalize(abs(det) * nr - g);
+}
 void fragment() {
 	vec3 c = cc;
+	float px = length(fwidth(rp));
+	float perto = 1.0 - smoothstep(0.004, 0.014, px);      // detalhe que só existe a menos de uns 15 m
+	float r = 0.88;
+	float alt = 0.0;
+	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	if (part > 0.5 && part < 1.5) {
-		// camisa: lisa, listrada, com faixa no peito ou de duas cores
+		// camisa: lisa, listrada, com faixa no peito, de duas cores, com estampa, polo ou casaco aberto no meio
 		vec3 a = sa;
 		vec3 b = sb;
 		float k = rnd(cu.x * 23.0 + cu.y * 4.0);
 		c = a;
 		float w = fwidth(pat.x) * 6.0;
-		if (k > 0.86) { c = mix(a, b, smoothstep(0.25 - w, 0.25 + w, abs(fract(pat.x * 6.0) - 0.5))); }
-		else if (k > 0.74) { c = mix(a, b, step(abs(pat.x - 0.66), 0.09)); }
-		else if (k > 0.64) { c = mix(b, a, step(pat.x, 0.72)); }
-		else if (k > 0.54) { c = mix(a, vec3(0.8), step(length(vec2((pat.x - 0.68) * 0.5, pat.y * 0.20)), 0.055)); }
-		c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.82) * 0.85;
+		if (k > 0.90) { c = mix(a, b, smoothstep(0.25 - w, 0.25 + w, abs(fract(pat.x * 6.0) - 0.5))); }
+		else if (k > 0.82) { c = mix(a, b, step(abs(pat.x - 0.66), 0.09)); }
+		else if (k > 0.76) { c = mix(b, a, step(pat.x, 0.72)); }
+		else if (k > 0.66) {
+			// estampa: três riscos largos no peito ou um escudo pequeno do lado do coração
+			vec2 q = vec2(rp.x, pat.x - 0.70);
+			float est = k > 0.71 ? step(abs(q.x), 0.085 - 0.02 * floor(abs(q.y) / 0.018)) * step(abs(q.y), 0.05) * step(0.35, fract(q.y / 0.034 + 0.2)) : step(length((q - vec2(0.062, 0.05)) * vec2(1.0, 0.55)), 0.020);
+			c = mix(a, mix(b, vec3(0.75), 0.6), est * step(0.0, rp.z) * step(pat.y, 0.9));
+		}
+		bool tronco = pat.y < 0.95;
+		bool frente = rp.z > 0.0;
+		if (role < 1.0 && tronco && frente && k < 0.42) {
+			float ax = abs(rp.x);
+			if (k < 0.16) {
+				// casaco aberto: camiseta clara por baixo, zíper dos dois lados
+				float vao = 0.030 + 0.035 * smoothstep(0.35, 1.0, pat.x);
+				vec3 baixo = mix(vec3(0.62), b, step(0.6, rnd(k * 97.0)));
+				c = mix(baixo, a, smoothstep(vao - 0.002, vao + 0.002, ax));
+				alt += 0.004 * smoothstep(vao - 0.003, vao + 0.003, ax);
+				c = mix(c, vec3(0.35), perto * (1.0 - smoothstep(0.0015, 0.004, abs(ax - vao - 0.004))));
+			} else if (k < 0.30) {
+				// polo ou camisa: carcela com botões
+				c *= 1.0 - 0.35 * perto * (1.0 - smoothstep(0.001, 0.004, abs(ax - 0.016))) * step(0.62, pat.x);
+				vec2 bt = vec2(rp.x, mod(rp.y, 0.075) - 0.037);
+				c = mix(c, vec3(0.75), perto * step(length(bt), 0.0055) * step(0.62, pat.x));
+			}
+		}
+		// gola e barra em faixa dobrada
+		float gola = smoothstep(0.925, 0.935, pat.x) * float(tronco);
+		c = mix(c, k > 0.5 ? sb : c * 0.72, gola * 0.8);
+		alt += 0.0025 * gola;
+		c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.88) * 0.85;
 		if (role > 2.5) { c = a; }
 		else if (role > 1.5) {
 			// colete refletivo sobre roupa escura: mangas escuras e duas faixas prateadas
@@ -115,10 +169,59 @@ void fragment() {
 			c = mix(c, vec3(0.78), step(pat.y, 0.95) * max(step(abs(pat.x - 0.30), 0.035), step(abs(pat.x - 0.47), 0.035)));
 		}
 	}
-	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	if (perto > 0.0 && part > 0.5 && part < 2.5) {
+		// dobras do pano: compridas onde ele pende, miúdas e cruzadas na cintura e no joelho
+		vec3 s = rp + vec3(cu.x, cu.w, cu.y) * 7.0;
+		vec3 cz = vec3(rp.x + rp.y * 0.55 * sign(rp.x), rp.y, rp.z) + cu.w * 5.0;
+		float pend = n3(s * vec3(26.0, 5.0, 26.0));
+		float cruz = n3(cz * vec3(11.0, 34.0, 11.0));
+		float dob = part < 1.5 ? mix(cruz, pend, smoothstep(0.15, 0.75, pat.x)) : mix(cruz, pend, 0.45);
+		dob = 1.0 - abs(dob * 2.0 - 1.0);              // crista fina e vale largo
+		dob = dob * dob * 0.7 + 0.3 * n3(s * 9.0);
+		alt += dob * (part < 1.5 ? 0.016 : 0.011) * perto;
+		c *= mix(1.0, 0.70 + 0.48 * dob, perto);
+		c *= 1.0 + (n3(rp * vec3(420.0, 420.0, 420.0)) - 0.5) * 0.16 * (1.0 - smoothstep(0.0012, 0.003, px));
+		if (part > 1.5) {
+			// brim: mais claro na coxa, costura do lado
+			c *= 1.0 + 0.45 * perto * smoothstep(0.45, 0.8, n3(rp * vec3(8.0, 3.0, 8.0) + cu.x * 9.0));
+		}
+	} else if (part < 0.5 || (part > 4.5 && part < 5.5)) {
+		r = 0.52;
+		if (perto > 0.0) {
+			// rosto pintado pela posição: olhos, sobrancelha, boca, bochecha e barba por fazer
+			vec3 pele = cc / max(COLOR.g, 0.3);
+			float cara = step(0.0, rp.z) * step(abs(rp.y + 0.02), 0.13);
+			vec2 e = vec2(abs(rp.x) - 0.0315, rp.y);
+			float aber = 0.0052 + 0.0016 * rnd(cu.x * 77.0);
+			float ol = e.x * e.x / (0.0150 * 0.0150) + e.y * e.y / (aber * aber);
+			float f = cara * step(0.045, rp.z);
+			float ei = length(e - vec2(-0.0015, 0.0008));
+			vec3 iris = mix(vec3(0.05, 0.025, 0.012), vec3(0.16, 0.20, 0.20), step(0.8, rnd(cu.w * 13.0)) * step(cu.z, 0.4));
+			vec3 olho = mix(iris, vec3(0.50, 0.47, 0.44), smoothstep(0.0052, 0.0064, ei));
+			olho = mix(vec3(0.004), olho, smoothstep(0.0020, 0.0028, ei));
+			olho *= 0.55 + 0.45 * smoothstep(aber, -aber, e.y);
+			c = mix(c, c * 0.6, f * perto * (1.0 - smoothstep(1.0, 1.8, ol)));       // cílios e contorno
+			c = mix(c, olho, f * perto * (1.0 - smoothstep(0.85, 1.05, ol)));
+			r = mix(r, 0.12, f * perto * step(ol, 1.0));
+			float sob = (1.0 - smoothstep(0.0025, 0.0060, abs(e.y - 0.0205 + e.x * e.x * 9.0))) * (1.0 - smoothstep(0.016, 0.022, abs(e.x + 0.001)));
+			c = mix(c, c * 0.42, f * perto * sob * 0.6);
+			c = mix(c, c * vec3(1.10, 0.86, 0.82), cara * perto * 0.5 * (1.0 - smoothstep(0.012, 0.030, length(vec2(abs(rp.x) - 0.040, rp.y + 0.040)))));
+			float barba = cara * smoothstep(-0.035, -0.055, rp.y) * step(0.45, rnd(cu.w * 29.0)) * step(0.002, COLOR.g);
+			c *= 1.0 - 0.16 * barba * perto;
+			c *= 0.93 + 0.14 * mix(0.5, n3(rp * 60.0 + cu.x), perto);
+		}
+	} else if (part > 2.5 && part < 3.5) {
+		// cabelo em mechas
+		float m = n3(vec3(rp.x * 190.0, rp.y * 26.0, rp.z * 190.0) + cu.x * 9.0);
+		c *= mix(1.0, 0.55 + 0.9 * m, perto);
+		alt += m * 0.003 * perto;
+		r = 0.68;
+	}
+	if (alt > 0.0 && perto > 0.0) { NORMAL = relevo(NORMAL, VERTEX, alt); }
 	ALBEDO = c * crowd_light;
-	ROUGHNESS = part < 0.5 ? 0.55 : 0.9;
-	SPECULAR = 0.3 * crowd_light;
+	ROUGHNESS = r;
+	SPECULAR = 0.35 * crowd_light;
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.55;
+	if (part < 0.5) { BACKLIGHT = vec3(0.10, 0.025, 0.012) * crowd_light; }
 }

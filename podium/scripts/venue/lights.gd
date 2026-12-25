@@ -31,6 +31,15 @@ static func mark(parent: Node3D, rows: Array, yc: float, hw: float, hd: float, H
 	parent.add_child(m)
 
 
+## Arquibancadas ao ar livre: guarda os cantos da frente, para medir a área de jogo cercada por elas.
+static func mark_out(parent: Node3D, pts: Array) -> void:
+	var m := Node3D.new()
+	m.name = "Arquibancada"
+	m.set_meta("pts", pts)
+	m.add_to_group("podio_fora")
+	parent.add_child(m)
+
+
 static func make(parent: Node3D, s: DirectionalLight3D, e: Environment, inside: bool) -> Lights:
 	var l := Lights.new()
 	l.name = "Luzes"
@@ -48,6 +57,8 @@ func _ready() -> void:
 		_off = str(ev.get("kit", "")) in KIT_OFF or str(ev.get("script", "")) in SCRIPT_OFF
 	if indoor:
 		_rig.call_deferred()
+	else:
+		_probe_out.call_deferred()
 
 
 func _find_sport() -> Node:
@@ -170,28 +181,63 @@ func _haze(yc: float) -> void:
 func _probe(xf: Transform3D, d: Dictionary) -> void:
 	if not Gfx.at(Gfx.ALTA):
 		return
+	_hide_athletes()
+	var H := float(d["H"])
+	var hw := float(d["hw"])
+	var hd := float(d["hd"])
+	var p := _new_probe()
+	p.box_projection = true
+	p.interior = true
+	# caixa do tamanho da área de jogo até a parede da frente da arquibancada: é nela que o reflexo se encaixa
+	p.size = Vector3(hw * 2.0 + 14.0, H, hd * 2.0 + 14.0)
+	p.blend_distance = 6.0
+	p.global_transform = xf * Transform3D(Basis.IDENTITY, Vector3(0, H * 0.5 - 0.5, 0))
+	p.origin_offset = Vector3(0, 3.0 - H * 0.5, 0)
+
+
+## Ao ar livre, dentro de arquibancadas: a mesma foto única faz a sombra do céu que a arquibancada tapa e a luz que
+## sobe do piso. Fora delas (rua, água, montanha) vale o céu inteiro.
+func _probe_out() -> void:
+	if not is_inside_tree() or not Gfx.at(Gfx.ALTA) or _off:
+		return
+	var root: Node = _sport if _sport != null else get_parent()
+	var box := AABB()
+	var n := 0
+	for m: Node in get_tree().get_nodes_in_group("podio_fora"):
+		if root.is_ancestor_of(m) and not m.is_queued_for_deletion():
+			for v: Vector3 in m.get_meta("pts"):
+				var q := (m.get_parent() as Node3D).global_transform * v
+				box = AABB(q, Vector3.ZERO) if n == 0 else box.expand(q)
+				n += 1
+	if n < 4 and not (n == 2 and minf(box.size.x, box.size.z) > 30.0):
+		return
+	if minf(box.size.x, box.size.z) < 10.0 or maxf(box.size.x, box.size.z) > 400.0:
+		return
+	_hide_athletes()
+	var p := _new_probe()
+	p.size = Vector3(box.size.x + 8.0, 60.0, box.size.z + 8.0)
+	p.blend_distance = 5.0
+	p.global_position = box.get_center() + Vector3(0, 24.0, 0)
+	p.origin_offset = Vector3(0, -21.0, 0)
+
+
+func _new_probe() -> ReflectionProbe:
+	var p := ReflectionProbe.new()
+	p.update_mode = ReflectionProbe.UPDATE_ONCE
+	p.cull_mask = 1
+	p.enable_shadows = false
+	p.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
+	p.max_distance = 400.0
+	add_child(p)
+	return p
+
+
+func _hide_athletes() -> void:
 	if _sport != null:
 		for a: Variant in _sport.get("ath"):
 			if is_instance_valid(a):
 				for v: Node in (a as Node).find_children("*", "VisualInstance3D", true, false):
 					(v as VisualInstance3D).layers = 2
-	var H := float(d["H"])
-	var hw := float(d["hw"])
-	var hd := float(d["hd"])
-	var p := ReflectionProbe.new()
-	p.update_mode = ReflectionProbe.UPDATE_ONCE
-	p.box_projection = true
-	p.interior = true
-	p.cull_mask = 1
-	p.enable_shadows = false
-	p.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
-	p.max_distance = 300.0
-	# caixa do tamanho da área de jogo até a parede da frente da arquibancada: é nela que o reflexo se encaixa
-	p.size = Vector3(hw * 2.0 + 14.0, H, hd * 2.0 + 14.0)
-	p.blend_distance = 6.0
-	add_child(p)
-	p.global_transform = xf * Transform3D(Basis.IDENTITY, Vector3(0, H * 0.5 - 0.5, 0))
-	p.origin_offset = Vector3(0, 3.0 - H * 0.5, 0)
 
 
 # ------------------------------------------------------------------ sombra de contato

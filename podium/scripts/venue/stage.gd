@@ -8,7 +8,7 @@ const CORAL := Color("#FF5A4E")
 const GOLD := Color("#FFC83D")
 const TEAL := Color("#17C3B2")
 const VIOLET := Color("#6C3BD1")
-const CROWD_PAL := ["#e6e4de", "#a83232", "#34508a", "#d8a83a", "#3f7a52", "#20242f", "#c46a3a", "#6a5a86", "#8fb0c4", "#b8b09c", "#b4788a", "#4a5560"]
+const CROWD_PAL := ["#d8d6d0", "#efece6", "#20232a", "#2a3344", "#454d5c", "#7c8187", "#8a3436", "#35527c", "#a98848", "#4c6551", "#8ba0ae", "#a27c6c"]
 
 static var _floor_shader: Shader
 static var _persons: Array = []
@@ -30,7 +30,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	# AgX: as cores fortes clareiam para o branco como na câmera de TV, sem estourar em cor pura
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 0.84
-	e.tonemap_agx_contrast = 1.35
+	e.tonemap_agx_contrast = 1.45
 	e.tonemap_agx_white = 8.0
 	e.ssao_enabled = quality >= 1
 	e.ssao_radius = 0.75
@@ -45,7 +45,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.12
+	e.adjustment_saturation = 1.16
 	e.adjustment_contrast = 1.0
 	var sun := DirectionalLight3D.new()
 	sun.shadow_enabled = true
@@ -153,7 +153,7 @@ const FLOORS := {
 	"liso": [0, "#888888", "#777777"], "tartan": [1, "#a5493a", "#8f3b2d"], "tartan_azul": [1, "#3a6a9e", "#305a8a"], "grama": [2, "#46602f", "#546f38"],
 	"madeira": [3, "#d29a5c", "#b57c42"], "areia": [4, "#e6cf9c", "#cfb27a"], "concreto": [5, "#b4b4b0", "#9c9c98"], "terra": [6, "#a5764a", "#86592f"],
 	"tatame": [7, "#e8c23a", "#e8c23a"], "lona": [8, "#dfe6ee", "#c8d2de"], "mato": [9, "#53683a", "#76804e"], "quadra_azul": [10, "#2a63b0", "#24569c"],
-	"quadra_verde": [10, "#2f8a5c", "#27784f"], "asfalto": [11, "#55585e", "#484b52"],
+	"quadra_verde": [10, "#2f8a5c", "#27784f"], "asfalto": [11, "#6b6965", "#5a5955"],
 }
 
 
@@ -693,6 +693,7 @@ static func staff(parent: Node3D, a: Vector3, b: Vector3, back: Vector3, sd := 3
 ## Arquibancada reta: a = canto esquerdo da frente, b = canto direito (vistos do público), subindo
 ## para longe do campo. Devolve os lugares.
 static func stand(parent: Node3D, a: Vector3, b: Vector3, rows: int, o: Dictionary = {}) -> Array:
+	Lights.mark_out(parent, [a, b])
 	var bd := Build.new()
 	var dir := (b - a).normalized()
 	var back := dir.cross(Vector3.UP) if not bool(o.get("inv", false)) else -dir.cross(Vector3.UP)
