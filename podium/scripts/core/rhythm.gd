@@ -122,7 +122,7 @@ func bot(skill: float, rng: RandomNumberGenerator) -> void:
 			_: Ctl.bot_btn[n["k"]] = true
 
 
-const COLS := {"left": Color("#FF5A4E"), "right": Color("#17C3B2"), "up": Color("#FFC83D"), "down": Color("#8f6bff"), "a": Color("#FFC83D"), "b": Color("#8f6bff"), "x": Color("#58b6ff"), "y": Color("#ff8ac0")}
+const COLS := {"left": Color("#F1F4F5"), "right": Color("#4FB4EE"), "up": Color("#F2B93B"), "down": Color("#a98cf0"), "a": Color("#F2B93B"), "b": Color("#8f6bff"), "x": Color("#58b6ff"), "y": Color("#ff8ac0")}
 
 
 func draw(h: Hud, y := -1.0, w := 760.0) -> void:

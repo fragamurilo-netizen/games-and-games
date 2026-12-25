@@ -30,6 +30,7 @@ func _ready() -> void:
 			for q in s.substr(5).split(","):
 				Save.d["opcoes"][q.get_slice(":", 0)] = str_to_var(q.get_slice(":", 1))
 			Save.apply()
+			get_tree().root.content_scale_factor = float(Save.opt("texto"))
 	g.set_process(false)
 	seed(5)
 	for tl in telas.split(","):

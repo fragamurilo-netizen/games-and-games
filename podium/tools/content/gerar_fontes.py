@@ -22,9 +22,9 @@ def main(src):
             f.flavor = None
             p = f'/tmp/_{arq}_{sub}.ttf'; f.save(p); tmp.append(p)
         m = Merger().merge(tmp)
-        if d < 80:
-            # nos cortes estreitos o espaço original some entre as palavras
-            m['hmtx']['space'] = (max(m['hmtx']['space'][0], int(m['head'].unitsPerEm * 0.235)), 0)
+        # o espaço original some entre as palavras nos tamanhos de tela
+        for g in ('space', 'uni00A0'):
+            m['hmtx'][g] = (max(m['hmtx'][g][0], int(m['head'].unitsPerEm * (0.205 if d < 80 else 0.235))), 0)
         if arq == 'numero':
             # algarismos de largura igual e sem kerning, para o relógio não tremer
             cm, mt = m.getBestCmap(), m['hmtx']

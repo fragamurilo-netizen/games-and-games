@@ -146,7 +146,7 @@ func _draw_msg(m: Dictionary) -> void:
 	var e := ease_out(clampf(t / 0.30, 0, 1)) * out
 	var c: Color = m["color"]
 	var tx := str(m["text"])
-	var sz := minf(66.0, 66.0 * (W * 0.72) / maxf(1.0, text_w(tx, 66, "cartaz")))
+	var sz := minf(56.0, 56.0 * (W * 0.46) / maxf(1.0, text_w(tx, 56, "cartaz")))
 	var w := maxf(text_w(tx, sz, "cartaz"), text_w(m["sub"], 26, "texto_forte")) + 120.0
 	var hh := 108.0 if m["sub"] == "" else 146.0
 	var y := H * 0.26
@@ -292,6 +292,8 @@ func text(p: Vector2, s: String, sz: float, c := WHITE, font := "texto", align :
 		c = Color(c.lerp(WHITE, 0.45), c.a)
 		outline = maxi(outline, 7)
 	if outline > 0:
+		if c.get_luminance() < 0.55 and c.s < 0.25:
+			c = Color(c.lightened(0.45), c.a)       # cinza com contorno some sobre a cena
 		draw_string_outline(f, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz), outline, Color(NAVY if not contrast else Color.BLACK, c.a * (0.85 if not contrast else 1.0)))
 	draw_string(f, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz), c)
 	return w
@@ -591,7 +593,7 @@ func score(a: Dictionary, b: Dictionary, sa: String, sb: String, mid := "", sub 
 	var nw := 250.0
 	var sw := maxf(76.0, maxf(text_w(sa, 40, "numero"), text_w(sb, 40, "numero")) + 28.0)
 	var full := mw + (nw + sw) * 2.0
-	_box(Rect2(cx - full * 0.5, y, full, 58), _plate_col(Color(NAVY, 0.94)), 0, 28, 0, 0)
+	_box(Rect2(cx - full * 0.5, y, full, 58), _plate_col(Color(NAVY, 0.94)), 0, 28 if extra.is_empty() else 0, 0, 0)
 	draw_rect(Rect2(cx - mw * 0.5, y, mw, 58), Color(NAVY2, al))
 	text(Vector2(cx, y + 30), mid, 32, WHITE, "numero")
 	for s: float in [-1.0, 1.0]:
@@ -610,7 +612,7 @@ func score(a: Dictionary, b: Dictionary, sa: String, sb: String, mid := "", sub 
 		for i in extra.size():
 			var ev: String = extra[i][0 if s < 0 else 1]
 			var ex := x1 - 44 * (extra.size() - i) if s < 0 else x1 + nw + 2 + 44 * i
-			draw_rect(Rect2(ex, y, 42, 58), _plate_col(Color(NAVY2, 0.92 * al)))
+			_box(Rect2(ex, y, 42, 58), _plate_col(Color(NAVY2, 0.94)), 0, 20 if s > 0 and i == extra.size() - 1 else 0, 0, 0)
 			text(Vector2(ex + 21, y + 30), ev, 26, WHITE, "numero")
 	if sub != "":
 		var w := text_w(sub, 20, "texto_forte") + 36

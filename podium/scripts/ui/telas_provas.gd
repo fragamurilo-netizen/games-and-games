@@ -44,12 +44,12 @@ static func list(g: Node, h: Hud) -> void:
 		g._said = str(e["id"])
 		Hud.speak("%s, %s, %s" % [e["prova"], e["esporte"], SEX[e["sexo"]]])
 	# ficha da prova, à direita
-	var pw := minf(410.0, h.W * 0.30)
+	var pw := minf(410.0, h.W * 0.32)
 	var x := h.W - M - pw
 	h.text(Vector2(x, 72), e["esporte"], 21, col.lightened(0.3), "texto_forte", -1)
 	h.text(Vector2(x, 106), e["prova"], 38, Hud.WHITE, "destaque", -1, 0, pw)
 	h.draw_rect(Rect2(x, 134, pw, 3), col)
-	var foot_y := h.H - 262.0
+	var foot_y := h.H - (262.0 if e.has("rm") else 226.0)
 	var room := foot_y - 158.0
 	if g._regras:
 		# regulamento: como é na competição de verdade e o que esta versão encurta
@@ -116,12 +116,12 @@ static func loading(g: Node, h: Hud) -> void:
 	h.draw_rect(Rect2(0, 0, h.W, h.H), INK)
 	h.grad(Rect2(h.W * 0.35, 0, h.W * 0.65, h.H), Color(col, 0), Color(col, 0.42))
 	h.icon(ev["esporte"], Vector2(h.W * 0.80, h.H * 0.46), h.H * 0.86, Color(1, 1, 1, 0.10))
-	var w := minf(760.0, h.W * 0.56)
+	var w := minf(760.0, h.W * 0.62)
 	h.text(Vector2(M, 96), "%s, %s" % [ev["esporte"], SEX[ev["sexo"]]], 24, col.lightened(0.35), "texto_forte", -1)
 	h.text(Vector2(M, 156), ev["prova"], 66, Hud.WHITE, "cartaz", -1, 0, h.W - 2 * M)
 	var y := 222.0
 	h.text(Vector2(M, y), "Como jogar", 21, Hud.GOLD, "texto_forte", -1)
-	g._help_box(h, Vector2(M, y + 24), ev["ajuda"], w, h.H - y - 250.0)
+	g._help_box(h, Vector2(M, y + 24), ev["ajuda"], w, h.H - y - 215.0)
 	var rg: Array = g.rules().get(str(ev["esporte"]), [])
 	if rg.size() > 0:
 		h.text(Vector2(M, h.H - 168), "Na competição oficial", 21, Hud.GOLD, "texto_forte", -1)
@@ -182,7 +182,7 @@ static func pause(g: Node, h: Hud) -> void:
 	g._mouse_scan()
 	var ev: Dictionary = g.ev
 	h.text(Vector2(M, 92), "Pausa", 60, Hud.WHITE, "cartaz", -1)
-	h.text(Vector2(M, 142), "%s, %s" % [ev["prova"], SEX[ev["sexo"]]], 23, Hud.DIM.lightened(0.2), "texto_forte", -1)
+	h.text(Vector2(M, 142), "%s, %s" % [ev["esporte"], str(ev["prova"]).left(1).to_lower() + str(ev["prova"]).substr(1)], 23, Hud.DIM.lightened(0.2), "texto_forte", -1)
 	var y0 := 206.0
 	var rh := 70.0
 	var w := 430.0

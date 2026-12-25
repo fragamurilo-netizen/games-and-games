@@ -136,7 +136,7 @@ static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Ar
 	for i in n:
 		var yy := top + float(ys[i]) - off
 		var sc: String = L[i][4] if i < L.size() else "Mais"
-		h.al = clampf((yy - top + 52.0) / 30.0, 0, 1) * clampf((bottom + 6.0 - yy - rh * 0.6) / 30.0, 0, 1)
+		h.al = clampf((yy - top + 14.0) / 24.0, 0, 1) * clampf((bottom + 6.0 - yy - rh * 0.6) / 30.0, 0, 1)
 		if sc != last:
 			last = sc
 			h.text(Vector2(M, yy - 17), sc, 19, Hud.GOLD, "texto_forte", -1)
@@ -200,19 +200,24 @@ static func pads(g: Node, h: Hud) -> void:
 	var top := Ui.head(h, "Controles e botões", nm if nm != "" else "Nenhum controle ligado. Dá para mudar os botões mesmo assim.", "jogo") + 8.0
 	var na := Ctl.ACTIONS.size()
 	var np: int = g.PAD_OPTS.size()
-	var rh := minf(46.0, (h.H - top - 190.0) / (na + np))
+	var rh := clampf((h.H - top - 190.0) / (na + np), 38.0, 46.0)
 	var w := minf(980.0, h.W - 2 * M)
 	var cx: Array = pad_cols(h)
 	h.text(Vector2(cx[0], top + 6), "Teclado", 20, Hud.GOLD, "texto_forte")
 	h.text(Vector2(cx[1], top + 6), "Controle", 20, Hud.GOLD, "texto_forte")
-	var y0 := top + 26.0
 	var gap := 12.0
 	var sel: int = g.sel
 	var e := na + np
+	# em tela baixa a lista anda junto com a escolha
+	var room := h.H - 108.0 - top - 26.0
+	var tall := e * rh + gap + 64.0
+	var y0 := top + 26.0 - h.glide("padoff", clampf(minf(sel, e) * rh - room * 0.5, 0.0, maxf(0.0, tall - room)), 16.0)
 	if sel < e:
 		Ui.pick(h, "pads", Rect2(M - 20, y0 + sel * rh + (gap if sel >= na else 0.0), w + 20, rh - 3))
 	for i in e:
 		var r := Rect2(M - 20, y0 + i * rh + (gap if i >= na else 0.0), w + 20, rh - 3)
+		if r.position.y < top + 14.0 or r.end.y > h.H - 92.0:
+			continue
 		var on := i == sel
 		var c := Ui.row(h, r, on, str(i))
 		var y := r.get_center().y + 1
@@ -240,8 +245,9 @@ static func pads(g: Node, h: Hud) -> void:
 				_: s = "%d%%" % int(round(float(v) * 100))
 			h.text(Vector2(r.end.x - 22, y), s, 24, c, "destaque", 1)
 	var by := y0 + e * rh + gap + 14
-	Ui.button(h, Rect2(M - 20, by, 300, 50), "Restaurar padrão", sel == e, str(e))
-	Ui.button(h, Rect2(M + 296, by, 190, 50), "Voltar", sel == e + 1, str(e + 1))
+	if by + 50.0 < h.H - 70.0:
+		Ui.button(h, Rect2(M - 20, by, 300, 50), "Restaurar padrão", sel == e, str(e))
+		Ui.button(h, Rect2(M + 296, by, 190, 50), "Voltar", sel == e + 1, str(e + 1))
 	Ui.foot(h, "{ok} troca o botão     {left}{right} muda     {back} volta" if Ctl.bind.is_empty() else ("Aperte o botão novo no controle" if g.pcol == 1 else "Aperte a tecla nova. Esc cancela"))
 
 
@@ -254,9 +260,9 @@ static func credits(g: Node, h: Hud) -> void:
 	Ui.shade(h, 0.92)
 	h.art("marca", Vector2(M, 56), 62)
 	var top := 168.0
-	var cols := 2 if h.W > 1300 else 1
+	var cols := 2 if h.W > 1100 else 1
 	var cw := (h.W - 2 * M - 60.0 * (cols - 1)) / cols
-	var sz := 21.0 if cols == 2 else 18.0
+	var sz := 21.0 if h.H > 760.0 else 18.0
 	var y := top
 	var c := 0
 	for i in g.CREDITS.size():

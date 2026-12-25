@@ -14,8 +14,9 @@ static func countries(g: Node, h: Hud) -> void:
 	var gw := h.W * 0.66 - M
 	var cw := gw / cols
 	var rows := ceili(DB.countries.size() / float(cols))
-	var ch := minf(cw * 1.02, (h.H - top - 250.0) / rows)
-	var fh := minf(ch - 30.0, (cw - 16.0) * 0.72)
+	var low := h.H < 760.0            # interface aumentada: sobra menos altura, os nomes dos pontos fortes saem
+	var ch := minf(cw * 1.02, (h.H - top - (196.0 if low else 250.0)) / rows)
+	var fh := minf(ch - 32.0, (cw - 16.0) * 0.72)
 	for i in DB.countries.size():
 		var c: Dictionary = DB.countries[i]
 		var r := Rect2(M - 8 + (i % cols) * cw, top + (i / cols) * ch, cw - 4, ch - 4)
@@ -26,7 +27,7 @@ static func countries(g: Node, h: Hud) -> void:
 		h.flag(c["cod"], Rect2(r.get_center().x - fh * 0.667, r.position.y + 6, fh * 1.333, fh))
 		h.text(Vector2(r.get_center().x, r.end.y - 12), c["cod"], 17, INK if on else Hud.DIM, "texto_forte")
 	var c: Dictionary = DB.countries[g.sel]
-	var y := top + rows * ch + 40.0
+	var y := top + rows * ch + (28.0 if low else 40.0)
 	h.text(Vector2(M, y), c["nome"], 46, Hud.WHITE, "cartaz", -1, 0, gw - 130)
 	h.level(Vector2(M + gw - 100, y + 18), int(c["nivel"]), Hud.GOLD)
 	var fs: Array = forts(c)
@@ -36,7 +37,7 @@ static func countries(g: Node, h: Hud) -> void:
 	for s: String in fs:
 		h.icon(s, Vector2(x + 16, y + 52), 32, Brand.place(s).lightened(0.3))
 		x += 44.0
-	if fs.size() > 0:
+	if fs.size() > 0 and not low:
 		h.text(Vector2(M, y + 88), ", ".join(fs), 18, Hud.DIM, "texto", -1, 0, gw)
 	Ui.foot(h, "{ok} escolhe     {back} volta")
 	if g._said != c["nome"]:
@@ -71,14 +72,18 @@ static func program(g: Node, h: Hud) -> void:
 	h.text(Vector2(M, 146), "Dispute as provas que quiser. O resto do dia é simulado.", 20, Hud.DIM, "texto", -1, 0, lw)
 	var es: Array = g.day_events(day)
 	var top := 172.0
-	var rh := minf(56.0, (h.H - top - 176.0) / maxf(1, es.size()))
+	var rh := clampf((h.H - top - 176.0) / maxf(1, es.size()), 40.0, 56.0)
+	var per := mini(es.size(), int((h.H - top - 172.0) / rh))
+	g.scroll = clampi(clampi(g.scroll, g.sel - per + 1, g.sel), 0, es.size() - per)
+	Ui.scroll(h, M + lw + 12, top, per * rh, g.scroll, per, es.size())
 	var fz := clampf(rh * 0.50, 19.0, 26.0)
 	if g.sel < es.size():
-		Ui.pick(h, "prog", Rect2(M - 20, top + g.sel * rh, lw + 20, rh - 3))
-	for i in es.size():
+		Ui.pick(h, "prog", Rect2(M - 20, top + (g.sel - g.scroll) * rh, lw + 20, rh - 3))
+	for n in per:
+		var i: int = g.scroll + n
 		var e: Dictionary = es[i]
 		var on: bool = i == g.sel
-		var r := Rect2(M - 20, top + i * rh, lw + 20, rh - 3)
+		var r := Rect2(M - 20, top + n * rh, lw + 20, rh - 3)
 		var tx := Ui.row(h, r, on, str(i))
 		var dn: bool = g.games()["res"].has(e["id"])
 		var y := r.get_center().y + 1
@@ -315,10 +320,12 @@ static func _cabinet(g: Node, h: Hud, top: float) -> void:
 		var c := Vector2(M + (i % cols + 0.5) * cw, y0 + (i / cols) * ch)
 		var b: Array = by[s]
 		var col: Color = Brand.LANES[int(b[2]) - 1] if int(b[2]) <= 3 else Color(1, 1, 1, 0.38)
-		var ih := minf(52.0, ch - 50.0)
+		var low := ch < 80.0
+		var ih := minf(52.0, ch - (28.0 if low else 50.0))
 		h.icon(s, c + Vector2(0, ih * 0.5 + 2), ih, col)
 		h.text(c + Vector2(0, ih + 18), s, 16, Hud.WHITE if int(b[2]) <= 3 else Hud.DIM, "texto_forte", 0, 0, cw - 12)
-		h.text(c + Vector2(0, ih + 37), "%d de %d" % [b[1], b[0]], 15, Hud.DIM, "texto")
+		if not low:
+			h.text(c + Vector2(0, ih + 37), "%d de %d" % [b[1], b[0]], 15, Hud.DIM, "texto")
 		i += 1
 
 
