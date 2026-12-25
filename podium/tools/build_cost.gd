@@ -4,10 +4,13 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	AthleteBody.warm_up()
 	print("preparo %d ms" % (Time.get_ticks_msec() - t0))
-	for h: String in ["careca", "curto1", "cacheado", "rabo_alto", "afro", "nago"]:
+	for h: String in ["careca", "curto1", "cacheado", "rabo_alto", "afro", "nago", "careca+barba"]:
 		var p: Dictionary = Roster.make(Roster.event("100m"), "BRA", 3)[0]
 		var sp: Dictionary = (p["spec"] as Dictionary).duplicate()
-		sp["cabelo"] = h
+		sp["cabelo"] = h.get_slice("+", 0)
+		sp["barba"] = 0.9 if "+" in h else 0.0
+		sp["barba_comp"] = 0.012 if "+" in h else 0.0
+		sp["barba_tipo"] = "cheia" if "+" in h else ""
 		AthleteBody.build(sp)                  # a primeira vez lê o penteado e faz as reduções de longe
 		var t := Time.get_ticks_usec()
 		var r := {}

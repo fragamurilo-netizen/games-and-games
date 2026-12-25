@@ -472,8 +472,8 @@ func _step_replay(dt: float) -> void:
 	s["t"] = minf(float(s["t"]) + dt * v, float(s["t1"]))
 	rep.seek(s["c"], float(s["t"]), v)
 	for a in sport.ath:
-		if is_instance_valid(a) and not a.cloth.is_empty():
-			a.cloth["dt"] = float(a.cloth["dt"]) + dt * v
+		if is_instance_valid(a):
+			(a as Athlete).moved(dt * v)
 	var u := (float(s["t"]) - float(s["t0"])) / maxf(0.01, float(s["t1"]) - float(s["t0"]))
 	_quadro(s, u, dt)
 	Sfx.crowd(0.28)

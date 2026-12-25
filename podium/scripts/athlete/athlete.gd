@@ -91,6 +91,10 @@ var _drop := 0.0                   # quadril que cede para o pé de apoio alcan�
 var stride_k := 1.0                # passada alongada da corrida (1 = como foi gravada)
 var cloth: Dictionary = {}         # física das roupas soltas (Cloth)
 # reações por cima do movimento (emote, fidget, celebrate)
+var _flex_on := Gfx.at(Gfx.ALTA) and DisplayServer.get_name() != "headless"
+var _flex: Array = [Vector4.ZERO, Vector4.ZERO]   # juntas dobradas, para os músculos
+var hair: HairSim = null           # física do cabelo comprido
+
 var emo := ""
 var emo_t := 0.0
 var emo_w := 0.0
@@ -163,6 +167,7 @@ static func create(p_spec: Dictionary, p_kit: Dictionary, built: Dictionary = {}
 	a.hip_h = (a.gp[0] as Vector3).y
 	a.dress(p_kit)
 	Cloth.dress(a, a.body["pieces"])
+	HairSim.dress(a, a.body["balanco"], a.body["fios"])
 	a.face = FaceRig.new(randi())        # um sorteio do gerador comum por atleta, como sempre foi
 	Clips.sample("parado", randf() * 2.0, a.pose)
 	a.clip_t = randf() * 2.0
@@ -171,8 +176,11 @@ static func create(p_spec: Dictionary, p_kit: Dictionary, built: Dictionary = {}
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and not cloth.is_empty():
-		Cloth.release(self)
+	if what == NOTIFICATION_PREDELETE:
+		if not cloth.is_empty():
+			Cloth.release(self)
+		if hair != null:
+			HairSim._drop(self)
 
 
 func dress(k: Dictionary) -> void:
@@ -400,8 +408,17 @@ func advance(dt: float) -> void:
 	if not paused:
 		_step(dt)
 	_apply()
+	moved(dt)
+
+
+## O corpo andou dt segundos: roupa e cabelo acompanham no próximo passo. Quem põe a pose por fora (replay) chama também.
+func moved(dt: float) -> void:
 	if not cloth.is_empty():
 		cloth["dt"] = float(cloth["dt"]) + dt
+	if hair != null:
+		hair.dt += dt
+	if _flex_on and _cam_dist() < 24.0:
+		AthleteBody.flex(body, _flex)
 
 
 func _step(dt: float) -> void:

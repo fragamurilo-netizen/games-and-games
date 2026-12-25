@@ -1,5 +1,6 @@
 shader_type spatial;
-// Penteado em fitas (scripts/athlete/hair_cards.gd). CUSTOM0 = (sorteio da fita, da raiz à ponta 0..1, distância da pele 0..1, altura).
+// Penteado em fitas (scripts/athlete/hair_cards.gd). CUSTOM0 = (sorteio da fita, da raiz à ponta 0..1, distância da pele 0..1,
+// lugar na corrente que balança: parte inteira = da raiz (1) à ponta (4001), fração = entre as correntes; 0 = preso à cabeça).
 // Cada fio reflete em dois brilhos: um claro na superfície e outro da cor do cabelo, mais perto da raiz (Kajiya e Marschner).
 render_mode blend_mix, depth_draw_opaque, cull_disabled;
 uniform sampler2D tex : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -7,6 +8,10 @@ uniform float alpha_cut = 0.40;
 uniform float wet = 0.0;
 uniform float suor = 0.0;
 uniform float crespo = 0.0;
+// cabelo que balança (HairSim): para cada nó, três linhas do movimento a partir do repouso
+uniform int mechas = 0;
+uniform int nos = 6;
+uniform vec4 mecha[54];
 varying vec4 fio;
 varying vec3 dir;
 varying vec3 tinta;
@@ -17,6 +22,28 @@ float h1(float x) {
 
 void vertex() {
 	fio = CUSTOM0;
+	if (mechas > 0 && CUSTOM0.w >= 1.0) {
+		// cada fita responde um pouco diferente: as pontas se abrem em vez de andar como uma peça só
+		float s = floor(CUSTOM0.w) - 1.0;
+		s = clamp(s / 4000.0, 0.0, 1.0);
+		s = clamp(s * mix(0.90, 1.06, fio.x), 0.0, 1.0) * float(nos - 1);
+		float c = min(fract(CUSTOM0.w) / 0.49, float(mechas - 1));
+		int i = min(int(s), nos - 2);
+		int k = min(int(c), max(mechas - 2, 0));
+		float fs = s - float(i);
+		float fc = mechas > 1 ? c - float(k) : 0.0;
+		vec4 m[3] = {vec4(0.0), vec4(0.0), vec4(0.0)};
+		for (int r = 0; r < 3; r++) {
+			m[r] = mix(mecha[(k * nos + i) * 3 + r], mecha[(k * nos + i + 1) * 3 + r], fs);
+			if (fc > 0.0) {
+				m[r] = mix(m[r], mix(mecha[((k + 1) * nos + i) * 3 + r], mecha[((k + 1) * nos + i + 1) * 3 + r], fs), fc);
+			}
+		}
+		vec4 q = vec4(VERTEX, 1.0);
+		VERTEX = vec3(dot(m[0], q), dot(m[1], q), dot(m[2], q));
+		NORMAL = normalize(vec3(dot(m[0].xyz, NORMAL), dot(m[1].xyz, NORMAL), dot(m[2].xyz, NORMAL)));
+		TANGENT = normalize(vec3(dot(m[0].xyz, TANGENT), dot(m[1].xyz, TANGENT), dot(m[2].xyz, TANGENT)));
+	}
 }
 
 void fragment() {

@@ -21,11 +21,11 @@ const HAIRS := {
 const FIOS := {
 	"curto1": "curto", "curto2": "social", "curto3": "franjinha", "curto4": "curto", "baguncado": "medio", "topete": "escovado", "ondulado": "medio",
 	"cacheado": "cacheado", "rabo": "rabo", "rabo_alto": "rabo_alto", "tranca": "tranca", "tranca2": "tranca", "coque": "coque", "coque2": "coque_baixo",
-	"chanel": "chanel", "chanel2": "chanel", "invertido": "chanel", "longo": "longo", "nago": "nago", "trancinha": "nago",
+	"chanel": "chanel", "chanel2": "chanel", "invertido": "chanel", "longo": "longo", "nago": "nago", "trancinha": "nago", "afro": "afro",
 }
-# cabelo cortado rente, modelado em camadas sobre o couro: comprimento em metros
+# cabelo cortado rente, fio por fio sobre o couro (Strands): comprimento em metros
 const CUTS := {"raspado": 0.0022, "maquina": 0.0075}
-# nos cortes curtos em fios, os lados e a nuca são de máquina: o mesmo pelo em camadas, por baixo das fitas do topo
+# nos cortes curtos em fios, os lados e a nuca são de máquina: os mesmos fios, por baixo das fitas do topo
 const SIDES := {"curto1": 0.0058, "curto2": 0.0070, "curto3": 0.0085, "curto4": 0.0035, "topete": 0.0045}
 
 static var _topo: Dictionary = {}
@@ -118,6 +118,8 @@ static func warm_up() -> void:
 	for q in (sh[0] as PackedVector3Array):
 		xs.append(q.x)
 	Garment.warm_up(tq, arm, head, foot, xs)
+	HairSim.warm_up(sh[0], sh[3], arm, head)
+	Strands.warm_up(sh[0], sh[1], 1.75)
 	Build.relief("pele_fina")
 	texture("pele_zonas")
 	glyphs()
@@ -201,12 +203,13 @@ static func build(spec: Dictionary) -> Dictionary:
 	var out := {"bones": g, "L": L, "surfaces": []}
 	var surf: Array = out["surfaces"]
 	var base := _skin_surface(P, N, J, L, spec)
-	var fur := _fur(base["arrays"], spec, L)
-	# a barba e o cabelo raspado saem da malha base; a pele ganha a cabeça subdividida
+	# a pele ganha a cabeça subdividida, e a barba e o cabelo raspado nascem nela
+	var pos_n := (base["arrays"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	FineHead.refine(base["arrays"], P)
-	base["fmt"] = int(base["fmt"]) | FineHead.attach(base["arrays"], FineHead.skin_ids())
+	base["fmt"] = int(base["fmt"]) | FineHead.attach(base["arrays"], FineHead.skin_ids(), pos_n)
 	base["lods"] = _lod("pele", base["arrays"], int(base["fmt"]))
 	surf.append(base)
+	var fur := Strands.build(base["arrays"], _beard_len(spec) > 0.0, _cut_len(spec) > 0.0)
 	out["olho"] = FineHead.fit(P, float(spec.get("altura", 1.75)), float(spec.get("palpebra", 0.18)))
 	if not fur.is_empty():
 		surf.append(fur)
@@ -227,6 +230,15 @@ static func build(spec: Dictionary) -> Dictionary:
 	var hc: Color = _c(spec.get("cabelo_cor", "#1a120d"))
 	if FIOS.has(hair):
 		surf.append(HairCards.build(FIOS[hair], P, J, float(spec.get("altura", 1.75)), hc, float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
+		var sw: Dictionary = surf[-1]["balanco"]
+		if not sw.is_empty():
+			var hb: Vector3 = g[Bn.CABECA]
+			var nos: PackedVector3Array = sw["nos"]
+			for i in nos.size():
+				nos[i] -= hb
+			sw["nos"] = nos
+			sw["corpo"] = HairSim.measure(P, L, g)
+			out["balanco"] = sw
 	elif HAIRS.has(hair) and MhBase._cards.has(HAIRS[hair]):
 		surf.append(_proxy(P, J, MhBase._cards[HAIRS[hair]], hc, [], true, "cartao_" + str(HAIRS[hair]), float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
 	var bc := hc.darkened(0.15).lerp(_c(spec.get("pele", "#c98")), 0.12)
@@ -437,121 +449,13 @@ static func _beard_style(st: String, th: float, dy: float) -> float:
 	return 1.0
 
 
-## Barba e cabelo raspado modelados: a pele da região sobe em camadas finas e o shader recorta fio por fio
-## (assets/shaders/pelo.gdshader). O que era só pintura na pele vira volume, com silhueta e sombra.
-static func _fur(skin: Array, spec: Dictionary, L: Dictionary) -> Dictionary:
+static func _cut_len(spec: Dictionary) -> float:
 	var style := str(spec.get("cabelo", ""))
-	var cut := float(CUTS.get(style, SIDES.get(style, 0.0)))
-	var bl := float(spec.get("barba_comp", 0.0)) if float(spec.get("barba", 0.0)) > 0.05 else 0.0
-	if cut <= 0.0 and bl <= 0.0:
-		return {}
-	var pos: PackedVector3Array = skin[Mesh.ARRAY_VERTEX]
-	var nrm: PackedVector3Array = skin[Mesh.ARRAY_NORMAL]
-	var col: PackedColorArray = skin[Mesh.ARRAY_COLOR]
-	var idx: PackedInt32Array = skin[Mesh.ARRAY_INDEX]
-	var bo: PackedInt32Array = skin[Mesh.ARRAY_BONES]
-	var we: PackedFloat32Array = skin[Mesh.ARRAY_WEIGHTS]
-	var nb := bo.size() / pos.size()
-	var hc: Vector3 = L["head"]
-	var mo: Vector3 = L["mouth"]
-	var u := float(L["H"]) / 1.75
-	var long := str(spec.get("barba_tipo", "")) == "longa"
-	# comprimento e direção de cada ponto da pele
-	var ln := PackedFloat32Array()
-	var kd := PackedFloat32Array()
-	var dir := PackedVector3Array()
-	ln.resize(pos.size())
-	kd.resize(pos.size())
-	dir.resize(pos.size())
-	var top := 0.0
-	for i in pos.size():
-		var c := col[i]
-		var a := cut * c.b if cut > 0.0 else 0.0
-		var b := 0.0
-		if bl > 0.0 and c.a > 0.02:
-			var p := pos[i]
-			var th := atan2(absf(p.x), p.z - hc.z - 0.01)
-			var chin := (1.0 - smoothstep(0.35, 1.0, th)) * (1.0 - smoothstep(-0.035, 0.0, (p.y - mo.y) / u))
-			b = bl * c.a * (lerpf(0.35, 1.0, chin) if long else lerpf(0.72, 1.0, chin))
-		ln[i] = maxf(a, b)
-		kd[i] = 1.0 if b > a else 0.0
-		# a barba cai com o peso; o cabelo raspado sai reto da cabeça
-		var g := clampf(b / 0.012, 0.0, 1.0) * 0.9 if b > a else 0.0
-		dir[i] = (nrm[i] + Vector3(0, -g, g * 0.12)).normalized()
-		top = maxf(top, ln[i])
-	if top < 0.0005:
-		return {}
-	var used := PackedInt32Array()
-	used.resize(pos.size())
-	used.fill(-1)
-	var tris := PackedInt32Array()
-	var base := PackedInt32Array()
-	for t in range(0, idx.size(), 3):
-		if maxf(ln[idx[t]], maxf(ln[idx[t + 1]], ln[idx[t + 2]])) < 0.0004:
-			continue
-		for k in 3:
-			var i := idx[t + k]
-			if used[i] < 0:
-				used[i] = base.size()
-				base.append(i)
-			tris.append(used[i])
-	var n := base.size()
-	if n == 0:
-		return {}
-	var K := clampi(int(ceil(top / 0.0010)) + 2, 5, 16)
-	var op := PackedVector3Array()
-	var on := PackedVector3Array()
-	var oc := PackedColorArray()
-	var cu := PackedFloat32Array()
-	var ob := PackedInt32Array()
-	var ow := PackedFloat32Array()
-	var ou := PackedVector2Array()
-	op.resize(n * K)
-	on.resize(n * K)
-	oc.resize(n * K)
-	cu.resize(n * K * 4)
-	ob.resize(n * K * nb)
-	ow.resize(n * K * nb)
-	ou.resize(n * K)
-	for k in K:
-		var h := float(k + 1) / float(K)
-		for j in n:
-			var i := base[j]
-			var r := k * n + j
-			op[r] = pos[i] + dir[i] * (ln[i] * h + 0.0002)
-			on[r] = nrm[i]
-			oc[r] = Color(h, clampf(ln[i] / top, 0.0, 1.0), kd[i], maxf(col[i].b if kd[i] < 0.5 else col[i].a, 0.0))
-			cu[r * 4] = pos[i].x
-			cu[r * 4 + 1] = pos[i].y
-			cu[r * 4 + 2] = pos[i].z
-			cu[r * 4 + 3] = ln[i]
-			for q in nb:
-				ob[r * nb + q] = bo[i * nb + q]
-				ow[r * nb + q] = we[i * nb + q]
-	# de perto, todas as camadas; de longe, uma em cada duas e depois só três
-	var lods := {}
-	var full := PackedInt32Array()
-	for step: int in [1, 2, 4]:
-		var id := PackedInt32Array()
-		var k := K - 1
-		while k >= 0:
-			for t in tris.size():
-				id.append(k * n + tris[t])
-			k -= step
-		if step == 1:
-			full = id
-		else:
-			lods[0.004 if step == 2 else 0.012] = id
-	var a := _arrays(op, on, ou, full, ob, ow)
-	a[Mesh.ARRAY_COLOR] = oc
-	a[Mesh.ARRAY_CUSTOM0] = cu
-	var sid: PackedInt32Array = FineHead.ids["pele"]
-	var fid := PackedInt32Array()
-	fid.resize(n * K)
-	for k in K:
-		for j in n:
-			fid[k * n + j] = sid[base[j]]
-	return {"arrays": a, "lods": lods, "mat": "pelo", "fmt": (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | FineHead.attach(a, fid)}
+	return float(CUTS.get(style, SIDES.get(style, 0.0)))
+
+
+static func _beard_len(spec: Dictionary) -> float:
+	return float(spec.get("barba_comp", 0.0)) if float(spec.get("barba", 0.0)) > 0.05 else 0.0
 
 
 static func _axis_point(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
@@ -803,10 +707,21 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		m.set_shader_parameter("torso_m", L["torso"])
 		m.set_shader_parameter("arm_m", L["arm"])
 		m.set_shader_parameter("glyphs", glyphs())
+	if Gfx.at(Gfx.ALTA):
+		# músculo que incha: fino em quem é magro, cheio em quem é forte
+		var nz := float(L["neck_z"])
+		var ab := Vector3((L["sh_l"] as Vector3).z - nz, (L["el_l"] as Vector3).z - nz, (L["wr_l"] as Vector3).z - nz)
+		var ap := Vector3((L["hp_l"] as Vector3).z - nz, (L["kn_l"] as Vector3).z - nz, (L["an_l"] as Vector3).z - nz)
+		var mass := lerpf(0.0045, 0.0110, clampf(float(spec.get("musculo", 0.7)), 0.0, 1.0)) * float(L["H"]) / 1.75 * (0.8 if fem else 1.0)
+		for m: ShaderMaterial in [skin] + kits:
+			m.set_shader_parameter("eixo_braco", ab)
+			m.set_shader_parameter("eixo_perna", ap)
+			m.set_shader_parameter("massa", mass)
 	for kit in kits:
 		kit.set_shader_parameter("dobras", Build.relief("dobras"))
 		kit.set_shader_parameter("malha", Build.relief("malha"))
 		kit.set_shader_parameter("seed", fmod(float(spec.get("altura", 1.75)) * 37.7, 1.0))
+	skin.set_shader_parameter("folgas", Vector2(clampf(float(spec.get("folga_cima", 0.0)) * 1.5, 0.0, 1.0), clampf(float(spec.get("folga_baixo", 0.0)) * 1.5, 0.0, 1.0)))
 	skin.set_shader_parameter("pele_fina", Build.relief("pele_fina"))
 	skin.set_shader_parameter("pele_zonas", texture("pele_zonas"))
 	skin.set_shader_parameter("pele_relevo", texture("pele_relevo_f" if fem else "pele_relevo_m"))
@@ -824,10 +739,17 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("hair_col", _c(spec.get("cabelo_cor", "#1a120d")))
 	var hairn := str(spec.get("cabelo", ""))
 	var bcomp := float(spec.get("barba_comp", 0.004))
-	skin.set_shader_parameter("scalp", float(spec.get("raiz", 0.12 if hairn == "careca" else (0.5 if hairn == "raspado" else (1.0 if SIDES.has(hairn) or CUTS.has(hairn) else 0.9)))))
-	skin.set_shader_parameter("beard", float(spec.get("barba", 0.0)) * clampf(0.45 + bcomp * 110.0, 0.5, 0.95))
+	# por baixo dos fios a pele fica sombreada; em cabelo claro quase não se nota
+	var shade := 1.0 - 0.45 * smoothstep(0.12, 0.45, _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))).get_luminance())
+	skin.set_shader_parameter("scalp", float(spec.get("raiz", 0.12 if hairn == "careca" else (0.85 * shade if hairn == "raspado" else (1.0 if SIDES.has(hairn) or CUTS.has(hairn) else 0.9)))))
+	skin.set_shader_parameter("beard", float(spec.get("barba", 0.0)) * clampf(0.45 + bcomp * 75.0, 0.55, 0.95) * shade)
 	var fur := ShaderMaterial.new()
-	fur.shader = load("res://assets/shaders/pelo.gdshader")
+	fur.shader = load("res://assets/shaders/barba.gdshader")
+	fur.set_shader_parameter("farto", Gfx.pick([1.5, 1.4, 1.0]))
+	fur.set_shader_parameter("comp_barba", _beard_len(spec))
+	fur.set_shader_parameter("comp_couro", _cut_len(spec))
+	fur.set_shader_parameter("lados", 0.35 if str(spec.get("barba_tipo", "")) == "longa" else 0.72)
+	fur.set_shader_parameter("altura", float(spec.get("altura", 1.75)))
 	fur.set_shader_parameter("hair_col", _c(spec.get("cabelo_cor", "#1a120d")))
 	fur.set_shader_parameter("beard_col", _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))))
 	skin.set_shader_parameter("beard_col", _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))))
@@ -878,8 +800,10 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
 	mi.skin = sk.create_skin_from_rest_transforms()
+	if r.has("balanco"):
+		mi.extra_cull_margin = 0.35       # o cabelo que balança passa da caixa da malha
 	mi.set_instance_shader_parameter("expr_k", r.get("olho", Vector4(1, 1, 0, 0)))
-	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp}
+	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp, "balanco": r.get("balanco", {})}
 
 
 static func _hair_mat(n: String) -> ShaderMaterial:
@@ -921,6 +845,37 @@ static func _hair_proc(tx: Texture2D) -> float:
 		return 1.0
 	var sd := sqrt(maxf(sq / n - (sum / n) * (sum / n), 0.0))
 	return lerpf(1.0, 0.18, smoothstep(0.015, 0.06, sd))
+
+
+## Quanto cada junta está dobrada, para o músculo inchar (athlete.gdshaderinc). Lê a pose que está no esqueleto, então
+## vale também no replay. last: [Vector4, Vector4] do quadro anterior, mudado aqui; só manda o que mudou de verdade.
+static func flex(b: Dictionary, last: Array) -> void:
+	var sk: Skeleton3D = b["skeleton"]
+	var gp: Array = b["bones"]
+	var a := Vector4.ZERO
+	var c := Vector4.ZERO
+	for s in 2:
+		var arm := Bn.BRACO_E if s == 0 else Bn.BRACO_D
+		var leg := Bn.COXA_E if s == 0 else Bn.COXA_D
+		a[s] = smoothstep(0.35, 2.1, _bend(sk, gp, arm))
+		a[s + 2] = smoothstep(0.25, 1.9, _bend(sk, gp, leg))
+		# pé esticado empurra o chão com a panturrilha; coxa à frente puxa pelo quadríceps
+		c[s] = smoothstep(0.05, 0.75, sk.get_bone_pose_rotation(leg + 2).get_euler().x)
+		c[s + 2] = smoothstep(0.25, 0.9, (sk.get_bone_pose_rotation(leg) * Vector3.DOWN).z) * 0.8
+	var mi: MeshInstance3D = b["mesh"]
+	if (last[0] as Vector4).distance_squared_to(a) > 0.0002:
+		last[0] = a
+		mi.set_instance_shader_parameter("dobra", a)
+	if (last[1] as Vector4).distance_squared_to(c) > 0.0002:
+		last[1] = c
+		mi.set_instance_shader_parameter("forca", c)
+
+
+## Ângulo entre o osso i e o seguinte, em radianos (0 = reto).
+static func _bend(sk: Skeleton3D, gp: Array, i: int) -> float:
+	var u: Vector3 = (gp[i + 1] as Vector3) - (gp[i] as Vector3)
+	var d: Vector3 = (gp[i + 2] as Vector3) - (gp[i + 1] as Vector3)
+	return u.angle_to(sk.get_bone_pose_rotation(i + 1) * d)
 
 
 ## Expressão simples do rosto. e: sorriso (-1 boca caída .. 1 sorriso), boca (0 fechada .. 1 aberta),

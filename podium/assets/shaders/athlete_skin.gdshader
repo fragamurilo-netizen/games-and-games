@@ -120,10 +120,14 @@ float ink(int k, vec2 p, float u) {
 	return body * lim * smoothstep(0.06, 0.12, u);
 }
 
+uniform vec2 folgas = vec2(0.0);    // folga da camisa e do calção
+
 void fragment() {
 	float ct = cover_top();
 	float cb = cover_bot();
-	if (max(ct, cb) > 0.018) {
+	// a pele some por baixo da roupa; na boca da manga e da perna largas ela continua um bom pedaço para dentro,
+	// senão quem olha por ali vê o avesso da camisa no lugar da coxa
+	if (ct > mix(0.018, 0.07, folgas.x * step(0.5, c0.z)) || (cb > 0.018 && (bot_leg - c1.y) * limbs_m > mix(0.018, 0.11, folgas.y * step(bot_cut, 0.0)))) {
 		discard;
 	}
 	if (shod > 0.5 && c1.w < -0.55) {
@@ -280,7 +284,7 @@ void fragment() {
 	if (skinny > 0.5) {
 		vec3 fn = NORMAL;
 		float lado = sign(dot(dFdx(VERTEX), cross(dFdy(VERTEX), fn)) + 1e-20);
-		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), 1.0 * lado);
+		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.9 * tensa) * lado);
 		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
 		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
 		float poro = mix(0.55, 1.25, zona.b);

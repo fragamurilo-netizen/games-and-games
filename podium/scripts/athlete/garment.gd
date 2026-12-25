@@ -242,7 +242,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 		c1[r] = cc[1]
 		var t: float = c1[r].z
 		var s := "l" if p.x > 0.0 else "r"
-		var q := p + N[i] * (off + slack * 0.007 * u)
+		# por baixo da camisa o calção fica rente à pele, para não furá-la
+		var q := p + N[i] * (off + slack * 0.007 * u * (smoothstep(0.24, 0.07, t) if part == 1 else 1.0))
 		var free := 0.0
 		if slack > 0.0 or part == 2:
 			if arm[i] > 0.5:
@@ -299,9 +300,11 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						if signf(pq.x) != signf(p.x) or absf(pq.x) < 0.004:
 							pq.x = signf(p.x) * 0.004
 						q = pq
-				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) * (1.0 if leg < 0.6 else 0.55) + 0.006 * smoothstep(0.35, 0.0, t)
+				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) * (1.0 if leg < 0.6 else 0.55) + 0.006 * smoothstep(0.16, 0.0, t)
 		C[r] = q
-		ex[r] = Vector2(free * u, maxf((q - p).dot(N[i]) - 0.003, 0.0))
+		# a camisa para um pouco antes da pele na altura do calção, que passa por baixo
+		var keep := lerpf(0.008, 0.003, smoothstep(0.20, 0.35, t)) if part == 0 and arm[i] < 0.5 else 0.003
+		ex[r] = Vector2(free * u, maxf((q - p).dot(N[i]) - keep, 0.0))
 	# mistura fixa: gaiola para malha lisa
 	var n: int = tp["n"]
 	var start: PackedInt32Array = tp["start"]
@@ -337,7 +340,11 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 		a0[i] = q0
 		a1[i] = q1
 		sim[i * 2] = Vector4(p.x, p.y, p.z, e.x)
-		sim[i * 2 + 1] = Vector4(0, 0, 0, e.y)
+		# parte inteira (0 a 64): quanto a coxa empurra este ponto; fração: folga até a pele (até 25 cm; quase 1 = sem pele)
+		var push := lerpf(0.72, 1.0, smoothstep(1.0, 5.0, e.y)) if e.y >= 1.0 else 0.0
+		if part == 0 and q0.z < 0.5:
+			push = maxf(push, 0.92 * smoothstep(0.14, 0.03, (p.y - float(L["hip"])) / u))   # a barriga da camisa sobe com a coxa erguida
+		sim[i * 2 + 1] = Vector4(0, 0, 0, floorf(push * 64.0) + (minf(e.y * 4.0, 0.98) if e.y < 1.0 else 0.99))
 	for t in range(0, idx.size(), 3):
 		var f := (pos[idx[t + 2]] - pos[idx[t]]).cross(pos[idx[t + 1]] - pos[idx[t]])
 		nrm[idx[t]] += f

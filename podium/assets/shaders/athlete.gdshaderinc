@@ -239,6 +239,45 @@ vec3 kit_text(vec3 c, float gate) {
 	return c;
 }
 
+// Músculo que incha com a junta dobrada (AthleteBody.flex põe os valores a cada quadro). O mesmo desvio vale na pele e
+// no uniforme: um nunca fura o outro.
+instance uniform vec4 dobra : instance_index(8) = vec4(0.0);    // cotovelo esquerdo e direito, joelho esquerdo e direito: 0 reto, 1 fechado
+instance uniform vec4 forca : instance_index(9) = vec4(0.0);    // pé esticado esquerdo e direito, coxa à frente esquerda e direita
+uniform vec3 eixo_braco = vec3(0.0);        // z do osso no ombro, cotovelo e punho, a partir do pescoço
+uniform vec3 eixo_perna = vec3(0.0);        // no quadril, joelho e tornozelo
+uniform float massa = 0.0;                  // metros no ponto mais alto; 0 desliga
+varying float tensa;
+
+float gomo(float x, float c, float r) {
+	float d = (x - c) / r;
+	return exp(-d * d);
+}
+
+float musculo(vec4 a, vec4 b) {
+	if (massa <= 0.0 || a.w > 0.4) {
+		return 0.0;
+	}
+	bool esq = a.x > 0.0;
+	float h = 0.0;
+	if (a.z > 0.5) {
+		float u = b.x;
+		float z = a.y - (u < 0.5 ? mix(eixo_braco.x, eixo_braco.y, u * 2.0) : mix(eixo_braco.y, eixo_braco.z, u * 2.0 - 1.0));
+		float f = smoothstep(-0.012, 0.030, z);
+		float d = esq ? dobra.x : dobra.y;
+		h = d * f * (gomo(u, 0.30, 0.105) + 0.35 * gomo(u, 0.60, 0.070)) + 0.40 * d * (1.0 - f) * gomo(u, 0.26, 0.11);
+	} else if (b.y > 0.0 && abs(b.w) < 0.3) {
+		float v = b.y;
+		float z = a.y - (v < 0.5 ? mix(eixo_perna.x, eixo_perna.y, v * 2.0) : mix(eixo_perna.y, eixo_perna.z, v * 2.0 - 1.0));
+		float f = smoothstep(-0.030, 0.035, z);
+		float d = esq ? dobra.z : dobra.w;
+		float pe = esq ? forca.x : forca.y;
+		float cx = esq ? forca.z : forca.w;
+		h = f * max(0.45 * d, cx) * 1.05 * gomo(v, 0.27, 0.125) + (1.0 - f) * d * 1.05 * gomo(v, 0.30, 0.105)
+			+ (1.0 - f) * max(0.65 * d, pe) * 0.95 * gomo(v, 0.635, 0.075);
+	}
+	return h;
+}
+
 #ifdef CLOTH
 uniform sampler2D cloth_tex : filter_nearest, repeat_disable;
 uniform int cloth_rows = 0;
@@ -256,12 +295,14 @@ void vertex() {
 		NORMAL = texelFetch(cloth_tex, vc + ivec2(0, cloth_rows), 0).xyz;
 	}
 #endif
+	tensa = musculo(CUSTOM0, CUSTOM1);
+	VERTEX += NORMAL * (tensa * massa);
 #ifdef CLOTH
 	// a barra da camisa e a saia ficam por fora do calção: um tiquinho mais perto da câmera
 	float over = UV2.y * (UV2.x > 1.5 ? 1.0 : (UV2.x < 0.5 ? smoothstep(0.30, 0.10, CUSTOM1.z) * step(CUSTOM0.z, 0.5) : 0.0));
 	if (over > 0.0) {
 		vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-		vp.xyz *= 1.0 - 0.035 * over / max(length(vp.xyz), 0.5);
+		vp.xyz *= 1.0 - mix(0.035, 0.030, cloth_on) * over / max(length(vp.xyz), 0.5);
 		POSITION = PROJECTION_MATRIX * vp;
 	} else {
 		POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));

@@ -206,13 +206,18 @@ static func tangent(v: Vector3) -> Vector3:
 
 
 ## Liga a superfície às expressões: tangente e CUSTOM2 = (normal em repouso, linha da textura).
-static func attach(a: Array, id: PackedInt32Array) -> int:
+## Até o vértice `body` (o corpo, na pele), quem não tem expressão é pulado: ali o shader não usa nada disto.
+static func attach(a: Array, id: PackedInt32Array, body := 0) -> int:
 	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var tg := PackedFloat32Array()
 	var c2 := PackedFloat32Array()
 	tg.resize(nrm.size() * 4)
 	c2.resize(nrm.size() * 4)
+	tg.fill(0.0)
+	c2.fill(0.0)
 	for i in nrm.size():
+		if i < body and id[i] == 0:
+			continue
 		var v := nrm[i]
 		var t := tangent(v)
 		var j := i * 4

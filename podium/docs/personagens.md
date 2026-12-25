@@ -37,14 +37,39 @@ separado, então força e resultado das provas não mudam.
 ## Cabelo
 
 `scripts/athlete/hair_cards.gd` e `assets/shaders/fios.gdshader`. `AthleteBody.FIOS` liga o nome do penteado ao desenho. Nos
-cortes curtos os lados são pelo em camadas (`AthleteBody.SIDES`). De longe ficam só as fitas de baixo, e nos níveis Baixa e
-Média isso vale também de perto. Penteado novo: uma função em `tools/content/gerar_cabelo.py` e uma linha em `FIOS`.
+cortes curtos os lados são de máquina, fio por fio (`AthleteBody.SIDES`). De longe ficam só as fitas de baixo, e nos níveis
+Baixa e Média isso vale também de perto. Penteado novo: uma função em `tools/content/gerar_cabelo.py` e uma linha em `FIOS`.
+
+**Balanço.** `scripts/athlete/hair_sim.gd` (`HairSim`) move uma corrente de 3 a 6 pontos (três correntes no cabelo solto) presa
+à cabeça, com inércia, ar, peso e batida no crânio, na nuca e nas costas. O shader dobra as fitas pela corrente. Quais
+penteados balançam e como: `HairCards.SWING`. Lê a pose que está no esqueleto, então vale no replay. O tempo é o que o corpo
+andou (`Athlete.moved(dt)`); quem põe a pose por fora tem de chamar `moved`. Se a cabeça pula de lugar, recomeça do repouso.
+Ligado do nível Alta para cima, até 15 m (já contando a lente) e 6 atletas; mais nos níveis de cima.
+
+**Afro.** Cachos em mola, gerados por `tools/content/gerar_afro.py` (só numpy) em `cabelos_afro.bin` e `.json`.
+
+## Barba e cabelo de máquina
+
+`scripts/athlete/strands.gd` e `assets/shaders/barba.gdshader`. Tufos de quatro fios presos à cabeça subdividida, com a mesma
+textura das expressões: acompanham boca e bochecha. A máscara da pele (`COLOR`) diz onde nasce; comprimento, queda e curva
+são do shader. Substituiu as camadas de `pelo.gdshader`.
+
+## Músculo
+
+`musculo()` em `athlete.gdshaderinc`, com os valores de `AthleteBody.flex()`. Bíceps, coxa e panturrilha incham quando a junta
+dobra, com o mesmo desvio na pele e no uniforme. Tamanho pelo `musculo` da pessoa. Do nível Alta para cima, até 24 m.
+
+## Roupa solta
+
+`garment.gd` (corte), `cloth.gd` e `cloth.glsl` (física). A coxa erguida leva a grossura do calção (`Cloth._pack`) e empurra a
+camisa sempre para o lado de fora; o calção fica rente à pele por baixo dela. A pele continua um pedaço para dentro da boca
+da manga e da perna (`folgas` em `athlete_skin.gdshader`), para não se ver o avesso da camisa ali.
 
 ## Gerar de novo
 
 Precisa de Blender 4.5, numpy, scipy, pillow, trimesh e embreex, do Human Base Meshes 1.4.1 e do MPFB 2. Nesta ordem, em
 `tools/content/`: `exporta_esculpido.py` (dentro do Blender), `gerar_anatomia.py`, `gerar_rosto_fino.py`, `gerar_pele.py`,
-`gerar_expressoes.py`, `gerar_boca.py` e `gerar_cabelo.py`. O uso de cada um está no começo do arquivo.
+`gerar_expressoes.py`, `gerar_boca.py`, `gerar_cabelo.py` e `gerar_afro.py` (este último só precisa de numpy). O uso de cada um está no começo do arquivo.
 
 ## Conferir
 
@@ -52,4 +77,17 @@ Precisa de Blender 4.5, numpy, scipy, pillow, trimesh e embreex, do Human Base M
 bash tools/run.sh --foto face_shot --paises=BRA,JPN --cabelos=curto1,rabo --canais="boca:0.6,sorriso_e:1;sorriso_d:1" --suor=0.6 --lente=5
 bash tools/run.sh --foto body_shot --kits=sunga,luta,atletismo:f
 bash tools/run.sh build_cost
+bash tools/run.sh cabelo_test                    # física do cabelo sem tela: câmera lenta, quadro alternado, salto, giro
+bash tools/run.sh --foto balanco_shot --cabelos=rabo_alto,tranca,longo --giro=110            # --rigido desliga a física
+bash tools/run.sh --foto balanco_shot --cabelos=-,- --kit=futebol --sexo=m --foco=quadril --giro=50 --v=7
 ```
+
+Custo de montar um atleta (ms, malha + nós), antes e depois: careca 139+130 e 138+134; curto 155+8 e 157+10; rabo alto 164+10
+e 163+11; afro 141+24 e 160+10; careca com barba cheia 162+9 e 149+8. O preparo, uma vez por jogo, subiu de 578 para 648 ms.
+Por quadro, no processador: cabelo 32 a 50 µs e músculo 4 µs por atleta de perto.
+
+## O que falta
+
+- O calção largo do basquete ainda fura a barra da camisa com o joelho alto. Engrossar mais a coxa não serve: a camisa vira aba.
+- Curto e afro têm mais vértices que antes (102 mil contra 71 mil; 91 mil contra 54 mil). Falta medir em placa de vídeo real.
+- Cabelo solto não bate nos braços nem nos ombros de lado, e os penteados em cartão (franja, bob2) não balançam.

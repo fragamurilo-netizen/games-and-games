@@ -5,7 +5,7 @@
 // passo 0: pele e integração; 1 e 2: ajuste dos fios (A para B, B para A); 3: normais e saída.
 layout(local_size_x = 64) in;
 
-layout(set = 0, binding = 0, std430) readonly buffer Rest { vec4 rest[]; };   // 2 por vértice: pos+maxd, normal+folga até a pele
+layout(set = 0, binding = 0, std430) readonly buffer Rest { vec4 rest[]; };   // 2 por vértice: pos+maxd, normal+(empurrão da coxa, folga até a pele)
 layout(set = 0, binding = 1, std430) readonly buffer Skin { uvec2 skin[]; };  // ossos e pesos em bytes
 layout(set = 0, binding = 2, std430) readonly buffer Adj { uint adj[]; };     // 8 triângulos por vértice: pares (b, c)
 layout(set = 0, binding = 3, std430) buffer PosA { vec4 pa[]; };
@@ -47,14 +47,16 @@ float noise(vec3 p) {
 		mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 
-void capsule(inout vec3 x, vec4 a, vec4 b, float k) {
+void capsule(inout vec3 x, vec4 a, vec4 b, float k, vec3 m) {
 	vec3 d = b.xyz - a.xyz;
 	float u = clamp(dot(x - a.xyz, d) / max(dot(d, d), 1e-6), 0.0, 1.0);
 	vec3 v = x - (a.xyz + d * u);
 	float r = mix(a.w, b.w, u) * k;
 	float l = length(v);
 	if (l < r) {
-		x += v * ((r - l) / max(l, 1e-4));
+		// sai sempre para fora da roupa: o pano que ficou do lado de dentro da coxa volta por cima dela
+		v -= m * min(dot(v, m) * 1.6, 0.0);
+		x = a.xyz + d * u + v * (r / max(length(v), 1e-4));
 	}
 }
 
@@ -152,17 +154,24 @@ void main() {
 			x = s + o * (maxd / ol);
 		}
 		vec3 m = tg[i * 2u + 1u].xyz;
-		if (r1.w < 1.0) {
-			float sd = dot(x - s, m) + r1.w;
+		float gap = fract(r1.w);
+		if (gap < 0.985) {
+			float sd = dot(x - s, m) + gap * 0.25;
 			if (sd < 0.0) {
 				x -= m * sd;
 			}
-		} else {
+		}
+		float k = floor(r1.w) / 64.0;   // entra aos poucos abaixo do quadril
+		if (k > 0.0) {
+			// a coxa com o calção por cima: a barra da camisa fica por fora
 			uint c = pc.boff + CAPS;
-			float k = mix(0.72, 1.0, smoothstep(1.0, 5.0, r1.w));   // entra aos poucos abaixo do quadril
-			capsule(x, bones[c], bones[c + 1u], k);
-			capsule(x, bones[c + 2u], bones[c + 3u], k);
-			capsule(x, bones[c], bones[c + 2u], k * 0.9);
+			// quanto o joelho está erguido vem no raio (Cloth._pack). A barriga da camisa só é empurrada com ele no alto
+			float u = (bones[c].w - bones[c + 1u].w) / 0.015;
+			vec2 up = clamp((vec2(bones[c].w, bones[c + 2u].w) / u - 0.097) * 60.0, 0.0, 1.0);
+			vec2 kk = k * (gap < 0.985 ? mix(vec2(0.50), vec2(1.0), up) : vec2(1.0));
+			capsule(x, bones[c], bones[c + 1u], kk.x, m);
+			capsule(x, bones[c + 2u], bones[c + 3u], kk.y, m);
+			capsule(x, bones[c], bones[c + 2u], min(kk.x, kk.y) * 0.9, m);
 		}
 	}
 	if (a2b) {

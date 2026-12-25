@@ -68,7 +68,7 @@ static func dress(a: Athlete, pieces: Array) -> void:
 
 
 static func _wake() -> void:
-	if _me == null or not is_instance_valid(_me):
+	if (_me == null or not is_instance_valid(_me)) and Engine.get_main_loop() is SceneTree:
 		_me = Cloth.new()
 		_me.process_priority = 1000
 		_me.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -134,6 +134,7 @@ func _process(_dt: float) -> void:
 
 ## Um passo da física para todos, com o tempo que cada atleta andou desde o último.
 static func tick() -> void:
+	HairSim.tick()
 	if not _late.is_empty() and available():
 		_lock.lock()
 		_late = _late.filter(func(q: Array) -> bool: return is_instance_valid(q[0]))   # cenário abandonado antes de entrar
@@ -227,7 +228,12 @@ static func _pack(a: Athlete, x: Transform3D, d: PackedFloat32Array) -> void:
 		_row(d, W[i].translated_local(-(gp[i] as Vector3)))
 	_row(d, x.affine_inverse())
 	var u := a.height() / 1.75
-	# coxas medidas num corpo de atleta; mais largas que isso empurravam a barra da camisa para fora
-	for q: Array in [[13, 0.097], [14, 0.082], [16, 0.097], [17, 0.082]]:
-		var p := W[q[0]].origin
-		d.append_array([p.x, p.y, p.z, float(q[1]) * u])
+	# coxas medidas num corpo de atleta; mais largas que isso, em pé, empurravam a barra da camisa para fora. Com o joelho
+	# erguido entra o calção: a camisa tem de passar por cima dele
+	var over := 0.005 + 0.013 * clampf(float(a.spec.get("folga_baixo", 0.0)), 0.0, 1.2)
+	var up := W[0].basis.y
+	for b: int in [13, 16]:
+		var f := smoothstep(0.04, 0.45, 1.0 - W[b].basis.y.dot(up)) * over
+		for q: Array in [[b, 0.097], [b + 1, 0.082]]:
+			var p := W[q[0]].origin
+			d.append_array([p.x, p.y, p.z, (float(q[1]) + f) * u])

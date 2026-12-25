@@ -21,7 +21,7 @@ void fragment() {
 	if (d < 0.0) {
 		discard;
 	}
-	if (bottom && top_on > 0.5 && cover_top() > (skirt ? 0.004 : 0.012 + 0.03 * UV2.y) && top_hem < bot_waist - 0.02) {
+	if (bottom && top_on > 0.5 && cover_top() > (skirt ? 0.004 : 0.012 + 0.05 * UV2.y) && top_hem < bot_waist - 0.02) {
 		discard;
 	}
 	vec3 c;
