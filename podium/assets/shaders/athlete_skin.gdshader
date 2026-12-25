@@ -156,9 +156,10 @@ void fragment() {
 	c = mix(c, c * vec3(1.05, 0.86, 0.82), 0.35 * step(0.5, abs(c1.w)));
 	c = mix(c, lip_col, COLOR.r * 0.8);
 	float lipm = COLOR.r;
-	c = mix(c, mix(c, vec3(0.9, 0.72, 0.66), 0.45), COLOR.g);
+	float goela = COLOR.g * hw;
+	c = mix(c, mix(c, vec3(0.9, 0.72, 0.66), 0.45), COLOR.g * (1.0 - hw));
 	float hs = noise2(suv * 900.0);
-	c = mix(c, hair_col * (0.8 + 0.4 * hs), clamp(COLOR.b * scalp * (0.85 + 0.3 * hs), 0.0, 1.0));
+	c = mix(c, hair_col * (0.8 + 0.4 * hs), clamp(smoothstep(0.05, 0.75, COLOR.b * (0.55 + 0.75 * hs)) * scalp, 0.0, 1.0));
 	// por baixo dos fios a barba é cheia: de longe lê como barba, não como pontinhos
 	float bbase = smoothstep(0.16, 0.80, COLOR.a * beard);
 	c = mix(c, beard_col * (0.8 + 0.5 * hs), clamp(max(COLOR.a * beard * (0.75 + 0.5 * hs), bbase * 0.9), 0.0, 0.96));
@@ -338,11 +339,11 @@ void fragment() {
 		// suor: primeiro o brilho nas partes oleosas, depois as gotas
 		brilho = clamp(molhado * (0.45 + 0.75 * zona.a), 0.0, 1.0);
 		if (suor > 0.05) {
-			vec2 gp = suv * mix(1.95, 1.0, hw) * 260.0 * vec2(1.0, 0.85);
+			vec2 gp = suv * mix(1.95, 1.0, hw) * 560.0 * vec2(1.0, 0.8);
 			float perto = 1.0 - smoothstep(0.25, 0.7, max(fwidth(gp.x), fwidth(gp.y)));
 			if (perto > 0.0) {
-				vec2 go = gotas(gp, smoothstep(0.1, 1.0, suor) * (0.15 + 0.75 * zona.a)) * perto;
-				NORMAL = sobe(NORMAL, VERTEX, go.x * 0.0010);
+				vec2 go = gotas(gp, smoothstep(0.1, 1.0, suor) * smoothstep(0.35, 0.95, zona.a) * 0.42) * perto;
+				NORMAL = sobe(NORMAL, VERTEX, go.x * 0.00028);
 				rough = mix(rough, 0.08, go.y);
 				brilho = max(brilho, go.y);
 			}
@@ -350,12 +351,17 @@ void fragment() {
 		rough = mix(rough, 0.26, brilho * 0.62);
 		c *= 1.0 - 0.10 * brilho;
 	}
-	viva = skinny;
+	if (goela > 0.0) {
+		// por dentro da boca: mucosa escura e úmida
+		c = mix(c, vec3(0.10, 0.022, 0.020), goela);
+		rough = mix(rough, 0.45, goela);
+	}
+	viva = skinny * (1.0 - goela);
 	ALBEDO = c;
 	ROUGHNESS = rough;
-	SPECULAR = mix(0.4, 0.42, skinny);
+	SPECULAR = mix(0.4, 0.42, skinny) * (1.0 - 0.8 * goela);
 	SSS_STRENGTH = mix(0.07, 0.12, claro) * skinny;
-	AO = mix(1.0, smoothstep(0.0, 0.9, rel.b), skinny);
+	AO = mix(1.0, smoothstep(0.0, 0.9, rel.b), skinny) * (1.0 - 0.92 * goela);
 	float near = max(max(ct, cb), -1.0);
 	float edge = smoothstep(-0.016, 0.0, near) * skinny;
 	ALBEDO *= 1.0 - 0.38 * edge * edge;

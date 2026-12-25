@@ -167,7 +167,7 @@ def fitas(cam, larg, col, rng, rola=0.35, ponta=0.45):
     ua, ub = np.where(vira, u1, u0), np.where(vira, u0, u1)
     U = np.zeros((N, S, 2, 2))
     U[:, :, 0, 0], U[:, :, 1, 0] = ua[:, None], ub[:, None]
-    U[:, :, :, 1] = (0.01 + 0.98 * t)[None, :, None]
+    U[:, :, :, 1] = (0.05 + 0.94 * t)[None, :, None]
     T = []
     for k in range(N):
         o = k * S * 2
@@ -224,7 +224,7 @@ def curto(rng):
         return cima * alto + baixo * (1 - alto)
     return camadas(rng, [(1300, 0.0018, 0.0085, 1, 6), (1100, 0.0045, 0.0075, 2, 8), (700, 0.0072, 0.0065, 3, 8)], rumo,
                    lambda p, r: (0.013 + 0.030 * altura(p, 0.045, 0.12)) * (0.75 + 0.5 * r.random(len(p))),
-                   filtro=lambda p, c, r: altura(p, 0.045, 0.12) > [-1, 0.25, 0.6][c], sobe=lambda p: 0.2 + 0.6 * altura(p, 0.045, 0.12),
+                   filtro=lambda p, c, r: altura(p, 0.045, 0.12) > [0.06 + 0.12 * r.random(len(p)), 0.25, 0.6][c], sobe=lambda p: 0.2 + 0.6 * altura(p, 0.045, 0.12),
                    seg=5, onda=0.25, freq=0.8, mecha=0.8, rola=0.4) + penugem(rng, 0.062, 0.016, lambda q, n, t: V3(0.3, 0.3, 0.4))
 
 
@@ -239,7 +239,7 @@ def social(rng):
         return cima * alto + baixo * (1 - alto)
     return camadas(rng, [(1200, 0.0020, 0.010, 0, 5), (800, 0.0050, 0.0095, 1, 7), (450, 0.0080, 0.008, 3, 8)], rumo,
                    lambda p, r: (0.014 + 0.052 * altura(p, 0.045, 0.10)) * (0.8 + 0.35 * r.random(len(p))),
-                   filtro=lambda p, c, r: altura(p, 0.05, 0.10) > [-1, 0.3, 0.6][c], sobe=lambda p: 0.15 + 0.35 * altura(p, 0.045, 0.12) * passo(0.02, -0.02, p[:, 0]),
+                   filtro=lambda p, c, r: altura(p, 0.045, 0.10) > [0.04 + 0.12 * r.random(len(p)), 0.3, 0.6][c], sobe=lambda p: 0.15 + 0.35 * altura(p, 0.045, 0.12) * passo(0.02, -0.02, p[:, 0]),
                    seg=6, onda=0.06, freq=0.7, mecha=0.18, rola=0.2) + penugem(rng, 0.062, 0.018, lambda q, n, t: V3(-0.6, 0.5, 0.1))
 
 
@@ -253,7 +253,7 @@ def escovado(rng):
         return 0.15 + 1.5 * altura(p, 0.050, 0.075) * passo(1.0, 0.4, volta(p))
     return camadas(rng, [(1200, 0.0020, 0.010, 0, 5), (900, 0.0060, 0.0095, 1, 7), (620, 0.0105, 0.0085, 2, 8)], rumo,
                    lambda p, r: (0.012 + 0.062 * altura(p, 0.052, 0.10)) * (0.8 + 0.35 * r.random(len(p))),
-                   filtro=lambda p, c, r: altura(p, 0.05, 0.10) > [-1, 0.3, 0.55][c], sobe=sb,
+                   filtro=lambda p, c, r: altura(p, 0.045, 0.10) > [0.04 + 0.12 * r.random(len(p)), 0.3, 0.55][c], sobe=sb,
                    seg=7, onda=0.12, freq=0.8, mecha=0.3, rola=0.25) + penugem(rng, 0.062, 0.020, lambda q, n, t: V3(0, 0.9, -0.3))
 
 
@@ -269,7 +269,7 @@ def franjinha(rng):
         return (frente * k + lado * (1 - k)) * passo(2.7, 2.0, a) + tras * passo(2.0, 2.7, a) + V3(0, -0.8, 0) * passo(0.09, 0.06, (q[:, 1] - OLHO[1]))[:, None] * k
     return camadas(rng, [(1150, 0.0024, 0.0105, 1, 5), (850, 0.0055, 0.0095, 2, 7), (480, 0.0085, 0.008, 3, 8)], rumo,
                    lambda p, r: (0.022 + 0.034 * altura(p, 0.02, 0.10)) * (0.75 + 0.45 * r.random(len(p))),
-                   testa=0.066, filtro=lambda p, c, r: altura(p, 0.0, 0.08) > [-1, 0.2, 0.6][c], sobe=0.25, seg=6, onda=0.15, freq=0.7, mecha=0.4, peso=0.25)
+                   testa=0.066, filtro=lambda p, c, r: altura(p, 0.0, 0.08) > [0.05 + 0.15 * r.random(len(p)), 0.25, 0.6][c], sobe=0.25, seg=6, onda=0.15, freq=0.7, mecha=0.4, peso=0.25)
 
 
 def medio(rng):
@@ -321,7 +321,7 @@ def preso(rng, no, testa=0.060):
     out = []
     ORELHA[:] = [-0.012, 0.004]
     for c, (n, folg, lw, c0, c1) in enumerate([(780, 0.0016, 0.011, 0, 4), (420, 0.0036, 0.009, 0, 5)]):
-        p, nn = raizes(n, rng, testa=testa, borda=360 - 160 * c)
+        p, nn = raizes(n, rng, testa=testa, borda=760 - 420 * c)
         arco = np.linalg.norm(no - p, axis=1)
         comp = np.minimum(arco * (1 + 0.385 * (arco / 0.2) ** 2), 0.28) * (0.97 + 0.05 * rng.random(len(p)))
         cam = penteia(p, nn, comp, rumo, rng, 9, lambda t, f=folg: f * min(1, 0.2 + t * 3), sobe=0.05, onda=0.03, mecha=0.06)

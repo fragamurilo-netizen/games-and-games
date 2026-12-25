@@ -25,6 +25,8 @@ const FIOS := {
 }
 # cabelo cortado rente, modelado em camadas sobre o couro: comprimento em metros
 const CUTS := {"raspado": 0.0022, "maquina": 0.0075}
+# nos cortes curtos em fios, os lados e a nuca são de máquina: o mesmo pelo em camadas, por baixo das fitas do topo
+const SIDES := {"curto1": 0.0058, "curto2": 0.0070, "curto3": 0.0085, "curto4": 0.0035, "topete": 0.0045}
 
 static var _topo: Dictionary = {}
 static var _lods: Dictionary = {}
@@ -220,7 +222,7 @@ static func build(spec: Dictionary) -> Dictionary:
 		o["folga"] = 1.0
 		o["barra"] = spec["saia"]
 		surf.append(Garment.build("saia", P, NJ, L, o))
-	surf.append(_eyes(P, J))
+	surf.append(_eyes(P, float(spec.get("altura", 1.75))))
 	var hair := str(spec.get("cabelo", "curto2"))
 	var hc: Color = _c(spec.get("cabelo_cor", "#1a120d"))
 	if FIOS.has(hair):
@@ -408,6 +410,8 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 				be *= (1.0 - smoothstep(1.35, 1.6, th)) * (1.0 - smoothstep(0.05, 0.35, mlip[r])) * (1.0 - smoothstep(0.1, 0.4, mear[r]))
 				be *= _beard_style(bstyle, th, (p.y - mo.y) / u)
 		col[r] = Color(smoothstep(0.15, 0.7, mlip[r]), smoothstep(0.2, 0.7, mnail[r]), sc, be)
+	for r: int in FineHead.mouth["fundo"]:
+		col[r].g = 1.0                        # unha na mão, fundo da boca na cabeça
 	var a := _arrays(pos, nrm, pd["uv"], pd["idx"], pd["bones"], pd["weights"])
 	a[Mesh.ARRAY_COLOR] = col
 	a[Mesh.ARRAY_TEX_UV2] = u2
@@ -435,7 +439,8 @@ static func _beard_style(st: String, th: float, dy: float) -> float:
 ## Barba e cabelo raspado modelados: a pele da região sobe em camadas finas e o shader recorta fio por fio
 ## (assets/shaders/pelo.gdshader). O que era só pintura na pele vira volume, com silhueta e sombra.
 static func _fur(skin: Array, spec: Dictionary, L: Dictionary) -> Dictionary:
-	var cut := float(CUTS.get(str(spec.get("cabelo", "")), 0.0))
+	var style := str(spec.get("cabelo", ""))
+	var cut := float(CUTS.get(style, SIDES.get(style, 0.0)))
 	var bl := float(spec.get("barba_comp", 0.0)) if float(spec.get("barba", 0.0)) > 0.05 else 0.0
 	if cut <= 0.0 and bl <= 0.0:
 		return {}
@@ -556,7 +561,10 @@ static func _axis_point(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vecto
 	return a + ab * t1 if t2 <= 0.0 else b + bc * t2
 
 
-static func _eyes(P: PackedVector3Array, _J: Dictionary) -> Dictionary:
+## Olhos, dentes, gengiva e língua numa superfície só (eye.gdshader). UV2: nos olhos, o ponto na íris (0,5 = borda);
+## na boca, (10 + fundura atrás dos lábios, 0 dentes de cima, 1 de baixo, 2 língua). UV: nos olhos, qual deles;
+## nos dentes, o ponto a partir do eixo da mandíbula, para o shader girar junto com o canal `boca`.
+static func _eyes(P: PackedVector3Array, H: float) -> Dictionary:
 	var pos := PackedVector3Array()
 	var nrm := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -566,7 +574,11 @@ static func _eyes(P: PackedVector3Array, _J: Dictionary) -> Dictionary:
 	var bo := PackedInt32Array()
 	var we := PackedFloat32Array()
 	var ids := PackedInt32Array()
-	for part: String in ["olho_e", "olho_d", "dentes", "lingua"]:
+	var mo := FineHead.mouth
+	var k := H / 1.75
+	var lip := P[int(mo["labio"])]
+	lip.x = 0.0
+	for part: String in ["olho_e", "olho_d", "lingua"]:
 		ids.append_array(FineHead.ids.get(part, _zeros((MhBase._parts[part]["v"] as PackedInt32Array).size())))
 		var pd: Dictionary = MhBase._parts[part]
 		var v: PackedInt32Array = pd["v"]
@@ -574,27 +586,45 @@ static func _eyes(P: PackedVector3Array, _J: Dictionary) -> Dictionary:
 		var c := MhBase._centroid(P, v)
 		var base := pos.size()
 		var eye := part.begins_with("olho")
+		var down := Vector3.ZERO if eye else Vector3(0, -0.0065, -0.007) * k
 		for r in v.size():
 			var d := P[v[r]] - c
-			pos.append(P[v[r]])
+			pos.append(P[v[r]] + down)
 			nrm.append(d.normalized())
-			uv.append(Vector2.ZERO)
 			if eye:
+				uv.append(Vector2(1, 0) if part == "olho_e" else Vector2(0, 1))
 				uv2.append(Vector2(d.x, d.y) * (0.5 / 0.0061) if d.z > 0.0 else Vector2(3, 3))
 				bo.append_array([Bn.OLHO_E if part == "olho_e" else Bn.OLHO_D, 0, 0, 0])
-				we.append_array([1.0, 0.0, 0.0, 0.0])
 			else:
-				uv2.append(Vector2(10, 0))
-				for k in 4:
-					bo.append(MhBase._bones[v[r] * 4 + k])
-					we.append(MhBase._weights[v[r] * 4 + k])
-			col.append(Color(0.85, 0.83, 0.78) if part == "dentes" else Color(0.5, 0.2, 0.2))
+				uv.append(Vector2.ZERO)
+				uv2.append(Vector2(10.0 + clampf((lip.z - pos[base + r].z) / 0.05, 0.0, 1.0), 2))
+				bo.append_array([Bn.CABECA, 0, 0, 0])
+			we.append_array([1.0, 0.0, 0.0, 0.0])
+			col.append(Color(0.5, 0.2, 0.2))
 		for t in range(0, tri.size(), 3):
 			idx.append_array([base + tri[t], base + tri[t + 2], base + tri[t + 1]])
+	var mp: PackedVector3Array = mo["p"]
+	var mn: PackedVector3Array = mo["n"]
+	var mc: PackedFloat32Array = mo["cor"]
+	var mt: PackedInt32Array = mo["tri"]
+	var ax: Vector2 = mo["eixo"]
+	var b0 := pos.size()
+	for i in mp.size():
+		var q := mp[i]
+		pos.append(lip + q * k)
+		nrm.append(mn[i])
+		uv.append((Vector2(q.y, q.z) - ax) * k)
+		uv2.append(Vector2(10.0 + clampf(-q.z / 0.05, 0.0, 1.0), mc[i * 4 + 3]))
+		col.append(Color(mc[i * 4], mc[i * 4 + 1], mc[i * 4 + 2]))
+		bo.append_array([Bn.CABECA, 0, 0, 0])
+		we.append_array([1.0, 0.0, 0.0, 0.0])
+	for t in range(0, mt.size(), 3):
+		idx.append_array([b0 + mt[t], b0 + mt[t + 2], b0 + mt[t + 1]])
 	var a := _arrays(pos, nrm, uv, idx, bo, we)
 	a[Mesh.ARRAY_TEX_UV2] = uv2
 	a[Mesh.ARRAY_COLOR] = col
-	return {"arrays": a, "lods": {}, "mat": "eye", "fmt": FineHead.attach(a, ids)}
+	var fmt := FineHead.attach(a, ids)
+	return {"arrays": a, "lods": _lod("olhos", a, fmt), "mat": "eye", "fmt": fmt}
 
 
 static func _zeros(n: int) -> PackedInt32Array:
@@ -826,6 +856,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 			"eye":
 				var em := ShaderMaterial.new()
 				em.shader = load("res://assets/shaders/eye.gdshader")
+				em.set_shader_parameter("jaw", FineHead.mouth["angulo"])
 				em.set_shader_parameter("iris_col", _c(spec.get("olhos", "#4a2c18")))
 				m = em
 			"pelo": m = fur
@@ -835,7 +866,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				if "sobrancelha" in str(sf["mat"]) and spec.has("sobrancelha"):
 					# sobrancelha mais cheia ou mais fina, de pessoa para pessoa
 					m = m.duplicate()
-					(m as ShaderMaterial).set_shader_parameter("alpha_cut", lerpf(0.13, 0.03, float(spec["sobrancelha"])))
+					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(0.75, 1.9, float(spec["sobrancelha"])))
 		if m is ShaderMaterial and int(sf["fmt"]) >> Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT & 7 != 0:
 			FineHead.setup(m)
 		mesh.surface_set_material(k, m)
@@ -854,7 +885,8 @@ static func _hair_mat(n: String) -> ShaderMaterial:
 	var key := "mat_" + n
 	if not _tex.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/hair.gdshader")
+		var hairlet := "sobrancelha" in n or n == "cartao_cilios"
+		m.shader = load("res://assets/shaders/%s.gdshader" % ("pelinhos" if hairlet else "hair"))
 		m.set_shader_parameter("tex", texture("cartao_ponytail01" if n in ["cartao_coque_liso", "cartao_tranca_lisa"] else n))
 		m.set_shader_parameter("alpha_cut", 0.14 if n == "cartao_cilios" else (0.10 if "sobrancelha" in n else 0.48))
 		# quanto do fio o shader desenha: medido na textura, menos nas que são claras demais para os fios aparecerem

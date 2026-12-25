@@ -159,13 +159,15 @@ void fragment() {
 	float hea = noise2(wu * 23.0) * 0.6 + noise2(wu * 61.0 + 3.0) * 0.4;
 	c *= 0.93 + 0.14 * hea;
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.90);
-	c *= mix(1.0, 0.85 + 0.24 * we.a, 1.0 - 0.6 * cloth_gloss);
+	c *= mix(1.0, 0.85 + 0.24 * we.a, (1.0 - 0.6 * cloth_gloss) * clamp(1.6 - max(fwidth(wu.x), fwidth(wu.y)) * 90.0, 0.0, 1.0));
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 		c *= 0.4;
 	}
 	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.15 * amt);
-	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.30);
+	// a trama só existe de perto: de longe ela viraria faixas que tremem
+	float trama = clamp(1.6 - max(fwidth(wu.x), fwidth(wu.y)) * 90.0, 0.0, 1.0);
+	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.30 * trama);
 	ALBEDO = c;
 	ROUGHNESS = mix(mix(0.96, 0.50, cloth_gloss), 0.12, cris);
 	SPECULAR = mix(0.22, 0.9, cris);

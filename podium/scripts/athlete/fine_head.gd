@@ -34,6 +34,7 @@ static var weights := PackedFloat32Array()
 static var uv := PackedVector2Array()
 static var ids: Dictionary = {}          # peça -> linha da textura de cada vértice
 static var tex: ImageTexture
+static var mouth: Dictionary = {}        # dentes e gengiva (tools/content/gerar_boca.py)
 static var map_size := Vector2i(1024, 1)
 
 
@@ -111,7 +112,23 @@ static func warm_up() -> void:
 		ids[k] = PackedInt32Array(e["ids"][k])
 	tex = ImageTexture.create_from_image(Image.create_from_data(map_size.x, map_size.y * 32, false, Image.FORMAT_RGBAH,
 		FileAccess.get_file_as_bytes(MhBase.DIR + "expressoes.bin")))
+	_open_mouth()
 	n = nf
+
+
+static func _open_mouth() -> void:
+	var d: Dictionary = MhBase._read_json(MhBase.DIR + "boca.json")
+	var b := FileAccess.get_file_as_bytes(MhBase.DIR + "boca.bin")
+	var out := {"labio": int(d["labio"]), "angulo": float(d["angulo"]), "eixo": Vector2(d["eixo"][0], d["eixo"][1]), "tri": _cut(b, d["tri"]).to_int32_array(),
+		"cor": _cut(b, d["c"]).to_float32_array(), "fundo": _cut(b, d["fundo"]).to_int32_array()}
+	for k: String in ["p", "n"]:
+		var f := _cut(b, d[k]).to_float32_array()
+		var v := PackedVector3Array()
+		v.resize(f.size() / 3)
+		for i in v.size():
+			v[i] = Vector3(f[i * 3], f[i * 3 + 1], f[i * 3 + 2])
+		out[k] = v
+	mouth = out
 
 
 static func _cut(b: PackedByteArray, span: Array) -> PackedByteArray:

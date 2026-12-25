@@ -12,6 +12,13 @@ vec3 rosto_tangente(vec3 n) {
 	return normalize(ax - n * dot(n, ax));
 }
 
+// Giro do repouso para a pose de agora, tirado da normal e da tangente antes e depois dos ossos.
+mat3 rosto_giro(vec3 n, vec3 t, vec3 n0) {
+	vec3 r0 = rosto_tangente(n0);
+	vec3 t1 = normalize(t - n * dot(n, t));
+	return mat3(t1, cross(n, t1), n) * transpose(mat3(r0, cross(n0, r0), n0));
+}
+
 void rosto(inout vec3 v, inout vec3 n, vec3 t, vec4 c2) {
 	if (c2.w < 0.5 || dot(c2.xyz, c2.xyz) < 0.5) {
 		return;
@@ -35,10 +42,7 @@ void rosto(inout vec3 v, inout vec3 n, vec3 t, vec4 c2) {
 			dn += texelFetch(expr_tex, c + ivec2(0, (i * 2 + 1) * expr_rows), 0).xyz * w[i];
 		}
 	}
-	// da pose de repouso para onde a cabeça está agora
-	vec3 r0 = rosto_tangente(c2.xyz);
-	vec3 t1 = normalize(t - n * dot(n, t));
-	mat3 giro = mat3(t1, cross(n, t1), n) * transpose(mat3(r0, cross(c2.xyz, r0), c2.xyz));
+	mat3 giro = rosto_giro(n, t, c2.xyz);
 	v += giro * ((dp + c2.xyz * puff) * expr_k.y);
 	n = normalize(n + giro * dn);
 }
