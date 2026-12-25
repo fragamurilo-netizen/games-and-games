@@ -5,7 +5,7 @@ instance uniform vec4 expr_a = vec4(0.0);   // piscar_e, piscar_d, olhos_abertos
 instance uniform vec4 expr_b = vec4(0.0);   // testa_dentro, testa_fora, franzir, nariz
 instance uniform vec4 expr_c = vec4(0.0);   // sorriso_e, sorriso_d, triste, boca
 instance uniform vec4 expr_d = vec4(0.0);   // labios_apertados, labios_estica, bico, bochecha
-instance uniform vec4 expr_k = vec4(1.0, 1.0, 0.0, 0.0);   // abertura do olho, escala do corpo
+instance uniform vec4 expr_k = vec4(1.0, 1.0, 0.0, 0.0);   // abertura do olho, escala do corpo, quanto a pálpebra já fica baixa
 
 vec3 rosto_tangente(vec3 n) {
 	vec3 ax = abs(n.x) > 0.7 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
@@ -16,10 +16,11 @@ void rosto(inout vec3 v, inout vec3 n, vec3 t, vec4 c2) {
 	if (c2.w < 0.5 || dot(c2.xyz, c2.xyz) < 0.5) {
 		return;
 	}
-	if (dot(abs(expr_a) + abs(expr_b) + abs(expr_c) + abs(expr_d), vec4(1.0)) < 0.002) {
+	float solta = expr_k.z * (1.0 - clamp(expr_a.z, 0.0, 1.0));   // olho relaxado: a pálpebra cobre um pouco da íris
+	if (solta + dot(abs(expr_a) + abs(expr_b) + abs(expr_c) + abs(expr_d), vec4(1.0)) < 0.002) {
 		return;
 	}
-	float w[16] = {expr_a.x * expr_k.x, expr_a.y * expr_k.x, expr_a.z, expr_a.w, expr_b.x, expr_b.y, expr_b.z, expr_b.w,
+	float w[16] = {mix(solta, 1.0, expr_a.x) * expr_k.x, mix(solta, 1.0, expr_a.y) * expr_k.x, expr_a.z, expr_a.w, expr_b.x, expr_b.y, expr_b.z, expr_b.w,
 		expr_c.x, expr_c.y, expr_c.z, expr_c.w, expr_d.x, expr_d.y, expr_d.z, expr_d.w};
 	int id = int(c2.w + 0.5);
 	ivec2 c = ivec2(id % 1024, id / 1024);

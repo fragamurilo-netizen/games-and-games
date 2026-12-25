@@ -9,8 +9,6 @@ uniform vec3 hair_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform float scalp = 0.0;       // 0 careca, 1 raiz fechada
 uniform float beard = 0.0;
 uniform vec3 lip_col : source_color = vec3(0.55, 0.28, 0.25);
-uniform sampler2DArray skin_detail : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform float skin_layer = 0.0;
 uniform float wet = 0.0;         // suor e água
 uniform float limbs_m = 0.8;     // comprimento da perna em metros
 uniform float torso_m = 0.55;    // virilha ao pescoço

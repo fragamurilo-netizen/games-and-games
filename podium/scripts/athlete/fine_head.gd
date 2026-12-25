@@ -216,10 +216,10 @@ static func skin_ids() -> PackedInt32Array:
 	return ids["_pele"]
 
 
-## Abertura do olho desta pessoa em relação à do rosto em que a piscada foi feita, e a escala do corpo.
-static func fit(P: PackedVector3Array, H: float) -> Vector4:
+## Abertura do olho desta pessoa em relação à do rosto em que a piscada foi feita, a escala do corpo e a pálpebra em repouso.
+static func fit(P: PackedVector3Array, H: float, rest := 0.18) -> Vector4:
 	var k := H / 1.75
-	return Vector4(clampf((P[LID_UP].y - P[LID_DOWN].y) / (LID_GAP * k), 0.6, 1.7), k, 0.0, 0.0)
+	return Vector4(clampf((P[LID_UP].y - P[LID_DOWN].y) / (LID_GAP * k), 0.6, 1.7), k, rest, 0.0)
 
 
 static func setup(m: ShaderMaterial) -> void:

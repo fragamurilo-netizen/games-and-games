@@ -17,13 +17,18 @@ const HAIRS := {
 	"coque2": "coque_liso", "tranca2": "tranca_lisa", "longo": "long01",
 	"franja": "blunt_bob_franja", "invertido": "bob_invertido", "bob2": "bob02", "trancinha": "braid01",
 }
+# penteados em fitas de fios (HairCards); os de HAIRS que não estão aqui são os cartões do MakeHuman
+const FIOS := {
+	"curto1": "curto", "curto2": "social", "curto3": "franjinha", "curto4": "curto", "baguncado": "medio", "topete": "escovado", "ondulado": "medio",
+	"cacheado": "cacheado", "rabo": "rabo", "rabo_alto": "rabo_alto", "tranca": "tranca", "tranca2": "tranca", "coque": "coque", "coque2": "coque_baixo",
+	"chanel": "chanel", "chanel2": "chanel", "invertido": "chanel", "longo": "longo", "nago": "nago", "trancinha": "nago",
+}
 # cabelo cortado rente, modelado em camadas sobre o couro: comprimento em metros
 const CUTS := {"raspado": 0.0022, "maquina": 0.0075}
 
 static var _topo: Dictionary = {}
 static var _lods: Dictionary = {}
 static var _tex: Dictionary = {}
-static var _skin_arr: Texture2DArray
 static var _glyphs: Texture2D
 static var _mutex := Mutex.new()
 
@@ -111,7 +116,8 @@ static func warm_up() -> void:
 	for q in (sh[0] as PackedVector3Array):
 		xs.append(q.x)
 	Garment.warm_up(tq, arm, head, foot, xs)
-	skin_detail()
+	Build.relief("pele_fina")
+	texture("pele_zonas")
 	glyphs()
 
 
@@ -139,16 +145,6 @@ static func _cavity(P: PackedVector3Array, N: PackedVector3Array) -> PackedFloat
 		for i in c.size():
 			c[i] = s[i] / (cnt[i] + 1.0)
 	return c
-
-
-static func skin_detail() -> Texture2DArray:
-	if _skin_arr == null:
-		var imgs: Array[Image] = []
-		for nm: String in ["jovem_f", "jovem_m", "meia_f", "meia_m"]:
-			imgs.append(MhBase._image(MhBase.DIR + "pele_%s.png" % nm))
-		_skin_arr = Texture2DArray.new()
-		_skin_arr.create_from_images(imgs)
-	return _skin_arr
 
 
 static func texture(n: String) -> Texture2D:
@@ -209,7 +205,7 @@ static func build(spec: Dictionary) -> Dictionary:
 	base["fmt"] = int(base["fmt"]) | FineHead.attach(base["arrays"], FineHead.skin_ids())
 	base["lods"] = _lod("pele", base["arrays"], int(base["fmt"]))
 	surf.append(base)
-	out["olho"] = FineHead.fit(P, float(spec.get("altura", 1.75)))
+	out["olho"] = FineHead.fit(P, float(spec.get("altura", 1.75)), float(spec.get("palpebra", 0.18)))
 	if not fur.is_empty():
 		surf.append(fur)
 	var fc := float(spec.get("folga_cima", 0.0))
@@ -227,7 +223,9 @@ static func build(spec: Dictionary) -> Dictionary:
 	surf.append(_eyes(P, J))
 	var hair := str(spec.get("cabelo", "curto2"))
 	var hc: Color = _c(spec.get("cabelo_cor", "#1a120d"))
-	if HAIRS.has(hair) and MhBase._cards.has(HAIRS[hair]):
+	if FIOS.has(hair):
+		surf.append(HairCards.build(FIOS[hair], P, J, float(spec.get("altura", 1.75)), hc, float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
+	elif HAIRS.has(hair) and MhBase._cards.has(HAIRS[hair]):
 		surf.append(_proxy(P, J, MhBase._cards[HAIRS[hair]], hc, [], true, "cartao_" + str(HAIRS[hair]), float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
 	var bc := hc.darkened(0.15).lerp(_c(spec.get("pele", "#c98")), 0.12)
 	var brow := "sobrancelha_fina" if fem > 0.5 else "sobrancelha"
@@ -778,7 +776,11 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		kit.set_shader_parameter("dobras", Build.relief("dobras"))
 		kit.set_shader_parameter("malha", Build.relief("malha"))
 		kit.set_shader_parameter("seed", fmod(float(spec.get("altura", 1.75)) * 37.7, 1.0))
-	skin.set_shader_parameter("poros", Build.relief("poros"))
+	skin.set_shader_parameter("pele_fina", Build.relief("pele_fina"))
+	skin.set_shader_parameter("pele_zonas", texture("pele_zonas"))
+	skin.set_shader_parameter("pele_relevo", texture("pele_relevo_f" if fem else "pele_relevo_m"))
+	skin.set_shader_parameter("vincos", clampf((float(spec.get("idade", 25)) - 24.0) / 16.0, 0.0, 1.0))
+	skin.set_shader_parameter("cicatriz", float(spec.get("cicatriz", 0.0)))
 	skin.set_shader_parameter("eye_t", (float(L["eye_y"]) - float(L["crotch"])) / float(L["torso"]))
 	var sc := _c(spec.get("pele", "#c98f64"))
 	skin.set_shader_parameter("skin_col", sc)
@@ -800,9 +802,11 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("beard_col", _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))))
 	fur.set_shader_parameter("dens", clampf(float(spec.get("barba", 0.8)), 0.55, 1.0))
 	fur.set_shader_parameter("crespo", 1.0 if (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6 else 0.0)
-	skin.set_shader_parameter("skin_detail", skin_detail())
-	skin.set_shader_parameter("skin_layer", (0.0 if int(spec.get("idade", 25)) < 34 else 2.0) + (0.0 if fem else 1.0))
 	skin.set_shader_parameter("shod", 1.0 if bool(spec.get("tenis", true)) else 0.0)
+	var fios := ShaderMaterial.new()
+	fios.shader = load("res://assets/shaders/fios.gdshader")
+	fios.set_shader_parameter("tex", texture("cartao_fios"))
+	fios.set_shader_parameter("crespo", 1.0 if (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6 else 0.0)
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []
 	var k := 0
@@ -825,6 +829,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				em.set_shader_parameter("iris_col", _c(spec.get("olhos", "#4a2c18")))
 				m = em
 			"pelo": m = fur
+			"fios": m = fios
 			_:
 				m = _hair_mat(str(sf["mat"]))
 				if "sobrancelha" in str(sf["mat"]) and spec.has("sobrancelha"):
@@ -842,7 +847,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	mi.skeleton = NodePath("..")
 	mi.skin = sk.create_skin_from_rest_transforms()
 	mi.set_instance_shader_parameter("expr_k", r.get("olho", Vector4(1, 1, 0, 0)))
-	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp}
+	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp}
 
 
 static func _hair_mat(n: String) -> ShaderMaterial:
@@ -906,5 +911,6 @@ static func dress(b: Dictionary, kit: Dictionary) -> void:
 			continue
 		for m: ShaderMaterial in [b["skin"]] + (b["kits"] as Array):
 			m.set_shader_parameter(key, kit[key])
-		if key in ["cap", "wet"] and b.has("fur"):
+		if key in ["cap", "wet", "suor"] and b.has("fur"):
 			(b["fur"] as ShaderMaterial).set_shader_parameter(key, kit[key])
+			(b["fios"] as ShaderMaterial).set_shader_parameter(key, kit[key])
