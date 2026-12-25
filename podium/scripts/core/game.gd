@@ -1,5 +1,6 @@
 extends Node
-## O jogo: abertura, menus, campanha dos Jogos Mundiais, provas e cerimônia do pódio.
+## O jogo: estados, navegação, campanha dos Jogos Mundiais, provas e cerimônia do pódio.
+## O desenho das telas fica em scripts/ui (TelasInicio, TelasJogos, TelasProvas) e o cenário dos menus em Studio.
 
 const DAYS := 12
 
@@ -12,7 +13,7 @@ var sel := 0
 var sel2 := 0
 var scroll := 0
 var t := 0.0
-var back: Node3D                   # cenário do fundo dos menus
+var back: Node3D                   # cenário do fundo: Studio nos menus, estádio na cerimônia
 var back_cam: TvCam
 var back_ath: Array = []
 var job := -1
@@ -35,6 +36,8 @@ var _hover := ""
 var _lift: Array = []              # bandeiras subindo na cerimônia
 var filter := "Todos"
 var pcol := 1                      # coluna da tela de controles: 0 teclado, 1 controle
+var ctab := 0                      # aba da carreira: medalhas, recordes, campanhas
+var in_pause := false              # opções abertas no meio de uma prova
 var notice := ""                   # aviso de controle ligado ou desligado
 var notice_t := 0.0
 
@@ -63,8 +66,7 @@ func _ready() -> void:
 	filt.material = fm
 	fl.add_child(filt)
 	_access()
-	Sfx.music("tema")
-	Sfx.crowd(0.25)
+	_menu_sound()
 	Input.joy_connection_changed.connect(_joy)
 
 
@@ -189,47 +191,64 @@ func _clear_scene() -> void:
 func _backdrop() -> void:
 	_clear_scene()
 	Sport.draw_anim = true
-	back = Node3D.new()
-	add_child(back)
-	Venues.athletics(back, "tarde")
-	Stage.hype(0.3)
-	back_cam = TvCam.new()
-	back.add_child(back_cam)
-	back_cam.make_current()
-	back_cam.cut(Vector3(26, 1.9, 47.2), Vector3(17.9, 1.25, 40.5), 38)
-	job = 0
-	_load_back()
+	var st := Studio.new()
+	back = st
+	add_child(st)
+	back_cam = st.cam
+	st.cast_trio(str(games().get("pais", "BRA")))
 
 
-func _load_back() -> void:
-	var cods := ["BRA", "KEN", "JPN", "USA"]
-	if games().has("pais"):
-		cods[0] = games()["pais"]
-	var ks := [["atletismo", "veloz", "f"], ["judogi", "luta", "m"], ["volei", "alto", "f"], ["basquete", "alto", "m"]]
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var ps: Array = []
-	var sp: Array = []
-	for i in 4:
-		var p := Person.create(cods[i], ks[i][2], ks[i][1], rng)
+## O que o estúdio mostra em cada tela: quem está em cena, a cor da luz e o enquadramento.
+func _studio(st: Studio, dt: float) -> void:
+	st.lit = 0.0 if state == "titulo" and t < 2.2 else (0.35 if state == "titulo" else 1.0)
+	st.tint = Brand.GOLD
+	var sway := 0.0 if Hud.calm else 1.0
+	var o := Vector3(sin(t * 0.21) * 0.16, sin(t * 0.17) * 0.05, 0) * sway
+	var wide := clampf(hud.W / maxf(1.0, hud.H) / 1.778, 0.72, 1.35)      # em tela estreita, o atleta chega mais perto do menu
+	var view := [Vector3(-0.5, 1.15, 6.9) + o, Vector3(-1.62 * wide, 1.20, 0), 33.0]
+	var hero := [Vector3(-0.6, 1.25, 5.3) + o, Vector3(-0.30 * wide, 1.00, 0), 29.0]
+	match state:
+		"titulo":
+			st.show_trio()
+			view = [Vector3(0, 0.75, 7.6 - 0.5 * smoothstep(0.0, 6.0, t)) + o, Vector3(0, 2.05, 0), 38.0]
+		"lista":
+			var l := list()
+			if sel < l.size():
+				var e: Dictionary = l[sel]
+				_hero_for(st, e, str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA"))), 7)
+			view = hero
+		"programa":
+			var es := day_events(int(games().get("dia", 0)))
+			if sel < es.size():
+				_hero_for(st, es[sel], str(games()["pais"]), int(games()["sd"]))
+			view = hero
+		"pais", "pais_livre":
+			if sel < DB.countries.size():
+				var cod := str(DB.countries[sel]["cod"])
+				var fs := TelasJogos.forts(DB.countries[sel])
+				var e := Roster.event("100m")
+				for q: Dictionary in DB.sports:
+					if not fs.is_empty() and q["esporte"] == fs[0]:
+						e = q
+						break
+				_hero_for(st, e, cod, 7)
+			view = [Vector3(-0.9, 1.25, 4.9) + o, Vector3(-1.34 * wide, 1.02, 0), 29.0]
+		"menu":
+			st.show_trio()
+			view[0] += Vector3((sel - 2) * 0.22, 0, 0) * sway
+			view[1] += Vector3((sel - 2) * 0.05, 0, 0) * sway
+		_:
+			st.show_trio()
+	st.step(dt, view)
+
+
+func _hero_for(st: Studio, e: Dictionary, cod: String, sd: int) -> void:
+	st.tint = Brand.place(str(e["esporte"]))
+	var key := "%s|%s|%d" % [e["id"], cod, sd]
+	if st._want != key:
+		var p := Roster.person(e, cod, sd)
 		p["eu"] = false
-		ps.append([p, ks[i][0]])
-		sp.append(Cast.spec_of(p, Kits.make(ks[i][0], p)[0]))
-	var here := back
-	var id := Cast.start(sp)
-	while not Cast.ready(id):
-		await get_tree().process_frame
-	Cast.wait(id)
-	for i in 4:
-		if here != back or not is_instance_valid(here):
-			return
-		var a := Cast.make(ps[i][0], ps[i][1])
-		here.add_child(a)
-		a.position = Vector3(18.2 + i * 1.15, 0, 40.6 + 0.35 * (i % 2))
-		a.rotation.y = 0.42 - i * 0.1
-		a.play(["parado", "parado", "parado", "parado"][i], {"from": i * 1.3})
-		back_ath.append(a)
-		await get_tree().process_frame
+		st.show_hero(key, p, str(e.get("kit", "atletismo")))
 
 
 # ------------------------------------------------------------------ provas
@@ -433,7 +452,7 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	t += dt
 	notice_t = maxf(0.0, notice_t - dt)
-	var big := float(Save.opt("texto")) if state == "prova" and not paused else 1.0
+	var big := float(Save.opt("texto"))
 	if not is_equal_approx(get_tree().root.content_scale_factor, big):
 		get_tree().root.content_scale_factor = big
 	if Ctl.pad and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
@@ -467,22 +486,50 @@ func _process(dt: float) -> void:
 
 
 func _pause_menu() -> void:
-	var n := _nav(3, psel)
-	psel = n
-	if _ok("p"):
+	psel = _nav(TelasProvas.PAUSE.size(), psel)
+	if Ctl.hit("back") and not Ctl.hit("start"):
+		paused = false
+		_grab_mouse()
+	elif _ok("p"):
 		paused = false
 		match psel:
-			0: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if ev.get("mouse", false) else Input.MOUSE_MODE_VISIBLE
+			0: _grab_mouse()
 			1: _go(func() -> void:
 				_clear_scene()
 				state = "carrega"
 				_load_event())
-			2: _go(func() -> void:
+			2:
+				paused = true
+				in_pause = true
+				_open("opcoes")
+			3: _go(func() -> void:
 				hud.clear_msgs()
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				state = "programa" if mode == "jogos" else "lista"
 				_backdrop()
-				Sfx.music("tema"))
+				_menu_sound())
+
+
+func _grab_mouse() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if ev.get("mouse", false) else Input.MOUSE_MODE_VISIBLE
+
+
+func _menu_sound() -> void:
+	Sfx.music("tema")
+	Sfx.crowd(0.08)
+
+
+## Sai das opções: volta para o menu ou para a prova pausada.
+func _leave_opts() -> void:
+	if in_pause:
+		in_pause = false
+		state = "prova"
+		t = 0.0
+		paused = true
+		psel = 2
+	else:
+		_open("menu")
+		sel = 3
 
 
 var _rep := 0.0
@@ -552,9 +599,9 @@ func _menus(dt: float) -> void:
 			for i in _lift.size():
 				var f: Node3D = _lift[i][0]
 				f.position.y = lerpf(4.95, float(_lift[i][1]), smoothstep(9.0, 15.5, t))
-		else:
-			back_cam.to(Vector3(26 + sin(t * 0.12) * 0.9, 1.75 + sin(t * 0.09) * 0.12, 46.8), Vector3(17.9, 1.15, 40.5), 38, 2.0)
-		back_cam.step(dt)
+			back_cam.step(dt)
+		elif back is Studio:
+			_studio(back, dt)
 	match state:
 		"titulo":
 			if t > 0.6 and (_ok() or _clicked):
@@ -612,6 +659,7 @@ func _menus(dt: float) -> void:
 				_open("programa")
 		"final":
 			if _ok() or _back():
+				_archive()
 				Save.d["jogos"] = {}
 				Save.write()
 				_open("menu")
@@ -619,11 +667,14 @@ func _menus(dt: float) -> void:
 			var l := list()
 			sel = _nav(l.size(), sel)
 			sel = clampi(sel + _wheel, 0, l.size() - 1)
-			if Ctl.hit("left") or Ctl.hit("right"):
+			var hop := int(Ctl.hit("right") or (_clicked and _hover == "prox")) - int(Ctl.hit("left") or (_clicked and _hover == "ant"))
+			if hop != 0 or (_clicked and _hover.begins_with("esp:")):
 				var fs := filters()
-				filter = fs[(fs.find(filter) + (1 if Ctl.hit("right") else fs.size() - 1)) % fs.size()]
+				filter = fs[posmod(fs.find(filter) + hop, fs.size())] if hop != 0 else _hover.substr(4)
 				sel = 0
+				_clicked = false
 				Sfx.play("ui_move")
+				l = list()
 			if Ctl.hit("y"):
 				_regras = not _regras
 				Sfx.play("ui_move")
@@ -637,26 +688,39 @@ func _menus(dt: float) -> void:
 				else:
 					open_event(l[sel], "livre")
 		"recordes":
-			sel = clampi(_nav(DB.sports.size(), sel) + _wheel * 2, 0, DB.sports.size() - 1)
+			var hop := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+			if hop != 0 or (_clicked and _hover.begins_with("aba")):
+				ctab = posmod(ctab + hop, TelasJogos.TABS.size()) if hop != 0 else int(_hover.substr(3))
+				sel = 0
+				t = 0.0
+				Sfx.play("ui_move")
+			var n: int = [0, record_list().size(), Save.d["historico"].get("lista", []).size()][ctab]
+			sel = clampi(_nav(n, sel) + _wheel * 2, 0, maxi(0, n - 1))
 			if _back():
 				_open("menu")
+				sel = 2
 		"opcoes", "acesso":
 			var L: Array = OPTS if state == "opcoes" else ACCESS
-			var bt: Array = ["controles", "acesso", "creditos", "menu"] if state == "opcoes" else ["opcoes"]
+			var bt: Array = ["controles", "acesso", "creditos", "sai"] if state == "opcoes" else ["opcoes"]
 			sel = _nav(L.size() + bt.size(), sel)
 			var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
 			if _clicked and _hover.is_valid_int():
 				d = 1
 				sel = int(_hover)
+			var to := ""
 			if sel >= L.size():
 				if _ok():
-					_open(bt[sel - L.size()])
+					to = bt[sel - L.size()]
 				elif _back():
-					_open(bt[-1])
+					to = bt[-1]
 			elif d != 0 or Ctl.hit("ok"):
 				_opt(L[sel], d if d != 0 else 1)
 			elif _back():
-				_open(bt[-1])
+				to = bt[-1]
+			if to == "sai":
+				_leave_opts()
+			elif to != "":
+				_open(to)
 		"controles":
 			_controls()
 		"creditos":
@@ -682,8 +746,7 @@ func _leave_event() -> void:
 		hud.clear_msgs()
 		_open("programa" if mode == "jogos" else "lista")
 		_backdrop()
-		Sfx.music("tema")
-		Sfx.crowd(0.25))
+		_menu_sound())
 
 
 func _open(s: String) -> void:
@@ -695,6 +758,28 @@ func _open(s: String) -> void:
 		sel = maxi(0, list().find(ev))
 
 
+## Guarda o resultado da campanha que terminou, para a tela de carreira.
+func _archive() -> void:
+	var mine := str(games().get("pais", ""))
+	var l := medals()
+	var row := {"pais": mine, "pos": 0, "medalhas": [0, 0, 0], "jogadas": 0}
+	for i in l.size():
+		if l[i][0] == mine:
+			row["pos"] = i + 1
+			row["medalhas"] = [l[i][1], l[i][2], l[i][3]]
+	for id: String in games().get("res", {}):
+		if games()["res"][id]["jogou"]:
+			row["jogadas"] = int(row["jogadas"]) + 1
+	var h: Array = Save.d["historico"].get("lista", [])
+	h.append(row)
+	Save.d["historico"]["lista"] = h.slice(-40)
+
+
+## Provas que têm recorde medido.
+func record_list() -> Array:
+	return DB.sports.filter(func(e: Dictionary) -> bool: return e.has("rm"))
+
+
 func filters() -> Array:
 	var f: Array = ["Todos"]
 	for e: Dictionary in DB.sports:
@@ -703,12 +788,33 @@ func filters() -> Array:
 	return f
 
 
-## [nome, chave, tipo, valores]. Tipos: l lista de nomes, n lista de números, b sim ou não, v volume, m sensibilidade.
-const OPTS := [["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"]], ["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa"]], ["Câmera", "cam", "l", ["TV", "Próxima", "Alta", "No atleta"]],
-	["Qualidade gráfica", "quality", "l", Gfx.NAMES], ["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"]], ["Tela cheia", "full", "b"], ["Volume dos efeitos", "fx", "v"], ["Volume da música", "music", "v"], ["Volume da torcida", "crowd", "v"], ["Sensibilidade do mouse", "mouse", "m"]]
-const ACCESS := [["Velocidade do jogo", "ritmo", "n", [1.0, 0.85, 0.7, 0.55]], ["Tempo para apertar", "janela", "l", ["Normal", "Maior", "Bem maior"]], ["Arrancar", "alterna", "l", ["Segurar o botão", "Apertar uma vez"]],
-	["Correr sozinho", "corre", "b"], ["Tremor da câmera", "tremor", "v"], ["Tamanho da interface", "texto", "n", [1.0, 1.15, 1.3]], ["Alto contraste", "contraste", "b"],
-	["Cores para daltonismo", "cores", "l", ["Desligado", "Protanopia", "Deuteranopia", "Tritanopia"]], ["Legendas dos sons", "legenda", "b"], ["Ler menus e avisos em voz alta", "voz", "b"]]
+## [nome, chave, tipo, valores, seção, explicação]. Tipos: l lista de nomes, n lista de números, b sim ou não, v volume, m sensibilidade.
+const OPTS := [
+	["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"], "Jogo", "Força dos adversários e folga nos acertos. Vale a partir da próxima prova."],
+	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa"], "Jogo", "Tamanho dos tempos, sets e entradas nos esportes de confronto."],
+	["Câmera", "cam", "l", ["TV", "Próxima", "Alta", "No atleta"], "Jogo", "Vista usada durante a disputa. Também dá para trocar no meio da prova."],
+	["Sensibilidade do mouse", "mouse", "m", [], "Jogo", "Velocidade da mira nas provas de pontaria."],
+	["Comandos na tela", "dicas", "l", ["Sempre", "Automático", "Nunca"], "Placar", "No automático, a linha de comandos se recolhe depois de alguns segundos e volta quando o comando muda."],
+	["Classificação na prova", "quadro", "l", ["Completa", "Três primeiros e você", "Escondida"], "Placar", "Quanto da lista de posições fica na tela durante a disputa."],
+	["Fundo das placas", "placas", "n", [0.92, 1.0, 0.75, 0.55], "Placar", "Opacidade do fundo atrás dos textos do placar."],
+	["Qualidade gráfica", "quality", "l", Gfx.NAMES, "Imagem", "Luz, sombra, público e nitidez. Se o jogo engasgar, baixe um nível."],
+	["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"], "Imagem", "Desenha a cena um pouco menor quando a placa de vídeo não dá conta da meta. Menus e placar continuam nítidos."],
+	["Tela cheia", "full", "b", [], "Imagem", "Ocupa a tela inteira, sem a borda da janela."],
+	["Volume dos efeitos", "fx", "v", [], "Som", "Bola, apito, passos e batidas."],
+	["Volume da música", "music", "v", [], "Som", "Tema dos menus, cerimônia e provas com música."],
+	["Volume da torcida", "crowd", "v", [], "Som", "Ambiente das arquibancadas e reações do público."]]
+const ACCESS := [
+	["Velocidade do jogo", "ritmo", "n", [1.0, 0.85, 0.7, 0.55], "Ajuda para jogar", "Deixa a disputa inteira mais lenta, sem mudar marcas nem regras."],
+	["Tempo para apertar", "janela", "l", ["Normal", "Maior", "Bem maior"], "Ajuda para jogar", "Aumenta a folga nos comandos que pedem a hora certa."],
+	["Arrancar", "alterna", "l", ["Segurar o botão", "Apertar uma vez"], "Ajuda para jogar", "Troca o botão segurado por um toque que liga e desliga."],
+	["Correr sozinho", "corre", "b", [], "Ajuda para jogar", "O atleta corre sempre que a direção está no máximo."],
+	["Tamanho da interface", "texto", "n", [1.0, 1.15, 1.3], "Ver e ouvir", "Aumenta letras, ícones e placas em todas as telas."],
+	["Alto contraste", "contraste", "b", [], "Ver e ouvir", "Placas sem transparência e letras com contorno forte."],
+	["Cores para daltonismo", "cores", "l", ["Desligado", "Protanopia", "Deuteranopia", "Tritanopia"], "Ver e ouvir", "Desloca as cores que se confundem para tons que você distingue."],
+	["Menus sem movimento", "calmo", "b", [], "Ver e ouvir", "Tira as entradas, os deslizes e o balanço da câmera nos menus."],
+	["Tremor da câmera", "tremor", "v", [], "Ver e ouvir", "Balanço da câmera nas batidas e quedas. Zero desliga."],
+	["Legendas dos sons", "legenda", "b", [], "Ver e ouvir", "Mostra em texto os sons que importam, como apito, trave e tiro de largada."],
+	["Ler menus e avisos em voz alta", "voz", "b", [], "Ver e ouvir", "Usa a voz do sistema para ler a opção escolhida e os avisos da prova."]]
 
 
 func _opt(o: Array, d: int) -> void:
@@ -750,281 +856,39 @@ static func opt_text(o: Array) -> String:
 
 func _hud(h: Hud) -> void:
 	match state:
-		"titulo": _title(h)
-		"menu": _menu(h)
-		"pais", "pais_livre": _countries(h)
-		"programa": _program(h)
-		"quadro", "quadro_livre", "final": _table(h)
-		"lista": _list(h)
-		"recordes": _records(h)
-		"opcoes": _options(h, "Opções", OPTS, ["Controles e botões", "Acessibilidade", "Créditos", "Voltar"])
-		"creditos": _credits(h)
-		"acesso": _options(h, "Acessibilidade", ACCESS, ["Voltar"])
-		"controles": _pads(h)
-		"carrega": _card(h, 1.0)
+		"titulo": TelasInicio.title(self, h)
+		"menu": TelasInicio.menu(self, h)
+		"pais", "pais_livre": TelasJogos.countries(self, h)
+		"programa": TelasJogos.program(self, h)
+		"quadro", "quadro_livre", "final": TelasJogos.table(self, h)
+		"lista": TelasProvas.list(self, h)
+		"recordes": TelasJogos.career(self, h)
+		"opcoes": TelasInicio.options(self, h, "Opções", "opcoes", OPTS, ["Controles e botões", "Acessibilidade", "Créditos", "Voltar"])
+		"acesso": TelasInicio.options(self, h, "Acessibilidade", "acesso", ACCESS, ["Voltar"])
+		"creditos": TelasInicio.credits(self, h)
+		"controles": TelasInicio.pads(self, h)
+		"carrega": TelasProvas.loading(self, h)
 		"prova":
-			if sport != null:
+			if paused:
+				TelasProvas.pause(self, h)
+			elif sport != null:
 				sport._hud(h)
 				if sport.phase == "intro":
-					_card(h, 0.0)
-			if paused:
-				_pause(h)
-		"resultado": _result(h)
-		"cerimonia": _podium(h)
+					TelasProvas.intro(self, h)
+		"resultado": TelasJogos.result(self, h)
+		"cerimonia": TelasJogos.podium(self, h)
+	h.al = 1.0
 	if notice_t > 0.0:
-		var nw := h.text_w(notice, 26, "texto_forte") + 90
+		var nw := h.text_w(notice, 24, "texto_forte") + 100
 		var k := Hud.ease_out(clampf(minf(notice_t, 3.5 - notice_t) * 4.0, 0, 1))
-		h.slab(Rect2(h.W * 0.5 - nw * 0.5, -60 + 84 * k, nw, 54), Color(Hud.NAVY, 0.94), 14)
-		h.text(Vector2(h.W * 0.5, -33 + 84 * k), notice, 26, Hud.WHITE, "texto_forte")
+		var y := -64 + 88 * k
+		h._box(Rect2(h.W * 0.5 - nw * 0.5, y, nw, 54), Hud.CHALK, 0, 24, 0, 0)
+		h.icon("jogo", Vector2(h.W * 0.5 - nw * 0.5 + 36, y + 27), 30, Hud.NAVY)
+		h.text(Vector2(h.W * 0.5 - nw * 0.5 + 66, y + 28), notice, 24, Hud.NAVY, "texto_forte", -1)
 	if show_fps:
 		h.text(Vector2(h.W - 24, 26), "%d quadros por segundo  ·  %s  ·  qualidade %s  ·  3D a %d%%" % [Engine.get_frames_per_second(), RenderingServer.get_video_adapter_name(), str(Gfx.NAMES[Gfx.level]).to_lower(), int(Gfx.scale * 100.0)], 20, Hud.WHITE, "texto_forte", 1, 5)
 	if fade != 0.0:
-		h.draw_rect(Rect2(0, 0, h.W, h.H), Color(Hud.NAVY, clampf(absf(fade), 0, 1)))
-
-
-func logo(h: Hud, c: Vector2, s: float) -> void:
-	# três degraus do pódio e o nome
-	var u := s / 100.0
-	for k: Array in [[-1, 0.42, Hud.TEAL], [0, 0.72, Hud.GOLD], [1, 0.26, Hud.CORAL]]:
-		h.slab(Rect2(c.x - 300 * u + k[0] * 44 * u, c.y + 45 * u - 110 * u * float(k[1]), 41 * u, 110 * u * float(k[1])), k[2], 6 * u)
-	h.text(Vector2(c.x - 215 * u, c.y), "PODIUM", 150 * u, Hud.WHITE, "destaque", -1)
-
-
-func _shade(h: Hud, a := 0.62) -> void:
-	h.draw_rect(Rect2(0, 0, h.W, h.H), Color(Hud.NAVY, a))
-
-
-func _side(h: Hud, w: float) -> void:
-	h.draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w + 90, 0), Vector2(w - 90, h.H), Vector2(0, h.H)]), Color(Hud.NAVY, 0.88))
-	h.draw_colored_polygon(PackedVector2Array([Vector2(w + 90, 0), Vector2(w + 104, 0), Vector2(w - 76, h.H), Vector2(w - 90, h.H)]), Hud.CORAL)
-
-
-func _title(h: Hud) -> void:
-	var u := Hud.ease_out(clampf(t / 0.7, 0, 1))
-	h.draw_rect(Rect2(0, 0, h.W, h.H), Color(Hud.NAVY, 0.35))
-	logo(h, Vector2(h.W * 0.5 + 20, h.H * 0.36), 170 * (0.8 + 0.2 * u))
-	h.text(Vector2(h.W * 0.5, h.H * 0.36 + 150), "JOGOS MUNDIAIS 2028", 44, Hud.GOLD, "destaque", 0, 6)
-	if fmod(t, 1.2) < 0.85:
-		h.hint("{ok} para começar", h.H - 110, 34)
-
-
-func _head(h: Hud, a: String, b := "") -> void:
-	h.text(Vector2(70, 74), a.to_upper(), 62, Hud.WHITE, "destaque", -1)
-	if b != "":
-		h.text(Vector2(72, 122), b, 26, Hud.DIM, "texto_forte", -1)
-
-
-func _menu(h: Hud) -> void:
-	_side(h, 620)
-	logo(h, Vector2(370, 150), 100)
-	h.text(Vector2(92, 236), "JOGOS MUNDIAIS 2028 · LOS ANGELES", 24, Hud.GOLD, "texto_forte", -1)
-	var on := not games().is_empty()
-	var it := [["Os Jogos", ("Dia %d de %d com %s" % [mini(int(games()["dia"]) + 1, DAYS), DAYS, Person.country(games()["pais"])["nome"]]) if on else "Escolha um país e dispute o quadro de medalhas"], ["Prova livre", "Qualquer uma das %d provas" % DB.sports.size()], ["Recordes", "Suas marcas e as mundiais"], ["Opções", "Dificuldade, câmera, som e acessibilidade"], ["Sair", ""]]
-	if str(it[sel][0]) != _said:
-		_said = it[sel][0]
-		Hud.speak("%s. %s" % [it[sel][0], it[sel][1]])
-	for i in it.size():
-		var y := 320.0 + i * 96
-		_button(h, Rect2(70, y, 500 - i * 14, 80), it[i][0], it[i][1], i == sel, str(i))
-
-
-func _button(h: Hud, r: Rect2, a: String, b: String, on: bool, id: String) -> void:
-	h.clickables.append([r, id])
-	if on:
-		h.slab(r.grow_individual(6, 0, 14, 0), Hud.CORAL, 16)
-	else:
-		h.slab(r, Color(1, 1, 1, 0.07), 16)
-	h.text(r.position + Vector2(34, 32 if b != "" else r.size.y * 0.5), a, 40, Hud.WHITE, "destaque", -1)
-	if b != "":
-		h.text(r.position + Vector2(34, 62), b, 20, Color(1, 1, 1, 0.85) if on else Hud.DIM, "texto_forte", -1, 0, r.size.x - 60)
-
-
-func _countries(h: Hud) -> void:
-	_shade(h, 0.86)
-	_head(h, "Escolha seu país", "A força de cada país muda de esporte para esporte")
-	var cols := 11
-	var cw := (h.W - 140.0) / cols
-	var ch := minf(100.0, (h.H - 300.0) / 6.0)
-	for i in DB.countries.size():
-		var c: Dictionary = DB.countries[i]
-		var r := Rect2(70 + (i % cols) * cw, 160 + (i / cols) * ch, cw - 12, ch - 10)
-		h.clickables.append([r, str(i)])
-		if i == sel:
-			h.rect(r.grow(4), Hud.CORAL, 8)
-		else:
-			h.rect(r, Color(1, 1, 1, 0.07), 8)
-		var fh := r.size.y * 0.58
-		h.flag(c["cod"], Rect2(r.position.x + r.size.x * 0.5 - fh * 0.667, r.position.y + 6, fh * 1.333, fh))
-		h.text(Vector2(r.get_center().x, r.end.y - 14), c["cod"], 20, Hud.WHITE, "texto_forte")
-	var c: Dictionary = DB.countries[sel]
-	var y := h.H - 100.0
-	h.slab(Rect2(70, y - 36, h.W - 140, 78), Color(Hud.NAVY2, 0.95), 14)
-	h.flag(c["cod"], Rect2(100, y - 24, 72, 54))
-	h.text(Vector2(192, y - 12), c["nome"], 36, Hud.GOLD, "destaque", -1)
-	h.text(Vector2(192, y + 22), "Pontos fortes: " + ", ".join(forts(c)), 21, Hud.WHITE, "texto_forte", -1, 0, h.W - 480)
-	for i in 5:
-		h.draw_circle(Vector2(h.W - 230 + i * 30, y + 2), 11, Hud.GOLD if i < int(c["nivel"]) else Color(1, 1, 1, 0.15), true, -1, true)
-
-
-func forts(c: Dictionary) -> PackedStringArray:
-	var out := PackedStringArray()
-	for f: String in c["fortes"]:
-		for e: Dictionary in DB.sports:
-			if e["forte"] == f and not (str(e["esporte"]).to_lower() in out):
-				out.append(str(e["esporte"]).to_lower())
-				break
-	if out.is_empty():
-		out.append("equilibrado")
-	return out
-
-
-func _program(h: Hud) -> void:
-	if games().is_empty() or int(games()["dia"]) >= DAYS:
-		return
-	_side(h, 900)
-	var day := int(games()["dia"])
-	var c := Person.country(games()["pais"])
-	_head(h, "Dia %d" % (day + 1), "Escolha as provas em que você compete. O resto do dia é simulado.")
-	var es := day_events(day)
-	var rh := minf(82.0, (h.H - 330.0) / maxf(1, es.size()))
-	for i in es.size():
-		var e: Dictionary = es[i]
-		var r := Rect2(70, 160 + i * rh, 740, rh - 8)
-		h.clickables.append([r, str(i)])
-		var dn: bool = games()["res"].has(e["id"])
-		h.slab(r, Hud.CORAL if i == sel else Color(1, 1, 1, 0.05 if dn else 0.09), 14)
-		var sub := "%s · %s" % [e["esporte"], SEX[e["sexo"]]]
-		var tint := Color(1, 1, 1, 0.5 if dn and i != sel else 1.0)
-		if rh >= 66.0:
-			h.text(r.position + Vector2(34, r.size.y * 0.5 - 13), e["prova"], 30, tint, "destaque", -1, 0, 480)
-			h.text(r.position + Vector2(34, r.size.y * 0.5 + 16), sub, 19, Color(1, 1, 1, 0.75), "texto_forte", -1)
-		else:
-			# dia cheio: uma linha só por prova
-			h.text(r.position + Vector2(28, r.size.y * 0.5), e["prova"], 25, tint, "destaque", -1, 0, 285)
-			h.text(r.position + Vector2(322, r.size.y * 0.5), sub, 17, Color(1, 1, 1, 0.75), "texto_forte", -1, 0, 205)
-		if dn:
-			var p: Array = games()["res"][e["id"]]["podio"]
-			for k in p.size():
-				h.flag(p[k], Rect2(r.end.x - 170 + k * 50, r.get_center().y - 13, 36, 27))
-			var ps := int(games()["res"][e["id"]]["pos"])
-			h.text(Vector2(r.end.x - 200, r.get_center().y), "%dº" % ps, 30, Hud.GOLD if ps <= 3 else Hud.DIM, "numero", 1)
-		elif c["fortes"].has(e["forte"]):
-			h.text(Vector2(r.end.x - 40, r.get_center().y), "PONTO FORTE", 18, Hud.GOLD, "destaque", 1)
-	var y := h.H - 150.0
-	_button(h, Rect2(70, y, 380, 62), "Encerrar o dia", "", sel == es.size(), str(es.size()))
-	_button(h, Rect2(480, y, 330, 62), "Medalhas", "", sel == es.size() + 1, str(es.size() + 1))
-	_medal_box(h, h.W - 480, 90, 9)
-	h.hint("{ok} escolhe  ·  {back} volta", -1, 22)
-
-
-func _medal_box(h: Hud, x: float, y: float, n: int) -> void:
-	var m := medals()
-	h.slab(Rect2(x, y, 430, 48), Hud.CORAL, 12)
-	h.text(Vector2(x + 26, y + 24), "QUADRO DE MEDALHAS", 27, Hud.WHITE, "destaque", -1)
-	for k in 3:
-		h.medal(Vector2(x + 262 + k * 46, y + 24), k, 14)
-	var mine := str(games()["pais"])
-	var shown := 0
-	for i in m.size():
-		if shown >= n and m[i][0] != mine:
-			continue
-		if shown > n:
-			break
-		_medal_row(h, x, y + 52 + shown * 43, 430, i + 1, m[i], m[i][0] == mine)
-		shown += 1
-	if m.is_empty():
-		h.slab(Rect2(x, y + 52, 430, 40), Color(Hud.NAVY, 0.85), 12)
-		h.text(Vector2(x + 215, y + 72), "Nenhuma medalha ainda", 22, Hud.DIM, "texto_forte")
-
-
-func _medal_row(h: Hud, x: float, y: float, w: float, pos: int, m: Array, mine: bool) -> void:
-	h.slab(Rect2(x, y, w, 40), Color(Hud.NAVY2 if mine else Hud.NAVY, 0.92), 12)
-	h.text(Vector2(x + 30, y + 20), str(pos), 24, Hud.WHITE, "numero")
-	h.flag(m[0], Rect2(x + 54, y + 8, 32, 24))
-	h.text(Vector2(x + 98, y + 20), Person.country(m[0])["nome"], 23, Hud.GOLD if mine else Hud.WHITE, "texto_forte", -1, 0, w - 288)
-	for k in 3:
-		h.text(Vector2(x + w - 168 + k * 46, y + 20), str(m[k + 1]), 25, [Hud.GOLD, Hud.SILVER, Hud.BRONZE][k], "numero")
-	h.text(Vector2(x + w - 26, y + 20), str(int(m[1]) + int(m[2]) + int(m[3])), 23, Hud.DIM, "numero")
-
-
-func _table(h: Hud) -> void:
-	if games().is_empty():
-		return
-	_shade(h, 0.84)
-	var m := medals()
-	var mine := str(games()["pais"])
-	if state == "final":
-		var pos := 0
-		for i in m.size():
-			if m[i][0] == mine:
-				pos = i + 1
-		_head(h, "Fim dos Jogos", ("%s terminou em %dº lugar" % [Person.country(mine)["nome"], pos]) if pos > 0 else "Seu país ficou sem medalhas desta vez")
-	else:
-		_head(h, "Quadro de medalhas", "Depois de %d dias de disputa" % int(games()["dia"]) if state == "quadro" else "Até agora")
-	var per := int((h.H - 260) / 43.0)
-	for i in mini(m.size(), per * 2):
-		_medal_row(h, 70 + (i / per) * ((h.W - 140) * 0.5 + 8), 160 + (i % per) * 43, (h.W - 140) * 0.5 - 12, i + 1, m[i], m[i][0] == mine)
-	h.hint("{ok} continua", -1, 28)
-
-
-const SEX := {"m": "masculino", "f": "feminino", "x": "misto"}
-func _list(h: Hud) -> void:
-	_side(h, 860)
-	_head(h, "Prova livre", "")
-	h.text(Vector2(72, 124), "◀  %s  ▶" % filter, 28, Hud.GOLD, "texto_forte", -1)
-	var l := list()
-	var per := int((h.H - 270) / 58.0)
-	scroll = clampi(scroll, sel - per + 1, sel)
-	scroll = clampi(scroll, 0, maxi(0, l.size() - per))
-	for k in mini(per, l.size() - scroll):
-		var i := scroll + k
-		var e: Dictionary = l[i]
-		var r := Rect2(70, 160 + k * 58, 700, 52)
-		h.clickables.append([r, str(i)])
-		h.slab(r, Hud.CORAL if i == sel else Color(1, 1, 1, 0.07), 12)
-		h.text(r.position + Vector2(28, 26), e["prova"], 28, Hud.WHITE, "destaque", -1, 0, 350)
-		h.text(Vector2(r.end.x - 60, r.position.y + 26), "%s · %s" % [e["esporte"], SEX[e["sexo"]]], 19, Color(1, 1, 1, 0.8), "texto_forte", 1)
-		var b := int(Save.d["total"].get(e["id"], 99))
-		if b <= 3 and b > 0:
-			h.medal(Vector2(r.end.x - 32, r.position.y + 26), b - 1, 14)
-	if l.size() > per:
-		var bh := (per * 58.0) * per / l.size()
-		h.rect(Rect2(782, 160 + (per * 58.0 - bh) * scroll / maxf(1, l.size() - per), 6, bh), Color(1, 1, 1, 0.4), 3)
-	if sel < l.size():
-		var e: Dictionary = l[sel]
-		if str(e["id"]) != _said:
-			_said = str(e["id"])
-			Hud.speak("%s, %s, %s" % [e["prova"], e["esporte"], SEX[e["sexo"]]])
-		var x := h.W - 560.0
-		h.slab(Rect2(x, 90, 500, 58), Hud.CORAL, 14)
-		h.text(Vector2(x + 30, 119), str(e["prova"]).to_upper(), 36, Hud.WHITE, "destaque", -1, 0, 440)
-		h.rect(Rect2(x, 150, 484, 460), Color(Hud.NAVY, 0.88), 0)
-		var y := 172.0
-		if _regras:
-			# regulamento: como é na competição de verdade e o que esta versão encurta
-			var rg: Array = rules().get(str(e["esporte"]), [])
-			for k in rg.size():
-				h.text(Vector2(x + 26, y + 10), ["NA COMPETIÇÃO OFICIAL", "NESTE JOGO"][k], 17, Hud.GOLD, "texto_forte", -1)
-				y += 26
-				y += _help_line(h, Vector2(x + 26, y), str(rg[k]), 436, 19.0) + 10
-		else:
-			_help_box(h, Vector2(x + 26, y), e["ajuda"], 436, 425)
-		y = 624
-		h.rect(Rect2(x, y, 484, 84), Color(Hud.NAVY, 0.88), 0)
-		if e.has("rm"):
-			h.text(Vector2(x + 26, y + 24), "Recorde mundial: " + mark(e, float(e["rm"])), 22, Hud.GOLD, "texto_forte", -1)
-			var rr: Dictionary = Save.d["recordes"].get(e["id"], {})
-			h.text(Vector2(x + 26, y + 58), "Sua melhor marca: " + (str(rr["txt"]) if not rr.is_empty() else "nenhuma"), 22, Hud.WHITE, "texto_forte", -1)
-		else:
-			h.text(Vector2(x + 26, y + 42), "Melhor colocação: " + ("%dº" % int(Save.d["total"][e["id"]]) if Save.d["total"].has(e["id"]) else "ainda não disputou"), 22, Hud.WHITE, "texto_forte", -1)
-		var cod := str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA")))
-		var pr := Rect2(x, 722, 484, 62)
-		h.clickables.append([pr, "pais"])
-		h.rect(pr, Color(Hud.NAVY2, 0.95), 0)
-		h.flag(cod, Rect2(x + 26, 736, 46, 34))
-		h.text(Vector2(x + 88, 753), Person.country(cod)["nome"], 26, Hud.WHITE, "texto_forte", -1)
-		h.key(Vector2(x + 420, 753), "x", 32)
-	h.hint("{ok} disputa  ·  {left}{right} esporte  ·  {x} país  ·  {y} " + ("controles" if _regras else "regras") + "  ·  {back} volta", -1, 22)
+		Ui.wipe(h, fade)
 
 
 static var _rules := {}
@@ -1097,72 +961,10 @@ const CREDITS := [
 	["Corpos, cabelos e roupas de base", "MakeHuman e MPFB 2, ativos em CC0 1.0."],
 	["Movimentos", "CMU Graphics Lab Motion Capture Database, de uso livre, e Universal Animation Library, de Quaternius, em CC0 1.0."],
 	["Bandeiras", "flag-icons, de Panayiotis Lipiridis, licença MIT."],
-	["Letras", "Barlow, de Jeremy Tribby, licença SIL Open Font 1.1."],
-	["Sons, texturas, placas, cavalos e arenas", "Gerados pelos programas do próprio jogo."],
+	["Letras", "Archivo, de Omnibus-Type, em cortes próprios do jogo, licença SIL Open Font 1.1."],
+	["Marca, ícones, sons, texturas, placas, cavalos e arenas", "Gerados pelos programas do próprio jogo."],
 	["Sem vínculo oficial", "Atletas, nomes e marcas são inventados. O jogo não tem ligação com nenhuma entidade esportiva."],
 ]
-
-
-func _credits(h: Hud) -> void:
-	_shade(h, 0.86)
-	_head(h, "Créditos", "")
-	var y := 150.0
-	for c: Array in CREDITS:
-		h.text(Vector2(100, y), str(c[0]), 24, Hud.GOLD, "texto_forte", -1)
-		y += 14
-		y += _help_line(h, Vector2(100, y), str(c[1]), h.W - 200.0, 20.0) + 16
-	h.hint("{back} volta", -1, 22)
-
-
-func _records(h: Hud) -> void:
-	_shade(h, 0.86)
-	_head(h, "Recordes", "")
-	var per := int((h.H - 250) / 46.0)
-	scroll = clampi(scroll, sel - per + 1, sel)
-	scroll = clampi(scroll, 0, maxi(0, DB.sports.size() - per))
-	h.text(Vector2(h.W * 0.52, 122), "Mundial", 22, Hud.GOLD, "texto_forte", 1)
-	h.text(Vector2(h.W * 0.66, 122), "Sua marca", 22, Hud.TEAL, "texto_forte", 1)
-	for k in mini(per, DB.sports.size() - scroll):
-		var i := scroll + k
-		var e: Dictionary = DB.sports[i]
-		var y := 146.0 + k * 46
-		var r := Rect2(70, y, h.W - 140, 42)
-		h.clickables.append([r, str(i)])
-		h.slab(r, Color(Hud.CORAL, 0.75) if i == sel else Color(1, 1, 1, 0.06), 12)
-		h.text(Vector2(100, y + 21), "%s · %s, %s" % [e["prova"], e["esporte"], SEX[e["sexo"]]], 23, Hud.WHITE, "texto_forte", -1, 0, h.W * 0.32)
-		if e.has("rm"):
-			h.text(Vector2(h.W * 0.52, y + 21), mark(e, float(e["rm"])), 24, Hud.GOLD, "numero", 1)
-		var rr: Dictionary = Save.d["recordes"].get(e["id"], {})
-		if not rr.is_empty():
-			h.text(Vector2(h.W * 0.66, y + 21), rr["txt"], 24, Hud.WHITE, "numero", 1)
-			h.flag(rr["pais"], Rect2(h.W * 0.69, y + 9, 32, 24))
-			h.text(Vector2(h.W * 0.72, y + 21), rr["nome"], 22, Hud.WHITE, "texto_forte", -1, 0, h.W * 0.2)
-		var b := int(Save.d["total"].get(e["id"], 99))
-		if b <= 3 and b > 0:
-			h.medal(Vector2(h.W - 110, y + 21), b - 1, 14)
-	h.hint("{back} volta", -1, 24)
-
-
-func _options(h: Hud, title: String, L: Array, bt: Array) -> void:
-	_side(h, 900)
-	_head(h, title)
-	for i in L.size():
-		var o: Array = L[i]
-		var r := Rect2(70, 130 + i * 58, 760 - i * 9, 51)
-		h.clickables.append([r, str(i)])
-		h.slab(r, Hud.CORAL if i == sel else Color(1, 1, 1, 0.07), 14)
-		h.text(r.position + Vector2(32, 26), o[0], 27, Hud.WHITE, "texto_forte", -1)
-		h.text(Vector2(r.end.x - 40, r.position.y + 26), opt_text(o), 27, Hud.GOLD if i != sel else Hud.WHITE, "numero", 1)
-	var x := 70.0
-	for i in bt.size():
-		var w: float = [300.0, 230.0, 170.0, 150.0][i] if bt.size() > 1 else 230.0
-		_button(h, Rect2(x, 130 + L.size() * 58 + 14, w, 58), bt[i], "", sel == L.size() + i, str(L.size() + i))
-		x += w + 14
-	h.hint("{left}{right} muda  ·  {back} volta", -1, 24)
-	var say: String = "%s, %s" % [L[sel][0], opt_text(L[sel])] if sel < L.size() else str(bt[sel - L.size()])
-	if say != _said:
-		_said = say
-		Hud.speak(say)
 
 
 const PAD_OPTS := [["Vibração", "vibra", "v"], ["Sensibilidade da alavanca", "stick", "m"], ["Zona morta", "dead", "z"], ["Inverter mira vertical", "invert", "b"], ["Desenho dos botões", "icons", "i"]]
@@ -1188,7 +990,7 @@ func _controls() -> void:
 			pcol = clampi(pcol + d, 0, 1)
 			Sfx.play("ui_move")
 		if _clicked and _hover == str(sel):
-			pcol = 1 if _mouse.x > hud.W * 0.36 else 0
+			pcol = 1 if _mouse.x > (float(TelasInicio.pad_cols(hud)[0]) + float(TelasInicio.pad_cols(hud)[1])) * 0.5 else 0
 		if _ok():
 			Ctl.bind = {"act": Ctl.ACTIONS[sel], "pad": pcol == 1}
 	elif sel < na + PAD_OPTS.size():
@@ -1221,128 +1023,3 @@ func _controls() -> void:
 		return
 	if _back():
 		_open("opcoes")
-
-
-func _pads(h: Hud) -> void:
-	_side(h, 1000)
-	var nm := Ctl.pad_name()
-	_head(h, "Controles", nm if nm != "" else "Nenhum controle ligado")
-	var na := Ctl.ACTIONS.size()
-	var cx := [470.0, 700.0]
-	h.text(Vector2(cx[0], 150), "Teclado", 22, Hud.TEAL, "texto_forte")
-	h.text(Vector2(cx[1], 150), "Controle", 22, Hud.TEAL, "texto_forte")
-	for i in na:
-		var act: String = Ctl.ACTIONS[i]
-		var r := Rect2(70, 170 + i * 46, 760, 42)
-		h.clickables.append([r, str(i)])
-		h.slab(r, Color(Hud.CORAL, 0.85) if i == sel else Color(1, 1, 1, 0.07), 12)
-		h.text(r.position + Vector2(28, 21), ACT_NAMES[act], 24, Hud.WHITE, "texto_forte", -1)
-		for c in 2:
-			var p := Vector2(cx[c], r.position.y + 21)
-			if i == sel and c == pcol:
-				h.frame(Rect2(p.x - 88, p.y - 19, 176, 38), Hud.WHITE, 2, 10)
-			if Ctl.bind.get("act", "") == act and c == pcol:
-				h.text(p, "aperte...", 22, Hud.GOLD, "texto_forte")
-				continue
-			var g := {"k": "tecla", "t": Ctl.key_name(Ctl.keys[act][0])} if c == 0 else Ctl.pad_glyph(int(Ctl.pads[act]))
-			h.glyph(p - Vector2(h.glyph_w(g, 30) * 0.5, 0), g, 30)
-	for i in PAD_OPTS.size():
-		var o: Array = PAD_OPTS[i]
-		var k := na + i
-		var r := Rect2(70, 180 + k * 46, 760, 42)
-		h.clickables.append([r, str(k)])
-		h.slab(r, Color(Hud.CORAL, 0.85) if k == sel else Color(1, 1, 1, 0.07), 12)
-		h.text(r.position + Vector2(28, 21), o[0], 24, Hud.WHITE, "texto_forte", -1)
-		var v: Variant = Save.opt(o[1])
-		var s := ""
-		match str(o[2]):
-			"b": s = "Sim" if v else "Não"
-			"i": s = ["Automático", "Xbox", "PlayStation", "Nintendo"][int(v)]
-			"v": s = "%d%%" % int(round(float(v) * 100)) if float(v) > 0.0 else "Desligada"
-			_: s = "%d%%" % int(round(float(v) * 100))
-		h.text(Vector2(r.end.x - 34, r.position.y + 21), s, 25, Hud.GOLD if k != sel else Hud.WHITE, "numero", 1)
-	var e := na + PAD_OPTS.size()
-	_button(h, Rect2(70, 188 + e * 46, 420, 54), "Restaurar padrão", "", sel == e, str(e))
-	_button(h, Rect2(520, 188 + e * 46, 210, 54), "Voltar", "", sel == e + 1, str(e + 1))
-	h.hint("{ok} troca o botão  ·  {left}{right} muda  ·  {back} volta" if Ctl.bind.is_empty() else ("Aperte o botão novo no controle" if pcol == 1 else "Aperte a tecla nova. Esc cancela"), -1, 24)
-
-
-func _card(h: Hud, solid: float) -> void:
-	if solid > 0.5:
-		h.draw_rect(Rect2(0, 0, h.W, h.H), Hud.NAVY)
-		for i in 5:
-			h.draw_colored_polygon(PackedVector2Array([Vector2(h.W * 0.62 + i * 90, 0), Vector2(h.W * 0.62 + i * 90 + 60, 0), Vector2(h.W * 0.62 + i * 90 - 160, h.H), Vector2(h.W * 0.62 + i * 90 - 220, h.H)]), Color([Hud.CORAL, Hud.GOLD, Hud.TEAL, Hud.VIOLET, Hud.CORAL][i], 0.9))
-	var x := 70.0
-	var y := h.H * 0.5 - 230.0
-	h.slab(Rect2(x, y, 640, 104), Color(Hud.CORAL, 0.97), 22)
-	h.text(Vector2(x + 44, y + 40), str(ev["prova"]).to_upper(), 52, Hud.WHITE, "destaque", -1, 0, 560)
-	h.text(Vector2(x + 44, y + 80), "%s · %s" % [ev["esporte"], SEX[ev["sexo"]]], 24, Hud.WHITE, "texto_forte", -1)
-	h.rect(Rect2(x, y + 108, 618, 330), Color(Hud.NAVY, 0.9), 0)
-	_help_box(h, Vector2(x + 34, y + 126), ev["ajuda"], 556, 300)
-	if not people.is_empty():
-		# a ficha de quem está em destaque: o seu atleta e, com esquerda e direita, cada adversário
-		var i := clampi(sport.destaque if sport != null and solid < 0.5 else 0, 0, people.size() - 1)
-		var q: Dictionary = people[i]
-		var tag := "" if not ev.get("time", false) else (" · capitã" if str(q.get("sexo", "m")) == "f" else " · capitão")
-		var pw := 480.0
-		var ph := h.profile(q, h.W - pw - 60, y, pw, tag)
-		if people.size() > 1 and solid < 0.5:
-			h.text(Vector2(h.W - pw * 0.5 - 60 - 11, y + ph + 26), "%d de %d  ·  %s" % [i + 1, people.size(), "você" if q.get("eu", false) else "adversário"], 20, Hud.WHITE, "texto_forte", 0, 6)
-	if solid > 0.5:
-		h.text(Vector2(h.W - 80, h.H - 70), "Preparando os atletas" + ".".repeat(int(t * 3) % 4), 28, Hud.WHITE, "texto_forte", 1, 6)
-	elif sport.pt > 0.4:
-		h.hint("{ok} começar   {left} {right} ver os atletas" if people.size() > 1 else "{ok} começar", -1, 34)
-
-
-func _pause(h: Hud) -> void:
-	_shade(h, 0.6)
-	_mouse_scan()
-	var x := h.W * 0.5 - 220
-	h.text(Vector2(h.W * 0.5, h.H * 0.5 - 200), "PAUSA", 80, Hud.WHITE, "destaque")
-	for i in 3:
-		_button(h, Rect2(x, h.H * 0.5 - 120 + i * 84, 440, 70), ["Continuar", "Recomeçar", "Sair da prova"][i], "", i == psel, str(i))
-
-
-func _result(h: Hud) -> void:
-	_shade(h, 0.55)
-	var w := 860.0
-	var x := h.W * 0.5 - w * 0.5
-	h.slab(Rect2(x, 70, w, 84), Hud.CORAL, 20)
-	h.text(Vector2(x + 44, 98), str(ev["prova"]).to_upper(), 44, Hud.WHITE, "destaque", -1, 0, w - 90)
-	h.text(Vector2(x + 44, 134), "Resultado final · " + str(ev["esporte"]), 22, Hud.WHITE, "texto_forte", -1)
-	var n := mini(results.size(), int((h.H - 270) / 60.0))
-	for i in n:
-		var u := Hud.ease_out(clampf(t * 3.0 - (n - i) * 0.22, 0, 1))
-		if u <= 0.0:
-			continue
-		var r: Dictionary = results[i]
-		var p: Dictionary = r["p"]
-		var y := 162.0 + i * 60
-		h.slab(Rect2(x + (1 - u) * 90, y, w - (1 - u) * 90, 54), Color(Hud.NAVY2 if p["eu"] else Hud.NAVY, 0.95 * u), 14)
-		if i < 3:
-			h.medal(Vector2(x + 46, y + 27), i, 19)
-		else:
-			h.text(Vector2(x + 46, y + 27), str(i + 1), 28, Hud.WHITE, "numero")
-		h.flag(p["pais"], Rect2(x + 84, y + 12, 40, 30))
-		h.text(Vector2(x + 142, y + 27), p["time"] if p.has("time") else Person.full(p), 28, Hud.GOLD if p["eu"] else Hud.WHITE, "texto_forte", -1, 0, 440)
-		h.text(Vector2(x + w - 44, y + 27), r["txt"], 32, Hud.WHITE, "numero", 1)
-	if flash_rec:
-		h.text(Vector2(h.W * 0.5, h.H - 105), "SEU NOVO RECORDE PESSOAL", 36, Color(Hud.GOLD, 0.6 + 0.4 * sin(t * 6)), "destaque", 0, 8)
-	h.hint("{ok} continua", -1, 28)
-
-
-func _podium(h: Hud) -> void:
-	for i in mini(3, results.size()):
-		var p: Dictionary = results[[1, 0, 2][i]]["p"] if results.size() > 2 else results[i]["p"]
-		var k: int = [1, 0, 2][i]
-		var w := 380.0
-		var x := h.W * 0.5 + (i - 1) * (w + 16) - w * 0.5
-		var y := h.H - 160.0
-		h.slab(Rect2(x, y, w, 66), Color(Hud.NAVY, 0.92), 14)
-		h.medal(Vector2(x + 40, y + 33), k, 19)
-		h.flag(p["pais"], Rect2(x + 72, y + 18, 40, 30))
-		h.text(Vector2(x + 126, y + 33), p["time"] if p.has("time") else Person.full(p), 25, Hud.GOLD if p["eu"] else Hud.WHITE, "texto_forte", -1, 0, w - 150)
-	h.slab(Rect2(h.W * 0.5 - 330, 50, 660, 64), Color(Hud.CORAL, 0.95), 16)
-	h.text(Vector2(h.W * 0.5, 82), str(ev["prova"]).to_upper(), 40, Hud.WHITE, "destaque", 0, 0, 600)
-	if t > 2.0:
-		h.hint("{ok} continua", -1, 24)

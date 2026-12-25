@@ -1,91 +1,140 @@
 extends Node
-## Fotos dos menus: percorre as telas do jogo. --telas=menu,pais,lista:arco,...
+## Fotos dos menus: percorre as telas do jogo e grava /tmp/m_TELA.jpg. --telas=menu,pais,lista:arco,...
+## --t=S segundos de tela antes da foto (3). --op=texto:1.3,contraste:true muda opções. --marca=1 a 3: botões de controle.
+## --sem3d não desenha o cenário (rápido). O tempo passa sem desenhar; só o quadro da foto custa.
+## Além dos nomes de tela: lista:PROVA, menu:ITEM, opcoes:ITEM, recordes:ABA, pais:SIGLA, pausa, regras, dia:N,
+## perfil:PROVA:N (apresentação com a ficha do atleta N) e cerimonia:SEGUNDOS.
+var g: Node
+var secs := 3.0
+
+
 func _ready() -> void:
-	var g: Node = (load("res://scripts/core/game.gd") as Script).new()
+	Save.dry = true
+	var telas := "titulo,menu,pais,programa,quadro,lista,recordes:0,recordes:1,recordes:2,opcoes,acesso,controles,creditos,carrega,resultado,pausa"
+	RenderingServer.render_loop_enabled = false
+	g = (load("res://scripts/core/game.gd") as Script).new()
 	get_tree().root.add_child.call_deferred(g)
-	var telas := "titulo,menu,pais,programa,quadro,lista,recordes,opcoes,carrega,resultado,cerimonia"
+	await _frames(3)
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--telas="):
 			telas = s.substr(8)
-	for i in 60:
-		await get_tree().process_frame
-		if g.back_ath.size() >= 4:
-			break
-	seed(5)
-	for s in OS.get_cmdline_user_args():
-		if s.begins_with("--marca="):
+		elif s.begins_with("--t="):
+			secs = float(s.substr(4))
+		elif s.begins_with("--marca="):
 			Ctl.pad = true
 			Ctl.icons = int(s.substr(8))
+		elif s == "--sem3d":
+			get_viewport().disable_3d = true
+			RenderingServer.set_default_clear_color(Color("#3a4a44"))
+		elif s.begins_with("--op="):
+			for q in s.substr(5).split(","):
+				Save.d["opcoes"][q.get_slice(":", 0)] = str_to_var(q.get_slice(":", 1))
+			Save.apply()
+	g.set_process(false)
+	seed(5)
 	for tl in telas.split(","):
-		g.t = 3.0
-		if tl in ["programa", "quadro"]:
-			if g.games().is_empty():
-				g.new_games("BRA")
-				g.end_day()
-				g.end_day()
-		if tl in ["carrega", "resultado", "cerimonia"]:
-			g.ev = Roster.event("100m")
-			g.people = Roster.make(g.ev, "BRA", 5)
-			g.results = Roster.simulate(g.ev, 5, "BRA")
-			g.results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["p"]["eu"])
-			for k in g.results.size():
-				g.results[k]["txt"] = Sport.fmt_time(9.8 + k * 0.04)
-		if tl.begins_with("perfil"):
-			# apresentação de uma prova com a ficha de um atleta: perfil:PROVA:N
-			var q := tl.split(":")
-			g.ev = Roster.event(q[1] if q.size() > 1 else "100m")
-			g.people = Roster.make(g.ev, "BRA", 5)
-			g.mode = "livre"
-			g._clear_scene()
-			g.state = "carrega"
-			await g._load_event()
-			var n := int(q[2]) if q.size() > 2 else 0
-			g.sport.destaque = n
-			g.sport.destaque_cam = n > 0
-			g.set_process(false)          # na placa por software cada quadro leva um segundo: o tempo passa sem desenhar
-			for i in 80:
-				g.sport.step(1.0 / 30.0)
-			for i in 3:
-				await get_tree().process_frame
-			get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl.replace(":", "_"), 0.9)
-			g.set_process(true)
-			g.sport.queue_free()
-			g.sport = null
-			continue
-		if tl.begins_with("cerimonia"):
-			# cerimonia ou cerimonia:SEGUNDOS: a premiação no instante pedido
-			if g.state != "cerimonia":
-				g._ceremony()
-			var until := float(tl.get_slice(":", 1)) if tl.contains(":") else 6.0
-			g.set_process(false)
-			while g.t < until:
-				g.t += 1.0 / 30.0
-				g._menus(1.0 / 30.0)
-				for a: Node in g.back_ath:
-					if a.has_method("_process"):
-						a._process(1.0 / 30.0)
-			for i in 3:
-				await get_tree().process_frame
-			get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl.replace(":", "_"), 0.9)
-			g.set_process(true)
-			continue
-		elif tl.begins_with("lista:"):
-			# lista:PROVA mostra a ajuda daquela prova
-			g.state = "lista"
-			g._regras = false
-			for k in DB.sports.size():
-				if str(DB.sports[k]["id"]) == tl.get_slice(":", 1):
-					g.sel = k
-		elif tl == "regras":
-			# a lista de provas com o regulamento aberto
-			g.state = "lista"
-			g._regras = true
-			g.sel = 4
-		else:
-			g.state = tl
-		if tl == "pais":
-			g.sel = 3
-		for i in 2:
-			await get_tree().process_frame
-		get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl.replace(":", "_"), 0.9)
+		await _shot(tl)
 	OS.kill(OS.get_process_id())
+
+
+func _shot(tl: String) -> void:
+	var st := tl.get_slice(":", 0)
+	var arg := tl.get_slice(":", 1) if tl.contains(":") else ""
+	g.paused = false
+	g.sel = 0
+	if st in ["programa", "quadro", "dia", "final", "menu"] and g.games().is_empty():
+		g.new_games("BRA")
+		g.games()["sd"] = 4321
+		for i in 2:
+			g.end_day()
+	if st == "dia":
+		while int(g.games()["dia"]) < int(arg) - 1:
+			g.end_day()
+		st = "programa"
+	if st == "programa":
+		var es: Array = g.day_events(int(g.games()["dia"]))
+		for i in 3:
+			g.store(es[i], Roster.simulate(es[i], 11 + i, "BRA"), true)
+		g.sel = 4
+	if st in ["carrega", "resultado", "cerimonia"]:
+		g.ev = Roster.event("100m")
+		g.people = Roster.make(g.ev, "BRA", 5)
+		g.results = Roster.simulate(g.ev, 5, "BRA")
+		g.results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["p"]["eu"])
+		g.flash_rec = true
+		for k in g.results.size():
+			g.results[k]["txt"] = Sport.fmt_time(9.8 + k * 0.04)
+	if st == "recordes":
+		# carreira de exemplo: algumas provas disputadas
+		var rg := RandomNumberGenerator.new()
+		rg.seed = 3
+		for e: Dictionary in DB.sports:
+			if rg.randf() < 0.4 and not Save.d["total"].has(e["id"]):
+				Save.d["total"][e["id"]] = rg.randi_range(1, 7)
+				if e.has("rm") and rg.randf() < 0.8:
+					Save.d["recordes"][e["id"]] = {"v": 1, "txt": g.mark(e, float(e["rm"]) * (1.03 if e.get("menor", false) else 0.96)), "nome": "Ana Souza", "pais": "BRA"}
+		Save.d["historico"]["lista"] = [{"pais": "KEN", "pos": 7, "medalhas": [4, 6, 3], "jogadas": 61}, {"pais": "BRA", "pos": 2, "medalhas": [21, 9, 12], "jogadas": 118}]
+		g.ctab = int(arg)
+	if st == "perfil" or st == "pausa":
+		g.ev = Roster.event(arg if arg != "" else "100m")
+		g.people = Roster.make(g.ev, "BRA", 5)
+		g._clear_scene()
+		g.state = "carrega"
+		await g._load_event()
+		var n := int(tl.get_slice(":", 2)) if tl.count(":") > 1 else 0
+		g.sport.destaque = n
+		g.sport.destaque_cam = n > 0
+		for i in 80:
+			g.sport.step(1.0 / 30.0)
+		g.paused = st == "pausa"
+		await _save(tl)
+		g._backdrop()
+		return
+	if st == "cerimonia":
+		g._ceremony()
+		while g.t < (float(arg) if arg != "" else 6.0):
+			g.t += 1.0 / 30.0
+			g._menus(1.0 / 30.0)
+			for a: Node in g.back_ath:
+				a._process(1.0 / 30.0)
+		await _save(tl)
+		g._backdrop()
+		return
+	g._regras = st == "regras"
+	g.state = {"regras": "lista"}.get(st, st)
+	if st in ["lista", "regras"]:
+		for k in DB.sports.size():
+			if str(DB.sports[k]["id"]) == (arg if arg != "" else "100mb_f"):
+				g.sel = k
+	elif st == "pais":
+		for k in DB.countries.size():
+			if DB.countries[k]["cod"] == (arg if arg != "" else "JPN"):
+				g.sel = k
+	elif arg != "" and st in ["menu", "opcoes", "acesso", "controles"]:
+		g.sel = int(arg)
+	elif st == "recordes" and g.ctab == 1:
+		g.sel = 4
+	g.t = 0.0
+	# o tempo da tela passa sem desenhar, até o atleta pedido estar em cena
+	var n := 0
+	while g.t < secs or (n < 400 and g.back is Studio and (g.back.trio.size() < 3 or (g.back._want != "" and g.back._want != g.back._have))):
+		n += 1
+		g.t += 1.0 / 20.0
+		g._menus(1.0 / 20.0)
+		await get_tree().process_frame
+	g.t = secs
+	await _save(tl)
+
+
+func _save(tl: String) -> void:
+	# o Hud precisa de alguns quadros para as peças que deslizam chegarem ao lugar
+	for i in 25:
+		g.hud._process(0.05)
+		await get_tree().process_frame
+	RenderingServer.force_draw(false)
+	get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl.replace(":", "_"), 0.9)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame

@@ -1,0 +1,386 @@
+class_name TelasJogos
+extends RefCounted
+## Campanha: escolha do país, programa do dia, quadro de medalhas, resultado, cerimônia e carreira.
+
+const M := Ui.M
+const INK := Brand.INK
+const SEX := {"m": "masculino", "f": "feminino", "x": "misto"}
+
+
+static func countries(g: Node, h: Hud) -> void:
+	Ui.veil(h, h.W * 0.92, 0.94)
+	var top := Ui.head(h, "Escolha seu país", "A força de cada país muda de esporte para esporte")
+	var cols := 11
+	var gw := h.W * 0.66 - M
+	var cw := gw / cols
+	var rows := ceili(DB.countries.size() / float(cols))
+	var ch := minf(cw * 1.02, (h.H - top - 250.0) / rows)
+	var fh := minf(ch - 30.0, (cw - 16.0) * 0.72)
+	for i in DB.countries.size():
+		var c: Dictionary = DB.countries[i]
+		var r := Rect2(M - 8 + (i % cols) * cw, top + (i / cols) * ch, cw - 4, ch - 4)
+		h.clickables.append([r, str(i)])
+		var on: bool = i == g.sel
+		if on:
+			h._box(r, Hud.CHALK, 0, 16, 0, 0)
+		h.flag(c["cod"], Rect2(r.get_center().x - fh * 0.667, r.position.y + 6, fh * 1.333, fh))
+		h.text(Vector2(r.get_center().x, r.end.y - 12), c["cod"], 17, INK if on else Hud.DIM, "texto_forte")
+	var c: Dictionary = DB.countries[g.sel]
+	var y := top + rows * ch + 40.0
+	h.text(Vector2(M, y), c["nome"], 46, Hud.WHITE, "cartaz", -1, 0, gw - 130)
+	h.level(Vector2(M + gw - 100, y + 18), int(c["nivel"]), Hud.GOLD)
+	var fs: Array = forts(c)
+	var x := M
+	h.text(Vector2(M, y + 52), "Pontos fortes" if fs.size() > 0 else "Equilibrado em todos os esportes", 20, Hud.DIM, "texto", -1)
+	x += h.text_w("Pontos fortes", 20, "texto") + 24.0
+	for s: String in fs:
+		h.icon(s, Vector2(x + 16, y + 52), 32, Brand.place(s).lightened(0.3))
+		x += 44.0
+	if fs.size() > 0:
+		h.text(Vector2(M, y + 88), ", ".join(fs), 18, Hud.DIM, "texto", -1, 0, gw)
+	Ui.foot(h, "{ok} escolhe     {back} volta")
+	if g._said != c["nome"]:
+		g._said = c["nome"]
+		Hud.speak(c["nome"])
+
+
+## Esportes em que o país é forte.
+static func forts(c: Dictionary) -> Array:
+	var out: Array = []
+	for f: String in c["fortes"]:
+		for e: Dictionary in DB.sports:
+			if e["forte"] == f and not (e["esporte"] in out):
+				out.append(e["esporte"])
+				break
+	return out
+
+
+static func program(g: Node, h: Hud) -> void:
+	if g.games().is_empty() or int(g.games()["dia"]) >= g.DAYS:
+		return
+	Ui.veil(h, h.W * 0.62)
+	h.grad(Rect2(h.W - 660, 0, 260, h.H), Color(INK, 0), Color(INK, 0.80))
+	h.draw_rect(Rect2(h.W - 400, 0, 400, h.H), Color(INK, 0.80))
+	var day := int(g.games()["dia"])
+	var cod := str(g.games()["pais"])
+	var c := Person.country(cod)
+	var lw := minf(720.0, h.W * 0.46)
+	h.flag(cod, Rect2(M, 56, 60, 45))
+	h.text(Vector2(M + 80, 80), "Dia %d" % (day + 1), 50, Hud.WHITE, "cartaz", -1)
+	TelasInicio.days(h, Rect2(M, 118, lw, 6), day, g.DAYS)
+	h.text(Vector2(M, 146), "Dispute as provas que quiser. O resto do dia é simulado.", 20, Hud.DIM, "texto", -1, 0, lw)
+	var es: Array = g.day_events(day)
+	var top := 172.0
+	var rh := minf(56.0, (h.H - top - 176.0) / maxf(1, es.size()))
+	var fz := clampf(rh * 0.50, 19.0, 26.0)
+	if g.sel < es.size():
+		Ui.pick(h, "prog", Rect2(M - 20, top + g.sel * rh, lw + 20, rh - 3))
+	for i in es.size():
+		var e: Dictionary = es[i]
+		var on: bool = i == g.sel
+		var r := Rect2(M - 20, top + i * rh, lw + 20, rh - 3)
+		var tx := Ui.row(h, r, on, str(i))
+		var dn: bool = g.games()["res"].has(e["id"])
+		var y := r.get_center().y + 1
+		h.al = 0.55 if dn and not on else 1.0
+		h.icon(e["esporte"], Vector2(M + 13, y), minf(28.0, rh - 10), tx if on else Brand.place(e["esporte"]).lightened(0.25))
+		h.text(Vector2(M + 44, y), e["prova"], fz, tx, "destaque", -1, 0, lw * 0.44)
+		h.text(Vector2(M + 60 + lw * 0.44, y), SEX[e["sexo"]], 17, Color(tx, 0.7), "texto", -1)
+		h.al = 1.0
+		if dn:
+			var p: Array = g.games()["res"][e["id"]]["podio"]
+			for k in p.size():
+				h.flag(p[k], Rect2(r.end.x - 128 + k * 37, y - 11, 31, 23))
+			var ps := int(g.games()["res"][e["id"]]["pos"])
+			if ps >= 1 and ps <= 3:
+				h.medal(Vector2(r.end.x - 156, y), ps - 1, 12)
+			elif ps > 0:
+				h.text(Vector2(r.end.x - 144, y), "%dº" % ps, 21, tx, "numero", 1)
+		elif c["fortes"].has(e["forte"]):
+			h.text(Vector2(r.end.x - 18, y), "ponto forte", 18, Color("#9a6a00") if on else Hud.GOLD, "texto_forte", 1)
+	var y := h.H - 158.0
+	Ui.button(h, Rect2(M - 20, y, lw * 0.5, 52), "Encerrar o dia", g.sel == es.size(), str(es.size()))
+	Ui.button(h, Rect2(M - 8 + lw * 0.5, y, lw * 0.5 + 8, 52), "Quadro de medalhas", g.sel == es.size() + 1, str(es.size() + 1))
+	_medal_box(g, h, h.W - M - 380, 62, 380, int((h.H - 260) / 40.0))
+	Ui.foot(h, "{ok} escolhe     {back} volta")
+	var say: String = "%s, %s" % [es[g.sel]["prova"], SEX[es[g.sel]["sexo"]]] if g.sel < es.size() else ["Encerrar o dia", "Quadro de medalhas"][g.sel - es.size()]
+	if say != g._said:
+		g._said = say
+		Hud.speak(say)
+
+
+static func _medal_head(h: Hud, x: float, y: float, w: float) -> void:
+	for k in 3:
+		h.medal(Vector2(x + w - 156 + k * 42, y), k, 12)
+	h.text(Vector2(x + w - 20, y), "Total", 16, Hud.DIM, "texto_forte")
+
+
+static func _medal_box(g: Node, h: Hud, x: float, y: float, w: float, n: int) -> void:
+	var m: Array = g.medals()
+	h.text(Vector2(x, y + 14), "Medalhas", 26, Hud.WHITE, "destaque", -1)
+	_medal_head(h, x, y + 14, w)
+	h.draw_rect(Rect2(x, y + 36, w, 2), Hud.WHITE)
+	if m.is_empty():
+		h.text(Vector2(x, y + 62), "Nenhuma medalha ainda", 20, Hud.DIM, "texto", -1)
+		return
+	var mine := str(g.games()["pais"])
+	var at := -1
+	for i in m.size():
+		if m[i][0] == mine:
+			at = i
+	var shown := 0
+	for i in m.size():
+		# o seu país sempre aparece, mesmo lá embaixo
+		if i >= n - (1 if at >= n else 0) and i != at:
+			continue
+		if shown >= n:
+			break
+		_medal_row(h, x, y + 40 + shown * 40, w, i + 1, m[i], i == at)
+		shown += 1
+
+
+static func _medal_row(h: Hud, x: float, y: float, w: float, pos: int, m: Array, mine: bool) -> void:
+	var fg := INK if mine else Hud.WHITE
+	if mine:
+		h._box(Rect2(x - 10, y, w + 10, 38), Hud.CHALK, 0, 16, 0, 0)
+	else:
+		h.draw_rect(Rect2(x, y + 38, w, 1), Color(1, 1, 1, 0.13 * h.al))
+	h.text(Vector2(x + 14, y + 20), str(pos), 21, Color(fg, 0.75), "numero")
+	h.flag(m[0], Rect2(x + 36, y + 8, 30, 22))
+	h.text(Vector2(x + 78, y + 20), Person.country(m[0])["nome"], 21, fg, "texto_forte", -1, 0, w - 264)
+	for k in 3:
+		h.text(Vector2(x + w - 156 + k * 42, y + 20), str(int(m[k + 1])), 23, fg if int(m[k + 1]) > 0 else Color(fg, 0.35), "numero")
+	h.text(Vector2(x + w - 20, y + 20), str(int(m[1]) + int(m[2]) + int(m[3])), 23, fg, "numero")
+
+
+static func table(g: Node, h: Hud) -> void:
+	if g.games().is_empty():
+		return
+	Ui.shade(h, 0.90)
+	var m: Array = g.medals()
+	var mine := str(g.games()["pais"])
+	var top := 0.0
+	var pos := 0
+	for i in m.size():
+		if m[i][0] == mine:
+			pos = i + 1
+	if g.state == "final":
+		top = Ui.head(h, "Fim dos Jogos", ("%s terminou em %dº lugar" % [Person.country(mine)["nome"], pos]) if pos > 0 else "Seu país ficou sem medalhas desta vez", "jogos")
+	else:
+		top = Ui.head(h, "Quadro de medalhas", "Depois de %d %s de disputa" % [int(g.games()["dia"]), "dia" if int(g.games()["dia"]) == 1 else "dias"] if g.state == "quadro" else "Até agora, neste dia", "carreira")
+	var cw := (h.W - 2 * M - 70.0) * 0.5
+	var per := int((h.H - top - 150.0) / 40.0)
+	for c in 2:
+		if m.size() > c * per:
+			var x := M + c * (cw + 70.0)
+			_medal_head(h, x, top + 12, cw)
+			h.draw_rect(Rect2(x, top + 34, cw, 2), Hud.WHITE)
+	for i in mini(m.size(), per * 2):
+		h.al = 1.0
+		var dx := Ui.enter(h, g.t, i % per)
+		_medal_row(h, M + (i / per) * (cw + 70.0) + dx, top + 38 + (i % per) * 40, cw, i + 1, m[i], m[i][0] == mine)
+	h.al = 1.0
+	Ui.foot(h, "{ok} continua")
+
+
+# ------------------------------------------------------------------ resultado e cerimônia
+
+const PLACE := ["Ouro", "Prata", "Bronze"]
+
+
+static func result(g: Node, h: Hud) -> void:
+	var t: float = g.t
+	Ui.shade(h, 0.30)
+	Ui.veil(h, h.W * 0.72, 0.93)
+	var ev: Dictionary = g.ev
+	var rs: Array = g.results
+	h.text(Vector2(M, 76), ev["prova"], 44, Hud.WHITE, "cartaz", -1, 0, h.W * 0.56)
+	h.text(Vector2(M, 120), "Resultado final, %s" % str(ev["esporte"]).to_lower(), 22, Hud.DIM.lightened(0.2), "texto_forte", -1)
+	var w := minf(780.0, h.W * 0.52)
+	var top := 158.0
+	var rh := minf(58.0, (h.H - top - 110.0) / maxf(1, mini(rs.size(), 10)))
+	var n := mini(rs.size(), int((h.H - top - 110.0) / rh))
+	var mine := 0
+	for i in rs.size():
+		if rs[i]["p"]["eu"]:
+			mine = i + 1
+	for i in n:
+		var u := Hud.ease_out(clampf(t * 3.0 - (n - i) * 0.2, 0, 1)) if not Hud.calm else 1.0
+		if u <= 0.0:
+			continue
+		h.al = u
+		var r: Dictionary = rs[i]
+		var p: Dictionary = r["p"]
+		var x := M - 60.0 * (1.0 - u)
+		var y := top + i * rh
+		var c := INK if p["eu"] else Hud.WHITE
+		if p["eu"]:
+			h._box(Rect2(x - 20, y, w + 20, rh - 4), Hud.CHALK, 0, 24, 0, 0)
+		else:
+			h.draw_rect(Rect2(x, y + rh - 3, w, 1), Color(1, 1, 1, 0.14 * u))
+		var cy := y + rh * 0.5 - 1
+		if i < 3:
+			h.medal(Vector2(x + 18, cy), i, 17)
+		else:
+			h.text(Vector2(x + 18, cy), str(i + 1), 26, c, "numero")
+		h.flag(p["pais"], Rect2(x + 52, cy - 14, 38, 28))
+		var tw := h.text(Vector2(x + w - 20, cy), r["txt"], 30, c, "numero", 1)
+		h.text(Vector2(x + 106, cy), p["time"] if p.has("time") else Person.full(p), 26, c, "texto_forte", -1, 0, w - 106 - tw - 50)
+	h.al = 1.0
+	# o seu lugar, grande
+	if mine > 0 and t > 0.7:
+		h.al = clampf((t - 0.7) * 3.0, 0, 1)
+		var s: String = PLACE[mine - 1] if mine <= 3 else "%dº lugar" % mine
+		var col: Color = Brand.LANES[mine - 1] if mine <= 3 else Hud.WHITE
+		var sz := minf(104.0, 104.0 * (h.W * 0.38) / h.text_w(s, 104, "cartaz"))
+		h.text(Vector2(h.W - M, h.H - 190), s, sz, col, "cartaz", 1, 10)
+		if g.flash_rec:
+			h.text(Vector2(h.W - M, h.H - 118), "Novo recorde pessoal", 32, Hud.WHITE, "destaque", 1, 7)
+	h.al = 1.0
+	Ui.foot(h, "{ok} continua")
+
+
+static func podium(g: Node, h: Hud) -> void:
+	var rs: Array = g.results
+	var u := Hud.ease_out(clampf(g.t / 0.6, 0, 1)) if not Hud.calm else 1.0
+	h.al = u
+	h.grad(Rect2(0, 0, h.W, 170), Color(INK, 0.8), Color(INK, 0), true)
+	h.icon(g.ev["esporte"], Vector2(M + 24, 70), 48, Hud.WHITE)
+	h.text(Vector2(M + 66, 72), g.ev["prova"], 42, Hud.WHITE, "cartaz", -1, 0, h.W * 0.6)
+	h.grad(Rect2(0, h.H - 260, h.W, 260), Color(INK, 0), Color(INK, 0.85), true)
+	var n := mini(3, rs.size())
+	var w := minf(400.0, (h.W - 2 * M - 40.0) / 3.0)
+	for i in n:
+		var k: int = [1, 0, 2][i] if n > 2 else i
+		var p: Dictionary = rs[k]["p"]
+		var x := h.W * 0.5 + (i - (n - 1) * 0.5) * (w + 20) - w * 0.5
+		var y := h.H - 158.0 - (18.0 if k == 0 else 0.0) + 50.0 * (1.0 - u)
+		var mine: bool = p["eu"]
+		h._box(Rect2(x, y, w, 68), Hud.CHALK if mine else Color(Brand.INK2, 0.96), 0, 28, 0, 0)
+		h.draw_rect(Rect2(x, y + 68, w, 5), Color(Brand.LANES[k], u))
+		h.medal(Vector2(x + 34, y + 35), k, 18)
+		h.flag(p["pais"], Rect2(x + 66, y + 20, 40, 30))
+		h.text(Vector2(x + 120, y + 36), p["time"] if p.has("time") else Person.full(p), 25, INK if mine else Hud.WHITE, "destaque", -1, 0, w - 146)
+	h.al = 1.0
+	if g.t > 2.0:
+		h.hint_at(Vector2(M - 7, h.H - 40), "{ok} continua", 21, Hud.WHITE)
+
+
+# ------------------------------------------------------------------ carreira
+
+const TABS := ["Medalhas", "Recordes", "Campanhas"]
+
+
+static func career(g: Node, h: Hud) -> void:
+	Ui.shade(h, 0.90)
+	Ui.head(h, "Carreira", "", "carreira")
+	Ui.tabs(h, Vector2(M, 142), TABS, g.ctab)
+	match int(g.ctab):
+		0: _cabinet(g, h, 196.0)
+		1: _records(g, h, 196.0)
+		2: _history(g, h, 196.0)
+	Ui.foot(h, "{left}{right} muda     " + ("{up}{down} anda     " if g.ctab > 0 else "") + "{back} volta")
+
+
+## Medalhas da carreira: total de cada cor e, por esporte, quantas provas já deram pódio.
+static func _cabinet(g: Node, h: Hud, top: float) -> void:
+	var tot := [0, 0, 0]
+	var done := 0
+	var by := {}
+	for e: Dictionary in DB.sports:
+		var s: String = e["esporte"]
+		if not by.has(s):
+			by[s] = [0, 0, 9]            # provas, pódios, melhor lugar
+		by[s][0] += 1
+		var b := int(Save.d["total"].get(e["id"], 99))
+		if b < 99:
+			done += 1
+		if b >= 1 and b <= 3:
+			tot[b - 1] += 1
+			by[s][1] += 1
+			by[s][2] = mini(by[s][2], b)
+	var x := M
+	for k in 3:
+		h.medal(Vector2(x + 26, top + 32), k, 26)
+		x += 66 + h.text(Vector2(x + 66, top + 34), str(tot[k]), 60, Hud.WHITE, "cartaz", -1) + 34
+	h.text(Vector2(h.W - M, top + 20), "%d de %d provas disputadas" % [done, DB.sports.size()], 24, Hud.WHITE, "destaque", 1)
+	h.draw_rect(Rect2(h.W - M - 340, top + 46, 340, 7), Color(1, 1, 1, 0.16))
+	h.draw_rect(Rect2(h.W - M - 340, top + 46, 340.0 * done / DB.sports.size(), 7), Hud.GOLD)
+	var y0 := top + 92.0
+	var cols := 10
+	var cw := (h.W - 2 * M) / cols
+	var ch := (h.H - y0 - 96.0) / 5.0
+	var i := 0
+	for s: String in by:
+		var c := Vector2(M + (i % cols + 0.5) * cw, y0 + (i / cols) * ch)
+		var b: Array = by[s]
+		var col: Color = Brand.LANES[int(b[2]) - 1] if int(b[2]) <= 3 else Color(1, 1, 1, 0.38)
+		var ih := minf(52.0, ch - 50.0)
+		h.icon(s, c + Vector2(0, ih * 0.5 + 2), ih, col)
+		h.text(c + Vector2(0, ih + 18), s, 16, Hud.WHITE if int(b[2]) <= 3 else Hud.DIM, "texto_forte", 0, 0, cw - 12)
+		h.text(c + Vector2(0, ih + 37), "%d de %d" % [b[1], b[0]], 15, Hud.DIM, "texto")
+		i += 1
+
+
+static func _records(g: Node, h: Hud, top: float) -> void:
+	var l: Array = g.record_list()
+	var rh := 46.0
+	var per := int((h.H - top - 130.0) / rh)
+	g.scroll = clampi(g.scroll, g.sel - per + 1, g.sel)
+	g.scroll = clampi(g.scroll, 0, maxi(0, l.size() - per))
+	var w := h.W - 2 * M
+	var xm := M + w * 0.52
+	var xs := M + w * 0.67
+	h.text(Vector2(xm, top), "Mundial", 19, Hud.GOLD, "texto_forte", 1)
+	h.text(Vector2(xs, top), "Sua marca", 19, Hud.GOLD, "texto_forte", 1)
+	var y0 := top + 18.0
+	Ui.pick(h, "rec", Rect2(M - 20, y0 + (g.sel - g.scroll) * rh, w + 20, rh - 3))
+	for k in mini(per, l.size() - g.scroll):
+		var i: int = g.scroll + k
+		var e: Dictionary = l[i]
+		var on: bool = i == g.sel
+		var r := Rect2(M - 20, y0 + k * rh, w + 20, rh - 3)
+		var c := Ui.row(h, r, on, str(i))
+		var y := r.get_center().y + 1
+		h.icon(e["esporte"], Vector2(M + 14, y), 27, c if on else Brand.place(e["esporte"]).lightened(0.25))
+		var nw := h.text(Vector2(M + 44, y), e["prova"], 24, c, "destaque", -1, 0, w * 0.26)
+		h.text(Vector2(M + 58 + nw, y), SEX[e["sexo"]], 17, Color(c, 0.7), "texto", -1)
+		h.text(Vector2(xm, y), g.mark(e, float(e["rm"])), 24, c, "numero", 1)
+		var rr: Dictionary = Save.d["recordes"].get(e["id"], {})
+		if not rr.is_empty():
+			h.text(Vector2(xs, y), rr["txt"], 24, c, "numero", 1)
+			h.flag(rr["pais"], Rect2(xs + 24, y - 12, 32, 24))
+			h.text(Vector2(xs + 70, y), rr["nome"], 20, c, "texto_forte", -1, 0, w * 0.24)
+		else:
+			h.text(Vector2(xs, y), "sem marca", 18, Color(c, 0.5), "texto", 1)
+		var b := int(Save.d["total"].get(e["id"], 99))
+		if b <= 3 and b > 0:
+			h.medal(Vector2(r.end.x - 28, y), b - 1, 13)
+	Ui.scroll(h, M + w + 14, y0, per * rh, g.scroll, per, l.size())
+
+
+static func _history(g: Node, h: Hud, top: float) -> void:
+	var l: Array = Save.d["historico"].get("lista", [])
+	if l.is_empty():
+		h.icon("historico", Vector2(M + 40, top + 60), 80, Color(1, 1, 1, 0.4))
+		h.text(Vector2(M, top + 142), "Nenhuma campanha terminada", 32, Hud.WHITE, "destaque", -1)
+		h.text(Vector2(M, top + 180), "Dispute os %d dias dos Jogos com um país. O resultado final fica guardado aqui." % g.DAYS, 22, Hud.DIM, "texto", -1, 0, h.W - 2 * M)
+		return
+	var w := minf(980.0, h.W - 2 * M)
+	var rh := 58.0
+	var per := int((h.H - top - 110.0) / rh)
+	g.scroll = clampi(clampi(g.scroll, g.sel - per + 1, g.sel), 0, maxi(0, l.size() - per))
+	Ui.pick(h, "hist", Rect2(M - 20, top + (g.sel - g.scroll) * rh, w + 20, rh - 4))
+	for k in mini(per, l.size() - g.scroll):
+		var i: int = g.scroll + k
+		var q: Dictionary = l[l.size() - 1 - i]
+		var r := Rect2(M - 20, top + k * rh, w + 20, rh - 4)
+		var c := Ui.row(h, r, i == g.sel, str(i))
+		var y := r.get_center().y + 1
+		h.text(Vector2(M, y), "%dº" % int(q["pos"]) if int(q["pos"]) > 0 else "–", 30, c, "numero", -1)
+		h.flag(q["pais"], Rect2(M + 70, y - 16, 43, 32))
+		h.text(Vector2(M + 130, y), Person.country(q["pais"])["nome"], 27, c, "destaque", -1, 0, 260)
+		h.text(Vector2(M + 420, y), "%d provas disputadas" % int(q["jogadas"]), 19, Color(c, 0.75), "texto", -1)
+		for m in 3:
+			h.medal(Vector2(r.end.x - 230 + m * 74, y), m, 13)
+			h.text(Vector2(r.end.x - 210 + m * 74, y), str(int(q["medalhas"][m])), 25, c, "numero", -1)

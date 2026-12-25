@@ -1,0 +1,272 @@
+class_name TelasInicio
+extends RefCounted
+## Abertura, menu principal, opções, acessibilidade, controles e créditos. `g` é o jogo (core/game.gd), que cuida da
+## navegação; aqui só se desenha.
+
+const M := Ui.M
+const INK := Brand.INK
+
+
+## Abertura: as três raias correm até formar o P, o nome sai de trás dele e a luz do estúdio acende.
+static func title(g: Node, h: Hud) -> void:
+	var t: float = g.t
+	h.grad(Rect2(0, 0, h.W, h.H * 0.7), Color(INK, 0.75), Color(INK, 0), true)
+	var hh := minf(168.0, h.W * 0.72 * 150.0 / Brand.width("marca", 150.0))
+	var full := Brand.width("marca", hh)
+	var sym := hh * 126.0 / 150.0
+	var u := clampf(t / 1.1, 0.0, 1.0)
+	var v := Hud.ease_out(clampf((t - 0.85) / 0.6, 0.0, 1.0))
+	if Hud.calm:
+		u = 1.0
+		v = 1.0
+	var x := h.W * 0.5 - lerpf(sym, full, v) * 0.5
+	var y := h.H * 0.16
+	Ui.draw_mark(h, Vector2(x, y), hh, u)
+	if v > 0.0:
+		h.al = v
+		h.art("nome", Vector2(x + 142.0 * hh / 150.0 - 40.0 * (1.0 - v), y), hh * 114.0 / 150.0)
+		h.al = 1.0
+	if t > 1.3 or Hud.calm:
+		h.al = clampf((t - 1.3) * 2.0, 0, 1) if not Hud.calm else 1.0
+		h.text(Vector2(h.W * 0.5, y + hh + 44), "Jogos Mundiais 2028", 30, Hud.WHITE, "titulo", 0, 5)
+		h.grad(Rect2(0, h.H - 220, h.W, 220), Color(INK, 0), Color(INK, 0.92), true)
+		var s := "{ok} para começar"
+		h.al *= 0.82 + 0.18 * cos(t * 3.0)
+		h.hint_at(Vector2(h.W * 0.5 - h.hint_w(s, 28.0) * 0.5, h.H - 84), s, 28.0)
+		h.al = 1.0
+
+
+static func menu(g: Node, h: Hud) -> void:
+	Ui.veil(h, h.W * 0.56)
+	var x := M + Ui.enter(h, g.t, 0)
+	h.art("marca", Vector2(x, 62), 74)
+	var on: bool = not g.games().is_empty()
+	var it := items(g)
+	if str(it[g.sel][0]) != g._said:
+		g._said = it[g.sel][0]
+		Hud.speak("%s. %s" % [it[g.sel][0], it[g.sel][1]])
+	var rh := minf(86.0, (h.H - 330.0) / it.size())
+	var y0 := maxf(206.0, h.H * 0.5 - rh * it.size() * 0.5 + 24.0)
+	var sz := rh * 0.56
+	h.al = 1.0
+	var wsel := h.text_w(it[g.sel][0], sz, "cartaz") + 118.0
+	Ui.pick(h, "menu", Rect2(M - 24, y0 + g.sel * rh, wsel, rh - 8), 24)
+	for i in it.size():
+		var dx := Ui.enter(h, g.t, i + 1)
+		var r := Rect2(M - 24, y0 + i * rh, h.text_w(it[i][0], sz, "cartaz") + 118.0, rh - 8)
+		h.clickables.append([r, str(i)])
+		var c := INK if i == g.sel else Hud.WHITE
+		h.icon(it[i][2], Vector2(M + 18 + dx, r.get_center().y), sz * 0.86, c)
+		h.text(Vector2(M + 62 + dx, r.get_center().y + 1), it[i][0], sz, c, "cartaz", -1)
+	h.al = 1.0
+	h.text(Vector2(M, y0 + it.size() * rh + 26), it[g.sel][1], 23, Hud.DIM.lightened(0.25), "texto", -1, 0, h.W * 0.42)
+	if on:
+		_campaign(g, h)
+	Ui.foot(h, "{up}{down} escolhe     {ok} entra")
+
+
+static func items(g: Node) -> Array:
+	var on: bool = not g.games().is_empty()
+	return [["Os Jogos", "Continue a campanha: dia %d de %d" % [mini(int(g.games()["dia"]) + 1, g.DAYS), g.DAYS] if on else "Escolha um país e dispute o quadro de medalhas em %d dias" % g.DAYS, "jogos"],
+		["Prova livre", "Qualquer uma das %d provas, de %d esportes" % [DB.sports.size(), g.filters().size() - 1], "livre"],
+		["Carreira", "Suas medalhas, seus recordes e as campanhas que você já terminou", "carreira"],
+		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair"]]
+
+
+## Campanha em andamento, no canto de baixo à direita.
+static func _campaign(g: Node, h: Hud) -> void:
+	var cod := str(g.games()["pais"])
+	var w := 430.0
+	var x := h.W - M - w
+	var y := h.H - 200.0
+	h.slab(Rect2(x, y, w, 118), Color(INK, 0.90), 20)
+	h.flag(cod, Rect2(x + 22, y + 22, 68, 51))
+	h.text(Vector2(x + 108, y + 36), Person.country(cod)["nome"], 32, Hud.WHITE, "destaque", -1, 0, w - 130)
+	var m: Array = [0, 0, 0]
+	var pos := 0
+	var l: Array = g.medals()
+	for i in l.size():
+		if l[i][0] == cod:
+			m = [l[i][1], l[i][2], l[i][3]]
+			pos = i + 1
+	h.text(Vector2(x + 108, y + 66), "%dº no quadro" % pos if pos > 0 else "Ainda sem medalhas", 20, Hud.DIM, "texto_forte", -1)
+	for k in 3:
+		h.medal(Vector2(x + w - 178 + k * 60, y + 62), k, 12)
+		h.text(Vector2(x + w - 160 + k * 60, y + 63), str(int(m[k])), 24, Hud.WHITE, "numero", -1)
+	days(h, Rect2(x + 22, y + 92, w - 44, 8), int(g.games()["dia"]), g.DAYS)
+
+
+## Os dias dos Jogos, como as marcas de uma pista.
+static func days(h: Hud, r: Rect2, day: int, n: int) -> void:
+	var w := (r.size.x + 5.0) / n
+	for i in n:
+		h.draw_rect(Rect2(r.position.x + i * w, r.position.y, w - 5, r.size.y), Color(Hud.GOLD if i < day else (Hud.CHALK if i == day else Color(1, 1, 1, 0.18)), h.al if i <= day else 0.18 * h.al))
+
+
+# ------------------------------------------------------------------ opções
+
+const SECT := {"Jogo": "jogo", "Placar": "recordes", "Imagem": "video", "Som": "som", "Mais": "opcoes", "Ajuda para jogar": "acesso", "Ver e ouvir": "som"}
+
+
+static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Array) -> void:
+	Ui.shade(h, 0.90)
+	var top := Ui.head(h, title, "", ic)
+	var w := minf(820.0, h.W * 0.55)
+	var bottom := h.H - 100.0
+	var rh := 48.0
+	var n := L.size() + bt.size()
+	# lugar de cada linha, com o nome da seção antes da primeira
+	var ys: Array = []
+	var y := 0.0
+	var last := ""
+	for i in n:
+		var sc: String = L[i][4] if i < L.size() else "Mais"
+		if sc != last:
+			y += 44.0 if i > 0 else 34.0
+			last = sc
+		ys.append(y)
+		y += rh
+	var room := bottom - top
+	var want := clampf(float(ys[g.sel]) - room * 0.5, 0.0, maxf(0.0, y - room))
+	var off := h.glide("opt" + title, want, 16.0)
+	var ps := Rect2(M - 20, top + float(ys[g.sel]) - off, w + 20, rh - 3)
+	if ps.position.y > top - 40.0 and ps.end.y < bottom + 20.0:
+		Ui.pick(h, "o" + title, ps)
+	last = ""
+	for i in n:
+		var yy := top + float(ys[i]) - off
+		var sc: String = L[i][4] if i < L.size() else "Mais"
+		h.al = clampf((yy - top + 52.0) / 30.0, 0, 1) * clampf((bottom + 6.0 - yy - rh * 0.6) / 30.0, 0, 1)
+		if sc != last:
+			last = sc
+			h.text(Vector2(M, yy - 17), sc, 19, Hud.GOLD, "texto_forte", -1)
+		if h.al < 0.02:
+			continue
+		var on: bool = i == g.sel
+		var r := Rect2(M - 20, yy, w + 20, rh - 3)
+		var c := Ui.row(h, r, on, str(i))
+		h.text(Vector2(M, yy + 23), L[i][0] if i < L.size() else bt[i - L.size()], 25, c, "texto_forte", -1, 0, w * 0.6)
+		if i < L.size():
+			_value(g, h, L[i], r, c, on)
+	h.al = 1.0
+	Ui.scroll(h, M + w + 14, top, room, int(off), int(room), int(y))
+	# explicação do item, à direita
+	var x := M + w + 80.0
+	var pw := h.W - x - M
+	var on_opt: bool = g.sel < L.size()
+	var sec: String = L[g.sel][4] if on_opt else "Mais"
+	h.icon(SECT.get(sec, "opcoes"), Vector2(x + 40, top + 50), 80, Hud.GOLD)
+	h.text(Vector2(x, top + 128), L[g.sel][0] if on_opt else bt[g.sel - L.size()], 32, Hud.WHITE, "destaque", -1, 0, pw)
+	h.para(Vector2(x, top + 156), L[g.sel][5] if on_opt else BT_TXT.get(bt[g.sel - L.size()], ""), 22, pw, Hud.DIM.lightened(0.2))
+	Ui.foot(h, "{left}{right} muda     {back} volta")
+	var say: String = "%s, %s" % [L[g.sel][0], g.opt_text(L[g.sel])] if on_opt else str(bt[g.sel - L.size()])
+	if say != g._said:
+		g._said = say
+		Hud.speak(say)
+
+
+const BT_TXT := {"Controles e botões": "Troque teclas e botões, a vibração e a resposta das alavancas.", "Acessibilidade": "Ajudas de ritmo e de leitura: velocidade, tempo para apertar, contraste, cores, legendas e voz.",
+	"Créditos": "Quem fez o que o jogo usa, e com qual licença.", "Voltar": "As mudanças já estão salvas."}
+
+
+## Valor da opção: barra para volume e sensibilidade, texto com setas para o resto.
+static func _value(g: Node, h: Hud, o: Array, r: Rect2, c: Color, on: bool) -> void:
+	var y := r.get_center().y + 1
+	var x1 := r.end.x - 22.0
+	if o[2] in ["v", "m"]:
+		var v := float(Save.opt(o[1]))
+		var u := v if o[2] == "v" else (v - 0.3) / 1.7
+		h.text(Vector2(x1, y), g.opt_text(o), 24, c, "numero", 1)
+		var bw := 180.0
+		var b := Rect2(x1 - 78 - bw, y - 4, bw, 7)
+		h.draw_rect(b, Color(c, 0.22 * h.al))
+		h.draw_rect(Rect2(b.position, Vector2(bw * clampf(u, 0, 1), 7)), Color(c, h.al))
+		return
+	var tx: String = g.opt_text(o)
+	var tw := h.text_w(tx, 24, "destaque")
+	if on:
+		h.arrow(Vector2(x1 - 6, y), "▶", 8, c)
+		h.text(Vector2(x1 - 26, y), tx, 24, c, "destaque", 1)
+		h.arrow(Vector2(x1 - 46 - tw, y), "◀", 8, c)
+	else:
+		h.text(Vector2(x1, y), tx, 24, c, "destaque", 1)
+
+
+# ------------------------------------------------------------------ controles
+
+static func pads(g: Node, h: Hud) -> void:
+	Ui.shade(h, 0.90)
+	var nm := Ctl.pad_name()
+	var top := Ui.head(h, "Controles e botões", nm if nm != "" else "Nenhum controle ligado. Dá para mudar os botões mesmo assim.", "jogo") + 8.0
+	var na := Ctl.ACTIONS.size()
+	var np: int = g.PAD_OPTS.size()
+	var rh := minf(46.0, (h.H - top - 190.0) / (na + np))
+	var w := minf(980.0, h.W - 2 * M)
+	var cx: Array = pad_cols(h)
+	h.text(Vector2(cx[0], top + 6), "Teclado", 20, Hud.GOLD, "texto_forte")
+	h.text(Vector2(cx[1], top + 6), "Controle", 20, Hud.GOLD, "texto_forte")
+	var y0 := top + 26.0
+	var gap := 12.0
+	var sel: int = g.sel
+	var e := na + np
+	if sel < e:
+		Ui.pick(h, "pads", Rect2(M - 20, y0 + sel * rh + (gap if sel >= na else 0.0), w + 20, rh - 3))
+	for i in e:
+		var r := Rect2(M - 20, y0 + i * rh + (gap if i >= na else 0.0), w + 20, rh - 3)
+		var on := i == sel
+		var c := Ui.row(h, r, on, str(i))
+		var y := r.get_center().y + 1
+		if i < na:
+			var act: String = Ctl.ACTIONS[i]
+			h.text(Vector2(M, y), g.ACT_NAMES[act], 23, c, "texto_forte", -1)
+			for k in 2:
+				var p := Vector2(cx[k], y)
+				if on and k == g.pcol:
+					h.frame(Rect2(p.x - 88, r.position.y + 2, 176, r.size.y - 4), INK, 2, 8)
+				if Ctl.bind.get("act", "") == act and k == g.pcol:
+					h.text(p, "aperte...", 21, INK, "texto_forte")
+					continue
+				var gl := {"k": "tecla", "t": Ctl.key_name(Ctl.keys[act][0])} if k == 0 else Ctl.pad_glyph(int(Ctl.pads[act]))
+				h.glyph(p - Vector2(h.glyph_w(gl, 28) * 0.5, 0), gl, 28)
+		else:
+			var o: Array = g.PAD_OPTS[i - na]
+			h.text(Vector2(M, y), o[0], 23, c, "texto_forte", -1)
+			var v: Variant = Save.opt(o[1])
+			var s := ""
+			match str(o[2]):
+				"b": s = "Sim" if v else "Não"
+				"i": s = ["Automático", "Xbox", "PlayStation", "Nintendo"][int(v)]
+				"v": s = "%d%%" % int(round(float(v) * 100)) if float(v) > 0.0 else "Desligada"
+				_: s = "%d%%" % int(round(float(v) * 100))
+			h.text(Vector2(r.end.x - 22, y), s, 24, c, "destaque", 1)
+	var by := y0 + e * rh + gap + 14
+	Ui.button(h, Rect2(M - 20, by, 300, 50), "Restaurar padrão", sel == e, str(e))
+	Ui.button(h, Rect2(M + 296, by, 190, 50), "Voltar", sel == e + 1, str(e + 1))
+	Ui.foot(h, "{ok} troca o botão     {left}{right} muda     {back} volta" if Ctl.bind.is_empty() else ("Aperte o botão novo no controle" if g.pcol == 1 else "Aperte a tecla nova. Esc cancela"))
+
+
+static func pad_cols(h: Hud) -> Array:
+	var w := minf(980.0, h.W - 2 * M)
+	return [M + w * 0.56, M + w * 0.82]
+
+
+static func credits(g: Node, h: Hud) -> void:
+	Ui.shade(h, 0.92)
+	h.art("marca", Vector2(M, 56), 62)
+	var top := 168.0
+	var cols := 2 if h.W > 1300 else 1
+	var cw := (h.W - 2 * M - 60.0 * (cols - 1)) / cols
+	var sz := 21.0 if cols == 2 else 18.0
+	var y := top
+	var c := 0
+	for i in g.CREDITS.size():
+		var q: Array = g.CREDITS[i]
+		if cols == 2 and i == ceili(g.CREDITS.size() / 2.0):
+			c = 1
+			y = top
+		h.al = 1.0
+		var x := M + c * (cw + 60.0) + Ui.enter(h, g.t, i)
+		h.text(Vector2(x, y + 10), q[0], sz + 4, Hud.WHITE, "destaque", -1)
+		y += 30 + h.para(Vector2(x, y + 28), q[1], sz, cw, Hud.DIM.lightened(0.15)) + 22
+	h.al = 1.0
+	Ui.foot(h, "{back} volta")
