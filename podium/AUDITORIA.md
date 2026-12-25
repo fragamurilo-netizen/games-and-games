@@ -1,26 +1,30 @@
 # Podium: auditoria e divisão do trabalho
 
+> **Junção de 25/12/2026.** As cinco frentes estão juntas na branch `claude/podium-1.1-juncao`, que saiu da integração
+> (`claude/project-thread-u9rf15`, commit `4bf719c4`). O que entrou, os testes e o que falta estão no começo do
+> [HANDOFF.md](HANDOFF.md). A tabela abaixo é o retrato de antes da 1.1; a coluna "Depois" diz como ficou.
+
 25/12/2026, sobre a versão 1.0 (152 provas). Branch de partida e de integração: `claude/project-thread-u9rf15`, pasta `podium/`.
 A pasta se chamava `podio/`; quem tem trabalho antigo faz `git merge` normalmente, o git segue a troca.
 
 ## Estado de cada parte
 
-| Parte | Situação | Por quê |
-| --- | --- | --- |
-| Regras, provas, IA, campanha, controles | Pronto | 152 provas terminam sozinhas, campanha inteira conferida. Não reabrir |
-| Materiais de cenário (`build.gd`, `prop`, `floor`) | Aceitável | Metal, aspereza, normal e desgaste já existem. Falta detalhe de perto e variação |
-| Arenas e estádios | Aceitável | Geometria rica (1 a 3,5 milhões de triângulos). Entorno e lado da câmera mais pobres |
-| Água, areia, grama | Aceitável | Água com ondas de verdade, areia com pegadas, grama em lâminas |
-| Luz | Em aprimoramento | Sol, preenchimento e contraluz por direcionais; sem iluminação global, sem reflexo local, sem névoa volumétrica |
-| Público | Em aprimoramento | Bom de longe, simples a menos de 12 m |
-| Corpo dos atletas | Em aprimoramento | MakeHuman com 24 traços de rosto. Falta músculo que se deforma, relevo fino e boca por dentro |
-| Pele, olhos, cabelo | Em aprimoramento | Já há espalhamento de luz na pele e íris com relevo. Texturas de até 1024 a 2048; cabelo em cartões |
-| Rosto em movimento | Em aprimoramento | `emote`, piscada e olhar existem; faltam formas de boca, testa e olhos independentes |
-| Animação | Em aprimoramento | Clipes do CMU, pé travado, IK próprio, camadas. Sem busca de movimento, sem queda com física |
-| Câmera | Em aprimoramento | `TvCam` com tripé, lente longa e foco. Sem replay e sem câmera lenta |
-| Som | Precisa ser substituído | 14 vozes sem posição, sem canais de mixagem, sem reverberação; sons sintetizados |
-| Menus e placar | Precisa ser substituído | Tudo desenhado à mão em `game.gd` e `hud.gd`; funciona, mas o visual é simples |
-| Desempenho | Em aprimoramento | Nunca medido em placa de vídeo real. A cena já é montada em segundo plano; falta aquecer o primeiro desenho |
+| Parte | Situação | Por quê | Depois da 1.1 |
+| --- | --- | --- | --- |
+| Regras, provas, IA, campanha, controles | Pronto | 152 provas terminam sozinhas, campanha inteira conferida. Não reabrir | Igual, mais o controle conferido nas 152 provas |
+| Materiais de cenário (`build.gd`, `prop`, `floor`) | Aceitável | Metal, aspereza, normal e desgaste já existem. Falta detalhe de perto e variação | Terra, rocha e casca de foto; cores de tinta possíveis |
+| Arenas e estádios | Aceitável | Geometria rica (1 a 3,5 milhões de triângulos). Entorno e lado da câmera mais pobres | Entorno e árvores mais ricos; carros instanciados |
+| Água, areia, grama | Aceitável | Água com ondas de verdade, areia com pegadas, grama em lâminas | Igual |
+| Luz | Em aprimoramento | Sol, preenchimento e contraluz por direcionais; sem iluminação global, sem reflexo local, sem névoa volumétrica | Céu calculado, reflexo do próprio lugar, AgX, névoa de refletor na Ultra. Sem iluminação global em tempo real |
+| Público | Em aprimoramento | Bom de longe, simples a menos de 12 m | Rosto, dobras e roupas de perto |
+| Corpo dos atletas | Em aprimoramento | MakeHuman com 24 traços de rosto. Falta músculo que se deforma, relevo fino e boca por dentro | Anatomia esculpida, músculo que incha |
+| Pele, olhos, cabelo | Em aprimoramento | Já há espalhamento de luz na pele e íris com relevo. Texturas de até 1024 a 2048; cabelo em cartões | Poros, suor, 14 penteados em fios com física, barba em fios |
+| Rosto em movimento | Em aprimoramento | `emote`, piscada e olhar existem; faltam formas de boca, testa e olhos independentes | 16 canais, 13 emoções ligadas às provas |
+| Animação | Em aprimoramento | Clipes do CMU, pé travado, IK próprio, camadas. Sem busca de movimento, sem queda com física | Busca de movimento em 7.540 quadros, inércia, queda com física |
+| Câmera | Em aprimoramento | `TvCam` com tripé, lente longa e foco. Sem replay e sem câmera lenta | Abertura, replays com câmera lenta, plano do vencedor |
+| Som | Precisa ser substituído | 14 vozes sem posição, sem canais de mixagem, sem reverberação; sons sintetizados | Seis canais, som com lugar, cinco salas, músicas e locutor |
+| Menus e placar | Precisa ser substituído | Tudo desenhado à mão em `game.gd` e `hud.gd`; funciona, mas o visual é simples | Refeitos, com marca própria e estúdio 3D |
+| Desempenho | Em aprimoramento | Nunca medido em placa de vídeo real. A cena já é montada em segundo plano; falta aquecer o primeiro desenho | Carregamento em segundo plano. **Placa de vídeo real ainda não medida** |
 
 ## Quem mexe em quê
 

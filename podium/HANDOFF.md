@@ -1,9 +1,47 @@
 # Podium: passagem de trabalho
 
-Atualizado em 24/12/2026. Branch: `claude/project-thread-u9rf15`. Versão **1.0.0**, feita sobre a `main` (0.7.0) mais a
-frente de basquete e vôlei (`claude/podio-prof-quadra`). **152 provas de 49 esportes**: cada prova do jogo que o programa
-oficial tem nos dois sexos agora existe nos dois.
-Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
+Atualizado em 25/12/2026. Versão **1.1.0**. Branch com tudo junto: `claude/podium-1.1-juncao`, que saiu da integração
+(`claude/project-thread-u9rf15`, PR #300). **152 provas de 49 esportes**, masculino e feminino.
+Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md), em `docs/` e no código.
+
+### O que entrou na 1.1
+
+Cada frente tem o seu relato em `docs/`: [menus](docs/menus.md), [personagens](docs/personagens.md),
+[animação](docs/animacao.md), [câmeras e som](docs/cameras-som.md) e [gráficos](docs/graficos.md).
+
+| Frente | Branch de origem | Na junção |
+| --- | --- | --- |
+| Menus e marca | `project-thread-aicle0` | já estava na integração |
+| Personagens, primeira parte | `project-thread-m0gu2b` | já estava na integração |
+| Gráficos e cenários | `project-thread-75uply` (`ea626bd6`) | juntada |
+| Animação e física do corpo | `project-thread-4tbq29` (`699802c6`, PR #301) | juntada |
+| Câmeras, replays e som | `project-thread-pnjyr8` (`080cfce4`) | juntada |
+| Física de cabelo e roupa, músculo, afro, barba | nunca chegou ao GitHub | **refeita** aqui |
+| Jogo inteiro no controle | nunca chegou ao GitHub | **refeito** aqui |
+
+As conversas originais de personagens e de menus pararam com trabalho não enviado. Se voltarem, partam desta branch: a
+versão delas de cabelo, roupa e controle mexe nos mesmos arquivos.
+
+Defeitos que só apareceram com tudo junto, já corrigidos:
+
+- **Pentatlo não chegava ao resultado** com os replays ligados: a prova inteira esperava um plano que só as etapas mostram.
+  O robô não via, porque sem tela a transmissão fica desligada. `cine_shot --seco` é o teste que pega isso.
+- Pose refeita várias vezes por quadro nos lançamentos acumulava erro de conta (`Athlete.repose`).
+- Medalha afundava no agasalho, porque o peito esculpido é mais cheio.
+- Os volumes do locutor e a opção de replays não tinham lugar nas telas novas.
+
+### Como foi testado
+
+<!-- teste11 -->
+
+### O que falta
+
+- **Placa de vídeo real, `.exe` num Windows, controle físico e uma pessoa jogando.** Nada disso existe na nuvem.
+  Os atletas ficaram bem mais pesados (até 102 mil vértices de perto): comece medindo `fut_m`, que tem 22.
+- Calção largo do basquete ainda fura a barra da camisa quando o joelho sobe.
+- 19 provas mudaram de resultado em relação à 1.0 por causa do corpo novo. Todas terminam; o equilíbrio delas não foi refeito.
+- `basq_m`, `b3_m`, `flag_m` e `rug_m` variam sozinhos com a mesma semente quando os corpos são animados.
+- As pendências de cada frente estão no fim de cada arquivo de `docs/`.
 
 ### O que entrou na 1.0
 
@@ -90,7 +128,7 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 
 <!-- estado -->
 **152 provas de 49 esportes.** Todas começam, jogam com o robô e terminam sozinhas: `tools/ci.sh` na versão final passou em
-152 de 152 (semente 1, sem tela, em 24/12/2026) e é o que o GitHub executa em `.github/workflows/verificar-podio.yml`.
+152 de 152 (semente 1, sem tela, em 24/12/2026) e é o que o GitHub executa em `.github/workflows/verificar-podium.yml`.
 `pad_test` passou. A campanha inteira (`flow_test --dias=12`, 154 provas do título à cerimônia final, uns 40 minutos) passou;
 ela começou antes dos últimos acertos de menu, e `flow_test --dias=1` passou de novo com o código final.
 
@@ -99,8 +137,7 @@ ela começou antes dos últimos acertos de menu, e `flow_test --dias=1` passou d
 - **Atletas:** rosto com 24 traços, altura e corpo variados, pele com poros, sardas, pintas, barba por fazer e zonas de
   cor; olhos com íris, veias e brilho (`eye.gdshader`); tatuagens, mangas, munhequeiras, fitas, óculos e viseiras por
   pessoa (`scripts/core/extras.gd`). Ficha de cada atleta na apresentação da prova.
-- **Cabelo e barba:** barba e cabelo raspado em camadas (`pelo.gdshader`): o corte de cada fio é um risco no sentido do
-  crescimento, com brilho por fio e borda que some aos poucos. Cabelo em cartões (`hair.gdshader`): os fios vêm da pintura
+- **Cabelo e barba:** barba e laterais em fios (`barba.gdshader`, desde a 1.1). Cabelo em cartões (`hair.gdshader`): os fios vêm da pintura
   de cada penteado, medidos contra a vizinhança; `proc` diz quanto o shader desenha (medido em `AthleteBody._hair_proc`,
   com exceções por penteado em `_hair_mat`).
 - **Roupas:** corte novo dos 33 uniformes, trama e dobras foscas, escudo e estampa tom sobre tom (`sub`, `crest` em
