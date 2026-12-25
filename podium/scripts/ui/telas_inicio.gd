@@ -248,7 +248,7 @@ static func pads(g: Node, h: Hud) -> void:
 	if by + 50.0 < h.H - 70.0:
 		Ui.button(h, Rect2(M - 20, by, 300, 50), "Restaurar padrão", sel == e, str(e))
 		Ui.button(h, Rect2(M + 296, by, 190, 50), "Voltar", sel == e + 1, str(e + 1))
-	Ui.foot(h, "{ok} troca o botão     {left}{right} muda     {back} volta" if Ctl.bind.is_empty() else ("Aperte o botão novo no controle" if g.pcol == 1 else "Aperte a tecla nova. Esc cancela"))
+	Ui.foot(h, "{ok} troca o botão     {left}{right} muda     {back} volta" if Ctl.bind.is_empty() else ("Aperte o botão novo no controle" if g.pcol == 1 else ("Aperte a tecla nova no teclado, ou qualquer botão do controle para cancelar" if Ctl.pad else "Aperte a tecla nova. Esc cancela")))
 
 
 static func pad_cols(h: Hud) -> Array:

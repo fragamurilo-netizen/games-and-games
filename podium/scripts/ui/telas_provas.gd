@@ -79,7 +79,7 @@ static func list(g: Node, h: Hud) -> void:
 	h.flag(cod, Rect2(x + 14, pr.position.y + 11, 43, 32))
 	h.text(Vector2(x + 72, pr.get_center().y + 1), Person.country(cod)["nome"], 24, Hud.WHITE, "texto_forte", -1, 0, pw - 130)
 	h.key(Vector2(x + pw - 14 - h.key_w("x", 30), pr.get_center().y), "x", 30)
-	Ui.foot(h, "{ok} disputa     {left}{right} esporte     {x} país     {y} " + ("controles" if g._regras else "regras") + "     {back} volta")
+	Ui.foot(h, "{ok} disputa     {left}{right} esporte     {l}{r} pula     {x} país     {y} " + ("controles" if g._regras else "regras") + "     {back} volta")
 
 
 ## Faixa de esportes: o escolhido no meio do nome, os vizinhos em ícone.

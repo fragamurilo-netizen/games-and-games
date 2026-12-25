@@ -1,6 +1,7 @@
 extends Node
 ## Joga uma prova sozinho. --ev=ID  --fotos=1.5,4,9 (com --foto no run.sh)  --out=/tmp/x  --max=240
 ## --sem3d fotografa só o placar (com --stub, várias provas por minuto).
+## --pad: o robô joga por eventos de um controle (alavancas, gatilhos e botões), lidos como os de uma pessoa.
 ## Sem fotos, roda sem tela o mais rápido possível e confere o resultado.
 var hud: Hud
 
@@ -54,6 +55,8 @@ func _run(id: String, a: Dictionary) -> bool:
 	var t1 := Time.get_ticks_msec()
 	Ctl.clear()
 	Ctl.bot_on = true
+	Ctl.bot_pad = OS.get_cmdline_user_args().has("--pad")
+	Ctl.bot_gain = 2.3 if str(ev["script"]) == "skeet" else 9.0
 	var res: Array = [null]
 	s.finished.connect(func(r: Array) -> void: res[0] = r)
 	var tt := 0.0

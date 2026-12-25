@@ -430,7 +430,7 @@ func _tick(dt: float) -> void:
 		_rival_tick(dt)
 		return
 	var a := A()
-	var k := (1.7 if Ctl.pad else 0.9) if not Ctl.bot_on else 1.0
+	var k := (2.3 if Ctl.pad else 0.9) if Ctl.human() else 1.0
 	yaw = clampf(yaw - Ctl.aim.x * k, -2.4, 2.4)
 	pitch = clampf(pitch - Ctl.aim.y * k, -0.05, 1.35)
 	a.rotation.y = base + yaw

@@ -68,6 +68,10 @@ func _ready() -> void:
 	_access()
 	_menu_sound()
 	Input.joy_connection_changed.connect(_joy)
+	if not Input.get_connected_joypads().is_empty():
+		# controle já ligado ao abrir: os textos saem com os botões dele até alguém tocar no teclado ou no mouse
+		Ctl.dev = Input.get_connected_joypads()[0]
+		Ctl.pad = true
 
 
 ## Filtro de cores e tamanho da interface, conforme as opções de acessibilidade.
@@ -81,7 +85,8 @@ func _joy(d: int, on: bool) -> void:
 	notice = "Controle ligado: " + Input.get_joy_name(d) if on else "Controle desligado"
 	notice_t = 3.5
 	if on:
-		Ctl.dev = d
+		if not Ctl.pad or not Ctl.dev in Input.get_connected_joypads():
+			Ctl.dev = d
 	elif d == Ctl.dev:
 		var l := Input.get_connected_joypads()
 		if not l.is_empty():
@@ -486,6 +491,8 @@ func _process(dt: float) -> void:
 		if Ctl.hit("start"):
 			paused = not paused
 			psel = 0
+			if not paused:
+				Ctl.release()
 			Sfx.play("ui_ok")
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused or not ev.get("mouse", false) else Input.MOUSE_MODE_CAPTURED
 		elif paused:
@@ -505,10 +512,13 @@ func _pause_menu() -> void:
 	if Ctl.hit("back") and not Ctl.hit("start"):
 		paused = false
 		_grab_mouse()
+		Ctl.release()
 	elif _ok("p"):
 		paused = false
 		match psel:
-			0: _grab_mouse()
+			0:
+				_grab_mouse()
+				Ctl.release()
 			1: _go(func() -> void:
 				_clear_scene()
 				state = "carrega"
@@ -550,7 +560,7 @@ func _leave_opts() -> void:
 var _rep := 0.0
 func _nav(n: int, cur: int, cols := 1) -> int:
 	var c := cur
-	_rep -= 1.0 / 60.0
+	_rep -= minf(get_process_delta_time(), 0.05)
 	var mv := Vector2i.ZERO
 	for k: Array in [["up", 0, -1], ["down", 0, 1], ["left", -1, 0], ["right", 1, 0]]:
 		if Ctl.hit(k[0]):
@@ -619,7 +629,7 @@ func _menus(dt: float) -> void:
 			_studio(back, dt)
 	match state:
 		"titulo":
-			if t > 0.6 and (_ok() or _clicked):
+			if t > 0.6 and (_ok() or _clicked or Ctl.hit("start")):
 				state = "menu"
 				sel = 0
 				t = 0.0
@@ -681,7 +691,11 @@ func _menus(dt: float) -> void:
 		"lista":
 			var l := list()
 			sel = _nav(l.size(), sel)
-			sel = clampi(sel + _wheel, 0, l.size() - 1)
+			# ombros pulam uma tela de provas
+			var page := (int(Ctl.hit("r")) - int(Ctl.hit("l"))) * 8
+			if page != 0:
+				Sfx.play("ui_move")
+			sel = clampi(sel + _wheel + page, 0, l.size() - 1)
 			var hop := int(Ctl.hit("right") or (_clicked and _hover == "prox")) - int(Ctl.hit("left") or (_clicked and _hover == "ant"))
 			if hop != 0 or (_clicked and _hover.begins_with("esp:")):
 				var fs := filters()

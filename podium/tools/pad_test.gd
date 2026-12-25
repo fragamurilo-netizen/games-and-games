@@ -15,6 +15,10 @@ func _ready() -> void:
 	Save.d["controles"] = {}
 	Ctl.defaults()
 	g.t = 3.0
+	await tap(JOY_BUTTON_START)
+	ok("Menu passa da abertura", g.state == "menu")
+	g.state = "titulo"
+	g.t = 3.0
 	await tap(JOY_BUTTON_A)
 	ok("A abre o menu", g.state == "menu")
 	ok("o jogo percebe o controle", Ctl.pad and Ctl.dev == DEV)
@@ -31,6 +35,12 @@ func _ready() -> void:
 	await tap(JOY_BUTTON_DPAD_UP)
 	await tap(JOY_BUTTON_A)
 	ok("abre os controles", g.state == "controles")
+	# quem abre a troca de tecla do teclado com o controle consegue sair sem teclado
+	g.pcol = 0
+	await tap(JOY_BUTTON_A)
+	ok("espera a tecla nova", not Ctl.bind.is_empty())
+	await tap(JOY_BUTTON_B)
+	ok("o controle cancela a troca de tecla", Ctl.bind.is_empty() and g.state == "controles")
 	# troca a ação principal pelo gatilho direito
 	g.pcol = 1
 	await tap(JOY_BUTTON_A)
@@ -56,13 +66,35 @@ func _ready() -> void:
 	await tap(JOY_BUTTON_DPAD_UP)
 	await tap(JOY_BUTTON_A)
 	ok("abre a prova livre", g.state == "lista")
+	g.sel = 0
+	await tap(JOY_BUTTON_RIGHT_SHOULDER)
+	ok("ombro pula uma tela da lista", g.sel == 8)
+	await tap(JOY_BUTTON_LEFT_SHOULDER)
+	ok("ombro volta uma tela da lista", g.sel == 0)
+	# alavanca tremendo em volta do meio do curso conta um toque só
+	for v: float in [0.62, 0.55, 0.62, 0.55, 0.62]:
+		axis(JOY_AXIS_LEFT_Y, v)
+		await _wait(2)
+	ok("tremor da alavanca não repete", g.sel == 1)
+	axis(JOY_AXIS_LEFT_Y, 0.0)
+	await _wait(3)
+	g.sel = 0
 	await tap(JOY_BUTTON_A)
 	await _until(func() -> bool: return g.state == "prova" and g.sport != null)
 	ok("a prova começa", g.state == "prova")
 	await tap(JOY_BUTTON_START)
 	ok("Menu pausa", g.paused)
-	await tap(JOY_BUTTON_A)
+	press(JOY_BUTTON_A, true)
+	await _wait(4)
 	ok("continua", not g.paused)
+	ok("o botão que fechou a pausa não vale na prova", not Ctl.held("a"))
+	press(JOY_BUTTON_A, false)
+	await _wait(3)
+	press(JOY_BUTTON_X, true)
+	await _wait(3)
+	ok("depois de soltar, os botões voltam a valer", Ctl.held("x"))
+	press(JOY_BUTTON_X, false)
+	await _wait(3)
 	Input.joy_connection_changed.emit(DEV, false)
 	await _wait(2)
 	ok("desligar o controle pausa", g.paused)
@@ -105,12 +137,16 @@ func _until(f: Callable) -> void:
 
 func tap(b: JoyButton) -> void:
 	for on: bool in [true, false]:
-		var e := InputEventJoypadButton.new()
-		e.device = DEV
-		e.button_index = b
-		e.pressed = on
-		Input.parse_input_event(e)
+		press(b, on)
 		await _wait(3)
+
+
+func press(b: JoyButton, on: bool) -> void:
+	var e := InputEventJoypadButton.new()
+	e.device = DEV
+	e.button_index = b
+	e.pressed = on
+	Input.parse_input_event(e)
 
 
 func axis(a: JoyAxis, v: float) -> void:

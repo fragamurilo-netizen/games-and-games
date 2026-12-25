@@ -34,6 +34,8 @@ static var bot_on := false
 static var bot_dir := Vector2.ZERO
 static var bot_btn := {}
 static var bot_aim := Vector2.ZERO
+static var bot_pad := false        # testes: o robô joga mandando eventos de um controle, e o jogo lê como leria os de uma pessoa
+static var bot_gain := 9.0         # escala que a prova em teste dá à alavanca de mira
 static var mouse_sens := 1.0
 static var stick_sens := 1.0
 static var dead := 0.18            # zona morta das alavancas
@@ -54,6 +56,21 @@ static var _now := {}
 static var _prev := {}
 static var _mouse := Vector2.ZERO
 static var _click := false
+static var _axis := {"left": false, "right": false, "up": false, "down": false}
+static var _sent := {}
+static var _bind_t := 0.0
+
+
+## Quem joga é uma pessoa, ou o robô pelo controle: a mira tem a escala da alavanca.
+static func human() -> bool:
+	return not bot_on or bot_pad
+
+
+## Depois de fechar a pausa: o que já estava apertado só vale quando for solto.
+static func release() -> void:
+	_hold = true
+	_now = {}
+	_prev = {}
 
 
 static func defaults() -> void:
@@ -128,6 +145,11 @@ static func feed(e: InputEvent) -> void:
 ## Próxima tecla ou botão apertado passa a valer para a ação; se já era de outra, as duas trocam.
 static func _feed_bind(e: InputEvent) -> void:
 	var act: String = bind["act"]
+	if not bind["pad"] and e is InputEventJoypadButton and e.is_pressed():
+		# quem abriu a troca de tecla com o controle também sai dela com o controle
+		bind = {}
+		_hold = true
+		return
 	if e is InputEventKey and e.is_pressed() and not e.is_echo():
 		var c := (e as InputEventKey).physical_keycode
 		if bind["pad"] or c == KEY_ESCAPE:
@@ -175,7 +197,9 @@ static func poll(dt := 1.0 / 60.0) -> void:
 		defaults()
 	_prev = _now
 	_now = {}
-	if bot_on:
+	if bot_on and bot_pad:
+		_as_pad(dt)
+	if bot_on and not bot_pad:
 		dir = bot_dir.limit_length(1.0)
 		aim = bot_aim
 		for k: String in bot_btn:
@@ -218,18 +242,60 @@ static func poll(dt := 1.0 / 60.0) -> void:
 		var st := (rs + Vector2(dir.x, -dir.y) * (stick_sens if pad else 1.0)) * dt * 0.9
 		aim = _mouse * 0.0022 * mouse_sens + (Vector2(st.x, -st.y) if invert and pad else st)
 		_mouse = Vector2.ZERO
-	_now["left"] = dir.x < -0.5
-	_now["right"] = dir.x > 0.5
-	_now["up"] = dir.y > 0.5
-	_now["down"] = dir.y < -0.5
+	# a alavanca precisa voltar um pouco antes de contar outro toque: tremor em volta do meio do curso não repete
+	for k: Array in [["left", -dir.x], ["right", dir.x], ["up", dir.y], ["down", -dir.y]]:
+		_axis[k[0]] = float(k[1]) > (0.5 if bot_on or not _axis[k[0]] else 0.35)
+		_now[k[0]] = _axis[k[0]]
 	if _hold:
 		var any := false
 		for k: String in _now:
-			any = any or bool(_now[k])
+			any = any or (bool(_now[k]) and not _axis.has(k))
 		if any:
 			_now = {}
 		else:
 			_hold = false
+
+
+## O robô pelo controle: transforma o que ele quer fazer em eventos do aparelho 0, só quando algo muda.
+static func _as_pad(dt: float) -> void:
+	pad = true
+	dev = 0
+	for k: String in ACTIONS:
+		var on := bool(bot_btn.get(k, false))
+		if bool(_sent.get(k, false)) != on:
+			_sent[k] = on
+			var b := int(pads[k])
+			if b >= LT:
+				_send_axis(JOY_AXIS_TRIGGER_LEFT if b == LT else JOY_AXIS_TRIGGER_RIGHT, 1.0 if on else 0.0)
+				continue
+			var e := InputEventJoypadButton.new()
+			e.device = 0
+			e.button_index = b as JoyButton
+			e.pressed = on
+			Input.parse_input_event(e)
+	var d := bot_dir.limit_length(1.0)
+	var raw := d.normalized() * (dead + d.length() * (0.95 - dead)) if d.length() > 0.001 else Vector2.ZERO
+	_send_axis(JOY_AXIS_LEFT_X, raw.x)
+	_send_axis(JOY_AXIS_LEFT_Y, -raw.y)
+	# a mira do robô vem em passos; aqui vira o quanto a alavanca teria de inclinar (no máximo, toda)
+	var want := bot_aim / maxf(dt * 0.9 * bot_gain * stick_sens, 0.0001)
+	var m := minf(want.length(), 1.0)
+	var v := (-0.35 + sqrt(0.1225 + 2.6 * m)) / 1.3
+	raw = want.normalized() * (dead + v * (0.95 - dead)) if m > 0.001 else Vector2.ZERO
+	_send_axis(JOY_AXIS_RIGHT_X, raw.x)
+	_send_axis(JOY_AXIS_RIGHT_Y, raw.y)
+	Input.flush_buffered_events()
+
+
+static func _send_axis(a: JoyAxis, v: float) -> void:
+	if is_equal_approx(float(_sent.get(a, 0.0)), v):
+		return
+	_sent[a] = v
+	var e := InputEventJoypadMotion.new()
+	e.device = 0
+	e.axis = a
+	e.axis_value = v
+	Input.parse_input_event(e)
 
 
 static func clear() -> void:

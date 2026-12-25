@@ -29,6 +29,17 @@ opacidade do que vem a seguir. Uma `slab` larga em `Hud.CORAL` sai escura com um
 
 Opções novas: comandos na tela, classificação na prova, fundo das placas e menus sem movimento.
 
+## Controle
+
+- Tudo se faz sem teclado: abertura (A ou Menu), listas (ombros pulam uma tela), troca de botões, pausa, provas, pular replay.
+- Trocar uma tecla do teclado com o controle na mão não prende mais: qualquer botão cancela.
+- A alavanca precisa voltar um pouco antes de contar outro toque, então tremor não anda duas casas no menu nem repete passada.
+- O botão que fecha a pausa só volta a valer na prova depois de solto: não dispara chute nem flecha sem querer.
+- Com um controle já ligado ao abrir, os textos saem com os botões dele. Ligar um segundo controle não tira o de quem joga.
+- Mira do tiro ao prato na alavanca 35% mais rápida; as três provas de pontaria foram medidas com a alavanca.
+- `play_test --pad`: o robô manda eventos de alavanca, gatilho e botão, e o jogo os lê como os de uma pessoa. Em 25/12/2026
+  as 152 provas terminaram assim (semente 1), 137 delas com a mesma colocação de quando o robô joga direto.
+
 ## Conferir
 
 ```bash
@@ -41,4 +52,4 @@ bash tools/run.sh pad_test; bash tools/run.sh flow_test --dias=1
 ## Falta
 
 - Ver numa placa de vídeo de verdade: aqui só há desenho por software.
-- Uma pessoa jogando com controle físico.
+- Uma pessoa jogando com controle físico: até aqui, só eventos simulados. A vibração também só se confere na mão.
