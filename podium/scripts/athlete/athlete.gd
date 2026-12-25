@@ -109,8 +109,10 @@ var _pant_t := 0.0
 var face := FaceRig.new()          # olhos, piscadas e expressões
 var _face_on := true               # a primeira pose do rosto vale já no primeiro quadro
 var _face_owed := 0.0
-var _face_n := randi() % 3
-var _turn_n := randi() % 6         # vez de cada um nos quadros alternados
+## Sorteio só do que se vê, separado do sorteio das provas: mexer na animação não muda resultado.
+static var rv := RandomNumberGenerator.new()
+var _face_n := rv.randi() % 3
+var _turn_n := rv.randi() % 6         # vez de cada um nos quadros alternados
 ## Quanto o corpo trabalha agora e o que já cansou (0 a 1). `strain` é o que a prova pede além do que se vê (levantar
 ## peso parado, segurar a imobilização). `suor` vai para o material da pele.
 var esforco := 0.0
@@ -161,7 +163,7 @@ static func create(p_spec: Dictionary, p_kit: Dictionary, built: Dictionary = {}
 	a.hip_h = (a.gp[0] as Vector3).y
 	a.dress(p_kit)
 	Cloth.dress(a, a.body["pieces"])
-	a.face = FaceRig.new(randi())
+	a.face = FaceRig.new(randi())        # um sorteio do gerador comum por atleta, como sempre foi
 	Clips.sample("parado", randf() * 2.0, a.pose)
 	a.clip_t = randf() * 2.0
 	a._apply()
@@ -286,7 +288,7 @@ func _step_drive(dt: float) -> void:
 		_sf += dt * Steps.FPS * _s_rate
 	var need := _sf < 0.0 or Steps.left(_sf) < 2.0
 	if need or _s_wait <= 0.0 or ((_dw - _s_last).length() > 1.4 and _s_wait < 0.10):
-		_s_wait = 0.14 + 0.05 * randf()
+		_s_wait = 0.14 + 0.05 * rv.randf()
 		_s_last = _dw
 		var cur := -1 if _sf < 0.0 else int(_sf) + (n if _sm else 0)
 		var got := Steps.search(_ahead(0.1667, 6.4), _ahead(0.3333, 6.4), _ahead(0.5, 6.4), _dturn, cur, 0.0001 if need else 0.82)
@@ -381,7 +383,7 @@ func tick(dt: float) -> void:
 	if lod and (mode == 3 or mode == 0 and clip_loop) and ik.is_empty() and overlay == "" and _snap_len < 0.0 and not flinch.on and _rise.is_empty():
 		var far := _cam_dist()
 		var n := 1
-		if far > 8.0 and _cam_ok and not _cam_n.is_position_in_frustum(global_position + Vector3(0, 1, 0)):
+		if far > 8.0 and _cam_ok and is_instance_valid(_cam_n) and _cam_n.is_inside_tree() and not _cam_n.is_position_in_frustum(global_position + Vector3(0, 1, 0)):
 			n = 3
 		elif far > 80.0:
 			n = 3
@@ -1154,7 +1156,7 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 					var at := gt * (ball + Vector3(o.x, 0, o.z))
 					var wv := (at - (_lk_dr[s] as Vector3)) / dt
 					_lk[s] = at
-					_lk_sv[s] = Vector3(wv.x, 0, wv.z).limit_length(2.2)
+					_lk_sv[s] = Vector3(wv.x, 0, wv.z).limit_length(2.2) if steps else Vector3.ZERO
 			if not on:
 				# mola amortecida: sai com a velocidade que o pé tinha em relação ao movimento
 				var y := 20.0
