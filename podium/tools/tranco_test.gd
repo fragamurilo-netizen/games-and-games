@@ -27,6 +27,7 @@ func _run(id: String, a: Dictionary) -> void:
 	add_child(s)
 	add_child(hud)
 	hud.sport = s
+	Athlete.lod = OS.has_environment("LOD")      # LOD=1: como no jogo; sem ele mede todos os quadros
 	hud.set_process(false)
 	var ps := Roster.make(ev, "BRA", int(a.get("sd", 1)))
 	s.setup(ev, ps, hud, int(a.get("sd", 1)) + 77)

@@ -287,6 +287,7 @@ func _stance(bl := 0.12) -> void:
 			r[f] = (r[f] as Vector3) + Vector3(sin(ph * 0.5) * 0.05, maxf(0.0, sin(ph)) * (0.04 + 0.05 * mvk), cos(ph * 0.5) * (0.05 + 0.06 * mvk))
 		a.set_rig(_hs(a, r), bl)
 		a.grip = [0.9, 0.9]
+		a.strain = 0.35 + 0.35 * mvk
 
 
 func _intro_cam(u: float) -> void:
@@ -691,6 +692,8 @@ func _pose_pair(ks: Array, tt: float, bl := 0.06) -> void:
 	_put(U, atk == 1)
 	T.set_rig(_hs(T, Athlete.sample_keys(ta, tt)), bl)
 	U.set_rig(_hs(U, Athlete.sample_keys(ua, tt)), bl)
+	T.strain = 0.9
+	U.strain = 0.7
 
 
 func _move(dt: float) -> void:
@@ -1065,6 +1068,7 @@ func _finish_m(win: bool, txt: String) -> void:
 		w.play("comemorar_pulo", {"blend": 0.4})
 		l.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-10.0 * s)), ctr + Vector3(1.1 * s, 0, 0))
 		l.play("parado", {"blend": 0.5})
+		l.feel("frustrado", 1.0, 6.0)
 		PropsLutas.ref_sign(ref_st, "lado_d" if win else "lado_e", 2.2))
 	over(win, txt)
 

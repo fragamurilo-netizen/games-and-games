@@ -1367,6 +1367,8 @@ func _goal_in(s: int) -> void:
 	else:
 		Sfx.aww(0.8)
 		hype = maxf(hype, 0.7)
+	for m: Mover in all:
+		m.a.feel("euforia" if int(m.data["s"]) == s else "frustrado", 1.0, 3.0)
 	if last != null and not auto and kind != "polo":
 		last.go(last.p)
 		last.yaw = atan2(3.2, 5.4)

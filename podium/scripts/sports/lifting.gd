@@ -572,6 +572,9 @@ func _pose(i: int, r0: Dictionary) -> void:
 	r.erase("hp")
 	a.set_rig(r, 0.1)
 	a.grip = [1.0, 1.0]
+	# com a barra fora do chão o rosto e as veias mostram o peso
+	if not drop and h.x > 0.3:
+		a.strain = 0.75 + 0.25 * smoothstep(0.5, 1.6, h.x)
 	if not drop and bars.has(i):
 		var bn: Node3D = bars[i]
 		bn.position = c

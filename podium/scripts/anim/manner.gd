@@ -1,0 +1,96 @@
+class_name Manner
+extends RefCounted
+## O jeito de cada um: o mesmo movimento gravado sai diferente em cada corpo. Porte, traço e semente do atleta mudam a
+## inclinação do tronco, o balanço dos braços e dos ombros e a cabeça; o cansaço dobra o corpo, derruba os braços e
+## pesa na respiração. Só mexe da coluna para cima: pés, mãos presas a objetos e bola continuam onde estavam.
+
+const Bn := preload("res://scripts/athlete/bones.gd")
+
+## traço: [tronco à frente (graus, + dobra), queixo (graus, + baixo), balanço dos ombros, balanço dos braços]
+const TRAIT := {
+	"calmo": [0.0, 0.0, 0.9, 0.95],
+	"explosivo": [2.5, -1.0, 1.25, 1.12],
+	"showman": [-3.0, -4.0, 1.35, 1.10],
+	"timido": [2.5, 4.0, 0.75, 0.86],
+	"focado": [1.5, 1.5, 0.85, 1.0],
+	"brincalhao": [-1.5, -2.0, 1.25, 1.08],
+	"frio": [-1.0, 0.0, 0.7, 0.92],
+	"emotivo": [0.5, -1.0, 1.1, 1.05],
+}
+
+var lean := 0.0          # tronco (rad)
+var chin := 0.0          # cabeça (rad)
+var sway := 1.0          # giro do peito e dos ombros
+var swing := 1.0         # braços
+var wide := 0.0          # braços afastados do corpo (rad): costas largas e gente pesada
+var bend := 1.0          # cotovelo
+var tilt := 0.0          # cabeça de lado (rad)
+var uneven := 0.0        # diferença entre os dois braços
+var _w := 0.0
+var _br := 0.0
+var _set := false
+
+
+## Tira o jeito do perfil. Sem perfil (figurante, teste) fica tudo neutro.
+func read(info: Dictionary, spec: Dictionary) -> void:
+	_set = true
+	if info.is_empty():
+		return
+	var rg := RandomNumberGenerator.new()
+	rg.seed = int(info.get("semente", 7)) + 1213
+	var t: Array = TRAIT.get(str(info.get("traco", "calmo")), TRAIT["calmo"])
+	var fat := float(spec.get("gordura", 0.25))
+	var mus := float(spec.get("musculo", 0.6))
+	lean = deg_to_rad(1.4 * float(t[0]) + rg.randfn(0.0, 1.6))
+	chin = deg_to_rad(1.3 * float(t[1]) + rg.randfn(0.0, 1.5))
+	sway = clampf(float(t[2]) + rg.randfn(0.0, 0.10), 0.6, 1.5)
+	swing = clampf(float(t[3]) + rg.randfn(0.0, 0.07), 0.8, 1.25)
+	wide = deg_to_rad(clampf(maxf(mus - 0.7, 0.0) * 14.0 + maxf(fat - 0.35, 0.0) * 16.0 + rg.randfn(0.0, 1.2), -2.0, 9.0))
+	bend = clampf(rg.randfn(1.0, 0.07), 0.85, 1.15)
+	tilt = deg_to_rad(rg.randfn(0.0, 1.4))
+	uneven = rg.randfn(0.0, 0.05)
+	_br = rg.randf()
+
+
+static func _x(p: Pose, b: int, a: float) -> void:
+	p.q[b] = p.q[b] * Quaternion(Vector3.RIGHT, a)
+
+
+## on: se o movimento de agora aceita o jeito (corrida, caminhada, espera); arms: quanto os braços estão livres;
+## run: velocidade (m/s); tired, pant: 0 a 1.
+func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
+	if not _set:
+		read(a.info, a.spec)
+	_w = move_toward(_w, 1.0 if on else 0.0, dt * 3.5)
+	if _w <= 0.0:
+		return
+	var p := a.pose
+	var w := smoothstep(0.0, 1.0, _w)
+	var c := smoothstep(0.15, 0.85, a.cansaco) * w
+	var still := 1.0 - smoothstep(1.0, 4.0, run)
+	# tronco: o cansado dobra para a frente e o queixo cai, mas o olhar procura o horizonte
+	var fwd := lean * w + deg_to_rad(8.0 + 4.0 * still) * c
+	_x(p, Bn.COLUNA, fwd * 0.45)
+	_x(p, Bn.PEITO, fwd * 0.55)
+	_x(p, Bn.PESCOCO, -fwd * 0.55 + chin * 0.5 * w)
+	p.q[Bn.CABECA] = p.q[Bn.CABECA] * Quaternion(Vector3.RIGHT, chin * 0.5 * w + deg_to_rad(5.0) * c) * Quaternion(Vector3.BACK, tilt * w)
+	# ombros: mais ou menos giro do peito
+	var sk := 1.0 + (sway - 1.0) * w - 0.12 * c
+	p.q[Bn.PEITO] = Quaternion.IDENTITY.slerp(p.q[Bn.PEITO], clampf(sk, 0.6, 1.5))
+	# respiração: forte em quem cansou e parou
+	var air := maxf(a.arfar, a.cansaco * 0.8)
+	_br += dt * lerpf(0.27, 0.72, air)
+	var b := sin(_br * TAU) * (0.25 + air) * (0.35 + 0.65 * still) * w
+	_x(p, Bn.PEITO, deg_to_rad(-2.4) * b)
+	_x(p, Bn.PESCOCO, deg_to_rad(1.8) * b)
+	for s in 2:
+		var sg := 1.0 if s == 0 else -1.0
+		var sh: int = Bn.OMBRO_E if s == 0 else Bn.OMBRO_D
+		p.q[sh] = p.q[sh] * Quaternion(Vector3.BACK, sg * deg_to_rad(2.4) * b - sg * deg_to_rad(3.0) * c)
+		var k := w * arms
+		if k < 0.01 or a.held[s]:
+			continue
+		var up: int = sh + 1
+		var g := 1.0 + (swing + uneven * sg - 1.0) * k - 0.14 * c * arms
+		p.q[up] = Quaternion(Vector3.BACK, sg * (wide * k + deg_to_rad(4.0) * c * arms)) * Quaternion.IDENTITY.slerp(p.q[up], g)
+		p.q[up + 1] = Quaternion.IDENTITY.slerp(p.q[up + 1], 1.0 + (bend - 1.0) * k - 0.10 * c * arms)

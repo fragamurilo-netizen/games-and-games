@@ -201,7 +201,7 @@ func step(dt: float) -> void:
 	for a in ath:
 		a.set_process(false)
 		if a.visible:
-			a.advance(dt)
+			a.tick(dt)
 
 
 static var draw_anim := true

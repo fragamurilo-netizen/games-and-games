@@ -1488,6 +1488,9 @@ func _point(w: int, why: String) -> void:
 	slow = 1.0
 	spot.visible = false
 	pts2[w] += 1
+	for i in 2:
+		for a: Athlete in (home if i == 0 else away):
+			a.feel("garra" if i == w else "frustrado", 0.8, 1.5)
 	streak[w] += 1
 	streak[1 - w] = 0
 	stat["pts"] += 1

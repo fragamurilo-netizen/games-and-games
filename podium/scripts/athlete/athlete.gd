@@ -30,6 +30,7 @@ var pose := Pose.new()
 var _tmp := Pose.new()
 var inertia := Inertia.new()       # troca de movimento sem emenda
 var flinch := Flinch.new()         # reação a pancadas
+var manner := Manner.new()         # jeito próprio e cansaço no corpo
 var rag: Ragdoll = null            # corpo caindo com física
 var _rag_v := Vector3.ZERO
 var _rag_yaw := 0.0
@@ -109,6 +110,7 @@ var face := FaceRig.new()          # olhos, piscadas e expressões
 var _face_on := true               # a primeira pose do rosto vale já no primeiro quadro
 var _face_owed := 0.0
 var _face_n := randi() % 3
+var _turn_n := randi() % 6         # vez de cada um nos quadros alternados
 ## Quanto o corpo trabalha agora e o que já cansou (0 a 1). `strain` é o que a prova pede além do que se vê (levantar
 ## peso parado, segurar a imobilização). `suor` vai para o material da pele.
 var esforco := 0.0
@@ -194,6 +196,8 @@ func play(c: String, o: Dictionary = {}) -> void:
 		push_error("movimento inexistente: " + c)
 		return
 	_rise = {}
+	if c == "comemorar_pulo":
+		face.feel("euforia", 1.0, 3.5)
 	if c == "queda" and is_inside_tree() and not o.has("filmada"):
 		# quem cai cai com o peso do próprio corpo, para o lado em que foi empurrado
 		clip = c
@@ -362,8 +366,31 @@ func stop_overlay() -> void:
 
 # ------------------------------------------------------------------ quadro a quadro
 
+## Longe da câmera, ou fora do quadro, quem corre ou espera atualiza a pose em quadros alternados (o tempo não se
+## perde: o passo seguinte leva o que faltou). Gesto, golpe e queda seguem quadro a quadro.
+static var lod := true
+var _owed := 0.0
+
 func _process(dt: float) -> void:
-	advance(dt)
+	tick(dt)
+
+
+func tick(dt: float) -> void:
+	_owed += dt
+	_turn_n += 1
+	if lod and (mode == 3 or mode == 0 and clip_loop) and ik.is_empty() and overlay == "" and _snap_len < 0.0 and not flinch.on and _rise.is_empty():
+		var far := _cam_dist()
+		var n := 1
+		if far > 8.0 and _cam_ok and not _cam_n.is_position_in_frustum(global_position + Vector3(0, 1, 0)):
+			n = 3
+		elif far > 80.0:
+			n = 3
+		elif far > 38.0:
+			n = 2
+		if n > 1 and _turn_n % n != 0:
+			return
+	advance(_owed)
+	_owed = 0.0
 
 
 func advance(dt: float) -> void:
@@ -423,6 +450,7 @@ func _step(dt: float) -> void:
 	if not _rise.is_empty():
 		_step_rise()
 	_carry(dt)
+	_manner(dt)
 	_push_t += dt
 	if flinch.on and mode != 4:
 		flinch.step(pose, dt)
@@ -430,6 +458,12 @@ func _step(dt: float) -> void:
 	for b: int in layers:
 		var e: Vector3 = layers[b]
 		pose.q[b] = pose.q[b] * Quaternion.from_euler(e * (PI / 180.0))
+
+
+## O jeito do atleta entra na corrida, na caminhada e na espera; nos gestos técnicos, não (a mão tem hora e lugar).
+func _manner(dt: float) -> void:
+	var on := (mode == 3 or mode == 0 and (LOCO.has(clip) or STAND.has(clip)) and clip != "drible") and _rise.is_empty()
+	manner.step(self, dt, on, (1.0 - _guard_now) * (1.0 - overlay_w) * (0.0 if mode == 0 and STAND.has(clip) else 1.0) * (1.0 - emo_w), Vector2(_nv.x, _nv.z).length())
 
 
 ## Passa de um movimento para outro levando o embalo do corpo. Além das trocas pedidas, pega as que ninguém pediu:
@@ -613,6 +647,9 @@ func fidget() -> void:
 		e[1] = float(e[1]) * rg.randf_range(0.8, 1.25)
 		seq.append(e)
 	expr = {"sorriso": 0.5} if str(info.get("traco", "")) in ["showman", "brincalhao"] else {}
+	face.mood = {"calmo": "sereno", "explosivo": "garra", "showman": "feliz", "timido": "ansioso", "focado": "concentrado",
+		"brincalhao": "feliz", "frio": "concentrado", "emotivo": "ansioso"}.get(str(info.get("traco", "calmo")), "sereno")
+	face.mood_k = 0.55
 	emote_seq(seq, true)
 
 
@@ -623,6 +660,8 @@ func celebrate(place: int, n: int, effort := 0.4) -> void:
 	rg.seed = int(info.get("semente", 7)) + 97 + place
 	var tr := str(info.get("traco", "calmo"))
 	arfar = clampf(0.3 + effort * 0.7, 0.0, 1.0)
+	face.mood = "feliz" if place <= 3 and n > 3 or place == 1 else ("sereno" if place <= int(ceil(n * 0.6)) else "triste")
+	face.mood_k = 0.7
 	var seq: Array = []
 	if place == 1:
 		match tr:
@@ -955,6 +994,7 @@ func _exert(dt: float) -> void:
 		return
 	var sp := Vector2(_nv.x, _nv.z).length()
 	var e := maxf(strain, 0.55 * smoothstep(3.0, 9.5, sp) + 0.75 * smoothstep(5.0, 15.0, inertia.work(dt)))
+	strain = move_toward(strain, 0.0, dt * 1.6)      # quem faz força repete o pedido a cada quadro
 	esforco = lerpf(esforco, e, 1.0 - exp(-dt * (5.0 if e > esforco else 1.1)))
 	cansaco = clampf(cansaco + dt * (esforco * esforco * 0.022 - 0.0022), 0.0, 1.0)
 	suor = maxf(suor, cansaco * 0.9)
@@ -971,6 +1011,7 @@ func _exert(dt: float) -> void:
 static var _cam_f := -1
 static var _cam_p := Vector3.ZERO
 static var _cam_ok := false
+static var _cam_n: Camera3D = null
 static var _cam_k := 1.0
 
 ## Distância até a câmera, já contando a lente: com lente longa o rosto aparece de longe.
@@ -982,6 +1023,7 @@ func _cam_dist() -> float:
 		_cam_f = f
 		var c := get_viewport().get_camera_3d()
 		_cam_ok = c != null
+		_cam_n = c
 		if _cam_ok:
 			_cam_p = c.global_position
 			_cam_k = tan(deg_to_rad(c.fov) * 0.5) / 0.5
