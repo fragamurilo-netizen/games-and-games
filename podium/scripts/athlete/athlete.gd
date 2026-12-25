@@ -1060,6 +1060,16 @@ func _cam_dist() -> float:
 	return global_position.distance_to(_cam_p) * _cam_k if _cam_ok else 0.0
 
 
+## Refaz o esqueleto da pose atual no lugar de agora, sem passar tempo (quem precisa da mão antes do fim do quadro).
+func repose() -> void:
+	for i in pose.q.size():
+		pose.q[i] = pose.q[i].normalized()     # refeita muitas vezes sobre si mesma, a pose acumularia erro de conta
+	var d := _adt
+	_adt = 0.0
+	_apply()
+	_adt = d
+
+
 ## Aplica pose, alvos e dedos no esqueleto.
 func _apply() -> void:
 	var hip := pose.hip * hip_h + hip_offset + dip + Vector3(0, _emo_lift, 0)
@@ -1258,7 +1268,7 @@ func fk(hip: Vector3, q0: Quaternion) -> Dictionary:
 
 ## Posição (mundo) de um osso no quadro desenhado.
 func bone_pos(b: int) -> Vector3:
-	return global_transform * sk.get_bone_global_pose(b).origin
+	return (global_transform if is_inside_tree() else Mount.world(self)) * sk.get_bone_global_pose(b).origin
 
 
 func bone_xf(b: int) -> Transform3D:

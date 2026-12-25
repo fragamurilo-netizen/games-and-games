@@ -2320,7 +2320,7 @@ func _stick(m: Mover, dt: float) -> void:
 		a.ik = {}
 		top = a.to_local(a.palm(1))
 		dirv = (Vector3(-0.3, -0.5, 0.8)).normalized()
-	var x := a.global_transform
+	var x := Mount.world(a)
 	var wt := x * top
 	var wd := (x.basis * dirv).normalized()
 	var fw := (x.basis * Vector3(0, 0, 1)).normalized()

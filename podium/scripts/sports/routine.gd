@@ -1306,7 +1306,7 @@ func _d_fita(v: View, dt: float) -> void:
 		a.ik = {"mao_d": {"pos": hand + off, "w": 1.0}}
 	else:
 		a.ik = {}
-	d["out"] = (a.global_basis * (off + Vector3(0, 0.05, 0.12))).normalized()
+	d["out"] = (Mount.world(a).basis * (off + Vector3(0, 0.05, 0.12))).normalized()
 
 
 func _ribbon(v: View, dt: float) -> void:

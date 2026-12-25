@@ -354,13 +354,13 @@ func _podium_scene(w: Node3D) -> void:
 		var chest: Vector3 = a.gp[2]
 		var hu := a.height() / 1.75
 		var y := a.height() * 0.70 - chest.y
-		var zc := 0.178 * hu - chest.z
+		var zc := 0.200 * hu - chest.z          # o peito esculpido e o agasalho são mais cheios que o corpo antigo
 		# fita larga que desce dos ombros em V e medalha com aro, relevo e argola
 		m.color(Color("#2457c8"), 0.85)
 		for s: float in [-1.0, 1.0]:
 			var top := Vector3(0.085 * s * hu, y + 0.30 * hu, 0.02 * hu - chest.z)
 			var mid := Vector3(0.075 * s * hu, y + 0.20 * hu, zc * 0.86)
-			var low := Vector3(0.012 * s * hu, y + 0.035 * hu, zc + 0.004)
+			var low := Vector3(0.012 * s * hu, y + 0.035 * hu, zc + 0.022)
 			for q: Array in [[top, mid], [mid, low]]:
 				var d: Vector3 = ((q[1] as Vector3) - (q[0] as Vector3))
 				var sd := d.cross(Vector3(0, 0, 1)).normalized() * 0.013
@@ -368,8 +368,8 @@ func _podium_scene(w: Node3D) -> void:
 				m.quad((q[0] as Vector3) + sd, (q[0] as Vector3) - sd, (q[1] as Vector3) - sd, (q[1] as Vector3) + sd)
 		var mc: Color = [Hud.GOLD, Hud.SILVER, Hud.BRONZE][i]
 		m.color(mc, 0.22)
-		m.ring(Vector3(0, y + 0.028 * hu, zc + 0.006), 0.011, 0.003, Vector3(0, 0, 1), 10, 5)
-		m.at(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, y - 0.035 * hu, zc + 0.008)))
+		m.ring(Vector3(0, y + 0.028 * hu, zc + 0.024), 0.011, 0.003, Vector3(0, 0, 1), 10, 5)
+		m.at(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, y - 0.035 * hu, zc + 0.034)))
 		m.lathe(Vector3.ZERO, [[0.0, -0.006], [0.050, -0.006], [0.056, -0.002], [0.056, 0.002], [0.050, 0.006], [0.040, 0.004], [0.036, 0.007], [0.0, 0.008]], 28)
 		m.color(mc.lightened(0.25), 0.18)
 		m.lathe(Vector3.ZERO, [[0.0, 0.008], [0.018, 0.008], [0.018, 0.0105], [0.0, 0.0105]], 5)

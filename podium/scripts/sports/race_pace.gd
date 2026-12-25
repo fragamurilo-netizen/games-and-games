@@ -466,7 +466,7 @@ func _place(i: int, dt: float) -> void:
 			a.set_rig(Moves.crawl(ph, 0.8, maxf(0.0, sin(TAU * ph / 2.0)) if fposmod(ph, 2.0) > 1.0 else 0.0), 0.3)
 			var f: GPUParticles3D = fx[i]
 			f.emitting = v > 0.8
-			f.global_position = t * Vector3(0, 0.05, -0.75)
+			f.position = t * Vector3(0, 0.05, -0.75)
 	if S["modo"] != "swim" and fx.size() > i:
 		(fx[i] as GPUParticles3D).emitting = false
 

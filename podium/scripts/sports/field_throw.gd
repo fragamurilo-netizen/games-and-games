@@ -561,7 +561,7 @@ func _release_keys(a: Athlete) -> Array:
 
 func _hold_item() -> void:
 	var a := A()
-	a._apply()
+	a.repose()
 	var p := a.palm(1)
 	match kind:
 		"peso":
