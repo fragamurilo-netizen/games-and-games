@@ -1,14 +1,21 @@
 extends Node
 ## Joga uma prova sozinho. --ev=ID  --fotos=1.5,4,9 (com --foto no run.sh)  --out=/tmp/x  --max=240
+## --sem3d fotografa só o placar (com --stub, várias provas por minuto).
 ## Sem fotos, roda sem tela o mais rápido possível e confere o resultado.
 var hud: Hud
 
 func _ready() -> void:
 	var a := {}
 	for s in OS.get_cmdline_user_args():
+		if s == "--stub":
+			a["stub"] = "1"
 		if "=" in s:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
 	TvCam.mode = int(a.get("cam", 0))
+	if OS.get_cmdline_user_args().has("--sem3d"):
+		# só o placar, sobre um fundo liso: rápido, para conferir muitas provas
+		get_viewport().disable_3d = true
+		RenderingServer.set_default_clear_color(Color("#5b7a62"))
 	var ids: PackedStringArray = str(a.get("ev", "100m")).split(",")
 	var bad := 0
 	for id in ids:
