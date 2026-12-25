@@ -290,6 +290,7 @@ func _tackle(m: Mover, _slide := false) -> void:
 	cam.shake = maxf(cam.shake, 0.2)
 	Ctl.rumble(0.7, 0.3, 0.18)
 	o.act(FALL, 0.0, -1.0)
+	o.body_fall((o.p - m.p).normalized() * 2.4 + o.v * 0.35, 1.9)
 	o.data["stun"] = 1.9
 	o.v *= 0.5
 	o.go(o.p)

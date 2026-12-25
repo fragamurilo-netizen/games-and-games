@@ -1008,6 +1008,32 @@
    "duracao": 0.85,
    "laco": false,
    "fonte": "UAL PickUp_Table"
+  },
+  "levantar_brucos": {
+   "inicio": 9410,
+   "quadros": 146,
+   "duracao": 2.4333,
+   "laco": false,
+   "pico": {
+    "mao_e": 0.633,
+    "mao_d": 0.95,
+    "pe_e": 1.783,
+    "pe_d": 2.083
+   },
+   "fonte": "CMU 139_16"
+  },
+  "levantar_costas": {
+   "inicio": 9556,
+   "quadros": 211,
+   "duracao": 3.5167,
+   "laco": false,
+   "pico": {
+    "mao_e": 1.883,
+    "mao_d": 2.7,
+    "pe_e": 2.2,
+    "pe_d": 1.867
+   },
+   "fonte": "CMU 140_09"
   }
  }
 }

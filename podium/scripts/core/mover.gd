@@ -45,6 +45,11 @@ var _j0 := -1.0
 var _jt := 0.0
 var _jh := 0.0
 var _ph := randf()
+var _yv := 0.0                     # giro do corpo (rad/s)
+var _fall_t := -1.0                # queda em curso (body_fall)
+var _fall_len := 1.8
+var _fall_push := Vector3.ZERO
+var _still := 1.0                  # tempo parado
 ## Para onde os olhos vão (Vector3 no mundo). Sem isso, a cabeça segue o contato da ação ou o ponto de `face`.
 var watch: Variant = null
 var _life := randf() * 20.0
@@ -91,6 +96,34 @@ func act(kk: Array, from := 0.0, end := -1.0, contact: Variant = null, ct_time :
 	ct_t = ct_time
 	k_spd = spd
 	clip_t = 0.0
+
+
+## Só a imagem: durante a ação ou o atordoamento em curso o corpo cai com física, empurrado para push (m/s, mundo),
+## fica no chão e levanta a tempo. total: segundos entre cair e estar de pé. Não muda onde o jogador está nem o que pode fazer.
+func body_fall(push: Vector3, total := 1.8) -> void:
+	_fall_t = 0.0
+	_fall_len = total
+	_fall_push = push
+
+
+## Um passo da queda. Devolve true enquanto o corpo está por conta dela.
+func _falling(dt: float) -> bool:
+	if _fall_t < 0.0:
+		return false
+	if _fall_t == 0.0:
+		a.tumble(_fall_push)
+	_fall_t += dt
+	var up := minf(1.15, _fall_len * 0.55)
+	# precisou andar antes da hora: levanta já
+	if _fall_t > 0.7 and v.length() > 1.2:
+		_fall_len = minf(_fall_len, _fall_t + 0.75)
+		up = 0.75
+	if a.mode == 4 and _fall_t >= _fall_len - up:
+		a.rise(maxf(_fall_len - _fall_t, 0.6))
+	if _fall_t >= _fall_len:
+		_fall_t = -1.0
+		return false
+	return true
 
 
 func clip(c: String, o: Dictionary, dur: float) -> void:
@@ -181,7 +214,10 @@ func step(dt: float, anim := true) -> void:
 		var f: Vector3 = (face as Vector3) - p
 		if Vector2(f.x, f.z).length() > 0.15:
 			want_yaw = atan2(f.x, f.z)
+	var yaw0 := yaw
 	yaw = lerp_angle(yaw, want_yaw, 1.0 - exp(-dt * turn))
+	if dt > 0.0:
+		_yv = lerpf(_yv, wrapf(yaw - yaw0, -PI, PI) / dt, 0.4)
 	a.position = Vector3(p.x, p.y + y, p.z)
 	if dt > 0.0 and (inert or _ln.length_squared() > 1e-7 or (v - v0).length() > 0.02):
 		# sem `inert` o corpo também inclina ao arrancar, frear e fazer curva, só que menos
@@ -198,15 +234,24 @@ func step(dt: float, anim := true) -> void:
 			w = null
 		a.look = w
 	if not anim:
+		_fall_t = -1.0
 		return
-	if k >= 0.0:
+	if _falling(dt):
+		pass
+	elif k >= 0.0:
 		var rk := _pose_keys(dt)
 		_sink(rk)
 		a.set_rig(rk, 0.08)
 	elif clip_t > 0.0:
 		pass
-	elif running:
-		a.run_at(sp)
+	elif y <= 0.02 and _moving(sp, dt):
+		# corrida, freada, curva e passo de lado saem do movimento gravado; quem anda devagar mantém os braços da espera
+		var g: Dictionary = (STANCE[stance] as Dictionary).duplicate()
+		_scale(g)
+		a.guard = g
+		a.guard_w = (0.85 if stance in ["marca", "goleiro", "rede"] else 0.5) * (1.0 - smoothstep(1.2, 4.2, sp)) if not running else 0.0
+		a.crouch = {"baixa": 0.08, "marca": 0.05, "goleiro": 0.05}.get(stance, 0.0) * (1.0 - smoothstep(1.5, 4.5, sp)) - minf(_dip, 0.0)
+		a.drive(v, want, _yv)
 	else:
 		var r: Dictionary = (STANCE[stance] as Dictionary).duplicate()
 		r.merge(FT)
@@ -214,6 +259,15 @@ func step(dt: float, anim := true) -> void:
 		_shuffle(r, dt)
 		_sink(r)
 		a.set_rig(r, 0.16)
+
+
+## Está se deslocando ou virando no lugar? Depois de parar, a freada gravada ainda termina antes da postura de espera.
+func _moving(sp: float, dt: float) -> bool:
+	if sp > 0.45 or absf(_yv) > 1.3 and sp > 0.05 or absf(_yv) > 2.2:
+		_still = 0.0
+		return true
+	_still += dt
+	return a.mode == 3 and _still < 0.32
 
 
 ## Desce o quadril da marionete (os pés ficam no chão e os joelhos dobram).

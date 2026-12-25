@@ -114,7 +114,7 @@ func _make(vi: int, d: Dictionary) -> void:
 	# poses
 	var a := Athlete.create(spec, kit, built)
 	add_child(a)
-	a._blend_len = 0.0
+	a._snap_len = 0.0
 	var s := a.hip_h / 0.95
 	var F := -0.30                       # piso do degrau; o assento fica em 0.06
 	var sit := {"hip": Vector3(0, 0.16, -0.02), "rot": Vector3(-10, 0, 0), "fl": Vector3(0.13, F + 0.085, 0.36), "fr": Vector3(-0.13, F + 0.085, 0.34), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1),
@@ -144,7 +144,7 @@ func _make(vi: int, d: Dictionary) -> void:
 	for pi in poses.size():
 		a.grip = [0.85, 0.85] if pi == 5 else [0.15, 0.15]
 		a.set_rig(poses[pi], 0.0)
-		a._blend_len = 0.0
+		a._snap_len = 0.0
 		a.advance(0.0)
 		var X: Array[Transform3D] = []
 		for b in a.sk.get_bone_count():

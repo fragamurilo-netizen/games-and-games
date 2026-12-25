@@ -607,6 +607,8 @@ func _me(dt: float) -> void:
 		r["fall"] = float(r["fall"]) - dt
 		r["v"] = move_toward(float(r["v"]), 0.0, dt * 14.0)
 		r["s"] += float(r["v"]) * dt
+		if float(r["fall"]) < 1.15 and runner(me).fallen():
+			runner(me).rise(1.15)
 		if float(r["fall"]) <= 0.0:
 			hud.pop("DE PÉ!", Hud.WHITE)
 			runner(me).play("corrida", {"blend": 0.3})

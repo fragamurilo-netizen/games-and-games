@@ -743,6 +743,11 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		if full and pw > 1.0:
 			cheer(clampf(0.3 + dm * 0.04, 0.2, 0.9))
 	cam.shake = maxf(cam.shake, 0.12 * pw * (1.0 if full else 0.3))
+	if draw_anim:
+		# o corpo de quem leva cede na direção do golpe; no gancho e no cruzado a cabeça também gira
+		var side := 1.0 if str(m["l"]).ends_with("_e") else -1.0
+		var turn := side * (0.9 if str(m.get("kind", "")) in ["gancho", "giro"] else 0.25)
+		oa.shove(oa.global_position - (F[i]["a"] as Athlete).global_position, clampf(float(m["dmg"]) * pw / 8.0, 0.25, 1.5) * (1.0 if full else 0.35), 1.0 if high else 0.35, turn)
 	# no taekwondo quem acerta primeiro corta o chute que o outro ainda não soltou
 	if full and o["st"] != "golpe" or full and float(m["dmg"]) * pw > 6.5 or full and tkd and not o["hit"]:
 		o["st"] = "dor"
@@ -811,7 +816,7 @@ func _down(i: int) -> void:
 	a.layers = {}
 	a.ik = {}
 	a.hip_offset = Vector3.ZERO
-	a.play("queda", {"blend": 0.1, "loop": false, "speed": 1.25})
+	a.play("queda", {"blend": 0.1, "loop": false, "speed": 1.25, "awake": 0.25})
 	a.clip_loop = false
 	Sfx.play("queda", 1.0)
 	cheer(1.0)
@@ -838,6 +843,8 @@ func _counting(dt: float) -> void:
 		slow = 1.0
 	var i := 0 if F[0]["st"] == "queda" else 1
 	var o: Dictionary = F[i]
+	if draw_anim and (o["a"] as Athlete).fallen() and rise > 0.45:
+		(o["a"] as Athlete).rise(2.0)        # começa a se levantar quando a contagem vai bem
 	if st_t > 1.2:
 		var c0 := int(count)
 		count += dt * 1.25
@@ -856,7 +863,7 @@ func _counting(dt: float) -> void:
 		o["hp"] = 42.0
 		o["sta"] = 70.0
 		o["st"] = "livre"
-		(o["a"] as Athlete).play("guarda", {"blend": 0.5})
+		(o["a"] as Athlete).play("guarda", {"blend": 0.35})
 		st = "luta"
 		hud.pop("LEVANTOU!", Hud.WHITE)
 		PropsLutas.ref_sign(ref_st, "frente", 0.8)

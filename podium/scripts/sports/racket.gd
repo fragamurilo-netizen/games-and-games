@@ -1488,6 +1488,9 @@ func _point(w: int, why: String) -> void:
 	slow = 1.0
 	spot.visible = false
 	pts2[w] += 1
+	for i in 2:
+		for a: Athlete in (home if i == 0 else away):
+			a.feel("garra" if i == w else "frustrado", 0.8, 1.5)
 	streak[w] += 1
 	streak[1 - w] = 0
 	stat["pts"] += 1
@@ -1913,8 +1916,15 @@ func _pose(dt: float) -> void:
 		else:
 			f["yaw"] = lerp_angle(float(f["yaw"]), 0.0, 1.0 - exp(-dt * 12.0))
 			var r := Strokes.one(a, Strokes.FOREHAND, 0.0)
-			_steps(f, r, v, dt, a, 1.0)
-			a.set_rig(r, 0.14)
+			if sp > 0.5 or (a.mode == 3 and sp > 0.2):
+				# deslocamento de lado e recuo saem do movimento gravado, com a raquete na posição de espera
+				a.guard = r.duplicate()
+				a.guard_w = 0.9
+				a.crouch = 0.05
+				a.drive(v, v, 0.0)
+			else:
+				_steps(f, r, v, dt, a, 1.0)
+				a.set_rig(r, 0.18)
 		a.grip = [0.4, 1.0]
 		# os olhos acompanham a bola (ou a peteca) durante o jogo
 		a.look = ball.global_position if ball != null and ball.visible and ball.is_inside_tree() and a.global_position.distance_to(ball.global_position) > 0.7 else null

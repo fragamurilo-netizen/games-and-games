@@ -359,6 +359,8 @@ func _move(i: int, dt: float) -> void:
 		return
 	if float(r["down"]) > 0.0:
 		r["down"] = float(r["down"]) - dt
+		if float(r["down"]) < 0.8 and ath[i].fallen():
+			ath[i].rise(0.8)
 		r["v"] = maxf(v - dt * 9.0, 0.0)
 		r["s"] = s + float(r["v"]) * dt
 		r["y"] = height(float(r["s"]), x)

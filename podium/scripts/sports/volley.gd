@@ -1150,7 +1150,10 @@ func _floor() -> void:
 	server = w
 	# quem fez o ponto comemora no lugar; os outros correm para a roda no meio da quadra
 	var hero: Mover = M[w][last_i] if last == w else null
+	for m: Mover in M[1 - w]:
+		m.a.feel("frustrado", 0.8, 1.6)
 	for m: Mover in M[w]:
+		m.a.feel("euforia", 0.8, 1.8)
 		if m.k >= 0.0 or m.air():
 			continue
 		if m == hero or beach:
