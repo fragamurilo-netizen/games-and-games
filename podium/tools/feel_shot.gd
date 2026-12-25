@@ -22,6 +22,7 @@ func _ready() -> void:
 			a.set_process(false)
 			a.breathe = false
 			w.add_child(a)
+			a.set_process(false)       # ao entrar na cena o Godot liga de novo
 			a.set_rig({}, 0.0)
 			var q := emos[k].split(":")
 			for i in 60:

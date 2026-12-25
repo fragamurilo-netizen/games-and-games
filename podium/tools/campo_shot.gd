@@ -34,6 +34,7 @@ func _ready() -> void:
 			var a := Athlete.create(spec, kit, built)
 			a.set_process(false)
 			hold.add_child(a)
+			a.set_process(false)
 			var m := Mover.new(a, Vector3.ZERO)
 			m.inert = true
 			m._ph = 0.2

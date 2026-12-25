@@ -2,19 +2,16 @@ class_name FaceRig
 extends RefCounted
 ## O rosto de um atleta, quadro a quadro: para onde os olhos vão, quando pisca, o que ele sente e quanto se esforça.
 ##
-## Tudo vira canais de 0 a 1 (CH), que movem os ossos do rosto; se a malha trouxer formas com os mesmos nomes
-## (blend shapes), a forma fica com o canal e o osso não se mexe por ele.
+## Tudo vira canais de 0 a 1, na ordem de FineHead.CHANNELS, que deformam pele, barba, dentes e língua juntos.
 ## Quem usa: Athlete.feel("feliz", 1.0, 3.0), Athlete.hurt(0.8), Athlete.say("vamos lá") e o humor de fundo `mood`.
 
 const Bn := preload("res://scripts/athlete/bones.gd")
 
 enum { PISCAR_E, PISCAR_D, ABERTOS, APERTA, TESTA_DENTRO, TESTA_FORA, FRANZIR, NARIZ, SORRISO_E, SORRISO_D, TRISTE, BOCA, APERTADOS, ESTICA, BICO, BOCHECHA, TOTAL }
-const CH := ["piscar_e", "piscar_d", "olhos_abertos", "aperta", "testa_dentro", "testa_fora", "franzir", "nariz", "sorriso_e", "sorriso_d",
-	"triste", "boca", "labios_apertados", "labios_estica", "bico", "bochecha"]
 
 ## O que cada emoção faz no rosto. Valores no auge; a intensidade vem de fora.
 const FEEL := {
-	"feliz": {SORRISO_E: 0.8, SORRISO_D: 0.8, BOCHECHA: 0.6, APERTA: 0.35, BOCA: 0.12},
+	"feliz": {SORRISO_E: 1.0, SORRISO_D: 1.0, BOCHECHA: 0.7, APERTA: 0.4, BOCA: 0.16, ESTICA: 0.25},
 	"euforia": {SORRISO_E: 1.0, SORRISO_D: 1.0, BOCHECHA: 0.8, APERTA: 0.45, BOCA: 0.75, TESTA_FORA: 0.5, TESTA_DENTRO: 0.4},
 	"garra": {FRANZIR: 0.7, NARIZ: 0.6, ESTICA: 0.7, BOCA: 0.55, APERTA: 0.6, BOCHECHA: 0.35},
 	"concentrado": {FRANZIR: 0.42, APERTA: 0.32, APERTADOS: 0.30},
@@ -61,16 +58,13 @@ var _talk := ""                    # letras que faltam falar
 var _talk_t := 0.0
 var _syl := [0.0, 0.0, 0.0, 0.0]
 var _rg := RandomNumberGenerator.new()
-var _mesh: Array = []              # [MeshInstance3D, [índice da forma por canal]]
-var _has := PackedByteArray()      # canal tem forma na malha
-var _found := false
-var _owed := 0.0
+var _mesh: MeshInstance3D = null
+var _out := PackedFloat32Array()
 
 
 func _init(sem := 0) -> void:
 	val.resize(TOTAL)
 	_want.resize(TOTAL)
-	_has.resize(TOTAL)
 	_rg.seed = sem + 5
 	asym = _rg.randf_range(-0.16, 0.16)
 	_blink = _rg.randf_range(0.3, 3.0)
@@ -259,61 +253,18 @@ func _lids(a: Athlete, dt: float, shut: float) -> void:
 		val[c] = maxf(slow, b)
 
 
-func _find(sk: Skeleton3D) -> void:
-	_found = true
-	for n in sk.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		if mi.mesh == null or not (mi.mesh is ArrayMesh) or mi.get_blend_shape_count() == 0:
-			continue
-		var idx := PackedInt32Array()
-		var any := false
-		for c in TOTAL:
-			var k := mi.find_blend_shape_by_name(CH[c])
-			idx.append(k)
-			if k >= 0:
-				any = true
-				_has[c] = 1
-		if any:
-			_mesh.append([mi, idx])
-
-
-## Leva os canais à malha e aos ossos.
+## Leva os canais ao rosto (FineHead) e o olhar aos ossos dos olhos.
 func apply(sk: Skeleton3D) -> void:
-	if not _found:
-		_find(sk)
-	for e: Array in _mesh:
-		var mi: MeshInstance3D = e[0]
-		var idx: PackedInt32Array = e[1]
-		for c in TOTAL:
-			if idx[c] >= 0:
-				mi.set_blend_shape_value(idx[c], val[c])
-	var v := val
-	if not _mesh.is_empty():
-		v = val.duplicate()
-		for c in TOTAL:
-			if _has[c]:
-				v[c] = 0.0
-	var u := sk.get_bone_rest(Bn.CABECA).origin.length() / 0.11
-	# mandíbula
-	var op := v[BOCA] * (1.0 - 0.6 * v[APERTADOS])
-	sk.set_bone_pose_position(Bn.MANDIBULA, sk.get_bone_rest(Bn.MANDIBULA).origin + Vector3(0, -0.016 * op, -0.003 * op) * u)
-	for s: int in [1, -1]:
-		var sm := v[SORRISO_E if s == 1 else SORRISO_D] + (0.10 if _has[SORRISO_E] == 0 else 0.0)
-		var bc := Bn.BOCA_E if s == 1 else Bn.BOCA_D
-		var x := 0.0062 * sm + 0.0052 * v[ESTICA] - 0.0070 * v[BICO]
-		var y := 0.0078 * sm - 0.0064 * v[TRISTE] - 0.003 * op - 0.0012 * v[ESTICA] + 0.0012 * v[NARIZ]
-		sk.set_bone_pose_position(bc, sk.get_bone_rest(bc).origin + Vector3(s * x, y, -0.0016 * sm + 0.0028 * v[BICO] - 0.001 * v[APERTADOS]) * u)
-		var bb := Bn.SOBRANCELHA_E if s == 1 else Bn.SOBRANCELHA_D
-		var inn := v[TESTA_DENTRO]
-		var out := v[TESTA_FORA]
-		var fr := v[FRANZIR]
-		sk.set_bone_pose_position(bb, sk.get_bone_rest(bb).origin + Vector3(-s * 0.0034 * fr, 0.0070 * (inn + out) * 0.5 - 0.0052 * fr + 0.0004, 0.0) * u)
-		# a ponta de dentro sobe na tristeza e desce na raiva
-		sk.set_bone_pose_rotation(bb, Quaternion(Vector3(0, 0, 1), deg_to_rad(s * (-9.0 * (inn - out) + 8.0 * fr))))
-		var bl := Bn.PALPEBRA_E if s == 1 else Bn.PALPEBRA_D
-		var ly := val[PISCAR_E if s == 1 else PISCAR_D] if _has[PISCAR_E] == 0 else 0.0
+	if _mesh == null:
+		_mesh = sk.get_node_or_null("Mesh") as MeshInstance3D
+	if _mesh != null:
+		_out = val.duplicate()
 		# a pálpebra acompanha o olhar para baixo e para cima
-		var lid := 26.0 * ly - 2.5 * (1.0 - ly) + (1.0 - ly) * (6.0 * v[APERTA] - 4.5 * v[ABERTOS] - 0.28 * _eye.y)
-		sk.set_bone_pose_rotation(bl, Quaternion(Vector3.RIGHT, deg_to_rad(clampf(lid, -8.0, 27.0))))
-		var be := Bn.OLHO_E if s == 1 else Bn.OLHO_D
-		sk.set_bone_pose_rotation(be, Quaternion(Vector3.UP, deg_to_rad(_eye.x)) * Quaternion(Vector3.RIGHT, deg_to_rad(-_eye.y)))
+		var down := clampf(-_eye.y * 0.014, -0.12, 0.34)
+		for c in [PISCAR_E, PISCAR_D]:
+			_out[c] = clampf(val[c] + maxf(down, 0.0) * (1.0 - val[c]), 0.0, 1.0)
+		_out[ABERTOS] = clampf(maxf(val[ABERTOS], -down * 2.0) * (1.0 - val[PISCAR_E]), 0.0, 1.0)
+		_out[BOCA] = val[BOCA] * (1.0 - 0.6 * val[APERTADOS])
+		FineHead.express_v(_mesh, _out)
+	for s: int in [1, -1]:
+		sk.set_bone_pose_rotation(Bn.OLHO_E if s == 1 else Bn.OLHO_D, Quaternion(Vector3.UP, deg_to_rad(_eye.x)) * Quaternion(Vector3.RIGHT, deg_to_rad(-_eye.y)))

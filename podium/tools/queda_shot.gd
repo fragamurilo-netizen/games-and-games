@@ -33,6 +33,7 @@ func _ready() -> void:
 			var a := Athlete.create(spec, kit, built)
 			a.set_process(false)
 			hold.add_child(a)
+			a.set_process(false)
 			a.play("guarda" if rows[r] == "soco" else "corrida_leve", {"blend": 0.0})
 			for i in 30:
 				a.advance(1.0 / 60.0)

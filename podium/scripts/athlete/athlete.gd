@@ -960,10 +960,12 @@ func _exert(dt: float) -> void:
 	suor = maxf(suor, cansaco * 0.9)
 	if absf(suor - _suor_was) > 0.02:
 		_suor_was = suor
-		var m: ShaderMaterial = body.get("skin")
-		if m != null:
-			m.set_shader_parameter("suor", suor)
-			m.set_shader_parameter("esforco", clampf(cansaco * 0.7 + esforco * 0.3, 0.0, 1.0))
+		for part: String in ["skin", "fur", "fios"]:
+			var m: ShaderMaterial = body.get(part)
+			if m != null:
+				m.set_shader_parameter("suor", suor)
+		if body.has("skin"):
+			(body["skin"] as ShaderMaterial).set_shader_parameter("esforco", clampf(cansaco * 0.7 + esforco * 0.3, 0.0, 1.0))
 
 
 static var _cam_f := -1
