@@ -1,7 +1,7 @@
 # Podium: passagem de trabalho
 
-Atualizado em 25/12/2026. Versão **1.1.0**. Branch com tudo junto: `claude/podium-1.1-juncao`, que saiu da integração
-(`claude/project-thread-u9rf15`, PR #300). **152 provas de 49 esportes**, masculino e feminino.
+Atualizado em 25/12/2026. Versão **1.1.0**. Tudo está no PR #300 (`claude/project-thread-u9rf15`); a junção
+foi feita em `claude/podium-1.1-juncao` e levada para lá. **152 provas de 49 esportes**, masculino e feminino.
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md), em `docs/` e no código.
 
 ### O que entrou na 1.1
@@ -19,7 +19,7 @@ Cada frente tem o seu relato em `docs/`: [menus](docs/menus.md), [personagens](d
 | Física de cabelo e roupa, músculo, afro, barba | nunca chegou ao GitHub | **refeita** aqui |
 | Jogo inteiro no controle | nunca chegou ao GitHub | **refeito** aqui |
 
-As conversas originais de personagens e de menus pararam com trabalho não enviado. Se voltarem, partam desta branch: a
+As conversas originais de personagens e de menus pararam com trabalho não enviado. Se voltarem, partam do PR #300: a
 versão delas de cabelo, roupa e controle mexe nos mesmos arquivos.
 
 Defeitos que só apareceram com tudo junto, já corrigidos:

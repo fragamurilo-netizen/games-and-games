@@ -1,7 +1,7 @@
 # Podium: auditoria e divisão do trabalho
 
-> **Junção de 25/12/2026.** As cinco frentes estão juntas na branch `claude/podium-1.1-juncao`, que saiu da integração
-> (`claude/project-thread-u9rf15`, commit `4bf719c4`). O que entrou, os testes e o que falta estão no começo do
+> **Junção de 25/12/2026.** As cinco frentes estão juntas no PR #300
+> (`claude/project-thread-u9rf15`), pela branch `claude/podium-1.1-juncao`. O que entrou, os testes e o que falta estão no começo do
 > [HANDOFF.md](HANDOFF.md). A tabela abaixo é o retrato de antes da 1.1; a coluna "Depois" diz como ficou.
 
 25/12/2026, sobre a versão 1.0 (152 provas). Branch de partida e de integração: `claude/project-thread-u9rf15`, pasta `podium/`.
