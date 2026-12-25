@@ -20,7 +20,7 @@ const HAIRS := {
 # penteados em fitas de fios (HairCards); os de HAIRS que não estão aqui são os cartões do MakeHuman
 const FIOS := {
 	"curto1": "curto", "curto2": "social", "curto3": "franjinha", "curto4": "curto", "baguncado": "medio", "topete": "escovado", "ondulado": "medio",
-	"cacheado": "cacheado", "rabo": "rabo", "rabo_alto": "rabo_alto", "tranca": "tranca", "tranca2": "tranca", "coque": "coque", "coque2": "coque_baixo",
+	"cacheado": "cacheado", "afro": "afro", "rabo": "rabo", "rabo_alto": "rabo_alto", "tranca": "tranca", "tranca2": "tranca", "coque": "coque", "coque2": "coque_baixo",
 	"chanel": "chanel", "chanel2": "chanel", "invertido": "chanel", "longo": "longo", "nago": "nago", "trancinha": "nago",
 }
 # cabelo cortado rente, modelado em camadas sobre o couro: comprimento em metros
@@ -879,6 +879,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	mi.skeleton = NodePath("..")
 	mi.skin = sk.create_skin_from_rest_transforms()
 	mi.set_instance_shader_parameter("expr_k", r.get("olho", Vector4(1, 1, 0, 0)))
+	Muscle.attach(sk, mi, float(spec.get("musculo", 0.6)))
 	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp}
 
 

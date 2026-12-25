@@ -1,11 +1,11 @@
 // Expressões do rosto (scripts/athlete/fine_head.gd). Chame rosto(VERTEX, NORMAL, TANGENT, CUSTOM2) no começo do vertex().
 uniform sampler2D expr_tex : filter_nearest, repeat_disable;
 uniform int expr_rows = 1;
-instance uniform vec4 expr_a = vec4(0.0);   // piscar_e, piscar_d, olhos_abertos, aperta
-instance uniform vec4 expr_b = vec4(0.0);   // testa_dentro, testa_fora, franzir, nariz
-instance uniform vec4 expr_c = vec4(0.0);   // sorriso_e, sorriso_d, triste, boca
-instance uniform vec4 expr_d = vec4(0.0);   // labios_apertados, labios_estica, bico, bochecha
-instance uniform vec4 expr_k = vec4(1.0, 1.0, 0.0, 0.0);   // abertura do olho, escala do corpo, quanto a pálpebra já fica baixa
+instance uniform vec4 expr_a : instance_index(0) = vec4(0.0);   // piscar_e, piscar_d, olhos_abertos, aperta
+instance uniform vec4 expr_b : instance_index(1) = vec4(0.0);   // testa_dentro, testa_fora, franzir, nariz
+instance uniform vec4 expr_c : instance_index(2) = vec4(0.0);   // sorriso_e, sorriso_d, triste, boca
+instance uniform vec4 expr_d : instance_index(3) = vec4(0.0);   // labios_apertados, labios_estica, bico, bochecha
+instance uniform vec4 expr_k : instance_index(4) = vec4(1.0, 1.0, 0.0, 0.0);   // abertura do olho, escala do corpo, quanto a pálpebra já fica baixa
 
 vec3 rosto_tangente(vec3 n) {
 	vec3 ax = abs(n.x) > 0.7 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);

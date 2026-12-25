@@ -14,6 +14,40 @@ uniform int sub = 0;                // estampa tom sobre tom da camisa (0 = lisa
 uniform float crest = 0.0;          // escudo no peito esquerdo       // cinto com passadores na calça (beisebol)
 // Casca do uniforme: UV2.x = 0 peça de cima, 1 peça de baixo, 2 saia; UV2.y = folga (dobras aparecem mais)
 
+vec3 sobe(vec3 n, vec3 v, float h) {
+	vec3 a = dFdx(v);
+	vec3 b = dFdy(v);
+	vec3 r1 = cross(b, n);
+	vec3 r2 = cross(n, a);
+	float d = dot(a, r1);
+	return normalize(max(abs(d), 1e-12) * n - sign(d) * (dFdx(h) * r1 + dFdy(h) * r2));
+}
+
+// Dobras que nascem do corte: raios saindo da axila e pregas moles na cintura e no cotovelo. Altura em metros.
+float prega(bool bottom, float solta) {
+	if (bottom) {
+		// virilha e atrás do joelho
+		vec2 q = vec2(abs(c0.x) * 0.19 - 0.02, c1.y * limbs_m - 0.02);
+		float an = atan(q.y, q.x);
+		float r = length(q);
+		return 0.0034 * (noise2(vec2(an * 4.5 + seed * 7.0, 2.0 + sign(c0.x) * 3.0)) - 0.5) * exp(-r / 0.11) * smoothstep(0.01, 0.05, r) * solta;
+	}
+	vec2 p = vec2(abs(c0.x) * 0.19, c1.z * torso_m);
+	float lado = sign(c0.x) * 3.0 + sign(c0.y) * 7.0;
+	float h = 0.0;
+	if (c0.z < 0.5) {
+		vec2 q = p - vec2(0.165, 0.80 * torso_m);
+		float r = length(q);
+		h += 0.0050 * (noise2(vec2(atan(q.y, q.x) * 5.0 + seed * 9.0, lado)) - 0.5) * exp(-r / 0.075) * smoothstep(0.008, 0.04, r);
+		float mole = noise2(vec2(p.y * 62.0 + 2.6 * noise2(vec2(p.x * 22.0 + lado, p.y * 8.0)), c0.x * 1.7 + seed * 5.0 + lado));
+		h += 0.0034 * (mole - 0.5) * exp(-pow((c1.z - 0.30) / 0.17, 2.0));
+	} else {
+		float al = c1.x * arm_m;
+		h += 0.0030 * (noise2(vec2(al * 70.0 + 2.0 * noise2(vec2(c0.y * 30.0, al * 9.0)), c0.y * 14.0 + lado)) - 0.5) * exp(-pow((c1.x - 0.5) / 0.16, 2.0));
+	}
+	return h * solta;
+}
+
 void fragment() {
 	bool bottom = UV2.x > 0.5;
 	bool skirt = UV2.x > 1.5;
@@ -165,7 +199,10 @@ void fragment() {
 		NORMAL = -NORMAL;
 		c *= 0.4;
 	}
-	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.15 * amt);
+	float pr = skirt ? 0.0 : prega(bottom, 0.25 + 0.75 * loose);
+	NORMAL = sobe(NORMAL, VERTEX, pr);
+	c *= 1.0 + clamp(pr * 90.0, -0.16, 0.08);
+	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.35 * amt);
 	// a trama só existe de perto: de longe ela viraria faixas que tremem
 	float trama = clamp(1.6 - px_m * 1300.0, 0.0, 1.0);
 	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.30 * trama);

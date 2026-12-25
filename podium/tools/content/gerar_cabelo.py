@@ -296,6 +296,16 @@ def cacheado(rng):
                    seg=8, onda=1.5, freq=1.9, mecha=1.5, rola=1.2, ponta=0.5)
 
 
+def afro(rng):
+    """Black power curto: cachos miúdos para todos os lados, com contorno redondo."""
+    def rumo(q, n, t):
+        k = q * 330.0
+        return uni(q - C) * 1.0 + 1.0 * np.stack([np.sin(k[:, 1] + t * 15), np.sin(k[:, 2] + t * 13), np.sin(k[:, 0] + t * 14)], 1)
+    return camadas(rng, [(1300, 0.004, 0.011, 1, 6), (1500, 0.014, 0.010, 2, 7), (900, 0.022, 0.009, 3, 7)], rumo,
+                   lambda p, r: (0.058 + 0.030 * altura(p, 0.0, 0.10)) * (0.55 + 0.5 * r.random(len(p))),
+                   testa=0.063, sobe=1.6, seg=6, onda=0.5, freq=2.0, mecha=0.9, rola=1.5, ponta=0.6)
+
+
 SOLTA = np.zeros(0)                       # quanto cada fio foge da risca, para os lados se cruzarem
 
 
@@ -483,7 +493,7 @@ def nago(rng):
     return out
 
 
-ESTILOS = {f.__name__: f for f in (curto, social, escovado, franjinha, medio, cacheado, rabo, rabo_alto, tranca, coque, coque_baixo, chanel, longo, nago)}
+ESTILOS = {f.__name__: f for f in (curto, social, escovado, franjinha, medio, cacheado, afro, rabo, rabo_alto, tranca, coque, coque_baixo, chanel, longo, nago)}
 
 
 # ------------------------------------------------------------------ prende na malha e grava

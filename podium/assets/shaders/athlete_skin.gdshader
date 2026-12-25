@@ -280,7 +280,7 @@ void fragment() {
 	if (skinny > 0.5) {
 		vec3 fn = NORMAL;
 		float lado = sign(dot(dFdx(VERTEX), cross(dFdy(VERTEX), fn)) + 1e-20);
-		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), 1.0 * lado);
+		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.7 * tenso) * lado);
 		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
 		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
 		float poro = mix(0.55, 1.25, zona.b);

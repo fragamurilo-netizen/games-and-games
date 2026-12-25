@@ -55,6 +55,10 @@ uniform float bib = 0.0;         // papel de número (atletismo, triatlo)
 varying vec4 c0;
 varying vec4 c1;
 varying vec2 suv;
+varying float tenso;             // quanto o músculo daqui está contraído
+instance uniform vec4 musc_a : instance_index(5) = vec4(0.0);   // dobra: cotovelo esq. e dir., joelho esq. e dir.
+instance uniform vec4 musc_b : instance_index(6) = vec4(0.0);   // ombro esq. e dir., tornozelo esq. e dir.
+instance uniform float musc_k : instance_index(7) = 0.0;        // massa muscular
 varying float cav;               // curvatura da pele: + sulco, - saliência
 
 float glyph(int g, vec2 p) {
@@ -239,6 +243,8 @@ vec3 kit_text(vec3 c, float gate) {
 	return c;
 }
 
+#include "musculo.gdshaderinc"
+
 #ifdef CLOTH
 uniform sampler2D cloth_tex : filter_nearest, repeat_disable;
 uniform int cloth_rows = 0;
@@ -246,6 +252,9 @@ uniform float cloth_on = 0.0;
 #endif
 
 void vertex() {
+	float incha = musculo(CUSTOM0, CUSTOM1, musc_a, musc_b, musc_k);
+	tenso = clamp(incha / 0.007, 0.0, 1.0);
+	VERTEX += NORMAL * incha;
 #ifdef ROSTO
 	rosto(VERTEX, NORMAL, TANGENT, CUSTOM2);
 #endif

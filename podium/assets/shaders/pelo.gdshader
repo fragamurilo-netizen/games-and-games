@@ -60,6 +60,8 @@ void fragment() {
 	// mais raros: a borda some aos poucos em vez de virar pontos soltos
 	float pc = sqrt(clamp(cover, 0.0, 1.0));
 	rad *= mix(0.50, 1.0, smoothstep(0.0, 0.8, cover));
+	// barba por fazer é fio fino e curto, não ponto grosso
+	rad *= barba ? mix(0.62, 1.0, smoothstep(0.0015, 0.006, comp)) : 1.0;
 	if (r1 > mix(pc, pc * 1.15, far) || h > tip || d > rad || comp < 0.0003) {
 		discard;
 	}
@@ -71,7 +73,7 @@ void fragment() {
 	float lum = mix(0.62, 1.0, h) * mix(0.78 + 0.36 * r1, 0.93 + 0.12 * r1, far);
 	// alguns fios mais claros ou mais quentes, como em barba de verdade
 	vec3 tone = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.02, 0.012, 0.004), step(0.82, r2) * mix(0.55, 0.25, far));
-	ALBEDO = max(tone, vec3(0.020, 0.017, 0.015)) * lum;
+	ALBEDO = max(tone, vec3(0.020, 0.017, 0.015)) * lum * (barba ? mix(1.7, 1.0, smoothstep(0.0015, 0.006, comp)) : 1.0);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
