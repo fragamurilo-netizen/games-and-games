@@ -1,0 +1,663 @@
+class_name Diretor
+extends Node
+## A mesa de transmissão: abertura da prova, replays, o plano do vencedor e a troca de imagem entre eles.
+##
+## A prova só conhece quatro ganchos: hold(dt) (verdadeiro enquanto a transmissão segura a prova parada), record(dt),
+## moment(v) (algo merece replay) e closing() (falta mostrar alguma coisa antes do resultado). A prova não anda
+## durante um replay, então nada aqui muda o resultado. Sem tela, com o robô ou com a opção desligada, nada acontece.
+
+static var force := false          # testes: liga mesmo com o robô jogando
+const FECHO := 0.42                # tempo até a vinheta cobrir a tela (o corte é aí)
+
+## Como cada esporte aparece no replay. O que falta vem de PADRAO.
+##  ja: tensão mínima do lance para replay na hora (9 = só no fim)   esp: segundos de prova entre o lance e o replay
+##  pausa: segundos de prova até poder haver outro na hora   antes/depois: trecho mostrado em volta do lance   h: metros de altura do quadro   foco: "atleta", "cena", "eu" ou "vencedor"   alto: quanto o plano do vencedor sobe (cordas do ringue)
+##  ang: ângulos [giro em relação à câmera ao vivo (graus), altura (graus), distância (vezes), quanto acompanha]
+const PADRAO := {"ja": 9.0, "esp": 1.7, "pausa": 20.0, "antes": 2.4, "depois": 1.1, "h": 3.2, "foco": "atleta", "alto": 0.0,
+	"ang": [[38.0, 5.0, 0.75, 0.7], [-46.0, 9.0, 0.7, 0.9]]}
+const CFG := {
+	"race_track": {"antes": 2.6, "depois": 0.7, "h": 3.6, "foco": "vencedor", "ang": [[52.0, 3.0, 0.8, 0.0], [-20.0, 5.0, 0.8, 1.0]]},
+	"swim": {"antes": 3.0, "depois": 1.0, "h": 3.4, "foco": "vencedor", "ang": [[25.0, 16.0, 0.9, 0.5], [-30.0, 28.0, 0.9, 1.0]]},
+	"boat_race": {"antes": 3.2, "depois": 1.0, "h": 6.0, "foco": "vencedor", "ang": [[25.0, 6.0, 0.9, 0.5], [-30.0, 12.0, 0.9, 1.0]]},
+	"race_pace": {"antes": 3.0, "depois": 0.8, "h": 4.2, "foco": "vencedor", "ang": [[30.0, 5.0, 0.9, 0.3], [-25.0, 8.0, 0.9, 1.0]]},
+	"dirt": {"antes": 3.0, "depois": 0.8, "h": 4.2, "ang": [[30.0, 6.0, 0.9, 0.4], [-25.0, 10.0, 0.9, 1.0]]},
+	"slalom": {"antes": 3.0, "depois": 0.8, "h": 4.2, "ang": [[25.0, 10.0, 0.9, 0.5], [-25.0, 14.0, 0.9, 1.0]]},
+	"team": {"ja": 0.9, "esp": 2.4, "antes": 3.4, "depois": 0.9, "h": 5.0, "foco": "cena", "ang": [[34.0, 9.0, 0.75, 0.8], [-40.0, 5.0, 0.65, 0.9]]},
+	"basket": {"antes": 2.6, "depois": 0.9, "h": 5.2, "foco": "cena", "ang": [[34.0, 7.0, 0.8, 0.7], [-36.0, 12.0, 0.75, 0.9]]},
+	"rugby": {"ja": 0.8, "esp": 1.6, "antes": 3.4, "depois": 1.0, "h": 5.0, "foco": "cena"},
+	"flag": {"ja": 1.0, "esp": 1.6, "antes": 3.4, "depois": 1.0, "h": 5.0, "foco": "cena"},
+	"volley": {"ja": 0.8, "esp": 1.2, "antes": 2.8, "depois": 0.9, "h": 5.4, "foco": "cena", "ang": [[30.0, 6.0, 0.8, 0.6], [-34.0, 12.0, 0.8, 0.9]]},
+	"racket": {"ja": 0.75, "esp": 0.9, "pausa": 45.0, "antes": 2.6, "depois": 0.7, "h": 3.2, "foco": "eu", "ang": [[62.0, 5.0, 0.6, 0.7], [-40.0, 8.0, 0.6, 0.9]]},
+	"baseball": {"ja": 0.9, "esp": 2.0, "antes": 3.0, "depois": 1.6, "h": 4.4, "foco": "cena"},
+	"cricket": {"ja": 0.99, "esp": 2.0, "antes": 3.0, "depois": 1.6, "h": 4.4, "foco": "cena"},
+	"fight": {"alto": 0.75, "ja": 0.95, "esp": 1.2, "antes": 2.0, "depois": 1.0, "h": 2.6, "foco": "cena", "ang": [[40.0, 3.0, 0.85, 0.8], [-44.0, 10.0, 0.8, 0.9]]},
+	"grapple": {"ja": 0.99, "esp": 1.2, "antes": 2.4, "depois": 0.9, "h": 2.8, "foco": "cena", "ang": [[40.0, 4.0, 0.85, 0.8], [-44.0, 14.0, 0.8, 0.9]]},
+	"fencing": {"ja": 0.6, "esp": 1.0, "antes": 1.6, "depois": 0.6, "h": 2.6, "foco": "cena", "ang": [[28.0, 3.0, 0.85, 0.8], [-30.0, 8.0, 0.75, 0.9]]},
+	"field_throw": {"ja": 0.75, "esp": 0.8, "antes": 3.6, "depois": 0.8, "h": 3.0, "foco": "eu"},
+	"field_jump": {"ja": 0.75, "esp": 0.8, "antes": 2.6, "depois": 0.6, "h": 3.2, "foco": "eu", "ang": [[30.0, 3.0, 0.8, 0.6], [-34.0, 6.0, 0.8, 0.9]]},
+	"air": {"ja": 0.75, "esp": 0.5, "antes": 4.0, "depois": 0.4, "h": 3.4, "foco": "eu", "ang": [[24.0, 0.0, 0.8, 1.0], [-26.0, 8.0, 0.75, 1.0]]},
+	"routine": {"antes": 3.0, "depois": 0.8, "h": 3.0},
+	"lifting": {"antes": 3.4, "depois": 1.0, "h": 2.8, "foco": "eu", "ang": [[36.0, 2.0, 0.85, 0.0], [-40.0, 5.0, 0.7, 0.0]]},
+	"skate": {"antes": 2.8, "depois": 0.8, "h": 3.2, "foco": "eu"},
+	"surf": {"antes": 3.2, "depois": 0.8, "h": 4.0, "foco": "eu", "ang": [[16.0, 6.0, 0.85, 1.0]]},
+	"golf": {"antes": 2.2, "depois": 1.0, "h": 2.8, "foco": "eu"},
+	"climb_speed": {"antes": 2.8, "depois": 0.5, "h": 3.4, "foco": "eu", "ang": [[22.0, -6.0, 0.9, 1.0], [-24.0, 8.0, 0.8, 1.0]]},
+	"climb": {"antes": 2.8, "depois": 0.8, "h": 3.0, "foco": "eu", "ang": [[22.0, 0.0, 0.9, 1.0], [-24.0, 8.0, 0.8, 1.0]]},
+	"sail": {"antes": 4.0, "depois": 1.0, "h": 9.0, "foco": "eu"},
+	"equestrian": {"antes": 3.0, "depois": 0.8, "h": 4.2, "foco": "eu"},
+	"archery": {"antes": 1.6, "depois": 0.9, "h": 2.4, "foco": "eu", "ang": [[-30.0, 4.0, 1.0, 0.0]]},
+	"shooting": {"antes": 1.6, "depois": 0.9, "h": 2.2, "foco": "eu", "ang": [[-30.0, 4.0, 1.0, 0.0]]},
+	"skeet": {"antes": 1.8, "depois": 0.9, "h": 2.6, "foco": "eu", "ang": [[-30.0, 4.0, 1.0, 0.0]]},
+}
+## Ginásios: a câmera da abertura não passa do teto.
+const COBERTO := ["swim", "air", "routine", "fight", "fencing", "grapple", "lifting", "basket", "volley", "racket", "shooting", "climb_speed", "climb", "team"]
+
+var sport: Sport
+var rep: Replay
+var tela: Vinheta
+var rcam: TvCam
+var cfg: Dictionary = {}
+var estado := ""                   # "", abre, replay, vencedor, resultado
+var _t := 0.0                      # tempo no estado
+var _cue := {}                     # replay marcado para daqui a pouco
+var _clips: Array = []             # melhores lances: {v, c, tm, who}
+var _marks: Array = []             # lances à espera de o trecho acabar de ser gravado
+var _shots: Array = []             # planos do replay em andamento
+var _shot := -1
+var _wipe := -1.0
+var _then: Callable
+var _since := 99.0
+var _abriu := false
+var _fim := false                  # o replay em andamento é o de encerramento
+var _fechou := 0                   # 0 nada, 1 mostrando, 2 acabou
+var _corte := -1
+var _a0 := 0.0                     # plano do vencedor: giro e aproximação que deixam a vista livre
+var _ad := 1.0
+
+
+func _init(s: Sport) -> void:
+	sport = s
+	name = "Diretor"
+	cfg = PADRAO.duplicate()
+	cfg.merge(CFG.get(str(s.ev.get("script", "")), {}), true)
+
+
+func _ready() -> void:
+	rep = Replay.new(sport)
+	if sport.people.size() > 12:
+		rep.rate = 1.0 / 40.0
+	var l := CanvasLayer.new()
+	l.layer = 4
+	add_child(l)
+	tela = Vinheta.new()
+	tela.dir = self
+	l.add_child(tela)
+	rcam = TvCam.new()
+	add_child(rcam)
+	rcam.set_meta("sem_replay", true)
+	get_tree().node_added.connect(_added)
+
+
+func _exit_tree() -> void:
+	if get_tree().node_added.is_connected(_added):
+		get_tree().node_added.disconnect(_added)
+	if Replay.rec == rep:
+		Replay.rec = null
+		Replay.playing = false
+
+
+func _added(n: Node) -> void:
+	if n is Node3D and n != self and sport.is_ancestor_of(n):
+		rep.dirty()
+
+
+## Vale mostrar? Só com tela e com alguém assistindo.
+func on() -> bool:
+	return Sport.draw_anim and (force or not Ctl.bot_on)
+
+
+## 0 todos os replays, 1 só o do fim, 2 nenhum.
+static func nivel() -> int:
+	return int(Save.opt("replay"))
+
+
+## Verdadeiro quando a transmissão cobre o placar da prova.
+func no_ar() -> bool:
+	return estado in ["abre", "replay", "vencedor"]
+
+
+# ------------------------------------------------------------------ ganchos da prova
+
+func record(dt: float) -> void:
+	if not on() or nivel() == 2 or sport.phase == "intro":
+		return
+	_since += dt
+	rep.record(dt, sport.cam)
+	for i in range(_marks.size() - 1, -1, -1):
+		var m: Dictionary = _marks[i]
+		if rep.clock >= float(m["tm"]) + float(cfg["depois"]):
+			_marks.remove_at(i)
+			_keep(m)
+	if not _cue.is_empty() and rep.clock >= float(_cue["t"]) and _wipe < 0.0:
+		var m: Dictionary = _cue
+		_cue = {}
+		if sport.phase == "play" and m.has("c") and Replay.usable(m["c"]):
+			_since = 0.0
+			_fim = false
+			var sh := _planos(m, 2)
+			_cobre(func() -> void: _rola(sh))
+
+
+## Um lance de tensão v (0 a 1) acabou de acontecer. quem: atleta do lance, se a prova souber.
+func moment(v: float, quem: Athlete = null) -> void:
+	if not on() or nivel() == 2 or sport.phase == "intro" or v < 0.45 or estado != "":
+		return
+	if not _marks.is_empty() and rep.clock - float(_marks[-1]["tm"]) < 0.8:
+		return                          # o mesmo lance vibrou duas vezes
+	var m := {"v": v, "tm": rep.clock, "who": quem if quem != null else _quem()}
+	_marks.append(m)
+	if nivel() == 0 and v >= float(cfg["ja"]) and _cue.is_empty() and _since > float(cfg["pausa"]):
+		_cue = m
+		m["t"] = rep.clock + maxf(float(cfg["esp"]), float(cfg["depois"]) + 0.05)
+
+
+## Os corpos em cena mudaram (novo adversário): o que estava gravado não serve mais.
+func troca() -> void:
+	if estado == "replay":
+		return
+	_clips.clear()
+	_marks.clear()
+	_cue = {}
+	rep.clear()
+
+
+## A prova acabou; falta mostrar algo antes do resultado?
+func closing() -> bool:
+	if not on() or _fechou == 2:
+		return false
+	if _fechou == 0:
+		_fechou = 1
+		for m: Dictionary in _marks:
+			_keep(m)
+		_marks.clear()
+		_cue = {}
+		_fim = true
+		var sh: Array = []
+		if nivel() < 2:
+			_clips = _clips.filter(func(m: Dictionary) -> bool: return Replay.usable(m["c"]))
+			_clips.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["v"]) > float(b["v"]))
+			if _clips.is_empty() and rep.frames.size() > 40:
+				var f0: float = rep.clock - minf(3.5, Replay.SECS)
+				_clips.append({"v": 0.5, "tm": rep.clock - 1.2, "who": _quem(), "c": rep.cut(f0, rep.clock)})
+			if not _clips.is_empty():
+				sh = _planos(_clips[0], 2)
+				if _clips.size() > 1:
+					sh = [sh[0]] + _planos(_clips[1], 1) if cfg["foco"] != "vencedor" else sh
+		if sh.is_empty():
+			_cobre(_vencedor)
+		else:
+			_cobre(func() -> void: _rola(sh))
+	return true
+
+
+## Segura a prova parada enquanto a transmissão mostra outra coisa.
+func hold(dt: float) -> bool:
+	if _wipe >= 0.0:
+		_wipe += dt
+		if _wipe >= FECHO and _then.is_valid():
+			var f := _then
+			_then = Callable()
+			f.call()
+		if _wipe >= FECHO * 2.0 + 0.1:
+			_wipe = -1.0
+	if sport.phase == "intro" and not _abriu:
+		_abriu = true
+		if on() and nivel() < 2:
+			_abre()
+	if estado == "" or estado == "resultado":
+		return false
+	_t += dt
+	if estado != "replay":
+		Sfx.prova(sport, 0.0)
+	match estado:
+		"abre": _step_abre(dt)
+		"replay": _step_replay(dt)
+		"vencedor": _step_vencedor(dt)
+		"volta":
+			# a vinheta acaba de abrir antes de a prova andar
+			if _t > 0.38:
+				estado = ""
+				return false
+			sport.cam.step(dt)
+	return true
+
+
+func _pulou() -> bool:
+	return _t > 0.7 and _wipe < 0.0 and (Ctl.hit("ok") or Ctl.hit("a") or Ctl.hit("back"))
+
+
+## A vinheta fecha, o corte acontece por baixo dela e ela abre.
+func _cobre(f: Callable) -> void:
+	_wipe = 0.0
+	_then = f
+	Sfx.vinheta("replay")
+
+
+func _quem() -> Athlete:
+	match str(cfg["foco"]):
+		"cena": return null
+		"eu":
+			if sport is Duel:
+				var h := (sport as Duel).home
+				return h[0] if h.size() == 1 else null
+			return sport.athlete_of(sport.me)
+	var best: Athlete = null
+	var d := 5.0
+	for a in sport.ath:
+		if is_instance_valid(a) and a.is_visible_in_tree():
+			var q := (a.global_position + Vector3(0, 0.9, 0)).distance_to(sport.cam.at)
+			if q < d:
+				d = q
+				best = a
+	return best
+
+
+func _keep(m: Dictionary) -> void:
+	m["c"] = rep.cut(float(m["tm"]) - float(cfg["antes"]), float(m["tm"]) + float(cfg["depois"]))
+	_clips.append(m)
+	if _clips.size() > 4:
+		_clips.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["v"]) > float(b["v"]))
+		_clips.pop_back()
+
+
+# ------------------------------------------------------------------ replay
+
+## Planos de um lance: o primeiro mostra a jogada inteira a meia velocidade, o segundo chega perto e bem devagar.
+func _planos(m: Dictionary, n: int) -> Array:
+	var c: Dictionary = m["c"]
+	var f: Array = c["f"]
+	var t0 := float(f[0]["t"])
+	var t1 := float(f[-1]["t"])
+	var tm := clampf(float(m["tm"]), t0 + 0.2, t1 - 0.1)
+	var who: Athlete = m["who"] if is_instance_valid(m["who"]) else null
+	if cfg["foco"] == "vencedor" and _fechou > 0 and not sport.results.is_empty():
+		var w := sport.athlete_of(sport.index_of(sport.results[0]["p"]))
+		if w != null and is_instance_valid(w):
+			who = w
+	if who != null:
+		# o plano começa quando o atleta já está em cena
+		while t0 < tm - 0.8 and rep.hip(c, who.sk, t0) == null:
+			t0 += 0.1
+	var out: Array = []
+	var ang: Array = cfg["ang"]
+	for i in mini(n, ang.size()):
+		var g: Array = ang[i]
+		var s := {"c": c, "tm": tm, "who": who, "az": deg_to_rad(float(g[0])), "el": deg_to_rad(float(g[1])), "k": float(g[2]), "track": float(g[3]), "h": float(cfg["h"])}
+		if i == 0:
+			s.merge({"t0": t0, "t1": t1, "v": 0.7, "vs": 0.4, "w": 0.5})
+		else:
+			s.merge({"t0": maxf(t0, tm - 1.1), "t1": minf(t1, tm + 0.55), "v": 0.38, "vs": 0.2, "w": 0.35, "h": float(cfg["h"]) * 0.72})
+		out.append(s)
+	return out
+
+
+func _rola(sh: Array) -> void:
+	estado = "replay"
+	_shots = sh
+	_shot = -1
+	sport.hud.clear_msgs()
+	Sfx.cena("replay")
+	_proximo()
+
+
+func _proximo() -> void:
+	_shot += 1
+	_t = 0.0
+	if _shot >= _shots.size():
+		_shot -= 1
+		_cobre(_acaba)
+		return
+	var s: Dictionary = _shots[_shot]
+	rep.begin(s["c"])
+	rep.rewind()
+	s["t"] = s["t0"]
+	s["f"] = _foco(s, float(s["tm"]))
+	s["fa"] = _foco(s, float(s["t0"]))
+	# de onde a câmera ao vivo via o lance: os ângulos do replay giram em volta disso
+	var l := Replay.look_at(s["c"], float(s["tm"]))
+	var d: Vector3 = (l[1] as Vector3) - (l[0] as Vector3)
+	s["d"] = Vector3(d.x, 0, d.z).normalized() if Vector2(d.x, d.z).length() > 0.5 else Vector3(0, 0, 1)
+	s["r"] = clampf(d.length() * float(s["k"]), float(s["h"]) * 1.15, float(s["h"]) * 4.5)
+	s["az"] = _desvia(s)
+	rep.seek(s["c"], float(s["t0"]), 1.0, false)
+	rcam.make_current()
+	_quadro(s, 0.0, 0.0)
+
+
+## Giro do plano, em torno do pedido, em que ninguém fica entre a câmera e o lance nem colado na lente.
+func _desvia(s: Dictionary) -> float:
+	var az: float = s["az"]
+	var gente: Array[Vector3] = []
+	for k in _corpos():
+		if s["who"] == null or not is_instance_valid(s["who"]) or k != (s["who"] as Athlete).sk:
+			for t: float in [s["tm"], (float(s["t0"]) + float(s["tm"])) * 0.5]:
+				var h: Variant = rep.hip(s["c"], k, t)
+				if h != null:
+					gente.append(h)
+	var f: Vector3 = s["f"]
+	var sg := signf(az)
+	var e := _livre(gente, _moveis(), f, 1.1, [1.0], func(o: float, k: float) -> Vector3:
+		return f + (s["d"] as Vector3).rotated(Vector3.UP, az + o * sg) * float(s["r"]) * k * cos(float(s["el"])) + Vector3.UP * float(s["r"]) * k * sin(float(s["el"])))
+	return e.x * sg + az
+
+
+## Todos os esqueletos em cena, de atletas e de juízes.
+func _corpos() -> Array:
+	return sport.find_children("*", "Skeleton3D", true, false).filter(func(k: Node3D) -> bool: return k.is_visible_in_tree())
+
+
+## Caixas dos objetos que podem tapar a vista: placar, cadeira do juiz, traves. As grandes demais são o próprio lugar.
+func _moveis() -> Array[AABB]:
+	var o: Array[AABB] = []
+	for m: MeshInstance3D in sport.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree() or m.mesh == null or m.skin != null or m.transparency > 0.5:
+			continue
+		var b := m.global_transform * m.get_aabb()
+		var g := maxf(b.size.x, b.size.z)
+		if b.size.y > 0.35 and b.size.y < 7.0 and g > 0.12 and g < 5.0 and b.get_center().y > 0.2:
+			o.append(b)
+	return o
+
+
+## Menor desvio que deixa a vista de f livre: [giro em radianos, vezes a distância]. pos(giro, vezes) diz onde a câmera
+## ficaria; quem está a menos de `junto` metros de f faz parte do lance.
+static func _livre(gente: Array[Vector3], moveis: Array[AABB], f: Vector3, junto: float, perto: Array, pos: Callable) -> Vector2:
+	var melhor := Vector2(0.0, 1.0)
+	var menor := INF
+	for z: float in perto:
+		for o: float in [0.0, 0.2, -0.2, 0.4, -0.4, 0.62, -0.62, 0.85, -0.85, 1.15, -1.15]:
+			var p: Vector3 = pos.call(o, z)
+			var custo := absf(o) * 0.35 + (1.0 - z) * 0.5
+			var v := f - p
+			var L := v.length()
+			for g in gente:
+				var u := (g - p).dot(v) / (L * L)
+				if u < -0.05 or g.distance_to(f) < junto or u > 1.0:
+					continue                    # atrás da câmera, atrás do lance ou dentro dele
+				var q := g - p - v * u
+				# o corpo é uma coluna: a altura conta menos do que o lado
+				var lado := Vector2(q.x, q.z).length()
+				if absf(q.y) < 1.2:
+					custo += clampf((0.75 - lado) / 0.35, 0.0, 1.0) * (1.6 if u < 0.35 else 1.0)
+			var fim := p + v * maxf(0.0, 1.0 - 0.9 / L)
+			for b in moveis:
+				if b.grow(0.25).has_point(p):
+					custo += 2.0
+				elif b.grow(0.1).intersects_segment(p, fim):
+					custo += 0.9
+			if custo < menor - 0.001:
+				menor = custo
+				melhor = Vector2(o, z)
+	return melhor
+
+
+## O que o plano acompanha no instante t: o atleta do lance ou o ponto que a câmera ao vivo olhava.
+func _foco(s: Dictionary, t: float) -> Vector3:
+	var sum := Vector3.ZERO
+	var n := 0
+	for k in 5:
+		var q := clampf(t + (k - 2) * 0.07, float(s["t0"]), float(s["t1"]))
+		var p: Vector3 = Replay.look_at(s["c"], q)[0]
+		if s["who"] != null and is_instance_valid(s["who"]):
+			var h: Variant = rep.hip(s["c"], (s["who"] as Athlete).sk, q)
+			if h != null:
+				p = (h as Vector3) + Vector3(0, 0.12, 0)
+		sum += p
+		n += 1
+	return sum / n
+
+
+func _quadro(s: Dictionary, u: float, dt: float) -> void:
+	var f := _foco(s, float(s["t"]))
+	if u <= 0.0:
+		s["fa"] = f
+	else:
+		s["fa"] = (s["fa"] as Vector3).lerp(f, 1.0 - exp(-14.0 * dt))
+	f = s["fa"]
+	var az: float = float(s["az"]) + lerpf(-0.07, 0.07, u) * signf(float(s["az"]))
+	var el: float = s["el"]
+	var r: float = float(s["r"]) * lerpf(1.04, 0.95, smoothstep(0.0, 1.0, u))
+	var c: Vector3 = (s["f"] as Vector3).lerp(f, float(s["track"]))
+	var p := c + (s["d"] as Vector3).rotated(Vector3.UP, az) * r * cos(el) + Vector3.UP * r * sin(el)
+	p.y = maxf(p.y, sport.cam.pos.y * 0.0 + _chao(s) + 0.45)
+	var L := p.distance_to(f)
+	rcam.foco = L
+	rcam.abertura = 1.5
+	rcam.mao = 1.6
+	# quem corre ganha espaço na frente
+	rcam.place(p, f, clampf(rad_to_deg(2.0 * atan(float(s["h"]) * 0.5 / maxf(L, 0.5))), 7.0, 58.0), dt)
+
+
+## Altura do chão perto do lance: o pé do atleta mais baixo. Sem atleta, o zero da cena.
+func _chao(s: Dictionary) -> float:
+	if s["who"] != null and is_instance_valid(s["who"]):
+		return minf((s["who"] as Athlete).global_position.y, (s["f"] as Vector3).y - 0.6)
+	return minf(0.0, (s["f"] as Vector3).y - 0.5)
+
+
+func _step_replay(dt: float) -> void:
+	var s: Dictionary = _shots[_shot]
+	# a velocidade cai chegando ao lance e volta depois dele
+	var near := 1.0 - smoothstep(float(s["w"]) * 0.5, float(s["w"]) * 1.3, absf(float(s["t"]) - float(s["tm"])))
+	var v := lerpf(float(s["v"]), float(s["vs"]), near)
+	s["vel"] = v
+	s["t"] = minf(float(s["t"]) + dt * v, float(s["t1"]))
+	rep.seek(s["c"], float(s["t"]), v)
+	for a in sport.ath:
+		if is_instance_valid(a) and not a.cloth.is_empty():
+			a.cloth["dt"] = float(a.cloth["dt"]) + dt * v
+	var u := (float(s["t"]) - float(s["t0"])) / maxf(0.01, float(s["t1"]) - float(s["t0"]))
+	_quadro(s, u, dt)
+	Sfx.crowd(0.28)
+	if _wipe >= 0.0 and _then.is_valid():
+		return
+	if _pulou():
+		_cobre(_acaba)
+	elif u >= 1.0:
+		_proximo()
+	elif _shot == _shots.size() - 1 and (float(s["t1"]) - float(s["t"])) / v < FECHO:
+		_cobre(_acaba)
+
+
+func _acaba() -> void:
+	rep.restore()
+	_shots = []
+	Sfx.cena("")
+	if _fim:
+		_vencedor()
+		return
+	estado = "volta"
+	_t = 0.0
+	sport.cam.make_current()
+
+
+## Situação do replay para a tela: [velocidade, nome, país].
+func legenda() -> Array:
+	if estado != "replay" or _shot < 0 or _shot >= _shots.size():
+		return []
+	var s: Dictionary = _shots[_shot]
+	var i: Dictionary = (s["who"] as Athlete).info if s["who"] != null and is_instance_valid(s["who"]) else {}
+	return [float(s.get("vel", 1.0)), Person.full(i) if i.has("sobrenome") else "", str(i.get("pais", ""))]
+
+
+# ------------------------------------------------------------------ vencedor
+
+func _vencedor() -> void:
+	estado = "vencedor"
+	_t = 0.0
+	rcam.make_current()
+	var w := campeao()
+	if w == null:
+		_encerra()
+		return
+	var lugar := _lugar(w)
+	if w.can_react() and not w.reacting():
+		w.celebrate(lugar, maxi(2, sport.people.size()), sport.effort())
+	Sfx.vinheta("vencedor")
+	_mira(w)
+	_perto(w, 0.0, 0.0)
+
+
+## Quem aparece no plano final: o vencedor, se estiver em cena; senão, o atleta do jogador.
+func campeao() -> Athlete:
+	for r: Dictionary in ([sport.results[0]] if not sport.results.is_empty() else []) + [{"p": sport.P()}]:
+		var a := sport.athlete_of(sport.index_of(r["p"]))
+		if sport is Duel:
+			var d := sport as Duel
+			var side := d.home if is_same(r["p"], sport.P()) else (d.away if is_same(r["p"], d.foe_p()) else ([] as Array[Athlete]))
+			a = side[0] if not side.is_empty() else null
+		if a != null and is_instance_valid(a) and a.is_visible_in_tree():
+			return a
+	return null
+
+
+## Colocação (1 em diante) de quem está no plano final.
+func _lugar(w: Athlete) -> int:
+	for i in sport.results.size():
+		var p: Dictionary = sport.results[i]["p"]
+		if sport.athlete_of(sport.index_of(p)) == w or is_same(p, w.info):
+			return i + 1
+	if sport is Duel and (sport as Duel).home.has(w):
+		for i in sport.results.size():
+			if is_same(sport.results[i]["p"], sport.P()):
+				return i + 1
+	return 1
+
+
+## Escolhe de que lado chegar no vencedor, sem juiz nem adversário na frente.
+func _mira(a: Athlete) -> void:
+	var gente: Array[Vector3] = []
+	for k: Skeleton3D in _corpos():
+		if k != a.sk:
+			gente.append(k.global_transform * k.get_bone_pose_position(0))
+	_a0 = 0.0
+	var x := a.global_transform
+	var hp := x * a.sk.transform * a.sk.get_bone_pose_position(0)
+	var fw := Vector3(x.basis.z.x, 0, x.basis.z.z).normalized()
+	var e := _livre(gente, _moveis(), hp, 0.3, [1.0, 0.75, 0.55], func(o: float, k: float) -> Vector3: return hp + fw.rotated(Vector3.UP, 0.42 + o) * 4.1 * k)
+	_a0 = e.x
+	_ad = e.y
+
+
+## Plano médio que chega devagar, girando em volta do atleta.
+func _perto(a: Athlete, u: float, dt: float) -> void:
+	var x := a.global_transform
+	var hp := x * a.sk.transform * a.sk.get_bone_pose_position(0)
+	var fw := Vector3(x.basis.z.x, 0, x.basis.z.z).normalized()
+	var p := hp + fw.rotated(Vector3.UP, _a0 + lerpf(0.62, 0.22, smoothstep(0.0, 1.0, u))) * lerpf(4.6, 3.7, u) * _ad + Vector3(0, lerpf(0.05, 0.42, u) + float(cfg["alto"]), 0)
+	p.y = maxf(p.y, x.origin.y + 0.4)
+	rcam.foco = p.distance_to(hp)
+	rcam.abertura = 1.6
+	rcam.mao = 2.0
+	rcam.place(p, hp + Vector3(0, 0.38, 0), 25.0 / _ad, dt)
+
+
+func _step_vencedor(dt: float) -> void:
+	_vivos(dt)
+	var w := campeao()
+	if w != null:
+		_perto(w, clampf(_t / 5.0, 0, 1), dt)
+	Sfx.crowd(0.95)
+	Stage.hype(0.95)
+	if w == null or _t > 4.4 or _pulou():
+		_encerra()
+
+
+func _encerra() -> void:
+	_fechou = 2
+	estado = "resultado"
+	Sfx.music("resultado", 0.8)
+	_t = 0.0
+	_corte = -1
+
+
+func _vivos(dt: float) -> void:
+	for a in sport.ath:
+		if is_instance_valid(a) and a.visible:
+			a.advance(dt)
+
+
+## Depois do resultado a prova não recebe mais passos: a mesa mantém os atletas vivos e troca de plano sozinha.
+func _process(dt: float) -> void:
+	if estado != "resultado" or not on() or _fechou != 2 or not sport._done_sent:
+		return
+	dt = minf(dt, 0.05)
+	_t += dt
+	_vivos(dt)
+	var n := int(_t / 7.0) % 2
+	var u := fmod(_t, 7.0) / 7.0
+	var w := campeao()
+	if n == 0 and w != null:
+		_perto(w, u, dt)
+	else:
+		_geral(0.35 + 0.65 * u, 1.0, dt)
+
+
+# ------------------------------------------------------------------ abertura
+
+func _abre() -> void:
+	estado = "abre"
+	_t = 0.0
+	_corte = -1
+	rcam.make_current()
+	Sfx.vinheta("abertura")
+	_step_abre(0.0)
+
+
+## Vista aérea que desce sobre o local da prova (u 0 no alto, 1 perto), partindo do enquadramento que a prova escolheu.
+func _geral(u: float, k: float, dt: float) -> void:
+	sport._intro_cam(0.5)
+	var at := sport.cam.at
+	var d := sport.cam.pos - at
+	var D := clampf(Vector2(d.x, d.z).length(), 6.0, 40.0)
+	var f := Vector3(d.x, 0, d.z).normalized() if Vector2(d.x, d.z).length() > 0.1 else Vector3(0, 0, 1)
+	var e := smoothstep(0.0, 1.0, u)
+	var dentro := str(sport.ev.get("script", "")) in COBERTO
+	var r := D * (lerpf(1.25, 0.95, e) if dentro else lerpf(2.3, 1.25, e)) * k
+	var h := D * (lerpf(0.55, 0.26, e) if dentro else lerpf(1.15, 0.34, e)) * k + 1.0
+	if dentro:
+		h = minf(h, 8.5)
+	rcam.foco = -1.0
+	rcam.abertura = 0.0
+	rcam.mao = 0.4
+	rcam.place(at + f.rotated(Vector3.UP, lerpf(-0.42, 0.06, e)) * r + Vector3.UP * h, at + Vector3(0, 0.4, 0), 44.0, dt)
+
+
+func _step_abre(dt: float) -> void:
+	_vivos(dt)
+	Sfx.crowd(0.55)
+	var a := sport.athlete_of(sport.me)
+	if a != null and (not is_instance_valid(a) or not a.is_visible_in_tree()):
+		a = null
+	var c1 := 3.0
+	var c2 := c1 + (2.6 if a != null else 0.0)
+	if _t < c1:
+		_geral(_t / c1, 1.0, dt)
+	elif _t < c2:
+		if _corte != 1:
+			_corte = 1
+			if a.can_react() and not a.reacting():
+				a.fidget()
+		var u := (_t - c1) / (c2 - c1)
+		var x := a.global_transform
+		var hp := a.bone_pos(4)
+		var p := hp + x.basis.z * lerpf(3.1, 2.5, u) + x.basis.x * lerpf(1.0, 0.5, u) + Vector3(0, -0.12, 0)
+		rcam.foco = p.distance_to(hp)
+		rcam.abertura = 1.5
+		rcam.mao = 1.6
+		rcam.place(p, hp + Vector3(0, -0.14, 0), 25.0, dt)
+	if _t >= c2 or (_t > 0.35 and (Ctl.hit("a") or Ctl.hit("ok"))):
+		estado = ""
+		sport.cam.make_current()
+		sport._intro_cam(0.0)
+		sport.cam.cut(sport.cam.pos, sport.cam.at, sport.cam.zoom)

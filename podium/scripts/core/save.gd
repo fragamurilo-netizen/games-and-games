@@ -5,7 +5,8 @@ extends RefCounted
 const PATH := "user://podium.json"
 static var dry := false            # testes não gravam o progresso
 static var d := {"opcoes": {"dif": 1, "quality": 2, "fps": 0, "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0, "vibra": 0.8, "stick": 1.0, "dead": 0.18, "invert": false, "icons": 0,
-	"dur": 1, "cam": 0, "tremor": 1.0, "ritmo": 1.0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false}, "controles": {}, "recordes": {}, "jogos": {}, "total": {}}
+	"dur": 1, "cam": 0, "tremor": 1.0, "ritmo": 1.0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false,
+	"replay": 0, "locutor": 0.8}, "controles": {}, "recordes": {}, "jogos": {}, "total": {}}
 
 
 ## O jogo já se chamou Pódio e gravava em outra pasta: traz o progresso de lá na primeira vez.
@@ -45,6 +46,7 @@ static func apply() -> void:
 	Sfx.vol_fx = float(opt("fx"))
 	Sfx.vol_music = float(opt("music"))
 	Sfx.vol_crowd = float(opt("crowd"))
+	Locutor.volume = float(opt("locutor"))
 	Ctl.mouse_sens = float(opt("mouse"))
 	Ctl.vibra = float(opt("vibra"))
 	Ctl.stick_sens = float(opt("stick"))

@@ -1,0 +1,325 @@
+class_name Replay
+extends RefCounted
+## Grava os últimos segundos da prova e mostra de novo, em qualquer velocidade e de qualquer ângulo.
+##
+## Não sabe nada de esporte: guarda, a cada quadro, o lugar de tudo o que se move debaixo da prova (atletas, bolas,
+## barcos, varas), a pose de cada esqueleto, para onde a câmera olhava, as partículas e os sons. Para mostrar, põe a cena
+## como estava (seek) e, no fim, devolve tudo ao presente (restore). A prova não anda enquanto isso, então o replay
+## não muda resultado nenhum.
+
+const SECS := 9.0                  # quanto o gravador guarda
+static var rec: Replay             # gravador da prova em curso, para os ganchos fx() e som()
+static var playing := false        # um replay está na tela: os ganchos não gravam
+
+var root: Node3D
+var rate := 1.0 / 60.0
+var frames: Array = []             # [{t, at, eye, z, x, v, m, p}]
+var events: Array = []             # [[t, "fx"|"som", ...]]
+var clock := 0.0
+var cost_us := 0.0                 # tempo médio de uma gravação (para medir)
+var _acc := 0.0
+var _cand: Array = []              # nós que podem se mover
+var _last: Array = []              # último lugar visto de cada um
+var _is_dyn: PackedByteArray = []
+var _mesh: Array = []              # última malha vista (vara, corda do arco: a prova troca a malha a cada quadro)
+var _dyn: Array = []               # os que já se moveram; a posição na lista vale para todos os quadros
+var _dyn0: Array = []              # onde estavam antes do primeiro movimento
+var _mdyn: Array = []
+var _sks: Array = []
+var _dirty := true
+var _turn := 0
+var _live := {}
+var _i := 0
+var _ev := 0
+
+
+func _init(p_root: Node3D) -> void:
+	root = p_root
+	rec = self
+
+
+## Apaga tudo (os corpos em cena mudaram).
+func clear() -> void:
+	frames.clear()
+	events.clear()
+	_cand.clear()
+	_last.clear()
+	_mesh.clear()
+	_is_dyn.clear()
+	_dyn.clear()
+	_dyn0.clear()
+	_mdyn.clear()
+	_sks.clear()
+	_dirty = true
+
+
+## Um nó novo entrou na prova: refaz a lista no próximo quadro, sem perder o que já foi gravado.
+func dirty() -> void:
+	_dirty = true
+
+
+func _scan() -> void:
+	_dirty = false
+	var known := {}
+	for n: Variant in _cand:
+		if is_instance_valid(n):
+			known[(n as Node).get_instance_id()] = true
+	var st: Array = root.get_children()
+	while not st.is_empty():
+		var n: Node = st.pop_back()
+		if n is Camera3D or n is Light3D or n is MultiMeshInstance3D or n is GPUParticles3D or n is AudioStreamPlayer3D or n.has_meta("sem_replay"):
+			continue
+		st.append_array(n.get_children())
+		if not n is Node3D or n is BoneAttachment3D or known.has(n.get_instance_id()):
+			continue
+		var d := n as Node3D
+		_cand.append(d)
+		_last.append(d.transform)
+		_is_dyn.append(0)
+		_mesh.append((d as MeshInstance3D).mesh if d is MeshInstance3D else null)
+		if d is Skeleton3D:
+			_sks.append(d)
+
+
+func record(dt: float, cam: TvCam) -> void:
+	clock += dt
+	_acc += dt
+	if _acc < rate * 0.98:
+		return
+	_acc = minf(_acc - rate, rate)
+	var us := Time.get_ticks_usec()
+	if _dirty:
+		_scan()
+	# quem começou a se mover entra na lista dos gravados. Filhos diretos da prova (atletas, bolas) são vistos a cada
+	# quadro; o resto, um pedaço por vez
+	_turn = (_turn + 1) % 6
+	for i in _cand.size():
+		var n: Variant = _cand[i]
+		if not is_instance_valid(n) or (i % 6 != _turn and (n as Node).get_parent() != root):
+			continue
+		if _is_dyn[i] == 0:
+			var x: Transform3D = (n as Node3D).transform
+			if x != _last[i]:
+				_is_dyn[i] = 1
+				_dyn.append(n)
+				_dyn0.append(_last[i])
+		if _mesh[i] != null and (n as MeshInstance3D).mesh != _mesh[i]:
+			_mesh[i] = null
+			_mdyn.append(n)
+	var f := _grab()
+	f["t"] = clock
+	f["at"] = cam.at
+	f["eye"] = cam.pos
+	f["z"] = cam.zoom
+	frames.append(f)
+	while not frames.is_empty() and float(frames[0]["t"]) < clock - SECS:
+		frames.pop_front()
+	while not events.is_empty() and float(events[0][0]) < clock - SECS:
+		events.pop_front()
+	cost_us = lerpf(cost_us, float(Time.get_ticks_usec() - us), 0.05)
+
+
+func _grab() -> Dictionary:
+	var x: Array = []
+	var v := PackedByteArray()
+	for n: Variant in _dyn:
+		if is_instance_valid(n):
+			x.append((n as Node3D).transform)
+			v.append(1 if (n as Node3D).visible else 0)
+		else:
+			x.append(null)
+			v.append(0)
+	var m: Array = []
+	for n: Variant in _mdyn:
+		m.append((n as MeshInstance3D).mesh if is_instance_valid(n) else null)
+	var p: Array = []
+	var many := _sks.size() > 10
+	for s: Variant in _sks:
+		if not is_instance_valid(s) or not (s as Node3D).is_visible_in_tree():
+			p.append(null)
+			continue
+		var sk := s as Skeleton3D
+		var q: Array = [sk.get_bone_pose_position(0)]
+		var body := sk.get_parent() is Athlete
+		# com muita gente em campo os dedos e o rosto ficam de fora
+		for b in (mini(sk.get_bone_count(), 30) if many and body else sk.get_bone_count()):
+			q.append(sk.get_bone_pose_rotation(b))
+		if not body:
+			for b in sk.get_bone_count():
+				q.append(sk.get_bone_pose_position(b))
+		p.append(q)
+	return {"x": x, "v": v, "m": m, "p": p}
+
+
+# ------------------------------------------------------------------ ganchos
+
+## Partícula solta (Fx.at): volta a soltar no replay.
+static func fx(p: GPUParticles3D, pos: Vector3, dir: Vector3) -> void:
+	if rec != null and not playing:
+		rec.events.append([rec.clock, "fx", p, pos, dir])
+
+
+## Som de lance (Som.play): volta mais grave na câmera lenta.
+static func som(n: String, vol: float, pitch: float, pos: Vector3) -> void:
+	if rec != null and not playing:
+		rec.events.append([rec.clock, "som", n, vol, pitch, pos])
+
+
+# ------------------------------------------------------------------ recortes
+
+## Guarda um trecho para mostrar depois, mesmo que o gravador já tenha passado dele.
+func cut(t0: float, t1: float) -> Dictionary:
+	var f: Array = []
+	for d: Dictionary in frames:
+		if float(d["t"]) >= t0 - rate and float(d["t"]) <= t1 + rate:
+			f.append(d)
+	var e: Array = events.filter(func(q: Array) -> bool: return float(q[0]) >= t0 and float(q[0]) <= t1)
+	return {"f": f, "e": e, "sk": _sks.duplicate()}
+
+
+## O recorte ainda serve? Se os atletas que aparecem nele já saíram da cena, não.
+static func usable(c: Dictionary) -> bool:
+	if (c["f"] as Array).size() < 12:
+		return false
+	var last: Dictionary = c["f"][-1]
+	for i in (last["p"] as Array).size():
+		if last["p"][i] != null and not is_instance_valid(c["sk"][i]):
+			return false
+	return true
+
+
+# ------------------------------------------------------------------ mostrar
+
+func begin(c: Dictionary) -> void:
+	if not playing:
+		_live = _grab()
+	playing = true
+	_i = 0
+	_ev = 0
+	seek(c, float(c["f"][0]["t"]), 1.0, false)
+
+
+## Põe a cena no instante t do recorte. speed: velocidade em que está passando (partículas e sons acompanham).
+func seek(c: Dictionary, t: float, speed: float, sound := true) -> void:
+	var f: Array = c["f"]
+	if _i >= f.size() or float(f[_i]["t"]) > t:
+		_i = 0
+	while _i < f.size() - 2 and float(f[_i + 1]["t"]) <= t:
+		_i += 1
+	var a: Dictionary = f[_i]
+	var b: Dictionary = f[mini(_i + 1, f.size() - 1)]
+	var span := float(b["t"]) - float(a["t"])
+	_put(a, b, clampf((t - float(a["t"])) / span, 0, 1) if span > 0.0001 else 0.0)
+	var ev: Array = c["e"]
+	while _ev < ev.size() and float(ev[_ev][0]) <= t:
+		var e: Array = ev[_ev]
+		_ev += 1
+		if not sound:
+			continue
+		if e[1] == "fx" and is_instance_valid(e[2]):
+			var p: GPUParticles3D = e[2]
+			p.global_position = e[3]
+			p.speed_scale = maxf(speed, 0.05)
+			(p.process_material as ParticleProcessMaterial).direction = e[4]
+			p.restart()
+		elif e[1] == "som":
+			Sfx.replay(e[2], float(e[3]), float(e[4]) * lerpf(0.55, 1.0, clampf(speed, 0, 1)), e[5])
+
+
+func rewind() -> void:
+	_i = 0
+	_ev = 0
+
+
+func _put(a: Dictionary, b: Dictionary, u: float) -> void:
+	var ax: Array = a["x"]
+	var bx: Array = b["x"]
+	for i in _dyn.size():
+		var n: Variant = _dyn[i]
+		if not is_instance_valid(n):
+			continue
+		if i >= ax.size() or ax[i] == null:
+			(n as Node3D).transform = _dyn0[i]
+			continue
+		var x: Transform3D = ax[i]
+		if i < bx.size() and bx[i] != null:
+			var y: Transform3D = bx[i]
+			# salto grande entre dois quadros é troca de lugar, não movimento
+			if x.origin.distance_squared_to(y.origin) < 4.0:
+				x = _mix(x, y, u)
+		(n as Node3D).transform = x
+		(n as Node3D).visible = a["v"][i] == 1
+	var am: Array = a["m"]
+	for i in mini(am.size(), _mdyn.size()):
+		if is_instance_valid(_mdyn[i]):
+			(_mdyn[i] as MeshInstance3D).mesh = am[i]
+	var ap: Array = a["p"]
+	var bp: Array = b["p"]
+	for i in mini(ap.size(), _sks.size()):
+		if ap[i] == null or not is_instance_valid(_sks[i]):
+			continue
+		var sk := _sks[i] as Skeleton3D
+		var p: Array = ap[i]
+		var q: Array = bp[i] if i < bp.size() and bp[i] != null and (bp[i] as Array).size() == p.size() else p
+		var n := sk.get_bone_count()
+		var body := sk.get_parent() is Athlete
+		for k in (p.size() - 1 if body else n):
+			sk.set_bone_pose_rotation(k, (p[k + 1] as Quaternion).slerp(q[k + 1], u))
+		if body:
+			sk.set_bone_pose_position(0, (p[0] as Vector3).lerp(q[0], u))
+		else:
+			for k in n:
+				sk.set_bone_pose_position(k, (p[1 + n + k] as Vector3).lerp(q[1 + n + k], u))
+
+
+## Entre dois lugares, sem perder a escala (interpolate_with estraga bases com escala zero).
+static func _mix(x: Transform3D, y: Transform3D, u: float) -> Transform3D:
+	if absf(x.basis.determinant()) < 1e-6 or absf(y.basis.determinant()) < 1e-6:
+		return x
+	return x.interpolate_with(y, u)
+
+
+## Volta a cena ao presente.
+func restore() -> void:
+	if playing:
+		_put(_live, _live, 0.0)
+		_live = {}
+	playing = false
+	for e: Array in events:
+		if e[1] == "fx" and is_instance_valid(e[2]):
+			(e[2] as GPUParticles3D).speed_scale = 1.0
+
+
+## Para onde a câmera olhava no instante t.
+static func look_at(c: Dictionary, t: float) -> Array:
+	var f: Array = c["f"]
+	var lo := 0
+	var hi := f.size() - 1
+	while lo < hi - 1:
+		var m := (lo + hi) / 2
+		if float(f[m]["t"]) <= t:
+			lo = m
+		else:
+			hi = m
+	return [f[lo]["at"], f[lo]["eye"], f[lo]["z"], lo]
+
+
+## Quadril de um esqueleto no instante t, no mundo (sem mexer na cena). Vazio se não estava em cena.
+func hip(c: Dictionary, sk: Skeleton3D, t: float) -> Variant:
+	var i := _sks.find(sk)
+	if i < 0:
+		return null
+	var k: int = look_at(c, t)[3]
+	var f: Dictionary = c["f"][k]
+	if i >= (f["p"] as Array).size() or f["p"][i] == null:
+		return null
+	# o atleta é o pai do esqueleto; os pais dele acima ficam onde estão agora
+	var a := sk.get_parent() as Node3D
+	var j := _dyn.find(a)
+	var x := a.transform
+	if j >= 0:
+		x = _dyn0[j]
+		if j < (f["x"] as Array).size() and f["x"][j] != null:
+			x = f["x"][j]
+	var up := (a.get_parent() as Node3D).global_transform if a.get_parent() is Node3D else Transform3D.IDENTITY
+	return up * x * sk.transform * (f["p"][i][0] as Vector3)
