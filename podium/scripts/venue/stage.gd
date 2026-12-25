@@ -100,7 +100,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.shadow_blur = 0.9
 		# do nível Ultra para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância
 		sun.light_angular_distance = 0.55 if Gfx.at(Gfx.ULTRA) else 0.0
-		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 110.0, 150.0, 230.0, 260.0]))
+		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 90.0, 110.0, 180.0, 260.0]))
 		sun.directional_shadow_blend_splits = Gfx.at(Gfx.ALTA)
 		sun.directional_shadow_split_1 = 0.07
 		sun.directional_shadow_split_2 = 0.18
@@ -122,6 +122,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		m.set_shader_parameter("nuvens", load("res://assets/ceu/nuvens_%s.webp" % hora))
 		m.set_shader_parameter("ganho", d[4])
 		m.set_shader_parameter("sol_cor", d[2])
+		m.set_shader_parameter("luz", {"dia": 1.0, "manha": 1.35, "tarde": 1.9, "noite": 1.0}[kind])
+		e.set_meta("hora", kind)
 		m.set_shader_parameter("noite", 1.0 if nt else 0.0)
 		m.set_shader_parameter("cirros", 0.0 if quality < 1 else 0.6)
 		s.sky_material = m
@@ -200,7 +202,7 @@ static func turf(c: Color) -> Color:
 	var g := c.h * 360.0
 	if g < 65.0 or g > 165.0:
 		return c
-	return Color.from_hsv((101.0 + (g - 100.0) * 0.25) / 360.0, clampf(c.s * 0.95, 0.34, 0.52), minf(c.v * 0.98, 0.46), c.a)
+	return Color.from_hsv((101.0 + (g - 100.0) * 0.25) / 360.0, clampf(c.s * 0.95, 0.34, 0.52), minf(c.v * 0.98, 0.42), c.a)
 
 
 ## Cor que uma tinta, borracha ou lona de verdade consegue ter: nada reflete mais de 80% da luz nem é cor pura.

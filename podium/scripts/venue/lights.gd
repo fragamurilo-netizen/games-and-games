@@ -215,6 +215,10 @@ func _probe_out() -> void:
 		return
 	_hide_athletes()
 	var p := _new_probe()
+	# só de dia a foto também dá a luz ambiente; com sol baixo o campo inteiro cai na sombra da arquibancada e ficaria
+	# escuro demais para jogar, então vale a luz do céu
+	if str(env.get_meta("hora", "dia")) != "dia":
+		p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	p.size = Vector3(box.size.x + 8.0, 60.0, box.size.z + 8.0)
 	p.blend_distance = 5.0
 	p.global_position = box.get_center() + Vector3(0, 24.0, 0)
@@ -228,6 +232,7 @@ func _new_probe() -> ReflectionProbe:
 	p.enable_shadows = false
 	p.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
 	p.max_distance = 400.0
+	p.mesh_lod_threshold = 12.0          # malhas simples bastam: a foto tem poucos pixels
 	add_child(p)
 	return p
 

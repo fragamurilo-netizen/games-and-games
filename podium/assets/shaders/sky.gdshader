@@ -11,6 +11,7 @@ uniform float sol_nuvem = 2.4;              // sol nas nuvens
 uniform vec3 chao : source_color = vec3(0.30, 0.31, 0.27);     // luz que sobe do chão
 uniform float viva = 1.25;                  // saturação do azul
 uniform float cirros = 0.5;
+uniform float luz = 1.0;                    // reforço da luz ambiente com sol baixo (a câmera abre para a sombra)
 uniform float noite = 0.0;                  // 1: estrelas, céu escuro com clarão da cidade no horizonte
 float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030) * 1.7); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
 float n(vec2 p) {
@@ -42,7 +43,7 @@ void sky() {
 		c += vec3(0.06, 0.035, 0.018) * exp(-up * 16.0);                 // clarão da cidade
 		vec2 sp = d.xz / (abs(d.y) + 0.3) * 110.0;
 		float st = h(floor(sp));
-		c += vec3(0.8, 0.9, 1.0) * step(0.985, st) * smoothstep(0.42, 0.0, length(fract(sp) - 0.5)) * (0.25 + 1.2 * fract(st * 371.0)) * smoothstep(0.03, 0.25, up);
+		c += vec3(0.8, 0.9, 1.0) * step(0.993, st) * smoothstep(0.42, 0.0, length(fract(sp) - 0.5)) * (0.08 + 0.7 * pow(fract(st * 371.0), 3.0)) * smoothstep(0.03, 0.25, up);
 	} else {
 		c = limpo(az, up);
 		hz = limpo(az, 0.012);
@@ -81,6 +82,6 @@ void sky() {
 		c = mix(hz * 0.92, g, smoothstep(0.0, 0.10, -el));
 	}
 	// a câmera da transmissão compensa o azul da sombra: a luz ambiente entra menos colorida que o céu que se vê
-	if (AT_CUBEMAP_PASS) { c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.62); }
+	if (AT_CUBEMAP_PASS) { c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.62) * luz; }
 	COLOR = c;
 }
