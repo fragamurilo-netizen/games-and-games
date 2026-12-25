@@ -116,7 +116,8 @@ func step(dt: float, dv := Vector3.ZERO, turn := 0.0) -> void:
 
 func _sub() -> void:
 	_f += STEP
-	var g := Vector3(0, -9.8 * STEP * STEP, 0)
+	# os músculos ainda seguram parte do peso até o corpo tocar o chão: ninguém despenca como um saco
+	var g := Vector3(0, -9.8 * (1.0 if _down else 0.62) * STEP * STEP, 0)
 	var chest := (p[SH_E] + p[SH_D]) * 0.5
 	var air := chest.y > 0.32 * _u
 	var sum := 0.0
