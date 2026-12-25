@@ -317,7 +317,8 @@ func _ceremony() -> void:
 	add_child(w)
 	Stage.hype(0.75)
 	Sfx.crowd(0.6)
-	Sfx.music("fanfarra")
+	Sfx.music("cerimonia")
+	Sfx.I.locutor.podio(results)
 
 
 ## Palco, medalhistas, bandeiras e voluntários da cerimônia, montados fora da árvore.
@@ -341,8 +342,8 @@ func _podium_scene(w: Node3D) -> void:
 		a.play("parado")
 		a.expr = {"sorriso": 1.0 if i == 0 else 0.7, "boca": 0.25 if i == 0 else 0.1, "testa": 0.3}
 		# o ouro comemora, a prata e o bronze acenam e aplaudem; na hora das bandeiras todos param para olhar
-		a.emote_seq([["bracos", 2.6], ["aceno", 3.2], ["punho", 1.6], ["", 9.0], ["aceno", 3.0], ["aplauso", 2.4]] if i == 0
-			else [["aceno", 2.8 + 0.5 * i], ["aplauso", 2.6], ["", 10.0], ["aplauso", 2.4], ["aceno", 2.6]], true)
+		a.emote_seq([["aceno", 3.0], ["aplauso", 5.2], ["bracos", 2.2], ["punho", 1.4], ["", 7.0], ["aceno", 3.0], ["aplauso", 2.4]] if i == 0
+			else [["aplauso", 5.7 if i == 1 else 3.0], ["aceno", 2.8], ["aplauso", 3.0 if i == 1 else 5.7], ["", 7.2], ["aplauso", 2.4], ["aceno", 2.6]], true)
 		back_ath.append(a)
 		var m := Build.new()
 		var chest: Vector3 = a.gp[2]
@@ -399,38 +400,44 @@ const POD := Vector3(10, 0, 24)
 
 ## Cerimônia em planos de transmissão: geral do palco, o ouro de perto, passeio pelos três, as bandeiras
 ## subindo vistas de baixo e a geral final.
+## A câmera segue o locutor: conjunto, bronze, prata, ouro, as bandeiras subindo e o plano final.
 func _pod_cam() -> void:
 	var o := POD
-	var shot := 0 if t < 3.6 else (1 if t < 6.6 else (2 if t < 9.6 else (3 if t < 15.5 else 4)))
-	var u := 0.0
+	var T := [0.0, 3.4, 6.0, 8.6, 12.0, 18.6]
+	var shot := 0
+	while shot < 5 and t >= float(T[shot + 1]):
+		shot += 1
+	var u := clampf((t - float(T[shot])) / ((float(T[shot + 1]) - float(T[shot])) if shot < 5 else 8.0), 0.0, 1.0)
+	var e := smoothstep(0.0, 1.0, u)
 	var p := Vector3.ZERO
 	var l := Vector3.ZERO
 	var z := 34.0
+	back_cam.abertura = 0.0
 	match shot:
 		0:
-			u = t / 3.6
-			p = o + Vector3(lerpf(-4.6, -3.2, u), 1.5, lerpf(9.5, 8.6, u))
+			p = o + Vector3(lerpf(-5.4, -3.2, e), lerpf(2.6, 1.5, e), lerpf(11.0, 8.6, e))
 			l = o + Vector3(0, 1.5, 0)
-		1:
-			u = (t - 3.6) / 3.0
-			p = o + Vector3(lerpf(0.9, 0.5, u), 2.2, 4.4)
-			l = o + Vector3(0, Podium.FLOOR + Podium.H[0] + 1.42, 0)
-			z = 17.0
-		2:
-			u = (t - 6.6) / 3.0
-			p = o + Vector3(lerpf(-2.4, 2.4, u), 2.0, 6.4)
-			l = o + Vector3(lerpf(-1.3, 1.3, u), 1.72, 0)
-			z = 26.0
-		3:
-			u = (t - 9.6) / 5.9
+		1, 2, 3:
+			# rosto de quem está sendo chamado, com a câmera chegando; lente longa e fundo desfocado
+			var i := 3 - shot
+			if i < back_ath.size():
+				l = Podium.spot(o, i) + Vector3(0, 1.42 if i > 0 else 1.40, 0)
+				p = l + Vector3(lerpf(1.5, 0.7, e) * (-1.0 if i == 2 else 1.0), lerpf(-0.25, 0.05, e), lerpf(5.4, 4.5, e))
+				z = 18.0
+				back_cam.abertura = 1.3
+			else:
+				p = o + Vector3(lerpf(-2.4, 2.4, u), 2.0, 6.4)
+				l = o + Vector3(0, 1.72, 0)
+		4:
 			p = o + Vector3(lerpf(1.8, 0.6, u), 1.3, 10.5)
-			l = o + Vector3(0, lerpf(4.6, 5.9, smoothstep(0.0, 1.0, u)), -5.5)
+			l = o + Vector3(0, lerpf(4.6, 5.9, e), -5.5)
 			z = 30.0
 		_:
-			u = smoothstep(0.0, 8.0, t - 15.5)
-			p = o + Vector3(lerpf(3.4, 1.2, u), lerpf(1.3, 1.7, u), lerpf(8.4, 7.2, u))
+			p = o + Vector3(lerpf(3.4, 1.2, e), lerpf(1.3, 1.7, e), lerpf(8.4, 7.2, e))
 			l = o + Vector3(0, 1.7, 0)
 			z = 36.0
+	back_cam.foco = p.distance_to(l)
+	back_cam.mao = 1.2
 	if shot != _pod_shot:
 		_pod_shot = shot
 		back_cam.cut(p, l, z)
@@ -606,7 +613,7 @@ func _menus(dt: float) -> void:
 			_pod_cam()
 			for i in _lift.size():
 				var f: Node3D = _lift[i][0]
-				f.position.y = lerpf(4.95, float(_lift[i][1]), smoothstep(9.0, 15.5, t))
+				f.position.y = lerpf(4.95, float(_lift[i][1]), smoothstep(11.8, 18.2, t))
 			back_cam.step(dt)
 		elif back is Studio:
 			_studio(back, dt)
@@ -801,6 +808,7 @@ const OPTS := [
 	["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"], "Jogo", "Força dos adversários e folga nos acertos. Vale a partir da próxima prova."],
 	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa"], "Jogo", "Tamanho dos tempos, sets e entradas nos esportes de confronto."],
 	["Câmera", "cam", "l", ["TV", "Próxima", "Alta", "No atleta"], "Jogo", "Vista usada durante a disputa. Também dá para trocar no meio da prova."],
+	["Replays e aberturas", "replay", "l", ["Todos", "Só no fim", "Desligados"], "Jogo", "Abertura da prova, repetição dos lances e plano do vencedor. Tudo pode ser pulado com o botão de confirmar."],
 	["Sensibilidade do mouse", "mouse", "m", [], "Jogo", "Velocidade da mira nas provas de pontaria."],
 	["Comandos na tela", "dicas", "l", ["Sempre", "Automático", "Nunca"], "Placar", "No automático, a linha de comandos se recolhe depois de alguns segundos e volta quando o comando muda."],
 	["Classificação na prova", "quadro", "l", ["Completa", "Três primeiros e você", "Escondida"], "Placar", "Quanto da lista de posições fica na tela durante a disputa."],
@@ -810,7 +818,8 @@ const OPTS := [
 	["Tela cheia", "full", "b", [], "Imagem", "Ocupa a tela inteira, sem a borda da janela."],
 	["Volume dos efeitos", "fx", "v", [], "Som", "Bola, apito, passos e batidas."],
 	["Volume da música", "music", "v", [], "Som", "Tema dos menus, cerimônia e provas com música."],
-	["Volume da torcida", "crowd", "v", [], "Som", "Ambiente das arquibancadas e reações do público."]]
+	["Volume da torcida", "crowd", "v", [], "Som", "Ambiente das arquibancadas e reações do público."],
+	["Volume do locutor", "locutor", "v", [], "Som", "Voz que apresenta a prova, os lances e a cerimônia."]]
 const ACCESS := [
 	["Velocidade do jogo", "ritmo", "n", [1.0, 0.85, 0.7, 0.55], "Ajuda para jogar", "Deixa a disputa inteira mais lenta, sem mudar marcas nem regras."],
 	["Tempo para apertar", "janela", "l", ["Normal", "Maior", "Bem maior"], "Ajuda para jogar", "Aumenta a folga nos comandos que pedem a hora certa."],
@@ -882,7 +891,7 @@ func _hud(h: Hud) -> void:
 		"prova":
 			if paused:
 				TelasProvas.pause(self, h)
-			elif sport != null:
+			elif sport != null and not sport.cine.no_ar():
 				sport._hud(h)
 				if sport.phase == "intro":
 					TelasProvas.intro(self, h)

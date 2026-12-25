@@ -1,0 +1,105 @@
+class_name Locutor
+extends Node
+## A voz da arena: anuncia a prova, a fase, a largada, o gol, o vencedor e o pódio. Frases curtas gravadas
+## (assets/sons/voz), encaixadas numa fila. Repara no que acontece olhando a prova; os esportes não chamam nada.
+
+const PASTA := "res://assets/sons/voz/"
+static var volume := 0.8
+
+var _fila: Array = []
+var _agenda: Array = []            # [segundos, frases] com hora marcada (cerimônia)
+var _hora := 0.0
+var _p: AudioStreamPlayer
+var _pausa := 0.0
+var _visto := {}
+
+
+func _ready() -> void:
+	_p = AudioStreamPlayer.new()
+	_p.bus = Mesa.bus("Locutor")
+	add_child(_p)
+
+
+static func existe(k: String) -> bool:
+	return ResourceLoader.exists(PASTA + k + ".ogg")
+
+
+## Põe frases na fila. urgente: cala o que estava sendo dito.
+func fala(ks: Array, urgente := false) -> void:
+	if volume <= 0.01:
+		return
+	if urgente:
+		cala()
+	elif _fila.size() > 4:
+		return
+	for k: String in ks:
+		if existe(k):
+			_fila.append(k)
+
+
+func cala() -> void:
+	_fila.clear()
+	_agenda.clear()
+	_p.stop()
+
+
+func passo(dt: float) -> void:
+	_hora += dt
+	while not _agenda.is_empty() and _hora >= float(_agenda[0][0]):
+		fala(_agenda.pop_front()[1])
+	if _p.playing:
+		_pausa = 0.12
+		return
+	_pausa -= dt
+	if _pausa > 0.0 or _fila.is_empty():
+		return
+	_p.stream = load(PASTA + str(_fila.pop_front()) + ".ogg")
+	_p.volume_db = linear_to_db(maxf(volume, 0.001)) - 1.0
+	_p.play()
+
+
+func nova_prova(ev: Dictionary) -> void:
+	_visto = {}
+	cala()
+	fala(["prova_" + str(ev.get("id", ""))])
+
+
+## Uma olhada por passo: fase do confronto, comandos da largada e gols.
+func ouve(s: Sport) -> void:
+	if s.phase != "play":
+		return
+	if s is Duel:
+		var d := s as Duel
+		if d.live and str(_visto.get("fase", "")) != d.stage:
+			_visto["fase"] = d.stage
+			fala(["fase_" + d.stage])
+	match str(s.ev.get("script", "")):
+		"race_track":
+			var st := str(s.get("state"))
+			if st != str(_visto.get("st", "")):
+				_visto["st"] = st
+				if st in ["marcas", "prontos"]:
+					fala(["largada_" + st], true)
+		"team":
+			var st := str(s.get("st"))
+			if st != str(_visto.get("st", "")):
+				_visto["st"] = st
+				if st == "gol":
+					var lado := int((s.get("shot") as Dictionary).get("s", 0))
+					fala(["gol", "de_" + str((s.P() if lado == 0 else (s as Duel).foe_p())["pais"])], true)
+
+
+func vencedor(s: Sport) -> void:
+	if s.results.is_empty():
+		return
+	var p: Dictionary = s.results[0]["p"]
+	fala(["ouro", "pais_" + str(p["pais"])], true)
+
+
+func podio(rows: Array) -> void:
+	cala()
+	_hora = 0.0
+	# nos mesmos tempos da câmera da cerimônia (game.gd, _pod_cam)
+	_agenda = [[0.3, ["cerimonia"]]]
+	for i in range(mini(3, rows.size()) - 1, -1, -1):
+		_agenda.append([[8.7, 6.1, 3.5][i], [["ouro", "prata", "bronze"][i], "pais_" + str(rows[i]["p"]["pais"])]])

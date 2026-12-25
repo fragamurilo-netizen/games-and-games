@@ -34,6 +34,14 @@ var _p := Vector3(0, 5, 10)
 var _a := Vector3.ZERO
 var _z := 40.0
 var _t := 0.0
+# a câmera tem peso: arranca e para devagar (mola sem balanço), com velocidade própria para o corpo, a mira e a lente
+var _vp := Vector3.ZERO
+var _va := Vector3.ZERO
+var _vz := 0.0
+var foco := -1.0                   # distância do ponto em foco; negativo usa a mira
+var abertura := 1.0                # quanto a lente desfoca (0 tudo nítido)
+var mao := 1.0                     # balanço do operador (0 tripé travado, 2 ou mais câmera na mão)
+static var _noise: FastNoiseLite
 
 
 func _init() -> void:
@@ -66,38 +74,69 @@ func cut(p: Vector3, look: Vector3, z := 40.0) -> void:
 func step(dt: float) -> void:
 	_t += dt
 	_dt = dt
-	var w := 1.0 - exp(-k * dt)
 	var v := _view()
-	if _snap:
+	if _snap or dt <= 0.0:
 		# corte seco para a câmera seguinte
+		if _snap:
+			cuts += 1
 		_snap = false
-		cuts += 1
 		_p = v[0]
 		_a = v[1]
 		_z = v[2]
-	_p = _p.lerp(v[0], w)
-	_a = _a.lerp(v[1], w)
-	_z = lerpf(_z, v[2], w)
+		_vp = Vector3.ZERO
+		_va = Vector3.ZERO
+		_vz = 0.0
+	else:
+		# mola crítica com solução exata: não treme com quadro longo e atrasa o mesmo que a média simples de antes
+		var w := 2.0 * k
+		var e := exp(-w * dt)
+		var xp: Vector3 = _p - v[0]
+		var tp := (_vp + w * xp) * dt
+		_vp = (_vp - w * tp) * e
+		_p = v[0] + (xp + tp) * e
+		var xa: Vector3 = _a - v[1]
+		var ta := (_va + w * xa) * dt
+		_va = (_va - w * ta) * e
+		_a = v[1] + (xa + ta) * e
+		var xz: float = _z - v[2]
+		var tz := (_vz + w * xz) * dt
+		_vz = (_vz - w * tz) * e
+		_z = v[2] + (xz + tz) * e
+	place(_p, _a, _z, dt)
+
+
+## Põe a câmera no lugar já com o balanço do operador, o tremor das pancadas e o foco. O diretor de replays usa direto.
+func place(p: Vector3, a: Vector3, z: float, dt := 0.0) -> void:
+	if _noise == null:
+		_noise = FastNoiseLite.new()
+		_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_noise.frequency = 1.0
+		_noise.fractal_octaves = 3
+		_noise.fractal_gain = 0.35
 	shake = maxf(0.0, shake - dt * 1.8)
 	var s := shake * shake * 0.25 * shake_k
 	var o := Vector3(sin(_t * 47.0), sin(_t * 53.0 + 1.0), sin(_t * 41.0 + 2.0)) * s
-	# o operador nunca fica perfeitamente parado: quanto mais fechada a lente, mais aparece
-	var dist := _p.distance_to(_a)
-	o += Vector3(sin(_t * 0.7), sin(_t * 0.9 + 1.0), 0) * 0.006 * shake_k * maxf(1.0, dist * 0.12)
-	position = _p + o
-	if _p.distance_squared_to(_a) > 0.0001:
-		var up := Vector3.UP if absf((_a - _p).normalized().y) < 0.99 else Vector3.FORWARD
-		look_at_from_position(_p + o, _a + o * 0.5, up)
-	fov = _z
-	# lente longa desfoca o fundo
+	if p.distance_squared_to(a) > 0.0001:
+		var up := Vector3.UP if absf((a - p).normalized().y) < 0.99 else Vector3.FORWARD
+		look_at_from_position(p + o, a + o * 0.5, up)
+		# o operador nunca fica perfeitamente parado: o balanço é uma fração do quadro, qualquer que seja a lente
+		var g := deg_to_rad(z) * 0.011 * shake_k * mao
+		rotate_object_local(Vector3.RIGHT, _noise.get_noise_2d(_t * 0.42, 3.0) * g)
+		rotate_object_local(Vector3.UP, _noise.get_noise_2d(_t * 0.36, 40.0) * g)
+		rotate_object_local(Vector3.FORWARD, _noise.get_noise_2d(_t * 0.30, 90.0) * g * 0.6)
+	else:
+		position = p + o
+	fov = clampf(z, 1.0, 120.0)
+	# lente longa desfoca o que está fora do foco
 	var ca := attributes as CameraAttributesPractical
 	if ca != null:
-		var on := Stage.quality >= 1 and _z < 26.0 and not locked
+		var f := foco if foco > 0.0 else p.distance_to(a)
+		var on := Stage.quality >= 1 and z < 26.0 and not locked and abertura > 0.0
 		ca.dof_blur_far_enabled = on
 		if on:
-			ca.dof_blur_far_distance = dist * 1.9 + 4.0
-			ca.dof_blur_far_transition = dist * 2.2 + 6.0
-			ca.dof_blur_amount = clampf((26.0 - _z) * 0.006, 0.0, 0.085)
+			ca.dof_blur_far_distance = f * 1.9 + 4.0 if foco < 0.0 else f + 1.0 + f * 0.12
+			ca.dof_blur_far_transition = f * 2.2 + 6.0 if foco < 0.0 else f * 0.9 + 2.0
+			ca.dof_blur_amount = clampf((26.0 - z) * 0.006, 0.0, 0.085) * abertura
 
 
 ## A vista "TV": de mais longe, com lente longa; com tripé, de um ponto fixo.

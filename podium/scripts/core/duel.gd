@@ -135,6 +135,7 @@ func _swap() -> void:
 		i += 1
 	_split()
 	_swapped()
+	cine.troca()
 	_open()
 
 

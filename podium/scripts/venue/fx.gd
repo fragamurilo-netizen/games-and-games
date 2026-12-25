@@ -65,6 +65,7 @@ static func at(p: GPUParticles3D, pos: Vector3, dir := Vector3.UP) -> void:
 	p.global_position = pos
 	(p.process_material as ParticleProcessMaterial).direction = dir
 	p.restart()
+	Replay.fx(p, pos, dir)
 
 
 static func confetti(parent: Node3D, pos: Vector3, box := Vector3(6, 1, 4)) -> void:

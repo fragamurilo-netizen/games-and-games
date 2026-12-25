@@ -24,6 +24,7 @@ var hype := 0.25
 var hype_base := 0.25
 var intro_len := 6.0
 var slow := 1.0                    # câmera lenta
+var cine: Diretor                  # abertura, replays e plano do vencedor (scripts/cine/diretor.gd)
 var _done_sent := false
 var _timers: Array = []
 var _shk := 0.0
@@ -50,6 +51,8 @@ func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 	add_child(cam)
 	cam.make_current()
 	cam.follow = _chase
+	cine = Diretor.new(self)
+	add_child(cine)
 
 
 ## Uniforme de cada atleta: [[pessoa, tipo, fora?], ...]. Padrão: um corpo por pessoa.
@@ -138,6 +141,8 @@ func help() -> Array:
 # ------------------------------------------------------------------ laço
 
 func step(dt: float) -> void:
+	if cine.hold(dt):
+		return
 	dt *= slow
 	pt += dt
 	if Ctl.hit("cam") and not cam.locked:
@@ -191,6 +196,7 @@ func step(dt: float) -> void:
 	hype = move_toward(hype, hype_base, dt * 0.16)
 	Stage.hype(clampf(hype, 0, 1))
 	Sfx.crowd(0.35 + 0.65 * clampf(hype, 0, 1))
+	Sfx.prova(self, dt)
 	# toda pancada que treme a câmera também treme o controle
 	if cam.shake > _shk + 0.02:
 		Ctl.rumble(cam.shake * 0.8, minf(cam.shake * 1.8, 1.0), 0.12 + cam.shake * 0.35)
@@ -202,6 +208,7 @@ func step(dt: float) -> void:
 		a.set_process(false)
 		if a.visible:
 			a.tick(dt)
+	cine.record(dt)
 
 
 static var draw_anim := true
@@ -236,6 +243,7 @@ func cheer(v := 0.8) -> void:
 		Ctl.rumble(0.5, 0.35, 0.45)
 	hype = maxf(hype, v)
 	Sfx.cheer(v)
+	cine.moment(v)
 
 
 ## Índice de uma pessoa em people, pela identidade. Não use people.find(p): ele compara os dicionários campo a
@@ -282,7 +290,7 @@ func effort() -> float:
 
 
 func _after(_dt: float) -> void:
-	if not _done_sent and pt > float(get_meta("espera", 2.5)):
+	if not _done_sent and pt > float(get_meta("espera", 2.5)) and not cine.closing():
 		_done_sent = true
 		finished.emit(results)
 
