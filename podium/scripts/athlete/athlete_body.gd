@@ -824,7 +824,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("hair_col", _c(spec.get("cabelo_cor", "#1a120d")))
 	var hairn := str(spec.get("cabelo", ""))
 	var bcomp := float(spec.get("barba_comp", 0.004))
-	skin.set_shader_parameter("scalp", float(spec.get("raiz", 0.12 if hairn == "careca" else (0.5 if hairn == "raspado" else 0.9))))
+	skin.set_shader_parameter("scalp", float(spec.get("raiz", 0.12 if hairn == "careca" else (0.5 if hairn == "raspado" else (1.0 if SIDES.has(hairn) or CUTS.has(hairn) else 0.9)))))
 	skin.set_shader_parameter("beard", float(spec.get("barba", 0.0)) * clampf(0.45 + bcomp * 110.0, 0.5, 0.95))
 	var fur := ShaderMaterial.new()
 	fur.shader = load("res://assets/shaders/pelo.gdshader")

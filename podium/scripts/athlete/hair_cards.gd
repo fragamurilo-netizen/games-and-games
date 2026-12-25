@@ -122,12 +122,14 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 			tg[q * 4 + 2] = along.z
 			tg[q * 4 + 3] = 1.0
 	var idx: Dictionary = d["idx"]
-	var arr := AthleteBody._arrays(pos, nrm, d["uv"], idx["tri"], d["bones"], d["weights"])
+	var top: String = Gfx.pick(["longe", "meio", "tri"])      # nos níveis baixos, menos camadas mesmo de perto
+	var arr := AthleteBody._arrays(pos, nrm, d["uv"], idx[top], d["bones"], d["weights"])
 	arr[Mesh.ARRAY_COLOR] = col
 	arr[Mesh.ARRAY_TANGENT] = tg
 	arr[Mesh.ARRAY_CUSTOM0] = cu
-	var lods := {0.011: idx["longe"]}
-	if idx["meio"].size() < idx["tri"].size():
-		lods[0.004] = idx["meio"]
+	var lods := {}
+	for q: Array in [[0.004, "meio"], [0.011, "longe"]]:
+		if (idx[q[1]] as PackedInt32Array).size() < (idx[top] as PackedInt32Array).size():
+			lods[q[0]] = idx[q[1]]
 	return {"arrays": arr, "lods": lods, "mat": "fios",
 		"fmt": Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT}

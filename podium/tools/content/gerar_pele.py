@@ -148,7 +148,10 @@ def relevo(sexo, sai, n=2048):
     # mão e pé continuam os do MakeHuman: sem relevo emprestado
     ext = (ga.PESO * np.isin(ga.OSSO, [8, 12, 15, 18, 28, 29] + list(range(30, 60)))).sum(1)
     ev_ = np.r_[ext[V], (ext[V][F["pais"]] * F["pw"]).sum(1)]
-    fia *= 1 - np.clip((ev_[t] * w[..., 0]).sum(1) * 1.6, 0, 1)
+    mao = np.clip((ev_[t] * w[..., 0]).sum(1) * 1.6, 0, 1)
+    fia *= 1 - mao
+    # a oclusão vale inteira na cabeça, pela metade no corpo (que se mexe) e nada na mão e no pé
+    cab = np.clip((pp[:, 1] - 1.40) / 0.06, 0, 1)
     ns = u3(pn + (ns - pn) * fia[:, None])
     # base de relief() em athlete_light.gdshaderinc: cotangente de u e de v
     d1, d2 = p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]
@@ -164,7 +167,7 @@ def relevo(sexo, sai, n=2048):
     den = np.maximum(xx * yy - xy * xy, 1e-6)
     qx, qy = (ax * yy - ay * xy) / den, (ay * xx - ax * xy) / den
     out = np.zeros((n, n, 4))
-    out[ok] = np.stack([qx * 0.5 + 0.5, qy * 0.5 + 0.5, (ao[t] * w[..., 0]).sum(1), 0.5 - cv / 160], 1)
+    out[ok] = np.stack([qx * 0.5 + 0.5, qy * 0.5 + 0.5, 1 - (1 - (ao[t] * w[..., 0]).sum(1)) * (0.45 + 0.55 * cab) * (1 - mao), 0.5 - cv / 160 * (1 - mao)], 1)
     out = sangra(out, ok)
     out[..., :2] = gaussian_filter(out[..., :2], (0.8, 0.8, 0))
     print(sexo, "relevo médio", np.abs(np.stack([qx, qy])).mean().round(3), "oclusão", np.percentile(ao, [1, 10, 50]).round(2), "curvatura", np.percentile(cv, [2, 50, 98]).round(1))

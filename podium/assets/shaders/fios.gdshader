@@ -25,7 +25,7 @@ void fragment() {
 	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
 	// cor de cabelo de verdade: menos saturada, nunca preta de todo nem creme estourado
-	c = mix(vec3(l), c, 0.74) * min(1.0, 0.36 / max(l, 0.001));
+	c = mix(vec3(l), c, 0.62) * min(1.0, 0.30 / max(l, 0.001));
 	c = max(c, vec3(0.016, 0.012, 0.010));
 	float perto = clamp(1.4 - fwidth(UV.x) * 700.0, 0.0, 1.0);
 	float risco = h1(floor(UV.x * 700.0) + floor(fio.x * 60.0));

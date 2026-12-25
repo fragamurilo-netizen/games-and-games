@@ -320,16 +320,16 @@ def preso(rng, no, testa=0.060):
     rumo = lambda q, n, t: uni(no - q) + V3(0, 0.05, 0) * (1 - t)
     out = []
     ORELHA[:] = [-0.012, 0.004]
-    for c, (n, folg, lw, c0, c1) in enumerate([(980, 0.0016, 0.011, 0, 4), (420, 0.0036, 0.009, 0, 5)]):
-        p, nn = raizes(n, rng, testa=testa, borda=760 - 420 * c)
+    for c, (n, folg, lw, c0, c1) in enumerate([(1050, 0.0016, 0.012, 0, 4), (320, 0.0036, 0.010, 0, 5)]):
+        p, nn = raizes(n, rng, testa=testa, borda=700 - 520 * c)
         arco = np.linalg.norm(no - p, axis=1)
         comp = np.minimum(arco * (1 + 0.385 * (arco / 0.2) ** 2), 0.28) * (0.97 + 0.05 * rng.random(len(p)))
-        cam = penteia(p, nn, comp, rumo, rng, 9, lambda t, f=folg: f * min(1, 0.2 + t * 3), sobe=0.05, onda=0.03, mecha=0.06)
-        fim = passo(0.55, 1.0, np.linspace(0, 1, 10))[None, :, None]
+        cam = penteia(p, nn, comp, rumo, rng, 8, lambda t, f=folg: f * min(1, 0.2 + t * 3), sobe=0.05, onda=0.03, mecha=0.06)
+        fim = passo(0.55, 1.0, np.linspace(0, 1, 9))[None, :, None]
         perto = passo(0.10, 0.03, np.linalg.norm(cam[:, -1] - no, axis=1))[:, None, None]
         cam = cam + (no + (cam - no) * 0.25 - cam) * fim * perto
         # na testa a fita nasce estreita e rente: não aparece como tira
-        out.append((c, *fitas(cam, lw * (0.8 + 0.4 * rng.random(len(p))) * (0.6 + 0.4 * passo(0.3, 1.2, volta(p))), rng.integers(c0, c1, len(p)), rng, rola=0.04, ponta=0.8), 10))
+        out.append((c, *fitas(cam, lw * (0.8 + 0.4 * rng.random(len(p))) * (0.6 + 0.4 * passo(0.3, 1.2, volta(p))), rng.integers(c0, c1, len(p)), rng, rola=0.04, ponta=0.8), 9))
     return out + penugem(rng, testa, 0.030, lambda q, n, t: uni(no - q) + 0.5 * n + np.sign(q[:, :1]) * V3(0.2, -0.3, 0))
 
 

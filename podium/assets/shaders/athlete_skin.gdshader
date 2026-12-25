@@ -161,7 +161,7 @@ void fragment() {
 	float hs = noise2(suv * 900.0);
 	// raiz do cabelo: escura e fosca, porque os fios fazem sombra nela
 	float raiz = clamp(smoothstep(0.05, 0.60, COLOR.b + (hs - 0.5) * 0.9 * COLOR.b * (1.0 - COLOR.b)) * scalp, 0.0, 1.0);
-	c = mix(c, hair_col * (0.45 + 0.3 * hs), raiz);
+	c = mix(c, hair_col * (0.3 * hs + (scalp > 0.85 && scalp < 0.95 ? 0.45 : 0.72)), raiz);      // debaixo de cabelo rente ela fica mais clara
 	// por baixo dos fios a barba é cheia: de longe lê como barba, não como pontinhos
 	float bbase = smoothstep(0.16, 0.80, COLOR.a * beard);
 	c = mix(c, beard_col * (0.8 + 0.5 * hs), clamp(max(COLOR.a * beard * (0.75 + 0.5 * hs), bbase * 0.9), 0.0, 0.96));

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Malha fina da cabeça : uma subdivisão de Catmull-Clark (a mesma do Blender) guardada como receita.
+"""Malha fina da cabeça: uma subdivisão de Catmull-Clark (a mesma do Blender) guardada como receita.
 
 Cada vértice novo é uma soma de vértices da malha base, então a cabeça lisa segue todos os alvos de
-rosto e corpo. Sai em assets/humanos/makehuman/rosto_fino e justa_fina (.json, .bin). Rode com python3 (só numpy)."""
+rosto e corpo. Sai em assets/humanos/makehuman/rosto_fino (.json, .bin). Rode com python3 (só numpy)."""
 import json
 import os
 
