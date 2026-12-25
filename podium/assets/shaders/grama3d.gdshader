@@ -74,7 +74,7 @@ void fragment() {
 	// cor por lâmina: umas mais amareladas, outras azuladas; a ponta clareia; uma ou outra seca
 	c *= mix(vec3(1.10, 1.04, 0.80), vec3(0.88, 1.0, 1.06), fract(tone * 7.31));
 	c = mix(c, c * vec3(1.12, 1.06, 0.78), 0.3 * tt * tone);
-	c = mix(c, vec3(0.55, 0.50, 0.30) * (0.7 + 0.3 * tt), step(0.965, fract(tone * 13.7)) * 0.75);
+	c = mix(c, vec3(0.55, 0.50, 0.30) * (0.7 + 0.3 * tt), step(0.965, fract(tone * 13.7)) * 0.4);
 	if (kind == 9) { c *= 1.0 + 0.18 * gust * tt; }
 	if (tinta.a > 0.0) { c = mix(c, tinta.rgb * (0.72 + 0.28 * tt), tinta.a * 0.93); }
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
