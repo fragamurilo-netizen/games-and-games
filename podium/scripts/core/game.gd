@@ -905,7 +905,7 @@ func _hud(h: Hud) -> void:
 		"prova":
 			if paused:
 				TelasProvas.pause(self, h)
-			elif sport != null and not sport.cine.no_ar():
+			elif sport != null and not sport.no_ar():
 				sport._hud(h)
 				if sport.phase == "intro":
 					TelasProvas.intro(self, h)

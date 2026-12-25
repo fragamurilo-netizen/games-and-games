@@ -59,6 +59,7 @@ var rep: Replay
 var tela: Vinheta
 var rcam: TvCam
 var cfg: Dictionary = {}
+var cala := false                  # esta prova é só um embrulho (pentatlo): quem transmite é cada etapa
 var estado := ""                   # "", abre, replay, vencedor, resultado
 var _t := 0.0                      # tempo no estado
 var _cue := {}                     # replay marcado para daqui a pouco
@@ -119,7 +120,7 @@ func _added(n: Node) -> void:
 
 ## Vale mostrar? Só com tela e com alguém assistindo.
 func on() -> bool:
-	return Sport.draw_anim and (force or not Ctl.bot_on)
+	return Sport.draw_anim and not cala and (force or not Ctl.bot_on)
 
 
 ## 0 todos os replays, 1 só o do fim, 2 nenhum.

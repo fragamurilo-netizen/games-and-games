@@ -32,6 +32,7 @@ func _stages() -> Array:
 
 func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 	super.setup(p_ev, p_people, p_hud, sd)
+	cine.cala = true               # cada etapa tem a sua própria transmissão
 	for i in people.size():
 		pts.append(0)
 		gain.append(0)
@@ -147,6 +148,10 @@ func step(dt: float) -> void:
 		phase = "play"
 		t += dt
 	hype = cur.hype
+
+
+func no_ar() -> bool:
+	return cur != null and is_instance_valid(cur) and cur.cine.no_ar()
 
 
 func help() -> Array:

@@ -211,6 +211,11 @@ func step(dt: float) -> void:
 	cine.record(dt)
 
 
+## A transmissão está cobrindo o placar?
+func no_ar() -> bool:
+	return cine.no_ar()
+
+
 static var draw_anim := true
 static func visible_anim() -> bool:
 	return draw_anim
