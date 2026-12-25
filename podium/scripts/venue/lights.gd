@@ -31,6 +31,15 @@ static func mark(parent: Node3D, rows: Array, yc: float, hw: float, hd: float, H
 	parent.add_child(m)
 
 
+## Arquibancadas ao ar livre: guarda os cantos da frente, para medir a área de jogo cercada por elas.
+static func mark_out(parent: Node3D, pts: Array) -> void:
+	var m := Node3D.new()
+	m.name = "Arquibancada"
+	m.set_meta("pts", pts)
+	m.add_to_group("podio_fora")
+	parent.add_child(m)
+
+
 static func make(parent: Node3D, s: DirectionalLight3D, e: Environment, inside: bool) -> Lights:
 	var l := Lights.new()
 	l.name = "Luzes"
@@ -48,6 +57,8 @@ func _ready() -> void:
 		_off = str(ev.get("kit", "")) in KIT_OFF or str(ev.get("script", "")) in SCRIPT_OFF
 	if indoor:
 		_rig.call_deferred()
+	else:
+		_probe_out.call_deferred()
 
 
 func _find_sport() -> Node:
@@ -119,9 +130,11 @@ func _rig() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.60, 0.60)
 	env.ambient_light_energy = 0.45
-	env.tonemap_exposure = 0.9
+	env.tonemap_exposure = 1.08
+	_haze(yc)
 	if q < 1:
 		return
+	_probe(xf, d)
 	# refletores sem sombra nas treliças: poça de luz no centro (a borda da quadra fica mais escura), brilho dos
 	# refletores no verniz e a arquibancada mais apagada que o jogo
 	var n := 4 if q >= 2 else 2
@@ -145,6 +158,91 @@ func _rig() -> void:
 			sp.light_color = Color(1.0, 0.97, 0.92)
 			sp.light_specular = 1.0
 			sp.shadow_enabled = false
+			sp.light_volumetric_fog_energy = 1.6
+
+
+## Ar do ginásio: do nível Ultra para cima, os refletores e as placas de LED acendem uma névoa bem fina.
+func _haze(yc: float) -> void:
+	if not Gfx.at(Gfx.ULTRA):
+		return
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0014 if Gfx.level == Gfx.ULTRA else 0.0022
+	env.volumetric_fog_albedo = Color(0.92, 0.95, 1.0)
+	env.volumetric_fog_anisotropy = 0.35
+	env.volumetric_fog_length = maxf(70.0, yc * 5.0)
+	env.volumetric_fog_detail_spread = 1.5
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
+	sun.light_volumetric_fog_energy = 0.0          # as duas direcionais fazem as sombras, não o facho
+
+
+## Reflexo do lugar: uma foto do próprio ginásio, tirada uma vez, vira o reflexo do piso, das placas e da água, e também
+## a luz ambiente (o piso claro ilumina por baixo, a arquibancada escura não). Os atletas ficam de fora da foto.
+func _probe(xf: Transform3D, d: Dictionary) -> void:
+	if not Gfx.at(Gfx.ALTA):
+		return
+	_hide_athletes()
+	var H := float(d["H"])
+	var hw := float(d["hw"])
+	var hd := float(d["hd"])
+	var p := _new_probe()
+	p.box_projection = true
+	p.interior = true
+	# caixa do tamanho da área de jogo até a parede da frente da arquibancada: é nela que o reflexo se encaixa
+	p.size = Vector3(hw * 2.0 + 14.0, H, hd * 2.0 + 14.0)
+	p.blend_distance = 6.0
+	p.global_transform = xf * Transform3D(Basis.IDENTITY, Vector3(0, H * 0.5 - 0.5, 0))
+	p.origin_offset = Vector3(0, 3.0 - H * 0.5, 0)
+
+
+## Ao ar livre, dentro de arquibancadas: a mesma foto única faz a sombra do céu que a arquibancada tapa e a luz que
+## sobe do piso. Fora delas (rua, água, montanha) vale o céu inteiro.
+func _probe_out() -> void:
+	if not is_inside_tree() or not Gfx.at(Gfx.ALTA) or _off:
+		return
+	var root: Node = _sport if _sport != null else get_parent()
+	var box := AABB()
+	var n := 0
+	for m: Node in get_tree().get_nodes_in_group("podio_fora"):
+		if root.is_ancestor_of(m) and not m.is_queued_for_deletion():
+			for v: Vector3 in m.get_meta("pts"):
+				var q := (m.get_parent() as Node3D).global_transform * v
+				box = AABB(q, Vector3.ZERO) if n == 0 else box.expand(q)
+				n += 1
+	if n < 4 and not (n == 2 and minf(box.size.x, box.size.z) > 30.0):
+		return
+	if minf(box.size.x, box.size.z) < 10.0 or maxf(box.size.x, box.size.z) > 400.0:
+		return
+	_hide_athletes()
+	var p := _new_probe()
+	# só de dia a foto também dá a luz ambiente; com sol baixo o campo inteiro cai na sombra da arquibancada e ficaria
+	# escuro demais para jogar, então vale a luz do céu
+	if str(env.get_meta("hora", "dia")) != "dia":
+		p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	p.size = Vector3(box.size.x + 8.0, 60.0, box.size.z + 8.0)
+	p.blend_distance = 5.0
+	p.global_position = box.get_center() + Vector3(0, 24.0, 0)
+	p.origin_offset = Vector3(0, -21.0, 0)
+
+
+func _new_probe() -> ReflectionProbe:
+	var p := ReflectionProbe.new()
+	p.update_mode = ReflectionProbe.UPDATE_ONCE
+	p.cull_mask = 1
+	p.enable_shadows = false
+	p.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
+	p.max_distance = 400.0
+	p.mesh_lod_threshold = 12.0          # malhas simples bastam: a foto tem poucos pixels
+	add_child(p)
+	return p
+
+
+func _hide_athletes() -> void:
+	if _sport != null:
+		for a: Variant in _sport.get("ath"):
+			if is_instance_valid(a):
+				for v: Node in (a as Node).find_children("*", "VisualInstance3D", true, false):
+					(v as VisualInstance3D).layers = 2
 
 
 # ------------------------------------------------------------------ sombra de contato

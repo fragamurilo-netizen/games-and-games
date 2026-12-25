@@ -7,6 +7,8 @@ func _ready() -> void:
 	for s in OS.get_cmdline_user_args():
 		if "=" in s:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.substr(s.find("=") + 1)
+	if a.has("nivel"):
+		Gfx.apply(int(a["nivel"]))      # 0 a 4: Baixa a Cinematográfica
 	var ev := Roster.event(str(a.get("ev", "skeet")))
 	Sport.draw_anim = true
 	Cast.stub = false

@@ -136,7 +136,10 @@ func _make(vi: int, d: Dictionary) -> void:
 		mk.call(st, {"spine": Vector3(5, 0, 0), "head": Vector3(-3, 0, 0), "hl": Vector3(0.03, F + 1.30 * s, 0.50), "hr": Vector3(-0.03, F + 1.30 * s, 0.50), "hlf": Vector3(-0.15, 0.7, 0.8), "hrf": Vector3(0.15, 0.7, 0.8), "hln": Vector3(-1, 0, 0), "hrn": Vector3(1, 0, 0)}),
 	]
 	var nv := P.size()
-	var im := Image.create(nv, poses.size() * 2, false, Image.FORMAT_RGBAH)
+	# última linha: posição em repouso, com a origem entre os olhos (o shader pinta rosto, dobras e roupa por ela)
+	var im := Image.create(nv, poses.size() * 2 + 1, false, Image.FORMAT_RGBAH)
+	for i in nv:
+		im.set_pixel(i, poses.size() * 2, Color(P[i].x, P[i].y - eye_y, P[i].z - hc.z, 1))
 	var box := AABB(Vector3.ZERO, Vector3.ZERO)
 	for pi in poses.size():
 		a.grip = [0.85, 0.85] if pi == 5 else [0.15, 0.15]

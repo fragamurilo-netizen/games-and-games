@@ -13,6 +13,8 @@ func _ready() -> void:
 	Sport.draw_anim = true
 	if a.has("q"):
 		Stage.quality = int(a["q"])      # 0 baixa, 1 média, 2 alta: para medir o corte de custo
+	if a.has("nivel"):
+		Gfx.apply(int(a["nivel"]))           # 0 a 4: Baixa a Cinematográfica
 	var tipo := str(a.get("tipo", "arena"))
 	var hw := float(a.get("hw", 14.0))
 	var hd := float(a.get("hd", 12.0))

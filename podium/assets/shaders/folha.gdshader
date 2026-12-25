@@ -18,7 +18,8 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.34;
 	vec3 c = pow(COLOR.rgb, vec3(2.2)) * t.rgb * 2.7;
 	c *= mix(vec3(0.82, 0.92, 0.80), vec3(1.16, 1.06, 0.92), tom);
-	ALBEDO = c * mix(0.5, 1.0, UV2.x);      // miolo da copa mais escuro
+	c = mix(vec3(dot(c, vec3(0.25, 0.65, 0.10))), c, 0.86);
+	ALBEDO = c * mix(0.30, 1.0, UV2.x);      // miolo da copa mais escuro
 	ROUGHNESS = 0.72;
 	SPECULAR = 0.25;
 	BACKLIGHT = c * 0.55;

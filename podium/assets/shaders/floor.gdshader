@@ -67,8 +67,8 @@ void fragment() {
 		float seamx = smoothstep(0.4992 - wx, 0.4992 + wx, sx) * clamp(0.0012 / max(wx, 0.00001), 0.0, 1.0);
 		float jn = max(seam, seamx);
 		c *= 1.0 - 0.42 * jn;
-		r = 0.17 + 0.09 * fb(p * 1.1) + 0.06 * tone + (g.b - 0.5) * 0.10 * mid + 0.25 * jn;
-		sp = 0.55;
+		r = 0.10 + 0.07 * fb(p * 1.1) + 0.04 * tone + (g.b - 0.5) * 0.07 * mid + 0.25 * jn;
+		sp = 0.62;
 		// veio no relevo e cada régua um nada torta: o reflexo das luzes quebra de régua em régua
 		vec2 gn = (g.xy * 2.0 - 1.0) * 0.10 * near + (vec2(h(vec2(row, plank + 5.0)), h(vec2(row + 7.0, plank))) - 0.5) * 0.016 * mid;
 		vec3 wn = gn.x * vec3(dir.x, 0.0, dir.y) + gn.y * vec3(-dir.y, 0.0, dir.x);
@@ -80,7 +80,7 @@ void fragment() {
 		float risco = (1.0 - smoothstep(0.004, 0.012, abs(lp.y + lp.x * lp.x * 0.8))) * (1.0 - smoothstep(0.10, 0.22, abs(lp.x))) * step(0.45, h(cl + 21.0));
 		c *= 1.0 - 0.30 * risco * mid;
 		float fosco = smoothstep(0.52, 0.75, fb(p * 0.45 + 17.0));
-		r += 0.16 * fosco + 0.2 * risco;
+		r += 0.10 * fosco + 0.2 * risco;
 	} else if (kind == 4) {
 		c = mix(col, col2, fb(p * 1.3) * 0.6);
 		// grãos de tipos diferentes (claros, rosados, escuros) e manchas mais úmidas

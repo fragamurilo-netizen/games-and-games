@@ -8,7 +8,7 @@ const CORAL := Color("#FF5A4E")
 const GOLD := Color("#FFC83D")
 const TEAL := Color("#17C3B2")
 const VIOLET := Color("#6C3BD1")
-const CROWD_PAL := ["#e6e4de", "#a83232", "#34508a", "#d8a83a", "#3f7a52", "#20242f", "#c46a3a", "#6a5a86", "#8fb0c4", "#b8b09c", "#b4788a", "#4a5560"]
+const CROWD_PAL := ["#d8d6d0", "#efece6", "#20232a", "#2a3344", "#454d5c", "#7c8187", "#8a3436", "#35527c", "#a98848", "#4c6551", "#8ba0ae", "#a27c6c"]
 
 static var _floor_shader: Shader
 static var _persons: Array = []
@@ -27,9 +27,11 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	we.environment = e
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	# AgX: as cores fortes clareiam para o branco como na câmera de TV, sem estourar em cor pura
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 0.84
-	e.tonemap_white = 6.5
+	e.tonemap_agx_contrast = 1.45
+	e.tonemap_agx_white = 8.0
 	e.ssao_enabled = quality >= 1
 	e.ssao_radius = 0.75
 	e.ssao_intensity = 2.6
@@ -43,19 +45,20 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.03
-	e.adjustment_contrast = 1.07
+	e.adjustment_saturation = 1.16
+	e.adjustment_contrast = 1.0
 	var sun := DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.6
 	RenderingServer.global_shader_parameter_set("crowd_light", 0.42 if kind == "interno" else 1.0)
+	# [altura do sol, força, cor, luz do céu, brilho do céu, exposição]
 	var P := {
-		"dia": [50.0, 1.95, Color(1, 0.955, 0.86), 0.66, {}],
-		"manha": [28.0, 1.8, Color(1, 0.89, 0.74), 0.66, {"top_col": Color("#4d8fd6"), "mid_col": Color("#a9cfee"), "hor_col": Color("#ffe9cf")}],
-		"tarde": [17.0, 2.1, Color(1, 0.74, 0.46), 0.62, {"top_col": Color("#3b5fa8"), "mid_col": Color("#e8a27c"), "hor_col": Color("#ffcf8f"), "cloud_col": Color("#ffd9b8"), "shade_col": Color("#b0708a")}],
-		"noite": [58.0, 1.7, Color(0.93, 0.96, 1.0), 0.75, {"top_col": Color("#050a1e"), "mid_col": Color("#0d1a3e"), "hor_col": Color("#2a3560"), "cloud_col": Color("#27305a"), "shade_col": Color("#141a38"), "cloud_amt": 0.4, "stars": 1.0, "ground_col": Color("#10131f")}],
+		"dia": [50.0, 2.75, Color(1, 0.945, 0.86), 1.0, 0.50, 0.98],
+		"manha": [28.0, 2.75, Color(1, 0.87, 0.70), 1.0, 0.50, 1.02],
+		"tarde": [17.0, 2.9, Color(1, 0.74, 0.47), 1.0, 0.50, 1.06],
+		"noite": [58.0, 2.3, Color(0.93, 0.96, 1.0), 0.6, 0.0, 0.92],
 	}
 	if kind == "interno" or kind == "estudio":
 		e.background_mode = Environment.BG_COLOR
@@ -71,7 +74,9 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 		e.ambient_light_energy = 0.55
 		e.ssr_enabled = quality >= 2 and kind == "interno"
-		e.ssr_max_steps = 48
+		e.ssr_max_steps = int(Gfx.pick([0, 0, 48, 80, 128]))
+		e.tonemap_agx_contrast = 1.5
+		e.adjustment_saturation = 1.2
 		e.ssr_fade_in = 0.1
 		sun.shadow_blur = 3.5
 		sun.rotation_degrees = Vector3(-62, sun_yaw, 0)
@@ -91,34 +96,55 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		parent.add_child(rim)
 	else:
 		var d: Array = P[kind]
-		# sol: sombra mais definida (borda curta) e um pouco mais quente; o céu, mais frio, preenche por baixo
+		var nt := kind == "noite"
 		sun.shadow_blur = 0.9
-		sun.light_angular_distance = 0.0
-		e.ssao_intensity = 2.0
-		e.ssao_radius = 1.1
+		# do nível Ultra para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância
+		sun.light_angular_distance = 0.55 if Gfx.at(Gfx.ULTRA) else 0.0
+		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 90.0, 110.0, 180.0, 260.0]))
+		sun.directional_shadow_blend_splits = Gfx.at(Gfx.ALTA)
+		sun.directional_shadow_split_1 = 0.07
+		sun.directional_shadow_split_2 = 0.18
+		sun.directional_shadow_split_3 = 0.42
 		sun.rotation_degrees = Vector3(-float(d[0]), sun_yaw, 0)
 		sun.light_energy = float(d[1])
 		sun.light_color = d[2]
+		e.ssao_intensity = 2.0
+		e.ssao_radius = 1.1
+		e.glow_hdr_threshold = 2.6      # só o sol, metal e LED brilham: o céu claro não vira véu
+		e.glow_intensity = 0.28
+		e.tonemap_agx_contrast = 1.55
+		e.tonemap_exposure = float(d[5])
 		var s := Sky.new()
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/sky.gdshader")
-		for k: String in d[4]:
-			m.set_shader_parameter(k, d[4][k])
+		var hora := "dia" if nt else kind
+		m.set_shader_parameter("atm", load("res://assets/ceu/atm_%s.exr" % hora))
+		m.set_shader_parameter("nuvens", load("res://assets/ceu/nuvens_%s.webp" % hora))
+		m.set_shader_parameter("ganho", d[4])
+		m.set_shader_parameter("sol_cor", d[2])
+		m.set_shader_parameter("luz", {"dia": 1.0, "manha": 1.35, "tarde": 1.9, "noite": 1.0}[kind])
+		e.set_meta("hora", kind)
+		m.set_shader_parameter("noite", 1.0 if nt else 0.0)
+		m.set_shader_parameter("cirros", 0.0 if quality < 1 else 0.6)
 		s.sky_material = m
-		s.radiance_size = Sky.RADIANCE_SIZE_128
+		s.radiance_size = Sky.RADIANCE_SIZE_256 if Gfx.at(Gfx.ULTRA) else Sky.RADIANCE_SIZE_128
 		s.process_mode = Sky.PROCESS_MODE_QUALITY
 		e.sky = s
 		e.background_mode = Environment.BG_SKY
 		e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		e.ambient_light_energy = float(d[3])
-		if kind == "noite":
+		if nt:
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			e.ambient_light_color = Color(0.5, 0.6, 0.9)
-			e.ambient_light_energy = 0.6
+			e.ambient_light_energy = float(d[3])
+		# bruma: a cor vem do próprio céu na direção do olhar, mais quente do lado do sol
 		e.fog_enabled = true
-		e.fog_light_color = {"dia": Color("#c4dcf2"), "manha": Color("#f4e2cc"), "tarde": Color("#f0b890"), "noite": Color("#18204a")}[kind]
-		e.fog_density = 0.0004
-		_haze = {"dia": Color("#a4c2e6"), "manha": Color("#b4c3d6"), "tarde": Color("#c08f92"), "noite": Color("#101838")}[kind]
+		e.fog_light_color = {"dia": Color("#c4dcf2"), "manha": Color("#f4e2cc"), "tarde": Color("#f0b890"), "noite": Color("#141a30")}[kind]
+		e.fog_light_energy = 0.25 if nt else 0.8
+		e.fog_density = 0.0005
+		e.fog_aerial_perspective = 0.0 if nt else 0.75
+		e.fog_sun_scatter = 0.0 if nt else 0.12
+		_haze = {"dia": Color("#a9c3e0"), "manha": Color("#b9c4cf"), "tarde": Color("#c8b09a"), "noite": Color("#101838")}[kind]
 		e.fog_sky_affect = 0.0
 	parent.add_child(we)
 	parent.add_child(sun)
@@ -129,17 +155,17 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 # ------------------------------------------------------------------ pisos e linhas
 
 const FLOORS := {
-	"liso": [0, "#888888", "#777777"], "tartan": [1, "#a83c2c", "#90301f"], "tartan_azul": [1, "#2f6fb8", "#245a9c"], "grama": [2, "#47762f", "#568a3a"],
+	"liso": [0, "#888888", "#777777"], "tartan": [1, "#a5493a", "#8f3b2d"], "tartan_azul": [1, "#3a6a9e", "#305a8a"], "grama": [2, "#46602f", "#546f38"],
 	"madeira": [3, "#d29a5c", "#b57c42"], "areia": [4, "#e6cf9c", "#cfb27a"], "concreto": [5, "#b4b4b0", "#9c9c98"], "terra": [6, "#a5764a", "#86592f"],
-	"tatame": [7, "#e8c23a", "#e8c23a"], "lona": [8, "#dfe6ee", "#c8d2de"], "mato": [9, "#5a7f3e", "#7b9150"], "quadra_azul": [10, "#2a63b0", "#24569c"],
-	"quadra_verde": [10, "#2f8a5c", "#27784f"], "asfalto": [11, "#55585e", "#484b52"],
+	"tatame": [7, "#e8c23a", "#e8c23a"], "lona": [8, "#dfe6ee", "#c8d2de"], "mato": [9, "#53683a", "#76804e"], "quadra_azul": [10, "#2a63b0", "#24569c"],
+	"quadra_verde": [10, "#2f8a5c", "#27784f"], "asfalto": [11, "#5d5d5c", "#4d4d4d"],
 }
 
 
 ## Relevo de cada piso: textura, metros por repetição, força, escurecimento e (mapas mat_*) variação de aspereza.
 const RELIEF := {
 	1: ["mat_borracha", 0.30, 0.6, 0.35, 0.12], 2: ["grama", 0.62, 0.95, 0.75], 3: ["mat_taco", 1.0, 1.0, 0.0], 4: ["areia", 1.9, 0.75, 0.35],
-	5: ["mat_concreto", 1.5, 0.6, 0.3, 0.2], 6: ["mat_saibro", 0.7, 0.7, 0.35, 0.1], 7: ["mat_tatame", 0.20, 0.38, 0.25, 0.12],
+	5: ["mat_concreto", 1.5, 0.6, 0.3, 0.2], 6: ["foto_terra", 1.7, 0.9, 0.55, 0.1], 7: ["mat_tatame", 0.20, 0.38, 0.25, 0.12],
 	8: ["mat_sintetico", 0.30, 0.22, 0.16, 0.12], 9: ["grama", 1.1, 1.0, 0.8], 10: ["mat_sintetico", 0.22, 0.4, 0.22, 0.16],
 	11: ["mat_asfalto", 0.45, 0.85, 0.45, 0.2],
 }
@@ -164,7 +190,29 @@ static func floor_mat(kind: String, over: Dictionary = {}) -> ShaderMaterial:
 			m.set_shader_parameter("rel_r", rl[4])
 	for k: String in over:
 		m.set_shader_parameter(k, over[k])
+	for k: String in ["col", "col2"]:
+		var c: Color = m.get_shader_parameter(k)
+		c = c.darkened(0.13) if kind == "madeira" else pigment(c)      # madeira só escurece: o verniz precisa de contraste
+		m.set_shader_parameter(k, turf(c) if kind in ["grama", "mato"] else c)
 	return m
+
+
+## Verde de capim de verdade: puxa para o amarelo e escurece. Tinta sobre a grama (roxo, azul) fica como está.
+static func turf(c: Color) -> Color:
+	var g := c.h * 360.0
+	if g < 65.0 or g > 165.0:
+		return c
+	return Color.from_hsv((101.0 + (g - 100.0) * 0.25) / 360.0, clampf(c.s * 0.95, 0.34, 0.52), minf(c.v * 0.98, 0.42), c.a)
+
+
+## Cor que uma tinta, borracha ou lona de verdade consegue ter: nada reflete mais de 80% da luz nem é cor pura.
+## Segura a saturação e o brilho das cores pedidas pelas provas, para o piso não parecer de plástico.
+static func pigment(c: Color) -> Color:
+	var s := c.s
+	if s > 0.42:
+		s = 0.42 + (s - 0.42) * 0.62
+	var v := minf(c.v, 0.90)
+	return Color.from_hsv(c.h, s, v * lerpf(1.0, 0.90, smoothstep(0.35, 0.8, c.s)), c.a)
 
 
 static func ground(parent: Node3D, kind: String, size: Vector2, pos := Vector3.ZERO, over: Dictionary = {}) -> MeshInstance3D:
@@ -650,6 +698,7 @@ static func staff(parent: Node3D, a: Vector3, b: Vector3, back: Vector3, sd := 3
 ## Arquibancada reta: a = canto esquerdo da frente, b = canto direito (vistos do público), subindo
 ## para longe do campo. Devolve os lugares.
 static func stand(parent: Node3D, a: Vector3, b: Vector3, rows: int, o: Dictionary = {}) -> Array:
+	Lights.mark_out(parent, [a, b])
 	var bd := Build.new()
 	var dir := (b - a).normalized()
 	var back := dir.cross(Vector3.UP) if not bool(o.get("inv", false)) else -dir.cross(Vector3.UP)
@@ -922,6 +971,22 @@ static func trees(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void
 		_tree_set(parent, part, kind, sd * 7 + q, q)
 
 
+static var _bark_mat: ShaderMaterial
+
+
+static func _bark() -> ShaderMaterial:
+	if _bark_mat == null:
+		_bark_mat = ShaderMaterial.new()
+		_bark_mat.shader = load("res://assets/shaders/casca.gdshader")
+		for k: Array in [["foto", "foto_casca.jpg"], ["foto_n", "foto_casca_n.png"]]:
+			var img := (load("res://assets/texturas/" + str(k[1])) as Texture2D).get_image()
+			if img.is_compressed():
+				img.decompress()
+			img.generate_mipmaps()
+			_bark_mat.set_shader_parameter(k[0], ImageTexture.create_from_image(img))
+	return _bark_mat
+
+
 static func _leaf_mat(tex: String) -> ShaderMaterial:
 	if not _leaf.has(tex):
 		var m := ShaderMaterial.new()
@@ -1008,39 +1073,42 @@ static func _tree_set(parent: Node3D, pts: Array, kind: String, sd: int, form: i
 				var col := Color("#3d6b45").lerp(Color("#5d8a50"), rg.randf() * 0.7)
 				_card(st, c, sv * R * 0.46, dv * R * 0.52, (Vector3(dv.x, 0.75, dv.z)).normalized(), col, lerpf(0.55, 1.0, u), 0.35)
 	else:
+		# árvore adulta: tronco que engrossa na raiz, galhos mestres e uma copa de muitos tufos, larga e irregular
 		b.color("#6d543c", 0.95)
-		var hh := 2.3 + 0.35 * form
-		b.tube([Vector3.ZERO, Vector3(0.04, 0.12, 0), Vector3(0.05, hh * 0.55, 0), Vector3(-0.05, hh, 0.08), Vector3(0.05, hh + 1.3, 0)], [0.27, 0.19, 0.15, 0.12, 0.04], 9)
-		var blobs: Array = [[Vector3(0, hh + 1.55, 0), 1.35]]
-		var m := 5 + form
+		var hh := 3.0 + 0.5 * form
+		b.tube([Vector3.ZERO, Vector3(0.03, 0.22, 0), Vector3(0.07, hh * 0.45, 0.02), Vector3(-0.05, hh, 0.10), Vector3(0.08, hh + 2.6, 0)], [0.46, 0.30, 0.235, 0.18, 0.05], 11)
+		var blobs: Array = [[Vector3(0, hh + 3.1, 0), 1.75], [Vector3(0.3, hh + 1.8, -0.2), 1.7]]
+		var m := 6 + form
 		for i in m:
-			var a := TAU * i / m + rg.randf_range(-0.25, 0.25)
-			var p := Vector3(cos(a) * rg.randf_range(0.95, 1.35), hh + rg.randf_range(0.35, 1.25), sin(a) * rg.randf_range(0.95, 1.35))
-			blobs.append([p, rg.randf_range(0.85, 1.15)])
-			b.tube([Vector3(0, hh * rg.randf_range(0.65, 0.95), 0), p * 0.55 + Vector3(0, hh * 0.42, 0), p], [0.075, 0.05, 0.02], 6)
-		var mid := Vector3(0, hh + 0.9, 0)
-		var base := Color("#4c7d38") if form != 1 else Color("#6a8f3c")
+			var a := TAU * i / m + rg.randf_range(-0.3, 0.3)
+			var rr := rg.randf_range(1.5, 2.35)
+			var p := Vector3(cos(a) * rr, hh + rg.randf_range(0.45, 2.1), sin(a) * rr)
+			blobs.append([p, rg.randf_range(1.15, 1.6)])
+			b.tube([Vector3(0, hh * rg.randf_range(0.62, 0.95), 0), p * 0.5 + Vector3(0, hh * 0.45, 0), p], [0.13, 0.08, 0.03], 7)
+		var mid := Vector3(0, hh + 1.5, 0)
+		var base := Color("#48692f") if form != 1 else Color("#5f7a3a")
+		var nc := 30 if quality >= 2 else 18
 		for q: Array in blobs:
 			var c0: Vector3 = q[0]
 			var R := float(q[1])
-			for i in 26:
-				var dv := Vector3(rg.randfn(), rg.randfn() * 0.9 + 0.12, rg.randfn()).normalized()
-				var c := c0 + dv * R * rg.randf_range(0.55, 0.95)
+			for i in nc:
+				var dv := Vector3(rg.randfn(), rg.randfn() * 0.85 + 0.10, rg.randfn()).normalized()
+				var c := c0 + dv * R * rg.randf_range(0.50, 1.0)
 				var nn := ((c - mid).normalized() * 0.7 + dv * 0.5 + Vector3.UP * 0.35).normalized()
 				# cartão perto da superfície, virado para fora com folga
-				var f := (dv + Vector3(rg.randfn(), rg.randfn(), rg.randfn()) * 0.45).normalized()
+				var f := (dv + Vector3(rg.randfn(), rg.randfn(), rg.randfn()) * 0.5).normalized()
 				var x := f.cross(Vector3.UP if absf(f.y) < 0.9 else Vector3.RIGHT).normalized().rotated(f, rg.randf() * TAU)
 				var y := f.cross(x)
-				var sz := rg.randf_range(0.50, 0.72)
-				var l := clampf(0.35 + 0.34 * (c.y - hh) / 1.6 + 0.30 * (c - mid).length() / 2.0, 0.25, 1.0)
-				_card(st, c, x * sz, y * sz, nn, base.lerp(Color("#86a64a"), rg.randf() * 0.45), l, 0.8)
+				var sz := rg.randf_range(0.52, 0.86) * (1.0 if quality >= 2 else 1.25)
+				var l := clampf(0.22 + 0.40 * (c.y - hh) / 3.2 + 0.34 * (c - mid).length() / 3.2, 0.16, 1.0)
+				_card(st, c, x * sz, y * sz, nn, base.lerp(Color("#7d9148"), rg.randf() * 0.5), l, 0.8)
 	var r2 := RandomNumberGenerator.new()
 	r2.seed = sd
 	var xs: Array[Transform3D] = []
 	for i in pts.size():
 		var s := r2.randf_range(0.8, 1.35)
 		xs.append(Transform3D(Basis(Vector3.UP, r2.randf() * TAU).scaled(Vector3(s, s * r2.randf_range(0.9, 1.15), s)), pts[i]))
-	for q: Array in [[b.mesh(), Build.material()], [st.commit(), _leaf_mat(tex)]]:
+	for q: Array in [[b.mesh(), Build.material() if kind == "palmeira" else _bark()], [st.commit(), _leaf_mat(tex)]]:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = q[0]
@@ -1113,6 +1181,7 @@ static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"),
 	m.shader = load("res://assets/shaders/morro.gdshader")
 	m.set_shader_parameter("mata", c1.lerp(Color("#3c6e34"), 0.5).darkened(0.25))
 	m.set_shader_parameter("capim", c1.lerp(Color("#93a355"), 0.4))
+	m.set_shader_parameter("rocha", Build.relief("foto_rocha"))
 	m.set_shader_parameter("longe", _haze)
 	m.set_shader_parameter("dist", maxf(r * 5.0, 2400.0))
 	mi.material_override = m

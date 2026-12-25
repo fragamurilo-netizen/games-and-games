@@ -16,6 +16,8 @@ func _ready() -> void:
 		# só o placar, sobre um fundo liso: rápido, para conferir muitas provas
 		get_viewport().disable_3d = true
 		RenderingServer.set_default_clear_color(Color("#5b7a62"))
+	if a.has("nivel"):
+		Gfx.apply(int(a["nivel"]))      # 0 a 4: Baixa a Cinematográfica
 	var ids: PackedStringArray = str(a.get("ev", "100m")).split(",")
 	var bad := 0
 	for id in ids:
