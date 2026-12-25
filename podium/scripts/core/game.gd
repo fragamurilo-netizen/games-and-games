@@ -174,6 +174,9 @@ func end_day() -> void:
 
 # ------------------------------------------------------------------ cenário de fundo
 
+var _scene := 0                     # troca a cada cenário: o que terminar de montar tarde demais é descartado
+
+
 func _clear_scene() -> void:
 	for n: Node in [back, sport]:
 		if n != null and is_instance_valid(n):
@@ -182,6 +185,7 @@ func _clear_scene() -> void:
 	sport = null
 	back_ath = []
 	_lift = []
+	_scene += 1
 	Sfx.stop_loops()
 	Engine.time_scale = 1.0
 
@@ -189,9 +193,14 @@ func _clear_scene() -> void:
 func _backdrop() -> void:
 	_clear_scene()
 	Sport.draw_anim = true
-	back = Node3D.new()
+	var mine := _scene
+	var w := Node3D.new()
+	await Mount.run(func() -> void: Venues.athletics(w, "tarde"))
+	if mine != _scene:
+		w.free()
+		return
+	back = w
 	add_child(back)
-	Venues.athletics(back, "tarde")
 	Stage.hype(0.3)
 	back_cam = TvCam.new()
 	back.add_child(back_cam)
@@ -251,16 +260,8 @@ func _load_event() -> void:
 	Cast.trim()
 	Sport.draw_anim = true
 	Sfx.music("")
-	var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
-	s.dif = int(Save.opt("dif"))
+	var s := await Mount.event(ev, people, hud, int(Save.opt("dif")))
 	add_child(s)
-	s.setup(ev, people, hud)
-	var id := Cast.start(s.specs())
-	while not Cast.ready(id):
-		await get_tree().process_frame
-	Cast.wait(id)
-	await get_tree().process_frame
-	s.build()
 	s.finished.connect(_on_finished)
 	sport = s
 	state = "prova"
@@ -292,15 +293,23 @@ func _on_finished(rows: Array) -> void:
 
 func _ceremony() -> void:
 	_clear_scene()
+	state = "carrega"
+	Mount.progress = 0.0
+	var w := Node3D.new()
+	await Mount.run(func() -> void: _podium_scene(w))
 	state = "cerimonia"
 	t = 0.0
 	_pod_shot = -1
-	back = Node3D.new()
-	add_child(back)
-	Venues.athletics(back, "noite")
+	add_child(w)
 	Stage.hype(0.75)
 	Sfx.crowd(0.6)
 	Sfx.music("fanfarra")
+
+
+## Palco, medalhistas, bandeiras e voluntários da cerimônia, montados fora da árvore.
+func _podium_scene(w: Node3D) -> void:
+	back = w
+	Venues.athletics(back, "noite")
 	back_cam = TvCam.new()
 	back.add_child(back_cam)
 	back_cam.make_current()
@@ -427,6 +436,10 @@ func _pod_kit(p: Dictionary) -> Array:
 func _go(f: Callable) -> void:
 	fade = 0.001
 	_next = f
+
+
+func _exit_tree() -> void:
+	Mount.finish()
 
 
 func _process(dt: float) -> void:
@@ -748,7 +761,14 @@ static func opt_text(o: Array) -> String:
 
 # ------------------------------------------------------------------ telas
 
+var _load_k := 0.0                  # barra do carregamento, alisada
+var _veil := 1.0                    # fundo liso dos menus enquanto o estádio é montado em segundo plano
+
+
 func _hud(h: Hud) -> void:
+	_veil = 1.0 if back == null else maxf(0.0, _veil - get_process_delta_time() * 1.6)
+	if _veil > 0.0 and not (state in ["prova", "resultado", "carrega", "cerimonia"]):
+		h.draw_rect(Rect2(0, 0, h.W, h.H), Color(Hud.NAVY, _veil))
 	match state:
 		"titulo": _title(h)
 		"menu": _menu(h)
@@ -1289,7 +1309,10 @@ func _card(h: Hud, solid: float) -> void:
 		if people.size() > 1 and solid < 0.5:
 			h.text(Vector2(h.W - pw * 0.5 - 60 - 11, y + ph + 26), "%d de %d  ·  %s" % [i + 1, people.size(), "você" if q.get("eu", false) else "adversário"], 20, Hud.WHITE, "texto_forte", 0, 6)
 	if solid > 0.5:
-		h.text(Vector2(h.W - 80, h.H - 70), "Preparando os atletas" + ".".repeat(int(t * 3) % 4), 28, Hud.WHITE, "texto_forte", 1, 6)
+		_load_k = maxf(_load_k + (Mount.progress - _load_k) * 0.12, 0.0) if Mount.progress > 0.0 else 0.0
+		h.text(Vector2(h.W - 80, h.H - 78), "Preparando os atletas" if Mount.progress < 0.5 else "Montando a arena", 28, Hud.WHITE, "texto_forte", 1, 6)
+		h.draw_rect(Rect2(h.W - 500, h.H - 50, 420, 6), Color(1, 1, 1, 0.25))
+		h.draw_rect(Rect2(h.W - 500, h.H - 50, 420 * _load_k, 6), Hud.WHITE)
 	elif sport.pt > 0.4:
 		h.hint("{ok} começar   {left} {right} ver os atletas" if people.size() > 1 else "{ok} começar", -1, 34)
 

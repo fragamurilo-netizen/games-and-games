@@ -1245,7 +1245,7 @@ func bone_pos(b: int) -> Vector3:
 
 
 func bone_xf(b: int) -> Transform3D:
-	return global_transform * sk.get_bone_global_pose(b)
+	return (global_transform if is_inside_tree() else Mount.world(self)) * sk.get_bone_global_pose(b)
 
 
 ## Centro da palma no mundo. s: 0 esquerda, 1 direita.

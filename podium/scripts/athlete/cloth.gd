@@ -18,6 +18,8 @@ static var _set1 := RID()
 static var _adj: Dictionary = {}    # peça -> [vizinhos, pesos]
 static var _list: Array = []        # atletas com roupa solta
 static var _time := 0.0
+static var _late: Array = []        # [atleta, peças] vestidos em segundo plano, à espera da linha principal
+static var _lock := Mutex.new()
 
 
 static func available() -> bool:
@@ -50,13 +52,30 @@ static func _u(b: int, r: RID, t := RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER)
 
 ## Liga a física nas peças soltas de um corpo montado. mats: material de cada peça.
 static func dress(a: Athlete, pieces: Array) -> void:
-	if pieces.is_empty() or not available():
+	if pieces.is_empty() or not on or DisplayServer.get_name() == "headless":
 		return
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		# a placa de vídeo só aceita estes pedidos da linha principal: ficam para o primeiro quadro em cena
+		_lock.lock()
+		_late.append([a, pieces])
+		_lock.unlock()
+		_wake.call_deferred()
+		return
+	if not available():
+		return
+	_wake()
+	_dress(a, pieces)
+
+
+static func _wake() -> void:
 	if _me == null or not is_instance_valid(_me):
 		_me = Cloth.new()
 		_me.process_priority = 1000
 		_me.process_mode = Node.PROCESS_MODE_ALWAYS
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_me)
+
+
+static func _dress(a: Athlete, pieces: Array) -> void:
 	var ps: Array = []
 	for pc: Dictionary in pieces:
 		var kind: String = pc["topo"]
@@ -94,6 +113,9 @@ static func _buf(b: PackedByteArray) -> RID:
 
 static func release(a: Athlete) -> void:
 	_list.erase(a)
+	_lock.lock()
+	_late = _late.filter(func(q: Array) -> bool: return is_instance_valid(q[0]) and q[0] != a)
+	_lock.unlock()
 	if a.cloth.is_empty():
 		return
 	for p: Dictionary in a.cloth["p"]:
@@ -112,6 +134,14 @@ func _process(_dt: float) -> void:
 
 ## Um passo da física para todos, com o tempo que cada atleta andou desde o último.
 static func tick() -> void:
+	if not _late.is_empty() and available():
+		_lock.lock()
+		_late = _late.filter(func(q: Array) -> bool: return is_instance_valid(q[0]))   # cenário abandonado antes de entrar
+		var now := _late.filter(func(q: Array) -> bool: return (q[0] as Node).is_inside_tree())
+		_late = _late.filter(func(q: Array) -> bool: return not (q[0] as Node).is_inside_tree())
+		_lock.unlock()
+		for q: Array in now:
+			_dress(q[0], q[1])
 	if _list.is_empty() or not _pipe.is_valid():
 		return
 	var cam := (Engine.get_main_loop() as SceneTree).root.get_viewport().get_camera_3d()

@@ -417,7 +417,7 @@ func _deck(i: int) -> Vector3:
 func _reach(a: Athlete) -> float:
 	a.set_rig(Air_open(), 0.0)
 	a.advance(0.01)
-	return maxf(0.9, (a.palm(0) - a.global_transform.origin).y * 0.985)
+	return maxf(0.9, (a.palm(0) - Mount.world(a).origin).y * 0.985)
 
 
 static func Air_open() -> Dictionary:
