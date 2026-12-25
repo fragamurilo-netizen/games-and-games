@@ -9,6 +9,8 @@ func _ready() -> void:
 		if "=" in s:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
 	TvCam.mode = int(a.get("cam", 0))
+	if a.has("nivel"):
+		Gfx.apply(int(a["nivel"]))      # 0 a 4: Baixa a Cinematográfica
 	var ids: PackedStringArray = str(a.get("ev", "100m")).split(",")
 	var bad := 0
 	for id in ids:

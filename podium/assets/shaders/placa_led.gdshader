@@ -22,7 +22,7 @@ void fragment() {
 		seam = max(seam, smoothstep(0.5 - fwidth(m.y) / 0.5 - 0.008, 0.5, abs(fract(m.y / 0.5 + 0.5) - 0.5)) * 0.6);
 		float glow = 1.0 + 0.10 * sin(m.x * 0.7 - TIME * 1.8);
 		ALBEDO = c * 0.30 * (1.0 - 0.5 * seam);
-		EMISSION = c * led * (1.0 - 0.75 * seam) * glow * mix(1.7, 0.75, crowd_light);
+		EMISSION = c * led * (1.0 - 0.75 * seam) * glow * mix(3.0, 1.1, crowd_light);
 		ROUGHNESS = 0.3;
 		SPECULAR = 0.5;
 	}

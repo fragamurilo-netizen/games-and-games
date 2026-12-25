@@ -119,9 +119,11 @@ func _rig() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.60, 0.60)
 	env.ambient_light_energy = 0.45
-	env.tonemap_exposure = 0.9
+	env.tonemap_exposure = 1.08
+	_haze(yc)
 	if q < 1:
 		return
+	_probe(xf, d)
 	# refletores sem sombra nas treliças: poça de luz no centro (a borda da quadra fica mais escura), brilho dos
 	# refletores no verniz e a arquibancada mais apagada que o jogo
 	var n := 4 if q >= 2 else 2
@@ -145,6 +147,51 @@ func _rig() -> void:
 			sp.light_color = Color(1.0, 0.97, 0.92)
 			sp.light_specular = 1.0
 			sp.shadow_enabled = false
+			sp.light_volumetric_fog_energy = 1.6
+
+
+## Ar do ginásio: do nível Ultra para cima, os refletores e as placas de LED acendem uma névoa bem fina.
+func _haze(yc: float) -> void:
+	if not Gfx.at(Gfx.ULTRA):
+		return
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0014 if Gfx.level == Gfx.ULTRA else 0.0022
+	env.volumetric_fog_albedo = Color(0.92, 0.95, 1.0)
+	env.volumetric_fog_anisotropy = 0.35
+	env.volumetric_fog_length = maxf(70.0, yc * 5.0)
+	env.volumetric_fog_detail_spread = 1.5
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
+	sun.light_volumetric_fog_energy = 0.0          # as duas direcionais fazem as sombras, não o facho
+
+
+## Reflexo do lugar: uma foto do próprio ginásio, tirada uma vez, vira o reflexo do piso, das placas e da água, e também
+## a luz ambiente (o piso claro ilumina por baixo, a arquibancada escura não). Os atletas ficam de fora da foto.
+func _probe(xf: Transform3D, d: Dictionary) -> void:
+	if not Gfx.at(Gfx.ALTA):
+		return
+	if _sport != null:
+		for a: Variant in _sport.get("ath"):
+			if is_instance_valid(a):
+				for v: Node in (a as Node).find_children("*", "VisualInstance3D", true, false):
+					(v as VisualInstance3D).layers = 2
+	var H := float(d["H"])
+	var hw := float(d["hw"])
+	var hd := float(d["hd"])
+	var p := ReflectionProbe.new()
+	p.update_mode = ReflectionProbe.UPDATE_ONCE
+	p.box_projection = true
+	p.interior = true
+	p.cull_mask = 1
+	p.enable_shadows = false
+	p.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
+	p.max_distance = 300.0
+	# caixa do tamanho da área de jogo até a parede da frente da arquibancada: é nela que o reflexo se encaixa
+	p.size = Vector3(hw * 2.0 + 14.0, H, hd * 2.0 + 14.0)
+	p.blend_distance = 6.0
+	add_child(p)
+	p.global_transform = xf * Transform3D(Basis.IDENTITY, Vector3(0, H * 0.5 - 0.5, 0))
+	p.origin_offset = Vector3(0, 3.0 - H * 0.5, 0)
 
 
 # ------------------------------------------------------------------ sombra de contato
