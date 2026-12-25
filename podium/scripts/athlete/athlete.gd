@@ -961,6 +961,17 @@ func _step_rise() -> void:
 	var h := q * Vector3(pose.hip.x, 0, pose.hip.z) + off
 	pose.hip = Vector3(h.x, pose.hip.y, h.z)
 	pose.q[0] = q * pose.q[0]
+	# quem se levanta sempre tem algo no chão: mão, joelho, quadril ou pé
+	var P: PackedVector3Array = fk(pose.hip * hip_h, pose.q[0])["P"]
+	var k := hip_h / 0.95
+	var low := minf(P[0].y, minf(P[Bn.COXA_E].y, P[Bn.COXA_D].y)) - 0.11 * k
+	for b: int in [Bn.MAO_E, Bn.MAO_D]:
+		low = minf(low, P[b].y - 0.045 * k)
+	for b: int in [Bn.CANELA_E, Bn.CANELA_D]:
+		low = minf(low, P[b].y - 0.065 * k)
+	for b: int in [Bn.PE_E, Bn.PE_D, Bn.DEDOS_PE_E, Bn.DEDOS_PE_D]:
+		low = minf(low, P[b].y - (gp[b] as Vector3).y)
+	pose.hip.y -= low / hip_h
 
 
 ## Uma emoção que passa pelo rosto (nomes em FaceRig.FEEL): intensidade e segundos.

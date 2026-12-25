@@ -6,6 +6,7 @@ Rodar de novo troca os extras; rode depois de gerar_clipes.py.
 """
 import json
 import os
+import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -29,6 +30,13 @@ if __name__ == "__main__":
     blob = bytearray(raw[:end * BPF])
     g.CMU = EXTRAS
     g.cmu(sys.argv[1], old, blob)
+    # gerar_clipes conta que o primeiro quadro está de pé; estes começam deitados e só o fim está de pé
+    for k in EXTRAS:
+        v = old[k]
+        at = [(v["inicio"] + i) * BPF + 172 for i in range(v["quadros"])]
+        top = sum(struct.unpack_from("<f", blob, a)[0] for a in at[-6:]) / 6.0
+        for a in at:
+            struct.pack_into("<f", blob, a, struct.unpack_from("<f", blob, a)[0] - top + 0.985)
     open(bn, "wb").write(bytes(blob))
     d["clipes"] = old
     json.dump(d, open(js, "w"), indent=1)

@@ -48,6 +48,7 @@ func _run(id: String, a: Dictionary) -> void:
 	var us := 0
 	var tt := 0.0
 	var who := {}
+	var boia := 0
 	var osso := {}
 	var pat := {}
 	while tt < mx and not end[0]:
@@ -65,6 +66,14 @@ func _run(id: String, a: Dictionary) -> void:
 				mem.erase(i)
 				continue
 			n += 1
+			# corpo deitado sem nada perto do chão: alguém boiando (só faz sentido nos esportes de chão)
+			var low := INF
+			for b in 19:
+				low = minf(low, (at.global_transform * at.sk.get_bone_global_pose(b)).origin.y)
+			if low > 0.28 and absf(at.sk.get_bone_global_pose(1).basis.y.y) < 0.6:
+				boia += 1
+				if boia % 5 == 1 and OS.has_environment("RASTRO"):
+					print("  boiando t=%.2f atleta %d %s/%d altura %.2f no %.2f quadril %.2f off %.2f dip %.2f emo %s %.2f" % [s.t, i, at.clip, at.mode, low, at.global_position.y, at.pose.hip.y, at.hip_offset.y, at.dip.y, at.emo, at._emo_lift])
 			var q: Array = []
 			for b: int in B:
 				q.append(at.sk.get_bone_pose_rotation(b))
@@ -112,7 +121,7 @@ func _run(id: String, a: Dictionary) -> void:
 	var px := ""
 	for k2: String in pat:
 		px += " %s=%.2f(%d)" % [k2, pat[k2].x / pat[k2].y, int(pat[k2].y)]
-	print("   ossos:", bx, "\n   patina:", px)
+	print("   ossos:", bx, "\n   patina:", px, "  quadros boiando: ", boia)
 	print("%-14s %5.1f s  trancos %6.1f/min  pior %5.0f rad/s  patina %.3f m/s  custo %.0f µs |%s" % [id, tt, jolts / mins, worst, slip / maxi(sn, 1), float(us) / maxi(n, 1), tx])
 	Ctl.bot_on = false
 	hud.queue_free()

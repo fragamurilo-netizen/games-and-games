@@ -23,6 +23,7 @@ var _u := 1.0
 var speed := 0.0
 var hit_v := 0.0                   # velocidade da última pancada no chão (m/s), para som e reação
 var _f := 0.0
+var _down := false                 # as costas ou o peito já chegaram ao chão
 
 
 ## Sai da pose atual (P e Q: posição e giro globais dos ossos) com velocidades v0 (a do corpo) e push no tronco.
@@ -163,6 +164,17 @@ func _sub() -> void:
 		for i in N:
 			if p[i].y < R[i] * _u:
 				p[i].y = R[i] * _u
+	# depois da batida o corpo é peso morto: carne absorve a pancada, então nada volta para cima nem sai patinando.
+	# (sem isto a correção das juntas contra o chão devolve energia e o corpo quica)
+	if (p[SH_E].y + p[SH_D].y) * 0.5 < 0.34 * _u or _down:
+		_down = true
+		var lim := 0.35 * STEP
+		for i in N:
+			var v := p[i] - o[i]
+			v.x *= 0.955
+			v.z *= 0.955
+			v.y = minf(v.y * (0.97 if v.y < 0.0 else 0.85), lim)
+			o[i] = p[i] - v
 
 
 ## Joelho só dobra para trás e cotovelo só para a frente do corpo.
