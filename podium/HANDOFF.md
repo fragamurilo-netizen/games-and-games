@@ -32,7 +32,15 @@ Defeitos que só apareceram com tudo junto, já corrigidos:
 
 ### Como foi testado
 
-<!-- teste11 -->
+Tudo no código do commit `2dd2af58`, em 25/12/2026, com o robô e sem placa de vídeo:
+
+- `tools/ci.sh`: 170 scripts sem erro e 152 de 152 provas terminadas.
+- `flow_test --dias=12`: campanha inteira, 154 provas, do título à cerimônia final, sem aviso nem erro.
+- `play_test --pad`: 152 de 152 provas só com eventos de controle (rodada um pouco antes dos últimos acertos, que não mexem
+  em controle). `pad_test`: menus, troca de botões, pausa e lista.
+- `cine_shot --seco`: uma prova de cada um dos 33 tipos, com replays ligados, mais seis extras. Todas chegam ao resultado.
+- Fotos do jogo rodando: menus, 100 m com replay, futebol, natação, basquete e cerimônia.
+- Pacote do Windows gerado; o do Linux, feito da mesma forma, abriu e jogou quatro provas e o `pad_test`.
 
 ### O que falta
 
