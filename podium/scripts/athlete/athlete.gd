@@ -29,6 +29,13 @@ var gp: Array = []                 # posição de repouso de cada osso
 var pose := Pose.new()
 var _tmp := Pose.new()
 var inertia := Inertia.new()       # troca de movimento sem emenda
+var flinch := Flinch.new()         # reação a pancadas
+var rag: Ragdoll = null            # corpo caindo com física
+var _rag_v := Vector3.ZERO
+var _rag_yaw := 0.0
+var _push := Vector3.ZERO          # último empurrão (mundo), para a queda sair do lado certo
+var _push_t := 9.0
+var _rise := {}                    # levantada em curso
 var _snap_len := -1.0              # troca pedida, a fazer no próximo quadro (0 = corte seco, -1 = nenhuma)
 
 var clip := "parado"
@@ -41,7 +48,7 @@ var root_motion := false           # aplica o deslocamento horizontal do clipe n
 var paused := false
 var _done := false
 
-var mode := 0                      # 0 clipe, 1 marionete, 2 quadros-chave, 3 busca de movimento (drive)
+var mode := 0                      # 0 clipe, 1 marionete, 2 quadros-chave, 3 busca de movimento (drive), 4 queda com física (tumble)
 var rig: Dictionary = {}
 var _keys: Array = []
 var key_t := 0.0
@@ -65,7 +72,6 @@ var overlay_target := 0.0
 var overlay_mirror := false
 var _grip := [-1.0, -1.0]
 var grip := [0.3, 0.3]             # dedos: 0 abertos, 1 fechados (esquerda, direita)
-var _blink := 0.0
 ## Busca de movimento (Steps): o que o jogo pede e o trecho gravado que está tocando.
 var _dv := Vector2.ZERO            # velocidade agora (m/s, espaço do atleta: x esquerda, y frente)
 var _dw := Vector2.ZERO            # velocidade pedida
@@ -99,8 +105,17 @@ var _emo_loop := false
 var _emo_lift := 0.0
 var _emo_grip := [-1.0, -1.0]
 var _pant_t := 0.0
-var _expr := {"sorriso": 0.0, "boca": 0.0, "testa": 0.0, "olhos": 0.0}
+var face := FaceRig.new()          # olhos, piscadas e expressões
 var _face_on := true               # a primeira pose do rosto vale já no primeiro quadro
+var _face_owed := 0.0
+var _face_n := randi() % 3
+## Quanto o corpo trabalha agora e o que já cansou (0 a 1). `strain` é o que a prova pede além do que se vê (levantar
+## peso parado, segurar a imobilização). `suor` vai para o material da pele.
+var esforco := 0.0
+var strain := 0.0
+var cansaco := 0.0
+var suor := 0.0
+var _suor_was := 0.0
 ## Pé travado no chão durante o apoio dos ciclos de andar e correr (não patina).
 const LOCO := {"andar": true, "trote": true, "corrida_leve": true, "corrida": true, "sprint": true, "drible": true}
 ## Movimentos em pé no chão em que o pé de apoio também fica onde pisou quando o corpo é levado devagar (guarda,
@@ -144,7 +159,7 @@ static func create(p_spec: Dictionary, p_kit: Dictionary, built: Dictionary = {}
 	a.hip_h = (a.gp[0] as Vector3).y
 	a.dress(p_kit)
 	Cloth.dress(a, a.body["pieces"])
-	a._blink = randf() * 4.0
+	a.face = FaceRig.new(randi())
 	Clips.sample("parado", randf() * 2.0, a.pose)
 	a.clip_t = randf() * 2.0
 	a._apply()
@@ -169,12 +184,22 @@ func height() -> float:
 
 func _snap(blend: float) -> void:
 	_snap_len = maxf(blend, 0.0)
+	if mode == 4 and blend > 0.0:
+		_snap_len = maxf(blend, 0.4)        # sair do chão nunca é de estalo
 
 
 ## Toca um movimento capturado. o: {speed, blend, from, to, loop, mirror, root}
 func play(c: String, o: Dictionary = {}) -> void:
 	if not Clips.has(c):
 		push_error("movimento inexistente: " + c)
+		return
+	_rise = {}
+	if c == "queda" and is_inside_tree() and not o.has("filmada"):
+		# quem cai cai com o peso do próprio corpo, para o lado em que foi empurrado
+		clip = c
+		clip_loop = false
+		clip_t = 0.0
+		tumble(_push if _push_t < 0.35 else _nv * 0.5 - global_basis.z * 0.8, float(o.get("awake", 1.0)))
 		return
 	_snap(float(o.get("blend", 0.2)))
 	mode = 0
@@ -383,6 +408,8 @@ func _step(dt: float) -> void:
 			solve_rig(_breath(sample_keys(_keys, key_t, keys_loop), dt), pose)
 		3:
 			_step_drive(dt)
+		4:
+			_step_rag(dt)
 	if overlay != "":
 		overlay_t += dt * overlay_speed
 		if not bool(Clips.meta[overlay]["laco"]) and overlay_t > Clips.length(overlay) - 0.15:
@@ -393,14 +420,16 @@ func _step(dt: float) -> void:
 			pose.blend_bones(_tmp, smoothstep(0.0, 1.0, overlay_w), UPPER)
 		elif overlay_target <= 0.0:
 			overlay = ""
+	if not _rise.is_empty():
+		_step_rise()
 	_carry(dt)
+	_push_t += dt
+	if flinch.on and mode != 4:
+		flinch.step(pose, dt)
 	_emo_step(dt)
 	for b: int in layers:
 		var e: Vector3 = layers[b]
 		pose.q[b] = pose.q[b] * Quaternion.from_euler(e * (PI / 180.0))
-	_blink -= dt
-	if _blink < -0.13:
-		_blink = randf_range(1.5, 5.0)
 
 
 ## Passa de um movimento para outro levando o embalo do corpo. Além das trocas pedidas, pega as que ninguém pediu:
@@ -559,7 +588,7 @@ func reacting() -> bool:
 
 ## As reações valem por cima da espera em pé, da caminhada e do trote; nos outros movimentos ficam guardadas.
 func can_react() -> bool:
-	return overlay == "" and mode == 3 or mode == 0 and overlay == "" and (STAND.has(clip) or clip == "andar" or clip == "corrida_leve" or clip == "corrida")
+	return overlay == "" and mode == 3 and _guard_now < 0.05 or mode == 0 and overlay == "" and (STAND.has(clip) or clip == "andar" or clip == "corrida_leve" or clip == "corrida")
 
 
 ## Espera antes da prova com o jeito de cada um (o traço do perfil): uns soltam os braços, uns saltitam,
@@ -806,21 +835,155 @@ func _emote() -> void:
 		_emo_grip[s] = fist
 
 
-## Rosto: pisca, e vai para a expressão pedida em `expr`. A boca abre com a respiração pesada.
+# ------------------------------------------------------------------ pancada e queda
+
+## Uma pancada ou esbarrão: dir para onde empurra (mundo), k força (1 = soco forte), high altura (1 cabeça, 0 quadril),
+## spin torção no eixo do corpo. O corpo cede e volta; não muda onde o atleta está.
+func shove(dir: Vector3, k: float, high := 0.7, spin := 0.0) -> void:
+	if not is_inside_tree():
+		return
+	flinch.hit(global_basis.inverse() * dir, k, high, spin)
+	_push = dir.normalized() * k * 2.2
+	_push_t = 0.0
+	face.blink()
+	if k > 0.45:
+		face.feel("dor", clampf(k, 0.4, 1.0), 0.25 + 0.35 * k)
+
+
+## Cai com física a partir de como está. push: empurrão no tronco (m/s, mundo); awake: 1 se protege com as mãos, 0 apagado.
+func tumble(push: Vector3, awake := 1.0) -> void:
+	if mode == 4:
+		return
+	var inv := global_basis.inverse()
+	var f := fk(pose.hip * hip_h, pose.q[0])
+	rag = Ragdoll.new()
+	rag.awake = awake
+	# sem velocidade por ponto: a que o corpo trazia chega pela freada do atleta
+	rag.start(self, f["P"], f["Q"], PackedVector3Array(), 0.0, inv * Vector3(push.x, maxf(push.y, 0.0), push.z))
+	_rag_v = _nv
+	_rag_yaw = global_rotation.y
+	_rise = {}
+	mode = 4
+	_done = false
+	_snap(0.10)
+	layers = {}
+	face.feel("dor", 1.0, 1.6)
+
+
+func fallen() -> bool:
+	return mode == 4
+
+
+func _step_rag(dt: float) -> void:
+	var gpos := global_position if is_inside_tree() else position
+	var v := (gpos - _gpos_prev) / dt if dt > 0.0 and (gpos - _gpos_prev).length() < 1.0 else _rag_v
+	var y := global_rotation.y if is_inside_tree() else rotation.y
+	rag.step(dt, global_basis.inverse() * (v - _rag_v) if is_inside_tree() else Vector3.ZERO, wrapf(y - _rag_yaw, -PI, PI))
+	_rag_v = v
+	_rag_yaw = y
+	rag.write(self, pose)
+	clip_t += dt
+	if not _done and (rag.calm > 0.3 or rag.t > 2.5):
+		_done = true
+		clip_finished.emit("queda")
+
+
+## Levanta do chão em dur segundos com movimento gravado: de bruços ou de costas, como o corpo parou.
+func rise(dur: float) -> void:
+	if mode != 4 or rag == null:
+		return
+	var up := rag.face_up()
+	var c := "levantar_costas" if up else "levantar_brucos"
+	var head := (rag.p[Ragdoll.SH_E] + rag.p[Ragdoll.SH_D]) - (rag.p[Ragdoll.HI_E] + rag.p[Ragdoll.HI_D])
+	var at := pose.hip
+	play(c, {"blend": minf(0.45, dur * 0.4), "loop": false, "root": true, "speed": Clips.length(c) / maxf(dur, 0.3)})
+	Clips.sample(c, 0.0, _tmp)
+	var h0 := _tmp.q[0] * Vector3.UP
+	var p0 := _tmp.hip
+	Clips.sample(c, Clips.length(c), _tmp)
+	var f1 := _tmp.q[0] * Vector3(0, 0, 1)
+	var y0 := wrapf(atan2(head.x, head.z) - atan2(h0.x, h0.z), -PI, PI)
+	var y1 := -atan2(f1.x, f1.z)
+	_rise = {"y0": y0, "y1": y0 + wrapf(y1 - y0, -PI, PI), "at": Vector3(at.x, 0, at.z), "p0": Vector3(p0.x, 0, p0.z), "p1": Vector3(_tmp.hip.x, 0, _tmp.hip.z)}
+	rag = null
+
+
+## A levantada começa virada para onde o corpo caiu e termina de frente, no lugar do atleta.
+func _step_rise() -> void:
+	if mode != 0 or not clip.begins_with("levantar"):
+		_rise = {}
+		return
+	var u := smoothstep(0.1, 0.95, clip_t / Clips.length(clip))
+	var y := lerpf(float(_rise["y0"]), float(_rise["y1"]), u)
+	var q := Quaternion(Vector3.UP, y)
+	var off := ((_rise["at"] as Vector3) - Quaternion(Vector3.UP, float(_rise["y0"])) * (_rise["p0"] as Vector3)).lerp(-(Quaternion(Vector3.UP, float(_rise["y1"])) * (_rise["p1"] as Vector3)), u)
+	var h := q * Vector3(pose.hip.x, 0, pose.hip.z) + off
+	pose.hip = Vector3(h.x, pose.hip.y, h.z)
+	pose.q[0] = q * pose.q[0]
+
+
+## Uma emoção que passa pelo rosto (nomes em FaceRig.FEEL): intensidade e segundos.
+func feel(n: String, k := 1.0, dur := 1.5) -> void:
+	face.feel(n, k, dur)
+
+
+## Fala um texto: a boca acompanha as sílabas.
+func say(text: String) -> void:
+	face.say(text)
+
+
+## Rosto e esforço. Só trabalha para quem está perto da câmera: de longe ninguém vê um rosto.
 func _face() -> void:
-	var blink := 1.0 if _blink < 0.0 else 0.0
-	var want := {"sorriso": float(expr.get("sorriso", 0.0)), "testa": float(expr.get("testa", 0.0)),
-		"boca": maxf(float(expr.get("boca", 0.0)), arfar * (0.45 + 0.25 * sin(_pant_t * TAU * lerpf(0.5, 1.0, arfar)))),
-		"olhos": maxf(maxf(float(expr.get("olhos", 0.0)), blink), 1.0 if emo == "foco" and emo_w > 0.5 else 0.0)}
-	var moved := false
-	for key: String in want:
-		var v := lerpf(float(_expr[key]), float(want[key]), 0.5 if key == "olhos" else 0.12)
-		if absf(v - float(_expr[key])) > 0.002:
-			moved = true
-		_expr[key] = v
-	if moved or _face_on:
-		_face_on = moved
-		AthleteBody.face(sk, _expr)
+	var dt := _adt
+	_exert(dt)
+	var near := _cam_dist()
+	if near > 26.0 and not _face_on:
+		return
+	_face_owed += dt
+	_face_n += 1
+	if near > 9.0 and _face_n % 3 != 0 and not _face_on:
+		return
+	_face_on = false
+	face.step(self, _face_owed, _look_p if _look_w > 0.3 else null)
+	_face_owed = 0.0
+
+
+## Mede quanto o corpo trabalha: velocidade pelo chão e giro de braços e pernas. Sobe na hora e solta aos poucos;
+## o cansaço junta ao longo da prova e aparece na respiração, no suor e na postura.
+func _exert(dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var sp := Vector2(_nv.x, _nv.z).length()
+	var e := maxf(strain, 0.55 * smoothstep(3.0, 9.5, sp) + 0.75 * smoothstep(5.0, 15.0, inertia.work(dt)))
+	esforco = lerpf(esforco, e, 1.0 - exp(-dt * (5.0 if e > esforco else 1.1)))
+	cansaco = clampf(cansaco + dt * (esforco * esforco * 0.022 - 0.0022), 0.0, 1.0)
+	suor = maxf(suor, cansaco * 0.9)
+	if absf(suor - _suor_was) > 0.02:
+		_suor_was = suor
+		var m: ShaderMaterial = body.get("skin")
+		if m != null:
+			m.set_shader_parameter("suor", suor)
+			m.set_shader_parameter("esforco", clampf(cansaco * 0.7 + esforco * 0.3, 0.0, 1.0))
+
+
+static var _cam_f := -1
+static var _cam_p := Vector3.ZERO
+static var _cam_ok := false
+static var _cam_k := 1.0
+
+## Distância até a câmera, já contando a lente: com lente longa o rosto aparece de longe.
+func _cam_dist() -> float:
+	if not is_inside_tree():
+		return 0.0
+	var f := Engine.get_process_frames()
+	if f != _cam_f:
+		_cam_f = f
+		var c := get_viewport().get_camera_3d()
+		_cam_ok = c != null
+		if _cam_ok:
+			_cam_p = c.global_position
+			_cam_k = tan(deg_to_rad(c.fov) * 0.5) / 0.5
+	return global_position.distance_to(_cam_p) * _cam_k if _cam_ok else 0.0
 
 
 ## Aplica pose, alvos e dedos no esqueleto.

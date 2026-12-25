@@ -115,3 +115,13 @@ func store(p: Pose, dt: float) -> void:
 	_h1 = p.hip
 	_dt1 = dt
 	_n = mini(_n + 1, 2)
+
+
+## Quanto braços e pernas giraram no último quadro (rad/s, média de coxas e braços).
+func work(dt: float) -> float:
+	if _n < 2 or dt <= 1e-4:
+		return 0.0
+	var m := 0.0
+	for b: int in [6, 10, 13, 16]:
+		m += 2.0 * acos(clampf(absf(_q1[b].dot(_q2[b])), 0.0, 1.0))
+	return m * 0.25 / _dt1 if _dt1 > 1e-4 else 0.0

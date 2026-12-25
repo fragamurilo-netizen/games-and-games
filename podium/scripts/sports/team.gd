@@ -827,9 +827,22 @@ func _apart(dt: float) -> void:
 			b.p -= v * push * (2.0 - wa)
 			# o choque também tira velocidade de quem ia de encontro
 			var c := (a.v - b.v).dot(v)
+			if c < -1.6 and draw_anim and kind != "polo":
+				_bump(a, b, v, -c)
 			if c < 0.0:
 				a.v -= v * c * 0.35 * wa
 				b.v += v * c * 0.35 * (2.0 - wa)
+
+
+## Ombro com ombro: os dois corpos sentem o choque (só a imagem).
+func _bump(a: Mover, b: Mover, v: Vector3, sp: float) -> void:
+	if t - float(a.data.get("choque", -9.0)) < 0.45 or t - float(b.data.get("choque", -9.0)) < 0.45:
+		return
+	a.data["choque"] = t
+	b.data["choque"] = t
+	var k := clampf(sp / 7.0, 0.25, 0.9)
+	a.a.shove(v, k * (0.7 if a == own else 1.0), 0.75, 0.3)
+	b.a.shove(-v, k * (0.7 if b == own else 1.0), 0.75, 0.3)
 
 
 # ------------------------------------------------------------------ pênaltis
@@ -1696,6 +1709,9 @@ func _defend(m: Mover, alt: bool) -> void:
 	_tackle(m, alt and kind == "futebol")
 
 
+var rng_v := RandomNumberGenerator.new()    # sorteios só da imagem: não mexem no resultado
+
+
 func _tackle(m: Mover, slide := false) -> void:
 	m.data["cool"] = 1.1 if not slide else 1.6
 	if kind != "polo" and not m.busy():
@@ -1722,6 +1738,8 @@ func _tackle(m: Mover, slide := false) -> void:
 	if rng.randf() < ch:
 		Sfx.play("chute" if C["modo"] == "pe" else "quique", 0.6)
 		cam.shake = maxf(cam.shake, 0.12)
+		if draw_anim and kind != "polo":
+			o.a.shove(o.p - m.p, 0.75 if slide else 0.55, 0.35 if slide else 0.75, 0.4 if rng_v.randf() < 0.5 else -0.4)
 		o.data["stun"] = 0.55
 		if rng.randf() < 0.55:
 			_take(m)
@@ -1764,6 +1782,7 @@ func _foul(m: Mover, o: Mover, hard: bool) -> void:
 	Sfx.play("apito")
 	if kind != "polo":
 		o.act(LUNGE, 0.0, -1.0)
+		o.body_fall((o.p - m.p).normalized() * (1.6 if hard else 1.0) + o.v * 0.35, 2.1 if hard else 1.8)
 	o.data["stun"] = 0.8
 	m.data["stun"] = 0.8
 	note("falta de %d em %s" % [m.data["s"], pos])

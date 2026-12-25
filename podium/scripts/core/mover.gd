@@ -46,6 +46,9 @@ var _jt := 0.0
 var _jh := 0.0
 var _ph := randf()
 var _yv := 0.0                     # giro do corpo (rad/s)
+var _fall_t := -1.0                # queda em curso (body_fall)
+var _fall_len := 1.8
+var _fall_push := Vector3.ZERO
 var _still := 1.0                  # tempo parado
 ## Para onde os olhos vão (Vector3 no mundo). Sem isso, a cabeça segue o contato da ação ou o ponto de `face`.
 var watch: Variant = null
@@ -93,6 +96,34 @@ func act(kk: Array, from := 0.0, end := -1.0, contact: Variant = null, ct_time :
 	ct_t = ct_time
 	k_spd = spd
 	clip_t = 0.0
+
+
+## Só a imagem: durante a ação ou o atordoamento em curso o corpo cai com física, empurrado para push (m/s, mundo),
+## fica no chão e levanta a tempo. total: segundos entre cair e estar de pé. Não muda onde o jogador está nem o que pode fazer.
+func body_fall(push: Vector3, total := 1.8) -> void:
+	_fall_t = 0.0
+	_fall_len = total
+	_fall_push = push
+
+
+## Um passo da queda. Devolve true enquanto o corpo está por conta dela.
+func _falling(dt: float) -> bool:
+	if _fall_t < 0.0:
+		return false
+	if _fall_t == 0.0:
+		a.tumble(_fall_push)
+	_fall_t += dt
+	var up := minf(1.15, _fall_len * 0.55)
+	# precisou andar antes da hora: levanta já
+	if _fall_t > 0.7 and v.length() > 1.2:
+		_fall_len = minf(_fall_len, _fall_t + 0.75)
+		up = 0.75
+	if a.mode == 4 and _fall_t >= _fall_len - up:
+		a.rise(maxf(_fall_len - _fall_t, 0.6))
+	if _fall_t >= _fall_len:
+		_fall_t = -1.0
+		return false
+	return true
 
 
 func clip(c: String, o: Dictionary, dur: float) -> void:
@@ -203,8 +234,11 @@ func step(dt: float, anim := true) -> void:
 			w = null
 		a.look = w
 	if not anim:
+		_fall_t = -1.0
 		return
-	if k >= 0.0:
+	if _falling(dt):
+		pass
+	elif k >= 0.0:
 		var rk := _pose_keys(dt)
 		_sink(rk)
 		a.set_rig(rk, 0.08)
