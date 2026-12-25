@@ -98,8 +98,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		var d: Array = P[kind]
 		var nt := kind == "noite"
 		sun.shadow_blur = 0.9
-		# do nível Ultra para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância
-		sun.light_angular_distance = 0.55 if Gfx.at(Gfx.ULTRA) else 0.0
+		# sem tamanho aparente: com ele a luz vazava por dentro da sombra da cobertura e a pista clareava só na Ultra
+		sun.light_angular_distance = 0.0
 		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 90.0, 110.0, 180.0, 260.0]))
 		sun.directional_shadow_blend_splits = Gfx.at(Gfx.ALTA)
 		sun.directional_shadow_split_1 = 0.07
