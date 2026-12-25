@@ -8,6 +8,9 @@ extends Node3D
 
 signal finished(results: Array)
 
+# Parciais acumuladas nos pontos de controle. A revanche só lê a tentativa anterior.
+var attempt_splits := PackedFloat32Array()
+var previous_splits := PackedFloat32Array()
 var ev: Dictionary = {}            # prova (data/esportes.json)
 var people: Array = []             # atletas; people[me] é o do jogador
 var me := 0

@@ -217,7 +217,7 @@ func step(dt: float, anim := true) -> void:
 	var yaw0 := yaw
 	yaw = lerp_angle(yaw, want_yaw, 1.0 - exp(-dt * turn))
 	if dt > 0.0:
-		_yv = lerpf(_yv, wrapf(yaw - yaw0, -PI, PI) / dt, 0.4)
+		_yv = lerpf(_yv, wrapf(yaw - yaw0, -PI, PI) / dt, 1.0 - exp(-dt * 30.65))
 	a.position = Vector3(p.x, p.y + y, p.z)
 	if dt > 0.0 and (inert or _ln.length_squared() > 1e-7 or (v - v0).length() > 0.02):
 		# sem `inert` o corpo também inclina ao arrancar, frear e fazer curva, só que menos
@@ -339,11 +339,11 @@ func _shuffle(r: Dictionary, dt: float, steps := true) -> void:
 	_ph += dt * fr
 	var ph := _ph * TAU
 	var am := clampf(sp / 1.8, 0.0, 1.0)
-	# o passo tem o tamanho que o pé precisa para não patinar no chão
+	# O pé avança no ar e recua em relação ao quadril enquanto está apoiado.
 	var amp := minf(sp / (TAU * fr) * 1.15, 0.26)
 	var d := Vector3(l.x, 0, l.z).normalized() * amp if sp > 0.1 else Vector3.ZERO
-	r["fl"] = (r["fl"] as Vector3) + d * cos(ph) + Vector3(0, maxf(0, sin(ph)) * 0.09 * am, 0)
-	r["fr"] = (r["fr"] as Vector3) - d * cos(ph) + Vector3(0, maxf(0, -sin(ph)) * 0.09 * am, 0)
+	r["fl"] = (r["fl"] as Vector3) - d * cos(ph) + Vector3(0, maxf(0, sin(ph)) * 0.09 * am, 0)
+	r["fr"] = (r["fr"] as Vector3) + d * cos(ph) + Vector3(0, maxf(0, -sin(ph)) * 0.09 * am, 0)
 	# parado não é estátua: respira, passa o peso de uma perna à outra e, na espera, quica de leve na ponta dos pés
 	_life += dt
 	var still := (1.0 - am) * (0.2 if k >= 0.0 else 1.0)

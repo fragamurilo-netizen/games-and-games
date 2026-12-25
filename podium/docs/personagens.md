@@ -54,6 +54,11 @@ Ligado do nível Alta para cima, até 15 m (já contando a lente) e 6 atletas; m
 textura das expressões: acompanham boca e bochecha. A máscara da pele (`COLOR`) diz onde nasce; comprimento, queda e curva
 são do shader. Substituiu as camadas de `pelo.gdshader`.
 
+Para a barba por fazer, a textura da pele distribui os fios curtos ao redor do maxilar.
+A máscara termina sob o queixo. Barbas compridas e cabelos raspados ainda usam tufos.
+O rubor do rosto reage ao esforço independentemente do suor. Os olhos convergem ao
+acompanhar um objeto próximo, com limite de 3,5 graus de cada lado.
+
 ## Músculo
 
 `musculo()` em `athlete.gdshaderinc`, com os valores de `AthleteBody.flex()`. Bíceps, coxa e panturrilha incham quando a junta

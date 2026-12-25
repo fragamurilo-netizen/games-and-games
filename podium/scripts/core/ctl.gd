@@ -50,7 +50,12 @@ static var bound := ""             # ação que acabou de ser trocada
 static var toggle := false         # arrancar liga e desliga em vez de segurar
 static var auto_run := false       # corre sozinho quando a direção está no máximo
 static var _tog := {"r": false, "l": false}
-static var _raw := {"r": false, "l": false}
+# Um toque completo pode caber entre dois quadros. Guardamos só até a próxima leitura.
+static var _key_down := {}
+static var _button_down := {}
+static var _mouse_down := false
+static var _triggers := {}
+static var _retaps := {}
 static var _hold := false          # espera soltar tudo antes de ler de novo
 static var _now := {}
 static var _prev := {}
@@ -68,9 +73,8 @@ static func human() -> bool:
 
 ## Depois de fechar a pausa: o que já estava apertado só vale quando for solto.
 static func release() -> void:
+	clear()
 	_hold = true
-	_now = {}
-	_prev = {}
 
 
 static func defaults() -> void:
@@ -134,12 +138,31 @@ static func feed(e: InputEvent) -> void:
 			pad = false
 	elif e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		_click = e.is_pressed()
+		_mouse_down = _mouse_down or _click
 		pad = false
 	elif e is InputEventKey:
-		pad = false
-	elif e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf((e as InputEventJoypadMotion).axis_value) > 0.5):
+		if e.is_pressed() and not e.is_echo():
+			_key_down[(e as InputEventKey).physical_keycode] = true
+			pad = false
+	elif e is InputEventJoypadButton or e is InputEventJoypadMotion:
+		if e is InputEventJoypadMotion:
+			var axis := e as InputEventJoypadMotion
+			if axis.axis == JOY_AXIS_TRIGGER_LEFT or axis.axis == JOY_AXIS_TRIGGER_RIGHT:
+				if axis.axis_value <= 0.45:
+					return
+			elif absf(axis.axis_value) <= 0.5:
+				return
+		elif not e.is_pressed():
+			return
+		if dev != e.device:
+			_button_down.clear()
+			_triggers.clear()
 		pad = true
 		dev = e.device
+		if e is InputEventJoypadButton:
+			_button_down[int((e as InputEventJoypadButton).button_index)] = true
+		elif (e as InputEventJoypadMotion).axis >= JOY_AXIS_TRIGGER_LEFT:
+			_button_down[LT if (e as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_LEFT else RT] = true
 
 
 ## Próxima tecla ou botão apertado passa a valer para a ação; se já era de outra, as duas trocam.
@@ -179,8 +202,11 @@ static func _feed_bind(e: InputEvent) -> void:
 
 static func _pad_on(b: int) -> bool:
 	if b == LT or b == RT:
-		return Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_LEFT if b == LT else JOY_AXIS_TRIGGER_RIGHT) > 0.45
-	return Input.is_joy_button_pressed(dev, b as JoyButton)
+		# Dois limiares impedem que a vibração do gatilho solte e aperte o botão.
+		var v := Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_LEFT if b == LT else JOY_AXIS_TRIGGER_RIGHT)
+		_triggers[b] = v > (0.30 if _triggers.get(b, false) else 0.45)
+		return _triggers[b] or _button_down.has(b)
+	return _button_down.has(b) or Input.is_joy_button_pressed(dev, b as JoyButton)
 
 
 ## Alavanca com zona morta redonda e resposta suave.
@@ -197,6 +223,7 @@ static func poll(dt := 1.0 / 60.0) -> void:
 		defaults()
 	_prev = _now
 	_now = {}
+	_retaps.clear()
 	if bot_on and bot_pad:
 		_as_pad(dt)
 	if bot_on and not bot_pad:
@@ -209,10 +236,11 @@ static func poll(dt := 1.0 / 60.0) -> void:
 		d.x = float(_key([KEY_RIGHT, KEY_D])) - float(_key([KEY_LEFT, KEY_A]))
 		d.y = float(_key([KEY_UP, KEY_W])) - float(_key([KEY_DOWN, KEY_S]))
 		if d == Vector2.ZERO:
-			var ls := _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
-			d = Vector2(ls.x, -ls.y)
-			d.x += float(_pad_on(JOY_BUTTON_DPAD_RIGHT)) - float(_pad_on(JOY_BUTTON_DPAD_LEFT))
-			d.y += float(_pad_on(JOY_BUTTON_DPAD_UP)) - float(_pad_on(JOY_BUTTON_DPAD_DOWN))
+			d.x = float(_pad_on(JOY_BUTTON_DPAD_RIGHT)) - float(_pad_on(JOY_BUTTON_DPAD_LEFT))
+			d.y = float(_pad_on(JOY_BUTTON_DPAD_UP)) - float(_pad_on(JOY_BUTTON_DPAD_DOWN))
+			if d == Vector2.ZERO:
+				var ls := _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
+				d = Vector2(ls.x, -ls.y)
 		dir = d.limit_length(1.0)
 		for k: String in ACTIONS:
 			_now[k] = _key(keys[k]) or _pad_on(pads[k])
@@ -221,27 +249,28 @@ static func poll(dt := 1.0 / 60.0) -> void:
 			_now["l"] = _now["l"] or _pad_on(LT)
 		if not RT in pads.values():
 			_now["r"] = _now["r"] or _pad_on(RT)
-		for k: String in ["r", "l"]:
-			var on: bool = _now[k]
-			if toggle:
-				if on and not _raw[k]:
-					_tog[k] = not _tog[k]
-				if dir.length() < 0.2:
-					_tog[k] = false
-				_now[k] = _tog[k]
-			_raw[k] = on
-		if auto_run and dir.length() > 0.95:
-			_now["r"] = true
+		_now["retry"] = _key([KEY_R]) or _pad_on(JOY_BUTTON_X)
 		_now["cam"] = _key([KEY_V]) or _pad_on(JOY_BUTTON_RIGHT_STICK)
 		_now["ok"] = _key([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]) or _pad_on(JOY_BUTTON_A)
 		_now["back"] = _key([KEY_ESCAPE, KEY_BACKSPACE]) or _pad_on(JOY_BUTTON_B)
-		if _click:
+		if _click or _mouse_down:
 			_now["a"] = true
 		var rs := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
 		rs = rs * (0.35 + 0.65 * rs.length()) * stick_sens
 		var st := (rs + Vector2(dir.x, -dir.y) * (stick_sens if pad else 1.0)) * dt * 0.9
 		aim = _mouse * 0.0022 * mouse_sens + (Vector2(st.x, -st.y) if invert and pad else st)
 		_mouse = Vector2.ZERO
+		# Dois toques em quadros vizinhos não têm quadro solto no meio.
+		# Gatilhos e alavancas continuam usando os limiares analógicos.
+		if not _key_down.is_empty() or not _button_down.is_empty() or _mouse_down:
+			for k: String in ACTIONS:
+				if _prev.get(k, false):
+					_retaps[k] = _tapped(keys[k], pads[k]) or (k == "a" and _mouse_down)
+			_retaps["left"] = _tapped([KEY_LEFT, KEY_A], JOY_BUTTON_DPAD_LEFT)
+			_retaps["right"] = _tapped([KEY_RIGHT, KEY_D], JOY_BUTTON_DPAD_RIGHT)
+			_retaps["up"] = _tapped([KEY_UP, KEY_W], JOY_BUTTON_DPAD_UP)
+			_retaps["down"] = _tapped([KEY_DOWN, KEY_S], JOY_BUTTON_DPAD_DOWN)
+	_flush_taps()
 	# a alavanca precisa voltar um pouco antes de contar outro toque: tremor em volta do meio do curso não repete
 	for k: Array in [["left", -dir.x], ["right", dir.x], ["up", dir.y], ["down", -dir.y]]:
 		_axis[k[0]] = float(k[1]) > (0.5 if bot_on or not _axis[k[0]] else 0.35)
@@ -254,6 +283,23 @@ static func poll(dt := 1.0 / 60.0) -> void:
 			_now = {}
 		else:
 			_hold = false
+	for k: String in ["r", "l"]:
+		if not toggle or dir.length() < 0.2 or _hold:
+			_tog[k] = false
+		elif hit(k):
+			_tog[k] = not _tog[k]
+
+
+## As ajudas de arrancada só valem quando o esporte pede corrida. Ombros, gatilhos
+## e botões remapeados continuam livres para nadar, defender, chamar jogadas e navegar.
+static func sprint(left_also := false) -> bool:
+	if _hold:
+		return false
+	if auto_run and dir.length() > 0.95:
+		return true
+	if toggle:
+		return _tog["r"] or (left_also and _tog["l"])
+	return held("r") or (left_also and held("l"))
 
 
 ## O robô pelo controle: transforma o que ele quer fazer em eventos do aparelho 0, só quando algo muda.
@@ -298,7 +344,30 @@ static func _send_axis(a: JoyAxis, v: float) -> void:
 	Input.parse_input_event(e)
 
 
+static func _tapped(codes: Array, button: int) -> bool:
+	for code: int in codes:
+		if _key_down.has(code):
+			return true
+	return button < LT and _button_down.has(button)
+
+
+static func _flush_taps() -> void:
+	_key_down.clear()
+	_button_down.clear()
+	_mouse_down = false
+
+
 static func clear() -> void:
+	_flush_taps()
+	_retaps.clear()
+	_triggers.clear()
+	_tog = {"r": false, "l": false}
+	_mouse = Vector2.ZERO
+	dir = Vector2.ZERO
+	aim = Vector2.ZERO
+	_hold = false
+	for k: String in _axis:
+		_axis[k] = false
 	_now = {}
 	_prev = {}
 	bot_btn = {}
@@ -309,7 +378,7 @@ static func clear() -> void:
 
 static func _key(list: Array) -> bool:
 	for k: int in list:
-		if Input.is_physical_key_pressed(k):
+		if _key_down.has(k) or Input.is_physical_key_pressed(k):
 			return true
 	return false
 
@@ -319,7 +388,7 @@ static func held(b: String) -> bool:
 
 
 static func hit(b: String) -> bool:
-	return bool(_now.get(b, false)) and not bool(_prev.get(b, false))
+	return held(b) and (not bool(_prev.get(b, false)) or bool(_retaps.get(b, false)))
 
 
 static func up(b: String) -> bool:
@@ -344,10 +413,12 @@ static func glyph(b: String) -> Dictionary:
 	if ar.has(b):
 		return {"k": "seta", "t": ar[b]}
 	if not pad:
-		var t: String = {"ok": "Enter", "back": "Esc", "dir": "WASD", "mouse": "Mouse"}.get(b, "")
+		var t: String = {"ok": "Enter", "retry": "R", "back": "Esc", "dir": "WASD", "mouse": "Mouse"}.get(b, "")
 		return {"k": "tecla", "t": t if t != "" else key_name(keys[b][0])}
 	if b == "dir" or b == "mouse":
 		return {"k": "alavanca", "t": "L" if b == "dir" else "R"}
+	if b == "retry":
+		return pad_glyph(JOY_BUTTON_X)
 	return pad_glyph(JOY_BUTTON_A if b == "ok" else (JOY_BUTTON_B if b == "back" else int(pads[b])))
 
 

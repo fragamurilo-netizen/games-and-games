@@ -49,14 +49,14 @@ static func world(n: Node3D) -> Transform3D:
 
 
 ## Prova inteira, do roteiro ao último atleta. Devolve o esporte montado e ainda fora da árvore.
-static func event(ev: Dictionary, people: Array, hud: Hud, dif: int) -> Sport:
+static func event(ev: Dictionary, people: Array, hud: Hud, dif: int, sd := 0) -> Sport:
 	var tree := Engine.get_main_loop() as SceneTree
 	progress = 0.0
 	var box: Array = [null, []]
 	await run(func() -> void:
 		var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
 		s.dif = dif
-		s.setup(ev, people, hud)
+		s.setup(ev, people, hud, sd)
 		box[0] = s
 		box[1] = s.specs())
 	progress = 0.1

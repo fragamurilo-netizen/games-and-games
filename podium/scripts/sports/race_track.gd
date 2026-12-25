@@ -435,6 +435,7 @@ func _call_marks() -> void:
 	state = "marcas"
 	st_t = 0.0
 	seq += 1
+	attempt_splits.clear()
 	gun = -1.0
 	recall_who = -1
 	_draw_reactions()
@@ -530,7 +531,9 @@ func _tick(dt: float) -> void:
 		if bool(run[i]["dq"]):
 			continue
 		if i == me:
+			var before := float(run[i]["s"])
 			_me(dt)
+			_split(before, float(run[i]["s"]), dt)
 		else:
 			_rival(i, dt)
 		_animate(i, dt)
@@ -545,6 +548,31 @@ func _tick(dt: float) -> void:
 			all = false
 	if (all or gun > float(run[me]["done"]) + 3.0) and float(run[me]["done"]) > 0.0:
 		_end()
+
+
+## Interpola a passagem entre dois quadros. Inclui o tempo de reação e
+## eventuais quedas. O tempo oficial de chegada continua a cargo de _me.
+func _split(before: float, now: float, dt: float) -> void:
+	var step_m := 25 if relay else 10
+	var mark_m := (attempt_splits.size() + 1) * step_m
+	while mark_m < dist and before < mark_m and now >= mark_m:
+		attempt_splits.append(gun - dt * (now - mark_m) / (now - before))
+		mark_m += step_m
+
+
+func _split_hud(h: Hud) -> void:
+	var i := attempt_splits.size() - 1
+	if i < 0 or i >= previous_splits.size():
+		return
+	var delta := snappedf(attempt_splits[i] - previous_splits[i], 0.01)
+	var label := "Mesmo tempo que na tentativa anterior"
+	if delta != 0.0:
+		label = "%s s %s da tentativa anterior" % [Sport.num(absf(delta), 2), "à frente" if delta < 0.0 else "atrás"]
+	var text := "%d m  ·  %s" % [(i + 1) * (25 if relay else 10), label]
+	var color := Hud.TEAL if delta < 0.0 else (Hud.GOLD if delta > 0.0 else Hud.WHITE)
+	var box := Rect2(h.W - 478, 233, 430, 42)
+	h.slab(box, Color(Hud.NAVY, 0.90), 14)
+	h.text(box.get_center(), text, 23, color, "destaque", 0, 0, box.size.x - 18)
 
 
 ## Queima de largada de i: tiro de volta, cartão amarelo na primeira, vermelho (fora da prova) na segunda.
@@ -1104,7 +1132,9 @@ func _animate(i: int, dt: float) -> void:
 			dip = 18.0 if r.has("dip") else 0.0
 		else:
 			dip = 16.0 * smoothstep(1.6, 0.4, dist - float(r["s"]))
-	a.layers[1] = Vector3(lean * 0.35 + dip, 0, 0)
+	# Inclina o peito sem estalo e desfaz o gesto já do outro lado da linha.
+	var tilt: Vector3 = a.layers.get(1, Vector3(lean * 0.35, 0, 0))
+	a.layers[1] = tilt.lerp(Vector3(lean * 0.35 + dip, 0, 0), 1.0 - exp(-dt * 19.0))
 	a.hip_turn = Quaternion(Vector3.RIGHT, deg_to_rad(lean * 0.65))
 
 
@@ -1217,7 +1247,11 @@ func _after(dt: float) -> void:
 		r["v"] = maxf(0.0, float(r["v"]) - dt * 3.0)
 		r["s"] += float(r["v"]) * dt
 		_place(runner(i), i, float(r["s"]))
-		runner(i).run_at(float(r["v"]))
+		var a := runner(i)
+		a.run_at(float(r["v"]))
+		a.hip_turn = a.hip_turn.slerp(Quaternion.IDENTITY, 1.0 - exp(-dt * 6.0))
+		if a.layers.has(1):
+			a.layers[1] = (a.layers[1] as Vector3) * exp(-dt * 6.0)
 	_cams(dt)
 	super._after(dt)
 
@@ -1249,6 +1283,7 @@ func _hud(h: Hud) -> void:
 	if float(r["pow"]) == 0.0:
 		h.hint("{a} LARGAR!", -1, 44)
 		return
+	_split_hud(h)
 	rh.draw(h)
 	var leg_s := float(r["s"]) - (int(r["leg"]) * 100.0 if relay else 0.0)
 	h.text(Vector2(h.W * 0.5, h.H - 186), _phase_name(r, leg_s), 22, Hud.WHITE, "destaque", 0, 6)

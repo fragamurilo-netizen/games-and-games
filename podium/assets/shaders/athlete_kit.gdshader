@@ -51,6 +51,19 @@ void fragment() {
 			float fa = clamp(1.3 - fwidth(sp.y) * 420.0, 0.0, 1.0);
 			c *= 1.0 + (sv - 0.5) * 0.14 * fa;
 		}
+		// Recorte lateral de tecido respirável, debruado na terceira cor do país.
+		// Os grafismos ficam fora da área reservada ao número e ao escudo.
+		if (crest > 0.5 && c0.z < 0.5) {
+			float height = clamp(c1.z, 0.0, 1.0);
+			float edge = 0.60 + 0.13 * sin(height * 4.9 + 0.7) + 0.045 * float(sub % 3);
+			float side = abs(c0.x) - edge;
+			float pixel = clamp(fwidth(side), 0.002, 0.12);
+			float panel = smoothstep(-pixel, pixel, side) * (1.0 - smoothstep(0.75, 0.88, height));
+			float piping = (1.0 - smoothstep(0.007, 0.014 + pixel, abs(side + 0.04))) * min(1.0, 0.019 / pixel);
+			vec3 accent = mix(top_col, top_col2, 0.78);
+			c = mix(c, accent * 0.77, panel * 0.84);
+			c = mix(c, top_col3, 0.90 * piping * (1.0 - smoothstep(0.75, 0.88, height)));
+		}
 		c = kit_text(c, d);
 		// escudo no peito esquerdo: contorno claro, duas cores do país e uma estrela
 		if (crest > 0.5 && c0.y > 0.0 && c0.z < 0.5) {
@@ -121,8 +134,8 @@ void fragment() {
 	// costuras: pesponto junto da barra, lateral, ombro e cava
 	float px = max(fwidth(d), 0.0002);
 	float st = 0.0;
-	float along = (skirt || !bottom ? c0.x * 0.19 + c0.y : c0.x * 0.19 + c0.y) * 260.0;
-	float dash = 0.55 + 0.45 * smoothstep(-0.2, 0.2, sin(along));
+	float along = (c0.x * 0.19 + c0.y) * 1350.0;
+	float dash = 0.70 + 0.30 * sin(along) * (1.0 - smoothstep(1.0, 3.1, fwidth(along)));
 	st = max(st, (1.0 - smoothstep(0.0006, 0.0006 + px, abs(d - trim_w - 0.004))) * dash);
 	float seam = 1.0;
 	if (!bottom && c0.z < 0.4) {
@@ -137,8 +150,10 @@ void fragment() {
 	}
 	float sw = max(fwidth(seam), 0.0002);
 	st = max(st, (1.0 - smoothstep(0.0009, 0.0009 + sw, seam)) * 0.9);
-	float fade = clamp(1.0 - px * 260.0, 0.0, 1.0);
-	c *= 1.0 - 0.38 * st * fade;
+	float fade = clamp(1.38 - px * 205.0, 0.0, 1.0);
+	// O viés faz uma sombra estreita e reflete na borda elevada.
+	float welt = exp(-abs(d - trim_w) / max(0.002, px)) * fade;
+	c *= 1.0 + 0.22 * welt - 0.43 * st * fade;
 	if (belt > 0.5 && !bottom) {
 		float b = abs(c1.z - 0.24);
 		float knot = step(abs(c0.x), 0.16) * step(0.0, c0.y);
@@ -154,7 +169,7 @@ void fragment() {
 	vec4 fo = texture(dobras, fv);
 	vec2 wu = vec2(c0.x * 0.19 + c0.y * 0.2, bottom && !skirt ? c1.y * limbs_m : c1.z * torso_m + c1.x * arm_m) * 13.0;
 	vec4 we = texture(malha, wu);
-	c *= mix(1.0, 0.70 + 0.52 * fo.a, amt * 0.9);
+	c *= mix(1.0, 0.59 + 0.74 * fo.a, amt * 0.94);
 	// fio a fio a cor nunca é igual: mescla fina e um desbotado leve onde o tecido estica
 	float px_m = length(fwidth(m));
 	float hea = mix(0.5, noise2(wu * 23.0), clamp(1.5 - px_m * 300.0, 0.0, 1.0)) * 0.6 + mix(0.5, noise2(wu * 61.0 + 3.0), clamp(1.5 - px_m * 800.0, 0.0, 1.0)) * 0.4;
@@ -165,13 +180,14 @@ void fragment() {
 		NORMAL = -NORMAL;
 		c *= 0.4;
 	}
-	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.15 * amt);
+	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.32 * amt);
 	// a trama só existe de perto: de longe ela viraria faixas que tremem
 	float trama = clamp(1.6 - px_m * 1300.0, 0.0, 1.0);
-	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.30 * trama);
+	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.46 * trama);
 	ALBEDO = c;
-	ROUGHNESS = mix(mix(0.96, 0.50, cloth_gloss), 0.12, cris);
-	SPECULAR = mix(0.22, 0.9, cris);
+	float fiber = (we.a - 0.5) * trama;
+	ROUGHNESS = mix(clamp(mix(0.84, 0.42, cloth_gloss) - 0.22 * welt - 0.14 * fiber, 0.28, 0.95), 0.12, cris);
+	SPECULAR = mix(0.26 + 0.12 * welt + 0.09 * cloth_gloss, 0.9, cris);
 	RIM = 0.25 * (1.0 - cloth_gloss);
 	RIM_TINT = 0.7;
 	AO = mix(1.0, 0.5 + 0.7 * fo.a, amt);

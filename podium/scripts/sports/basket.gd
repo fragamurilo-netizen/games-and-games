@@ -810,7 +810,7 @@ func _charge_begin(m: Mover) -> void:
 		return
 	if m.dist(goal_of(0)) < 3.0:
 		charge = -1.0
-		_layup(m, Ctl.held("r"))
+		_layup(m, Ctl.sprint())
 		return
 	_jumper(m)
 

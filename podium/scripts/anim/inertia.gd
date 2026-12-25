@@ -108,6 +108,32 @@ func jolt(p: Pose, dt: float) -> bool:
 	return hit
 
 
+## A troca de apoio e a marionete podem mudar o plano do joelho ou cotovelo em
+## um quadro. Amortece só mudanças bruscas, antes dos alvos de mãos e pés.
+## Sem filtro no giro normal, no corte seco, na queda ou ao pular muitos quadros.
+func ease_limbs(p: Pose, dt: float, running: bool) -> void:
+	if _n < 2 or dt <= 0.0001 or _dt1 <= 0.0001 or maxf(dt, _dt1) > 0.055:
+		return
+	var limit := 780.0 * (dt + _dt1) * 0.5
+	for b: int in JOLT_BONES:
+		# Na corrida gravada, a ciclagem das pernas já vem no tempo
+		# das passadas. Filtrá-la atrasaria os joelhos em relação ao chão.
+		if b < 6 or (running and b >= 13):
+			continue
+		var prev := _q1[b]
+		var delta := prev.inverse() * p.q[b]
+		if absf(delta.w) > 0.9995:
+			continue
+		var want := _rv(delta) / dt
+		var change := want - _rv(_q2[b].inverse() * prev) / _dt1
+		if change.length_squared() <= limit * limit:
+			continue
+		# Não extrapola: quando o alvo parou, o osso para junto. Em um gesto
+		# rápido não bloqueia a recuperação da pose por mais alguns quadros.
+		var weight := minf(maxf(limit / change.length(), 0.5), 22.0 / want.length())
+		p.q[b] = prev.slerp(p.q[b], weight).normalized()
+
+
 func store(p: Pose, dt: float) -> void:
 	_q2 = _q1
 	_h2 = _h1

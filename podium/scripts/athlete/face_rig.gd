@@ -50,6 +50,7 @@ var _half := false
 var _micro: Dictionary = {}
 var _micro_t := 4.0
 var _micro_l := 0.0
+var _vergence := 0.0
 var _eye := Vector2.ZERO           # olhar em graus: x para a esquerda, y para cima (em relação à cabeça)
 var _fix := Vector2.ZERO           # desvio da fixação atual
 var _fix_t := 0.0
@@ -201,10 +202,14 @@ func _speech(dt: float, a: Athlete) -> void:
 ## Os olhos chegam antes da cabeça, em saltos rápidos, e ficam no alvo enquanto ela gira. Sem alvo, passeiam.
 func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 	var goal := Vector2.ZERO
+	var convergence := 0.0
 	_fix_t -= dt
 	if look != null and a.is_inside_tree():
 		var hx := a.global_transform * a.sk.get_bone_global_pose(Bn.CABECA)
 		var d := hx.basis.orthonormalized().inverse() * ((look as Vector3) - hx * Vector3(0, 0.08, 0.06))
+		# Para enxergar a bola de perto, cada olho aponta um pouco para dentro.
+		if d.z > 0.0:
+			convergence = minf(3.5, rad_to_deg(atan2(0.031, d.length()))) * smoothstep(0.0, 0.4, d.z / d.length())
 		if d.z > -0.2 * d.length():
 			goal = Vector2(rad_to_deg(atan2(d.x, maxf(d.z, 0.05))), rad_to_deg(atan2(d.y, Vector2(d.x, maxf(d.z, 0.05)).length())))
 		if _fix_t <= 0.0:
@@ -220,6 +225,7 @@ func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 		blink()              # troca grande de olhar quase sempre vem com uma piscada
 	_goal_was = goal
 	# salto de uns 400 graus por segundo; perto do alvo, segue junto
+	_vergence = lerpf(_vergence, convergence, 1.0 - exp(-dt * 16.0))
 	_eye = _eye.move_toward(goal, dt * (90.0 + 14.0 * (goal - _eye).length()))
 
 
@@ -267,4 +273,4 @@ func apply(sk: Skeleton3D) -> void:
 		_out[BOCA] = val[BOCA] * (1.0 - 0.6 * val[APERTADOS])
 		FineHead.express_v(_mesh, _out)
 	for s: int in [1, -1]:
-		sk.set_bone_pose_rotation(Bn.OLHO_E if s == 1 else Bn.OLHO_D, Quaternion(Vector3.UP, deg_to_rad(_eye.x)) * Quaternion(Vector3.RIGHT, deg_to_rad(-_eye.y)))
+		sk.set_bone_pose_rotation(Bn.OLHO_E if s == 1 else Bn.OLHO_D, Quaternion(Vector3.UP, deg_to_rad(_eye.x - s * _vergence)) * Quaternion(Vector3.RIGHT, deg_to_rad(-_eye.y)))

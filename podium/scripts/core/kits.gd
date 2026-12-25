@@ -129,8 +129,10 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			sp.merge({"folga_cima": 0.4, "folga_baixo": 0.7}, true)
 			k.merge({"top_sleeve": 0.3, "top_hem": 0.07, "elastico": 1.0, "tela": 1.0, "top_pattern": pat, "bot_leg": 0.24, "bot_waist": 0.3, "bot_col": b, "sock": 0.43, "sock_col": a, "number": number(p["num"], 2)}, true)
 		"basquete":
-			sp.merge({"folga_cima": 1.0, "folga_baixo": 1.25}, true)
-			k.merge({"top_sleeve": -1.0, "top_hem": 0.06, "tela": 1.0, "elastico": 1.0, "top_neck": Vector4(0.16, 0.3, 0.42, 0.7), "top_pattern": pat, "bot_leg": 0.46, "bot_waist": 0.3, "bot_pattern": 20, "number": number(p["num"], 3), "sock": 0.35, "code": code("", 0)}, true)
+			# Regata por dentro do cós: a barra solta atravessava o calção
+			# ao levantar o joelho na bandeja e na arrancada.
+			sp.merge({"folga_cima": 0.76, "folga_baixo": 1.1}, true)
+			k.merge({"top_sleeve": -1.0, "top_hem": 0.285, "tela": 1.0, "elastico": 1.0, "top_neck": Vector4(0.16, 0.3, 0.42, 0.7), "top_pattern": pat, "bot_leg": 0.46, "bot_waist": 0.3, "bot_pattern": 20, "number": number(p["num"], 3), "sock": 0.35, "code": code("", 0)}, true)
 		"volei":
 			sp.merge({"folga_cima": 0.6 if not fem else 0.25, "folga_baixo": 0.5 if not fem else 0.0}, true)
 			k.merge({"top_sleeve": 0.30 if not fem else 0.16, "top_hem": 0.06 if not fem else 0.15, "tela": 1.0, "elastico": 1.0 if not fem else 0.0, "top_pattern": pat, "bot_leg": 0.28 if not fem else 0.16, "bot_waist": 0.3, "bot_col": b if b.get_luminance() < 0.8 else c, "number": number(p["num"], 3), "sock": 0.4, "code": code("", 0)}, true)

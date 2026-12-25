@@ -1644,7 +1644,7 @@ func _user(dt: float) -> void:
 	var m := ctl
 	if m == null or (m.data["gk"] and own != m):
 		return
-	var run := Ctl.held("r") or (sprint_l and Ctl.held("l"))
+	var run := Ctl.sprint(sprint_l)
 	stam = clampf(stam + dt * (-0.16 if run and Ctl.dir.length() > 0.3 else 0.09), 0.0, 1.0)
 	var top := float(C["sprint"]) if run and stam > 0.05 else float(C["run"])
 	if own == m:

@@ -27,6 +27,12 @@ var _regras := false              # a lista de provas mostra o regulamento no lu
 var show_fps := false              # F3
 var psel := 0
 var flash_rec := false
+var attempt := 1
+var previous := ""
+var _reference := PackedFloat32Array()
+var _draw_seed := 0
+var _sport_seed := 0
+var _country := ""
 var fade := 0.0
 var _next: Callable
 var _mouse := Vector2.ZERO
@@ -88,6 +94,7 @@ func _joy(d: int, on: bool) -> void:
 		if not Ctl.pad or not Ctl.dev in Input.get_connected_joypads():
 			Ctl.dev = d
 	elif d == Ctl.dev:
+		Ctl.release()
 		var l := Input.get_connected_joypads()
 		if not l.is_empty():
 			Ctl.dev = l[0]
@@ -266,11 +273,37 @@ func open_event(e: Dictionary, m: String) -> void:
 	ev = e
 	mode = m
 	var cod := str(games().get("pais", "BRA")) if m == "jogos" else str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA")))
-	var sd := int(games()["sd"]) if m == "jogos" else randi() % 100000
-	people = Roster.make(e, cod, sd)
+	attempt = 1
+	previous = ""
+	_reference = PackedFloat32Array()
+	_country = cod
+	_draw_seed = int(games()["sd"]) if m == "jogos" else randi() % 100000
+	_sport_seed = 0 if m == "jogos" else randi_range(1, 2147483647)
+	people = Roster.make(e, cod, _draw_seed)
 	Sfx.play("ui_ok")
 	_go(func() -> void:
 		_clear_scene()
+		state = "carrega"
+		_load_event())
+
+
+## Mesma seleção de atletas e mesmo sorteio da prova. Refaz os dados
+## porque algumas modalidades alteram a lista durante as classificatórias.
+func _rematch() -> void:
+	for i in results.size():
+		var row: Dictionary = results[i]
+		if row["p"]["eu"]:
+			previous = "%dº lugar" % (i + 1)
+			if ev.has("rm") and not str(row["txt"]).is_empty():
+				previous += "  ·  " + str(row["txt"])
+			break
+	_reference = sport.attempt_splits.duplicate()
+	attempt += 1
+	Sfx.play("ui_ok")
+	_go(func() -> void:
+		hud.clear_msgs()
+		_clear_scene()
+		people = Roster.make(ev, _country, _draw_seed)
 		state = "carrega"
 		_load_event())
 
@@ -279,7 +312,8 @@ func _load_event() -> void:
 	Cast.trim()
 	Sport.draw_anim = true
 	Sfx.music("")
-	var s := await Mount.event(ev, people, hud, int(Save.opt("dif")))
+	var s := await Mount.event(ev, people, hud, int(Save.opt("dif")), _sport_seed)
+	s.previous_splits = _reference
 	add_child(s)
 	s.finished.connect(_on_finished)
 	sport = s
@@ -756,7 +790,11 @@ func _menus(dt: float) -> void:
 			if _ok() or _back() or (_clicked and t > 0.4):
 				_open("opcoes")
 		"resultado":
-			if t > 0.8 and (_ok() or _clicked):
+			if t <= 0.8 or fade > 0.0:
+				return
+			if mode == "livre" and (Ctl.hit("retry") or (_clicked and _hover == "revanche")):
+				_rematch()
+			elif _ok() or _clicked:
 				var pos := 99
 				for i in results.size():
 					if results[i]["p"]["eu"]:

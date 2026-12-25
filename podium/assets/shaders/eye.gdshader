@@ -70,7 +70,7 @@ void fragment() {
 		float veins = smoothstep(0.55, 0.8, en(vec2(ang * 5.0, r * 1.6) + 7.0)) * smoothstep(0.5, 0.75, en(UV2 * 9.0 + 3.0));
 		c = mix(c, vec3(0.72, 0.30, 0.27), veins * 0.30 * smoothstep(0.6, 1.2, r));
 		// a íris ocupa um pouco mais do olho aberto: menos branco em volta, olhar menos arregalado
-		r *= 0.93;
+		r *= 0.88;
 		// íris: fibras radiais, anel claro junto da pupila e anel escuro na borda
 		float fib = en(vec2(ang * 9.0, r * 2.0)) * 0.55 + en(vec2(ang * 26.0, r * 6.0)) * 0.45;
 		vec3 ic = iris_col * mix(1.75, 0.85, smoothstep(0.16, 0.5, r));
@@ -78,17 +78,23 @@ void fragment() {
 		ic = mix(ic, iris_col * 2.1 + vec3(0.07, 0.05, 0.01), (1.0 - smoothstep(0.19, 0.30, r)) * 0.5);
 		ic *= 1.0 - 0.78 * smoothstep(0.39, 0.52, r);
 		c = mix(c, ic, 1.0 - smoothstep(0.49, 0.56, r));
-		c = mix(c, vec3(0.010), 1.0 - smoothstep(0.155, 0.20, r));
+		// Pupila e limbo continuam contínuos mesmo em planos médios.
+		float aa = clamp(fwidth(r) * 0.47, 0.015, 0.12);
+		c = mix(c, vec3(0.004, 0.004, 0.006), 1.0 - smoothstep(0.212 - aa, 0.212 + aa, r));
+		c *= 0.96 - 0.10 * smoothstep(0.47, 0.93, r);
 		// sombra da pálpebra de cima
 		c *= 1.0 - 0.72 * smoothstep(-0.05, 0.62, UV2.y);
 		c *= 1.0 - 0.45 * smoothstep(0.55, 1.25, abs(UV2.x));
 		c *= 1.0 - 0.22 * smoothstep(-0.3, -0.9, UV2.y);
 		ALBEDO = c;
-		ROUGHNESS = 0.05;
-		SPECULAR = 0.75;
+		ROUGHNESS = 0.14;
+		SPECULAR = 0.54;
 		// brilho da córnea: o reflexo do céu que dá vida ao olhar
-		float hl = 1.0 - smoothstep(0.045, 0.085, length((UV2 - vec2(-0.17, 0.19)) * vec2(1.0, 1.25)));
+		// O reflexo se desloca sobre a córnea com a câmera.
+		vec2 shift = clamp(NORMAL.xy, vec2(-0.55), vec2(0.55)) * 0.14;
+		vec2 glint = UV2 + shift - vec2(-0.16, 0.155);
+		float hl = 1.0 - smoothstep(0.048 - aa, 0.090 + aa, length(glint * vec2(0.86, 1.22)));
 		hl += 0.45 * (1.0 - smoothstep(0.02, 0.05, length(UV2 - vec2(0.19, -0.15))));
-		EMISSION = vec3(0.95, 0.97, 1.0) * hl * 0.6 * (1.0 - smoothstep(0.5, 0.8, r));
+		EMISSION = vec3(0.95, 0.97, 1.0) * hl * 1.55 * (1.0 - smoothstep(0.055, 0.12, aa)) * (1.0 - smoothstep(0.5, 0.8, r));
 	}
 }

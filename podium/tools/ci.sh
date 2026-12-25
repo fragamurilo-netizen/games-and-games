@@ -29,6 +29,11 @@ print(len(d), "provas,", len(regras), "esportes com regra")
 P
 out="$(bash tools/chk.sh 2>&1)"; echo "$out" | tail -3
 echo "$out" | grep -q ", 0 com erro" || { echo "ERRO: script que não compila"; exit 1; }
+out="$(timeout 120 godot --headless --path . -- --tool=revanche_test 2>&1)" || { echo "$out"; exit 1; }
+if [[ "$out" == *"ERROR:"* || "$out" != *"revanche e controles: tudo certo"* ]]; then
+  echo "$out"; exit 1
+fi
+echo "revanche e controles: tudo certo"
 ids="${1:-$(python3 -c "import json;print(' '.join(e['id'] for e in json.load(open('data/esportes.json'))['esportes']))")}"
 n=$(echo $ids | wc -w); s="${2:-1}"; ns=$(echo $s | wc -w)
 res="$(COL=110 bash tools/provas.sh "$ids" "$s" 2>&1)"; echo "$res" | grep -E "FALHOU|ERROR|registros" | head -40

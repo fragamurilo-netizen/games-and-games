@@ -77,7 +77,9 @@ void fragment() {
 		float k = fio.z * 37.0 + float(i) * 5.3 + fila * 2.9;
 		float c = (float(i) + 0.5 + (h1(k) - 0.5) * 0.9) * 0.25 + (h1(k + 1.7) - 0.5) * 2.0 * fino.y * y * y;
 		float ate = mix(0.62, 1.0, h1(k + 3.1));
-		float g = max(fino.x * mix(1.0, 0.35, y / ate), px * 0.85) * 0.5;
+		// A largura mínima era de quase um pixel por fio. Num rosto menor
+		// isso fechava o tufo todo, inclusive na barba de poucos dias.
+		float g = max(fino.x * mix(0.98, 0.26, y / ate), min(px * 0.51, 0.16)) * 0.5;
 		float e = (abs(fio.x - c) - g) / g + (y > ate ? 9.0 : 0.0);
 		if (e < perto) {
 			perto = e;
@@ -97,7 +99,7 @@ void fragment() {
 	// fio a fio o tom muda, e alguns são mais claros e quentes
 	col *= mix(0.62, 1.22, r);
 	col = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.015, 0.009, 0.003), step(0.84, h1(sorte + 0.77)) * 0.6);
-	ALBEDO = max(col, vec3(0.016, 0.013, 0.012)) * mix(0.72, 1.08, y) * mix(1.0, 0.6, wet);
+	ALBEDO = max(col, vec3(0.016, 0.013, 0.012)) * mix(0.86, 1.22, y) * mix(1.0, 0.6, wet);
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
 	}

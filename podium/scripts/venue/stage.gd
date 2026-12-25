@@ -45,7 +45,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.16
+	e.adjustment_saturation = 1.09
 	e.adjustment_contrast = 1.0
 	var sun := DirectionalLight3D.new()
 	sun.shadow_enabled = true
@@ -76,7 +76,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.ssr_enabled = quality >= 2 and kind == "interno"
 		e.ssr_max_steps = int(Gfx.pick([0, 0, 48, 80, 128]))
 		e.tonemap_agx_contrast = 1.5
-		e.adjustment_saturation = 1.2
+		e.adjustment_saturation = 1.12
 		e.ssr_fade_in = 0.1
 		sun.shadow_blur = 3.5
 		sun.rotation_degrees = Vector3(-62, sun_yaw, 0)
@@ -109,10 +109,19 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.light_energy = float(d[1])
 		sun.light_color = d[2]
 		e.ssao_intensity = 2.0
-		e.ssao_radius = 1.1
+		e.ssao_radius = 0.62
+		# Luz refletida pelo chão, larga e sem reflexo especular. Conserva
+		# os traços do rosto e o volume da roupa no lado oposto ao sol.
+		if not nt and Gfx.at(Gfx.MEDIA):
+			var bounce := DirectionalLight3D.new()
+			bounce.rotation_degrees = Vector3(12, sun_yaw + 155.0, 0)
+			bounce.light_color = Color(0.89, 0.93, 1.0) if kind == "dia" else Color(1.0, 0.88, 0.78)
+			bounce.light_energy = 0.32
+			bounce.light_specular = 0.0
+			parent.add_child(bounce)
 		e.glow_hdr_threshold = 2.6      # só o sol, metal e LED brilham: o céu claro não vira véu
 		e.glow_intensity = 0.28
-		e.tonemap_agx_contrast = 1.55
+		e.tonemap_agx_contrast = 1.43
 		e.tonemap_exposure = float(d[5])
 		var s := Sky.new()
 		var m := ShaderMaterial.new()

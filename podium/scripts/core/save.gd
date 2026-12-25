@@ -72,13 +72,16 @@ static func apply() -> void:
 			DisplayServer.window_set_mode(want)
 
 
+## Algumas provas ordenam desclassificados com um valor alto de desempate.
+static func valid_mark(row: Dictionary) -> bool:
+	return float(row.get("valor", 0.0)) > 0.0 and str(row["txt"]) not in ["", "sem marca", "sem tempo", "DQ", "DESCL."]
+
+
 ## Guarda a marca do jogador se for a melhor dele. Devolve true se bateu.
 static func record(ev: Dictionary, row: Dictionary) -> bool:
-	if not ev.has("rm"):
+	if not ev.has("rm") or not valid_mark(row):
 		return false
 	var v := float(row["valor"])
-	if v <= 0.0 or str(row["txt"]) == "" or str(row["txt"]) == "sem marca":
-		return false
 	var old: Dictionary = d["recordes"].get(ev["id"], {})
 	var low := bool(ev.get("menor", false))
 	if old.is_empty() or (v < float(old["v"]) if low else v > float(old["v"])):

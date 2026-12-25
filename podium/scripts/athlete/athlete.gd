@@ -108,6 +108,7 @@ var _emo_i := -1
 var _emo_left := 0.0
 var _emo_loop := false
 var _emo_lift := 0.0
+var _emo_path := {}
 var _emo_grip := [-1.0, -1.0]
 var _pant_t := 0.0
 var face := FaceRig.new()          # olhos, piscadas e expressões
@@ -124,6 +125,7 @@ var strain := 0.0
 var cansaco := 0.0
 var suor := 0.0
 var _suor_was := 0.0
+var _flush_was := 0.0
 ## Pé travado no chão durante o apoio dos ciclos de andar e correr (não patina).
 const LOCO := {"andar": true, "trote": true, "corrida_leve": true, "corrida": true, "sprint": true, "drible": true}
 ## Movimentos em pé no chão em que o pé de apoio também fica onde pisou quando o corpo é levado devagar (guarda,
@@ -515,6 +517,8 @@ func _carry(dt: float) -> void:
 	_snap_len = -1.0
 	if inertia.on:
 		inertia.apply(pose, dt)
+	if mode == 3 or mode == 1 or (mode == 0 and LOCO.has(clip) and not root_motion):
+		inertia.ease_limbs(pose, dt, mode == 0)
 	inertia.store(pose, dt)
 
 
@@ -733,6 +737,8 @@ func _emo_step(dt: float) -> void:
 		emo_w = move_toward(emo_w, 1.0, dt * 3.0)
 	emo_t += dt
 	_emo_lift = 0.0
+	if emo_w <= 0.0 or emo_w >= 1.0:
+		_emo_path.clear()
 	_emo_grip[0] = -1.0
 	_emo_grip[1] = -1.0
 	if not can_react():
@@ -747,6 +753,17 @@ func _emo_step(dt: float) -> void:
 		pose.q[Bn.OMBRO_D] = pose.q[Bn.OMBRO_D] * Quaternion(Vector3(0, 0, 1), deg_to_rad(-4.5 * arfar * (0.5 + 0.5 * ph)))
 	if emo != "" and emo_w > 0.0:
 		_emote()
+
+
+## O braço que balança na corrida pode passar dos 180 graus em relação
+## à comemoração. Mantém o sentido do giro escolhido no início da mistura.
+func _gesture(b: int, base: Quaternion, w: float) -> Quaternion:
+	var turn := base.inverse() * pose.q[b]
+	var last: Quaternion = _emo_path.get(b, Quaternion.IDENTITY)
+	if last.dot(turn) < 0.0:
+		turn = -turn
+	_emo_path[b] = turn
+	return (base * Quaternion.IDENTITY.slerpni(turn, w)).normalized()
 
 
 func _emote() -> void:
@@ -889,7 +906,16 @@ func _emote() -> void:
 					fist = 1.0
 		if g.is_empty():
 			continue
-		_limb(a, g, w, Q, P, true, left)
+		# A reação não exige contato preciso. Resolva o gesto inteiro antes de
+		# mesclar os ângulos, para o cotovelo também entrar e sair aos poucos.
+		var upper := pose.q[a]
+		var fore := pose.q[a + 1]
+		var hand := pose.q[a + 2]
+		_limb(a, g, 1.0, Q, P, true, left)
+		if w < 1.0:
+			pose.q[a] = _gesture(a, upper, w)
+			pose.q[a + 1] = _gesture(a + 1, fore, w)
+			pose.q[a + 2] = _gesture(a + 2, hand, w)
 		_emo_grip[s] = fist
 
 
@@ -1034,8 +1060,11 @@ func _exert(dt: float) -> void:
 			var m: ShaderMaterial = body.get(part)
 			if m != null:
 				m.set_shader_parameter("suor", suor)
-		if body.has("skin"):
-			(body["skin"] as ShaderMaterial).set_shader_parameter("esforco", clampf(cansaco * 0.7 + esforco * 0.3, 0.0, 1.0))
+	# O rosto cora no esforço curto, mesmo antes de começar a suar.
+	var flush := clampf(cansaco * 0.7 + esforco * 0.3, 0.0, 1.0)
+	if absf(flush - _flush_was) > 0.015 and body.has("skin"):
+		_flush_was = flush
+		(body["skin"] as ShaderMaterial).set_shader_parameter("esforco", flush)
 
 
 static var _cam_f := -1
@@ -1108,7 +1137,7 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 	var dt := _adt
 	var gpos := global_position if is_inside_tree() else position
 	if dt > 0.0:
-		_nv = _nv.lerp((gpos - _gpos_prev) / dt, 0.5) if (gpos - _gpos_prev).length() < 1.0 else Vector3.ZERO
+		_nv = _nv.lerp((gpos - _gpos_prev) / dt, 1.0 - exp(-dt * 41.59)) if (gpos - _gpos_prev).length() < 1.0 else Vector3.ZERO
 	_gpos_prev = gpos
 	var nsp := Vector2(_nv.x, _nv.z).length()
 	# outros movimentos gravados (gestos, chutes, espera) com o corpo sendo levado devagar pelo chão: o pé de apoio
@@ -1156,6 +1185,11 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 			var vl := Vector2(ball.x - (_lk_prev[s] as Vector3).x, ball.z - (_lk_prev[s] as Vector3).z).length() / dt
 			_lk_prev[s] = ball
 			var on := false
+			# A captura indica o instante da pisada. Na transição entre clipes o
+			# pé real pode chegar depois ou permanecer no chão um pouco mais.
+			var contact := (touch.z if left else touch.w) > 0.5
+			var low := ball.y - rest
+			var planted := low < 0.026 * u and vz < 0.35 and vl < nsp + 1.5
 			if bool(_lk_on[s]):
 				# o pé que chega andando freia no chão em vez de parar de estalo
 				var sv: Vector3 = _lk_sv[s]
@@ -1167,7 +1201,7 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 				var off := Vector3(cur.x - ball.x, 0, cur.z - ball.z)
 				# solta quando o movimento levanta o pé, quando ele começa a voltar para a frente ou se esticaria demais
 				if steps:
-					on = (touch.z if left else touch.w) > 0.5 and off.length() < 0.30 * u
+					on = ((contact and low < 0.095 * u) or planted) and off.length() < 0.32 * u
 				else:
 					on = not (c > 0.05 * u or (loco and vz > 0.4) or (other and vl > 2.5) or off.length() > (0.24 if loco else 0.3) * u or not (loco or other or settling))
 				if off.length() > 0.45:
@@ -1186,7 +1220,7 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 					_lk_rt[s] = 0.0
 			else:
 				if steps:
-					on = (touch.z if left else touch.w) > 0.5 and o.length() < 0.2 * u
+					on = ((contact and low < 0.065 * u) or planted) and o.length() < 0.18 * u
 				else:
 					on = (loco and c < 0.03 * u and vz < -0.2) or (other and c < 0.03 * u and vl < 1.0)
 				if on:
@@ -1194,7 +1228,7 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 					var at := gt * (ball + Vector3(o.x, 0, o.z))
 					var wv := (at - (_lk_dr[s] as Vector3)) / dt
 					_lk[s] = at
-					_lk_sv[s] = Vector3(wv.x, 0, wv.z).limit_length(2.2) if steps else Vector3.ZERO
+					_lk_sv[s] = Vector3(wv.x, 0, wv.z).limit_length(1.0) if steps else Vector3.ZERO
 			if not on:
 				# mola amortecida: sai com a velocidade que o pé tinha em relação ao movimento
 				var y := 20.0
@@ -1357,7 +1391,11 @@ func _nudge(a: int, goal: Vector3, Q: Array[Quaternion], P: PackedVector3Array) 
 	dist = maxf(dist, absf(l1 - l2) + 0.02)
 	var now := acos(clampf(up.dot(lo) / (l1 * l2), -1.0, 1.0))
 	var want := acos(clampf((dist * dist - l1 * l1 - l2 * l2) / (2.0 * l1 * l2), -1.0, 1.0))
-	var ax := (up.cross(lo) / (l1 * l2) + Q[a] * Vector3(0.06, 0, 0)).normalized()
+	# Perto da extensão total, o produto vetorial perde a direção,
+	# inclusive invertendo o joelho. Conserva o eixo anatômico nesse limite.
+	var axis := Q[a] * Vector3.RIGHT
+	var plane := up.cross(lo) / (l1 * l2)
+	var ax := axis.lerp(plane.normalized(), smoothstep(0.04, 0.24, plane.dot(axis))).normalized()
 	var bend := Quaternion(ax, want - now)
 	var tip := up + bend * lo
 	var d0 := tip.normalized()

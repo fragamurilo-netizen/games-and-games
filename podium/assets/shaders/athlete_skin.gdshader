@@ -301,7 +301,15 @@ void fragment() {
 			float hx = abs(c0.x) * 0.19;
 			float dy = (c1.z - eye_t) * torso_m;
 			float fr = smoothstep(0.0, 0.05, c0.y);
-			float blush = exp(-(pow((hx - 0.047) / 0.024, 2.0) + pow((dy + 0.042) / 0.024, 2.0))) * fr;
+			vec2 cheek = vec2(hx - 0.047, dy + 0.042) / 0.024;
+			float blush = exp(-dot(cheek, cheek)) * fr;
+			// Sombra da arcada e da pálpebra, transição quente na maçã.
+			// Larguras em metros, presas à pele mesmo durante as expressões.
+			vec2 socket = vec2((hx - 0.032) / 0.022, (dy - 0.003) / 0.013);
+			float orbit = exp(-dot(socket, socket)) * hw * fr;
+			c *= mix(vec3(1.0), vec3(0.70, 0.58, 0.52), orbit);
+			c *= mix(vec3(1.0), vec3(1.04, 0.89, 0.88), blush * hw);
+			rough = min(0.78, rough + 0.085 * orbit + 0.045 * blush);
 			float nose = exp(-(pow(hx / 0.017, 2.0) + pow((dy + 0.040) / 0.022, 2.0))) * fr;
 			float ear = smoothstep(0.066, 0.080, hx) * (1.0 - smoothstep(0.03, 0.06, abs(dy + 0.012)));
 			float vi = vinco(vec2(c0.x * 0.19, dy), hx) * fr * hw;
@@ -332,8 +340,13 @@ void fragment() {
 			float mo = (1.0 - smoothstep(0.0012, 0.0022, length(vec2(sx - moles.x, dy - moles.y)))) + (1.0 - smoothstep(0.0009, 0.0017, length(vec2(sx - moles.z, dy - moles.w))));
 			c = mix(c, c * vec3(0.30, 0.22, 0.18), clamp(mo, 0.0, 1.0) * fr * 0.85);
 			if (stubble > 0.0) {
-				float sn = 0.55 + 0.45 * noise2(vec2(c0.x * 0.19, c1.z * torso_m) * 2600.0);
-				c = mix(c, c * vec3(0.66, 0.68, 0.74), COLOR.a * stubble * sn * 0.8);
+				// Folículos alinhados ao maxilar. O detalhe se funde numa sombra
+				// de barba contínua quando há mais de um pelo por pixel.
+				vec2 grain = vec2(atan(c0.x * 0.19, max(0.001, c0.y)) * 0.088, dy) * vec2(1240.0, 825.0);
+				float sn = noise2(grain + vec2(dy * sign(c0.x) * 220.0, 0.0));
+				float visible = 1.0 - smoothstep(0.48, 1.45, length(fwidth(grain)));
+				float shade = mix(0.22, smoothstep(0.51, 0.84, sn) * 0.76, visible);
+				c = mix(c, min(c, beard_col * 0.6), COLOR.a * stubble * (0.09 + shade));
 				rough = mix(rough, 0.7, COLOR.a * stubble * 0.6);
 			}
 			BACKLIGHT = vec3(0.34, 0.07, 0.035) * ear * hw * mix(0.35, 1.0, claro);
@@ -365,7 +378,12 @@ void fragment() {
 	rough = mix(rough, 0.95, raiz);
 	viva = skinny * (1.0 - goela) * (1.0 - raiz);
 	ALBEDO = c;
-	ROUGHNESS = rough;
+	// Alarga os reflexos menores que um pixel em vez de deixar pontos
+	// brancos piscando quando a câmera se afasta.
+	vec3 nx = dFdx(NORMAL);
+	vec3 ny = dFdy(NORMAL);
+	float variance = min(0.10, 0.18 * (dot(nx, nx) + dot(ny, ny)));
+	ROUGHNESS = sqrt(min(1.0, rough * rough + variance));
 	SPECULAR = mix(0.4, 0.42, skinny) * (1.0 - 0.8 * goela) * (1.0 - 0.9 * raiz);
 	SSS_STRENGTH = mix(0.07, 0.12, claro) * skinny;
 	AO = mix(1.0, smoothstep(0.0, 0.9, rel.b), skinny) * (1.0 - 0.92 * goela);
@@ -393,11 +411,11 @@ void light() {
 		vec3 h = normalize(VIEW + LIGHT);
 		float nh = clamp(dot(NORMAL, h), 0.0, 1.0);
 		float nv = max(dot(NORMAL, VIEW), 0.05);
-		float f = 0.028 + 0.972 * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0);
-		float a = max(ROUGHNESS * ROUGHNESS, 0.004);
+		float f = 0.022 + 0.978 * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0);
+		float a = max(ROUGHNESS * ROUGHNESS, 0.032);
 		float k = a * 0.5;
 		float vis = 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
-		float d = mix(ggx(nh, a), ggx(nh, a * 0.42), 0.16 * viva + 0.2 * brilho);
+		float d = mix(ggx(nh, a), ggx(nh, a * 0.42), 0.06 * viva + 0.25 * brilho);
 		SPECULAR_LIGHT += d * vis * f * nl * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

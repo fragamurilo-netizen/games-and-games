@@ -422,6 +422,8 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 				be = (1.0 - smoothstep(hi - 0.030 * u, hi + 0.006 * u, p.y)) * smoothstep(lo_y - 0.022 * u, lo_y + 0.012 * u, p.y)
 				be *= (1.0 - smoothstep(1.35, 1.6, th)) * (1.0 - smoothstep(0.05, 0.35, mlip[r])) * (1.0 - smoothstep(0.1, 0.4, mear[r]))
 				be *= _beard_style(bstyle, th, (p.y - mo.y) / u)
+				# Abaixo do maxilar, os fios terminam antes de descer pelo pescoço.
+				be *= smoothstep(-0.070, -0.046, (p.y - mo.y) / u)
 		col[r] = Color(smoothstep(0.15, 0.7, mlip[r]), smoothstep(0.2, 0.7, mnail[r]), sc, be)
 	for r: int in FineHead.mouth["fundo"]:
 		col[r].g = 1.0                        # unha na mão, fundo da boca na cabeça
@@ -455,6 +457,9 @@ static func _cut_len(spec: Dictionary) -> float:
 
 
 static func _beard_len(spec: Dictionary) -> float:
+	# Fios tão curtos já viram textura na pele, sem lâminas escuras no rosto.
+	if spec.get("barba_tipo", "") == "por_fazer":
+		return 0.0
 	return float(spec.get("barba_comp", 0.0)) if float(spec.get("barba", 0.0)) > 0.05 else 0.0
 
 
@@ -605,7 +610,7 @@ static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: 
 		cu[r * 4] = p.y
 	if "sobrancelha" in mat:                # fica logo acima da pele, não enterrada nela
 		for r in n:
-			pos[r] += Vector3(signf(pos[r].x) * 0.0006, 0.0, 0.0030)
+			pos[r] += Vector3(signf(pos[r].x) * 0.0010, 0.0010, 0.0042)
 	var idx := PackedInt32Array()
 	for t in range(0, tri.size(), 3):
 		if not parts.is_empty() and not part_of[pv[tri[t]]] in parts:
@@ -733,7 +738,8 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var lab := float(spec.get("labio", 0.5))
 	skin.set_shader_parameter("lip_col", sc.darkened(0.2).lerp(Color(0.6, 0.22, 0.22), (0.24 + 0.14 * lab) if not fem else (0.36 + 0.30 * lab)))
 	skin.set_shader_parameter("freckles", float(spec.get("sardas", 0.0)))
-	skin.set_shader_parameter("stubble", float(spec.get("barba_rala", 0.0)))
+	var close_cut: bool = spec.get("barba_tipo", "") == "por_fazer"
+	skin.set_shader_parameter("stubble", 1.0 if close_cut else float(spec.get("barba_rala", 0.0)))
 	var pt: Array = spec.get("pintas", [0, 0, 0, 0, 0])
 	skin.set_shader_parameter("moles", Vector4(float(pt[0]), float(pt[1]), float(pt[2]), float(pt[3])) if float(pt[4]) > 0.5 else Vector4(9, 9, 9, 9))
 	skin.set_shader_parameter("hair_col", _c(spec.get("cabelo_cor", "#1a120d")))
@@ -742,7 +748,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	# por baixo dos fios a pele fica sombreada; em cabelo claro quase não se nota
 	var shade := 1.0 - 0.45 * smoothstep(0.12, 0.45, _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))).get_luminance())
 	skin.set_shader_parameter("scalp", float(spec.get("raiz", 0.12 if hairn == "careca" else (0.85 * shade if hairn == "raspado" else (1.0 if SIDES.has(hairn) or CUTS.has(hairn) else 0.9)))))
-	skin.set_shader_parameter("beard", float(spec.get("barba", 0.0)) * clampf(0.45 + bcomp * 75.0, 0.55, 0.95) * shade)
+	skin.set_shader_parameter("beard", float(spec.get("barba", 0.0)) * (0.25 if close_cut else clampf(0.55 + bcomp * 75.0, 0.60, 0.98)) * shade)
 	var fur := ShaderMaterial.new()
 	fur.shader = load("res://assets/shaders/barba.gdshader")
 	fur.set_shader_parameter("farto", Gfx.pick([1.5, 1.4, 1.0]))
@@ -789,7 +795,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				if "sobrancelha" in str(sf["mat"]) and spec.has("sobrancelha"):
 					# sobrancelha mais cheia ou mais fina, de pessoa para pessoa
 					m = m.duplicate()
-					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(0.75, 1.9, float(spec["sobrancelha"])))
+					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(1.25, 2.4, float(spec["sobrancelha"])))
 		if m is ShaderMaterial and int(sf["fmt"]) >> Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT & 7 != 0:
 			FineHead.setup(m)
 		mesh.surface_set_material(k, m)

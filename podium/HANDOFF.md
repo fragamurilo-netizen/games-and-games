@@ -1,8 +1,38 @@
 # Podium: passagem de trabalho
 
-Atualizado em 25/12/2026. Versão **1.1.0**. Tudo está no PR #300 (`claude/project-thread-u9rf15`); a junção
-foi feita em `claude/podium-1.1-juncao` e levada para lá. **152 provas de 49 esportes**, masculino e feminino.
-Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md), em `docs/` e no código.
+Atualizado em 25/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
+(`claude/project-thread-u9rf15`, commit `9a5b4680`). **152 provas de 49 esportes**, masculino e feminino.
+
+### Revisão de personagens, movimento e controles
+
+- A malha e os materiais compartilhados atendem todo o elenco. A revisão mexe na leitura dos olhos e sobrancelhas,
+  na barba por fazer, no rubor, na luz diurna e no relevo de dobras e costuras. O basquete ganhou regata mais ajustada.
+- Na passada curta o pé avança no ar. A altura e o deslocamento do pé complementam o contato da captura. A transição
+  para as comemorações interpola o braço inteiro e mantém o sentido do giro mesmo ao passar de meia volta.
+- `Ctl.feed` guarda toques entre quadros. As ajudas de corrida valem nas arrancadas dos esportes de equipe. Em outras
+  ações os ombros ficam livres. A trilha de ritmo mostra adiantamento, atraso e séries de cinco acertos.
+- Na Prova livre, R, X no Xbox, quadrado no PlayStation, Y no Nintendo ou o botão na tela repetem o sorteio.
+  A tentativa anterior só dura enquanto se repete a prova. Nas corridas curtas a comparação é a cada 10 m,
+  ou 25 m no revezamento. A campanha continua sem revanche. Desclassificação e ausência de tempo não viram recordes.
+- O teste `revanche_test` entrou no `ci.sh`. Verifica os toques, o remapeamento, a desconexão, a cadência, a comparação
+  de parciais e a repetição do sorteio. Não grava na carreira.
+
+Durante a revisão, as 152 provas terminaram com o robô e também com eventos de controle simulado. A rodada de três
+sementes em 64 provas terminou 192 vezes. O teste final de compilação conferiu 171 scripts. Foram conferidas imagens
+de rostos, corrida, basquete e resultado com Vulkan por software.
+
+Amostra de 18 segundos por prova, semente 1, com `bash tools/run.sh tranco_test --ev=volei_m,basq_m,fut_m,100m --max=18`.
+Trancos por atleta por minuto, antes e depois. Os valores variam entre partidas.
+
+| Prova masculina | Base do PR #300 | Revisão |
+| --- | ---: | ---: |
+| 100 m | 28,7 | 13,7 |
+| Vôlei | 93,9 | 60,7 |
+| Basquete | 133,2 | 77,3 |
+| Futebol | 76,8 | 39,6 |
+
+Ainda há mudanças bruscas nas pernas. Conferir em especial as canelas na troca de apoio, o calção nas bandejas
+e a resposta do controle físico. A validação no Windows com placa de vídeo dedicada continua pendente.
 
 ### O que entrou na 1.1
 
@@ -46,7 +76,7 @@ Tudo no código do commit `2dd2af58`, em 25/12/2026, com o robô e sem placa de 
 
 - **Placa de vídeo real, `.exe` num Windows, controle físico e uma pessoa jogando.** Nada disso existe na nuvem.
   Os atletas ficaram bem mais pesados (até 102 mil vértices de perto): comece medindo `fut_m`, que tem 22.
-- Calção largo do basquete ainda fura a barra da camisa quando o joelho sobe.
+- O ajuste da regata de basquete reduz o cruzamento com o calção. Conferir ao levantar bem o joelho.
 - 19 provas mudaram de resultado em relação à 1.0 por causa do corpo novo. Todas terminam; o equilíbrio delas não foi refeito.
 - `basq_m`, `b3_m`, `flag_m` e `rug_m` variam sozinhos com a mesma semente quando os corpos são animados.
 - As pendências de cada frente estão no fim de cada arquivo de `docs/`.
@@ -108,6 +138,7 @@ bash tools/run.sh flow_test --dias=2  # menu, campanha, provas, resultado, pódi
 bash tools/exportar.sh                # gera o .zip para Windows
 bash tools/run.sh --foto gear_shot --peca=cricket --kit=cricket   # capacete ou chapéu de perto
 bash tools/run.sh pad_test            # controles (eventos simulados)
+bash tools/run.sh revanche_test       # toques, cadência e repetição de prova livre
 bash tools/run.sh --foto menu_shot    # telas do menu
 bash tools/run.sh --foto body_shot --kits=futebol,raquete:f   # uniformes
 ```

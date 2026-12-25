@@ -241,8 +241,38 @@ static func result(g: Node, h: Hud) -> void:
 		h.text(Vector2(h.W - M, h.H - 190), s, sz, col, "cartaz", 1, 10)
 		if g.flash_rec:
 			h.text(Vector2(h.W - M, h.H - 118), "Novo recorde pessoal", 32, Hud.WHITE, "destaque", 1, 7)
+		if g.mode == "livre":
+			_rematch_panel(g, h, mine)
 	h.al = 1.0
 	Ui.foot(h, "{ok} continua")
+
+
+## Na prova livre, um objetivo por vez. Mostra a marca que vale a próxima
+## medalha e mantém a tentativa anterior à vista, inclusive nos confrontos.
+static func _rematch_panel(g: Node, h: Hud, mine: int) -> void:
+	var width := minf(444.0, h.W * 0.36)
+	var x := h.W - M - width
+	var y := h.H - 457.0
+	var r := Rect2(x, y, width, 176)
+	h._box(r, Color(INK, 0.92), 0, 30, 0, 0)
+	var goal := "Defenda o ouro"
+	if mine > 1:
+		var target := mini(mine - 2, 2)
+		goal = ["Busque o ouro", "Busque a prata", "Busque o bronze"][target]
+		if g.ev.has("rm") and Save.valid_mark(g.results[target]):
+			goal += "  ·  " + str(g.results[target]["txt"])
+	elif g.ev.has("rm"):
+		goal = "Complete a prova"
+		if Save.valid_mark(g.results[0]):
+			goal = "Supere sua marca  ·  " + str(g.results[0]["txt"])
+	h.text(Vector2(x + 24, y + 34), goal, 30, Hud.WHITE, "destaque", -1, 0, width - 48)
+	var sub := "Mesmos adversários" if g.previous == "" else "Anterior    " + str(g.previous)
+	h.text(Vector2(x + 24, y + 73), sub, 22, Hud.DIM.lightened(0.25), "texto_forte", -1, 0, width - 48)
+	var action := Rect2(x + 14, y + 100, width - 28, 60)
+	h.clickables.append([action, "revanche"])
+	h._box(action, Brand.GOLD if g._hover == "revanche" else Hud.CHALK, 0, 18, 0, 0)
+	var w := h.glyph(Vector2(action.position.x + 16, action.get_center().y), Ctl.glyph("retry"), 28)
+	h.text(Vector2(action.position.x + w + 30, action.get_center().y), "Revanche  ·  tentativa %d" % (g.attempt + 1), 24, INK, "destaque", -1, 0, action.size.x - w - 44)
 
 
 static func podium(g: Node, h: Hud) -> void:

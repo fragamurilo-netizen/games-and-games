@@ -113,6 +113,10 @@ func _ready() -> void:
 	var half := await aim_at(0.5)
 	ok("mira proporcional", full > 0.0 and half > 0.0 and half < full * 0.6)
 	ok("zona morta", await aim_at(0.12) == 0.0)
+	# A cena sai antes da árvore para o áudio terminar de liberar as vozes.
+	g.queue_free()
+	await get_tree().process_frame
+	await get_tree().create_timer(0.25).timeout
 	print("controles: %s" % ("tudo certo" if bad == 0 else "%d FALHOU" % bad))
 	get_tree().quit(1 if bad > 0 else 0)
 

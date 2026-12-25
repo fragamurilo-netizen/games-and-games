@@ -8,5 +8,10 @@ PODIUM - versão 1.1 para Windows
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
 
+Na Prova livre, escolha Revanche no resultado para repetir o sorteio com os mesmos adversários.
+Use R no teclado, X no Xbox, quadrado no PlayStation ou Y no Nintendo. Enter avança para a premiação ou volta à lista.
+Nas corridas de pista, as parciais comparam a revanche à tentativa anterior.
+Na corrida, alterne esquerda e direita ou os botões de ombro. Cinco acertos seguidos completam a barra.
+
 F3 mostra os quadros por segundo. Se estiver lento, baixe a Qualidade gráfica em Opções.
 Precisa de placa de vídeo com Vulkan.
