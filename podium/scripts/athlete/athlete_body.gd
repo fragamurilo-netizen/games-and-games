@@ -17,13 +17,18 @@ const HAIRS := {
 	"coque2": "coque_liso", "tranca2": "tranca_lisa", "longo": "long01",
 	"franja": "blunt_bob_franja", "invertido": "bob_invertido", "bob2": "bob02", "trancinha": "braid01",
 }
+# penteados em fitas de fios (HairCards); os de HAIRS que não estão aqui são os cartões do MakeHuman
+const FIOS := {
+	"curto1": "curto", "curto2": "social", "curto3": "franjinha", "curto4": "curto", "baguncado": "medio", "topete": "escovado", "ondulado": "medio",
+	"cacheado": "cacheado", "rabo": "rabo", "rabo_alto": "rabo_alto", "tranca": "tranca", "tranca2": "tranca", "coque": "coque", "coque2": "coque_baixo",
+	"chanel": "chanel", "chanel2": "chanel", "invertido": "chanel", "longo": "longo", "nago": "nago", "trancinha": "nago",
+}
 # cabelo cortado rente, modelado em camadas sobre o couro: comprimento em metros
 const CUTS := {"raspado": 0.0022, "maquina": 0.0075}
 
 static var _topo: Dictionary = {}
 static var _lods: Dictionary = {}
 static var _tex: Dictionary = {}
-static var _skin_arr: Texture2DArray
 static var _glyphs: Texture2D
 static var _mutex := Mutex.new()
 
@@ -97,6 +102,7 @@ static func warm_up() -> void:
 				eb.append(b)
 				cnt[a] += 1
 				cnt[b] += 1
+	FineHead.warm_up()
 	_topo["ea"] = ea
 	_topo["eb"] = eb
 	_topo["cnt"] = cnt
@@ -110,7 +116,8 @@ static func warm_up() -> void:
 	for q in (sh[0] as PackedVector3Array):
 		xs.append(q.x)
 	Garment.warm_up(tq, arm, head, foot, xs)
-	skin_detail()
+	Build.relief("pele_fina")
+	texture("pele_zonas")
 	glyphs()
 
 
@@ -138,16 +145,6 @@ static func _cavity(P: PackedVector3Array, N: PackedVector3Array) -> PackedFloat
 		for i in c.size():
 			c[i] = s[i] / (cnt[i] + 1.0)
 	return c
-
-
-static func skin_detail() -> Texture2DArray:
-	if _skin_arr == null:
-		var imgs: Array[Image] = []
-		for nm: String in ["jovem_f", "jovem_m", "meia_f", "meia_m"]:
-			imgs.append(MhBase._image(MhBase.DIR + "pele_%s.png" % nm))
-		_skin_arr = Texture2DArray.new()
-		_skin_arr.create_from_images(imgs)
-	return _skin_arr
 
 
 static func texture(n: String) -> Texture2D:
@@ -201,8 +198,14 @@ static func build(spec: Dictionary) -> Dictionary:
 	var N := _normals(P, "pele")
 	var out := {"bones": g, "L": L, "surfaces": []}
 	var surf: Array = out["surfaces"]
-	surf.append(_skin_surface(P, N, J, L, spec))
-	var fur := _fur(surf[0]["arrays"], spec, L)
+	var base := _skin_surface(P, N, J, L, spec)
+	var fur := _fur(base["arrays"], spec, L)
+	# a barba e o cabelo raspado saem da malha base; a pele ganha a cabeça subdividida
+	FineHead.refine(base["arrays"], P)
+	base["fmt"] = int(base["fmt"]) | FineHead.attach(base["arrays"], FineHead.skin_ids())
+	base["lods"] = _lod("pele", base["arrays"], int(base["fmt"]))
+	surf.append(base)
+	out["olho"] = FineHead.fit(P, float(spec.get("altura", 1.75)), float(spec.get("palpebra", 0.18)))
 	if not fur.is_empty():
 		surf.append(fur)
 	var fc := float(spec.get("folga_cima", 0.0))
@@ -220,7 +223,9 @@ static func build(spec: Dictionary) -> Dictionary:
 	surf.append(_eyes(P, J))
 	var hair := str(spec.get("cabelo", "curto2"))
 	var hc: Color = _c(spec.get("cabelo_cor", "#1a120d"))
-	if HAIRS.has(hair) and MhBase._cards.has(HAIRS[hair]):
+	if FIOS.has(hair):
+		surf.append(HairCards.build(FIOS[hair], P, J, float(spec.get("altura", 1.75)), hc, float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
+	elif HAIRS.has(hair) and MhBase._cards.has(HAIRS[hair]):
 		surf.append(_proxy(P, J, MhBase._cards[HAIRS[hair]], hc, [], true, "cartao_" + str(HAIRS[hair]), float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
 	var bc := hc.darkened(0.15).lerp(_c(spec.get("pele", "#c98")), 0.12)
 	var brow := "sobrancelha_fina" if fem > 0.5 else "sobrancelha"
@@ -332,14 +337,14 @@ static func _arrays(pos: PackedVector3Array, nrm: PackedVector3Array, uv: Packed
 	return a
 
 
-static func _lod(key: String, a: Array) -> Dictionary:
+static func _lod(key: String, a: Array, fmt := -1) -> Dictionary:
 	_mutex.lock()
 	var got: Variant = _lods.get(key)
 	_mutex.unlock()
 	if got != null:
 		return got
 	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", FMT if a[Mesh.ARRAY_CUSTOM0] != null else 0)
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", fmt if fmt >= 0 else (FMT if a[Mesh.ARRAY_CUSTOM0] != null else 0))
 	im.generate_lods(60.0, 25.0, [])
 	var out := {}
 	for l in im.get_surface_lod_count(0):
@@ -408,7 +413,7 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 	a[Mesh.ARRAY_TEX_UV2] = u2
 	a[Mesh.ARRAY_CUSTOM0] = c0
 	a[Mesh.ARRAY_CUSTOM1] = c1
-	return {"arrays": a, "lods": _lod("pele", a), "mat": "skin", "fmt": FMT}
+	return {"arrays": a, "lods": {}, "mat": "skin", "fmt": FMT}
 
 
 ## Recorte da barba: onde ela existe, pelo ângulo em volta do rosto (0 na frente) e a altura a partir da boca (em alturas de 1,75 m).
@@ -534,7 +539,13 @@ static func _fur(skin: Array, spec: Dictionary, L: Dictionary) -> Dictionary:
 	var a := _arrays(op, on, ou, full, ob, ow)
 	a[Mesh.ARRAY_COLOR] = oc
 	a[Mesh.ARRAY_CUSTOM0] = cu
-	return {"arrays": a, "lods": lods, "mat": "pelo", "fmt": Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT}
+	var sid: PackedInt32Array = FineHead.ids["pele"]
+	var fid := PackedInt32Array()
+	fid.resize(n * K)
+	for k in K:
+		for j in n:
+			fid[k * n + j] = sid[base[j]]
+	return {"arrays": a, "lods": lods, "mat": "pelo", "fmt": (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | FineHead.attach(a, fid)}
 
 
 static func _axis_point(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
@@ -554,7 +565,9 @@ static func _eyes(P: PackedVector3Array, _J: Dictionary) -> Dictionary:
 	var idx := PackedInt32Array()
 	var bo := PackedInt32Array()
 	var we := PackedFloat32Array()
+	var ids := PackedInt32Array()
 	for part: String in ["olho_e", "olho_d", "dentes", "lingua"]:
+		ids.append_array(FineHead.ids.get(part, _zeros((MhBase._parts[part]["v"] as PackedInt32Array).size())))
 		var pd: Dictionary = MhBase._parts[part]
 		var v: PackedInt32Array = pd["v"]
 		var tri: PackedInt32Array = pd["tri"]
@@ -581,7 +594,13 @@ static func _eyes(P: PackedVector3Array, _J: Dictionary) -> Dictionary:
 	var a := _arrays(pos, nrm, uv, idx, bo, we)
 	a[Mesh.ARRAY_TEX_UV2] = uv2
 	a[Mesh.ARRAY_COLOR] = col
-	return {"arrays": a, "lods": {}, "mat": "eye", "fmt": 0}
+	return {"arrays": a, "lods": {}, "mat": "eye", "fmt": FineHead.attach(a, ids)}
+
+
+static func _zeros(n: int) -> PackedInt32Array:
+	var z := PackedInt32Array()
+	z.resize(n)
+	return z
 
 
 ## Peça presa à malha (cabelo, sobrancelha, tênis), no formato .mhclo.
@@ -660,7 +679,11 @@ static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: 
 	var a := _arrays(pos, nrm, pk["uv"], idx, pk["bones"], pk["weights"])
 	a[Mesh.ARRAY_COLOR] = col
 	a[Mesh.ARRAY_CUSTOM0] = cu
-	return {"arrays": a, "lods": _lod(mat, a) if not "sobrancelha" in mat else {}, "mat": mat, "fmt": Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT}
+	var fmt := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	var face := mat.trim_prefix("cartao_")
+	if FineHead.ids.has(face):
+		return {"arrays": a, "lods": {}, "mat": mat, "fmt": fmt | FineHead.attach(a, FineHead.ids[face])}
+	return {"arrays": a, "lods": _lod(mat, a, fmt), "mat": mat, "fmt": fmt}
 
 
 ## Falso para mechas com volume próprio (coque e trança saem por baixo do casco).
@@ -753,7 +776,11 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		kit.set_shader_parameter("dobras", Build.relief("dobras"))
 		kit.set_shader_parameter("malha", Build.relief("malha"))
 		kit.set_shader_parameter("seed", fmod(float(spec.get("altura", 1.75)) * 37.7, 1.0))
-	skin.set_shader_parameter("poros", Build.relief("poros"))
+	skin.set_shader_parameter("pele_fina", Build.relief("pele_fina"))
+	skin.set_shader_parameter("pele_zonas", texture("pele_zonas"))
+	skin.set_shader_parameter("pele_relevo", texture("pele_relevo_f" if fem else "pele_relevo_m"))
+	skin.set_shader_parameter("vincos", clampf((float(spec.get("idade", 25)) - 24.0) / 16.0, 0.0, 1.0))
+	skin.set_shader_parameter("cicatriz", float(spec.get("cicatriz", 0.0)))
 	skin.set_shader_parameter("eye_t", (float(L["eye_y"]) - float(L["crotch"])) / float(L["torso"]))
 	var sc := _c(spec.get("pele", "#c98f64"))
 	skin.set_shader_parameter("skin_col", sc)
@@ -775,9 +802,11 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("beard_col", _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))))
 	fur.set_shader_parameter("dens", clampf(float(spec.get("barba", 0.8)), 0.55, 1.0))
 	fur.set_shader_parameter("crespo", 1.0 if (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6 else 0.0)
-	skin.set_shader_parameter("skin_detail", skin_detail())
-	skin.set_shader_parameter("skin_layer", (0.0 if int(spec.get("idade", 25)) < 34 else 2.0) + (0.0 if fem else 1.0))
 	skin.set_shader_parameter("shod", 1.0 if bool(spec.get("tenis", true)) else 0.0)
+	var fios := ShaderMaterial.new()
+	fios.shader = load("res://assets/shaders/fios.gdshader")
+	fios.set_shader_parameter("tex", texture("cartao_fios"))
+	fios.set_shader_parameter("crespo", 1.0 if (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6 else 0.0)
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []
 	var k := 0
@@ -800,12 +829,15 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				em.set_shader_parameter("iris_col", _c(spec.get("olhos", "#4a2c18")))
 				m = em
 			"pelo": m = fur
+			"fios": m = fios
 			_:
 				m = _hair_mat(str(sf["mat"]))
 				if "sobrancelha" in str(sf["mat"]) and spec.has("sobrancelha"):
 					# sobrancelha mais cheia ou mais fina, de pessoa para pessoa
 					m = m.duplicate()
 					(m as ShaderMaterial).set_shader_parameter("alpha_cut", lerpf(0.13, 0.03, float(spec["sobrancelha"])))
+		if m is ShaderMaterial and int(sf["fmt"]) >> Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT & 7 != 0:
+			FineHead.setup(m)
 		mesh.surface_set_material(k, m)
 		k += 1
 	var mi := MeshInstance3D.new()
@@ -814,7 +846,8 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
 	mi.skin = sk.create_skin_from_rest_transforms()
-	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp}
+	mi.set_instance_shader_parameter("expr_k", r.get("olho", Vector4(1, 1, 0, 0)))
+	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp}
 
 
 static func _hair_mat(n: String) -> ShaderMaterial:
@@ -857,26 +890,17 @@ static func _hair_proc(tx: Texture2D) -> float:
 	return lerpf(1.0, 0.18, smoothstep(0.015, 0.06, sd))
 
 
-## Expressão do rosto pelos ossos da face. e: sorriso (-1 boca caída .. 1 sorriso), boca (0 fechada .. 1 aberta),
-## testa (-1 franzida .. 1 erguida), olhos (0 abertos .. 1 fechados).
+## Expressão simples do rosto. e: sorriso (-1 boca caída .. 1 sorriso), boca (0 fechada .. 1 aberta),
+## testa (-1 franzida .. 1 erguida), olhos (0 abertos .. 1 fechados). Para os 16 canais use FineHead.express().
 static func face(sk: Skeleton3D, e: Dictionary) -> void:
 	var sm := float(e.get("sorriso", 0.0))
 	var op := float(e.get("boca", 0.0))
 	var br := float(e.get("testa", 0.0))
-	# o rosto parado não é carrancudo: cantos da boca um nada para cima e testa solta
-	sm += 0.16 * (1.0 - absf(sm))
-	br += 0.10 * (1.0 - absf(br))
 	var ly := float(e.get("olhos", 0.0))
-	var u := sk.get_bone_rest(Bn.CABECA).origin.length() / 0.11
-	sk.set_bone_pose_position(Bn.MANDIBULA, sk.get_bone_rest(Bn.MANDIBULA).origin + Vector3(0, -0.016 * op, -0.003 * op) * u)
-	for s: int in [1, -1]:
-		var bc := Bn.BOCA_E if s == 1 else Bn.BOCA_D
-		var up := 0.0045 * sm if sm > 0.0 else 0.0030 * sm
-		sk.set_bone_pose_position(bc, sk.get_bone_rest(bc).origin + Vector3(s * 0.0035 * maxf(sm, 0.0), up - 0.003 * op, -0.0015 * absf(sm)) * u)
-		var bb := Bn.SOBRANCELHA_E if s == 1 else Bn.SOBRANCELHA_D
-		sk.set_bone_pose_position(bb, sk.get_bone_rest(bb).origin + Vector3(-s * 0.0012 * minf(br, 0.0), 0.0042 * br, 0.0) * u)
-		var bl := Bn.PALPEBRA_E if s == 1 else Bn.PALPEBRA_D
-		sk.set_bone_pose_rotation(bl, Quaternion(Vector3.RIGHT, deg_to_rad(26.0 * ly - 2.5 * (1.0 - ly))))
+	var up := maxf(sm, 0.0)
+	FineHead.express(sk, {"piscar_e": ly, "piscar_d": ly, "aperta": 0.45 * up, "sorriso_e": 0.75 * up, "sorriso_d": 0.72 * up, "triste": maxf(-sm, 0.0) * 0.6,
+		"boca": op * 0.55, "labios_estica": 0.2 * up, "testa_dentro": maxf(br, 0.0) * 0.8, "testa_fora": maxf(br, 0.0) * 0.8,
+		"franzir": maxf(-br, 0.0), "nariz": maxf(-br, 0.0) * 0.35, "olhos_abertos": maxf(br, 0.0) * 0.4 * (1.0 - ly)})
 
 
 ## Aplica um uniforme (parâmetros dos shaders athlete_*).
@@ -887,5 +911,6 @@ static func dress(b: Dictionary, kit: Dictionary) -> void:
 			continue
 		for m: ShaderMaterial in [b["skin"]] + (b["kits"] as Array):
 			m.set_shader_parameter(key, kit[key])
-		if key in ["cap", "wet"] and b.has("fur"):
+		if key in ["cap", "wet", "suor"] and b.has("fur"):
 			(b["fur"] as ShaderMaterial).set_shader_parameter(key, kit[key])
+			(b["fios"] as ShaderMaterial).set_shader_parameter(key, kit[key])

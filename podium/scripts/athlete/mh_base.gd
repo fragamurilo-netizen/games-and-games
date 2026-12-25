@@ -101,6 +101,7 @@ static func target_weights(q: Dictionary) -> Dictionary:
 		if gk == "female":
 			var bust := clampf(float(q.get("busto", -0.35)), -1.0, 1.0) * 0.8
 			out["breast/female-%s-averagemuscle-averageweight-%s-averagefirmness" % [ak, "maxcup" if bust > 0.0 else "mincup"]] = ga * absf(bust)
+	out["realista/" + gk] = 1.0          # corpo e rosto esculpidos (tools/content/gerar_anatomia.py)
 	var genes: Dictionary = q["genes"]
 	for gene: String in genes:
 		var v := float(genes[gene])

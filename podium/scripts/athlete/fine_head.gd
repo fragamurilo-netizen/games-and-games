@@ -1,0 +1,247 @@
+class_name FineHead
+extends RefCounted
+## Cabeça subdividida e expressões do rosto.
+##
+## A cabeça do atleta é a malha base com uma subdivisão a mais (receita em assets/humanos/makehuman/rosto_fino,
+## feita por tools/content/gerar_rosto_fino.py), então segue todos os traços e continua lisa de perto.
+##
+## As expressões não são ossos nem blend shapes: o deslocamento de cada vértice em 16 canais fica numa textura só, igual
+## para todo mundo (assets/humanos/makehuman/expressoes, por tools/content/gerar_expressoes.py), e rosto.gdshaderinc soma os
+## canais ligados. Pele, dentes, língua, sobrancelha, cílios e barba leem a mesma textura, então andam juntos.
+## O valor de cada canal é do MeshInstance3D (instance uniform): ligue com `FineHead.express(sk, {"sorriso_e": 0.8})`.
+
+const CHANNELS := ["piscar_e", "piscar_d", "olhos_abertos", "aperta", "testa_dentro", "testa_fora", "franzir", "nariz",
+	"sorriso_e", "sorriso_d", "triste", "boca", "labios_apertados", "labios_estica", "bico", "bochecha"]
+const PARAMS := ["expr_a", "expr_b", "expr_c", "expr_d"]
+# pálpebra de cima e de baixo no meio do olho esquerdo (vértices da malha base): a abertura do olho de cada pessoa
+const LID_UP := 6785
+const LID_DOWN := 13370
+const LID_GAP := 0.0106            # a mesma abertura no rosto em que a piscada foi feita, com 1,75 m
+
+static var n := 0
+static var ini := PackedInt32Array()
+static var ref := PackedInt32Array()
+static var wgt := PackedFloat32Array()
+static var par := PackedInt32Array()
+static var pwt := PackedFloat32Array()
+static var tri := PackedInt32Array()     # já no sentido do jogo
+static var weld := PackedInt32Array()
+static var weld_n := 0
+static var solo := PackedByteArray()     # 1: vértice da emenda com o corpo
+static var idx := PackedInt32Array()     # triângulos da pele inteira: corpo e cabeça fina
+static var bones := PackedInt32Array()
+static var weights := PackedFloat32Array()
+static var uv := PackedVector2Array()
+static var ids: Dictionary = {}          # peça -> linha da textura de cada vértice
+static var tex: ImageTexture
+static var map_size := Vector2i(1024, 1)
+
+
+## Lê a receita e a textura das expressões (thread principal, depois de MhBase.available()).
+static func warm_up() -> void:
+	if n > 0:
+		return
+	var d: Dictionary = MhBase._read_json(MhBase.DIR + "rosto_fino.json")
+	var b := FileAccess.get_file_as_bytes(MhBase.DIR + "rosto_fino.bin")
+	ini = _cut(b, d["ini"]).to_int32_array()
+	ref = _cut(b, d["idx"]).to_int32_array()
+	wgt = _cut(b, d["pes"]).to_float32_array()
+	par = _cut(b, d["pais"]).to_int32_array()
+	pwt = _cut(b, d["pesos"]).to_float32_array()
+	weld = _cut(b, d["solda"]).to_int32_array()
+	var t0 := _cut(b, d["tri"]).to_int32_array()
+	var faces := _cut(b, d["faces"]).to_int32_array()
+	weld_n = int(d["solda_n"])
+	var nf := int(d["n"])
+	tri.resize(t0.size())
+	for t in range(0, t0.size(), 3):
+		tri[t] = t0[t]
+		tri[t + 1] = t0[t + 2]
+		tri[t + 2] = t0[t + 1]
+	var pd: Dictionary = MhBase._parts["pele"]
+	var v: PackedInt32Array = pd["v"]
+	var nb := v.size()
+	var gone := PackedByteArray()
+	var bidx: PackedInt32Array = pd["idx"]
+	gone.resize(bidx.size() / 6)
+	for f in faces:
+		gone[f] = 1
+	for f in gone.size():
+		if gone[f] == 0:
+			for k in 6:
+				idx.append(bidx[f * 6 + k])
+	for t in tri:
+		idx.append(nb + t)
+	# ossos, pesos e uv não dependem da pessoa
+	uv = (pd["uv"] as PackedVector2Array).duplicate()
+	bones = (pd["bones"] as PackedInt32Array).duplicate()
+	weights = (pd["weights"] as PackedFloat32Array).duplicate()
+	uv.resize(nb + nf)
+	bones.resize((nb + nf) * 4)
+	weights.resize((nb + nf) * 4)
+	solo.resize(nf)
+	for i in nf:
+		solo[i] = 1 if ini[i + 1] - ini[i] == 1 else 0
+		var q := Vector2.ZERO
+		var acc := {}
+		for k in 4:
+			var w := pwt[i * 4 + k]
+			if w <= 0.0:
+				continue
+			var p := par[i * 4 + k]
+			q += uv[p] * w
+			for z in 4:
+				var bw := weights[p * 4 + z] * w
+				if bw > 0.0:
+					acc[bones[p * 4 + z]] = float(acc.get(bones[p * 4 + z], 0.0)) + bw
+		uv[nb + i] = q
+		var lst: Array = []
+		for bb: int in acc:
+			lst.append([bb, acc[bb]])
+		lst.sort_custom(func(x: Array, y: Array) -> bool: return x[1] > y[1])
+		var tot := 0.0
+		for z in mini(4, lst.size()):
+			tot += float(lst[z][1])
+		for z in 4:
+			bones[(nb + i) * 4 + z] = int(lst[z][0]) if z < lst.size() else 0
+			weights[(nb + i) * 4 + z] = float(lst[z][1]) / tot if z < lst.size() else 0.0
+	var e: Dictionary = MhBase._read_json(MhBase.DIR + "expressoes.json")
+	map_size = Vector2i(int(e["largura"]), int(e["linhas"]))
+	for k: String in e["ids"]:
+		ids[k] = PackedInt32Array(e["ids"][k])
+	tex = ImageTexture.create_from_image(Image.create_from_data(map_size.x, map_size.y * 32, false, Image.FORMAT_RGBAH,
+		FileAccess.get_file_as_bytes(MhBase.DIR + "expressoes.bin")))
+	n = nf
+
+
+static func _cut(b: PackedByteArray, span: Array) -> PackedByteArray:
+	return b.slice(int(span[0]), int(span[0]) + int(span[1]))
+
+
+## Troca a cabeça da superfície da pele pela subdividida. `a` são os vetores da malha base; P, os pontos do corpo todo.
+static func refine(a: Array, P: PackedVector3Array) -> void:
+	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var u2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	var c0: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+	var c1: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM1]
+	var nb := pos.size()
+	pos.resize(nb + n)
+	nrm.resize(nb + n)
+	col.resize(nb + n)
+	u2.resize(nb + n)
+	c0.resize((nb + n) * 4)
+	c1.resize((nb + n) * 4)
+	for i in n:
+		var p := Vector3.ZERO
+		for k in range(ini[i], ini[i + 1]):
+			p += P[ref[k]] * wgt[k]
+		pos[nb + i] = p
+		var c := Color(0, 0, 0, 0)
+		var q := Vector2.ZERO
+		var v0 := Vector4.ZERO
+		var v1 := Vector4.ZERO
+		for k in 4:
+			var w := pwt[i * 4 + k]
+			if w <= 0.0:
+				break
+			var r := par[i * 4 + k]
+			c += col[r] * w
+			q += u2[r] * w
+			var o := r * 4
+			v0 += Vector4(c0[o], c0[o + 1], c0[o + 2], c0[o + 3]) * w
+			v1 += Vector4(c1[o], c1[o + 1], c1[o + 2], c1[o + 3]) * w
+		col[nb + i] = c
+		u2[nb + i] = q
+		var j := (nb + i) * 4
+		c0[j] = v0.x; c0[j + 1] = v0.y; c0[j + 2] = v0.z; c0[j + 3] = v0.w
+		c1[j] = v1.x; c1[j + 1] = v1.y; c1[j + 2] = v1.z; c1[j + 3] = v1.w
+	var ns := PackedVector3Array()
+	ns.resize(weld_n)
+	for t in range(0, tri.size(), 3):
+		var i0 := tri[t]
+		var i1 := tri[t + 1]
+		var i2 := tri[t + 2]
+		var o := pos[nb + i0]
+		var f := (pos[nb + i2] - o).cross(pos[nb + i1] - o)
+		ns[weld[i0]] += f
+		ns[weld[i1]] += f
+		ns[weld[i2]] += f
+	for i in n:
+		nrm[nb + i] = nrm[par[i * 4]] if solo[i] == 1 else ns[weld[i]].normalized()
+	a[Mesh.ARRAY_VERTEX] = pos
+	a[Mesh.ARRAY_NORMAL] = nrm
+	a[Mesh.ARRAY_COLOR] = col
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = u2
+	a[Mesh.ARRAY_CUSTOM0] = c0
+	a[Mesh.ARRAY_CUSTOM1] = c1
+	a[Mesh.ARRAY_BONES] = bones
+	a[Mesh.ARRAY_WEIGHTS] = weights
+	a[Mesh.ARRAY_INDEX] = idx
+
+
+## Tangente tirada só da normal, igual a rosto_tangente() no shader: com as duas ele descobre quanto a cabeça girou.
+static func tangent(v: Vector3) -> Vector3:
+	var ax := Vector3(0, 1, 0) if absf(v.x) > 0.7 else Vector3(1, 0, 0)
+	return (ax - v * v.dot(ax)).normalized()
+
+
+## Liga a superfície às expressões: tangente e CUSTOM2 = (normal em repouso, linha da textura).
+static func attach(a: Array, id: PackedInt32Array) -> int:
+	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var tg := PackedFloat32Array()
+	var c2 := PackedFloat32Array()
+	tg.resize(nrm.size() * 4)
+	c2.resize(nrm.size() * 4)
+	for i in nrm.size():
+		var v := nrm[i]
+		var t := tangent(v)
+		var j := i * 4
+		tg[j] = t.x; tg[j + 1] = t.y; tg[j + 2] = t.z; tg[j + 3] = 1.0
+		c2[j] = v.x; c2[j + 1] = v.y; c2[j + 2] = v.z
+		c2[j + 3] = id[i] if i < id.size() else 0
+	a[Mesh.ARRAY_TANGENT] = tg
+	a[Mesh.ARRAY_CUSTOM2] = c2
+	return Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
+
+
+## Linhas da textura para a pele com a cabeça fina.
+static func skin_ids() -> PackedInt32Array:
+	if not ids.has("_pele"):
+		var out: PackedInt32Array = (ids["pele"] as PackedInt32Array).duplicate()
+		out.append_array(ids["fina"])
+		ids["_pele"] = out
+	return ids["_pele"]
+
+
+## Abertura do olho desta pessoa em relação à do rosto em que a piscada foi feita, a escala do corpo e a pálpebra em repouso.
+static func fit(P: PackedVector3Array, H: float, rest := 0.18) -> Vector4:
+	var k := H / 1.75
+	return Vector4(clampf((P[LID_UP].y - P[LID_DOWN].y) / (LID_GAP * k), 0.6, 1.7), k, rest, 0.0)
+
+
+static func setup(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("expr_tex", tex)
+	m.set_shader_parameter("expr_rows", map_size.y)
+
+
+## Expressão do rosto: canais de CHANNELS com valor de 0 a 1 (os que faltam ficam em 0).
+static func express(sk: Skeleton3D, e: Dictionary) -> void:
+	var mi := sk.get_node_or_null("Mesh") as MeshInstance3D
+	if mi == null:
+		return
+	var v := PackedFloat32Array()
+	v.resize(16)
+	for k: String in e:
+		var i := CHANNELS.find(k)
+		if i >= 0:
+			v[i] = float(e[k])
+	express_v(mi, v)
+
+
+## O mesmo, com os 16 valores já na ordem de CHANNELS (sem procurar nomes a cada quadro).
+static func express_v(mi: MeshInstance3D, v: PackedFloat32Array) -> void:
+	for g in 4:
+		mi.set_instance_shader_parameter(PARAMS[g], Vector4(v[g * 4], v[g * 4 + 1], v[g * 4 + 2], v[g * 4 + 3]))

@@ -5,6 +5,11 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_d
 uniform float alpha_cut = 0.45;
 uniform float proc = 0.25;         // quanto do fio é desenhado aqui (1: a textura é lisa; perto de 0: a textura já traz os fios)
 #include "athlete_light.gdshaderinc"
+#include "rosto.gdshaderinc"
+void vertex() {
+	rosto(VERTEX, NORMAL, TANGENT, CUSTOM2);
+}
+
 void fragment() {
 	vec4 t = texture(tex, UV);
 	vec3 tint = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
