@@ -92,8 +92,9 @@ static func target_weights(q: Dictionary) -> Dictionary:
 				var ww := ga * float(m[mk]) * float(w[wk])
 				if ww > 0.0001:
 					out["macrodetails/universal-%s-%s-%s-%s" % [gk, ak, mk, wk]] = ww
-		for e: String in q["etnia"]:
-			var ew := ga * float(q["etnia"][e])
+		for e: String in ["african", "asian", "caucasian"]:
+			# o corpo esculpido foi medido num rosto com um terço de cada origem: puxa um pouco para ele, senão o traço exagera
+			var ew := ga * lerpf(float((q["etnia"] as Dictionary).get(e, 0.0)), 1.0 / 3.0, 0.34)
 			if ew > 0.0001:
 				out["macrodetails/%s-%s-%s" % [e, gk, ak]] = ew
 		if absf(hv) > 0.01:

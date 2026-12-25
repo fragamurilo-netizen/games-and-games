@@ -143,12 +143,12 @@ void fragment() {
 	float hw = smoothstep(0.4, 0.9, c0.w);
 	float claro = smoothstep(0.08, 0.42, slum);
 	// pele clara puxa para o rosado, não para o amarelo
-	c = mix(c, dot(c, vec3(0.3, 0.59, 0.11)) * vec3(1.40, 0.94, 0.74), 0.32 * claro);
+	c = mix(c, dot(c, vec3(0.3, 0.59, 0.11)) * vec3(1.40, 0.94, 0.74), 0.32 * claro) * mix(1.0, 0.80, claro);
 	// sangue e melanina: onde a pele é mais corada, mais funda ou mais pálida
 	float sangue = (zona.r - 0.5) * 2.0;
 	sangue += esforco * hw * (0.25 + 0.9 * max(sangue, 0.0));
 	c *= mix(vec3(1.0), sangue > 0.0 ? vec3(1.06, 0.62, 0.60) : vec3(0.96, 1.10, 1.12), clamp(abs(sangue), 0.0, 1.0) * mix(0.38, 0.50, claro));
-	c *= mix(vec3(1.0), zona.g > 0.5 ? vec3(0.66, 0.54, 0.47) : vec3(1.35, 1.38, 1.40), clamp(abs(zona.g - 0.5) * 2.0, 0.0, 1.0));
+	c *= mix(vec3(1.0), zona.g > 0.5 ? vec3(0.66, 0.54, 0.47) : vec3(1.35, 1.38, 1.40), clamp(abs(zona.g - 0.5) * 2.0, 0.0, 1.0) * mix(0.40, 1.0, hw));
 	// manchas largas e miúdas: nenhuma pele tem uma cor só
 	float ma = noise2(suv * 38.0) * 0.6 + noise2(suv * 111.0) * 0.4;
 	c *= mix(vec3(0.93, 0.88, 0.86), vec3(1.06, 1.08, 1.09), ma);
@@ -159,7 +159,9 @@ void fragment() {
 	float goela = COLOR.g * hw;
 	c = mix(c, mix(c, vec3(0.9, 0.72, 0.66), 0.45), COLOR.g * (1.0 - hw));
 	float hs = noise2(suv * 900.0);
-	c = mix(c, hair_col * (0.8 + 0.4 * hs), clamp(smoothstep(0.05, 0.75, COLOR.b * (0.55 + 0.75 * hs)) * scalp, 0.0, 1.0));
+	// raiz do cabelo: escura e fosca, porque os fios fazem sombra nela
+	float raiz = clamp(smoothstep(0.05, 0.60, COLOR.b + (hs - 0.5) * 0.9 * COLOR.b * (1.0 - COLOR.b)) * scalp, 0.0, 1.0);
+	c = mix(c, hair_col * (0.45 + 0.3 * hs), raiz);
 	// por baixo dos fios a barba é cheia: de longe lê como barba, não como pontinhos
 	float bbase = smoothstep(0.16, 0.80, COLOR.a * beard);
 	c = mix(c, beard_col * (0.8 + 0.5 * hs), clamp(max(COLOR.a * beard * (0.75 + 0.5 * hs), bbase * 0.9), 0.0, 0.96));
@@ -315,9 +317,9 @@ void fragment() {
 			c *= mix(vec3(1.0), vec3(0.72, 0.56, 0.50), clamp(vi, 0.0, 1.0) * 0.55);
 			// sardas, pintas e barba por fazer
 			if (freckles > 0.0) {
-				vec2 fp = vec2(c0.x * 0.19, c1.z * torso_m) * 520.0;
+				vec2 fp = vec2(c0.x * 0.19, c1.z * torso_m) * 430.0 + 0.7 * vec2(noise2(suv * 260.0), noise2(suv * 260.0 + 9.0));
 				vec2 fi = floor(fp);
-				float fd = length(fract(fp) - 0.5 - 0.3 * (vec2(hash2(fi), hash2(fi + 7.3)) - 0.5));
+				float fd = length(fract(fp) - 0.5 - 0.62 * (vec2(hash2(fi), hash2(fi + 7.3)) - 0.5)) * mix(0.8, 1.9, hash2(fi + 11.9));
 				float fz = max(blush, nose * 0.9) + 0.25 * exp(-pow((dy - 0.04) / 0.03, 2.0));
 				float dot_ = (1.0 - smoothstep(0.10, 0.24, fd)) * step(0.45, hash2(fi + 3.1)) * clamp(fz * 1.6, 0.0, 1.0) * fr;
 				c = mix(c, c * vec3(0.66, 0.50, 0.42), dot_ * freckles * 0.75);
@@ -356,10 +358,11 @@ void fragment() {
 		c = mix(c, vec3(0.10, 0.022, 0.020), goela);
 		rough = mix(rough, 0.45, goela);
 	}
-	viva = skinny * (1.0 - goela);
+	rough = mix(rough, 0.95, raiz);
+	viva = skinny * (1.0 - goela) * (1.0 - raiz);
 	ALBEDO = c;
 	ROUGHNESS = rough;
-	SPECULAR = mix(0.4, 0.42, skinny) * (1.0 - 0.8 * goela);
+	SPECULAR = mix(0.4, 0.42, skinny) * (1.0 - 0.8 * goela) * (1.0 - 0.9 * raiz);
 	SSS_STRENGTH = mix(0.07, 0.12, claro) * skinny;
 	AO = mix(1.0, smoothstep(0.0, 0.9, rel.b), skinny) * (1.0 - 0.92 * goela);
 	float near = max(max(ct, cb), -1.0);

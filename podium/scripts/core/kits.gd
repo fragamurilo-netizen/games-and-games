@@ -182,12 +182,12 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 				sp["folga_baixo"] = 0.9
 			k.merge({"top_sleeve": -1.0, "top_hem": 0.07 if not fem else 0.12, "elastico": 1.0, "top_pattern": pat, "bot_waist": 0.3, "bot_leg": 0.40 if not fem else 0.9, "bot_col": c if c.get_luminance() < 0.8 else a.darkened(0.3), "code": code(cod, 2)}, true)
 		"beisebol":
-			if str((p.get("spec", {}) as Dictionary).get("cabelo", "")) in ["afro", "topete", "baguncado"]:
+			if str((p.get("spec", {}) as Dictionary).get("cabelo", "")) in ["afro", "topete", "baguncado", "cacheado"]:
 				sp["cabelo"] = "curto1"        # não cabe debaixo do boné nem do capacete
 			sp.merge({"folga_cima": 0.9, "folga_baixo": 0.85}, true)
 			k.merge({"top_sleeve": 0.42, "top_hem": 0.27, "top_pattern": 0, "bot_leg": 0.8, "bot_waist": 0.31, "bot_col": Color("#f0f0ee"), "bot_pattern": 20, "sock": 0.6, "sock_col": a, "belt_bot": 1.0, "belt_col": Color("#15151a"), "number": number(p["num"], 2)}, true)
 		"cricket":
-			if str((p.get("spec", {}) as Dictionary).get("cabelo", "")) in ["afro", "topete", "baguncado"]:
+			if str((p.get("spec", {}) as Dictionary).get("cabelo", "")) in ["afro", "topete", "baguncado", "cacheado"]:
 				sp["cabelo"] = "curto1"
 			sp.merge({"folga_cima": 0.85, "folga_baixo": 0.9}, true)
 			k.merge({"top_sleeve": 0.4, "top_hem": 0.05, "tela": 1.0, "top_pattern": pat, "bot_leg": 0.95, "bot_col": a, "number": number(p["num"], 2)}, true)

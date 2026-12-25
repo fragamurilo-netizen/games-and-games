@@ -397,11 +397,12 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 		if head[i] > 0.3:
 			# linha do cabelo: testa, têmpora, por cima da orelha e nuca
 			var th := atan2(absf(p.x), p.z - hc.z - 0.01)
-			var line := eye_y + 0.066 * u
-			line = lerpf(line, eye_y + 0.045 * u, smoothstep(0.5, 0.95, th))
-			line = lerpf(line, eye_y - 0.005 * u, smoothstep(1.05, 1.35, th))
-			line = lerpf(line, mo.y - 0.005 * u, smoothstep(1.75, 2.3, th))
-			sc = smoothstep(line - 0.004 * u, line + 0.010 * u, p.y) * (1.0 - smoothstep(0.1, 0.5, mear[r]))
+			# (a mesma linha das raízes de tools/content/gerar_cabelo.py)
+			var line := eye_y + (0.0625 + 0.006 * exp(-pow((th - 0.62) / 0.16, 2.0))) * u
+			line = lerpf(line, eye_y - 0.004 * u, smoothstep(0.85, 1.2, th))
+			line = lerpf(line, eye_y + 0.008 * u, smoothstep(1.3, 1.55, th))
+			line = lerpf(line, eye_y - 0.074 * u, smoothstep(1.75, 2.4, th))
+			sc = smoothstep(line - 0.003 * u, line + 0.012 * u, p.y) * (1.0 - smoothstep(0.1, 0.5, mear[r]))
 			# barba: costeleta, bochecha baixa, bigode e queixo
 			if th < 1.65:
 				var hi := lerpf(mo.y + 0.018 * u, eye_y - 0.02 * u, smoothstep(0.75, 1.35, th))

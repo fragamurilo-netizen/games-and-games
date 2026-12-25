@@ -90,6 +90,8 @@ float cover_top() {
 	float edge = 0.985 - depth * shape;
 	float d = (edge - t) * torso_m;
 	d += smoothstep(w * 0.92, w * 1.12, ax) * 0.2;
+	// do lado do pescoço a gola termina na altura do ombro, sem subir em ponta
+	d = min(d, (0.988 + 0.16 * smoothstep(w, w * 1.75, ax) - t) * torso_m);
 	float hem = (t - top_hem) * torso_m;
 	float arm = c0.z;
 	if (top_sleeve < 0.0) {

@@ -27,10 +27,10 @@ const LOOKS := {
 	"pa": [["#a87450", "#744a30"], {"asian": 0.4, "african": 0.4, "caucasian": 0.2}, ["#0e0a08", "#1a100c"]],
 	"et": [["#7a5038", "#4a3022"], {"african": 0.75, "caucasian": 0.25}, ["#0e0a08"]],
 }
-const HAIR_M := ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", "curto1", "curto2", "raspado", "maquina", "maquina", "careca", "rabo"]
-const HAIR_F := ["rabo", "tranca2", "coque2", "rabo", "coque2", "tranca2", "tranca2", "chanel", "chanel2", "franja", "invertido", "tranca", "coque", "curto4", "trancinha"]
-const HAIR_AF_M := ["raspado", "raspado", "maquina", "maquina", "afro", "curto1", "curto1", "careca", "tranca2"]
-const HAIR_AF_F := ["tranca2", "coque2", "afro", "coque2", "tranca2", "trancinha", "maquina", "tranca", "coque"]
+const HAIR_M := ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", "curto1", "curto2", "raspado", "maquina", "maquina", "careca", "cacheado", "topete", "curto3"]
+const HAIR_F := ["rabo", "rabo_alto", "coque2", "rabo", "coque", "tranca", "rabo_alto", "chanel", "chanel2", "tranca2", "rabo_alto", "tranca", "coque", "curto2", "cacheado"]
+const HAIR_AF_M := ["raspado", "raspado", "maquina", "maquina", "afro", "cacheado", "nago", "careca", "raspado"]
+const HAIR_AF_F := ["tranca2", "coque2", "afro", "coque", "rabo_alto", "nago", "maquina", "nago", "coque"]
 # barba modelada: nome e comprimento em metros (AthleteBody._fur)
 const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005], ["curta", 0.007], ["cheia", 0.011], ["cheia", 0.016],
 	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010]]
@@ -109,7 +109,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	ra.seed = sem
 	var genes := {}
 	for gn: String in GENES_FACE:
-		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.46 if sexo == "m" else 0.40), -1.0, 1.0), 0.01)
+		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.52 if sexo == "m" else 0.48), -1.0, 1.0), 0.01)
 	for gn: String in GENES_BODY:
 		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.28), -0.7, 0.7), 0.01)
 	altura = clampf(altura + ra.randfn(0.0, 0.05), float(bt[0]) - 0.17, float(bt[0]) + 0.18)
@@ -135,6 +135,9 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	cor = cor.lerp(Color(0.62, 0.62, 0.62), grisalho)
 	cor_barba = cor_barba.lerp(Color(0.62, 0.62, 0.62), grisalho * 1.3)
 	var ey: Array = EYES.get(g, ["#3a2414", "#2e1c10", "#4a2c18"])
+	# o que é só do rosto novo tem outro sorteio, para não mudar o resto da pessoa
+	var rn := RandomNumberGenerator.new()
+	rn.seed = sem + 977
 	var mao := "E" if ra.randf() < 0.11 else "D"
 	return {
 		"nome": nome, "sobrenome": sobre, "pais": cod, "sexo": sexo, "forca": clampf(forca, 0.3, 1.0), "eu": false,
@@ -149,6 +152,8 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 			"sardas": snappedf(ra.randf_range(0.35, 1.0), 0.01) if ra.randf() < (0.22 if tone.get_luminance() > 0.5 else 0.03) else 0.0,
 			"barba_rala": snappedf(ra.randf_range(0.25, 0.75), 0.01) if sexo == "m" and barba <= 0.0 and ra.randf() < 0.55 else 0.0,
 			"pintas": [snappedf(ra.randf_range(-0.055, 0.055), 0.001), snappedf(ra.randf_range(-0.075, 0.03), 0.001), snappedf(ra.randf_range(-0.05, 0.05), 0.001), snappedf(ra.randf_range(-0.07, 0.045), 0.001), 1.0 if ra.randf() < 0.45 else 0.0],
+			"cicatriz": snappedf(rn.randf_range(0.02, 1.0), 0.001) if rn.randf() < 0.09 else 0.0,
+			"palpebra": snappedf(clampf(rn.randfn(0.18, 0.05), 0.06, 0.32), 0.01),
 			"labio": snappedf(ra.randf_range(0.0, 1.0), 0.01),
 		},
 	}

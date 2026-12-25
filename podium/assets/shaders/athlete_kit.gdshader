@@ -156,17 +156,18 @@ void fragment() {
 	vec4 we = texture(malha, wu);
 	c *= mix(1.0, 0.70 + 0.52 * fo.a, amt * 0.9);
 	// fio a fio a cor nunca é igual: mescla fina e um desbotado leve onde o tecido estica
-	float hea = noise2(wu * 23.0) * 0.6 + noise2(wu * 61.0 + 3.0) * 0.4;
-	c *= 0.93 + 0.14 * hea;
+	float px_m = length(fwidth(m));
+	float hea = mix(0.5, noise2(wu * 23.0), clamp(1.5 - px_m * 300.0, 0.0, 1.0)) * 0.6 + mix(0.5, noise2(wu * 61.0 + 3.0), clamp(1.5 - px_m * 800.0, 0.0, 1.0)) * 0.4;
+	c *= 0.95 + 0.10 * hea;
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.90);
-	c *= mix(1.0, 0.85 + 0.24 * we.a, (1.0 - 0.6 * cloth_gloss) * clamp(1.6 - max(fwidth(wu.x), fwidth(wu.y)) * 90.0, 0.0, 1.0));
+	c *= mix(1.0, 0.85 + 0.24 * we.a, (1.0 - 0.6 * cloth_gloss) * clamp(1.6 - px_m * 1300.0, 0.0, 1.0));
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 		c *= 0.4;
 	}
 	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.15 * amt);
 	// a trama só existe de perto: de longe ela viraria faixas que tremem
-	float trama = clamp(1.6 - max(fwidth(wu.x), fwidth(wu.y)) * 90.0, 0.0, 1.0);
+	float trama = clamp(1.6 - px_m * 1300.0, 0.0, 1.0);
 	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, 0.30 * trama);
 	ALBEDO = c;
 	ROUGHNESS = mix(mix(0.96, 0.50, cloth_gloss), 0.12, cris);

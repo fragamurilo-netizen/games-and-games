@@ -317,10 +317,10 @@ ALTO = V3(0, OLHO[1] + 0.112, B[cab, 2].min() + 0.012)
 
 def preso(rng, no, testa=0.060):
     """Cabelo puxado até o nó, esticado e rente à cabeça."""
-    rumo = lambda q, n, t: uni(no - q) + V3(0, 0.22, 0) * (1 - t)
+    rumo = lambda q, n, t: uni(no - q) + V3(0, 0.05, 0) * (1 - t)
     out = []
     ORELHA[:] = [-0.012, 0.004]
-    for c, (n, folg, lw, c0, c1) in enumerate([(780, 0.0016, 0.011, 0, 4), (420, 0.0036, 0.009, 0, 5)]):
+    for c, (n, folg, lw, c0, c1) in enumerate([(980, 0.0016, 0.011, 0, 4), (420, 0.0036, 0.009, 0, 5)]):
         p, nn = raizes(n, rng, testa=testa, borda=760 - 420 * c)
         arco = np.linalg.norm(no - p, axis=1)
         comp = np.minimum(arco * (1 + 0.385 * (arco / 0.2) ** 2), 0.28) * (0.97 + 0.05 * rng.random(len(p)))
