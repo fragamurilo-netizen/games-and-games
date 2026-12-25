@@ -42,6 +42,7 @@ var notice_t := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(Sfx.new())
+	add_child(Gfx.new())
 	Save.read()
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -704,7 +705,7 @@ func filters() -> Array:
 
 ## [nome, chave, tipo, valores]. Tipos: l lista de nomes, n lista de números, b sim ou não, v volume, m sensibilidade.
 const OPTS := [["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"]], ["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa"]], ["Câmera", "cam", "l", ["TV", "Próxima", "Alta", "No atleta"]],
-	["Qualidade gráfica", "quality", "l", ["Baixa", "Média", "Alta"]], ["Tela cheia", "full", "b"], ["Volume dos efeitos", "fx", "v"], ["Volume da música", "music", "v"], ["Volume da torcida", "crowd", "v"], ["Sensibilidade do mouse", "mouse", "m"]]
+	["Qualidade gráfica", "quality", "l", Gfx.NAMES], ["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"]], ["Tela cheia", "full", "b"], ["Volume dos efeitos", "fx", "v"], ["Volume da música", "music", "v"], ["Volume da torcida", "crowd", "v"], ["Sensibilidade do mouse", "mouse", "m"]]
 const ACCESS := [["Velocidade do jogo", "ritmo", "n", [1.0, 0.85, 0.7, 0.55]], ["Tempo para apertar", "janela", "l", ["Normal", "Maior", "Bem maior"]], ["Arrancar", "alterna", "l", ["Segurar o botão", "Apertar uma vez"]],
 	["Correr sozinho", "corre", "b"], ["Tremor da câmera", "tremor", "v"], ["Tamanho da interface", "texto", "n", [1.0, 1.15, 1.3]], ["Alto contraste", "contraste", "b"],
 	["Cores para daltonismo", "cores", "l", ["Desligado", "Protanopia", "Deuteranopia", "Tritanopia"]], ["Legendas dos sons", "legenda", "b"], ["Ler menus e avisos em voz alta", "voz", "b"]]
@@ -776,7 +777,7 @@ func _hud(h: Hud) -> void:
 		h.slab(Rect2(h.W * 0.5 - nw * 0.5, -60 + 84 * k, nw, 54), Color(Hud.NAVY, 0.94), 14)
 		h.text(Vector2(h.W * 0.5, -33 + 84 * k), notice, 26, Hud.WHITE, "texto_forte")
 	if show_fps:
-		h.text(Vector2(h.W - 24, 26), "%d quadros por segundo  ·  %s  ·  qualidade %s" % [Engine.get_frames_per_second(), RenderingServer.get_video_adapter_name(), ["baixa", "média", "alta"][Stage.quality]], 20, Hud.WHITE, "texto_forte", 1, 5)
+		h.text(Vector2(h.W - 24, 26), "%d quadros por segundo  ·  %s  ·  qualidade %s  ·  3D a %d%%" % [Engine.get_frames_per_second(), RenderingServer.get_video_adapter_name(), str(Gfx.NAMES[Gfx.level]).to_lower(), int(Gfx.scale * 100.0)], 20, Hud.WHITE, "texto_forte", 1, 5)
 	if fade != 0.0:
 		h.draw_rect(Rect2(0, 0, h.W, h.H), Color(Hud.NAVY, clampf(absf(fade), 0, 1)))
 
