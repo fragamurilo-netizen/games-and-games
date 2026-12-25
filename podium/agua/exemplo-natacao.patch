@@ -1,7 +1,7 @@
-diff --git a/podio/scripts/sports/swim.gd b/podio/scripts/sports/swim.gd
+diff --git a/podium/scripts/sports/swim.gd b/podium/scripts/sports/swim.gd
 index 7ef924d3..4cef3a40 100644
---- a/podio/scripts/sports/swim.gd
-+++ b/podio/scripts/sports/swim.gd
+--- a/podium/scripts/sports/swim.gd
++++ b/podium/scripts/sports/swim.gd
 @@ -21,7 +21,7 @@ var state := "prontos"
  var rh: Rhythm
  var my_q := 0.7
@@ -73,10 +73,10 @@ index 7ef924d3..4cef3a40 100644
  
  
  func _cams() -> void:
-diff --git a/podio/scripts/venue/venues.gd b/podio/scripts/venue/venues.gd
+diff --git a/podium/scripts/venue/venues.gd b/podium/scripts/venue/venues.gd
 index 5a086a76..d5c035bf 100644
---- a/podio/scripts/venue/venues.gd
-+++ b/podio/scripts/venue/venues.gd
+--- a/podium/scripts/venue/venues.gd
++++ b/podium/scripts/venue/venues.gd
 @@ -97,8 +97,8 @@ static func _scoreboard(w: Node3D, p: Vector3, yaw: float) -> void:
  
  ## Parque aquático: piscina de comprimento L (eixo X) e largura W, borda em y = 0.

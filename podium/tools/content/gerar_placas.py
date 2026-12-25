@@ -6,7 +6,7 @@ W,H=2048,128
 cols=['#0B1437','#FF5A4E','#FFC83D','#17C3B2','#6C3BD1']
 im=Image.new('RGB',(W,H*4),'#0B1437'); d=ImageDraw.Draw(im)
 def tri(x,y,c,s=1): d.polygon([(x,y+H),(x+60*s,y),(x+130*s,y),(x+70*s,y+H)],fill=c)
-rows=[('#0B1437',['PÓDIO','JOGOS MUNDIAIS 2028'],'#ffffff'),('#6C3BD1',['MAIS RÁPIDO','MAIS ALTO','MAIS FORTE'],'#ffffff'),('#FF5A4E',['JOGOS MUNDIAIS 2028','PÓDIO'],'#ffffff'),('#17C3B2',['PÓDIO','TODOS OS ESPORTES'],'#0B1437')]
+rows=[('#0B1437',['PODIUM','JOGOS MUNDIAIS 2028'],'#ffffff'),('#6C3BD1',['MAIS RÁPIDO','MAIS ALTO','MAIS FORTE'],'#ffffff'),('#FF5A4E',['JOGOS MUNDIAIS 2028','PODIUM'],'#ffffff'),('#17C3B2',['PODIUM','TODOS OS ESPORTES'],'#0B1437')]
 for r,(bg,t,fg) in enumerate(rows):
     y=r*H; d.rectangle((0,y,W,y+H),fill=bg); x=30; k=0
     while x<W-500 or k<len(t):

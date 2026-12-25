@@ -1,4 +1,4 @@
-# Pódio: convenções
+# Podium: convenções
 
 Jogo de olimpíadas para PC (Windows), Godot 4.7.2, Forward+. Para saber o que já está pronto, o que falta
 e como continuar, leia o [HANDOFF.md](HANDOFF.md).

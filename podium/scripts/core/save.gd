@@ -1,14 +1,24 @@
 class_name Save
 extends RefCounted
-## Progresso, recordes e opções em user://podio.json.
+## Progresso, recordes e opções em user://podium.json.
 
-const PATH := "user://podio.json"
+const PATH := "user://podium.json"
 static var dry := false            # testes não gravam o progresso
 static var d := {"opcoes": {"dif": 1, "quality": 2, "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0, "vibra": 0.8, "stick": 1.0, "dead": 0.18, "invert": false, "icons": 0,
 	"dur": 1, "cam": 0, "tremor": 1.0, "ritmo": 1.0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false}, "controles": {}, "recordes": {}, "jogos": {}, "total": {}}
 
 
+## O jogo já se chamou Pódio e gravava em outra pasta: traz o progresso de lá na primeira vez.
+static func _bring_old() -> void:
+	if FileAccess.file_exists(PATH):
+		return
+	var old := OS.get_user_data_dir().get_base_dir().path_join("Pódio").path_join("podio.json")
+	if FileAccess.file_exists(old):
+		DirAccess.copy_absolute(old, ProjectSettings.globalize_path(PATH))
+
+
 static func read() -> void:
+	_bring_old()
 	if FileAccess.file_exists(PATH):
 		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if v is Dictionary:

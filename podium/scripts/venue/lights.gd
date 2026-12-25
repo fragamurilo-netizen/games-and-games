@@ -27,7 +27,7 @@ static func mark(parent: Node3D, rows: Array, yc: float, hw: float, hd: float, H
 	var m := Node3D.new()
 	m.name = "LuzDoGinasio"
 	m.set_meta("luz", {"rows": rows, "yc": yc, "hw": hw, "hd": hd, "H": H})
-	m.add_to_group("podio_luz")
+	m.add_to_group("podium_luz")
 	parent.add_child(m)
 
 
@@ -65,7 +65,7 @@ func _rig() -> void:
 	_built = true
 	var root: Node = _sport if _sport != null else get_parent()
 	var mk: Node3D = null
-	for n: Node in get_tree().get_nodes_in_group("podio_luz"):
+	for n: Node in get_tree().get_nodes_in_group("podium_luz"):
 		if root.is_ancestor_of(n) and not n.is_queued_for_deletion():
 			mk = n
 			break

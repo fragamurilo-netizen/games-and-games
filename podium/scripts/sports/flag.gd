@@ -56,7 +56,7 @@ func _venue() -> void:
 		var z0 := minf(s * HL, s * (HL + EZ))
 		var z1 := maxf(s * HL, s * (HL + EZ))
 		Stage.patch(self, "grama", PackedVector2Array([Vector2(-HW, z0), Vector2(HW, z0), Vector2(HW, z1), Vector2(-HW, z1)]), 0.006, {"col": Color("#5a35c0") if s < 0 else Color("#1a9f90"), "col2": Color("#5532b6") if s < 0 else Color("#189688"), "corte": 2})
-		Stage.label(self, "JOGOS 2028" if s < 0 else "PÓDIO", Vector3(0, 0.04, s * (HL + EZ * 0.5)), 3.4, Color(1, 1, 1, 0.92), Vector3(-90, 0 if s < 0 else 180, 0))
+		Stage.label(self, "JOGOS 2028" if s < 0 else "PODIUM", Vector3(0, 0.04, s * (HL + EZ * 0.5)), 3.4, Color(1, 1, 1, 0.92), Vector3(-90, 0 if s < 0 else 180, 0))
 	var it: Array = [["r", -HW, -HL - EZ, HW, HL + EZ], ["l", -HW, -HL, HW, -HL], ["l", -HW, HL, HW, HL], ["l", -HW, 0.0, HW, 0.0]]
 	for i in range(-4, 5):
 		if i != 0:

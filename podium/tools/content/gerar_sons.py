@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sintetiza todos os sons e músicas do Pódio (nada de gravação de terceiros).
+"""Sintetiza todos os sons e músicas do Podium (nada de gravação de terceiros).
 Uso: python3 tools/content/gerar_sons.py  (precisa de numpy e ffmpeg)"""
 import numpy as np, subprocess, os, sys, wave
 from concurrent.futures import ThreadPoolExecutor

@@ -1,4 +1,4 @@
-# Pódio: passagem de trabalho
+# Podium: passagem de trabalho
 
 Atualizado em 24/12/2026. Branch: `claude/project-thread-u9rf15`. Versão **1.0.0**, feita sobre a `main` (0.7.0) mais a
 frente de basquete e vôlei (`claude/podio-prof-quadra`). **152 provas de 49 esportes**: cada prova do jogo que o programa
@@ -47,13 +47,13 @@ masculino e vela. Ainda pendem para o fim: plataforma feminina, sincronizado, ca
 
 ## Decisões tomadas
 
-- Nome "Pódio", pasta `podio/`, Godot 4.7.2 Forward+, PC. Programa de verão de 2028, 36 esportes. Inverno só depois.
+- Nome **Podium** (até a 1.0 era Pódio), pasta `podium/`, Godot 4.7.2 Forward+, PC. Programa de verão de 2028, 36 esportes. Inverno só depois.
 - Marca fictícia "Jogos Mundiais 2028", sem marcas olímpicas, porque o repositório é público.
 
 ## Como rodar
 
 ```bash
-cd podio                              # godot 4.7.2 no PATH ou em ~/.local/bin
+cd podium                             # godot 4.7.2 no PATH ou em ~/.local/bin
 godot --path .                        # joga
 bash tools/chk.sh                     # importa e compila todos os scripts
 bash tools/provas.sh "fut_m 100m" "1 2 3"      # o robô joga sem tela; DBG=1 mostra placares

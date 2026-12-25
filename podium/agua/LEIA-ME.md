@@ -5,10 +5,10 @@ Classes: `AguaPiscina`, `AguaSurf`, `AguaMar`, `AguaPerfis`, `AguaSpray`, `AguaT
 
 ```bash
 git fetch origin claude/project-thread-0ego41
-mkdir -p podio/agua
-git archive origin/claude/project-thread-0ego41:mare-da-ilha/pacote-agua | tar -x -C podio/agua
-rm podio/agua/.gdignore            # ele só existe para o jogo de surf ignorar esta pasta
-git apply podio/agua/exemplo-natacao.patch   # opcional: natação já ligada (feito sobre 20cb6333)
+mkdir -p podium/agua
+git archive origin/claude/project-thread-0ego41:mare-da-ilha/pacote-agua | tar -x -C podium/agua
+rm podium/agua/.gdignore            # ele só existe para o jogo de surf ignorar esta pasta
+git apply podium/agua/exemplo-natacao.patch   # opcional: natação já ligada (feito sobre 20cb6333)
 ```
 
 Ao exportar, o filtro de inclusão precisa ter `agua/dados/*.bin, agua/picos/*.json` (são lidos crus).

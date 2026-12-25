@@ -786,7 +786,7 @@ func logo(h: Hud, c: Vector2, s: float) -> void:
 	var u := s / 100.0
 	for k: Array in [[-1, 0.42, Hud.TEAL], [0, 0.72, Hud.GOLD], [1, 0.26, Hud.CORAL]]:
 		h.slab(Rect2(c.x - 300 * u + k[0] * 44 * u, c.y + 45 * u - 110 * u * float(k[1]), 41 * u, 110 * u * float(k[1])), k[2], 6 * u)
-	h.text(Vector2(c.x - 215 * u, c.y), "PÓDIO", 150 * u, Hud.WHITE, "destaque", -1)
+	h.text(Vector2(c.x - 215 * u, c.y), "PODIUM", 150 * u, Hud.WHITE, "destaque", -1)
 
 
 func _shade(h: Hud, a := 0.62) -> void:
@@ -1092,7 +1092,7 @@ func _help_line(h: Hud, p: Vector2, s: String, w: float, sz := 22.0, draw := tru
 
 ## Créditos e licenças do que o jogo usa. O texto completo fica em CREDITOS.md.
 const CREDITS := [
-	["Pódio", "Jogo independente feito no Godot Engine, de licença MIT. Marca fictícia: Jogos Mundiais 2028."],
+	["Podium", "Jogo independente feito no Godot Engine, de licença MIT. Marca fictícia: Jogos Mundiais 2028."],
 	["Corpos, cabelos e roupas de base", "MakeHuman e MPFB 2, ativos em CC0 1.0."],
 	["Movimentos", "CMU Graphics Lab Motion Capture Database, de uso livre, e Universal Animation Library, de Quaternius, em CC0 1.0."],
 	["Bandeiras", "flag-icons, de Panayiotis Lipiridis, licença MIT."],

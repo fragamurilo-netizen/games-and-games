@@ -1,6 +1,6 @@
-# Créditos e licenças do Pódio
+# Créditos e licenças do Podium
 
-O código do Pódio fica neste repositório. A marca "Jogos Mundiais 2028", os atletas,
+O código do Podium fica neste repositório. A marca "Jogos Mundiais 2028", os atletas,
 os nomes e os uniformes são inventados, e o jogo não tem ligação com nenhuma entidade esportiva.
 
 | O que | De onde vem | Licença |

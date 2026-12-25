@@ -158,7 +158,7 @@ func _ring() -> void:
 	Props.steps(b, Props.xf(Vector3(3.8, 0, -2.7), 90.0), 1.1, 0.9, 5, BLUE.darkened(0.45))
 	Props.steps(b, Props.xf(Vector3(-2.7, 0, -3.8), 180.0), 1.1, 0.9, 5)
 	add_child(b.node())
-	Stage.label(self, "PÓDIO 2028", Vector3(0, 0.922, 0), 1.0, Color(1, 1, 1, 0.55), Vector3(-90, 0, 0))
+	Stage.label(self, "PODIUM 2028", Vector3(0, 0.922, 0), 1.0, Color(1, 1, 1, 0.55), Vector3(-90, 0, 0))
 	for s: float in [-1.0, 1.0]:
 		Stage.label(self, "JOGOS MUNDIAIS 2028", Vector3(0, 0.45, s * 3.812), 0.36, Color(1, 1, 1, 0.9), Vector3(0, 0.0 if s > 0 else 180.0, 0))
 		Stage.label(self, "BOXE", Vector3(s * 3.812, 0.45, 0), 0.4, Color(1, 1, 1, 0.9), Vector3(0, 90.0 * s, 0))

@@ -329,7 +329,7 @@ static func curtain(parent: Node3D, t: Transform3D, w := 12.0, h := 4.2) -> void
 	var yaw := rad_to_deg(t.basis.get_euler().y)
 	Stage.label(parent, "JOGOS MUNDIAIS 2028", t * Vector3(0, h - 0.62, 0.14), 0.3, Color.WHITE, Vector3(0, yaw, 0))
 	for s: float in [-1.0, 1.0]:
-		Stage.label(parent, "PÓDIO", t * Vector3(s * (w * 0.25 + 0.7), h * 0.55, 0.14), 0.7, Color(1, 1, 1, 0.5), Vector3(0, yaw, 0))
+		Stage.label(parent, "PODIUM", t * Vector3(s * (w * 0.25 + 0.7), h * 0.55, 0.14), 0.7, Color(1, 1, 1, 0.5), Vector3(0, yaw, 0))
 
 
 ## Arquibancada dos juízes na borda da piscina: dois níveis com mesa corrida e gente. w = largura.

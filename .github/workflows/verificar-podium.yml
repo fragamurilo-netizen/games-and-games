@@ -1,17 +1,17 @@
-name: Verificar Pódio
+name: Verificar Podium
 # Roda em cada PR e em cada push na main que mexa no jogo. Falha se algum script não compilar, se os
 # dados das provas estiverem quebrados ou se alguma das provas não terminar com o robô jogando.
 on:
   pull_request:
-    paths: ['podio/**', '.github/workflows/verificar-podio.yml']
+    paths: ['podium/**', '.github/workflows/verificar-podium.yml']
   push:
     branches: [main]
-    paths: ['podio/**', '.github/workflows/verificar-podio.yml']
+    paths: ['podium/**', '.github/workflows/verificar-podium.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: verificar-podio-${{ github.ref }}
+  group: verificar-podium-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   verificar:
@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        working-directory: podio
+        working-directory: podium
         shell: bash
     steps:
       - uses: actions/checkout@v6

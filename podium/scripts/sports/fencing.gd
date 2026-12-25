@@ -87,7 +87,7 @@ func _setup() -> void:
 		for k in 6:
 			hz.append(["l", s * (5.15 + k * 0.33), -0.85, s * (5.35 + k * 0.33), 0.85])
 	Stage.lines(self, hz, 0.04, Color("#1b2244", 0.45), 0.301)
-	Stage.label(self, "PÓDIO 2028", Vector3(0, 0.29, 1.3), 0.45, Color.WHITE, Vector3(-90, 0, 0))
+	Stage.label(self, "PODIUM 2028", Vector3(0, 0.29, 1.3), 0.45, Color.WHITE, Vector3(-90, 0, 0))
 	_apparatus()
 	var cb := Build.new()
 	var seats: Array = []

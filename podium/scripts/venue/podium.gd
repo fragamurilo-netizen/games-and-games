@@ -240,7 +240,7 @@ static func _texts(parent: Node3D, o: Vector3, title: String) -> void:
 		for ry in 5:
 			var p := o + Vector3(-5.2 + (cx + 0.5) * cw, FLOOR + 0.5 + (ry + 0.5) * ch, z + 0.022)
 			if (cx + ry) % 2 == 0:
-				Stage.label(parent, "PÓDIO", p, 0.15, Color(1, 1, 1, 0.92), Vector3.ZERO)
+				Stage.label(parent, "PODIUM", p, 0.15, Color(1, 1, 1, 0.92), Vector3.ZERO)
 			else:
 				Stage.label(parent, "JOGOS\nMUNDIAIS\n2028", p, 0.075, Color(METAL[0]), Vector3.ZERO, "texto_forte")
 	for i in 3:
