@@ -1,7 +1,7 @@
 extends Node
 ## Fotografa a transmissão de uma prova: abertura, vinheta, replays e plano do vencedor. O robô joga.
 ## --ev=ID[,ID] --sd=1 --out=/tmp/c [--so=abre,replay,vencedor] [--dur=0|1|2] [--q=0 a 4] [--quadros=5 grava um .jpg a cada N quadros, para vídeo]
-## --video: roda a prova inteira quadro a quadro, para o Godot gravar com imagem e som (tools/video.sh).
+## --video: roda a prova inteira quadro a quadro, para o Godot gravar com imagem e som (tools/video.sh). --escala=0.5 pesa menos sem placa de vídeo
 ## Com --seco não fotografa: só confere que tudo começa e acaba, e que o resultado é igual ao da prova sem transmissão.
 var a := {}
 var hud: Hud
@@ -23,7 +23,7 @@ func _ready() -> void:
 	for id in str(a.get("ev", "100m")).split(","):
 		if a.has("seco"):
 			var r0 := await _run(id, false)
-			var r1 := await _run(id, true)
+			var r1 := await _run(id, not a.has("base"))     # --base compara a prova com ela mesma
 			var ok := r0 == r1 and r1 != ""
 			bad += 0 if ok else 1
 			print("%s %s  %s" % ["OK " if ok else "FALHOU", id, r1 if ok else "%s  x  %s" % [r0, r1]])
@@ -53,6 +53,8 @@ func _run(id: String, cine: bool) -> String:
 	s.setup(ev, Roster.make(ev, "BRA", sd), hud, sd + 77)
 	Cast.wait(Cast.start(s.specs()))
 	s.build()
+	if a.has("video"):
+		get_viewport().scaling_3d_scale = float(a.get("escala", 1.0))
 	Ctl.clear()
 	Ctl.bot_on = true
 	var res: Array = [null]

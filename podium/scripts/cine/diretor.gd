@@ -12,14 +12,16 @@ const FECHO := 0.42                # tempo até a vinheta cobrir a tela (o corte
 ## Como cada esporte aparece no replay. O que falta vem de PADRAO.
 ##  ja: tensão mínima do lance para replay na hora (9 = só no fim)   esp: segundos de prova entre o lance e o replay
 ##  pausa: segundos de prova até poder haver outro na hora   antes/depois: trecho mostrado em volta do lance   h: metros de altura do quadro   foco: "atleta", "cena", "eu" ou "vencedor"   alto: quanto o plano do vencedor sobe (cordas do ringue)
+##  marco: a torcida só reage depois (a bola pousa, a marca sai); o lance é quando o `st` da prova virou este (ou quando a variável com este nome deixou de estar vazia)
+##  gira: até quanto (radianos) o plano pode girar para fugir de quem tapa a vista (na rua, a calçada é logo ali)
 ##  ang: ângulos [giro em relação à câmera ao vivo (graus), altura (graus), distância (vezes), quanto acompanha]
-const PADRAO := {"ja": 9.0, "esp": 1.7, "pausa": 20.0, "antes": 2.4, "depois": 1.1, "h": 3.2, "foco": "atleta", "alto": 0.0,
+const PADRAO := {"ja": 9.0, "esp": 1.7, "pausa": 20.0, "antes": 2.4, "depois": 1.1, "h": 3.2, "foco": "atleta", "alto": 0.0, "marco": "", "gira": 1.2,
 	"ang": [[38.0, 5.0, 0.75, 0.7], [-46.0, 9.0, 0.7, 0.9]]}
 const CFG := {
 	"race_track": {"antes": 2.6, "depois": 0.7, "h": 3.6, "foco": "vencedor", "ang": [[52.0, 3.0, 0.8, 0.0], [-20.0, 5.0, 0.8, 1.0]]},
 	"swim": {"antes": 3.0, "depois": 1.0, "h": 3.4, "foco": "vencedor", "ang": [[25.0, 16.0, 0.9, 0.5], [-30.0, 28.0, 0.9, 1.0]]},
 	"boat_race": {"antes": 3.2, "depois": 1.0, "h": 6.0, "foco": "vencedor", "ang": [[25.0, 6.0, 0.9, 0.5], [-30.0, 12.0, 0.9, 1.0]]},
-	"race_pace": {"antes": 3.0, "depois": 0.8, "h": 4.2, "foco": "vencedor", "ang": [[30.0, 5.0, 0.9, 0.3], [-25.0, 8.0, 0.9, 1.0]]},
+	"race_pace": {"antes": 3.0, "depois": 0.8, "h": 4.2, "foco": "vencedor", "gira": 0.2, "ang": [[172.0, 5.0, 0.9, 0.4], [14.0, 9.0, 0.85, 1.0]]},
 	"dirt": {"antes": 3.0, "depois": 0.8, "h": 4.2, "ang": [[30.0, 6.0, 0.9, 0.4], [-25.0, 10.0, 0.9, 1.0]]},
 	"slalom": {"antes": 3.0, "depois": 0.8, "h": 4.2, "ang": [[25.0, 10.0, 0.9, 0.5], [-25.0, 14.0, 0.9, 1.0]]},
 	"team": {"ja": 0.9, "esp": 2.4, "antes": 3.4, "depois": 0.9, "h": 5.0, "foco": "cena", "ang": [[34.0, 9.0, 0.75, 0.8], [-40.0, 5.0, 0.65, 0.9]]},
@@ -33,18 +35,18 @@ const CFG := {
 	"fight": {"alto": 0.75, "ja": 0.95, "esp": 1.2, "antes": 2.0, "depois": 1.0, "h": 2.6, "foco": "cena", "ang": [[40.0, 3.0, 0.85, 0.8], [-44.0, 10.0, 0.8, 0.9]]},
 	"grapple": {"ja": 0.99, "esp": 1.2, "antes": 2.4, "depois": 0.9, "h": 2.8, "foco": "cena", "ang": [[40.0, 4.0, 0.85, 0.8], [-44.0, 14.0, 0.8, 0.9]]},
 	"fencing": {"ja": 0.6, "esp": 1.0, "antes": 1.6, "depois": 0.6, "h": 2.6, "foco": "cena", "ang": [[28.0, 3.0, 0.85, 0.8], [-30.0, 8.0, 0.75, 0.9]]},
-	"field_throw": {"ja": 0.75, "esp": 0.8, "antes": 3.6, "depois": 0.8, "h": 3.0, "foco": "eu"},
+	"field_throw": {"marco": "solta", "ja": 0.75, "esp": 0.8, "antes": 2.6, "depois": 1.3, "h": 3.0, "foco": "eu"},
 	"field_jump": {"ja": 0.75, "esp": 0.8, "antes": 2.6, "depois": 0.6, "h": 3.2, "foco": "eu", "ang": [[30.0, 3.0, 0.8, 0.6], [-34.0, 6.0, 0.8, 0.9]]},
 	"air": {"ja": 0.75, "esp": 0.5, "antes": 4.0, "depois": 0.4, "h": 3.4, "foco": "eu", "ang": [[24.0, 0.0, 0.8, 1.0], [-26.0, 8.0, 0.75, 1.0]]},
 	"routine": {"antes": 3.0, "depois": 0.8, "h": 3.0},
 	"lifting": {"antes": 3.4, "depois": 1.0, "h": 2.8, "foco": "eu", "ang": [[36.0, 2.0, 0.85, 0.0], [-40.0, 5.0, 0.7, 0.0]]},
 	"skate": {"antes": 2.8, "depois": 0.8, "h": 3.2, "foco": "eu"},
 	"surf": {"antes": 3.2, "depois": 0.8, "h": 4.0, "foco": "eu", "ang": [[16.0, 6.0, 0.85, 1.0]]},
-	"golf": {"antes": 2.2, "depois": 1.0, "h": 2.8, "foco": "eu"},
+	"golf": {"marco": "voo", "antes": 2.0, "depois": 1.2, "h": 2.8, "foco": "eu", "ang": [[38.0, 10.0, 0.75, 0.7], [-46.0, 13.0, 0.7, 0.9]]},
 	"climb_speed": {"antes": 2.8, "depois": 0.5, "h": 3.4, "foco": "eu", "ang": [[22.0, -6.0, 0.9, 1.0], [-24.0, 8.0, 0.8, 1.0]]},
 	"climb": {"antes": 2.8, "depois": 0.8, "h": 3.0, "foco": "eu", "ang": [[22.0, 0.0, 0.9, 1.0], [-24.0, 8.0, 0.8, 1.0]]},
 	"sail": {"antes": 4.0, "depois": 1.0, "h": 9.0, "foco": "eu"},
-	"equestrian": {"antes": 3.0, "depois": 0.8, "h": 4.2, "foco": "eu"},
+	"equestrian": {"marco": "jmp", "antes": 2.4, "depois": 1.5, "h": 4.2, "foco": "eu"},
 	"archery": {"antes": 1.6, "depois": 0.9, "h": 2.4, "foco": "eu", "ang": [[-30.0, 4.0, 1.0, 0.0]]},
 	"shooting": {"antes": 1.6, "depois": 0.9, "h": 2.2, "foco": "eu", "ang": [[-30.0, 4.0, 1.0, 0.0]]},
 	"skeet": {"antes": 1.8, "depois": 0.9, "h": 2.6, "foco": "eu", "ang": [[-30.0, 4.0, 1.0, 0.0]]},
@@ -68,11 +70,15 @@ var _wipe := -1.0
 var _then: Callable
 var _since := 99.0
 var _abriu := false
+var _st := ""
+var _marco := -1.0                 # instante do lance de verdade (cfg "marco")
+var _ocultos: Array = []           # marcas de jogo (anel do tempo certo) que não aparecem no replay
 var _fim := false                  # o replay em andamento é o de encerramento
 var _fechou := 0                   # 0 nada, 1 mostrando, 2 acabou
 var _corte := -1
 var _a0 := 0.0                     # plano do vencedor: giro e aproximação que deixam a vista livre
 var _ad := 1.0
+var _sobe := 0.0
 
 
 func _init(s: Sport) -> void:
@@ -85,7 +91,7 @@ func _init(s: Sport) -> void:
 func _ready() -> void:
 	rep = Replay.new(sport)
 	if sport.people.size() > 12:
-		rep.rate = 1.0 / 40.0
+		rep.rate = 1.0 / 30.0
 	var l := CanvasLayer.new()
 	l.layer = 4
 	add_child(l)
@@ -132,6 +138,13 @@ func record(dt: float) -> void:
 	if not on() or nivel() == 2 or sport.phase == "intro":
 		return
 	_since += dt
+	if cfg["marco"] != "":
+		var j: Variant = sport.get(cfg["marco"])
+		var st: String = ("" if (j as Dictionary).is_empty() else str(cfg["marco"])) if j is Dictionary else str(sport.get("st"))
+		if st != _st:
+			_st = st
+			if st == cfg["marco"]:
+				_marco = rep.clock
 	rep.record(dt, sport.cam)
 	for i in range(_marks.size() - 1, -1, -1):
 		var m: Dictionary = _marks[i]
@@ -154,7 +167,9 @@ func moment(v: float, quem: Athlete = null) -> void:
 		return
 	if not _marks.is_empty() and rep.clock - float(_marks[-1]["tm"]) < 0.8:
 		return                          # o mesmo lance vibrou duas vezes
-	var m := {"v": v, "tm": rep.clock, "who": quem if quem != null else _quem()}
+	var m := {"v": v, "tm": _marco if _marco >= 0.0 and rep.clock - _marco < Replay.SECS - float(cfg["antes"]) - 1.5 else rep.clock, "who": quem if quem != null else _quem()}
+	if not _marks.is_empty() and float(_marks[-1]["tm"]) == float(m["tm"]):
+		return
 	_marks.append(m)
 	if nivel() == 0 and v >= float(cfg["ja"]) and _cue.is_empty() and _since > float(cfg["pausa"]):
 		_cue = m
@@ -305,6 +320,7 @@ func _rola(sh: Array) -> void:
 	estado = "replay"
 	_shots = sh
 	_shot = -1
+	_ocultos = ["spot", "mark", "ring"].map(func(n: String) -> Variant: return sport.get(n)).filter(func(n: Variant) -> bool: return n is Node3D and (n as Node3D).visible)
 	sport.hud.clear_msgs()
 	Sfx.cena("replay")
 	_proximo()
@@ -348,7 +364,7 @@ func _desvia(s: Dictionary) -> float:
 	var sg := signf(az)
 	var e := _livre(gente, _moveis(), f, 1.1, [1.0], func(o: float, k: float) -> Vector3:
 		return f + (s["d"] as Vector3).rotated(Vector3.UP, az + o * sg) * float(s["r"]) * k * cos(float(s["el"])) + Vector3.UP * float(s["r"]) * k * sin(float(s["el"])))
-	return e.x * sg + az
+	return clampf(e.x, -float(cfg["gira"]), float(cfg["gira"])) * sg + az
 
 
 ## Todos os esqueletos em cena, de atletas e de juízes.
@@ -369,10 +385,10 @@ func _moveis() -> Array[AABB]:
 	return o
 
 
-## Menor desvio que deixa a vista de f livre: [giro em radianos, vezes a distância]. pos(giro, vezes) diz onde a câmera
+## Menor desvio que deixa a vista de f livre: (giro em radianos, vezes a distância, quanto ainda atrapalha). pos(giro, vezes) diz onde a câmera
 ## ficaria; quem está a menos de `junto` metros de f faz parte do lance.
-static func _livre(gente: Array[Vector3], moveis: Array[AABB], f: Vector3, junto: float, perto: Array, pos: Callable) -> Vector2:
-	var melhor := Vector2(0.0, 1.0)
+static func _livre(gente: Array[Vector3], moveis: Array[AABB], f: Vector3, junto: float, perto: Array, pos: Callable) -> Vector3:
+	var melhor := Vector3(0.0, 1.0, 0.0)
 	var menor := INF
 	for z: float in perto:
 		for o: float in [0.0, 0.2, -0.2, 0.4, -0.4, 0.62, -0.62, 0.85, -0.85, 1.15, -1.15]:
@@ -397,7 +413,7 @@ static func _livre(gente: Array[Vector3], moveis: Array[AABB], f: Vector3, junto
 					custo += 0.9
 			if custo < menor - 0.001:
 				menor = custo
-				melhor = Vector2(o, z)
+				melhor = Vector3(o, z, custo)
 	return melhor
 
 
@@ -435,6 +451,8 @@ func _quadro(s: Dictionary, u: float, dt: float) -> void:
 	rcam.abertura = 1.5
 	rcam.mao = 1.6
 	# quem corre ganha espaço na frente
+	for n: Node3D in _ocultos:
+		n.visible = false
 	rcam.place(p, f, clampf(rad_to_deg(2.0 * atan(float(s["h"]) * 0.5 / maxf(L, 0.5))), 7.0, 58.0), dt)
 
 
@@ -471,6 +489,9 @@ func _step_replay(dt: float) -> void:
 
 func _acaba() -> void:
 	rep.restore()
+	for n: Node3D in _ocultos:
+		n.visible = true
+	_ocultos = []
 	_shots = []
 	Sfx.cena("")
 	if _fim:
@@ -547,6 +568,11 @@ func _mira(a: Athlete) -> void:
 	var e := _livre(gente, _moveis(), hp, 0.3, [1.0, 0.75, 0.55], func(o: float, k: float) -> Vector3: return hp + fw.rotated(Vector3.UP, 0.42 + o) * 4.1 * k)
 	_a0 = e.x
 	_ad = e.y
+	_sobe = 0.0
+	if e.z > 0.75:                      # cercado de gente: olha por cima das cabeças
+		_a0 = 0.0
+		_ad = 1.0
+		_sobe = 1.7
 
 
 ## Plano médio que chega devagar, girando em volta do atleta.
@@ -554,7 +580,7 @@ func _perto(a: Athlete, u: float, dt: float) -> void:
 	var x := a.global_transform
 	var hp := x * a.sk.transform * a.sk.get_bone_pose_position(0)
 	var fw := Vector3(x.basis.z.x, 0, x.basis.z.z).normalized()
-	var p := hp + fw.rotated(Vector3.UP, _a0 + lerpf(0.62, 0.22, smoothstep(0.0, 1.0, u))) * lerpf(4.6, 3.7, u) * _ad + Vector3(0, lerpf(0.05, 0.42, u) + float(cfg["alto"]), 0)
+	var p := hp + fw.rotated(Vector3.UP, _a0 + lerpf(0.62, 0.22, smoothstep(0.0, 1.0, u))) * lerpf(4.6, 3.7, u) * _ad + Vector3(0, lerpf(0.05, 0.42, u) + float(cfg["alto"]) + _sobe, 0)
 	p.y = maxf(p.y, x.origin.y + 0.4)
 	rcam.foco = p.distance_to(hp)
 	rcam.abertura = 1.6
