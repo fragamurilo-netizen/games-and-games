@@ -7,7 +7,8 @@ extends RefCounted
 
 const TIMES := ["team", "basket", "volley", "rugby", "flag"]
 const SOLO := ["race_track", "field_jump", "field_throw"]
-const RODA := 3.6                  # segundos do plano que gira em volta da roda
+const APERTO := 2.3                # segundos do cumprimento no fim de um duelo
+const RODA := 3.2                  # segundos do plano que gira em volta da roda
 
 var dur := 4.4                     # quanto a transmissão fica no ar
 var roda := false
@@ -16,6 +17,8 @@ var raio := 1.0
 var _g: Array = []                 # {a, ang, fase} na roda
 var _vem: Array = []               # {a, de, ate} de quem chega para cumprimentar
 var _giro := 0.0
+var _dois: Array[Athlete] = []       # aperto de mão no fim de um duelo
+var _modo := ""
 
 
 func begin(s: Sport, w: Athlete) -> void:
@@ -24,6 +27,8 @@ func begin(s: Sport, w: Athlete) -> void:
 	var sc := str(s.ev.get("script", ""))
 	if sc in TIMES and s is Duel and str(s.ev.get("kit", "")) != "polo":
 		_times(s as Duel, w)
+	elif sc in ["racket", "fencing", "fight", "grapple"] and s is Duel:
+		_aperto(s as Duel, w, sc)
 	elif sc in SOLO:
 		_cumprimento(s, w)
 
@@ -77,7 +82,7 @@ func _times(d: Duel, w: Athlete) -> void:
 		estrela.emote_seq([["bracos", 3.6], ["punho", 1.4], ["bracos", 2.4]], true)
 		estrela.feel("euforia", 1.0, 5.0)
 	_perdem(b)
-	dur = 7.8
+	dur = 6.8
 
 
 ## Ombro caído, mão no joelho, agachado na linha. O capitão vai até quem está pior.
@@ -117,6 +122,97 @@ func _olha(a: Athlete, p: Vector3) -> void:
 		a.global_rotation = Vector3(0, atan2(v.x, v.z), 0)
 
 
+# ------------------------------------------------------------------ duelos
+
+## Aperto de mão na rede ou no centro, abraço no ringue, reverência no judô. Depois a lente vai para quem venceu.
+func _aperto(d: Duel, w: Athlete, sc: String) -> void:
+	if d.home.size() != 1 or d.away.size() != 1:
+		return
+	var a := d.home[0]
+	var b := d.away[0]
+	if not is_instance_valid(a) or not is_instance_valid(b) or not a.is_visible_in_tree() or not b.is_visible_in_tree():
+		return
+	_modo = "abraco" if sc == "fight" else ("reverencia" if sc == "grapple" and str(d.ev["p"].get("tipo", "")) == "judo" else "mao")
+	var y := w.global_position.y
+	var c := Vector3(0, y, 0)
+	var eixo := Vector3(0, 0, 1)
+	var vao := 0.46
+	if sc == "racket":
+		var k := str(d.get("kind"))
+		vao = 0.52
+		if k == "mesa":
+			c = Vector3(1.55, y, 0)          # ao lado da mesa
+		elif k == "squash":
+			c = Vector3(0, y, 1.2)
+	elif sc == "fencing":
+		eixo = Vector3(1, 0, 0)
+	else:
+		eixo = Vector3(1, 0, 0)
+		vao = {"abraco": 0.24, "reverencia": 0.85, "mao": 0.44}[_modo]
+	centro = c
+	for i in 2:
+		var q := a if i == 0 else b
+		_livra(q)
+		q.global_position = c + eixo * vao * (1.0 if i == 0 else -1.0)
+		_olha(q, c)
+		q.play("parado", {"blend": 0.0})
+		q.feel("feliz" if q == w else "sereno", 0.6, 2.2)
+	a.glance_at(b, 2.2)
+	b.glance_at(a, 2.2)
+	_dois = [a, b]
+	# a lente fica do lado do sol: rosto iluminado, não silhueta
+	_giro = 1.0 if Vector3.UP.cross((a.global_position - b.global_position).normalized()).dot(_sol(d)) >= 0.0 else -1.0
+	dur = 5.8
+
+
+## Direção de onde vem a luz principal da cena, no plano do chão.
+static func _sol(n: Node) -> Vector3:
+	for l: Node in n.find_children("*", "DirectionalLight3D", true, false):
+		var q := l as DirectionalLight3D
+		if q.shadow_enabled and q.light_energy > 0.8:
+			var v := q.global_basis.z
+			return Vector3(v.x, 0, v.z).normalized()
+	return Vector3(0.3, 0, 1)
+
+
+func _step_aperto(t: float) -> void:
+	for i in 2:
+		var a := _dois[i]
+		var b := _dois[1 - i]
+		if not is_instance_valid(a) or not is_instance_valid(b):
+			return
+		var meio := (a.global_position + b.global_position) * 0.5
+		var inv := a.global_transform.affine_inverse()
+		var u := (a.hip_h + b.hip_h) * 0.5 / 0.95
+		var w := smoothstep(0.05, 0.45, t)
+		match _modo:
+			"mao":
+				var pump := 0.035 * sin(maxf(0.0, t - 0.5) * 9.0) * exp(-maxf(0.0, t - 0.5) * 0.9)
+				var lado := 0 if a.held[1] and not a.held[0] else 1
+				var sg := 1.0 if lado == 0 else -1.0
+				if not a.held[lado]:
+					a.ik["mao_e" if lado == 0 else "mao_d"] = {"pos": inv * (meio + Vector3.UP * (1.06 * u + pump)) - Vector3(0, 0, 0.018), "w": w, "polo": Vector3(sg * 0.7, -1, -0.5), "dedos": Vector3(0, 0.08, 1), "palma": Vector3(-sg, 0, 0)}
+			"abraco":
+				for s in 2:
+					if a.held[s]:
+						continue
+					var sg := 1.0 if s == 0 else -1.0
+					a.ik["mao_e" if s == 0 else "mao_d"] = {"pos": Vector3(sg * 0.13, (1.30 if (s == 0) == (i == 0) else 1.08) * a.hip_h / 0.95, 0.62), "w": w, "polo": Vector3(sg, -0.35, 0.1), "dedos": Vector3(-sg * 0.75, 0.1, 0.5), "palma": Vector3(0, 0, -1)}
+			"reverencia":
+				var k := sin(PI * clampf((t - 0.25) / 1.7, 0.0, 1.0))
+				a.layers[Athlete.Bn.COLUNA] = Vector3(26.0 * k, 0, 0)
+				a.layers[Athlete.Bn.PEITO] = Vector3(12.0 * k, 0, 0)
+
+
+func _fecha_aperto() -> void:
+	for a in _dois:
+		if is_instance_valid(a):
+			a.ik.clear()
+			a.layers.erase(Athlete.Bn.COLUNA)
+			a.layers.erase(Athlete.Bn.PEITO)
+	_dois.clear()
+
+
 # ------------------------------------------------------------------ provas individuais
 
 func _cumprimento(s: Sport, w: Athlete) -> void:
@@ -139,12 +235,14 @@ func _cumprimento(s: Sport, w: Athlete) -> void:
 		if n == 2:
 			break
 	if n > 0:
-		dur = 6.4
+		dur = 5.6
 
 
 # ------------------------------------------------------------------ andamento
 
 func step(t: float, dt: float) -> void:
+	if not _dois.is_empty():
+		_step_aperto(t)
 	if roda:
 		_giro += dt * 0.42
 		var n := _g.size()
@@ -192,6 +290,18 @@ func step(t: float, dt: float) -> void:
 
 ## Plano que gira em volta da roda, com quem perdeu ao fundo. Falso: vale o plano comum do vencedor.
 func camera(cam: TvCam, t: float, dt: float) -> bool:
+	if not _dois.is_empty():
+		if t >= APERTO:
+			return false
+		var lado := Vector3.UP.cross((_dois[0].global_position - _dois[1].global_position).normalized()) * _giro
+		var k := smoothstep(0.0, 1.0, t / APERTO)
+		var foco := centro + Vector3.UP * 1.28
+		var p0 := foco + lado.rotated(Vector3.UP, lerpf(-0.42, -0.12, k)) * lerpf(3.3, 2.8, k) + Vector3.UP * 0.16
+		cam.foco = p0.distance_to(foco)
+		cam.abertura = 1.3
+		cam.mao = 1.2
+		cam.place(p0, foco, 33.0, dt)
+		return true
 	if not roda or t >= RODA:
 		return false
 	var u := t / RODA
@@ -206,8 +316,21 @@ func camera(cam: TvCam, t: float, dt: float) -> bool:
 	return true
 
 
+## Terminou o plano conjunto? Aí a lente passa ao vencedor.
+func conjunto() -> bool:
+	return roda or not _dois.is_empty()
+
+
 ## A roda se abre para o plano do craque: os braços descem e cada um comemora do seu jeito.
 func abre(w: Athlete) -> void:
+	if not _dois.is_empty():
+		var outro := _dois[0] if _dois[1] == w else _dois[1]
+		_fecha_aperto()
+		if is_instance_valid(outro):
+			outro.global_position -= outro.global_basis.z * 1.7
+			outro.emote_seq([["quadril", 2.4], ["lamento", 3.0]], true)
+		w.celebrate(1, 2, 0.5)
+		return
 	if not roda:
 		return
 	roda = false

@@ -7,6 +7,7 @@ extends RefCounted
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
 var _st := ""
+var dupla := Interacao.new()
 var _time := {}                    # lado -> instante do último gesto do time, para não gesticularem juntos
 
 
@@ -23,6 +24,7 @@ func step(times: Array, bola: Vector3, dono: Mover, st: String, vivo: bool, pert
 	for lado in times.size():
 		for m: Mover in times[lado]:
 			_um(m, lado, bola, dono, vivo, perto, cansa, dt, mudou)
+	dupla.step(times, vivo, _rng, dt)
 
 
 func _um(m: Mover, lado: int, bola: Vector3, dono: Mover, vivo: bool, perto: float, cansa: float, dt: float, mudou: bool) -> void:
@@ -47,7 +49,7 @@ func _um(m: Mover, lado: int, bola: Vector3, dono: Mover, vivo: bool, perto: flo
 	if mudou:
 		falta = minf(falta, _rng.randf_range(0.25, 1.8))
 	m.data["vida"] = falta
-	if falta > 0.0 or a.face.talking():
+	if falta > 0.0 or a.face.talking() or m.par != null:
 		return
 	if _t - float(_time.get(lado, -9.0)) < 0.55:
 		m.data["vida"] = 0.3

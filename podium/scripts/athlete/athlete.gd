@@ -1668,6 +1668,36 @@ func _desvia(hip: Vector3, q0: Quaternion) -> void:
 			_leva(a, _dv_w[s], _dv_e[s], Q, P)
 
 
+var _dv_p := Vector3.ZERO            # quanto a perna livre está desviada da outra
+
+## Uma canela não passa por dentro da outra no passo cruzado: a perna que está no ar abre o bastante para a de apoio.
+func _separa(hip: Vector3, q0: Quaternion) -> void:
+	var u := hip_h / 0.95
+	var f := fk(hip, q0)
+	var P: PackedVector3Array = f["P"]
+	var Q: Array[Quaternion] = f["Q"]
+	var pts := Geometry3D.get_closest_points_between_segments(P[Bn.CANELA_E], P[Bn.PE_E], P[Bn.CANELA_D], P[Bn.PE_D])
+	var v := (pts[0] as Vector3) - (pts[1] as Vector3)
+	v.y = 0.0
+	var d := v.length()
+	var quer := Vector3.ZERO
+	var folga := 0.098 * u
+	if d < folga:
+		var dir := v / d if d > 0.012 else q0 * Vector3.RIGHT
+		quer = dir * (folga - d)
+	_dv_p = _dv_p.lerp(quer, 1.0 - exp(-_adt * 24.0) if _adt > 0.0 else 0.0)
+	if _dv_p.length_squared() < 0.0000005:
+		return
+	# a de apoio fica plantada; com as duas no ar, ou as duas no chão, cada uma cede metade
+	var e := 0.5
+	if bool(_lk_on[0]) != bool(_lk_on[1]):
+		e = 0.0 if bool(_lk_on[0]) else 1.0
+	if e > 0.0:
+		_leva(Bn.COXA_E, _dv_p * e, Vector3.ZERO, Q, P)
+	if e < 1.0:
+		_leva(Bn.COXA_D, -_dv_p * (1.0 - e), Vector3.ZERO, Q, P)
+
+
 ## Desloca o punho por dw e abre o cotovelo por de, com o menor giro possível de cada osso.
 func _leva(a: int, dw: Vector3, de: Vector3, Q: Array[Quaternion], P: PackedVector3Array) -> void:
 	var b := a + 1
@@ -1705,6 +1735,9 @@ func _leva(a: int, dw: Vector3, de: Vector3, Q: Array[Quaternion], P: PackedVect
 	P[c] = tip
 	pose.q[a] = (Q[Bn.PARENTS[a]].inverse() * Q[a]).normalized()
 	pose.q[b] = (Q[a].inverse() * Q[b]).normalized()
+	if a == Bn.COXA_E or a == Bn.COXA_D:
+		# o pé continua apontado para onde estava
+		pose.q[c] = (Q[b].inverse() * r2.inverse() * Q[c]).normalized()
 
 
 ## Aplica pose, alvos e dedos no esqueleto.
@@ -1727,6 +1760,8 @@ func _apply() -> void:
 	if desvia and (_cam_dist() < 38.0 or not lod):
 		_desvia(hip, q0)
 	hip = _plant(hip, q0)
+	if desvia and mode in [1, 3] and (_cam_dist() < 38.0 or not lod):
+		_separa(hip, q0)
 	sk.set_bone_pose_position(0, hip)
 	sk.set_bone_pose_rotation(0, q0)
 	for i in range(1, 19):

@@ -706,7 +706,7 @@ func _step_vencedor(dt: float) -> void:
 	_vivos(dt)
 	var w := campeao()
 	if w != null and not (festa != null and festa.camera(rcam, _t, dt)):
-		if festa != null and festa.roda and not _aberta:
+		if festa != null and festa.conjunto() and not _aberta:
 			_aberta = true
 			festa.abre(w)
 			_vivos(0.0)

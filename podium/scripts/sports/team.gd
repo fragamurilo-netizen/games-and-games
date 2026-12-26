@@ -2772,6 +2772,7 @@ func _ai_shape(dt: float) -> void:
 		_assign(1)
 	var os := int(own.data["s"]) if own != null else (int(rcv.data["s"]) if rcv != null else (int(kick["s"]) if st == "parada" else -1))
 	var hold := own.p if own != null else bp
+	var aberto := kind in ["futebol", "hoquei"] and pitch == "campo"      # campo grande: apoio, cobertura e ritmo
 	for s in 2:
 		var pb := prog(s, hold)
 		var att := os == s
@@ -2782,6 +2783,9 @@ func _ai_shape(dt: float) -> void:
 		var press_m: Mover = null
 		if not att and own != null:
 			press_m = _nearest(s, own.p, ctl if s == 0 else null)
+		var cobre: Mover = _nearest(s, hold, press_m) if aberto and press_m != null else null
+		if cobre == ctl and s == 0:
+			cobre = null
 		for m: Mover in M[s]:
 			if m.data["gk"] or m == own or (m == ctl and s == 0 and st == "jogo") or m.busy():
 				continue
@@ -2832,6 +2836,8 @@ func _ai_shape(dt: float) -> void:
 			if s == 0 and att and ev["script"] == "team":
 				q.x *= 1.0 + 0.27 * game_plan
 			var to := W(s, q)
+			if aberto and att and own != null and float(m.data["run"]) <= 0.0:
+				to = _desmarque(m, s, to, dt)
 			if not att and os >= 0:
 				if m == press_m:
 					var g := goal_of(1 - s)
@@ -2848,13 +2854,77 @@ func _ai_shape(dt: float) -> void:
 						var g := goal_of(1 - s)
 						var near := smoothstep(HL * 0.95, HL * 0.35, o.dist(g))
 						to = to.lerp(o.p + (g - o.p).normalized() * 1.5, near * float(C["defesa"]))
-			if m.dist(to) > 5.0:
+					if aberto and m == cobre:
+						# cobertura: o segundo homem fecha o caminho do gol atrás de quem dá o bote
+						var g2 := goal_of(1 - s)
+						to = hold + (g2 - hold).normalized() * 5.2
+						top = maxf(top, float(C["sprint"]) * 0.90)
+			if aberto:
+				top = _ritmo(m, to, hold, top, att)
+			elif m.dist(to) > 5.0:
 				top = maxf(top, float(C["sprint"]) * 0.92)
 			to = _keep_out(m, to)
 			to.x = clampf(to.x, -HW + 0.6, HW - 0.6)
 			to.z = clampf(to.z, -HL + 0.6, HL - 0.6)
 			m.go(to, top)
 			m.face = hold
+
+
+## Sem a bola, procura onde o passe chega: em volta da posição tática, o ponto com o caminho mais limpo, longe do marcador
+## e sem amontoar com o colega. Quem está perto do portador encurta para dar apoio. Repensa a cada meio segundo.
+func _desmarque(m: Mover, s: int, base: Vector3, dt: float) -> Vector3:
+	var falta := float(m.data.get("des_t", 0.0)) - dt
+	if falta > 0.0 and m.data.has("des"):
+		m.data["des_t"] = falta
+		return base + (m.data["des"] as Vector3)
+	m.data["des_t"] = 0.46 + 0.05 * float(int(m.data["i"]) % 5)
+	var od := own.p.distance_to(base)
+	if od > 38.0:
+		m.data["des"] = Vector3.ZERO
+		return base
+	var frente := Vector3(0, 0, dz(s))
+	var melhor := Vector3.ZERO
+	var nota := -1e9
+	var pontos: Array[Vector3] = [Vector3.ZERO, Vector3(4.5, 0, 0), Vector3(-4.5, 0, 0), frente * 5.0, -frente * 4.0, Vector3(4.0, 0, 0) + frente * 4.0, Vector3(-4.0, 0, 0) + frente * 4.0]
+	if od < 17.0:
+		# apoio curto: vem ao encontro, de lado para o portador
+		var lado := (base - own.p)
+		lado.y = 0.0
+		pontos.append(own.p + lado.normalized() * 9.0 - base)
+	var antes: Vector3 = m.data.get("des", Vector3.ZERO)
+	for d: Vector3 in pontos:
+		var c := base + d
+		if absf(c.x) > HW - 1.2 or absf(c.z) > HL - 1.0:
+			continue
+		if kind == "futebol" and prog(s, c) > maxf(1.0 - float(line[1 - s]) + 0.005, prog(s, own.p) + 0.02):
+			continue           # impedido não serve
+		var livre := 7.0
+		for o: Mover in M[1 - s]:
+			if not o.data["gk"]:
+				livre = minf(livre, o.dist(c))
+		var n := livre * 0.16 + minf(_lane(own, c), 3.2) * 0.34 + (prog(s, c) - prog(s, base)) * 2.4 - d.length() * 0.045
+		n -= 0.25 * smoothstep(1.5, 5.0, (d - antes).length())        # não muda de ideia por pouco
+		for o: Mover in M[s]:
+			if o != m and o != own and not o.data["gk"] and o.dist(c) < 7.0:
+				n -= 0.5 * (1.0 - o.dist(c) / 7.0)
+		if n > nota:
+			nota = n
+			melhor = d
+	m.data["des"] = melhor
+	return base + melhor
+
+
+## Ninguém corre a toda o jogo inteiro: longe do lance o ajuste é andando ou no trote; perto dele, ou muito fora do lugar, corre.
+func _ritmo(m: Mover, to: Vector3, hold: Vector3, top: float, att: bool) -> float:
+	var falta := m.dist(to)
+	var perto := 1.0 - smoothstep(14.0, 38.0, m.dist(hold))
+	var pressa := clampf(perto * 0.62 + smoothstep(3.0, 13.0, falta) * 0.80, 0.0, 1.0)
+	if not att and prog(1 - int(m.data["s"]), hold) > 0.62:
+		pressa = maxf(pressa, 0.72)          # recomposição com o time em perigo
+	var livre := lerpf(1.7, float(C["run"]), smoothstep(0.10, 0.55, pressa))
+	if pressa > 0.62 and falta > 4.0:
+		livre = lerpf(float(C["run"]), float(C["sprint"]) * 0.94, smoothstep(0.62, 0.95, pressa))
+	return maxf(livre, top) if top > float(C["run"]) + 0.1 else livre
 
 
 func _pace(s: int) -> float:

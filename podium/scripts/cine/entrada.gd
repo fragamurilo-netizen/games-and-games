@@ -8,8 +8,9 @@ extends RefCounted
 
 const TIMES := ["team", "basket", "volley", "rugby", "flag"]
 const EM_RAIAS := ["race_track", "swim"]
+const CHEGA := 3.3                 # segundos do plano de frente, com os dois times andando
 const PASSO := 1.38                # metros por segundo de quem entra andando
-const RECUO := 5.2                 # de onde a fila sai
+const RECUO := 4.4                 # de onde a fila sai
 
 var tipo := ""
 var dur := 0.0
@@ -81,7 +82,7 @@ func _fila(d: Duel, sc: String) -> bool:
 	_centro = Vector3(0, 0, 3.4) if rede else Vector3.ZERO
 	# começa na ponta de fora e termina no capitão
 	gente.reverse()
-	dur = 3.7 + clampf(gente.size() * 0.46, 2.4, 4.6)
+	dur = CHEGA + clampf(gente.size() * 0.40, 2.2, 3.7)
 	return true
 
 
@@ -120,7 +121,7 @@ func _raias(s: Sport) -> bool:
 	v.sort_custom(func(a: Athlete, b: Athlete) -> bool: return a.global_position.dot(_lado) < b.global_position.dot(_lado))
 	tipo = "raias"
 	gente = v
-	dur = clampf(v.size() * 0.86, 4.0, 7.2)
+	dur = clampf(v.size() * 0.74, 3.6, 6.0)
 	return true
 
 
@@ -171,7 +172,7 @@ func camera(cam: TvCam, t: float, dt: float) -> void:
 
 
 func _cam_fila(cam: TvCam, t: float, dt: float) -> void:
-	var chega := 3.7
+	var chega := CHEGA
 	if t < chega:
 		# de frente e baixo: a fila inteira vem na direção da lente
 		foco = -1

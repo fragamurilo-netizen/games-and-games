@@ -94,6 +94,7 @@ var _still := 1.0                  # tempo parado
 var watch: Variant = null
 var _life := randf() * 20.0
 var _who := randf()                # jeito de cada um respirar e balançar
+var par: Mover = null             # com quem está num gesto a dois (Interacao): olha para ele
 var solto := false                 # longe da bola: em pé e à vontade em vez da guarda (scripts/anim/vida.gd)
 var gaze := true                   # falso: a cabeça fica como o movimento manda
 var _dip := 0.0                    # quadril que desce ao aterrissar e se prepara antes do salto (m)
@@ -226,6 +227,9 @@ func dist(q: Vector3) -> float:
 
 
 func step(dt: float, anim := true) -> void:
+	if par != null:
+		face = par.p
+		watch = par.p + Vector3.UP * par.a.height() * 0.92
 	# salto
 	if _j0 >= 0.0:
 		_j0 += dt

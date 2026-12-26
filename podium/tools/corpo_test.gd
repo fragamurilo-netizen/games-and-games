@@ -42,6 +42,8 @@ func _run(id: String, a: Dictionary) -> void:
 	var ruim := 0
 	var pior := 0.0
 	var onde := {}
+	var cruz := 0                    # canelas ou pés um dentro do outro
+	var pc := {}
 	while tt < mx and not end[0]:
 		Ctl.poll()
 		s.step(1.0 / 60.0)
@@ -67,6 +69,14 @@ func _run(id: String, a: Dictionary) -> void:
 				for p: Vector3 in [P[k + 1], P[k + 2], P[k + 1].lerp(P[k + 2], 0.5), P[k + 2] + Q[k + 2] * at.palm_local(lado)]:
 					pega = maxf(pega, Volume.push(vol, at.gp, P, Q, p, 0.0).length())
 			pior = maxf(pior, pega)
+			var perto := INF
+			for q: Array in [[P[Bn.CANELA_E], P[Bn.PE_E], P[Bn.CANELA_D], P[Bn.PE_D]]]:
+				var pts := Geometry3D.get_closest_points_between_segments(q[0], q[1], q[2], q[3])
+				perto = minf(perto, (pts[0] as Vector3).distance_to(pts[1]))
+			if perto < 0.070 * at.hip_h / 0.95:
+				cruz += 1
+				var nc := "%s/%d" % [at.clip, at.mode]
+				pc[nc] = int(pc.get(nc, 0)) + 1
 			if pega > FUNDO:
 				ruim += 1
 				var nm := "%s/%d%s%s" % [at.clip, at.mode, "+" + at.emo if at.emo != "" else "", "+ik" if not at.ik.is_empty() else ""]
@@ -76,6 +86,7 @@ func _run(id: String, a: Dictionary) -> void:
 	var tx := ""
 	for k in mini(6, tops.size()):
 		tx += " %s=%d" % [tops[k], onde[tops[k]]]
+	print("   pernas cruzadas %.2f%% %s" % [100.0 * cruz / maxi(n, 1), pc])
 	print("%-12s %5d corpos, %5.2f%% com braço dentro, pior %.1f cm |%s" % [id, n, 100.0 * ruim / maxi(n, 1), pior * 100.0, tx])
 	Ctl.bot_on = false
 	hud.queue_free()

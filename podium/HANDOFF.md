@@ -3,6 +3,39 @@
 Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **156 provas de 51 esportes**, masculino e feminino.
 
+### Rumo ao fotorrealismo: imagem, corpos, aparência, entradas e finais
+
+A décima segunda etapa parte de `9c72df25` (o PR #302 já na `main`), na branch `claude/magical-carson-pkay43`. O dono pediu
+para trocar o estilizado pelo **mais perto possível do real** e listou: animação e naturalidade, jogabilidade, gráfico do
+jogo e dos atletas, entrada, intervalo e final, transmissão, proporções, aparência por etnia, corpos sem membro atravessado,
+mais interações e tempos de jogo equilibrados.
+
+| O que | Onde | Como conferir |
+| --- | --- | --- |
+| Desfoque de movimento com exposição fixa em segundos (o replay lento sai nítido). Opção em Imagem, da qualidade Alta para cima | `cine/borrao.gd`, `assets/shaders/borrao.glsl`, ligado em `Stage.sky` | `play_test --borrao=0..2` |
+| Lente de TV na passagem final: grão, halo quente, aberração leve, verde menos vivo | `broadcast.gdshader` | qualquer foto de `play_test` |
+| Refletor do ginásio mira a quadra e a arquibancada fica na penumbra | `salao.gdshaderinc`, global `quadra_luz` (`Lights._rig`) | `play_test --ev=basq_m --fotos=8` |
+| Campos, gols, áreas e raias nas medidas oficiais. O futebol estava a 80% com o gol em tamanho real | `TeamSport.CFG`, `Rugby.RULES`, `esportes.json` | `quadras_test` |
+| Mão masculina no tamanho real | `MhBase.fit_limbs` | `antropo` |
+| Braço e mão não atravessam tronco nem coxa. Entra e sai aos poucos, sem tranco | `anim/volume.gd`, `Athlete._desvia` | `corpo_test` (`--sem` compara) |
+| Pele, cabelo, corte, barba, olhos e sardas saem juntos, da mesma origem | `core/looks.gd` | `face_shot --paises=...` |
+| Longe da bola o atleta fica em pé, pede passe, orienta, reclama, enxuga o suor. Gestos a dois: toque de mãos, mão no ombro, ajuda a levantar | `anim/vida.gd`, `anim/interacao.gd`, `Mover.solto` e `Mover.par` | `tranco_test` |
+| Entrada: times caminham, formam a fila e a escalação aparece; nas raias, um nome por vez. Duelos têm ficha comparada | `cine/entrada.gd`, `Vinheta._entrada`, `_ficha` | `cine_shot --so=abre --t=3.6,8` |
+| Fim: roda abraçada, aperto de mão na rede, reverência no judô, abraço no ringue, rivais que cumprimentam | `cine/festa.gd` | `festa_shot --ev=tenis_m,basq_m --t=1.4,5` |
+| Intervalo começa pelos dois melhores lances | `Diretor.melhores` | `interval_test` |
+| Cartões ao vivo: autor do gol e velocidade do chute, sequência de pontos, números, saque mais rápido, km/h na pista | `cine/grafismo.gd` (`Sport.arte`) | jogar com a transmissão ligada |
+| Futebol e hóquei: desmarque para onde o passe chega, cobertura atrás do bote, ritmo dosado | `TeamSport._desmarque`, `_ritmo` | `DBG=1 provas.sh` |
+
+Gestos novos em `Athlete._emote`: `pede`, `aponta`, `reclama`, `enxuga`. `run.sh --foto` agora usa `--fixed-fps 60`: sem isso o
+relógio dos shaders anda um segundo por quadro e o desfoque sai errado.
+
+Medidas de `corpo_test` (corpos com braço ou mão mais de 1,8 cm dentro da pele, 14 s, semente 1): 100 m de 6,5% para 0;
+solo de 75% para 0; basquete de 1,55% para 0,24%; futebol de 0,88% para 0,11%. Trancos por minuto iguais aos de antes.
+
+**Falta desta etapa:** medir em placa de vídeo real (o desfoque pede vetores de movimento, o que redesenha a torcida);
+pernas que se cruzam ainda não são tratadas; iluminação global em tempo real continua fora; rosto muito de perto ainda
+denuncia o modelo.
+
 ### Movimento com bola e equipamentos
 
 - A fase dos braços em curvas, deslocamentos defensivos e freadas vem
@@ -302,7 +335,7 @@ A terceira etapa parte de `09370959`. A escalação continua fictícia. O visual
 ### Atletas, uniformes e planos de prova
 
 Esta segunda etapa de `codex/podium-jogabilidade` parte da primeira revisão (`1d5a51e0`).
-Os modelos continuam estilizados. Todos os atletas são fictícios.
+Todos os atletas são fictícios.
 
 - O elenco novo tem entre 18 e 39 anos. `Person._build` usa um sorteio independente para o porte.
   `AthleteBody._shape` aplica as proporções ao corpo, às juntas e ao molde do uniforme. Os colegas
