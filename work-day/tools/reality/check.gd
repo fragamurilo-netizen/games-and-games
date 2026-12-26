@@ -32,7 +32,15 @@ func _walk(d: String) -> void:
 			"gdshader":
 				n += 1
 				var sh: Shader = load(p)
-				if sh == null or sh.get_shader_uniform_list().is_empty() and sh.code.contains("\nuniform "):
+				if sh == null or sh.get_shader_uniform_list().is_empty() and _has_uniform(sh.code):
 					bad.append(p)
 	for s: String in DirAccess.get_directories_at(d):
 		_walk(d + "/" + s)
+
+
+func _has_uniform(code: String) -> bool:
+	## Textura de tela e de profundidade não entra na lista do motor, então não conta.
+	for l: String in code.split("\n"):
+		if l.begins_with("uniform ") and not l.contains("hint_screen") and not l.contains("hint_depth"):
+			return true
+	return false

@@ -716,7 +716,7 @@ func _break_up(conv: Dictionary, d: Dictionary, a: RefCounted, b: RefCounted) ->
 		if o == a.id or o == b.id or q.room != conv["room"] or not available(q) or q.is_player and not q.auto:
 			continue
 		var close := maxf((q.rel[a.id] as PackedFloat32Array)[Defs.AFIN], (q.rel[b.id] as PackedFloat32Array)[Defs.AFIN])
-		var v := q.t("empatia") * 0.5 + q.t("lideranca") * 0.55 + close * 0.6 - q.t("medo_rejeicao") * 0.15 - (q.t("evita_conflito") - 0.5) * 0.5 + rng.randf() * 0.3
+		var v: float = q.t("empatia") * 0.5 + q.t("lideranca") * 0.55 + close * 0.6 - q.t("medo_rejeicao") * 0.15 - (q.t("evita_conflito") - 0.5) * 0.5 + rng.randf() * 0.3
 		if v > bv:
 			if best != null and best.t("evita_conflito") > 0.6:
 				s.send_away(best)

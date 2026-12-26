@@ -105,6 +105,39 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: 'saida-${{ matrix.nome }}', path: saida, retention-days: 5 }
 
+  windows:
+    # Só quando a mensagem do commit pede "[windows]" ou no disparo manual: monta o jogo para PC.
+    needs: preparar
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[windows]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: { run: { working-directory: work-day, shell: bash } }
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: work-day }
+      - uses: actions/cache/restore@v5
+        with: { path: ~/.local/bin/godot, key: godot-4.7.2-linux-x86_64, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v5
+        with: { path: work-day/.godot, key: 'vigiados-import-${{ github.run_id }}', fail-on-cache-miss: true }
+      - name: Modelos de exportação
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          curl -fsSL -o /tmp/t.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VER}-stable/Godot_v${GODOT_VER}-stable_export_templates.tpz"
+          d="$HOME/.local/share/godot/export_templates/${GODOT_VER}.stable"; mkdir -p "$d"
+          unzip -q -j /tmp/t.tpz 'templates/windows_release_x86_64*' 'templates/version.txt' -d "$d"; rm /tmp/t.tpz; ls "$d"
+      - name: Exportar
+        run: |
+          mkdir -p build/windows
+          timeout 900 godot --headless --path . --export-release Windows "build/windows/Vigiados.exe" 2>&1 | tail -20
+          ls -la build/windows; test -s build/windows/Vigiados.exe && test -s build/windows/Vigiados.pck
+      - name: O pacote abre e começa uma temporada
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null
+          mkdir -p /tmp/p && cd /tmp/p && timeout 120 xvfb-run -a godot --main-pack "$GITHUB_WORKSPACE/work-day/build/windows/Vigiados.pck" --rendering-driver vulkan --audio-driver Dummy --quit-after 200 > /tmp/pck.log 2>&1 || true
+          tail -15 /tmp/pck.log; ! grep -E "SCRIPT ERROR|Parse Error|Failed to load" /tmp/pck.log
+      - uses: actions/upload-artifact@v4
+        with: { name: Vigiados-Windows, path: work-day/build/windows, retention-days: 30 }
+
   resultado:
     needs: [preparar, testar]
     if: always() && !cancelled()

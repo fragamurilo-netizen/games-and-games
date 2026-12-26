@@ -194,7 +194,7 @@ func _kiss(c: Dictionary) -> void:
 		var d: float = s.pos_at(p).distance_to(at)
 		if d > 8.0:
 			continue
-		var hurt := maxf(r(p, c["a"], Defs.ATRA), r(p, c["b"], Defs.ATRA)) + (1.0 if p.partner in [c["a"], c["b"]] else 0.0)
+		var hurt: float = maxf(r(p, c["a"], Defs.ATRA), r(p, c["b"], Defs.ATRA)) + (1.0 if p.partner in [c["a"], c["b"]] else 0.0)
 		_eyes[o] = {"at": c["a"], "t": rng.randf_range(1.5, 4.5), "off": Vector3.ZERO, "wait": delay(p, d)}
 		do(p, pick({"trinca": hurt * 1.6, "olhos_molhados": hurt * 1.2, "desvia": 0.4 + hurt, "boca_aberta": 0.6 + p.t("fofoca") * 0.6, "palmas": maxf(0.0, r(p, c["a"], Defs.AFIN)) * p.t("extroversao") * 1.6, "riso_preso": 0.6, "sorriso": 0.5}), 1.0, d)
 
@@ -262,8 +262,8 @@ func _next(p: RefCounted) -> Dictionary:
 			other = c["who"][rng.randi() % c["who"].size()]
 		if other == p.id:
 			return {"at": -1, "t": 0.6, "off": Vector3.ZERO}
-		var shy := (1.0 - p.t("autoconfianca")) * 0.35 + p.emo[5] * 0.4 + p.emo[6] * 0.3
-		var hot := r(p, other, Defs.ATRA) * 0.3 + (0.4 if p.emo[3] > 0.45 else 0.0)
+		var shy: float = (1.0 - p.t("autoconfianca")) * 0.35 + p.emo[5] * 0.4 + p.emo[6] * 0.3
+		var hot: float = r(p, other, Defs.ATRA) * 0.3 + (0.4 if p.emo[3] > 0.45 else 0.0)
 		var talking: bool = sp == p.id
 		var avert := clampf((0.36 if talking else 0.2) + shy - hot, 0.05, 0.75)
 		if rng.randf() < avert:
@@ -283,7 +283,7 @@ func _next(p: RefCounted) -> Dictionary:
 		var d: float = s.pos_at(s.cast[o]).distance_to(s.pos_at(p))
 		if d > 7.0:
 			continue
-		var v := r(p, o, Defs.ATRA) * 0.8 + r(p, o, Defs.RESS) * 0.6 + r(p, o, Defs.CIUM) * 0.6 + (0.35 if d < 2.2 else 0.0) + (0.25 if not s.cast[o].trip.is_empty() else 0.0) + rng.randf() * 0.35
+		var v: float = r(p, o, Defs.ATRA) * 0.8 + r(p, o, Defs.RESS) * 0.6 + r(p, o, Defs.CIUM) * 0.6 + (0.35 if d < 2.2 else 0.0) + (0.25 if not s.cast[o].trip.is_empty() else 0.0) + rng.randf() * 0.35
 		if v > bv:
 			bv = v
 			best = o

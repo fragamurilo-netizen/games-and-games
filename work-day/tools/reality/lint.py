@@ -6,7 +6,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 GENERIC = re.compile(r"(?<![\w.])(?:max|min|clamp|lerp|abs|sign|snapped|wrap|round|floor|ceil)\(")
 DECL = re.compile(r"^(?:@\w+(?:\([^)]*\))? )*(?:static )?(?:func|var|const|signal|class|enum) (\w+)", re.M)
 ENUM = re.compile(r"^enum\s*\w*\s*\{([^}]*)\}", re.M | re.S)
-LOOSE = {"", "Variant", "RefCounted", "Object", "Dictionary", "Array", "Node", "Node3D", "Control"}
+LOOSE = {"", "Variant", "RefCounted", "Object", "Dictionary", "Array"}
 # nome do membro -> arquivo do objeto que ele guarda
 INST = {"s": "sim/season.gd", "stage": "stage.gd", "hud": "ui/hud.gd", "g": "game.gd", "cam": "view/tv_camera.gd", "reactions": "reactions.gd", "anim": "view/avatar_animator.gd", "house": "view/house.gd"}
 NATIVE = set("new free queue_free is_inside_tree get_node get_node_or_null add_child remove_child get_children get_child get_child_count position rotation rotation_degrees global_position global_transform transform visible basis scale name process_mode set get has_method call connect emit get_tree get_viewport get_parent size modulate show hide move_child has_signal set_meta get_meta has_meta script get_script call_deferred set_deferred mouse_filter z_index tree_exited find_child set_process look_at to_local to_global theme fov near far current make_current project_ray_origin project_ray_normal unproject_position is_position_behind attributes environment get_camera_transform set_anchors_preset is_queued_for_deletion get_class unproject cull_mask keep_aspect h_offset v_offset get_world_3d".split())
@@ -33,6 +33,22 @@ def top(e):
         if d == 0: r.append(c)
         if c in "([{": d += 1
     return "".join(r)
+
+
+def flat(e):
+    # como top(), mas grupo de conta (sem ser argumento de função ou índice) continua à vista
+    r, st = [], []
+    for i, c in enumerate(e):
+        if c in "([{":
+            call = c != "(" or (i > 0 and re.match(r"[\w\])\"]", e[i - 1]) is not None)
+            if not any(st): r.append(c if call else " ")
+            st.append(call); continue
+        if c in ")]}" and st:
+            call = st.pop()
+            if not any(st): r.append(c if call else " ")
+            continue
+        if not any(st): r.append(c)
+    return re.sub(r"\bif\b.*?\belse\b", " , ", "".join(r))
 
 
 def members(t):
@@ -103,6 +119,11 @@ def check(f):
             if not re.search(r" as \w|==|!=|<|>|\band\b|\bor\b|\bnot\b|\bin\b|\bis\b", tp):
                 if GENERIC.search(tp): out.append((n, "ERRO := genérica: " + e[:90]))
                 else:
+                    fl = flat(re.sub(r"\((?:[^()]|\([^()]*\))* as \w+\)(?:\.\w+)*", "TIPADO", e))
+                    if re.search(r" [-+*/%] ", fl) or " , " in fl:
+                        for x, y in re.findall(r"(?<![\w.\"])([a-z_]\w*)((?:\.\w+|\[\]|\(\))+)", fl):
+                            ty = typ(x)
+                            if ty is not None and ty.split("[")[0] in ("", "Variant", "RefCounted", "Object", "Dictionary", "Array") and not re.search(r"\.(?:size|length)\(\)$", y): out.append((n, "ERRO := conta com valor sem tipo (%s: %s): %s" % (x, ty or "Variant", e[:80]))); break
                     h = re.match(r"^-?(\w+)((?:\.\w+|\[\]|\(\))*)$", tp)
                     if h and h.group(2):
                         ty = typ(h.group(1)); ch = h.group(2)
@@ -117,6 +138,8 @@ def check(f):
             if p and (a, k) not in seen:
                 ms = mof(p)
                 if k not in ms and k not in NATIVE and "*" not in ms: seen.add((a, k)); out.append((n, "ERRO %s.%s não existe em %s" % (a, k, p)))
+    fn = re.findall(r"^(?:static )?func (\w+)", t, re.M)
+    for x in sorted(set(y for y in fn if fn.count(y) > 1)): out.append((0, "ERRO função repetida: " + x))
     if depth: out.append((0, "ERRO colchetes abertos no fim: %d" % depth))
     return [(f, a, b) for a, b in out]
 

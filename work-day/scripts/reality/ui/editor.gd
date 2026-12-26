@@ -393,7 +393,7 @@ func touch() -> void:
 
 # ------------------------------------------------------------------ painel
 
-func _restore(y: int) -> void:
+func _keep_scroll(y: int) -> void:
 	## Refazer a aba não pode jogar a pessoa de volta para o topo da lista.
 	await get_tree().process_frame
 	if is_instance_valid(_scroll):
@@ -403,7 +403,7 @@ func _restore(y: int) -> void:
 func show_tab(id: String) -> void:
 	var keep := _scroll.scroll_vertical if tab == id else 0
 	tab = id
-	_restore.call_deferred(keep)
+	_keep_scroll.call_deferred(keep)
 	for t: String in _tabs:
 		L.dressed(_tabs[t], t == id)
 	K.clear(_panel)
