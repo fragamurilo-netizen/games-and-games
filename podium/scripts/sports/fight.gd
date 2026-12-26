@@ -338,6 +338,9 @@ func _tick(dt: float) -> void:
 			_ai(dt)
 			for i in 2:
 				_step_f(i, dt)
+				# quem sai da troca recupera a cabeça aos poucos
+				if not tkd and F[i]["st"] == "livre" and float(F[i]["hp"]) < 72.0:
+					F[i]["hp"] = minf(72.0, float(F[i]["hp"]) + dt * 1.5)
 			_sep()
 			if st == "luta" and clock <= 0.0:
 				_end_round()
@@ -456,6 +459,25 @@ static func _evades(dk: String, kind: String, low: bool, rope: int) -> bool:
 	return false
 
 
+## Luta tem ondas: os dois se estudam, um entra e troca, os dois saem e respiram. Sem isso era troca de golpes sem parar.
+func _fase(i: int) -> String:
+	var f: Dictionary = F[i]
+	var ate := float(f.get("fase_t", 0.0))
+	if t >= ate:
+		var agora := str(f.get("fase", "sai"))
+		var L := lv() if i == 1 else 0.6
+		var cansado := 1.0 - float(f["sta"]) / 100.0
+		var nova := "estuda" if agora == "sai" else ("troca" if agora == "estuda" else "sai")
+		var dur := {"estuda": rng.randf_range(1.0, 2.6), "troca": rng.randf_range(1.0, 2.4), "sai": rng.randf_range(0.5, 1.2)}
+		# quem pressiona estuda menos; no fim do round todo mundo aperta
+		if str(f["plan"]) == "pressionar" or clock < 7.0:
+			dur["estuda"] *= 0.55
+			dur["troca"] *= 1.35
+		f["fase"] = nova
+		f["fase_t"] = t + float(dur[nova]) * lerpf(1.15, 0.85, L) * (1.0 + (0.7 * cansado if nova != "troca" else -0.35 * cansado))
+	return str(f.get("fase", "estuda"))
+
+
 func _ai(dt: float) -> void:
 	var f: Dictionary = F[1]
 	var o: Dictionary = F[0]
@@ -496,12 +518,17 @@ func _ai(dt: float) -> void:
 	if float(f["think"]) > 0.0 or f["st"] != "livre":
 		return
 	f["think"] = rng.randf_range(0.16, 0.52) * lerpf(1.5, 0.72, L)
+	var fase := _fase(1)
 	if float(f["gdt"]) <= 0.0 and rng.randf() < (0.14 if not tkd else 0.30) and float(f["sta"]) > 30.0:
 		f["gdt"] = 0.5 if not tkd else 0.8
 		f["gl"] = false
 	var want := 1.28 if tkd else 0.98
 	if str(f["plan"]) == "contra":
 		want += 0.12
+	if fase == "estuda":
+		want += 0.34 if not tkd else 0.26
+	elif fase == "sai":
+		want += 0.62 if not tkd else 0.45
 	var fp: Vector3 = f["pos"]
 	if int(f["rope"]) > 0 or (tkd and Vector2(fp.x, fp.z).length() > lim - 0.9):
 		# encurralado: gira para sair
@@ -519,11 +546,17 @@ func _ai(dt: float) -> void:
 	var eager := (0.56 + 0.45 * L) * (0.36 if tkd else 1.0) * (1.2 if str(f["plan"]) == "pressionar" else 1.0)
 	if int(o["rope"]) > 0:
 		eager *= 1.3
+	if fase == "estuda":
+		eager *= 0.24          # mede a distância com um jab solto
+	elif fase == "sai":
+		eager = 0.0
+	else:
+		eager *= 1.15
 	if float(f["contra"]) > 0.0:
 		eager = 1.0
 	if d < want + 0.22 and float(f["sta"]) > 18.0 and rng.randf() < eager:
 		var r := rng.randf()
-		var k := "a" if r < 0.42 else ("b" if r < 0.72 else ("x" if r < 0.88 else "y"))
+		var k := "a" if r < (0.42 if fase != "estuda" else 0.86) else ("b" if r < 0.72 else ("x" if r < 0.88 else "y"))
 		# trabalha o corpo quando o jogador vive de guarda alta; gira na cabeça quando arrisca
 		var low: bool = not tkd and rng.randf() < (0.22 + (0.3 if o["gd"] and not o["gl"] else 0.0))
 		_start(1, k, low, tkd and rng.randf() < 0.35 + 0.2 * L)
@@ -810,7 +843,8 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		var push := ((o["pos"] as Vector3) - (f["pos"] as Vector3)).normalized() * (0.30 if full else 0.16) * (1.0 if str(m["l"]).begins_with("pe") else 0.3)
 		o["pos"] = (o["pos"] as Vector3) + push
 	else:
-		var dm := float(m["dmg"]) * pw * 0.8
+		# luta olímpica se decide nos pontos: a queda vem do golpe limpo em cima de quem já está balançado
+		var dm := float(m["dmg"]) * pw * 0.64
 		if low:
 			# golpe ao corpo: tira fôlego mais do que vida
 			o["sta"] = maxf(0.0, float(o["sta"]) - dm * 1.5)
@@ -946,7 +980,7 @@ func _counting(dt: float) -> void:
 	# três quedas no mesmo round (ou quatro na luta) encerram
 	var out: bool = int(o["kdr"]) >= 3 or int(o["kd"]) >= 4
 	if rise >= 1.0 and count < 10.0 and not out:
-		o["hp"] = 42.0
+		o["hp"] = 58.0
 		o["sta"] = 70.0
 		o["st"] = "livre"
 		(o["a"] as Athlete).play("guarda", {"blend": 0.35})
@@ -1323,7 +1357,15 @@ func _bot(_dt: float) -> void:
 		# emenda a combinação
 		Ctl.bot_btn[["b", "x", "a"][int(f["combo"]) % 3]] = int(t * 60) % 2 == 0
 		return
-	if d < want + 0.15 and int(t * 60) % (19 if not tkd else 34) == 0 and float(f["sta"]) > 20:
+	var fase := _fase(0)
+	if fase == "sai" and int(f["rope"]) == 0:
+		Ctl.bot_dir = Vector2(-0.7 if d < want + 0.7 else 0.0, 0.8 if int(t * 0.8) % 2 == 0 else -0.8)
+		return
+	if fase == "estuda":
+		Ctl.bot_dir.x = 0.6 if d > want + 0.42 else (-0.5 if d < want + 0.2 else 0.0)
+		if int(t * 60) % 60 != 0:
+			return
+	if d < want + (0.15 if fase != "estuda" else 0.5) and int(t * 60) % (19 if not tkd else 34) == 0 and float(f["sta"]) > 20:
 		var k: String = ["a", "b", "a", "x", "b", "y"][int(t * 3) % 6]
 		Ctl.bot_btn[k] = true
 		if not tkd and int(t * 1.3) % 3 == 0:

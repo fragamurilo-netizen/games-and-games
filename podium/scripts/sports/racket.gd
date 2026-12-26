@@ -106,6 +106,7 @@ var server := 0
 var rally := 0
 var serve_u := -1.0
 var srv_n := 1                     # primeiro ou segundo saque (tênis)
+var corte := true                 # começo de partida: aparecem na marca, sem caminhada
 var srv_box := 1.0                 # lado (sinal de x) da área de saque que vale
 var pts2 := [0, 0]                 # pontos do game
 var games := [0, 0]                # games do set (tênis) ou games ganhos
@@ -389,6 +390,7 @@ func _match() -> void:
 		if live:
 			hud.say("RIVAL: " + style.to_upper(), "%s · ponto fraco: %s" % [STYLES[style], WEAK[weak]], Hud.WHITE, 2.6))
 	srv_n = 1
+	corte = true
 	_new_point()
 	_board()
 
@@ -415,14 +417,7 @@ func _new_point() -> void:
 	mark.visible = false
 	spin_now = Vector2.ZERO
 	slow = 1.0
-	var sx := 1.0
-	match kind:
-		"tenis":
-			sx = 1.0 if (pts2[0] + pts2[1]) % 2 == 0 else -1.0
-		"badminton":
-			sx = 1.0 if int(pts2[server]) % 2 == 0 else -1.0
-		"squash":
-			sx = 1.0 if int(F[server].get("box", 0)) % 2 == 0 else -1.0
+	var lug := _lugares(server, pts2[0] + pts2[1], int(pts2[server]), int(F[server].get("box", 0)))
 	for i in 2:
 		var f: Dictionary = F[i]
 		f["stroke"] = ""
@@ -431,19 +426,41 @@ func _new_point() -> void:
 		f["k"] = -1.0
 		if srv_n == 1:
 			f["posz"] = 0
+		# entre um ponto e outro os dois caminham até a marca; só no começo da partida já aparecem nela
+		f["lugar"] = lug[i]
+		if corte or (lug[i] as Vector3).distance_to(f["p"]) > 9.0:
+			f["p"] = lug[i]
+			f["v"] = Vector3.ZERO
+	corte = false
+	# a área de saque que vale: na diagonal de quem saca
+	var sp: Vector3 = lug[server]
+	srv_box = -signf(sp.x) if kind != "mesa" else 0.0
+
+
+## Onde cada um fica para o saque de `sv`, com a soma de pontos, os pontos e a caixa de quem saca.
+func _lugares(sv: int, soma: int, meus: int, caixa: int) -> Array:
+	var par := soma if kind == "tenis" else (meus if kind == "badminton" else caixa)
+	var sx := 1.0 if par % 2 == 0 else -1.0
+	var r := [Vector3.ZERO, Vector3.ZERO]
+	for i in 2:
 		match kind:
 			"tenis":
-				f["p"] = Vector3(sx * _sgn(i) * (0.7 if i == server else 2.6), 0, _sgn(i) * (12.1 if i == server else float(c["base"][1])))
+				r[i] = Vector3(sx * _sgn(i) * (0.7 if i == sv else 2.6), 0, _sgn(i) * (12.1 if i == sv else float(c["base"][1])))
 			"badminton":
-				f["p"] = Vector3(sx * _sgn(i) * 0.9, 0, _sgn(i) * (2.5 if i == server else 3.6))
+				r[i] = Vector3(sx * _sgn(i) * 0.9, 0, _sgn(i) * (2.5 if i == sv else 3.6))
 			"squash":
-				f["p"] = Vector3(sx * 2.35, 0, -3.5) if i == server else Vector3(-sx * 1.7, 0, -2.2)
+				r[i] = Vector3(sx * 2.35, 0, -3.5) if i == sv else Vector3(-sx * 1.7, 0, -2.2)
 			_:
-				f["p"] = Vector3(_sgn(i) * 0.25, 0, _sgn(i) * float(c["base"][1]))
-		f["v"] = Vector3.ZERO
-	# a área de saque que vale: na diagonal de quem saca
-	var sp: Vector3 = F[server]["p"]
-	srv_box = -signf(sp.x) if kind != "mesa" else 0.0
+				r[i] = Vector3(_sgn(i) * 0.25, 0, _sgn(i) * float(c["base"][1]))
+	return r
+
+
+## Os dois já estão na marca para o saque?
+func _na_marca() -> bool:
+	for i in 2:
+		if (F[i]["p"] as Vector3).distance_to(F[i].get("lugar", F[i]["p"])) > 0.32:
+			return false
+	return true
 
 
 ## Texto do placar de um lado.
@@ -994,6 +1011,8 @@ func _serve(_dt: float) -> void:
 	for kd: Dictionary in kids:
 		if int(kd["st"]) != 0 and st_t < 2.4:
 			serve_t0 = st_t + 0.2
+	if serve_u <= 0.0 and st_t < 4.0 and not _na_marca():
+		serve_t0 = maxf(serve_t0, st_t + (0.40 if kind == "tenis" else 0.22))
 	if st_t < serve_t0:
 		serve_u = -1.0
 		press_t = -9.0
@@ -2009,7 +2028,23 @@ func _walk(i: int, dt: float) -> void:
 			want.x = Ctl.dir.x * run * 0.8
 		if i == 0 and kind == "squash" and absf(Ctl.dir.y) > 0.3:
 			want.z = -Ctl.dir.y * run * 0.8
-	var acc := 30.0 if kind != "mesa" else 22.0
+	elif st in ["ponto", "falta"] and st_t > 0.35:
+		# respira, vira e caminha para a próxima marca
+		var sv := server
+		var w := int(get_meta("vencedor", server))
+		if st == "ponto" and kind in ["badminton", "squash"]:
+			sv = w
+		var l: Vector3 = _lugares(sv, pts2[0] + pts2[1], int(pts2[sv]), int(F[sv].get("box", 0)) + (1 if sv == server else 0))[i]
+		want = _caminha(p, l, 2.1)
+	elif st in ["saque", "pausa"] and f.has("lugar"):
+		var falta := (f["lugar"] as Vector3) - p
+		want = _caminha(p, f["lugar"], clampf(falta.length() / maxf(0.35, 1.35 - st_t), 1.7, 4.4))
+	# ninguém sai do lugar nem para de uma vez: a perna empurra, e a freada pede mais que a arrancada
+	var acc := (17.0 if kind != "badminton" else 19.0) if kind != "mesa" else 14.0
+	if want.dot(f["v"]) < 0.0 or want.length() < (f["v"] as Vector3).length():
+		acc *= 1.25
+	if st != "rali":
+		acc = 5.5
 	f["v"] = (f["v"] as Vector3).move_toward(want, acc * dt * (1.0 + 0.19 * dash))
 	var step := (f["v"] as Vector3) * dt
 	p += step
@@ -2033,6 +2068,12 @@ func _walk(i: int, dt: float) -> void:
 		var s := _sgn(i)
 		p.z = s * clampf(p.z * s, 0.7 if kind != "mesa" else 1.55, 17.0 if kind == "tenis" else (6.9 if kind == "badminton" else 3.6))
 	f["p"] = p
+
+
+## Velocidade de caminhada até um lugar, freando ao chegar.
+func _caminha(p: Vector3, l: Vector3, v: float) -> Vector3:
+	var d := Vector3(l.x - p.x, 0, l.z - p.z)
+	return d.limit_length(1.0) * minf(v, maxf(0.55, d.length() * 3.0)) if d.length() > 0.10 else Vector3.ZERO
 
 
 ## Squash: para onde ir depois de bater sem ficar no caminho do rival até a bola.
@@ -2093,14 +2134,26 @@ func _pose(dt: float) -> void:
 			var r := Strokes.one(a, keys, f["k"], ct, float(c["L"]))
 			_steps(f, r, v, dt, a, 0.6)
 			a.set_rig(r, 0.10)
+		elif st != "rali" and sp > 0.45 and (f["p"] as Vector3).distance_to(f.get("lugar", f["p"])) > (0.0 if st != "saque" else 0.9):
+			# entre os pontos: anda de frente para onde vai, raquete baixa
+			f["yaw"] = lerp_angle(float(f["yaw"]), wrapf(atan2(v.x, v.z) - base, -PI, PI), 1.0 - exp(-dt * 5.0))
+			a.guard_w = move_toward(a.guard_w, 0.0, dt * 3.0)
+			a.crouch = 0.0
+			a.drive(v, v, 0.0)
 		elif sp > 2.5:
 			var want := atan2(v.x, v.z) - base
 			# de costas para a rede só quando corre para trás de verdade
 			f["yaw"] = lerp_angle(float(f["yaw"]), wrapf(want, -PI, PI), 1.0 - exp(-dt * 12.0))
 			a.run_at(sp)
 		else:
-			f["yaw"] = lerp_angle(float(f["yaw"]), 0.0, 1.0 - exp(-dt * 12.0))
+			f["yaw"] = lerp_angle(float(f["yaw"]), 0.0, 1.0 - exp(-dt * (12.0 if st == "rali" else 4.5)))
 			var r := Strokes.one(a, Strokes.FOREHAND, 0.0)
+			if st == "rali" and hitter != i and tb < 0.34:
+				# passo de equilíbrio: um saltinho no instante em que o outro bate, e cai aberto para sair a qualquer lado
+				var u := tb / 0.34
+				r["hip"] = (r["hip"] as Vector3) + Vector3(0, 0.075 * sin(u * PI) - 0.05 * smoothstep(0.55, 1.0, u), 0)
+				for k: String in ["fl", "fr"]:
+					r[k] = (r[k] as Vector3) + Vector3((0.05 if k == "fl" else -0.05) * u, 0.07 * maxf(0.0, sin(u * PI * 1.25)), 0)
 			if sp > 0.5 or (a.mode == 3 and sp > 0.2):
 				# deslocamento de lado e recuo saem do movimento gravado, com a raquete na posição de espera
 				a.guard = r.duplicate()
@@ -2133,8 +2186,18 @@ func _ball_draw() -> void:
 		var f: Dictionary = F[server]
 		var a: Athlete = f["a"]
 		if serve_u < 0.0:
-			ball.position = a.palm(0) + Vector3(0, 0.04, 0)
+			var na_mao := a.palm(0) + Vector3(0, 0.04, 0)
+			ball.position = na_mao
+			if kind == "tenis" and _na_marca() and (f["v"] as Vector3).length() < 0.3:
+				# quica a bola antes de sacar, cada um no seu ritmo
+				var u := fposmod((st_t - float(f.get("chegou", st_t))) / 0.52, 1.0)
+				ball.position.y = lerpf(na_mao.y, float(BALL_R[kind]), sin(u * PI) if u < 1.0 else 0.0)
+				if not f.has("chegou"):
+					f["chegou"] = st_t
+			else:
+				f.erase("chegou")
 		else:
+			f.erase("chegou")
 			var hp := _hit_point(server)
 			var h := a.palm(0) + Vector3(0, 0.04, 0)
 			var u := clampf(serve_u, 0, 1.2)

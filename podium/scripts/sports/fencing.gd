@@ -197,7 +197,8 @@ func _engarde() -> void:
 	st_t = 0.0
 	for i in 2:
 		var f: Dictionary = F[i]
-		f["x"] = -2.0 if i == 0 else 2.0
+		if absf(float(f["x"]) - (-2.0 if i == 0 else 2.0)) > 0.6:
+			f["x"] = -2.0 if i == 0 else 2.0
 		f["st"] = "livre"
 		f["t"] = 0.0
 		f["v"] = 0.0
@@ -205,6 +206,7 @@ func _engarde() -> void:
 		f["k"] = 0.0
 		f["cool"] = 0.0
 		f["resp"] = 0.0
+		f["prep"] = rng.randf_range(0.8, 2.8)
 		f.erase("reage")
 		f.erase("visto")
 	hud.pop("EM GUARDA", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.34), 1.3)
@@ -217,7 +219,7 @@ func _tick(dt: float) -> void:
 		(lamps[i] as StandardMaterial3D).emission_energy_multiplier = 5.0 if lit[i] > 0.0 else 0.0
 	match st:
 		"guarda":
-			if st_t > 1.0:
+			if st_t > 0.8:
 				st = "luta"
 				Sfx.play("apito", 0.3)
 				hud.pop("ALLEZ!", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.34), 1.3)
@@ -234,9 +236,12 @@ func _tick(dt: float) -> void:
 		"toque":
 			for i in 2:
 				_move(i, dt)
+				if st_t > 0.75:
+					_volta(i, dt)
 			if st_t > 0.35:
 				slow = 1.0
-			if st_t > 1.7:
+			var no_lugar := absf(float(F[0]["x"]) + 2.0) < 0.5 and absf(float(F[1]["x"]) - 2.0) < 0.5
+			if st_t > 1.35 and (no_lugar or st_t > 2.5 or maxi(pts[0], pts[1]) >= TO_WIN):
 				if maxi(pts[0], pts[1]) >= TO_WIN or (extra and pts[0] != pts[1]):
 					st = "fim"
 					_finish_m(pts[0] > pts[1], "")
@@ -247,6 +252,7 @@ func _tick(dt: float) -> void:
 		"pausa":
 			for i in 2:
 				_move(i, dt)
+				_volta(i, dt)
 			if st_t > 2.6:
 				_engarde()
 	_pose()
@@ -255,6 +261,17 @@ func _tick(dt: float) -> void:
 	board_t -= dt
 	if board_t <= 0.0:
 		_board()
+
+
+## Depois do toque cada um volta andando para a linha de guarda.
+func _volta(i: int, dt: float) -> void:
+	var f: Dictionary = F[i]
+	if f["st"] != "livre":
+		return
+	var d := (-2.0 if i == 0 else 2.0) - float(f["x"])
+	f["mv"] = 0.0
+	f["v"] = lerpf(float(f["v"]), clampf(d * 3.0, -2.5, 2.5), 1.0 - exp(-dt * 7.0))
+	f["ph"] = float(f["ph"]) + float(f["v"]) * (1.0 if i == 0 else -1.0) * dt * 1.9
 
 
 ## Fim do tempo: próximo período, vitória de quem está na frente, ou minuto extra com prioridade sorteada.
@@ -382,6 +399,10 @@ func _ai(dt: float) -> void:
 	# na frente no placar e no fim do período: segura a distância
 	if pts[1] > pts[0] and clock < 8.0:
 		want = 3.0
+	f["prep"] = float(f.get("prep", 0.0)) - 0.30
+	var armado := float(f["prep"]) <= 0.0        # já estudou o bastante para atacar
+	if not armado:
+		want = 2.85 + 0.25 * sin(t * 1.7)
 	var ln: int = [0, 0, 1, 1, -1][rng.randi() % 5]
 	if (o["st"] == "presa" or float(o["cool"]) > 0.0) and g < 2.5:
 		# lâmina presa ou parada no vazio: ataca na hora
@@ -394,11 +415,20 @@ func _ai(dt: float) -> void:
 		f["mv"] = [-1.0, -0.6, 1.0, 0.0, 0.7][rng.randi() % 5]
 	if f["st"] != "livre":
 		return
+	if not armado:
+		# entra e sai da distância, mostra a lâmina, espera o outro errar o passo
+		f["mv"] = 1.0 if g < want - 0.25 else (-0.8 if g > want + 0.25 else [-0.7, 0.7, 0.0][rng.randi() % 3])
+		if g < 2.75 and rng.randf() < 0.07:
+			_act(1, "finta", ln)
+		elif g < 2.15 and rng.randf() < 0.35:
+			f["prep"] = 0.0
+		return
 	if g < 2.5 and rng.randf() < 0.06 + 0.12 * L:
 		_act(1, "finta", ln)
 		f["plan"] = 0.36
 	elif g < 2.42 + float(LINES[ln][1]) and rng.randf() < 0.15 + 0.24 * L:
 		_act(1, "afundo", ln)
+		f["prep"] = rng.randf_range(0.7, 2.4)
 	elif g < 3.1 and rng.randf() < 0.03 + 0.05 * L:
 		_act(1, "flecha", ln)
 	elif g < 2.4 and rng.randf() < 0.06 and float(f["cool"]) <= 0.0:
@@ -706,7 +736,14 @@ func _bot(dt: float) -> void:
 		Ctl.bot_btn["b"] = true
 		# lê a linha em três quartos das vezes
 		Ctl.bot_dir.y = float(int(o["line"])) if z > 0.25 else [1.0, 0.0, -1.0][int(t * 7.0) % 3]
+	elif float(f.get("prep", 0.0)) > 0.0:
+		f["prep"] = float(f["prep"]) - dt
+		var quer := 2.8 + 0.3 * sin(t * 2.1 + 1.0)
+		Ctl.bot_dir.x = clampf((g - quer) * 2.5, -1.0, 1.0)
+		if g < 2.1:
+			f["prep"] = 0.0
 	elif g < 2.4 and int(t * 60) % 40 == 0:
+		f["prep"] = 0.8 + 1.6 * z
 		_bot_attack([0.0, 1.0, -1.0, 0.0, 1.0][int(t * 0.9) % 5], 0.04 if z > 0.7 else 0.25)
 
 
