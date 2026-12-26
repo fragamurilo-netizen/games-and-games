@@ -21,7 +21,6 @@ func _ready() -> void:
 	seed(823)
 	Save.dry = true
 	AthleteBody.warm_up()
-	add_child(Sfx.new())
 	Sport.draw_anim = true
 	Diretor.force = true
 	Hud.calm = false

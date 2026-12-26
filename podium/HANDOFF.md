@@ -31,7 +31,7 @@ a lente própria. As opções de estabilização e destaque da bola são indepen
   dez avisos de alto-falante em português brasileiro. Os avisos gerados no Sound têm
   transcrição em `data/comentarios.json`. A opção Chamadas da arena controla a locução local.
 - A verificação automática inclui `portrait_test`, `effort_test`, `athlete_shot_test`,
-  `net_detail_test` e `control_contact_test`. Para fotos dos dois últimos, use por exemplo
+  `arena_audio_test`, `net_detail_test` e `control_contact_test`. Para fotos dos dois últimos, use por exemplo
   `bash tools/run.sh --foto control_contact_test --out=/tmp/toque`. Em `play_test`,
   `--cam=4` ativa primeira pessoa e `--cam=5` ativa a vista tática.
 
