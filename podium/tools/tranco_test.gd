@@ -95,7 +95,7 @@ func _run(id: String, a: Dictionary) -> void:
 							osso[B[k]] = int(osso.get(B[k], 0)) + 1
 				if hit:
 					jolts += 1
-					var nm := "%s/%d" % [at.clip, at.mode]
+					var nm := "%s/%d%s%s%s" % [at.clip, at.mode, "+ik" if not at.ik.is_empty() else "", "+" + at.emo if at.emo != "" else "", "~" if at.inertia.on else ""]
 					who[nm] = int(who.get(nm, 0)) + 1
 				for f in 2:
 					var y: float = (ft[f] as Vector3).y - at.global_position.y
@@ -113,7 +113,7 @@ func _run(id: String, a: Dictionary) -> void:
 	var tops: Array = who.keys()
 	tops.sort_custom(func(x: String, y: String) -> bool: return who[x] > who[y])
 	var tx := ""
-	for k in mini(4, tops.size()):
+	for k in mini(9, tops.size()):
 		tx += " %s=%d" % [tops[k], who[tops[k]]]
 	var bx := ""
 	for b: int in osso:

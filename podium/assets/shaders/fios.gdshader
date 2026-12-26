@@ -120,6 +120,8 @@ void fragment() {
 	c *= mix(vec3(1.0), vec3(0.72,0.59,0.48) * (1.0 - 0.23 * root + 0.19 * (fio.x - 0.5)), copper);
 	c *= mix(0.88, 1.0, smoothstep(0.21, 0.88, fio.y));
 	c *= mix(0.85, 1.18, ribbon) * mix(1.0, 0.43 + 0.09 * ribbon, molha);
+	// cabelo crespo prende a luz entre os cachos: escuro por dentro, sem o tom de poeira nas pontas
+	c *= mix(1.0, mix(0.52, 0.85, smoothstep(0.03, 0.14, l)), crespo);
 	tinta = c;
 	// entre as camadas o cabelo faz sombra nele mesmo
 	float fundo = mix(0.45, 1.0, smoothstep(0.0, 0.45, fio.z)) * mix(0.62, 1.0, smoothstep(0.0, 0.25, fio.y));

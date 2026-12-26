@@ -56,6 +56,11 @@ float frente(float a, float b) {
 	return clamp(1.0 + (a - b) / max(0.03 * max(a, b), 0.0000001), 0.0, 1.0);
 }
 
+// Cor que não existe: sem número, infinita ou negativa. Uma só delas, borrada pela lente, vira uma mancha preta.
+bool ruim(vec3 v) {
+	return any(isnan(v)) || any(isinf(v)) || min(v.r, min(v.g, v.b)) < -0.0005;
+}
+
 void main() {
 	ivec2 q = ivec2(gl_GlobalInvocationID.xy);
 	if (q.x >= p.tam.x || q.y >= p.tam.y) {
@@ -96,8 +101,18 @@ void main() {
 		return;
 	}
 	vec4 c = texelFetch(cor, q, 0);
-	if (any(isnan(c)) || any(isinf(c))) {
-		c = vec4(0.0, 0.0, 0.0, 1.0);          // um ponto inválido não pode se espalhar pelo rastro
+	if (ruim(c.rgb)) {
+		// um ponto inválido não pode se espalhar pelo rastro: vale a média dos vizinhos
+		vec4 m = vec4(0.0);
+		ivec2 fim = textureSize(cor, 0) - 1;
+		for (int k = 0; k < 8; k++) {
+			ivec2 d = ivec2[8](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(2, 1), ivec2(-2, 1), ivec2(1, -2), ivec2(-1, 2))[k];
+			vec4 v = texelFetch(cor, clamp(q + d, ivec2(0), fim), 0);
+			if (!ruim(v.rgb)) {
+				m += vec4(min(v.rgb, vec3(24.0)), 1.0);
+			}
+		}
+		c = vec4(m.rgb / max(m.a, 1.0), 1.0);
 	}
 	if (p.modo == 3) {
 		imageStore(saida, q, c);
@@ -130,7 +145,7 @@ void main() {
 		// raio de meia passada para cada lado: o rastro é centrado na posição de agora
 		float w = f * cone(dist, ls * 0.5) + b * cone(dist, l0 * 0.5) + cilindro(dist, ls * 0.5) * cilindro(dist, l0 * 0.5) * 2.0;
 		vec3 am = texelFetch(cor, s, 0).rgb;
-		if (any(isnan(am)) || any(isinf(am))) {
+		if (ruim(am)) {
 			continue;
 		}
 		soma += min(am, vec3(24.0)) * w;

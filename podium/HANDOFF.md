@@ -17,6 +17,9 @@ mais interações e tempos de jogo equilibrados.
 | Refletor do ginásio mira a quadra e a arquibancada fica na penumbra | `salao.gdshaderinc`, global `quadra_luz` (`Lights._rig`) | `play_test --ev=basq_m --fotos=8` |
 | Campos, gols, áreas e raias nas medidas oficiais. O futebol estava a 80% com o gol em tamanho real | `TeamSport.CFG`, `Rugby.RULES`, `esportes.json` | `quadras_test` |
 | Mão masculina no tamanho real | `MhBase.fit_limbs` | `antropo` |
+| Ombros no lugar: a captura vinha com a clavícula 18° a 32° acima do natural com o braço solto, com picos de 55°. Era o que mais deixava o corpo esquisito | `Athlete._ombros` | `ombro_test` |
+| O pé em balanço passa acima do chão em vez de patinar: o deslize médio do apoio caiu de 0,6 a 1,6 m/s para 0,15 a 0,4 | `Athlete._plant` (`_passa`) | `corpo_test` |
+| Torcida com roupa de rua e olho que vira sombra de longe; cadeira azul no lugar da roxa | `crowd.gdshader` (`roupa`), `Stage._mute` | `play_test --perto=2.6` |
 | Braço e mão não atravessam tronco nem coxa. Entra e sai aos poucos, sem tranco | `anim/volume.gd`, `Athlete._desvia` | `corpo_test` (`--sem` compara) |
 | Pele, cabelo, corte, barba, olhos e sardas saem juntos, da mesma origem | `core/looks.gd` | `face_shot --paises=...` |
 | Longe da bola o atleta fica em pé, pede passe, orienta, reclama, enxuga o suor. Gestos a dois: toque de mãos, mão no ombro, ajuda a levantar | `anim/vida.gd`, `anim/interacao.gd`, `Mover.solto` e `Mover.par` | `tranco_test` |
@@ -40,7 +43,7 @@ quatro. Mais longas de propósito: pentatlo (9 min) e beisebol (7). A abertura d
 os menus novos.
 
 **Falta desta etapa:** medir em placa de vídeo real (o desfoque pede vetores de movimento, o que redesenha a torcida);
-pernas que se cruzam ainda não são tratadas; iluminação global em tempo real continua fora; rosto muito de perto ainda
+as pernas ainda se cruzam em até 1,2% dos quadros (antes, até 4%); iluminação global em tempo real continua fora; rosto muito de perto ainda
 denuncia o modelo.
 
 ### Movimento com bola e equipamentos

@@ -146,7 +146,10 @@ vec3 relevo(vec3 nr, vec3 pv, float alt) {
 	vec3 r2 = cross(nr, dx);
 	float det = dot(dx, r1);
 	vec3 g = sign(det) * (dFdx(alt) * r1 + dFdy(alt) * r2);
-	return normalize(abs(det) * nr - g);
+	// triângulo de lado para a câmera: sem isto a divisão por zero virava um ponto preto na torcida
+	vec3 v = abs(det) * nr - g;
+	float m = dot(v, v);
+	return m > 1e-20 && abs(det) > 1e-12 ? v * inversesqrt(m) : nr;
 }
 void fragment() {
 	vec3 c = cc;
