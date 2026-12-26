@@ -542,7 +542,12 @@ void fragment() {
 		if (pattern == 11 && metal > 0.35) {
 			metal_finish = mix(metal, arm.b, 0.25);
 		}
-		r0 = clamp(mix(r0, arm.g, 0.48), 0.11, 0.99);
+		if (cv_luz_liga > 0.5) {
+			// na casa cada acabamento guarda o próprio brilho; o mapa só diz onde ele muda
+			r0 = clamp(r0 + (arm.g - textureLod(map_arm, tex_uv, 12.0).g) * 1.15, 0.09, 1.0);
+		} else {
+			r0 = clamp(mix(r0, arm.g, 0.48), 0.11, 0.99);
+		}
 		if (rotate_pile) {
 			detail.xy = vec2(-detail.y, detail.x);
 		}
@@ -571,6 +576,26 @@ void fragment() {
 			albedo *= 1.0 - 0.14 * near * smoothstep(0.55, 0.15, tuft);
 		}
 	}
+	float brilho = 0.5;
+	if (cv_luz_liga > 0.5) {
+		if (pattern == 3 || pattern == 16 || pattern == 6) {
+			// nenhuma peça assenta no mesmo plano: cada uma devolve a janela num lugar um pouco diferente
+			vec2 peca = floor(uv / scale);
+			vec2 torto = (hash22(peca + 0.7) - 0.5) * (pattern == 6 ? 0.007 : 0.014);
+			n = normalize(n + T * torto.x + B * torto.y);
+			r0 = clamp(r0 + (hash12(peca + 1.9) - 0.5) * 0.07, 0.06, 1.0);
+			brilho = 0.56;
+		} else if (pattern == 1 || pattern == 13) {
+			brilho = 0.30;                         // tinta fosca e lã quase não espelham
+		} else if (pattern == 10) {
+			brilho = 0.36;
+		}
+		if (r0 < 0.7 && fw < 0.03 && pattern != 10 && pattern != 13) {
+			// mão, pano e poeira: o polido nunca é igual na peça inteira
+			float uso = fbm(uv * 2.7 + 11.0) - 0.47;
+			r0 = clamp(r0 + uso * 0.20 * (1.0 - r0), 0.06, 1.0);
+		}
+	}
 	// A rotação da peça transporta também o relevo e a escovação.
 	n = normalize(MODEL_NORMAL_MATRIX * n);
 	albedo *= COLOR.rgb * tint.rgb;
@@ -597,6 +622,7 @@ void fragment() {
 	}
 	ROUGHNESS = mix(r0, 0.12, wet);
 	METALLIC = metal_finish;
+	SPECULAR = mix(brilho, 0.5, wet);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	// Verniz conserva a fibra sob o reflexo. Aço segue a direção da escovação.
 	if (pattern == 24 || pattern == 4) {

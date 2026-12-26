@@ -3,6 +3,7 @@ extends Node
 ## --tool=reality/luz_exportar --out=DIR. Depois: python3 tools/reality/luz_assar.py DIR
 ## Formato de casa.bin: n de triângulos (u32), depois por triângulo 9 floats de posição, 3 de cor e 3 de brilho.
 
+const Leave = preload("res://scripts/reality/leave.gd")
 const Plan := preload("res://scripts/reality/sim/plan.gd")
 const House := preload("res://scripts/reality/view/house.gd")
 const SEM_BRILHO := ["Embutidos", "Festao"]       # pontinhos: a luz deles já entra como luminária
@@ -53,6 +54,8 @@ func _material(m: Material) -> Array:
 			return [preto, preto, true]
 		"reality_fundo", "reality_pista", "":
 			return [Color(0.06, 0.06, 0.07), preto, false]
+		"reality_rotulo", "reality_fios":
+			return [Color(0.4, 0.4, 0.4), preto, false]
 		"reality_espelho":
 			return [Color(0.45, 0.45, 0.45), preto, false]
 		"reality_tela", "reality_led":
@@ -134,4 +137,4 @@ func _ready() -> void:
 	f.close()
 	print("triângulos: ", n, "; luminárias: ", luzes.size())
 	print(resumo)
-	get_tree().quit()
+	Leave.close(get_tree())
