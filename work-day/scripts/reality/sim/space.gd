@@ -81,8 +81,8 @@ func take(p: RefCounted, i: int) -> void:
 func leave(p: RefCounted) -> void:
 	if p.slot >= 0 and occ[p.slot] == p.id:
 		occ[p.slot] = -1
-	if p.slot >= 0 and slots[p.slot].has("gate") and (p.trip.is_empty() or host != null and host.get_ref().now >= float(p.trip["t1"])) and p.loc.distance_to(slots[p.slot]["pos"]) < 0.3:
-		p.loc = slots[p.slot]["gate"]        # quem larga a cama fica de pé ao lado dela, não no meio do colchão
+	if p.slot >= 0 and _doors.has(_spot(slots[p.slot]["pos"])) and (p.trip.is_empty() or host != null and host.get_ref().now >= float(p.trip["t1"])) and p.loc.distance_to(slots[p.slot]["pos"]) < 0.3:
+		p.loc = slots[p.slot]["approach"]    # quem larga a cama ou o sofá fica de pé ao lado, não no meio do estofado
 	p.slot = -1
 
 

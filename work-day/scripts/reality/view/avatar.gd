@@ -21,7 +21,7 @@ const CHAIR_STEP := 0.30           # para na frente da cadeira e recua ao sentar
 const EDGE := 0.50                 # de quem está em pé ao lado da cama até onde o quadril senta
 const DEFAULTS := {"pos": Vector3.ZERO, "yaw": 0.0, "pose": "em_pe", "moving": false, "visible": true, "talking": false,
 	"emotion": "neutro", "emo_w": 0.0, "energy": 0.8, "stress": 0.2, "seat": -1.0, "prop": "", "look_at": Vector3.INF, "sweat": 0.0,
-	"drunk": 0.0, "warp": false, "pair": {}, "door": Vector3.INF, "gate": Vector3.INF, "out": 0.0, "lag": 0.0}
+	"drunk": 0.0, "warp": false, "pair": {}, "door": Vector3.INF, "gate": Vector3.INF, "out": 0.0, "lag": 0.0, "pace": 0.0}
 const SEAT_H := {"sentado_borda": 0.0, "dormir": 0.5, "deitado": 0.5, "sol": 0.36, "deitado_junto": 0.56, "abdominal": 0.05, "supino": 0.495}
 
 static var view_cam: Camera3D = null
@@ -63,6 +63,7 @@ var _foam := 0.0
 var _cover: Cover
 var _gate := {}                    # beirada da cama para onde a simulação mandou, no mesmo formato
 var _getting_up := false
+var _pace := 0.0                   # m/s que a simulação (ou o jogador correndo) pede
 var _lag := 0.0                    # metros de caminho que faltam até onde a simulação já está
 var _bed := {}                     # cama onde está deitado: {g: onde fica em pé, y: para onde olha ali}
 var _rise := 0.0                    # segundos que faltam para terminar de sair da água
@@ -268,6 +269,7 @@ func tick(state: Dictionary, dt_jogo: float, dt_real: float) -> void:
 		face = lerp_angle(sim_yaw, float(pl["yaw"]), _pair_w)
 	_gate = {"g": st["gate"], "y": float(st["out"])} if (st["gate"] as Vector3).is_finite() else {}
 	_lag = float(st["lag"])
+	_pace = float(st["pace"])
 	pose = _move(target, face, pose, moving, warp, dt_jogo, dt_real)
 	_drive(st, pose, warp, dt_jogo, dt_real, other)
 
@@ -360,7 +362,7 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 			position = here + Vector3(sin(_yaw), 0, cos(_yaw)) * CHAIR_STEP
 			_vel = Vector3.ZERO
 			_shift_anim(CHAIR_STEP)
-			_left_seat = target
+			_left_seat = target if target.distance_to(here) < 0.25 else Vector3.INF
 		rotation.y = _yaw
 		_speed = 0.0
 		return "em_pe" if moving else pose
@@ -380,7 +382,8 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	var ratio := dt_jogo / maxf(dt_real, 0.0001) if dt_real > 0.0 else 1.0
 	# atrasado, o corpo aperta o passo; correr mesmo só se ficou muito para trás
 	var late := maxf(flat, _lag)
-	var top := minf(maxf(1.75, 1.75 * ratio) * (1.0 + maxf(0.0, late - 1.2) * 0.10), (2.15 if late < 9.0 else 3.3) * maxf(1.0, ratio))
+	var brisk := maxf(1.75, _pace * 1.12)
+	var top := minf(maxf(brisk, brisk * ratio) * (1.0 + maxf(0.0, late - 1.2) * 0.10), maxf(brisk, 2.15 if late < 9.0 else 3.3) * maxf(1.0, ratio))
 	var vel := Vector3(gap.x, 0, gap.z) * 6.5
 	if vel.length() > top:
 		vel = vel.normalized() * top
@@ -631,7 +634,7 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 
 static func _fade(from: String, to: String) -> float:
 	if (from in Anim.LYING) != (to in Anim.LYING):
-		return 2.7
+		return 2.7 if to in Anim.LYING else 2.2
 	if (from in Anim.MOUNT) != (to in Anim.MOUNT):
 		return 1.3
 	if Anim.seated(from) != Anim.seated(to):
@@ -712,6 +715,11 @@ func react(kind: String, force := 1.0, delay := 0.0) -> void:
 
 
 # ------------------------------------------------------------------ medidas e detalhe
+
+## De pé e livre para andar: já saiu da cadeira, da cama ou da água.
+func settled() -> bool:
+	return not _getting_up and _chair <= 0.0 and _rise <= 0.0
+
 
 func head_pos() -> Vector3:
 	if anim == null:

@@ -95,6 +95,7 @@ estilo de cada personagem pra n ficar irreal né...".
 Testes desta etapa, todos sem tela: `acts_test`, `cenas_test`, `avatar_test` (aceita `--poses=` e `--pares=`), `season_test`, `talk_test`,
 `quadro_test` (tempo do programa por quadro com 20 pessoas: 7 ms na nuvem). `avatar_shot --pecas=vestido_midi,regata+saia_curta` veste as peças pedidas.
 `passo_test` falha se alguém corre pela casa sem motivo e `movel_test` se alguém fica em pé dentro de móvel; os dois acompanham a casa em 1x.
+`controle_test` aperta W, A, S e D de verdade com o personagem deitado, sentado, comendo e treinando, e falha se ele ficar preso.
 `avatar_shot --folha=cama` (ou `bicicleta`) mostra quadro a quadro o deitar e o levantar.
 Na nuvem, com tela, rode **um `game_shot` por vez**: o desenho por processador chega a 11 GB de memória.
 

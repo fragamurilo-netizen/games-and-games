@@ -291,6 +291,7 @@ func _process(dt: float) -> void:
 			st["moving"] = _pl_speed > 0.1
 			if st["moving"]:
 				st["pose"] = "andar"
+				st["pace"] = _pl_speed
 			if p.conv < 0 and not (st["look_at"] as Vector3).is_finite() and cam.mode == 5:
 				# o corpo acompanha para onde você aponta a câmera
 				var f: Vector3 = -cam.cam.global_transform.basis.z
@@ -470,13 +471,21 @@ func _player_move(dt: float) -> void:
 		if _leaving > 0.55 and s.convs.has(p.conv):
 			s.player_walk_out()
 		return
-	if not p.act.is_empty() or not s.acts.fila.is_empty():
+	if not p.act.is_empty() or not s.acts.fila.is_empty() or p.slot >= 0 and p.trip.is_empty():
 		s.acts.drop(p)
+	var lay: OfficeLayout = s.space.layout
+	var me: Node3D = avatars[p.id]
+	var from: Vector3 = s.pos_at(p)
+	var far := Vector2(me.position.x - from.x, me.position.z - from.z).length() > 0.7
+	var body := Vector3(me.position.x, from.y, me.position.z)
+	if not me.settled() or far and lay.nav.is_point_solid(lay.to_cell(body)):
+		_pl_speed = 0.0            # espera o corpo levantar e sair do móvel, senão ele atravessa o que estiver no meio
+		return
+	if far:
+		from = body                # quem manda é onde a pessoa está na tela, não onde a simulação já chegou
 	var b := Basis(Vector3.UP, cam.yaw)
 	var dir := (b.x * m.x + b.z * m.y).normalized()
 	_pl_speed = 3.2 if Input.is_key_pressed(KEY_SHIFT) else 1.75
-	var from: Vector3 = s.pos_at(p)
-	var lay: OfficeLayout = s.space.layout
 	for tryd: Vector3 in [dir, Vector3(dir.x, 0, 0), Vector3(0, 0, dir.z)]:
 		var to: Vector3 = from + tryd * _pl_speed * dt
 		if tryd.length() > 0.1 and not lay.nav.is_point_solid(lay.to_cell(to + tryd * 0.12)):

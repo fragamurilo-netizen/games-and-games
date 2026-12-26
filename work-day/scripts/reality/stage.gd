@@ -13,6 +13,7 @@ const CLASH := ["discussao", "cara_a_cara", "empurrao", "copo_na_cara"]
 const CAMERA := ["careta", "dedo", "pose", "beijo_cam", "falar_camera", "xingar_producao", "abrir_voto", "cobrir_camera"]
 const PAIR_LEN := {"empurrao": 2.0, "copo_na_cara": 2.2, "separar": 5.0, "abraco": 3.2, "beijo": 3.4, "aperto_mao": 1.6, "high_five": 1.3, "consolar": 6.0, "sussurrar": 5.0}
 
+const MIN_PER_SEC := 1.0 / 1.5 # minutos de jogo por segundo em 1x, como no game.gd
 const AHEAD := 0.5            # o corpo mira meio metro à frente no caminho, então faz a curva em vez de cortar pela mesa
 
 var s: RefCounted
@@ -63,13 +64,13 @@ func travel(p: RefCounted) -> Array:
 
 
 ## O corpo sai atrasado (levanta da cadeira, sai da cama, vira) e a simulação já foi. Aqui ele segue o próprio caminho,
-## pelas portas e em volta dos móveis, em vez de correr em linha reta atrás do ponto. Devolve [posição, direção, andando, atraso].
+## pelas portas e em volta dos móveis, em vez de correr em linha reta atrás do ponto. Devolve [posição, direção, andando, atraso, passo].
 func _follow(p: RefCounted, avatars: Dictionary, warp: bool) -> Array:
 	var tr := travel(p)
 	var body: Node3D = avatars.get(p.id)
 	if body == null or warp or not body.visible or s.space.layout == null:
 		_trail.erase(p.id)
-		return tr + [0.0]
+		return tr + [0.0, 0.0]
 	var here := Vector3(body.position.x, 0.0, body.position.z)
 	var c: Dictionary = _trail.get(p.id, {})
 	if tr[2] and (c.is_empty() or c["t0"] != p.trip["t0"] or c["para"] != p.trip["para"]):
@@ -77,10 +78,11 @@ func _follow(p: RefCounted, avatars: Dictionary, warp: bool) -> Array:
 		c["t0"] = p.trip["t0"]
 		c["para"] = p.trip["para"]
 		c["sim"] = _lay(p.trip["de"], p.trip["para"])["len"]
+		c["v"] = float(c["sim"]) * MIN_PER_SEC / maxf(0.05, float(p.trip["t1"]) - float(p.trip["t0"]))
 		_trail[p.id] = c
 	if c.is_empty() or c["para"] != p.loc:
 		_trail.erase(p.id)
-		return tr + [0.0]
+		return tr + [0.0, 0.0]
 	# anda no caminho até o ponto mais perto do corpo, sem voltar
 	var best := INF
 	var at: float = c["s"]
@@ -96,10 +98,10 @@ func _follow(p: RefCounted, avatars: Dictionary, warp: bool) -> Array:
 		rem = float(c["sim"]) * (1.0 - clampf((s.now - float(p.trip["t0"])) / maxf(0.01, float(p.trip["t1"]) - float(p.trip["t0"])), 0.0, 1.0))
 	elif float(c["len"]) - at < 0.25:
 		_trail.erase(p.id)
-		return tr + [0.0]
+		return tr + [0.0, 0.0]
 	var goal := maxf(float(c["len"]) - rem, at)
 	var to := _on(c, minf(at + AHEAD, goal))
-	return [to[0], to[1], true, goal - at]
+	return [to[0], to[1], true, goal - at, c["v"]]
 
 
 func _lay(a: Vector3, b: Vector3) -> Dictionary:
@@ -141,7 +143,7 @@ func _state(p: RefCounted, avatars: Dictionary, warp: bool) -> Dictionary:
 	var tr := _follow(p, avatars, warp)
 	var moving: bool = tr[2]
 	var st := {"pos": tr[0], "yaw": tr[1], "moving": moving, "visible": p.in_house(), "talking": false, "emotion": p.emotion(), "emo_w": p.emo_level(), "energy": p.needs[3], "stress": p.emo[16],
-		"seat": -1.0, "prop": "", "cover": false, "shower": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": p.sweat, "tan": p.tan, "burn": p.burn, "drunk": p.drunk, "warp": false, "pair": {}, "lag": tr[3], "pose": "andar" if moving else "em_pe"}
+		"seat": -1.0, "prop": "", "cover": false, "shower": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": p.sweat, "tan": p.tan, "burn": p.burn, "drunk": p.drunk, "warp": false, "pair": {}, "lag": tr[3], "pace": tr[4], "pose": "andar" if moving else "em_pe"}
 	if moving:
 		return st
 	var slot: Dictionary = s.space.slots[p.slot] if p.slot >= 0 else {}
