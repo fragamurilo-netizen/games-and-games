@@ -38,7 +38,7 @@ var _escala := 1.0
 
 
 ## Acervos de gestos: cada esporte pode trazer o seu, no mesmo formato e com nomes próprios.
-const ACERVOS := ["lances", "lances_raquete", "lances_prancha"]
+const ACERVOS := ["lances", "lances_futebol", "lances_raquete", "lances_prancha"]
 
 
 static func load_all() -> void:
@@ -119,7 +119,7 @@ static func novo(n: String, p: Vector3, yaw: float, v: Vector3, hip: float, o :=
 	L.mirror = bool(o.get("mirror", false))
 	L.de = float(o.get("de", 0.0))
 	L.ate = float(o.get("ate", duracao(n)))
-	L.marco = instante(n, str(o.get("marco", "solta")))
+	L.marco = instante(n, str(o.get("marco", "toca" if (meta[n]["marcos"] as Dictionary).has("toca") else "solta")))
 	L.ritmo = (L.marco - L.de) / maxf(float(o["em"]), 0.05) if o.has("em") else float(o.get("ritmo", 1.0))
 	L.ritmo2 = float(o.get("ritmo2", clampf(L.ritmo, 0.9, 1.15)))
 	L.salto = float(o.get("salto", 1.0))
@@ -137,7 +137,8 @@ static func novo(n: String, p: Vector3, yaw: float, v: Vector3, hip: float, o :=
 		var g: Vector3 = o["mira"]
 		var c: Vector3 = o.get("para", p)
 		if Vector2(g.x - c.x, g.z - c.z).length() > 0.1:
-			L._yt = atan2(g.x - c.x, g.z - c.z)
+			# num chute a bola não sai para onde o peito aponta, e sim para onde o pé vai
+			L._yt = atan2(g.x - c.x, g.z - c.z) - float(meta[n].get("rumo", 0.0)) * sg
 	# quanto do giro da captura cabe no giro que falta; o resto se acerta nos primeiros passos
 	var falta := wrapf(L._yt - yaw, -PI, PI)
 	var gira := ym - y0

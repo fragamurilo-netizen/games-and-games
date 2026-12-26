@@ -74,6 +74,14 @@ func _ready() -> void:
 			ball.visible = at.bola != Vector3.INF
 			if ball.visible:
 				ball.position = at.global_transform * at.bola
+			elif L != null and (Lance.meta[nome]["marcos"] as Dictionary).has("toca"):
+				# chute: a bola espera no chão e sai no contato, para o +Z
+				ball.visible = true
+				ball.scale = Vector3.ONE * 0.92
+				if L.t <= L.marco:
+					ball.position = at.global_transform * L.bola(L.t)
+				else:
+					ball.position += Vector3(0, 0.6, 9.0) * float(a["dt"])
 			var an := deg_to_rad(float(a["ang"]))
 			var f := Vector3(m.p.x, 1.25 + m.y * 0.4, m.p.z)
 			cam.look_at_from_position(f + Vector3(sin(an), 0.12, cos(an)) * 6.6, f)

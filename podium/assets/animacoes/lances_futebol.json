@@ -1,0 +1,107 @@
+{
+ "fps": 60,
+ "quadros": 1081,
+ "raio": 0.11347,
+ "lances": {
+  "passe_a": {
+   "quadros": 102,
+   "duracao": 1.7,
+   "fonte": "CMU 10_03",
+   "marcos": {
+    "toca": 0.795
+   },
+   "rumo": 0.3909,
+   "inicio": 0
+  },
+  "passe_b": {
+   "quadros": 107,
+   "duracao": 1.7833,
+   "fonte": "CMU 10_05",
+   "marcos": {
+    "toca": 0.875
+   },
+   "rumo": 0.1498,
+   "inicio": 102
+  },
+  "passe_c": {
+   "quadros": 115,
+   "duracao": 1.9167,
+   "fonte": "CMU 10_06",
+   "marcos": {
+    "toca": 0.875
+   },
+   "rumo": 0.3736,
+   "inicio": 209
+  },
+  "toque_a": {
+   "quadros": 90,
+   "duracao": 1.5,
+   "fonte": "CMU 10_01",
+   "marcos": {
+    "toca": 0.735
+   },
+   "rumo": 0.346,
+   "inicio": 324
+  },
+  "toque_b": {
+   "quadros": 99,
+   "duracao": 1.65,
+   "fonte": "CMU 10_02",
+   "marcos": {
+    "toca": 0.83
+   },
+   "rumo": 0.4362,
+   "inicio": 414
+  },
+  "chute_a": {
+   "quadros": 120,
+   "duracao": 2.0,
+   "fonte": "CMU 11_01",
+   "marcos": {
+    "toca": 0.925
+   },
+   "rumo": 0.123,
+   "inicio": 513
+  },
+  "chute_b": {
+   "quadros": 117,
+   "duracao": 1.95,
+   "fonte": "CMU 74_04",
+   "marcos": {
+    "toca": 0.985
+   },
+   "rumo": 0.3568,
+   "inicio": 633
+  },
+  "chute_c": {
+   "quadros": 111,
+   "duracao": 1.85,
+   "fonte": "CMU 74_06",
+   "marcos": {
+    "toca": 0.965
+   },
+   "rumo": 0.2591,
+   "inicio": 750
+  },
+  "chute_d": {
+   "quadros": 111,
+   "duracao": 1.85,
+   "fonte": "CMU 74_05",
+   "marcos": {
+    "toca": 0.985
+   },
+   "rumo": 0.3305,
+   "inicio": 861
+  },
+  "bico_a": {
+   "quadros": 109,
+   "duracao": 1.8167,
+   "fonte": "CMU 74_03",
+   "marcos": {
+    "toca": 0.895
+   },
+   "rumo": 0.2241,
+   "inicio": 972
+  }
+ }
+}

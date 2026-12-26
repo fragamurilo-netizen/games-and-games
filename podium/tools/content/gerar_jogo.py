@@ -8,8 +8,9 @@
 * guarda.{bin,json}: acervo de quem marca (base baixa, passada lateral, recuo).
 * lances.{bin,json}: gestos inteiros a 60 quadros por segundo (arremesso, bandeja, giro, chute, passe...), com o caminho do corpo
   no chão, a altura do salto, a bola na mão e o apoio dos pés separados, para o jogo poder levar o gesto até o alvo.
+* lances_futebol.{bin,json}: o mesmo, para passes e chutes, com o ponto do contato e o rumo que o pé leva.
 
-Uso: python3 tools/content/gerar_jogo.py <pasta cmu-mocap/data> [quique|guarda|lances ...]
+Uso: python3 tools/content/gerar_jogo.py <pasta cmu-mocap/data> [quique|guarda|lances|lances_futebol ...]
 """
 import json
 import os
@@ -64,6 +65,21 @@ LANCES = {
     "segura": ("102_20", 0.12, 1.45, {}, "A0.12-1.45"),
     "passe_alto": ("15_12", 23.80, 24.95, {"solta": 24.34}, "A23.80-24.34"),
 }
+
+# Futebol: chutes numa bola de verdade (10 e 11: de chapa e com força) e com o peito do pé (74). O instante é o contato.
+FUTEBOL = {
+    "passe_a": ("10_03", 0.35, 2.05, {"toca": 1.145}, "C"),
+    "passe_b": ("10_05", 1.62, 3.40, {"toca": 2.495}, "C"),
+    "passe_c": ("10_06", 2.55, 4.45, {"toca": 3.425}, "C"),
+    "toque_a": ("10_01", 4.25, 5.75, {"toca": 4.985}, "C"),
+    "toque_b": ("10_02", 2.10, 3.75, {"toca": 2.930}, "C"),
+    "chute_a": ("11_01", 2.45, 4.45, {"toca": 3.375}, "C"),
+    "chute_b": ("74_04", 0.35, 2.30, {"toca": 1.335}, "P"),
+    "chute_c": ("74_06", 0.45, 2.30, {"toca": 1.415}, "P"),
+    "chute_d": ("74_05", 0.45, 2.30, {"toca": 1.435}, "P"),
+    "bico_a": ("74_03", 0.90, 2.70, {"toca": 1.795}, "P"),
+}
+RF = 0.11 / HIP                    # raio da bola de futebol
 
 
 def le(folder, fid):
@@ -387,7 +403,7 @@ def segura(C, i, m):
 
 
 def lance(folder, nome):
-    fid, a, b, marcos, bola = LANCES[nome]
+    fid, a, b, marcos, bola = (LANCES | FUTEBOL)[nome]
     C = corpo(folder, fid, a, b)
     n = len(C["t"])
     sel = np.arange(n)
@@ -408,7 +424,27 @@ def lance(folder, nome):
     rz = np.stack([d[:, 0] * c0 - d[:, 1] * s0, d[:, 0] * s0 + d[:, 1] * c0], 1)
     ball = np.zeros((n, 3))
     mao = np.zeros((n, 2))
-    if bola.startswith("Q"):
+    rumo = None
+    if bola in ("C", "P"):
+        # a bola espera parada no chão, no ponto onde o pé direito a encontra; o rumo é para onde o pé vai nesse instante,
+        # contado da frente do corpo
+        i = int(round((marcos["toca"] - a) * F))
+        T, D = X[:, OURS.index(18)], X[:, OURS.index(29)]
+        v = ((T[i + 2] - T[i - 2]) + (D[i + 2] - D[i - 2]))[[0, 2]]
+        v /= np.linalg.norm(v)
+        pe = (D[i] - T[i])[[0, 2]]
+        chapa = abs(np.degrees(np.arctan2(pe[0] * v[1] - pe[1] * v[0], pe @ v)))
+        # de chapa a bola sai do meio do pé; de peito de pé, da ponta
+        c = (T[i] * 0.45 + D[i] * 0.55)[[0, 2]] + v * (RF + 0.035 / HIP)
+        if bola == "P":
+            c = T[i - 1:i + 2].mean(0)[[0, 2]] + v * (RF + 0.10 / HIP)
+        rumo = float(np.angle(np.exp(1j * (np.arctan2(v[0], v[1]) - yaw[i]))))
+        for j in range(n):
+            x = loc(c - root[j], j)
+            ball[j] = [x[0], RF, x[1]]
+        print("  %s chapa %.0f°, tornozelo a %.2f, ponta a %.2f, rumo %.0f°, bola local (%.2f, %.2f)" % (
+            nome, chapa, T[i, 1], D[i, 1], np.degrees(rumo), ball[i, 0], ball[i, 2]))
+    elif bola.startswith("Q"):
         pos, mao, _, _ = trilha_da_bola(C, le_quiques(bola[1:], a), 1)
         for i in range(n):
             x = loc(pos[i, [0, 2]] - root[i], i)
@@ -439,6 +475,8 @@ def lance(folder, nome):
     dados = np.concatenate([hip, rz, (yaw - yaw[0])[:, None], alt[:, None], ball, mao, st[:, 2:4]], 1).astype("<f4")
     assert dados.shape[1] == 14
     info = {"quadros": n, "duracao": round(n / F, 4), "fonte": "CMU " + fid, "marcos": {k: round(v - a, 3) for k, v in marcos.items()}}
+    if rumo is not None:
+        info["rumo"] = round(rumo, 4)
     r = {k: int(round((v - a) * F)) for k, v in marcos.items()}
     print(nome, n, "salto %.2f" % alt.max(), "avanço %.2f" % np.linalg.norm(rz[-1]), "giro %.0f" % np.degrees(yaw[-1] - yaw[0]),
           {k: "mão %.2f bola %.2f alt %.2f v %.1f" % (C["palma"][1][0][i, 1], ball[i, 1] + alt[i], alt[i],
@@ -448,7 +486,7 @@ def lance(folder, nome):
 
 def main():
     folder = sys.argv[1]
-    quais = sys.argv[2:] or ["quique", "guarda", "lances"]
+    quais = sys.argv[2:] or ["quique", "guarda", "lances", "lances_futebol"]
     with Pool(4) as p:
         if "quique" in quais:
             T = [(folder, f, a, b, 1.0, "auto") for f, a, b in AUTO] + [(folder, f, a, b, 1.0, e) for f, a, b, e in MANUAL]
@@ -458,18 +496,20 @@ def main():
         if "guarda" in quais:
             T = [(folder, f, a, b, v, None) for f, a, b in GUARDA for v in (1.0, 0.85)]
             grava_acervo("guarda", p.starmap(tomada, T), False)
-        if "lances" in quais:
+        for arq, tab in (("lances", LANCES), ("lances_futebol", FUTEBOL)):
+            if arq not in quais:
+                continue
             meta, bq, bd, at = {}, [], [], 0
-            for nome, info, q, d in p.starmap(lance, [(folder, k) for k in LANCES]):
+            for nome, info, q, d in p.starmap(lance, [(folder, k) for k in tab]):
                 info["inicio"] = at
                 at += info["quadros"]
                 meta[nome] = info
                 bq.append(q), bd.append(d)
-            with open(os.path.join(OUT, "lances.bin"), "wb") as f:
+            with open(os.path.join(OUT, arq + ".bin"), "wb") as f:
                 f.write(np.concatenate(bq).tobytes())
                 f.write(np.concatenate(bd).tobytes())
-            json.dump({"fps": F, "quadros": at, "raio": round(R, 5), "lances": meta}, open(os.path.join(OUT, "lances.json"), "w"), indent=1)
-            print("lances", at, "quadros,", os.path.getsize(os.path.join(OUT, "lances.bin")) // 1024, "KB")
+            json.dump({"fps": F, "quadros": at, "raio": round(R if arq == "lances" else RF, 5), "lances": meta}, open(os.path.join(OUT, arq + ".json"), "w"), indent=1)
+            print(arq, at, "quadros,", os.path.getsize(os.path.join(OUT, arq + ".bin")) // 1024, "KB")
 
 
 if __name__ == "__main__":
