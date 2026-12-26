@@ -51,8 +51,10 @@ var _job: Job
 var _wanted := ""
 var _pose := ""
 var _yaw := 0.0
+var _yaw_v := 0.0
 var _speed := 0.0
 var _vel := Vector3.ZERO
+var _ground := Vector3.ZERO        # m/s de verdade neste quadro, no tempo da animação
 var _shown := false
 var _chair := 0.0                  # 0 em pé na frente da cadeira, 1 sentado nela
 var _turning := 0.0
@@ -200,6 +202,8 @@ func _poll_job() -> void:
 	anim = next
 	anim.dance_style = dance_style
 	anim.snap_pose(anim.pose if old != null else "em_pe")
+	if old != null:
+		anim.feet.take(old.feet)
 	if body != null:
 		body.queue_free()
 		body.visible = false
@@ -286,6 +290,7 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	if warp:
 		position = target
 		_yaw = face
+		_yaw_v = 0.0
 		_vel = Vector3.ZERO
 		_speed = 0.0
 		_turning = 0.0
@@ -374,9 +379,14 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	var turn := angle_difference(_yaw, want_yaw)
 	# gira primeiro: com mais de 70 graus de diferença o corpo quase não sai do lugar
 	var free := 1.0 - smoothstep(0.7, 1.5, absf(turn))
-	var rate := (7.5 if flat > 0.18 else 5.0) * dt_real
 	var before := _yaw
-	_yaw = lerp_angle(_yaw, want_yaw, 1.0 - exp(-rate))
+	# o corpo tem massa: a virada começa devagar, passa rápido pelo meio e assenta sem chicote
+	var gain := (8.6 if flat > 0.18 else 6.6) * clampf(sqrt(dt_jogo / maxf(dt_real, 0.0001)), 1.0, 2.0)
+	var pull := (turn * gain - _yaw_v * 2.0) * gain
+	_yaw_v = clampf(_yaw_v + clampf(pull, -26.0 * gain / 6.6, 26.0 * gain / 6.6) * dt_real, -4.6 * gain / 6.6, 4.6 * gain / 6.6)
+	if absf(_yaw_v * dt_real) > absf(turn) and signf(_yaw_v) == signf(turn):
+		_yaw_v = turn / maxf(dt_real, 0.0001)
+	_yaw = wrapf(_yaw + _yaw_v * dt_real, -PI, PI)
 	var spin := absf(angle_difference(before, _yaw)) / maxf(dt_real, 0.0001)
 	# mola com teto: alcança a simulação sem escorregar nem disparar
 	var ratio := dt_jogo / maxf(dt_real, 0.0001) if dt_real > 0.0 else 1.0
@@ -384,7 +394,10 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	var late := maxf(flat, _lag)
 	var brisk := maxf(1.75, _pace * 1.12)
 	var top := minf(maxf(brisk, brisk * ratio) * (1.0 + maxf(0.0, late - 1.2) * 0.10), maxf(brisk, 2.15 if late < 9.0 else 3.3) * maxf(1.0, ratio))
+	# freia como gente: o quanto ainda dá para correr é o que cabe parar até lá
 	var vel := Vector3(gap.x, 0, gap.z) * 6.5
+	if not moving and flat > 0.02:
+		vel = vel.normalized() * minf(vel.length(), sqrt(2.0 * 2.4 * flat) * maxf(1.0, ratio) + 0.05)
 	if vel.length() > top:
 		vel = vel.normalized() * top
 	vel *= lerpf(0.06, 1.0, free) if flat > 0.18 else 1.0
@@ -395,7 +408,8 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 			vel += Vector3(cos(_yaw), 0, -sin(_yaw)) * sin(anim.t * 1.35 + anim._var * 7.0) * 0.45 * anim.drunk * minf(vel.length(), 1.2)
 	# arranca com o peso do corpo e freia num passo só
 	var speeding := vel.length() > _vel.length()
-	_vel = _vel.lerp(vel, 1.0 - exp(-(6.0 if speeding else 10.0) * maxf(1.0, ratio) * dt_real))
+	var push := (vel - _vel) * (1.0 - exp(-(7.0 if speeding else 12.0) * maxf(1.0, ratio) * dt_real))
+	_vel += push.limit_length((4.2 if speeding else 7.5) * maxf(1.0, ratio * ratio) * dt_real) if ratio < 4.0 else push
 	var step := _vel * dt_real
 	if step.length() > flat:
 		step = step.normalized() * flat if flat > 0.0001 else Vector3.ZERO
@@ -403,7 +417,8 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	position.y = lerpf(here.y, target.y, 1.0 - exp(-9.0 * dt_real))
 	rotation.y = _yaw
 	var v := step.length() / maxf(dt_jogo, 0.0001) if dt_jogo > 0.0 else 0.0
-	_speed = lerpf(_speed, v, 1.0 - exp(-10.0 * dt_real))
+	_ground = step / dt_jogo if dt_jogo > 0.0 else Vector3.ZERO
+	_speed = lerpf(_speed, v, 1.0 - exp(-16.0 * dt_real))
 	_turning = lerpf(_turning, clampf((spin - 0.5) / 1.6, 0.0, 1.0) if _speed < 0.25 else 0.0, 1.0 - exp(-9.0 * dt_real))
 	if moving:
 		return pose
@@ -501,6 +516,7 @@ func _rebase(to: Vector3, yaw: float) -> void:
 	anim.rebase(turn, Vector3(off.x, 0, off.z))
 	position = Vector3(to.x, position.y, to.z)
 	_yaw = yaw
+	_yaw_v = 0.0
 	rotation.y = yaw
 	set_meta("yaw0", yaw)
 	_vel = Vector3.ZERO
@@ -530,6 +546,16 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	set_meta("yaw0", _yaw)
 	anim.yaw_rate = lerpf(anim.yaw_rate, clampf(spin, -4.0, 4.0), 1.0 - exp(-8.0 * dt_real))
 	anim.step_turn = _turning if pose != "andar" else 0.0
+	var ft: RefCounted = anim.feet
+	ft.world = global_transform
+	ft.vel = _ground
+	ft.spin = spin * dt_real / dt_jogo if dt_jogo > 0.0 else 0.0
+	if _ground.length() > 0.12:
+		var go := _ground.normalized().rotated(Vector3.UP, -_yaw)
+		ft.along = (ft.along as Vector3).lerp(go, 1.0 - exp(-9.0 * dt_real))
+	else:
+		ft.along = (ft.along as Vector3).lerp(Vector3(0, 0, 1), 1.0 - exp(-3.0 * dt_real))
+	_ground = Vector3.ZERO
 	anim.energy = float(st["energy"])
 	anim.stress = float(st["stress"])
 	anim.drunk = lerpf(anim.drunk, clampf(float(st["drunk"]), 0.0, 1.0), 1.0 - exp(-2.0 * dt_real))
