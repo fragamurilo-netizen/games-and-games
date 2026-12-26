@@ -256,7 +256,7 @@ func tick(state: Dictionary, dt_jogo: float, dt_real: float) -> void:
 	var pose := str(st["pose"])
 	var moving := bool(st["moving"])
 	if moving:
-		pose = "andar"
+		pose = "nadar" if st.get("swim", false) else "andar"
 	var pd: Dictionary = st["pair"] if st["pair"] is Dictionary else {}
 	_sync_pair(pd, dt_jogo, warp)
 	var target := sim_pos
@@ -406,7 +406,7 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	_speed = lerpf(_speed, v, 1.0 - exp(-10.0 * dt_real))
 	_turning = lerpf(_turning, clampf((spin - 0.5) / 1.6, 0.0, 1.0) if _speed < 0.25 else 0.0, 1.0 - exp(-9.0 * dt_real))
 	if moving:
-		return "andar"
+		return pose
 	var close := flat < 0.07 and absf(angle_difference(_yaw, face)) < 0.16
 	if seat_pose:
 		if _chair <= 0.0:

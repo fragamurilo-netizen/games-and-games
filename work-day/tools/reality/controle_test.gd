@@ -3,7 +3,8 @@ extends Node
 ## de verdade (evento de tecla) e mede quanto o corpo andou, quanto demorou e se passou por dentro de algo.
 ##   bash tools/reality/nuvem.sh controle cego 110 controle_test --fixed-fps 30
 const Game = preload("res://scripts/reality/game.gd")
-const WHERE := [["dormir", "cama_pensando"], ["sentar", "sofa"], ["comer", "comer"], ["treinar", "treinar"], ["sol", "sol"], ["geladeira", "beber_agua"]]
+const Anim = preload("res://scripts/reality/view/avatar_animator.gd")
+const WHERE := [["dormir", "cama_pensando"], ["sentar", "sofa"], ["comer", "comer"], ["treinar", "treinar"], ["sol", "sol"], ["nadar", "nadar"], ["geladeira", "beber_agua"]]
 const KEYS := [KEY_W, KEY_D, KEY_S, KEY_A]
 var g: Node
 var rects: Array = []
@@ -79,7 +80,7 @@ func _ready() -> void:
 				t += get_process_delta_time()
 				if a.settled():
 					len += Vector2(a.position.x - last.x, a.position.z - last.z).length()
-					bad += 1 if inside(a.position) else 0
+					bad += 1 if inside(a.position) and not a.anim.pose in Anim.WATER else 0
 				last = a.position
 				if first < 0.0 and len > 0.6:
 					first = t

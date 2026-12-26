@@ -14,14 +14,22 @@ const CAMERA := ["careta", "dedo", "pose", "beijo_cam", "falar_camera", "xingar_
 const PAIR_LEN := {"empurrao": 2.0, "copo_na_cara": 2.2, "separar": 5.0, "abraco": 3.2, "beijo": 3.4, "aperto_mao": 1.6, "high_five": 1.3, "consolar": 6.0, "sussurrar": 5.0}
 
 const MIN_PER_SEC := 1.0 / 1.5 # minutos de jogo por segundo em 1x, como no game.gd
+const WATER_Y := -0.12          # a lâmina d'água fica abaixo da borda
 const AHEAD := 0.5            # o corpo mira meio metro à frente no caminho, então faz a curva em vez de cortar pela mesa
 
 var s: RefCounted
+var _pool := Rect2()             # espelho d'água: dentro dele ninguém anda, nada
 var _trail: Dictionary = {}      # id -> {t0, pts, at: comprimento até cada ponto, s: quanto o corpo já andou, sim: comprimento da viagem}
 
 
 func setup(season: RefCounted) -> void:
 	s = season
+	if s.space.layout == null:
+		return
+	for f: Dictionary in s.space.layout.furniture:
+		if f["recipe"] == "r_piscina":
+			var b := Vector2(f["def"]["tam"][0], f["def"]["tam"][1])
+			_pool = Rect2(Vector2(f["xf"].origin.x, f["xf"].origin.z) - b * 0.5, b).grow(-0.1)
 
 
 func lights_out(c: Dictionary) -> bool:
@@ -124,6 +132,7 @@ func _on(c: Dictionary, x: float) -> Array:
 
 func state(p: RefCounted, avatars: Dictionary, warp := false) -> Dictionary:
 	var st := _state(p, avatars, warp)
+	_bathe(p, st, avatars, warp)
 	if p.slot < 0 or bool(st["moving"]) or not s.space.slots[p.slot].has("gate"):
 		return st
 	# cama se usa deitado ou sentado; qualquer coisa de pé acontece ao lado dela
@@ -137,6 +146,25 @@ func state(p: RefCounted, avatars: Dictionary, warp := false) -> Dictionary:
 		st["pos"] = (slot["gate"] as Vector3) + Vector3(0, (st["pos"] as Vector3).y, 0)
 		st["yaw"] = slot["out"]
 	return st
+
+
+## Na piscina o corpo fica na altura da água. Quem entra ou sai dela vai nadando, não andando por cima.
+func _bathe(p: RefCounted, st: Dictionary, avatars: Dictionary, warp: bool) -> void:
+	var to: Vector3 = st["pos"]
+	var body: Node3D = avatars.get(p.id)
+	var at: Vector3 = to if body == null or warp or not body.visible else body.position
+	if not _pool.has_point(Vector2(at.x, at.z)):
+		return
+	if Vector2(to.x - at.x, to.z - at.z).length() > 0.3 and (st["moving"] or not _pool.has_point(Vector2(to.x, to.z))):
+		st["moving"] = true
+		st["swim"] = true
+		st["pose"] = "nadar"
+	elif st["moving"]:
+		st["swim"] = true
+		st["pose"] = "nadar"
+	elif not st["pose"] in Anim.WATER:
+		st["pose"] = "boiar"
+	st["pos"] = Vector3(to.x, WATER_Y, to.z)
 
 
 func _state(p: RefCounted, avatars: Dictionary, warp: bool) -> Dictionary:

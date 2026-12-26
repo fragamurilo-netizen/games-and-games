@@ -290,7 +290,7 @@ func _process(dt: float) -> void:
 		if p.id == s.player and _ctl(p):
 			st["moving"] = _pl_speed > 0.1
 			if st["moving"]:
-				st["pose"] = "andar"
+				st["pose"] = "nadar" if st.get("swim", false) else "andar"
 				st["pace"] = _pl_speed
 			if p.conv < 0 and not (st["look_at"] as Vector3).is_finite() and cam.mode == 5:
 				# o corpo acompanha para onde você aponta a câmera

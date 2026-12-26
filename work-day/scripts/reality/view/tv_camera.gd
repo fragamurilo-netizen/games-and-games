@@ -37,6 +37,7 @@ var _side := 1.0
 var _cut := false
 var _drag := 0
 var _dof := CameraAttributesPractical.new()
+var _fill := SpotLight3D.new()   # preenchimento fraco no eixo da câmera, sem sombra: abre o lado escuro do rosto
 var _key := SpotLight3D.new()    # luz de retrato: modela o rosto como refletor de estúdio, só nas pessoas
 var _rim := SpotLight3D.new()    # contraluz que separa o cabelo do fundo
 var sight := preload("res://scripts/reality/view/sight.gd").new()
@@ -79,6 +80,14 @@ func _ready() -> void:
 	_key.shadow_bias = 0.02
 	_key.shadow_normal_bias = 0.6
 	_key.shadow_blur = 1.6
+	_fill.light_cull_mask = Body.BODY_LAYER
+	_fill.spot_angle = 30.0
+	_fill.spot_attenuation = 0.6
+	_fill.light_specular = 0.12
+	_fill.light_bake_mode = Light3D.BAKE_DISABLED
+	_fill.light_color = Color("#ffe9d6")
+	_fill.visible = false
+	add_child(_fill)
 	_rim.light_specular = 0.6
 	_rim.shadow_bias = 0.02
 	_rim.shadow_normal_bias = 0.6
@@ -196,11 +205,19 @@ func _portrait(dt: float) -> void:
 	var tall := 2.0 * cam.position.distance_to(_look) * tan(deg_to_rad(cam.fov * 0.5))
 	var on: float = clampf(1.0 - (tall - 2.1) / 4.4, 0.0, 1.0) if mode in [Mode.DIRETOR, Mode.SEGUIR, Mode.TERCEIRA] and _kind != "" else 0.0
 	var night: float = house.get("_night") if house.get("_night") != null else 0.0
-	var e := lerpf(0.55, 0.85, night) * on
+	# pele escura pede mais luz para ler o mesmo rosto; fotógrafo de TV compensa pessoa por pessoa
+	var dark := 0.0
+	if subject >= 0 and s != null and subject < s.cast.size():
+		dark = clampf((float(s.cast[subject].looks.get("melanina", 0.4)) - 0.35) / 0.55, 0.0, 1.0)
+	var e := lerpf(0.55, 0.85, night) * on * lerpf(1.0, 1.7, dark)
+	if _cut:
+		_side = _free_side()
 	_key.light_energy = e if _cut else lerpf(_key.light_energy, e, 1.0 - exp(-4.0 * dt))
 	_rim.light_energy = _key.light_energy * 1.25
 	_key.visible = _key.light_energy > 0.02
 	_rim.visible = _key.visible
+	_fill.visible = _key.visible
+	_fill.light_energy = _key.light_energy * 0.32
 	if not _key.visible:
 		return
 	_key.shadow_enabled = int(GraphicsQuality.current().get("limite_sombras_locais", 0)) > 0
@@ -214,6 +231,24 @@ func _portrait(dt: float) -> void:
 	if from.distance_to(_look) > 0.1 and side.length() > 0.5:
 		_key.look_at_from_position(from, _look, Vector3.UP)
 		_rim.look_at_from_position(behind, _look, Vector3.UP)
+		_fill.look_at_from_position(_look + (back + Vector3.UP * 0.12).normalized() * 2.4, _look, Vector3.UP)
+
+
+## No plano por cima do ombro, quem está de costas taparia a luz: ela entra pelo outro lado.
+func _free_side() -> float:
+	var right := cam.global_transform.basis.x
+	var axis := _look - cam.position
+	var w := 0.0
+	for i: int in avatars:
+		var a: Node3D = avatars[i]
+		if i == subject or not is_instance_valid(a) or not a.visible:
+			continue
+		var d := a.position - cam.position
+		var f := d.dot(axis) / maxf(axis.length_squared(), 0.01)
+		var x := (d - axis * f).dot(right)
+		if f > 0.05 and f < 0.9 and absf(x) < 1.3:
+			w += signf(x) * (1.3 - absf(x))
+	return -signf(w) if absf(w) > 0.05 else _side
 
 
 func _head(i: int) -> Vector3:
