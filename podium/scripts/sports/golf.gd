@@ -594,44 +594,28 @@ func _leaders() -> void:
 func _launch(p0: Vector3, ang: float, power: float, er: float, cl: int, tp: int, shp: int, li: String, noise: float) -> Dictionary:
 	var d := Vector3(cos(ang), 0, sin(ang))
 	var c: Array = CLUBS[cl]
-	var rng_m := float(c[1])
-	var th := deg_to_rad(float(c[2]))
-	var wk := 1.0
-	var rk := 1.0
+	var full := float(c[1])
 	match tp:
 		1:
-			rng_m *= 0.85
-			th *= 0.55
-			wk = 0.4
-			rk = 1.35
+			full *= 0.85
 		2:
-			rng_m *= 0.62
-			th = deg_to_rad(58.0)
-			rk = 0.35
-			wk = 1.2
+			full *= 0.62
 		3:
-			rng_m = 16.0
-			th = deg_to_rad(26.0)
-			rk = 1.5
-			wk = 0.3
+			full = 16.0
 	var lk: float = {"rough": 0.82, "areia": 0.62, "colar": 0.97}.get(li, 1.0)
 	if li == "areia" and tp == 2:
 		lk = 0.9
-	var carry := rng_m * lk * maxf(power, 0.06) * (1.0 - absf(er) * 0.9) * (1.0 - absi(shp) * 0.02) * (1.0 + noise)
-	var v := sqrt(carry * 9.8 / sin(2.0 * th))
-	var dd := d.rotated(Vector3.UP, er * 0.55)
+	var carry := full * lk * maxf(power, 0.06) * (1.0 - absf(er) * 0.9) * (1.0 - absi(shp) * 0.02) * (1.0 + noise)
 	# pisando em ladeira a bola sai torta: morro de um lado puxa a bola para o outro
-	var g := _grad(p0.x, p0.z)
-	var side := g.dot(Vector2(-d.z, d.x))
-	var spin := er * 9.0 - shp * 0.42 + (clampf(side, -0.15, 0.15) * 3.0 if li != "tee" else 0.0)
-	if li in ["rough", "areia"]:
-		rk *= 1.25
-	return {"p": p0, "v": dd * v * cos(th) + Vector3(0, v * sin(th), 0), "air": true, "b": false, "spin": spin, "wk": wk, "rk": rk, "loft": float(c[2]), "putt": false, "tree": false, "land": Vector3.ZERO, "dry": p0, "t": 0.0}
+	var side := _grad(p0.x, p0.z).dot(Vector2(-d.z, d.x))
+	var tilt := er * 0.95 - shp * 0.06 + (clampf(side, -0.15, 0.15) * 0.35 if li != "tee" else 0.0)
+	var q := GolfeVoo.sai(d.rotated(Vector3.UP, er * 0.55), cl, tp, full, carry, tilt, li)
+	return {"p": p0, "v": q[0], "w": q[1], "air": true, "b": false, "putt": false, "tree": false, "land": Vector3.ZERO, "dry": p0, "t": 0.0}
 
 
 func _launch_putt(p0: Vector3, ang: float, dist: float, er: float) -> Dictionary:
 	var d := Vector3(cos(ang + er * 0.35), 0, sin(ang + er * 0.35))
-	return {"p": p0, "v": d * sqrt(2.0 * 0.62 * maxf(dist, 0.05)), "air": false, "b": true, "spin": 0.0, "wk": 0.0, "rk": 1.0, "loft": 0.0, "putt": true, "tree": false, "land": p0, "dry": p0, "t": 0.0}
+	return {"p": p0, "v": d * sqrt(2.0 * 0.62 * maxf(dist, 0.05)), "w": Vector3.ZERO, "air": false, "b": true, "putt": true, "tree": false, "land": p0, "dry": p0, "t": 0.0}
 
 
 ## Anda com a bola um passo. Devolve "", "quique", "arvore" (bateu, segue), "agua", "ob", "buraco" ou "parou".
@@ -641,14 +625,12 @@ func _ball_step(bl: Dictionary, dt: float, with_wind: bool) -> String:
 	var out := ""
 	bl["t"] = float(bl["t"]) + dt
 	if bool(bl["air"]):
-		v.y -= 9.8 * dt
-		if with_wind:
-			v += wind * dt * 0.35 * float(bl["wk"])
-		if not bool(bl["b"]):
-			var hv := Vector3(-v.z, 0, v.x)
-			if hv.length() > 0.5:
-				v += hv.normalized() * -float(bl["spin"]) * dt
-	p += v * dt
+		var q := GolfeVoo.voa(p, v, bl["w"], wind if with_wind else Vector3.ZERO, p.y - _h(p.x, p.z), dt)
+		p = q[0]
+		v = q[1]
+		bl["w"] = q[2]
+	else:
+		p += v * dt
 	var gy := _h(p.x, p.z) + BR
 	if bool(bl["air"]) and not bool(bl["tree"]) and p.y - gy > 1.2 and p.y - gy < 11.0:
 		# copa e tronco das árvores
@@ -674,12 +656,10 @@ func _ball_step(bl: Dictionary, dt: float, with_wind: bool) -> String:
 				bl["land"] = p
 			var n := _nrm(p.x, p.z)
 			var vn := v.dot(n)
-			if vn < -1.2:
-				var k: float = {"green": 0.32, "colar": 0.36, "fairway": 0.42, "tee": 0.4, "rough": 0.22, "areia": 0.05, "ob": 0.2}[s]
-				var f: float = {"green": 0.62 - float(bl["loft"]) * 0.009, "colar": 0.6, "fairway": 0.66, "tee": 0.6, "rough": 0.4, "areia": 0.08, "ob": 0.35}[s]
-				f = minf(f * float(bl["rk"]), 0.9)
-				var tan := v - n * vn
-				v = tan * f - n * vn * k
+			if vn < -0.9:
+				var q := GolfeVoo.quica(v, bl["w"], n, s)
+				v = q[0]
+				bl["w"] = q[1]
 				bl["b"] = true
 				if out == "":
 					out = "quique"
@@ -1121,8 +1101,8 @@ func _fly(dt: float) -> void:
 		cam.to(_above(from - _dir() * 5.4 + Vector3(0, 2.2, 0)), bp, 34, 8.0)
 	else:
 		if land_cam == Vector3.ZERO and (bv.y < 0.0 or st_t > 1.6):
-			var tt := (bv.y + sqrt(maxf(0.0, bv.y * bv.y + 19.6 * maxf(bp.y - _h(bp.x, bp.z), 0.0)))) / 9.8
-			var lp := bp + Vector3(bv.x, 0, bv.z) * tt
+			var fall := Bola.voo("golfe", bp, bv, B["w"], wind, flag.y, 0.05)
+			var lp: Vector3 = fall["p"]
 			var f := Vector3(bv.x, 0, bv.z).normalized()
 			land_cam = _above(Vector3(lp.x, 0, lp.z) + f * 17.0 + Vector3(-f.z, 0, f.x) * 7.0, 4.2)
 			cam.cut(land_cam, bp, 40)
