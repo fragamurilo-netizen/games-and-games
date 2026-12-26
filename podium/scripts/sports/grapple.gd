@@ -55,6 +55,7 @@ var sta := [100.0, 100.0]
 var pas := [0.0, 0.0]              # medidor de passividade
 var shido := [0, 0]                # judô: shidos; luta: avisos
 var golden := false
+var vt := {}                       # volta às marcas depois da parada
 var waza := [0, 0]
 var yuko := [0, 0]
 var period := 1
@@ -382,17 +383,16 @@ func _tick(dt: float) -> void:
 				_solo_luta(dt)
 		"fora":
 			_stance(0.3)
-			if st_t > 1.5:
-				_center()
-				_hajime()
+			if st_t > 0.55:
+				_separa(Vector3(0, H, 0), 0.0)
 		"pausa":
 			_stance(0.3)
-			if st_t > 2.8:
+			if st_t > 0.5:
 				period = 2
 				clock = 45.0
-				_center()
-				_hajime()
-				hud.pop("2º PERÍODO", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.26), 1.4)
+				_separa(Vector3(0, H, 0), 2.4)
+		"volta", "chega":
+			_volta(dt)
 		_:
 			pass
 	_ref(dt)
@@ -859,17 +859,86 @@ func _floor(dt: float) -> void:
 
 
 func _stand() -> void:
-	# volta para a pegada no lugar onde estão
-	ctr = Vector3(clampf(ctr.x, -AREA + 1.2, AREA - 1.2), H, clampf(ctr.z, -AREA + 1.2, AREA - 1.2))
+	# levantam, voltam para as marcas perto de onde estão e recomeçam
+	var alvo := Vector3(clampf(ctr.x, -AREA + 1.2, AREA - 1.2), H, clampf(ctr.z, -AREA + 1.2, AREA - 1.2))
 	if not judo:
 		var p2 := Vector2(ctr.x, ctr.z).limit_length(AREA - 1.4)
-		ctr = Vector3(p2.x, H, p2.y)
+		alvo = Vector3(p2.x, H, p2.y)
+	if clock <= 0.0 and not golden:
+		_time_up()
+		if st != "chao":
+			return
+	_separa(alvo * Vector3(0.55, 1, 0.55), 0.0)
+
+
+## O árbitro parou: cada um se levanta como caiu, solta a pegada e anda até a sua marca.
+func _separa(alvo: Vector3, espera: float) -> void:
+	st = "volta"
+	st_t = 0.0
 	pf = Vector2.ZERO
 	rp = Vector2.ZERO
-	_hajime()
-	_stance(0.6)
-	if st == "pega" and clock <= 0.0 and not golden:
-		_time_up()
+	bal = Vector2.ZERO
+	vt = {"alvo": alvo, "espera": espera, "l": []}
+	for i in 2:
+		var a := home[0] if i == 0 else away[0]
+		var h := a.bone_pos(0)
+		var outro := (away[0] if i == 0 else home[0]).bone_pos(0)
+		var no_chao := h.y - H < 0.62 * a.hip_h
+		a.ik = {}
+		a.strain = 0.1
+		a.grip = [0.25, 0.25]
+		a.muda_base(Vector3(h.x, H, h.z), atan2(outro.x - h.x, outro.z - h.z))
+		if no_chao:
+			a.ergue(1.15 + 0.15 * (1.0 - float(sta[i]) / 100.0))
+		vt["l"].append({"v": Vector3.ZERO, "chao": 1.05 if no_chao else 0.12, "ok": false})
+
+
+func _volta(dt: float) -> void:
+	var alvo: Vector3 = vt["alvo"]
+	ctr = ctr.move_toward(alvo, dt * 2.0)
+	var ax := _ax()
+	var n := Vector3(-ax.z, 0, ax.x)
+	var longe := 1.05 if st == "volta" else 0.42
+	var prontos := 0
+	for i in 2:
+		var a := home[0] if i == 0 else away[0]
+		var o := away[0] if i == 0 else home[0]
+		var L: Dictionary = vt["l"][i]
+		L["chao"] = float(L["chao"]) - dt
+		var marca := alvo + ax * (longe * (-1.0 if i == 0 else 1.0))
+		var d := marca - a.position
+		d.y = 0.0
+		if float(L["chao"]) > 0.0:
+			continue
+		var want := Vector3.ZERO
+		if d.length() > 0.07:
+			want = d.normalized() * minf(clampf(d.length() / maxf(0.4, 1.7 - st_t), 1.35, 2.7), 0.3 + d.length() * 3.2)
+			# dá a volta por fora do outro, cada um pelo seu lado
+			var e := a.position - o.position
+			e.y = 0.0
+			if st == "volta" and d.length() > 0.8 and e.length() < 1.15 and e.dot(d) < 0.0:
+				want = (want + n * (1.4 if i == 0 else -1.4) * (1.15 - e.length() * 0.6)).limit_length(2.4)
+		else:
+			prontos += 1
+		L["v"] = (L["v"] as Vector3).move_toward(want, dt * 7.0)
+		var v: Vector3 = L["v"]
+		a.position += v * dt
+		var f := (o.position - a.position) if d.length() < 0.9 or v.length() < 0.5 else v
+		var y := lerp_angle(a.rotation.y, atan2(f.x, f.z), 1.0 - exp(-dt * 6.0))
+		var turn := wrapf(y - a.rotation.y, -PI, PI) / maxf(dt, 0.001)
+		a.rotation.y = y
+		a.guard_w = 0.0
+		a.drive(v, want, turn)
+	if st == "volta" and (prontos == 2 and st_t > float(vt["espera"]) or st_t > 6.0):
+		ctr = alvo
+		_hajime()
+		if period == 2 and float(vt["espera"]) > 0.0:
+			hud.pop("2º PERÍODO", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.26), 1.4)
+		st = "chega"
+	elif st == "chega" and (prontos == 2 or st_t > 1.0):
+		st = "pega"
+		st_t = 0.0
+		_stance(0.3)
 
 
 func _solo_begin() -> void:
@@ -1104,7 +1173,7 @@ func _finish_m(win: bool, txt: String) -> void:
 func _ref(dt: float) -> void:
 	var ax := _ax()
 	var n := Vector3(-ax.z, 0, ax.x)
-	var goal := ctr - n * (2.1 if st in ["pega", "fora", "pausa"] else 1.7) + ax * (0.5 * sin(t * 0.23))
+	var goal := ctr - n * (2.1 if st in ["pega", "fora", "pausa", "volta", "chega"] else 1.7) + ax * (0.5 * sin(t * 0.23))
 	if st == "fim":
 		goal = ctr + Vector3(0, 0, -1.6)
 	goal.y = H
@@ -1148,6 +1217,8 @@ func _cams() -> void:
 		cam.to(c + n * 3.0 + Vector3(0, 1.25, 0), c + Vector3(0, 0.35, 0), 40, 3.5)
 	elif st in ["golpe", "chao"]:
 		cam.to(ctr + n * 3.3 + Vector3(0, 1.15, 0), ctr + Vector3(0, 0.72, 0), 42, 4.0)
+	elif st == "volta":
+		cam.to(ctr + n * 4.1 + Vector3(0, 1.6, 0), ctr + Vector3(0, 0.85, 0), 42, 2.4)
 	else:
 		cam.to(ctr + n * 3.2 + Vector3(0, 1.45, 0), ctr + Vector3(0, 0.95, 0), 40, 3.0)
 

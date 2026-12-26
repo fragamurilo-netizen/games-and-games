@@ -49,6 +49,18 @@ func reset() -> void:
 	_n = 0
 
 
+## O atleta mudou de lugar ou de frente de um quadro para o outro, mas o corpo que se vê é o mesmo: o que se lembra dele
+## passa para o referencial novo. q e d levam do referencial velho ao novo (d em alturas de quadril).
+func rebase(q: Quaternion, d: Vector3) -> void:
+	if _n < 1:
+		return
+	_q1[0] = (q * _q1[0]).normalized()
+	_h1 = q * _h1 + d
+	if _n > 1:
+		_q2[0] = (q * _q2[0]).normalized()
+		_h2 = q * _h2 + d
+
+
 ## O movimento novo entra agora. p: pose nova; now e before: o movimento novo agora e um instante (dt) antes, para
 ## medir a velocidade dele, ou null se ele começa parado.
 func start(p: Pose, now: Pose, before: Pose, dt: float, length: float) -> void:

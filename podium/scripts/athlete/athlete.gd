@@ -41,6 +41,8 @@ var _push := Vector3.ZERO          # último empurrão (mundo), para a queda sai
 var _push_t := 9.0
 var _balance_hand := Vector2.ZERO
 var _push_height := 0.0
+var _raiz := Transform3D.IDENTITY  # onde o atleta estava no quadro anterior
+var _raiz_ok := false
 var _rise := {}                    # levantada em curso
 var _snap_len := -1.0              # troca pedida, a fazer no próximo quadro (0 = corte seco, -1 = nenhuma)
 
@@ -736,6 +738,16 @@ func _carry(dt: float) -> void:
 	var moved := is_inside_tree() and (global_position - _carry_p).length() > 1.2
 	if is_inside_tree():
 		_carry_p = global_position
+	# Quem troca o referencial de repente (a dupla que passa a girar em volta de outro ponto, quem ataca vira o dono
+	# da cena) não gira nem escorrega na tela: só o que o corpo lembra é reescrito.
+	var raiz := global_transform.orthonormalized() if is_inside_tree() else transform.orthonormalized()
+	if not moved and _raiz_ok:
+		var d := raiz.affine_inverse() * _raiz
+		var giro := d.basis.get_rotation_quaternion()
+		if 2.0 * acos(clampf(absf(giro.w), 0.0, 1.0)) > 0.6 or d.origin.length() > maxf(0.30, 16.0 * dt):
+			inertia.rebase(giro, d.origin / hip_h)
+	_raiz = raiz
+	_raiz_ok = true
 	if moved or _snap_len == 0.0:
 		_reach = Vector2.ZERO
 		_knee_dt = Vector2.ZERO
@@ -1637,8 +1649,28 @@ func rise(dur: float) -> void:
 	if mode != 4 or rag == null:
 		return
 	var up := rag.face_up()
-	var c := "levantar_costas" if up else "levantar_brucos"
 	var head := (rag.p[Ragdoll.SH_E] + rag.p[Ragdoll.SH_D]) - (rag.p[Ragdoll.HI_E] + rag.p[Ragdoll.HI_D])
+	rag = null
+	_ergue(dur, up, head)
+
+
+## Leva o atleta para outro ponto e outra frente sem mexer no corpo que se vê.
+func muda_base(p: Vector3, y: float) -> void:
+	var antes := transform
+	position = p
+	rotation = Vector3(0, y, 0)
+	var d := transform.affine_inverse() * antes
+	pose.hip = d * (pose.hip * hip_h) / hip_h
+	pose.q[0] = (d.basis.orthonormalized().get_rotation_quaternion() * pose.q[0]).normalized()
+
+
+## Levanta de qualquer pose deitada ou de joelhos, não só de uma queda física.
+func ergue(dur: float) -> void:
+	_ergue(dur, (pose.q[0] * Vector3(0, 0, 1)).y > -0.1, pose.q[0] * Vector3.UP)
+
+
+func _ergue(dur: float, up: bool, head: Vector3) -> void:
+	var c := "levantar_costas" if up else "levantar_brucos"
 	var at := pose.hip
 	play(c, {"blend": minf(0.45, dur * 0.4), "loop": false, "root": true, "speed": Clips.length(c) / maxf(dur, 0.3)})
 	Clips.sample(c, 0.0, _tmp)
@@ -1649,7 +1681,6 @@ func rise(dur: float) -> void:
 	var y0 := wrapf(atan2(head.x, head.z) - atan2(h0.x, h0.z), -PI, PI)
 	var y1 := -atan2(f1.x, f1.z)
 	_rise = {"y0": y0, "y1": y0 + wrapf(y1 - y0, -PI, PI), "at": Vector3(at.x, 0, at.z), "p0": Vector3(p0.x, 0, p0.z), "p1": Vector3(_tmp.hip.x, 0, _tmp.hip.z)}
-	rag = null
 
 
 ## A levantada começa virada para onde o corpo caiu e termina de frente, no lugar do atleta.
