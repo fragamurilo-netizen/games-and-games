@@ -44,7 +44,9 @@ func refresh() -> void:
 	if w.is_president() and _division != "":
 		Divisions.detail(self, w, c, _division)
 		return
-	c.add_child(UIKit.tabs([["geral", "Panorama"], ["divisoes", "Divisões"], ["caixa", "Caixa"], ["extrato", "Extrato"]], _tab, _select))
+	sections([["geral", "Panorama"], ["divisoes", "Divisões"], ["caixa", "Caixa"], ["extrato", "Extrato"]], _tab, func(k: String):
+		_tab = k
+		refresh())
 	if _tab == "divisoes":
 		Divisions.list(w, c)
 		columnize(c, 2, 2)
@@ -78,11 +80,6 @@ func refresh() -> void:
 	var identity := UIKit.ink_card(_identity.bind(w, t), 12)
 	ArenaArt.house(identity, t)
 	c.add_child(identity)
-	if Org.real_presidency(w):
-		c.add_child(UIKit.segment([["dana","Dana White"],["player",I18n.t("Eu mesmo")]], "dana" if w.support.get("dana", true) else "player", func(k: String):
-			w.support["dana"] = k == "dana"
-			GameManager.save_now()
-			refresh()))
 	var fin := UIKit.card("Card", UITokens.S2)
 	fin.add_child(UIKit.section_header(I18n.t("Finanças"), I18n.t("Extrato"), _select.bind("extrato")))
 	var figures := UIKit.hbox(6)
@@ -120,6 +117,11 @@ func refresh() -> void:
 			var id := ev.id
 			c.add_child(OrgKit.event_card(w, ev, func(): UIManager.push("org_event", {"id": id})))
 	columnize(c, 1, 2, 1)
+	if Org.real_presidency(w):
+		c.add_child(UIKit.setting("Presidente", UIKit.segment([["dana","Dana White"],["player",I18n.t("Eu mesmo")]], "dana" if w.support.get("dana", true) else "player", func(k: String):
+			w.support["dana"] = k == "dana"
+			GameManager.save_now()
+			refresh())))
 	TutorialKit.tip(self, "org")
 
 

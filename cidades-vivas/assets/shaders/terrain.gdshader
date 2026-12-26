@@ -12,8 +12,8 @@ uniform vec4 grass_dry : source_color = vec4(0.58, 0.55, 0.33, 1.0);
 uniform vec4 sand_a : source_color = vec4(0.90, 0.82, 0.64, 1.0);
 uniform vec4 sand_b : source_color = vec4(0.80, 0.70, 0.52, 1.0);
 uniform vec4 sand_wet : source_color = vec4(0.60, 0.52, 0.40, 1.0);
-uniform vec4 rock_a : source_color = vec4(0.60, 0.57, 0.52, 1.0);
-uniform vec4 rock_b : source_color = vec4(0.43, 0.41, 0.38, 1.0);
+uniform vec4 rock_a : source_color = vec4(0.66, 0.64, 0.61, 1.0);
+uniform vec4 rock_b : source_color = vec4(0.54, 0.525, 0.50, 1.0);
 uniform vec4 dirt_a : source_color = vec4(0.43, 0.33, 0.23, 1.0);
 uniform float sea_level = -0.6;
 uniform float bump_strength = 1.0;
@@ -77,6 +77,8 @@ void fragment() {
 	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float wet = 1.0 - smoothstep(sea_level + 0.08, sea_level + 0.55, wpos.y);
 	float amount = g_pom_amount(fw) * (kind == G_SAND ? 1.0 - wet * 0.8 : 1.0);
+	vec4 gd = vec4(dFdx(p0), dFdy(p0));
+	vec2 slope_xz = vec2(0.0);
 	vec2 p = g_pom(kind, p0, V, fw, wpos.y, 1.0, amount);
 
 	vec3 col = vec3(0.0);
@@ -85,12 +87,16 @@ void fragment() {
 	if (w_grass > 0.005) {
 		float r;
 		float dry = smoothstep(0.62, 0.8, mid0) * 0.25;
-		vec4 g = g_grass(p, fw, mix(grass_a.rgb, grass_b.rgb, smoothstep(0.35, 0.65, big) * 0.5), grass_b.rgb, dry, 1.0, r);
+		vec2 sl;
+		vec4 g = g_grass(p, gd, fw, mix(grass_a.rgb, grass_b.rgb, smoothstep(0.35, 0.65, big) * 0.5), grass_b.rgb, dry, 1.0, r, sl);
+		slope_xz += sl * w_grass;
 		col += g.rgb * w_grass; h += g.a * w_grass; rough += r * w_grass;
 	}
 	if (wd > 0.005) {
 		float r;
-		vec4 d = g_dirt(p, fw, dirt_a.rgb, dirt_a.rgb * vec3(0.8, 0.78, 0.75), r);
+		vec2 sl;
+		vec4 d = g_dirt(p, gd, fw, dirt_a.rgb, dirt_a.rgb * vec3(0.8, 0.78, 0.75), r, sl);
+		slope_xz += sl * wd;
 		col += d.rgb * wd; h += d.a * wd; rough += r * wd;
 	}
 	if (ws > 0.005) {
@@ -104,13 +110,19 @@ void fragment() {
 	}
 	if (w_rock > 0.005) {
 		float r;
-		vec4 k = g_rock(p, wpos.y, fw, rock_a.rgb, rock_b.rgb, r);
+		vec2 sl;
+		vec4 k = g_rock(p, wpos.y, gd, fw, rock_a.rgb, rock_b.rgb, r, sl);
+		slope_xz += sl * w_rock;
 		col += k.rgb * w_rock; h += k.a * w_rock; rough += r * w_rock;
 	}
 	rough = mix(rough, 0.3, cv_wet * 0.6);
 	col *= 1.0 - cv_wet * 0.25;
 
-	vec3 nw = g_normal(kind, p, g_height(kind, p, fw, wpos.y, 1.0), fw, wpos.y, 1.0, normalize(wnrm), bump_strength * (0.6 + 0.4 * wmax));
+	vec3 nw = normalize(wnrm);
+	if (ws > 0.005) {
+		nw = g_sand_normal(p, g_sand_h(p, fw), fw, nw, bump_strength * ws);
+	}
+	nw = normalize(nw + vec3(slope_xz.x, 0.0, slope_xz.y) * bump_strength * (1.0 - smoothstep(0.02, 0.30, fw) * 0.8));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	float occlusion = g_ao(kind, h);
 	cv_sand(p, fw, max(wet, 0.73 * cv_wet), ws, h * 0.7 + mid0 * 0.3, mat3(VIEW_MATRIX), NORMAL, col, rough, occlusion);
@@ -119,6 +131,6 @@ void fragment() {
 	AO = occlusion;
 	AO_LIGHT_AFFECT = 0.5;
 	if (kind == G_GRASS) {
-		BACKLIGHT = col * 0.35 * h;
+		BACKLIGHT = col * 0.22 * h;
 	}
 }

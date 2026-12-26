@@ -27,7 +27,7 @@ func refresh() -> void:
 		return
 	TutorialKit.sync(w)
 	Inbox.scan(w)
-	screen_subtitle = "Semana de " + GameWorld.week_short(w.week)
+	screen_subtitle = GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
 	var t := w.user_team()

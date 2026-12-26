@@ -20,12 +20,17 @@ Arraste a prévia para examinar o rosto de perfil. Dê dois cliques para alterna
 
 - WASD move o personagem. Shift corre. F entra no veículo ou sai dele.
 - E executa a ação indicada na tela. O abre o guarda-roupa a pé, de mãos livres e fora do expediente.
+- Espaço pula. De frente para uma mureta ou cerca, transpõe; diante de um muro de até 2,15 m, escala. Cair de mais de 3,4 m machuca.
+- Quando há uma pessoa e outra coisa ao alcance, E faz a ação mostrada e Z passa para a outra. Olhe para o que quer usar.
+- Em Opções → Controles dá para trocar as teclas, correr e agachar com um toque e ajustar a sensibilidade da mira e do controle.
+- V troca a câmera: isométrica, 3ª pessoa e 1ª pessoa. Nas duas últimas o mouse olha em volta, a mira fica no centro da tela e a roda aproxima ou afasta (3ª pessoa). Na 3ª pessoa, K ou o botão do meio passa a câmera para o outro ombro. A escolha fica guardada. Em Opções ficam a vista, o campo de visão e o balanço da cabeça; no controle, a vista troca por ali e o analógico direito olha em volta.
 - Q e R giram a câmera. A roda ajusta o zoom. Home restaura a vista isométrica. Quando uma parede encobre o personagem, procure a silhueta. Entre pela porta para ver o cômodo.
 - M abre o mapa. Selecione o destino e marque o GPS. Siga o trajeto no minimapa.
 - J abre o celular. Esc mostra os comandos. Tab abre a roda de armas. Com os punhos selecionados, N alterna o estilo de luta, X dá o golpe forte, o clique esquerdo dá o golpe rápido e o direito faz a guarda.
 
 ## No controle
 
+- ✕ ou A pula, transpõe e escala quando não há nada para usar por perto.
 - Use o analógico esquerdo para andar ou esterçar. O direito gira a câmera na horizontal e controla o zoom na vertical. Empurre para cima para aproximar e para baixo para afastar.
 - Clique no analógico direito para restaurar o ângulo isométrico e o zoom. Segure o clique e mova para cima ou para baixo para inclinar a câmera. Com o binóculo, o mesmo gesto ajusta a ampliação da lente.
 - A pé, segure LT ou L2 para mirar e aponte com o analógico direito. No carro, RT ou R2 acelera, LT ou L2 freia e, depois de parar, engata a ré. RB ou R1 aciona o freio de mão.

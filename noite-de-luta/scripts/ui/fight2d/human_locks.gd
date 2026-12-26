@@ -1,200 +1,328 @@
 class_name HumanLocks
 extends RefCounted
-## Cabelo comprido e preso do corpo 3D: rabo, tranças, coques, puffs, dreads e o cabelo solto que
-## cai da nuca. O penteado é o mesmo do retrato e do boneco 2D (`Rig2D.hair_shape` e `Rig2D.tie`).
-## Os caminhos estão no espaço do molde (dm) e acompanham o crânio deste atleta.
+## Cabelo comprido e preso da luta 3D: mechas soltas na nuca, rabo, tranças de três pernas e coque.
+## As mechas são fitas com fios recortados no shader; a curva e a inércia vêm da mola do penteado.
+const Fibers := preload("res://scripts/ui/fight2d/fibers_3d.gd")
 
-const LOCK := preload("res://scripts/ui/fight2d/human_lock.gdshader")
-const SIDES := 9
+var loose: MeshInstance3D
+var knots: Array[MeshInstance3D] = []
 
-var d: HumanData
-var p: PackedVector3Array
-var unit := 1.0
-var _roots := PackedInt32Array()
-var v := PackedVector3Array()
-var n := PackedVector3Array()
-var uv := PackedVector2Array()
-var col := PackedColorArray()
-var idx := PackedInt32Array()
+var _hs := {}
+var _pts := PackedVector3Array()
+var _nrm := PackedVector3Array()
+var _uv := PackedVector2Array()
+var _kind := PackedVector2Array() # x: 0 fita, 1 trança ou coque; y: semente da mecha
+var _col := PackedColorArray()
+var _tri := PackedInt32Array()
 
 
-static func build(r: Rig2D, data: HumanData, points: PackedVector3Array, scale: float) -> Array:
-	if r.bald or r.hair_shape.is_empty():
-		return []
-	var k := HumanLocks.new()
-	k.d = data
-	k.p = points
-	k.unit = scale
-	k._shape(r)
-	if k.v.is_empty():
-		return []
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	var bones := PackedInt32Array()
-	var weights := PackedFloat32Array()
-	bones.resize(k.v.size() * 4)
-	weights.resize(k.v.size() * 4)
-	for i in k.v.size():
-		bones[i * 4] = Human3D.B_HEAD
-		weights[i * 4] = 1.0
-	arr[Mesh.ARRAY_VERTEX] = k.v
-	arr[Mesh.ARRAY_NORMAL] = k.n
-	arr[Mesh.ARRAY_TEX_UV] = k.uv
-	arr[Mesh.ARRAY_COLOR] = k.col
-	arr[Mesh.ARRAY_BONES] = bones
-	arr[Mesh.ARRAY_WEIGHTS] = weights
-	arr[Mesh.ARRAY_INDEX] = k.idx
-	return arr
+static func _cut(r: Rig2D) -> String:
+	return String(FaceGen.HAIR_STYLES[clampi(int(r.face.get("style", 1)), 0, FaceGen.HAIR_STYLES.size() - 1)]).to_lower()
 
 
-## Como o cabelo está preso nesta luta: 0 solto, senão um dos `HairShape.BUN_*`; tranças em `braids`.
-static func bound(r: Rig2D) -> int:
-	if r.tie >= 3:
-		return [HairShape.BUN_LOW, HairShape.BUN_TOP, HairShape.BUN_TAIL][r.tie - 3]
-	return int(r.hair_shape.get("bun", HairShape.BUN_NONE))
-
-
-func _shape(r: Rig2D) -> void:
+## Forma do penteado no 3D. O desenho 2D trata a trança embutida como cabelo comprido atrás; aqui ela
+## é presa, com a raiz rente em fileiras e uma ou duas tranças soltas.
+static func shape(r: Rig2D) -> Dictionary:
 	var hs := r.hair_shape
-	var back := float(hs.get("back", 0.0))
-	var curl := 1.0 if bool(hs.get("curly", false)) else 0.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([int(r.face.get("hair_seed", 7)), "mechas"])
-	if r.tie == 1 or r.tie == 2:
-		# Duas tranças dos lados da nuca, ou uma no meio, até a altura das escápulas.
-		for z: float in ([0.34, -0.34] if r.tie == 1 else [0.0]):
-			_tube([Vector3(-0.20, 7.05, z * 0.9), Vector3(-0.38, 6.55, z), Vector3(-0.62, 5.75, z * 1.15), Vector3(-0.74, 4.95, z * 1.2)],
-				[0.13, 0.135, 0.12, 0.05], 0.62 if r.tie == 1 else 0.7, 0.0, 1.0)
-		return
-	match bound(r):
+	if hs.is_empty() or int(hs.get("bun", 0)) != HairShape.BUN_NONE or bool(hs.get("strands", false)) or float(hs.get("back", 0.0)) < 0.2:
+		return hs
+	if not HairShape._has(_cut(r), ["trança", "boxeadora", "nagô"]):
+		return hs
+	var o := hs.duplicate()
+	o.bun = HairShape.BUN_TAIL
+	o.rows = maxi(6, int(hs.get("rows", 0)))
+	return o
+
+
+static func make(r: Rig2D, parent: Node3D) -> HumanLocks:
+	var hs := shape(r)
+	if r.bald or hs.is_empty():
+		return null
+	var bun := int(hs.get("bun", HairShape.BUN_NONE))
+	var falls := bun == HairShape.BUN_TAIL or float(hs.get("back", 0.0)) >= 0.2
+	if not falls and bun == HairShape.BUN_NONE:
+		return null
+	var h := HumanLocks.new()
+	h._hs = hs
+	if falls:
+		h._fall(r, bun == HairShape.BUN_TAIL)
+		h.loose = h._piece(r, parent, false)
+		h.loose.extra_cull_margin = 1.45
+	if bun in [HairShape.BUN_TOP, HairShape.BUN_LOW, HairShape.BUN_PUFFS]:
+		for i in 2 if bun == HairShape.BUN_PUFFS else 1:
+			h._coil(r)
+			h.knots.append(h._piece(r, parent, true))
+	return h
+
+
+func pose(r: Rig2D, head: Vector3, fw: Vector3, up: Vector3, hr: float, neck: Vector3, waist: Vector3) -> void:
+	if loose != null:
+		Fibers.update(loose, r, hr, head, fw, up, neck, waist, int(_hs.bun) == HairShape.BUN_TAIL)
+	var hs := _hs
+	match int(hs.bun):
 		HairShape.BUN_TOP:
-			var big := bool(hs.get("puff", false)) or curl > 0.0
-			_ball(Vector3(-0.16, 8.42, 0.0), 0.44 if big else 0.33, curl)
-			return
+			var puff := bool(hs.curly)
+			Fibers.knot(knots[0], r, head, fw, up, hr, up * (0.60 if puff else 0.53) - fw * 0.20, 0.30 if puff else 0.20)
 		HairShape.BUN_LOW:
-			_ball(Vector3(-0.52, 6.95, 0.0), 0.31, curl)
-			return
+			Fibers.knot(knots[0], r, head, fw, up, hr, -fw * 0.47 - up * 0.08, 0.20)
 		HairShape.BUN_PUFFS:
-			_ball(Vector3(0.12, 8.36, 0.52), 0.38, 1.0)
-			_ball(Vector3(0.12, 8.36, -0.52), 0.38, 1.0)
-			return
-		HairShape.BUN_TAIL:
-			var high := clampf(float(r._hair_style.get("height", 0.58)), 0.0, 1.0)
-			var y := lerpf(7.05, 8.05, high)
-			var root := Vector3(-0.30, y, 0.0)
-			_ball(root + Vector3(-0.10, 0.02, 0.0), 0.13, curl)
-			var fat := 0.20 + 0.06 * curl
-			for s: float in [-1.0, 0.0, 1.0]:
-				_tube([root, root + Vector3(-0.42, 0.06, 0.05 * s), Vector3(-0.80, y - 0.75, 0.12 * s), Vector3(-0.70, y - 1.75 - 0.1 * absf(s), 0.10 * s)],
-					[0.09, fat * 0.85, fat, 0.03], 1.0, curl, 0.0)
-			return
-	if bool(hs.get("strands", false)):
-		var drop := 0.55 + back * 1.35
-		for row in 3:
-			var count := 13 - row * 2
-			for i in count:
-				var a := lerpf(-2.35, 2.35, float(i) / (count - 1)) + rng.randf_range(-0.05, 0.05)
-				var at := _around(a, 7.95 - row * 0.32, 0.03)
-				var out := Vector3(at.x - 0.42, 0.0, at.z).normalized()
-				var l := drop * rng.randf_range(0.82, 1.08) + 0.32 * (2 - row)
-				_tube([at, at + out * 0.17 + Vector3(0, -0.10, 0), at + out * 0.20 + Vector3(-0.03, -l * 0.55, 0), at + out * 0.13 + Vector3(-0.07, -l, 0)],
-					[0.055, 0.06, 0.055, 0.03], 1.0, 0.25, 0.0)
-		return
-	if back < 0.2 or bool(hs.get("ridge", false)):
-		return
-	# Solto: mechas largas que saem da parte de trás e das laterais e se sobrepõem.
-	var fall := 0.25 + back * 1.25
-	for row in 2:
+			var side := fw.cross(up).normalized()
+			for i in 2:
+				Fibers.knot(knots[i], r, head, fw, up, hr, up * 0.46 - fw * 0.06 + side * (0.30 - 0.60 * i), 0.25, 1.0 - 2.0 * i)
+
+
+func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _pts
+	arrays[Mesh.ARRAY_NORMAL] = _nrm
+	arrays[Mesh.ARRAY_TEX_UV] = _uv
+	arrays[Mesh.ARRAY_TEX_UV2] = _kind
+	arrays[Mesh.ARRAY_COLOR] = _col
+	arrays[Mesh.ARRAY_INDEX] = _tri
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_pts = PackedVector3Array()
+	_nrm = PackedVector3Array()
+	_uv = PackedVector2Array()
+	_kind = PackedVector2Array()
+	_col = PackedColorArray()
+	_tri = PackedInt32Array()
+	var mat := ShaderMaterial.new()
+	mat.shader = Fibers.SHADER
+	mat.set_shader_parameter("rigid", rigid)
+	mat.set_shader_parameter("curly", float(bool(r.hair_shape.get("curly", false))))
+	mat.set_shader_parameter("tint", HumanDress.hair_tone(r.hair))
+	mat.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.layers = 2
+	parent.add_child(mi)
+	return mi
+
+
+func _fall(r: Rig2D, tied: bool) -> void:
+	var hs := _hs
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(r.face.get("hair_seed", 0))
+	var cut := _cut(r)
+	var ropes := bool(hs.get("strands", false))
+	if not tied:
+		if ropes:
+			_dreads(hs, rng, cut)
+		else:
+			_mane(hs, rng)
+	elif HairShape._has(cut, ["duas tranças", "boxeadora", "tranças duplas"]):
+		for s: float in [-1.0, 1.0]:
+			_plait([Vector3(0.10, -0.06, 0.15 * s), Vector3(-0.02, -0.20, 0.19 * s), Vector3(-0.03, -0.45, 0.20 * s), Vector3(0.0, -0.80, 0.21 * s)], 0.052, rng.randf())
+	elif HairShape._has(cut, ["trança única", "trança no meio", "três tranças"]) or (HairShape._has(cut, ["trança"]) and not ropes):
+		_plait([Vector3(0.06, 0.0, 0.0), Vector3(-0.09, -0.08, 0.0), Vector3(-0.12, -0.42, 0.0), Vector3(-0.08, -0.84, 0.0)], 0.075, rng.randf())
+	elif ropes or int(hs.get("rows", 0)) > 0 or HairShape._has(cut, ["nagô", "dread", "locs", "trança"]):
+		_band(0.07)
 		for i in 15:
-			var a := lerpf(-1.0, 1.0, i / 14.0) * (1.95 if back > 0.8 else 1.2) + rng.randf_range(-0.04, 0.04)
-			var at := _around(a, 7.55 - row * 0.42, 0.02)
-			var out := Vector3(at.x - 0.42, 0.0, at.z).normalized()
-			var l := fall * rng.randf_range(0.86, 1.06) + 0.35 * (1 - row)
-			_tube([at, at + out * 0.09 + Vector3(0, -l * 0.25, 0), at + out * 0.13 + Vector3(-0.05, -l * 0.7, 0), at + out * 0.04 + Vector3(-0.10, -l, 0)],
-				[0.10, 0.15, 0.13, 0.02], 0.55, curl, 0.0)
+			var a := TAU * i / 15.0 + rng.randf() * 0.3
+			var w := 0.045 + 0.055 * float(i % 3) / 2.0
+			var out := Vector3(cos(a), 0.0, sin(a))
+			var end := rng.randf_range(0.62, 0.82)
+			_rope([Vector3(0.02, 0.01, 0.0) + out * 0.03, Vector3(-0.10, 0.0, 0.0) + out * 0.045, Vector3(-0.20, -0.16, 0.0) + out * w,
+				Vector3(-0.21, -0.42, 0.0) + out * w * 1.2, Vector3(-0.18, -end, 0.0) + out * w * 1.3], 0.021, 7, 5, rng.randf())
+	else:
+		_pony(hs, rng)
 
 
-## Ponto do crânio na direção `a` (0 é a nuca), na altura `y`, `off` dm para dentro da pele.
-func _around(a: float, y: float, off: float) -> Vector3:
-	var top := smoothstep(7.4, 8.4, y)
-	return Vector3(0.52 - cos(a) * (lerpf(0.90, 0.60, top) - off), y, sin(a) * (lerpf(0.80, 0.55, top) - off))
+## Cabelo solto em três camadas de fitas que saem de baixo do cabelo do alto e contornam a nuca.
+func _mane(hs: Dictionary, rng: RandomNumberGenerator) -> void:
+	var length := clampf(float(hs.get("back", 0.2)), 0.2, 1.0)
+	var width := clampf(float(hs.get("side", 0.08)), 0.02, 0.21)
+	var curls := bool(hs.get("curly", false))
+	for layer in 3:
+		var n := [21, 19, 17][layer] as int
+		for i in n:
+			var u := 2.0 * (i + 0.5 * (layer % 2)) / (n - 1) - 1.0 + rng.randf_range(-0.03, 0.03)
+			var a := u * (1.06 + width * 1.6)
+			var out := Vector3(-cos(a), 0.0, sin(a))
+			var across := Vector3(sin(a), 0.0, cos(a))
+			var low := (0.17 + length * 0.80) * rng.randf_range(0.88, 1.06) * (1.0 - 0.20 * u * u) * (1.0 - 0.07 * layer)
+			var top: float = [0.28, 0.34, 0.39][layer]
+			var wave := rng.randf_range(-PI, PI)
+			var spread := rng.randf_range(-0.05, 0.05)
+			var path := []
+			for j in 10:
+				var v := j / 9.0
+				var d := 0.365 + width * 0.50 + 0.016 * layer + 0.04 * sin(v * PI) - 0.07 * u * u
+				d -= (0.06 + 0.05 * layer) * (1.0 - smoothstep(0.0, 0.34, v)) + 0.05 * smoothstep(0.6, 1.0, v)
+				var ripple := sin(wave + v * (15.0 if curls else 5.0))
+				path.append(Vector3(-0.045, lerpf(top, -low, v), 0.0) + out * (d + ripple * (0.028 if curls else 0.008))
+					+ across * (spread * v * v + (0.022 if curls else 0.009) * v * cos(wave + v * (13.0 if curls else 6.0))))
+			_ribbon(path, across, out, 0.066 if curls else 0.058, rng.randf(), 0.55 + 0.22 * layer)
 
 
-## Leva um ponto do molde para a malha deste atleta pelo ponto mais próximo do couro cabeludo.
-func _fit(q: Vector3) -> Vector3:
-	if _roots.is_empty():
-		for t in range(0, d.tris["head"].size(), 9):
-			var i := d.rpos[d.tris["head"][t]]
-			if d.pos[i].x < 0.9 and d.pos[i].y > 6.6:
-				_roots.append(i)
-	var best := _roots[0]
-	var near := INF
-	for i in _roots:
-		var dist := d.pos[i].distance_squared_to(q)
-		if dist < near:
-			near = dist
-			best = i
-	return p[best] - d.pos[best] * unit
+func _dreads(hs: Dictionary, rng: RandomNumberGenerator, cut: String) -> void:
+	var length := clampf(float(hs.get("back", 0.2)), 0.2, 1.0)
+	var width := clampf(float(hs.get("side", 0.08)), 0.02, 0.21)
+	var fine := 0.026 if HairShape._has(cut, ["trança", "braids", "twist"]) else 0.036
+	for layer in 2:
+		var n := 17 if layer == 0 else 15
+		for i in n:
+			var u := 2.0 * (i + 0.5 * layer) / (n - 1) - 1.0
+			var a := u * (1.10 + width * 1.6)
+			var out := Vector3(-cos(a), 0.0, sin(a))
+			var across := Vector3(sin(a), 0.0, cos(a))
+			var low := (0.15 + length * 0.80) * rng.randf_range(0.82, 1.07) * (1.0 - 0.2 * u * u)
+			var d := 0.38 + width * 0.5 + 0.045 * layer - 0.07 * u * u
+			var stray := rng.randf_range(-0.05, 0.05)
+			_rope([Vector3(-0.045, 0.26, 0) + out * (d - 0.10), Vector3(-0.045, 0.10, 0) + out * d,
+				Vector3(-0.045, lerpf(0.1, -low, 0.45), 0) + out * (d + 0.03) + across * stray * 0.4,
+				Vector3(-0.045, -low, 0) + out * (d - 0.02) + across * stray], fine * rng.randf_range(0.86, 1.15), 9, 6, rng.randf())
 
 
-func _tube(path: Array, radii: Array, flat: float, curl: float, plait: float) -> void:
-	var shift := _fit(path[0])
-	var rings := 22 if plait > 0.0 or curl > 0.0 else 12
-	var base := v.size()
-	var phase := float(base % 17)
-	var long := 0.0
-	var last := Vector3.INF
-	for i in rings + 1:
-		var t := float(i) / rings
-		var f := t * (path.size() - 1)
-		var s := mini(int(f), path.size() - 2)
-		var u := f - s
-		var a: Vector3 = path[maxi(0, s - 1)]
-		var b: Vector3 = path[s]
-		var c: Vector3 = path[s + 1]
-		var e: Vector3 = path[mini(path.size() - 1, s + 2)]
-		var at := b.cubic_interpolate(c, a, e, u)
-		var dir := (b.cubic_interpolate(c, a, e, minf(1.0, u + 0.05)) - b.cubic_interpolate(c, a, e, maxf(0.0, u - 0.05))).normalized()
-		var rad := lerpf(radii[s], radii[s + 1], smoothstep(0.0, 1.0, u))
-		if last != Vector3.INF:
-			long += at.distance_to(last)
-		last = at
-		if curl > 0.0:
-			at += Vector3(cos(t * 15.0 + phase), 0.0, sin(t * 15.0 + phase)) * 0.045 * curl * smoothstep(0.0, 0.2, t)
-			rad *= 1.0 + 0.10 * curl * sin(t * 24.0 + phase)
-		if plait > 0.0:
-			rad *= 0.82 + 0.26 * absf(sin(t * PI * 9.0))
-		# O lado achatado acompanha a cabeça: `out` aponta para longe do crânio.
-		var out := Vector3(at.x - 0.42, 0.0, at.z)
-		out = (out - dir * out.dot(dir)).normalized()
-		var side := dir.cross(out).normalized()
-		for k in SIDES:
-			var ang := TAU * k / (SIDES - 1)
-			var way := out * cos(ang) * flat + side * sin(ang)
-			v.append((at + way * rad) * unit + shift)
-			n.append((out * cos(ang) / maxf(0.3, flat) + side * sin(ang)).normalized())
-			uv.append(Vector2(float(k) / (SIDES - 1), long))
-			col.append(Color(t, plait, curl, fposmod(phase * 0.137, 1.0)))
-	for i in rings:
-		for k in SIDES - 1:
-			var q := base + i * SIDES + k
-			idx.append_array([q, q + 1, q + SIDES, q + 1, q + SIDES + 1, q + SIDES])
+## Rabo de cavalo: elástico, miolo fechado e fitas em volta que abrem no meio e afinam na ponta.
+func _pony(hs: Dictionary, rng: RandomNumberGenerator) -> void:
+	var width := clampf(0.085 + float(hs.get("side", 0.0)) * 0.15, 0.08, 0.13)
+	var curls := bool(hs.get("curly", false))
+	_band(width * 0.72)
+	var spine := [Vector3(0.05, 0.0, 0.0), Vector3(-0.09, 0.015, 0.0), Vector3(-0.19, -0.06, 0.0), Vector3(-0.235, -0.22, 0.0),
+		Vector3(-0.235, -0.42, 0.0), Vector3(-0.215, -0.60, 0.0), Vector3(-0.205, -0.76, 0.0)]
+	var girth := [1.1, 0.62, 0.95, 1.12, 1.0, 0.72, 0.34]
+	for ring in 3:
+		var n := [9, 13, 15][ring] as int
+		for i in n:
+			var a := TAU * (i + 0.5 * ring) / n
+			var out := Vector3(cos(a), 0.0, sin(a))
+			var across := Vector3(-sin(a), 0.0, cos(a))
+			var cutoff := rng.randf_range(0.86, 1.04)
+			var wave := rng.randf_range(-PI, PI)
+			var path := []
+			for j in spine.size():
+				var v := float(j) / (spine.size() - 1)
+				var at: Vector3 = spine[j]
+				at.y = at.y * lerpf(1.0, cutoff, v)
+				# Perto do elástico o rabo corre para trás: o volume abre para cima e para os lados.
+				var face := Vector3(out.x * smoothstep(0.1, 0.4, v), out.x * (1.0 - smoothstep(0.1, 0.4, v)), out.z)
+				var ripple := sin(wave + v * (14.0 if curls else 5.0)) * (0.022 if curls else 0.006) * v
+				path.append(at + face * (width * float(girth[j]) * (0.42 + 0.27 * ring) + ripple) + across * ripple)
+			_ribbon(path, across, out, width * 0.50, rng.randf(), 0.5 + 0.25 * ring)
 
 
-func _ball(at: Vector3, rad: float, curl: float) -> void:
-	var shift := _fit(at)
-	var base := v.size()
-	for i in 13:
-		var a := PI * i / 12.0
-		for k in 19:
-			var b := TAU * k / 18.0
-			var way := Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b))
-			var bump := 1.0 + 0.05 * sin(b * 5.0 + a * 4.0) * sin(a) + 0.05 * curl * sin(b * 9.0) * sin(a * 8.0)
-			v.append((at + way * rad * bump * Vector3(1.0, 0.86, 1.0)) * unit + shift)
-			n.append(way)
-			uv.append(Vector2(k / 18.0 * 3.0, i / 12.0 * rad * 2.0))
-			col.append(Color(0.5, 0.0, curl, 0.4))
-	for i in 12:
-		for k in 18:
-			var q := base + i * 19 + k
-			idx.append_array([q, q + 1, q + 19, q + 1, q + 20, q + 19])
+func _band(radius: float) -> void:
+	_tube([Vector3(-0.055, 0.012, 0), Vector3(-0.085, 0.012, 0), Vector3(-0.115, 0.008, 0)], [radius * 0.96, radius * 1.10, radius * 0.96], 12, 2.0, 0.0, Color(0.05, 0.05, 0.06))
+
+
+## Trança de três pernas: cada perna percorre um oito deitado, uma passando por cima da outra.
+func _plait(knobs: Array, radius: float, seed_: float) -> void:
+	var curve := _curve(knobs)
+	var total := curve.get_baked_length()
+	var turns := total / (radius * 4.4)
+	var steps := int(ceil(turns * 9.0))
+	for leg in 3:
+		var path := []
+		var sizes := []
+		for i in steps + 1:
+			var v := float(i) / steps
+			var at := curve.sample_baked(v * total)
+			var along := (curve.sample_baked(minf(total, v * total + 0.02)) - curve.sample_baked(maxf(0.0, v * total - 0.02))).normalized()
+			var out := along.cross(Vector3.BACK).normalized()
+			var ph := TAU * (v * turns + leg / 3.0)
+			var taper := lerpf(1.0, 0.55, v) * (1.0 - 0.75 * smoothstep(0.95, 1.0, v))
+			path.append(at + (Vector3.BACK * sin(ph) * 0.80 + out * sin(ph * 2.0) * 0.36) * radius * taper)
+			sizes.append(radius * 0.60 * taper)
+		_tube(path, sizes, 7, 1.0, seed_ + leg * 0.31)
+	# Elástico e o tufo que sobra embaixo.
+	var tip := curve.sample_baked(total * 0.97)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var out := Vector3(cos(a), 0.0, sin(a))
+		_ribbon([tip + out * radius * 0.15, tip + out * radius * 0.42 + Vector3.DOWN * 0.05, tip + out * radius * 0.3 + Vector3.DOWN * 0.12],
+			Vector3(-sin(a), 0, cos(a)), out, radius * 0.4, seed_ + i * 0.17, 0.9)
+
+
+func _rope(knobs: Array, radius: float, rows: int, sides: int, seed_: float) -> void:
+	var curve := _curve(knobs)
+	var total := curve.get_baked_length()
+	var path := []
+	var sizes := []
+	for i in rows + 1:
+		var v := float(i) / rows
+		path.append(curve.sample_baked(v * total))
+		sizes.append(radius * (1.0 - 0.75 * smoothstep(0.90, 1.0, v)))
+	_tube(path, sizes, sides, 1.0, seed_)
+
+
+func _curve(knobs: Array) -> Curve3D:
+	var c := Curve3D.new()
+	c.bake_interval = 0.02
+	for i in knobs.size():
+		var pull: Vector3 = (knobs[mini(i + 1, knobs.size() - 1)] - knobs[maxi(i - 1, 0)]) * 0.17
+		c.add_point(knobs[i], -pull, pull)
+	return c
+
+
+func _tube(path: Array, sizes: Array, sides: int, kind: float, seed_: float, tone := Color.WHITE) -> void:
+	var base := _pts.size()
+	var run := 0.0
+	for i in path.size():
+		var along: Vector3 = (path[mini(path.size() - 1, i + 1)] - path[maxi(0, i - 1)]).normalized()
+		var x := along.cross(Vector3.BACK)
+		x = x.normalized() if x.length() > 0.05 else along.cross(Vector3.RIGHT).normalized()
+		var z := x.cross(along).normalized()
+		if i > 0:
+			run += (path[i] as Vector3).distance_to(path[i - 1])
+		for k in sides + 1:
+			var a := TAU * k / sides
+			var n := x * cos(a) + z * sin(a)
+			_put(path[i] + n * float(sizes[i]), n, Vector2(float(k) / sides, run / maxf(0.001, float(sizes[0]))), Vector2(kind, seed_), tone)
+			if i > 0 and k > 0:
+				var q := base + i * (sides + 1) + k
+				_tri.append_array([q - sides - 2, q, q - sides - 1, q - sides - 2, q - 1, q])
+
+
+## Fita de três colunas levemente abaulada. `depth` clareia as camadas de fora.
+func _ribbon(path: Array, across: Vector3, out: Vector3, half: float, seed_: float, depth: float) -> void:
+	var base := _pts.size()
+	for i in path.size():
+		var v := float(i) / (path.size() - 1)
+		var w := half * (0.72 + 0.28 * sin(v * PI)) * (1.0 - 0.55 * smoothstep(0.7, 1.0, v))
+		var along: Vector3 = (path[mini(path.size() - 1, i + 1)] - path[maxi(0, i - 1)]).normalized()
+		var n := across.cross(along)
+		n = (n if n.dot(out) > 0.0 else -n).normalized()
+		for k in 3:
+			var u := float(k) - 1.0
+			_put(path[i] + across * u * w - n * absf(u) * w * 0.22, (n + across * u * 0.45).normalized(), Vector2(k * 0.5, v), Vector2(0.0, seed_), Color(depth, depth, depth))
+			if i > 0 and k > 0:
+				var q := base + i * 3 + k
+				_tri.append_array([q - 4, q - 3, q, q - 4, q, q - 1])
+
+
+## Coque: a massa dá a volta no elástico, com as mechas em espiral.
+func _coil(r: Rig2D) -> void:
+	var curly := bool(r.hair_shape.get("curly", false))
+	var woven := String(r._hair_style.get("knot", "")) == "woven"
+	var groups := 13.0 if curly else (9.0 if woven else 5.0)
+	var phase := float(int(r.face.get("hair_seed", 5)) % 31) * 0.611
+	var sides := 40
+	var rows := 15
+	for j in rows:
+		var v := float(j) / (rows - 1)
+		var arc := v * PI
+		for i in sides + 1:
+			var a := TAU * i / sides
+			var spin := (a + v * 1.9 + 0.09 * sin(a * 3.0 + phase)) * groups
+			var fold := sin(arc) * (0.95 + (0.09 if curly else 0.05) * sin(spin))
+			if curly:
+				fold += sin(arc) * 0.05 * sin(2.77 * arc + 11.0 * a + phase)
+			var y := -0.80 * cos(arc) - smoothstep(0.81, 1.0, v) * 0.26 + 0.05 * fold * cos(spin)
+			var p := Vector3(cos(a) * fold, y, sin(a) * fold * 0.94)
+			var groove := 0.62 + 0.38 * (0.5 + 0.5 * sin(spin))
+			_put(p, (p + Vector3(0, 0.1 * cos(arc), 0)).normalized() if p.length() > 0.01 else Vector3.UP, Vector2(spin / TAU, v * 2.0), Vector2(1.0, phase), Color(groove, groove, groove))
+			if i > 0 and j > 0:
+				var q := j * (sides + 1) + i
+				_tri.append_array([q - sides - 2, q - sides - 1, q, q - sides - 2, q, q - 1])
+
+
+func _put(p: Vector3, n: Vector3, uv: Vector2, kind: Vector2, tone: Color) -> void:
+	_pts.append(p)
+	_nrm.append(n)
+	_uv.append(uv)
+	_kind.append(kind)
+	_col.append(tone)

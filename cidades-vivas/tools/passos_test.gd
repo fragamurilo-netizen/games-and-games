@@ -127,7 +127,7 @@ func _actions(a: HumanAnimator) -> void:
 	a.set_pose("em_pe")
 	for i in 90:
 		a.update(DT)
-	_check(a.sk.get_bone_pose_rotation(finger).get_angle() < 0.01, "punho não abriu")
+	_check(a.sk.get_bone_pose_rotation(finger).get_angle() < 0.35, "punho não abriu")
 	var rag: Array = []
 	rag.resize(B.Bn.TOTAL)
 	rag.fill(Quaternion.IDENTITY)

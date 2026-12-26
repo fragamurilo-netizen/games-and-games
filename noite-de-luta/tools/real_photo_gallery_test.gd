@@ -124,6 +124,10 @@ func _initialize() -> void:
 	var sd_rows := G.sherdog(sd, key, G.SHERDOG + "/fighter/Rafa-Coral-224511")
 	_check(sd_rows.size() == 1 and sd_rows[0].url == G.SHERDOG + "/image_crop/600/900/_images/fighter/2022_Rafa_Coral_ff.JPG", "Sherdog: foto da ficha")
 	_check(G.sherdog(sd.replace("Rafa", "Bruno"), key, "").is_empty() and not G.allowed(G.SHERDOG + "/image_crop/1/1/_images/fighter_small_default.jpg", true), "Sherdog: outro atleta e foto padrão")
+	var fh := '<title>Rafa Coral: Record, Height &amp; Age - FightHub</title><img src="https://fighthub-app.com/wp-content/uploads/2026/08/rafa-coral-1-460x575.png"><img src="https://fighthub-app.com/wp-content/uploads/2026/08/bruno-luz.png"><img src="https://fighthub-app.com/wp-content/plugins/fighthub-data/assets/img/certified.webp">'
+	var fh_rows := G.fighthub(fh, key, G.page("fighthub", key))
+	_check(fh_rows.size() == 1 and fh_rows[0].url == G.FIGHTHUB_UPLOADS + "2026/08/rafa-coral-1.png" and G.allowed(G.page("fighthub", key), false), "FightHub: retrato da ficha")
+	_check(G.fighthub(fh.replace("Rafa Coral:", "Bruno Luz:"), key, "").is_empty() and not G.allowed(G.FIGHTHUB_UPLOADS + "fighthub-og/fighter/rafa-coral-1a.jpg", true), "FightHub: outro atleta e cartão de compartilhar")
 	var cat := {"query":{"categorymembers":[{"title":"File:Coral UFC 300.jpg"}, {"title":"File:Rafa Coral vs Bruno Luz.jpg"}, {"title":"File:Arena.jpg"}, {"title":"File:Rafa Coral.jpg"}]}}
 	_check(G.category_files(JSON.stringify(cat), key, "Coral", ["File:Rafa Coral.jpg"]) == ["File:Coral UFC 300.jpg"], "Commons: categoria sem rival nem repetida")
 	var first := "Teste " + str(OS.get_process_id())
@@ -143,5 +147,5 @@ func _initialize() -> void:
 	var banco_rows := G.sportsdb(banco, key)
 	_check(banco_rows.size() == 2 and banco_rows[0].source == "banco" and G.allowed(banco_rows[0].url, true) and G.allowed(banco_rows[1].url, true), "Banco: só ficha de luta")
 	_check(G.sportsdb(banco, "bruno-luz").is_empty() and not G.allowed("https://www.thesportsdb.com/images/logo.png", true) and G.allowed(G.sportsdb_url("Rafa", "Coral"), false), "Banco: nome errado e endereço")
-	print("Busca por nome e catálogo · UFC, PFL, ONE, Wikimedia, ESPN, Sherdog e banco · %d falhas" % _errors)
+	print("Busca por nome e catálogo · UFC, PFL, ONE, Wikimedia, ESPN, Sherdog, FightHub e banco · %d falhas" % _errors)
 	quit(int(_errors > 0))

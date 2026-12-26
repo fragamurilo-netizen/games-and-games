@@ -206,20 +206,6 @@ vec4 surf(vec2 uv, float fw, vec2 px, float vert, inout float rough_out, inout f
 		col = ca * (0.9 + 0.1 * rip * var + 0.12 * hs + 0.06 * grain) * (0.95 + 0.1 * fbm(uv * 0.3));
 		col = mix(col, cb, smoothstep(0.55, 0.75, fbm(uv * 0.12)) * 0.4);
 		h = hs * 0.7 + rip * 0.3;
-	} else if (pattern == 8) { // grama
-		float r8;
-		vec4 g = g_grass(uv, fw, ca, cb, 0.0, scale, r8);
-		col = g.rgb;
-		h = g.a;
-		rough_out = r8;
-		ao_out = g_ao(G_GRASS, h);
-	} else if (pattern == 22) { // terra com pedrinhas e rachadura
-		float r22;
-		vec4 g = g_dirt(uv / scale, fw, ca, cb, r22);
-		col = g.rgb;
-		h = g.a;
-		rough_out = r22;
-		ao_out = g_ao(G_DIRT, h);
 	} else if (pattern == 9) { // telha
 		float tw = 0.22 * scale;
 		float tl = 0.32 * scale;
@@ -394,6 +380,90 @@ float leaf_cover(vec2 uv, float fw, vec2 luv) {
 	return step(e, 1.0) * step(0.3 + (1.0 - edge) * 0.55, clump);
 }
 
+// Altura do piso ou da parede (1 = face da peça, 0 = fundo da junta), só com a geometria de cada
+// padrão: é o que o raio do parallax percorre. As medidas são as mesmas de surf().
+float relief_h(vec2 uv, float soft) {
+	if (pattern == 2) {
+		vec2 bs = vec2(0.24, 0.075) * scale;
+		vec2 q = uv / bs;
+		q.x += mod(floor(q.y), 2.0) * 0.5;
+		vec2 f = fract(q);
+		vec2 dd = min(f, 1.0 - f) * bs;
+		return smoothstep(0.003 * scale, 0.008 * scale + soft, min(dd.x, dd.y)) * (0.90 + 0.10 * hash12(floor(q)));
+	}
+	if (pattern == 6 || pattern == 3 || pattern == 16) {
+		vec2 f = fract(uv / scale);
+		vec2 dd = min(f, 1.0 - f) * scale;
+		float half_joint = pattern == 6 ? 0.006 : 0.002;
+		return smoothstep(half_joint * 0.6, half_joint * 1.8 + soft, min(dd.x, dd.y)) * (0.92 + 0.08 * hash12(floor(uv / scale)));
+	}
+	if (pattern == 9) {
+		float tw = 0.22 * scale;
+		float tl = 0.32 * scale;
+		float u = uv.x + mod(floor(uv.y / tl), 2.0) * tw * 0.5;
+		return sin(fract(u / tw) * PI) * 0.72 + fract(uv.y / tl) * 0.28;
+	}
+	if (pattern == 12) {
+		vec2 v = voronoi(uv / 0.07);
+		return smoothstep(0.02, 0.17 + soft * 14.0, v.x) * (0.82 + 0.18 * v.y);
+	}
+	if (pattern == 17) {
+		vec2 q = uv / 0.2;
+		vec2 cell = floor(q);
+		vec2 f = fract(q);
+		bool hor = mod(cell.x + cell.y, 2.0) < 1.0;
+		vec2 g = fract(hor ? vec2(f.x, f.y * 2.0) : vec2(f.x * 2.0, f.y));
+		vec2 dd = min(g, 1.0 - g) * (hor ? vec2(0.2, 0.1) : vec2(0.1, 0.2));
+		return smoothstep(0.002, 0.010 + soft, min(dd.x, dd.y));
+	}
+	if (pattern == 18) {
+		if (scale < 1.5) {
+			return smoothstep(0.36, 0.22, length(fract(uv / 0.0416) - 0.5));
+		}
+		return smoothstep(0.34, 0.18, abs(fract((scale < 2.5 ? uv.y : uv.x) / 0.0833) - 0.5));
+	}
+	return 1.0;
+}
+
+// fundura do relevo em metros
+float relief_depth() {
+	if (pattern == 2) return 0.011 * scale;
+	if (pattern == 3) return 0.004;
+	if (pattern == 6) return 0.012;
+	if (pattern == 9) return 0.055 * scale;
+	if (pattern == 12) return 0.016;
+	if (pattern == 16) return 0.004;
+	if (pattern == 17) return 0.013;
+	if (pattern == 18) return 0.007;
+	return 0.0;
+}
+
+// O raio da câmera (view em tangente, bitangente e normal) desce até bater na peça ou na junta.
+// Devolve o ponto e quanto daquele fundo fica na sombra das bordas.
+vec3 relief_hit(vec2 uv, vec3 view, float fw, float amount) {
+	float soft = fw * 0.7;
+	vec2 dir = -view.xy / max(view.z, 0.22) * relief_depth() * amount;
+	float cur = 0.0;
+	vec2 q = uv;
+	float hd = 1.0 - relief_h(q, soft);
+	float before = hd;
+	for (int i = 0; i < 7; i++) {
+		if (cur >= hd) {
+			break;
+		}
+		before = hd;
+		q += dir / 7.0;
+		cur += 1.0 / 7.0;
+		hd = 1.0 - relief_h(q, soft);
+	}
+	if (cur > 0.0) {
+		float after = hd - cur;
+		float past = before - (cur - 1.0 / 7.0);
+		q -= dir / 7.0 * clamp(after / (after - past - 1e-5), 0.0, 1.0);
+	}
+	return vec3(q, clamp(1.0 - relief_h(q, soft), 0.0, 1.0) * amount);
+}
+
 void vertex() {
 	main_fwd = -MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
 	shadow_pass = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? 1.0 : 0.0;
@@ -452,6 +522,7 @@ void fragment() {
 	if (pattern == 21 && leaf_cover(uv, fw, UV) < 0.5) {
 		discard;
 	}
+	vec2 uv_top = uv;
 	// parallax nos pisos de chão: o raio da câmera entra na grama, na terra e na areia
 	int gk = pattern == 8 ? G_GRASS : (pattern == 22 ? G_DIRT : (pattern == 7 ? G_SAND : 0));
 	if (gk != 0 && an.y > 0.6 && shadow_pass < 0.5) {
@@ -461,13 +532,40 @@ void fragment() {
 		vec2 u1 = g_pom(gk, u0, Vw, fw, wpos.y, glen, g_pom_amount(fw));
 		uv = gk == G_GRASS ? u1 : u1 * scale;
 	}
+	float sunk = 0.0;
+	if (gk == 0 && shadow_pass < 0.5 && bump > 0.0) {
+		float fit = clamp((pattern == 9 ? 0.05 : 0.016) - fw, 0.0, 0.01) * 100.0;
+		if (fit > 0.0 && relief_depth() > 0.0) {
+			vec3 Vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+			vec3 hit = relief_hit(uv, vec3(dot(Vw, T), dot(Vw, B), dot(Vw, n)), fw, fit);
+			uv = hit.xy;
+			sunk = hit.z;
+		}
+	}
 	float r0 = rough;
 	float ao = 1.0;
-	vec4 s0 = surf(uv, fw, px, vert, r0, ao);
-	vec3 albedo = s0.rgb;
+	vec4 s0;
+	vec2 blades = vec2(0.0);
+	bool natural = pattern == 8 || pattern == 22;
+	if (natural) {
+		// grama e terra: ladrilhos desenhados, com a inclinação já pronta
+		vec4 gd = vec4(dFdx(uv_top), dFdy(uv_top));
+		if (pattern == 8) {
+			s0 = g_grass(uv, gd, fw, color_a.rgb, color_b.rgb, 0.0, scale, r0, blades);
+		} else {
+			s0 = g_dirt(uv / scale, gd / scale, fw / scale, color_a.rgb, color_b.rgb, r0, blades);
+		}
+		ao = g_ao(pattern == 8 ? G_GRASS : G_DIRT, s0.a);
+	} else {
+		s0 = surf(uv, fw, px, vert, r0, ao);
+	}
+	vec3 albedo = s0.rgb * (1.0 - 0.45 * sunk);
+	ao *= 1.0 - 0.35 * sunk;
 	// A distância e nos perfis econômicos usamos o gradiente da própria
 	// amostra. Poupa duas avaliações completas do material por fragmento.
-	if (pattern == 1 || pattern == 15) {
+	if (natural) {
+		n = normalize(n + (T * blades.x + B * blades.y) * bump * (1.0 - smoothstep(0.02, 0.30, fw) * 0.8));
+	} else if (pattern == 1 || pattern == 15) {
 		bool slab = pattern == 15;
 		float amount = slab && cut_mode != 2 ? 0.43 : 1.0;
 		// A fotografia já traz os poros e a aspereza. Basta uma leitura

@@ -2033,7 +2033,8 @@
    ],
    "onde": "parede_alta",
    "p": 0.8
-  }
+  },
+  {"chave": "elevador", "obj": ["porta_elevador"], "onde": "parede", "se": {"elevador": true}}
  ],
  "quintal": [
   {

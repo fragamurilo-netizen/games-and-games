@@ -42,11 +42,18 @@ func _run() -> void:
 	for node in arena._venue.get_children():
 		if node is MultiMeshInstance3D and node.material_override == arena._fans:
 			seats.append(node.multimesh)
+	# No piso cada pessoa é uma placa; a arquibancada em volta desenha a dela no próprio degrau.
+	var stands := 0
+	for node in arena._venue.find_children("*", "MeshInstance3D", true, false):
+		var m := (node as MeshInstance3D).material_override as ShaderMaterial
+		if m != null and m.shader == preload("res://scripts/ui/fight2d/bowl_3d.gdshader"):
+			stands += 1
+	_check(stands > 0, "Público na arquibancada")
 	# Cada pessoa é uma placa inteira: cabeça e corpo não podem mais se separar.
 	_check(seats.size() == 1, "Torcida em um lote só")
 	if seats.size() == 1:
 		_check(seats[0].use_custom_data,"Dados para o movimento")
-		_check(seats[0].instance_count > 400, "Público na arquibancada")
+		_check(seats[0].instance_count > 200, "Público em pé e sentado no piso")
 		if DisplayServer.get_name() != "headless":
 			var gestures := {}
 			for i in range(0,seats[0].instance_count,13):

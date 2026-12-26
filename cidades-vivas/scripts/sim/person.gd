@@ -41,7 +41,8 @@ var act_until := 0.0
 var pose := "em_pe"
 var seat := 0.0
 var label := "Em casa"              # o que está fazendo (para o dossiê)
-var line := ""                      # fala na tela
+var line := ""                      # o que está dizendo (Voices toca a voz)
+var said := 0                       # sobe a cada say(): fala repetida também soa de novo
 var line_t := 0.0
 var talk_to := -1
 var fear := 0.0
@@ -62,6 +63,7 @@ var bump_hard := false              # levou a pancada de alguém correndo: camba
 var pace := 1.0                     # 0..1: passo freado pela multidão (cedendo, na fila, depois do encontrão)
 var gait := 1.0                     # passo próprio (idade, pressa, passeio, cansaço): a multidão parte dele
 var halt := false                   # parado na calçada (esperando o carro, olhando a vitrine): o corpo fica de pé
+var rising := 0.0                   # segundos que ainda leva para sair do assento (NpcBody): a rota espera
 var mind: RefCounted               # a cabeça (Mind): jeito, emoções, memória, opiniões; criada pelo LifeSystem quando precisa
 var mind_t := 0.0                   # minuto de jogo da última atualização das emoções
 var need_minutes := 0.0
@@ -145,4 +147,5 @@ func relation_to(other: int) -> String:
 
 func say(text: String, secs := 4.0) -> void:
 	line = text
-	line_t = secs
+	line_t = maxf(secs, Voices.length(self, text) + 0.1)   # nunca corta a fala no meio
+	said += 1

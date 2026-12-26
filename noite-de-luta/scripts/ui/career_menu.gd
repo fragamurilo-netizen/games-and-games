@@ -16,12 +16,12 @@ static func _link(inner: Control, cb: Callable, label: String, detail: String = 
 
 
 ## Duas colunas no celular. Em colunas estreitas do tablet cada título ainda pode quebrar.
-## Cada entrada contém ícone, título, ação e, se preciso, descrição e contador.
-static func grid(items: Array, width: float, directory := false) -> GridContainer:
-	var g := GridContainer.new()
-	g.columns = 2 if width >= 462 else 1
-	g.add_theme_constant_override(&"h_separation", 2)
-	g.add_theme_constant_override(&"v_separation", 2)
+## Cada entrada contém ícone, título, ação e, se preciso, descrição e contador. Em número ímpar, a
+## última ocupa a linha inteira, sem buraco ao lado.
+static func grid(items: Array, width: float, directory := false) -> VBoxContainer:
+	var g := UIKit.vbox(2)
+	var cols := 2 if width >= 462 else 1
+	var line: HBoxContainer
 	for entry: Array in items:
 		var h := UIKit.hbox(UITokens.S2)
 		var pending := entry.size() > 4 and int(entry[4]) > 0
@@ -39,7 +39,10 @@ static func grid(items: Array, width: float, directory := false) -> GridContaine
 			row.custom_minimum_size.y = 66
 			text.add_theme_font_override(&"font", Fonts.ui(660, 91))
 			text.add_theme_font_size_override(&"font_size", 23)
-		g.add_child(row)
+		if line == null or line.get_child_count() >= cols:
+			line = UIKit.hbox(2)
+			g.add_child(line)
+		line.add_child(row)
 	return g
 
 

@@ -47,8 +47,8 @@ static func action(label: String, cb: Callable, selected := false, px := 22) -> 
 			style.border_color = UIColors.TEXT
 			style.set_border_width_all(2)
 		elif selected or mode != "normal":
-			style.border_color = UIColors.TEXT if selected else UIColors.MUTED
-			style.border_width_bottom = 3 if selected else 1
+			style.border_color = UIColors.L_RED if selected else UIColors.MUTED
+			style.border_width_bottom = 4 if selected else 1
 		b.add_theme_stylebox_override(mode, style)
 		if mode != "normal":
 			b.add_theme_color_override("font_" + mode + "_color", UIColors.TEXT)

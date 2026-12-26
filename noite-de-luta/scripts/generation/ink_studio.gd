@@ -28,12 +28,12 @@ const NAMES := {
 	"dagger":"Adaga", "wings":"Asas", "eagle":"Águia", "blackletter":"Gótica",
 	"crowned_t":"T coroado", "pine_wings":"Asas e pinheiros", "red_bolt":"Raio carmim",
 	"storm_dragon":"Dragão oriental", "warrior_crest":"Brasão", "neck_rosary":"Rosário e arabescos",
-	"mural":"Fechada", "muralc":"Fechada colorida", "portrait":"Rosto", "virgin":"Santa", "band":"Faixa preta"}
-const WRAPS := ["scales", "meander", "tribal", "waves", "geo", "barbed", "honeycomb", "tide", "mural", "muralc", "band"]
+	"mural":"Fechada", "polinesio":"Polinésia", "muralc":"Fechada colorida", "portrait":"Rosto", "virgin":"Santa", "band":"Faixa preta"}
+const WRAPS := ["scales", "meander", "tribal", "waves", "geo", "barbed", "honeycomb", "tide", "mural", "muralc", "polinesio", "band"]
 const WIDE := ["pulse","orbit","sierra","moons", "pine", "sunburst", "wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves", "pine_wings",
-	"mural", "muralc", "tribal"]
+	"mural", "muralc", "polinesio", "tribal"]
 ## No peito inteiro, estas ocupam a altura do peitoral. As outras são uma linha.
-const TALL := ["wings", "eagle", "pine_wings", "mural", "muralc", "tribal"]
+const TALL := ["wings", "eagle", "pine_wings", "mural", "muralc", "polinesio", "tribal"]
 const TONES := ["Original", "Preta", "Carmim", "Jade", "Ocre", "Índigo", "Violeta", "Aço"]
 const SIZES := [0.55, 0.78, 1.0]
 

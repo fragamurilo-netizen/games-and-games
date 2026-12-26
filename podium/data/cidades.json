@@ -1,0 +1,351 @@
+{
+"_doc": "Cidades de cada país, para a cidade natal do perfil dos atletas (Person.profile).",
+"cidades": {
+"BRA": [
+"São Paulo",
+"Recife",
+"Porto Alegre",
+"Salvador",
+"Belo Horizonte"
+],
+"USA": [
+"Chicago",
+"Houston",
+"Atlanta",
+"Seattle",
+"Denver"
+],
+"CHN": [
+"Xangai",
+"Chengdu",
+"Cantão",
+"Wuhan"
+],
+"JPN": [
+"Osaka",
+"Sapporo",
+"Fukuoka",
+"Nagoia"
+],
+"GBR": [
+"Manchester",
+"Glasgow",
+"Leeds",
+"Cardiff"
+],
+"FRA": [
+"Lyon",
+"Marselha",
+"Toulouse",
+"Nantes"
+],
+"AUS": [
+"Sydney",
+"Melbourne",
+"Brisbane",
+"Perth"
+],
+"GER": [
+"Hamburgo",
+"Colônia",
+"Munique",
+"Leipzig"
+],
+"ITA": [
+"Turim",
+"Nápoles",
+"Bolonha",
+"Florença"
+],
+"NED": [
+"Roterdã",
+"Utrecht",
+"Eindhoven"
+],
+"KOR": [
+"Busan",
+"Incheon",
+"Daegu"
+],
+"ESP": [
+"Valência",
+"Sevilha",
+"Bilbao",
+"Saragoça"
+],
+"CAN": [
+"Toronto",
+"Vancouver",
+"Montreal",
+"Calgary"
+],
+"HUN": [
+"Budapeste",
+"Debrecen",
+"Szeged"
+],
+"NZL": [
+"Auckland",
+"Wellington",
+"Christchurch"
+],
+"CUB": [
+"Havana",
+"Santiago de Cuba",
+"Camagüey"
+],
+"JAM": [
+"Kingston",
+"Montego Bay",
+"Spanish Town"
+],
+"KEN": [
+"Eldoret",
+"Nairóbi",
+"Iten",
+"Kisumu"
+],
+"ETH": [
+"Adis Abeba",
+"Bekoji",
+"Bahir Dar"
+],
+"NOR": [
+"Oslo",
+"Bergen",
+"Trondheim"
+],
+"SWE": [
+"Gotemburgo",
+"Malmö",
+"Uppsala"
+],
+"DEN": [
+"Copenhague",
+"Aarhus",
+"Odense"
+],
+"POL": [
+"Cracóvia",
+"Gdansk",
+"Wroclaw"
+],
+"UKR": [
+"Kiev",
+"Lviv",
+"Odessa"
+],
+"ROU": [
+"Bucareste",
+"Cluj-Napoca",
+"Timisoara"
+],
+"CZE": [
+"Praga",
+"Brno",
+"Ostrava"
+],
+"SRB": [
+"Belgrado",
+"Novi Sad",
+"Nis"
+],
+"CRO": [
+"Zagreb",
+"Split",
+"Rijeka"
+],
+"GRE": [
+"Atenas",
+"Salônica",
+"Patras"
+],
+"TUR": [
+"Istambul",
+"Ancara",
+"Esmirna"
+],
+"SUI": [
+"Zurique",
+"Genebra",
+"Berna"
+],
+"BEL": [
+"Antuérpia",
+"Gante",
+"Liège"
+],
+"AUT": [
+"Viena",
+"Graz",
+"Innsbruck"
+],
+"IRL": [
+"Dublin",
+"Cork",
+"Galway"
+],
+"POR": [
+"Porto",
+"Braga",
+"Coimbra"
+],
+"FIN": [
+"Helsinque",
+"Tampere",
+"Turku"
+],
+"SLO": [
+"Liubliana",
+"Maribor",
+"Celje"
+],
+"GEO": [
+"Tbilisi",
+"Batumi",
+"Kutaisi"
+],
+"UZB": [
+"Tashkent",
+"Samarcanda",
+"Bukhara"
+],
+"KAZ": [
+"Almaty",
+"Astana",
+"Shymkent"
+],
+"IRI": [
+"Teerã",
+"Isfahan",
+"Shiraz"
+],
+"AZE": [
+"Baku",
+"Ganja",
+"Sumqayit"
+],
+"ISR": [
+"Tel Aviv",
+"Haifa",
+"Beersheba"
+],
+"EGY": [
+"Cairo",
+"Alexandria",
+"Gizé"
+],
+"MAR": [
+"Casablanca",
+"Rabat",
+"Marrakech"
+],
+"ALG": [
+"Argel",
+"Orã",
+"Constantina"
+],
+"TUN": [
+"Túnis",
+"Sfax",
+"Sousse"
+],
+"RSA": [
+"Joanesburgo",
+"Cidade do Cabo",
+"Durban"
+],
+"NGR": [
+"Lagos",
+"Abuja",
+"Ibadan"
+],
+"UGA": [
+"Kampala",
+"Kapchorwa",
+"Gulu"
+],
+"BOT": [
+"Gaborone",
+"Francistown",
+"Maun"
+],
+"IND": [
+"Mumbai",
+"Pune",
+"Chennai",
+"Patiala"
+],
+"PAK": [
+"Lahore",
+"Karachi",
+"Faisalabad"
+],
+"THA": [
+"Bangcoc",
+"Chiang Mai",
+"Khon Kaen"
+],
+"INA": [
+"Jacarta",
+"Surabaia",
+"Bandung"
+],
+"PHI": [
+"Manila",
+"Cebu",
+"Davao"
+],
+"MAS": [
+"Kuala Lumpur",
+"Penang",
+"Johor Bahru"
+],
+"TPE": [
+"Taipé",
+"Kaohsiung",
+"Taichung"
+],
+"COL": [
+"Medellín",
+"Cali",
+"Barranquilla"
+],
+"ARG": [
+"Rosário",
+"Córdoba",
+"Mendoza",
+"La Plata"
+],
+"MEX": [
+"Guadalajara",
+"Monterrey",
+"Puebla"
+],
+"CHI": [
+"Santiago",
+"Valparaíso",
+"Concepción"
+],
+"ECU": [
+"Quito",
+"Guayaquil",
+"Cuenca"
+],
+"VEN": [
+"Caracas",
+"Maracaibo",
+"Valência"
+],
+"DOM": [
+"Santo Domingo",
+"Santiago de los Caballeros",
+"La Romana"
+],
+"FIJ": [
+"Suva",
+"Nadi",
+"Lautoka"
+]
+}
+}

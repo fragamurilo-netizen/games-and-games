@@ -1,6 +1,6 @@
 extends Node
 ## Teste dos personagens e exportação das referências para os dois conversores HM08.
-## godot --headless --path . -- --tool=check_makehuman [--referencia=/tmp/mh.json | --molde=/tmp/molde.json]
+## godot --headless --path . -- --tool=check_makehuman [--referencia=/tmp/mh.json | --molde=/tmp/molde.json | --pele=/tmp/pele.json]
 
 const Cage = preload("res://scripts/actors/body/body_cage.gd")
 const Head = preload("res://scripts/actors/body/head_mesh.gd")
@@ -11,6 +11,17 @@ const Samples = preload("res://tools/preview_people.gd")
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pele="):
+			# Pele pronta da pessoa de referência, para prender cabelo, cílios e dentes
+			# (tools/content/makehuman_pecas.py).
+			var skin_file := FileAccess.open(a.get_slice("=", 1), FileAccess.WRITE)
+			if skin_file == null:
+				get_tree().quit(1)
+				return
+			skin_file.store_string(JSON.stringify(_skin_reference()))
+			skin_file.close()
+			get_tree().quit()
+			return
 		if a.begins_with("--referencia=") or a.begins_with("--molde="):
 			var file := FileAccess.open(a.get_slice("=", 1), FileAccess.WRITE)
 			if file == null:
@@ -38,6 +49,21 @@ func _xyz(points: PackedVector3Array) -> Array:
 	for p in points:
 		out.append([p.x, p.y, p.z])
 	return out
+
+
+func _skin_reference() -> Dictionary:
+	var p := {"sexo": "m", "idade": 28, "altura": 1.7, "corpo": {"gordura": 0.3, "musculo": 0.44, "postura": 0.0},
+			"rosto": {}, "blusa": "nenhuma", "calca": "nenhuma", "calcado": "descalco", "cabelo": "careca"}
+	for key: String in Anatomy.BODY_GENES:
+		p["corpo"][key] = 0.0
+	for key: String in Anatomy.FACE_GENES:
+		p["rosto"][key] = 0.0
+	var looks := HumanBuilder.build_arrays(p)
+	var verts: PackedVector3Array = looks["surfaces"][0]["arrays"][Mesh.ARRAY_VERTEX]
+	var j: Dictionary = looks["j"]
+	var origin := Vector3(0, float(j["chin"]), -0.004 * float(j["H"]))
+	return {"xyz": _xyz(verts.slice(0, HM08.BASE)), "height": j["H"], "hh": j["head_h"], "chin": j["chin"],
+			"origin": [origin.x, origin.y, origin.z], "joints": _xyz(PackedVector3Array(looks["joints"]))}
 
 
 func _reference(sex: String, age: int, binding := false) -> Dictionary:

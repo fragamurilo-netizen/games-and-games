@@ -1,0 +1,145 @@
+PODIUM - versão 1.1 para Windows
+
+1. Extraia o arquivo zip e abra Podium.exe.
+2. O programa não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador".
+   Clique em "Mais informações" e depois em "Executar assim mesmo".
+3. No menu, "Prova livre" abre qualquer uma das 156 provas direto. Na lista, Q mostra as regras de cada esporte.
+
+Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
+Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
+
+Futebol e basquete
+- Aperte Espaço pouco antes de receber. Sem indicar direção, você devolve para quem passou.
+  Aponte para outro colega para redirecionar o passe.
+- Com a bola, use C + Shift para fazer um elástico no futebol ou trocar a mão por trás
+  das costas no basquete e no 3x3. No Xbox, use RT + LB no futebol e RT + B no basquete.
+  Indique a saída sem puxar para trás. Para cabecear no cruzamento, segure E perto do gol.
+- No futebol, indique a direção e toque C duas vezes para adiantar a bola e correr atrás dela.
+  A bola fica livre. Use quando houver espaço. Pela ponta, perto da linha de fundo, Q cruza na área.
+- Na defesa, segure Q para cercar. Com C + Q, um companheiro ajuda a pressionar. Isso gasta fôlego.
+  Segure Z para adiantar o goleiro. Depois de encaixar, mire e aperte Espaço para rolar ou Q para
+  lançar com a mão. O goleiro repõe sozinho depois de cinco segundos.
+- No futebol, C + Q lança no espaço. Para chutar rasteiro, segure C quando soltar E.
+  Para encobrir o goleiro, segure E, toque Q e solte E. Em Opções > Jogo, Gramado altera o corte,
+  a velocidade da bola e o quique. Por partida escolhe entre seis tipos.
+- No basquete e no 3x3, C + Espaço faz um passe picado a partir de 2,1 metros.
+  A três metros ou mais do aro, segure E, toque Q e solte E no verde para um arco mais alto.
+
+Futebol, futsal e futebol de areia
+- Para a pedalada, conduza a bola e indique para a frente. Sem segurar a corrida, toque
+  Shift ou LB no controle padrão do Xbox. Um toque para a frente no analógico direito
+  também inicia o drible. O apoio muda conforme o pé dominante.
+- Escolha Prova livre e procure Futsal ou Futebol de areia. São cinco atletas por lado.
+  No futsal, o lateral sai com o pé em quatro segundos. Na areia, são três períodos e o lateral
+  sai com as mãos. Levante a bola com Q quando o passe rasteiro perder muita velocidade.
+- No futsal, com a bola, toque Shift duas vezes em até 0,28 segundo para a croqueta. Escolha a
+  direção do corte. Nos três tipos de futebol, com C pressionado, indique para trás e toque
+  Shift para puxar em V. No basquete e no 3x3, o mesmo comando faz a hesitação.
+- O carrinho precisa chegar na bola. Retire a bola do caminho antes da extensão da perna
+  do marcador. Se ele atingir o adversário primeiro, pode cometer falta.
+
+Controle e vôlei
+- Opções > Jogo > Resposta do analógico. Progressiva, a opção inicial, ajuda no ajuste fino.
+  Rápida facilita arrancadas com menos curso. Linear mantém a resposta anterior.
+- No vôlei de quadra e de praia, incline o analógico esquerdo em direção à bola para acelerar.
+  Dê um toque no direito para mirar e executar o toque normal durante a corrida.
+  Solte o analógico antes de repetir. A força do movimento também ajusta a profundidade da mira.
+- No fácil, segure A (Espaço no teclado) para receber. Acertar o instante do toque melhora o passe.
+  Sem comando, o bloqueio salta com assistência. A direção lateral ajusta a posição na rede.
+
+Movimento e contato
+- No basquete, a mão de arremesso acompanha a preferência do atleta. Observe o quique,
+  a troca de mão e a posição de quem marca ao mudar a altura do passe.
+- Na bicicleta, o antepé apoia no eixo do pedal. No BMX, os pedais nivelam durante o voo.
+  No skate, confira a perna de apoio, a remada e o retorno ao shape na aterrissagem.
+- No vôlei, depois do ponto, atletas próximos trocam olhares e comentários curtos. Há também
+  falas após gols e cestas decisivas. A legenda do narrador tem prioridade. Essas conversas
+  aparecem como texto e movimento dos lábios, sem voz gravada dos atletas.
+- Na areia, o casco, a tacada, os pés e a bola produzem marcas diferentes. A passada solta
+  parte da sujeira. Os grãos ficam mais tempo na pele e na roupa úmidas.
+- No judô, veja a tração da manga e da lapela e a volta do tecido após soltar a pegada.
+  Na corrida, observe o movimento dos ombros ao acelerar e a resposta do calção ao vento.
+
+Imagem e replay
+- Em Opções > Imagem > Estabilidade 3D, escolha o padrão de qualidade, TAA ou FSR 2
+  em Qualidade ou Equilibrado no renderizador Forward+. A resolução automática é opcional.
+- Em Opções > Imagem > Perfil de cor, a partir da qualidade Alta, experimente Natural,
+  Transmissão ou Cinema. Sem filtro desativa o tratamento final. A cena usa AgX para
+  converter a luz em HDR interno para exibição em SDR.
+- No replay, E pausa e retoma. Toque esquerda ou direita para percorrer 0,4 segundo ou um quadro
+  da gravação em pausa. Segure para continuar. C pausa no lance. Z reinicia o plano.
+  V alterna entre a câmera do jogo e a do replay. Q alterna velocidade normal e câmera lenta.
+  Enter pula o replay. Os comandos que aparecem na tela acompanham a configuração dos botões.
+
+Clima em campo
+- Em Opções > Jogo, escolha Por partida, Seco, Garoa ou Chuva forte. A escolha vale para
+  a próxima partida de futebol, hóquei na grama, rúgbi, flag football ou lacrosse.
+- No futebol, a bola rola mais na garoa. Na chuva forte o campo segura a bola e reduz o
+  quique. Antecipe as freadas e reserve mais espaço para o carrinho.
+- Para ver a neblina volumétrica na chuva, selecione a qualidade Alta ou superior.
+
+Skate street e park
+- Segure Espaço e solte para saltar. Com Z pressionado, E seleciona um flip avançado.
+  Na ordem sem direção, esquerda, direita, cima e baixo, as opções são Double kickflip,
+  Inward heelflip, Varial kickflip, Laser flip e 360 shove-it.
+- No ar, segure Z + Q para Benihana, Method, Crail, Japan ou Tailgrab, na mesma ordem.
+  Solte Q antes da aterrissagem. Toque C pouco antes de pousar para firmar os pés no shape.
+- No controle padrão Xbox para skate, Espaço equivale a A, E a X, Q a Y, Z a LB e C a RB.
+
+Durante a disputa, V ou um clique no analógico direito alterna entre TV, Próxima, Alta,
+No atleta, 1ª pessoa, Tática, Lateral baixa e Panorâmica. A visão em primeira pessoa acompanha o atleta em ação.
+Cenas de apresentação, replays e miras de precisão mantêm seus próprios enquadramentos.
+Em Opções, escolha a lente em 1ª pessoa. Em Acessibilidade, experimente Estabilizar a câmera
+e Destacar a bola. Nos jogos de equipe, o destaque inclui uma seta quando a bola sai da tela.
+Para controlar os avisos de alto-falante entre as falas da narração, use Chamadas da arena.
+
+No editor, procure Corte esportivo e Na cabeça entre as opções de corpo e equipamento.
+Os modelos variam por modalidade. A faixa instrumental original toca durante o solo feminino.
+
+Em Meus atletas, escolha uma das seis vagas e use Enter para criar ou editar. Z e C mudam de aba.
+Use as setas para escolher e ajustar, Tab ou o mouse para girar, V para o enquadramento e N para a expressão.
+Q desfaz uma alteração. E salva e ativa o atleta. Na lista, Q abre sua história e E alterna entre seu atleta
+e a escalação automática. Na aba Detalhes, ajuste os pelos corporais e escolha entre 15 desenhos de tatuagem.
+Esmalte traz a opção natural e oito tons. O piercing de lóbulo só aparece nas modalidades
+compatíveis. A escolha permanece salva ao mudar de prova. A prova determina o uniforme e os equipamentos. Você escolhe o caimento.
+
+A aba Corpo mostra como suas escolhas influenciam aceleração, potência, agilidade,
+alcance, resistência e equilíbrio. Em Detalhes, ajuste a folga do uniforme em milímetros.
+O arquivo UNIFORMES.txt explica como usar suas próprias artes nos uniformes de cada seleção.
+
+Na lista de Prova livre, clique no modo ou use Tab, View (Xbox), Create (PlayStation) ou menos (Nintendo).
+- Competição usa a dificuldade e o ritmo das suas opções.
+- Treino reduz a velocidade e a dificuldade. Use o mesmo atalho ou o menu de pausa para abrir o guia.
+  Mude de dica com esquerda e direita. Enter retoma. Os resultados do treino não contam para os recordes.
+- Elite usa a dificuldade mais alta. Ganhe um ouro por prova e acompanhe o total de 156.
+- Rivalidade mantém o elenco e sorteia as condições a cada rodada. Fique à frente do rival
+  na classificação final duas vezes. Empate não conta. Use R para jogar a próxima rodada.
+  Ao sair da série, só as vitórias em séries completas ficam salvas.
+
+Na apresentação, use cima e baixo ou clique nas setas para mudar de plano. Esquerda e direita mostram os atletas.
+Nos jogos de equipe, lutas, raquetes e algumas provas de resistência, também dá para mudar a tática
+na pausa com esquerda e direita. Cada escolha traz uma vantagem e um custo.
+
+Na Prova livre, escolha Revanche no resultado para repetir o sorteio com os mesmos adversários.
+Use R no teclado, X no Xbox, quadrado no PlayStation ou Y no Nintendo. Enter avança para a premiação ou volta à lista.
+Durante as revanches, cada plano mostra a melhor marca ou colocação obtida com ele do início ao fim.
+Nas corridas de pista, as parciais comparam a revanche à tentativa anterior.
+Na corrida, alterne esquerda e direita ou os botões de ombro. Cinco acertos seguidos completam a barra.
+
+Na câmera de TV de futebol e basquete, mova-se na direção que você vê na tela. V muda a câmera.
+No futebol, segure Z sem a posse para adiantar o goleiro. Com a bola, Z ou C + Espaço lança em profundidade.
+Use Shift ou a alavanca direita para mudar de direção. Para um chute colocado, segure E, aperte Z e solte E.
+No basquete, desloque a alavanca direita para trocar de mão ou recuar. No boxe, incline para esquivar.
+No padrão Xbox de futebol, A passa, B chuta, X cruza, Y lança, LB dribla ou troca e RT arranca.
+No basquete, A passa, X arremessa e LB chama a jogada. No boxe, X dá o jab, Y o direto e LT defende.
+Se você já trocou botões, o jogo dá prioridade às suas escolhas. Os símbolos acompanham o controle.
+No skate e BMX livre, C pouco antes do pouso prepara a recepção. Manobras diferentes em sequência dão bônus.
+No BMX de corrida e mountain bike, Z freia. Aproveite o vácuo e incline a bike no ar usando cima e baixo.
+Na tela de resultado, clique em Estatísticas ou use Tab. Percorra as partidas com esquerda e direita.
+Com Q no resultado, dê uma entrevista. Escolha uma resposta com as setas e confirme com Enter. Esc volta.
+No intervalo, use esquerda e direita para ajustar o plano ou Enter para retomar a partida.
+No replay, V alterna entre os ângulos da direção e da transmissão original. Q muda o ritmo. Enter pula.
+A narração combina os anúncios da arena e os comentários dos lances. Ajuste o volume do locutor em Opções.
+
+F3 mostra os quadros por segundo. Se estiver lento, baixe a Qualidade gráfica em Opções.
+Precisa de placa de vídeo com Vulkan.

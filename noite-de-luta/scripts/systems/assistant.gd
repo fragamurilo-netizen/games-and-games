@@ -527,7 +527,7 @@ static func fight(w: GameWorld, b: Bout) -> void:
 	var wid := int(b.result.get("winner_id", -1))
 	var how := String(b.result.get("method", "DEC"))
 	if wid < 0:
-		log_line(w, "%s empatou com %s." % [me.short_name(), opp.short_name()], 0, "lutas")["r"] = true
+		log_line(w, ("A luta de %s com %s acabou sem resultado." if how == "SR" else "%s empatou com %s.") % [me.short_name(), opp.short_name()], 0, "lutas")["r"] = true
 	elif wid == me.id:
 		var t := "%s venceu %s na decisão."
 		if how in ["KO", "TKO"]:

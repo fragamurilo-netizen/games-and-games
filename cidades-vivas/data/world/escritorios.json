@@ -1,0 +1,1172 @@
+{
+ "_doc": "Prédios de escritórios do centro (tools/content/escritorios.py). O OfficePlan dá ao prédio um nome e a cada andar uma empresa: o setor sai pelo peso (multiplicado pela classe do bairro e pela distância do porto), ocupa de 'andares[0]' a 'andares[1]' andares seguidos e não repete no mesmo prédio, exceto 'vago'. O InteriorGen monta o andar com o 'salao' e a 'faixa' de salas do setor; o OfficeService usa 'servicos'.",
+ "setores": {
+  "advocacia": {
+   "nome": "Escritório de advocacia",
+   "peso": 14,
+   "andares": [
+    1,
+    2
+   ],
+   "classe": {
+    "A": 1.6,
+    "B": 1.3,
+    "D": 0.4,
+    "E": 0.2
+   },
+   "salao": "secretaria_juridica",
+   "faixa": [
+    {
+     "tipo": "sala_advogado",
+     "w": 3.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_advogado",
+     "w": 3.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_advogado",
+     "w": 3.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_reuniao",
+     "w": 3.5,
+     "min": 3
+    },
+    {
+     "tipo": "biblioteca_juridica",
+     "w": 3.0,
+     "min": 3
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    8,
+    19
+   ],
+   "empregos": [
+    [
+     "advogado",
+     3
+    ],
+    [
+     "estagiario_direito",
+     2
+    ],
+    [
+     "recepcionista",
+     1
+    ]
+   ]
+  },
+  "contabilidade": {
+   "nome": "Escritório de contabilidade",
+   "peso": 12,
+   "andares": [
+    1,
+    1
+   ],
+   "salao": "open_space_contabil",
+   "faixa": [
+    {
+     "tipo": "diretoria",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "arquivo_morto",
+     "w": 3.0,
+     "min": 2
+    },
+    {
+     "tipo": "copa",
+     "w": 2.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    8,
+    18
+   ],
+   "empregos": [
+    [
+     "contador",
+     2
+    ],
+    [
+     "auxiliar_escritorio",
+     4
+    ],
+    [
+     "recepcionista",
+     1
+    ]
+   ]
+  },
+  "seguradora": {
+   "nome": "Corretora de seguros",
+   "peso": 7,
+   "andares": [
+    1,
+    2
+   ],
+   "salao": "atendimento_seguros",
+   "faixa": [
+    {
+     "tipo": "diretoria",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_reuniao",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "copa",
+     "w": 2.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    9,
+    18
+   ],
+   "empregos": [
+    [
+     "corretor_seguros",
+     3
+    ],
+    [
+     "analista",
+     2
+    ],
+    [
+     "recepcionista",
+     1
+    ]
+   ]
+  },
+  "imobiliaria": {
+   "nome": "Imobiliária",
+   "peso": 7,
+   "andares": [
+    1,
+    1
+   ],
+   "classe": {
+    "A": 1.4,
+    "B": 1.2
+   },
+   "salao": "atendimento_imoveis",
+   "faixa": [
+    {
+     "tipo": "diretoria",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_reuniao",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "copa",
+     "w": 2.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    9,
+    19
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "empregos": [
+    [
+     "corretor_imoveis",
+     4
+    ],
+    [
+     "recepcionista",
+     1
+    ]
+   ]
+  },
+  "call_center": {
+   "nome": "Central de atendimento",
+   "peso": 8,
+   "andares": [
+    1,
+    4
+   ],
+   "classe": {
+    "A": 0.4,
+    "C": 1.4,
+    "D": 1.6
+   },
+   "salao": "call_center",
+   "faixa": [
+    {
+     "tipo": "supervisao",
+     "w": 3.5,
+     "min": 3
+    },
+    {
+     "tipo": "sala_treinamento",
+     "w": 4.5,
+     "min": 3
+    },
+    {
+     "tipo": "copa",
+     "w": 3.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 2.0,
+     "min": 1
+    }
+   ],
+   "horario": [
+    7,
+    22
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "empregos": [
+    [
+     "operador_telemarketing",
+     16
+    ],
+    [
+     "supervisor_call_center",
+     1
+    ]
+   ]
+  },
+  "tecnologia": {
+   "nome": "Empresa de tecnologia",
+   "peso": 8,
+   "andares": [
+    1,
+    2
+   ],
+   "classe": {
+    "A": 1.5,
+    "B": 1.3,
+    "D": 0.3,
+    "E": 0.2
+   },
+   "salao": "open_space_ti",
+   "faixa": [
+    {
+     "tipo": "sala_servidores",
+     "w": 2.5,
+     "min": 2
+    },
+    {
+     "tipo": "sala_reuniao",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "copa",
+     "w": 3.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    9,
+    19
+   ],
+   "empregos": [
+    [
+     "programador",
+     6
+    ],
+    [
+     "analista",
+     2
+    ],
+    [
+     "gerente_escritorio",
+     1
+    ]
+   ]
+  },
+  "engenharia": {
+   "nome": "Construtora e engenharia",
+   "peso": 6,
+   "andares": [
+    1,
+    2
+   ],
+   "salao": "open_space_engenharia",
+   "faixa": [
+    {
+     "tipo": "diretoria",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_reuniao",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "copa",
+     "w": 2.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    8,
+    18
+   ],
+   "empregos": [
+    [
+     "engenheiro",
+     3
+    ],
+    [
+     "arquiteto",
+     2
+    ],
+    [
+     "auxiliar_escritorio",
+     2
+    ]
+   ]
+  },
+  "agencia_maritima": {
+   "nome": "Agência marítima e despacho aduaneiro",
+   "peso": 0.5,
+   "andares": [
+    1,
+    1
+   ],
+   "porto": 12.0,
+   "salao": "open_space_escritorio",
+   "faixa": [
+    {
+     "tipo": "diretoria",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_reuniao",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "copa",
+     "w": 2.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    8,
+    18
+   ],
+   "empregos": [
+    [
+     "despachante_aduaneiro",
+     3
+    ],
+    [
+     "analista",
+     2
+    ],
+    [
+     "recepcionista",
+     1
+    ]
+   ]
+  },
+  "clinica": {
+   "nome": "Consultórios médicos",
+   "peso": 9,
+   "andares": [
+    1,
+    1
+   ],
+   "salao": "espera_clinica",
+   "faixa": [
+    {
+     "tipo": "consultorio_medico",
+     "w": 3.0,
+     "min": 3
+    },
+    {
+     "tipo": "consultorio_medico",
+     "w": 3.0,
+     "min": 3
+    },
+    {
+     "tipo": "consultorio_medico",
+     "w": 3.0,
+     "min": 3
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    8,
+    19
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "empregos": [
+    [
+     "medico",
+     3
+    ],
+    [
+     "secretaria_clinica",
+     2
+    ]
+   ]
+  },
+  "coworking": {
+   "nome": "Coworking",
+   "peso": 4,
+   "unico_predio": true,
+   "andares": [
+    1,
+    1
+   ],
+   "classe": {
+    "A": 1.4,
+    "B": 1.3,
+    "D": 0.2,
+    "E": 0.1
+   },
+   "salao": "coworking",
+   "faixa": [
+    {
+     "tipo": "sala_reuniao",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_reuniao",
+     "w": 3.0,
+     "min": 3
+    },
+    {
+     "tipo": "copa",
+     "w": 3.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    7,
+    22
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "empregos": [
+    [
+     "recepcionista",
+     1
+    ]
+   ]
+  },
+  "publicidade": {
+   "nome": "Agência de publicidade",
+   "peso": 4,
+   "andares": [
+    1,
+    1
+   ],
+   "classe": {
+    "A": 1.4,
+    "B": 1.2
+   },
+   "salao": "open_space_criativo",
+   "faixa": [
+    {
+     "tipo": "diretoria",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_reuniao",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "copa",
+     "w": 2.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    9,
+    20
+   ],
+   "empregos": [
+    [
+     "publicitario",
+     4
+    ],
+    [
+     "designer",
+     3
+    ],
+    [
+     "gerente_escritorio",
+     1
+    ]
+   ]
+  },
+  "recursos_humanos": {
+   "nome": "Agência de empregos",
+   "peso": 4,
+   "andares": [
+    1,
+    1
+   ],
+   "classe": {
+    "C": 1.3,
+    "D": 1.4
+   },
+   "salao": "atendimento_rh",
+   "faixa": [
+    {
+     "tipo": "sala_reuniao",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_treinamento",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    8,
+    18
+   ],
+   "empregos": [
+    [
+     "analista_rh",
+     3
+    ],
+    [
+     "recepcionista",
+     1
+    ]
+   ]
+  },
+  "idiomas": {
+   "nome": "Escola de idiomas",
+   "peso": 3,
+   "andares": [
+    1,
+    1
+   ],
+   "salao": "secretaria_idiomas",
+   "faixa": [
+    {
+     "tipo": "sala_aula_idiomas",
+     "w": 3.5,
+     "min": 3
+    },
+    {
+     "tipo": "sala_aula_idiomas",
+     "w": 3.5,
+     "min": 3
+    },
+    {
+     "tipo": "sala_aula_idiomas",
+     "w": 3.5,
+     "min": 3
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    8,
+    22
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "empregos": [
+    [
+     "professor_idiomas",
+     3
+    ],
+    [
+     "recepcionista",
+     1
+    ]
+   ]
+  },
+  "despachante": {
+   "nome": "Despachante de veículos",
+   "peso": 3,
+   "andares": [
+    1,
+    1
+   ],
+   "classe": {
+    "C": 1.3,
+    "D": 1.3
+   },
+   "salao": "atendimento_rh",
+   "faixa": [
+    {
+     "tipo": "arquivo_morto",
+     "w": 3.0,
+     "min": 2
+    },
+    {
+     "tipo": "copa",
+     "w": 2.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    8,
+    17
+   ],
+   "empregos": [
+    [
+     "despachante",
+     2
+    ],
+    [
+     "auxiliar_escritorio",
+     1
+    ]
+   ]
+  },
+  "banco_regional": {
+   "nome": "Superintendência regional de banco",
+   "peso": 2,
+   "andares": [
+    2,
+    4
+   ],
+   "classe": {
+    "A": 1.6,
+    "B": 1.3
+   },
+   "max_cidade": 3,
+   "unico_predio": true,
+   "salao": "open_space_escritorio",
+   "faixa": [
+    {
+     "tipo": "diretoria",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "sala_reuniao",
+     "w": 4.0,
+     "min": 3
+    },
+    {
+     "tipo": "copa",
+     "w": 2.0,
+     "min": 2
+    },
+    {
+     "tipo": "banheiro_publico",
+     "w": 1.5,
+     "min": 1
+    }
+   ],
+   "horario": [
+    9,
+    18
+   ],
+   "empregos": [
+    [
+     "analista",
+     8
+    ],
+    [
+     "gerente_escritorio",
+     2
+    ]
+   ]
+  },
+  "vago": {
+   "nome": "Andar disponível para locação",
+   "peso": 6,
+   "andares": [
+    1,
+    1
+   ],
+   "salao": "andar_vazio",
+   "faixa": [],
+   "horario": [
+    8,
+    18
+   ],
+   "empregos": []
+  }
+ },
+ "listas": {
+  "predio": [
+   "Atlântico",
+   "Almirante Barroso",
+   "Ilha Grande",
+   "Farol",
+   "Sete de Setembro",
+   "Rio Branco",
+   "Barão de Mauá",
+   "Visconde de Inhaúma",
+   "Marquês de Herval",
+   "Cidade Nova",
+   "Avenida Central",
+   "Cais do Porto",
+   "Tiradentes",
+   "Ipiranga",
+   "Guanabara",
+   "Itaúna",
+   "Juréia",
+   "Bandeirantes",
+   "Ouro Verde",
+   "Mirante",
+   "Porto Seguro",
+   "Comendador Teixeira",
+   "Conselheiro Lafayette",
+   "Praça da Bandeira",
+   "Santa Luzia",
+   "São Bento"
+  ],
+  "seguro": [
+   "Aurora",
+   "Atlântica",
+   "Litoral",
+   "Previdência",
+   "Horizonte",
+   "Garantia",
+   "Confiança",
+   "Brasil Sul"
+  ],
+  "tech": [
+   "Vértice",
+   "Nexo",
+   "Atlas",
+   "Lumen",
+   "Órbita",
+   "Prisma",
+   "Cobalto",
+   "Ancora",
+   "Tríade",
+   "Veloz",
+   "Ápice",
+   "Sigma"
+  ],
+  "clinica": [
+   "São Lucas",
+   "Santa Clara",
+   "Bom Pastor",
+   "Vida",
+   "Santa Mônica",
+   "São Francisco",
+   "Nossa Senhora das Graças",
+   "Integrada"
+  ],
+  "agencia": [
+   "Maré",
+   "Farol",
+   "Coral",
+   "Marco",
+   "Brisa",
+   "Alvorada",
+   "Contorno",
+   "Rota"
+  ],
+  "banco": [
+   "Banco Sol",
+   "Banco do Litoral",
+   "Banco Atlântico"
+  ],
+  "idioma": [
+   "Instituto de Idiomas Atlântico",
+   "Aliança Idiomas",
+   "Centro de Línguas do Litoral",
+   "Escola de Inglês Horizonte"
+  ]
+ },
+ "nomes": {
+  "predio": [
+   "Edifício {lista:predio}",
+   "Centro Empresarial {lista:predio}",
+   "Torre {lista:predio}",
+   "Edifício Comendador {sobrenome}",
+   "{lista:predio} Business Center",
+   "Condomínio Empresarial {bairro}",
+   "Edifício {sobrenome}",
+   "Edifício {lista:predio} Office"
+  ],
+  "advocacia": [
+   "{sobrenome} & {sobrenome} Advogados Associados",
+   "{sobrenome}, {sobrenome} e {sobrenome} Advogados",
+   "{sobrenome} Advocacia",
+   "Escritório {sobrenome} de Advocacia"
+  ],
+  "contabilidade": [
+   "{sobrenome} Contabilidade",
+   "Contábil {sobrenome}",
+   "{sobrenome} & {sobrenome} Assessoria Contábil",
+   "Escritório Contábil {bairro}"
+  ],
+  "seguradora": [
+   "{lista:seguro} Corretora de Seguros",
+   "{sobrenome} Corretora de Seguros",
+   "{lista:seguro} Seguros"
+  ],
+  "imobiliaria": [
+   "Imobiliária {sobrenome}",
+   "{sobrenome} Imóveis",
+   "{lista:predio} Imóveis",
+   "{sobrenome} Negócios Imobiliários"
+  ],
+  "call_center": [
+   "Central de Atendimento {lista:agencia}",
+   "{lista:agencia} Contact Center",
+   "{lista:tech} Atendimento e Cobrança"
+  ],
+  "tecnologia": [
+   "{lista:tech} Tecnologia",
+   "{lista:tech} Sistemas",
+   "{lista:tech} Software",
+   "{sobrenome} Informática"
+  ],
+  "engenharia": [
+   "Construtora {sobrenome}",
+   "{sobrenome} Engenharia",
+   "{sobrenome} & {sobrenome} Construções",
+   "{lista:predio} Empreendimentos"
+  ],
+  "agencia_maritima": [
+   "{sobrenome} Agência Marítima",
+   "{lista:agencia} Logística e Comércio Exterior",
+   "{sobrenome} Despachos Aduaneiros"
+  ],
+  "clinica": [
+   "Clínica {lista:clinica}",
+   "Consultórios {lista:clinica}",
+   "Centro Médico {lista:clinica}",
+   "Clínica Dr. {sobrenome}"
+  ],
+  "coworking": [
+   "Cowork {bairro}",
+   "{lista:tech} Coworking",
+   "Espaço {lista:agencia} de Trabalho"
+  ],
+  "publicidade": [
+   "{lista:agencia} Comunicação",
+   "{sobrenome} Propaganda",
+   "Agência {lista:agencia}"
+  ],
+  "recursos_humanos": [
+   "{lista:agencia} Recursos Humanos",
+   "{sobrenome} RH e Seleção",
+   "Agência de Empregos {bairro}"
+  ],
+  "idiomas": [
+   "{lista:idioma}"
+  ],
+  "despachante": [
+   "Despachante {sobrenome}",
+   "{sobrenome} Documentação de Veículos"
+  ],
+  "banco_regional": [
+   "{lista:banco} · Superintendência Regional"
+  ],
+  "vago": [
+   "Disponível para locação"
+  ]
+ },
+ "servicos": {
+  "advocacia": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "consulta_juridica",
+    "rotulo": "Marcar consulta com advogado",
+    "preco": 350,
+    "min": 40
+   }
+  ],
+  "contabilidade": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "imposto_renda",
+    "rotulo": "Fazer a declaração do imposto de renda",
+    "preco": 250,
+    "min": 45
+   }
+  ],
+  "seguradora": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "seguro_carro",
+    "rotulo": "Contratar seguro do carro (30 dias)",
+    "preco": 280,
+    "min": 30
+   },
+   {
+    "objeto": "atendimento_empresa",
+    "servico": "seguro_carro",
+    "rotulo": "Contratar seguro do carro (30 dias)",
+    "preco": 280,
+    "min": 30
+   }
+  ],
+  "imobiliaria": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "ver_imoveis",
+    "rotulo": "Ver imóveis para alugar",
+    "preco": 0,
+    "min": 20
+   },
+   {
+    "objeto": "atendimento_empresa",
+    "servico": "ver_imoveis",
+    "rotulo": "Ver imóveis para alugar",
+    "preco": 0,
+    "min": 20
+   }
+  ],
+  "clinica": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "consulta_medica",
+    "rotulo": "Consulta particular",
+    "preco": 280,
+    "min": 50
+   }
+  ],
+  "coworking": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "diaria_coworking",
+    "rotulo": "Diária do coworking",
+    "preco": 60,
+    "min": 5
+   }
+  ],
+  "recursos_humanos": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "vagas",
+    "rotulo": "Ver vagas de emprego",
+    "preco": 0,
+    "min": 10
+   },
+   {
+    "objeto": "atendimento_empresa",
+    "servico": "vagas",
+    "rotulo": "Ver vagas de emprego",
+    "preco": 0,
+    "min": 10
+   }
+  ],
+  "idiomas": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "matricula_idiomas",
+    "rotulo": "Matricular no curso de inglês",
+    "preco": 390,
+    "min": 15
+   }
+  ],
+  "despachante": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "licenciamento",
+    "rotulo": "Licenciar o carro",
+    "preco": 160,
+    "min": 25
+   },
+   {
+    "objeto": "atendimento_empresa",
+    "servico": "licenciamento",
+    "rotulo": "Licenciar o carro",
+    "preco": 160,
+    "min": 25
+   }
+  ],
+  "agencia_maritima": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "vagas",
+    "rotulo": "Deixar currículo",
+    "preco": 0,
+    "min": 5
+   }
+  ],
+  "call_center": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "vagas",
+    "rotulo": "Deixar currículo",
+    "preco": 0,
+    "min": 5
+   }
+  ],
+  "tecnologia": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "vagas",
+    "rotulo": "Deixar currículo",
+    "preco": 0,
+    "min": 5
+   }
+  ],
+  "engenharia": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "vagas",
+    "rotulo": "Deixar currículo",
+    "preco": 0,
+    "min": 5
+   }
+  ],
+  "publicidade": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "vagas",
+    "rotulo": "Deixar currículo",
+    "preco": 0,
+    "min": 5
+   }
+  ],
+  "banco_regional": [
+   {
+    "objeto": "recepcao_empresa",
+    "servico": "vagas",
+    "rotulo": "Deixar currículo",
+    "preco": 0,
+    "min": 5
+   }
+  ]
+ },
+ "textos": {
+  "consulta_juridica": "Consulta feita. O advogado anota o caso e pede os documentos para a próxima semana.",
+  "imposto_renda": "Declaração entregue à Receita. O recibo chega no e-mail.",
+  "seguro_carro": "Seguro contratado por 30 dias. Na oficina, o conserto sai pela franquia de R$ %d.",
+  "seguro_ativo": "O seguro do carro vale até %s.",
+  "ver_imoveis": "A corretora mostra três apartamentos no bairro e marca a visita para sábado.",
+  "consulta_medica": "Consulta feita: pressão medida, exame físico e a receita na mão.",
+  "diaria_coworking": "Diária paga. A mesa e o Wi-Fi ficam liberados até as 22h.",
+  "vagas": "O atendente pega o currículo e mostra as vagas abertas no celular.",
+  "matricula_idiomas": "Matrícula feita. A turma começa na segunda, às 19h.",
+  "licenciamento": "Licenciamento pago e o documento digital do carro atualizado.",
+  "portaria": "Documento conferido. A catraca libera a subida.",
+  "fechado": "Fechado agora · abre às %02dh",
+  "sem_dinheiro": "Saldo insuficiente.",
+  "elevador": "Elevador"
+ },
+ "seguro": {
+  "franquia": 300,
+  "dias": 30
+ },
+ "repeticao": 0.35,
+ "elevador": {
+  "min_andares": 5,
+  "segundos_por_andar": 2.0
+ }
+}

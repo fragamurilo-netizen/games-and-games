@@ -1,0 +1,353 @@
+{
+"simbolo": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"126\" height=\"150\" viewBox=\"0 0 126 150\"><path d=\"M7.0 150V7.0H69.0A50 50 0 0 1 69.0 107.0H54\" fill=\"none\" stroke=\"#F2B93B\" stroke-width=\"14\"/><path d=\"M25.0 132V25.0H69.0A32 32 0 0 1 69.0 89.0H54\" fill=\"none\" stroke=\"#E3E8EC\" stroke-width=\"14\"/><path d=\"M43.0 114V43.0H69.0A14 14 0 0 1 69.0 71.0H43.0\" fill=\"none\" stroke=\"#C77B45\" stroke-width=\"14\"/></svg>",
+126,
+150
+],
+"simbolo_branco": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"126\" height=\"150\" viewBox=\"0 0 126 150\"><path d=\"M7.0 150V7.0H69.0A50 50 0 0 1 69.0 107.0H54\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\"/><path d=\"M25.0 132V25.0H69.0A32 32 0 0 1 69.0 89.0H54\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\"/><path d=\"M43.0 114V43.0H69.0A14 14 0 0 1 69.0 71.0H43.0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\"/></svg>",
+126,
+150
+],
+"marca": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"734\" height=\"150\" viewBox=\"0 0 734 150\"><path d=\"M7.0 150V7.0H69.0A50 50 0 0 1 69.0 107.0H54\" fill=\"none\" stroke=\"#F2B93B\" stroke-width=\"14\"/><path d=\"M25.0 132V25.0H69.0A32 32 0 0 1 69.0 89.0H54\" fill=\"none\" stroke=\"#E3E8EC\" stroke-width=\"14\"/><path d=\"M43.0 114V43.0H69.0A14 14 0 0 1 69.0 71.0H43.0\" fill=\"none\" stroke=\"#C77B45\" stroke-width=\"14\"/><g transform=\"translate(142,0)\"><path d=\"M57.0 14.0H79.79999999999998a43.0 43.0 0 0 1 0 86.0H57.0a43.0 43.0 0 0 1 0 -86.0Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M164.79999999999998 14.0H212.36a43.0 43.0 0 0 1 0 86.0H164.79999999999998Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M297.36 114V0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M339.36 0V57.0a43.0 43.0 0 0 0 86.0 0V0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M467.36 114V14.0H551.6700000000001\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M550.6700000000001 14.0a27.769999999999996 27.769999999999996 0 0 1 27.769999999999996 27.769999999999996V114\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M522.9 14.0V114\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/></g></svg>",
+734,
+150
+],
+"marca_branca": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"734\" height=\"150\" viewBox=\"0 0 734 150\"><path d=\"M7.0 150V7.0H69.0A50 50 0 0 1 69.0 107.0H54\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\"/><path d=\"M25.0 132V25.0H69.0A32 32 0 0 1 69.0 89.0H54\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\"/><path d=\"M43.0 114V43.0H69.0A14 14 0 0 1 69.0 71.0H43.0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\"/><g transform=\"translate(142,0)\"><path d=\"M57.0 14.0H79.79999999999998a43.0 43.0 0 0 1 0 86.0H57.0a43.0 43.0 0 0 1 0 -86.0Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M164.79999999999998 14.0H212.36a43.0 43.0 0 0 1 0 86.0H164.79999999999998Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M297.36 114V0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M339.36 0V57.0a43.0 43.0 0 0 0 86.0 0V0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M467.36 114V14.0H551.6700000000001\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M550.6700000000001 14.0a27.769999999999996 27.769999999999996 0 0 1 27.769999999999996 27.769999999999996V114\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M522.9 14.0V114\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/></g></svg>",
+734,
+150
+],
+"raia0": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"126\" height=\"150\" viewBox=\"0 0 126 150\"><path d=\"M7.0 150V7.0H69.0A50 50 0 0 1 69.0 107.0H54\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\"/></svg>",
+126,
+150
+],
+"raia1": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"126\" height=\"150\" viewBox=\"0 0 126 150\"><path d=\"M25.0 132V25.0H69.0A32 32 0 0 1 69.0 89.0H54\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\"/></svg>",
+126,
+150
+],
+"raia2": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"126\" height=\"150\" viewBox=\"0 0 126 150\"><path d=\"M43.0 114V43.0H69.0A14 14 0 0 1 69.0 71.0H43.0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"14\"/></svg>",
+126,
+150
+],
+"nome": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"592\" height=\"114\" viewBox=\"0 0 592 114\"><path d=\"M57.0 14.0H79.79999999999998a43.0 43.0 0 0 1 0 86.0H57.0a43.0 43.0 0 0 1 0 -86.0Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M164.79999999999998 14.0H212.36a43.0 43.0 0 0 1 0 86.0H164.79999999999998Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M297.36 114V0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M339.36 0V57.0a43.0 43.0 0 0 0 86.0 0V0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M467.36 114V14.0H551.6700000000001\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M550.6700000000001 14.0a27.769999999999996 27.769999999999996 0 0 1 27.769999999999996 27.769999999999996V114\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/><path d=\"M522.9 14.0V114\" fill=\"none\" stroke=\"#fff\" stroke-width=\"28\"/></svg>",
+592,
+114
+],
+"i:Atletismo": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M3 21V9a6 6 0 0 1 6 -6h12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M8 21V11a3 3 0 0 1 3 -3h10\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M13 21v-7a1 1 0 0 1 1 -1h7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Natação": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"17\" cy=\"7.5\" r=\"2.4\" fill=\"#fff\"/><path d=\"M3 12.5l6 -6l6.5 6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 17q2.5 -2.6 5 0t5 0t5 0t5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 21q2.5 -2.6 5 0t5 0t5 0t5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Ginástica artística": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M7 2v8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M17 2v8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"7\" cy=\"14.5\" r=\"4.2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"17\" cy=\"14.5\" r=\"4.2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/></svg>",
+24,
+24
+],
+"i:Tiro esportivo": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8.6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"12\" cy=\"12\" r=\"4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M12 1v6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 17v6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M1 12h6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M17 12h6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Saltos ornamentais": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 5h10\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M4 5v17\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M14 5.5q5 1 5 9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M15.6 13.5h6.8l-3.4 4z\" fill=\"#fff\"/><path d=\"M9 21q2.5 -2.6 5 0t5 0t3 -.6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Escalada esportiva": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M12 2.5c-5 0 -7 3 -7 7v5a7 7 0 0 0 14 0v-5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M19 9.5l-4.6 -4.6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M15.5 2.8l-1.6 2l3 2.6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Skate": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 8.5q1.5 4 5 4h10q3.500 0 5 -4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"7.500\" cy=\"17\" r=\"2.3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"16.500\" cy=\"17\" r=\"2.3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/></svg>",
+24,
+24
+],
+"i:Ciclismo BMX": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"5.500\" cy=\"16.500\" r=\"4.200\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"18.500\" cy=\"16.500\" r=\"4.200\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M5.500 16.500l4.500 -7h6.500l-4 7z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18.500 16.500l-2.800 -10.500h4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M8 7.500h4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Vela": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M12 2v15\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M13.500 3.500q7 5 7 11.500h-7z\" fill=\"#fff\"/><path d=\"M10.300 6q-5 4 -6.300 9h6.300\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M3 18.500h18l-2.500 3.500h-13z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Canoagem slalom": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M6 2v9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18 2v9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M6 4h12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 15q2.5 -2.6 5 0t5 0t5 0t5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 19.5q2.5 -2.6 5 0t5 0t5 0t5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Hipismo": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M6 21c-.5 -7 1.500 -11 6 -14l-.5 -4l4 3.500l5 6l-2.500 3l-5 -2c1 3.500 3 4.500 3.500 7.500z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"14.800\" cy=\"9.300\" r=\"1\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Remo": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M3 21L18 6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16 5.500l4.500 -4.500l2.500 2.500l-4.500 4.500z\" fill=\"#fff\"/><path d=\"M21 21L6 6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M8 5.500l-4.500 -4.500l-2.500 2.500l4.500 4.500z\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Canoagem velocidade": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1.500 14q10.500 7 21 0q-10.500 -3.500 -21 0z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M5 20L19 4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M17 3.500q4 -3 4.500 -2t-2 4.500z\" fill=\"#fff\"/><path d=\"M7 20.500q-4 3 -4.500 2t2 -4.500z\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Maratona aquática": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"8\" r=\"4.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M12 3.500v9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 16.5q2.5 -2.6 5 0t5 0t5 0t5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 21q2.5 -2.6 5 0t5 0t5 0t5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Ciclismo de estrada": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"5.500\" cy=\"16\" r=\"4.300\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"18.500\" cy=\"16\" r=\"4.300\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M5.500 16l4 -8h7l-4.500 8z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18.500 16l-3 -11h3.500q2 .5 1 3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M7.500 5.500h4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Ciclismo de pista": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M12 2.500v7.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M20.200 16.700l-6.400 -3.700\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M3.800 16.700l6.400 -3.700\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Triatlo": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M3 5.500q3 -3 6 0t6 0t6 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"7\" cy=\"13\" r=\"0.100\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"6.500\" cy=\"16.500\" r=\"4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"17.500\" cy=\"16.500\" r=\"4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M6.500 16.500l4 -6h4l3 6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Tiro com arco": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M6 2q12 2 12 10t-12 10\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M6 2v20\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 12h18\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M19 8.500l4 3.500l-4 3.500z\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Golfe": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M9 21V2.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M10 2.500l9 3.500l-9 3.500z\" fill=\"#fff\"/><path d=\"M4 21h16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"16\" cy=\"17.500\" r=\"1.900\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Levantamento de peso": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1 12h22\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><path d=\"M6 4v16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><path d=\"M18 4v16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><path d=\"M3 7.500v9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><path d=\"M21 7.500v9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Ginástica de trampolim": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 13.500q10 4.500 20 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M4 14v7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M20 14v7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 11V3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M8.500 6.300L12 2.800l3.500 3.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Boxe": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M7 16.500c-3 -2 -4 -5 -3.500 -8.500q1 -5 7 -5q8 0 9 5.500q.5 4.500 -2.500 8z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M7 16.500v4.500h10v-4.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M4 10.500q4 2.500 7.500 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Taekwondo": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M3 21l6.500 -8.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9.500 12.500l11.500 -8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9.500 12.500l-2.500 -5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"5.200\" cy=\"5\" r=\"2.300\" fill=\"#fff\"/><path d=\"M9.500 12.500l4 8.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Esgrima": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M3 21L20 2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M21 21L4 2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M4 15.500a5 5 0 0 0 5 5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M20 15.500a5 5 0 0 1 -5 5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Judô": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1.500 9h21\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M1.500 13.500h21\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M10 9l4 4.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M14 9l-4 4.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M10.500 13.500l-4 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M13.500 13.500l4 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Luta livre": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9.800\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"12\" cy=\"12\" r=\"5.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M9.500 12h5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 9.500v5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Tênis": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M4.500 6q7 6 0 12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M19.500 6q-7 6 0 12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Tênis de mesa": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M14.500 15.500l5.500 5.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M4.500 13.500a7.300 7.300 0 1 1 10.300 -10.300q3.500 5 0 11.300q-6.300 3.500 -10.300 -1z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linejoin=\"round\"/><circle cx=\"20\" cy=\"13.500\" r=\"2\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Badminton": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M8 14.500L3 4.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M10.700 15V3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M13.300 15V3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16 14.500l5 -10\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M5 8.500q7 2.500 14 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M7.500 15.500h9q0 6 -4.500 6t-4.500 -6z\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Squash": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2.500 21V3h19v18\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2.500 10h19\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 21v-6.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2.500 14.500h19\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"16.500\" cy=\"6.500\" r=\"1.600\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Vôlei": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M12 12q0 -6 5.500 -7.800\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 12q5.200 3 4 8.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 12q-5.200 3 -9.300 -1.200\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9 2.900q-1.500 4.500 3 9.100\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Vôlei de praia": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"10\" cy=\"9\" r=\"6.800\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M10 9q0 -4 4 -5.300\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M10 9q3.500 2 3 6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M10 9q-3.500 2 -6.500 -.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M1.500 21q5 -4 10.500 -1.500t10.500 -1.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Futsal": ["<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.7\" stroke-linecap=\"round\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"M12 4v3m0 10v3\"/><circle cx=\"12\" cy=\"12\" r=\"5.5\"/></g><path transform=\"translate(12 12)\" d=\"M0 -2.8L2.7 -.8L1.7 2.4H-1.7L-2.7 -.8Z\" fill=\"#fff\"/></svg>", 24, 24], "i:Futebol de areia": ["<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><g fill=\"none\" stroke=\"#fff\" stroke-width=\"1.7\" stroke-linecap=\"round\"><path d=\"M2 18q5-3 10 0t10 0M3 22q4-3 9 0t9 0\"/><circle cx=\"12\" cy=\"8.5\" r=\"5.5\"/></g><path transform=\"translate(12 8.5)\" d=\"M0 -2.8L2.7 -.8L1.7 2.4H-1.7L-2.7 -.8Z\" fill=\"#fff\"/></svg>", 24, 24],
+"i:Futebol": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M12 7.800l4 2.900l-1.500 4.700h-5l-1.500 -4.700z\" fill=\"#fff\"/><path d=\"M12 8V2.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16 10.700l5 -1.700\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M14.500 15.400l3 4.200\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9.500 15.400l-3 4.200\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M8 10.700l-5 -1.700\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Handebol": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2.500 21V5h19v16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M7 5v16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M12 5v16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M17 5v16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M2.500 10.500h19\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M2.500 16h19\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Hóquei sobre grama": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M15 2v13.500a4 4 0 0 1 -8 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.6\" stroke-linejoin=\"round\"/><circle cx=\"17.500\" cy=\"19\" r=\"2.300\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Polo aquático": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"8\" r=\"5.800\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M6.500 6.500q5.500 3 11 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 2.200v11.600\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 17q2.5 -2.6 5 0t5 0t5 0t5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 21q2.5 -2.6 5 0t5 0t5 0t5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Lacrosse": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2.500 21.500L12 12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 12q-1.500 -7 3.500 -9.500q4 -1 6 1t1 6q-2.500 5 -10.500 2.500z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M13.500 7.500l4.500 4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16 4l5 4.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Basquete": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M12 2.500v19\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2.500 12h19\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M5.300 5.300q6 6.700 0 13.400\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18.700 5.300q-6 6.700 0 13.400\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Basquete 3x3": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M4 2.500h16v10h-4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M4 2.500v10h4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M7.500 12.500h9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M8 12.500l1.500 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16 12.500l-1.500 8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M8.500 16.500h7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9.500 20.500h5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Rugby 7": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M4 20q-2.500 -9 4 -13t12 -3q1.500 7 -3.500 12.500t-12.500 3.500z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M8 16l8 -8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9.500 11.500l3 3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 9l3 3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Flag football": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 8.500h20v5h-20z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M4.500 13.500h4l-1 8.500l-2.500 -1.500z\" fill=\"#fff\"/><path d=\"M15.500 13.500h4l-.5 7l-2.500 1.500z\" fill=\"#fff\"/><path d=\"M10 8.500v5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M14 8.500v5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Surfe": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 20c0 -10 6 -16 13 -16c5 0 7 3 7 6c-2.500 -2.500 -7 -2 -7.500 2c-.4 4 3.500 7 7.500 8z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M6 20q.5 -6 4.500 -9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Mountain bike": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M1.500 20l7 -13l4.500 8l3 -4.500l6.500 9.500z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M6 11.600l2.500 1.700l2.300 -1.900\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Críquete": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M5 22V7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9.500 22V7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M14 22V7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M3.800 5.500h5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M10.200 5.500h5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"19.500\" cy=\"9\" r=\"2.500\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Pentatlo moderno": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M12 2.200l9.500 7l-3.600 11.200h-11.800l-3.600 -11.200z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"12\" cy=\"2.700\" r=\"1.900\" fill=\"#fff\"/><circle cx=\"21.200\" cy=\"9.300\" r=\"1.900\" fill=\"#fff\"/><circle cx=\"17.900\" cy=\"20.200\" r=\"1.900\" fill=\"#fff\"/><circle cx=\"6.100\" cy=\"20.200\" r=\"1.900\" fill=\"#fff\"/><circle cx=\"2.800\" cy=\"9.300\" r=\"1.900\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:Ginástica rítmica": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M3 21L9 12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9 12c3 -9 8 -9 7 -4.500s-6.500 3.500 -4 7s9 1.500 9.500 -3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 19q5 3 9 -1\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Nado artístico": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M9 15.500V6.500l3.500 -4.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M15 15.500V8l4 -3.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 17q2.5 -2.6 5 0t5 0t5 0t5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 21q2.5 -2.6 5 0t5 0t5 0t5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Beisebol": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M5.500 4.700q5 7.300 0 14.600\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18.500 4.700q-5 7.300 0 14.600\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M6 9.500l3 -.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M6 14.500l3 .8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18 9.500l-3 -.8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18 14.500l-3 .8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:Softbol": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M4 21L17 8q3.500 -3.500 5 -2t-2 5L7 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2.500 19.500l3 3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"6.500\" cy=\"7\" r=\"4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/></svg>",
+24,
+24
+],
+"i:jogos": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 21v-7h6.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M8.500 21V8h7v13\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M15.500 17H22v4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M1 21.100h22\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"12\" cy=\"4\" r=\"1.900\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:livre": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"13.500\" r=\"8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M12 13.500V9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9.500 2.500h5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 2.500v3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18 6l1.800 1.800\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:carreira": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"15.500\" r=\"6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M8.800 10.400L5 2h4.500l2.500 6l2.500 -6H19l-3.800 8.400\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:opcoes": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 6h10\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M17 6h5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 12h3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M10 12h12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 18h11\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18 18h4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"14.500\" cy=\"6\" r=\"2.300\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"7.500\" cy=\"12\" r=\"2.300\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"15.500\" cy=\"18\" r=\"2.300\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/></svg>",
+24,
+24
+],
+"i:sair": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M13 3H4v18h9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9 12h12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16.500 7.500L21 12l-4.500 4.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:recordes": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M6 3h12v7a6 6 0 0 1 -12 0z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M6 5H2.500q0 5.500 4.500 6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18 5h3.500q0 5.500 -4.500 6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 16v5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M7.500 21h9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:historico": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M4 7a9.500 9.500 0 1 1 -1.400 6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M3.500 2.500v5h5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 7v5.500l4 2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:som": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M3 9h4l5.500 -5v16l-5.500 -5h-4z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16 8.500q3 3.500 0 7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18.500 5.500q6 6.500 0 13\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:video": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 4h20v13h-20z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 17v4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M7 21h10\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:jogo": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M7 7h10q5 0 5 6t-2.500 6t-3.800 -3.500h-7.400q-1.300 3.500 -3.800 3.500t-2.500 -6t5 -6z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M8 9.500v4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M6 11.500h4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"16.500\" cy=\"11.500\" r=\"1.300\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:acesso": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"4\" r=\"2.200\" fill=\"#fff\"/><path d=\"M3.500 8.500q8.500 2.500 17 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 9.700v5.300\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 14.500l-4 7.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M12 14.500l4 7.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+],
+"i:estrela": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M12 2l3 6.800l7.300 .7l-5.500 4.900l1.600 7.300l-6.400 -3.800l-6.400 3.800l1.600 -7.300l-5.500 -4.900l7.300 -.7z\" fill=\"#fff\"/></svg>",
+24,
+24
+],
+"i:pausa": [
+"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M8 4v16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M16 4v16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg>",
+24,
+24
+]
+}

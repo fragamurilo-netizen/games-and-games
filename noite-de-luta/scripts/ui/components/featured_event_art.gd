@@ -142,6 +142,11 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 		var place := "" if ev.city.is_empty() or title.contains(ev.city) else "  ·  " + ev.city
 		body.add_child(_label(UIKit.date_dots(ev.week) + place, "number", 21, 16, Color("#E7EAF0")))
 	st.add_child(body)
+	# Letra maior (tablet, celular deitado) não pode empurrar a data para fora do pé do cartaz.
+	body.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var hold := func(): st.custom_minimum_size.y = maxf(h, body.get_combined_minimum_size().y + 54.0)
+	body.minimum_size_changed.connect(hold)
+	hold.call()
 	if header != null:
 		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)

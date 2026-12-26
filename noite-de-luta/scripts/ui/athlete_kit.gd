@@ -130,7 +130,7 @@ static func rtm_line(hst: Dictionary, rounds_default: int = 3) -> String:
 		parts.append(method_text(String(hst.get("detail", "")), m))
 		return "  ·  ".join(parts)
 	var t := float(hst.get("time", 300.0))
-	if m in ["DEC", "EMP"]:
+	if Bout.full_time(hst):
 		t = 300.0
 	return "R%d  ·  %s  ·  %s" % [maxi(1, int(hst.get("round", rounds_default))), Fmt.elapsed(t), method_text(String(hst.get("detail", "")), m)]
 

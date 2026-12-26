@@ -326,7 +326,9 @@ static func method_line(r: Dictionary) -> String:
 		"FIN":
 			return ("Finalização técnica" if head.begins_with("finalização técnica") else "Finalização") + (" (%s)" % inner if inner != "" else "")
 		"EMP":
-			return "Empate" + (" (%s)" % inner if inner != "" and inner != "luta inteira" else "")
+			return ("Empate técnico" if head.contains("técnico") else "Empate") + (" (%s)" % inner if inner != "" and inner != "luta inteira" else "")
+		"SR":
+			return "Sem resultado" + (" (%s)" % inner if inner != "" else "")
 	return (head.substr(0, 1).to_upper() + head.substr(1)) if head != "" else "Decisão"
 
 
@@ -339,7 +341,7 @@ static func result_trio(b: Bout) -> HBoxContainer:
 ## O mesmo para um resultado guardado (a linha do histórico tem method, detail, round e time).
 static func result_trio_of(r: Dictionary, rounds: int) -> HBoxContainer:
 	var h := UIKit.hbox(UITokens.S3)
-	var dec := String(r.get("method", "")) in ["DEC", "EMP"]
+	var dec := Bout.full_time(r)
 	var rows := [["Round", str(int(r.get("round", rounds)))], ["Tempo", Fmt.elapsed(FightEngine.ROUND_S if dec else float(r.get("time", 0.0)))], ["Método", method_line(r)]]
 	for i in rows.size():
 		var v := UIKit.vbox(0)
@@ -384,8 +386,10 @@ static func result_text(b: Bout, fid: int = -1) -> String:
 	var how := String(r.get("detail", ""))
 	var method := String(r.get("method", ""))
 	var when := ""
-	if method != "DEC" and method != "EMP":
+	if not Bout.full_time(r):
 		when = ", %dº round, %s" % [int(r.get("round", 1)), Fmt.elapsed(float(r.get("time", 0.0)))]
+	if method == "SR":
+		return how.substr(0, 1).to_upper() + how.substr(1) + when
 	if wid < 0:
 		return "Empate" + (" (%s)" % how if how != "empate" else "")
 	if fid < 0:
@@ -399,7 +403,7 @@ static func result_text_hist(hst: Dictionary) -> String:
 	var how := String(hst.get("detail", ""))
 	if how == "":
 		how = String(hst.get("method", ""))
-	if not String(hst.get("method", "")) in ["DEC", "EMP"]:
+	if not Bout.full_time(hst):
 		how += ", %dº round" % int(hst.get("round", 1))
 	return how
 

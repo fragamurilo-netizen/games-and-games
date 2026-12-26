@@ -32,11 +32,10 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	var c := reset()
 	_shown = []
-	c.add_child(UIKit.segment([["pend", "Pendentes (%d)" % pend.size()], ["tudo", "Tudo"]], _view, func(k: String):
+	sections([["pend", "Pendentes (%d)" % pend.size()], ["tudo", "Tudo"]], _view, func(k: String):
 		_view = k
 		_cat = ""
-		refresh()
-		scroll_to_top()))
+		refresh())
 	if _view == "pend":
 		if pend.is_empty():
 			c.add_child(UIKit.state_block("empty", I18n.t("Tudo em dia"), "", "Ver tudo", func():

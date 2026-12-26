@@ -1,6 +1,7 @@
 extends SceneTree
 ## Corpos da luta 3D na pose de montagem, de frente, de lado e de costas.
 ## xvfb-run -a -s "-screen 0 1700x1000x24" godot --path . --resolution 1600x900 --script res://tools/human_sheet.gd -- --out=/tmp/humanos.png [--rosto] [--seed=21]
+## --pele=#F0C8A8,#C8946A,#8D5524,#4A2C1A troca o tom de pele de cada um, para conferir a luz em peles diferentes.
 
 func _initialize() -> void:
 	var out := "/tmp/humanos.png"
@@ -10,6 +11,7 @@ func _initialize() -> void:
 	var seed := 21
 	var divs := ["M61", "M77", "M120", "F57"]
 	var nats := ["BRA", "USA", "NGA", "JPN"]
+	var skins := PackedStringArray()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
@@ -25,6 +27,8 @@ func _initialize() -> void:
 			divs = Array(a.substr(6).split(","))
 		elif a.begins_with("--nat="):
 			nats = Array(a.substr(6).split(","))
+		elif a.begins_with("--pele="):
+			skins = a.substr(7).split(",")
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#23262E")
@@ -68,6 +72,10 @@ func _initialize() -> void:
 				set_[part.get_slice(":", 0)] = {"m": part.get_slice(":", 1)}
 			f.look.merge({"tt": 0, "ink": set_}, true)
 		var r := Rig2D.from_fighter(w, f, 1.0)
+		if not skins.is_empty():
+			r.skin = Color(skins[i % skins.size()])
+			r.face["skin"] = r.skin
+		print("%s pele %s" % [divs[i], r.skin.to_html(false)])
 		if not fats.is_empty():
 			r.face["body_fat"] = float(fats[i % fats.size()])
 		var t0 := Time.get_ticks_usec()

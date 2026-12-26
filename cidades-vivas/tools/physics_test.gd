@@ -392,7 +392,9 @@ func _car_push_test(sim: SimWorld) -> void:
 		var start := who.pos
 		car.speed = 2.0
 		for i in 150:
-			car.drive(1.0 / 60.0, 0.1, 0.0, 0.0, false)
+			# pé leve no acelerador para manter os 7 km/h: solto, o carro perde velocidade e, conforme
+			# o acerto do modelo, nem chega na pessoa dentro do tempo do teste
+			car.drive(1.0 / 60.0, 0.6 if car.speed < 1.95 else 0.1, 0.0, 0.0, false)
 			car.speed = minf(car.speed, 2.0)
 			await get_tree().physics_frame
 			if nb.ragdoll and nb.ragdoll.active:

@@ -56,6 +56,10 @@ func refresh() -> void:
 	fic.add_child(UIKit.label("O mundo real usa dados esportivos publicados. O mundo fictício adapta os elencos e campeonatos com outros nomes. As lutas da carreira são simulações.", "Muted", true))
 	fic.add_child(UIKit.section("Fotografias das capas"))
 	fic.add_child(UIKit.label("Alex Pereira e Ilia Topuria na pesagem · Sgt. 1st Class Brittany Primavera, U.S. Army. Alex Pereira na coletiva · U.S. Department of the Interior. Kayla Harrison · Daniel Torok, White House. Acervo Wikimedia Commons.", "Muted", true))
+	fic.add_child(UIKit.section("Luta em 3D"))
+	fic.add_child(UIKit.label("Corpo a partir do MakeHuman, pele de Toigo (CC0). Pontos do rosto pelo MediaPipe, do Google (Apache 2.0). Movimentos: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.", "Muted", true))
+	fic.add_child(UIKit.section("Música das entradas"))
+	fic.add_child(UIKit.label("Trechos de 30 segundos tocados pelo Deezer, sem cópia no aparelho. Os direitos são dos artistas e das gravadoras.", "Muted", true))
 	c.add_child(UIKit.card_panel(fic))
 
 	var priv := UIKit.card()

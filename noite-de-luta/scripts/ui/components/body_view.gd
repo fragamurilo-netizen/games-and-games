@@ -334,14 +334,10 @@ func _draw() -> void:
 	hip_w *= 1.0 + trunk_mass * 0.41
 	# Encaixe do braço no ombro (metade da distância entre os dois).
 	if fem:
-		# Corpo de atleta mulher: ombro mais estreito e caído, braço e pescoço mais finos, cintura
-		# marcada e quadril mais largo que a cintura (a ampulheta vem de `waist` e `hips`).
-		socket *= 0.93
-		arm_w *= 0.86
+		# Corpo de atleta mulher: as larguras já saem das fotos (AthleteAnatomy, 3.82). Só a cintura e
+		# o quadril ainda acompanham o que o editor pediu.
 		sw = socket+arm_w*0.16
-		nw *= 0.9
-		chest_w *= 0.95
-		waist_w *= 0.874 + 0.134 * waist_k
+		waist_w *= 0.945 + 0.134 * waist_k
 		hip_w *= 0.976 + 0.086 * hips_k
 	# A distância entre a costela e a pelve limita a concavidade do flanco.
 	# Evita um salto até a cintura em combinações extremas do editor.
@@ -365,13 +361,13 @@ func _draw() -> void:
 	var thigh := U * float(volumes.thigh) * (0.968 - 0.082 * _contour.soft) * lerpf(1.0, _contour.thigh_root, 0.45)
 	if fem:
 		# A coxa continua a linha do quadril (o ponto mais largo delas fica na altura da virilha).
-		thigh = maxf(thigh * 1.035, hip_w * 0.967 - leg_x)
+		thigh = maxf(thigh * 1.14, hip_w * 0.967 - leg_x)
 	# Pernas (atrás dos shorts).
 	var leg_cl: Array = []
 	var leg_wd: Array = []
 	var leg_shapes: Array = []
 	var inks := _ink_pieces()
-	var calf := U*float(volumes.calf)
+	var calf := U * float(volumes.calf) * (1.09 if fem else 0.985)
 	if not fem:
 		# Coxa de atleta: enche a boca do calção em vez de um palito saindo dele.
 		thigh *= 1.028 + 0.054 * mus
@@ -837,15 +833,16 @@ func _skin_light(base: Color, normal: Vector3, visibility: float = 1.0) -> Color
 	var panel := maxf(0.0, normal.dot(Vector3(-0.227, -0.371, 0.9)))
 	var side := maxf(0.0, normal.dot(Vector3(0.954, -0.185, 0.233)))
 	var bounce := maxf(0.0, normal.dot(Vector3(0.186, 0.58, 0.706)))
-	var lum := 0.149 + 0.876 * diffuse + (0.103 + 0.063 * _fill) * bounce
+	# 3.82: a foto oficial tem mais luz de preenchimento e menos brilho (contraste de 28 em L*, contra 47).
+	var lum := 0.31 + 0.72 * diffuse + (0.103 + 0.063 * _fill) * bounce
 	var c := PortraitView._shade(base, lum)
 	# As duas fontes de estúdio têm larguras diferentes. A reflexão do
 	# painel preenche a pele, a faixa lateral fica restrita à silhueta.
 	var broad := pow(panel, 15.0)
 	var oil := broad * broad * broad * broad
-	var gloss := (0.065 + 0.081 * _fill) * broad + (0.17 + 0.066 * _fill) * oil * _sheen
+	var gloss := (0.034 + 0.042 * _fill) * broad + (0.085 + 0.034 * _fill) * oil * _sheen
 	var edge := pow(side, 9.0)
-	var rim := visibility * ((0.202 + 0.027 * _fill) * edge + 0.281 * edge * edge * edge * _sheen)
+	var rim := visibility * ((0.11 + 0.015 * _fill) * edge + 0.17 * edge * edge * edge * _sheen)
 	return c.lerp(_highlight, gloss).lerp(Color("#BAD7F1"), rim)
 
 
@@ -1169,7 +1166,7 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 	for k in 3:
 		_rectus_offset[k] = float((seed_ink >> (k * 4)) & 15) / 15.0 - 0.5
 	var anatomy: Dictionary = _f["anatomy"]
-	_pectoral_scale = (0.581 + 0.24 * definition) * (0.7 if fem else 1.0) * float(anatomy.pecs) * float(anatomy.upper)
+	_pectoral_scale = (0.8 + 0.3 * definition) * (0.7 if fem else 1.0) * float(anatomy.pecs) * float(anatomy.upper)
 	_abdominal_volume = (0.42 * bf + 0.125 * _contour.soft) * float(anatomy.abdomen)
 	# Superfície bidimensional, em vez de esticar a mesma faixa entre duas bordas.
 	# Peitoral, oblíquos e abdômen deformam também o interior e suas normais.
@@ -1225,6 +1222,8 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 			uvs.append(_duv(0, (x + 1.0) * 0.5, uv_y))
 	var triangles := _triangles(height, columns)
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, pts, tint, uvs, PackedInt32Array(), PackedFloat32Array(), DETAIL.get_rid())
+	if not fem:
+		_torso_marks(rows, cx, clavicle, waistband, base)
 	if _scan_bits & BodyScan.bit_of("tronco"):
 		# 3.29: a pele da foto por cima, presa às mesmas bordas (x) e alturas (clavícula a cós).
 		var suv := PackedVector2Array()
@@ -1240,6 +1239,34 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 				scol.append(Color(under.r / DETAIL_GAIN, under.g / DETAIL_GAIN, under.b / DETAIL_GAIN,
 					under.a * fade * (1.0 - 0.3 * smoothstep(0.86, 1.0, absf(x)))))
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, pts, scol, suv, PackedInt32Array(), PackedFloat32Array(), _scan_tex.get_rid())
+
+
+## Mamilos e umbigo do homem (3.82), na linha do peitoral dele. O relevo sozinho sumia na luz de estúdio.
+func _torso_marks(rows: Array, cx: float, clavicle: float, waistband: float, base: Color) -> void:
+	var span := waistband - clavicle
+	var y := lerpf(clavicle, waistband, _pec_line - 0.052)
+	var w := _row_w(rows, y)
+	var areola := base.lerp(Color("#7A3B2E"), 0.42).darkened(0.16)
+	for sx: float in [-1.0, 1.0]:
+		var c := Vector2(cx + sx * w * 0.56, y + sx * _tilt * span * 0.012)
+		for ring: Array in [[1.0, 0.3], [0.78, 0.5], [0.34, 0.6]]:
+			_spot(c, Vector2(w * 0.066, w * 0.052) * float(ring[0]), areola.darkened(0.16 if float(ring[0]) < 0.5 else 0.0), float(ring[1]))
+	var navel := lerpf(clavicle, waistband, 0.86)
+	_spot(Vector2(cx, navel), Vector2(w * 0.036, w * 0.058), base.darkened(0.55), 0.62)
+	_spot(Vector2(cx, navel + w * 0.06), Vector2(w * 0.05, w * 0.024), base.lightened(0.16), 0.3)
+
+
+## Mancha oval de borda macia.
+func _spot(c: Vector2, r: Vector2, col: Color, alpha: float) -> void:
+	var pts := PackedVector2Array([c])
+	var cols := PackedColorArray([Color(col, alpha)])
+	var idx := PackedInt32Array()
+	for i in 17:
+		pts.append(c + Vector2.from_angle(TAU * i / 16.0) * r)
+		cols.append(Color(col, 0.0))
+		if i > 0:
+			idx.append_array(PackedInt32Array([0, i, i + 1]))
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
 
 
 ## Primeira altura entre `y0` e `y1` em que o tronco tem pelo menos `half_w` de meia largura.
@@ -2635,7 +2662,7 @@ func _body_relief(x: float, y: float, anatomy: Dictionary, definition: float) ->
 		var fold := exp(-pow((u - 0.052) / 0.034, 2) - pow((lateral - 0.486) / 0.37, 4))
 		var insertion := exp(-pow((u+0.19*lateral+0.018)/0.077,2)-pow((lateral-0.614)/0.255,2))
 		volume += _pectoral_scale * sternal * (0.109 * fan + 0.067 * shelf + 0.026*insertion*definition)
-		volume -= 0.033 * fold * definition
+		volume -= (0.03 + 0.034 * definition) * fold
 		# Transição do feixe da clavícula para a inserção do deltoide.
 		var delta := lateral - 0.661 - 0.175 * smoothstep(0.054, 0.307, y)
 		var join := exp(-pow((y - 0.221) / 0.122, 2))

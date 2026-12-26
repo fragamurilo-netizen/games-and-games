@@ -781,35 +781,45 @@ static func section_header(text: String, action: String = "", cb: Callable = Cal
 static func tabs(items: Array, selected: String, cb: Callable) -> HBoxContainer:
 	var h := hbox(0)
 	var g := ButtonGroup.new()
+	var made := {}
 	for it: Array in items:
-		var b := Button.new()
-		b.theme_type_variation = "TabButton"
-		b.text = String(it[1]).to_upper()
-		b.toggle_mode = true
-		b.button_group = g
-		b.button_pressed = String(it[0]) == selected
-		b.focus_mode = Control.FOCUS_ALL
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.custom_minimum_size.y = UITokens.H_TAB
+		var b := _tab_button(it, selected, g, cb)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Largura proporcional ao texto (+ respiro): "Histórico" não corta para "Lista" caber.
 		b.size_flags_stretch_ratio = float(b.text.length() + 3)
 		b.clip_text = true
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		var key: String = it[0]
-		b.pressed.connect(func():
-			Sfx.play("tab", -6.0)
-			cb.call(key))
+		made[String(it[0])] = b
 		h.add_child(b)
+	TabStreak.wire(h, h, made, selected)
 	return h
 
 
-## Seletor compacto em cápsula (Geral/Casa/Fora, filtros de posição).
+static func _tab_button(it: Array, selected: String, g: ButtonGroup, cb: Callable) -> Button:
+	var b := Button.new()
+	b.theme_type_variation = "TabButton"
+	b.text = I18n.t(String(it[1])).to_upper()
+	b.toggle_mode = true
+	b.button_group = g
+	b.button_pressed = String(it[0]) == selected
+	b.focus_mode = Control.FOCUS_ALL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.custom_minimum_size.y = UITokens.H_TAB if not UILayout.is_short() else 60
+	var key: String = it[0]
+	b.pressed.connect(func():
+		Sfx.play("tab", -6.0)
+		cb.call(key))
+	return b
+
+
+## Seletor compacto: as opções dividem uma trilha só e a escolhida é a chapa cheia, com o traço
+## vermelho. É filtro ou ajuste; as seções de uma tela são `tabs` (ver BaseScreen.sections).
 static func segment(items: Array, selected: String, cb: Callable) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "Segment"
-	var h := hbox(6)
+	var h := hbox(2)
 	var g := ButtonGroup.new()
+	var made := {}
 	for it: Array in items:
 		var b := Button.new()
 		b.theme_type_variation = "SegmentButton"
@@ -817,14 +827,14 @@ static func segment(items: Array, selected: String, cb: Callable) -> PanelContai
 		b.add_theme_font_override(&"font", Fonts.condensed(600))
 		b.add_theme_font_size_override(&"font_size", 22)
 		b.draw.connect(func():
-			if b.button_pressed:
+			if b.button_pressed and not b.has_meta(&"streak"):
 				b.draw_rect(Rect2(b.size.x * 0.35, b.size.y - 4, b.size.x * 0.3, 4), UIColors.L_RED))
 		b.toggle_mode = true
 		b.button_group = g
 		b.button_pressed = String(it[0]) == selected
 		b.focus_mode = Control.FOCUS_ALL
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.custom_minimum_size.y = 48
+		b.custom_minimum_size.y = segment_height()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Rótulo bem mais longo que os outros ganha um pouco mais de largura ("Instantâneo" cortava
 		# no tablet em duas colunas); os curtos continuam do mesmo tamanho entre si.
@@ -834,9 +844,31 @@ static func segment(items: Array, selected: String, cb: Callable) -> PanelContai
 		b.pressed.connect(func():
 			Sfx.play("tab", -6.0)
 			cb.call(key))
+		made[key] = b
 		h.add_child(b)
 	p.add_child(h)
+	TabStreak.wire(p, h, made, selected)
 	return p
+
+
+## Um ajuste por linha: o nome à esquerda e as opções à direita, no lugar de um título de seção
+## com as opções embaixo.
+static func setting(title: String, control: Control) -> HBoxContainer:
+	var row := hbox(UITokens.S2)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := fit_font(label(title, "H3"), 17)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_stretch_ratio = 0.42
+	row.add_child(l)
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(control)
+	return row
+
+
+## Dedo no celular em pé e no tablet; no celular deitado e no PC a altura vale mais.
+static func segment_height() -> int:
+	return 48 if UILayout.is_short() or OS.has_feature("cage_pc") else 58
 
 
 ## Linha de menu: ícone na cor de ação, título (e subtítulo) à esquerda e uma seta.
@@ -1070,27 +1102,18 @@ static func scroll_tabs(items: Array, selected: String, cb: Callable) -> ScrollC
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.custom_minimum_size.y = UITokens.H_TAB
 	var h := hbox(0)
 	var g := ButtonGroup.new()
 	var sel: Button = null
+	var made := {}
 	for it: Array in items:
-		var b := Button.new()
-		b.theme_type_variation = "TabButton"
-		b.text = String(it[1]).to_upper()
-		b.toggle_mode = true
-		b.button_group = g
-		b.button_pressed = String(it[0]) == selected
-		b.focus_mode = Control.FOCUS_ALL
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.custom_minimum_size = Vector2(0, UITokens.H_TAB)
-		var key: String = it[0]
-		b.pressed.connect(func():
-			Sfx.play("tab", -6.0)
-			cb.call(key))
+		var b := _tab_button(it, selected, g, cb)
+		made[String(it[0])] = b
 		h.add_child(b)
+		sc.custom_minimum_size.y = b.custom_minimum_size.y
 		if b.button_pressed:
 			sel = b
+	TabStreak.wire(h, h, made, selected)
 	# O filete de baixo segue até a borda mesmo quando as abas não ocupam a largura toda.
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tail := Button.new()
@@ -1099,7 +1122,7 @@ static func scroll_tabs(items: Array, selected: String, cb: Callable) -> ScrollC
 	tail.focus_mode = Control.FOCUS_NONE
 	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tail.custom_minimum_size = Vector2(0, UITokens.H_TAB)
+	tail.custom_minimum_size = Vector2(0, sc.custom_minimum_size.y)
 	h.add_child(tail)
 	sc.add_child(h)
 	if sel != null:

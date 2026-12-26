@@ -1472,10 +1472,10 @@ const HAIR_COLORS: Array[Color] = [
 ## clarinha de porcelana e acima de 9 (até 11) os tons mais retintos.
 ## (1.53: tons medidos em fotos de pele, menos alaranjados nos médios e menos saturados nos
 ## escuros; o retinto de antes era quase um marrom-chocolate puro, sem o cinza-avermelhado da pele)
-const SKIN_COLORS: Array[Color] = [
-	Color("#F7DECF"), Color("#EFCBB4"), Color("#E4B797"), Color("#D6A381"), Color("#C38D69"),
-	Color("#AB7755"), Color("#906246"), Color("#764E38"), Color("#5D3D2C"), Color("#472E22"),
-	Color("#39251C"), Color("#2C1D17"),
+const SKIN_COLORS: Array[Color] = [ # 3.82: mais vermelho, como a pele nas fotos oficiais (a* 16 a 24; o jogo ficava em 11 a 17)
+	Color("#FDDCCD"), Color("#F6C9B2"), Color("#ECB495"), Color("#DE9F7F"), Color("#CB8967"),
+	Color("#B27354"), Color("#975E45"), Color("#7C4B37"), Color("#623A2B"), Color("#4C2C21"),
+	Color("#3D231B"), Color("#2F1C16"),
 ]
 const SKIN_PORCELAIN := Color("#FFF1EA")
 const SKIN_MIN := -1.0
@@ -1868,6 +1868,10 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 	var stn := RandomNumberGenerator.new()
 	stn.seed = hash([seed_value, "tom-153"])
 	skin = Color.from_hsv(wrapf(skin.h + stn.randfn(0.0, 0.006), 0.0, 1.0), clampf(skin.s * (1.0 + stn.randfn(0.0, 0.06)), 0.05, 0.75), skin.v, skin.a)
+	# 3.82: o que falta para a pele da foto de estúdio (claridade, vermelho e amarelo, em Lab).
+	var ps: Variant = look.get("ps")
+	if ps is Array and (ps as Array).size() == 3 and look.has("sk"):
+		skin = toned(skin, ps[0], ps[1], ps[2])
 	f["skin"] = skin
 	f["rosy"] = rng.randf_range(0.2, 1.0) * (1.0 - clampf(sk / 9.0, 0.0, 0.8)) * (1.3 if under == 0 else 1.0)
 	f["blotch_seed"] = rng.randi()
@@ -2520,6 +2524,33 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 		f.beard_col = (f.beard_col as Color).lerp(Color("#954522"), float(recipe.warm))
 	if salt > 0.0 and not look.has("stubble_tone"):
 		f.beard_col = (f.beard_col as Color).lerp(Color("#B9B5AC"), 0.58 * salt)
+	if look.has("tm") or look.has("molde"):
+		# Quem foi medido na foto não ganha pinta nem monocelha de sorteio.
+		f["mole"] = false
+		f["unibrow"] = false
+	# 3.82: cor do cabelo e da barba medidas na foto, sobre a cor da paleta para a qual foram medidas.
+	var pm: Variant = look.get("pm")
+	if pm is Array and (pm as Array).size() == 7 and int(pm[0]) == int(f.get("hair_i", -1)) and float(look.get("gr", 0.0)) <= 0.05:
+		f["hair"] = toned(f["hair"], pm[1], pm[2], pm[3])
+		f["beard_col"] = toned(f["beard_col"], pm[4], pm[5], pm[6])
+
+
+## Cor com claridade, vermelho e amarelo deslocados em unidades de Lab, as mesmas das medidas nas fotos.
+static func toned(c: Color, light: float, red: float, yellow: float = 0.0) -> Color:
+	var k := c.srgb_to_linear()
+	var f := func(v: float) -> float: return pow(v, 1.0 / 3.0) if v > 0.008856 else 7.787 * v + 0.137931
+	var g := func(v: float) -> float: return v * v * v if v > 0.206893 else (v - 0.137931) / 7.787
+	var x: float = f.call((0.4124 * k.r + 0.3576 * k.g + 0.1805 * k.b) / 0.9505)
+	var y: float = f.call(0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b)
+	var z: float = f.call((0.0193 * k.r + 0.1192 * k.g + 0.9505 * k.b) / 1.089)
+	x += light / 116.0 + red / 500.0
+	z += light / 116.0 - yellow / 200.0
+	y += light / 116.0
+	x = g.call(x) * 0.9505
+	y = g.call(y)
+	z = g.call(z) * 1.089
+	var out := Color(3.2406 * x - 1.5372 * y - 0.4986 * z, -0.9689 * x + 1.8758 * y + 0.0415 * z, 0.0557 * x - 0.204 * y + 1.057 * z)
+	return Color(out.clamp().linear_to_srgb(), c.a)
 
 
 ## As bases são compartilhadas por todo o elenco. Uma edição precisa de

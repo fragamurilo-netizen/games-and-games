@@ -308,7 +308,7 @@ func _go_to(i: int, first: bool = false) -> void:
 	since = 0.0
 	_from = [(st.rigs[0] as Rig2D).px, (st.rigs[1] as Rig2D).px]
 	x_from = rep.px
-	x_to = clampf(_spot(i) + _facing(i) * GAP, -FightStage2D.ARENA + 1.0, FightStage2D.ARENA - 1.0)
+	x_to = clampf(_spot(i) + _facing(i) * GAP, -st.bounds + 1.0, st.bounds - 1.0)
 	if not first:
 		st._iv_cut = true
 
@@ -317,8 +317,8 @@ func _go_to(i: int, first: bool = false) -> void:
 func _spot(i: int) -> float:
 	var c: float = st._ann_c
 	if i == st._winner:
-		return clampf(c + _sw * 1.9, -FightStage2D.ARENA + 1.2, FightStage2D.ARENA - 1.2)
-	return clampf(c - _sw * LEAVE_X, -FightStage2D.ARENA + 3.6, FightStage2D.ARENA - 3.6)
+		return clampf(c + _sw * 1.9, -st.bounds + 1.2, st.bounds - 1.2)
+	return clampf(c - _sw * LEAVE_X, -st.bounds + 3.6, st.bounds - 3.6)
 
 
 ## Para onde quem fala olha (para o repórter, que fica do lado de dentro).
@@ -384,7 +384,7 @@ func adjust(poses: Array, pxs: Array, dirs: Array) -> void:
 			poses[i] = Rig2D.blend(p, q, smoothstep(0.0, 0.6, t))
 		else:
 			var home := -_sw if i != st._winner else _sw
-			var tx := clampf(float(st._ann_c) + home * LEAVE_X * (1.0 if i != st._winner else 1.25), -FightStage2D.ARENA + 1.2, FightStage2D.ARENA - 1.2)
+			var tx := clampf(float(st._ann_c) + home * LEAVE_X * (1.0 if i != st._winner else 1.25), -st.bounds + 1.2, st.bounds - 1.2)
 			var k2 := smoothstep(0.0, LEAVE_S, since)
 			pxs[i] = lerpf(float(_from[i]), tx, k2)
 			var moving := k2 > 0.0 and k2 < 0.999

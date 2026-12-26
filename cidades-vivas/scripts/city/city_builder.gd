@@ -6,6 +6,8 @@ extends RefCounted
 ## Devolve um CityBuilder.Result com tudo que o resto do jogo precisa consultar.
 
 const CURB_H := 0.15
+const MEDIAN_H := 0.2                  ## altura do canteiro central
+const MEDIAN_CURB := 0.18              ## largura da guia em volta dele
 const PAINT_Y := 0.006
 const CROSS_W := 3.2      # largura da faixa de pedestres
 const STOP_BACK := 4.4    # linha de retenção, antes do cruzamento
@@ -27,6 +29,7 @@ class Result:
 	var spawn := Vector3.ZERO
 	var walk_rects: Array = []       # Rect2 por onde se anda (calçadas, quarteirões, praia)
 	var crosswalks: Array = []       # Rect2 das faixas de pedestre
+	var medians: Array[Rect2] = []       ## grama dos canteiros centrais, a MEDIAN_H do chão
 	var hydrant_spots: Array = []    # Transform3D dos hidrantes da calçada (viram Breakable)
 	var breakables: Array = []       # Breakable (vitrines, cercas, hidrantes)
 	var ramp_points: Array = []      # Vector2 no meio-fio, na ponta de cada faixa de pedestre
@@ -174,7 +177,30 @@ static func _build_forest(r: Result) -> void:
 			groups[k] = []
 		groups[k].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.35)), p - Vector3(0, 0.1, 0)))
 	for k in groups:
-		_multimesh(r.root, "mata_" + k, ObjectBuilder.mesh_for(k, 0), groups[k])
+		_blocks(r.root, "mata_" + k, k, 0, groups[k], 60.0, 85.0)
+
+
+## Árvores e mobiliário em blocos: perto da câmera a malha inteira; de longe e na sombra, a
+## simples. As duas ocupam as mesmas posições.
+static func _blocks(parent: Node3D, nm: String, id: String, vi: int, xfs: Array, block: float, near: float) -> void:
+	var blocks := {}
+	for xf: Transform3D in xfs:
+		var key := Vector2i((Vector2(xf.origin.x, xf.origin.z) / block).floor())
+		if not blocks.has(key):
+			blocks[key] = []
+		blocks[key].append(xf)
+	for key: Vector2i in blocks:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = ObjectBuilder.mesh_for(id, vi, true)
+		mm.instance_count = (blocks[key] as Array).size()
+		var places := CostaVerde._pack(blocks[key])
+		mm.buffer = places
+		var far := MultiMeshInstance3D.new()
+		far.name = "%s_%d_%d" % [nm, key.x, key.y]
+		far.multimesh = mm
+		parent.add_child(far)
+		CostaVerde._plants_near(parent, far, ObjectBuilder.mesh_for(id, vi), near, places)
 
 
 static func _multimesh(parent: Node3D, nm: String, mesh: Mesh, xfs: Array, shadows := true) -> MultiMeshInstance3D:
@@ -286,8 +312,9 @@ static func _build_roads(r: Result) -> void:
 					var c1 := rd.a + d * mb
 					var hw := rd.median * 0.5
 					var mrect := Rect2(c0 - right * hw, Vector2.ZERO).expand(c1 + right * hw).expand(c0 + right * hw).expand(c1 - right * hw)
-					_raised(asph, mrect, 0.2, m_curb, m_grass, 0.18)
-					_box_collider(body, mrect, 0.0, 0.2)
+					_raised(asph, mrect, MEDIAN_H, m_curb, m_grass, MEDIAN_CURB)
+					_box_collider(body, mrect, 0.0, MEDIAN_H)
+					r.medians.append(mrect.grow(-MEDIAN_CURB))
 			# faixas de pedestres e linhas de retenção nas pontas com cruzamento
 			for end_i in 2:
 				var ii: int = sg["i0"] if end_i == 0 else sg["i1"]
@@ -708,7 +735,8 @@ static func _build_street_furniture(r: Result) -> void:
 					t += palm_every
 	r.street_items = groups
 	for obj in groups:
-		_multimesh(r.root, "rua_" + obj, ObjectBuilder.mesh_for(obj, 0), groups[obj])
+		var tree: bool = DB.objects[obj]["partes"].any(func(p: Dictionary) -> bool: return p.get("f", "") in ["copa", "palma"])
+		_blocks(r.root, "rua_" + obj, obj, 0, groups[obj], 60.0 if tree else 120.0, 85.0 if tree else 125.0)
 	# lâmpadas acesas à noite (o brilho; a luz de verdade vem do StreetLights)
 	var bulbs: Array = []
 	for p: Vector3 in r.lamps:

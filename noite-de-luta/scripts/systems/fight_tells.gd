@@ -29,8 +29,8 @@ const STRONG_GAP := 6.0
 const MAX := 3
 ## Peso das respostas (calibrado em tools/plan_read_probe.gd): o ganho próprio de cada uma e um
 ## ganho geral em todos os atributos menos o queixo (como a forma do dia), chave "*".
-static var gain_k := 1.0
-static var general := 4.0
+static var gain_k := 1.3
+static var general := 5.6
 
 
 ## As tendências do lutador (ids), da mais marcada para a menos.

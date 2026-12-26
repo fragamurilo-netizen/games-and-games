@@ -280,6 +280,7 @@ func search(source: String, first: String, last: String, hint := "") -> Array:
 			"ufc": fresh = Catalog.ufc(html, key, link)
 			"pfl": fresh = Catalog.pfl(html, key, link)
 			"one": fresh = Catalog.one(html, key, link)
+			"fighthub": fresh = Catalog.fighthub(html, key, link)
 		if fresh.is_empty():
 			continue
 		for old: Dictionary in rows:

@@ -1124,7 +1124,32 @@ func _run() -> void:
 					nok[id] = 1
 		val = nv
 		ok = nok
+	val = _studio_light(val)
 	_draw(poly, val, spc)
+
+
+## 3.82: o que faltava para a luz das fotos oficiais, em claridade (L de Lab), na média do elenco
+## inteiro. Medido por tools/modelagem/luz_estudio.py e guardado numa grade baixa por sexo.
+const STUDIO := preload("res://assets/anatomy/studio_light.json")
+## Quanto a luz da malha muda por ponto de L.
+const STUDIO_K := 0.013
+
+
+func _studio_light(val: PackedFloat32Array) -> PackedFloat32Array:
+	var nu := int(STUDIO.data["nu"])
+	var nv := int(STUDIO.data["nv"])
+	var field: Array = STUDIO.data["luz"][1 if _pv._f.get("fem", false) else 0]
+	for j in _ny:
+		var y := clampf(((_o.y + j * _st) / _a + 1.0) / 2.1, 0.0, 1.0) * (nv - 1)
+		var y0 := mini(int(y), nv - 2)
+		for i in _nx:
+			var x := clampf((_o.x + i * _st + 1.0) * 0.5, 0.0, 1.0) * (nu - 1)
+			var x0 := mini(int(x), nu - 2)
+			var k := y0 * nu + x0
+			var up := lerpf(field[k], field[k + 1], x - x0)
+			var down := lerpf(field[k + nu], field[k + nu + 1], x - x0)
+			val[j * _nx + i] += 0.1 * lerpf(up, down, y - y0) * STUDIO_K
+	return val
 
 
 ## Malha da própria grade, com vértices compartilhados (1.56): cada ponto da grade vira um vértice

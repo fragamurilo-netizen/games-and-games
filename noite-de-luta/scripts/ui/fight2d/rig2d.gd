@@ -282,6 +282,8 @@ var rim_light := Color(0, 0, 0, 0)
 var light_yaw := 0.0
 var view := Transform2D.IDENTITY
 var manner := {"tempo": 1.0, "bounce": 1.0, "sway": 1.0, "hands": 0.0, "habit": "", "every": 6.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
+## Guarda gravada própria deste atleta na luta 3D (vazio: a da escola). Ver `capture_layer.gd`.
+var capture_style := {}
 ## Pé que só encosta na ponta ou bate no chão no ritmo (a perna da frente do tailandês, o pulinho do caratê).
 var feet_tap := {"nl": 0.0, "fl": 0.0}
 var plant := false
@@ -294,6 +296,9 @@ var slide_max := 2.4
 ## Entrada de soco (0 a 1): o pé da frente sai junto com a mão e o de trás vem
 ## arrastando a bola do pé, em vez de o quadril afundar sobre os pés parados.
 var lunge := 0.0
+## Só na luta 3D: o quanto o pé da frente e o de trás pisam além da guarda durante o soco. De lado, o
+## quadril que passa do pé da frente lia como estocada de esgrima.
+var stride_out := Vector2.ZERO
 var feet := {"nl": 0.0, "fl": 0.0}
 var feet_up := {"nl": 0.0, "fl": 0.0}
 # Posição na lona na direção da câmera. O quadril pode mudar de
@@ -313,6 +318,10 @@ var _fstep := {"nl": {}, "fl": {}}
 var steps_landed := 0
 ## O palco liga quando os dois só se movimentam (sem golpe nem pegada).
 var walk_ahead := false
+## Vista 3D: o passo dura o que dura o de uma pessoa (a do desenho é mais curta, para a leitura de lado).
+var full_step := false
+## Vista 3D: onde os pés pisaram na tela. O próximo passo sai daqui; o quadro atual já está fechado.
+var tread := {}
 var _frest := 0.0
 var _fbase := 0.0
 var _fbase_ok := false
@@ -353,6 +362,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	# baixadas continuam fora do boneco: aqui entram só traços, proporções e tatuagens.
 	var model := RealPhotos.model_look(f, w)
 	r.face = FaceGen.features(int(model.get("semente", f.face_seed)), int(model.get("base_visual", f.eth)), w.age_of(f), model)
+	if RealPhotos.eligible(f, w) and (f.look0.get("portrait_keys", []) as Array).is_empty():
+		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
+		r.face["real_key"] = RealPhotos.slug(f.first, f.last)
 	r.skin = PortraitView.exposed_skin(r.face.skin)
 	r._head_scale = AthleteAnatomy.cranial_scale(r.face)
 	r.hair = r.face.get("hair", Color("#2A1D16"))
@@ -392,7 +404,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.arm_k = float(volumes.arm)/0.25
 	r.leg_k = float(volumes.thigh)/0.36
 	r.chest_k = float(volumes.chest)/0.85
-	r.belly = clampf((float(volumes.waist)-0.64)*1.7,0.0,0.8)
+	r.belly = clampf((float(volumes.waist)-0.675)*1.7,0.0,0.8)
 	if r.fem:
 		# Lutadora: ombro e caixa torácica mais estreitos que os do homem do mesmo peso.
 		r.chest_k *= 0.95
@@ -1379,6 +1391,9 @@ func _foot_fk() -> Dictionary:
 	for sd: String in ["nl", "fl"]:
 		var an: Vector2 = j[sd + "_an"]
 		out[sd] = [base + clampf(an.x, -FOOT_SPAN * height_k, FOOT_SPAN * height_k), (low - an.y) / height_k]
+	if stride_out != Vector2.ZERO:
+		out[lead() + "l"][0] += stride_out.x * dir * height_k
+		out[rear() + "l"][0] += stride_out.y * dir * height_k
 	return out
 
 
@@ -1395,6 +1410,7 @@ func stance_z(sd: String) -> float:
 ## Põe os dois pés onde a pose manda, sem passo (entrada em cena, virada, replay).
 func reset_feet() -> void:
 	_frest = 0.0
+	tread = {}
 	_foot_speed = 0.0
 	_foot_predict = 0.0
 	_depth_speed = 0.0
@@ -1468,6 +1484,13 @@ func _swing_foot(sd: String, dt: float, home: float, must_land: bool) -> float:
 func step_feet(dt: float) -> void:
 	if not plant or dt <= 0.0:
 		return
+	for sd: String in tread:
+		var spot: Vector2 = tread[sd]
+		feet[sd] = spot.x
+		feet_depth[sd] = spot.y
+		feet_up[sd] = 0.0
+		_fstep[sd] = {}
+	tread = {}
 	var fk := _foot_fk()
 	var base := float(fk.base)
 	if not _fbase_ok:
@@ -1491,7 +1514,9 @@ func step_feet(dt: float) -> void:
 	for sd: String in ["nl", "fl"]:
 		var other := "fl" if sd == "nl" else "nl"
 		var home := float(fk[sd][0])
-		if not on_ground or float(_free_w[sd]) > 0.5 or float(fk[sd][1]) > 1.0:
+		# Em volume a marca na lona só some quando a perna já não pesa nada nela: trocada na metade do
+		# caminho, o pé do chute saltava de lugar num quadro.
+		if not on_ground or float(_free_w[sd]) > (0.999 if full_step else 0.5) or float(fk[sd][1]) > 1.0:
 			feet[sd] = home
 			feet_depth[sd] = depth + stance_z(sd)
 			feet_up[sd] = 0.0
@@ -1575,6 +1600,8 @@ func step_feet(dt: float) -> void:
 	dur *= 1.0 + 0.18 * (inertia - 1.0) + 0.12 * leg_dmg
 	dur = lerpf(dur, 0.134 * step_k, pace)
 	dur = maxf(0.127, dur / gait.x)
+	if full_step:
+		dur = clampf(dur * 1.42, 0.20, 0.27)
 	var bounds := Vector2(-INF, INF)
 	if shuffle:
 		var other := float(feet[rear_foot if pick == lead_foot else lead_foot])
@@ -1914,9 +1941,15 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 		# O cotovelo abre em profundidade quando a lona impede a
 		# flexão no plano da tela. A projeção diminui continuamente
 		# sem trocar de lado ou arrastar a mão para trás do ombro.
+		var elbow := base+normal*height
 		if normal.y>0.0:
-			height = minf(height,maxf(0.0,(hand_lim-base.y)/normal.y))
-		j[side+"_el"] = base+normal*height
+			var room := maxf(0.0,hand_lim-base.y)
+			if room<height*normal.y:
+				# Com a mão quase embaixo do ombro a flexão some de um quadro para o outro.
+				# Aí o cotovelo desliza rente à lona, e só recolhe quando a mão se afasta.
+				var flat := Vector2(signf(normal.x)*sqrt(maxf(0.0,height*height-room*room)),room)
+				elbow = base+flat.lerp(normal*room/normal.y,smoothstep(0.3,0.9,absf(u.x)))
+		j[side+"_el"] = elbow
 		j[side+"_wr"] = shp+u*d
 	if true:
 		# Ajoelhado, sentado ou de bruços o pé não entra na lona: deita com o peito do pé no chão

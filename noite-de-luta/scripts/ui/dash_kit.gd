@@ -293,7 +293,18 @@ static func headline_split(text: String) -> Array:
 		return [s.substr(0, k), s.substr(k + 2).strip_edges()]
 	if s.length() <= 72 and not s.contains("\n"):
 		return [s.trim_suffix("."), ""]
-	return ["", s]
+	# Sem dois-pontos, a primeira frase é a manchete: antes o texto comprido saía inteiro na letra
+	# do resumo e a lista de notícias ficava com dois tamanhos sem motivo.
+	var from := 0
+	while true:
+		var stop := s.find(". ", from)
+		if stop < 0:
+			break
+		var word := s.substr(0, stop).get_slice(" ", s.substr(0, stop).get_slice_count(" ") - 1)
+		if stop >= 18 and stop <= 116 and word.length() > 3:
+			return [s.substr(0, stop), s.substr(stop + 2).strip_edges()]
+		from = stop + 2
+	return [s.trim_suffix("."), ""] if s.length() <= 116 and not s.contains("\n") else ["", s]
 
 
 static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary, site: bool = false) -> PanelContainer:

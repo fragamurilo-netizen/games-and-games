@@ -170,7 +170,7 @@ static func _how(b: Bout) -> String:
 	var res := b.result
 	var method := String(res.get("method", "DEC"))
 	var detail := String(res.get("detail", ""))
-	if method in ["DEC", "EMP"]:
+	if Bout.full_time(res):
 		return detail.to_lower() if detail != "" else "decisão"
 	return "%s no %dº round" % [detail.to_lower(), int(res.get("round", 1))]
 

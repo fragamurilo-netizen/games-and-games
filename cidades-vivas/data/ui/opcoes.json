@@ -1,0 +1,61 @@
+{
+ "_doc": "Telas do menu de opções (scripts/ui/settings_menu.gd). Cada aba lista itens: chave gravada em user://opcoes.cfg, nome, tipo (lista, chave, faixa ou botao), ajuda e padrão. 'lista' tem 'valores' (valor -> nome) e, se quiser, 'notas' (valor -> ajuda própria). 'faixa' tem min, max e formato (pct, dec, graus ou x). Chaves que o preferences.gd já conhece continuam com o padrão de lá; o 'padrao' daqui é o usado no botão Restaurar padrão e nas chaves novas.",
+ "abas": [
+  {"id": "imagem", "nome": "Imagem", "icone": "sol", "itens": [
+   {"chave": "qualidade", "nome": "Qualidade gráfica", "tipo": "lista", "padrao": "media",
+    "valores": {"baixa": "Baixa", "media": "Média", "alta": "Alta", "ultra": "Ultra"},
+    "notas": {
+     "baixa": "Prioriza a fluidez. Sombras curtas e menos vegetação ao longe.",
+     "media": "Equilíbrio entre alcance, nitidez e desempenho.",
+     "alta": "Resolução nativa, sombras distantes e reflexos em tempo real.",
+     "ultra": "Neblina volumétrica e sombras de alta precisão. Exige mais da placa de vídeo."},
+    "ajuda": "Vale a partir da próxima partida: a cidade é montada com a qualidade escolhida."},
+   {"chave": "tela_cheia", "nome": "Tela cheia", "tipo": "chave", "padrao": false, "ajuda": "Ocupa o monitor inteiro. Desligado, o jogo roda numa janela."},
+   {"chave": "vsync", "nome": "Sincronia vertical (VSync)", "tipo": "chave", "padrao": true, "ajuda": "Acompanha a frequência do monitor e evita a imagem rasgada nas viradas rápidas."},
+   {"chave": "limite_quadros", "nome": "Limite de quadros por segundo", "tipo": "lista", "padrao": "0",
+    "valores": {"0": "Sem limite", "30": "30", "60": "60", "90": "90", "120": "120", "144": "144"},
+    "ajuda": "Segura o jogo num número fixo de quadros. Ajuda notebooks a esquentarem menos."}
+  ]},
+  {"id": "som", "nome": "Som", "icone": "som", "itens": [
+   {"chave": "volume", "nome": "Volume geral", "tipo": "faixa", "min": 0.0, "max": 1.0, "formato": "pct", "padrao": 0.8, "ajuda": "Volume de tudo: rua, carros, clima, vozes e menus."},
+   {"chave": "mudo_sem_foco", "nome": "Silenciar com a janela em segundo plano", "tipo": "chave", "padrao": true, "ajuda": "Tira o som quando você troca de janela e devolve quando volta ao jogo."}
+  ]},
+  {"id": "jogo", "nome": "Jogo", "icone": "engrenagem", "itens": [
+   {"chave": "pausar_sem_foco", "nome": "Pausar ao trocar de janela", "tipo": "chave", "padrao": true, "ajuda": "Abre a pausa quando o jogo perde o foco, para a cidade não seguir sem você."},
+   {"chave": "escolher_volta", "nome": "Escolher para onde voltar depois de apagar", "tipo": "chave", "padrao": true, "ajuda": "Quando você apaga ou é preso, mostra as opções de onde acordar. Desligado, vai direto para o lugar mais perto."}
+  ]},
+  {"id": "interface", "nome": "Interface", "icone": "mapa", "itens": [
+   {"chave": "hud_escala", "nome": "Tamanho do HUD", "tipo": "faixa", "min": 0.75, "max": 1.3, "formato": "pct", "padrao": 1.0, "ajuda": "Aumenta ou diminui minimapa, relógio, avisos e velocímetro juntos."},
+   {"chave": "hud_opacidade", "nome": "Opacidade do HUD", "tipo": "faixa", "min": 0.4, "max": 1.0, "formato": "pct", "padrao": 1.0, "ajuda": "Deixa o HUD mais transparente para ver melhor a cidade."},
+   {"chave": "hud_modo", "nome": "Modo do HUD", "tipo": "lista", "padrao": "completo",
+    "valores": {"completo": "Completo", "discreto": "Discreto"},
+    "notas": {
+     "completo": "Minimapa, relógio e saldo ficam sempre na tela.",
+     "discreto": "A pé e sem nada acontecendo, minimapa e status somem devagar. Voltam ao dirigir, se ferir, ser procurado, usar o GPS ou receber um aviso."}},
+   {"chave": "hud_minimapa", "nome": "Mostrar o minimapa", "tipo": "chave", "padrao": true, "ajuda": "O mapa M continua funcionando com o minimapa desligado."},
+   {"chave": "hud_bussola", "nome": "Mostrar a bússola", "tipo": "chave", "padrao": true, "ajuda": "Faixa de direção no alto da tela, com o destino do GPS e a sua casa."}
+  ]},
+  {"id": "camera", "nome": "Câmera e mira", "icone": "alvo", "itens": [
+   {"chave": "visao", "nome": "Vista (tecla V)", "tipo": "lista", "padrao": "isometrica",
+    "valores": {"isometrica": "Isométrica", "terceira": "3ª pessoa", "primeira": "1ª pessoa"},
+    "ajuda": "A vista com que a partida começa. A tecla V troca durante o jogo."},
+   {"chave": "ombro", "nome": "Ombro da câmera em 3ª pessoa", "tipo": "lista", "padrao": "direito",
+    "valores": {"direito": "Direito", "esquerdo": "Esquerdo"}, "ajuda": "De que lado do personagem a câmera fica ao mirar e andar em 3ª pessoa."},
+   {"chave": "campo_visao", "nome": "Campo de visão em 1ª pessoa", "tipo": "faixa", "min": 60.0, "max": 100.0, "formato": "graus", "padrao": 80.0, "ajuda": "Quanto da cena cabe na tela em 1ª pessoa."},
+   {"chave": "balanco", "nome": "Balanço da cabeça em 1ª pessoa", "tipo": "faixa", "min": 0.0, "max": 1.0, "formato": "pct", "padrao": 0.5, "ajuda": "Quanto a câmera acompanha os passos. Zero deixa a imagem parada."},
+   {"chave": "inverter_y", "nome": "Inverter o eixo vertical", "tipo": "chave", "padrao": false, "ajuda": "Empurrar o mouse para cima inclina a câmera para baixo."},
+   {"chave": "sens_camera", "nome": "Sensibilidade da câmera", "tipo": "faixa", "min": 0.08, "max": 0.8, "formato": "dec", "padrao": 0.28, "ajuda": "Velocidade com que o mouse gira a câmera."},
+   {"chave": "mira_tamanho", "nome": "Tamanho da mira", "tipo": "faixa", "min": 0.6, "max": 1.8, "formato": "pct", "padrao": 1.0, "ajuda": "Tamanho da cruz na tela com arma de fogo ou de arremesso."},
+   {"chave": "mira_cor", "nome": "Cor da mira", "tipo": "lista", "padrao": "branco", "valores_de": "mira", "ajuda": "Cor da cruz da mira."},
+   {"chave": "mira_linha", "nome": "Linha do cano ao mirar", "tipo": "chave", "padrao": true, "ajuda": "Risco fino que sai do cano até o ponto da mira."}
+  ]},
+  {"id": "acessibilidade", "nome": "Acessibilidade", "icone": "info", "itens": [
+   {"chave": "legendas_grandes", "nome": "Texto maior nos diálogos", "tipo": "chave", "padrao": false, "ajuda": "Aumenta as falas dos personagens da história."},
+   {"chave": "texto_imediato", "nome": "Mostrar falas completas de imediato", "tipo": "chave", "padrao": false, "ajuda": "A fala aparece inteira, sem o efeito de digitação."},
+   {"chave": "reduzir_movimento", "nome": "Reduzir animações da interface", "tipo": "chave", "padrao": false, "ajuda": "Tira o balanço do saldo, as transições dos menus e o fundo animado da abertura."}
+  ]},
+  {"id": "controles", "nome": "Controles", "icone": "celular", "itens": [
+   {"chave": "", "nome": "Teclas e botões", "tipo": "botao", "acao": "controles", "ajuda": "Troque as teclas do teclado e os botões do controle, a sensibilidade do controle e da mira e o modo de correr e agachar."}
+  ]}
+ ]
+}

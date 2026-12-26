@@ -69,6 +69,10 @@ static func surface(spec: Variant, cut_mode := 0, outer_wall := false) -> Materi
 		return _cache[key]
 	if _surface_shader == null:
 		_surface_shader = load("res://assets/shaders/surface.gdshader")
+	if d.get("p", "") == "casca":
+		# tronco dos objetos: a UV de MeshBatch.tube já vem em voltas e metros
+		_cache[key] = bark(DB.col(d.get("a", "#6e5039")), bool(d.get("lisa", false)), float(d.get("musgo", 0.35)))
+		return _cache[key]
 	var m := ShaderMaterial.new()
 	m.shader = _surface_shader
 	var pattern: int = PATTERNS.get(d.get("p", "liso"), 0)
@@ -124,6 +128,32 @@ static func foliage(a: Color, b: Color, mode := 0) -> Material:
 	m.set_shader_parameter("leaf_a", a)
 	m.set_shader_parameter("leaf_b", b)
 	m.set_shader_parameter("mode", mode)
+	_cache[key] = m
+	return m
+
+
+## Ramos do atlas de folhagem (cartas de TreeMesh) na cor da espécie.
+static func branch(a: Color, b: Color, wood := Color("#5c4836")) -> Material:
+	return _plant("ramo", {"leaf_a": a, "leaf_b": b, "wood": wood})
+
+
+## Casca de árvore (lisa = estipe de palmeira, embaúba, eucalipto).
+static func bark(tone: Color, smooth := false, moss := 0.5) -> Material:
+	return _plant("casca", {"tone": tone, "kind": int(smooth), "moss": moss})
+
+
+static func rock(tone: Color, moss := 0.5) -> Material:
+	return _plant("rocha", {"tone": tone, "moss": moss})
+
+
+static func _plant(shader: String, params: Dictionary) -> Material:
+	var key := "n|%s|%s" % [shader, params]
+	if _cache.has(key):
+		return _cache[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/%s.gdshader" % shader)
+	for k: String in params:
+		m.set_shader_parameter(k, params[k])
 	_cache[key] = m
 	return m
 

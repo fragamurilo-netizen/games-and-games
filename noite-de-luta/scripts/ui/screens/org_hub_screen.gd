@@ -38,7 +38,7 @@ func refresh() -> void:
 		return
 	TutorialKit.sync(w)
 	Inbox.scan(w)
-	screen_subtitle = (Org.president(w) + " · " if Org.real_presidency(w) else I18n.t("Semana de ")) + GameWorld.week_short(w.week)
+	screen_subtitle = GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
 	_gen += 1

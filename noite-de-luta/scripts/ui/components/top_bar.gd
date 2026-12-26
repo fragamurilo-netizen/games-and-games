@@ -9,6 +9,7 @@ extends PanelContainer
 signal back_pressed
 signal mail_pressed
 signal menu_pressed
+signal money_pressed
 
 var back_btn: Button
 var badge: TeamBadge
@@ -30,6 +31,8 @@ var night := false
 
 const TITLE_MAX := 33
 const TITLE_MIN := 20
+const SUB_MAX := UITokens.F_BODY_SMALL
+const SUB_MIN := 16
 
 
 func _ready() -> void:
@@ -67,6 +70,7 @@ func _ready() -> void:
 	titles.add_child(title_lbl)
 	subtitle_lbl = UIKit.label("", "Small")
 	subtitle_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	subtitle_lbl.resized.connect(_fit_title)
 	titles.add_child(subtitle_lbl)
 	mail_btn = Button.new()
 	mail_btn.theme_type_variation = "IconButton"
@@ -95,7 +99,8 @@ func _ready() -> void:
 	mb.anti_aliasing = true
 	_money_box.add_theme_stylebox_override(&"panel", mb)
 	_money_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_money_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_money_box.mouse_filter = Control.MOUSE_FILTER_PASS
+	_money_box.custom_minimum_size.y = 56
 	var mr := UIKit.hbox(6)
 	mr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var coin := UIKit.icon_rect("money", 24, UIColors.GOLD)
@@ -109,6 +114,27 @@ func _ready() -> void:
 		money_lbl.add_theme_font_override(&"font", menus_theme.get_font(&"font", &"Stat"))
 	mr.add_child(money_lbl)
 	_money_box.add_child(mr)
+	var tap := Button.new()
+	tap.name = "MoneyTap"
+	tap.flat = true
+	tap.accessibility_name = I18n.t("Caixa")
+	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for state: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
+		var sheet := StyleBoxFlat.new()
+		sheet.bg_color = Color(1, 1, 1, 0.12 if state == &"pressed" else 0.0)
+		if state == &"focus":
+			sheet.border_color = Color.WHITE
+			sheet.set_border_width_all(2)
+		# Cobre a cápsula inteira, com folga em cima e embaixo para o dedo.
+		sheet.expand_margin_left = 12
+		sheet.expand_margin_right = 16
+		sheet.expand_margin_top = 6
+		sheet.expand_margin_bottom = 6
+		tap.add_theme_stylebox_override(state, sheet)
+	tap.pressed.connect(func():
+		Sfx.click()
+		money_pressed.emit())
+	_money_box.add_child(tap)
 	row.add_child(_money_box)
 	search_btn = Button.new()
 	search_btn.theme_type_variation = "IconButton"
@@ -202,16 +228,21 @@ func _paint() -> void:
 	_mail_badge.ring = UIColors.INK if menus else UIColors.BG
 
 
-## Título longo no celular: a letra encolhe até 24 px antes de cortar com reticências.
+## Título ou apoio longo no celular: a letra encolhe antes de cortar com reticências.
 func _fit_title() -> void:
-	if title_lbl == null or title_lbl.size.x <= 8.0:
+	_fit(title_lbl, title_lbl.text.to_upper() if title_lbl != null else "", TITLE_MAX, TITLE_MIN)
+	_fit(subtitle_lbl, subtitle_lbl.text if subtitle_lbl != null else "", SUB_MAX, SUB_MIN)
+
+
+func _fit(l: Label, text: String, top: int, low: int) -> void:
+	if l == null or l.size.x <= 8.0:
 		return
-	var font := title_lbl.get_theme_font(&"font")
-	var fs := TITLE_MAX
-	while fs > TITLE_MIN and font.get_string_size(title_lbl.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > title_lbl.size.x:
+	var font := l.get_theme_font(&"font")
+	var fs := top
+	while fs > low and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > l.size.x:
 		fs -= 1
-	if title_lbl.get_theme_font_size(&"font_size") != fs:
-		title_lbl.add_theme_font_size_override(&"font_size", fs)
+	if l.get_theme_font_size(&"font_size") != fs:
+		l.add_theme_font_size_override(&"font_size", fs)
 
 
 ## Envelope da caixa de entrada, com o número de mensagens não lidas.

@@ -52,6 +52,7 @@ func begin(game: Node, row: Dictionary, cast: Dictionary, graph: Dictionary, sta
 	_box_index = _box.get_index()
 	var cam := _camera.cam
 	var anim := _player.anim
+	_camera._hide_head(false)
 	_snapshot = {"xf": cam.global_transform, "projection": cam.projection, "size": cam.size, "near": cam.near,
 		"far": cam.far, "fov": cam.fov, "host": _host.visible, "yaw": _player.rotation.y,
 		"pose": anim.pose, "talk": anim.talking, "smile": anim.smile, "paused": get_tree().paused}

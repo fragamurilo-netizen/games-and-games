@@ -11,7 +11,7 @@ static func build(w: GameWorld, f: Fighter, parent: Node) -> Node3D:
 	parent.add_child(root)
 	var rig := _studio_rig(w, f)
 	var body := Human3D.make(rig, root)
-	_stand(body, rig)
+	_stand(body, rig, HumanLocks.make(rig, root))
 	var head: Vector3 = body.at(Body3D.B_HEAD, body.rest_pos[Body3D.B_HEAD])
 	var eye: Vector3 = body.at(Body3D.B_HEAD, body.rest_pos[Human3D.B_EYE])
 	# A altura normalizada permite manter uma só câmera para todas as divisões.
@@ -25,7 +25,7 @@ static func build(w: GameWorld, f: Fighter, parent: Node) -> Node3D:
 
 
 ## Pesagem: pés afastados na largura do quadril, braços soltos e olhar na câmera.
-static func _stand(b: Human3D, r: Rig2D) -> void:
+static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> void:
 	var hip := Vector3(0.0, (r.thigh_length + r.shin_length) * 0.988 + 0.12, 0.0)
 	var up := Vector3(0.035, 1.0, 0.0).normalized()
 	var front := (Vector3.RIGHT - up * up.x).normalized()
@@ -35,7 +35,10 @@ static func _stand(b: Human3D, r: Rig2D) -> void:
 	b.pose_block(Body3D.B_CHEST, neck, base)
 	var crown := Vector3(0.10, 1.0, 0.0).normalized()
 	var ahead := (Vector3.RIGHT - crown * crown.x).normalized()
-	b.pose_block(Body3D.B_HEAD, neck + crown * (r.neck_length + 0.5), Basis(ahead, crown, ahead.cross(crown)))
+	var head := neck + crown * (r.neck_length + 0.5)
+	b.pose_block(Body3D.B_HEAD, head, Basis(ahead, crown, ahead.cross(crown)))
+	if locks != null:
+		locks.pose(r, head, ahead, crown, 1.0, neck, hip)
 	for s in 2:
 		var side := 1.0 if s == 0 else -1.0
 		var joint := hip + base * Vector3(0, 0, side * b.hw)

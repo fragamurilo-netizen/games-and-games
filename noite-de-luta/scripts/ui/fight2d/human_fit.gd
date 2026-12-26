@@ -7,7 +7,7 @@ extends RefCounted
 ## Centímetros por unidade da luta. O esqueleto em pé soma 7,05 (a sola fica na junta do tornozelo).
 const CM := 178.0 / 7.05
 ## A ficha mede o pescoço na base do trapézio; a malha, no meio.
-const NECK := 0.74
+const NECK := 0.86
 const KEYS := ["socket", "chest", "waist", "hips", "arm", "thigh", "calf", "neck"]
 
 ## Formas que o ajuste pode mexer, com o limite de cada uma.

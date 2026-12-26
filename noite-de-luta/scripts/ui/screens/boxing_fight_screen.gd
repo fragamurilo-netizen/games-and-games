@@ -2,6 +2,7 @@ extends BaseScreen
 ## Transmissão, instruções de intervalo e reprises do circuito de boxe.
 ## O relógio só revela os dados que já chegaram ao ringue.
 const PC := preload("res://scripts/ui/pc_controls.gd")
+const Theater := preload("res://scripts/ui/components/fight_theater.gd")
 const BoxUI = preload("res://scripts/ui/screens/boxing_screen.gd")
 const League = preload("res://scripts/systems/boxing_world.gd")
 const Camp := preload("res://scripts/systems/boxing_camp.gd")
@@ -53,7 +54,7 @@ var _full := false
 var _pause_button: Button
 var _overlay: Control
 var _wide: VBoxContainer
-var _tv_toggle: Button
+var _theater: Theater
 var _desk_slot: VBoxContainer
 
 
@@ -103,10 +104,20 @@ func _rebuild() -> void:
 
 func on_hide() -> void:
 	set_process(false)
+	if _full:
+		Theater.spread(_overlay, false)
 	if is_instance_valid(_stage):
 		_stage.set_process(false)
 	if _save_error:
 		_league.save(_write_path)
+
+
+## Voltar sai da tela cheia antes de sair da luta.
+func editor_back() -> bool:
+	if not _full:
+		return false
+	_choose_full()
+	return true
 
 
 func _leave() -> void:
@@ -375,6 +386,8 @@ func _start_round() -> void:
 	_state = "live"
 	scroll().scroll_vertical = 0
 	refresh()
+	if AppSettings.fight_theater and not _full:
+		_expand()
 	_feed()
 	set_process(true)
 
@@ -396,7 +409,7 @@ func _input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_SPACE: _pause()
-		KEY_T: _expand()
+		KEY_T: _choose_full()
 		_: return
 	get_viewport().set_input_as_handled()
 
@@ -469,14 +482,23 @@ func _show_ring(c: VBoxContainer) -> void:
 	_pause_button = UIKit.button("Pausar","GhostButton",_pause)
 	_pause_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(_pause_button)
-	actions.add_child(UIKit.button("Ampliar","GhostButton",_expand))
+	actions.add_child(UIKit.button("Tela cheia","GhostButton",_choose_full))
 	actions.add_child(UIKit.button("Pular round","InkButton",_skip))
 	footer().add_child(actions)
+
+
+## Escolha de quem assiste: vale para os próximos rounds e lutas, como no MMA.
+func _choose_full() -> void:
+	_expand()
+	AppSettings.fight_theater = _full
+	AppSettings.save_settings()
 
 
 func _expand() -> void:
 	if _full:
 		_stage.bug = {}
+		_stage.set_theater(false)
+		Theater.spread(_overlay, false)
 		_display.size_flags_vertical = Control.SIZE_FILL
 		_display.custom_minimum_size.y = _ring_height()
 		if _desk_slot != null:
@@ -484,7 +506,7 @@ func _expand() -> void:
 		else:
 			_display.reparent(content(), false)
 			content().move_child(_display, 2)
-		_tv_toggle = null
+		_theater = null
 		_overlay.queue_free()
 		_full = false
 		return
@@ -493,23 +515,52 @@ func _expand() -> void:
 	_overlay.color = Color.BLACK
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var edge := Theater.spread(_overlay, true)
 	_wide = UIKit.vbox(0)
 	_overlay.add_child(_wide)
 	_overlay.resized.connect(_layout_wide)
+	_theater = Theater.new()
+	_theater.action.connect(_theater_action)
+	_overlay.add_child(_theater)
 	_layout_wide()
 	_display.custom_minimum_size.y = 0
 	_display.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_display.reparent(_wide,false)
 	_stage.set_scorebug({"a":_f[0].last,"b":_f[1].last,"rounds":_engine.rounds})
 	_stage.set_clock(_engine.round_no,Fmt.clock(maxf(0, _engine.limit - _clock)))
-	var controls := UIKit.hbox(8)
-	_tv_toggle = UIKit.button(_pause_button.text,"GhostButton",_pause)
-	controls.add_child(_tv_toggle)
-	var close := UIKit.button("Voltar à transmissão","GhostButton",_expand)
-	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls.add_child(close)
-	controls.add_child(UIKit.button("Pular round","InkButton",_skip))
-	_wide.add_child(controls)
+	# Com o aparelho em pé a luta deita na tela: o recorte do alto fica à esquerda do quadro.
+	_stage.set_theater(true, AppSettings.theater_score, Vector2(edge.position.y, 0.0) if _upright() else edge.position)
+	_theater_buttons()
+
+
+func _upright() -> bool:
+	return UILayout.viewport.y > UILayout.viewport.x
+
+
+func _theater_buttons() -> void:
+	if _theater == null:
+		return
+	_theater.set_buttons([["pause", "", "Continuar" if _paused else "Pausar"],
+		["speed", "", ["1×", "2×", "6×"][_speed]],
+		["score", "", "Placar"],
+		["skip", "", "Pular"], ["exit", "", "Painéis"]], true)
+	_theater.pin(_paused)
+
+
+func _theater_action(command: String) -> void:
+	match command:
+		"pause": _pause()
+		"speed":
+			_speed = (_speed + 1) % SPEED.size()
+			_stage.time_scale = SPEED[_speed]
+			_theater_buttons()
+		"score":
+			AppSettings.theater_score = not AppSettings.theater_score
+			AppSettings.save_settings()
+			_stage.set_theater(true, AppSettings.theater_score, _stage.theater_inset)
+			_theater_buttons()
+		"skip": _skip()
+		"exit": _choose_full()
 
 
 func _layout_wide() -> void:
@@ -520,6 +571,13 @@ func _layout_wide() -> void:
 	_wide.rotation = PI * 0.5 if upright else 0.0
 	_wide.position = Vector2(bounds.x,0) if upright else Vector2.ZERO
 	_wide.size = Vector2(bounds.y,bounds.x) if upright else bounds
+	# Os comandos giram junto com a imagem, dentro da área segura.
+	var edge := Theater.insets()
+	var free := Rect2(edge.position, bounds - edge.position - edge.size)
+	_theater.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_theater.rotation = _wide.rotation
+	_theater.position = Vector2(free.end.x, free.position.y) if upright else free.position
+	_theater.size = Vector2(free.size.y, free.size.x) if upright else free.size
 
 
 func _pause() -> void:
@@ -528,8 +586,7 @@ func _pause() -> void:
 	_stage.set_process(not _paused)
 	if _display != _stage:
 		_display.set_process(not _paused)
-	if is_instance_valid(_tv_toggle):
-		_tv_toggle.text = _pause_button.text
+	_theater_buttons()
 
 
 func _feed() -> void:

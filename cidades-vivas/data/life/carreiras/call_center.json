@@ -1,0 +1,48 @@
+{
+ "tarefas": [
+  {
+   "acao": "Atender a primeira ligação",
+   "pergunta": "Uma cliente liga porque a fatura veio com R$ {total} a mais. O sistema mostra uma cobrança de serviço que ela não contratou. O que fazer?",
+   "opcoes": [
+    "Cancelar o serviço, abrir o estorno e passar o protocolo",
+    "Dizer que o valor está certo",
+    "Transferir a ligação sem explicar"
+   ],
+   "min": 20,
+   "retorno": "Cobrança sem contratação é estornada. Informe o protocolo e o prazo antes de encerrar."
+  },
+  {
+   "acao": "Registrar uma reclamação",
+   "pergunta": "Um cliente irritado xinga e pede para falar com o gerente. Qual a conduta?",
+   "opcoes": [
+    "Manter a calma, registrar a reclamação e acionar a supervisão",
+    "Desligar na cara",
+    "Responder no mesmo tom"
+   ],
+   "min": 25,
+   "retorno": "Ouça, registre e escale para a supervisão. A ligação é gravada."
+  },
+  {
+   "acao": "Fazer uma ligação de cobrança",
+   "pergunta": "O devedor diz que pagou ontem e não tem o comprovante em mãos. Como seguir?",
+   "opcoes": [
+    "Anotar, pedir o comprovante por e-mail e suspender a cobrança por 48 h",
+    "Ameaçar negativar o nome hoje",
+    "Ligar para os parentes dele"
+   ],
+   "min": 25,
+   "retorno": "Cobrança não pode constranger. Registre a alegação e aguarde o comprovante."
+  },
+  {
+   "acao": "Fechar o turno",
+   "pergunta": "Faltam três protocolos sem resposta no fim do turno. O que fazer?",
+   "opcoes": [
+    "Repassar os três para o próximo turno com anotação",
+    "Fechar os protocolos como resolvidos",
+    "Deixar sem registro"
+   ],
+   "min": 15,
+   "retorno": "Protocolo aberto é repassado com o histórico; fechar sem resolver gera nova reclamação."
+  }
+ ]
+}

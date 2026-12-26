@@ -3,6 +3,70 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## Revisão de 22/12/2026 · Personagens: fios, poros, olhos, grisalho e pelos (branch `claude/project-thread-s5owp6`, PR #270)
+
+Segunda rodada sobre a revisão de 21/12 (logo abaixo). Pedido: mais variedade, realismo, textura e microdetalhe.
+
+- **Cabelo.** O desenho dos fios sumia no cabelo claro (a luminância da textura estourava). `makehuman_pecas.py` agora normaliza cada textura pela mediana; o shader usa esse desenho também como relevo e brilho (`strand_l`).
+- **Pele.** O relevo de poro, dobra e ruga sai da própria textura (`skin_l`). Valores altos deixam a pele com cara de casca: os atuais (0,14 na pele, 0,22 no cabelo) já foram dosados em foto.
+- **Olho.** `assets/textures/gente/olho.png` (do acervo, via `makehuman_pecas.py`): RGB = veias do branco, A = fibras da íris, ambos em volta de 0,5. O ponto de luz na córnea é pintado no shader.
+- **Grisalho.** `HumanBuilder._gray_of`: cada pessoa começa entre os 30 e os 55 anos e leva uns 28 até a cabeça quase toda branca; `grisalho` na ficha (0 a 1) manda. Vai em CUSTOM2.w dos fios (1 + parte branca). No shader os fios mais claros do desenho embranquecem primeiro. `Head.brow_color` acompanha. Cabelo que já é cinza na cor (a simulação troca a cor de 70% das pessoas depois dos 58) não ganha fios por cima.
+- **Pelos do corpo.** Só adultos. `HumanBuilder._fur_level` dá de 0 a 7 (`pelos` na ficha manda); vai junto com a camada da pele em CUSTOM2.z (camada + 8 x nível, só na textura do corpo). `assets/textures/gente/pelos.png` diz onde: R = braços e pernas, G = peito e linha da barriga (o shader só usa em homem), B = direção. O mapa para no umbigo e não entra no alto da coxa. Menor de idade tem nível 0 no gerador e o shader ainda ignora o mapa para quem tem a marca de menor: mantenha as duas travas.
+- **Criança.** A pele adulta enrugava entre os olhos no molde infantil. `HM08._soften_face` alisa a malha em volta da linha dos olhos na medida de `kid`; as bordas (pálpebra, lábio por dentro, pescoço) não se mexem. Custa uns 30 ms por criança montada.
+- **Cílios e raiz.** Os cílios apontam para a frente (de frente parecem curtos e colados à pálpebra). A raiz pintada do cabelo rareia em fiapos por uns 7 mm abaixo da linha.
+- Os 16 parâmetros por instância continuam todos ocupados: grisalho e pelos viajam nos vértices por isso.
+
+Testes desta rodada: `check`, `check_makehuman`, `anatomy_test`, `elenco_test`, `cuidados_test`, `armario_test`, `escultura_test`, `criacao_test --partida`, `academia_test --todas`, `gestos_test`, `combat_test`, `crowd_test`, `play_test`, `story_test`. O `figurino_test` já falha na main desta data ("Sem uniforme para ..." em profissões novas), sem ligação com os personagens. Na verificação do GitHub o `commute_test` falhou duas vezes nesta PR e passa na máquina local; preso a um só núcleo ele falha em outro ponto ("ninguém com carro na rua perto do jogador"), ou seja, depende da velocidade da máquina.
+
+O que falta, em ordem: (1) a borda das mechas na testa ainda é um recorte duro; (2) a ponta de fora da sobrancelha das crianças faz um gancho; (3) o coque usa uma textura esticada e o grisalho nele sai em manchas largas; (4) mais peles do acervo (meia-idade, asiática, segunda variante clara) dariam mais variedade de rosto, mas cada camada custa uns 11 MB de memória de vídeo sem compressão; (5) os itens que já estavam na lista de 21/12, abaixo.
+
+## Revisão de 21/12/2026 · Personagens: pele, cabelo e boca (branch `claude/project-thread-s5owp6`)
+
+Pedido da dona: melhorar muito os personagens que já estão no jogo. A base continua a malha HM08; o que mudou foi o que vai por cima dela. Origem das peças e comandos de conversão em `docs/ESTILO.md`, seção "Personagens e retratos".
+
+- **Pele com textura.** `tools/content/makehuman_pele.py` gera oito camadas em `assets/textures/gente/pele/` (rosto na resolução original, corpo em 1024). A cor continua vindo da ficha: a textura é um multiplicador em volta de 0,5. As coordenadas vão em CUSTOM2 (`MO.tex`): xy = uv, z = camada (+4 no recorte da cabeça), w = 1 + mistura de idade (+2 para menor de 18 anos; 0 = sem textura). Vértices das emendas da textura são cópias no fim de `hm08.tres` (`dup` aponta o original).
+- **Cabelo em mechas.** `tools/content/makehuman_pecas.py` prende dez cabelos do acervo à pele e grava `assets/characters/hm08_pecas.tres`; `scripts/actors/body/hm08_parts.gd` refaz a conta por pessoa (`hair_for` escolhe o corte pelo estilo e pelo tipo de fio; `add` aplica volume, chapéu e crescimento). Material 17 do shader. Estilos sem peça (raspado, careca) continuam pintados na pele. O `Hair.build` antigo só roda quando `hair_for` devolve vazio.
+- **Sobrancelha, cílios e olho.** Sobrancelha é desenho do acervo aplicado no shader do rosto (`face_m`); cílios são tiras com textura própria montadas em `Head._eye`.
+- **Boca.** Os dois lábios tinham o mesmo peso e não se separavam. `makehuman_mesh.py` agora acha os dois caminhos da costura entre o rosto e o interior da boca (o mais alto é o lábio de cima) e espalha o lado pela malha a partir deles. Dentes e língua (`Parts.add_solid`, material 18) seguem o meio da boca de cada pessoa, rígidos. Com a boca fechada eles escurecem: o `HumanAnimator` manda `mouth_open` para a malha (`_show_mouth`). Quem mover a mandíbula por outro caminho precisa mandar esse valor.
+- **Regra de idade.** O conversor apaga a região íntima das texturas para todos; em menores o shader deixa o tronco liso. Não troque isso por uma textura "infantil" sem manter as duas proteções.
+- O shader de personagem está com 16 parâmetros por instância, que é o limite do motor. Um novo precisa aproveitar um componente livre dos `face_*`.
+
+Testes rodados nesta rodada: `check`, `check_makehuman`, `anatomy_test`, `elenco_test`, `family_queue_test`, `passos_test`, `rodas_test`, `region_test`, `criacao_test --partida`, `escultura_test`, `figurino_test`, `armario_test`, `academia_test --todas`, `cuidados_test`, `gestos_test`, `combat_test`, `play_test`, `story_test`, `crowd_test`. Fotos: `--tool=preview_anatomy --so=rosto|corpo|jogo [--expr=falando]`.
+
+O que falta, em ordem: (1) os dentes de cima quase não aparecem ao falar e o sorriso não abre os lábios; (2) rosto de criança ainda parece adulto pequeno (sobrancelha franzida, traços marcados); (3) barba e bigode continuam pintados, sem fios; (4) cabelo sem balanço ao andar; (5) terno, gravata e tailleur como peças por cima, pedidos pela frente dos moradores para o estilo "executivo" (PR 263); (6) a camiseta de baixo das crianças aparece escura na gola.
+## 1ª e 3ª pessoa · 22/12/2026 · branch `claude/project-thread-ipenw5`
+
+Pedido do Murilo: jogar em 1ª e em 3ª pessoa, com gráfico bonito. A isométrica continua. A vista em
+perspectiva tinha saído em `d9828b4`; esta volta é nova e vale para tudo (a pé, veículo, cavalo, água).
+
+- `CameraRig.view` = `ISO`, `THIRD` ou `FIRST`. Tecla V (`camera_vista`) ou Opções; a escolha fica em
+  `user://opcoes.cfg` (`visao`, `campo_visao`, `balanco`). Ferramentas de `tools/` sempre começam em ISO.
+- `LookInput` prende o mouse e solta quando a partida para ou a roda de armas abre. O cursor é decidido
+  só em `Pad._apply_cursor()`; não mexa em `Input.mouse_mode` em outro lugar.
+- Mira: `GameRoot._center_aim()` lança um raio do centro da tela e preenche `Player.aim_point`,
+  `aim_body` e `aim_sky` com `free_aim` ligado. Na isométrica continua o cursor no chão.
+- 1ª pessoa: os olhos vêm do osso da cabeça na pose atual. O corpo é o de sempre; o shader dos
+  personagens recolhe a cabeça pelo parâmetro global `cv_fp_head` (só na lente, a sombra mantém a cabeça).
+  No veículo a lente segue `parts.root` e usa `Vehicle.driver_eye()` quando existir (PR 264).
+- Dentro de prédio não há recorte nem silhueta nessas vistas (`_update_cut`).
+- Gráficos: `Atmosphere.set_street_view()` aplica a tabela `perspectiva` de `data/atmosphere.json`
+  por cima do nível de qualidade.
+- Teste: `view_test` (no CI). Com `--out` tira fotos; `--so=custo` mede o tempo das três vistas.
+
+### Movimentação, interação e controles (mesma branch)
+
+- `scripts/actors/traversal.gd`: Espaço (✕/A sem nada para usar) lê a colisão à frente e decide entre
+  transpor (até 1,25 m e fino), escalar (até 2,15 m) e pular. Move o jogador por curva, põe as mãos na
+  beira com o IK do `GripPose` e desenha a pose por cima do `HumanAnimator`, sem mexer nele. Também
+  guarda `step` (degrau sem tranco no corpo e na câmera) e a velocidade da queda (`fall_damage`).
+- Interação: a distância desconta o quanto o alvo está na frente do olhar (`Player._attention`). Quem
+  está atrás não rouba a tecla E. Com pessoa e objeto ao alcance, Z alterna. E apertado até 0,3 s antes
+  de chegar vale ao chegar.
+- `scripts/core/keymap.gd` + `scripts/ui/controls_panel.gd`: troca de teclas em `user://controles.cfg`.
+  Texto de tecla na tela: escreva a tecla padrão e passe por `Pad.prompt_key` ou `Keymap.shown`, ou use
+  `Keymap.label("acao")`. Ação nova que o jogador possa trocar entra em `Keymap.GROUPS`.
+- Teste: `movement_test` (com `--out` tira fotos das passagens).
+
 ## Revisão de 20/12/2026 · Mundo e surfe
 
 Base em `d9828b4`, PR #245. O [guia de partida](docs/COMO-JOGAR.md) explica como marcar o aluguel no GPS e pegar a primeira onda. O botão em Achar consulta os veículos disponíveis em `RideSpots`. A cobrança continua em `Player._pay_rental`. O teste `integracao_test` usa o botão do celular, posiciona o jogador junto à prancha, pega o veículo e o posiciona no pico para conferir o painel e a saída.
@@ -829,6 +893,46 @@ Próximos passos:
 - Save de verdade para o "Continuar". Sons de menu e clique.
 - Minimapa: ícones de lojas/serviços e zoom automático com a velocidade.
 - Controle: ainda não há suporte a controle (gamepad) na câmera nem na roda.
+### Interface e HUD refeitos (22/12/2026, mesmo branch, base main)
+
+Pedido do Murilo: "refazer toda interface e hud do jogo, icones, spawn, configurações,
+qualidade de vida". Câmera, interação, teclas e o painel de controles são do fio das câmeras
+(PR 271): aqui só existe o botão que abre o painel dele.
+
+Feito:
+- `scripts/ui/hud_icons.gd` (`HudIcons`): 39 ícones próprios em vetor (vida, fôlego, ar,
+  dinheiro, estrela, avisos, lugares, clima, som e uma por categoria de arma) e o Control
+  `HudIcons.Glyph`. Folha para conferir: `--tool=icon_sheet --out=/tmp/icones`.
+- HUD: vida e fôlego (ou ar) em duas barras logo embaixo do minimapa; no alto à direita
+  relógio com ícone do tempo (sol, lua, nuvem, chuva), saldo com as entradas e saídas embaixo,
+  estrelas e o cartão da arma (ícone da categoria, nome e munição). Avisos no alto à esquerda
+  com ícone por tipo; o mesmo aviso repetido vira "×2". Ações no centro de baixo. Selo
+  "Partida salva" no canto de baixo à direita (sinal novo `Bus.game_saved`, emitido por
+  `SaveGame.write_data`). Tudo do HUD fica no nó `hud.frame`, que recebe escala e opacidade.
+- `scripts/ui/settings_menu.gd` (`SettingsMenu`), montado de `data/ui/opcoes.json`: abas
+  Imagem, Som, Jogo, Interface, Câmera e mira, Acessibilidade e Controles, com explicação do
+  item em foco e "Restaurar padrão da aba". O `preferences.gd` continua dono de
+  `load_options()`, `apply_options()` e `store()`; `SettingsMenu.load_all()` soma as chaves
+  novas (`HUD_DEFAULTS`, `EXTRA_DEFAULTS`) e `TitleScreen.load_options()` passa por ele. Grava
+  lendo o arquivo antes (não apaga chaves de outras telas). Controles abre
+  `scripts/ui/controls_panel.gd` por caminho quando existir (`setup(options)`,
+  `option_changed`, `open()`, `closed`).
+- Volta ao jogo: depois do criador, `StartPicker` (`data/ui/inicio.json`) escolhe onde
+  começar (praça, porta de casa, rodoviária, orla) e a hora (7h, 14h, 20h); vai em
+  `opcoes_inicio` como `inicio` e `hora_inicio` (`game_root._start_point`,
+  `_start_place`, `_start_extras`). Ao apagar ou ser preso, `DownScreen` mostra para onde
+  voltar (`game_root.down_options`: hospital/UPA ou delegacia mais perto, casa, último
+  salvamento) e `_finish_down` cobra e leva. Em `--tool` e com a opção desligada vai direto à
+  primeira opção, como antes.
+- Qualidade de vida: aba "Mensagens" na pausa (histórico dos avisos), dicas do carregamento em
+  `data/ui/dicas.json` (teclado e controle), pausar e silenciar quando a janela perde o foco,
+  limite de quadros, modo discreto do HUD.
+- Fotos: `--tool=hud_shots` ganhou `00c_onde_comecar`, `01a_arma_e_salvo`,
+  `01a2_voce_apagou`, `01b2_pausa_mensagens` e `01b3_opcoes_aba*`.
+
+Falta: sons de menu; autosave por hora como opção (a linha fica num trecho que a PR 271
+mexe); escolher a volta também pelo celular; ícone de colete quando existir colete.
+
 ## Interiores, veículos com gente e interiores acessíveis · branch `claude/project-thread-p1dc07` (PR 173)
 
 **Feito**
@@ -1275,6 +1379,111 @@ Pedido: "prédios com função" no mapa reduzido (Porto Aurora, Capim-Santo, orl
 2. Posto de combustível (kind 22) com loja de conveniência por dentro; igreja e serralheria
    ainda sem balcão de serviço (o uso é o culto e o trabalho de quem está lá).
 3. Fotos por dentro de uma padaria, oficina e agência (`preview_building`).
+
+**Escritórios do centro** (4ª etapa, 22/12/2026, pedido "centro com arranha-céus funcionais, com
+trabalho, pessoas de terno trabalhando de verdade").
+- `scripts/world/costa_verde/office_plan.gd` (`OfficePlan.of(data, civic)`): prédio ou torre de
+  vidro, e a fração por estilo de bairro de `vida.json` → "escritorios" (regra do fio dos
+  moradores, mesmo sorteio), sem serviço público nem loja do CommercePlan. Cada prédio ganha nome
+  ("Centro Empresarial Atlântico") e cada andar acima do térreo uma empresa de um dos 16 setores
+  de `data/world/escritorios.json` (advocacia, contabilidade, seguradora, imobiliária, call
+  center, TI, construtora, agência marítima perto do porto, consultórios, coworking,
+  publicidade, RH, idiomas, despachante, sede regional de banco, andar vago). Empresa grande
+  ocupa andares seguidos; setor repetido no mesmo prédio pesa menos (`repeticao`); rede com
+  várias unidades vira "… · Unidade {bairro}". API: `info(id)`, `company(id, andar)`,
+  `companies_of(setores)`.
+- Streamer: `uso = escritorio`, nome, `empresas` e letreiro no spec. `InteriorGen._offices`
+  (VERSION 5): térreo `lobby_escritorio` (portaria, catracas, quadro de empresas); cada andar
+  com o salão do setor (`call_center`, `secretaria_juridica`, `open_space_ti`…) e a faixa de
+  salas do setor (sala de advogado, consultório, servidores, treinamento…); o cômodo leva
+  `empresa` e `setor` no def. Prédio com 5 andares ou mais (escritório e apartamento) tem porta
+  de elevador no hall de cada andar (`cond_extra.elevador`, regra no fim de `arranjos.hall`).
+- Conteúdo: `tools/content/objetos_escritorios.py` → `data/objects/escritorios.json` (17
+  móveis) e `tools/content/escritorios.py` → `comodos/arranjos.escritorios.json`,
+  `escritorios.json`, tarefas `data/life/carreiras/{call_center,escritorio,advocacia}.json`;
+  anexa empregos (jobs.json), rótulos `escritorio_<setor>` (vida.json) e 3 carreiras.
+- Uso (`scripts/world/office_service.gd`, chamado no `player.gd` antes do BusinessService):
+  elevador abre a lista de andares (`scripts/ui/choice_panel.gd`, teclas 1–9, Esc fecha) e leva
+  ao mesmo ponto do hall no outro andar; quadro de empresas e portaria mostram quem está em cada
+  andar; a recepção da empresa atende no horário do setor: seguro do carro (30 dias; na oficina
+  o conserto cai para a franquia), consulta particular (cura), imposto de renda, licenciamento,
+  idiomas, coworking, "ver vagas" (abre Carreiras no celular).
+- Carreiras do jogador com `setores` em vez de `usos`: a vaga é a empresa do setor mais perto e
+  o ponto é batido no andar dela (`careers._nearest_office`, `base.andar`).
+- Teste: `-- --tool=office_test [--v]` (na verificação).
+- Combinado com o fio dos moradores (PR 263): quem trabalha e em que prédio é dele
+  (`region_sim._work_in`); a planta e a empresa de cada andar são deste fio.
+
+**Rodoviária e aeroporto** (5ª etapa, 22/12/2026).
+- O prédio `terminal` do mapa (tipo 17) passa a ter interior: com mais de 150 m é aeroporto
+  (320x60, 3 andares), senão rodoviária (86x34, 2 andares). Streamer: `_terminal_spec` dá uso,
+  nome ("Aeroporto de {cidade}", "Terminal Rodoviário de {cidade}") e letreiro; lado máximo
+  `MAX_SIDE_TERMINAL` (330 m).
+- Planta (`CivicGen._rodoviaria`, `_aeroporto`): saguão comprido no meio. Rodoviária: guichês
+  com o nome de cada viação, lanchonete, farmácia, banca, guarda-volumes, sala de embarque com
+  portas para a plataforma, sala dos motoristas; em cima restaurante e administração.
+  Aeroporto: check-in com balcões em fileira e três portas na fachada, lojas, locadora,
+  Polícia Federal; do lado do pátio raio-x, sala de embarque com portões e restituição de
+  bagagem; 1º andar praça de alimentação, sala VIP, mirante; 2º administração e centro de
+  operações. Lojas são unidades `loja_N` com tipo do comércio (atendem pelo BusinessService).
+- Conteúdo: `tools/content/objetos_terminais.py` → `data/objects/terminais.json` (11 móveis) e
+  `tools/content/terminais.py` → `comodos/arranjos.terminais.json`, `data/world/viagens.json`
+  (viações, companhias aéreas, preço por km, horários, destinos fora do mapa), 6 empregos.
+  Peça única com `n` [a, b] coloca uma só (o furnisher não repete a peça na regra): o gerador
+  troca por `"n": "encher"` com `max`.
+- Uso (`scripts/world/terminal_service.gd`, no `player.gd` antes do OfficeService): guichê ou
+  check-in abre a lista de destinos (ChoicePanel) e cobra; a passagem fica no meta `passagem` do
+  jogador com a hora da próxima saída. No aeroporto o raio-x é obrigatório: arma de fogo,
+  explosivo ou arma proibida é apreendida e vira ocorrência (1 estrela). O portão espera até a
+  hora e embarca: ônibus para outra cidade do mapa leva à rodoviária ou praça de lá
+  (`game.teleport_player`); destino fora do mapa é ida e volta (passa a viagem e os dias, volta
+  ao mesmo terminal). Painel mostra as próximas partidas.
+- Desempenho: o aeroporto (149 cômodos) mobilia em ~5 s numa tarefa de fundo. As faixas são
+  completadas com lojas e salas de tamanho normal (`_fill_shops`, `_fill_rooms`) e cômodo de
+  terminal com mais de 150 m² usa grade de 40 cm no furnisher. Com cômodo gigante e grade de
+  20 cm levava 15 s e travava o `teleport_test` no CI (a célula de chegada esperava na fila).
+- Teste: `-- --tool=terminal_test [--v]` (na verificação). Usa os terminais do mapa e, se o mapa
+  não tiver aeroporto (recorte novo), uma planta de exemplo do mesmo tamanho.
+
+**Autódromo, zoológico e hangar** (6ª etapa, 22/12/2026).
+- Marcação combinada com o fio do mapa: área do mundo.json com `tipo` "autodromo", "zoologico"
+  ou "aeroporto" e a lista opcional `"predios": [{"uso": ..., "c": [x, z]}]`. Usos: boxes,
+  torre_controle, arquibancada, centro_medico, bilheteria, veterinaria, terminal, hangar.
+  `VenuePlan` (`scripts/world/costa_verde/venue_plan.gd`, `VenuePlan.of(data)`) liga cada ponto
+  ao prédio de centro mais perto (até 60 m) e dá o nome ("Boxes · Autódromo Internacional de
+  {cidade}"). O streamer aceita esses prédios de qualquer tipo (`_venue_spec`); terminal de área
+  de aeroporto é sempre aeroporto.
+- Plantas (`CivicGen`): `_boxes` (um box por equipe com portão largo, elevador de carro, pneus
+  nas mantas, ferramentas, tanque e painel da equipe; telemetria e sala da equipe atrás;
+  hospitalidade e imprensa em cima), `_control_tower` (direção de prova no último andar),
+  `_grandstand` (lanchonetes, bares, enfermaria embaixo; camarotes em cima), `_track_medical`,
+  `_ticket_office` (guichês, catracas, loja de lembranças), `_vet_hospital` (consultórios,
+  cirurgia, quarentena, cozinha dos animais, laboratório), `_hangar`. Marca "grande" usa a grade
+  de 40 cm no furnisher, como o terminal.
+- Conteúdo: `tools/content/objetos_lugares.py` → `data/objects/lugares.json` (17 móveis) e
+  `tools/content/lugares.py` → `comodos/arranjos.lugares.json`, `data/world/lugares.json`
+  (nomes, 14 equipes, calendário de corridas, ingressos, dia de pista, alimentação dos animais),
+  9 empregos.
+- Uso (`scripts/world/venue_service.gd`, no `player.gd` antes do TerminalService): bilheteria do
+  zoológico (fecha às segundas) e do autódromo (arquibancada ou camarote, com a corrida do dia);
+  painel da equipe no box inscreve no dia de pista (terça a sexta, 9h às 17h;
+  `VenueService.has_track_day(player)` é para o fio dos carros liberar a pista); direção de
+  prova e telão mostram o calendário; mapa do parque, os horários da alimentação.
+- Camping (áreas "camping" do mapa, usos "recepcao" e "banheiro" viram `recepcao_camping` e
+  `banheiros_camping`): recepção com diária, mapa das trilhas e mercadinho; bloco de banheiros
+  com chuveiros. Torre de área de aeroporto é torre de tráfego aéreo; uso de comércio
+  ("lanchonete") monta o salão de vendas do tipo. O nome da área do mapa vale sobre o padrão.
+- Conferido com o mapa da PR 255 (commit a01f98d1): os 19 pontos das 5 áreas acham prédio e
+  todos ganham interior.
+- Teste: `-- --tool=venue_test [--v]` (na verificação). Põe um autódromo de teste no mapa
+  carregado para conferir a ligação ponto → prédio → interior.
+
+**Próximos passos**
+1. Dar ao morador do mapa o setor da empresa (`OfficePlan.company(id, andar)`) — fio dos
+   moradores; o `RegionSim.is_office` já usa o OfficePlan (PR 263).
+2. Avião e ônibus de verdade saindo do pátio/plataforma (hoje o embarque é corte de cena).
+3. Conferir com as áreas reais do mapa quando a PR 255 trouxer as listas "predios"; recintos
+   internos do zoológico (serpentário, aquário) se o mapa marcar esses prédios.
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
 Pedido do Murilo (2026-12-16): rodar liso com o mapa inteiro (~343 mil prédios, milhares de
@@ -1322,10 +1531,64 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
   (o campo da Costa Verde passou a ser carregado ali), jogador 1,5 s. Em etapas a tela não
   congela; o maior bloco é um prédio da fatia ou o relevo (~1 s).
 
+### PC do Murilo (2026-12-22, medição interrompida a pedido dele)
+- Ryzen 7 5700X (8 núcleos/16 threads), RTX 3060 12 GB (driver 621.40), 32 GB, monitor
+  2560x1440 a 99 Hz. Opções salvas dele: qualidade "ultra", tela cheia, VSync.
+- Com a CPU disputada por outros programas não saiu FPS confiável. Visto: GPU com 5–25 % de uso
+  no 3D (sobrando, esperando a CPU); depois do pico da abertura (~1 min com ~11 núcleos, threads
+  de interiores/células/corpos) o jogo usa 0,7–1,9 núcleo: preso na thread principal.
+- Abertura lá: 70–80 s (cidade 17–33 s, trânsito 11 s, mapa 10 s, interiores 7 s).
+- `perf_test` agora aceita `--qualidade=ultra` e `--opcoes` (opções salvas do jogador) e, com
+  tela, imprime GPU/CPU de render e chamadas de desenho. Repetir no PC com tudo fechado:
+  `--qualidade=media` a 1080p e `--opcoes` a 1440p.
+- Testado na nuvem e desfeito: `physics/3d/run_on_separate_thread=true` deixa o quadro ~28 %
+  mais curto, mas quebra todo raio/forma consultado fora do `_physics_process` ("Space state is
+  inaccessible", `move_and_slide` no passo). Para ligar, antes é preciso levar as consultas de
+  `_process` (RegionSim._ground, NpcBody, câmera, interação do jogador...) para o tick de física.
+- Na main ed47d2f (nuvem, 4 núcleos): quadro ~37–44 ms parado; por script: region_sim 8 ms,
+  region_traffic 5,7, traffic 4,2, sim_world 3,4, npc_body 2,4. A física roda ~2 ticks por
+  quadro quando o quadro passa de 16 ms, então o que está no `_physics_process` pesa em dobro.
+
+### Rodada 5 (2026-12-22, main f4f0025a, só nuvem)
+- Na main: quadro 18–32 ms (varia muito entre rodadas no container), abertura ~21 s.
+  Com as PRs 264 (carros), 272 (animações) e 273 (chão e plantas) juntas num branch local:
+  39–57 ms e abertura 34 s (cidade 14 s em vez de 6 s, trânsito 7,7 s em vez de 3,4 s).
+- `traffic.gd` e `region_traffic.gd` continuam no `_physics_process`, mas andam uma vez só por
+  quadro desenhado, com o tempo dos passos pulados somado (`_held_dt`, teto de 0,2 s). Só pula o 2º passo do motor no
+  mesmo quadro (`_held_tick` muda); chamado à mão no mesmo passo, como no `check` dos ônibus, anda sempre. Com a
+  física a ~1,8 passos por quadro, o custo caiu de ~6–8 para ~3,5 ms (região) e de ~3–4 para
+  ~1,7 ms (cidade). Verdes: traffic_test, traffic_lights_test, region_test, vehicle_test,
+  car_transition_test, drive_test.
+- `perf_test --scripts`: chama à mão o `_process`/`_physics_process` de cada nó com script e
+  soma por arquivo, andando de carro. Também imprime passos de física por quadro e o censo de
+  nós (35–45 mil; Porto Aurora tem ~17 mil, um prédio de escritórios aberto ~4,5 mil).
+- Por script andando (com 264/272/273): region_sim 6–10 ms (fila de famílias 2, agenda 1,4,
+  `_bodies` 1,1, perto 0,9), region_traffic 3,5, sim_world 2,5–3, npc_body 1,6–2, traffic 1,7,
+  player 1,2. Física em thread própria segue pendente: ~70 consultas em 27 arquivos.
+- Teleporte que às vezes travava 11–15 s (teleport_test no CI, "fatia"/"mar" depois de "rural"):
+  a célula de destino já tinha sido pedida antes pelo streaming normal, como tarefa de baixa
+  prioridade, e `_claim_cell` esperava por ela. A fila de baixa prioridade da WorkerThreadPool
+  usa só ~30 % das threads (1 thread num runner de 4 núcleos) e é dividida com corpos de
+  morador, interiores, GPS e trovões. Agora `preload_around` pede de novo na frente (alta
+  prioridade) e a tarefa de fundo vira órfã, esperada quando acaba (`_orphans`). Reproduzido
+  enchendo a fila com 30 tarefas de 400 ms: 11.034 ms antes, ~900 ms depois. Se passar de 2 s
+  esperando uma célula, `costa_verde.gd` imprime quanto foi fila e quanto foi montagem.
+- Cada pedido de célula leva um número (`_task_seq`, também no resultado em `_done`): o
+  `_process` só fecha `_tasks[k]` quando o número bate, senão é o resultado repetido da órfã.
+- `_bodies` pula logo quem está a mais de `VIEW_LIMIT` (210 m) sem corpo, fala ou pedido.
+- Abertura por frente (nuvem): 264 (carros) leva "transito" de 3,4 para 7,6 s (13,9 s em
+  etapas, maior bloco 2,2 s; 103 moldes em vez de 69); 272 e 273 sozinhas não mudam a abertura.
+  Frente dos carros avisada (montar moldes aos poucos ou guardá-los em `user://`).
+- Já falham na main f4f0025a, sem relação com esta frente: family_queue_test ("não houve pausa
+  nos dois estágios", "morador órfão ao descarregar"), densidade_test ("nenhuma pessoa no
+  comércio") e physics_test (correção no commit fb4da197 da PR 270).
+- A mesma fila prendia o streaming normal (9 de 25 células depois de 10 s com a fila cheia):
+  as células vizinhas da do jogador agora vão na fila da frente; o anel de fora segue no fundo.
+
 ### Próximos passos (na ordem)
 1. Picos andando (~200 ms): `StreetGraph.build` ao trocar de célula (~60 ms) e `_refresh`
    (~10 ms); passar o grafo para uma thread.
-2. `region_traffic.gd` (~5 ms, frente da IA): mesmo esquema de passo espaçado longe da câmera.
+2. `region_sim`: fila de famílias e `_bodies` (varre os ~4,4 mil moradores a cada 0,15 s).
 3. Abertura: `CostaVerde` "campo" (2,1 s) e relevo da fatia (1,1 s) em thread; molde de
    carro em disco (`user://`) para a primeira abertura.
 4. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
@@ -1669,3 +1932,75 @@ Pedido do Murilo (22/12/2026): "gps mais inteligente".
   trocar esses pontos por outros do mapa novo (falham igual com o GPS antigo).
 - Falta: faixa certa para a manobra (precisa das faixas no gps.dat), voz, evitar pedágio/terra
   como opção do mapa, e o trânsito de longe (hoje só o que está simulado perto do jogador).
+
+## Texturas, plantas, objetos e paisagem · branch `claude/project-thread-v65i1m` (PR 273, base `main`)
+
+Pedido do Murilo: capricho muito maior no chão, nas árvores, nos objetos da rua, nas pedras, nas
+estradas e na distância, sem pesar.
+
+O que existe:
+- **Texturas** (`assets/textures/natureza/`): refazer com `python3 tools/content/texturas_natureza.py`.
+  Os sites de texturas CC0 estão bloqueados na nuvem, por isso são todas nossas.
+- **Grama 3D** (`grass_field.gd`, `relva.gdshader`): ladrilhos montados em tarefa, raio por
+  qualidade em `data/atmosphere.json` (`relva_raio`; 0 desliga). Na cidade cresce nas praças, nos
+  morros e nos canteiros centrais (`CityBuilder.Result.medians`).
+- **Mata distante** (`far_forest.gd`, `mata_longe.gdshader`): só na câmera em perspectiva, alcance em
+  `mata_distante`. A folha `longe.png` sai de `tools/bake_longe.gd`; refaça se mudar as árvores.
+- **Desgaste das ruas** (`road_wear.gdshaderinc`): vale para Porto Aurora e para o mapa. Na malha da
+  estrada, `COLOR.g = 0` desliga a beirada quebrada (pontes).
+- **Objetos** (`object_builder.gd`): partes novas `prisma`, `txt` (letra em relevo) e `pedra`.
+  `mesh_for(id, variante, true)` devolve a malha de longe, sem peça miúda e com um material só.
+  A troca acontece em `PROPS_NEAR` (125 m) no mapa.
+- **Cercas** do mapa com mourão, arame e balancim.
+
+Fotos: `preview_natureza --plantas=ids` ou `--objetos=id@altura:distância:giro` (com `--longe` para a
+malha de longe) e `preview_world --local --lugares=none --ponto=nome:x:z:zoom:yaw:hora:p`.
+
+Triângulos por quadro no mesmo ponto, antes e depois: rua da fatia 9,32 → 4,33 milhões; esquina do
+mapa 2,57 → 1,88; isométrica na cidade 8,99 → 4,75; estrada com serra ao fundo 1,52 → 1,82 (a mata
+distante entrou aí). Medido na nuvem, sem placa de vídeo: falta ver os ms no PC.
+
+Testes: `check`, `natureza_test`, `detalhes_test`, `revestimentos_test`, `mobilia_test`,
+`fachadas_test`, `estradas_test`, `marcos_test` e `commerce_test` passam rodados à mão. O CI para
+antes de chegar em vários deles, em falhas que a `main` já tinha: `physics_test` (carro devagar não
+empurra o adulto) e, às vezes, `teleport_test` (um teleporte de 11 a 15 s). `natureza_test`,
+`detalhes_test` e `revestimentos_test` ainda não estão no fluxo do GitHub.
+
+Falta: medir na placa de vídeo do Murilo; refazer `longe.png` se entrarem espécies novas.
+## Movimentos gravados · branch `claude/project-thread-da4yyy`
+
+Pedido do Murilo (22/12/2026): "animações muito melhores", já pensando na câmera em 1ª e 3ª pessoa.
+- `data/movimentos.json` é o catálogo: clipes de origem, poses, passos por perfil e gestos. Para um
+  movimento novo, acrescente o clipe, rode `tools/content/movimentos.mjs` (instruções no topo do
+  arquivo) e cite o clipe numa pose. A origem é o Mesh2Motion (CC0), com mais de 200 animações.
+- `MotionClips` guarda os quadros prontos, uma vez para todo mundo. `HumanAnimator` usa o clipe no
+  corpo todo (dança, agachar, empurrar), do tronco para cima (conversa, celular, sentado) ou só
+  nos braços. As pernas de quem anda, corre e espera continuam por conta, para a sola não deslizar.
+- Quem fala varia o gesto e muda se estiver com raiva; em pé, a pessoa cruza os braços ou põe a mão na
+  cintura depois de um tempo; cada um tem o seu jeito de andar por sexo, idade e sorte.
+- O jogador usa o mesmo apoio de pé dos moradores nas curvas (`pedestrian`), pende ao arrancar e
+  ao frear, e segura com as duas mãos o que carrega (`carrying`).
+- Desempenho: longe da câmera lê o quadro mais próximo sem interpolar, `LOD_WAIT` limita as poses por
+  segundo e quem está parado (`CALM`) usa 30. Medir com `bench_people` (`--max-fps 60`).
+- Conferir: `-- --tool=movimentos_test` e `-- --tool=preview_movimentos --poses=... --clipes=...`.
+- Levantar da cadeira (`SeatExit`): jogador e moradores perto da câmera levantam onde estavam e andam
+  até o ponto de saída. A rotina do morador espera por ele (`Person.rising`). Longe da câmera, com o
+  tempo acelerado ou em fuga, a troca é direta. Camas e bancos altos ainda saem direto.
+- Pegar objeto (`PickUp`, chamado por `Player._pick`): chega perto, abaixa (ou estende a mão se ele
+  está em cima de algo) e o objeto só se move quando as mãos chegam. Teste: `pegar_test`.
+- Falta: levantar da cama, abrir porta com a mão na maçaneta, trabalhos por
+  profissão (varrer, martelar, cavar, colher já existem na origem), mãos presas ao objeto por IK.
+## Voz dos moradores · branch `claude/project-thread-2mrvnp`
+
+Pedido do Murilo (22/12/2026): voz falada de verdade, variada por morador ("pode ser até simlish"), e nada
+de texto por cima da cabeça ("parece que sou o magneto que leio pensamentos").
+- Os balões saíram do HUD. `Person.say()` é a única porta: quem chama não muda nada, `scripts/world/voices.gd`
+  toca a voz. O tempo da fala (`line_t`) nunca é menor que o áudio.
+- Falas em português gravadas em 15 vozes (6 de mulher, 6 de homem, 3 de criança), com tom próprio por
+  pessoa. Fala com lugar no meio (as fofocas com `{texto}`) e fala nova ainda não gravada saem em simlish.
+- Formato, receita das vozes e como gravar: topo de `tools/content/vozes.py`. Ouvido: perto do jogador na
+  câmera isométrica; na própria câmera quando ela for em perspectiva.
+- Quem está sozinho não comenta mais o que pensa (`SimWorld.has_company`).
+- Opções: volume "Vozes dos moradores" e "Legenda das falas dos moradores" (desligada).
+- Teste: `voices_test`; com `--gravar=arquivo.wav` guarda o que se ouviu.
+- Falta: voz do elenco da história (a caixa de fala continua só escrita) e do jogador.

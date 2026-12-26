@@ -22,12 +22,8 @@ var _pct: Label
 var _tip: Label
 var _tip_id := -1
 var _displayed := -1
-const TIPS := [
-	"M abre o mapa. O botão direito marca a rota no GPS.",
-	"J abre o celular. Veja suas missões na Agenda.",
-	"F5 salva sua partida. Você também pode salvar pelo menu de pausa.",
-	"Q e R giram a câmera. Home restaura o ângulo isométrico."
-]
+const TIPS_PATH := "res://data/ui/dicas.json"
+var _tips: Array = []
 var _frac := 0.0
 var _shown := 0.0
 var _t0 := 0
@@ -133,10 +129,21 @@ func _process(delta: float) -> void:
 	if progress != _displayed:
 		_displayed = progress
 		_pct.text = "%d%%" % progress
-	var tip := int((Time.get_ticks_msec() - _t0) / 6500) % TIPS.size()
+	if _tips.is_empty():
+		_load_tips()
+	var tip := int((Time.get_ticks_msec() - _t0) / 6500) % _tips.size()
 	if tip != _tip_id:
 		_tip_id = tip
-		_tip.text = ("Abra o menu de pausa para ver os controles, salvar e consultar o celular." if Pad.active else TIPS[tip])
+		_tip.text = String(_tips[tip])
+
+
+func _load_tips() -> void:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(TIPS_PATH)) if FileAccess.file_exists(TIPS_PATH) else null
+	if d is Dictionary:
+		_tips = ((d as Dictionary).get("controle" if Pad.active else "teclado", []) as Array).duplicate()
+		_tips.shuffle()
+	if _tips.is_empty():
+		_tips = ["Abra o menu de pausa para ver os controles, salvar e consultar o celular."]
 
 
 func _on_progress(frac: float, label: String) -> void:

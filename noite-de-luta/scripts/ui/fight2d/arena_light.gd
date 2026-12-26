@@ -50,13 +50,13 @@ static func environment(level: int, gallery: Color, canvas: Color) -> Environmen
 	env.background_color = Color("#030509")
 	env.sky = sky(gallery, canvas)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.42
+	env.ambient_light_energy = 0.40
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.04
 	if AppSettings.cinema and level >= Quality.HIGH:
 		env.glow_enabled = true
 		env.glow_intensity = 0.5

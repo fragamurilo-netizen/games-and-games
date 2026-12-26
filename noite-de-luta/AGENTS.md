@@ -175,6 +175,18 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 
 - GDScript com tipos estáticos onde der, `class_name` para sistemas e componentes, tabs.
 - **`trait` é palavra reservada no Godot 4.7.** Não use como nome.
+- **Abas, filtros e ajustes** (3.92.0). Cada um tem um jeito só:
+  - Seção de uma tela é `BaseScreen.sections(itens, atual, cb)`: aba com filete vermelho. Ela encosta
+    embaixo da barra de cima quando a lista rola, troca com arrasto lateral e cuida da rolagem; o `cb`
+    só guarda a escolha e chama `refresh()`.
+  - Filtro ou modo de ver com até quatro opções é `UIKit.segment`: uma trilha cinza com a chapa cheia
+    (preta no claro, branca no escuro). Vermelho cheio continua só na ação principal da tela.
+  - Filtro com muitas opções é `PickSheet.button`, que abre a folha com a grade. Não empilhe fileiras de
+    abas em cima de uma lista: no máximo duas linhas de filtro antes dela.
+  - Ajuste com nome e opções na mesma linha é `UIKit.setting(nome, controle)`.
+  - Aviso (`UIManager.toast`) sai acima do rodapé nos menus e no alto nas telas de noite, com janela
+    aberta e no PC (`main.place_toasts`).
+  - O ensaio é `tools/menus_navegacao_runner.gd` (`menus-navegacao` no CI).
 - **Todo texto novo na tela** passa por `I18n.t("Texto em português")`. Desde a 1.34.0 o dono
   pediu texto novo só em português ("Pode deixar só no portugues"): as chaves nos seis JSON de
   `data/i18n/` ficam para quando ele pedir tradução de novo. O português é a chave; não há `pt.json`. O chinês usa uma fonte recortada:

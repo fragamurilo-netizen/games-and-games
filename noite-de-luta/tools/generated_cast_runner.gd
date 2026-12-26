@@ -45,13 +45,8 @@ func _confirm(w: GameWorld, f: Fighter) -> void:
 	var after := Portraits.spec_of(w, restored, "realista")
 	var name := f.display_name()
 	var id := Portraits.key_v(original, 2, Portraits.VERSION)
-	if not f.is_female():
-		var who := int(original.look.get("semente",f.face_seed))
-		var source := Portraits.Studio.stored_parts(f.look, false)
-		if source.x < 0:
-			source = Portraits.Studio._parts(who, rig.face)
-		var beard: int = Portraits.Studio.GROOM[source.x]
-		_check(Portraits.Studio._beard_cost(rig.beard_kind, beard)<12.0,"Barba consistente · "+name)
+	var parts := Portraits.Studio.recipe(original)
+	_check(f.is_female() or (int(rig.beard_kind) > 0) == (int(parts.whiskers) >= 0),"Barba consistente · "+name)
 	_check(f.vida.get("rep",{}).get("treino",false),"Repertório individual · "+name)
 	_check(not faces.has(id), "Rosto repetido · "+name)
 	faces[id] = true
@@ -65,7 +60,7 @@ func _confirm(w: GameWorld, f: Fighter) -> void:
 	_check(is_equal_approx(rig.upper_arm, bones.upper_arm) and is_equal_approx(rig.forearm, bones.forearm)
 		and rig.reach_k == 1.0, "Alcance · "+name)
 	_check(id == Portraits.key_v(after,2,Portraits.VERSION), "Reconstrução · "+name)
-	_check(Pose.parameters(f,original) == Pose.parameters(restored,after), "Porte após leitura · "+name)
+	_check(Pose.parameters(original) == Pose.parameters(after), "Porte após leitura · "+name)
 	_check(w.rng.state == rng and f.look == old,"Apresentação preserva o jogo · "+name)
 
 
@@ -140,7 +135,7 @@ func _ready() -> void:
 		for i in group.size():
 			portraits.append(_row(vp,w,group[i],i))
 		var limit := Time.get_ticks_msec()+60000
-		while Portraits.pending() and Time.get_ticks_msec()<limit:
+		while (Portraits.pending() or portraits.any(func(x): return not x.complete())) and Time.get_ticks_msec()<limit:
 			await get_tree().process_frame
 		for i in 5:
 			await RenderingServer.frame_post_draw

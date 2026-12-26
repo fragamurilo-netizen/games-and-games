@@ -10,9 +10,10 @@ Repositório de jogos do Murilo. Jogos ativos:
 - **Work Day** (pasta `work-day/`, Godot 4.7.2, gestão de escritório em 3D para PC, +18: você é
   o chefe de uma agência, de um escritório de advocacia ou de uma central de atendimento).
   Instruções em `work-day/AGENTS.md`; leia antes de mexer lá.
-- **Pódio** (pasta `podio/`, Godot 4.7.2, jogos poliesportivos de verão em 3D para PC, 150 provas).
-  Comece por `podio/HANDOFF.md`. A verificação automática fica em `.github/workflows/verificar-podio.yml`
-  e roda no PC com `bash podio/tools/ci.sh scripts|provas|campanha`.
+- **Podium** (pasta `podium/`, Godot 4.7.2, jogo de olimpíadas para PC com 152 provas de 49 esportes,
+  marca fictícia "Jogos Mundiais 2028"). Instruções em `podium/AGENTS.md` e estado em
+  `podium/HANDOFF.md`; leia antes de mexer lá. A verificação automática fica em
+  `.github/workflows/verificar-podium.yml`.
 
 ## Regras gerais
 

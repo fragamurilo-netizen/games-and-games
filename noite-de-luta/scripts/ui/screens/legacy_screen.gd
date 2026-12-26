@@ -22,9 +22,9 @@ func refresh() -> void:
 	screen_subtitle = w.league_name()
 	UIManager.refresh_chrome()
 	var c := reset()
-	c.add_child(UIKit.segment([["premios", "Prêmios"], ["hall", "Hall da Fama"], ["recordes", "Recordes"]], _tab, func(k: String):
+	sections([["premios", "Prêmios"], ["hall", "Hall da Fama"], ["recordes", "Recordes"]], _tab, func(k: String):
 		_tab = k
-		refresh()))
+		refresh())
 	match _tab:
 		"hall":
 			_hall(w, c)

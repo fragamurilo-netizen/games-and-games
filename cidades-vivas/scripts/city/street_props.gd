@@ -38,7 +38,7 @@ static func build(r: CityBuilder.Result) -> void:
 	for key: String in placed:
 		var obj := key.get_slice("#", 0)
 		var vi := int(key.get_slice("#", 1))
-		CityBuilder._multimesh(r.root, "mob_" + key.replace("#", "_"), ObjectBuilder.mesh_for(obj, vi), placed[key])
+		CityBuilder._blocks(r.root, "mob_" + key.replace("#", "_"), obj, vi, placed[key], 120.0, 125.0)
 	if not wires.is_empty():
 		var mi := MeshInstance3D.new()
 		mi.name = "fiacao"

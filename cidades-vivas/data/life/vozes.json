@@ -1,0 +1,38 @@
+{
+  "_doc": "Vozes dos moradores. 'bancos' é cada voz gravada em assets/vozes/<id>.voz (mistura de timbres do Kokoro, ver tools/content/vozes.py). 'simlish' são as falas sem sentido usadas quando uma fala não tem gravação e no burburinho de quem conversa. Fala nova em qualquer JSON: rode tools/content/vozes.py para gravar.",
+  "bancos": [
+    {"id": "f1", "quem": "f", "idade": [18, 60], "mistura": {"pf_dora": 1.0}},
+    {"id": "f2", "quem": "f", "idade": [13, 45], "mistura": {"af_bella": 0.6, "pf_dora": 0.4}},
+    {"id": "f3", "quem": "f", "idade": [40, 120], "mistura": {"af_kore": 0.6, "pf_dora": 0.4}, "ritmo": 0.93},
+    {"id": "f4", "quem": "f", "idade": [13, 38], "mistura": {"if_sara": 0.6, "pf_dora": 0.4}},
+    {"id": "f5", "quem": "f", "idade": [25, 70], "mistura": {"hf_alpha": 0.6, "pf_dora": 0.4}},
+    {"id": "f6", "quem": "f", "idade": [48, 120], "mistura": {"af_nicole": 0.6, "pf_dora": 0.4}},
+    {"id": "m1", "quem": "m", "idade": [18, 60], "mistura": {"pm_alex": 1.0}},
+    {"id": "m2", "quem": "m", "idade": [25, 70], "mistura": {"am_michael": 1.0}},
+    {"id": "m3", "quem": "m", "idade": [35, 120], "mistura": {"im_nicola": 1.0}},
+    {"id": "m4", "quem": "m", "idade": [18, 50], "mistura": {"am_fenrir": 0.6, "pm_alex": 0.4}},
+    {"id": "m5", "quem": "m", "idade": [13, 32], "mistura": {"zm_yunxi": 0.6, "pm_alex": 0.4}},
+    {"id": "m6", "quem": "m", "idade": [52, 120], "mistura": {"bm_george": 1.0}, "ritmo": 0.95},
+    {"id": "c1", "quem": "crianca", "idade": [5, 12], "mistura": {"jf_alpha": 0.6, "pf_dora": 0.4}, "tom": 1.2},
+    {"id": "c2", "quem": "crianca", "idade": [5, 12], "mistura": {"if_sara": 0.6, "pf_dora": 0.4}, "tom": 1.26},
+    {"id": "c3", "quem": "crianca", "idade": [5, 12], "mistura": {"zf_xiaoxiao": 0.6, "pf_dora": 0.4}, "tom": 1.16}
+  ],
+  "tom_varia": 0.07,
+  "tom_adolescente": 1.05,
+  "tom_idoso": 0.95,
+  "alcance": 26.0,
+  "alcance_grito": 48.0,
+  "volume_db": 3.0,
+  "grito_db": 5.0,
+  "burburinho_db": -7.0,
+  "parede_db": -10.0,
+  "juntas": 6,
+  "burburinho_juntas": 3,
+  "burburinho_pausa": [0.5, 1.8],
+  "simlish": {
+    "frase": ["Sôba naví, té lumêra.", "Dá memôri vessa, calí né ditúba.", "Ulá, zamí trêpa novê.", "Bení savô, ta mirrúla dessê.", "Ê, volí samára, nem fazúbi.", "Tolêma, vizí camô.", "Na sirúma gavê, luti panóra.", "Vessi, moráli tum bavê."],
+    "pergunta": ["Zamí té volêra?", "E calú, demí savê?", "Bavô sirúna, né?", "Fazí lumô ditêra?"],
+    "curta": ["Ahã.", "Nalí, nalí.", "Zubê!", "Tumêra."],
+    "grito": ["Ei, zabúla!", "Navô! Navô!", "Dessí calúma!"]
+  }
+}

@@ -1,5 +1,5 @@
 extends CanvasLayer
-## A conversa só pausa durante a escolha. A resposta sai em balão na própria rua.
+## A conversa só pausa durante a escolha. A resposta sai na voz da pessoa, na própria rua.
 
 const UI := preload("res://scripts/ui/aurora.gd")
 var _card: PanelContainer

@@ -19,6 +19,9 @@ const ESPN_ATHLETE := "https://site.web.api.espn.com/apis/common/v3/sports/mma/a
 ## 3.48: a página de histórico (carreira luta a luta), lida por FightHistoryWeb.
 const ESPN_HISTORY := "https://www.espn.com/mma/fighter/history/_/id/"
 const SHERDOG := "https://www.sherdog.com"
+## FightHub, a pedido do Murilo para uso pessoal. A ficha traz o retrato recortado em PNG.
+const FIGHTHUB := "https://fighthub-app.com/en/fighters/"
+const FIGHTHUB_UPLOADS := "https://fighthub-app.com/wp-content/uploads/"
 ## Banco público de fichas (chave de teste do TheSportsDB). Só entra quem é de luta.
 const SPORTSDB := "https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p="
 const GROUPS := [["portrait", "Retrato"], ["leagues", "Organizações"], ["archive", "Arquivo"], ["web", "Web"]]
@@ -34,7 +37,7 @@ const SPORT_NAMES := {"ksw":"KSW", "aca":"ACA", "glory":"GLORY"}
 const WIKIDATA := "https://www.wikidata.org/w/api.php?"
 const BING := "https://www.bing.com/images/search?"
 ## Fontes da busca completa do "Modelar pelas fotos" (3.16), na ordem. O banco é o último recurso.
-const ALL_SOURCES := ["ufc", "pfl", "one", "espn", "sherdog", "wiki", "banco", "web"]
+const ALL_SOURCES := ["ufc", "pfl", "one", "espn", "sherdog", "fighthub", "wiki", "banco", "web"]
 
 
 static func slugs(key: String, suggested: String, source := "ufc") -> Array[String]:
@@ -62,6 +65,7 @@ static func page(source: String, slug: String) -> String:
 		"ufc": return UFC + slug
 		"pfl": return PFL + slug
 		"one": return ONE + slug + "/"
+		"fighthub": return FIGHTHUB + slug + "/"
 	return ""
 
 
@@ -91,7 +95,7 @@ static func allowed(url: String, image: bool) -> bool:
 			if url.begins_with(root):
 				return RegEx.create_from_string("^[a-zA-Z0-9_-]{2,115}/?$").search(url.trim_prefix(root)) != null
 		for root: String in [UFC, PFL, ONE, "https://www.ufc.com/athlete/", "https://ufc.com/athlete/", "https://pflmma.com/fighter/", WIKI, COMMONS,
-				ESPN, ESPN_ATHLETE, ESPN_HISTORY, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/", SPORTSDB, WIKIDATA, BING]:
+				ESPN, ESPN_ATHLETE, ESPN_HISTORY, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/", SPORTSDB, WIKIDATA, BING, FIGHTHUB]:
 			if url.begins_with(root):
 				return true
 		return false
@@ -123,6 +127,8 @@ static func allowed(url: String, image: bool) -> bool:
 		return url.get_file().get_basename().is_valid_int()
 	if url.begins_with(SHERDOG + "/image_crop/"):
 		return "/_images/fighter/" in path
+	if url.begins_with(FIGHTHUB_UPLOADS):
+		return RegEx.create_from_string("^/wp-content/uploads/\\d{4}/\\d{2}/[a-z0-9-]+\\.(png|jpe?g|webp)$").search(path.trim_prefix("https://fighthub-app.com")) != null
 	if host in ["www.thesportsdb.com", "r2.thesportsdb.com"]:
 		return "/images/media/player/" in path
 	return host in ["upload.wikimedia.org", "thumb.wikimedia.org"] and path.begins_with("https://" + host + "/wikipedia/commons/")
@@ -420,6 +426,25 @@ static func sherdog(html: String, key: String, link: String) -> Array:
 	return out
 
 
+## O retrato da ficha do FightHub é o PNG da biblioteca de mídia com o nome do atleta.
+## As miniaturas da mesma foto (sufixo -LxA) voltam para o arquivo inteiro.
+static func fighthub(html: String, key: String, link: String) -> Array:
+	var out := []
+	var title := _match(html, "(?is)<title>([^<]+)</title>").get_slice(":", 0)
+	if not _matches(title, key):
+		return out
+	var sized := RegEx.create_from_string("-\\d{2,4}x\\d{2,4}(\\.[a-z]+)$")
+	for found: RegExMatch in RegEx.create_from_string('(?i)<img[^>]{0,600}>').search_all(html):
+		var src := _attr(found.get_string(), "src")
+		if not src.begins_with(FIGHTHUB_UPLOADS):
+			continue
+		src = sized.sub(src.get_slice("?", 0), "$1")
+		var name := src.get_file().get_basename()
+		if name == key or (name.begins_with(key + "-") and name.trim_prefix(key + "-").is_valid_int()):
+			_add(out, src, "fighthub", "portrait", link, "FightHub")
+	return out
+
+
 static func sportsdb_url(first: String, last: String) -> String:
 	return SPORTSDB + (first + " " + last).strip_edges().left(96).uri_encode()
 
@@ -682,7 +707,7 @@ static func sports(source: String, html: String, key: String, link: String) -> A
 
 static func selections(group: String, key: String) -> Array:
 	if group == "archive":
-		return ["sherdog","wiki","banco"]
+		return ["sherdog","fighthub","wiki","banco"]
 	if group == "leagues":
 		var sources := ["ksw","aca","glory","one","pfl","ufc"]
 		var home := RealPhotos.sports_league(key)

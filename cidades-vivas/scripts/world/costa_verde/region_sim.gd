@@ -1213,6 +1213,9 @@ func _ground_pace(p: Person) -> float:
 
 
 func _step(p: Person, delta: float, dmin := 0.0) -> void:
+	if p.rising > 0.0:
+		p.rising -= delta
+		return
 	if p.state == Person.FLEE and not p.has_meta("fuga_ok"):
 		# Fuga longa usa as calçadas da região. A curta desvia da parede mais próxima.
 		p.set_meta("fuga_ok", true)
@@ -1450,12 +1453,16 @@ func _bodies() -> void:
 		_opening = false
 	_near.clear()
 	var jumped := _jump_frame == Engine.get_process_frames()
+	var far2 := NpcManager.VIEW_LIMIT * NpcManager.VIEW_LIMIT
 	for p: Person in people:
 		if jumped and p.sim_f < _jump_frame and p.pos.distance_squared_to(focus) < 80.0 * 80.0:
 			_priority.append(p)
 		if p.state == Person.AWAY and not p.on_screen and p.line_t <= 0.0:
 			continue
 		var d2 := Vector2(p.pos.x - focus.x, p.pos.z - focus.z).length_squared()
+		if d2 > far2 and p.line_t <= 0.0 and not p.on_screen:
+			# Além do alcance da câmera, sem corpo nem fala: nada a escolher (a maioria dos ~4 mil).
+			continue
 		var has := npcs.bodies.has(p.id)
 		var queued := _body_jobs.has(p.id)
 		var show := p.state != Person.AWAY and _in_range(cam, p.pos, d2, has or queued) and (has or queued or not _passing(p))

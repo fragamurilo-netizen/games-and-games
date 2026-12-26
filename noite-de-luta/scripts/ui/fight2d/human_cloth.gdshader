@@ -14,10 +14,12 @@ uniform vec4 cut = vec4(.72, .30, .0, -.27); // barra na perna, folga, fenda, al
 uniform vec4 upper = vec4(0.); // 0 nada, 1 top, 2 camisa; comprimento da manga; folga; abertura
 uniform vec4 fabric = vec4(.6, .3, 1., 0.); // aspereza, brilho, faixa lateral, estampa
 uniform bool shoes = false;
+uniform bool lettered = false; // camisa da entrada: bandeira e sobrenome nas costas e no peito
 uniform float dm = .44;
 uniform vec4 cloth_a; // encurtamento, viés da barra, bolsa, ondulação
 uniform vec4 cloth_b;
 uniform vec3 pull = vec3(0.);
+uniform vec4 soak = vec4(0.); // sangue que desceu do cós, respingos, peito e semente do atleta
 varying vec4 cc;
 varying vec3 rest;
 varying vec2 around;
@@ -37,6 +39,32 @@ float folds(float t, float ang, float side) {
 	float shift = 8. * m.y + 6. * m.w;
 	float a = sin(ang * 3. + t * 9. + side + shift) * .5 + sin(ang * 7. - t * 5. + 2.4 * sin(t * 7. + side) + shift) * .32;
 	return a + .3 * sin(ang * 2. - t * 21. + 1.7 * sin(ang * 5.));
+}
+
+// Vinco do calção: o pano puxa da virilha para a costura de fora e amassa na dobra do quadril. São
+// cristas finas, com sombra no fundo, por cima da ondulação larga de `folds`.
+float creases(float t, float ang, float side) {
+	vec2 q = vec2(ang * .60 + side * 2.3, t * 5.2);
+	float bend = cn(q * .8 + 3.);
+	// Crista arredondada (1 - x²): com a ponta em bico a luz quebrava em degraus no pano.
+	float a = 2. * cn(vec2(q.x * .9 + q.y * .55 + bend * 1.2, q.y * 1.15 - q.x * .9)) - 1.;
+	float b = 2. * cn(vec2(q.x * 1.9 - q.y * .5, q.y * 2.1 + bend) + 7.) - 1.;
+	a = 1. - a * a;
+	b = 1. - b * b;
+	// Perto do cós o elástico franze o pano em pregas curtas na vertical.
+	float gather = sin(ang * 14. + side * 5. + 3. * cn(vec2(ang * 3., side))) * (1. - smoothstep(.0, .20, t));
+	return a * a * a * 1.2 + b * b * b * .4 + gather * .25 - .62;
+}
+
+// Dobra de camisa solta: vincos em diagonal que nascem da axila e pregas que caem até a barra. O
+// ruído anda pela distância até o meio do corpo e pela frente e costas, sem emenda na volta.
+float drape(float t, vec2 dir) {
+	vec2 q = vec2(dir.y * 1.7 + t * .9, dir.x * 1.3 + t * 1.1);
+	float bend = cn(q * 1.4 + 5.);
+	float fall = smoothstep(-.75, -.05, t);
+	float a = 1. - abs(2. * cn(vec2(q.x * 2.3 + bend * 1.6, t * mix(2.6, .9, fall) + dir.x * 1.8)) - 1.);
+	float b = 1. - abs(2. * cn(vec2(dir.y * 4.6 - t * 1.2 + bend, dir.x * 3.6 + t * .8) + 11.) - 1.);
+	return (a * a * 1.1 + b * b * .55 * (.4 + .6 * fall) - .62) * smoothstep(-1.0, -.55, t);
 }
 
 void vertex() {
@@ -61,9 +89,9 @@ void vertex() {
 		}
 	} else if (arm < .5) {
 		push += cc.y > cut.w ? cut.y * .20 * smoothstep(cut.w, .1, cc.y) : 0.;
-		if (upper.x > 1.5) push += upper.z * (.45 + .4 * smoothstep(-.7, -.2, cc.y)) + .03 * folds(cc.y * 1.3, cc.z, 1.) * min(1., upper.z * 5.);
+		if (upper.x > 1.5) push += upper.z * (.45 + .4 * smoothstep(-.7, -.2, cc.y)) + .05 * drape(cc.y, vec2(rest_side * sign(around.y) * .6, around.x)) * min(1., upper.z * 5.);
 	} else {
-		push += upper.z * (.35 + .5 * smoothstep(0., upper.y, cc.y)) + .02 * sin(cc.y * 24.) * min(1., upper.z * 5.);
+		push += upper.z * (.35 + .5 * smoothstep(0., upper.y, cc.y)) + .035 * drape(cc.y * .8, around) * min(1., upper.z * 5.);
 	}
 	VERTEX += NORMAL * push * dm;
 }
@@ -72,6 +100,8 @@ void fragment() {
 	// O triângulo da axila mistura tronco (0) e braço: o braço vai para o lado negativo.
 	int part = arm > .02 ? 2 : int(cc.x + .5);
 	float t = part == 2 ? max(cc.y, 0.) : cc.y;
+	// Entre o quadril e a coxa o triângulo mistura as duas medidas: ali é só pano, sem barra nem furo.
+	if (part == 1 && cc.x < .996) t = min(t, .08);
 	float ang_z = atan(around.y, around.x);
 	float out_a = abs(ang_z - 1.5708);
 	vec3 col = main_c.rgb;
@@ -79,6 +109,7 @@ void fragment() {
 	float rough = fabric.x;
 	float seam = 0.;
 	float h = 0.;
+	float cr = 0.;
 	if (part == 1) {
 		if (shoes && t > 1.93) {
 			col = shoe_c.rgb;
@@ -99,7 +130,9 @@ void fragment() {
 			float edge = hem - t;
 			col = mix(col, trim_c.rgb, (1. - smoothstep(.028, .028 + aa, edge)) * step(.02, cut.y));
 			seam = max(seam, 1. - smoothstep(.0, .006, abs(edge - .036)));
-			h = folds(t, ang_z, cc.w);
+			h = folds(t, ang_z, cc.w) * smoothstep(.09, .26, t);
+			// Pano justo (sunga, vale-tudo) quase não amassa; o calção largo amassa de verdade.
+			cr = creases(t, ang_z, cc.w) * min(1., cut.y * 4.) * smoothstep(.02, .12, t) * smoothstep(hem, hem - .10, t);
 			// Bandeira e sobrenome na frente da coxa.
 			vec2 bp = vec2((ang_z + .14) / .62, (t - cut.x + .125) / .075);
 			if (cc.w > 0. && abs(bp.x) < 1. && abs(bp.y) < 1.) {
@@ -137,8 +170,17 @@ void fragment() {
 					if (side < min(open, .10 + .07 * smoothstep(.9, .35, y))) col = trim_c.rgb * .8 + vec3(.012);
 					seam = max(1. - smoothstep(.0, .025, abs(side - open)), 1. - smoothstep(.0, .02, abs(side - open - .24 * smoothstep(.3, .6, y))));
 				}
+				if (lettered) {
+					float across = rest.z / dm;
+					bool back = around.x < 0.;
+					vec2 bp = back ? vec2(across / 1.20, (y - .72) / .09) : vec2((-.72 - across) / .46, (y - .72) / .035);
+					if (abs(bp.x) < 1. && abs(bp.y) < 1.) {
+						vec4 b = texture(badge, vec2(.5 + .5 * bp.x, .5 - .5 * bp.y));
+						col = mix(col, b.rgb, b.a);
+					}
+				}
 				if (t > cut.w - .03) { seam = 1. - smoothstep(.0, .006, abs(t - cut.w + .026)); col *= .82 + .18 * smoothstep(cut.w, cut.w - .008, t); }
-				h = folds(t * 1.4, ang_z, 1.) * .8 + .5 * sin(rest.y / dm * 5. + 3. * sin(ang_z * 2.));
+				h = mix(.6, 1.5, smoothstep(-.9, .1, around.x)) * drape(t, vec2(rest_side * sign(around.y) * .6, around.x));
 			}
 		} else {
 			float band = join ? 0. : 1. - smoothstep(cut.w + .072, cut.w + .072 + aa, t);
@@ -147,7 +189,7 @@ void fragment() {
 			if (cut.w > -.1 && !join) col *= mix(.45, 1., smoothstep(cut.w, cut.w + .05, t));
 			seam = join ? 0. : 1. - smoothstep(.0, .005, abs(t - cut.w - .078));
 			rough = mix(rough, .75, band);
-			h = band * sin(ang_z * 90.) * .12 + (1. - band) * folds(t, ang_z, sign(rest.z)) * .7;
+			h = band * sin(ang_z * 90.) * .12 + (1. - band) * folds(t, ang_z, sign(rest.z)) * .7 * (1. - smoothstep(-.12, -.01, t)) * float(!join);
 			if (!join && abs(rest.z) < .02 * dm && t > cut.w + .08) seam = 1.;
 		}
 	} else {
@@ -155,19 +197,39 @@ void fragment() {
 		col = top_c.rgb;
 		if (t > upper.y - .05) col = trim_c.rgb;
 		rough = .9;
-		h = .7 * sin(t * 26. + 2. * sin(t * 9.)) * smoothstep(.0, .4, t);
+		h = 1.3 * drape(t * .8, normalize(around + vec2(.0001))) * smoothstep(-.05, .3, t);
 	}
 	// Trama e dobras: relevo por derivada, sem textura.
 	float weave = cn(rest.xy / dm * 40.) * .5 + cn(rest.zy / dm * 40.) * .5;
 	float px = length(fwidth(rest)) / dm;
 	weave = mix(weave, .5, smoothstep(.01, .05, px));
+	if (soak.x + soak.y > .03 && part <= 1 && !shoes) {
+		// O pano absorve: a mancha abre nas fibras, desce em línguas e seca marrom.
+		float along = part == 1 ? t : -.14 + (t - cut.w) * .5;
+		float ahead = smoothstep(-.1, .55, around.x);
+		vec2 q = vec2(ang_z * 1.6 + cc.w * 3.1, along * 3.) + soak.w;
+		float tongue = .30 * cn(vec2(q.x * 1.9, soak.w)) + .12 * cn(q * 3.);
+		float wetness = smoothstep(.04, -.05, along + .20 - soak.x * (.45 + 1.1 * tongue)) * smoothstep(.02, .2, soak.x);
+		float drops = smoothstep(.92 - .14 * soak.y, .95, cn(q * vec2(7., 9.))) * smoothstep(.05, .4, soak.y);
+		float k = max(wetness * (.72 + .28 * cn(q * 9.)), drops * .9) * ahead;
+		// O sangue tira primeiro o azul e o verde do pano. Misturado por igual, o calção azul meio molhado saía roxo.
+		vec3 soaked = mix(vec3(.24, .014, .016), col * vec3(.55, .10, .10), .28);
+		col = mix(col, soaked, clamp(vec3(k * .88, k * 2.1, k * 2.4), 0., 1.));
+		rough = mix(rough, .46, k * .5);
+	}
 	col *= .88 + .22 * weave;
-	col *= 1. - .35 * seam;
-	col *= 1. + .16 * h * step(.5, float(part <= 1));
-	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	// No pano claro a costura é um fio de sombra, não um risco preto.
+	col *= 1. - mix(.35, .16, smoothstep(.25, .7, dot(col, vec3(.33)))) * seam;
 	// Onde o ângulo dá a volta no meio de um triângulo a dobra perde o sentido.
-	h *= smoothstep(.55, .9, length(around));
-	float hh2 = h * .10 + weave * .012;
+	float whole = smoothstep(.55, .9, length(around)) * (1. - smoothstep(.0, .5, 4. * arm * (1. - arm)));
+	h *= whole;
+	cr *= whole;
+	col *= 1. + .16 * h * step(.5, float(part <= 1));
+	// O vinco entra na cor, ponto a ponto: a crista pega luz e o fundo fica na sombra do próprio pano.
+	// Como relevo forte ele quebrava em blocos, porque a inclinação sai da derivada da tela.
+	col *= 1. + .12 * smoothstep(.0, .6, cr) - .26 * smoothstep(.10, .62, -cr);
+	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	float hh2 = h * .10 + cr * .03 + weave * .012;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
 	vec3 r1 = cross(dpy, n);

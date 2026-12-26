@@ -74,9 +74,13 @@ static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, 
 		if not shield_axis.is_zero_approx():
 			outward = outward.slide(shield_axis).normalized()
 	var target := center + outward*gap
-	var goal := point + (target-point).limit_length(0.59*u)*weight
+	var filmed := leg.size() > 3
+	var goal := point + (target-point).limit_length(0.59*u)*(1.0 if filmed else weight)
 	var pole := (knee-hip).slide(hip.direction_to(point))/u
-	if surface.has("flat"):
+	if filmed:
+		# Chute gravado: esticada, a perna dobra para o lado do peito do pé.
+		pole += Vector3(leg[3]).slide(hip.direction_to(goal))/u
+	elif surface.has("flat"):
 		# A perna quase estendida não define o lado da dobradiça
 		# com precisão. No plano o joelho dobra para a frente.
 		var axis := hip.direction_to(goal)
@@ -86,6 +90,14 @@ static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, 
 	var result := Motion.solve(hip,knee,goal,pole,thigh,shin*FRACTION,0.29,1.0)
 	var foot := Vector3(result[0]) + Vector3(result[0]).direction_to(result[1])*shin
 	var instep := (toe-ankle).normalized().lerp(Vector3(result[0]).direction_to(foot),0.5*weight)
+	if filmed:
+		# O joelho gravado dobra e estica por ângulo: a correção entra e sai do mesmo jeito, sem segurar a perna reta.
+		var bend := hip.direction_to(knee).slerp(hip.direction_to(result[0]),weight)
+		var drop := knee.direction_to(ankle).slerp(Vector3(result[0]).direction_to(foot),weight)
+		leg[0] = hip + bend*thigh
+		leg[1] = Vector3(leg[0]) + drop*shin
+		leg[2] = Vector3(leg[1]) + (toe-ankle).normalized().lerp(drop,0.5*weight).normalized()*0.55*u
+		return
 	var transition := smoothstep(0.0,0.61,weight)
 	leg[0] = knee.lerp(result[0],transition)
 	leg[1] = ankle.lerp(foot,transition)

@@ -1,0 +1,48 @@
+{
+ "tarefas": [
+  {
+   "acao": "Conferir os prazos",
+   "pergunta": "Uma intimação publicada há 12 dias úteis abre prazo de 15 dias úteis para contestar. Quantos dias restam?",
+   "opcoes": [
+    "3 dias úteis",
+    "15 dias úteis",
+    "O prazo já venceu"
+   ],
+   "min": 30,
+   "retorno": "Conte os dias úteis a partir da publicação: dos 15, já passaram 12."
+  },
+  {
+   "acao": "Atender um cliente",
+   "pergunta": "Um cliente pergunta se vai ganhar a causa trabalhista. Como responder?",
+   "opcoes": [
+    "Explicar os riscos e dizer que o resultado depende das provas",
+    "Garantir a vitória",
+    "Dizer que não vale a pena"
+   ],
+   "min": 30,
+   "retorno": "O advogado não promete resultado. Explique o caminho e o que depende das provas."
+  },
+  {
+   "acao": "Preparar a petição",
+   "pergunta": "Falta a procuração assinada no processo que será protocolado hoje. O que fazer?",
+   "opcoes": [
+    "Pedir a procuração ao cliente antes de protocolar",
+    "Protocolar sem procuração",
+    "Assinar no lugar do cliente"
+   ],
+   "min": 40,
+   "retorno": "Sem procuração não há representação. Nunca assine pelo cliente."
+  },
+  {
+   "acao": "Fechar o dia",
+   "pergunta": "O sócio pediu um resumo das audiências da semana. Onde buscar a informação?",
+   "opcoes": [
+    "Na agenda do escritório e nos andamentos de cada processo",
+    "Na memória",
+    "Nas redes sociais dos clientes"
+   ],
+   "min": 20,
+   "retorno": "A agenda e os andamentos oficiais são a fonte; confira as datas no sistema do tribunal."
+  }
+ ]
+}

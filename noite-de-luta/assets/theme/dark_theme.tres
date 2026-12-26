@@ -37,32 +37,32 @@ variation_opentype = {
 fallbacks = Array[Font]([SubResource("FontVariation_0kdqw"), SubResource("FontVariation_h55th"), SubResource("FontVariation_84yd8")])
 base_font = ExtResource("1_xuai6")
 
-[sub_resource type="FontVariation" id="FontVariation_sv48m"]
+[sub_resource type="FontVariation" id="FontVariation_4i3ft"]
 base_font = ExtResource("2_akfm4")
 variation_opentype = {
 "weight": 900.0,
 "width": 72.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_3eymj"]
+[sub_resource type="FontVariation" id="FontVariation_xbixd"]
 base_font = ExtResource("3_8f87r")
 variation_opentype = {
 "weight": 900.0,
 "width": 72.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_oq6ct"]
+[sub_resource type="FontVariation" id="FontVariation_bciut"]
 base_font = ExtResource("4_vhosn")
 variation_opentype = {
 "weight": 800.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_h52mk"]
-fallbacks = Array[Font]([SubResource("FontVariation_sv48m"), SubResource("FontVariation_3eymj"), SubResource("FontVariation_oq6ct")])
+[sub_resource type="FontVariation" id="FontVariation_jo2dl"]
+fallbacks = Array[Font]([SubResource("FontVariation_4i3ft"), SubResource("FontVariation_xbixd"), SubResource("FontVariation_bciut")])
 base_font = ExtResource("6_5vh2w")
 
-[sub_resource type="FontVariation" id="FontVariation_tdlhv"]
-fallbacks = Array[Font]([SubResource("FontVariation_h52mk")])
+[sub_resource type="FontVariation" id="FontVariation_sv48m"]
+fallbacks = Array[Font]([SubResource("FontVariation_jo2dl")])
 base_font = ExtResource("5_odevs")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fhqst"]
@@ -306,7 +306,7 @@ content_margin_left = 16.0
 content_margin_top = 6.0
 content_margin_right = 16.0
 content_margin_bottom = 6.0
-bg_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
+bg_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -434,32 +434,32 @@ bg_color = Color(0.1764706, 0.19215687, 0.22352941, 1)
 corner_detail = 1
 anti_aliasing = false
 
-[sub_resource type="FontVariation" id="FontVariation_i856h"]
+[sub_resource type="FontVariation" id="FontVariation_h2qcq"]
 base_font = ExtResource("2_akfm4")
 variation_opentype = {
 "weight": 860.0,
 "width": 74.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_e1lcu"]
+[sub_resource type="FontVariation" id="FontVariation_q0j6a"]
 base_font = ExtResource("3_8f87r")
 variation_opentype = {
 "weight": 860.0,
 "width": 74.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_t8jr2"]
+[sub_resource type="FontVariation" id="FontVariation_5q8r5"]
 base_font = ExtResource("4_vhosn")
 variation_opentype = {
 "weight": 780.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_6v44u"]
-fallbacks = Array[Font]([SubResource("FontVariation_i856h"), SubResource("FontVariation_e1lcu"), SubResource("FontVariation_t8jr2")])
+[sub_resource type="FontVariation" id="FontVariation_avfjm"]
+fallbacks = Array[Font]([SubResource("FontVariation_h2qcq"), SubResource("FontVariation_q0j6a"), SubResource("FontVariation_5q8r5")])
 base_font = ExtResource("10_klvwo")
 
-[sub_resource type="FontVariation" id="FontVariation_dkfso"]
-fallbacks = Array[Font]([SubResource("FontVariation_6v44u")])
+[sub_resource type="FontVariation" id="FontVariation_i856h"]
+fallbacks = Array[Font]([SubResource("FontVariation_avfjm")])
 base_font = ExtResource("9_f0p2x")
 variation_opentype = {
 "weight": 600
@@ -569,32 +569,32 @@ bg_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
 corner_detail = 1
 anti_aliasing = false
 
-[sub_resource type="FontVariation" id="FontVariation_s2fso"]
+[sub_resource type="FontVariation" id="FontVariation_soa2n"]
 base_font = ExtResource("2_akfm4")
 variation_opentype = {
 "weight": 860.0,
 "width": 74.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_xtv6g"]
+[sub_resource type="FontVariation" id="FontVariation_ngikc"]
 base_font = ExtResource("3_8f87r")
 variation_opentype = {
 "weight": 860.0,
 "width": 74.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_knoac"]
+[sub_resource type="FontVariation" id="FontVariation_1l5oc"]
 base_font = ExtResource("4_vhosn")
 variation_opentype = {
 "weight": 780.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_67mj6"]
-fallbacks = Array[Font]([SubResource("FontVariation_s2fso"), SubResource("FontVariation_xtv6g"), SubResource("FontVariation_knoac")])
+[sub_resource type="FontVariation" id="FontVariation_jbqfm"]
+fallbacks = Array[Font]([SubResource("FontVariation_soa2n"), SubResource("FontVariation_ngikc"), SubResource("FontVariation_1l5oc")])
 base_font = ExtResource("10_klvwo")
 
-[sub_resource type="FontVariation" id="FontVariation_qkjlk"]
-fallbacks = Array[Font]([SubResource("FontVariation_67mj6")])
+[sub_resource type="FontVariation" id="FontVariation_s2fso"]
+fallbacks = Array[Font]([SubResource("FontVariation_jbqfm")])
 base_font = ExtResource("9_f0p2x")
 variation_opentype = {
 "weight": 600
@@ -993,20 +993,20 @@ corner_detail = 1
 anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4nvxp"]
-content_margin_left = 0.0
-content_margin_top = 0.0
-content_margin_right = 0.0
-content_margin_bottom = 0.0
-bg_color = Color(0, 0, 0, 0)
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
+bg_color = Color(0.13333334, 0.14509805, 0.16862746, 1)
 corner_detail = 1
 anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_j7a7t"]
-content_margin_left = 10.0
+content_margin_left = 8.0
 content_margin_top = 6.0
-content_margin_right = 10.0
+content_margin_right = 8.0
 content_margin_bottom = 6.0
-bg_color = Color(0.13333334, 0.14509805, 0.16862746, 1)
+bg_color = Color(0, 0, 0, 0)
 corner_detail = 1
 anti_aliasing = false
 
@@ -1023,29 +1023,29 @@ expand_margin_right = 3.0
 expand_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8hm4h"]
-content_margin_left = 10.0
+content_margin_left = 8.0
 content_margin_top = 6.0
-content_margin_right = 10.0
+content_margin_right = 8.0
 content_margin_bottom = 6.0
-bg_color = Color(0.12533334, 0.13639216, 0.1585098, 1)
+bg_color = Color(1, 1, 1, 0.06)
 corner_detail = 1
 anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glx6g"]
-content_margin_left = 10.0
+content_margin_left = 8.0
 content_margin_top = 6.0
-content_margin_right = 10.0
+content_margin_right = 8.0
 content_margin_bottom = 6.0
-bg_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
+bg_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 corner_detail = 1
 anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wpm3w"]
-content_margin_left = 10.0
+content_margin_left = 8.0
 content_margin_top = 6.0
-content_margin_right = 10.0
+content_margin_right = 8.0
 content_margin_bottom = 6.0
-bg_color = Color(0.13333334, 0.14509805, 0.16862746, 1)
+bg_color = Color(0, 0, 0, 0)
 corner_detail = 1
 anti_aliasing = false
 
@@ -1058,32 +1058,32 @@ bg_color = Color(0.09803922, 0.105882354, 0.1254902, 1)
 corner_detail = 1
 anti_aliasing = false
 
-[sub_resource type="FontVariation" id="FontVariation_xq86u"]
+[sub_resource type="FontVariation" id="FontVariation_xlyvq"]
 base_font = ExtResource("2_akfm4")
 variation_opentype = {
 "weight": 620.0,
 "width": 74.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_lcim1"]
+[sub_resource type="FontVariation" id="FontVariation_gf5cn"]
 base_font = ExtResource("3_8f87r")
 variation_opentype = {
 "weight": 620.0,
 "width": 74.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_ymgug"]
+[sub_resource type="FontVariation" id="FontVariation_mlolo"]
 base_font = ExtResource("4_vhosn")
 variation_opentype = {
 "weight": 540.0
 }
 
-[sub_resource type="FontVariation" id="FontVariation_h8oaj"]
-fallbacks = Array[Font]([SubResource("FontVariation_xq86u"), SubResource("FontVariation_lcim1"), SubResource("FontVariation_ymgug")])
+[sub_resource type="FontVariation" id="FontVariation_1h4aj"]
+fallbacks = Array[Font]([SubResource("FontVariation_xlyvq"), SubResource("FontVariation_gf5cn"), SubResource("FontVariation_mlolo")])
 base_font = ExtResource("12_r7a0i")
 
-[sub_resource type="FontVariation" id="FontVariation_a10qh"]
-fallbacks = Array[Font]([SubResource("FontVariation_h8oaj")])
+[sub_resource type="FontVariation" id="FontVariation_xq86u"]
+fallbacks = Array[Font]([SubResource("FontVariation_1h4aj")])
 base_font = ExtResource("9_f0p2x")
 variation_opentype = {
 "weight": 500
@@ -1257,7 +1257,7 @@ Accent/fonts/font = SubResource("FontVariation_jh2oo")
 Big/base_type = &"Label"
 Big/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 Big/font_sizes/font_size = 58
-Big/fonts/font = SubResource("FontVariation_tdlhv")
+Big/fonts/font = SubResource("FontVariation_sv48m")
 BottomBar/base_type = &"PanelContainer"
 BottomBar/styles/panel = SubResource("StyleBoxFlat_fhqst")
 Button/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
@@ -1313,14 +1313,14 @@ ChipButton/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 ChipButton/colors/font_disabled_color = Color(0.65882355, 0.6862745, 0.73333335, 1)
 ChipButton/colors/font_focus_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 ChipButton/colors/font_hover_color = Color(0.96862745, 0.972549, 0.98039216, 1)
-ChipButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
-ChipButton/colors/font_pressed_color = Color(1, 1, 1, 1)
+ChipButton/colors/font_hover_pressed_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
+ChipButton/colors/font_pressed_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
 ChipButton/colors/icon_disabled_color = Color(0.65882355, 0.6862745, 0.73333335, 1)
 ChipButton/colors/icon_focus_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 ChipButton/colors/icon_hover_color = Color(0.96862745, 0.972549, 0.98039216, 1)
-ChipButton/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+ChipButton/colors/icon_hover_pressed_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
 ChipButton/colors/icon_normal_color = Color(0.96862745, 0.972549, 0.98039216, 1)
-ChipButton/colors/icon_pressed_color = Color(1, 1, 1, 1)
+ChipButton/colors/icon_pressed_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
 ChipButton/font_sizes/font_size = 22
 ChipButton/fonts/font = SubResource("FontVariation_mcfxa")
 ChipButton/styles/disabled = SubResource("StyleBoxFlat_loupi")
@@ -1354,7 +1354,7 @@ Dialog/styles/panel = SubResource("StyleBoxFlat_rq3xc")
 Display/base_type = &"Label"
 Display/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 Display/font_sizes/font_size = 60
-Display/fonts/font = SubResource("FontVariation_tdlhv")
+Display/fonts/font = SubResource("FontVariation_sv48m")
 Eyebrow/base_type = &"Label"
 Eyebrow/colors/font_color = Color(0.74509805, 0.7607843, 0.79607844, 1)
 Eyebrow/font_sizes/font_size = 21
@@ -1385,7 +1385,7 @@ GridContainer/constants/v_separation = 12
 H2/base_type = &"Label"
 H2/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 H2/font_sizes/font_size = 26
-H2/fonts/font = SubResource("FontVariation_dkfso")
+H2/fonts/font = SubResource("FontVariation_i856h")
 H3/base_type = &"Label"
 H3/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 H3/font_sizes/font_size = 24
@@ -1405,7 +1405,7 @@ HSlider/styles/slider = SubResource("StyleBoxFlat_1qdrl")
 Huge/base_type = &"Label"
 Huge/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 Huge/font_sizes/font_size = 92
-Huge/fonts/font = SubResource("FontVariation_tdlhv")
+Huge/fonts/font = SubResource("FontVariation_sv48m")
 IconButton/base_type = &"Button"
 IconButton/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 IconButton/colors/font_disabled_color = Color(0.65882355, 0.6862745, 0.73333335, 1)
@@ -1444,7 +1444,7 @@ InkButton/colors/icon_hover_pressed_color = Color(0.0627451, 0.06666667, 0.07843
 InkButton/colors/icon_normal_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
 InkButton/colors/icon_pressed_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
 InkButton/font_sizes/font_size = 23
-InkButton/fonts/font = SubResource("FontVariation_qkjlk")
+InkButton/fonts/font = SubResource("FontVariation_s2fso")
 InkButton/styles/disabled = SubResource("StyleBoxFlat_jolw7")
 InkButton/styles/focus = SubResource("StyleBoxFlat_5i3ri")
 InkButton/styles/hover = SubResource("StyleBoxFlat_dwhdj")
@@ -1468,7 +1468,7 @@ LineEdit/styles/read_only = SubResource("StyleBoxFlat_kg2gb")
 Logo/base_type = &"Label"
 Logo/colors/font_color = Color(1, 0.39607844, 0.41960785, 1)
 Logo/font_sizes/font_size = 76
-Logo/fonts/font = SubResource("FontVariation_tdlhv")
+Logo/fonts/font = SubResource("FontVariation_sv48m")
 Meta/base_type = &"Label"
 Meta/colors/font_color = Color(0.65882355, 0.6862745, 0.73333335, 1)
 Meta/font_sizes/font_size = 20
@@ -1530,7 +1530,7 @@ PrimaryButton/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
 PrimaryButton/colors/icon_normal_color = Color(1, 1, 1, 1)
 PrimaryButton/colors/icon_pressed_color = Color(1, 1, 1, 1)
 PrimaryButton/font_sizes/font_size = 25
-PrimaryButton/fonts/font = SubResource("FontVariation_qkjlk")
+PrimaryButton/fonts/font = SubResource("FontVariation_s2fso")
 PrimaryButton/styles/disabled = SubResource("StyleBoxFlat_4aylu")
 PrimaryButton/styles/focus = SubResource("StyleBoxFlat_mxbmu")
 PrimaryButton/styles/hover = SubResource("StyleBoxFlat_8tppj")
@@ -1589,16 +1589,16 @@ RowPanel/styles/panel = SubResource("StyleBoxFlat_t8n85")
 Score/base_type = &"Label"
 Score/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 Score/font_sizes/font_size = 60
-Score/fonts/font = SubResource("FontVariation_tdlhv")
+Score/fonts/font = SubResource("FontVariation_sv48m")
 Screen/base_type = &"Label"
 Screen/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 Screen/constants/line_spacing = -3
 Screen/font_sizes/font_size = 32
-Screen/fonts/font = SubResource("FontVariation_dkfso")
+Screen/fonts/font = SubResource("FontVariation_i856h")
 Section/base_type = &"Label"
 Section/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 Section/font_sizes/font_size = 26
-Section/fonts/font = SubResource("FontVariation_dkfso")
+Section/fonts/font = SubResource("FontVariation_i856h")
 Segment/base_type = &"PanelContainer"
 Segment/styles/panel = SubResource("StyleBoxFlat_4nvxp")
 SegmentButton/base_type = &"Button"
@@ -1606,14 +1606,14 @@ SegmentButton/colors/font_color = Color(0.74509805, 0.7607843, 0.79607844, 1)
 SegmentButton/colors/font_disabled_color = Color(0.65882355, 0.6862745, 0.73333335, 1)
 SegmentButton/colors/font_focus_color = Color(0.74509805, 0.7607843, 0.79607844, 1)
 SegmentButton/colors/font_hover_color = Color(0.74509805, 0.7607843, 0.79607844, 1)
-SegmentButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
-SegmentButton/colors/font_pressed_color = Color(1, 1, 1, 1)
+SegmentButton/colors/font_hover_pressed_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
+SegmentButton/colors/font_pressed_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
 SegmentButton/colors/icon_disabled_color = Color(0.65882355, 0.6862745, 0.73333335, 1)
 SegmentButton/colors/icon_focus_color = Color(0.74509805, 0.7607843, 0.79607844, 1)
 SegmentButton/colors/icon_hover_color = Color(0.74509805, 0.7607843, 0.79607844, 1)
-SegmentButton/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+SegmentButton/colors/icon_hover_pressed_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
 SegmentButton/colors/icon_normal_color = Color(0.74509805, 0.7607843, 0.79607844, 1)
-SegmentButton/colors/icon_pressed_color = Color(1, 1, 1, 1)
+SegmentButton/colors/icon_pressed_color = Color(0.0627451, 0.06666667, 0.078431375, 1)
 SegmentButton/font_sizes/font_size = 22
 SegmentButton/fonts/font = SubResource("FontVariation_mcfxa")
 SegmentButton/styles/disabled = SubResource("StyleBoxFlat_j7a7t")
@@ -1632,12 +1632,12 @@ Stat/base_type = &"Label"
 Stat/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 Stat/constants/line_spacing = -4
 Stat/font_sizes/font_size = 36
-Stat/fonts/font = SubResource("FontVariation_dkfso")
+Stat/fonts/font = SubResource("FontVariation_i856h")
 StatBig/base_type = &"Label"
 StatBig/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 StatBig/constants/line_spacing = -4
 StatBig/font_sizes/font_size = 44
-StatBig/fonts/font = SubResource("FontVariation_dkfso")
+StatBig/fonts/font = SubResource("FontVariation_i856h")
 TabButton/base_type = &"Button"
 TabButton/colors/font_color = Color(0.65882355, 0.6862745, 0.73333335, 1)
 TabButton/colors/font_disabled_color = Color(0.65882355, 0.6862745, 0.73333335, 1)
@@ -1652,7 +1652,7 @@ TabButton/colors/icon_hover_pressed_color = Color(0.96862745, 0.972549, 0.980392
 TabButton/colors/icon_normal_color = Color(0.65882355, 0.6862745, 0.73333335, 1)
 TabButton/colors/icon_pressed_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 TabButton/font_sizes/font_size = 23
-TabButton/fonts/font = SubResource("FontVariation_a10qh")
+TabButton/fonts/font = SubResource("FontVariation_xq86u")
 TabButton/styles/disabled = SubResource("StyleBoxFlat_n3wip")
 TabButton/styles/focus = SubResource("StyleBoxFlat_jr0rs")
 TabButton/styles/hover = SubResource("StyleBoxFlat_47wau")
@@ -1704,7 +1704,7 @@ TextButton/styles/pressed = SubResource("StyleBoxFlat_wl71g")
 Title/base_type = &"Label"
 Title/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 Title/font_sizes/font_size = 44
-Title/fonts/font = SubResource("FontVariation_tdlhv")
+Title/fonts/font = SubResource("FontVariation_sv48m")
 Toast/base_type = &"PanelContainer"
 Toast/styles/panel = SubResource("StyleBoxFlat_beo8y")
 TooltipLabel/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
@@ -1720,4 +1720,4 @@ VScrollBar/styles/scroll_focus = SubResource("StyleBoxEmpty_b8siq")
 Value/base_type = &"Label"
 Value/colors/font_color = Color(0.96862745, 0.972549, 0.98039216, 1)
 Value/font_sizes/font_size = 24
-Value/fonts/font = SubResource("FontVariation_a10qh")
+Value/fonts/font = SubResource("FontVariation_xq86u")

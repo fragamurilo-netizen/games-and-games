@@ -1,0 +1,80 @@
+extends RefCounted
+## Pernas do chute gravado (carateca, Carnegie Mellon; ver tools/captura) no corpo de cada atleta.
+## A luta continua dona do instante, do alvo e do resultado: a gravação dá a subida do joelho, a virada
+## do quadril sobre o pé de apoio e a volta. A perna inteira sobe ou desce até a altura do alvo.
+const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+const FOOT := 0.55
+
+
+## Joelho, tornozelo e ponta de uma das pernas, e na que chuta também o lado para onde ela dobra. `drawn` é a perna do desenho, já no lugar da passada.
+static func limb(r: Rig2D, kick: Dictionary, pair: Dictionary, ld: String, hip: Vector3, drawn: Array, u: float) -> Array:
+	var a := r.thigh_length * u
+	var b := r.shin_length * u
+	var w := float(kick.w)
+	var knee: Vector3
+	var ankle: Vector3
+	var toe: Vector3
+	var front := Vector3.ZERO
+	if ld == kick.leg:
+		var aim := _aim(kick, _target(kick, pair) - hip)
+		knee = hip + aim * (kick.thigh as Vector3) * a
+		ankle = knee + aim * (kick.shin as Vector3) * b
+		toe = ankle + aim * (kick.foot as Vector3) * FOOT * u
+		# Esticada, a perna não diz para que lado dobra: quem diz é o peito do pé.
+		front = (aim * (kick.foot as Vector3)).slide(hip.direction_to(ankle)) * 0.35 * u
+	else:
+		# O pé de apoio gira na bola do pé, que não sai do lugar.
+		toe = drawn[2]
+		var foot := _pivot(toe - (drawn[1] as Vector3), kick.sole, w) * FOOT * u
+		knee = (drawn[0] as Vector3).lerp(hip + (kick.brace_thigh as Vector3) * a, w)
+		ankle = toe - foot
+		var held := Motion.solve(hip, knee, ankle, knee - (hip + ankle) * 0.5, a, b, 0.05, 1.0)
+		return [held[0], held[1], toe + (held[1] as Vector3) - ankle]
+	knee = (drawn[0] as Vector3).lerp(knee, w)
+	ankle = (drawn[1] as Vector3).lerp(ankle, w)
+	toe = (drawn[2] as Vector3).lerp(toe, w)
+	var bent := Motion.solve(hip, knee, ankle, knee - (hip + ankle) * 0.5 + front * w, a, b, 0.05, 1.0)
+	return [bent[0], bent[1], toe + (bent[1] as Vector3) - ankle, front * w]
+
+
+## O pé entre duas direções, sempre girando na lona: por dentro os dois sentidos opostos se anulariam.
+static func _pivot(from: Vector3, to: Vector3, w: float) -> Vector3:
+	var a := from.normalized()
+	var b := to.normalized()
+	var start := atan2(-a.z, a.x)
+	var turn := wrapf(atan2(-b.z, b.x) - start, -PI, PI)
+	var tilt := lerpf(asin(clampf(a.y, -1.0, 1.0)), asin(clampf(b.y, -1.0, 1.0)), w)
+	var yaw := start + turn * w
+	return Vector3(cos(yaw) * cos(tilt), sin(tilt), -sin(yaw) * cos(tilt))
+
+
+## Quanto a perna gravada precisa virar para ir ao alvo desta luta. Com o pé no chão, nada.
+static func _aim(kick: Dictionary, line: Vector3) -> Basis:
+	var reach: Vector3 = kick.reach
+	var axis := reach.cross(Vector3.UP).normalized()
+	var had := atan2(reach.y, Vector2(reach.x, reach.z).length())
+	var want := atan2(line.y, Vector2(line.x, line.z).length())
+	var yaw := clampf(wrapf(atan2(-line.z, line.x) - atan2(-reach.z, reach.x), -PI, PI), -0.45, 0.45)
+	var rise := float(kick.rise)
+	return Basis(Vector3.UP, yaw * rise) * Basis(axis, clampf(want - had, -1.25, 0.45) * rise)
+
+
+static func _target(kick: Dictionary, pair: Dictionary) -> Vector3:
+	var zone := String(kick.zone)
+	if zone == "head":
+		return pair.head
+	return pair.thigh if zone in ["leg", "legs"] else pair.chest
+
+
+## A sola do chute de frente encosta no corpo: os últimos centímetros entram com o contato.
+static func sole(r: Rig2D, kick: Dictionary, pair: Dictionary, hip: Vector3, leg: Array, motion: Motion, u: float) -> void:
+	if not (motion.landed or motion.blocked) or motion.contact <= 0.0:
+		return
+	var focus := _target(kick, pair) - Vector3.RIGHT * r.dir * (0.43 + (0.30 if motion.blocked else 0.0)) * u
+	var ankle: Vector3 = leg[1]
+	var goal := ankle + (focus - ankle).limit_length(0.63 * u) * motion.contact
+	var knee: Vector3 = leg[0]
+	var bent := Motion.solve(hip, knee, goal, knee - (hip + ankle) * 0.5, r.thigh_length * u, r.shin_length * u, 0.05, 1.0)
+	leg[0] = bent[0]
+	leg[1] = bent[1]
+	leg[2] = (leg[2] as Vector3) + (bent[1] as Vector3) - ankle

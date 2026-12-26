@@ -29,8 +29,12 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	var c := reset()
 	c.add_theme_constant_override(&"separation", UITokens.S2)
-	c.add_child(UIKit.tabs([["casa", I18n.t("Casa")], ["treino", I18n.t("Treino")],
-		["staff", I18n.t("Comissão")], ["sede", I18n.t("Sede")], ["fin", I18n.t("Caixa")]], _tab, _select))
+	sections([["casa", I18n.t("Casa")], ["treino", I18n.t("Treino")],
+		["staff", I18n.t("Comissão")], ["sede", I18n.t("Sede")], ["fin", I18n.t("Caixa")]], _tab, func(k: String):
+			_tab = k
+			params["tab"] = k
+			set_meta(&"scroll_y", 0)
+			refresh())
 	match _tab:
 		"treino":
 			CoachUI.training(w, c, _select)

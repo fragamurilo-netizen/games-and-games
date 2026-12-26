@@ -73,6 +73,7 @@ var _last_real := 0.0
 var _sky_t := 0.0
 var _sky_interval := 0.083
 var _lut_job: GradeJob
+var _street := false            ## câmera de rua (1ª ou 3ª pessoa) em uso
 var _lut_task := -1
 
 
@@ -133,6 +134,11 @@ func _ready() -> void:
 
 func q(key: String, default: Variant) -> Variant:
 	## Valor da tabela de qualidade atual (data/atmosphere.json, "qualidade").
+	## Em 1ª e 3ª pessoa, a tabela "perspectiva" do mesmo nível vale por cima.
+	if _street:
+		var s: Dictionary = cfg.get("perspectiva", {}).get(quality, {})
+		if s.has(key):
+			return s[key]
 	var t: Dictionary = cfg.get("qualidade", {}).get(quality, {})
 	return t.get(key, default)
 
@@ -210,7 +216,7 @@ func _apply_quality() -> void:
 	env.ssao_light_affect = 0.28
 	env.ssao_ao_channel_affect = 0.4
 	RenderingServer.environment_set_ssao_quality(int(q("ssao_qualidade", RenderingServer.ENV_SSAO_QUALITY_HIGH)), true, 0.5, 2, 115.0, 300.0)
-	env.ssil_enabled = bool(q("ssil", true)) and bool(DB.cfg("grafico.ssil", true))
+	env.ssil_enabled = bool(q("ssil", true)) and (_street or bool(DB.cfg("grafico.ssil", true)))
 	env.ssil_radius = 5.0
 	env.ssil_intensity = 1.0
 	env.ssil_sharpness = 0.98
@@ -236,6 +242,8 @@ func _apply_quality() -> void:
 	env.set_glow_level(3, 1.0)
 	env.set_glow_level(4, 0.6)
 	env.set_glow_level(5, 0.3)
+	if cam_attr:
+		return     # trocou só a vista: câmera, lente e cor já estão montadas
 	# exposição: o olho se adapta devagar (sair da garagem para o sol)
 	cam_attr = CameraAttributesPractical.new()
 	cam_attr.auto_exposure_enabled = bool(q("exposicao_auto", true))
@@ -577,6 +585,14 @@ func _update_lights(rain: float) -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 
 
+## Trocou entre a isométrica e a rua (1ª ou 3ª pessoa): cada uma tem a sua lista de efeitos.
+func set_street_view(on: bool) -> void:
+	if on == _street:
+		return
+	_street = on
+	_apply_quality()
+
+
 func _fit_shadows() -> void:
 	## Cascatas do sol onde a câmera realmente vê. Na isométrica tudo fica a ~`distance` da lente:
 	## a 1ª cascata cobre só o ar e o alto dos prédios, as outras três apertam a cena (sombra nítida).
@@ -606,9 +622,17 @@ func _fit_shadows() -> void:
 		if sun.light_angular_distance == 0.0:
 			sun.light_angular_distance = float(cfg.get("sol_diametro_graus", 0.53))
 		sun.directional_shadow_max_distance = float(q("sombra_distancia", cfg.get("sombra_distancia_m", 300.0)))
-		sun.directional_shadow_split_1 = 0.05
-		sun.directional_shadow_split_2 = 0.15
-		sun.directional_shadow_split_3 = 0.4
+		var cuts := sun.directional_shadow_mode
+		if _street and cuts == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS:
+			# a primeira faixa cobre uns 10 m: sombra nítida no pé, no rosto e no banco do carro
+			var far := sun.directional_shadow_max_distance
+			sun.directional_shadow_split_1 = 10.0 / far
+			sun.directional_shadow_split_2 = 32.0 / far
+			sun.directional_shadow_split_3 = 95.0 / far
+		else:
+			sun.directional_shadow_split_1 = 0.05 if not _street else 0.14
+			sun.directional_shadow_split_2 = 0.15
+			sun.directional_shadow_split_3 = 0.4
 		sun.directional_shadow_fade_start = 0.8
 		sky.moon.directional_shadow_max_distance = 90.0
 

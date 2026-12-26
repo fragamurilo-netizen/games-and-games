@@ -109,6 +109,29 @@ func _nearest(uses: Array, pos: Vector3, excluded := -1) -> Dictionary:
 	return best
 
 
+func _nearest_office(setores: Array, pos: Vector3) -> Dictionary:
+	## Vaga em escritório: a empresa do setor mais perto; o ponto é batido no andar dela.
+	var stream: InteriorStreamer = game.interiors
+	if not stream or not stream.offices:
+		return {}
+	var world := stream.costa.data
+	var distance := INF
+	var best := {}
+	for pair: Array in stream.offices.companies_of(setores):
+		var b := world.building(int(pair[0]))
+		if not stream.supported(b):
+			continue
+		var entrance := CivicService._door(world, b)
+		var meters := Location.distance(entrance, pos)
+		if meters >= distance or world.is_water(entrance.x, entrance.z):
+			continue
+		distance = meters
+		var e: Dictionary = pair[1]
+		best = {"lote": int(b.id), "nome": "%s · %dº andar, %s" % [e.nome, int(e.de), stream.offices.info(int(pair[0])).nome],
+			"porta": Location.point(entrance), "andar": int(e.de)}
+	return best
+
+
 func _field(id: String, base: Dictionary) -> Dictionary:
 	var job: Dictionary = jobs[id]
 	if not job.has("campo"):
@@ -168,7 +191,7 @@ func _present() -> bool:
 	var here := index_world.building_at(pos + Vector3.UP * 0.3)
 	if place == shift.base:
 		var b: Building = game.interiors.building_for(int(shift.base.lote))
-		return b != null and here.inside and here.building == b and int(here.floor) == 0
+		return b != null and here.inside and here.building == b and int(here.floor) == int(place.get("andar", 0))
 	return not here.inside and Location.distance(pos, door) <= 6.0 and absf(pos.y - door.y) <= 3.0
 
 
@@ -205,21 +228,24 @@ func text_for() -> String:
 	var header := "%s  ·  %s" % [job.titulo, _status(id)]
 	if shift.is_empty():
 		if _station.is_empty():
-			_station = _nearest(job.usos, game.player.global_position)
+			_station = _nearest(job.get("usos", []), game.player.global_position)
+			if _station.is_empty() and job.has("setores"):
+				_station = _nearest_office(job.setores, game.player.global_position)
 		var location := "Sem unidade disponível."
 		if not _station.is_empty():
 			location = "%s  ·  %d m" % [_station.nome, roundi(Location.distance(game.player.global_position, DB.v3(_station.porta)))]
-		var guide := "Escolha a vaga e entre no prédio. Use E no térreo para iniciar o turno." if _eligible(id) else "Abra Faculdade no Bico. A matrícula libera o estágio, o diploma libera o cargo."
+		var guide := ("Escolha a vaga e suba até o andar da empresa. Use E lá para iniciar o turno." if job.has("setores") else "Escolha a vaga e entre no prédio. Use E no térreo para iniciar o turno.") if _eligible(id) else "Abra Faculdade no Bico. A matrícula libera o estágio, o diploma libera o cargo."
 		return "%s\n\n%s\n%02dh às %02dh  ·  R$ %d por turno\n\n%s\n\n%s\n\n%d turnos  ·  %d faltas  ·  R$ %d recebidos" % [
 			header, location, job.horario[0], job.horario[1], _pay(id), job.resumo, guide, stats.turnos, stats.faltas, stats.renda]
 	if _cancel:
 		return header + "\n\nDesistir da escala? O turno ficará sem pagamento e contará como falta."
 	if _deciding and _present():
 		return header + "\n\n" + String(_task().pergunta).format(shift.dados)
-	var guide := "Entre no prédio e use E no térreo para bater ponto."
+	var floor_n := int(shift.base.get("andar", 0))
+	var guide := "Entre no prédio e use E no térreo para bater ponto." if floor_n == 0 else "Suba ao %dº andar e use E para bater ponto." % floor_n
 	if int(shift.etapa) >= 0:
 		guide = "%d de %d  ·  %s\n%s" % [int(shift.etapa) + 1, _tasks[id].tarefas.size(), _task().acao,
-			"Use E na calçada indicada." if _place() != shift.base else "Use E no térreo da unidade."]
+			"Use E na calçada indicada." if _place() != shift.base else ("Use E no %dº andar." % floor_n if floor_n > 0 else "Use E no térreo da unidade.")]
 	var remaining := maxi(0, int(shift.limite - Clock.minutes))
 	if shift.has("socorros"):
 		guide += "\nAtendimentos de campo · %d" % int(shift.socorros)

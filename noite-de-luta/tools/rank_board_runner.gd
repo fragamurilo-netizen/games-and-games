@@ -58,7 +58,7 @@ func _ready() -> void:
 		_check(page.find_child("UFCRankingBoard",true,false) == null, "Volta à tabela")
 		await _tap("TV")
 		w.site["p4p0"] = {"m":Rankings.p4p(w, "m").slice(1)}
-		await _tap("Peso por peso")
+		await _pick("Peso por peso")
 		await _capture("p4p")
 		var p4p := page.find_child("UFCRankingBoard",true,false)
 		_check(p4p != null, "Painel peso por peso")

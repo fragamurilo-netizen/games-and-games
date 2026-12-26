@@ -908,7 +908,7 @@ static func _year_text(key: String, y: int) -> String:
 static func fight_how(it: Dictionary) -> String:
 	var h := detail(it, RandomNumberGenerator.new())
 	var t := String(h["detail"])
-	if not String(h["method"]) in ["DEC", "EMP"]:
+	if not Bout.full_time(h):
 		t += ", %dº round" % int(h["round"])
 	return t
 

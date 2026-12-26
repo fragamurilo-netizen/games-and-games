@@ -1,0 +1,22 @@
+{
+ "_doc": "Dicas da tela de carregamento (scripts/ui/loading_screen.gd). 'teclado' aparece jogando com mouse e teclado; 'controle' com o controle ligado. A ordem é sorteada a cada carregamento.",
+ "teclado": [
+  "M abre o mapa. O botão direito marca a rota no GPS e a voz avisa cada conversão.",
+  "J abre o celular. Veja suas missões na Agenda e as mensagens dos contatos.",
+  "F5 salva a partida. O jogo também salva sozinho a cada hora do relógio.",
+  "Q e R giram a câmera. Home volta ao ângulo isométrico; V troca a vista.",
+  "Segure Tab para abrir a roda de armas. 1 a 9 são atalhos diretos.",
+  "Na pausa, a aba Mensagens guarda os avisos que passaram rápido pela tela.",
+  "Nas opções, a aba Interface muda o tamanho do HUD e liga o modo discreto.",
+  "Hospital público atende pelo SUS. O particular cobra a conta, mas costuma ficar mais perto.",
+  "Correr cansa: a barra de fôlego fica logo embaixo do minimapa, ao lado da vida.",
+  "Ser visto cometendo um crime chama a polícia. Sair da área de busca apaga as estrelas."
+ ],
+ "controle": [
+  "O botão Select abre o mapa e o GPS. A marca no mapa vira rota com voz.",
+  "Segure LB para abrir a roda de armas.",
+  "Na pausa, a aba Mensagens guarda os avisos que passaram rápido pela tela.",
+  "Nas opções, LB e RB trocam de aba.",
+  "Hospital público atende pelo SUS. O particular cobra a conta, mas costuma ficar mais perto."
+ ]
+}

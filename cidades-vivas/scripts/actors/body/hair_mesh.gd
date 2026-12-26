@@ -247,7 +247,7 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 		"rabo":
 			_tail(o, q, col, tex, growth)
 		"coque":
-			_bun(o, q, col, tex, growth)
+			bun(o, q, col, tex, growth)
 		"trancas":
 			for s: int in [1, -1]:
 				_braid(o, q, col, s, growth)
@@ -550,7 +550,8 @@ static func _tail(o: MO, q: Dictionary, col: Color, tex: String, growth: float) 
 	_tube(o, q, [Vector3(0, 0.66, -0.43), Vector3(0, 0.62, -0.47), Vector3(0, 0.58, -0.5)], [0.045, 0.05, 0.045], col.darkened(0.5), [[[Bn.CABECA, 1.0]], [[Bn.CABECA, 1.0]], [[Bn.CABECA, 1.0]]])
 
 
-static func _bun(o: MO, q: Dictionary, col: Color, tex: String, growth: float) -> void:
+## Nó do coque, atrás da cabeça (também por cima do cabelo puxado do acervo).
+static func bun(o: MO, q: Dictionary, col: Color, tex: String, growth: float) -> void:
 	var c := Vector3(0, 0.77, -0.462)
 	var r := (0.146 + growth * 0.12) * (1.23 if tex == "cacheado" or tex == "crespo" else 1.0)
 	var path: Array = []

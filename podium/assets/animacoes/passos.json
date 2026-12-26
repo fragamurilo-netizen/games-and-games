@@ -1,0 +1,474 @@
+{
+ "fps": 30,
+ "quadros": 7540,
+ "tomadas": [
+  {
+   "fonte": "CMU 127_03",
+   "inicio": 0,
+   "quadros": 81
+  },
+  {
+   "fonte": "CMU 127_04",
+   "inicio": 81,
+   "quadros": 110
+  },
+  {
+   "fonte": "CMU 127_05",
+   "inicio": 191,
+   "quadros": 95
+  },
+  {
+   "fonte": "CMU 127_06",
+   "inicio": 286,
+   "quadros": 42
+  },
+  {
+   "fonte": "CMU 127_07",
+   "inicio": 328,
+   "quadros": 35
+  },
+  {
+   "fonte": "CMU 127_08",
+   "inicio": 363,
+   "quadros": 33
+  },
+  {
+   "fonte": "CMU 127_09",
+   "inicio": 396,
+   "quadros": 48
+  },
+  {
+   "fonte": "CMU 127_10",
+   "inicio": 444,
+   "quadros": 40
+  },
+  {
+   "fonte": "CMU 127_11",
+   "inicio": 484,
+   "quadros": 48
+  },
+  {
+   "fonte": "CMU 127_12",
+   "inicio": 532,
+   "quadros": 43
+  },
+  {
+   "fonte": "CMU 127_13",
+   "inicio": 575,
+   "quadros": 45
+  },
+  {
+   "fonte": "CMU 127_14",
+   "inicio": 620,
+   "quadros": 36
+  },
+  {
+   "fonte": "CMU 127_15",
+   "inicio": 656,
+   "quadros": 39
+  },
+  {
+   "fonte": "CMU 127_16",
+   "inicio": 695,
+   "quadros": 63
+  },
+  {
+   "fonte": "CMU 127_17",
+   "inicio": 758,
+   "quadros": 94
+  },
+  {
+   "fonte": "CMU 127_18",
+   "inicio": 852,
+   "quadros": 97
+  },
+  {
+   "fonte": "CMU 127_19",
+   "inicio": 949,
+   "quadros": 108
+  },
+  {
+   "fonte": "CMU 127_20",
+   "inicio": 1057,
+   "quadros": 88
+  },
+  {
+   "fonte": "CMU 128_02",
+   "inicio": 1145,
+   "quadros": 40
+  },
+  {
+   "fonte": "CMU 128_03",
+   "inicio": 1185,
+   "quadros": 39
+  },
+  {
+   "fonte": "CMU 128_05",
+   "inicio": 1224,
+   "quadros": 51
+  },
+  {
+   "fonte": "CMU 128_06",
+   "inicio": 1275,
+   "quadros": 48
+  },
+  {
+   "fonte": "CMU 128_07",
+   "inicio": 1323,
+   "quadros": 85
+  },
+  {
+   "fonte": "CMU 143_01",
+   "inicio": 1408,
+   "quadros": 23
+  },
+  {
+   "fonte": "CMU 143_02",
+   "inicio": 1431,
+   "quadros": 50
+  },
+  {
+   "fonte": "CMU 143_03",
+   "inicio": 1481,
+   "quadros": 58
+  },
+  {
+   "fonte": "CMU 143_04",
+   "inicio": 1539,
+   "quadros": 270
+  },
+  {
+   "fonte": "CMU 143_29",
+   "inicio": 1809,
+   "quadros": 268
+  },
+  {
+   "fonte": "CMU 143_32",
+   "inicio": 2077,
+   "quadros": 193
+  },
+  {
+   "fonte": "CMU 143_38",
+   "inicio": 2270,
+   "quadros": 328
+  },
+  {
+   "fonte": "CMU 143_39",
+   "inicio": 2598,
+   "quadros": 269
+  },
+  {
+   "fonte": "CMU 143_40",
+   "inicio": 2867,
+   "quadros": 240
+  },
+  {
+   "fonte": "CMU 143_42",
+   "inicio": 3107,
+   "quadros": 133
+  },
+  {
+   "fonte": "CMU 102_01",
+   "inicio": 3240,
+   "quadros": 68
+  },
+  {
+   "fonte": "CMU 102_03",
+   "inicio": 3308,
+   "quadros": 36
+  },
+  {
+   "fonte": "CMU 102_04",
+   "inicio": 3344,
+   "quadros": 40
+  },
+  {
+   "fonte": "CMU 102_05",
+   "inicio": 3384,
+   "quadros": 26
+  },
+  {
+   "fonte": "CMU 102_06",
+   "inicio": 3410,
+   "quadros": 34
+  },
+  {
+   "fonte": "CMU 102_08",
+   "inicio": 3444,
+   "quadros": 33
+  },
+  {
+   "fonte": "CMU 102_10",
+   "inicio": 3477,
+   "quadros": 23
+  },
+  {
+   "fonte": "CMU 102_16",
+   "inicio": 3500,
+   "quadros": 52
+  },
+  {
+   "fonte": "CMU 102_17",
+   "inicio": 3552,
+   "quadros": 42
+  },
+  {
+   "fonte": "CMU 102_18",
+   "inicio": 3594,
+   "quadros": 56
+  },
+  {
+   "fonte": "CMU 102_19",
+   "inicio": 3650,
+   "quadros": 55
+  },
+  {
+   "fonte": "CMU 102_22",
+   "inicio": 3705,
+   "quadros": 60
+  },
+  {
+   "fonte": "CMU 102_23",
+   "inicio": 3765,
+   "quadros": 87
+  },
+  {
+   "fonte": "CMU 102_24",
+   "inicio": 3852,
+   "quadros": 80
+  },
+  {
+   "fonte": "CMU 102_25",
+   "inicio": 3932,
+   "quadros": 72
+  },
+  {
+   "fonte": "CMU 102_26",
+   "inicio": 4004,
+   "quadros": 110
+  },
+  {
+   "fonte": "CMU 102_27",
+   "inicio": 4114,
+   "quadros": 41
+  },
+  {
+   "fonte": "CMU 102_28",
+   "inicio": 4155,
+   "quadros": 174
+  },
+  {
+   "fonte": "CMU 104_06",
+   "inicio": 4329,
+   "quadros": 83
+  },
+  {
+   "fonte": "CMU 104_10",
+   "inicio": 4412,
+   "quadros": 82
+  },
+  {
+   "fonte": "CMU 104_37",
+   "inicio": 4494,
+   "quadros": 36
+  },
+  {
+   "fonte": "CMU 104_53",
+   "inicio": 4530,
+   "quadros": 73
+  },
+  {
+   "fonte": "CMU 104_54",
+   "inicio": 4603,
+   "quadros": 61
+  },
+  {
+   "fonte": "CMU 104_56",
+   "inicio": 4664,
+   "quadros": 90
+  },
+  {
+   "fonte": "CMU 104_57",
+   "inicio": 4754,
+   "quadros": 94
+  },
+  {
+   "fonte": "CMU 16_08",
+   "inicio": 4848,
+   "quadros": 58
+  },
+  {
+   "fonte": "CMU 16_35",
+   "inicio": 4906,
+   "quadros": 39
+  },
+  {
+   "fonte": "CMU 16_41",
+   "inicio": 4945,
+   "quadros": 38
+  },
+  {
+   "fonte": "CMU 16_43",
+   "inicio": 4983,
+   "quadros": 51
+  },
+  {
+   "fonte": "CMU 16_51",
+   "inicio": 5034,
+   "quadros": 43
+  },
+  {
+   "fonte": "CMU 16_53",
+   "inicio": 5077,
+   "quadros": 34
+  },
+  {
+   "fonte": "CMU 16_57",
+   "inicio": 5111,
+   "quadros": 65
+  },
+  {
+   "fonte": "CMU 09_01",
+   "inicio": 5176,
+   "quadros": 35
+  },
+  {
+   "fonte": "CMU 09_05",
+   "inicio": 5211,
+   "quadros": 34
+  },
+  {
+   "fonte": "CMU 09_12",
+   "inicio": 5245,
+   "quadros": 478
+  },
+  {
+   "fonte": "CMU 141_01",
+   "inicio": 5723,
+   "quadros": 17
+  },
+  {
+   "fonte": "CMU 141_31",
+   "inicio": 5740,
+   "quadros": 166
+  },
+  {
+   "fonte": "CMU 141_33",
+   "inicio": 5906,
+   "quadros": 263
+  },
+  {
+   "fonte": "CMU 141_34",
+   "inicio": 6169,
+   "quadros": 77
+  },
+  {
+   "fonte": "CMU 35_01",
+   "inicio": 6246,
+   "quadros": 88
+  },
+  {
+   "fonte": "CMU 35_17",
+   "inicio": 6334,
+   "quadros": 40
+  },
+  {
+   "fonte": "CMU 38_03",
+   "inicio": 6374,
+   "quadros": 189
+  },
+  {
+   "fonte": "CMU 02_03",
+   "inicio": 6563,
+   "quadros": 42
+  },
+  {
+   "fonte": "CMU 16_17",
+   "inicio": 6605,
+   "quadros": 128
+  },
+  {
+   "fonte": "CMU 16_19",
+   "inicio": 6733,
+   "quadros": 101
+  },
+  {
+   "fonte": "CMU 69_13",
+   "inicio": 6834,
+   "quadros": 418
+  },
+  {
+   "fonte": "CMU 102_05",
+   "inicio": 7252,
+   "quadros": 22
+  },
+  {
+   "fonte": "CMU 102_10",
+   "inicio": 7274,
+   "quadros": 20
+  },
+  {
+   "fonte": "CMU 127_08",
+   "inicio": 7294,
+   "quadros": 29
+  },
+  {
+   "fonte": "CMU 143_01",
+   "inicio": 7323,
+   "quadros": 27
+  },
+  {
+   "fonte": "CMU 141_01",
+   "inicio": 7350,
+   "quadros": 20
+  },
+  {
+   "fonte": "CMU 143_01",
+   "inicio": 7370,
+   "quadros": 25
+  },
+  {
+   "fonte": "CMU 141_01",
+   "inicio": 7395,
+   "quadros": 18
+  },
+  {
+   "fonte": "CMU 35_17",
+   "inicio": 7413,
+   "quadros": 34
+  },
+  {
+   "fonte": "CMU 09_01",
+   "inicio": 7447,
+   "quadros": 30
+  },
+  {
+   "fonte": "CMU 09_05",
+   "inicio": 7477,
+   "quadros": 31
+  },
+  {
+   "fonte": "CMU 104_37",
+   "inicio": 7508,
+   "quadros": 32
+  }
+ ],
+ "desvio": [
+  0.1124,
+  0.298,
+  0.2338,
+  0.591,
+  0.3709,
+  0.8768,
+  0.2971,
+  0.1393,
+  0.152,
+  0.2577,
+  0.1536,
+  0.256,
+  0.9145,
+  2.3329,
+  0.8925,
+  2.382
+ ]
+}

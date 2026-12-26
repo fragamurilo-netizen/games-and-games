@@ -87,7 +87,7 @@ func _ready() -> void:
 	await _frames()
 	await _capture("hype")
 	await _tap("Fora da liga")
-	await _tap("Feminino")
+	await _pick("Feminino")
 	await _capture("radar_fora")
 	await _tap("Lista")
 	_check(not UIManager.current().get("_radar"), "Saída do Radar")

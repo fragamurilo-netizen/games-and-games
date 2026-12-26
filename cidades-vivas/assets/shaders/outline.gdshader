@@ -27,6 +27,12 @@ float lin(vec2 uv, mat4 ip) {
 	return -v.z / v.w;
 }
 
+// Folha, ramo e capim saem sempre com a mesma aspereza (70/127). O desenho deles já tem borda;
+// riscar cada folha deixaria a copa e o gramado com cara de gibi.
+float leafy(vec2 uv) {
+	return 1.0 - step(0.0035, abs(texture(normal_tex, uv).w - 70.0 / 127.0));
+}
+
 vec3 nrm(vec2 uv) {
 	return texture(normal_tex, uv).xyz * 2.0 - 1.0;
 }
@@ -53,6 +59,11 @@ void fragment() {
 	float edge_d = smoothstep(0.65 * scale, 2.1 * scale, de);
 	float edge_n = smoothstep(normal_k * 0.6, normal_k * 1.6, ne);
 	float edge = clamp(max(edge_d, edge_n), 0.0, 1.0);
+	float leaves = leafy(uv);
+	for (int i = 0; i < 4; i++) {
+		leaves = max(leaves, leafy(uv + offs[i]));
+	}
+	edge *= 1.0 - 0.92 * leaves;
 	vec2 c = uv - 0.5;
 	float vig = clamp(vignette * dot(c, c) * 1.6, 0.0, 1.0);
 	// À noite a cena inteira fica perto de 0.02 de brilho: a cor fixa da linha (0.06) ficava MAIS

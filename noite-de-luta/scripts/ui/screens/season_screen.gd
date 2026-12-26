@@ -26,11 +26,9 @@ func refresh() -> void:
 	screen_subtitle = "%d · %s" % [int(w.goals.get("year", w.year())), w.user_team().name]
 	UIManager.refresh_chrome()
 	var c := reset()
-	c.add_child(UIKit.segment([["metas", "Metas"], ["apoio", Season.meter_short(w)], ["conquistas", "Conquistas"], ["anos", "Anos"]], _tab, func(k: String):
+	sections([["metas", "Metas"], ["apoio", Season.meter_short(w)], ["conquistas", "Conquistas"], ["anos", "Anos"]], _tab, func(k: String):
 		_tab = k
-		intro_pending = true
-		refresh()
-		play_intro()))
+		refresh())
 	match _tab:
 		"apoio":
 			_support(w, c)

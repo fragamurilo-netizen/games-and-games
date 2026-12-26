@@ -170,7 +170,6 @@ func _speak(c: Circle, seconds: float, now: float) -> void:
 	var speaker := c.people[c.turn % c.people.size()]
 	var next := c.people[(c.turn + 1) % c.people.size()]
 	var text: String = c.lines[c.turn]
-	var duration := clampf(1.2 + text.length() * 0.048, 2.0, 3.8)
 	for p in c.people:
 		var other := next if p == speaker else speaker
 		var d := other.pos - p.pos
@@ -185,16 +184,16 @@ func _speak(c: Circle, seconds: float, now: float) -> void:
 				if q != p:
 					m.met[q.id] = now
 					m.shift_opinion(q.id, 0.025)
-	speaker.say(text, duration)
+	speaker.say(text, 1.0)
 	c.turn += 1
-	c.next = seconds + duration + _rng.randf_range(0.25, 0.65)
+	c.next = seconds + speaker.line_t + _rng.randf_range(0.25, 0.65)
 
 
 func _finish(c: Circle) -> void:
 	for i in c.people.size():
 		var p := c.people[i]
 		if i == (c.turn - 1) % c.people.size() and p.line == c.lines[c.turn - 1]:
-			p.say("", 0.0)
+			p.say("")
 		if is_same(p.goal, c.goals[i]):
 			p.goal.erase("roda_ativa")
 			if p.state == Person.ACT and p.goal.get("act") == "lugar":

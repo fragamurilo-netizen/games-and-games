@@ -56,7 +56,8 @@ func _run() -> void:
 		assert(InputMap.has_action(a), "ação sem InputMap: " + a)
 		assert(Pad._has_pad_event(a), "ação sem controle: " + a)
 	# O clique no analógico restaura a vista em todas as formas de locomoção.
-	assert(not InputMap.has_action("camera_vista"), "troca de vista ainda vinculada")
+	# A vista (isométrica, 3ª e 1ª pessoa) troca na tecla V ou nas Opções, nunca sem querer no controle.
+	assert(InputMap.has_action("camera_vista") and not Pad._has_pad_event("camera_vista"), "troca de vista no controle")
 	var yaw: float = g.camera.yaw_deg
 	var zoom: float = g.camera.zoom
 	_axis(JOY_AXIS_RIGHT_X, 0.12)

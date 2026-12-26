@@ -111,10 +111,10 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 		var m := String(b.result.get("method", ""))
 		var how := AthleteKit.method_text(String(b.result.get("detail", "")), m)
 		if wid < 0:
-			how = "Empate" + ((" (%s)" % String(b.result.get("detail", ""))) if String(b.result.get("detail", "")) not in ["", "empate"] else "")
+			how = FightKit.method_line(b.result) if m == "SR" else "Empate" + ((" (%s)" % String(b.result.get("detail", ""))) if String(b.result.get("detail", "")) not in ["", "empate"] else "")
 		var rnd := int(b.result.get("round", b.rounds))
 		var tm := float(b.result.get("time", 300.0))
-		if m in ["DEC", "EMP"] or wid < 0:
+		if Bout.full_time(b.result):
 			rnd = b.rounds
 			tm = 300.0
 		v.add_child(AthleteKit.rtm(rnd, tm, how))

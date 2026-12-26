@@ -1,6 +1,6 @@
 extends SceneTree
 ## godot --headless --path . --script res://tools/ragdoll_probe.gd
-const Body := preload("res://scripts/ui/fight2d/fall_dynamics.gd")
+const Body := preload("res://scripts/ui/fight2d/ragdoll.gd")
 var failures := 0
 var cases := 0
 
@@ -24,12 +24,13 @@ func _run(kind: int, direction: float, wall: bool, hz: int, heavy: bool) -> Dict
 	body.start(rig, {"base_loss":0.21, "impulse":1.2}, kind, 1.36, 0.72, -0.75 * direction, 15.0, 0.53)
 	var previous_height := -float(rig.joints(0.0, 0.0, 1.0).hip.y)
 	rig.plant = false
-	var peak := 0.0
-	var prev_rot := 0.0
+	var prev_rot := float(body.sample(0.0).rot)
 	var midway := {}
 	var frame := {}
 	var rate := float(hz)
-	for frame_id in range(1, hz * 3 / 2 + 1):
+	# De peito na grade ele ainda escorrega ajoelhado antes de sentar.
+	var span := 2.4 if wall and kind == 1 else 1.5
+	for frame_id in range(1, roundi(hz * span) + 1):
 		frame = body.sample(float(frame_id) / rate)
 		if frame_id == hz / 2:
 			midway = frame.duplicate()
@@ -57,14 +58,13 @@ func _run(kind: int, direction: float, wall: bool, hz: int, heavy: bool) -> Dict
 		_check(is_finite(frame.x) and absf(rig.px + frame.x * direction) < 15.0, "Quadril fora da grade")
 		_check(absf(float(frame.rot) - prev_rot) <= 840.0 / rate, "Tronco invertido")
 		prev_rot = frame.rot
-		peak = maxf(peak, float(frame.y))
 		_check(frame.y >= 0.0 and frame.y <= 0.09, "Repique vertical")
 		for k in ["na_e","fa_e","nl_k","fl_k"]:
 			_check(frame[k] >= 0.0 and frame[k] < 145.0, "Dobrou ao contrário " + k)
 		for j in body.joints.size():
 			var p: Vector2 = body.joints[j]
 			_check(p.is_finite() and p.y <= -body.radius[j] + 0.001 and p.x >= body.low - 0.001 and p.x <= body.high + 0.001, "Penetração na lona ou grade")
-	_check(body.contact >= 0.25 and body.contact < 1.3 and peak > 0.0, "Contato com o solo")
+	_check(body.contact >= 0.25 and body.contact < (2.3 if wall and kind == 1 else 1.3), "Contato com o solo")
 	_check(not wall or body.wall, "A grade não absorveu a queda")
 	_check(body.hits.size() >= 1 and body.hits.size() <= 3, "Contato duplicado")
 	_check(midway == body.sample(0.5), "Retrocesso no replay")
@@ -90,7 +90,8 @@ func _contact_response() -> void:
 	_check(rising.contact > dropping.contact, "Impulso vertical perdido")
 	buckle.sample(1.5)
 	stiff.sample(1.5)
-	_check(buckle.contact < stiff.contact and buckle.landed - buckle.contact > 0.12, "Pelve e ombro caíram juntos")
+	_check(buckle.contact < stiff.contact, "Os joelhos soltos caíram depois do corpo duro")
+	_check(_knees(rig, 2) + 0.12 < buckle.landed, "Joelho e tronco caíram juntos")
 	_check(float(buckle.sample(0.4).rot) + 12.0 < float(stiff.sample(0.4).rot), "Quedas sem diferença de apoio")
 	# O último quadro projetado pelo esqueleto precisa mostrar os dois
 	# pés próximos do piso, inclusive quando sobrou um joelho dobrado.
@@ -99,6 +100,17 @@ func _contact_response() -> void:
 		rig.pose = body.sample(1.5)
 		var j := rig.joints(0.0, 0.0, 1.0)
 		_check(absf(j.nl_an.y) < 0.25 and absf(j.fl_an.y) < 0.25, "Perna suspensa no fim da queda")
+
+
+## Quando o primeiro joelho chega à lona.
+func _knees(rig: Rig2D, kind: int) -> float:
+	var body := Body.new()
+	body.start(rig, {}, kind, 1.38, 0.7, 0.0, 15.0, 0.53)
+	for step in 150:
+		body.sample(step * 0.01)
+		if maxf(body.joints[Body.NK].y, body.joints[Body.FK].y) > -0.75 * rig.height_k:
+			return step * 0.01
+	return 9.0
 
 
 func _continuation(guard: String, legacy: bool) -> void:

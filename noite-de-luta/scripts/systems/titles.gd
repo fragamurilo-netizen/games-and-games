@@ -125,6 +125,8 @@ static func promote(w: GameWorld, div: String) -> bool:
 	if f == null or int(w.champions.get(div, -1)) >= 0:
 		return false
 	w.champions[div] = f.id
+	# O interino era o primeiro da fila. Campeão não ocupa posição no ranking.
+	(w.rankings.get(div, []) as Array).erase(f.id)
 	f.titles_won += 1
 	f.title_defenses = 0
 	Org.record_title(w, div, f, "interino promovido", "")

@@ -47,11 +47,10 @@ func refresh() -> void:
 		return
 	if _tab not in ["noticias", "redes"]:
 		c.add_child(_masthead())
-	c.add_child(UIKit.scroll_tabs(TABS, _tab, func(k: String):
+	sections(TABS, _tab, func(k: String):
 		_tab = k
 		_bout_filter = -1
-		scroll().scroll_vertical = 0
-		refresh()))
+		refresh())
 	match _tab:
 		"noticias":
 			_news(w, c)

@@ -27,6 +27,7 @@ func _opposite(p: Dictionary) -> Dictionary:
 func _initialize() -> void:
 	var n := 240
 	var seeds := 6
+	var world_seed := 99
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--n="):
 			n = int(a.substr(4))
@@ -34,10 +35,12 @@ func _initialize() -> void:
 			seeds = int(a.substr(8))
 		elif a.begins_with("--k="):
 			FightTells.gain_k = float(a.substr(4))
+		elif a.begins_with("--mundo="):
+			world_seed = int(a.substr(8))
 		elif a.begins_with("--general="):
 			FightTells.general = float(a.substr(10))
 	var w := GameWorld.new()
-	w.rng.seed = 99
+	w.rng.seed = world_seed
 	var names := ["sugerido", "técnico fraco (20)", "técnico médio (50)", "técnico bom (80)", "lê tudo", "oposto"]
 	var wins := {}
 	var tot := {}

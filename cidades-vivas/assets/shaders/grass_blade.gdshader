@@ -55,6 +55,8 @@ void fragment() {
 	leaf *= (0.44 + 0.67 * smoothstep(0.0, 0.75, UV.y)) * (1.0 + 0.16 * vein - 0.07 * u);
 	NORMAL = normalize(leaf_normal);
 	ALBEDO = leaf * mix(vec3(1.0), vec3(0.75, 0.86, 0.81), cv_wet);
-	ROUGHNESS = 0.83 - 0.37 * cv_wet * (0.55 + 0.45 * tip);
+	// aspereza que o contorno reconhece como folha (ver outline.gdshader)
+	ROUGHNESS = 70.0 / 127.0;
+	SPECULAR = 0.18 + 0.35 * cv_wet * tip;
 	BACKLIGHT = leaf * (0.14 + 0.21 * tip);
 }

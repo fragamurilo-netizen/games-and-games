@@ -91,10 +91,9 @@ func refresh() -> void:
 		_paint_tells()
 	_plan_kv = UIKit.kv("Plano", FightPlan.summary(_plan))
 	quick.add_child(_plan_kv)
-	var more := UIKit.button("Fechar" if _open else "Mudar o plano e ver a pesagem", "TextButton", func():
+	var more := UIKit.button("Fechar" if _open else "Mudar o plano e ver a pesagem", "GhostButton" if _open else "InkButton", func():
 		_open = not _open
 		refresh())
-	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	quick.add_child(more)
 	quick.add_child(ScaleKit.entry(w,b,refresh))
 	c.add_child(UIKit.card_panel(quick))

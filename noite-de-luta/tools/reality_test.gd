@@ -44,18 +44,23 @@ func _initialize() -> void:
 	_ok(found, "a escolha vira pendência na caixa")
 	# Escolha.
 	var bal := w.user_team().balance
-	var o0: Array = opts[0]
+	# Um técnico anunciado pode se aposentar ou se machucar na mesma semana: parte da primeira dupla
+	# que ainda pode assumir, como a tela.
+	var free := Reality.available_options(w)
+	var o0: Array = free[0]
+	var pick := opts.find(o0)
+	_ok(pick >= 0, "ainda há dupla anunciada livre")
 	var coach := w.fighter(int(o0[0]))
 	coach.bout_id = 1234567
-	Reality.choose(w, 0)
+	Reality.choose(w, pick)
 	_ok(Reality.state(w) == "escolha" and is_equal_approx(w.user_team().balance, bal), "dupla ocupada não abre a casa nem cobra produção")
 	var remaining := Reality.available_options(w)
-	_ok(not remaining.has(o0) and s.opts[0] == o0, "consultar a lista retira a dupla ocupada sem alterar a proposta original")
-	if opts.size() > 1:
-		_ok(remaining[0] == opts[1], "a próxima dupla livre mantém a prioridade")
+	_ok(not remaining.has(o0) and s.opts[pick] == o0, "consultar a lista retira a dupla ocupada sem alterar a proposta original")
+	if free.size() > 1:
+		_ok(remaining[0] == free[1], "a próxima dupla livre mantém a prioridade")
 	coach.bout_id = -1
 	var heat0 := Rivalry.heat(w, w.fighter(int(o0[0])), w.fighter(int(o0[1])))
-	Reality.choose(w, 0)
+	Reality.choose(w, pick)
 	s = Reality.season(w)
 	_ok(Reality.state(w) == "casa", "a casa abriu")
 	var house: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.promo.has("rs"))

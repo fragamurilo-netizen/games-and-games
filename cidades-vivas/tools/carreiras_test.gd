@@ -93,7 +93,8 @@ func _turn(id: String) -> void:
 	_check(work.shift.etapa == -1, "Ponto remoto bloqueado")
 	var bd: Dictionary = g.costa.data.building(int(station.lote))
 	var b: Building = g.interiors.build_now(bd)
-	player.global_position = b.entrance_inside
+	# vaga de escritório: o ponto é no andar da empresa (o jogador sobe pelo elevador)
+	player.global_position = b.entrance_inside + Vector3.UP * Plan.FLOOR_H * float(station.get("andar", 0))
 	print("Escala ", id, " · ", station.nome, " · ", b.entrance_inside)
 	var before := player.looks.duplicate(true)
 	var money := Game.money
@@ -106,7 +107,7 @@ func _turn(id: String) -> void:
 	var base := int(work.shift.valor)
 	for i in steps:
 		var dest: Dictionary = work._place()
-		player.global_position = b.entrance_inside
+		player.global_position = b.entrance_inside + Vector3.UP * Plan.FLOOR_H * float(station.get("andar", 0))
 		if dest != work.shift.base:
 			_check(work.prompt().is_empty(), "Sair da unidade para tarefa externa")
 			player.global_position = DB.v3(dest.porta)

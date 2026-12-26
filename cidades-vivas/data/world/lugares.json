@@ -1,0 +1,144 @@
+{
+ "_doc": "Autódromo, zoológico e hangar (tools/content/lugares.py). Áreas do mundo.json com a lista 'predios' dão o uso de cada prédio; nomes vêm da cidade.",
+ "nomes": {
+  "autodromo": "Autódromo Internacional de %s",
+  "zoologico": "Parque Zoológico de %s",
+  "aeroporto": "Aeroporto de %s"
+ },
+ "predios": {
+  "boxes": "Boxes · %s",
+  "torre_controle": "Torre de Controle · %s",
+  "arquibancada": "Arquibancada Principal · %s",
+  "centro_medico": "Centro Médico · %s",
+  "bilheteria": "Bilheteria · %s",
+  "veterinaria": "Hospital Veterinário · %s",
+  "terminal": "%s",
+  "hangar": "Hangar de Manutenção · %s"
+ },
+ "equipes": [
+  "Aurora Motorsport",
+  "Equipe Serra Azul",
+  "Litoral Competições",
+  "Capim-Santo Racing",
+  "Mendonça Motorsport",
+  "Vieira Competições",
+  "Equipe Bragança",
+  "Ribeira Racing",
+  "Paulânia Motorsport",
+  "Cordeiro Competições",
+  "Equipe Albuquerque",
+  "Atlântica Motorsport",
+  "Prado Competições",
+  "Equipe Monteverde"
+ ],
+ "autodromo": {
+  "ingresso": {
+   "arquibancada": 90,
+   "camarote": 420
+  },
+  "dia_de_pista": {
+   "preco": 650,
+   "dias": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "horario": [
+    9,
+    17
+   ]
+  },
+  "horario": [
+   8,
+   19
+  ],
+  "calendario": [
+   {
+    "nome": "Campeonato Costa Verde de Turismo",
+    "dias": [
+     6,
+     0
+    ],
+    "largada": 14
+   },
+   {
+    "nome": "Fórmula Litoral",
+    "dias": [
+     6
+    ],
+    "largada": 11
+   },
+   {
+    "nome": "Endurance Três Horas de Porto Aurora",
+    "dias": [
+     0
+    ],
+    "largada": 10
+   },
+   {
+    "nome": "Copa Aurora de Motovelocidade",
+    "dias": [
+     6,
+     0
+    ],
+    "largada": 9
+   }
+  ]
+ },
+ "camping": {
+  "ingresso": {
+   "diaria": 60
+  },
+  "horario": [
+   7,
+   22
+  ],
+  "trilhas": [
+   "Trilha da Cachoeira · 2,4 km, fácil",
+   "Trilha do Mirante · 5 km, moderada",
+   "Travessia da Serra · 11 km, difícil, sair até as 8h"
+  ],
+  "regras": "Silêncio das 22h às 7h. Fogueira só nas churrasqueiras."
+ },
+ "zoologico": {
+  "ingresso": {
+   "inteira": 45,
+   "meia": 22
+  },
+  "horario": [
+   9,
+   17
+  ],
+  "dias": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   0
+  ],
+  "alimentacao": [
+   "10:00 · Onças-pintadas",
+   "11:30 · Ariranhas",
+   "14:00 · Aves do pantanal",
+   "15:30 · Jacarés"
+  ]
+ },
+ "textos": {
+  "ingresso_autodromo": "Ingresso da arquibancada comprado. Hoje: %s.",
+  "ingresso_camarote": "Pulseira do camarote. Hoje: %s.",
+  "ingresso_zoo": "Ingresso do zoológico. Alimentação dos animais: %s.",
+  "ingresso_camping": "Diária paga: pode armar a barraca em qualquer área livre. %s",
+  "mapa_trilhas": "Trilhas",
+  "sem_evento": "sem corrida hoje; treinos livres e dia de pista",
+  "fechado": "Fechado agora · abre às %02dh",
+  "fechado_dia": "Fechado hoje",
+  "dia_de_pista": "Inscrição feita no dia de pista da %s até as %02dh. Leve o carro até a saída dos boxes.",
+  "dia_de_pista_ativo": "Você já está inscrito no dia de pista de hoje.",
+  "sem_dia_de_pista": "Dia de pista só de terça a sexta, das %02dh às %02dh.",
+  "calendario": "Calendário do autódromo",
+  "sem_dinheiro": "Saldo insuficiente.",
+  "mapa_parque": "Mapa do parque"
+ }
+}

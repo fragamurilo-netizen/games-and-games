@@ -154,14 +154,14 @@ func _ready() -> void:
 	if await _tap("Critérios"):
 		await _shot("criterios")
 		await _tap("Fechar")
-	if await _tap("Peso por peso"):
+	if await _pick("Peso por peso"):
 		_fit("Peso por peso")
 		await _shot("peso-por-peso")
 		if await _tap("Ver pontos"):
 			await _shot("pontos")
 			await _tap_prefix("#2 ")
 			await _tap("Fechar")
-		await _tap("Feminino")
+		await _pick("Feminino")
 		_fit("Peso por peso feminino")
 		await _shot("feminino")
 	UIManager.close_all_modals()
@@ -175,3 +175,17 @@ func _ready() -> void:
 	UIManager.main = null
 	print("Classificação e fim de luta · %d verificações · %d falhas" % [checks, fails])
 	get_tree().quit(1 if fails else 0)
+
+
+## 3.92: no celular a categoria e o sexo ficam na folha aberta pelo nome da categoria.
+func _pick(text: String) -> bool:
+	var picker := UIManager.current().find_child("DivisionPicker", true, false) as Button
+	if picker != null:
+		picker.pressed.emit()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var ok: bool = await _tap(text)
+	UIManager.close_all_modals()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return ok

@@ -14,6 +14,8 @@ static var active := false         ## o último comando veio do controle
 static var device := -1            ## controle em uso (-1: nenhum ainda)
 static var style := "xbox"         ## "ps", "xbox" ou "nintendo": só os rótulos mudam
 static var run_latch := false      ## L3 liga a corrida até soltar o analógico
+static var captured := false       ## 1ª e 3ª pessoa: o mouse olha em volta, preso na tela
+static var _reticle := false       ## a mira do HUD está no lugar da setinha
 static var _light_t := 0.0
 static var _light_last := Color(-1, -1, -1)
 
@@ -98,8 +100,30 @@ static func note(ev: InputEvent) -> bool:
 	elif ev is InputEventMouseMotion and (ev as InputEventMouseMotion).relative.length() > 3.0:
 		active = false
 	if was != active:
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if active else Input.MOUSE_MODE_VISIBLE
+		_apply_cursor()
 	return was != active
+
+
+static func capture_cursor(on: bool) -> void:
+	if on != captured:
+		captured = on
+		_apply_cursor()
+
+
+static func hide_for_reticle(on: bool) -> void:
+	if on != _reticle:
+		_reticle = on
+		_apply_cursor()
+
+
+## Um só lugar decide o cursor. Preso vence escondido, que vence visível.
+static func _apply_cursor() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if captured:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if active or _reticle else Input.MOUSE_MODE_VISIBLE
 
 
 ## Estilo dos rótulos pelo nome que o SDL dá ao controle.
@@ -180,7 +204,7 @@ static func update_light(delta: float, health: float, wanted: int) -> void:
 ## Troca a tecla de um aviso ("E", "Shift/C") pelo botão do controle ("pad:a", "pad:ls+pad:b").
 static func prompt_key(k: String) -> String:
 	if not active:
-		return k
+		return Keymap.shown(k)
 	if k.begins_with("1-"):
 		return "pad:dv+pad:a"
 	if PROMPT.has(k):

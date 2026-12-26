@@ -35,6 +35,9 @@ global uniform vec4 cv_hide_b7;
 
 varying vec3 wpos;
 varying vec4 vcol;
+// Estilo e semente iguais na face inteira. Interpolada em perspectiva, a semente tremia na
+// última casa e o sorteio da cortina mudava a cada pixel: a vidraça chiava.
+varying flat vec2 face;
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -90,6 +93,7 @@ bool hidden_by(vec4 a, vec4 b) {
 }
 
 void vertex() {
+	face = UV2;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// GeoBuf guarda a paleta hexadecimal sRGB em COLOR. A iluminação é linear.
 	// Converter por vértice preserva no reboco a mesma tinta das peças de interior.
@@ -104,15 +108,15 @@ void vertex() {
 
 void fragment() {
 	// +64 no estilo: peça de fora (marquise, letreiro, mastro) que fica quando o prédio montado esconde a caixa
-	bool keep = int(UV2.x + 0.5) >= 64;
+	bool keep = int(face.x + 0.5) >= 64;
 	if (!keep && (hidden_by(cv_hide_a0, cv_hide_b0) || hidden_by(cv_hide_a1, cv_hide_b1) || hidden_by(cv_hide_a2, cv_hide_b2) || hidden_by(cv_hide_a3, cv_hide_b3) || hidden_by(cv_hide_a4, cv_hide_b4) || hidden_by(cv_hide_a5, cv_hide_b5) || hidden_by(cv_hide_a6, cv_hide_b6) || hidden_by(cv_hide_a7, cv_hide_b7))) {
 		discard;
 	}
-	int sid = int(UV2.x + 0.5);
+	int sid = int(face.x + 0.5);
 	bool front = (sid & 32) != 0;
 	int st = sid & 31;
-	float seed = fract(UV2.y);
-	float fh = floor(UV2.y) / 10.0;
+	float seed = fract(face.y);
+	float fh = floor(face.y) / 10.0;
 	if (fh < 2.0 || fh > 20.0) fh = 3.0;
 	vec3 base = vcol.rgb;
 	float L = max(vcol.a * 100.0, 1.0);

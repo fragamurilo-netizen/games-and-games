@@ -12,7 +12,7 @@ extends RefCounted
 ## Nada de interior repetido: a semente é única por prédio e cada apartamento usa a sua; a
 ## estrutura (pilares, hall, escada, prumada) se repete andar a andar, a vida não.
 
-const VERSION := 4               # mude quando o algoritmo mudar: invalida as plantas guardadas
+const VERSION := 5               # mude quando o algoritmo mudar: invalida as plantas guardadas
 const CACHE_DIR := "user://cache/interiores"
 const RC_BASE := 0x4E00          # caracteres dos cômodos na planta em texto (fora do ASCII reservado)
 
@@ -268,7 +268,7 @@ static func generate(spec: Dictionary) -> Dictionary:
 		"redacao":
 			_offices(c)
 			c.tags.append(uso)
-			c.cond_extra = {"predio": uso, "rede": "particular"}
+			c.cond_extra.merge({"predio": uso, "rede": "particular"}, true)
 			c.hours = [6, 24]
 			c.days = []
 		"galpao":
@@ -1572,6 +1572,8 @@ static func _apartments(c: Ctx) -> void:
 	## Prédio residencial: hall com escada e elevador no meio, apartamentos dos lados; a estrutura
 	## se repete por andar (pilares, prumada), cada apartamento é outra casa por dentro.
 	c.kind = "apartamentos"
+	if c.nfl >= int(_office_cfg().get("elevador", {}).get("min_andares", 5)):
+		c.cond_extra["elevador"] = true     # porta do elevador no hall de cada andar
 	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
 	var core_w := 3 if c.w >= 14 else 2
 	var cx0 := body.position.x + (body.size.x - core_w) / 2
@@ -1750,17 +1752,35 @@ static func _shop_jobs(shop: String, area: int) -> Array:
 
 
 static func _offices(c: Ctx) -> void:
-	## Prédio de escritórios: núcleo (escada, elevador, banheiros) e, em cada andar, uma empresa
-	## diferente (open space, salas, reunião, copa); recepção e portaria no térreo.
+	## Prédio de escritórios: núcleo (escada, elevador, hall) no meio; no térreo a portaria com
+	## catraca e o quadro de empresas; em cada andar a empresa que o OfficePlan escolheu
+	## (spec.empresas): o salão do setor (call center, secretaria jurídica, open space de TI...)
+	## e, na faixa do fundo, as salas do setor (sala de advogado, consultório, servidores...).
 	c.kind = "escritorio"
 	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
 	var core_w := 3
 	var cx0 := body.position.x + (body.size.x - core_w) / 2
 	var core := Rect2i(cx0, body.position.y + body.size.y / 3, core_w, maxi(6, body.size.y / 3))
+	var ocfg := _office_cfg()
+	var setores: Dictionary = ocfg.get("setores", {})
+	var empresas: Array = c.spec.get("empresas", [])
+	var jobs := {}
+	if c.nfl >= int(ocfg.get("elevador", {}).get("min_andares", 5)):
+		c.cond_extra["elevador"] = true
 	for fi in c.nfl:
 		var g: Grid = c.grids[fi]
 		g.ring(body)
-		var floor_r := c.add_room("recepcao" if fi == 0 else "open_space", "publico" if fi == 0 else "escritorio_%d" % fi, fi, body)
+		var emp := _company_at(empresas, fi)
+		var sector: Dictionary = setores.get(String(emp.get("setor", "")), {})
+		var salao := "open_space"
+		if fi == 0:
+			salao = "lobby_escritorio" if _rd(c, "lobby_escritorio").size() > 0 else "recepcao"
+		elif not sector.is_empty():
+			salao = String(sector.get("salao", "open_space"))
+		var floor_r := c.add_room(salao, "publico" if fi == 0 else "escritorio_%d" % fi, fi, body)
+		if not emp.is_empty():
+			floor_r.extra["empresa"] = String(emp.get("nome", ""))
+			floor_r.extra["setor"] = String(emp.get("setor", ""))
 		g.ring(core)
 		var hall := c.add_room("hall", "comum", fi, core)
 		_door_between(c, fi, floor_r, hall)
@@ -1772,25 +1792,39 @@ static func _offices(c: Ctx) -> void:
 		if fi > 0:
 			for k in 5:
 				g.put(core.position.x, core.end.y - 1 - k, C_HOLE)
-		# salas fechadas na faixa do fundo (diretoria, reunião), copa e banheiros
-		if body.size.y >= 12 and fi > 0:
-			var bz := body.position.y + 3
-			for x in range(body.position.x, body.end.x):
-				if g.rid(x, bz) == floor_r.id:
-					g.put(x, bz, C_WALL)
-			var items := ["diretoria", "sala_reuniao", "copa", "banheiro_publico"]
+		# salas fechadas na faixa do fundo: as do setor, ou diretoria, reunião, copa e banheiro
+		var strip: Array = []
+		if fi > 0:
+			if sector.is_empty():
+				strip = [{"tipo": "diretoria", "w": 4.0, "min": 3}, {"tipo": "sala_reuniao", "w": 4.0, "min": 3},
+					{"tipo": "copa", "w": 2.0, "min": 2}, {"tipo": "banheiro_publico", "w": 1.5, "min": 1}]
+			else:
+				strip = (sector.get("faixa", []) as Array).duplicate()
+		if body.size.y >= 12 and not strip.is_empty():
 			var fr := Frame.new(Rect2i(body.position.x, body.position.y, body.size.x, 3), N)
-			var wants: Array = [4.0, 4.0, 2.0, 1.5]
-			var mins: Array = [3, 3, 2, 1]
-			var sizes := _alloc(fr.U, wants, mins)
+			var sizes: Array = []
+			while not strip.is_empty():
+				var wants: Array = strip.map(func(it: Dictionary) -> float: return float(it.get("w", 3.0)))
+				var mins: Array = strip.map(func(it: Dictionary) -> int: return int(it.get("min", 2)))
+				sizes = _alloc(fr.U, wants, mins)
+				if not sizes.is_empty():
+					break
+				strip.pop_back()
 			if not sizes.is_empty():
+				var bz := body.position.y + 3
+				for x in range(body.position.x, body.end.x):
+					if g.rid(x, bz) == floor_r.id:
+						g.put(x, bz, C_WALL)
 				var u := 0
 				var made: Array = []
-				for i in items.size():
-					var rm := _mk(c, fi, fr, {"tipo": items[i]}, "escritorio_%d" % fi, u, 0, sizes[i], 3)
+				for i in strip.size():
+					var rm := _mk(c, fi, fr, {"tipo": strip[i]["tipo"]}, "escritorio_%d" % fi, u, 0, sizes[i], 3)
+					if not emp.is_empty():
+						rm.extra["empresa"] = String(emp.get("nome", ""))
+						rm.extra["setor"] = String(emp.get("setor", ""))
 					made.append(rm)
 					u += int(sizes[i])
-					if i < items.size() - 1:
+					if i < strip.size() - 1:
 						for v in 3:
 							var cl := fr.cell(u, v)
 							if g.at(cl.x, cl.y) == C_ROOM:
@@ -1799,13 +1833,40 @@ static func _offices(c: Ctx) -> void:
 				for rm: Room in made:
 					_door_between(c, fi, floor_r, rm)
 				_windows_all(c, fi, made)
-			floor_r.rect = Rect2i(body.position.x, bz + 1, body.size.x, body.end.y - bz - 1)
+				floor_r.rect = Rect2i(body.position.x, bz + 1, body.size.x, body.end.y - bz - 1)
 		_windows_for(c, fi, floor_r, [S, N, E, W])
+		# quem trabalha no andar: o quadro do setor vale por andar ocupado
+		for jv: Array in sector.get("empregos", []):
+			jobs[String(jv[0])] = int(jobs.get(String(jv[0]), 0)) + int(jv[1])
 	var g0: Grid = c.grids[0]
 	g0.put(body.position.x + body.size.x / 2, c.d - 1, C_MAIN)
-	c.hours = [8, 19]
-	c.days = [1, 2, 3, 4, 5]
+	if not empresas.is_empty():
+		jobs["porteiro"] = int(jobs.get("porteiro", 0)) + 2
+		jobs["vigilante"] = int(jobs.get("vigilante", 0)) + 1
+		for j: String in jobs:
+			c.jobs.append({"job": j, "vagas": int(jobs[j])})
+		c.hours = [6, 23]
+		c.days = [1, 2, 3, 4, 5, 6]
+	else:
+		c.hours = [8, 19]
+		c.days = [1, 2, 3, 4, 5]
 	c.tags = ["escritorio"]
+
+
+static func _company_at(empresas: Array, fi: int) -> Dictionary:
+	for e: Dictionary in empresas:
+		if fi >= int(e.get("de", 0)) and fi <= int(e.get("ate", -1)):
+			return e
+	return {}
+
+
+static var _office_cfg_cache: Dictionary = {}
+
+
+static func _office_cfg() -> Dictionary:
+	if _office_cfg_cache.is_empty() and FileAccess.file_exists("res://data/world/escritorios.json"):
+		_office_cfg_cache = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/escritorios.json"))
+	return _office_cfg_cache
 
 
 static func _warehouse(c: Ctx) -> void:
@@ -1968,6 +2029,9 @@ static func _to_def(c: Ctx) -> Dictionary:
 			rd["externo"] = true
 		if rm.shop != "":
 			rd["loja"] = rm.shop
+		if rm.extra.has("empresa"):
+			rd["empresa"] = rm.extra["empresa"]
+			rd["setor"] = rm.extra["setor"]
 		for key in rm.finish:
 			rd[key] = rm.finish[key]
 		var cr := _rd(c, rm.tipo)

@@ -4,6 +4,7 @@ static var _studio_runtime: GDScript
 const Reel := preload("res://scripts/systems/fight_reel.gd")
 const TV := preload("res://scripts/ui/cagepulse_tv.gd")
 const Special := preload("res://scripts/systems/tv_specials.gd")
+const Theater := preload("res://scripts/ui/components/fight_theater.gd")
 const BREAK_S := 3.0
 ## Velocidades do botão, em ordem de toque. 1× é o ritmo real da luta (antes 0,82×, o mais
 ## lento da tela de luta, e o replay parecia arrastado).
@@ -42,6 +43,14 @@ var _cursor := 0
 var _summary: Label
 var _numbers: VBoxContainer
 var _countdown := 0.0
+## Tela cheia: a mesma escolha da luta ao vivo. O fim do replay volta à página da luta.
+var _cinema := false
+var _cinema_want := false
+var _was_land := false
+var _seen := false
+var _sheet: ColorRect
+var _theater: Theater
+var _speed_button: Button
 
 
 func world() -> GameWorld:
@@ -52,6 +61,7 @@ func world() -> GameWorld:
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = TV.NAME
+	_cinema_want = AppSettings.fight_theater
 	show_nav = false
 	intro_enabled = false
 	fit_content = false
@@ -85,8 +95,24 @@ func _motion(on: bool) -> void:
 		_display.set_process(on)
 
 
+func editor_back() -> bool:
+	if not _cinema:
+		return false
+	_set_cinema(false)
+	return true
+
+
+func _exit_tree() -> void:
+	Theater.lie_down(false)
+	if _cinema:
+		Theater.spread(_sheet, false)
+
+
 func on_hide() -> void:
 	set_process(false)
+	Theater.lie_down(false)
+	if _cinema:
+		Theater.spread(_sheet, false)
 	if is_instance_valid(_stage):
 		_motion(false)
 		Sfx.crowd_stop(0.25)
@@ -98,6 +124,7 @@ func on_show() -> void:
 		_crowd()
 		_motion(_countdown <= 0.0)
 		set_process(true)
+	_sync_cinema()
 
 
 func _crowd() -> void:
@@ -106,12 +133,17 @@ func _crowd() -> void:
 
 func refresh() -> void:
 	var w := world()
+	var land := UILayout.is_landscape() and OS.has_feature("mobile")
+	if land != _was_land:
+		# Deitar o aparelho abre o replay inteiro; levantar volta à página.
+		_was_land = land
+		_cinema_want = land or AppSettings.fight_theater
 	var target := w.bout(int(params.get("bout", -1)))
 	# Girar o aparelho redistribui o quadro e os controles. Mantém a pose,
 	# o próximo lance, a câmera lenta e uma pausa durante a passagem de luta.
 	var keep := is_instance_valid(_stage) and _b == target and Reel.playable(w, target)
 	if keep:
-		_slot.remove_child(_display)
+		_display.get_parent().remove_child(_display)
 	var c := reset()
 	_b = target
 	if not Reel.playable(w, _b):
@@ -175,8 +207,94 @@ func refresh() -> void:
 
 func _mount() -> void:
 	var h := UILayout.viewport.y - 168.0 if UILayout.is_landscape() else content_width() * 0.78
-	_display.custom_minimum_size = Vector2(0.0, clampf(h, 292.0, 818.0))
-	_slot.add_child(_display)
+	_display.custom_minimum_size = Vector2.ZERO if _cinema else Vector2(0.0, clampf(h, 292.0, 818.0))
+	if _cinema:
+		_sheet.add_child(_display)
+		_display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	else:
+		_slot.add_child(_display)
+	_sync_cinema()
+
+
+func _set_cinema(on: bool) -> void:
+	_cinema_want = on
+	AppSettings.fight_theater = on
+	AppSettings.save_settings()
+	if on and _done:
+		_play(0)
+	_sync_cinema()
+
+
+func _sync_cinema() -> void:
+	if not is_instance_valid(_display) or _display.get_parent() == null or not is_inside_tree():
+		return
+	var on := _cinema_want and not _done
+	Theater.lie_down(on and AppSettings.fight_theater)
+	if on != _cinema:
+		_cinema = on
+		if on:
+			_sheet = ColorRect.new()
+			_sheet.color = Color.BLACK
+			add_child(_sheet)
+			_sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_theater = Theater.new()
+			_theater.action.connect(_theater_action)
+			add_child(_theater)
+		var old := _sheet
+		_display.get_parent().remove_child(_display)
+		if not on:
+			Theater.spread(old, false)
+			remove_child(old)
+			old.queue_free()
+			_sheet = null
+			remove_child(_theater)
+			_theater.queue_free()
+			_theater = null
+		show_top = not on
+		get_node("Body").visible = not on
+		UIManager.refresh_chrome()
+		_mount()
+		return
+	var edge := Theater.spread(_sheet, true) if on else Rect2()
+	_stage.set_theater(on, AppSettings.theater_score, edge.position)
+	if on:
+		_theater.set_buttons([["prev", "", "Anterior"], ["toggle", "", I18n.t("Continuar") if _pause else I18n.t("Pausar")],
+			["next", "", "Próximo"], ["speed", "", SPEED_LABELS[_speed]],
+			["score", "", "Placar"], ["exit", "", "Painéis"]])
+		_theater.button("prev").disabled = _prev.disabled
+		_theater.button("next").disabled = _next.disabled
+		_theater.pin(_pause)
+		if not _seen:
+			_seen = true
+		elif not _pause:
+			_theater.rest()
+
+
+func _theater_action(command: String) -> void:
+	match command:
+		"prev": _step(-1)
+		"next": _step(1)
+		"toggle":
+			_toggle_play()
+			_sync_cinema()
+		"speed":
+			_cycle_speed()
+			_sync_cinema()
+		"score":
+			AppSettings.theater_score = not AppSettings.theater_score
+			AppSettings.save_settings()
+			_sync_cinema()
+		"exit":
+			_set_cinema(false)
+			return
+	if is_instance_valid(_theater):
+		_theater.wake()
+
+
+func _cycle_speed() -> void:
+	_speed = (_speed + 1) % SPEEDS.size()
+	_speed_button.text = SPEED_LABELS[_speed]
+	_stage.time_scale = _rate()
 
 
 func _controls() -> HBoxContainer:
@@ -191,11 +309,10 @@ func _controls() -> HBoxContainer:
 	var speed := UIKit.button(SPEED_LABELS[_speed], "GhostButton")
 	speed.custom_minimum_size.x = 84
 	speed.tooltip_text = I18n.t("Velocidade")
-	speed.pressed.connect(func():
-		_speed = (_speed + 1) % SPEEDS.size()
-		speed.text = SPEED_LABELS[_speed]
-		_stage.time_scale = _rate())
+	_speed_button = speed
+	speed.pressed.connect(_cycle_speed)
 	controls.add_child(speed)
+	controls.add_child(UIKit.icon_button("tela_cheia", _set_cinema.bind(true), I18n.t("Tela cheia")))
 	return controls
 
 
@@ -346,6 +463,9 @@ func _play(index: int) -> void:
 	var fa := w.fighter(_b.a)
 	var fb := w.fighter(_b.b)
 	UIKit.clear(_slot)
+	if _cinema:
+		UIKit.clear(_sheet)
+		UIKit.clear(_theater.cue)
 	_stage = FightStage2D.new()
 	_stage.setup(w, fa, fb)
 	_stage.set_weigh(_b.weigh)
@@ -445,6 +565,12 @@ func _score() -> void:
 	_summary.text = text
 	_summary.visible = true
 	_stats()
+	if _cinema and _countdown > 0.0:
+		# Entre uma luta e outra a contagem fica por cima da imagem.
+		UIKit.clear(_theater.cue)
+		_theater.cue.add_child(UIKit.button(I18n.t("Próxima luta em %d s") % ceili(_countdown), "PrimaryButton", _jump.bind(_cursor + 1)))
+	elif _done:
+		_sync_cinema()
 
 
 func _toggle_play() -> void:

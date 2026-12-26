@@ -3,8 +3,8 @@ extends Control
 ## Caixa de fala dos personagens da história (cap. 20.2, "Retrato e caixa de fala"): retrato
 ## em moldura à esquerda, nome e papel, e a fala escrita aos poucos. O retrato vem de
 ## res://assets/retratos/<id_personagem>_<expressao>.png (512×512); sem a expressão pedida usa
-## a neutra; sem nenhum arquivo desenha a silhueta. Moradores comuns não usam esta caixa (ficam
-## com o balão sobre a cabeça).
+## a neutra; sem nenhum arquivo desenha a silhueta. Moradores comuns não usam esta caixa (falam
+## em áudio, ver Voices).
 ##   hud.dialogue.show_line("rosangela_bastos", "Eu sei. Por isso que eu joguei.", "brava")
 
 const PORTRAIT_DIR := "res://assets/retratos"
@@ -123,7 +123,7 @@ func apply_options(o: Dictionary) -> void:
 
 func _update_hint() -> void:
 	var action := "Continuar" if lbl_text.visible_ratio >= 1.0 else "Ler tudo"
-	_hint.text = "%s    %s" % [Pad.label("a") if Pad.active else "E", action]
+	_hint.text = "%s    %s" % [Pad.label("a") if Pad.active else Keymap.label("interagir"), action]
 
 
 ## Caminho do arquivo de retrato de um personagem numa expressão.

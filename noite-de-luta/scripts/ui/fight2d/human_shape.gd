@@ -116,6 +116,12 @@ static func morphs(r: Rig2D) -> Dictionary:
 	o["forehead-trans"] = g.call("forehead", 0.94, 1.2, 0.5)
 	o["ear-scale"] = g.call("ear", 1.0, 1.6, 0.8)
 	o["ear-wing"] = clampf((float(f.get("ear_out", 0.22)) - 0.22) * 1.3, -0.4, 0.9)
+	if r.fem:
+		# A malha feminina de base ainda puxa para o queixo largo e o pescoço grosso do molde neutro.
+		for bias: Array in [["chin-bones", -0.30], ["chin-width", -0.28], ["head-square", -0.15], ["neck-circ", -0.30], ["eye-scale", 0.28],
+				["eye-height2", 0.18], ["nose-width2", -0.18], ["nose-width3", -0.18], ["nose-scale-depth", -0.12], ["mouth-upperlip-volume", 0.28],
+				["mouth-lowerlip-volume", 0.25], ["cheek-bones", 0.15], ["forehead-trans", -0.1]]:
+			o[bias[0]] = float(o.get(bias[0], 0.0)) + float(bias[1])
 	var extra: Dictionary = f.get("m3d", {})
 	for k: String in extra:
 		o[k] = clampf(float(o.get(k, 0.0)) + float(extra[k]), -1.5, 1.5)

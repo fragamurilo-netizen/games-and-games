@@ -32,6 +32,7 @@ var daily: Node
 var director: Node3D
 var household: Node
 var npcs: NpcManager
+var voices: Voices                 ## a fala dos moradores em áudio
 var crime: CrimeSystem
 var fx: Fx
 var gore: GoreFx                 # sangue, furos de bala, cápsulas, explosões (cap. 4.3)
@@ -148,6 +149,8 @@ func _build() -> void:
 	await _stage("mapa", "celulas")
 	var start := city.spawn
 	if costa_ok:
+		GrassField.attach(costa, city)
+		FarForest.attach(costa)
 		start = _start_point()
 		if staged:
 			await costa.preload_around(start, 1, _frame)
@@ -221,6 +224,9 @@ func _build() -> void:
 	var city_audio := CityAudio.new()
 	city_audio.name = "SomDaCidade"
 	add_child(city_audio)
+	voices = Voices.new()
+	add_child(voices)
+	voices.setup(self)
 	BeachSafety.build(world, city, sim, self)
 	rides = RideSpots.new()
 	rides.name = "BicicletasSkatesPranchas"
@@ -244,6 +250,7 @@ func _build() -> void:
 			start.y = (hit["position"] as Vector3).y
 	player.global_position = start + Vector3(0, 0.2, 0)
 	camera.set_target(player)
+	_start_extras()
 	await _stage("jogador", "cavalos")
 	horses = HorseHerds.new()
 	world.add_child(horses)
@@ -255,6 +262,10 @@ func _build() -> void:
 		wildlife.setup(self, costa)
 	camera.zoom = 22.0
 	camera._apply(true)
+	if not _is_tool():
+		var prefs := TitleScreen.load_options()
+		camera.set_view(maxi(CameraRig.VIEWS.find(String(prefs.get("visao", ""))), CameraRig.ISO))
+		player.apply_options(prefs)
 	await _stage("cavalos", "interface")
 	hud = Hud.new()
 	add_child(hud)
@@ -353,11 +364,7 @@ func _build() -> void:
 			hud.toast("Partida carregada.", "info")
 		else:
 			hud.toast("Não achei um save válido. Começando do zero.", "info")
-	var tool := false
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--tool="):
-			tool = true
-	if not tool:
+	if not _is_tool():
 		Clock.hour_changed.connect(func(_h: int) -> void: SaveGame.write(self))
 	await _stage("final", "")
 	built = true
@@ -366,9 +373,23 @@ func _build() -> void:
 	ready_to_play.emit()
 
 
+func _is_tool() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tool="):
+			return true
+	return false
+
+
 func _start_point() -> Vector3:
 	## "mundo.inicio" no config: "mapa" começa numa praça do mapa gerado de Porto Aurora, perto da
 	## fatia feita à mão; "fatia" começa no ponto de sempre.
+	var pick := String((get_meta("opcoes_inicio", {}) as Dictionary).get("inicio", ""))
+	if pick == "casa":
+		return city.spawn
+	if costa != null and pick in ["rodoviaria", "praia"]:
+		var q := _start_place(pick)
+		if q.is_finite():
+			return q
 	if costa == null or String(DB.cfg("mundo.inicio", "fatia")) != "mapa":
 		return city.spawn
 	var best := Vector3.INF
@@ -411,7 +432,8 @@ func _inputs() -> void:
 		"recarregar": [KEY_X], "modo_tiro": [KEY_N], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
 		"celular": [KEY_J], "salvar": [KEY_F5], "armario": [KEY_O],
 		"camera_aproximar": [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD], "camera_afastar": [KEY_MINUS, KEY_KP_SUBTRACT],
-		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME],
+		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME], "camera_vista": [KEY_V],
+		"trocar_acao": [KEY_Z], "trocar_ombro": [KEY_K],
 	}
 	for a in keys:
 		if InputMap.has_action(a):
@@ -427,6 +449,7 @@ func _inputs() -> void:
 			var mb := InputEventMouseButton.new()
 			mb.button_index = pair[1]
 			InputMap.action_add_event(pair[0], mb)
+	Keymap.setup()
 	# controle (DualSense, Xbox, 8BitDo...): ver scripts/core/pad.gd
 	Pad.bind_actions()
 
@@ -460,6 +483,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev.is_action_pressed("mapa") and state_map and not get_tree().paused:
 		state_map.open()
 		get_viewport().set_input_as_handled()
+	elif ev.is_action_pressed("camera_vista") and not ev.is_echo():
+		change_view((camera.view + 1) % 3)
+		get_viewport().set_input_as_handled()
+	elif ev.is_action_pressed("trocar_ombro") and camera.view == CameraRig.THIRD and player.mode == Player.FOOT:   # no carro, K é o pisca-alerta (PR 264)
+		camera.swap_shoulder()
 	elif ev.is_action_pressed("camera_padrao"):
 		if ev is InputEventJoypadButton:
 			_pad_adjusted = false
@@ -468,17 +496,26 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev is InputEventJoypadButton and ev.is_action_released("camera_padrao"):
 		if not _pad_adjusted:
 			camera.reset_view(true)
-	elif ev is InputEventMouseMotion and (ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+	elif ev is InputEventMouseMotion and not Pad.captured and (ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		# botão do meio arrastando: gira para os lados e inclina para cima e para baixo
 		camera.orbit((ev as InputEventMouseMotion).relative)
 	elif ev is InputEventMouseButton and ev.pressed:
 		var mb := ev as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_MIDDLE and mb.double_click:
+		if mb.button_index == MOUSE_BUTTON_MIDDLE and camera.view == CameraRig.THIRD:
+			camera.swap_shoulder()
+		elif mb.button_index == MOUSE_BUTTON_MIDDLE and mb.double_click:
 			camera.reset_view()
 		elif mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			# Alguns touchpads mandam frações de um passo da roda.
 			var factor := mb.factor if mb.factor > 0.0 else 1.0
 			camera.scroll(factor if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -factor, mb.ctrl_pressed)
+
+
+## Troca a vista, avisa na tela e guarda a escolha para a próxima partida.
+func change_view(v: int) -> void:
+	camera.set_view(v)
+	hud.toast(["Câmera isométrica", "3ª pessoa", "1ª pessoa"][camera.view] + "  ·  %s troca a câmera" % Keymap.label("camera_vista"), "info")
+	Hud.Preferences.store("visao", CameraRig.VIEWS[camera.view])
 
 
 func _physics_process(_delta: float) -> void:
@@ -516,8 +553,16 @@ func _process(delta: float) -> void:
 	var mouse := get_viewport().get_mouse_position()
 	if Pad.active:
 		_pad_frame(delta)
-		mouse = camera.cam.unproject_position(player.aim_point)
+		if not camera.is_perspective():
+			mouse = camera.cam.unproject_position(player.aim_point)
+	if camera.is_perspective():
+		mouse = get_viewport().get_visible_rect().size * 0.5
+		if not player.aim_lock:
+			_center_aim()
+	elif Pad.active:
+		player.free_aim = false
 	elif not player.aim_lock:
+		player.free_aim = false
 		player.aim_point = camera.ground_point(mouse, player.global_position.y)
 	# binóculo: a câmera vai até onde o mouse aponta
 	if player.binoculars:
@@ -554,6 +599,24 @@ func _process(delta: float) -> void:
 		_update_lights(focus)
 
 
+## Em 1ª e 3ª pessoa o tiro, o arremesso e o golpe vão para o centro da tela.
+func _center_aim() -> void:
+	var skip: Array[RID] = [player.get_rid()]
+	if camera.target is CollisionObject3D and camera.target != player:
+		skip.append((camera.target as CollisionObject3D).get_rid())
+	if player.carrying:
+		skip.append(player.carrying.get_rid())
+	var hit := camera.center_hit(skip)
+	player.free_aim = true
+	player.aim_point = hit["ponto"]
+	player.aim_body = hit["corpo"] as NpcBody
+	if hit["corpo"] == null:
+		# céu: longe na direção do olhar, mas o arremesso cai na altura do chão
+		player.aim_sky = true
+	else:
+		player.aim_sky = false
+
+
 ## A pé e dirigindo, o direito gira e aproxima. Mirar empresta o analógico à arma.
 func _pad_frame(delta: float) -> void:
 	Pad.update_light(delta, player.health, _wanted)
@@ -561,6 +624,15 @@ func _pad_frame(delta: float) -> void:
 		return
 	var rs := Input.get_vector("olhar_esq", "olhar_dir", "olhar_cima", "olhar_baixo", Pad.DEAD)
 	var held := Input.is_action_pressed("camera_padrao")
+	if camera.is_perspective():
+		if player.binoculars and held:
+			camera.zoom_by(exp(rs.y * 1.45 * delta))
+			_pad_adjusted = _pad_adjusted or absf(rs.y) > 0.06
+		else:
+			# a mira passa mais devagar por cima de uma pessoa
+			var slow := 0.5 if player.aim and is_instance_valid(player.aim_body) else 1.0
+			camera.look_stick(rs * slow, delta)
+		return
 	var aiming := player.mode == Player.FOOT and (player.aim or Input.is_action_pressed("atacar"))
 	if player.binoculars and held:
 		if absf(rs.y) > 0.06:
@@ -651,6 +723,7 @@ func _update_cut() -> void:
 	var inside := b != null and bool(info["inside"]) and on_foot
 	camera.indoor = inside
 	camera.set_silhouette(on_foot)
+	var open_view := camera.is_perspective()
 	if inside:
 		npcs.set_observer(b.bid, info["floor"], info["unit"])
 	else:
@@ -658,6 +731,9 @@ func _update_cut() -> void:
 	var active: Building = b if inside else null
 	if consequences:
 		consequences.observe(active, String(info["unit"]))
+	if open_view:
+		# em 1ª e 3ª pessoa as paredes, os andares de cima e o telhado ficam no lugar
+		active = null
 	if active != _cut:
 		if is_instance_valid(_cut):
 			_cut.set_cut(-1)
@@ -842,6 +918,7 @@ func place_name(p: Vector3) -> String:
 func _civic_down(kind: String) -> Dictionary:
 	## Fora da fatia feita à mão: preso vai para a delegacia (ou batalhão) mais perto, quem apagou
 	## acorda no hospital ou UPA mais perto. Público não cobra; particular cobra a conta.
+	## Só calcula: quem cobra e leva é _finish_down, depois da escolha na tela de volta.
 	if costa == null or interiors == null or interiors.civic == null:
 		return {}
 	var p := player.global_position
@@ -852,21 +929,54 @@ func _civic_down(kind: String) -> Dictionary:
 	if e.is_empty():
 		return {}
 	var porta: Vector3 = e["porta"]
-	costa.preload_around(porta, 1)
-	porta.y = costa.ground_height(porta.x, porta.z) + 0.5
-	var msg := ""
+	var nome := String(e["nome"])
+	var o := {"where": porta, "civic": true, "nome": nome, "icone": "delegacia" if preso else "hospital"}
 	if preso:
-		var cost := int(Game.money * 0.2)
-		Game.add_money(-cost)
-		player.ammo = mini(player.ammo, 12)
-		msg = "PRESO · levado para %s, fiança de R$ %d. Solto na manhã seguinte." % [String(e["nome"]), cost]
+		o["id"] = "delegacia"
+		o["cost"] = int(Game.money * 0.2)
+		o["msg"] = "PRESO · levado para %s, fiança de R$ %d. Solto na manhã seguinte." % [nome, o["cost"]]
+		o["texto"] = "Fiança de R$ %d. Você sai na manhã seguinte." % o["cost"]
+		o["limita_municao"] = true
 	elif String(e["rede"]) == "publica":
-		msg = "VOCÊ APAGOU · acordou em %s. Atendimento pelo SUS." % String(e["nome"])
+		o["id"] = "hospital"
+		o["cost"] = 0
+		o["msg"] = "VOCÊ APAGOU · acordou em %s. Atendimento pelo SUS." % nome
+		o["texto"] = "Atendimento pelo SUS, sem custo."
 	else:
-		var cost := maxi(int(Game.money * 0.1), mini(Game.money, 350))
-		Game.add_money(-cost)
-		msg = "VOCÊ APAGOU · acordou em %s, conta de R$ %d." % [String(e["nome"]), cost]
-	return {"porta": porta, "msg": msg}
+		o["id"] = "hospital"
+		o["cost"] = maxi(int(Game.money * 0.1), mini(Game.money, 350))
+		o["msg"] = "VOCÊ APAGOU · acordou em %s, conta de R$ %d." % [nome, o["cost"]]
+		o["texto"] = "Hospital particular: conta de R$ %d." % o["cost"]
+	return o
+
+
+## Lugares para onde o jogador pode voltar depois de apagar ou ser preso, o padrão primeiro.
+func down_options(kind: String) -> Array:
+	var out: Array = []
+	var civ := _civic_down(kind)
+	if not civ.is_empty():
+		out.append(civ)
+	var home: Building = city.index.building(int(sim.player_home.get("bid", -1)))
+	if kind == "preso":
+		if civ.is_empty():
+			var cost := int(Game.money * 0.2)
+			var del: Building = null
+			for b: Building in city.buildings:
+				if b.display_name.to_lower().contains("delegacia") or str(b.lot.get("predio", "")) == "delegacia":
+					del = b
+			out.append({"id": "delegacia", "icone": "delegacia", "nome": del.display_name if del else "Delegacia",
+				"where": del.entrance_world if del else city.spawn, "cost": cost, "confisca": true,
+				"msg": "PRESO · fiança de R$ %d. Solto na manhã seguinte." % cost,
+				"texto": "Fiança de R$ %d e as armas apreendidas. Você sai na manhã seguinte." % cost})
+	else:
+		var cost := int(Game.money * 0.1)
+		out.append({"id": "casa", "icone": "casa", "nome": "Em casa", "where": home.entrance_world if home else city.spawn,
+			"cost": cost, "msg": "VOCÊ APAGOU · acordou em casa, R$ %d a menos." % cost,
+			"texto": "Alguém te levou para casa. R$ %d a menos na carteira." % cost})
+	if FileAccess.file_exists(SaveGame.PATH):
+		out.append({"id": "salvamento", "icone": "salvar", "nome": "Último salvamento",
+			"texto": "Volta para a partida gravada. O que aconteceu depois dela se perde."})
+	return out
 
 
 func on_player_down(kind: String) -> void:
@@ -879,33 +989,108 @@ func on_player_down(kind: String) -> void:
 		player.release_for_teleport()
 	elif player.mode == Player.DRIVE:
 		player._exit_vehicle(true)
-	var where: Vector3
-	var msg := ""
-	var civ := _civic_down(kind)
-	if not civ.is_empty():
-		where = civ["porta"]
-		msg = civ["msg"]
-	elif kind == "preso":
-		var cost := int(Game.money * 0.2)
-		Game.add_money(-cost)
-		var del: Building = null
-		for b: Building in city.buildings:
-			if b.display_name.to_lower().contains("delegacia") or str(b.lot.get("predio", "")) == "delegacia":
-				del = b
-		where = del.entrance_world if del else city.spawn
-		msg = "PRESO · fiança de R$ %d. Solto na manhã seguinte." % cost
+	var opts := down_options(kind)
+	# Na partida de verdade, a tela de volta deixa escolher; nos testes (e com a opção desligada)
+	# vai direto para o primeiro lugar, como sempre foi.
+	if not _is_tool_run() and hud and bool(TitleScreen.load_options().get("escolher_volta", true)):
+		hud.show_down(kind, opts, func(o: Dictionary) -> void: _finish_down(kind, o))
+		return
+	_finish_down(kind, opts[0])
+
+
+func _finish_down(kind: String, o: Dictionary) -> void:
+	if String(o.get("id", "")) == "salvamento":
+		_down = false
+		reload_save()
+		return
+	Game.add_money(-int(o.get("cost", 0)))
+	if o.get("limita_municao", false):
+		player.ammo = mini(player.ammo, 12)
+	if o.get("confisca", false):
 		player.confiscate_weapons()
+	var where: Vector3 = o["where"]
+	if o.get("civic", false):
+		costa.preload_around(where, 1)
+		where.y = costa.ground_height(where.x, where.z) + 0.5
 	else:
-		var cost := int(Game.money * 0.1)
-		Game.add_money(-cost)
-		var home: Building = city.index.building(int(sim.player_home.get("bid", -1)))
-		where = home.entrance_world if home else city.spawn
-		msg = "VOCÊ APAGOU · acordou em casa, R$ %d a menos." % cost
+		where = sidewalk_near(where)
 	crime.clear()
 	Clock.advance(6 * 60.0)
 	player.health = 100.0
-	player.global_position = where if not civ.is_empty() else sidewalk_near(where)
+	player.global_position = where
 	player.velocity = Vector3.ZERO
 	camera.set_target(player)
-	hud.toast(msg, "crime")
+	hud.toast(String(o.get("msg", "")), "crime" if kind == "preso" else "saude")
 	_down = false
+
+
+## Troca a partida atual pela gravada no disco (tela de volta, "Último salvamento").
+func reload_save() -> void:
+	var main := get_parent()
+	get_tree().paused = false
+	if main and main.has_method("start_game"):
+		queue_free()
+		main.call_deferred("start_game", {"continuar": true})
+
+
+func _is_tool_run() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tool="):
+			return true
+	return false
+
+
+## Rodoviária ou praia (escolha de "onde começar" na partida nova): a mais perto da fatia.
+func _start_place(pick: String) -> Vector3:
+	var ref := city.spawn
+	var best := Vector3.INF
+	var bd := INF
+	if pick == "rodoviaria":
+		for a: Dictionary in costa.data.meta.get("areas", []):
+			if String(a["tipo"]) != "rodoviaria":
+				continue
+			var c: Array = a["c"]
+			var q := Vector3(float(c[0]), 0, float(c[1]))
+			# na calçada da frente, meia quadra para fora do pátio
+			q += Vector3(0, 0, float(a.get("d", 80.0)) * 0.5 + 6.0).rotated(Vector3.UP, float(a.get("rot", 0.0)))
+			if q.distance_to(ref) < bd:
+				bd = q.distance_to(ref)
+				best = q
+	else:
+		var sea := float(costa.data.meta.get("nivel_mar", 0.0))
+		for praia: Dictionary in costa.data.meta.get("praias", []):
+			var pts: Array = praia.get("pts", [])
+			if pts.is_empty():
+				continue
+			var pt: Array = pts[pts.size() / 2]
+			var q := Vector3(float(pt[0]), 0, float(pt[1]))
+			var d := q.distance_to(ref) * (1.0 if praia.get("urbana", false) else 1.6)
+			if d >= bd:
+				continue
+			# a areia fica para o lado de dentro da normal (que aponta para o mar)
+			var n := Vector3(float(pt[2]), 0, float(pt[3]))
+			for k: float in [0.5, 0.3, 0.1, -0.3]:
+				var t := q - n * float(pt[4]) * k
+				if costa.ground_height(t.x, t.z) > sea + 0.4:
+					q = t
+					break
+			bd = d
+			best = q
+	if best.is_finite():
+		best.y = costa.ground_height(best.x, best.z) + 0.5
+	return best
+
+
+## Partida nova: começar na porta de casa e na hora escolhidas no começo.
+func _start_extras() -> void:
+	var o: Dictionary = get_meta("opcoes_inicio", {})
+	if o.get("continuar", false):
+		return
+	if String(o.get("inicio", "")) == "casa":
+		var home: Building = city.index.building(int(sim.player_home.get("bid", -1)))
+		if home:
+			player.global_position = sidewalk_near(home.entrance_world)
+	var hour := float(o.get("hora_inicio", -1.0))
+	if hour >= 0.0:
+		var now := Clock.minute_of_day()
+		Clock.advance(fposmod(hour * 60.0 - now, 1440.0))

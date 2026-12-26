@@ -13,7 +13,8 @@ extends RefCounted
 
 const USOS := ["escola", "creche", "faculdade", "posto_saude", "upa", "hospital", "bombeiros", "delegacia",
 	"base_policia", "batalhao", "hotel", "pousada", "supermercado", "atacarejo", "salas_comerciais",
-	"kitnets", "apartamentos_alto"]
+	"kitnets", "apartamentos_alto", "rodoviaria", "aeroporto", "boxes", "torre_controle", "arquibancada",
+	"centro_medico", "bilheteria", "veterinaria", "hangar", "recepcao_camping", "banheiros_camping"]
 
 const C_VOID := InteriorGen.C_VOID
 const C_ROOM := InteriorGen.C_ROOM
@@ -417,6 +418,28 @@ static func build(c: InteriorGen.Ctx, uso: String) -> void:
 			_kitnets(c)
 		"apartamentos_alto":
 			_apartamentos_alto(c)
+		"rodoviaria":
+			_rodoviaria(c)
+		"aeroporto":
+			_aeroporto(c)
+		"boxes":
+			_boxes(c)
+		"torre_controle":
+			_control_tower(c)
+		"arquibancada":
+			_grandstand(c)
+		"centro_medico":
+			_track_medical(c)
+		"bilheteria":
+			_ticket_office(c)
+		"veterinaria":
+			_vet_hospital(c)
+		"hangar":
+			_hangar(c)
+		"recepcao_camping":
+			_camp_reception(c)
+		"banheiros_camping":
+			_camp_baths(c)
 
 
 static func _wc_pair(c: InteriorGen.Ctx, unit := "publico") -> Array:
@@ -972,6 +995,482 @@ static func _market(c: InteriorGen.Ctx, uso: String) -> void:
 		{"job": "seguranca", "vagas": 1}]
 	if uso == "atacarejo":
 		c.jobs.append({"job": "operador_empilhadeira", "vagas": 1 + area / 400})
+
+
+# =================================================================== rodoviária e aeroporto
+
+static func _shop(c: InteriorGen.Ctx, loja: String, w: int, mn := 4) -> Dictionary:
+	## Loja do terminal: cada uma é uma unidade própria (loja_1, loja_2...), como nas salas comerciais.
+	var n := int(c.get_meta("lojas_terminal", 0)) + 1
+	c.set_meta("lojas_terminal", n)
+	return _it("loja", w, mn, {"loja": loja, "unit": "loja_%d" % n})
+
+
+static func _apron_doors(c: InteriorGen.Ctx, fi: int, p: CPlan, rm: InteriorGen.Room, every: int) -> void:
+	## Portas para a plataforma (ônibus) ou para o pátio (avião) na parede do fundo da sala.
+	var g: InteriorGen.Grid = c.grids[fi]
+	var cells := InteriorGen._edge_cells(c, fi, rm, p.fr.grid_side("fundo"))
+	for i in range(every / 2, cells.size(), every):
+		var cl: Vector2i = cells[i]
+		g.put(cl.x, cl.y, C_DOOR)
+
+
+static func _name_rooms(made: Array, tipo: String, names: Array, setor: String, rng: RandomNumberGenerator) -> void:
+	## Guichê e balcão de cada viação ou companhia aérea levam o nome dela no def.
+	var pool := names.duplicate()
+	var k := rng.randi() % maxi(1, pool.size())
+	for rm: InteriorGen.Room in made:
+		if rm.tipo == tipo and not pool.is_empty():
+			rm.extra["empresa"] = String(pool[k % pool.size()])
+			rm.extra["setor"] = setor
+			k += 1
+
+
+static func _travel_cfg() -> Dictionary:
+	if FileAccess.file_exists("res://data/world/viagens.json"):
+		return JSON.parse_string(FileAccess.get_file_as_string("res://data/world/viagens.json"))
+	return {}
+
+
+static func _rodoviaria(c: InteriorGen.Ctx) -> void:
+	## Saguão comprido no meio; do lado da rua os guichês das viações, lanchonete, farmácia,
+	## banca e guarda-volumes; do lado das plataformas a sala de embarque com as portas para os
+	## ônibus. Em cima, restaurante e administração.
+	c.kind = "servico"
+	var p := _plan(c, clampi(p_cw(c, 8), 4, 10))
+	var empresas: Array = _travel_cfg().get("rodoviaria", {}).get("empresas", ["Viação Costa Verde"])
+	for fi in c.nfl:
+		var fa: Array
+		var fb: Array
+		if fi == 0:
+			var lobby := _it("saguao_rodoviaria", 10, 6)
+			var guiches: Array = []
+			for k in mini(4, empresas.size()):
+				guiches.append(_it("guiche_viacao", 3, 3, {"janelas": 0}))
+			fa = _front(p, lobby, guiches + _shuffle(c, [_shop(c, "lanchonete", 6), _shop(c, "farmacia", 5), _shop(c, "variedades", 5), _it("guarda_volumes", 4, 3, {"janelas": 0})]) + _wc_pair(c), c.rng)
+			var emb := _it("sala_embarque_rodoviaria", 26, 10)
+			emb["fixo"] = true
+			fb = [emb, _shop(c, "lanchonete", 5), _it("administracao", 5, 3, {"unit": "restrito"}), _it("sala_motoristas", 4, 3, {"unit": "restrito"})] + _wc_pair(c)
+		else:
+			fa = [_shop(c, "restaurante", 12, 6), _it("administracao", 6, 3, {"unit": "restrito"}), _it("sala_reuniao", 4, 3, {"unit": "restrito"}), _it("copa", 3, 2, {"unit": "restrito"})] + _wc_pair(c)
+			fb = [_shop(c, "acaiteria", 5), _shop(c, "lanchonete", 6), _it("almoxarifado", 4, 3, {"unit": "restrito"})] + _wc_pair(c)
+		var made := _floor(c, fi, p, fa, fb, "saguao_rodoviaria")
+		if fi == 0:
+			var lb := _lobby_of(made["a"], "saguao_rodoviaria")
+			if lb:
+				_main_door(c, lb, true)
+			_name_rooms(made["a"], "guiche_viacao", empresas, "rodoviaria", c.rng)
+			var em := _lobby_of(made["b"], "sala_embarque_rodoviaria")
+			if em:
+				_apron_doors(c, 0, p, em, 5)
+	c.tags = ["rodoviaria", "terminal"]
+	c.hours = [0, 24]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "bilheteiro", "vagas": 4}, {"job": "seguranca", "vagas": 2}, {"job": "zelador", "vagas": 2}]
+
+
+static func p_cw(c: InteriorGen.Ctx, want: int) -> int:
+	## Largura do saguão: cabe no prédio deixando faixas de pelo menos 6 células.
+	var V := mini(c.w, c.d) - 2
+	return mini(want, maxi(3, V - 2 - 12))
+
+
+static func _fill_shops(c: InteriorGen.Ctx, items: Array, total: int, kinds: Array, w: int) -> Array:
+	## Completa a faixa com lojas de largura w (cada uma com unidade própria) até ocupar total.
+	var used := 0
+	for it: Dictionary in items:
+		used += int(it.get("w", 4)) + 1
+	var out := items.duplicate()
+	var k := c.rng.randi() % kinds.size()
+	while used + w + 1 <= total:
+		out.append(_shop(c, String(kinds[k % kinds.size()]), w, mini(w, 4)))
+		used += w + 1
+		k += 1
+	return out
+
+
+static func _fill_rooms(items: Array, filler: Array, total: int) -> Array:
+	## Completa a faixa com salas (sem unidade de loja) até ocupar total.
+	var used := 0
+	for it: Dictionary in items:
+		used += int(it.get("w", 4)) + 1
+	var out := items.duplicate()
+	var k := 0
+	while used + int(filler[k % filler.size()]["w"]) + 1 <= total:
+		var f: Dictionary = (filler[k % filler.size()] as Dictionary).duplicate()
+		out.append(f)
+		used += int(f["w"]) + 1
+		k += 1
+	return out
+
+
+static func _aeroporto(c: InteriorGen.Ctx) -> void:
+	## Terminal de passageiros. Térreo: do lado da rua o salão de check-in (com a entrada),
+	## lojas, locadora e a Polícia Federal; do lado do pátio a restituição de bagagem, a inspeção
+	## de segurança e as salas de embarque com os portões. 1º andar: praça de alimentação, sala
+	## VIP, mirante e mais portões. 2º: administração e centro de operações. As faixas são
+	## completadas com lojas e salas de tamanho normal, para nenhum cômodo virar um galpão.
+	c.kind = "servico"
+	var p := _plan(c, clampi(p_cw(c, 10), 4, 12))
+	var air: Dictionary = _travel_cfg().get("aeroporto", {})
+	var empresas: Array = air.get("empresas", ["Atlântica Linhas Aéreas"])
+	var U := p.fr.U
+	var food := ["lanchonete", "restaurante", "acaiteria", "lanchonete", "pizzaria"]
+	var retail := ["farmacia", "perfumaria", "papelaria", "loja_roupa", "joalheria", "otica", "lanchonete", "assistencia_celular", "loja_calcados"]
+	var gate_w := clampi(U / 7, 18, 44)
+	for fi in c.nfl:
+		var fa: Array
+		var fb: Array
+		if fi == 0:
+			var lobby := _it("checkin", clampi(U / 5, 14, 64), 8)
+			var others := _shuffle(c, [_it("locadora_carros", 8, 4), _shop(c, "agencia_banco", 8), _it("policia_federal", 8, 4, {"unit": "restrito"}),
+				_shop(c, "lanchonete", 10)]) + _wc_pair(c)
+			others = _fill_shops(c, others, U - int(lobby["w"]) - 1 - p.band_range(0).x, retail, 10)
+			fa = _front(p, lobby, others, c.rng)
+			var bag := _it("restituicao_bagagem", clampi(U / 8, 14, 40), 8, {"fixo": true})
+			var sec := _it("inspecao_seguranca", clampi(U / 20, 6, 16), 5, {"fixo": true})
+			fb = [bag, sec]
+			for k in 3 if U >= 200 else 1:
+				fb.append(_it("sala_embarque_aeroporto", gate_w, 10, {"fixo": true}))
+			fb = _fill_shops(c, fb + _wc_pair(c), U - 2, food + retail, 10)
+		elif fi == 1:
+			fa = [_it("sala_vip", 24, 8), _shop(c, "restaurante", 16, 8)] + _wc_pair(c)
+			fa = _fill_shops(c, fa, U - 2, food, 12)
+			fb = [_it("mirante", clampi(U / 6, 12, 40), 8)]
+			for k in 2 if U >= 200 else 1:
+				fb.append(_it("sala_embarque_aeroporto", gate_w, 10))
+			fb = _fill_shops(c, fb + _wc_pair(c), U - 2, retail, 10)
+		else:
+			fa = [_it("centro_operacoes", 30, 8, {"unit": "restrito"}), _it("sala_reuniao", 8, 4, {"unit": "restrito"}), _it("copa", 6, 3, {"unit": "restrito"})] + _wc_pair(c)
+			fa = _fill_rooms(fa, [_it("administracao", 12, 5, {"unit": "restrito"}), _it("sala_reuniao", 8, 4, {"unit": "restrito"})], U - 2)
+			fb = [_it("mirante", clampi(U / 6, 12, 40), 8), _it("vestiario", 10, 3, {"unit": "restrito"}), _it("almoxarifado", 8, 3, {"unit": "restrito"})]
+			fb = _fill_rooms(fb, [_it("administracao", 12, 5, {"unit": "restrito"}), _it("almoxarifado", 8, 3, {"unit": "restrito"})], U - 2)
+		var made := _floor(c, fi, p, fa, fb, "saguao_aeroporto" if fi == 0 else "saguao_aeroporto_alto")
+		if fi == 0:
+			var lb := _lobby_of(made["a"], "checkin")
+			if lb:
+				_main_door(c, lb, true)
+				# mais duas portas largas na fachada do check-in (táxi e estacionamento)
+				var g: InteriorGen.Grid = c.grids[0]
+				var cells := InteriorGen._edge_cells(c, 0, lb, p.fr.grid_side("frente"))
+				for k in [cells.size() / 5, cells.size() * 4 / 5]:
+					if k > 0 and k < cells.size() - 1:
+						var cl: Vector2i = cells[k]
+						g.put(cl.x, cl.y, C_DOOR)
+						var c2: Vector2i = cells[k + 1]
+						g.put(c2.x, c2.y, C_DOOR)
+				lb.extra["empresa"] = String(empresas[0])
+				lb.extra["setor"] = "aeroporto"
+		for rm: InteriorGen.Room in made["b"]:
+			if rm.tipo == "sala_embarque_aeroporto":
+				if fi == 0:
+					_apron_doors(c, 0, p, rm, 12)
+				rm.extra["setor"] = "aeroporto"
+				rm.extra["empresa"] = String(empresas[0])
+	c.tags = ["aeroporto", "terminal"]
+	c.hours = [0, 24]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "agente_aeroporto", "vagas": 10}, {"job": "agente_seguranca_aeroporto", "vagas": 6}, {"job": "policial_federal", "vagas": 2},
+		{"job": "operador_bagagem", "vagas": 6}, {"job": "atendente_locadora", "vagas": 2}, {"job": "seguranca", "vagas": 3}, {"job": "zelador", "vagas": 4}]
+
+
+# =================================================================== autódromo, zoológico e hangar
+
+static func _venue_cfg() -> Dictionary:
+	if FileAccess.file_exists("res://data/world/lugares.json"):
+		return JSON.parse_string(FileAccess.get_file_as_string("res://data/world/lugares.json"))
+	return {}
+
+
+static func _wide_front(c: InteriorGen.Ctx, fi: int, p: CPlan, rm: InteriorGen.Room, frac: float) -> void:
+	## Portão largo na fachada (box, hangar): a fração do meio da parede da frente vira porta.
+	var g: InteriorGen.Grid = c.grids[fi]
+	var cells := InteriorGen._edge_cells(c, fi, rm, p.fr.grid_side("frente"))
+	var n := int(cells.size() * frac)
+	var k0 := (cells.size() - n) / 2
+	for i in range(k0, k0 + n):
+		var cl: Vector2i = cells[i]
+		g.put(cl.x, cl.y, C_DOOR)
+
+
+static func _boxes(c: InteriorGen.Ctx) -> void:
+	## Prédio dos boxes: no térreo, do lado da pista, um box por equipe (portão largo, elevador
+	## de carro, pneus, ferramentas e o painel da equipe); atrás, telemetria e sala de cada
+	## equipe. Em cima, hospitalidade, sala de imprensa e salas de reunião.
+	c.kind = "servico"
+	var p := _plan(c, 2)
+	var teams: Array = _shuffle(c, _venue_cfg().get("equipes", ["Equipe Costa Verde"]))
+	var U := p.fr.U
+	var nbox := clampi(U / 11, 1, 24)
+	for fi in c.nfl:
+		var fa: Array = []
+		var fb: Array = []
+		if fi == 0:
+			for k in nbox:
+				fa.append(_it("box_equipe", 10, 6, {"unit": "box_%d" % (k + 1), "janelas": 0, "fixo": true}))
+			fa = _fill_rooms(fa, [_it("almoxarifado", 6, 3, {"unit": "restrito"})], U - 2)
+			for k in nbox:
+				fb.append(_it("sala_telemetria" if k % 2 == 0 else "sala_equipe", 10, 4, {"unit": "box_%d" % (k + 1)}))
+			fb += _wc_pair(c, "restrito")
+		else:
+			fa = [_it("hospitalidade", clampi(U / 3, 10, 60), 6), _it("sala_imprensa", 14, 6), _it("copa", 4, 2, {"unit": "restrito"})] + _wc_pair(c)
+			fa = _fill_rooms(fa, [_it("hospitalidade", 14, 6)], U - 2)
+			fb = [_it("sala_reuniao", 8, 4), _it("sala_comissarios", 8, 4, {"unit": "restrito"}), _it("vestiario", 8, 3, {"unit": "restrito"})] + _wc_pair(c)
+			fb = _fill_rooms(fb, [_it("sala_reuniao", 8, 4), _it("sala_imprensa", 10, 5)], U - 2)
+		var made := _floor(c, fi, p, fa, fb, "circulacao", "restrito" if fi == 0 else "publico")
+		if fi == 0:
+			var k := 0
+			for rm: InteriorGen.Room in made["a"]:
+				if rm.tipo == "box_equipe":
+					_wide_front(c, 0, p, rm, 0.6)
+					rm.extra["empresa"] = String(teams[k % teams.size()])
+					rm.extra["setor"] = "equipe"
+					k += 1
+			for rm: InteriorGen.Room in made["b"]:
+				if rm.unit.begins_with("box_"):
+					var n := int(rm.unit.trim_prefix("box_")) - 1
+					rm.extra["empresa"] = String(teams[n % teams.size()])
+					rm.extra["setor"] = "equipe"
+	c.tags = ["autodromo", "boxes", "grande"]
+	c.hours = [7, 20]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "mecanico_corrida", "vagas": nbox * 3}, {"job": "engenheiro_pista", "vagas": maxi(1, nbox)},
+		{"job": "seguranca", "vagas": 2}, {"job": "zelador", "vagas": 2}]
+
+
+static func _control_tower(c: InteriorGen.Ctx) -> void:
+	## Torre de controle. No autódromo: recepção no térreo, cronometragem e imprensa no meio,
+	## direção de prova e comissários no último andar, com vista para a reta. No aeroporto:
+	## controle de aproximação no meio e a cabine dos controladores de voo no alto.
+	c.kind = "servico"
+	var air := String(c.spec.get("lugar", "")) == "aeroporto"
+	var p := _plan(c, 2)
+	var U := p.fr.U
+	for fi in c.nfl:
+		var fa: Array
+		var fb: Array
+		if fi == 0:
+			fa = _front(p, _it("recepcao", maxi(4, U / 3), 3), [_it("sala_comissarios", 5, 3, {"unit": "restrito"})], c.rng)
+			fb = [_it("almoxarifado", 3, 2, {"unit": "restrito"})] + _wc_pair(c)
+		elif fi == c.nfl - 1:
+			fa = [_it("cabine_controle_aereo" if air else "direcao_prova", maxi(6, U - 8), 5, {"unit": "restrito", "fixo": true}),
+				_it("sala_comissarios" if not air else "sala_reuniao", 5, 3, {"unit": "restrito"})]
+			fb = [_it("sala_cronometragem" if not air else "sala_meteorologia", maxi(4, U / 2), 3, {"unit": "restrito"}), _it("copa", 3, 2, {"unit": "restrito"})]
+		else:
+			var mid := ("sala_cronometragem" if fi % 2 == 1 else "sala_imprensa") if not air else ("controle_aproximacao" if fi % 2 == 1 else "administracao")
+			fa = [_it(mid, maxi(5, U - 6), 4, {"unit": "restrito"})]
+			fb = [_it("sala_reuniao", 5, 3, {"unit": "restrito"})] + _wc_pair(c)
+		var made := _floor(c, fi, p, fa, fb if p.b > 0 else [], "circulacao")
+		if fi == 0:
+			var lb := _lobby_of(made["a"], "recepcao")
+			if lb:
+				_main_door(c, lb)
+	if air:
+		c.tags = ["aeroporto", "torre_controle"]
+		c.hours = [0, 24]
+		c.days = [0, 1, 2, 3, 4, 5, 6]
+		c.jobs = [{"job": "controlador_voo", "vagas": 6}, {"job": "meteorologista", "vagas": 1}, {"job": "vigilante", "vagas": 1}]
+		return
+	c.tags = ["autodromo", "torre_controle"]
+	c.hours = [7, 20]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "diretor_prova", "vagas": 1}, {"job": "cronometrista", "vagas": 3}, {"job": "fiscal_pista", "vagas": 6},
+		{"job": "recepcionista", "vagas": 1}]
+
+
+static func _grandstand(c: InteriorGen.Ctx) -> void:
+	## Embaixo da arquibancada: corredor comprido com lanchonetes, bares, banheiros e o posto
+	## de primeiros socorros; nos andares de cima, os camarotes de frente para a pista.
+	c.kind = "servico"
+	var p := _plan(c, clampi(p_cw(c, 5), 3, 6))
+	var U := p.fr.U
+	var ncam := 0
+	for fi in c.nfl:
+		var fa: Array
+		var fb: Array
+		if fi == 0:
+			fa = [_it("enfermaria", 8, 4, {"unit": "restrito"}), _it("administracao", 6, 3, {"unit": "restrito"})] + _wc_pair(c)
+			fa = _fill_shops(c, fa, U - 2, ["lanchonete", "bar", "lanchonete", "acaiteria", "pizzaria"], 12)
+			# do lado de fora só algumas lojas; o resto é banheiro, depósito e vestiário
+			fb = _wc_pair(c) + [_it("almoxarifado", 6, 3, {"unit": "restrito"}), _it("vestiario", 8, 3, {"unit": "restrito"})]
+			fb = _fill_shops(c, fb, mini(U - 2, 70), ["bar", "loja_roupa", "lanchonete"], 12)
+			fb = _fill_shops(c, fb, U - 2, ["lanchonete", "bar", "acaiteria"], 14)
+		else:
+			fa = []
+			var w := 16
+			var room := U - 2
+			while room >= w + 1:
+				ncam += 1
+				fa.append(_it("camarote", w, 6, {"unit": "camarote_%d" % ncam}))
+				room -= w + 1
+			fb = [_it("hospitalidade", clampi(U / 4, 10, 40), 6), _it("copa", 6, 3, {"unit": "restrito"})] + _wc_pair(c)
+			fb = _fill_rooms(fb, [_it("hospitalidade", 18, 6)], U - 2)
+		var made := _floor(c, fi, p, fa, fb, "circulacao_arquibancada")
+		if fi == 0:
+			# entradas nas duas pontas do corredor
+			var cells := InteriorGen._edge_cells(c, 0, made["corr"], p.fr.grid_side("esq"))
+			if not cells.is_empty():
+				var cl: Vector2i = cells[cells.size() / 2]
+				c.grids[0].put(cl.x, cl.y, C_MAIN)
+			cells = InteriorGen._edge_cells(c, 0, made["corr"], p.fr.grid_side("dir"))
+			if not cells.is_empty():
+				var cr: Vector2i = cells[cells.size() / 2]
+				c.grids[0].put(cr.x, cr.y, C_MAIN)
+	c.tags = ["autodromo", "arquibancada", "grande"]
+	c.hours = [7, 20]
+	c.days = [0, 5, 6]
+	c.jobs = [{"job": "seguranca", "vagas": 6}, {"job": "socorrista", "vagas": 2}, {"job": "garcom", "vagas": maxi(2, ncam)}, {"job": "zelador", "vagas": 4}]
+
+
+static func _track_medical(c: InteriorGen.Ctx) -> void:
+	## Centro médico do autódromo: emergência com dois leitos, raio-x e observação.
+	c.kind = "servico"
+	var p := _plan(c, 2)
+	for fi in c.nfl:
+		var fa: Array
+		var fb: Array
+		if fi == 0:
+			fa = _front(p, _it("recepcao_saude", 5, 3), [_it("sala_emergencia", 8, 5, {"unit": "restrito"}), _it("consultorio", 4, 3)], c.rng)
+			fb = [_it("raio_x", 5, 3, {"unit": "restrito"}), _it("observacao", 6, 4, {"unit": "restrito"}), _it("posto_enfermagem", 3, 2, {"unit": "restrito"})] + _wc_pair(c)
+		else:
+			fa = [_it("administracao", 6, 3, {"unit": "restrito"}), _it("repouso_plantao", 5, 3, {"unit": "restrito"})]
+			fb = [_it("almoxarifado", 4, 3, {"unit": "restrito"}), _it("vestiario", 4, 3, {"unit": "restrito"})]
+		var made := _floor(c, fi, p, fa, fb if p.b > 0 else [], "circulacao_saude")
+		if fi == 0:
+			var lb := _lobby_of(made["a"], "recepcao_saude")
+			if lb:
+				_main_door(c, lb, true)
+	c.tags = ["autodromo", "saude", "centro_medico"]
+	c.hours = [7, 20]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "medico", "vagas": 2}, {"job": "enfermeiro", "vagas": 2}, {"job": "socorrista", "vagas": 4}]
+
+
+static func _ticket_office(c: InteriorGen.Ctx) -> void:
+	## Bilheteria e entrada (zoológico ou autódromo): guichês e catracas, loja de lembranças,
+	## guarda-volumes e banheiros.
+	c.kind = "servico"
+	var p := _plan(c, 2)
+	var U := p.fr.U
+	for fi in c.nfl:
+		var fa: Array
+		var fb: Array
+		if fi == 0:
+			fa = _front(p, _it("bilheteria", maxi(6, U / 2), 4), [_shop_room(c, "loja_lembrancas", maxi(4, U / 4))], c.rng)
+			fb = [_it("guarda_volumes", 4, 3, {"janelas": 0}), _it("administracao", 4, 3, {"unit": "restrito"})] + _wc_pair(c)
+		else:
+			fa = [_it("administracao", maxi(5, U / 2), 3, {"unit": "restrito"}), _it("sala_reuniao", 4, 3, {"unit": "restrito"})]
+			fb = [_it("copa", 3, 2, {"unit": "restrito"}), _it("almoxarifado", 4, 3, {"unit": "restrito"})]
+		var made := _floor(c, fi, p, fa, fb if p.b > 0 else [], "circulacao")
+		if fi == 0:
+			var lb := _lobby_of(made["a"], "bilheteria")
+			if lb:
+				_main_door(c, lb, true)
+				lb.extra["setor"] = String(c.spec.get("lugar", ""))
+				lb.extra["empresa"] = String(c.spec.get("lugar_nome", c.name))
+	c.tags = ["bilheteria", String(c.spec.get("lugar", ""))]
+	c.hours = [8, 18]
+	c.days = [0, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "bilheteiro", "vagas": 3}, {"job": "vendedor_loja", "vagas": 1}, {"job": "seguranca", "vagas": 2}]
+
+
+static func _shop_room(_c: InteriorGen.Ctx, tipo: String, w: int) -> Dictionary:
+	return _it(tipo, w, 4)
+
+
+static func _vet_hospital(c: InteriorGen.Ctx) -> void:
+	## Hospital veterinário do zoológico: consultórios, centro cirúrgico, quarentena, cozinha
+	## onde a dieta de cada recinto é preparada e laboratório. Não é aberto ao público.
+	c.kind = "servico"
+	var p := _plan(c, 2)
+	var U := p.fr.U
+	for fi in c.nfl:
+		var fa: Array
+		var fb: Array
+		if fi == 0:
+			fa = _front(p, _it("recepcao", 4, 3, {"unit": "restrito"}), [_it("consultorio_veterinario", 5, 3, {"unit": "restrito"}),
+				_it("consultorio_veterinario", 5, 3, {"unit": "restrito"}), _it("centro_cirurgico_veterinario", 6, 4, {"unit": "restrito"})], c.rng)
+			fb = [_it("quarentena", maxi(6, U / 3), 4, {"unit": "restrito"}), _it("cozinha_animais", maxi(6, U / 4), 4, {"unit": "restrito"}),
+				_it("laboratorio", 5, 3, {"unit": "restrito"}), _it("vestiario", 4, 3, {"unit": "restrito"})] + _wc_pair(c, "restrito")
+		else:
+			fa = [_it("open_space", maxi(6, U / 2), 4, {"unit": "restrito"}), _it("sala_reuniao", 5, 3, {"unit": "restrito"})]
+			fb = [_it("administracao", 5, 3, {"unit": "restrito"}), _it("copa", 3, 2, {"unit": "restrito"}), _it("almoxarifado", 4, 3, {"unit": "restrito"})]
+		var made := _floor(c, fi, p, fa, fb if p.b > 0 else [], "circulacao_saude", "restrito")
+		if fi == 0:
+			var lb := _lobby_of(made["a"], "recepcao")
+			if lb:
+				_main_door(c, lb)
+	c.tags = ["zoologico", "veterinaria"]
+	c.hours = [0, 24]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "veterinario", "vagas": 3}, {"job": "tratador", "vagas": 8}, {"job": "biologo", "vagas": 2}, {"job": "vigilante", "vagas": 1}]
+
+
+static func _hangar(c: InteriorGen.Ctx) -> void:
+	## Hangar de manutenção: o salão com portão largo para o pátio, plataformas, bancadas e
+	## estantes; nos fundos, oficina de componentes, almoxarifado, vestiário e sala dos técnicos.
+	c.kind = "servico"
+	var V := mini(c.w, c.d) - 2
+	var p := _plan(c, 2)
+	# a faixa A (frente) fica com quase tudo; a B só com as salas dos fundos
+	var U := p.fr.U
+	var fa: Array = [_it("hangar_manutencao", U - 2, maxi(8, V / 2), {"unit": "restrito", "fixo": true})]
+	var fb: Array = [_it("oficina_componentes", clampi(U / 4, 6, 20), 4, {"unit": "restrito"}), _it("almoxarifado", 8, 3, {"unit": "restrito"}),
+		_it("vestiario", 6, 3, {"unit": "restrito"}), _it("sala_equipe", 8, 4, {"unit": "restrito"})] + _wc_pair(c, "restrito")
+	fb = _fill_rooms(fb, [_it("almoxarifado", 8, 3, {"unit": "restrito"})], U - 2)
+	var made := _floor(c, 0, p, fa, fb if p.b > 0 else [], "circulacao", "restrito")
+	for rm: InteriorGen.Room in made["a"]:
+		if rm.tipo == "hangar_manutencao":
+			_wide_front(c, 0, p, rm, 0.7)
+	for fi in range(1, c.nfl):
+		_floor(c, fi, p, [_it("administracao", maxi(6, U / 2), 4, {"unit": "restrito"})], [_it("sala_reuniao", 6, 3, {"unit": "restrito"})] if p.b > 0 else [], "circulacao", "restrito")
+	c.tags = ["aeroporto", "hangar", "grande"]
+	c.hours = [0, 24]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "mecanico_aeronaves", "vagas": maxi(4, U / 6)}, {"job": "estoquista", "vagas": 1}, {"job": "vigilante", "vagas": 1}]
+
+
+static func _camp_reception(c: InteriorGen.Ctx) -> void:
+	## Recepção do camping: balcão onde se paga a diária, mapa das trilhas, venda de gelo,
+	## lenha e mantimentos, e a sala do caseiro nos fundos.
+	c.kind = "servico"
+	var p := _plan(c, 2)
+	var U := p.fr.U
+	var fa := _front(p, _it("recepcao_camping", maxi(4, U / 2), 3), [_shop(c, "mercadinho", maxi(4, U / 3), 3)], c.rng)
+	var fb: Array = [_it("almoxarifado", 3, 2, {"unit": "restrito"}), _it("copa", 3, 2, {"unit": "restrito"})] + _wc_pair(c)
+	var made := _floor(c, 0, p, fa, fb if p.b > 0 else [], "circulacao")
+	var lb := _lobby_of(made["a"], "recepcao_camping")
+	if lb:
+		_main_door(c, lb, true)
+		lb.extra["setor"] = "camping"
+		lb.extra["empresa"] = String(c.spec.get("lugar_nome", c.name))
+	for fi in range(1, c.nfl):
+		_floor(c, fi, p, [_it("alojamento", maxi(4, U / 2), 3, {"unit": "restrito"})], [_it("banheiro_publico", 3, 2, {"unit": "restrito", "janelas": 0})] if p.b > 0 else [], "circulacao", "restrito")
+	c.tags = ["camping", "recepcao_camping"]
+	c.hours = [7, 22]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "recepcionista", "vagas": 1}, {"job": "zelador", "vagas": 1}]
+
+
+static func _camp_baths(c: InteriorGen.Ctx) -> void:
+	## Bloco de banheiros do camping: masculino e feminino com chuveiros, e a área de lavar
+	## louça e roupa no meio.
+	c.kind = "servico"
+	var p := _plan(c, 2)
+	var U := p.fr.U
+	var half := maxi(3, (U - 4) / 2)
+	var fa: Array = [_it("vestiario", half, 3), _it("lavanderia", 3, 2)]
+	var fb: Array = [_it("vestiario", half, 3), _it("almoxarifado", 3, 2, {"unit": "restrito"})]
+	var made := _floor(c, 0, p, fa, fb if p.b > 0 else [], "circulacao")
+	for side in ["esq", "dir"]:
+		var cells := InteriorGen._edge_cells(c, 0, made["corr"], p.fr.grid_side(side))
+		if not cells.is_empty():
+			var cl: Vector2i = cells[cells.size() / 2]
+			c.grids[0].put(cl.x, cl.y, C_MAIN)
+	c.tags = ["camping", "banheiros"]
+	c.hours = [0, 24]
+	c.days = [0, 1, 2, 3, 4, 5, 6]
+	c.jobs = [{"job": "servente", "vagas": 1}]
 
 
 # =================================================================== salas comerciais
