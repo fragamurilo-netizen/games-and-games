@@ -155,6 +155,9 @@ func _ready() -> void:
 			check(float(spec.altura) >= 1.50 and float(spec.altura) <= 2.10001, id + " limites de estatura")
 			var kg := Person.Physique.weight_kg(spec, p.sexo == "f")
 			check(kg >= 40 and kg <= 160, id + " peso")
+			if str(ev.prova).begins_with("Até ") and str(ev.prova).ends_with(" kg"):
+				var limit := int(str(ev.prova).get_slice(" ",1))
+				check(kg <= limit and kg >= limit * 0.92, id + " pesagem de %d kg" % kg)
 			check(int(spec["idade"]) >= 18 and p == Roster.person(ev, cod, sd), id + " ficha ou sorteio")
 			var style: String = spec["cabelo"]
 			check(style == "careca" or style in AthleteBody.FIOS or style in AthleteBody.CUTS

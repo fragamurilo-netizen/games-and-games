@@ -16,6 +16,10 @@ a lente própria. As opções de estabilização e destaque da bola são indepen
 - `Physique.fitness` distribui seis modificadores em torno de 1, com desvio máximo de 4%.
   Alcance, aceleração, potência, agilidade, equilíbrio e resistência variam conforme as
   medidas. As rotinas de movimento e algumas ações específicas leem esses valores.
+  Em dez categorias com limite de peso, `Physique.weigh_in` ajusta o volume e a
+  estatura durante a geração. O cálculo de massa usa a anatomia resultante. As medidas
+  salvas pelo jogador prevalecem e podem ficar fora da categoria. O teste de proporções
+  compara os pesos do elenco com os limites do catálogo.
   O editor tem doze abas. Confira Corpo, Detalhes, Expressão e Variações ao testar
   um perfil salvo. Há repertórios de nomes para 66 delegações e variações de rosto,
   gestos e traços dentro de cada delegação.

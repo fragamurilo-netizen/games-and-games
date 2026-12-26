@@ -268,7 +268,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	var build := _build(sem, tipo, forte, key, sexo == "f", genes)
 	musculo = clampf(musculo + float(build["massa"]), 0.24, 1.0)
 	gordura = clampf(gordura + float(build["reserva"]), 0.06, 0.90)
-	return {
+	var person := {
 		"nome": names[0], "sobrenome": names[1], "pais": cod, "sexo": sexo, "forca": clampf(forca, 0.3, 1.0), "eu": false,
 		"num": num, "semente": sem, "mao": mao, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo, "modalidade": forte, "prova_id": event_id,
 		"spec": {
@@ -287,6 +287,8 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 			"labio": snappedf(ra.randf_range(0.0, 1.0), 0.01),
 		},
 	}
+	Physique.weigh_in(person.spec,event_id,sem)
+	return person
 
 
 # o traço de cada atleta: rótulo (m, f), o que faz antes da prova e como comemora (Athlete.fidget e celebrate)

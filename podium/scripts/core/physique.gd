@@ -125,10 +125,42 @@ static func training(key: String) -> Vector4:
 	return Vector4.ZERO
 
 
+const WEIGHT_CLASSES := {
+	"peso_m":94, "peso_f":69, "boxe_m":80, "boxe_f":60, "tkd_m":68,
+	"tkd":57, "judo_m":90, "judo_f":57, "luta":86, "luta_f":62,
+}
+
+
+## Ajusta apenas o elenco gerado. Atletas editados mantêm suas medidas.
+## Divide a diferença entre estatura e volume, preservando fibras e proporções
+## individuais. A massa da ficha continua sendo calculada a partir do corpo.
+static func weigh_in(spec: Dictionary, event_id: String, seed_id: int) -> void:
+	if not WEIGHT_CLASSES.has(event_id):
+		return
+	var female: bool = spec.sexo == "f"
+	var cap := float(WEIGHT_CLASSES[event_id])
+	var fitness_draw := float(posmod(seed_id,997)) / 997.0
+	var target := cap * (1.0 - 0.052 * fitness_draw * fitness_draw)
+	var h := float(spec.altura)
+	var index := _mass_index(spec,female)
+	var adjust_h := lerpf(h,sqrt(target/index),0.28)
+	var diff := target / (adjust_h*adjust_h) - index
+	spec.gordura = clampf(float(spec.gordura) + 0.045*diff,0.07,0.82)
+	spec.musculo = clampf(float(spec.musculo) + 0.043*diff,0.38,1.0)
+	index = _mass_index(spec,female)
+	var cm := roundf(100.0 * sqrt(target / index))
+	var top := floorf(100.0 * sqrt((cap+0.49) / index))
+	spec.altura = clampf(cm,150.0,minf(top,210.0)) * 0.01
+
+
 ## Estimativa para a ficha, recalculada também depois de editar o atleta.
-## O parâmetro de gordura é um alvo de volume do modelo, não uma porcentagem.
 static func weight_kg(spec: Dictionary, female: bool) -> int:
 	var h := float(spec.get("altura", 1.75))
+	return roundi(_mass_index(spec,female) * h * h)
+
+
+## O parâmetro de gordura é um alvo de volume do modelo, não uma porcentagem.
+static func _mass_index(spec: Dictionary, female: bool) -> float:
 	var build: Dictionary = spec.get("porte", {})
 	var genes: Dictionary = spec.get("genes", {})
 	var lean := 8.0 * (float(spec.get("musculo", 0.60)) - 0.50)
@@ -138,7 +170,7 @@ static func weight_kg(spec: Dictionary, female: bool) -> int:
 	var legs := 5.4 * float(build.get("coxa", 0.0)) + 3.5 * float(build.get("extensores", 0.0))
 	legs += 2.7 * float(build.get("quadriceps", 0.0)) + 0.38 * float(genes.get("gluteo", 0.0))
 	var index := (19.2 if female else 20.8) + lean + bulk + frame + legs
-	return roundi(clampf(index, 18.5, 36.0) * h * h)
+	return clampf(index,18.5,36.0)
 
 
 ## Multiplicadores relativos de jogo, sem alterar a técnica nem os sorteios
