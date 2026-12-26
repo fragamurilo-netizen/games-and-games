@@ -1,0 +1,199 @@
+commit aea650d68ba964730074bea40c8efb40656b5b6f
+==================== corpos.log
+RESUMO corpos: 33 s, código 0, linhas de erro 0
+1x ERROR: 11 resources still in use at exit (run with --verbose for details).
+      at: clear (core/io/resource.cpp:822)
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+1x ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+-- fim do log --
+mão até o alvo, pior caso bocas: 6.3 cm
+mão até o alvo, pior caso aperto_mao: 3.1 cm
+mão até o alvo, pior caso danca_junto: 4.2 cm
+mão até o alvo, pior caso consolar: 2.2 cm
+mão até o alvo, pior caso high_five: 0.4 cm
+mão até o alvo, pior caso maos_dadas: 5.5 cm
+mão até o alvo, pior caso sussurrar: 0.3 cm
+mão até o alvo, pior caso beijo_longo: 1.9 cm
+mão até o alvo, pior caso agarrado: 1.9 cm
+mão até o alvo, pior caso cara_a_cara: 1.3 cm
+mão até o alvo, pior caso copo_na_cara: 1.0 cm
+mão até o alvo, pior caso separar: 5.9 cm
+71289 checagens
+OK
+WARNING: 32 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 11 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+RESUMO corpos: 33 s, código 0, linhas de erro 0
+
+==================== falas.log
+RESUMO falas: 9 s, código 0, linhas de erro 0
+-- fim do log --
+         [0] configure (res://scripts/reality/talk/llm.gd:27)
+         [1] _llm (res://tools/reality/talk_test.gd:446)
+         [2] _ready (res://tools/reality/talk_test.gd:64)
+         [3] _ready (res://scripts/main.gd:18)
+WARNING: fala: servidor recusado, só vale a própria máquina
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] configure (res://scripts/reality/talk/llm.gd:27)
+         [1] _llm (res://tools/reality/talk_test.gd:446)
+         [2] _ready (res://tools/reality/talk_test.gd:64)
+         [3] _ready (res://scripts/main.gd:18)
+WARNING: fala: servidor recusado, só vale a própria máquina
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] configure (res://scripts/reality/talk/llm.gd:27)
+         [1] _llm (res://tools/reality/talk_test.gd:446)
+         [2] _ready (res://tools/reality/talk_test.gd:64)
+         [3] _ready (res://scripts/main.gd:18)
+Adaptador local: desligado, recusa de fora, sem servidor, com servidor e cache conferidos (29 ms)
+OK
+RESUMO falas: 9 s, código 0, linhas de erro 0
+
+==================== planta.log
+RESUMO planta: 1 s, código 1, linhas de erro 1
+1x FALHA: móvel na parede: r_ducha em (22.2, 35.87)
+-- fim do log --
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+planta 44x36, 283 móveis, 366 vagas, 19 portas
+vagas: { "dormir": 24, "guarda_roupa": 2, "espelho": 5, "sentar": 69, "conversar": 108, "banho": 3, "vaso": 2, "pia": 3, "limpar": 5, "dormir_lider": 2, "bebida_chefe": 1, "dormir_secreto": 2, "confessar": 1, "despensa": 4, "lavar_roupa": 4, "geladeira": 1, "cozinhar": 4, "louca": 2, "comer": 16, "cafe": 2, "esteira": 2, "treinar": 8, "sinuca": 2, "jogo": 4, "nadar": 8, "piscina_borda": 6, "sol": 6, "dancar": 30, "dj": 1, "bar": 4, "bar_servir": 1, "prova": 30, "ducha": 4 }
+células andáveis alcançadas: 19042
+FALHA: móvel na parede: r_ducha em (22.2, 35.87)
+1 falhas
+RESUMO planta: 1 s, código 1, linhas de erro 1
+
+==================== provas.log
+RESUMO provas: 25 s, código 0, linhas de erro 0
+-- fim do log --
+memoria      correlação 0.76 | melhor vence 47.0% | dos 3 melhores 81.8% | jogador 0,30/0,58/0,90 vence [0, 5, 89]% | 0.14 ms | 14.5 momentos
+raciocinio   correlação 0.72 | melhor vence 43.8% | dos 3 melhores 76.5% | jogador 0,30/0,58/0,90 vence [0, 5, 92]% | 0.15 ms | 9.1 momentos
+sorte        correlação 0.12 | melhor vence  8.9% | dos 3 melhores 26.1% | jogador 0,30/0,58/0,90 vence [1, 9, 38]% | 0.10 ms | 8.5 momentos
+equipe       correlação 0.46 | melhor vence 37.8% | dos 3 melhores 69.9% | jogador 0,30/0,58/0,90 vence [41, 55, 75]% | 0.13 ms | 6.5 momentos
+dupla        correlação 0.48 | melhor vence 31.3% | dos 3 melhores 67.0% | jogador 0,30/0,58/0,90 vence [3, 25, 63]% | 0.17 ms | 6.8 momentos
+20 pessoas: pior tipo 0.32 ms | 13196 frases diferentes em 148949
+minigame      perícia 0,10  0,50  0,90 | médio fácil/difícil | médio sem/com bônus
+equilibrio    0.12  0.57  1.00 | 0.68 / 0.55 | 0.52 / 0.69
+barra         0.18  0.56  0.91 | 0.76 / 0.42 | 0.45 / 0.70
+sequencia     0.36  0.62  0.84 | 0.63 / 0.55 | 0.58 / 0.62
+pares         0.38  0.61  0.91 | 0.66 / 0.55 | 0.57 / 0.64
+ritmo         0.31  0.58  0.92 | 0.63 / 0.52 | 0.55 / 0.60
+labirinto     0.54  0.63  0.84 | 0.70 / 0.57 | 0.58 / 0.68
+empilhar      0.34  0.60  0.95 | 0.67 / 0.49 | 0.49 / 0.65
+soma          0.28  0.53  0.92 | 0.57 / 0.45 | 0.49 / 0.55
+reflexo       0.30  0.64  0.94 | 0.68 / 0.58 | 0.60 / 0.67
+pontaria      0.22  0.58  0.89 | 0.63 / 0.50 | 0.58 / 0.64
+caixas        0.55  0.52  0.59 | 0.56 / 0.52 | 0.52 / 0.56
+cabo          0.35  0.62  0.83 | 0.64 / 0.61 | 0.61 / 0.63
+OK
+RESUMO provas: 25 s, código 0, linhas de erro 0
+
+==================== som-efeitos.log
+RESUMO som-efeitos: 18 s, código 0, linhas de erro 0
+-- fim do log --
+nota_4                 0.70 s  pico 0.56  rms 0.138    22 ms
+nota_5                 0.70 s  pico 0.56  rms 0.138    22 ms
+camera                 0.30 s  pico 0.37  rms 0.034    7 ms
+beijo                  0.22 s  pico 0.28  rms 0.046    4 ms
+tapinha                0.20 s  pico 0.37  rms 0.032    4 ms
+trovao                 4.60 s  pico 0.74  rms 0.099    260 ms
+descarga               4.00 s  pico 0.51  rms 0.096    125 ms
+amb_casa              18.00 s  pico 0.15  rms 0.031  laço, salto 0.0094 (maior interno 0.026)  560 ms
+amb_jardim_dia        18.00 s  pico 0.32  rms 0.062  laço, salto 0.0071 (maior interno 0.306)  580 ms
+amb_jardim_noite      18.00 s  pico 0.32  rms 0.058  laço, salto 0.0087 (maior interno 0.246)  425 ms
+amb_piscina           18.00 s  pico 0.28  rms 0.058  laço, salto 0.0109 (maior interno 0.152)  601 ms
+amb_cozinha           18.00 s  pico 0.24  rms 0.070  laço, salto 0.0239 (maior interno 0.098)  831 ms
+amb_chuveiro          18.00 s  pico 0.32  rms 0.114  laço, salto 0.1805 (maior interno 0.485)  592 ms
+amb_festa             18.00 s  pico 0.29  rms 0.060  laço, salto 0.0142 (maior interno 0.091)  814 ms
+amb_academia          18.00 s  pico 0.20  rms 0.054  laço, salto 0.0062 (maior interno 0.028)  490 ms
+amb_confessionario    18.00 s  pico 0.09  rms 0.024  laço, salto 0.0018 (maior interno 0.007)  477 ms
+amb_prova             18.00 s  pico 0.30  rms 0.060  laço, salto 0.0010 (maior interno 0.174)  694 ms
+amb_quarto_noite      18.00 s  pico 0.14  rms 0.030  laço, salto 0.0004 (maior interno 0.059)  448 ms
+amb_chuva             18.00 s  pico 0.37  rms 0.098  laço, salto 0.0162 (maior interno 0.402)  600 ms
+OK
+RESUMO som-efeitos: 18 s, código 0, linhas de erro 0
+
+==================== som-musica.log
+RESUMO som-musica: 45 s, código 0, linhas de erro 0
+-- fim do log --
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+gerados 13 sons em 41.2 s
+funk                  29.54 s  pico 0.81  rms 0.190  laço, salto 0.0309 (maior interno 0.757)  1925 ms
+samba                 36.92 s  pico 0.81  rms 0.177  laço, salto 0.0103 (maior interno 0.616)  3587 ms
+forro                 33.10 s  pico 0.81  rms 0.185  laço, salto 0.0167 (maior interno 0.594)  3204 ms
+sertanejo             31.30 s  pico 0.82  rms 0.182  laço, salto 0.0539 (maior interno 1.206)  4790 ms
+eletronica            30.48 s  pico 0.82  rms 0.191  laço, salto 0.0364 (maior interno 1.117)  4221 ms
+pop                   34.29 s  pico 0.82  rms 0.189  laço, salto 0.0988 (maior interno 1.033)  3705 ms
+axe                   29.09 s  pico 0.82  rms 0.182  laço, salto 0.0620 (maior interno 0.670)  3018 ms
+tensao                22.86 s  pico 0.79  rms 0.175  laço, salto 0.0130 (maior interno 0.120)  2855 ms
+emocao                26.67 s  pico 0.76  rms 0.175  laço, salto 0.0023 (maior interno 0.090)  4343 ms
+comedia               16.55 s  pico 0.82  rms 0.166  laço, salto 0.2144 (maior interno 1.322)  1419 ms
+vitoria               16.00 s  pico 0.82  rms 0.180  laço, salto 0.1153 (maior interno 1.018)  2335 ms
+estrategia            20.00 s  pico 0.82  rms 0.185  laço, salto 0.1799 (maior interno 1.028)  2029 ms
+romance               24.00 s  pico 0.82  rms 0.170  laço, salto 0.0412 (maior interno 0.806)  3774 ms
+OK
+RESUMO som-musica: 45 s, código 0, linhas de erro 0
+
+==================== som-voz.log
+RESUMO som-voz: 3 s, código 0, linhas de erro 0
+-- fim do log --
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+bia_nordeste   6.43 s (previsto 6.51) | tom medido 222 Hz, alvo 196 | 73 ms
+caio_sul       7.53 s (previsto 7.00) | tom medido 117 Hz, alvo 105 | 86 ms
+duda_sudeste   6.33 s (previsto 6.51) | tom medido 186 Hz, alvo 173 | 80 ms
+tiao_centro    8.40 s (previsto 7.00) | tom medido 131 Hz, alvo 119 | 102 ms
+iara_norte     7.05 s (previsto 7.00) | tom medido 235 Hz, alvo 219 | 87 ms
+sílabas: ["v", "o", "s", "e\'", "t", "r", "o\'", "w", "S", "i", "o", "k", "o", "r", "a", "s", "A\'", "u", "d", "a", "s", "e", "N", "o\'", "r", "A", "_", "S", "o", "r", "A\'", "d", "u", "_"]
+OK
+RESUMO som-voz: 3 s, código 0, linhas de erro 0
+
+==================== temporadas-1.log
+-- fim do log --
+temporadas 4 erros 0 []
+ms médio 20401 | conversas 13320 | confessionário 431.8 | grupos 4.8 | casais 1.25 [(0, 2), (2, 1), (3, 1)] | arcos 34
+interações/temporada: papo 2406.0, piada 1124.5, contar_historia 1045.2, desabafar 627.0, fofocar 619.8, falar_mal 611.8, perguntar_vida 582.8, falar_estrategia 520.5, abracar 466.0, cozinhar_junto 448.0, malhar_junto 432.8, elogiar 359.8, recordar 296.8, sondar 280.8, confrontar 273.0, pregar_peca 260.8, prometer_protecao 240.5, discordar_debate 235.2, jogar 231.2, consolar 205.2, avisar 201.8, cobrar_louca 197.2, provocar 161.0, dar_comida 153.5, combinar_voto 122.8, agradecer 117.0, chamar_dancar 109.2, propor_alianca 94.8, criticar 88.8, declarar_lealdade 84.8, cumprimentar 79.0, apartar 76.5, puxar_saco 75.5, discutir_alto 74.2, ajudar_tarefa 71.2, xingar 64.5, brindar 54.2, questionar_voto 53.8, pedir_desculpa 48.0, flertar 36.8, especular_publico 34.0, ficar_agarrado 31.0, cantar_junto 30.8, beijar 30.0, celebrar 29.2, contar_segredo 27.5, desafiar 19.5, mentir 19.2, ignorar 19.2, aconselhar 16.2, excluir 14.8, beijo_longo 13.8, noite_juntos 13.2, acusar 11.8, amasso 8.8, perdoar 4.5, dividir_coberta 3.8, romper_alianca 3.8, reconciliar 3.2, pedir_ajuda 2.0, dedo_na_cara 1.2, saudade_junto 1.2, defender 0.8, assumir_casal 0.5, dar_apelido 0.5, banho_espuma 0.2
+sexo do campeão Counter({'f': 2, 'm': 2}) | idade 37.5 | estratégias vencedoras [('dominante', 1), ('popular', 1), ('protagonista', 1), ('coracao', 1)]
+traço do campeão (z): [('flexibilidade', -1.9), ('int_estrategica', -1.9), ('res_pressao', -1.9), ('adaptacao', -1.8), ('evita_conflito', -1.3), ('leitura_social', -1.2)] ... [('vulnerabilidade', 1.3), ('persuasao', 1.4), ('competitividade', 1.5), ('vaidade', 1.6), ('lideranca', 1.8), ('agressividade', 2.3), ('extroversao', 2.6), ('carisma', 2.8)]
+lideres 7.75 min 7 max 9
+desist 0 min 0 max 0
+unan 0.43 min 0.299823254660716 max 0.489037265623953
+pop_camp 0.54 min 0.370059098601341 max 0.710659180283546
+mentiras 19.25 min 3 max 54
+quebras 0.5 min 0 max 1
+paredoes_camp 4.25 min 1 max 7
+
+==================== temporadas-2.log
+-- fim do log --
+temporadas 4 erros 0 []
+ms médio 31326 | conversas 13687 | confessionário 406.8 | grupos 5.2 | casais 1.5 [(2, 2), (1, 2)] | arcos 33
+interações/temporada: papo 2336.8, piada 1263.2, contar_historia 953.2, fofocar 746.0, perguntar_vida 706.5, desabafar 603.5, falar_estrategia 554.2, falar_mal 442.5, cozinhar_junto 438.0, malhar_junto 425.0, abracar 404.0, elogiar 360.2, sondar 293.0, recordar 275.0, pregar_peca 262.2, prometer_protecao 241.8, consolar 232.0, discordar_debate 213.8, cobrar_louca 212.5, jogar 202.0, dar_comida 193.0, beijar 192.0, confrontar 172.0, agradecer 168.0, ficar_agarrado 152.5, flertar 151.5, avisar 135.0, combinar_voto 133.0, chamar_dancar 113.0, beijo_longo 106.2, declarar_lealdade 104.8, provocar 97.2, puxar_saco 81.5, amasso 79.2, pedir_desculpa 75.5, ajudar_tarefa 72.0, noite_juntos 69.8, criticar 69.2, cumprimentar 66.5, questionar_voto 54.5, brindar 49.5, apartar 47.8, discutir_alto 44.8, xingar 41.8, propor_alianca 33.2, aconselhar 32.5, celebrar 30.8, contar_segredo 29.2, desafiar 27.8, especular_publico 27.5, mentir 22.0, cantar_junto 19.2, reconciliar 15.2, ignorar 13.8, acusar 10.5, excluir 9.5, perdoar 9.0, pedir_ajuda 4.2, dividir_coberta 3.2, assumir_casal 1.5, saudade_junto 1.2, cena_ciume 0.8, romper_alianca 0.8, cobrar_presenca 0.5, defender 0.2, dedo_na_cara 0.2
+sexo do campeão Counter({'f': 3, 'm': 1}) | idade 29.2 | estratégias vencedoras [('popular', 2), ('protagonista', 2)]
+traço do campeão (z): [('medo_rejeicao', -2.5), ('inseguranca', -2.3), ('ciume', -2.2), ('orgulho', -2.2), ('organizacao', -1.9), ('evita_conflito', -1.8)] ... [('matinal', 1.5), ('autoconfianca', 1.6), ('res_pressao', 1.6), ('nec_atencao', 1.6), ('tol_frustracao', 1.7), ('leitura_social', 1.8), ('persuasao', 2.9), ('carisma', 3.5)]
+lideres 7 min 6 max 8
+desist 0 min 0 max 0
+unan 0.44 min 0.370331912669374 max 0.564974490593686
+pop_camp 0.66 min 0.548282828629017 max 0.776247400045395
+mentiras 22 min 1 max 64
+quebras 0.5 min 0 max 1
+paredoes_camp 2.75 min 0 max 6
+
+==================== temporadas-3.log
+-- fim do log --
+temporadas 4 erros 0 []
+ms médio 18410 | conversas 13826 | confessionário 429.2 | grupos 5.2 | casais 1.5 [(3, 1), (2, 1), (0, 1), (1, 1)] | arcos 38.2
+interações/temporada: papo 2251.5, piada 1047.5, contar_historia 831.2, fofocar 804.0, desabafar 727.0, perguntar_vida 701.5, falar_estrategia 640.8, falar_mal 591.5, abracar 461.8, malhar_junto 459.5, cozinhar_junto 422.0, elogiar 369.5, recordar 322.5, prometer_protecao 276.8, consolar 260.8, sondar 257.0, jogar 247.8, pregar_peca 211.8, agradecer 208.0, confrontar 202.2, cobrar_louca 192.2, dar_comida 191.0, discordar_debate 183.8, beijar 181.8, avisar 167.8, combinar_voto 155.8, provocar 128.8, ficar_agarrado 125.8, flertar 120.5, declarar_lealdade 109.2, chamar_dancar 106.5, puxar_saco 103.2, beijo_longo 84.0, cumprimentar 77.8, ajudar_tarefa 74.8, criticar 66.8, amasso 64.2, noite_juntos 60.8, questionar_voto 54.8, apartar 50.5, brindar 49.0, discutir_alto 48.0, propor_alianca 47.8, pedir_desculpa 47.5, xingar 39.0, celebrar 34.5, especular_publico 31.0, contar_segredo 30.8, aconselhar 23.0, mentir 22.0, cantar_junto 17.2, excluir 17.0, ignorar 14.5, acusar 13.8, desafiar 13.0, pedir_ajuda 10.0, saudade_junto 8.0, cena_ciume 3.0, dividir_coberta 2.8, assumir_casal 2.5, aproximar_rival 1.8, romper_alianca 1.2, reconciliar 1.0, perdoar 1.0, dedo_na_cara 0.5, cobrar_presenca 0.2, defender 0.2
+sexo do campeão Counter({'m': 2, 'f': 2}) | idade 36.5 | estratégias vencedoras [('individual', 2), ('protetor', 1), ('coracao', 1)]
+traço do campeão (z): [('competitividade', -2.6), ('orgulho', -2.0), ('ciume', -1.5), ('nec_aprovacao', -1.2), ('organizacao', -1.1), ('fofoca', -1.1)] ... [('res_pressao', 1.6), ('romantismo', 1.6), ('empatia', 1.6), ('evita_conflito', 1.7), ('perdao', 1.7), ('sensibilidade', 2.1), ('carisma', 2.5), ('leitura_social', 3.5)]
+lideres 7 min 6 max 8
+desist 0 min 0 max 0
+unan 0.41 min 0.355856273929029 max 0.492727529608335
+pop_camp 0.6 min 0.51181909173727 max 0.748752784132957
+mentiras 22 min 9 max 46
+quebras 1.25 min 0 max 2
+paredoes_camp 3.25 min 1 max 6
