@@ -6,6 +6,7 @@ extends Node
 ## --pad: o robô joga por eventos de um controle (alavancas, gatilhos e botões), lidos como os de uma pessoa.
 ## Sem fotos, roda sem tela o mais rápido possível e confere o resultado.
 ## --tv testa a narração, a ficha de resultado e o enquadramento mesmo sem tela.
+## --hora=dia|tarde|noite escolhe o horário dos campos abertos.
 ## --borrao=0..2 escolhe o desfoque de movimento; --parado tira a foto sem ele.
 var hud: Hud
 var _agora: Sport = null
@@ -47,6 +48,9 @@ func _run(id: String, a: Dictionary) -> bool:
 	if ev.is_empty():
 		print("SEM PROVA ", id)
 		return false
+	if a.has("hora"):
+		ev = ev.duplicate(true)
+		ev["p"]["hora"] = a["hora"]
 	var shots: Array = []
 	for s in str(a.get("fotos", "")).split(",", false):
 		shots.append(float(s))

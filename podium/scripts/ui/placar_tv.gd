@@ -14,6 +14,43 @@ static func cores(a: Dictionary, b: Dictionary) -> Array:
 	return [ca, cb]
 
 
+## As cores da camisa que cada time está usando em quadra. Só recorre às cores do país se elas não derem para distinguir.
+static func camisas(a: Dictionary, b: Dictionary, times: Array) -> Array:
+	var o: Array = []
+	for s in 2:
+		var gente: Array = times[s] if s < times.size() else []
+		var cor: Variant = null
+		if not gente.is_empty():
+			var m: Mover = gente[gente.size() - 1]      # o último nunca é o goleiro
+			cor = _dominante(m.a.kit)
+		if not cor is Color:
+			return cores(a, b)
+		o.append(cor)
+	if absf(o[0].r - o[1].r) + absf(o[0].g - o[1].g) + absf(o[0].b - o[1].b) < 0.30:
+		return cores(a, b)
+	return o
+
+
+## A cor que mais aparece no uniforme visto de longe: camisa (com a estampa), calção e meia.
+static func _dominante(k: Dictionary) -> Variant:
+	if not k.get("top_col") is Color:
+		return null
+	var peso := {}
+	var soma := func(c: Variant, v: float) -> void:
+		if c is Color:
+			peso[c] = float(peso.get(c, 0.0)) + v
+	var b: float = {5: 0.5, 6: 0.5, 7: 0.4, 9: 0.5}.get(int(k.get("top_pattern", 0)), 0.0)
+	soma.call(k["top_col"], 1.0 - b)
+	soma.call(k.get("top_col2"), b)
+	soma.call(k.get("bot_col"), 0.55)
+	soma.call(k.get("sock_col"), 0.25)
+	var melhor: Color = k["top_col"]
+	for c: Color in peso:
+		if float(peso[c]) > float(peso[melhor]) + 0.001:
+			melhor = c
+	return melhor
+
+
 static func letra(fundo: Color) -> Color:
 	return Color("#0d1116") if fundo.get_luminance() > 0.5 else Color.WHITE
 
@@ -30,7 +67,7 @@ static func basquete(h: Hud, d: Dictionary) -> void:
 	var alto := 56.0
 	var y := h.H - 104.0
 	var x0 := h.W * 0.5 - mw * 0.5 - sw - tw
-	var cor := cores(d["a"], d["b"])
+	var cor: Array = d.get("cor", cores(d["a"], d["b"]))
 	var lim := int(d["limite"])
 	h.draw_rect(Rect2(x0 - 3, y - 3, (tw + sw) * 2 + mw + 6, alto + 6), Color(0, 0, 0, 0.42 * h.al))
 	for s in 2:
@@ -86,7 +123,7 @@ static func futebol(h: Hud, d: Dictionary) -> void:
 	var y := 40.0
 	var alto := 46.0
 	var x := 48.0
-	var cor := cores(d["a"], d["b"])
+	var cor: Array = d.get("cor", cores(d["a"], d["b"]))
 	h.draw_rect(Rect2(x - 2, y - 2, 454, alto + 4), Color(0, 0, 0, 0.35 * h.al))
 	h.draw_rect(Rect2(x, y, 48, alto), Color(FUNDO, h.al))
 	h.art("simbolo", Vector2(x + 11, y + 7), 32)
@@ -153,3 +190,78 @@ static func medidor(h: Hud, c: Vector2, raio: float, v: float, zona: Vector2, te
 	h.draw_line(c + d * (raio - 13.0), c + d * (raio + 13.0), Color.WHITE, 4.0, true)
 	if texto != "":
 		h.text(c + Vector2(raio * 0.62, -raio * 1.12), texto, 18, cor_texto, "texto_forte", 0, 5)
+
+
+## Campo pequeno embaixo e no centro. pos devolve o ponto do mapa (0 a 1) de uma posição de jogo; gente: [posição, lado, comandado].
+static func radar(h: Hud, r: Rect2, area: Vector2, gente: Array, bola: Vector2, cor: Array) -> void:
+	var giz := Color(1, 1, 1, 0.42)
+	h.draw_rect(r.grow(5), Color(0.03, 0.06, 0.05, 0.46 * h.al))
+	for i in 6:
+		if i % 2 == 0:
+			h.draw_rect(Rect2(r.position.x + r.size.x * i / 6.0, r.position.y, r.size.x / 6.0, r.size.y), Color(1, 1, 1, 0.045 * h.al))
+	h.draw_rect(r, giz, false, 1.4)
+	var c := r.get_center()
+	h.draw_line(Vector2(c.x, r.position.y), Vector2(c.x, r.end.y), giz, 1.4)
+	h.draw_arc(c, r.size.y * 0.135, 0, TAU, 26, giz, 1.3, true)
+	if area.x > 0.0:
+		var a := Vector2(r.size.x * area.x, r.size.y * area.y)
+		h.draw_rect(Rect2(Vector2(r.position.x, c.y - a.y * 0.5), a), giz, false, 1.3)
+		h.draw_rect(Rect2(Vector2(r.end.x - a.x, c.y - a.y * 0.5), a), giz, false, 1.3)
+	for g: Array in gente:
+		var q: Vector2 = r.position + r.size * (g[0] as Vector2)
+		h.draw_circle(q, 5.4, FUNDO, true, -1, true)
+		h.draw_circle(q, 4.2, cor[int(g[1])], true, -1, true)
+	for g: Array in gente:
+		if g[2]:
+			var q: Vector2 = r.position + r.size * (g[0] as Vector2)
+			h.draw_colored_polygon(PackedVector2Array([q + Vector2(-7, -17), q + Vector2(7, -17), q + Vector2(0, -8)]), Hud.WHITE)
+	var b := r.position + r.size * bola
+	h.draw_circle(b, 4.6, FUNDO, true, -1, true)
+	h.draw_circle(b, 3.4, Hud.GOLD, true, -1, true)
+
+
+## Seta com a cor do time em cima de quem a pessoa comanda.
+static func seta(h: Hud, c: Vector2, cor: Color, k := 1.0) -> void:
+	var f := PackedVector2Array([c + Vector2(-13, -21) * k, c + Vector2(13, -21) * k, c])
+	h.draw_colored_polygon(PackedVector2Array([c + Vector2(-17, -23.5) * k, c + Vector2(17, -23.5) * k, c + Vector2(0, 4) * k]), Color(1, 1, 1, 0.95))
+	h.draw_colored_polygon(f, cor)
+
+
+## Força do chute ou do passe logo abaixo dos pés, em gomos. zona é a faixa boa.
+static func forca(h: Hud, c: Vector2, v: float, zona: Vector2) -> void:
+	var w := 118.0
+	var r := Rect2(c.x - w * 0.5, c.y, w, 9)
+	h.draw_rect(r.grow(3), Color(0.02, 0.03, 0.04, 0.72 * h.al))
+	var n := 14
+	for i in n:
+		var u := (i + 0.5) / n
+		var boa := u >= zona.x and u <= zona.y
+		var cor := Hud.TEAL if boa else (Hud.CORAL if u > zona.y and zona.y > 0.0 else Hud.WHITE)
+		h.draw_rect(Rect2(r.position.x + w * i / n + 0.8, r.position.y, w / n - 1.6, 9), Color(cor, (1.0 if u <= v else 0.20) * h.al))
+
+
+## Cobranças da disputa por pênaltis: uma linha por país, acima do lance.
+static func penaltis(h: Hud, a: Dictionary, b: Dictionary, lista: Array, vez: int, cor: Array) -> void:
+	var n := maxi(5, maxi((lista[0] as Array).size(), (lista[1] as Array).size()))
+	var w := 132.0 + n * 34.0
+	var x := h.W * 0.5 - w * 0.5
+	for s in 2:
+		var p := a if s == 0 else b
+		var y := 40.0 + s * 41.0
+		h.draw_rect(Rect2(x, y, w, 38), Color(FUNDO, 0.88 * h.al))
+		h.draw_rect(Rect2(x, y, 6, 38), Color(cor[s], h.al))
+		h.flag(str(p["pais"]), Rect2(x + 16, y + 9, 30, 20))
+		h.text(Vector2(x + 80, y + 20), str(p["pais"]), 22, Hud.WHITE, "titulo", 0, 0, 50)
+		if vez == s:
+			h.draw_colored_polygon(PackedVector2Array([Vector2(x + 110, y + 12), Vector2(x + 119, y + 19), Vector2(x + 110, y + 26)]), Color(Hud.GOLD, h.al))
+		for i in n:
+			var c := Vector2(x + 145 + i * 34, y + 19)
+			h.draw_arc(c, 10, 0, TAU, 22, Color(1, 1, 1, 0.34 * h.al), 1.6, true)
+			if i < (lista[s] as Array).size():
+				var ok := bool(lista[s][i])
+				h.draw_circle(c, 9.4, Color(Hud.TEAL if ok else Hud.CORAL, h.al), true, -1, true)
+				if not ok:
+					h.draw_line(c + Vector2(-4, -4), c + Vector2(4, 4), Hud.WHITE, 2.4, true)
+					h.draw_line(c + Vector2(4, -4), c + Vector2(-4, 4), Hud.WHITE, 2.4, true)
+				else:
+					h.draw_polyline(PackedVector2Array([c + Vector2(-4.5, 0), c + Vector2(-1.2, 3.6), c + Vector2(4.8, -3.8)]), Hud.WHITE, 2.4, true)

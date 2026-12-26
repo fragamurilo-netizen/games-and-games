@@ -99,6 +99,11 @@ func dz(s: int) -> float:
 	return -1.0 if half else super.dz(s)
 
 
+## Depois de montado: as luzes do ginásio entram na cena no quadro seguinte.
+func _luz_da_quadra() -> void:
+	QuadraBasquete.luz(self)
+
+
 func goal_of(s: int) -> Vector3:
 	return Vector3(0, 0, dz(s) * (HL - 1.575))
 
@@ -127,7 +132,7 @@ func _venue() -> void:
 		Stage.sky(self, "interno", 40.0)
 		Stage.arena(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
 		QuadraBasquete.arena(self, HW, HL)
-		QuadraBasquete.luz.call_deferred(self)
+		_luz_da_quadra.call_deferred()
 		preload("res://scripts/venue/perimeter.gd").court(self, HW+4.0, HL+4.0)
 	var it: Array = [["r", -HW, -HL, HW, 0.0 if half else HL]]
 	for s: float in ([-1.0] if half else [-1.0, 1.0]):
@@ -1828,7 +1833,7 @@ func _hud_placar(h: Hud) -> void:
 		super._hud_placar(h)
 		return
 	var per_tx := "PRO" if extra > 0 else ("3x3" if half else "%dº" % (per + 1))
-	PlacarTV.basquete(h, {"a": P(), "b": foe_p(), "pa": pts[0], "pb": pts[1], "periodo": per_tx, "relogio": _clock(), "posse": _posse(),
+	PlacarTV.basquete(h, {"a": P(), "b": foe_p(), "pa": pts[0], "pb": pts[1], "cor": _camisas(), "periodo": per_tx, "relogio": _clock(), "posse": _posse(),
 		"dono": int(own.data["s"]) if own != null else -1, "faltas": tf, "limite": 7 if half else 5, "fase": NAMES[stage]})
 
 
@@ -1853,7 +1858,7 @@ func _hud_ficha(h: Hud) -> void:
 	var nota := ("Zona 1-2" if half else "Zona 2-3") if defz[0] == "zona" else "Marcação individual"
 	if own != null and own.data["s"] == 0:
 		nota = "" if (play[0] as Dictionary).is_empty() else str(PLAYS[play[0]["k"]])
-	PlacarTV.atleta(h, ctl.a.info, PlacarTV.cores(P(), foe_p())[0], stam, nota)
+	PlacarTV.atleta(h, ctl.a.info, _camisas()[0], stam, nota)
 
 
 ## A câmera mostra a meia quadra inteira: o mapa só faz falta na câmera do atleta.
@@ -1884,7 +1889,7 @@ func _anel(dt: float) -> void:
 	if not anel.visible or ctl == null:
 		return
 	anel.position = Vector3(ctl.p.x, 0.022, ctl.p.z)
-	var c := PlacarTV.cores(P(), foe_p())[0] as Color
+	var c := _camisas()[0] as Color
 	m2.set_shader_parameter("cor", c.lerp(Color.WHITE, 0.25) if c.get_luminance() < 0.18 else c)
 	m2.set_shader_parameter("folego", stam)
 	m2.set_shader_parameter("forca", _anel_a)

@@ -125,28 +125,51 @@ static func passada(s: TeamSport, m: Mover, sp: float) -> float:
 # ------------------------------------------------------------------ domínio
 
 ## Quem espera o passe estica a perna e oferece a parte de dentro do pé no caminho da bola; no contato o pé recua com ela.
-static func recebe(s: TeamSport, m: Mover) -> void:
-	if m.busy() or m.air() or s.bp.y > 0.62:
+## O peso entra e sai aos poucos: bola desviada no caminho não derruba a perna de um quadro para o outro.
+static func recebe(s: TeamSport, m: Mover, dt: float) -> void:
+	if not _estica(s, m, dt):
+		solta(m, dt)
+
+
+## Recolhe a perna de quem deixou de esperar a bola.
+static func solta(m: Mover, dt: float) -> void:
+	if not m.data.has("recebe"):
 		return
+	var g: Dictionary = m.data["recebe"]
+	g["w"] = float(g["w"]) - dt * 7.0
+	if float(g["w"]) <= 0.0 or m.busy() or m.air():
+		m.data.erase("recebe")
+		return
+	_poe(m, g)
+
+
+static func _poe(m: Mover, g: Dictionary) -> void:
+	var sg := 1.0 if g["pe"] == "pe_e" else -1.0
+	m.a.ik[g["pe"]] = {"pos": g["alvo"], "polo": Vector3(sg * 0.6, 0.14, 1.0), "dedos": Vector3(sg * 0.86, -0.02, 0.5), "bounded": true, "w": smoothstep(0.0, 1.0, float(g["w"])) * 0.92}
+
+
+static func _estica(s: TeamSport, m: Mover, dt: float) -> bool:
+	if m.busy() or m.air() or s.bp.y > 0.62:
+		return false
 	var R := float(s.C["R"])
 	var rel := (s.bp - m.p) * Vector3(1, 0, 1)
 	var q := rel
 	var d := Vector3.ZERO
 	var w := 0.0
 	if s.own == m:
-		if not m.data.has("recebe"):
-			return
+		if not m.data.has("recebe") or s.own_t > 0.26:
+			return false
 		w = 1.0 - smoothstep(0.06, 0.26, s.own_t)
 		d = m.data["recebe"]["d"]
 	else:
 		var vr := (s.bv - m.v) * Vector3(1, 0, 1)
 		var sv := vr.length()
 		if sv < 1.5 or rel.dot(vr) >= 0.0:
-			return
+			return false
 		d = vr / sv
 		var falta := maxf(0.0, rel.length() - 0.66) / sv
 		if falta > 0.36:
-			return
+			return false
 		q = rel + vr * falta
 		w = 1.0 - smoothstep(0.04, 0.36, falta)
 	var inv := Basis(Vector3.UP, -m.yaw)
@@ -157,11 +180,14 @@ static func recebe(s: TeamSport, m: Mover) -> void:
 	else:
 		var esq: bool = l.x > 0.0 if absf(l.x) > 0.10 else m.a.info.get("mao", "D") == "E"
 		pe = "pe_e" if esq else "pe_d"
-	m.data["recebe"] = {"pe": pe, "d": d}
+	var antes := float(m.data["recebe"]["w"]) if m.data.has("recebe") else 0.0
 	var sg := 1.0 if pe == "pe_e" else -1.0
 	var ld := inv * d
 	var alvo := l + ld * (R + 0.055)
 	alvo.x = sg * clampf(sg * alvo.x, 0.02, 0.62)
 	alvo.z = clampf(alvo.z, -0.15, 0.62)
 	alvo.y = clampf(s.bp.y + 0.03, 0.13, 0.44)
-	m.a.ik[pe] = {"pos": alvo, "polo": Vector3(sg * 0.6, 0.14, 1.0), "dedos": Vector3(sg * 0.86, -0.02, 0.5), "bounded": true, "w": 0.92 * w}
+	var g := {"pe": pe, "d": d, "alvo": alvo, "w": move_toward(antes, w, dt * 9.0)}
+	m.data["recebe"] = g
+	_poe(m, g)
+	return true
