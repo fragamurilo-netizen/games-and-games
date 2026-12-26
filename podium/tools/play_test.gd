@@ -19,6 +19,9 @@ func _ready() -> void:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
 	TvCam.mode = int(a.get("cam", 0))
 	TeamSport.novato = a.has("novato")     # coletivos: robô ingênuo, para medir a dificuldade sem a cabeça tática do nosso lado
+	if OS.get_cmdline_user_args().has("--leve"):
+		# foto barata sem placa de vídeo: o custo aqui é de vértices, então a malha distante simplifica antes
+		get_viewport().mesh_lod_threshold = 5.0
 	if a.has("q"):
 		Gfx.apply(int(a["q"]))      # 0 a 4: fotos em sequência saem muito mais depressa com menos qualidade
 	if OS.get_cmdline_user_args().has("--sem3d"):
@@ -178,4 +181,9 @@ func _snap(path: String) -> void:
 		for i in 6:
 			await RenderingServer.frame_post_draw
 		print("MS %s %.0f ms por quadro" % [path.get_file(), (Time.get_ticks_usec() - t0) / 6000.0])
+	if OS.has_environment("TEMPOS"):
+		var v := get_viewport().get_viewport_rid()
+		for k in 2:
+			print("%s: %d mil triângulos, %d desenhos" % [["cena", "sombra"][k], RenderingServer.viewport_get_render_info(v, k, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000, RenderingServer.viewport_get_render_info(v, k, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)])
+		print("foto aos %d ms" % Time.get_ticks_msec())
 	get_viewport().get_texture().get_image().save_jpg(path, 0.9)
