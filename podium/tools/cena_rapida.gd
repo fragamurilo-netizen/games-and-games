@@ -140,8 +140,15 @@ func _foto() -> void:
 
 
 func _tira() -> Image:
-	for i in 2:
+	if a.has("pasta"):
+		# um desenho por quadro, na hora: vídeo sai na metade do tempo
+		RenderingServer.render_loop_enabled = false
 		await get_tree().process_frame
+		RenderingServer.force_draw(false)
+	else:
+		RenderingServer.render_loop_enabled = true
+		for i in 2:
+			await get_tree().process_frame
 	var im := get_viewport().get_texture().get_image()
 	im.convert(Image.FORMAT_RGB8)
 	if a.has("cx"):

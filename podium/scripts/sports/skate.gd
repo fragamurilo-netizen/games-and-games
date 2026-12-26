@@ -1222,9 +1222,24 @@ func step(dt: float) -> void:
 		c.z = clampf(c.z, -lz, lz)
 		var chao := maxf(H(c.x, c.z), maxf(H(c.x + d.x * 0.7, c.z + d.z * 0.7), H(c.x - d.x * 0.5, c.z - d.z * 0.5)))
 		c.y = maxf(c.y, chao + 0.62)
+		# nada da pista entre a lente e o peito do atleta: na volta do quarter a câmera sobe por cima da borda. Vale para onde
+		# ela quer ir e para onde ela ainda está, que vem um pouco atrás
+		c.y = minf(maxf(c.y, maxf(_vista(c), _vista(cam.position))), maxf(c.y, p.y + 4.6))
 		var lente := (62.0 if not bmx else 58.0) + 7.0 * smoothstep(4.0, 10.0, sp)
 		cam.to(c, p + d * (1.5 if mode != "ar" else 0.7) + x * 0.10 + Vector3.UP * (0.78 if mode != "ar" else 0.70), lente, 6.5)
 	super.step(dt)
+
+
+## Altura mínima da câmera neste ponto da pista para enxergar o atleta.
+func _vista(c: Vector3) -> float:
+	var peito := p + Vector3.UP * 0.9
+	var alto := -1.0
+	for i in 8:
+		var f := 0.12 * i
+		var x := lerpf(c.x, peito.x, f)
+		var z := lerpf(c.z, peito.z, f)
+		alto = maxf(alto, (H(x, z) + (0.55 if i < 2 else 0.24) - peito.y * f) / (1.0 - f))
+	return alto
 
 
 func _chase() -> Array:
