@@ -75,7 +75,7 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 	var tr := travel(p)
 	var moving: bool = tr[2]
 	var st := {"pos": tr[0], "yaw": tr[1], "moving": moving, "visible": p.in_house(), "talking": false, "emotion": p.emotion(), "emo_w": p.emo_level(), "energy": p.needs[3], "stress": p.emo[16],
-		"seat": -1.0, "prop": "", "look_at": Vector3.INF, "sweat": p.sweat, "drunk": p.drunk, "warp": false, "pair": {}, "pose": "andar" if moving else "em_pe"}
+		"seat": -1.0, "prop": "", "cover": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": p.sweat, "drunk": p.drunk, "warp": false, "pair": {}, "pose": "andar" if moving else "em_pe"}
 	if moving:
 		return st
 	var slot: Dictionary = s.space.slots[p.slot] if p.slot >= 0 else {}
@@ -104,11 +104,35 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 		if lights_out(c):
 			st["visible"] = false
 			return st
+		if c["inter"] == "noite_juntos" and c["ok"] and s.now >= float(c["t0"]) and _in_bed(tag):
+			_side_by_side(p, s.cast[c["b"] if p.id == c["a"] else c["a"]], st)
+			return st
 		if s.now >= float(c["t0"]) - 0.2:
 			_talk(p, c, st, sit, tag, avatars)
 			return st
 	st["pose"] = base
+	if p.act.get("id", "") == "dormir" and _in_bed(tag):
+		st["cover"] = true
+		var w: int = p.night_with
+		if w >= 0 and s.cast[w].night_with == p.id and s.cast[w].act.get("id", "") == "dormir" and s.cast[w].trip.is_empty() and s.cast[w].loc.distance_to(p.loc) < 1.05:
+			_side_by_side(p, s.cast[w], st)
 	return st
+
+
+static func _in_bed(tag: String) -> bool:
+	return tag.begins_with("dormir")
+
+
+func _side_by_side(p: RefCounted, q: RefCounted, st: Dictionary) -> void:
+	## Casal na mesma cama: chegam perto do meio do colchão, virados um para o outro, debaixo da coberta.
+	var d: Vector3 = q.loc - p.loc
+	d.y = 0.0
+	var gap := d.length()
+	st["pose"] = "deitado_junto"
+	st["cover"] = true
+	st["lie_side"] = 1.0 if d.rotated(Vector3.UP, -p.yaw).x >= 0.0 else -1.0
+	if gap > 0.3 and gap < 1.05:
+		st["pos"] = p.loc + d / gap * (gap - 0.40) * 0.5
 
 
 func _talk(p: RefCounted, c: Dictionary, st: Dictionary, sit: bool, tag: String, avatars: Dictionary) -> void:

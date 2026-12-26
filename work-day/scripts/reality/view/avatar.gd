@@ -7,6 +7,7 @@ extends Node3D
 ## Convenções: sentado, `pos` é o centro do assento e `seat` a altura dele; deitado, `pos` é onde fica
 ## o quadril (cabeça para trás do yaw) e `seat` a altura do colchão; na água, `pos.y` é a lâmina.
 
+const Cover = preload("res://scripts/reality/view/avatar_cover.gd")
 const Wardrobe = preload("res://scripts/reality/view/avatar_wardrobe.gd")
 const Anim = preload("res://scripts/reality/view/avatar_animator.gd")
 const Emotion = preload("res://scripts/reality/view/avatar_emotion.gd")
@@ -20,7 +21,7 @@ const CHAIR_STEP := 0.30           # para na frente da cadeira e recua ao sentar
 const DEFAULTS := {"pos": Vector3.ZERO, "yaw": 0.0, "pose": "em_pe", "moving": false, "visible": true, "talking": false,
 	"emotion": "neutro", "emo_w": 0.0, "energy": 0.8, "stress": 0.2, "seat": -1.0, "prop": "", "look_at": Vector3.INF, "sweat": 0.0,
 	"drunk": 0.0, "warp": false, "pair": {}}
-const SEAT_H := {"sentado_borda": 0.0, "dormir": 0.5, "deitado": 0.5, "sol": 0.36}
+const SEAT_H := {"sentado_borda": 0.0, "dormir": 0.5, "deitado": 0.5, "sol": 0.36, "deitado_junto": 0.56}
 
 static var view_cam: Camera3D = null
 ## Distâncias (m) em que a animação passa a pular quadros e em que o rosto desliga.
@@ -54,6 +55,7 @@ var _chair := 0.0                  # 0 em pé na frente da cadeira, 1 sentado ne
 var _turning := 0.0
 var _left_seat := Vector3.INF
 var _wet := 0.0
+var _cover: Cover
 var _rise := 0.0                    # segundos que faltam para terminar de sair da água
 var _alive := Vector4.ZERO         # rubor, lágrima, suor, cansaço (ver reality_body)
 var _pair_w := 0.0
@@ -422,6 +424,14 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	_pose = pose
 	anim.update(dt_jogo)
 	_props.sync(anim)
+	if bool(st.get("cover", false)) or _cover != null and _cover.k > 0.0:
+		if _cover == null:
+			_cover = Cover.new()
+			_cover.tint(hash(name) if looks.is_empty() else int(looks.get("semente", 7)))
+			add_child(_cover)
+		anim.lie_side = float(st.get("lie_side", 1.0))
+		var tucked: bool = bool(st.get("cover", false)) and pose in Anim.LYING and (warp or anim.pose_t > 2.0)
+		_cover.step(tucked, seat if seat > 0.05 else 0.56, dt_real, warp)
 	# suor, banho e piscina molham a pele e o cabelo; seca aos poucos
 	var wet := clampf(float(st["sweat"]), 0.0, 1.0) * 0.4
 	if pose in ["banho", "nadar", "boiar"]:

@@ -429,6 +429,12 @@ func finish(conv: Dictionary) -> void:
 	_witness(conv, d, ev, a, b, ok)
 	if id_hit(d):
 		s.cer.assault(a, b)
+	if d["id"] == "noite_juntos" and ok:
+		a.night_with = b.id
+		b.night_with = a.id
+		for q: RefCounted in [a, b]:
+			if q.in_house() and q.slot >= 0 and str(s.space.slots[q.slot]["tag"]).begins_with("dormir") and not (q.is_player and not q.auto and not s.cruise):
+				s.do_activity(q, "dormir", q.slot)
 	if d["cat"] == "conflito" and not ok and float(d["forca"]) >= 0.75 and not conv.get("separado", false):
 		_break_up(conv, d, a, b)
 

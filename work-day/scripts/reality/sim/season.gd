@@ -482,6 +482,18 @@ func _trip_left(p: RefCounted) -> float:
 	return 0.0 if p.trip.is_empty() else maxf(0.0, float(p.trip["t1"]) - now)
 
 
+func _morning_after(p: RefCounted) -> void:
+	## Acordaram na mesma cama: quem é de brincadeira vem zoar, quem é de fofoca quer saber.
+	var w: int = p.night_with
+	p.night_with = -1
+	if w < 0 or cast[w].night_with != p.id:
+		return
+	for o: int in inside:
+		var q: RefCounted = cast[o]
+		if o != p.id and o != w and rng.randf() < 0.12 + q.t("humor") * 0.22 + q.t("fofoca") * 0.2:
+			q.goal("piada", p.id if rng.randf() < 0.5 else w, "piada", 0.7, now)
+
+
 func pos_at(p: RefCounted) -> Vector3:
 	if p.trip.is_empty() or now >= float(p.trip["t1"]):
 		return p.loc
@@ -504,6 +516,8 @@ func _end_act(p: RefCounted) -> void:
 	match id:
 		"dormir":
 			p.needs[2] = clampf(p.needs[2] + frac * 0.2, 0.0, 1.0)
+			if p.night_with >= 0:
+				_morning_after(p)
 			p.outfit = "casual"
 			p.drunk = 0.0
 		"comer":
@@ -613,6 +627,11 @@ func place_bed(a: RefCounted, b: RefCounted) -> Dictionary:
 	## Os dois vão para a cama de quem convidou (ou para o quarto do líder).
 	_end_act(a)
 	_end_act(b)
+	var two := _double_bed(a, b)
+	if not two.is_empty():
+		_go(a, two[0])
+		_go(b, two[1])
+		return {"room": a.room, "pos": a.loc, "t": now + maxf(_trip_left(a), _trip_left(b)) + 0.5}
 	var bed: int = space.free_slot("dormir_lider", a.loc, rng) if lider in [a.id, b.id] else a.bed
 	if bed < 0 or (space.occ[bed] >= 0 and space.occ[bed] != a.id):
 		bed = space.free_slot("dormir", a.loc, rng, a.bedroom)
@@ -622,6 +641,27 @@ func place_bed(a: RefCounted, b: RefCounted) -> Dictionary:
 	space.leave(b)
 	_walk(b, space.stand_near(a.loc, 0.8, a.yaw), a.room, a.yaw)
 	return {"room": a.room, "pos": a.loc, "t": now + maxf(_trip_left(a), _trip_left(b)) + 0.5}
+
+
+func _double_bed(a: RefCounted, b: RefCounted) -> Array:
+	## Duas vagas lado a lado na mesma cama, de preferência a de um dos dois.
+	var best: Array = []
+	var bv := INF
+	var list: Array = (space.by_tag.get("dormir_lider", []) as Array).duplicate() if lider in [a.id, b.id] else []
+	list.append_array(space.by_tag["dormir"])
+	for x: Dictionary in list:
+		if not space.occ[x["i"]] in [-1, a.id, b.id]:
+			continue
+		for y: Dictionary in list:
+			if y["i"] == x["i"] or y["room"] != x["room"] or not space.occ[y["i"]] in [-1, a.id, b.id] or (x["pos"] as Vector3).distance_to(y["pos"]) > 1.0:
+				continue
+			var v: float = a.loc.distance_to(x["pos"]) * 0.05 + crowd(x["room"]) * 0.4
+			v -= 3.0 if x["tag"] == "dormir_lider" else 0.0
+			v -= 1.5 if x["i"] == a.bed or y["i"] == b.bed or x["i"] == b.bed or y["i"] == a.bed else 0.0
+			if v < bv:
+				bv = v
+				best = [x["i"], y["i"]]
+	return best
 
 
 func send_away(p: RefCounted) -> void:

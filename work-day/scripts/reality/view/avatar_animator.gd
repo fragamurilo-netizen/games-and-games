@@ -7,7 +7,8 @@ const Poses = preload("res://scripts/reality/view/avatar_poses.gd")
 const Pair = preload("res://scripts/reality/view/pair_motion.gd")
 const React = preload("res://scripts/reality/view/avatar_react.gd")
 const SEATED := ["sentado_triste", "sentado_borda", "jogar_cartas", "sentado_rindo", "sentado_falando"]
-const LYING := ["dormir", "deitado", "sol"]
+const LYING := ["dormir", "deitado", "sol", "deitado_junto"]
+var lie_side := 1.0                # para que lado fica o par na cama
 const WATER := ["nadar", "boiar"]
 
 var portrait := false

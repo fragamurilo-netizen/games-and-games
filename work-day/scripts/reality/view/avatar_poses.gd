@@ -48,7 +48,7 @@ static func compute(a: Object, p: String) -> Array:
 		"sentado", "sentado_falando", "sentado_triste", "sentado_borda", "jogar_cartas", "relaxar", "sentado_rindo":
 			_reset(a)
 			return [r, _seat(a, r, p)]
-		"dormir", "deitado", "sol":
+		"dormir", "deitado", "sol", "deitado_junto":
 			_reset(a)
 			return [r, _lie(a, r, p)]
 		"nadar", "boiar":
@@ -633,6 +633,8 @@ static func _lie(a: Object, r: Array, p: String) -> Vector3:
 		kind = 4 if a._var < 0.65 else 5
 	elif p == "deitado":
 		kind = 6
+	elif p == "deitado_junto":
+		return _lie_together(a, r, lift, br, vg)
 	match kind:
 		0, 6, 4:      # de costas
 			r[B.RAIZ] = a.qx(-90)
@@ -683,6 +685,21 @@ static func _lie(a: Object, r: Array, p: String) -> Vector3:
 			a.eyes_shut = 1.0 if p == "dormir" else 0.85
 			return root
 	return Vector3.ZERO
+
+
+## Casal deitado de frente um para o outro, um braço por cima do par. Parados: só a respiração.
+static func _lie_together(a: Object, r: Array, lift: float, br: float, vg: Dictionary) -> Vector3:
+	var s := 1 if float(a.lie_side) > 0.0 else -1
+	r[B.RAIZ] = a.qx(-90) * a.qy(84.0 * s)
+	r[B.COLUNA] = a.qx(5)
+	r[B.PEITO] = a.qx(4 + 1.2 * br)
+	r[B.CABECA] = a.qx(7) * a.qz(-8.0 * s)
+	a._leg(r, -s, 20, 34, 20, 0)
+	a._leg(r, s, 12, 22, 20, 0)
+	a._arm(r, -s, 76, 2, 24, 0, 10)
+	a._arm(r, s, 70, 4, 118, 0, 0)
+	a.eyes_shut = 1.0
+	return Vector3(0, lift + float(vg.get("largura", 0.105 * float(a.H))) + 0.015, 0)
 
 
 ## Na água o ponto da vaga é a lâmina d'água.

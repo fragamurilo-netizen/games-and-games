@@ -48,6 +48,7 @@ var status := "casa"
 var out_day := -1
 var place := 0
 var room := ""
+var night_with := -1          # com quem dividiu a cama nesta noite
 var bedroom := "A"
 var bed := -1
 var slot := -1
