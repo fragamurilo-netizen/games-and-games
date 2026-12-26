@@ -100,7 +100,7 @@ void fragment() {
 		float r = length(UV2);
 		float ang = atan(UV2.y, UV2.x);
 		// esclera: branco quebrado, rosada para os cantos, com veias finas
-		vec3 c = mix(vec3(0.352, 0.330, 0.315), vec3(0.300, 0.215, 0.198), smoothstep(0.7, 1.6, r));
+		vec3 c = mix(vec3(0.300, 0.280, 0.266), vec3(0.262, 0.186, 0.170), smoothstep(0.7, 1.6, r));
 		float vessel = ang * 6.6 + en(UV2 * 7.4 + iris_seed) * 0.52;
 		float veins = 1.0 - smoothstep(0.006, 0.075, abs(fract(vessel) - 0.5));
 		veins *= 1.0 - smoothstep(0.03, 0.19, fwidth(UV2.x));
@@ -120,11 +120,14 @@ void fragment() {
 		// Padrão estável por pessoa, com pequenas diferenças entre os olhos.
 		float phase = iris_seed + UV.x * 3.17;
 		float fib = en(vec2(ang * 9.0 + phase, r * 2.0)) * 0.55 + en(vec2(ang * 26.0, r * 6.0 + phase)) * 0.45;
-		vec3 pigment = mix(iris_col, vec3(dot(iris_col, vec3(0.25, 0.63, 0.12))), 0.20);
+		// olho claro não tem pigmento azul: é luz espalhada, cinzenta e mais escura do que se imagina, com um halo cor de palha
+		float azul = smoothstep(0.02, 0.14, iris_col.b - iris_col.r);
+		vec3 pigment = mix(iris_col, vec3(dot(iris_col, vec3(0.25, 0.63, 0.12))), mix(0.20, 0.52, azul)) * mix(1.0, 0.74, azul);
 		vec3 ic = pigment * mix(1.05, 0.52, smoothstep(0.16, 0.5, r));
 		float spoke = sin(ang * 93.0 + phase + 2.8 * fib + 1.34 * sin(ang * 16.0 + 6.3 * r));
 		float crisp = 1.0 - smoothstep(0.017, 0.069, fwidth(r));
 		ic *= 0.61 + 0.82 * fib + 0.13 * crisp * spoke;
+		ic = mix(ic, vec3(0.105, 0.082, 0.047), 0.34 * azul * (1.0 - smoothstep(0.24, 0.37, r + 0.05 * fib)));
 		ic += vec3(0.011,0.009,0.005) * ((1.0 - r) * 0.6 + 0.58 * fib);
 		ic = mix(ic, pigment * 1.62 + vec3(0.07, 0.05, 0.01), (1.0 - smoothstep(0.19, 0.30, r)) * 0.5);
 		// Linha irregular junto à pupila, com fibras mais claras entre

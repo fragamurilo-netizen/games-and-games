@@ -184,11 +184,11 @@ void light() {
 	float vis = smoothstep(-0.25, 0.35, nl) * ATTENUATION;
 	float a = dot(normalize(T + NORMAL * 0.10), h);
 	float b = dot(normalize(T - NORMAL * 0.16), h);
-	float sheen = max(water, suor * 0.58);
+	float sheen = max(water, suor * 0.34);
 	// fio escuro reflete a mesma faixa de luz, só que estreita: um brilho largo o deixava grisalho
 	float claro = smoothstep(0.015, 0.16, dot(tinta, vec3(0.3, 0.59, 0.11)));
 	float k = mix(mix(210.0, 96.0, claro) - 18.0 * crespo, 230.0, sheen);
-	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (mix(0.024, 0.052, claro) + 0.060 * sheen) * (1.0 - 0.49 * crespo);
+	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (mix(0.024, 0.052, claro) + 0.018 * sheen) * (1.0 - 0.49 * crespo);
 	float s2 = pow(sqrt(max(1.0 - b * b, 0.0)), 24.0);
 	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.62 + 0.0015) * s2 * 0.48) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás
