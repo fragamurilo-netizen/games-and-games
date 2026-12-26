@@ -1,6 +1,6 @@
 {
  "fps": 60,
- "quadros": 1081,
+ "quadros": 633,
  "raio": 0.11347,
  "lances": {
   "passe_a": {
@@ -62,46 +62,6 @@
    },
    "rumo": 0.123,
    "inicio": 513
-  },
-  "chute_b": {
-   "quadros": 117,
-   "duracao": 1.95,
-   "fonte": "CMU 74_04",
-   "marcos": {
-    "toca": 0.985
-   },
-   "rumo": 0.3568,
-   "inicio": 633
-  },
-  "chute_c": {
-   "quadros": 111,
-   "duracao": 1.85,
-   "fonte": "CMU 74_06",
-   "marcos": {
-    "toca": 0.965
-   },
-   "rumo": 0.2591,
-   "inicio": 750
-  },
-  "chute_d": {
-   "quadros": 111,
-   "duracao": 1.85,
-   "fonte": "CMU 74_05",
-   "marcos": {
-    "toca": 0.985
-   },
-   "rumo": 0.3305,
-   "inicio": 861
-  },
-  "bico_a": {
-   "quadros": 109,
-   "duracao": 1.8167,
-   "fonte": "CMU 74_03",
-   "marcos": {
-    "toca": 0.895
-   },
-   "rumo": 0.2241,
-   "inicio": 972
   }
  }
 }

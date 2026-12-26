@@ -3596,6 +3596,8 @@ func _touch(m: Mover, sp: float, dt: float) -> float:
 	var gv := float(m.data.get("gv", 0.0))
 	var active := float(m.data.get("toque",0.0))
 	m.data["toque"] = maxf(0.0,active-dt)
+	if m.busy() or sp < 0.7 or active <= 0.0:
+		m.data.erase("mira")
 	if m.busy() or sp < 0.7:
 		gap = lerpf(gap, 0.31, 1.0 - exp(-dt * 14.0))
 		gv = sp
@@ -3605,11 +3607,15 @@ func _touch(m: Mover, sp: float, dt: float) -> float:
 		var hora := gap < 0.34 and gv <= sp
 		if kind == "futebol" and draw_anim:
 			# com o atleta na tela o toque espera o pé que vem de trás; se a passada não ajudar, a bola não entra no corpo
-			var pe := PeNaBola.passa(m, gap, float(C["R"]), dt)
-			hora = gv <= sp + 0.25 and pe != "" or gap < 0.25
-			if hora and pe != "":
-				m.data["pe_vez"] = pe
-		if hora and active <= 0.0:
+			var pe := PeNaBola.passa(m, gap, gv - sp, float(C["R"]), dt)
+			if active <= 0.0 and gv <= sp + 0.25 and not pe.is_empty():
+				# "toque" marca 0,08 no contato: até lá o pé desce para a bola, depois acompanha a saída dela
+				m.data["mira"] = true
+				m.data["pe_toque"] = pe[0]
+				m.data["toque"] = 0.08 + float(pe[1])
+			hora = gap < 0.25
+		var mirou: bool = m.data.has("mira") and float(m.data["toque"]) <= 0.08
+		if mirou or hora and active <= 0.0 and not m.data.has("mira"):
 			var leg := float(m.a.fitness().reach)
 			var period := lerpf(0.34,0.49,smoothstep(2.0,7.6,sp))*leg
 			# Toques curtos ao girar ou sob marcação. Em corrida livre volta a empurrar a bola.
@@ -3626,15 +3632,14 @@ func _touch(m: Mover, sp: float, dt: float) -> float:
 			var braking := 1.4+sp*turf_drag
 			gv = sp + (0.5*braking*period+0.28) * (1.21 - 0.25*skill(m))
 			m.data["stride"] = -float(m.data.get("stride",1.0))
-			m.data["toque"] = 0.16
-			# O pé que chega primeiro conduz até terminar o toque.
-			m.data.erase("pe_toque")
-			if m.data.has("pe_vez"):
-				# o toque é agora, no fim do balanço: a bola sai pelo lado desse pé e ninguém puxa a perna de volta
-				m.data["pe_toque"] = m.data["pe_vez"]
-				m.data["stride"] = -1.0 if m.data["pe_vez"] == "pe_e" else 1.0
-				m.data["toque"] = 0.07
-				m.data.erase("pe_vez")
+			if mirou:
+				# a bola sai pelo lado do pé que tocou
+				m.data["stride"] = -1.0 if m.data["pe_toque"] == "pe_e" else 1.0
+				m.data.erase("mira")
+			else:
+				# O pé que chega primeiro conduz até terminar o toque.
+				m.data["toque"] = 0.16
+				m.data.erase("pe_toque")
 			Sfx.play("quique", 0.10, 1.4)
 		gap = clampf(gap, 0.26, 1.60 if kind == "futebol" and pitch == "campo" else 1.18)
 	m.data["gap"] = gap
@@ -3705,6 +3710,9 @@ func _ball_limbs(dt: float) -> void:
 			m.a.ik.clear()
 		if m != own and kind == "futebol" and m.data.has("recebe") and (m != rcv or own != null or st != "jogo"):
 			PeNaBola.solta(m, dt)
+		if kind == "futebol" and m.data.has("batida") and pend.get("m") != m:
+			m.a.ik.clear()
+			PeNaBola.segue(m, dt)
 	if own == null:
 		if kind == "futebol" and rcv != null and st == "jogo":
 			PeNaBola.recebe(self, rcv, dt)
@@ -3715,6 +3723,7 @@ func _ball_limbs(dt: float) -> void:
 		var tq := float(m.data.get("toque", 0.0))
 		m.a.ik.clear()
 		if pend.get("m") == m and pend.has("bola"):
+			PeNaBola.acerta(self, m, pend, dt)
 			return
 		if m.data.has("cut") and not m.busy():
 			Footwork.cut_pose(m,inv*bp,m.data.cut,float(C.R))
@@ -3730,8 +3739,13 @@ func _ball_limbs(dt: float) -> void:
 				m.data["pe_toque"] = "pe_e" if dl < dr else "pe_d"
 			var c := inv * bp
 			var u := smoothstep(0.0, 0.085, tq) * (1.0 - smoothstep(0.085, 0.16, tq))
-			if kind != "futebol" or not m.data.has("recebe") and m.data["toque"] > 0.071:
-				m.a.ik[m.data["pe_toque"]] = {"pos": c + Vector3(0,-0.025,-0.247), "w": 0.94 * u, "toque": true}
+			if kind != "futebol" or not m.data.has("recebe"):
+				var g := {"pos": c + Vector3(0,-0.025,-0.247), "w": 0.94 * u, "toque": true}
+				if kind == "futebol" and not m.data.has("cut"):
+					# ponta do pé para baixo e um pouco para dentro: a bola sai do peito do pé
+					g["pos"] = c + Vector3(0,0.040,-0.255)
+					g["dedos"] = Vector3(-0.12 if m.data["pe_toque"] == "pe_e" else 0.12, -0.22, 1.0)
+				m.a.ik[m.data["pe_toque"]] = g
 		if kind == "futebol" and m.data.has("recebe"):
 			PeNaBola.recebe(self, m, dt)
 		return

@@ -4,7 +4,7 @@ class_name PeNaBola
 
 const PASSES := ["passe_a", "passe_b", "passe_c"]
 const TOQUES := ["toque_a", "toque_b"]
-const CHUTES := ["chute_b", "chute_a", "chute_c", "chute_d"]
+const CHUTES := ["chute_a", "passe_c", "chute_a", "passe_a"]      # as três gravações em que o pé passa mais rápido (13 a 15 m/s)
 
 
 ## Começa o gesto de m para mandar a bola em direção a `to` e devolve o que a partida precisa saber até o contato.
@@ -15,7 +15,7 @@ static func comeca(s: TeamSport, m: Mover, to: Vector3, tipo: String, parada := 
 	var perto := Vector2(to.x - m.p.x, to.z - m.p.z).length() < 9.0
 	var nome: String
 	if chute:
-		nome = CHUTES[s.rng.randi() % (2 if sp > 3.0 or parada else CHUTES.size())]
+		nome = CHUTES[s.rng.randi() % CHUTES.size()]
 	elif sp < 2.2 and perto and not parada:
 		nome = TOQUES[s.rng.randi() % TOQUES.size()]
 	else:
@@ -52,10 +52,59 @@ static func comeca(s: TeamSport, m: Mover, to: Vector3, tipo: String, parada := 
 	if not parada:
 		bola = c
 	m.gesto(nome, o)
+	m.data.erase("batida")
 	m.data["toque"] = 0.0
 	m.data["pe_toque"] = "pe_e" if esq else "pe_d"
 	m.face = alvo
-	return {"t": em, "duration": em, "tipo": tipo, "left": esq, "start": s.bp, "vb": rola, "bola": Vector3(bola.x, R, bola.z), "lance": nome}
+	return {"t": em, "duration": em, "tipo": tipo, "left": esq, "start": s.bp, "vb": rola, "bola": Vector3(bola.x, R, bola.z), "lance": nome,
+		"rumo": ((alvo - bola) * Vector3(1, 0, 1)).normalized()}
+
+
+## Nos últimos centésimos a perna gravada é levada ao ponto exato da bola: tornozelo atrás dela na altura do meio do pé, aberto
+## no passe e mais fechado no chute. Depois da batida o pé segue por ele e devolve a perna à gravação.
+## O último quadro antes de a bola sair mostra sempre o contato, qualquer que seja a sobra de tempo.
+static func acerta(s: TeamSport, m: Mover, pend: Dictionary, dt: float) -> void:
+	var falta := maxf(float(pend["t"]) - dt, 0.0)
+	if falta > 0.075:
+		return
+	var esq: bool = pend["left"]
+	var chute: bool = pend["tipo"] == "chute"
+	var rumo: Vector3 = pend["rumo"]
+	if rumo.length_squared() < 0.5:
+		return
+	var sg := 1.0 if esq else -1.0
+	var ponta := rumo.rotated(Vector3.UP, sg * deg_to_rad(58.0 if chute else 68.0))
+	var bola: Vector3 = pend["bola"]
+	var c := bola - rumo * (float(s.C["R"]) + 0.050) - ponta * 0.094
+	c.y = 0.125
+	var g := {"pe": "pe_e" if esq else "pe_d", "c": c, "rumo": rumo, "ponta": ponta, "v": 13.0 if chute else 10.5, "sg": sg, "t": 0.0}
+	m.data["batida"] = g
+	_leva(m, g, -falta, 1.0 - smoothstep(0.012, 0.075, falta))
+
+
+## Continuação da batida, já sem a bola.
+static func segue(m: Mover, dt: float) -> void:
+	var g: Dictionary = m.data["batida"]
+	g["t"] = float(g["t"]) + dt
+	var t := float(g["t"])
+	if t > 0.09 or not m.busy():
+		m.data.erase("batida")
+		return
+	_leva(m, g, t, 1.0 - smoothstep(0.0, 0.09, t))
+
+
+static func _leva(m: Mover, g: Dictionary, t: float, w: float) -> void:
+	if w <= 0.001:
+		return
+	var inv := Basis(Vector3.UP, -m.yaw)
+	var p: Vector3 = g["c"] + (g["rumo"] as Vector3) * float(g["v"]) * t * (1.0 if t < 0.0 else 0.85)
+	p.y += -t * 4.2 if t < 0.0 else t * 0.8
+	var sg := float(g["sg"])
+	var ponta := inv * (g["ponta"] as Vector3)
+	ponta.y = -0.10
+	var q := inv * (p - m.p)
+	q.y = p.y - m.y
+	m.a.ik[g["pe"]] = {"pos": q, "polo": Vector3(sg * 0.35, 0.14, 1.0), "dedos": ponta, "bounded": true, "w": w}
 
 
 ## Pé que bate: o bom, a não ser que a bola esteja bem do outro lado e o alvo também.
@@ -85,9 +134,11 @@ static func rola(pend: Dictionary) -> Vector3:
 
 # ------------------------------------------------------------------ condução
 
-## O pé que está passando para a frente e alcança a bola agora ("pe_e", "pe_d" ou ""). O toque nasce da passada: ninguém para
-## a corrida para empurrar a bola nem a empurra com o pé de apoio.
-static func passa(m: Mover, gap: float, R: float, dt: float) -> String:
+const ANTES := 0.07        # a perna começa a procurar a bola este tempo antes do toque
+
+## O pé que está passando para a frente e alcança a bola em instantes: devolve ["pe_e" ou "pe_d", segundos até lá], ou vazio. O
+## toque nasce da passada: ninguém para a corrida para empurrar a bola nem a empurra com o pé de apoio.
+static func passa(m: Mover, gap: float, foge: float, R: float, dt: float) -> Array:
 	var f := Vector3(sin(m.yaw), 0, cos(m.yaw))
 	var antes: Vector2 = m.data.get("pes0", Vector2(INF, INF))
 	var agora := Vector2.ZERO
@@ -100,17 +151,20 @@ static func passa(m: Mover, gap: float, R: float, dt: float) -> String:
 	var passou := float(m.data.get("pes_t", 0.0)) + dt
 	if antes.is_equal_approx(agora):
 		m.data["pes_t"] = passou
-		return ""
+		return []
 	m.data["pes0"] = agora
 	m.data["pes_t"] = 0.0
 	if antes.x == INF or passou > 0.2:
-		return ""
-	var melhor := ""
+		return []
 	for k in 2:
 		var v := (agora[k] - antes[k]) / passou
-		if v > 0.6 and v < 25.0 and y[k] < 0.27 and agora[k] + R + 0.05 + v * dt >= gap:
-			melhor = "pe_e" if k == 0 else "pe_d"
-	return melhor
+		if v < 0.6 or v > 25.0 or y[k] > 0.36:
+			continue
+		var falta := (gap - agora[k] - R - 0.05) / maxf(v - foge, 0.5)
+		# longe demais a perna chegaria esticada e com o pé alto: espera a passada seguinte
+		if falta < ANTES and gap + foge * maxf(falta, 0.0) < 0.80 * m.a.hip_h:
+			return ["pe_e" if k == 0 else "pe_d", maxf(falta, 0.0)]
+	return []
 
 
 ## Quanto dura até o próximo toque: miúdo sob marcação e nas viradas, comprido em campo aberto.

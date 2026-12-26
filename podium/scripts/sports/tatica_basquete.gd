@@ -28,6 +28,13 @@ func zera() -> void:
 	_troca_t = 3.0
 
 
+## No 3x3 não há subida de bola: depois de sair do arco o time já está no ataque, mesmo com a bola lá no topo.
+func _fase(s: int) -> String:
+	if _bq().half:
+		return "arma" if _bq().clear_need else "ataca"
+	return super._fase(s)
+
+
 ## Quanto do tempo de posse já passou (0 a 1).
 func gasto(s: int) -> float:
 	var g := _bq()
@@ -55,7 +62,7 @@ func vale(m: Mover, p: Vector3, pr: float, recebe := false) -> float:
 ## O que o time exige agora para arremessar.
 func pede(s: int) -> float:
 	var k := gasto(s)
-	var alto := 1.86 if not jogo.kind == "3x3" else 1.12
+	var alto := 1.86 if not jogo.kind == "3x3" else 1.20
 	return lerpf(alto, alto * 0.34, smoothstep(0.18, 0.95, k)) - (0.30 if modo == "contra" else 0.0)
 
 
@@ -64,6 +71,11 @@ func pensa(m: Mover) -> Dictionary:
 	var s := int(m.data["s"])
 	var rng := g.rng
 	if g.half and g.clear_need:
+		# no 3x3 o rebote sai da pintura com um passe para quem já está atrás do arco; só leva driblando se ninguém abriu
+		if g.own_t > 0.35:
+			for c: Mover in g.M[s]:
+				if c != m and g.arc(c.p, s) > 6.9 and g._lane(m, c.p) > 1.0 and g._pressure(c) < 0.55 and rng.randf() < 0.55:
+					return {"acao": "passa", "alvo": c, "alto": false}
 		return {"acao": "segue"}
 	var pr := aperto(m)
 	var d := g.arc(m.p, s)
@@ -99,7 +111,7 @@ func pensa(m: Mover) -> Dictionary:
 				return {"acao": "finta"}
 			return {"acao": "segue"}
 		if not m.data.has("solta"):
-			m.data["solta"] = rng.randf_range(0.7, 1.7)
+			m.data["solta"] = rng.randf_range(0.7, 1.7) if not g.half else rng.randf_range(0.45, 1.15)
 		if dirige:
 			# infiltrou e a ajuda veio: solta para quem ficou livre
 			var ajuda := 0

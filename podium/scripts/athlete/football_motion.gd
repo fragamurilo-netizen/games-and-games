@@ -29,7 +29,8 @@ static func cut_pose(m: Mover, c: Vector3, cut: Dictionary, radius: float) -> vo
 		local.z = clampf(local.z,-0.174,0.191)
 		local.y = (a.gp[Bn.PE_D if side > 0.0 else Bn.PE_E] as Vector3).y + 0.005
 		a.ik["pe_d" if side>0 else "pe_e"] = {"pos":local,"polo":Vector3(-side*0.14,0.1,1),"dedos":Vector3(-side*0.06,0,1),"apoio":true,"w":w}
-		var target := Vector3(side * (0.026 + 0.236 * phase),0.095 + arc * (radius*2.0 + 0.04),c.z - 0.21 + 0.16*arc)
+		# o corpo se inclina na largada: a altura do pé é contada do centro da bola, e não da raiz do atleta
+		var target := Vector3(side * (0.026 + 0.236 * phase),0.095 + maxf(0.0,c.y - radius) + arc * (radius*2.0 + 0.04),c.z - 0.21 + 0.16*arc)
 		var pole := Vector3(side * (0.17 + 0.22*arc),0.14,1.0)
 		a.ik["pe_e" if side>0 else "pe_d"] = {"pos":target, "polo":pole, "dedos":Vector3(0,-0.07,1),"w":w,"bounded":true}
 

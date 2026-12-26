@@ -29,7 +29,7 @@ static func arena(w: Node3D, hw: float, hl: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		_marca(w, "marca_branca", Vector3(0, 0, s * (hl + FAIXA * 0.5)), 1.02, 0.0 if s < 0 else 180.0, Color(0.95, 0.97, 1.0))
 		for z: float in [-0.52, 0.52]:
-			_marca(w, "nome", Vector3(s * (hw + FAIXA * 0.5), 0, z * hl), 0.80, 90.0, Color(0.95, 0.97, 1.0))
+			_marca(w, "marca_branca", Vector3(s * (hw + FAIXA * 0.5), 0, z * hl), 0.90, 90.0, Color(0.95, 0.97, 1.0))
 
 
 ## Meia quadra de rua do 3x3: símbolo atrás do arco e nome nas margens.
@@ -42,7 +42,7 @@ static func rua(w: Node3D, hw: float, hl: float) -> void:
 		return
 	_marca(w, "simbolo_branco", Vector3(0, 0, -1.55), 2.3, 90.0, Color(0.98, 0.98, 1.0, 0.9))
 	for s: float in [-1.0, 1.0]:
-		_marca(w, "nome", Vector3(s * (hw + 1.2), 0, -hl * 0.5), 1.0, 90.0, Color(1.0, 0.96, 0.92))
+		_marca(w, "marca_branca", Vector3(s * (hw + 1.2), 0, -hl * 0.5), 1.0, 90.0, Color(1.0, 0.96, 0.92))
 
 
 static func _piso(mi: MeshInstance3D, mais := 0) -> void:
@@ -59,7 +59,7 @@ static func luz(w: Node3D) -> void:
 	for n: Node in w.get_children():
 		if n is DirectionalLight3D:
 			# o clarão de uma direcional no verniz vira uma mancha branca no meio do jogo; o brilho do piso vem do reflexo
-			n.light_specular *= 0.22
+			n.light_specular *= 0.05
 			n.light_energy *= 1.12
 		elif n is WorldEnvironment:
 			var e := (n as WorldEnvironment).environment
