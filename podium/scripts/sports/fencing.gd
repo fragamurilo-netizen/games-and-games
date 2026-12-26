@@ -2,7 +2,7 @@ extends Duel
 ## Esgrima (espada): distância, linha do ataque (alta, média, baixa), parada na mesma linha, finta e resposta.
 ## Quinze toques em três períodos; no empate, minuto extra com prioridade sorteada.
 
-const TO_WIN := 15
+var to_win := 15                    # toques para vencer (`p.toques`): 10 no pentatlo, que ainda tem três etapas pela frente
 const P_LEN := 40.0                # segundos de jogo por período (o relógio mostra 3:00)
 const BASE := {"hip": Vector3(0, 0.80, 0.0), "rot": Vector3(0, 48, 0), "spine": Vector3(4, 0, 0), "head": Vector3(0, -44, 0), "hr": Vector3(-0.06, 1.10, 0.52), "hrp": Vector3(-0.5, -1, 0), "hrf": Vector3(0.1, 0, 1), "hrn": Vector3(1, -0.3, 0), "al": Vector3(-35, 62, 0), "el": 100.0,
 	"fr": Vector3(-0.02, 0.085, 0.30), "fl": Vector3(0.06, 0.085, -0.30), "frf": Vector3(0, 0, 1), "flf": Vector3(1, 0, 0.1), "frp": Vector3(0, 0, 1), "flp": Vector3(1, 0, 0.3), "bl": Vector3(0.06, 0.10, 1)}
@@ -46,6 +46,7 @@ func _extra() -> Array:
 
 
 func _setup() -> void:
+	to_win = int(ev["p"].get("toques", 15))
 	hype_base = 0.25
 	intro_len = 5.0
 	_split()
@@ -241,8 +242,8 @@ func _tick(dt: float) -> void:
 			if st_t > 0.35:
 				slow = 1.0
 			var no_lugar := absf(float(F[0]["x"]) + 2.0) < 0.5 and absf(float(F[1]["x"]) - 2.0) < 0.5
-			if st_t > 1.35 and (no_lugar or st_t > 2.5 or maxi(pts[0], pts[1]) >= TO_WIN):
-				if maxi(pts[0], pts[1]) >= TO_WIN or (extra and pts[0] != pts[1]):
+			if st_t > 1.35 and (no_lugar or st_t > 2.5 or maxi(pts[0], pts[1]) >= to_win):
+				if maxi(pts[0], pts[1]) >= to_win or (extra and pts[0] != pts[1]):
 					st = "fim"
 					_finish_m(pts[0] > pts[1], "")
 				elif clock <= 0.0:
@@ -551,7 +552,7 @@ func _point(i: int, txt: String) -> void:
 	st = "toque"
 	st_t = 0.0
 	slow = 0.35
-	if i == 2 and (extra or (pts[0] == TO_WIN - 1 and pts[1] == TO_WIN - 1)):
+	if i == 2 and (extra or (pts[0] == to_win - 1 and pts[1] == to_win - 1)):
 		# duplo que decidiria o assalto não vale: repete
 		txt = "TOQUE DUPLO ANULADO"
 		for k in 2:
@@ -680,7 +681,7 @@ func _board() -> void:
 	board_t = 0.3
 	if board.is_empty():
 		return
-	var sub := _per_txt() + (" · PRIORIDADE %s" % str((P() if prio == 0 else foe_p())["pais"]) if extra else " · ATÉ 15 TOQUES")
+	var sub := _per_txt() + (" · PRIORIDADE %s" % str((P() if prio == 0 else foe_p())["pais"]) if extra else " · ATÉ %d TOQUES" % to_win)
 	PropsLutas.score([board], faces, str(P()["pais"]), str(pts[0]), str(foe_p()["pais"]), str(pts[1]), _clock_txt(), sub, Color("#ff5a5a"), Color("#5aff8a"))
 
 

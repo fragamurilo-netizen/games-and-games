@@ -19,7 +19,7 @@ var _rows: Array = []
 func _stages() -> Array:
 	var fem := str(ev.get("sexo", "m")) == "f"
 	return [
-		{"nome": "Esgrima", "script": "fencing", "kit": "esgrima", "p": {"fases": 2},
+		{"nome": "Esgrima", "script": "fencing", "kit": "esgrima", "p": {"fases": 2, "toques": 10},
 			"ajuda": ["{left}{right} controlam a distância: ela decide tudo.", "{a} afundo, {x} flecha para longe.", "{b} para a lâmina na hora do ataque. Depois da parada, responda logo com {a}."]},
 		{"nome": "Natação, 200 m livre", "script": "swim", "kit": "natacao", "p": {"nados": ["livre", "livre", "livre", "livre"], "vel": 1.54 if fem else 1.70, "faixa": [138.0, 128.0] if fem else [125.0, 116.0]},
 			"ajuda": ["{a} salta no sinal e sobe na hora certa.", "Alterne {left} {right} nas braçadas e use {up} para respirar.", "{a} na virada e no toque."]},
