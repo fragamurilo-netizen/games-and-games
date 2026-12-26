@@ -863,7 +863,7 @@ func _betrayal(h: RefCounted, a: RefCounted, k: int) -> void:
 			a.st["promessas_quebradas"] += 1
 			h.feel(1, 0.2, "traicao:" + str(a.id))
 			h.radd(a.id, Defs.AFIN, -0.2)
-			s.event("promessa_quebrada", [a.id, h.id], h.room, 0.8, {"info": k}, false)
+			s.event("promessa_quebrada", [a.id, h.id], h.room, 0.8, {"info": k} if k >= 0 else {}, false)
 			if h.ally >= 0 and h.ally == a.ally:
 				h.goal("romper", a.id, "romper_alianca", 1.0, s.now)
 			return

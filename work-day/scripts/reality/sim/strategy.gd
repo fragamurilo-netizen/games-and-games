@@ -352,4 +352,5 @@ func _hit(t: int, v: int, c: float) -> void:
 	q.feel(3, c * (0.1 + bet * 0.25), "voto:" + str(v))
 	q.feel(1, c * bet * 0.25, "voto:" + str(v))
 	q.memv[v] = s.now
+	s.social._betrayal(q, s.cast[v], -1)          # jurou proteger e votou: a palavra caiu
 	s.social.remember(q, "voto_contra", [v, t], -0.6, 0.45 + bet * 0.4, "falsidade" if bet > 0.45 else "tatica", c, -1, {}, 1.0, "S")
