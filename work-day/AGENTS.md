@@ -9,8 +9,9 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 Pedido do Eduardo em 12/2026: o Work Day virou um simulador de reality show de confinamento, com marca própria.
 O escritório antigo continua no projeto e abre com `-- --escritorio`.
 
+- Quem está chegando começa por `docs/reality/HANDOFF.md`.
 - **Não abra o jogo nem as ferramentas no PC do Eduardo**, nem sem janela. Tudo roda na nuvem: cada push no branch
-  `claude/work-day-reality` dispara `.github/workflows/vigiados.yml`; logs e fotos ficam no branch `vigiados-resultados`.
+  `claude/work-day-reality` dispara `.github/workflows/vigiados.yml`; logs e fotos ficam nos branches `vigiados-resultados-*`.
 - Antes de cada push rode `python tools/reality/lint.py` (lê os scripts sem abrir o Godot, menos de 1 segundo).
 - Contratos entre os módulos: `docs/reality/CONTRATOS.md`. Simulação sem tela em `scripts/reality/sim/`; conteúdo em `data/reality/`.
 - Sem `class_name` em arquivo novo: use `preload`. `:=` não infere de valor sem tipo e o Godot trava com script quebrado.

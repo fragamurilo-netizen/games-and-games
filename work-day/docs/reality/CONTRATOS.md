@@ -5,20 +5,16 @@ Nome do programa no jogo: **VIGIADOS** (fica em `data/reality/regras.json`, chav
 original: nada de marca, vinheta, bordão, pessoa real ou nome de quadro do Big Brother Brasil.
 
 ## Regras para todo mundo
-- Só adultos (21+). Romance com consentimento, beijo no máximo; nada explícito; banho e troca de roupa com
-  privacidade (box fosco/mosaico). Bebida tem efeito e custo, sem glamour.
+- Só adultos (21+), jogo +18: palavrão, briga pesada, beijo longo e casal vestido entram. Romance sempre com consentimento.
+  A noite do casal é corte de câmera, nunca cena. Banho em biquíni ou sunga; vaso sem câmera. Bebida e cigarro têm efeito e custo.
 - Textos do jogo em pt-BR natural. Identificadores de código em inglês ou pt curtos, como no resto do projeto.
 - **Não use `class_name` em arquivo novo** (várias frentes rodam o Godot na mesma pasta e o cache de classes
   conflita). Use `const X = preload("res://...")`. As classes antigas (HumanBuilder, MeshBatch, Mats...) podem ser usadas.
 - Conteúdo em JSON em `data/reality/`. Simulação (`scripts/reality/sim/`) não conhece tela.
 - Cada frente só mexe nos seus arquivos. Não edite arquivo de outra frente nem os scripts antigos; se precisar
   mudar algo antigo, faça uma subclasse/cópia em `scripts/reality/`, ou diga no relatório o que precisa.
-- **Não faça commit, branch, push nem stash.** Quem integra faz.
-- Godot: `/d/Downloads/MUR-Build/tools/Godot_v4.7.2-stable_win64_console.exe`. Ferramentas em `tools/reality/NOME.gd`,
-  rodadas com `... --path . -- --tool=reality/NOME --out=...` (ver `scripts/main.gd` e exemplos em `tools/`).
-  Foto precisa de janela: `--resolution 1600x900` sem `--headless`. Cada execução com `timeout 100`. Só encerre
-  processos que você mesmo abriu. Depois de criar imagens novas em assets, rode `--headless --import` uma vez.
-- Só vale "pronto" o que foi rodado: teste headless e, se for visual, foto real que você abriu e olhou.
+- **Não rode o Godot no PC do Eduardo.** Os testes e as fotos rodam na nuvem a cada push: ver `HANDOFF.md`.
+- Só vale "pronto" o que foi rodado: teste na nuvem e, se for visual, foto que você abriu e olhou.
 - Nada baixado da internet sem licença CC0/MIT/OFL clara; prefira gerar por código. Não baixe executáveis.
 
 ## Mapa de arquivos e donos
