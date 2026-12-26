@@ -75,7 +75,7 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 	var tr := travel(p)
 	var moving: bool = tr[2]
 	var st := {"pos": tr[0], "yaw": tr[1], "moving": moving, "visible": p.in_house(), "talking": false, "emotion": p.emotion(), "emo_w": p.emo_level(), "energy": p.needs[3], "stress": p.emo[16],
-		"seat": -1.0, "prop": "", "cover": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": p.sweat, "drunk": p.drunk, "warp": false, "pair": {}, "pose": "andar" if moving else "em_pe"}
+		"seat": -1.0, "prop": "", "cover": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": p.sweat, "tan": p.tan, "burn": p.burn, "drunk": p.drunk, "warp": false, "pair": {}, "pose": "andar" if moving else "em_pe"}
 	if moving:
 		return st
 	var slot: Dictionary = s.space.slots[p.slot] if p.slot >= 0 else {}
@@ -92,6 +92,9 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 	if not p.act.is_empty():
 		var a: Dictionary = Defs.db().ativ_by.get(p.act["id"], {})
 		base = a.get("pose", base)
+		if tag == "treinar" and slot.get("pose", "") in ["saco", "bicicleta", "abdominal"]:
+			base = slot["pose"]
+			st["seat"] = float(slot.get("seat", 0.05))
 		if base == "jogar_cartas" and not sit:
 			base = "em_pe"
 		if base == "beber":

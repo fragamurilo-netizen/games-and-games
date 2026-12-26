@@ -127,12 +127,12 @@ rec("r_camera_estudio", "r_camera_estudio", {"corpo": "metal_preto"}, [(-.3, -.3
 # ------------------------------------------------------------------ academia
 rec("r_esteira", "r_esteira", {"corpo": "metal_preto", "lona": "piso_borracha", "cor": liso("#f25c3a", .35)}, [(-.42, -.95, .42, .95)],
     [vaga("esteira", (0, -.12), 0, "esteira", .17, (0, -1.3))])
-rec("r_bicicleta", "r_bicicleta", {"corpo": "metal_preto", "cor": liso("#f25c3a", .35)}, [(-.28, -.6, .28, .6)], [vaga("treinar", (0, -.95), 0, "treinar")])
+rec("r_bicicleta", "r_bicicleta", {"corpo": "metal_preto", "cor": liso("#f25c3a", .35)}, [(-.28, -.6, .28, .6)], [vaga("treinar", (0, -.27), 0, "bicicleta", .97, (0, -.95))])
 rec("r_banco_supino", "r_banco_supino", {"corpo": "metal_preto", "estofado": "couro_preto", "peso": "metal_grafite"}, [(-.75, -.75, .75, .65)], [vaga("treinar", (0, 1.1), 180, "treinar")])
 rec("r_halteres", "r_halteres", {"corpo": "metal_preto", "peso": "metal_grafite", "cor": liso("#f25c3a", .35)}, [(-.9, -.28, .9, .28)],
     [vaga("treinar", (-.5, .85), 0, "treinar"), vaga("treinar", (.5, .85), 0, "treinar")])
-rec("r_colchonete", "r_colchonete", {"tapete": liso("#7a3fa0", .8)}, [], [vaga("treinar", (0, 0), 0, "treinar", None, (0, 0))])
-rec("r_saco", "r_saco", {"corpo": "couro_preto", "metal": "metal_preto"}, [(-.35, -.35, .35, .35)], [vaga("treinar", (0, .8), 180, "treinar")])
+rec("r_colchonete", "r_colchonete", {"tapete": liso("#7a3fa0", .8)}, [], [vaga("treinar", (0, 0), 0, "abdominal", .05, (0, 0))])
+rec("r_saco", "r_saco", {"corpo": "couro_preto", "metal": "metal_preto"}, [(-.35, -.35, .35, .35)], [vaga("treinar", (0, .66), 180, "saco")])
 
 # ------------------------------------------------------------------ varanda e jardim
 rec("r_sinuca", "sinuca", {"pano": {"p": "tecido", "a": "#7a1f3a", "b": "#5c152a", "s": .3, "bump": .2, "v": .5}, "corpo": "nogueira_movel"}, [(-1.3, -.72, 1.3, .72)],

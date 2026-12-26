@@ -395,6 +395,21 @@ func _f_career(p: RefCounted, v: VBoxContainer) -> void:
 		c.add_child(Kit.label(x[0], 15, Kit.SOFT))
 		gr.add_child(c)
 	v.add_child(gr)
+	# corpo: o que o treino e o sol fizeram
+	v.add_child(Kit.label("Preparo", 18, Kit.CYAN, Kit.HEAD))
+	var fg := GridContainer.new()
+	fg.columns = 6
+	fg.add_theme_constant_override("h_separation", 14)
+	for x: Array in [["Força", "forca"], ["Fôlego", "resistencia"], ["Agilidade", "agilidade"], ["Equilíbrio", "equilibrio"], ["Natação", "natacao"], ["Coordenação", "coordenacao"]]:
+		fg.add_child(Kit.label(x[0], 16, Kit.SOFT))
+		fg.add_child(Kit.bar(float(p.skills.get(x[1], 0.4)), Kit.GREEN, 150, 9))
+	v.add_child(fg)
+	var body: Array = []
+	if p.fit > 0.08: body.append("treinando firme" if p.fit > 0.3 else "começou a treinar")
+	if p.burn > 0.4: body.append("queimou no sol")
+	elif p.tan > 0.3: body.append("com marca de sol")
+	if not body.is_empty():
+		v.add_child(Kit.label("Hoje: " + ", ".join(body) + ".", 17, Kit.GOLD))
 	v.add_child(Kit.label("Popularidade dia a dia", 18, Kit.CYAN, Kit.HEAD))
 	v.add_child(chart([p.id], 150))
 	v.add_child(Kit.label("Votos dados: " + ", ".join(st["votos_dados"].map(func(x: Array) -> String: return "dia %d %s" % [x[0], nm(x[1])])), 17, Kit.SOFT, Kit.BODY, true))

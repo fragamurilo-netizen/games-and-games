@@ -484,6 +484,11 @@ func move_voice(quem: int, pos: Vector3) -> void:
 		_voices[quem].p3.position = pos
 
 
+func is_speaking(quem: int) -> bool:
+	var v: Dictionary = _voices.get(quem, {})
+	return quem == _tts_key or not v.is_empty() and v.p.playing
+
+
 ## Abertura da boca 0..1 da pessoa agora.
 func mouth_level(quem: int) -> float:
 	if quem == _tts_key:

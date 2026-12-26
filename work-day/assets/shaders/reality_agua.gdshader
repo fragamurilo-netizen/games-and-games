@@ -9,6 +9,8 @@ uniform vec3 ceu : source_color = vec3(0.55, 0.74, 0.92);
 uniform vec3 raso : source_color = vec3(0.28, 0.78, 0.80);
 uniform vec3 luz_noite : source_color = vec3(0.05, 0.62, 0.86);
 uniform float agito = 1.0;
+uniform vec4 gente[8];          // x, z, força, fase de quem está na água
+uniform int quantos = 0;
 varying vec3 w;
 
 vec2 onda(vec2 p, vec2 d, float k, float sp, float a) {
@@ -26,12 +28,38 @@ vec2 grad(vec2 p) {
 	return g * agito;
 }
 
+// Anéis que saem de cada pessoa e a espuma perto do corpo de quem bate perna.
+vec2 aneis(vec2 p, out float espuma) {
+	vec2 g = vec2(0.0);
+	espuma = 0.0;
+	for (int i = 0; i < quantos; i++) {
+		vec2 d = p - gente[i].xy;
+		float r = length(d) + 0.001;
+		float f = gente[i].z;
+		g += d / r * cos(r * 19.0 - TIME * 8.5 + gente[i].w) * exp(-r * 1.25) * 0.11 * f * smoothstep(0.08, 0.4, r);
+		float n = sin(p.x * 41.0 + TIME * 5.0 + sin(p.y * 33.0)) * sin(p.y * 47.0 - TIME * 6.0 + sin(p.x * 29.0));
+		espuma += f * smoothstep(0.95, 0.25, r) * smoothstep(0.15, 0.75, n + 0.55 * f * (1.0 - r));
+	}
+	espuma = clamp(espuma, 0.0, 1.0);
+	return g;
+}
+
+// Luz do sol dobrada pelas ondas, desenhando a rede clara no fundo.
+float rede(vec2 p) {
+	float t = TIME * 0.8;
+	float a = sin(p.x * 3.1 + sin(p.y * 2.3 + t) * 1.3 + t) + sin(p.y * 2.9 + sin(p.x * 2.1 - t * 0.8) * 1.4 - t * 0.7);
+	vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 1.37;
+	float b = sin(q.x * 3.3 + sin(q.y * 2.6 - t * 1.1) * 1.2 - t) + sin(q.y * 3.0 + sin(q.x * 2.4 + t) * 1.3 + t * 0.6);
+	return pow(clamp(1.0 - abs(a) * 0.55, 0.0, 1.0), 5.0) + 0.8 * pow(clamp(1.0 - abs(b) * 0.6, 0.0, 1.0), 5.0);
+}
+
 void vertex() {
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	vec2 g = grad(w.xz);
+	float espuma;
+	vec2 g = grad(w.xz) + aneis(w.xz, espuma);
 	vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	vec2 suv = SCREEN_UV + g * 0.10 / max(1.0, -VERTEX.z * 0.25);
@@ -45,6 +73,8 @@ void fragment() {
 		esp = max(0.0, (-v.z / v.w) - (-VERTEX.z));
 	}
 	vec3 baixo = textureLod(tela, suv, 0.0).rgb;
+	vec3 chao = (INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz;
+	baixo *= 1.0 + rede(chao.xz * 1.5 + g * 2.0) * mix(1.25, 0.55, cv_night) * smoothstep(0.03, 0.35, esp) * exp(-esp * 0.28);
 	vec3 trans = exp(-esp * vec3(0.50, 0.075, 0.05));
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float fr = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
@@ -54,5 +84,8 @@ void fragment() {
 	METALLIC = 0.0;
 	ROUGHNESS = 0.045;
 	SPECULAR = 0.55;
-	EMISSION = corpo * (1.0 - fr) + ceu * fr * 0.55;
+	// linha de espuma fina na borda e em volta de quem nada
+	espuma = max(espuma, 0.35 * smoothstep(0.05, 0.0, esp));
+	EMISSION = mix(corpo * (1.0 - fr) + ceu * fr * 0.55, vec3(0.92, 0.97, 1.0) * mix(0.62, 0.10, cv_night), espuma * 0.7);
+	ROUGHNESS = mix(0.045, 0.6, espuma);
 }

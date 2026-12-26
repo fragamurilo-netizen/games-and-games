@@ -535,6 +535,9 @@ func presenter(kind: String, d: Dictionary, rng: RandomNumberGenerator) -> Strin
 			var t := [_sub("ca.abre", s, rng), _sub("ca.meio", s, rng), _sub("ca.meio", s, rng), _sub("ca.anuncio", s, rng), _sub("ca.fecho", s, rng)]
 			return Gr.finish(" ".join(t.filter(func(x: String) -> bool: return x != "")))
 	var key := "ap." + kind
+	if kind.begins_with("zoa."):
+		var z := _sub(key, s, rng) if Gr.pools.has(key) else ""
+		return Gr.finish(z if z != "" else _sub("ap.zoa.*", s, rng))
 	var r := _sub(key, s, rng) if Gr.pools.has(key) else ""
 	return Gr.finish(r if r != "" else _sub("ap.*", s, rng))
 

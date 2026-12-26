@@ -3,6 +3,7 @@ extends Control
 
 const Kit = preload("res://scripts/reality/ui/kit.gd")
 const Archive = preload("res://scripts/reality/archive.gd")
+const Presenter = preload("res://scripts/reality/view/presenter.gd")
 const WHY := {"ressentimento": "ficou mágoa", "rivalidade": "são rivais", "pouca_afinidade": "não tem proximidade", "jogador_forte": "é jogador forte", "grupo": "o grupo fechou", "defesa": "sabia que levaria voto", "combinado": "voto combinado"}
 
 var hud: Control
@@ -16,6 +17,9 @@ var _btn: Button
 var _kind := ""
 var _next_kind: Array = []
 var _auto := -1.0
+var _host: Node                 # apresentador em 3D
+var _pane: PanelContainer
+var _said := ""
 
 
 func setup(h: Control) -> void:
@@ -45,6 +49,29 @@ func setup(h: Control) -> void:
 	_btn.custom_minimum_size = Vector2(230, 52)
 	b.add_child(_btn)
 	b.add_child(Kit.button("Pular", _end, 20))
+	_host = Presenter.new()
+	_host.audio = g.audio
+	add_child(_host)
+	_pane = PanelContainer.new()
+	var st := Kit.box(Color(Kit.NIGHT, 0.96), 18, 0, Kit.PINK, 6)
+	_pane.add_theme_stylebox_override("panel", st)
+	_pane.set_anchors_preset(PRESET_BOTTOM_LEFT)
+	_pane.grow_vertical = GROW_DIRECTION_BEGIN
+	_pane.offset_left = 26
+	_pane.offset_bottom = -26
+	_pane.mouse_filter = MOUSE_FILTER_IGNORE
+	var pv := Kit.vbox(4)
+	var img := TextureRect.new()
+	img.name = "imagem"
+	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	img.custom_minimum_size = Vector2(330, 394)
+	pv.add_child(img)
+	var nl := Kit.label(Presenter.NAME.to_upper(), 24, Kit.WHITE, Kit.TITLE)
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(nl)
+	_pane.add_child(pv)
+	add_child(_pane)
 
 
 func nm(q: int) -> String:
@@ -53,7 +80,19 @@ func nm(q: int) -> String:
 
 func say(kind: String, d := {}) -> String:
 	d["dia"] = s.day()
-	return s.talk.presenter(kind, d, s.trng)
+	_said = s.talk.presenter(kind, d, s.trng)
+	return _said
+
+
+func joke(e: Dictionary) -> String:
+	## Comentário do apresentador sobre um acontecimento. Assunto sério não vira piada (as falas cuidam disso).
+	var d := {}
+	var q: Array = e["quem"]
+	if q.size() > 0:
+		d["p"] = s.cast[q[0]]
+	if q.size() > 1:
+		d["b"] = s.cast[q[1]]
+	return say("zoa." + str(e["tipo"]), d)
 
 
 func play(kind: String, steps: Array) -> void:
@@ -104,6 +143,7 @@ func recap(d: int) -> void:
 		return
 	var names: Array = s.cast.map(func(p: RefCounted) -> String: return p.apelido)
 	_kind = "resumo"
+	var body := _gag()
 	_open([func() -> void:
 		head("ONTEM NA CASA", Kit.CYAN, "RESUMO DO DIA %d" % d)
 		var v := Kit.vbox(8)
@@ -120,10 +160,28 @@ func recap(d: int) -> void:
 			p.add_child(h)
 			v.add_child(p)
 		_box.add_child(v)
+		var a := say("resumo")
+		var z := body if not body.is_empty() else evs[0]
+		var b := joke(z)
+		_said = a + " " + b
+		text(_said, 24, Kit.GOLD, 960)
 		text("Audiência: %s pontos" % str(s.audience.ratings[-1]).replace(".", ","), 20, Kit.GOLD)])
 
 
+func _gag() -> Dictionary:
+	## Às vezes o assunto do dia é o corpo de alguém: queimado de sol ou viciado em academia.
+	var l: Array = []
+	for o: int in s.inside:
+		if s.cast[o].burn > 0.45:
+			l.append({"tipo": "sol", "quem": [o]})
+		elif s.cast[o].fit > 0.3 and s.trng.randf() < 0.2:
+			l.append({"tipo": "treino", "quem": [o]})
+	return l[s.trng.randi() % l.size()] if not l.is_empty() and s.trng.randf() < 0.45 else {}
+
+
 func _open(l: Array) -> void:
+	_host.enter(s.day())
+	(_pane.find_child("imagem", true, false) as TextureRect).texture = _host.texture()
 	cards = l
 	i = 0
 	visible = true
@@ -139,7 +197,10 @@ func _open(l: Array) -> void:
 
 func _show() -> void:
 	Kit.clear(_box)
+	_said = ""
 	cards[i].call()
+	if _said != "":
+		_host.speak(_said, {"eliminacao": "tristeza", "desistencia": "tristeza", "expulsao": "desconfianca", "resumo": "desconfianca", "final": "euforia", "lider": "euforia"}.get(_kind, "felicidade"))
 	_btn.text = "CONTINUAR" if i < cards.size() - 1 else "VOLTAR À CASA"
 	_box.modulate.a = 0.0
 	_box.create_tween().tween_property(_box, "modulate:a", 1.0, 0.3)
@@ -156,6 +217,7 @@ func _advance() -> void:
 
 func _end() -> void:
 	visible = false
+	_host.leave()
 	g.hold = false
 	cards = []
 	g.house.set_event_light("normal")
@@ -329,6 +391,7 @@ func _elim(steps: Array) -> Array:
 		var falso: bool = x["d"].get("falso", false)
 		var sp := say("eliminacao", {"p": p, "pct": x["d"]["pct"], "dias": p.st["dias"], "fatos": s.facts_of(p, 6), "nomes": [], "n": p.st["paredoes"]})
 		out.append(func() -> void:
+			_said = sp
 			g.audio.play("coracao")
 			var tg := Kit.tag("O DISCURSO", Kit.RED, 22)
 			tg.size_flags_horizontal = SIZE_SHRINK_CENTER

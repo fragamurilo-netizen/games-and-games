@@ -42,13 +42,13 @@ static func compute(a: Object, p: String) -> Array:
 		"ouvir", "discutir", "chorar", "rir", "cozinhar", "lavar_louca", "escovar", "espelho", "banho", "dj", "limpar", "lavar_roupa", "apontar", "treinar":
 			_reset(a)
 			return [r, _standing(a, r, p)]
-		"esteira", "celebrar", "prova_equilibrio", "prova_segurar":
+		"esteira", "celebrar", "prova_equilibrio", "prova_segurar", "saco", "bicicleta":
 			_reset(a)
 			return [r, _effort(a, r, p)]
 		"sentado", "sentado_falando", "sentado_triste", "sentado_borda", "jogar_cartas", "relaxar", "sentado_rindo":
 			_reset(a)
 			return [r, _seat(a, r, p)]
-		"dormir", "deitado", "sol", "deitado_junto":
+		"dormir", "deitado", "sol", "deitado_junto", "abdominal":
 			_reset(a)
 			return [r, _lie(a, r, p)]
 		"nadar", "boiar":
@@ -433,6 +433,40 @@ static func _effort(a: Object, r: Array, p: String) -> Vector3:
 	var t: float = a.t
 	var root := Vector3.ZERO
 	match p:
+		"bicicleta":
+			var ph: float = t * 7.4
+			root = Vector3(0, float(a.seat_h) + 0.05 * H - float(a.j.get("hip", 0.9)) + 0.006 * sin(ph * 2.0), 0)
+			r[B.COLUNA] = a.qx(23) * a.qz(2.2 * sin(ph))
+			r[B.PEITO] = a.qx(9)
+			r[B.CABECA] = a.qx(-21)
+			for s: int in [1, -1]:
+				var k: float = ph + (0.0 if s == 1 else PI)
+				a.foot(r, root, s, 0.095 * s, 0.23 + 0.155 * cos(k), 0.20 + 0.155 * sin(k), 10.0 + 12.0 * sin(k), 0.0)
+				a.reach(r, root, s, Vector3(0.235 * s, 1.135, 0.66), Vector3(0, -0.15, 1), Vector3(0, -1, 0), Vector3(s, -0.7, -0.3))
+			_curls(a, 1, 0.78, 0.78)
+			a._breath(r, 1.6)
+			a.jaw_open = 3.0
+		"saco":
+			# sequência de quem sabe: dois diretos, cruzado, gancho e um respiro na guarda
+			var beat: float = fposmod(t * 2.1, 6.0)
+			var n := int(beat)
+			var f: float = beat - n
+			var side: int = [1, 1, -1, 1, 0, 0][n]
+			var hit := pow(sin(PI * clampf(f / 0.62, 0.0, 1.0)), 1.6) if side != 0 else 0.0
+			var hook := n == 3
+			root = Vector3(0.012 * sin(t * 4.2), -0.045 * H + 0.012 * absf(sin(t * 4.2)), 0.05 * hit)
+			r[B.COLUNA] = a.qx(8.0 + 4.0 * hit) * a.qy(-15.0 * side * hit)
+			r[B.PEITO] = a.qx(4.0) * a.qy(-15.0 * side * hit)
+			r[B.CABECA] = a.qx(5.0) * a.qy(22.0 * side * hit)
+			a.foot(r, root, 1, 0.085 * H, 0.13, 0.0, 0.0, 12.0)
+			a.foot(r, root, -1, -0.095 * H, -0.17, 0.0, 16.0 + 8.0 * hit, 26.0)
+			for s: int in [1, -1]:
+				var guard := Vector3(0.075 * s, 0.845 * H, 0.21 + 0.03 * s)
+				var to := Vector3(0.015 * s, 0.80 * H, 0.50) if not hook else Vector3(0.10 * s, 0.76 * H, 0.42)
+				var w := hit if s == side else 0.0
+				a.reach(r, root, s, guard.lerp(to, w), Vector3(-0.15 * s, 0.75, 0.6).lerp(Vector3(-0.9 * s if hook else 0.0, 0.0, 1.0), w), Vector3(-s, 0, 0).lerp(Vector3(0, -1, 0), w), Vector3(0.6 * s, -1.0, -0.2).lerp(Vector3(s, 0.1, -0.4), w if hook else 0.0))
+			_curls(a, 1, 0.96, 0.96)
+			a.jaw_open = 4.0 * hit
 		"esteira":
 			var keep: float = a.speed
 			a.speed = 2.8
@@ -633,6 +667,8 @@ static func _lie(a: Object, r: Array, p: String) -> Vector3:
 		kind = 4 if a._var < 0.65 else 5
 	elif p == "deitado":
 		kind = 6
+	elif p == "abdominal":
+		return _crunch(a, r, lift, back)
 	elif p == "deitado_junto":
 		return _lie_together(a, r, lift, br, vg)
 	match kind:
@@ -685,6 +721,24 @@ static func _lie(a: Object, r: Array, p: String) -> Vector3:
 			a.eyes_shut = 1.0 if p == "dormir" else 0.85
 			return root
 	return Vector3.ZERO
+
+
+## Abdominal no colchonete: joelhos dobrados, mãos na nuca, o tronco enrola e volta devagar.
+static func _crunch(a: Object, r: Array, lift: float, back: float) -> Vector3:
+	var u := pow(0.5 - 0.5 * cos(a.t * 2.6), 0.8)
+	r[B.RAIZ] = a.qx(-90)
+	r[B.COLUNA] = a.qx(27.0 * u)
+	r[B.PEITO] = a.qx(20.0 * u)
+	r[B.PESCOCO] = a.qx(8.0 * u)
+	r[B.CABECA] = a.qx(6.0 + 6.0 * u)
+	var root := Vector3(0, lift + back, 0)
+	for s: int in [1, -1]:
+		a._leg(r, s, 52, 98, 32, 4)
+		var hd: Transform3D = a.fk(r, root, B.CABECA)
+		a.reach(r, root, s, hd * Vector3(0.062 * s, 0.035, -0.055), hd.basis * Vector3(-0.8 * s, 0.4, -0.2), hd.basis * Vector3(0, 0, 1), Vector3(s, 0.05, 0.1))
+	a.jaw_open = 3.0 * u
+	a.eyes_shut = 0.35 * u
+	return root
 
 
 ## Casal deitado de frente um para o outro, um braço por cima do par. Parados: só a respiração.

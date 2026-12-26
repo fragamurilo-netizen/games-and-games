@@ -21,7 +21,7 @@ const CHAIR_STEP := 0.30           # para na frente da cadeira e recua ao sentar
 const DEFAULTS := {"pos": Vector3.ZERO, "yaw": 0.0, "pose": "em_pe", "moving": false, "visible": true, "talking": false,
 	"emotion": "neutro", "emo_w": 0.0, "energy": 0.8, "stress": 0.2, "seat": -1.0, "prop": "", "look_at": Vector3.INF, "sweat": 0.0,
 	"drunk": 0.0, "warp": false, "pair": {}}
-const SEAT_H := {"sentado_borda": 0.0, "dormir": 0.5, "deitado": 0.5, "sol": 0.36, "deitado_junto": 0.56}
+const SEAT_H := {"sentado_borda": 0.0, "dormir": 0.5, "deitado": 0.5, "sol": 0.36, "deitado_junto": 0.56, "abdominal": 0.05}
 
 static var view_cam: Camera3D = null
 ## Distâncias (m) em que a animação passa a pular quadros e em que o rosto desliga.
@@ -387,6 +387,7 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	anim.stress = float(st["stress"])
 	anim.drunk = lerpf(anim.drunk, clampf(float(st["drunk"]), 0.0, 1.0), 1.0 - exp(-2.0 * dt_real))
 	anim.talking = bool(st["talking"])
+	anim.voice = float(st.get("mouth", -1.0))
 	var emotion := str(st["emotion"])
 	var ew := clampf(float(st["emo_w"]), 0.0, 1.0)
 	anim.emo = _emo.update(emotion, ew, anim.energy, anim.drunk, dt_real, warp)
@@ -461,7 +462,10 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	for i in 4:
 		var up: bool = goal[i] > _alive[i]
 		_alive[i] = goal[i] if warp else move_toward(_alive[i], goal[i], dt_real * [0.55 if up else 0.10, 0.45 if up else 0.05, 0.25 if up else 0.04, 0.2][i])
-	_mesh.set_instance_shader_parameter("alive", _alive)
+	var sent := _alive
+	sent.w = clampf(_alive.w, 0.0, 1.0) * 0.98 + floorf(clampf(float(st.get("tan", 0.0)), 0.0, 1.0) * 50.0) + (100.0 if str(looks.get("sexo", "f")) == "f" else 0.0)
+	_mesh.set_instance_shader_parameter("alive", sent)
+	_mesh.set_instance_shader_parameter("soak_h", 3.0 + clampf(float(st.get("burn", 0.0)), 0.0, 1.0))
 
 
 static func _fade(from: String, to: String) -> float:

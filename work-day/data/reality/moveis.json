@@ -2105,10 +2105,15 @@
     "tag": "treinar",
     "p": [
      0,
-     -0.95
+     -0.27
     ],
     "giro": 0,
-    "pose": "treinar"
+    "pose": "bicicleta",
+    "assento": 0.97,
+    "entrada": [
+     0,
+     -0.95
+    ]
    }
   ]
  },
@@ -2203,7 +2208,8 @@
      0
     ],
     "giro": 0,
-    "pose": "treinar",
+    "pose": "abdominal",
+    "assento": 0.05,
     "entrada": [
      0,
      0
@@ -2230,10 +2236,10 @@
     "tag": "treinar",
     "p": [
      0,
-     0.8
+     0.66
     ],
     "giro": 180,
-    "pose": "treinar"
+    "pose": "saco"
    }
   ]
  },

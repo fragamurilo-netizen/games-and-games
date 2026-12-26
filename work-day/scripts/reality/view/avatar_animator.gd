@@ -7,7 +7,9 @@ const Poses = preload("res://scripts/reality/view/avatar_poses.gd")
 const Pair = preload("res://scripts/reality/view/pair_motion.gd")
 const React = preload("res://scripts/reality/view/avatar_react.gd")
 const SEATED := ["sentado_triste", "sentado_borda", "jogar_cartas", "sentado_rindo", "sentado_falando"]
-const LYING := ["dormir", "deitado", "sol", "deitado_junto"]
+const LYING := ["dormir", "deitado", "sol", "deitado_junto", "abdominal"]
+var voice := -1.0                  # abertura da boca pela voz (0..1); -1 = sem som por perto
+var _voice_x := 0.0
 var lie_side := 1.0                # para que lado fica o par na cama
 const WATER := ["nadar", "boiar"]
 
@@ -387,7 +389,11 @@ func _face_layer(delta: float) -> void:
 	if not talking and encounter.weight < 0.01:
 		jaw_open = maxf(jaw_open, maxf(_e("boca_abre"), 0.0) * 1.7 + 2.6 * maxf(sm - 0.7, 0.0))
 	_jaw_x = lerpf(_jaw_x, jaw_open, 1.0 - exp(-16.0 * delta))
-	if _jaw_x > 0.3 and not talking:
+	if talking and voice >= 0.0:
+		# a mandíbula segue o volume da voz que está tocando, não um vaivém qualquer
+		_voice_x = lerpf(_voice_x, voice, 1.0 - exp(-28.0 * delta))
+		sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(0.6 + 10.5 * pow(_voice_x, 0.8)))
+	elif _jaw_x > 0.3 and not talking:
 		sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(_jaw_x))
 	if portrait:
 		sk.set_bone_pose_rotation(Bn.OLHO_E, Quaternion.IDENTITY)

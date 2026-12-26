@@ -246,6 +246,7 @@ func _process(dt: float) -> void:
 	reactions.tick(live)
 	_private_night()
 	var people := PackedVector3Array()
+	var swim: Array = []
 	for p: RefCounted in s.cast:
 		var a: Node3D = avatars[p.id]
 		if not p.in_house():
@@ -268,10 +269,18 @@ func _process(dt: float) -> void:
 				st["pose"] = "andar"
 		if a.outfit_id != p.outfit and not (p.outfit == "banho" and p.act.get("id", "") != "nadar" and p.act.get("id", "") != "sol" and p.act.get("id", "") != "piscina_borda" and a.outfit_id != ""):
 			a.set_outfit(p.outfit)
+		if p.look_rev != int(a.get_meta("rev", 0)) and (p.act.get("id", "") in ["dormir", "banho"] or skip_to > 0.0):
+			a.set_meta("rev", p.look_rev)       # o corpo novo entra quando ninguém está olhando
+			a.set_looks(p.looks)
+		if st["talking"] and audio.is_speaking(p.id):
+			st["mouth"] = audio.mouth_level(p.id)
+		if st["pose"] in ["nadar", "boiar"] and st["visible"] and swim.size() < 8:
+			swim.append(Vector4(st["pos"].x, st["pos"].z, 1.0 if st["pose"] == "nadar" else 0.3, p.id * 1.7))
 		a.selected = p.id == cam.subject or p.id == s.player
 		a.tick(st, minf(dt, 0.1) * clampf(SPEEDS[speed], 0.0, 1.6) if not hold and skip_to < 0.0 else dt * 0.6, dt)
 		people.append(st["pos"])
 	house.set_people(people)
+	house.set_swimmers(swim)
 	_voices()
 	_light_t -= dt
 	if _light_t <= 0.0:

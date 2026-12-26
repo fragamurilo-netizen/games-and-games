@@ -705,6 +705,45 @@ void skin_body(vec2 suv, float px, inout vec3 c) {
 	}
 }
 
+// alive.w guarda três coisas: cansaço (parte decimal), bronzeado (inteiro / 50) e 100 a mais no corpo feminino.
+float tired_k() {
+	return fract(alive.w) / 0.98;
+}
+
+// Bronzeado: a cor sobe onde o sol bate e a roupa de banho deixa a marca. Queimadura fica vermelha e quente.
+// p é a posição em repouso, contada a partir dos olhos.
+void tan_skin(vec3 p, inout vec3 c, inout float rough) {
+	float aw = alive.w;
+	float fem = step(100.0, aw);
+	float tn = floor(aw - 100.0 * fem) / 50.0;
+	float burn = clamp(soak_h - 3.0, 0.0, 1.0);
+	if (tn < 0.02 && burn < 0.02) {
+		return;
+	}
+	float H = body_height;
+	float ax = abs(p.x) / H;
+	float y = p.y / H;
+	float edge = 0.004;
+	// parte de baixo: sunga ou biquíni
+	float low = mix(-0.520, -0.462 + 0.055 * smoothstep(0.03, 0.10, ax), fem);
+	float hip = smoothstep(low - edge, low + edge, y) * (1.0 - smoothstep(-0.372 - edge, -0.372 + edge, y)) * (1.0 - smoothstep(0.118, 0.126, ax));
+	// parte de cima: bojo, tira em volta do tronco e alça até o ombro
+	vec2 q = vec2((ax - 0.045) / 0.040, (y + 0.212) / 0.042);
+	float cup = (1.0 - smoothstep(0.92, 1.05, length(q))) * step(0.0, p.z + 0.02);
+	float band = (1.0 - smoothstep(0.006, 0.010, abs(y + 0.243))) * (1.0 - smoothstep(0.100, 0.106, ax));
+	float strap = (1.0 - smoothstep(0.004, 0.007, abs(ax - 0.052))) * step(-0.20, y) * step(y, -0.115);
+	float cloth = max(hip, fem * max(cup, max(band, strap)));
+	float lum = dot(c, vec3(0.3, 0.59, 0.11));
+	// pele escura também escurece e ganha brilho, só que menos
+	float show = mix(0.45, 1.0, smoothstep(0.04, 0.30, lum));
+	float k = tn * show * (1.0 - 0.92 * cloth);
+	c *= mix(vec3(1.0), vec3(0.70, 0.575, 0.465), k);
+	rough -= 0.05 * k;
+	float up = smoothstep(-0.30, -0.10, y) * 0.6 + 0.4;
+	float red = burn * show * (1.0 - cloth) * up * (0.85 + 0.3 * vnoise(p.xy * 40.0));
+	c *= mix(vec3(1.0), vec3(1.10, 0.60, 0.56), clamp(red, 0.0, 1.0));
+}
+
 // Rosto que reage: sangue sobe nas bochechas, no nariz e nas orelhas, os olhos marejam, a lágrima desce, a testa sua.
 void alive_face(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough, inout float spec, inout float h) {
 	float face = clamp(mask.b, 0.0, 1.0);
@@ -723,10 +762,10 @@ void alive_face(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 		c *= vec3(1.0) + vec3(0.13, -0.24, -0.20) * m * alive.x * show;
 		rough -= 0.05 * m * alive.x;
 	}
-	if (alive.w > 0.01) {
+	if (tired_k() > 0.02) {
 		float bag = exp(-pow(eye.x / 0.017, 2.0) - pow((eye.y + 0.014 - eye.x * eye.x * 9.0) / 0.0075, 2.0));
-		c *= vec3(1.0) - vec3(0.17, 0.25, 0.17) * bag * alive.w;
-		c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.05, 1.0, 0.95), 0.12 * alive.w * face);
+		c *= vec3(1.0) - vec3(0.17, 0.25, 0.17) * bag * tired_k();
+		c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.05, 1.0, 0.95), 0.12 * tired_k() * face);
 	}
 	if (alive.y > 0.01) {
 		// pálpebra inchada e vermelha, e o rastro molhado que serpenteia pela bochecha
@@ -1065,6 +1104,7 @@ void fragment() {
 		h += (sd.a - 0.5) * 0.16 * fade;
 		rough += (0.5 - sd.a) * 0.15 * fade;
 		skin_body(suv, fw / 1.9, c);
+		tan_skin(lb.xyz, c, rough);
 		tattoo(face_h, suv, fw, c);
 		tattoo(face_i, suv, fw, c);
 		tattoo(face_j, suv, fw, c);
@@ -1181,6 +1221,19 @@ void fragment() {
 		c *= mix(1.0, cloth ? 0.5 : ((m == 4 || m == 15) ? 0.7 : 0.94), sw);
 		rough = mix(rough, cloth ? 0.55 : 0.22, sw);
 		spec = mix(spec, 0.6, sw);
+		if (m == 0 && fw < 0.004) {
+			// gotas soltas e filetes que escorrem pelo corpo
+			for (int k = 0; k < 2; k++) {
+				vec2 gq = puv * (150.0 + 130.0 * float(k)) * vec2(1.0, 0.62);
+				vec2 gi = floor(gq);
+				vec2 go = vec2(hash12(gi + 1.3), hash12(gi + 7.9)) * 0.6 + 0.2;
+				float gs = 0.09 + 0.20 * hash12(gi + 4.1);
+				float gd = length((fract(gq) - go) * vec2(1.0, 0.7));
+				float bead = (1.0 - smoothstep(gs * 0.7, gs, gd)) * step(1.0 - 0.5 * sw, hash12(gi + 11.0)) * (1.0 - fw / 0.004);
+				rough = mix(rough, 0.05, bead);
+				h += 0.14 * bead * sqrt(max(0.0, 1.0 - pow(gd / gs, 2.0)));
+			}
+		}
 	}
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);

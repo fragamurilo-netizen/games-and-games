@@ -1,0 +1,149 @@
+{
+ "ap.resumo": [
+  "Bom dia pra quem dormiu. Pra essa casa, boa sorte.",
+  "Dia {dia}. Eu li o relatório da madrugada e pedi um café mais forte.",
+  "Voltamos! Minha mãe assistiu ontem e pediu pra vocês pararem.",
+  "Dia {dia}, e a direção tá gritando no meu ponto. Então vamos logo.",
+  "Senta que o resumo de hoje tem capítulo.",
+  "Vocês viram ontem? Se não viram, eu conto. Se viram, eu conto do mesmo jeito.",
+  "Eu troquei de paletó pra dar essa notícia. Valorizem."
+ ],
+ "ap.zoa.briga": [
+  "{n1} e {n2} brigaram tão alto que o microfone pediu demissão.",
+  "Teve briga {d1} {com2}. A geladeira tentou apartar e desistiu.",
+  "{n1} e {n2} não se falam. Se gritam, que é outra modalidade.",
+  "Se grito enchesse geladeira, {n1} e {n2} tinham resolvido a comida da semana."
+ ],
+ "ap.zoa.discussao": [
+  "{n1} discutiu {com2}. Ninguém ganhou, mas todo mundo pausou a pipoca."
+ ],
+ "ap.zoa.provocacao": [
+  "{n1} cutucou {o2} e saiu andando, que nem criança que toca campainha.",
+  "{n1} disse que era brincadeira. {N2} não achou a graça, e a gente ajudou a procurar."
+ ],
+ "ap.zoa.beijo": [
+  "{n1} e {n2} se beijaram. Foi tão demorado que eu fui ao banheiro e voltei.",
+  "Beijo {d1} {com2}! O câmera 12 pediu pra tirar os óculos.",
+  "{n1} e {n2} descobriram um jeito de não falar de voto."
+ ],
+ "ap.zoa.noite_juntos": [
+  "{n1} e {n2} dividiram a coberta. A luz apagou, a câmera foi beber água, e eu fui educado.",
+  "De madrugada, duas pessoas e um edredom. A produção respeitou. A casa, nem um pouco.",
+  "{n1} acordou do lado {d2} com a cara de quem não viu nada. O quarto inteiro viu."
+ ],
+ "ap.zoa.fora": [
+  "{n1} levou um fora {d2}. Foi elegante, foi rápido, foi em rede nacional.",
+  "{n1} tentou a sorte {com2}. A sorte pediu um tempo."
+ ],
+ "ap.zoa.flerte": [
+  "{n1} jogou charme {pro2}. Tinha mais charme que alvo, mas valeu."
+ ],
+ "ap.zoa.casal": [
+  "{n1} e {n2} são um casal. Já escolheram o nome do cachorro e quem lava a louça."
+ ],
+ "ap.zoa.termino": [
+  "{n1} e {n2} terminaram. Agora é dividir a casa, o sofá e quinze pessoas em comum."
+ ],
+ "ap.zoa.mentira": [
+  "{n1} contou uma mentira com perna curta e fôlego curto.",
+  "Tem uma história {d1} circulando que não bate nem com a câmera, nem com o relógio, nem com ela mesma."
+ ],
+ "ap.zoa.mentira_descoberta": [
+  "A mentira {d1} foi descoberta. Durou menos que a sobremesa.",
+  "{n1} foi pego na mentira. Quer dizer, a mentira é que foi pega {com1}."
+ ],
+ "ap.zoa.promessa_quebrada": [
+  "{n1} jurou pra {n2} e descumpriu. O dedinho ainda tava quente.",
+  "Promessa aqui dentro vence antes do iogurte. Né, {n1}?"
+ ],
+ "ap.zoa.combinou_voto": [
+  "{n1} e {n2} combinaram voto falando baixinho, do lado de três microfones."
+ ],
+ "ap.zoa.alianca": [
+  "{n1} e {n2} fecharam aliança. Eu dou uma semana, e já tô sendo generoso.",
+  "Nasceu um grupo novo. Já tem líder, já tem nome, só falta combinar com o público."
+ ],
+ "ap.zoa.rompimento": [
+  "{n1} rompeu {com2}. Vão continuar dividindo banheiro, então boa sorte."
+ ],
+ "ap.zoa.fofoca": [
+  "{n1} contou um segredo e pediu segredo. A gente sabe como termina.",
+  "A fofoca {d1} deu a volta na casa e chegou em casa com outro nome."
+ ],
+ "ap.zoa.desabafo": [
+  "{n1} desabafou {com2}. Foi bonito, e eu só chorei porque caiu um cílio."
+ ],
+ "ap.zoa.choro": [
+  "{n1} chorou ontem. A gente mandou um lencinho. Volta no fim da temporada."
+ ],
+ "ap.zoa.louca_suja": [
+  "A pia tem tanta louça que já pediu pra entrar no elenco.",
+  "Alguém nessa casa acha que louça se lava com o olhar. Eu não vou citar nomes. É {n1}."
+ ],
+ "ap.zoa.cozinhou": [
+  "{n1} cozinhou pra todo mundo. O país sentiu o cheiro e a produção repetiu o prato."
+ ],
+ "ap.zoa.bebedeira": [
+  "{n1} bebeu e contou a vida pra um vaso. O vaso tá abalado.",
+  "{n1} acordou perguntando o que fez ontem. {n1}, senta. A gente filmou."
+ ],
+ "ap.zoa.festa": [
+  "A festa foi boa. A prova é que ninguém lembra igual."
+ ],
+ "ap.zoa.agressao": [
+  "O que aconteceu entre {n1} e {n2} não tem piada. Passou do limite, e limite aqui tem consequência."
+ ],
+ "ap.zoa.expulsao": [
+  "A casa amanheceu com uma cadeira a menos. Regra é regra, e essa não dobra."
+ ],
+ "ap.zoa.bebida_cara": [
+  "{n1} serviu a bebida {d2} no lugar errado: no rosto.",
+  "{n1} jogou a bebida {no2}. Desperdício de bebida e de amizade."
+ ],
+ "ap.zoa.separou": [
+  "{n1} entrou no meio da briga e saiu com fama de juiz."
+ ],
+ "ap.zoa.pazes": [
+  "{n1} e {n2} fizeram as pazes. Anotem a data, porque ela pode mudar."
+ ],
+ "ap.zoa.perdao": [
+  "{n1} perdoou {o2}. Eu perdoei meu cunhado uma vez. Me arrependi no almoço."
+ ],
+ "ap.zoa.elogio": [
+  "{n1} elogiou {o2}. Ou é carinho, ou é véspera de votação."
+ ],
+ "ap.zoa.exclusao": [
+  "Fizeram uma roda sem {n1}. Roda tem dessas, sempre sobra uma ponta."
+ ],
+ "ap.zoa.indicacao": [
+  "{n1} indicou {o2} olhando nos olhos. Coragem, ou falta de óculos."
+ ],
+ "ap.zoa.voto_contra": [
+  "{n1} recebeu voto e fez cara de surpresa. A cara não convenceu nem o espelho."
+ ],
+ "ap.zoa.piada": [
+  "{n1} contou uma piada. Teve gente que riu, e teve gente que é honesta."
+ ],
+ "ap.zoa.sol": [
+  "{n1} dormiu no sol e virou alerta de trânsito.",
+  "{n1} passou o dia na espreguiçadeira sem protetor. Dá pra ver daqui, e eu tô no estúdio."
+ ],
+ "ap.zoa.treino": [
+  "{n1} treina tanto que o halter já chama de pai.",
+  "{n1} saiu da academia e quebrou o próprio recorde: de olhar no espelho."
+ ],
+ "ap.zoa.*": [
+  "{n1} esteve ótimo ontem. Em quê, a gente ainda tá apurando.",
+  "Ontem {n1} fez história. História curta, mas fez.",
+  "Eu tinha uma piada sobre {n1}, mas o jurídico leu primeiro."
+ ],
+ "ap.expulsao": [
+  "{n1} está fora do {programa}. Aqui se discute, se grita, se chora. Não se encosta a mão em ninguém.",
+  "A decisão está tomada: {n1} deixa a casa agora. Regra não é detalhe."
+ ],
+ "ap.piada": [
+  "Bento aqui, de paletó novo. O antigo foi eliminado por voto único: o da minha esposa.",
+  "A direção pediu pra eu ser breve. A direção não me conhece.",
+  "Se vocês acharam tenso aí, imaginem aqui, que o café acabou."
+ ]
+}

@@ -85,9 +85,20 @@ jobs:
           {"nome": "foto-close", "folhas": "emocoes close"},
           {"nome": "foto-pares", "folhas": "pares dancas"},
           {"nome": "foto-poses", "folhas": "poses poses2 poses3"},
-          {"nome": "foto-roupas", "folhas": "roupas corpos"},
-          {"nome": "foto-provas", "cmd": "tela 900 trial_shot"},
-          {"nome": "foto-menus", "cmd": "tela 1300 ui_menu_shot --fixed-fps 12"}
+          {"nome": "foto-roupas", "folhas": "roupas corpos pele"}
+        ]
+
+  telas:
+    needs: preparar
+    permissions: { contents: write }
+    uses: ./.github/workflows/vigiados-grupo.yml
+    with:
+      grupo: telas
+      paralelo: 2
+      lista: |
+        [
+          {"nome": "foto-menus", "cmd": "tela 1300 ui_menu_shot --fixed-fps 12"},
+          {"nome": "foto-provas", "cmd": "tela 900 trial_shot"}
         ]
 
   jogo:
@@ -103,6 +114,7 @@ jobs:
           {"nome": "foto-jogo-b", "cmd": "tela 1300 game_shot --fixed-fps 12 -- --roteiro=b --q=media"},
           {"nome": "foto-jogo-c", "cmd": "tela 1300 game_shot --fixed-fps 12 -- --roteiro=c --q=media"},
           {"nome": "foto-jogo-d", "cmd": "tela 1500 game_shot --fixed-fps 12 -- --roteiro=d --q=alta"},
+          {"nome": "foto-casa", "cmd": "tela 900 house_shot -- --so=cima_dia,cima_noite,cima_22.35_29.4_14@13,cima_22.35_29.4_14@21,cima_40_12_10@13 --q=alta"},
           {"nome": "foto-jogo-p", "cmd": "tela 1300 game_shot --fixed-fps 12 -- --roteiro=p --q=media --modo=participante"}
         ]
 

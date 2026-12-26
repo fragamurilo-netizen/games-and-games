@@ -10,7 +10,8 @@ const Wardrobe = preload("res://scripts/reality/view/avatar_wardrobe.gd")
 const Portrait = preload("res://scripts/reality/view/portrait.gd")
 const POSES := ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir", "andar", "apontar", "espelho", "banho", "celebrar",
 	"dj", "cozinhar", "lavar_louca", "escovar", "limpar", "lavar_roupa", "beber", "treinar", "esteira", "prova_equilibrio", "prova_segurar",
-	"sentado", "sentado_falando", "sentado_triste", "comer", "relaxar", "sentado_borda", "jogar_cartas", "dormir", "deitado", "sol", "nadar", "boiar"]
+	"sentado", "sentado_falando", "sentado_triste", "comer", "relaxar", "sentado_borda", "jogar_cartas", "dormir", "deitado", "sol", "nadar", "boiar", "saco", "bicicleta", "abdominal", "deitado_junto"]
+const SKIN := ["normal", "suado", "molhado", "bronzeado", "queimado", "bronze+agua"]
 const PAIRS := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "discussao", "high_five", "maos_dadas", "sussurrar", "beijo_longo", "agarrado", "cara_a_cara", "empurrao", "copo_na_cara", "separar"]
 const DANCES := ["samba", "funk", "forro", "sertanejo", "eletronica", "timido", "animado", "desajeitado"]
 const MOODS := ["neutro", "felicidade", "tristeza", "ansiedade", "raiva", "medo", "vergonha", "culpa", "orgulho", "esperanca", "frustracao",
@@ -272,6 +273,7 @@ func _stage() -> void:
 		"poses3": list = POSES.slice(24)
 		"pares": list = PAIRS
 		"dancas": list = DANCES
+		"pele": list = SKIN + SKIN
 		"roupas": list = range(24)
 		"corpos": list = range(12)
 	if args["filtro"] != "":
@@ -315,6 +317,11 @@ func _stage() -> void:
 					tag = "%s %s" % [occ, p["estilo"]]
 				"corpos":
 					tag = "%s %.2f" % [p["biotipo"], p["altura"]]
+				"pele":
+					a.set_outfit("banho")
+					tag = list[i]
+					st["pose"] = "em_pe"
+					st.merge({"suado": {"sweat": 1.0}, "molhado": {"pose": "banho"}, "bronzeado": {"tan": 1.0}, "queimado": {"burn": 1.0, "tan": 0.2}, "bronze+agua": {"tan": 1.0, "pose": "banho"}}.get(tag, {}), true)
 				"dancas":
 					a.set_outfit("festa")
 					a.dance_style = list[i]
@@ -326,17 +333,21 @@ func _stage() -> void:
 					tag = pose
 					if pose in ["nadar", "boiar", "sol", "sentado_borda", "banho"]:
 						a.set_outfit("banho")
-					elif pose in ["treinar", "esteira"]:
+					elif pose in ["treinar", "esteira", "saco", "bicicleta", "abdominal"]:
 						a.set_outfit("treino")
 					elif pose in ["prova_equilibrio", "prova_segurar"]:
 						a.set_outfit("prova")
-					elif pose in ["dormir", "deitado"]:
+					elif pose in ["dormir", "deitado", "deitado_junto"]:
 						a.set_outfit("pijama")
-					if pose in ["dormir", "deitado", "sol", "nadar", "boiar"] and args["rot"] == "0":
+					if pose in ["dormir", "deitado", "sol", "nadar", "boiar", "abdominal", "deitado_junto"] and args["rot"] == "0":
 						st["yaw"] = 1.25
 					if pose in ["conversar", "discutir", "sentado_falando"]:
 						st["talking"] = true
-					if pose in ["dormir", "deitado", "sol"]:
+					if pose in ["dormir", "deitado_junto"]:
+						st["cover"] = true
+					if pose == "bicicleta":
+						st["seat"] = 0.97
+					if pose in ["dormir", "deitado", "sol", "abdominal", "deitado_junto"]:
 						st["seat"] = 0.45
 						_block(Vector3(0.9, 0.45, 1.95), at + Vector3(0, 0.225, 0), Color(0.75, 0.74, 0.78))
 						(world.get_child(world.get_child_count() - 1) as Node3D).rotation.y = float(st["yaw"])

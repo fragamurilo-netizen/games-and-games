@@ -329,6 +329,8 @@ func _update(p: RefCounted) -> void:
 	if p.needs[8] < 0.15: p.feel(16, 0.025 * h, "falta_privacidade")
 	p.drunk = maxf(0.0, p.drunk - 0.13 * h)
 	p.sweat = maxf(0.0, p.sweat - 0.8 * h)
+	p.burn = maxf(0.0, p.burn - 0.014 * h)
+	p.tan = maxf(0.0, p.tan - 0.0007 * h)
 
 
 func crowd(r: String) -> int:
@@ -494,6 +496,45 @@ func _morning_after(p: RefCounted) -> void:
 			q.goal("piada", p.id if rng.randf() < 0.5 else w, "piada", 0.7, now)
 
 
+func total_min(_p: RefCounted, a: Dictionary, frac: float) -> float:
+	return (float(a["dur"][0]) + float(a["dur"][1])) * 0.5 * frac
+
+
+func _sunbathe(p: RefCounted, mins: float, k: float) -> void:
+	## Sol de verdade: bronzeia devagar, e quem esquece o protetor paga à noite. Pele clara queima antes.
+	var sun := sin(clampf((minute() / 60.0 - 6.2) / 12.0, 0.0, 1.0) * PI)
+	if sun <= 0.05:
+		return
+	var dose := mins / 60.0 * k * sun
+	var mel := clampf(float(p.looks.get("melanina", 0.4)), 0.05, 1.0)
+	p.tan = minf(1.0, p.tan + dose * 0.075 * (1.0 - p.tan))
+	if rng.randf() > 0.38 + p.t("organizacao") * 0.45:
+		var was: float = p.burn
+		p.burn = minf(1.0, p.burn + dose * maxf(0.0, 0.62 - mel) * 0.95)
+		if p.burn > 0.45 and was <= 0.45:
+			p.feel(16, 0.14, "queimou_sol")
+			p.feel(9, 0.12, "queimou_sol")
+			p.needs[4] = maxf(0.0, p.needs[4] - 0.3)
+
+
+func _train(p: RefCounted, id: String, frac: float) -> void:
+	## Cada aparelho desenvolve uma coisa. O ganho diminui conforme a pessoa evolui e aparece nas provas.
+	var kind := str(space.slots[p.slot]["pose"]) if p.slot >= 0 else ""
+	var g: Dictionary = {"esteira": {"resistencia": 1.0}, "nadar": {"resistencia": 0.6, "natacao": 1.0}}.get(id, {"bicicleta": {"resistencia": 1.0}, "saco": {"agilidade": 0.6, "forca": 0.4, "coordenacao": 0.3}, "abdominal": {"equilibrio": 0.6, "forca": 0.4}}.get(kind, {"forca": 1.0}))
+	for k: String in g:
+		p.skills[k] = minf(0.98, float(p.skills.get(k, 0.4)) + 0.011 * frac * float(g[k]) * (1.05 - float(p.skills.get(k, 0.4))))
+	p.fit = minf(1.0, p.fit + 0.016 * frac)
+	if kind == "saco":
+		p.emo[3] = maxf(0.0, p.emo[3] - 0.18 * frac)      # descontou no saco, não em alguém
+	# de tempos em tempos o corpo muda de verdade
+	if p.fit - p.fit_seen >= 0.10:
+		var d: float = p.fit - p.fit_seen
+		p.fit_seen = p.fit
+		p.looks["musculo"] = clampf(float(p.looks.get("musculo", 0.35)) + d * 0.55, 0.0, 1.0)
+		p.looks["peso"] = clampf(float(p.looks.get("peso", 0.4)) - d * 0.22 * maxf(0.0, float(p.looks.get("peso", 0.4)) - 0.3) * 3.0, 0.0, 1.0)
+		p.look_rev += 1
+
+
 func pos_at(p: RefCounted) -> Vector3:
 	if p.trip.is_empty() or now >= float(p.trip["t1"]):
 		return p.loc
@@ -546,7 +587,13 @@ func _end_act(p: RefCounted) -> void:
 			for o: int in inside:
 				if o != p.id and cast[o].room == p.room:
 					cast[o].radd(p.id, Defs.RESP, 0.012)
-		"treinar", "esteira": p.sweat = 1.0
+		"treinar", "esteira":
+			p.sweat = 1.0
+			_train(p, id, frac)
+		"sol", "nadar", "piscina_borda":
+			_sunbathe(p, total_min(p, a, frac), {"sol": 1.0, "piscina_borda": 0.6, "nadar": 0.45}[id])
+			if id == "nadar":
+				_train(p, id, frac * 0.5)
 		"confessionario":
 			p.recent[-1] = now
 			confess(p)

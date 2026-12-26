@@ -51,6 +51,7 @@ var _doors: Array[Dictionary] = []
 var _low_only: Array[Node3D] = []       # forro, telhado, pérgola: somem na vista de cima
 var _pool := Rect2()
 var _water: ShaderMaterial
+var _swim := 0
 var _sky: ShaderMaterial
 var _cut := true
 var _evento := "normal"
@@ -1168,6 +1169,19 @@ var _ev_off := true
 
 
 ## Telão da sala. texto aceita "\n"; ids são participantes (registre os rostos com set_face).
+func set_swimmers(l: Array) -> void:
+	## Quem está na água: [x, z, força, fase]. Cada um faz as próprias ondas e espuma.
+	if _water == null or l.is_empty() and _swim == 0:
+		return
+	_swim = l.size()
+	var a := PackedVector4Array()
+	a.resize(8)
+	for i in l.size():
+		a[i] = l[i]
+	_water.set_shader_parameter("gente", a)
+	_water.set_shader_parameter("quantos", l.size())
+
+
 func set_screen(texto: String, ids: Array = []) -> void:
 	screen.show_text(texto, ids, Color("#e0263c") if _evento == "eliminacao" else Color("#ff6a3c"))
 
