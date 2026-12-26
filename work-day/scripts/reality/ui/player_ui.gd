@@ -454,15 +454,15 @@ func ask(pr: Dictionary) -> void:
 		_minigame(pr)
 		return
 	var c := Control.new()
-	c.set_anchors_preset(PRESET_FULL_RECT)
+	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_ask = c
 	add_child(c)
 	var bg := ColorRect.new()
 	bg.color = Color(Kit.DEEP, 0.7)
-	bg.set_anchors_preset(PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	c.add_child(bg)
 	var cc := CenterContainer.new()
-	cc.set_anchors_preset(PRESET_FULL_RECT)
+	cc.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	c.add_child(cc)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Kit.box(Kit.NIGHT, 20, 3, Kit.PINK, 24))
@@ -503,7 +503,7 @@ func _answer(x: Variant) -> void:
 
 func _minigame(pr: Dictionary) -> void:
 	var m := Minigame.new()
-	m.set_anchors_preset(PRESET_FULL_RECT)
+	m.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_ask = m
 	add_child(m)
 	m.sfx.connect(func(id: String) -> void: g.audio.play(id))

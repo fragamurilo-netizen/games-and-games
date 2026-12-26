@@ -96,7 +96,7 @@ func _fill() -> void:
 func _ready() -> void:
 	var bg := ColorRect.new()
 	bg.color = K.DEEP
-	bg.set_anchors_preset(PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(bg)
 	_stage()
 	var v := K.vbox(18)
@@ -192,7 +192,7 @@ func result() -> Dictionary:
 func _stage() -> void:
 	var sc := SubViewportContainer.new()
 	sc.stretch = true
-	sc.set_anchors_preset(PRESET_FULL_RECT)
+	sc.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	sc.gui_input.connect(_orbit)
 	sc.mouse_default_cursor_shape = CURSOR_DRAG
 	add_child(sc)

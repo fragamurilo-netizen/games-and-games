@@ -78,7 +78,7 @@ func _lens() -> void:
 	cl.name = "Lente"
 	add_child(cl)
 	lens = ColorRect.new()
-	lens.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lens.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://assets/shaders/reality_lente.gdshader")
@@ -107,7 +107,7 @@ func open_menu() -> void:
 	cam.house = null
 	menu = load(MENU).new()
 	menu.theme = Kit.theme()
-	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(menu)
 	if menu.has_method("setup"):
 		menu.setup({"portrait": portrait, "audio": audio})
@@ -183,7 +183,7 @@ func _enter() -> void:
 	cam.set_mode(TvCamera.Mode.TERCEIRA if s.player >= 0 else TvCamera.Mode.DIRETOR)
 	hud = load(HUD).new()
 	hud.theme = Kit.theme()
-	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(hud)
 	hud.setup(self)
 	s.happened.connect(hud.on_event)

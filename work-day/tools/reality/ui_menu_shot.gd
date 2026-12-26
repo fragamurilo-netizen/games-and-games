@@ -47,6 +47,7 @@ func _ready() -> void:
 	layer.layer = 10
 	add_child(layer)
 	menu = Menu.new()
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(menu)
 	menu.setup({"portrait": studio, "audio": null})
 	menu.start.connect(func(c: Dictionary) -> void: got = c)

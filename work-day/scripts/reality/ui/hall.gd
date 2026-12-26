@@ -86,7 +86,7 @@ func show_edition(i: int) -> void:
 	var e: Dictionary = list[i]
 	var c: Dictionary = e["campeao"]
 	var h := K.hbox(34)
-	h.set_anchors_preset(PRESET_FULL_RECT)
+	h.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_main.add_child(h)
 	var l := K.vbox(6)
 	l.custom_minimum_size.x = 470

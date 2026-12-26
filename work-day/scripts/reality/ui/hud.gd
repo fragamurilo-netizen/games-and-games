@@ -45,11 +45,11 @@ func setup(game: Node) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_dark = ColorRect.new()
 	_dark.color = Color(Kit.DEEP, 0.96)
-	_dark.set_anchors_preset(PRESET_FULL_RECT)
+	_dark.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_dark.mouse_filter = MOUSE_FILTER_IGNORE
 	_dark.visible = false
 	var dl := Kit.label("", 40, Kit.SOFT, Kit.TITLE)
-	dl.set_anchors_preset(PRESET_FULL_RECT)
+	dl.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_dark.add_child(dl)
@@ -60,16 +60,16 @@ func setup(game: Node) -> void:
 	_toast_box()
 	_toolbar()
 	panels = Panels.new()
-	panels.set_anchors_preset(PRESET_FULL_RECT)
+	panels.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(panels)
 	panels.setup(self)
 	if s.player >= 0:
 		me = PlayerUi.new()
-		me.set_anchors_preset(PRESET_FULL_RECT)
+		me.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		add_child(me)
 		me.setup(self)
 	cer = CeremonyView.new()
-	cer.set_anchors_preset(PRESET_FULL_RECT)
+	cer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(cer)
 	cer.setup(self)
 	g.cam.shot_changed.connect(func(n: String) -> void: _cam.text = n.to_upper())
@@ -484,10 +484,10 @@ func blackout(txt: String) -> void:
 	## Corte: a tela escurece, uma linha aparece, e a imagem volta.
 	var r := ColorRect.new()
 	r.color = Color.BLACK
-	r.set_anchors_preset(PRESET_FULL_RECT)
+	r.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	r.modulate.a = 0.0
 	var l := Kit.label(txt, 34, Kit.WHITE, Kit.HEAD)
-	l.set_anchors_preset(PRESET_FULL_RECT)
+	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	r.add_child(l)

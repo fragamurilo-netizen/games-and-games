@@ -46,23 +46,23 @@ func setup(c: Dictionary) -> void:
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	if theme == null:
 		theme = K.theme()
 	_frost = ColorRect.new()
-	_frost.set_anchors_preset(PRESET_FULL_RECT)
+	_frost.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = FROST
 	_frost.material = m
 	add_child(_frost)
 	_holder = Control.new()
-	_holder.set_anchors_preset(PRESET_FULL_RECT)
+	_holder.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_holder.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_holder)
 	_wipe = Wipe.new()
-	_wipe.set_anchors_preset(PRESET_FULL_RECT)
+	_wipe.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(_wipe)
 	_swap("inicio")
 
@@ -117,7 +117,7 @@ func _swap(id: String) -> void:
 			screen = _load_screen()
 		_:
 			screen = _home()
-	screen.set_anchors_preset(PRESET_FULL_RECT)
+	screen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_holder.add_child(screen)
 	create_tween().tween_method(func(v: float) -> void: (_frost.material as ShaderMaterial).set_shader_parameter("k", v), 1.0 if id == "inicio" else 0.0, 0.0 if id == "inicio" else 1.0, 0.35)
 	if id == "inicio":

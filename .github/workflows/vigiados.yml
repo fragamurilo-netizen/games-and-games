@@ -102,10 +102,11 @@ jobs:
     uses: ./.github/workflows/vigiados-grupo.yml
     with:
       grupo: telas
-      paralelo: 2
+      paralelo: 3
       lista: |
         [
-          {"nome": "foto-menus", "cmd": "tela 1300 ui_menu_shot --fixed-fps 12"},
+          {"nome": "foto-menus", "cmd": "tela 1300 ui_menu_shot --fixed-fps 12 -- --so=inicio,modo,regras,elenco,salao,opcoes,ficha_completa"},
+          {"nome": "foto-editor", "cmd": "tela 1300 ui_menu_shot --fixed-fps 12 -- --casa=0"},
           {"nome": "foto-provas", "cmd": "tela 900 trial_shot"}
         ]
 

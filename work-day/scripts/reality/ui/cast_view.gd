@@ -62,7 +62,7 @@ var _over: Control                     # janela ou editor aberto por cima
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var h := K.hbox(30)
-	h.set_anchors_preset(PRESET_FULL_RECT)
+	h.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(h)
 	var l := K.vbox(14)
 	l.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -422,7 +422,7 @@ func open_editor() -> void:
 	e.ctx = ctx
 	e.rng_tema = tema
 	e.open(cards[sel])
-	e.set_anchors_preset(PRESET_FULL_RECT)
+	e.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_over = e
 	var i := sel
 	e.canceled.connect(close_overlay)

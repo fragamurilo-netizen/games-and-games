@@ -234,7 +234,7 @@ static func spring() -> Control:
 
 static func margin(child: Control, x := 80, y := 44) -> MarginContainer:
 	var m := MarginContainer.new()
-	m.set_anchors_preset(PRESET_FULL_RECT)
+	m.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	m.add_theme_constant_override("margin_left", x)
 	m.add_theme_constant_override("margin_right", x)
 	m.add_theme_constant_override("margin_top", y)
@@ -257,13 +257,13 @@ static func header(title: String, back: Callable) -> HBoxContainer:
 ## Janela por cima da tela. Devolve {root, box}; Esc fecha pelo `close` de quem abriu.
 static func modal(host: Control, title: String, size: Vector2, close: Callable) -> Dictionary:
 	var root := Control.new()
-	root.set_anchors_preset(PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var dim := ColorRect.new()
 	dim.color = Color(K.DEEP, 0.82)
-	dim.set_anchors_preset(PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	root.add_child(dim)
 	var cc := CenterContainer.new()
-	cc.set_anchors_preset(PRESET_FULL_RECT)
+	cc.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	root.add_child(cc)
 	var p := PanelContainer.new()
 	p.custom_minimum_size = size

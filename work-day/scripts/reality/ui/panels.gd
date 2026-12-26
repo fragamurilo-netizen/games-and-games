@@ -56,7 +56,7 @@ func show_panel(id: String) -> void:
 	g.audio.play("abrir")
 	_box = PanelContainer.new()
 	_box.add_theme_stylebox_override("panel", Kit.box(Color(Kit.NIGHT, 0.96), 22, 2, Kit.LINE, 22))
-	_box.set_anchors_preset(PRESET_FULL_RECT)
+	_box.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var wide: bool = id in ["relacoes", "retrospectiva", "casa", "votos", "cameras", "numeros", "ficha", "publico"]
 	var w := size.x
 	_box.offset_left = 60 if wide else w - 700

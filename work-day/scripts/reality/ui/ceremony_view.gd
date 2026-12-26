@@ -29,10 +29,10 @@ func setup(h: Control) -> void:
 	visible = false
 	_bg = ColorRect.new()
 	_bg.color = Color(Kit.DEEP, 0.72)
-	_bg.set_anchors_preset(PRESET_FULL_RECT)
+	_bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(_bg)
 	var c := CenterContainer.new()
-	c.set_anchors_preset(PRESET_FULL_RECT)
+	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	c.offset_bottom = -90
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(c)
