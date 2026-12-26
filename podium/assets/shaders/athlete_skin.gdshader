@@ -197,7 +197,7 @@ void fragment() {
 	// A água absorvida aumenta aos poucos durante a prova. O contato
 	// direto da chuva molha a superfície antes da saturação completa.
 	float water = max(wet, stadium_rain * 0.24);
-	float rough = mix(0.68, 0.3, water);
+	float rough = mix(0.68, 0.36, water);
 	float skinny = 1.0;
 	viva = 1.0;
 	brilho = 0.0;
@@ -226,7 +226,7 @@ void fragment() {
 	float hs = noise2(skin_uv * 900.0);
 	// raiz do cabelo: escura e fosca, porque os fios fazem sombra nela
 	float raiz = clamp(smoothstep(0.025, mix(0.89, 0.52, smoothstep(0.86, 0.92, scalp)), COLOR.b + (hs - 0.5) * 1.84 * COLOR.b * (1.0 - COLOR.b)) * scalp, 0.0, 1.0);
-	c = mix(c, hair_col * (0.3 * hs + (scalp > 0.85 && scalp < 0.95 ? 0.36 : 0.60)), raiz);      // debaixo de cabelo rente ela fica mais clara
+	c = mix(c, mix(1.0, 0.54, water) * hair_col * (0.3 * hs + (scalp > 0.85 && scalp < 0.95 ? 0.36 : 0.60)), raiz);      // debaixo de cabelo rente ela fica mais clara
 	// por baixo dos fios a barba é cheia: de longe lê como barba, não como pontinhos
 	float bbase = smoothstep(0.04, 0.78, COLOR.a * beard * (0.77 + 0.46 * hs));
 	float density = clamp(max(COLOR.a * beard * (0.75 + 0.5 * hs), bbase * 0.92), 0.0, 0.96);

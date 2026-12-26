@@ -1189,7 +1189,9 @@ static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0) -> void:
 		c[s] = smoothstep(0.05, 0.75, sk.get_bone_pose_rotation(leg + 2).get_euler().x)
 		c[s + 2] = smoothstep(0.25, 0.9, (sk.get_bone_pose_rotation(leg) * Vector3.DOWN).z) * 0.8
 		var upper := sk.get_bone_pose_rotation(arm - 1) * sk.get_bone_pose_rotation(arm)
-		load[s] = smoothstep(-0.95, 0.20, (upper * Vector3.DOWN).y)
+		# até 1 é o braço subindo à altura do ombro; de 1 a 2, passando por cima da cabeça
+		var rise := (upper * Vector3.DOWN).y
+		load[s] = smoothstep(-0.95, 0.20, rise) + smoothstep(0.20, 0.92, rise)
 		# A preensão fecha os flexores do antebraço. A flexão dos dedos
 		# do pé acompanha a propulsão da panturrilha na saída do apoio.
 		var middle := Bn.finger(1 if s == 0 else -1, 2, 1)

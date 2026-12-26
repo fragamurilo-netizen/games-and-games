@@ -269,7 +269,7 @@ vec2 musculo(vec4 a, vec4 b) {
 	float glide = 0.0;
 	bool esq = a.x > 0.0;
 	float h = 0.0;
-	float shoulder = esq ? carga.x : carga.y;
+	float shoulder = min(esq ? carga.x : carga.y, 1.0);
 	if (a.z > 0.5) {
 		float u = b.x;
 		float z = a.y - (u < 0.5 ? mix(eixo_braco.x, eixo_braco.y, u * 2.0) : mix(eixo_braco.y, eixo_braco.z, u * 2.0 - 1.0));
@@ -353,6 +353,15 @@ void vertex() {
 	vec2 flex = musculo(CUSTOM0, CUSTOM1);
 	tensa = flex.x;
 	VERTEX += NORMAL * (tensa * massa);
+	// Braço acima da cabeça: o deltoide se junta em cima do ombro e o dorsal estica da costela até o braço. Sem isso a
+	// pele dobra só no osso e o braço parece um cilindro encostado no tronco. Pele e uniforme se movem juntos.
+	float alto = max((CUSTOM0.x > 0.0 ? carga.x : carga.y) - 1.0, 0.0);
+	if (alto > 0.0 && CUSTOM0.w < 0.2 && abs(CUSTOM1.w) < 0.3) {
+		float ax = abs(CUSTOM0.x);
+		float flanco = gomo(ax, 0.86, 0.22) * gomo(CUSTOM1.z, 0.665, 0.125) * (1.0 - smoothstep(0.45, 0.95, CUSTOM0.z)) * (1.0 - 0.9 * smoothstep(0.025, 0.075, CUSTOM0.y));
+		float topo = gomo(CUSTOM1.x, 0.06, 0.12) * smoothstep(0.25, 0.7, CUSTOM0.z) + 0.55 * gomo(ax, 0.80, 0.18) * gomo(CUSTOM1.z, 0.93, 0.09) * (1.0 - smoothstep(0.3, 0.7, CUSTOM0.z));
+		VERTEX += NORMAL * alto * (0.021 * flanco + 0.010 * topo);
+	}
 	// Mesma translação nos dois materiais, limitada a dois milímetros.
 	VERTEX.y += flex.y * min(massa, 0.009);
 	// Deslocamento comum, de poucos milímetros, ancorado à anatomia em
@@ -364,7 +373,7 @@ void vertex() {
 		// A contração estabiliza o lado ativo. O centro do tronco
 		// responde menos que a lateral durante uma mudança de direção.
 		float side_mix = smoothstep(-0.26, 0.26, CUSTOM0.x);
-		float brace_arm = mix(carga.y, carga.x, side_mix);
+		float brace_arm = min(mix(carga.y, carga.x, side_mix), 1.0);
 		float brace_leg = mix(pegada.w, pegada.z, side_mix);
 		float side_weight = 0.77 + 0.23 * smoothstep(0.06, 0.62, abs(CUSTOM0.x));
 		upper *= side_weight * (1.0 - 0.22 * brace_arm);
@@ -377,7 +386,7 @@ void vertex() {
 	bool left = CUSTOM0.x > 0.0;
 	float spare = 0.0;
 	if (UV2.x < 0.5) {
-		float lift = left ? carga.x : carga.y;
+		float lift = min(left ? carga.x : carga.y, 1.0);
 		float bend = left ? dobra.x : dobra.y;
 		float sleeve = smoothstep(0.29, 0.72, CUSTOM0.z);
 		float outer = 1.0 - smoothstep(-0.019, 0.024, CUSTOM0.y - eixo_braco.y);

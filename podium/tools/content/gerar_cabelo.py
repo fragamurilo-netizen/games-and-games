@@ -143,6 +143,14 @@ def penteia(p, n, comp, rumo, rng, seg, folga, sobe=0.3, peso=0.0, onda=0.0, fre
     cam = np.stack(cam, 1)
     for _ in range(2):                     # alisa o caminho
         cam[:, 1:-1] = cam[:, 1:-1] * 0.5 + (cam[:, :-2] + cam[:, 2:]) * 0.25
+    if cola > 0:
+        # alisar encolhe o arco: devolve a altura, com a flecha do trecho somada
+        for s in range(1, seg):
+            q = cam[:, s]
+            dist, i = KD.query(q)
+            fora = ((q - SP[i]) * SN[i]).sum(1)
+            falta = np.maximum(folga((s + 0.5) / seg) + 0.0008 - fora, 0)
+            cam[:, s] = q + SN[i] * np.where(dist < 0.05, falta, 0)[:, None]
     return cam
 
 
@@ -320,7 +328,7 @@ BAIXO = V3(0, OLHO[1] + 0.028, B[cab, 2].min() - 0.010)
 ALTO = V3(0, OLHO[1] + 0.112, B[cab, 2].min() + 0.012)
 
 
-# Com 8 trechos num fio de 28 cm, a reta entre dois pontos passava por dentro do crânio e a testa ficava careca.
+# Fio esticado e colado na cabeça precisa de trechos curtos: com 3,5 cm cada, a reta entre dois pontos passa por dentro do crânio.
 PASSOS = 13
 
 

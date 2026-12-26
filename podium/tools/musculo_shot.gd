@@ -1,6 +1,6 @@
 extends Node
 ## Foto dos músculos: frente e costas, homem e mulher, com luz de lado. Sai uma foto do corpo inteiro e quatro de perto.
-## bash tools/run.sh --foto musculo_shot --out=/caminho/base [--sem] [--musculo=0.9] [--gordura=0.15] [--ev=100m] [--clipe=nome]
+## bash tools/run.sh --foto musculo_shot --out=/caminho/base [--sem] [--musculo=0.9] [--gordura=0.15] [--ev=100m] [--clipe=nome] [--emo=bracos]
 func _ready() -> void:
 	AthleteBody.warm_up()
 	var w := Node3D.new()
@@ -27,6 +27,7 @@ func _ready() -> void:
 	var ev := "100m"
 	var mov := ""
 	var sem := false
+	var emo := ""
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("--out="):
 			out = q.substr(6)
@@ -38,6 +39,8 @@ func _ready() -> void:
 			ev = q.substr(5)
 		if q.begins_with("--clipe="):
 			mov = q.substr(8)
+		if q.begins_with("--emo="):
+			emo = q.substr(6)
 		if q == "--sem":
 			sem = true
 	var ath: Array[Athlete] = []
@@ -58,6 +61,8 @@ func _ready() -> void:
 			a.play(mov, {"blend": 0.0})
 		if i % 2 == 0:
 			print("%s musculo %.2f gordura %.2f definicao %.2f" % [e["sexo"], float(a.spec.get("musculo", -1)), float(a.spec.get("gordura", -1)), MhBase.definition(float(a.spec.get("musculo", 0.7)), float(a.spec.get("gordura", 0.3)), i >= 2)])
+		if emo != "":
+			a.emote(emo)
 		if sem:
 			for m in a.find_children("*", "MeshInstance3D", true, false):
 				for k in (m as MeshInstance3D).get_surface_override_material_count():
@@ -74,7 +79,7 @@ func _ready() -> void:
 	for f in fotos.size():
 		cam.position = fotos[f][0]
 		cam.look_at(fotos[f][1])
-		for i in (24 if f == 0 else 4):
+		for i in ((24 if emo == "" else 40) if f == 0 else 4):
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_jpg("%s_%d.jpg" % [out, f], 0.92)
 	OS.kill(OS.get_process_id())

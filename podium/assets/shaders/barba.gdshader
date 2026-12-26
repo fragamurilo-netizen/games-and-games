@@ -25,6 +25,7 @@ uniform float farto = 1.0;         // nos níveis baixos há menos tufos, e cada
 varying vec4 fio;                  // de lado a lado, da raiz à ponta, sorteio, 1 barba
 varying vec3 fino;                 // largura de um fio em partes da lâmina, quanto entorta, fileiras de fios
 varying vec3 dir;
+varying float junto;                // 1 = tão longe que os fios se fundem
 
 float h1(float x) {
 	x = fract(x * 0.7071 + 0.137) * 57.31;
@@ -157,6 +158,7 @@ void fragment() {
 	col = mix(vec3(dot(col, vec3(0.3, 0.5, 0.2))), col, 0.78);
 	// de longe os tons vizinhos se misturam num só: sorteio por fio ali vira pontilhado
 	float perto_ = 1.0 - smoothstep(0.045, 0.21, px);
+	junto = 1.0 - perto_;
 	float r = mix(0.52, h1(sorte + 0.31), mix(0.25, 1.0, perto_));
 	float strand = barba ? 1.0 : 0.0;
 	float edge = smoothstep(-0.85, 0.0, min(perto, 0.0));
@@ -185,8 +187,8 @@ void light() {
 	vec3 T = normalize(dir);
 	float nl = dot(NORMAL, LIGHT);
 	float tl = dot(T, LIGHT);
-	float dif = clamp((nl + 0.30) / 1.30, 0.0, 1.0) * mix(1.0, sqrt(max(1.0 - tl * tl, 0.0)), 0.55);
+	float dif = clamp((nl + 0.30) / 1.30, 0.0, 1.0) * mix(1.0, mix(sqrt(max(1.0 - tl * tl, 0.0)), 0.80, 0.7 * junto), 0.55);
 	DIFFUSE_LIGHT += dif * ATTENUATION * LIGHT_COLOR / PI;
 	float h = dot(T, normalize(LIGHT + VIEW));
-	SPECULAR_LIGHT += pow(sqrt(max(1.0 - h * h, 0.0)), mix(45.0, 78.0, saturation)) * (0.027 + 0.030 * saturation) * smoothstep(-0.2, 0.3, nl) * ATTENUATION * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += pow(sqrt(max(1.0 - h * h, 0.0)), mix(45.0, 78.0, saturation)) * (0.027 + 0.030 * saturation) * mix(1.0, 0.30, junto) * smoothstep(-0.2, 0.3, nl) * ATTENUATION * LIGHT_COLOR / PI;
 }

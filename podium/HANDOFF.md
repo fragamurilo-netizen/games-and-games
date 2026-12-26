@@ -19,6 +19,10 @@ mais interações e tempos de jogo equilibrados.
 | Mão masculina no tamanho real | `MhBase.fit_limbs` | `antropo` |
 | Ombros no lugar: a captura vinha com a clavícula 18° a 32° acima do natural com o braço solto, com picos de 55°. Era o que mais deixava o corpo esquisito | `Athlete._ombros` | `ombro_test` |
 | O pé em balanço passa acima do chão em vez de patinar: o deslize médio do apoio caiu de 0,6 a 1,6 m/s para 0,15 a 0,4 | `Athlete._plant` (`_passa`) | `corpo_test` |
+| Musculatura: 16 músculos do braço, 14 da perna e 12 do tronco desenhados pela anatomia (ventre, sulco, tendão) e veias. O volume entra na malha como alvo de forma e o detalhe num mapa de relevo; os dois pesam `MhBase.definition` (músculo sobe, gordura esconde, mulher 62%) | `tools/content/gerar_musculos.py`, `musculos.png`, `athlete_skin.gdshader` | `musculo_shot` (foto) |
+| Braço acima da cabeça: o deltoide se junta e o dorsal abre da costela ao braço. `carga.x/y` vai até 2 (de 1 a 2 é acima do ombro) | `athlete.gdshaderinc` (`alto`), `AthleteBody.flex` | `musculo_shot --emo=bracos` |
+| Cabelo fio a fio: cada fio nasce e termina no seu ponto e cobre só parte do pixel (`alpha_to_coverage`, precisa de MSAA: com TAA ou FSR 2 a borda fica dura). Cortes curtos com fitas de 3 a 5 mm | `fios.gdshader`, `barba.gdshader`, `gerar_cabelo.py` | `face_shot` (foto) |
+| Cabelo preso sem falha no meio da testa: os fios se abriam para os lados e deixavam 12% (rabo) e 17% (trança) do couro da frente à mostra; agora sobem antes de ir ao elástico (menos de 2%). Coque sem furo | `gerar_cabelo.py` (`preso`, `coque`) | `cabelos_test` |
 | Torcida com roupa de rua e olho que vira sombra de longe; cadeira azul no lugar da roxa | `crowd.gdshader` (`roupa`), `Stage._mute` | `play_test --perto=2.6` |
 | Braço e mão não atravessam tronco nem coxa. Entra e sai aos poucos, sem tranco | `anim/volume.gd`, `Athlete._desvia` | `corpo_test` (`--sem` compara) |
 | Pele, cabelo, corte, barba, olhos e sardas saem juntos, da mesma origem | `core/looks.gd` | `face_shot --paises=...` |
