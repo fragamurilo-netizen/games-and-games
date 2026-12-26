@@ -3,6 +3,7 @@ extends Node3D
 ## seguir alguém, vista de cima com recorte, voo livre e as do participante (terceira e primeira pessoa).
 
 enum Mode { DIRETOR, FIXA, SEGUIR, CIMA, LIVRE, TERCEIRA, PRIMEIRA }
+const Body = preload("res://scripts/actors/human_builder.gd")
 const NAMES := ["Diretor automático", "Câmera fixa", "Seguir participante", "Casa vista de cima", "Câmera livre", "Terceira pessoa", "Primeira pessoa"]
 
 signal shot_changed(nome: String)
@@ -36,6 +37,8 @@ var _side := 1.0
 var _cut := false
 var _drag := 0
 var _dof := CameraAttributesPractical.new()
+var _key := SpotLight3D.new()    # luz de retrato: modela o rosto como refletor de estúdio, só nas pessoas
+var _rim := SpotLight3D.new()    # contraluz que separa o cabelo do fundo
 var _seen: Dictionary = {}     # conversa -> já mostrada (evita ficar preso)
 
 
@@ -46,6 +49,23 @@ func _ready() -> void:
 	cam.attributes = _dof
 	add_child(cam)
 	cam.make_current()
+	for l: SpotLight3D in [_key, _rim]:
+		l.light_cull_mask = Body.BODY_LAYER
+		l.spot_angle = 34.0
+		l.spot_angle_attenuation = 1.4
+		l.spot_attenuation = 0.8
+		l.light_bake_mode = Light3D.BAKE_DISABLED
+		l.light_energy = 0.0
+		l.visible = false
+		add_child(l)
+	_key.light_size = 0.16
+	_key.light_specular = 0.55
+	_key.light_color = Color("#fff0df")
+	_key.shadow_bias = 0.02
+	_key.shadow_normal_bias = 0.6
+	_key.shadow_blur = 1.6
+	_rim.light_specular = 0.8
+	_rim.light_color = Color("#e4ecff")
 
 
 func setup(season: RefCounted, st: RefCounted, h: Node3D, av: Dictionary) -> void:
@@ -134,8 +154,38 @@ func _process(dt: float) -> void:
 		var dir := want if _cut else cur.slerp(want, 1.0 - exp(-6.0 * dt)) if cur.dot(want) > -0.98 else want
 		cam.look_at(cam.position + dir)
 	cam.fov = _fov if _cut else lerpf(cam.fov, _fov, 1.0 - exp(-4.0 * dt))
+	if mode in [Mode.DIRETOR, Mode.SEGUIR] and _kind != "robo":
+		# operador de verdade respira: balanço de fração de grau
+		var a := deg_to_rad(cam.fov / 45.0 * 0.16)
+		cam.rotate_object_local(Vector3.RIGHT, a * (sin(_t * 0.93) + 0.5 * sin(_t * 2.31 + 1.0)))
+		cam.rotate_object_local(Vector3.UP, a * (sin(_t * 0.71 + 2.0) + 0.5 * sin(_t * 1.87)))
+	_portrait(dt)
 	_cut = false
 	house.set_focus(target if mode == Mode.CIMA else Vector3(cam.position.x, 0, cam.position.z))
+
+
+func _portrait(dt: float) -> void:
+	## A luz de rosto só entra no plano fechado e acompanha o eixo da câmera, sempre do lado oposto ao da sombra.
+	var d := cam.position.distance_to(_look)
+	var on: float = clampf(1.0 - (d - 2.6) / 2.2, 0.0, 1.0) if mode in [Mode.DIRETOR, Mode.SEGUIR, Mode.TERCEIRA] else 0.0
+	var night: float = house.get("_night") if house.get("_night") != null else 0.0
+	var e := lerpf(0.55, 0.85, night) * on
+	_key.light_energy = e if _cut else lerpf(_key.light_energy, e, 1.0 - exp(-4.0 * dt))
+	_rim.light_energy = _key.light_energy * 1.25
+	_key.visible = _key.light_energy > 0.02
+	_rim.visible = _key.visible
+	if not _key.visible:
+		return
+	_key.shadow_enabled = int(GraphicsQuality.current().get("limite_sombras_locais", 0)) > 0
+	var back := (cam.position - _look).normalized()
+	var side := Vector3.UP.cross(back).normalized() * _side
+	var from := _look + (back * 0.80 + side * 0.85 + Vector3.UP * 0.72).normalized() * 2.1
+	var behind := _look + (-back * 0.85 - side * 0.55 + Vector3.UP * 0.80).normalized() * 1.9
+	_key.spot_range = 4.6
+	_rim.spot_range = 3.8
+	if from.distance_to(_look) > 0.1 and side.length() > 0.5:
+		_key.look_at_from_position(from, _look, Vector3.UP)
+		_rim.look_at_from_position(behind, _look, Vector3.UP)
 
 
 func _head(i: int) -> Vector3:

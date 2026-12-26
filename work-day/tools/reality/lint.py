@@ -134,7 +134,7 @@ def check(f):
                         elif ty is not None and ty.split("[")[0] in LOOSE and not (ty.startswith("Array[") and ch == "[]") and not re.search(r"\.(?:size|has|is_empty|find|keys|values|duplicate|hash|slice|filter|map|any|all|get_child_count|get_children|get_tree|get_viewport|get_parent|create_tween|global_position|position|basis|transform|global_transform|scale|rotation|modulate|join)(?:\(\))?$", ch): out.append((n, "ERRO := sem tipo (%s: %s): %s" % (h.group(1), ty or "Variant", e[:80])))
         for a, k in re.findall(r"(?<![\w.\"])(\w+)\.(\w+)", c):
             p = alias.get(a)
-            if p is None and a in INST and a in mt and not any(a in sc for _, sc in scope) and mt[a] in LOOSE | {"?"}: p = "scripts/reality/" + INST[a]
+            if p is None and a in INST and not f.endswith(INST[a]) and a in mt and not any(a in sc for _, sc in scope) and mt[a] in LOOSE | {"?"}: p = "scripts/reality/" + INST[a]
             if p and (a, k) not in seen:
                 ms = mof(p)
                 if k not in ms and k not in NATIVE and "*" not in ms: seen.add((a, k)); out.append((n, "ERRO %s.%s não existe em %s" % (a, k, p)))

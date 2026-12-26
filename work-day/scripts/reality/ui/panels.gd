@@ -415,14 +415,25 @@ func chart(ids: Array, hgt := 260) -> Control:
 		c.draw_line(Vector2(0, mid), Vector2(w, mid), Kit.LINE, 1.0)
 		if h.size() < 2:
 			return
+		# a escala acompanha os dados: diferença pequena também precisa aparecer
+		var top := 0.08
+		for day: Variant in h:
+			for i: int in ids:
+				top = maxf(top, absf(float(day[i])))
+		var used: Array = []
 		for k in ids.size():
 			var pts := PackedVector2Array()
 			var end: int = h.size() if s.cast[ids[k]].out_day < 0 else mini(h.size(), s.cast[ids[k]].out_day)
 			for d in end:
-				pts.append(Vector2(w * d / maxf(1, h.size() - 1), mid - float(h[d][ids[k]]) * hgt * 0.62))
+				pts.append(Vector2(w * d / maxf(1, h.size() - 1), clampf(mid - float(h[d][ids[k]]) / top * hgt * 0.56, 4.0, hgt - 4.0)))
 			if pts.size() > 1:
 				c.draw_polyline(pts, cols[k % cols.size()], 2.5, true)
-				c.draw_string(Kit.HEAD, pts[-1] + Vector2(6, 5), nm(ids[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, cols[k % cols.size()]))
+				var ly := pts[-1].y + 5.0
+				for t in 12:
+					if used.any(func(y: float) -> bool: return absf(y - ly) < 15.0):
+						ly += 15.0
+				used.append(ly)
+				c.draw_string(Kit.HEAD, Vector2(pts[-1].x + 6, ly), nm(ids[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, cols[k % cols.size()]))
 	return c
 
 
@@ -622,12 +633,13 @@ func _p_numeros() -> void:
 	var cols := [["Participante", ""], ["Dias", "dias"], ["Provas", "vitorias"], ["Líder", "lider"], ["Paredões", "paredoes"], ["Votos", "votos_recebidos"], ["Conflitos", "conflitos"], ["Pazes", "pazes"], ["Beijos", "beijos"], ["Conversas", "conversas"], ["Mentiras", "mentiras"], ["Alianças", "aliancas"], ["Exposição", "exposicao"], ["Seguidores", "seguidores"]]
 	var gr := GridContainer.new()
 	gr.columns = cols.size()
-	gr.add_theme_constant_override("h_separation", 20)
-	gr.add_theme_constant_override("v_separation", 6)
+	gr.add_theme_constant_override("h_separation", 14)
+	gr.add_theme_constant_override("v_separation", 8)
 	for c: Array in cols:
 		var b := Kit.button(c[0], func() -> void:
 			_dim = c[1]
-			_refill(), 15)
+			_refill(), 17)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		gr.add_child(b)
 	var l: Array = s.cast.duplicate()
 	if s.cast[0].st.has(_dim):
@@ -635,9 +647,11 @@ func _p_numeros() -> void:
 	for p: RefCounted in l:
 		for c: Array in cols:
 			if c[1] == "":
-				gr.add_child(Kit.label(p.apelido, 19, Kit.WHITE if p.in_house() else Color("6b769e"), Kit.HEAD))
+				gr.add_child(Kit.label(p.apelido, 21, Kit.WHITE if p.in_house() else Color("6b769e"), Kit.HEAD))
 			else:
-				gr.add_child(Kit.label(Archive.num(int(p.st[c[1]])), 17, Kit.GOLD if c[1] == _dim else Kit.SOFT, Kit.MONO))
+				var n := Kit.label(Archive.num(int(p.st[c[1]])), 19, Kit.GOLD if c[1] == _dim else Kit.SOFT, Kit.MONO)
+				n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				gr.add_child(n)
 	_body.add_child(Kit.scroll(gr))
 	if _dim in ["", "dias"] or not s.cast[0].st.has(_dim):
 		_dim = "afinidade"

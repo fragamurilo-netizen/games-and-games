@@ -242,6 +242,7 @@ func _process(dt: float) -> void:
 				s.run_until(s.now + g)
 	_player_move(dt)
 	var live: float = dt if not hold and skip_to < 0.0 and speed > 0 and speed < 4 else 0.0
+	s.cruise = skip_to > 0.0
 	reactions.tick(live)
 	_private_night()
 	var people := PackedVector3Array()

@@ -52,7 +52,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 19
+      max-parallel: 15   # deixa máquina livre para os outros jogos do repositório
       matrix:
         include:
           - { nome: falas, cmd: 'cego 600 talk_test' }

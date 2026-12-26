@@ -100,12 +100,31 @@ func create(c: Dictionary, sd: int, cards: Array = [], player_ix := -1) -> void:
 	if player >= 0:
 		cast[player].is_player = true
 		cast[player].auto = false
+	_arrive()
 	_calendar()
 	now = 9.0 * 60.0
 	for p: RefCounted in cast:
 		p.last_upd = now
 		p.next = now + 5 + p.id * 4.0
 	event("chegada", inside.duplicate(), "S", 0.6, {}, false)
+
+
+func _arrive() -> void:
+	## Todo mundo entra junto, mas cada um no seu espaço: espiral aberta a partir da porta, virados para dentro.
+	var mid: Vector3 = space.entrance
+	for p: RefCounted in cast:
+		var k: int = p.id
+		p.loc = space.stand_near(space.entrance, 0.55 + 0.52 * sqrt(float(k)), k * 2.39996)
+		for t in 6:
+			var clash := false
+			for q: RefCounted in cast:
+				if q.id < k and q.loc.distance_to(p.loc) < 0.62:
+					clash = true
+			if not clash:
+				break
+			p.loc = space.stand_near(space.entrance, 0.9 + 0.52 * sqrt(float(k)) + t * 0.45, k * 2.39996 + t * 1.1)
+		var d: Vector3 = mid - p.loc
+		p.yaw = atan2(d.x, d.z) if d.length() > 0.2 else 0.0
 
 
 func _mods() -> void:
@@ -333,7 +352,7 @@ func _decide(p: RefCounted) -> void:
 			p.next = p.act["ate"]
 			return
 	_end_act(p)
-	if p.is_player and not p.auto:
+	if p.is_player and not p.auto and not cruise:
 		p.next = now + 10.0
 		return
 	stats["dec"] += 1
@@ -666,6 +685,7 @@ const FILL := {"convivio": ["resposta", "papo", "pergunta", "historia", "riso", 
 const LISTEN := ["resposta", "consolo", "conselho", "agradece", "rebate", "reage_fofoca", "reage_segredo", "aceita_voto", "aceita_alianca", "recusa_alianca", "flerte_aceita", "flerte_recusa", "aceita_desculpa", "recusa_desculpa", "duvida", "defesa_propria", "desconversa", "confronta_mentira", "aceita_quarto", "recusa_quarto", "aparta_reage"]
 
 
+var cruise := false      # tempo sendo avançado: o participante do jogador come, dorme e conversa sozinho
 var rich := false        # o jogo na tela liga: conversas com mais falas
 
 

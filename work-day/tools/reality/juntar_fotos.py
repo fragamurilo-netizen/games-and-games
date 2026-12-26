@@ -18,7 +18,7 @@ def solta(a):
 if __name__ == "__main__":
     t, u = [], []
     for d in sorted(x for x in glob.glob(src + "/**/", recursive=True)):
-        fs = sorted(f for e in ("jpg", "png") for f in glob.glob(d + "*." + e)); nome = os.path.basename(d.rstrip("/"))
+        fs = sorted(f for e in ("jpg", "png") for f in glob.glob(d + "*." + e)); nome = os.path.basename(os.path.normpath(d))
         big = [f for f in fs if Image.open(f).width > 1700]
         for f in big: u.append((f, "%s/%s_%s.jpg" % (dst, nome, os.path.splitext(os.path.basename(f))[0])))
         fs = [f for f in fs if f not in big]
