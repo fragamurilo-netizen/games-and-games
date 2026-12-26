@@ -2,7 +2,7 @@ extends RefCounted
 ## A casa para a simulação: salas, vagas por tipo e ocupação. Lê a planta real; sem ela, inventa uma simples.
 
 const Plan = preload("res://scripts/reality/sim/plan.gd")
-const WALK := 2.4                # metros por minuto de jogo (a tela mostra andando a ~1,6 m/s em 1x)
+const WALK := 1.95               # metros de caminho por minuto de jogo: em 1x, 1,3 m/s na tela, passo de quem está em casa
 const QUOTA := {"dormir": 24, "dormir_lider": 2, "dormir_secreto": 2, "sentar": 30, "comer": 16, "cozinhar": 3, "geladeira": 1, "louca": 2, "banho": 3, "pia": 3,
 	"vaso": 2, "espelho": 3, "lavar_roupa": 2, "treinar": 4, "esteira": 2, "nadar": 6, "sol": 6, "piscina_borda": 4, "dancar": 24, "bar": 3, "dj": 1, "prova": 30,
 	"confessar": 1, "despensa": 2, "conversar": 44, "limpar": 4, "jogo": 4}
@@ -78,8 +78,21 @@ func leave(p: RefCounted) -> void:
 	p.slot = -1
 
 
+var _ways: Dictionary = {}      # caminhos já medidos: par de células -> metros
+
+
+## Minutos a pé pelo caminho de verdade (portas e móveis incluídos), senão o corpo teria de correr para chegar na hora.
 func walk_min(a: Vector3, b: Vector3) -> float:
-	return a.distance_to(b) * 1.25 / WALK
+	if layout == null:
+		return a.distance_to(b) * 1.25 / WALK
+	var ca := layout.to_cell(a)
+	var cb := layout.to_cell(b)
+	var k := Vector4i(ca.x, ca.y, cb.x, cb.y)
+	if not _ways.has(k):
+		if _ways.size() > 60000:
+			_ways.clear()
+		_ways[k] = layout.walk_distance(layout.cell_pos(ca), layout.cell_pos(cb))
+	return maxf(float(_ways[k]), a.distance_to(b)) / WALK
 
 
 func room_name(k: String) -> String:

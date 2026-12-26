@@ -240,11 +240,52 @@ static func _tube(c: Dictionary, pts: Array, r: float, mat: Material, col := Col
 	(c.mb as MeshBatch).tube(pv, rr, mat, col, segs)
 
 
-static func _bottle(c: Dictionary, x: float, y: float, z: float, col: Color, h := 0.3) -> void:
+static func _bottle(c: Dictionary, x: float, y: float, z: float, col: Color, h := 0.3, cell := -1) -> void:
 	var glass := _s({"p": "liso", "a": "#ffffff", "r": 0.08, "bump": 0, "v": 0})
-	_cyl(c, x, y, z, 0.036, 0.036, h * 0.62, glass, col, 10)
-	_cyl(c, x, y + h * 0.62, z, 0.036, 0.013, h * 0.14, glass, col, 10)
-	_cyl(c, x, y + h * 0.76, z, 0.013, 0.013, h * 0.24, glass, col.lightened(0.3), 8)
+	_cyl(c, x, y, z, 0.036, 0.036, h * 0.62, glass, col, 14)
+	_cyl(c, x, y + h * 0.62, z, 0.036, 0.013, h * 0.14, glass, col, 14)
+	_cyl(c, x, y + h * 0.76, z, 0.013, 0.013, h * 0.17, glass, col, 10)
+	_cyl(c, x, y + h * 0.91, z, 0.0155, 0.0155, h * 0.09, _s("#ffffff"), col.darkened(0.45), 10)
+	if cell >= 0:
+		_label_round(c, x, y + h * 0.13, z, 0.0366, h * 0.40, cell)
+
+
+## Rótulos: folha de 8 x 5 desenhada por tools/reality/rotulos.py. `cell` = linha * 8 + coluna.
+static func _label_mat(c: Dictionary) -> Material:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/shaders/reality_rotulo.gdshader")
+	m.set_shader_parameter("folha", load("res://assets/reality/objetos/rotulos.webp"))
+	return c.casa.shared("rotulo", m)
+
+
+static func _label_uv(cell: int, u: float, v: float) -> Vector2:
+	return Vector2((float(cell % 8) + lerpf(0.015, 0.985, u)) / 8.0, (float(cell / 8) + lerpf(0.015, 0.985, v)) / 5.0)
+
+
+static func _label_round(c: Dictionary, x: float, y: float, z: float, r: float, h: float, cell: int) -> void:
+	## Papel em volta da frente do pote (220 graus). A frente é +z.
+	var xf: Transform3D = c.xf
+	var m := _label_mat(c)
+	const N := 9
+	for k in N:
+		var a := deg_to_rad(lerpf(-110.0, 110.0, float(k) / N))
+		var b := deg_to_rad(lerpf(-110.0, 110.0, float(k + 1) / N))
+		var pa := Vector3(x + sin(a) * r, y, z + cos(a) * r)
+		var pb := Vector3(x + sin(b) * r, y, z + cos(b) * r)
+		var up := Vector3(0, h, 0)
+		var u0 := float(k) / N
+		var u1 := float(k + 1) / N
+		(c.mb as MeshBatch).quad(xf * pa, xf * pb, xf * (pb + up), xf * (pa + up), (xf.basis * Vector3(sin((a + b) * 0.5), 0, cos((a + b) * 0.5))).normalized(), m, Color.WHITE,
+			PackedVector2Array([_label_uv(cell, u0, 1.0), _label_uv(cell, u1, 1.0), _label_uv(cell, u1, 0.0), _label_uv(cell, u0, 0.0)]))
+
+
+static func _label_flat(c: Dictionary, x: float, y: float, z: float, w: float, h: float, cell: int) -> void:
+	## Frente da caixa ou do saco; (x, y) é o meio.
+	var xf: Transform3D = c.xf
+	var q := Vector3(w * 0.5, h * 0.5, 0)
+	var o := Vector3(x, y, z)
+	(c.mb as MeshBatch).quad(xf * (o + Vector3(-q.x, -q.y, 0)), xf * (o + Vector3(q.x, -q.y, 0)), xf * (o + q), xf * (o + Vector3(-q.x, q.y, 0)), xf.basis.z.normalized(), _label_mat(c), Color.WHITE,
+		PackedVector2Array([_label_uv(cell, 0, 1), _label_uv(cell, 1, 1), _label_uv(cell, 1, 0), _label_uv(cell, 0, 0)]))
 
 
 static func _books(c: Dictionary, x0: float, y: float, z: float, w: float) -> void:
@@ -290,31 +331,87 @@ static func _stool(c: Dictionary, x: float, z: float, yaw: float, seat: float) -
 		(c.mb as MeshBatch).rbox((c.xf as Transform3D) * Transform3D(b * Basis(UP, -a), p), Vector3(0.075, 0.2, 0.03), 0.013, fab, Color.WHITE, 2)
 
 
+## Produtos de cuidado em cima da bancada: frasco com bomba, pote de creme, perfume, copo de pincéis e batom.
+static func _toiletries(c: Dictionary, y: float, x0: float, z: float, n: int, dir := 1.0) -> void:
+	var rng: RandomNumberGenerator = c.rng
+	var x := x0
+	var kinds := [0, 1, 2, 3, 4]
+	for k in n:
+		var t: int = kinds.pop_at(rng.randi() % kinds.size())
+		var dz := z + rng.randf_range(-0.03, 0.05)
+		match t:
+			0:
+				var i := rng.randi() % 4
+				var col := _cl(["#d98bb0", "#7fc0aa", "#eab38f", "#f0b45a"][i])
+				_cyl(c, x, y, dz, 0.029, 0.029, 0.125, _s("#ffffff"), col, 18)
+				_cyl(c, x, y + 0.125, dz, 0.029, 0.012, 0.012, _s("#ffffff"), col, 18)
+				_cyl(c, x, y + 0.137, dz, 0.011, 0.011, 0.022, _s("#ffffff"), Color.WHITE, 12)
+				_box(c, x, y + 0.165, dz + 0.012, Vector3(0.016, 0.009, 0.042), _s("#ffffff"))
+				_label_round(c, x, y + 0.022, dz, 0.0296, 0.082, 32 + i)
+			1:
+				_cyl(c, x, y, dz, 0.034, 0.036, 0.034, _s("#ffffff"), _cl("#f6eee4"), 20)
+				_cyl(c, x, y + 0.034, dz, 0.037, 0.037, 0.016, _s("latao_escovado"), Color.WHITE, 20)
+			2:
+				_rbox(c, x, y + 0.036, dz, Vector3(0.056, 0.072, 0.026), 0.006, _s({"p": "liso", "a": "#ffffff", "r": 0.06, "bump": 0, "v": 0}), _cl(["#d9a35a", "#c98a9a", "#a9c4cf"][rng.randi() % 3]))
+				_cyl(c, x, y + 0.072, dz, 0.011, 0.011, 0.024, _s("latao_escovado"), Color.WHITE, 14)
+				_label_flat(c, x, y + 0.032, dz + 0.0133, 0.034, 0.034, 39)
+			3:
+				_cyl(c, x, y, dz, 0.032, 0.036, 0.085, _s("vaso_ceramica"), Color(2.2, 2.0, 1.8), 18)
+				for b in 5:
+					var a := b * 1.26
+					var tip := Vector3(x + sin(a) * 0.034, y + 0.17 + 0.012 * (b % 3), dz + cos(a) * 0.034)
+					_tube(c, [Vector3(x + sin(a) * 0.012, y + 0.07, dz + cos(a) * 0.012), tip], 0.0035, _s("metal_preto"))
+					(c.mb as MeshBatch).sphere(_t(c, tip.x, tip.y + 0.012, tip.z), Vector3(0.010, 0.019, 0.010), _s({"p": "tecido", "a": "#ffffff", "s": 0.2}), _cl(["#6b4a3a", "#caa58a", "#2b2424"][b % 3]), 6, 10)
+			_:
+				for b in 3:
+					var lx := x + (b - 1) * 0.026
+					_cyl(c, lx, y, dz + 0.01 * (b % 2), 0.0095, 0.0095, 0.034, _s("metal_preto"), Color.WHITE, 12)
+					_cyl(c, lx, y + 0.034, dz + 0.01 * (b % 2), 0.0075, 0.0075, 0.014, _s("latao_escovado"), Color.WHITE, 12)
+					_cyl(c, lx, y + 0.048, dz + 0.01 * (b % 2), 0.0062, 0.0035, 0.014, _s("#ffffff"), _cl(["#b3203c", "#a8505a", "#7a2434"][b]), 12)
+		x += dir * rng.randf_range(0.088, 0.115)
+
+
+const CAIXAS := ["#f6b52c", "#f3e3c2", "#e6d3ae", "#214f9a", "#f4efd8", "#7a4a2c", "#e8486a", "#1f7bc0"]
+const SACOS := ["#fbfaf4", "#f4e6cd", "#3a1f16", "#f3f7fb", "#f8efd9", "#eef4f8", "#f6d14a", "#e9c88f"]
+const GARRAFAS := ["#4c6420", "#a8712e", "#3a1846", "#a32416", "#24100b", "#bcd8e4", "#9a1a34", "#c07a16"]
+
+
 static func _shelf_goods(c: Dictionary, y: float, x0: float, x1: float, z: float) -> void:
+	## Compra do mês: cada produto vem em um, dois ou três iguais, um pouco tortos, como quem guardou com pressa.
 	var rng: RandomNumberGenerator = c.rng
 	var x := x0
 	while x < x1 - 0.1:
-		var k := rng.randi() % 5
-		var col := _cl(ROUPAS[rng.randi() % ROUPAS.size()])
-		match k:
-			0:
-				_cyl(c, x + 0.05, y, z, 0.045, 0.045, 0.12, _s("#ffffff"), col, 12)
-				_cyl(c, x + 0.05, y + 0.12, z, 0.046, 0.046, 0.012, _s("aluminio"), Color.WHITE, 12)
-				x += 0.12
-			1:
-				_rbox(c, x + 0.08, y + 0.12, z, Vector3(0.14, 0.24, 0.09), 0.012, _s("#ffffff"), col)
-				x += 0.18
-			2:
-				_bottle(c, x + 0.05, y, z, col.darkened(0.25), 0.3)
-				x += 0.11
-			3:
-				_rbox(c, x + 0.12, y + 0.07, z, Vector3(0.22, 0.14, 0.2), 0.02, _s("palha"))
-				for i in 4:
-					(c.mb as MeshBatch).sphere(_t(c, x + 0.06 + 0.04 * i, y + 0.15, z + (i % 2) * 0.06 - 0.03), Vector3.ONE * 0.036, _s("#ffffff"), _cl("#e8912c") if i % 2 else _cl("#b6322a"), 5, 8)
-				x += 0.27
-			_:
-				_rbox(c, x + 0.07, y + 0.08, z, Vector3(0.13, 0.16, 0.12), 0.03, _s("#ffffff"), _cl("#efe6d2").lerp(col, 0.25))
-				x += 0.16
+		var k := rng.randi() % 9
+		var i := rng.randi() % 8
+		var n := 1 + rng.randi() % 3
+		if k == 8:
+			_rbox(c, x + 0.12, y + 0.07, z, Vector3(0.22, 0.14, 0.2), 0.02, _s("palha"))
+			for q in 4:
+				(c.mb as MeshBatch).sphere(_t(c, x + 0.06 + 0.04 * q, y + 0.15, z + (q % 2) * 0.06 - 0.03), Vector3.ONE * 0.036, _s("#ffffff"), _cl("#e8912c") if q % 2 else _cl("#b6322a"), 6, 10)
+			x += 0.27
+			continue
+		for q in n:
+			if x > x1 - 0.1:
+				break
+			var dz := z + rng.randf_range(-0.03, 0.03)
+			if k < 3:
+				var two := rng.randf() < 0.45
+				for lv in (2 if two else 1):
+					_cyl(c, x + 0.05, y + lv * 0.112, dz, 0.044, 0.044, 0.11, _s("aluminio"), Color.WHITE, 18)
+					_label_round(c, x + 0.05, y + 0.006 + lv * 0.112, dz, 0.0446, 0.098, i)
+				x += 0.098
+			elif k < 5:
+				_box(c, x + 0.075, y + 0.12, dz, Vector3(0.145, 0.24, 0.07), _s("#ffffff"), _cl(CAIXAS[i]))
+				_label_flat(c, x + 0.075, y + 0.12, dz + 0.0356, 0.143, 0.238, 8 + i)
+				x += 0.156
+			elif k < 6:
+				_bottle(c, x + 0.045, y, dz, _cl(GARRAFAS[i]), 0.29, 16 + i)
+				x += 0.086
+			else:
+				_rbox(c, x + 0.08, y + 0.095, dz, Vector3(0.15, 0.19, 0.10), 0.028, _s("#ffffff"), _cl(SACOS[i]))
+				_label_flat(c, x + 0.08, y + 0.094, dz + 0.0508, 0.104, 0.144, 24 + i)
+				x += 0.162
+		x += rng.randf_range(0.004, 0.05)
 
 
 # ------------------------------------------------------------------ quartos
@@ -392,8 +489,8 @@ static func _penteadeira(c: Dictionary) -> void:
 		for sx: float in [-0.46, 0.46]:
 			(w.mb as MeshBatch).sphere(_t(c, sx, 1.02 + k * 0.2, -0.205), Vector3.ONE * 0.026, _glow("#ffdcae", 2.6, 1), Color.WHITE, 6, 10)
 	var rng: RandomNumberGenerator = c.rng
-	for k in 7:
-		_cyl(c, rng.randf_range(-0.55, 0.55), 0.775, rng.randf_range(-0.15, 0.1), 0.018, 0.018, rng.randf_range(0.05, 0.14), _s("#ffffff"), _cl(ROUPAS[rng.randi() % ROUPAS.size()]), 10)
+	for side: float in [-1, 1]:
+		_toiletries(c, 0.775, side * 0.50, rng.randf_range(-0.10, -0.04), rng.randi_range(3, 4), -side)
 	c.casa.lamp(_t(c, 0, 1.6, 0.25).origin, Color("#ffd9ae"), 0.5, 2.4, "abajur")
 
 
@@ -652,7 +749,7 @@ static func _bancada_fogao(c: Dictionary) -> void:
 	for i in 4:
 		_tube(c, [Vector3(-1.12 + i * 0.014, 1.0, -0.16), Vector3(-1.16 + i * 0.03, 1.24, -0.17 + 0.01 * i)], 0.008, _s("mesa_carvalho"))
 	for i in 4:
-		_bottle(c, 0.75 + i * 0.1, 0.912, -0.2, [_cl("#6b8f2c"), _cl("#c98a1f"), _cl("#5a1f1a"), _cl("#d8d2c0")][i], rng.randf_range(0.24, 0.32))
+		_bottle(c, 0.75 + i * 0.1, 0.912, -0.2, _cl(GARRAFAS[[0, 7, 3, 1][i]]), rng.randf_range(0.24, 0.32), 16 + [0, 7, 3, 1][i])
 	_rbox(c, 1.45, 0.93, 0.02, Vector3(0.42, 0.03, 0.28), 0.008, _s("mesa_carvalho"))
 	c.casa.lamp(_t(c, 0, 1.45, 0.1).origin, Color("#ffd9a0"), 0.6, 2.6, "abajur")
 
@@ -852,6 +949,7 @@ static func _pias(c: Dictionary) -> void:
 		_cyl(c, x, 0.88, 0.03, 0.15, 0.205, 0.11, _m(c, "loucas"), Color.WHITE, 28)
 		_cyl(c, x, 0.9905, 0.03, 0.185, 0.185, 0.001, _s("#c9dede"), Color.WHITE, 28)
 		_faucet(c, x, 0.88, -0.2, 0.22)
+		_toiletries(c, 0.88, x - 0.30, -0.13, 2, -1.0)
 		_cyl(c, x + 0.33, 0.88, 0, 0.03, 0.035, 0.1, _s("#ffffff"), _cl("#1f7a78"), 12)
 		for i in 4:
 			_tube(c, [Vector3(x + 0.33, 0.95, 0), Vector3(x + 0.31 + i * 0.015, 1.07, -0.02 + i * 0.012)], 0.005, _s("#ffffff"), _cl(ROUPAS[i * 2]))
@@ -905,7 +1003,7 @@ static func _tanque(c: Dictionary) -> void:
 	_box(c, 0, 0.901, 0.02, Vector3(0.8, 0.003, 0.42), _s("#b9c4c6"))
 	_faucet(c, 0, 0.9, -0.25, 0.16)
 	for k in 3:
-		_bottle(c, 0.32 + k * 0.08, 0.9, -0.22, [_cl("#2f6db3"), _cl("#e4573d"), _cl("#f2c230")][k], 0.24)
+		_bottle(c, 0.32 + k * 0.08, 0.9, -0.22, [_cl("#6a4aa8"), _cl("#cfe0ea"), _cl("#4b86d0")][k], 0.24, 36 + k)
 
 
 static func _varal(c: Dictionary) -> void:

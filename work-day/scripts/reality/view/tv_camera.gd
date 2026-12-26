@@ -414,6 +414,13 @@ func _shot(k: String, pos: Vector3, look: Vector3, fov: float, on: Array, name_:
 		v += f.global_transform.basis.z.normalized().dot(to.normalized()) * 0.55        # de frente para quem importa
 	if k != "robo" and layout != null and layout.room_at(pos) != layout.room_at(_head(on[0])):
 		v -= 0.25
+	if k != "robo":
+		# móvel colado na lente come metade do quadro: melhor outro canto
+		var fd := (look - pos).normalized()
+		var rt := fd.cross(Vector3.UP).normalized()
+		for sd: float in [-0.62, -0.30, 0.30, 0.62]:
+			if sight.open_to(pos, pos + (fd + rt * sd).normalized() * minf(1.1, pos.distance_to(look) * 0.7)) < 1.0:
+				v -= 0.26
 	return {"k": k, "pos": pos, "look": look, "fov": fov, "nome": name_, "on": on, "v": v + randf() * 0.35}
 
 
@@ -431,6 +438,8 @@ func _use(x: Dictionary) -> void:
 	_look = x["look"]
 	_fov = x["fov"]
 	_shot_on = x["on"]
+	_look_room = _head(_shot_on[0]) if not _shot_on.is_empty() else _look
+	_shot_far = _pos.distance_to(_look_room)
 	_name(x["nome"])
 	_dof.dof_blur_far_enabled = _kind in ["ombro", "perto"]
 	_dof.dof_blur_far_distance = _pos.distance_to(_look) + 1.6
@@ -518,6 +527,8 @@ func _solo_options(i: int) -> Array:
 
 
 var _shot_on: Array = []
+var _shot_far := 3.0
+var _look_room := Vector3.ZERO      # onde a pessoa estava quando o plano abriu
 var _lost := 0.0
 var _check := 0.0
 var _anchor := Vector3.INF
@@ -529,9 +540,18 @@ func _blocked() -> bool:
 	if _check <= 0.0:
 		_check = 0.2
 		var bad := false
+		var gone := false
 		for i: int in _shot_on:
-			bad = bad or not sight.sees(_pos, _head(i), _shot_on)
-		_lost = _lost + 0.2 if bad else 0.0
+			var h := _head(i)
+			var out: bool = avatars.has(i) and not (avatars[i] as Node3D).visible
+			var seen := not out and sight.sees(_pos, h, _shot_on)
+			bad = bad or not seen
+			# saiu do cômodo ou fechou a porta: não volta, corta já. Porta não segura o olhar do diretor, por isso a sala conta
+			var far := h.distance_to(_pos)
+			if _kind in ["solo", "dois"] and (far < 1.05 or far > _shot_far * 2.0 + 1.0):
+				gone = true             # veio para cima da lente ou já vai longe
+			gone = gone or out or not seen and layout != null and layout.room_at(h) != layout.room_at(_look_room)
+		_lost = 9.0 if gone else (_lost + 0.2 if bad else 0.0)
 	return _lost > 0.7
 
 

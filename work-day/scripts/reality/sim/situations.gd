@@ -155,6 +155,24 @@ func _score(q: RefCounted, r: Dictionary, who: Dictionary) -> float:
 
 func start(d: Dictionary, forced := {}) -> bool:
 	## Monta o elenco e dá a deixa. Falha em silêncio se não houver quem faça.
+	var tried: Array = []          # quem puxaria a cena mas está sem companhia: tenta o próximo da fila
+	var who := _fill(d, forced, tried)
+	while who.is_empty() and tried.size() > 0 and tried.size() < 7 and not int(tried[-1]) < 0:
+		who = _fill(d, forced, tried)
+	if who.is_empty():
+		return false
+	var sala: String = s.cast[who.values()[0]].room
+	_n += 1
+	runs[_n] = {"id": d["id"], "papeis": who, "sala": sala, "quem": who.values(), "agora": who.values()[0], "forca": float(d["forca"]), "tom": d["tom"], "t0": s.now}
+	_last[d["id"]] = s.now
+	if d.get("uma_vez", 0):
+		_feitas["%s:%d" % [d["id"], who.values()[0]]] = 1
+	acts.at(s.now + 0.01, "cena", {"op": "passo", "r": _n, "ramo": "ini", "i": 0})
+	return true
+
+
+## Quem faz cada papel, ou vazio. Em `tried` entra quem puxou e não achou parceiro (-1 = ninguém serve para puxar).
+func _fill(d: Dictionary, forced: Dictionary, tried: Array) -> Dictionary:
 	var who := {}
 	var sala := ""
 	var roles: Dictionary = d["papeis"]
@@ -164,7 +182,7 @@ func start(d: Dictionary, forced := {}) -> bool:
 		var bv := 0.0
 		for o: int in s.inside:
 			var q: RefCounted = s.cast[o]
-			if o in who.values():
+			if o in who.values() or who.is_empty() and o in tried:
 				continue
 			if forced.has(k):
 				if int(forced[k]) != o:
@@ -188,17 +206,12 @@ func start(d: Dictionary, forced := {}) -> bool:
 		if best < 0:
 			if r.get("opcional", 0):
 				continue
-			return false
+			tried.append(-1 if who.is_empty() else int(who.values()[0]))
+			return {}
 		who[k] = best
 		if sala == "":
 			sala = s.cast[best].room
-	_n += 1
-	runs[_n] = {"id": d["id"], "papeis": who, "sala": sala, "quem": who.values(), "agora": who.values()[0], "forca": float(d["forca"]), "tom": d["tom"], "t0": s.now}
-	_last[d["id"]] = s.now
-	if d.get("uma_vez", 0):
-		_feitas["%s:%d" % [d["id"], who.values()[0]]] = 1
-	acts.at(s.now + 0.01, "cena", {"op": "passo", "r": _n, "ramo": "ini", "i": 0})
-	return true
+	return who
 
 
 # ------------------------------------------------------------------ encenar

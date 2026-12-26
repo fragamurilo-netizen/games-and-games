@@ -32,6 +32,7 @@ func _ready() -> void:
 	add_child(g)
 	g.skip_budget = 400000
 	Engine.max_fps = 0
+	OS.low_processor_usage_mode_sleep_usec = 1        # sem tela o Godot dorme entre quadros
 	g.begin({"modo": "espectador", "seed": int(arg("seed", "7")), "regras": {"participantes": int(arg("part", "20")), "dias": 90}, "jogador": -1})
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 60000:
@@ -47,6 +48,7 @@ func _ready() -> void:
 	g.speed = 1
 	print("dia %d, %d na casa, %d conversas" % [g.s.day(), g.s.inside.size(), g.s.convs.size()])
 	Engine.max_fps = 0
+	OS.low_processor_usage_mode_sleep_usec = 1        # sem tela o Godot dorme entre quadros
 	var n := int(arg("quadros", "240"))
 	var full := await measure("tudo", n, func() -> void: pass)
 	await measure("sem a interface", n, func() -> void: g.hud.process_mode = Node.PROCESS_MODE_DISABLED)
