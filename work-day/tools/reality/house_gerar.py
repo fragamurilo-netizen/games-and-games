@@ -375,12 +375,12 @@ por("r_mesa_canto", 22.1, 18.55); por("r_mesa_canto", 28.1, 18.55); por("r_plant
 roda(4, 18.0, 19.9); roda(5, 25.4, 19.7); roda(3, 32.6, 19.8)
 
 # --- jardim
-por("r_ducha", 39.2, 18.75); por("r_varal", 1.0, 19.6, 90); por("r_canteiro", 2.8, 20.6, 180); por("r_limpeza", 4.3, 18.7, 180)
+por("r_ducha", 22.2, 35.35, 180); por("r_varal", 1.0, 19.6, 90); por("r_canteiro", 2.8, 20.6, 180); por("r_limpeza", 4.3, 18.7, 180)
 por("r_canteiro", 41.0, 20.6, 180); por("r_banco", 43.6, 19.5, 270); por("r_arvore", 37.0, 20.2); por("r_canteiro", 37.8, 18.35, 0) if False else None
 por("r_fogueira", 22.5, 23.0, 0, "fogueira")
 por("r_rede", 16.6, 22.2, 0); por("r_rede", 28.3, 23.9, 0, mat={"poste": "tronco", "pano": tecido("#e2513f", "#f3e3c8")})
 por("r_palmeira", 14.6, 21.7); por("r_palmeira", 30.4, 24.6); por("r_palmeira", 14.7, 27.0); por("r_palmeira", 14.7, 31.0)
-por("r_palmeira", 17.0, 35.2); por("r_palmeira", 27.5, 35.2); por("r_arvore", 22.3, 35.1); por("r_arvore", 30.2, 35.2); por("r_palmeira", 43.3, 20.4) if False else None
+por("r_palmeira", 17.0, 35.2); por("r_palmeira", 27.5, 35.2); por("r_arvore", 30.2, 35.2); por("r_palmeira", 43.3, 20.4) if False else None
 for x in (15.0, 19.4, 24.8): por("r_arbusto", x, 35.4)
 for x, z in ((15.6, 24.6), (19.6, 24.6), (26.0, 21.4), (15.6, 34.4), (28.9, 34.5)): por("r_poste_jardim", x, z)
 roda(4, 19.6, 22.4); roda(3, 25.7, 23.3); roda(2, 41.5, 19.3, 90); roda(3, 20.6, 34.6) if False else None

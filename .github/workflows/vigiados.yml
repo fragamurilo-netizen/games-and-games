@@ -120,7 +120,7 @@ jobs:
           {"nome": "foto-casa", "cmd": "tela 900 house_shot -- --so=cima_dia,cima_noite,cima_22.35_29.4_14@13,cima_22.35_29.4_14@21,cima_40_12_10@13 --q=alta"},
           {"nome": "foto-casa-chuva", "cmd": "tela 900 house_shot -- --so=cima_24_24_22@15,jardim_a@15,varanda_a@15,piscina_a@15,sala_leste@15 --clima=chuva --q=alta"},
           {"nome": "foto-casa-neblina", "cmd": "tela 900 house_shot -- --so=cima_24_24_30@7.5,jardim_b@7.5,varanda_b@7.5,piscina_c@7.5 --clima=neblina --q=cinema"},
-          {"nome": "foto-casa-banho", "cmd": "tela 900 house_shot -- --so=cima_39.2_19.4_7@14,academia_a@14,banheiro_box@14,varanda_a@17.7 --q=alta"}
+          {"nome": "foto-casa-banho", "cmd": "tela 900 house_shot -- --so=cima_22.2_34.6_7@14,academia_a@14,banheiro_box@14,varanda_a@17.7 --q=alta"}
         ]
 
   jogo:

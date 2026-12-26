@@ -1464,8 +1464,7 @@
    "concentracao": 0.4
   },
   "traits": {
-   "paciencia": 0.6,
-   "empatia": 0.1
+   "paciencia": 0.6
   },
   "emo": {
    "exaustao": -0.25,
@@ -1684,8 +1683,7 @@
    "concentracao": 0.5
   },
   "traits": {
-   "leitura_social": 0.4,
-   "empatia": 0.2
+   "leitura_social": 0.4
   },
   "emo": {
    "ansiedade": -0.28,
@@ -1758,8 +1756,7 @@
    "concentracao": 0.5
   },
   "traits": {
-   "res_pressao": 0.4,
-   "honestidade": 0.1
+   "res_pressao": 0.4
   },
   "emo": {
    "ansiedade": -0.28,

@@ -51,10 +51,12 @@ func sync(a: Object) -> void:
 					var fio := _smoke(9, 2.4, 0.16, 0.010)
 					fio.position = Vector3(0.046 if id == "cigarro" else -0.046, -0.075, 0.022)
 					fio.direction = Vector3.UP
-					fio.emitting = true
 					n.add_child(fio)
 			add_child(n)
 			_nodes[key] = n
+			for f: Node in n.get_children():
+				if f is CPUParticles3D and is_inside_tree():
+					(f as CPUParticles3D).emitting = true
 		(_nodes[key] as Node3D).transform = xf
 		if _nodes[key] is CPUParticles3D:
 			(_nodes[key] as CPUParticles3D).emitting = true

@@ -405,7 +405,7 @@
 "id": "banho_espuma",
 "nome": "Chamar pra ducha de espuma",
 "cat": "humor",
-"base": -0.05,
+"base": -0.42,
 "util": {
 "t.extroversao": 0.5,
 "t.humor": 0.4,
