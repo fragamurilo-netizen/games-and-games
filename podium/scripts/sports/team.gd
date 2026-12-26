@@ -1013,7 +1013,7 @@ func _live(dt: float) -> void:
 	if path_t <= 0.0:
 		path_t = 0.12
 		_predict()
-	if tat.serve():
+	if tat.serve() or kind == "rugby":
 		tat.passo(dt)
 	_ai_shape(dt)
 	if fixo > 0.0:

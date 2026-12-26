@@ -94,10 +94,44 @@ func _kickoff(s: int) -> void:
 		var own_half := 0.5 - (0.12 if m.data["s"] == s else 0.16) - absf((m.data["base"] as Vector2).x) * 0.05
 		m.p = W(m.data["s"], Vector2((m.data["base"] as Vector2).x * 0.9, own_half))
 		m.go(m.p)
-	var tk: Mover = M[s][3]
-	kick = {"s": s, "pos": tk.p, "m": tk, "tipo": "saida"}
+	# quem sofreu o ponto recebe: o outro time chuta do meio do campo e sobe junto para disputar a bola no alto
+	var tk: Mover = M[1 - s][3]
+	tk.p = Vector3(0, 0, -dz(1 - s) * 0.4)
+	tk.go(tk.p)
+	for m: Mover in M[s]:
+		var b: Vector2 = m.data["base"]
+		m.p = Vector3((1.0 if s == 0 else -1.0) * b.x * HW * 0.86, 0, -dz(s) * (13.0 + 9.0 * (1.0 - absf(b.x)) + (4.0 if int(m.data["i"]) % 2 == 0 else 0.0)))
+		m.go(m.p)
+	kick = {"s": 1 - s, "pos": tk.p, "m": tk, "tipo": "saida", "recebe": s}
 	bp = tk.p + Vector3(0, 1.1, 0)
-	ctl = tk if s == 0 else _nearest(0, bp)
+	ctl = tk if s == 1 else _nearest(0, Vector3(0, 0, -dz(0) * 20.0))
+
+
+func _dead_ball(dt: float) -> void:
+	super._dead_ball(dt)
+	if st != "jogo" or not kick.has("recebe"):
+		return
+	# apito, chute alto e os dois times correm para o ponto da queda
+	var s := int(kick["recebe"])
+	kick.erase("recebe")
+	var m: Mover = kick["m"]
+	safe = 3.0
+	var lado := 1.0 if rng.randf() < 0.5 else -1.0
+	var alvo := Vector3(lado * rng.randf_range(0.18, 0.62) * HW, 1.2, -dz(s) * rng.randf_range(15.0, 23.0))
+	var quem: Mover = null
+	for o: Mover in M[s]:
+		if quem == null or o.dist(alvo) < quem.dist(alvo):
+			quem = o
+	_release(m, alvo, "chute", func() -> void:
+		var T := rng.randf_range(1.9, 2.4)
+		bv = _launch_v(bp, alvo, T)
+		_let_go(m)
+		lock = 1.2
+		rcv = quem
+		safe = 0.0
+		if s == 0:
+			ctl = quem
+		Sfx.play("chute", 0.9))
 
 
 func _tick(dt: float) -> void:
@@ -152,6 +186,7 @@ func _after_score(s: int) -> void:
 				_end())
 		return
 	_kickoff(1 - s)
+	_volta_ao_lugar()
 
 
 func _try(m: Mover) -> void:
@@ -302,7 +337,7 @@ func _tackle(m: Mover, _slide := false) -> void:
 	var s: int = o.data["s"]
 	st = "ruck"
 	st_t = 0.0
-	ruck = {"s": s, "k": byd(0.86, 0.82, 0.76) if s == 0 else byd(0.84, 0.90, 0.95)}
+	ruck = {"s": s, "k": byd(0.86, 0.82, 0.76) if s == 0 else byd(0.84, 0.90, 0.95), "dur": rng.randf_range(1.25, 2.35)}
 	bv = Vector3.ZERO
 	bp = Vector3(o.p.x, float(C["R"]), o.p.z - dz(s) * 0.5)
 	if m.data["s"] == 0:
@@ -322,16 +357,28 @@ func _ruck(dt: float) -> void:
 	bp.y = float(C["R"])
 	_ai_shape(dt)
 	var s := int(ruck["s"])
+	# dois do ataque protegem a bola, um ou dois da defesa contestam; o resto já arma as linhas
+	var dentro: Array[Mover] = []
 	for q in 2:
-		var n := _nearest(q, bp)
-		n.go(bp + Vector3(0.25 if q == 0 else -0.25, 0, -dz(q) * 0.7), float(C["sprint"]))
-		n.face = bp + Vector3(0, 0, dz(q))
-		if n.dist(bp) < 1.1:
-			n.stance = "baixa"
+		for j in (2 if q == s or float(ruck["dur"]) > 1.8 else 1):
+			var n: Mover = null
+			for m: Mover in M[q]:
+				if m in dentro or m.data.has("fora") or float(m.data["stun"]) > 0.35:
+					continue
+				if n == null or m.dist(bp) < n.dist(bp):
+					n = m
+			if n == null:
+				continue
+			dentro.append(n)
+			var lx := (0.32 if j == 0 else -0.42) * (1.0 if q == 0 else -1.0)
+			n.go(bp + Vector3(lx, 0, -dz(q) * (0.62 + 0.5 * j)), float(C["sprint"]))
+			n.face = bp + Vector3(0, 0, dz(q))
+			if n.dist(bp) < 1.4:
+				n.stance = "baixa"
 	if Ctl.hit("a"):
 		ruck["k"] = float(ruck["k"]) + (0.014 if s == 0 else -0.020)
 		Ctl.rumble(0.25, 0.0, 0.05)
-	if st_t < 1.05:
+	if st_t < float(ruck["dur"]) - 0.7 * maxf(0.0, float(ruck["k"]) - 0.9) * 4.0:
 		return
 	var win := s if rng.randf() < clampf(float(ruck["k"]), 0.4, 0.98) else 1 - s
 	var g := _nearest(win, bp)
@@ -345,8 +392,9 @@ func _ruck(dt: float) -> void:
 		hud.pop("ROUBOU NO RUCK!", Hud.TEAL if win == 0 else Hud.CORAL)
 	st = "jogo"
 	gain(g)
-	safe = 0.7
-	g.data["dec"] = 0.1
+	safe = 0.9
+	g.data["dec"] = rng.randf_range(0.12, 0.35)
+	g.data["base_ruck"] = 1.1            # quem tira a bola do ruck abre o jogo com um passe
 
 
 # ------------------------------------------------------------------ passe e inteligência
@@ -373,6 +421,10 @@ func _option(m: Mover, dir := Vector3.ZERO) -> Array:
 				if (e.p.z - o.p.z) * dz(s) > -1.0:
 					free = minf(free, e.dist(o.p))
 			sc += free * 0.45
+			if m.data.has("base_ruck"):
+				sc -= absf(d - 9.0) * 0.14       # do ruck a bola sai para o primeiro da linha, não para o vizinho
+			if o == tat.veio:
+				sc -= 1.2
 		if sc > bs:
 			bs = sc
 			best = o
@@ -403,16 +455,54 @@ func _ai_owner(dt: float) -> void:
 	if float(m.data["dec"]) > 0.0:
 		return
 	m.data["dec"] = rng.randf_range(0.22, 0.4)
-	var near := 9.0
+	var j := _joga(m)
+	if j[0] != null:
+		_pass(m, j[0])
+	elif bool(j[1]):
+		m.data["burst"] = 0.5
+
+
+## Fixa e passa: o portador atrai o defensor e solta antes do contato para quem tem mais campo aberto. [para quem, finta].
+func _joga(m: Mover) -> Array:
+	var s := int(m.data["s"])
+	var near := _livre(m, m.p)
+	var o := _option(m)
+	var alvo: Mover = o[0]
+	if m.data.has("base_ruck"):
+		m.data["base_ruck"] = float(m.data["base_ruck"]) - 0.3
+		if float(m.data["base_ruck"]) <= 0.0:
+			m.data.erase("base_ruck")
+		if alvo != null and _lane(m, alvo.p) > 0.8 and rng.randf() < 0.72:
+			m.data.erase("base_ruck")
+			return [alvo, false]
+	if alvo == null or prog(s, m.p) > 0.93:
+		return [null, near < 2.6 and rng.randf() < 0.35 * skill(m)]
+	var ganho := _livre(m, alvo.p) - near
+	var quer := 0.0
+	# corre primeiro: ganha metros, atrai o defensor e só então solta. Sem vantagem lá fora, entra no contato
+	if own_t < 0.55 and near > 2.2:
+		return [null, false]
+	if near < 3.4:
+		quer = 0.34 + 0.12 * clampf(ganho, -1.0, 4.0)
+	elif near < 6.0:
+		quer = 0.07 + 0.09 * clampf(ganho, -0.5, 5.0)
+	elif near < 11.0 and ganho > 4.0:
+		quer = 0.25
+	if _lane(m, alvo.p) < 0.7:
+		quer *= 0.35
+	if rng.randf() < quer:
+		return [alvo, false]
+	return [null, near < 3.0 and rng.randf() < 0.42 * skill(m) + 0.10]
+
+
+## Campo aberto à frente de um ponto: distância do primeiro defensor de pé que ainda está na frente.
+func _livre(m: Mover, q: Vector3) -> float:
+	var near := 16.0
+	var z := dz(int(m.data["s"]))
 	for o: Mover in M[1 - int(m.data["s"])]:
-		if float(o.data["stun"]) <= 0.0 and (o.p.z - m.p.z) * dz(m.data["s"]) > -0.8:
-			near = minf(near, o.dist(m.p))
-	if near < 4.2:
-		var o := _option(m)
-		if o[0] != null and rng.randf() < 0.42 + 0.3 * skill(m):
-			_pass(m, o[0])
-		elif near < 2.4 and rng.randf() < 0.30 * skill(m) + 0.08:
-			m.data["burst"] = 0.5
+		if float(o.data["stun"]) <= 0.0 and (o.p.z - q.z) * z > -0.8:
+			near = minf(near, Vector2((o.p.x - q.x) * 1.15, o.p.z - q.z).length())
+	return near
 
 
 func _ai_shape(_dt: float) -> void:
@@ -440,14 +530,17 @@ func _ai_shape(_dt: float) -> void:
 			for m: Mover in free:
 				if m.p.x < hold.x:
 					left += 1
-			left = clampi(left, mini(n, int((hold.x + HW) / 5.5)) if hold.x < 0.0 else maxi(0, n - int((HW - hold.x) / 5.5)), n) if absf(hold.x) > HW * 0.45 else left
+			left = clampi(left, mini(n, int((hold.x + HW) / 8.0)) if hold.x < 0.0 else maxi(0, n - int((HW - hold.x) / 8.0)), n) if absf(hold.x) > HW * 0.35 else left
 			for i in n:
 				var m: Mover = free[i]
 				var k := (left - i) if i < left else (i - left + 1)
-				var width := 5.2 + (1.45 * game_plan if s == 0 else 0.0)
+				var width := 7.6 + (1.45 * game_plan if s == 0 else 0.0)
 				var x := hold.x + (-width if i < left else width) * k
 				x = clampf(x, -HW + 1.5, HW - 1.5)
-				m.go(Vector3(x, 0, clampf(hold.z - dz(s) * (1.8 + 1.7 * k), -HL - FUNDO + 1, HL + FUNDO - 1)), float(C["sprint"]) * _pace(s))
+				# parado no ruck a linha fica funda, para receber em velocidade; com a bola andando, acompanha
+				var fundo := (4.6 if st == "ruck" else 2.0) + (1.9 if st == "ruck" else 1.55) * k
+				var to := Vector3(x, 0, clampf(hold.z - dz(s) * fundo, -HL - FUNDO + 1, HL + FUNDO - 1))
+				m.go(to, lerpf(2.6, float(C["sprint"]) * _pace(s), smoothstep(1.0, 6.5, m.dist(to) + (own.v.length() * 0.45 if own != null else 0.0))))
 				m.face = hold
 			continue
 		# defesa: linha à frente da bola, um na sobra, os mais perto no tackle
@@ -459,9 +552,12 @@ func _ai_shape(_dt: float) -> void:
 		for i in n:
 			var m: Mover = free[i]
 			var broke := (hold.z - m.p.z) * dz(1 - s) > 0.5
-			var x := hold.x * 0.4 + (i - (n - 1) * 0.5) * 6.4
-			var to := Vector3(clampf(x, -HW + 1, HW - 1), 0, hold.z + dz(1 - s) * 3.2)
+			var x := hold.x * 0.45 + (i - (n - 1) * 0.5) * 7.4
+			# a linha espera atrás do ruck e sobe junta quando a bola sai
+			var to := Vector3(clampf(x, -HW + 1, HW - 1), 0, hold.z + dz(1 - s) * (1.6 if st == "ruck" else 2.6))
 			var top := float(C["run"]) * 1.1
+			if own == null or m.dist(hold) > 16.0:
+				top = lerpf(2.2, top, smoothstep(0.8, 4.5, m.dist(to)))
 			if m == back and not broke:
 				to = Vector3(hold.x * 0.8, 0, hold.z + dz(1 - s) * 13.0)
 			var rk := near.find(m)
@@ -537,13 +633,9 @@ func _bot(dt: float) -> void:
 	Ctl.bot_btn["r"] = stam > 0.2
 	if float(_bq["t"]) <= 0.0:
 		_bq["t"] = 0.3
-		var pr := 9.0
-		for o: Mover in M[1]:
-			if float(o.data["stun"]) <= 0.0:
-				pr = minf(pr, o.dist(m.p))
-		if pr < 3.6:
-			if rng.randf() < 0.5:
-				Ctl.bot_dir = Vector2.ZERO
-				Ctl.bot_btn["a"] = true
-			elif pr < 2.4:
-				Ctl.bot_btn["b"] = true
+		var j := _joga(m)
+		if j[0] != null:
+			Ctl.bot_dir = Vector2(signf((j[0] as Mover).p.x - m.p.x), 0)
+			Ctl.bot_btn["a"] = true
+		elif bool(j[1]):
+			Ctl.bot_btn["b"] = true

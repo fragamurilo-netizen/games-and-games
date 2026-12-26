@@ -71,6 +71,8 @@ func passo(dt: float) -> void:
 			_sentido = signf(g.own.p.x - _dono.p.x)
 		_dono = g.own
 	t += dt
+	if P.is_empty():
+		return
 	modo = _fase(s)
 	if modo == "ataca":
 		t_ataque += dt
