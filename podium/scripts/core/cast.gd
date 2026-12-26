@@ -49,7 +49,7 @@ static func wait(id: int) -> void:
 		WorkerThreadPool.wait_for_group_task_completion(id)
 
 
-static func make(p: Dictionary, kind: String, away := false) -> Athlete:
+static func make(p: Dictionary, kind: String, away := false, portrait_seed := -1) -> Athlete:
 	var k := Kits.make(kind, p, away)
 	var s := spec_of(p, k[0])
 	var built: Dictionary
@@ -67,7 +67,7 @@ static func make(p: Dictionary, kind: String, away := false) -> Athlete:
 			_lock.lock()
 			_cache[h] = built
 			_lock.unlock()
-	var a := Athlete.create(s, k[1], built)
+	var a := Athlete.create(s, k[1], built, portrait_seed)
 	a.info = p
 	if not stub:
 		Extras.wear(a, p, kind)

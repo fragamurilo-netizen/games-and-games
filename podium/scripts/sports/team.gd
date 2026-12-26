@@ -5,6 +5,7 @@ extends Duel
 ## de verdade e cada time manda quem chega primeiro. O jogador controla sempre quem está com a bola,
 ## quem vai receber ou o defensor mais perto. Os números de cada esporte ficam em CFG.
 
+const Intervalo := preload("res://scripts/ui/intervalo.gd")
 const Keeper := preload("res://scripts/sports/keeper.gd")
 const CFG := {
 	"futebol": {"n": 11, "HL": 42.0, "HW": 27.0, "gw": 3.66, "gh": 2.44, "gd": 2.0, "bola": "futebol", "modo": "pe", "run": 5.4, "sprint": 7.6, "passe": 15.0, "chute": 25.0,
@@ -97,6 +98,7 @@ var chase_p: Array = [Vector3.ZERO, Vector3.ZERO]
 var tm := 0.0
 var T_all := 110.0
 var golden := false
+var intermission: Intervalo
 var per := 0                       # tempo ou quarto em disputa
 var first_ko := 0                  # quem deu a saída
 var extra := 0                     # prorrogações jogadas
@@ -626,7 +628,38 @@ func gain(m: Mover) -> void:
 	charge = -1.0
 
 
+func interval_active() -> bool:
+	return intermission != null
+
+
 func _tick(dt: float) -> void:
+	if interval_active():
+		if intermission.step(self, dt):
+			var k := intermission.period
+			var next := intermission.next
+			intermission = null
+			_resume_period(k)
+			_cams()
+			cam.cut(cam.pos, cam.at, cam.zoom)
+			hud.pop(next, Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.28), 0.84)
+		else:
+			return
+	else:
+		_match_step(dt)
+		if interval_active():
+			return
+	if own == null and st != "parada":
+		_free_ball(dt)
+	for m: Mover in all:
+		_step_one(m, dt)
+	_apart(dt)
+	_place_ball(dt)
+	if water != null and draw_anim:
+		water.avancar(dt)
+	_cams()
+
+
+func _match_step(dt: float) -> void:
 	st_t += dt
 	lock -= dt
 	safe -= dt
@@ -640,15 +673,6 @@ func _tick(dt: float) -> void:
 					m.go(scorer_pos(), 5.0)
 			if st_t > 3.4:
 				_kickoff(1 - int(shot["s"]))
-	if own == null and st != "parada":
-		_free_ball(dt)
-	for m: Mover in all:
-		_step_one(m, dt)
-	_apart(dt)
-	_place_ball(dt)
-	if water != null and draw_anim:
-		water.avancar(dt)
-	_cams()
 
 
 func _id(m: Mover) -> String:
@@ -790,13 +814,20 @@ func _interval() -> bool:
 	var k := int(tm / (T_reg / n))
 	if k <= per or k >= n:
 		return false
+	Sfx.play("apito")
+	if Ctl.bot_on:
+		_resume_period(k)
+	else:
+		intermission = Intervalo.new()
+		intermission.begin(self, k, g)
+	return true
+
+
+func _resume_period(k: int) -> void:
 	per = k
 	stam = 1.0
 	poss = [0.0, 0.0]
-	Sfx.play("apito")
-	hud.say("INTERVALO" if n == 2 or k * 2 == n else "FIM DO %dº QUARTO" % k, "%s %d a %d %s" % [name_of(P()), pts[0], pts[1], name_of(foe_p())], Hud.WHITE, 2.0)
 	_kickoff((first_ko + k) % 2)
-	return true
 
 
 ## Jogadores não atravessam uns aos outros: quem está mais leve ou parado cede espaço.
@@ -1471,6 +1502,16 @@ func _release(m: Mover, to: Vector3, tipo: String, f: Callable) -> void:
 	pend = {"t": tt, "f": f, "m": m}
 
 
+## Nos passes altos de campo, manter a velocidade horizontal de um toque
+## curto por todo o campo faria a bola subir dezenas de metros. Limite o
+## tempo do arco e a velocidade de saída. A bola pode cair antes de chegar a um alvo distante.
+func _field_lob(from: Vector3, to: Vector3, travel: float, throw_in: bool) -> Vector3:
+	var hockey := kind == "hoquei"
+	var max_time := 2.10 if throw_in else (2.65 if hockey else 3.05)
+	var max_speed := 18.5 if throw_in else (33.0 if hockey else 34.0)
+	return _launch_v(from, to, clampf(travel, 0.14, max_time)).limit_length(max_speed)
+
+
 func _pass(m: Mover, r: Mover, lob := false) -> void:
 	var gk: bool = m.data["gk"]
 	var through := kind == "futebol" and not lob and not gk and fixo <= 0.0 and m == ctl and Ctl.held("r")
@@ -1507,7 +1548,11 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 			bv.y = 0.6
 		else:
 			var y1 := {"mao": 1.35, "agua": 0.5, "rede": 1.6, "braco": 1.25}.get(C["modo"], 0.6) as float
-			bv = _launch_v(from, Vector3(to.x, y1, to.z), T)
+			var target := Vector3(to.x, y1, to.z)
+			if kind in ["hoquei", "futebol"]:
+				bv = _field_lob(from, target, T, _throwing())
+			else:
+				bv = _launch_v(from, target, T)
 		_let_go(m)
 		rcv = r
 		# tabela: quem passa sai correndo para receber de volta
@@ -2533,7 +2578,9 @@ func _swimmer(m: Mover, dt: float) -> void:
 		a.position = Vector3(m.p.x, Y_POOL - 0.13, m.p.z)
 		water.nadador(Vector3(m.p.x, Y_POOL, m.p.z), m.v, 0.8, 0.8)
 		return
-	var e := sin(t * 6.0 + float(m.data["ph"]))
+	# O relógio de jogo para no intervalo, mas os jogadores seguem flutuando.
+	var stroke_time := t + (st_t if interval_active() else 0.0)
+	var e := sin(stroke_time * 6.0 + float(m.data["ph"]))
 	var r2 := {"hip": Vector3(0, -0.42 + 0.03 * e, 0), "spine": Vector3(10, 0, 0), "head": Vector3(-8, 0, 0), "tl": Vector3(62, 26 + 10 * e, 0), "tr": Vector3(62, 26 - 10 * e, 0), "kl": 88.0 + 24 * e, "kr": 88.0 - 24 * e,
 		"al": Vector3(46, 44 + 12 * e, 0), "ar": Vector3(46, 44 - 12 * e, 0), "el": 24.0, "er": 24.0}
 	if m == own and sw < 0.0:
@@ -2617,6 +2664,9 @@ func _clock() -> String:
 
 func _hud(h: Hud) -> void:
 	if phase != "play":
+		return
+	if interval_active():
+		intermission.draw(self, h)
 		return
 	h.score(P(), foe_p(), str(pts[0]), str(pts[1]), _clock(), NAMES[stage] + _per_txt())
 	if st == "pen":

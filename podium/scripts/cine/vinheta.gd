@@ -14,7 +14,7 @@ func _init() -> void:
 
 func _process(dt: float) -> void:
 	time += dt
-	_bar = move_toward(_bar, 1.0 if dir.no_ar() else 0.0, dt * 3.0)
+	_bar = move_toward(_bar, 1.0 if dir.no_ar() else 0.0, 1.0 if Hud.calm else dt * 3.0)
 	var was := visible
 	visible = dir.on() and (dir.no_ar() or dir._wipe >= 0.0 or _bar > 0.0)
 	if visible or was:
@@ -42,6 +42,9 @@ func _in(t: float, a: float, d := 0.35) -> float:
 
 ## Três degraus de pódio sobem, fecham a tela e saem por cima. u: 0 a 1 fechando, 1 a 2 abrindo.
 func _corte(u: float) -> void:
+	if Hud.calm:
+		draw_rect(Rect2(0,0,W,H),Color(NAVY,clampf(1.0-absf(1.0-u),0,1)))
+		return
 	var cols := [TEAL, GOLD, CORAL, NAVY]
 	for i in 4:
 		var a := ease_out(clampf(u * 1.55 - i * 0.18, 0, 1))
@@ -68,22 +71,33 @@ func _replay() -> void:
 	if l.is_empty():
 		return
 	var y := H * 0.062 + 26.0
-	var p := 0.75 + 0.25 * sin(time * 5.0)
+	var p := 1.0 if Hud.calm else 0.75 + 0.25 * sin(time * 5.0)
 	slab(Rect2(60, y, 226, 52), CORAL, 14)
 	draw_colored_polygon(PackedVector2Array([Vector2(94, y + 26), Vector2(110, y + 15), Vector2(110, y + 37)]), Color(1, 1, 1, p))
 	draw_colored_polygon(PackedVector2Array([Vector2(110, y + 26), Vector2(126, y + 15), Vector2(126, y + 37)]), Color(1, 1, 1, p))
 	text(Vector2(140, y + 27), "REPLAY", 34, WHITE, "destaque", -1)
 	if str(l[1]) != "":
-		var w := text_w(l[1], 27, "texto_forte") + 116.0
+		var w := minf(W - 624.0, text_w(l[1], 27, "texto_forte") + 116.0)
 		slab(Rect2(292, y, w, 52), Color(NAVY, 0.9), 14)
 		flag(l[2], Rect2(316, y + 12, 38, 28))
-		text(Vector2(368, y + 27), l[1], 27, WHITE, "texto_forte", -1)
+		text(Vector2(368, y + 27), l[1], 27, WHITE, "texto_forte", -1, 0, w - 94)
 	# régua do lance: onde está e o ritmo da câmera lenta
 	var s: Dictionary = dir._shots[dir._shot]
 	var u := (float(s["t"]) - float(s["t0"])) / maxf(0.01, float(s["t1"]) - float(s["t0"]))
-	var r := Rect2(60, y + 60, 226, 5)
-	draw_rect(r, Color(1, 1, 1, 0.28))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * u, 5)), GOLD)
+	var r := Rect2(60, y + 58, 226, 5)
+	draw_rect(r, Color(NAVY,0.78))
+	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(u,0,1), 5)), GOLD)
+	var peak := clampf((s["tm"] - s["t0"]) / maxf(0.01, s["t1"] - s["t0"]), 0, 1)
+	draw_rect(Rect2(r.position.x + r.size.x*peak - 1, y + 55, 3, 11), WHITE)
+	var angle := "NO AR" if dir.original_view else "CÂMERA %02d" % (dir._shot + 1)
+	var speed := "%s×" % Sport.num(l[0],2)
+	slab(Rect2(W - 318,y,258,52), Color(NAVY,0.92), 14)
+	text(Vector2(W-294,y+26),angle,21,WHITE,"texto_forte",-1)
+	text(Vector2(W-81,y+26),speed,26,GOLD,"numero",1)
+	var buttons := "{cam} " + ("Câmera do replay" if dir.original_view else "Câmera original") + "     {y} " + ("Câmera lenta" if dir.real_time else "Tempo real")
+	var base := H - H*0.062 - 34
+	slab(Rect2(60,base-21,hint_w(buttons,20)+42,42), Color(NAVY,0.88),12)
+	hint_at(Vector2(80,base),buttons,20,WHITE)
 	if dir._t > 0.7:
 		_pula()
 
@@ -98,27 +112,66 @@ func _pula() -> void:
 
 
 func _abre() -> void:
-	var ev: Dictionary = dir.sport.ev
+	var s := dir.sport
+	var ev := s.ev
 	var t := dir._t
-	if t < 3.0:
-		var out := 1.0 - _in(t, 2.65, 0.3)
-		var a := _in(t, 0.35) * out
-		var b := _in(t, 0.55) * out
-		var y := H * 0.66
-		if a > 0.01:
-			var w := minf(W - 140.0, maxf(text_w(str(ev["prova"]).to_upper(), 84, "destaque") + 120.0, 420.0))
-			slab(Rect2(70, y, w * a, 104), CORAL, 26)
-			if a > 0.6:
-				text(Vector2(124, y + 54), str(ev["prova"]).to_upper(), 84, Color(1, 1, 1, (a - 0.6) * 2.5), "destaque", -1, 0, w * a - 84)
-		if b > 0.01:
-			var s := "%s  ·  %s" % [str(ev["esporte"]).to_upper(), {"m": "MASCULINO", "f": "FEMININO", "x": "MISTO"}.get(str(ev.get("sexo", "")), "")]
-			var w2 := text_w(s, 30, "texto_forte") + 90.0
-			slab(Rect2(54, y + 108, w2 * b, 52), Color(NAVY, 0.92), 14)
-			if b > 0.6:
-				text(Vector2(96, y + 135), s, 30, Color(GOLD, (b - 0.6) * 2.5), "texto_forte", -1, 0, w2 * b - 60)
+	var x := maxf(50, W * 0.048)
+	var y := H * 0.062 + 26
+	# Identidade da transmissão na área segura da TV.
+	var live := Rect2(x,y,244,44)
+	slab(live,Color(NAVY,0.94),12)
+	art("marca_branca",Vector2(x+16,y+11),22)
+	draw_rect(Rect2(x+132,y+10,1,24),Color(DIM,0.5))
+	draw_circle(Vector2(x+151,y+22),5,CORAL)
+	text(Vector2(x+165,y+22),"AO VIVO",16,WHITE,"texto_forte",-1)
+	text(Vector2(W-x,y+21),"JOGOS MUNDIAIS   /   2028",21,WHITE,"texto_forte",1,5)
+	var has_subject := s.portrait.subject != null
+	var show_title := t < Portrait.POSE or not has_subject
+	var progress := t / (Portrait.END if has_subject or t < Portrait.POSE else 3.0)
+	var rail := Rect2(x, H * 0.938 - 8, W - 2*x, 3)
+	draw_rect(rail,Color(WHITE,0.26))
+	draw_rect(Rect2(rail.position, Vector2(rail.size.x * clampf(progress,0,1), 3)),GOLD)
+	if show_title:
+		var k := 1.0 if calm else _in(t,0.04,0.27)
+		if k > 0:
+			var sport_name := str(ev["esporte"]).to_upper()
+			var category: String = {"m":"MASCULINO","f":"FEMININO","x":"MISTO"}.get(ev.get("sexo",""),"")
+			var header := sport_name + ("    /    " + category if category != "" else "")
+			var title := str(ev["prova"])
+			var wide := minf(W - 2*x, maxf(560, maxf(text_w(header,22,"texto_forte"),text_w(title,64,"cartaz"))+164))
+			var left := x - (1.0-k)*78
+			var top := H*0.938-224.0
+			grad(Rect2(0,top-95,W,310),Color(NAVY,0.0),Color(NAVY,0.74),true)
+			slab(Rect2(left,top,wide,122),Color(NAVY,0.96*k),26)
+			draw_rect(Rect2(left,top,6,122),Color(GOLD,k))
+			al = k
+			icon(ev["esporte"],Vector2(left+60,top+60),69,GOLD)
+			text(Vector2(left+119,top+31),header,22,GOLD,"texto_forte",-1,0,wide-153)
+			text(Vector2(left+116,top+78),title,64,WHITE,"cartaz",-1,0,wide-148)
+			if s is Duel:
+				var d := s as Duel
+				var a := d.P()
+				var b := d.foe_p()
+				var phase: String = d.NAMES.get(d.stage,"CONFRONTO")
+				var band := minf(wide,W-2*x-188)
+				slab(Rect2(left,top+124,band,46),Color(CHALK,k),12)
+				text(Vector2(left+16,top+147),phase,17,NAVY,"texto_forte",-1,0,band*0.27)
+				var cursor := left+band*0.31
+				flag(a["pais"],Rect2(cursor,top+135,33,24))
+				text(Vector2(cursor+42,top+147),d.name_of(a),20,NAVY,"destaque",-1,0,band*0.31-49)
+				text(Vector2(left+band*0.645,top+147),"×",22,NAVY,"texto_forte")
+				cursor = left+band*0.68
+				flag(b["pais"],Rect2(cursor,top+135,33,24))
+				text(Vector2(cursor+42,top+147),d.name_of(b),20,NAVY,"destaque",-1,0,band*0.32-56)
+			elif ev.has("rm"):
+				var mark := Sport.fmt_time(float(ev["rm"]),int(ev.get("dec",2))) if ev.get("un","") == "s" else Sport.num(float(ev["rm"]),int(ev.get("dec",2))) + " " + str(ev.get("un",""))
+				var line := "Recorde mundial    " + mark
+				slab(Rect2(left,top+124,text_w(line,22,"texto_forte")+44,46),Color(CHALK,k),10)
+				text(Vector2(left+22,top+147),line,22,NAVY,"texto_forte",-1)
+			al = 1.0
 	else:
-		_nome(dir.sport.P(), "", _in(t, 3.2))
-	if t > 0.8:
+		_nome(s.P(), "", 1.0 if calm else _in(t,Portrait.POSE,0.28))
+	if t > 0.55:
 		_pula()
 
 
@@ -138,8 +191,8 @@ func _vencedor() -> void:
 func _nome(p: Dictionary, marca: String, a: float, place := -1) -> void:
 	if a <= 0.01:
 		return
-	var n := str(p.get("time", "")) if p.has("time") else Person.full(p)
-	var y := H * 0.745
+	var n := str(p["time"]) if place >= 0 and p.has("time") else Person.full(p)
+	var y := H * 0.938 - 172.0
 	var w := minf(W - 190, maxf(text_w(n, 50, "destaque") + 190.0, 470.0))
 	slab(Rect2(70, y, w * a, 78), Color(NAVY, 0.94), 20)
 	slab(Rect2(58, y, 14, 78), [GOLD, SILVER, BRONZE][place] if place >= 0 and place < 3 else CORAL, 6)
@@ -152,7 +205,9 @@ func _nome(p: Dictionary, marca: String, a: float, place := -1) -> void:
 	if place >= 0:
 		s = ["Medalha de ouro", "Medalha de prata", "Medalha de bronze"][place] if place < 3 else "%dº lugar" % (place + 1)
 		s += "  ·  " + marca if marca != "" and not marca in ["Ouro", "Prata", "Bronze"] else ""
-	elif not p.has("time"):
+	elif p.has("time"):
+		s += "   ·   " + ("Capitã" if p.get("sexo") == "f" else "Capitão")
+	else:
 		var tr: Array = Person.TRACO_TXT.get(str(p.get("traco", "")), Person.TRACO_TXT["calmo"])
 		s += "   ·   " + str(tr[1 if p.get("sexo", "") == "f" else 0])
 	var w2 := minf(W - 280, text_w(s, 26, "texto_forte") + 76.0)

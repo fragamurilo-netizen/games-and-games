@@ -122,8 +122,8 @@ var _face_on := true               # a primeira pose do rosto vale já no primei
 var _face_owed := 0.0
 ## Sorteio só do que se vê, separado do sorteio das provas: mexer na animação não muda resultado.
 static var rv := RandomNumberGenerator.new()
-var _face_n := rv.randi() % 3
-var _turn_n := rv.randi() % 6         # vez de cada um nos quadros alternados
+var _face_n := 0
+var _turn_n := 0         # vez de cada um nos quadros alternados
 ## Quanto o corpo trabalha agora e o que já cansou (0 a 1). `strain` é o que a prova pede além do que se vê (levantar
 ## peso parado, segurar a imobilização). `suor` vai para o material da pele.
 var esforco := 0.0
@@ -141,7 +141,7 @@ const PLANT := {"guarda": true, "parado": true, "falando": true, "espada_parado"
 	"golpe_corpo": true, "golpe_rosto": true, "defesa": true, "pegar": true}
 var foot_lock := true
 var breathe := true                # respiração sutil por cima da marionete (pose parada não vira estátua)
-var _br_t := randf() * 10.0
+var _br_t := 0.0
 var dip := Vector3.ZERO            # metros somados ao quadril por quem anima (aterrissagem, frenagem); não mexa de fora
 var _adt := 0.0
 var _carry_p := Vector3.ZERO
@@ -165,11 +165,22 @@ var _nv := Vector3.ZERO            # velocidade do atleta no mundo (medida)
 var _gpos_prev := Vector3.ZERO
 
 
+## O estúdio de entrevista não consome os sorteios da próxima prova,
+## nem desloca o revezamento de quadros dos atletas que já estão em cena.
+func _init(portrait_seed := -1) -> void:
+	if portrait_seed >= 0:
+		_br_t = float(portrait_seed % 1000) * 0.01
+	else:
+		_face_n = rv.randi() % 3
+		_turn_n = rv.randi() % 6
+		_br_t = randf() * 10.0
+
+
 ## Monta o atleta já com malha (rápido se `built` veio de AthleteBody.build em outra thread).
-static func create(p_spec: Dictionary, p_kit: Dictionary, built: Dictionary = {}) -> Athlete:
+static func create(p_spec: Dictionary, p_kit: Dictionary, built: Dictionary = {}, portrait_seed := -1) -> Athlete:
 	AthleteBody.warm_up()
 	Clips.load_all()
-	var a := Athlete.new()
+	var a := Athlete.new(portrait_seed)
 	a.spec = p_spec
 	if built.is_empty():
 		built = AthleteBody.build(p_spec)
@@ -181,9 +192,9 @@ static func create(p_spec: Dictionary, p_kit: Dictionary, built: Dictionary = {}
 	a.dress(p_kit)
 	Cloth.dress(a, a.body["pieces"])
 	HairSim.dress(a, a.body["balanco"], a.body["fios"])
-	a.face = FaceRig.new(randi())        # um sorteio do gerador comum por atleta, como sempre foi
-	Clips.sample("parado", randf() * 2.0, a.pose)
-	a.clip_t = randf() * 2.0
+	a.face = FaceRig.new(portrait_seed if portrait_seed >= 0 else randi())
+	Clips.sample("parado", 0.0 if portrait_seed >= 0 else randf() * 2.0, a.pose)
+	a.clip_t = 0.0 if portrait_seed >= 0 else randf() * 2.0
 	a._apply()
 	return a
 

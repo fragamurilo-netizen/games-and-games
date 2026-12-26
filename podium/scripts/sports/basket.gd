@@ -351,6 +351,8 @@ func _tick(dt: float) -> void:
 		tf_per = per
 		_ai_defense_pick()
 	super._tick(dt)
+	if interval_active():
+		return
 	for m: Mover in all:
 		if m.data.has("cst"):
 			m.data["cst"] = maxf(0.0, float(m.data["cst"]) - dt)
@@ -1422,6 +1424,8 @@ func _cams() -> void:
 
 func _hud(h: Hud) -> void:
 	super._hud(h)
+	if interval_active():
+		return
 	if phase == "play" and st != "pen":
 		var lim := 7 if half else 5
 		var ft := "Faltas  %d · %d" % [tf[0], tf[1]]

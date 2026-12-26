@@ -67,6 +67,8 @@ var _clips: Array = []             # melhores lances: {v, c, tm, who}
 var _marks: Array = []             # lances à espera de o trecho acabar de ser gravado
 var _shots: Array = []             # planos do replay em andamento
 var _shot := -1
+var original_view := false
+var real_time := false
 var _wipe := -1.0
 var _then: Callable
 var _since := 99.0
@@ -136,7 +138,7 @@ func no_ar() -> bool:
 # ------------------------------------------------------------------ ganchos da prova
 
 func record(dt: float) -> void:
-	if not on() or nivel() == 2 or sport.phase == "intro":
+	if not on() or nivel() == 2 or sport.phase == "intro" or sport.interval_active():
 		return
 	_since += dt
 	if cfg["marco"] != "":
@@ -319,11 +321,14 @@ func _planos(m: Dictionary, n: int) -> Array:
 
 func _rola(sh: Array) -> void:
 	estado = "replay"
+	original_view = false
+	real_time = false
 	_shots = sh
 	_shot = -1
 	_ocultos = ["spot", "mark", "ring"].map(func(n: String) -> Variant: return sport.get(n)).filter(func(n: Variant) -> bool: return n is Node3D and (n as Node3D).visible)
 	sport.hud.clear_msgs()
 	Sfx.cena("replay")
+	Locutor.bridge("replay", 42.0)
 	_proximo()
 
 
@@ -335,6 +340,8 @@ func _proximo() -> void:
 		_cobre(_acaba)
 		return
 	var s: Dictionary = _shots[_shot]
+	if _shot > 0 and is_same(s["c"], _shots[_shot-1]["c"]) and not original_view:
+		Locutor.bridge("angle", 55.0)
 	rep.begin(s["c"])
 	rep.rewind()
 	s["t"] = s["t0"]
@@ -435,13 +442,18 @@ func _foco(s: Dictionary, t: float) -> Vector3:
 
 
 func _quadro(s: Dictionary, u: float, dt: float) -> void:
+	for n: Node3D in _ocultos:
+		n.visible = false
+	if original_view:
+		Replay.original(s["c"], float(s["t"]), rcam)
+		return
 	var f := _foco(s, float(s["t"]))
 	if u <= 0.0:
 		s["fa"] = f
 	else:
 		s["fa"] = (s["fa"] as Vector3).lerp(f, 1.0 - exp(-14.0 * dt))
 	f = s["fa"]
-	var az: float = float(s["az"]) + lerpf(-0.07, 0.07, u) * signf(float(s["az"]))
+	var az: float = float(s["az"]) + (0.0 if Hud.calm else lerpf(-0.07, 0.07, u) * signf(float(s["az"])))
 	var el: float = s["el"]
 	var r: float = float(s["r"]) * lerpf(1.04, 0.95, smoothstep(0.0, 1.0, u))
 	var c: Vector3 = (s["f"] as Vector3).lerp(f, float(s["track"]))
@@ -450,10 +462,7 @@ func _quadro(s: Dictionary, u: float, dt: float) -> void:
 	var L := p.distance_to(f)
 	rcam.foco = L
 	rcam.abertura = 1.5
-	rcam.mao = 1.6
-	# quem corre ganha espaço na frente
-	for n: Node3D in _ocultos:
-		n.visible = false
+	rcam.mao = 0.0 if Hud.calm else 1.0
 	rcam.place(p, f, clampf(rad_to_deg(2.0 * atan(float(s["h"]) * 0.5 / maxf(L, 0.5))), 7.0, 58.0), dt)
 
 
@@ -468,7 +477,13 @@ func _step_replay(dt: float) -> void:
 	var s: Dictionary = _shots[_shot]
 	# a velocidade cai chegando ao lance e volta depois dele
 	var near := 1.0 - smoothstep(float(s["w"]) * 0.5, float(s["w"]) * 1.3, absf(float(s["t"]) - float(s["tm"])))
-	var v := lerpf(float(s["v"]), float(s["vs"]), near)
+	if not Ctl.bot_on and _wipe < 0.0:
+		if Ctl.hit("cam"):
+			original_view = not original_view
+			s["fa"] = _foco(s, float(s["t"]))
+		if Ctl.hit("y"):
+			real_time = not real_time
+	var v := 1.0 if real_time else lerpf(float(s["v"]), float(s["vs"]), near)
 	s["vel"] = v
 	s["t"] = minf(float(s["t"]) + dt * v, float(s["t1"]))
 	rep.seek(s["c"], float(s["t"]), v)
@@ -526,6 +541,8 @@ func _vencedor() -> void:
 	if w.can_react() and not w.reacting():
 		w.celebrate(lugar, maxi(2, sport.people.size()), sport.effort())
 	Sfx.vinheta("vencedor")
+	if lugar == 1:
+		Locutor.bridge("winner")
 	_mira(w)
 	_perto(w, 0.0, 0.0)
 
@@ -656,29 +673,20 @@ func _geral(u: float, k: float, dt: float) -> void:
 		h = minf(h, 8.5)
 	rcam.foco = -1.0
 	rcam.abertura = 0.0
-	rcam.mao = 0.4
+	rcam.mao = 0.0 if Hud.calm else 0.4
 	rcam.place(at + f.rotated(Vector3.UP, lerpf(-0.42, 0.06, e)) * r + Vector3.UP * h, at + Vector3(0, 0.4, 0), 44.0, dt)
 
 
 func _step_abre(dt: float) -> void:
 	_vivos(dt)
 	Sfx.crowd(0.55)
-	var a := sport.athlete_of(sport.me)
-	if a != null and (not is_instance_valid(a) or not a.is_visible_in_tree()):
-		a = null
-	var c1 := 3.0
-	var c2 := c1 + (2.6 if a != null else 0.0)
+	var a := sport.portrait.athlete(sport, sport.me)
+	var c1 := Portrait.POSE if a != null else 3.0
+	var c2 := Portrait.END if a != null else c1
 	if _t < c1:
-		_geral(_t / c1, 1.0, dt)
+		_geral(0.54 if Hud.calm else 0.12 + 0.80 * _t / c1, 1.0, dt)
 	elif _t < c2:
-		var u := smoothstep(0.0, 1.0, (_t - c1) / (c2 - c1)) if not Hud.calm else 0.65
-		var x := a.global_transform
-		var hp := sport.portrait.frame(a, dt)
-		var p := hp + x.basis.z * lerpf(2.70, 2.22, u) + x.basis.x * lerpf(0.81, 0.30, u) + Vector3(0, 0.018, 0)
-		rcam.foco = p.distance_to(hp)
-		rcam.abertura = 1.55
-		rcam.mao = 0.0 if Hud.calm else 0.65
-		rcam.place(p, hp + Vector3(0, -0.135, 0) - x.basis.x * 0.115, 20.0, dt)
+		sport.portrait.present(sport, rcam, a, _t, dt)
 	if _t >= c2 or (_t > 0.35 and (Ctl.hit("a") or Ctl.hit("ok"))):
 		sport.portrait.stop()
 		estado = ""

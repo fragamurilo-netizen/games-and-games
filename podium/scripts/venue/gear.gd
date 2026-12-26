@@ -488,7 +488,11 @@ static func club(k: int) -> Node3D:
 	var L := 0.98 if k == 0 else 0.92
 	# empunhadura de borracha com tampa e vara que afina até a cabeça
 	b.color(Color("#1e2026"), 0.85)
-	b.tube([Vector3(0, 0, -0.085), Vector3(0, 0, 0.05), Vector3(0, 0, 0.20)], [0.0135, 0.0125, 0.0105], 10)
+	b.tube([Vector3(0, 0, -0.085), Vector3(0, 0, 0.05), Vector3(0, 0, 0.20)], [0.0135, 0.0125, 0.0105], 18)
+	b.color("#535969",0.70).mat("borracha")
+	for i in 11:
+		var z := -0.069 + 0.023 * i
+		b.ring(Vector3(0,0,z),0.0134 - 0.00024*i,0.00056,Vector3(0.14,0,1).normalized(),18,4)
 	b.color(Color("#d8dce4"), 0.5)
 	b.cyl(Vector3(0, 0, -0.088), Vector3(0, 0, -0.084), 0.012, 10)
 	b.color(Color("#cfd4dc"), 0.2)
@@ -498,9 +502,9 @@ static func club(k: int) -> Node3D:
 	if k == 0:
 		# cabeça grande e oca, face clara com ranhuras e sola prateada
 		b.color(Color("#16181e"), 0.2)
-		b.ball(Vector3(-0.022, 0.040, L + 0.004), 0.052, 18, Vector3(0.95, 1.22, 0.66))
+		b.ball(Vector3(-0.022, 0.040, L + 0.004), 0.052, 36, Vector3(0.95, 1.22, 0.66))
 		b.color(Color("#d8dce4"), 0.3)
-		b.box(Vector3(0.022, 0.042, L + 0.006), Vector3(0.008, 0.086, 0.044))
+		b.rbox(Vector3(0.022, 0.042, L + 0.006), Vector3(0.008, 0.086, 0.044), 0.0038)
 		b.color(Color("#3a3d46"), 0.4)
 		for i in 5:
 			b.box(Vector3(0.0265, 0.042, L - 0.010 + i * 0.008), Vector3(0.001, 0.070, 0.0015))
@@ -797,13 +801,13 @@ static var _ball_mesh: Dictionary = {}
 
 
 static func _ball_node(key: String, tipo: int, c1: Color, c2: Color, c3: Color, R: float, esc := Vector3.ONE, rug := 0.45) -> MeshInstance3D:
-	var mk := "%s|%.4f" % [key, R]
+	var mk := "%s|%.4f|%d" % [key, R, int(Stage.quality >= 2)]
 	if not _ball_mesh.has(mk):
 		var sm := SphereMesh.new()
 		sm.radius = 1.0
 		sm.height = 2.0
-		sm.radial_segments = 48 if R > 0.05 else 28
-		sm.rings = 24 if R > 0.05 else 14
+		sm.radial_segments = (64 if R > 0.05 else 40) if Stage.quality >= 2 else (48 if R > 0.05 else 28)
+		sm.rings = sm.radial_segments / 2
 		# a esfera vira malha com a escala da bola já aplicada (as ovais não são redondas)
 		var arr := sm.get_mesh_arrays()
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -848,64 +852,148 @@ static func ball(kind: String, k := 1.0) -> MeshInstance3D:
 		float({"mesa": 0.35, "lacrosse": 0.6, "futebol": 0.4, "volei": 0.5, "praia": 0.55}.get(kind, 0.45)))
 
 
-## Raquete: cabo na origem (palma), cabeça para +Y, face para +Z.
-static func racket(kind: String, c: Color) -> Node3D:
+## A fita sobe em hélice em torno do cabo. O desenho acompanha o aperto
+## da empunhadura, sem mudar o encaixe da mão nem o ponto de contato.
+static func _binding(b: Build, start: float, length: float, radius: float, turns: int) -> void:
+	if Stage.quality == 0:
+		return
+	var points := []
+	var steps := turns * (16 if Stage.quality >= 2 else 10)
+	for i in steps + 1:
+		var u := float(i) / steps
+		var angle := TAU * turns * u
+		points.append(Vector3(cos(angle) * radius, start + u * length, sin(angle) * radius))
+	b.tube(points,0.00053,4,false,-1)
+
+
+static func _table_blade(c: Color) -> Node3D:
+	# Sanduíche de madeira, espuma e borracha. A face preta é o reverso.
 	var b := Build.new()
-	var len := {"tenis": 0.52, "badminton": 0.52, "squash": 0.5, "mesa": 0.12}[kind] as float
-	b.color(Color("#17181d"), 0.7)
+	var segments := 56 if Stage.quality >= 2 else 32
+	var shape := Vector3(0.97,1.0,1.055)
+	b.at(Transform3D(Basis(Vector3.RIGHT,PI/2.0),Vector3(0,0.12,0)))
+	b.color("#dab881",0.57).mat("madeira")
+	b.lathe(Vector3.ZERO,[[0,-0.003],[0.077,-0.003],[0.078,-0.0023],[0.078,0.0023],[0.077,0.003],[0,0.003]], segments, shape)
+	b.color("#704728",0.6).mat("madeira")
+	b.lathe(Vector3.ZERO,[[0.0781,-0.00045],[0.0781,0.00045]],segments,shape)
+	for side: float in [-1,1]:
+		b.at(Transform3D(Basis(Vector3.RIGHT,side*PI/2.0),Vector3(0,0.12,0)))
+		b.color("#e8b472",0.77).mat("espuma")
+		b.lathe(Vector3.ZERO, [[0.0776,0.003],[0.0776,0.0047]],segments,shape)
+		b.color("#b8182c" if side > 0 else "#1e2127",0.63).mat("vinil")
+		b.lathe(Vector3.ZERO,[[0.0778,0.0047],[0.0778,0.0062],[0.077,0.0068],[0,0.0068]],segments,shape)
+	# Cabo côncavo com lâminas contrastantes e uma pastilha de cor.
+	b.at(Transform3D.IDENTITY)
+	b.color("#bd8d5e",0.51).mat("madeira")
+	b.lathe(Vector3.ZERO,[[0,-0.054],[0.014,-0.054],[0.016,-0.052],[0.015,-0.041],[0.012,0.014],[0.013,0.032],[0.018,0.052],[0.012,0.056],[0,0.056]],24,Vector3(1,1,0.76))
+	for side: float in [-1,1]:
+		b.color("#543427",0.54).mat("madeira")
+		b.tube([Vector3(0,-0.051,side*0.0116),Vector3(0,0.014,side*0.0087),Vector3(0,0.032,side*0.0094),Vector3(0,0.051,side*0.013)],0.0015,7)
+		b.color(c,0.35).mat("vinil")
+		b.ball(Vector3(0,-0.029,side*0.0113),0.0065,16,Vector3(1,1.65,0.21))
+	return b.node()
+
+
+## Cabo na origem (palma), cabeça para +Y, face para +Z.
+static func racket(kind: String, c: Color) -> Node3D:
 	if kind == "mesa":
-		b.color(Color("#c89a5c"), 0.7)
-		b.box(Vector3(0, 0.0, 0), Vector3(0.028, 0.1, 0.024))
-		b.color(Color("#c8202c"), 0.6)
-		b.lathe(Vector3(0, 0, 0), [[0.0, 0.0], [0.078, 0.0], [0.078, 0.008], [0.0, 0.008]], 22)
-		var n0 := Node3D.new()
-		var h := Build.new()
-		h.color(Color("#c89a5c"), 0.7)
-		h.box(Vector3.ZERO, Vector3(0.028, 0.1, 0.022))
-		h.color(Color("#c8202c"), 0.6)
-		h.at(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.12, 0)))
-		h.lathe(Vector3.ZERO, [[0.0, 0.0], [0.078, 0.0], [0.078, 0.008]], 22)
-		h.color(Color("#17181d"), 0.6)
-		h.lathe(Vector3.ZERO, [[0.078, -0.006], [0.078, 0.0], [0.0, 0.0], [0.0, -0.006], [0.078, -0.006]], 22)
-		n0.add_child(h.node())
-		return n0
-	var R := {"tenis": Vector2(0.125, 0.165), "badminton": Vector2(0.095, 0.12), "squash": Vector2(0.1, 0.15)}[kind] as Vector2
-	b.cyl(Vector3(0, -0.12, 0), Vector3(0, 0.1, 0), 0.016 if kind != "badminton" else 0.012, 8)
-	b.color(c, 0.35)
-	var ctr := Vector3(0, len, 0)
-	if kind == "badminton":
-		b.cyl(Vector3(0, 0.1, 0), Vector3(0, len - R.y, 0), 0.0045, 6)
+		return _table_blade(c)
+	var b := Build.new()
+	var light := kind == "badminton"
+	var center := Vector3(0,0.50 if kind == "squash" else 0.52,0)
+	var radius: Vector2 = {"tenis":Vector2(0.125,0.165),"badminton":Vector2(0.095,0.12),"squash":Vector2(0.10,0.15)}[kind]
+	var detailed := Stage.quality >= 2
+	var grip := 0.013 if light else 0.0165
+	var width := 0.0045 if light else 0.0075
+	var sides := 12 if detailed else 8
+	var charcoal := Color("#1b2027")
+	var finish := Color("#e2e4e2")
+	b.color(finish,0.74).mat("couro")
+	b.lathe(Vector3.ZERO,[[0,-0.119],[grip*1.13,-0.119],[grip,-0.099],[grip,0.084],[grip*0.94,0.094],[0,0.094]],16)
+	b.color("#aab0b2",0.78).mat("couro")
+	_binding(b,-0.097,0.173,grip,11)
+	b.color(charcoal,0.53).mat("borracha")
+	b.lathe(Vector3.ZERO,[[0,-0.125],[grip*1.13,-0.124],[grip*1.16,-0.116],[grip*1.10,-0.11]],24)
+	b.lathe(Vector3.ZERO,[[grip*1.02,0.074],[grip*1.04,0.086],[grip,0.092],[0.006,0.118],[0,0.118]],20)
+	b.color(c,0.34).mat("pintura")
+	b.cyl(Vector3(0,0.082,0),Vector3(0,0.085,0),grip*1.06,20)
+	b.lathe(Vector3.ZERO,[[grip*0.97,0.089],[grip*1.005,0.092],[0.009,0.106],[0.008,0.128],[0,0.128]],20)
+	# Perfil mais estreito na ponta e mais profundo na lateral.
+	b.at(Transform3D(Basis.from_scale(Vector3(1,1,1.37)),Vector3.ZERO))
+	if light:
+		b.tube([Vector3(0,0.10,0),Vector3(0,0.36,0),Vector3(0,0.401,0)],[0.004,0.0036,0.005],12)
 	else:
-		for s: float in [-1.0, 1.0]:
-			b.tube([Vector3(0.006 * s, 0.1, 0), Vector3(R.x * 0.75 * s, len - R.y * 0.65, 0)], 0.009, 6)
-	var pts: Array = []
-	for i in 28:
-		var t := TAU * i / 28
-		pts.append(ctr + Vector3(cos(t) * R.x, sin(t) * R.y, 0))
-	b.tube(pts, 0.0095 if kind != "badminton" else 0.006, 6, true)
-	b.color(Color("#f2f2e4"), 0.8)
-	# fita branca na empunhadura e tampa
-	b.color(Color("#eeeeea"), 0.85)
-	b.cyl(Vector3(0, -0.118, 0), Vector3(0, 0.02, 0), (0.016 if kind != "badminton" else 0.012) + 0.0012, 8)
-	b.color(Color("#17181d"), 0.6)
-	b.cyl(Vector3(0, -0.125, 0), Vector3(0, -0.117, 0), (0.016 if kind != "badminton" else 0.012) + 0.0035, 8)
-	b.color(Color("#f2f2e4"), 0.8)
-	var k := 15
-	for i in range(1, k):
-		var u := i / float(k) * 2.0 - 1.0
-		var h2 := sqrt(1.0 - u * u)
-		b.tube([ctr + Vector3(u * R.x, -h2 * R.y, 0), ctr + Vector3(u * R.x, h2 * R.y, 0)], 0.0013, 3)
-		b.tube([ctr + Vector3(-h2 * R.x, u * R.y, 0), ctr + Vector3(h2 * R.x, u * R.y, 0)], 0.0013, 3)
+		for side: float in [-1,1]:
+			var end := center + Vector3(radius.x*side*0.8,-radius.y*0.6,0)
+			b.tube([Vector3(0.004*side,0.10,0),Vector3(0.012*side,0.177,0),
+				Vector3(radius.x*0.48*side,0.316,0),end],[0.009,0.0074,0.0084,width],sides)
+	var loop := []
+	var guard := []
+	var count := 72 if detailed else 44
+	for i in count:
+		var a := TAU * i / count
+		loop.append(center+Vector3(radius.x*cos(a),radius.y*sin(a),0))
+	for i in range(4,count/2-3):
+		var a := TAU * i / count
+		guard.append(center+Vector3((radius.x+width*0.76)*cos(a),(radius.y+width*0.76)*sin(a),0))
+	b.tube(loop,width,sides,true,-1)
+	b.color(charcoal,0.57).mat("borracha")
+	b.tube(guard,width*0.46,8,false,-1)
+	b.at(Transform3D.IDENTITY)
+	# Planos separados para as cordas horizontais e verticais.
+	var pattern: Vector2i = {"tenis":Vector2i(16,19),"badminton":Vector2i(22,23),"squash":Vector2i(14,18)}[kind]
+	for axis in 2:
+		for i in pattern[axis]:
+			var u := (float(i+1)/(pattern[axis]+1)*2-1) * 0.96
+			var span := sqrt(1.0-u*u)
+			var z := -0.00052 if axis == 0 else 0.00052
+			var a := center + (Vector3(u*radius.x,-span*radius.y,z) if axis == 0 else Vector3(-span*radius.x,u*radius.y,z))
+			var d := center + (Vector3(u*radius.x,span*radius.y,z) if axis == 0 else Vector3(span*radius.x,u*radius.y,z))
+			b.color(finish,0.47).mat("plastico")
+			b.tube([a,d],0.00051 if light else 0.00071,5 if detailed else 3)
+			if detailed:
+				b.color(charcoal,0.55).mat("plastico")
+				for point: Vector3 in [a,d]:
+					var dir := (center-point).normalized()
+					b.cyl(point,point+dir*(width+0.002),0.00145,6)
 	return b.node()
 
 
 static func shuttle() -> Node3D:
+	# Dezesseis penas com haste, ponta arredondada, sobreposição e
+	# amarrações. A cortiça continua na origem física da peteca.
 	var b := Build.new()
-	b.color(Color("#f8f8f4"), 0.8)
-	b.ball(Vector3.ZERO, 0.014, 10)
-	b.lathe(Vector3.ZERO, [[0.012, -0.004], [0.034, -0.075]], 14)
-	b.color(Color("#2a9a5a"), 0.7)
-	b.ring(Vector3(0, -0.006, 0), 0.014, 0.003, Vector3.UP, 14, 5)
+	b.color("#f4ece0",0.69).mat("vinil")
+	b.lathe(Vector3.ZERO,[[0,-0.009],[0.012,-0.009],[0.013,0],[0.0124,0.005],[0.010,0.009],[0.006,0.012],[0,0.013]],28)
+	b.color("#196e54",0.62).mat("vinil")
+	b.lathe(Vector3.ZERO,[[0.0123,-0.0093],[0.0131,-0.008],[0.0133,-0.0042],[0.0125,-0.0035]],30)
+	for i in 16:
+		var angle := TAU*i/16.0
+		var out := Vector3(cos(angle),0,sin(angle))
+		var tangent := Vector3(-out.z,0,out.x)
+		var edge := (tangent + out*0.30).normalized()
+		var tip := out*0.032 + tangent*0.003 + Vector3.DOWN*0.073
+		var root := out*0.011 + Vector3.DOWN*0.008
+		b.color("#dfdcd0",0.7)
+		b.tube([root,root.lerp(tip,0.55),tip],[0.00088,0.00064,0.00034],6)
+		b.color("#f8f8f3" if i%2 else "#f2f1ea",0.78).mat("plastico")
+		var left := root.lerp(tip,0.27)
+		var right := left
+		for pair: Array in [[0.43,0.0038],[0.64,0.0060],[0.90,0.0068],[0.98,0.0057],[1.0,0.0036]]:
+			var p := root.lerp(tip,pair[0])
+			var a := p-edge*float(pair[1])
+			var d := p+edge*float(pair[1])
+			if left == right:
+				b.tri(left,a,d)
+				b.tri(left,d,a)
+			else:
+				b.quad(left,a,d,right)
+				b.quad(right,d,a,left)
+			left = a
+			right = d
+	for u: float in [0.22,0.32]:
+		b.color("#e9e6df",0.62)
+		b.ring(Vector3.DOWN*(0.008+u*0.065),0.0116+u*0.021,0.00058,Vector3.UP,36,5)
 	return b.node()
 
 
@@ -919,29 +1007,64 @@ static func to_hand(a: Athlete, s: int, n: Node3D, rot := Vector3.ZERO, off := V
 
 # ------------------------------------------------------------------ beisebol, softbol e críquete
 
-## Taco com o cabo na origem e a ponta em +Z (ver Strokes.place). kind: beisebol, softbol, cricket.
+## Taco com o cabo na origem e a ponta em +Z (ver Strokes.place).
 static func bat(kind: String, c := Color("#c89a5c")) -> Node3D:
 	var b := Build.new()
-	var n := Node3D.new()
 	var lay := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO)
+	var smooth := 36 if Stage.quality >= 2 else 22
+	b.at(lay)
 	if kind == "cricket":
-		b.color(c, 0.5)
-		b.cyl(Vector3(0, 0, -0.04), Vector3(0, 0, 0.30), 0.017, 10)
-		# lâmina de salgueiro: face plana em +X e lombada atrás
-		b.color(Color("#e8d2a0"), 0.55)
-		var pf := PackedVector2Array([Vector2(0.016, -0.054), Vector2(0.016, 0.054), Vector2(-0.006, 0.054), Vector2(-0.036, 0.0), Vector2(-0.006, -0.054)])
-		b.prism(pf, 0.30, 0.86)
-		b.color(c.darkened(0.2), 0.5)
-		b.box(Vector3(0.0165, 0, 0.42), Vector3(0.002, 0.07, 0.14))
+		b.color(c, 0.75).mat("borracha")
+		b.lathe(Vector3.ZERO,[[0,-0.04],[0.019,-0.04],[0.019,-0.035],[0.017,-0.031],[0.0165,0.26],[0.021,0.32],[0,0.32]],smooth)
+		b.color(c.darkened(0.28),0.79).mat("borracha")
+		_binding(b,-0.03,0.28,0.0169,17)
+		b.at(Transform3D.IDENTITY)
+		# A lombada central afina no ombro e no pé. A frente é plana.
+		var cross := [Vector2(0.016,-0.050),Vector2(0.016,0.050),Vector2(0.015,0.053),Vector2(0.012,0.054),
+			Vector2(-0.004,0.054),Vector2(-0.008,0.051),Vector2(-0.027,0.018),Vector2(-0.034,0.009),
+			Vector2(-0.036,0),Vector2(-0.034,-0.009),Vector2(-0.027,-0.018),Vector2(-0.008,-0.051),
+			Vector2(-0.004,-0.054),Vector2(0.012,-0.054),Vector2(0.015,-0.053)]
+		var previous := []
+		for row: Array in [[0.268,0.29,0.38],[0.282,0.76,0.50],[0.301,0.98,0.65],[0.318,1,0.68],[0.59,1,1],[0.71,1,1],[0.832,1,0.71],[0.852,0.96,0.64],[0.86,0.85,0.56]]:
+			var next := []
+			for pt: Vector2 in cross:
+				next.append(Vector3(pt.x if pt.x > 0.0 else pt.x*row[2],pt.y*row[1],row[0]))
+			b.color("#e5c691" if row[0] < 0.852 else "#323441",0.5).mat("madeira" if row[0] < 0.852 else "borracha")
+			for i in next.size():
+				var j := (i+1)%next.size()
+				if previous.is_empty():
+					b.tri(Vector3(0,0,row[0]),next[i],next[j])
+				else:
+					b.quad(previous[i],next[i],next[j],previous[j])
+				if row[0] == 0.86:
+					b.tri(Vector3(0,0,row[0]),next[j],next[i])
+			previous = next
+		b.color(c,0.4).mat("vinil")
+		b.rbox(Vector3(0.0165,0,0.414),Vector3(0.0015,0.069,0.127),0.0006)
+		for i in 3:
+			b.color(c.lightened(0.38),0.42).mat("vinil")
+			b.beam(Vector3(0.0175,-0.028,0.364+0.012*i),Vector3(0.0175,0.028,0.383+0.012*i),0.004,0.0006,Vector3.RIGHT)
 	else:
-		b.at(lay)
-		b.color(Color("#17181d"), 0.8)
-		b.lathe(Vector3.ZERO, [[0.0, -0.035], [0.025, -0.03], [0.025, -0.018], [0.0135, -0.006], [0.0125, 0.24]], 12)
-		b.color(c, 0.35 if kind == "beisebol" else 0.2)
-		b.lathe(Vector3.ZERO, [[0.0126, 0.24], [0.0150, 0.36], [0.0245, 0.52], [0.0325, 0.64], [0.0335, 0.79], [0.029, 0.82], [0.0, 0.83]], 14)
-		if kind == "softbol":
-			b.color(Color.WHITE, 0.3)
-			b.lathe(Vector3.ZERO, [[0.0334, 0.62], [0.0342, 0.63], [0.0342, 0.67], [0.0334, 0.68]], 14)
+		var soft := kind == "softbol"
+		b.color("#191a20",0.7).mat("borracha")
+		b.lathe(Vector3.ZERO,[[0,-0.035],[0.019,-0.035],[0.023,-0.033],[0.025,-0.030],[0.025,-0.022],[0.022,-0.018],[0.015,-0.011],[0.013,-0.003],[0.013,0.24]],smooth)
+		b.color("#464953",0.76).mat("borracha")
+		_binding(b,-0.003,0.239,0.013,14)
+		b.color(c,0.27 if soft else 0.46).mat("metal_pintado" if soft else "madeira")
+		var profile := [[0.01285,0.238],[0.0132,0.275],[0.015,0.36],[0.019,0.44],[0.0245,0.52],
+			[0.029,0.58],[0.0325,0.64],[0.0335,0.69],[0.0335,0.79],[0.033,0.805],[0.031,0.819],
+			[0.029,0.824],[0.025,0.828],[0.021,0.829],[0.019,0.828],[0.017,0.824],[0.014,0.820],[0,0.818]]
+		b.lathe(Vector3.ZERO,profile,smooth)
+		b.color("#d9dade" if soft else "#502a1d",0.43).mat("pintura")
+		b.lathe(Vector3.ZERO,[[0.0134,0.229],[0.0138,0.231],[0.0138,0.24],[0.0132,0.243]],smooth)
+		b.lathe(Vector3.ZERO,[[0.0337,0.696],[0.0337,0.701]],smooth)
+		b.lathe(Vector3.ZERO,[[0.0337,0.706],[0.0337,0.709]],smooth)
+		if soft:
+			b.lathe(Vector3.ZERO,[[0.0336,0.71],[0.0336,0.756]],smooth)
+			b.color("#232931",0.6).mat("borracha")
+			b.lathe(Vector3.ZERO,[[0.0336,0.79],[0.0339,0.804],[0.033,0.816],[0.029,0.827],[0.02,0.83],[0,0.83]],smooth)
+	# A origem e o nó pai são usados para orientar a rebatida.
+	var n := Node3D.new()
 	n.add_child(b.node())
 	return n
 

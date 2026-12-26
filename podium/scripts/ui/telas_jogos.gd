@@ -249,6 +249,10 @@ static func result(g: Node, h: Hud) -> void:
 		var r := Rect2(M + 210, h.H - 74, 260, 56)
 		h.clickables.append([r,"numeros"])
 		h.hint_at(r.position + Vector2(4,28),"{guide} Estatísticas",21.0,Hud.GOLD)
+		if mine > 0:
+			var talk := Rect2(r.end.x, r.position.y, 204, 56)
+			h.clickables.append([talk,"entrevista"])
+			h.hint_at(talk.position + Vector2(4,28),"{y} Entrevista",21.0,Hud.WHITE)
 
 
 ## A classificação fica à distância de um toque. Em chaves eliminatórias

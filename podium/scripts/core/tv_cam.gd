@@ -148,7 +148,7 @@ func place(p: Vector3, a: Vector3, z: float, dt := 0.0) -> void:
 	var ca := attributes as CameraAttributesPractical
 	if ca != null:
 		var f := foco if foco > 0.0 else p.distance_to(a)
-		var on := Stage.quality >= 1 and z < 26.0 and not locked and abertura > 0.0
+		var on := Stage.quality >= 1 and z < 26.0 and (not locked or foco > 0.0) and abertura > 0.0
 		ca.dof_blur_far_enabled = on
 		if on:
 			ca.dof_blur_far_distance = f * 1.9 + 4.0 if foco < 0.0 else f + 1.0 + f * 0.12

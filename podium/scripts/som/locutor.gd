@@ -40,6 +40,23 @@ func fala(ks: Array, urgente := false) -> void:
 			_fila.append(k)
 
 
+## Comentários de estúdio só entram com o microfone livre. Não carregar
+## uma chamada da entrevista ou do replay para o lance seguinte.
+static func bridge(key: String, gap := 18.0) -> void:
+	if Sfx._live() and Sfx.I.locutor != null:
+		Sfx.I.locutor._studio(key, gap)
+
+
+func _studio(key: String, gap: float) -> bool:
+	if volume <= 0.01 or _p.playing or not _fila.is_empty() or _pausa > 0.0:
+		return false
+	if _hora - float(_visto.get(key,-100.0)) < gap or not existe("lance_" + key):
+		return false
+	_visto[key] = _hora
+	fala(["lance_" + key])
+	return true
+
+
 func cala() -> void:
 	_fila.clear()
 	_agenda.clear()
@@ -74,8 +91,30 @@ func nova_prova(ev: Dictionary) -> void:
 
 ## Uma olhada por passo: fase do confronto, comandos da largada e gols.
 func ouve(s: Sport) -> void:
+	if s.phase == "intro" and s.cine.estado == "abre" and s.cine._t > 1.85 and s.cine._t < 3.55:
+		var key := "intro"
+		if s.ev.get("time", false):
+			key = "intro_team"
+		elif s is Duel and s.stage in ["s","q"]:
+			key = "intro_duel"
+		elif s.ev["script"] == "race_track":
+			key = "intro_race"
+		elif s.ev["script"] == "swim":
+			key = "intro_pool"
+		_studio(key, 20.0)
 	if s.phase != "play":
 		return
+	if s.interval_active():
+		if not _visto.has("pausa"):
+			_visto["pausa"] = _hora
+			_studio("break_tie" if s.pts[0] == s.pts[1] else "break_adv", 9.0)
+		var elapsed := _hora - float(_visto["pausa"])
+		if elapsed > 5.4 and elapsed < 6.0 and s.intermission.length >= 10.0:
+			_studio("restart", 10.0)
+		return
+	if _visto.has("pausa"):
+		_visto.erase("pausa")
+		_studio("return_play", 15.0)
 	if s is Duel:
 		var d := s as Duel
 		if d.live and str(_visto.get("fase", "")) != d.stage:

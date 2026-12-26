@@ -111,6 +111,10 @@ func record(dt: float, cam: TvCam) -> void:
 	f["at"] = cam.at
 	f["eye"] = cam.pos
 	f["z"] = cam.zoom
+	# O pedido da prova pode ser diferente da imagem que o jogador viu na TV.
+	f["live"] = cam.global_transform
+	f["lens"] = cam.fov
+	f["cut"] = cam.cuts
 	frames.append(f)
 	while not frames.is_empty() and float(frames[0]["t"]) < clock - SECS:
 		frames.pop_front()
@@ -302,6 +306,21 @@ static func look_at(c: Dictionary, t: float) -> Array:
 		else:
 			hi = m
 	return [f[lo]["at"], f[lo]["eye"], f[lo]["z"], lo]
+
+
+## No replay, V recupera o ângulo que foi ao ar. Não interpolar por dentro
+## de um corte entre câmeras, nem mudar a visão escolhida para a partida.
+static func original(c: Dictionary, t: float, camera: TvCam) -> void:
+	var frames: Array = c["f"]
+	var i: int = look_at(c, t)[3]
+	var a: Dictionary = frames[i]
+	var b: Dictionary = frames[mini(i + 1, frames.size()-1)]
+	var u := clampf((t - float(a["t"])) / maxf(0.0001, b["t"] - a["t"]), 0, 1)
+	if a["cut"] != b["cut"]:
+		u = floorf(u)
+	camera.global_transform = (a["live"] as Transform3D).interpolate_with(b["live"], u)
+	camera.fov = lerpf(a["lens"], b["lens"], u)
+	camera.attributes.dof_blur_far_enabled = false
 
 
 ## Quadril de um esqueleto no instante t, no mundo (sem mexer na cena). Vazio se não estava em cena.

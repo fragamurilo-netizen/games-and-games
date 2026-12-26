@@ -127,6 +127,10 @@ func _tick(_dt: float) -> void:
 	pass
 
 
+func interval_active() -> bool:
+	return false
+
+
 func _hud(_h: Hud) -> void:
 	pass
 
@@ -164,7 +168,6 @@ func step(dt: float) -> void:
 				if a.mode == 0 and Athlete.STAND.has(a.clip) and not a.reacting():
 					a.fidget()
 		var dsp := int(Ctl.hit("right")) - int(Ctl.hit("left"))
-		var was := destaque if destaque_cam else -1
 		if dsp != 0 and people.size() > 1 and not Ctl.bot_on:
 			destaque = wrapi(destaque + dsp, 0, people.size())
 			destaque_cam = true
@@ -174,19 +177,21 @@ func step(dt: float) -> void:
 			# como na TV: depois da vista geral, a apresentação passa por cada atleta
 			destaque = int((pt - intro_len - 0.6) / 3.6) % people.size()
 			destaque_cam = true
-		var sa := athlete_of(destaque) if destaque_cam else null
-		if sa != null and sa.visible and sa.is_inside_tree():
-			# de perto, de frente, na altura do rosto
-			var x := sa.global_transform
-			var hp := portrait.frame(sa, dt)
-			cam.to(hp + x.basis.z * 2.42 + x.basis.x * 0.36, hp - Vector3.UP * 0.16, 22.0, 5.0)
-			if was != destaque:
-				cam.cut(cam.pos, cam.at, cam.zoom)
+		var close := destaque_cam or (pt > 1.60 and not Ctl.bot_on)
+		var sa := portrait.athlete(self, destaque) if close else null
+		if sa != null:
+			portrait.present(self, cam, sa, pt, dt, true)
 		else:
+			var leaving := portrait.subject != null
 			portrait.stop()
-			_intro_cam(clampf(pt / intro_len, 0, 1))
+			_intro_cam(0.35 if Hud.calm else clampf(pt / intro_len, 0, 1))
+			if leaving:
+				cam.cut(cam.pos, cam.at, cam.zoom)
 		if (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):
 			start_play()
+	elif phase == "play" and interval_active():
+		# O relógio da transmissão continua. As jogadas agendadas esperam o retorno.
+		_tick(dt)
 	elif phase == "play":
 		t += dt
 		if Ctl.bot_on:

@@ -4,7 +4,9 @@ extends RefCounted
 
 # Mesmos índices do material shoe.gdshader.
 enum Style { TRAINER, FIELD, TRACK, COURT, COMBAT, ROAD }
+enum Part { UPPER, STUD, TONGUE, EYELET, CORD }
 const AROUND := 8
+const ROWS := 6
 const TURF := [
 	Vector2(-0.17, 0.125), Vector2(0.17, 0.125), Vector2(-0.20, 0.255), Vector2(0.20, 0.255),
 	Vector2(-0.26, 0.565), Vector2(0.26, 0.565), Vector2(-0.30, 0.710), Vector2(0.30, 0.710),
@@ -21,6 +23,13 @@ var weight: PackedFloat32Array
 var color: PackedColorArray
 var uv: PackedVector2Array
 var local: PackedFloat32Array
+var _triangles := PackedInt32Array()
+var _side := 1
+var _unit := 1.0
+var _axis := 0.0
+var _width := 0.0
+var _heel := 0.0
+var _base := 0
 
 
 static func model(kind: String) -> int:
@@ -45,6 +54,7 @@ func fit(surface: Dictionary, style: int) -> Dictionary:
 	uv = a[Mesh.ARRAY_TEX_UV].duplicate()
 	local = a[Mesh.ARRAY_CUSTOM0]
 	var count := pos.size()
+	_base = idx.size()
 	for sign_side: int in [-1, 1]:
 		_last(count, sign_side, style)
 	a[Mesh.ARRAY_VERTEX] = pos
@@ -103,6 +113,19 @@ func _last(count: int, side: int, style: int) -> void:
 		p.x = lerpf(p.x, axis + (p.x - axis) * taper, 1.0 - smoothstep(0.047, 0.086, h))
 		if h > 0.07:
 			p += Vector3(nrm[i].x, 0, nrm[i].z) * smoothstep(0.070, 0.10, h) * 0.0025 * unit
+		if field:
+			# Biqueira baixa com espaço para o hálux do lado interno.
+			# O arco medial recua. A face externa apoia as mudanças de direção.
+			var x := (p.x - axis) * side / (width * taper)
+			var arch := smoothstep(0.18, 0.43, t) * (1.0 - smoothstep(0.43, 0.66, t))
+			var tip := smoothstep(0.68, 1.0, t)
+			var medial := 1.0 - smoothstep(-0.38, -0.08, x)
+			p.x += side * unit * (0.004 * arch * medial - 0.004 * tip)
+			p.y += unit * (0.0035 * arch * medial - 0.007 * tip * smoothstep(0.018, 0.044, h))
+			var collar := (p.y - lift) / unit - 0.086 + 0.011 * smoothstep(0.065, 0.105, t * 0.285)
+			var lip := 1.0 - smoothstep(0.001, 0.010, absf(collar + 0.005))
+			var ridge := 1.0 - smoothstep(0.001, 0.007, absf((p.y - lift) / unit - 0.009))
+			p += Vector3(nrm[i].x, 0, nrm[i].z) * unit * (0.003 * lip * (1.0 - smoothstep(0.32, 0.44, t)) + 0.0015 * ridge)
 		pos[i] = p
 		local[4 * i] = (p.y - lift) / unit
 		local[4 * i + 1] = (p.x - axis) * side / (width * taper)
@@ -115,11 +138,18 @@ func _last(count: int, side: int, style: int) -> void:
 		for stud: Vector2 in (TURF if field else TRACK):
 			var x := axis + stud.x * side * width * taper
 			var z := lo.z + stud.y * length
-			_stud(Vector3(x, 0, z), stud, unit, plate, field)
+			_stud(Vector3(x, 0, z), stud, unit, plate, field, side)
+	if field:
+		_side = side
+		_unit = unit
+		_axis = axis
+		_width = width * taper
+		_heel = lo.z
+		_laces()
 
 
 ## Travas moldadas à placa de campo e pregos cônicos curtos na pista.
-func _stud(center: Vector3, stud: Vector2, unit: float, plate: PackedInt32Array, field: bool) -> void:
+func _stud(center: Vector3, stud: Vector2, unit: float, plate: PackedInt32Array, field: bool, side: int) -> void:
 	var start := pos.size()
 	# Copiar os pesos do ponto de apoio mantém a raiz da trava na placa
 	# mesmo ao dobrar o pé. A placa mistura canela, tornozelo e dedos.
@@ -136,23 +166,195 @@ func _stud(center: Vector3, stud: Vector2, unit: float, plate: PackedInt32Array,
 	var blend := weight.slice(nearest * 4, nearest * 4 + 4)
 	var radius := (0.0074 if field else 0.0045) * unit
 	var rise := (0.020 if field else 0.015) * unit
-	for k in 2:
+	# A base alargada distribui a carga na placa. As travas externas são
+	# lâminas inclinadas, as internas mais redondas para facilitar o giro.
+	var blade := field and stud.x > 0.0
+	var rings := 4 if field else 2
+	for k in rings:
+		var y := float([1.0, 0.57, 0.45, 0.0][k]) if field else (1.0 if k == 0 else 0.0)
+		var r := float([1.48, 1.24, 0.96, 0.77][k]) if field else (1.0 if k == 0 else 0.23)
 		for j in AROUND:
 			var arc := TAU * j / AROUND
 			var outward := Vector3(cos(arc), 0, sin(arc))
-			var v := center + outward * radius * (1.0 if k == 0 else (0.64 if field else 0.23))
-			v.y = rise if k == 0 else 0.0
+			var radial := outward
+			if blade:
+				var rotation := side * (-0.32 if stud.y < 0.50 else 0.46)
+				radial = Vector3(outward.x * 0.67, 0, outward.z * 1.44).rotated(Vector3.UP, rotation)
+				outward = Vector3(outward.x * 1.44, 0, outward.z * 0.67).rotated(Vector3.UP, rotation)
+			var v := center + radial * radius * r
+			v.y = rise * y
 			pos.append(v)
-			nrm.append((outward + Vector3.DOWN * (0.18 if k == 0 else 0.50)).normalized())
+			nrm.append((outward + Vector3.DOWN * (0.74 if field and k < 2 else 0.22)).normalized())
 			bone.append_array(joint)
 			weight.append_array(blend)
 			color.append(Color.WHITE)
 			uv.append(Vector2.ZERO)
 			local.append_array([v.y / unit, stud.x, stud.y, 1.0])
-	for j in AROUND:
-		var a := start + j
-		var b := start + (j + 1) % AROUND
-		idx.append_array([a, a + AROUND, b, b, a + AROUND, b + AROUND])
+	for k in rings - 1:
+		_join(start + k * AROUND, AROUND)
 	for j in range(1, AROUND - 1):
-		var a := start + AROUND
+		var a := start + (rings - 1) * AROUND
 		idx.append_array([a, a + j + 1, a + j])
+
+
+## Costura duas seções de um tubo, ou duas fileiras da língua aberta.
+func _join(first: int, size: int, closed := true) -> void:
+	var reverse := (pos[first + size] - pos[first]).cross(pos[first + 1] - pos[first]).dot(nrm[first]) > 0.0
+	for j in (size if closed else size - 1):
+		var a := first + j
+		var b := first + (j + 1) % size
+		if reverse:
+			idx.append_array([a, b, a + size, b, b + size, a + size])
+		else:
+			idx.append_array([a, a + size, b, b, a + size, b + size])
+
+
+## No dorso do pé cada ponto é medido na malha já calçada pelo atleta.
+## O molde varia com tornozelo, altura e largura, até entre os dois pés.
+func _surface(x: float, t: float) -> Vector4:
+	var origin := Vector3(_axis + _side * _width * x, 0.16 * _unit, _heel + t * 0.285 * _unit)
+	var top := -INF
+	var anchor := -1
+	for j in _triangles:
+		var a := idx[j]
+		var b := idx[j + 1]
+		var c := idx[j + 2]
+		var cross: Variant = Geometry3D.ray_intersects_triangle(origin, Vector3.DOWN, pos[a], pos[b], pos[c])
+		if cross == null or cross.y <= top:
+			continue
+		top = cross.y
+		var hit: Vector3 = cross
+		anchor = a if pos[a].distance_squared_to(hit) < pos[b].distance_squared_to(hit) else b
+		if pos[c].distance_squared_to(hit) < pos[anchor].distance_squared_to(hit):
+			anchor = c
+	return Vector4(origin.x, top, origin.z, anchor)
+
+
+func _point(p: Vector3, normal: Vector3, ref: int, part: int, u: float, v: float) -> void:
+	pos.append(p)
+	nrm.append(normal.normalized())
+	for k in 4:
+		bone.append(bone[4 * ref + k])
+		weight.append(weight[4 * ref + k])
+	color.append(Color.WHITE)
+	uv.append(Vector2(u, v))
+	local.append_array([p.y / _unit, u, v, float(part)])
+
+
+func _laces() -> void:
+	_triangles.clear()
+	for j in range(0, _base, 3):
+		var i := idx[j]
+		if pos[i].x * _side <= 0.0 or pos[i].y < 0.028 * _unit:
+			continue
+		if local[4 * i + 2] > 0.29 and local[4 * i + 2] < 0.79:
+			_triangles.append(j)
+	var rows: Array[PackedVector4Array] = []
+	# Aba acolchoada que acompanha a curvatura entre os ilhoses.
+	for j in ROWS + 2:
+		var line := PackedVector4Array()
+		for k in 7:
+			var x := (k - 3) / 3.0
+			var t := 0.432 + float(j - 1) * 0.044
+			if j == 0:
+				t += 0.018 + 0.009 * x * x
+			var hit := _surface(x * 0.18, t)
+			if hit.w < 0.0:
+				return
+			line.append(hit)
+		rows.append(line)
+	var start := pos.size()
+	for j in rows.size():
+		for k in 7:
+			var sample := rows[j][k]
+			var p := Vector3(sample.x, sample.y, sample.z)
+			var x := (k - 3) / 3.0
+			p.y += _unit * (0.0022 * (1.0 - x * x) - (0.003 if j == rows.size() - 1 else 0.0))
+			_point(p, nrm[int(sample.w)].lerp(Vector3.UP, 0.38), int(sample.w), Part.TONGUE, x, float(j) / (rows.size() - 1))
+		if j > 0:
+			_join(start + 7 * (j - 1), 7, false)
+	for j in range(1, ROWS + 1):
+		_eyelet(rows[j][0])
+		_eyelet(rows[j][6])
+		if j != ROWS:
+			_cord(rows[j], rows[j + 1], false)
+			_cord(rows[j], rows[j + 1], true)
+	_cord(rows[ROWS], rows[ROWS], false)
+	_knot(rows[1][3])
+
+
+func _eyelet(hit: Vector4) -> void:
+	var center := Vector3(hit.x, hit.y, hit.z)
+	var ref := int(hit.w)
+	var up := nrm[ref].lerp(Vector3.UP, 0.26).normalized()
+	var tangent := up.cross(Vector3.BACK).normalized()
+	var start := pos.size()
+	for i in 3:
+		var u := float(i) * 0.5
+		var radius := (0.0048 - 0.0035 * u) * _unit
+		for k in AROUND:
+			var t := TAU * k / AROUND
+			var out := tangent * cos(t) + up.cross(tangent) * sin(t)
+			var p := center + out * radius + up * _unit * (0.00195 if i == 1 else 0.00015)
+			_point(p, up + out * (1.0 - 2.0 * u), ref, Part.EYELET, u, float(k) / AROUND)
+		if i > 0:
+			_join(start + (i - 1) * AROUND, AROUND)
+
+
+## Cadarço achatado, seis lados. Um ramo passa por cima do outro
+## na interseção e as pontas entram nos ilhoses.
+func _cord(from: PackedVector4Array, to: PackedVector4Array, over: bool) -> void:
+	var path := PackedVector3Array()
+	var refs := PackedInt32Array()
+	for i in 7:
+		var a := from[i]
+		var b := to[i]
+		var u := float(i) / 6.0
+		var sample := a.lerp(b, 1.0 - u if over else u)
+		var h := sin(u * PI)
+		var p := Vector3(sample.x, sample.y, sample.z)
+		p.y += (0.0004 + h * (0.0064 if over else 0.0038)) * _unit
+		path.append(p)
+		refs.append(int(from[i].w) if (i < 3) != over else int(to[i].w))
+	_strand(path, refs)
+
+
+## Nó duplo baixo, rente à língua. As pontas entram sob o cruzamento seguinte.
+func _knot(pin: Vector4) -> void:
+	for side: int in [-1, 1]:
+		var path := PackedVector3Array()
+		var refs := PackedInt32Array()
+		for i in 17:
+			var t := TAU * i / 16.0
+			var x := (1.0 - cos(t)) * 0.125 * side
+			var z := 0.437 + 0.022 * sin(t) + x * 0.024
+			var sample := _surface(x, z)
+			if sample.w < 0.0:
+				return
+			var h := 0.009 + 0.0012 * side + 0.004 * sin(t) - absf(x) * 0.009
+			path.append(Vector3(sample.x, sample.y + h * _unit, sample.z))
+			refs.append(int(sample.w))
+		_strand(path, refs)
+	var knot := Vector3(pin.x, pin.y + 0.010 * _unit, pin.z + 0.0014 * _unit)
+	var loop := PackedVector3Array()
+	var pins := PackedInt32Array()
+	for i in 11:
+		var arc := TAU * i / 10.0
+		loop.append(knot + Vector3(0.0, cos(arc), sin(arc)) * 0.0039 * _unit)
+		pins.append(int(pin.w))
+	_strand(loop, pins, Vector3.RIGHT)
+
+
+func _strand(path: PackedVector3Array, refs: PackedInt32Array, axis := Vector3.UP) -> void:
+	var start := pos.size()
+	for i in path.size():
+		var along := (path[mini(path.size() - 1, i + 1)] - path[maxi(0, i - 1)]).normalized()
+		var across := along.cross(axis).normalized()
+		var up := across.cross(along)
+		var ref := refs[i]
+		for j in 6:
+			var arc := TAU * j / 6.0
+			var p := path[i] + (across * cos(arc) * 0.00195 + up * sin(arc) * 0.0012) * _unit
+			_point(p, across * cos(arc) + up * 1.4 * sin(arc), ref, Part.CORD, float(i) / (path.size() - 1), j / 6.0)
+		if i > 0:
+			_join(start + 6 * (i - 1), 6)

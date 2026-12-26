@@ -27,6 +27,7 @@ static var voice := false          # lê menus e avisos em voz alta
 static var _voice_id := ""
 var commentary := ""
 var caption_left := 0.0
+var caption_y := 0.0
 var captions: Array = []           # legendas dos sons: [texto, tempo]
 
 var W := 1600.0
@@ -82,6 +83,7 @@ func _draw() -> void:
 			if _frame - int(_mem[k][1]) > 240:
 				_mem.erase(k)
 	clickables.clear()
+	caption_y = H - 151.0
 	if sport != null and is_instance_valid(sport):
 		sport._hud(self)
 	for m: Dictionary in _pops:
@@ -93,7 +95,7 @@ func _draw() -> void:
 	al = 1.0
 	if caption_left > 0.0 and Sfx.captions:
 		var width := minf(W * 0.80, text_w(commentary, 24, "texto_forte") + 46)
-		var strip := Rect2((W - width) * 0.5, H - 151, width, 43)
+		var strip := Rect2((W - width) * 0.5, caption_y, width, 43)
 		rect(strip, Color(0, 0, 0, 0.84), 6)
 		draw_rect(Rect2(strip.position + Vector2(0,5),Vector2(4,33)), GOLD)
 		text(strip.get_center(), commentary, 24, WHITE, "texto_forte", 0, 0, width-32)

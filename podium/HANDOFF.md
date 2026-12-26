@@ -3,6 +3,22 @@
 Atualizado em 25/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **152 provas de 49 esportes**, masculino e feminino.
 
+### Da abertura à zona mista
+
+A quarta etapa parte de `d369918c`. A entrada alterna entre arena, atleta e adversário. Se alguém
+ainda não entrou em cena, a ficha aparece no plano geral. Na reprise, V alterna entre o plano
+da direção e a câmera que foi ao ar. Q compara o tempo real e a câmera lenta. A trilha de câmera
+em `Replay.original` preserva cortes secos. O jogo oferece a entrevista no resultado com Q. As três
+respostas vêm do perfil, da técnica e do resultado. As respostas aparecem em texto com reação facial.
+
+- Futebol, basquete, handebol, rúgbi, hóquei, lacrosse e polo aquático têm intervalo com estatísticas,
+  alternância de equipe e ajuste de plano. O robô segue sem esperar. O lançamento de futebol e hóquei
+  limita a altura e a velocidade conforme a distância. O teste cobre a bola alta em `hoq_f`, semente 2.
+- `Footwear` acompanha o apoio do pé. Confira as travas e a flexão da placa. `Gear` distingue armação,
+  encordoamento, grip, penas da peteca e perfis de tacos. Os modelos de perto têm detalhe adicional.
+- `tools/ci.sh` acrescenta testes de intervalo, entrevista e equipamento. Para conferir os sete jogos,
+  use `bash tools/run.sh interval_test --ev=fut_m,basq_f,hand_m,hoq_f,lax_m,polo_f,rug_m`.
+
 ### Editor, transmissão e física
 
 A terceira etapa parte de `09370959`. A escalação continua fictícia. O visual é 3D estilizado.
@@ -23,7 +39,7 @@ A terceira etapa parte de `09370959`. A escalação continua fictícia. O visual
 - Na câmera de TV, `TvCam.broadcast` acompanha a jogada pela lateral. Ao alterar o enquadramento,
   confira também a direção do controle, a finalização e o radar. O material de pós-processamento
   `broadcast.gdshader` atua antes do placar a partir da qualidade Alta.
-- `LiveCommentary` acompanha a prova e escolhe uma frase quando há espaço na locução. Os 86 trechos
+- `LiveCommentary` acompanha a prova e escolhe uma frase quando há espaço na locução. Os 101 trechos
   gravados com voz sintética no Sound ficam em `assets/sons/voz/lance_*.ogg`. As chaves de
   `data/comentarios.json` são os nomes dos arquivos sem extensão. Preserve essas gravações ao
   gerar novamente os anúncios da arena com o Kokoro.

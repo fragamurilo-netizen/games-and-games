@@ -39,6 +39,7 @@ var psel := 0
 var flash_rec := false
 var attempt := 1
 var report_page := -1
+var interview := preload("res://scripts/ui/athlete_interview.gd").new()
 var previous := ""
 var _reference := PackedFloat32Array()
 var _draw_seed := 0
@@ -213,6 +214,7 @@ var _scene := 0                     # troca a cada cenário: o que terminar de m
 
 
 func _clear_scene() -> void:
+	interview.close()
 	for n: Node in [back, sport]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
@@ -435,6 +437,7 @@ func _compare_plan(row: Dictionary, rank: int) -> void:
 
 
 func _on_finished(rows: Array) -> void:
+	interview.close()
 	results = rows
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	flash_rec = false
@@ -617,6 +620,7 @@ func _go(f: Callable) -> void:
 
 
 func _exit_tree() -> void:
+	interview.close()
 	Mount.finish()
 
 
@@ -641,7 +645,7 @@ func _process(dt: float) -> void:
 		fade = minf(0.0, fade + dt * 3.0)
 	if state == "prova" and sport != null:
 		Ctl.poll(dt)
-		if not paused and _guide():
+		if not paused and not sport.interval_active() and _guide():
 			_clicked = false
 			_wheel = 0
 			return
@@ -665,7 +669,10 @@ func _process(dt: float) -> void:
 					_clicked = false
 					_wheel = 0
 					return
+			var plan_before := sport.game_plan
 			sport.step(dt * (pace() if sport.phase == "play" else float(Save.opt("ritmo"))))
+			if sport.game_plan != plan_before:
+				_mixed_plan = true
 			if before and sport.phase == "play":
 				_grab_mouse()
 	else:
@@ -967,8 +974,19 @@ func _menus(dt: float) -> void:
 		"resultado":
 			if t <= 0.8 or fade > 0.0:
 				return
+			if interview.active:
+				interview.step(self,dt)
+				return
+			if sport != null and report_page < 0 and (Ctl.hit("y") or (_clicked and _hover == "entrevista")):
+				if interview.open(self):
+					hud.clear_msgs()
+					Locutor.bridge("interview_gold" if not results.is_empty() and results[0]["p"].get("eu",false) else "interview")
+					Sfx.play("ui_ok")
+				return
 			if sport != null and (Ctl.hit("guide") or (_clicked and _hover == "numeros")):
 				report_page = maxi(0,sport.report.games.size()-1) if report_page < 0 else -1
+				if report_page >= 0 and not sport.report.games.is_empty():
+					Locutor.bridge("analysis")
 				Sfx.play("ui_move")
 			elif report_page >= 0:
 				var step := int(Ctl.hit("right") or (_clicked and _hover == "mais")) - int(Ctl.hit("left") or (_clicked and _hover == "menos"))
@@ -1112,6 +1130,14 @@ var _load_k := 0.0                  # barra do carregamento, alisada
 
 
 func _hud(h: Hud) -> void:
+	# Reserve o letreiro de nomes, o placar do intervalo e os controles de replay.
+	if state == "prova" and sport != null:
+		if sport.no_ar():
+			h.caption_y = h.H * 0.938 - (114.0 if sport.cine.estado == "replay" else 285.0)
+		elif sport.interval_active():
+			h.caption_y = h.H - 66.0
+	elif state == "resultado" and interview.active:
+		h.caption_y = 4.0
 	match state:
 		"titulo": TelasInicio.title(self, h)
 		"menu": TelasInicio.menu(self, h)
@@ -1136,7 +1162,9 @@ func _hud(h: Hud) -> void:
 				if sport.phase == "intro":
 					TelasProvas.intro(self, h)
 		"resultado":
-			if report_page >= 0 and sport != null:
+			if interview.active:
+				interview.draw(h)
+			elif report_page >= 0 and sport != null:
 				TelasJogos.report(self, h)
 			else:
 				TelasJogos.result(self, h)

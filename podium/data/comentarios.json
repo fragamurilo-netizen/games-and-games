@@ -84,5 +84,20 @@
   "lance_three": "Se acertar de fora, vale mais!",
   "lance_foul": "O árbitro marca a falta.",
   "lance_leadup": "Abriu o placar!",
-  "lance_near": "Tudo em aberto. A diferença é de um ponto."
+  "lance_near": "Tudo em aberto. A diferença é de um ponto.",
+  "lance_break_tie": "Fim do período, tudo igual no placar.",
+  "lance_break_adv": "Pausa no jogo. É hora de rever a estratégia.",
+  "lance_return_play": "As equipes estão de volta. Vamos ao jogo!",
+  "lance_interview": "Agora vamos ouvir quem acabou de competir.",
+  "lance_interview_gold": "Vamos ouvir quem conquistou a medalha de ouro.",
+  "lance_intro_team": "Aí vem a equipe! Olha a festa da torcida!",
+  "lance_intro_duel": "Frente a frente, vale uma vaga na próxima fase.",
+  "lance_intro_race": "Na pista, os últimos instantes de concentração.",
+  "lance_intro_pool": "Na piscina, o público já está de pé!",
+  "lance_intro": "Olha aí a concentração antes da prova.",
+  "lance_replay": "Vale a pena ver de novo, em câmera lenta.",
+  "lance_angle": "Repare nesse lance por outro ângulo.",
+  "lance_winner": "Momento de celebrar a conquista!",
+  "lance_restart": "As equipes se preparam para o próximo período.",
+  "lance_analysis": "Vamos aos números da partida."
 }

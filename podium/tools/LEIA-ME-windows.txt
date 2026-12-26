@@ -32,6 +32,9 @@ Na corrida, alterne esquerda e direita ou os botões de ombro. Cinco acertos seg
 Na câmera de TV de futebol e basquete, mova-se na direção que você vê na tela. V muda a câmera.
 No futebol, segure Q sem a posse para adiantar o goleiro. Com a bola, use C + Espaço para o passe em profundidade.
 Na tela de resultado, clique em Estatísticas ou use Tab. Percorra as partidas com esquerda e direita.
+Com Q no resultado, dê uma entrevista. Escolha uma resposta com as setas e confirme com Enter. Esc volta.
+No intervalo, use esquerda e direita para ajustar o plano ou Enter para retomar a partida.
+No replay, V alterna entre os ângulos da direção e da transmissão original. Q muda o ritmo. Enter pula.
 A narração combina os anúncios da arena e os comentários dos lances. Ajuste o volume do locutor em Opções.
 
 F3 mostra os quadros por segundo. Se estiver lento, baixe a Qualidade gráfica em Opções.

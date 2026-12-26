@@ -54,6 +54,11 @@ if [[ "$out" == *"ERROR:"* || "$out" != *"verificações · 0 falhas"* ]]; then
   echo "$out"; exit 1
 fi
 echo "$out" | grep "Física da bola"
+for test in interval_test interview_test equipment_test; do
+  out="$(timeout 180 godot --headless --path . -- --tool="$test" 2>&1)" || { echo "$out"; exit 1; }
+  if [[ "$out" == *"ERROR:"* || "$out" != *" 0 falhas"* ]]; then echo "$out"; exit 1; fi
+  echo "$out" | grep " 0 falhas"
+done
 ids="${1:-$(python3 -c "import json;print(' '.join(e['id'] for e in json.load(open('data/esportes.json'))['esportes']))")}"
 n=$(echo $ids | wc -w); s="${2:-1}"; ns=$(echo $s | wc -w)
 res="$(COL=110 bash tools/provas.sh "$ids" "$s" 2>&1)"; echo "$res" | grep -E "FALHOU|ERROR|registros" | head -40

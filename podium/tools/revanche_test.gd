@@ -234,6 +234,26 @@ func rematch() -> void:
 	check(g.report_page == 0 and not g.sport.report.individual(g.sport, g.results).is_empty(), "estatísticas do resultado")
 	editor_key(KEY_ESCAPE)
 	check(g.report_page == -1, "voltar das estatísticas")
+	editor_key(KEY_Q)
+	check(g.interview.active, "abre a entrevista")
+	editor_key(KEY_DOWN)
+	editor_key(KEY_ENTER)
+	check(g.interview.answered and g.interview.selected == 1, "escolhe a segunda resposta")
+	editor_key(KEY_ESCAPE)
+	check(not g.interview.active and g.state == "resultado", "entrevista volta ao resultado")
+	var lens := TvCam.new()
+	add_child(lens)
+	var start := {"t": 0.0, "at": Vector3.ZERO, "eye": Vector3.BACK, "z": 32.0, "live": Transform3D.IDENTITY, "lens": 45.0, "cut": 0}
+	var end := start.duplicate()
+	end["t"] = 1.0
+	end["live"] = Transform3D(Basis.IDENTITY, Vector3.RIGHT * 2.0)
+	var clip := {"f": [start, end]}
+	Replay.original(clip, 0.5, lens)
+	check(lens.position.is_equal_approx(Vector3.RIGHT), "a câmera acompanha o movimento da tomada")
+	end["cut"] = 1
+	Replay.original(clip, 0.5, lens)
+	check(lens.position.is_zero_approx(), "o replay preserva cortes secos")
+	lens.free()
 	key(KEY_R)
 	g._process(0.016)
 	if not await wait_event():

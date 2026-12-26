@@ -12,6 +12,7 @@ var checks := 0
 func _ready() -> void:
 	_keeper()
 	_goal()
+	_high_pass()
 	_hoop()
 	_scorebook()
 	_racket()
@@ -79,6 +80,32 @@ func _goal() -> void:
 						wide = maxf(wide, absf(t.bp.x))
 					_check(far <= float(t.C.gd) * 1.23 and wide <= t.C.gw + 0.43, "contenção na rede de %s" % kind)
 					_check(t.bp.is_finite() and t.bv.length() < 6.0, "dissipação na rede de %s" % kind)
+	t.free()
+
+
+func _high_pass() -> void:
+	var t := TeamSport.new()
+	for kind: String in ["hoquei", "futebol"]:
+		t.kind = kind
+		t.C = TeamSport.CFG[kind]
+		# Passe de 68 m do hóquei feminino, semente 2, aos 133 s.
+		var start := Vector3(10.245, t.C.R, -37.058)
+		for distance: float in [0.0, 12.0, 34.0, 68.0, 88.0]:
+			var end := start + Vector3(0, 0.6 - start.y, distance)
+			var time := distance / (float(t.C.passe) * 0.68)
+			var v := t._field_lob(start, end, time, false)
+			_check(v.is_finite() and v.length() < 34.01, "saída do passe alto de %s" % kind)
+			var q := [start, v]
+			var high := start.y
+			for k in 240:
+				t._advance_ball(q, DT)
+				high = maxf(high, q[0].y)
+				if q[1].y < 0.0 and q[0].y <= 0.65:
+					break
+			_check(high < (11.0 if kind == "hoquei" else 15.0), "altura do passe longo de %s" % kind)
+			if distance >= 12.0 and distance <= 34.0:
+				_check(absf(q[0].z - end.z) < 0.75, "alcance do passe de %s" % kind)
+	_check(t._field_lob(Vector3.UP * 2, Vector3.FORWARD * 55, 4.6, true).length() < 18.51, "limite da cobrança lateral")
 	t.free()
 
 
