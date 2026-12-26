@@ -5,6 +5,7 @@ const Kit = preload("res://scripts/reality/ui/kit.gd")
 const Panels = preload("res://scripts/reality/ui/panels.gd")
 const CeremonyView = preload("res://scripts/reality/ui/ceremony_view.gd")
 const PlayerUi = preload("res://scripts/reality/ui/player_ui.gd")
+const Desempenho = preload("res://scripts/reality/ui/desempenho.gd")
 const Defs = preload("res://scripts/reality/sim/defs.gd")
 const SKIPS := [["evento", "Próximo acontecimento"], ["prova", "Próxima prova"], ["festa", "Próxima festa"], ["votacao", "Próximo paredão"], ["eliminacao", "Próxima eliminação"], ["manha", "Até de manhã"], ["final", "Até a final"]]
 
@@ -72,6 +73,10 @@ func setup(game: Node) -> void:
 	cer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(cer)
 	cer.setup(self)
+	var perf := Desempenho.new()           # F3 mostra o medidor, F9 testa os níveis gráficos
+	perf.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(perf)
+	perf.setup(g)
 	g.cam.shot_changed.connect(func(n: String) -> void: _cam.text = n.to_upper())
 	_cam.text = g.cam.label.to_upper()
 
