@@ -22,6 +22,9 @@ var world: Node3D
 var cam: Camera3D
 
 
+var _dressed := 0
+
+
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--") and "=" in a:
@@ -456,6 +459,12 @@ func _stage() -> void:
 func _av(p: Dictionary) -> Node3D:
 	var a := Avatar.new()
 	world.add_child(a)
+	var pieces: PackedStringArray = str(args.get("pecas", "")).split(",", false)      # --pecas=vestido_curto,regata+saia_curta: uma por pessoa
+	if not pieces.is_empty():
+		var two := pieces[_dressed % pieces.size()].split("+")
+		_dressed += 1
+		p = p.duplicate(true)
+		p["armario"] = {"casual": [{"blusa": two[0], "calca": two[1] if two.size() > 1 else "", "cor_blusa": "#7f6aa8", "cor_calca": "#2f3a52", "estampa_blusa": "liso"}]}
 	a.setup(p, int(p["semente"]))
 	a.selected = true
 	return a

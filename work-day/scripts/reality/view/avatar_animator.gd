@@ -234,6 +234,57 @@ func hair_step(dt: float) -> void:
 		sk.set_bone_pose_rotation(_hb[i], Quaternion(Vector3.RIGHT, a[0]) * Quaternion(Vector3.BACK, a[1]))
 
 
+## Saia: a folha da frente acompanha a perna mais adiantada e a de trás a mais atrasada; do joelho para baixo o
+## pano cai a prumo, a menos que a canela o empurre. Volta devagar, como pano, e nenhuma perna atravessa.
+var _skirt_b: Array = []
+var _skirt_a := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var _skirt_seen := false
+
+
+func _skirt_step(rots: Array, dt: float) -> void:
+	if not _skirt_seen:
+		_skirt_seen = true
+		for n: String in ["saia_f", "saia_t", "saia_fb", "saia_tb"]:
+			var b := sk.find_bone(n)
+			if b >= 0:
+				_skirt_b.append(b)
+	if _skirt_b.size() < 4:
+		return
+	var hip := sk.get_bone_rest(_skirt_b[0]).origin
+	var knee := sk.get_bone_rest(_skirt_b[2]).origin
+	var down := (rots[B.RAIZ] as Quaternion).inverse() * Vector3.DOWN
+	var hang := clampf(atan2(down.z, -down.y), -1.2, 1.2) if down.y < -0.2 else 0.0
+	var ankles: Array = []
+	var fore := -INF
+	var aft := INF
+	for s: int in [1, -1]:
+		var th: Quaternion = rots[B.COXA_E if s == 1 else B.COXA_D]
+		var d := th * Vector3.DOWN
+		var a := atan2(d.z, -d.y)
+		if a < -2.2:
+			a += TAU
+		fore = maxf(fore, a)
+		aft = minf(aft, a)
+		var kn := th * (knee - hip)
+		ankles.append(kn + th * ((rots[B.CANELA_E if s == 1 else B.CANELA_D] as Quaternion) * sk.get_bone_rest(B.PE_E if s == 1 else B.PE_D).origin))
+	var want := PackedFloat32Array([fore, aft, hang, hang])
+	for i in 2:
+		var piv := Quaternion(Vector3.RIGHT, -want[i]) * (knee - hip)
+		for q: Vector3 in ankles:
+			var v := q - piv
+			if v.y < -0.05:
+				want[2 + i] = maxf(want[2 + i], atan2(v.z, -v.y)) if i == 0 else minf(want[2 + i], atan2(v.z, -v.y))
+	var k := 1.0 - exp(-11.0 * dt)
+	for i in 4:
+		var out := want[i] > _skirt_a[i] if i % 2 == 0 else want[i] < _skirt_a[i]
+		_skirt_a[i] = want[i] if out or dt <= 0.0 or absf(want[i] - _skirt_a[i]) > 1.0 else lerpf(_skirt_a[i], want[i], k)
+		sk.set_bone_pose_rotation(_skirt_b[i], Quaternion(Vector3.RIGHT, -_skirt_a[i]))
+		var up := Quaternion(Vector3.RIGHT, -_skirt_a[i % 2])
+		# sentada, a coxa engrossa: a folha da frente deita por cima dela
+		var lap := up * Vector3(0, 0, 0.008 * smoothstep(0.5, 1.4, _skirt_a[0])) if i % 2 == 0 else Vector3.ZERO
+		sk.set_bone_pose_position(_skirt_b[i], hip + lap + (up * (knee - hip) if i >= 2 else Vector3.ZERO))
+
+
 func muscle_step(dt: float) -> void:
 	effort = move_toward(effort, 1.0 if pose in ["treinar", "saco", "prova_segurar", "abdominal"] or str(pair.get("kind", "")) in ["empurrao", "cara_a_cara"] else 0.45, dt * 1.5)
 	for s in 2:
@@ -305,6 +356,7 @@ func update(delta: float) -> void:
 	for i in rots.size():
 		sk.set_bone_pose_rotation(i, rots[i])
 	sk.set_bone_pose_position(B.RAIZ, _rest_root + root)
+	_skirt_step(rots, delta)
 	if face_on:
 		_face_layer(minf(delta, 0.25))
 		_face_rested = false

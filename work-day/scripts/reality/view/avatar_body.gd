@@ -527,7 +527,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	_garments(ow, P, NT, J, j, lk, fit_shell, cover)
 	if fit_shell.shoe.get("forma", "") == "salto":
 		_raise_heels(ob, ow, g, j, fit_shell.shoe, lk.shoe_col)
-	_skirt(ow, P, j, lk, fit_shell)
+	var skirt_bones := _skirt(ow, P, j, lk, fit_shell, g)
 	var strands := Groom.Strips.new()
 	_hair(strands, ob, P, N, J, j, lk)
 	_face_hair(strands, P, p, J, lk)
@@ -591,7 +591,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 		face.merge(_creator_params(p, age))
 	if J.has("scalp") and str(fx["chapeu"]) in ["bone", "bone_tras", "bucket", "gorro", "country", "palha", "turbante"]:
 		_press_hair(surfaces, J["scalp"])
-	return {"surfaces": surfaces, "j": j, "face": face, "bones": g, "extra_bones": _loose_hair(surfaces, J, g)}
+	return {"surfaces": surfaces, "j": j, "face": face, "bones": g, "extra_bones": skirt_bones + _loose_hair(surfaces, J, g, Bn.TOTAL + skirt_bones.size())}
 
 
 ## Debaixo do chapéu o cabelo achata: nada atravessa a copa.
@@ -624,12 +624,11 @@ static func _press_hair(surfaces: Array, s: Object) -> void:
 
 ## Cabelo que cai abaixo da orelha ganha três ossos soltos (atrás, esquerda, direita), com peso que cresce
 ## até a ponta. O animador balança esses ossos como pêndulos (ver AvatarAnimator.hair_step).
-static func _loose_hair(surfaces: Array, J: Dictionary, g: Array) -> Array:
+static func _loose_hair(surfaces: Array, J: Dictionary, g: Array, first: int) -> Array:
 	var eye: Vector3 = J.eye_center
 	var head: Vector3 = g[Bn.CABECA]
 	var from := eye.y - 0.025
 	var moved := 0
-	var first := Bn.TOTAL
 	for sf: Dictionary in surfaces:
 		var card := str(sf.get("card", ""))
 		if not sf["wear"] or card.begins_with("roupa"):
@@ -1856,7 +1855,8 @@ static func _raise_heels(body: MO, clothes: MO, bones: Array, j: Dictionary, sho
 			clothes.tri_n(rows[0][0], rows[0][k], rows[0][k + 1], Vector3.DOWN)
 
 
-static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, fit: Dictionary) -> void:
+static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, fit: Dictionary, g: Array) -> Array:
+	## Devolve os ossos soltos da saia (vazio para quem não usa).
 	var spec: Dictionary = {}
 	var st: Dictionary = {}
 	var top_y := 0.0
@@ -1871,7 +1871,9 @@ static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, 
 		st = lk["top_style"]
 		top_y = crotch + 2.6 * unit
 	else:
-		return
+		return []
+	var hip: Vector3 = ((g[Bn.COXA_E] as Vector3) + (g[Bn.COXA_D] as Vector3)) * 0.5
+	var knee: Vector3 = ((g[Bn.CANELA_E] as Vector3) + (g[Bn.CANELA_D] as Vector3)) * 0.5
 	var pd: Dictionary = _parts["saia"]
 	var v: PackedInt32Array = pd["v"]
 	var uv: PackedVector2Array = pd["uv"]
@@ -1895,22 +1897,35 @@ static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, 
 		var down := clampf((top_y - p.y) / maxf(top_y - hem_y, 0.05), 0.0, 1.5)
 		var radial := Vector3(p.x, 0, p.z * 0.6).normalized() * roda * 0.12 * down * down
 		var q := p + radial + N[r].normalized() * 0.004
-		# a saia segue o quadril e, mais embaixo, a média das duas coxas: o meio da frente e de trás
-		# fica dividido igual entre as pernas e o tecido não rasga ao andar
 		var acc := {}
 		for k in 4:
 			var bw := _weights[i * 4 + k]
 			if bw > 0.0:
 				var bb := _bones[i * 4 + k]
 				acc[bb] = float(acc.get(bb, 0.0)) + bw
-		# perto do meio, a parte de baixo divide o peso entre as duas coxas
-		var mid := (1.0 - smoothstep(0.03, 0.09, absf(p.x))) * smoothstep(0.15, 0.6, down)
-		if mid > 0.0:
-			var legs := float(acc.get(Bn.COXA_E, 0.0)) + float(acc.get(Bn.COXA_D, 0.0)) + float(acc.get(Bn.CANELA_E, 0.0)) + float(acc.get(Bn.CANELA_D, 0.0))
-			for bb: int in [Bn.COXA_E, Bn.COXA_D, Bn.CANELA_E, Bn.CANELA_D]:
-				acc.erase(bb)
-			acc[Bn.COXA_E] = legs * 0.5 * mid + legs * (1.0 - mid) * (1.0 if p.x > 0.0 else 0.0)
-			acc[Bn.COXA_D] = legs * 0.5 * mid + legs * (1.0 - mid) * (0.0 if p.x > 0.0 else 1.0)
+		# da virilha para baixo o pano é dos ossos da saia (ver AvatarAnimator.skirt_step): a frente anda com a
+		# perna que vai na frente, as costas com a que fica atrás, e do joelho para baixo o pano cai solto.
+		var legs := 0.0
+		for bb: int in [Bn.COXA_E, Bn.COXA_D, Bn.CANELA_E, Bn.CANELA_D]:
+			legs += float(acc.get(bb, 0.0))
+			acc.erase(bb)
+		var want := maxf(legs, smoothstep(crotch + 0.055, crotch - 0.045, p.y))
+		if want > 0.0:
+			var rest := 0.0
+			for bb: int in acc:
+				rest += float(acc[bb])
+			for bb: int in acc:
+				acc[bb] = float(acc[bb]) / maxf(rest, 0.0001) * (1.0 - want)
+			var n := N[r].normalized()
+			var front := smoothstep(-0.95, 0.95, n.z)
+			var low := smoothstep(knee.y + 0.06, knee.y - 0.06, p.y)
+			var own := 0.34 * smoothstep(0.2, 0.95, absf(n.x)) * smoothstep(knee.y + 0.05, knee.y + 0.16, p.y)      # de lado, a coxa leva o pano
+			acc[Bn.COXA_E if p.x > 0.0 else Bn.COXA_D] = want * own
+			var free := want * (1.0 - own)
+			acc[Bn.TOTAL] = free * front * (1.0 - low)
+			acc[Bn.TOTAL + 1] = free * (1.0 - front) * (1.0 - low)
+			acc[Bn.TOTAL + 2] = free * front * low
+			acc[Bn.TOTAL + 3] = free * (1.0 - front) * low
 		var bwv := []
 		for bb: int in acc:
 			if float(acc[bb]) > 0.0:
@@ -1925,6 +1940,8 @@ static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, 
 	for t in range(0, tri.size(), 3):
 		var tt := PackedInt32Array([map[tri[t]], map[tri[t + 2]], map[tri[t + 1]]])
 		o.add_tris(tt, tt, tt)
+	return [{"nome": "saia_f", "pai": Bn.RAIZ, "pos": hip}, {"nome": "saia_t", "pai": Bn.RAIZ, "pos": hip},
+		{"nome": "saia_fb", "pai": Bn.RAIZ, "pos": knee}, {"nome": "saia_tb", "pai": Bn.RAIZ, "pos": knee}]
 
 
 ## Deforma a base e as mechas pelo mesmo campo contínuo. Os pontos junto
