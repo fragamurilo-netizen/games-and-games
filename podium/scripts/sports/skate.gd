@@ -166,7 +166,7 @@ func _cerca(chao: Color) -> void:
 
 ## Cano de aço na borda da rampa.
 func _coping(b: Build, pts: Array, closed := false) -> void:
-	b.color(Color("#a9aeb4"), 0.34).mat("metal_escovado")
+	b.color(Color("#b3b8bd"), 0.38).mat("metal_pintado")
 	b.tube(pts, 0.031, 14, closed)
 
 
@@ -175,7 +175,7 @@ func _cantoneira(b: Build, a: Vector3, c: Vector3, w: float) -> void:
 	var d := (c - a).normalized()
 	var x := Vector3.UP.cross(d).normalized()
 	var up_n := d.cross(x)
-	b.color(Color("#8b9097"), 0.30).mat("metal_escovado")
+	b.color(Color("#9aa0a6"), 0.38).mat("metal_pintado")
 	for sg: float in [-1.0, 1.0]:
 		var q := (a + c) * 0.5 + x * sg * (w * 0.5 - 0.022)
 		b.box(q + up_n * 0.001, Vector3(0.050, 0.008, a.distance_to(c)), Basis(x, up_n, d), 0.002)
@@ -191,10 +191,10 @@ func _rail(b: Build, a: Vector3, c: Vector3, nome: String, cor := Color("#d2a02c
 	if quadrado:
 		var x := Vector3.UP.cross(d).normalized()
 		b.color(cor, 0.42).mat("metal_pintado").box((a + c) * 0.5 - Vector3.UP * 0.026, Vector3(0.058, 0.052, L), Basis(x, d.cross(x), d), 0.006)
-		b.color(gasto, 0.26).mat("metal_escovado").box((a + c) * 0.5 + d.cross(x) * 0.0005, Vector3(0.046, 0.004, L - 0.02), Basis(x, d.cross(x), d), 0.001)
+		b.color(gasto, 0.34).mat("metal_pintado").box((a + c) * 0.5 + d.cross(x) * 0.0005, Vector3(0.046, 0.004, L - 0.02), Basis(x, d.cross(x), d), 0.001)
 	else:
 		b.color(cor, 0.36).mat("metal_pintado").cyl(a - Vector3.UP * 0.027, c - Vector3.UP * 0.027, 0.028, 18)
-		b.color(gasto, 0.24).mat("metal_escovado").cyl(a - Vector3.UP * 0.0215, c - Vector3.UP * 0.0215, 0.0235, 14)
+		b.color(gasto, 0.34).mat("metal_pintado").cyl(a - Vector3.UP * 0.0215, c - Vector3.UP * 0.0215, 0.0235, 14)
 	var np := maxi(1, int(roundf(L / 1.9)))
 	for i in np + 1:
 		var q := a.lerp(c, clampf((i * (L - 0.5) / np + 0.25) / L, 0, 1)) - Vector3.UP * 0.05

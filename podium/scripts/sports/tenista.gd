@@ -71,7 +71,8 @@ func passo(d: Dictionary, dt: float) -> void:
 	_w_ik = 0.0
 	a.ik.erase("mao_d")
 	a.ik.erase("mao_e")
-	a.hip_offset *= exp(-dt * 12.0)
+	var antes := a.hip_offset
+	a.hip_offset *= exp(-dt * 8.0)
 	match est:
 		"saque":
 			modo = "saque"
@@ -94,6 +95,7 @@ func passo(d: Dictionary, dt: float) -> void:
 			elif sp > 0.5:
 				modo = "corre"
 				_corre(dt, v, base)
+				a.hip_offset = antes.move_toward(a.hip_offset, dt * 7.5)
 			else:
 				modo = "espera"
 				_espera(dt, v, base, d)
@@ -106,6 +108,7 @@ func passo(d: Dictionary, dt: float) -> void:
 		if tc < Golpe.fim(n) and not (tc > sai and (sp > 1.3 or n == "saque")):
 			if modo == "corre" and tc < 0.34:
 				_corre(dt, v, base)
+				a.hip_offset = antes.move_toward(a.hip_offset, dt * 7.5)
 			else:
 				modo = "golpe"
 				_golpe(dt, v, base, d)
@@ -211,7 +214,7 @@ func _corre(dt: float, v: Vector3, base: float) -> void:
 	var falta := clampf(giro_t - rad_to_deg(rel), -62.0, 62.0)
 	torce = lerpf(torce, falta, 1.0 - exp(-dt * (9.0 if tc < -0.12 else 26.0)))
 	# bola longe do corpo na corrida: o tronco se joga na direção dela
-	var perto := smoothstep(-0.26, -0.04, tc) * (1.0 - smoothstep(0.08, 0.34, tc))
+	var perto := smoothstep(-0.30, -0.06, tc) * (1.0 - smoothstep(0.08, 0.34, tc))
 	var dif := Basis(Vector3.UP, -rel) * (alvo - Golpe.contato(n, k()))
 	_pende = Vector2(clampf(dif.z * 34.0 - dif.y * 34.0, -8.0, 48.0), clampf(-dif.x * 34.0, -26.0, 26.0)) * perto
 	_tronco()

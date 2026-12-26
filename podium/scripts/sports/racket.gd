@@ -81,7 +81,7 @@ const STYLES := {
 }
 const WEAK := {"esquerda": "backhand", "curta": "bola curta", "alta": "bola alta", "folego": "fôlego"}
 const DT := 1.0 / 120.0
-const SAQUE_T := 1.30               # do começo do movimento de saque até a batida
+const SAQUE_T := 1.15               # do começo do movimento de saque até a batida
 const SOLTA := 0.86                 # quanto antes da batida a mão larga a bola
 const TARDE := 0.10                 # tênis: até quanto depois da hora ainda dá para bater
 const BALL_R := {"tenis": 0.034, "mesa": 0.02, "badminton": 0.034}
@@ -1054,7 +1054,7 @@ func _serve(_dt: float) -> void:
 		if int(kd["st"]) != 0 and st_t < 2.4:
 			serve_t0 = st_t + 0.2
 	if serve_u <= 0.0 and st_t < 4.0 and not _na_marca():
-		serve_t0 = maxf(serve_t0, st_t + (0.40 if kind == "tenis" else 0.22))
+		serve_t0 = maxf(serve_t0, st_t + 0.22)
 	if st_t < serve_t0:
 		serve_u = -1.0
 		press_t = -9.0
@@ -1871,7 +1871,7 @@ func _dead(_dt: float) -> void:
 				_review(1)
 				return
 			chal = {}
-	var wait := 0.95 if st == "ponto" else (0.9 if kind != "tenis" else 0.55)
+	var wait := (0.95 if kind != "tenis" else 0.75) if st == "ponto" else (0.9 if kind != "tenis" else 0.55)
 	if not chal.is_empty() and can and int(chal["by"]) == 0 and chal_left[0] > 0:
 		wait = 2.0
 	if st_t > wait:
@@ -2138,7 +2138,7 @@ func _walk(i: int, dt: float) -> void:
 		var estica := kind == "tenis" and left < 0.30
 		if estica:
 			# última passada esticada: o corpo se joga o que falta para a raquete chegar
-			run = clampf(Vector2(tx - p.x, tz - p.z).length() / left, run, minf(run * 1.5, 7.4))
+			run = clampf(Vector2(tx - p.x, tz - p.z).length() / left, run, minf(run * 1.28, 6.6))
 		if i == 0:
 			var help := byd(0.92, 0.66, 0.36)
 			var vx := clampf((tx - p.x) / left * 1.3, -run, run) * help

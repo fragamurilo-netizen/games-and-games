@@ -19,6 +19,9 @@ static func monta(parent: Node3D, title: String, tarde: bool) -> Dictionary:
 	q.name = "QuadraCentral"
 	parent.add_child(q)
 	q._piso(tarde)
+	# as placas vêm antes do anel: são elas que carregam os anúncios no material que a faixa de LED do anel também usa
+	Stage.boards(q, Vector3(-HX + 0.05, 0, HZ - CANTO), Vector3(-HX + 0.05, 0, -HZ + CANTO), 0.95, 1)
+	Stage.boards(q, Vector3(HX - 0.05, 0, -HZ + CANTO), Vector3(HX - 0.05, 0, HZ - CANTO), 0.95, 2)
 	q._anel(parent)
 	return q._beira(parent, title)
 
@@ -168,9 +171,7 @@ func _beira(parent: Node3D, title: String) -> Dictionary:
 	Props.people(self, sit, true, 41)
 	Props.people(self, stand, false, 43)
 	Props.people(self, ph, true, 44)
-	# painéis nas laterais e letreiro parado nas lonas do fundo: atrás da bola nada pisca
-	Stage.boards(self, Vector3(-HX + 0.05, 0, HZ - CANTO), Vector3(-HX + 0.05, 0, -HZ + CANTO), 0.95, 1)
-	Stage.boards(self, Vector3(HX - 0.05, 0, -HZ + CANTO), Vector3(HX - 0.05, 0, HZ - CANTO), 0.95, 2)
+	# letreiro parado nas lonas do fundo: atrás da bola nada pisca
 	for x: float in [-4.6, 4.6]:
 		Stage.label(self, "JOGOS MUNDIAIS 2028", Vector3(x, 1.35, -HZ + 0.03), 0.50, Color(0.92, 0.95, 1.0, 0.62)).shaded = true
 		var l := Stage.label(perto, "JOGOS MUNDIAIS 2028", Vector3(x, 1.35, HZ - 0.03), 0.50, Color(0.92, 0.95, 1.0, 0.62), Vector3(0, 180, 0))

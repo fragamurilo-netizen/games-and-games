@@ -4,6 +4,7 @@ extends Node
 ## bash tools/run.sh --foto cena_rapida --ev=tenis_m --t=9,9.2,9.4 --out=/tmp/x.jpg
 ##   --t=9,9.5 instantes de prova, ou --de=9 --n=12 --dt=0.08 · --cols=4 · --w=480 · --q=1 · --sd=1
 ##   --cam=jogo (a do jogo), perto (acompanha o atleta do jogador), rival ou solta · --ang=90 --dist=4 --alt=1.0 (perto)
+##   --pasta=/tmp/v grava os quadros soltos (para vídeo) em vez da grade
 ##   --st=rali --vez=2 conta os instantes da entrada nessa fase (variável `st` ou `mode` da prova) · --cheio deixa o cenário
 ## O primeiro quadro leva mais de um minuto para montar os materiais. Com --fica=/tmp/pedido o programa continua aberto:
 ## escreva os argumentos nesse arquivo e ele relê os scripts mudados e responde em segundos ("fim" fecha).
@@ -118,7 +119,12 @@ func _foto() -> void:
 		fotos.append(await _tira())
 		if a.has("diz"):
 			print("%.2f s, %s, foto aos %d ms" % [tt, f, Time.get_ticks_msec()])
-	if not fotos.is_empty():
+	if a.has("pasta"):
+		# quadros soltos, para virar vídeo
+		DirAccess.make_dir_recursive_absolute(str(a["pasta"]))
+		for i in fotos.size():
+			fotos[i].save_jpg("%s/%04d.jpg" % [a["pasta"], i], 0.92)
+	elif not fotos.is_empty():
 		var cols := int(a["cols"])
 		var z := fotos[0].get_size()
 		var g := Image.create(z.x * mini(cols, fotos.size()), z.y * ((fotos.size() + cols - 1) / cols), false, Image.FORMAT_RGB8)

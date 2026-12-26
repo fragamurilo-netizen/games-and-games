@@ -1,10 +1,9 @@
 class_name PropsRaquetes
 extends RefCounted
-## Cenário das provas de raquete: quadra de tênis ao ar livre (cadeira do árbitro, juízes de linha, bancos com
-## guarda-sol, lonas de fundo, placar e velocímetro do saque), área de tênis de mesa (separadores, piso vermelho,
-## mesa do árbitro com placar de virar, toalheiros), quadra de badminton (cadeira do árbitro, juiz de serviço,
-## juízes de linha, caixa de petecas) e quadra de squash de vidro (quatro paredes, porta, lata, linhas vermelhas,
-## estrutura de aço, teto de luz e plateia atrás do vidro).
+## Cenário das provas de raquete em ginásio: área de tênis de mesa (separadores, piso vermelho, mesa do árbitro com
+## placar de virar, toalheiros), quadra de badminton (cadeira do árbitro, juiz de serviço, juízes de linha, caixa de
+## petecas) e quadra de squash de vidro (quatro paredes, porta, lata, linhas vermelhas, estrutura de aço, teto de luz
+## e plateia atrás do vidro). A quadra de tênis é o estádio de quadra_central.gd.
 ## Cada função devolve um dicionário com os placares físicos ("board", "speed", "flip") para o esporte escrever.
 
 const RED := Color("#d8232a")
@@ -39,81 +38,6 @@ static func towel_box(b: Build, t: Transform3D, col := Color("#2457c8")) -> void
 ## Cadeira baixa de juiz de linha, com o lugar de quem senta.
 static func judge_chair(b: Build, p: Vector3, look: Vector3) -> Transform3D:
 	return Props.chair(b, Props.facing(p, look), Color("#1d2a55"))
-
-
-# ------------------------------------------------------------------ tênis
-
-## Entorno da quadra de tênis. A quadra vai de z = -11,885 (rival) a +11,885 (jogador); a câmera fica em +Z.
-static func tennis(parent: Node3D, title: String) -> Dictionary:
-	var b := Build.new()
-	var sit: Array = []
-	var stand: Array = []
-	# palitos de simples e faixa central da rede
-	b.color(Color("#d8dce6"), 0.4).mat("metal_pintado")
-	for s: float in [-1.0, 1.0]:
-		b.cyl(Vector3(5.03 * s, 0, 0), Vector3(5.03 * s, 1.07, 0), 0.02, 8)
-		b.cyl(Vector3(6.4 * s, 0, 0), Vector3(6.4 * s, 1.07, 0), 0.05, 10)
-		b.box(Vector3(6.4 * s, 1.09, 0), Vector3(0.14, 0.04, 0.14))
-	b.color(WHITE, 0.8).mat("lona")
-	b.box(Vector3(0, 0.46, 0), Vector3(0.05, 0.92, 0.012))
-	# marca central das linhas de fundo
-	for s: float in [-1.0, 1.0]:
-		b.box(Vector3(0, 0.013, (11.885 - 0.06) * s), Vector3(0.06, 0.004, 0.12))
-	# cadeira alta do árbitro, do lado esquerdo, na linha da rede
-	sit.append(PropsRaias.high_chair(b, Props.xf(Vector3(-7.5, 0, 0), 90.0), 1.9))
-	b.color(Color("#1d2a55"), 0.7).mat("lona")
-	b.box(Vector3(-7.5, 2.9, 0), Vector3(0.9, 0.04, 0.9))
-	# bancos dos jogadores com guarda-sol, toalhas e bolsas
-	for s: float in [-1.0, 1.0]:
-		PropsCampo.athletes_area(b, Props.xf(Vector3(-8.7, 0, 3.4 * s), 90.0), 1.7)
-		towel_box(b, Props.xf(Vector3(-8.2, 0, 5.0 * s), 90.0))
-	# juízes de linha: fundo do rival (três), laterais (quatro) e dois no fundo do jogador, fora do caminho
-	for x: float in [-4.115, 0.0, 4.115]:
-		stand.append(Props.facing(Vector3(x, 0, -17.2), Vector3(x, 0, 0)))
-	for z: float in [-11.885, -6.4, 6.4]:
-		stand.append(Props.facing(Vector3(8.9, 0, z), Vector3(0, 0, z)))
-	stand.append(Props.facing(Vector3(-8.9, 0, -11.885), Vector3(0, 0, -11.885)))
-	# pegadores de bola parados nos cantos do fundo do rival
-	for s: float in [-1.0, 1.0]:
-		stand.append(Props.facing(Vector3(7.6 * s, 0, -17.4), Vector3(0, 0, 0)))
-		towel_box(b, Props.xf(Vector3(6.3 * s, 0, -17.6), 0.0), Color("#17c3b2"))
-	# lonas de fundo e laterais (onde a bola fica fácil de ver)
-	b.color(Color("#12305a"), 0.95).mat("lona")
-	b.box(Vector3(0, 1.3, -18.55), Vector3(21.6, 2.6, 0.08))
-	for s: float in [-1.0, 1.0]:
-		b.box(Vector3(10.75 * s, 0.9, -15.0), Vector3(0.08, 1.8, 7.0))
-		b.box(Vector3(10.75 * s, 0.9, 15.0), Vector3(0.08, 1.8, 7.0))
-	b.color(STEEL, 0.5).mat("galvanizado")
-	for i in 10:
-		b.cyl(Vector3(-10.8 + i * 2.4, 0, -18.62), Vector3(-10.8 + i * 2.4, 2.7, -18.62), 0.035, 6)
-	# torres de luz nos quatro cantos
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			var p := Vector3(11.6 * sx, 0, 19.8 * sz)
-			b.color(STEEL, 0.5).mat("galvanizado")
-			b.cyl(p, p + Vector3.UP * 17.0, 0.16, 8)
-			b.color(Color("#15192c"), 0.5).mat("metal_pintado")
-			b.box(p + Vector3(0, 17.4, 0), Vector3(3.0, 1.6, 0.4), Basis(Vector3.UP, atan2(-sx, -sz)))
-			b.color(Color(1, 0.98, 0.9), 0.3)
-			b.glow = 2.4
-			b.box(p + Vector3(-sx * 0.15, 17.4, -sz * 0.15), Vector3(2.7, 1.3, 0.2), Basis(Vector3.UP, atan2(-sx, -sz)))
-			b.glow = 0.0
-	# fotógrafos no chão do lado direito e câmeras de TV
-	var ph := Props.photo_row(b, Vector3(9.6, 0, -4.5), Vector3(9.6, 0, -0.6), 5, Vector3(0, 0, 0))
-	stand.append(Props.tv_cam(b, Props.facing(Vector3(-2.2, 0, -17.6), Vector3(0, 0, 0)), 1.2))
-	stand.append(Props.tv_cam(b, Props.facing(Vector3(9.4, 0, 2.2), Vector3(0, 0, 0))))
-	stand.append(Props.cam_tower(b, Props.facing(Vector3(-9.6, 0, -15.5), Vector3(0, 0, 0)), 2.4, 1.8))
-	parent.add_child(b.node())
-	Props.people(parent, sit, true, 41)
-	Props.people(parent, stand, false, 43)
-	Props.people(parent, ph, true, 44)
-	for x: float in [-6.5, 6.5]:
-		Stage.label(parent, "JOGOS MUNDIAIS 2028", Vector3(x, 1.5, -18.5), 0.55, Color(1, 1, 1, 0.8))
-	# placar físico (sets, games e pontos) e velocímetro do saque, no fundo
-	var board := Props.scoreboard(parent, Props.facing(Vector3(-7.3, 0, -18.0), Vector3(0, 2, 12)), 4.4, 1.9, 2.75, title)
-	var speed := Props.scoreboard(parent, Props.facing(Vector3(7.6, 0, -18.0), Vector3(0, 2, 12)), 2.4, 1.25, 2.75, "SAQUE")
-	Props.board_text(speed, "v", "--- km/h", Vector2(0, -0.1), 0.42, Color("#ffd23d"))
-	return {"board": board, "speed": speed}
 
 
 # ------------------------------------------------------------------ tênis de mesa

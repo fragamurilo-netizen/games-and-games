@@ -3,6 +3,9 @@ extends Node
 ## raquete e quanto os pés escorregam. bash tools/run.sh raquete_test [--ev=tenis_m] [--sd=1,2] [--max=120]
 const Bn := preload("res://scripts/athlete/bones.gd")
 var _antes := [Vector3.ZERO, Vector3.ZERO]
+var _bacia := [Vector3.ZERO, Vector3.ZERO]
+var _saltos := 0                   # quadros em que a bacia anda mais de 25 cm durante o ponto
+var _pior := 0.0
 
 
 func _ready() -> void:
@@ -38,7 +41,8 @@ func _ready() -> void:
 		print("%-16s %3d batidas · bola a %.3f m (pior %.2f) · face %2.0f° (pior %2.0f°) · cabeça %.0f m/s" % [n, d.size(), d[q], d[-1], f[q], f[-1], v[q]])
 	pe.sort()
 	print("pé de apoio: %.2f m/s no meio, %.2f m/s no pior 5%%" % [pe[pe.size() / 2], pe[int(pe.size() * 0.95)]])
-	print("RAQUETE: %d batidas, %d longe da bola %s" % [tot, ruim, "OK" if tot > 10 and ruim <= tot * 0.10 else "FALHOU"])
+	print("bacia: %d saltos no ponto, maior passo de um quadro %.2f m" % [_saltos, _pior])
+	print("RAQUETE: %d batidas, %d longe da bola %s" % [tot, ruim, "OK" if tot > 10 and ruim <= tot * 0.10 and _saltos == 0 else "FALHOU"])
 	get_tree().quit()
 
 
@@ -94,6 +98,16 @@ func _joga(id: String, sd: int, ate: float, tudo: Dictionary, pe: PackedFloat32A
 					var b: Tenista = F[i].get("corpo")
 					print("  longe %.2f: %s %d modo %s bola %s local %s vel %.1f t=%.2f" % [dist, nome, i, b.modo if b else "", hp, at.to_local(hp), (F[i]["v"] as Vector3).length(), tt])
 			_antes[i] = c[0]
+			var bq := at.bone_pos(0)
+			var anda := Vector2(bq.x - _bacia[i].x, bq.z - _bacia[i].z).length()
+			_bacia[i] = bq
+			if str(s.get("st")) == "rali" and tt > 1.0:
+				_pior = maxf(_pior, anda)
+				if anda > 0.25:
+					_saltos += 1
+					if OS.has_environment("DBG"):
+						var bb: Tenista = F[i].get("corpo")
+						print("  salto %.2f de %d modo %s golpe %s t=%.2f tb=%.3f" % [anda, i, bb.modo if bb else "", bb.n if bb else "", tt, float(s.get("tb"))])
 			if str(s.get("st")) == "rali":
 				var ps := [at.bone_pos(Bn.PE_E), at.bone_pos(Bn.PE_D)]
 				var m := 9.0
