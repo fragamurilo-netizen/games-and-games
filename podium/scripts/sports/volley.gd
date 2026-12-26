@@ -44,6 +44,7 @@ var win_pts := 7
 var dust: GPUParticles3D
 const VolleyNet := preload("res://scripts/venue/volley_net.gd")
 var net: VolleyNet
+var vida: Vida
 var _dive := _dive_keys()
 var sand: Sand
 var _bp0 := Vector3(0, 5, 0)
@@ -659,6 +660,11 @@ func _tick(dt: float) -> void:
 
 
 func _step_movers(dt: float) -> void:
+	if draw_anim:
+		if vida == null:
+			vida = Vida.new(int(rng.seed) & 0xffff)
+		# no rali ninguém relaxa; entre um ponto e outro a equipe vive
+		vida.step(M, bp, null, st, st in ["jogo", "saque"], 99.0, clampf(rally / 14.0, 0.0, 0.7), dt)
 	for s in 2:
 		for m: Mover in M[s]:
 			m.face = Vector3(bp.x, 0, bp.z) if st != "saque" else Vector3(m.p.x, 0, 0)

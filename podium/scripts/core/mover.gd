@@ -94,6 +94,7 @@ var _still := 1.0                  # tempo parado
 var watch: Variant = null
 var _life := randf() * 20.0
 var _who := randf()                # jeito de cada um respirar e balançar
+var solto := false                 # longe da bola: em pé e à vontade em vez da guarda (scripts/anim/vida.gd)
 var gaze := true                   # falso: a cabeça fica como o movimento manda
 var _dip := 0.0                    # quadril que desce ao aterrissar e se prepara antes do salto (m)
 var _land_t := -1.0
@@ -332,14 +333,20 @@ func step(dt: float, anim := true) -> void:
 	elif y <= 0.02 and _moving(sp, dt):
 		# corrida, freada, curva e passo de lado saem do movimento gravado; quem anda devagar mantém os braços da espera
 		a.guard = _prepare(dt)
-		a.guard_w = (0.85 if stance in ["marca", "goleiro", "rede"] else 0.5) * (1.0 - smoothstep(1.2, 4.2, sp)) if not running else 0.0
-		a.crouch = {"baixa": 0.08, "marca": 0.05, "goleiro": 0.05}.get(stance, 0.0) * (1.0 - smoothstep(1.5, 4.5, sp)) - minf(_dip + _load.y, 0.0)
+		a.guard_w = 0.0 if solto else (0.85 if stance in ["marca", "goleiro", "rede"] else 0.5) * (1.0 - smoothstep(1.2, 4.2, sp)) if not running else 0.0
+		a.crouch = -minf(_dip + _load.y, 0.0) if solto else {"baixa": 0.08, "marca": 0.05, "goleiro": 0.05}.get(stance, 0.0) * (1.0 - smoothstep(1.5, 4.5, sp)) - minf(_dip + _load.y, 0.0)
 		# Em velocidade de caminhada o braço ganha liberdade conforme cresce a passada.
 		# A guarda esportiva continua mais alta que a dos atletas em trânsito.
 		if not running and stance in ["base","baixa"] and sp<2.8:
 			var swing := smoothstep(0.32,1.6,sp)*(1.0-smoothstep(1.9,2.8,sp))
 			a.guard_w *= 1.0-(0.39+_who*0.32)*swing
 		a.drive(v, want, _yv)
+	elif solto and y <= 0.02 and _impact_t < 0.0 and absf(_dip) < 0.004:
+		# em pé de verdade: peso numa perna, braços caídos, e as reações por cima
+		if a.mode != 0 or a.clip != "parado":
+			a.guard_w = 0.0
+			a.crouch = 0.0
+			a.play("parado", {"blend": 0.34, "from": fposmod(_life, 3.0)})
 	else:
 		var r := _prepare(dt)
 		r.merge(FT)

@@ -1,0 +1,227 @@
+class_name Festa
+extends RefCounted
+## O fim da prova em cena, antes do resultado:
+##   times: quem venceu corre para a roda, abraçado e pulando em volta do craque; quem perdeu desaba, e um colega consola;
+##   individuais em pé: os rivais do pódio vão até o vencedor cumprimentar.
+## Só mexe nos corpos depois que o resultado já está decidido.
+
+const TIMES := ["team", "basket", "volley", "rugby", "flag"]
+const SOLO := ["race_track", "field_jump", "field_throw"]
+const RODA := 3.6                  # segundos do plano que gira em volta da roda
+
+var dur := 4.4                     # quanto a transmissão fica no ar
+var roda := false
+var centro := Vector3.ZERO
+var raio := 1.0
+var _g: Array = []                 # {a, ang, fase} na roda
+var _vem: Array = []               # {a, de, ate} de quem chega para cumprimentar
+var _giro := 0.0
+
+
+func begin(s: Sport, w: Athlete) -> void:
+	if w == null or not is_instance_valid(w):
+		return
+	var sc := str(s.ev.get("script", ""))
+	if sc in TIMES and s is Duel and str(s.ev.get("kit", "")) != "polo":
+		_times(s as Duel, w)
+	elif sc in SOLO:
+		_cumprimento(s, w)
+
+
+func _em_campo(l: Array[Athlete]) -> Array[Athlete]:
+	var o: Array[Athlete] = []
+	for a in l:
+		if is_instance_valid(a) and a.is_visible_in_tree() and str(a.info.get("tipo", "")) != "tecnico":
+			o.append(a)
+	return o
+
+
+func _times(d: Duel, w: Athlete) -> void:
+	var venceu: bool = bool(d.log_txt[-1][1]) if not d.log_txt.is_empty() else true
+	# a festa é do time do jogador quando ele ganhou o último jogo; se perdeu, é dele a tristeza e do rival a roda
+	var a := _em_campo(d.home if venceu else d.away)
+	var b := _em_campo(d.away if venceu else d.home)
+	if a.size() < 2 or b.is_empty():
+		return
+	var campo := Vector2(float(d.get("HW")) if d.get("HW") != null else 7.0, float(d.get("HL")) if d.get("HL") != null else 12.0)
+	var c := w.global_position
+	c.x = clampf(c.x, -campo.x * 0.45, campo.x * 0.45)
+	c.z = clampf(c.z, -campo.y * 0.55, campo.y * 0.55)
+	if str(d.ev.get("script", "")) == "volley":
+		c.z = signf(c.z if absf(c.z) > 0.5 else 1.0) * campo.y * 0.45      # longe da rede
+	c.y = a[0].global_position.y if a[0].global_position.y < 0.5 else 0.0
+	centro = c
+	roda = true
+	var estrela: Athlete = w if w in a else a[0]
+	var volta: Array[Athlete] = []
+	for q in a:
+		if q != estrela:
+			volta.append(q)
+	if volta.size() < 4:
+		volta.append(estrela)       # dupla ou trio: todos na roda, ninguém no meio
+		estrela = null
+	raio = maxf(0.44 if volta.size() <= 2 else 0.62, volta.size() * 0.60 / TAU)
+	for i in volta.size():
+		_g.append({"a": volta[i], "ang": TAU * i / volta.size(), "fase": 0.05 * (i % 3)})
+	for e: Dictionary in _g:
+		var q: Athlete = e["a"]
+		_livra(q)
+		q.play("parado", {"blend": 0.0})
+		q.emote_seq([["pulinhos", 30.0, 0.95]], true)
+		q.emo_t = float(e["fase"])
+		q.feel("euforia", 0.95, 5.0)
+	if estrela != null:
+		_livra(estrela)
+		estrela.global_position = centro
+		estrela.play("parado", {"blend": 0.0})
+		estrela.emote_seq([["bracos", 3.6], ["punho", 1.4], ["bracos", 2.4]], true)
+		estrela.feel("euforia", 1.0, 5.0)
+	_perdem(b)
+	dur = 7.8
+
+
+## Ombro caído, mão no joelho, agachado na linha. O capitão vai até quem está pior.
+func _perdem(b: Array[Athlete]) -> void:
+	var longe := (Vector3(-centro.x, 0, -centro.z).normalized() if Vector2(centro.x, centro.z).length() > 1.0 else Vector3(0, 0, -1))
+	var lado := Vector3.UP.cross(longe).normalized()
+	for i in b.size():
+		var q := b[i]
+		_livra(q)
+		var k := float(i) - (b.size() - 1) * 0.5
+		q.global_position = centro + longe * (5.2 + 1.7 * fposmod(i * 0.618, 1.0) + absf(k) * 0.35) + lado * (k * 1.45)
+		q.global_position.y = centro.y
+		q.rotation.y = fposmod(i * 2.4, TAU)
+		q.play("parado", {"blend": 0.0})
+		q.emote_seq([[["lamento", "joelhos", "cabeca", "quadril"][i % 4], 9.0]], true)
+		q.feel("frustrado" if i % 3 > 0 else "triste", 0.8, 5.0)
+	if b.size() > 1:
+		var x := b[0]
+		var y := b[1]
+		y.global_position = x.global_position + Vector3(0.62, 0, 0.1)
+		_olha(y, x.global_position)
+		y.emote("")
+		y.ik["mao_d"] = {"pos": Vector3(-0.10, x.height() * 0.80, 0.52), "w": 0.9, "polo": Vector3(-1, -0.4, -0.2), "dedos": Vector3(0, 0.1, 1), "palma": Vector3(0, -1, 0)}
+
+
+func _livra(a: Athlete) -> void:
+	a.emote_stop()
+	a.stop_overlay()
+	a.ik.clear()
+	a.look = null
+	a.rotation = Vector3(0, a.rotation.y, 0)
+
+
+func _olha(a: Athlete, p: Vector3) -> void:
+	var v := p - a.global_position
+	if Vector2(v.x, v.z).length() > 0.05:
+		a.global_rotation = Vector3(0, atan2(v.x, v.z), 0)
+
+
+# ------------------------------------------------------------------ provas individuais
+
+func _cumprimento(s: Sport, w: Athlete) -> void:
+	if not w.can_react() and not w.reacting():
+		return
+	var fw := Vector3(w.global_basis.z.x, 0, w.global_basis.z.z).normalized()
+	var lado := Vector3.UP.cross(fw)
+	var n := 0
+	for i in range(1, mini(4, s.results.size())):
+		var a := s.athlete_of(s.index_of(s.results[i]["p"]))
+		if a == null or a == w or not is_instance_valid(a) or not a.is_visible_in_tree() or a.mode == 4 or a.fallen() or absf(a.global_position.y - w.global_position.y) > 0.25:
+			continue
+		var sg := -1.0 if n == 0 else 1.0
+		var ate := w.global_position + lado * sg * (0.98 + 0.06 * n) - fw * (0.12 + 0.1 * n)
+		_livra(a)
+		var de := ate + lado * sg * (2.5 + n * 0.9) - fw * 1.1
+		a.global_position = de
+		_vem.append({"a": a, "de": de, "ate": ate, "w": w, "chegou": false, "lag": 0.55 * n, "sg": sg})
+		n += 1
+		if n == 2:
+			break
+	if n > 0:
+		dur = 6.4
+
+
+# ------------------------------------------------------------------ andamento
+
+func step(t: float, dt: float) -> void:
+	if roda:
+		_giro += dt * 0.42
+		var n := _g.size()
+		for i in n:
+			var e: Dictionary = _g[i]
+			var a: Athlete = e["a"]
+			if not is_instance_valid(a):
+				continue
+			var ang := float(e["ang"]) + _giro
+			var p := centro + Vector3(sin(ang), 0, cos(ang)) * raio
+			a.global_position = Vector3(p.x, centro.y, p.z)
+			_olha(a, centro)
+			# braço por cima do ombro de cada vizinho
+			for sd in 2:
+				var viz: Athlete = _g[(i + (n - 1 if sd == 0 else 1)) % n]["a"] if n > 2 else (_g[1 - i]["a"] as Athlete)
+				if not is_instance_valid(viz) or a.held[sd]:
+					continue
+				var alvo := viz.bone_pos(Athlete.Bn.BRACO_E if sd == 1 else Athlete.Bn.BRACO_D).lerp(viz.bone_pos(Athlete.Bn.PEITO), 0.35)
+				alvo += (viz.global_position - centro).normalized() * 0.13 + Vector3.UP * 0.05
+				var q := a.global_transform.affine_inverse() * alvo
+				var sg := 1.0 if sd == 0 else -1.0
+				a.ik["mao_e" if sd == 0 else "mao_d"] = {"pos": q, "w": smoothstep(0.0, 0.25, t), "polo": Vector3(sg, -0.35, -0.5), "dedos": Vector3(sg, -0.15, 0.3), "palma": Vector3(0, -0.5, 1)}
+	for e: Dictionary in _vem:
+		var a: Athlete = e["a"]
+		var w: Athlete = e["w"]
+		if not is_instance_valid(a) or not is_instance_valid(w):
+			continue
+		var de: Vector3 = e["de"]
+		var ate: Vector3 = e["ate"]
+		var L := de.distance_to(ate)
+		var u := clampf(maxf(0.0, t - float(e["lag"])) * 1.55 / L, 0.0, 1.0)
+		a.global_position = de.lerp(ate, u)
+		if u < 0.98:
+			_olha(a, ate)
+			a.run_at(1.55 if u < 0.85 else 1.1)
+		elif not e["chegou"]:
+			e["chegou"] = true
+			a.play("parado", {"blend": 0.3})
+			_olha(a, w.global_position)
+			a.emote_seq([["aplauso", 2.4, 0.9], ["", 1.2], ["aplauso", 2.0, 0.8]], true)
+			a.feel("feliz", 0.6, 2.4)
+			w.glance_at(a, 1.3)
+			a.glance_at(w, 2.0)
+
+
+## Plano que gira em volta da roda, com quem perdeu ao fundo. Falso: vale o plano comum do vencedor.
+func camera(cam: TvCam, t: float, dt: float) -> bool:
+	if not roda or t >= RODA:
+		return false
+	var u := t / RODA
+	var longe := Vector3(-centro.x, 0, -centro.z).normalized() if Vector2(centro.x, centro.z).length() > 1.0 else Vector3(0, 0, -1)
+	var ang := lerpf(-0.62, 0.34, smoothstep(0.0, 1.0, u)) if not Hud.calm else 0.0
+	var alvo := centro + Vector3.UP * 1.22
+	var p := alvo - longe.rotated(Vector3.UP, ang) * (raio + lerpf(4.1, 3.3, u)) + Vector3.UP * lerpf(1.25, 0.25, u)
+	cam.foco = p.distance_to(alvo)
+	cam.abertura = 1.0
+	cam.mao = 0.0 if Hud.calm else 2.4
+	cam.place(p, alvo, 38.0, dt)
+	return true
+
+
+## A roda se abre para o plano do craque: os braços descem e cada um comemora do seu jeito.
+func abre(w: Athlete) -> void:
+	if not roda:
+		return
+	roda = false
+	var fw := Vector3(w.global_basis.z.x, 0, w.global_basis.z.z).normalized()
+	for i in _g.size():
+		var a: Athlete = _g[i]["a"]
+		if not is_instance_valid(a):
+			continue
+		a.ik.clear()
+		if a == w:
+			w.emote_seq([["bracos", 2.0], ["aceno", 2.4], ["aplauso", 2.0]], true)
+			continue
+		# ficam atrás e dos lados: ninguém entre a lente e o craque
+		var k := float(i) - (_g.size() - 1) * 0.5
+		a.global_position = w.global_position - fw * (1.15 + 0.5 * fposmod(i * 0.618, 1.0)) + Vector3.UP.cross(fw) * k * 0.72
+		_olha(a, w.global_position + fw * 1.5)
+		a.emote_seq([[["aplauso", "bracos", "punho", "pulinhos"][i % 4], 2.6], ["aplauso", 2.2]], true)

@@ -843,7 +843,7 @@ func _stand(arms: float) -> void:
 
 ## Reação por cima do movimento (em pé, andando ou trotando): braços, tronco, cabeça e pulinhos.
 ## n: "" (nenhuma), quadril, joelhos, cabeca, bracos, punho, aceno, aplauso, soltar, pulinhos, alongar, ceu, peito,
-## lamento, foco, dedo, torcida. k: intensidade.
+## lamento, foco, dedo, torcida, pede, aponta, reclama, enxuga. k: intensidade.
 func emote(n: String, k := 1.0) -> void:
 	_emo_seq = []
 	_emo_next = n
@@ -1109,6 +1109,21 @@ func _emote() -> void:
 			yaw = 6.0 * sin(t * 1.3)
 		"alongar":
 			yaw = (-14.0 if dom == 1 else 14.0)
+		"pede":
+			# braço no alto, corpo na ponta do pé, para o passador ver
+			neck = -7.0
+			pitch = -3.0
+			yaw = (1.0 if dom == 1 else -1.0) * 5.0
+		"aponta":
+			neck = -3.0
+			yaw = (1.0 if dom == 1 else -1.0) * 7.0 * smoothstep(0.0, 0.3, t)
+		"reclama":
+			pitch = -4.0 + 5.0 * sin(t * 4.2)
+			neck = -4.0
+			crouch = 0.03 * u * maxf(0.0, sin(t * 4.2))
+		"enxuga":
+			neck = 14.0 * smoothstep(0.0, 0.35, t)
+			pitch = 5.0
 	# A clavícula acompanha a elevação do braço. Em gestos unilaterais
 	# o ombro oposto fica livre e o tronco compensa o peso.
 	for s in 2:
@@ -1118,7 +1133,7 @@ func _emote() -> void:
 		var rise := 0.0
 		if nm in ["bracos", "ceu"] or (same and nm == "dedo"):
 			rise = 14.0
-		elif nm == "cabeca" or (same and nm == "aceno"):
+		elif nm == "cabeca" or (same and nm in ["aceno", "pede"]):
 			rise = 9.0
 		elif same and nm == "torcida":
 			rise = 3.0 + 8.0 * salute
@@ -1215,6 +1230,32 @@ func _emote() -> void:
 					"polo": Vector3(sg * 0.42, 0, -1), "palma_no_alvo": false, "dedos": Vector3(0, -1, 0.50 + 0.35 * sin(wave - 0.5)),
 					"palma": Vector3(-sg, 0, -0.2)}
 				fist = 0.06 + 0.05 * cos(wave - 0.3)
+			"pede":
+				if good:
+					var ac := sin(t * 9.0)
+					g = {"pos": sh + B * Vector3(sg * (0.20 + 0.05 * ac), 0.98, 0.14 + 0.05 * ac).normalized() * ln * 0.95, "polo": Vector3(sg, -0.2, -0.4), "palma_no_alvo": false,
+						"dedos": Vector3(sg * 0.12 * ac, 1, 0.12), "palma": Vector3(0, 0, 1)}
+					fist = 0.02
+			"aponta":
+				if good:
+					var ex := smoothstep(0.0, 0.28, t)
+					var bate := 0.04 * sin(t * 8.0) * ex
+					g = {"pos": sh + B * Vector3(sg * (0.30 + 0.10 * arc), 0.05 + bate, 0.95).normalized() * ln * lerpf(0.62, 0.96, ex), "polo": Vector3(sg * 0.5, -1, -0.2), "palma_no_alvo": false,
+						"dedos": B * Vector3(sg * 0.22, 0.04 + bate * 2.0, 1), "palma": Vector3(-sg, -0.4, 0)}
+					fist = 0.72
+			"reclama":
+				# palmas para cima, abertas dos lados: "o que foi isso?"
+				var ab := 0.5 + 0.5 * sin(t * 4.2)
+				g = {"pos": sh + B * Vector3(sg * (0.26 + 0.12 * ab), -0.24 + 0.05 * ab, 0.27) * u, "polo": Vector3(sg * 0.5, -1, -0.6), "palma_no_alvo": false,
+					"dedos": B * Vector3(sg * 0.75, 0.05, 0.8), "palma": Vector3(0, 1, 0.1)}
+				fist = 0.10
+			"enxuga":
+				if good:
+					# o antebraço passa pela testa, de um lado ao outro
+					var pa := smoothstep(0.10, 0.85, t)
+					g = {"pos": P[Bn.CABECA] + Q[Bn.CABECA] * Vector3(sg * lerpf(-0.075, 0.095, pa) * u, 0.105 * u, 0.135 * u), "polo": Vector3(sg, 0.10, 0.45), "palma_no_alvo": false,
+						"dedos": Q[Bn.CABECA] * Vector3(-sg, 0.12, 0.05), "palma": Q[Bn.CABECA] * Vector3(0, 0.1, -1)}
+					fist = 0.35
 			"pulinhos":
 				g = {"pos": sh + Vector3(sg * 0.10 * u, (-0.27 + 0.04 * hop) * u, 0.20 * u), "polo": Vector3(sg * 0.4, -0.3, -1), "palma_no_alvo": false}
 				fist = 0.6
@@ -1584,6 +1625,88 @@ func repose() -> void:
 	_adt = d
 
 
+static var desvia := true
+var _dv_w := [Vector3.ZERO, Vector3.ZERO]        # desvio do punho em uso, por lado (espaço do atleta)
+var _dv_e := [Vector3.ZERO, Vector3.ZERO]        # e do cotovelo
+
+## Braço e mão não atravessam o tronco nem a coxa: quem entraria é levado até a pele, com o cotovelo abrindo para fora.
+## O desvio cresce e some aos poucos, e o braço gira o mínimo, sem perder a torção do movimento gravado.
+## Mão que segura equipamento fica como está, para não largar o taco.
+func _desvia(hip: Vector3, q0: Quaternion) -> void:
+	var vol: Variant = body.get("L", {}).get("volume")
+	if vol == null or mode == 4:
+		return
+	var u := hip_h / 0.95
+	var f := fk(hip, q0)
+	var P: PackedVector3Array = f["P"]
+	var Q: Array[Quaternion] = f["Q"]
+	var k := 1.0 - exp(-_adt * 26.0) if _adt > 0.0 else 0.0
+	for s in 2:
+		var a := Bn.BRACO_E if s == 0 else Bn.BRACO_D
+		var t := Vector3.ZERO
+		var pe := Vector3.ZERO
+		if not held[s]:
+			var E := P[a + 1]
+			var W := P[a + 2]
+			var palma := Q[a + 2] * palm_local(s)
+			for volta in 2:
+				var pw := Volume.push(vol, gp, P, Q, W + t, Volume.PUNHO * u)
+				var ph := Volume.push(vol, gp, P, Q, W + t + palma, Volume.PALMA * u)
+				var pm := Volume.push(vol, gp, P, Q, (E + pe).lerp(W + t, 0.5), Volume.PUNHO * 1.15 * u, false)
+				var d := pw if pw.length_squared() > ph.length_squared() else ph
+				if pm.length_squared() > d.length_squared():
+					d = pm
+				var e := Volume.push(vol, gp, P, Q, E + pe, Volume.LADO * 0.7 * u, false) + pm * 0.5
+				t += d
+				pe += e
+				if d.length_squared() + e.length_squared() < 0.000004:
+					break
+		# grandes diferenças entram na hora em que a pose recomeça (corte, replay); as outras, em poucos quadros
+		_dv_w[s] = (_dv_w[s] as Vector3).lerp(t, k)
+		_dv_e[s] = (_dv_e[s] as Vector3).lerp(pe, k)
+		if (_dv_w[s] as Vector3).length_squared() + (_dv_e[s] as Vector3).length_squared() > 0.0000005:
+			_leva(a, _dv_w[s], _dv_e[s], Q, P)
+
+
+## Desloca o punho por dw e abre o cotovelo por de, com o menor giro possível de cada osso.
+func _leva(a: int, dw: Vector3, de: Vector3, Q: Array[Quaternion], P: PackedVector3Array) -> void:
+	var b := a + 1
+	var c := a + 2
+	var S := P[a]
+	var up := P[b] - S
+	var lo := P[c] - P[b]
+	var l1 := up.length()
+	var l2 := lo.length()
+	var to := P[c] + dw - S
+	var dist := clampf(to.length(), absf(l1 - l2) + 0.01, (l1 + l2) * 0.9995)
+	if dist < 0.02:
+		return
+	var dir := to.normalized()
+	var pole := up + de * 1.5 + dw * 0.35
+	pole -= dir * pole.dot(dir)
+	if pole.length_squared() < 0.000004:
+		return
+	pole = pole.normalized()
+	var ca := clampf((l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist), -1.0, 1.0)
+	var elbow := S + dir * (l1 * ca) + pole * (l1 * sqrt(maxf(1.0 - ca * ca, 0.0)))
+	var tip := S + dir * dist
+	var n0 := up / l1
+	var n1 := (elbow - S) / l1
+	var m0 := lo / l2
+	var m1 := (tip - elbow).normalized()
+	if n0.dot(n1) < -0.95 or m0.dot(m1) < -0.95:
+		return
+	var r1 := Quaternion(n0, n1) if n0.dot(n1) < 0.9999999 else Quaternion.IDENTITY
+	var r2 := Quaternion(m0, m1) if m0.dot(m1) < 0.9999999 else Quaternion.IDENTITY
+	Q[a] = r1 * Q[a]
+	Q[b] = r2 * Q[b]
+	Q[c] = r2 * Q[c]
+	P[b] = elbow
+	P[c] = tip
+	pose.q[a] = (Q[Bn.PARENTS[a]].inverse() * Q[a]).normalized()
+	pose.q[b] = (Q[a].inverse() * Q[b]).normalized()
+
+
 ## Aplica pose, alvos e dedos no esqueleto.
 func _apply() -> void:
 	var hip := pose.hip * hip_h + hip_offset + dip + Vector3(0, _emo_lift, 0)
@@ -1601,6 +1724,8 @@ func _apply() -> void:
 	for s in 2:
 		if _reach[s] > 0.0 and not ik.has("mao_e" if s == 0 else "mao_d"):
 			_blend_reach(s, false)
+	if desvia and (_cam_dist() < 38.0 or not lod):
+		_desvia(hip, q0)
 	hip = _plant(hip, q0)
 	sk.set_bone_pose_position(0, hip)
 	sk.set_bone_pose_rotation(0, q0)

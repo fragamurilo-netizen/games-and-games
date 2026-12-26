@@ -72,6 +72,9 @@ func _replay() -> void:
 		return
 	var y := H * 0.062 + 26.0
 	var p := 1.0 if Hud.calm else 0.75 + 0.25 * sin(time * 5.0)
+	if dir.resumo:
+		slab(Rect2(60, y + 74, 316, 38), Color(GOLD, 0.96), 10)
+		text(Vector2(78, y + 94), "MELHORES MOMENTOS", 23, NAVY, "destaque", -1)
 	slab(Rect2(60, y, 226, 52), CORAL, 14)
 	draw_colored_polygon(PackedVector2Array([Vector2(94, y + 26), Vector2(110, y + 15), Vector2(110, y + 37)]), Color(1, 1, 1, p))
 	draw_colored_polygon(PackedVector2Array([Vector2(110, y + 26), Vector2(126, y + 15), Vector2(126, y + 37)]), Color(1, 1, 1, p))
@@ -184,8 +187,45 @@ func _abre() -> void:
 		_entrada(dir._t - Portrait.POSE)
 	else:
 		_nome(s.P(), "", 1.0 if calm else _in(t,Portrait.POSE,0.28))
+		if s is Duel and (s as Duel).home.size() == 1 and (s as Duel).away.size() == 1:
+			_ficha(s as Duel, 1.0 if calm else _in(t, Portrait.POSE + 0.3, 0.4))
 	if t > 0.55:
 		_pula()
+
+
+## Ficha comparada de um duelo: idade, altura, peso e envergadura dos dois, com quem leva vantagem em destaque.
+func _ficha(d: Duel, a: float) -> void:
+	if a <= 0.01:
+		return
+	var pair := [d.P(), d.foe_p()]
+	var w := 470.0
+	var x := W - 70.0 - w + (1.0 - a) * 90.0
+	var y := H * 0.5 - 176.0
+	al = a
+	slab(Rect2(x, y, w, 82), Color(NAVY, 0.96), 20)
+	rect(Rect2(x, y + 86, w, 4 * 52 + 8), Color(NAVY, 0.88), 0)
+	for i in 2:
+		var p: Dictionary = pair[i]
+		flag(str(p["pais"]), Rect2(x + (18 if i == 0 else w - 64), y + 13, 46, 32))
+		text(Vector2(x + (18 if i == 0 else w - 18), y + 63), str(p.get("sobrenome", "")), 23, GOLD if i == 0 else TEAL, "destaque", -1 if i == 0 else 1, 0, w * 0.5 - 40)
+	text(Vector2(x + w * 0.5, y + 30), "×", 34, WHITE, "destaque")
+	var sp := [pair[0]["spec"], pair[1]["spec"]]
+	var rows: Array = [["IDADE", [], ""], ["ALTURA", [], " m"], ["PESO", [], " kg"], ["ENVERGADURA", [], " m"]]
+	for i in 2:
+		var q: Dictionary = sp[i]
+		rows[0][1].append(float(q["idade"]))
+		rows[1][1].append(float(q["altura"]))
+		rows[2][1].append(float(Person.Physique.weight_kg(q, pair[i].get("sexo") == "f")))
+		rows[3][1].append(float(q["altura"]) * float((q.get("porte", {}) as Dictionary).get("envergadura", 1.01)))
+	for k in rows.size():
+		var r: Array = rows[k]
+		var cy := y + 90.0 + 52.0 * k + 27.0
+		text(Vector2(x + w * 0.5, cy), r[0], 18, DIM, "texto_forte")
+		for i in 2:
+			var v: float = r[1][i]
+			var mais: bool = v > float(r[1][1 - i]) + 0.004 and k in [1, 3]
+			text(Vector2(x + (18 if i == 0 else w - 18), cy), (Sport.num(v, 2) if r[2] == " m" else str(int(v))) + str(r[2]), 28, (GOLD if i == 0 else TEAL) if mais else WHITE, "numero", -1 if i == 0 else 1)
+	al = 1.0
 
 
 ## Entrada em cena: a escalação do time na lateral, ou a raia e o nome de cada finalista.

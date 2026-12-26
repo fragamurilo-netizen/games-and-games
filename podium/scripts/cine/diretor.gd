@@ -91,6 +91,9 @@ var _detail: AthleteShot
 var _detail_cut := -1
 var entrada: Entrada              # times em fila ou finalistas nas raias
 var _ent := false
+var festa: Festa                  # comemoração do fim
+var _aberta := false
+var resumo := false                # os replays do intervalo levam a vinheta de melhores momentos
 
 
 func _init(s: Sport) -> void:
@@ -225,6 +228,26 @@ func closing() -> bool:
 		else:
 			_cobre(func() -> void: _rola(sh))
 	return true
+
+
+## Intervalo: os dois melhores lances do tempo que acabou, antes da análise.
+func melhores() -> void:
+	if not on() or nivel() != 0 or estado != "":
+		return
+	for m: Dictionary in _marks:
+		_keep(m)
+	_marks.clear()
+	_cue = {}
+	var l := _clips.filter(func(m: Dictionary) -> bool: return Replay.usable(m["c"]))
+	if l.is_empty():
+		return
+	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["v"]) > float(b["v"]))
+	var sh := _planos(l[0], 1 if l.size() > 1 else 2)
+	if l.size() > 1:
+		sh = sh + _planos(l[1], 1)
+	_fim = false
+	resumo = true
+	_cobre(func() -> void: _rola(sh))
 
 
 ## Segura a prova parada enquanto a transmissão mostra outra coisa.
@@ -563,6 +586,7 @@ func _acaba() -> void:
 	if _fim:
 		_vencedor()
 		return
+	resumo = false
 	estado = "volta"
 	_t = 0.0
 	sport.cam.make_current()
@@ -590,12 +614,17 @@ func _vencedor() -> void:
 	var lugar := _lugar(w)
 	if w.can_react() and not w.reacting():
 		w.celebrate(lugar, maxi(2, sport.people.size()), sport.effort())
+	festa = Festa.new()
+	_aberta = false
+	if not Hud.calm:
+		festa.begin(sport, w)
 	Sfx.vinheta("vencedor")
 	if lugar == 1:
 		Locutor.bridge("winner")
 	_mira(w)
 	_detail_cut = -1
-	_plano_final(w, 0.0)
+	if not festa.camera(rcam, 0.0, 0.0):
+		_plano_final(w, 0.0)
 
 
 ## Quem aparece no plano final: o vencedor, se estiver em cena; senão, o atleta do jogador.
@@ -672,13 +701,20 @@ func _plano_final(w: Athlete, dt: float) -> void:
 
 
 func _step_vencedor(dt: float) -> void:
+	if festa != null:
+		festa.step(_t, dt)
 	_vivos(dt)
 	var w := campeao()
-	if w != null:
+	if w != null and not (festa != null and festa.camera(rcam, _t, dt)):
+		if festa != null and festa.roda and not _aberta:
+			_aberta = true
+			festa.abre(w)
+			_vivos(0.0)
+			_mira(w)
 		_plano_final(w, dt)
 	Sfx.crowd(0.95)
 	Stage.hype(0.95)
-	if w == null or _t > 4.4 or _pulou():
+	if w == null or _t > (festa.dur if festa != null else 4.4) or _pulou():
 		_encerra()
 
 

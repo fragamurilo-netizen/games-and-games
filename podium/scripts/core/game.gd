@@ -1192,6 +1192,7 @@ func _hud(h: Hud) -> void:
 				TelasProvas.guide(self, h)
 			elif sport != null and not sport.no_ar():
 				sport._hud(h)
+				sport.arte.draw(sport, h)
 				if sport.phase == "intro":
 					TelasProvas.intro(self, h)
 		"resultado":

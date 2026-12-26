@@ -435,6 +435,7 @@ static func _shape(spec: Dictionary) -> Array:
 		if absf(v.x) < 0.115 * scale and v.y < -0.025 * scale and v.y > -0.145 * scale:
 			depth = maxf(depth, v.z)
 	L["chest"] = depth
+	L["volume"] = Volume.measure(P, sv, _topo["arm"], _topo["head"], J, H)
 	return [P, J, g, L]
 
 

@@ -69,6 +69,9 @@ const REG := {
 	"rugby": {"n": 2, "nome": "TEMPO", "ouro": true},
 }
 
+## Distância da bola (m) em que cada um volta à guarda. Mais longe que isso, o atleta fica à vontade (Vida).
+const PERTO := {"futebol": 19.0, "handebol": 8.0, "basquete": 9.0, "3x3": 8.5, "rugby": 13.0, "flag": 12.0, "futsal": 8.5, "areia": 9.5}
+var vida: Vida
 const Five := preload("res://scripts/sports/five_a_side.gd")
 var pitch := "campo"
 var beach_sand: Sand
@@ -807,6 +810,10 @@ func _tick(dt: float) -> void:
 			return
 	if own == null and st != "parada":
 		_free_ball(dt)
+	if draw_anim and kind != "polo":
+		if vida == null:
+			vida = Vida.new(int(rng.seed) & 0xffff)
+		vida.step(M, bp, own, st, st == "jogo", float(PERTO.get(pitch if pitch in ["futsal", "areia"] else kind, 14.0)), clampf(tm / maxf(T_reg, 1.0), 0.0, 1.0) * 0.8, dt)
 	for m: Mover in all:
 		_step_one(m, dt)
 	_apart(dt)
@@ -827,15 +834,43 @@ func _match_step(dt: float) -> void:
 		"jogo": _live(dt)
 		"pen": _pen_tick(dt)
 		"gol":
-			for m: Mover in all:
-				if m.data["s"] == int(shot.get("s", 0)) and not m.data["gk"] and not m.busy():
-					m.go(scorer_pos(), 5.0)
+			_celebra()
 			if st_t > 3.4:
 				_kickoff(1 - int(shot["s"]))
 
 
 func _id(m: Mover) -> String:
 	return "-" if m == null else "%d.%d%s stun%.1f" % [m.data["s"], m.data["i"], m.p, m.data["stun"]]
+
+
+## O artilheiro corre para a bandeira de braços abertos e o time vai atrás; quem levou o gol volta andando, cabisbaixo.
+func _celebra() -> void:
+	var s := int(shot.get("s", 0))
+	var heroi := last if last != null and int(last.data["s"]) == s else null
+	var canto := Vector3((signf(scorer_pos().x) if absf(scorer_pos().x) > 0.5 else 1.0) * (HW - 1.6), 0, dz(s) * (HL - 2.2))
+	for m: Mover in all:
+		if m.busy() or m.data.has("fora"):
+			continue
+		if int(m.data["s"]) == s:
+			if m.data["gk"]:
+				if draw_anim and st_t < 0.1:
+					m.a.emote_seq([["bracos", 1.6], ["punho", 1.2]])
+				continue
+			if m == heroi:
+				m.go(canto, 5.6)
+				if draw_anim and st_t < 0.05:
+					m.a.emote_seq([["bracos", 1.7], ["torcida", 1.7]])
+					m.a.feel("euforia", 1.0, 3.2)
+			else:
+				m.go(scorer_pos() if heroi != null else canto, 5.2)
+				if draw_anim and st_t < 0.05:
+					m.a.emote_seq([[["punho", "bracos", "aplauso"][int(m.data["i"]) % 3], 1.6], ["bracos", 1.6]])
+					m.a.feel("feliz", 0.85, 3.0)
+		else:
+			m.go(m.p.move_toward(W(1 - s, Vector2((m.data["base"] as Vector2).x, 0.4)), 1.2), 1.3)
+			if draw_anim and st_t < 0.05:
+				m.a.emote_seq([[["lamento", "cabeca", "reclama", "quadril"][int(m.data["i"]) % 4], 2.8]])
+				m.a.feel("frustrado", 0.75, 2.6)
 
 
 func scorer_pos() -> Vector3:
@@ -996,6 +1031,7 @@ func _interval() -> bool:
 	else:
 		intermission = Intervalo.new()
 		intermission.begin(self, k, g)
+		cine.melhores()
 	return true
 
 
@@ -1706,6 +1742,7 @@ func _goal_in(s: int) -> void:
 	var auto: bool = last != null and last.data["s"] != s
 	var who_p: Dictionary = last.a.info if last != null else P()
 	note("gol %d (%d a %d)" % [s, pts[0], pts[1]])
+	arte.gol(s, who_p, _clock().get_slice(":", 0).lstrip("0") + "'", bv.length(), auto)
 	hud.say("GOL!", "%s · %s" % ["Contra" if auto else str(who_p.get("sobrenome", "")), name_of(P() if s == 0 else foe_p())], Hud.GOLD if s == 0 else Hud.CORAL, 2.8)
 	Sfx.play("rede")
 	if s == 0:

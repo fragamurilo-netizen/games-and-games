@@ -89,6 +89,8 @@ func _draw() -> void:
 	caption_y = H - 151.0
 	if sport != null and is_instance_valid(sport):
 		sport._hud(self)
+		if sport is Sport:
+			(sport as Sport).arte.draw(sport, self)
 	for m: Dictionary in _pops:
 		var u := float(m["t"]) / 1.1
 		var c: Color = m["color"]
