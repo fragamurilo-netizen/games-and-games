@@ -558,6 +558,7 @@ void fragment() {
 		wet = min(1.0, wet + 0.35 * puddle);
 		n = normalize(mix(n, vec3(0.0, 1.0, 0.0), puddle * 0.9));
 		r0 = mix(r0, 0.03, puddle);
+		albedo *= 1.0 - 0.45 * puddle;
 	}
 	albedo *= 1.0 - 0.35 * wet;
 	ALBEDO = albedo;

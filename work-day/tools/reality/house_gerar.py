@@ -447,7 +447,7 @@ cam("secreto_b", "Secreto, do fundo", "X", [39.6, 2.65, 2.4], [36.0, .7, 5.0], 7
 cam("corredor_a", "Corredor, oeste", "H", [.4, 2.6, 8.0], [9.0, 1.2, 8.0], 62)
 cam("corredor_b", "Corredor, porta da casa", "H", [30.0, 2.6, 8.6], [42.0, 1.1, 8.0], 56)
 cam("varanda_a", "Varanda, oeste", "E", [5.6, 2.5, 20.3], [14.0, .7, 19.4], 60)
-cam("varanda_b", "Varanda, leste", "E", [35.4, 2.5, 20.3], [26.0, .7, 19.3], 60)
+cam("varanda_b", "Varanda, leste", "E", [34.1, 2.5, 20.5], [25.0, .7, 19.3], 50)
 cam("jardim_a", "Jardim, fogueira", "G", [30.5, 3.3, 22.1], [21.6, .4, 23.9], 60)
 cam("jardim_b", "Jardim, da festa", "G", [14.4, 3.4, 25.6], [22.6, .6, 21.8], 62)
 cam("jardim_c", "Jardim, fachada", "G", [22.4, 4.6, 34.6], [22.4, 1.0, 21.0], 62)

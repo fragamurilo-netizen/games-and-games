@@ -1196,11 +1196,11 @@ func _make_rain() -> void:
 		add_child(p)
 		return p
 	var streak := QuadMesh.new()
-	streak.size = Vector2(0.011, 0.42)
-	_rain = mk.call("res://assets/shaders/reality_chuva.gdshader", streak, 5200, 0.66, 7.2, 11.0)
+	streak.size = Vector2(0.015, 0.62)
+	_rain = mk.call("res://assets/shaders/reality_chuva.gdshader", streak, 13000, 0.66, 7.2, 11.0)
 	var ring := PlaneMesh.new()
 	ring.size = Vector2(0.10, 0.10)
-	_splash = mk.call("res://assets/shaders/reality_respingo.gdshader", ring, 1500, 0.34, 0.035, 0.0)
+	_splash = mk.call("res://assets/shaders/reality_respingo.gdshader", ring, 3600, 0.34, 0.035, 0.0)
 
 
 func _ambient() -> void:
