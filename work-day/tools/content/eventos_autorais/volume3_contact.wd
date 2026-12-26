@@ -1,0 +1,35 @@
+# empresa=atendimento
+# escolhas=3
+# memorias
+wdx_v3_cc_echo|abre|n >= 2|t_disciplina - 0.34|habilidade - 0.4|stop:a:b:atento|Uma voz na linha vizinha|Duas pessoas reclamaram de ouvir outra conversa no fundo. {a} repetiu o teste com {b} e o vazamento só apareceu nas baias junto à janela.
+Alugar um conjunto de headsets de reserva|O áudio voltou limpo no teste. As baias foram liberadas após a conferência.|G.dinheiro=-820 a.estresse=-6 G.reputacao=1
+Isolar as baias e transferir chamadas à equipe livre|As conversas ficaram protegidas. Quem assumiu a fila ficou com menos tempo entre ligações.|todos.estresse=4 b.respeito=4
+Passar esse grupo para o atendimento por texto|A equipe atendeu por escrito até o reparo. {a} ajudou {b} a organizar as primeiras conversas.|G.reputacao=-1 ab.amizade=6 a.energia=-4 b.motivacao=4
+wdx_v3_cc_silence|manha|projetos > 0|t_empatia - 0.35|t_disciplina - 0.3|hesitate:a:b:weigh|Sessenta segundos de silêncio|{a} ficou na linha enquanto uma senhora procurava os óculos. A auditoria descontou pontos por um minuto de silêncio. {b} encontrou outras chamadas com a mesma justificativa.
+Financiar uma segunda escuta independente|A revisão devolveu os pontos nas chamadas em que o cliente pediu tempo.|G.dinheiro=-560 a.satisfacao=8 todos.respeito=2
+Pedir revisão de toda a amostra à dupla|{a} e {b} documentaram as pausas justificadas. A fila de auditoria cresceu.|G.progresso=-3 ab.amizade=6 a.respeito=5 b.energia=-4
+Contestar só a chamada que já tem protocolo|A nota de {a} voltou ao normal. {b} recebeu perguntas sobre as outras avaliações.|a.estresse=-5 b.estresse=5 todos.satisfacao=-1
+wdx_v3_cc_letter|tarde|n >= 2|t_empatia - 0.4|t_sociabilidade - 0.34|idea:b:a:aliviado|Uma carta com o número do protocolo|A recepção entregou uma carta de agradecimento a {a}. O cliente lembrou até da música de espera. {b} quer compartilhar o elogio sem expor os dados da carta.
+Pagar um bônus pelo atendimento|{a} recebeu a carta e o bônus em particular. {b} guardou o original em envelope fechado.|G.dinheiro=-350 a.humor=10 a.satisfacao=7
+Ler um trecho anônimo com autorização das partes|A equipe reconheceu o jeito de atender de {a}. A leitura virou assunto no intervalo.|todos.humor=4 a.motivacao=6 b.social=-5
+Entregar a carta a {a} em particular|{a} guardou a carta na bolsa e agradeceu a discrição. {b} esperava comemorar junto.|a.simpatia=7 b.humor=-2 G.estilo=1
+wdx_v3_cc_rain|tarde|projetos > 0|habilidade - 0.43|t_lealdade - 0.34|weigh:b:a:idea|Um bairro inteiro sem serviço|A central recebeu dezenas de chamadas da mesma rua depois do temporal. {a} confirmou a falha regional. {b} pede uma forma de poupar o cliente de repetir o endereço em cada etapa.
+Ativar o serviço de aviso regional|O aviso chegou aos clientes cadastrados. A fila voltou a andar e a equipe respirou.|G.dinheiro=-1450 G.progresso=3 todos.estresse=-4
+Pedir que a dupla organize um protocolo coletivo|A dupla agrupou as chamadas e anotou as exceções. O fechamento dos outros casos atrasou.|G.progresso=-2 G.reputacao=1 ab.amizade=5 b.energia=-5
+Manter um protocolo por residência|Cada casa recebeu seu comprovante. {a} perdeu a conta de quantas vezes repetiu a previsão.|G.progresso=2 a.estresse=8 todos.energia=-2
+wdx_v3_cc_break|almoco|n >= 2|estresse + t_disciplina - 0.5|t_empatia - 0.35|hesitate:a:b:stop|A voz falhou no meio da frase|{a} só consegue falar baixo depois de uma sequência de ligações. {b} assumiu a última chamada e pede uma troca de função para o resto do dia.
+Chamar reforço e liberar {a} mais cedo|O reforço cobriu a escala. {a} saiu para descansar a voz.|G.dinheiro=-490 a.satisfacao=9 a.consequencia=sai_cedo b.estresse=-4
+Passar {a} para o chat e dividir as chamadas|{a} terminou o turno por escrito. A equipe de voz sentiu o peso da redistribuição.|a.estresse=-9 todos.energia=-3 b.respeito=5
+Liberar {a} e aceitar uma fila maior|{a} foi para casa. {b} recebeu as próximas ligações com o painel de espera já no vermelho.|a.simpatia=8 a.consequencia=sai_cedo b.estresse=7 G.reputacao=-1
+wdx_v3_cc_language|dia|projetos > 0|habilidade - 0.42|t_sociabilidade - 0.36|idea:a:b:weigh|Atendimento em duas línguas|Uma loja abriu na fronteira e os pedidos em espanhol começaram a chegar. {a} fala o idioma e está atendendo por duas filas. {b} propôs montar um guia com as perguntas mais comuns.
+Contratar apoio bilíngue para o turno|O apoio assumiu a segunda fila. {a} conseguiu terminar os retornos de hoje.|G.dinheiro=-760 G.progresso=3 a.estresse=-8
+Separar a dupla para escrever e testar o guia|{a} e {b} treinaram a equipe com exemplos reais sem dados de clientes. A fila andou devagar.|G.progresso=-3 ab.amizade=7 todos.motivacao=3
+Oferecer a {a} a função com aumento de 4%|{a} aceitou o reajuste e a responsabilidade pela segunda fila. A demanda continua alta.|a.salario=0.04 a.satisfacao=10 a.estresse=5 b.motivacao=-2
+wdx_v3_cc_abuse|dia|n >= 2|estresse + t_empatia - 0.55|t_lealdade - 0.3|stop:b:a:hesitate|O cliente voltou a ligar|{a} encerrou uma ligação depois de uma série de insultos. O mesmo cliente caiu na baia de {b} e quer saber o horário de saída de {a}. A equipe já recusou o pedido.
+Acionar apoio de segurança para a saída|A segurança registrou a ameaça e acompanhou a saída da equipe. {a} agradeceu o cuidado.|G.dinheiro=-610 a.medo=-10 b.estresse=-4 todos.respeito=3
+Assumir o caso e liberar {a} pelo acesso reservado|A chefia registrou o incidente. {a} saiu mais cedo com apoio da portaria.|a.consequencia=sai_cedo a.medo=-7 b.respeito=5 G.estilo=2
+Suspender o contato e levar o registro ao contratante|O contratante assumiu o caso sem receber dados da equipe. {a} ainda teme outra ligação.|G.reputacao=1 a.estresse=4 b.satisfacao=4
+wdx_v3_cc_wrap|fecha|projetos > 0|t_disciplina - 0.38|t_ambicao - 0.39|weigh:a:b:discorda|A fila zerou e o painel não|A última ligação terminou. O painel continua vermelho porque {a} e {b} ainda estão registrando os acordos. O relatório automático sai em dez minutos.
+Remunerar um plantão curto para concluir os registros|O plantão fechou os registros. Os acordos saíram no relatório com os valores corretos.|G.dinheiro=-380 G.progresso=4 a.energia=-4 b.satisfacao=4
+Mandar uma prévia com os registros em aberto|O cliente recebeu a contagem parcial e pediu a atualização logo cedo.|G.prazo=1 G.reputacao=-1 a.estresse=-4
+Dividir a conferência com quem já terminou|A equipe conferiu os acordos em duplas. {a} e {b} fecharam o painel no limite.|G.progresso=2 todos.energia=-3 ab.amizade=4

@@ -1,0 +1,728 @@
+{
+  "agencia": {
+    "renata": {
+      "name": "Renata Albuquerque",
+      "title": "Coordenação de contas",
+      "goal": "Ter voz nas decisões sobre os clientes que mantém na casa.",
+      "style": "influence",
+      "activity": "reuniao_rapida",
+      "time": "09:35",
+      "voice": "Antes de prometer uma data eu quero as três áreas na mesma mesa.",
+      "proposal": "Posso juntar criação e vendas e sair com um prazo só?"
+    },
+    "diego": {
+      "name": "Diego Furtado",
+      "title": "Concentração sem interrupções",
+      "goal": "Resolver os problemas de código mais difíceis da equipe.",
+      "style": "independence",
+      "activity": "trabalhar",
+      "time": "14:20",
+      "voice": "Me manda o erro por escrito e deixa eu pôr o fone. Depois do almoço eu destravo.",
+      "proposal": "Consigo ficar um tempo só no código, sem chamada?"
+    },
+    "camila": {
+      "name": "Camila Rezende",
+      "title": "Integração da equipe",
+      "goal": "Fazer a criação circular entre pessoas que quase nunca se falam.",
+      "style": "listen",
+      "activity": "conversar",
+      "time": "15:15",
+      "voice": "Gosto de mostrar o rascunho pra alguém de outra área. Sai cada ideia boa.",
+      "proposal": "Posso fazer uma rodada de opiniões antes da arte final?"
+    },
+    "thiago": {
+      "name": "Thiago Monteiro",
+      "title": "Negociação informal",
+      "goal": "Transformar contatos de almoço em novos contratos.",
+      "style": "credit",
+      "activity": "almocar_fora",
+      "time": "12:00",
+      "voice": "Uma mesa de almoço rende mais conversa que uma apresentação de quarenta páginas.",
+      "proposal": "Posso aproveitar o almoço pra prospectar fora?"
+    },
+    "sergio": {
+      "name": "Sérgio Batista",
+      "title": "Conferência metódica",
+      "goal": "Manter as contas certas e fechar o expediente sem atraso.",
+      "style": "pace",
+      "activity": "almocar",
+      "time": "12:10",
+      "voice": "Eu confiro o saldo antes de abrir a marmita. Depois volto pra conciliação.",
+      "proposal": "Dá pra manter o intervalo da copa antes do fechamento?"
+    },
+    "patricia": {
+      "name": "Patrícia Nogueira",
+      "title": "Escuta reservada",
+      "goal": "Dar espaço para que os colegas consigam pedir ajuda.",
+      "style": "listen",
+      "activity": "conversar",
+      "time": "10:40",
+      "voice": "Quando alguém vem desabafar, primeiro eu ouço. Nem tudo tem que virar reunião.",
+      "proposal": "Posso reservar uns minutos pra ouvir o pessoal?"
+    },
+    "lucas": {
+      "name": "Lucas Pereira",
+      "title": "Aprendizado na prática",
+      "goal": "Mostrar que consegue assumir responsabilidade além do estágio.",
+      "style": "study",
+      "activity": "imprimir",
+      "time": "10:15",
+      "voice": "Eu aprendo montando a pasta inteira. Depois comparo com a de quem já sabe.",
+      "proposal": "Posso conferir as cópias da entrega por conta própria?"
+    },
+    "bruna": {
+      "name": "Bruna Teixeira",
+      "title": "Defesa da equipe",
+      "goal": "Garantir que o atendimento tenha pausas depois de uma ligação difícil.",
+      "style": "respect",
+      "activity": "agua",
+      "time": "15:35",
+      "voice": "Quando o cliente acaba de gritar, eu preciso de um copo de água antes do próximo.",
+      "proposal": "Posso sair um instante pra tomar água e voltar mais calma?"
+    },
+    "marcio": {
+      "name": "Márcio Lopes",
+      "title": "Diagnóstico de rede",
+      "goal": "Deixar a rede estável antes de receber outra solicitação.",
+      "style": "independence",
+      "activity": "trabalhar",
+      "time": "09:10",
+      "voice": "Primeiro eu sigo o cabo. Depois vejo se a culpa era mesmo do sistema.",
+      "proposal": "Posso fechar a checagem da rede antes de pegar outro chamado?"
+    },
+    "juliana": {
+      "name": "Juliana Castro",
+      "title": "Gestão de agenda",
+      "goal": "Antecipar conflitos entre visitas e compromissos da diretoria.",
+      "style": "clarity",
+      "activity": "imprimir",
+      "time": "09:15",
+      "voice": "De manhã já separo a agenda impressa. Mudança de última hora eu marco à mão.",
+      "proposal": "Posso tirar uma cópia da pauta pra conferir os encaixes?"
+    },
+    "joana_0": {
+      "name": "Joana Carvalho",
+      "title": "Leitura de audiência",
+      "goal": "Ganhar autonomia nos relatórios de mídia.",
+      "style": "study",
+      "activity": "trabalhar",
+      "time": "10:35",
+      "voice": "Eu comparo as campanhas antes de mexer no orçamento. Um pico sozinho engana.",
+      "proposal": "Posso testar outra leitura dos números na minha mesa?"
+    },
+    "sandro_1": {
+      "name": "Sandro Ferreira",
+      "title": "Conversa com o público",
+      "goal": "Descobrir que perguntas de clientes podem virar conteúdo.",
+      "style": "listen",
+      "activity": "conversar",
+      "time": "14:15",
+      "voice": "O melhor texto que eu faço começa numa pergunta que alguém ouviu no atendimento.",
+      "proposal": "Posso ouvir a equipe antes de escrever o próximo post?"
+    },
+    "priscila_2": {
+      "name": "Priscila Campos",
+      "title": "Autoria de campanha",
+      "goal": "Ter a contribuição de redação reconhecida na apresentação.",
+      "style": "credit",
+      "activity": "reuniao_rapida",
+      "time": "14:40",
+      "voice": "Eu gosto de ler o texto em voz alta na sala. Se tropeço, reescrevo.",
+      "proposal": "Posso apresentar pessoalmente as opções de título?"
+    },
+    "elaine_3": {
+      "name": "Elaine Martins",
+      "title": "Curadoria de ideias",
+      "goal": "Mostrar como os comentários ajudam a escolher uma pauta.",
+      "style": "credit",
+      "activity": "imprimir",
+      "time": "09:55",
+      "voice": "Eu levo os comentários impressos. Quero que o pessoal veja de onde veio a ideia.",
+      "proposal": "Posso imprimir uma seleção das respostas pra equipe?"
+    },
+    "henrique_4": {
+      "name": "Henrique Queiroz",
+      "title": "Revisão antes do fim do dia",
+      "goal": "Entregar o texto sem deixar a revisão para a hora de ir embora.",
+      "style": "pace",
+      "activity": "trabalhar",
+      "time": "16:10",
+      "voice": "Na última hora eu só reviso. Começar texto novo nessa hora atrasa todo mundo.",
+      "proposal": "Posso preservar o fim da tarde pra fechar as revisões?"
+    },
+    "wesley_5": {
+      "name": "Wesley Batista",
+      "title": "Estudo aplicado",
+      "goal": "Transformar conceitos técnicos em melhorias no produto.",
+      "style": "study",
+      "activity": "cafe",
+      "time": "15:55",
+      "voice": "Um café à tarde me dá fôlego pra testar de novo o que falhou de manhã.",
+      "proposal": "Posso pegar um café antes de voltar aos testes?"
+    },
+    "paula_6": {
+      "name": "Paula Oliveira",
+      "title": "Continuidade editorial",
+      "goal": "Manter as publicações previsíveis para os clientes.",
+      "style": "clarity",
+      "activity": "reuniao_rapida",
+      "time": "10:15",
+      "voice": "Prefiro sair da sala com a semana definida. Improviso todo dia não fecha a conta.",
+      "proposal": "Dá pra acertar a ordem das publicações numa reunião curta?"
+    },
+    "fabio_7": {
+      "name": "Fábio Vieira",
+      "title": "Ritmo constante",
+      "goal": "Manter a qualidade das respostas sob pressão.",
+      "style": "respect",
+      "activity": "agua",
+      "time": "10:50",
+      "voice": "Eu trato a fila como corrida longa. Se não parar pra água, quebro no fim.",
+      "proposal": "Posso fazer uma pausa pra água antes de seguir a fila?"
+    },
+    "luana_8": {
+      "name": "Luana Prado",
+      "title": "Execução por lista",
+      "goal": "Mostrar o que concluiu e negociar uma remuneração melhor.",
+      "style": "pay",
+      "activity": "imprimir",
+      "time": "14:05",
+      "voice": "Gosto de riscar no papel cada peça que entreguei. Fica claro o que saiu.",
+      "proposal": "Deixa eu imprimir minha lista e conferir o que falta?"
+    },
+    "beatriz_9": {
+      "name": "Beatriz Moreira",
+      "title": "Planejamento de campanha",
+      "goal": "Assumir a condução de uma frente de conteúdo.",
+      "style": "influence",
+      "activity": "reuniao_rapida",
+      "time": "15:20",
+      "voice": "Eu preparo a pauta cedo porque quero conduzir a apresentação, não só assistir.",
+      "proposal": "Posso puxar a próxima reunião de conteúdo?"
+    },
+    "luana_10": {
+      "name": "Luana Cardoso",
+      "title": "Revisão em etapas",
+      "goal": "Desenvolver repertório sem perder a regularidade das postagens.",
+      "style": "study",
+      "activity": "cafe",
+      "time": "09:30",
+      "voice": "Meu primeiro café é a hora de reler a legenda com a cabeça mais acordada.",
+      "proposal": "Posso pegar café antes de bater o martelo na legenda?"
+    },
+    "giovana_11": {
+      "name": "Giovana Barbosa",
+      "title": "Experimentação visual",
+      "goal": "Descobrir outras áreas de criação por meio de testes pequenos.",
+      "style": "independence",
+      "activity": "trabalhar",
+      "time": "15:40",
+      "voice": "Prefiro testar duas composições sozinha antes de mostrar a que funciona.",
+      "proposal": "Posso tentar uma composição diferente na minha mesa?"
+    }
+  },
+  "advocacia": {
+    "heloisa": {
+      "name": "Heloísa Vasconcellos",
+      "title": "Direção jurídica",
+      "goal": "Preservar o padrão de defesa que construiu no escritório.",
+      "style": "influence",
+      "activity": "reuniao_rapida",
+      "time": "09:20",
+      "voice": "Sustentação se ensaia em voz alta. Na primeira objeção eu sei se a tese aguenta.",
+      "proposal": "Posso conduzir a discussão da tese com a equipe?"
+    },
+    "otavio": {
+      "name": "Otávio Brandão",
+      "title": "Captação de clientes",
+      "goal": "Manter os clientes estratégicos próximos da sociedade.",
+      "style": "credit",
+      "activity": "almocar_fora",
+      "time": "12:20",
+      "voice": "As conversas que importam continuam quando tiram os pratos. É aí que eu escuto.",
+      "proposal": "Posso sair para o almoço com os contatos do escritório?"
+    },
+    "rui": {
+      "name": "Rui Nogueira",
+      "title": "Análise tributária",
+      "goal": "Resolver divergências fiscais sem distrações.",
+      "style": "independence",
+      "activity": "trabalhar",
+      "time": "09:05",
+      "voice": "Prefiro pegar a planilha cedo, em silêncio. Se algo não fechar, eu aviso.",
+      "proposal": "Podemos deixar minha manhã livre pra conferir a base de cálculo?"
+    },
+    "marta": {
+      "name": "Marta Siqueira",
+      "title": "Memória da recepção",
+      "goal": "Fazer cada visitante chegar à pessoa certa.",
+      "style": "listen",
+      "activity": "cafe",
+      "time": "10:10",
+      "voice": "Faço café e aproveito pra saber quem já chegou. É assim que eu organizo a recepção.",
+      "proposal": "Posso dar um pulo na copa antes das visitas?"
+    },
+    "jorge_0": {
+      "name": "Jorge Moreira",
+      "title": "Defesa bem fundamentada",
+      "goal": "Revisar as peças com atenção, sem pressão agressiva.",
+      "style": "respect",
+      "activity": "trabalhar",
+      "time": "13:55",
+      "voice": "Se você apontar a página, eu corrijo. A voz alta só me faz perder a linha.",
+      "proposal": "Posso reler os fundamentos com calma na minha mesa?"
+    },
+    "gabriela_1": {
+      "name": "Gabriela Prado",
+      "title": "Defesa oral",
+      "goal": "Provar que consegue representar o escritório em reuniões difíceis.",
+      "style": "influence",
+      "activity": "reuniao_rapida",
+      "time": "15:05",
+      "voice": "Gosto de ensaiar a resposta que o cliente menos quer ouvir.",
+      "proposal": "Posso fazer o papel da parte contrária na reunião?"
+    },
+    "michele_2": {
+      "name": "Michele Freitas",
+      "title": "Autonomia de carteira",
+      "goal": "Aprender a cuidar de uma conta do início ao fim.",
+      "style": "pay",
+      "activity": "conversar",
+      "time": "16:05",
+      "voice": "Pergunto a quem já fechou contrato onde o custo costuma escapar.",
+      "proposal": "Posso consultar um colega sobre o custo dessa demanda?"
+    },
+    "olivia_3": {
+      "name": "Olívia Barbosa",
+      "title": "Cuidado com a carga",
+      "goal": "Evitar que o acúmulo de processos vire exaustão.",
+      "style": "respect",
+      "activity": "agua",
+      "time": "14:50",
+      "voice": "Eu termino uma peça, tomo água e só então abro a próxima. Misturar é que me esgota.",
+      "proposal": "Posso tomar água antes de abrir outro processo?"
+    },
+    "caio_4": {
+      "name": "Caio Martins",
+      "title": "Exploração de áreas",
+      "goal": "Conhecer outras especialidades antes de escolher um caminho.",
+      "style": "study",
+      "activity": "conversar",
+      "time": "11:25",
+      "voice": "Pergunto como o caso começou. Ainda estou descobrindo o que gosto de fazer.",
+      "proposal": "Posso ouvir alguém de outra área sobre a rotina?"
+    },
+    "rodrigo_5": {
+      "name": "Rodrigo Moura",
+      "title": "Controle de protocolo",
+      "goal": "Protocolar tudo antes do encerramento do turno.",
+      "style": "pace",
+      "activity": "imprimir",
+      "time": "16:00",
+      "voice": "Se eu separar os comprovantes às quatro, consigo resolver um erro hoje mesmo.",
+      "proposal": "Posso adiantar a impressão dos protocolos?"
+    },
+    "joana_6": {
+      "name": "Joana Carvalho",
+      "title": "Repertório jurídico",
+      "goal": "Ampliar a prática em outras matérias sem perder os prazos.",
+      "style": "study",
+      "activity": "reuniao_rapida",
+      "time": "10:05",
+      "voice": "Levo uma pergunta por reunião. É onde consigo aprender sem atrasar o caso.",
+      "proposal": "Posso acompanhar a discussão de outra matéria na sala?"
+    },
+    "nelson_7": {
+      "name": "Nelson Araújo",
+      "title": "Continuidade dos casos",
+      "goal": "Terminar uma pendência antes de assumir a seguinte.",
+      "style": "clarity",
+      "activity": "trabalhar",
+      "time": "15:15",
+      "voice": "Minha mesa parece confusa, mas eu sei qual processo precisa sair primeiro.",
+      "proposal": "Posso terminar esta peça antes de abrir outra?"
+    },
+    "helena_8": {
+      "name": "Helena Correia",
+      "title": "Organização de provas",
+      "goal": "Ganhar responsabilidade sobre a preparação das audiências.",
+      "style": "influence",
+      "activity": "imprimir",
+      "time": "09:45",
+      "voice": "Faço a pasta de provas por etapas, como um treino. Cada bloco tem sua meta.",
+      "proposal": "Posso preparar a pasta impressa da próxima audiência?"
+    },
+    "rodrigo_9": {
+      "name": "Rodrigo Fonseca",
+      "title": "Aprendizado por observação",
+      "goal": "Aprender com a experiência dos associados sem se sobrecarregar.",
+      "style": "study",
+      "activity": "conversar",
+      "time": "14:25",
+      "voice": "Quando vejo alguém explicando o caminho que tomou, a peça começa a fazer sentido.",
+      "proposal": "Posso pedir uma dica a quem já fez uma peça dessas?"
+    },
+    "simone_10": {
+      "name": "Simone Marques",
+      "title": "Conferência de guias",
+      "goal": "Manter o controle das despesas e do tempo de trabalho.",
+      "style": "pay",
+      "activity": "imprimir",
+      "time": "11:10",
+      "voice": "Eu gosto de conferir guia por guia em silêncio, com as cópias lado a lado.",
+      "proposal": "Posso imprimir as guias antes do almoço?"
+    },
+    "luana_11": {
+      "name": "Luana Melo",
+      "title": "Organização de honorários",
+      "goal": "Entender quanto custa conduzir cada caso.",
+      "style": "pay",
+      "activity": "trabalhar",
+      "time": "14:10",
+      "voice": "Anoto as horas por processo. Assim dá pra saber se valeu o trabalho.",
+      "proposal": "Posso reservar a tarde pra conferir os apontamentos?"
+    },
+    "vitor_12": {
+      "name": "Vitor Rodrigues",
+      "title": "Preparação documental",
+      "goal": "Aprender novos procedimentos mantendo os horários em dia.",
+      "style": "pace",
+      "activity": "almocar",
+      "time": "12:15",
+      "voice": "Se eu parar no horário da copa, sobra a tarde inteira pra organizar os anexos.",
+      "proposal": "Posso manter o almoço cedo hoje?"
+    },
+    "marcos_13": {
+      "name": "Marcos Cardoso",
+      "title": "Prática acompanhada",
+      "goal": "Acompanhar profissionais experientes com atenção renovada.",
+      "style": "study",
+      "activity": "cafe",
+      "time": "09:50",
+      "voice": "Com um café e um exemplo bom eu aprendo mais do que com dez instruções soltas.",
+      "proposal": "Posso pegar um café antes de estudar o modelo?"
+    },
+    "wesley_14": {
+      "name": "Wesley Correia",
+      "title": "Encerramento de pendências",
+      "goal": "Cumprir os compromissos profissionais sem prejudicar os estudos.",
+      "style": "pace",
+      "activity": "trabalhar",
+      "time": "16:25",
+      "voice": "À tarde eu fecho o que depende de mim. Não consigo levar processo pra aula.",
+      "proposal": "Dá pra concentrar as pendências na minha mesa antes da saída?"
+    },
+    "andre_15": {
+      "name": "André Queiroz",
+      "title": "Rotina de arquivo",
+      "goal": "Dar previsibilidade à conferência de documentos.",
+      "style": "clarity",
+      "activity": "agua",
+      "time": "11:40",
+      "voice": "Quando eu levanto pra beber água já sei qual lote vem na volta.",
+      "proposal": "Posso fazer meu intervalo pra água entre os dois lotes?"
+    }
+  },
+  "atendimento": {
+    "rosana": {
+      "name": "Rosana Batista",
+      "title": "Supervisão de fila",
+      "goal": "Cumprir a meta do turno sem perder o controle das pausas.",
+      "style": "influence",
+      "activity": "reuniao_rapida",
+      "time": "09:15",
+      "voice": "Meu bem, se a pausa de um estoura, o próximo não levanta da cadeira.",
+      "proposal": "Posso reunir o turno pra acertar a sequência das pausas?"
+    },
+    "dona_lurdes": {
+      "name": "Lurdes Pereira",
+      "title": "Acolhimento na copa",
+      "goal": "Garantir que ninguém enfrente o turno sem companhia.",
+      "style": "listen",
+      "activity": "almocar",
+      "time": "12:05",
+      "voice": "Sempre levo um pouco a mais. Na copa dá pra saber quem precisa de uma mão.",
+      "proposal": "Posso descer pra copa cedo e guardar lugar pro pessoal?"
+    },
+    "kaique": {
+      "name": "Kaique Rocha",
+      "title": "Aprendizado técnico",
+      "goal": "Entender a tecnologia por trás do atendimento.",
+      "style": "study",
+      "activity": "conversar",
+      "time": "15:20",
+      "voice": "Quando a ligação cai eu quero entender o motivo, não só apertar o botão de novo.",
+      "proposal": "Posso tirar uma dúvida com quem entende do sistema?"
+    },
+    "jairo": {
+      "name": "Jairo Lima",
+      "title": "Recuperação de estações",
+      "goal": "Manter o discador funcionando com o mínimo de interrupções.",
+      "style": "independence",
+      "activity": "trabalhar",
+      "time": "09:25",
+      "voice": "Se o discador aguentar a primeira hora já é notícia boa. Me deixa ver o registro.",
+      "proposal": "Dá pra me deixar só nos erros do discador por um tempo?"
+    },
+    "joana_0": {
+      "name": "Joana Monteiro",
+      "title": "Fechamento pontual",
+      "goal": "Deixar o próximo turno em condição de assumir a fila.",
+      "style": "pace",
+      "activity": "agua",
+      "time": "16:15",
+      "voice": "Se eu tomar água agora, consigo fechar os retornos sem estourar a hora.",
+      "proposal": "Posso tomar água antes do bloco final?"
+    },
+    "karina_1": {
+      "name": "Karina Correia",
+      "title": "Consistência de atendimento",
+      "goal": "Mostrar que consegue liderar pelo exemplo.",
+      "style": "influence",
+      "activity": "trabalhar",
+      "time": "10:05",
+      "voice": "Eu prefiro mostrar o ritmo na estação. A fila da manhã é a prova de verdade.",
+      "proposal": "Posso assumir uma sequência de chamadas mais difíceis?"
+    },
+    "fernanda_2": {
+      "name": "Fernanda Teixeira",
+      "title": "Negociação por escuta",
+      "goal": "Testar habilidades de negociação em novas funções.",
+      "style": "study",
+      "activity": "conversar",
+      "time": "14:10",
+      "voice": "Eu ouço a objeção inteira antes de oferecer alguma coisa. Quero saber como os outros fazem.",
+      "proposal": "Posso trocar exemplos de negociação com a equipe?"
+    },
+    "kelly_3": {
+      "name": "Kelly Cavalcanti",
+      "title": "Escuta de qualidade",
+      "goal": "Corrigir falhas na ligação sem constranger quem atendeu.",
+      "style": "respect",
+      "activity": "reuniao_rapida",
+      "time": "11:05",
+      "voice": "Prefiro revisar a chamada em sala. Expor alguém na fila não melhora a escuta.",
+      "proposal": "Posso separar uns minutos na sala pra revisar os critérios?"
+    },
+    "tiago_4": {
+      "name": "Tiago Araújo",
+      "title": "Prática de vendas",
+      "goal": "Aprender como operadores experientes conduzem uma oferta.",
+      "style": "study",
+      "activity": "conversar",
+      "time": "10:45",
+      "voice": "Sempre pergunto como foi o começo da ligação. É ali que se ganha o cliente.",
+      "proposal": "Posso perguntar ao pessoal como abrem a oferta?"
+    },
+    "fabio_5": {
+      "name": "Fábio Barbosa",
+      "title": "Resolução de casos",
+      "goal": "Ter o desempenho em ligações difíceis reconhecido pela equipe.",
+      "style": "credit",
+      "activity": "reuniao_rapida",
+      "time": "15:40",
+      "voice": "Quando alguém lembra da ligação que eu salvei, dá vontade de fazer de novo.",
+      "proposal": "Posso compartilhar um atendimento que deu certo na reunião?"
+    },
+    "priscila_6": {
+      "name": "Priscila Araújo",
+      "title": "Treino de roteiro",
+      "goal": "Construir uma base segura para os primeiros atendimentos.",
+      "style": "clarity",
+      "activity": "imprimir",
+      "time": "09:40",
+      "voice": "Eu fico mais segura com o roteiro do lado do teclado. Marco as palavras que troco.",
+      "proposal": "Posso imprimir um roteiro só pra praticar?"
+    },
+    "felipe_7": {
+      "name": "Felipe Campos",
+      "title": "Análise de pendências",
+      "goal": "Tratar os retornos com tranquilidade e instruções claras.",
+      "style": "respect",
+      "activity": "trabalhar",
+      "time": "14:30",
+      "voice": "Prefiro resolver um retorno por vez. Se vier cobrança no meio, eu começo de novo.",
+      "proposal": "Posso conferir os retornos antes de receber outro lote?"
+    },
+    "fabio_8": {
+      "name": "Fábio Souza",
+      "title": "Passagem de turno",
+      "goal": "Dar continuidade aos chamados que ficam abertos.",
+      "style": "clarity",
+      "activity": "imprimir",
+      "time": "16:30",
+      "voice": "Gosto de passar a fila no papel e conferir se alguém ficou sem resposta.",
+      "proposal": "Posso separar uma cópia das pendências pro turno seguinte?"
+    },
+    "luana_9": {
+      "name": "Luana Rodrigues",
+      "title": "Treino de desempenho",
+      "goal": "Consolidar resultados em blocos de esforço sustentável.",
+      "style": "pay",
+      "activity": "trabalhar",
+      "time": "10:50",
+      "voice": "Eu divido a meta em séries e acompanho o que fechei. Depois comparo com o incentivo.",
+      "proposal": "Posso reservar esta sequência pra bater minha meta?"
+    },
+    "jessica_10": {
+      "name": "Jéssica Silva",
+      "title": "Exploração profissional",
+      "goal": "Conhecer alternativas dentro da empresa sem comprometer os estudos.",
+      "style": "study",
+      "activity": "descansar",
+      "time": "15:15",
+      "voice": "Preciso de uns minutos sem fone pra conseguir pensar direito no que aprendi.",
+      "proposal": "Posso descansar um pouco antes de voltar à estação?"
+    },
+    "daniela_11": {
+      "name": "Daniela Martins",
+      "title": "Melhoria por comparação",
+      "goal": "Desenvolver repertório observando os colegas mais experientes.",
+      "style": "study",
+      "activity": "reuniao_rapida",
+      "time": "14:55",
+      "voice": "Quando alguém mostra dois atendimentos parecidos, eu entendo o que mudou no resultado.",
+      "proposal": "Posso levar dois exemplos pra gente comparar na sala?"
+    },
+    "caio_12": {
+      "name": "Caio Queiroz",
+      "title": "Orientação de operadores",
+      "goal": "Aprender a dar orientações precisas à equipe.",
+      "style": "listen",
+      "activity": "cafe",
+      "time": "10:25",
+      "voice": "Com um café eu sento pra ouvir a gravação de novo antes de apontar um erro.",
+      "proposal": "Posso buscar um café antes da segunda escuta?"
+    },
+    "ivan_13": {
+      "name": "Ivan Silva",
+      "title": "Autocontrole na linha",
+      "goal": "Evitar que o desgaste de uma chamada chegue à seguinte.",
+      "style": "respect",
+      "activity": "agua",
+      "time": "14:05",
+      "voice": "Eu preciso baixar a voz e tomar água quando a conversa esquenta.",
+      "proposal": "Posso tirar um instante pra água antes de aceitar outra ligação?"
+    },
+    "rodrigo_14": {
+      "name": "Rodrigo Moreira",
+      "title": "Organização de retornos",
+      "goal": "Cumprir o turno com tempo para os compromissos de casa.",
+      "style": "pace",
+      "activity": "trabalhar",
+      "time": "16:05",
+      "voice": "Eu antecipo as ligações de retorno. O que deixo pra última hora sempre demora mais.",
+      "proposal": "Posso cuidar só dos retornos no fim da tarde?"
+    },
+    "jefferson_15": {
+      "name": "Jefferson Gomes",
+      "title": "Calibração de qualidade",
+      "goal": "Aprender a reconhecer um bom atendimento em situações diferentes.",
+      "style": "study",
+      "activity": "reuniao_rapida",
+      "time": "09:55",
+      "voice": "Se dois monitores dão notas diferentes eu quero ouvir os dois na mesma sala.",
+      "proposal": "Posso levar um caso pra gente comparar as notas?"
+    },
+    "gabriela_16": {
+      "name": "Gabriela Rocha",
+      "title": "Mediação de conflitos",
+      "goal": "Evitar que uma divergência vire uma bronca no salão.",
+      "style": "respect",
+      "activity": "conversar",
+      "time": "11:15",
+      "voice": "Quando a pessoa começa a levantar a voz, eu peço um minuto e escuto os dois lados.",
+      "proposal": "Posso conversar com o pessoal antes de registrar a divergência?"
+    },
+    "hugo_17": {
+      "name": "Hugo Mendes",
+      "title": "Estudo de processos",
+      "goal": "Manter o trabalho e a formação compatíveis com o orçamento.",
+      "style": "pay",
+      "activity": "almocar",
+      "time": "12:25",
+      "voice": "Prefiro comer aqui. Já deixo a tarde organizada e não perco o horário da aula.",
+      "proposal": "Posso manter meu almoço na copa?"
+    },
+    "claudia_18": {
+      "name": "Cláudia Oliveira",
+      "title": "Iniciativa de aprendizagem",
+      "goal": "Provar que consegue assumir tarefas de maior responsabilidade.",
+      "style": "influence",
+      "activity": "trabalhar",
+      "time": "14:35",
+      "voice": "Aprendo quando me deixam conduzir a tarefa inteira e conferem comigo no fim.",
+      "proposal": "Posso cuidar de uma sequência completa de cadastros?"
+    },
+    "douglas_19": {
+      "name": "Douglas Costa",
+      "title": "Controle de esforço",
+      "goal": "Entender o custo do tempo gasto em cada contato.",
+      "style": "pay",
+      "activity": "agua",
+      "time": "11:35",
+      "voice": "Entre dois blocos eu tomo água e olho quanto tempo levei por chamada.",
+      "proposal": "Dá pra fazer minha pausa pra água na virada do bloco?"
+    },
+    "caio_20": {
+      "name": "Caio Cavalcanti",
+      "title": "Amostragem de chamadas",
+      "goal": "Fechar o relatório de qualidade dentro do expediente.",
+      "style": "pace",
+      "activity": "imprimir",
+      "time": "15:45",
+      "voice": "Eu preciso da amostra impressa cedo. Assim dá pra fechar as notas sem ficar até tarde.",
+      "proposal": "Posso adiantar a impressão da amostra?"
+    },
+    "paula_21": {
+      "name": "Paula Costa",
+      "title": "Observação comercial",
+      "goal": "Aprender com as abordagens de quem vende melhor.",
+      "style": "independence",
+      "activity": "conversar",
+      "time": "10:20",
+      "voice": "Pergunto como a pessoa faz a venda e depois adapto pro meu jeito.",
+      "proposal": "Posso ouvir uma dica de venda de outro operador?"
+    },
+    "debora_22": {
+      "name": "Débora Cavalcanti",
+      "title": "Continuidade da fila",
+      "goal": "Ter um ritmo previsível mesmo em dias de pico.",
+      "style": "clarity",
+      "activity": "almocar",
+      "time": "12:35",
+      "voice": "Se eu souber quem cobre meu posto, consigo almoçar sem ficar pensando na fila.",
+      "proposal": "Dá pra manter meu horário na copa hoje?"
+    },
+    "pedro_23": {
+      "name": "Pedro Rodrigues",
+      "title": "Controle de voz",
+      "goal": "Preservar a voz e a calma em chamadas longas.",
+      "style": "respect",
+      "activity": "agua",
+      "time": "15:10",
+      "voice": "Eu percebo quando a voz começa a falhar. É a hora de tomar água e respirar.",
+      "proposal": "Posso poupar a voz um instante no bebedouro?"
+    },
+    "ingrid_24": {
+      "name": "Ingrid Ribeiro",
+      "title": "Curiosidade por outras funções",
+      "goal": "Conhecer a operação além da própria estação.",
+      "style": "study",
+      "activity": "conversar",
+      "time": "15:55",
+      "voice": "Eu sempre pergunto o que acontece com o chamado depois que ele sai da minha tela.",
+      "proposal": "Posso ir perguntar o que acontece no próximo setor?"
+    },
+    "rafael_25": {
+      "name": "Rafael Souza",
+      "title": "Visibilidade de entregas",
+      "goal": "Mostrar quais soluções ajudaram a reduzir a fila.",
+      "style": "credit",
+      "activity": "reuniao_rapida",
+      "time": "14:20",
+      "voice": "Quero explicar como resolvi a chamada. Quando só olham a nota, ninguém vê o caminho.",
+      "proposal": "Posso mostrar minha solução na próxima reunião?"
+    }
+  }
+}

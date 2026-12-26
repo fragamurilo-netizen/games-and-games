@@ -15,11 +15,16 @@ extends RefCounted
 ## fala reescrita. As regras continuam decidindo o ato e a consequência; o modelo só muda as
 ## palavras. O prompt sai de persona_prompt() e já carrega os limites de conteúdo.
 
+const Continuity := preload("res://scripts/ai/conversation_memory.gd")
 const DATA := "res://data/ia/respostas.json"
 
 static var _data: Dictionary = {}
 
-var sim: OfficeSim = null
+# OfficeSim já mantém a IA e o diálogo vivos. Evita reter o elenco ao sair.
+var _office: WeakRef
+var sim: OfficeSim:
+	get:
+		return _office.get_ref() if _office != null else null
 var rng := RandomNumberGenerator.new()
 var company_id := ""
 var boss_female := false
@@ -35,7 +40,7 @@ static func data() -> Dictionary:
 
 
 func setup(s: OfficeSim, seed := 0) -> void:
-	sim = s
+	_office = weakref(s) if s != null else null
 	rng.seed = seed if seed != 0 else hash("dialogo|%d" % Time.get_ticks_usec())
 	if s != null:
 		company_id = str(s.company.get("id", ""))
@@ -56,11 +61,11 @@ func set_topic(e: Employee, tema: String) -> void:
 	c["turnos"] = 0
 
 
-func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}) -> Dictionary:
+func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}, parsed: Dictionary = {}) -> Dictionary:
 	var conv := conversation(e)
 	var tema: String = str(extra.get("tema", conv["tema"]))
 	var staff: Array = sim.staff if sim != null else extra.get("pessoas", [])
-	var p := IntentParser.parse(typed, staff, tema, e.id)
+	var p := parsed if not parsed.is_empty() else IntentParser.parse(typed, staff, tema, e.id)
 	var intent: String = p["intencao"]
 	# tom muda a leitura: palavrão pesado sem outra intenção forte é xingamento
 	if float(p["grosseria"]) >= 1.5 and not intent in ["xingar", "humilhar", "cobrar", "mandar_trabalhar", "ameacar", "demitir", "pedir_desculpa", "piada"]:
@@ -77,14 +82,29 @@ func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}) 
 	var day: int = sim.day if sim != null else int(extra.get("dia", 1))
 	var post := NpcMind.posture(e, day)
 	var vars := _vars(e, p, post, conv, papel, extra)
-	var act := choose_act(papel, tema, intent, vars)
+	var act := {}
+	if sim != null and papel == "chefe" and extra.is_empty():
+		act = Continuity.resolve(sim, e, p, post, tema, intent)
+		if not act.is_empty():
+			if act.id != "clarify":
+				intent = "dialogo_" + str(act.id)
+			act.acao = ""
+			if tema == "abordagem.retorno" or (tema == "abordagem.pedir_aumento" and act.id == "raise"):
+				act.tema = ""
+	if act.is_empty():
+		act = choose_act(papel, tema, intent, vars)
 	if act.is_empty():
 		act = choose_act(papel, tema, "nada", vars)
 	var reg := NpcVoice.register_for(e, company_id, post)
 	if act.has("registro"):
 		reg = str(act["registro"])
 	var fields := _fields(e, p, extra)
-	var line := NpcVoice.realize(str(act.get("fala", "")), e, reg, fields, rng, boss_female)
+	var line := ""
+	if act.has("line"):
+		# A memória já variou a resposta. Só faltam os campos da pessoa e do projeto.
+		line = act.line if act.id == "enredo" else NpcVoice.finish(act.line, e, reg, fields, rng, boss_female, true)
+	else:
+		line = NpcVoice.realize(str(act.get("fala", "")), e, reg, fields, rng, boss_female)
 	if line == "":
 		line = NpcVoice.realize("generico", e, reg, fields, rng, boss_female)
 	# lembrança puxa o assunto de antes ("Depois de ontem...")
@@ -98,6 +118,7 @@ func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}) 
 		var alt: Variant = backend.call(persona_prompt(e, papel, tema, typed, act, post), line)
 		if alt is String and (alt as String).strip_edges() != "":
 			line = alt
+	conv["last_reply"] = line
 	conv["turnos"] = int(conv["turnos"]) + 1
 	conv["ultimo_ato"] = str(act.get("id", ""))
 	conv["ultima_intencao"] = intent
@@ -213,6 +234,10 @@ func _vars(e: Employee, p: Dictionary, post: Dictionary, conv: Dictionary, papel
 	ctx["tem_alvo"] = 1.0 if alvo != "" else 0.0
 	ctx["rel_amizade"] = float(e.rel(alvo)["amizade"]) / 100.0 if alvo != "" else 0.0
 	ctx["rel_atracao"] = float(e.rel(alvo)["atracao"]) / 100.0 if alvo != "" else 0.0
+	var help := sim.social.recent_help(e.id, alvo, sim.day) if sim != null and alvo != "" else ""
+	ctx["peer_support"] = float(help == "support")
+	ctx["peer_review"] = float(help == "review")
+	ctx["peer_welcome"] = float(help == "welcome")
 	ctx["alvo_segredo"] = 0.0
 	if alvo != "" and sim != null and sim.by_id.has(alvo):
 		var o: Employee = sim.by_id[alvo]
@@ -229,8 +254,8 @@ func _vars(e: Employee, p: Dictionary, post: Dictionary, conv: Dictionary, papel
 	ctx["vida_assunto"] = 1.0 if p["vida"] != "" else 0.0
 	ctx["sabe_vida"] = 1.0 if str(p["vida"]) in e.conhecidos else 0.0
 	ctx["tem_filhos"] = 1.0 if int(e.vida.get("filhos", 0)) > 0 else 0.0
-	var ec := str(e.vida.get("estado_civil", ""))
-	ctx["comprometido"] = 1.0 if ec.begins_with("casad") or ec.begins_with("namor") or ec.begins_with("noiv") or ec.begins_with("uniao") else 0.0
+	var ec := e.relationship_status()
+	ctx["comprometido"] = 1.0 if ec.begins_with("casad") or ec.begins_with("namor") or ec.begins_with("noiv") or ec.begins_with("uniao") or ec == "noivo" else 0.0
 	ctx["estagiario"] = 1.0 if e.cargo.to_lower().contains("estagi") else 0.0
 	ctx["rival_existe"] = 1.0 if _rival(e) != null else 0.0
 	ctx["amigo_existe"] = 1.0 if _friend(e) != null else 0.0
@@ -244,6 +269,8 @@ func _vars(e: Employee, p: Dictionary, post: Dictionary, conv: Dictionary, papel
 
 func _fields(e: Employee, p: Dictionary, extra: Dictionary) -> Dictionary:
 	var f := {"eu": e.apelido, "cargo": e.cargo.to_lower()}
+	if e.mente.has("identity"):
+		f["personal_voice"] = e.mente.identity.voice
 	var fr := _friend(e)
 	var rv := _rival(e)
 	if fr != null:
@@ -263,7 +290,8 @@ func _fields(e: Employee, p: Dictionary, extra: Dictionary) -> Dictionary:
 	if not gl.is_empty():
 		f["hobby"] = str(gl[0].get("nome", "")).to_lower()
 	var nf := int(e.vida.get("filhos", 0))
-	f["filhos"] = "meu filho" if nf == 1 else ("o caçula" if nf > 1 else "")
+	if nf > 0:
+		f["filhos"] = "meu filho" if nf == 1 else "o caçula"
 	if sim != null and not sim.projects.is_empty():
 		f["projeto"] = str(sim.projects[0].get("nome", "o projeto"))
 		f["cliente"] = str(sim.projects[0].get("cliente", "o cliente"))

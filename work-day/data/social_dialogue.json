@@ -1,26 +1,346 @@
 {
- "common_interest": {
-  "open": ["{nome}, vi que você também curte {assunto}. Como começou?", "A gente nunca conversou direito sobre {assunto}, né?"],
-  "answer": ["Fui me interessando aos poucos. Depois te mostro uma coisa que eu gosto.", "É uma das poucas coisas que me fazem desligar do trabalho."],
-  "close": ["Depois a gente retoma. Vou voltar pra minha mesa.", "Gostei de conversar sobre isso. Te vejo mais tarde."]
+ "_doc": "Cada cena contém uma pergunta, a resposta e a réplica de quem começou. O quarto campo opcional seleciona uma retomada nos próximos dias. Uma recusa substitui as duas últimas falas.",
+ "welcome": {
+  "activity":"conhecendo a equipe",
+  "guides":{
+   "independence":["Eu abro a primeira pasta com você. Depois te deixo à vontade.", "Perfeito. Se eu empacar, te chamo."],
+   "influence":["A equipe combina primeiro. Se mudar a ordem, a chefia avisa.", "Então ouço o pessoal antes de começar."],
+   "credit":["Cada um mostra a parte que fez. Quer ver a minha?", "Quero. Assim já vejo como apresentar a minha."],
+   "listen":["Claro. Vamos começar por quem senta perto de você.", "Ótimo. Eu sou péssimo(a) pra guardar nome."],
+   "clarity":["Confere o pedido e o prazo. Nessa ordem, pra não levar susto.", "Já anotei os dois aqui."],
+   "pace":["A gente reveza. Combina com a outra mesa antes de ir.", "Valeu. Vou ver com eles qual horário está livre."],
+   "respect":["Pode me chamar. Se precisar, a gente fala num canto.", "Bom saber. Ainda estou pegando o jeito."],
+   "study":["Mostro. Olha essa aqui. Repara em como o pedido ficou claro.", "Ah, agora entendi o que entra nessa parte."],
+   "pay":["A gente confere o resultado do mês com a chefia.", "Vou perguntar quando fecham a conta. Valeu."]
+  },
+  "memory":"{nome} ajudou na adaptação ao escritório.",
+  "effects":{"estresse":-6,"motivacao":4}
  },
- "project": {
-  "open": ["{nome}, você também acha que {assunto} apertou de uma vez?", "Você separou um tempo pra revisar {assunto}? Aqui fiquei com uma dúvida."],
-  "answer": ["Também vi. Acho melhor organizar por partes antes de prometer um prazo.", "Vale revisar com calma, senão vira retrabalho pro resto da equipe."],
-  "close": ["Faz sentido. Vou olhar isso antes de seguir.", "Obrigado(a) pela ideia. Volto nisso depois de conferir."]
+ "support": {
+  "activity":"oferecendo apoio a um colega",
+  "scenes":[
+   ["{nome}, eu vi. Quer que eu fique aqui um pouco?", "Quero. Só não me pede pra contar tudo de novo.", "Nem precisa. Eu fico aqui."],
+   ["Se quiser sair um minuto, eu te faço companhia.", "Pode ser. Aqui todo mundo fica olhando.", "Vamos com calma. Você escolhe onde."],
+   ["Tá dando pra respirar aí?", "Melhor agora. Minha mão ainda tá tremendo.", "Espera passar. A gente conversa depois."],
+   ["{nome}, você quer falar ou só ficar em silêncio?", "Silêncio. Mas fica um pouquinho?", "Fico, claro."],
+   ["Aquilo foi pesado. O que você precisa agora?", "De uns minutos sem ninguém me cobrar nada.", "Então a gente deixa o resto pra depois."],
+   ["Se decidir ir ao RH, quer companhia?", "Talvez. Quero pensar primeiro.", "Sem pressa. Você sabe onde me achar."],
+   ["{nome}, posso perguntar como você tá?", "Tô com raiva. Se eu falar agora, vou gritar.", "Eu entendo. Não precisa responder agora."],
+   ["Quer que eu te ajude a pôr as ideias em ordem?", "Quero. Eu até esqueci o que ia fazer.", "Vamos lembrar só da primeira coisa, então."],
+   ["Se quiser, eu te escuto. Quer desabafar?", "Só se ficar entre nós.", "Claro. Essa conversa fica aqui."],
+   ["Passando pra saber de você. Como tá a cabeça?", "Uma confusão. Tô lendo a mesma linha faz tempo.", "Solta esse papel um pouco. Eu espero."]
+  ],
+  "memory":"{nome} veio oferecer apoio depois da bronca.",
+  "effects":{"estresse":-7,"humor":4}
  },
- "break": {
-  "open": ["{nome}, conseguiu tirar cinco minutos pra respirar hoje?", "Você está com tempo pra uma pausa curta, {nome}?"],
-  "answer": ["Agora dá. Daqui a pouco junto minhas coisas e volto.", "Pouco, mas eu estava precisando de conversa de corredor."],
-  "close": ["Bom fazer uma pausa de verdade. Volto já.", "Até já. Vou aproveitar antes que o dia aperte."]
+ "review": {
+  "activity":"pedindo uma revisão",
+  "scenes":[
+   ["{nome}, se fosse você, por onde começava a revisão?", "Pelo fim. É onde eu mais erro quando tô com pressa.", "Faz sentido. Vou ler de trás pra frente."],
+   ["Você consegue entender isso de primeira?", "Só na segunda leitura. Começa pela última frase.", "Boa. Vou puxar ela pra cima."],
+   ["Tem um número aqui que não fecha. Olha comigo?", "Compara as datas. Uma é de ontem.", "Nossa, tava bem na minha cara."],
+   ["Me mostra como você confere o que já fez?", "Marco a lápis o que ficou pendente. Aqui, ó.", "Gostei. Eu ando marcando até coisa pronta."],
+   ["Tô em dúvida entre essas duas versões.", "Na curta dá pra ver logo o que mudou.", "Então fica a curta. Valeu."],
+   ["{nome}, lê só esse trecho pra mim, em voz alta?", "Olha como falta ar no meio.", "Ouvi. Vou quebrar a frase ali."]
+  ],
+  "companies":{
+   "agencia":[
+    ["Esse título ainda funciona no celular?", "Só até a segunda linha. A marca sumiu lá embaixo.", "Vou tirar essa palavra e testar de novo."],
+    ["O olho vai primeiro pra onde nessa peça?", "Pra foto. Só depois eu vi o botão.", "Era o que eu temia. Vou mexer no contraste."],
+    ["Lê esse anúncio sem olhar a imagem?", "Achei que era outra marca.", "Opa. Então ainda falta acertar o tom."],
+    ["Essa cor no papel ficou estranha ou sou eu?", "Na prova tá mais escura que na tela.", "Ainda bem que pedi a prova."]
+   ],
+   "advocacia":[
+    ["Você entende de quem é essa assinatura?", "Pela rubrica, não. Olha o nome na procuração.", "Boa. Vou conferir antes de juntar."],
+    ["{nome}, esse anexo ficou na ordem certa?", "O índice aponta pra folha seguinte.", "Bem visto. Vou acertar a numeração."],
+    ["Tem duas datas no rodapé. Qual eu confirmo?", "Volta ao documento original. Aqui só tem a cópia.", "Vou comparar lado a lado."],
+    ["Dá pra acompanhar essa sequência de fatos?", "Eu colocaria a data antes de cada um.", "Assim fica mais fácil conferir. Obrigado(a)."]
+   ],
+   "atendimento":[
+    ["Fala essa abertura pra eu ouvir como fica?", "Até o cliente poder dizer oi, já esqueci meu nome.", "Tá comprida mesmo. Vou encurtar."],
+    ["Essa anotação dá pra entender no próximo turno?", "Faltou só explicar por que a pessoa ligou de volta.", "Verdade. Vou completar agora."],
+    ["Se eu disser isso aqui, o cliente entende?", "Eu trocaria a sigla pelo nome inteiro.", "Boa. Nem eu lembrava o que ela queria dizer."],
+    ["Onde eu vejo se já tem protocolo aberto?", "Abre o histórico antes de começar outro.", "Achei. Ia fazer tudo em dobro."]
+   ]
+  },
+  "memory":"{nome} ajudou a revisar uma entrega.",
+  "effects":{"estresse":-3,"motivacao":3}
  },
- "resume": {
-  "open": ["{nome}, lembrei do nosso papo sobre {assunto}. Você pensou mais naquilo?", "Queria ouvir o resto do que você falou de {assunto} da outra vez."],
-  "answer": ["Pensei sim. Na hora não consegui terminar, mas agora posso contar.", "Ainda estou digerindo aquilo. Fiquei feliz que você lembrou."],
-  "close": ["Não precisa fechar o assunto agora. Continuamos outro dia.", "Pronto, agora entendi melhor. Valeu por retomar."]
+ "project":{
+  "scenes":[
+   ["{nome}, você viu o prazo de “{assunto}”?", "Vi. Eu separaria um tempo só pra conferir.", "Vou deixar a última parte da tarde livre.","review"],
+   ["Tô com duas versões de “{assunto}” abertas.", "Olha o horário de cada uma. O nome engana.", "Ainda bem que eu perguntei.","files"],
+   ["No projeto “{assunto}”, o que você faria primeiro?", "A parte que depende de outra pessoa.", "Verdade. O resto eu consigo tocar sozinho(a)."],
+   ["Você já olhou “{assunto}” com calma?", "Só por cima. Tem alguma parte que te preocupa?", "O prazo. Vou conferir o que ainda falta."],
+   ["{nome}, me ajuda a dividir essa entrega?", "Vamos separar o que tá pronto do que ainda é rascunho.", "Eu começo pelos rascunhos."],
+   ["Você prefere receber tudo junto ou aos poucos?", "Aos poucos. Se tiver erro, a gente pega cedo.", "Fechado. Te mostro a primeira parte.","review"],
+   ["Será que dá pra explicar esse projeto em uma linha?", "Tenta me contar sem ler.", "Tá. Já vi que preciso cortar umas três coisas."],
+   ["Quando você lê “{assunto}”, o que te vem à cabeça?", "A quantidade de gente que precisa dar o aval.", "Vou conferir quem falta antes de fechar."],
+   ["Qual nome a gente põe na pasta de “{assunto}”?", "O do projeto e a data. Sem inventar.", "Tá. Nada de “final de verdade” dessa vez.","files"],
+   ["Posso te mandar uma dúvida sobre “{assunto}”?", "Manda só o trecho. No arquivo inteiro eu me perco.", "Vou marcar em amarelo."],
+   ["{nome}, alguém mais vai ler isso antes de sair?", "Pede pra alguém que não viu a primeira versão.", "Boa. Eu já tô lendo de cabeça.","review"],
+   ["O que dá mais trabalho, começar ou fechar?", "Fechar. Toda vez eu acho um detalhe.", "Então vou guardar tempo pro último detalhe."],
+   ["Tô tentando fazer duas partes ao mesmo tempo.", "Escolhe uma. Eu espero a outra.", "Valeu. Tava errando nas duas já."],
+   ["No “{assunto}”, você anota as dúvidas onde?", "Na própria pasta. Se eu deixar no caderno, já era.", "Vou fazer o mesmo.","files"]
+  ],
+  "voices":{
+   "influence":["Antes de prometer outra data, vamos ouvir o pessoal?", "Principalmente quem vai fazer a última parte.", "Boa. Vou começar por lá."],
+   "credit":["Será que dá pra mostrar como a gente chegou nisso?", "Guarda a primeira versão. Faz diferença ver as duas.", "É. No final parece que saiu pronto.","files"],
+   "independence":["Se me derem meia hora sem chamada, eu resolvo.", "Quer que eu junte as dúvidas pra depois?", "Por favor. Uma de cada vez me quebra."],
+   "study":["Posso ver como ficou a última entrega parecida?", "Pode. Pega a que tem comentários na lateral.", "É dessa que eu preciso."],
+   "listen":["Você tá conseguindo acompanhar tanta mudança?", "Tô. Só queria que avisassem todo mundo de uma vez.", "Vou sugerir isso na próxima conversa."],
+   "respect":["Se tiver algo errado na minha parte, me chama aqui?", "Pode deixar. Eu te mostro em particular.", "Obrigado(a). Assim eu consigo prestar atenção."],
+   "pay":["Você sabe como vão contar essa entrega na meta?", "Melhor perguntar antes de dividir o trabalho.", "Isso. Não quero surpresa no fechamento."],
+   "pace":["Você acha que ainda dá pra sair no horário?", "Se a gente parar de refazer o começo, dá.", "Então vou até o fim e só depois reviso.","review"],
+   "clarity":["{nome}, tem alguma coisa que ficou sem dono?", "Confere quem vai mandar a versão fechada.", "Era isso que eu tinha esquecido."]
+  },
+  "companies":{
+   "agencia":[
+    ["Como é que eu ponho mais texto nesse espaço?", "Aumenta a arte ou corta o texto. Milagre eu não faço.", "Tá bom, vou negociar o corte."],
+    ["O cliente vai ver isso no celular ou no telão?", "Começa pelo celular. No telão tudo parece lindo.", "Justo. Vou testar na tela pequena.","screen"],
+    ["Você conhece alguém que leia a legenda até o fim?", "Minha mãe. Mas só porque sabe que fui eu que escrevi.", "Então a ideia tem que vir na primeira linha."],
+    ["Tá com cara de anúncio demais?", "Um pouco. Como você falaria isso pra um amigo?", "Com metade das palavras, pra começar."],
+    ["Você mandaria as três ideias ou só a favorita?", "Duas. Se mandar três, vão pedir pra misturar.", "E aí nasce a quarta, a pior de todas."],
+    ["Quem foi que inventou o arquivo “final dois”?", "Alguém que ainda acreditava no “final um”.", "Vou salvar com a data e pronto.","files"],
+    ["{nome}, essa cor briga com a marca?", "Na tela, não. Imprime antes de bater o martelo.", "Vou tirar uma prova pequena.","screen"],
+    ["Como eu explico esse conceito sem a apresentação?", "Pega um guardanapo. Se couber nele, tá bom.", "Vou precisar de uma caneta mais fina."],
+    ["Dá pra pedir opinião antes de terminar a peça?", "Mostra em preto e branco. Aí ninguém discute a cor.", "Essa eu vou guardar."],
+    ["Você lê o pedido do cliente antes ou depois das referências?", "Antes. Senão eu me apaixono pela ideia errada.", "Chegou tarde. Já gostei de duas."],
+    ["Esse prazo inclui a volta do cliente?", "Essa é a pergunta que eu queria ouvir na reunião.", "Vou confirmar antes de passar pro pessoal."],
+    ["A gente mostra o resultado ou conta a história primeiro?", "Abre com o resultado. Depois conta como chegou lá.", "Vou inverter os dois primeiros slides."]
+   ],
+   "advocacia":[
+    ["{nome}, quando uma cópia vira original nesse arquivo?", "Nunca. Confere a assinatura antes de juntar.", "Vou deixar as duas separadas."],
+    ["Dá pra tirar metade desses “considerando”?", "Metade? Eu tiraria todos, menos o primeiro.", "Vai sobrar uma página inteira."],
+    ["Onde você guarda a confirmação do protocolo?", "Na mesma pasta da peça. Separa por data.", "Vou conferir se a minha ficou lá.","files"],
+    ["Essa pilha toda precisa ir pra reunião?", "Leva o índice e deixa os anexos por perto.", "Minha coluna agradece."],
+    ["Você também põe o prazo no papel?", "Papel, agenda e um alarme que me dá susto.", "Vou adotar o alarme."],
+    ["Se o cliente perguntar, dá pra explicar sem latim?", "Dá. Começa pelo que muda pra ele.", "Melhor mesmo. O resto fica na peça."],
+    ["{nome}, você costuma conferir as folhas uma a uma?", "Depois que achei uma página de outro caso, sempre.", "Tá. Vou começar pela primeira.","review"],
+    ["A gente leva a minuta com as alterações marcadas?", "Leva as duas. Na limpa fica mais fácil ler.", "Vou separar as cópias agora.","files"],
+    ["Como você não se perde em tanto anexo?", "Eu numero antes de dar nome.", "Eu faço ao contrário. Vou testar assim."],
+    ["Essa referência precisa do trecho inteiro?", "Só a parte que sustenta o argumento.", "Melhor. Eu já estava perdendo o fio."],
+    ["Você começa pela peça ou pelos documentos?", "Pelos documentos. A memória dá cada rasteira…", "Vou abrir a pasta primeiro."],
+    ["Ler em voz alta ajuda mesmo?", "Ajuda. Se faltar ar, tá faltando um ponto.", "Então esse parágrafo vai virar três."]
+   ],
+   "atendimento":[
+    ["{nome}, como você explica a espera sem prometer horário?", "Eu digo o que falta conferir. Aí a pessoa sabe por que espera.", "Bem melhor que pedir só mais um minutinho."],
+    ["Você lê o histórico todo antes de responder?", "Começo pelo último contato. Depois volto se precisar.", "Assim ninguém tem que contar tudo de novo."],
+    ["Como é que você anota tudo sem parar de ouvir?", "Anoto só as palavras que mudam o pedido.", "Eu tento escrever a conversa inteira. Tá aí o erro."],
+    ["{nome}, como você faz pra não falar rápido demais?", "Espero a pessoa terminar. A pressa cai pela metade.", "Vou tentar isso na próxima."],
+    ["Quando a pessoa pergunta teu nome pela terceira vez…", "Eu repito devagar. Por telefone até meu nome muda.", "Comigo trocam até o sobrenome."],
+    ["Você acha ruim usar a mesma abertura toda vez?", "Só se a gente esquecer de ouvir a resposta.", "Essa parte devia vir escrita no roteiro."],
+    ["A ligação acaba e eu continuo falando no embalo.", "Eu já agradeci a preferência pro micro-ondas.", "E ele respondeu com três apitos, aposto."],
+    ["Eu sempre me perco quando pedem o protocolo de novo.", "Deixa o número numa linha só, bem em cima.", "Boa. Meu olho vai direto nele."],
+    ["Precisa passar a ligação ou dá pra resolver aqui?", "Olha a categoria primeiro. Às vezes é com a gente.", "Vou conferir antes de transferir."],
+    ["Você sabe se esse retorno entra na conta do turno?", "Depende de quem fecha o chamado.", "Então vale conferir antes de passar a fila."],
+    ["Tenho medo de esquecer alguma coisa no registro.", "Lê como se fosse receber o caso amanhã.", "Nossa. Desse jeito já achei o que faltou.","review"],
+    ["Você também se assusta com o próprio áudio?", "Eu me escuto e penso que liguei pro número errado.", "Ainda bem que não sou só eu."]
+   ]
+  }
  },
- "boundary": {
-  "answer": ["Agora eu não consigo parar. Falamos depois?", "Me desculpa, mas eu preciso terminar isso primeiro.", "Prefiro deixar esse assunto pra uma hora mais tranquila."],
-  "close": ["Tudo bem. Depois conversamos.", "Entendi. Não vou insistir."]
+ "break":{
+  "topic":"o intervalo",
+  "scenes":[
+   ["Qual foi a última vez que você levantou da cadeira?", "Conta quando fui buscar a cadeira?", "Então tá na hora.","seat"],
+   ["Você também ouviu um celular vibrando?", "É o meu estômago. Já tá no modo silencioso.", "Pior que o meu vai responder.","lunch"],
+   ["Será que ainda tem café?", "Se tiver, deve dar pra passar no pão.", "Vou de água.","coffee"],
+   ["Faz um favor, olha lá pra janela.", "Nossa, eu nem tinha reparado no céu hoje.", "Eu também não. Faz bem olhar longe.","sky"],
+   ["{nome}, você tem uma caneta sobrando?", "Até tenho. Mas ela só escreve de lado.", "Ótima. A minha nem isso.","pen"],
+   ["Sabe aquela sensação de esquecer alguma coisa?", "Sei. Eu vim aqui buscar… alguma coisa.", "Pronto. Agora somos dois."],
+   ["Tá frio aqui ou sou eu?", "Eu vim de blusa. Já conheço esse andar.", "Amanhã eu trago uma.","air"],
+   ["Qual é a sua técnica pra soltar o pescoço?", "Eu giro devagar até parar de fazer barulho.", "Melhor eu ir com calma, então."],
+   ["O elevador também para em todo andar com você?", "Menos no meu quando eu tô esperando.", "Ele faz de propósito.","lift"],
+   ["Você conhece uma padaria boa aqui perto?", "Conheço. A que fica depois do ponto.", "Vou experimentar quando sair.","lunch"],
+   ["{nome}, você usa a caneca daqui?", "Eu trouxe uma minha. Na dúvida é mais fácil.", "Vou trazer também.","coffee"],
+   ["Que horas você acha que são? Sem olhar.", "Pelo meu cansaço? Amanhã.", "Era esse o meu palpite."],
+   ["Tô com uma música na cabeça desde cedo.", "Não canta! Senão eu levo pra casa também.", "Tudo bem. Vou sofrer em silêncio.","music"],
+   ["Quer saber de uma coisa boa?", "Se for comida, quero duas.", "Era só uma pausa, mas valeu a tentativa."],
+   ["{nome}, você já decorou todos os ramais?", "Só o meu. E às vezes eu colo.", "Menos mal. Eu ainda troco dois."],
+   ["Você é do time que lava a caneca na hora?", "Sou do time que se arrepende mais tarde.", "Aquela crosta é de respeito.","coffee"],
+   ["Tá sentindo esse cheiro de comida?", "Tô. E agora eu não consigo pensar em outra coisa.", "Devia ser proibido chegar até a mesa.","lunch"],
+   ["Você já pensou em trabalhar perto de uma janela?", "Já. Eu ia contar os ônibus o dia inteiro.", "Eu ia escolher um e imaginar onde ele vai.","sky"],
+   ["Cheguei aqui e esqueci a pergunta.", "Volta dois passos. Comigo funciona.", "Ah! Era sobre o almoço.","lunch"],
+   ["Você conhece o pessoal do outro andar?", "De vista. No elevador todo mundo vira especialista em tempo.", "E hoje eu nem sei se faz sol.","lift"]
+  ],
+  "voices":{
+   "independence":["Tirei o fone e o mundo ainda tá aqui.", "A gente tentou fazer silêncio. Durou pouco.", "Dois minutos já é recorde.","music"],
+   "influence":["Uma pausa sem ninguém puxar reunião. Será que dá?", "Se você não começar, eu não começo.", "Justo. Assunto encerrado."],
+   "credit":["Você reparou no detalhe que eu mudei?", "Reparei que você tá esperando eu reparar.", "Poxa. Disfarcei tão bem."],
+   "listen":["E aí, {nome}? Como vai esse lado da sala?", "Tô precisando mais de companhia que de café.", "Então fico aqui com você."],
+   "clarity":["Tem um papel grudado na minha mesa dizendo “lembrar”.", "Lembrar do quê?", "Era o que eu ia perguntar.","pen"],
+   "pace":["Eu pisquei e o relógio andou uma hora.", "Ensina isso pra ele no fim do dia.", "Bem que eu queria."],
+   "respect":["Posso passar uns minutos aqui com você?", "Claro. Só vamos falar baixo.", "Combinado. Minha cabeça também tá cheia."],
+   "study":["{nome}, todo mundo já sabe onde fica tudo?", "Eu ainda abro a gaveta errada.", "Isso me conforta."],
+   "pay":["Onde ainda dá pra almoçar sem gastar o vale inteiro?", "De marmita, se a gente for sincero.", "Tá na hora de eu aprender a cozinhar.","lunch"]
+  },
+  "companies":{
+   "agencia":[
+    ["Como você explica em casa o que a gente faz?", "Eu mostro um anúncio. Aí perguntam se fui eu que apareci.", "Pelo menos perguntam."],
+    ["Aquela cor é azul ou verde?", "Se eu disser turquesa, a discussão acaba?", "Agora somos três opiniões.","screen"],
+    ["Só aqui a gente discute vírgula até no almoço.", "Eu gosto da vírgula. É quando dá pra mastigar.", "Boa. Vou usar mais."],
+    ["Já viu uma propaganda nossa por aí?", "Já. Tava no ônibus e quase perdi meu ponto.", "Eu tiraria foto e perderia mesmo."],
+    ["Me promete uma coisa? Nada de falar em tendência.", "Tá. Quer saber o que tá na moda?", "Muito engraçado, {nome}."],
+    ["Qual foi a última foto que você tirou?", "De uma embalagem no mercado. Vício de trabalho.", "A minha foi de uma placa torta."],
+    ["Você também avalia a fonte do cardápio?", "Só quando eu esqueço os óculos.", "Eu já pedi dois pratos por causa disso."],
+    ["Por que o café da foto é mais bonito que o nosso?", "Porque ele não tá aqui desde as oito.", "Ah, isso explica.","coffee"]
+   ],
+   "advocacia":[
+    ["É falta de educação corrigir o contrato da academia?", "Só se você cobrar pela revisão.", "Então vou deixar quieto."],
+    ["Quer ouvir meu argumento a favor de uma pausa?", "Dispenso. Já estou convencido(a).", "Melhor decisão do dia."],
+    ["Você chama todo mundo de doutor fora daqui também?", "Só o meu dentista. Ele faz questão.", "Eu quase chamei o porteiro hoje."],
+    ["Como é que você acha sua pasta no meio de tantas?", "Fita colorida. Muito mais útil que minha letra.", "Vou copiar a ideia.","files"],
+    ["Você ainda lê por diversão?", "Leio. Desde que não tenha rodapé.", "Nem anexo."],
+    ["A caneta azul sumiu de novo?", "A minha tem nome e mesmo assim passeia.", "Tem vida própria.","pen"],
+    ["A gente podia ter um intervalo sem papel.", "Começa guardando esse que tá na sua mão.", "Nem percebi que trouxe."],
+    ["Qual o peso dessa pasta?", "Com os grampos? Prefiro não saber.", "É meu exercício do dia."]
+   ],
+   "atendimento":[
+    ["Minha orelha tá com o formato do fone.", "Troca de lado. Aí fica igual.", "Obrigado(a) pelo apoio moral."],
+    ["Atendi minha mãe com o nome da empresa.", "E ela?", "Pediu pra falar com a supervisão."],
+    ["Você também ouve a musiquinha mesmo sem o fone?", "Ouço. Já tô na segunda estrofe.", "Não canta, por favor.","music"],
+    ["Tem um minuto pra eu ouvir uma voz sem chiado?", "Um minuto eu tenho. Chiado eu não garanto.", "Já é um avanço."],
+    ["Como é que você descansa a voz?", "Um copo de água e cinco minutos sem falar.", "Entendi a indireta."],
+    ["Você também sorri quando atende o telefone?", "Sorrio. A pessoa percebe pelo jeito que sai o bom dia.", "Vou testar quando voltar."],
+    ["Já pensou se a gente tivesse tecla de pausa em casa?", "Eu queria era a de silenciar a obra do vizinho.", "Aí eu comprava duas."],
+    ["Qual é a frase que você mais gosta de ouvir?", "“Era só isso, muito obrigado.”", "Essa é linda mesmo."]
+   ]
+  }
+ },
+ "common_interest":{
+  "scenes":[
+   ["Como começou esse gosto por {assunto}, {nome}?", "Uma pessoa da família. Eu fui só pra acompanhar.", "E agora é você que arrasta os outros, né?"],
+   ["Quanto tempo você consegue guardar pra {assunto}?", "Menos do que eu queria. Dez minutos já me mudam o dia.", "É melhor do que esperar sobrar uma tarde."],
+   ["Se eu quisesse começar em {assunto} do zero, qual a dica?", "Não compra nada no primeiro dia.", "Tarde demais."],
+   ["Você tem com quem conversar sobre {assunto}?", "Em casa já não me aguentam mais.", "Aqui tem uma pessoa interessada."],
+   ["Sabia que eu também curto {assunto}?", "Não! E eu aqui tentando achar assunto com você.", "Pronto. Agora vai faltar tempo."],
+   ["Você fala de {assunto} e até muda o olhar.", "É que eu esqueço a hora.", "Me acontece a mesma coisa."]
+  ],
+  "interests":{
+   "corrida":[
+    ["Você corre com música ou sem?", "Sem. Eu gosto de ouvir o bairro acordando.", "Queria ter essa coragem de manhã."],
+    ["Até onde vai a sua corrida?", "Depende do cheiro da padaria no caminho.", "A minha ia durar dois quarteirões."]
+   ],
+   "academia":[
+    ["Qual exercício você deixa sempre pro fim?", "O que tiver fila. Torcendo pra não dar tempo.", "Essa técnica eu conheço."],
+    ["Como você faz pra não faltar no treino?", "Eu já saio de casa com a mochila pronta.", "A minha tá pronta desde terça."]
+   ],
+   "futebol":[
+    ["Você grita com a televisão em dia de jogo?", "Só quando o técnico não me ouve.", "Então é o jogo inteiro."],
+    ["Você também não troca de lugar se o time tá ganhando?", "Uma vez eu vi um jogo inteiro em pé na porta.", "E aí falam que torcedor não faz esforço."]
+   ],
+   "games":[
+    ["Qual foi a sua sessão mais curta de videogame?", "Três minutos. Acabou a bateria do controle.", "Essa conta como derrota."],
+    ["No jogo, você vai direto pra missão?", "Eu? Levo meia hora escolhendo o cabelo.", "E ainda tem a roupa depois."],
+    ["Dá pra jogar em dupla sem brigar?", "Dá. Eu pilhando e a outra pessoa respirando fundo.", "Acho que vou esperar a próxima rodada."]
+   ],
+   "leitura":[
+    ["Você larga um livro pela metade?", "Largo. Tem livro bom demais esperando.", "Era a autorização que eu precisava."],
+    ["Você empresta livro com as suas anotações?", "Empresto. Gosto quando devolvem com uma resposta.", "Gostei disso. Tenho um pra te mostrar."]
+   ],
+   "series":[
+    ["Você assiste à abertura da série toda vez?", "Só se a música for boa.", "Lá em casa a gente até canta.", "music"],
+    ["Quando você diz só mais um episódio, é pra valer?", "É. Eu só esqueço de desligar o próximo.", "Aquele botão aparece rápido demais."]
+   ],
+   "culinaria":[
+    ["Você mede as coisas quando cozinha?", "Só na primeira vez. Depois é no olho.", "Meu olho é péssimo pra sal."],
+    ["Você lava a louça enquanto cozinha?", "Só quando acaba a colher limpa.", "Lá em casa a gente chama isso de emergência."]
+   ],
+   "musica":[
+    ["Você sabe a letra toda ou só o refrão?", "Invento o meio com bastante confiança.", "A gente dava uma dupla.", "music"],
+    ["Você também repete a música quando perde a melhor parte?", "Volto pro começo se alguém falar no solo.", "Então vou esperar terminar pra pedir o café.", "music"]
+   ],
+   "viagem":[
+    ["Você planeja a viagem toda antes de ir?", "Só onde vou dormir. O resto eu descubro andando.", "Melhor jeito de achar comida boa."],
+    ["Qual é a primeira coisa que você faz quando chega de viagem?", "Na volta? Prometo levar menos mala na próxima.", "Da próxima vez eu vou de mochila."]
+   ],
+   "plantas":[
+    ["Você conversa com suas plantas?", "Só com as que tão me dando trabalho.", "As minhas iam pedir silêncio."],
+    ["Se eu te der uma muda, você tem onde pôr?", "No chão já não cabe. Dá pra pendurar?", "A gente arruma um gancho."],
+    ["Como é que eu sei se a planta tá pedindo água?", "Põe o dedo na terra. Você rega todo dia?", "Regava. Acho que já entendi."]
+   ],
+   "fotografia":[
+    ["{nome}, o que você mais gosta de fotografar?", "Gente quando esquece da câmera.", "Eu gosto da luz no fim da tarde.", "sky"],
+    ["Quanto tempo você leva pra escolher uma foto?", "Mais do que pra tirar as outras cinquenta.", "Eu sempre acabo voltando pra primeira."]
+   ],
+   "religiao":[
+    ["O que você mais gosta de fazer na igreja?", "Ajudar a organizar as coisas. Conheço muita gente assim.", "Também gosto dessa parte."],
+    ["Tem algum lugar onde você gosta de ir pra rezar?", "Tem uma capelinha no caminho de casa. É tão quieta.", "Se um dia você quiser companhia, me avisa."]
+   ],
+   "balada":[
+    ["Quando a pista enche, você chega ou vai embora?", "Eu já tô lá desde a passagem de som.", "Aí sim."],
+    ["Você volta pra pista se tocar a sua música?", "Volto até se já estiver na fila do caixa.", "Então é só pedir pro DJ."]
+   ],
+   "cachorros":[
+    ["Você também para pra ver cachorro na rua?", "Já perdi um ônibus por causa disso.", "Totalmente compreensível."],
+    ["Você também sabe o nome dos cachorros da sua rua?", "Sei. Dos vizinhos eu tô aprendendo.", "Lá em casa é o pai da Mel e a mãe do Bob."]
+   ],
+   "investimentos":[
+    ["Você olha o saldo todo dia?", "Eu olho. Mudar alguma coisa é outra história.", "Eu prefiro esperar fechar o mês."],
+    ["Lembra a primeira coisa pra qual você guardou dinheiro?", "Uma bicicleta. Demorou um ano inteiro.", "Ver a conta crescer deve ter sido bom."],
+    ["Você usa planilha pra cuidar do dinheiro?", "Uso um caderninho. Se eu abrir mais uma planilha hoje...", "Entendi. Nem vou mostrar a minha."]
+   ],
+   "artesanato":[
+    ["Você consegue conversar enquanto faz crochê?", "Até alguém perguntar quantos pontos faltam.", "Prometo não perguntar."],
+    ["Você dá de presente o que faz ou guarda?", "Faço pensando na pessoa. Se eu guardar, fica com a cara dela.", "É um jeito bonito de escolher presente."]
+   ],
+   "carros":[
+    ["Você reconhece carro só pelo barulho?", "O do meu vizinho eu reconheço de longe.", "Imagino o tamanho do escapamento."],
+    ["Qual foi a última vez que você lavou o carro?", "Foi só eu terminar que o tempo virou.", "Então foi você que trouxe essa chuva.", "sky"],
+    ["Você é do tipo que lê o manual do carro?", "Só quando acende uma luz que eu nunca vi.", "Eu ainda procuro pelo desenho."]
+   ],
+   "politica":[
+    ["Você lê notícia antes do café?", "Depois. Uma emoção por vez.", "Eu devia fazer isso também.", "coffee"],
+    ["Na sua família dá pra conversar de política?", "Dá. Só precisa ter hora pra acabar.", "Vou levar essa proposta pro nosso grupo."]
+   ]
+  }
+ },
+ "resume":{
+  "scenes":[
+   ["{nome}, ainda tô pensando no que você disse sobre {assunto}.", "Qual parte?", "A que me fez mudar de ideia. Não vou te dar esse gosto duas vezes."],
+   ["A gente ficou no meio de um papo sobre {assunto}.", "Foi mesmo. Eu ia perguntar como você faz.", "Vamos trocar. Eu te conto e depois é sua vez."],
+   ["Lembra quando a gente falou de {assunto}?", "Lembro. Até pensei em te chamar pra continuar.", "Pois eu vim primeiro."],
+   ["{nome}, posso retomar aquele papo sobre {assunto}?", "Pode. Agora eu tenho mais uns minutos.", "Então deixa eu te contar o pedaço que faltou."],
+   ["Sobre {assunto}, acho que você tinha razão.", "Vou fingir que não gostei de ouvir isso.", "Não precisa exagerar."],
+   ["Outro dia eu ia te falar de {assunto} e me distraí.", "Puxa uma cadeira. Hoje eu quero ouvir.", "Vou tentar não perder o fio dessa vez."]
+  ],
+  "echo":{
+   "coffee":["Ainda estamos falando mal do café?", "Hoje eu vou dar outra chance.", "Admiro a sua fé."],
+   "lift":["E aí, o elevador fez as pazes com você?", "Hoje veio direto. Até desconfiei.", "Eu sabia que ele escolhia as pessoas."],
+   "review":["Pensei naquilo que a gente falou da revisão.", "Melhor deixar um tempo só pra isso, né?", "É. Depois de uma pausa eu enxergo até a vírgula."],
+   "files":["Resolvi seguir aquela ideia pra organizar as pastas.", "E funcionou?", "Achei tudo de primeira. Quase um milagre."],
+   "music":["Sabe aquele papo de música?", "Não me diz que o refrão voltou.", "Bastou você falar."],
+   "lunch":["Depois daquele papo de comida, eu vim com uma dúvida.", "Doce ou salgado?", "Como você adivinhou?"],
+   "screen":["Testei aquela ideia de olhar em outra tela.", "E mudou muito?", "O bastante pra eu querer testar numa terceira."],
+   "pen":["Desde a nossa conversa eu tô de olho nas canetas.", "Alguma pista?", "Desconfio que elas fogem em dupla."],
+   "sky":["Olha lá fora. Lembrei do nosso papo.", "A gente devia parar pra olhar mais vezes.", "Acabei de decidir que vou fazer isso."],
+   "air":["Hoje eu vim preparado(a) pro frio.", "Trouxe a blusa?", "E uma reserva."],
+   "seat":["Hoje eu levantei da cadeira sem você me lembrar.", "Isso merece uma pausa.", "Em pé, de preferência."]
+  }
+ },
+ "peer_friend":{
+  "scenes":[
+   ["{nome}, bora juntar o pessoal no intervalo?", "Topo. Chama quem tá do outro lado também.", "Deixa comigo."],
+   ["Você anima uma volta na pausa?", "Se for devagar. Hoje eu tô no econômico.", "Sem pressa. A gente vai conversando."],
+   ["Me faz companhia no próximo café?", "Só se eu puder ir de água.", "Vai até de copo vazio, eu quero é conversar."],
+   ["Vou esticar as pernas depois. Quer vir?", "Quero. Já virei parte da cadeira.", "Então a gente se encontra na porta."],
+   ["Na próxima pausa, me conta o resto daquela história?", "Conto. Mas puxa uma cadeira que é longa.", "Vou reservar a melhor."],
+   ["Vou chamar uma turma pequena pra conversar. Você vem?", "Se for pequena mesmo, vou.", "É pequena. Até agora tem nós dois."],
+   ["{nome}, posso te chamar na hora do intervalo?", "Pode. A gente se encontra na copa.", "Fechou. Te vejo lá."],
+   ["Tô precisando de um papo sem prazo. Topa?", "Topo, mas quem falar de trabalho perde.", "Combinado."]
+  ]
+ },
+ "boundary":{
+  "scenes":[
+   ["Agora não consigo parar. Pode ser depois?", "Claro. Eu passo mais tarde."],
+   ["Tô no meio de uma coisa e já perdi o fio uma vez.", "Vai lá. Não quero atrapalhar."],
+   ["Prefiro ficar na minha um pouco.", "Tudo bem. Se precisar, tô por aqui."],
+   ["Hoje eu tô sem cabeça pra conversar.", "Entendo. A gente fala outro dia."],
+   ["Desculpa. Se eu parar agora, não termino.", "Tranquilo. Termina primeiro."],
+   ["Tem como deixar pra outra hora?", "Tem, sim. Te deixo à vontade."],
+   ["Preciso de uns minutos em silêncio.", "Claro. Vou dar espaço."],
+   ["Agora não, por favor.", "Tudo bem. Até depois."],
+   ["Tô com a cabeça cheia. Vou passar essa.", "Entendi. Cuida de você."]
+  ]
  }
 }

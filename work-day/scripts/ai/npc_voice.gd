@@ -59,37 +59,8 @@ static func register_for(e: Employee, company_id: String, postura: Dictionary) -
 	return "casual"
 
 
-static func pick(key: String, reg: String, rng: RandomNumberGenerator, fields: Dictionary = {}) -> String:
-	var d := data()
-	var entry: Variant = d.get(key, null)
-	if entry == null:
-		return ""
-	var arr: Array = []
-	if entry is Array:
-		arr = entry
-	elif entry is Dictionary:
-		for r: String in [reg, "casual", "formal", "grosso"]:
-			if (entry as Dictionary).has(r) and not (entry[r] as Array).is_empty():
-				arr = entry[r]
-				break
-	if arr.is_empty():
-		return ""
-	# prefere frases cujos campos a pessoa tem (sem pet, nada de "sabia que aprendeu a abrir...")
-	var ok: Array = []
-	for line: Variant in arr:
-		var good := true
-		for m: RegExMatch in _field_rx().search_all(str(line)):
-			if not fields.has(m.get_string(1)):
-				good = false
-				break
-		if good:
-			ok.append(line)
-	if not ok.is_empty():
-		arr = ok
-	return str(arr[rng.randi() % arr.size()])
-
-
 static var _frx: RegEx
+static var _brx: RegEx
 
 
 static func _field_rx() -> RegEx:
@@ -99,76 +70,120 @@ static func _field_rx() -> RegEx:
 	return _frx
 
 
+static func _has_fields(line: String, fields: Dictionary) -> bool:
+	if "{" not in line:
+		return true
+	for m: RegExMatch in _field_rx().search_all(line):
+		var value: Variant = fields.get(m.get_string(1))
+		if value == null or str(value).strip_edges().is_empty():
+			return false
+	return true
+
+
+# Se faltar uma informação, descarta a frase inteira. Jamais inventa um
+# filho, uma tarefa ou uma queixa. O registro agressivo só entra por escolha.
+static func _select(entry: Variant, reg: String, rng: RandomNumberGenerator, fields: Dictionary, previous: String) -> String:
+	var pools: Array = []
+	if entry is Array:
+		pools.append(entry)
+	elif entry is Dictionary:
+		for r: String in [reg, "casual", "formal"]:
+			if entry.has(r) and entry[r] not in pools:
+				pools.append(entry[r])
+	for pool: Array in pools:
+		var candidates: Array[String] = []
+		var repeat := ""
+		for line: String in pool:
+			if _has_fields(line, fields):
+				if line == previous:
+					repeat = line
+				else:
+					candidates.append(line)
+		if not candidates.is_empty():
+			return candidates[rng.randi() % candidates.size()]
+		if repeat != "":
+			return repeat
+	return ""
+
+
+static func pick(key: String, reg: String, rng: RandomNumberGenerator, fields: Dictionary = {}, previous := "") -> String:
+	return _select(data().get(key), reg, rng, fields, previous)
+
+
 static func realize(key: String, e: Employee, reg: String, fields: Dictionary, rng: RandomNumberGenerator, boss_fem := false) -> String:
-	var t := pick(key, reg, rng, fields)
-	if t == "":
+	# A memória guarda só modelos do catálogo. Não grava o que o jogador
+	# digitou e não considera um cacoete diferente uma nova resposta.
+	var recent: Dictionary = e.mente.get("voice_last", {})
+	var template := pick(key, reg, rng, fields, recent.get(key, ""))
+	if template == "":
 		return ""
-	return finish(t, e, reg, fields, rng, boss_fem)
+	var text := finish(template, e, reg, fields, rng, boss_fem)
+	if text == "":
+		return ""
+	recent[key] = template
+	e.mente.voice_last = recent
+	if reg == "casual" and key in data().get("_papo", []):
+		return _casual(text, e, rng)
+	return text
 
 
-static func finish(t: String, e: Employee, reg: String, fields: Dictionary, rng: RandomNumberGenerator, boss_fem := false) -> String:
-	# partes (até três níveis)
-	for depth in 3:
+# Conversas com escolhas, horários, depoimentos e limites passam apenas
+# pela concordância. A linguagem dessas falas já está definida no roteiro.
+static func agree(t: String, e: Employee, boss_fem: bool) -> String:
+	if "[" in t:
+		if _brx == null:
+			_brx = RegEx.new()
+			_brx.compile(r"\[([^|\]]*)\|([^\]]*)\]")
+		var m := _brx.search(t)
+		while m != null:
+			t = t.substr(0, m.get_start()) + (m.get_string(2) if boss_fem else m.get_string(1)) + t.substr(m.get_end())
+			m = _brx.search(t)
+	t = t.replace("senhor(a)", "senhora" if boss_fem else "senhor")
+	return OfficeSim.gtext(t, e.sexo == "f")
+
+
+static func finish(t: String, e: Employee, reg: String, fields: Dictionary, rng: RandomNumberGenerator, boss_fem := false, structured := false) -> String:
+	for depth in (0 if structured else 3):
 		if not t.contains("#"):
 			break
 		var parts := t.split("#")
-		var out := ""
-		for i in parts.size():
-			if i % 2 == 1:
-				var sub := _part(parts[i], reg, rng)
-				out += sub if sub != "" else parts[i]
-			else:
-				out += parts[i]
-		t = out
-	# campos
-	for k: String in fields:
-		t = t.replace("{" + k + "}", str(fields[k]))
-	if t.contains("{"):
-		# campo sem valor: some com a palavra e o espaço
-		var rx := RegEx.new()
-		rx.compile(r"\s?\{[A-Za-z_]+\}")
-		t = rx.sub(t, "", true)
-	# concordância com o chefe [o|a] e com quem fala (a)
-	var rb := RegEx.new()
-	rb.compile(r"\[([^|\]]*)\|([^\]]*)\]")
-	var m := rb.search(t)
-	while m != null:
-		t = t.substr(0, m.get_start()) + (m.get_string(2) if boss_fem else m.get_string(1)) + t.substr(m.get_end())
-		m = rb.search(t)
-	t = t.replace("senhor(a)", "senhora" if boss_fem else "senhor")
-	t = OfficeSim.gtext(t, e.sexo == "f")
-	# tique de linguagem
-	var p: Dictionary = e.mente.get("voz", {})
-	var tq: Array = p.get("tiques", [])
-	if not tq.is_empty() and rng.randf() < 0.18 + float(p.get("prolixo", 0.3)) * 0.3 and reg != "formal" and t.length() > 3:
-		var tique := str(tq[rng.randi() % tq.size()])
-		var first := t.left(1)
-		const STARTERS := ["eu", "tô", "tá", "já", "não", "sim", "pode", "fala", "que", "é", "acho", "agora", "hoje", "vou",
-			"tudo", "ah", "ai", "valeu", "obrigado", "obrigada", "beleza", "fechou", "se", "isso", "a", "o", "uma", "um", "mas", "então"]
-		var w0 := t.substr(0, t.find(" ")).to_lower().trim_suffix(",").trim_suffix("!") if t.find(" ") > 0 else ""
-		var starts_ok := w0 in STARTERS
-		var ends_ok := t.ends_with(".") and not t.ends_with("...")
-		if starts_ok and (rng.randf() < 0.5 or not ends_ok):
-			t = tique.left(1).to_upper() + tique.substr(1) + ", " + first.to_lower() + t.substr(1)
-		elif ends_ok:
-			t = t.trim_suffix(".") + ", " + tique + "."
-	t = t.strip_edges()
-	if t.length() > 1 and t.left(1) != t.left(1).to_upper():
-		t = t.left(1).to_upper() + t.substr(1)
-	return t
-
-
-static func _part(name: String, reg: String, rng: RandomNumberGenerator) -> String:
-	var parts: Dictionary = data().get("_partes", {})
-	var entry: Variant = parts.get(name, null)
-	if entry == null:
+		if parts.size() % 2 == 0:
+			return ""
+		for i in range(1, parts.size(), 2):
+			var entry: Variant = data().get("_partes", {}).get(parts[i])
+			parts[i] = _select(entry, reg, rng, fields, "")
+			if parts[i].is_empty():
+				return ""
+		t = "".join(parts)
+	if (not structured and "#" in t) or not _has_fields(t, fields):
 		return ""
-	var arr: Array = []
-	if entry is Array:
-		arr = entry
-	else:
-		for r: String in [reg, "casual", "formal", "grosso"]:
-			if (entry as Dictionary).has(r):
-				arr = entry[r]
-				break
-	return str(arr[rng.randi() % arr.size()]) if not arr.is_empty() else ""
+	t = agree(t, e, boss_fem)
+	# Interpolar por último protege os nomes e a descrição da tarefa contra
+	# uma segunda expansão da gramática, inclusive em texto livre.
+	if "{" in t:
+		var matches := _field_rx().search_all(t)
+		matches.reverse()
+		for m: RegExMatch in matches:
+			t = t.left(m.get_start()) + str(fields[m.get_string(1)]).strip_edges() + t.substr(m.get_end())
+	t = t.strip_edges()
+	return t.left(1).to_upper() + t.substr(1) if t.length() > 1 else t
+
+
+static func _casual(text: String, e: Employee, rng: RandomNumberGenerator) -> String:
+	# Só frases declarativas curtas. Um "né?" fecha a frase, nunca é
+	# seguido de ponto nem aparece antes de uma pergunta.
+	if not text.ends_with(".") or text.count(".") != 1 or text.length() < 14 or text.length() > 75:
+		return text
+	for mark: String in ["?", "!", ",", "…", "(", ":", ";"]:
+		if mark in text:
+			return text
+	var profile_data: Dictionary = e.mente.get("voz", {})
+	var pool: Array = profile_data.get("tiques", [])
+	if pool.is_empty() or rng.randf() >= 0.12 + float(profile_data.get("prolixo", 0.3)) * 0.15:
+		return text
+	var tic: String = pool[rng.randi() % pool.size()]
+	if tic in ["né", "né?", "sabe?", "viu?"]:
+		return text.trim_suffix(".") + ", " + tic.trim_suffix("?") + "?"
+	if tic in ["olha", "pois é", "pra falar a verdade", "sério", "na verdade", "confesso"] and text.get_slice(" ", 0) in ["Eu", "Tô", "Hoje", "Já", "Acho", "Agora", "Vou", "Tem", "Fiquei", "Ainda", "Se", "Queria"]:
+		return tic.left(1).to_upper() + tic.substr(1) + ", " + text.left(1).to_lower() + text.substr(1)
+	return text

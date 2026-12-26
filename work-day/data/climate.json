@@ -1,0 +1,18 @@
+{
+  "on": "Ligar o ar",
+  "off": "Desligar o ar",
+  "state": "Ar {mode} · {room} · {temperature} °C",
+  "hot": [
+    "Tem como ligar o ar de novo? Já tô grudando na cadeira.",
+    "Gente, só eu que tô derretendo aqui?",
+    "Vou pegar água. Alguém quer também?",
+    "Desligaram o ar? Achei que era o meu computador esquentando.",
+    "Daqui a pouco dá pra passar o café direto da torneira.",
+    "Alguém viu o controle do ar? Tá um forno aqui dentro."
+  ],
+  "cool": [
+    "Ah, agora sim. Tava difícil pensar com aquele calor.",
+    "Que alívio. Já dá pra largar o leque de post-it.",
+    "O ar voltou! Achei que a gente ia ter que mudar pra copa."
+  ]
+}

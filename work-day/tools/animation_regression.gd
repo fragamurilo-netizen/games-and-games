@@ -78,6 +78,7 @@ func _run() -> bool:
 		w.tick(1.0 / 60, 1.0 / 60)
 	_check(absf(w.anim._phase - phase) < 0.001, "pés param quando posição não avança")
 	_check(w.position.distance_to(e.pos) < 0.001, "aproximação converge sem mudar simulação")
+	_check_motion_profile(e)
 	var a := _new_anim(1.7)
 	a.speed = 1.33
 	_settle(a, "andar")
@@ -120,3 +121,57 @@ func _run() -> bool:
 	w.anim.sk.free()
 	w.free()
 	return true
+
+
+func _check_motion_profile(original: Employee) -> void:
+	var person := Employee.from_data(original.to_data())
+	person.cargo = "Operadora de atendimento"
+	person.aparencia.acessorios = ["headset", "relogio"]
+	person.aparencia.oculos = "nenhum"
+	person.mente = {"identity": {"style": "pace"}}
+	person.vida.manias = ["pontual"]
+	person.act = {"id": "trabalhar"}
+	person.estado.estresse = 18.0
+	person.estado.medo = 12.0
+	var saved := person.to_data()
+	var ex := NpcExpression.new()
+	ex.update(person, 120.0, 0.1)
+	ex.snap()
+	var a := _new_anim(1.7)
+	a.emo = ex.params
+	a.seat_h = 0.48
+	a.snap_pose("digitar")
+	_check(a._work_pause(a.emo.office, 4 - floori(a._var * 11.0) % 4) == "headset", "operadora ajeita o headset")
+	_check(a._work_pause(a.emo.office, 5 - floori(a._var * 11.0) % 4) == "watch", "pontual confere o relógio")
+	var at_keys := false
+	var at_mouse := false
+	var finite := true
+	var last := Vector3.INF
+	var jump := 0.0
+	for k in 900:
+		a.update(1.0 / 60.0)
+		var hand := a.sk.get_bone_global_pose(HumanBuilder.MAO_D).origin
+		if last.is_finite():
+			jump = maxf(jump, hand.distance_to(last))
+		last = hand
+		finite = finite and hand.is_finite()
+		at_keys = at_keys or (hand.y > 0.78 and hand.y < 0.86 and hand.x > -0.14 and hand.z > 0.345)
+		at_mouse = at_mouse or (hand.y > 0.78 and hand.y < 0.86 and hand.x < -0.25 and hand.z > 0.345)
+	_check(at_keys and at_mouse, "pulso alterna entre teclado e mouse acima do tampo")
+	_check(finite and jump < 0.05, "pulso contínuo, maior passo %.4f m por quadro" % jump)
+	var calm := float(a.emo.tension)
+	var upright := float(a.emo.peito)
+	person.estado.estresse = 90.0
+	person.estado.medo = 91.0
+	person.mente.vigiado = 5.0
+	person.mente.fingindo_ate = 134.0
+	ex.update(person, 121.0, 0.7)
+	a.emo = ex.params
+	_check(a.emo.tension > calm + 0.5 and a.emo.peito > upright, "supervisão e medo mudam tensão e postura")
+	_check(a._work_pause(a.emo.office, 8) == "check", "quem disfarça confere o entorno")
+	_check(person.to_data() == saved, "expressões preservam ficha e aparência")
+	person.aparencia.acessorios = []
+	person.cargo = "Designer"
+	ex.update(person, 150.0, 0.7)
+	_check(ex.params.office.role == "design" and not ex.params.office.glasses and not ex.params.office.headset, "mudança de cargo e acessórios chega à animação")
+	a.sk.free()

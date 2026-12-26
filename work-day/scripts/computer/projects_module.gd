@@ -23,13 +23,13 @@ static func list_tasks(store: ComputerStore, actor: String, project: String) -> 
 	return out
 
 
-static func add_task(sim: OfficeSim, store: ComputerStore, actor: String, project: String, title: String) -> Dictionary:
+static func add_task(sim: OfficeSim, store: ComputerStore, actor: String, project: String, title: String, state := "todo") -> Dictionary:
 	var p := sim.project_by_id(project)
 	title = title.strip_edges().substr(0, 120)
-	if p.is_empty() or title.is_empty():
+	if p.is_empty() or title.is_empty() or not state in STATES:
 		return {}
 	var task := {"id": store.new_id("task"), "actor": actor, "project": project,
-		"project_title": p["nome"], "title": title, "state": "todo"}
+		"project_title": p["nome"], "title": title, "state": state}
 	return task.duplicate(true) if store.put("tasks", task) else {}
 
 

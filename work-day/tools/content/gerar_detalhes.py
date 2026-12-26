@@ -12,7 +12,44 @@ import pathlib
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / "data" / "detalhes.json"
 
-# itens: o que a pessoa deixa na mesa (scripts/office/furniture.gd, _itens_pessoais)
+# Rótulos das peças físicas com interação em scripts/office/desk_props.gd.
+itens_mesa = {
+    "biscoitos": "Pacote de biscoitos",
+    "boneco": "Boneco",
+    "brinquedo_pet": "Brinquedo de pet",
+    "calculadora": "Calculadora",
+    "camera": "Câmera fotográfica",
+    "caneca": "Caneca",
+    "caneca_cha": "Caneca de chá",
+    "caneca_engracada": "Caneca estampada",
+    "caneca_time": "Caneca de time",
+    "cartao_postal": "Cartão-postal",
+    "chaveiro": "Chaveiro",
+    "copinhos": "Copinhos de café",
+    "desenho_filho": "Desenho no biombo",
+    "flamula_time": "Flâmula de time",
+    "fone_grande": "Fone de ouvido",
+    "foto_pet": "Foto do pet",
+    "fotos_mural": "Mural de fotos",
+    "garrafa_agua": "Garrafa de água",
+    "garrafa_esporte": "Garrafa esportiva",
+    "globo": "Globo terrestre",
+    "jornal": "Jornal",
+    "livros": "Livros",
+    "miniatura_carro": "Carrinho em miniatura",
+    "novelo": "Novelo de lã",
+    "oculos_sol_mesa": "Óculos de sol",
+    "palheta": "Palheta",
+    "post_its": "Lembretes",
+    "pote_marmita": "Marmita",
+    "regador": "Regador",
+    "shaker": "Coqueteleira",
+    "suculentas": "Suculentas",
+    "tenis_chao": "Tênis",
+    "terco": "Terço",
+    "versiculo": "Cartão com versículo"
+}
+
 gostos = [
     {"id": "corrida", "nome": "Corrida", "texto": "corre no parque antes do trabalho", "itens": ["garrafa_esporte", "tenis_chao"],
      "fala": ["Fiz 10 km no domingo!", "Tô treinando pra meia maratona.", "Acordei 5h pra correr. Tô morto(a)."]},
@@ -70,6 +107,7 @@ manias = [
 ]
 
 estado_civil = {
+    "separado": "separado(a)", "noivo": "noivo(a)",
     "solteiro": "solteiro(a)", "namorando": "namorando", "casado": "casado(a)", "divorciado": "divorciado(a)", "viuvo": "viúvo(a)",
 }
 
@@ -120,6 +158,7 @@ acessorios = {
 
 OUT.write_text(json.dumps({
     "_doc": "Vida fora do cargo de cada funcionário: gostos (texto, falas no café e itens que levam pra mesa), manias (bônus no peso das atividades de atividades.json, chegada e saída em horas), estado civil, bichos, transporte (atraso: desvio da chegada em horas), times inventados, café, comida, música e acessórios do corpo. Gerado por tools/content/gerar_detalhes.py.",
+    "itens_mesa": itens_mesa,
     "gostos": gostos, "manias": manias, "estado_civil": estado_civil, "pets": pets, "transportes": transportes,
     "times": times, "cafe": cafe, "comidas": comidas, "musicas": musicas, "acessorios": acessorios,
 }, ensure_ascii=False, indent=1), encoding="utf-8")

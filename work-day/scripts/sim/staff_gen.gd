@@ -29,8 +29,17 @@ func _gender(text: String, sexo: String) -> String:
 	## "(a)" e "ele(a)" viram a forma certa para a pessoa.
 	var f := sexo == "f"
 	text = text.replace("ele(a)", "ela" if f else "ele").replace("dele(a)", "dela" if f else "dele")
+	text = text.replace("com o namorado(a)", "com o namorado" if f else "com a namorada")
 	text = text.replace("Filho(a)", "Filha" if f else "Filho").replace("namorado(a)", "namorado" if f else "namorada")
 	return OfficeSim.gtext(text, f)
+
+
+# Trechos com fatos explícitos os carregam junto do texto da biografia.
+func _story(part: Variant, facts: Dictionary) -> String:
+	if part is Dictionary:
+		facts.merge(part.get("vida_fixa", {}), true)
+		return str(part.texto)
+	return str(part)
 
 
 func generate(company: Dictionary, n: int, desks: Array, existing: Array) -> Array:
@@ -62,15 +71,20 @@ func generate(company: Dictionary, n: int, desks: Array, existing: Array) -> Arr
 			var base := clampf(rng.randfn(0.5, 0.18), 0.04, 0.96)
 			base += float((c.get("tracos", {}) as Dictionary).get(t, 0)) / 100.0
 			tr[t] = snappedf(clampf(base, 0.02, 0.98), 0.01)
+		var facts := {}
 		var hist := "%s %s %s" % [
-			str(_pick(g.get("origem", [""]))).replace("{cidade}", str(_pick(g.get("cidades", ["Campinas"])))),
-			_pick(g.get("vida", [""])), _pick(g.get("quer", [""]))]
+			_story(_pick(g.get("origem", [""])), facts).replace("{cidade}", str(_pick(g.get("cidades", ["Campinas"])))),
+			_story(_pick(g.get("vida", [""])), facts), _pick(g.get("quer", [""]))]
 		hist = _gender(hist, sexo)
+		if idade >= 35:
+			hist = hist.replace("antes dos trinta e cinco", "na próxima avaliação")
 		var theme: String = _pick(themes)
 		if theme == "vicio" and float(tr["excessos"]) < 0.55:
 			theme = _pick(["dinheiro", "familia", "carreira", "sonho"])
 		if theme == "amor" and float(tr["romantismo"]) < 0.4:
 			theme = "carreira"
+		if theme == "familia" and not facts.has("filhos"):
+			facts["filhos"] = 1
 		var caps: Array = []
 		var lv := [30, 50, 70]
 		var texts: Array = g["capitulos"][theme]
@@ -100,7 +114,7 @@ func generate(company: Dictionary, n: int, desks: Array, existing: Array) -> Arr
 		out.append({
 			"id": id, "nome": nome, "apelido": first, "idade": idade, "sexo": sexo, "cargo": cargo_nome,
 			"salario": sal, "habilidade": snappedf(hab, 0.01), "mesa": desks[i] if i < desks.size() else "",
-			"tracos": tr, "historia": hist, "capitulos": caps, "segredos": segs, "relacoes": {},
+			"tracos": tr, "historia": hist, "vida_fixa": facts, "capitulos": caps, "segredos": segs, "relacoes": {},
 			"aparencia": _look(sexo, idade, str(c.get("estilo", "casual"))), "gerado": true,
 		})
 		fill_life(out[-1], str(c.get("estilo", "casual")), str(company.get("id", "")))
@@ -215,6 +229,9 @@ func fill_life(d: Dictionary, estilo: String, company_id: String) -> void:
 				continue
 			ms.append(id_)
 		vida["manias"] = ms
+		# Aplicar após os sorteios preserva a identidade dos próximos funcionários.
+		# Uma ficha editada já tem vida preenchida e não passa por esta etapa.
+		vida.merge(d.get("vida_fixa", {}).duplicate(true), true)
 		d["vida"] = vida
 	var ap: Dictionary = d.get("aparencia", {})
 	if not ap.has("acessorios"):

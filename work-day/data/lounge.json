@@ -1,0 +1,88 @@
+{
+  "weight":"0.78 + t_sociabilidade * 0.58 + estresse * 0.72 + social * 0.57 + (1.0 - energia) * 0.55 - distancia * 0.024 - prazo * t_disciplina * 0.32",
+  "invitation":"Convite no grupo · {room} por {minutes} min. Até dois colegas podem se juntar na próxima pausa.",
+  "alone":"{result}",
+  "group":"{result} · {name} fizeram uma pausa com você.",
+  "company":"{result} · {name} fez uma pausa com você.",
+  "pair":"{a} e {b} aproveitaram o intervalo para conversar.",
+  "repeat":"Você já aproveitou essa pausa. Mais um pouco por aqui só passa o tempo.",
+  "turned_off":"Tela desligada. Quem já estava no intervalo pode descansar em silêncio.",
+  "distracted":"O som atrapalhou a concentração de {name}.",
+  "complaints":["Dá pra baixar o volume? Tô tentando ouvir.", "Preciso terminar isso. Pode desligar um pouco?", "Com a tela ligada eu perco o fio."],
+  "lunch":{
+    "minutes":30,
+    "take":"Pegou sua marmita de hoje. Para comer quente, passe pelo micro-ondas antes de sentar à mesa da copa.",
+    "carry":"Você já está com sua marmita. Pode comer na mesa da copa.",
+    "empty":"Você já comeu a marmita de hoje.",
+    "need":"O micro-ondas está livre. Pegue sua marmita na geladeira ou no frigobar.",
+    "wait":"A comida ainda está quente. Agora é só sentar à mesa da copa.",
+    "smell":"Esse cheiro me lembra o almoço de casa.",
+    "serve":"Marmita aquecida. Sente à mesa da copa nos próximos {minutes} min para comer quente.",
+    "hot":{"result":"Almoço caseiro quentinho · menos fome e estresse, mais ânimo","effects":{"fome":-0.23,"humor":0.07,"estresse":-0.06}},
+    "cold":{"result":"Marmita fria · matou a fome","effects":{"fome":-0.15}}
+  },
+  "talk":{
+    "table":[["Que tempero é esse?","Limão e alho. Te mando a receita."],["Tem doce hoje?","Trouxe dois pedaços de bolo. Quer um?"]],
+    "coffee":[["Você põe açúcar antes ou depois?","Depois de provar. Hoje vou precisar."],["Eu podia viver desse cheiro.","Eu preciso do café também."]],
+    "rest":[["Você consegue desligar a cabeça aqui?","Consigo. Quer ver? Já esqueci a pergunta."],["Sabe o que tá faltando aqui?","Uma rede. Mas aí eu não levanto mais."]],
+    "show":[["Perdi o começo. O que aconteceu?","Nada ainda. Isso tudo era propaganda."],["Deixa nesse canal?","Deixo. Agora eu quero saber como acaba."]],
+    "pool":[["A do canto vale quanto?","Se acertar de primeira, eu pago o café."],["Tá valendo ou é só treino?","Se você errar, era treino."]],
+    "read":[["O que você achou do final?","Ainda faltam duas páginas. Nem me conta!"],["Posso ficar com o livro depois?","Claro. Deixei um bilhete na parte que eu mais gosto."]]
+  },
+  "actions":{
+    "rest":{
+      "items":["sofa","poltrona","puff"], "activity":"descansar", "result":"Descansou um pouco · mais energia",
+      "effects":{"energia":0.065,"estresse":-0.05}, "coworker":{"estresse":-3,"humor":2},
+      "open":["Vou dar um descanso pras costas.", "Alguém quer sentar um pouco?", "Cabe mais gente aqui."],
+      "reply":["Cinco minutos longe da mesa. Era o que eu precisava.", "Se eu fechar o olho, me chama.", "Aqui a gente até lembra de respirar."],
+      "memory":"Fez uma pausa perto da chefia e conseguiu descansar."
+    },
+    "read":{
+      "items":["estante","mesa_centro"], "activity":"descansar", "result":"Leitura tranquila · menos estresse",
+      "effects":{"estresse":-0.075}, "coworker":{"estresse":-2,"motivacao":2},
+      "open":["Faz tempo que eu não leio nada por prazer.", "O que vocês andam lendo?"],
+      "reply":["Eu gosto de começar pela última página.", "Me empresta depois? Fiquei com curiosidade."],
+      "memory":"Trocou uma dica de leitura com a chefia."
+    },
+    "show":{
+      "items":["tv_parede","rack_tv"], "activity":"descansar", "result":"Intervalo com a tela ligada · melhora no humor",
+      "effects":{"humor":0.065,"estresse":-0.02}, "coworker":{"humor":4,"social":-4},
+      "open":["Vamos ver o que passa por aqui?", "Só um pouquinho. Deixo o volume baixo."],
+      "reply":["Vou pegar um lugar de onde dê pra ver.", "Só mais cinco minutos, hein?", "Faz tempo que a gente não para junto."],
+      "memory":"Dividiu um intervalo diante da tela."
+    },
+    "table":{
+      "items":["mesa_redonda"], "activity":"almocar", "result":"Pausa para comer · menos fome",
+      "effects":{"fome":-0.14,"energia":0.025}, "coworker":{"social":-6,"humor":3},
+      "open":["Quem mais vai comer agora?", "Na mesa de hoje é proibido falar de prazo."],
+      "reply":["Que cheiro bom. Quem trouxe isso?", "Ainda bem que sobrou lugar.", "Vou comer devagar pela primeira vez hoje."],
+      "memory":"Conversou à mesa durante a refeição."
+    },
+    "coffee":{
+      "items":["bancada_copa","aparador"], "activity":"cafe", "result":"Café na copa · energia e mais sede",
+      "effects":{"energia":0.055,"sede":0.03,"bexiga":0.055}, "coworker":{"energia":2,"social":-3},
+      "open":["Alguém mais quer um café?", "Dessa vez o café é por minha conta."],
+      "reply":["Eu aceito só um pouquinho.", "Ainda bem. Hoje eu vim pelo cheiro."],
+      "memory":"Encontrou a chefia perto do café."
+    },
+    "water":{
+      "items":["bebedouro"], "activity":"agua", "result":"Copo de água · menos sede",
+      "effects":{"sede":-0.18,"bexiga":0.04}, "coworker":{"energia":1},
+      "open":["Água gelada. Agora sim.", "Tava precisando de água."],
+      "reply":["Vou encher meu copo também.", "O meu tava vazio faz uma hora."],
+      "memory":"Fez uma pausa no bebedouro."
+    },
+    "wash":{
+      "items":["pia_copa"], "activity":"agua", "result":"Mãos lavadas · mais higiene",
+      "effects":{"higiene":0.12}, "coworker":{},
+      "open":[], "reply":[], "memory":""
+    },
+    "pool":{
+      "items":["sinuca"], "activity":"sinuca", "result":"Tacada na mesa de sinuca · melhora no humor",
+      "effects":{"humor":0.09,"energia":-0.02}, "coworker":{"social":-7,"humor":4},
+      "open":["Quem anima uma partida rápida?", "Cuidado que hoje eu tô com sorte."],
+      "reply":["Quero ver acertar a da ponta.", "Vale pedir revanche?", "Se errar, a próxima é minha."],
+      "memory":"Dividiu a mesa de sinuca com a chefia."
+    }
+  }
+}

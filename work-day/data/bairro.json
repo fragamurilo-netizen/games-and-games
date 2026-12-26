@@ -1,0 +1,77 @@
+{
+ "nome": "Praça das Oficinas",
+ "rua": "RUA DAS OFICINAS",
+ "terminal": "TERMINAL DA PRAÇA",
+ "aviso": "Baia 3 em obras",
+ "parada": "Parada provisória",
+ "dica": "Clique nas fachadas para ir   ·   E interage perto   ·   L volta ao elevador",
+ "elevador": "E    Entrar no elevador   ·   Clique no comércio ou na praça para explorar",
+ "obra": "A baia 3 está fechada. A linha do centro agora passa aqui na Rua das Oficinas.",
+ "pessoas": [
+  {"loja":"coffee","aparencia":{"nome":"Davi","sexo":"m","idade":41,"pele":"#8a5742","cabelo":"curto","blusa":"camisa","cor_blusa":"#f9eed9","calca":"calca_social","cor_calca":"#46332e","calcado":"social"}},
+  {"loja":"tailor","aparencia":{"nome":"Ester","sexo":"f","idade":48,"pele":"#c48b6b","cabelo":"coque","blusa":"camisa","cor_blusa":"#49b7aa","calca":"calca_social","cor_calca":"#254442","calcado":"social"}},
+  {"loja":"fruit","aparencia":{"nome":"Irene","sexo":"f","idade":36,"pele":"#9e674f","cabelo":"rabo","blusa":"camiseta","cor_blusa":"#ffc464","calca":"jeans","cor_calca":"#273551","calcado":"tenis"}},
+  {"via":[11.2,9.32,1.21],"aparencia":{"nome":"Clara","sexo":"f","idade":26,"pele":"#d69c78","cabelo":"rabo","blusa":"camiseta","cor_blusa":"#de6249","calca":"jeans","cor_calca":"#2a425c","calcado":"tenis"}},
+  {"via":[30.7,10.48,-1.49],"aparencia":{"nome":"Leandro","sexo":"m","idade":32,"pele":"#7c4b36","cabelo":"curto","blusa":"camisa","cor_blusa":"#91d3de","calca":"calca_social","cor_calca":"#432e44","calcado":"social"}},
+  {"via":[17.8,21.03,-1.09],"aparencia":{"nome":"Afonso","sexo":"m","idade":50,"pele":"#d29d7b","cabelo":"curto","blusa":"camiseta","cor_blusa":"#437c69","calca":"jeans","cor_calca":"#282d3b","calcado":"tenis"}}
+ ],
+ "ponto_provisorio":"LINHA AZUL    •    CENTRO",
+ "atalho":"EMBARQUE AQUI",
+ "empresas": {
+  "agencia": {"cor": "#154b55", "destaque": "#ffa557", "vitrines": ["music","tailor","coffee","station"], "arvores":"flores_ipe"},
+  "advocacia": {"cor": "#452e38", "destaque": "#dab271", "vitrines": ["tailor","music","station","coffee"], "arvores":"folhas_amendoeira"},
+  "atendimento": {"cor": "#163650", "destaque": "#6ec6b6", "vitrines": ["coffee","station","tailor","music"], "arvores":"folhas_amendoeira"}
+ },
+ "lojas": {
+  "coffee": {
+   "nome": "Café Dois Irmãos", "chamada": "CAFÉ   •   PÃO DE QUEIJO", "cor": "#a44229", "parede": "reboco_amarelo",
+   "acao": "Pegar um café do convênio", "pose": "beber",
+   "efeitos": {"energia":0.15, "sede":-0.18, "bexiga":0.08},
+   "resultado": "Davi passou o café na hora. Você recuperou energia e matou um pouco da sede."
+  },
+  "tailor": {
+   "nome": "Oficina da Ester", "chamada": "COSTURA   /   AJUSTES", "cor": "#17655b", "parede": "reboco_creme",
+   "acao": "Ver as novas estampas com Ester", "pose": "conversar",
+   "efeitos": {"humor":0.08, "estresse":-0.07},
+   "resultado": "Ester mostrou tecidos novos e contou como monta a vitrine. Você saiu de lá de bom humor."
+  },
+  "music": {
+   "nome": "Clube do Salão", "chamada": "PIANO   •   BAILE", "cor": "#59354a", "parede": "tijolo_aparente",
+   "acao": "Ouvir o ensaio de piano", "pose": "em_pe",
+   "efeitos": {"humor":0.1, "estresse":-0.12},
+   "resultado": "O pianista acertou a passagem de primeira. A pausa no salão aliviou seu estresse."
+  },
+  "station": {
+   "nome": "Estação Praça", "chamada": "LINHA AZUL", "cor": "#195795", "parede": "reboco_cinza",
+   "acao": "Conferir o desvio e avisar a equipe", "pose": "celular",
+   "equipe": {"estresse":-2}, "efeitos": {"humor":0.03},
+   "resultado": "Você avisou a equipe sobre a parada provisória da Rua das Oficinas. Quem está no escritório ficou mais tranquilo."
+  }
+ },
+ "praca": {
+  "fountain": {
+   "nome":"Fonte da praça", "acao":"Acionar a dança das águas", "pose":"em_pe", "repetir":true,
+   "efeitos":{"humor":0.05,"estresse":-0.05},
+   "resultado":"Os jatos sobem em sequência. A pausa na praça ajudou a aliviar o estresse.",
+   "reprise":"A fonte repete a dança das águas."
+  },
+  "fruit": {
+   "nome":"Quitanda da Praça", "acao":"Mandar fruta para a equipe", "preco":48, "pose":"celular",
+   "equipe":{"fome":-12,"humor":3},
+   "resultado":"Irene mandou a cesta para o escritório. A equipe fez uma pausa para o lanche."
+  },
+  "water": {
+   "nome":"Bebedouro da praça", "acao":"Encher a garrafa", "pose":"beber",
+   "efeitos":{"sede":-0.58,"bexiga":0.13},
+   "resultado":"Garrafa cheia. Você aproveitou para beber água."
+  },
+  "bench": {
+   "nome":"Jardim da praça", "acao":"Descansar no banco", "pose":"sentado",
+   "efeitos":{"estresse":-0.14,"energia":0.08},
+   "resultado":"Alguns minutos à sombra e o dia ficou mais leve."
+  },
+  "bus": {
+   "nome":"Terminal da Praça", "acao":"Ler o aviso da baia 3", "pose":"em_pe"
+  }
+ }
+}

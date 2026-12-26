@@ -28,6 +28,7 @@ func _ready() -> void:
 					dna_controls_checked = true
 					sample_cases.append({"company": cid, "profile": sx})
 					break
+	await _list_case()
 	_check(sample_cases.size() == 6, "dois perfis adultos em cada empresa")
 	_check(JSON.stringify(NpcStore.load_all()) == stored, "nenhuma ficha salva durante teste de prévia")
 	print("CHARACTER_EDITOR_REPORT ", JSON.stringify({"checks": checked, "failed": failed, "model_count": model_count, "companies": sample_cases}))
@@ -126,6 +127,7 @@ func _editor_case(cid: String, person: Dictionary, feature_tests: bool) -> void:
 				break
 		_check(JSON.stringify(editor.data["aparencia"]) == bookmarked, "round-trip do rascunho")
 		_check(editor._tabs.current_tab == 2 and editor._tabs.get_tab_bar().has_focus(), "aba e teclado preservados")
+		await _catalog_case(editor)
 		# Um rascunho parcial perde para a alteração mais nova, não pode aparecer no lugar da ficha nova.
 		editor._start_build()
 		height_control = editor.find_child("Altura", true, false) as HSlider
@@ -157,3 +159,84 @@ func _check_geometry(built: Dictionary) -> void:
 				bad = true
 				break
 		_check(not bad, "vértices e pesos finitos nas duas superfícies")
+
+
+func _choose(editor: NpcEditor, key: String, id: String) -> void:
+	var box := editor.find_child(key, true, false) as OptionButton
+	if box != null:
+		for i in box.item_count:
+			if box.get_item_metadata(i) == id:
+				box.select(i)
+				box.item_selected.emit(i)
+				return
+	_check(false, "Opção ausente no catálogo " + key + " / " + id)
+
+
+func _catalog_case(editor: NpcEditor) -> void:
+	var clean := editor.data.duplicate(true)
+	_check(editor._tabs.current_tab == 2, "rosto antes de escolher o figurino")
+	editor._tabs.current_tab = 3
+	_check(not editor._face_cam, "roupas voltam ao corpo inteiro")
+	for key: String in ["cabelo", "barba", "blusa", "estampa_blusa", "oculos", "estampa_calca"]:
+		var choice := editor.find_child(key, true, false) as OptionButton
+		_check(choice != null, "seletor de " + key)
+		if choice == null:
+			continue
+		var catalog: Dictionary = DB.looks.editor["estampa_blusa" if key == "estampa_calca" else key]
+		var displayed := {}
+		for i in choice.item_count:
+			displayed[choice.get_item_metadata(i)] = choice.get_item_text(i)
+		for id: String in catalog:
+			_check(displayed.get(id) == catalog[id], "nome e ID de " + key + " / " + id)
+	_choose(editor, "calca", "bermuda")
+	_choose(editor, "blusa", "vestido")
+	_check(not editor._ap().has("calca"), "vestido substitui a parte de baixo")
+	_choose(editor, "blusa", "blazer")
+	_check(editor._ap().get("calca") == "bermuda", "restaura última parte de baixo")
+	_choose(editor, "cabelo", "tranca_lateral")
+	_choose(editor, "barba", "ancora")
+	_choose(editor, "oculos", "quadrado")
+	_choose(editor, "estampa_blusa", "risca")
+	_choose(editor, "estampa_calca", "xadrez")
+	for key: String in ["mechas_cor", "barba_cor", "cor_camisa"]:
+		var picker := editor.find_child(key, true, false) as ColorPickerButton
+		var reset := editor.find_child("Padrao_" + key, true, false) as Button
+		_check(picker != null and reset != null, "cor opcional " + key)
+		if picker == null or reset == null:
+			continue
+		picker.color_changed.emit(Color("596741"))
+		_check(editor._ap().get(key) == "#596741" and not reset.disabled, "define cor " + key)
+		reset.pressed.emit()
+		_check(not editor._ap().has(key) and reset.disabled, "restaura padrão " + key)
+		picker.color_changed.emit(Color("a88364"))
+	var tie := editor.find_child("Acessorio_gravata", true, false) as CheckBox
+	var bow := editor.find_child("Acessorio_gravata_borboleta", true, false) as CheckBox
+	_check(tie != null and bow != null, "opções de gravata")
+	if tie != null and bow != null:
+		tie.button_pressed = true
+		bow.button_pressed = true
+		_check(not tie.button_pressed and "gravata" not in editor._ap().acessorios, "gravatas mutuamente exclusivas")
+		_check("gravata_borboleta" in editor._ap().acessorios, "gravata borboleta na prévia")
+	var draft := editor.data.duplicate(true)
+	editor._edit(JSON.parse_string(JSON.stringify(draft)), false)
+	for key: String in ["mechas_cor", "barba_cor", "cor_camisa", "oculos", "estampa_blusa", "estampa_calca", "blusa", "acessorios", "cabelo", "barba"]:
+		_check(editor._ap().get(key) == draft.aparencia.get(key), "serialização do novo visual " + key)
+	_check(await _ready_body(editor), "prévia com visual completo")
+	editor._edit(clean, false)
+
+
+func _list_case() -> void:
+	var editor := NpcEditor.new()
+	add_child(editor)
+	editor.open_company("agencia")
+	await get_tree().process_frame
+	var person: Dictionary = editor._cast[3].data
+	var before := JSON.stringify(person)
+	editor._edit(person)
+	_choose(editor, "cabelo", "pixie")
+	editor._show_list()
+	await get_tree().process_frame
+	_check(editor._sel() == 3 and editor.data.id == person.id, "volta à pessoa selecionada ao cancelar")
+	_check(JSON.stringify(person) == before, "cancelar a edição mantém os dados originais")
+	editor.queue_free()
+	await get_tree().process_frame
