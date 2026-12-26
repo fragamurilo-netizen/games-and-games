@@ -462,6 +462,9 @@ static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 		line.color = UITokens.HAIRLINE
 		line.custom_minimum_size.y = 1
 		v.add_child(line)
+	if fa.is_pro() and fb.is_pro():
+		v.add_child(UIKit.gap(UITokens.S1))
+		v.add_child(UIKit.button("Comparar estatísticas", "GhostButton", UIManager.push.bind("fighter_stats", {"id": fa.id, "vs": fb.id}), "chart"))
 	return v
 
 

@@ -372,9 +372,10 @@ func _grid() -> void:
 
 
 ## Cor, pulso e reação do instante.
-func tick(clock: float, cue: Vector2) -> void:
+func tick(clock: float, cue: Vector2, soft := 1.0) -> void:
 	for m in mats:
 		if m.shader.resource_path.ends_with("bowl_3d.gdshader"):
 			m.set_shader_parameter(&"reaction", cue)
+			m.set_shader_parameter(&"soft", soft)
 		else:
 			m.set_shader_parameter(&"pulse", Vector2(clock * 0.35, 0.15 + 0.35 * cue.y))

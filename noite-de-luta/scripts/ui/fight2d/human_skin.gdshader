@@ -469,7 +469,8 @@ void fragment() {
 	// --- Suor ---
 	float zone = .55 + .45 * smoothstep(-2., 4., tp.y) + .3 * spot(vec2(tp.z, tp.y - 7.75), vec2(.6, .2));
 	float damp_k = clamp(wet.x * zone, 0., 1.) * (1. - hair * .7);
-	float film = damp_k * smoothstep(.25, .8, hn(tp * vec3(3., 1.6, 3.) + vec3(0., wet.y, 0.)) + damp_k * .55);
+	// Passagem larga entre a pele seca e a molhada: com o corte curto o suor virava mancha recortada.
+	float film = damp_k * smoothstep(.10, 1.05, hn(tp * vec3(3., 1.6, 3.) + vec3(0., wet.y, 0.)) + damp_k * .55);
 	float bead = 0.;
 	if (fine_skin && near > .01 && damp_k > .05) {
 		vec3 c = tp * vec3(15., 11., 15.);
@@ -497,7 +498,7 @@ void fragment() {
 	// Oleosidade aos pedaços: testa, nariz, ombro e peito brilham; antebraço, canela e a pele gasta ficam foscos.
 	float oil = spot(vec2(tp.z, tp.y - 7.62), vec2(.42, .26)) * face + .7 * smoothstep(4.4, 5.3, tp.y) * (1. - face) * (1. - COLOR.g);
 	rough += .09 * (hn(tp * 3.3 + 2.) - .5) + .05 * (hn(tp * 13.) - .5) - .06 * oil + .12 * worn;
-	rough = mix(rough, .29, film);
+	rough = mix(rough, .31, film);
 	rough = mix(rough, .16, max(bead, fresh * stain));
 	rough = mix(rough, .7, max(hair, beard) * .8);
 	gore = 1. - max(max(hair, beard) * .85, stain);

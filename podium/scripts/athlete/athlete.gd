@@ -56,7 +56,30 @@ var root_motion := false           # aplica o deslocamento horizontal do clipe n
 var paused := false
 var _done := false
 
-var mode := 0                      # 0 clipe, 1 marionete, 2 quadros-chave, 3 busca de movimento (drive), 4 queda com física (tumble)
+var mode := 0                      # 0 clipe, 1 marionete, 2 quadros-chave, 3 busca de movimento (drive), 4 queda com física (tumble), 5 gesto gravado (mostra)
+var acervo: Steps = null           # acervo próprio da busca (quem dribla, quem marca); vazio = o de todos
+var bola := Vector3.INF            # centro da bola que o movimento gravado leva, no espaço do atleta (INF = nenhuma)
+var bola_maos := Vector2.ZERO      # quanto cada mão a toca
+var bola_mao := 0.0                # mão pedida para o drible: 1 direita, -1 esquerda, 0 tanto faz
+var bola_r := 0.12
+var baixo := 0.0                    # quanto o acervo próprio deve procurar o corpo agachado (0 a 1)
+var _bola_era := Vector3.INF
+var _bola_v := Vector3.ZERO
+var _bola_d := Vector3.ZERO        # o que falta para a bola chegar ao trecho novo, depois de uma troca
+var _bola_dv := Vector3.ZERO
+var _bola_solta := false
+var _lance := ""                   # gesto mostrado agora
+var _lance_t := 0.0
+var _lance_m := false
+var _lance_v := 1.0
+var _lance_no_ar := false
+var _acervo_era: Steps = null
+var bola_mundo := Vector3.INF      # quem joga manda a bola para um ponto (a cravada no aro); as mãos vão junto
+var _sobre: Lance = null           # gesto gravado só do tronco, por cima da corrida
+var _sobre_w := 0.0
+var _sobre_n := ""
+var _sobre_t := 0.0
+var _sobre_m := false
 var rig: Dictionary = {}
 var _keys: Array = []
 var key_t := 0.0
@@ -123,6 +146,11 @@ var _alvo := [Vector3.ZERO, Vector3.ZERO]        # alvo da mão no quadro anteri
 var _alvo_v := [Vector3.ZERO, Vector3.ZERO]
 var _alvo_d := [Vector3.ZERO, Vector3.ZERO]
 var _alvo_dv := [Vector3.ZERO, Vector3.ZERO]
+var _alvo_pulo := [0, 0]
+var _cor := [Vector3.ZERO, Vector3.ZERO]          # acerto da palma da captura até a bola, a velocidade dele e o quanto a palma já a encara
+var _cor_v := [Vector3.ZERO, Vector3.ZERO]
+var _cor_w := [0.0, 0.0]
+var _tomba := [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var _limb_y := Vector4.ZERO           # altura das coxas e das panturrilhas, para o balanço do músculo no impacto
 var _limb_v := Vector4.ZERO
 var _limb_off := Vector4.ZERO
@@ -379,7 +407,8 @@ func drive(v: Vector3, want: Vector3, turn := 0.0) -> void:
 	_dv = Vector2(a.x, a.z)
 	_dw = Vector2(w.x, w.z)
 	_dturn = clampf(turn * 0.33, -2.2, 2.2)
-	if mode != 3:
+	if mode != 3 or acervo != _acervo_era:
+		_acervo_era = acervo
 		manner._tracking = false
 		_straight = false
 		_snap(0.24)
@@ -402,6 +431,8 @@ func _ahead(t: float, top: float) -> Vector2:
 ## Em linha reta, a captura cíclica conserva a passada completa. A busca
 ## continua responsável pelo primeiro passo, pelas curvas e pela freada.
 func _straight_run(sp: float, dt: float) -> bool:
+	if _acervo_era != null:
+		return false
 	var direct := _dv.y > (3.68 if _straight else 4.35) and _dw.y > 2.75
 	direct = direct and absf(_dv.x) < _dv.y * (0.29 if _straight else 0.16) and absf(_dturn) < (0.46 if _straight else 0.25)
 	if not direct:
@@ -440,20 +471,26 @@ func _straight_run(sp: float, dt: float) -> bool:
 
 
 func _step_drive(dt: float) -> void:
-	Steps.load_all()
+	var S := _acervo_era if _acervo_era != null else Steps.de("passos")
 	var sp := _dv.length()
 	if _straight_run(sp, dt):
 		return
-	var n := Steps.count
+	var n := S.count
 	_s_wait -= dt
 	if _sf >= 0.0:
-		_sf += dt * Steps.FPS * _s_rate
-	var need := _sf < 0.0 or Steps.left(_sf) < 2.0
+		_sf += dt * S.FPS * _s_rate
+	var need := _sf < 0.0 or S.left(_sf) < 2.0
 	if need or _s_wait <= 0.0 or ((_dw - _s_last).length() > 1.4 and _s_wait < 0.10):
 		_s_wait = 0.14 + 0.05 * rv.randf()
 		_s_last = _dw
 		var cur := -1 if _sf < 0.0 else int(_sf) + (n if _sm else 0)
-		var got := Steps.search(_ahead(0.1667, 6.4), _ahead(0.3333, 6.4), _ahead(0.5, 6.4), _dturn, cur, 0.0001 if need else 0.82)
+		var got: int
+		if S.bola > 0 and cur < 0 and bola != Vector3.INF:
+			# acabou de receber: começa por um trecho em que a bola está onde ela já está
+			var bp := Vector3(bola.x, bola.y - bola_r, bola.z) / hip_h
+			got = S.search(_ahead(0.1667, 6.4), _ahead(0.3333, 6.4), _ahead(0.5, 6.4), _dturn, cur, 0.0001, bp, _bola_v / hip_h, bola_mao, baixo)
+		else:
+			got = S.search(_ahead(0.1667, 6.4), _ahead(0.3333, 6.4), _ahead(0.5, 6.4), _dturn, cur, 0.0001 if need else 0.82, null, Vector3.ZERO, bola_mao, baixo)
 		if got < 0:
 			got = 0
 		if cur < 0 or got != cur and (absi(got - cur) > 5 or need):
@@ -461,13 +498,14 @@ func _step_drive(dt: float) -> void:
 				_snap(0.26)
 			_sf = float(got % n)
 			_sm = got >= n
-	var st: Vector4 = Steps.stat[int(_sf) + (n if _sm else 0)]
+			_bola_solta = true
+	var st: Vector4 = S.stat[int(_sf) + (n if _sm else 0)]
 	var cv := Vector2(st.x, st.y) * hip_h
 	var cs := cv.length()
 	# o trecho toca um pouco mais depressa ou devagar para bater com a velocidade; o que faltar vira passada maior
 	var ratio := clampf(sp / cs, 0.3, 2.2) if cs > 0.5 and sp > 0.3 else 1.0
 	_s_rate = lerpf(_s_rate, clampf(ratio, 0.8, 1.28), 1.0 - exp(-dt * 12.0))
-	Steps.sample(_sf, pose, _sm)
+	S.sample(_sf, pose, _sm)
 	var k := ratio / _s_rate
 	stride_k = lerpf(stride_k, clampf(k, 0.8, 1.5) if _dv.y > 1.5 and absf(_dv.x) < _dv.y else 1.0, 1.0 - exp(-dt * 10.0))
 	if absf(stride_k - 1.0) > 0.02:
@@ -483,11 +521,226 @@ func _step_drive(dt: float) -> void:
 		pose.q[1] = Quaternion(Vector3.UP, -_s_twist * 0.5) * pose.q[1]
 		pose.q[2] = Quaternion(Vector3.UP, -_s_twist * 0.5) * pose.q[2]
 	# A guarda e o gesto técnico ainda prevalecem sobre os braços livres.
-	manner.field_stride(self, dt)
+	if _acervo_era == null:
+		manner.field_stride(self, dt)
 	_guard_now = move_toward(_guard_now, guard_w if not guard.is_empty() else 0.0, dt * 4.0)
 	if _guard_now > 0.02:
 		solve_rig(guard, _tmp)
 		pose.blend_bones(_tmp, _guard_now, ARMS)
+	if S.bola > 0:
+		var b := S.bola_em(_sf, _sm) * hip_h + Vector3(0, bola_r, 0)
+		_leva_bola(Vector3(b.x, b.y, b.z), S.maos_em(_sf, _sm), dt)
+
+
+## Mostra o gesto gravado L no instante em que ele está. Quem leva o corpo pelo mundo é o Mover.
+func mostra(L: Lance) -> void:
+	if mode != 5 or _lance != L.nome or L.idade < 0.03 and L.t < _lance_t:
+		_snap(0.20)
+		_bola_solta = true
+	mode = 5
+	_lance = L.nome
+	_lance_v = L.ritmo if L.t < L.marco else L.ritmo2
+	_lance_t = L.t
+	_lance_m = L.mirror
+	_lance_no_ar = L.altura(L.t) > 0.02
+
+
+## Espera gravada (bola segura nas mãos): o trecho vai e volta sem emenda.
+func espera(n: String, dt: float) -> void:
+	Lance.load_all()
+	if mode != 5 or _lance != n:
+		_snap(0.26)
+		_bola_solta = true
+		_lance_t = 0.0
+		_br_t = 0.0
+	mode = 5
+	_lance = n
+	_lance_m = false
+	_lance_no_ar = false
+	_br_t += dt
+	var d := Lance.duracao(n) - 0.1
+	var era := _lance_t
+	_lance_t = 0.05 + pingpong(_br_t * 0.8, maxf(d, 0.1))
+	_lance_v = (_lance_t - era) / maxf(dt, 0.001)
+
+
+## Põe os braços e o tronco do gesto L por cima do que as pernas fazem; vazio solta aos poucos.
+func sobrepoe(L: Lance) -> void:
+	_sobre = L
+	if L == null:
+		return
+	_sobre_n = L.nome
+	_sobre_t = L.t
+	_sobre_m = L.mirror
+
+
+func _step_sobre(dt: float) -> void:
+	_sobre_w = move_toward(_sobre_w, 1.0 if _sobre != null else 0.0, dt / (0.10 if _sobre != null else 0.22))
+	if _sobre_w <= 0.0:
+		return
+	Lance.sample(_sobre_n, _sobre_t, _tmp, _sobre_m)
+	pose.blend_bones(_tmp, smoothstep(0.0, 1.0, _sobre_w), UPPER)
+	if _sobre != null:
+		var w := _sobre.maos(_sobre_t)
+		if w.x + w.y > 0.0:
+			var b := Lance.ponto(_sobre_n, _sobre_t, 7, _sobre_m) * hip_h
+			_leva_bola(b, w, dt)
+
+
+## A bola chegou às mãos: o movimento que vem continua de onde ela está.
+func pega_bola(p: Vector3, v: Vector3) -> void:
+	bola = global_transform.affine_inverse() * p
+	_bola_era = bola
+	_bola_v = global_basis.inverse() * v
+	_bola_solta = true
+	bola_maos = Vector2.ZERO
+
+
+func _step_lance(dt: float) -> void:
+	Lance.sample(_lance, _lance_t, pose, _lance_m)
+	var w := Vector2(Lance.dado(_lance, _lance_t, 10), Lance.dado(_lance, _lance_t, 11))
+	if _lance_m:
+		w = Vector2(w.y, w.x)
+	if bola_mundo != Vector3.INF:
+		bola = global_transform.affine_inverse() * bola_mundo
+		_bola_era = bola
+		_bola_d = Vector3.ZERO
+		bola_maos = w.max(bola_maos)
+	elif w.x + w.y > 0.0:
+		_leva_bola(Lance.ponto(_lance, _lance_t, 7, _lance_m) * hip_h, w, dt)
+	else:
+		larga_bola()
+
+
+## A bola segue o movimento gravado. Numa troca de trecho ela não pula: leva o embalo que tinha e alcança o lugar novo.
+func _leva_bola(b: Vector3, w: Vector2, dt: float) -> void:
+	if _bola_solta:
+		_bola_solta = false
+		_bola_d = _bola_era + _bola_v * dt - b if _bola_era != Vector3.INF else Vector3.ZERO
+		if _bola_d.length() > 1.6:
+			_bola_d = Vector3.ZERO
+		_bola_dv = Vector3.ZERO
+	if _bola_d != Vector3.ZERO and dt > 0.0:
+		var y := 22.0
+		var j := _bola_dv + _bola_d * y
+		var e := exp(-y * dt)
+		_bola_d = (_bola_d + j * dt) * e
+		_bola_dv = (_bola_dv - j * y * dt) * e
+		if _bola_d.length_squared() < 1e-6:
+			_bola_d = Vector3.ZERO
+	bola = b + _bola_d
+	bola.y = maxf(bola.y, bola_r - (position.y if _lance_no_ar else 0.0))
+	bola_maos = w
+	if dt > 0.0 and _bola_era != Vector3.INF:
+		_bola_v = ((bola - _bola_era) / dt).limit_length(14.0)
+	_bola_era = bola
+
+
+func larga_bola() -> void:
+	bola = Vector3.INF
+	bola_maos = Vector2.ZERO
+	_bola_era = Vector3.INF
+	_bola_v = Vector3.ZERO
+	_bola_d = Vector3.ZERO
+
+
+## As mãos encostam na bola que o movimento leva: cada palma vai do lugar em que a captura a pôs até a superfície, mexendo
+## o mínimo no braço gravado. O tamanho da bola e o do braço mudam de atleta para atleta; o gesto, não.
+func _maos_na_bola(hip: Vector3, q0: Quaternion) -> void:
+	var f := fk(hip, q0)
+	var P: PackedVector3Array = f["P"]
+	var Q: Array[Quaternion] = f["Q"]
+	var solto := bola == Vector3.INF
+	for s in 2:
+		var c: int = Bn.MAO_E if s == 0 else Bn.MAO_D
+		if ik.has("mao_e" if s == 0 else "mao_d"):
+			# o jogo já tem outro lugar para essa mão
+			_cor_w[s] = 0.0
+			_cor[s] = Vector3.ZERO
+			_cor_v[s] = Vector3.ZERO
+			continue
+		var w := 0.0 if solto else bola_maos[s]
+		var palma := P[c] + Q[c] * palm_local(s)
+		var n := Q[c] * Vector3(-1 if s == 0 else 1, 0, 0)
+		var dir := n
+		var quer := Vector3.ZERO
+		if w > 0.01:
+			var d := bola - palma
+			# a palma olha para a bola, sem perder a inclinação da captura
+			dir = (d.normalized() + n * 0.55).normalized() if d.length() > 0.03 else n
+			if dir.dot(n) < -0.2:
+				dir = n
+			quer = bola - dir * (bola_r + 0.004) - palma
+			var l := quer.length()
+			if bola_mundo != Vector3.INF:
+				quer = quer.limit_length(0.7)
+			elif mode == 3:
+				# no drible, bola longe da palma é bola que já saiu
+				quer *= (1.0 - smoothstep(0.07, 0.17, l))
+			else:
+				quer = quer.limit_length(0.24)
+			quer *= w
+		# o acerto entra e sai como mola: quando a bola deixa a mão, o braço segue a captura em vez de correr atrás dela
+		if _adt > 0.0:
+			var y := 26.0
+			var x: Vector3 = (_cor[s] as Vector3) - quer
+			var j: Vector3 = (_cor_v[s] as Vector3) + x * y
+			var e := exp(-y * _adt)
+			_cor[s] = quer + (x + j * _adt) * e
+			_cor_v[s] = ((_cor_v[s] as Vector3) - j * y * _adt) * e
+			_cor_w[s] = lerpf(float(_cor_w[s]), w, 1.0 - exp(-_adt * 16.0))
+			if solto and float(_cor_w[s]) < 0.01:
+				_cor_w[s] = 0.0
+		var cw := float(_cor_w[s])
+		var tomba := Quaternion.IDENTITY
+		if cw > 0.02 and n.dot(dir) > -0.9:
+			tomba = Quaternion(n, dir)
+			var ang := tomba.get_angle()
+			if ang > 0.01:
+				tomba = Quaternion(tomba.get_axis().normalized(), minf(ang, 0.55) * cw)
+			_tomba[s] = (_tomba[s] as Quaternion).slerp(tomba, 1.0 - exp(-_adt * 24.0))
+		else:
+			_tomba[s] = (_tomba[s] as Quaternion).slerp(Quaternion.IDENTITY, 1.0 - exp(-_adt * 24.0))
+		_ajeita_braco(Bn.BRACO_E if s == 0 else Bn.BRACO_D, P[c] + (_cor[s] as Vector3), _tomba[s], Q, P)
+
+
+## Leva o punho a um ponto perto de onde a captura o pôs: abre ou fecha o cotovelo no eixo que ele já tem, gira o braço
+## inteiro até o alvo e conserva o giro do antebraço. A mão guarda a direção que tinha, mais a inclinação pedida.
+func _ajeita_braco(a: int, alvo: Vector3, tomba: Quaternion, Q: Array[Quaternion], P: PackedVector3Array) -> void:
+	var b := a + 1
+	var c := a + 2
+	var S := P[a]
+	var up := P[b] - S
+	var lo := P[c] - P[b]
+	var l1 := up.length()
+	var l2 := lo.length()
+	var to := alvo - S
+	var full := (l1 + l2) * 0.9995
+	var dist := to.length()
+	if dist < 0.05:
+		return
+	var soft := full * 0.03
+	var antes := (P[c] - S).length()
+	if dist > full - soft and dist > antes:
+		dist = maxf(antes, full - soft * exp(-(dist - full + soft) / soft))
+	dist = clampf(dist, absf(l1 - l2) + 0.03, full)
+	var now := acos(clampf(up.dot(lo) / (l1 * l2), -1.0, 1.0))
+	var want := acos(clampf((dist * dist - l1 * l1 - l2 * l2) / (2.0 * l1 * l2), -1.0, 1.0))
+	var axis := up.cross(lo)
+	# quase esticado, o produto vetorial perde a direção: vale o eixo do cotovelo
+	var osso := Q[a] * Vector3.LEFT
+	axis = osso if axis.length() < 0.02 * l1 * l2 else axis.normalized()
+	if axis.dot(osso) < 0.0 and now < 0.25:
+		axis = osso
+	var dobra := Quaternion(axis, want - now)
+	var lo2 := dobra * lo
+	var d0 := (up + lo2).normalized()
+	var gira := Quaternion(d0, to.normalized()) if d0.dot(to.normalized()) > -0.99 else Quaternion.IDENTITY
+	var qa := gira * Q[a]
+	var qb := gira * dobra * Q[b]
+	pose.q[a] = (Q[Bn.PARENTS[a]].inverse() * qa).normalized()
+	pose.q[b] = (qa.inverse() * qb).normalized()
+	pose.q[c] = (qb.inverse() * tomba * Q[c]).normalized()
 
 
 ## Usa a marionete: r fica valendo a cada quadro até outra ordem (ver Rig em pose_rig).
@@ -688,6 +941,12 @@ func _step(dt: float) -> void:
 			_step_drive(dt)
 		4:
 			_step_rag(dt)
+		5:
+			_step_lance(dt)
+	if _sobre_w > 0.0 or _sobre != null:
+		_step_sobre(dt)
+	elif bola != Vector3.INF and mode != 5 and (mode != 3 or _acervo_era == null or _acervo_era.bola == 0):
+		larga_bola()
 	if overlay != "":
 		overlay_t += dt * overlay_speed
 		if not bool(Clips.meta[overlay]["laco"]) and overlay_t > Clips.length(overlay) - 0.15:
@@ -756,9 +1015,14 @@ func _carry(dt: float) -> void:
 	elif _snap_len > 0.0:
 		var now: Pose = null
 		if mode == 3 and _sf >= 1.0:
-			Steps.sample(maxf(0.0, _sf - dt * Steps.FPS * _s_rate), _tmp, _sm)
+			var S := _acervo_era if _acervo_era != null else Steps.de("passos")
+			S.sample(maxf(0.0, _sf - dt * S.FPS * _s_rate), _tmp, _sm)
 			now = Pose.new()
-			Steps.sample(_sf, now, _sm)
+			S.sample(_sf, now, _sm)
+		if mode == 5 and _lance_t > 0.0:
+			Lance.sample(_lance, _lance_t - dt * _lance_v, _tmp, _lance_m)
+			now = Pose.new()
+			Lance.sample(_lance, _lance_t, now, _lance_m)
 		if mode == 0 and clip_t > 0.0 and not STAND.has(clip):
 			# a velocidade do movimento novo, para a diferença entre os dois embalos também morrer aos poucos
 			Clips.sample(clip, clip_t - dt * speed, _tmp, mirror)
@@ -2009,6 +2273,8 @@ func _apply() -> void:
 	if _look_w <= 0.0:
 		_look_l = 0.0
 		_look_speed = Vector2.ZERO
+	if bola != Vector3.INF or float(_cor_w[0]) + float(_cor_w[1]) > 0.0:
+		_maos_na_bola(hip, q0)
 	if not ik.is_empty() or _look_w > 0.0:
 		_solve_ik(hip, q0)
 	# Depois de largar a bola, o braço ainda tem peso e volta à passada.
@@ -2084,7 +2350,7 @@ func _clear_support() -> void:
 ## O ponto travado é a planta do pé (a base dos dedos), em volta da qual o pé rola do calcanhar à ponta.
 ## O quadril desce o quanto os ciclos gravados deixam o corpo flutuar (pé que nunca chega ao chão).
 func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
-	var steps := mode == 3 and not _straight
+	var steps := mode == 3 and not _straight or mode == 5 and not _lance_no_ar
 	var loco := (mode == 3 and _straight) or (mode == 0 and LOCO.has(clip) and not root_motion)
 	var dt := _adt
 	var gpos := global_position if is_inside_tree() else position
@@ -2124,7 +2390,13 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 	var inv := gt.affine_inverse()
 	var lowest := INF
 	var down := _drop + _brace
-	var touch: Vector4 = Steps.stat[int(_sf) + (Steps.count if _sm else 0)] if steps else Vector4.ZERO
+	var touch := Vector4.ZERO
+	if steps and mode == 3:
+		var S := _acervo_era if _acervo_era != null else Steps.de("passos")
+		touch = S.stat[int(_sf) + (S.count if _sm else 0)]
+	elif steps:
+		var c := 12 if not _lance_m else 13
+		touch = Vector4(0, 0, Lance.dado(_lance, _lance_t, c), Lance.dado(_lance, _lance_t, 25 - c))
 	var short := 0.0
 	for s in 2:
 		var left := s == 0
@@ -2420,7 +2692,10 @@ func _mao_continua(s: int, g: Dictionary) -> Dictionary:
 		_alvo_v[s] = Vector3.ZERO
 	else:
 		var v := (alvo - (_alvo[s] as Vector3)) / _adt
-		if (v - (_alvo_v[s] as Vector3)).length() * _adt > 0.05:
+		var pulou: bool = int(_alvo_pulo[s]) == 0 and (v - (_alvo_v[s] as Vector3)).length() * _adt > 0.05
+		# logo depois de um salto, a velocidade nova vale: comparar com a de antes dele prenderia a mão no meio do caminho
+		_alvo_pulo[s] = 1 if pulou else 0
+		if pulou:
 			_alvo_d[s] = (_alvo[s] as Vector3) + (_alvo_d[s] as Vector3) + (_alvo_v[s] as Vector3) * _adt - alvo
 			v = _alvo_v[s]
 		if (_alvo_d[s] as Vector3) != Vector3.ZERO:

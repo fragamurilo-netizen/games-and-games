@@ -81,7 +81,7 @@ func close(s: Node, win: bool, score: String) -> void:
 			"adiantadas":"Toques longos", "roladas_gk":"Reposições rasteiras", "lancamentos_gk":"Lançamentos do goleiro", "interceptacoes_gk":"Saídas do goleiro", "espalmadas":"Espalmadas", "encaixes":"Encaixes", "rebotes":"Rebotes"}
 		if label == "basket":
 			metrics = {"chutes":"Arremessos", "cestas":"Cestas de quadra", "tri_ok":"De fora do arco", "ll":"Lances livres", "ll_ok":"Lances livres convertidos", "rebotes":"Rebotes", "ofensivos":"Rebotes ofensivos", "tocos":"Tocos",
-				"passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "costas":"Por trás das costas", "hesitacao":"Hesitações", "atritos":"Discussões", "empurroes":"Empurrões", "picados":"Passes picados", "arco_alto":"Arco alto", "primeira":"Passes rápidos", "roubos":"Roubadas", "faltas":"Faltas"}
+				"passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "costas":"Giros", "hesitacao":"Hesitações", "atritos":"Discussões", "empurroes":"Empurrões", "picados":"Passes picados", "arco_alto":"Arco alto", "primeira":"Passes rápidos", "roubos":"Roubadas", "faltas":"Faltas"}
 		for k: String in metrics:
 			if d.get(k) is Array:
 				rows.append([metrics[k],str(d[k][0]),str(d[k][1])])
