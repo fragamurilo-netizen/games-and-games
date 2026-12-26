@@ -4,6 +4,7 @@ extends Node
 ## Cada gesto é disparado do mesmo jeito que o esporte dispara (mesmo clipe ou trilha, mesma velocidade e tempo do
 ## contato). Os instantes vão de "t0" a "t1" do gesto; a bola (quando há) fica no ponto do contato.
 ## A linha amarela do quadro é o instante do contato.
+## --q=0 usa céu liso e qualidade baixa: 56 quadros em meio minuto sem placa de vídeo, em vez de quatro minutos.
 
 const SPEC := {"sexo": "m", "altura": 1.84, "musculo": 0.8, "gordura": 0.25, "cabelo": "curto2", "pele": "#b87a50"}
 const KIT := {"top_sleeve": -1.0, "top_hem": -0.3, "top_col": Color("#0a8f3c"), "bot_leg": 0.3, "bot_col": Color("#1540a0"), "sock": 0.15}
@@ -19,10 +20,15 @@ func _ready() -> void:
 	for s in OS.get_cmdline_user_args():
 		if "=" in s:
 			args[s.trim_prefix("--").get_slice("=", 0)] = s.get_slice("=", 1)
+	if args.has("q"):
+		Gfx.apply(int(args["q"]))      # 0 a 4: com 0 a grade sai várias vezes mais depressa
 	AthleteBody.warm_up()
 	w = Node3D.new()
 	add_child(w)
-	Stage.studio(w)
+	if args.has("q"):
+		_simples()
+	else:
+		Stage.studio(w)
 	var fl := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(30, 30)
@@ -31,7 +37,9 @@ func _ready() -> void:
 	fm.albedo_color = Color("#4f7a3a")
 	fl.material_override = fm
 	w.add_child(fl)
-	built = AthleteBody.build(SPEC)
+	var quem := SPEC.duplicate()
+	quem["cabelo"] = str(args.get("cabelo", SPEC["cabelo"]))
+	built = AthleteBody.build(quem)
 	ball = MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.11
@@ -66,6 +74,25 @@ func _ready() -> void:
 	out.save_jpg(str(args["out"]), 0.88)
 	print("grade em ", args["out"])
 	OS.kill(OS.get_process_id())
+
+
+## Cena barata: sem o céu de nuvens, que é quase todo o custo do estúdio na placa de vídeo por software.
+func _simples() -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	we.environment = e
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.52, 0.62, 0.74)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.72, 0.79, 0.9)
+	e.ambient_light_energy = 0.65
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	w.add_child(we)
+	var sol := DirectionalLight3D.new()
+	sol.rotation_degrees = Vector3(-42, 30, 0)
+	sol.light_energy = 1.9
+	sol.shadow_enabled = true
+	w.add_child(sol)
 
 
 func _row(g: String, d: Dictionary, n: int, cam: Camera3D, lado: int, cw: int) -> Array:
@@ -120,8 +147,11 @@ func _row(g: String, d: Dictionary, n: int, cam: Camera3D, lado: int, cw: int) -
 		var side := Vector3(0.25, 0.25, 1.0).normalized() if d.has("frente") else (Vector3(lado, 0.0, 0.12) if d.has("perfil") else Vector3(0.92 * lado, 0.0, 0.42))
 		cam.global_position = hp + side * dist + Vector3(0, 0.25, 0)
 		cam.look_at(hp)
+		var tq := Time.get_ticks_msec()
 		for i in 2:
 			await get_tree().process_frame
+		if OS.has_environment("TEMPO"):
+			print(k, " desenho ", Time.get_ticks_msec() - tq)
 		if OS.has_environment("DBG"):
 			print("foto ", want, " clip ", a.clip, " ", snappedf(a.clip_t, 0.01), " mao ", a.bone_pos(8), " esq ", a.sk.get_bone_global_pose(8).origin)
 		var img := get_viewport().get_texture().get_image()
@@ -135,12 +165,13 @@ func _row(g: String, d: Dictionary, n: int, cam: Camera3D, lado: int, cw: int) -
 			fr.fill_rect(Rect2i(0, 0, cw, 4), Color(0.2, 0.6, 1))
 		shots.append(fr)
 		k += 1
-	a.queue_free()
+	# fica escondido, e não solto: soltar o último corpo joga fora os shaders prontos, e a linha seguinte paga 15 s de novo
+	a.visible = false
 	if st.has("u"):
-		(st["u"] as Node).queue_free()
+		(st["u"] as Node3D).visible = false
 		(st["g"] as Node).free()
 	await get_tree().process_frame
-	print(g, ": ", frames, " quadros")
+	print(g, ": ", frames, " quadros, ", Time.get_ticks_msec(), " ms")
 	return shots
 
 
