@@ -4,3 +4,4 @@ build/
 *.tmp
 *.uid
 __pycache__/
+conteudo/
