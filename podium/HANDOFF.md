@@ -37,6 +37,8 @@ mais interações e tempos de jogo equilibrados.
 | Raquetes: entre pontos o atleta freia, caminha e se posiciona (antes congelava e reaparecia); arrancada 30 para 17 m/s² | `racket.gd` (`_lugares`, `_caminha`) | `ritmo_test` |
 | Judô e luta: depois do matte quem caiu se levanta, os dois voltam às marcas e fazem nova pegada | `grapple.gd` (`_separa`, `_volta`), `Athlete.muda_base`, `Athlete.ergue` | `ossos_test --ev=judo_m` |
 | **Jogo de pernas**: pé preso ao chão, passo que começa pelo pé do lado para onde se vai, troca de peso e saltito. Corrige a guarda do boxe, que vinha com a mão esquerda e o pé direito à frente | `scripts/anim/pernas.gd`, em lutas, esgrima e raquetes | `tranco_test --quem=pernas` |
+| Vôlei: o sacador chega ao fundo, se vira, lança e corre três passos antes de saltar | `volley.gd` (`_serve`, `serve_w`) | `ossos_test --ev=volei_m --fase=saque` |
+| Dificuldade medida com dois robôs: o que pensa com a `Tatica` e o ingênuo (`--novato`), que corre para o gol e passa quando aperta. No handebol, lacrosse e esgrima os rivais foram ajustados por essa medida | `team.gd` (`novato`), `tatica.gd` (`fome`) | `play_test --novato`, `fluxo_test` (perdas por lado) |
 | Ver movimento sem placa de vídeo: grava os ossos sem tela e desenha bonecos. 6 s por sequência | `tools/ossos_test.gd`, `tools/content/ossos.py` | o cabeçalho dos dois |
 | Longe da bola o atleta fica em pé, pede passe, orienta, reclama, enxuga o suor. Gestos a dois: toque de mãos, mão no ombro, ajuda a levantar | `anim/vida.gd`, `anim/interacao.gd`, `Mover.solto` e `Mover.par` | `tranco_test` |
 | Entrada: times caminham, formam a fila e a escalação aparece; nas raias, um nome por vez. Duelos têm ficha comparada | `cine/entrada.gd`, `Vinheta._entrada`, `_ficha` | `cine_shot --so=abre --t=3.6,8` |
@@ -1016,6 +1018,8 @@ A frente "Aprofundar todos os esportes do Pódio" cuida dos itens 1 a 4 (regras,
 
 ## Não verificado
 
+- As faixas "real" do `fluxo_test` são estimativas de quem escreveu a ferramenta, não dados oficiais. As partidas são curtas, então
+  algumas (posse no handebol, por exemplo) nunca vão bater com as de um jogo inteiro.
 - Da 0.5: tudo foi visto só em foto, com vídeo por software. A queda nova do skate foi vista numa sequência forçada;
   a cerimônia, em cinco instantes; hipismo e pentatlo, em tiras de fotos e com o robô. Ninguém jogou essas provas à mão.
 - Pessoa jogando, controle de verdade, desempenho em placa de vídeo real (até aqui só por software).
