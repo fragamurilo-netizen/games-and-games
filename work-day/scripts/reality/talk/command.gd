@@ -22,7 +22,7 @@ const CRIANCA := ["crianca", "menor de idade", "adolescente"]
 const VERBO := {"sobe": "subir", "suba": "subir", "subo": "subir", "durmo": "dormir", "durma": "dormir", "peco": "pedir", "pede": "pedir", "peca": "pedir", "faco": "fazer", "faz": "fazer", "faca": "fazer", "ponho": "por", "poe": "por", "ponha": "por",
 	"visto": "vestir", "veste": "vestir", "vista": "vestir", "fujo": "fugir", "foge": "fugir", "fuja": "fugir", "vejo": "ver", "ve": "ver", "veja": "ver", "trago": "trazer", "traz": "trazer", "traga": "trazer", "ouco": "ouvir", "ouve": "ouvir", "ouca": "ouvir",
 	"cubro": "cobrir", "cobre": "cobrir", "cubra": "cobrir", "sigo": "seguir", "segue": "seguir", "siga": "seguir", "minto": "mentir", "mente": "mentir", "minta": "mentir", "sirvo": "servir", "serve": "servir", "dou": "dar", "roubo": "roubar", "jogo": "jogar",
-	"jogue": "jogar", "pegue": "pegar", "pego": "pegar", "apague": "apagar", "toque": "tocar", "beije": "beijar", "abrace": "abracar", "coma": "comer", "beba": "beber", "corra": "correr", "chore": "chorar", "ria": "rir", "ri": "rir", "rio": "rir", "caia": "cair", "caio": "cair", "cai": "cair"}
+	"jogue": "jogar", "pegue": "pegar", "pego": "pegar", "apague": "apagar", "toque": "tocar", "beije": "beijar", "abrace": "abracar", "coma": "comer", "come": "comer", "beba": "beber", "corra": "correr", "chore": "chorar", "ria": "rir", "ri": "rir", "rio": "rir", "caia": "cair", "caio": "cair", "cai": "cair"}
 ## "fala que sente saudade" sai da boca como "sinto saudade".
 const EU := {"sente": "sinto", "ama": "amo", "gosta": "gosto", "quer": "quero", "vai": "vou", "está": "estou", "ta": "tô", "tá": "tô", "tem": "tenho", "confia": "confio", "acha": "acho", "odeia": "odeio", "precisa": "preciso", "sabe": "sei", "é": "sou", "votou": "votei", "errou": "errei",
 	"adora": "adoro", "perdoa": "perdoo", "entende": "entendo", "desculpa": "desculpa", "dela": "de você", "dele": "de você", "ela": "você", "ele": "você", "nela": "em você", "nele": "em você"}
@@ -250,7 +250,7 @@ static func _one(text: String, names: Array, me: int, near: int, qt: String) -> 
 		soc = Parse.run(text, names)
 		sv = (float(soc["conf"]) - 0.22) / 0.16
 	var bv: float = 0.0 if best.is_empty() else float(best[2])
-	if who >= 0 and sv > bv and sv > 1.2 and (b >= 0 or bv < 1.0):
+	if who >= 0 and sv > bv and sv > 1.2 and (b >= 0 or bv < 1.0) and not (b < 0 and goes and room != ""):
 		var ab := int(soc["about"])
 		return {"t": "inter", "id": soc["inter"], "alvo": who, "about": ab if ab != who and ids.size() > 1 else -1, "txt": ""}
 	if best.is_empty() or bv < 1.5:

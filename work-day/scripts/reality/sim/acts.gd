@@ -236,13 +236,13 @@ func _begin(e: Dictionary) -> void:
 		var gap: float = s.pos_at(q).distance_to(s.pos_at(p))
 		var stuck: bool = int(e["n"]) >= 1 and q.trip.is_empty() and gap < 3.4      # água, cama ou móvel no meio: daqui já dá
 		if gap > (3.6 if d.get("longe_ok", 0) else 1.7) and not stuck:
-			if int(e["n"]) >= 3:
+			if int(e["n"]) >= 5:
 				_give_up(p)
 				return
 			e["n"] = int(e["n"]) + 1
 			_approach(p, q, 2.6 if d.get("longe_ok", 0) else 0.85)
 			# quem chegou antes espera o outro terminar de vir
-			var t: float = s.now + maxf(s._trip_left(p), minf(s._trip_left(q), 6.0)) + 0.02
+			var t: float = s.now + maxf(s._trip_left(p), minf(s._trip_left(q), 9.0)) + 0.02
 			p.act["ini"] = t
 			p.act["ate"] = t + 0.05
 			p.next = t + 0.06

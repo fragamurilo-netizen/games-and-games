@@ -44,6 +44,29 @@ func _free(s: RefCounted, p: RefCounted) -> void:
 		k += 1
 
 
+func _target(s: RefCounted, p: RefCounted, not_this: int) -> int:
+	for o: int in s.inside:
+		if o != p.id and o != not_this and not s.cast[o].busy and not str(s.cast[o].act.get("id", "")) in Acts.PRIVADO:
+			return o
+	return -1
+
+
+## A ação saiu do plano e apareceu na tela?
+func _staged(s: RefCounted, p: RefCounted, stage: RefCounted, d: Dictionary) -> bool:
+	var seen := false
+	for k in 160:
+		s.run_until(s.now + 0.25)
+		var st: Dictionary = stage.state(p, {})
+		check((st["pos"] as Vector3).is_finite() and st["pose"] is String and st["pose"] != "", "estado ruim em " + str(d["id"]))
+		if p.act.get("livre", "") == d["id"] and not p.act.get("indo", false):
+			seen = true
+			if not st["moving"]:
+				break
+		if p.act.is_empty() and p.trip.is_empty():
+			break
+	return seen
+
+
 func _ready() -> void:
 	Acts.load_all()
 	var s := _new(7)
@@ -67,30 +90,23 @@ func _ready() -> void:
 		if not p.in_house():
 			check(false, "saiu da casa antes de " + str(d["id"]))
 			break
-		var b := -1
-		if str(d.get("alvo", "")) == "pessoa":
-			for o: int in s.inside:
-				if o != p.id and not s.cast[o].busy and not str(s.cast[o].act.get("id", "")) in Acts.PRIVADO:
-					b = o
-					break
+		var b := _target(s, p, -1) if str(d.get("alvo", "")) == "pessoa" else -1
 		var opt := {"alvo": b}
 		if d["id"] == "improviso":
 			opt.merge({"man": "{p} inventou moda", "tom": "engracado", "pose": "discursar"})
+		if s.now > float(s.agenda[0]["abs"]) - 45.0 if not s.agenda.is_empty() else false:
+			s.run_until(float(s.agenda[0]["abs"]) + 1.0)        # a produção chamaria no meio da ação
+			_free(s, p)
 		var no: String = s.acts.do(p, d["id"], opt)
 		if no != "":
 			check(false, "%s recusou: %s" % [d["id"], no])
 			continue
-		var seen := false
-		for k in 160:
-			s.run_until(s.now + 0.25)
-			var st: Dictionary = stage.state(p, {})
-			check((st["pos"] as Vector3).is_finite() and st["pose"] is String and st["pose"] != "", "estado ruim em " + str(d["id"]))
-			if p.act.get("livre", "") == d["id"] and not p.act.get("indo", false):
-				seen = true
-				if not st["moving"]:
-					break
-			if p.act.is_empty() and p.trip.is_empty():
-				break
+		var seen := _staged(s, p, stage, d)
+		if not seen and b >= 0:                 # a pessoa foi embora andando: vale tentar com outra, como o jogador faria
+			b = _target(s, p, b)
+			_free(s, p)
+			s.acts.do(p, d["id"], opt.merged({"alvo": b}, true))
+			seen = _staged(s, p, stage, d)
 		check(seen, "%s nunca começou (alvo %s em %s, dist %.1f, conv %d %s, quem %s)" % [d["id"], b, s.cast[b].act if b >= 0 else {}, s.pos_at(s.cast[maxi(b, 0)]).distance_to(s.pos_at(p)), p.conv, s.convs.get(p.conv, {}).get("inter", ""), s.convs.get(p.conv, {}).get("a", -1)])
 		if seen:
 			done += 1
