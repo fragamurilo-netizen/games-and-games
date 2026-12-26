@@ -61,7 +61,8 @@ void fragment() {
 		col = mix(col, vec3(0.018,0.37,0.41),edge*0.91);
 		col = mix(col, vec3(0.98,0.39,0.045),max(gold,pent ? notch*0.87 : 0.0));
 		float e = d2 - d1;
-		seam = 1.0 - smoothstep(0.008, 0.023 + aa, e);
+		// longe, a costura mais fina que um pixel clareia em vez de engrossar e escurecer a bola inteira
+		seam = (1.0 - smoothstep(0.008, 0.023 + aa, e)) * 0.03 / (0.03 + aa);
 		// Friso da solda térmica e grão prensado do painel.
 		float lip = smoothstep(0.012,0.025,e) * (1.0-smoothstep(0.026,0.045,e));
 		float grain = n3(n*99.0) - 0.5;
@@ -71,7 +72,8 @@ void fragment() {
 	} else if (tipo == 1) {
 		float w = 0.022 + aa;
 		float l = min(min(abs(n.x), abs(n.y)), abs(abs(n.z) - 0.55 - 0.25 * n.y * n.y));
-		seam = 1.0 - smoothstep(w * 0.6, w, l);
+		// longe, o canal mais fino que um pixel clareia em vez de engrossar e escurecer a bola inteira
+		seam = (1.0 - smoothstep(w * 0.6, w, l)) * 0.022 / w;
 		col = mix(c1 * (0.86 + 0.28 * n3(n * 70.0)), c2, seam);
 		// Grânulos arredondados em fileiras alternadas, interrompidos pelo sulco.
 		float row = asin(clamp(n.y,-1.0,1.0))*51.0;

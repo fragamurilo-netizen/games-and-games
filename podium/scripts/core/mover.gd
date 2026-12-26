@@ -67,6 +67,8 @@ var ct_t := 0.35
 var ct_off := [Vector3.ZERO, Vector3.ZERO]
 var hands := 2                     # 1 só a direita, 2 as duas
 var clip_t := 0.0                  # tempo que resta de um movimento capturado
+var lance: Lance = null            # gesto gravado em curso: ele leva o corpo (scripts/anim/lance.gd)
+var posa := ""                     # gesto gravado que serve de espera, no lugar da postura (bola segura nas mãos)
 var freeze := false                # não anda durante a ação
 var turn := 12.0
 var data := {}
@@ -130,6 +132,7 @@ func at_goal(r := 0.25) -> bool:
 ## Ação por quadros-chave. contact no mundo; ct_time = tempo do contato na trilha.
 func act(kk: Array, from := 0.0, end := -1.0, contact: Variant = null, ct_time := 0.35, spd := 1.0) -> void:
 	keys = kk
+	lance = null
 	_pin = [null, null]
 	_pin_w = [0.0, 0.0]
 	_pin_k = from
@@ -197,8 +200,52 @@ func _falling(dt: float) -> bool:
 
 func clip(c: String, o: Dictionary, dur: float) -> void:
 	k = -1.0
+	lance = null
 	clip_t = dur
 	a.play(c, o)
+
+
+## Gesto gravado de corpo inteiro. o: ver Lance.novo.
+func gesto(n: String, o := {}) -> Lance:
+	k = 0.0
+	keys = []
+	clip_t = 0.0
+	ct = null
+	k_spd = 1.0
+	_j0 = -1.0
+	lance = Lance.novo(n, p, yaw, v, a.hip_h, o)
+	return lance
+
+
+## Um passo do gesto gravado: o caminho, o giro e o salto são os da captura.
+func _gesticula(dt: float, anim: bool) -> void:
+	var L := lance
+	var segue := L.anda(dt)
+	k += dt
+	var q := L.passo()
+	if dt > 0.0:
+		v = Vector3(q.x, 0, q.z) / dt
+	p += Vector3(q.x, 0, q.z)
+	goal = p
+	yaw = L.giro(L.t)
+	y = L.altura(L.t)
+	_yv = 0.0
+	_dip = 0.0
+	_land_t = -1.0
+	_air_y = 0.0
+	_ln = _ln.lerp(Vector2.ZERO, 1.0 - exp(-dt * 9.0))
+	a.position = Vector3(p.x, p.y + y, p.z)
+	a.rotation = Vector3(_ln.x, yaw, -_ln.y)
+	if gaze:
+		a.look = watch
+	if anim:
+		a.mostra(L)
+	if not segue:
+		lance = null
+		k = -1.0
+		y = 0.0
+		freeze = false
+		v = v.limit_length(4.5)
 
 
 func busy() -> bool:
@@ -207,6 +254,9 @@ func busy() -> bool:
 
 func release() -> void:
 	k = -1.0
+	if lance != null and not lance.tronco and y > 0.04:
+		leap(y, 0.0)                 # interrompido no ar: cai dali
+	lance = null
 	clip_t = 0.0
 	freeze = false
 
@@ -230,6 +280,24 @@ func step(dt: float, anim := true) -> void:
 	if par != null:
 		face = par.p
 		watch = par.p + Vector3.UP * par.a.height() * 0.92
+	if anim and (lance == null or not lance.tronco):
+		a.sobrepoe(null)
+	if lance != null and lance.tronco:
+		# o gesto é só dos braços e do tronco: as pernas continuam na corrida
+		k += dt
+		var vive := lance.anda(dt)
+		if anim:
+			a.sobrepoe(lance if vive else null)
+		if not vive:
+			lance = null
+			k = -1.0
+	elif lance != null:
+		if _fall_t < 0.0 or not anim:
+			_gesticula(dt, anim)
+			return
+		# derrubado no meio do gesto: a queda assume
+		lance = null
+		k = -1.0
 	# salto
 	if _j0 >= 0.0:
 		_j0 += dt
@@ -277,7 +345,8 @@ func step(dt: float, anim := true) -> void:
 		var rate := start if want.length_squared() > v.length_squared() else brake
 		v = v.move_toward(want, rate * dt)
 	p += v * dt
-	if k >= 0.0:
+	var agindo := k >= 0.0 and lance == null
+	if agindo:
 		k += dt * k_spd
 		if k >= k_end:
 			k = -1.0
@@ -288,7 +357,7 @@ func step(dt: float, anim := true) -> void:
 			freeze = false
 	var sp := v.length()
 	var want_yaw := yaw
-	var running := sp > (3.7 if slide and face != null else 2.2) and k < 0.0 and clip_t <= 0.0 and y <= 0.02
+	var running := sp > (3.7 if slide and face != null else 2.2) and not agindo and clip_t <= 0.0 and y <= 0.02
 	if running:
 		want_yaw = atan2(v.x, v.z)
 	elif face != null:
@@ -328,20 +397,27 @@ func step(dt: float, anim := true) -> void:
 			_load = Vector3.ZERO
 	if _falling(dt):
 		pass
-	elif k >= 0.0:
+	elif agindo and k >= 0.0:
 		var rk := _pose_keys(dt)
 		_sink(rk)
 		a.set_rig(rk, 0.08)
 	elif clip_t > 0.0:
 		pass
-	elif y <= 0.02 and _moving(sp, dt):
+	elif posa != "" and y <= 0.02 and sp < 0.7:
+		_still = 0.0
+		a.espera(posa, dt)
+	elif y <= 0.02 and (_moving(sp, dt) or a.acervo != null):
 		# corrida, freada, curva e passo de lado saem do movimento gravado; quem anda devagar mantém os braços da espera
 		a.guard = _prepare(dt)
 		a.guard_w = 0.0 if solto else (0.85 if stance in ["marca", "goleiro", "rede"] else 0.5) * (1.0 - smoothstep(1.2, 4.2, sp)) if not running else 0.0
 		a.crouch = -minf(_dip + _load.y, 0.0) if solto else {"baixa": 0.08, "marca": 0.05, "goleiro": 0.05}.get(stance, 0.0) * (1.0 - smoothstep(1.5, 4.5, sp)) - minf(_dip + _load.y, 0.0)
 		# Em velocidade de caminhada o braço ganha liberdade conforme cresce a passada.
 		# A guarda esportiva continua mais alta que a dos atletas em trânsito.
-		if not running and stance in ["base","baixa"] and sp<2.8:
+		if a.acervo != null:
+			# o acervo próprio (drible, marcação) já traz os braços e a base baixa
+			a.guard_w = 0.0 if a.acervo.bola > 0 else 0.28
+			a.crouch = -minf(_dip + _load.y, 0.0)
+		elif not running and stance in ["base","baixa"] and sp<2.8:
 			var swing := smoothstep(0.32,1.6,sp)*(1.0-smoothstep(1.9,2.8,sp))
 			a.guard_w *= 1.0-(0.39+_who*0.32)*swing
 		a.drive(v, want, _yv)

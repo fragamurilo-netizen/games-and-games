@@ -1,0 +1,254 @@
+{
+ "fps": 30,
+ "quadros": 4249,
+ "tomadas": [
+  {
+   "fonte": "CMU 06_02",
+   "inicio": 0,
+   "quadros": 77
+  },
+  {
+   "fonte": "CMU 06_03",
+   "inicio": 77,
+   "quadros": 46
+  },
+  {
+   "fonte": "CMU 06_04",
+   "inicio": 123,
+   "quadros": 51
+  },
+  {
+   "fonte": "CMU 06_05",
+   "inicio": 174,
+   "quadros": 49
+  },
+  {
+   "fonte": "CMU 06_06",
+   "inicio": 223,
+   "quadros": 67
+  },
+  {
+   "fonte": "CMU 06_07",
+   "inicio": 290,
+   "quadros": 19
+  },
+  {
+   "fonte": "CMU 06_08",
+   "inicio": 309,
+   "quadros": 62
+  },
+  {
+   "fonte": "CMU 06_09",
+   "inicio": 371,
+   "quadros": 38
+  },
+  {
+   "fonte": "CMU 06_10",
+   "inicio": 409,
+   "quadros": 235
+  },
+  {
+   "fonte": "CMU 06_11",
+   "inicio": 644,
+   "quadros": 258
+  },
+  {
+   "fonte": "CMU 06_12",
+   "inicio": 902,
+   "quadros": 258
+  },
+  {
+   "fonte": "CMU 06_13",
+   "inicio": 1160,
+   "quadros": 1161
+  },
+  {
+   "fonte": "CMU 86_14",
+   "inicio": 2321,
+   "quadros": 115
+  },
+  {
+   "fonte": "CMU 86_14",
+   "inicio": 2436,
+   "quadros": 747
+  },
+  {
+   "fonte": "CMU 102_01",
+   "inicio": 3183,
+   "quadros": 34
+  },
+  {
+   "fonte": "CMU 102_02",
+   "inicio": 3217,
+   "quadros": 31
+  },
+  {
+   "fonte": "CMU 102_03",
+   "inicio": 3248,
+   "quadros": 33
+  },
+  {
+   "fonte": "CMU 102_05",
+   "inicio": 3281,
+   "quadros": 21
+  },
+  {
+   "fonte": "CMU 102_06",
+   "inicio": 3302,
+   "quadros": 17
+  },
+  {
+   "fonte": "CMU 102_07",
+   "inicio": 3319,
+   "quadros": 12
+  },
+  {
+   "fonte": "CMU 102_11",
+   "inicio": 3331,
+   "quadros": 37
+  },
+  {
+   "fonte": "CMU 102_12",
+   "inicio": 3368,
+   "quadros": 34
+  },
+  {
+   "fonte": "CMU 102_13",
+   "inicio": 3402,
+   "quadros": 21
+  },
+  {
+   "fonte": "CMU 102_14",
+   "inicio": 3423,
+   "quadros": 39
+  },
+  {
+   "fonte": "CMU 102_18",
+   "inicio": 3462,
+   "quadros": 37
+  },
+  {
+   "fonte": "CMU 102_19",
+   "inicio": 3499,
+   "quadros": 19
+  },
+  {
+   "fonte": "CMU 102_30",
+   "inicio": 3518,
+   "quadros": 46
+  },
+  {
+   "fonte": "CMU 102_31",
+   "inicio": 3564,
+   "quadros": 47
+  },
+  {
+   "fonte": "CMU 102_32",
+   "inicio": 3611,
+   "quadros": 55
+  },
+  {
+   "fonte": "CMU 102_33",
+   "inicio": 3666,
+   "quadros": 18
+  },
+  {
+   "fonte": "CMU 102_20",
+   "inicio": 3684,
+   "quadros": 39
+  },
+  {
+   "fonte": "CMU 102_21",
+   "inicio": 3723,
+   "quadros": 39
+  },
+  {
+   "fonte": "CMU 06_02",
+   "inicio": 3762,
+   "quadros": 60
+  },
+  {
+   "fonte": "CMU 06_03",
+   "inicio": 3822,
+   "quadros": 37
+  },
+  {
+   "fonte": "CMU 06_04",
+   "inicio": 3859,
+   "quadros": 42
+  },
+  {
+   "fonte": "CMU 06_05",
+   "inicio": 3901,
+   "quadros": 37
+  },
+  {
+   "fonte": "CMU 06_06",
+   "inicio": 3938,
+   "quadros": 55
+  },
+  {
+   "fonte": "CMU 06_08",
+   "inicio": 3993,
+   "quadros": 50
+  },
+  {
+   "fonte": "CMU 06_09",
+   "inicio": 4043,
+   "quadros": 33
+  },
+  {
+   "fonte": "CMU 102_02",
+   "inicio": 4076,
+   "quadros": 34
+  },
+  {
+   "fonte": "CMU 102_05",
+   "inicio": 4110,
+   "quadros": 19
+  },
+  {
+   "fonte": "CMU 102_06",
+   "inicio": 4129,
+   "quadros": 15
+  },
+  {
+   "fonte": "CMU 102_30",
+   "inicio": 4144,
+   "quadros": 53
+  },
+  {
+   "fonte": "CMU 102_31",
+   "inicio": 4197,
+   "quadros": 52
+  }
+ ],
+ "desvio": [
+  0.0988,
+  0.2209,
+  0.2025,
+  0.4459,
+  0.3123,
+  0.6724,
+  0.2926,
+  0.1173,
+  0.1432,
+  0.2423,
+  0.1398,
+  0.2451,
+  0.7433,
+  1.6404,
+  0.772,
+  1.7021
+ ],
+ "curto": true,
+ "bola": 4,
+ "desvio_bola": [
+  0.2298,
+  0.3295,
+  0.1335,
+  1.0979,
+  3.4654,
+  0.7959
+ ]
+}

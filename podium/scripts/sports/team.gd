@@ -1847,8 +1847,7 @@ func _release(m: Mover, to: Vector3, tipo: String, f: Callable) -> void:
 				# arremesso em suspensão: soltura em 0,35 da trilha, no mesmo instante e com a mesma duração de antes
 				m.act(Plays.HAND_SHOT, 0.35 - tt * 1.1, 0.35 - tt * 1.1 + 0.79, null, 0.35, 1.1)
 			elif kind in ["basquete", "3x3"]:
-				m.act(Basket.CHEST, 0.0, -1.0, null, 0.35, 1.15)
-				tt = 0.15
+				tt = 0.20                 # o gesto gravado entra em Basket._pass
 			else:
 				tt = 0.15
 				m.act(Plays.HAND_PASS, 0.35 - tt * 1.25, 0.35 - tt * 1.25 + 0.44, null, 0.35, 1.25)
@@ -2737,7 +2736,7 @@ func _cut(m: Mover, stick: Vector3, fake := false) -> void:
 		if pedal:
 			text = "PEDALADA"
 		if special:
-			text = "POR TRÁS DAS COSTAS" if hoop else "ELÁSTICO"
+			text = "GIRO" if hoop else "ELÁSTICO"
 		if change_pace:
 			text = "HESITAÇÃO" if hoop else "PUXADA EM V"
 		hud.pop("FINTA DE CHUTE" if fake and not hoop else ("FINTA DE ARREMESSO" if fake else text), Hud.TEAL)

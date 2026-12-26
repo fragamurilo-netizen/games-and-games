@@ -19,66 +19,8 @@ const RIM_R := 0.235               # raio do aro no centro do tubo
 const TUBE := 0.014
 ## Desvio da mira (m) para cada chance de acerto, medido simulando 1500 arremessos por ponto com esta mesma física.
 const AIM := [[1.0, 0.02], [0.9, 0.06], [0.79, 0.09], [0.65, 0.12], [0.48, 0.16], [0.36, 0.20], [0.25, 0.26], [0.19, 0.34], [0.12, 0.45], [0.03, 0.7]]
-## Arremesso em suspensão (soltura em 0,62 s): joelhos dobram com a bola no peito, a bola sobe pela frente do rosto
-## até acima da testa com o cotovelo embaixo dela, as pernas empurram e, no alto do salto, o braço estica e o punho
-## quebra para baixo; a mão fica no alto até a queda. A mão esquerda só apoia do lado.
-const JUMPER := [
-	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.14, 1.12, 0.30), "hr": Vector3(-0.10, 1.08, 0.32), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.16, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.22, {"hip": Vector3(0, 0.70, -0.02), "spine": Vector3(26, 0, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.13, 1.08, 0.30), "hr": Vector3(-0.09, 1.04, 0.30), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.16, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.40, {"hip": Vector3(0, 0.94, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.05, 1.62, 0.24), "hr": Vector3(-0.12, 1.56, 0.22), "hrp": Vector3(-0.2, -0.3, 1), "hrf": Vector3(0, 0.4, -1), "hrn": Vector3(0, 1, 0.2), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.16, 0.10, 0.08), "fr": Vector3(-0.16, 0.10, -0.02), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, -0.6, 1)}],
-	[0.55, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(-2, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.04, 1.88, 0.16), "hr": Vector3(-0.12, 1.84, 0.14), "hrp": Vector3(-0.2, -0.3, 1), "hrf": Vector3(0, 0.3, -1), "hrn": Vector3(0, 1, 0.3), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.16, 0.16, 0.02), "fr": Vector3(-0.14, 0.17, -0.04), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
-	[0.62, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(0, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.10, 1.98, 0.16), "hr": Vector3(-0.10, 2.24, 0.40), "hrp": Vector3(-0.2, -0.2, 1), "hrf": Vector3(0, -0.6, 1), "hrn": Vector3(0, -1, 0.2), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.16, 0.16, 0.02), "fr": Vector3(-0.14, 0.17, -0.04), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
-	[0.80, {"hip": Vector3(0, 0.95, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.14, 1.86, 0.18), "hr": Vector3(-0.10, 2.20, 0.42), "hrf": Vector3(0, -0.8, 0.8), "hrn": Vector3(0, -1, -0.2), "fl": Vector3(0.17, 0.12, 0.06), "fr": Vector3(-0.15, 0.12, 0.0), "flf": Vector3(0, -0.6, 1), "frf": Vector3(0, -0.6, 1)}],
-	[0.92, {"hip": Vector3(0, 0.76, 0.0), "spine": Vector3(14, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.22, 1.40, 0.24), "hr": Vector3(-0.10, 1.80, 0.40), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.16, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[1.25, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.26, 1.00, 0.32), "hr": Vector3(-0.26, 1.00, 0.32), "fl": Vector3(0.20, 0.085, 0.10), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-]
-## Lance livre: o mesmo gesto sem o salto; sobe na ponta dos pés na soltura e segura a mão no alto.
-const FREE_THROW := [
-	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(14, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.14, 1.10, 0.30), "hr": Vector3(-0.10, 1.06, 0.32), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.22, {"hip": Vector3(0, 0.72, -0.02), "spine": Vector3(22, 0, 0), "head": Vector3(-18, 0, 0), "hl": Vector3(0.13, 1.06, 0.30), "hr": Vector3(-0.09, 1.02, 0.30), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.42, {"hip": Vector3(0, 0.84, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.04, 1.78, 0.16), "hr": Vector3(-0.12, 1.74, 0.14), "hrp": Vector3(-0.2, -0.3, 1), "hrf": Vector3(0, 0.3, -1), "hrn": Vector3(0, 1, 0.3), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.55, {"hip": Vector3(0, 0.90, 0.02), "spine": Vector3(2, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.10, 1.84, 0.16), "hr": Vector3(-0.10, 2.12, 0.42), "hrp": Vector3(-0.2, -0.2, 1), "hrf": Vector3(0, -0.6, 1), "hrn": Vector3(0, -1, 0.2), "fl": Vector3(0.17, 0.12, 0.10), "fr": Vector3(-0.15, 0.12, 0.0), "flf": Vector3(0.1, -0.7, 1), "frf": Vector3(-0.1, -0.7, 1)}],
-	[0.85, {"hip": Vector3(0, 0.86, 0.02), "spine": Vector3(6, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.16, 1.70, 0.20), "hr": Vector3(-0.10, 2.08, 0.42), "hrf": Vector3(0, -0.8, 0.8), "hrn": Vector3(0, -1, -0.2), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[1.1, {"hip": Vector3(0, 0.84, 0.0), "spine": Vector3(12, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.24, 1.10, 0.30), "hr": Vector3(-0.14, 1.40, 0.38), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-]
-const CHEST := [
-	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.12, 1.24, 0.26), "hr": Vector3(-0.12, 1.24, 0.26), "fl": Vector3(0.16, 0.085, 0.14), "fr": Vector3(-0.16, 0.085, -0.12), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.17, {"hip": Vector3(0, 0.86, 0.08), "spine": Vector3(20, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.11, 1.30, 0.66), "hr": Vector3(-0.11, 1.30, 0.66), "fl": Vector3(0.16, 0.085, 0.26), "fr": Vector3(-0.16, 0.10, -0.14), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.4, 1)}],
-	[0.48, {"hip": Vector3(0, 0.84, 0.04), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.28, 1.05, 0.34), "hr": Vector3(-0.28, 1.05, 0.34), "fl": Vector3(0.18, 0.085, 0.16), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-]
-## Bandeja (destro) com a passada de dois tempos: pé direito recolhe a bola, o esquerdo planta baixo e impulsiona,
-## o joelho direito sobe alto, a bola vai na mão direita até o aro (soltura em 0,38 s) e a esquerda protege; cai nos dois pés.
-const LAY := [
-	[0.0, {"hip": Vector3(0, 0.82, 0.02), "spine": Vector3(14, 0, 0), "head": Vector3(-16, 0, 0), "hl": Vector3(0.14, 1.10, 0.32), "hr": Vector3(-0.12, 1.12, 0.34), "fl": Vector3(0.14, 0.20, -0.26), "fr": Vector3(-0.12, 0.085, 0.30), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.12, {"hip": Vector3(0, 0.76, 0.06), "spine": Vector3(18, 0, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.02, 1.10, 0.34), "hr": Vector3(-0.18, 1.06, 0.30), "fl": Vector3(0.12, 0.085, 0.32), "fr": Vector3(-0.12, 0.22, -0.22), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.7, 1)}],
-	[0.22, {"hip": Vector3(0, 0.98, 0.06), "spine": Vector3(-2, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.10, 1.62, 0.34), "hr": Vector3(-0.14, 1.72, 0.36), "fl": Vector3(0.12, 0.06, 0.02), "fr": Vector3(-0.13, 0.56, 0.32), "flf": Vector3(0, -1, 0.4), "frf": Vector3(0, -0.6, 1), "frp": Vector3(-0.1, 0.4, 1)}],
-	[0.38, {"hip": Vector3(0, 1.0, 0.04), "spine": Vector3(-4, -10, 0), "head": Vector3(-28, 0, 0), "hl": Vector3(0.34, 1.42, 0.30), "hr": Vector3(-0.10, 2.32, 0.36), "hrf": Vector3(0, 1, 0.3), "hrn": Vector3(0, 0, 1), "fl": Vector3(0.12, 0.10, -0.12), "fr": Vector3(-0.13, 0.48, 0.28), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -0.6, 1), "frp": Vector3(-0.1, 0.4, 1)}],
-	[0.56, {"hip": Vector3(0, 0.98, 0.02), "spine": Vector3(4, -4, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.32, 1.30, 0.28), "hr": Vector3(-0.14, 1.86, 0.38), "fl": Vector3(0.14, 0.14, 0.0), "fr": Vector3(-0.14, 0.24, 0.10), "flf": Vector3(0, -0.8, 0.6), "frf": Vector3(0, -0.8, 0.6)}],
-	[0.85, {"hip": Vector3(0, 0.78, 0), "spine": Vector3(18, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.34, 0.98, 0.28), "hr": Vector3(-0.32, 1.06, 0.34), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.15, 0, 1)}],
-]
-## Enterrada com as duas mãos: penúltima passada baixa, recolhe a bola na cintura, sobe com os dois pés levando a
-## bola atrás da cabeça, crava no aro em 0,40 s e fica pendurado no aro enquanto o corpo desce, solta e cai flexionado.
-const DUNK := [
-	[0.0, {"hip": Vector3(0, 0.76, 0), "spine": Vector3(22, 0, 0), "head": Vector3(-18, 0, 0), "hl": Vector3(0.16, 1.04, 0.34), "hr": Vector3(-0.16, 1.04, 0.34), "fl": Vector3(0.14, 0.20, -0.24), "fr": Vector3(-0.14, 0.085, 0.26), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.14, {"hip": Vector3(0, 0.68, 0.0), "spine": Vector3(30, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.14, 0.92, 0.38), "hr": Vector3(-0.14, 0.92, 0.38), "fl": Vector3(0.17, 0.085, 0.16), "fr": Vector3(-0.17, 0.085, 0.10), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.15, 0, 1)}],
-	[0.27, {"hip": Vector3(0, 1.0, 0), "spine": Vector3(-12, 0, 0), "head": Vector3(-22, 0, 0), "hl": Vector3(0.12, 2.06, -0.04), "hr": Vector3(-0.12, 2.06, -0.04), "fl": Vector3(0.16, 0.40, -0.30), "fr": Vector3(-0.16, 0.44, -0.26), "flf": Vector3(0, -1, -0.2), "frf": Vector3(0, -1, -0.2)}],
-	[0.40, {"hip": Vector3(0, 0.98, 0.02), "spine": Vector3(16, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.12, 2.12, 0.48), "hr": Vector3(-0.12, 2.12, 0.48), "hlf": Vector3(0, 0.3, 1), "hrf": Vector3(0, 0.3, 1), "fl": Vector3(0.18, 0.26, 0.10), "fr": Vector3(-0.18, 0.28, 0.14), "flf": Vector3(0, -1, 0.4), "frf": Vector3(0, -1, 0.4)}],
-	[0.55, {"hip": Vector3(0, 0.98, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.12, 2.28, 0.48), "hr": Vector3(-0.12, 2.28, 0.48), "hlf": Vector3(0, 1, 0.2), "hrf": Vector3(0, 1, 0.2), "fl": Vector3(0.14, 0.10, 0.08), "fr": Vector3(-0.14, 0.10, 0.10), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
-	[0.70, {"hip": Vector3(0, 0.98, -0.02), "spine": Vector3(0, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.12, 2.42, 0.46), "hr": Vector3(-0.12, 2.42, 0.46), "hlf": Vector3(0, 1, 0.1), "hrf": Vector3(0, 1, 0.1), "fl": Vector3(0.16, 0.30, -0.08), "fr": Vector3(-0.16, 0.30, -0.06), "flf": Vector3(0, -1, 0), "frf": Vector3(0, -1, 0)}],
-	[0.80, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(10, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.30, 1.70, 0.36), "hr": Vector3(-0.30, 1.70, 0.36), "fl": Vector3(0.18, 0.12, 0.04), "fr": Vector3(-0.18, 0.12, 0.06), "flf": Vector3(0, -0.8, 0.6), "frf": Vector3(0, -0.8, 0.6)}],
-	[1.0, {"hip": Vector3(0, 0.72, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.42, 1.0, 0.30), "hr": Vector3(-0.42, 1.0, 0.30), "fl": Vector3(0.24, 0.085, 0.10), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
-]
-## Enterrada com uma mão (em velocidade): sai do pé esquerdo com o joelho direito alto, a bola sobe na direita e
-## desce no aro em 0,40 s; o braço esquerdo abre para equilibrar; pendura com a direita um instante.
-const DUNK1 := [
-	[0.0, {"hip": Vector3(0, 0.80, 0.02), "spine": Vector3(16, 0, 0), "head": Vector3(-18, 0, 0), "hl": Vector3(0.14, 1.08, 0.32), "hr": Vector3(-0.14, 1.10, 0.34), "fl": Vector3(0.14, 0.20, -0.26), "fr": Vector3(-0.12, 0.085, 0.30), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.14, {"hip": Vector3(0, 0.72, 0.06), "spine": Vector3(22, 0, 0), "head": Vector3(-22, 0, 0), "hl": Vector3(0.06, 1.04, 0.34), "hr": Vector3(-0.20, 1.00, 0.30), "fl": Vector3(0.12, 0.085, 0.32), "fr": Vector3(-0.12, 0.22, -0.22), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.7, 1)}],
-	[0.27, {"hip": Vector3(0, 1.0, 0.04), "spine": Vector3(-8, -6, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.38, 1.50, 0.26), "hr": Vector3(-0.14, 2.20, 0.04), "fl": Vector3(0.12, 0.10, -0.16), "fr": Vector3(-0.13, 0.58, 0.30), "flf": Vector3(0, -1, 0.2), "frf": Vector3(0, -0.6, 1), "frp": Vector3(-0.1, 0.4, 1)}],
-	[0.40, {"hip": Vector3(0, 1.0, 0.02), "spine": Vector3(10, -8, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.48, 1.46, 0.18), "hr": Vector3(-0.10, 2.14, 0.50), "hrf": Vector3(0, 0.2, 1), "fl": Vector3(0.12, 0.16, -0.10), "fr": Vector3(-0.14, 0.36, 0.20), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.5)}],
-	[0.58, {"hip": Vector3(0, 0.98, 0.0), "spine": Vector3(2, -4, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.46, 1.40, 0.16), "hr": Vector3(-0.10, 2.34, 0.48), "hrf": Vector3(0, 1, 0.2), "fl": Vector3(0.14, 0.10, 0.02), "fr": Vector3(-0.14, 0.14, 0.08), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
-	[0.76, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(10, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.40, 1.30, 0.22), "hr": Vector3(-0.22, 1.80, 0.40), "fl": Vector3(0.18, 0.12, 0.04), "fr": Vector3(-0.18, 0.12, 0.06), "flf": Vector3(0, -0.8, 0.6), "frf": Vector3(0, -0.8, 0.6)}],
-	[1.0, {"hip": Vector3(0, 0.72, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.42, 1.0, 0.30), "hr": Vector3(-0.42, 1.0, 0.30), "fl": Vector3(0.24, 0.085, 0.10), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
-]
+## Tempo (s) entre começar o arremesso e soltar a bola; o gesto gravado é esticado ou encurtado para caber nele.
+const SOLTA := 0.62
 
 var half := false                  # 3x3, meia quadra
 var clear_need := false            # quem recuperou ainda não saiu do arco
@@ -342,59 +284,60 @@ func gain(m: Mover) -> void:
 	m.data["mao"] = 0.0 if left else 1.0
 	m.data["lado"] = -1.0 if left else 1.0
 	m.data["qu"] = 0.0
+	m.data.erase("quica")
 	m.data.erase("gather")
 	m.data.erase("receive")
+	if draw_anim and m.a.is_inside_tree():
+		m.a.pega_bola(bp, bv)
 	if half and other and st == "jogo":
 		clear_need = arc(m.p, 0) < 6.9
 
 
-## A bandeja canhota inverte também a passada de impulsão. Na rotação do
-## tronco, o espelho troca os sinais de giro e inclinação, preserva o avanço.
-static func _shooting_keys(source: Array, left: bool) -> Array:
-	if not left:
-		return source
-	var out := []
-	for row: Array in source:
-		var pose := {}
-		for name: String in row[1]:
-			var v: Vector3 = row[1][name]
-			var dest := name
-			if name in ["spine", "head"]:
-				v *= Vector3(1,-1,-1)
-			else:
-				if name != "hip":
-					dest = name.left(1) + ("r" if name[1] == "l" else "l") + name.substr(2)
-				v.x = -v.x
-			pose[dest] = v
-		out.append([row[0],pose])
-	return out
+func _canhoto(m: Mover) -> bool:
+	return m.a.info.get("mao", "D") == "E"
 
 
-func _gather(m: Mover, keys: Array, motion: String) -> void:
+## Começa um gesto gravado com a bola nas mãos. motion diz ao resto do jogo o que está acontecendo.
+func _gesto(m: Mover, nome: String, motion: String, o := {}) -> Lance:
 	m.data.erase("cut")
 	m.data["gather"] = motion
 	m.data["receive"] = (bp - m.p).limit_length(2.6)
-	m.act(_shooting_keys(keys, m.a.info.get("mao","D") == "E"))
+	m.posa = ""
+	if not o.has("mirror"):
+		o["mirror"] = _canhoto(m)
+	return m.gesto(nome, o)
 
 
-## Cada passe sai de um plano diferente. A perna da frente recebe o peso,
-## os polegares terminam apontados para baixo no passe reto e no picado.
-static func _delivery(height: float) -> Array:
-	var keys := CHEST.duplicate(true)
-	var high := height > 1.55
-	for side: String in ["hl", "hr"]:
-		var sign_x := 1.0 if side == "hl" else -1.0
-		var before: Dictionary = keys[0][1]
-		var push: Dictionary = keys[1][1]
-		var follow: Dictionary = keys[2][1]
-		before[side] = Vector3(sign_x * 0.128, 1.47 if high else 1.21, 0.39)
-		push[side] = Vector3(sign_x * 0.107, height, 0.57 if high else 0.68)
-		push[side + "f"] = Vector3(sign_x * 0.27, clampf((height - 1.38)*1.6,-0.58,0.65),1.0)
-		push[side + "n"] = Vector3(-sign_x, -0.48, 0.26)
-		push[side + "p"] = Vector3(0.51 * sign_x, -0.90, -0.13)
-		follow[side] = Vector3(0.30 * sign_x, 1.26 if high else 1.03, 0.37)
-	keys[1][1]["spine"] = Vector3(7 if high else (26 if height < 1.2 else 17), -5, 0)
-	return keys
+## Finta de arremesso e giro têm gesto gravado do corpo inteiro; a troca de mão e o recuo saem do acervo de drible.
+func _cut(m: Mover, stick: Vector3, fake := false) -> void:
+	super._cut(m, stick, fake)
+	var c: Dictionary = m.data.get("cut", {})
+	if c.is_empty():
+		return
+	var f: Vector3 = c["f"]
+	if fake:
+		var marco := Lance.instante("finta", "alto")
+		_gesto(m, "finta", "finta", {"marco": "alto", "em": 0.36, "de": marco - 0.40, "ate": marco + 0.42, "mira": goal_of(int(m.data["s"])), "ritmo2": 1.25})
+		m.data.erase("quica")
+		_isca(m)
+	elif c.get("especial", false) and m.v.length() > 1.2:
+		var nome := "giro" if fmod(float(m.data["ph"]) * 5.0, 1.0) < 0.5 else "giro_b"
+		var marco := Lance.instante(nome, "solta")
+		var lado := float(c["side"])
+		var fora := Vector3(-f.z, 0, f.x) * lado
+		var L := _gesto(m, nome, "giro", {"em": 0.56, "de": marco - 0.62, "ate": marco + 0.30, "para": _keep_out(m, m.p + f * 1.7 + fora * 0.75), "inteiro": true, "mirror": float(c["start"]) < 0.0})
+		L.ritmo2 = 1.15
+		m.data["quica"] = true
+
+
+## Quem marca de perto às vezes compra a finta e sobe: é a hora de atacar a cesta.
+func _isca(m: Mover) -> void:
+	for o: Mover in M[1 - int(m.data["s"])]:
+		if o != ctl and o.dist(m.p) < 2.0 and not o.air() and not o.busy() and rng.randf() < 0.62 - 0.38 * skill(o):
+			after(rng.randf_range(0.16, 0.28), func() -> void:
+				_jump_block(o)
+				o.data["stun"] = maxf(float(o.data["stun"]), 0.75))
+			return
 
 
 func _pass(m: Mover, r: Mover, lob := false) -> void:
@@ -404,9 +347,13 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 		Ctl.held("r") if m == ctl else (_lane(m,r.p) < 1.24 and _pressure(r) < 0.47 and m.dist(r.p) < 7.6))
 	super._pass(m, r, lob)
 	if pend.get("m") == m:
-		var h := 1.84 if lob else (1.02 if low else 1.30)
-		_gather(m, _delivery(h), "passe")
-		m.k_spd = 0.17 / float(pend.t)
+		# correndo, só o tronco passa: as pernas seguem na passada
+		var alto := lob or low and _pressure(m) > 0.5
+		var nome := "passe_alto" if alto and not low else "passe_peito"
+		var em := 0.24 if nome == "passe_alto" else 0.20
+		var marco := Lance.instante(nome, "solta")
+		pend["t"] = em
+		_gesto(m, nome, "passe", {"em": em, "de": maxf(0.0, marco - em * 1.5), "ate": marco + 0.36, "mira": r.p, "tronco": m.v.length() > 1.6, "ritmo2": 1.2, "mirror": false})
 
 
 ## O instante de quique pertence ao quadro que contém o impacto. Entre
@@ -458,127 +405,198 @@ func _bounce(m: Mover, f: Vector3, r: Vector3, sp: float, dt: float) -> Vector3:
 	return m.p + f*ahead + r*side*(0.34 + 0.036*speed) + Vector3.UP*height
 
 
-## O centro da bola segue o gesto de recolher e estender, inclusive nos
-## testes sem desenho. Não consulta os ossos atrasados do quadro anterior.
+## O centro da bola segue o gesto gravado, inclusive nos testes sem desenho. Não consulta os ossos do quadro anterior.
 func _held_center(m: Mover, motion: String) -> Vector3:
 	var basis := Basis(Vector3.UP, m.yaw)
-	var scale := m.a.hip_h / 0.95
-	var center := Vector3(0,1.17,0.40)
-	if not motion.is_empty():
-		var pose := Athlete.sample_keys(m.keys, m.k)
-		var lead: Vector3 = pose.hl if m.a.info.get("mao","D") == "E" else pose.hr
-		var both: Vector3 = ((pose.hl as Vector3) + pose.hr) * 0.5
-		if motion == "passe":
-			center = both + Vector3.BACK*0.04
-		elif motion == "dupla":
-			center = both
-			center.z = maxf(center.z,0.28 * (1.0 - smoothstep(1.75,2.00,center.y)))
-		else:
-			var single := motion == "bandeja" or motion == "cravada"
-			var transfer := smoothstep(0.10,0.24,m.k) if single else smoothstep(0.25,0.46,m.k)
-			var support := Vector3(0,0.078,0.078)
-			center = (both + Vector3.BACK*0.056).lerp(lead + support,transfer)
-			var face := smoothstep(1.32,1.52,center.y) * (1.0-smoothstep(1.78,1.97,center.y))
-			center.z = maxf(center.z,face*0.365)
-	# A altura do quadril não determina a envergadura. No fim da
-	# extensão, evita que a bola continue subindo depois da ponta dos dedos.
-	center *= scale
-	if motion in ["suspensao", "livre", "bandeja"]:
-		var ceiling := m.a.height() * (1.205 if motion == "bandeja" else 1.18)
-		center.y = minf(center.y, ceiling)
-	var at := m.p + Vector3.UP*m.y + basis*center
-	if not motion.is_empty() and m.data.has("receive"):
-		at = (m.p + (m.data.receive as Vector3)).lerp(at,smoothstep(0.0,0.138,m.k))
+	var center := Vector3(0, 1.17, 0.40) * m.a.hip_h / 0.95
+	if m.lance != null and not motion.is_empty():
+		center = m.lance.bola(m.lance.t)
+	var at := m.p + Vector3.UP * m.y + basis * center
+	if m.data.has("crava"):
+		at = _na_cravada(m, at)
+	elif not motion.is_empty() and m.data.has("receive"):
+		at = (m.p + (m.data.receive as Vector3)).lerp(at, smoothstep(0.0, 0.138, m.k))
 	return at
+
+
+## Cravada: do impulso em diante a bola sai das mãos juntas, passa por cima e por trás da cabeça e desce no aro.
+func _na_cravada(m: Mover, at: Vector3) -> Vector3:
+	var c: Dictionary = m.data["crava"]
+	if m.lance == null:
+		return at
+	var u := clampf((m.lance.t - float(c["sai"])) / maxf(m.lance.marco - float(c["sai"]), 0.05), 0.0, 1.0)
+	var g := goal_of(int(m.data["s"]))
+	var f := Vector3(sin(m.yaw), 0, cos(m.yaw))
+	var side := Vector3(-f.z, 0, f.x) * (-1.0 if _canhoto(m) else 1.0)
+	var alto := m.p + Vector3.UP * (m.y + m.a.hip_h * 2.22) - f * 0.10 + side * (0.24 if c["uma"] else 0.0)
+	var fim := Vector3(g.x, RIM + 0.17, g.z) - f * 0.03
+	var q := at.lerp(alto, smoothstep(0.0, 0.58, u))
+	return q.lerp(fim, smoothstep(0.62, 1.0, u))
 
 
 func _place_ball(dt: float) -> void:
 	if own == null:
+		if draw_anim:
+			_corpos()
 		super._place_ball(dt)
 		return
 	var m := own
 	var motion := str(m.data.get("gather","")) if m.k >= 0.0 else ""
-	var dribbling := motion.is_empty() and st == "jogo" and not m.busy() and fixo <= 0.0 and (own_t >= 0.20 or m.data.has("cut"))
+	if motion.is_empty() and not m.data.get("quica", false) and st == "jogo" and (m.v.length() > 1.1 or own_t > 0.85 or m.data.has("cut")):
+		m.data["quica"] = true
+	var dribbling: bool = motion.is_empty() and st == "jogo" and not m.busy() and fixo <= 0.0 and (m.data.get("quica", false) or m.data.has("cut"))
+	if draw_anim:
+		# o acervo gravado traz a bola, a mão e o corpo juntos: o lugar dela sai dele, depois da pose (_after_pose)
+		_corpos()
+		m.posa = "segura" if not dribbling and motion.is_empty() and not m.busy() else ""
+		if m.data.has("crava") and m.lance != null and m.lance.t > float(m.data["crava"]["sai"]):
+			m.a.bola_mundo = _held_center(m, motion)
+			m.a.bola_maos = Vector2.ONE if not m.data["crava"]["uma"] else (Vector2(1, 0) if _canhoto(m) else Vector2(0, 1))
+		else:
+			m.a.bola_mundo = Vector3.INF
+			if not motion.is_empty():
+				bp = _held_center(m, motion)
+		return
 	var f := Vector3(sin(m.yaw),0,cos(m.yaw))
 	if dribbling:
 		bp = _bounce(m, f, Vector3(-f.z,0,f.x), m.v.length(), dt)
-		var settle := smoothstep(0.20,0.30,own_t) if not m.data.has("cut") else 1.0
-		if settle < 1.0:
-			bp = _held_center(m,"").lerp(bp,settle)
 	else:
 		var target := _held_center(m,motion)
 		bp = bp.lerp(target,1.0-exp(-dt*29.0)) if own_t < 0.13 and motion.is_empty() else target
-	if not draw_anim:
-		return
-	ball.position = bp
-	if dribbling:
-		ball.rotate(Vector3.UP.cross(f),dt*(3.5+0.61*m.v.length()))
-	trail.clear()
-	_handle(m, dribbling, motion)
 
 
-## Corrige só a folga visual residual depois da trava anatômica do punho.
-## A trajetória física continua idêntica nas partidas sem desenho.
-func _after_pose(_dt: float) -> void:
-	if own == null or own.k < 0.0 or not is_instance_valid(ball):
-		return
-	var action := str(own.data.get("gather",""))
-	if action not in ["suspensao", "livre", "bandeja", "cravada"]:
-		return
-	var point := own.a.palm(0 if own.a.info.get("mao","D") == "E" else 1)
-	var delta := bp-point
-	var w := smoothstep(0.16,0.36,own.k)
-	if delta.length_squared() > 0.0001:
-		ball.position = bp + ((point + delta.normalized()*float(C.R))-bp).limit_length(0.112)*w
-
-
-func _handle(m: Mover, dribbling: bool, motion: String) -> void:
+## Quem dribla e quem marca de perto têm acervo próprio de movimento.
+func _corpos() -> void:
 	for o: Mover in all:
 		o.a.ik.clear()
-		if o.stance == "marca" and o != m and not o.busy() and o.dist(m.p)<2.1 and o.data.s != m.data.s:
-			var q := o.a.global_transform.affine_inverse()*bp
-			if q.z > 0.0:
-				var sg := 1.0 if q.x > 0.0 else -1.0
-				var lift := smoothstep(1.3,2.2,q.y)
-				var elbow := Vector3(sg*0.53,-0.41,-0.56)
-				var pos := Vector3(sg*(0.42-0.14*lift),1.14+0.74*lift,0.47)
-				o.a.ik["mao_e" if sg > 0.0 else "mao_d"] = {"pos":pos * (o.a.hip_h / 0.95),"polo":elbow,"w":0.80,"alcance":true,"dedos":Vector3(0,0.3+lift,1.0),"palma":Vector3(-sg,0,0.32)}
-	var local := m.a.global_transform.affine_inverse()*bp
-	var u := float(m.data.get("qu",0.0))
-	var hand := float(m.data.get("lado",1.0))
-	var single := motion == "bandeja" or motion == "cravada"
-	var shooting := single or motion in ["suspensao","livre"]
-	var transfer := smoothstep(0.12,0.25,m.k) if single else smoothstep(0.25,0.53,m.k)
-	for side in 2:
-		var sg := 1.0 if side == 0 else -1.0
-		var normal := Vector3(-sg,0.04,0.28).normalized()
-		var fingers := Vector3(0,0.82,0.66)
-		var elbow := Vector3(sg*0.55,-0.76,-0.51)
-		var pos := local - normal * float(C.R)
-		var weight := 1.0
-		if dribbling:
-			if hand*sg >= 0.0 or local.z < -0.16:
-				continue
-			var push := smoothstep(0.20,0.40,u)*(1.0-smoothstep(0.62,0.98,u))
-			normal = Vector3(0,-1,0.15)
-			fingers = Vector3(0,-0.05-push*0.66,1)
-			pos = local - normal*float(C.R)
-			pos.y = maxf(pos.y, (0.95 - 0.125*push) * m.a.hip_h / 0.95)
-			pos.z = minf(pos.z,0.45)
-			weight = smoothstep(0.0,0.59,absf(hand))
-		elif shooting:
-			var lead: bool = (side==0) == (m.a.info.get("mao","D")=="E")
-			if lead:
-				normal = normal.lerp(Vector3(0,0.82,0.58),transfer).normalized()
-				pos = local-normal*float(C.R)
-				fingers = fingers.lerp(Vector3(0,0.96,-0.24),transfer)
-				elbow = elbow.lerp(Vector3(0.17*sg,-0.35,1.0),transfer)
-			else:
-				weight = 1.0 - (transfer if single else smoothstep(0.49,0.61,m.k))
-		elif motion == "passe":
-			fingers = fingers.lerp(Vector3(0,clampf(local.y-1.3,-0.55,0.6),1.0),smoothstep(0.08,0.17,m.k))
-		if weight > 0.01:
-			m.a.ik["mao_e" if side==0 else "mao_d"] = {"pos":pos,"w":weight,"polo":elbow,"dedos":fingers,"palma":normal,"alcance":true,"bounded":true}
+		if o.data.has("aro"):
+			_agarra(o)
+		elif own == null and (o == rcv or rcv == null and o.dist(bp) < 1.8):
+			_apara(o)
+		var quer: Steps = null
+		if o == own:
+			if bool(o.data.get("quica", false)) or o.data.has("cut"):
+				quer = Steps.de("quique")
+				o.a.bola_mao = _mao_do_drible(o)
+				o.a.baixo = clampf(_pressure(o) * 1.3, 0.0, 1.0)
+		else:
+			o.posa = ""
+			if o.a.bola_mundo != Vector3.INF:
+				o.a.bola_mundo = Vector3.INF
+			if o.slide and own != null and o.stance == "marca" and o.dist(bp) < 9.0:
+				quer = Steps.de("guarda")
+				o.a.baixo = 1.0 if o.dist(own.p) < 3.0 else 0.35
+				_braco_na_bola(o)
+		o.a.acervo = quer
+
+
+## Mão do drible: a que o jogador pediu; sem pedido, a mais longe de quem marca.
+func _mao_do_drible(m: Mover) -> float:
+	var quer := 1.0 if float(m.data.get("mao", 1.0)) > 0.5 else -1.0
+	if m.data.has("cut") or t < float(m.data.get("mao_t", 0.0)):
+		return quer
+	m.data["mao_t"] = t + 0.45
+	var o := _nearest(1 - int(m.data["s"]), m.p)
+	if o != null and o.dist(m.p) < 2.4:
+		var l := Basis(Vector3.UP, -m.yaw) * (o.p - m.p)
+		if absf(l.x) > 0.35:
+			quer = 1.0 if l.x > 0.0 else -1.0
+			m.data["mao"] = 1.0 if quer > 0.0 else 0.0
+	return quer
+
+
+## De frente para quem tem a bola, uma mão acompanha a altura dela e a outra fecha o passe.
+func _braco_na_bola(o: Mover) -> void:
+	if own == null or o.busy() or o.dist(own.p) >= 2.1 or o.data.s == own.data.s:
+		return
+	var q := o.a.global_transform.affine_inverse() * bp
+	if q.z <= 0.0:
+		return
+	var sg := 1.0 if q.x > 0.0 else -1.0
+	var lift := smoothstep(1.3, 2.2, q.y)
+	var pos := Vector3(sg * (0.42 - 0.14 * lift), 1.10 + 0.78 * lift, 0.47)
+	o.a.ik["mao_e" if sg > 0.0 else "mao_d"] = {"pos": pos * (o.a.hip_h / 0.95), "polo": Vector3(sg * 0.53, -0.41, -0.56), "w": 0.45 + 0.45 * lift, "alcance": true,
+		"dedos": Vector3(0, 0.3 + lift, 1.0), "palma": Vector3(-sg, 0, 0.32)}
+
+
+## Depois da pose: a bola fica onde o movimento gravado a pôs, e o quique soa quando ela toca o piso.
+func _after_pose(dt: float) -> void:
+	_no_aro(dt)
+	if own == null or not is_instance_valid(ball) or own.a.bola == Vector3.INF:
+		return
+	var m := own
+	var q := m.a.global_transform * m.a.bola
+	if dt > 0.0:
+		var vy := (q.y - bp.y) / dt
+		var era := float(m.data.get("qv", 0.0))
+		if vy > 0.3 and era < -0.3 and q.y < float(C.R) + 0.16 and m.data.get("quica", false):
+			Sfx.play("quique", 0.24 + 0.02 * minf(-era, 8.0))
+		m.data["qv"] = vy
+		if m.a.mode == 3:
+			m.data["lado"] = clampf(-m.a.bola.x / 0.3, -1.0, 1.0)
+	var anda := (q - bp) * Vector3(1, 0, 1)
+	bp = q
+	ball.position = q
+	trail.clear()
+	if m.a.bola_maos.x + m.a.bola_maos.y < 0.2:
+		ball.rotate(Vector3.UP.cross(Vector3(sin(m.yaw), 0, cos(m.yaw))), dt * 6.0 + anda.length() * 2.0)
+
+
+## Os braços do basquete saem de _corpos: quem dribla, marca, recebe ou se pendura no aro.
+func _ball_limbs(_dt: float) -> void:
+	pass
+
+
+## A bola vem chegando: as mãos sobem ao encontro dela e fecham quando ela entra.
+func _apara(o: Mover) -> void:
+	if o.busy() or st != "jogo" or bv.length() < 1.5:
+		return
+	var peito := Vector3(0, 1.36, 0.10) * (o.a.hip_h / 0.95)
+	var inv := Transform3D(Basis(Vector3.UP, o.yaw), o.p + Vector3.UP * o.y).affine_inverse()
+	var q := inv * bp - peito
+	var d := q.length()
+	if d > 3.4 or (inv.basis * bv).dot(q) > 0.0:
+		return
+	var w := smoothstep(3.4, 1.5, d)
+	var c := peito + q.limit_length(0.50)
+	for k in 2:
+		var sg := 1.0 if k == 0 else -1.0
+		o.a.ik["mao_e" if k == 0 else "mao_d"] = {"pos": c + Vector3(sg * 0.115, 0, -0.02), "w": w, "alcance": true, "polo": Vector3(sg * 0.6, -0.8, -0.3),
+			"dedos": Vector3(sg * 0.1, 0.9, 0.45), "palma": Vector3(-sg * 0.55, -0.1, 0.8)}
+
+
+## Depois da cravada os dedos fecham na frente do aro.
+func _agarra(o: Mover) -> void:
+	var g := goal_of(int(o.data["s"]))
+	var f := ((g - o.p) * Vector3(1, 0, 1)).normalized()
+	var side := Vector3(-f.z, 0, f.x)
+	var inv := Transform3D(Basis(Vector3.UP, o.yaw), o.p + Vector3.UP * o.y).affine_inverse()
+	var uma: bool = o.data.has("crava") and o.data["crava"]["uma"]
+	for k in 2:
+		var sg := 1.0 if k == 1 else -1.0          # direita, esquerda
+		if uma and sg > 0.0 == _canhoto(o):
+			continue
+		var at := Vector3(g.x, RIM + 0.03, g.z) - f * RIM_R + side * sg * (0.03 if uma else 0.13)
+		o.a.ik["mao_d" if k == 1 else "mao_e"] = {"pos": inv * at, "w": 1.0, "alcance": true, "polo": Vector3(-sg * 0.4, -0.3, 0.5), "dedos": Vector3(0, 0.35, 1), "palma": Vector3(0, -1, 0.2)}
+
+
+## Quem cravou fica um instante pendurado no aro com a mão (ou as duas) e solta.
+func _no_aro(dt: float) -> void:
+	for m: Mover in all:
+		if not m.data.has("aro"):
+			continue
+		m.data["aro"] = float(m.data["aro"]) - dt
+		if float(m.data["aro"]) <= 0.0 or m.lance == null:
+			m.data.erase("aro")
+			m.data.erase("crava")
+			if m.lance != null:
+				m.lance.ritmo2 = 1.0
+			continue
+		# pendurado, o corpo desce até o braço esticar
+		var alcance := float(m.a.info.get("spec", {}).get("altura", 1.95)) * 1.235
+		var h := m.lance.altura(m.lance.t)
+		if h > 0.1:
+			m.lance.salto = lerpf(m.lance.salto, m.lance.salto * maxf(RIM - alcance - 0.02, 0.2) / h, 1.0 - exp(-dt * 9.0))
 
 
 func _tick(dt: float) -> void:
@@ -596,6 +614,8 @@ func _tick(dt: float) -> void:
 	for m: Mover in all:
 		if m.data.has("cst"):
 			m.data["cst"] = maxf(0.0, float(m.data["cst"]) - dt)
+		if m.lance != null and m != own and m.data.has("gather") and m.lance.t < m.lance.marco - 0.02 and st == "jogo":
+			m.release()          # tomaram a bola no meio do gesto
 	for h: Array in hoops:
 		(h[0] as Node3D).visible = not (float(h[1]) > 0.0 and cam.position.z > HL - 3.5)
 	# relógio de posse em cima das tabelas, na mesma conta do placar da tela
@@ -980,6 +1000,7 @@ func _ft_next() -> void:
 	trail.clear()
 	m.release()
 	m.data.erase("gather")
+	m.data.erase("quica")
 	m.go(spot, 5.0)
 	own = m
 	own_t = 1.0
@@ -1008,7 +1029,8 @@ func _ft_tick(dt: float) -> void:
 				if (Ctl.hit("x") or Ctl.hit("a") or u > 7.0) if s == 0 else u > 1.6:
 					charge = 0.0
 					m.yaw = atan2(g.x - m.p.x, g.z - m.p.z)
-					_gather(m, FREE_THROW, "livre")
+					var L := _gesto(m, "livre", "livre", {"em": 0.72 * 0.92 + 0.02, "de": 0.55, "mira": g})
+					L.espera = true
 					ft["alvo"] = 0.72 + rng.randfn(0, 0.05 * (1.4 - skill(m)))
 				return
 			if pend.is_empty():
@@ -1016,7 +1038,7 @@ func _ft_tick(dt: float) -> void:
 				var held := Ctl.held("x") or Ctl.held("a")
 				if (held and charge < 1.0) if s == 0 and u < 7.0 else charge < float(ft["alvo"]):
 					return
-				pend = {"t": maxf(0.0, (0.72 - charge) * 0.9), "pw": charge}
+				pend = {"t": _solta_em(m), "pw": charge}
 				charge = -1.0
 				return
 			pend["t"] = float(pend["t"]) - dt
@@ -1146,7 +1168,9 @@ func _charge_begin(m: Mover) -> void:
 		charge = -1.0
 		hud.pop("SAIA DO ARCO", Hud.WHITE)
 		return
-	if m.dist(goal_of(0)) < 3.0:
+	var g := goal_of(0)
+	var indo := m.v.dot((g - m.p).normalized())
+	if m.dist(g) < (4.6 if indo > 2.6 else 2.6):
 		charge = -1.0
 		_layup(m, Ctl.sprint())
 		return
@@ -1156,11 +1180,22 @@ func _charge_begin(m: Mover) -> void:
 func _jumper(m: Mover) -> void:
 	var g := goal_of(m.data["s"])
 	m.face = g
-	m.yaw = atan2(g.x - m.p.x, g.z - m.p.z)
-	m.go(m.p)
-	_gather(m, JUMPER, "suspensao")
-	m.leap(0.26, 0.62)
+	# parado ou recebendo, o gesto de base firme; em movimento, a freada e o salto de quem vem driblando
+	var embalo := m.v.length() > 2.0
+	var nome := "suspensao" if embalo else ("arremesso" if fmod(float(m.data["ph"]) * 7.0, 1.0) < 0.6 else "arremesso_b")
+	var marco := Lance.instante(nome, "solta")
+	var L := _gesto(m, nome, "suspensao", {"em": SOLTA, "de": maxf(0.0, marco - SOLTA * (1.12 if embalo else 1.05)), "mira": g,
+		"salto": (1.15 if embalo else 2.0) * float(m.a.fitness().power), "livre": 0.9})
+	L.espera = m == ctl and not Ctl.bot_on
 	_contest(m)
+
+
+## Quanto falta para a mão chegar ao ponto de soltura; o gesto deixa de esperar o botão.
+func _solta_em(m: Mover) -> float:
+	if m.lance == null:
+		return 0.02
+	m.lance.espera = false
+	return maxf((m.lance.marco - m.lance.t) / m.lance.ritmo, 0.02)
 
 
 ## Quem marca de perto pula para o toco.
@@ -1192,7 +1227,8 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 	if half and clear_need:
 		return
 	var s: int = m.data["s"]
-	if m.dist(goal_of(s)) < (3.0 if m == ctl else 2.7):
+	var indo := m.v.dot((goal_of(s) - m.p).normalized())
+	if m.dist(goal_of(s)) < (4.3 if indo > 2.6 else 2.6):
 		_layup(m, rng.randf() < 0.5)
 		return
 	var arc_shot := high_arc if m==ctl else (_contested(m) and m.dist(goal_of(s))<5.9 and skill(m)>0.56)
@@ -1207,10 +1243,10 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 	var cs := float(m.data.get("cs", 9.0)) < 1.3 and bal < 2.4
 	if m == ctl:
 		e = absf(pw - 0.72)
-		wait = maxf(0.0, 0.55 - pw * 0.92)
+		wait = _solta_em(m)
 	else:
 		_jumper(m)
-		wait = 0.62
+		wait = SOLTA
 		e = absf(rng.randfn(0, 0.075 * (1.45 - skill(m))))
 	pend = {"m": m, "t": wait, "f": func() -> void:
 		var d := arc(m.p, s)
@@ -1242,26 +1278,38 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 		_launch(m, clampf(base, 0.03, 0.95), _time_for(d) + (0.18 if arc_shot else 0.0), false, bias)}
 
 
+## Bandeja e enterrada: a passada, o impulso e o salto são de uma bandeja gravada inteira. Quem chega de longe entra nela mais
+## cedo, quem já está debaixo da cesta entra na última passada.
 func _layup(m: Mover, run: bool) -> void:
 	var s: int = m.data["s"]
 	var g := goal_of(s)
 	var dir := g - m.p
 	dir.y = 0.0
-	var dunk: bool = run and (str(ev["sexo"]) == "m" or skill(m) > 0.85) and m.dist(g) < 2.9 and m.v.length() > 2.4 and skill(m) > 0.45
-	m.face = g
-	m.yaw = atan2(dir.x, dir.z)
-	var stop := g - dir.normalized() * (0.55 if dunk else 0.75)
-	var tt := 0.40 if dunk else 0.38
-	m.v = (stop - m.p) / tt * 0.95
-	m.go(stop, 6.0)
-	var one := dunk and (m.v.length() > 4.6 or rng.randf() < 0.3)
-	_gather(m, (DUNK1 if one else DUNK) if dunk else LAY, ("cravada" if one else "dupla") if dunk else "bandeja")
-	var extension := float(m.a.info.get("spec",{}).get("altura",1.95))*1.235
-	m.leap(clampf(3.27-extension,0.60,0.87) if dunk else 0.46*float(m.a.fitness().power), tt)
+	var dist := dir.length()
+	dir = dir.normalized() if dist > 0.05 else Vector3(0, 0, signf(g.z))
+	var dunk: bool = run and (str(ev["sexo"]) == "m" or skill(m) > 0.85) and dist < 4.4 and m.v.length() > 2.4 and skill(m) > 0.45
+	var uma := dunk and (m.v.length() > 4.4 or rng.randf() < 0.45)
+	var side := dir.cross(Vector3.UP) * (-1.0 if _canhoto(m) else 1.0)
+	var stop := g - dir * (0.50 if dunk else 0.72) + side * (0.0 if dunk else 0.20)
+	var de := Lance.entrada("bandeja", m.dist(stop) + 0.25, m.a.hip_h, 0.34, 0.74)
+	var marco := Lance.instante("bandeja", "solta")
+	var tt := (marco - de) / 1.18
+	# a mão precisa passar do aro: quem é mais baixo salta mais
+	var alcance := float(m.a.info.get("spec",{}).get("altura",1.95))*1.235
+	var pico := Lance.dado("bandeja", marco, 6) * m.a.hip_h
+	var alto := clampf(3.30 - alcance, 0.62, 0.90) if dunk else 0.52 * float(m.a.fitness().power)
+	_gesto(m, "bandeja", ("cravada" if uma else "dupla") if dunk else "bandeja", {"em": tt, "de": de, "ate": marco + 0.46, "mira": g, "para": stop, "salto": alto / pico})
+	m.data.erase("aro")
+	m.data.erase("crava")
+	if dunk:
+		m.data["crava"] = {"sai": marco - 0.40, "uma": uma}
 	lay = true
 	_contest(m)
 	pend = {"m": m, "t": tt, "f": func() -> void:
 		var p := (0.95 if dunk else 0.88) - (0.18 if dunk else 0.26) * _pressure(m) + 0.10 * (skill(m) - 0.6)
+		if dunk and m.lance != null:
+			m.data["aro"] = 0.42
+			m.lance.ritmo2 = 0.22
 		_launch(m, p, 0.10 if dunk else 0.55, dunk)}
 
 
