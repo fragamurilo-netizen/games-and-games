@@ -6,13 +6,15 @@ extends Node
 ## --pad: o robô joga por eventos de um controle (alavancas, gatilhos e botões), lidos como os de uma pessoa.
 ## Sem fotos, roda sem tela o mais rápido possível e confere o resultado.
 ## --tv testa a narração, a ficha de resultado e o enquadramento mesmo sem tela.
+## --borrao=0..2 escolhe o desfoque de movimento; --parado tira a foto sem ele.
 var hud: Hud
+var _agora: Sport = null
 
 func _ready() -> void:
 	var a := {}
 	for s in OS.get_cmdline_user_args():
-		if s == "--stub":
-			a["stub"] = "1"
+		if s == "--stub" or s == "--parado":
+			a[s.trim_prefix("--")] = "1"
 		if "=" in s:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
 	TvCam.mode = int(a.get("cam", 0))
@@ -20,6 +22,8 @@ func _ready() -> void:
 		# só o placar, sobre um fundo liso: rápido, para conferir muitas provas
 		get_viewport().disable_3d = true
 		RenderingServer.set_default_clear_color(Color("#5b7a62"))
+	if a.has("borrao"):
+		Borrao.nivel = int(a["borrao"])
 	if a.has("nivel"):
 		Gfx.apply(int(a["nivel"]))      # 0 a 4: Baixa a Cinematográfica
 	var ids: PackedStringArray = str(a.get("ev", "100m")).split(",")
@@ -47,6 +51,7 @@ func _run(id: String, a: Dictionary) -> bool:
 	hud = Hud.new()
 	var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
 	add_child(s)
+	_agora = s if photo and not a.has("parado") else null
 	if photo and Gfx.at(Gfx.ALTA) and not get_viewport().disable_3d:
 		s.add_child(Gfx.broadcast_grade())
 	add_child(hud)
@@ -154,7 +159,15 @@ func _run(id: String, a: Dictionary) -> bool:
 
 func _snap(path: String) -> void:
 	hud.queue_redraw()
+	var tq := Time.get_ticks_msec()
 	for i in 2:
+		await get_tree().process_frame
+		if OS.has_environment("TEMPOS"):
+			print("quadro %d: %d ms (desde o começo %d)" % [i, Time.get_ticks_msec() - tq, Time.get_ticks_msec()])
+	if _agora != null and Borrao.ligado():
+		# mais um passo do jogo entre dois quadros desenhados: é dele que sai o rastro do movimento
+		_agora.step(1.0 / 60.0)
+		Cloth.tick()
 		await get_tree().process_frame
 	if OS.get_environment("MS") != "":
 		# MS=1: mede o custo do quadro parado (ms por quadro, desenho por software) antes da foto

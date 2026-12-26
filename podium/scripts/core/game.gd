@@ -1097,6 +1097,7 @@ const OPTS := [
 	["Fundo das placas", "placas", "n", [0.92, 1.0, 0.75, 0.55], "Placar", "Opacidade do fundo atrás dos textos do placar."],
 	["Perfil de cor", "perfil_cor", "l", Gfx.GRADES, "Imagem", "O mapa de tons AgX comprime a luz da cena. A partir da qualidade Alta, escolha a cor da imagem sem alterar o placar. Sem filtro desativa a etapa final."],
 	["Qualidade gráfica", "quality", "l", Gfx.NAMES, "Imagem", "Luz, sombra, público e nitidez. Se o jogo engasgar, baixe um nível."],
+	["Desfoque de movimento", "borrao", "l", Borrao.NAMES, "Imagem", "O que corre na tela deixa rastro, como numa câmera de TV. Suave imita a transmissão de esporte; Cinema alonga o rastro. Funciona a partir da qualidade Alta."],
 	["Estabilidade 3D", "reconstrucao", "l", Gfx.EDGES, "Imagem", "TAA suaviza o contorno de redes e fios em movimento. FSR 2 reconstrói a cena a partir de uma resolução menor. Disponível no renderizador Forward+."],
 	["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"], "Imagem", "Desenha a cena um pouco menor quando a placa de vídeo não dá conta da meta. Menus e placar continuam nítidos."],
 	["Tela cheia", "full", "b", [], "Imagem", "Ocupa a tela inteira, sem a borda da janela."],

@@ -54,7 +54,7 @@ if [[ "$out" == *"ERROR:"* || "$out" != *"verificações · 0 falhas"* ]]; then
   echo "$out"; exit 1
 fi
 echo "$out" | grep "Física da bola"
-for test in interval_test interview_test equipment_test face_motion_test tactics_test court_read_test \
+for test in quadras_test interval_test interview_test equipment_test face_motion_test tactics_test court_read_test \
             net_detail_test athlete_shot_test effort_test portrait_test control_contact_test arena_audio_test \
             play_options_test surface_test park_moves_test weather_test anatomy_test replay_control_test sand_rope_test joint_limit_test indoor_test volley_motion_test; do
   out="$(timeout 180 godot --headless --path . -- --tool="$test" 2>&1)" || { echo "$out"; exit 1; }

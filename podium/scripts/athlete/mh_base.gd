@@ -273,6 +273,9 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 	var shoulder := (J["l-shoulder"] as Vector3).y
 	var arm := (J["l-hand"] as Vector3).y
 	var hand := (J["l-hand"] as Vector3).distance_to(J["l-finger-3-4"])
+	# Mão de adulto: do punho à ponta do dedo médio, uns 11% da estatura. O modelo masculino saía até 12% maior.
+	var hand_k := clampf(0.1095 * height / maxf(hand, 0.01), 0.87, 1.0)
+	hand *= hand_k
 	# A mão acompanha o pulso sem esticar os dedos. O limite preserva o alcance
 	# da cinemática de equipamentos mesmo nos extremos de altura e envergadura.
 	var extension := clampf(((reach - shoulders) * 0.5 - hand) / (shoulder - arm) - 1.0, -0.07, 0.11)
@@ -300,6 +303,10 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 			dy = -clampf(shoulder - v.y, 0.0, shoulder - arm) * extension * w
 			if v.y < elbow.y and v.y > wrist.y:
 				v += _muscle(v, elbow, wrist, 0.30) * forearm * w
+			if w > 0.5 and v.y < wrist.y + 0.03:
+				# encolhe em volta do punho, com a passagem para o antebraço diluída em 4 cm
+				var wr := Vector3(absf(wrist.x) * signf(v.x), wrist.y, wrist.z)
+				v = wr + (v - wr) * lerpf(1.0, hand_k, smoothstep(wrist.y + 0.03, wrist.y - 0.01, v.y))
 			v.x += signf(v.x) * arm_shift * w
 		if w < 1.0 and v.y > hip.y:
 			# A largura do tórax se desfaz até a base do pescoço.
@@ -332,6 +339,9 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 		var v: Vector3 = J[key]
 		var bone := _joint_bone(key)
 		if bone >= Bn.BRACO_E and bone <= Bn.MAO_D:
+			if v.y < wrist.y - 0.01:
+				var wr := Vector3(absf(wrist.x) * signf(v.x), wrist.y, wrist.z)
+				v = wr + (v - wr) * hand_k
 			v.x += signf(v.x) * arm_shift
 			v.y -= clampf(shoulder - v.y, 0.0, shoulder - arm) * extension
 		elif key.ends_with("-shoulder"):

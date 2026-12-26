@@ -6,6 +6,7 @@ render_mode cull_disabled;
 // 6 terra, 7 tatame, 8 piso sintético (lona), 9 grama alta, 10 quadra dura (acrílico com areia), 11 asfalto.
 // "relevo": R, G normal; A altura ou cor fina; B variação de aspereza (só nos mapas novos mat_*, com rel_r > 0).
 #include "grama.gdshaderinc"
+#include "salao.gdshaderinc"
 uniform sampler2D relevo : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float rel_m = 1.0;       // metros por repetição
 uniform float rel_k = 0.0;       // força
@@ -100,7 +101,7 @@ void fragment() {
 		float seamx = smoothstep(0.4992 - wx, 0.4992 + wx, sx) * clamp(0.0012 / max(wx, 0.00001), 0.0, 1.0);
 		float jn = max(seam, seamx);
 		c *= 1.0 - 0.42 * jn;
-		r = 0.10 + 0.07 * fb(p * 1.1) + 0.04 * tone + (g.b - 0.5) * 0.07 * mid + 0.25 * jn;
+		r = 0.17 + 0.09 * fb(p * 1.1) + 0.04 * tone + (g.b - 0.5) * 0.07 * mid + 0.25 * jn;
 		sp = 0.62;
 		// veio no relevo e cada régua um nada torta: o reflexo das luzes quebra de régua em régua
 		vec2 gn = (g.xy * 2.0 - 1.0) * 0.10 * near + (vec2(h(vec2(row, plank + 5.0)), h(vec2(row + 7.0, plank))) - 0.5) * 0.016 * mid;
@@ -120,8 +121,8 @@ void fragment() {
 		float wear = smoothstep(0.28,0.74,fb(p*vec2(0.71,0.34)+2.75));
 		r += (0.026+traffic*0.090)*wear;
 		c *= 1.0-0.048*wear*traffic;
-		CLEARCOAT = 0.23*(1.0-jn);
-		CLEARCOAT_ROUGHNESS = clamp(r*1.32,0.15,0.65);
+		CLEARCOAT = 0.12*(1.0-jn);
+		CLEARCOAT_ROUGHNESS = clamp(r*1.32,0.22,0.65);
 	} else if (kind == 4) {
 		c = mix(col, col2, fb(p * 1.3) * 0.6);
 		// grãos de tipos diferentes (claros, rosados, escuros) e manchas mais úmidas
@@ -298,7 +299,7 @@ void fragment() {
 		}
 	}
 	r = clamp(r,0.05,1.0);
-	ALBEDO = c * (1.0-min(compression*18.0,0.21));
+	ALBEDO = c * (1.0-min(compression*18.0,0.21)) * salao(wp);
 	ROUGHNESS = r;
 	SPECULAR = sp;
 }

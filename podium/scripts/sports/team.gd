@@ -8,16 +8,17 @@ extends Duel
 const Intervalo := preload("res://scripts/ui/intervalo.gd")
 const Footwork := preload("res://scripts/athlete/football_motion.gd")
 const Keeper := preload("res://scripts/sports/keeper.gd")
+## Campos e gols nas medidas oficiais: HL e HW são meio comprimento e meia largura, em metros (tools/quadras_test.gd confere).
 const CFG := {
-	"futebol": {"n": 11, "HL": 42.0, "HW": 27.0, "gw": 3.66, "gh": 2.44, "gd": 2.0, "bola": "futebol", "modo": "pe", "run": 5.4, "sprint": 7.6, "passe": 15.0, "chute": 25.0,
+	"futebol": {"n": 11, "HL": 52.5, "HW": 34.0, "gw": 3.66, "gh": 2.44, "gd": 2.0, "bola": "futebol", "modo": "pe", "run": 5.8, "sprint": 8.5, "passe": 17.0, "chute": 25.0,
 		"alcance": 25.0, "area": 0.0, "min": 90, "gk": 4.0, "R": 0.11, "corpo": "equipe", "kit": "futebol", "defesa": 0.80, "craque": 9, "roubo": 1.0, "cam": [12.0, 17.0, 32.0]},
 	"handebol": {"n": 7, "HL": 20.0, "HW": 10.0, "gw": 1.5, "gh": 2.0, "gd": 1.0, "bola": "handebol", "modo": "mao", "run": 4.8, "sprint": 6.8, "passe": 15.0, "chute": 23.0,
 		"alcance": 11.5, "area": 6.0, "min": 60, "gk": 1.1, "R": 0.092, "corpo": "alto", "kit": "futebol", "defesa": 0.52, "craque": 3, "roubo": 0.3, "cam": [8.5, 12.0, 36.0]},
-	"hoquei": {"n": 11, "HL": 40.0, "HW": 25.0, "gw": 1.83, "gh": 2.14, "gd": 1.2, "bola": "hoquei", "modo": "taco", "run": 5.3, "sprint": 7.4, "passe": 17.0, "chute": 28.0,
+	"hoquei": {"n": 11, "HL": 45.7, "HW": 27.5, "gw": 1.83, "gh": 2.14, "gd": 1.2, "bola": "hoquei", "modo": "taco", "run": 5.5, "sprint": 7.9, "passe": 18.5, "chute": 28.0,
 		"alcance": 15.0, "area": 0.0, "min": 60, "gk": 1.6, "R": 0.05, "corpo": "equipe", "kit": "hoquei", "defesa": 0.74, "craque": 9, "roubo": 0.8, "cam": [11.5, 16.0, 32.0]},
-	"polo": {"n": 7, "HL": 12.5, "HW": 9.0, "gw": 1.5, "gh": 0.95, "gd": 0.8, "bola": "polo", "modo": "agua", "run": 1.5, "sprint": 2.3, "passe": 10.0, "chute": 18.0,
+	"polo": {"n": 7, "HL": 12.5, "HW": 10.0, "gw": 1.5, "gh": 0.90, "gd": 0.8, "bola": "polo", "modo": "agua", "run": 1.5, "sprint": 2.3, "passe": 10.0, "chute": 18.0,
 		"alcance": 9.5, "area": 2.0, "min": 32, "gk": 0.6, "R": 0.11, "corpo": "nado", "kit": "polo", "defesa": 0.54, "craque": 3, "roubo": 0.32, "cam": [6.4, 9.0, 38.0]},
-	"lacrosse": {"n": 6, "HL": 28.0, "HW": 16.0, "gw": 0.92, "gh": 1.83, "gd": 1.6, "bola": "lacrosse", "modo": "rede", "run": 5.3, "sprint": 7.5, "passe": 18.0, "chute": 30.0,
+	"lacrosse": {"n": 6, "HL": 28.0, "HW": 18.0, "gw": 0.92, "gh": 1.83, "gd": 1.6, "bola": "lacrosse", "modo": "rede", "run": 5.3, "sprint": 7.5, "passe": 18.0, "chute": 30.0,
 		"alcance": 14.5, "area": 3.0, "min": 32, "gk": 0.9, "R": 0.05, "corpo": "equipe", "kit": "hoquei", "defesa": 0.60, "craque": 4, "roubo": 0.55, "cam": [10.0, 13.0, 36.0]},
 }
 ## Posições: x de -1 a 1, y de 0 (nosso gol) a 1 (gol deles). O primeiro é o goleiro.
@@ -59,7 +60,7 @@ const DRAG := {"futebol": 0.0125, "handebol": 0.0115, "hoquei": 0.007, "lacrosse
 ## Regulamento: tempos de jogo, nome do tempo e o que decide o empate no mata-mata.
 ## "extra" = prorrogação (segundos de jogo aqui); "pen" = disputa de pênaltis depois dela; "ouro" = o primeiro a marcar vence.
 const REG := {
-	"futebol": {"n": 2, "nome": "TEMPO", "extra": 24.0, "pen": true, "spot": 8.8, "min_extra": 30},
+	"futebol": {"n": 2, "nome": "TEMPO", "extra": 24.0, "pen": true, "spot": 11.0, "min_extra": 30},
 	"handebol": {"n": 2, "nome": "TEMPO", "extra": 20.0, "pen": true, "spot": 7.0, "min_extra": 10},
 	"hoquei": {"n": 4, "nome": "QUARTO", "extra": 0.0, "pen": true, "spot": 6.4},
 	"polo": {"n": 4, "nome": "QUARTO", "extra": 0.0, "pen": true, "spot": 5.0},
@@ -159,7 +160,7 @@ func _box(p: Vector3, z: float) -> bool:
 		return depth <= 9.0
 	if pitch == "futsal":
 		return Vector2(maxf(0.0,absf(p.x)-1.5),depth).length() <= 6.0
-	return absf(p.x)<=16.0 and depth<=13.2
+	return absf(p.x)<=20.16 and depth<=16.5
 
 
 func _extra() -> Array:
@@ -253,7 +254,7 @@ func _venue() -> void:
 				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 4, HL * 2 + 4), Vector3.ZERO, {"col": Color("#2560a8"), "col2": Color("#21579a")})
 			else:
 				# gramado gasto onde mais se pisa: as duas pequenas áreas e o círculo central
-				Stage.ground(self, "grama", Vector2(HW * 2 + 16, HL * 2 + 16), Vector3.ZERO, {"gasto": [Vector4(0, -HL + 2.6, 5.5, 4.2), Vector4(0, HL - 2.6, 5.5, 4.2), Vector4(0, 0, 4.0, 4.0), Vector4(0, -HL + 9.5, 2.2, 2.2), Vector4(0, HL - 9.5, 2.2, 2.2)]})
+				Stage.ground(self, "grama", Vector2(HW * 2 + 16, HL * 2 + 16), Vector3.ZERO, {"gasto": [Vector4(0, -HL + 2.6, 5.5, 4.2), Vector4(0, HL - 2.6, 5.5, 4.2), Vector4(0, 0, 4.0, 4.0), Vector4(0, -HL + 11.0, 2.2, 2.2), Vector4(0, HL - 11.0, 2.2, 2.2)]})
 			var rows := 20 if kind == "futebol" else 14
 			var sx := HW + 9.0
 			var sz := HL + 10.0
@@ -340,20 +341,25 @@ func _marks() -> void:
 	var gw := float(C["gw"])
 	match kind:
 		"futebol":
-			it.append(["c", 0.0, 0.0, 7.3, 0.0, 360.0])
+			it.append(["c", 0.0, 0.0, 9.15, 0.0, 360.0])
 			for s: float in [-1.0, 1.0]:
-				it.append(["r", -16.0, s * HL, 16.0, s * (HL - 13.2)])
-				it.append(["r", -7.3, s * HL, 7.3, s * (HL - 4.4)])
-				it.append(["c", 0.0, s * (HL - 8.8), 7.3, 37.0 - (0.0 if s < 0 else 180.0), 143.0 - (0.0 if s < 0 else 180.0)])
-				it.append(["c", 0.0, s * (HL - 8.8), 0.1, 0.0, 360.0])
+				it.append(["r", -20.16, s * HL, 20.16, s * (HL - 16.5)])
+				it.append(["r", -9.16, s * HL, 9.16, s * (HL - 5.5)])
+				it.append(["c", 0.0, s * (HL - 11.0), 9.15, 37.0 - (0.0 if s < 0 else 180.0), 143.0 - (0.0 if s < 0 else 180.0)])
+				it.append(["c", 0.0, s * (HL - 11.0), 0.11, 0.0, 360.0])
+				for sx: float in [-1.0, 1.0]:
+					# quarto de círculo do escanteio
+					var q0 := (180.0 if sx > 0.0 else 270.0) if s > 0.0 else (90.0 if sx > 0.0 else 0.0)
+					it.append(["c", sx * HW, s * HL, 1.0, q0, q0 + 90.0])
 		"hoquei":
-			for z: float in [-HL * 0.5, HL * 0.5]:
+			for z: float in [-HL + 22.9, HL - 22.9]:
 				it.append(["l", -HW, z, HW, z])
 			for s: float in [-1.0, 1.0]:
 				var a := 0.0 if s < 0 else 180.0
-				it.append(["c", -gw, s * HL, 13.0, 90.0 + a, 180.0 + a] if s < 0 else ["c", gw, s * HL, 13.0, 270.0, 360.0])
-				it.append(["c", gw, s * HL, 13.0, 0.0 + a, 90.0 + a] if s < 0 else ["c", -gw, s * HL, 13.0, 180.0, 270.0])
-				it.append(["l", -gw, s * (HL - 13.0), gw, s * (HL - 13.0)])
+				it.append(["c", -gw, s * HL, 14.63, 90.0 + a, 180.0 + a] if s < 0 else ["c", gw, s * HL, 14.63, 270.0, 360.0])
+				it.append(["c", gw, s * HL, 14.63, 0.0 + a, 90.0 + a] if s < 0 else ["c", -gw, s * HL, 14.63, 180.0, 270.0])
+				it.append(["l", -gw, s * (HL - 14.63), gw, s * (HL - 14.63)])
+				it.append(["c", 0.0, s * (HL - 6.4), 0.08, 0.0, 360.0])
 		"handebol":
 			for s: float in [-1.0, 1.0]:
 				for r: float in [6.0, 9.0]:
@@ -366,7 +372,7 @@ func _marks() -> void:
 				it.append(["l", -0.5, s * (HL - 7.0), 0.5, s * (HL - 7.0)])
 		"lacrosse":
 			for s: float in [-1.0, 1.0]:
-				it.append(["c", 0.0, s * (HL - 1.0), 3.0, 0.0, 360.0])
+				it.append(["c", 0.0, s * HL, 3.0, 0.0, 360.0])
 			it.append(["c", 0.0, 0.0, 5.0, 0.0, 360.0])
 	Stage.lines(self, it, 0.10 if kind != "handebol" else 0.05, Color.WHITE, 0.014)
 
@@ -706,7 +712,7 @@ func _set_piece(s: int, pos: Vector3, tipo: String, tk: Mover) -> Dictionary:
 		var side := dir.cross(Vector3.UP)
 		for i in n:
 			var w: Mover = def.pop_front()
-			o[w] = pos + dir * (5.0 if pitch=="futsal" else 7.3) + side * (i - (n - 1) * 0.5) * 0.60
+			o[w] = pos + dir * (5.0 if pitch=="futsal" else 9.15) + side * (i - (n - 1) * 0.5) * 0.60
 			w.data["barr"] = true
 	var sx := 1.0 if pos.x < 0.0 else -1.0
 	for i in mini(spots.size(), att.size()):
@@ -2551,7 +2557,7 @@ func _foul(m: Mover, o: Mover, hard: bool) -> void:
 		"futebol": pen_ok = _box(pos,HL*dz(s))
 		"handebol": pen_ok = d < 9.0 and rng.randf() < 0.35
 		"polo": pen_ok = d < 6.0 and rng.randf() < 0.45
-		"hoquei": pen_ok = d < 13.0 and rng.randf() < 0.3
+		"hoquei": pen_ok = d < 14.63 and rng.randf() < 0.3
 	if OS.has_environment("DBG"):
 		stats["faltas"] = int(stats.get("faltas", 0)) + 1
 	Sfx.play("apito")
@@ -3079,7 +3085,7 @@ func _press(_dt: float) -> void:
 		if kind=="futebol" and pitch=="campo" and not m.busy() and m.v.length()>3.3 and m.dist(bp)<2.25 and m.dist(bp)>1.30:
 			var toward := (bp-m.p).slide(Vector3.UP).normalized()
 			var exposed := toward.dot(m.v.normalized())>0.84 and m.dist(bp)+0.18<m.dist(own.p)
-			if exposed and absf(m.p.z)<HL-13.4 and rng.randf()<0.8*_dt*skill(m):
+			if exposed and absf(m.p.z)<HL-16.7 and rng.randf()<0.8*_dt*skill(m):
 				_tackle(m,true)
 				continue
 		if m.dist(own.p) < 1.35:

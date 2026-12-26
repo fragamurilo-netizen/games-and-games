@@ -4,6 +4,7 @@ render_mode cull_disabled;
 // COLOR.rgb cor, COLOR.a aspereza pedida (1 fosco, 0 polido). UV.x > 0: emissão. UV.y: classe de material
 // (parte inteira, ver Build.MATS) e direção do veio (fração: 0,25 x, 0,5 y, 0,75 z). UV2.x: quina (desgaste),
 // UV2.y: oclusão pintada. Os mapas (mats) são triplanares no espaço da peça: não escorregam quando ela anda.
+#include "salao.gdshaderinc"
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float gloss = 0.0;
 uniform int q = 2;                 // qualidade: 0 sem mapas, 1 mapas, 2 mapas e desgaste
@@ -205,7 +206,7 @@ void fragment() {
 	}
 	// oclusão pintada nos cantos
 	c *= 1.0 - 0.55 * UV2.y;
-	ALBEDO = c;
+	ALBEDO = c * salao(wp);
 	ROUGHNESS = r;
 	METALLIC = metal;
 	SPECULAR = spec;

@@ -11,6 +11,8 @@ global uniform float crowd_hype;
 varying flat float exposure_rain;
 global uniform vec4 crowd_event;
 global uniform float crowd_light;
+#include "salao.gdshaderinc"
+varying flat float penumbra;
 uniform sampler2D poses : filter_nearest, repeat_disable;
 uniform vec3 pal[12] : source_color;
 uniform vec3 time_cor[8] : source_color;
@@ -36,6 +38,7 @@ void vertex() {
 	role = en0 > 2.5 ? 3.0 : (en0 > 1.5 ? 2.0 : 0.0);
 	vec3 orig = MODEL_MATRIX[3].xyz;
 	bool fanatic = en < 0.98;
+	penumbra = salao(orig);
 	bool foot = INSTANCE_CUSTOM.y < 0.0; // de pé na beira da estrada
 	float tm = TIME;
 	float cyc = 0.5 + 0.5 * sin(tm * 0.13 + ph * 3.0);
@@ -114,7 +117,8 @@ void vertex() {
 		if (part > 5.5) { cc = sa * COLOR.g; }
 	}
 	cc *= COLOR.g;
-	ao = mix(0.35, 1.0, smoothstep(-0.25, 0.75, p.y));
+	// sentadas lado a lado, as pessoas tapam o céu umas das outras: só cabeça e ombros recebem a luz cheia
+	ao = mix(0.14, 1.0, smoothstep(-0.10, 0.95, p.y));
 }
 float h3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p) {
@@ -237,10 +241,12 @@ void fragment() {
 	float textile = step(0.5,part) * (1.0-step(2.5,part));
 	c *= 1.0 - exposure_rain * (0.09 + 0.16 * textile);
 	r = mix(r,min(r,0.33 + textile*0.16),exposure_rain);
-	ALBEDO = c * crowd_light;
+	// roupa de rua de verdade é menos viva que a da paleta, e o vão entre as pessoas é escuro
+	c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.84) * mix(0.60, 1.0, ao);
+	ALBEDO = c * crowd_light * penumbra;
 	ROUGHNESS = r;
 	SPECULAR = 0.35 * crowd_light;
 	AO = ao;
-	AO_LIGHT_AFFECT = 0.55;
+	AO_LIGHT_AFFECT = 0.72;
 	if (part < 0.5) { BACKLIGHT = vec3(0.10, 0.025, 0.012) * crowd_light; }
 }

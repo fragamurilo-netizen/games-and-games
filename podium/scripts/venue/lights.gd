@@ -111,7 +111,8 @@ func _rig() -> void:
 		kl.light_energy = kk * ((1.08 if i == 0 else 0.7) if keys.size() == 2 else 1.5)
 		# A fileira de luz direta é mais quente que o recorte do lado oposto.
 		kl.light_color = Color(1.0,0.968,0.925) if i == 0 else Color(0.866,0.932,1.0)
-		kl.light_specular = 0.94 if i == 0 else 0.75
+		# cada direcional faz as vezes de uma fileira inteira: o reflexo dela no piso é largo e fraco, não um sol
+		kl.light_specular = 0.46 if i == 0 else 0.34
 		if q >= 2:
 			kl.light_angular_distance = 0.68 if i == 0 else 1.20
 		kl.shadow_enabled = true
@@ -142,6 +143,11 @@ func _rig() -> void:
 	env.ambient_light_color = Color(0.55,0.60,0.68)
 	env.ambient_light_energy = 0.45
 	env.tonemap_exposure = 1.08
+	# o clarão do refletor no verniz não vira névoa por cima dos atletas
+	env.glow_hdr_threshold = 1.9
+	env.glow_intensity = 0.24
+	var lado := (xf.basis * Vector3(hw, 0, hd)).abs()
+	RenderingServer.global_shader_parameter_set("quadra_luz", Vector4(c.x, c.z, lado.x, lado.z))
 	_haze(yc)
 	if q < 1:
 		return
@@ -168,7 +174,7 @@ func _rig() -> void:
 			sp.light_energy = kk * pow(dist, 0.9) * 0.13 * 8.0 / float(rows.size() * n)
 			sp.light_color = Color(1.0,0.976,0.948).lerp(Color(0.88,0.94,1),float(k)/n)
 			sp.light_size = clampf(dist*0.021,0.15,0.61) if q >= 2 else 0.0
-			sp.light_specular = 1.0
+			sp.light_specular = 0.55
 			sp.shadow_enabled = false
 			sp.light_volumetric_fog_energy = 1.6
 

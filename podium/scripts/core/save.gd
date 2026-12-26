@@ -7,7 +7,8 @@ static var dry := false            # testes não gravam o progresso
 static var d := {"opcoes": {"dif": 1, "quality": 2, "fps": 0, "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0, "vibra": 0.8, "stick": 1.0, "dead": 0.18, "curva": 1, "invert": false, "icons": 0,
 	"dur": 1, "cam": 0, "tremor": 1.0, "ritmo": 1.0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false,
 	"reconstrucao": 0, "perfil_cor": 0, "clima": 0, "gramado": 0, "estavel": false, "fov_pov": 1, "bola_visivel": false, "dicas": 1, "quadro": 0, "placas": 0.92, "calmo": false,
-	"replay": 0, "arena": true, "locutor": 0.8}, "controles": {}, "recordes": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}}
+	"replay": 0, "arena": true, "locutor": 0.8,
+	"borrao": 1}, "controles": {}, "recordes": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}}
 
 
 ## O jogo já se chamou Pódio e gravava em outra pasta: traz o progresso de lá na primeira vez.
@@ -59,6 +60,7 @@ static func apply() -> void:
 	Ctl.auto_run = bool(opt("corre"))
 	TvCam.mode = clampi(int(opt("cam")), 0, TvCam.MODES.size() - 1)
 	Gfx.profile = clampi(int(opt("perfil_cor")),0,Gfx.GRADES.size()-1)
+	Borrao.nivel = clampi(int(opt("borrao")), 0, Borrao.NAMES.size() - 1)
 	FieldWeather.mode = int(opt("clima"))
 	Grass.mowing = int(opt("gramado"))
 	TvCam.steady = bool(opt("estavel"))

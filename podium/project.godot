@@ -61,3 +61,7 @@ crowd_light={
 "type": "float",
 "value": 1.0
 }
+quadra_luz={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

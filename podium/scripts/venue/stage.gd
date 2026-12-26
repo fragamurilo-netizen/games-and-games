@@ -74,7 +74,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.6
-	RenderingServer.global_shader_parameter_set("crowd_light", 0.42 if kind == "interno" else 1.0)
+	RenderingServer.global_shader_parameter_set("crowd_light", 0.55 if kind == "interno" else 1.0)
+	RenderingServer.global_shader_parameter_set("quadra_luz", Vector4.ZERO)      # Lights acende quando o ginásio tem treliças
 	# [altura do sol, força, cor, luz do céu, brilho do céu, exposição]
 	var P := {
 		"dia": [50.0, 2.75, Color(1, 0.945, 0.86), 1.0, 0.50, 0.98],
@@ -220,6 +221,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.ssao_intensity = 2.15 if indoor else 1.9
 		e.ssao_sharpness = 0.72
 		e.ssao_detail = 0.93
+	we.compositor = Borrao.compositor()
 	parent.add_child(we)
 	parent.add_child(sun)
 	Lights.make(parent, sun, e, kind == "interno")

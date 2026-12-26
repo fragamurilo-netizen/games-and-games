@@ -1,44 +1,74 @@
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
-// O placar entra depois desta passagem. Ganho local só nas frequências
-// intermediárias, sem aumentar os degraus das linhas brancas e arquibancadas.
-uniform sampler2D frame : hint_screen_texture, repeat_disable, filter_nearest;
-uniform int look = 0;
-uniform float detail : hint_range(0.,1.) = 0.32;
+// Última passagem antes do placar: a lente e o sensor da câmera de TV. O jogo desenha uma imagem perfeita demais; aqui
+// entram o recorte de cor da lente, o halo quente das luzes fortes, o grão do sensor e a curva de cor da emissora.
+uniform sampler2D frame : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+uniform int look = 0;                                   // 0 Natural, 1 Transmissão, 2 Cinema, 3 Sem filtro
+uniform float detail : hint_range(0., 1.) = 0.26;
+uniform float grao : hint_range(0., 2.) = 1.0;           // 0 tira o grão (opção de movimento reduzido)
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
+float h(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
 void fragment() {
 	vec2 uv = SCREEN_UV;
-	vec2 dx = vec2(SCREEN_PIXEL_SIZE.x, 0.);
-	vec2 dy = vec2(0., SCREEN_PIXEL_SIZE.y);
-	vec3 c = textureLod(frame, uv, 0.).rgb;
-	float mid = luma(c);
-	float north = luma(textureLod(frame, uv-dy, 0.).rgb);
-	float south = luma(textureLod(frame, uv+dy, 0.).rgb);
-	float west = luma(textureLod(frame, uv-dx, 0.).rgb);
-	float east = luma(textureLod(frame, uv+dx, 0.).rgb);
-	float hi = max(max(north,south),max(west,east));
-	float lo = min(min(north,south),min(west,east));
-	float weight = (1.0 - smoothstep(0.095,0.32,hi-lo)) * smoothstep(0.03,0.18,mid);
-	float signal = clamp(mid-(north+south+west+east)*0.25,-0.04,0.04);
-	c += signal * weight * detail;
-	// Curvas após o AgX. Mantém neutros a linha, o branco da bola e a rede.
-	float skin = smoothstep(0.005,0.085,c.r-c.g)*smoothstep(-0.02,0.04,c.g-c.b);
-	float shadow = smoothstep(0.015,0.16,mid)*(1.-smoothstep(0.20,0.54,mid));
-	float light = smoothstep(0.42,0.82,mid)*(1.-smoothstep(0.88,1.0,mid));
-	float amount = look==2 ? 1.0 : (look==1 ? 0.40 : 0.27);
-	vec3 tint = shadow*vec3(-0.013,0.005,0.028) + light*vec3(0.024,0.008,-0.021);
-	c += tint*amount*(1.-0.58*skin);
-	float saturation = look==2 ? 0.91 : (look==1 ? 1.10 : 1.015);
-	c = mix(vec3(luma(c)),c,mix(saturation,1.0,skin*0.82));
-	c += (mid-0.43)*mid*(1.-mid)*(look==1 ? 0.23 : 0.145);
-	c += shadow*(look==2 ? 0.012 : 0.003);
-	vec2 p = (uv-0.5)*vec2(1.5,1.25);
-	float rim = smoothstep(0.18,1.0,dot(p,p));
-	c *= 1.0 - (look==2 ? 0.112 : 0.053) * rim;
-	if (look==3) { c = textureLod(frame, uv, 0.).rgb; }
-	COLOR = vec4(clamp(c,0.,1.),1.);
+	vec3 raw = textureLod(frame, uv, 0.).rgb;
+	if (look == 3) {
+		COLOR = vec4(raw, 1.);
+	} else {
+		vec2 px = SCREEN_PIXEL_SIZE;
+		vec2 dx = vec2(px.x, 0.);
+		vec2 dy = vec2(0., px.y);
+		// aberração lateral: vermelho e azul se separam menos de um pixel, só perto das bordas do quadro
+		vec2 q = uv - 0.5;
+		float r2 = dot(q, q);
+		vec2 ca = q * r2 * (look == 2 ? 0.0042 : 0.0024);
+		vec3 c = vec3(textureLod(frame, uv + ca, 0.).r, raw.g, textureLod(frame, uv - ca, 0.).b);
+		float mid = luma(c);
+		float north = luma(textureLod(frame, uv - dy, 0.).rgb);
+		float south = luma(textureLod(frame, uv + dy, 0.).rgb);
+		float west = luma(textureLod(frame, uv - dx, 0.).rgb);
+		float east = luma(textureLod(frame, uv + dx, 0.).rgb);
+		float hi = max(max(north, south), max(west, east));
+		float lo = min(min(north, south), min(west, east));
+		float weight = (1.0 - smoothstep(0.095, 0.32, hi - lo)) * smoothstep(0.03, 0.18, mid);
+		float signal = clamp(mid - (north + south + west + east) * 0.25, -0.04, 0.04);
+		c += signal * weight * detail;
+		// nas bordas de contraste forte a lente é um pouco mais mole que o computador
+		vec3 viz = (textureLod(frame, uv - dy, 0.).rgb + textureLod(frame, uv + dy, 0.).rgb + textureLod(frame, uv - dx, 0.).rgb + textureLod(frame, uv + dx, 0.).rgb) * 0.25;
+		c = mix(c, viz, 0.20 * smoothstep(0.12, 0.45, hi - lo));
+		// halo: a luz forte atravessa o sensor, volta e deixa um contorno quente
+		vec3 halo = max(textureLod(frame, uv, 4.5).rgb - 0.72, vec3(0.));
+		c += halo * vec3(0.17, 0.075, 0.035) * (1.0 - mid);
+		float skin = smoothstep(0.005, 0.085, c.r - c.g) * smoothstep(-0.02, 0.04, c.g - c.b);
+		float shadow = smoothstep(0.015, 0.16, mid) * (1. - smoothstep(0.20, 0.54, mid));
+		float light = smoothstep(0.42, 0.82, mid) * (1. - smoothstep(0.88, 1.0, mid));
+		float amount = look == 2 ? 1.0 : (look == 1 ? 0.40 : 0.30);
+		vec3 tint = shadow * vec3(-0.013, 0.005, 0.028) + light * vec3(0.024, 0.008, -0.021);
+		c += tint * amount * (1. - 0.58 * skin);
+		// a câmera enxerga menos cor que a paleta, sobretudo no verde da grama e no azul das placas
+		float g = max(c.r, max(c.g, c.b));
+		float sat = (g - min(c.r, min(c.g, c.b))) / max(g, 0.001);
+		float verde = smoothstep(0.0, 0.12, c.g - max(c.r, c.b));
+		float saturation = look == 2 ? 0.84 : (look == 1 ? 1.05 : 0.93);
+		saturation -= 0.11 * verde + 0.13 * smoothstep(0.55, 0.95, sat);
+		c = mix(vec3(luma(c)), c, mix(saturation, 1.0, skin * 0.75));
+		c += (mid - 0.43) * mid * (1. - mid) * (look == 1 ? 0.26 : 0.30);
+		c += shadow * (look == 2 ? 0.012 : 0.003);
+		float rim = smoothstep(0.18, 1.0, dot(q * vec2(1.5, 1.25), q * vec2(1.5, 1.25)));
+		c *= 1.0 - (look == 2 ? 0.15 : 0.085) * rim;
+		// grão do sensor: mais nos meios-tons e na sombra, quase nada no branco; muda a cada quadro
+		vec2 gp = floor(uv / px / max(1.0, 1.0 / (px.y * 1080.0)));
+		float t = floor(mod(TIME * 30.0, 512.0));
+		float gr = h(gp + t * vec2(17.3, 9.1)) + h(gp + t * vec2(5.7, 23.9) + 71.0) - 1.0;
+		c += gr * grao * (look == 2 ? 0.030 : 0.017) * (0.35 + 0.65 * (1.0 - smoothstep(0.25, 0.95, mid))) * smoothstep(0.0, 0.05, mid);
+		COLOR = vec4(clamp(c, 0., 1.), 1.);
+	}
 }

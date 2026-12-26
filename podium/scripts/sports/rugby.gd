@@ -3,10 +3,10 @@ extends TeamSport
 ## Rugby 7. Passe só para trás ou para o lado, try levando a bola além da linha e conversão no pêndulo.
 ## No tackle a bola cai e os dois times disputam o ruck: apertar {a} depressa ajuda.
 
-const RULES := {"n": 7, "HL": 38.0, "HW": 25.0, "gw": 2.8, "gh": 3.0, "gd": 1.0, "bola": "rugby", "modo": "braco", "run": 5.2, "sprint": 7.6, "passe": 13.0, "chute": 20.0,
+const RULES := {"n": 7, "HL": 50.0, "HW": 35.0, "gw": 2.8, "gh": 3.0, "gd": 1.0, "bola": "rugby", "modo": "braco", "run": 5.6, "sprint": 8.6, "passe": 14.0, "chute": 20.0,
 	"alcance": 0.0, "area": 0.0, "min": 14, "gk": 0.0, "R": 0.10, "corpo": "forca", "kit": "rugby", "defesa": 0.0, "craque": 3, "roubo": 1.0, "cam": [9.5, 14.0, 36.0]}
 const FORMA := [Vector2(-0.84, 0.40), Vector2(-0.55, 0.42), Vector2(-0.26, 0.44), Vector2(0.0, 0.47), Vector2(0.26, 0.44), Vector2(0.55, 0.42), Vector2(0.84, 0.40)]
-const FUNDO := 7.0                 # tamanho do in-goal
+const FUNDO := 10.0                # tamanho do in-goal
 const PASS_E := [
 	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(20, -28, 0), "head": Vector3(-8, 50, 0), "hl": Vector3(-0.10, 0.98, 0.34), "hr": Vector3(-0.30, 0.94, 0.22), "fl": Vector3(0.18, 0.085, 0.24), "fr": Vector3(-0.18, 0.085, -0.20)}],
 	[0.20, {"hip": Vector3(0, 0.84, 0.02), "spine": Vector3(18, 30, 0), "head": Vector3(-8, 30, 0), "hl": Vector3(0.62, 1.12, 0.36), "hr": Vector3(0.42, 1.10, 0.44), "fl": Vector3(0.20, 0.085, 0.10), "fr": Vector3(-0.18, 0.085, -0.02)}],
@@ -69,8 +69,8 @@ func _venue() -> void:
 	Stage.hills(self)
 	Stage.skyline(self, Vector3(-120, 0, -330), 420)
 	ArchOut.field_lights(self, sx, sz, 46.0, 18)
-	var it: Array = [["r", -HW, -HL - FUNDO, HW, HL + FUNDO], ["l", -HW, -HL, HW, -HL], ["l", -HW, HL, HW, HL], ["l", -HW, 0.0, HW, 0.0], ["l", -HW, -HL + 17.0, HW, -HL + 17.0], ["l", -HW, HL - 17.0, HW, HL - 17.0]]
-	for z: float in [-8.0, 8.0, -HL + 5.0, HL - 5.0]:
+	var it: Array = [["r", -HW, -HL - FUNDO, HW, HL + FUNDO], ["l", -HW, -HL, HW, -HL], ["l", -HW, HL, HW, HL], ["l", -HW, 0.0, HW, 0.0], ["l", -HW, -HL + 22.0, HW, -HL + 22.0], ["l", -HW, HL - 22.0, HW, HL - 22.0]]
+	for z: float in [-10.0, 10.0, -HL + 5.0, HL - 5.0]:
 		var x := -HW + 1.0
 		while x < HW - 1.0:
 			it.append(["l", x, z, x + 2.0, z])
@@ -136,7 +136,7 @@ func _end_line(from: Vector3) -> bool:
 			return true
 	if absf(bp.z) > HL + FUNDO:
 		var d := 0 if bp.z > 0.0 else 1
-		_restart(d, Vector3(0, 0, -dz(d) * (HL - 14.0)), "saida22")
+		_restart(d, Vector3(0, 0, -dz(d) * (HL - 20.0)), "saida22")
 		return true
 	return false
 

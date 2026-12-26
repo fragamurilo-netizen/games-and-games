@@ -136,12 +136,17 @@ func _extra() -> Array:
 	return [[ref2_p, "arbitro"]]
 
 
-func _setup() -> void:
+## Quadra de 18 x 9 m, areia de 16 x 8 m e rede de 2,43 m ou 2,24 m.
+func measures() -> void:
 	beach = str(ev["p"]["tipo"]) == "praia"
-	N = 2 if beach else 6
 	HW = 4.0 if beach else 4.5
 	HL = 8.0 if beach else 9.0
 	NET = 2.43 if ev["sexo"] == "m" else 2.24
+
+
+func _setup() -> void:
+	measures()
+	N = 2 if beach else 6
 	HC = 3.16 if ev["sexo"] == "m" else 2.90
 	win_pts = int(ev["p"].get("pontos", 7))
 	hype_base = 0.3
