@@ -77,15 +77,22 @@ jobs:
     uses: ./.github/workflows/vigiados-grupo.yml
     with:
       grupo: gente
-      paralelo: 6
+      paralelo: 9
       lista: |
         [
-          {"nome": "foto-rosto", "folhas": "rostos criador"},
-          {"nome": "foto-cortes", "folhas": "cortes chapeus"},
-          {"nome": "foto-close", "folhas": "emocoes close"},
-          {"nome": "foto-pares", "folhas": "pares dancas"},
-          {"nome": "foto-poses", "folhas": "poses poses2 poses3"},
-          {"nome": "foto-roupas", "folhas": "roupas corpos pele"}
+          {"nome": "foto-rosto", "folhas": "rostos"},
+          {"nome": "foto-criador", "folhas": "criador"},
+          {"nome": "foto-cortes", "folhas": "cortes"},
+          {"nome": "foto-chapeus", "folhas": "chapeus"},
+          {"nome": "foto-emocoes", "folhas": "emocoes"},
+          {"nome": "foto-close", "folhas": "close"},
+          {"nome": "foto-pares", "folhas": "pares"},
+          {"nome": "foto-dancas", "folhas": "dancas"},
+          {"nome": "foto-poses1", "folhas": "poses"},
+          {"nome": "foto-poses2", "folhas": "poses2"},
+          {"nome": "foto-poses3", "folhas": "poses3"},
+          {"nome": "foto-roupas", "folhas": "roupas"},
+          {"nome": "foto-corpos", "folhas": "corpos pele"}
         ]
 
   telas:
