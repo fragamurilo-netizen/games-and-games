@@ -7,9 +7,11 @@ const ALCANCE := 1.55
 
 var pares: Array = []              # {a, b, tipo, t, dur, alto, bateu}
 var _espera := 0.0
+var _t := 0.0                      # tempo da prova, não o do relógio: a mesma semente dá os mesmos gestos
 
 
 func step(times: Array, vivo: bool, rng: RandomNumberGenerator, dt: float) -> void:
+	_t += dt
 	for i in range(pares.size() - 1, -1, -1):
 		if not _anda(pares[i], dt):
 			_solta(pares[i])
@@ -46,7 +48,7 @@ func step(times: Array, vivo: bool, rng: RandomNumberGenerator, dt: float) -> vo
 
 
 func _pode(m: Mover) -> bool:
-	return m.solto and m.par == null and m.v.length() < 0.9 and not m.a.held[0] and not m.a.held[1] and float(m.data.get("par_t", -99.0)) < Time.get_ticks_msec() * 0.001 - 4.0
+	return m.solto and m.par == null and m.v.length() < 0.9 and not m.a.held[0] and not m.a.held[1] and float(m.data.get("par_t", -99.0)) < _t - 4.0
 
 
 func _caido(m: Mover) -> bool:
@@ -72,7 +74,7 @@ func _solta(p: Dictionary) -> void:
 		var m: Mover = p[k]
 		if m.par != null and (m.par == p["a"] or m.par == p["b"]):
 			m.par = null
-		m.data["par_t"] = Time.get_ticks_msec() * 0.001
+		m.data["par_t"] = _t
 		if is_instance_valid(m.a) and (k == "a" or p["tipo"] == "toca"):
 			m.a.ik.erase("mao_d")
 
