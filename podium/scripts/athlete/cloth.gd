@@ -22,6 +22,17 @@ static var _late: Array = []        # [atleta, peças] vestidos em segundo plano
 static var _lock := Mutex.new()
 
 
+## Água externa (chuva, respingo, saída da água). O suor vem de Athlete._exert
+## e a roupa aquática conserva a umidade mínima definida pelo traje.
+static func set_wetness(a: Athlete, amount: float) -> void:
+	var water := clampf(amount, 0.0, 1.0) if is_finite(amount) else 0.0
+	if is_equal_approx(float(a.body.get("cloth_water", 0.0)), water):
+		return
+	a.body["cloth_water"] = water
+	for m: ShaderMaterial in a.body.get("kits", []):
+		m.set_shader_parameter("cloth_water", water)
+
+
 static func available() -> bool:
 	if not on or DisplayServer.get_name() == "headless":
 		return false
@@ -197,6 +208,7 @@ static func tick() -> void:
 	var jobs := []
 	for r: Array in run:
 		var a: Athlete = r[0]
+		var water := maxf(float(a.kit.get("wet", 0.0)), float(a.body.get("cloth_water", 0.0)))
 		for p: Dictionary in a.cloth["p"]:
 			var fabric: Vector3 = p["fabric"]
 			var pc := PackedByteArray()
@@ -214,7 +226,8 @@ static func tick() -> void:
 			pc.encode_float(44, 9.8)
 			pc.encode_float(48, fabric.x)
 			pc.encode_float(52, fabric.y)
-			pc.encode_float(56, clampf(a.suor, 0.0, 1.0) * fabric.z)
+			pc.encode_float(56, clampf(maxf(a.suor, water) * fabric.z, 0.0, 1.0))
+			pc.encode_float(60, water)
 			jobs.append([p["set"], pc, ceili(int(p["n"]) / 64.0)])
 	for s: int in [0, 1, 2, 1, 2, 1, 2, 1, 2, 3]:
 		for job: Array in jobs:

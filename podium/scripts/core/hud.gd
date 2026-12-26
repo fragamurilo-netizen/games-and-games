@@ -636,13 +636,15 @@ func board(title: String, rows: Array, x := 48.0, y := 48.0, maxn := 8, w := 390
 
 
 ## Placar de confronto no alto: a e b são pessoas ou times com "pais" e "nome curto".
-func score(a: Dictionary, b: Dictionary, sa: String, sb: String, mid := "", sub := "", extra: Array = []) -> void:
+func score(a: Dictionary, b: Dictionary, sa: String, sb: String, mid := "", sub := "", extra: Array = [], compact := false) -> void:
 	var y := 34.0
 	var cx := W * 0.5
 	var mw := maxf(110.0, text_w(mid, 32, "numero") + 44.0)
-	var nw := 250.0
+	var nw := 148.0 if compact else 250.0
 	var sw := maxf(76.0, maxf(text_w(sa, 40, "numero"), text_w(sb, 40, "numero")) + 28.0)
 	var full := mw + (nw + sw) * 2.0
+	if compact:
+		cx = full * 0.5 + 42.0
 	_box(Rect2(cx - full * 0.5, y, full, 58), _plate_col(Color(NAVY, 0.94)), 0, 28 if extra.is_empty() else 0, 0, 0)
 	draw_rect(Rect2(cx - mw * 0.5, y, mw, 58), Color(NAVY2, al))
 	text(Vector2(cx, y + 30), mid, 32, WHITE, "numero")
@@ -655,8 +657,8 @@ func score(a: Dictionary, b: Dictionary, sa: String, sb: String, mid := "", sub 
 		text(Vector2(x0 + sw * 0.5, y + 30), v, 40, NAVY, "numero", 0, 0, sw - 8)
 		var x1 := x0 - nw if s < 0 else x0 + sw
 		flag(p["pais"], Rect2(x1 + (nw - 60 if s < 0 else 14), y + 12, 46, 34))
-		var nm := str(p.get("time", p.get("sobrenome", "")))
-		text(Vector2(x1 + (nw - 74 if s < 0 else 74), y + 30), nm, 27, WHITE, "titulo", 1 if s < 0 else -1, 0, nw - 104)
+		var nm := str(p["pais"]) if compact else str(p.get("time", p.get("sobrenome", "")))
+		text(Vector2(x1 + (nw - 74 if s < 0 else 74), y + 30), nm, 27, WHITE, "titulo", 1 if s < 0 else -1, 0, nw - (80 if compact else 104))
 		if p.get("eu", false):
 			draw_rect(Rect2(x1, y + 58, nw, 4), Color(GOLD, al))
 		for i in extra.size():

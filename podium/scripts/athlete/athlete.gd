@@ -19,6 +19,7 @@ const STAND := {"parado": 1.0, "falando": 0.0}
 signal clip_finished(name: String)
 
 var spec: Dictionary = {}
+var _fitness: Dictionary = {}
 var kit: Dictionary = {}
 var body: Dictionary = {}
 var sk: Skeleton3D
@@ -100,7 +101,7 @@ var stride_k := 1.0                # passada alongada da corrida (1 = como foi g
 var cloth: Dictionary = {}         # física das roupas soltas (Cloth)
 # reações por cima do movimento (emote, fidget, celebrate)
 var _flex_on := Gfx.at(Gfx.ALTA) and DisplayServer.get_name() != "headless"
-var _flex: Array = [Vector4.ZERO, Vector4.ZERO]   # juntas dobradas, para os músculos
+var _flex: Array = []              # ângulos, esforço e velocidade das articulações
 var hair: HairSim = null           # movimento das mechas e dos cachos
 
 var emo := ""
@@ -212,6 +213,28 @@ func _notification(what: int) -> void:
 func dress(k: Dictionary) -> void:
 	kit = k
 	AthleteBody.dress(body, k)
+	# Trocar o traje da piscina por um seco também retira o piso de umidade.
+	for material: ShaderMaterial in body.get("kits", []):
+		material.set_shader_parameter("wet", float(k.get("wet", 0.0)))
+	set_wetness(float(body.get("cloth_water", 0.0)))
+
+
+## Água externa na pele, cabelo e uniforme. O suor continua localizado.
+func set_wetness(amount: float) -> void:
+	Cloth.set_wetness(self, amount)
+	var wet := maxf(float(kit.get("wet", 0.0)), float(body.get("cloth_water", 0.0)))
+	for part: String in ["skin", "fur", "fios"]:
+		var mat: ShaderMaterial = body.get(part)
+		if mat != null:
+			mat.set_shader_parameter("wet", wet)
+
+
+## Calculado uma vez a partir do corpo já personalizado. Também funciona
+## nos suplentes sem malha e nos atletas simplificados das simulações.
+func fitness() -> Dictionary:
+	if _fitness.is_empty():
+		_fitness = Person.Physique.fitness(spec)
+	return _fitness
 
 
 func height() -> float:
@@ -292,6 +315,8 @@ func run_at(v: float) -> void:
 	# correr mais rápido é principalmente passada mais longa: o ritmo das pernas sobe pouco (como num velocista
 	# de verdade, de uns 3 para uns 4,7 passos por segundo) e o resto vem da abertura das coxas
 	var cad := minf(ratio, 1.15 + 0.57 * smoothstep(4.0, 10.5, v) if c == "corrida" else 1.0 + 0.25 * smoothstep(2.6, 5.0, v))
+	# Frequência e largura de passo se compensam sem alterar a velocidade.
+	cad *= manner.cadence
 	var k := clampf(ratio / cad, 1.0, 1.55)
 	locomote(c, clampf(ratio / k, 0.4, 2.6))
 	stride_k = k
@@ -455,8 +480,11 @@ func moved(dt: float) -> void:
 		cloth["dt"] = float(cloth["dt"]) + dt
 	if hair != null:
 		hair.dt += dt
-	if _flex_on and _cam_dist() < 24.0:
-		AthleteBody.flex(body, _flex)
+	if _flex_on:
+		if _cam_dist() < 24.0:
+			AthleteBody.flex(body, _flex, dt, maxf(esforco, strain))
+		elif not _flex.is_empty():
+			_flex.clear()
 
 
 func _step(dt: float) -> void:
@@ -597,7 +625,7 @@ func _stand(arms: float) -> void:
 	var u := hip_h / 0.95
 	# A perna de apoio não muda com o balanço. O quadril passa parte do
 	# peso à perna livre e os ombros compensam, sem arrastar os tênis.
-	var sem := int(info.get("semente", 0))
+	var sem := int(info.get("visual", info.get("semente", 0)))
 	var wl := sem % 2 == 0
 	var cp := (0.58 + float((sem / 2) % 5) * 0.105) if not info.is_empty() else 0.0
 	var wsg := 1.0 if wl else -1.0
@@ -680,7 +708,7 @@ func _stand(arms: float) -> void:
 
 ## Reação por cima do movimento (em pé, andando ou trotando): braços, tronco, cabeça e pulinhos.
 ## n: "" (nenhuma), quadril, joelhos, cabeca, bracos, punho, aceno, aplauso, soltar, pulinhos, alongar, ceu, peito,
-## lamento, foco, dedo. k: intensidade.
+## lamento, foco, dedo, torcida. k: intensidade.
 func emote(n: String, k := 1.0) -> void:
 	_emo_seq = []
 	_emo_next = n
@@ -714,7 +742,7 @@ func can_react() -> bool:
 ## uns acenam para a torcida, uns fecham os olhos e se concentram.
 func fidget(featured := false) -> void:
 	var rg := RandomNumberGenerator.new()
-	rg.seed = int(info.get("semente", 7)) + 31
+	rg.seed = int(info.get("visual", info.get("semente", 7))) + 31
 	var base: Array = {
 		"calmo": [["", 2.6], ["quadril", 3.2], ["alongar", 3.0], ["", 2.0]],
 		"explosivo": [["pulinhos", 2.2], ["soltar", 2.0], ["peito", 1.5], ["", 1.2]],
@@ -755,7 +783,7 @@ func fidget(featured := false) -> void:
 ## Quem vence comemora do seu jeito; quem fica no meio respira com a mão na cintura e aplaude; quem vai mal lamenta.
 func celebrate(place: int, n: int, effort := 0.4) -> void:
 	var rg := RandomNumberGenerator.new()
-	rg.seed = int(info.get("semente", 7)) + 97 + place
+	rg.seed = int(info.get("visual", info.get("semente", 7))) + 97 + place
 	var tr := str(info.get("traco", "calmo"))
 	arfar = clampf(0.3 + effort * 0.7, 0.0, 1.0)
 	face.mood = "feliz" if place <= 3 and n > 3 or place == 1 else ("sereno" if place <= int(ceil(n * 0.6)) else "triste")
@@ -786,12 +814,20 @@ func celebrate(place: int, n: int, effort := 0.4) -> void:
 				seq = [["punho", 1.5], ["aceno", 2.6], ["quadril", 3.0], ["aplauso", 2.0]]
 			_:
 				seq = [["bracos", 2.6], ["punho", 1.6], ["aceno", 3.0], ["aplauso", 2.4]]
+		# Há quem agradeça à sua torcida, mesmo entre os mais contidos.
+		if tr in ["emotivo", "timido"] or (tr != "frio" and rg.randf() < 0.43):
+			seq[1] = ["torcida", 2.60]
 		var joy := float({"frio": 0.27, "timido": 0.55, "focado": 0.68, "calmo": 0.78}.get(tr, 1.0))
 		face.mood_k = 0.7 * joy
 		expr = {"sorriso": joy, "boca": 0.45 * joy * joy, "testa": 0.5 * joy}
 	elif place <= 3 and n > 4:
 		seq = [["punho", 1.4], ["quadril", 2.6], ["aceno", 2.4], ["aplauso", 2.2]] if rg.randf() < 0.6 else [["aplauso", 2.0], ["quadril", 3.0], ["aceno", 2.2]]
 		expr = {"sorriso": 0.6, "boca": 0.3 * effort}
+	elif place == 4 and n > 4:
+		# A frustração de perder o pódio cede ao reconhecimento do rival.
+		var reaction := "cabeca" if tr in ["explosivo", "emotivo", "brincalhao"] else "lamento"
+		seq = [[reaction, 1.85], ["quadril", 1.60], ["aplauso", 2.6], ["foco", 3.0]]
+		expr = {"sorriso": -0.30, "testa": -0.42, "boca": 0.28 * effort}
 	elif place <= int(ceil(n * 0.6)) or n <= 2 and place == 1:
 		seq = [["quadril", 3.4], ["aplauso", 2.0], ["", 2.0], ["quadril", 4.0]]
 		expr = {"boca": 0.45 * effort}
@@ -799,7 +835,7 @@ func celebrate(place: int, n: int, effort := 0.4) -> void:
 		seq = [["cabeca", 2.8], ["lamento", 4.0], ["joelhos", 3.6]] if tr in ["emotivo", "explosivo", "showman"] else [["lamento", 3.6], ["quadril", 3.6], ["joelhos", 3.2]]
 		expr = {"sorriso": -0.8, "testa": -0.7, "boca": 0.3 * effort}
 	if effort > 0.6 and place > 1:
-		seq.push_front(["joelhos", 3.0 + 2.5 * effort])
+		seq.insert(1 if place == 4 and n > 4 else 0, ["joelhos", 3.0 + 2.5 * effort])
 	for e: Array in seq:
 		e[1] = float(e[1]) * rg.randf_range(0.85, 1.2)
 	emote_seq(seq, true)
@@ -862,7 +898,10 @@ func _gesture(b: int, base: Quaternion, w: float) -> Quaternion:
 func _emote() -> void:
 	var w := smoothstep(0.0, 1.0, emo_w)
 	var k := emo_k
-	var t := emo_t
+	# Mantém o tempo balístico do salto e o dos gestos técnicos.
+	var t := emo_t * (manner.gesture_rate if emo in ["bracos", "aceno", "aplauso", "punho", "torcida", "peito", "lamento"] else 1.0)
+	var arc := manner.openness
+	var salute := smoothstep(0.62, 1.46, t)
 	var u := hip_h / 0.95
 	var standing := mode == 0 and STAND.has(clip)
 	var dom := 1 if str(info.get("mao", "D")) == "E" else 0      # 1: a mão boa é a esquerda
@@ -911,6 +950,11 @@ func _emote() -> void:
 			yaw = (-1.0 if dom == 1 else 1.0) * lerpf(6.0, -3.0, tap)
 			chest = lerpf(-3.0, 5.0, tap)
 			neck = 4.0 * tap
+		"torcida":
+			# Agradece com a mão no peito e abre a palma na direção da arquibancada.
+			neck = lerpf(12.0, -9.0, salute)
+			pitch = 7.0 - 10.0 * salute
+			yaw = (1.0 if dom == 1 else -1.0) * (4.0 + 11.0 * salute)
 		"aceno":
 			yaw = 8.0 * sin(t * 0.9)
 			neck = -5.0
@@ -941,6 +985,8 @@ func _emote() -> void:
 			rise = 14.0
 		elif nm == "cabeca" or (same and nm == "aceno"):
 			rise = 9.0
+		elif same and nm == "torcida":
+			rise = 3.0 + 8.0 * salute
 		elif same and nm in ["peito", "punho"]:
 			rise = 3.0 + 1.8 * sin(t * 5.5)
 		elif nm == "soltar":
@@ -992,8 +1038,20 @@ func _emote() -> void:
 			"cabeca":
 				g = {"pos": P[Bn.CABECA] + Q[Bn.CABECA] * Vector3(sg * 0.065 * u, 0.155 * u, 0.02 * u), "polo": Vector3(sg, -0.15, 0.3), "dedos": Vector3(-sg, 0.2, -0.25), "palma": Vector3(0, -1, 0)}
 			"bracos":
-				g = {"pos": sh + B * Vector3(sg * 0.40, 1.0, 0.10).normalized() * ln * 0.965 + Vector3(0, 0.03 * sin(t * 7.5 + float(s)), 0), "polo": Vector3(sg, 0, -0.3), "palma_no_alvo": false}
-				fist = 0.95
+				var angle := 0.27 + 0.47 * arc + (0.0 if good else 0.10)
+				var height := 0.938 + 0.030 * sin(t * 7.5 + float(s))
+				g = {"pos": sh + B * Vector3(sg * angle, 1.0, 0.10).normalized() * ln * height, "polo": Vector3(sg, 0, -0.3), "palma_no_alvo": false}
+				fist = 0.95 if good or arc < 0.7 else 0.08
+			"torcida":
+				if good:
+					var z := float(body.get("L", {}).get("chest", 0.15 * u))
+					var start := mid + B * Vector3(sg * 0.040 * u, -0.076 * u, z + 0.060 * u)
+					var end := sh + B * Vector3(sg * (0.24 + 0.46 * arc), 0.66, 0.60).normalized() * ln * 0.96
+					var pos := start.lerp(end, salute) + B.z * 0.13 * sin(PI * salute) * u
+					var palm := Vector3(0, -sin(PI * salute), -cos(PI * salute))
+					var digits := Vector3(-sg * cos(PI * salute * 0.50), 0.19 + 0.81 * salute, 0.08)
+					g = {"pos": pos, "polo": B * Vector3(sg, -0.73, -0.12), "dedos": B * digits, "palma": B * palm}
+					fist = 0.16 * (1.0 - salute)
 			"ceu":
 				g = {"pos": sh + B * Vector3(sg * 0.15, 1.0, 0.14).normalized() * ln * 0.97, "polo": Vector3(sg, 0, -0.4), "palma_no_alvo": false}
 				fist = 0.15
@@ -1010,7 +1068,7 @@ func _emote() -> void:
 			"aceno":
 				if good:
 					var sw := sin(t * 7.0)
-					g = {"pos": sh + B * Vector3(sg * (0.21 + 0.09 * sw), 0.47, 0.12) * u, "polo": Vector3(sg, -0.6, -0.2), "dedos": Vector3(sg * 0.3 * sw, 1, 0.1), "palma": Vector3(0, 0, 1)}
+					g = {"pos": sh + B * Vector3(sg * (0.21 + (0.052 + 0.070 * arc) * sw), 0.45 + 0.045 * arc, 0.12) * u, "polo": Vector3(sg, -0.6, -0.2), "dedos": Vector3(sg * 0.3 * sw, 1, 0.1), "palma": Vector3(0, 0, 1)}
 					fist = 0.0
 			"aplauso":
 				var clap := maxf(0.0, sin(t * 10.5))
@@ -1207,9 +1265,12 @@ func _exert(dt: float) -> void:
 	var e := maxf(strain, 0.55 * smoothstep(3.0, 9.5, sp) + 0.75 * smoothstep(5.0, 15.0, inertia.work(dt)))
 	strain = move_toward(strain, 0.0, dt * 1.6)      # quem faz força repete o pedido a cada quadro
 	esforco = lerpf(esforco, e, 1.0 - exp(-dt * (5.0 if e > esforco else 1.1)))
-	cansaco = clampf(cansaco + dt * (esforco * esforco * 0.022 - 0.0022), 0.0, 1.0)
-	suor = maxf(suor, cansaco * 0.9)
-	if absf(suor - _suor_was) > 0.02:
+	var endurance := float(fitness().endurance)
+	cansaco = clampf(cansaco + dt * (esforco * esforco * 0.022 / endurance - 0.0022 * endurance), 0.0, 1.0)
+	# Um pique já deixa um filme de suor, que evapora aos poucos na pausa.
+	var heat := clampf(cansaco * 0.87 + 0.33 * smoothstep(0.25, 0.94, esforco), 0.0, 1.0)
+	suor = move_toward(suor, heat, dt * (0.052 if heat > suor else 0.006))
+	if absf(suor - _suor_was) > 0.02 or (suor == 0.0 and _suor_was > 0.0):
 		_suor_was = suor
 		for part: String in ["skin", "fur", "fios"]:
 			var m: ShaderMaterial = body.get(part)
@@ -1439,7 +1500,16 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 		var goal := nat + o + Vector3(0, lift, 0)
 		if ball_touch.has("toque"):
 			# O tornozelo entra na direção da bola, mantendo a dobra da passada.
-			goal = goal.lerp(ball_touch["pos"], float(ball_touch["w"]))
+			var foot := leg + 2
+			var mix := float(ball_touch["w"])
+			goal = goal.lerp(ball_touch["pos"], mix)
+			# O pé chega de ponta na corrida. Ao tocar, alinhe o solado com
+			# o gramado sem apagar a abertura lateral do tornozelo.
+			var heading := Q[foot] * Vector3.BACK
+			var level := Quaternion(Vector3.UP,atan2(heading.x,heading.z))
+			Q[foot] = Q[foot].slerp(level,smoothstep(0.02,0.92,mix))
+			var offset := Q[foot] * ((gp[toe] as Vector3) - (gp[foot] as Vector3))
+			goal.y = maxf(goal.y,rest - offset.y - 0.002)
 		if o.length_squared() > 1e-6 or lift > 1e-4 or down > 1e-4 or ball_touch.has("toque"):
 			_nudge(leg, goal, Q, P)
 		else:

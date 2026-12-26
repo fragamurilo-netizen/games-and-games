@@ -6,6 +6,9 @@ extends Node
 ## moment(v) (algo merece replay) e closing() (falta mostrar alguma coisa antes do resultado). A prova não anda
 ## durante um replay, então nada aqui muda o resultado. Sem tela, com o robô ou com a opção desligada, nada acontece.
 
+const AthleteShot = preload("res://scripts/cine/athlete_shot.gd")
+const ENTRADA := 0.98
+const REACAO := 2.06
 static var force := false          # testes: liga mesmo com o robô jogando
 const FECHO := 0.42                # tempo até a vinheta cobrir a tela (o corte é aí)
 
@@ -82,6 +85,8 @@ var _corte := -1
 var _a0 := 0.0                     # plano do vencedor: giro e aproximação que deixam a vista livre
 var _ad := 1.0
 var _sobe := 0.0
+var _detail: AthleteShot
+var _detail_cut := -1
 
 
 func _init(s: Sport) -> void:
@@ -544,7 +549,8 @@ func _vencedor() -> void:
 	if lugar == 1:
 		Locutor.bridge("winner")
 	_mira(w)
-	_perto(w, 0.0, 0.0)
+	_detail_cut = -1
+	_plano_final(w, 0.0)
 
 
 ## Quem aparece no plano final: o vencedor, se estiver em cena; senão, o atleta do jogador.
@@ -602,15 +608,29 @@ func _perto(a: Athlete, u: float, dt: float) -> void:
 	p.y = maxf(p.y, x.origin.y + 0.4)
 	rcam.foco = p.distance_to(hp)
 	rcam.abertura = 1.6
-	rcam.mao = 2.0
+	rcam.mao = 0.0 if Hud.calm else 2.0
 	rcam.place(p, hp + Vector3(0, 0.38, 0), 25.0 / _ad, dt)
+
+
+## Usa o tempo do plano original. Não muda o relógio, os replays ou
+## o estado da prova. Em movimento reduzido fica um único plano estável.
+func _plano_final(w: Athlete, dt: float) -> void:
+	var cut := int(_t >= REACAO)
+	if cut != _detail_cut:
+		_detail_cut = cut
+		_detail = AthleteShot.new()
+		if _lugar(w) != 1 or not _detail.begin(self, w, false, cut == 1, _t):
+			_detail = null
+	if _detail != null and _detail.subject == w and _detail.show(rcam, _t, REACAO if cut == 0 else 4.4 - REACAO, dt):
+		return
+	_perto(w, 0.48 if Hud.calm else clampf(_t / 5.0, 0, 1), dt)
 
 
 func _step_vencedor(dt: float) -> void:
 	_vivos(dt)
 	var w := campeao()
 	if w != null:
-		_perto(w, clampf(_t / 5.0, 0, 1), dt)
+		_plano_final(w, dt)
 	Sfx.crowd(0.95)
 	Stage.hype(0.95)
 	if w == null or _t > 4.4 or _pulou():
@@ -618,6 +638,7 @@ func _step_vencedor(dt: float) -> void:
 
 
 func _encerra() -> void:
+	_detail = null
 	_fechou = 2
 	estado = "resultado"
 	Sfx.music("resultado", 0.8)
@@ -650,6 +671,8 @@ func _process(dt: float) -> void:
 # ------------------------------------------------------------------ abertura
 
 func _abre() -> void:
+	_detail_cut = -1
+	_detail = null
 	estado = "abre"
 	_t = 0.0
 	_corte = -1
@@ -684,10 +707,20 @@ func _step_abre(dt: float) -> void:
 	var c1 := Portrait.POSE if a != null else 3.0
 	var c2 := Portrait.END if a != null else c1
 	if _t < c1:
-		_geral(0.54 if Hud.calm else 0.12 + 0.80 * _t / c1, 1.0, dt)
+		if a != null and _t >= ENTRADA and _detail_cut < 0:
+			_detail_cut = 0
+			_detail = AthleteShot.new()
+			if not _detail.begin(self, a, true, false, _t):
+				_detail = null
+		if _detail == null or not _detail.show(rcam, _t, c1 - ENTRADA, dt):
+			_geral(0.54 if Hud.calm else 0.12 + 0.80 * _t / c1, 1.0, dt)
 	elif _t < c2:
+		_detail = null
 		sport.portrait.present(sport, rcam, a, _t, dt)
 	if _t >= c2 or (_t > 0.35 and (Ctl.hit("a") or Ctl.hit("ok"))):
+		if _detail != null:
+			_detail.stop()
+		_detail = null
 		sport.portrait.stop()
 		estado = ""
 		sport.cam.make_current()

@@ -5,6 +5,8 @@ extends MeshInstance3D
 
 static var nets: Array = []
 
+const Rope := preload("res://scripts/venue/net_rope.gd")
+var ropes: Rope
 var NU := 14
 var NV := 8
 var P := PackedVector3Array()      # agora (espaço da rede)
@@ -77,6 +79,10 @@ func _build(a: Vector3, b: Vector3, c: Vector3, d: Vector3, o: Dictionary) -> vo
 	for p in P:
 		box = box.expand(p)
 	custom_aabb = box.grow(1.5)
+	if Stage.quality >= 2 and DisplayServer.get_name() != "headless":
+		ropes = Rope.new()
+		ropes.setup(self,w,h,o)
+		add_child(ropes)
 	_draw_mesh()
 
 
@@ -89,6 +95,8 @@ func _exit_tree() -> void:
 
 
 func _draw_mesh() -> void:
+	if ropes != null:
+		ropes.sync(P)
 	var nr := PackedVector3Array()
 	nr.resize(P.size())
 	for j in NV:
@@ -196,6 +204,7 @@ func _simulate(dt: float, hit: Vector3, velocity: Vector3, radius: float) -> voi
 					_link(k, k + NU, LV[k])
 				if it == 0 and j < NV - 1 and i < NU - 1:
 					_link(k, k + NU + 1, _diagonal[k])
+					_link(k+1,k+NU,H[k+1].distance_to(H[k+NU])*1.04)
 
 
 func _link(a: int, b: int, L: float) -> void:

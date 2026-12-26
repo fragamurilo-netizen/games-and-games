@@ -123,7 +123,9 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		var nt := kind == "noite"
 		sun.shadow_blur = 0.9
 		# do nível Ultra para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância
-		sun.light_angular_distance = 0.53 if Gfx.at(Gfx.ULTRA) else 0.0
+		sun.light_angular_distance = 0.53 if Gfx.at(Gfx.ALTA) and not nt else 0.0
+		sun.shadow_opacity = 0.91 if not nt else 0.76
+		sun.light_specular = 0.96 if not nt else 0.60
 		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 90.0, 110.0, 180.0, 260.0]))
 		sun.directional_shadow_blend_splits = Gfx.at(Gfx.ALTA)
 		sun.directional_shadow_split_1 = 0.045 if quality >= 2 else 0.07
@@ -140,7 +142,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			var bounce := DirectionalLight3D.new()
 			bounce.rotation_degrees = Vector3(12, sun_yaw + 155.0, 0)
 			bounce.light_color = Color(0.89, 0.93, 1.0) if kind == "dia" else Color(1.0, 0.88, 0.78)
-			bounce.light_energy = 0.32
+			bounce.light_energy = 0.26 if kind == "dia" else 0.32
 			bounce.light_specular = 0.0
 			parent.add_child(bounce)
 		e.glow_hdr_threshold = 2.6      # só o sol, metal e LED brilham: o céu claro não vira véu
@@ -188,7 +190,12 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			e.ssr_fade_in = 0.20
 			e.ssr_fade_out = 1.5
 		e.fog_aerial_perspective = 0.0 if nt else 0.75
-		e.fog_sun_scatter = 0.0 if nt else 0.12
+		e.fog_sun_scatter = {"dia":0.17,"manha":0.24,"tarde":0.28,"noite":0.0}[kind]
+		if not nt and Gfx.at(Gfx.ALTA):
+			e.ssil_intensity = 0.91
+			e.ssil_radius = 2.15
+			e.ambient_light_energy *= 0.96
+			e.tonemap_white = 5.8
 		_haze = {"dia": Color("#a9c3e0"), "manha": Color("#b9c4cf"), "tarde": Color("#c8b09a"), "noite": Color("#101838")}[kind]
 		e.fog_sky_affect = 0.0
 	parent.add_child(we)

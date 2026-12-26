@@ -9,11 +9,20 @@ var nivel := 0.0                   # tensão pedida (0 a 1); 0 ou menos cala
 var agora := 0.0
 var tipo := "arena"                # arena, beira (pouca gente perto) ou nada
 var _p: Array = []                 # [bloco][camada]
+var _bed: AudioStreamPlayer
+var _surge: AudioStreamPlayer
+var _space := ""
 var _t := 0.0
 var _puxa := 12.0                  # tempo até a torcida puxar palmas ou coro
 
 
 func monta() -> void:
+	_bed = AudioStreamPlayer.new()
+	_surge = AudioStreamPlayer.new()
+	for layer: AudioStreamPlayer in [_bed, _surge]:
+		layer.bus = Mesa.bus("Torcida")
+		layer.volume_db = -80.0
+		add_child(layer)
 	for i in 4:
 		var l: Array = []
 		for n: String in ["murmurio", "animada", "intensa"]:
@@ -41,10 +50,33 @@ func _liga(on: bool) -> void:
 				q.stop()
 
 
-func troca(novo: String) -> void:
+## A faixa estéreo preserva a profundidade do recinto. As arquibancadas
+## continuam posicionadas ao redor da câmera e respondem à tensão do lance.
+func troca(novo: String, room := "", game := "") -> void:
+	var space := ""
+	if game in ["skate","dirt","obstacle"]:
+		space = "parque_urbano"
+	elif room in ["piscina","ginasio"] and novo == "arena":
+		space = "quadra_cheia"
+	elif room == "estadio" and novo == "arena":
+		space = "arquibancada"
+	_surge.stop()
+	if space != _space:
+		_bed.stop()
+		_space = space
+		_bed.stream = Sfx.stream(space,true) if space != "" else null
 	if novo != tipo:
 		tipo = novo
 		_liga(false)
+
+
+func surge() -> bool:
+	if _space != "arquibancada" or _surge.playing:
+		return false
+	_surge.stream = Sfx.stream("explosao_gol")
+	_surge.volume_db = linear_to_db(maxf(Sfx.vol_crowd*0.72,0.0001))
+	_surge.play()
+	return true
 
 
 func passo(dt: float) -> void:
@@ -54,7 +86,16 @@ func passo(dt: float) -> void:
 	var on := agora > 0.012 and tipo != "nada" and Sfx.vol_crowd > 0.01
 	_liga(on)
 	if not on:
+		_bed.stop()
+		_surge.stop()
 		return
+	if _surge.playing:
+		_surge.volume_db = linear_to_db(maxf(0.0001,Sfx.vol_crowd*0.72*minf(agora*2.0,1.0)))
+	if _bed.stream != null:
+		if not _bed.playing:
+			_bed.play()
+		var focus := 0.62 if _surge.playing else 1.0
+		_bed.volume_db = linear_to_db(maxf(0.0001,minf(agora*1.6,1.0)*focus*Sfx.vol_crowd*0.68))
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
 		global_position = cam.global_position
@@ -64,7 +105,7 @@ func passo(dt: float) -> void:
 		w = [clampf(a * 1.6, 0.0, 0.8), 0.0, 0.0]
 	for i in 4:
 		# cada bloco respira no seu tempo
-		var o := 1.0 + 0.22 * sin(_t * (0.21 + 0.05 * i) + i * 1.7)
+		var o := (0.72 if _bed.playing else 1.0) + 0.22 * sin(_t * (0.21 + 0.05 * i) + i * 1.7)
 		for k in 3:
 			(_p[i][k] as AudioStreamPlayer3D).volume_db = linear_to_db(maxf(0.0002, float(w[k]) * o * Sfx.vol_crowd * 0.62)) - 3.0
 	_puxa -= dt

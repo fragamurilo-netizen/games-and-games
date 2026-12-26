@@ -4,6 +4,7 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled;
 #include "athlete.gdshaderinc"
 #include "athlete_light.gdshaderinc"
 uniform float suor = 0.0;
+uniform float cloth_water = 0.0;
 uniform float absorption = 0.68;
 uniform sampler2D dobras : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D malha : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -56,6 +57,8 @@ float stitch(float offset, float radius, float pixel) {
 	float aa = max(0.00015, pixel * 0.58);
 	return (1.0 - smoothstep(max(0.0, radius - aa), radius + aa, abs(offset))) * min(1.0, radius / aa);
 }
+
+#include "kit_crest.gdshaderinc"
 
 // Converte a altura de uma costura na inclinação do tecido em espaço de câmera.
 vec3 sewn_normal(vec3 n, vec3 pos, float height) {
@@ -309,6 +312,22 @@ float moisture(bool bottom, float x, float y, float pixel) {
 	return absorbed * amount * absorption * (bottom ? 0.42 : 1.0) * (1.0 - smoothstep(0.016, 0.030, pixel));
 }
 
+// Água externa: a malha escurece primeiro no ombro e no topo da
+// manga. Em superfícies pouco absorventes predomina a película refletiva.
+float surface_water(bool bottom, vec2 p, float pixel) {
+	float water = max(wet, cloth_water);
+	if (water < 0.005 || pixel > 0.024) {
+		return water;
+	}
+	vec2 uv = p + vec2(-0.71, 0.33) * seed;
+	float trail = noise2(uv * vec2(81.0, 12.0)) - 0.5;
+	float front = noise2(uv * 19.0) - 0.5;
+	float exposed = bottom ? 0.0 : smoothstep(0.64, 0.92, c1.z);
+	float flow = water + 0.157 * trail + 0.279 * front + 0.17 * exposed;
+	float film = smoothstep(0.14, 0.66, flow);
+	return mix(min(1.0, water * (0.49 + 0.73 * film)), water, smoothstep(0.009, 0.024, pixel));
+}
+
 void fragment() {
 	bool bottom = UV2.x > 0.5;
 	bool skirt = UV2.x > 1.5;
@@ -426,7 +445,13 @@ void fragment() {
 				float seam = shoulder * stitch(line, 0.002, px);
 				c *= 1.0 - 0.17 * seam;
 				c = mix(c, top_col2, 0.24 * shoulder * smoothstep(0.0, 0.022, line));
-				ridge += 0.00065 * seam;
+				// Canal pespontado em duas agulhas ao longo do recorte.
+				float holes = 0.5 + 0.5 * cos(y * 1560.0 + abs(x) * 711.0);
+				float rows = stitch(abs(line) - 0.004, 0.00069, px) * (0.50 + 0.50 * holes) * shoulder;
+				float lock = smoothstep(0.83, 0.97, height) * stitch(line, 0.0038, px);
+				c *= 1.0 - 0.31 * rows;
+				c = mix(c, top_col3, 0.76 * lock);
+				ridge += 0.00065 * seam + 0.00034 * rows + 0.00024 * lock;
 			}
 		}
 		// Reforço acolchoado na gola cruzada do judogi e do dobok.
@@ -461,32 +486,9 @@ void fragment() {
 			c = mix(c, vec3(0.83, 0.87, 0.9), stitch(pin, 0.0017, span));
 			ridge += 0.0011 * (1.0 - smoothstep(-0.002, 0.0, paper));
 		}
-		// escudo no peito esquerdo: contorno claro, duas cores do país e uma estrela
 		if (crest > 0.5 && c0.y > 0.0 && c0.z < 0.5) {
-			vec2 q = vec2(c0.x * 0.19 - 0.070, (c1.z - 0.835) * torso_m) / 0.026;
-			float w = q.y > -0.1 ? 0.80 : 0.80 * sqrt(clamp((q.y + 1.0) / 0.9, 0.0, 1.0));
-			float e = min(w - abs(q.x), 0.86 - q.y);
-			float ea = max(fwidth(e), 0.01);
-			float inside = smoothstep(0.0, ea, e);
-			vec3 cc = q.y > 0.28 ? top_col3 : (q.x < 0.0 ? top_col2 : trim_col);
-			if (distance(cc, c) < 0.25) {
-				cc = mix(cc, vec3(1.0) - cc, 0.55);
-			}
-			// Escudo bordado com duas divisas e estrela de cinco pontas.
-			vec2 star_uv = q - vec2(0.0, 0.46);
-			float star_r = 0.20 + 0.073 * cos(5.0 * atan(star_uv.x, star_uv.y + 0.00001));
-			float star = 1.0 - smoothstep(star_r - 0.04, star_r + ea, length(star_uv));
-			float stripe = abs(q.y - 0.48 * abs(q.x) + 0.39);
-			float v = 1.0 - smoothstep(0.08, 0.08 + ea, stripe);
-			float thread = (1.0 - smoothstep(0.035, 0.15, ea)) * sin(87.0 * (q.y + abs(q.x) * 0.39));
-			cc = mix(cc, mix(top_col, vec3(0.95), 0.32), v * 0.94);
-			cc = mix(cc, vec3(1.0, 0.84, 0.44), star);
-			cc = mix(text_col, cc, smoothstep(0.10, 0.10 + ea, e));
-			cc *= 1.0 + 0.12 * thread;
-			c *= 1.0 - 0.20 * (1.0 - smoothstep(0.0, 0.09 + ea, abs(e))) * (1.0 - inside);
-			c = mix(c, cc, inside);
-			patch = inside;
-			ridge += 0.0012 * inside + 0.00035 * stitch(e - 0.11, 0.055, ea);
+			float chest = design == CUT_SPRINT || bib > 0.5 ? 0.857 : 0.835;
+			c = team_crest(c, vec2(x - 0.071, y - chest * torso_m), span, ridge, patch);
 		}
 	}
 	c = supplier_print(c, bottom, skirt, span, ridge, print_mask);
@@ -620,12 +622,15 @@ void fragment() {
 		}
 	}
 	// A estampa impermeável reflete a luz sem absorver o suor da malha.
-	float fabric_water = moisture(bottom, x, y, span) * (1.0 - max(patch, print_mask));
+	float film = surface_water(bottom, vec2(x + c0.y * 0.34, y), span);
+	float sweat = moisture(bottom, x, y, span);
+	float rain = film * (0.21 + 0.76 * absorption);
+	float fabric_water = (rain + sweat * (1.0 - rain)) * (1.0 - max(patch, print_mask));
 	if (bib > 0.5 && !bottom && abs(x) < 0.105 && abs(y - 0.52 * torso_m) < 0.075) {
 		fabric_water = 0.0;
 	}
-	c *= 1.0 - 0.58 * fabric_water;
-	coating = min(0.85, coating + 0.53 * fabric_water);
+	c *= 1.0 - 0.61 * fabric_water;
+	coating = min(0.88, coating + 0.37 * fabric_water + (0.27 - 0.155 * absorption) * film);
 	// dobras do tecido: largas na peça solta, só junto das articulações na peça justa
 	vec2 m = vec2(c0.x * 0.19 + c0.y * 0.35, bottom && !skirt ? c1.y * limbs_m : (c0.z > 0.5 ? c1.x * arm_m + 0.4 : c1.z * torso_m));
 	vec2 fu = m * mix(vec2(1.5, 1.1), vec2(1.15, 0.95), loose) + vec2(seed, seed * 0.7 + (bottom ? 0.37 : 0.0));
@@ -679,8 +684,16 @@ void fragment() {
 	c *= 1.0 - 0.12 * (1.0 - folds) * compression;
 	amt = min(1.0, amt + 0.56 * compressed);
 	vec4 fo = texture(dobras, fv);
-	vec2 wu = vec2(c0.x * 0.19 + c0.y * 0.2, bottom && !skirt ? c1.y * limbs_m : c1.z * torso_m + c1.x * arm_m) * 13.0;
-	wu *= canvas ? vec2(0.54, 0.72) : (satin ? vec2(1.35, 0.72) : vec2(0.92, 0.92));
+	// Pernas, corpo e mangas têm eixos distintos. Somar o comprimento
+	// do braço ao do tronco achatava a trama em listras no peito.
+	vec2 warp = vec2(x + c0.y * 0.24, y);
+	if (bottom && !skirt) {
+		warp.y = mix(y, -c1.y * limbs_m, smoothstep(0.0, 0.16, c1.y));
+	} else if (c0.z > 0.5) {
+		warp = vec2(c0.y + x * 0.27, c1.x * arm_m);
+	}
+	vec2 wu = warp * 13.5;
+	wu *= canvas ? vec2(0.54, 0.72) : (satin ? vec2(1.35, 0.72) : vec2(1.05, 1.02));
 	// O padrão fica preso à malha em repouso durante a flexão.
 	vec4 we = texture(malha, wu);
 	// Canais diagonais de ventilação tricotados nas costas e no peito.
@@ -703,6 +716,20 @@ void fragment() {
 	c *= 0.95 + 0.10 * hea;
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.90);
 	c *= mix(1.0, 0.85 + 0.24 * we.a, (1.0 - 0.6 * cloth_gloss) * clamp(1.6 - px_m * 1300.0, 0.0, 1.0));
+	// Gotículas fixas no molde, menores sobre o algodão absorvente.
+	// A curvatura altera a normal e a rugosidade sem inventar luz.
+	float bead = 0.0;
+	if (film > 0.025 && px_m < 0.0022) {
+		vec2 grid = warp * vec2(144.0, 124.0);
+		vec2 id = floor(grid);
+		vec2 center = 0.29 + 0.42 * vec2(hash2(id), hash2(id + 31.4));
+		float size = 0.106 + 0.128 * hash2(id + 7.71);
+		float disk = dot(fract(grid) - center, fract(grid) - center);
+		float active = smoothstep(0.70 - 0.52 * film, 0.88 - 0.52 * film, hash2(id + 13.12));
+		bead = active * (1.0 - smoothstep(0.0, size * size, disk)) * film;
+		bead *= (1.0 - smoothstep(0.0006, 0.0022, px_m)) * (1.0 - 0.48 * absorption);
+		ridge += 0.00071 * bead;
+	}
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 		c *= 0.4;
@@ -710,15 +737,17 @@ void fragment() {
 	NORMAL = sewn_normal(NORMAL, VERTEX, ridge * (1.0 - smoothstep(0.003, 0.010, span)));
 	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, (canvas ? 1.02 : 0.94) * amt);
 	// a trama só existe de perto: de longe ela viraria faixas que tremem
-	float trama = (1.0 - smoothstep(0.00085, 0.0031, px_m)) * (1.0 - 0.72 * print_mask);
-	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, (canvas ? 0.82 : 0.44) * trama);
+	float trama = (1.0 - smoothstep(0.00078, 0.0026, length(fwidth(warp)))) * (1.0 - 0.72 * max(print_mask, patch));
+	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, (canvas ? 0.68 : 0.31) * trama * (1.0 - 0.39 * film));
 	ALBEDO = c;
 	float fiber = (we.a - 0.5) * trama;
 	float finish = mix(0.79, 0.32, coating) + 0.08 * buraco - 0.14 * fiber;
-	finish = mix(finish, 0.51, max(print_mask, patch));
+	finish = mix(finish, 0.48 - 0.15 * film, print_mask);
+	finish = mix(finish, 0.59 - 0.26 * film, patch);
+	finish = mix(finish, 0.17, bead);
 	ROUGHNESS = mix(clamp(finish - 0.16 * welt - 0.08 * binding, 0.25, 0.95), 0.12, cris);
-	SPECULAR = mix(0.27 + 0.12 * welt + 0.14 * coating, 0.9, cris);
-	RIM = 0.23 * (1.0 - coating);
+	SPECULAR = mix(0.27 + 0.12 * welt + 0.14 * coating + 0.080 * film + 0.27 * bead, 0.9, cris);
+	RIM = mix(0.20, 0.32, loose) * (1.0 - coating);
 	RIM_TINT = 0.7;
 	AO = mix(1.0, 0.5 + 0.7 * fo.a, amt);
 	AO_LIGHT_AFFECT = 0.3;

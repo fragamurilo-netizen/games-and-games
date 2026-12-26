@@ -57,6 +57,7 @@ func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 	add_child(cam)
 	cam.make_current()
 	cam.follow = _chase
+	cam.eyes = _eyes
 	cine = Diretor.new(self)
 	add_child(cine)
 
@@ -98,6 +99,23 @@ func _chase() -> Array:
 		return []
 	var a := A()
 	return [a.global_position, a.global_rotation.y, 4.2, 2.3]
+
+
+## A câmera de mira e as transições da direção têm prioridade.
+func _eyes() -> Array:
+	if phase != "play" or ath.is_empty() or me < 0 or me >= ath.size():
+		return []
+	var f := _chase()
+	if f.size() != 4:
+		return []
+	var a := A()
+	if not is_instance_valid(a) or not a.is_visible_in_tree():
+		return []
+	return [a, f[1], -0.20 if ev.get("script") in ["skate","dirt","race_pace"] else -0.095]
+
+
+func _after_pose(_dt: float) -> void:
+	pass
 
 
 ## Folga extra nas janelas de tempo (opção de acessibilidade).
@@ -216,13 +234,17 @@ func step(dt: float) -> void:
 	_shk = cam.shake
 	if ev.get("script") in ["team", "basket"]:
 		cam.broadcast(self, dt)
-	cam.step(dt)
+	if TvCam.mode != TvCam.FIRST or not visible_anim():
+		cam.step(dt)
 	if not visible_anim():
 		return
 	for a in ath:
 		a.set_process(false)
 		if a.visible:
 			a.tick(dt)
+	_after_pose(dt)
+	if TvCam.mode == TvCam.FIRST:
+		cam.step(dt)
 	cine.record(dt)
 
 

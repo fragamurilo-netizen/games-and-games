@@ -99,5 +99,15 @@
   "lance_angle": "Repare nesse lance por outro ângulo.",
   "lance_winner": "Momento de celebrar a conquista!",
   "lance_restart": "As equipes se preparam para o próximo período.",
-  "lance_analysis": "Vamos aos números da partida."
+  "lance_analysis": "Vamos aos números da partida.",
+  "pa_preparem": "Preparem-se! A prova vai começar.",
+  "pa_entrada": "Senhoras e senhores, recebam os atletas!",
+  "pa_partida": "Tudo pronto para a partida.",
+  "pa_publico": "O público está de pé!",
+  "pa_volta": "Atenção para a última volta!",
+  "pa_finalistas": "Vamos aplaudir os finalistas!",
+  "pa_segundo": "Em instantes, o segundo tempo!",
+  "pa_retorno": "As equipes já estão de volta.",
+  "pa_minuto": "Atenção para o último minuto!",
+  "pa_podio": "Uma salva de palmas para o pódio!"
 }

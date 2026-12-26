@@ -1,6 +1,18 @@
 // Fornecedores fictícios de material esportivo. Os três símbolos são
 // desenhados aqui em coordenadas locais da peça, inclusive no avesso.
 uniform int supplier = 0;
+uniform sampler2D sponsor_png : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float sponsor_ratio = 0.0;
+
+// Inscreve a arte na área de aplicação, sem esticar nem colorir a estampa.
+vec4 local_print(sampler2D tex, float ratio, vec2 p, vec2 box) {
+	float h = min(box.y, box.x / ratio);
+	vec2 uv = 0.5 + p / vec2(h * ratio, -h);
+	if (any(greaterThan(abs(uv - 0.5), vec2(0.5)))) {
+		return vec4(0.0);
+	}
+	return texture(tex, uv);
+}
 uniform ivec4 brand_l = ivec4(-1);
 uniform ivec4 brand_r = ivec4(-1);
 
@@ -67,22 +79,42 @@ vec3 supplier_print(vec3 c, bool bottom, bool skirt, float pixel, inout float he
 		float h = trunks ? (bot_waist - c1.z) * torso_m : (bot_leg - c1.y) * limbs_m;
 		float side = (design == CUT_WRESTLING || design == CUT_WEIGHT || design == CUT_AQUATIC || design == CUT_SPRINT) ? 0.060 : 0.087;
 		vec2 p = vec2(x - (trunks ? -0.055 : side), h - (trunks ? 0.047 : 0.064));
-		if (length(p) < 0.032) {
+		if (sponsor_ratio > 0.0) {
+			vec4 art = local_print(sponsor_png, sponsor_ratio, p, vec2(0.051, 0.029));
+			color = art.rgb;
+			mask = art.a;
+		} else if (length(p) < 0.032) {
 			mask = badge(p / 0.016, pixel / 0.016);
 			color = brand_ink(bot_col);
 		}
 	} else if (bib > 0.5 && abs(y - 0.52 * torso_m - 0.0635) < 0.011) {
 		// Cota da prova impressa na faixa do número, nos dois lados.
 		vec2 p = vec2(x * (front ? 1.0 : -1.0), y - 0.52 * torso_m - 0.0635);
-		mask = supplier_name(p, vec2(0.045, 0.010), pixel);
-		color = brand_ink(trim_col);
+		if (sponsor_ratio > 0.0) {
+			vec4 art = local_print(sponsor_png, sponsor_ratio, p, vec2(0.090, 0.019));
+			color = art.rgb;
+			mask = art.a;
+		} else {
+			mask = supplier_name(p, vec2(0.045, 0.010), pixel);
+			color = brand_ink(trim_col);
+		}
 		raised = 0.0;
 	} else if (front) {
 		bool compact = design == CUT_WEIGHT || design == CUT_WRESTLING || design == CUT_AQUATIC || design == CUT_POLO;
 		float ox = design == CUT_GI ? 0.115 : (compact ? 0.103 : 0.073);
+		if (design == CUT_WRESTLING) {
+			ox = 0.075;
+		}
 		float oy = design == CUT_GI ? 0.755 : (compact ? 0.772 : 0.835);
+		if (design == CUT_SPRINT || bib > 0.5) {
+			oy = 0.857;
+		}
 		vec2 p = vec2(x + ox, y - oy * torso_m);
-		if (length(p) < 0.039) {
+		if (sponsor_ratio > 0.0 && !sponsor && bib < 0.5) {
+			vec4 art = local_print(sponsor_png, sponsor_ratio, p, vec2(compact ? 0.049 : 0.063, 0.030));
+			color = art.rgb;
+			mask = art.a;
+		} else if (length(p) < 0.039) {
 			// Bordado no peito direito. No quimono, recua para
 			// deixar espaço para a lapela que cruza na frente.
 			float r = sponsor || bib > 0.5 ? 0.017 : (compact ? 0.015 : 0.0135);
@@ -112,7 +144,13 @@ vec3 supplier_print(vec3 c, bool bottom, bool skirt, float pixel, inout float he
 			} else if (design == CUT_VOLLEYBALL) {
 				color = brand_ink(c);
 			}
-			mask = supplier_name(q, vec2(0.080, 0.0215), pixel);
+			if (sponsor_ratio > 0.0) {
+				vec4 art = local_print(sponsor_png, sponsor_ratio, q, vec2(0.166, 0.043));
+				color = art.rgb;
+				mask = art.a;
+			} else {
+				mask = supplier_name(q, vec2(0.080, 0.0215), pixel);
+			}
 		}
 	}
 	height += raised * mask;

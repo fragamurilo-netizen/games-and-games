@@ -115,7 +115,7 @@ func H(x: float, z: float) -> float:
 
 
 func _base(half: Vector2, col: Color, col2: Color) -> void:
-	var m := Stage.floor_mat("concreto", {"col": col, "col2": col2})
+	var m := Stage.floor_mat("concreto", {"col": col, "col2": col2, "park": {"rua":1,"park":2,"bmx":3}[tipo]})
 	Terrain.mesh(self, _h, Rect2(-half, half * 2.0), 0.16, m)
 	Stage.ground(self, "concreto", Vector2(160, 160), Vector3(0, -0.12, 0))
 	for sg: float in [-1.0, 1.0]:
@@ -127,11 +127,12 @@ func _base(half: Vector2, col: Color, col2: Color) -> void:
 		var a := TAU * i / 22.0
 		pal.append(Vector3(cos(a) * (half.x + 26.0), 0, sin(a) * (half.y + 26.0)))
 	Stage.trees(self, pal, "palmeira", 5)
+	preload("res://scripts/venue/perimeter.gd").park(self,half,tipo)
 
 
 func _coping(b: Build, pts: Array, closed := false) -> void:
 	b.color(Color("#c9ced8"), 0.25)
-	b.tube(pts, 0.03, 8, closed)
+	b.tube(pts, 0.036, 14, closed)
 
 
 func _rail(b: Build, a: Vector3, c: Vector3, nome: String, box := 0.0) -> void:
@@ -139,11 +140,16 @@ func _rail(b: Build, a: Vector3, c: Vector3, nome: String, box := 0.0) -> void:
 	if box > 0.0:
 		return
 	b.color(Color("#d8a020"), 0.3)
-	b.cyl(a, c, 0.03, 10)
+	b.cyl(a, c, 0.032, 16)
 	var L := a.distance_to(c)
 	for i in int(L / 1.8) + 1:
 		var q := a.lerp(c, clampf((i * 1.8 + 0.2) / L, 0, 1))
-		b.cyl(Vector3(q.x, H(q.x, q.z), q.z), q, 0.022, 8)
+		var base := Vector3(q.x, H(q.x,q.z), q.z)
+		b.color("#c3a043",0.33).cyl(base,q,0.025,12)
+		b.color("#555c62",0.32).box(base+Vector3.UP*0.011,Vector3(0.16,0.022,0.13))
+		for s: float in [-1.0,1.0]:
+			var bolt := base+Vector3(s*0.056,0.02,0)
+			b.cyl(bolt,bolt+Vector3.UP*0.014,0.010,6)
 
 
 func _street() -> void:

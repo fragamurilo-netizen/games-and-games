@@ -239,7 +239,8 @@ static func cheer(v := 1.0) -> void:
 	if str(I._cen.get("gente", "arena")) != "arena":
 		reage("palmas", v * 0.8)
 	elif v >= 0.98:
-		reage("gol", 1.0)
+		if not I.plateia.surge():
+			reage("gol", 1.0)
 	elif v >= 0.5:
 		reage("vibra", v)
 		reage("palmas", v * 0.5)
@@ -285,12 +286,12 @@ static func prova(s: Sport, dt: float) -> void:
 		I._sport = s
 		I._cen = Cenario.de(s.ev)
 		Mesa.lugar(I._cen["sala"])
-		I.plateia.troca(I._cen["gente"])
+		I.plateia.troca(I._cen["gente"], str(I._cen["sala"]), str(s.ev["script"]))
 		I.passos.piso = I._cen["piso"]
 		I.passos.limpa()
 		if Sport.draw_anim:
 			I.locutor.nova_prova(s.ev)
-	foco = s.cam.at
+	foco = s.cam.global_position if s.cam.subjective else s.cam.at
 	if not Sport.draw_anim:
 		return
 	for k: String in I._cen["fundo"]:

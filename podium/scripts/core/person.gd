@@ -32,8 +32,8 @@ const LOOKS := {
 }
 const HAIR_M := ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", "degrade", "ondulado", "raspado", "maquina", "maquina", "careca", "cacheado", "topete", "curto3"]
 const HAIR_F := ["rabo", "rabo_alto", "coque2", "bob_ondas", "coque", "tranca", "rabo_alto", "chanel", "chanel2", "tranca2", "rabo_alto", "ondulado", "coque", "pixie", "cacheado"]
-const HAIR_AF_M := ["raspado", "raspado", "maquina", "crespo_curto", "afro", "cacheado", "nago", "careca", "raspado"]
-const HAIR_AF_F := ["tranca2", "coque2", "afro", "coque", "rabo_alto", "nago", "crespo_curto", "crespo_alto", "cacheado"]
+const COILS_M := ["raspado", "degrade", "maquina", "crespo_curto", "afro", "cacheado", "nago", "careca", "crespo_alto"]
+const COILS_F := ["tranca2", "coque2", "afro", "coque", "rabo_alto", "nago", "crespo_curto", "crespo_alto", "cacheado"]
 # barba modelada: nome e comprimento em metros (AthleteBody._fur)
 const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005], ["curta", 0.007], ["cheia", 0.011], ["cheia", 0.016],
 	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010]]
@@ -138,7 +138,42 @@ static func _portrait(seed_id: int) -> Dictionary:
 	p["fase"] = r.randf_range(0.0, TAU)
 	p["implantacao"] = r.randf_range(-0.0045, 0.005)
 	p["degrade"] = r.randf_range(0.0, 1.0)
+	for feature: String in ["tempora", "masseter", "ponta", "columela", "cupido", "cantos", "covinha", "iris", "limbo",
+			"sorriso", "assimetria", "expressao", "sobrolho", "piscar", "fixacao", "risada"]:
+		p[feature] = snappedf(clampf(r.randfn(0.0, 0.52), -1.0, 1.0), 0.001)
 	return p
+
+
+## A lista feminina de sobrenomes existe apenas quando o idioma a exige.
+## Os dois índices também servem ao editor, que sorteia sem mudar a prova.
+static func pick_name(c: Dictionary, sex: String, rng: RandomNumberGenerator) -> Array:
+	var pool: Dictionary = DB.names[c["nomes"]]
+	var first: Array = pool[sex]
+	var last: Array = pool.get("sf", pool["s"]) if sex == "f" else pool["s"]
+	var a := rng.randi() % first.size()
+	var b := rng.randi() % last.size()
+	if first[a] == last[b]:
+		b = (b + 1) % last.size()
+	return [first[a], last[b]]
+
+
+## As bases de modelagem são pesos contínuos. A delegação não determina o
+## corte, os olhos nem um molde fixo de rosto. Cada pessoa tem uma mistura
+## própria. O tom da pele e as proporções podem variar independentemente.
+static func _palette(base: String, rng: RandomNumberGenerator) -> Dictionary:
+	var keys := LOOKS.keys()
+	var other: String = keys[rng.randi() % keys.size()]
+	var amount := rng.randf_range(0.08, 0.45)
+	if rng.randf() < 0.13:
+		amount = rng.randf_range(0.65, 1.0)
+	var shape := {}
+	for k: String in ["african", "asian", "caucasian"]:
+		var weight := lerpf(LOOKS[base][1].get(k, 0.0), LOOKS[other][1].get(k, 0.0), amount)
+		if weight > 0.0:
+			shape[k] = weight
+	var tones: Array = LOOKS[other][0]
+	var tone := Color.html(tones[0]).lerp(Color.html(tones[1]), rng.randf())
+	return {"shape":shape, "tone":tone, "weight":amount * rng.randf_range(0.23, 1.0)}
 
 
 ## Um atleta novo. tipo é a chave de BODIES; forte, a chave do esporte nos "fortes" do país.
@@ -154,31 +189,22 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 		if r <= 0.0:
 			g = k
 			break
-	var nm: Dictionary = DB.names[c["nomes"]]
-	var first: Array = nm[sexo]
-	var last: Array = nm["s"]
-	var nome := str(first[rng.randi() % first.size()])
-	var sobre := str(last[rng.randi() % last.size()])
-	if sexo == "f":
-		for e: Array in [["ov", "ova"], ["ev", "eva"], ["skyi", "ska"], ["sky", "skaya"], ["ski", "ska"], ["cki", "cka"]]:
-			if sobre.ends_with(e[0]):
-				sobre = sobre.trim_suffix(e[0]) + str(e[1])
-				break
+	var names := pick_name(c, sexo, rng)
 	var lk: Array = LOOKS[g]
 	var bt: Array = BODIES[tipo][0 if sexo == "m" else 1]
 	var tone := Color.html(lk[0][0]).lerp(Color.html(lk[0][1]), rng.randf())
-	var afro := g in ["af", "et"]
-	var hair: String = (HAIR_M if sexo == "m" else HAIR_F)[rng.randi() % (HAIR_M if sexo == "m" else HAIR_F).size()]
-	var barba := 0.0
+	# Mantém a sequência das edições salvas. Estes sorteios antigos de
+	# corte e barba nunca chegam ao modelo. O visual tem gerador próprio.
+	rng.randi()
 	if sexo == "m":
-		if afro:
-			hair = ["", "", "afro", "curto1", "curto1"][rng.randi() % 5]
-		elif rng.randf() < 0.06:
-			hair = ""
+		if g in ["af", "et"]:
+			rng.randi()
+		else:
+			rng.randf()
 		if rng.randf() < 0.45 and not (g in ["as", "se"]):
-			barba = rng.randf_range(0.35, 1.0)
-	elif afro:
-		hair = ["tranca2", "coque2", "afro", "coque2", "tranca2"][rng.randi() % 5]
+			rng.randf()
+	elif g in ["af", "et"]:
+		rng.randi()
 	var forca := 0.42 + float(c["nivel"]) * 0.075 + (0.12 if forte != "" and forte in c["fortes"] else 0.0) + rng.randfn(0.0, 0.07)
 	var hc: Array = lk[2]
 	var num := rng.randi_range(2, 99)
@@ -199,8 +225,13 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	var key := Physique.discipline(forte, event_id)
 	altura = Physique.stature(key, sexo == "f", altura + ra.randfn(0.0, 0.05), bt)
 	idade = clampi(idade + int(round(ra.randfn(0.0, 2.6))), 18, 39)
-	var hl: Array = (HAIR_AF_M if afro else HAIR_M) if sexo == "m" else (HAIR_AF_F if afro else HAIR_F)
-	hair = hl[ra.randi() % hl.size()]
+	var style_rng := RandomNumberGenerator.new()
+	style_rng.seed = sem + 81071
+	var mix := _palette(g, style_rng)
+	tone = tone.lerp(mix["tone"], mix["weight"])
+	var curls := style_rng.randf() < 0.23 + 0.47 * float(mix["shape"].get("african", 0.0))
+	var hl: Array = (COILS_M if curls else HAIR_M) if sexo == "m" else (COILS_F if curls else HAIR_F)
+	var hair: String = hl[ra.randi() % hl.size()]
 	var estilo := ""
 	var comp := 0.0
 	var dens := 0.0
@@ -209,8 +240,16 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 		estilo = bd[0]
 		comp = float(bd[1]) * ra.randf_range(0.85, 1.2)
 		dens = ra.randf_range(0.7, 1.0)
-	barba = dens
+	# O estilo é livre, mesmo em grupos em que a barba era mais rara.
+	if sexo == "m" and estilo == "" and style_rng.randf() < 0.16:
+		var extra: Array = BEARDS[style_rng.randi() % BEARDS.size()]
+		estilo = extra[0]
+		comp = extra[1]
+		dens = style_rng.randf_range(0.6, 0.94)
+	var barba := dens
 	cor = cor.lightened(ra.randf_range(0.0, 0.10)).darkened(ra.randf_range(0.0, 0.25))
+	if style_rng.randf() < 0.15:
+		cor = Color.html(LOOKS["eu"][2][style_rng.randi() % LOOKS["eu"][2].size()])
 	var cor_barba := cor
 	if g == "eu" and ra.randf() < 0.05:
 		cor = Color.html("#a84a22")        # ruivo
@@ -220,6 +259,8 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	cor = cor.lerp(Color(0.62, 0.62, 0.62), grisalho)
 	cor_barba = cor_barba.lerp(Color(0.62, 0.62, 0.62), grisalho * 1.3)
 	var ey: Array = EYES.get(g, ["#3a2414", "#2e1c10", "#4a2c18"])
+	if style_rng.randf() < 0.18:
+		ey = EYES["eu"]
 	# o que é só do rosto novo tem outro sorteio, para não mudar o resto da pessoa
 	var rn := RandomNumberGenerator.new()
 	rn.seed = sem + 977
@@ -228,12 +269,12 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	musculo = clampf(musculo + float(build["massa"]), 0.24, 1.0)
 	gordura = clampf(gordura + float(build["reserva"]), 0.06, 0.90)
 	return {
-		"nome": nome, "sobrenome": sobre, "pais": cod, "sexo": sexo, "forca": clampf(forca, 0.3, 1.0), "eu": false,
+		"nome": names[0], "sobrenome": names[1], "pais": cod, "sexo": sexo, "forca": clampf(forca, 0.3, 1.0), "eu": false,
 		"num": num, "semente": sem, "mao": mao, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo, "modalidade": forte, "prova_id": event_id,
 		"spec": {
 			"sexo": sexo, "idade": idade, "altura": snappedf(altura, 0.01),
 			"musculo": musculo, "gordura": gordura, "porte": build,
-			"etnia": lk[1], "pele": "#" + tone.to_html(false), "cabelo": hair, "cabelo_cor": "#" + cor.to_html(false), "barba": barba,
+			"etnia": mix["shape"], "pele": "#" + tone.to_html(false), "cabelo": hair, "cabelo_cor": "#" + cor.to_html(false), "barba": barba,
 			"barba_tipo": estilo, "barba_comp": comp, "barba_cor": "#" + cor_barba.to_html(false), "olhos": ey[ra.randi() % ey.size()], "genes": genes,
 			"retrato": _portrait(sem),
 			"sobrancelha": snappedf(ra.randf_range(0.0, 1.0), 0.01),

@@ -7,5 +7,6 @@ bash tools/chk.sh | tail -1
 mkdir -p build/windows; touch build/.gdignore
 godot --headless --path . --export-release Windows build/windows/Podium.exe 2>&1 | grep -E "ERR|rror" || true
 cp tools/LEIA-ME-windows.txt build/windows/LEIA-ME.txt
-(cd build/windows && zip -q -9 ../Podium-windows.zip Podium.exe LEIA-ME.txt)
+cp tools/UNIFORMES-WINDOWS.txt build/windows/UNIFORMES.txt
+(cd build/windows && zip -q -9 ../Podium-windows.zip Podium.exe LEIA-ME.txt UNIFORMES.txt)
 ls -la build/Podium-windows.zip

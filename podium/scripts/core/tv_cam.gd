@@ -6,7 +6,19 @@ extends Camera3D
 ## enquadramento, com a perspectiva achatada e o fundo desfocado) e, nas provas que pedem, fica presa a um ponto
 ## (tripé), girando e dando zoom para acompanhar, e troca de ponto com corte seco.
 
-const MODES := ["TV", "Próxima", "Alta", "No atleta"]
+const MODES := ["TV", "Próxima", "Alta", "No atleta", "1ª pessoa", "Tática"]
+const FIRST := 4
+static var steady := false
+static var eye_angle := 76.0
+static var track_ball := false
+var eyes: Callable
+var subjective := false
+var _subject := 0
+var _eye_y := 0.0
+var _feet := 0.0
+var _tilt := 0.0
+var _eye_yaw := 0.0
+var _last_eye := Vector3.ZERO
 static var mode := 0
 static var shake_k := 1.0          # opção de acessibilidade: 0 tira o tremor
 var sideline := false
@@ -81,8 +93,14 @@ func cut(p: Vector3, look: Vector3, z := 40.0) -> void:
 func step(dt: float) -> void:
 	_t += dt
 	_dt = dt
+	var previous := subjective
+	subjective = false
 	var v := _view()
-	if _snap or dt <= 0.0:
+	if previous and not subjective:
+		_snap = true
+		_subject = 0
+	near = (0.18 + 0.18*_feet) if subjective else 0.08
+	if _snap or dt <= 0.0 or subjective:
 		# corte seco para a câmera seguinte
 		if _snap:
 			cuts += 1
@@ -159,7 +177,7 @@ func place(p: Vector3, a: Vector3, z: float, dt := 0.0) -> void:
 ## O ataque cruza a tela da esquerda para a direita. A direção de quem
 ## joga acompanha o plano horizontal da lente, inclusive no canto do campo.
 func field_dir(dir: Vector2) -> Vector3:
-	if not sideline or Ctl.bot_on:
+	if (not sideline and not subjective) or Ctl.bot_on:
 		return Vector3(dir.x, 0, -dir.y)
 	var right := Vector3(basis.x.x, 0, basis.x.z).normalized()
 	return right * dir.x + Vector3.UP.cross(right) * dir.y
@@ -270,13 +288,55 @@ func _view() -> Array:
 		return _tv(get_process_delta_time() if _dt < 0.0 else _dt)
 	var d := pos - at
 	var L := d.length()
+	if mode == FIRST and live and eyes.is_valid():
+		var sight: Array = eyes.call()
+		if sight.size() in [3,4]:
+			return _first(sight)
+	if mode == 5:
+		# Sem girar os eixos de controle, abrir o jogo até o lado oposto.
+		var rear := Vector3(d.x, 0, d.z).normalized()
+		if rear.length_squared() < 0.01:
+			rear = Vector3.BACK
+		return [at + rear * (0.62 * L + 0.5) + Vector3.UP * (1.06 * L + 3.0), at, clampf(zoom * 1.16, 38.0, 62.0)]
 	if mode == 3 and follow.is_valid():
 		var f: Array = follow.call()
 		if f.size() == 4:
-			_yaw = lerp_angle(_yaw, float(f[1]), 0.06)
+			_yaw = lerp_angle(_yaw, float(f[1]), 1.0-exp(-4.0*_dt))
 			var fw := Vector3(sin(_yaw), 0, cos(_yaw))
 			var c: Vector3 = f[0]
 			return [c - fw * float(f[2]) + Vector3.UP * float(f[3]), c + fw * 5.0 + Vector3.UP * float(f[3]) * 0.42, 52.0]
 	if mode == 2:
 		return [at + Vector3(d.x * 0.78, maxf(d.y, 0.0) + L * 0.55 + 0.5, d.z * 0.78), at, zoom]
 	return [at + d * 0.64 + Vector3(0, 0.15, 0), at, zoom]
+
+
+## Mantém o horizonte nivelado. O deslocamento horizontal segue a cabeça
+## sem a mola da TV, que deixaria a lente atrás da nuca numa arrancada.
+func _first(sight: Array) -> Array:
+	var a: Athlete = sight[0]
+	var head := a.bone_pos(Athlete.Bn.CABECA)
+	if not head.is_finite() or head.distance_squared_to(a.global_position) > 7.0:
+		head = a.global_position + Vector3.UP * (a.height() * 0.92)
+	var id := a.get_instance_id()
+	var jump := id != _subject or head.distance_squared_to(_last_eye) > 4.0
+	_subject = id
+	_last_eye = head
+	var dt := clampf(_dt,0.0,0.10)
+	var desired := float(sight[1])
+	var yaw_alpha := 1.0 if jump else 1.0-exp(-dt*(5.0 if steady else 10.5))
+	_eye_yaw = lerp_angle(_eye_yaw, desired, yaw_alpha)
+	_tilt = lerpf(_tilt, float(sight[2]), yaw_alpha)
+	var fw := Vector3(sin(_eye_yaw),0,cos(_eye_yaw))
+	var max_lag := 0.11 if steady else 0.061
+	_eye_y = lerpf(_eye_y, head.y, 1.0 if jump else 1.0-exp(-dt*(6.0 if steady else 16.0)))
+	_eye_y = clampf(_eye_y, head.y-max_lag, head.y+max_lag)
+	var lens := Vector3(head.x, _eye_y+0.052, head.z) + fw*0.095
+	# Na condução o peito avança sobre a bola. Limitar quanto a lente se
+	# adianta com a cabeça e abrir o ângulo aos poucos para ver pé e meta.
+	var feet := 1.0 if sight.size() == 4 and sight[3] else 0.0
+	_feet = lerpf(_feet,feet,1.0 if jump else 1.0-exp(-dt*7.0))
+	var lead := (lens-a.global_position).dot(fw)
+	lens += fw * (maxf(0.407,lead-0.06)-lead) * _feet
+	var angle := lerpf(eye_angle, 111.0+(eye_angle-76.0)*0.54, _feet)
+	subjective = true
+	return [lens, lens + (fw*cos(_tilt) + Vector3.UP*sin(_tilt))*6.0, angle]

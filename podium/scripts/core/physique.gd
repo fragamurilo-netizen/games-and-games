@@ -139,3 +139,37 @@ static func weight_kg(spec: Dictionary, female: bool) -> int:
 	legs += 2.7 * float(build.get("quadriceps", 0.0)) + 0.38 * float(genes.get("gluteo", 0.0))
 	var index := (19.2 if female else 20.8) + lean + bulk + frame + legs
 	return roundi(clampf(index, 18.5, 36.0) * h * h)
+
+
+## Multiplicadores relativos de jogo, sem alterar a técnica nem os sorteios
+## do atleta. A mesma massa que estabiliza o contato custa nas mudanças
+## de direção. Compensa os seis canais e limita cada um a ±4%.
+static func fitness(spec: Dictionary) -> Dictionary:
+	var h := float(spec.get("altura", 1.77))
+	var frame: Dictionary = spec.get("porte", {})
+	var size := (h - 1.77) / 0.21
+	var arm := (float(frame.get("envergadura", 1.01)) - 1.01) / 0.06
+	var leg := float(frame.get("pernas", 0.0)) / 0.018
+	var lean := (float(spec.get("musculo", 0.68)) - 0.68) / 0.30
+	var bulk := (float(spec.get("gordura", 0.30)) - 0.30) / 0.42
+	var drive := (float(frame.get("quadriceps", 0.0)) + float(frame.get("extensores", 0.0))) / 0.15
+	var core := (float(frame.get("abdome", 0.0)) + float(frame.get("torax", 0.0))) / 0.16
+	var inertia := 0.38 * size + 0.23 * lean + 0.34 * bulk + 0.14 * core
+	var factors := {
+		"acceleration": 0.51 * drive + 0.45 * lean - 0.63 * inertia,
+		"power": 0.54 * lean + 0.39 * drive + 0.24 * core + 0.15 * size,
+		"agility": -0.61 * inertia - 0.32 * size - 0.24 * leg,
+		"reach": 0.84 * size + 0.44 * arm,
+		"endurance": -0.72 * inertia - 0.20 * drive + 0.13 * leg,
+		"balance": 0.55 * core + 0.38 * inertia - 0.42 * size - 0.25 * leg,
+	}
+	var mean := 0.0
+	for x: float in factors.values():
+		mean += x / factors.size()
+	var peak := 1.0
+	for x: float in factors.values():
+		peak = maxf(peak, absf(x - mean))
+	for key: String in factors:
+		factors[key] = 1.0 + 0.04 * (float(factors[key]) - mean) / peak
+	factors.make_read_only()
+	return factors

@@ -12,7 +12,7 @@ enum { PISCAR_E, PISCAR_D, ABERTOS, APERTA, TESTA_DENTRO, TESTA_FORA, FRANZIR, N
 ## O que cada emoção faz no rosto. Valores no auge; a intensidade vem de fora.
 const FEEL := {
 	"feliz": {SORRISO_E: 1.0, SORRISO_D: 1.0, BOCHECHA: 0.7, APERTA: 0.4, BOCA: 0.16, ESTICA: 0.25},
-	"euforia": {SORRISO_E: 1.0, SORRISO_D: 1.0, BOCHECHA: 0.8, APERTA: 0.45, BOCA: 0.75, TESTA_FORA: 0.5, TESTA_DENTRO: 0.4},
+	"euforia": {SORRISO_E: 1.0, SORRISO_D: 1.0, BOCHECHA: 0.8, APERTA: 0.45, BOCA: 0.55, ESTICA: 0.22, TESTA_FORA: 0.5, TESTA_DENTRO: 0.4},
 	"garra": {FRANZIR: 0.7, NARIZ: 0.6, ESTICA: 0.7, BOCA: 0.55, APERTA: 0.6, BOCHECHA: 0.35},
 	"concentrado": {FRANZIR: 0.42, APERTA: 0.32, APERTADOS: 0.30},
 	"esforco": {FRANZIR: 0.85, APERTA: 0.85, NARIZ: 0.6, ESTICA: 0.75, BOCA: 0.22, BOCHECHA: 0.55},
@@ -45,6 +45,8 @@ var _feel_k := 0.0
 var _feel_t := 0.0                 # quanto ainda dura
 var _feel_w := 0.0
 var asym := 0.0                    # todo rosto é um pouco torto ao sorrir
+var _tempo := 1.0
+var _steady := 1.0
 var _blink := 1.0                  # tempo até a próxima piscada
 var _bt := -1.0                    # tempo dentro da piscada
 var _half := false
@@ -160,20 +162,57 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 	if portrait_t >= 0.0:
 		_portrait(a)
 	_microexp(dt, maxf(strain, maxf(_feel_w, a.emo_w)))
+	_signature(a)
 	_speech(dt, a)
-	_want[SORRISO_E] = clampf(_want[SORRISO_E] * (1.0 + asym), 0.0, 1.0)
-	_want[SORRISO_D] = clampf(_want[SORRISO_D] * (1.0 - asym), 0.0, 1.0)
 	# músculos do rosto não saltam: sobem depressa e soltam devagar
 	for c in TOTAL:
 		if c <= PISCAR_D:
 			continue
+		# O olhar e a testa antecedem o sorriso. As maçãs relaxam por último.
 		var r := 13.0 if _want[c] > val[c] else 6.5
+		if c in [TESTA_DENTRO, TESTA_FORA, FRANZIR]:
+			r *= 1.27
+		elif c == BOCHECHA:
+			r *= 0.68
+		elif c in [SORRISO_E, SORRISO_D]:
+			r *= 0.78 + (asym if c == SORRISO_E else -asym)
 		if _talk != "" and c in [BOCA, BICO, ESTICA, APERTADOS]:
 			r = 28.0
 		val[c] = lerpf(val[c], _want[c], 1.0 - exp(-dt * r))
 	_eyes(a, dt, look)
 	_lids(a, dt, float(ex.get("olhos", 0.0)))
 	apply(a.sk)
+
+
+## O traço escolhe o gesto. A anatomia da própria pessoa escolhe a
+## intensidade, o lado que responde primeiro e o ritmo das pálpebras.
+func _signature(a: Athlete) -> void:
+	var p: Dictionary = a.spec.get("retrato", {})
+	if p.has("assimetria"):
+		asym = 0.23 * float(p["assimetria"])
+	_tempo = 1.0 + 0.28 * float(p.get("piscar", 0.0))
+	_steady = 1.0 + 0.47 * float(p.get("fixacao", 0.0))
+	var strength := 1.0 + 0.25 * float(p.get("expressao", 0.0))
+	var brow := strength + 0.34 * float(p.get("sobrolho", 0.0))
+	var grin := strength + 0.26 * float(p.get("sorriso", 0.0))
+	_want[SORRISO_E] = clampf(_want[SORRISO_E] * grin * (1.0 + asym), 0.0, 1.0)
+	_want[SORRISO_D] = clampf(_want[SORRISO_D] * grin * (1.0 - asym), 0.0, 1.0)
+	for c: int in [TESTA_DENTRO, TESTA_FORA, FRANZIR]:
+		_want[c] = minf(1.0, _want[c] * brow)
+	for c: int in [APERTA, NARIZ, TRISTE, BOCHECHA, APERTADOS]:
+		_want[c] = minf(1.0, _want[c] * strength)
+	# Um riso pode esconder ou mostrar os dentes. O maxilar acompanha a expiração
+	# sem interferir na articulação das palavras, aplicada logo em seguida.
+	var smile := (_want[SORRISO_E] + _want[SORRISO_D]) * 0.5
+	var laugh := float(p.get("risada", 0.0))
+	if smile > 0.2:
+		var lift := smoothstep(0.2, 0.9, smile)
+		var wave := 0.5 + 0.5 * sin(_cycle * TAU * 5.0)
+		_want[BOCA] = clampf(_want[BOCA] + lift * (0.14 * laugh + wave * 0.10 - 0.04), 0.0, 0.84)
+		_want[APERTA] = minf(0.92, _want[APERTA] + lift * 0.09 * wave)
+		_want[BOCHECHA] = maxf(_want[BOCHECHA], smile * 0.38)
+	# Ao apertar os olhos, o rosto não consegue também abri-los ao máximo.
+	_want[ABERTOS] *= 1.0 - _want[APERTA]
 
 
 ## O impulso vem da velocidade medida no corpo, independente de como a
@@ -275,15 +314,29 @@ func _speech(dt: float, a: Athlete) -> void:
 		elif ch in CLOSED:
 			_syl = [0.0, 0.1, 0.0, 0.8]
 			_talk_t = 0.07
+		elif ch in "fv":
+			_syl = [0.07, 0.0, 0.26, 0.44]
+			_talk_t = 0.082
+		elif ch in "szçjx":
+			_syl = [0.09, 0.16 if ch in "jx" else 0.0, 0.38, 0.05]
+			_talk_t = 0.091
 		elif ch in " ,.!?":
 			_syl = [0.06, 0.0, 0.0, 0.1]
 			_talk_t = 0.09 if ch == " " else 0.3
 		else:
 			_syl = [0.16, 0.0, 0.2, 0.0]
 			_talk_t = 0.055
+	# Os lábios antecipam uma vogal arredondada, mesmo antes da abertura
+	# do maxilar. Um fonema fechado desfaz o sorriso durante a consoante.
+	var round_next := 0.0
+	if not _talk.is_empty() and _talk[0] in "oóôõuú":
+		round_next = (1.0 - smoothstep(0.0, 0.065, _talk_t)) * 0.37
+	var release := 1.0 - 0.7 * maxf(float(_syl[3]), float(_syl[1]))
+	_want[SORRISO_E] *= release
+	_want[SORRISO_D] *= release
 	_want[BOCA] = float(_syl[0])
-	_want[BICO] = maxf(_want[BICO], float(_syl[1]))
-	_want[ESTICA] = maxf(_want[ESTICA], float(_syl[2]))
+	_want[BICO] = maxf(round_next, float(_syl[1]))
+	_want[ESTICA] = maxf(_want[ESTICA] * release, float(_syl[2]))
 	_want[APERTADOS] = float(_syl[3])
 
 
@@ -323,7 +376,7 @@ func _portrait(a: Athlete) -> void:
 func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 	var goal := Vector2.ZERO
 	var convergence := 0.0
-	_fix_t -= dt
+	_fix_t -= dt / _steady
 	var track := look != null and a.is_inside_tree()
 	if track != _tracking:
 		_fix_t = 0.0
@@ -351,7 +404,7 @@ func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 	if not track:
 		goal = _course(a)
 	var steady := maxf(_drive, clampf(a.esforco, 0.0, 1.0))
-	goal = (goal + _fix * (1.0 - 0.80 * steady)).clamp(Vector2(-33, -24), Vector2(33, 20))
+	goal = (goal + _fix * ((1.0 - 0.80 * steady) / _steady)).clamp(Vector2(-33, -24), Vector2(33, 20))
 	if not track and steady < 0.45 and (goal - _goal_was).length() > 14.0 and _rg.randf() < 0.55:
 		blink()              # troca grande de olhar quase sempre vem com uma piscada
 	_goal_was = goal
@@ -361,7 +414,7 @@ func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 
 
 func _lids(a: Athlete, dt: float, shut: float) -> void:
-	_blink -= dt
+	_blink -= dt * _tempo
 	# Adia a piscada durante uma arrancada ou uma bola que se aproxima.
 	var active := _drive > 0.48 or (_tracking and _vergence > 1.5 and a.portrait_look == null)
 	if _blink <= 0.0 and (not active or _blink < -0.75):
@@ -376,8 +429,8 @@ func _lids(a: Athlete, dt: float, shut: float) -> void:
 		_blink = gap * _rg.randf_range(0.45, 1.6) if _rg.randf() > 0.1 else 0.28
 	var b := 0.0
 	if _bt >= 0.0:
-		_bt += dt
-		# fecha em 70 ms, abre em 160 ms
+		_bt += dt * sqrt(_tempo)
+		# em média fecha em 70 ms, abre em 160 ms
 		b = smoothstep(0.0, 0.07, _bt) * (1.0 - smoothstep(0.09, 0.25, _bt))
 		if _half:
 			b *= 0.6

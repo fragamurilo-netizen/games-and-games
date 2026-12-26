@@ -1083,7 +1083,8 @@ func filters() -> Array:
 const OPTS := [
 	["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"], "Jogo", "Força dos adversários e folga nos acertos. Vale a partir da próxima prova."],
 	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa"], "Jogo", "Tamanho dos tempos, sets e entradas nos esportes de confronto."],
-	["Câmera", "cam", "l", ["TV", "Próxima", "Alta", "No atleta"], "Jogo", "Vista usada durante a disputa. Também dá para trocar no meio da prova."],
+	["Câmera", "cam", "l", TvCam.MODES, "Jogo", "Vista usada durante a disputa. Também dá para trocar no meio da prova."],
+	["Lente em 1ª pessoa", "fov_pov", "l", ["Fechada", "Natural", "Ampla"], "Jogo", "Quanto da cena aparece na visão pelos olhos do atleta. A mira de precisão usa a lente própria da prova."],
 	["Replays e aberturas", "replay", "l", ["Todos", "Só no fim", "Desligados"], "Jogo", "Abertura da prova, repetição dos lances e plano do vencedor. Tudo pode ser pulado com o botão de confirmar."],
 	["Sensibilidade do mouse", "mouse", "m", [], "Jogo", "Velocidade da mira nas provas de pontaria."],
 	["Comandos na tela", "dicas", "l", ["Sempre", "Automático", "Nunca"], "Placar", "No automático, a linha de comandos se recolhe depois de alguns segundos e volta quando o comando muda."],
@@ -1092,6 +1093,7 @@ const OPTS := [
 	["Qualidade gráfica", "quality", "l", Gfx.NAMES, "Imagem", "Luz, sombra, público e nitidez. Se o jogo engasgar, baixe um nível."],
 	["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"], "Imagem", "Desenha a cena um pouco menor quando a placa de vídeo não dá conta da meta. Menus e placar continuam nítidos."],
 	["Tela cheia", "full", "b", [], "Imagem", "Ocupa a tela inteira, sem a borda da janela."],
+	["Chamadas da arena", "arena", "b", [], "Som", "Acrescenta avisos do sistema de som local nas pausas da narração."],
 	["Volume dos efeitos", "fx", "v", [], "Som", "Bola, apito, passos e batidas."],
 	["Volume da música", "music", "v", [], "Som", "Tema dos menus, cerimônia e provas com música."],
 	["Volume da torcida", "crowd", "v", [], "Som", "Ambiente das arquibancadas e reações do público."],
@@ -1105,6 +1107,8 @@ const ACCESS := [
 	["Alto contraste", "contraste", "b", [], "Ver e ouvir", "Placas sem transparência e letras com contorno forte."],
 	["Cores para daltonismo", "cores", "l", ["Desligado", "Protanopia", "Deuteranopia", "Tritanopia"], "Ver e ouvir", "Desloca as cores que se confundem para tons que você distingue."],
 	["Menus sem movimento", "calmo", "b", [], "Ver e ouvir", "Tira as entradas, os deslizes e o balanço da câmera nos menus."],
+	["Estabilizar a câmera", "estavel", "b", [], "Ver e ouvir", "Reduz a oscilação da cabeça, suaviza os giros e desliga o tremor da câmera."],
+	["Destacar a bola", "bola_visivel", "b", [], "Ver e ouvir", "Desenha um aro de alto contraste na bola e uma seta quando sai da tela em jogos de equipe."],
 	["Tremor da câmera", "tremor", "v", [], "Ver e ouvir", "Balanço da câmera nas batidas e quedas. Zero desliga."],
 	["Legendas dos sons", "legenda", "b", [], "Ver e ouvir", "Mostra em texto os sons que importam, como apito, trave e tiro de largada."],
 	["Ler menus e avisos em voz alta", "voz", "b", [], "Ver e ouvir", "Usa a voz do sistema para ler a opção escolhida e os avisos da prova."]]

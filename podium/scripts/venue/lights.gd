@@ -109,7 +109,11 @@ func _rig() -> void:
 		var aim := Vector3.DOWN * 2.5 + ax.cross(Vector3.UP).normalized() * side + ax * 0.35 * side
 		kl.basis = Basis.looking_at(aim.normalized(), ax)
 		kl.light_energy = kk * ((1.08 if i == 0 else 0.7) if keys.size() == 2 else 1.5)
-		kl.light_color = Color(1.0, 0.965, 0.91)
+		# A fileira de luz direta é mais quente que o recorte do lado oposto.
+		kl.light_color = Color(1.0,0.968,0.925) if i == 0 else Color(0.866,0.932,1.0)
+		kl.light_specular = 0.94 if i == 0 else 0.75
+		if q >= 2:
+			kl.light_angular_distance = 0.68 if i == 0 else 1.20
 		kl.shadow_enabled = true
 		kl.shadow_blur = 1.85 if q >= 2 else 2.6
 		if q >= 2:
@@ -135,7 +139,7 @@ func _rig() -> void:
 	# o céu do ginásio (teto com fileiras de lâmpadas) iluminava tudo por igual e apagava as sombras: agora ele só
 	# serve de reflexo, e o ambiente é uma luz baixa e fria que sobe do piso e da arquibancada
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.60, 0.60)
+	env.ambient_light_color = Color(0.55,0.60,0.68)
 	env.ambient_light_energy = 0.45
 	env.tonemap_exposure = 1.08
 	_haze(yc)
@@ -162,7 +166,8 @@ func _rig() -> void:
 			sp.spot_angle_attenuation = 1.6
 			sp.spot_attenuation = 0.9
 			sp.light_energy = kk * pow(dist, 0.9) * 0.13 * 8.0 / float(rows.size() * n)
-			sp.light_color = Color(1.0, 0.97, 0.92)
+			sp.light_color = Color(1.0,0.976,0.948).lerp(Color(0.88,0.94,1),float(k)/n)
+			sp.light_size = clampf(dist*0.021,0.15,0.61) if q >= 2 else 0.0
 			sp.light_specular = 1.0
 			sp.shadow_enabled = false
 			sp.light_volumetric_fog_energy = 1.6

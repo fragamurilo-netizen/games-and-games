@@ -6,8 +6,8 @@ const PATH := "user://podium.json"
 static var dry := false            # testes não gravam o progresso
 static var d := {"opcoes": {"dif": 1, "quality": 2, "fps": 0, "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0, "vibra": 0.8, "stick": 1.0, "dead": 0.18, "invert": false, "icons": 0,
 	"dur": 1, "cam": 0, "tremor": 1.0, "ritmo": 1.0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false,
-	"dicas": 1, "quadro": 0, "placas": 0.92, "calmo": false,
-	"replay": 0, "locutor": 0.8}, "controles": {}, "recordes": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}}
+	"estavel": false, "fov_pov": 1, "bola_visivel": false, "dicas": 1, "quadro": 0, "placas": 0.92, "calmo": false,
+	"replay": 0, "arena": true, "locutor": 0.8}, "controles": {}, "recordes": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}}
 
 
 ## O jogo já se chamou Pódio e gravava em outra pasta: traz o progresso de lá na primeira vez.
@@ -57,7 +57,10 @@ static func apply() -> void:
 	Ctl.toggle = bool(opt("alterna"))
 	Ctl.auto_run = bool(opt("corre"))
 	TvCam.mode = clampi(int(opt("cam")), 0, TvCam.MODES.size() - 1)
-	TvCam.shake_k = float(opt("tremor"))
+	TvCam.steady = bool(opt("estavel"))
+	TvCam.eye_angle = [62.0, 76.0, 89.0][clampi(int(opt("fov_pov")),0,2)]
+	TvCam.track_ball = bool(opt("bola_visivel"))
+	TvCam.shake_k = 0.0 if TvCam.steady else float(opt("tremor"))
 	Hud.contrast = bool(opt("contraste"))
 	Hud.voice = bool(opt("voz"))
 	Hud.tips = int(opt("dicas"))
@@ -65,6 +68,7 @@ static func apply() -> void:
 	Hud.plate = float(opt("placas"))
 	Hud.calm = bool(opt("calmo"))
 	Sfx.captions = bool(opt("legenda"))
+	Locutor.announcements = bool(opt("arena"))
 	Ctl.load_map(d["controles"])
 	if DisplayServer.get_name() != "headless":
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(opt("full")) else DisplayServer.WINDOW_MODE_WINDOWED

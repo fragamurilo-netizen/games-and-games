@@ -165,6 +165,7 @@ func _court_beach() -> void:
 	Stage.ground(self, "areia", Vector2(1600, 130), Vector3(0, -0.10, 27), {"col": Color("#c9b088"), "col2": Color("#b89c74")})
 	Stage.water(self, Vector2(3600, 2600), Vector3(0, -0.45, -1337), {}, 12.0)
 	Stage.lines(self, [["r", -4, -8, 4, 8]], 0.06, Color("#2457c8"), 0.035)
+	preload("res://scripts/venue/perimeter.gd").back(self,8.5,15.5,8)
 	Stage.stand(self, Vector3(-9.5, 0, -14), Vector3(-9.5, 0, 14), 12, {"seed": 4})
 	Stage.stand(self, Vector3(9.5, 0, 14), Vector3(9.5, 0, -14), 12, {"seed": 5})
 	Stage.stand(self, Vector3(8.5, 0, -15.5), Vector3(-8.5, 0, -15.5), 8, {"seed": 6})

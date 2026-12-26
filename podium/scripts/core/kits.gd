@@ -299,6 +299,11 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 	if not kind.trim_suffix("_azul") in ["natacao", "sunga", "collant", "collant_curto", "judogi", "dobok", "boxe", "neoprene", "esgrima", "mira", "arbitro", "hipismo", "luta", "praia", "polo", "peso", "colete", "vela", "skate", "remo"]:
 		k["sub"] = 0 if kind == "tecnico" else int(hash(cod + "s") % 5)
 		k["crest"] = 1.0
+		# A camisa reserva conserva o desenho e as cores originais do escudo.
+		k["team_code"] = code(cod)
+		k["team_primary"] = Person.col(cod, 0)
+		k["team_secondary"] = Person.col(cod, 1)
+		k["team_style"] = {"BRA": 0, "USA": 1, "ITA": 2, "JPN": 3, "FRA": 4, "GER": 5}.get(cod, posmod(hash("escudo:" + cod), 6))
 	k.merge(Extras.pick(kind, p), false)
 	return [sp, k]
 
@@ -314,6 +319,11 @@ static func _finish(sp: Dictionary, k: Dictionary, cod: String) -> void:
 		k["supplier"] = i + 1
 		k["brand_l"] = code(supplier.left(3))
 		k["brand_r"] = code(supplier.right(3))
+		preload("res://scripts/core/kit_art.gd").apply(k, cod)
+	else:
+		k["supplier"] = 0
+	# Ao trocar o uniforme do mesmo atleta não herdar uma arte do anterior.
+	k.merge({"crest": 0.0, "team_ratio": 0.0, "sponsor_ratio": 0.0})
 	var cloth := Vector3(1.0, 1.0, 0.69)
 	match cut:
 		Cut.GI: cloth = Vector3(1.53, 0.40, 1.0)         # trançado grosso

@@ -177,11 +177,13 @@ func _venue() -> void:
 		Stage.boards(self, Vector3(-x + 0.1, 0, 8), Vector3(-x + 0.1, 0, -HL - 3), 0.9, 1)
 		Stage.boards(self, Vector3(x - 0.1, 0, -HL - 3), Vector3(x - 0.1, 0, 8), 0.9, 2)
 		Stage.skyline(self, Vector3(0, 0, -190), 420)
+		preload("res://scripts/venue/perimeter.gd").back(self,x,9.0,9)
 	else:
 		Stage.sky(self, "interno", 40.0)
 		Stage.arena(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
 		Stage.ground(self, "lona", Vector2(HW * 2 + 8, HL * 2 + 8), Vector3.ZERO, {"col": Color("#1c2c6a"), "col2": Color("#1b2a65")})
 		Stage.ground(self, "madeira", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0))
+		preload("res://scripts/venue/perimeter.gd").court(self, HW+4.0, HL+4.0)
 	var it: Array = [["r", -HW, -HL, HW, 0.0 if half else HL]]
 	for s: float in ([-1.0] if half else [-1.0, 1.0]):
 		var hz := s * (HL - 1.575)
@@ -442,7 +444,7 @@ func _end_line(_from: Vector3) -> bool:
 				if float(m.data["blk"]) <= 0.0 or m.y <= 0.12 or m.dist(bp) > 1.15 or m.k < 0.0 or m.keys != Plays.BLOCK:
 					continue
 				var body := m.p + Vector3.UP * m.y
-				var hit := _block_contact(_from, bp, body, m.yaw, m.k, m.a.hip_h / 0.95)
+				var hit := _block_contact(_from, bp, body, m.yaw, m.k, m.a.hip_h / 0.95 * float(m.a.fitness().reach))
 				if not hit.is_finite():
 					continue
 				var normal := Vector3(hit.x - body.x, 0.12, hit.z - body.z).normalized()

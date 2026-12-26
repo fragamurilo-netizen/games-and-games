@@ -14,12 +14,14 @@ const BEARDS := {"":"Sem barba", "por_fazer":"Por fazer", "curta":"Curta", "chei
 	"bigode":"Bigode", "cavanhaque":"Cavanhaque", "queixo":"Queixo", "costeleta":"Costeletas", "sem_bigode":"Sem bigode"}
 const FABRIC := {-1:"Justo", 0:"Normal", 1:"Solto"}
 const HAIR := {"#100e0d":"Preto", "#26180f":"Café", "#402a20":"Castanho", "#67402c":"Avelã", "#814028":"Acaju",
-	"#a94f26":"Cobre", "#b68c58":"Mel", "#dcc48e":"Loiro", "#eddabe":"Platinado", "#80756b":"Grisalho"}
-const SKIN := {"#482d23":"Cacau", "#5d392b":"Café", "#704737":"Ébano", "#8b563d":"Canela", "#a26b48":"Bronze",
-	"#b57a58":"Âmbar", "#c88e69":"Mel", "#d69d7a":"Dourado", "#e1ad86":"Areia", "#eab498":"Pêssego",
-	"#efc3a6":"Marfim", "#f4d2bf":"Porcelana"}
+	"#a94f26":"Cobre", "#b68c58":"Mel", "#dcc48e":"Loiro", "#eddabe":"Platinado", "#80756b":"Grisalho",
+	"#c2bdb5":"Prata", "#ddb395":"Loiro rosé", "#7d2636":"Bordô", "#643548":"Ameixa",
+	"#584372":"Violeta", "#303e64":"Azul-noite", "#146160":"Petróleo", "#d7738c":"Rosa"}
+const SKIN := {"#34221c":"Ônix", "#40281f":"Mogno", "#482d23":"Cacau", "#5d392b":"Café", "#654035":"Umbra", "#704737":"Ébano", "#754836":"Cedro", "#7d4b3b":"Castanha", "#8b563d":"Canela", "#a26b48":"Bronze",
+	"#ab705b":"Argila", "#b57a58":"Âmbar", "#bf8668":"Caramelo", "#c88e69":"Mel", "#d69d7a":"Dourado", "#e1ad86":"Areia", "#eab498":"Pêssego",
+	"#edbaab":"Rosado", "#efc3a6":"Marfim", "#f0c9b4":"Baunilha", "#f4d2bf":"Porcelana"}
 const EYES := {"#231812":"Escuro", "#462818":"Castanho", "#74482b":"Mel", "#735329":"Âmbar", "#575936":"Avelã",
-	"#49644c":"Verde", "#637575":"Cinza", "#345474":"Azul", "#66829a":"Azul claro"}
+	"#49644c":"Verde", "#637575":"Cinza", "#345474":"Azul", "#66829a":"Azul claro", "#727d5f":"Oliva", "#467777":"Verde-água", "#394658":"Ardósia", "#735045":"Canela"}
 # Cada linha traz o rótulo e o campo. O terceiro valor indica uma lista de
 # escolhas ou os limites e o passo de um controle contínuo.
 const INK_STYLES := {-1:"Natural",0:"Sem tatuagem",1:"Faixas",2:"Manga inteira",3:"Meia manga",
@@ -32,18 +34,40 @@ const PANELS := {
 		["Cintura","genes.cintura",[-0.7,0.75,0.05]],["Quadril","genes.quadril",[-0.7,0.8,0.05]],["Coxas","porte.coxa",[-0.06,0.14,0.01]]],
 	"Rosto":[["Comprimento","retrato.face"],["Largura","genes.cabeca_larg"],["Maçãs do rosto","retrato.zigoma"],["Bochechas","genes.bochechas"],
 		["Mandíbula","genes.mandibula"],["Queixo","retrato.queixo"],["Projeção","genes.queixo_proj"],["Orelhas","genes.orelhas"],["Sardas","sardas",[0,1,0.05]]],
-	"Traços":[["Olhos","genes.olhos_tam"],["Distância dos olhos","genes.olhos_dist"],["Sobrancelhas","retrato.arco"],["Nariz","genes.nariz_larg"],
-		["Ponte nasal","retrato.ponte"],["Ponta do nariz","retrato.perfil"],["Boca","retrato.boca"],["Lábios","genes.labios"],["Cor dos lábios","labio",[0,1,0.05]]],
+	"Traços":[["Altura da cabeça","genes.rosto_comp"],["Profundidade","genes.cabeca_comp"],["Testa","genes.testa"],
+		["Têmporas","retrato.tempora"],["Altura das maçãs","genes.macas"],["Ângulo do maxilar","retrato.masseter"],
+		["Largura do queixo","genes.queixo"],["Abertura das orelhas","genes.orelhas_abertas"],["Cicatriz","cicatriz",[0.0,1.0,0.05]]],
 	"Cabelo":[["Corte","cabelo",CUTS],["Cor dos fios","cabelo_cor",HAIR],["Raiz e sobrancelha","barba_cor",HAIR],["Volume","retrato.volume"],
 		["Risca","retrato.risca"],["Ondulação","retrato.onda"],["Linha do cabelo","retrato.implantacao",[-0.0045,0.005,0.0005]],["Degradê","retrato.degrade",[0,1,0.05]]],
 	"Barba":[["Estilo","barba_tipo",BEARDS],["Cor natural","barba_cor",HAIR],["Comprimento","barba_comp",[0.002,0.030,0.001]],
 		["Densidade","barba",[0.2,1.0,0.05]],["Bigode","retrato.bigode"],["Costeletas","retrato.costeleta"],["Sombra","barba_rala",[0,1,0.05]]],
 	"Detalhes":[["Tatuagem","tatuagem",INK_STYLES],["Glúteos","genes.gluteo",[-0.34,0.70,0.02]],
-		["Posterior de coxa","porte.extensores",[-0.04,0.11,0.005]],["Caimento","caimento",FABRIC],["Uniforme","kit"]]
+		["Posterior de coxa","porte.extensores",[-0.04,0.11,0.005]],["Caimento","caimento",FABRIC],["Uniforme","kit"],["Folga extra","afastamento_mm",[0.0,6.0,0.5]]],
+	"Olhar":[["Tamanho dos olhos","genes.olhos_tam"],["Distância dos olhos","genes.olhos_dist"],["Inclinação","genes.olhos_incl"],
+		["Profundidade","genes.olhos_fundo"],["Dobra da pálpebra","genes.palpebra"],["Pálpebra em repouso","palpebra",[0.06,0.32,0.01]],
+		["Cor da íris","olhos",EYES],["Diâmetro da íris","retrato.iris"],["Anel da íris","retrato.limbo"]],
+	"Nariz":[["Largura","genes.nariz_larg"],["Comprimento","genes.nariz_comp"],["Ponte","retrato.ponte"],
+		["Curvatura","genes.nariz_ponte"],["Narinas","retrato.narina"],["Base central","retrato.columela"],["Largura da ponta","genes.nariz_ponta"],
+		["Projeção da ponta","retrato.perfil"],["Rotação da ponta","retrato.ponta"]],
+	"Boca":[["Largura","genes.boca_larg"],["Extensão dos cantos","retrato.boca"],["Altura dos cantos","retrato.cantos"],
+		["Lábio superior","genes.labio_sup"],["Lábio inferior","genes.labios"],["Cor dos lábios","labio",[0,1,0.05]],
+		["Arco do cupido","retrato.cupido"],["Sulco central","retrato.sulco"],["Covinhas","retrato.covinha"]],
+	"Expressão":[["Intensidade","retrato.expressao"],["Sorriso","retrato.sorriso"],["Assimetria do riso","retrato.assimetria"],
+		["Abertura do riso","retrato.risada"],["Movimento da testa","retrato.sobrolho"],["Ritmo das piscadas","retrato.piscar"],
+		["Firmeza do olhar","retrato.fixacao"],["Arco da sobrancelha","retrato.arco"],["Sobrancelhas","sobrancelha",[0,1,0.05]]],
+	"Variações":[["Nome completo","sortear_nome"],["Só o prenome","sortear_primeiro"],["Só o sobrenome","sortear_sobre"],
+		["Formato do rosto","sortear_forma"],["Olhos e sobrancelhas","sortear_olhar"],["Nariz e boca","sortear_boca"],
+		["Corte e textura","sortear_cabelo"],["Jeito de sorrir","sortear_sorriso"],["Visual completo","novo"]]
 }
-const MOODS := {"sereno":"Neutro", "feliz":"Sorriso", "concentrado":"Foco", "garra":"Garra", "euforia":"Euforia"}
+# Somente os controles deste grupo são substituídos, inclusive quando
+# outros atributos da pessoa também dependem da semente de geração.
+const RANDOM_PANELS := {"sortear_forma":[2,3], "sortear_olhar":[7], "sortear_boca":[8,9], "sortear_cabelo":[4]}
+const MOODS := {"sereno":"Neutro", "feliz":"Sorriso", "concentrado":"Foco", "garra":"Garra", "euforia":"Euforia",
+	"surpresa":"Surpresa", "emocionado":"Emoção", "ansioso":"Tensão", "exausto":"Cansaço", "frustrado":"Frustração",
+	"triste":"Tristeza", "esforco":"Esforço", "dor":"Dor"}
 const ZOOMS := ["Corpo", "Busto", "Rosto"]
 const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚÃÕÇ -"
+var _roll := RandomNumberGenerator.new()
 var index := 0
 var tab := 0
 var row := 0
@@ -74,6 +98,7 @@ func slot() -> String:
 
 
 func open(cod: String) -> void:
+	_roll.randomize()
 	country = cod
 	kits.clear()
 	for ev: Dictionary in DB.sports:
@@ -106,8 +131,18 @@ func choose(i: int) -> void:
 func _defaults(card: Dictionary) -> void:
 	var spec: Dictionary = card["spec"]
 	spec["tatuagem"] = int(spec.get("tatuagem", -1))
+	spec.merge({"afastamento_mm":0.0, "genes":{}, "porte":{}, "retrato":{}, "palpebra":0.18, "cicatriz":0.0, "sobrancelha":0.5})
 	spec["genes"].merge({"gluteo":0.0})
 	spec["porte"].merge({"extensores":0.0})
+	# Zero reproduz as feições anteriores ao editor avançado.
+	for field: Array in PANELS.values():
+		for item: Array in field:
+			var path: String = item[1]
+			if path.contains("."):
+				var group_data: Dictionary = spec[path.get_slice(".",0)]
+				var key := path.get_slice(".",1)
+				if not group_data.has(key):
+					group_data[key] = 0.0
 
 
 func generate(sd: int) -> Dictionary:
@@ -121,7 +156,7 @@ func generate(sd: int) -> Dictionary:
 
 func preview(st: Studio, h: Hud, _dt: float) -> Array:
 	# A touca e o capacete saem no close para revelar os fios.
-	var outfit := "atletismo" if tab in [2,3,4,5] else kind
+	var outfit := kind if tab in [0,1,6] else "atletismo"
 	var key := "editor|%d|%s" % [revision, outfit]
 	if key != st._want:
 		st.show_hero(key, draft.duplicate(true), outfit)
@@ -148,6 +183,8 @@ func rows() -> Array:
 
 
 func options(field: Array) -> Variant:
+	if str(field[1]).begins_with("sortear_"):
+		return null
 	match field[1]:
 		"kit": return kits
 		"traco":
@@ -175,6 +212,46 @@ func remember() -> void:
 	revision += 1
 
 
+func _randomize_group(path: String) -> void:
+	remember()
+	if path in ["sortear_nome", "sortear_primeiro", "sortear_sobre"]:
+		var delegation := Person.country(country)
+		var names := Person.pick_name(delegation, draft["sexo"], _roll)
+		for attempt in 6:
+			if (path == "sortear_sobre" or names[0] != draft["nome"]) and (path == "sortear_primeiro" or names[1] != draft["sobrenome"]):
+				break
+			names = Person.pick_name(delegation, draft["sexo"], _roll)
+		if path != "sortear_sobre":
+			draft["nome"] = names[0]
+		if path != "sortear_primeiro":
+			draft["sobrenome"] = names[1]
+		return
+	var fresh := generate(_roll.randi() % 1000000)
+	var sp: Dictionary = fresh["spec"]
+	if path == "novo":
+		draft["visual"] = fresh["visual"]
+		draft["spec"] = sp
+		return
+	if path == "sortear_sorriso":
+		for key: String in ["sorriso","assimetria","risada","covinha"]:
+			draft["spec"]["retrato"][key] = sp["retrato"][key]
+		mood = MOODS.keys().find("feliz")
+		return
+	for panel: int in RANDOM_PANELS[path]:
+		for field: Array in PANELS.values()[panel]:
+			var prop: String = field[1]
+			if prop in ["cabelo_cor", "barba_cor", "cicatriz", "sardas"]:
+				continue
+			if prop.contains("."):
+				var sub := prop.get_slice(".",1)
+				group(prop)[sub] = sp[prop.get_slice(".",0)][sub]
+			else:
+				group(prop)[prop] = sp[prop]
+	if path == "sortear_olhar":
+		draft["spec"]["sobrancelha"] = sp["sobrancelha"]
+		draft["spec"]["retrato"]["arco"] = sp["retrato"]["arco"]
+
+
 func adjust(d: int, ratio := -1.0) -> void:
 	var field: Array = rows()[row]
 	var path: String = field[1]
@@ -186,16 +263,20 @@ func adjust(d: int, ratio := -1.0) -> void:
 		buffer = draft[path]
 		cursor = 0
 		return
-	if path == "novo":
-		remember()
-		var fresh := generate(randi() % 1000000)
-		draft["visual"] = fresh["visual"]
-		draft["spec"] = fresh["spec"]
+	if path == "novo" or path.begins_with("sortear_"):
+		_randomize_group(path)
 		return
 	if path == "kit":
 		kind = kits.keys()[posmod(kits.keys().find(kind) + d, kits.size())]
 		zoom = 0
 		return
+	if tab == 10:
+		if key in ["sorriso", "assimetria", "risada"]:
+			mood = MOODS.keys().find("feliz")
+		elif key == "sobrolho":
+			mood = MOODS.keys().find("surpresa")
+		elif key == "expressao":
+			mood = MOODS.keys().find("garra")
 	remember()
 	if cfg is Dictionary:
 		var keys: Array = cfg.keys()
@@ -280,7 +361,7 @@ func keyboard(action: String) -> void:
 func step_tab(i: int) -> void:
 	tab = posmod(i, PANELS.size())
 	row = 0
-	zoom = [1,0,2,2,2,2,0][tab]
+	zoom = 1 if tab == 0 else (0 if tab in [1,6] else 2)
 	Hud.speak(PANELS.keys()[tab])
 
 
@@ -419,7 +500,8 @@ func draw(h: Hud) -> void:
 	var sp: Dictionary = p["spec"]
 	var name_x := right
 	h.text(Vector2(name_x,52*scale), Person.full(p), 38*scale,WHITE,"cartaz",0,1,w*0.43)
-	var meta := "%s   /   %d anos   /   %d cm" % [country,sp["idade"],roundi(sp["altura"]*100.0)]
+	var weight := Person.Physique.weight_kg(sp,p["sexo"]=="f")
+	var meta := "%s   /   %d anos   /   %d cm   /   %d kg" % [country,sp["idade"],roundi(sp["altura"]*100.0),weight]
 	h.text(Vector2(name_x,91*scale),meta,20*scale,GOLD,"texto_forte")
 	if not biography.is_empty():
 		h.clickables.clear()
@@ -431,15 +513,21 @@ func draw(h: Hud) -> void:
 		button(h,Rect2(x,foot,240*scale,58*scale),"historia","{back} Voltar",true)
 		return
 	if editing:
-		var tw := width / PANELS.size()
+		# Duas linhas deixam os doze títulos legíveis até na escala maior.
+		var tw := width / 6.0
 		for i in PANELS.size():
-			var rect := Rect2(x+tw*i,160*scale,tw,56*scale)
-			h.text(rect.get_center(),PANELS.keys()[i],21*scale,GOLD if tab==i else DIM,"texto_forte",0,0,tw-6)
+			var rect := Rect2(x+tw*(i%6),(135+(i/6)*43)*scale,tw,43*scale)
+			if tab == i:
+				h.slab(rect.grow(-2 * scale), Color(GOLD,0.15),5*scale)
+			h.text(rect.get_center(),PANELS.keys()[i],20*scale,GOLD if tab==i else DIM,"texto_forte",0,0,tw-6)
 			h.draw_rect(Rect2(rect.position.x, rect.end.y-4*scale,tw-2,4*scale),GOLD if tab==i else Brand.INK2)
 			h.clickables.append([rect,"aba%d"%i])
 		var fields := rows()
+		var rhythm := 44.0 if tab == 1 else 55.0
 		for i in fields.size():
-			draw_field(h, fields[i],i, Rect2(x, (235+i*55)*scale,width,51*scale),scale)
+			draw_field(h, fields[i],i, Rect2(x, (235+i*rhythm)*scale,width,(rhythm-4)*scale),scale)
+		if tab == 1:
+			_fitness(h,sp,x,width,scale)
 		var key_text := "{l}{r} aba    {up}{down} opção    {left}{right} ajustar    {ok} escolher"
 		h.hint_at(Vector2(x,760*scale),key_text,17*scale,DIM)
 	else:
@@ -477,6 +565,20 @@ func draw(h: Hud) -> void:
 		dialog(h,scale)
 
 
+func _fitness(h: Hud, spec: Dictionary, x: float, width: float, s: float) -> void:
+	var scores := Person.Physique.fitness(spec)
+	var labels := ["Aceleração","Potência","Agilidade","Alcance","Resistência","Equilíbrio"]
+	var keys := ["acceleration","power","agility","reach","endurance","balance"]
+	h.text(Vector2(x+8*s,651*s),"Efeito das proporções na prova",19*s,GOLD,"texto_forte",-1)
+	for i in keys.size():
+		var v := snappedf(100.0*(float(scores[keys[i]])-1.0),0.1)
+		var txt := ("%+.1f%%" % v).replace(".",",") if absf(v)>0.01 else "0%"
+		var w := width/3.0
+		var origin := Vector2(x+(i%3)*w,(675+(i/3)*33)*s)
+		h.text(origin+Vector2(8,8)*s,labels[i],18*s,DIM,"texto",-1,0,w*0.62)
+		h.text(origin+Vector2(w-12*s,8*s),txt,18*s,Brand.GREEN if v>0 else WHITE,"texto_forte",1,0,w*0.32)
+
+
 func draw_field(h: Hud, field: Array, i: int, r: Rect2, s: float) -> void:
 	var path: String = field[1]
 	var cfg: Variant = options(field)
@@ -490,7 +592,7 @@ func draw_field(h: Hud, field: Array, i: int, r: Rect2, s: float) -> void:
 	else:
 		h.draw_rect(Rect2(x,r.end.y,w,1),Color(WHITE,0.12))
 	h.text(Vector2(x+17*s,y),field[0],22*s,c,"texto_forte",-1,0,w*0.405)
-	var label := str(val) if path != "novo" else "Sortear"
+	var label := "Sortear" if path == "novo" or path.begins_with("sortear_") else str(val)
 	var cap := w*0.39
 	var center := x+w*0.715
 	if cfg is Dictionary:
@@ -510,7 +612,9 @@ func draw_field(h: Hud, field: Array, i: int, r: Rect2, s: float) -> void:
 		cap = w*0.165
 		label = "%d" % roundi(u*100)
 		match path:
+			"cicatriz": label = "Sem" if u < 0.01 else "%d" % roundi(u * 20.0)
 			"idade": label = "%d anos" % val
+			"afastamento_mm": label = ("%.1f mm" % val).replace(".",",")
 			"altura": label = "%d cm" % roundi(float(val)*100)
 			"barba_comp": label = "%d mm" % roundi(float(val)*1000)
 			"retrato.implantacao": label = ("%+.1f mm" % (float(val)*1000)).replace(".",",")

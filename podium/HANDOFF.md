@@ -3,6 +3,38 @@
 Atualizado em 25/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **152 provas de 49 esportes**, masculino e feminino.
 
+### Arena, primeira pessoa e perfis individuais
+
+A sexta etapa parte de `8da47ca7`. No jogo, V ou um clique no analógico direito alterna
+seis câmeras. A primeira pessoa usa os olhos do atleta ativo. O futebol abre o campo
+de visão ao conduzir e simplifica o placar. Cenas dirigidas e miras de precisão conservam
+a lente própria. As opções de estabilização e destaque da bola são independentes.
+
+- `TeamSport` calcula a trajetória de condução, escolhe o pé pela posição da bola e
+  ajusta o tornozelo na passada. Após a pose, aproxima a representação da bola da
+  chuteira em até 17,5 cm. A correção visual preserva a posição usada por regras e IA.
+- `Physique.fitness` distribui seis modificadores em torno de 1, com desvio máximo de 4%.
+  Alcance, aceleração, potência, agilidade, equilíbrio e resistência variam conforme as
+  medidas. As rotinas de movimento e algumas ações específicas leem esses valores.
+  O editor tem doze abas. Confira Corpo, Detalhes, Expressão e Variações ao testar
+  um perfil salvo. Há repertórios de nomes para 66 delegações e variações de rosto,
+  gestos e traços dentro de cada delegação.
+- `NetRope` usa fios tubulares perto da câmera. Os nós vêm da mesma simulação da
+  rede distante. `Perimeter` fecha os fundos dos estádios e acrescenta equipamento
+  à beira da quadra e nos parques. `AthleteShot` escolhe o material ou a troca de
+  olhares na entrada e acompanha a reação na vitória quando há um plano disponível.
+- Pele e tecido reagem à umidade e à flexão. O jogador pode ajustar a folga da roupa
+  de 0 a 6 mm. Confira as axilas, a virilha e o cós em poses extremas. Os limites
+  da simulação ainda permitem interseções. Para usar os PNGs pessoais da seleção
+  consulte `tools/UNIFORMES-WINDOWS.txt`. As estampas distribuídas são fictícias.
+- O som da arena combina novos ambientes externos e internos, a explosão da torcida e
+  dez avisos de alto-falante em português brasileiro. Os avisos gerados no Sound têm
+  transcrição em `data/comentarios.json`. A opção Chamadas da arena controla a locução local.
+- A verificação automática inclui `portrait_test`, `effort_test`, `athlete_shot_test`,
+  `net_detail_test` e `control_contact_test`. Para fotos dos dois últimos, use por exemplo
+  `bash tools/run.sh --foto control_contact_test --out=/tmp/toque`. Em `play_test`,
+  `--cam=4` ativa primeira pessoa e `--cam=5` ativa a vista tática.
+
 ### Rivalidade, equipamento e controle
 
 A quinta etapa parte de `de177044`. A Rivalidade em Prova livre compara a classificação da prova

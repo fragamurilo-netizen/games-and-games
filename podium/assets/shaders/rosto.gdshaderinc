@@ -27,8 +27,12 @@ void rosto(inout vec3 v, inout vec3 n, vec3 t, vec4 c2) {
 	if (solta + dot(abs(expr_a) + abs(expr_b) + abs(expr_c) + abs(expr_d), vec4(1.0)) < 0.002) {
 		return;
 	}
+	// A textura de cada sorriso já inclui 30% do volume da bochecha.
+	// Ao sorrir dos dois lados, desconta a parcela já somada. Mantém
+	// a elevação e evita estufar as duas maçãs como se soprasse.
+	float cheeks = 0.29 * expr_d.w - 0.23 * min(expr_c.x, expr_c.y);
 	float w[16] = {mix(solta, 1.0, expr_a.x) * expr_k.x, mix(solta, 1.0, expr_a.y) * expr_k.x, expr_a.z, expr_a.w, expr_b.x, expr_b.y, expr_b.z, expr_b.w,
-		expr_c.x, expr_c.y, expr_c.z, expr_c.w, expr_d.x, expr_d.y, expr_d.z, expr_d.w};
+		expr_c.x, expr_c.y, expr_c.z, expr_c.w, expr_d.x, expr_d.y, expr_d.z, cheeks};
 	int id = int(c2.w + 0.5);
 	ivec2 c = ivec2(id % 1024, id / 1024);
 	vec3 dp = vec3(0.0);

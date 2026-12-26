@@ -567,6 +567,12 @@ func _place(i: int, dt: float) -> void:
 		return
 	var a := ath[i]
 	var v := float(r["v"])
+	# A água continua na pele e na malha depois da transição do triatlo.
+	if str(stages[0]["modo"]) == "swim":
+		var wet := 1.0 if st == 0 else float(r.get("water",1.0))*exp(-dt*(0.013+v*0.0024))
+		r["water"] = wet
+		if absf(wet-float(a.body.get("cloth_water",0.0))) > 0.02:
+			a.set_wetness(wet)
 	match S["modo"]:
 		"run":
 			if S.has("c"):

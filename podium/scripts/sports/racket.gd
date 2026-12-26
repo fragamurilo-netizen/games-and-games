@@ -251,6 +251,7 @@ func _court_tenis(title: String) -> void:
 	Stage.ground(self, "quadra_azul", Vector2(10.97, 23.77), Vector3(0, 0.006, 0), {"col": Color("#2f62c0"), "col2": Color("#2b5ab2")})
 	Stage.lines(self, [["r", -5.485, -11.885, 5.485, 11.885], ["l", -4.115, -11.885, -4.115, 11.885], ["l", 4.115, -11.885, 4.115, 11.885], ["l", -4.115, -6.4, 4.115, -6.4], ["l", -4.115, 6.4, 4.115, 6.4], ["l", 0, -6.4, 0, 6.4]], 0.06, Color.WHITE, 0.012)
 	Stage.net(self, Vector3(-6.4, 0, 0), Vector3(6.4, 0, 0), 1.07, 0.05, 0.06, Color(0.95, 0.95, 0.95), 0.156)
+	preload("res://scripts/venue/perimeter.gd").back(self,11.0,19.0,13)
 	Stage.stand(self, Vector3(12, 0, -19), Vector3(-12, 0, -19), 20)
 	Stage.stand(self, Vector3(-11, 0, -18), Vector3(-11, 0, 18), 18, {"seed": 4})
 	Stage.stand(self, Vector3(11, 0, 18), Vector3(11, 0, -18), 18, {"seed": 5})

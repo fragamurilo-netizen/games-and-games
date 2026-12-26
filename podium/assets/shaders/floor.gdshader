@@ -11,6 +11,7 @@ uniform float rel_k = 0.0;       // força
 uniform float rel_a = 0.0;       // quanto a altura escurece
 uniform float rel_r = 0.0;       // quanto o canal B mexe na aspereza (mapas mat_*)
 uniform float rastelo = 0.0;     // areia (4): sulcos de rastelo, 0 a 1
+uniform int park = 0;
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -81,6 +82,14 @@ void fragment() {
 		c *= 1.0 - 0.30 * risco * mid;
 		float fosco = smoothstep(0.52, 0.75, fb(p * 0.45 + 17.0));
 		r += 0.10 * fosco + 0.2 * risco;
+		// Verniz polido pelo tráfego. As áreas sob a cesta e nos giros
+		// têm reflexos mais largos do que as faixas externas.
+		float traffic = 1.0-smoothstep(1.1,4.8,length(vec2(p.x,abs(p.y)-11.2)));
+		float wear = smoothstep(0.28,0.74,fb(p*vec2(0.71,0.34)+2.75));
+		r += (0.026+traffic*0.090)*wear;
+		c *= 1.0-0.048*wear*traffic;
+		CLEARCOAT = 0.23*(1.0-jn);
+		CLEARCOAT_ROUGHNESS = clamp(r*1.32,0.15,0.65);
 	} else if (kind == 4) {
 		c = mix(col, col2, fb(p * 1.3) * 0.6);
 		// grãos de tipos diferentes (claros, rosados, escuros) e manchas mais úmidas
@@ -111,6 +120,30 @@ void fragment() {
 		float man = smoothstep(0.62, 0.85, fb(p * 0.5 + 21.0));
 		c *= 1.0 - 0.16 * man;
 		r = 0.80 - 0.18 * man + 0.1 * jn;
+		if (park != 0) {
+			// Pintura esportiva na transição. As faixas seguem a altura
+			// do coping e o concreto preserva as marcas duplas das rodas.
+			float cap = park==2 ? 2.10 : (park==3 ? 2.50 : (p.y<0.0 ? 2.80 : 1.90));
+			float depth = cap - wp.y;
+			float worn = 0.60 + 0.39*smoothstep(0.2,0.5,fb(p*14.0)+0.12*man);
+			float stripe = 1.0-smoothstep(0.019,0.036,abs(depth-0.32));
+			float lip = 1.0-smoothstep(0.18,0.22,depth);
+			float along = (abs(p.x)>8.0 && abs(p.y)<11.0 ? p.y : p.x)+0.58*depth;
+			vec3 ink = mix(vec3(0.015,0.072,0.16),vec3(0.014,0.50,0.54),step(0.72,fract(along*0.71)));
+			c = mix(c,ink,worn*lip);
+			c = mix(c,vec3(0.94,0.39,0.065),worn*stripe);
+			if (park==1) {
+				float stairs = step(abs(p.x),3.08)*step(-4.1,p.y)*step(p.y,-1.12);
+				float edge = 1.0-smoothstep(0.065,0.094,abs(abs(p.x)-2.24));
+				c = mix(c,ink,worn*edge*stairs);
+			}
+			vec2 curve = vec2(p.x+0.43*sin(p.y*0.49),p.y+0.62*sin(p.x*0.57));
+			float trail = abs(fract(curve.x*0.47+curve.y*0.31)-0.5);
+			float marks = (1.0-smoothstep(0.004,0.018,abs(trail-0.032)))*smoothstep(0.48,0.68,fb(p*0.92));
+			float buff = smoothstep(0.28,0.75,fb(curve*0.38+2.1));
+			c *= 1.0-0.24*marks*mid-0.08*buff;
+			r = clamp(r-0.21*buff-0.09*lip,0.34,0.9);
+		}
 	} else if (kind == 6) {
 		c = mix(col, col2, fb(p * 0.7));
 		c *= 1.0 + (n(p * 30.0) - 0.5) * 0.35 * mid;

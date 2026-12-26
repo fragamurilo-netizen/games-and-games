@@ -2,7 +2,7 @@ class_name Manner
 extends RefCounted
 ## O jeito de cada um: o mesmo movimento gravado sai diferente em cada corpo. Porte, traço e semente do atleta mudam a
 ## inclinação do tronco, o balanço dos braços e dos ombros e a cabeça; o cansaço dobra o corpo, derruba os braços e
-## pesa na respiração. Só mexe da coluna para cima: pés, mãos presas a objetos e bola continuam onde estavam.
+## pesa na respiração. A perna livre varia no ar. Apoios, mãos presas a objetos e bola conservam seus alvos.
 
 const Bn := preload("res://scripts/athlete/bones.gd")
 
@@ -26,6 +26,13 @@ var wide := 0.0          # braços afastados do corpo (rad): costas largas e gen
 var bend := 1.0          # cotovelo
 var tilt := 0.0          # cabeça de lado (rad)
 var uneven := 0.0        # diferença entre os dois braços
+var cadence := 1.0      # frequência da passada para a mesma velocidade
+var knee := 0.0          # subida da coxa e recuperação do calcanhar (rad)
+var heel := 0.0
+var arc := 0.0           # mão perto ou longe da linha central
+var gesture_rate := 1.0
+var openness := 0.5      # amplitude de gestos dirigidos à arquibancada
+var _breath_rate := 1.0
 var _w := 0.0
 var _br := 0.0
 var _set := false
@@ -37,7 +44,7 @@ func read(info: Dictionary, spec: Dictionary) -> void:
 	if info.is_empty():
 		return
 	var rg := RandomNumberGenerator.new()
-	rg.seed = int(info.get("semente", 7)) + 1213
+	rg.seed = int(info.get("visual", info.get("semente", 7))) + 1213
 	var t: Array = TRAIT.get(str(info.get("traco", "calmo")), TRAIT["calmo"])
 	var fat := float(spec.get("gordura", 0.25))
 	var mus := float(spec.get("musculo", 0.6))
@@ -50,6 +57,16 @@ func read(info: Dictionary, spec: Dictionary) -> void:
 	tilt = deg_to_rad(rg.randfn(0.0, 1.4))
 	uneven = rg.randfn(0.0, 0.05)
 	_br = rg.randf()
+	var frame: Dictionary = spec.get("porte", {})
+	var prop := float(frame.get("pernas", 0.0)) / 0.018
+	var quad := float(frame.get("quadriceps", 0.0))
+	cadence = clampf(rg.randfn(1.0 - 0.014 * prop, 0.023), 0.95, 1.05)
+	knee = deg_to_rad(clampf(rg.randfn(17.0 * quad, 2.9), -3.5, 6.5))
+	heel = deg_to_rad(clampf(rg.randfn(1.5 * prop, 3.7), -5.0, 6.5))
+	arc = deg_to_rad(rg.randf_range(-4.8, 4.8))
+	gesture_rate = clampf(rg.randfn(0.69 + 0.31 * float(t[2]), 0.073), 0.84, 1.17)
+	openness = clampf(rg.randf_range(0.04, 0.94) + 0.70 * (float(t[2]) - 1.0), 0.0, 1.0)
+	_breath_rate = rg.randf_range(0.91, 1.12)
 
 
 static func _x(p: Pose, b: int, a: float) -> void:
@@ -81,16 +98,46 @@ func sprint(a: Athlete, speed: float) -> void:
 		var lift := Quaternion(Vector3.BACK, sg * deg_to_rad(3.5 + 2.5 * drive) * k)
 		p.q[sh] = p.q[sh] * lift
 		var q := Quaternion(Vector3.BACK, sg * deg_to_rad(4.0)) * Quaternion(Vector3.RIGHT, -upper)
-		var fore := Quaternion(Vector3.RIGHT, -upper - elbow) * Quaternion(Vector3.BACK, -sg * deg_to_rad(13.0 + 11.0 * drive))
+		var fore := Quaternion(Vector3.RIGHT, -upper - elbow) * Quaternion(Vector3.BACK, -sg * (deg_to_rad(13.0 + 11.0 * drive) + arc * drive))
 		p.q[sh + 1] = p.q[sh + 1].slerp((chest * p.q[sh]).inverse() * q, k)
 		p.q[sh + 2] = p.q[sh + 2].slerp(q.inverse() * fore, k)
 		p.q[sh + 3] = p.q[sh + 3].slerp(Quaternion(Vector3.RIGHT, deg_to_rad(5.0)), k)
 
 
+## Calcula a folga do tênis pelo tornozelo e pela ponta, sem uma segunda
+## solução de IK. Preserva a direção do pé ao variar coxa e panturrilha.
+func _stride(a: Athlete, w: float) -> void:
+	var p := a.pose
+	for s in 2:
+		if a._lk_on[s] or a.ik.has("pe_e" if s == 0 else "pe_d"):
+			continue
+		var i := Bn.COXA_E if s == 0 else Bn.COXA_D
+		var toe := Bn.DEDOS_PE_E + s
+		var root := p.q[0]
+		var thigh := root * p.q[i]
+		var shin := thigh * p.q[i + 1]
+		var foot := shin * p.q[i + 2]
+		var h := p.hip.y * a.hip_h + (root * ((a.gp[i] as Vector3) - (a.gp[0] as Vector3))).y
+		h += (thigh * ((a.gp[i + 1] as Vector3) - (a.gp[i] as Vector3))).y
+		h += (shin * ((a.gp[i + 2] as Vector3) - (a.gp[i + 1] as Vector3))).y
+		var tip := h + (foot * ((a.gp[toe] as Vector3) - (a.gp[i + 2] as Vector3))).y
+		var gap := minf(h - (a.gp[i + 2] as Vector3).y, tip - (a.gp[toe] as Vector3).y)
+		var free := smoothstep(0.048, 0.19, gap / a.hip_h) * w
+		if free < 0.001:
+			continue
+		var front := smoothstep(-0.18, 0.62, (thigh * Vector3.DOWN).z)
+		var flex := (thigh * Vector3.DOWN).angle_to(shin * Vector3.DOWN)
+		var lift := -knee * front * free
+		var curl := heel * (1.0 - 0.55 * front) * free * smoothstep(0.24, 0.82, flex) * (1.0 - smoothstep(2.22, 2.53, flex))
+		_x(p, i, lift)
+		_x(p, i + 1, curl)
+		p.q[i + 2] = (root * p.q[i] * p.q[i + 1]).inverse() * foot
+
+
 ## on: se o movimento de agora aceita o jeito (corrida, caminhada, espera); arms: quanto os braços estão livres;
 ## run: velocidade (m/s); tired, pant: 0 a 1.
 func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
-	if not _set:
+	if not _set and not a.info.is_empty():
 		read(a.info, a.spec)
 	_w = move_toward(_w, 1.0 if on else 0.0, dt * 3.5)
 	if _w <= 0.0:
@@ -99,6 +146,8 @@ func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 	var w := smoothstep(0.0, 1.0, _w)
 	var c := smoothstep(0.15, 0.85, a.cansaco) * w
 	var still := 1.0 - smoothstep(1.0, 4.0, run)
+	if on and run > 2.4 and not a.root_motion and a.overlay == "" and _set:
+		_stride(a, w * smoothstep(2.4, 7.2, run) * (1.0 - 0.42 * c))
 	# tronco: o cansado dobra para a frente e o queixo cai, mas o olhar procura o horizonte
 	var fwd := lean * w + deg_to_rad(8.0 + 4.0 * still) * c
 	_x(p, Bn.COLUNA, fwd * 0.45)
@@ -110,7 +159,7 @@ func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 	p.q[Bn.PEITO] = Quaternion.IDENTITY.slerp(p.q[Bn.PEITO], clampf(sk, 0.6, 1.5))
 	# respiração: forte em quem cansou e parou
 	var air := maxf(a.arfar, a.cansaco * 0.8)
-	_br += dt * lerpf(0.27, 0.72, air)
+	_br += dt * lerpf(0.27, 0.72, air) * _breath_rate
 	var b := sin(_br * TAU) * (0.25 + air) * (0.35 + 0.65 * still) * w
 	_x(p, Bn.PEITO, deg_to_rad(-2.4) * b)
 	_x(p, Bn.PESCOCO, deg_to_rad(1.8) * b)
@@ -119,9 +168,11 @@ func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 		var sh: int = Bn.OMBRO_E if s == 0 else Bn.OMBRO_D
 		p.q[sh] = p.q[sh] * Quaternion(Vector3.BACK, sg * deg_to_rad(2.4) * b - sg * deg_to_rad(3.0) * c)
 		var k := w * arms
-		if k < 0.01 or a.held[s]:
+		if k < 0.01 or a.held[s] or a.ik.has("mao_e" if s == 0 else "mao_d"):
 			continue
 		var up: int = sh + 1
+		var wrist := arc * k * sg * (1.0 - still)
+		p.q[up + 2] = p.q[up + 2] * Quaternion(Vector3.UP, wrist)
 		var g := 1.0 + (swing + uneven * sg - 1.0) * k - 0.14 * c * arms
 		p.q[up] = Quaternion(Vector3.BACK, sg * (wide * k + deg_to_rad(4.0) * c * arms)) * Quaternion.IDENTITY.slerp(p.q[up], g)
 		p.q[up + 1] = Quaternion.IDENTITY.slerp(p.q[up + 1], 1.0 + (bend - 1.0) * k - 0.10 * c * arms)

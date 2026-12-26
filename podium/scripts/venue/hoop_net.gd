@@ -9,7 +9,7 @@ var _last := Vector3.ZERO
 var _seen := false
 
 
-func build(r_top := 0.235, r_bot := 0.125, h := 0.42, n := 8) -> void:
+func build(r_top := 0.235, r_bot := 0.125, h := 0.42, n := 12) -> void:
 	for i in n:
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
@@ -17,7 +17,7 @@ func build(r_top := 0.235, r_bot := 0.125, h := 0.42, n := 8) -> void:
 		var B := Vector3(cos(a1) * r_top, -0.02, sin(a1) * r_top)
 		var C := Vector3(cos(a1) * r_bot, -h, sin(a1) * r_bot)
 		var D := Vector3(cos(a0) * r_bot, -h, sin(a0) * r_bot)
-		var p := NetCloth.make(self, A, B, C, D, {"cell": 0.046, "folga": 1.0, "barriga": 0.0, "malha": 0.14, "presa": "c", "cor": Color(0.98, 0.98, 0.98)})
+		var p := NetCloth.make(self, A, B, C, D, {"aro":true,"cell": 0.046, "folga": 1.0, "barriga": 0.0, "malha": 0.14, "presa": "c", "cor": Color(0.98, 0.98, 0.98)})
 		NetCloth.nets.erase(p)
 		panels.append(p)
 
@@ -66,5 +66,6 @@ func strike(pos: Vector3, velocity: Vector3, strength: float) -> void:
 				continue
 			var depth := n.uvs[k].y
 			var weight := 1.0 - 0.55 * smoothstep(0.045, 0.34, Vector2(n.H[k].x - center.x, n.H[k].z - center.z).length())
-			var pull := Vector3.DOWN * clampf(absf(incoming.y), 2.0, 6.0) * 0.7 + axis * 0.4
+			var expand := Vector3(n.H[k].x,0,n.H[k].z).normalized()
+			var pull := expand * 1.35 * sin(PI*depth) + Vector3.DOWN * clampf(absf(incoming.y), 2.0, 6.0) * 0.7 + axis * 0.4
 			n.Q[k] -= pull * (strength * weight * depth * n._last_dt)

@@ -4,6 +4,7 @@ extends Node
 ## (assets/sons/voz), encaixadas numa fila. Repara no que acontece olhando a prova; os esportes não chamam nada.
 
 const PASTA := "res://assets/sons/voz/"
+static var announcements := true
 static var volume := 0.8
 
 var _fila: Array = []
@@ -45,6 +46,19 @@ func fala(ks: Array, urgente := false) -> void:
 static func bridge(key: String, gap := 18.0) -> void:
 	if Sfx._live() and Sfx.I.locutor != null:
 		Sfx.I.locutor._studio(key, gap)
+
+
+## O mesmo microfone e a mesma fila evitam duas frases ao mesmo tempo.
+## A chamada expira junto com o lance em vez de ficar aguardando.
+func _pa(key: String) -> bool:
+	var name_key := "pa_" + key
+	if not announcements or volume <= 0.01 or _p.playing or not _fila.is_empty() or _pausa > 0.0:
+		return false
+	if _visto.has(name_key) or not existe(name_key):
+		return false
+	_visto[name_key] = true
+	fala([name_key])
+	return true
 
 
 func _studio(key: String, gap: float) -> bool:
@@ -103,6 +117,8 @@ func ouve(s: Sport) -> void:
 			key = "intro_pool"
 		_studio(key, 20.0)
 	if s.phase != "play":
+		if s.phase == "intro" and s.pt > 4.0:
+			_pa("partida" if s is TeamSport else ("entrada" if s is Duel else "preparem"))
 		return
 	if s.interval_active():
 		if not _visto.has("pausa"):
@@ -110,16 +126,30 @@ func ouve(s: Sport) -> void:
 			_studio("break_tie" if s.pts[0] == s.pts[1] else "break_adv", 9.0)
 		var elapsed := _hora - float(_visto["pausa"])
 		if elapsed > 5.4 and elapsed < 6.0 and s.intermission.length >= 10.0:
-			_studio("restart", 10.0)
+			if not _pa("segundo" if s.kind == "futebol" and s.per <= 1 else "retorno"):
+				_studio("restart", 10.0)
 		return
 	if _visto.has("pausa"):
 		_visto.erase("pausa")
 		_studio("return_play", 15.0)
+	if s is TeamSport and s.live and s.st == "jogo" and s.T_reg > 0 and s.tm < s.T_reg:
+		var minutes: float = (1.0-s.tm/s.T_reg)*float(s.C["min"])
+		if minutes > 0.62 and minutes <= 1.0 and s.T_reg/float(s.C["min"]) >= 3.5:
+			_pa("minuto")
+	elif s.ev["script"] == "race_pace" and s.ev["id"] in ["800m","800m_f","keirin","keirin_m"] and not s.run.is_empty():
+		var remain: float = s.total_len()-s.total_done(s.run[s.me])
+		var lap := 250.0 if str(s.ev["id"]).begins_with("keirin") else 400.0
+		if remain <= lap and remain > lap*0.80:
+			_pa("volta")
+	if s.hype >= 0.97 and s.t > 16 and not (s is TeamSport and s.st != "jogo"):
+		_pa("publico")
 	if s is Duel:
 		var d := s as Duel
 		if d.live and str(_visto.get("fase", "")) != d.stage:
 			_visto["fase"] = d.stage
 			fala(["fase_" + d.stage])
+		if d.stage == "f" and d.live and s.t < 8.0:
+			_pa("finalistas")
 	match str(s.ev.get("script", "")):
 		"race_track":
 			var st := str(s.get("state"))
@@ -152,6 +182,6 @@ func podio(rows: Array) -> void:
 	cala()
 	_hora = 0.0
 	# nos mesmos tempos da câmera da cerimônia (game.gd, _pod_cam)
-	_agenda = [[0.3, ["cerimonia"]]]
+	_agenda = [[0.08, ["pa_podio"]]] if announcements else [[0.3, ["cerimonia"]]]
 	for i in range(mini(3, rows.size()) - 1, -1, -1):
 		_agenda.append([[8.7, 6.1, 3.5][i], [["ouro", "prata", "bronze"][i], "pais_" + str(rows[i]["p"]["pais"])]])

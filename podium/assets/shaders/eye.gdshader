@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
+uniform vec2 iris_shape = vec2(0.0); // diâmetro e contraste do contorno
 uniform float iris_seed = 0.0;
 uniform vec3 iris_col : source_color = vec3(0.25, 0.14, 0.08);
 #include "athlete_light.gdshaderinc"
@@ -89,7 +90,7 @@ void fragment() {
 		vec3 side = normalize(eye_side);
 		vec2 sight = vec2(dot(VIEW, side), dot(VIEW, cross(axis, side)));
 		vec2 iris = UV2 - sight * (0.105 * (1.0 - smoothstep(0.22, 0.59, r)));
-		r = length(iris) * 0.89;
+		r = length(iris) * (0.89 - 0.075 * iris_shape.x);
 		ang = atan(iris.y, iris.x);
 		// íris: fibras radiais, anel claro junto da pupila e anel escuro na borda
 		// Padrão estável por pessoa, com pequenas diferenças entre os olhos.
@@ -99,7 +100,13 @@ void fragment() {
 		vec3 ic = pigment * mix(1.55, 0.74, smoothstep(0.16, 0.5, r));
 		ic *= 0.70 + 0.65 * fib;
 		ic = mix(ic, pigment * 1.62 + vec3(0.07, 0.05, 0.01), (1.0 - smoothstep(0.19, 0.30, r)) * 0.5);
-		ic *= 1.0 - 0.78 * smoothstep(0.39, 0.52, r);
+		// Linha irregular junto à pupila, com fibras mais claras entre
+		// as criptas. Desaparece progressivamente nos planos abertos.
+		float detail = 1.0 - smoothstep(0.025, 0.089, fwidth(r));
+		float ring = 0.31 + 0.053 * (fib - 0.5);
+		float crypt = 1.0 - smoothstep(0.003, 0.036, abs(r - ring));
+		ic *= 1.0 + detail * crypt * (fib * 1.26 - 0.37);
+		ic *= 1.0 - (0.66 + 0.22 * iris_shape.y) * smoothstep(0.395 + 0.033 * fib, 0.52, r);
 		// A luz que atravessa a córnea se concentra na parte inferior da íris.
 		float crescent = smoothstep(0.01, 0.38, -UV2.y) * (1.0 - smoothstep(0.37, 0.53, r));
 		ic += (ic * 0.38 + vec3(0.018, 0.012, 0.006)) * crescent;

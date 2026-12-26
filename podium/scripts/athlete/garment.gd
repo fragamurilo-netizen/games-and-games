@@ -286,6 +286,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	var off := (0.0026 if part == 1 else (0.0034 if part == 0 else 0.004)) * u
 	if slack == 0.0:
 		off += (0.0028 if fit > 0 else 0.00085) * fit * u
+	# Distância extra à pele, em milímetros. Não muda a largura do
+	# decote, o comprimento da peça nem a amplitude da simulação.
+	var extra := clampf(float(o.get("afastamento_mm", 0.0)), 0.0, 6.0) * 0.001
 	var hem_y := crotch + (minf(hem, 0.06) - 0.03) * torso
 	for r in nc:
 		var i := cage[r]
@@ -320,6 +323,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				y -= (0.010 - 0.007 * sin(th)) * k * u
 				# As costas são mais compridas, com fendas laterais mais curtas.
 				y += (0.008 * pow(absf(cos(th)), 8.0) - 0.010 * maxf(0.0, -sin(th))) * k * u
+			rad += extra
 			C[r] = Vector3(cos(th) * rad, y, cz + sin(th) * rad)
 			# As estampas partem do mesmo ponto na fileira original e na aba.
 			c0[r] = Vector4(p.x / float(L["sh_x"]), p.z - float(L["neck_z"]), 0, 0)
@@ -350,13 +354,18 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				cut = minf(cut, (rr / u) + (0.039 if belt else 0.012) * slack + 0.005)
 				var want := (cut + 0.004 * fit + 0.002) * u * (1.0 - taper * smoothstep(0.5, 1.0, al))
 				if rr > 1e-4:
-					var ease := (0.003 + 0.006 * slack) * u
+					var ease := (0.0045 + 0.006 * slack) * u
 					q = q.lerp(on + dv / rr * maxf(rr + ease, want), smoothstep(0.0, 0.16, al))
 				free = smoothstep(0.0, maxf(minf(sleeve, 0.7), 0.12), al) * (0.012 + 0.026 * slack)
 				# Punho duplo. Nas mangas longas a costura fecha o corte.
 				var cuff := 1.0 - smoothstep(0.0, 0.044, absf(sleeve - al))
 				q += N[i] * cuff * 0.0032 * u
-				free *= (1.0 - 0.65 * cuff) / maxf(fabric.x, 1.0)
+				free *= (1.0 - 0.68 * cuff) / maxf(fabric.x, 1.0)
+				# O cotovelo dobra dentro da manga. A manga longa tem
+				# margem para fechar, sem prender a boca do quimono.
+				var elbow := 1.0 - smoothstep(0.015, 0.107, absf(al - 0.5))
+				q += N[i] * (0.003 * u * elbow)
+				free *= 1.0 - 0.32 * elbow
 			elif part == 0:
 				var d := Vector2(p.x, p.z - cz)
 				var rr2 := d.length()
@@ -417,8 +426,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				var cuff := 1.0 - smoothstep(0.0, 0.035, absf(leg - al2))
 				q += N[i] * (0.004 * u) * cuff
 				# Leve rebaixo da entreperna, sem esticar o cós para baixo.
-				var rise := (1.0 - smoothstep(0.0, 0.095, absf(p.x) / u)) * (1.0 - smoothstep(0.0, 0.18, absf(t)))
-				q.y -= rise * u * 0.032 * slack
+				var rise := (1.0 - smoothstep(0.0, 0.106, absf(p.x) / u)) * (1.0 - smoothstep(0.0, 0.18, absf(t)))
+				q.y -= rise * u * 0.026 * slack
 				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) * (1.0 if leg < 0.6 else 0.55) + 0.006 * smoothstep(0.16, 0.0, t)
 				free *= 1.0 - 0.70 * (1.0 - smoothstep(0.03, 0.16, absf(leg - al2)))
 		if not front.is_empty() and arm[i] < 0.35 and p.z > 0.0:
@@ -441,10 +450,10 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var border := (0.985 - deep * lerpf(1.0 - f * f, 1.0 - f, neck.y) - t) * torso
 			var roll := (1.0 - smoothstep(0.0, 0.029, absf(border - 0.005))) * (1.0 - smoothstep(neck.z, neck.z + 0.14, ax))
 			if sleeve < 0.0:
-				var strap := lerpf(1.35, neck.w, smoothstep(0.70, 0.86, t))
+				var strap := lerpf(1.18, neck.w, smoothstep(0.622, 0.842, t)) - c0[r].z * 0.16
 				roll = maxf(roll, 1.0 - smoothstep(0.0, 0.09, absf(ax - strap)))
 			# A costura da gola puxa a malha até a base do pescoço.
-			var collar := smoothstep(0.90, 0.985, t) * (1.0 - smoothstep(0.45, 0.68, ax))
+			var collar := smoothstep(0.875, 0.982, t) * (1.0 - smoothstep(0.45, 0.68, ax))
 			q = q.lerp(p + N[i] * (0.0032 * u), collar)
 			q += N[i] * roll * (0.008 if belt else 0.003) * u
 			free *= (1.0 - 0.7 * roll) * (1.0 - collar)
@@ -468,12 +477,26 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var crease := 0.69 * sin(phase) + 0.31 * sin(phase * 1.73 + 0.7)
 			var room := maxf((q - p).dot(N[i]) - 0.004 * u, 0.0)
 			q += N[i] * maxf(-room, amplitude * crease)
+		# Margem de contato calculada na normal do corpo, inclusive
+		# quando a curva da peça aponta em outra direção. A bainha
+		# justa continua apoiada e o tecido solto mantém seu volume.
+		var safety := 0.0027 if slack == 0.0 else 0.0040
+		if arm[i] > 0.5:
+			safety += 0.0017 + 0.0023 * (1.0 - smoothstep(0.0, 0.12, absf(c1[r].x - sleeve)))
+		elif part == 0 and sleeve < 0.0:
+			var armhole := smoothstep(0.46, 0.75, absf(c0[r].x)) * smoothstep(0.59, 0.77, t)
+			safety += 0.0043 * armhole
+			free *= 1.0 - 0.67 * armhole
+		elif part == 1:
+			safety += 0.0021 * (1.0 - smoothstep(0.0, 0.16, absf(c1[r].y - 0.495)))
+		var base := (q - p).dot(N[i])
+		q += N[i] * (maxf(0.0, safety * u - base) + extra)
 		C[r] = q
 		# a camisa para um pouco antes da pele na altura do calção, que passa por baixo
 		var keep := lerpf(0.010, 0.003, smoothstep(0.20, 0.35, t)) if part == 0 and arm[i] < 0.5 else 0.003
 		if part == 1 and slack > 0.0:
 			keep += 0.012 * (1.0 - smoothstep(0.030, 0.14, absf(leg - c1[r].y)))
-		keep *= u
+		keep = maxf(keep, safety) * u + extra
 		ex[r] = Vector2(free * u, maxf((q - p).dot(N[i]) - keep, 0.0))
 	# mistura fixa: gaiola para malha lisa
 	var n: int = tp["n"]

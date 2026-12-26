@@ -8,10 +8,21 @@ PODIUM - versão 1.1 para Windows
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
 
+Durante a disputa, V ou um clique no analógico direito alterna entre TV, Próxima, Alta,
+No atleta, 1ª pessoa e Tática. A visão em primeira pessoa acompanha o atleta em ação.
+Cenas de apresentação, replays e miras de precisão mantêm seus próprios enquadramentos.
+Em Opções, escolha a lente em 1ª pessoa. Em Acessibilidade, experimente Estabilizar a câmera
+e Destacar a bola. Nos jogos de equipe, o destaque inclui uma seta quando a bola sai da tela.
+Para controlar os avisos de alto-falante entre as falas da narração, use Chamadas da arena.
+
 Em Meus atletas, escolha uma das seis vagas e use Enter para criar ou editar. Z e C mudam de aba.
 Use as setas para escolher e ajustar, Tab ou o mouse para girar, V para o enquadramento e N para a expressão.
 Q desfaz uma alteração. E salva e ativa o atleta. Na lista, Q abre sua história e E alterna entre seu atleta
 e a escalação automática. A aba Detalhes inclui dez desenhos de tatuagem. A prova determina o uniforme e os equipamentos. Você escolhe o caimento.
+
+A aba Corpo mostra como suas escolhas influenciam aceleração, potência, agilidade,
+alcance, resistência e equilíbrio. Em Detalhes, ajuste a folga do uniforme em milímetros.
+O arquivo UNIFORMES.txt explica como usar suas próprias artes nos uniformes de cada seleção.
 
 Na lista de Prova livre, clique no modo ou use Tab, View (Xbox), Create (PlayStation) ou menos (Nintendo).
 - Competição usa a dificuldade e o ritmo das suas opções.

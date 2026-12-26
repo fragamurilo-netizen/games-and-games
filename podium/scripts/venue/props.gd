@@ -636,8 +636,22 @@ static func board_text(d: Dictionary, key: String, text: String, pos := Vector2.
 		l.text = text
 
 
+## A grua pode subir acima do telão. Tire toda a estrutura do quadro
+## nesse plano, inclusive o texto e os cabos que cortariam a quadra.
+class OverheadScreen extends Node3D:
+	var bottom := 0.0
+
+	func _process(_dt: float) -> void:
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			visible = to_local(cam.global_position).y < bottom
+
+
 ## Telão central pendurado no teto (cubo de quatro faces com anel de LED embaixo, treliça e cabos de aço).
-static func jumbotron(parent: Node3D, c: Vector3, s := 4.2, title := "JOGOS MUNDIAIS 2028") -> Array:
+static func jumbotron(venue: Node3D, c: Vector3, s := 4.2, title := "JOGOS MUNDIAIS 2028") -> Array:
+	var parent := OverheadScreen.new()
+	parent.bottom = c.y - 0.31 * s - 0.58
+	venue.add_child(parent)
 	var b := Build.new()
 	b.color(DARK, 0.5).mat("metal_pintado")
 	b.rbox(c, Vector3(s + 0.3, s * 0.62, s + 0.3), 0.05)

@@ -266,6 +266,13 @@ static func _shape(spec: Dictionary) -> Array:
 	var q := {"fem": fem, "idade": float(spec.get("idade", 25)), "altura": H, "musculo": float(spec.get("musculo", 0.7)),
 		"gordura": float(spec.get("gordura", 0.35)), "etnia": spec.get("etnia", {"caucasian": 1.0}), "genes": spec.get("genes", {}),
 		"busto": spec.get("busto", -0.35)}
+	# A malha da bochecha também participa do sorriso e do esforço.
+	# Reserva espaço para a contração sem achatar maçãs salientes.
+	var face_genes: Dictionary = q["genes"].duplicate()
+	var cheek := float(face_genes.get("bochechas", 0.0))
+	face_genes["bochechas"] = cheek * (0.32 if cheek > 0.0 else 0.78)
+	face_genes["macas"] = 0.72 * float(face_genes.get("macas", 0.0))
+	q["genes"] = face_genes
 	var P := MhBase.morph(MhBase.target_weights(q))
 	var skin: Dictionary = MhBase._parts["pele"]
 	var sv: PackedInt32Array = skin["v"]
@@ -778,14 +785,27 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("eixo_perna", ap)
 	skin.set_shader_parameter("arm_axis_x", Vector3((L["sh_l"] as Vector3).x, (L["el_l"] as Vector3).x, (L["wr_l"] as Vector3).x))
 	skin.set_shader_parameter("leg_axis_x", Vector3((L["hp_l"] as Vector3).x, (L["kn_l"] as Vector3).x, (L["an_l"] as Vector3).x))
+	var frame: Dictionary = spec.get("porte", {})
+	var traits: Dictionary = spec.get("genes", {})
+	var phase := float(spec.get("retrato", {}).get("fase", 0.0))
+	var soft := clampf(float(spec.get("gordura", 0.3)), 0.0, 1.0)
+	var tone := clampf(float(spec.get("musculo", 0.7)), 0.0, 1.0)
+	# Microtextura individual, estável no movimento. As depressões perdem
+	# relevo quando a pele está esticada, mesmo em atletas de grande porte.
+	var dimples := clampf(0.63 * soft + 0.18 * sin(phase * 4.0) + (0.34 if fem else 0.10), 0.04, 0.95)
+	skin.set_shader_parameter("derme", Vector4(phase, dimples, 0.72 + 0.26 * cos(phase * 3.0), tone * (1.0 - soft * 0.61)))
 	if Gfx.at(Gfx.ALTA):
-		# músculo que incha: fino em quem é magro, cheio em quem é forte
-		var mass := lerpf(0.0045, 0.0110, clampf(float(spec.get("musculo", 0.7)), 0.0, 1.0)) * float(L["H"]) / 1.75 * (0.8 if fem else 1.0)
+		var mass := lerpf(0.0036, 0.0112, tone) * float(L["H"]) / 1.75 * (1.0 - 0.42 * soft)
+		var shape := Vector4(1.0 + 0.20 * float(traits.get("m_bracos", 0.0)),
+			1.0 + 1.8 * float(frame.get("quadriceps", 0.0)),
+			1.0 + 1.6 * float(frame.get("extensores", 0.0)),
+			1.0 + 1.45 * float(frame.get("panturrilha", 0.0)))
 		for m: ShaderMaterial in kits:
 			m.set_shader_parameter("eixo_braco", ab)
 			m.set_shader_parameter("eixo_perna", ap)
 		for m: ShaderMaterial in [skin] + kits:
 			m.set_shader_parameter("massa", mass)
+			m.set_shader_parameter("volume", shape.clampf(0.75, 1.25))
 	for kit in kits:
 		kit.set_shader_parameter("dobras", Build.relief("dobras"))
 		kit.set_shader_parameter("malha", Build.relief("malha"))
@@ -835,7 +855,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fur.set_shader_parameter("beard_col", beard_col)
 	skin.set_shader_parameter("beard_col", beard_col)
 	fur.set_shader_parameter("dens", clampf(float(spec.get("barba", 0.8)), 0.55, 1.0))
-	var coils: bool = hairn in ["afro", "crespo_curto", "crespo_alto", "cacheado"] or (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6
+	var coils: bool = hairn in ["afro", "crespo_curto", "crespo_alto", "cacheado"] or float(portrait.get("onda", 0.0)) > 0.72
 	fur.set_shader_parameter("crespo", 1.0 if coils else 0.0)
 	skin.set_shader_parameter("shod", 1.0 if bool(spec.get("tenis", true)) else 0.0)
 	var fios := ShaderMaterial.new()
@@ -866,6 +886,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				em.set_shader_parameter("jaw", FineHead.mouth["angulo"])
 				em.set_shader_parameter("iris_col", _c(spec.get("olhos", "#4a2c18")))
 				var genes: Dictionary = spec.get("genes", {})
+				em.set_shader_parameter("iris_shape", Vector2(float(portrait.get("iris", 0.0)), float(portrait.get("limbo", 0.0))))
 				em.set_shader_parameter("iris_seed", float(genes.get("olhos_incl", 0.0)) * 21.1 + float(genes.get("olhos_tam", 0.0)) * 71.4)
 				m = em
 			"pelo": m = fur
@@ -933,28 +954,47 @@ static func _hair_proc(tx: Texture2D) -> float:
 	return lerpf(1.0, 0.18, smoothstep(0.015, 0.06, sd))
 
 
-## Quanto cada junta está dobrada, para o músculo inchar (athlete.gdshaderinc). Lê a pose que está no esqueleto, então
-## vale também no replay. last: [Vector4, Vector4] do quadro anterior, mudado aqui; só manda o que mudou de verdade.
-static func flex(b: Dictionary, last: Array) -> void:
+## Mede no esqueleto final, depois da IK e também no replay. A velocidade
+## angular distingue a flexão da extensão mesmo quando o ângulo é igual.
+## Os últimos ângulos brutos não dependem do limiar de envio ao shader.
+static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0) -> void:
 	var sk: Skeleton3D = b["skeleton"]
 	var gp: Array = b["bones"]
 	var a := Vector4.ZERO
 	var c := Vector4.ZERO
+	var angles := Vector4.ZERO
+	var load := Vector4(0.0, 0.0, clampf(effort, 0.0, 1.0), 0.0)
 	for s in 2:
 		var arm := Bn.BRACO_E if s == 0 else Bn.BRACO_D
 		var leg := Bn.COXA_E if s == 0 else Bn.COXA_D
-		a[s] = smoothstep(0.35, 2.1, _bend(sk, gp, arm))
-		a[s + 2] = smoothstep(0.25, 1.9, _bend(sk, gp, leg))
-		# pé esticado empurra o chão com a panturrilha; coxa à frente puxa pelo quadríceps
+		angles[s] = _bend(sk, gp, arm)
+		angles[s + 2] = _bend(sk, gp, leg)
+		a[s] = smoothstep(0.35, 2.1, angles[s])
+		a[s + 2] = smoothstep(0.25, 1.9, angles[s + 2])
 		c[s] = smoothstep(0.05, 0.75, sk.get_bone_pose_rotation(leg + 2).get_euler().x)
 		c[s + 2] = smoothstep(0.25, 0.9, (sk.get_bone_pose_rotation(leg) * Vector3.DOWN).z) * 0.8
+		var upper := sk.get_bone_pose_rotation(arm - 1) * sk.get_bone_pose_rotation(arm)
+		load[s] = smoothstep(-0.95, 0.20, (upper * Vector3.DOWN).y)
+	var first := last.size() != 6
+	var drive := Vector4.ZERO
+	if first:
+		last.assign([a, c, drive, load, angles, drive])
+	elif dt > 0.0 and dt <= 0.16:
+		var rate := (angles - (last[4] as Vector4)) / (dt * 8.0)
+		drive = (last[5] as Vector4).lerp(rate.clampf(-1.0, 1.0), 1.0 - exp(-dt * 17.0))
+	last[4] = angles
+	last[5] = drive
 	var mi: MeshInstance3D = b["mesh"]
-	if (last[0] as Vector4).distance_squared_to(a) > 0.0002:
-		last[0] = a
-		mi.set_instance_shader_parameter("dobra", a)
-	if (last[1] as Vector4).distance_squared_to(c) > 0.0002:
-		last[1] = c
-		mi.set_instance_shader_parameter("forca", c)
+	_flex_param(mi, last, 0, &"dobra", a, first)
+	_flex_param(mi, last, 1, &"forca", c, first)
+	_flex_param(mi, last, 2, &"impulso", drive, first)
+	_flex_param(mi, last, 3, &"carga", load, first)
+
+
+static func _flex_param(mi: MeshInstance3D, last: Array, i: int, key: StringName, value: Vector4, first: bool) -> void:
+	if first or (last[i] as Vector4).distance_squared_to(value) > 0.0002:
+		last[i] = value
+		mi.set_instance_shader_parameter(key, value)
 
 
 ## Ângulo entre o osso i e o seguinte, em radianos (0 = reto).

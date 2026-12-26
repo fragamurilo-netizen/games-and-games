@@ -26,7 +26,7 @@ layout(push_constant, std430) uniform Pc {
 	float time;
 	float rows;
 	float grav;
-	vec4 fabric;  // rigidez, arrasto, umidade, reservado
+	vec4 fabric;  // rigidez, arrasto, absorção, água externa
 } pc;
 
 const uint NONE = 0xffffffffu;
@@ -71,7 +71,8 @@ void main() {
 	// O pano úmido ganha massa, adere mais ao corpo e cede menos ao vento.
 	float damp = pc.fabric.z;
 	float stiffness = pc.fabric.x;
-	float maxd = r0.w * (1.0 - 0.24 * damp);
+	float water = pc.fabric.w;
+	float maxd = r0.w * (1.0 - 0.24 * damp - 0.10 * water);
 	if (pc.step == 0u) {
 		vec4 w = unpackUnorm4x8(skin[i].y);
 		uvec4 b = uvec4(skin[i].x & 255u, (skin[i].x >> 8) & 255u, (skin[i].x >> 16) & 255u, skin[i].x >> 24);
@@ -84,8 +85,12 @@ void main() {
 		}
 		s /= max(dot(w, vec4(1.0)), 1e-4);
 		m = normalize(m);
-		vec3 old = tg[i * 2u].xyz;
-		tg[i * 2u] = vec4(s, 1.0);
+		vec3 old = pc.fresh == 1u ? s : tg[i * 2u].xyz;
+		// Corrida e mudança de direção: o contato transmite parte do
+		// deslocamento à roupa antes de calcular a força do vento.
+		float speed = length(s - old) / max(pc.dt, 1e-4);
+		float contact = smoothstep(1.8, 9.4, speed) * (1.0 - smoothstep(0.045, 0.095, maxd));
+		tg[i * 2u] = vec4(s, contact);
 		tg[i * 2u + 1u] = vec4(m, 0.0);
 		if (pc.fresh == 1u) {
 			pa[i] = vec4(s, 1.0);
@@ -102,7 +107,7 @@ void main() {
 		vec3 vs = s - old;                          // andar do corpo neste passo
 		// Atrito por segundo e mola com passo implícito. A 60 Hz mantêm
 		// a resposta do molde, sem prender a barra em telas de 120 Hz.
-		float friction = 3.71 * stiffness + 5.6 * damp;
+		float friction = 3.71 * stiffness + 5.6 * damp + 3.9 * water + 7.0 * contact;
 		v = mix(vs, v, exp(-friction * pc.dt));
 		vec3 vel = v / max(pc.dt, 1e-4);
 		// ar: vento, corrida e pequenas rajadas
@@ -110,9 +115,14 @@ void main() {
 		vec3 rel = pc.wind - vel;
 		float rl = length(rel);
 		float vn = dot(rel, m);
-		float drag = pc.fabric.y * (1.0 - damp * 0.45);
+		float drag = pc.fabric.y * (1.0 - damp * 0.45 - water * 0.22);
 		vec3 pressure = m * (0.42 * vn * abs(vn) + g * rl * rl * 0.43) + rel * 0.35;
 		vec3 acc = vec3(0.0, -pc.grav, 0.0) + pressure * drag;
+		// A água que chega de fora aproxima a malha da pele em toda a
+		// área de contato. As abas sem corpo por baixo continuam livres.
+		if (water > 0.0 && fract(r1.w) < 0.985) {
+			acc -= m * (water * 8.3);
+		}
 		float al = length(acc);
 		acc *= min(1.0, 140.0 / max(al, 1e-3));
 		x += v + acc * pc.dt * pc.dt;
@@ -169,10 +179,16 @@ void main() {
 		vec3 m = tg[i * 2u + 1u].xyz;
 		float gap = fract(r1.w);
 		if (gap < 0.985) {
-			float sd = dot(x - s, m) + gap * 0.25;
-			if (sd < 0.0) {
-				x -= m * sd;
-			}
+			// Limita o deslizamento separadamente da folga normal.
+			// Evita que um punho, debrum ou bainha migre para o lado
+			// oposto da articulação numa passada curta e veloz.
+			float contact = tg[i * 2u].w;
+			float room = gap * 0.25;
+			float lift = dot(x - s, m);
+			vec3 slide = x - s - m * lift;
+			float travel = (0.008 + 0.73 * room + 0.22 * maxd) * (1.0 - 0.33 * contact - 0.12 * damp);
+			slide *= min(1.0, travel / max(length(slide), 1e-5));
+			x = s + slide + m * max(lift, -room * (1.0 - 0.19 * contact));
 		}
 		float k = floor(r1.w) / 64.0;   // entra aos poucos abaixo do quadril
 		if (k > 0.0) {

@@ -135,7 +135,7 @@ static func hoop(parent: Node3D, s: float, HL: float, RIM: float, o: Dictionary 
 	led.emission_energy_multiplier = 0.0
 	var ln := lb.node(led, false)
 	hn.add_child(ln)
-	# rede: oito tiras de pano presas no aro, que balançam quando a bola passa (HoopNet)
+	# rede: doze tiras de pano presas no aro, que balançam quando a bola passa (HoopNet)
 	var nd := HoopNet.new()
 	nd.position = Vector3(0, RIM, hz)
 	hn.add_child(nd)

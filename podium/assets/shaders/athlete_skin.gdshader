@@ -28,6 +28,7 @@ uniform sampler2D pele_relevo : filter_linear_mipmap_anisotropic, repeat_disable
 uniform sampler2D pele_zonas : filter_linear_mipmap, repeat_disable;
 uniform sampler2D pele_fina : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float suor = 0.0;           // 0 seco .. 1 pingando
+uniform vec4 derme = vec4(0.0, 0.3, 0.8, 0.5); // fase, microdepressões, pigmentação e definição
 uniform float esforco = 0.0;        // sangue no rosto
 uniform float vincos = 0.0;         // rugas que ficam mesmo com o rosto parado (idade)
 uniform float cicatriz = 0.0;       // semente da cicatriz no rosto; 0 = sem
@@ -87,6 +88,36 @@ vec2 gotas(vec2 p, float quanto) {
 uniform vec2 folgas = vec2(0.0);    // folga da camisa e do calção
 
 #include "athlete_accessories.gdshaderinc"
+
+// Marcas ancoradas à pele de repouso. A celulite produz sombra rasante,
+// sem pintar pontos escuros. O filtro retira detalhes menores que um pixel.
+float relevo_corpo(inout vec3 cor, float pixel) {
+	vec2 p = vec2(c0.x * face_dims.x + c0.y * 0.57, c1.z * torso_m - c0.y * 0.35);
+	p += vec2(0.17, 0.27) * derme.x;
+	float costas = 1.0 - smoothstep(-0.055, 0.046, c0.y - ink_axis(eixo_perna, min(c1.y, 0.5)));
+	float lado = smoothstep(0.46, 0.91, abs(c0.x));
+	float thigh = smoothstep(0.02, 0.16, c1.y) * (1.0 - smoothstep(0.30, 0.45, c1.y));
+	float zona = mix(thigh * max(0.75 * lado, costas), 0.27 * gomo(c1.x, 0.29, 0.11), c0.z);
+	float height = 0.0;
+	if (zona > 0.001) {
+		float field = noise2(p * 46.0) * 0.67 + noise2(p.yx * 91.0) * 0.33;
+		float cells = smoothstep(0.45, 0.83, field);
+		height = -0.00065 * cells * derme.y * zona * (1.0 - 0.58 * min(1.0, tensa));
+	}
+	// Pequenos nevos de diâmetro e intensidade distintos.
+	vec2 uv = p * 19.0;
+	vec2 tile = floor(uv);
+	float r = hash2(tile + 5.9);
+	if (r < 0.17 * derme.z) {
+		vec2 origin = 0.14 + 0.72 * vec2(hash2(tile + 19.0), hash2(tile + 11.3));
+		vec2 delta = (fract(uv) - origin) * vec2(1.0, 1.23);
+		float aa = clamp(pixel * 19.0, 0.008, 0.08);
+		float radius = 0.017 + 0.022 * hash2(tile);
+		float spot = (1.0 - smoothstep(radius - aa, radius + aa, length(delta))) * (1.0 - smoothstep(0.0015, 0.004, pixel));
+		cor *= 1.0 - spot * vec3(0.38, 0.46, 0.49);
+	}
+	return height * (1.0 - smoothstep(0.0030, 0.008, pixel));
+}
 
 void fragment() {
 	float ct = cover_top();
@@ -237,6 +268,14 @@ void fragment() {
 		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
 		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
 		float poro = mix(0.55, 1.25, zona.b);
+		float px = max(length(dFdx(VERTEX)), length(dFdy(VERTEX)));
+		float irregular = 0.0;
+		if (hw < 0.01 && px < 0.008 && abs(c1.w) < 0.2) {
+			irregular = relevo_corpo(c, px);
+		}
+		// A malha muda de silhueta. A normal acompanha a inclinação do volume.
+		NORMAL = sobe(NORMAL, VERTEX, irregular + tensa * massa * (0.63 + 0.25 * derme.w));
+		c *= 1.0 + vec3(0.046, -0.033, -0.060) * tensa * esforco;
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(fi.rg, 1.0), 0.95 * poro * lado);
 		c *= 1.0 + (fi.b - 0.5) * 0.34 * poro;
 		// Melanina em pequenas ilhas e vasos mais difusos, em escalas
@@ -251,7 +290,6 @@ void fragment() {
 		c *= 1.0 + 0.16 * clamp(curva, 0.0, 1.0);
 		c *= mix(vec3(0.70, 0.52, 0.47), vec3(1.0), smoothstep(0.15, 0.85, rel.b));
 		rough = mix(0.62, 0.40, zona.a) + (fi.a - 0.5) * 0.22;
-		float molhado = clamp(max(wet, suor), 0.0, 1.0);
 		if (hw > 0.0) {
 			float hx = abs(c0.x) * face_dims.x;
 			float dy = (c1.z - eye_t) * torso_m;
@@ -334,19 +372,23 @@ void fragment() {
 		float lower = 1.0 - smoothstep(-0.003, 0.002, (c1.z - eye_t) * torso_m + face_dims.z);
 		c *= 1.0 - 0.16 * lipm * (1.0 - lower);
 		rough = mix(rough, mix(0.51, 0.38, lower), lipm * 0.85);
-		// suor: primeiro o brilho nas partes oleosas, depois as gotas
-		brilho = clamp(molhado * (0.45 + 0.75 * zona.a), 0.0, 1.0);
-		if (suor > 0.05) {
-			vec2 gp = suv * mix(1.95, 1.0, hw) * 560.0 * vec2(1.0, 0.8);
+		// A película de água cobre o corpo. O suor se concentra nas
+		// zonas oleosas e em áreas mais quentes, inclusive nas têmporas.
+		float oleo = clamp(0.36 + 0.78 * zona.a + 0.16 * hw, 0.0, 1.0);
+		float filme = max(wet * 0.95, suor * oleo);
+		brilho = clamp(filme * (0.97 + 0.16 * (pigment.b - 0.5)), 0.0, 1.0);
+		rough = mix(rough, 0.25, brilho * 0.73);
+		if (max(suor, wet) > 0.05) {
+			vec2 gp = suv * mix(1.95, 1.0, hw) * 520.0 * vec2(1.0, 0.8) + derme.x;
 			float perto = 1.0 - smoothstep(0.25, 0.7, max(fwidth(gp.x), fwidth(gp.y)));
 			if (perto > 0.0) {
-				vec2 go = gotas(gp, smoothstep(0.1, 1.0, suor) * smoothstep(0.35, 0.95, zona.a) * 0.42) * perto;
-				NORMAL = sobe(NORMAL, VERTEX, go.x * 0.00028);
-				rough = mix(rough, 0.08, go.y);
+				float beads = max(0.28 * wet, smoothstep(0.10, 1.0, suor) * smoothstep(0.31, 0.93, zona.a) * 0.48);
+				vec2 go = gotas(gp, beads) * perto;
+				NORMAL = sobe(NORMAL, VERTEX, go.x * 0.00034);
+				rough = mix(rough, 0.16, go.y);
 				brilho = max(brilho, go.y);
 			}
 		}
-		rough = mix(rough, 0.26, brilho * 0.62);
 		c *= 1.0 - 0.10 * brilho;
 	}
 	if (goela > 0.0) {

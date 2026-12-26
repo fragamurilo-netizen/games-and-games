@@ -44,6 +44,7 @@ const STANCE := {
 }
 
 var a: Athlete
+var _fit: Dictionary
 var p := Vector3.ZERO
 var v := Vector3.ZERO
 var y := 0.0                       # altura do salto
@@ -102,6 +103,7 @@ var _pin_k := -1.0
 
 func _init(p_a: Athlete, pos: Vector3, p_yaw := 0.0) -> void:
 	a = p_a
+	_fit = a.fitness()
 	p = pos
 	goal = pos
 	yaw = p_yaw
@@ -222,13 +224,20 @@ func step(dt: float, anim := true) -> void:
 	var d := Vector3(goal.x - p.x, 0, goal.z - p.z)
 	var want := d.normalized() * minf(top, d.length() * 5.0) if d.length() > 0.04 and not freeze else Vector3.ZERO
 	var v0 := v
+	# Aceleração e frenagem variam entre atletas. Mantemos o tempo das
+	# ações com contato marcado, os saltos e a velocidade final de cada prova.
+	var free := not busy() and not freeze and _j0 < 0.0
+	var start := acc * (float(_fit.acceleration) if free else 1.0)
+	var brake := acc * (float(_fit.balance) if free else 1.0)
+	var agility := float(_fit.agility) if free else 1.0
 	if inert:
 		if y <= 0.02:
 			var L := d.length()
-			want = d.normalized() * minf(top * pace, sqrt(2.0 * acc * 0.75 * L)) if L > 0.06 and not freeze else Vector3.ZERO
-			_push(want, dt)
+			want = d.normalized() * minf(top * pace, sqrt(2.0 * brake * 0.75 * L)) if L > 0.06 and not freeze else Vector3.ZERO
+			_push(want, dt, start, brake, agility)
 	elif y <= 0.02:
-		v = v.move_toward(want, acc * dt)
+		var rate := start if want.length_squared() > v.length_squared() else brake
+		v = v.move_toward(want, rate * dt)
 	p += v * dt
 	if k >= 0.0:
 		k += dt * k_spd
@@ -249,7 +258,7 @@ func step(dt: float, anim := true) -> void:
 		if Vector2(f.x, f.z).length() > 0.15:
 			want_yaw = atan2(f.x, f.z)
 	var yaw0 := yaw
-	yaw = lerp_angle(yaw, want_yaw, 1.0 - exp(-dt * turn))
+	yaw = lerp_angle(yaw, want_yaw, 1.0 - exp(-dt * turn * agility))
 	if dt > 0.0:
 		_yv = lerpf(_yv, wrapf(yaw - yaw0, -PI, PI) / dt, 1.0 - exp(-dt * 30.65))
 	a.position = Vector3(p.x, p.y + y, p.z)
@@ -416,17 +425,17 @@ func _shuffle(r: Dictionary, dt: float, steps := true) -> void:
 
 
 ## Muda a velocidade como um corpo de verdade: a arrancada enfraquece perto do máximo e a curva depende do atrito.
-func _push(want: Vector3, dt: float) -> void:
+func _push(want: Vector3, dt: float, start: float, brake: float, agility: float) -> void:
 	var sp := v.length()
 	if sp < 0.6:
-		v = v.move_toward(want, acc * dt)
+		v = v.move_toward(want, start * dt)
 		return
 	var f := v / sp
 	var dv := want - v
 	var al := dv.dot(f)
 	var side := dv - f * al
-	al = clampf(al, -acc * 1.1 * dt, acc * lerpf(1.0, 0.45, clampf(sp / 8.0, 0.0, 1.0)) * dt)
-	v += f * al + side.limit_length(grip_v * dt)
+	al = clampf(al, -brake * 1.1 * dt, start * lerpf(1.0, 0.45, clampf(sp / 8.0, 0.0, 1.0)) * dt)
+	v += f * al + side.limit_length(grip_v * dt * agility)
 
 
 ## O tronco inclina para onde o corpo acelera, com o pé no chão.

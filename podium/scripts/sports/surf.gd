@@ -14,6 +14,7 @@ var o: AguaMar.Onda
 var board: Node3D
 var foam: GPUParticles3D
 var mode := "espera"               # espera, rema, onda, ar, caiu, fim
+var saturation := 0.9
 var mt := 0.0                      # tempo no modo
 var x := 0.0
 var col := 140.0
@@ -381,6 +382,7 @@ func best(i: int, upto := 99) -> float:
 
 
 func _spray(k: float) -> void:
+	saturation = minf(1.0,saturation+0.22*k)
 	Fx.at(foam, A().global_position, (up + fw * -0.4).normalized())
 	Sfx.play("bracada", 0.5 * k)
 
@@ -391,6 +393,9 @@ func _place(dt: float) -> void:
 	if o == null:
 		return
 	var a := A()
+	saturation = 1.0 if mode in ["caiu","rema","espera"] else maxf(0.28,saturation-dt*0.021)
+	if draw_anim and absf(saturation-float(a.body.get("cloth_water",0.0))) > 0.025:
+		a.set_wetness(saturation)
 	var d := float(s.mar.lado)
 	var q := s.lugar(o, x, col)
 	var n: Vector3 = q["normal"]

@@ -158,7 +158,7 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 	var chin := float(genes.get("queixo", 0.0))
 	var chin_z := float(genes.get("queixo_proj", 0.0))
 	var cheeks := float(genes.get("macas", 0.0))
-	var fullness := float(genes.get("bochechas", 0.0))
+	var fullness := float(genes.get("bochechas", 0.0)) * 0.54
 	var bridge := float(genes.get("nariz_ponte", 0.0))
 	var nose := float(genes.get("nariz_larg", 0.0))
 	var brow := float(genes.get("sobrancelha_osso", 0.0))
@@ -180,6 +180,13 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 	var ala := float(portrait.get("narina", 0.0))
 	var cleft := float(portrait.get("sulco", 0.0))
 	var projection := float(portrait.get("perfil", 0.0))
+	var temple := float(portrait.get("tempora", 0.0))
+	var jaw_angle := float(portrait.get("masseter", 0.0))
+	var elevation := float(portrait.get("ponta", 0.0))
+	var column := float(portrait.get("columela", 0.0))
+	var cupid := float(portrait.get("cupido", 0.0))
+	var corners := float(portrait.get("cantos", 0.0))
+	var dimple := float(portrait.get("covinha", 0.0))
 	for i in _face_points:
 		var p := (P[i] - center) / scale
 		if p.z < -0.068 or p.y > 0.065 or p.y < -0.137:
@@ -224,7 +231,7 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		# gradualmente até o masseter. O queixo pode ser largo ou afilado.
 		d.x += side * (cheek * 2.7 * curve + jawline * (2.2 * taper - 1.3 * length))
 		d.x += (p.x / 0.020) * base * 2.7 * taper
-		d.z += (cheek * 2.8 - muscle * 3.1) * curve + muscle * fullness * 2.7
+		d.z += (cheek * 2.8 - muscle * 2.0) * curve + muscle * fullness * 2.7
 		d.y += cheek * curve * 2.3 - length * 4.3 * smoothstep(0.025, 0.093, -p.y) * front
 		d.z += base * (2.8 * projection - 2.3 * maxf(cleft, 0.0) * exp(-pow(x / 0.005, 2.0)))
 		# Ponte, asas do nariz e arco do lábio têm perfis distintos. O
@@ -236,6 +243,26 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		d.z -= exp(-philtrum.length_squared()) * (0.50 + 0.5 * cleft) * plane
 		d.y += arch_mask * 2.3 * ridge * clampf((x - eye_x) / 0.014, -1.0, 1.0)
 		d.z += arch_mask * 1.5 * ridge
+		# A têmpora recua acima do arco zigomático, sem deslocar a raiz
+		# do cabelo. O ângulo do maxilar não depende da largura do queixo.
+		var hollow_t := Vector2((x - 0.064) / 0.012, (p.y - 0.013) / 0.023)
+		d.x += side * 3.4 * temple * exp(-hollow_t.length_squared()) * front
+		d.y -= 4.3 * jaw_angle * jawline
+		d.z -= 2.2 * jaw_angle * jawline
+		# Rodar a ponta não alonga a base inteira do nariz.
+		var septum := Vector2(x / 0.0045, (p.y + 0.043) / 0.008)
+		d.y += elevation * 2.75 * nose_mask - 1.45 * column * exp(-septum.length_squared()) * plane
+		d.z += column * 1.2 * exp(-septum.length_squared()) * plane
+		# Desenha os dois picos do arco do cupido acima da linha da boca.
+		# Os cantos sobem juntos para que os lábios continuem selados.
+		var bow := Vector2((x - 0.005) / 0.004, (low - 0.006) / 0.005)
+		var dip := Vector2((x - 0.032) / 0.006, (low - 0.004) / 0.007)
+		d.y += (1.55 * corners * mouth_arc + 1.25 * cupid * exp(-bow.length_squared()) * plane)
+		d.z -= 1.25 * dimple * exp(-dip.length_squared()) * plane
+		# As maçãs já têm volume na base. Limita só a soma dos ajustes
+		# extremos, deixando espaço para o movimento do sorriso.
+		var peak := smoothstep(0.0, 1.0, cheek)
+		d = d.lerp(d.limit_length(4.5), peak)
 		P[i] += d * (0.001 * scale * socket)
 
 
