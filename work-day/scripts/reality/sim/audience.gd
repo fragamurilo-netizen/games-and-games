@@ -45,7 +45,7 @@ func airtime(ev: Dictionary) -> float:
 	for q: int in ev["quem"].slice(0, 2):
 		v += minf(0.12, seen[q] * 0.01)
 	var t := str(ev["tipo"])
-	v *= {"conversa": 0.45, "elogio": 0.5, "abraco": 0.6, "festa": 0.7, "danca": 0.6, "voto": 0.2, "beijo": 1.3, "mentira": 1.25, "promessa_quebrada": 1.35, "mentira_descoberta": 1.4, "combinou_voto": 1.1, "piada": 0.8, "louca_suja": 0.9}.get(t, 1.0)
+	v *= {"conversa": 0.45, "elogio": 0.5, "abraco": 0.6, "festa": 0.7, "danca": 0.6, "voto": 0.2, "beijo": 1.3, "mentira": 1.25, "promessa_quebrada": 1.35, "mentira_descoberta": 1.4, "combinou_voto": 1.1, "piada": 0.8, "louca_suja": 0.9, "noite_juntos": 1.4, "agressao": 1.6, "expulsao": 1.6, "bebida_cara": 1.4, "advertencia": 0.9}.get(t, 1.0)
 	return v
 
 
@@ -74,7 +74,7 @@ func react(ev: Dictionary, reach: float) -> void:
 				v -= 0.12 * float(pref.get("autenticidade", 0.0))
 			op[g][p] = clampf(op[g][p] + v * reach * float(ev["forca"]) * 0.085 * (1.0 - 0.6 * absf(op[g][p])) + rng.randfn(0.0, 0.004), -1.0, 1.0)
 	# torcida: quem bate no meu favorito paga
-	if who.size() >= 2 and ev["tipo"] in ["briga", "acusacao", "provocacao", "exclusao", "promessa_quebrada", "mentira_descoberta", "critica", "indicacao", "termino"]:
+	if who.size() >= 2 and ev["tipo"] in ["briga", "acusacao", "provocacao", "exclusao", "promessa_quebrada", "mentira_descoberta", "critica", "indicacao", "termino", "agressao", "bebida_cara"]:
 		var a := int(who[0])
 		var b := int(who[1])
 		for g in segs.size():

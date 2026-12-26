@@ -17,6 +17,8 @@ func _ready() -> void:
 			n.name = "Ferramenta"
 			add_child(n)
 			return
-	var g: Node = (load("res://scripts/game.gd") as Script).new()
+	# o escritório antigo continua acessível com "-- --escritorio"
+	var path := "res://scripts/game.gd" if "--escritorio" in OS.get_cmdline_user_args() else "res://scripts/reality/main.gd"
+	var g: Node = (load(path) as Script).new()
 	g.name = "Jogo"
 	add_child(g)

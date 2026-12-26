@@ -550,6 +550,57 @@
   "voto_contra": [
    {},
    {}
+  ],
+  "agressao": [
+   {
+    "conflito": 1,
+    "injustica": 1.7
+   },
+   {
+    "vulnerabilidade": 0.7,
+    "injustica": -0.6
+   }
+  ],
+  "expulsao": [
+   {
+    "injustica": 0.5
+   },
+   {}
+  ],
+  "advertencia": [
+   {
+    "injustica": 0.25,
+    "conflito": 0.2
+   },
+   {}
+  ],
+  "noite_juntos": [
+   {
+    "romance": 1,
+    "vulnerabilidade": 0.2
+   },
+   {
+    "romance": 1,
+    "vulnerabilidade": 0.2
+   }
+  ],
+  "separou": [
+   {
+    "carinho": 0.6,
+    "lideranca": 0.7,
+    "autenticidade": 0.4
+   },
+   {}
+  ],
+  "bebida_cara": [
+   {
+    "conflito": 1,
+    "humor": 0.5,
+    "injustica": 0.35
+   },
+   {
+    "vulnerabilidade": 0.35
+   }
   ]
  }
 }

@@ -567,7 +567,7 @@ func place_pair(a: RefCounted, b: RefCounted, priv: bool) -> Dictionary:
 			_end_act(b)
 			_go(b, bs)
 			space.leave(a)
-			var q: Vector3 = space.stand_near(b.loc, 0.95, b.yaw)
+			var q: Vector3 = spot(a, b.loc, 0.95, b.yaw)
 			_walk(a, q, b.room, atan2(b.loc.x - q.x, b.loc.z - q.z))
 			b.yaw = atan2(q.x - b.loc.x, q.z - b.loc.z)
 			return {"room": b.room, "pos": b.loc, "t": maxf(now, now + maxf(_trip_left(a), _trip_left(b)))}
@@ -583,11 +583,66 @@ func place_pair(a: RefCounted, b: RefCounted, priv: bool) -> Dictionary:
 		_go(a, sl)
 	else:
 		space.leave(a)
-		var q: Vector3 = space.stand_near(b.loc, 0.95, b.yaw)
+		var q: Vector3 = spot(a, b.loc, 0.95, b.yaw)
 		_walk(a, q, b.room, atan2(b.loc.x - q.x, b.loc.z - q.z))
 		if b.slot < 0 or space.slots[b.slot]["tag"] == "conversar":
 			b.yaw = atan2(q.x - b.loc.x, q.z - b.loc.z)
 	return {"room": b.room, "pos": b.loc, "t": now + _trip_left(a)}
+
+
+func place_bed(a: RefCounted, b: RefCounted) -> Dictionary:
+	## Os dois vão para a cama de quem convidou (ou para o quarto do líder).
+	_end_act(a)
+	_end_act(b)
+	var bed: int = space.free_slot("dormir_lider", a.loc, rng) if lider in [a.id, b.id] else a.bed
+	if bed < 0 or (space.occ[bed] >= 0 and space.occ[bed] != a.id):
+		bed = space.free_slot("dormir", a.loc, rng, a.bedroom)
+	if bed < 0:
+		return place_pair(a, b, true)
+	_go(a, bed)
+	space.leave(b)
+	_walk(b, space.stand_near(a.loc, 0.8, a.yaw), a.room, a.yaw)
+	return {"room": a.room, "pos": a.loc, "t": now + maxf(_trip_left(a), _trip_left(b)) + 0.5}
+
+
+func send_away(p: RefCounted) -> void:
+	## Sai do ambiente para respirar: outro cômodo, de preferência vazio.
+	if p.conv >= 0 or p.busy or p.is_player and not p.auto:
+		return
+	var best := -1
+	var bv := INF
+	for s: Dictionary in space.by_tag.get("conversar", []):
+		if space.occ[s["i"]] < 0 and s["room"] != p.room and not s["room"] in ["C", "X", "L"]:
+			var v: float = crowd(s["room"]) * 2.0 + p.loc.distance_to(s["pos"]) * 0.12 + rng.randf() * 3.0
+			if v < bv:
+				bv = v
+				best = s["i"]
+	if best < 0:
+		return
+	_end_act(p)
+	_go(p, best)
+	p.act = {"id": "varanda", "ate": now + _trip_left(p) + rng.randf_range(6.0, 18.0), "nome": "Tomando um ar", "ini": now + _trip_left(p)}
+	p.next = p.act["ate"]
+
+
+func spot(who: RefCounted, at: Vector3, r: float, ang: float) -> Vector3:
+	## Lugar em pé perto de alguém, sem ficar por cima de quem já está ali.
+	var best := at
+	var bv := -INF
+	for k in 9:
+		var a := ang + (k + 1) / 2 * 0.7 * (1 if k % 2 == 0 else -1)
+		var q: Vector3 = space.stand_near(at, r if k < 6 else r + 0.35, a)
+		var near := 9.0
+		for o: int in inside:
+			if o != who.id:
+				near = minf(near, cast[o].loc.distance_to(q))
+		var v := minf(near, 0.8) - k * 0.02
+		if v > bv:
+			bv = v
+			best = q
+		if near >= 0.75:
+			return q
+	return best
 
 
 func join_circle(q: RefCounted, conv: Dictionary, place: Dictionary) -> void:
@@ -596,7 +651,7 @@ func join_circle(q: RefCounted, conv: Dictionary, place: Dictionary) -> void:
 	_end_act(q)
 	space.leave(q)
 	var k: int = conv["who"].find(q.id)
-	var to: Vector3 = space.stand_near(place["pos"], 1.15, cast[conv["b"]].yaw + 0.9 * k * (1 if k % 2 == 0 else -1))
+	var to: Vector3 = spot(q, place["pos"], 1.2, cast[conv["b"]].yaw + 0.9 * k * (1 if k % 2 == 0 else -1))
 	_walk(q, to, conv["room"], atan2(place["pos"].x - to.x, place["pos"].z - to.z))
 
 
@@ -608,7 +663,10 @@ func queue_end(_c: Dictionary) -> void:
 
 const FILL := {"convivio": ["resposta", "papo", "pergunta", "historia", "riso", "concorda", "discorda", "muda_assunto"], "humor": ["riso", "piada", "ironia"], "emocional": ["desabafo", "consolo", "conselho", "silencio"],
 	"conflito": ["rebate", "acusacao", "ironia", "grito", "interrompe"], "romance": ["flerte", "riso", "pergunta", "elogio"], "estrategia": ["estrategia", "duvida", "concorda", "pergunta"], "fofoca": ["reage_fofoca", "fofoca", "duvida", "ironia"]}
-const LISTEN := ["resposta", "consolo", "conselho", "agradece", "rebate", "reage_fofoca", "reage_segredo", "aceita_voto", "aceita_alianca", "recusa_alianca", "flerte_aceita", "flerte_recusa", "aceita_desculpa", "recusa_desculpa", "duvida", "defesa_propria", "desconversa", "confronta_mentira"]
+const LISTEN := ["resposta", "consolo", "conselho", "agradece", "rebate", "reage_fofoca", "reage_segredo", "aceita_voto", "aceita_alianca", "recusa_alianca", "flerte_aceita", "flerte_recusa", "aceita_desculpa", "recusa_desculpa", "duvida", "defesa_propria", "desconversa", "confronta_mentira", "aceita_quarto", "recusa_quarto", "aparta_reage"]
+
+
+var rich := false        # o jogo na tela liga: conversas com mais falas
 
 
 func script_conv(c: Dictionary, d: Dictionary) -> void:
@@ -618,9 +676,10 @@ func script_conv(c: Dictionary, d: Dictionary) -> void:
 	var b: RefCounted = cast[c["b"]]
 	var moves: Array = (d["moves"] if c["ok"] else d["moves_no"]).duplicate()
 	var dur: float = c["t1"] - c["t0"]
-	var want := clampi(int(dur / 2.4), moves.size(), 11)
+	# na tela a conversa precisa de fala o tempo todo; na simulação em massa basta o esqueleto
+	var want := clampi(int(dur / (1.9 if rich else 2.4)), moves.size(), 18 if rich else 11)
 	var fl: Array = FILL.get(d["cat"], FILL["convivio"])
-	while moves.size() < want and c["ok"]:
+	while moves.size() < want and (c["ok"] or rich and d["cat"] != "conflito" and moves.size() < 5) and d["id"] != "noite_juntos":
 		moves.append(fl[trng.randi() % fl.size()])
 	if d["cat"] == "convivio" and moves.size() > 6:
 		moves[-1] = "despedida"
@@ -787,6 +846,8 @@ func player_options(target: int) -> Array:
 	var out: Array = []
 	var v: PackedFloat32Array = social.vec(p, b, c)
 	for d: Dictionary in Defs.db().inter:
+		if d["adulto"] and not cfg.get("adulto", true) or d["id"] == "apartar" or d["id"] == "jogar_bebida" and party == "":
+			continue
 		if d["cat"] != "romance" and d["id"] != "jogar" or social.allowed(d, v):
 			if d["cat"] == "romance" and not CastGen.can_attract(p, b) and d["id"] != "chamar_dancar":
 				continue
@@ -799,6 +860,30 @@ func player_options(target: int) -> Array:
 			out.append({"id": d["id"], "nome": d["nome"], "cat": d["cat"], "u": social.want(d, p, v) + float(d["base"])})
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["u"] > y["u"])
 	return out
+
+
+func fight_of(id: int) -> Dictionary:
+	## A briga em que a pessoa está agora, ou {}.
+	var k: int = cast[id].conv
+	if k < 0 or not convs.has(k):
+		return {}
+	var c: Dictionary = convs[k]
+	return c if Defs.db().inter_by[c["inter"]]["cat"] == "conflito" and now >= float(c["t0"]) else {}
+
+
+func player_break_up(id: int) -> Dictionary:
+	## O jogador entra no meio: a discussão acaba ali e ele segura a pessoa escolhida.
+	var c := fight_of(id)
+	var p: RefCounted = cast[player]
+	if c.is_empty() or p.conv >= 0 or p.busy or player in c["who"]:
+		return {}
+	var other: int = c["b"] if c["a"] == id else c["a"]
+	_update(p)
+	c["separado"] = true         # ninguém mais precisa entrar no meio
+	social.finish(c)
+	if not social.available(cast[id]):
+		return {}
+	return social.start(p, cast[id], Defs.db().inter_by["apartar"], {}, {"about": other})
 
 
 func player_go(to: Vector3, room: String, yaw: float) -> void:

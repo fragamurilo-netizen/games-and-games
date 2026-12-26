@@ -17,7 +17,7 @@ const F_REL := 19
 const F_NEED := 36
 const F_CTX := 49
 const CTX := ["festa", "manha", "noite", "bebado", "refeicao", "comprometido", "casal", "beijaram", "alvo_triste", "vitoria_dele", "perto_voto", "pode_votar", "mesma_alianca",
-	"sem_alianca", "alvo_lider", "em_grupo", "casa_suja", "ress_dele", "tem_novidade", "sabe_perigo", "sabe_voto_contra", "tem_desafeto", "defende", "mesmo_alvo", "gosta_do_alvo"]
+	"sem_alianca", "alvo_lider", "em_grupo", "casa_suja", "ress_dele", "tem_novidade", "sabe_perigo", "sabe_voto_contra", "tem_desafeto", "defende", "mesmo_alvo", "gosta_do_alvo", "sobrio"]
 
 static var _db: RefCounted
 

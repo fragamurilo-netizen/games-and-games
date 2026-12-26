@@ -1,0 +1,425 @@
+extends HumanAnimator
+## Animador do reality: aproveita as poses, o andar por captura e o rosto do HumanAnimator e soma
+## as poses da casa (avatar_poses.gd), as danças (dance.gd), as interações a dois (pair_motion.gd),
+## o olhar para um ponto, mão relaxada, choro, riso, embriaguez e o jeito próprio de cada um.
+
+const Poses = preload("res://scripts/reality/view/avatar_poses.gd")
+const Pair = preload("res://scripts/reality/view/pair_motion.gd")
+const React = preload("res://scripts/reality/view/avatar_react.gd")
+const SEATED := ["sentado_triste", "sentado_borda", "jogar_cartas", "sentado_rindo", "sentado_falando"]
+const LYING := ["dormir", "deitado", "sol"]
+const WATER := ["nadar", "boiar"]
+
+var portrait := false
+var react := React.new()           # reações curtas por cima da pose
+var style := {}                    # jeito da pessoa: ver _personal
+var look_target := Vector2.ZERO    # giro e inclinação (rad) até o alvo do olhar, no corpo
+var _look_now := Vector2.ZERO
+var look_w := 0.0
+var drunk := 0.0
+var cry := 0.0
+var laugh := 0.0
+var beat := 0.0                    # batidas da música (dança, DJ)
+var dance_style := ""
+var pair := {}                     # preenchido pelo Avatar (ver pair_motion.gd)
+var curl := Vector2(0.24, 0.24)    # dedos: x esquerda, y direita. Negativo = apontando
+var eyes_shut := 0.0
+var jaw_open := 0.0
+var items: Array = []              # objetos na mão: [id, lado] ou [id, Transform3D no esqueleto]
+var contacts: Array = []           # alvos de mão deste quadro: {side, at, w}
+var tread := 0.0                   # velocidade da esteira
+var step_turn := 0.0               # giro parado: 0..1, os pés acompanham
+var chair_slide := 0.0             # quanto o corpo ainda está à frente da cadeira (m)
+var _curl_now := Vector2(0.24, 0.24)
+var _shut := 0.0
+var _jaw_x := 0.0
+var _turn_clock := 0.0
+
+
+func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
+	super.setup(skeleton, proportions, seed_v)
+	_personal(seed_v)
+
+
+## Jeito próprio: braço, passada, quadril, postura e mão preferida saem da semente.
+func _personal(seed_v: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("jeito%d" % seed_v)
+	var fem := float(j.get("fem", 0.0))
+	var fat := float(j.get("wt", 0.4))
+	style = {
+		"braco": rng.randf_range(0.65, 1.35), "quadril": rng.randf_range(0.2, 1.0) * lerpf(0.55, 1.35, fem),
+		"passo": rng.randf_range(0.93, 1.07), "coluna": rng.randf_range(-2.5, 3.5), "peito": rng.randf_range(-3.5, 2.0),
+		"cabeca": rng.randf_range(-3.0, 3.0), "tomba": rng.randf_range(-2.5, 2.5), "pe": rng.randf_range(0.0, 7.0),
+		"mao": 1 if rng.randf() < 0.16 else -1, "aduz": lerpf(10.0, 2.5, clampf((fat - 0.3) / 0.55, 0.0, 1.0)),
+		"gesto": rng.randf_range(0.5, 1.25), "var": rng.randi_range(0, 9999),
+	}
+
+
+static func seated(p: String) -> bool:
+	return p in SEATED or HumanAnimator.is_seated_pose(p)
+
+
+# ------------------------------------------------------------------ cinemática
+
+## Transformação de um osso no esqueleto para as rotações r e o quadril root.
+func fk(r: Array, root: Vector3, bone: int) -> Transform3D:
+	var chain: Array = []
+	var b := bone
+	while b > 0:
+		chain.push_front(b)
+		b = B.BONE_PARENT[b]
+	var q: Quaternion = r[0]
+	var p := _rest_root + root
+	for c: int in chain:
+		p += q * sk.get_bone_rest(c).origin
+		q *= r[c]
+	return Transform3D(Basis(q.normalized()), p)
+
+
+## Giro da mão que leva os dedos para `fingers` e a palma para `palm` (no esqueleto).
+func hand_q(side: int, fingers: Vector3, palm: Vector3) -> Quaternion:
+	var f0 := sk.get_bone_rest(B.Bn.finger(side, 2, 0)).origin.normalized()
+	var p0 := Vector3(-side, 0, 0)
+	if j.has("mh_hand"):
+		p0 = -((j["mh_hand"] as Dictionary)[side]["N"] as Vector3)
+	return (_frame(fingers, palm) * _frame(f0, p0).inverse()).get_rotation_quaternion()
+
+
+static func _frame(f: Vector3, n: Vector3) -> Basis:
+	f = f.normalized()
+	n = n.slide(f)
+	n = n.normalized() if n.length() > 0.01 else f.cross(Vector3(0.31, 0.7, 0.64)).normalized()
+	return Basis(f, n, f.cross(n))
+
+
+## Braço por dois ossos: a palma encosta em `point`, dedos e palma orientados, cotovelo para `pole`.
+func reach(r: Array, root: Vector3, side: int, point: Vector3, fingers: Vector3, palm: Vector3, pole: Vector3, w := 1.0, touch := true) -> void:
+	if w <= 0.001:
+		return
+	var hq := hand_q(side, fingers, palm)
+	var wrist := point - fingers.normalized() * 0.05 * H - palm.normalized() * 0.022
+	_ik_arm(r, root, side, wrist, pole, w, hq)
+	if touch and w > 0.95:
+		contacts.append({"side": side, "at": point, "w": w})
+
+
+func _ik_arm(r: Array, root: Vector3, side: int, wrist: Vector3, pole: Vector3, w: float, hq: Variant = null) -> void:
+	var arm := B.BRACO_E if side == 1 else B.BRACO_D
+	# o ombro sobe e avança um pouco quando o alvo está alto ou longe
+	var sh := fk(r, root, arm - 1)
+	var base := sh.origin + sh.basis * sk.get_bone_rest(arm).origin
+	var want := wrist - base
+	var up := sk.get_bone_rest(arm + 1).origin
+	var lo := sk.get_bone_rest(arm + 2).origin
+	var a := up.length()
+	var b := lo.length()
+	var raise := clampf(want.y / (a + b), 0.0, 1.0) * 14.0 + maxf(0.0, want.length() - (a + b) * 0.96) * 60.0
+	r[arm - 1] = (r[arm - 1] as Quaternion) * Quaternion.IDENTITY.slerp(qz(side * minf(raise, 18.0)), w)
+	sh = fk(r, root, arm - 1)
+	base = sh.origin + sh.basis * sk.get_bone_rest(arm).origin
+	var parent := sh.basis.get_rotation_quaternion()
+	var axis := base.direction_to(wrist)
+	if axis.is_zero_approx():
+		return
+	var d := clampf(base.distance_to(wrist), absf(a - b) + 0.03, a + b - 0.003)
+	var along := (a * a - b * b + d * d) / (2.0 * d)
+	var pv := pole.slide(axis)
+	pv = pv.normalized() if pv.length() > 0.001 else Vector3(side, -0.3, 0).slide(axis).normalized()
+	var elbow := axis * along + pv * sqrt(maxf(0.0, a * a - along * along))
+	var rot := Quaternion(up.normalized(), parent.inverse() * elbow.normalized())
+	var fore := Quaternion(lo.normalized(), (parent * rot).inverse() * (axis * d - elbow).normalized())
+	if hq is Quaternion:
+		# a torção do antebraço reparte o giro da mão: punho torcido 90 graus fica de borracha
+		var local := (parent * rot * fore).inverse() * (hq as Quaternion)
+		var tw := _twist(local, lo.normalized())
+		fore = fore * Quaternion.IDENTITY.slerp(tw, 0.6)
+		var hand: Quaternion = (parent * rot * fore).inverse() * (hq as Quaternion)
+		r[arm + 2] = (r[arm + 2] as Quaternion).slerp(hand.normalized(), w)
+	r[arm] = (r[arm] as Quaternion).slerp(rot, w)
+	r[arm + 1] = (r[arm + 1] as Quaternion).slerp(fore.normalized(), w)
+
+
+static func _twist(q: Quaternion, axis: Vector3) -> Quaternion:
+	var v := axis * Vector3(q.x, q.y, q.z).dot(axis)
+	var t2 := Quaternion(v.x, v.y, v.z, q.w)
+	if t2.length_squared() < 1e-6:
+		return Quaternion.IDENTITY
+	t2 = t2.normalized()
+	return -t2 if t2.w < 0.0 else t2
+
+
+## Pé plantado: tornozelo em (x, chão + lift, z), ponta do pé `pitch` graus para baixo.
+func foot(r: Array, root: Vector3, side: int, x: float, z: float, lift := 0.0, pitch := 0.0, out := 5.0) -> void:
+	var q := qy((out + float(style.get("pe", 0.0)) * 0.5) * side) * qx(pitch)
+	support_motion.plant(self, r, root, side, Vector3(x, float(j.get("ankle", 0.07)) + lift + 0.10 * sin(deg_to_rad(maxf(pitch, 0.0))), z), q, minf(pitch, 28.0) if lift < 0.01 else 0.0)
+
+
+func mouth_at(r: Array, root: Vector3) -> Vector3:
+	var hd := fk(r, root, B.CABECA)
+	return hd * (j.get("mouth_anchor", Vector3(0, -0.022, 0.055) * H) as Vector3)
+
+
+func palm_at(r: Array, root: Vector3, side: int) -> Transform3D:
+	var hd := fk(r, root, B.MAO_E if side == 1 else B.MAO_D)
+	return Transform3D(hd.basis, hd * Vector3(-side * 0.022, -0.052 * H, 0.012))
+
+
+# ------------------------------------------------------------------ quadro
+
+func update(delta: float) -> void:
+	var every: int = LOD_EVERY[clampi(lod, 0, LOD_EVERY.size() - 1)]
+	if every > 2 and (_blend < 1.0 or not pair.is_empty()):
+		every = 2
+	_lod_acc += delta
+	_lod_n += 1
+	if _lod_n < every:
+		return
+	delta = maxf(_lod_acc, 0.0)
+	_lod_acc = 0.0
+	_lod_n = 0
+	t += delta
+	pose_t += delta
+	support_motion.advance(self, delta)
+	_turn_lean = lerpf(_turn_lean, clampf(-yaw_rate * speed * 4.0, -7.0, 7.0), 1.0 - exp(-6.0 * delta))
+	_turn_clock += delta * 1.7
+	var hip_h := float(j.get("hip", 0.9))
+	var v := tread if pose == "esteira" else speed
+	var stride := hip_h * 2.7
+	if v <= 2.6:
+		stride = hip_h * lerpf(1.1, 1.65, clampf(v / 1.6, 0.0, 1.0))
+		if _mocap_ok() and pose == "andar":
+			stride = MocapClips.cycle("andar") * hip_h / 0.9015 * lerpf(0.72, 1.05, clampf(v / 1.4, 0.0, 1.0))
+	stride *= _e("andar_vel", 1.0) * float(style["passo"])
+	_phase = fposmod(_phase + delta * v / maxf(stride, 0.1), 1.0)
+	_walk_k = move_toward(_walk_k, smoothstep(0.03, 0.45, speed) if pose == "andar" else 0.0, delta * 2.5)
+	if action != "":
+		action_t += delta
+		if action_t > action_len:
+			action = ""
+	_look_now = _look_now.lerp(look_target * look_w, 1.0 - exp(-5.0 * delta))
+	var tgt := _compute(pose)
+	var rots: Array = tgt[0]
+	var root: Vector3 = tgt[1]
+	if _blend < 1.0:
+		_blend = minf(_blend + delta / _fade, 1.0)
+		var sat := seated(_from_pose)
+		var sit := seated(pose)
+		if (pose in LYING) != (_from_pose in LYING) and pose not in WATER and _from_pose not in WATER:
+			root = _bed_transition(rots, root, _blend, pose in LYING)
+		else:
+			var k := smoothstep(0.0, 1.0, _blend)
+			for i in rots.size():
+				rots[i] = (_from_rot[i] as Quaternion).slerp(rots[i], k)
+			var end := root
+			root = _from_root.lerp(root, k)
+			if sat != sit and pose != "sentado_borda" and _from_pose != "sentado_borda":
+				root = _chair_transition(rots, _from_root, end, _blend, sit)
+	_cur_rot = rots
+	_cur_root = root
+	for i in rots.size():
+		sk.set_bone_pose_rotation(i, rots[i])
+	sk.set_bone_pose_position(B.RAIZ, _rest_root + root)
+	if face_on:
+		_face_layer(minf(delta, 0.25))
+		_face_rested = false
+	elif not _face_rested:
+		_face_rest_pose()
+		_fingers(1.0)
+
+
+## Deitar passa por sentar na cama; levantar faz o caminho de volta.
+func _bed_transition(rots: Array, root: Vector3, k: float, lying: bool) -> Vector3:
+	var mid := _base()
+	var keep := seat_h
+	seat_h = lie_h
+	var mroot := _sit(mid, "sentado", float(j.get("hip", 0.9)))
+	seat_h = keep
+	mid[B.COLUNA] = qx(16.0 if lying else 24.0)
+	_arm(mid, 1, -18, 14, 22)
+	_arm(mid, -1, -18, 14, 22)
+	var u := smoothstep(0.0, 0.48, k)
+	var w := smoothstep(0.46, 1.0, k)
+	var out := _from_root.lerp(mroot, u).lerp(root, w)
+	for i in rots.size():
+		rots[i] = (_from_rot[i] as Quaternion).slerp(mid[i], u).slerp(rots[i], w)
+	return out
+
+
+func snap_pose(p: String) -> void:
+	super.snap_pose(p)
+	_look_now = look_target * look_w
+	_curl_now = curl
+	_fingers(1.0)
+
+
+func _compute(p: String) -> Array:
+	items.clear()
+	contacts.clear()
+	curl = Vector2(0.24, 0.24)
+	eyes_shut = 0.0
+	jaw_open = 0.0
+	look = 0.0
+	var out: Array = Poses.compute(self, p)
+	if out.is_empty():
+		out = super._compute(p)
+		if p in ["conversar", "em_pe_falando", "andar"]:
+			_loosen(out[0], p)
+	var r: Array = out[0]
+	var root: Vector3 = out[1]
+	var asleep := p in ["dormir"]
+	if not asleep:
+		_mannerism(r, p)
+		if absf(_look_now.x) + absf(_look_now.y) > 0.001 and p not in ["nadar"]:
+			_look_layer(r, p)
+	root = _feelings(r, root, p)
+	if step_turn > 0.01 and p in ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir"]:
+		# girando no lugar: levanta um pé de cada vez em vez de rodar feito pião
+		for s: int in [1, -1]:
+			var up := maxf(0.0, sin(_turn_clock * TAU + (0.0 if s == 1 else PI))) * step_turn
+			_leg(r, s, 14.0 * up, 4.0 + 30.0 * up, 6.0 * up, 3.0)
+	if react.id != "":
+		var free: bool = pair.is_empty() and items.is_empty() and p in ["em_pe", "conversar", "ouvir", "discutir", "sentado", "sentado_falando", "sentado_triste", "relaxar", "sentado_borda", "espelho", "apontar"]
+		root = react.apply(self, r, root, p, free)
+	if chair_slide > 0.0:
+		root.z += chair_slide
+	if portrait:
+		for s: int in [1, -1]:
+			_arm(r, s, 3, 7, 14)
+		curl = Vector2(0.24, 0.24)
+	if not pair.is_empty():
+		root = Pair.apply(self, r, root, p)
+	return [r, root]
+
+
+## Pose original do HumanAnimator (para avatar_poses.gd completar).
+func super_pose(p: String) -> Array:
+	return super._compute(p)
+
+
+## Braço solto do clipe fica aberto demais: aproxima do corpo conforme a largura de cada um.
+func _loosen(r: Array, p: String) -> void:
+	var a := float(style["aduz"])
+	for s: int in [1, -1]:
+		var b := B.BRACO_E if s == 1 else B.BRACO_D
+		var dir := (r[b] as Quaternion) * Vector3.DOWN
+		# só quando o braço está mais ou menos caído
+		var k := smoothstep(0.55, 0.9, -dir.y)
+		r[b] = qz(-s * a * k) * (r[b] as Quaternion)
+	if p == "andar":
+		for s: int in [1, -1]:
+			var b := B.BRACO_E if s == 1 else B.BRACO_D
+			r[b] = Quaternion.IDENTITY.slerp(r[b], clampf(float(style["braco"]), 0.5, 1.35))
+		var hip := sin(_phase * TAU) * float(style["quadril"]) * 4.0 * clampf(speed, 0.0, 1.0)
+		r[B.RAIZ] *= qz(hip)
+		r[B.COLUNA] *= qz(-hip * 0.9)
+
+
+func _mannerism(r: Array, p: String) -> void:
+	if p in LYING or p in WATER or p in ["comer", "beber"]:
+		return
+	r[B.COLUNA] *= qx(float(style["coluna"]) * 0.7)
+	r[B.PEITO] *= qx(float(style["peito"]) * 0.7)
+	r[B.CABECA] *= qx(float(style["cabeca"])) * qz(float(style["tomba"]))
+
+
+func _look_layer(r: Array, p: String) -> void:
+	var lying := p in LYING or p == "boiar"
+	var y := clampf(rad_to_deg(_look_now.x), -74.0, 74.0) * (0.4 if lying else 1.0)
+	var x := clampf(rad_to_deg(_look_now.y), -30.0, 34.0) * (0.3 if lying else 1.0)
+	# olhos primeiro, depois cabeça, pescoço e um pouco do peito
+	r[B.PEITO] *= qy(y * 0.14)
+	r[B.PESCOCO] *= qy(y * 0.26) * qx(x * 0.25)
+	r[B.CABECA] *= qy(y * 0.44) * qx(x * 0.5)
+	_eye_lead = Vector2(clampf(y * 0.16, -13.0, 13.0), clampf(-x * 0.2, -8.0, 8.0))
+
+
+func _feelings(r: Array, root: Vector3, p: String) -> Vector3:
+	if cry > 0.01:
+		var sob := maxf(sin(t * 7.5), 0.0) * maxf(sin(t * 0.85 + _var * 5.0), 0.0) * cry
+		r[B.PEITO] *= qx(3.5 * sob + 3.0 * cry)
+		r[B.CABECA] *= qx(7.0 * cry - 3.0 * sob)
+		r[B.OMBRO_E] *= qz(4.0 * sob)
+		r[B.OMBRO_D] *= qz(-4.0 * sob)
+		eyes_shut = maxf(eyes_shut, 0.45 * cry + 0.4 * sob)
+	if laugh > 0.01:
+		var ha := sin(t * 15.0) * (0.55 + 0.45 * sin(t * 1.4 + _var * 3.0)) * laugh
+		r[B.PEITO] *= qx(2.2 * ha)
+		r[B.OMBRO_E] *= qz(2.5 * ha)
+		r[B.OMBRO_D] *= qz(-2.5 * ha)
+		eyes_shut = maxf(eyes_shut, 0.5 * laugh)
+		jaw_open = maxf(jaw_open, (7.0 + 4.0 * ha) * laugh)
+	if drunk > 0.02 and p not in LYING and p not in WATER:
+		var a := sin(t * 0.83 + _var * 6.0) + 0.5 * sin(t * 1.37 + 1.0)
+		var b := sin(t * 0.67 + 2.0 + _var * 4.0)
+		var k := drunk * (0.5 if seated(p) else 1.0)
+		r[B.COLUNA] *= qz(4.2 * a * k) * qx(3.0 * b * k)
+		r[B.PEITO] *= qz(-1.5 * a * k)
+		r[B.CABECA] *= qz(-5.0 * sin(t * 0.83 - 0.7 + _var * 6.0) * k) * qx(5.0 * k)
+	var tr := float(emo.get("tremor", 0.0)) if not emo.is_empty() else 0.0
+	if tr > 0.02:
+		r[B.PEITO] *= qz(0.5 * sin(t * 37.0) * tr)
+		r[B.CABECA] *= qy(0.8 * sin(t * 33.0) * tr)
+	return root
+
+
+# ------------------------------------------------------------------ rosto e mãos
+
+func _face_layer(delta: float) -> void:
+	super._face_layer(delta)
+	_fingers(1.0 - exp(-9.0 * delta) if delta > 0.0 else 1.0)
+	var Bn = B.Bn
+	_shut = lerpf(_shut, eyes_shut, 1.0 - exp(-10.0 * delta))
+	if _shut > 0.02 and _blink_t < 0.0:
+		var lid := qx(lerpf(clampf(_e("palpebra"), -8.0, 30.0), 34.0, _shut))
+		sk.set_bone_pose_rotation(Bn.PALPEBRA_E, lid)
+		sk.set_bone_pose_rotation(Bn.PALPEBRA_D, lid)
+	# canto da boca: sobe e abre no sorriso, desce na tristeza, aperta na raiva
+	var hh := float(j.get("head_h", 0.23))
+	var sm := clampf(_e("sorriso") + 0.75 * laugh - 0.5 * cry, -1.0, 1.15)
+	var wide := _e("boca_larga")
+	for side: int in [1, -1]:
+		var bb: int = Bn.BOCA_E if side == 1 else Bn.BOCA_D
+		if _face_rest.has(bb):
+			var up := maxf(sm, 0.0)
+			sk.set_bone_pose_position(bb, (_face_rest[bb] as Vector3) + Vector3(side * (0.030 * up + 0.034 * wide), 0.044 * sm - 0.012 * absf(sm), -0.020 * up) * hh)
+	if not talking and encounter.weight < 0.01:
+		jaw_open = maxf(jaw_open, maxf(_e("boca_abre"), 0.0) * 1.7 + 2.6 * maxf(sm - 0.7, 0.0))
+	_jaw_x = lerpf(_jaw_x, jaw_open, 1.0 - exp(-16.0 * delta))
+	if _jaw_x > 0.3 and not talking:
+		sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(_jaw_x))
+	if portrait:
+		sk.set_bone_pose_rotation(Bn.OLHO_E, Quaternion.IDENTITY)
+		sk.set_bone_pose_rotation(Bn.OLHO_D, Quaternion.IDENTITY)
+		sk.set_bone_pose_rotation(Bn.PALPEBRA_E, qx(clampf(_e("palpebra"), -4.0, 6.0)))
+		sk.set_bone_pose_rotation(Bn.PALPEBRA_D, qx(clampf(_e("palpebra"), -4.0, 6.0)))
+
+
+## Dedos: nunca esticados em leque. O mindinho fecha mais que o indicador; negativo aponta.
+func _fingers(k: float) -> void:
+	_curl_now = _curl_now.lerp(curl, k)
+	if pose in ["comer", "beber"]:
+		_curl_now.y = 0.0
+	for side: int in [1, -1]:
+		if side == -1 and pose in ["comer", "beber"]:
+			continue        # quem cuida é o MealMotion
+		var c := _curl_now.x if side == 1 else _curl_now.y
+		var point := c < 0.0
+		var g := absf(c)
+		var ax: Vector3 = _hand_a[0 if side == 1 else 1]
+		for f in range(1, 5):
+			var flex := g * (0.78 + 0.13 * f) + 0.02 * sin(t * 0.9 + f + _var * 9.0)
+			if point and f == 1:
+				flex = 0.03
+			var spread := (2.5 - f) * (3.0 - 4.5 * minf(g * 2.0, 1.0))
+			for sg in 3:
+				var q := Quaternion(ax, -float(side) * deg_to_rad([66.0, 80.0, 50.0][sg]) * flex)
+				if sg == 0:
+					q = qx(-spread) * q
+				sk.set_bone_pose_rotation(B.Bn.finger(side, f, sg), q)
+		var tax: Vector3 = _thumb_a[0 if side == 1 else 1]
+		for sg in 3:
+			var th := Quaternion(tax, (0.55 + 0.35 * smoothstep(0.6, 1.0, g)) * clampf(g, 0.12, 1.0))
+			if sg == 0:
+				th = Quaternion(ax, -float(side) * 0.75 * smoothstep(0.35, 1.0, g)) * th
+			sk.set_bone_pose_rotation(B.Bn.finger(side, 0, sg), th)

@@ -152,7 +152,7 @@ func run_trial(def: Dictionary, who: Array, ps: float) -> Dictionary:
 	var ps_list: Array = who.map(func(i: int) -> RefCounted: return s.cast[i])
 	var r := {}
 	if _trial != null and def["id"] != "generica":
-		r = _trial.run(def, ps_list, rng, ps)
+		r = _trial.run(def, ps_list, rng, ps, s.player if ps >= 0.0 else -1)
 	if r.is_empty() or r.get("ordem", []).is_empty():
 		var sc := {}
 		for p: RefCounted in ps_list:
@@ -532,10 +532,52 @@ func come_back(x: Dictionary) -> void:
 	s.ceremony.emit("volta", [{"tipo": "volta", "quem": [p.id], "d": {}}])
 
 
+func warn(p: RefCounted, why: String) -> void:
+	## Advertência da produção. A segunda tira do programa.
+	p.st["advertencias"] = int(p.st.get("advertencias", 0)) + 1
+	p.feel(5, 0.3, "advertencia")
+	p.feel(4, 0.25, "advertencia")
+	if int(p.st["advertencias"]) >= 2:
+		expel(p, why)
+		return
+	s.event("advertencia", [p.id], p.room, 0.6, {"motivo": why}, false)
+	s.ceremony.emit("advertencia", [{"tipo": "advertencia", "quem": [p.id], "d": {"motivo": why}}])
+
+
+func assault(a: RefCounted, b: RefCounted) -> void:
+	## Encostou no outro. A regra é uma só: quase sempre acaba em expulsão, e a casa inteira sente.
+	for o: int in s.inside:
+		var q: RefCounted = s.cast[o]
+		if q == a:
+			continue
+		q.feel(16, 0.2, "agressao:" + str(a.id))
+		q.radd(a.id, Defs.MEDO, 0.15)
+		q.radd(a.id, Defs.RESP, -0.2)
+		if q.room == a.room:
+			s.social.remember(q, "agressao", [a.id, b.id], -0.8, 0.8, "perseguicao" if q == b else "", 1.0, -1, {}, 0.4, a.room)
+	if s.inside.size() <= int(s.cfg["finalistas"]) + 1 or rng.randf() < 0.12:
+		warn(a, "partiu para cima de " + b.apelido)
+	else:
+		expel(a, "partiu para cima de " + b.apelido)
+
+
+func expel(p: RefCounted, why: String) -> void:
+	s.event("expulsao", [p.id], "S", 1.2, {"motivo": why}, false)
+	_leave(p, "expulso")
+	s.ceremony.emit("expulsao", [{"tipo": "expulsao", "quem": [p.id], "d": {"motivo": why}}])
+
+
 func quit(p: RefCounted) -> void:
-	s.out_order.append({"id": p.id, "dia": s.day(), "pct": 0.0, "tipo": "desistiu"})
 	s.event("desistencia", [p.id], "C", 1.0, {"causa": p.emo_cause[16]}, false)
-	s.remove(p, "desistiu")
+	_leave(p, "desistiu")
+	s.ceremony.emit("desistencia", [{"tipo": "desistencia", "quem": [p.id], "d": {}}])
+
+
+func _leave(p: RefCounted, how: String) -> void:
+	s.out_order.append({"id": p.id, "dia": s.day(), "pct": 0.0, "tipo": how})
+	s.remove(p, how)
+	if s.lider < 0 and s.inside.size() > 0 and s.now < s.next_vote:
+		pass          # sem líder: a formação do paredão sorteia um
 	s.nominated.erase(p.id)
 	s.immune.erase(p.id)
 	# menos gente: um dos próximos paredões deixa de tirar alguém
@@ -544,7 +586,6 @@ func quit(p: RefCounted) -> void:
 		if not done and s.plan[i] > 0 and not (s.plan[i] == 1 and s.plan.max() > 1):
 			s.plan[i] -= 1
 			break
-	s.ceremony.emit("desistencia", [{"tipo": "desistencia", "quem": [p.id], "d": {}}])
 
 
 # ------------------------------------------------------------------ festa, comida, roda, surpresas

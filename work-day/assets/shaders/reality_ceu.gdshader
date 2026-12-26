@@ -1,0 +1,68 @@
+shader_type sky;
+// Céu da casa: gradiente por hora, sol, nuvens em duas camadas, estrelas, lua e clarão da cidade.
+uniform vec3 topo : source_color = vec3(0.24, 0.45, 0.77);
+uniform vec3 horizonte : source_color = vec3(0.8, 0.86, 0.93);
+uniform vec3 sol_cor : source_color = vec3(1.0, 0.95, 0.85);
+uniform vec3 sol_dir = vec3(0.3, 0.6, 0.4);
+uniform float energia = 1.0;
+uniform float noite = 0.0;
+uniform float sol_forca = 1.0;
+uniform float deriva = 0.0;
+
+float h(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+float n2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+	float s = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 5; i++) {
+		s += a * n2(p);
+		p = p * 2.03 + vec2(1.7, 9.2);
+		a *= 0.5;
+	}
+	return s;
+}
+
+void sky() {
+	vec3 d = normalize(EYEDIR);
+	float y = max(d.y, 0.0);
+	vec3 col = mix(horizonte, topo, pow(clamp(y * 1.35, 0.0, 1.0), 0.55));
+	float sd = max(dot(d, normalize(sol_dir)), 0.0);
+	vec3 clar = sol_cor * sol_forca;
+	col += clar * (pow(sd, 6.0) * 0.10 + pow(sd, 64.0) * 0.35);
+	if (d.y > 0.015) {
+		vec2 p = d.xz / (d.y + 0.12);
+		float c = smoothstep(0.50, 0.78, fbm(p * 1.15 + deriva));
+		float l = fbm(p * 1.15 + deriva + sol_dir.xz * 0.12);
+		vec3 nuv = mix(horizonte * 0.78, vec3(1.0) * (0.75 + 0.25 * sol_forca) * mix(vec3(1.0), sol_cor, 0.55), clamp(1.25 - l * 1.1, 0.0, 1.0));
+		nuv = mix(nuv, topo * 1.6 + 0.01, noite);
+		float fade = smoothstep(0.015, 0.22, d.y);
+		col = mix(col, nuv, c * fade * mix(0.85, 0.45, noite));
+		if (noite > 0.01 && !AT_CUBEMAP_PASS) {
+			vec2 s = d.xz / (1.0 + d.y) * 210.0;
+			float k = h(floor(s));
+			float pt = smoothstep(0.42, 0.0, length(fract(s) - 0.5));
+			col += vec3(0.9, 0.95, 1.0) * step(0.985, k) * pt * noite * (1.0 - c) * 5.0 * fract(k * 91.7) * fade;
+			vec3 ld = normalize(vec3(-0.45, 0.55, -0.6));
+			float m = dot(d, ld);
+			col += vec3(1.0, 0.97, 0.88) * smoothstep(0.99935, 0.9995, m) * noite * 6.0;
+			col += vec3(0.4, 0.5, 0.7) * pow(max(m, 0.0), 220.0) * noite * 0.7;
+		}
+	}
+	if (!AT_CUBEMAP_PASS) {
+		col += clar * smoothstep(0.99955, 0.9998, sd) * 14.0 * (1.0 - noite);
+	}
+	col += vec3(0.55, 0.26, 0.10) * noite * exp(-abs(d.y) * 9.0) * 0.55;
+	if (d.y < 0.0) {
+		col = mix(horizonte * 0.6, vec3(0.10, 0.12, 0.09), clamp(-d.y * 4.0, 0.0, 1.0));
+	}
+	COLOR = col * energia;
+}

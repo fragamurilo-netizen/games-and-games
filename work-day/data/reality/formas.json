@@ -1,0 +1,293 @@
+{
+ "_doc": "Formas extras do criador de personagem (tools/reality/gerar_formas.py). Na aparência: looks.formas = {id: -1..1}.",
+ "formas": {
+  "tempora": {
+   "nome": "Têmporas",
+   "grupo": "Formato"
+  },
+  "topo": {
+   "nome": "Altura do crânio",
+   "grupo": "Formato"
+  },
+  "nuca": {
+   "nome": "Volume da nuca",
+   "grupo": "Formato"
+  },
+  "testa_proj": {
+   "nome": "Testa para a frente",
+   "grupo": "Formato"
+  },
+  "maca_alt": {
+   "nome": "Altura das maçãs",
+   "grupo": "Formato"
+  },
+  "bochecha_baixa": {
+   "nome": "Bochecha caída",
+   "grupo": "Formato"
+  },
+  "covinha": {
+   "nome": "Covinhas",
+   "grupo": "Formato"
+  },
+  "maxilar_ang": {
+   "nome": "Ângulo da mandíbula",
+   "grupo": "Formato"
+  },
+  "maxilar_alt": {
+   "nome": "Altura da mandíbula",
+   "grupo": "Formato"
+  },
+  "queixo_comp": {
+   "nome": "Comprimento do queixo",
+   "grupo": "Formato"
+  },
+  "queixo_ponta": {
+   "nome": "Queixo pontudo ou quadrado",
+   "grupo": "Formato"
+  },
+  "queixo_furo": {
+   "nome": "Furinho no queixo",
+   "grupo": "Formato"
+  },
+  "papada": {
+   "nome": "Papada",
+   "grupo": "Formato"
+  },
+  "olho_alt": {
+   "nome": "Altura dos olhos",
+   "grupo": "Olhos"
+  },
+  "olho_larg": {
+   "nome": "Largura dos olhos",
+   "grupo": "Olhos"
+  },
+  "olho_abert": {
+   "nome": "Abertura dos olhos",
+   "grupo": "Olhos"
+  },
+  "olho_interno": {
+   "nome": "Canto de dentro",
+   "grupo": "Olhos"
+  },
+  "palpebra_caida": {
+   "nome": "Pálpebra caída",
+   "grupo": "Olhos"
+  },
+  "bolsa": {
+   "nome": "Bolsa sob os olhos",
+   "grupo": "Olhos"
+  },
+  "sobr_alt": {
+   "nome": "Altura da sobrancelha",
+   "grupo": "Olhos"
+  },
+  "sobr_arco": {
+   "nome": "Arco da sobrancelha",
+   "grupo": "Olhos"
+  },
+  "sobr_interna": {
+   "nome": "Sobrancelha por dentro",
+   "grupo": "Olhos"
+  },
+  "sobr_junta": {
+   "nome": "Distância entre as sobrancelhas",
+   "grupo": "Olhos"
+  },
+  "nariz_alt": {
+   "nome": "Altura do nariz",
+   "grupo": "Nariz"
+  },
+  "nariz_emp": {
+   "nome": "Ponta empinada",
+   "grupo": "Nariz"
+  },
+  "nariz_proj": {
+   "nome": "Projeção do nariz",
+   "grupo": "Nariz"
+  },
+  "nariz_bola": {
+   "nome": "Ponta redonda",
+   "grupo": "Nariz"
+  },
+  "narina_larg": {
+   "nome": "Largura das narinas",
+   "grupo": "Nariz"
+  },
+  "narina_alt": {
+   "nome": "Altura das narinas",
+   "grupo": "Nariz"
+  },
+  "nariz_dorso": {
+   "nome": "Largura do dorso",
+   "grupo": "Nariz"
+  },
+  "nariz_raiz": {
+   "nome": "Raiz do nariz",
+   "grupo": "Nariz"
+  },
+  "nariz_curva": {
+   "nome": "Dorso curvo",
+   "grupo": "Nariz"
+  },
+  "boca_alt": {
+   "nome": "Altura da boca",
+   "grupo": "Boca"
+  },
+  "boca_proj": {
+   "nome": "Boca para a frente",
+   "grupo": "Boca"
+  },
+  "boca_cantos": {
+   "nome": "Cantos da boca",
+   "grupo": "Boca"
+  },
+  "cupido": {
+   "nome": "Arco do cupido",
+   "grupo": "Boca"
+  },
+  "labio_meio": {
+   "nome": "Lábios cheios no meio",
+   "grupo": "Boca"
+  },
+  "filtro": {
+   "nome": "Sulco acima do lábio",
+   "grupo": "Boca"
+  },
+  "labio_rec": {
+   "nome": "Queixo recuado sob o lábio",
+   "grupo": "Boca"
+  },
+  "orelha_alt": {
+   "nome": "Altura das orelhas",
+   "grupo": "Orelhas"
+  },
+  "orelha_ponta": {
+   "nome": "Orelha pontuda",
+   "grupo": "Orelhas"
+  },
+  "lobulo": {
+   "nome": "Lóbulo",
+   "grupo": "Orelhas"
+  },
+  "assim_olho": {
+   "nome": "Olhos desnivelados",
+   "grupo": "Assimetria"
+  },
+  "assim_sobr": {
+   "nome": "Sobrancelha desigual",
+   "grupo": "Assimetria"
+  },
+  "assim_nariz": {
+   "nome": "Desvio do nariz",
+   "grupo": "Assimetria"
+  },
+  "assim_boca": {
+   "nome": "Boca de lado",
+   "grupo": "Assimetria"
+  },
+  "assim_queixo": {
+   "nome": "Mandíbula desigual",
+   "grupo": "Assimetria"
+  },
+  "cabeca_tam": {
+   "nome": "Tamanho da cabeça",
+   "grupo": "Proporção"
+  },
+  "pernas_comp": {
+   "nome": "Comprimento das pernas",
+   "grupo": "Proporção"
+  },
+  "bracos_comp": {
+   "nome": "Comprimento dos braços",
+   "grupo": "Proporção"
+  },
+  "maos_tam": {
+   "nome": "Tamanho das mãos",
+   "grupo": "Proporção"
+  },
+  "pes_tam": {
+   "nome": "Tamanho dos pés",
+   "grupo": "Proporção"
+  },
+  "corcunda": {
+   "nome": "Postura curvada",
+   "grupo": "Proporção"
+  },
+  "ombro_caido": {
+   "nome": "Ombros caídos",
+   "grupo": "Proporção"
+  },
+  "pescoco_gros": {
+   "nome": "Grossura do pescoço",
+   "grupo": "Tronco"
+  },
+  "trapezio": {
+   "nome": "Trapézio",
+   "grupo": "Tronco"
+  },
+  "costas": {
+   "nome": "Largura das costas",
+   "grupo": "Tronco"
+  },
+  "peitoral": {
+   "nome": "Peitoral",
+   "grupo": "Tronco"
+  },
+  "busto_alt": {
+   "nome": "Altura do peito",
+   "grupo": "Tronco"
+  },
+  "busto_sep": {
+   "nome": "Separação do peito",
+   "grupo": "Tronco"
+  },
+  "flanco": {
+   "nome": "Gordura na cintura",
+   "grupo": "Tronco"
+  },
+  "barriga_baixa": {
+   "nome": "Barriga baixa",
+   "grupo": "Tronco"
+  },
+  "barriga_alta": {
+   "nome": "Estômago alto",
+   "grupo": "Tronco"
+  },
+  "culote": {
+   "nome": "Culote",
+   "grupo": "Pernas"
+  },
+  "coxa": {
+   "nome": "Coxas",
+   "grupo": "Pernas"
+  },
+  "joelho": {
+   "nome": "Joelhos",
+   "grupo": "Pernas"
+  },
+  "panturrilha": {
+   "nome": "Panturrilhas",
+   "grupo": "Pernas"
+  },
+  "tornozelo": {
+   "nome": "Tornozelos",
+   "grupo": "Pernas"
+  },
+  "deltoide": {
+   "nome": "Ombros redondos",
+   "grupo": "Braços"
+  },
+  "braco_gros": {
+   "nome": "Grossura do braço",
+   "grupo": "Braços"
+  },
+  "antebraco": {
+   "nome": "Antebraços",
+   "grupo": "Braços"
+  },
+  "punho": {
+   "nome": "Punhos",
+   "grupo": "Braços"
+  }
+ }
+}

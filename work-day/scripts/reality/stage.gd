@@ -1,0 +1,149 @@
+extends RefCounted
+## Encena a simulação: traduz o estado de cada pessoa (atividade, conversa, viagem) em posição, pose e par
+## para o corpo. Não decide nada; se a câmera não olhar, a temporada acontece igual.
+
+const Defs = preload("res://scripts/reality/sim/defs.gd")
+const SEATED := ["sentar", "comer", "jogo", "confessar", "vaso"]
+## Quanto dura (em minutos de jogo) o contato de cada par; 0 = a conversa toda.
+## Pares de confronto: aparecem quando a conversa dá errado.
+const CLASH := ["discussao", "cara_a_cara", "empurrao", "copo_na_cara"]
+const PAIR_LEN := {"empurrao": 2.0, "copo_na_cara": 2.2, "separar": 5.0, "abraco": 3.2, "beijo": 3.4, "aperto_mao": 1.6, "high_five": 1.3, "consolar": 6.0, "sussurrar": 5.0}
+
+var s: RefCounted
+var _paths: Dictionary = {}       # id -> {k: chave da viagem, pts, len}
+
+
+func setup(season: RefCounted) -> void:
+	s = season
+	_paths.clear()
+
+
+func lights_out(c: Dictionary) -> bool:
+	## A noite do casal: depois do convite aceito, a luz apaga e ninguém vê mais nada.
+	return c["inter"] == "noite_juntos" and c["ok"] and s.now > float(c["t0"]) + minf(6.0, (float(c["t1"]) - float(c["t0"])) * 0.15)
+
+
+func speaker(c: Dictionary) -> int:
+	var cur := -1
+	for l: Dictionary in c["lines"]:
+		if l["t"] <= s.now:
+			cur = l["id"]
+	return cur
+
+
+func line_now(c: Dictionary) -> Dictionary:
+	var cur := {}
+	for l: Dictionary in c["lines"]:
+		if l["t"] <= s.now:
+			cur = l
+		else:
+			break
+	return cur
+
+
+func travel(p: RefCounted) -> Array:
+	## [posição, direção, andando] seguindo o caminho a pé de verdade.
+	if p.trip.is_empty() or s.now >= float(p.trip["t1"]):
+		return [p.loc, p.yaw, false]
+	var k: float = p.trip["t0"]
+	var c: Dictionary = _paths.get(p.id, {})
+	if c.is_empty() or c["k"] != k:
+		var from: Vector3 = p.trip["de"]
+		var pts := PackedVector3Array([from])
+		if s.space.layout != null:
+			pts.append_array(s.space.layout.path(from, p.trip["para"]))
+		else:
+			pts.append(p.trip["para"])
+		var len := 0.0
+		for i in range(1, pts.size()):
+			len += pts[i].distance_to(pts[i - 1])
+		c = {"k": k, "pts": pts, "len": len}
+		_paths[p.id] = c
+	var f := clampf((s.now - k) / maxf(0.01, float(p.trip["t1"]) - k), 0.0, 1.0)
+	var d: float = c["len"] * f
+	var pts: PackedVector3Array = c["pts"]
+	for i in range(1, pts.size()):
+		var g := pts[i].distance_to(pts[i - 1])
+		if d <= g or i == pts.size() - 1:
+			var dir := pts[i] - pts[i - 1]
+			return [pts[i - 1].lerp(pts[i], clampf(d / maxf(g, 0.001), 0.0, 1.0)), atan2(dir.x, dir.z) if dir.length() > 0.02 else p.yaw, true]
+		d -= g
+	return [p.loc, p.yaw, false]
+
+
+func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
+	var tr := travel(p)
+	var moving: bool = tr[2]
+	var st := {"pos": tr[0], "yaw": tr[1], "moving": moving, "visible": p.in_house(), "talking": false, "emotion": p.emotion(), "emo_w": p.emo_level(), "energy": p.needs[3], "stress": p.emo[16],
+		"seat": -1.0, "prop": "", "look_at": Vector3.INF, "sweat": p.sweat, "drunk": p.drunk, "warp": false, "pair": {}, "pose": "andar" if moving else "em_pe"}
+	if moving:
+		return st
+	var slot: Dictionary = s.space.slots[p.slot] if p.slot >= 0 else {}
+	var tag := str(slot.get("tag", ""))
+	var sit := tag in SEATED
+	if sit or tag in ["dormir", "dormir_lider", "dormir_secreto", "sol", "piscina_borda"]:
+		st["seat"] = float(slot.get("seat", 0.46))
+	var base := "sentado" if sit else "em_pe"
+	match tag:
+		"piscina_borda": base = "sentado_borda"
+		"nadar": base = "boiar"
+		"dormir", "dormir_lider", "dormir_secreto": base = "deitado"
+		"sol": base = "sol"
+	if not p.act.is_empty():
+		var a: Dictionary = Defs.db().ativ_by.get(p.act["id"], {})
+		base = a.get("pose", base)
+		if base == "jogar_cartas" and not sit:
+			base = "em_pe"
+		if base == "beber":
+			st["prop"] = "copo"
+	elif s.cer.active and p.busy:
+		if tag == "prova" and s.cer.stage >= 2:
+			base = "prova_equilibrio"
+	if p.conv >= 0 and s.convs.has(p.conv):
+		var c: Dictionary = s.convs[p.conv]
+		if lights_out(c):
+			st["visible"] = false
+			return st
+		if s.now >= float(c["t0"]) - 0.2:
+			_talk(p, c, st, sit, tag, avatars)
+			return st
+	st["pose"] = base
+	return st
+
+
+func _talk(p: RefCounted, c: Dictionary, st: Dictionary, sit: bool, tag: String, avatars: Dictionary) -> void:
+	var d: Dictionary = Defs.db().inter_by[c["inter"]]
+	var l := line_now(c)
+	var on: bool = not l.is_empty() and l["id"] == p.id and s.now - float(l["t"]) < 1.2 + str(l["txt"]).length() * 0.035
+	st["talking"] = on
+	var other: int = l["id"] if not l.is_empty() and l["id"] != p.id else (c["b"] if p.id == c["a"] else c["a"])
+	if avatars.has(other) and is_instance_valid(avatars[other]):
+		st["look_at"] = avatars[other].head_pos()
+	var hot: bool = d["cat"] == "conflito" and not c["ok"]
+	if sit:
+		st["pose"] = "sentado_falando" if on else ("sentado_triste" if st["emotion"] in ["tristeza", "saudade", "solidao"] else "sentado")
+	elif tag in ["nadar", "piscina_borda", "sol"] or tag.begins_with("dormir"):
+		st["pose"] = {"nadar": "boiar", "piscina_borda": "sentado_borda", "sol": "sol"}.get(tag, "deitado")
+		return
+	elif hot:
+		st["pose"] = "discutir" if on else "ouvir"
+	elif not l.is_empty() and l["mv"] == "riso":
+		st["pose"] = "rir"
+	else:
+		st["pose"] = "conversar" if on else "ouvir"
+	if c["inter"] == "saudade_junto" and not sit:
+		st["pose"] = "chorar"
+	var pr := str(d["pair"])
+	if pr == "" or (not c["ok"] and not pr in CLASH and pr != "separar") or (c["ok"] and pr in CLASH) or sit or not (p.id == c["a"] or p.id == c["b"]):
+		return
+	var q: int = c["b"] if p.id == c["a"] else c["a"]
+	var qp: RefCounted = s.cast[q]
+	if not avatars.has(q) or (qp.slot >= 0 and s.space.slots[qp.slot]["tag"] != "conversar" and s.space.slots[qp.slot]["tag"] != "dancar"):
+		return
+	var dur: float = float(c["t1"]) - float(c["t0"])
+	var ln: float = PAIR_LEN.get(pr, dur)
+	ln = minf(ln, dur)
+	var t0: float = float(c["t0"]) + (dur - ln) * 0.6
+	var t = (s.now - t0) / maxf(0.1, ln)
+	if t >= 0.0 and t <= 1.0:
+		st["pair"] = {"kind": pr, "role": "a" if p.id == c["a"] else "b", "partner": avatars[q], "t": t}

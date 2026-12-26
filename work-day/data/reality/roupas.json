@@ -1,0 +1,2466 @@
+{
+ "_doc": "Guarda-roupa do VIGIADOS (scripts/reality/view/avatar_wardrobe.gd). 'pecas' entra no catálogo de clothes.json quando o jogo do reality começa (mesmos campos). 'estilos': para cada estilo e sexo, combinações [blusa, calça, calçado, estampa] por ocasião e as paletas do estilo. 'pijama', 'treino' e 'banho' valem para todo mundo. 'prova' é o uniforme do programa, na cor da equipe. 'aparencia' guarda os pesos de cabelo, barba, corpo e acessórios do gerador de elenco.",
+ "pecas": {
+  "sunga": {
+   "camada": "baixo",
+   "tecido": "elastano",
+   "cos": 1.45,
+   "perna": 0.55,
+   "folga": 0.0016,
+   "reto": 0.0
+  },
+  "sunga_boxer": {
+   "camada": "baixo",
+   "tecido": "elastano",
+   "cos": 1.6,
+   "perna": 1.15,
+   "folga": 0.0016,
+   "reto": 0.0
+  },
+  "biquini_baixo": {
+   "camada": "baixo",
+   "tecido": "elastano",
+   "cos": 1.65,
+   "perna": 0.42,
+   "folga": 0.0016,
+   "reto": 0.0
+  },
+  "biquini_cima": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "alca",
+   "manga": -1,
+   "barra": 4.35,
+   "folga": 0.0024,
+   "caimento": 0.0
+  },
+  "maio": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "alca",
+   "manga": -1,
+   "barra": 1.2,
+   "folga": 0.0022,
+   "caimento": 0.0
+  },
+  "top_treino": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "regata",
+   "manga": -1,
+   "barra": 3.7,
+   "folga": 0.0024,
+   "caimento": 0.0
+  },
+  "regata_treino": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "regata",
+   "manga": -1,
+   "barra": 1.2,
+   "folga": 0.0055,
+   "caimento": 0.4
+  },
+  "short_treino": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.0,
+   "perna": 2.0,
+   "folga": 0.008,
+   "reto": 0.1
+  },
+  "short_lycra": {
+   "camada": "baixo",
+   "tecido": "elastano",
+   "cos": 2.45,
+   "perna": 1.7,
+   "folga": 0.0016,
+   "reto": 0.0
+  },
+  "camisola": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "alca",
+   "manga": -1,
+   "barra": 1.0,
+   "folga": 0.005,
+   "caimento": 0.4,
+   "saia": {
+    "ate": 3.0,
+    "roda": 0.22
+   }
+  },
+  "vestido_curto": {
+   "camada": "cima",
+   "tecido": "tecido",
+   "gola": "alca",
+   "manga": -1,
+   "barra": 1.0,
+   "folga": 0.0032,
+   "caimento": 0.1,
+   "saia": {
+    "ate": 2.6,
+    "roda": 0.12
+   }
+  },
+  "vestido_tubinho": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "canoa",
+   "manga": -1,
+   "barra": 1.0,
+   "folga": 0.0026,
+   "caimento": 0.0,
+   "saia": {
+    "ate": 2.9,
+    "roda": 0.02
+   }
+  },
+  "calca_malha": {
+   "camada": "baixo",
+   "tecido": "malha",
+   "cos": 2.1,
+   "perna": 7.8,
+   "folga": 0.008,
+   "reto": 0.6
+  },
+  "calca_larga": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.4,
+   "perna": 7.9,
+   "folga": 0.008,
+   "reto": 1.0
+  },
+  "gola_alta": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "alta",
+   "manga": 7.7,
+   "barra": 1.3,
+   "folga": 0.004,
+   "caimento": 0.2,
+   "folga_manga": 0.004
+  },
+  "gola_alta_regata": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "alta",
+   "manga": -1,
+   "barra": 1.5,
+   "folga": 0.003,
+   "caimento": 0.1,
+   "folga_manga": 0.003
+  },
+  "tomara_que_caia": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "tomara",
+   "manga": -1,
+   "barra": 1.9,
+   "folga": 0.0026,
+   "caimento": 0.05,
+   "folga_manga": 0.0026
+  },
+  "ombro_a_ombro": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "ombro",
+   "manga": 2.4,
+   "barra": 1.8,
+   "folga": 0.005,
+   "caimento": 0.3,
+   "folga_manga": 0.005
+  },
+  "ombro_longa": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "ombro",
+   "manga": 7.6,
+   "barra": 1.6,
+   "folga": 0.004,
+   "caimento": 0.2,
+   "folga_manga": 0.004
+  },
+  "um_ombro": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "um_ombro",
+   "manga": -1,
+   "barra": 1.9,
+   "folga": 0.003,
+   "caimento": 0.1,
+   "folga_manga": 0.003
+  },
+  "decote_v": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "decote",
+   "manga": 1.8,
+   "barra": 1.7,
+   "folga": 0.003,
+   "caimento": 0.15,
+   "folga_manga": 0.003
+  },
+  "decote_longa": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "decote",
+   "manga": 7.6,
+   "barra": 1.6,
+   "folga": 0.003,
+   "caimento": 0.15,
+   "folga_manga": 0.003
+  },
+  "frente_unica": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "frente_unica",
+   "manga": -1,
+   "barra": 1.9,
+   "folga": 0.003,
+   "caimento": 0.1,
+   "folga_manga": 0.003
+  },
+  "cropped_alca": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "alca",
+   "manga": -1,
+   "barra": 3.6,
+   "folga": 0.0026,
+   "caimento": 0.05,
+   "folga_manga": 0.0026
+  },
+  "cropped_longa": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "redonda",
+   "manga": 7.6,
+   "barra": 3.5,
+   "folga": 0.003,
+   "caimento": 0.1,
+   "folga_manga": 0.003
+  },
+  "cropped_tomara": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "tomara",
+   "manga": -1,
+   "barra": 3.6,
+   "folga": 0.0024,
+   "caimento": 0.0,
+   "folga_manga": 0.0024
+  },
+  "oversized": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "redonda",
+   "manga": 4.2,
+   "barra": 0.85,
+   "folga": 0.017,
+   "caimento": 0.85,
+   "folga_manga": 0.017
+  },
+  "regata_cavada": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "regata",
+   "manga": -1,
+   "barra": 1.0,
+   "folga": 0.01,
+   "caimento": 0.7,
+   "folga_manga": 0.01
+  },
+  "segunda_pele": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "redonda",
+   "manga": 7.8,
+   "barra": 1.6,
+   "folga": 0.0018,
+   "caimento": 0.0,
+   "folga_manga": 0.0018
+  },
+  "sueter": {
+   "camada": "cima",
+   "tecido": "moletom",
+   "gola": "redonda",
+   "manga": 7.8,
+   "barra": 1.25,
+   "folga": 0.012,
+   "caimento": 0.55,
+   "folga_manga": 0.01,
+   "punho": true
+  },
+  "sueter_v": {
+   "camada": "cima",
+   "tecido": "moletom",
+   "gola": "v",
+   "manga": 7.8,
+   "barra": 1.25,
+   "folga": 0.011,
+   "caimento": 0.5,
+   "folga_manga": 0.009,
+   "punho": true
+  },
+  "moletom_curto": {
+   "camada": "cima",
+   "tecido": "moletom",
+   "gola": "redonda",
+   "manga": 7.8,
+   "barra": 3.0,
+   "folga": 0.015,
+   "caimento": 0.5,
+   "folga_manga": 0.013,
+   "punho": true
+  },
+  "colete": {
+   "camada": "cima",
+   "tecido": "tecido",
+   "gola": "decote",
+   "manga": -1,
+   "barra": 1.4,
+   "folga": 0.01,
+   "caimento": 0.35,
+   "folga_manga": 0.01
+  },
+  "jaqueta_couro": {
+   "camada": "cima",
+   "tecido": "couro",
+   "gola": "camisa",
+   "manga": 7.8,
+   "barra": 1.7,
+   "folga": 0.012,
+   "caimento": 0.35,
+   "folga_manga": 0.009
+  },
+  "jaqueta_jeans": {
+   "camada": "cima",
+   "tecido": "jeans",
+   "gola": "camisa",
+   "manga": 7.7,
+   "barra": 1.6,
+   "folga": 0.012,
+   "caimento": 0.4,
+   "folga_manga": 0.009,
+   "bolsos": true
+  },
+  "bata": {
+   "camada": "cima",
+   "tecido": "tecido",
+   "gola": "v",
+   "manga": 5.2,
+   "barra": 0.8,
+   "folga": 0.013,
+   "caimento": 0.85,
+   "folga_manga": 0.013
+  },
+  "camisao": {
+   "camada": "cima",
+   "tecido": "tecido",
+   "gola": "camisa",
+   "manga": 7.4,
+   "barra": 0.75,
+   "folga": 0.014,
+   "caimento": 0.8,
+   "folga_manga": 0.011,
+   "colarinho": true,
+   "botoes": 7
+  },
+  "vestido_midi": {
+   "camada": "cima",
+   "tecido": "tecido",
+   "gola": "canoa",
+   "manga": 1.6,
+   "barra": 1.0,
+   "folga": 0.004,
+   "caimento": 0.2,
+   "folga_manga": 0.004,
+   "saia": {
+    "ate": 5.2,
+    "roda": 0.3
+   }
+  },
+  "vestido_gola_alta": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "alta",
+   "manga": 7.6,
+   "barra": 1.0,
+   "folga": 0.003,
+   "caimento": 0.1,
+   "folga_manga": 0.003,
+   "saia": {
+    "ate": 3.4,
+    "roda": 0.05
+   }
+  },
+  "vestido_tomara": {
+   "camada": "cima",
+   "tecido": "tecido",
+   "gola": "tomara",
+   "manga": -1,
+   "barra": 1.0,
+   "folga": 0.003,
+   "caimento": 0.1,
+   "folga_manga": 0.003,
+   "saia": {
+    "ate": 3.0,
+    "roda": 0.3
+   }
+  },
+  "vestido_ombro": {
+   "camada": "cima",
+   "tecido": "tecido",
+   "gola": "ombro",
+   "manga": 2.2,
+   "barra": 1.0,
+   "folga": 0.004,
+   "caimento": 0.2,
+   "folga_manga": 0.004,
+   "saia": {
+    "ate": 3.2,
+    "roda": 0.32
+   }
+  },
+  "vestido_um_ombro": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "um_ombro",
+   "manga": -1,
+   "barra": 1.0,
+   "folga": 0.003,
+   "caimento": 0.1,
+   "folga_manga": 0.003,
+   "saia": {
+    "ate": 4.4,
+    "roda": 0.06
+   }
+  },
+  "vestido_decote": {
+   "camada": "cima",
+   "tecido": "tecido",
+   "gola": "decote",
+   "manga": 7.5,
+   "barra": 1.0,
+   "folga": 0.004,
+   "caimento": 0.2,
+   "folga_manga": 0.004,
+   "saia": {
+    "ate": 3.4,
+    "roda": 0.22
+   }
+  },
+  "vestido_festa": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "decote",
+   "manga": -1,
+   "barra": 1.0,
+   "folga": 0.003,
+   "caimento": 0.1,
+   "folga_manga": 0.003,
+   "saia": {
+    "ate": 7.6,
+    "roda": 0.16
+   }
+  },
+  "vestido_princesa": {
+   "camada": "cima",
+   "tecido": "tecido",
+   "gola": "tomara",
+   "manga": -1,
+   "barra": 1.0,
+   "folga": 0.003,
+   "caimento": 0.1,
+   "folga_manga": 0.003,
+   "saia": {
+    "ate": 7.6,
+    "roda": 0.55
+   }
+  },
+  "vestido_camiseta": {
+   "camada": "cima",
+   "tecido": "malha",
+   "gola": "redonda",
+   "manga": 3.2,
+   "barra": 1.0,
+   "folga": 0.012,
+   "caimento": 0.7,
+   "folga_manga": 0.012,
+   "saia": {
+    "ate": 2.7,
+    "roda": 0.08
+   }
+  },
+  "pantalona": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.6,
+   "perna": 8.0,
+   "folga": 0.012,
+   "reto": 1.0
+  },
+  "calca_cargo": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.0,
+   "perna": 7.9,
+   "folga": 0.013,
+   "reto": 0.85,
+   "bolsos": true
+  },
+  "calca_couro": {
+   "camada": "baixo",
+   "tecido": "couro",
+   "cos": 2.3,
+   "perna": 7.8,
+   "folga": 0.003,
+   "reto": 0.15
+  },
+  "calca_skinny": {
+   "camada": "baixo",
+   "tecido": "jeans",
+   "cos": 1.95,
+   "perna": 7.9,
+   "folga": 0.0022,
+   "reto": 0.0,
+   "bolsos": true,
+   "braguilha": true
+  },
+  "jeans_larga": {
+   "camada": "baixo",
+   "tecido": "jeans",
+   "cos": 2.2,
+   "perna": 8.0,
+   "folga": 0.012,
+   "reto": 1.0,
+   "bolsos": true,
+   "braguilha": true
+  },
+  "calca_capri": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.2,
+   "perna": 5.6,
+   "folga": 0.003,
+   "reto": 0.2
+  },
+  "calca_linho": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.1,
+   "perna": 7.8,
+   "folga": 0.013,
+   "reto": 0.95
+  },
+  "short_alto": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.6,
+   "perna": 1.3,
+   "folga": 0.005,
+   "reto": 0.1
+  },
+  "short_tactel": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 1.9,
+   "perna": 2.2,
+   "folga": 0.012,
+   "reto": 0.3
+  },
+  "bermuda_moletom": {
+   "camada": "baixo",
+   "tecido": "moletom",
+   "cos": 2.0,
+   "perna": 3.4,
+   "folga": 0.011,
+   "reto": 0.4
+  },
+  "bermuda_cargo": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 1.9,
+   "perna": 3.8,
+   "folga": 0.013,
+   "reto": 0.4,
+   "bolsos": true
+  },
+  "ciclista": {
+   "camada": "baixo",
+   "tecido": "elastano",
+   "cos": 2.4,
+   "perna": 3.2,
+   "folga": 0.0014,
+   "reto": 0.0
+  },
+  "minissaia": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.2,
+   "perna": 0.6,
+   "folga": 0.004,
+   "reto": 0,
+   "saia": {
+    "ate": 1.9,
+    "roda": 0.1
+   }
+  },
+  "saia_couro": {
+   "camada": "baixo",
+   "tecido": "couro",
+   "cos": 2.4,
+   "perna": 0.6,
+   "folga": 0.003,
+   "reto": 0,
+   "saia": {
+    "ate": 2.2,
+    "roda": 0.06
+   }
+  },
+  "saia_midi": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.6,
+   "perna": 0.6,
+   "folga": 0.004,
+   "reto": 0,
+   "saia": {
+    "ate": 5.0,
+    "roda": 0.3
+   }
+  },
+  "saia_lapis": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.6,
+   "perna": 0.6,
+   "folga": 0.003,
+   "reto": 0,
+   "saia": {
+    "ate": 4.2,
+    "roda": 0.02
+   }
+  },
+  "saia_plissada": {
+   "camada": "baixo",
+   "tecido": "tecido",
+   "cos": 2.6,
+   "perna": 0.6,
+   "folga": 0.004,
+   "reto": 0,
+   "saia": {
+    "ate": 2.8,
+    "roda": 0.45
+   }
+  }
+ },
+ "neutras": [
+  "#23262b",
+  "#f2f0ea",
+  "#3c4a5c",
+  "#8b8f94",
+  "#c9b595",
+  "#5a4636"
+ ],
+ "estilos": {
+  "basico": {
+   "cores": [
+    "#f2f0ea",
+    "#23262b",
+    "#6f7f8f",
+    "#a8b7a0",
+    "#d9c7a8",
+    "#7d2f36",
+    "#2f4f6f"
+   ],
+   "baixo": [
+    "#35506e",
+    "#23262b",
+    "#6b7a88",
+    "#c2b08d",
+    "#4a4f45"
+   ],
+   "festa_cores": [
+    "#17181c",
+    "#f2f0ea",
+    "#7d2f36",
+    "#1f4a44"
+   ],
+   "casual": {
+    "f": [
+     [
+      "camiseta",
+      "short_jeans",
+      "chinelo"
+     ],
+     [
+      "baby_look",
+      "calca_jeans",
+      "tenis"
+     ],
+     [
+      "blusa_alca",
+      "bermuda_jeans",
+      "chinelo"
+     ],
+     [
+      "camiseta",
+      "legging",
+      "tenis"
+     ],
+     [
+      "decote_v",
+      "short_alto",
+      "chinelo"
+     ],
+     [
+      "vestido_camiseta",
+      "nenhuma",
+      "chinelo"
+     ]
+    ],
+    "m": [
+     [
+      "camiseta",
+      "bermuda",
+      "chinelo"
+     ],
+     [
+      "camiseta",
+      "calca_jeans",
+      "tenis"
+     ],
+     [
+      "regata",
+      "short",
+      "chinelo"
+     ],
+     [
+      "camisa_polo",
+      "bermuda_jeans",
+      "tenis"
+     ],
+     [
+      "camiseta",
+      "short_tactel",
+      "chinelo"
+     ]
+    ]
+   },
+   "festa": {
+    "f": [
+     [
+      "vestido_curto",
+      "nenhuma",
+      "sandalia"
+     ],
+     [
+      "blusa_alca",
+      "calca_jeans",
+      "salto"
+     ]
+    ],
+    "m": [
+     [
+      "camisa",
+      "calca_jeans",
+      "sapatenis"
+     ],
+     [
+      "camiseta",
+      "calca_social",
+      "sapatenis"
+     ]
+    ]
+   }
+  },
+  "praiano": {
+   "cores": [
+    "#f6c945",
+    "#2ab7a9",
+    "#ff7f5c",
+    "#ffffff",
+    "#4aa8df",
+    "#f79ac0"
+   ],
+   "baixo": [
+    "#f2f0ea",
+    "#2f6f8f",
+    "#e2674a",
+    "#2b3a4a",
+    "#d8c4a0"
+   ],
+   "festa_cores": [
+    "#ff6f59",
+    "#f6c945",
+    "#21b0a2",
+    "#fdfaf3"
+   ],
+   "casual": {
+    "f": [
+     [
+      "cropped",
+      "short_jeans",
+      "chinelo"
+     ],
+     [
+      "biquini_cima",
+      "short",
+      "chinelo"
+     ],
+     [
+      "regata",
+      "saia_longa",
+      "chinelo"
+     ],
+     [
+      "blusa_alca",
+      "short",
+      "chinelo",
+      "floral"
+     ],
+     [
+      "frente_unica",
+      "short_alto",
+      "chinelo"
+     ],
+     [
+      "cropped_alca",
+      "saia_midi",
+      "chinelo",
+      "floral"
+     ]
+    ],
+    "m": [
+     [
+      "regata",
+      "short",
+      "chinelo"
+     ],
+     [
+      "nenhuma",
+      "short",
+      "chinelo"
+     ],
+     [
+      "camisa_curta",
+      "bermuda",
+      "chinelo",
+      "floral"
+     ],
+     [
+      "camiseta",
+      "short",
+      "chinelo",
+      "listras"
+     ],
+     [
+      "bata",
+      "short_tactel",
+      "chinelo"
+     ],
+     [
+      "regata_cavada",
+      "short_tactel",
+      "chinelo"
+     ]
+    ]
+   },
+   "festa": {
+    "f": [
+     [
+      "vestido_longo",
+      "nenhuma",
+      "sandalia",
+      "floral"
+     ],
+     [
+      "cropped",
+      "saia_rodada",
+      "sandalia"
+     ]
+    ],
+    "m": [
+     [
+      "camisa_curta",
+      "bermuda",
+      "sapatenis",
+      "floral"
+     ],
+     [
+      "camisa_curta",
+      "calca_jeans",
+      "tenis"
+     ]
+    ]
+   }
+  },
+  "urbano": {
+   "cores": [
+    "#111215",
+    "#e8e4da",
+    "#6a3fb0",
+    "#ff5a36",
+    "#9fb3c8",
+    "#3f6b4b"
+   ],
+   "baixo": [
+    "#1c1e22",
+    "#4b5563",
+    "#6b705c",
+    "#2e3b52"
+   ],
+   "festa_cores": [
+    "#111215",
+    "#c9ff3b",
+    "#6a3fb0",
+    "#dfe3ea"
+   ],
+   "casual": {
+    "f": [
+     [
+      "cropped",
+      "calca_moletom",
+      "tenis"
+     ],
+     [
+      "moletom",
+      "short_jeans",
+      "tenis"
+     ],
+     [
+      "baby_look",
+      "calca_larga",
+      "tenis"
+     ],
+     [
+      "top_treino",
+      "calca_jeans",
+      "tenis"
+     ],
+     [
+      "oversized",
+      "ciclista",
+      "tenis"
+     ],
+     [
+      "moletom_curto",
+      "calca_cargo",
+      "tenis"
+     ]
+    ],
+    "m": [
+     [
+      "camiseta",
+      "calca_moletom",
+      "tenis"
+     ],
+     [
+      "moletom",
+      "bermuda",
+      "tenis"
+     ],
+     [
+      "camiseta_longa",
+      "calca_jeans",
+      "tenis",
+      "listras"
+     ],
+     [
+      "regata_treino",
+      "bermuda_jeans",
+      "tenis"
+     ],
+     [
+      "oversized",
+      "bermuda_cargo",
+      "tenis"
+     ],
+     [
+      "regata_cavada",
+      "bermuda_moletom",
+      "chinelo"
+     ]
+    ]
+   },
+   "festa": {
+    "f": [
+     [
+      "top_treino",
+      "calca_larga",
+      "tenis"
+     ],
+     [
+      "cropped",
+      "saia_curta",
+      "bota"
+     ],
+     [
+      "cropped_tomara",
+      "calca_cargo",
+      "tenis"
+     ],
+     [
+      "cropped_alca",
+      "saia_couro",
+      "coturno"
+     ]
+    ],
+    "m": [
+     [
+      "camiseta",
+      "calca_jeans",
+      "bota"
+     ],
+     [
+      "camisa_curta",
+      "calca_social",
+      "tenis"
+     ]
+    ]
+   }
+  },
+  "sertanejo": {
+   "cores": [
+    "#b5402f",
+    "#2f4f7f",
+    "#e9dcc0",
+    "#5b6f3e",
+    "#a8703f",
+    "#f4f1ea"
+   ],
+   "baixo": [
+    "#2f4766",
+    "#46607e",
+    "#24344a"
+   ],
+   "festa_cores": [
+    "#b5402f",
+    "#f4f1ea",
+    "#20242c",
+    "#2f4f7f"
+   ],
+   "casual": {
+    "f": [
+     [
+      "camisa_curta",
+      "short_jeans",
+      "bota",
+      "xadrez"
+     ],
+     [
+      "blusa_alca",
+      "calca_jeans",
+      "bota"
+     ],
+     [
+      "baby_look",
+      "short_jeans",
+      "sandalia"
+     ]
+    ],
+    "m": [
+     [
+      "camisa",
+      "calca_jeans",
+      "bota",
+      "xadrez"
+     ],
+     [
+      "camisa_polo",
+      "calca_jeans",
+      "bota"
+     ],
+     [
+      "camiseta",
+      "calca_jeans",
+      "bota"
+     ]
+    ]
+   },
+   "festa": {
+    "f": [
+     [
+      "vestido_curto",
+      "nenhuma",
+      "bota"
+     ],
+     [
+      "blusa_social",
+      "saia_curta",
+      "bota"
+     ],
+     [
+      "ombro_a_ombro",
+      "calca_skinny",
+      "bota"
+     ],
+     [
+      "vestido_camiseta",
+      "nenhuma",
+      "bota",
+      "xadrez"
+     ]
+    ],
+    "m": [
+     [
+      "camisa",
+      "calca_jeans",
+      "bota"
+     ],
+     [
+      "camisa",
+      "calca_jeans",
+      "bota",
+      "xadrez"
+     ]
+    ]
+   }
+  },
+  "fashion": {
+   "cores": [
+    "#e4406f",
+    "#f3e9dc",
+    "#0f4c5c",
+    "#c4a1ff",
+    "#101114",
+    "#e8b23a"
+   ],
+   "baixo": [
+    "#101114",
+    "#f3e9dc",
+    "#5a2a3c",
+    "#8a7f72"
+   ],
+   "festa_cores": [
+    "#d4af37",
+    "#c2185b",
+    "#101114",
+    "#0f7c6c",
+    "#c8ccd4"
+   ],
+   "casual": {
+    "f": [
+     [
+      "cropped",
+      "calca_larga",
+      "sandalia"
+     ],
+     [
+      "blusa_social",
+      "short",
+      "sandalia"
+     ],
+     [
+      "vestido_alca",
+      "nenhuma",
+      "sandalia"
+     ],
+     [
+      "cropped",
+      "saia_curta",
+      "tenis"
+     ],
+     [
+      "gola_alta_regata",
+      "pantalona",
+      "sandalia"
+     ],
+     [
+      "um_ombro",
+      "jeans_larga",
+      "tenis"
+     ],
+     [
+      "cropped_longa",
+      "saia_midi",
+      "bota"
+     ]
+    ],
+    "m": [
+     [
+      "camisa_curta",
+      "calca_social",
+      "sapatenis"
+     ],
+     [
+      "regata",
+      "calca_larga",
+      "sandalia"
+     ],
+     [
+      "camisa",
+      "bermuda",
+      "sapatenis",
+      "risca"
+     ],
+     [
+      "oversized",
+      "jeans_larga",
+      "tenis"
+     ],
+     [
+      "segunda_pele",
+      "calca_cargo",
+      "coturno"
+     ]
+    ]
+   },
+   "festa": {
+    "f": [
+     [
+      "vestido_tubinho",
+      "nenhuma",
+      "salto"
+     ],
+     [
+      "blusa_alca",
+      "calca_larga",
+      "salto"
+     ],
+     [
+      "vestido_longo",
+      "nenhuma",
+      "salto"
+     ],
+     [
+      "vestido_um_ombro",
+      "nenhuma",
+      "salto"
+     ],
+     [
+      "vestido_gola_alta",
+      "nenhuma",
+      "bota"
+     ],
+     [
+      "tomara_que_caia",
+      "calca_couro",
+      "salto"
+     ]
+    ],
+    "m": [
+     [
+      "blazer",
+      "calca_social",
+      "sapato"
+     ],
+     [
+      "camisa",
+      "calca_social",
+      "sapato"
+     ],
+     [
+      "gola_alta",
+      "calca_social",
+      "sapato"
+     ],
+     [
+      "jaqueta_couro",
+      "calca_skinny",
+      "bota"
+     ]
+    ]
+   }
+  },
+  "social": {
+   "cores": [
+    "#dfe8f0",
+    "#ffffff",
+    "#8fa6bf",
+    "#e7d3c0",
+    "#3d4f63"
+   ],
+   "baixo": [
+    "#23303f",
+    "#4d5560",
+    "#b9a68a",
+    "#2c2a2e"
+   ],
+   "festa_cores": [
+    "#ffffff",
+    "#1d2634",
+    "#7a1f35",
+    "#c7b27c"
+   ],
+   "casual": {
+    "f": [
+     [
+      "blusa_social",
+      "calca_social",
+      "sapatilha"
+     ],
+     [
+      "vestido",
+      "nenhuma",
+      "sapatilha"
+     ],
+     [
+      "camiseta",
+      "saia_social",
+      "sapatilha"
+     ],
+     [
+      "sueter_v",
+      "calca_linho",
+      "sapatilha"
+     ],
+     [
+      "camisao",
+      "calca_skinny",
+      "sapatilha"
+     ]
+    ],
+    "m": [
+     [
+      "camisa_polo",
+      "calca_social",
+      "sapatenis"
+     ],
+     [
+      "camisa",
+      "bermuda",
+      "sapatenis"
+     ],
+     [
+      "camisa_curta",
+      "calca_jeans",
+      "sapatenis"
+     ],
+     [
+      "sueter",
+      "calca_linho",
+      "sapatenis"
+     ]
+    ]
+   },
+   "festa": {
+    "f": [
+     [
+      "vestido",
+      "nenhuma",
+      "salto"
+     ],
+     [
+      "blusa_social",
+      "saia_social",
+      "salto"
+     ],
+     [
+      "vestido_festa",
+      "nenhuma",
+      "salto"
+     ],
+     [
+      "decote_longa",
+      "saia_lapis",
+      "salto"
+     ]
+    ],
+    "m": [
+     [
+      "blazer",
+      "calca_social",
+      "sapato"
+     ],
+     [
+      "camisa",
+      "calca_social",
+      "sapato"
+     ]
+    ]
+   }
+  },
+  "esportivo": {
+   "cores": [
+    "#1f6feb",
+    "#e63946",
+    "#23262b",
+    "#f5f5f5",
+    "#2ec27e",
+    "#ffb703"
+   ],
+   "baixo": [
+    "#23262b",
+    "#2f3e63",
+    "#5b6470",
+    "#0f5132"
+   ],
+   "festa_cores": [
+    "#23262b",
+    "#e63946",
+    "#f5f5f5"
+   ],
+   "casual": {
+    "f": [
+     [
+      "top_treino",
+      "legging",
+      "tenis"
+     ],
+     [
+      "regata_treino",
+      "short_treino",
+      "tenis"
+     ],
+     [
+      "camiseta",
+      "short_lycra",
+      "tenis"
+     ],
+     [
+      "top_treino",
+      "ciclista",
+      "tenis"
+     ]
+    ],
+    "m": [
+     [
+      "regata_treino",
+      "short_treino",
+      "tenis"
+     ],
+     [
+      "camiseta",
+      "short_treino",
+      "chinelo"
+     ],
+     [
+      "camiseta",
+      "calca_moletom",
+      "tenis"
+     ]
+    ]
+   },
+   "festa": {
+    "f": [
+     [
+      "cropped",
+      "calca_jeans",
+      "tenis"
+     ],
+     [
+      "vestido_tubinho",
+      "nenhuma",
+      "tenis"
+     ]
+    ],
+    "m": [
+     [
+      "camisa_polo",
+      "calca_jeans",
+      "tenis"
+     ],
+     [
+      "camiseta",
+      "calca_jeans",
+      "tenis"
+     ]
+    ]
+   }
+  },
+  "alternativo": {
+   "cores": [
+    "#141416",
+    "#5c1f2b",
+    "#4a5d4e",
+    "#6d5c7e",
+    "#c27c3a",
+    "#ddd6c6"
+   ],
+   "baixo": [
+    "#141416",
+    "#3a3a40",
+    "#5c4a3a",
+    "#31435a"
+   ],
+   "festa_cores": [
+    "#141416",
+    "#5c1f2b",
+    "#43305c",
+    "#c27c3a"
+   ],
+   "casual": {
+    "f": [
+     [
+      "camiseta",
+      "saia_longa",
+      "coturno"
+     ],
+     [
+      "regata",
+      "calca_jeans",
+      "coturno"
+     ],
+     [
+      "vestido_alca",
+      "nenhuma",
+      "coturno"
+     ],
+     [
+      "camiseta_longa",
+      "saia_curta",
+      "coturno",
+      "listras"
+     ],
+     [
+      "segunda_pele",
+      "saia_plissada",
+      "coturno",
+      "listras_finas"
+     ],
+     [
+      "cropped_longa",
+      "jeans_larga",
+      "coturno"
+     ]
+    ],
+    "m": [
+     [
+      "camiseta",
+      "calca_jeans",
+      "coturno"
+     ],
+     [
+      "camisa_curta",
+      "bermuda_jeans",
+      "coturno",
+      "xadrez"
+     ],
+     [
+      "regata",
+      "calca_jeans",
+      "coturno"
+     ],
+     [
+      "segunda_pele",
+      "calca_skinny",
+      "coturno"
+     ],
+     [
+      "jaqueta_jeans",
+      "calca_jeans",
+      "bota"
+     ]
+    ]
+   },
+   "festa": {
+    "f": [
+     [
+      "vestido_curto",
+      "nenhuma",
+      "coturno"
+     ],
+     [
+      "cropped",
+      "saia_longa",
+      "bota"
+     ],
+     [
+      "vestido_tomara",
+      "nenhuma",
+      "coturno"
+     ]
+    ],
+    "m": [
+     [
+      "camisa",
+      "calca_jeans",
+      "coturno"
+     ],
+     [
+      "blazer",
+      "calca_jeans",
+      "bota"
+     ],
+     [
+      "jaqueta_couro",
+      "calca_couro",
+      "coturno"
+     ]
+    ]
+   }
+  },
+  "romantico": {
+   "cores": [
+    "#f6c6cf",
+    "#fbeee0",
+    "#b8d4e8",
+    "#d9b8e0",
+    "#f2a68a",
+    "#ffffff"
+   ],
+   "baixo": [
+    "#f3e6d6",
+    "#7a8fa8",
+    "#c9a08e",
+    "#5a6f8a"
+   ],
+   "festa_cores": [
+    "#f2a0b0",
+    "#8f2d4b",
+    "#fbeee0",
+    "#7f6bb0"
+   ],
+   "casual": {
+    "f": [
+     [
+      "vestido",
+      "nenhuma",
+      "sandalia",
+      "floral"
+     ],
+     [
+      "baby_look",
+      "saia_rodada",
+      "sapatilha"
+     ],
+     [
+      "blusa_alca",
+      "saia_longa",
+      "sandalia"
+     ],
+     [
+      "vestido_alca",
+      "nenhuma",
+      "sapatilha",
+      "poa"
+     ],
+     [
+      "ombro_a_ombro",
+      "saia_midi",
+      "sandalia",
+      "floral"
+     ],
+     [
+      "vestido_ombro",
+      "nenhuma",
+      "sandalia",
+      "floral"
+     ],
+     [
+      "bata",
+      "short_jeans",
+      "sandalia"
+     ]
+    ],
+    "m": [
+     [
+      "camisa_curta",
+      "bermuda",
+      "sapatenis"
+     ],
+     [
+      "camiseta_longa",
+      "calca_jeans",
+      "tenis"
+     ],
+     [
+      "camisa",
+      "calca_jeans",
+      "sapatenis"
+     ]
+    ]
+   },
+   "festa": {
+    "f": [
+     [
+      "vestido_longo",
+      "nenhuma",
+      "salto"
+     ],
+     [
+      "vestido",
+      "nenhuma",
+      "salto",
+      "floral"
+     ],
+     [
+      "vestido_princesa",
+      "nenhuma",
+      "salto"
+     ],
+     [
+      "vestido_decote",
+      "nenhuma",
+      "salto",
+      "floral"
+     ]
+    ],
+    "m": [
+     [
+      "camisa",
+      "calca_social",
+      "sapatenis"
+     ],
+     [
+      "camisa_curta",
+      "calca_social",
+      "sapato"
+     ]
+    ]
+   }
+  }
+ },
+ "pijama": {
+  "cores": [
+   "#b9c9de",
+   "#e7c9d2",
+   "#d7dccb",
+   "#44506b",
+   "#efe6d6",
+   "#7a6f94",
+   "#9bb8b0"
+  ],
+  "combos": {
+   "f": [
+    [
+     "camisola",
+     "nenhuma",
+     "descalco"
+    ],
+    [
+     "camiseta",
+     "short",
+     "chinelo"
+    ],
+    [
+     "blusa_alca",
+     "calca_malha",
+     "descalco"
+    ],
+    [
+     "camiseta_longa",
+     "calca_malha",
+     "chinelo"
+    ]
+   ],
+   "m": [
+    [
+     "camiseta",
+     "short",
+     "chinelo"
+    ],
+    [
+     "regata",
+     "calca_malha",
+     "descalco"
+    ],
+    [
+     "camiseta_longa",
+     "calca_malha",
+     "chinelo"
+    ],
+    [
+     "nenhuma",
+     "calca_malha",
+     "descalco"
+    ]
+   ]
+  }
+ },
+ "treino": {
+  "cores": [
+   "#e63946",
+   "#1f6feb",
+   "#23262b",
+   "#2ec27e",
+   "#ff7a1a",
+   "#8a4fff",
+   "#f5f5f5",
+   "#ff4f9a"
+  ],
+  "baixo": [
+   "#23262b",
+   "#30384a",
+   "#5b6470",
+   "#3d1f4d"
+  ],
+  "combos": {
+   "f": [
+    [
+     "top_treino",
+     "legging",
+     "tenis"
+    ],
+    [
+     "regata_treino",
+     "short_lycra",
+     "tenis"
+    ],
+    [
+     "camiseta",
+     "legging",
+     "tenis"
+    ],
+    [
+     "top_treino",
+     "short_treino",
+     "tenis"
+    ]
+   ],
+   "m": [
+    [
+     "regata_treino",
+     "short_treino",
+     "tenis"
+    ],
+    [
+     "camiseta",
+     "short_treino",
+     "tenis"
+    ],
+    [
+     "nenhuma",
+     "short_treino",
+     "tenis"
+    ],
+    [
+     "regata",
+     "calca_moletom",
+     "tenis"
+    ]
+   ]
+  }
+ },
+ "banho": {
+  "cores": [
+   "#14171c",
+   "#c0263b",
+   "#0f6e8c",
+   "#f28c28",
+   "#1d8f5f",
+   "#6b2d73",
+   "#f4d23c",
+   "#e85d9a",
+   "#23395d"
+  ],
+  "combos": {
+   "f": [
+    [
+     "biquini_cima",
+     "biquini_baixo",
+     "descalco"
+    ],
+    [
+     "maio",
+     "biquini_baixo",
+     "descalco"
+    ],
+    [
+     "top_treino",
+     "short_lycra",
+     "descalco"
+    ]
+   ],
+   "m": [
+    [
+     "nenhuma",
+     "sunga",
+     "descalco"
+    ],
+    [
+     "nenhuma",
+     "sunga_boxer",
+     "descalco"
+    ],
+    [
+     "nenhuma",
+     "short",
+     "descalco"
+    ]
+   ]
+  }
+ },
+ "prova": {
+  "equipes": [
+   "#ff6a13",
+   "#1f6feb",
+   "#16a34a",
+   "#d6207a",
+   "#f2b705",
+   "#7c3aed"
+  ],
+  "baixo": "#1c2130",
+  "detalhe": "#ffffff",
+  "combos": {
+   "f": [
+    [
+     "baby_look",
+     "legging",
+     "tenis"
+    ],
+    [
+     "camiseta",
+     "legging",
+     "tenis"
+    ]
+   ],
+   "m": [
+    [
+     "camiseta",
+     "short_treino",
+     "tenis"
+    ],
+    [
+     "camiseta",
+     "calca_moletom",
+     "tenis"
+    ]
+   ]
+  }
+ },
+ "aparencia": {
+  "corpos": {
+   "f": [
+    [
+     "magra",
+     0.2,
+     0.15,
+     0.22
+    ],
+    [
+     "esbelta",
+     0.24,
+     0.28,
+     0.3
+    ],
+    [
+     "atletica",
+     0.17,
+     0.2,
+     0.72
+    ],
+    [
+     "media",
+     0.17,
+     0.45,
+     0.32
+    ],
+    [
+     "curvilinea",
+     0.12,
+     0.58,
+     0.4
+    ],
+    [
+     "gorda",
+     0.1,
+     0.84,
+     0.3
+    ]
+   ],
+   "m": [
+    [
+     "magro",
+     0.18,
+     0.1,
+     0.26
+    ],
+    [
+     "definido",
+     0.24,
+     0.14,
+     0.68
+    ],
+    [
+     "fortao",
+     0.15,
+     0.26,
+     0.98
+    ],
+    [
+     "medio",
+     0.2,
+     0.44,
+     0.42
+    ],
+    [
+     "barriga",
+     0.13,
+     0.66,
+     0.42
+    ],
+    [
+     "gordo",
+     0.1,
+     0.88,
+     0.45
+    ]
+   ]
+  },
+  "cabelo": {
+   "f": {
+    "liso": {
+     "longo": 4,
+     "rabo": 2,
+     "chanel": 2,
+     "medio": 3,
+     "franja": 1.5,
+     "pixie": 0.5,
+     "coque": 1.5,
+     "tranca_lateral": 1
+    },
+    "ondulado": {
+     "ondulado": 4,
+     "rabo": 2,
+     "medio": 2.5,
+     "coque": 1.5,
+     "longo": 2,
+     "trancas": 1,
+     "pixie": 0.4
+    },
+    "cacheado": {
+     "cacheado": 4,
+     "black": 2,
+     "coque": 2,
+     "ondulado": 1.6,
+     "cacheado_curto": 0.9
+    },
+    "crespo": {
+     "black": 4,
+     "coque": 2.6,
+     "cacheado_curto": 1.6,
+     "raspado": 0.9,
+     "cacheado": 2
+    }
+   },
+   "m": {
+    "liso": {
+     "curto": 3,
+     "risca_lateral": 2,
+     "topete": 2.5,
+     "degrade": 3,
+     "social": 1.5,
+     "militar": 1.5,
+     "careca": 0.8,
+     "raspado": 1,
+     "medio": 0.5
+    },
+    "ondulado": {
+     "curto": 3,
+     "topete": 2.5,
+     "degrade": 2.5,
+     "social": 1.5,
+     "raspado": 1,
+     "medio": 0.7,
+     "careca": 0.8,
+     "baguncado": 0.8
+    },
+    "cacheado": {
+     "cacheado_curto": 4,
+     "degrade": 2.5,
+     "raspado": 1.5,
+     "black": 1.6,
+     "careca": 0.7,
+     "militar": 1
+    },
+    "crespo": {
+     "degrade": 3,
+     "cacheado_curto": 2.5,
+     "raspado": 3,
+     "black": 2.2,
+     "careca": 1.6,
+     "militar": 1
+    }
+   }
+  },
+  "tintura_f": [
+   [
+    "#c9a05c",
+    3
+   ],
+   [
+    "#9a6a3a",
+    3
+   ],
+   [
+    "#7a341c",
+    2
+   ],
+   [
+    "#5e1a28",
+    1.4
+   ],
+   [
+    "#b0436a",
+    0.5
+   ],
+   [
+    "#35508f",
+    0.3
+   ],
+   [
+    "#4d3172",
+    0.3
+   ],
+   [
+    "#d9c596",
+    0.6
+   ]
+  ],
+  "tintura_m": [
+   [
+    "#d8bf7c",
+    3
+   ],
+   [
+    "#a87a40",
+    1.5
+   ],
+   [
+    "#35508f",
+    0.2
+   ]
+  ],
+  "chance_tintura": {
+   "f": 0.24,
+   "m": 0.055
+  },
+  "chance_mechas": {
+   "f": 0.0,
+   "m": 0.0
+  },
+  "barba": {
+   "nenhuma": 4,
+   "rala": 3.2,
+   "cheia": 2.4,
+   "cavanhaque": 1.2,
+   "bigode": 0.9,
+   "lenhador": 0.7,
+   "ancora": 0.5,
+   "costeletas": 0.3
+  },
+  "chance_oculos": 0.2,
+  "oculos": [
+   "grau",
+   "redondo",
+   "quadrado"
+  ],
+  "acessorios": {
+   "f": {
+    "brincos": 0.7,
+    "pulseira": 0.4,
+    "relogio": 0.14,
+    "anel": 0.22,
+    "batom": 0.4
+   },
+   "m": {
+    "brincos": 0.2,
+    "pulseira": 0.22,
+    "relogio": 0.3,
+    "anel": 0.16
+   }
+  },
+  "batons": [
+   "#a93226",
+   "#b04a5a",
+   "#7b1e34",
+   "#c76b6b",
+   "#8d3f4d",
+   "#d1476b"
+  ],
+  "ancestrais": [
+   {
+    "peso": 0.34,
+    "eur": 0.86,
+    "afr": 0.08,
+    "ind": 0.06,
+    "asi": 0.0
+   },
+   {
+    "peso": 0.36,
+    "eur": 0.46,
+    "afr": 0.38,
+    "ind": 0.16,
+    "asi": 0.0
+   },
+   {
+    "peso": 0.2,
+    "eur": 0.12,
+    "afr": 0.84,
+    "ind": 0.04,
+    "asi": 0.0
+   },
+   {
+    "peso": 0.05,
+    "eur": 0.08,
+    "afr": 0.02,
+    "ind": 0.0,
+    "asi": 0.9
+   },
+   {
+    "peso": 0.05,
+    "eur": 0.12,
+    "afr": 0.08,
+    "ind": 0.8,
+    "asi": 0.0
+   }
+  ],
+  "rostos": [
+   {
+    "nome": "largo",
+    "rosto_comp": -0.7,
+    "cabeca_larg": 0.8,
+    "mandibula": 0.5,
+    "bochechas": 0.5
+   },
+   {
+    "nome": "comprido",
+    "rosto_comp": 0.85,
+    "cabeca_larg": -0.5,
+    "queixo": -0.3,
+    "nariz_comp": 0.5
+   },
+   {
+    "nome": "anguloso",
+    "mandibula": 0.9,
+    "macas": 0.7,
+    "bochechas": -0.8,
+    "queixo_proj": 0.4
+   },
+   {
+    "nome": "redondo",
+    "bochechas": 0.95,
+    "mandibula": -0.5,
+    "queixo": 0.3,
+    "rosto_comp": -0.35
+   },
+   {
+    "nome": "delicado",
+    "queixo": -0.8,
+    "mandibula": -0.6,
+    "nariz_larg": -0.5,
+    "olhos_tam": 0.6
+   },
+   {
+    "nome": "narigudo",
+    "nariz_ponte": 0.9,
+    "nariz_comp": 0.7,
+    "nariz_ponta": 0.4
+   },
+   {
+    "nome": "olhudo",
+    "olhos_tam": 0.95,
+    "palpebra": 0.5,
+    "olhos_dist": 0.4
+   },
+   {
+    "nome": "testudo",
+    "testa": 0.9,
+    "olhos_fundo": 0.5,
+    "sobrancelha_osso": 0.5
+   },
+   {
+    "nome": "beicudo",
+    "labios": 0.95,
+    "labio_sup": 0.8,
+    "boca_larg": 0.4
+   },
+   {
+    "nome": "neutro"
+   }
+  ]
+ },
+ "catalogo": {
+  "cima": {
+   "Camisetas": {
+    "camiseta": "Camiseta",
+    "camiseta_longa": "Manga longa",
+    "oversized": "Oversized",
+    "baby_look": "Baby look",
+    "decote_v": "Decote V",
+    "segunda_pele": "Segunda pele",
+    "gola_alta": "Gola alta"
+   },
+   "Regatas e tops": {
+    "regata": "Regata",
+    "regata_cavada": "Regata cavada",
+    "regata_treino": "Regata de treino",
+    "blusa_alca": "Alcinha",
+    "gola_alta_regata": "Gola alta sem manga",
+    "top_treino": "Top",
+    "cropped": "Cropped",
+    "cropped_alca": "Cropped de alça",
+    "cropped_longa": "Cropped manga longa",
+    "cropped_tomara": "Cropped tomara que caia"
+   },
+   "Ombros de fora": {
+    "tomara_que_caia": "Tomara que caia",
+    "ombro_a_ombro": "Ombro a ombro",
+    "ombro_longa": "Ombro a ombro longa",
+    "um_ombro": "Um ombro só",
+    "frente_unica": "Frente única",
+    "decote_longa": "Decote manga longa"
+   },
+   "Camisas": {
+    "camisa": "Camisa",
+    "camisa_curta": "Camisa de manga curta",
+    "camisa_polo": "Polo",
+    "blusa_social": "Blusa social",
+    "camisao": "Camisão",
+    "bata": "Bata"
+   },
+   "Por cima": {
+    "moletom": "Moletom",
+    "moletom_curto": "Moletom curto",
+    "sueter": "Suéter",
+    "sueter_v": "Suéter gola V",
+    "jaqueta_jeans": "Jaqueta jeans",
+    "jaqueta_couro": "Jaqueta de couro",
+    "blazer": "Blazer",
+    "colete": "Colete"
+   },
+   "Vestidos": {
+    "vestido": "Vestido",
+    "vestido_alca": "De alça",
+    "vestido_curto": "Curto",
+    "vestido_tubinho": "Tubinho",
+    "vestido_camiseta": "Camisetão",
+    "vestido_gola_alta": "Gola alta",
+    "vestido_ombro": "Ombro a ombro",
+    "vestido_tomara": "Tomara que caia",
+    "vestido_decote": "Decotado de manga",
+    "vestido_um_ombro": "Um ombro",
+    "vestido_midi": "Midi",
+    "vestido_longo": "Longo",
+    "vestido_festa": "Longo de festa",
+    "vestido_princesa": "Longo rodado"
+   },
+   "Praia e dormir": {
+    "nenhuma": "Sem camisa",
+    "biquini_cima": "Biquíni",
+    "maio": "Maiô",
+    "camisola": "Camisola"
+   }
+  },
+  "baixo": {
+   "Calças": {
+    "calca_jeans": "Jeans",
+    "calca_skinny": "Jeans skinny",
+    "jeans_larga": "Jeans larga",
+    "calca_social": "Social",
+    "calca_linho": "Linho",
+    "calca_cargo": "Cargo",
+    "calca_couro": "Couro",
+    "pantalona": "Pantalona",
+    "calca_larga": "Larga",
+    "calca_capri": "Capri",
+    "legging": "Legging",
+    "calca_moletom": "Moletom",
+    "calca_malha": "Malha"
+   },
+   "Curtas": {
+    "bermuda": "Bermuda",
+    "bermuda_jeans": "Bermuda jeans",
+    "bermuda_cargo": "Bermuda cargo",
+    "bermuda_moletom": "Bermuda de moletom",
+    "short": "Short",
+    "short_jeans": "Short jeans",
+    "short_alto": "Short de cintura alta",
+    "short_tactel": "Short de tactel",
+    "short_treino": "Short de treino",
+    "short_lycra": "Short justo",
+    "ciclista": "Ciclista"
+   },
+   "Saias": {
+    "minissaia": "Minissaia",
+    "saia_curta": "Curta jeans",
+    "saia_couro": "Couro",
+    "saia_plissada": "Plissada",
+    "saia_rodada": "Rodada",
+    "saia_lapis": "Lápis",
+    "saia_social": "Social",
+    "saia_midi": "Midi",
+    "saia_longa": "Longa"
+   },
+   "Praia": {
+    "sunga": "Sunga",
+    "sunga_boxer": "Sunga boxer",
+    "biquini_baixo": "Biquíni",
+    "nenhuma": "Nada (com vestido ou maiô)"
+   }
+  },
+  "pe": {
+   "Calçados": {
+    "tenis": "Tênis",
+    "sapatenis": "Sapatênis",
+    "sapato": "Sapato",
+    "bota": "Bota",
+    "coturno": "Coturno",
+    "chinelo": "Chinelo",
+    "sandalia": "Sandália",
+    "sapatilha": "Sapatilha",
+    "salto": "Salto",
+    "descalco": "Descalço"
+   }
+  }
+ },
+ "estampas": [
+  [
+   "liso",
+   "Lisa"
+  ],
+  [
+   "listras",
+   "Listras"
+  ],
+  [
+   "listras_finas",
+   "Listras finas"
+  ],
+  [
+   "risca",
+   "Risca"
+  ],
+  [
+   "xadrez",
+   "Xadrez"
+  ],
+  [
+   "poa",
+   "Bolinhas"
+  ],
+  [
+   "floral",
+   "Floral"
+  ],
+  [
+   "faixa_peito",
+   "Faixa no peito"
+  ]
+ ],
+ "paleta": [
+  "#ffffff",
+  "#f1ead9",
+  "#d8c7a4",
+  "#b98f5f",
+  "#7a4f2c",
+  "#3f2a1c",
+  "#8b8f94",
+  "#4c5158",
+  "#17181c",
+  "#f7d23e",
+  "#f28c28",
+  "#e4572e",
+  "#c1121f",
+  "#7d1f2b",
+  "#f4a6c0",
+  "#ff2e7e",
+  "#b0327a",
+  "#6a3fb0",
+  "#3c2a6b",
+  "#bcd7f0",
+  "#4aa8df",
+  "#1f5fae",
+  "#1b2a4a",
+  "#2ab7a9",
+  "#a7d49b",
+  "#3f8f4f",
+  "#1f4a38",
+  "#6b705c"
+ ]
+}

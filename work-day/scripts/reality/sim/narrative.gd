@@ -66,6 +66,13 @@ func _from_event(e: Dictionary) -> void:
 		"beijo":
 			if e["d"].get("primeiro", false):
 				arc("romance", pr, "%s e %s" % [n(pr[0]), n(pr[1])], "O primeiro beijo de %s e %s." % [n(a), n(b)], 1.0, e["id"])
+		"noite_juntos":
+			if e["d"].get("primeira", false):
+				arc("romance", pr, "%s e %s" % [n(pr[0]), n(pr[1])], "%s e %s passam a primeira noite juntos." % [n(a), n(b)], 1.0, e["id"])
+			if e["d"].get("traicao", false):
+				arc("triangulo", pr, "A noite que ninguém devia saber", "%s e %s dormiram juntos, e tinha gente esperando no outro quarto." % [n(a), n(b)], 1.4, e["id"])
+		"agressao", "bebida_cara":
+			arc("rivalidade", pr, "%s contra %s" % [n(pr[0]), n(pr[1])], ("%s partiu para cima de %s." if e["tipo"] == "agressao" else "%s jogou a bebida em %s no meio da festa.") % [n(a), n(b)], 1.4, e["id"])
 		"casal": arc("romance", pr, "%s e %s" % [n(pr[0]), n(pr[1])], "%s e %s assumem o casal." % [n(a), n(b)], 1.0, e["id"])
 		"termino": close("romance", pr, "%s termina com %s." % [n(a), n(b)])
 		"promessa_quebrada": arc("traicao", [a, b], "%s traiu %s" % [n(a), n(b)], "%s descobre que %s não cumpriu a palavra." % [n(b), n(a)], 1.2, e["id"])

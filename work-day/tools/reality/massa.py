@@ -2,7 +2,7 @@
 # python tools/reality/massa.py N [processos] [args extras: --part=20 --dias=90]
 import subprocess, sys, json, collections, statistics as st, os
 from concurrent.futures import ThreadPoolExecutor
-G=os.environ.get("GODOT","D:/Downloads/MUR-Build/tools/Godot_v4.7.2-stable_win64.exe")
+G=os.environ.get("GODOT","godot")
 N=int(sys.argv[1]); P=int(sys.argv[2]) if len(sys.argv)>2 else 6; X=[a for a in sys.argv[3:]]
 base=1000
 for a in X:

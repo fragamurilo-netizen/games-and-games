@@ -1,0 +1,130 @@
+name: Vigiados (Work Day)
+# Testa e fotografa o simulador de reality show. Roda só neste branch. As fotos e os logs do último teste ficam
+# no branch vigiados-resultados, que é sempre reescrito por este arquivo e não tem código.
+on:
+  push:
+    branches: ['claude/work-day-reality']
+    paths: ['work-day/**', '.github/workflows/vigiados.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vigiados-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT_VER: 4.7.2
+jobs:
+  preparar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults: { run: { working-directory: work-day, shell: bash } }
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: work-day }
+      - uses: actions/cache@v5
+        with: { path: ~/.local/bin/godot, key: godot-4.7.2-linux-x86_64 }
+      - name: Godot e placa de vídeo por software
+        run: |
+          mkdir -p ~/.local/bin; echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if [[ ! -x ~/.local/bin/godot ]]; then
+            curl -fsSL -o /tmp/g.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VER}-stable/Godot_v${GODOT_VER}-stable_linux.x86_64.zip"
+            unzip -q /tmp/g.zip -d /tmp && install -m 755 /tmp/Godot_v${GODOT_VER}-stable_linux.x86_64 ~/.local/bin/godot
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null
+      - uses: actions/cache@v5
+        with:
+          path: work-day/.godot
+          key: vigiados-import-${{ github.run_id }}
+          restore-keys: vigiados-import-
+      - name: Importar
+        run: time (timeout 900 godot --headless --path . --import > /tmp/import.log 2>&1; tail -5 /tmp/import.log)
+      - name: Revisão estática
+        run: python3 tools/reality/lint.py || true
+      - name: Compilar scripts, shaders e dados
+        run: SAIDA=$RUNNER_TEMP/saida bash tools/reality/nuvem.sh compilar tela 300 check
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: saida-compilar, path: '${{ runner.temp }}/saida', retention-days: 5 }
+
+  testar:
+    needs: preparar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix:
+        include:
+          - { nome: falas, cmd: 'cego 600 talk_test' }
+          - { nome: provas, cmd: 'cego 600 trial_test' }
+          - { nome: som-efeitos, cmd: 'cego 600 audio_test -- --parte=sfx' }
+          - { nome: som-musica, cmd: 'cego 900 audio_test -- --parte=music' }
+          - { nome: som-voz, cmd: 'cego 600 audio_test -- --parte=voz' }
+          - { nome: planta, cmd: 'cego 600 house_test' }
+          - { nome: corpos, cmd: 'cego 900 avatar_test' }
+          - { nome: temporadas-1, massa: 1000 }
+          - { nome: temporadas-2, massa: 21000 }
+          - { nome: temporadas-3, massa: 41000 }
+          - { nome: foto-menus, cmd: 'tela 1300 ui_menu_shot --fixed-fps 12' }
+          - { nome: foto-jogo-a, cmd: 'tela 1300 game_shot --fixed-fps 12 -- --roteiro=a --q=alta' }
+          - { nome: foto-jogo-b, cmd: 'tela 1300 game_shot --fixed-fps 12 -- --roteiro=b --q=media' }
+          - { nome: foto-jogo-c, cmd: 'tela 1300 game_shot --fixed-fps 12 -- --roteiro=c --q=media' }
+          - { nome: foto-jogo-d, cmd: 'tela 1500 game_shot --fixed-fps 12 -- --roteiro=d --q=alta' }
+          - { nome: foto-jogo-p, cmd: 'tela 1300 game_shot --fixed-fps 12 -- --roteiro=p --q=media --modo=participante' }
+          - { nome: foto-gente, folhas: 'rostos cabelos emocoes close' }
+          - { nome: foto-poses, folhas: 'pares poses poses2 poses3 roupas corpos' }
+          - { nome: foto-provas, cmd: 'tela 900 trial_shot' }
+    defaults: { run: { working-directory: work-day, shell: bash } }
+    env:
+      SAIDA: ${{ github.workspace }}/saida
+      NOME: ${{ matrix.nome }}
+      CMD: ${{ matrix.cmd }}
+      MASSA: ${{ matrix.massa }}
+      FOLHAS: ${{ matrix.folhas }}
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: work-day }
+      - uses: actions/cache/restore@v5
+        with: { path: ~/.local/bin/godot, key: godot-4.7.2-linux-x86_64, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v5
+        with: { path: work-day/.godot, key: 'vigiados-import-${{ github.run_id }}', fail-on-cache-miss: true }
+      - run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if [[ "$NOME" == foto-* ]]; then sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null; fi
+      - name: Rodar
+        run: |
+          mkdir -p "$SAIDA"
+          if [[ -n "$MASSA" ]]; then
+            GODOT=godot timeout 1200 python3 tools/reality/massa.py 4 4 --base=$MASSA --seg=280 2>&1 | tee "$SAIDA/$NOME.log"; exit ${PIPESTATUS[0]}
+          elif [[ -n "$FOLHAS" ]]; then
+            ruim=0; for f in $FOLHAS; do bash tools/reality/nuvem.sh "gente-$f" tela 420 avatar_shot -- --folha=$f || ruim=1; done; exit $ruim
+          else
+            read -r modo lim ferr resto <<< "$CMD"; bash tools/reality/nuvem.sh "$NOME" $modo $lim $ferr $resto
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'saida-${{ matrix.nome }}', path: saida, retention-days: 5 }
+
+  resultado:
+    needs: [preparar, testar]
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: work-day/tools/reality }
+      - uses: actions/download-artifact@v4
+        with: { path: junto }
+      - name: Folhas de contato, resumo e publicação
+        env:
+          COMMIT: ${{ github.sha }}
+        run: |
+          python3 -m pip install -q pillow
+          find junto -name '*.wav' -delete
+          python3 work-day/tools/reality/juntar_fotos.py junto pronto
+          { echo "commit $COMMIT"; cat pronto/resumo.txt; } > r.txt && mv r.txt pronto/resumo.txt
+          cd pronto && git init -q -b vigiados-resultados && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "Resultado dos testes de $COMMIT"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 -w0)" push -q -f "https://github.com/${{ github.repository }}.git" vigiados-resultados

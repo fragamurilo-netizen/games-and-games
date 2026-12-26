@@ -1,0 +1,138 @@
+extends Control
+## Opções: imagem, som, fala e a reescrita opcional por IA local. Guarda em user://vigiados/opcoes.json.
+
+signal closed
+
+const K = preload("res://scripts/reality/ui/kit.gd")
+const L = preload("res://scripts/reality/ui/logo.gd")
+const LLM = preload("res://scripts/reality/talk/llm.gd")
+const DEFAULTS := {"volumes": {"geral": 0.9, "musica": 0.6, "ambiente": 0.7, "efeitos": 0.8, "vozes": 0.9, "interface": 0.6}, "tela_cheia": false, "tts": false, "legendas": true, "texto_vel": 1.0,
+	"ia": {"ligada": false, "url": "http://127.0.0.1:11434/v1/chat/completions", "modelo": "llama3.2"}}
+const VOL := {"geral": "Geral", "musica": "Música", "ambiente": "Ambiente", "efeitos": "Efeitos", "vozes": "Vozes", "interface": "Menus"}
+
+var ctx: Dictionary = {}
+var o: Dictionary
+
+
+static func load_options() -> Dictionary:
+	var d := DEFAULTS.duplicate(true)
+	_merge(d, L.read(L.DIR + "opcoes.json", {}))
+	return d
+
+
+static func _merge(d: Dictionary, s: Dictionary) -> void:
+	for k: String in d:
+		if not s.has(k):
+			continue
+		if d[k] is Dictionary and s[k] is Dictionary:
+			_merge(d[k], s[k])
+		elif typeof(d[k]) == typeof(s[k]):
+			d[k] = s[k]
+
+
+static func apply(opt: Dictionary, c: Dictionary, _vp: Viewport = null) -> void:
+	var a: Variant = c.get("audio")
+	if a != null and is_instance_valid(a):
+		for b: String in opt["volumes"]:
+			a.set_volume(b, float(opt["volumes"][b]))
+		if "tts" in a:
+			a.tts = opt["tts"]
+	if DisplayServer.get_name() != "headless":
+		var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+		if full != bool(opt["tela_cheia"]):
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if opt["tela_cheia"] else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func _commit() -> void:
+	L.write(L.DIR + "opcoes.json", o)
+	apply(o, ctx)
+
+
+func back() -> void:
+	closed.emit()
+
+
+func _init() -> void:
+	o = load_options()
+	mouse_filter = MOUSE_FILTER_IGNORE
+	var v := K.vbox(26)
+	v.add_child(L.header("Opções", back))
+	var h := K.hbox(30)
+	h.size_flags_vertical = SIZE_EXPAND_FILL
+	v.add_child(h)
+	var a := _block(h, "Imagem")
+	a.add_child(K.label("Qualidade", 24, K.WHITE, K.HEAD))
+	var lv: Array = GraphicsQuality.ORDER.filter(func(x: String) -> bool: return GraphicsQuality.levels().has(x)).map(func(x: String) -> Array: return [x, GraphicsQuality.label(x)])
+	a.add_child(L.seg(lv, GraphicsQuality.current_id(), func(x: String) -> void:
+		GraphicsQuality.set_level(x)
+		GraphicsQuality.apply(get_viewport(), ctx.get("house")), 24, 2))
+	a.add_child(K.label("Baixa para placas integradas. Ultra pede placa de vídeo dedicada.", 21, K.SOFT, K.BODY, true))
+	a.add_child(L.gap(0, 14))
+	_switch(a, "Tela cheia", "", o["tela_cheia"], func(x: bool) -> void: o["tela_cheia"] = x)
+	var s := _block(h, "Som")
+	for k: String in VOL:
+		var row := L.slider(VOL[k], float(o["volumes"][k]), 0.0, 1.0, func(x: float) -> void:
+			o["volumes"][k] = x
+			_commit(), func(x: float) -> String: return "%d%%" % roundi(x * 100.0), 0.05, 130)
+		row.custom_minimum_size.y = 52
+		s.add_child(row)
+		if k in ["efeitos", "interface"]:
+			(row.get_node("s") as HSlider).drag_ended.connect(func(_c: bool) -> void: L.sfx("ponto" if k == "interface" else "aplauso"))
+	var t := _block(h, "Fala e texto")
+	_switch(t, "Legendas", "Mostra o que cada um diz.", o["legendas"], func(x: bool) -> void: o["legendas"] = x)
+	_switch(t, "Vozes do Windows", "Lê as falas em voz alta com as vozes instaladas.", o["tts"], func(x: bool) -> void: o["tts"] = x)
+	t.add_child(K.label("Velocidade do texto", 24, K.WHITE, K.HEAD))
+	t.add_child(L.seg([[0.6, "Calma"], [1.0, "Normal"], [1.6, "Rápida"]], float(o["texto_vel"]), func(x: float) -> void:
+		o["texto_vel"] = x
+		_commit(), 24))
+	t.add_child(L.gap(0, 10))
+	var box := K.vbox(10)
+	_switch(t, "IA no seu computador", "Reescreve as falas com um modelo local. Nada sai da sua máquina.", o["ia"]["ligada"], func(x: bool) -> void:
+		o["ia"]["ligada"] = x
+		box.visible = x)
+	box.visible = o["ia"]["ligada"]
+	t.add_child(box)
+	var warn := K.label("", 20, K.RED, K.BODY, true)
+	box.add_child(L.edit(o["ia"]["url"], func(x: String) -> void:
+		var ok := LLM.is_local(x)
+		warn.text = "" if ok else "Só vale endereço da própria máquina: http://localhost ou http://127.0.0.1"
+		if ok:
+			o["ia"]["url"] = x
+			_commit(), 20, "http://localhost:11434/v1/chat/completions"))
+	box.add_child(L.edit(o["ia"]["modelo"], func(x: String) -> void:
+		o["ia"]["modelo"] = x
+		_commit(), 20, "Nome do modelo"))
+	box.add_child(warn)
+	add_child(L.margin(v))
+
+
+func _block(h: Control, title: String) -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = SIZE_EXPAND_FILL
+	p.size_flags_vertical = SIZE_SHRINK_BEGIN
+	p.custom_minimum_size = Vector2(560, 720)
+	p.add_theme_stylebox_override("panel", K.box(Color(K.PANEL, 0.93), 16, 0, K.LINE, 30))
+	var v := K.vbox(14)
+	p.add_child(v)
+	v.add_child(K.label(title, 46, K.WHITE, K.TITLE))
+	h.add_child(p)
+	return v
+
+
+func _switch(v: Control, name_: String, help: String, on: bool, cb: Callable) -> void:
+	var h := K.hbox(18)
+	var t := K.vbox(0)
+	t.size_flags_horizontal = SIZE_EXPAND_FILL
+	t.add_child(K.label(name_, 26, K.WHITE, K.HEAD))
+	if help != "":
+		t.add_child(K.label(help, 21, K.SOFT, K.BODY, true))
+	h.add_child(t)
+	h.add_child(L.sw(on, func(x: bool) -> void:
+		cb.call(x)
+		_commit()))
+	v.add_child(h)
+	v.add_child(L.gap(0, 4))
+
+
+func _ready() -> void:
+	(find_children("*", "Button", true, false)[0] as Control).grab_focus()

@@ -52,7 +52,8 @@
 "forca": 0.03,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "papo",
@@ -152,7 +153,8 @@
 "forca": 0.08,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "contar_historia",
@@ -236,7 +238,8 @@
 "forca": 0.12,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "perguntar_vida",
@@ -316,7 +319,8 @@
 "forca": 0.12,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "piada",
@@ -394,7 +398,8 @@
 "contar causo",
 "trocadilho",
 "rir de si mesmo"
-]
+],
+"adulto": false
 },
 {
 "id": "pregar_peca",
@@ -472,7 +477,8 @@
 "susto no corredor",
 "trocar o café",
 "esconder o chinelo"
-]
+],
+"adulto": false
 },
 {
 "id": "jogar",
@@ -545,7 +551,8 @@
 "forca": 0.08,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "cozinhar_junto",
@@ -618,7 +625,8 @@
 "forca": 0.12,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "celebrar",
@@ -686,7 +694,8 @@
 "forca": 0.18,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "malhar_junto",
@@ -758,7 +767,8 @@
 "forca": 0.06,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "ajudar_tarefa",
@@ -827,7 +837,8 @@
 "forca": 0.1,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "cobrar_louca",
@@ -912,7 +923,8 @@
 "banheiro sujo",
 "cama desarrumada",
 "comida que sumiu"
-]
+],
+"adulto": false
 },
 {
 "id": "desabafar",
@@ -1004,7 +1016,8 @@
 "forca": 0.4,
 "sobre": "",
 "tom": "triste",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "consolar",
@@ -1079,7 +1092,8 @@
 "forca": 0.35,
 "sobre": "",
 "tom": "carinho",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "aconselhar",
@@ -1155,7 +1169,8 @@
 "forca": 0.16,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "elogiar",
@@ -1227,7 +1242,8 @@
 "o jogo",
 "a comida",
 "a força"
-]
+],
+"adulto": false
 },
 {
 "id": "abracar",
@@ -1299,7 +1315,8 @@
 "forca": 0.18,
 "sobre": "",
 "tom": "carinho",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "pedir_ajuda",
@@ -1366,7 +1383,8 @@
 "forca": 0.12,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "saudade_junto",
@@ -1441,7 +1459,8 @@
 "forca": 0.35,
 "sobre": "",
 "tom": "triste",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "pedir_desculpa",
@@ -1528,7 +1547,8 @@
 "forca": 0.45,
 "sobre": "",
 "tom": "triste",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "reconciliar",
@@ -1609,7 +1629,8 @@
 "forca": 0.6,
 "sobre": "",
 "tom": "carinho",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "perdoar",
@@ -1690,7 +1711,8 @@
 "forca": 0.4,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "contar_segredo",
@@ -1767,7 +1789,8 @@
 "forca": 0.5,
 "sobre": "",
 "tom": "segredo",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "recordar",
@@ -1838,7 +1861,8 @@
 "forca": 0.1,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "criticar",
@@ -1922,7 +1946,8 @@
 "o jeito de falar",
 "a preguiça",
 "o ego"
-]
+],
+"adulto": false
 },
 {
 "id": "provocar",
@@ -2007,7 +2032,8 @@
 "ironia",
 "sorriso atravessado",
 "apelido"
-]
+],
+"adulto": false
 },
 {
 "id": "confrontar",
@@ -2106,7 +2132,8 @@
 "forca": 0.75,
 "sobre": "",
 "tom": "raiva",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "discutir_alto",
@@ -2207,7 +2234,8 @@
 "forca": 0.95,
 "sobre": "",
 "tom": "raiva",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "questionar_voto",
@@ -2283,7 +2311,8 @@
 "forca": 0.55,
 "sobre": "",
 "tom": "firme",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "acusar",
@@ -2367,7 +2396,8 @@
 "forca": 0.6,
 "sobre": "",
 "tom": "raiva",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "ignorar",
@@ -2433,7 +2463,8 @@
 "forca": 0.15,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "excluir",
@@ -2502,7 +2533,8 @@
 "forca": 0.4,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "desafiar",
@@ -2574,7 +2606,8 @@
 "forca": 0.25,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "flertar",
@@ -2664,7 +2697,8 @@
 "olhar demorado",
 "elogio no pé do ouvido",
 "brincadeira de mão"
-]
+],
+"adulto": false
 },
 {
 "id": "chamar_dancar",
@@ -2741,7 +2775,8 @@
 "forca": 0.25,
 "sobre": "",
 "tom": "flerte",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "beijar",
@@ -2842,7 +2877,8 @@
 "forca": 0.8,
 "sobre": "",
 "tom": "flerte",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "assumir_casal",
@@ -2940,7 +2976,8 @@
 "forca": 0.85,
 "sobre": "",
 "tom": "flerte",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "ficar_agarrado",
@@ -3020,7 +3057,8 @@
 "forca": 0.2,
 "sobre": "",
 "tom": "flerte",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "cena_ciume",
@@ -3104,7 +3142,8 @@
 "forca": 0.6,
 "sobre": "ciume",
 "tom": "raiva",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "terminar",
@@ -3191,7 +3230,8 @@
 "forca": 0.8,
 "sobre": "",
 "tom": "triste",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "falar_estrategia",
@@ -3262,7 +3302,8 @@
 "forca": 0.25,
 "sobre": "alvo",
 "tom": "segredo",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "combinar_voto",
@@ -3343,7 +3384,8 @@
 "forca": 0.45,
 "sobre": "alvo",
 "tom": "segredo",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "prometer_protecao",
@@ -3411,7 +3453,8 @@
 "forca": 0.4,
 "sobre": "",
 "tom": "segredo",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "propor_alianca",
@@ -3494,7 +3537,8 @@
 "forca": 0.55,
 "sobre": "",
 "tom": "segredo",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "romper_alianca",
@@ -3573,7 +3617,8 @@
 "forca": 0.7,
 "sobre": "",
 "tom": "firme",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "sondar",
@@ -3645,7 +3690,8 @@
 "forca": 0.2,
 "sobre": "",
 "tom": "segredo",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "mentir",
@@ -3713,7 +3759,8 @@
 "forca": 0.5,
 "sobre": "terceiro",
 "tom": "segredo",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "fofocar",
@@ -3787,12 +3834,13 @@
 "topics": [
 "pessoa"
 ],
-"pair": "",
+"pair": "sussurrar",
 "interp": "estrategia",
 "forca": 0.3,
 "sobre": "info",
 "tom": "segredo",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "avisar",
@@ -3865,7 +3913,8 @@
 "forca": 0.45,
 "sobre": "perigo",
 "tom": "segredo",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "defender",
@@ -3938,7 +3987,8 @@
 "forca": 0.35,
 "sobre": "amigo",
 "tom": "firme",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "falar_mal",
@@ -4017,7 +4067,8 @@
 "forca": 0.35,
 "sobre": "desafeto",
 "tom": "deboche",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "puxar_saco",
@@ -4091,7 +4142,8 @@
 "forca": 0.25,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "discordar_debate",
@@ -4174,7 +4226,8 @@
 "forca": 0.2,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "especular_publico",
@@ -4244,7 +4297,8 @@
 "forca": 0.1,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "aproximar_rival",
@@ -4325,7 +4379,8 @@
 "forca": 0.45,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "declarar_lealdade",
@@ -4395,7 +4450,8 @@
 "forca": 0.25,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "brindar",
@@ -4469,7 +4525,8 @@
 "forca": 0.1,
 "sobre": "",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
 },
 {
 "id": "confissao_bebada",
@@ -4545,6 +4602,1602 @@
 "forca": 0.4,
 "sobre": "info",
 "tom": "neutro",
-"variantes": []
+"variantes": [],
+"adulto": false
+},
+{
+"id": "beijo_longo",
+"nome": "Beijar devagar",
+"cat": "romance",
+"base": -0.55,
+"util": {
+"r.atracao": 1.2,
+"r.intimidade": 0.8,
+"k.casal": 0.6,
+"k.festa": 0.3,
+"t.romantismo": 0.4,
+"k.comprometido": -1.4,
+"r.ressentimento": -1.0
+},
+"rec": {
+"r.atracao": 1.5,
+"r.intimidade": 0.7,
+"k.casal": 0.6,
+"k.comprometido": -1.2,
+"r.ressentimento": -1.2
+},
+"ok": {
+"ab": {
+"atracao": 0.03,
+"intimidade": 0.06,
+"afinidade": 0.03
+},
+"ba": {
+"atracao": 0.03,
+"intimidade": 0.06,
+"afinidade": 0.03
+},
+"ea": {
+"euforia": 0.32,
+"felicidade": 0.2,
+"solidao": -0.3
+},
+"eb": {
+"euforia": 0.32,
+"felicidade": 0.2,
+"solidao": -0.3
+}
+},
+"no": {
+"ab": {
+"atracao": -0.03,
+"reciprocidade": -0.1
+},
+"ba": {},
+"ea": {
+"vergonha": 0.2
+},
+"eb": {}
+},
+"ev": "beijo",
+"moves": [
+"chamego",
+"chamego",
+"riso"
+],
+"moves_no": [
+"flerte",
+"flerte_recusa"
+],
+"dur": [
+4,
+12
+],
+"priv": 0.3,
+"cond": [
+[
+"k.beijaram",
+">",
+0.5
+],
+[
+"r.atracao",
+">",
+0.45
+],
+[
+"r.intimidade",
+">",
+0.36
+]
+],
+"topics": [
+"relacionamento"
+],
+"pair": "beijo_longo",
+"interp": "romance",
+"forca": 0.62,
+"sobre": "",
+"tom": "flerte",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "amasso",
+"nome": "Ficar agarrados se beijando",
+"cat": "romance",
+"base": -0.7,
+"util": {
+"r.atracao": 1.3,
+"r.intimidade": 0.8,
+"k.casal": 0.5,
+"k.festa": 0.5,
+"k.noite": 0.4,
+"t.risco": 0.3,
+"k.comprometido": -1.6,
+"r.ressentimento": -1.0
+},
+"rec": {
+"r.atracao": 1.5,
+"r.intimidade": 0.8,
+"k.casal": 0.5,
+"k.noite": 0.3,
+"k.comprometido": -1.4,
+"r.ressentimento": -1.2
+},
+"ok": {
+"ab": {
+"atracao": 0.03,
+"intimidade": 0.07
+},
+"ba": {
+"atracao": 0.03,
+"intimidade": 0.07
+},
+"ea": {
+"euforia": 0.35,
+"estresse": -0.2,
+"solidao": -0.35
+},
+"eb": {
+"euforia": 0.35,
+"estresse": -0.2,
+"solidao": -0.35
+}
+},
+"no": {
+"ab": {
+"reciprocidade": -0.1
+},
+"ba": {},
+"ea": {
+"vergonha": 0.18
+},
+"eb": {}
+},
+"ev": "beijo",
+"moves": [
+"chamego",
+"chamego",
+"riso",
+"chamego"
+],
+"moves_no": [
+"flerte",
+"flerte_recusa"
+],
+"dur": [
+10,
+28
+],
+"priv": 0.6,
+"cond": [
+[
+"k.beijaram",
+">",
+0.5
+],
+[
+"r.atracao",
+">",
+0.52
+],
+[
+"r.intimidade",
+">",
+0.42
+]
+],
+"topics": [
+"relacionamento"
+],
+"pair": "agarrado",
+"interp": "romance",
+"forca": 0.7,
+"sobre": "",
+"tom": "flerte",
+"variantes": [],
+"adulto": true
+},
+{
+"id": "noite_juntos",
+"nome": "Passar a noite juntos",
+"cat": "romance",
+"base": -1.0,
+"util": {
+"r.atracao": 1.2,
+"r.intimidade": 1.0,
+"k.casal": 0.8,
+"k.noite": 0.5,
+"t.risco": 0.3,
+"t.romantismo": 0.2,
+"k.comprometido": -1.8,
+"r.confianca": 0.4,
+"r.ressentimento": -1.4
+},
+"rec": {
+"r.atracao": 1.3,
+"r.intimidade": 1.0,
+"k.casal": 0.7,
+"r.confianca": 0.6,
+"t.evita_conflito": -0.1,
+"t.vulnerabilidade": 0.1,
+"k.comprometido": -1.8,
+"r.ressentimento": -1.6
+},
+"ok": {
+"ab": {
+"intimidade": 0.14,
+"atracao": 0.05,
+"afinidade": 0.06,
+"dependencia": 0.06,
+"lealdade": 0.05
+},
+"ba": {
+"intimidade": 0.14,
+"atracao": 0.05,
+"afinidade": 0.06,
+"dependencia": 0.06,
+"lealdade": 0.05
+},
+"ea": {
+"felicidade": 0.4,
+"euforia": 0.3,
+"solidao": -0.5,
+"estresse": -0.3
+},
+"eb": {
+"felicidade": 0.4,
+"euforia": 0.3,
+"solidao": -0.5,
+"estresse": -0.3
+}
+},
+"no": {
+"ab": {
+"reciprocidade": -0.03
+},
+"ba": {
+"respeito": 0.01
+},
+"ea": {
+"vergonha": 0.12
+},
+"eb": {}
+},
+"ev": "noite_juntos",
+"moves": [
+"chama_quarto",
+"aceita_quarto"
+],
+"moves_no": [
+"chama_quarto",
+"recusa_quarto",
+"chamego"
+],
+"dur": [
+45,
+95
+],
+"priv": 1.0,
+"cond": [
+[
+"k.beijaram",
+">",
+0.5
+],
+[
+"r.atracao",
+">",
+0.55
+],
+[
+"r.intimidade",
+">",
+0.52
+],
+[
+"k.noite",
+">",
+0.5
+],
+[
+"k.sobrio",
+">",
+0.5
+]
+],
+"topics": [
+"relacionamento"
+],
+"pair": "",
+"interp": "romance",
+"forca": 0.95,
+"sobre": "",
+"tom": "flerte",
+"variantes": [],
+"adulto": true
+},
+{
+"id": "dividir_coberta",
+"nome": "Dormir de conchinha",
+"cat": "romance",
+"base": -0.6,
+"util": {
+"k.casal": 1.0,
+"s.afeto": 0.8,
+"r.intimidade": 0.5,
+"k.noite": 0.6,
+"t.apego": 0.3
+},
+"rec": {
+"r.afinidade": 0.8,
+"r.intimidade": 0.8,
+"k.casal": 0.5
+},
+"ok": {
+"ab": {
+"intimidade": 0.03,
+"afinidade": 0.02
+},
+"ba": {
+"intimidade": 0.03,
+"afinidade": 0.02
+},
+"ea": {
+"felicidade": 0.15,
+"solidao": -0.35
+},
+"eb": {
+"felicidade": 0.15,
+"solidao": -0.35
+}
+},
+"no": {
+"ab": {
+"reciprocidade": -0.03
+},
+"ba": {},
+"ea": {
+"vergonha": 0.05
+},
+"eb": {}
+},
+"ev": "abraco",
+"moves": [
+"elogio",
+"chamego",
+"riso"
+],
+"moves_no": [
+"elogio",
+"desconversa"
+],
+"dur": [
+15,
+35
+],
+"priv": 0.4,
+"cond": [
+[
+"r.intimidade",
+">",
+0.5
+],
+[
+"k.noite",
+">",
+0.5
+]
+],
+"topics": [
+"sono"
+],
+"pair": "abraco",
+"interp": "romance",
+"forca": 0.3,
+"sobre": "",
+"tom": "carinho",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "massagem",
+"nome": "Fazer massagem nos ombros",
+"cat": "romance",
+"base": -0.05,
+"util": {
+"r.afinidade": 0.4,
+"r.atracao": 0.5,
+"t.empatia": 0.3,
+"k.alvo_triste": 0.3
+},
+"rec": {
+"r.afinidade": 0.6,
+"r.intimidade": 0.6,
+"r.confianca": 0.4,
+"r.ressentimento": -1.0
+},
+"ok": {
+"ab": {
+"intimidade": 0.015
+},
+"ba": {
+"afinidade": 0.03,
+"intimidade": 0.02,
+"atracao": 0.008
+},
+"ea": {
+"felicidade": 0.04
+},
+"eb": {
+"estresse": -0.2,
+"alivio": 0.15
+}
+},
+"no": {
+"ab": {
+"reciprocidade": -0.05
+},
+"ba": {},
+"ea": {
+"vergonha": 0.12
+},
+"eb": {}
+},
+"ev": "abraco",
+"moves": [
+"papo",
+"agradece",
+"riso"
+],
+"moves_no": [
+"papo",
+"desconversa"
+],
+"dur": [
+8,
+18
+],
+"priv": 0,
+"cond": [
+[
+"r.intimidade",
+">",
+0.22
+]
+],
+"topics": [
+"casa",
+"sono"
+],
+"pair": "consolar",
+"interp": "carinho",
+"forca": 0.2,
+"sobre": "",
+"tom": "carinho",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "xingar",
+"nome": "Xingar",
+"cat": "conflito",
+"base": 0.05,
+"util": {
+"e.raiva": 1.0,
+"t.agressividade": 0.7,
+"t.impulsividade": 0.4,
+"t.autocontrole": -0.6,
+"r.ressentimento": 0.5,
+"r.afinidade": -0.4,
+"k.bebado": 0.4
+},
+"rec": {
+"t.autocontrole": 0.4,
+"t.agressividade": -0.5,
+"t.humor": 0.2
+},
+"ok": {
+"ab": {
+"rivalidade": 0.06,
+"conflitos": 0.1
+},
+"ba": {
+"rivalidade": 0.06,
+"ressentimento": 0.06,
+"respeito": -0.03,
+"conflitos": 0.1
+},
+"ea": {
+"alivio": 0.18
+},
+"eb": {
+"frustracao": 0.1
+}
+},
+"no": {
+"ab": {
+"rivalidade": 0.14,
+"ressentimento": 0.08,
+"afinidade": -0.1,
+"conflitos": 0.2
+},
+"ba": {
+"rivalidade": 0.15,
+"ressentimento": 0.17,
+"afinidade": -0.14,
+"respeito": -0.06,
+"conflitos": 0.2
+},
+"ea": {
+"raiva": 0.18
+},
+"eb": {
+"raiva": 0.36,
+"vergonha": 0.05
+}
+},
+"ev": "briga",
+"moves": [
+"xinga",
+"silencio",
+"desconversa"
+],
+"moves_no": [
+"xinga",
+"rebate",
+"xinga",
+"grito",
+"xinga"
+],
+"dur": [
+2,
+8
+],
+"priv": 0,
+"cond": [
+[
+"e.raiva",
+">",
+0.36
+],
+[
+"r.afinidade",
+"<",
+0.4
+]
+],
+"topics": [],
+"pair": "discussao",
+"interp": "conflito",
+"forca": 0.8,
+"sobre": "",
+"tom": "raiva",
+"variantes": [],
+"adulto": true
+},
+{
+"id": "dedo_na_cara",
+"nome": "Botar o dedo na cara",
+"cat": "conflito",
+"base": -0.25,
+"util": {
+"e.raiva": 1.1,
+"t.agressividade": 0.8,
+"t.autocontrole": -0.7,
+"r.rivalidade": 0.6,
+"r.medo": -0.5,
+"k.bebado": 0.4
+},
+"rec": {
+"t.autocontrole": 0.6,
+"t.agressividade": -0.5
+},
+"ok": {
+"ab": {
+"rivalidade": 0.08,
+"conflitos": 0.12
+},
+"ba": {
+"rivalidade": 0.08,
+"medo": 0.06,
+"ressentimento": 0.08
+},
+"ea": {
+"alivio": 0.12
+},
+"eb": {
+"medo": 0.12
+}
+},
+"no": {
+"ab": {
+"rivalidade": 0.18,
+"ressentimento": 0.08,
+"conflitos": 0.24
+},
+"ba": {
+"rivalidade": 0.2,
+"ressentimento": 0.2,
+"medo": 0.05,
+"conflitos": 0.24,
+"afinidade": -0.14
+},
+"ea": {
+"raiva": 0.2,
+"estresse": 0.15
+},
+"eb": {
+"raiva": 0.4,
+"estresse": 0.2
+}
+},
+"ev": "briga",
+"moves": [
+"grito",
+"defesa_propria",
+"silencio"
+],
+"moves_no": [
+"grito",
+"grito",
+"ameaca",
+"xinga",
+"rebate",
+"grito"
+],
+"dur": [
+3,
+9
+],
+"priv": 0,
+"cond": [
+[
+"e.raiva",
+">",
+0.5
+],
+[
+"r.ressentimento",
+">",
+0.3
+]
+],
+"topics": [],
+"pair": "cara_a_cara",
+"interp": "conflito",
+"forca": 0.98,
+"sobre": "",
+"tom": "raiva",
+"variantes": [],
+"adulto": true
+},
+{
+"id": "jogar_bebida",
+"nome": "Jogar a bebida na cara",
+"cat": "conflito",
+"base": -0.75,
+"util": {
+"e.raiva": 1.2,
+"t.impulsividade": 0.7,
+"t.autocontrole": -0.9,
+"r.rivalidade": 0.7,
+"t.nec_atencao": 0.4,
+"k.bebado": 0.5
+},
+"rec": {},
+"ok": {
+"ab": {},
+"ba": {},
+"ea": {},
+"eb": {}
+},
+"no": {
+"ab": {
+"rivalidade": 0.15,
+"conflitos": 0.3,
+"ressentimento": -0.05
+},
+"ba": {
+"rivalidade": 0.22,
+"ressentimento": 0.3,
+"respeito": -0.12,
+"afinidade": -0.2,
+"conflitos": 0.3
+},
+"ea": {
+"euforia": 0.12,
+"alivio": 0.2
+},
+"eb": {
+"raiva": 0.5,
+"vergonha": 0.35
+}
+},
+"ev": "bebida_cara",
+"moves": [
+"xinga",
+"grito"
+],
+"moves_no": [
+"xinga",
+"grito",
+"grito"
+],
+"dur": [
+1,
+3
+],
+"priv": 0,
+"cond": [
+[
+"k.festa",
+">",
+0.5
+],
+[
+"e.raiva",
+">",
+0.5
+],
+[
+"r.rivalidade",
+">",
+0.3
+]
+],
+"topics": [],
+"pair": "copo_na_cara",
+"interp": "conflito",
+"forca": 1.0,
+"sobre": "",
+"tom": "raiva",
+"variantes": [],
+"adulto": true
+},
+{
+"id": "empurrar",
+"nome": "Partir para cima",
+"cat": "conflito",
+"base": -1.5,
+"util": {
+"e.raiva": 1.5,
+"t.agressividade": 1.1,
+"t.autocontrole": -1.6,
+"t.impulsividade": 0.7,
+"r.rivalidade": 0.8,
+"k.bebado": 0.7,
+"r.medo": -0.6
+},
+"rec": {},
+"ok": {
+"ab": {},
+"ba": {},
+"ea": {},
+"eb": {}
+},
+"no": {
+"ab": {
+"rivalidade": 0.2,
+"conflitos": 0.5
+},
+"ba": {
+"rivalidade": 0.25,
+"ressentimento": 0.4,
+"medo": 0.3,
+"afinidade": -0.3,
+"conflitos": 0.5
+},
+"ea": {
+"culpa": 0.35,
+"estresse": 0.3
+},
+"eb": {
+"raiva": 0.4,
+"medo": 0.4,
+"estresse": 0.3
+}
+},
+"ev": "agressao",
+"moves": [
+"grito"
+],
+"moves_no": [
+"xinga",
+"grito",
+"xinga"
+],
+"dur": [
+1,
+2
+],
+"priv": 0,
+"cond": [
+[
+"e.raiva",
+">",
+0.68
+],
+[
+"r.ressentimento",
+">",
+0.42
+],
+[
+"r.conflitos",
+">",
+0.3
+]
+],
+"topics": [],
+"pair": "empurrao",
+"interp": "conflito",
+"forca": 1.2,
+"sobre": "",
+"tom": "raiva",
+"variantes": [],
+"adulto": true
+},
+{
+"id": "apartar",
+"nome": "Entrar no meio da briga",
+"cat": "emocional",
+"base": -6,
+"util": {
+"t.empatia": 0.6,
+"t.lideranca": 0.5
+},
+"rec": {
+"r.respeito": 0.5,
+"r.afinidade": 0.4,
+"t.autocontrole": 0.4
+},
+"ok": {
+"ab": {
+"afinidade": 0.01
+},
+"ba": {
+"afinidade": 0.03,
+"respeito": 0.04,
+"reciprocidade": 0.05,
+"confianca": 0.02
+},
+"ea": {
+"estresse": 0.06
+},
+"eb": {
+"raiva": -0.3,
+"alivio": 0.15
+}
+},
+"no": {
+"ab": {
+"reciprocidade": -0.03
+},
+"ba": {
+"afinidade": -0.01
+},
+"ea": {
+"frustracao": 0.1
+},
+"eb": {
+"raiva": -0.08
+}
+},
+"ev": "separou",
+"moves": [
+"aparta",
+"aparta_reage",
+"aparta",
+"silencio"
+],
+"moves_no": [
+"aparta",
+"aparta_reage",
+"aparta"
+],
+"dur": [
+3,
+8
+],
+"priv": 0,
+"cond": [],
+"topics": [],
+"pair": "separar",
+"interp": "amigavel",
+"forca": 0.5,
+"sobre": "",
+"tom": "firme",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "cantar_junto",
+"nome": "Cantar junto",
+"cat": "convivio",
+"base": 0.22,
+"util": {
+"t.extroversao": 0.4,
+"e.felicidade": 0.4,
+"e.tedio": 0.3,
+"r.afinidade": 0.3,
+"k.festa": 0.3
+},
+"rec": {
+"r.afinidade": 0.5,
+"t.extroversao": 0.4,
+"t.humor": 0.2
+},
+"ok": {
+"ab": {
+"afinidade": 0.02
+},
+"ba": {
+"afinidade": 0.022
+},
+"ea": {
+"felicidade": 0.1,
+"tedio": -0.25
+},
+"eb": {
+"felicidade": 0.1,
+"tedio": -0.25
+}
+},
+"no": {
+"ab": {
+"afinidade": -0.015,
+"reciprocidade": -0.03
+},
+"ba": {
+"afinidade": -0.01
+},
+"ea": {
+"frustracao": 0.05
+},
+"eb": {
+"tedio": 0.04
+}
+},
+"ev": "conversa",
+"moves": [
+"papo",
+"riso",
+"comemora"
+],
+"moves_no": [
+"papo",
+"desconversa"
+],
+"dur": [
+5,
+15
+],
+"priv": 0,
+"cond": [],
+"topics": [
+"musica"
+],
+"pair": "",
+"interp": "amigavel",
+"forca": 0.12,
+"sobre": "",
+"tom": "humor",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "ensinar",
+"nome": "Ensinar alguma coisa",
+"cat": "convivio",
+"base": 0.12,
+"util": {
+"t.paciencia": 0.4,
+"t.lideranca": 0.3,
+"r.afinidade": 0.3,
+"t.nec_aprovacao": 0.2
+},
+"rec": {
+"t.flexibilidade": 0.4,
+"r.respeito": 0.4,
+"t.orgulho": -0.3
+},
+"ok": {
+"ab": {
+"intimidade": 0.012
+},
+"ba": {
+"admiracao": 0.03,
+"respeito": 0.025,
+"afinidade": 0.015
+},
+"ea": {
+"orgulho": 0.08
+},
+"eb": {
+"entusiasmo": 0.08
+}
+},
+"no": {
+"ab": {
+"afinidade": -0.015,
+"reciprocidade": -0.03
+},
+"ba": {
+"afinidade": -0.01
+},
+"ea": {
+"frustracao": 0.05
+},
+"eb": {
+"tedio": 0.04
+}
+},
+"ev": "conversa",
+"moves": [
+"papo",
+"pergunta",
+"conselho",
+"agradece"
+],
+"moves_no": [
+"conselho",
+"ironia"
+],
+"dur": [
+10,
+25
+],
+"priv": 0,
+"cond": [],
+"topics": [
+"trabalho",
+"comida",
+"musica"
+],
+"pair": "",
+"interp": "amigavel",
+"forca": 0.1,
+"sobre": "",
+"tom": "neutro",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "agradecer",
+"nome": "Agradecer",
+"cat": "emocional",
+"base": 0.05,
+"util": {
+"r.reciprocidade": 0.7,
+"r.afinidade": 0.4,
+"t.reconhece_erro": 0.3,
+"t.orgulho": -0.3
+},
+"rec": {
+"r.afinidade": 0.5
+},
+"ok": {
+"ab": {},
+"ba": {
+"afinidade": 0.025,
+"reciprocidade": 0.06,
+"respeito": 0.01
+},
+"ea": {
+"alivio": 0.05
+},
+"eb": {
+"felicidade": 0.08
+}
+},
+"no": {
+"ab": {
+"afinidade": -0.015,
+"reciprocidade": -0.03
+},
+"ba": {
+"afinidade": -0.01
+},
+"ea": {
+"frustracao": 0.05
+},
+"eb": {
+"tedio": 0.04
+}
+},
+"ev": "elogio",
+"moves": [
+"agradece",
+"resposta",
+"agradece"
+],
+"moves_no": [
+"agradece",
+"silencio"
+],
+"dur": [
+2,
+5
+],
+"priv": 0,
+"cond": [],
+"topics": [],
+"pair": "",
+"interp": "carinho",
+"forca": 0.12,
+"sobre": "",
+"tom": "carinho",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "dar_comida",
+"nome": "Guardar comida para alguém",
+"cat": "emocional",
+"base": 0.02,
+"util": {
+"t.empatia": 0.6,
+"r.afinidade": 0.6,
+"r.atracao": 0.2,
+"k.refeicao": 0.4
+},
+"rec": {
+"r.afinidade": 0.5,
+"t.orgulho": -0.1
+},
+"ok": {
+"ab": {},
+"ba": {
+"afinidade": 0.035,
+"reciprocidade": 0.08
+},
+"ea": {},
+"eb": {
+"felicidade": 0.1
+}
+},
+"no": {
+"ab": {
+"afinidade": -0.015,
+"reciprocidade": -0.03
+},
+"ba": {
+"afinidade": -0.01
+},
+"ea": {
+"frustracao": 0.05
+},
+"eb": {
+"tedio": 0.04
+}
+},
+"ev": "elogio",
+"moves": [
+"elogio",
+"agradece",
+"riso"
+],
+"moves_no": [
+"elogio",
+"desconversa"
+],
+"dur": [
+3,
+8
+],
+"priv": 0,
+"cond": [],
+"topics": [
+"comida"
+],
+"pair": "",
+"interp": "carinho",
+"forca": 0.14,
+"sobre": "",
+"tom": "carinho",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "dar_apelido",
+"nome": "Inventar um apelido",
+"cat": "humor",
+"base": 0.1,
+"util": {
+"t.humor": 0.7,
+"t.extroversao": 0.3,
+"r.intimidade": 0.3
+},
+"rec": {
+"t.humor": 0.6,
+"r.afinidade": 0.5,
+"t.orgulho": -0.5,
+"t.inseguranca": -0.3
+},
+"ok": {
+"ab": {
+"afinidade": 0.012
+},
+"ba": {
+"afinidade": 0.02,
+"intimidade": 0.02
+},
+"ea": {
+"felicidade": 0.06
+},
+"eb": {
+"felicidade": 0.06
+}
+},
+"no": {
+"ab": {},
+"ba": {
+"afinidade": -0.03,
+"ressentimento": 0.05
+},
+"ea": {
+"vergonha": 0.05
+},
+"eb": {
+"raiva": 0.1,
+"vergonha": 0.1
+}
+},
+"ev": "piada",
+"moves": [
+"piada",
+"riso",
+"piada"
+],
+"moves_no": [
+"piada",
+"critica",
+"ironia"
+],
+"dur": [
+2,
+5
+],
+"priv": 0,
+"cond": [],
+"topics": [],
+"pair": "",
+"interp": "humor",
+"forca": 0.18,
+"sobre": "",
+"tom": "humor",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "cobrar_presenca",
+"nome": "Cobrar que a pessoa sumiu",
+"cat": "emocional",
+"base": -0.05,
+"util": {
+"r.dependencia": 0.8,
+"t.apego": 0.5,
+"e.solidao": 0.5,
+"r.afinidade": 0.5,
+"r.reciprocidade": -0.5
+},
+"rec": {
+"r.afinidade": 0.6,
+"t.paciencia": 0.4
+},
+"ok": {
+"ab": {
+"reciprocidade": 0.08
+},
+"ba": {
+"dependencia": 0.01
+},
+"ea": {
+"alivio": 0.12
+},
+"eb": {
+"culpa": 0.08
+}
+},
+"no": {
+"ab": {
+"reciprocidade": -0.1,
+"ressentimento": 0.04
+},
+"ba": {
+"afinidade": -0.015
+},
+"ea": {
+"tristeza": 0.12
+},
+"eb": {
+"frustracao": 0.06
+}
+},
+"ev": "conversa",
+"moves": [
+"desabafo",
+"resposta",
+"promete"
+],
+"moves_no": [
+"critica",
+"rebate",
+"silencio"
+],
+"dur": [
+5,
+12
+],
+"priv": 0,
+"cond": [
+[
+"r.afinidade",
+">",
+0.3
+]
+],
+"topics": [
+"casa"
+],
+"pair": "",
+"interp": "intimo",
+"forca": 0.22,
+"sobre": "",
+"tom": "neutro",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "tirar_satisfacao",
+"nome": "Reunir a casa para lavar roupa suja",
+"cat": "conflito",
+"base": -0.3,
+"util": {
+"t.lideranca": 0.5,
+"t.sinceridade": 0.5,
+"r.ressentimento": 0.8,
+"t.nec_atencao": 0.4,
+"t.evita_conflito": -0.7
+},
+"rec": {
+"t.autocontrole": 0.4,
+"t.reconhece_erro": 0.5
+},
+"ok": {
+"ab": {
+"respeito": 0.03,
+"conflitos": 0.08
+},
+"ba": {
+"respeito": 0.03,
+"conflitos": 0.08,
+"ressentimento": -0.03
+},
+"ea": {
+"alivio": 0.2
+},
+"eb": {
+"vergonha": 0.1
+}
+},
+"no": {
+"ab": {
+"rivalidade": 0.12,
+"conflitos": 0.18
+},
+"ba": {
+"ressentimento": 0.14,
+"rivalidade": 0.12,
+"conflitos": 0.18,
+"afinidade": -0.08
+},
+"ea": {
+"raiva": 0.12
+},
+"eb": {
+"raiva": 0.28,
+"vergonha": 0.12
+}
+},
+"ev": "acusacao",
+"moves": [
+"acusacao",
+"defesa_propria",
+"discorda",
+"pede_desculpa"
+],
+"moves_no": [
+"acusacao",
+"rebate",
+"interrompe",
+"acusacao",
+"grito"
+],
+"dur": [
+8,
+20
+],
+"priv": 0,
+"cond": [
+[
+"r.ressentimento",
+">",
+0.3
+]
+],
+"topics": [
+"casa",
+"tarefas"
+],
+"pair": "",
+"interp": "conflito",
+"forca": 0.7,
+"sobre": "",
+"tom": "firme",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "declarar_voto_cara",
+"nome": "Avisar que vai votar na pessoa",
+"cat": "conflito",
+"base": -0.35,
+"util": {
+"k.pode_votar": 0.3,
+"t.sinceridade": 1.0,
+"t.honestidade": 0.4,
+"r.rivalidade": 0.6,
+"t.evita_conflito": -0.8,
+"k.perto_voto": 0.5
+},
+"rec": {
+"r.respeito": 0.6,
+"t.autocontrole": 0.4,
+"t.orgulho": -0.4
+},
+"ok": {
+"ab": {
+"respeito": 0.03
+},
+"ba": {
+"respeito": 0.06,
+"credibilidade": 0.08,
+"rivalidade": 0.05
+},
+"ea": {
+"alivio": 0.15
+},
+"eb": {
+"ansiedade": 0.12
+}
+},
+"no": {
+"ab": {
+"rivalidade": 0.08
+},
+"ba": {
+"ressentimento": 0.12,
+"rivalidade": 0.14,
+"credibilidade": 0.04
+},
+"ea": {
+"ansiedade": 0.05
+},
+"eb": {
+"raiva": 0.22
+}
+},
+"ev": "acusacao",
+"moves": [
+"declara_voto",
+"resposta",
+"concorda"
+],
+"moves_no": [
+"declara_voto",
+"rebate",
+"ameaca"
+],
+"dur": [
+3,
+8
+],
+"priv": 0,
+"cond": [
+[
+"k.pode_votar",
+">",
+0.5
+],
+[
+"r.rivalidade",
+">",
+0.25
+]
+],
+"topics": [
+"votacao"
+],
+"pair": "",
+"interp": "conflito",
+"forca": 0.6,
+"sobre": "",
+"tom": "firme",
+"variantes": [],
+"adulto": false
+},
+{
+"id": "brincar_agua",
+"nome": "Jogar água um no outro",
+"cat": "humor",
+"base": 0.02,
+"util": {
+"t.humor": 0.5,
+"s.diversao": 0.7,
+"r.afinidade": 0.4,
+"e.felicidade": 0.3
+},
+"rec": {
+"t.humor": 0.5,
+"r.afinidade": 0.6,
+"e.raiva": -0.7
+},
+"ok": {
+"ab": {
+"afinidade": 0.02,
+"intimidade": 0.01
+},
+"ba": {
+"afinidade": 0.025,
+"intimidade": 0.012
+},
+"ea": {
+"euforia": 0.14,
+"tedio": -0.3
+},
+"eb": {
+"euforia": 0.12,
+"tedio": -0.3
+}
+},
+"no": {
+"ab": {},
+"ba": {
+"afinidade": -0.02
+},
+"ea": {
+"vergonha": 0.04
+},
+"eb": {
+"frustracao": 0.1
+}
+},
+"ev": "piada",
+"moves": [
+"riso",
+"piada",
+"riso"
+],
+"moves_no": [
+"grito",
+"critica"
+],
+"dur": [
+4,
+12
+],
+"priv": 0,
+"cond": [],
+"topics": [],
+"pair": "",
+"interp": "humor",
+"forca": 0.16,
+"sobre": "",
+"tom": "humor",
+"variantes": [],
+"adulto": false
 }
 ]

@@ -18,6 +18,7 @@
   "repescagem": false,
   "dinamicas": 0.6,
   "banquete": true,
+  "adulto": true,
   "alcool": true,
   "desistencia": true,
   "dificuldade": 0.5
