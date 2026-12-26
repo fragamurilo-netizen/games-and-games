@@ -3697,7 +3697,7 @@
 "id": "mentir",
 "nome": "Plantar uma mentira",
 "cat": "estrategia",
-"base": 0.4,
+"base": 0.25,
 "util": {
 "t.honestidade": -0.9,
 "t.int_estrategica": 0.6,

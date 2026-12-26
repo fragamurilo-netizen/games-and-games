@@ -11,6 +11,7 @@ uniform vec3 luz_noite : source_color = vec3(0.05, 0.62, 0.86);
 uniform float agito = 1.0;
 uniform vec4 gente[8];          // x, z, força, fase de quem está na água
 uniform int quantos = 0;
+uniform float chuva = 0.0;
 varying vec3 w;
 
 vec2 onda(vec2 p, vec2 d, float k, float sp, float a) {
@@ -60,6 +61,18 @@ void vertex() {
 void fragment() {
 	float espuma;
 	vec2 g = grad(w.xz) + aneis(w.xz, espuma);
+	if (chuva > 0.02) {
+		// cada pingo abre um anel na própria casa da grade, em tempos diferentes
+		for (int k = 0; k < 2; k++) {
+			vec2 q = w.xz * (3.2 + 1.9 * float(k)) + float(k) * 7.3;
+			vec2 id = floor(q);
+			float s = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5);
+			float t = fract(TIME * 1.35 + s);
+			vec2 d = fract(q) - 0.5 - 0.22 * vec2(sin(s * 40.0), cos(s * 57.0));
+			float r = length(d);
+			g += d / max(r, 0.01) * sin((r - t * 0.5) * 60.0) * exp(-pow((r - t * 0.5) * 11.0, 2.0)) * (1.0 - t) * 0.30 * step(1.0 - chuva * 0.9, fract(s * 7.7));
+		}
+	}
 	vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	vec2 suv = SCREEN_UV + g * 0.10 / max(1.0, -VERTEX.z * 0.25);

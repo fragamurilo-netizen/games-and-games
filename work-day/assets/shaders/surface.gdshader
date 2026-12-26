@@ -11,6 +11,7 @@ global uniform float cv_xray;
 global uniform float cv_cut_building;
 global uniform float cv_cut_height;
 global uniform float cv_wet;
+global uniform float cv_wet_z;   // só molha daqui para fora (z do mundo); o padrão molha tudo
 
 instance uniform float building_id = -1.0;
 instance uniform float base_y = 0.0;
@@ -548,7 +549,16 @@ void fragment() {
 	// A rotação da peça transporta também o relevo e a escovação.
 	n = normalize(MODEL_NORMAL_MATRIX * n);
 	albedo *= COLOR.rgb * tint.rgb;
-	float wet = cv_wet * clamp(n.y, 0.0, 1.0);
+	float wet = cv_wet * clamp(n.y, 0.0, 1.0) * smoothstep(cv_wet_z - 0.02, cv_wet_z + 0.12, wpos.z);
+	if (wet > 0.3 && cv_wet_z > -9999.0) {
+		// poças nos pontos baixos: contorno mole, espelho escuro
+		vec2 pq = wpos.xz * 0.55;
+		float pd = sin(pq.x * 1.7 + sin(pq.y * 1.3) * 1.6) * sin(pq.y * 1.9 + sin(pq.x * 1.1) * 1.4) + 0.35 * sin(pq.x * 4.3 + pq.y * 3.1);
+		float puddle = smoothstep(0.42, 0.62, pd) * smoothstep(0.45, 0.9, cv_wet) * step(wpos.y, 0.2);
+		wet = min(1.0, wet + 0.35 * puddle);
+		n = normalize(mix(n, vec3(0.0, 1.0, 0.0), puddle * 0.9));
+		r0 = mix(r0, 0.03, puddle);
+	}
 	albedo *= 1.0 - 0.35 * wet;
 	ALBEDO = albedo;
 	if (floor_span.x > 0.0) {

@@ -236,6 +236,13 @@ static func finish(r: Dictionary) -> Dictionary:
 			mesh.surface_set_material(k, material_wear() if sf["wear"] else material())
 		k += 1
 	var sk := make_skeleton_from(r["bones"]) if r.has("bones") else make_skeleton(r["j"])
+	for e: Dictionary in r.get("extra_bones", []):      # ossos soltos do cabelo (reality)
+		var b := sk.get_bone_count()
+		sk.add_bone(e["nome"])
+		sk.set_bone_parent(b, e["pai"])
+		var rest := Transform3D(Basis.IDENTITY, (e["pos"] as Vector3) - (r["bones"][e["pai"]] as Vector3))
+		sk.set_bone_rest(b, rest)
+		sk.set_bone_pose(b, rest)
 	return {"mesh": mesh, "skeleton": sk, "j": r["j"], "face": r.get("face", {})}
 
 

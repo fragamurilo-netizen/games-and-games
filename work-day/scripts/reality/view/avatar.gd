@@ -387,6 +387,7 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	anim.stress = float(st["stress"])
 	anim.drunk = lerpf(anim.drunk, clampf(float(st["drunk"]), 0.0, 1.0), 1.0 - exp(-2.0 * dt_real))
 	anim.talking = bool(st["talking"])
+	anim.drink = str(st["prop"]) if str(st["prop"]) != "" else "copo"
 	anim.voice = float(st.get("mouth", -1.0))
 	var emotion := str(st["emotion"])
 	var ew := clampf(float(st["emo_w"]), 0.0, 1.0)
@@ -425,6 +426,11 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 		anim.set_pose(pose, _fade(anim.pose, pose))
 	_pose = pose
 	anim.update(dt_jogo)
+	if anim.lod <= 1 and dt_real > 0.0:
+		anim.hair_step(dt_real)
+		anim.muscle_step(dt_real)
+		var mus := 0.25 + 0.75 * clampf(float(looks.get("musculo", 0.35)), 0.0, 1.0)
+		_mesh.set_instance_shader_parameter("body_height", clampf(head_h, 1.0, 2.6) + 4.0 * floorf(clampf(anim.flex.x * mus, 0.0, 1.0) * 15.0) + 64.0 * floorf(clampf(anim.flex.y * mus, 0.0, 1.0) * 15.0))
 	_props.sync(anim)
 	if bool(st.get("cover", false)) or _cover != null and _cover.k > 0.0:
 		if _cover == null:
@@ -438,6 +444,7 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	var wet := clampf(float(st["sweat"]), 0.0, 1.0) * 0.4
 	if pose in ["banho", "nadar", "boiar"]:
 		wet = 1.0
+	wet = maxf(wet, clampf(float(st.get("rain", 0.0)) * 1.3, 0.0, 0.9))
 	_wet = move_toward(_wet, wet, dt_real * (0.6 if wet > _wet else 0.03))
 	_mesh.set_instance_shader_parameter("soak", _wet)
 	_mesh.set_instance_shader_parameter("soak_h", 3.0)

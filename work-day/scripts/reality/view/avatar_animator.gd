@@ -10,6 +10,7 @@ const SEATED := ["sentado_triste", "sentado_borda", "jogar_cartas", "sentado_rin
 const LYING := ["dormir", "deitado", "sol", "deitado_junto", "abdominal"]
 var voice := -1.0                  # abertura da boca pela voz (0..1); -1 = sem som por perto
 var _voice_x := 0.0
+var drink := "copo"                # o que está no copo agora
 var lie_side := 1.0                # para que lado fica o par na cama
 const WATER := ["nadar", "boiar"]
 
@@ -168,6 +169,64 @@ func palm_at(r: Array, root: Vector3, side: int) -> Transform3D:
 	return Transform3D(hd.basis, hd * Vector3(-side * 0.022, -0.052 * H, 0.012))
 
 
+# ------------------------------------------------------------------ cabelo solto e músculo
+
+var _hb: Array = []                # índices dos ossos soltos do cabelo
+var _ha: Array = []                # ângulo e velocidade de cada um: [x, z, vx, vz]
+var _hp := Vector3.INF
+var _hv := Vector3.ZERO
+var flex := Vector2.ZERO           # quanto cada bíceps está contraído (0..1)
+var effort := 0.0
+
+
+func hair_step(dt: float) -> void:
+	## Pêndulo com mola: a ponta sente a aceleração da cabeça e a gravidade, sem entrar no pescoço.
+	if _hb.is_empty() and _hp == Vector3.INF:
+		for n: String in ["mecha_t", "mecha_e", "mecha_d"]:
+			var b := sk.find_bone(n)
+			if b >= 0:
+				_hb.append(b)
+				_ha.append([0.0, 0.0, 0.0, 0.0])
+		_hp = Vector3.ZERO
+	if _hb.is_empty() or dt <= 0.0 or lod > 1:
+		return
+	dt = minf(dt, 0.05)
+	var gl := sk.global_transform * sk.get_bone_global_pose(B.CABECA)
+	var v := (gl.origin - _hp) / dt
+	if v.length() > 9.0:
+		v = Vector3.ZERO           # teletransporte ou troca de roupa: não chicoteia
+		_hv = Vector3.ZERO
+	var acc := ((v - _hv) / dt).limit_length(38.0)
+	_hp = gl.origin
+	_hv = _hv.lerp(v, 1.0 - exp(-22.0 * dt))
+	var pull := gl.basis.orthonormalized().inverse() * (Vector3.DOWN * 9.8 - acc * 0.42 - v * 1.1)
+	var down := maxf(-pull.y, 2.5)
+	var tx := clampf(atan2(-pull.z, down), -0.95, 0.95)
+	var tz := clampf(atan2(pull.x, down), -0.8, 0.8)
+	for i in _hb.size():
+		var a: Array = _ha[i]
+		var k := 95.0 - 18.0 * i
+		a[2] += (k * (tx - a[0]) - 9.5 * a[2]) * dt
+		a[3] += (k * (tz - a[1]) - 9.5 * a[3]) * dt
+		a[0] += a[2] * dt
+		a[1] += a[3] * dt
+		# limites: a mecha de trás não atravessa a nuca, as do lado não atravessam o rosto nem o pescoço
+		if i == 0:
+			a[0] = clampf(a[0], -0.05, 0.9)
+		elif i == 1:
+			a[1] = clampf(a[1], -0.06, 0.8)
+		else:
+			a[1] = clampf(a[1], -0.8, 0.06)
+		sk.set_bone_pose_rotation(_hb[i], Quaternion(Vector3.RIGHT, a[0]) * Quaternion(Vector3.BACK, a[1]))
+
+
+func muscle_step(dt: float) -> void:
+	effort = move_toward(effort, 1.0 if pose in ["treinar", "saco", "prova_segurar", "abdominal"] or str(pair.get("kind", "")) in ["empurrao", "cara_a_cara"] else 0.45, dt * 1.5)
+	for s in 2:
+		var ang := sk.get_bone_pose_rotation(B.ANTEBRACO_E if s == 0 else B.ANTEBRACO_D).get_angle()
+		flex[s] = lerpf(flex[s], smoothstep(0.45, 2.0, ang) * effort, 1.0 - exp(-9.0 * dt))
+
+
 # ------------------------------------------------------------------ quadro
 
 func update(delta: float) -> void:
@@ -319,7 +378,7 @@ func _loosen(r: Array, p: String) -> void:
 
 
 func _mannerism(r: Array, p: String) -> void:
-	if p in LYING or p in WATER or p in ["comer", "beber"]:
+	if p in LYING or p in WATER or p in ["comer", "beber", "fumar"]:
 		return
 	r[B.COLUNA] *= qx(float(style["coluna"]) * 0.7)
 	r[B.PEITO] *= qx(float(style["peito"]) * 0.7)

@@ -6,8 +6,8 @@ const Synth := preload("res://scripts/reality/audio/synth.gd")
 const UI := ["clique", "passar", "abrir", "fechar", "notificacao", "voto", "erro", "erro_leve", "ponto", "ponto_alto", "contagem", "contagem_ja"]
 const FX := ["prova_abre", "prova_boa", "prova_fraca", "vitoria_curta", "sino", "telefone", "aplauso", "plateia", "vaia", "tensao_curta", "coracao", "eliminacao", "vinheta", "suspense",
 	"passo", "passo_1", "passo_2", "passo_3", "passo_grama", "porta", "porta_vidro", "louca", "louca_1", "mergulho", "copo", "brinde", "gelo", "panela", "geladeira", "descarga", "torneira",
-	"carta", "chave", "bloco", "disparo", "moeda", "estouro", "corda", "rangido", "vento", "acende", "bumbo", "caixa", "nota_0", "nota_1", "nota_2", "nota_3", "nota_4", "nota_5", "camera", "beijo", "tapinha"]
-const AMB := ["amb_casa", "amb_jardim_dia", "amb_jardim_noite", "amb_piscina", "amb_cozinha", "amb_chuveiro", "amb_festa", "amb_academia", "amb_confessionario", "amb_prova", "amb_quarto_noite"]
+	"carta", "chave", "bloco", "disparo", "moeda", "estouro", "corda", "rangido", "vento", "acende", "bumbo", "caixa", "nota_0", "nota_1", "nota_2", "nota_3", "nota_4", "nota_5", "camera", "beijo", "tapinha", "trovao"]
+const AMB := ["amb_casa", "amb_jardim_dia", "amb_jardim_noite", "amb_piscina", "amb_cozinha", "amb_chuveiro", "amb_festa", "amb_academia", "amb_confessionario", "amb_prova", "amb_quarto_noite", "amb_chuva"]
 
 
 static func ids() -> Array:
@@ -256,6 +256,12 @@ static func make(id: String, stop := {"v": false}) -> AudioStreamWAV:
 			s.add(s.note(83, 0.06, {"kind": "sqr", "s": 0.7, "r": 0.02, "cut0": 7000.0}), 0, 0.4)
 			s.add(s.note(88, 0.3, {"kind": "sqr", "s": 0.3, "d": 0.12, "r": 0.15, "cut0": 7000.0}), 0.06, 0.4)
 			peak = 0.42
+		"trovao":
+			s.open(32000, 4.6, false, sem)
+			s.add(s.hit(700, 5200, 0.07, 0.5, 0.002, "a"), 0, 0.55, 0.25)
+			s.add(s.hit(40, 420, 0.9, 4.2, 0.03, "b"), 0.03, 1.0, -0.1)
+			s.add(s.hit(30, 180, 1.4, 3.6, 0.35, "c"), 0.7, 0.8, 0.3)
+			s.room(2.6, 0.4)
 		"estouro":
 			s.open(32000, 1.3, false, sem)
 			s.add(s.drum(260, 36, 0.05, 0.3, 1.0, 3.0, 0.6), 0, 1.0)
@@ -377,6 +383,13 @@ static func _amb(id: String, s) -> float:
 				var t := r.randf() * 18
 				for k in 2: s.add(s.note(43, 0.07, {"kind": "pulse", "a": 0.01, "r": 0.05, "cut0": 900.0}), t + k * 0.16, 0.06, 0.7)
 			return 0.32
+		"amb_chuva":
+			s.bed(250, 1800, 0.42, 0.25, 3)
+			s.bed(2200, 9000, 0.34, 0.18, 5)
+			for i in 150:
+				var f := r.randf_range(700, 2600)
+				s.add(s.drum(f, f * 0.7, 0.012, 0.014, 0.05), r.randf() * 18, r.randf_range(0.02, 0.09), r.randf_range(-0.9, 0.9))
+			return 0.4
 		"amb_piscina":
 			s.bed(180, 1100, 0.35, 0.75, 7)
 			s.bed(900, 4200, 0.09, 0.8, 5)

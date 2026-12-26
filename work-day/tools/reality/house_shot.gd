@@ -8,7 +8,7 @@ const FESTAS := {"neon": ["#ff2f8f", "#29c8ff", "#8a3cff", "#ffb02e"], "tropical
 
 
 func _ready() -> void:
-	var a := {"out": "user://casa", "so": "cima_dia,cima_noite", "hora": "13", "q": "alta", "festa": "", "evento": "", "fps": "", "giro": "-28"}
+	var a := {"out": "user://casa", "so": "cima_dia,cima_noite", "hora": "13", "q": "alta", "festa": "", "evento": "", "fps": "", "clima": "", "giro": "-28"}
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and s.contains("="):
 			a[s.substr(2).get_slice("=", 0)] = s.substr(s.find("=") + 1)
@@ -71,6 +71,11 @@ func _ready() -> void:
 			print("câmera desconhecida: ", id)
 			continue
 		h.set_daylight(hora)
+		if a.clima != "":
+			var w: Dictionary = {"chuva": {"tipo": "chuva", "chuva": 0.8, "nuvem": 0.95, "nevoa": 0.0}, "neblina": {"tipo": "neblina", "chuva": 0.0, "nuvem": 0.6, "nevoa": 1.0}, "nublado": {"tipo": "nublado", "chuva": 0.0, "nuvem": 0.85, "nevoa": 0.0}}[a.clima]
+			for i in 5:
+				h.set_weather(w, 10.0)
+		h.set_swimmers([Vector4(20.0, 28.3, 1.0, 0.0), Vector4(25.0, 30.5, 0.4, 2.0)])
 		for i in (32 if a.evento == "" else 90):
 			await get_tree().process_frame
 		if a.fps != "":
@@ -81,6 +86,6 @@ func _ready() -> void:
 			print("%s: gpu %.2f ms, cpu %.2f ms, chamadas %d, primitivas %d" % [nome, RenderingServer.viewport_get_measured_render_time_gpu(r), RenderingServer.viewport_get_measured_render_time_cpu(r),
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		var img := get_viewport().get_texture().get_image()
-		img.save_jpg("%s/%s%s.jpg" % [a.out, nome.replace("@", "_h"), ("_" + a.festa if a.festa != "" else "") + ("_" + a.evento if a.evento != "" else "")], 0.92)
+		img.save_jpg("%s/%s%s.jpg" % [a.out, nome.replace("@", "_h"), ("_" + a.festa if a.festa != "" else "") + ("_" + a.evento if a.evento != "" else "") + ("_" + a.clima if a.clima != "" else "")], 0.92)
 		print("foto ", nome)
 	get_tree().quit()

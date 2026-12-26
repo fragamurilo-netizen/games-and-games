@@ -530,6 +530,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var cover := _coverage(P, J, j, fit_shell, lk)
 	cover["lining"] = (fit_shell["bottom"] as Dictionary).has("saia") or (fit_shell["top"] as Dictionary).has("saia")
 	cover["hide_base"] = _hidden_base(P, j, plan)
+	J["ossos"] = g
 	var beard_detail := _skin(ob, P, N, j, lk, cover, J)
 	_eyes(ob, P, J, lk)
 	_mouth_parts(ob, P)
@@ -602,7 +603,66 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 		face["face_a"] = Vector4(absf(J["l-eye"].x), J.mouth_c.y - J.eye_center.y, J.mouth_width, smoothstep(24.0, 68.0, age))
 		face["face_g"] = Vector4(hair.r, hair.g, hair.b, seed_v)
 		face.merge(_creator_params(p, age))
-	return {"surfaces": surfaces, "j": j, "face": face, "bones": g}
+	return {"surfaces": surfaces, "j": j, "face": face, "bones": g, "extra_bones": _loose_hair(surfaces, J, g)}
+
+
+## Cabelo que cai abaixo da orelha ganha três ossos soltos (atrás, esquerda, direita), com peso que cresce
+## até a ponta. O animador balança esses ossos como pêndulos (ver AvatarAnimator.hair_step).
+static func _loose_hair(surfaces: Array, J: Dictionary, g: Array) -> Array:
+	var eye: Vector3 = J.eye_center
+	var head: Vector3 = g[Bn.CABECA]
+	var from := eye.y - 0.025
+	var moved := 0
+	var first := Bn.TOTAL
+	for sf: Dictionary in surfaces:
+		var card := str(sf.get("card", ""))
+		if not sf["wear"] or card.begins_with("roupa"):
+			continue
+		var arr: Array = sf["arrays"]
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var bs: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var ws: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		for i in vs.size():
+			var v := vs[i]
+			if v.y > from:
+				continue
+			if card == "":
+				var m := int(uv[i].x + 0.5)
+				if m != M_HAIR and m != M_CURLS:
+					continue
+			var k := 0.92 * smoothstep(0.0, 0.20, from - v.y)
+			if k < 0.01:
+				continue
+			var l := smoothstep(0.015, 0.075, v.x)
+			var r := smoothstep(0.015, 0.075, -v.x)
+			for q in 4:
+				bs[i * 4 + q] = [Bn.CABECA, first, first + 1, first + 2][q]
+				ws[i * 4 + q] = [1.0 - k, k * (1.0 - l - r), k * l, k * r][q]
+			moved += 1
+		arr[Mesh.ARRAY_BONES] = bs
+		arr[Mesh.ARRAY_WEIGHTS] = ws
+		sf["arrays"] = arr
+	if moved < 12:
+		return []
+	return [{"nome": "mecha_t", "pai": Bn.CABECA, "pos": Vector3(0.0, from, head.z - 0.055)}, {"nome": "mecha_e", "pai": Bn.CABECA, "pos": Vector3(0.068, from, head.z + 0.005)}, {"nome": "mecha_d", "pai": Bn.CABECA, "pos": Vector3(-0.068, from, head.z + 0.005)}]
+
+
+## Quanto cada ponto do braço pertence ao bíceps (0..1), somado a 2 no esquerdo e 4 no direito.
+static func _biceps(p: Vector3, n: Vector3, g: Array) -> float:
+	for s: int in [1, -1]:
+		var a: Vector3 = g[Bn.BRACO_E if s == 1 else Bn.BRACO_D]
+		var b: Vector3 = g[Bn.ANTEBRACO_E if s == 1 else Bn.ANTEBRACO_D]
+		if p.x * s < absf(a.x) * 0.72:
+			continue
+		var d := b - a
+		var u := (p - a).dot(d) / d.length_squared()
+		if u < 0.12 or u > 0.98 or (p - a - d * u).length() > 0.10:
+			continue
+		var w := exp(-pow((u - 0.56) / 0.20, 2.0)) * (0.22 + 0.78 * maxf(0.0, n.z))
+		if w > 0.03:
+			return (2.0 if s == 1 else 4.0) + minf(w, 0.99)
+	return 0.0
 
 
 ## Texturas de detalhe da pele (uma camada por idade e sexo). Monta na thread principal.
@@ -1337,6 +1397,7 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 	var has_beard := beard not in ["nenhuma", ""]
 	var has_brows := _cards.has("sobrancelha")
 	var brow_scale := clampf(1.0 + float(J.brow_width) * 0.44, 0.65, 1.45)
+	var gj: Array = J.get("ossos", [])
 	for r in v.size():
 		var i := v[r]
 		var c := skin
@@ -1382,6 +1443,8 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 			n = n.lerp(Vector3.DOWN, beard_k * chin * 0.24).normalized()
 		var sv := o.add(pos, n, c, M_SKIN, uv[r] * 1.9, bwv)
 		var lid := mlid[r] if r < mlid.size() else 0.0
+		if face_k <= 0.0 and beard_k <= 0.0 and lid <= 0.0 and not gj.is_empty():
+			lid = _biceps(P[i], N[i], gj)
 		o.set_custom(sv, Color(beard_k, lip, face_k, lid), Color(delta.x, delta.y, delta.z, brow))
 		if _skin_arr != null:
 			o.uvs[sv] = Vector2(M_SKIN, 4096.0)

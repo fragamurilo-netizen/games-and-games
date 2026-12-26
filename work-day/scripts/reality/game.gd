@@ -31,6 +31,7 @@ var hud: Control
 var menu: Control
 var ui: CanvasLayer
 var lens: ColorRect
+var _wx := {"tipo": "sol", "chuva": 0.0, "nuvem": 0.0, "nevoa": 0.0}
 var mode := "espectador"
 var speed := 1
 var hold := false                    # interface pediu pausa (escolha, cerimônia, minigame)
@@ -52,6 +53,9 @@ func _ready() -> void:
 	portrait = Portrait.new()
 	add_child(portrait)
 	house = House.new()
+	house.thunder.connect(func(d: float) -> void:
+		await get_tree().create_timer(d).timeout
+		audio.play("trovao"))
 	add_child(house)
 	house.build(Plan.load_layout())
 	GraphicsQuality.apply(get_viewport(), house)
@@ -272,6 +276,8 @@ func _process(dt: float) -> void:
 		if p.look_rev != int(a.get_meta("rev", 0)) and (p.act.get("id", "") in ["dormir", "banho"] or skip_to > 0.0):
 			a.set_meta("rev", p.look_rev)       # o corpo novo entra quando ninguém está olhando
 			a.set_looks(p.looks)
+		if (st["pos"] as Vector3).z > house.OUT_Z:
+			st["rain"] = _wx["chuva"]
 		if st["talking"] and audio.is_speaking(p.id):
 			st["mouth"] = audio.mouth_level(p.id)
 		if st["pose"] in ["nadar", "boiar"] and st["visible"] and swim.size() < 8:
@@ -286,6 +292,9 @@ func _process(dt: float) -> void:
 	if _light_t <= 0.0:
 		_light_t = 0.25
 		_tune_lens()
+		_wx = s.weather()
+		house.set_weather(_wx, 0.25 * (1.0 if skip_to < 0.0 else 40.0))
+		audio.rain = float(_wx["chuva"])
 		var h: float = s.minute() / 60.0
 		if absf(h - _hour) > 0.04:
 			_hour = h

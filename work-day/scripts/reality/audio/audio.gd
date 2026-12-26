@@ -329,6 +329,9 @@ func _start_music() -> void:
 	p.play()
 
 
+var rain := 0.0                  # chuva lá fora (0..1); dentro de casa chega abafada
+
+
 func ambience(sala: String, hora: float) -> void:
 	var r: Array = ROOMS.get(sala, ROOMS["S"])
 	var night := hora < 5.6 or hora >= 18.4
@@ -342,6 +345,11 @@ func ambience(sala: String, hora: float) -> void:
 		want = {"amb_quarto_noite": 1.0}
 	if _party and sala in ["F", "E", "G", "P"]:
 		want["amb_festa"] = {"F": 1.0, "E": 0.45}.get(sala, 0.35)
+	if rain > 0.03:
+		want["amb_chuva"] = clampf(rain * 1.3, 0.2, 1.0) * (1.0 if sala in ["E", "G", "P", "F", "R"] else 0.38)
+		for id: String in ["amb_jardim_dia", "amb_jardim_noite", "amb_piscina"]:
+			if want.has(id):
+				want[id] = float(want[id]) * (1.0 - 0.8 * rain)      # passarinho e grilo se calam
 	for id: String in want:
 		if not _amb.has(id):
 			var p := _mk("RAmbiente")

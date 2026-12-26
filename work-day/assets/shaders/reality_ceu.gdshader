@@ -8,6 +8,8 @@ uniform float energia = 1.0;
 uniform float noite = 0.0;
 uniform float sol_forca = 1.0;
 uniform float deriva = 0.0;
+uniform float cobertura = 0.0;   // 0 = poucas nuvens, 1 = céu fechado
+uniform float clarao = 0.0;      // relâmpago
 
 float h(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -36,14 +38,18 @@ void sky() {
 	float y = max(d.y, 0.0);
 	vec3 col = mix(horizonte, topo, pow(clamp(y * 1.35, 0.0, 1.0), 0.55));
 	float sd = max(dot(d, normalize(sol_dir)), 0.0);
-	vec3 clar = sol_cor * sol_forca;
+	float cinza = dot(col, vec3(0.3, 0.59, 0.11));
+	col = mix(col, vec3(cinza) * vec3(0.90, 0.95, 1.0), cobertura * 0.75);
+	vec3 clar = sol_cor * sol_forca * (1.0 - 0.95 * cobertura);
 	col += clar * (pow(sd, 6.0) * 0.10 + pow(sd, 64.0) * 0.35);
 	if (d.y > 0.015) {
 		vec2 p = d.xz / (d.y + 0.12);
-		float c = smoothstep(0.50, 0.78, fbm(p * 1.15 + deriva));
+		float c = smoothstep(0.50 - 0.42 * cobertura, 0.78 - 0.30 * cobertura, fbm(p * 1.15 + deriva));
 		float l = fbm(p * 1.15 + deriva + sol_dir.xz * 0.12);
 		vec3 nuv = mix(horizonte * 0.78, vec3(1.0) * (0.75 + 0.25 * sol_forca) * mix(vec3(1.0), sol_cor, 0.55), clamp(1.25 - l * 1.1, 0.0, 1.0));
+		nuv = mix(nuv, vec3(dot(nuv, vec3(0.3, 0.59, 0.11))) * vec3(0.80, 0.85, 0.92) * (0.95 - 0.40 * l), cobertura * 0.85);
 		nuv = mix(nuv, topo * 1.6 + 0.01, noite);
+		nuv += vec3(0.75, 0.82, 1.0) * clarao * (0.4 + l);
 		float fade = smoothstep(0.015, 0.22, d.y);
 		col = mix(col, nuv, c * fade * mix(0.85, 0.45, noite));
 		if (noite > 0.01 && !AT_CUBEMAP_PASS) {

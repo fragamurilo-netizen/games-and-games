@@ -98,7 +98,7 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 		if base == "jogar_cartas" and not sit:
 			base = "em_pe"
 		if base == "beber":
-			st["prop"] = "copo"
+			st["prop"] = ["caipirinha", "taca", "lata", "copo"][p.id % 4] if p.act["id"] == "bar" else "copo"
 	elif s.cer.active and p.busy:
 		if tag == "prova" and s.cer.stage >= 2:
 			base = "prova_equilibrio"

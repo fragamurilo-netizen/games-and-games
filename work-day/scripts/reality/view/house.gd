@@ -18,6 +18,7 @@ const ZONA := {"S": 10, "K": 10, "J": 10, "H": 11, "M": 12, "D": 12, "A": 13, "W
 	"B": 14, "L": 14, "C": 14, "E": 15, "G": 15, "F": 15, "P": 15, "R": 16}
 const EXT_MASK := (1 << 15) | (1 << 16)
 const ALL := 0xFFFFF
+const OUT_Z := 18.0            # daqui para fora é varanda, jardim, piscina, festa e provas
 const MURO := 4.0
 const LAJE := 3.36
 ## murais na parede norte da sala: tipo do shader e quatro cores
@@ -1041,6 +1042,7 @@ func _refresh_lamps() -> void:
 # ================================================================== quadro a quadro
 
 func _process(dt: float) -> void:
+	_process_bolt(dt)
 	if not _built:
 		return
 	_time += dt
@@ -1089,6 +1091,116 @@ static func nivel_alto(q: Dictionary) -> bool:
 
 
 var _gi := false
+var _sun_e := 0.0
+var _wx := {"tipo": "sol", "chuva": 0.0, "nuvem": 0.1, "nevoa": 0.0}
+var _wet := 0.0
+var _rain: GPUParticles3D
+var _splash: GPUParticles3D
+var _mist: FogVolume
+var _bolt := 0.0                # brilho do relâmpago agora
+var _bolt_wait := 6.0
+signal thunder(delay: float)
+
+
+func set_weather(w: Dictionary, dt: float) -> void:
+	## O tempo lá fora: nuvem, chuva, poça, névoa e relâmpago. Chamado algumas vezes por segundo.
+	if env == null:
+		return
+	_wx = w
+	var rain: float = w["chuva"]
+	_wet = move_toward(_wet, clampf(rain * 1.6, 0.0, 1.0), dt * (0.05 if rain > 0.05 else 0.006))
+	RenderingServer.global_shader_parameter_set("cv_wet", _wet)
+	RenderingServer.global_shader_parameter_set("cv_wet_z", OUT_Z)
+	if rain > 0.02 and _rain == null:
+		_make_rain()
+	if _rain != null:
+		_rain.emitting = rain > 0.02
+		_splash.emitting = _rain.emitting
+		_rain.amount_ratio = clampf(rain, 0.05, 1.0)
+		_splash.amount_ratio = _rain.amount_ratio
+		var glow := lerpf(0.30, 1.0, _day)
+		(_rain.draw_pass_1.surface_get_material(0) as ShaderMaterial).set_shader_parameter("claro", glow)
+		(_splash.draw_pass_1.surface_get_material(0) as ShaderMaterial).set_shader_parameter("claro", glow)
+	if _water:
+		_water.set_shader_parameter("chuva", rain)
+		_water.set_shader_parameter("agito", 1.0 + rain * 0.8)
+	if w["tipo"] == "tempestade" and rain > 0.4:
+		_bolt_wait -= dt
+		if _bolt_wait <= 0.0:
+			_bolt_wait = randf_range(7.0, 26.0)
+			_bolt = 1.0
+			thunder.emit(randf_range(0.5, 3.2))
+	_weather_light()
+
+
+func _weather_light() -> void:
+	var cloud: float = _wx["nuvem"]
+	var fog: float = _wx["nevoa"]
+	var rain: float = _wx["chuva"]
+	sun.light_energy = _sun_e * (1.0 - 0.88 * cloud) + _bolt * 2.6
+	sun.visible = sun.light_energy > 0.01
+	sun.light_angular_distance = lerpf(0.5, 5.0, cloud)     # céu fechado não faz sombra dura
+	_sky.set_shader_parameter("cobertura", cloud)
+	_sky.set_shader_parameter("clarao", _bolt)
+	env.adjustment_saturation = lerpf(1.04, 0.93, cloud * _day)
+	var haze := maxf(fog, rain * 0.35)
+	if haze > 0.02:
+		# névoa por distância: a sala continua limpa, o jardim some no branco
+		env.fog_mode = Environment.FOG_MODE_DEPTH
+		env.fog_density = haze * 0.92
+		env.fog_depth_begin = lerpf(26.0, 9.0, fog)
+		env.fog_depth_end = lerpf(150.0, 62.0, fog)
+		env.fog_depth_curve = 0.9
+	else:
+		env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+		env.fog_density = 0.0007
+	if env.volumetric_fog_enabled:
+		if _mist == null:
+			_mist = FogVolume.new()
+			_mist.size = Vector3(layout.W + 30.0, 5.0, layout.D - OUT_Z + 14.0)
+			_mist.position = Vector3(layout.W * 0.5, 2.2, (layout.D + OUT_Z) * 0.5 + 7.0)
+			var fm := FogMaterial.new()
+			fm.height_falloff = 0.35
+			fm.edge_fade = 0.2
+			_mist.material = fm
+			add_child(_mist)
+		(_mist.material as FogMaterial).density = 0.10 * fog + 0.02 * rain
+		_mist.visible = haze > 0.02
+
+
+func _make_rain() -> void:
+	var area := Vector2(layout.W + 8.0, layout.D - OUT_Z + 6.0)
+	var mid := Vector3(layout.W * 0.5, 0.0, OUT_Z + area.y * 0.5)
+	var mk := func(shader: String, mesh: PrimitiveMesh, n: int, life: float, y: float, vel: float) -> GPUParticles3D:
+		var p := GPUParticles3D.new()
+		p.amount = n
+		p.lifetime = life
+		p.preprocess = life
+		p.position = mid + Vector3(0, y, 0)
+		p.visibility_aabb = AABB(Vector3(-area.x * 0.5, -10, -area.y * 0.5), Vector3(area.x, 14, area.y))
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(area.x * 0.5, 0.02 if vel == 0.0 else 0.8, area.y * 0.5)
+		pm.direction = Vector3(-0.10, -1, -0.05)
+		pm.spread = 1.5
+		pm.gravity = Vector3.ZERO
+		pm.initial_velocity_min = vel
+		pm.initial_velocity_max = vel * 1.15
+		p.process_material = pm
+		var m := ShaderMaterial.new()
+		m.shader = load(shader)
+		mesh.material = m
+		p.draw_pass_1 = mesh
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.layers = EXT_MASK
+		add_child(p)
+		return p
+	var streak := QuadMesh.new()
+	streak.size = Vector2(0.011, 0.42)
+	_rain = mk.call("res://assets/shaders/reality_chuva.gdshader", streak, 5200, 0.66, 7.2, 11.0)
+	var ring := PlaneMesh.new()
+	ring.size = Vector2(0.10, 0.10)
+	_splash = mk.call("res://assets/shaders/reality_respingo.gdshader", ring, 1500, 0.34, 0.035, 0.0)
 
 
 func _ambient() -> void:
@@ -1108,8 +1220,7 @@ func set_daylight(t: float) -> void:
 	var a := PI * f
 	var to_sun := Vector3(cos(a), maxf(0.05, sin(a) * 1.05), 0.62).normalized()
 	sun.basis = Basis.looking_at(-to_sun)
-	sun.light_energy = float(d.sol) * 1.75
-	sun.visible = float(d.sol) > 0.01
+	_sun_e = float(d.sol) * 1.75
 	sun.light_color = (d.sol_cor as Color).lerp(Color("#ffe2b8"), 0.35 * _day)
 	_bounce.light_color = Color("#ffe3bd").lerp(Color("#5a78c8"), _night)
 	_bounce.light_energy = lerpf(0.08, 0.30, _day)
@@ -1125,6 +1236,7 @@ func set_daylight(t: float) -> void:
 	env.background_energy_multiplier = lerpf(0.45, 1.0, _day) if _night > 0.0 else float(d.ceu)
 	env.ambient_light_color = Color("#8ea2dc").lerp(Color("#f3ead9"), _day)
 	_ambient()
+	_weather_light()
 	env.fog_light_color = (d.ceu_horizonte as Color)
 	env.fog_light_energy = lerpf(0.3, 1.0, _day)
 	mirrors.ambient(env.ambient_light_color, env.ambient_light_energy, env.background_energy_multiplier)
@@ -1169,6 +1281,14 @@ var _ev_off := true
 
 
 ## Telão da sala. texto aceita "\n"; ids são participantes (registre os rostos com set_face).
+func _process_bolt(dt: float) -> void:
+	if _bolt > 0.0:
+		_bolt = maxf(0.0, _bolt - dt * (9.0 if _bolt > 0.6 else 3.0))
+		if randf() < 0.12:
+			_bolt = minf(1.0, _bolt + 0.35)
+		_weather_light()
+
+
 func set_swimmers(l: Array) -> void:
 	## Quem está na água: [x, z, força, fase]. Cada um faz as próprias ondas e espuma.
 	if _water == null or l.is_empty() and _swim == 0:

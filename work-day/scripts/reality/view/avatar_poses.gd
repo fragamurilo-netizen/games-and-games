@@ -39,7 +39,7 @@ static func compute(a: Object, p: String) -> Array:
 			if not a.talking:
 				_reset(a)
 				return [r, _standing(a, r, "ouvir")]
-		"ouvir", "discutir", "chorar", "rir", "cozinhar", "lavar_louca", "escovar", "espelho", "banho", "dj", "limpar", "lavar_roupa", "apontar", "treinar":
+		"ouvir", "discutir", "chorar", "rir", "cozinhar", "lavar_louca", "escovar", "espelho", "banho", "dj", "limpar", "lavar_roupa", "apontar", "treinar", "fumar":
 			_reset(a)
 			return [r, _standing(a, r, p)]
 		"esteira", "celebrar", "prova_equilibrio", "prova_segurar", "saco", "bicicleta":
@@ -57,9 +57,12 @@ static func compute(a: Object, p: String) -> Array:
 		"comer", "beber":
 			var base: Array = a.super_pose(p)
 			if p == "beber":
-				a.items.append(["copo", a.meal.cup])
+				a.items.append([a.drink, a.meal.cup])
 			else:
 				a.items.append(["garfo", Transform3D(a.meal.fork, a.meal.palm)])
+				# o prato na frente, que vai esvaziando
+				var left := lerpf(1.0, 0.35, float(a.meal.progress))
+				a.items.append(["pf%d" % posmod(int(a.style.get("var", 0)), 4), Transform3D(Basis.IDENTITY.scaled(Vector3(lerpf(1.0, 0.75, a.meal.progress), left, lerpf(1.0, 0.75, a.meal.progress))), Vector3(0, float(a.meal.table_height) + 0.012, float(a.meal.table_distance)))])
 				if a.meal.bite > 0.2:
 					a.items.append(["comida", Transform3D(a.meal.fork, a.meal.tip)])
 			return base
@@ -347,6 +350,23 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 				a.reach(r, root, q, at + Vector3(0.10 * q, -0.01, 0), Vector3(-0.35 * q, -0.3, 0.9), Vector3(-q, 0.3, 0), Vector3(q, -0.8, -0.4))
 			a.items.append(["roupa", Transform3D(Basis(Vector3.UP, 0.4 * sin(t)), at)])
 			_curls(a, 1, 0.5, 0.5)
+		"fumar":
+			# leva à boca, puxa, segura, solta a fumaça para o lado e descansa a mão
+			var cyc: float = fposmod(t + a._var * 7.0, 9.0)
+			var up := smoothstep(0.0, 1.0, cyc) * (1.0 - smoothstep(2.5, 3.5, cyc))
+			var out := smoothstep(3.3, 3.8, cyc) * (1.0 - smoothstep(5.0, 5.8, cyc))
+			var m: Vector3 = a.mouth_at(r, root)
+			var low := Vector3(0.17 * hand, 0.62 * H, 0.16)
+			r[B.CABECA] *= a.qx(4.0 * up - 9.0 * out) * a.qy(-16.0 * hand * out)
+			r[B.COLUNA] *= a.qx(-2.0 + 2.0 * up)
+			put(a, r, root, other, G["barriga"])
+			a.reach(r, root, hand, low.lerp(m + Vector3(0.052 * hand, -0.050, 0.052), up), Vector3(-0.25 * hand, 0.35, 0.9).lerp(Vector3(-0.55 * hand, 0.80, 0.05), up), Vector3(-hand, -0.2, 0.0).lerp(Vector3(-0.15 * hand, 0, -1), up), Vector3(0.8 * hand, -1.0, 0.0))
+			_curls(a, hand, 0.30, 0.35)
+			a.items.append(["cigarro" if hand == 1 else "cigarro_d", hand])
+			if out > 0.05:
+				var hx: Transform3D = a.fk(r, root, B.CABECA)
+				a.items.append(["baforada", Transform3D(hx.basis.orthonormalized(), a.mouth_at(r, root) + Vector3(0, 0, 0.02))])
+				a.jaw_open = 3.5 * out
 		"apontar":
 			var w := smoothstep(0.0, 0.45, a.pose_t)
 			var yaw := clampf(a.look_target.x * a.look_w, -1.2, 1.2)

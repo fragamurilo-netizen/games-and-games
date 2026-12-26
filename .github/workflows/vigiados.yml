@@ -107,7 +107,7 @@ jobs:
     uses: ./.github/workflows/vigiados-grupo.yml
     with:
       grupo: jogo
-      paralelo: 5
+      paralelo: 8
       lista: |
         [
           {"nome": "foto-jogo-a", "cmd": "tela 1300 game_shot --fixed-fps 12 -- --roteiro=a --q=alta"},
@@ -115,6 +115,8 @@ jobs:
           {"nome": "foto-jogo-c", "cmd": "tela 1300 game_shot --fixed-fps 12 -- --roteiro=c --q=media"},
           {"nome": "foto-jogo-d", "cmd": "tela 1500 game_shot --fixed-fps 12 -- --roteiro=d --q=alta"},
           {"nome": "foto-casa", "cmd": "tela 900 house_shot -- --so=cima_dia,cima_noite,cima_22.35_29.4_14@13,cima_22.35_29.4_14@21,cima_40_12_10@13 --q=alta"},
+          {"nome": "foto-casa-chuva", "cmd": "tela 900 house_shot -- --so=cima_24_24_22@15,jardim_a@15,varanda_a@15,piscina_a@15,sala_leste@15 --clima=chuva --q=alta"},
+          {"nome": "foto-casa-neblina", "cmd": "tela 900 house_shot -- --so=cima_24_24_30@7.5,jardim_b@7.5,varanda_b@7.5,piscina_c@7.5 --clima=neblina --q=cinema"},
           {"nome": "foto-jogo-p", "cmd": "tela 1300 game_shot --fixed-fps 12 -- --roteiro=p --q=media --modo=participante"}
         ]
 

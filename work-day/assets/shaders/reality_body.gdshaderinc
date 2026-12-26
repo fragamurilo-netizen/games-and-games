@@ -6,7 +6,6 @@
 // coordenada do padrão vem do UV2 (volta x comprimento, em metros, no corpo em repouso), então a
 // trama acompanha o corpo quando ele anima.
 
-global uniform float cv_wet;
 // Molhado pela água (Swimmer): quanto e até que altura do corpo, em metros a partir dos pés.
 instance uniform float soak = 0.0;
 instance uniform float soak_h = 0.0;
@@ -76,12 +75,24 @@ float fd(float freq, float fw) {
 	return clamp(1.5 - fw * freq * 0.5, 0.0, 1.0);
 }
 
+// body_height leva três números: altura (0..4), flexão do braço esquerdo (x4) e do direito (x64).
+float bh() {
+	return mod(body_height, 4.0);
+}
+
 void vertex() {
 	mid = int(UV.x + 0.5);
 	lay = int(UV.y + 0.5);
 	lt = CUSTOM0;
 	lb = CUSTOM1;
 	puv = UV2;
+	if (lay >= 4096 && lt.b < 0.001 && lt.a > 1.5) {
+		// bíceps: o braço dobra com força e o músculo sobe
+		float dir = step(3.5, lt.a);
+		float fr = floor(body_height / 64.0);
+		float fl = floor((body_height - fr * 64.0) / 4.0);
+		VERTEX += NORMAL * (lt.a - 2.0 - 2.0 * dir) * mix(fl, fr, dir) / 15.0 * 0.0135;
+	}
 	body_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - NODE_POSITION_WORLD.y;
 }
 
@@ -720,7 +731,7 @@ void tan_skin(vec3 p, inout vec3 c, inout float rough) {
 	if (tn < 0.02 && burn < 0.02) {
 		return;
 	}
-	float H = body_height;
+	float H = bh();
 	float ax = abs(p.x) / H;
 	float y = p.y / H;
 	float edge = 0.004;
@@ -1007,13 +1018,13 @@ void fragment() {
 			discard;
 		}
 		edge = lt.a;
-		c = pattern(lay & 31, puv, max(0.1, lb.r), c, pow(max(lt.rgb, vec3(0.0)), vec3(2.2)), fw, body_height);
+		c = pattern(lay & 31, puv, max(0.1, lb.r), c, pow(max(lt.rgb, vec3(0.0)), vec3(2.2)), fw, bh());
 	}
-	if ((lay & 8192) != 0 && edge < 0.022 * body_height) {
+	if ((lay & 8192) != 0 && edge < 0.022 * bh()) {
 		// Cinto de couro justo no cós. A calça não pode atravessar o cinto ao dobrar o quadril.
 		m = 3;
 		c = vec3(0.038, 0.021, 0.013);
-		float stitch = abs(abs(edge / body_height - 0.011) - 0.008);
+		float stitch = abs(abs(edge / bh() - 0.011) - 0.008);
 		c *= 1.0 + 0.55 * (1.0 - smoothstep(0.0004, 0.001, stitch)) * fd(850.0, fw);
 	}
 	if (mid == 16) {
@@ -1213,7 +1224,6 @@ void fragment() {
 		RIM = rim;
 		RIM_TINT = 0.8;
 	}
-	rough = mix(rough, 0.25, cv_wet * 0.5);
 	// encharcado: tecido escurece e perde o fosco; pele e cabelo brilham; linha d'água suave
 	float sw = soak * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
 	if (sw > 0.001) {
