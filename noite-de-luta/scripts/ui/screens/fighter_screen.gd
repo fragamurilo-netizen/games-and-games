@@ -175,6 +175,10 @@ func _data_card(w: GameWorld, f: Fighter) -> Control:
 	var form := _form(w, f)
 	if form != null:
 		data.add_child(form)
+	if f.is_pro():
+		var numbers := UIKit.menu_row("chart", "Fighter Stats", "", UIManager.push.bind("fighter_stats", {"id": f.id}))
+		numbers.name = "FighterStatsLink"
+		data.add_child(numbers)
 	preload("res://scripts/ui/components/spotlight.gd").profile(w,f,data)
 	var st := FightKit.status_text(w, f)
 	data.add_child(UIKit.colored(String(st[0]), st[1], "Small", true))

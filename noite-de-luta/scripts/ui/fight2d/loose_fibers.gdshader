@@ -95,6 +95,9 @@ void fragment() {
 	}
 	ALBEDO = c * (1. - .35 * damp_k);
 	SPECULAR = .3;
+	// A mecha de baixo fica na sombra da de cima: sem isto a cortina de fitas clareava por igual.
+	AO = mix(.45, 1., smoothstep(.1, .9, h1(seed + 3.)));
+	AO_LIGHT_AFFECT = .6;
 	NORMAL = n;
 }
 
@@ -107,5 +110,5 @@ void light() {
 	float nl = clamp(dot(NORMAL, LIGHT) * .7 + .3, 0., 1.);
 	DIFFUSE_LIGHT += (nl * .75 + .25 * sl * nl) * ATTENUATION * LIGHT_COLOR / PI;
 	float s1 = pow(max(0., sl * sv - tl * tv), mix(26., 60., damp_k));
-	SPECULAR_LIGHT += (vec3(.012) + ALBEDO * .24) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
+	SPECULAR_LIGHT += (vec3(.0032) + ALBEDO * .20) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
 }

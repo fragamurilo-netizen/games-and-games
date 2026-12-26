@@ -11,6 +11,7 @@ uniform float gap = 0.; // meia largura do corredor aberto na entrada
 uniform float house = 1.;
 uniform vec3 light : source_color = vec3(.6, .72, 1.);
 uniform float blocks = 22.; // cadeiras entre as escadas
+uniform float soft = 1.; // 1 nítida; acima disso a lente longa tira a torcida de foco
 uniform float pairs = 1.; // 1: soma os vizinhos de cadeira, que se sobrepõem
 varying vec3 at;
 varying flat float row;
@@ -43,8 +44,8 @@ vec4 person(float id, float local, float v, vec2 dx, vec2 dy, out float who) {
 void fragment() {
 	if (gap > 0. && at.x < -17. && abs(at.z) < gap && at.y > span.x - 1. && at.y < span.y) discard;
 	float s = UV.x;
-	vec2 dx = vec2(dFdx(UV.x) / 2.35, -dFdx(UV.y)) / vec2(16., 4.);
-	vec2 dy = vec2(dFdy(UV.x) / 2.35, -dFdy(UV.y)) / vec2(16., 4.);
+	vec2 dx = vec2(dFdx(UV.x) / 2.35, -dFdx(UV.y)) / vec2(16., 4.) * soft;
+	vec2 dy = vec2(dFdy(UV.x) / 2.35, -dFdy(UV.y)) / vec2(16., 4.) * soft;
 	float id = floor(s);
 	float side = fract(s) - .5;
 	float who = 0.;
@@ -63,8 +64,17 @@ void fragment() {
 	float shirt = hash(seat * 3.3 + row * 7.9);
 	vec3 tint = mix(vec3(1.), light, .30 + .35 * far) * COLOR.rgb * (.70 + .55 * shirt);
 	float phone = step(.955 - .05 * reaction.y, hash(seat * 5.1 + row * 3.7 + floor(reaction.x * .09)));
-	vec3 col = c.rgb * tint * house;
+	// A jaula acesa derrama luz nas primeiras filas; quem está no alto fica na penumbra.
+	float spill = 1. - smoothstep(24., 78., length(at.xz));
+	vec3 col = c.rgb * tint * house * (1. + .55 * spill);
 	vec2 q = vec2(side, UV.y - .70) * vec2(1., 2.7);
 	col += phone * step(max(abs(q.x + .12) * 2.1, abs(q.y)), .085) * vec3(.62, .76, 1.) * (.9 - .5 * far);
+	// Flash de câmera: no nocaute e na queda pipoca pela arquibancada, cada um dura um instante.
+	if (reaction.y > .45 && still < .5) {
+		float tick = reaction.x * 5. + hash(seat * 1.9 + row) * 7.;
+		float shot = step(1. - .035 * reaction.y, hash(floor(tick) * 3.1 + seat * .73 + row * 11.3));
+		vec2 f = vec2(side, (UV.y - .74) * 2.7);
+		col += shot * exp(-fract(tick) * 5.) * smoothstep(.42, .0, length(f)) * vec3(2.4, 2.6, 3.);
+	}
 	ALBEDO = col;
 }
