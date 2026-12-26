@@ -1436,6 +1436,9 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 		var lid := mlid[r] if r < mlid.size() else 0.0
 		if face_k <= 0.0 and beard_k <= 0.0 and lid <= 0.0 and not gj.is_empty():
 			lid = _biceps(P[i], N[i], gj)
+			if top.size() > i:           # a manga não incha: perto dela o músculo também não, senão fura o pano
+				var side := floorf(lid)
+				lid = side + (lid - side) * (1.0 - smoothstep(-0.06, -0.006, top[i]))
 		o.set_custom(sv, Color(beard_k, lip, face_k, lid), Color(delta.x, delta.y, delta.z, brow))
 		if _skin_arr != null:
 			o.uvs[sv] = Vector2(M_SKIN, 4096.0)

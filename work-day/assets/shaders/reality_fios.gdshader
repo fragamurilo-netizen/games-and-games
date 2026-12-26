@@ -85,6 +85,7 @@ void fragment() {
 		c *= mix(1.0, 0.52, wet);
 		rough = mix(rough, 0.22, wet);
 	}
+	c = max(c, vec3(0.011, 0.009, 0.008));      // cabelo preto ainda é um castanho muito escuro
 	ALBEDO = c;
 	ROUGHNESS = mix(0.62, 0.42, wet);
 	SPECULAR = info.w > 1.5 ? 0.06 : mix(0.13, 0.30, wet);

@@ -50,6 +50,7 @@ var _solid_mb := MeshBatch.new()
 var _lamps: Array[Dictionary] = []      # {l, kind, room, e, c}
 var _night_mats: Array[Array] = []      # [material, força]
 var _shared: Dictionary = {}
+var _joints: Dictionary = {}            # ponta de parede -> quantas chegam nela em cada direção
 var _doors: Array[Dictionary] = []
 var _low_only: Array[Node3D] = []       # forro, telhado, pérgola: somem na vista de cima
 var _pool := Rect2()
@@ -271,9 +272,11 @@ func _target(room: String, other: String) -> MeshBatch:
 ## Meia parede de cada lado, na malha da sala que a enxerga.
 func _wall(a: Vector2, b: Vector2, y0: float, y1: float, left: String, right: String, ends := true) -> void:
 	var horiz := absf(a.y - b.y) < 0.01
-	var ext := WALL_T * 0.5 if ends else 0.0
-	var length := a.distance_to(b) + ext * 2.0
-	var mid := (a + b) * 0.5
+	var ea := _corner(a, horiz) if ends else 0.0
+	var eb := _corner(b, horiz) if ends else 0.0
+	var dir := (b - a).normalized()
+	var length := a.distance_to(b) + ea + eb
+	var mid := (a + b) * 0.5 + dir * (eb - ea) * 0.5
 	var along := Vector3.RIGHT if horiz else Vector3.BACK
 	var across := Vector3.BACK if horiz else Vector3.RIGHT
 	for side: int in [-1, 1]:
@@ -286,6 +289,23 @@ func _wall(a: Vector2, b: Vector2, y0: float, y1: float, left: String, right: St
 			mb.box(Transform3D(Basis.IDENTITY, Vector3(o.x, 1.035, o.z)), along * (length - 0.004) + Vector3.UP * 0.02 + across * (WALL_T * 0.5 - 0.002), Mats.surface({"p": "liso", "a": "#efe2cc", "r": 0.7, "bump": 0, "v": 0.2}, 1))
 			if room != "" and not _is_ext(room):
 				mb.box(Transform3D(Basis.IDENTITY, Vector3(o.x, 0.055, o.z) + across * (0.013 * side)), along * (length - 0.002) + Vector3.UP * 0.11 + across * (WALL_T * 0.5), Mats.surface("rodape", 1))
+
+
+## Quanto a parede passa da ponta. Só na quina: onde ela continua reta ou encosta no meio de outra, duas faces
+## no mesmo plano piscavam uma por cima da outra.
+func _corner(p: Vector2, horiz: bool) -> float:
+	if _joints.is_empty():
+		for w: Dictionary in layout.walls:
+			if w.kind == "vidro":
+				continue
+			var h := absf((w.a as Vector2).y - (w.b as Vector2).y) < 0.01
+			for q: Vector2 in [w.a, w.b]:
+				var k := Vector3i(roundi(q.x * 100.0), roundi(q.y * 100.0), int(h))
+				_joints[k] = int(_joints.get(k, 0)) + 1
+	var at := Vector3i(roundi(p.x * 100.0), roundi(p.y * 100.0), int(horiz))
+	if int(_joints.get(at, 0)) > 1 or int(_joints.get(Vector3i(at.x, at.y, 1 - at.z), 0)) > 1:
+		return 0.0
+	return WALL_T * 0.5 - 0.003
 
 
 func _walls() -> void:
@@ -875,13 +895,14 @@ func _garden() -> void:
 
 ## Serra em volta: relevo de verdade em coroa, com crista, vale e mata (a cor e as copas ficam no shader).
 static func _hills(mid: Vector3) -> ArrayMesh:
-	const VOLTA := 260
-	const RAIOS := 30
+	const VOLTA := 360
+	const RAIOS := 44
 	var n := FastNoiseLite.new()
 	n.seed = 77
-	n.frequency = 0.0052
+	n.frequency = 0.0036
 	n.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	n.fractal_octaves = 5
+	n.fractal_octaves = 3
+	n.fractal_gain = 0.38
 	var big := FastNoiseLite.new()
 	big.seed = 12
 	big.frequency = 0.0021
@@ -895,7 +916,7 @@ static func _hills(mid: Vector3) -> ArrayMesh:
 			var rise := smoothstep(205.0, 470.0, r)
 			var crest := 0.5 + 0.5 * n.get_noise_2d(x, z)
 			var mass := clampf(0.62 + 0.75 * big.get_noise_2d(x, z), 0.15, 1.2)
-			v.append(mid + Vector3(x, -3.0 + rise * mass * (16.0 + 118.0 * crest * crest), z))
+			v.append(mid + Vector3(x, -3.0 + rise * mass * (20.0 + 84.0 * smoothstep(0.1, 1.0, crest)), z))
 	var idx := PackedInt32Array()
 	var nn := PackedVector3Array()
 	nn.resize(v.size())

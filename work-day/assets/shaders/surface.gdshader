@@ -562,13 +562,13 @@ void fragment() {
 		// tapete pisado: o pelo deitado muda de tom em manchas largas, e de perto aparecem os tufos
 		float brush = smoothstep(0.40, 0.60, fbm(uv * vec2(1.5, 2.3) + fbm(uv * 0.9) * 1.4));
 		albedo *= mix(0.90, 1.04, brush);
-		float near = 1.0 - smoothstep(0.006, 0.02, fw);
+		float near = 1.0 - smoothstep(0.0022, 0.0065, fw);
 		if (near > 0.0) {
-			vec2 q = uv * 38.0;
+			vec2 q = uv * 95.0;
 			float tuft = vnoise(q);
 			vec2 slope = vec2(vnoise(q + vec2(0.3, 0.0)) - tuft, vnoise(q + vec2(0.0, 0.3)) - tuft) / 0.3;
-			n = normalize(n - (T * slope.x + B * slope.y) * 0.32 * near);
-			albedo *= 1.0 - 0.22 * near * smoothstep(0.55, 0.15, tuft);
+			n = normalize(n - (T * slope.x + B * slope.y) * 0.16 * near);
+			albedo *= 1.0 - 0.14 * near * smoothstep(0.55, 0.15, tuft);
 		}
 	}
 	// A rotação da peça transporta também o relevo e a escovação.

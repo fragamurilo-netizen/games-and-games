@@ -28,6 +28,7 @@ static var view_cam: Camera3D = null
 static var lod_m: Array = [14.0, 24.0, 38.0, 55.0]
 static var face_m := 14.0
 static var party_beat := 0.0
+static var plan: OfficeLayout       # a planta, para o desvio não empurrar ninguém para dentro da parede
 static var crowd: Array = []       # todos os corpos em cena, para um desviar do outro
 static var _beat_owner := 0
 static var _beat_frame := -1
@@ -55,6 +56,7 @@ var _shown := false
 var _chair := 0.0                  # 0 em pé na frente da cadeira, 1 sentado nela
 var _turning := 0.0
 var _left_seat := Vector3.INF
+var _round := {}                   # cadeira com encosto entre a pessoa e o assento: {p, f, s} para dar a volta
 var _wet := 0.0
 var _foam := 0.0
 var _cover: Cover
@@ -298,11 +300,13 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	var goal := target
 	var here := position
 	if seat_pose and _chair <= 0.0:
-		goal = target + fwd * CHAIR_STEP
+		goal = _around(target, fwd, here, true)
 	elif not moving and _left_seat.is_finite() and _left_seat.distance_to(target) < 0.25:
 		goal = Vector3(here.x, target.y, here.z)      # levantou e a simulação ainda não mandou sair
 	else:
 		_left_seat = Vector3.INF
+		if not _round.is_empty() and _chair <= 0.0:
+			goal = _leave_chair(target, here)
 	var gap := goal - here
 	var flat := Vector2(gap.x, gap.z).length()
 	var paired := _pair_w > 0.0 and not anim.pair.is_empty()
@@ -380,6 +384,36 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	return out
 
 
+## Ninguém atravessa o encosto: quem chega por trás passa entre as cadeiras e só então entra na frente do assento.
+func _around(seat: Vector3, fwd: Vector3, here: Vector3, coming: bool) -> Vector3:
+	var side := Vector3(fwd.z, 0, -fwd.x)
+	var rel := here - seat
+	var f := rel.dot(fwd)
+	var sd := rel.dot(side)
+	if coming and f >= 0.14 or not coming and f <= -0.40:
+		return Vector3.INF if not coming else seat + fwd * CHAIR_STEP
+	if _round.is_empty() or (_round["p"] as Vector3).distance_to(seat) > 0.2:
+		_round = {"p": seat, "f": fwd, "s": signf(sd) if absf(sd) > 0.02 else (1.0 if get_instance_id() % 2 == 0 else -1.0)}
+	var gate := seat + side * 0.36 * float(_round["s"])
+	if absf(sd) < 0.27:
+		return gate + fwd * (minf(f, -0.42) if coming else maxf(f, CHAIR_STEP))
+	return gate + fwd * (CHAIR_STEP if coming else -0.55)
+
+
+## Saindo da mesa: pelo lado, até passar do encosto. Quem vai para a frente do assento sai direto.
+func _leave_chair(target: Vector3, here: Vector3) -> Vector3:
+	var seat: Vector3 = _round["p"]
+	var fwd: Vector3 = _round["f"]
+	if here.distance_to(seat) > 1.0 or (target - seat).dot(fwd) > 0.2:
+		_round = {}
+		return target
+	var g := _around(seat, fwd, here, false)
+	if not g.is_finite():
+		_round = {}
+		return target
+	return g
+
+
 ## Desvio de quem está no caminho: sai para o lado mais livre e vira o ombro ao passar.
 func _avoid(dir: Vector3, v: float) -> Vector3:
 	var out := Vector3.ZERO
@@ -388,7 +422,7 @@ func _avoid(dir: Vector3, v: float) -> Vector3:
 	if v < 0.2:
 		return out
 	for o: Node3D in crowd:
-		if o == self or not o.visible or not is_instance_valid(o) or absf(o.position.y - position.y) > 0.8:
+		if o == self or not is_instance_valid(o) or not o.visible or absf(o.position.y - position.y) > 0.8:
 			continue
 		var d := o.position - position
 		d.y = 0.0
@@ -396,10 +430,14 @@ func _avoid(dir: Vector3, v: float) -> Vector3:
 		var side := d.dot(side_v)
 		if ahead < -0.15 or ahead > 1.35 or absf(side) > 0.62:
 			continue
+		if plan != null and plan.nav.is_point_solid(plan.to_cell((o.position + position) * 0.5)):
+			continue                      # do outro lado da parede ou do móvel não atrapalha
 		var near := (1.0 - ahead / 1.35) if ahead > 0.0 else 1.0
 		var away := -signf(side) if absf(side) > 0.04 else (1.0 if get_instance_id() < o.get_instance_id() else -1.0)
 		out += side_v * away * (0.62 - absf(side)) * (0.5 + near) * 2.4
 		shoulder = -away * near
+	if plan != null and out != Vector3.ZERO and plan.nav.is_point_solid(plan.to_cell(position + out.normalized() * 0.34)):
+		out = Vector3.ZERO                # sem espaço para o lado: só vira o ombro
 	anim.dodge = lerpf(anim.dodge, shoulder, 0.12)
 	return out.limit_length(0.75 * v)
 

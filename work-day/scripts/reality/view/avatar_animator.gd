@@ -33,7 +33,7 @@ var laugh := 0.0
 var beat := 0.0                    # batidas da música (dança, DJ)
 var dance_style := ""
 var pair := {}                     # preenchido pelo Avatar (ver pair_motion.gd)
-var curl := Vector2(0.24, 0.24)    # dedos: x esquerda, y direita. Negativo = apontando
+var curl := Vector2(0.29, 0.29)    # dedos: x esquerda, y direita. Negativo = apontando
 var door := Vector3.ZERO           # folha da porta que a mão empurra, no meu corpo
 var door_w := 0.0
 var accel := 0.0                    # m/s²: inclina para arrancar e para parar
@@ -46,7 +46,7 @@ var contacts: Array = []           # alvos de mão deste quadro: {side, at, w}
 var tread := 0.0                   # velocidade da esteira
 var step_turn := 0.0               # giro parado: 0..1, os pés acompanham
 var chair_slide := 0.0             # quanto o corpo ainda está à frente da cadeira (m)
-var _curl_now := Vector2(0.24, 0.24)
+var _curl_now := Vector2(0.29, 0.29)
 var _shut := 0.0
 var _jaw_x := 0.0
 var _turn_clock := 0.0
@@ -344,7 +344,7 @@ func snap_pose(p: String) -> void:
 func _compute(p: String) -> Array:
 	items.clear()
 	contacts.clear()
-	curl = Vector2(0.24, 0.24)
+	curl = Vector2(0.29, 0.29)
 	lone = 0
 	eyes_shut = 0.0
 	jaw_open = 0.0
@@ -387,7 +387,7 @@ func _compute(p: String) -> Array:
 	if portrait:
 		for s: int in [1, -1]:
 			_arm(r, s, 3, 7, 14)
-		curl = Vector2(0.24, 0.24)
+		curl = Vector2(0.29, 0.29)
 	if not pair.is_empty():
 		root = Pair.apply(self, r, root, p)
 	return [r, root]
@@ -542,7 +542,7 @@ func _fingers(k: float) -> void:
 			var flex := g * (0.78 + 0.13 * f) + 0.02 * sin(t * 0.9 + f + _var * 9.0)
 			if point and f == maxi(lone, 1):
 				flex = 0.03
-			var spread := (2.5 - f) * (3.0 - 4.5 * minf(g * 2.0, 1.0))
+			var spread := (2.5 - f) * (0.8 - 4.4 * minf(g * 2.0, 1.0))        # a malha em descanso já vem com a mão aberta
 			for sg in 3:
 				var q := Quaternion(ax, -float(side) * deg_to_rad([66.0, 80.0, 50.0][sg]) * flex)
 				if sg == 0:

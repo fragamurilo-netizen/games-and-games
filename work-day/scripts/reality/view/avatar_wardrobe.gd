@@ -47,9 +47,9 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 	elif Color.html(hue).v > 0.6:
 		mel = minf(mel, 0.24)
 	p["melanina"] = mel
-	# a luz do estúdio e da casa clareia a pele: do pardo para cima o tom desce um pouco e ganha cor
-	var skin := Color.html(Anatomy.skin_color(minf(0.99, mel + 0.17 * smoothstep(0.28, 0.62, mel)), float(p["subtom"])))
-	skin.s = minf(1.0, skin.s * (1.0 + 0.14 * smoothstep(0.2, 0.6, mel)))
+	# com a luz calculada a pele já aparece no tom certo; o retinto para antes do preto, como na vida
+	var skin := Color.html(Anatomy.skin_color(minf(0.94, mel + 0.05 * smoothstep(0.28, 0.62, mel)), float(p["subtom"])))
+	skin.s = minf(1.0, skin.s * (1.0 + 0.06 * smoothstep(0.2, 0.6, mel)))
 	p["pele"] = "#" + skin.to_html(false)
 	p["textura"] = Anatomy._pick_texture(rng, anc, {}, {})
 	p["cabelo_cor"] = hue

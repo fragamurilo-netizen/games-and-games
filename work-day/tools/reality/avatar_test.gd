@@ -95,6 +95,7 @@ func _ready() -> void:
 			if only == "" or kind in only.split(","):
 				_pair(a, b, kind)
 	_transitions(avs[0])
+	_chair_round(avs[0])
 	await _swap(avs[1])
 	await _portrait(avs[2])
 	for k: String in worst:
@@ -230,6 +231,27 @@ func _transitions(a: Node3D) -> void:
 		if step[0] != "andar":
 			check(Vector2(a.position.x - from.x, a.position.z - from.z).length() < 0.42, "não chegou ao lugar em %s: %s" % [step[0], str(a.position)])
 			check(a.anim.pose == step[0], "pose não entrou: %s ficou %s" % [step[0], a.anim.pose])
+
+
+## Cadeira de mesa com encosto: quem chega por trás dá a volta, senta, come, levanta e sai sem atravessar o encosto.
+func _chair_round(a: Node3D) -> void:
+	var seat := Vector3(3, 0, 1)
+	var back := seat + Vector3(0, 0, -0.24)          # encosto; a pessoa sentada olha para +z
+	var door := Vector3(0.5, 0, -2)
+	var behind := seat + Vector3(0, 0, -0.48)
+	a.tick({"pos": door, "yaw": 0.0, "pose": "em_pe", "warp": true}, DT, DT)
+	var near := INF
+	var sat := false
+	for step: Array in [["andar", door, behind, 3.4], ["comer", seat, seat, 5.0], ["andar", behind, door, 6.0]]:
+		for f in int(float(step[3]) / DT):
+			var pos: Vector3 = (step[1] as Vector3).move_toward(step[2], 1.2 * f * DT)
+			a.tick({"pos": pos, "yaw": 0.0, "pose": step[0], "moving": step[0] == "andar" and pos != step[2]}, DT, DT)
+			if a.anim.pose == "andar" or a.anim.pose == "em_pe":
+				near = minf(near, Vector2(a.position.x - back.x, a.position.z - back.z).length())
+			sat = sat or a.anim.pose == "comer"
+	check(sat, "não sentou na cadeira com encosto")
+	check(near > 0.2, "atravessou o encosto da cadeira (%.2f m)" % near)
+	check(a.position.distance_to(door) < 0.5, "não saiu da mesa: %s" % str(a.position))
 
 
 func _swap(a: Node3D) -> void:

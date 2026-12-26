@@ -264,9 +264,12 @@ func _r_m() -> void:
 	var s: RefCounted = g.s
 	var dia := int(arg("dia", "4"))
 	var cena := arg("cena", "")
-	g.hud.visible = arg("hud", "0") == "1"
+	print("  pronto para pular, ", Time.get_ticks_msec(), " ms")
 	for h: String in arg("horas", "8.5,13,17.5,21").split(","):
+		g.hud.visible = true
 		await skip_to(1440.0 * dia + float(h) * 60.0)
+		print("  chegou às ", h, ", ", Time.get_ticks_msec(), " ms")
+		g.hud.visible = arg("hud", "0") == "1"
 		if g.hud.cer.visible: g.hud.cer._end()
 		g.speed = 1
 		g.cam.set_mode(0)

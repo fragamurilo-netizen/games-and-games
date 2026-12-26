@@ -68,6 +68,7 @@ func _ready() -> void:
 	cam = TvCamera.new()
 	add_child(cam)
 	Avatar.view_cam = cam.cam
+	Avatar.plan = house.layout
 	_lens()
 	ui = CanvasLayer.new()
 	ui.layer = 10
