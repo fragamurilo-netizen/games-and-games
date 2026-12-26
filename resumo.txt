@@ -1,0 +1,62 @@
+commit aea650d68ba964730074bea40c8efb40656b5b6f
+==================== foto-casa-banho.log
+RESUMO foto-casa-banho: 370 s, código 0, linhas de erro 0
+-- fim do log --
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.318 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 20.1.2, 256 bits)
+
+montagem: 4737 ms
+foto cima_22.2_34.6_7@14
+foto academia_a@14
+foto banheiro_box@14
+foto varanda_a@17.7
+WARNING: 7 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+RESUMO foto-casa-banho: 370 s, código 0, linhas de erro 0
+
+==================== foto-casa-chuva.log
+RESUMO foto-casa-chuva: 326 s, código 0, linhas de erro 0
+-- fim do log --
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.318 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 20.1.2, 256 bits)
+
+montagem: 3823 ms
+foto cima_24_24_22@15
+foto jardim_a@15
+foto varanda_a@15
+foto piscina_a@15
+foto sala_leste@15
+WARNING: 7 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+RESUMO foto-casa-chuva: 326 s, código 0, linhas de erro 0
+
+==================== foto-casa-neblina.log
+RESUMO foto-casa-neblina: 384 s, código 0, linhas de erro 0
+-- fim do log --
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.318 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 20.1.2, 256 bits)
+
+montagem: 2476 ms
+foto cima_24_24_30@7.5
+foto jardim_b@7.5
+foto varanda_b@7.5
+foto piscina_c@7.5
+WARNING: 7 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+RESUMO foto-casa-neblina: 384 s, código 0, linhas de erro 0
+
+==================== foto-casa.log
+RESUMO foto-casa: 272 s, código 0, linhas de erro 0
+-- fim do log --
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.318 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 20.1.2, 256 bits)
+
+montagem: 2794 ms
+foto cima_dia
+foto cima_noite
+foto cima_22.35_29.4_14@13
+foto cima_22.35_29.4_14@21
+foto cima_40_12_10@13
+WARNING: 7 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+RESUMO foto-casa: 272 s, código 0, linhas de erro 0
