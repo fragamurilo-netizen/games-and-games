@@ -98,6 +98,7 @@ var fate := ""                     # erro já decidido na batida: rede, lata, fo
 var fate_k := 0
 var tb := 0.0                      # tempo desde a batida
 var hitter := 0
+var _breath := [-10.0, -10.0]
 var ih := -1                       # amostra em que o recebedor bate
 var st := "espera"                 # saque, rali, ponto, falta, revisao, pausa, fim
 var st_t := 0.0
@@ -470,6 +471,18 @@ func _launch_end(sp: Dictionary, q: float) -> void:
 	trail.color = SPIN_COL[col]
 	var hard: bool = float(sp.get("cost", 2.0)) >= 4.0
 	Sfx.play(str(c["som"]), 1.0 if hard else (0.5 if float(sp.get("cost", 2.0)) < 1.6 else 0.75), rng.randf_range(0.94, 1.06))
+	if kind in ["tenis","badminton","squash"] and hitter >= 0 and hitter < F.size():
+		var player: Athlete = F[hitter]["a"]
+		var effort := clampf(0.12 * float(sp.get("cost", 2.0)) + 0.36*q + 0.26*(1.0-float(F[hitter].sta)/100.0), 0.0, 1.0)
+		var signature := int(player.info.get("semente", 0))
+		var voice := "folego_f" if player.info.get("spec", {}).get("sexo", "") == "f" else "folego_m"
+		var cadence := 1.3 + float(posmod(signature,7)) * 0.14
+		if t-float(_breath[hitter]) > cadence and (hard or effort > 0.48 or (hitter==server and q>0.79)):
+			_breath[hitter] = t
+			var pitch := 0.90 + 0.02 * posmod(signature,8) + 0.07*effort
+			Sfx.em(voice, player.global_position + Vector3.UP * 1.45, (0.21 + 0.55*effort) * (1.0 if kind=="tenis" else 0.72), pitch)
+			if draw_anim:
+				player.feel("esforco",0.38+effort*0.58,0.46)
 	if hard and q > 0.6:
 		cam.shake = maxf(cam.shake, 0.10)
 	# onde a peteca vai cair

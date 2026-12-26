@@ -27,6 +27,40 @@ vec3 limpo(float az, float el) {
 	vec3 c = texture(atm, vec2(abs(az) / PI, 1.0 - clamp(sqrt(el), 0.004, 0.996))).rgb * ganho * vec3(0.93, 0.98, 1.10);
 	return max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, viva), vec3(0.0));
 }
+uniform float storm = 0.0;
+uniform int layers = 0;
+
+// Amostras em altura entre a base e o topo do banco de nuvens.
+// O vento movimenta o volume inteiro. O topo recebe mais luz direta.
+float cloud3(vec3 p) {
+	float z = floor(p.y);
+	vec2 uv = p.xz + vec2(19.13,13.07)*z;
+	return mix(n(uv),n(uv+vec2(19.13,13.07)),smoothstep(0.0,1.0,fract(p.y)));
+}
+
+vec3 cloud_deck(vec3 color, vec3 d, vec3 sun, vec3 haze) {
+	vec3 volume = vec3(0.0);
+	float transmit = 1.0;
+	float path = 1.0 / max(0.085, d.y);
+	float steps = float(layers);
+	vec2 wind = TIME*vec2(0.008,-0.003);
+	for (int i=0; i<layers; i++) {
+		float y = (float(i)+0.5)/steps;
+		vec3 p = vec3(d.xz*path*(1.4+y*0.79)+wind,y*1.4).xzy;
+		float base = cloud3(p);
+		float billow = 0.68*base + 0.22*cloud3(p*3.21) + 0.10*cloud3(p*7.13);
+		float density = smoothstep(0.52,0.81,billow+0.4*storm) * (1.0-smoothstep(0.65,1.0,y));
+		float opacity = 1.0-exp(-min(path,3.8)*density*(1.6+storm*2.4)/steps);
+		float shade = clamp(0.6+y*0.7+(base-cloud3(p+sun*0.26))*1.8,0.17,1.7);
+		vec3 lit = vec3(0.56,0.64,0.73)*0.66 + sol_cor*shade*(1.1-storm*0.76);
+		lit *= mix(ganho,0.056,noite);
+		volume += lit*opacity*transmit;
+		transmit *= 1.0-opacity;
+		if (transmit<0.02) {break;}
+	}
+	return mix(haze,color*transmit+volume,smoothstep(0.01,0.28,d.y));
+}
+
 void sky() {
 	vec3 d = EYEDIR;
 	vec3 sd = LIGHT0_ENABLED ? LIGHT0_DIRECTION : vec3(0.0, 1.0, 0.0);
@@ -80,6 +114,13 @@ void sky() {
 		// abaixo do horizonte: a bruma encosta no chão distante, e mais embaixo é a luz que o terreno devolve
 		vec3 g = chao * (noite > 0.5 ? 0.12 : 1.0) * (LIGHT0_ENABLED && noite < 0.5 ? 1.15 : 1.0);
 		c = mix(hz * 0.92, g, smoothstep(0.0, 0.10, -el));
+	}
+	if (el > 0.0 && layers > 0 && !AT_CUBEMAP_PASS) {
+		c = cloud_deck(c,d,sd,hz);
+	}
+	if(storm > 0.0) {
+		float value = dot(c,vec3(0.2126,0.7152,0.0722));
+		c = mix(c,vec3(0.68,0.77,0.91)*min(value,1.55),storm*0.86);
 	}
 	// a câmera da transmissão compensa o azul da sombra: a luz ambiente entra menos colorida que o céu que se vê
 	if (AT_CUBEMAP_PASS) { c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.62) * luz; }

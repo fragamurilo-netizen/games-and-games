@@ -9,6 +9,8 @@ uniform vec3 root_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform vec4 accent : source_color = vec4(0.0); // mechas e pontas, alfa zero preserva a cor natural
 uniform float alpha_cut = 0.40;
 uniform float wet = 0.0;
+global uniform float stadium_rain;
+varying float water;
 uniform float suor = 0.0;
 uniform float crespo = 0.0;
 // cabelo que balança (HairSim): para cada nó, três linhas do movimento a partir do repouso
@@ -25,13 +27,14 @@ float h1(float x) {
 
 void vertex() {
 	fio = CUSTOM0;
+	water = max(wet, stadium_rain * 0.24);
 	if (mechas > 0 && CUSTOM0.w >= 1.0) {
 		// cada fita responde um pouco diferente: as pontas se abrem em vez de andar como uma peça só
 		float s = floor(CUSTOM0.w) - 1.0;
 		s = clamp(s / 4000.0, 0.0, 1.0);
 		// As pontas molhadas se agrupam. A fração muda mais nos fios
 		// soltos que nas tranças. Raiz e elástico permanecem imóveis.
-		float livre = (1.0 - max(wet, suor * 0.6)) * smoothstep(0.0, 0.78, s);
+		float livre = (1.0 - max(water, suor * 0.6)) * smoothstep(0.0, 0.78, s);
 		float flex = nos == 2 ? 0.24 : 0.095;
 		s = clamp(s * (1.0 + livre * flex * (fio.x * 2.0 - 1.0)), 0.0, 1.0) * float(nos - 1);
 		float c = min(fract(CUSTOM0.w) / 0.49, float(mechas - 1));
@@ -56,7 +59,8 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(tex, UV);
-	float molha = max(wet, suor * 0.7);
+	// Cada mecha seca no seu ritmo. O suor fica sobretudo nas raízes.
+	float molha = max(water * (0.92 + 0.08 * fio.x), suor * mix(0.76, 0.22, fio.y));
 	vec3 c = mix(root_col, hair_col, smoothstep(0.0, 0.32, fio.y));
 	if (accent.a > 0.0) {
 		// O mesmo grupo mantém a cor desde a raiz até a ponta. A tintura
@@ -92,7 +96,7 @@ void fragment() {
 	float arc = 2.0 * fract(UV.x * 8.0) - 1.0;
 	float curvature = arc * (1.0 - smoothstep(0.15, 0.68, fwidth(arc)));
 	c *= 1.0 - 0.20 * curvature * curvature;
-	c *= mix(0.85, 1.18, ribbon) * mix(1.0, 0.50, molha);
+	c *= mix(0.85, 1.18, ribbon) * mix(1.0, 0.43 + 0.09 * ribbon, molha);
 	tinta = c;
 	// entre as camadas o cabelo faz sombra nele mesmo
 	float fundo = mix(0.45, 1.0, smoothstep(0.0, 0.45, fio.z)) * mix(0.62, 1.0, smoothstep(0.0, 0.25, fio.y));
@@ -103,6 +107,10 @@ void fragment() {
 	float edge = smoothstep(0.54, 0.98, abs(curvature));
 	float wisps = 0.46 + 0.31 * fio.x + 0.22 * mix(0.5, risco, perto) + 0.14 * grain;
 	ALPHA = t.a * mix(wisps, 1.0, inner) * (1.0 - edge * (0.60 - 0.16 * grain));
+	// A tensão superficial agrega as fibras antes da ponta. A raiz e
+	// a cobertura nos planos abertos preservam a silhueta.
+	float bunch = (0.41 + 0.42 * grain + 0.17 * ribbon) * smoothstep(0.42, 1.0, fio.y);
+	ALPHA *= 1.0 - molha * 0.38 * bunch * edge;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ALPHA_ANTIALIASING_EDGE = 0.25;
 	if (!FRONT_FACING) {
@@ -113,7 +121,7 @@ void fragment() {
 	}
 	NORMAL = normalize(NORMAL + BINORMAL * (curvature * 0.21 + grain * 0.067));
 	dir = normalize(TANGENT + NORMAL * ((risco - 0.5) * 0.22 * perto + (fio.x - 0.5) * 0.10 + 0.045 * grain));
-	ROUGHNESS = mix(0.62, 0.40, molha);
+	ROUGHNESS = mix(0.62, 0.39 + 0.11 * ribbon, molha);
 	SPECULAR = 0.12;
 	AO = fundo;
 	AO_LIGHT_AFFECT = 0.55;
@@ -130,8 +138,9 @@ void light() {
 	float vis = smoothstep(-0.25, 0.35, nl) * ATTENUATION;
 	float a = dot(normalize(T + NORMAL * 0.10), h);
 	float b = dot(normalize(T - NORMAL * 0.16), h);
-	float k = mix(86.0 - 18.0 * crespo, 178.0, max(wet, suor));
-	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (0.038 + 0.083 * max(wet, suor * 0.68)) * (1.0 - 0.49 * crespo);
+	float sheen = max(water, suor * 0.58);
+	float k = mix(86.0 - 18.0 * crespo, 183.0, sheen);
+	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (0.038 + 0.076 * sheen) * (1.0 - 0.49 * crespo);
 	float s2 = pow(sqrt(max(1.0 - b * b, 0.0)), 24.0);
 	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.82 + 0.006) * s2 * 0.64) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás

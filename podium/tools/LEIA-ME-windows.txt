@@ -11,11 +11,21 @@ Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados 
 Futebol e basquete
 - Aperte Espaço pouco antes de receber. Sem indicar direção, você devolve para quem passou.
   Aponte para outro colega para redirecionar o passe.
+- Com a bola, use C + Shift para fazer um elástico no futebol ou trocar a mão por trás
+  das costas no basquete e no 3x3. No Xbox, use RT + LB no futebol e RT + B no basquete.
+  Indique a saída sem puxar para trás. Para cabecear no cruzamento, segure E perto do gol.
 - No futebol, C + Q lança no espaço. Para chutar rasteiro, segure C quando soltar E.
   Para encobrir o goleiro, segure E, toque Q e solte E. Em Opções > Jogo, Gramado altera o corte,
   a velocidade da bola e o quique. Por partida escolhe entre seis tipos.
 - No basquete e no 3x3, C + Espaço faz um passe picado a partir de 2,1 metros.
   A três metros ou mais do aro, segure E, toque Q e solte E no verde para um arco mais alto.
+
+Clima em campo
+- Em Opções > Jogo, escolha Por partida, Seco, Garoa ou Chuva forte. A escolha vale para
+  a próxima partida de futebol, hóquei na grama, rúgbi, flag football ou lacrosse.
+- No futebol, a bola rola mais na garoa. Na chuva forte o campo segura a bola e reduz o
+  quique. Antecipe as freadas e reserve mais espaço para o carrinho.
+- Para ver a neblina volumétrica na chuva, selecione a qualidade Alta ou superior.
 
 Skate street e park
 - Segure Espaço e solte para saltar. Com Z pressionado, E seleciona um flip avançado.

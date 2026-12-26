@@ -297,6 +297,7 @@ static func _shape(spec: Dictionary) -> Array:
 	var g := MhBase._skeleton(J, P)
 	# Distância do plano dos ombros à superfície do peitoral deste atleta.
 	var L := _landmarks(P, J, H)
+	L["phalanges"] = preload("res://scripts/athlete/hand_pose.gd").directions(g, J)
 	var center := ((J["l-shoulder"] as Vector3) + (J["r-shoulder"] as Vector3)) * 0.5
 	var scale := H / 1.75
 	var depth := 0.09 * scale
@@ -978,6 +979,7 @@ static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0) -> void:
 	var c := Vector4.ZERO
 	var angles := Vector4.ZERO
 	var load := Vector4(0.0, 0.0, clampf(effort, 0.0, 1.0), 0.0)
+	var tension := Vector4.ZERO
 	for s in 2:
 		var arm := Bn.BRACO_E if s == 0 else Bn.BRACO_D
 		var leg := Bn.COXA_E if s == 0 else Bn.COXA_D
@@ -989,11 +991,18 @@ static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0) -> void:
 		c[s + 2] = smoothstep(0.25, 0.9, (sk.get_bone_pose_rotation(leg) * Vector3.DOWN).z) * 0.8
 		var upper := sk.get_bone_pose_rotation(arm - 1) * sk.get_bone_pose_rotation(arm)
 		load[s] = smoothstep(-0.95, 0.20, (upper * Vector3.DOWN).y)
-	var first := last.size() != 6
+		# A preensão fecha os flexores do antebraço. A flexão dos dedos
+		# do pé acompanha a propulsão da panturrilha na saída do apoio.
+		var middle := Bn.finger(1 if s == 0 else -1, 2, 1)
+		var bend := Quaternion.IDENTITY.angle_to(sk.get_bone_pose_rotation(middle))
+		tension[s] = smoothstep(0.28, 1.16, bend)
+		tension[s + 2] = smoothstep(0.10, 0.66, -sk.get_bone_pose_rotation(Bn.DEDOS_PE_E + s).get_euler().x)
+	var first := last.size() != 7
 	var drive := Vector4.ZERO
 	if first:
-		last.assign([a, c, drive, load, angles, drive])
+		last.assign([a, c, drive, load, angles, drive, tension])
 	elif dt > 0.0 and dt <= 0.16:
+		tension = (last[6] as Vector4).lerp(tension, 1.0 - exp(-dt * 22.0))
 		var rate := (angles - (last[4] as Vector4)) / (dt * 8.0)
 		drive = (last[5] as Vector4).lerp(rate.clampf(-1.0, 1.0), 1.0 - exp(-dt * 17.0))
 	last[4] = angles
@@ -1003,6 +1012,7 @@ static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0) -> void:
 	_flex_param(mi, last, 1, &"forca", c, first)
 	_flex_param(mi, last, 2, &"impulso", drive, first)
 	_flex_param(mi, last, 3, &"carga", load, first)
+	_flex_param(mi, last, 6, &"pegada", tension, first)
 
 
 static func _flex_param(mi: MeshInstance3D, last: Array, i: int, key: StringName, value: Vector4, first: bool) -> void:

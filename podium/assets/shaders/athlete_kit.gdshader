@@ -5,6 +5,7 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled;
 #include "athlete_light.gdshaderinc"
 uniform float suor = 0.0;
 uniform float cloth_water = 0.0;
+global uniform float stadium_rain;
 uniform float absorption = 0.68;
 uniform sampler2D dobras : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D malha : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -287,7 +288,7 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 // Umidade nas zonas de contato do corpo. A frente de absorção se
 // espalha pelas fibras do molde com o esforço acumulado, sem usar TIME.
 float moisture(bool bottom, float x, float y, float pixel) {
-	if (suor < 0.015 || absorption <= 0.0 || wet > 0.5 || pixel > 0.030) {
+	if (suor < 0.015 || absorption <= 0.0 || pixel > 0.030) {
 		return 0.0;
 	}
 	float amount = clamp(suor, 0.0, 1.0);
@@ -303,20 +304,27 @@ float moisture(bool bottom, float x, float y, float pixel) {
 			* (1.0 - smoothstep(0.023, 0.120, depth)) * (1.0 - smoothstep(0.06, 0.28, c1.x));
 		float spine = gomo(x, 0.0, 0.072) * gomo(t, 0.67, 0.51);
 		float neck = gomo(x, 0.0, 0.127) * gomo(t, 0.886, 0.145);
-		float chest = gomo(x, 0.0, 0.084) * gomo(t, 0.75, 0.23);
-		zone = max(underarm, c0.y < 0.0 ? 0.75 * spine + 0.54 * neck : 0.56 * neck + 0.39 * chest);
+		float chest = gomo(x, 0.0, 0.062 + amount * 0.048) * gomo(t, 0.705, 0.15 + amount * 0.095);
+		float clavicle = gomo(ax, 0.095, 0.072) * gomo(t + ax * 0.53, 0.902, 0.082);
+		float seam = gomo(ax, 0.139, 0.046) * gomo(t, 0.56, 0.21);
+		float back = 0.87 * spine + 0.53 * neck + 0.26 * clavicle;
+		float front = 0.55 * neck + 0.48 * chest + 0.31 * clavicle;
+		zone = max(underarm + 0.33 * seam, c0.y < 0.0 ? back : front);
 	}
 	vec2 uv = vec2(x + c0.y * 0.31, y) + vec2(0.38, 0.81) * seed;
 	float grain = noise2(uv * vec2(41.0, 26.0)) - 0.5;
 	grain += 0.53 * (noise2(uv * 138.0) - 0.5) * (1.0 - smoothstep(0.002, 0.005, pixel));
-	float absorbed = smoothstep(0.72 - 0.52 * amount, 1.02 - 0.43 * amount, zone + 0.26 * grain);
+	// Pequenas saliências da frente de absorção acompanham as
+	// colunas da malha. A área escura cresce a partir das costuras.
+	float wick = noise2(uv * vec2(115.0, 17.0)) - 0.5;
+	float absorbed = smoothstep(0.64 - 0.46 * amount, 0.90 - 0.39 * amount, zone + 0.22 * grain + 0.13 * wick);
 	return absorbed * amount * absorption * (bottom ? 0.42 : 1.0) * (1.0 - smoothstep(0.016, 0.030, pixel));
 }
 
 // Água externa: a malha escurece primeiro no ombro e no topo da
 // manga. Em superfícies pouco absorventes predomina a película refletiva.
 float surface_water(bool bottom, vec2 p, float pixel) {
-	float water = max(wet, cloth_water);
+	float water = max(max(wet, cloth_water), stadium_rain * 0.41);
 	if (water < 0.005 || pixel > 0.024) {
 		return water;
 	}
@@ -324,9 +332,22 @@ float surface_water(bool bottom, vec2 p, float pixel) {
 	float trail = noise2(uv * vec2(81.0, 12.0)) - 0.5;
 	float front = noise2(uv * 19.0) - 0.5;
 	float exposed = bottom ? 0.0 : smoothstep(0.64, 0.92, c1.z);
-	float flow = water + 0.157 * trail + 0.279 * front + 0.17 * exposed;
-	float film = smoothstep(0.14, 0.66, flow);
-	return mix(min(1.0, water * (0.49 + 0.73 * film)), water, smoothstep(0.009, 0.024, pixel));
+	float flow = water + 0.21 * trail + 0.36 * front + 0.18 * exposed;
+	float film = smoothstep(0.20, 0.77, flow);
+	float saturation = water * (0.41 + 0.74 * film);
+	// O primeiro contato das gotas fica nas mangas e ombros.
+	// Quando a camisa encharca, a água ocupa também os espaços entre elas.
+	if (stadium_rain > 0.0) {
+		vec2 cell = uv * vec2(69.0, 57.0);
+		vec2 id = floor(cell);
+		float density = hash2(id + 14.73);
+		vec2 center = vec2(hash2(id), hash2(id + 7.0)) * 0.40 + 0.30;
+		vec2 delta = fract(cell) - center;
+		float splash = 1.0 - smoothstep(0.012, 0.117, dot(delta, delta));
+		splash *= smoothstep(0.76 - 0.28 * stadium_rain, 0.94, density);
+		saturation += splash * stadium_rain * (0.23 + 0.52 * exposed) * (1.0 - smoothstep(0.002, 0.006, pixel));
+	}
+	return mix(min(1.0, saturation), water, smoothstep(0.009, 0.024, pixel));
 }
 
 void fragment() {
@@ -620,12 +641,13 @@ void fragment() {
 	// A estampa impermeável reflete a luz sem absorver o suor da malha.
 	float film = surface_water(bottom, vec2(x + c0.y * 0.34, y), span);
 	float sweat = moisture(bottom, x, y, span);
-	float rain = film * (0.21 + 0.76 * absorption);
+	float rain = film * (0.26 + 0.73 * absorption);
 	float fabric_water = (rain + sweat * (1.0 - rain)) * (1.0 - max(patch, print_mask));
 	if (bib > 0.5 && !bottom && abs(x) < 0.105 && abs(y - 0.52 * torso_m) < 0.075) {
 		fabric_water = 0.0;
 	}
-	c *= 1.0 - 0.61 * fabric_water;
+	// Capilaridade escurece o fio sem tornar o tecido translúcido.
+	c *= 1.0 - fabric_water * vec3(0.68, 0.69, 0.62);
 	coating = min(0.88, coating + 0.37 * fabric_water + (0.27 - 0.155 * absorption) * film);
 	// dobras do tecido: largas na peça solta, só junto das articulações na peça justa
 	vec2 m = vec2(c0.x * 0.19 + c0.y * 0.35, bottom && !skirt ? c1.y * limbs_m : (c0.z > 0.5 ? c1.x * arm_m + 0.4 : c1.z * torso_m));
@@ -712,6 +734,25 @@ void fragment() {
 	c = mix(c, vec3(1.0), 0.018 * stretch * (1.0 - print_mask));
 	// fio a fio a cor nunca é igual: mescla fina e um desbotado leve onde o tecido estica
 	float px_m = length(fwidth(m));
+	// Piquê de jogo, trama aberta nas laterais e cetim de boxe
+	// refletem a luz em direções diferentes. Um único passo por ponto.
+	if (!canvas && !tie && px_m < 0.0045) {
+		float focus = 1.0 - smoothstep(0.00068, 0.0025, px_m);
+		float free_thread = focus * (1.0 - max(patch, print_mask));
+		vec2 pitch = vec2(warp.x - 0.16 * warp.y, warp.y) * vec2(418.0, 337.0);
+		pitch.x += mod(floor(pitch.y), 2.0) * 0.50;
+		vec2 gap = (fract(pitch) - 0.5) * vec2(1.0, 1.35);
+		float knit = 1.0 - smoothstep(0.018, 0.122, dot(gap, gap));
+		float side_panel = smoothstep(0.071, 0.138, abs(x));
+		float open_mesh = mix(0.29, 1.0, side_panel) * tela;
+		float fiber_depth = knit * free_thread * (0.22 + 0.72 * open_mesh);
+		if (satin && bottom) {
+			float diagonal = cos(2100.0 * (warp.y - 0.47 * warp.x));
+			fiber_depth = 0.19 * diagonal * free_thread;
+		}
+		c *= 1.0 - fiber_depth * (0.39 + 0.16 * fabric_water);
+		ridge -= 0.00046 * fiber_depth;
+	}
 	float hea = mix(0.5, noise2(wu * 23.0), clamp(1.5 - px_m * 300.0, 0.0, 1.0)) * 0.6 + mix(0.5, noise2(wu * 61.0 + 3.0), clamp(1.5 - px_m * 800.0, 0.0, 1.0)) * 0.4;
 	c *= 0.95 + 0.10 * hea;
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.90);
@@ -724,7 +765,9 @@ void fragment() {
 		vec2 id = floor(grid);
 		vec2 center = 0.29 + 0.42 * vec2(hash2(id), hash2(id + 31.4));
 		float size = 0.106 + 0.128 * hash2(id + 7.71);
-		float disk = dot(fract(grid) - center, fract(grid) - center);
+		vec2 drop = fract(grid) - center;
+		drop.y *= 1.0 - 0.27 * stadium_rain;
+		float disk = dot(drop, drop);
 		float active = smoothstep(0.70 - 0.52 * film, 0.88 - 0.52 * film, hash2(id + 13.12));
 		bead = active * (1.0 - smoothstep(0.0, size * size, disk)) * film;
 		bead *= (1.0 - smoothstep(0.0006, 0.0022, px_m)) * (1.0 - 0.48 * absorption);
@@ -755,10 +798,11 @@ void fragment() {
 	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, (canvas ? 0.68 : 0.31) * trama * (1.0 - 0.39 * film));
 	ALBEDO = c;
 	float fiber = (we.a - 0.5) * trama;
-	float finish = mix(0.79, 0.32, coating) + 0.08 * buraco - 0.14 * fiber;
+	float finish = mix(0.82, 0.29, coating) + 0.08 * buraco - 0.14 * fiber;
 	finish = mix(finish, 0.48 - 0.15 * film, print_mask);
 	finish = mix(finish, 0.59 - 0.26 * film, patch);
-	finish = mix(finish, 0.17, bead);
+	finish = mix(finish, 0.26 - 0.11 * film, film * (0.64 - 0.30 * absorption));
+	finish = mix(finish, 0.13, bead);
 	ROUGHNESS = mix(clamp(finish - 0.16 * welt - 0.08 * binding, 0.25, 0.95), 0.12, cris);
 	SPECULAR = mix(0.27 + 0.12 * welt + 0.14 * coating + 0.080 * film + 0.27 * bead, 0.9, cris);
 	RIM = mix(0.20, 0.32, loose) * (1.0 - coating);

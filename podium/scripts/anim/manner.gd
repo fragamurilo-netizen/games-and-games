@@ -32,6 +32,9 @@ var heel := 0.0
 var arc := 0.0           # mão perto ou longe da linha central
 var gesture_rate := 1.0
 var openness := 0.5      # amplitude de gestos dirigidos à arquibancada
+var _lag := 0.10           # atraso do cotovelo em relação ao ombro
+var _recovery := 0.0       # abertura do joelho na recuperação da passada
+var _roll := 0.0           # pronação do antebraço
 var _breath_rate := 1.0
 var _w := 0.0
 var _br := 0.0
@@ -67,6 +70,9 @@ func read(info: Dictionary, spec: Dictionary) -> void:
 	gesture_rate = clampf(rg.randfn(0.69 + 0.31 * float(t[2]), 0.073), 0.84, 1.17)
 	openness = clampf(rg.randf_range(0.04, 0.94) + 0.70 * (float(t[2]) - 1.0), 0.0, 1.0)
 	_breath_rate = rg.randf_range(0.91, 1.12)
+	_lag = rg.randf_range(0.05, 0.26)
+	_recovery = deg_to_rad(rg.randf_range(-0.5, 3.2) + 3.5 * quad)
+	_roll = deg_to_rad(rg.randf_range(-4.0, 8.0))
 
 
 static func _x(p: Pose, b: int, a: float) -> void:
@@ -80,7 +86,7 @@ func sprint(a: Athlete, speed: float, time := -1.0, mirrored := false) -> void:
 	if time < 0.0:
 		time = a.clip_t
 		mirrored = a.mirror
-	var k := smoothstep(3.5, 7.5, speed) * 0.94
+	var k := smoothstep(2.3, 5.6, speed) * 0.94
 	if k <= 0.001:
 		return
 	var p := a.pose
@@ -92,19 +98,24 @@ func sprint(a: Athlete, speed: float, time := -1.0, mirrored := false) -> void:
 		var sg := 1.0 if s == 0 else -1.0
 		var sign_phase := sg if mirrored else -sg
 		var drive := sign_phase * sin(beat)
-		var flex := sign_phase * sin(beat - 0.13)
+		var flex := sign_phase * sin(beat - _lag)
+		var return_speed := sign_phase * cos(beat - _lag)
 		var sh := Bn.OMBRO_E if s == 0 else Bn.OMBRO_D
-		var upper := deg_to_rad(-8.0 + 41.0 * drive)
-		var elbow := deg_to_rad(86.0 + 14.0 * flex)
+		var upper := deg_to_rad(-9.0 + (38.0 + 3.0 * swing) * drive - 2.0 * return_speed)
+		var elbow := deg_to_rad(84.0 + 17.0 * flex + 2.6 * return_speed)
 		# O braço passa por fora das costelas e a mão volta perto da linha
 		# do rosto, sem cruzar o peito. Punho acompanha o antebraço.
 		var lift := Quaternion(Vector3.BACK, sg * deg_to_rad(1.6 + 1.2 * drive) * k)
 		p.q[sh] = p.q[sh] * lift
 		var q := Quaternion(Vector3.BACK, sg * deg_to_rad(6.5)) * Quaternion(Vector3.RIGHT, -upper)
 		var fore := Quaternion(Vector3.RIGHT, -upper - elbow) * Quaternion(Vector3.BACK, -sg * (deg_to_rad(12.0 + 6.0 * drive) + arc * drive * 0.68))
+		# A palma gira com o rádio. O pulso acompanha com atraso
+		# maior no retorno do braço e não quebra ao inverter o sentido.
+		fore *= Quaternion(Vector3.UP, sg * (_roll + 0.071 * drive))
+		var wrist := Quaternion(Vector3.RIGHT, deg_to_rad(4.0 - 4.2 * return_speed)) * Quaternion(Vector3.BACK, sg * deg_to_rad(3.5 * flex))
 		p.q[sh + 1] = p.q[sh + 1].slerp((chest * p.q[sh]).inverse() * q, k)
 		p.q[sh + 2] = p.q[sh + 2].slerp(q.inverse() * fore, k)
-		p.q[sh + 3] = p.q[sh + 3].slerp(Quaternion(Vector3.RIGHT, deg_to_rad(5.0)), k)
+		p.q[sh + 3] = p.q[sh + 3].slerp(wrist, k)
 
 
 ## Calcula a folga do tênis pelo tornozelo e pela ponta, sem uma segunda
@@ -133,6 +144,8 @@ func _stride(a: Athlete, w: float) -> void:
 		var lift := -knee * front * free
 		var curl := heel * (1.0 - 0.55 * front) * free * smoothstep(0.24, 0.82, flex) * (1.0 - smoothstep(2.22, 2.53, flex))
 		_x(p, i, lift)
+		var opening := _recovery * free * smoothstep(0.6, 1.65, flex) * (1.0 - 0.35 * front)
+		p.q[i] = Quaternion(Vector3.BACK, opening if s == 0 else -opening) * p.q[i]
 		_x(p, i + 1, curl)
 		p.q[i + 2] = (root * p.q[i] * p.q[i + 1]).inverse() * foot
 

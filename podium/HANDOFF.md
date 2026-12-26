@@ -3,6 +3,39 @@
 Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **152 provas de 49 esportes**, masculino e feminino.
 
+### Chuva, contato e equipamento
+
+A oitava etapa parte de `1618b724`. Em Opções → Jogo → Clima em campo, force
+o tempo seco, a garoa ou a chuva forte. Em Por partida, o teste `play_test`
+usa `--sd=1` para seco, `--sd=2` para garoa e `--sd=6` para chuva forte.
+
+- `FieldWeather` escolhe o tempo independentemente da IA para futebol, hóquei,
+  rúgbi, flag e lacrosse. A névoa volumétrica e a amostragem de nuvens por
+  camadas entram na chuva a partir de Alta. Os primeiros setores da torcida
+  se protegem e aplaudem quando o lance se aproxima. Uma única malha instanciada
+  gera as gotas. O modo de movimento reduzido atenua os rastros.
+- No futebol, o corte e o clima determinam a resistência ao rolamento e a
+  restituição. Garoa acelera a bola no chão, saturação freia. A chuva reduz
+  a tração no arranque e prolonga o carrinho. O passe compensa o atrito.
+  O cobrador recebe a bola de fora do campo antes do lateral. A altura do
+  atacante determina o alcance e o tempo do contato de cabeça.
+- Com a bola e sem recuar, C + Shift faz o elástico ou a troca por trás das
+  costas. O basquete sincroniza quique, mão e direção de saída. Uma disputa
+  pode resultar em troca de olhares ou empurrão, conforme a personalidade e o
+  impacto. O empurrão substitui o choque entre os jogadores de pé.
+- `HandPose` articula as falanges. O replay compacto guarda as duas mãos em
+  oito bytes por atleta por quadro. O antepé acompanha o apoio. Ao rever o
+  lance, as gotas na pele seguem o relógio da gravação. A quantidade de água
+  do tecido continua sendo a do instante atual do atleta.
+- Tecido, calçados, cabelo, barba, olhos e pele reagem à umidade. Preserve o
+  alinhamento entre `cloth.gd` e `cloth.glsl` ao alterar os 80 bytes dos
+  parâmetros de simulação. A marca fictícia Vora aparece nas bolas e o
+  estêncil nas cordas de tênis, squash e badminton. Os sons de esforço
+  têm quatro variações em cada registro, com intensidade, posição e pausa.
+- `weather_test` verifica clima, passes de 12 m, quique, cabeceios, troca
+  de mão e áudio. `anatomy_test` cobre mãos, pés e retorno do replay.
+  `surface_test --out=/tmp/textura` também fotografa três raquetes em modo gráfico.
+
 ### Movimentos, contato e escolhas na partida
 
 A sétima etapa parte de `fc459efe`. Consulte os comandos em `tools/LEIA-ME-windows.txt`

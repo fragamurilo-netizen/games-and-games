@@ -893,6 +893,7 @@ static func _ball_node(key: String, tipo: int, c1: Color, c2: Color, c3: Color, 
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/bola.gdshader")
+		m.set_shader_parameter("sponsor",load("res://assets/marcas/vora.svg"))
 		m.set_shader_parameter("tipo", tipo)
 		m.set_shader_parameter("c1", c1)
 		m.set_shader_parameter("c2", c2)
@@ -968,6 +969,34 @@ static func _table_blade(c: Color) -> Node3D:
 
 
 ## Cabo na origem (palma), cabeça para +Y, face para +Z.
+## Estêncil Vora nas próprias cordas. Os cortes são as interseções com
+## o V em coordenadas da face. Nenhum plano opaco cobre os espaços.
+static func _string_paint(b: Build, a: Vector3, d: Vector3, center: Vector3, radius: Vector2, thickness: float, ink: Color) -> void:
+	var p := Vector2(a.x-center.x,a.y-center.y)/radius
+	var q := Vector2(d.x-center.x,d.y-center.y)/radius
+	var cuts := PackedFloat32Array([0.0,1.0])
+	for sign_x: float in [-1.0,1.0]:
+		var slope := Vector2(sign_x,-0.76)
+		var delta := (q-p).dot(slope)
+		for edge: float in [0.12,0.32]:
+			var t := (edge-p.dot(slope))/delta
+			if t>0.0 and t<1.0:
+				cuts.append(t)
+	if q.y != p.y:
+		cuts.append(clampf((0.32-p.y)/(q.y-p.y),0.0,1.0))
+	cuts.sort()
+	for k in range(1,cuts.size()):
+		var u := cuts[k-1]
+		var v := cuts[k]
+		if v-u < 0.0001:
+			continue
+		var mid := p.lerp(q,0.5*(u+v))
+		var local := absf(mid.x)-0.76*mid.y
+		var paint := mid.y<0.32 and local>0.12 and local<0.32
+		b.color(ink if paint else Color("#e2e4e2"),0.47).mat("plastico")
+		b.tube([a.lerp(d,u),a.lerp(d,v)],thickness,5)
+
+
 static func racket(kind: String, c: Color) -> Node3D:
 	if kind == "mesa":
 		return _table_blade(c)
@@ -1022,9 +1051,12 @@ static func racket(kind: String, c: Color) -> Node3D:
 			var z := -0.00052 if axis == 0 else 0.00052
 			var a := center + (Vector3(u*radius.x,-span*radius.y,z) if axis == 0 else Vector3(-span*radius.x,u*radius.y,z))
 			var d := center + (Vector3(u*radius.x,span*radius.y,z) if axis == 0 else Vector3(span*radius.x,u*radius.y,z))
-			b.color(finish,0.47).mat("plastico")
-			b.tube([a,d],0.00051 if light else 0.00071,5 if detailed else 3)
-			if detailed:
+			var gauge := 0.00051 if light else 0.00071
+			if not detailed:
+				b.color(finish,0.47).mat("plastico")
+				b.tube([a,d],gauge,3)
+			else:
+				_string_paint(b,a,d,center,radius,gauge,c.darkened(0.52))
 				b.color(charcoal,0.55).mat("plastico")
 				for point: Vector3 in [a,d]:
 					var dir := (center-point).normalized()

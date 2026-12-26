@@ -6,7 +6,9 @@ render_mode cull_disabled;
 // Energia negativa: de pé na beira da estrada. Módulo 1: equipe de apoio (não torce). 2: segurança de colete. 3: voluntário.
 // Parte da torcida veste as cores dos países da prova (time_cor: duas cores por país), em blocos de arquibancada;
 // alguns assistem de pé, e na comemoração a ola atravessa as fileiras.
+global uniform float stadium_rain;
 global uniform float crowd_hype;
+varying flat float exposure_rain;
 global uniform vec4 crowd_event;
 global uniform float crowd_light;
 uniform sampler2D poses : filter_nearest, repeat_disable;
@@ -68,6 +70,12 @@ void vertex() {
 	p.y += up * abs(sin(tm * (5.0 + 2.0 * en) + ph)) * 0.15 * step(0.4, fract(en * 7.3));
 	p.x += (sin(tm * (0.7 + en) + ph) * 0.022 + up * sin(tm * 2.6 + ph) * 0.04) * h;
 	p.z += sin(tm * (0.5 + en) + ph * 1.7) * 0.012 * h;
+	// Nas primeiras filas a cobertura protege menos. Cada pessoa se
+	// inclina de forma independente e se endireita para comemorar.
+	exposure_rain = stadium_rain * (1.0 - smoothstep(2.2, 10.0, orig.y)) * (0.62 + 0.38 * fract(ph * 6.3));
+	float guard = exposure_rain * (1.0 - up) * (1.0 - clap * 0.76) * smoothstep(0.42,1.22,h);
+	p.z += guard * (0.093 + 0.030*sin(tm*1.6 + ph));
+	p.y -= guard * (0.032 + 0.015*sin(tm*1.6 + ph));
 	VERTEX = p;
 	NORMAL = normalize(nn);
 	cu = INSTANCE_CUSTOM;
@@ -226,6 +234,9 @@ void fragment() {
 		r = 0.68;
 	}
 	if (alt > 0.0 && perto > 0.0) { NORMAL = relevo(NORMAL, VERTEX, alt); }
+	float textile = step(0.5,part) * (1.0-step(2.5,part));
+	c *= 1.0 - exposure_rain * (0.09 + 0.16 * textile);
+	r = mix(r,min(r,0.33 + textile*0.16),exposure_rain);
 	ALBEDO = c * crowd_light;
 	ROUGHNESS = r;
 	SPECULAR = 0.35 * crowd_light;

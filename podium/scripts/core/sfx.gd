@@ -17,7 +17,7 @@ const CAP := {"apito": "Apito", "trave": "Bola na trave", "tiro": "Tiro de larga
 	"uuh": "Torcida: uuh", "coro": "Torcida canta", "palmas_ritmo": "Palmas no compasso", "queda": "Queda", "rede": "Bola na rede", "erro": "Erro", "recorde": "Recorde", "raquete": "Batida na bola", "galope": "Galope", "mergulho": "Mergulho", "soco": "Golpe"}
 ## Sons da tela: não têm lugar nem sala.
 const TELA := ["ui_move", "ui_ok", "ui_volta", "ok", "perfeito", "erro", "recorde", "bipe", "bipe_fino"]
-const FUNDO := ["mar", "vento", "corredeira", "campo"]
+const FUNDO := ["mar", "vento", "corredeira", "campo", "chuva_campo"]
 const VOZES := 28
 
 var plateia: Plateia

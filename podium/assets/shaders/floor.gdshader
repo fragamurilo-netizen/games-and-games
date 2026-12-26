@@ -1,4 +1,5 @@
 shader_type spatial;
+global uniform float stadium_rain;
 render_mode cull_disabled;
 #include "toon.gdshaderinc"
 // Pisos (a grama, 2 e 9, vem de grama.gdshaderinc): 0 liso, 1 tartan, 2 grama listrada, 3 madeira de quadra, 4 areia, 5 concreto,
@@ -226,6 +227,46 @@ void fragment() {
 		vec2 q = (t.xy * 2.0 - 1.0) * rel_k;
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(q.x, 0.0, -q.y, 0.0)).xyz);
 	}
+	// Microtextura de borracha, acrílico e verniz. A área de contato
+	// da sola deixa uma marca curva interrompida pelas ranhuras do tênis.
+	if (kind == 1 || kind == 3 || kind == 5 || kind == 8 || kind == 10) {
+		vec2 tile = floor(p/1.9);
+		vec2 local = fract(p/1.9)-0.5;
+		float angle = h(tile+1.0)*TAU;
+		vec2 l = mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle))) * local;
+		l += (vec2(h(tile+0.6),h(tile-0.3))-0.5)*0.43;
+		float tread = 0.6 + 0.4*smoothstep(0.2,0.6,fract((l.x+abs(l.y)*0.54)*95.0))*near;
+		float arc = abs(length(l+vec2(0.0,0.115))-0.115);
+		float skid = (1.0-smoothstep(0.004,0.021+px,arc))*(1.0-smoothstep(0.03,0.094,abs(l.x)))*step(-0.13,l.y);
+		skid *= mid * tread * smoothstep(0.38,0.83,h(tile));
+		c *= 1.0 - skid * 0.21;
+		float roughness = n(p*vec2(217.0,179.0))-0.5;
+		float pits = smoothstep(0.30,0.46,roughness)*near;
+		if (kind == 1) {
+			c *= 1.0 - pits * 0.40;
+			r += 0.18*pits;
+		}
+		r += 0.16*skid + 0.10*roughness*near;
+		vec2 relief = vec2(roughness,n(p.yx*127.0)-0.5) * near * (kind==3 ? 0.036 : 0.22);
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX*vec4(relief.x,0.0,relief.y,0.0)).xyz);
+	}
+	if (stadium_rain > 0.0 && (kind==2 || kind==8 || kind==9)) {
+		float low = smoothstep(0.50,0.76,fb(p*vec2(0.64,0.31)));
+		float water = stadium_rain * (0.52 + 0.48*low);
+		c *= 1.0 - 0.25*water;
+		r = mix(r, 0.13,water);
+		sp = mix(sp, 0.69,water);
+		CLEARCOAT = water*0.55;
+		CLEARCOAT_ROUGHNESS = 0.21;
+		if (near > 0.0 && low>0.0) {
+			vec2 local = fract(p*5.8)-0.5;
+			float age = fract(TIME*2.4+h(floor(p*5.8)));
+			float wave = sin((length(local)-age*0.4)*36.0)*(1.0-smoothstep(0.0,0.13,abs(length(local)-age*0.4)));
+			vec2 ripple = wave * local * water * low * near * (1.0-age);
+			NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(ripple.x,0.0,ripple.y,0.0)).xyz);
+		}
+	}
+	r = clamp(r,0.05,1.0);
 	ALBEDO = c;
 	ROUGHNESS = r;
 	SPECULAR = sp;

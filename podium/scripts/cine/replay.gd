@@ -8,12 +8,13 @@ extends RefCounted
 ## não muda resultado nenhum.
 
 const SECS := 9.0                  # quanto o gravador guarda
+const HAND_BYTES := 8
 static var rec: Replay             # gravador da prova em curso, para os ganchos fx() e som()
 static var playing := false        # um replay está na tela: os ganchos não gravam
 
 var root: Node3D
 var rate := 1.0 / 60.0
-var frames: Array = []             # [{t, at, eye, z, x, v, m, p, faces}]
+var frames: Array = []             # [{t, at, eye, z, x, v, m, p, faces, hands}]
 var events: Array = []             # [[t, "fx"|"som", ...]]
 var clock := 0.0
 var cost_us := 0.0                 # tempo médio de uma gravação (para medir)
@@ -142,7 +143,12 @@ func _grab(with_faces := true) -> Dictionary:
 	var faces := PackedByteArray()
 	if with_faces:
 		faces.resize(_sks.size() * FaceRig.TOTAL)
-	var many := _sks.size() > 10
+	# Muitos atletas usam oito bytes por par de mãos. No único quadro
+	# salvo para restaurar a cena, preserva todas as rotações sem perda.
+	var many := with_faces and _sks.size() > 10
+	var hands := PackedByteArray()
+	if many:
+		hands.resize(_sks.size() * HAND_BYTES)
 	for s: Variant in _sks:
 		if not is_instance_valid(s) or not (s as Node3D).is_visible_in_tree():
 			p.append(null)
@@ -152,14 +158,39 @@ func _grab(with_faces := true) -> Dictionary:
 		var body := sk.get_parent() is Athlete
 		if body and with_faces:
 			(sk.get_parent() as Athlete).face.capture(faces, p.size() * FaceRig.TOTAL)
-		# Com muita gente em campo só os dedos ficam de fora.
-		for b in (mini(sk.get_bone_count(), 30) if many and body else sk.get_bone_count()):
+		var compact := many and body and sk.get_bone_count() == Athlete.Bn.TOTAL
+		if compact:
+			_capture_hands(sk.get_parent() as Athlete, hands, p.size() * HAND_BYTES)
+		for b in (Athlete.Bn.DEDOS_E if compact else sk.get_bone_count()):
 			q.append(sk.get_bone_pose_rotation(b))
 		if not body:
 			for b in sk.get_bone_count():
 				q.append(sk.get_bone_pose_position(b))
 		p.append(q)
-	return {"x": x, "v": v, "m": m, "p": p, "faces": faces}
+	return {"x": x, "v": v, "m": m, "p": p, "faces": faces, "hands": hands}
+
+
+## Os quatro controles por mão reconstroem as falanges com a anatomia
+## do próprio atleta. A abertura é o único canal com sinal.
+static func _capture_hands(a: Athlete, dst: PackedByteArray, offset: int) -> void:
+	for s in 2:
+		var j := offset + s * 4
+		dst[j] = clampi(roundi(a._grip[s] * 255.0), 0, 255)
+		dst[j + 1] = clampi(roundi(a._spread[s] * 127.0) + 127, 0, 254)
+		dst[j + 2] = clampi(roundi(a._fist[s] * 255.0), 0, 255)
+		dst[j + 3] = clampi(roundi(a._point[s] * 255.0), 0, 255)
+
+
+## A câmera lenta interpola também a abertura e o fechamento. Não
+## escreve nos controles da partida, que continuam no instante ao vivo.
+static func _display_hands(a: Athlete, first: PackedByteArray, next: PackedByteArray, offset: int, u: float) -> void:
+	for s in 2:
+		var j := offset + s * 4
+		var grip := lerpf(first[j], next[j], u) / 255.0
+		var spread := (lerpf(first[j + 1], next[j + 1], u) - 127.0) / 127.0
+		var fist := lerpf(first[j + 2], next[j + 2], u) / 255.0
+		var point := lerpf(first[j + 3], next[j + 3], u) / 255.0
+		Athlete.HandPose.apply(a.sk, a.body["L"]["phalanges"], s, grip, spread, fist, point)
 
 
 # ------------------------------------------------------------------ ganchos
@@ -268,6 +299,11 @@ func _put(a: Dictionary, b: Dictionary, u: float) -> void:
 	var bp: Array = b["p"]
 	var af: PackedByteArray = a["faces"]
 	var bf: PackedByteArray = b["faces"]
+	var ah: PackedByteArray = a["hands"]
+	var bh: PackedByteArray = b["hands"]
+	# O relógio da prova para enquanto o replay é exibido. Usar a idade
+	# do quadro permite retroceder a água sem gravar canais adicionais.
+	var rewind := clock - lerpf(float(a.get("t", clock)), float(b.get("t", clock)), u)
 	for i in mini(ap.size(), _sks.size()):
 		if ap[i] == null or not is_instance_valid(_sks[i]):
 			continue
@@ -280,8 +316,10 @@ func _put(a: Dictionary, b: Dictionary, u: float) -> void:
 			sk.set_bone_pose_rotation(k, (p[k + 1] as Quaternion).slerp(q[k + 1], u))
 		if body:
 			sk.set_bone_pose_position(0, (p[0] as Vector3).lerp(q[0], u))
+			if p.size() == Athlete.Bn.DEDOS_E + 1 and (i + 1) * HAND_BYTES <= ah.size():
+				_display_hands(sk.get_parent() as Athlete, ah, ah if is_same(p, q) else bh, i * HAND_BYTES, u)
 			var next := af if is_same(p, q) else bf
-			(sk.get_parent() as Athlete).face.display_frame(af, next, i * FaceRig.TOTAL, u)
+			(sk.get_parent() as Athlete).face.display_frame(af, next, i * FaceRig.TOTAL, u, rewind)
 		else:
 			for k in n:
 				sk.set_bone_pose_position(k, (p[1 + n + k] as Vector3).lerp(q[1 + n + k], u))

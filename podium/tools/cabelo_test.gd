@@ -36,7 +36,10 @@ func _ready() -> void:
 		var ends := {}
 		var calm := 0.0
 		for q: Array in [["corrida", 1.0 / 60, 240, 8.0, 0.0], ["alternado", 3.0 / 60, 80, 8.0, 0.0], ["lenta", 0.15 / 60, 600, 8.0, 0.0], ["30 quadros", 1.0 / 30, 90, 8.0, 0.0],
-				["giro", 1.0 / 60, 120, 0.0, 14.0], ["salto", 1.0 / 60, 60, 5.0, 0.0], ["parada", 1.0 / 60, 60, 0.0, 0.0], ["congelado", 1.0 / 60, 240, 0.0, 0.0]]:
+				["giro", 1.0 / 60, 120, 0.0, 14.0], ["salto", 1.0 / 60, 60, 5.0, 0.0], ["parada", 1.0 / 60, 60, 0.0, 0.0], ["congelado", 1.0 / 60, 240, 0.0, 0.0],
+				["chuva", 1.0 / 60, 90, 6.0, 3.0]]:
+			if q[0] == "chuva":
+				a.set_wetness(0.92)
 			var worst := 0.0
 			var deep := 0.0
 			a.paused = q[0] == "congelado"     # corpo imóvel: o balanço tem de morrer sozinho
@@ -74,6 +77,9 @@ func _ready() -> void:
 					if q[0] == "congelado" and i > 200:
 						calm = maxf(calm, h.p[j].distance_to(last[j]) / d)
 				last = h.p.duplicate()
+			if q[0] == "chuva" and not is_equal_approx(a.hair._wet, 0.92):
+				print("FALHOU ", st, ": água da chuva na física")
+				bad += 1
 			ends[q[0]] = Vector2(jump, deep)
 			# esticar mais de 12%, entrar mais de 1,5 cm no crânio ou andar a mais de 14 m/s em volta da cabeça é defeito
 			if worst > 0.12 or deep > 0.015 or jump > 14.0:

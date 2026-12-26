@@ -395,6 +395,16 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						want2 = lerpf(rr2 + 0.006, want2, smoothstep(0.02, 0.22, absf(t - 0.24)))
 					q = q.lerp(Vector3(d.x / rr2 * want2, p.y, cz + d.y / rr2 * want2), smoothstep(0.68, 0.50, t) * clampf(slack, 0.0, 1.0) * 0.9)
 				free = smoothstep(0.80, 0.25, t) * (0.010 + 0.022 * slack) + 0.004 * smoothstep(0.95, 0.8, t)
+				if not belt:
+					# O recorte das costas cai desde as escápulas.
+					# Pequenas pregas verticais encontram a costura da
+					# lateral antes de se abrirem na cintura.
+					var side_panel := smoothstep(0.035, 0.130, absf(p.x) / u)
+					var mid := smoothstep(0.16, 0.39, t) * (1.0 - smoothstep(0.58, 0.79, t))
+					var line := 24.0 * th + 3.4 * t + 0.73 * sin(16.0 * t + 4.0 * th)
+					var folds := 0.58 * sin(line) + 0.33 * sin(1.75 * line)
+					q += N[i] * (0.0032 * u * slack / fabric.x) * mid * (side_panel * folds + maxf(0.0, -sin(th)))
+					free *= 1.0 - 0.27 * side_panel * smoothstep(0.54, 0.76, t)
 				if belt:
 					free *= smoothstep(0.03, 0.20, absf(t - 0.24))
 					# Faixa amarrada. O pano engrossa no nó e afunda no cós.
@@ -454,6 +464,12 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				# Leve rebaixo da entreperna, sem esticar o cós para baixo.
 				var rise := (1.0 - smoothstep(0.0, 0.106, absf(p.x) / u)) * (1.0 - smoothstep(0.0, 0.18, absf(t)))
 				q.y -= rise * u * 0.026 * slack
+				if leg < 0.60:
+					# Vincos sob o cós acompanham o quadríceps e
+					# desaparecem antes da bainha reforçada.
+					var tube := smoothstep(0.025, 0.14, al2) * (1.0 - smoothstep(0.52, 0.92, al2 / maxf(leg, 0.1)))
+					var ribs := sin(20.0 * al2 + 89.0 * absf(p.x) / u + 12.0 * p.z / u)
+					q += N[i] * 0.0047 * u * slack * tube * ribs
 				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) * (1.0 if leg < 0.6 else 0.55) + 0.006 * smoothstep(0.16, 0.0, t)
 				free *= 1.0 - 0.70 * (1.0 - smoothstep(0.03, 0.16, absf(leg - al2)))
 		if not front.is_empty() and arm[i] < 0.35 and p.z > 0.0:

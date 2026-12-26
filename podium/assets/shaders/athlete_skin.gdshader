@@ -65,22 +65,57 @@ float vinco(vec2 p, float hx) {
 	return testa * ergue + gl * bravo + 0.75 * pe * riso;
 }
 
-// Gotas de suor: x altura (0..1), y miolo da gota.
-vec2 gotas(vec2 p, float quanto) {
-	vec2 i = floor(p);
-	vec2 best = vec2(0.0);
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 c = i + vec2(float(x), float(y));
-			float r = hash2(c + 5.1);
-			if (r < quanto) {
-				float raio = 0.16 + 0.30 * hash2(c + 9.7);
-				float d = length(p - c - 0.2 - 0.6 * vec2(hash2(c), hash2(c + 2.3))) / raio;
-				best = max(best, vec2(sqrt(max(1.0 - d * d, 0.0)) * raio, 1.0 - smoothstep(0.7, 1.0, d)));
-			}
-		}
+global uniform float stadium_rain;
+instance uniform float surface_time : instance_index(6) = 0.0;
+
+// Um poro recebe água, a gota cresce, cede ao próprio peso e deixa
+// uma película mais estreita. A fase é contínua dentro da mesma célula.
+// Resultados em metros de relevo, área da gota e trilha residual.
+vec3 rivulet(vec2 p, float amount, float slope, float px) {
+	vec2 uv = p * vec2(39.0, 18.0);
+	uv.x += 0.052 * sin(uv.y * 5.7 + derme.x * 13.0);
+	uv.y += 0.79 * hash2(vec2(floor(uv.x), derme.x));
+	vec2 cell = floor(uv);
+	float seed = hash2(cell + 3.5);
+	float present = smoothstep(0.0, 0.24, amount - 0.89 * seed);
+	if (present <= 0.0) {
+		return vec3(0.0);
 	}
-	return best;
+	float radius = mix(0.00079, 0.00178, hash2(cell - 7.85));
+	// Aumenta a população de gotas rápidas conforme a pele molha.
+	// Trocar a velocidade de uma gota já em movimento daria um salto.
+	float t = fract(surface_time * (0.23 + 0.38 * seed) + hash2(cell + 11.5));
+	float size = smoothstep(0.0, 0.23, t) * (1.0 - smoothstep(0.74, 1.0, t));
+	float path = smoothstep(0.22, 0.82, t) * 0.74;
+	float x = fract(uv.x) - 0.18 - 0.64 * hash2(cell + 5.7);
+	float y = 0.87 - fract(uv.y);
+	vec2 delta = vec2(x / 39.0, (y - path) / 18.0);
+	delta.y *= mix(1.0, 0.68, 4.0 * path * (1.0 - path));
+	float r = max(radius * size, 0.00015);
+	float d = length(delta);
+	float a = clamp(px * 0.57, 0.000075, r);
+	float bead = 1.0 - smoothstep(r - a, r + a, d);
+	float film = (1.0 - smoothstep(radius * 0.21, radius * 0.72 + a, abs(delta.x))) *
+			smoothstep(-0.04, 0.06, y) * (1.0 - smoothstep(-0.04, 0.0, y - path));
+	float h = sqrt(max(0.0, r * r - d * d)) * 0.55 + 0.000076 * film * size;
+	float fade = present * slope * (1.0 - smoothstep(0.77, 1.0, t));
+	return vec3(h, bead * size, film * size) * fade;
+}
+
+// Microgotas espaçadas de 3 a 5 mm. Uma amostra local basta porque o
+// raio é limitado pelo recuo da borda. Filtragem antes de sumir no plano aberto.
+vec2 droplets(vec2 p, float amount, float px) {
+	vec2 uv = p * vec2(226.0, 250.0);
+	uv.x += 0.53 * floor(uv.y);
+	vec2 cell = floor(uv);
+	float seed = hash2(cell + 6.37);
+	float show = smoothstep(0.0, 0.25, amount - seed);
+	vec2 delta = fract(uv) - 0.23 - 0.54 * vec2(hash2(cell), hash2(cell - 7.3));
+	float radius = mix(0.068, 0.205, hash2(cell + 9.7)) * show;
+	float d = length(delta);
+	float a = clamp(px * 135.0, 0.020, 0.105);
+	float edge = 1.0 - smoothstep(radius - a, radius + a, d);
+	return vec2(0.00189 * sqrt(max(radius * radius - d * d, 0.0)), edge * show);
 }
 
 #include "athlete_ink.gdshaderinc"
@@ -134,7 +169,10 @@ void fragment() {
 	// pele escura não pode afundar no preto: quanto mais escuro o tom, menos a curva aperta
 	float slum = dot(skin_col, vec3(0.3, 0.59, 0.11));
 	vec3 c = mix(skin_col * 1.16 + vec3(0.022, 0.012, 0.008), mix(pow(skin_col, vec3(1.18)), skin_col * 1.04, 0.55), smoothstep(0.08, 0.42, slum)) * vec3(0.80, 0.735, 0.70);
-	float rough = mix(0.68, 0.3, wet);
+	// A água absorvida aumenta aos poucos durante a prova. O contato
+	// direto da chuva molha a superfície antes da saturação completa.
+	float water = max(wet, stadium_rain * 0.24);
+	float rough = mix(0.68, 0.3, water);
 	float skinny = 1.0;
 	viva = 1.0;
 	brilho = 0.0;
@@ -267,7 +305,7 @@ void fragment() {
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.9 * tensa) * lado);
 		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
 		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
-		float poro = mix(0.55, 1.25, zona.b);
+		float poro = mix(0.59, 1.32, zona.b);
 		float px = max(length(dFdx(VERTEX)), length(dFdy(VERTEX)));
 		float irregular = 0.0;
 		if (hw < 0.01 && px < 0.008 && abs(c1.w) < 0.2) {
@@ -290,6 +328,28 @@ void fragment() {
 		c *= 1.0 + 0.16 * clamp(curva, 0.0, 1.0);
 		c *= mix(vec3(0.70, 0.52, 0.47), vec3(1.0), smoothstep(0.15, 0.85, rel.b));
 		rough = mix(0.62, 0.40, zona.a) + (fi.a - 0.5) * 0.22;
+		float heat = 0.0;
+		float shield = 1.0;
+		// Unhas acetinadas e sulcos junto à cutícula. A máscara é a da
+		// própria mão ou pé e não atravessa luvas, meias nem o uniforme.
+		if (abs(c1.w) > 0.35 && hw < 0.01) {
+			float nail = smoothstep(0.27, 0.90, COLOR.g);
+			float edge = 4.0 * nail * (1.0 - nail);
+			float joint = smoothstep(0.02, 0.60, -curva) * smoothstep(0.39, 0.82, abs(c1.w));
+			float pad = smoothstep(0.55, 0.92, rel.b) * (0.4 + 0.6 * fi.b);
+			// Nós dos dedos e leito da unha ficam mais pálidos ao
+			// fechar a mão. Nos pés, o impulso pressiona os dedos.
+			vec2 pressure = c1.w > 0.0 ? pegada.xy : pegada.zw;
+			float grip_load = lft ? pressure.x : pressure.y;
+			c *= 1.0 - vec3(0.10, 0.14, 0.17) * (joint + 0.68 * edge);
+			c *= 1.0 + vec3(0.085, 0.013, -0.012) * pad;
+			c = mix(c, c * vec3(1.09, 0.92, 0.92) + vec3(0.032, 0.020, 0.019), nail);
+			float pale = grip_load * (0.11 * nail + 0.054 * smoothstep(0.08, 0.41, curva));
+			c = mix(c, c * vec3(1.04, 1.17, 1.18) + vec3(0.26, 0.23, 0.20), pale);
+			rough = mix(rough + 0.04 * joint, 0.32 + 0.060 * fi.b, nail);
+			NORMAL = sobe(NORMAL, VERTEX, 0.00028 * nail - 0.00011 * edge);
+			shield *= 1.0 - 0.75 * nail;
+		}
 		if (hw > 0.0) {
 			float hx = abs(c0.x) * face_dims.x;
 			float dy = (c1.z - eye_t) * torso_m;
@@ -325,7 +385,19 @@ void fragment() {
 			c *= 1.0 - 0.18 * exp(-dot(chin, chin)) * fr * hw;
 			float nose = exp(-(pow(hx / 0.017, 2.0) + pow((dy + 0.040) / 0.022, 2.0))) * fr;
 			float ear = smoothstep(0.066, 0.080, hx) * (1.0 - smoothstep(0.03, 0.06, abs(dy + 0.012)));
-			float vi = vinco(vec2(c0.x * face_dims.x, dy), hx) * fr * hw;
+			// A dobra nasolabial acompanha a elevação das maçãs.
+			// Uma pequena sombra embaixo e relevo do lado iluminado.
+			float bend = smoothstep(0.032, 0.072, -dy + 0.004 * smile);
+			float seam = 0.014 + (0.015 + 0.005 * smile) * sqrt(bend);
+			float extent = smoothstep(0.034, 0.045, -dy) * (1.0 - smoothstep(0.057, 0.075, -dy));
+			float crease = extent * (0.05 + 0.28 * smile + 0.18 * vincos) *
+					(risco(hx - seam, 0.0017) - 0.45 * risco(hx - seam - 0.0027, 0.0025));
+			float vi = (vinco(vec2(c0.x * face_dims.x, dy), hx) + crease) * fr * hw;
+			// Suor mais concentrado na testa, no dorso do nariz e nas
+			// têmporas. Sem gotas grandes atravessando pálpebras ou lábios.
+			float forehead = smoothstep(0.012, 0.033, dy);
+			heat = max(bridge, max(temple * 0.86, forehead)) * hw * fr;
+			shield *= 1.0 - clamp(1.8 * orbit + lipm + 0.5 * ear, 0.0, 1.0);
 			if (cicatriz > 0.0) {
 				// cicatriz: risco claro e liso na sobrancelha, na maçã ou no queixo
 				float lx = cicatriz > 0.5 ? 1.0 : -1.0;
@@ -367,27 +439,71 @@ void fragment() {
 		}
 		// lábios: úmidos, com as ruguinhas verticais
 		float lv = noise2(vec2(c0.x * face_dims.x * 1400.0, c1.z * torso_m * 90.0));
-		c *= 1.0 - 0.16 * lipm * lv;
+		// Sulcos curtos mais aparentes nos lábios relaxados. A tensão
+		// do sorriso achata o relevo e alarga a região do reflexo.
+		float line = smoothstep(0.42, 0.85, lv) * lipm * (1.0 - 0.61 * expr_d.y);
+		float lip_detail = 1.0 - smoothstep(0.00023, 0.00086, px);
+		c *= 1.0 - 0.14 * lipm * lv - 0.063 * lip_detail * line;
+		NORMAL = sobe(NORMAL, VERTEX, -0.000092 * lip_detail * line);
 		// A divisão entre os lábios acompanha a pele ao virar o rosto.
 		float lower = 1.0 - smoothstep(-0.003, 0.002, (c1.z - eye_t) * torso_m + face_dims.z);
 		c *= 1.0 - 0.16 * lipm * (1.0 - lower);
 		rough = mix(rough, mix(0.51, 0.38, lower), lipm * 0.85);
 		// A película de água cobre o corpo. O suor se concentra nas
 		// zonas oleosas e em áreas mais quentes, inclusive nas têmporas.
-		float oleo = clamp(0.36 + 0.78 * zona.a + 0.16 * hw, 0.0, 1.0);
-		float filme = max(wet * 0.95, suor * oleo);
-		brilho = clamp(filme * (0.97 + 0.16 * (pigment.b - 0.5)), 0.0, 1.0);
-		rough = mix(rough, 0.25, brilho * 0.73);
-		if (max(suor, wet) > 0.05) {
-			vec2 gp = suv * mix(1.95, 1.0, hw) * 520.0 * vec2(1.0, 0.8) + derme.x;
-			float perto = 1.0 - smoothstep(0.25, 0.7, max(fwidth(gp.x), fwidth(gp.y)));
-			if (perto > 0.0) {
-				float beads = max(0.28 * wet, smoothstep(0.10, 1.0, suor) * smoothstep(0.31, 0.93, zona.a) * 0.48);
-				vec2 go = gotas(gp, beads) * perto;
-				NORMAL = sobe(NORMAL, VERTEX, go.x * 0.00034);
-				rough = mix(rough, 0.16, go.y);
-				brilho = max(brilho, go.y);
+		float oil = clamp(0.28 + 0.67 * zona.a + 0.08 * hw + 0.23 * heat, 0.0, 1.0);
+		float film = max(water * 0.97, suor * oil);
+		c *= 1.0 - water * 0.038;
+		brilho = clamp(film * (0.97 + 0.21 * (pigment.b - 0.5)), 0.0, 1.0);
+		rough = mix(rough, 0.26, brilho * 0.64);
+		if (max(suor, water) > 0.05 && px < 0.0026) {
+			// Coordenadas em metros no corpo em repouso. A gota não
+			// desliza quando o quadro congela ou a câmera gira.
+			// A projeção cilíndrica evita esticar as gotas nas têmporas,
+			// na lateral do pescoço e nos contornos dos membros.
+			float neck = smoothstep(0.92, 1.03, c1.z);
+			float radius = mix(0.151, 0.073, neck);
+			float around = atan(c0.x * face_dims.x, c0.y * mix(1.38, 1.0, neck));
+			vec2 p = vec2(around * radius, c1.z * torso_m);
+			if (c0.z > 0.46) {
+				float angle = ink_angle(arm_axis_x, eixo_braco, c1.x);
+				p = vec2(angle * 0.047, -c1.x * arm_m);
+			} else if (c1.y > 0.035 && c1.z < 0.13) {
+				float angle = ink_angle(leg_axis_x, eixo_perna, c1.y);
+				p = vec2(angle * 0.071, -c1.y * limbs_m);
 			}
+			p += vec2(0.33, 0.82) * derme.x;
+			// Retira só as contas deformadas em dobras ou costuras da projeção.
+			// A película de água continua sobre toda a pele exposta.
+			vec2 du = dFdx(p);
+			vec2 dv = dFdy(p);
+			float area = abs(du.x * dv.y - du.y * dv.x);
+			float distortion = area / max(1e-12, dot(du,du) + dot(dv,dv));
+			float skin = shield * (1.0 - max(raiz, density)) * (1.0 - goela);
+			skin *= smoothstep(0.08, 0.31, distortion);
+			float sweat = smoothstep(0.075, 0.90, suor) * oil;
+			float amount = max(max(0.93 * water, 0.47 * stadium_rain), sweat * (0.54 + 0.32 * heat));
+			vec2 fine = vec2(0.0);
+			if (px < 0.00125) {
+				fine = droplets(p, amount * 0.75, px) * (1.0 - smoothstep(0.00049, 0.00125, px));
+			}
+			// Na horizontal ou de cabeça para baixo, a gota deixa
+			// de descer pelo mesmo sulco. A película fina permanece.
+			float world_y = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+			vec2 slope = vec2(du.y, dv.y);
+			float down = dot(slope, vec2(dFdx(world_y), dFdy(world_y))) / max(1e-11, dot(slope,slope));
+			float runoff = smoothstep(0.20, 0.85, down) * (1.0 - smoothstep(0.0011, 0.0026, px));
+			vec3 large = rivulet(p, max(water, sweat * (0.52 + 0.31 * heat)), runoff, px);
+			float bead = max(fine.y, large.y) * skin;
+			float track = large.z * skin;
+			float drop_h = max(fine.x, large.x) * skin;
+			NORMAL = sobe(NORMAL, VERTEX, drop_h);
+			rough = mix(rough, 0.145, max(bead, track * 0.62));
+			brilho = max(brilho, max(bead, track * 0.68));
+			c *= 1.0 - 0.15 * track - 0.085 * bead;
+			// O céu forma um pequeno reflexo frio na calota de cada gota.
+			float sky = smoothstep(0.27, 0.92, (mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL)).y);
+			c += vec3(0.11, 0.126, 0.138) * sky * (bead + 0.24 * track);
 		}
 		c *= 1.0 - 0.10 * brilho;
 	}

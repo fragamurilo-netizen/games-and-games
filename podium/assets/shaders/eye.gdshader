@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 uniform vec2 iris_shape = vec2(0.0); // diâmetro e contraste do contorno
 uniform float iris_seed = 0.0;
+global uniform float stadium_rain;
 uniform vec3 iris_col : source_color = vec3(0.25, 0.14, 0.08);
 #include "athlete_light.gdshaderinc"
 #include "rosto.gdshaderinc"
@@ -114,12 +115,16 @@ void fragment() {
 		c = mix(c, ic, 1.0 - smoothstep(0.52 - rim, 0.52 + rim, r));
 		// Pupila e limbo continuam contínuos mesmo em planos médios.
 		float aa = clamp(fwidth(r) * 0.47, 0.015, 0.12);
-		float pupil = 0.224 + 0.020 * sin(iris_seed) + 0.018 * expr_a.z;
+		// A pupila contrai quando a pálpebra se aperta. A mudança
+		// acompanha a duração da expressão guardada na reprodução.
+		float pupil = 0.208 + 0.020 * sin(iris_seed) + 0.026 * expr_a.z - 0.021 * expr_a.w;
 		c = mix(c, vec3(0.004, 0.004, 0.006), 1.0 - smoothstep(pupil - aa, pupil + aa, r));
 		c *= 0.96 - 0.10 * smoothstep(0.47, 0.93, r);
 		// sombra da pálpebra de cima
-		float lid = smoothstep(-0.15, 0.44, UV2.y);
-		c *= 1.0 - 0.78 * lid;
+		float blink = clamp(dot(UV, expr_a.xy), 0.0, 1.0);
+		float shift_lid = 0.33 * blink + 0.084 * expr_a.w - 0.085 * expr_a.z;
+		float lid = smoothstep(-0.15, 0.44, UV2.y + shift_lid);
+		c *= 1.0 - 0.69 * lid;
 		c *= 1.0 - 0.45 * smoothstep(0.55, 1.25, abs(UV2.x));
 		c *= 1.0 - 0.22 * (1.0 - smoothstep(-0.9, -0.3, UV2.y));
 		ALBEDO = c;
@@ -129,10 +134,18 @@ void fragment() {
 		AO_LIGHT_AFFECT = 0.62;
 		// brilho da córnea: o reflexo do céu que dá vida ao olhar
 		// O reflexo se desloca sobre a córnea com a câmera.
-		vec2 shift = clamp(NORMAL.xy, vec2(-0.55), vec2(0.55)) * 0.14;
+		vec2 shift = clamp(NORMAL.xy, vec2(-0.55), vec2(0.55)) * 0.14 - sight * 0.21;
 		vec2 glint = UV2 + shift - vec2(-0.16, 0.155);
 		float hl = 1.0 - smoothstep(0.048 - aa, 0.090 + aa, length(glint * vec2(0.86, 1.22)));
 		hl += 0.45 * (1.0 - smoothstep(0.02, 0.05, length(UV2 - vec2(0.19, -0.15))));
-		EMISSION = vec3(0.95, 0.97, 1.0) * hl * 1.22 * (1.0 - smoothstep(0.055, 0.12, aa)) * (1.0 - smoothstep(0.5, 0.8, r));
+		// Uma fonte ampla e uma estreita na superfície curva da córnea.
+		// O menisco lacrimal acompanha a borda da pálpebra inferior.
+		vec2 soft = (UV2 + shift - vec2(-0.05, 0.12)) * vec2(1.22, 3.6);
+		float panel = (1.0 - smoothstep(0.20, 0.43, length(soft))) * (1.0 - lid);
+		float rim_y = UV2.y + 0.395 - 0.28 * UV2.x * UV2.x - 0.11 * expr_a.w;
+		float tear = (1.0 - smoothstep(0.003, 0.032 + aa, abs(rim_y))) * smoothstep(0.10, 0.24, -UV2.y);
+		float reflectance = 1.14 * hl + 0.15 * panel + tear * (0.072 + 0.09 * stadium_rain);
+		EMISSION = vec3(0.85, 0.91, 1.0) * reflectance * (1.0 - blink) *
+				(1.0 - smoothstep(0.055, 0.12, aa)) * (1.0 - smoothstep(0.50, 0.84, r));
 	}
 }

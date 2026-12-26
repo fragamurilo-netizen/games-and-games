@@ -263,7 +263,10 @@ func _advance(want: float) -> void:
 	if _fresh == 0 and ((go - _vh * dt).length() > 0.5 or q.angle_to(_q) > 0.9 + 14.0 * dt):
 		_fresh = 2                       # corte, volta do replay, troca de lugar: começa de novo no lugar certo
 	var n := p.size()
-	_wet = clampf(maxf(float(who.kit.get("wet", 0.0)), who.suor * 0.66), 0.0, 1.0)
+	# A água da chuva e do respingo vem do atleta, não do traje.
+	# O mesmo teor usado no material reduz a área exposta ao vento.
+	var water := maxf(float(who.kit.get("wet", 0.0)), float(who.body.get("cloth_water", 0.0)))
+	_wet = clampf(maxf(water, who.suor * 0.66), 0.0, 1.0)
 	var ci := Transform3D(C.basis.inverse(), C.affine_inverse() * H.origin)
 	if _fresh == 2:
 		var B := Basis(q)
@@ -319,7 +322,8 @@ func _springs(h: float, B: Basis) -> void:
 		var drive := _vh + (start - p[o]) / h
 		var rel := Cloth.wind - v[j]
 		var force_air := (rel * (drag_air * rel.length())).limit_length(40.0)
-		var acc := force_air + (tip - p[j]) * ks[1]
+		# A água pesa na ponta das mechas mesmo quando o vento cessa.
+		var acc := force_air + (tip - p[j]) * ks[1] + GRAV * (0.42 * _wet)
 		var vel := (v[j] - drive) * decay + acc * h
 		var next := p[j] + (vel + drive - _vh) * h
 		var bend := (next - tip).limit_length(cap[j])

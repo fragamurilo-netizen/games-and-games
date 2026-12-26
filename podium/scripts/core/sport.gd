@@ -18,6 +18,8 @@ var game_plan := 0.0               # -1 e +1 são as duas escolhas de técnica d
 var dif := 1                       # 0 fácil, 1 normal, 2 difícil
 var rng := RandomNumberGenerator.new()
 var cam: TvCam
+var rain := 0.0
+var _soaked := -1.0
 var crowd_event := Vector4(0, -1, 0, 0)
 var hud: Hud
 var ath: Array[Athlete] = []
@@ -53,6 +55,9 @@ func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 		rng.randomize()
 	else:
 		rng.seed = sd
+	rain = FieldWeather.intensity(ev, rng.seed)
+	if draw_anim:
+		RenderingServer.global_shader_parameter_set("stadium_rain", rain)
 	for i in people.size():
 		if people[i].get("eu", false):
 			me = i
@@ -171,7 +176,26 @@ func help() -> Array:
 
 # ------------------------------------------------------------------ laço
 
+func _exit_tree() -> void:
+	if rain > 0.0 and draw_anim:
+		RenderingServer.global_shader_parameter_set("stadium_rain", 0.0)
+
+
+func _weather() -> void:
+	if rain <= 0.0:
+		return
+	Sfx.loop("chuva_campo", rain * 0.68, 0.93 + 0.1 * rain)
+	var water := rain * (0.30 + 0.69 * (1.0 - exp(-(t+pt)*0.047)))
+	if not draw_anim or water - _soaked < 0.015:
+		return
+	_soaked = water
+	for a in ath:
+		if is_instance_valid(a) and not a.body.is_empty():
+			a.set_wetness(water)
+
+
 func step(dt: float) -> void:
+	_weather()
 	if cine.hold(dt):
 		return
 	dt *= slow

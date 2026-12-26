@@ -46,6 +46,10 @@ var _feel_t := 0.0                 # quanto ainda dura
 var _feel_w := 0.0
 var _reaction_age := 0.0
 var _micro_duration := 0.0
+var _surface_time := 0.0
+var _water := 0.0
+var _spray := 0.0
+var _phase := 0.0
 var asym := 0.0                    # todo rosto é um pouco torto ao sorrir
 var _tempo := 1.0
 var _steady := 1.0
@@ -84,6 +88,7 @@ func _init(sem := 0) -> void:
 	_want.resize(TOTAL)
 	_rg.seed = sem + 5
 	_cycle = float(sem % 997) / 997.0
+	_phase = float(sem % 743) / 743.0
 	asym = _rg.randf_range(-0.16, 0.16)
 	_blink = _rg.randf_range(0.3, 3.0)
 	_micro_t = _rg.randf_range(1.0, 6.0)
@@ -126,6 +131,16 @@ func _add(d: Dictionary, k: float) -> void:
 
 ## Um passo do rosto. a: o atleta; look: ponto olhado no mundo ou null.
 func step(a: Athlete, dt: float, look: Variant) -> void:
+	# A água acompanha a prova, inclusive em câmera lenta e ao pausar.
+	# Retratos e editor funcionam também sem um gravador em cena.
+	if dt > 0.0:
+		_surface_time += dt
+	var water := clampf(float(a.body.get("cloth_water", 0.0)), 0.0, 1.0)
+	# Uma onda provoca um reflexo curto, diferente do aperto contínuo
+	# sob chuva. A umidade de fábrica do traje não dispara uma piscada.
+	if dt > 0.0:
+		_spray = maxf(_spray * exp(-dt * 8.0), smoothstep(0.22, 0.72, water - _water) if _moving else 0.0)
+		_water = water
 	_want.fill(0.0)
 	var ex: Dictionary = a.expr
 	var reac: Array = OF_EMOTE.get(a.emo, []) if a.emo_w > 0.05 and a.can_react() else []
@@ -147,6 +162,7 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 	if _feel_w > 0.0 and _feel != "":
 		_reaction(dt, _feel_k * _feel_w)
 	_motion(a, dt)
+	_weather(a)
 	# o que o jogo pede direto (expr): sorriso e testa vão de -1 a 1
 	var sm := float(ex.get("sorriso", 0.0))
 	if sm > 0.0:
@@ -297,6 +313,33 @@ func _motion(a: Athlete, dt: float) -> void:
 	_add({NARIZ: 0.68, ESTICA: 0.36}, breath * inhale)
 	_add({BOCA: 0.39, BICO: 0.23}, breath * (1.0 - inhale))
 	_add({APERTA: 0.46}, wind * k)
+
+
+## O atleta protege o olhar da água e do vento sem perder o alvo. Na
+## respiração mais pesada os lábios se juntam no fim da expiração.
+func _weather(a: Athlete) -> void:
+	if a.portrait_look != null or a.mode == 4:
+		return
+	var running := smoothstep(2.0, 10.0, Vector2(_speed.x, _speed.z).length())
+	var flow := _water * (0.63 + 0.37 * running)
+	var rim := smoothstep(0.32, 0.95, a.suor)
+	var damp := maxf(flow, 0.39 * rim)
+	if damp > 0.01:
+		# A pálpebra de um lado recebe a gota uma fração antes da outra.
+		# Cada atleta tem uma fase própria, independente do sorteio.
+		var cycle := fposmod(_surface_time * (0.22 + 0.044 * _phase) + _phase, 1.0)
+		var wince := smoothstep(0.04, 0.075, cycle) * (1.0 - smoothstep(0.08, 0.17, cycle))
+		var active := 0.72 if _tracking else 1.0
+		var squeeze := wince * damp * active * (1.0 - 0.82 * _feel_w)
+		_add({APERTA: 0.22, FRANZIR: 0.17, TESTA_DENTRO: 0.08}, damp * active)
+		_add({NARIZ: 0.33, BOCHECHA: 0.32, APERTA: 0.57}, squeeze)
+		_want[PISCAR_E] = maxf(_want[PISCAR_E], squeeze * (0.32 + asym * 0.84))
+		_want[PISCAR_D] = maxf(_want[PISCAR_D], squeeze * (0.32 - asym * 0.84))
+	if _spray > 0.005:
+		_add({PISCAR_E: 0.94, PISCAR_D: 0.94, APERTA: 0.65, NARIZ: 0.5, APERTADOS: 0.42}, _spray)
+	if a.arfar > 0.25 and _talk.is_empty():
+		var out := 0.5 - 0.5 * sin(a._pant_t * TAU)
+		_add({BICO: 0.34, APERTADOS: 0.30}, out * a.arfar * (1.0 - _feel_w))
 
 
 ## Sem um alvo explícito o olhar antecipa a curva e compensa o balanço
@@ -462,7 +505,7 @@ func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 
 
 func _lids(a: Athlete, dt: float, shut: float) -> void:
-	_blink -= dt * _tempo
+	_blink -= dt * _tempo * (1.0 + 0.37 * _water + 0.15 * a.suor)
 	# Adia a piscada durante uma arrancada ou uma bola que se aproxima.
 	var active := _drive > 0.48 or (_tracking and _vergence > 1.5 and a.portrait_look == null)
 	if _blink <= 0.0 and (not active or _blink < -0.75):
@@ -488,7 +531,7 @@ func _lids(a: Athlete, dt: float, shut: float) -> void:
 		shut = 1.0
 	for c in [PISCAR_E, PISCAR_D]:
 		var base := maxf(_want[c], shut)
-		var rate := 9.0
+		var rate := 34.0 if _spray > 0.23 else 9.0
 		if c == PISCAR_E and portrait_t >= 0.0 and a.info.get("traco", "") == "brincalhao":
 			# A piscadela curta precisa encostar as pálpebras antes de reabrir.
 			rate = 36.0 if base > val[c] else 15.0
@@ -513,6 +556,7 @@ func apply(sk: Skeleton3D) -> void:
 		_out[APERTA] *= 1.0 - 0.74 * minf(val[PISCAR_E], val[PISCAR_D])
 		_out[BOCA] = val[BOCA] * (1.0 - 0.6 * val[APERTADOS])
 		FineHead.express_v(_mesh, _out)
+		_mesh.set_instance_shader_parameter("surface_time", _surface_time)
 	for s: int in [1, -1]:
 		sk.set_bone_pose_rotation(Bn.OLHO_E if s == 1 else Bn.OLHO_D, Quaternion(Vector3.UP, deg_to_rad(_eye.x - s * _vergence)) * Quaternion(Vector3.RIGHT, deg_to_rad(-_eye.y)))
 
@@ -527,9 +571,10 @@ func capture(dst: PackedByteArray, offset: int) -> void:
 
 ## O replay anima só a malha. Ao voltar à prova, os músculos, o olhar,
 ## a próxima piscada e as sílabas que faltam continuam no tempo original.
-func display_frame(a: PackedByteArray, b: PackedByteArray, offset: int, u: float) -> void:
+func display_frame(a: PackedByteArray, b: PackedByteArray, offset: int, u: float, rewind := 0.0) -> void:
 	if not is_instance_valid(_mesh) or _out.size() != TOTAL:
 		return
+	_mesh.set_instance_shader_parameter("surface_time", maxf(_surface_time - rewind, 0.0))
 	if offset + TOTAL > a.size():
 		FineHead.express_v(_mesh, _out)
 		return

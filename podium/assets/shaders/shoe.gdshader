@@ -6,17 +6,25 @@ uniform vec3 col : source_color = vec3(1.0);
 uniform vec3 col2 : source_color = vec3(1.0);
 uniform vec3 sock_tint : source_color = vec3(0.92);
 uniform int model = 0;
+uniform int edition = 0;
+uniform float wet = 0.0;
+global uniform float stadium_rain;
 
 const int FIELD = 1;
 const int TRACK = 2;
 const int COURT = 3;
 const int COMBAT = 4;
 const int ROAD = 5;
+const int SKATE = 6;
+const int DISTANCE = 7;
+const int HOOPS = 8;
 // Partes do uniforme de campo em footwear.gd.
 const int STUD = 1;
 const int TONGUE = 2;
 const int EYELET = 3;
 const int CORD = 4;
+const int STRAP = 5;
+const int DIAL = 6;
 
 // Coordenadas do pé em repouso. O recorte da gáspea continua no mesmo
 // ponto quando a planta do pé gira ou dobra sobre a articulação dos dedos.
@@ -28,6 +36,41 @@ void vertex() {
 float seam(float dist, float radius, float pixel) {
 	float aa = max(pixel * 0.55, 0.0003);
 	return min(1.0, radius / aa) * (1.0 - smoothstep(max(0.0, radius - aa), radius + aa, abs(dist)));
+}
+
+// Pastilhas sob o metatarso e canais que separam o calcanhar do antepé.
+// Os desenhos aderem ao molde animado mesmo com os dedos flexionados.
+vec3 rubber(vec3 base, vec3 accent, float u, float x, float pixel, inout float groove) {
+	float z = u * 0.285;
+	float arch = smoothstep(0.24, 0.36, u) * (1.0 - smoothstep(0.41, 0.51, u));
+	vec3 dark = vec3(0.015, 0.018, 0.021);
+	if (model == COURT || model == HOOPS || model == COMBAT) {
+		float forefoot = length(vec2(x + 0.013, z - 0.204));
+		float ring = 1.0 - smoothstep(0.033, 0.035, forefoot);
+		float zone = mix(z + abs(fract((x - 0.014) * 41.0) - 0.5) * 0.018, forefoot, ring);
+		groove = seam((fract(zone * 166.0) - 0.5) / 166.0, 0.0010, pixel);
+		groove = max(groove, seam(forefoot - 0.035, 0.002, pixel));
+		base = mix(base, accent, max(ring, arch) * 0.87);
+	} else if (model == SKATE) {
+		vec2 q = vec2(z + x, z - x) * 75.0;
+		groove = seam((max(abs(fract(q.x) - 0.5), abs(fract(q.y) - 0.5)) - 0.16) / 75.0, 0.0018, pixel);
+		base = vec3(0.37, 0.165, 0.062);
+	} else if (model == DISTANCE) {
+		float cut = x + 0.014 * sin(26.0 * z);
+		float lug = z - 0.76 * abs(cut);
+		groove = seam((fract(lug * 94.0) - 0.5) / 94.0, 0.0014, pixel);
+		float slot = seam(cut, 0.006, pixel);
+		base = mix(base, vec3(0.79, 0.78, 0.76), max(slot, arch));
+	} else if (model == ROAD) {
+		// Placa rígida e posição dos três parafusos do taco.
+		float diagonal = sin((x + z) * 1110.0) * sin((z - x) * 1110.0);
+		base = dark * (1.0 + 0.23 * diagonal);
+		vec2 b = vec2(abs(x), z - 0.187);
+		float bolt = min(length(b - vec2(0.018,-0.017)), length(b - vec2(0.0,0.022)));
+		base = mix(base, vec3(0.36), seam(bolt - 0.003, 0.0016, pixel));
+		groove = 0.0;
+	}
+	return mix(base, dark, 0.66 * groove);
 }
 
 void fragment() {
@@ -50,8 +93,14 @@ void fragment() {
 	float bumper = (field || track) ? 0.010 : (combat ? 0.012 : 0.017);
 	bumper += 0.008 * (1.0 - smoothstep(0.03, 0.19, u));
 	bumper += 0.014 * smoothstep(0.82, 1.0, u);
+	if (model == HOOPS || model == DISTANCE) {
+		bumper += (model == HOOPS ? 0.011 : 0.014) * (1.0 - smoothstep(0.35, 0.91, u));
+		bumper += 0.004 * cos(19.0 * u) * smoothstep(0.039, 0.052, x);
+	} else if (model == SKATE) {
+		bumper = 0.021 + 0.013 * smoothstep(0.73, 0.99, u);
+	}
 	float upper = smoothstep(bumper - pixel, bumper + pixel, h);
-	float plate = 1.0 - smoothstep(0.004 - pixel, 0.005 + pixel, h);
+	float plate = 1.0 - smoothstep(0.004 - pixel, 0.009 + pixel + 0.009 * smoothstep(0.72, 0.94, u), h);
 	float welt = seam(h - bumper + 0.0022, 0.00095, pixel);
 
 	// Contraforte, biqueira reforçada e painéis do peito do pé.
@@ -86,7 +135,76 @@ void fragment() {
 		float second = seam(pip - 0.012, 0.0012, pixel) * flank * smoothstep(0.17, 0.33, u) * (1.0 - smoothstep(0.52, 0.74, u));
 		strap = max(strap, second);
 	}
+	// Faixas de suporte, painéis de ventilação e costuras orientados
+	// pelo eixo do pé. As perfurações somem antes de gerar moiré.
+	float oxford = 1.0 - smoothstep(0.0007, 0.0021, pixel);
+	float ventilation = 0.0;
+	float insert = 0.0;
+	float overlay = 0.0;
+	float quarter = h + 0.40 * z - 0.094;
+	float ridge = h - 0.37 * z + 0.03;
+	if (model == HOOPS) {
+		float brace = min(abs(quarter), abs(ridge));
+		strap = seam(brace, 0.009, pixel) * flank;
+		insert = smoothstep(-pixel, pixel, min(quarter, -ridge)) * flank;
+		c = mix(c, mix(base, graphite, 0.50), insert);
+		overlay = seam(brace - 0.013, 0.0012, pixel) * flank;
+		ventilation = max(insert, toe);
+	} else if (model == SKATE) {
+		strap = 0.0;
+		float canvas = smoothstep(-0.002, 0.002, min(heel_line, -toe_line));
+		float patch = seam(z - 0.117 - h, 0.025, pixel) * flank;
+		c = mix(c, mix(graphite, base, 0.46), 1.0 - canvas);
+		c = mix(c, mix(col, accent, 0.12), patch);
+		overlay = seam(abs(z - 0.117 - h) - 0.024, 0.00087, pixel) * flank;
+	} else if (model == DISTANCE || track) {
+		float facet = abs(h - 0.059 + 0.21 * (z - 0.105));
+		strap = seam(facet - 0.006, 0.0014, pixel) * flank;
+		insert = smoothstep(-0.001, 0.001, min(heel_line, -toe_line));
+		ventilation = insert;
+		c = mix(c, accent, 0.85 * heel);
+		overlay = seam(h - 0.031 + 0.015 * cos(u * 13.0), 0.0013, pixel) * flank;
+	} else if (combat) {
+		strap = seam(h - 0.120, 0.013, pixel);
+		ventilation = 1.0 - panel;
+		c = mix(c, accent, 0.75 * heel);
+		overlay = seam(abs(h - 0.12) - 0.018, 0.0013, pixel);
+	} else if (model == ROAD) {
+		strap = 0.0;
+		ventilation = max(flank, toe);
+		c = mix(c, accent, 0.93 * heel);
+	} else if (field) {
+		// Três cortes originais de chuteira. Contraforte em concha,
+		// escamas termocoladas e canais diagonais de aderência.
+		float cup = max(heel, smoothstep(0.0, 0.003, 0.057 - h - z * 0.29));
+		c = mix(c, mix(accent, graphite, 0.35), cup * (edition == 0 ? 0.54 : 0.89));
+		float slant = z - h * 0.71 - 0.083;
+		float louvre = seam((fract(slant * 112.0) - 0.5) / 112.0, 0.0021, pixel);
+		float fill = smoothstep(0.14, 0.43, u) * (1.0 - smoothstep(0.57, 0.75, u));
+		float rib = louvre * fill * flank;
+		seam_line += rib * 0.0013;
+		c = mix(c, accent, rib * 0.39);
+		ventilation = 0.58 * (1.0 - panel);
+		if (edition == 1) {
+			strap = max(0.45 * strap, seam(slant - 0.027, 0.010, pixel) * flank);
+			overlay = seam(slant - 0.042, 0.0021, pixel) * flank;
+		} else if (edition == 2) {
+			strap = max(0.24 * strap, seam(quarter, 0.012, pixel) * flank);
+			overlay = seam(quarter - 0.017, 0.0017, pixel) * flank;
+		}
+	} else {
+		ventilation = 1.0 - panel;
+	}
+	// Anular o vazado no punho e nas paredes verticais da biqueira.
+	ventilation *= (1.0 - smoothstep(0.064, 0.083, h)) * smoothstep(0.027, 0.039, h);
+	vec2 cells = vec2(z - 0.74 * h, x - h * 0.73) * 190.0;
+	cells.x += 0.5 * mod(floor(cells.y), 2.0);
+	float pits = (1.0 - smoothstep(0.12, 0.29, length(fract(cells) - 0.5))) * ventilation * oxford;
+	float dashed = 0.6 + 0.4 * cos((h + z * 0.81) * 1665.0) * oxford;
+	c *= 1.0 - 0.65 * pits;
 	c = mix(c, accent, strap);
+	c = mix(c, mix(contrast, accent, 0.44), overlay * dashed);
+	seam_line += 0.00125 * strap + 0.00068 * overlay - 0.00093 * pits;
 	c *= 1.0 - 0.34 * edge;
 
 	// Língua e seis pares de ilhoses. Cada diagonal une dois ilhoses.
@@ -101,21 +219,26 @@ void fragment() {
 		cord = seam((fract(row * 0.42) - 0.5) * 0.033, 0.009, pixel);
 	}
 	cord *= instep;
-	float ring = seam(eye - 0.0026, 0.0010, pixel) * instep;
+	float ring = model == ROAD ? 0.0 : seam(eye - 0.0026, 0.0010, pixel) * instep;
 	// O molde distante dispensa o relevo das amarrações.
-	if (field) {
-		instep *= smoothstep(0.002, 0.006, pixel);
-		ring *= instep;
-		cord *= instep;
-	}
+	instep *= smoothstep(0.002, 0.006, pixel);
+	ring *= instep;
+	cord *= instep;
 	c = mix(c, mix(graphite, base, 0.62), tongue * instep);
-	c = mix(c, graphite, seam(eye, 0.0033, pixel) * instep);
+	if (model != ROAD) {
+		c = mix(c, graphite, seam(eye, 0.0033, pixel) * instep);
+	}
 	c = mix(c, vec3(0.47, 0.48, 0.52), ring);
 	c = mix(c, mix(base, contrast, field ? 0.74 : 0.34), cord);
 
 	// O cano alto só continua na bota de luta. O tecido da meia aparece
 	// logo acima da borda acolchoada nos modelos de quadra, pista e campo.
 	float ankle = combat ? 0.160 : ((field || track) ? 0.086 : 0.105);
+	if (model == HOOPS) {
+		ankle = 0.122;
+	} else if (model == SKATE || model == DISTANCE || model == ROAD) {
+		ankle = 0.084;
+	}
 	float lip = h - ankle + 0.011 * smoothstep(0.065, 0.105, z);
 	if (field) {
 		lip += 0.006 * smoothstep(0.023, 0.045, x) - 0.010 * (1.0 - smoothstep(0.03, 0.15, u));
@@ -136,7 +259,15 @@ void fragment() {
 	vec3 mid = field ? mix(graphite, accent, 0.58) : mix(ivory, base, 0.22);
 	vec3 outsole = mix(graphite, accent, track ? 0.77 : 0.23);
 	float tread = seam((fract((z + 0.54 * x) * 93.0) - 0.5) / 93.0, 0.0016, pixel);
-	mid = mix(mid, outsole * (1.0 - 0.52 * tread * detail), plate);
+	if (model == SKATE) {
+		mid = mix(vec3(0.83,0.75,0.60), graphite, seam(h - 0.015, 0.0016, pixel));
+	} else if (model == HOOPS || model == DISTANCE) {
+		float cut = h - bumper + 0.007 + sin(z * 55.0) * 0.004;
+		mid = mix(mid, accent, seam(cut, 0.0024, pixel));
+		mid *= 1.0 - 0.08 * cos(h * 1760.0) * oxford;
+	}
+	outsole = rubber(outsole, accent, u, side * 0.115, pixel, tread);
+	mid = mix(mid, outsole, plate);
 	if (field) {
 		float spine = 1.0 - smoothstep(0.011, 0.014, x - 0.005 * cos(11.0 * u));
 		spine *= smoothstep(0.07, 0.20, u) * (1.0 - smoothstep(0.65, 0.87, u));
@@ -172,9 +303,37 @@ void fragment() {
 		metal = 0.43;
 	} else if (part == CORD) {
 		float weave = 0.5 + 0.5 * cos(UV.x * 346.0 + UV.y * 24.0);
-		c = mix(col, contrast, 0.055) * (0.91 + 0.09 * weave);
+		vec3 lace = (model == SKATE || combat) ? ivory : mix(col, accent, field ? 0.11 : 0.033);
+		c = mix(lace, contrast, 0.036) * (0.88 + 0.12 * weave);
 		height = 0.0;
 		rough = 0.78;
+	}
+	if (part == STRAP) {
+		float piping = 1.0 - smoothstep(0.02, 0.09, min(UV.y, 1.0 - UV.y));
+		c = mix(mix(graphite, accent, 0.45), contrast, 0.55 * piping);
+		c *= 0.94 + 0.06 * cos(UV.x * 360.0);
+		height = 0.00065 * piping;
+		rough = 0.51;
+	} else if (part == DIAL) {
+		float trim = 1.0 - smoothstep(0.025, 0.074, abs(UV.y - 0.72));
+		c = mix(graphite * (1.0 + 0.41 * cos(UV.x * 63.0)), ivory, trim);
+		c = mix(c, accent, smoothstep(0.81, 0.96, UV.y));
+		metal = 0.35;
+		height = 0.0;
+		rough = 0.30;
+	}
+	float film = max(wet, stadium_rain * 0.42);
+	if (film > 0.0) {
+		// Borda da sola e atacadores retêm mais água. A película
+		// superficial reflete a iluminação e acompanha o giro do pé.
+		vec2 q = vec2(z + h * 0.37, x + h) * 235.0;
+		vec2 id = floor(q);
+		float grain = fract(sin(dot(id, vec2(14.37, 97.5))) * 16425.2);
+		float water = (1.0 - smoothstep(0.031, 0.14, dot(fract(q)-0.5, fract(q)-0.5))) * smoothstep(0.66, 0.94, grain) * oxford;
+		float absorb = part == CORD || part == TONGUE ? 0.44 : mix(0.27, 0.12, upper);
+		c *= 1.0 - absorb * film;
+		rough = mix(rough, 0.22 - 0.15 * water, film * 0.86);
+		height += water * film * 0.00071;
 	}
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;

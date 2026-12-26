@@ -60,10 +60,30 @@ func _ready() -> void:
 	a.position = Vector3(-4, 0, 0)
 	a.advance(DT)
 	check(a.face._drive == 0.0 and a.face._contact == 0.0, "corte sem impacto falso")
+	_water(a)
 	_replay(world, cam, a)
 	check(randi() == expected, "sorteio global")
-	print("Olhar, impulso, pouso e replay. %d falhas" % failures)
+	print("Olhar, impulso, pouso, chuva e replay. %d falhas" % failures)
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+func _water(a: Athlete) -> void:
+	var face := a.face
+	face._blink = 5.0
+	a.set_wetness(0.9)
+	a.advance(DT)
+	check(face._spray > 0.8 and face.val[FaceRig.PISCAR_D] > 0.25, "reflexo de respingo")
+	var frozen := face._surface_time
+	a.paused = true
+	a.advance(0.2)
+	check(is_equal_approx(frozen, face._surface_time), "gotas durante pausa")
+	a.paused = false
+	for i in 54:
+		a.advance(DT)
+	check(face._spray < 0.01 and face._water > 0.8, "água contínua sem novos respingos")
+	a.set_wetness(0.0)
+	a.advance(DT)
+	check(face._water == 0.0 and face._spray < 0.01, "retirada da água")
 
 
 func _replay(world: Node3D, cam: TvCam, a: Athlete) -> void:
@@ -81,8 +101,16 @@ func _replay(world: Node3D, cam: TvCam, a: Athlete) -> void:
 	face.val[FaceRig.BOCA] = 0.81231
 	face.apply(a.sk)
 	var live := face._out.duplicate()
+	var time := face._surface_time
 	rep.begin(clip)
 	rep.seek(clip, (float(frames[5]["t"]) + float(frames[6]["t"])) * 0.5, 0.5, false)
 	check(absf(face._screen[FaceRig.BOCA] - 0.275) < 0.002, "boca em câmera lenta")
+	var display: Variant = face._mesh.get_instance_shader_parameter("surface_time")
+	check(display != null and is_equal_approx(float(display), time - 13.5 * DT), "gotas em câmera lenta")
+	rep.seek(clip, float(frames[2]["t"]), 1.0, false)
+	display = face._mesh.get_instance_shader_parameter("surface_time")
+	check(display != null and is_equal_approx(float(display), time - 17.0 * DT), "retorno ao início do lance")
 	rep.restore()
+	display = face._mesh.get_instance_shader_parameter("surface_time")
+	check(display != null and is_equal_approx(float(display), time) and face._surface_time == time, "relógio da pele ao vivo")
 	check(not Replay.playing and face._out == live and face.val[FaceRig.BOCA] == live[FaceRig.BOCA], "volta ao vivo")

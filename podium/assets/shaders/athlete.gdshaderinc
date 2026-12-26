@@ -247,6 +247,7 @@ instance uniform vec4 forca : instance_index(9) = vec4(0.0);    // pé esticado 
 instance uniform vec4 impulso : instance_index(10) = vec4(0.0); // + fecha, − estende (mesma ordem de dobra)
 instance uniform vec4 carga : instance_index(11) = vec4(0.0); // elevação dos braços, esforço geral
 instance uniform vec4 inercia_corpo : instance_index(12) = vec4(0.0); // tronco xy, bacia xy, em metros
+instance uniform vec4 pegada : instance_index(13) = vec4(0.0); // mãos fechadas, impulso dos pés
 uniform vec2 apoio_muscular = vec2(0.0);
 uniform vec4 volume = vec4(1.0);             // braço, quadríceps, posteriores e panturrilha
 uniform vec3 eixo_braco = vec3(0.0);        // z do osso no ombro, cotovelo e punho, a partir do pescoço
@@ -279,7 +280,9 @@ float musculo(vec4 a, vec4 b) {
 		float flexor = pull * gomo(u, 0.32 - 0.060 * d, 0.127 - 0.030 * d);
 		float extensor = push * gomo(u, 0.25, 0.126);
 		h = mix(extensor, flexor, f);
-		h += (0.30 * pull + 0.17 * carga.z) * gomo(u, 0.616, 0.084);
+		float grip = esq ? pegada.x : pegada.y;
+		h += (0.27 * pull + 0.14 * carga.z) * gomo(u, 0.616, 0.084);
+		h += grip * (0.15 + 0.29 * f) * gomo(u, 0.694 - 0.025 * d, 0.103);
 		h += (0.54 * shoulder + 0.12 * carga.z) * gomo(u, 0.082, 0.101);
 		h *= volume.x * smoothstep(0.43, 0.86, a.z);
 	} else if (b.y > 0.0) {
@@ -296,7 +299,10 @@ float musculo(vec4 a, vec4 b) {
 		float quad = gomo(v, 0.25, 0.119) + 0.40 * gomo(v, 0.39, 0.053);
 		h = f * drive * volume.y * quad;
 		h += (1.0 - f) * curl * volume.z * gomo(v, 0.32 - 0.05 * d, 0.119);
-		h += (1.0 - f) * max(0.64 * d, pe) * volume.w * gomo(v, 0.663 - 0.028 * pe, 0.091);
+		float support = esq ? pegada.z : pegada.w;
+		float calf = max(0.64 * d, pe) + 0.37 * support;
+		h += (1.0 - f) * calf * volume.w * gomo(v, 0.663 - 0.028 * pe, 0.091);
+		h += (1.0 - f) * 0.28 * support * volume.w * gomo(v, 0.776, 0.086);
 		h *= smoothstep(0.0, 0.098, v);
 	} else {
 		// A lateral da caixa torácica acompanha o esforço dos braços.

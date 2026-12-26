@@ -1,4 +1,5 @@
 shader_type spatial;
+global uniform float stadium_rain;
 render_mode cull_disabled;
 // Grama 3D em cascas: a malha do piso desenhada várias vezes, cada vez mais alta, e em cada camada só sobra o miolo
 // das lâminas que chegam até ali. Perto da câmera viram tufos de verdade; longe, somem e fica a textura do piso.
@@ -78,7 +79,8 @@ void fragment() {
 	if (kind == 9) { c *= 1.0 + 0.18 * gust * tt; }
 	if (tinta.a > 0.0) { c = mix(c, tinta.rgb * (0.72 + 0.28 * tt), tinta.a * 0.93); }
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
-	ALBEDO = c;
-	ROUGHNESS = 0.82;
-	SPECULAR = 0.16;
+	float sheen = stadium_rain * (0.56 + 0.44*tt);
+	ALBEDO = c * (1.0 - 0.19 * sheen);
+	ROUGHNESS = 0.82 - 0.55 * sheen;
+	SPECULAR = 0.16 + 0.42 * sheen;
 }

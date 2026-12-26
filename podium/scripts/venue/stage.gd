@@ -198,6 +198,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			e.tonemap_white = 5.8
 		_haze = {"dia": Color("#a9c3e0"), "manha": Color("#b9c4cf"), "tarde": Color("#c8b09a"), "noite": Color("#101838")}[kind]
 		e.fog_sky_affect = 0.0
+		FieldWeather.light(parent, e, sun, m, nt, parent.rain if parent is Sport else 0.0)
 	parent.add_child(we)
 	parent.add_child(sun)
 	Lights.make(parent, sun, e, kind == "interno")

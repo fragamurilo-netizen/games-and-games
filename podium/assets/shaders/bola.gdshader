@@ -2,6 +2,8 @@ shader_type spatial;
 // Bolas pintadas por pixel a partir do ponto na esfera: gomos e costuras de verdade, sem serrilhado de face.
 // tipo: 0 futebol/handebol (32 gomos), 1 basquete/polo (canais), 2 vôlei (18 gomos), 3 tênis, 4 beisebol/softbol,
 // 5 críquete, 6 golfe/hóquei (covinhas), 7 lisa (mesa, lacrosse), 8 squash, 20 rúgbi, 21 bola oval de couro com cadarço.
+global uniform float stadium_rain;
+uniform sampler2D sponsor : filter_linear_mipmap, repeat_disable;
 uniform int tipo = 0;
 uniform vec3 c1 : source_color = vec3(1.0);
 uniform vec3 c2 : source_color = vec3(0.05);
@@ -50,6 +52,14 @@ void fragment() {
 			if (d < d1) { d2 = d1; d1 = d; pent = false; } else if (d < d2) { d2 = d; }
 		}
 		col = pent ? c2 : c1;
+		// Faixas da coleção de campo acompanham o recorte dos gomos.
+		float phi = atan(n.x,n.z);
+		float ribbon = abs(n.y - 0.39*sin(3.0*phi+0.32));
+		float edge = 1.0-smoothstep(0.036,0.039+aa,abs(ribbon-0.49));
+		float gold = 1.0-smoothstep(0.009,0.012+aa,abs(ribbon-0.413));
+		float notch = 1.0-smoothstep(0.014,0.036+aa,abs(d1-0.245));
+		col = mix(col, vec3(0.018,0.37,0.41),edge*0.91);
+		col = mix(col, vec3(0.98,0.39,0.045),max(gold,pent ? notch*0.87 : 0.0));
 		float e = d2 - d1;
 		seam = 1.0 - smoothstep(0.008, 0.023 + aa, e);
 		// Friso da solda térmica e grão prensado do painel.
@@ -146,7 +156,30 @@ void fragment() {
 			rough = 0.65;
 		}
 	}
+	// Assinatura projetada no material. Abaixo do limiar de leitura,
+	// a impressão some e o contraste da bola volta a ter prioridade.
+	vec3 axis = normalize(vec3(-0.306,0.515,0.805));
+	float side = dot(n,axis) < 0.0 ? -1.0 : 1.0;
+	vec3 horizontal = normalize(cross(vec3(0.0,1.0,0.0),axis));
+	vec3 vertical = cross(axis,horizontal);
+	float size = (tipo==3 || tipo==6 || tipo==7) ? 0.49 : (tipo==0 ? 0.62 : 0.70);
+	vec2 ink_uv = vec2(dot(n,horizontal)*side, -dot(n,vertical)*3.3684)/size+0.5;
+	float ink = texture(sponsor,clamp(ink_uv,vec2(0.0),vec2(1.0))).a * closeup;
+	float plaque = 1.0-smoothstep(0.51,0.56+aa,length(max(abs(ink_uv-0.5)-vec2(0.32,0.1),vec2(0.0))*vec2(2.52,1.22)));
+	if (tipo==0 || tipo==2 || tipo==20) {
+		col = mix(col,vec3(0.94,0.95,0.91),plaque*closeup*0.90);
+	}
+	vec3 press = tipo==8 || tipo==21 ? vec3(0.94,0.83,0.58) : vec3(0.006,0.015,0.024);
+	col = mix(col, press, ink*0.96);
+	rough = mix(rough,0.48,ink);
 	col = mix(col, col * 0.28, seam);
+	if (stadium_rain > 0.0){
+		float wet = stadium_rain*(0.35+0.65*smoothstep(0.22,0.70,n3(n*17.0)));
+		col *= 1.0-0.11*wet;
+		rough = mix(rough,0.135,wet);
+		CLEARCOAT = wet*0.45;
+		CLEARCOAT_ROUGHNESS = 0.155;
+	}
 	// Relevo em espaço da câmera. Usa as derivadas da superfície, sem
 	// precisar de coordenadas UV ou tangentes nas emendas da esfera.
 	relief -= max(channel,seam)*0.009;

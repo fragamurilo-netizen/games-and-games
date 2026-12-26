@@ -12,6 +12,9 @@ uniform float crespo = 0.0;
 uniform float cap = 0.0;
 uniform float headband = 0.0;
 uniform float wet = 0.0;
+uniform float suor = 0.0;
+global uniform float stadium_rain;
+varying float saturation;
 uniform float comp_barba = 0.0;    // metros
 uniform float comp_couro = 0.0;
 uniform float lados = 0.72;        // comprimento da barba nas bochechas, em partes do queixo
@@ -39,6 +42,8 @@ void vertex() {
 	vec3 b = cross(NORMAL, t);
 	vec3 raiz = VERTEX + (t * CUSTOM0.y + b * CUSTOM0.z) * altura - NORMAL * 0.0003;
 	float seed = r + groom.x;
+	// O bigode retém menos suor do que a raiz na testa.
+	saturation = max(max(wet, 0.24 * stadium_rain), suor * (barba ? 0.36 : 0.66));
 	float r2 = h1(seed + 0.13), r3 = h1(seed + 0.57), r4 = h1(seed + 0.91);
 	float rim = barba ? 0.0 : groom.z;
 	float lip = barba ? (1.0 - smoothstep(0.020, 0.035, abs(UV.x))) * smoothstep(-0.006, 0.006, UV.y) : 0.0;
@@ -56,8 +61,11 @@ void vertex() {
 	vec3 desce = giro * normalize(barba ? mix(vec3(0.0, -1.0, 0.22), comb, lip) : cut);
 	float cai = barba ? mix(1.1, 1.6, smoothstep(0.002, 0.012, comp)) : mix(1.5, 0.65, smoothstep(0.002, 0.008, comp));
 	cai += lip * 0.58;
+	// A água alinha tufos adjacentes e pesa nas pontas compridas.
+	cai *= 1.0 + saturation * (barba ? 0.42 : 0.23);
+	float bundle = saturation * smoothstep(0.001, 0.009, comp);
 	vec3 lado = normalize(cross(NORMAL, desce) + 1e-5);
-	vec3 d = normalize(NORMAL * mix(1.0, 1.25, crespo) + desce * cai * mix(1.0, 0.55, crespo) + lado * (r4 - 0.5) * mix(0.7, 2.6, crespo) + desce * (r2 - 0.5) * 0.5);
+	vec3 d = normalize(NORMAL * mix(1.0, 1.25, crespo) + desce * cai * mix(1.0, 0.55, crespo) + lado * (r4 - 0.5) * mix(0.7, 2.6, crespo) * (1.0 - 0.53 * bundle) + desce * (r2 - 0.5) * 0.5);
 	// fio de poucos milímetros: a lâmina deita na pele e leva várias fileiras deles, para cobrir sem gastar malha
 	float filas = clamp(floor(0.0075 / max(comp, 0.0005)), 1.0, 4.0);
 	if (lip + rim > 0.1) { filas = 1.0; }
@@ -72,8 +80,8 @@ void vertex() {
 	vec3 w = normalize(cross(d, olho) + lado * 0.05) * larg;
 	float x = mod(q, 2.0);
 	float y = floor(q * 0.5) * (barba ? 0.5 : 1.0);
-	vec3 curva = (NORMAL * 0.21 - desce * 0.07 + lado * (r4 - 0.5) * 0.14) * (4.0 * y * (1.0 - y)) / filas;
-	VERTEX = some ? raiz - NORMAL * 0.004 : raiz + w * (x - 0.5) * mix(1.0, 0.88, y) + (d * filas * y + curva) * comp;
+	vec3 curva = (NORMAL * 0.21 - desce * 0.07 + lado * (r4 - 0.5) * 0.14) * (4.0 * y * (1.0 - y)) * (1.0 - 0.48 * bundle) / filas;
+	VERTEX = some ? raiz - NORMAL * 0.004 : raiz + w * (x - 0.5) * mix(1.0, 0.88 - 0.27 * bundle, y) + (d * filas * y + curva) * comp;
 	fio = vec4(x, y, r, barba ? 1.0 : 0.0);
 	fino = vec3(fio_m / larg, mix(0.10, 0.42, crespo) * smoothstep(0.001, 0.008, comp), filas);
 	dir = (MODELVIEW_MATRIX * vec4(d, 0.0)).xyz;
@@ -114,12 +122,14 @@ void fragment() {
 	// fio a fio o tom muda, e alguns são mais claros e quentes
 	col *= mix(0.62, 1.22, r);
 	col = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.015, 0.009, 0.003), step(0.84, h1(sorte + 0.77)) * 0.6);
-	ALBEDO = max(col, vec3(0.016, 0.013, 0.012)) * mix(0.86, 1.22, y) * mix(1.0, 0.6, wet);
+	ALBEDO = max(col, vec3(0.016, 0.013, 0.012)) * mix(0.86, 1.22, y) * mix(1.0, 0.54, saturation);
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
 	}
-	ROUGHNESS = mix(0.6, 0.38, wet);
-	SPECULAR = 0.2;
+	// Reflexo fragmentado pelas lâminas. A barba escura conserva
+	// o tom mesmo de frente para um refletor.
+	ROUGHNESS = mix(0.65, 0.53, saturation);
+	SPECULAR = 0.11;
 	AO = mix(0.65, 1.0, y);
 	AO_LIGHT_AFFECT = 0.55;
 }
@@ -131,5 +141,5 @@ void light() {
 	float dif = clamp((nl + 0.30) / 1.30, 0.0, 1.0) * mix(1.0, sqrt(max(1.0 - tl * tl, 0.0)), 0.55);
 	DIFFUSE_LIGHT += dif * ATTENUATION * LIGHT_COLOR / PI;
 	float h = dot(T, normalize(LIGHT + VIEW));
-	SPECULAR_LIGHT += pow(sqrt(max(1.0 - h * h, 0.0)), 40.0) * (0.016 + 0.10 * wet) * smoothstep(-0.2, 0.3, nl) * ATTENUATION * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += pow(sqrt(max(1.0 - h * h, 0.0)), mix(45.0, 78.0, saturation)) * (0.010 + 0.023 * saturation) * smoothstep(-0.2, 0.3, nl) * ATTENUATION * LIGHT_COLOR / PI;
 }

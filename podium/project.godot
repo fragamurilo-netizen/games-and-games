@@ -45,6 +45,10 @@ textures/vram_compression/import_etc2_astc=false
 
 [shader_globals]
 
+stadium_rain={
+"type": "float",
+"value": 0.0
+}
 crowd_event={
 "type": "vec4",
 "value": Vector4(0, -1, 0, 0)

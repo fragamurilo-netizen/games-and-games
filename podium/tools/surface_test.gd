@@ -37,6 +37,23 @@ func _ready() -> void:
 				RenderingServer.force_draw(false)
 			get_viewport().get_texture().get_image().save_jpg(prefix+"_"+kind+".jpg",0.96)
 		ball.free()
+	for kind: String in ["tenis","badminton","squash"]:
+		var frame := Gear.racket(kind,Color("#137f8b"))
+		world.add_child(frame)
+		var surface := frame as MeshInstance3D
+		if surface == null or surface.mesh.get_faces().is_empty() or not surface.mesh.get_aabb().size.is_finite():
+			bad += 1
+		if not prefix.is_empty():
+			var head := Vector3(0,0.50 if kind=="squash" else 0.52,0)
+			camera.near = 0.02
+			camera.position = head+Vector3(0.35,0.24,0.76)
+			camera.look_at(head)
+			camera.fov = 26.0
+			for j in 2:
+				await get_tree().process_frame
+				RenderingServer.force_draw(false)
+			get_viewport().get_texture().get_image().save_jpg(prefix+"_raquete_"+kind+".jpg",0.96)
+		frame.free()
 	if not prefix.is_empty():
 		camera.position = Vector3(0, 26, 15)
 		camera.look_at(Vector3.ZERO)
@@ -48,5 +65,5 @@ func _ready() -> void:
 				RenderingServer.force_draw(false)
 			get_viewport().get_texture().get_image().save_jpg(prefix+"_piso%d.jpg" % i,0.96)
 			pitch.free()
-	print("Superfícies de cinco bolas: %d falhas" % bad)
+	print("Superfícies de cinco bolas e três raquetes: %d falhas" % bad)
 	get_tree().quit(int(bad>0))

@@ -27,6 +27,7 @@ layout(push_constant, std430) uniform Pc {
 	float rows;
 	float grav;
 	vec4 fabric;  // rigidez, arrasto, absorção, água externa
+	vec4 fit;     // suor, altura da virilha, comprimento do tronco, escala
 } pc;
 
 const uint NONE = 0xffffffffu;
@@ -69,10 +70,27 @@ void main() {
 	vec4 r0 = rest[i * 2u];
 	vec4 r1 = rest[i * 2u + 1u];
 	// O pano úmido ganha massa, adere mais ao corpo e cede menos ao vento.
-	float damp = pc.fabric.z;
+	float damp = 0.0;
+	if (pc.step == 0u) {
+		// O suor prende primeiro as axilas, as costas e a gola. O
+		// tecido que pende livre não recebe o suor diretamente da pele.
+		float y = (r0.y - pc.fit.y) / max(pc.fit.z, 0.1);
+		float x = abs(r0.x) / max(pc.fit.w, 0.5);
+		float trunk = 1.0 - smoothstep(0.10, 0.23, x);
+		float armpit = smoothstep(0.08, 0.16, x) * (1.0 - smoothstep(0.18, 0.32, x))
+			* (1.0 - smoothstep(0.04, 0.20, abs(y - 0.72)));
+		float chest = smoothstep(0.20, 0.80, y) * trunk;
+		float zone = fract(r1.w) > 0.985 ? 0.0 : max(armpit, max(chest, 0.20 * trunk));
+		float sweat = pc.fit.x * smoothstep(0.05, 0.92, zone + pc.fit.x * 0.20);
+		float exposed = 0.72 + 0.28 * smoothstep(0.34, 0.93, y);
+		float rain = pc.fabric.w * mix(exposed, 1.0, pc.fabric.w);
+		damp = pc.fabric.z * (sweat + rain * (1.0 - sweat));
+	} else {
+		damp = tg[i * 2u + 1u].w;
+	}
 	float stiffness = pc.fabric.x;
 	float water = pc.fabric.w;
-	float maxd = r0.w * (1.0 - 0.24 * damp - 0.10 * water);
+	float maxd = r0.w * (1.0 - 0.37 * damp - 0.11 * water);
 	if (pc.step == 0u) {
 		vec4 w = unpackUnorm4x8(skin[i].y);
 		uvec4 b = uvec4(skin[i].x & 255u, (skin[i].x >> 8) & 255u, (skin[i].x >> 16) & 255u, skin[i].x >> 24);
@@ -91,7 +109,7 @@ void main() {
 		float speed = length(s - old) / max(pc.dt, 1e-4);
 		float contact = smoothstep(1.8, 9.4, speed) * (1.0 - smoothstep(0.045, 0.095, maxd));
 		tg[i * 2u] = vec4(s, contact);
-		tg[i * 2u + 1u] = vec4(m, 0.0);
+		tg[i * 2u + 1u] = vec4(m, damp);
 		if (pc.fresh == 1u) {
 			pa[i] = vec4(s, 1.0);
 			prev[i] = vec4(s, 1.0);
@@ -107,7 +125,7 @@ void main() {
 		vec3 vs = s - old;                          // andar do corpo neste passo
 		// Atrito por segundo e mola com passo implícito. A 60 Hz mantêm
 		// a resposta do molde, sem prender a barra em telas de 120 Hz.
-		float friction = 3.71 * stiffness + 5.6 * damp + 3.9 * water + 7.0 * contact;
+		float friction = 3.71 * stiffness + 8.8 * damp + 3.9 * water + 7.0 * contact;
 		v = mix(vs, v, exp(-friction * pc.dt));
 		vec3 vel = v / max(pc.dt, 1e-4);
 		// ar: vento, corrida e pequenas rajadas
@@ -120,13 +138,15 @@ void main() {
 		vec3 acc = vec3(0.0, -pc.grav, 0.0) + pressure * drag;
 		// A água que chega de fora aproxima a malha da pele em toda a
 		// área de contato. As abas sem corpo por baixo continuam livres.
-		if (water > 0.0 && fract(r1.w) < 0.985) {
-			acc -= m * (water * 8.3);
+		if (fract(r1.w) < 0.985) {
+			acc -= m * (water * 5.3 + damp * 7.9);
 		}
 		float al = length(acc);
 		acc *= min(1.0, 140.0 / max(al, 1e-3));
 		x += v + acc * pc.dt * pc.dt;
-		float spring = (11.43 * stiffness + 3.0 * damp) * pc.dt;
+		// As pontas encharcadas pesam mais sobre a costura. No
+		// tronco, o atrito do tecido úmido amortece as oscilações.
+		float spring = (11.43 * stiffness + (fract(r1.w) < 0.985 ? 1.7 : -2.8) * damp) * pc.dt;
 		x = s + (x - s) / (1.0 + spring * spring);
 		prev[i] = pa[i];
 		pa[i] = vec4(x, 1.0);
@@ -141,7 +161,15 @@ void main() {
 			n += cross(pa[adj[i * 16u + t * 2u + 1u]].xyz - x, pa[a].xyz - x);
 		}
 		n = normalize(n + tg[i * 2u + 1u].xyz * 1e-6);
-		n = maxd < 0.0005 ? tg[i * 2u + 1u].xyz : n;
+		// Distribui a curvatura sobre o corpo. Um triângulo comprimido
+		// na axila não deve inverter a iluminação dos seus vizinhos.
+		vec3 reference = tg[i * 2u + 1u].xyz;
+		if (maxd < 0.0005) {
+			n = reference;
+		} else if (fract(r1.w) < 0.985) {
+			float flipped = 1.0 - smoothstep(-0.12, 0.55, dot(n, reference));
+			n = normalize(mix(n, reference, 0.68 * flipped + 0.12 * damp));
+		}
 		ivec2 c = ivec2(int(i % 128u), int(i / 128u));
 		imageStore(img, c, vec4(xf(19u, x, 1.0), 1.0));
 		imageStore(img, c + ivec2(0, int(pc.rows)), vec4(normalize(xf(19u, n, 0.0)), 0.0));
@@ -184,10 +212,14 @@ void main() {
 			// oposto da articulação numa passada curta e veloz.
 			float contact = tg[i * 2u].w;
 			float room = gap * 0.25;
+			// Capilaridade junto ao corpo: só aproxima dentro da folga
+			// já medida no molde, sem atravessar a pele ou o cós.
+			float cling = damp * min(0.007, room * 0.60);
 			float lift = dot(x - s, m);
 			vec3 slide = x - s - m * lift;
 			float travel = (0.008 + 0.73 * room + 0.22 * maxd) * (1.0 - 0.33 * contact - 0.12 * damp);
 			slide *= min(1.0, travel / max(length(slide), 1e-5));
+			lift = mix(lift, min(-cling, lift), 0.24 * damp);
 			x = s + slide + m * max(lift, -room * (1.0 - 0.19 * contact));
 		}
 		float k = floor(r1.w) / 64.0;   // entra aos poucos abaixo do quadril

@@ -645,7 +645,9 @@ func _rebound() -> void:
 
 
 func _leap_ball(m: Mover, q: Vector3, tc: float) -> void:
-	m.leap(clampf(q.y - 2.25, 0.25, 0.62), tc)
+	var standing := float(m.a.info.get("spec",{}).get("altura",1.95))*1.21
+	var lift := clampf(q.y-standing,0.20,0.58*float(m.a.fitness().power))
+	m.leap(lift,maxf(tc,sqrt(2.0*lift/9.8)))
 	m.act(Plays.REBOUND, 0.0, 0.6, q, 0.30, 1.05)
 	m.data["blk"] = 0.5
 
@@ -931,7 +933,8 @@ func _contest(m: Mover) -> void:
 func _jump_block(o: Mover) -> void:
 	if o.air() or own == o:
 		return
-	o.leap(0.48, 0.24)
+	var height := 0.48 * float(o.a.fitness().power)
+	o.leap(height,sqrt(2.0*height/9.8))
 	o.act(Plays.BLOCK, 0.0, -1.0, null, 0.35, 1.2)
 	o.data["blk"] = 0.55
 
@@ -1011,7 +1014,8 @@ func _layup(m: Mover, run: bool) -> void:
 	m.v = (stop - m.p) / tt * 0.95
 	m.go(stop, 6.0)
 	m.act((DUNK1 if m.v.length() > 4.6 or rng.randf() < 0.3 else DUNK) if dunk else LAY, 0.0, -1.0)
-	m.leap(0.92 if dunk else 0.50, tt)
+	var extension := float(m.a.info.get("spec",{}).get("altura",1.95))*1.235
+	m.leap(clampf(3.27-extension,0.60,0.87) if dunk else 0.46*float(m.a.fitness().power), tt)
 	lay = true
 	_contest(m)
 	pend = {"m": m, "t": tt, "f": func() -> void:
@@ -1339,11 +1343,12 @@ func _bfoul(m: Mover, o: Mover) -> void:
 	m.data["stun"] = 0.6
 	var axis := (o.p-m.p).normalized()
 	var speed := maxf(0.0,(m.v-o.v).dot(axis))
-	m.contact(-axis*clampf(0.75+speed*0.18,0.75,2.1),0.75,0.3)
-	if speed > 4.3 and not o.air():
-		o.body_fall((axis*1.75+o.v*0.27).limit_length(3.15),1.6)
-	else:
-		o.contact(axis*clampf(0.95+speed*0.2,0.9,2.2),0.7,-0.55)
+	if not _clash(m,o,speed,speed <= 4.3):
+		m.contact(-axis*clampf(0.75+speed*0.18,0.75,2.1),0.75,0.3)
+		if speed > 4.3 and not o.air():
+			o.body_fall((axis*1.75+o.v*0.27).limit_length(3.15),1.6)
+		else:
+			o.contact(axis*clampf(0.95+speed*0.2,0.9,2.2),0.7,-0.55)
 	note("falta de %d (%d no período)" % [fs, tf[fs]])
 	var lim := 7 if half else 5
 	if int(tf[fs]) >= lim:

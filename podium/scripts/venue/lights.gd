@@ -175,10 +175,10 @@ func _rig() -> void:
 
 ## Ar do ginásio: do nível Ultra para cima, os refletores e as placas de LED acendem uma névoa bem fina.
 func _haze(yc: float) -> void:
-	if not Gfx.at(Gfx.ULTRA):
+	if not Gfx.at(Gfx.ALTA):
 		return
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.0014 if Gfx.level == Gfx.ULTRA else 0.0022
+	env.volumetric_fog_density = float(Gfx.pick([0.0,0.0,0.00065,0.0014,0.0022]))
 	env.volumetric_fog_albedo = Color(0.92, 0.95, 1.0)
 	env.volumetric_fog_anisotropy = 0.35
 	env.volumetric_fog_length = maxf(70.0, yc * 5.0)

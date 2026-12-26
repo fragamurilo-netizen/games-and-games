@@ -285,10 +285,32 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		sp["solado"] = model
 		k["shoe_model"] = model
 		k["shoe_sock_tint"] = k["sock_col"]
-		if kind in ["futebol", "goleiro", "rugby", "hoquei"]:
-			var black := Color("#171d26")
-			k["shoe_col"] = [black, Color("#e9e9e5"), Color("#212d47")][posmod(int(p["num"]), 3)]
-			k["shoe_col2"] = a if a.get_luminance() > 0.22 else accent
+		# A combinação de cabedal, recortes e atacadores é estável por
+		# atleta. Os modelos de quadra distinguem o pivô do tênis baixo.
+		var edition := posmod(int(p["num"]), 3)
+		k["shoe_edition"] = edition
+		var black := Color("#151c28")
+		var cream := Color("#f1f0e8")
+		var bright := a if a.get_luminance() > 0.24 else accent
+		if kind in ["futebol", "goleiro", "rugby", "hoquei", "beisebol", "cricket"]:
+			k["shoe_col"] = [black, cream, Color("#203258")][edition]
+			k["shoe_col2"] = [bright, b if b.get_luminance() < 0.62 else black, Color("#ff7446")][edition]
+		elif kind == "basquete":
+			k["shoe_col"] = [Color("#232331"), cream, Color("#913934")][edition]
+			k["shoe_col2"] = [bright, Color("#253358"), cream][edition]
+		elif kind in ["volei", "raquete", "esgrima"]:
+			k["shoe_col"] = [cream, Color("#dce3e9"), Color("#d5e4dd")][edition]
+			k["shoe_col2"] = b if b.get_luminance() < 0.55 else navy
+		elif kind == "fundo":
+			k["shoe_col"] = [Color("#f55841"), Color("#c1ee53"), Color("#e4f2ee")][edition]
+			k["shoe_col2"] = navy
+		elif model == preload("res://scripts/athlete/footwear.gd").Style.ROAD:
+			k["shoe_col"] = [black, cream, Color("#d6d9e3")][edition]
+			k["shoe_col2"] = black if edition else cream
+			k["shoe_sock_tint"] = cream
+		elif kind.begins_with("boxe"):
+			k["shoe_col"] = black
+			k["shoe_col2"] = k["top_col"]
 	_finish(sp, k, cod)
 	_fit(sp, k, clampf(float((p.get("spec", {}) as Dictionary).get("caimento", 0.0)), -1.0, 1.0))
 	if float(k.get("top_on", 1.0)) < 0.5:

@@ -3,8 +3,8 @@ extends RefCounted
 ## articulações do pé, inclusive quando os dedos dobram na saída de pista.
 
 # Mesmos índices do material shoe.gdshader.
-enum Style { TRAINER, FIELD, TRACK, COURT, COMBAT, ROAD }
-enum Part { UPPER, STUD, TONGUE, EYELET, CORD }
+enum Style { TRAINER, FIELD, TRACK, COURT, COMBAT, ROAD, SKATE, DISTANCE, HOOPS }
+enum Part { UPPER, STUD, TONGUE, EYELET, CORD, STRAP, DIAL }
 const AROUND := 8
 const ROWS := 6
 const TURF := [
@@ -23,7 +23,8 @@ var weight: PackedFloat32Array
 var color: PackedColorArray
 var uv: PackedVector2Array
 var local: PackedFloat32Array
-var _triangles := PackedInt32Array()
+var _bins: Array[PackedInt32Array] = []
+var _lace_width := 0.00195
 var _side := 1
 var _unit := 1.0
 var _axis := 0.0
@@ -36,9 +37,12 @@ static func model(kind: String) -> int:
 	match kind:
 		"futebol", "goleiro", "rugby", "hoquei", "beisebol", "cricket": return Style.FIELD
 		"atletismo": return Style.TRACK
-		"basquete", "volei", "raquete", "esgrima": return Style.COURT
+		"basquete": return Style.HOOPS
+		"volei", "raquete", "esgrima": return Style.COURT
 		"boxe", "boxe_azul", "luta", "peso": return Style.COMBAT
 		"ciclismo": return Style.ROAD
+		"skate": return Style.SKATE
+		"fundo": return Style.DISTANCE
 	return Style.TRAINER
 
 
@@ -95,7 +99,8 @@ func _last(count: int, side: int, style: int) -> void:
 			ball = minf(ball, pos[i].y)
 	var field := style == Style.FIELD
 	var track := style == Style.TRACK
-	var taper := 0.91 if field or track else (0.96 if style == Style.ROAD else 1.0)
+	var padded := style == Style.HOOPS or style == Style.SKATE
+	var taper := 0.91 if field or track else (0.96 if style in [Style.ROAD, Style.DISTANCE, Style.COMBAT] else 1.0)
 	for i in foot:
 		var p := pos[i]
 		var t := (p.z - lo.z) / length
@@ -126,6 +131,23 @@ func _last(count: int, side: int, style: int) -> void:
 			var lip := 1.0 - smoothstep(0.001, 0.010, absf(collar + 0.005))
 			var ridge := 1.0 - smoothstep(0.001, 0.007, absf((p.y - lift) / unit - 0.009))
 			p += Vector3(nrm[i].x, 0, nrm[i].z) * unit * (0.003 * lip * (1.0 - smoothstep(0.32, 0.44, t)) + 0.0015 * ridge)
+		else:
+			# A entressola abre uma plataforma lateral de apoio. Na corrida
+			# longa a espuma se projeta atrás e curva na ponta para a passada.
+			var wall := Vector3(nrm[i].x, 0.0, nrm[i].z)
+			var edge := 1.0 - smoothstep(0.009, 0.033, h)
+			var collar := (1.0 - smoothstep(0.0, 0.024, absf(h - 0.090))) * (1.0 - smoothstep(0.30, 0.43, t))
+			if padded:
+				p += wall * unit * (0.005 * edge + 0.004 * collar)
+				p.y += 0.004 * unit * smoothstep(0.026, 0.055, h) * smoothstep(0.50, 0.75, t)
+			elif style == Style.DISTANCE:
+				p += wall * unit * (0.005 * edge + 0.0015 * collar)
+				p.z -= 0.009 * unit * edge * (1.0 - smoothstep(0.0, 0.18, t))
+				p.y += 0.009 * unit * smoothstep(0.76, 1.0, t)
+			elif style == Style.COURT:
+				p += wall * unit * (0.004 * edge + 0.002 * collar)
+			elif track or style == Style.ROAD:
+				p.y -= 0.005 * unit * smoothstep(0.021, 0.045, h) * smoothstep(0.45, 0.82, t)
 		pos[i] = p
 		local[4 * i] = (p.y - lift) / unit
 		local[4 * i + 1] = (p.x - axis) * side / (width * taper)
@@ -139,12 +161,16 @@ func _last(count: int, side: int, style: int) -> void:
 			var x := axis + stud.x * side * width * taper
 			var z := lo.z + stud.y * length
 			_stud(Vector3(x, 0, z), stud, unit, plate, field, side)
-	if field:
-		_side = side
-		_unit = unit
-		_axis = axis
-		_width = width * taper
-		_heel = lo.z
+	_side = side
+	_unit = unit
+	_axis = axis
+	_width = width * taper
+	_heel = lo.z
+	_lace_width = 0.0031 if padded else (0.0016 if track else 0.0021)
+	_index_upper()
+	if style == Style.ROAD:
+		_straps()
+	else:
 		_laces()
 
 
@@ -215,7 +241,7 @@ func _surface(x: float, t: float) -> Vector4:
 	var origin := Vector3(_axis + _side * _width * x, 0.16 * _unit, _heel + t * 0.285 * _unit)
 	var top := -INF
 	var anchor := -1
-	for j in _triangles:
+	for j in _bins[clampi(int(t * 32.0), 0, 31)]:
 		var a := idx[j]
 		var b := idx[j + 1]
 		var c := idx[j + 2]
@@ -227,6 +253,23 @@ func _surface(x: float, t: float) -> Vector4:
 		anchor = a if pos[a].distance_squared_to(hit) < pos[b].distance_squared_to(hit) else b
 		if pos[c].distance_squared_to(hit) < pos[anchor].distance_squared_to(hit):
 			anchor = c
+	# Se o raio passar entre as duas abas do cabedal, interpolar a
+	# altura dos vértices vizinhos em vez de perder a fileira inteira.
+	if anchor < 0:
+		var best := INF
+		var sum := 0.0
+		var total := 0.0
+		for j in _bins[clampi(int(t * 32.0), 0, 31)]:
+			var i := idx[j]
+			var v := pos[i]
+			var d := Vector2(origin.x - v.x, origin.z - v.z).length_squared()
+			if d < best:
+				best = d
+				anchor = i
+			var w := 1.0 / (0.000003 + d)
+			sum += v.y * w * w
+			total += w * w
+		top = sum / maxf(total, 1e-8)
 	return Vector4(origin.x, top, origin.z, anchor)
 
 
@@ -241,14 +284,61 @@ func _point(p: Vector3, normal: Vector3, ref: int, part: int, u: float, v: float
 	local.append_array([p.y / _unit, u, v, float(part)])
 
 
-func _laces() -> void:
-	_triangles.clear()
+## Cada consulta ao cabedal testa só os triângulos da sua seção do pé.
+func _index_upper() -> void:
+	_bins.clear()
+	_bins.resize(32)
 	for j in range(0, _base, 3):
 		var i := idx[j]
-		if pos[i].x * _side <= 0.0 or pos[i].y < 0.028 * _unit:
+		if pos[i].x * _side <= 0.0 or pos[i].y < 0.022 * _unit:
 			continue
-		if local[4 * i + 2] > 0.29 and local[4 * i + 2] < 0.79:
-			_triangles.append(j)
+		var a := local[4 * i + 2]
+		var b := local[4 * idx[j + 1] + 2]
+		var c := local[4 * idx[j + 2] + 2]
+		var lo := maxi(10, int(minf(a, minf(b, c)) * 32.0))
+		var hi := mini(25, int(maxf(a, maxf(b, c)) * 32.0))
+		for k in range(lo, hi + 1):
+			_bins[k].append(j)
+
+
+## Sapatilha de ciclismo com duas presilhas e fecho de ajuste giratório.
+func _straps() -> void:
+	for t: float in [0.452, 0.565, 0.674]:
+		var first := pos.size()
+		for j in 5:
+			var v := float(j) / 4.0
+			for k in 13:
+				var u := float(k) / 12.0
+				var hit := _surface((u - 0.5) * 0.60, t + (v - 0.5) * 0.078 + 0.035 * (u - 0.5))
+				if hit.w < 0.0:
+					return
+				var p := Vector3(hit.x, hit.y, hit.z)
+				var up := nrm[int(hit.w)].lerp(Vector3.UP, 0.30)
+				p.y += (0.0038 + 0.002 * sin(PI * v)) * _unit
+				_point(p, up, int(hit.w), Part.STRAP, u, v)
+			if j > 0:
+				_join(first + 13 * (j - 1), 13, false)
+	var pin := _surface(0.207, 0.465)
+	if pin.w < 0.0:
+		return
+	var center := Vector3(pin.x, pin.y, pin.z)
+	var ref := int(pin.w)
+	var axis := nrm[ref].lerp(Vector3.UP, 0.2).normalized()
+	var lateral := axis.cross(Vector3.BACK).normalized()
+	var base := pos.size()
+	for row in 4:
+		var h := float([0.001, 0.007, 0.011, 0.0115][row])
+		var radius := float([0.014, 0.013, 0.0105, 0.0001][row])
+		for k in 20:
+			var a := TAU * k / 20.0
+			var radial := lateral * cos(a) + axis.cross(lateral) * sin(a)
+			var p := center + _unit * (axis * h + radial * radius)
+			_point(p, axis.lerp(radial, 1.0 - smoothstep(1, 3, row)), ref, Part.DIAL, k / 20.0, row / 3.0)
+		if row > 0:
+			_join(base + 20 * (row - 1), 20)
+
+
+func _laces() -> void:
 	var rows: Array[PackedVector4Array] = []
 	# Aba acolchoada que acompanha a curvatura entre os ilhoses.
 	for j in ROWS + 2:
@@ -354,7 +444,7 @@ func _strand(path: PackedVector3Array, refs: PackedInt32Array, axis := Vector3.U
 		var ref := refs[i]
 		for j in 6:
 			var arc := TAU * j / 6.0
-			var p := path[i] + (across * cos(arc) * 0.00195 + up * sin(arc) * 0.0012) * _unit
+			var p := path[i] + (across * cos(arc) * _lace_width + up * sin(arc) * 0.0012) * _unit
 			_point(p, across * cos(arc) + up * 1.4 * sin(arc), ref, Part.CORD, float(i) / (path.size() - 1), j / 6.0)
 		if i > 0:
 			_join(start + 6 * (i - 1), 6)

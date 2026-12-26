@@ -212,7 +212,7 @@ static func tick() -> void:
 		for p: Dictionary in a.cloth["p"]:
 			var fabric: Vector3 = p["fabric"]
 			var pc := PackedByteArray()
-			pc.resize(64)
+			pc.resize(80)
 			pc.encode_u32(0, p["n"])
 			pc.encode_u32(4, int(r[2]) * STRIDE)
 			pc.encode_u32(12, 1 if a.cloth["fresh"] else 0)
@@ -226,14 +226,20 @@ static func tick() -> void:
 			pc.encode_float(44, 9.8)
 			pc.encode_float(48, fabric.x)
 			pc.encode_float(52, fabric.y)
-			pc.encode_float(56, clampf(maxf(a.suor, water) * fabric.z, 0.0, 1.0))
+			pc.encode_float(56, fabric.z)
 			pc.encode_float(60, water)
+			# O mapa de contato usa as medidas do próprio molde. Desta
+			# forma a manga permanece solta enquanto as costas umedecem.
+			pc.encode_float(64, clampf(a.suor, 0.0, 1.0))
+			pc.encode_float(68, float(a.body["L"]["crotch"]))
+			pc.encode_float(72, float(a.body["L"]["torso"]))
+			pc.encode_float(76, a.height() / 1.75)
 			jobs.append([p["set"], pc, ceili(int(p["n"]) / 64.0)])
 	for s: int in [0, 1, 2, 1, 2, 1, 2, 1, 2, 3]:
 		for job: Array in jobs:
 			job[1].encode_u32(8, s)
 			_rd.compute_list_bind_uniform_set(cl, job[0], 0)
-			_rd.compute_list_set_push_constant(cl, job[1], 64)
+			_rd.compute_list_set_push_constant(cl, job[1], 80)
 			_rd.compute_list_dispatch(cl, job[2], 1, 1)
 		_rd.compute_list_add_barrier(cl)
 	_rd.compute_list_end()
