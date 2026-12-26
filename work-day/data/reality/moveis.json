@@ -2207,10 +2207,15 @@
     "tag": "treinar",
     "p": [
      0,
-     1.1
+     0.2
     ],
-    "giro": 180,
-    "pose": "treinar"
+    "giro": 0,
+    "pose": "supino",
+    "assento": 0.495,
+    "entrada": [
+     0,
+     0.95
+    ]
    }
   ]
  },

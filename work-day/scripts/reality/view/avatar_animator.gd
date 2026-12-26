@@ -9,7 +9,7 @@ const React = preload("res://scripts/reality/view/avatar_react.gd")
 const Acts = preload("res://scripts/reality/view/avatar_acts.gd")
 const Gaze = preload("res://scripts/reality/view/avatar_gaze.gd")
 const SEATED := ["sentado_triste", "sentado_borda", "jogar_cartas", "sentado_rindo", "sentado_falando"]
-const LYING := ["dormir", "deitado", "sol", "deitado_junto", "abdominal"]
+const LYING := ["dormir", "deitado", "sol", "deitado_junto", "abdominal", "supino"]
 var voice := -1.0                  # abertura da boca pela voz (0..1); -1 = sem som por perto
 var _voice_x := 0.0
 var _voice_slow := 0.0             # ênfase: volume da voz sem as sílabas
@@ -286,7 +286,7 @@ func _skirt_step(rots: Array, dt: float) -> void:
 
 
 func muscle_step(dt: float) -> void:
-	effort = move_toward(effort, 1.0 if pose in ["treinar", "saco", "prova_segurar", "abdominal"] or str(pair.get("kind", "")) in ["empurrao", "cara_a_cara"] else 0.45, dt * 1.5)
+	effort = move_toward(effort, 1.0 if pose in ["treinar", "saco", "prova_segurar", "abdominal", "supino"] or str(pair.get("kind", "")) in ["empurrao", "cara_a_cara"] else 0.45, dt * 1.5)
 	for s in 2:
 		var ang := sk.get_bone_pose_rotation(B.ANTEBRACO_E if s == 0 else B.ANTEBRACO_D).get_angle()
 		flex[s] = lerpf(flex[s], smoothstep(0.45, 2.0, ang) * effort, 1.0 - exp(-9.0 * dt))

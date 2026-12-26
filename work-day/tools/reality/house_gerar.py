@@ -130,7 +130,7 @@ rec("r_camera_estudio", "r_camera_estudio", {"corpo": "metal_preto"}, [(-.3, -.3
 rec("r_esteira", "r_esteira", {"corpo": "metal_preto", "lona": "piso_borracha", "cor": liso("#f25c3a", .35)}, [(-.42, -.95, .42, .95)],
     [vaga("esteira", (0, -.12), 0, "esteira", .17, (0, -1.3))])
 rec("r_bicicleta", "r_bicicleta", {"corpo": "metal_preto", "cor": liso("#f25c3a", .35)}, [(-.28, -.6, .28, .6)], [vaga("treinar", (0, -.27), 0, "bicicleta", .97, (0, -.95))])
-rec("r_banco_supino", "r_banco_supino", {"corpo": "metal_preto", "estofado": "couro_preto", "peso": "metal_grafite"}, [(-.75, -.75, .75, .65)], [vaga("treinar", (0, 1.1), 180, "treinar")])
+rec("r_banco_supino", "r_banco_supino", {"corpo": "metal_preto", "estofado": "couro_preto", "peso": "metal_grafite"}, [(-.75, -.75, .75, .65)], [vaga("treinar", (0, .2), 0, "supino", .495, (0, .95))])
 rec("r_halteres", "r_halteres", {"corpo": "metal_preto", "peso": "metal_grafite", "cor": liso("#f25c3a", .35)}, [(-.9, -.28, .9, .28)],
     [vaga("treinar", (-.5, .85), 0, "treinar"), vaga("treinar", (.5, .85), 0, "treinar")])
 rec("r_colchonete", "r_colchonete", {"tapete": liso("#7a3fa0", .8)}, [], [vaga("treinar", (0, 0), 0, "abdominal", .05, (0, 0))])
@@ -221,7 +221,7 @@ assert len(planta) == D
 
 salas = {
     "S": {"nome": "Sala", "piso": {"p": "madeira", "a": "#b39470", "b": "#8c6d4b", "s": 1.4, "r": .36, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#e9d3b0", "s": .6, "bump": .3}, "luz": "#ffdcb0"},
-    "K": {"nome": "Cozinha", "piso": {"p": "ladrilho_hidraulico", "a": "#d6c4a0", "b": "#256560", "s": .4, "r": .4}, "parede": {"p": "reboco", "a": "#e8c98f", "s": .6, "bump": .3}, "luz": "#ffe6c4"},
+    "K": {"nome": "Cozinha", "piso": {"p": "ladrilho_hidraulico", "a": "#e8dcc4", "b": "#2c6f6b", "s": .4, "r": .4}, "parede": {"p": "reboco", "a": "#e8c98f", "s": .6, "bump": .3}, "luz": "#ffe6c4"},
     "J": {"nome": "Sala de jantar", "piso": {"p": "madeira", "a": "#b39470", "b": "#8c6d4b", "s": 1.4, "r": .36, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#cf6a48", "s": .6, "bump": .3}, "luz": "#ffd6a4"},
     "A": {"nome": "Quarto Areia", "piso": {"p": "madeira", "a": "#d2ad7e", "b": "#a37d50", "s": 1.2, "r": .42, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#eeb98a", "s": .6, "bump": .3}, "luz": "#ffd2a0", "tema": "areia"},
     "B": {"nome": "Quarto Mata", "piso": {"p": "madeira", "a": "#8b6039", "b": "#5b3b20", "s": 1.2, "r": .42, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#4f8a63", "s": .6, "bump": .3}, "luz": "#ffe0b0", "tema": "mata"},
@@ -375,7 +375,7 @@ por("r_mesa_canto", 22.1, 18.55); por("r_mesa_canto", 28.1, 18.55); por("r_plant
 roda(4, 18.0, 19.9); roda(5, 25.4, 19.7); roda(3, 32.6, 19.8)
 
 # --- jardim
-por("r_ducha", 22.2, 35.3, 180); por("r_varal", 1.0, 19.6, 90); por("r_canteiro", 2.8, 20.6, 180); por("r_limpeza", 4.3, 18.7, 180)
+por("r_varal", 1.0, 19.6, 90); por("r_canteiro", 2.8, 20.6, 180); por("r_limpeza", 4.3, 18.7, 180)
 por("r_canteiro", 41.0, 20.6, 180); por("r_banco", 43.6, 19.5, 270); por("r_arvore", 37.0, 20.2); por("r_canteiro", 37.8, 18.35, 0) if False else None
 por("r_fogueira", 22.5, 23.0, 0, "fogueira")
 por("r_rede", 16.6, 22.2, 0); por("r_rede", 28.3, 23.9, 0, mat={"poste": "tronco", "pano": tecido("#e2513f", "#f3e3c8")})
@@ -447,7 +447,7 @@ cam("secreto_b", "Secreto, do fundo", "X", [39.6, 2.65, 2.4], [36.0, .7, 5.0], 7
 cam("corredor_a", "Corredor, oeste", "H", [.4, 2.6, 8.0], [9.0, 1.2, 8.0], 62)
 cam("corredor_b", "Corredor, porta da casa", "H", [30.0, 2.6, 8.6], [42.0, 1.1, 8.0], 56)
 cam("varanda_a", "Varanda, oeste", "E", [5.6, 2.5, 20.3], [14.0, .7, 19.4], 60)
-cam("varanda_b", "Varanda, leste", "E", [34.1, 2.5, 20.5], [25.0, .7, 19.3], 50)
+cam("varanda_b", "Varanda, leste", "E", [34.1, 2.5, 20.5], [26.0, .7, 19.3], 50)
 cam("jardim_a", "Jardim, fogueira", "G", [30.5, 3.3, 22.1], [21.6, .4, 23.9], 60)
 cam("jardim_b", "Jardim, da festa", "G", [14.4, 3.4, 25.6], [22.6, .6, 21.8], 62)
 cam("jardim_c", "Jardim, fachada", "G", [22.4, 4.6, 34.6], [22.4, 1.0, 21.0], 62)
@@ -455,13 +455,14 @@ cam("piscina_a", "Piscina, geral", "P", [16.4, 3.8, 33.8], [24.4, .0, 28.6], 64)
 cam("piscina_b", "Piscina, espreguiçadeiras", "P", [18.0, 3.0, 25.4], [28.6, .1, 30.4], 60)
 cam("piscina_c", "Piscina, água", "P", [26.4, 1.1, 33.3], [20.6, -.1, 28.4], 58)
 cam("piscina_d", "Piscina, para a casa", "P", [29.0, 4.0, 33.8], [20.4, .4, 25.6], 62)
-cam("festa_a", "Festa, pista", "F", [10.4, 3.7, 21.4], [6.2, .5, 29.4], 64)
-cam("festa_b", "Festa, palco", "F", [13.5, 2.9, 30.0], [3.0, 1.0, 27.8], 58)
-cam("festa_c", "Festa, bar", "F", [4.0, 2.9, 22.8], [8.4, .7, 34.0], 58)
-cam("prova_a", "Provas, geral", "R", [34.2, 4.4, 21.5], [38.4, .2, 30.8], 66)
+cam("festa_a", "Festa, pista", "F", [13.4, 3.8, 21.8], [6.0, .8, 29.0], 64)
+cam("festa_b", "Festa, palco", "F", [13.4, 2.8, 33.4], [3.0, 1.0, 27.4], 58)
+cam("festa_c", "Festa, bar", "F", [2.4, 2.8, 24.0], [8.8, .9, 34.0], 58)
+cam("prova_a", "Provas, geral", "R", [31.5, 4.6, 21.5], [38.8, .4, 30.4], 66)
 cam("prova_b", "Provas, do painel", "R", [43.4, 4.0, 35.0], [36.0, .6, 26.0], 66)
 cam("prova_c", "Provas, frente", "R", [37.5, 2.6, 34.6], [37.5, 1.2, 24.0], 60)
 
+por("r_ducha", 22.2, 35.3, 180)
 aberto = ["JK", "JS", "EG", "FG", "GP", "EF"]
 vidro = ["ES", "EJ", "EK", "GM", "MS"]
 casa = {

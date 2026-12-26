@@ -943,8 +943,10 @@ void scalp_skin(float along, vec2 suv, float px, vec3 paint, inout vec3 c, inout
 	vec2 id = floor(q);
 	vec2 o = vec2(hash12(id), hash12(id + 3.3)) * 0.6 + 0.2;
 	float dots = (1.0 - smoothstep(0.10, 0.34, length(fract(q) - o))) * near;
-	c = mix(c, paint, k * 0.7);
-	c *= 1.0 - k * mix(0.30, 0.16 + 0.58 * dots, near);
+	// cabelo descolorido em pele escura: a raiz é mais clara que a pele, então o ponto não escurece
+	float pale = smoothstep(0.02, 0.14, dot(paint - c, vec3(0.2126, 0.7152, 0.0722)));
+	c = mix(c, paint, k * mix(0.7, 0.92, pale));
+	c *= 1.0 - k * mix(0.30, 0.16 + 0.58 * dots, near) * (1.0 - 0.78 * pale);
 	rough = mix(rough, 0.72, k);
 	spec = mix(spec, 0.20, k);
 }

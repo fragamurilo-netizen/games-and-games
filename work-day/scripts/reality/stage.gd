@@ -105,7 +105,7 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 	if not p.act.is_empty():
 		var a: Dictionary = Defs.db().ativ_by.get(p.act["id"], {})
 		base = a.get("pose", base)
-		if tag == "treinar" and slot.get("pose", "") in ["saco", "bicicleta", "abdominal"]:
+		if tag == "treinar" and slot.get("pose", "") in ["saco", "bicicleta", "abdominal", "supino"]:
 			base = slot["pose"]
 			st["seat"] = float(slot.get("seat", 0.05))
 		if base == "banho":

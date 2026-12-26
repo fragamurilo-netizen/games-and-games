@@ -124,8 +124,8 @@ static func dye(p: Dictionary, rng: RandomNumberGenerator) -> void:
 		return
 	var id := str(p["cabelo"])
 	if sexo == "m":
-		if idade < 34 and b >= 0.6 and id in T["nevou"] and rng.randf() < 0.22:
-			p["cabelo_cor"] = "#d8c79a"        # nevou
+		if idade < 34 and b >= 0.6 and id in T["nevou"] and rng.randf() < 0.10:
+			p["cabelo_cor"] = "#cdb98c"        # nevou
 		return
 	if rng.randf() > float(T["chance"]["f"]) * (0.6 + 0.9 * b):
 		return

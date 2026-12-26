@@ -10,7 +10,7 @@ const Wardrobe = preload("res://scripts/reality/view/avatar_wardrobe.gd")
 const Portrait = preload("res://scripts/reality/view/portrait.gd")
 const POSES := ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir", "andar", "apontar", "espelho", "banho", "celebrar",
 	"dj", "cozinhar", "lavar_louca", "escovar", "limpar", "lavar_roupa", "beber", "treinar", "esteira", "prova_equilibrio", "prova_segurar",
-	"sentado", "sentado_falando", "sentado_triste", "comer", "relaxar", "sentado_borda", "jogar_cartas", "dormir", "deitado", "sol", "nadar", "boiar", "saco", "bicicleta", "abdominal", "deitado_junto", "fumar", "vomitar"]
+	"sentado", "sentado_falando", "sentado_triste", "comer", "relaxar", "sentado_borda", "jogar_cartas", "dormir", "deitado", "sol", "nadar", "boiar", "saco", "bicicleta", "abdominal", "supino", "deitado_junto", "fumar", "vomitar"]
 const SKIN := ["normal", "suado", "molhado", "bronzeado", "queimado", "bronze+agua"]
 const PAIRS := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "discussao", "high_five", "maos_dadas", "sussurrar", "beijo_longo", "agarrado", "cara_a_cara", "empurrao", "copo_na_cara", "separar", "cocegas", "cafune", "beijo_rosto", "tapinha", "tapa"]
 const DANCES := ["samba", "funk", "forro", "sertanejo", "eletronica", "timido", "animado", "desajeitado"]
@@ -190,6 +190,12 @@ func _creator(kind: String) -> void:
 				p["cabelo"] = id
 				p["cabeca"] = ""
 				p["cabelo_cor"] = ["#2b1d15", "#6e4a2c", "#14100e", "#a97142", "#7a341c", "#e2c98f"][k % 6]
+				if args.has("cor"):      # --cor=#cdb98c --escura=1: o caso difícil, fio claro em pele retinta
+					p["cabelo_cor"] = str(args["cor"])
+				if args.has("escura"):
+					ps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["melanina"]) > float(b["melanina"]))
+					p = (ps[0] as Dictionary).duplicate(true)
+					p.merge({"cabelo": id, "cabeca": "", "cabelo_cor": str(args.get("cor", "#14100e"))}, true)
 				list.append([p, id, "neutro", 0.0])
 				k += 1
 		"chapeus":
@@ -396,13 +402,13 @@ func _stage() -> void:
 					tag = str(list[i])
 					if pose in ["nadar", "boiar", "sol", "sentado_borda", "banho"]:
 						a.set_outfit("banho")
-					elif pose in ["treinar", "esteira", "saco", "bicicleta", "abdominal"]:
+					elif pose in ["treinar", "esteira", "saco", "bicicleta", "abdominal", "supino"]:
 						a.set_outfit("treino")
 					elif pose in ["prova_equilibrio", "prova_segurar"]:
 						a.set_outfit("prova")
 					elif pose in ["dormir", "deitado", "deitado_junto"]:
 						a.set_outfit("pijama")
-					if pose in ["dormir", "deitado", "sol", "nadar", "boiar", "abdominal", "deitado_junto"] and args["rot"] == "0":
+					if pose in ["dormir", "deitado", "sol", "nadar", "boiar", "abdominal", "supino", "deitado_junto"] and args["rot"] == "0":
 						st["yaw"] = 1.25
 					if pose in ["conversar", "discutir", "sentado_falando"]:
 						st["talking"] = true
@@ -410,7 +416,7 @@ func _stage() -> void:
 						st["cover"] = true
 					if pose == "bicicleta":
 						st["seat"] = 0.97
-					if pose in ["dormir", "deitado", "sol", "abdominal", "deitado_junto"]:
+					if pose in ["dormir", "deitado", "sol", "abdominal", "supino", "deitado_junto"]:
 						st["seat"] = 0.45
 						_block(Vector3(0.9, 0.45, 1.95), at + Vector3(0, 0.225, 0), Color(0.75, 0.74, 0.78))
 						(world.get_child(world.get_child_count() - 1) as Node3D).rotation.y = float(st["yaw"])

@@ -21,7 +21,7 @@ const CHAIR_STEP := 0.30           # para na frente da cadeira e recua ao sentar
 const DEFAULTS := {"pos": Vector3.ZERO, "yaw": 0.0, "pose": "em_pe", "moving": false, "visible": true, "talking": false,
 	"emotion": "neutro", "emo_w": 0.0, "energy": 0.8, "stress": 0.2, "seat": -1.0, "prop": "", "look_at": Vector3.INF, "sweat": 0.0,
 	"drunk": 0.0, "warp": false, "pair": {}, "door": Vector3.INF}
-const SEAT_H := {"sentado_borda": 0.0, "dormir": 0.5, "deitado": 0.5, "sol": 0.36, "deitado_junto": 0.56, "abdominal": 0.05}
+const SEAT_H := {"sentado_borda": 0.0, "dormir": 0.5, "deitado": 0.5, "sol": 0.36, "deitado_junto": 0.56, "abdominal": 0.05, "supino": 0.495}
 
 static var view_cam: Camera3D = null
 ## Distâncias (m) em que a animação passa a pular quadros e em que o rosto desliga.
