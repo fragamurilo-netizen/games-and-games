@@ -173,5 +173,10 @@ void light() {
 	float s2 = pow(sqrt(max(1.0 - b * b, 0.0)), 24.0);
 	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.62 + 0.006) * s2 * 0.48) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás
-	SPECULAR_LIGHT += tinta * pow(clamp(dot(-LIGHT, VIEW), 0.0, 1.0), 5.0) * 0.8 * ATTENUATION * LIGHT_COLOR / PI;
+	// O pigmento absorve mais azul do que vermelho. Na contraluz
+	// o contorno das pontas transmite mais luz que a raiz compacta.
+	float halo = smoothstep(0.08, 0.89, fio.y) * smoothstep(0.09, 0.57, fio.z);
+	float back = pow(clamp(dot(-LIGHT, VIEW), 0.0, 1.0), 5.0);
+	vec3 transmitted = sqrt(max(tinta, vec3(0.0))) * vec3(0.40, 0.28, 0.22);
+	SPECULAR_LIGHT += mix(tinta * 0.50, transmitted, halo) * back * (1.0 - 0.43 * sheen) * ATTENUATION * LIGHT_COLOR / PI;
 }

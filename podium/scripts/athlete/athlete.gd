@@ -326,6 +326,10 @@ func locomote(c: String, spd: float) -> void:
 		var ph := 0.0
 		if mode == 0 and clip_loop and Clips.stride(clip) > 0.5 and Clips.stride(c) > 0.5:
 			ph = fposmod(clip_t / Clips.length(clip), 1.0)
+			if Manner.LEFT_SWING.has(c) and Manner.LEFT_SWING.has(clip):
+				# As tomadas não começam no mesmo pé. Alinha a perna
+				# livre antes de transferir o embalo para o ciclo seguinte.
+				ph = fposmod(ph + float(Manner.LEFT_SWING[c]) - float(Manner.LEFT_SWING[clip]) + (0.5 if mirror else 0.0), 1.0)
 		play(c, {"blend": 0.22, "from": ph * Clips.length(c)})
 	speed = spd
 
@@ -364,6 +368,7 @@ func drive(v: Vector3, want: Vector3, turn := 0.0) -> void:
 	_dw = Vector2(w.x, w.z)
 	_dturn = clampf(turn * 0.33, -2.2, 2.2)
 	if mode != 3:
+		manner._tracking = false
 		_straight = false
 		_snap(0.24)
 		mode = 3
@@ -465,6 +470,8 @@ func _step_drive(dt: float) -> void:
 		pose.hip = Quaternion(Vector3.UP, _s_twist) * pose.hip
 		pose.q[1] = Quaternion(Vector3.UP, -_s_twist * 0.5) * pose.q[1]
 		pose.q[2] = Quaternion(Vector3.UP, -_s_twist * 0.5) * pose.q[2]
+	# A guarda e o gesto técnico ainda prevalecem sobre os braços livres.
+	manner.field_stride(self, dt)
 	_guard_now = move_toward(_guard_now, guard_w if not guard.is_empty() else 0.0, dt * 4.0)
 	if _guard_now > 0.02:
 		solve_rig(guard, _tmp)
@@ -617,8 +624,8 @@ func _step(dt: float) -> void:
 				_stand(float(STAND[clip]))
 			elif stride_k > 1.001 and (clip == "corrida" or clip == "corrida_leve"):
 				_stretch(stride_k)
-			if clip == "corrida" and not root_motion:
-				manner.sprint(self, _stride_speed(), clip_t, mirror)
+			if clip in ["corrida", "corrida_leve"] and not root_motion:
+				manner.sprint(self, _stride_speed(), clip_t, mirror, clip)
 		1:
 			solve_rig(_breath(rig, dt), pose)
 		2:
@@ -666,7 +673,9 @@ func _step(dt: float) -> void:
 ## Em apresentações e treinos na esteira a raiz pode ficar parada.
 ## A passada gravada conserva sua velocidade mesmo sem deslocamento.
 func _stride_speed() -> float:
-	if mode == 0 and clip == "corrida" and not root_motion:
+	if mode == 3:
+		return _dv.length()
+	if mode == 0 and clip in ["corrida", "corrida_leve"] and not root_motion:
 		return absf(speed) * stride_k * Clips.stride(clip) * hip_h / Clips.length(clip)
 	return Vector2(_nv.x, _nv.z).length()
 

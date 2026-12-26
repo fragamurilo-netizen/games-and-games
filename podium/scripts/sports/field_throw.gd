@@ -525,14 +525,14 @@ func _release() -> void:
 	slow = 0.5
 	Sfx.play("vento_passa", 0.9)
 	a.ik = {}
-	a.grip = [0.3, 0.1]
+	a.layers.erase(2)
 	a.rotation.y = PI / 2
 	a.play_keys(_release_keys(a), {"blend": 0.08})
 	from = a.position + Vector3(0.7, float(c["h"]) + (0.1 if kind == "dardo" else 0.0), 0)
 	var att := ang + tilt * TILT
 	fs = FieldFly.start(from, v, clampf(ang, 8.0, 68.0), dir_err, att)
 	facc = 0.0
-	fly = -0.08
+	fly = -_hand_time()
 	dist = 0.0
 	last_az = dir_err
 	bal = 0
@@ -592,11 +592,34 @@ func _chain(p: Vector3, e: Vector3) -> void:
 	chain.mesh = b.mesh()
 
 
+## Instante da extensão máxima na sequência de cada implemento.
+func _hand_time() -> float:
+	return 0.15 if kind == "dardo" else (0.16 if kind == "peso" else 0.17)
+
+
+## Corrige a distância entre a mão real (varia por envergadura) e
+## a referência da prova. A correção termina antes da medição do voo.
+static func detach(state: Dictionary, hand: Vector3) -> void:
+	var delta := hand - (state["p"] as Vector3)
+	if delta.is_finite() and delta.length_squared() < 12.25:
+		state["grip_offset"] = delta
+
+
+static func implement_position(state: Dictionary, elapsed: float) -> Vector3:
+	var start: Vector3 = state.get("grip_offset", Vector3.ZERO)
+	return (state["p"] as Vector3) + start * (1.0 - smoothstep(0.0, 0.16, elapsed))
+
+
+func _opening(a: Athlete, prop: Node3D, state: Dictionary) -> void:
+	a.grip = [0.23, 0.06]
+	if draw_anim:
+		detach(state, prop.global_position)
+
+
 ## Coloca o implemento conforme o estado do voo.
 func _pose_item(n: Node3D, s: Dictionary, tt: float) -> void:
-	var p: Vector3 = s["p"]
 	var v: Vector3 = s["v"]
-	n.global_position = p
+	n.global_position = implement_position(s, tt)
 	var yaw := atan2(v.x, v.z)
 	if kind == "disco":
 		n.global_basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -float(s["att"])) * Basis(Vector3.UP, tt * 30.0)
@@ -605,11 +628,15 @@ func _pose_item(n: Node3D, s: Dictionary, tt: float) -> void:
 
 
 func _follow(dt: float) -> void:
+	var held := fly < 0.0
 	fly += dt
-	if fly < 0.0:
-		if kind != "martelo":
+	if held:
+		if draw_anim:
 			_hold_item()
-		return
+		if fly < 0.0:
+			return
+		_opening(A(), item, fs)
+		dt = fly
 	if slow < 1.0 and fly > 0.12:
 		slow = 1.0
 	# ficar no círculo: um toque logo depois de soltar troca os pés e freia o corpo
@@ -645,11 +672,13 @@ func _follow(dt: float) -> void:
 			landed = true
 	var pp: Vector3 = fs["p"]
 	_pose_item(item, fs, float(fs["t"]))
-	trail.push(pp, cam.position)
+	trail.push(item.global_position, cam.position)
 	if kind == "martelo":
+		pp = item.global_position
 		var vv: Vector3 = fs["v"]
 		var back := -vv.normalized() if vv.length() > 0.5 else Vector3.DOWN
 		_chain(pp + (back + Vector3(sin(fly * 9), cos(fly * 9), 0) * 0.3).normalized() * 1.1, pp)
+	pp = fs["p"]
 	dist = maxf(0.0, Vector2(pp.x - Cn.x, pp.z).length() - float(c["r"]))
 	if landed:
 		_land()
@@ -737,7 +766,7 @@ func _foul(n: String) -> void:
 func _rival_turn(i: int) -> void:
 	st = "rival"
 	rv_i = i
-	rv_t = -0.25
+	rv_t = -_hand_time()
 	_new_wind()
 	var m := rival_mark(i)
 	rv_note = ""
@@ -760,7 +789,7 @@ func _rival_turn(i: int) -> void:
 	if chain != null:
 		chain.visible = false
 	var a := ath[i]
-	a.position = O + (Vector3(0.4, 0, 0) if kind != "dardo" else Vector3(-2.4, 0, 0))
+	a.position = O + (Vector3(0.4, 0, 0) if kind != "dardo" else Vector3(_lead() - float(c["r"]) - 0.70, 0, 0))
 	a.rotation.y = PI / 2
 	a.play_keys(_release_keys(a), {"blend": 0.0})
 	var p0 := Cn + Vector3(_lead(), h, 0)
@@ -770,10 +799,24 @@ func _rival_turn(i: int) -> void:
 	facc = 0.0
 	item_r.visible = true
 	item_r.global_position = p0
+	a.grip = [1.0,1.0] if kind == "martelo" else [0.18,0.84]
+	if draw_anim:
+		_rival_hand(a)
 	trail.clear()
 	_field_board(i, "")
 	_ump_pose(0)
 	note("rival %s" % people[i]["pais"])
+
+
+func _rival_hand(a: Athlete) -> void:
+	a.repose()
+	var palm := a.palm(1)
+	if kind == "martelo":
+		var grip := 0.5 * (palm + a.palm(0))
+		palm = grip + (grip - a.bone_pos(Athlete.Bn.PEITO)).normalized() * 1.15
+	item_r.global_position = palm + Vector3.UP * (-0.03 if kind == "disco" else 0.02)
+	if kind == "dardo":
+		item_r.global_basis = Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -float(rv_s["att"]))
 
 
 func _rival_fly(dt: float) -> void:
@@ -781,9 +824,19 @@ func _rival_fly(dt: float) -> void:
 		return
 	var fast := Ctl.held("a")
 	var k := (3.4 if kind == "peso" else 4.4) * (2.5 if fast else 1.0)
-	rv_t += dt * (k if rv_t >= 0.0 else (3.0 if fast else 1.0))
 	if rv_t < 0.0:
-		return
+		var thrower := ath[rv_i]
+		thrower.key_speed = 3.0 if fast else 1.0
+		rv_t += dt * thrower.key_speed
+		if draw_anim:
+			_rival_hand(thrower)
+		if rv_t < 0.0:
+			return
+		dt = rv_t / thrower.key_speed
+		thrower.key_speed = 1.0
+		_opening(thrower, item_r, rv_s)
+		rv_t = 0.0
+	rv_t += dt * k
 	facc += dt * k
 	var down := false
 	while facc >= FieldFly.DT and not down:
@@ -796,7 +849,7 @@ func _rival_fly(dt: float) -> void:
 			rv_note = "BATEU NA GAIOLA"
 		down = p.y <= 0.05
 	_pose_item(item_r, rv_s, float(rv_s["t"]))
-	trail.push(rv_s["p"], cam.position)
+	trail.push(item_r.global_position, cam.position)
 	if not down:
 		return
 	var lp: Vector3 = rv_s["p"]

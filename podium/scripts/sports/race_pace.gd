@@ -2,6 +2,7 @@ extends Sport
 ## Provas de resistência: dosar o esforço, andar no vácuo, escolher a hora do ataque.
 ## 800 m, maratona, maratona aquática, ciclismo de estrada, keirin e triatlo.
 
+const Rider = preload("res://scripts/sports/rider_pose.gd")
 const INFO := {
 	# modo: V crítica (m/s, homem), distância mínima atrás de alguém, desconto no vácuo, passo lateral
 	"run": {"gap": 1.15, "draft": 0.88, "side": 1.7},
@@ -20,6 +21,7 @@ var _sea_dt := 0.0
 var sea: Sea                       # mar com ondas de verdade nas águas abertas e no triatlo
 var fx: Array = []
 var motor: Node3D                  # moto-guia do keirin
+var guide: Athlete
 var motor_s := 6.0
 var T := 100.0                     # duração prevista
 var clockK := 1.0
@@ -194,7 +196,9 @@ func _derny() -> void:
 	var p := Person.create("USA", "m", "tecnico", rng)
 	var a := Cast.make(p, "arbitro")
 	motor.add_child(a)
-	a.set_rig(Moves.bike(a, 0.2, Gear.BIKES["estrada"], 0.0, 0.0), 0.0)
+	guide = a
+	a.set_rig(Rider.cycle(a, 0.2, "pista", 0.0, 0.34), 0.0)
+	Gear.spin(b, "pista", 0.0, 0.2)
 	a.set_process(false)
 	a.advance(0.0)
 	Gear.helmet(a, "bike", Color("#22252d"))
@@ -540,7 +544,10 @@ func _motor(dt: float) -> void:
 	if off > 3.0:
 		motor.visible = false
 	elif Sport.draw_anim:
-		Gear.spin(motor.get_child(0), "pista", motor_s, motor_s * 0.1)
+		var phase := motor_s * 0.1
+		Gear.spin(motor.get_child(0), "pista", motor_s, phase)
+		guide.set_rig(Rider.cycle(guide, phase, "pista", 0.0, 0.34))
+		guide.advance(dt)
 
 
 func _crossed(i: int) -> void:
@@ -580,6 +587,7 @@ func _place(i: int, dt: float) -> void:
 			if r.has("bike"):
 				(r["bike"] as Node3D).visible = false
 				(r["hel"] as Node3D).visible = false
+				a.grip = [0.3, 0.3]
 			if float(r["done"]) > 0.0 and not a.reacting() and v < 4.5:
 				a.celebrate(int(r.get("place", 9)), people.size(), 0.95)
 			a.run_at(v)
@@ -591,7 +599,7 @@ func _place(i: int, dt: float) -> void:
 			var grade := t.basis.z.y
 			r["ph"] += v * dt / (7.2 if kind != "keirin" else 7.9) / clampf(1.0 - grade * 3.0, 0.5, 1.3)
 			var stand := clampf(sp + clampf(grade * 8.0 - 0.3, 0, 0.8), 0, 1)
-			a.set_rig(Moves.bike(a, float(r["ph"]), Gear.BIKES[r["bk"]], stand * (0.8 if kind != "keirin" else 0.45), 0.5 + 0.5 * float(r["eff"])), 0.3)
+			a.set_rig(Rider.cycle(a, float(r["ph"]), r["bk"], stand * (0.8 if kind != "keirin" else 0.45), 0.5 + 0.5 * float(r["eff"])), 0.3)
 			Gear.spin(r["bike"], r["bk"], float(r["s"]), float(r["ph"]))
 			var lean := 0.0
 			if not S.has("velo"):

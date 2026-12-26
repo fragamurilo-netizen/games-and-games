@@ -4,6 +4,7 @@ extends Sport
 ## O relevo empurra e segura: quem comprime na descida e alivia na subida ganha velocidade sem pedalar.
 ## {a} segurado comprime (bombeia), solto na crista salta. {b} pedala forte e gasta energia. {left}{right} muda de linha.
 
+const Rider = preload("res://scripts/sports/rider_pose.gd")
 const G := 9.8
 
 var tipo := "bmx"
@@ -630,13 +631,24 @@ func _place(i: int, dt: float) -> void:
 	r["ph"] = float(r["ph"]) + (v * dt / (4.6 if tipo == "bmx" else 4.0) if pedal else 0.0)
 	var ph := float(r["ph"])
 	if not pedal:
-		ph = roundf(ph * 2.0) * 0.5 + 0.25
-	var rig := Moves.bike(a, ph, Gear.BIKES[bk], 1.0 if tipo == "bmx" or not pedal or sl > 0.1 else 0.25, 0.3)
+		ph = Rider.coast(ph, dt)
+		r["ph"] = ph
+	var rig := Rider.cycle(a, ph, bk, 1.0 if tipo == "bmx" or not pedal or sl > 0.1 else 0.25, 0.3, bike.basis)
 	var lo := float(r["low"])
 	rig["hip"] += Vector3(0,-0.02,0.115*float(r["pitch"])-0.10*float(r["brake"]))
 	var k := a.hip_h / 0.95
 	rig["hip"] = (rig["hip"] as Vector3) + Vector3(0, -0.24 * lo, -0.16 * lo - 0.10 * maxf(0.0, -float(r["tilt"]))) * k
 	rig["rot"] = (rig["rot"] as Vector3) + Vector3(14.0 * lo, 0, 0)
+	var whip := float(r["whip"])
+	# O quadro inclina em torno do movimento central, debaixo das
+	# pernas. O quadril acompanha parte da torção, o olhar fica na pista.
+	var pivot := Vector3.UP * float(Gear.BIKES[bk]["bb"])
+	bike.position = pivot - bike.basis * pivot
+	for joint: String in ["fl", "fr", "hl", "hr"]:
+		rig[joint] += bike.position
+	rig.rot += Vector3(0, 18.0 * whip, 12.0 * whip)
+	rig.spine += Vector3(0, -8.0 * whip, -5.0 * whip)
+	rig.head += Vector3(0, -9.0 * whip, -6.0 * whip)
 	a.set_rig(rig, 0.16)
 	Gear.spin(bike, bk, float(r["roll"]), ph)
 

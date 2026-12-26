@@ -17,6 +17,7 @@ var _wait := 0.0
 var _feet := {}
 var _bodies := {}
 var _hooves := {}
+var _residue := {}
 var terrain: Callable
 var _loose: Dictionary[int, float] = {}
 var _settling := false
@@ -214,6 +215,25 @@ func _dirty_kit(a: Athlete, amount: float, limit := 1.0) -> void:
 		a.set_sand(lerpf(a.sand, limit, clampf(amount, 0.0, 1.0)))
 
 
+## A parte solta se desprende com o movimento. Parte dos grãos fica
+## retida nas fibras e na pele úmida, inclusive depois de sair da caixa.
+func _shake_off(a: Athlete, side: int, p: Vector3, velocity: Vector3, dt: float) -> void:
+	if a.sand < 0.01 or velocity.length_squared() < 1.0:
+		return
+	var water := clampf(maxf(a.suor, float(a.body.get("cloth_water", 0.0))), 0.0, 1.0)
+	var stuck := minf(a.sand, maxf(float(_residue.get(a, 0.0)), a.sand * (0.16 + water * 0.61)))
+	_residue[a] = stuck
+	var shed := (a.sand - stuck) * (1.0 - exp(-minf(velocity.length() - 1.0, 8.0) * 0.061 * dt * (1.0 - 0.78 * water)))
+	if shed < 0.000015:
+		return
+	var before := a.sand
+	a.set_sand(before - shed)
+	# A quantidade acumulada determina quando há grãos visíveis. Não
+	# sorteia uma probabilidade por quadro nem repete o impacto no chão.
+	if floori(before * 42.0) > floori(a.sand * 42.0) and p.y > 0.065 and _index(p) >= 0:
+		grains.shed(p, velocity, side)
+
+
 ## O ponto é a marca oficial mais próxima da tábua. Os dois sulcos
 ## começam nela e se alongam conforme a velocidade horizontal da queda.
 func landing(a: Athlete, p: Vector3, velocity: Vector3) -> void:
@@ -249,6 +269,8 @@ func _step_foot(a: Athlete, s: int, t: Transform3D, dt: float, st: Array) -> voi
 	var continuous := dist < minf(1.0, 24.0 * dt + 0.04)
 	var local := to_local(p)
 	if _index(local) < 0 or local.y - level(local) >= (0.15 if old.is_finite() else 0.128):
+		if continuous and (not terrain.is_valid() or _index(local) >= 0):
+			_shake_off(a, s, local, (p - prev) / dt, dt)
 		st[s + 2] = Vector3.INF
 	elif not old.is_finite() or not continuous:
 		var v := (p - prev) / dt if continuous else Vector3.ZERO

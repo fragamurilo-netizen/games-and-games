@@ -21,6 +21,7 @@ func _ready() -> void:
 	_contact()
 	_volley()
 	_block()
+	_basket_motion()
 	print("Leitura de quadra · %d verificações · %d falhas" % [checks, bad])
 	get_tree().quit(1 if bad > 0 else 0)
 
@@ -145,3 +146,42 @@ func _block() -> void:
 	blocker.a.free()
 	v.hud.free()
 	v.free()
+
+
+func _basket_motion() -> void:
+	for source: Array in [Basket.JUMPER, Basket.FREE_THROW, Basket.LAY, Basket.DUNK1, Basket.DUNK]:
+		var left := Basket._shooting_keys(source, true)
+		check(Basket._shooting_keys(left,true)==source,"espelhar duas vezes conserva a postura")
+		for step in 12:
+			var now := step*0.05
+			var a := Athlete.sample_keys(source,now)
+			var b := Athlete.sample_keys(left,now)
+			check(((a.hr as Vector3)*Vector3(-1,1,1)).is_equal_approx(b.hl),"troca de mão acompanha o apoio")
+	var court := Basket.new()
+	var runner := Mover.new(Athlete.new(), Vector3.ZERO)
+	runner.a.hip_h = 0.95
+	for sport: String in ["basquete","3x3"]:
+		court.kind = sport
+		court._rules()
+		for rate: float in [30.0,60.0,120.0]:
+			runner.data = {"s":0,"lado":1.0,"mao":1.0}
+			var hits := 0
+			var worst := 0.0
+			var prev := Vector3.ZERO
+			for i in int(rate*3.0):
+				var q := court._bounce(runner,Vector3.BACK,Vector3.LEFT,4.0,1.0/rate)
+				if i>0:
+					worst = maxf(worst,q.distance_to(prev)*rate)
+				if absf(q.y-court.C.R)<0.0001:
+					hits += 1
+				prev = q
+			check(hits in [5,6] and worst < 9.0,"quique sem atravessar a quadra a %d Hz" % int(rate))
+		var prior := 0.0
+		for h: float in [1.02,1.30,1.84]:
+			runner.act(Basket._delivery(h))
+			runner.k = 0.17
+			var center := court._held_center(runner,"passe")
+			check(center.y>prior and absf(center.x)<0.01 and center.z>0.56,"passe picado, reto e alto")
+			prior = center.y
+	court.free()
+	runner.a.free()

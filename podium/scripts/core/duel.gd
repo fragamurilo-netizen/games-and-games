@@ -15,6 +15,11 @@ var pts := [0, 0]
 var live := false
 var log_txt: Array = []
 var _job := -1
+var _last_call := -20.0
+var _speaker: Athlete
+var _listener: Athlete
+var _talk_state := ""
+var _talk_number := 0
 
 
 func _bracket() -> void:
@@ -123,6 +128,52 @@ func over(win: bool, txt := "") -> void:
 		sp.append(Cast.spec_of(c[0], Kits.make(c[1], c[0], c[2])[0]))
 	_job = Cast.start(sp)
 	after(3.2, _swap)
+
+
+## Duas falas breves na pausa. As escolhas dependem do lance e da
+## distância, sem consumir números aleatórios da partida.
+func exchange(lead: Mover, team: Array, state: String, phrases: Array) -> void:
+	if not draw_anim or lead == null or not live or t - _last_call < 6.5:
+		return
+	if lead.k >= 0.0 or not lead.a.is_visible_in_tree():
+		return
+	var first := lead.a
+	var other: Athlete
+	var distance := 9.5 * 9.5
+	for mate: Mover in team:
+		if mate == lead or mate.k >= 0.0 or mate.air() or not mate.a.is_visible_in_tree():
+			continue
+		var d := mate.p.distance_squared_to(lead.p)
+		if d > 0.09 and d < distance:
+			distance = d
+			other = mate.a
+	if other == null:
+		return
+	_last_call = t
+	_speaker = first
+	_listener = other
+	_talk_state = state
+	_talk_number += 1
+	var pair: Array = phrases[(_talk_number + int(first.info.get("num", 0))) % phrases.size()]
+	var serial := _talk_number
+	first.glance_at(other, 1.40)
+	other.glance_at(first, 1.23)
+	_line(first, pair[0])
+	after(0.80, func() -> void:
+		if serial == _talk_number and chatting():
+			other.face.blink()
+			_line(other, pair[1]))
+
+
+func chatting() -> bool:
+	return live and t - _last_call < 1.54 and str(get("st")) == _talk_state and is_instance_valid(_speaker) and is_instance_valid(_listener)
+
+
+func _line(a: Athlete, words: String) -> void:
+	a.face.say(words)
+	if hud != null:
+		hud.court_line = "%s  ·  %s" % [a.info.get("nome", ""), words]
+		hud.court_time = 0.80
 
 
 ## Nos duelos, um cumprimento ao adversário. Em equipe, procura o

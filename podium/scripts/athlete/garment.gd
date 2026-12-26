@@ -32,7 +32,7 @@ static func warm_up(tq: PackedFloat32Array, arm: PackedFloat32Array, head: Packe
 			if keep:
 				tris.append_array([v[idx[t]], v[idx[t + 1]], v[idx[t + 2]]])
 		_topo[kind] = _make(tris, tq, arm, xs, kind == "cima_s" or kind == "saia")
-	_topo[GiBelt.TAG] = GiBelt.topology(_topo["cima_s"])
+	_topo[GiBelt.TAG] = GiBelt.topology(_topo["cima_s"], RINGS)
 
 
 static func _make(tris: PackedInt32Array, tq: PackedFloat32Array, arm: PackedFloat32Array, xs: PackedFloat32Array, extrude: bool) -> Dictionary:
@@ -299,7 +299,22 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	# Distância extra à pele, em milímetros. Não muda a largura do
 	# decote, o comprimento da peça nem a amplitude da simulação.
 	var extra := clampf(float(o.get("afastamento_mm", 0.0)), 0.0, 6.0) * 0.001
-	var hem_y := crotch + (minf(hem, 0.06) - 0.03) * torso
+	var hem_y := crotch + (minf(hem, 0.06) - (0.0 if gi else 0.03)) * torso
+	if gi_pants:
+		# Raio da coxa no molde individual, com as duas camadas da
+		# calça por baixo da aba. É usado também durante a flexão.
+		var hip: Vector3 = L["hp_l"]
+		var thigh: Vector3 = L["kn_l"] - hip
+		var radii := PackedFloat32Array()
+		for index in cage:
+			var local := P[index] - hip
+			var along := local.dot(thigh) / thigh.length_squared()
+			if P[index].x > 0.0 and along > 0.27 and along < 0.49:
+				radii.append((local - thigh * along).length() / u)
+		radii.sort()
+		# O máximo isolado inclui a dobra da virilha e afasta a aba.
+		var radius := radii[int(radii.size() * 0.41)] if not radii.is_empty() else size
+		L["gi_support"] = clampf(radius + 0.006, 0.094, 0.111)
 	for r in nc:
 		var i := cage[r]
 		var p := P[i]
@@ -337,7 +352,12 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					var side := pow(absf(cos(th)), 3.0)
 					var flare := 0.007 + 0.003 * fit + 0.027 * side + 0.002 * sin(13.0 * th)
 					rad = hips + u * (0.012 + flare * opening + 0.003 * fold)
-					y -= 0.012 * u * opening * (0.55 + 0.45 * maxf(0.0, sin(th)))
+					# A lapela esquerda continua até a barra e dobra sobre
+					# a aba direita. A fenda lateral termina acima da coxa.
+					var overlap := d.x / u + 0.099 - 0.064 * (y - crotch) / torso
+					var lap := 1.0 - smoothstep(0.0, 0.029, absf(overlap - 0.009))
+					rad += lap * 0.006 * u * smoothstep(0.0, 0.08, d.y)
+					y += 0.012 * pow(absf(cos(th)), 18.0) * opening * u
 			else:
 				# Pequenas ondulações que continuam até a barra livre.
 				rad += 0.005 * u * slack * sin(th * 9.0 + k) * smoothstep(0.0, 0.75, k)
@@ -348,7 +368,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			C[r] = Vector3(cos(th) * rad, y, cz + sin(th) * rad)
 			# As estampas partem do mesmo ponto na fileira original e na aba.
 			c0[r] = Vector4(p.x / float(L["sh_x"]), p.z - float(L["neck_z"]), 0, 0)
-			c1[r] = Vector4(0, 0, (y - crotch) / torso, 0)
+			c1[r] = Vector4(0, 0, maxf(hem + 0.001, (y - crotch) / torso) if gi else (y - crotch) / torso, 0)
 			var movement := 0.018 + k * (0.058 if part == 2 or belt else 0.027) * clampf(slack, 0.5, 1.4)
 			if canvas:
 				movement = 0.009 + 0.037 * k * slack * (1.0 - 0.49 * absf(cos(th)))
@@ -513,7 +533,11 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					var ribs := sin(20.0 * al2 + 89.0 * absf(p.x) / u + 12.0 * p.z / u)
 					q += N[i] * 0.0047 * u * slack * tube * ribs
 				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) * (1.0 if leg < 0.6 else 0.55) + 0.006 * smoothstep(0.16, 0.0, t)
-				free *= 1.0 - 0.70 * (1.0 - smoothstep(0.03, 0.16, absf(leg - al2)))
+				# No calção, a bainha é dupla mas acompanha a passada.
+				# A costura interna recebe menos vento e permanece junto da perna.
+				var edge := 1.0 - smoothstep(0.03, 0.16, absf(leg - al2))
+				var hem_flex := smoothstep(0.015, 0.104, absf(p.x) / u)
+				free *= 1.0 - (0.70 if leg >= 0.60 else 0.61 - 0.36 * hem_flex) * edge
 		if not front.is_empty() and arm[i] < 0.35 and p.z > 0.0:
 			var v := clampf(t * 24.0 + 6.0, 0.0, 30.9)
 			var depth := lerpf(front[int(v)], front[int(v) + 1], fmod(v, 1.0))
@@ -565,13 +589,13 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var line := (t - 0.985 + depth) * slope
 			var x := c0[r].x * 0.19
 			var gap := absf(x) - line if dobok or t > 0.985 - depth else x - line
-			var pad := 1.0 - smoothstep(0.012, 0.036, absf(gap - 0.021))
+			var pad := 1.0 - smoothstep(0.012, 0.027, absf(gap - 0.020))
 			pad *= smoothstep(0.24, 0.33, t) * (1.0 - smoothstep(0.956, 1.016, t))
-			q += N[i] * u * pad * (0.006 if dobok else 0.010)
+			q += N[i] * u * pad * (0.006 if dobok else 0.008)
 			if not dobok:
 				var overlap := smoothstep(0.32,0.55,t) * (1.0 - smoothstep(0.69,0.78,t))
 				var edge := 1.0 - smoothstep(0.0, 0.024, absf(gap - 0.004))
-				q += Vector3.BACK * u * (0.005 * edge + 0.005 * pad * overlap)
+				q += Vector3.BACK * u * (0.002 * edge + 0.002 * pad * overlap)
 			free *= 1.0 - 0.65 * pad
 		# Folga reunida perto da cintura, manga e coxa. A ondulação entra
 		# na forma de repouso da simulação, inclusive quando a física desliga.
@@ -593,9 +617,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			# competição antes do reforço do joelho, sem uma quina na lateral.
 			var covered := smoothstep(hem - 0.29, hem - 0.015, t)
 			var outer := smoothstep(0.038, 0.123, absf(p.x) / u)
-			var under := covered * (0.48 + 0.42 * outer)
+			var under := covered * (0.72 + 0.23 * outer)
 			q = q.lerp(p + N[i] * (0.008 * u), under)
-			free *= 1.0 - 0.86 * under
+			free *= 1.0 - 0.96 * under
 		if canvas:
 			# Ajuste local de repouso: o algodão se apoia no acrômio e
 			# no peito. O punho segue a medida do próprio antebraço.
@@ -692,7 +716,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 		tp = _topo[kind]
 		if not o.get("dobok", false):
 			_grip_points(L, pos, a0, a1, u)
-		GiBelt.sew(pos, uv, uv2, a0, a1, sim, L)
+		GiBelt.sew(pos, uv, uv2, a0, a1, sim, L, tp.hem)
 		n = tp["n"]
 		idx = tp["idx"]
 		nrm.resize(n)

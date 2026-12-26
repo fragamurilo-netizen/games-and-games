@@ -3,6 +3,57 @@
 Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **156 provas de 51 esportes**, masculino e feminino.
 
+### Movimento com bola e equipamentos
+
+- A fase dos braços em curvas, deslocamentos defensivos e freadas vem
+  da oposição dos joelhos. A mão ocupada e o alvo técnico têm prioridade.
+  Nos saltos livres, o pé de arranque recolhe e a ponta baixa na subida.
+  O teste de esforço também confere a soltura dos implementos de campo.
+- No futebol, futsal e praia, indique para a frente sem corrida e use
+  Shift ou LB para a pedalada. `FootballMotion` ajusta o pé de apoio,
+  o contato do passe e o chute de acordo com o lado dominante. No basquete,
+  a coleta para o arremesso tem elevação própria. No drible, a velocidade
+  e a altura governam a parábola de cada quique.
+- No skate, o tornozelo posiciona o pé sobre o shape. No ciclismo,
+  `rider_pose.gd` apoia o antepé no centro do pedal e as mãos no guidão.
+  `park_moves_test` compara quadros da remada, pousos e os apoios de
+  quatro bicicletas. No BMX, os pedais voltam à horizontal em voo.
+
+### Corrida, tecidos e acessórios
+
+A décima primeira etapa parte de `b3f2e268`. Confira as passadas em
+`effort_test`, os diálogos em `volley_motion_test` e o editor em
+`revanche_test`. Antes de testar o judogi, execute `bash tools/chk.sh`
+para importar o compute shader atualizado.
+
+- A troca de velocidade preserva a fase das passadas. A flexão dos
+  cotovelos e o deslocamento das clavículas mudam com a velocidade e o
+  porte. Os movimentos são ajustados no esqueleto existente.
+- O avesso na barra do judogi recebe 222 vértices por modelo. A folga é
+  medida na região de apoio sobre a calça. Nos calções, a barra reage ao
+  movimento e o tecido seco reflete menos luz. Vale conferir as dobras em
+  flexão extrema e a manga com ambas as mãos, pois a colisão é aproximada.
+- O contraforte do calçado segue a forma de cada retropé. A fita de puxar
+  usa os pesos do calcanhar nas versões de corrida de fundo, treino e
+  quadra. As extremidades ganham subdivisão na qualidade Alta. Esmalte
+  e piercing ficam na aba Detalhes. A joia é ocultada nas provas de contato.
+- A marcha remove areia solta conforme a velocidade, o suor e a água.
+  O teste mede a retenção seca e úmida, a posição dos grãos ao se
+  desprenderem e a ausência de perda em repouso.
+- `Duel.exchange` usa a proximidade dos atletas nas pausas de vôlei,
+  esportes de gol e basquete. São duas falas com articulação dos lábios
+  e texto, sem gravação. O retorno à partida cancela a réplica. A narração
+  legendada tem prioridade. As falas não consomem a sequência aleatória
+  da simulação.
+
+Referências de construção e movimento consultadas nesta etapa
+
+- [IJF, fabricação de judogi, março de 2026, pp. 6–9](https://www.ijf.org/ijf/documents/3)
+- [ASICS, anatomia de um tênis de corrida](https://www.asics.com/us/en-us/blog/anatomy-of-a-running-shoe/)
+- [RunRepeat, corte e medições de um tênis de corrida](https://runrepeat.com/nike-pegasus-41)
+- [Movimento escapular](https://pmc.ncbi.nlm.nih.gov/articles/PMC4899390/) e
+  [estabilidade do tronco](https://pmc.ncbi.nlm.nih.gov/articles/PMC11929735/)
+
 ### Futsal, futebol de areia, vôlei e contato
 
 A décima etapa parte de `3e27be1e`. Em Prova livre, há quatro novas opções

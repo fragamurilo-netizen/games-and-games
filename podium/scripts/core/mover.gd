@@ -346,7 +346,10 @@ func step(dt: float, anim := true) -> void:
 		var scale := a.hip_h / 0.95
 		r["fl"] = Vector3(FT.fl.x * scale, (a.gp[Athlete.Bn.PE_E] as Vector3).y, FT.fl.z * scale)
 		r["fr"] = Vector3(FT.fr.x * scale, (a.gp[Athlete.Bn.PE_D] as Vector3).y, FT.fr.z * scale)
-		_shuffle(r, dt)
+		if y > 0.02:
+			_flight_pose(r)
+		else:
+			_shuffle(r, dt)
 		_sink(r)
 		a.set_rig(r, 0.16)
 
@@ -380,6 +383,27 @@ func _moving(sp: float, dt: float) -> bool:
 		return true
 	_still += dt
 	return a.mode == 3 and _still < 0.32
+
+
+## Salto livre entre gestos técnicos. Os pés saem juntos, o pé de
+## arranque recolhe primeiro e ambos se preparam para amortecer a queda.
+func _flight_pose(r: Dictionary) -> void:
+	var local := Basis(Vector3.UP, -yaw) * v
+	var split := clampf(local.z * 0.036, -0.155, 0.155)
+	var rise := smoothstep(0.02, 0.36, y)
+	var lift := rise * a.hip_h
+	var falling := y < _air_y - 0.0001
+	for i in 2:
+		var key := "fl" if i == 0 else "fr"
+		var sign_side := 1.0 if i == 0 else -1.0
+		var rear := sign_side * split < 0.0
+		var target: Vector3 = r[key]
+		target.x *= 1.0 - 0.27 * rise
+		target.y += lift * (0.14 if rear else 0.078)
+		target.z += lift * (sign_side * split - (0.095 if rear else 0.038))
+		r[key] = target
+		r[key+"f"] = Vector3(sign_side * 0.14, -rise * (0.15 if falling else 0.37), 1.0)
+	r["hip"] = (r["hip"] as Vector3) + Vector3(0, 0.022 * lift, 0.0)
 
 
 ## Desce o quadril da marionete (os pés ficam no chão e os joelhos dobram).
@@ -465,6 +489,16 @@ func _shuffle(r: Dictionary, dt: float, steps := true) -> void:
 	var still := (1.0 - am) * (0.2 if k >= 0.0 else 1.0)
 	var br := sin(_life * TAU * (0.28 + 0.06 * _who) + _who * 9.0)
 	var sway := sin(_life * TAU * (0.11 + 0.03 * _who) + _who * 4.0)
+	if steps and am > 0.001:
+		# Deslocamento curto em oposição, com o peso sobre o pé de apoio.
+		var transfer := sin(ph) * am
+		r["hip"] = (r["hip"] as Vector3) + Vector3(-0.026 * transfer, -0.018 * absf(transfer), 0.0)
+		r["spine"] = (r.get("spine", Vector3.ZERO) as Vector3) + Vector3(0, 4.1 * transfer, 2.0 * transfer)
+		var travel := clampf(l.z * 0.048, -0.065, 0.065) * cos(ph)
+		for side in 2:
+			var key := "hl" if side == 0 else "hr"
+			if r.has(key) and not a.held[side]:
+				r[key] = (r[key] as Vector3) + Vector3(-0.20 * d.x, 0.007 * absf(transfer), travel if side == 0 else -travel)
 	var ready := 1.0 if stance in ["base", "baixa", "goleiro", "marca"] else 0.35
 	var bounce := maxf(0.0, sin(_life * TAU * (1.5 + 0.3 * _who))) * 0.014 * ready * still
 	r["hip"] = (r["hip"] as Vector3) + Vector3(sway * 0.022 * still, sin(_ph * 5.0) * 0.006 * still + bounce - 0.006 * ready * still, 0)

@@ -4,7 +4,7 @@ extends RefCounted
 
 # Mesmos índices do material shoe.gdshader.
 enum Style { TRAINER, FIELD, TRACK, COURT, COMBAT, ROAD, SKATE, DISTANCE, HOOPS }
-enum Part { UPPER, STUD, TONGUE, EYELET, CORD, STRAP, DIAL, BOW, TIP, EYESTAY }
+enum Part { UPPER, STUD, TONGUE, EYELET, CORD, STRAP, DIAL, BOW, TIP, EYESTAY, COUNTER, PULL }
 const AROUND := 8
 const ROWS := 6
 const TURF := [
@@ -128,7 +128,7 @@ func _last(count: int, side: int, style: int) -> void:
 			var radial := Vector3(nrm[i].x, 0.0, nrm[i].z).normalized()
 			# A sanfona da meia aperta só acima da borda acolchoada.
 			var rib := 0.0 if style == Style.COMBAT else smoothstep(0.092, 0.129, h)
-			p += radial * smoothstep(0.070, 0.10, h) * (0.0021 - inset * cuff - 0.0028 * rib) * unit
+			p += radial * smoothstep(0.070, 0.10, h) * (0.0025 - inset * cuff - 0.0023 * rib) * unit
 		if field:
 			# Biqueira baixa com espaço para o hálux do lado interno.
 			# O arco medial recua. A face externa apoia as mudanças de direção.
@@ -181,6 +181,7 @@ func _last(count: int, side: int, style: int) -> void:
 	_heel = lo.z
 	_lace_width = 0.0031 if padded else (0.0016 if track else 0.0021)
 	_index_upper()
+	_counter(style)
 	if style == Style.ROAD:
 		_straps()
 	else:
@@ -349,6 +350,87 @@ func _straps() -> void:
 			_point(p, axis.lerp(radial, 1.0 - smoothstep(1, 3, row)), ref, Part.DIAL, k / 20.0, row / 3.0)
 		if row > 0:
 			_join(base + 20 * (row - 1), 20)
+
+
+## A base do contraforte contorna o retropé. Usar a superfície já
+## ajustada evita que a peça se solte em pés finos ou largos.
+func _counter(style: int) -> void:
+	var band: Array[PackedInt32Array] = []
+	band.resize(10)
+	for j in range(0, _base, 3):
+		var p := pos[idx[j]]
+		if p.x * _side <= 0.0 or p.z > _heel + _unit * 0.13:
+			continue
+		var h1 := pos[idx[j + 1]].y
+		var h2 := pos[idx[j + 2]].y
+		var low := maxi(0, floori(minf(p.y, minf(h1, h2)) * 100.0 / _unit))
+		var high := mini(9, floori(maxf(p.y, maxf(h1, h2)) * 100.0 / _unit))
+		for row in range(low, high + 1):
+			band[row].append(j)
+	var light := style in [Style.FIELD, Style.TRACK, Style.ROAD]
+	var anchors := PackedVector4Array()
+	var start := pos.size()
+	var rail := Vector3(_axis, 0.0, _heel + 0.047 * _unit)
+	const STEPS := 24
+	const ROWS_HEEL := 6
+	for row in ROWS_HEEL:
+		var v := float(row) / (ROWS_HEEL - 1)
+		for i in STEPS + 1:
+			var u := 2.0 * i / STEPS - 1.0
+			var axis := Vector3.FORWARD.rotated(Vector3.UP, u * 2.13)
+			var upper := (0.057 if light else 0.068) - 0.023 * pow(absf(u), 2.8)
+			var base_height := 0.032 if style in [Style.HOOPS, Style.DISTANCE] else 0.022
+			var level := lerpf(base_height - 0.006 * u * u, upper, v)
+			var origin := rail + (Vector3.UP * level + axis * 0.108) * _unit
+			var distance := INF
+			var hit := Vector3.ZERO
+			var ref := -1
+			for j in band[int(level * 100.0)]:
+				var a := idx[j]
+				var b := idx[j+1]
+				var c := idx[j+2]
+				var pt: Variant = Geometry3D.ray_intersects_triangle(origin, -axis, pos[a], pos[b], pos[c])
+				if pt == null or origin.distance_squared_to(pt) >= distance:
+					continue
+				hit = pt
+				distance = origin.distance_squared_to(hit)
+				ref = a if pos[a].distance_squared_to(hit) < pos[b].distance_squared_to(hit) else b
+				if pos[c].distance_squared_to(hit) < pos[ref].distance_squared_to(hit):
+					ref = c
+			if ref < 0:
+				# Sem ponto de apoio, manter apenas o painel de material.
+				return
+			anchors.append(Vector4(hit.x, hit.y, hit.z, ref))
+	for row in ROWS_HEEL:
+		var v := float(row) / (ROWS_HEEL - 1)
+		for i in STEPS + 1:
+			var u := 2.0 * i / STEPS - 1.0
+			var axis := Vector3.FORWARD.rotated(Vector3.UP, u * 2.13)
+			var anchor := anchors[row * (STEPS + 1) + i]
+			var hit := Vector3(anchor.x, anchor.y, anchor.z)
+			var ref := int(anchor.w)
+			var lip := sin(v * PI) * (1.0 - smoothstep(0.81, 1.0, absf(u)))
+			var relief := (0.0020 if light else 0.0030) * lip + 0.00071
+			var norm := axis.lerp(nrm[ref], 0.42).normalized()
+			_point(hit + norm * relief * _unit, norm, ref, Part.COUNTER, u, v)
+	for row in ROWS_HEEL - 1:
+		_join(start + row * (STEPS + 1), STEPS + 1, false)
+	if not style in [Style.HOOPS, Style.DISTANCE, Style.COURT, Style.TRAINER]:
+		return
+	# A fita dobra para dentro no topo e volta ao calcanhar.
+	var root := start + 3 * (STEPS + 1) + STEPS / 2
+	var begin := pos.size()
+	for i in 13:
+		var t := i / 12.0
+		var lift := sin(PI * t)
+		var anchor := pos[root].lerp(pos[root + 2 * (STEPS + 1)], t)
+		var path := anchor + Vector3(0, 0.029 * lift, -0.014 * sin(TAU*t) * lift - 0.009 * lift) * _unit
+		var normal := Vector3(0, 0.009 * PI * cos(PI*t) + 0.014 * TAU * cos(TAU*t) * lift + 0.014 * PI * sin(TAU*t)*cos(PI*t), 0.029 * PI * cos(PI*t) + 0.018).normalized()
+		for col in 3:
+			var x := col - 1.0
+			_point(path + _unit * (Vector3.RIGHT * x * 0.006 + normal * 0.00055 * (1.0 - x*x)), normal, root, Part.PULL, x, t)
+		if i > 0:
+			_join(begin + 3 * (i - 1), 3, false)
 
 
 ## As duas vistas de reforço ficam costuradas sobre o cabedal. Cada

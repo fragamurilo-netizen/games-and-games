@@ -5,6 +5,7 @@ extends FieldEvent
 ## Street: 2 voltas (vale a melhor) mais 3 manobras (valem as 2 melhores). Park: 3 voltas. BMX: 2 voltas.
 
 ## A +82 graus sobre a tábua, o quadril direito fica na frente (+Z).
+const Rider = preload("res://scripts/sports/rider_pose.gd")
 const STANCE := {"hip": Vector3(0, 0.86, 0), "rot": Vector3(0, 82, 0), "spine": Vector3(16, -22, 0), "head": Vector3(-6, -46, 0), "hr": Vector3(0.22, 1.08, 0.52), "hl": Vector3(-0.22, 1.12, -0.50),
 	"fr": Vector3(0.0, 0.19, 0.24), "fl": Vector3(0.0, 0.19, -0.27), "frf": Vector3(0.95, 0, 0.35), "flf": Vector3(1, 0, 0.0), "frp": Vector3(0.9, 0.2, 0.5), "flp": Vector3(0.9, 0.2, -0.3)}
 const FLIPS := {"": ["Kickflip", 6.0, 0.42], "l": ["Heelflip", 6.5, 0.42], "r": ["Pop shove-it", 5.0, 0.38], "u": ["Hardflip", 8.5, 0.52], "d": ["360 flip", 10.0, 0.58]}
@@ -70,6 +71,8 @@ var fw := Vector3.BACK
 var spawn := Vector3.ZERO
 var crouch := 0.0
 var push_t := 0.0
+var push_weight := 0.0
+var push_phase := 0.0
 var lean := 0.0
 var compression := 0.0
 var rebound := 0.0
@@ -377,6 +380,9 @@ func _begin(i: int) -> void:
 	cb_h = 0.0
 	cb_err = 0.0
 	switch = false
+	push_t = 0.0
+	push_weight = 0.0
+	push_phase = 0.0
 	compression = 0.0
 	rebound = 0.0
 	pop_buffer = 0.0
@@ -1043,11 +1049,24 @@ func _place(dt: float) -> void:
 		_skate_pose(a, dt, hop)
 
 
-func _skate_pose(a: Athlete, _dt: float, hop: float) -> void:
+func _skate_pose(a: Athlete, dt: float, hop: float) -> void:
 	var r := STANCE.duplicate()
 	var k := a.hip_h / 0.95
 	var lo := clampf(crouch, 0, 1)
 	var air := 1.0 if mode == "ar" else 0.0
+	var pushing := push_t > 0.065 and mode == "chao" and lo < 0.29 and man.is_empty() and not switch
+	if pushing and push_weight <= 0.0:
+		push_phase = 0.77
+	push_weight = move_toward(push_weight, 1.0 if pushing else 0.0, dt * (5.8 if pushing else 7.4))
+	if mode != "chao":
+		push_weight = 0.0
+	var load := smoothstep(0.0, 0.10, compression)
+	# Solta os dedos em voo. O cotovelo acompanha a transferência
+	# lateral sem dobrar para dentro do peito no pouso.
+	r.open_hands = lerpf(-0.37, 0.52, maxf(air, load))
+	r.hrp = Vector3(-0.51, -0.76, 0.78)
+	r.hlp = Vector3(-0.67, -0.62, -0.81)
+	a.grip = [0.19, 0.19]
 	r["hip"] = Vector3(-0.04, lerpf(0.88, 0.56, lo) + 0.10 * air + 0.06 * hop, 0)
 	r["spine"] = Vector3(lerpf(14, 42, lo), -22 + lean * 14.0, 0)
 	var arm := 0.18 * air + 0.10 * lean
@@ -1073,8 +1092,17 @@ func _skate_pose(a: Athlete, _dt: float, hop: float) -> void:
 		var sd: float = {"l": 1.0, "l+":1.0, "u+":1.0, "r": 0.0, "d+":0.0}.get(str(flip["k"]), -1.0)
 		front_foot += Vector3(0.20 * sd * kick, 0.04 * kick, 0.16 * kick)
 		back_foot += Vector3(-0.10 * sd * kick if str(flip["k"]) != "l" else 0.0, 0.05 * kick, 0.0)
-	r["fr"] = front_foot.lerp(rel * Vector3(0, 0.19, 0.23), on)
-	r["fl"] = back_foot.lerp(rel * Vector3(0, 0.19, -0.27), on)
+	# O centro da sola fica sobre a lixa. A base de cada pé acompanha
+	# a inclinação do shape e se solta durante o giro da prancha.
+	for i in 2:
+		var foot := "fl" if i == 0 else "fr"
+		var facing: Vector3 = r[foot + "f"]
+		var ankle: Vector3 = a.gp[Athlete.Bn.PE_E if i == 0 else Athlete.Bn.PE_D]
+		var across := facing.normalized()
+		var support := Vector3(0, 0.113 + ankle.y, -0.256 if i == 0 else 0.225) - across * 0.048 * k
+		r[foot] = (back_foot if i == 0 else front_foot).lerp(rel * support, on)
+		r[foot + "f"] = across.lerp(rel.basis * across, on).normalized()
+		r[foot + "n"] = Vector3.DOWN.lerp(-rel.basis.y, on).normalized()
 	if not man.is_empty():
 		var mb := float(man["bal"])
 		r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.10, -0.13 - 0.05 * mb)
@@ -1087,6 +1115,7 @@ func _skate_pose(a: Athlete, _dt: float, hop: float) -> void:
 		var g: Array = HANDS[grab.nome]
 		var reach := smoothstep(0.0,0.20,float(grab.t))
 		r[g[0]] = (r[g[0]] as Vector3).lerp(rel * (g[1] as Vector3),reach)
+		a.grip[0 if g[0] == "hl" else 1] = lerpf(0.19, 0.84, reach)
 		r.hip = (r.hip as Vector3).lerp(Vector3(-0.04,0.57,0.0)*k,reach)
 		var twist := float({"Crail":-58.0,"Method":12.0,"Japan":-33.0}.get(grab.nome,-20.0))
 		r.spine = (r.spine as Vector3).lerp(Vector3(49,twist,lean*14.0),reach)
@@ -1095,27 +1124,37 @@ func _skate_pose(a: Athlete, _dt: float, hop: float) -> void:
 			r.hl = (r.hl as Vector3).lerp(Vector3(0.0,0.24,-0.30),reach)
 		elif grab.nome in ["Method","Japan"]:
 			r.hl = (r.hl as Vector3).lerp(Vector3(-0.34,1.34,-0.28)*k,reach)
-	elif push_t > 0.15 and mode == "chao" and lo < 0.3 and man.is_empty():
+	elif push_weight > 0.0 and mode == "chao" and man.is_empty():
 		# remada: o pé de trás desce e empurra o chão
-		var c := fposmod(push_t * 1.25, 1.0)
+		var cadence := clampf(0.95 + 0.068 * v.length(), 0.96, 1.47)
+		push_phase = fposmod(push_phase + dt * cadence, 1.0)
+		var c := push_phase
 		# No apoio a sola acompanha a velocidade do chão. No retorno,
 		# o joelho se recolhe antes de o pé passar à frente do quadril.
-		var ground := minf(0.48,1.25*0.98/maxf(v.length(),0.1))
+		var travel := minf(0.91 * k, 0.50 * v.length() / cadence)
+		var ground := clampf(cadence * travel / maxf(v.length(), 0.1), 0.08, 0.50)
 		var lift_t := clampf((c-ground)/(1.0-ground),0.0,1.0)
-		var z := lerpf(0.31,-0.67,c/ground) if c<ground else lerpf(-0.67,0.31,smoothstep(0.0,1.0,lift_t))
-		var y := 0.094 + 0.23*sin(PI*lift_t)
-		r["rot"] = Vector3(8, 30, 0)
-		r["spine"] = Vector3(24, -14, 0)
-		r["head"] = Vector3(-14, -10, 0)
-		r["hip"] = Vector3(0.0, 0.80, 0.10) * k
-		r["fr"] = Vector3(0.0, 0.19, 0.20)
-		r["frf"] = Vector3(0.35, 0, 1)
-		r["frp"] = Vector3(0.2, 0.2, 1)
-		r["fl"] = Vector3(0.23, y, z)
-		r["flf"] = Vector3(0.1, -0.35 if z < -0.3 else 0.0, 1)
-		r["flp"] = Vector3(0.18, 0.2, 1)
-		r["hr"] = Vector3(-0.34, 1.0 + 0.1 * sin(TAU * c), 0.34) * k
-		r["hl"] = Vector3(0.44, 1.0 - 0.1 * sin(TAU * c), -0.06) * k
+		var z := (0.36 - (c / ground if c < ground else 1.0 - smoothstep(0.0, 1.0, lift_t))) * travel
+		var recovery := sin(PI * lift_t)
+		var ankle: Vector3 = a.gp[Athlete.Bn.PE_E]
+		var y := ankle.y + 0.215 * k * recovery
+		var cycle := sin(TAU * c)
+		var pitch := -0.27 * smoothstep(0.0, 0.24, lift_t) * (1.0 - smoothstep(0.43, 0.95, lift_t))
+		var stroke := {
+			"rot":Vector3(7.0, 31.0 + 5.0 * cycle, 0.0),
+			"spine":Vector3(22.0 + 4.0 * recovery, -17.0 - 9.0 * cycle, 3.0 * cycle),
+			"head":Vector3(-15, -9, 0),
+			"hip":Vector3(-0.015, 0.77 + 0.031 * recovery, 0.046 + 0.07 * z) * k,
+			"fr":Vector3(0, (r.fr as Vector3).y, 0.155), "frf":Vector3(0.21, 0, 1), "frp":Vector3(0.14, 0.2, 1),
+			"fl":Vector3(0.224 + recovery * 0.048, y, z), "flf":Vector3(0.04, pitch, 1), "flp":Vector3(0.26, 0.2, 1),
+			"hr":Vector3(-0.32, 0.97 + 0.11 * cycle, 0.16 - 0.39 * z) * k,
+			"hl":Vector3(0.41, 0.95 - 0.09 * cycle, 0.1 + 0.41 * z) * k,
+			"hrp":Vector3(-0.7, -0.5, -0.7), "hlp":Vector3(0.76, -0.44, -0.72)}
+		var blend := smoothstep(0.0, 1.0, push_weight)
+		for key: String in stroke:
+			r[key] = (r[key] as Vector3).lerp(stroke[key], blend)
+		# Levanta a sola ao cruzar a borda, tanto na saída quanto no retorno.
+		r.fl.y += 0.125 * sin(PI * blend)
 	r.hip += Vector3(lean*0.08,-compression,-compression*0.4)
 	r.spine += Vector3(compression*85.0, -clampf(spin_v*0.045,-16.0,16.0), -lean*10.0)
 	r.hl += Vector3(-lean*0.06, compression*1.2+lean*0.12,0.0)
@@ -1126,7 +1165,6 @@ func _skate_pose(a: Athlete, _dt: float, hop: float) -> void:
 
 
 func _bike_pose(a: Athlete, dt: float, hop: float) -> void:
-	var b: Dictionary = Gear.BIKES["bmx"]
 	if mode == "ar":
 		roll_speed *= exp(-dt * 0.085)
 	else:
@@ -1135,20 +1173,30 @@ func _bike_pose(a: Athlete, dt: float, hop: float) -> void:
 	if push_t > 0.1 and mode == "chao":
 		fakie += v.length() * dt * 0.28
 	else:
-		fakie = move_toward(fakie, roundf(fakie - 0.25) + 0.25, dt*1.8)
-	var r := Moves.bike(a, fakie, b, 1.0, 0.0)
+		fakie = Rider.coast(fakie, dt)
+	var r := Rider.cycle(a, fakie, "bmx", 1.0, 0.0)
 	var k := a.hip_h / 0.95
 	var lo := clampf(crouch, 0, 1)
 	r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.16 * lo * k - compression, -0.10 * lo)
 	if hop > 0.0 and not str(flip["k"]) in ["u", "d"]:
 		# a bicicleta gira debaixo do corpo encolhido
-		r["fl"] = Vector3(0.16, 0.72, 0.05)
-		r["fr"] = Vector3(-0.16, 0.72, -0.05)
-		r["hip"] = Vector3(0, 1.08 * k, -0.18)
+		var tuck := smoothstep(0.02, 0.56, hop)
+		if flip.k == "l":
+			# Barspin. Os pés ficam nos pedais e as mãos dão espaço à barra.
+			for i in 2:
+				var hand := "hl" if i == 0 else "hr"
+				var sign_x := 1.0 if i == 0 else -1.0
+				r[hand] += Vector3(0.14 * sign_x, 0.16, -0.07) * tuck
+				a.grip[i] *= 1.0 - 0.88 * tuck
+		else:
+			r.fl = r.fl.lerp(Vector3(0.23, 0.72, 0.05), tuck)
+			r.fr = r.fr.lerp(Vector3(-0.23, 0.72, -0.05), tuck)
+			r.hip = r.hip.lerp(Vector3(0, 1.08 * k, -0.18), tuck)
 	if not grab.is_empty():
 		var u := smoothstep(0.0, 0.22, float(grab["t"]))
 		match str(grab["nome"]):
 			"No-hander", "Tuck no-hander":
+				a.grip = [0.82 - 0.76*u, 0.82 - 0.76*u]
 				r["hl"] = (r["hl"] as Vector3).lerp(Vector3(0.78, 1.35, 0.0) * k, u)
 				r["hr"] = (r["hr"] as Vector3).lerp(Vector3(-0.78, 1.35, 0.0) * k, u)
 			"Can-can":

@@ -878,16 +878,19 @@ void fragment() {
 	float fiber = (we.a - 0.5) * trama;
 	// A água escurece o fio absorvente. Só os pingos e as
 	// películas sobre as estampas produzem reflexos concentrados.
-	float finish = mix(0.89, 0.47, coating) + 0.070 * buraco - 0.19 * fiber + 0.051 * yarn;
+	// Fibras secas espalham luz. O brilho direcional fica no cetim,
+	// na película d'água e na tinta aplicada sobre a trama.
+	float nap = (1.0 - max(print_mask, patch)) * (1.0 - film) * (1.0 - coating);
+	float finish = mix(0.91, 0.53, coating) + nap * (0.14 * (hea - 0.5) + (canvas ? 0.034 : 0.0)) + 0.070 * buraco - 0.19 * fiber + 0.051 * yarn;
 	finish = mix(finish, 0.56 - 0.13 * film, print_mask);
 	finish = mix(finish, 0.72 - 0.16 * film, patch);
 	finish = mix(finish, 0.31 + 0.25 * absorption, film * (0.72 - 0.38 * absorption));
 	finish = mix(finish, 0.16, bead);
 	finish = mix(finish, 0.88 - 0.28 * fabric_water, grains);
 	ROUGHNESS = mix(clamp(finish - 0.086 * welt - 0.05 * binding, 0.22, 0.97), 0.12, cris);
-	SPECULAR = mix(0.19 + 0.068 * welt + 0.12 * coating + 0.043 * film + 0.31 * bead, 0.9, cris);
-	RIM = mix(0.115, 0.185, loose) * (1.0 - coating);
-	RIM_TINT = 0.7;
+	SPECULAR = mix(0.19 - 0.061 * nap + 0.042 * welt + 0.12 * coating + 0.043 * film + 0.31 * bead, 0.9, cris);
+	RIM = mix(0.035, 0.071, loose) * (1.0 - coating);
+	RIM_TINT = 0.86;
 	AO = mix(1.0, 0.5 + 0.7 * fo.a, amt);
 	AO_LIGHT_AFFECT = 0.3;
 }

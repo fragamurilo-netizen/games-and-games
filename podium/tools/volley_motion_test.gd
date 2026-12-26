@@ -31,6 +31,10 @@ func _ready() -> void:
 		a.set_process(false)
 		_dive(v,a)
 		_jump(v,a)
+		var b := Cast.make(Roster.person(ev,"BRA",21),ev.kit)
+		v.add_child(b)
+		b.set_process(false)
+		_dialogue(v, a, b)
 		v.free()
 	print("Física do vôlei · %d verificações · %d falhas" % [checks,bad])
 	get_tree().quit(int(bad > 0))
@@ -157,3 +161,19 @@ func _control(v: Volley) -> void:
 		var flight := v._rebound(edge)
 		check(v._velocity(0).distance_to(edge)<0.0001, "sem ganho de velocidade na saída da mão")
 		check(absf(v._bpos(flight).y - 0.11) < 0.0001, "rebote até o piso")
+
+func _dialogue(v: Volley, a: Athlete, b: Athlete) -> void:
+	var team := [Mover.new(a, Vector3.ZERO), Mover.new(b, Vector3.RIGHT * 12)]
+	v.st = "ponto"
+	v.live = true
+	v.t = 25.0
+	v.exchange(team[0], team, "ponto", [["Boa!", "Valeu!"]])
+	check(not v.chatting(), "sem conversa à distância")
+	team[1].p = Vector3.RIGHT * 1.3
+	v.exchange(team[0], team, "ponto", [["Boa!", "Valeu!"]])
+	check(v.chatting() and a.face.talking() and a._glance == b and b._glance == a, "giro dos olhares na pausa")
+	v.t += 0.80
+	v._timers[-1][1].call()
+	check(b.face.talking(), "resposta do companheiro")
+	v.st = "saque"
+	check(not v.chatting(), "a reposição encerra a conversa")

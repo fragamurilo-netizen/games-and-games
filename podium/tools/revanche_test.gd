@@ -154,7 +154,20 @@ func editor() -> void:
 	ed.step_tab(6)
 	editor_key(KEY_RIGHT)
 	editor_key(KEY_RIGHT)
-	check(ed.draft["spec"]["tatuagem"] == 1 and ed.zoom == 0, "tatuagem e orientação do braço")
+	var ink: Vector4i = Extras.pick(ed.kind, ed.draft)["tattoo"]
+	check(ed.draft["spec"]["tatuagem"] == 1 and ed.zoom == 1 and is_equal_approx(ed.yaw, -1.26 if ink.x > 0 else 1.26), "tatuagem e orientação do braço")
+	for i in ed.rows().size():
+		var field: String = ed.rows()[i][1]
+		if field not in ["esmalte", "piercing"]:
+			continue
+		ed.row = i
+		ed.draft["spec"][field] = 0
+		editor_key(KEY_RIGHT)
+		check(ed.draft["spec"][field] == 1, "ajuste de " + field)
+		check(ed.zoom == (1 if field == "esmalte" else 2), "aproximação de " + field)
+	for kind: String in ["atletismo", "judogi", "boxe", "futebol", "praia"]:
+		var sp: Dictionary = Kits.make(kind, ed.draft)[0]
+		check(sp.get("stud_allowed") == (kind == "atletismo"), "piercing compatível com a prova de " + kind)
 	ed.step_tab(4)
 	var cut := str(ed.draft["spec"]["cabelo"])
 	button(JOY_BUTTON_DPAD_RIGHT)
@@ -170,6 +183,7 @@ func editor() -> void:
 	editor_key(KEY_ENTER)
 	check(ed.draft["nome"] == "Óscar", "reabrir ficha")
 	check(ed.draft["spec"]["tatuagem"] == 1, "tatuagem persiste no arquivo")
+	check(ed.draft["spec"]["esmalte"] == 1 and ed.draft["spec"]["piercing"] == 1, "esmalte e piercing persistem no arquivo")
 	editor_key(KEY_C)
 	editor_key(KEY_LEFT)
 	editor_key(KEY_ESCAPE)

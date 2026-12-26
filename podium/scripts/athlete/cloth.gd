@@ -183,7 +183,8 @@ static func _dress(a: Athlete, pieces: Array) -> void:
 				fabric = Vector3(0.89, 1.06, 0.19)
 			else:
 				fabric.z *= 0.32
-		ps.append({"judogi": kind == Garment.GiBelt.TAG and a.body["L"].has("gi_lapel"), "fabric": fabric, "n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
+		var shorts := kind == "baixo_s" and float(a.spec.get("perna", 0.3)) < 0.6
+		ps.append({"shorts": shorts, "judogi": kind == Garment.GiBelt.TAG and a.body["L"].has("gi_lapel"), "fabric": fabric, "n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
 	a.cloth = {"p": ps, "fresh": true, "live": false, "dt": 0.0, "last": 1.0 / 60.0, "o": Vector3.ZERO, "b": Basis.IDENTITY}
 	if LaceMotion.applies(a.spec):
 		a.cloth["laces"] = LaceMotion.new()
@@ -297,7 +298,8 @@ static func tick() -> void:
 			pc.encode_float(36, fmod(_time, 500.0))
 			pc.encode_float(40, p["rows"])
 			# A malha do obi vem depois da última partícula do casaco.
-			pc.encode_u32(44, int(Garment._topo["cima_s"]["n"]) if p["judogi"] else 0)
+			var coat := int(Garment._topo["cima_s"]["n"]) if p["judogi"] else 0
+			pc.encode_u32(44, 0x80000000 if p["shorts"] else coat)
 			pc.encode_float(48, fabric.x)
 			pc.encode_float(52, fabric.y)
 			pc.encode_float(56, fabric.z)
@@ -354,9 +356,11 @@ static func _pack(a: Athlete, x: Transform3D, d: PackedFloat32Array) -> void:
 	# coxas medidas num corpo de atleta; mais largas que isso, em pé, empurravam a barra da camisa para fora. Com o joelho
 	# erguido entra o calção: a camisa tem de passar por cima dele
 	var over := 0.005 + 0.013 * clampf(float(a.spec.get("folga_baixo", 0.0)), 0.0, 1.2)
+	var layered := (a.body["L"] as Dictionary).has("gi_support")
+	var support := float(a.body["L"].get("gi_support", 0.097))
 	var up := W[0].basis.y
 	for b: int in [13, 16]:
-		var f := smoothstep(0.04, 0.45, 1.0 - W[b].basis.y.dot(up)) * over
-		for q: Array in [[b, 0.097], [b + 1, 0.082]]:
+		var f := smoothstep(0.04, 0.45, 1.0 - W[b].basis.y.dot(up)) * over * (0.44 if layered else 1.0)
+		for q: Array in [[b, support], [b + 1, 0.082]]:
 			var p := W[q[0]].origin
 			d.append_array([p.x, p.y, p.z, (float(q[1]) + f) * u])

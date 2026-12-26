@@ -69,7 +69,71 @@ func _ready() -> void:
 				visible += 1
 			if toe.y < 0.0:
 				bad += 1
+	bad += _feet(s,m)
 	if n < 5 or worst > 0.205 or visible != n:
 		bad += 1
 	print("Condução em 1ª pessoa: %d/%d toques em quadro com a meta, até %.3f m dos dedos ao centro da bola, %d falhas" % [visible,n,worst,bad])
 	get_tree().quit(int(bad > 0))
+
+
+## Amostra o último quadro antes de soltar a bola nas duas lateralidades.
+func _feet(s: TeamSport, m: Mover) -> int:
+	var bad := 0
+	var a := m.a
+	var dt := 1.0/60.0
+	var radius := float(s.C.R)
+	a.info = a.info.duplicate()
+	for left in [true,false]:
+		a.info["mao"] = "E" if left else "D"
+		for kind: String in ["passe","chute"]:
+			s.pend = {}
+			m.release()
+			m.p = Vector3.ZERO
+			m.v = Vector3.ZERO
+			m.yaw = PI
+			m.go(m.p)
+			s.bp = Vector3(0,radius,-0.36)
+			for i in 16:
+				m.step(dt,true)
+				s._place_ball(dt)
+				a.advance(dt)
+			s._release(m,Vector3.FORWARD*12.0,kind,func(): pass)
+			while float(s.pend.t) > dt:
+				s.pend.t -= dt
+				m.step(dt,true)
+				s._place_ball(dt)
+				a.advance(dt)
+				s._after_pose(dt)
+			var toe := a.bone_pos(Athlete.Bn.DEDOS_PE_E if left else Athlete.Bn.DEDOS_PE_D)
+			var heel := a.bone_pos(Athlete.Bn.PE_E if left else Athlete.Bn.PE_D)
+			var support := a.bone_pos(Athlete.Bn.PE_D if left else Athlete.Bn.PE_E)
+			var contact := heel.lerp(toe,0.58) if kind=="passe" else toe
+			var edge := contact.distance_to(s.ball.position)-radius
+			print(kind," esquerda=",left," folga até o osso ",edge," m, tornozelo de apoio ",support.y," m")
+			if edge > 0.085 or edge < -0.01 or support.y > 0.114 or support.distance_to(s.ball.position)<0.16 or toe.y < 0.0:
+				bad += 1
+	s.pend = {}
+	m.release()
+	s.hud = Hud.new()
+	s._cut(m,Vector3.FORWARD)
+	if not m.data.cut.get("pedal",false):
+		return bad + 1
+	var clearance := 0.0
+	var height := 0.0
+	for i in 47:
+		s._step_cut(dt)
+		m.step(dt,true)
+		s._place_ball(dt)
+		a.advance(dt)
+		s._after_pose(dt)
+		if m.data.has("cut") and not m.data.cut.has("push"):
+			var toe := Athlete.Bn.DEDOS_PE_E if m.data.cut.side > 0 else Athlete.Bn.DEDOS_PE_D
+			var lift := a.bone_pos(toe).y - 2.0 * radius
+			if lift > clearance:
+				clearance = lift
+				height = a.bone_pos(Athlete.Bn.PE_D if toe == Athlete.Bn.DEDOS_PE_E else Athlete.Bn.PE_E).y
+	print("Pedalada, folga sobre a bola ",clearance," m, tornozelo de apoio ",height," m")
+	if clearance < 0.018 or height > 0.115 or m.data.has("cut_layer") or m.data.has("cut"):
+		bad += 1
+	s.hud.free()
+	return bad

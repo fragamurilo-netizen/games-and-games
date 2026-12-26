@@ -18,7 +18,10 @@ float deposit(vec2 p) {
 float grit(inout vec3 c, inout float ridge, vec2 m, float zone, float wetness, float pixel) {
 	float fill = min(1.0, sand_amount * zone * (1.0 + 0.19 * wetness));
 	float patchy = 0.58 * deposit(m * vec2(29.0, 38.0)) + 0.42 * deposit(m * 132.0);
-	float cluster = smoothstep(0.66, 1.20, patchy + fill * 0.50) * fill;
+	// Nas dobras úmidas, os aglomerados persistem. O tecido liso
+	// perde primeiro os grãos isolados, sem deslizar a máscara na roupa.
+	float caught = smoothstep(0.48, 0.81, patchy) * (0.08 + wetness * 0.24);
+	float cluster = smoothstep(0.66, 1.20, patchy + fill * 0.50 + caught * 0.35) * min(1.0,fill * (1.0 + caught));
 	float fine = 1.0 - smoothstep(0.00055, 0.0023, pixel);
 	float grain = 0.0;
 	float tint = 0.0;

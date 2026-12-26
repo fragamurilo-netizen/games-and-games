@@ -39,7 +39,7 @@ vec3 gi_front(vec3 c, float x, float t, float px, inout float height) {
 		float tee = smoothstep(-px, px, v - abs(x));
 		c = mix(c, vec3(0.88, 0.89, 0.91), tee);
 	}
-	float width = dobok ? 0.026 : 0.045;
+	float width = dobok ? 0.026 : 0.040;
 	float band = stitch(seam - width * 0.5, width * 0.5, px) * gate;
 	float edge = gate * stitch(seam - width - 0.001, 0.0023, px);
 	float lip = gate * stitch(near, 0.0027, px);
@@ -51,10 +51,12 @@ vec3 gi_front(vec3 c, float x, float t, float px, inout float height) {
 	// Canais paralelos costurados na entretela de quatro camadas.
 	float run = (fract((seam + 0.001) / 0.0062) - 0.5) * 0.0062;
 	float channel = band * stitch(run, 0.00083, px);
+	// Sarja diagonal da gola sobre as linhas de pesponto.
+	float twill = cos(2600.0 * (seam + 0.58 * t * torso_m)) * band * grain;
 	c *= 1.0 - 0.51 * edge - 0.39 * lip;
 	c = mix(c, cloth * (1.1 - 0.28 * thread), band);
-	c *= 1.0 - 0.21 * channel - 0.17 * lip;
-	height += band * (0.0035 + 0.00035 * rib * grain) - 0.00082 * edge - 0.00043 * channel;
+	c *= 1.0 - 0.21 * channel - 0.17 * lip + 0.061 * twill;
+	height += band * (0.0035 + 0.00035 * rib * grain) - 0.00082 * edge - 0.00043 * channel + 0.00013 * twill;
 	if (!dobok) {
 		float apron = (1.0 - smoothstep(0.227, 0.295, t)) * smoothstep(-0.22, -0.204, t);
 		float gap = x + 0.099 - 0.064 * t;
@@ -101,14 +103,17 @@ vec3 gi_weave(vec3 c, bool lower, vec2 p, float px, inout float height) {
 		return c;
 	}
 	// Grão de arroz na parte superior, losangos leves nas abas.
-	vec2 grid = p * (dobok ? vec2(168.0, 139.0) : vec2(153.0, 225.0));
+	vec2 grid = p * (dobok ? vec2(168.0, 139.0) : vec2(157.5, 298.0));
 	grid.x += 0.5 * mod(floor(grid.y), 2.0);
 	vec2 cell = (fract(grid) - 0.5) * 2.0;
 	float seed_stitch = 1.0 - smoothstep(0.19, 1.16, dot(cell, cell));
 	float twill = cos(807.0 * (p.x + p.y)) * cos(807.0 * (p.x - p.y));
 	float yoke = lower ? 0.0 : smoothstep(0.124, 0.14, c1.z);
 	float cord = cos(1730.0 * p.y + 0.67 * cell.x) * (1.0 - smoothstep(0.0008, 0.0020, px));
-	float pattern = mix(0.61 * twill, (seed_stitch - 0.31) * (1.0 + cord * 0.19), yoke) * fade;
+	// Grão de arroz horizontal com quatro pontos por polegada.
+	// A calça usa sarja simples. O losango fica só na aba do casaco.
+	float diagonal = cos(2200.0 * (p.y + p.x * 0.62)) * 0.34;
+	float pattern = mix((lower && !dobok) ? diagonal : 0.61 * twill, (seed_stitch - 0.31) * (1.0 + cord * 0.19), yoke) * fade;
 	height += 0.00052 * pattern;
 	return c * (1.0 + (dobok ? 0.067 : 0.20) * pattern);
 }

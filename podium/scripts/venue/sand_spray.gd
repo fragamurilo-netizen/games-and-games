@@ -53,6 +53,17 @@ func emit(p: Vector3, dir: Vector3, strength: float) -> void:
 		count += 1
 
 
+## Grãos finos deixam o pé com parte da velocidade da passada.
+func shed(p: Vector3, velocity: Vector3, side: int) -> void:
+	for i in range(count, mini(count + 5, _cap)):
+		_skips[i] = 1
+		var jitter := Vector3(_rand.randf_range(-0.038,0.038), _rand.randf_range(-0.048,0.0), _rand.randf_range(-0.054,0.054))
+		_p[i] = p + jitter
+		_v[i] = velocity.limit_length(7.0) * _rand.randf_range(0.24,0.52) + jitter * 6.0 + Vector3.RIGHT * (side - 0.5) * 0.27
+		_r[i] = _rand.randf_range(0.0012,0.0031)
+		count += 1
+
+
 func advance(dt: float, bed: Node3D) -> void:
 	if count == 0:
 		return

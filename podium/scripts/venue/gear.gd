@@ -139,8 +139,22 @@ static func bike(kind: String, color := Color(0, 0, 0, 0)) -> Node3D:
 		p.tube([Vector3(-0.045,0,0),Vector3(-0.045,0,0)+radial*0.09],[0.012,0.005],7)
 	p.tube([Vector3(0.06, 0, 0), Vector3(0.075, cr, 0)], 0.011, 6)
 	p.tube([Vector3(-0.06, 0, 0), Vector3(-0.075, -cr, 0)], 0.011, 6)
-	p.box(Vector3(0.12, cr, 0), Vector3(0.09, 0.018, 0.07))
-	p.box(Vector3(-0.12, -cr, 0), Vector3(0.09, 0.018, 0.07))
+	# O eixo gira com o pedivela. Cada plataforma gira em seu próprio
+	# rolamento e inclina com a sola, sem dar uma volta de ponta-cabeça.
+	for i in 2:
+		var side := 1.0 if i == 0 else -1.0
+		p.cyl(Vector3(0.074 * side, cr * side, 0), Vector3(0.155 * side, cr * side, 0), 0.006, 8)
+		var platform := Build.new()
+		platform.color("#22272e", 0.57)
+		var half := 0.044 if low else 0.034
+		for face: float in [-1.0, 1.0]:
+			platform.box(Vector3(0, 0, half * face), Vector3(0.091, 0.017, 0.012))
+			platform.box(Vector3(0.039 * face, 0, 0), Vector3(0.012, 0.017, half * 2.0))
+		platform.box(Vector3.ZERO, Vector3(0.081, 0.018, 0.024))
+		var step := platform.node()
+		step.name = "ApoioE" if i == 0 else "ApoioD"
+		step.transform = pedal(kind, 0.0, i)
+		n.add_child(step)
 	p.cyl(Vector3(-0.06, 0, 0), Vector3(0.06, 0, 0), 0.018, 8)
 	var pn := p.node()
 	pn.name = "Pedal"
@@ -149,12 +163,24 @@ static func bike(kind: String, color := Color(0, 0, 0, 0)) -> Node3D:
 	return n
 
 
+## Referência comum à animação do pé e ao desenho do pedal.
+static func pedal(kind: String, phase: float, side: int) -> Transform3D:
+	var b: Dictionary = BIKES[kind]
+	var t := TAU * (phase + side * 0.5)
+	var crank: float = b["crank"]
+	var tilt := (0.155 + 0.12 * cos(t - 0.40)) * (0.54 if kind in ["bmx", "mtb"] else 1.0)
+	var axle := Vector3(0.12 if side == 0 else -0.12, float(b["bb"]) + crank * cos(t), crank * sin(t))
+	return Transform3D(Basis(Vector3.RIGHT, tilt), axle)
+
+
 ## Gira rodas (metros andados) e pedais (fase).
 static func spin(n: Node3D, kind: String, meters: float, ph: float) -> void:
 	var R: float = BIKES[kind]["wr"]
 	n.get_node("Tras").rotation.x = meters / R
 	n.get_node("Frente").rotation.x = meters / R
 	n.get_node("Pedal").rotation.x = TAU * ph
+	n.get_node("ApoioE").transform = pedal(kind, ph, 0)
+	n.get_node("ApoioD").transform = pedal(kind, ph, 1)
 
 
 ## Capacete preso à cabeça do atleta. kind: bike, aero, boxe, hipismo, beisebol, skate, esgrima, cricket, flag, bone

@@ -39,6 +39,9 @@ var _breath_rate := 1.0
 var _w := 0.0
 var _br := 0.0
 var _set := false
+var _step_delta := 0.0
+var _step_rate := 0.0
+var _tracking := false
 
 
 ## Tira o jeito do perfil. Sem perfil (figurante, teste) fica tudo neutro.
@@ -79,40 +82,89 @@ static func _x(p: Pose, b: int, a: float) -> void:
 	p.q[b] = p.q[b] * Quaternion(Vector3.RIGHT, a)
 
 
-## Na captura de corrida a mão da frente fica na cintura. Em velocidade de
-## pista, o cotovelo abre atrás e fecha à frente. O ponto alto coincide com
-## a subida da coxa oposta no próprio clipe, inclusive no passo espelhado.
-func sprint(a: Athlete, speed: float, time := -1.0, mirrored := false) -> void:
+## Fase da maior separação dos joelhos com o direito à frente.
+## Medida no primeiro harmônico do ciclo, antes de travar o pé.
+const LEFT_SWING := {"andar": 0.47, "corrida_leve": 0.15, "corrida": 0.315}
+
+
+## A escápula acompanha a extensão e o braço compensa a rotação da passada.
+## Referências de movimento: PMC4899390 e PMC11929735. Os ângulos são
+## ajustes para este esqueleto, cuja pose de repouso já abre os cotovelos.
+func sprint(a: Athlete, speed: float, time := -1.0, mirrored := false, cycle := "corrida") -> void:
 	if time < 0.0:
 		time = a.clip_t
 		mirrored = a.mirror
-	var k := smoothstep(2.3, 5.6, speed) * 0.94
+	var k := 0.96 * smoothstep(1.45, 2.90, speed)
 	if k <= 0.001:
 		return
+	var beat := TAU * (time / Clips.length(cycle) - float(LEFT_SWING[cycle]) + 0.030)
+	_tracking = false
+	_pump(a, speed, cos(beat), -sin(beat), k, mirrored, 0.0)
+
+
+## A busca de passadas troca de trecho ao frear ou mudar de direção.
+## A fase dos braços vem dos joelhos, sem iniciar outro relógio.
+func field_stride(a: Athlete, dt: float) -> void:
+	var speed := a._dv.length()
+	if dt <= 0.0 or speed < 0.65:
+		_tracking = false
+		return
 	var p := a.pose
-	var beat := TAU * (time / Clips.length("corrida") - 0.52)
+	var direction := Vector3(a._dv.x, 0.0, a._dv.y).normalized()
+	var left := p.q[0] * p.q[Bn.COXA_E] * Vector3.DOWN
+	var right := p.q[0] * p.q[Bn.COXA_D] * Vector3.DOWN
+	var spread := lerpf(0.50, 1.19, smoothstep(1.4, 7.8, speed))
+	var step := clampf((right - left).dot(direction) / spread, -1.0, 1.0)
+	var rate := (step - _step_delta) / (dt * TAU * clampf(1.25 + 0.14 * speed, 1.25, 2.4))
+	_step_rate = lerpf(_step_rate, clampf(rate, -1.0, 1.0), 1.0 - exp(-dt * 28.0)) if _tracking else 0.0
+	_step_delta = step
+	_tracking = true
+	var brake := clampf((speed - a._dw.dot(a._dv.normalized())) / 5.0, 0.0, 1.0)
+	var cut := clampf(a._dturn * 0.38 + direction.x * 0.59, -1.0, 1.0)
+	var forward := smoothstep(-0.24, 0.90, direction.z)
+	var weight := smoothstep(0.85, 2.62, speed) * lerpf(0.49, 0.95, forward)
+	var amplitude := lerpf(0.46, 1.0, forward) * (1.0 - 0.30 * brake)
+	_pump(a, speed, step * amplitude, _step_rate * amplitude, weight, false, cut)
+	# A base desce antes do giro. O peito mantém o alvo à vista.
+	var crouch := (brake * 0.035 + absf(cut) * 0.018) * weight
+	p.hip.y -= crouch
+	p.q[Bn.COLUNA] = Quaternion(Vector3.UP, cut * 0.11 * weight) * p.q[Bn.COLUNA]
+	p.q[Bn.PESCOCO] = Quaternion(Vector3.UP, -cut * 0.085 * weight) * p.q[Bn.PESCOCO]
+
+
+func _pump(a: Athlete, speed: float, phase: float, rate: float, k: float, mirrored: bool, cut: float) -> void:
+	var p := a.pose
+	var sprinting := smoothstep(2.4, 10.8, speed / clampf(a.hip_h, 0.85, 1.12))
+	var tired := smoothstep(0.26, 1.0, a.cansaco)
 	var chest := p.q[0] * p.q[1] * p.q[2]
 	for s in 2:
 		if a.held[s] or a.ik.has("mao_e" if s == 0 else "mao_d"):
 			continue
 		var sg := 1.0 if s == 0 else -1.0
-		var sign_phase := sg if mirrored else -sg
-		var drive := sign_phase * sin(beat)
-		var flex := sign_phase * sin(beat - _lag)
-		var return_speed := sign_phase * cos(beat - _lag)
+		var sign_phase := -sg if mirrored else sg
+		var drive := sign_phase * phase
+		var flex := sign_phase * (phase * cos(_lag) - rate * sin(_lag))
+		var velocity := sign_phase * (rate * cos(_lag) + phase * sin(_lag))
 		var sh := Bn.OMBRO_E if s == 0 else Bn.OMBRO_D
-		var upper := deg_to_rad(-9.0 + (38.0 + 3.0 * swing) * drive - 2.0 * return_speed)
-		var elbow := deg_to_rad(84.0 + 17.0 * flex + 2.6 * return_speed)
-		# O braço passa por fora das costelas e a mão volta perto da linha
-		# do rosto, sem cruzar o peito. Punho acompanha o antebraço.
-		var lift := Quaternion(Vector3.BACK, sg * deg_to_rad(1.6 + 1.2 * drive) * k)
-		p.q[sh] = p.q[sh] * lift
-		var q := Quaternion(Vector3.BACK, sg * deg_to_rad(6.5)) * Quaternion(Vector3.RIGHT, -upper)
-		var fore := Quaternion(Vector3.RIGHT, -upper - elbow) * Quaternion(Vector3.BACK, -sg * (deg_to_rad(12.0 + 6.0 * drive) + arc * drive * 0.68))
-		# A palma gira com o rádio. O pulso acompanha com atraso
-		# maior no retorno do braço e não quebra ao inverter o sentido.
+		# No trote, mãos baixas e recuperação curta. No tiro, antebraço
+		# abre na passagem junto ao quadril e reage no fim do recuo.
+		var arc_size := lerpf(27.0, 54.0, sprinting) * (1.0 - 0.105 * tired)
+		var upper := deg_to_rad(-19.0 + (arc_size + 4.0 * (swing - 1.0)) * drive - 2.8 * velocity)
+		var elbow := deg_to_rad(87.0 + lerpf(9.0, 17.0, sprinting) * flex + 4.7 * velocity + 5.0 * drive * drive)
+		# Protração da clavícula à frente, retração atrás. A elevação
+		# pequena nos extremos mantém o pescoço solto na passagem.
+		var reach := deg_to_rad(lerpf(3.0, 7.8, sprinting)) * (drive + 0.13 * velocity)
+		var lift := deg_to_rad(1.2 + 2.1 * drive * drive + 0.8 * drive)
+		p.q[sh] = p.q[sh] * Quaternion(Vector3.UP, -sg * reach * k) * Quaternion(Vector3.BACK, sg * lift * k)
+		# O braço externo se abre na curva e contrabalança o quadril.
+		var opening := deg_to_rad(2.8 - 1.6 * drive + 13.0 * maxf(-sg * cut, 0.0))
+		var q := Quaternion(Vector3.BACK, sg * opening) * Quaternion(Vector3.RIGHT, -upper)
+		# Perto do quadril, o cotovelo deixa espaço para a mão. Na
+		# subida, os dedos se aproximam do esterno sem cruzar a linha.
+		var inward := deg_to_rad(13.0 + 9.5 * drive) + arc * drive * 0.66
+		var fore := Quaternion(Vector3.BACK, sg * opening * absf(cut)) * Quaternion(Vector3.RIGHT, -upper - elbow) * Quaternion(Vector3.BACK, -sg * inward)
 		fore *= Quaternion(Vector3.UP, sg * (_roll + 0.071 * drive))
-		var wrist := Quaternion(Vector3.RIGHT, deg_to_rad(4.0 - 4.2 * return_speed)) * Quaternion(Vector3.BACK, sg * deg_to_rad(3.5 * flex))
+		var wrist := Quaternion(Vector3.RIGHT, deg_to_rad(3.0 - 4.2 * velocity)) * Quaternion(Vector3.BACK, sg * deg_to_rad(3.5 * flex))
 		p.q[sh + 1] = p.q[sh + 1].slerp((chest * p.q[sh]).inverse() * q, k)
 		p.q[sh + 2] = p.q[sh + 2].slerp(q.inverse() * fore, k)
 		p.q[sh + 3] = p.q[sh + 3].slerp(wrist, k)

@@ -333,6 +333,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		k["team_secondary"] = Person.col(cod, 1)
 		k["team_style"] = {"BRA": 0, "USA": 1, "ITA": 2, "JPN": 3, "FRA": 4, "GER": 5}.get(cod, posmod(hash("escudo:" + cod), 6))
 	Extras.headwear(sp, kind, p)
+	sp["stud_allowed"] = kind in ["atletismo", "fundo", "arremesso", "tenis", "golfe", "tecnico"]
 	k.merge(Extras.pick(kind, p), false)
 	return [sp, k]
 

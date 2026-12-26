@@ -26,6 +26,8 @@ func _ready() -> void:
 	s.setup(event, Roster.make(event, "BRA", 5), hud, 82)
 	Cast.wait(Cast.start(s.specs()))
 	s.build()
+	s._begin(0)
+	_supports(s)
 	hud.hide()
 	Ctl.clear()
 	Ctl.bot_on = true
@@ -72,3 +74,36 @@ func _ready() -> void:
 	Ctl.clear()
 	print("Skate · %d pousos · %d falhas" % [count,bad])
 	get_tree().quit(1 if bad else 0)
+
+
+## O eixo, a sola e o quadro usam referenciais diferentes no chicote.
+## Confira também a transição para os pedais nivelados sem saltar de fase.
+func _supports(s: SkateRun) -> void:
+	var a := s.A()
+	for kind: String in Gear.BIKES:
+		var bike := Gear.bike(kind)
+		add_child(bike)
+		for j in 24:
+			var ph := float(j) / 24.0
+			var frame := Basis(Vector3.BACK, 0.31 * sin(TAU * ph))
+			var rig := SkateRun.Rider.cycle(a, ph, kind, 0.6, 0.4, frame)
+			Gear.spin(bike, kind, 1.0, ph)
+			for side in 2:
+				var foot := "fl" if side == 0 else "fr"
+				var plate: Node3D = bike.get_node("ApoioE" if side == 0 else "ApoioD")
+				var contact := frame * (plate.transform * (Vector3.UP * 0.009))
+				var sole: Vector3 = rig[foot] + frame * plate.basis * SkateRun.Rider.contact(a, side)
+				if sole.distance_to(contact) > 0.0001 or plate.basis.y.y < 0.94:
+					bad += 1
+					print("FALHOU apoio ", kind, " fase ", ph)
+			var aligned := SkateRun.Rider.coast(ph, 1.0 / 60.0)
+			if absf(ph - aligned) > 0.025:
+				bad += 1
+		bike.free()
+	for j in 90:
+		s.push_t = j / 60.0 if j < 57 else 0.0
+		s._skate_pose(a, 1.0 / 60.0, 0.0)
+		if not (a.rig.fl as Vector3).is_finite() or (a.rig.fl as Vector3).y < 0.0:
+			bad += 1
+	if s.push_weight > 0.001:
+		bad += 1

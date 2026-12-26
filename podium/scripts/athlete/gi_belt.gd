@@ -10,7 +10,7 @@ const TAG := "cima_gi"
 
 ## Só a posição das fitas depende do corpo. A vizinhança da simulação,
 ## os índices e os pesos do osso são compartilhados por todos os quimonos.
-static func topology(coat: Dictionary) -> Dictionary:
+static func topology(coat: Dictionary, terminal: int) -> Dictionary:
 	var start: int = coat.n
 	var n := start + COUNT * ROWS * WIDTH
 	var idx: PackedInt32Array = coat.idx.duplicate()
@@ -19,6 +19,20 @@ static func topology(coat: Dictionary) -> Dictionary:
 	var skin: PackedByteArray = coat.skin.duplicate()
 	var adj: PackedInt32Array = coat.adj.to_int32_array()
 	var old := idx.size()
+	# Os vértices na última borda recebem o avesso da bainha em três
+	# voltas. As cópias mantêm os pesos e a partícula do ponto de origem.
+	var edge := {}
+	var start_at: PackedInt32Array = coat.start
+	var rings: PackedInt32Array = coat.ring
+	var ids: PackedInt32Array = coat.ri
+	for i in start:
+		var rim := true
+		for j in range(start_at[i], start_at[i + 1]):
+			if rings[ids[j]] != terminal:
+				rim = false
+				break
+		if rim:
+			edge[i] = edge.size()
 	skin.resize(n * 8)
 	for strip in COUNT:
 		for row in ROWS:
@@ -37,6 +51,22 @@ static func topology(coat: Dictionary) -> Dictionary:
 				skin[i * 8 + 6] = roundi(follow * 255.0)
 				if row < ROWS - 1 and col < WIDTH - 1:
 					idx.append_array([i, i+1, i+WIDTH, i+1, i+WIDTH+1, i+WIDTH])
+	for row in 3:
+		for src: int in edge:
+			bones.append_array(bones.slice(4 * src, 4 * src + 4))
+			weights.append_array(weights.slice(4 * src, 4 * src + 4))
+			skin.append_array(skin.slice(8 * src, 8 * src + 8))
+		for j in range(0, old, 3):
+			for side in 3:
+				var a := idx[j + side]
+				var b := idx[j + (side + 1) % 3]
+				if edge.has(a) and edge.has(b):
+					var u := n + int(edge[a])
+					var v := n + int(edge[b])
+					var prev_a := a if row == 0 else u - edge.size()
+					var prev_b := b if row == 0 else v - edge.size()
+					idx.append_array([prev_b, prev_a, u, prev_b, u, v])
+		n += edge.size()
 	var extra := PackedInt32Array()
 	extra.resize((n - start) * 16)
 	extra.fill(-1)
@@ -45,16 +75,18 @@ static func topology(coat: Dictionary) -> Dictionary:
 	for k in range(old, idx.size(), 3):
 		for j in 3:
 			var at := idx[k + j] - start
+			if at < 0 or count[at] >= 8:
+				continue
 			var dest := at * 16 + count[at] * 2
 			extra[dest] = idx[k + (j + 1) % 3]
 			extra[dest + 1] = idx[k + (j + 2) % 3]
 			count[at] += 1
 	adj.append_array(extra)
-	return {"idx":idx, "bones":bones, "weights":weights, "skin":skin, "adj":adj.to_byte_array(), "n":n}
+	return {"hem":edge.keys(), "idx":idx, "bones":bones, "weights":weights, "skin":skin, "adj":adj.to_byte_array(), "n":n}
 
 
 static func sew(pos: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array,
-		a0: PackedVector4Array, a1: PackedVector4Array, sim: PackedVector4Array, measurements: Dictionary) -> void:
+		a0: PackedVector4Array, a1: PackedVector4Array, sim: PackedVector4Array, measurements: Dictionary, rim: Array) -> void:
 	var u := float(measurements["H"]) / 1.75
 	var torso := float(measurements["torso"])
 	var crotch := float(measurements["crotch"])
@@ -127,3 +159,20 @@ static func sew(pos: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVect
 				var contact := 0.0 if knot else floorf(76.0 * smoothstep(0.29, 0.73, t))
 				sim.append(Vector4(p.x, p.y, p.z, free))
 				sim.append(Vector4(0, 0, 0, contact + 0.021))
+	# O primeiro filete vira a borda para dentro. O último ocupa o
+	# avesso por 13 mm. Um índice negativo liga a dobra à mesma
+	# partícula do pano, sem duas bordas oscilando separadamente.
+	for turn: Vector2 in [Vector2(-0.0022,-0.002), Vector2(-0.005,0.0004), Vector2(-0.0054,0.013)]:
+		for src: int in rim:
+			var x := pos[src]
+			var normal := Vector3(x.x, 0.0, x.z).normalized()
+			x += (normal * turn.x + Vector3.UP * turn.y) * u
+			pos.append(x)
+			uv.append(Vector2.ZERO)
+			uv2.append(uv2[src])
+			a0.append(a0[src])
+			var c := a1[src]
+			c.z += maxf(0.0, turn.y) * u / torso
+			a1.append(c)
+			sim.append(Vector4(x.x, x.y, x.z, -1.0 - src))
+			sim.append(Vector4.ZERO)

@@ -25,7 +25,10 @@ Futebol e basquete
 - No basquete e no 3x3, C + Espaço faz um passe picado a partir de 2,1 metros.
   A três metros ou mais do aro, segure E, toque Q e solte E no verde para um arco mais alto.
 
-Futsal e futebol de areia
+Futebol, futsal e futebol de areia
+- Para a pedalada, conduza a bola e indique para a frente. Sem segurar a corrida, toque
+  Shift ou LB no controle padrão do Xbox. Um toque para a frente no analógico direito
+  também inicia o drible. O apoio muda conforme o pé dominante.
 - Escolha Prova livre e procure Futsal ou Futebol de areia. São cinco atletas por lado.
   No futsal, o lateral sai com o pé em quatro segundos. Na areia, são três períodos e o lateral
   sai com as mãos. Levante a bola com Q quando o passe rasteiro perder muita velocidade.
@@ -43,6 +46,19 @@ Controle e vôlei
   Solte o analógico antes de repetir. A força do movimento também ajusta a profundidade da mira.
 - No fácil, segure A (Espaço no teclado) para receber. Acertar o instante do toque melhora o passe.
   Sem comando, o bloqueio salta com assistência. A direção lateral ajusta a posição na rede.
+
+Movimento e contato
+- No basquete, a mão de arremesso acompanha a preferência do atleta. Observe o quique,
+  a troca de mão e a posição de quem marca ao mudar a altura do passe.
+- Na bicicleta, o antepé apoia no eixo do pedal. No BMX, os pedais nivelam durante o voo.
+  No skate, confira a perna de apoio, a remada e o retorno ao shape na aterrissagem.
+- No vôlei, depois do ponto, atletas próximos trocam olhares e comentários curtos. Há também
+  falas após gols e cestas decisivas. A legenda do narrador tem prioridade. Essas conversas
+  aparecem como texto e movimento dos lábios, sem voz gravada dos atletas.
+- Na areia, o casco, a tacada, os pés e a bola produzem marcas diferentes. A passada solta
+  parte da sujeira. Os grãos ficam mais tempo na pele e na roupa úmidas.
+- No judô, veja a tração da manga e da lapela e a volta do tecido após soltar a pegada.
+  Na corrida, observe o movimento dos ombros ao acelerar e a resposta do calção ao vento.
 
 Imagem e replay
 - Em Opções > Imagem > Estabilidade 3D, escolha o padrão de qualidade, TAA ou FSR 2
@@ -83,7 +99,9 @@ Os modelos variam por modalidade. A faixa instrumental original toca durante o s
 Em Meus atletas, escolha uma das seis vagas e use Enter para criar ou editar. Z e C mudam de aba.
 Use as setas para escolher e ajustar, Tab ou o mouse para girar, V para o enquadramento e N para a expressão.
 Q desfaz uma alteração. E salva e ativa o atleta. Na lista, Q abre sua história e E alterna entre seu atleta
-e a escalação automática. Na aba Detalhes, ajuste os pelos corporais e escolha entre 15 desenhos de tatuagem. A prova determina o uniforme e os equipamentos. Você escolhe o caimento.
+e a escalação automática. Na aba Detalhes, ajuste os pelos corporais e escolha entre 15 desenhos de tatuagem.
+Esmalte traz a opção natural e oito tons. O piercing de lóbulo só aparece nas modalidades
+compatíveis. A escolha permanece salva ao mudar de prova. A prova determina o uniforme e os equipamentos. Você escolhe o caimento.
 
 A aba Corpo mostra como suas escolhas influenciam aceleração, potência, agilidade,
 alcance, resistência e equilíbrio. Em Detalhes, ajuste a folga do uniforme em milímetros.

@@ -1,6 +1,7 @@
 // O atlas da pele é comum a todos os atletas. Medidas em décimos de
 // milésimo de UV, com os dois lados espelhados. Cada unha tem eixos
 // próprios para que a meia-lua e o bordo acompanhem a falange.
+uniform vec4 polish : source_color = vec4(0.0);
 vec2 nail_coords(vec2 uv, bool foot) {
 	vec2 p = uv * 10000.0;
 	vec2 center;
@@ -61,8 +62,13 @@ float fingertips(inout vec3 c, inout float rough, float pressure, float pixel, f
 	bed = mix(bed, vec3(0.68,0.59,0.51), max(0.31 * moon, 0.66 * tip) * detail);
 	c *= 1.0 - vec3(0.087, 0.13, 0.17) * (joint + 0.89 * edge);
 	c += pressure * 0.062 * smoothstep(0.10,0.41,curvature) * vec3(0.29,0.24,0.19);
+	// A camada de verniz termina antes da cutícula. O reflexo segue a
+	// convexidade da unha, com uma faixa mais translúcida nas bordas.
+	float enamel = polish.a * (1.0 - smoothstep(0.76 - aa, 0.94 + aa, d));
+	vec3 lacquer = polish.rgb * (1.06 - 0.18 * min(sq.x, 1.0) + detail * 0.025 * stria);
+	bed = mix(bed, lacquer, enamel * 0.982);
 	c = mix(c, bed, nail);
-	rough = mix(rough + 0.052 * joint, 0.335 + 0.034 * stria, nail);
+	rough = mix(rough + 0.052 * joint, 0.335 + 0.034 * stria - 0.116 * enamel, nail);
 	// O bordo da unha é translúcido. Pele mais espessa no apoio
 	// dos dedos e linhas finas do lado da cutícula.
 	float relief = 0.0;

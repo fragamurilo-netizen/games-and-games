@@ -27,6 +27,8 @@ static var voice := false          # lê menus e avisos em voz alta
 static var _voice_id := ""
 var commentary := ""
 var caption_left := 0.0
+var court_line := ""
+var court_time := 0.0
 var caption_y := 0.0
 var captions: Array = []           # legendas dos sons: [texto, tempo]
 
@@ -64,6 +66,7 @@ func _process(dt: float) -> void:
 	for m: Dictionary in _pops:
 		m["t"] += dt
 	caption_left = maxf(0.0, caption_left - dt)
+	court_time = maxf(0.0, court_time - dt)
 	for c: Array in captions:
 		c[1] += dt
 	captions = captions.filter(func(c: Array) -> bool: return c[1] < 2.2)
@@ -93,12 +96,14 @@ func _draw() -> void:
 		var s := 34.0 * (1.0 + 0.35 * maxf(0.0, 1.0 - u * 7.0)) * float(m["k"])
 		text((m["pos"] as Vector2) + Vector2(0, -60 * u), m["text"], s, c, "destaque", 0, 6)
 	al = 1.0
-	if caption_left > 0.0 and Sfx.captions:
-		var width := minf(W * 0.80, text_w(commentary, 24, "texto_forte") + 46)
+	var narrator := caption_left > 0.0 and Sfx.captions
+	if narrator or (court_time > 0.0 and is_instance_valid(sport) and sport is Duel and sport.chatting()):
+		var line := commentary if narrator else court_line
+		var width := minf(W * 0.80, text_w(line, 24, "texto_forte") + 46)
 		var strip := Rect2((W - width) * 0.5, caption_y, width, 43)
 		rect(strip, Color(0, 0, 0, 0.84), 6)
-		draw_rect(Rect2(strip.position + Vector2(0,5),Vector2(4,33)), GOLD)
-		text(strip.get_center(), commentary, 24, WHITE, "texto_forte", 0, 0, width-32)
+		draw_rect(Rect2(strip.position + Vector2(0,5),Vector2(4,33)), GOLD if narrator else WHITE)
+		text(strip.get_center(), line, 24, WHITE, "texto_forte", 0, 0, width-32)
 	for i in captions.size():
 		var tw := text_w("[ %s ]" % captions[i][0], 24, "texto_forte") + 36
 		rect(Rect2(W - 40 - tw, H * 0.42 + i * 42, tw, 36), Color(0, 0, 0, 0.82), 6)
@@ -156,6 +161,7 @@ func clear_msgs() -> void:
 	_msgs.clear()
 	_pops.clear()
 	caption_left = 0.0
+	court_time = 0.0
 
 
 func _draw_msg(m: Dictionary) -> void:

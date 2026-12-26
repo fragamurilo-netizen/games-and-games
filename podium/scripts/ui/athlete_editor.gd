@@ -55,7 +55,9 @@ const PANELS := {
 	"Detalhes":[["Tatuagem","tatuagem",INK_STYLES],["Glúteos","genes.gluteo",[-0.34,0.70,0.02]],
 		["Posterior de coxa","porte.extensores",[-0.04,0.11,0.005]],["Caimento","caimento",FABRIC],["Uniforme","kit"],["Folga extra","afastamento_mm",[0.0,6.0,0.5]],
 		["Na cabeça","turbante",HEADWEAR],["Corte esportivo","corte_esportivo",{0:"Automático",1:"Competição",2:"Intermediário",3:"Cobertura ampliada"}],
-		["Pelos corporais","pelos",{-1:"Natural",0:"Sem pelos",1:"Finos",2:"Médios",3:"Densos"}]],
+		["Pelos corporais","pelos",{-1:"Natural",0:"Sem pelos",1:"Finos",2:"Médios",3:"Densos"}],
+		["Esmalte","esmalte",{0:"Natural",1:"Cereja",2:"Vinho",3:"Coral",4:"Ameixa",5:"Azul profundo",6:"Jade",7:"Marfim",8:"Rosa antigo"}],
+		["Piercing no lóbulo","piercing",{0:"Sem piercing",1:"Titânio",2:"Dourado",3:"Pérola"}]],
 	"Olhar":[["Tamanho dos olhos","genes.olhos_tam"],["Distância dos olhos","genes.olhos_dist"],["Inclinação","genes.olhos_incl"],
 		["Profundidade","genes.olhos_fundo"],["Dobra da pálpebra","genes.palpebra"],["Pálpebra em repouso","palpebra",[0.06,0.32,0.01]],
 		["Cor da íris","olhos",EYES],["Diâmetro da íris","retrato.iris"],["Anel da íris","retrato.limbo"]],
@@ -145,6 +147,8 @@ func _defaults(card: Dictionary) -> void:
 	var spec: Dictionary = card["spec"]
 	spec["tatuagem"] = int(spec.get("tatuagem", -1))
 	spec["pelos"] = clampi(int(spec.get("pelos", -1)), -1, 3)
+	spec["esmalte"] = clampi(int(spec.get("esmalte", 0)), 0, 8)
+	spec["piercing"] = clampi(int(spec.get("piercing", 0)), 0, 3)
 	spec["turbante"] = clampi(int(spec.get("turbante", 0)), 0, 5)
 	spec.merge({"corte_esportivo":0, "luzes":"", "afastamento_mm":0.0, "genes":{}, "porte":{}, "retrato":{}, "palpebra":0.18, "cicatriz":0.0, "sobrancelha":0.5})
 	spec["genes"].merge({"gluteo":0.0})
@@ -172,13 +176,18 @@ func generate(sd: int) -> Dictionary:
 func preview(st: Studio, h: Hud, _dt: float) -> Array:
 	# A touca e o capacete saem no close para revelar os fios.
 	var outfit := kind if tab in [0,1,6] else "atletismo"
-	if editing and tab == 6 and rows()[row][1] == "turbante" and Extras._cover(kind,draft) == 0:
+	if editing and tab == 6 and rows()[row][1] in ["esmalte", "piercing"]:
+		# A prévia remove luvas, protetores e capacetes. Na competição
+		# prevalecem os equipamentos e restrições da modalidade.
 		outfit = "atletismo"
-	var key := "editor|%d|%s|%s" % [revision, outfit, str(tab == 4)]
+	elif editing and tab == 6 and rows()[row][1] == "turbante" and Extras._cover(kind,draft) == 0:
+		outfit = "atletismo"
+	var show_hair: bool = tab == 4 or (editing and tab == 6 and rows()[row][1] == "piercing")
+	var key := "editor|%d|%s|%s" % [revision, outfit, str(show_hair)]
 	if key != st._want:
 		var card := draft.duplicate(true)
 		# Ao editar os fios, mostre o corte que fica sob o turbante.
-		if tab == 4:
+		if show_hair:
 			card.spec.turbante = 0
 		st.show_hero(key, card, outfit)
 	waiting = key != st._have
@@ -191,12 +200,21 @@ func preview(st: Studio, h: Hud, _dt: float) -> Array:
 	var y: float = [0.51, 0.849, 0.925][zoom] * height
 	# O plano médio vira para o membro escolhido. A visão geral e o
 	# retrato continuam disponíveis no botão de troca de câmera.
+	var target_x := 0.0
 	if editing and tab == 6 and zoom == 1:
 		var field: String = rows()[row][1]
-		if field == "pelos" or field == "tatuagem":
+		if field == "esmalte":
+			span = 0.29 * height / 1.75
+			y = 0.45 * height
+			if st.hero != null and not waiting:
+				# Centro entre a palma e a falange distal do dedo médio.
+				var center := st.hero.palm(0).lerp(st.hero.bone_pos(Athlete.Bn.DEDOS_E + 8), 0.66)
+				target_x = center.x
+				y = center.y
+		elif field == "pelos" or field == "tatuagem":
 			span = (0.40 if field == "pelos" else 0.57) * height / 1.75
 			y = (0.63 if field == "pelos" else 0.73) * height
-	var x := -0.227 * span * h.W / maxf(1.0, h.H)
+	var x := target_x - 0.227 * span * h.W / maxf(1.0, h.H)
 	var distance: float = [4.3, 2.45, 1.75][zoom]
 	return [Vector3(x,y,distance), Vector3(x,y,0), rad_to_deg(2.0 * atan(span / (2.0 * distance)))]
 
@@ -337,6 +355,12 @@ func adjust(d: int, ratio := -1.0) -> void:
 		if key == "pelos":
 			yaw = -0.93
 			zoom = 1
+		if key == "esmalte":
+			yaw = -1.35
+			zoom = 1
+		if key == "piercing":
+			yaw = -1.05
+			zoom = 2
 		if key == "turbante":
 			yaw = -0.37
 			zoom = 2
@@ -561,12 +585,12 @@ func draw(h: Hud) -> void:
 			h.draw_rect(Rect2(rect.position.x, rect.end.y-4*scale,tw-2,4*scale),GOLD if tab==i else Brand.INK2)
 			h.clickables.append([rect,"aba%d"%i])
 		var fields := rows()
-		var rhythm := 44.0 if tab == 1 else (51.0 if tab == 6 else 55.0)
+		var rhythm := 44.0 if tab == 1 else (42.0 if tab == 6 else 55.0)
 		for i in fields.size():
 			draw_field(h, fields[i],i, Rect2(x, (235+i*rhythm)*scale,width,(rhythm-4)*scale),scale)
 		if tab == 1:
 			_fitness(h,sp,x,width,scale)
-		elif tab == 6 and fields[row][1] == "turbante":
+		elif tab == 6 and fields[row][1] in ["turbante", "piercing"]:
 			h.text(Vector2(x,709*scale),"O acessório aparece nas provas compatíveis.",19*scale,DIM,"texto",-1,0,width)
 		var key_text := "{l}{r} aba    {up}{down} opção    {left}{right} ajustar    {ok} escolher"
 		h.hint_at(Vector2(x,760*scale),key_text,17*scale,DIM)

@@ -6,6 +6,7 @@ extends Duel
 ## quem vai receber ou o defensor mais perto. Os números de cada esporte ficam em CFG.
 
 const Intervalo := preload("res://scripts/ui/intervalo.gd")
+const Footwork := preload("res://scripts/athlete/football_motion.gd")
 const Keeper := preload("res://scripts/sports/keeper.gd")
 const CFG := {
 	"futebol": {"n": 11, "HL": 42.0, "HW": 27.0, "gw": 3.66, "gh": 2.44, "gd": 2.0, "bola": "futebol", "modo": "pe", "run": 5.4, "sprint": 7.6, "passe": 15.0, "chute": 25.0,
@@ -1710,6 +1711,7 @@ func _goal_in(s: int) -> void:
 	for m: Mover in all:
 		m.a.feel("euforia" if int(m.data["s"]) == s else "frustrado", 1.0, 3.0)
 	if last != null and not auto and kind != "polo":
+		exchange(last, M[s], st, [["Que passe!", "Vi teu giro!"], ["Vamos!", "Até o fim!"], ["Valeu!", "Belo gol!"]])
 		last.go(last.p)
 		last.yaw = atan2(3.2, 5.4)
 		last.clip("comemorar_pulo", {"blend": 0.2, "loop": false}, 2.0)
@@ -1749,7 +1751,13 @@ func _release(m: Mover, to: Vector3, tipo: String, f: Callable) -> void:
 				tt = (0.80 - 0.58) / sp
 				# pé de apoio ao lado da bola, perna que arma e acompanha; o contato cai no mesmo instante de antes
 				var k0 := 0.35 - tt
-				m.act(Plays.PASS_IN if tipo == "passe" else Plays.KICK, k0, k0 + (0.42 if tipo == "passe" else 0.6), null, 0.35, 1.0)
+				var left: bool = m.a.info.get("mao","D") == "E"
+				var passing := tipo == "passe"
+				m.data["toque"] = 0.0
+				m.data["pe_toque"] = "pe_e" if left else "pe_d"
+				m.act(Footwork.strike_keys(passing,left), k0, k0 + (0.42 if passing else 0.60))
+				pend = {"t":tt,"f":f,"m":m,"tipo":tipo,"left":left,"start":bp,"duration":tt}
+				return
 		"mao":
 			if tipo == "chute":
 				m.leap(0.42, 0.26)
@@ -2587,9 +2595,15 @@ func _cut(m: Mover, stick: Vector3, fake := false) -> void:
 	var special := not retreat and not fake and (Ctl.held("r") and m==ctl and not Ctl.bot_on or m!=ctl and skill(m)>0.71 and _pressure(m)>0.65)
 	if side == 0.0:
 		side = -signf(float(m.data.get("lado", 1.0))) if hoop else (1.0 if m.p.dot(r) < 0 else -1.0)
+	var pedal := not hoop and not special and not fake and stick.dot(f) > 0.82 and m == ctl
 	var duration := (0.52 if retreat else (0.46 if fake else 0.40)) / float(m.a.fitness().agility)
 	var axis := -f if retreat else (f * (0.32 if fake else 0.58) + r * side).normalized()
 	m.data["cut"] = {"axis": axis, "side": side, "f": f, "back": retreat, "fake": fake, "t": 0.0, "len": duration}
+	if pedal:
+		duration *= 1.39
+		m.data.cut["len"] = duration
+		m.data.cut["pedal"] = true
+		_stat("pedaladas",int(m.data.s))
 	if change_pace:
 		# O primeiro apoio freia o deslocamento. A saída só começa no segundo apoio.
 		duration *= 1.34
@@ -2624,6 +2638,8 @@ func _cut(m: Mover, stick: Vector3, fake := false) -> void:
 	if m == ctl:
 		stam = maxf(0.0, stam - 0.065)
 		var text := ("RECUO" if hoop else "PUXADA") if retreat else ("TROCA DE MÃO" if hoop else "CORTE")
+		if pedal:
+			text = "PEDALADA"
 		if special:
 			text = "POR TRÁS DAS COSTAS" if hoop else "ELÁSTICO"
 		if change_pace:
@@ -2634,6 +2650,7 @@ func _cut(m: Mover, stick: Vector3, fake := false) -> void:
 
 func _croqueta(m: Mover) -> void:
 	var move: Dictionary = m.data.cut
+	move.erase("pedal")
 	move["troca"] = float(move.t)
 	move["len"] = move.t+0.41
 	move["back"] = false
@@ -2659,6 +2676,10 @@ func _step_cut(dt: float) -> void:
 		return
 	var dir: Vector3 = move["axis"]
 	var weight := smoothstep(0.12,0.47,u)
+	if move.get("pedal",false):
+		var leave := smoothstep(0.44,0.79,u)
+		dir = (move.f as Vector3).lerp(dir,leave).normalized()
+		weight = 0.11 + 0.89 * leave
 	if move.get("especial",false) and kind == "futebol":
 		var front: Vector3 = move.f
 		var swap := smoothstep(0.15,0.56,u)
@@ -2685,10 +2706,12 @@ func _step_cut(dt: float) -> void:
 	if kind == "futebol":
 		m.data["gap"] = 0.36 + 0.15 * weight
 		m.data["gv"] = m.v.length() + 0.49
-		if u >= 0.39 and not move.has("push"):
+		if u >= (0.54 if move.get("pedal",false) else 0.39) and not move.has("push"):
 			move["push"] = true
 			m.data["toque"] = 0.16
 			m.data.erase("pe_toque")
+			if move.get("pedal",false):
+				m.data["pe_toque"] = "pe_d" if float(move.side)>0 else "pe_e"
 
 
 func _feint(m: Mover) -> void:
@@ -3114,6 +3137,14 @@ func _place_ball(dt: float) -> void:
 				if pend.get("tipo") == "cabeca" and m.data.has("header_from"):
 					var brow := m.p + Vector3.UP*(m.y + float(m.a.info.get("spec",{}).get("altura",1.76))-0.045)
 					to = (m.data.header_from as Vector3).lerp(brow+f*0.21,smoothstep(0,float(m.data.apex),t-float(m.data.header_time)))
+				elif pend.get("m") == m and pend.has("left"):
+					# A bola já está do lado certo quando a chuteira termina o arco.
+					var passing: bool = pend.tipo == "passe"
+					var sg := 1.0 if pend.left else -1.0
+					var spot := m.p + f * (0.357 if passing else 0.399) - r * sg * (0.075 if passing else 0.093)
+					spot.y = float(C.R)
+					var phase := 1.0 - float(pend.t)/float(pend.duration)
+					to = (pend.start as Vector3).lerp(spot, smoothstep(0.0,0.73,phase))
 				elif m.data.get("caught",false):
 					if not draw_anim:
 						to = m.p+f*0.32+Vector3.UP*(1.21+m.y)
@@ -3144,7 +3175,11 @@ func _place_ball(dt: float) -> void:
 						var u := float(cut["t"]) / float(cut["len"])
 						var sweep := smoothstep(0.16,0.62,u)
 						var side := float(cut["side"]) * sin(PI*u)
-						if cut.has("troca"):
+						if cut.get("pedal",false):
+							var release := smoothstep(0.53,0.92,u)
+							var start := m.p + f*0.345 + Vector3.UP*float(C.R)
+							to = start.lerp(to + r*side*0.25,release)
+						elif cut.has("troca"):
 							var q := clampf((float(cut.t)-float(cut.troca))/0.41,0.0,1.0)
 							var across := lerpf(-0.21,0.35,smoothstep(0.04,0.59,q))
 							var target := m.p+f*(0.34+0.14*q)+r*float(cut.side)*across+Vector3.UP*float(C.R)
@@ -3157,7 +3192,7 @@ func _place_ball(dt: float) -> void:
 							to += r * side * lerpf(-0.56,0.68,smoothstep(0.32,0.55,u))
 						else:
 							to += r * side * lerpf(-0.31,0.43,sweep)
-						if not cut.get("ritmo",false) and not cut.has("troca"):
+						if not cut.get("ritmo",false) and not cut.has("troca") and not cut.get("pedal",false):
 							to -= f * sin(PI*u) * (0.61 if cut["back"] else 0.17)
 			"mao":
 				if m.busy() or (sp < 0.8 and (own_t < 0.6 or charge >= 0.0 or kind == "handebol")) or not draw_anim:
@@ -3298,6 +3333,8 @@ func _bounce(m: Mover, f: Vector3, r: Vector3, sp: float, dt: float) -> Vector3:
 ## A mão acompanha a bola no drible e o pé encosta nela na condução.
 func _ball_limbs(dt: float) -> void:
 	for m: Mover in all:
+		if kind == "futebol" and m.data.has("cut_layer"):
+			Footwork.clear_cut(m)
 		if m != own and not m.a.ik.is_empty():
 			m.a.ik.clear()
 	if own == null:
@@ -3307,6 +3344,13 @@ func _ball_limbs(dt: float) -> void:
 	if C["modo"] == "pe":
 		var tq := float(m.data.get("toque", 0.0))
 		m.a.ik.clear()
+		if pend.get("m") == m and pend.has("left"):
+			Footwork.strike_foot(m,inv*bp,pend.tipo == "passe",pend.left,pend.t,float(C.R))
+			return
+		if m.data.has("cut") and not m.busy():
+			Footwork.cut_pose(m,inv*bp,m.data.cut,float(C.R))
+			if m.data.cut.get("pedal",false) and not m.data.cut.has("push"):
+				return
 		if tq > 0.0 and not m.busy():
 			if not m.data.has("pe_toque"):
 				var l: Vector3 = inv * m.a.bone_pos(Athlete.Bn.PE_E)
@@ -3346,20 +3390,17 @@ func _after_pose(_dt: float) -> void:
 		weight = 1.0-smoothstep(0.0,0.075,float(pend["t"]))
 	if weight <= 0.0:
 		return
-	var left: bool = own.data.get("pe_toque","pe_d") == "pe_e" and not kicking
+	if not kicking and own.data.has("cut") and own.data.cut.get("pedal",false) and not own.data.cut.has("push"):
+		return
+	var left: bool = own.data.get("pe_toque","pe_d") == "pe_e"
 	var toe := a.bone_pos(Athlete.Bn.DEDOS_PE_E if left else Athlete.Bn.DEDOS_PE_D)
 	var heel := a.bone_pos(Athlete.Bn.PE_E if left else Athlete.Bn.PE_D)
-	if kicking:
-		var other := a.bone_pos(Athlete.Bn.DEDOS_PE_E)
-		if other.distance_squared_to(bp) < toe.distance_squared_to(bp):
-			toe = other
-			heel = a.bone_pos(Athlete.Bn.PE_E)
 	var axis := (toe-heel).slide(Vector3.UP).normalized()
 	var radius := float(C["R"])
-	var sole := toe + axis * 0.036
+	var sole := heel.lerp(toe,0.58) if kicking and pend.tipo == "passe" else toe + axis * 0.036
 	sole.y = clampf(sole.y,0.038,0.15)
 	var normal := (bp - sole).slide(Vector3.UP).normalized()
-	if normal.dot(axis) < 0.12:
+	if normal.dot(axis) < 0.12 and not (kicking and pend.tipo == "passe"):
 		normal = axis
 	var centre := sole + normal * sqrt(maxf(0.0,pow(radius+0.036,2)-pow(radius-sole.y,2)))
 	centre.y = radius

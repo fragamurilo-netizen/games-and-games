@@ -80,6 +80,23 @@ func _sand() -> void:
 		bed._settle(1.0 / 60.0)
 	check(bed.h != before and absf(total - _volume(bed.h)) < 0.00001, "a crista desce sem perder volume")
 	bed.rake()
+	var dry := 0.0
+	for water in [0.0, 1.0]:
+		bed._residue.clear()
+		a.suor = water
+		a.set_sand(0.76)
+		for i in 120:
+			bed._shake_off(a, 0, Vector3(0, 0.29, 0), Vector3(3,2,4), 1.0/60.0)
+		check(a.sand > 0.12 and a.sand < 0.76, "a passada solta parte dos grãos")
+		if water == 0.0:
+			dry = a.sand
+			check(bed.grains.count > 0 and bed.grains._p[0].y > 0.2, "grãos partem do pé")
+		else:
+			check(a.sand > dry + 0.10, "suor retém mais areia")
+		var retained := a.sand
+		bed._shake_off(a, 0, Vector3.ZERO, Vector3.ZERO, 1.0)
+		check(a.sand == retained, "parado não perde areia")
+	bed.rake()
 	bed.terrain = func(x: float, z: float) -> float: return 2.0 + x * 0.1 + z * 0.13
 	bed.bunker_hit(Vector3.ZERO, Vector3(12, 9, 0), true)
 	check(bed.surface(Vector3.ZERO) < 1.99 and bed.grains._p[0].y > 2.0, "tacada acompanha a altura do bunker")

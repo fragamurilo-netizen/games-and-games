@@ -833,10 +833,23 @@ static func _wisps(a: Array, phase: float, curl: bool, scale: float) -> void:
 			var bow := sin(PI * t) * (0.0018 + 0.0026 * sin(67.0 * k)) * scale
 			spread += (side * (0.83 + 0.47 * sin(arc)) + normal[i] * 0.52) * bow
 			spread += along * (0.0016 * cos(arc * 1.3) * t * scale)
-		var width := (0.00073 if curl else 0.00037) * (1.0 - 0.82 * t * t) * scale
+		var width := (0.00072 if curl else 0.00038) * (1.0 - 0.82 * t * t) * scale
+		width *= 0.88 + 0.15 * sin(93.0 * k + phase)
 		var center := (pos[i + 1] + pos[i]) * 0.5 + spread
 		var j := pos.size()
+		var tangent := Vector3(tg[i*4], tg[i*4+1], tg[i*4+2])
+		var fiber_normal := normal[i]
 		if i > 0 and cu[i * 4 - 8] == k:
+			# A luz acompanha a dobra do fio secundário. A fita original
+			# define a tangente apenas no início de cada mecha.
+			var path := center - (pos[j-2] + pos[j-1]) * 0.5
+			if path.length_squared() > 0.00000001:
+				tangent = tangent.lerp(path.normalized(), 0.44).normalized()
+				var face := side.cross(tangent).normalized()
+				if face.dot(fiber_normal) < 0.0:
+					face = -face
+				fiber_normal = fiber_normal.lerp(face, 0.50).normalized()
+				tangent = tangent.slide(fiber_normal).normalized()
 			tri.append(j - 2)
 			tri.append(j + 1)
 			tri.append(j - 1)
@@ -845,11 +858,11 @@ static func _wisps(a: Array, phase: float, curl: bool, scale: float) -> void:
 			tri.append(j + 1)
 		for v in range(i, i + 2):
 			pos.append(center + side * (width if v == i + 1 else -width))
-			normal.append(normal[v])
+			normal.append(fiber_normal)
 			uv.append(uv[v])
 			col.append(col[v])
 			for q in range(v * 4, v * 4 + 4):
-				tg.append(tg[q])
+				tg.append(tg[q] if q % 4 == 3 else tangent[q % 4])
 				bo.append(bo[q])
 				we.append(we[q])
 				cu.append(1.0 - k if q == v * 4 else cu[q])

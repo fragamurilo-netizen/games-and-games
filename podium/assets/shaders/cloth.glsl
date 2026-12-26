@@ -25,7 +25,7 @@ layout(push_constant, std430) uniform Pc {
 	float ratio;
 	float time;
 	float rows;
-	uint coat;    // tamanho da jaqueta sem as duas pontas da faixa
+	uint coat;    // bit alto para o calção, demais bits para o tamanho da jaqueta
 	vec4 fabric;  // rigidez, arrasto, absorção, água externa
 	vec4 fit;     // suor, altura da virilha, comprimento do tronco, escala
 	vec4 lapel;   // deslocamento da pega e índice do fio + 1 + força/2
@@ -74,8 +74,13 @@ float grip(inout vec3 s, vec3 m, vec3 origin, vec4 pin, bool sleeve) {
 	float r = length(d);
 	if (r >= radius) { return 0.0; }
 	float weight = min(1.0, fract(pin.w) * 2.0);
-	float lock = weight * (1.0 - smoothstep(0.008, 0.053, r));
-	float take = weight * (1.0 - smoothstep(0.006, radius, r));
+	// Mesmo sem tração forte os dedos continuam fechados sobre
+	// o tecido. A força governa o alcance da tensão e a abertura
+	// dos dedos na soltura, sem deixar a manga escapar no repouso.
+	float pinch = smoothstep(0.0, 0.25, weight);
+	float lock = pinch * (1.0 - smoothstep(0.009, 0.042, r));
+	float take = mix(pinch, weight, smoothstep(0.008, 0.082, r))
+		* (1.0 - smoothstep(0.006, radius, r));
 	float pull = dot(pin.xyz, m);
 	vec3 drag = pin.xyz - m * pull;
 	vec2 q = sleeve ? vec2(d.x - 0.7*d.y, d.z + 0.3*d.x) : d.xy;
@@ -113,7 +118,9 @@ void main() {
 	} else {
 		damp = tg[i * 2u + 1u].w;
 	}
-	bool canvas = i < pc.coat;
+	bool canvas = i < (pc.coat & 0x7fffffffu);
+	bool shorts = (pc.coat & 0x80000000u) != 0u;
+	float cuff = shorts ? smoothstep(0.006, 0.032, r0.w) : 0.0;
 	float stiffness = pc.fabric.x;
 	float water = pc.fabric.w;
 	float maxd = r0.w * (1.0 - 0.37 * damp - 0.11 * water);
@@ -141,6 +148,7 @@ void main() {
 		// deslocamento à roupa antes de calcular a força do vento.
 		float speed = length(s - old) / max(pc.dt, 1e-4);
 		float contact = smoothstep(1.8, 9.4, speed) * (1.0 - smoothstep(0.045, 0.095, maxd));
+		contact *= 1.0 - 0.45 * cuff;
 		tg[i * 2u] = vec4(s, held > 0.0 ? -held : contact);
 		tg[i * 2u + 1u] = vec4(m, damp);
 		if (pc.fresh == 1u) {
@@ -169,6 +177,14 @@ void main() {
 		float drag = pc.fabric.y * (1.0 - damp * 0.45 - water * 0.22);
 		vec3 pressure = m * (0.42 * vn * abs(vn) + g * rl * rl * 0.43) + rel * 0.35;
 		vec3 acc = vec3(0.0, -9.8, 0.0) + pressure * drag;
+		if (cuff > 0.0) {
+			// A bainha aberta deixa o ar sair em vez de inflar como
+			// um balão. O lado de trás oscila na esteira da passada.
+			float leeward = smoothstep(0.12, 2.8, vn);
+			float flutter = g * min(45.0, rl * rl) * leeward;
+			acc += m * cuff * drag * (flutter * 0.55 - 0.22 * vn * abs(vn));
+			acc += cuff * drag * (rel - m * vn) * 0.52;
+		}
 		// Atrito da sarja pesada. A margem para o corpo sustenta a
 		// parte de cima da manga e o peso puxa o avesso para baixo.
 		if (canvas) {
@@ -194,6 +210,12 @@ void main() {
 	}
 	if (pc.step == 3u) {
 		vec3 x = pa[i].xyz;
+		// Filetes de avesso da barra. A distância até a borda é
+		// medida no molde animado, a translação vem do pano simulado.
+		if (r0.w < 0.0) {
+			uint src = uint(-r0.w - 1.0);
+			x += pa[src].xyz - tg[src * 2u].xyz;
+		}
 		vec3 n = vec3(0.0);
 		for (uint t = 0u; t < 8u; t++) {
 			uint a = adj[i * 16u + t * 2u];
@@ -261,7 +283,7 @@ void main() {
 			float cling = damp * min(0.007, room * 0.60);
 			float lift = dot(x - s, m);
 			vec3 slide = x - s - m * lift;
-			float travel = (0.008 + 0.73 * room + 0.22 * maxd) * (1.0 - 0.33 * contact - 0.12 * damp);
+			float travel = (0.008 + 0.73 * room + (0.22 + 0.23 * cuff) * maxd) * (1.0 - 0.33 * contact - 0.12 * damp);
 			slide *= min(1.0, travel / max(length(slide), 1e-5));
 			lift = mix(lift, min(-cling, lift), 0.24 * damp * (1.0 - held));
 			if (canvas) {
@@ -284,9 +306,14 @@ void main() {
 			// a coxa com o calção por cima: a barra da camisa fica por fora
 			uint c = pc.boff + CAPS;
 			// quanto o joelho está erguido vem no raio (Cloth._pack). A barriga da camisa só é empurrada com ele no alto
-			float u = (bones[c].w - bones[c + 1u].w) / 0.015;
+			float u = pc.fit.w;
 			vec2 up = clamp((vec2(bones[c].w, bones[c + 2u].w) / u - 0.097) * 60.0, 0.0, 1.0);
 			vec2 kk = k * (gap < 0.985 ? mix(vec2(0.50), vec2(1.0), up) : vec2(1.0));
+			// Sob a aba de algodão existe uma segunda camada, mesmo
+			// com os dois pés no chão. O volume é o da calça do atleta.
+			if (canvas && gap >= 0.985) {
+				kk = max(kk, vec2(0.975));
+			}
 			capsule(x, bones[c], bones[c + 1u], kk.x, m);
 			capsule(x, bones[c + 2u], bones[c + 3u], kk.y, m);
 			capsule(x, bones[c], bones[c + 2u], min(kk.x, kk.y) * 0.9, m);

@@ -30,6 +30,8 @@ const int DIAL = 6;
 const int BOW = 7;
 const int TIP = 8;
 const int EYESTAY = 9;
+const int COUNTER = 10;
+const int PULL = 11;
 
 // Coordenadas do pé em repouso. O recorte da gáspea continua no mesmo
 // ponto quando a planta do pé gira ou dobra sobre a articulação dos dedos.
@@ -388,6 +390,25 @@ void fragment() {
 		metal = track ? 0.78 : 0.0;
 		rough = track ? 0.29 : 0.47;
 		height = 0.0;
+	} else if (part == COUNTER) {
+		float rim = min(1.0 - abs(UV.x), min(UV.y, 1.0 - UV.y));
+		float seam_aa = max(fwidth(UV.y), 0.003);
+		float stitch = (1.0 - smoothstep(0.007, 0.022 + seam_aa,abs(rim - 0.104))) * smoothstep(0.13, 0.22, abs(fract(UV.x * 30.0 + UV.y * 6.5) - 0.5));
+		float band = 1.0 - smoothstep(0.012,0.028 + seam_aa, abs(UV.y - 0.34 - 0.29 * abs(UV.x)));
+		float filmstrip = 1.0 - smoothstep(0.040,0.062,abs(UV.x));
+		c = mix(base, accent, model == SKATE ? 0.12 : 0.62);
+		c = mix(c, graphite, 0.24 + 0.36 * (1.0 - smoothstep(0.0,0.083,rim)));
+		c = mix(c, contrast, 0.64 * stitch * detail);
+		c = mix(c, model == DISTANCE ? ivory : flash, 0.85 * max(filmstrip, band));
+		height = 0.00035 * stitch + 0.00057 * band;
+		rough = mix(0.61,0.45,filmstrip);
+	} else if (part == PULL) {
+		float weave_tab = cos(339.0 * UV.y) * (1.0 - smoothstep(0.005,0.024,fwidth(UV.y)));
+		c = mix(accent,graphite,0.52);
+		c = mix(c, contrast, 0.74 * smoothstep(0.60,0.76,abs(UV.x)));
+		c *= 0.92 + 0.08 * weave_tab;
+		height = 0.00009 * weave_tab;
+		rough = 0.78;
 	} else if (part == TONGUE) {
 		c = mix(graphite, col, 0.49 + 0.08 * thread);
 		float crossing = abs(fract((UV.y + 0.024) * 7.0) - 0.5);
@@ -442,7 +463,7 @@ void fragment() {
 		height = 0.0;
 		rough = 0.30;
 	}
-	float cloth = part == 0 ? sock : ((part == CORD || part == BOW || part == TIP || part == TONGUE) ? 1.0 : 0.0);
+	float cloth = part == 0 ? sock : ((part == CORD || part == BOW || part == TIP || part == PULL || part == TONGUE) ? 1.0 : 0.0);
 	float film = max(wet, stadium_rain * 0.42);
 	if (film > 0.0) {
 		// Borda da sola e atacadores retêm mais água. A película
@@ -457,7 +478,7 @@ void fragment() {
 		height += water * film * 0.00071;
 	}
 	float grains = 0.0;
-	if (sand_amount > 0.001 && part <= STUD) {
+	if (sand_amount > 0.001 && (part <= STUD || part == COUNTER)) {
 		float edge_zone = 1.0 - smoothstep(0.017, 0.104, h);
 		float dose = part == STUD ? 1.0 : 0.14 + 0.29 * sock + edge_zone * (0.65 + 0.24 * max(toe,plate));
 		grains = grit(c, height, vec2(z + h * 0.53, side * 0.115 + h), dose, film, pixel);

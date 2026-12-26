@@ -661,6 +661,10 @@ func _step_movers(dt: float) -> void:
 				# No chão, o olhar acompanha a bola sem girar o corpo inteiro.
 				m.face = m.ct if m.k < 0.35 else null
 			m.watch = bp if st != "saque" else null      # os olhos seguem a bola
+			if st == "ponto" and chatting() and m.k < 0.0 and m.a in [_speaker, _listener]:
+				var partner := _speaker if m.a == _listener else _listener
+				m.face = partner.position
+				m.watch = partner.position + Vector3.UP * partner.height() * 0.93
 			m.step(dt, draw_anim)
 
 
@@ -1564,6 +1568,16 @@ func _floor() -> void:
 	server = w
 	# quem fez o ponto comemora no lugar; os outros correm para a roda no meio da quadra
 	var hero: Mover = M[w][last_i] if last == w else null
+	if ace:
+		exchange(hero, M[w], st, [["De novo?", "No fundo!"], ["Viu o vão?", "Vi sim!"]])
+	elif out and last != w:
+		exchange(M[last][last_i], M[last], st, [["Foi mal.", "Próxima!"], ["Forcei.", "Tá tudo bem."]])
+	elif rally >= 5:
+		exchange(hero, M[w], st, [["Que defesa!", "Valeu!"], ["Salvou!", "Boa bola!"]])
+	elif hero != null and beach:
+		exchange(hero, M[w], st, [["Na linha?", "Eu fecho."], ["Eu subo.", "Vou no fundo."]])
+	else:
+		exchange(hero, M[w], st, [["Bela bola!", "Mais uma!"], ["Boa!", "Bora!"]])
 	for m: Mover in M[1 - w]:
 		m.a.feel("frustrado", 0.8, 1.6)
 	for m: Mover in M[w]:

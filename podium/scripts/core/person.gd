@@ -357,6 +357,10 @@ static func _finish_look(spec: Dictionary, sem: int, copper: bool) -> void:
 		if style.randf() < 0.81:
 			spec["luzes"] = ""
 
+	var feminine: bool = spec["sexo"] == "f"
+	spec["esmalte"] = style.randi_range(1, 8) if style.randf() < (0.43 if feminine else 0.032) else 0
+	spec["piercing"] = style.randi_range(1, 3) if style.randf() < (0.28 if feminine else 0.075) else 0
+
 
 # o traço de cada atleta: rótulo (m, f), o que faz antes da prova e como comemora (Athlete.fidget e celebrate)
 const TRACO_TXT := {

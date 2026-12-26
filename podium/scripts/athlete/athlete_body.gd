@@ -10,6 +10,7 @@ extends RefCounted
 
 const Bn = preload("res://scripts/athlete/bones.gd")
 const FMT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+const POLISH := ["#00000000", "#bc1539", "#68152e", "#e65a4c", "#66396d", "#1e3c83", "#207e75", "#efe6df", "#ce897f"]
 const HAIRS := {
 	"curto1": "short01", "curto2": "short02", "curto3": "short03", "curto4": "short04", "baguncado": "curto_baguncado",
 	"rabo": "ponytail01", "tranca": "tranca_francesa", "coque": "coque_solto", "afro": "afro01", "chanel": "blunt_bob",
@@ -120,6 +121,7 @@ static func warm_up() -> void:
 	var xs := PackedFloat32Array()
 	for q in (sh[0] as PackedVector3Array):
 		xs.append(q.x)
+	_prepare_digits(sh[0], sv, hand, foot)
 	Garment.warm_up(tq, arm, head, foot, xs)
 	HairSim.warm_up(sh[0], sh[3], arm, head)
 	HairCards.warm_up(sh[0], sh[1])
@@ -127,6 +129,127 @@ static func warm_up() -> void:
 	Build.relief("pele_fina")
 	texture("pele_zonas")
 	glyphs()
+
+
+## As duas faces de cada aresta compartilham o ponto novo. As máscaras
+## de peso terminam antes do punho e do tornozelo. No contorno, um ou
+## dois cortes bastam para não abrir uma fenda no meio do triângulo.
+static func _prepare_digits(P: PackedVector3Array, sv: PackedInt32Array, hand: PackedFloat32Array, foot: PackedFloat32Array) -> void:
+	var table := {}
+	var edges := PackedVector2Array()
+	var tri := PackedInt32Array()
+	var uv := FineHead.uv.duplicate()
+	var bones := FineHead.bones.duplicate()
+	var weights := FineHead.weights.duplicate()
+	var base := FineHead.idx
+	var split := [-1, -1, -1]
+	for t in range(0, base.size(), 3):
+		var count := 0
+		for i in 3:
+			split[i] = -1
+			var a := base[t + i]
+			var b := base[t + (i + 1) % 3]
+			if a >= sv.size() or b >= sv.size():
+				continue
+			var va := sv[a]
+			var vb := sv[b]
+			if maxf(hand[va], foot[va]) < 0.88 or maxf(hand[vb], foot[vb]) < 0.88:
+				continue
+			if P[va].distance_squared_to(P[vb]) < 0.0055 * 0.0055:
+				continue
+			count += 1
+			var key := Vector2i(mini(a,b), maxi(a,b))
+			if not table.has(key):
+				table[key] = uv.size()
+				edges.append(Vector2(a,b))
+				uv.append(uv[a].lerp(uv[b], 0.5))
+				var mix := {}
+				for end: int in [a,b]:
+					for k in range(end * 4, end * 4 + 4):
+						if weights[k] > 0.0:
+							var bone := bones[k]
+							mix[bone] = float(mix.get(bone, 0.0)) + weights[k]
+				var ids := mix.keys()
+				ids.sort_custom(func(u: int, v: int) -> bool: return mix[u] > mix[v])
+				var total := 0.0
+				for j in mini(ids.size(), 4):
+					total += float(mix[ids[j]])
+				for j in 4:
+					bones.append(int(ids[j]) if j < ids.size() else 0)
+					weights.append(float(mix[ids[j]]) / total if j < ids.size() else 0.0)
+			split[i] = table[key]
+		if count == 0:
+			tri.append(base[t])
+			tri.append(base[t+1])
+			tri.append(base[t+2])
+			continue
+		var start := 0
+		if count == 1:
+			while split[start] < 0:
+				start += 1
+		elif count == 2:
+			start = (split.find(-1) + 1) % 3
+		var x := base[t + start]
+		var y := base[t + (start + 1) % 3]
+		var z := base[t + (start + 2) % 3]
+		var xy: int = split[start]
+		var yz: int = split[(start + 1) % 3]
+		var zx: int = split[(start + 2) % 3]
+		match count:
+			1: tri.append_array(PackedInt32Array([x,xy,z, xy,y,z]))
+			2: tri.append_array(PackedInt32Array([x,xy,z, xy,yz,z, xy,y,yz]))
+			3: tri.append_array(PackedInt32Array([x,xy,zx, xy,y,yz, yz,z,zx, xy,yz,zx]))
+	_topo["tips"] = {"edges":edges, "idx":tri, "bones":bones, "weights":weights, "uv":uv}
+
+
+## Projeta o ponto médio nos planos tangentes das duas pontas. O limite
+## de 0,8 mm mantém unha e pele juntas e preserva o vão entre os dedos.
+static func _digits(a: Array) -> void:
+	var tips: Dictionary = _topo["tips"]
+	var edges: PackedVector2Array = tips["edges"]
+	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var uv2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	var c0: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+	var c1: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM1]
+	var c2: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM2]
+	var tg: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+	var first := pos.size()
+	var size := first + edges.size()
+	pos.resize(size)
+	nrm.resize(size)
+	col.resize(size)
+	uv2.resize(size)
+	c0.resize(size * 4)
+	c1.resize(size * 4)
+	c2.resize(size * 4)
+	tg.resize(size * 4)
+	for i in edges.size():
+		var x := int(edges[i].x)
+		var y := int(edges[i].y)
+		var r := first + i
+		var normal := (nrm[x] + nrm[y]).normalized()
+		var offset := clampf((pos[y]-pos[x]).dot(nrm[y]-nrm[x]) * 0.125, -0.0008, 0.0008)
+		pos[r] = (pos[x] + pos[y]) * 0.5 + normal * offset
+		nrm[r] = normal
+		col[r] = col[x].lerp(col[y], 0.5)
+		uv2[r] = uv2[x].lerp(uv2[y], 0.5)
+		for j in 4:
+			c0[r*4+j] = (c0[x*4+j] + c0[y*4+j]) * 0.5
+			c1[r*4+j] = (c1[x*4+j] + c1[y*4+j]) * 0.5
+	a[Mesh.ARRAY_VERTEX] = pos
+	a[Mesh.ARRAY_NORMAL] = nrm
+	a[Mesh.ARRAY_COLOR] = col
+	a[Mesh.ARRAY_TEX_UV] = tips["uv"]
+	a[Mesh.ARRAY_TEX_UV2] = uv2
+	a[Mesh.ARRAY_CUSTOM0] = c0
+	a[Mesh.ARRAY_CUSTOM1] = c1
+	a[Mesh.ARRAY_CUSTOM2] = c2
+	a[Mesh.ARRAY_TANGENT] = tg
+	a[Mesh.ARRAY_BONES] = tips["bones"]
+	a[Mesh.ARRAY_WEIGHTS] = tips["weights"]
+	a[Mesh.ARRAY_INDEX] = tips["idx"]
 
 
 ## Curvatura por vértice, suavizada: + sulco, - saliência.
@@ -214,6 +337,10 @@ static func build(spec: Dictionary) -> Dictionary:
 	base["lods"] = _lod("pele", base["arrays"], int(base["fmt"]))
 	surf.append(base)
 	var fur := Strands.build(base["arrays"], _beard_len(spec) > 0.0, _cut_len(spec) > 0.0, _edge_only(spec))
+	# Strands lê a cabeça no fim dos vetores. Refine as extremidades
+	# depois de extrair os pelos para manter os índices de expressão.
+	if Gfx.level >= Gfx.ALTA:
+		_digits(base["arrays"])
 	var stature := float(spec.get("altura", 1.75))
 	var opening := (P[FineHead.LID_UP].y - P[FineHead.LID_DOWN].y) * 1.75 / stature
 	var repose := float(spec.get("palpebra", 0.18)) + 0.012 + 0.11 * smoothstep(0.0098, 0.014, opening)
@@ -233,6 +360,8 @@ static func build(spec: Dictionary) -> Dictionary:
 		o["barra"] = spec["saia"]
 		surf.append(Garment.build("saia", P, NJ, L, o))
 	surf.append(_eyes(P, float(spec.get("altura", 1.75))))
+	if int(spec.get("piercing", 0)) > 0 and bool(spec.get("stud_allowed", false)) and not spec.get("casco", false):
+		surf.append(_studs(P, N))
 	var hair := str(spec.get("cabelo", "curto2"))
 	var hc: Color = _c(spec.get("cabelo_cor", "#1a120d"))
 	if FIOS.has(hair):
@@ -537,6 +666,42 @@ static func _axis_point(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vecto
 	var t1 := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
 	var t2 := clampf((p - b).dot(bc) / bc.length_squared(), 0.0, 1.0)
 	return a + ab * t1 if t2 <= 0.0 else b + bc * t2
+
+
+## Botão sem haste saliente. Cada lado acompanha o lóbulo modelado pelos
+## genes da pessoa. Os dois compartilham uma superfície ligada à cabeça.
+static func _studs(P: PackedVector3Array, N: PackedVector3Array) -> Dictionary:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var weights := PackedFloat32Array()
+	var bones := PackedInt32Array()
+	var indices := PackedInt32Array()
+	var uv := PackedVector2Array()
+	for anchor in [12013, 5414]:
+		var axis := N[anchor].normalized()
+		var center := P[anchor] + axis * 0.00055
+		var right := Vector3.UP.cross(axis).normalized()
+		var up := axis.cross(right)
+		for j in 5:
+			var angle := PI * 0.5 * j / 4.0
+			for i in 14:
+				var phi := TAU * i / 14.0
+				var ray := right * cos(phi) + up * sin(phi)
+				var radius := 0.00245 * cos(angle)
+				if j == 0:
+					radius *= 0.86
+				var k := points.size()
+				points.append(center + ray * radius + axis * (-0.0012 if j == 0 else 0.0018 * sin(angle)))
+				normals.append((ray * cos(angle) + axis * sin(angle) * 1.3).normalized())
+				uv.append(Vector2(i / 14.0, j / 4.0))
+				bones.append_array(PackedInt32Array([Bn.CABECA, 0, 0, 0]))
+				weights.append_array(PackedFloat32Array([1, 0, 0, 0]))
+				if j > 0:
+					var other := k + 1 if i < 13 else k - 13
+					indices.append_array(PackedInt32Array([k-14, k, other-14]))
+					if j < 4:
+						indices.append_array(PackedInt32Array([k, other, other-14]))
+	return {"arrays":_arrays(points, normals, uv, indices, bones, weights), "lods":{}, "mat":"stud", "fmt":0}
 
 
 ## Olhos, dentes, gengiva e língua numa superfície só (eye.gdshader). UV2: nos olhos, o ponto na íris (0,5 = borda);
@@ -865,6 +1030,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	# A fase já pertence à pessoa. Nenhum sorteio extra na escalação.
 	var pelos := clampi(int(spec.get("pelos", -1)), -1, 3)
 	var natural_hair := smoothstep(0.25, 0.97, float(portrait.get("fase", 0.0)) / TAU)
+	skin.set_shader_parameter("polish", Color(POLISH[clampi(int(spec.get("esmalte", 0)), 0, POLISH.size() - 1)]))
 	skin.set_shader_parameter("body_hair", natural_hair * (0.44 if fem else 0.89) if pelos < 0 else pelos / 3.0)
 	var hairn := str(spec.get("cabelo", ""))
 	var bcomp := float(spec.get("barba_comp", 0.004))
@@ -908,6 +1074,13 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		var m: Material
 		match str(sf["mat"]):
 			"skin": m = skin
+			"stud":
+				var metal := StandardMaterial3D.new()
+				var design := clampi(int(spec.get("piercing", 1)), 1, 3)
+				metal.albedo_color = [Color("#b8c7d4"), Color("#e7b564"), Color("#f0ddd1")][design - 1]
+				metal.metallic = 0.74 if design != 3 else 0.09
+				metal.roughness = 0.24 if design != 3 else 0.34
+				m = metal
 			"kit0", "kit1", "kit2":
 				m = kits[int(str(sf["mat"]).right(1))]
 				if not (sf["sim"] as PackedByteArray).is_empty():

@@ -17,6 +17,7 @@ func check(ok: bool, label: String) -> void:
 func _ready() -> void:
 	seed(2091)
 	_profiles()
+	_throw()
 	AthleteBody.warm_up()
 	for id: String in ["100m", "100m_f"]:
 		var ev := Roster.event(id)
@@ -25,9 +26,11 @@ func _ready() -> void:
 		add_child(a)
 		a.set_process(false)
 		_movement(a)
+		_arm_swing(a)
 		_muscle(a)
 		_humidity(a)
 		_reaction(a)
+		_court(a)
 		a.free()
 	print("Esforço: %d falhas" % bad)
 	get_tree().quit(int(bad > 0))
@@ -81,6 +84,44 @@ func _movement(a: Athlete) -> void:
 	a.manner._stride(a, 1.0)
 	check(leg.is_equal_approx(a.pose.q[Bn.COXA_E]), "alterou contato do pé")
 	a.ik.clear()
+
+
+## Verifica o ciclo completo no esqueleto, depois do amortecimento da
+## pose. A mão chega à frente com a perna contrária e abre curso no tiro.
+func _arm_swing(a: Athlete) -> void:
+	var previous := 0.0
+	for speed: float in [3.3, 6.0, 10.0]:
+		a.run_at(speed)
+		var period := Clips.length(a.clip) / a.speed
+		var dt := period / 36.0
+		var low := INF
+		var high := -INF
+		var phase := 0.0
+		var elbow_min := PI
+		var elbow_max := 0.0
+		var wrist := 0.0
+		for i in 108:
+			a.run_at(speed)
+			a.position.z += speed * dt
+			a.advance(dt)
+			if i < 72:
+				continue
+			var shoulder := a.bone_pos(Bn.BRACO_E)
+			var elbow := a.bone_pos(Bn.ANTEBRACO_E)
+			var hand := a.bone_pos(Bn.MAO_E)
+			var angle := (shoulder - elbow).angle_to(hand - elbow)
+			elbow_min = minf(elbow_min, angle)
+			elbow_max = maxf(elbow_max, angle)
+			wrist = maxf(wrist, a.pose.q[Bn.MAO_E].angle_to(Quaternion.IDENTITY))
+			var forward := hand.z - shoulder.z
+			low = minf(low, forward)
+			high = maxf(high, forward)
+			phase += (hand.z - a.bone_pos(Bn.MAO_D).z) * (a.bone_pos(Bn.CANELA_D).z - a.bone_pos(Bn.CANELA_E).z)
+		check(phase > 0.0, "coordenação cruzada entre mãos e joelhos")
+		check(high - low > previous + 0.015, "o arco dos braços cresce com a velocidade")
+		check(elbow_min > deg_to_rad(50.0) and elbow_max < deg_to_rad(135.0), "flexão do cotovelo na corrida")
+		check(wrist < deg_to_rad(24.0), "alinhamento do punho na corrida")
+		previous = high - low
 
 
 func _muscle(a: Athlete) -> void:
@@ -151,3 +192,54 @@ func _reaction(a: Athlete) -> void:
 			prev_q = q
 		check(prev.y > a.bone_pos(hand_bone - 2).y and speed < 3.5 and angle < 15.0, "saudação descontínua")
 		print("Saudação, punho %.3f m/s, giro %.2f°/quadro" % [speed, angle])
+
+
+## A troca de trecho em curva não deve soltar uma raquete nem
+## inverter o punho. O peso de um apoio muda com a fase da passada.
+func _court(a: Athlete) -> void:
+	var dt := 1.0 / 60.0
+	a.rotation = Vector3.ZERO
+	var arc := 0.0
+	var peak := 0.0
+	var previous := Quaternion.IDENTITY
+	var counter := 0.0
+	for i in 192:
+		var u := i / 192.0
+		var velocity := Vector3(1.22 * sin(TAU * 2.0 * u), 0, 3.55 + sin(u * TAU) * 0.60)
+		a.position += velocity * dt
+		a.drive(velocity, velocity * (1.0 - 0.78 * smoothstep(0.84,1.0,u)), 1.42 * cos(u * TAU))
+		a.advance(dt)
+		var hand := a.pose.q[Bn.MAO_E]
+		if i >= 35:
+			peak = maxf(peak, previous.angle_to(hand))
+			arc = maxf(arc, absf(a.bone_pos(Bn.MAO_E).z - a.bone_pos(Bn.MAO_D).z))
+			counter += (a.bone_pos(Bn.MAO_E).z - a.bone_pos(Bn.MAO_D).z) * (a.bone_pos(Bn.CANELA_D).z - a.bone_pos(Bn.CANELA_E).z)
+		previous = hand
+	print("Curva · abertura %.3f m · variação máxima do punho %.2f° · oposição %.2f" % [arc,rad_to_deg(peak),counter])
+	check(counter > 0.0 and arc < 1.48 and arc > 0.16, "passada cruzada na curva")
+	check(peak < deg_to_rad(31.0), "punho na freada")
+	a.held[1] = true
+	var before := a.pose.q[Bn.MAO_D]
+	a.manner.field_stride(a, dt)
+	check(before == a.pose.q[Bn.MAO_D], "mão com equipamento")
+	a.held[1] = false
+	var mover := Mover.new(a,Vector3.ZERO)
+	mover.leap(0.53,0.40)
+	var rise := 0.0
+	for i in 84:
+		mover.step(dt)
+		a.advance(dt)
+		rise = maxf(rise,mover.y)
+		check(a.pose.hip.is_finite(), "quadril no salto e na queda")
+	check(rise > 0.50 and is_zero_approx(mover.y), "contato com o solo")
+
+
+func _throw() -> void:
+	var field := preload("res://scripts/sports/field_throw.gd")
+	var origin := Vector3(2.4,1.85,0.08)
+	var palm := Vector3(2.05,1.74,-0.12)
+	var flight := FieldFly.start(origin, 15.0, 30.0, 0.0, 30.0)
+	field.detach(flight, palm)
+	check(field.implement_position(flight,0.0).is_equal_approx(palm), "a soltura começa na palma")
+	check(field.implement_position(flight,0.16).is_equal_approx(origin), "fim da correção de envergadura")
+	check(flight.p == origin, "a animação preserva a medição do lançamento")

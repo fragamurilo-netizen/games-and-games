@@ -338,9 +338,247 @@ func gain(m: Mover) -> void:
 				if o != m and int(o.data["i"]) in [1, 2]:
 					o.data["run"] = 1.5
 	lay = false
-	m.data["mao"] = 1.0
+	var left: bool = m.a.info.get("mao","D") == "E"
+	m.data["mao"] = 0.0 if left else 1.0
+	m.data["lado"] = -1.0 if left else 1.0
+	m.data["qu"] = 0.0
+	m.data.erase("gather")
+	m.data.erase("receive")
 	if half and other and st == "jogo":
 		clear_need = arc(m.p, 0) < 6.9
+
+
+## A bandeja canhota inverte também a passada de impulsão. Na rotação do
+## tronco, o espelho troca os sinais de giro e inclinação, preserva o avanço.
+static func _shooting_keys(source: Array, left: bool) -> Array:
+	if not left:
+		return source
+	var out := []
+	for row: Array in source:
+		var pose := {}
+		for name: String in row[1]:
+			var v: Vector3 = row[1][name]
+			var dest := name
+			if name in ["spine", "head"]:
+				v *= Vector3(1,-1,-1)
+			else:
+				if name != "hip":
+					dest = name.left(1) + ("r" if name[1] == "l" else "l") + name.substr(2)
+				v.x = -v.x
+			pose[dest] = v
+		out.append([row[0],pose])
+	return out
+
+
+func _gather(m: Mover, keys: Array, motion: String) -> void:
+	m.data.erase("cut")
+	m.data["gather"] = motion
+	m.data["receive"] = (bp - m.p).limit_length(2.6)
+	m.act(_shooting_keys(keys, m.a.info.get("mao","D") == "E"))
+
+
+## Cada passe sai de um plano diferente. A perna da frente recebe o peso,
+## os polegares terminam apontados para baixo no passe reto e no picado.
+static func _delivery(height: float) -> Array:
+	var keys := CHEST.duplicate(true)
+	var high := height > 1.55
+	for side: String in ["hl", "hr"]:
+		var sign_x := 1.0 if side == "hl" else -1.0
+		var before: Dictionary = keys[0][1]
+		var push: Dictionary = keys[1][1]
+		var follow: Dictionary = keys[2][1]
+		before[side] = Vector3(sign_x * 0.128, 1.47 if high else 1.21, 0.39)
+		push[side] = Vector3(sign_x * 0.107, height, 0.57 if high else 0.68)
+		push[side + "f"] = Vector3(sign_x * 0.27, clampf((height - 1.38)*1.6,-0.58,0.65),1.0)
+		push[side + "n"] = Vector3(-sign_x, -0.48, 0.26)
+		push[side + "p"] = Vector3(0.51 * sign_x, -0.90, -0.13)
+		follow[side] = Vector3(0.30 * sign_x, 1.26 if high else 1.03, 0.37)
+	keys[1][1]["spine"] = Vector3(7 if high else (26 if height < 1.2 else 17), -5, 0)
+	return keys
+
+
+func _pass(m: Mover, r: Mover, lob := false) -> void:
+	if not pend.is_empty():
+		return
+	var low := not lob and fixo <= 0.0 and m.dist(r.p) > 2.1 and (
+		Ctl.held("r") if m == ctl else (_lane(m,r.p) < 1.24 and _pressure(r) < 0.47 and m.dist(r.p) < 7.6))
+	super._pass(m, r, lob)
+	if pend.get("m") == m:
+		var h := 1.84 if lob else (1.02 if low else 1.30)
+		_gather(m, _delivery(h), "passe")
+		m.k_spd = 0.17 / float(pend.t)
+
+
+## O instante de quique pertence ao quadro que contém o impacto. Entre
+## a soltura e o piso vale a gravidade. A mão amortece o retorno antes de
+## empurrar de novo. A mesma conta vale para a quadra inteira e a meia quadra.
+static func _dribble_height(phase: float, period: float, high: float, radius: float) -> float:
+	if phase < 0.24:
+		return high + 0.052 * sin(phase * PI / 0.24)
+	var up := phase >= 0.60
+	var q := (phase - 0.60) / 0.40 if up else (0.60 - phase) / 0.36
+	var duration := period * (0.40 if up else 0.36)
+	return lerpf(radius, high, q) + 4.9 * duration * duration * q * (1.0 - q)
+
+
+func _bounce(m: Mover, f: Vector3, r: Vector3, sp: float, dt: float) -> Vector3:
+	if m.data.has("cut") and (m.data.cut.get("especial",false) or m.data.cut.get("ritmo",false)):
+		return super._bounce(m,f,r,sp,dt)
+	var speed := smoothstep(0.55,6.8,sp)
+	var period := lerpf(0.60,0.46,speed)
+	var prev := float(m.data.get("qu",0.0))
+	var u := fposmod(prev + dt / period, 1.0)
+	var side := float(m.data.get("lado",1.0))
+	var dest := 1.0 if float(m.data.get("mao",1.0)) > 0.5 else -1.0
+	var crossing := m.data.has("cut")
+	if crossing:
+		var cut: Dictionary = m.data.cut
+		if not cut.has("hand_start"):
+			cut["hand_start"] = side
+		var progress := clampf(float(cut.t) / float(cut.len), 0.0, 1.0)
+		u = 0.20 + progress * 0.80
+		period = float(cut.len) / 0.80
+		side = lerpf(float(cut.hand_start),dest,smoothstep(0.18,0.85,progress))
+	elif u > 0.26:
+		side = move_toward(side,dest,dt*7.2)
+	if prev < 0.60 and u >= 0.60:
+		Sfx.play("quique",0.26 + speed*0.11)
+		m.data["qs"] = true
+	elif u < prev:
+		m.data["qs"] = false
+	m.data["qu"] = u
+	m.data["lado"] = side
+	var top := (0.82 + speed*0.12) * m.a.hip_h / 0.95
+	var amount := 1.0 - absf(side)
+	var height := _dribble_height(u,period,top*(1.0-0.23*amount),float(C.R))
+	if absf(u-0.60) <= 0.5*dt/period:
+		height = float(C.R)
+	var ahead := 0.28 + 0.16*speed + 0.165*amount
+	ahead += (0.062 + 0.21*speed) * smoothstep(0.22,0.63,u) * (1.0 - smoothstep(0.63,1.0,u))
+	return m.p + f*ahead + r*side*(0.34 + 0.036*speed) + Vector3.UP*height
+
+
+## O centro da bola segue o gesto de recolher e estender, inclusive nos
+## testes sem desenho. Não consulta os ossos atrasados do quadro anterior.
+func _held_center(m: Mover, motion: String) -> Vector3:
+	var basis := Basis(Vector3.UP, m.yaw)
+	var scale := m.a.hip_h / 0.95
+	var center := Vector3(0,1.17,0.40)
+	if not motion.is_empty():
+		var pose := Athlete.sample_keys(m.keys, m.k)
+		var lead: Vector3 = pose.hl if m.a.info.get("mao","D") == "E" else pose.hr
+		var both: Vector3 = ((pose.hl as Vector3) + pose.hr) * 0.5
+		if motion == "passe":
+			center = both + Vector3.BACK*0.04
+		elif motion == "dupla":
+			center = both
+			center.z = maxf(center.z,0.28 * (1.0 - smoothstep(1.75,2.00,center.y)))
+		else:
+			var single := motion == "bandeja" or motion == "cravada"
+			var transfer := smoothstep(0.10,0.24,m.k) if single else smoothstep(0.25,0.46,m.k)
+			var support := Vector3(0,0.078,0.078)
+			center = (both + Vector3.BACK*0.056).lerp(lead + support,transfer)
+			var face := smoothstep(1.32,1.52,center.y) * (1.0-smoothstep(1.78,1.97,center.y))
+			center.z = maxf(center.z,face*0.365)
+	# A altura do quadril não determina a envergadura. No fim da
+	# extensão, evita que a bola continue subindo depois da ponta dos dedos.
+	center *= scale
+	if motion in ["suspensao", "livre", "bandeja"]:
+		var ceiling := m.a.height() * (1.205 if motion == "bandeja" else 1.18)
+		center.y = minf(center.y, ceiling)
+	var at := m.p + Vector3.UP*m.y + basis*center
+	if not motion.is_empty() and m.data.has("receive"):
+		at = (m.p + (m.data.receive as Vector3)).lerp(at,smoothstep(0.0,0.138,m.k))
+	return at
+
+
+func _place_ball(dt: float) -> void:
+	if own == null:
+		super._place_ball(dt)
+		return
+	var m := own
+	var motion := str(m.data.get("gather","")) if m.k >= 0.0 else ""
+	var dribbling := motion.is_empty() and st == "jogo" and not m.busy() and fixo <= 0.0 and (own_t >= 0.20 or m.data.has("cut"))
+	var f := Vector3(sin(m.yaw),0,cos(m.yaw))
+	if dribbling:
+		bp = _bounce(m, f, Vector3(-f.z,0,f.x), m.v.length(), dt)
+		var settle := smoothstep(0.20,0.30,own_t) if not m.data.has("cut") else 1.0
+		if settle < 1.0:
+			bp = _held_center(m,"").lerp(bp,settle)
+	else:
+		var target := _held_center(m,motion)
+		bp = bp.lerp(target,1.0-exp(-dt*29.0)) if own_t < 0.13 and motion.is_empty() else target
+	if not draw_anim:
+		return
+	ball.position = bp
+	if dribbling:
+		ball.rotate(Vector3.UP.cross(f),dt*(3.5+0.61*m.v.length()))
+	trail.clear()
+	_handle(m, dribbling, motion)
+
+
+## Corrige só a folga visual residual depois da trava anatômica do punho.
+## A trajetória física continua idêntica nas partidas sem desenho.
+func _after_pose(_dt: float) -> void:
+	if own == null or own.k < 0.0 or not is_instance_valid(ball):
+		return
+	var action := str(own.data.get("gather",""))
+	if action not in ["suspensao", "livre", "bandeja", "cravada"]:
+		return
+	var point := own.a.palm(0 if own.a.info.get("mao","D") == "E" else 1)
+	var delta := bp-point
+	var w := smoothstep(0.16,0.36,own.k)
+	if delta.length_squared() > 0.0001:
+		ball.position = bp + ((point + delta.normalized()*float(C.R))-bp).limit_length(0.112)*w
+
+
+func _handle(m: Mover, dribbling: bool, motion: String) -> void:
+	for o: Mover in all:
+		o.a.ik.clear()
+		if o.stance == "marca" and o != m and not o.busy() and o.dist(m.p)<2.1 and o.data.s != m.data.s:
+			var q := o.a.global_transform.affine_inverse()*bp
+			if q.z > 0.0:
+				var sg := 1.0 if q.x > 0.0 else -1.0
+				var lift := smoothstep(1.3,2.2,q.y)
+				var elbow := Vector3(sg*0.53,-0.41,-0.56)
+				var pos := Vector3(sg*(0.42-0.14*lift),1.14+0.74*lift,0.47)
+				o.a.ik["mao_e" if sg > 0.0 else "mao_d"] = {"pos":pos * (o.a.hip_h / 0.95),"polo":elbow,"w":0.80,"alcance":true,"dedos":Vector3(0,0.3+lift,1.0),"palma":Vector3(-sg,0,0.32)}
+	var local := m.a.global_transform.affine_inverse()*bp
+	var u := float(m.data.get("qu",0.0))
+	var hand := float(m.data.get("lado",1.0))
+	var single := motion == "bandeja" or motion == "cravada"
+	var shooting := single or motion in ["suspensao","livre"]
+	var transfer := smoothstep(0.12,0.25,m.k) if single else smoothstep(0.25,0.53,m.k)
+	for side in 2:
+		var sg := 1.0 if side == 0 else -1.0
+		var normal := Vector3(-sg,0.04,0.28).normalized()
+		var fingers := Vector3(0,0.82,0.66)
+		var elbow := Vector3(sg*0.55,-0.76,-0.51)
+		var pos := local - normal * float(C.R)
+		var weight := 1.0
+		if dribbling:
+			if hand*sg >= 0.0 or local.z < -0.16:
+				continue
+			var push := smoothstep(0.20,0.40,u)*(1.0-smoothstep(0.62,0.98,u))
+			normal = Vector3(0,-1,0.15)
+			fingers = Vector3(0,-0.05-push*0.66,1)
+			pos = local - normal*float(C.R)
+			pos.y = maxf(pos.y, (0.95 - 0.125*push) * m.a.hip_h / 0.95)
+			pos.z = minf(pos.z,0.45)
+			weight = smoothstep(0.0,0.59,absf(hand))
+		elif shooting:
+			var lead: bool = (side==0) == (m.a.info.get("mao","D")=="E")
+			if lead:
+				normal = normal.lerp(Vector3(0,0.82,0.58),transfer).normalized()
+				pos = local-normal*float(C.R)
+				fingers = fingers.lerp(Vector3(0,0.96,-0.24),transfer)
+				elbow = elbow.lerp(Vector3(0.17*sg,-0.35,1.0),transfer)
+			else:
+				weight = 1.0 - (transfer if single else smoothstep(0.49,0.61,m.k))
+		elif motion == "passe":
+			fingers = fingers.lerp(Vector3(0,clampf(local.y-1.3,-0.55,0.6),1.0),smoothstep(0.08,0.17,m.k))
+		if weight > 0.01:
+			m.a.ik["mao_e" if side==0 else "mao_d"] = {"pos":pos,"w":weight,"polo":elbow,"dedos":fingers,"palma":normal,"alcance":true,"bounded":true}
 
 
 func _tick(dt: float) -> void:
@@ -741,6 +979,7 @@ func _ft_next() -> void:
 	charge = -1.0
 	trail.clear()
 	m.release()
+	m.data.erase("gather")
 	m.go(spot, 5.0)
 	own = m
 	own_t = 1.0
@@ -769,7 +1008,7 @@ func _ft_tick(dt: float) -> void:
 				if (Ctl.hit("x") or Ctl.hit("a") or u > 7.0) if s == 0 else u > 1.6:
 					charge = 0.0
 					m.yaw = atan2(g.x - m.p.x, g.z - m.p.z)
-					m.act(FREE_THROW, 0.0, 1.1)
+					_gather(m, FREE_THROW, "livre")
 					ft["alvo"] = 0.72 + rng.randfn(0, 0.05 * (1.4 - skill(m)))
 				return
 			if pend.is_empty():
@@ -869,6 +1108,8 @@ func _basket(s: int) -> void:
 	note("cesta %d de %d (%d a %d)" % [s, n, pts[0], pts[1]])
 	Sfx.play("rede")
 	var big: bool = shot.get("enterrada", false)
+	if big or n == (2 if half else 3):
+		exchange(shot.get("quem"), M[s], st, [["Boa leitura!", "Livre ali!"], ["Volta!", "Tô contigo!"]])
 	if shot.has("tipo"):
 		_stat(str(shot["tipo"]) + "_ok", s)
 	hud.pop("ENTERRADA!" if big else "+%d" % n, Hud.GOLD if s == 0 else Hud.CORAL, Vector2(-1, -1), 1.3 if big else 1.0)
@@ -917,7 +1158,7 @@ func _jumper(m: Mover) -> void:
 	m.face = g
 	m.yaw = atan2(g.x - m.p.x, g.z - m.p.z)
 	m.go(m.p)
-	m.act(JUMPER, 0.0, 1.25)
+	_gather(m, JUMPER, "suspensao")
 	m.leap(0.26, 0.62)
 	_contest(m)
 
@@ -1013,7 +1254,8 @@ func _layup(m: Mover, run: bool) -> void:
 	var tt := 0.40 if dunk else 0.38
 	m.v = (stop - m.p) / tt * 0.95
 	m.go(stop, 6.0)
-	m.act((DUNK1 if m.v.length() > 4.6 or rng.randf() < 0.3 else DUNK) if dunk else LAY, 0.0, -1.0)
+	var one := dunk and (m.v.length() > 4.6 or rng.randf() < 0.3)
+	_gather(m, (DUNK1 if one else DUNK) if dunk else LAY, ("cravada" if one else "dupla") if dunk else "bandeja")
 	var extension := float(m.a.info.get("spec",{}).get("altura",1.95))*1.235
 	m.leap(clampf(3.27-extension,0.60,0.87) if dunk else 0.46*float(m.a.fitness().power), tt)
 	lay = true
@@ -1047,10 +1289,6 @@ func _launch(m: Mover, p: float, T: float, dunk := false, bias := 0.0) -> void:
 	var s: int = m.data["s"]
 	var n := _worth(m)
 	var g := goal_of(s)
-	if not draw_anim:
-		bp = m.p + Vector3.UP * maxf(bp.y - m.p.y, 2.3 + m.y)
-		if dunk:
-			bp += Vector3(sin(m.yaw), 0, cos(m.yaw)) * 0.48
 	var to := _dunk_target(g, p) if dunk else aim_at(bp, g, p, bias)
 	bv = _launch_v(bp, to, T)
 	if dunk:
