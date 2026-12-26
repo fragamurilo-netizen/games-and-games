@@ -31,7 +31,7 @@ jobs:
       - uses: actions/cache/restore@v5
         with: { path: ~/.local/bin/godot, key: godot-4.7.2-linux-x86_64, fail-on-cache-miss: true }
       - uses: actions/cache/restore@v5
-        with: { path: work-day/.godot, key: 'vigiados-import-${{ github.run_id }}', fail-on-cache-miss: true }
+        with: { path: "work-day/.godot\nwork-day/**/*.import", key: 'vigiados-imp2-${{ github.run_id }}', fail-on-cache-miss: true }
       - run: |
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           if [[ "$NOME" == foto-* || "$CMD" == tela* ]]; then sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null; fi

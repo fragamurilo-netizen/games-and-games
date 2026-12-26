@@ -32,5 +32,5 @@ if __name__ == "__main__":
                 k = re.sub(r"\d+(\.\d+)?", "#", l) + (L[i + 1].strip() if i + 1 < len(L) and L[i + 1].strip().startswith("at:") else ""); seen.setdefault(k, [0, l, L[i + 1:i + 4]]); seen[k][0] += 1
         out.append("=" * 20 + " " + os.path.basename(f)); out += [l for l in L if l.startswith("RESUMO")]
         for n, l, c in sorted(seen.values(), key=lambda x: -x[0])[:40]: out.append("%dx %s" % (n, l)); out += ["      " + x.strip() for x in c if x.strip().startswith("at:") or "gd:" in x]
-        out.append("-- fim do log --"); out += [l[:400] for l in L[-22:]]
+        out.append("-- fim do log --"); out += [l[:1700] for l in L[-22:]]
     open(dst + "/resumo.txt", "w", encoding="utf8").write("\n".join(out))

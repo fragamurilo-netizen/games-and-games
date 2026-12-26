@@ -293,6 +293,7 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 				r[B.CABECA] *= an.qx(-3.0 * w) * an.qz(4.0 * w)
 				var chest := _their(o, xf, B.PEITO, Vector3(0.045, 0.015 * o.H, _vg(o, "torax", 0.085) + 0.004))
 				var sh := _their(o, xf, B.OMBRO_D, Vector3(-0.085 * o.H, 0.018 * o.H, 0.035))
+				sh = _within(an, r, root, 1, sh, _their(o, xf, B.PEITO, Vector3(-0.055, 0.02 * o.H, _vg(o, "torax", 0.085) + 0.004)))
 				an.reach(r, root, -1, chest, Vector3(0.15, 0.9, 0.4), Vector3(0, 0, 1), Vector3(-1, -0.7, -0.2), w)
 				an.reach(r, root, 1, sh, Vector3(-0.15, 0.55, 0.85), Vector3(-0.5, -0.4, 0.6), Vector3(1, -0.6, -0.1), w)
 				_curl(an, 0.25, 0.08, w)

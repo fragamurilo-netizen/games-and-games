@@ -325,7 +325,8 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	var spin := absf(angle_difference(before, _yaw)) / maxf(dt_real, 0.0001)
 	# mola com teto: alcança a simulação sem escorregar nem disparar
 	var ratio := dt_jogo / maxf(dt_real, 0.0001) if dt_real > 0.0 else 1.0
-	var top := maxf(1.75, 1.75 * ratio) * (1.0 + maxf(0.0, flat - 1.2) * 0.9)
+	# atrasado, o corpo aperta o passo, mas nunca passa de uma corrida leve
+	var top := minf(maxf(1.75, 1.75 * ratio) * (1.0 + maxf(0.0, flat - 1.2) * 0.9), 3.3 * maxf(1.0, ratio))
 	var vel := Vector3(gap.x, 0, gap.z) * 6.5
 	if vel.length() > top:
 		vel = vel.normalized() * top
