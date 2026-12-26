@@ -109,5 +109,5 @@ func _ready() -> void:
 			var mal := ruim > 0 or pc > LIMITE or (preso and (falta > SEM_FIO or fundo > SUMIDO))
 			falhas += 1 if mal else 0
 			print("%s %-14s %6d pontos  %4.1f%% fundo, %4.1f%% sob a pele%s%s" % [sexo, estilo, pos.size(), pc, fundo, ", %4.1f%% do couro da frente sem fio" % falta if preso else "", "  FALHA" if mal else ""])
-	print("cabelos: %s" % ("tudo certo" if falhas == 0 else "%d falhas" % falhas))
+	print("cabelos: %d falhas" % falhas)      # o CI procura " 0 falhas"
 	get_tree().quit(1 if falhas > 0 else 0)
