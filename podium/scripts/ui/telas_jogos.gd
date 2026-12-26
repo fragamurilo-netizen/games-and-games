@@ -254,6 +254,21 @@ static func _rematch_panel(g: Node, h: Hud, mine: int) -> void:
 	var x := h.W - M - width
 	var y := h.H - 457.0
 	var r := Rect2(x, y, width, 176)
+	var player: Dictionary = g.results[mine - 1]["p"]
+	if y > 242.0 and player.has("traco"):
+		var phrase := Person.quote(player, 1 if mine == 1 else 2)
+		var by := str(player["nome"]) if player.has("time") else Person.full(player)
+		var top := y - (188.0 if g.training() or g.elite() else 134.0)
+		h.draw_rect(Rect2(x, top + 2, 4, 96), Hud.TEAL)
+		h.text(Vector2(x + 20, top + 15), by, 20, Hud.TEAL, "texto_forte", -1, 0, width - 30)
+		h.para(Vector2(x + 20, top + 32), "“%s”" % phrase, 24, width - 26, Hud.WHITE, "destaque")
+	if g.training() or g.elite():
+		var stripe := Rect2(x, y - 55, width, 48)
+		h.slab(stripe, Color(INK, 0.95), 18)
+		var message := "Treino  ·  resultado sem registro"
+		if g.elite():
+			message = "%s  ·  %d / %d ouros" % ["Novo ouro na Elite" if g.new_gold else "Elite", Save.d["elite"].size(), DB.sports.size()]
+		h.text(stripe.get_center(), message, 24, Hud.TEAL if g.training() else Hud.GOLD, "destaque", 0, 0, width - 24)
 	h._box(r, Color(INK, 0.92), 0, 30, 0, 0)
 	var goal := "Defenda o ouro"
 	if mine > 1:

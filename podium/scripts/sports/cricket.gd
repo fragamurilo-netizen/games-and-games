@@ -716,6 +716,9 @@ func _contact() -> void:
 	else:
 		sp = (31.0 + sk * 5.0) * lerpf(0.30, 1.0, q) * lk
 		el = lerpf(12.0, -3.0, q) + rng.randfn(0, 3.0)
+	if ours() and b != "x" and not edge_hit:
+		el += 8.0 * game_plan
+		sp *= 1.0 + 0.055 * game_plan
 	sw["edge"] = edge_hit
 	sw["q"] = q
 	var A := deg_to_rad(az)

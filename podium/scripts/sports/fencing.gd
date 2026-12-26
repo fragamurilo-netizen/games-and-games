@@ -416,6 +416,8 @@ func _move(i: int, dt: float) -> void:
 		"livre":
 			var mv: float = f["mv"]
 			var sp := 1.55 if mv * s > 0.0 else 1.35
+			if i == 0:
+				sp *= 1.0 + 0.15 * game_plan * signf(mv)
 			f["v"] = lerpf(float(f["v"]), mv * sp, 1.0 - exp(-dt * 10.0))
 			f["k"] = move_toward(float(f["k"]), 0.0, dt * 6.0)
 			f["ph"] = float(f["ph"]) + float(f["v"]) * s * dt * 1.9

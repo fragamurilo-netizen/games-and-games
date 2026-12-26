@@ -46,6 +46,61 @@ const GENES_BODY := ["ombros", "quadril", "cintura", "pescoco"]
 const TRACOS := ["calmo", "explosivo", "showman", "timido", "focado", "brincalhao", "frio", "emotivo"]
 
 
+# Tendências por tipo de prova. Componentes: tronco e braços, pernas,
+# envergadura adicional e fração da estatura redistribuída para as pernas.
+const TRAINING := {
+	"veloz":   Vector4(0.45, 0.85, 0.005,  0.003),
+	"fundo":   Vector4(-0.3, 0.06, 0.000,  0.006),
+	"forca":   Vector4(0.85, 0.92, 0.010, -0.005),
+	"nado":    Vector4(0.86, 0.18, 0.025, -0.007),
+	"ginasta": Vector4(0.94, 0.48, 0.005, -0.004),
+	"luta":    Vector4(0.69, 0.58, 0.012, -0.002),
+	"alto":    Vector4(0.27, 0.30, 0.025,  0.007),
+	"equipe":  Vector4(0.25, 0.40, 0.005,  0.001),
+	"tecnico": Vector4(0.09, 0.08, 0.000,  0.000),
+	"leve":    Vector4(0.19, 0.24, 0.004,  0.001),
+}
+
+
+## O porte tem sorteio próprio. Dois colegas da mesma equipe têm o mesmo
+## treino de base, mas não herdam as proporções nem a musculatura um do outro.
+static func _build(sem: int, kind: String, sport: String, female: bool, genes: Dictionary) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = sem + 17071
+	var training: Vector4 = TRAINING[kind]
+	match sport:
+		"ciclismo", "bmx": training += Vector4(-0.20, 0.52, -0.006, 0.001)
+		"futebol", "hoquei", "skate": training += Vector4(-0.12, 0.32, 0.0, 0.0)
+		"remo", "canoagem", "polo": training += Vector4(0.12, 0.22, 0.005, 0.0)
+		"escalada", "surfe": training += Vector4(0.43, -0.08, 0.014, 0.0)
+		"ritmica", "artistico": training += Vector4(-0.68, -0.34, 0.008, 0.012)
+		"judo", "luta", "peso": training += Vector4(0.14, 0.14, -0.018, -0.006)
+		"taekwondo", "esgrima": training += Vector4(-0.13, 0.12, 0.012, 0.008)
+		"boxe", "handebol": training += Vector4(0.36, 0.0, 0.018, 0.0)
+	# Estrutura óssea, massa e predomínio de membros superiores ou inferiores.
+	var frame := clampf(r.randfn(0.0, 1.0), -2.0, 2.0)
+	var power := clampf(0.33 * frame + r.randfn(0.0, 0.90), -2.0, 2.0)
+	var balance := clampf(r.randfn(0.0, 0.9), -1.8, 1.8)
+	var upper := clampf(training.x + 0.35 * power + 0.30 * balance, -0.65, 1.35)
+	var lower := clampf(training.y + 0.38 * power - 0.29 * balance, -0.6, 1.45)
+	genes["ombros"] = clampf(1.15 * float(genes["ombros"]) + 0.31 * frame + 0.55 * upper, -0.85, 1.0)
+	genes["quadril"] = clampf(1.15 * float(genes["quadril"]) + 0.24 * frame + 0.19 * lower, -0.72, 0.84)
+	genes["cintura"] = clampf(float(genes["cintura"]) + 0.25 * frame - 0.18 * upper, -0.72, 0.78)
+	genes["m_bracos"] = clampf(0.78 * upper + r.randfn(0.0, 0.16), -0.48, 1.0)
+	genes["m_peito"] = clampf(upper * (0.16 if female else 0.49), -0.24, 0.60)
+	genes["gluteo"] = clampf(0.38 * lower + r.randfn(0.0, 0.17), -0.34, 0.64)
+	var legs := clampf(training.w + r.randfn(-0.002 * frame, 0.008), -0.018, 0.018)
+	return {
+		"massa": 0.072 * power, "reserva": 0.044 * frame + r.randfn(0.0, 0.033) - (0.19 if sport in ["beisebol", "softbol", "rugby"] else 0.0),
+		"envergadura": clampf((1.0 if female else 1.015) + training.z + r.randfn(legs * 0.42, 0.021), 0.96, 1.085),
+		"pernas": legs, "tibia": r.randf_range(-0.008, 0.008),
+		"coxa": 0.102 * lower, "panturrilha": 0.081 * lower + r.randf_range(-0.05, 0.05),
+		"antebraco": 0.071 * upper + (0.035 if sport in ["escalada", "tenis", "remo", "canoagem"] else 0.0),
+		"torax": clampf(0.052 * upper + 0.038 * frame + (0.028 if female else 0.0) + r.randfn(0.0, 0.022), -0.06, 0.115),
+		"abdome": clampf(0.040 * frame - 0.020 * upper + r.randfn(0.0, 0.025), -0.068, 0.092),
+	}
+
+
 static func country(cod: String) -> Dictionary:
 	for c: Dictionary in DB.countries:
 		if c["cod"] == cod:
@@ -113,7 +168,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	for gn: String in GENES_BODY:
 		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.28), -0.7, 0.7), 0.01)
 	altura = clampf(altura + ra.randfn(0.0, 0.05), float(bt[0]) - 0.17, float(bt[0]) + 0.18)
-	idade = clampi(idade + int(round(ra.randfn(0.0, 2.6))), 17, 39)
+	idade = clampi(idade + int(round(ra.randfn(0.0, 2.6))), 18, 39)
 	var hl: Array = (HAIR_AF_M if afro else HAIR_M) if sexo == "m" else (HAIR_AF_F if afro else HAIR_F)
 	hair = hl[ra.randi() % hl.size()]
 	var estilo := ""
@@ -139,12 +194,15 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	var rn := RandomNumberGenerator.new()
 	rn.seed = sem + 977
 	var mao := "E" if ra.randf() < 0.11 else "D"
+	var build := _build(sem, tipo, forte, sexo == "f", genes)
+	musculo = clampf(musculo + float(build["massa"]), 0.24, 1.0)
+	gordura = clampf(gordura + float(build["reserva"]), 0.06, 0.96)
 	return {
 		"nome": nome, "sobrenome": sobre, "pais": cod, "sexo": sexo, "forca": clampf(forca, 0.3, 1.0), "eu": false,
-		"num": num, "semente": sem, "mao": mao, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo,
+		"num": num, "semente": sem, "mao": mao, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo, "modalidade": forte,
 		"spec": {
 			"sexo": sexo, "idade": idade, "altura": snappedf(altura, 0.01),
-			"musculo": musculo, "gordura": gordura,
+			"musculo": musculo, "gordura": gordura, "porte": build,
 			"etnia": lk[1], "pele": "#" + tone.to_html(false), "cabelo": hair, "cabelo_cor": "#" + cor.to_html(false), "barba": barba,
 			"barba_tipo": estilo, "barba_comp": comp, "barba_cor": "#" + cor_barba.to_html(false), "olhos": ey[ra.randi() % ey.size()], "genes": genes,
 			"sobrancelha": snappedf(ra.randf_range(0.0, 1.0), 0.01),
@@ -170,6 +228,25 @@ const TRACO_TXT := {
 	"frio": ["Frio", "Fria", "Mãos na cintura e olhar fixo à frente.", "Quase não comemora: um soco no ar e pronto."],
 	"emotivo": ["Emotivo", "Emotiva", "Aponta para o céu antes de competir.", "Leva as mãos à cabeça, sem acreditar, e desaba de emoção."],
 }
+## Falas de chegada, vitória e revanche. O traço vem do perfil, sem
+## consumir os sorteios da prova nem mudar a habilidade do atleta.
+const VOICE := {
+	"calmo": ["Solto os ombros. O resto eu já treinei.", "Agora eu posso olhar o placar.", "Vou respirar um pouco e tentar de novo."],
+	"explosivo": ["Preciso me mexer ou eu explodo!", "Eu ainda tenho gás pra mais uma!", "Quando é a próxima?"],
+	"showman": ["Quero ouvir a última fileira!", "Essa foi pra quem veio torcer!", "A torcida merece uma revanche."],
+	"timido": ["Minha família tá ali na frente.", "Vou guardar essa medalha pra minha mãe.", "Na próxima eu olho menos pro placar."],
+	"focado": ["Já repeti cada movimento de olhos fechados.", "Deu certo. Vou anotar o que fiz.", "Já sei o que vou mudar."],
+	"brincalhao": ["Prometi uma piscada pra câmera.", "Agora a foto vai ficar boa!", "Vale melhor de três?"],
+	"frio": ["Já estudei a concorrência.", "Era o resultado que eu vim buscar.", "Quero ver o replay."],
+	"emotivo": ["Penso em quem me trouxe até aqui.", "Meu primeiro técnico precisa ver isso!", "Dói perder. Me dá um minuto."],
+}
+
+
+static func quote(p: Dictionary, moment: int) -> String:
+	var lines: Array = VOICE.get(str(p.get("traco", "")), VOICE["calmo"])
+	return str(lines[moment])
+
+
 const CURIOS := [
 	"Começou no esporte aos %d anos, numa escolinha do bairro.", "Treina desde os %d anos com a mesma técnica.", "Chegou ao esporte aos %d anos, depois de tentar outros três.",
 	"Estuda educação física entre um treino e outro.", "Cursa engenharia e leva os livros para as viagens.", "Toca violão para relaxar na véspera das provas.",

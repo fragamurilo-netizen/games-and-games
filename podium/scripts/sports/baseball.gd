@@ -494,12 +494,16 @@ func _swing(tc: float, c: Vector2, pw: bool) -> void:
 	var F: float = pit["F"]
 	var e := tc - F
 	var w := (0.085 * ease_k() * byd(1.3, 1.0 if soft else 1.12, 0.88)) if ours() else 0.080
+	if ours():
+		w *= 1.0 - 0.16 * game_plan
 	var RR := (0.27 if not pw else 0.19) * (byd(1.2, 1.0, 0.9) if ours() else 1.0)
 	var b := Vector2(ball_at(F).z, ball_at(F).y)
 	var d := c - b
 	var qt := 1.0 - pow(absf(e) / (w * 1.7), 2.0)
 	var ql := 1.0 - pow(d.length() / RR, 2.0)
 	sw = {"tc": tc, "err": e / w, "pw": pw, "made": qt > 0.0 and ql > 0.0, "q": maxf(qt, 0) * (0.35 + 0.65 * maxf(ql, 0)), "d": d, "y": b.y if qt > 0.0 else c.y}
+	# Uma troca na pausa só entra em vigor na próxima rebatida.
+	sw["plan"] = game_plan if ours() else 0.0
 	sw["anim"] = F if sw["made"] else tc
 	Sfx.play("vento_passa", 0.5, 1.2)
 
@@ -512,6 +516,7 @@ func _contact() -> void:
 	var sk := power(me) if ours() else lv()
 	var vm := (44.5 + sk * 5.0) if not soft else (33.0 + sk * 4.0)
 	var ev_ := lerpf(vm * 0.42, vm, clampf(q + rng.randfn(0, 0.06), 0, 1.05)) * (1.07 if pw else 1.0)
+	ev_ *= 1.0 + 0.072 * float(sw["plan"])
 	# taco por baixo da bola levanta; por cima, rola
 	var la := 9.0 - d.y * 150.0 + rng.randfn(0, 5.0) + (7.0 if pw else 0.0)
 	# adiantado puxa para o lado do corpo: terceira base no destro, primeira no canhoto

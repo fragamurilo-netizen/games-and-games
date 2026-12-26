@@ -1784,6 +1784,8 @@ func _walk(i: int, dt: float) -> void:
 	var p: Vector3 = f["p"]
 	var want := Vector3.ZERO
 	var run := float(c["run"]) * _run_k(f)
+	var dash := game_plan if i == 0 else 0.0
+	run *= 1.0 + 0.07 * dash
 	var o: Vector3 = F[1 - i]["p"]
 	if st == "rali" and hitter != i and ih >= 0 and not missed:
 		var tx := _want_x(i)
@@ -1825,10 +1827,10 @@ func _walk(i: int, dt: float) -> void:
 		if i == 0 and kind == "squash" and absf(Ctl.dir.y) > 0.3:
 			want.z = -Ctl.dir.y * run * 0.8
 	var acc := 30.0 if kind != "mesa" else 22.0
-	f["v"] = (f["v"] as Vector3).move_toward(want, acc * dt)
+	f["v"] = (f["v"] as Vector3).move_toward(want, acc * dt * (1.0 + 0.19 * dash))
 	var step := (f["v"] as Vector3) * dt
 	p += step
-	f["sta"] = maxf(0.0, float(f["sta"]) - step.length() * 0.22 * float(c["drain"]) * (1.5 if i == 1 and weak == "folego" else 1.0))
+	f["sta"] = maxf(0.0, float(f["sta"]) - step.length() * (0.22 + 0.068 * dash) * float(c["drain"]) * (1.5 if i == 1 and weak == "folego" else 1.0))
 	var bx := 7.5 if kind == "tenis" else (3.0 if kind == "badminton" else (2.85 if kind == "squash" else 2.2))
 	p.x = clampf(p.x, -bx, bx)
 	if kind == "squash":

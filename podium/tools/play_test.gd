@@ -1,5 +1,7 @@
 extends Node
 ## Joga uma prova sozinho. --ev=ID  --fotos=1.5,4,9 (com --foto no run.sh)  --out=/tmp/x  --max=240
+## --plano=-1 ou 1 para exercitar as duas alternativas de estratégia.
+## --intro=4.5 fotografa a apresentação no instante escolhido.
 ## --sem3d fotografa só o placar (com --stub, várias provas por minuto).
 ## --pad: o robô joga por eventos de um controle (alavancas, gatilhos e botões), lidos como os de uma pessoa.
 ## Sem fotos, roda sem tela o mais rápido possível e confere o resultado.
@@ -24,7 +26,7 @@ func _ready() -> void:
 	for id in ids:
 		if not await _run(id, a):
 			bad += 1
-	if a.has("fotos"):
+	if a.has("fotos") or a.has("intro"):
 		OS.kill(OS.get_process_id())   # sair da placa de vídeo por software às vezes trava
 	get_tree().quit(1 if bad > 0 else 0)
 
@@ -37,7 +39,7 @@ func _run(id: String, a: Dictionary) -> bool:
 	var shots: Array = []
 	for s in str(a.get("fotos", "")).split(",", false):
 		shots.append(float(s))
-	var photo := not shots.is_empty()
+	var photo := not shots.is_empty() or a.has("intro")
 	Sport.draw_anim = photo or a.has("anim")
 	Cast.stub = not photo or a.has("stub")
 	var t0 := Time.get_ticks_msec()
@@ -49,6 +51,7 @@ func _run(id: String, a: Dictionary) -> bool:
 	hud.set_process(false)
 	var ps := Roster.make(ev, str(a.get("pais", "BRA")), int(a.get("sd", 1)))
 	s.dif = int(a.get("dif", 1))
+	s.game_plan = clampf(float(a.get("plano", 0.0)), -1.0, 1.0)
 	s.setup(ev, ps, hud, int(a.get("sd", 1)) + 77)
 	Cast.wait(Cast.start(s.specs()))
 	s.build()
@@ -65,9 +68,13 @@ func _run(id: String, a: Dictionary) -> bool:
 	var intro_shot: bool = a.has("intro")
 	if intro_shot:
 		Ctl.bot_on = false
-		for i in 60:
+		for i in maxi(1, roundi(float(a["intro"]) * 60.0)):
 			s.step(1.0 / 60.0)
 		await _snap("%s_%s_intro.jpg" % [a.get("out", "/tmp/s"), id])
+		if shots.is_empty():
+			hud.queue_free()
+			s.queue_free()
+			return true
 		Ctl.bot_on = true
 	while res[0] == null and tt < mx:
 		# só anima perto da foto: o resto da prova passa depressa

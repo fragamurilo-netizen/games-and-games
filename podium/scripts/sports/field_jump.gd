@@ -450,9 +450,21 @@ func _fk() -> float:
 	return 1.0 if not fem else (0.905 if kind == "distancia" else 0.87)
 
 
+## Só o ritmo bem executado sustenta uma passada mais longa.
+func _stride_factor() -> float:
+	return 1.0 + game_plan * (0.032 - 0.12 * (1.0 - q))
+
+
+## Na vertical, só parte da diferença de energia da corrida vira elevação.
+## Na horizontal, a própria trajetória já leva em conta a velocidade.
+func _extra_energy() -> float:
+	var ratio := _stride_factor()
+	return clampf(ratio * ratio - 1.0, -0.1, 0.1)
+
+
 func top_speed() -> float:
 	var m := {"distancia": 10.9, "triplo": 10.6, "altura": 7.9, "vara": 9.9}[kind] as float
-	return m * _fk() * (0.66 + 0.34 * q) * (0.985 + 0.03 * float(P()["forca"])) * (1.0 + 0.004 * wind_v)
+	return m * _stride_factor() * _fk() * (0.66 + 0.34 * q) * (0.985 + 0.03 * float(P()["forca"])) * (1.0 + 0.004 * wind_v)
 
 
 func _freq(vv: float) -> float:
@@ -615,7 +627,7 @@ func _takeoff() -> void:
 	fly = 0.0
 	hold = 0.0
 	ang = 0.0
-	phase_q = clampf(1.0 - absf(s + 0.25) / 1.6, 0.0, 1.0)
+	phase_q = clampf(1.0 - absf(s + 0.25) / (1.6 - 0.18 * game_plan), 0.0, 1.0)
 	p0 = a.position
 	Sfx.play("passo", 1.0, 0.8)
 	if hz:
@@ -635,11 +647,11 @@ func _takeoff() -> void:
 		a.play_keys(FLOP, {"blend": 0.12})
 	else:
 		a.ik = {}
-		phase_q = clampf(1.0 - absf(s + 0.3) / 1.9, 0.0, 1.0)
+		phase_q = clampf(1.0 - absf(s + 0.3) / (1.9 - 0.21 * game_plan), 0.0, 1.0)
 		hud.pop("ENCAIXE PERFEITO" if phase_q > 0.75 else ("BOM ENCAIXE" if phase_q > 0.4 else "ENCAIXE RUIM"), Hud.TEAL if phase_q > 0.75 else Hud.GOLD)
 		Sfx.play("barra", 0.7)
 		var pl: Dictionary = POLES[pole_i]
-		last_e = 0.6 * clampf(q, 0, 1) + 0.4 * phase_q
+		last_e = clampf(0.6 * clampf(q, 0, 1) + 0.4 * phase_q + 0.45 * _extra_energy(), 0.0, 1.0)
 		depth = clampf(0.6 + 0.45 * (s + 0.3) + float(pl["deep"]) + (q - 0.8) * 0.5, 0.15, 1.1)
 
 
@@ -941,6 +953,7 @@ func _flop(dt: float) -> void:
 	var hold_q := clampf(1.0 - absf(hold - 0.2) / 0.16, 0.0, 1.0)
 	# altura do quadril no ponto mais alto
 	var reach := (1.92 if not fem else 1.605) + 0.2 * phase_q + 0.13 * hold_q + 0.2 * (q - 0.5) + 0.05 * float(P()["forca"]) + byd(0.05, 0.0, -0.03)
+	reach += 0.26 * _extra_energy()
 	var u := fly / 0.45
 	var down := _flop_body(a, fly, reach, p0, 1.0 - s)
 	slow = 0.4 if u > 0.55 and u < 1.5 else 1.0
@@ -1050,6 +1063,7 @@ func _vault(dt: float) -> void:
 	var lack := maxf(0.0, float(pl["need"]) - last_e)
 	var dx := depth - float(POSTS[post_i])
 	var reach := (4.42 if not fem else 3.34) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6
+	reach += 0.85 * _extra_energy()
 	var eff := reach - 1.6 * dx * dx
 	var hy := _vault_body(a, fly, reach, depth)
 	slow = 0.5 if u > 0.7 and u < 1.15 else 1.0

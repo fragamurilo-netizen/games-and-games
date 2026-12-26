@@ -380,12 +380,16 @@ func _start(i: int, k: String, low := false, up := false, combo := 0) -> bool:
 	f["buf"] = ""
 	f["combo"] = combo
 	var cost := float(m["sta"]) * (1.05 if not tkd else 1.5) * (0.7 if combo > 0 else 1.0) * (1.12 if str(f["plan"]) == "pressionar" else 1.0)
+	if i == 0:
+		cost *= 1.0 + 0.22 * game_plan
 	# taekwondo: girar sem fôlego derruba (gam-jeom)
 	if tkd and k == "x" and float(f["sta"]) < cost * 0.6:
 		f["cai"] = true
 	f["sta"] = maxf(0.0, float(f["sta"]) - cost)
 	var a: Athlete = f["a"]
 	var sp := float(m["sp"]) * lerpf(0.8, 1.0, float(f["sta"]) / 100.0) * (1.15 if combo > 0 else 1.0) * (1.2 if tkd and float(f["contra"]) > 0.0 else 1.0)
+	if i == 0:
+		sp *= 1.0 + 0.10 * game_plan
 	f["sp"] = sp
 	a.play(m["c"], {"blend": 0.07, "loop": false, "speed": sp})
 	a.clip_loop = false

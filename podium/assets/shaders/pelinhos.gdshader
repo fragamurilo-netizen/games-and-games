@@ -16,7 +16,10 @@ void fragment() {
 	// sobrancelha é mais escura e menos viva que o cabelo
 	c = mix(vec3(l), c, 0.65) * min(1.0, 0.13 / max(l, 0.001));
 	ALBEDO = max(c, vec3(0.011, 0.009, 0.008)) * mix(0.8, 1.2, t.r);
-	ALPHA = clamp(smoothstep(0.008, 0.38, t.a) * 0.32 + t.a * cheia, 0.0, 0.96);
+	// O tom segue os pelos da textura. A borda rareia sem virar
+	// uma faixa sólida sobre a pálpebra ou a sobrancelha.
+	float fibre = mix(0.86, 1.07, smoothstep(0.12, 0.78, t.a));
+	ALPHA = 0.97 * (1.0 - exp(-t.a * cheia * fibre * 2.4));
 	ROUGHNESS = 0.8;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;

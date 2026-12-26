@@ -135,6 +135,8 @@ func step(dt: float) -> void:
 				mode_t = 0.0
 				Ctl.clear()
 		_:
+			if cur.ev["script"] in ["swim", "laser_run"]:
+				cur.game_plan = game_plan
 			cur.step(dt)
 	if phase == "fim":
 		_after(dt)

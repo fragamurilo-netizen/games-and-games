@@ -18,6 +18,7 @@ const LID_UP := 6785
 const LID_DOWN := 13370
 const LID_GAP := 0.0106            # a mesma abertura no rosto em que a piscada foi feita, com 1,75 m
 
+static var _face_points := PackedInt32Array()     # cada vértice uma vez, mesmo nas costuras da textura
 static var n := 0
 static var ini := PackedInt32Array()
 static var ref := PackedInt32Array()
@@ -62,6 +63,12 @@ static func warm_up() -> void:
 	var pd: Dictionary = MhBase._parts["pele"]
 	var v: PackedInt32Array = pd["v"]
 	var nb := v.size()
+	# Só o domínio subdividido. Construído uma vez antes das tarefas paralelas.
+	var seen := {}
+	for i in ref:
+		if not seen.has(i):
+			seen[i] = true
+			_face_points.append(i)
 	var gone := PackedByteArray()
 	var bidx: PackedInt32Array = pd["idx"]
 	gone.resize(bidx.size() / 6)
@@ -133,6 +140,68 @@ static func _open_mouth() -> void:
 
 static func _cut(b: PackedByteArray, span: Array) -> PackedByteArray:
 	return b.slice(int(span[0]), int(span[0]) + int(span[1]))
+
+
+## Reforça a identidade no repouso, antes da subdivisão e do encaixe de pelos e
+## acessórios. As mesmas proporções acompanham a pessoa em todas as provas.
+## O referencial são as órbitas e a linha dos lábios. As regiões se sobrepõem
+## aos poucos e não deslocam o globo ocular nem as bordas das pálpebras.
+static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) -> void:
+	var genes: Dictionary = spec.get("genes", {})
+	if genes.is_empty() or mouth.is_empty():
+		return
+	var center := ((J["l-eye"] as Vector3) + (J["r-eye"] as Vector3)) * 0.5
+	var scale := float(spec.get("altura", 1.75)) / 1.75
+	var lips := (P[int(mouth["labio"])].y - center.y) / scale
+	var eye_x := absf((J["l-eye"] as Vector3).x - center.x) / scale
+	var jaw := float(genes.get("mandibula", 0.0))
+	var chin := float(genes.get("queixo", 0.0))
+	var chin_z := float(genes.get("queixo_proj", 0.0))
+	var cheeks := float(genes.get("macas", 0.0))
+	var fullness := float(genes.get("bochechas", 0.0))
+	var bridge := float(genes.get("nariz_ponte", 0.0))
+	var nose := float(genes.get("nariz_larg", 0.0))
+	var brow := float(genes.get("sobrancelha_osso", 0.0))
+	var lip := float(genes.get("labios", 0.0))
+	# Assimetrias independentes e pequenas, sem consumir o sorteio da prova.
+	var pitch := float(genes.get("olhos_incl", 0.0))
+	var slant := float(genes.get("orelhas_abertas", 0.0))
+	var shift := float(genes.get("nariz_ponta", 0.0))
+	var arch := float(spec.get("sobrancelha", 0.5)) - 0.5
+	for i in _face_points:
+		var p := (P[i] - center) / scale
+		if p.z < -0.068 or p.y > 0.065 or p.y < -0.137:
+			continue
+		var x := absf(p.x)
+		var side := signf(p.x)
+		var front := smoothstep(-0.068, -0.020, p.z)
+		var plane := smoothstep(-0.012, 0.016, p.z)
+		var low := p.y - lips
+		var orbit := Vector2((x - eye_x) / 0.020, p.y / 0.010)
+		var socket := smoothstep(1.0, 2.6, orbit.length_squared())
+		var corner := Vector2((x - 0.023) / 0.013, low / 0.010)
+		var chin_mask := Vector2(x / 0.030, (low + 0.032) / 0.020)
+		var malar := Vector2((x - 0.046) / 0.023, (p.y + 0.027) / 0.021)
+		var bone := Vector2((x - 0.059) / 0.022, (low + 0.010) / 0.029)
+		var brow_mask := Vector2((x - 0.035) / 0.022, (p.y - 0.018) / 0.011)
+		var tip := Vector2(x / 0.017, (p.y + 0.036) / 0.016)
+		var cheek := exp(-malar.length_squared()) * front
+		var jawline := exp(-bone.length_squared()) * front
+		var base := exp(-chin_mask.length_squared()) * front
+		var arch_mask := exp(-brow_mask.length_squared()) * front
+		var nose_mask := exp(-tip.length_squared()) * plane
+		var lip_mask := exp(-pow(low / 0.009, 2.0) - pow(x / 0.023, 2.0)) * plane
+		var d := Vector3.ZERO
+		d.x = jawline * (side * (5.5 * jaw + 1.8 * fullness) + 0.9 * slant)
+		d.x += cheek * (side * 3.0 * cheeks + 0.7 * pitch) + base * shift * 1.1
+		d.x += nose_mask * (x / 0.016 * side * 2.3 * nose + 0.9 * shift)
+		d.y = -base * 3.0 * chin + cheek * (1.8 * cheeks + 0.65 * side * slant)
+		d.y += arch_mask * (1.3 * side * pitch + 2.1 * arch)
+		d.y += exp(-corner.length_squared()) * plane * (0.65 + side * slant)
+		d.z = jawline * 1.9 * jaw + base * 3.8 * chin_z
+		d.z += cheek * (1.0 + 2.6 * cheeks + fullness) + arch_mask * (1.5 * brow + 0.5)
+		d.z += nose_mask * (1.5 * bridge + 0.7 * shift) + lip_mask * (0.8 + 0.9 * lip)
+		P[i] += d * (0.001 * scale * socket)
 
 
 ## Troca a cabeça da superfície da pele pela subdividida. `a` são os vetores da malha base; P, os pontos do corpo todo.

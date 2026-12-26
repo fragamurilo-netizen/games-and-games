@@ -756,7 +756,7 @@ func _min_club(li: String) -> int:
 
 
 ## Plano de tacada: {putt, ang, club, typ, pw, dist} para alguém em p; skill (0..1) é o quanto lê vento e queda.
-func _plan(p: Vector3, li: String, skill: float) -> Dictionary:
+func _plan(p: Vector3, li: String, skill: float, swing := 1.0) -> Dictionary:
 	var df := Vector2(flag.x - p.x, flag.z - p.z).length()
 	if li == "green" or (li == "colar" and df < 16.0):
 		var aim := Vector2(flag.x, flag.z)
@@ -774,7 +774,7 @@ func _plan(p: Vector3, li: String, skill: float) -> Dictionary:
 		return {"putt": true, "ang": atan2(aim.y - p.z, aim.x - p.x), "dist": dist, "club": 0, "typ": 0 if li == "green" else 4, "pw": 0.0}
 	var mc := _min_club(li)
 	var lk: float = {"rough": 0.82, "areia": 0.62, "colar": 0.97}.get(li, 1.0)
-	var tg := _target(p, float(CLUBS[mc][1]) * lk)
+	var tg := _target(p, float(CLUBS[mc][1]) * lk * swing)
 	var d := Vector2(tg.x - p.x, tg.z - p.z).length()
 	var cl := mc
 	var tp := 0
@@ -786,13 +786,13 @@ func _plan(p: Vector3, li: String, skill: float) -> Dictionary:
 		cl = 6
 	else:
 		for i in range(mc, CLUBS.size()):
-			if float(CLUBS[i][1]) * lk >= d - 2.0:
+			if float(CLUBS[i][1]) * lk * swing >= d - 2.0:
 				cl = i
 	var ang := atan2(tg.z - p.z, tg.x - p.x)
 	var power := 1.0
 	var want := Vector2(tg.x - p.x, tg.z - p.z)
 	for it in 3:
-		var r := _run(_launch(p, ang, power, 0.0, cl, tp, 0, li, 0.0), it == 2)
+		var r := _run(_launch(p, ang, power * swing, 0.0, cl, tp, 0, li, 0.0), it == 2)
 		var e: Vector3 = r["end"]
 		var got := Vector2(e.x - p.x, e.z - p.z)
 		if got.length() < 1.0:
@@ -836,6 +836,10 @@ func _dist() -> float:
 	return Vector2(flag.x - bp.x, flag.z - bp.z).length()
 
 
+func _swing_power() -> float:
+	return 1.0 + 0.052 * game_plan
+
+
 func _address() -> void:
 	if phase != "play":
 		return
@@ -853,7 +857,7 @@ func _address() -> void:
 	pred_key = ""
 	pred = {}
 	bot_plan = {}
-	var tg := flag if _putting() else _target(bp, float(CLUBS[_min_club(lie)][1]) * _lie_k())
+	var tg := flag if _putting() else _target(bp, float(CLUBS[_min_club(lie)][1]) * _lie_k() * _swing_power())
 	aimang = atan2(tg.z - bp.z, tg.x - bp.x)
 	if _putting():
 		_set_putt_max()
@@ -861,7 +865,7 @@ func _address() -> void:
 		var dtg := Vector2(tg.x - bp.x, tg.z - bp.z).length()
 		club = _min_club(lie)
 		for i in range(_min_club(lie), CLUBS.size()):
-			if float(CLUBS[i][1]) * _lie_k() >= dtg - 4.0:
+			if float(CLUBS[i][1]) * _lie_k() * _swing_power() >= dtg - 4.0:
 				club = i
 		if d < 42.0 and lie != "areia":
 			typ = 3
@@ -1030,7 +1034,8 @@ func _strike() -> void:
 		return
 	an = 1.0
 	var noise := rng.randfn(0.0, {"tee": 0.012, "fairway": 0.012, "colar": 0.02, "rough": 0.05, "areia": 0.06}.get(lie, 0.02) as float)
-	B = _launch(bp, aimang, pw, err, club, typ, shape, lie, noise)
+	var spread := 1.0 + 0.28 * game_plan
+	B = _launch(bp, aimang, pw * _swing_power(), err * spread, club, typ, shape, lie, noise * spread)
 	Sfx.play("golfe", 0.9)
 	if err == 0.0 and pw > 0.5:
 		hud.pop("PERFEITO!", Hud.GOLD)
@@ -1361,7 +1366,7 @@ func _predict(dt: float) -> void:
 	if _putting():
 		pred = {}
 		return
-	var r := _run(_launch(bp, aimang, 1.0, 0.0, club, typ, shape, lie, 0.0), false)
+	var r := _run(_launch(bp, aimang, _swing_power(), 0.0, club, typ, shape, lie, 0.0), false)
 	var e: Vector3 = r["end"]
 	pred = {"land": r["land"], "end": e, "ev": r["ev"], "d": Vector2(e.x - bp.x, e.z - bp.z).length()}
 
@@ -1370,7 +1375,7 @@ func _need() -> float:
 	if _putting():
 		return _dist() / putt_max
 	if pred.is_empty() or float(pred["d"]) < 1.0:
-		return _dist() / (float(CLUBS[club][1]) * _lie_k())
+		return _dist() / (float(CLUBS[club][1]) * _lie_k() * _swing_power())
 	return _dist() / float(pred["d"])
 
 
@@ -1410,7 +1415,7 @@ func _hud(h: Hud) -> void:
 		var v := Vector2(wind.x, wind.z).rotated(-aimang - PI / 2)
 		_arrow(h, c, v.normalized() * 36.0, Hud.TEAL)
 		h.text(c + Vector2(0, 66), "VENTO %s m/s" % Sport.num(wind.length(), 1), 19, Hud.WHITE, "destaque", 0, 5)
-		var reach := float(pred.get("d", float(CLUBS[club][1]) * _lie_k()))
+		var reach := float(pred.get("d", float(CLUBS[club][1]) * _lie_k() * _swing_power()))
 		var bad := not pred.is_empty() and str(pred.get("ev", "")) != "parou"
 		h.text(Vector2(h.W * 0.5, h.H - 196), "%s  ·  %s  ·  %s" % [CLUBS[club][0], TYPES[typ], SHAPES[shape + 2]], 28, Hud.WHITE, "destaque", 0, 7)
 		h.text(Vector2(h.W * 0.5, h.H - 164), "até %d m (%s)%s" % [int(reach), TYPE_TIP[typ], "  ·  a tacada cheia cai em " + ("água" if str(pred.get("ev", "")) == "agua" else "fora de campo") if bad else ""], 20, Hud.CORAL if bad else Hud.GOLD, "texto_forte", 0, 5)
@@ -1529,7 +1534,7 @@ func _bot(_dt: float) -> void:
 	match st:
 		"mira":
 			if bot_plan.is_empty():
-				bot_plan = _plan(bp, lie, 0.85)
+				bot_plan = _plan(bp, lie, 0.85, _swing_power())
 				bot_err = rng.randfn(0.0, 0.013)
 			var diff := wrapf(float(bot_plan["ang"]) + (bot_err if not _putting() else bot_err * 0.5) - aimang, -PI, PI)
 			var ready := absf(diff) < 0.006

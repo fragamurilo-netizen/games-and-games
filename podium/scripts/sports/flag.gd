@@ -349,6 +349,8 @@ func _way(r: Mover, w: int) -> Vector3:
 	var i: int = r.data["i"]
 	var s0 := _spot(r)
 	var q: Vector2 = _route(i)[w]
+	if off == 0:
+		q.y *= 1.0 + 0.23 * game_plan
 	var out := signf(s0.x) if absf(s0.x) > 0.5 else 1.0
 	return Vector3(clampf(s0.x + q.x * out, -HW + 0.8, HW - 0.8), 0, dz(off) * clampf(los + q.y, -HL, HL + EZ - 1.2))
 

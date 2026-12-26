@@ -516,8 +516,10 @@ func _release() -> void:
 		dir_err = (-ae * 2.1 + rng.randfn(0.0, 0.015 + 0.09 * (1.0 - k))) * float(md["dir"]) / Sport.ease_k()
 		hud.pop("%d° " % int(ang) + ("PERFEITO" if e < 2.5 else ("BOM" if e < 6.0 else ("ALTO DEMAIS" if ang > ideal else "BAIXO DEMAIS"))), Hud.TEAL if e < 2.5 else (Hud.GOLD if e < 6 else Hud.CORAL))
 	else:
-		var de := absf(rad_to_deg(dir_err))
+		var de := absf(rad_to_deg(dir_err * (1.0 + 0.32 * game_plan)))
 		hud.pop("SOLTURA " + ("PERFEITA" if de < 6.0 else ("BOA" if de < float(c["half"]) else ("TARDIA" if dir_err < 0 else "ADIANTADA"))), Hud.TEAL if de < 6.0 else (Hud.GOLD if de < float(c["half"]) else Hud.CORAL))
+	v *= 1.0 + 0.025 * game_plan
+	dir_err *= 1.0 + 0.32 * game_plan
 	st = "solta"
 	st_t = 0.0
 	slow = 0.5

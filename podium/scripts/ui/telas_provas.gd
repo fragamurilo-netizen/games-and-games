@@ -14,8 +14,9 @@ static func list(g: Node, h: Hud) -> void:
 	var l: Array = g.list()
 	var e: Dictionary = l[g.sel] if g.sel < l.size() else {}
 	var col := Brand.place(str(e.get("esporte", "")))
-	h.text(Vector2(M, 78), "Prova livre", 50, Hud.WHITE, "cartaz", -1)
+	h.text(Vector2(M, 78), "Prova livre", 50, Hud.WHITE, "cartaz", -1, 0, minf(325.0, h.W * 0.30))
 	var lw := minf(640.0, h.W * 0.41)
+	_selector(g, h)
 	_sports(g, h, Vector2(M, 140), lw)
 	# provas
 	var top := 196.0
@@ -32,6 +33,8 @@ static func list(g: Node, h: Hud) -> void:
 		var y := r.get_center().y + 1
 		h.icon(q["esporte"], Vector2(M + 14, y), 30, c if i == g.sel else Brand.place(q["esporte"]).lightened(0.25))
 		var b := int(Save.d["total"].get(q["id"], 99))
+		if g.format == g.Format.ELITE:
+			b = 1 if Save.d["elite"].has(q["id"]) else 99
 		var md := b <= 3 and b > 0
 		var rw := h.text(Vector2(r.end.x - (56 if md else 20), y), SEX[q["sexo"]], 18, Color(c, 0.72), "texto", 1)
 		h.text(Vector2(M + 46, y), q["prova"], 26, c, "destaque", -1, 0, lw - 46 - rw - (76 if md else 40))
@@ -142,6 +145,120 @@ static func loading(g: Node, h: Hud) -> void:
 	h.draw_rect(Rect2(p.x - 326, p.y + 82, 300 * float(g._load_k), 4), Hud.WHITE)
 
 
+## Cada prova interpreta o plano nos seus próprios cálculos de movimento,
+## esforço ou posicionamento. A opção central mantém o ajuste original.
+const PLANS := {
+	"race_track": ["Final forte", "Saída gradual. Mais velocidade nos últimos 40 m.",
+		"Explosão", "Acelere mais na saída. O ritmo cai antes da linha."],
+	"field_jump": ["Passos curtos", "Mais controle da passada e menos velocidade na chamada.",
+		"Embalado", "Entre mais rápido. O ritmo da chamada exige precisão."],
+	"field_throw": ["Setor seguro", "Menos desvio lateral e menor velocidade de saída.",
+		"Potência", "Mais velocidade na soltura. Um atraso amplia o desvio."],
+	"swim": ["Deslize", "Poupe energia com braçadas mais longas e lentas.",
+		"Tração", "Mais propulsão por braçada. O lactato sobe depressa."],
+	"boat_race": ["Cadência leve", "Poupe energia em cada remada e perca impulso.",
+		"Pá carregada", "Ganhe força por remada. O desgaste aumenta."],
+	"race_pace": ["Economia", "Picos de velocidade menores para poupar energia.",
+		"Ataque", "Arranque mais forte. Sustentar o ritmo custa energia."],
+	"pentathlon": ["Reserva", "Poupe energia na água e na pista para estabilizar a mira.",
+		"Ritmo alto", "Force na água e na pista. Recupere o fôlego para atirar."],
+	"archery": ["Puxada suave", "Mira mais estável. Leva mais tempo para tensionar o arco.",
+		"Puxada rápida", "Arme o arco mais cedo e lide com maior oscilação."],
+	"shooting": ["Apoio firme", "Mira mais estável. Os ajustes finos demoram mais.",
+		"Mira solta", "Reposicione depressa. A oscilação é maior."],
+	"skeet": ["Varredura curta", "Acompanhe com precisão. Vire mais devagar e retome antes.",
+		"Varredura ampla", "Cubra mais céu. A mira demora mais a se recuperar."],
+	"golf": ["Swing curto", "Reduza a dispersão e a distância fora do green.",
+		"Swing longo", "Ganhe alcance. Erros de contato acentuam o efeito."],
+	"lifting": ["Base firme", "Mais estabilidade no alto. Exige precisão na puxada.",
+		"Puxada fluida", "Mais margem ao soltar. Controle o balanço na recepção."],
+	"air": ["Abertura rápida", "Mais tempo para frear. Entrar em posição leva mais tempo.",
+		"Grupamento rápido", "Gire antes. Antecipe a abertura para frear."],
+	"routine": ["Regularidade", "Mais margem para concluir. Cravar exige precisão extra.",
+		"Amplitude", "Mais espaço para cravar. Desvios grandes custam mais."],
+	"fight": ["Cadência leve", "Golpes mais lentos poupam fôlego para combinações.",
+		"Pressão rápida", "Golpeie mais depressa. A sequência longa esgota o fôlego."],
+	"grapple": ["Pegada móvel", "Troque de direção cedo. Menos força no contato.",
+		"Pegada firme", "Desloque o rival com força. Gasta mais e demora para inverter."],
+	"fencing": ["Recuo rápido", "Recue depressa e avance com cautela.",
+		"Marcha", "Ganhe terreno mais cedo. Recue com menos velocidade."],
+	"racket": ["Passos econômicos", "Mova-se com economia e acelere aos poucos.",
+		"Arranque", "Chegue mais cedo à jogada. Custa mais fôlego."],
+	"volley": ["Saque colocado", "Mais controle perto das linhas. A defesa tem tempo de chegar.",
+		"Saque tenso", "Bola rápida. Erre o tempo e o desvio lateral aumenta."],
+	"team": ["Bloco compacto", "Aproxime os apoios pelo centro. Sobram espaços nas alas.",
+		"Amplitude", "Abra o ataque pelas alas. Os passes internos ficam mais longos."],
+	"basket": ["Recomposição", "Poupe um atleta no rebote para fechar o contra-ataque.",
+		"Rebote ofensivo", "Mais um jogador no rebote. Cuidado com a volta."],
+	"rugby": ["Apoio curto", "Encurte os passes e chegue cedo à disputa pela bola.",
+		"Linha larga", "Estique a defesa. Os apoios ficam longe do contato."],
+	"flag": ["Rotas curtas", "Corte mais cedo, com menos ganho por passe.",
+		"Rotas fundas", "Receba mais longe. A proteção precisa durar mais."],
+	"baseball": ["Contato", "Acerte com mais margem de tempo. A bola sai mais lenta.",
+		"Swing longo", "Busque a cerca com maior velocidade e menos margem de tempo."],
+	"cricket": ["Rasteira", "Baixe a trajetória para evitar capturas. Menos alcance.",
+		"Por cima", "Busque a borda do campo. A bola fica mais tempo no ar."],
+	"dirt": ["Relação curta", "Retome mais cedo. A pedalada satura nas retas.",
+		"Relação longa", "Velocidade nas retas. A retomada fica mais lenta."],
+	"surf": ["Prancha curta", "Troque de borda depressa. Menos velocidade em linha.",
+		"Prancha longa", "Ganhe na parede. Comece as curvas mais cedo."],
+	"skate": ["Curvas fechadas", "Vire em pouco espaço. A curva consome mais embalo.",
+		"Curvas abertas", "Mantenha o embalo. Precisará de espaço para virar."],
+	"climb": ["Estática", "Dose o impulso com calma e poupe os antebraços.",
+		"Dinâmica", "Carregue o salto depressa. Cada lance gasta mais força."],
+	"climb_speed": ["Apoios seguros", "Mais margem no contato e mais tempo em cada agarra.",
+		"Em sequência", "Suba depressa. Atrasos e saltos exigem mais precisão."],
+	"sail": ["Manobra", "Gire depressa. Perde velocidade em vento constante.",
+		"Velocidade", "Aproveite os bordos longos. Antecipe as viradas."],
+	"slalom": ["Pivô", "Gire mais perto da porta. Menos impulso para avançar.",
+		"Projeção", "Avance com remadas fortes. Abra a curva antes da porta."],
+	"equestrian": ["Galope reunido", "Reduza a velocidade depressa. Retomadas mais suaves.",
+		"Galope estendido", "Acelere rápido e comece a frear antes dos obstáculos."],
+	"hip_adestramento": ["Regularidade", "Mais margem no ritmo. A nota máxima da figura cai.",
+		"Expressão", "Mais pontos por figura. A cadência exige precisão."],
+}
+
+
+static func choice(ev: Dictionary, plan: float) -> Array:
+	var pair: Array = PLANS.get(ev["id"], PLANS[ev["script"]])
+	if is_zero_approx(plan):
+		return ["Equilíbrio", "Outros planos   ·   %s   /   %s" % [pair[0], pair[2]]]
+	return pair.slice(0, 2) if plan < 0.0 else pair.slice(2, 4)
+
+
+static func _strategy(g: Node, h: Hud, x: float, width: float) -> void:
+	var plan: float = g.sport.game_plan
+	var row := choice(g.ev, plan)
+	var y := h.H - 252.0
+	var r := Rect2(x, y, width, 145)
+	var color := Hud.TEAL if not g.elite() else Hud.GOLD
+	h.slab(r, Color(INK, 0.94), 24)
+	h.draw_rect(Rect2(x, y, 5, 145), color)
+	var mode := "PLANO DE PROVA"
+	if g.training():
+		mode = "TREINO   ·   Sem recordes"
+	elif g.elite():
+		mode = "ELITE   ·   %d / %d ouros" % [Save.d["elite"].size(), DB.sports.size()]
+	h.text(Vector2(x + 22, y + 23), mode, 19, color, "texto_forte", -1)
+	if g.training() and not g.paused:
+		h.hint_at(Vector2(r.end.x - 147, y + 22), "{guide} guia" if g.guide_shortcut() else "{start} guia", 18)
+	else:
+		for i in 3:
+			h.draw_rect(Rect2(r.end.x - 96 + 23 * i, y + 20, 18, 5), color if i == int(plan) + 1 else Color(Hud.WHITE, 0.22))
+	for j in 2:
+		var p := Vector2(x + 23 + 49 * j, y + 62)
+		h.key(p, (["left", "right"] if g.paused else ["up", "down"])[j], 30)
+		h.clickables.append([Rect2(p.x - 9, y + 38, 48, 48), "plan_left" if j == 0 else "plan_right"])
+	var space := width - 146
+	if g.plan_bests.has(int(plan)):
+		var best: String = "Melhor  ·  " + str(g.plan_bests[int(plan)]["txt"])
+		var limit := space * 0.45
+		space -= minf(limit, h.text_w(best, 20, "texto_forte")) + 12
+		h.text(Vector2(r.end.x - 22, y + 62), best, 20, color, "texto_forte", 1, 0, limit)
+	h.text(Vector2(x + 124, y + 61), row[0], 32, Hud.WHITE, "destaque", -1, 0, space)
+	h.para(Vector2(x + 22, y + 88), row[1], 19, width - 42, Hud.CHALK, "texto_forte")
+
+
 ## Apresentação da prova, por cima da cena.
 static func intro(g: Node, h: Hud) -> void:
 	var ev: Dictionary = g.ev
@@ -154,7 +271,7 @@ static func intro(g: Node, h: Hud) -> void:
 	h.text(Vector2(x + 88, 78), ev["prova"], 46, Hud.WHITE, "cartaz", -1, 0, h.W * 0.52)
 	h.text(Vector2(x + 90, 118), "%s, %s" % [ev["esporte"], SEX[ev["sexo"]]], 23, Hud.DIM.lightened(0.25), "texto_forte", -1)
 	var w := minf(560.0, h.W * 0.38)
-	var hh := minf(400.0, h.H - 360.0)
+	var hh := minf(400.0, h.H - 485.0)
 	h.text(Vector2(x, 194), "Como jogar", 21, Hud.GOLD, "texto_forte", -1)
 	g._help_box(h, Vector2(x, 220), ev["ajuda"], w, hh)
 	var ps: Array = g.people
@@ -166,9 +283,15 @@ static func intro(g: Node, h: Hud) -> void:
 		var pw := minf(470.0, h.W * 0.36)
 		var px := h.W - pw - M + 60.0 * (1.0 - u)
 		var ph := h.profile(q, px, 62, pw, tag)
+		if ph + 194 < h.H - 88 and q.has("traco"):
+			var box := Rect2(px, 62 + ph + 52, pw, 78)
+			h.slab(box, Color(INK, 0.89), 20)
+			h.draw_rect(Rect2(box.position, Vector2(4, 78)), Hud.TEAL)
+			h.para(box.position + Vector2(18, 12), "“%s”" % Person.quote(q, 0), 22, pw - 38, Hud.WHITE, "destaque")
 		if ps.size() > 1:
 			h.text(Vector2(px, 62 + ph + 26), "Você" if q.get("eu", false) else "Adversário", 20, Hud.WHITE, "texto_forte", -1, 5)
 			h.text(Vector2(px + pw, 62 + ph + 26), "%d de %d" % [i + 1, ps.size()], 20, Hud.WHITE, "numero", 1, 5)
+	_strategy(g, h, x, minf(555.0, h.W * 0.43))
 	h.al = 1.0
 	if g.sport.pt > 0.4:
 		h.hint("{ok} começar     {left}{right} ver os atletas" if ps.size() > 1 else "{ok} começar", -1, 30)
@@ -190,12 +313,17 @@ static func pause(g: Node, h: Hud) -> void:
 	var rh := 70.0
 	var w := 430.0
 	Ui.pick(h, "pausa", Rect2(M - 24, y0 + g.psel * rh, w, rh - 8), 22)
-	for i in PAUSE.size():
+	var options := PAUSE.duplicate()
+	if g.guide_available():
+		options.append(["Guia de treino", "Veja cada comando e volte a este instante"])
+	for i in options.size():
 		var r := Rect2(M - 24, y0 + i * rh, w, rh - 8)
 		h.clickables.append([r, str(i)])
-		h.text(Vector2(M, r.get_center().y + 1), PAUSE[i][0], 36, INK if i == g.psel else Hud.WHITE, "destaque", -1)
-	if PAUSE[g.psel][1] != "":
-		h.text(Vector2(M, y0 + rh * PAUSE.size() + 18), PAUSE[g.psel][1], 21, Hud.DIM.lightened(0.2), "texto", -1)
+		h.text(Vector2(M, r.get_center().y + 1), options[i][0], 36, INK if i == g.psel else Hud.WHITE, "destaque", -1)
+	if options[g.psel][1] != "":
+		h.text(Vector2(M, y0 + rh * options.size() + 18), options[g.psel][1], 21, Hud.DIM.lightened(0.2), "texto", -1)
+	if g.live_plan():
+		_strategy(g, h, M, minf(555.0, h.W * 0.43))
 	# os comandos da prova sempre à mão
 	var pw := minf(520.0, h.W * 0.40)
 	var x := h.W - M - pw
@@ -204,3 +332,63 @@ static func pause(g: Node, h: Hud) -> void:
 	h.text(Vector2(x + 56, 111), "Como jogar", 28, Hud.WHITE, "destaque", -1)
 	g._help_box(h, Vector2(x, 150), ev["ajuda"], pw, h.H - 300)
 	Ui.foot(h, "{ok} escolhe     {start} continua")
+
+
+## O formato vale para a prova inteira, sem substituir as opções da campanha.
+static func _selector(g: Node, h: Hud) -> void:
+	var x := M + minf(325.0, h.W * 0.30) + 32.0
+	var width := minf(590.0, h.W - M - minf(410.0, h.W * 0.32) - x - 36)
+	var r := Rect2(x, 34, width, 73)
+	var k: int = g.format
+	var accent: Color = [Hud.CHALK, Hud.TEAL, Hud.GOLD][k]
+	h.slab(r, Color(INK, 0.94), 22)
+	h.clickables.append([r, "formato"])
+	h.draw_rect(Rect2(x, 34, 5, 73), accent)
+	var kw := h.key(Vector2(x + 17, 71), "guide", 28)
+	var label := x + kw + 31
+	var room := r.end.x - label - 15
+	h.text(Vector2(label, 54), "Modo  ·  " + str(g.FORMATS[k]), 24, accent, "destaque", -1, 0, room - 54)
+	var sub := "Vale sua melhor marca"
+	if k == g.Format.TRAINING:
+		sub = "Ritmo reduzido e guia passo a passo"
+	elif k == g.Format.ELITE:
+		sub = "Difícil   ·   %d de %d ouros" % [Save.d["elite"].size(), DB.sports.size()]
+	h.text(Vector2(label, 86), sub, 18, Hud.WHITE, "texto_forte", -1, 0, room)
+	for i in 3:
+		h.draw_rect(Rect2(r.end.x - 64 + i * 17, 52, 12, 5), accent if i == k else Color(Hud.WHITE, 0.23))
+
+
+## No treino é possível estudar uma ação por vez sem perder o instante da jogada.
+static func guide(g: Node, h: Hud) -> void:
+	Ui.shade(h, 0.67)
+	var prompts: Array = g.ev["ajuda"]
+	var i: int = g.lesson
+	var w := minf(h.W - 2 * M, 832.0)
+	var line: String = prompts[i]
+	var size := 28.0
+	var height: float = g._help_line(h, Vector2.ZERO, line, w - 88, size, false)
+	while height > h.H - 330 and size > 16:
+		size -= 2.0
+		height = g._help_line(h, Vector2.ZERO, line, w - 88, size, false)
+	var r := Rect2(0, 0, w, maxf(340.0, height + 246.0))
+	r.position = (Vector2(h.W, h.H) - r.size) * 0.5
+	h.slab(r, Color(INK, 0.98), 40)
+	var p := r.position + Vector2(44, 42)
+	h.text(p, "TREINO EM PAUSA", 21, Hud.TEAL, "texto_forte", -1)
+	h.text(Vector2(r.end.x - 44, p.y), "%d / %d" % [i + 1, prompts.size()], 25, Hud.WHITE, "numero", 1)
+	h.text(p + Vector2(0, 50), g.ev["prova"], 39, Hud.WHITE, "destaque", -1, 0, w - 88)
+	var stride := (w - 82) / prompts.size()
+	for j in prompts.size():
+		h.draw_rect(Rect2(p.x + j * stride, p.y + 88, stride - 6, 5), Hud.TEAL if j == i else Color(Hud.WHITE, 0.2))
+	g._help_line(h, p + Vector2(0, 122), line, w - 88, size)
+	var y := r.end.y - 56
+	for j in 2:
+		var x := p.x + j * 70
+		h.clickables.append([Rect2(x - 10, y - 25, 60, 50), "anterior" if j == 0 else "seguinte"])
+		h.key(Vector2(x, y), "left" if j == 0 else "right", 32)
+	h.text(Vector2(p.x + 132, y), "Ver dicas", 21, Hud.DIM, "texto_forte", -1)
+	var button := Rect2(r.end.x - 266, y - 29, 222, 58)
+	h.slab(button, Hud.TEAL if g._hover == "retomar" else Hud.CHALK, 16)
+	h.clickables.append([button, "retomar"])
+	var bw := h.key(button.position + Vector2(15, 29), "ok", 26)
+	h.text(button.position + Vector2(30 + bw, 29), "Retomar", 26, INK, "destaque", -1)

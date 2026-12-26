@@ -704,8 +704,9 @@ func _me(r: Dictionary, dt: float) -> void:
 			_tell("RESPIROU", Hud.TEAL)
 	else:
 		r["B"] = minf(1.0, float(r["B"]) + dt * 0.3)
-	_burn(r, dt)
-	r["v"] = lerpf(float(r["v"]), _top(r, lap), 1.0 - exp(-dt * 1.6))
+	_burn(r, dt, 1.0 + 0.21 * game_plan)
+	var stroke := 1.0 + 0.018 * game_plan
+	r["v"] = lerpf(float(r["v"]), _top(r, lap) * stroke, 1.0 - exp(-dt * 1.6))
 	r["ph"] = rh.pos * 0.5
 	r["s"] = float(r["s"]) + float(r["v"]) * dt
 	_me_wall(r, lap, 50.0 - d)

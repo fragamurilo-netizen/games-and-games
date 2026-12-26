@@ -108,6 +108,7 @@ class Fly:
 	var ws := 100.0
 	var K := 3.2
 	var tuck := 0.0
+	var timing := 0.0
 	var tw := 0.0                  # meias-piruetas feitas
 	var tw_goal := 0.0
 	var tw_rate := 1.0
@@ -898,6 +899,7 @@ func _pop_q(c: Act, qq: float) -> void:
 func _fly_new(c: Act, a: Athlete) -> Fly:
 	var f := Fly.new()
 	f.a = a
+	f.timing = game_plan if _mine(c) else 0.0
 	var tr := c.tr
 	f.pos = str(tr["pos"])
 	f.sgn = float(tr["sgn"])
@@ -950,7 +952,8 @@ func _fly_step(f: Fly, dt: float, inp: Dictionary) -> bool:
 	var want := 1.0 if (a_on and f.rip == 0) else 0.0
 	if want > 0.0:
 		f.tucked = true
-	f.tuck = move_toward(f.tuck, want, dt * 6.5)
+	var speed := 6.5 + (1.35 if want > 0.0 else -1.35) * f.timing
+	f.tuck = move_toward(f.tuck, want, dt * speed)
 	if f.tucked and want == 0.0 and f.tuck < 0.5:
 		f.opened = true
 	var twisting: bool = bool(inp["x"]) and f.tuck < 0.3 and f.tw_goal > 0.0 and not f.auto_tw and f.rip == 0
@@ -984,7 +987,11 @@ func _fly_step(f: Fly, dt: float, inp: Dictionary) -> bool:
 ## Erro de giro previsto na chegada se soltar agora (graus; negativo = falta girar).
 func _fly_proj(f: Fly) -> float:
 	var left := maxf(0.0, f.T - f.air_t)
-	return f.ang + f.ws * left + f.ws * (f.K - 1.0) * f.tuck * f.tuck / 13.0 - f.target
+	# A abertura pode terminar depois da entrada na água ou do pouso.
+	var rate := 6.5 - 1.35 * f.timing
+	var duration := minf(left, f.tuck / rate)
+	var extra := duration * (f.tuck - 0.5 * rate * duration)
+	return f.ang + f.ws * (left + (f.K - 1.0) * extra) - f.target
 
 
 ## Mão da IA no voo: pirueta primeiro, depois segura até o giro previsto bater no erro planejado, e crava.

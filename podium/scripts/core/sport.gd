@@ -14,6 +14,7 @@ var previous_splits := PackedFloat32Array()
 var ev: Dictionary = {}            # prova (data/esportes.json)
 var people: Array = []             # atletas; people[me] é o do jogador
 var me := 0
+var game_plan := 0.0               # -1 e +1 são as duas escolhas de técnica da prova, 0 preserva a regulagem original
 var dif := 1                       # 0 fácil, 1 normal, 2 difícil
 var rng := RandomNumberGenerator.new()
 var cam: TvCam
@@ -27,6 +28,7 @@ var hype := 0.25
 var hype_base := 0.25
 var intro_len := 6.0
 var slow := 1.0                    # câmera lenta
+var portrait := Portrait.new()
 var cine: Diretor                  # abertura, replays e plano do vencedor (scripts/cine/diretor.gd)
 var _done_sent := false
 var _timers: Array = []
@@ -175,11 +177,12 @@ func step(dt: float) -> void:
 		if sa != null and sa.visible and sa.is_inside_tree():
 			# de perto, de frente, na altura do rosto
 			var x := sa.global_transform
-			var hp := sa.bone_pos(4)
-			cam.to(hp + x.basis.z * 3.0 + x.basis.x * 0.8 + Vector3(0, 0.05, 0), hp + Vector3(0, -0.20, 0) - x.basis.x * 0.10, 27, 4.5)
+			var hp := portrait.frame(sa, dt)
+			cam.to(hp + x.basis.z * 2.42 + x.basis.x * 0.36, hp - Vector3.UP * 0.16, 22.0, 5.0)
 			if was != destaque:
 				cam.cut(cam.pos, cam.at, cam.zoom)
 		else:
+			portrait.stop()
 			_intro_cam(clampf(pt / intro_len, 0, 1))
 		if (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):
 			start_play()
@@ -225,6 +228,7 @@ static func visible_anim() -> bool:
 
 
 func start_play() -> void:
+	portrait.stop()
 	phase = "play"
 	pt = 0.0
 	t = 0.0

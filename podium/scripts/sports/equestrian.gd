@@ -709,13 +709,14 @@ func _judge(n: Dictionary, q: float, g: String) -> void:
 
 
 func _dressage(dt: float) -> void:
+	rh.window = (0.20 - 0.025 * game_plan) * Sport.ease_k()
 	clock += dt
 	rh.step(dt)
 	var m: Dictionary = moves[mi]
 	mt = clock - float(m["t0"])
 	if mt >= float(m["d"]):
 		# nota do movimento que acabou, de 0 a 10 em meios pontos
-		marks[mi] = snappedf(clampf(1.3 + 8.0 * pow(_sum[mi] / maxf(1.0, float(_cnt[mi])), 1.6), 0.0, 10.0), 0.5)
+		marks[mi] = snappedf(clampf(1.3 + (8.0 + 0.55 * game_plan) * pow(_sum[mi] / maxf(1.0, float(_cnt[mi])), 1.6), 0.0, 10.0), 0.5)
 		hud.pop(Sport.num(marks[mi], 1), Hud.GOLD if float(marks[mi]) >= 8.0 else Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.36), 1.4)
 		if float(marks[mi]) >= 8.5:
 			cheer(0.5)
@@ -779,7 +780,7 @@ func _course(dt: float) -> void:
 	var cv := absf(_curv(s + 2.0))
 	if cv > 0.01:
 		want = minf(want, sqrt(4.2 / cv))
-	v = move_toward(v, want, dt * (3.0 if want > v else 5.0))
+	v = move_toward(v, want, dt * (3.0 + 0.54 * game_plan if want > v else 5.0 - 0.9 * game_plan))
 	var g := "galope_e" if _curv(s) >= 0.0 else "galope_d"
 	if kind == "cce" and v > 8.4:
 		g = "corrida"

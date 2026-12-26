@@ -399,7 +399,9 @@ func _move(i: int, dt: float) -> void:
 	else:
 		# terra: gravidade, pedal e bombeio
 		var acc := -G * slope / sqrt(1.0 + slope * slope) * 0.62
-		var cad := clampf(1.0 - v / (top * 1.12), 0.0, 1.0)
+		var gear := game_plan if i == me else 0.0
+		var cad := clampf(1.0 - v / (top * 1.12 * (1.0 + 0.075 * gear)), 0.0, 1.0)
+		cad *= 1.0 - 0.14 * gear
 		acc += cad * (7.4 if tipo == "bmx" else 4.6) * (1.0 if not fin else 0.0)
 		if sprint:
 			acc += 1.9 if tipo == "bmx" else 1.5

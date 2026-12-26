@@ -111,10 +111,16 @@ func _rig() -> void:
 		kl.light_energy = kk * ((1.08 if i == 0 else 0.7) if keys.size() == 2 else 1.5)
 		kl.light_color = Color(1.0, 0.965, 0.91)
 		kl.shadow_enabled = true
-		kl.shadow_blur = 2.6
+		kl.shadow_blur = 1.85 if q >= 2 else 2.6
+		if q >= 2:
+			kl.shadow_normal_bias = 0.85
+			kl.directional_shadow_blend_splits = true
+			kl.directional_shadow_split_1 = 0.09 if i == 0 else 0.24
+			kl.directional_shadow_split_2 = 0.24
+			kl.directional_shadow_split_3 = 0.51
 		kl.shadow_opacity = 0.9
 		kl.directional_shadow_max_distance = maxf(hw, hd) * 2.6 + 20.0
-		kl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		kl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 and i == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if env.sky != null and env.sky.sky_material is ShaderMaterial:
 		var sm := env.sky.sky_material as ShaderMaterial
 		var r0 := xf.affine_inverse() * (xf * (rows[0][0] as Vector3))

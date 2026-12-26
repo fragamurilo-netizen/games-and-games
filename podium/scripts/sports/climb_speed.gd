@@ -315,7 +315,7 @@ func _dur(s: Dictionary) -> float:
 	var d := (0.30 - 0.011 * minf(int(s["combo"]), 6)) * _sexk()
 	if int(s["boost"]) > 0:
 		d *= 0.90
-	return d
+	return d * (1.0 - 0.06 * game_plan)
 
 
 func _me(pr: String) -> void:
@@ -327,7 +327,7 @@ func _me(pr: String) -> void:
 	if pr != "":
 		s["buf"] = pr
 		s["buf_t"] = timer
-	var early := 0.14 * ease_k()
+	var early := 0.14 * ease_k() * (1.0 - 0.15 * game_plan)
 	if timer < float(s["ready"]):
 		if pr != "" and float(s["ready"]) - timer > early and int(s["i"]) > 0:
 			s["rush"] = true
@@ -346,7 +346,7 @@ func _me(pr: String) -> void:
 	var want := "S" if str(tk["t"]) == "T" else str(tk["t"])
 	if p == "S" and bool(tk["skip"]):
 		# salto: pula esta agarra e pega a de cima. Só vale no tempo certo.
-		var win := 0.10 * ease_k() * byd(1.3, 1.0, 0.85)
+		var win := 0.10 * ease_k() * (1.0 - 0.2 * game_plan) * byd(1.3, 1.0, 0.85)
 		if absf(d) <= win and not bool(s["rush"]):
 			s["combo"] = int(s["combo"]) + 2
 			var du := _dur(s) * 1.12
@@ -372,7 +372,7 @@ func _me(pr: String) -> void:
 	if i > 0:
 		if bool(s["rush"]):
 			s["combo"] = 0
-		elif d > 0.12 * ease_k():
+		elif d > 0.12 * ease_k() * (1.0 - 0.15 * game_plan):
 			s["combo"] = maxi(0, int(s["combo"]) - 2)
 		else:
 			s["combo"] = int(s["combo"]) + 1

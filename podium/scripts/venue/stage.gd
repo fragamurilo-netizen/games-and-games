@@ -33,10 +33,12 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.tonemap_agx_contrast = 1.45
 	e.tonemap_agx_white = 8.0
 	e.ssao_enabled = quality >= 1
-	e.ssao_radius = 0.75
+	e.ssao_radius = 0.40 if quality >= 2 else 0.75
 	e.ssao_intensity = 2.6
 	e.ssao_power = 1.6
-	e.ssao_light_affect = 0.2
+	e.ssao_light_affect = 0.24
+	e.ssao_detail = 0.78 if quality >= 2 else 0.5
+	e.ssao_sharpness = 0.96
 	e.ssil_enabled = quality >= 2
 	e.ssil_radius = 3.0
 	e.ssil_intensity = 0.7
@@ -45,10 +47,16 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.09
+	e.adjustment_saturation = 1.025
 	e.adjustment_contrast = 1.0
 	var sun := DirectionalLight3D.new()
 	sun.shadow_enabled = true
+	# Viés em texels menor no primeiro plano. Mantém o contato no nariz,
+	# nas mãos e sob as solas sem eliminar as cascatas para planos gerais.
+	if quality >= 2:
+		sun.shadow_normal_bias = 0.82
+		sun.shadow_bias = 0.045
+		sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.6
@@ -76,7 +84,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.ssr_enabled = quality >= 2 and kind == "interno"
 		e.ssr_max_steps = int(Gfx.pick([0, 0, 48, 80, 128]))
 		e.tonemap_agx_contrast = 1.5
-		e.adjustment_saturation = 1.12
+		e.adjustment_saturation = 1.055
 		e.ssr_fade_in = 0.1
 		sun.shadow_blur = 3.5
 		sun.rotation_degrees = Vector3(-62, sun_yaw, 0)
@@ -99,17 +107,17 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		var nt := kind == "noite"
 		sun.shadow_blur = 0.9
 		# do nível Ultra para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância
-		sun.light_angular_distance = 0.55 if Gfx.at(Gfx.ULTRA) else 0.0
+		sun.light_angular_distance = 0.53 if Gfx.at(Gfx.ULTRA) else 0.0
 		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 90.0, 110.0, 180.0, 260.0]))
 		sun.directional_shadow_blend_splits = Gfx.at(Gfx.ALTA)
-		sun.directional_shadow_split_1 = 0.07
+		sun.directional_shadow_split_1 = 0.045 if quality >= 2 else 0.07
 		sun.directional_shadow_split_2 = 0.18
 		sun.directional_shadow_split_3 = 0.42
 		sun.rotation_degrees = Vector3(-float(d[0]), sun_yaw, 0)
 		sun.light_energy = float(d[1])
 		sun.light_color = d[2]
 		e.ssao_intensity = 2.0
-		e.ssao_radius = 0.62
+		e.ssao_radius = 0.36 if quality >= 2 else 0.62
 		# Luz refletida pelo chão, larga e sem reflexo especular. Conserva
 		# os traços do rosto e o volume da roupa no lado oposto ao sol.
 		if not nt and Gfx.at(Gfx.MEDIA):

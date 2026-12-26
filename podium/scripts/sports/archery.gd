@@ -359,7 +359,7 @@ func _aim(dt: float) -> void:
 		arm = minf(1.0, arm + dt * 0.12)
 	var fire := Ctl.up("a") and draw > 0.95
 	if not fire:
-		draw = move_toward(draw, 1.0 if hold else 0.0, dt * (1.5 if hold else 2.6))
+		draw = move_toward(draw, 1.0 if hold else 0.0, dt * (1.5 * (1.0 + 0.28 * game_plan) if hold else 2.6))
 	if draw >= 1.0 or fire:
 		anc += dt
 		arm = maxf(0.0, arm - dt * 0.085)
@@ -377,7 +377,7 @@ func _aim(dt: float) -> void:
 	var settle := 1.0 + 0.9 * clampf(1.0 - anc / 0.9, 0.0, 1.0)
 	var tired := maxf(0.0, anc - sweet) * 0.55 + (1.0 - arm) * 0.6
 	var k := byd(0.8, 1.0, 1.2) * (1.25 - 0.4 * float(P()["forca"]))
-	var amp := 1.75 * (2.2 - 1.2 * draw) * settle * (1.0 + tired) * (0.6 if holding else 1.0) * k
+	var amp := 1.75 * (1.0 + 0.16 * game_plan) * (2.2 - 1.2 * draw) * settle * (1.0 + tired) * (0.6 if holding else 1.0) * k
 	var jit := 0.25 + tired * 0.9
 	sway = Vector2(sin(swt * 1.31) + 0.6 * sin(swt * 2.73 + 1.0) + jit * sin(swt * 9.1), sin(swt * 1.07 + 2.0) + 0.6 * sin(swt * 2.31) + jit * sin(swt * 8.3 + 1.0)) * amp
 	aimp += Vector2(Ctl.aim.x, -Ctl.aim.y) * (9.0 if Ctl.human() else 1.0)

@@ -52,6 +52,25 @@ func _shot(tl: String) -> void:
 		while int(g.games()["dia"]) < int(arg) - 1:
 			g.end_day()
 		st = "programa"
+	if st in ["treino", "elite", "guia", "ouro"]:
+		g.mode = "livre"
+		g.format = g.Format.TRAINING if st in ["treino", "guia"] else g.Format.ELITE
+		if st == "guia":
+			g.ev = Roster.event(arg if arg != "" else "100m")
+			g.state = "prova"
+			g.lesson = 0
+			await _save(tl)
+			g.lesson = -1
+			return
+		if st == "ouro":
+			g.new_gold = true
+			Save.d["elite"]["100m"] = true
+			st = "resultado"
+		else:
+			st = "lista"
+	else:
+		g.format = g.Format.STANDARD
+		g.new_gold = false
 	if st == "programa":
 		var es: Array = g.day_events(int(g.games()["dia"]))
 		for i in 3:
@@ -76,6 +95,26 @@ func _shot(tl: String) -> void:
 					Save.d["recordes"][e["id"]] = {"v": 1, "txt": g.mark(e, float(e["rm"]) * (1.03 if e.get("menor", false) else 0.96)), "nome": "Ana Souza", "pais": "BRA"}
 		Save.d["historico"]["lista"] = [{"pais": "KEN", "pos": 7, "medalhas": [4, 6, 3], "jogadas": 61}, {"pais": "BRA", "pos": 2, "medalhas": [21, 9, 12], "jogadas": 118}]
 		g.ctab = int(arg)
+	if st in ["plano", "tatica"]:
+		g.ev = Roster.event(arg if arg != "" else "100m")
+		g.people = Roster.make(g.ev, "BRA", 5)
+		g._clear_scene()
+		g.state = "prova"
+		g.sport = Sport.new()
+		g.add_child(g.sport)
+		g.sport.setup(g.ev, g.people, g.hud, 5)
+		g.sport.pt = 2.0
+		g.sport.game_plan = float(tl.get_slice(":", 2))
+		g.plan_bests.clear()
+		if tl.get_slice(":", 3) == "revanche":
+			g.plan_bests[int(g.sport.game_plan)] = {"score": 9.94, "txt": "9,94"}
+		if st == "tatica":
+			g.sport.phase = "play"
+			g.paused = true
+		await _save(tl)
+		g._clear_scene()
+		g.state = "menu"
+		return
 	if st == "perfil" or st == "pausa":
 		g.ev = Roster.event(arg if arg != "" else "100m")
 		g.people = Roster.make(g.ev, "BRA", 5)

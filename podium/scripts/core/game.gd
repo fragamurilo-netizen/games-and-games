@@ -3,6 +3,14 @@ extends Node
 ## O desenho das telas fica em scripts/ui (TelasInicio, TelasJogos, TelasProvas) e o cenário dos menus em Studio.
 
 const DAYS := 12
+enum Format { STANDARD, TRAINING, ELITE }
+const FORMATS := ["Competição", "Treino", "Elite"]
+var format := Format.STANDARD
+var lesson := -1                   # só no treino, o guia congela a prova no ponto da dúvida
+var new_gold := false
+var _last_plan := 0.0
+var plan_bests := {}              # só nesta série de revanches
+var _mixed_plan := false
 
 var hud: Hud
 var sport: Sport
@@ -99,6 +107,7 @@ func _joy(d: int, on: bool) -> void:
 		if not l.is_empty():
 			Ctl.dev = l[0]
 		if Ctl.pad and state == "prova" and sport != null and not paused:
+			lesson = -1
 			paused = true
 			psel = 0
 
@@ -269,6 +278,66 @@ func _hero_for(st: Studio, e: Dictionary, cod: String, sd: int) -> void:
 
 # ------------------------------------------------------------------ provas
 
+func training() -> bool:
+	return mode == "livre" and format == Format.TRAINING
+
+
+func elite() -> bool:
+	return mode == "livre" and format == Format.ELITE
+
+
+func difficulty() -> int:
+	if training():
+		return 0
+	return 2 if elite() else int(Save.opt("dif"))
+
+
+func pace() -> float:
+	var saved := float(Save.opt("ritmo"))
+	return minf(saved, 0.75) if training() else saved
+
+
+## O guia usa os mesmos comandos da prova, com os botões escolhidos pelo jogador.
+func guide_available() -> bool:
+	return training() and sport.phase == "play" and not sport.no_ar() and not ev["ajuda"].is_empty()
+
+
+## Um botão remapeado continua a comandar a prova. A pausa sempre dá acesso.
+func guide_shortcut() -> bool:
+	if Ctl.pad:
+		return JOY_BUTTON_BACK not in Ctl.pads.values()
+	for codes: Array in Ctl.keys.values():
+		if KEY_TAB in codes:
+			return false
+	return true
+
+
+func _guide() -> bool:
+	if not guide_available():
+		return false
+	var shortcut := Ctl.hit("guide") and guide_shortcut()
+	if lesson < 0:
+		if not shortcut:
+			return false
+		lesson = 0
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		Ctl.release()
+		Sfx.play("ui_move")
+		return true
+	_mouse_scan()
+	if shortcut or Ctl.hit("ok") or Ctl.hit("back") or Ctl.hit("start") or (_clicked and _hover == "retomar"):
+		lesson = -1
+		_grab_mouse()
+		Ctl.release()
+		Sfx.play("ui_ok")
+	else:
+		var step := int(Ctl.hit("right") or (_clicked and _hover == "seguinte")) - int(Ctl.hit("left") or (_clicked and _hover == "anterior"))
+		if step != 0:
+			lesson = posmod(lesson + step, ev["ajuda"].size())
+			Sfx.play("ui_move")
+	return true
+
+
 func open_event(e: Dictionary, m: String) -> void:
 	ev = e
 	mode = m
@@ -276,6 +345,8 @@ func open_event(e: Dictionary, m: String) -> void:
 	attempt = 1
 	previous = ""
 	_reference = PackedFloat32Array()
+	_last_plan = 0.0
+	plan_bests.clear()
 	_country = cod
 	_draw_seed = int(games()["sd"]) if m == "jogos" else randi() % 100000
 	_sport_seed = 0 if m == "jogos" else randi_range(1, 2147483647)
@@ -297,6 +368,7 @@ func _rematch() -> void:
 			if ev.has("rm") and not str(row["txt"]).is_empty():
 				previous += "  ·  " + str(row["txt"])
 			break
+	_last_plan = sport.game_plan
 	_reference = sport.attempt_splits.duplicate()
 	attempt += 1
 	Sfx.play("ui_ok")
@@ -312,31 +384,58 @@ func _load_event() -> void:
 	Cast.trim()
 	Sport.draw_anim = true
 	Sfx.music("")
-	var s := await Mount.event(ev, people, hud, int(Save.opt("dif")), _sport_seed)
+	var s := await Mount.event(ev, people, hud, difficulty(), _sport_seed)
 	s.previous_splits = _reference
+	s.game_plan = _last_plan
+	_mixed_plan = false
 	add_child(s)
 	s.finished.connect(_on_finished)
 	sport = s
 	state = "prova"
 	paused = false
+	lesson = -1
 	t = 0.0
 	Ctl.clear()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if ev.get("mouse", false) else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Uma marca só pertence a um plano se ele valeu do início ao fim.
+## Nos confrontos vale a colocação. O treino não grava nada em disco.
+func _compare_plan(row: Dictionary, rank: int) -> void:
+	if mode != "livre" or _mixed_plan or sport == null or str(row["txt"]) in ["sem marca", "sem tempo", "DQ", "DESCL."]:
+		return
+	var key := int(sport.game_plan)
+	var score := float(rank)
+	var mark := "%dº lugar" % rank
+	if ev.has("rm"):
+		if not Save.valid_mark(row):
+			return
+		score = float(row["valor"]) * (1.0 if ev.get("menor", false) else -1.0)
+		mark = str(row["txt"])
+	if not plan_bests.has(key) or score < float(plan_bests[key]["score"]):
+		plan_bests[key] = {"score": score, "txt": mark}
 
 
 func _on_finished(rows: Array) -> void:
 	results = rows
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	flash_rec = false
+	new_gold = false
 	var pos := 0
 	for i in rows.size():
 		if rows[i]["p"]["eu"]:
 			pos = i + 1
-			flash_rec = Save.record(ev, rows[i])
+			_compare_plan(rows[i], pos)
+			flash_rec = not training() and Save.record(ev, rows[i])
 	if mode == "jogos":
 		store(ev, rows, true)
-	Save.d["total"][ev["id"]] = mini(pos, int(Save.d["total"].get(ev["id"], 99)))
-	Save.write()
+	if pos > 0 and not training() and str(rows[pos - 1]["txt"]) not in ["sem marca", "sem tempo", "DQ", "DESCL."]:
+		var id := str(ev["id"])
+		Save.d["total"][id] = mini(pos, int(Save.d["total"].get(id, 99)))
+		if elite() and pos == 1 and not Save.d["elite"].has(id):
+			Save.d["elite"][id] = true
+			new_gold = true
+		Save.write()
 	state = "resultado"
 	t = 0.0
 	Sfx.stop_loops()
@@ -522,17 +621,33 @@ func _process(dt: float) -> void:
 		fade = minf(0.0, fade + dt * 3.0)
 	if state == "prova" and sport != null:
 		Ctl.poll(dt)
+		if not paused and _guide():
+			_clicked = false
+			_wheel = 0
+			return
 		if Ctl.hit("start"):
 			paused = not paused
 			psel = 0
 			if not paused:
 				Ctl.release()
 			Sfx.play("ui_ok")
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused or not ev.get("mouse", false) else Input.MOUSE_MODE_CAPTURED
+			if paused:
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			else:
+				_grab_mouse()
 		elif paused:
 			_pause_menu()
 		elif sport != null:
-			sport.step(dt * float(Save.opt("ritmo")))
+			var before := sport.phase == "intro"
+			if before and not sport.no_ar():
+				if _change_plan("up", "down") and _clicked:
+					# O clique também aciona o botão principal. Não dê a largada.
+					_clicked = false
+					_wheel = 0
+					return
+			sport.step(dt * (pace() if sport.phase == "play" else float(Save.opt("ritmo"))))
+			if before and sport.phase == "play":
+				_grab_mouse()
 	else:
 		if state != "carrega":
 			Ctl.poll(dt)
@@ -541,8 +656,31 @@ func _process(dt: float) -> void:
 	_wheel = 0
 
 
+func live_plan() -> bool:
+	# Ajustes táticos durante o jogo. Equipamento e técnica de uma
+	# tentativa individual ficam definidos até a próxima apresentação.
+	return sport.phase == "play" and not sport.no_ar() and ev["script"] in [
+		"team", "basket", "rugby", "flag", "racket", "volley", "cricket",
+		"baseball", "fight", "grapple", "fencing", "race_pace", "boat_race"]
+
+
+func _change_plan(prev: String, next: String) -> bool:
+	_mouse_scan()
+	var diff := int(Ctl.hit(next) or (_clicked and _hover == "plan_right")) - int(Ctl.hit(prev) or (_clicked and _hover == "plan_left"))
+	if diff == 0:
+		return false
+	if sport.phase == "play":
+		_mixed_plan = true
+	sport.game_plan = wrapi(int(sport.game_plan) + diff, -1, 2)
+	Sfx.play("ui_move")
+	Hud.speak("Plano de prova. %s. %s" % TelasProvas.choice(ev, sport.game_plan))
+	return true
+
+
 func _pause_menu() -> void:
-	psel = _nav(TelasProvas.PAUSE.size(), psel)
+	if live_plan() and _change_plan("left", "right"):
+		return
+	psel = _nav(TelasProvas.PAUSE.size() + int(guide_available()), psel)
 	if Ctl.hit("back") and not Ctl.hit("start"):
 		paused = false
 		_grab_mouse()
@@ -554,6 +692,7 @@ func _pause_menu() -> void:
 				_grab_mouse()
 				Ctl.release()
 			1: _go(func() -> void:
+				_last_plan = sport.game_plan
 				_clear_scene()
 				state = "carrega"
 				_load_event())
@@ -567,10 +706,14 @@ func _pause_menu() -> void:
 				state = "programa" if mode == "jogos" else "lista"
 				_backdrop()
 				_menu_sound())
+			4:
+				lesson = 0
+				psel = 0
+				Ctl.release()
 
 
 func _grab_mouse() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if ev.get("mouse", false) else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if ev.get("mouse", false) and sport.phase == "play" else Input.MOUSE_MODE_VISIBLE
 
 
 func _menu_sound() -> void:
@@ -738,6 +881,11 @@ func _menus(dt: float) -> void:
 				_clicked = false
 				Sfx.play("ui_move")
 				l = list()
+			if Ctl.hit("guide") or (_clicked and _hover == "formato"):
+				format = (format + 1) % FORMATS.size() as Format
+				Sfx.play("ui_move")
+				Hud.speak(FORMATS[format])
+				return
 			if Ctl.hit("y"):
 				_regras = not _regras
 				Sfx.play("ui_move")
@@ -943,6 +1091,8 @@ func _hud(h: Hud) -> void:
 		"prova":
 			if paused:
 				TelasProvas.pause(self, h)
+			elif lesson >= 0:
+				TelasProvas.guide(self, h)
 			elif sport != null and not sport.no_ar():
 				sport._hud(h)
 				if sport.phase == "intro":

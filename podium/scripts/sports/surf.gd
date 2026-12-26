@@ -226,13 +226,13 @@ func _ride(dt: float) -> void:
 	if not trick.is_empty():
 		want = float(trick["vc"])
 	var was := vc
-	vc = move_toward(vc, want, dt * 260.0)
+	vc = move_toward(vc, want, dt * (260.0 - 54.0 * game_plan))
 	col += vc * dt
 	if col < CREST or col > TROUGH:
 		vc = 0.0
 		col = clampf(col, CREST, TROUGH)
 	vx += (vc * 0.055 + maxf(0.0, signf(want) * signf(want - was)) * 0.6 + run * 2.6) * dt
-	var cruise := 7.4 + 0.6 * float(P()["forca"])
+	var cruise := 7.4 + 0.6 * float(P()["forca"]) + 0.52 * game_plan
 	vx += (cruise - vx) * dt * 0.42
 	vx = clampf(vx, 3.0, 12.5)
 	if col > 178.0:

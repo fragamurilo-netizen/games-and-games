@@ -530,6 +530,7 @@ func _start_serie() -> void:
 			rv_v.rib.stick.visible = false
 			rv_v.rib.mesh.clear_surfaces()
 	me_v.p = GymPerf.new(kind, picks, rng.randi(), wk, bot_skill)
+	me_v.p.amplitude = game_plan
 	me_v.d = {}
 	mode = "serie"
 	mt = 0.0
@@ -1677,7 +1678,9 @@ func _hud_hold(h: Hud, g: Dictionary, label: String) -> void:
 	var wf := float(g["wf"]) * (1.0 - 0.3 * minf(1.0, absf(float(g["e1"])) / 0.2))
 	var c := H / full
 	var r := Rect2(h.W * 0.5 - 300, h.H - 150, 600, 26)
-	h.bar(r, float(g["h"]) / full, Hud.TEAL, Vector2(c - GymPerf.TH[1] * wk * wf / full, c + GymPerf.TH[1] * wk * wf / full), Vector2(c - GymPerf.TH[0] * wk * wf / full, c + GymPerf.TH[0] * wk * wf / full), label)
+	var good: float = GymPerf.TH[1] * me_v.p.margin(1) * wf / full
+	var exact: float = GymPerf.TH[0] * me_v.p.margin(0) * wf / full
+	h.bar(r, float(g["h"]) / full, Hud.TEAL, Vector2(c - good, c + good), Vector2(c - exact, c + exact), label)
 
 
 func _hud_serie(h: Hud) -> void:
@@ -1783,7 +1786,7 @@ func _hud_fita(h: Hud, p: GymPerf) -> void:
 				h.text(Vector2(cx, h.H - 290), "NÓ NA FITA!", 30, Hud.CORAL, "destaque", 0, 6)
 			h.hint("Repita as direções na ordem, no ritmo da faixa dourada: devagar a fita cai, depressa dá nó", h.H - 50, 22)
 		"carga":
-			var zw := 0.09 * wk * float(e["wf"])
+			var zw := 0.09 * p.margin(0) * float(e["wf"])
 			var tz := float(e["tz"])
 			h.bar(Rect2(h.W * 0.5 - 260, h.H - 150, 520, 22), p.charge / 1.25, Hud.TEAL, Vector2((tz - zw - 0.1) / 1.25, (tz + zw + 0.1) / 1.25), Vector2((tz - zw) / 1.25, (tz + zw) / 1.25), "FORÇA DO LANÇAMENTO")
 			h.hint("Segure {a} e solte no verde", h.H - 50, 24)
@@ -1811,17 +1814,17 @@ func _hud_nado(h: Hud, p: GymPerf) -> void:
 			rh_view.last_t = p.last_t
 			rh_view.last_err = p.last_err
 			rh_view.streak = p.streak
-			rh_view.perfect = 0.055 * wk
+			rh_view.perfect = 0.055 * p.margin(0)
 			rh_view.draw(h, h.H - 110.0)
 		"carga":
-			var zw := 0.085 * wk * float(e["wf"])
+			var zw := 0.085 * p.margin(0) * float(e["wf"])
 			var tz := float(e["tz"])
 			h.bar(Rect2(h.W * 0.5 - 260, h.H - 150, 520, 22), p.charge / 1.25, Hud.TEAL, Vector2((tz - zw - 0.1) / 1.25, (tz + zw + 0.1) / 1.25), Vector2((tz - zw) / 1.25, (tz + zw) / 1.25), "FORÇA DA BASE")
 			h.hint("Segure {a} enquanto a base afunda e solte no verde para lançar", h.H - 50, 24)
 		"voa":
 			var ap := float(e["Tf"]) * 0.5
 			if p.fl_ok == 0:
-				h.ring(p.fl_t / ap, absf(p.fl_t - ap) < p.cw * 0.6, "a", "ABRE!")
+				h.ring(p.fl_t / ap, absf(p.fl_t - ap) <= p.exact_catch(0.6), "a", "ABRE!")
 			h.hint("{a} no ponto mais alto", h.H - 50, 24)
 
 

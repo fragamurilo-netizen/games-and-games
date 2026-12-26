@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
+uniform float iris_seed = 0.0;
 uniform vec3 iris_col : source_color = vec3(0.25, 0.14, 0.08);
 #include "athlete_light.gdshaderinc"
 #include "rosto.gdshaderinc"
@@ -13,18 +14,26 @@ float en(vec2 p) {
 }
 
 varying vec3 repouso;
+varying vec3 eye_forward;
+varying vec3 eye_side;
 uniform float jaw = 0.49;            // giro da mandíbula com a boca toda aberta
 
 void vertex() {
 	repouso = CUSTOM2.xyz * 0.02;
+	eye_forward = vec3(0.0, 0.0, 1.0);
+	eye_side = vec3(1.0, 0.0, 0.0);
 	rosto(VERTEX, NORMAL, TANGENT, CUSTOM2);
 	if (UV2.x > 9.0) {
+		// Ao apertar a boca o lábio recua. Compensa a compressão na
+		// arcada junto à superfície, sem iluminar o esmalte pela pele.
+		mat3 g = rosto_giro(NORMAL, TANGENT, CUSTOM2.xyz);
+		float press = expr_d.x * (1.0 - expr_c.w);
+		VERTEX -= g[2] * (0.0025 * press * expr_k.y);
 		if (UV2.y > 0.5 && UV2.y < 1.5) {
 			// dentes de baixo: giram com a mandíbula
 			float a = jaw * expr_c.w;
 			vec3 p = vec3(0.0, UV);
 			vec3 q = vec3(0.0, cos(a) * p.y - sin(a) * p.z, sin(a) * p.y + cos(a) * p.z);
-			mat3 g = rosto_giro(NORMAL, TANGENT, CUSTOM2.xyz);
 			VERTEX += g * (q - p);
 			vec3 n = CUSTOM2.xyz;
 			NORMAL = g * vec3(n.x, cos(a) * n.y - sin(a) * n.z, sin(a) * n.y + cos(a) * n.z);
@@ -32,7 +41,10 @@ void vertex() {
 	} else {
 		// com a pálpebra fechada, a saliência da córnea não atravessa a pele
 		float w = clamp(dot(UV, expr_a.xy), 0.0, 1.0);
-		vec3 f = rosto_giro(NORMAL, TANGENT, CUSTOM2.xyz) * vec3(0.0, 0.0, 1.0);
+		mat3 frame = rosto_giro(NORMAL, TANGENT, CUSTOM2.xyz);
+		vec3 f = frame[2];
+		eye_side = MODELVIEW_NORMAL_MATRIX * frame[0];
+		eye_forward = MODELVIEW_NORMAL_MATRIX * f;
 		VERTEX -= f * 0.0034 * w * expr_k.y;
 	}
 }
@@ -58,6 +70,7 @@ void fragment() {
 		}
 		// a boca é uma caverna: a luz some depressa para dentro
 		float luz = mix(1.0, 0.10, smoothstep(0.06, 0.62, fundura)) * mix(0.55, 1.0, smoothstep(0.0, 0.5, expr_c.w + 0.5 * max(expr_c.x, expr_c.y)));
+		luz *= mix(0.32, 1.0, smoothstep(0.0, 0.22, expr_c.w + 0.42 * max(expr_c.x, expr_c.y)));
 		ALBEDO = c * luz;
 		SPECULAR = 0.45 * luz;
 		AO = luz * 0.55;
@@ -70,31 +83,49 @@ void fragment() {
 		float veins = smoothstep(0.55, 0.8, en(vec2(ang * 5.0, r * 1.6) + 7.0)) * smoothstep(0.5, 0.75, en(UV2 * 9.0 + 3.0));
 		c = mix(c, vec3(0.72, 0.30, 0.27), veins * 0.30 * smoothstep(0.6, 1.2, r));
 		// a íris ocupa um pouco mais do olho aberto: menos branco em volta, olhar menos arregalado
-		r *= 0.88;
+		// A íris fica atrás da superfície da córnea. O deslocamento depende
+		// da incidência do olhar e some junto ao limbo.
+		vec3 axis = normalize(eye_forward);
+		vec3 side = normalize(eye_side);
+		vec2 sight = vec2(dot(VIEW, side), dot(VIEW, cross(axis, side)));
+		vec2 iris = UV2 - sight * (0.105 * (1.0 - smoothstep(0.22, 0.59, r)));
+		r = length(iris) * 0.92;
+		ang = atan(iris.y, iris.x);
 		// íris: fibras radiais, anel claro junto da pupila e anel escuro na borda
-		float fib = en(vec2(ang * 9.0, r * 2.0)) * 0.55 + en(vec2(ang * 26.0, r * 6.0)) * 0.45;
-		vec3 ic = iris_col * mix(1.75, 0.85, smoothstep(0.16, 0.5, r));
+		// Padrão estável por pessoa, com pequenas diferenças entre os olhos.
+		float phase = iris_seed + UV.x * 3.17;
+		float fib = en(vec2(ang * 9.0 + phase, r * 2.0)) * 0.55 + en(vec2(ang * 26.0, r * 6.0 + phase)) * 0.45;
+		vec3 pigment = mix(iris_col, vec3(dot(iris_col, vec3(0.25, 0.63, 0.12))), 0.20);
+		vec3 ic = pigment * mix(1.55, 0.74, smoothstep(0.16, 0.5, r));
 		ic *= 0.70 + 0.65 * fib;
-		ic = mix(ic, iris_col * 2.1 + vec3(0.07, 0.05, 0.01), (1.0 - smoothstep(0.19, 0.30, r)) * 0.5);
+		ic = mix(ic, pigment * 1.62 + vec3(0.07, 0.05, 0.01), (1.0 - smoothstep(0.19, 0.30, r)) * 0.5);
 		ic *= 1.0 - 0.78 * smoothstep(0.39, 0.52, r);
-		c = mix(c, ic, 1.0 - smoothstep(0.49, 0.56, r));
+		// A luz que atravessa a córnea se concentra na parte inferior da íris.
+		float crescent = smoothstep(0.01, 0.38, -UV2.y) * (1.0 - smoothstep(0.37, 0.53, r));
+		ic += (ic * 0.38 + vec3(0.018, 0.012, 0.006)) * crescent;
+		float rim = clamp(fwidth(r) * 0.40, 0.026, 0.14);
+		c = mix(c, ic, 1.0 - smoothstep(0.52 - rim, 0.52 + rim, r));
 		// Pupila e limbo continuam contínuos mesmo em planos médios.
 		float aa = clamp(fwidth(r) * 0.47, 0.015, 0.12);
-		c = mix(c, vec3(0.004, 0.004, 0.006), 1.0 - smoothstep(0.212 - aa, 0.212 + aa, r));
+		float pupil = 0.224 + 0.020 * sin(iris_seed) + 0.018 * expr_a.z;
+		c = mix(c, vec3(0.004, 0.004, 0.006), 1.0 - smoothstep(pupil - aa, pupil + aa, r));
 		c *= 0.96 - 0.10 * smoothstep(0.47, 0.93, r);
 		// sombra da pálpebra de cima
-		c *= 1.0 - 0.72 * smoothstep(-0.05, 0.62, UV2.y);
+		float lid = smoothstep(-0.15, 0.44, UV2.y);
+		c *= 1.0 - 0.78 * lid;
 		c *= 1.0 - 0.45 * smoothstep(0.55, 1.25, abs(UV2.x));
-		c *= 1.0 - 0.22 * smoothstep(-0.3, -0.9, UV2.y);
+		c *= 1.0 - 0.22 * (1.0 - smoothstep(-0.9, -0.3, UV2.y));
 		ALBEDO = c;
-		ROUGHNESS = 0.14;
-		SPECULAR = 0.54;
+		ROUGHNESS = 0.18 + 0.15 * smoothstep(0.45, 0.80, r);
+		SPECULAR = 0.37 * (1.0 - 0.64 * lid);
+		AO = 1.0 - 0.55 * lid;
+		AO_LIGHT_AFFECT = 0.62;
 		// brilho da córnea: o reflexo do céu que dá vida ao olhar
 		// O reflexo se desloca sobre a córnea com a câmera.
 		vec2 shift = clamp(NORMAL.xy, vec2(-0.55), vec2(0.55)) * 0.14;
 		vec2 glint = UV2 + shift - vec2(-0.16, 0.155);
 		float hl = 1.0 - smoothstep(0.048 - aa, 0.090 + aa, length(glint * vec2(0.86, 1.22)));
 		hl += 0.45 * (1.0 - smoothstep(0.02, 0.05, length(UV2 - vec2(0.19, -0.15))));
-		EMISSION = vec3(0.95, 0.97, 1.0) * hl * 1.55 * (1.0 - smoothstep(0.055, 0.12, aa)) * (1.0 - smoothstep(0.5, 0.8, r));
+		EMISSION = vec3(0.95, 0.97, 1.0) * hl * 1.22 * (1.0 - smoothstep(0.055, 0.12, aa)) * (1.0 - smoothstep(0.5, 0.8, r));
 	}
 }

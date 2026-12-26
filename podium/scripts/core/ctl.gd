@@ -249,6 +249,7 @@ static func poll(dt := 1.0 / 60.0) -> void:
 			_now["l"] = _now["l"] or _pad_on(LT)
 		if not RT in pads.values():
 			_now["r"] = _now["r"] or _pad_on(RT)
+		_now["guide"] = _key([KEY_TAB]) or _pad_on(JOY_BUTTON_BACK)
 		_now["retry"] = _key([KEY_R]) or _pad_on(JOY_BUTTON_X)
 		_now["cam"] = _key([KEY_V]) or _pad_on(JOY_BUTTON_RIGHT_STICK)
 		_now["ok"] = _key([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]) or _pad_on(JOY_BUTTON_A)
@@ -413,10 +414,12 @@ static func glyph(b: String) -> Dictionary:
 	if ar.has(b):
 		return {"k": "seta", "t": ar[b]}
 	if not pad:
-		var t: String = {"ok": "Enter", "retry": "R", "back": "Esc", "dir": "WASD", "mouse": "Mouse"}.get(b, "")
+		var t: String = {"ok": "Enter", "retry": "R", "guide": "Tab", "back": "Esc", "dir": "WASD", "mouse": "Mouse"}.get(b, "")
 		return {"k": "tecla", "t": t if t != "" else key_name(keys[b][0])}
 	if b == "dir" or b == "mouse":
 		return {"k": "alavanca", "t": "L" if b == "dir" else "R"}
+	if b == "guide":
+		return pad_glyph(JOY_BUTTON_BACK)
 	if b == "retry":
 		return pad_glyph(JOY_BUTTON_X)
 	return pad_glyph(JOY_BUTTON_A if b == "ok" else (JOY_BUTTON_B if b == "back" else int(pads[b])))

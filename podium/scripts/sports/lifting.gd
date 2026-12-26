@@ -596,7 +596,7 @@ func _seq_pose() -> Dictionary:
 
 ## Meia largura da faixa de soltar a primeira puxada (em fração do curso).
 func _zone(hard: float) -> float:
-	return lerpf(0.17, 0.08, clampf((hard - 0.8) / 0.3, 0, 1)) * byd(1.25, 1.0, 0.85) * Sport.ease_k()
+	return (1.0 + 0.19 * game_plan) * lerpf(0.17, 0.08, clampf((hard - 0.8) / 0.3, 0, 1)) * byd(1.25, 1.0, 0.85) * Sport.ease_k()
 
 
 func _tick(dt: float) -> void:
@@ -740,7 +740,7 @@ func _tick(dt: float) -> void:
 			var k := 0.6 if ph == 1 and style == 1 else 1.0
 			var push := lean * (1.5 + 1.3 * hard) + (sin(t * 2.1) * 0.35 + rng.randfn(0, 0.35)) * k
 			leanv += (push + Ctl.dir.x * byd(5.2, 4.6, 4.2)) * dt
-			leanv *= 1.0 - dt * 1.6
+			leanv *= 1.0 - dt * (1.6 - 0.55 * game_plan)
 			lean += leanv * dt
 			_pose(me, _seq_pose())
 			if absf(lean) > 1.0:

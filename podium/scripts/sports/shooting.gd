@@ -381,11 +381,11 @@ func _aim(dt: float) -> void:
 	var tired := maxf(0.0, up_t - float(kk["hold"])) * 0.16
 	var focus := 0.86 if trig > 0.35 and trig < 2.6 else 1.0
 	var shake := 1.0 + maxf(0.0, trig - 2.6) * 0.55
-	var amp := float(kk["sway"]) * settle * (1.0 + tired) * focus * shake * k
+	var amp := (1.0 + 0.19 * game_plan) * float(kk["sway"]) * settle * (1.0 + tired) * focus * shake * k
 	sway = Vector2(sin(swt * 0.83) + 0.55 * sin(swt * 1.93 + 1.0) + 0.16 * sin(swt * 6.1) * shake, sin(swt * 0.71 + 2.0) + 0.5 * sin(swt * 1.61) + 0.16 * sin(swt * 5.3 + 1.0) * shake) * amp
 	var br := float(kk["breath"]) * k * (1.7 if gasp > 0.0 else 1.0)
 	off = sway + Vector2(0.12 * br * sin(br_ph * 0.5), br * sin(br_ph)) + Vector2(0.28 * hb_s, 1.0) * pulse * float(kk["beat"]) * k * (1.0 + maxf(0.0, bpm - 80.0) / 60.0)
-	aimp += Vector2(Ctl.aim.x, -Ctl.aim.y) * (9.0 if Ctl.human() else 1.0)
+	aimp += Vector2(Ctl.aim.x, -Ctl.aim.y) * (1.0 + 0.30 * game_plan) * (9.0 if Ctl.human() else 1.0)
 	aimp = aimp.limit_length(13.0)
 	if Ctl.up("a") and trig > 0.0:
 		jerked = trig < 0.35 / Sport.ease_k()

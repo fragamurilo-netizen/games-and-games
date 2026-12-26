@@ -184,6 +184,22 @@ static func _make(tris: PackedInt32Array, tq: PackedFloat32Array, arm: PackedFlo
 		"skin": sk, "adj": adj.to_byte_array()}
 
 
+## Perfil frontal do manequim em seções de 1/24 do tronco. Nas peças
+## soltas o tecido passa sobre os volumes vizinhos, em vez de entrar nos
+## sulcos da pele. O mesmo perfil veste qualquer proporção de corpo.
+static func _front(P: PackedVector3Array, arm: PackedFloat32Array, cage: PackedInt32Array, crotch: float, torso: float, u: float) -> PackedFloat32Array:
+	var depth := PackedFloat32Array()
+	depth.resize(32)
+	for i in cage:
+		var row := roundi((P[i].y - crotch) * 24.0 / torso) + 6
+		if row >= 0 and row < depth.size() and arm[i] < 0.35 and absf(P[i].x) < 0.135 * u:
+			depth[row] = maxf(depth[row], P[i].z)
+	var smooth := depth.duplicate()
+	for i in range(1, depth.size() - 1):
+		smooth[i] = 0.25 * (depth[i - 1] + depth[i + 1]) + 0.5 * depth[i]
+	return smooth
+
+
 ## Uma peça vestida em alguém. P e N: molde do corpo e normais. o: folga, barra, manga, perna, cinto.
 static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L: Dictionary, o: Dictionary) -> Dictionary:
 	var tp: Dictionary = _topo[kind]
@@ -202,6 +218,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	var u := float(L["H"]) / 1.75
 	var pr := _profile(P, L, cage, ring) if slack > 0.0 and part != 1 else {}
 	var cz := float(pr.get("cz", 0.0))
+	var front := _front(P, arm, cage, crotch, torso, u) if slack > 0.0 and part != 2 else PackedFloat32Array()
+	var tucked := not belt and hem > 0.24 and hem < 0.37
 	var C := PackedVector3Array()
 	var c0 := PackedVector4Array()
 	var c1 := PackedVector4Array()
@@ -229,9 +247,15 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var edge := lerpf(d.length(), lerpf(fit0, maxf(tube0, fit0), clampf(0.10 + 0.30 * (slack - 0.4), 0.06, 0.75)), 0.9 * clampf(slack, 0.0, 1.0)) + 0.004 * u
 			var rad := maxf(lerpf(edge, body + (0.006 + 0.006 * slack) * u, smoothstep(0.0, 0.6, k)), d.length() * (1.0 - k) + 0.003) + 0.003 * u * slack * k
 			if part == 2:
-				rad = body + (0.006 + 0.052 * k) * u + 0.009 * u * sin(th * 18.0) * smoothstep(0.15, 0.8, k)
+				# Pregas prensadas. A bainha abre em leque, presa no quadril.
+				var pleat := th * 14.0 + 0.26 * k
+				var rib := sin(pleat) + 0.28 * sin(pleat * 2.0 - 0.7)
+				rad = body + (0.006 + 0.051 * k + 0.012 * rib * smoothstep(0.04, 0.77, k)) * u
 			elif belt:
 				rad = maxf(d.length() + 0.008, body + 0.012) + (0.045 * k) * u
+			else:
+				# Pequenas ondulações que continuam até a barra livre.
+				rad += 0.004 * u * slack * sin(th * 9.0 + k) * smoothstep(0.0, 0.75, k)
 			C[r] = Vector3(cos(th) * rad, y, cz + sin(th) * rad)
 			c0[r] = Vector4(C[r].x / float(L["sh_x"]), C[r].z - float(L["neck_z"]), 0, 0)
 			c1[r] = Vector4(0, 0, (y - crotch) / torso, 0)
@@ -257,6 +281,10 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				if rr > 1e-4 and rr < want:
 					q = on + dv / rr * lerpf(rr + 0.004, want, smoothstep(0.0, 0.16, al))
 				free = smoothstep(0.0, maxf(minf(sleeve, 0.7), 0.12), al) * (0.012 + 0.026 * slack)
+				# Punho duplo. Nas mangas longas a costura fecha o corte.
+				var cuff := 1.0 - smoothstep(0.0, 0.044, absf(sleeve - al))
+				q += N[i] * cuff * 0.0032 * u
+				free *= 1.0 - 0.32 * cuff
 			elif part == 0:
 				var d := Vector2(p.x, p.z - cz)
 				var rr2 := d.length()
@@ -274,6 +302,13 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				free = smoothstep(0.80, 0.25, t) * (0.010 + 0.022 * slack) + 0.004 * smoothstep(0.95, 0.8, t)
 				if belt:
 					free *= smoothstep(0.03, 0.20, absf(t - 0.24))
+					# Faixa amarrada. O pano engrossa no nó e afunda no cós.
+					var knot := (1.0 - smoothstep(0.018, 0.054, absf(p.x) / u)) * smoothstep(0.025, 0.070, p.z / u)
+					q += N[i] * u * (0.004 + knot * 0.012) * (1.0 - smoothstep(0.025, 0.072, absf(t - 0.24)))
+				elif tucked:
+					var waist := 1.0 - smoothstep(0.005, 0.115, t - hem)
+					q = q.lerp(p + N[i] * (0.004 * u), waist)
+					free *= 1.0 - waist
 			elif part == 2:
 				free = smoothstep(0.36, 0.27, t) * 0.03
 			else:
@@ -300,7 +335,37 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						if signf(pq.x) != signf(p.x) or absf(pq.x) < 0.004:
 							pq.x = signf(p.x) * 0.004
 						q = pq
+				# O cós tem volume e passa por fora da regata presa.
+				if tucked:
+					q += N[i] * (0.010 * u) * (1.0 - smoothstep(0.025, 0.10, absf(t - hem)))
+				var cuff := 1.0 - smoothstep(0.0, 0.035, absf(leg - al2))
+				q += N[i] * (0.003 * u) * cuff
 				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) * (1.0 if leg < 0.6 else 0.55) + 0.006 * smoothstep(0.16, 0.0, t)
+		if not front.is_empty() and arm[i] < 0.35 and p.z > 0.0:
+			var v := clampf(t * 24.0 + 6.0, 0.0, 30.9)
+			var depth := lerpf(front[int(v)], front[int(v) + 1], fmod(v, 1.0))
+			var weight := smoothstep(0.010, 0.070, p.z / u) * (1.0 - smoothstep(0.065, 0.147, absf(p.x) / u))
+			if part == 1:
+				# A frente do calção solto cobre o vão entre as coxas.
+				weight *= smoothstep(-0.18, -0.015, t) * (1.0 - smoothstep(0.06, 0.23, t))
+			else:
+				weight *= smoothstep(0.38, 0.61, t) * (1.0 - smoothstep(0.75, 0.93, t))
+			q.z += weight * smoothstep(0.04, 0.82, slack) * clampf(depth + 0.009 * u - q.z, 0.0, 0.040 * u)
+		# Folga reunida perto da cintura, manga e coxa. A ondulação entra
+		# na forma de repouso da simulação, inclusive quando a física desliga.
+		if free > 0.0 and part != 2:
+			var amplitude := minf(free * 0.25, 0.0048) * u
+			var phase := 0.0
+			if part == 1 or arm[i] > 0.5:
+				var level := c1[r].y if part == 1 else c1[r].x
+				phase = level * 43.0 + (p.z * 22.0 + p.x * 7.0) / u
+				amplitude *= 0.73
+			else:
+				phase = 33.0 * t + (p.x * 13.0 - p.z * 4.0) / u
+				amplitude *= smoothstep(0.12, 0.28, t) * (1.0 - smoothstep(0.48, 0.70, t))
+			var crease := 0.69 * sin(phase) + 0.31 * sin(phase * 1.73 + 0.7)
+			var room := maxf((q - p).dot(N[i]) - 0.004 * u, 0.0)
+			q += N[i] * maxf(-room, amplitude * crease)
 		C[r] = q
 		# a camisa para um pouco antes da pele na altura do calção, que passa por baixo
 		var keep := lerpf(0.008, 0.003, smoothstep(0.20, 0.35, t)) if part == 0 and arm[i] < 0.5 else 0.003

@@ -257,6 +257,104 @@ static func _repose(P: PackedVector3Array, J: Dictionary) -> void:
 			J[name] = (T[bone] as Transform3D) * (J[name] as Vector3)
 
 
+## Ajusta os segmentos depois de montar a pose de descanso. A mesma função
+## desloca pele, molde da roupa e centros das articulações. Não roda por quadro.
+static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFloat32Array, shape: Dictionary, height: float) -> void:
+	if shape.is_empty():
+		return
+	var reach := height * float(shape["envergadura"])
+	var chest := float(shape["torax"])
+	var waist := float(shape["abdome"])
+	var shoulder_width := (J["l-shoulder"] as Vector3).distance_to(J["r-shoulder"])
+	var arm_shift := shoulder_width * chest * 0.5
+	var shoulders := shoulder_width * (1.0 + chest)
+	var hip_offset := height * float(shape["pernas"])
+	var knee_offset := 0.48 * hip_offset + height * float(shape["tibia"])
+	var shoulder := (J["l-shoulder"] as Vector3).y
+	var arm := (J["l-hand"] as Vector3).y
+	var hand := (J["l-hand"] as Vector3).distance_to(J["l-finger-3-4"])
+	# A mão acompanha o pulso sem esticar os dedos. O limite preserva o alcance
+	# da cinemática de equipamentos mesmo nos extremos de altura e envergadura.
+	var extension := clampf(((reach - shoulders) * 0.5 - hand) / (shoulder - arm) - 1.0, -0.07, 0.11)
+	var hip: Vector3 = J["l-upper-leg"]
+	var knee: Vector3 = J["l-knee"]
+	var ankle: Vector3 = J["l-ankle"]
+	var elbow: Vector3 = J["l-elbow"]
+	var wrist: Vector3 = J["l-hand"]
+	var thigh := float(shape["coxa"])
+	var calf := float(shape["panturrilha"])
+	var forearm := float(shape["antebraco"])
+	var trunk := (J["spine-1"] as Vector3).y
+	var neck := (J["neck"] as Vector3).y
+	var mid := (J["spine-3"] as Vector3).y
+	var levels := Vector4(ankle.y, knee.y, hip.y, trunk)
+	for i in P.size():
+		var v := P[i]
+		if v.y >= neck or v.y <= ankle.y:
+			continue
+		var w := arm_weight[i]
+		var dy := 0.0
+		if w > 0.0:
+			dy = -clampf(shoulder - v.y, 0.0, shoulder - arm) * extension * w
+			if v.y < elbow.y and v.y > wrist.y:
+				v += _muscle(v, elbow, wrist, 0.30) * forearm * w
+			v.x += signf(v.x) * arm_shift * w
+		if w < 1.0 and v.y > hip.y:
+			# A largura do tórax se desfaz até a base do pescoço.
+			# Mãos e antebraços apenas acompanham o novo centro do ombro.
+			var width := _torso(v.y, hip.y, mid, trunk, shoulder, neck, waist, chest) * (1.0 - w)
+			v.x *= 1.0 + width
+			v.z *= 1.0 + 0.58 * width
+		if w < 1.0 and v.y < trunk:
+			dy += _body_shift(v.y, levels, hip_offset, knee_offset) * (1.0 - w)
+			if v.y < hip.y:
+				v += (_muscle(v, hip, knee, 0.46) * thigh if v.y > knee.y else _muscle(v, knee, ankle, 0.34) * calf) * (1.0 - w)
+		v.y += dy
+		P[i] = v
+	for key: String in J:
+		var v: Vector3 = J[key]
+		var bone := _joint_bone(key)
+		if bone >= Bn.BRACO_E and bone <= Bn.MAO_D:
+			v.x += signf(v.x) * arm_shift
+			v.y -= clampf(shoulder - v.y, 0.0, shoulder - arm) * extension
+		elif key.ends_with("-shoulder"):
+			v.x += signf(v.x) * arm_shift
+		elif key.ends_with("-clavicle") or key.ends_with("-scapula"):
+			v.x *= 1.0 + _torso(v.y, hip.y, mid, trunk, shoulder, neck, waist, chest)
+		elif key in ["pelvis", "spine-2", "spine-3", "spine-4", "l-upper-leg", "r-upper-leg", "l-knee", "r-knee"]:
+			v.y += _body_shift(v.y, levels, hip_offset, knee_offset)
+		else:
+			continue
+		J[key] = v
+
+
+static func _torso(y: float, hip: float, mid: float, trunk: float, shoulder: float, neck: float, waist: float, chest: float) -> float:
+	if y < mid:
+		return waist * smoothstep(hip, mid, y)
+	if y < trunk:
+		return lerpf(waist, chest, smoothstep(mid, trunk, y))
+	return chest * (1.0 - smoothstep(shoulder, neck, y))
+
+
+## O tornozelo e o alto do peito ficam no mesmo nível. A perna que ganha
+## comprimento cede a mesma medida do tronco, preservando a estatura da ficha.
+static func _body_shift(y: float, levels: Vector4, hip: float, knee: float) -> float:
+	if y < levels.y:
+		return knee * inverse_lerp(levels.x, levels.y, y)
+	if y < levels.z:
+		return lerpf(knee, hip, inverse_lerp(levels.y, levels.z, y))
+	return hip * inverse_lerp(levels.w, levels.z, y)
+
+
+## A barriga muscular ganha volume em torno do eixo do osso, com transição
+## suave nos tendões. Joelho, cotovelo, tornozelo e punho conservam o diâmetro.
+static func _muscle(p: Vector3, start: Vector3, end: Vector3, peak: float) -> Vector3:
+	var t := inverse_lerp(start.y, end.y, p.y)
+	var c := start.lerp(end, t)
+	var bell := smoothstep(0.025, peak, t) * (1.0 - smoothstep(peak, 0.94, t))
+	return Vector3(p.x - signf(p.x) * c.x, 0, p.z - c.z) * bell
+
+
 static func _rot_about(c: Vector3, q: Quaternion) -> Transform3D:
 	var b := Basis(q)
 	return Transform3D(b, c - b * c)

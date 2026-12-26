@@ -50,7 +50,7 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = []) -> Arr
 	rng.seed = int(p["semente"])
 	var out: Array = []
 	for i in n:
-		var q := Person.create(p["pais"], sexos[i] if i < sexos.size() else p["sexo"], tipo, rng)
+		var q := Person.create(p["pais"], sexos[i] if i < sexos.size() else p["sexo"], tipo, rng, str(p.get("modalidade", "")))
 		q["eu"] = p["eu"]
 		q["forca"] = p["forca"]
 		q["num"] = 2 + i * 3 + rng.randi() % 3

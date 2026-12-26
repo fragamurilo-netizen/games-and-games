@@ -444,7 +444,8 @@ func _ai_shape(_dt: float) -> void:
 			for i in n:
 				var m: Mover = free[i]
 				var k := (left - i) if i < left else (i - left + 1)
-				var x := hold.x + (-5.2 if i < left else 5.2) * k
+				var width := 5.2 + (1.45 * game_plan if s == 0 else 0.0)
+				var x := hold.x + (-width if i < left else width) * k
 				x = clampf(x, -HW + 1.5, HW - 1.5)
 				m.go(Vector3(x, 0, clampf(hold.z - dz(s) * (1.8 + 1.7 * k), -HL - FUNDO + 1, HL + FUNDO - 1)), float(C["sprint"]) * _pace(s))
 				m.face = hold

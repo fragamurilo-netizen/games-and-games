@@ -408,8 +408,8 @@ func _grip(dt: float) -> void:
 	var inp := Vector2(Ctl.dir.x, Ctl.dir.y).limit_length(1.0)
 	if ring >= 0.0:
 		inp *= 0.25
-	pf = pf.lerp(inp, 1.0 - exp(-dt * 12.0))
-	var pw0 := lerpf(0.55, 1.0, sta[0] / 100.0)
+	pf = pf.lerp(inp, 1.0 - exp(-dt * (12.0 - 4.5 * game_plan)))
+	var pw0 := lerpf(0.55, 1.0, sta[0] / 100.0) * (1.0 + 0.13 * game_plan)
 	var pw1 := lerpf(0.55, 1.0, sta[1] / 100.0)
 	# insistir na mesma direção: o rival passa a usar essa força
 	if inp.length() > 0.5 and hold_d.dot(inp.normalized()) > 0.7:
@@ -428,7 +428,7 @@ func _grip(dt: float) -> void:
 	bal += ((pf + rf) * 0.95 * pw0 - bal) * minf(1.0, 3.5 * dt)
 	bal = bal.limit_length(1.0)
 	_ai_push(dt, L)
-	sta[0] = clampf(sta[0] + dt * (6.5 - 10.5 * pf.length()), 0.0, 100.0)
+	sta[0] = clampf(sta[0] + dt * (6.5 - (10.5 + 1.8 * game_plan) * pf.length()), 0.0, 100.0)
 	sta[1] = clampf(sta[1] + dt * (6.5 - 4.5 * pf.length() * res - 2.5 * rp.length()), 0.0, 100.0)
 	# o par anda pelo tapete com a soma das forças
 	var net := pf * pw0 + rf * 0.55 * pw1 + rp * pw1

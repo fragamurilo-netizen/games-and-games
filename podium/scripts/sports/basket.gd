@@ -1041,13 +1041,25 @@ func _box_out() -> void:
 	var s := int(shot["s"])
 	var g := goal_of(s)
 	var top := float(C["sprint"]) * 0.9
+	# As funções seguem a ordem da escalação. Se o pivô arremessou,
+	# o próximo disponível assume a disputa. No 3x3 um fica na cobertura.
+	var ready: Array[Mover] = []
+	for m: Mover in M[s]:
+		if m != ctl and not m.busy() and float(m.data["stun"]) <= 0.0 and chase[s] != m:
+			ready.append(m)
+	var normal := 1 if half else 2
+	var count := clampi(normal + (int(game_plan) if s == 0 else 0), 0, ready.size())
 	for m: Mover in all:
 		if m == ctl or m.busy() or float(m.data["stun"]) > 0.0 or chase[int(m.data["s"])] == m:
 			continue
 		var i: int = m.data["i"]
 		if int(m.data["s"]) == s:
-			if i >= N_BIG():
-				m.go(g + Vector3((1.5 if i % 2 == 0 else -1.5), 0, -signf(g.z) * 1.0), top)
+			var role := ready.size() - 1 - ready.find(m)
+			if role < count:
+				var x := [1.5, -1.5, 0.0][role] as float
+				m.go(g + Vector3(x, 0, -signf(g.z) * (2.4 if role == 2 else 1.0)), top)
+			else:
+				m.go(Vector3((i % 2 * 2 - 1) * 1.9, 0, -0.65 if half else signf(g.z) * 1.5), top)
 			m.face = g
 			continue
 		var o: Mover = pairs.get(m)
@@ -1236,10 +1248,6 @@ func _tied() -> void:
 	golden = true
 	ot0 = pts.duplicate()
 	hud.say("PRORROGAÇÃO", "Vence quem fizer 2 pontos primeiro", Hud.GOLD, 2.0)
-
-
-func N_BIG() -> int:
-	return 1 if half else 3
 
 
 ## Corta-luz: um dos altos para ao lado de quem marca a bola e depois rola para a cesta.

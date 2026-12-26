@@ -424,13 +424,14 @@ func _seen() -> bool:
 
 func _tick(dt: float) -> void:
 	st_t += dt
-	recoil = maxf(0.0, recoil - dt * 4.0)
+	recoil = maxf(0.0, recoil - dt * (4.0 - game_plan))
 	PropsLutas.ref_step(ump, ump_st, dt, ump.position, Vector3(0, 3, 0))
 	if actor >= 0 and actor != me:
 		_rival_tick(dt)
 		return
 	var a := A()
 	var k := (2.3 if Ctl.pad else 0.9) if Ctl.human() else 1.0
+	k *= 1.0 + 0.24 * game_plan
 	yaw = clampf(yaw - Ctl.aim.x * k, -2.4, 2.4)
 	pitch = clampf(pitch - Ctl.aim.y * k, -0.05, 1.35)
 	a.rotation.y = base + yaw

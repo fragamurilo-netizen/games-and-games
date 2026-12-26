@@ -274,8 +274,20 @@ static func _shape(spec: Dictionary) -> Array:
 	for nm: String in MhBase._joints:
 		J[nm] = MhBase._joint(P, nm)
 	MhBase._repose(P, J)
+	MhBase.fit_limbs(P, J, _topo["arm"], spec.get("porte", {}), H)
+	FineHead.personalize(P, J, spec)
 	var g := MhBase._skeleton(J, P)
-	return [P, J, g, _landmarks(P, J, H)]
+	# Distância do plano dos ombros à superfície do peitoral deste atleta.
+	var L := _landmarks(P, J, H)
+	var center := ((J["l-shoulder"] as Vector3) + (J["r-shoulder"] as Vector3)) * 0.5
+	var scale := H / 1.75
+	var depth := 0.09 * scale
+	for i in sv:
+		var v := P[i] - center
+		if absf(v.x) < 0.115 * scale and v.y < -0.025 * scale and v.y > -0.145 * scale:
+			depth = maxf(depth, v.z)
+	L["chest"] = depth
+	return [P, J, g, L]
 
 
 static func _c(v: Variant) -> Color:
@@ -304,6 +316,7 @@ static func _landmarks(P: PackedVector3Array, J: Dictionary, H: float) -> Dictio
 	var cl: int = MhBase._vref.get("risorius03.L.tail", -1)
 	var cr: int = MhBase._vref.get("risorius03.R.tail", -1)
 	L["mouth"] = (P[cl] + P[cr]) * 0.5
+	L["lip_y"] = P[int(FineHead.mouth["labio"])].y
 	L["ankle"] = (J["l-ankle"] as Vector3).y
 	return L
 
@@ -395,6 +408,12 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 	var u := float(L["H"]) / 1.75
 	var cav := _cavity(P, N)
 	var bstyle := str(spec.get("barba_tipo", ""))
+	var has_beard: bool = bstyle != "" or float(spec.get("barba", 0.0)) > 0.0 or float(spec.get("barba_rala", 0.0)) > 0.0
+	var lip_y := float(L["lip_y"])
+	var rooted: bool = not CUTS.has(spec.get("cabelo", "")) and spec.get("cabelo", "") != "careca"
+	var genes: Dictionary = spec.get("genes", {})
+	var widow := clampf(float(genes.get("testa", 0.0)), -1.0, 1.0)
+	var recess := smoothstep(24.0, 42.0, float(spec.get("idade", 25.0)))
 	var u2 := PackedVector2Array()
 	u2.resize(n)
 	for r in n:
@@ -411,17 +430,32 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 			var th := atan2(absf(p.x), p.z - hc.z - 0.01)
 			# (a mesma linha das raízes de tools/content/gerar_cabelo.py)
 			var line := eye_y + (0.0625 + 0.006 * exp(-pow((th - 0.62) / 0.16, 2.0))) * u
+			# Pico no centro da testa e entradas que variam com o perfil.
+			line += (0.0038 * widow * exp(-pow(th / 0.24, 2.0)) + 0.006 * recess * exp(-pow((th - 0.70) / 0.18, 2.0))) * u
+			# Nos cortes longos a sombra começa sob a primeira fileira de mechas.
+			if rooted:
+				line -= 0.0035 * u
 			line = lerpf(line, eye_y - 0.004 * u, smoothstep(0.85, 1.2, th))
 			line = lerpf(line, eye_y + 0.008 * u, smoothstep(1.3, 1.55, th))
 			line = lerpf(line, eye_y - 0.074 * u, smoothstep(1.75, 2.4, th))
 			sc = smoothstep(line - 0.003 * u, line + 0.012 * u, p.y) * (1.0 - smoothstep(0.1, 0.5, mear[r]))
 			# barba: costeleta, bochecha baixa, bigode e queixo
-			if th < 1.65:
+			if has_beard and th < 1.65:
 				var hi := lerpf(mo.y + 0.018 * u, eye_y - 0.02 * u, smoothstep(0.75, 1.35, th))
 				var lo_y := lerpf(mo.y - 0.075 * u, mo.y - 0.03 * u, smoothstep(0.6, 1.4, th))
 				be = (1.0 - smoothstep(hi - 0.030 * u, hi + 0.006 * u, p.y)) * smoothstep(lo_y - 0.022 * u, lo_y + 0.012 * u, p.y)
 				be *= (1.0 - smoothstep(1.35, 1.6, th)) * (1.0 - smoothstep(0.05, 0.35, mlip[r])) * (1.0 - smoothstep(0.1, 0.4, mear[r]))
-				be *= _beard_style(bstyle, th, (p.y - mo.y) / u)
+				be *= _beard_style(bstyle, th, (p.y - lip_y) / u)
+				# Bigode em arco. A depressão no centro do lábio superior e
+				# as laterais do sulco do queixo têm menos pelos.
+				var x := absf(p.x) / u
+				var dy := (p.y - lip_y) / u
+				var top := 0.018 - 0.006 * smoothstep(0.014, 0.035, x)
+				var nose := 1.0 - smoothstep(0.022, 0.047, x)
+				be *= 1.0 - smoothstep(top - 0.006, top + 0.003, dy) * nose
+				be *= 1.0 - (1.0 - smoothstep(0.001, 0.006, x)) * smoothstep(0.002, 0.010, dy) * 0.7
+				var hollow := Vector2((x - 0.015) / 0.010, (dy + 0.014) / 0.007)
+				be *= 1.0 - 0.72 * exp(-hollow.length_squared())
 				# Abaixo do maxilar, os fios terminam antes de descer pelo pescoço.
 				be *= smoothstep(-0.070, -0.046, (p.y - mo.y) / u)
 		col[r] = Color(smoothstep(0.15, 0.7, mlip[r]), smoothstep(0.2, 0.7, mnail[r]), sc, be)
@@ -439,7 +473,8 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 static func _beard_style(st: String, th: float, dy: float) -> float:
 	match st:
 		"cavanhaque":
-			return 1.0 - smoothstep(0.42, 0.62, th)
+			var taper := 0.10 * smoothstep(-0.015, 0.012, dy) + 0.12 * (1.0 - smoothstep(-0.060, -0.027, dy))
+			return 1.0 - smoothstep(0.31 - taper, 0.53 - taper, th)
 		"bigode":
 			return (1.0 - smoothstep(0.50, 0.68, th)) * smoothstep(0.000, 0.006, dy)
 		"queixo":
@@ -520,7 +555,9 @@ static func _eyes(P: PackedVector3Array, H: float) -> Dictionary:
 	var ax: Vector2 = mo["eixo"]
 	var b0 := pos.size()
 	for i in mp.size():
-		var q := mp[i]
+		# Folga entre o incisivo e o lábio em repouso. A abertura da
+		# mandíbula usa o mesmo recuo, inclusive nos lábios mais finos.
+		var q := mp[i] - Vector3(0.0, 0.0010, 0.0014)
 		pos.append(lip + q * k)
 		nrm.append(mn[i])
 		uv.append((Vector2(q.y, q.z) - ax) * k)
@@ -733,6 +770,10 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("vincos", clampf((float(spec.get("idade", 25)) - 24.0) / 16.0, 0.0, 1.0))
 	skin.set_shader_parameter("cicatriz", float(spec.get("cicatriz", 0.0)))
 	skin.set_shader_parameter("eye_t", (float(L["eye_y"]) - float(L["crotch"])) / float(L["torso"]))
+	# Desfaz a normalização pela largura dos ombros e ancora os tons
+	# da pele na distância entre os olhos e na altura da boca deste rosto.
+	var half_gap := ((gp[Bn.OLHO_E] as Vector3).x - (gp[Bn.OLHO_D] as Vector3).x) * 0.5
+	skin.set_shader_parameter("face_dims", Vector3(L["sh_x"], half_gap, float(L["eye_y"]) - float(L["lip_y"])))
 	var sc := _c(spec.get("pele", "#c98f64"))
 	skin.set_shader_parameter("skin_col", sc)
 	var lab := float(spec.get("labio", 0.5))
@@ -787,6 +828,8 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				em.shader = load("res://assets/shaders/eye.gdshader")
 				em.set_shader_parameter("jaw", FineHead.mouth["angulo"])
 				em.set_shader_parameter("iris_col", _c(spec.get("olhos", "#4a2c18")))
+				var genes: Dictionary = spec.get("genes", {})
+				em.set_shader_parameter("iris_seed", float(genes.get("olhos_incl", 0.0)) * 21.1 + float(genes.get("olhos_tam", 0.0)) * 71.4)
 				m = em
 			"pelo": m = fur
 			"fios": m = fios
@@ -795,7 +838,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				if "sobrancelha" in str(sf["mat"]) and spec.has("sobrancelha"):
 					# sobrancelha mais cheia ou mais fina, de pessoa para pessoa
 					m = m.duplicate()
-					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(1.25, 2.4, float(spec["sobrancelha"])))
+					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(1.16, 2.05, float(spec["sobrancelha"])))
 		if m is ShaderMaterial and int(sf["fmt"]) >> Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT & 7 != 0:
 			FineHead.setup(m)
 		mesh.surface_set_material(k, m)

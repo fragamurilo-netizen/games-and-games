@@ -96,7 +96,9 @@ void main() {
 		vec3 x = pa[i].xyz;
 		vec3 v = (x - prev[i].xyz) * pc.ratio;
 		vec3 vs = s - old;                          // andar do corpo neste passo
-		v = mix(v, vs, 0.06);                       // atrito com o corpo
+		// Atrito por segundo e mola com passo implícito. A 60 Hz mantêm
+		// a resposta do molde, sem prender a barra em telas de 120 Hz.
+		v = mix(vs, v, exp(-3.713 * pc.dt));
 		vec3 vel = v / max(pc.dt, 1e-4);
 		// ar: vento, corrida e pequenas rajadas
 		float g = noise(x * 7.0 + vec3(0.0, pc.time * 3.0, pc.time * 5.0)) - 0.5;
@@ -108,7 +110,8 @@ void main() {
 		float al = length(acc);
 		acc *= min(1.0, 140.0 / max(al, 1e-3));
 		x += v + acc * pc.dt * pc.dt;
-		x = mix(x, s, 0.035);                       // o corte da roupa puxa de volta
+		float spring = 11.43 * pc.dt;
+		x = s + (x - s) / (1.0 + spring * spring);
 		prev[i] = pa[i];
 		pa[i] = vec4(x, 1.0);
 		return;

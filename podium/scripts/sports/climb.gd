@@ -661,7 +661,7 @@ func _climb(dt: float) -> void:
 			load_on = true
 			force = 0.0
 		if load_on:
-			force = minf(1.0, force + dt * 1.15)
+			force = minf(1.0, force + dt * (1.15 + 0.22 * game_plan))
 			if Ctl.up("a") or not Ctl.held("a") or force >= 1.0:
 				load_on = false
 				_reach(need)
@@ -717,7 +717,7 @@ func _reach(need: Vector2) -> void:
 	var e := absf(force - need.x)
 	var over := force - need.x
 	var far := to.distance_to(_hp())
-	stam = maxf(0.0, stam - 0.012 - 0.022 * maxf(0.0, far - 0.6) - 0.02 * maxf(0.0, over))
+	stam = maxf(0.0, stam - (1.0 + 0.29 * game_plan) * (0.012 + 0.022 * maxf(0.0, far - 0.6) + 0.02 * maxf(0.0, over)))
 	note("impulso %.2f pedia %.2f folga %.2f (%s)" % [force, need.x, need.y, KN[int(q["k"])]])
 	force = 0.0
 	plus = true

@@ -191,7 +191,7 @@ func _gust_now() -> Array:
 # ------------------------------------------------------------------ física comum (jogador, rivais e simulação)
 
 ## Um passo do barco. inp: {hold, tap, power, steer}. Devolve os eventos (EV_*).
-func _phys(r: Dictionary, dt: float, inp: Dictionary, wind: float) -> int:
+func _phys(r: Dictionary, dt: float, inp: Dictionary, wind: float, load_k := 0.0) -> int:
 	var out := 0
 	var E := float(r["E"])
 	var v := float(r["v"])
@@ -306,6 +306,9 @@ func _phys(r: Dictionary, dt: float, inp: Dictionary, wind: float) -> int:
 			v *= 0.88
 			r["cool"] = 1.2
 			out |= EV_BUOY
+	if load_k != 0.0:
+		acc *= 1.0 + 0.055 * load_k
+		E -= maxf(float(r["E"]) - E, 0.0) * 0.14 * load_k
 	v = maxf(0.0, v + (acc - C * v * v * v) * dt)
 	r["E"] = clampf(E, 0.0, 1.0)
 	r["v"] = v
@@ -493,7 +496,7 @@ func _tick(dt: float) -> void:
 		if float(r["done"]) < 0.0:
 			var evs := 0
 			if i == me:
-				evs = _phys(r, dt, _my_input(), wind)
+				evs = _phys(r, dt, _my_input(), wind, game_plan)
 				energy = float(r["E"])
 				_feedback(r, evs)
 			elif gun >= float(r["react"]):

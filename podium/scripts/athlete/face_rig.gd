@@ -37,6 +37,7 @@ const CLOSED := "pbm"
 
 var val := PackedFloat32Array()    # canais mostrados
 var _want := PackedFloat32Array()
+var portrait_t := -1.0
 var mood := "sereno"               # humor de fundo
 var mood_k := 1.0
 var _feel := ""
@@ -136,6 +137,8 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 		var ph := 0.5 + 0.5 * sin(a._pant_t * TAU * lerpf(0.5, 1.0, a.arfar))
 		_want[BOCA] = maxf(_want[BOCA], a.arfar * (0.22 + 0.38 * ph))
 		_want[NARIZ] = maxf(_want[NARIZ], a.arfar * 0.25 * ph)
+	if portrait_t >= 0.0:
+		_portrait(a)
 	_microexp(dt, strain)
 	_speech(dt, a)
 	_want[SORRISO_E] = clampf(_want[SORRISO_E] * (1.0 + asym), 0.0, 1.0)
@@ -200,16 +203,52 @@ func _speech(dt: float, a: Athlete) -> void:
 
 
 ## Os olhos chegam antes da cabeça, em saltos rápidos, e ficam no alvo enquanto ela gira. Sem alvo, passeiam.
+## Dois momentos do retrato. O rosto responde antes dos braços e relaxa
+## enquanto o gesto termina. Cada lado do sorriso tem seu próprio canal.
+func _portrait(a: Athlete) -> void:
+	var t := portrait_t
+	var first := smoothstep(0.0, 0.35, t) * (1.0 - smoothstep(0.85, 1.4, t))
+	var second := smoothstep(0.95, 1.55, t) * (1.0 - smoothstep(2.1, 2.65, t))
+	match str(a.info.get("traco", "")):
+		"calmo":
+			_add({SORRISO_E: 0.43, SORRISO_D: 0.32, BOCHECHA: 0.35}, second)
+		"explosivo":
+			_add({FRANZIR: 0.70, APERTADOS: 0.85}, first)
+			_add({BOCA: 0.55, NARIZ: 0.57, BOCHECHA: 0.37}, second)
+		"showman":
+			_add({TESTA_FORA: 0.8, ABERTOS: 0.44}, first)
+			_add(FEEL["feliz"], second)
+		"timido":
+			_add({PISCAR_E: 0.28, PISCAR_D: 0.28}, first)
+			_add({SORRISO_E: 0.47, SORRISO_D: 0.21, BOCHECHA: 0.45}, second)
+		"focado":
+			_add({BICO: 0.54, BOCA: 0.22, NARIZ: 0.3}, first)
+			_add(FEEL["concentrado"], second)
+		"brincalhao":
+			_add({SORRISO_E: 0.94, SORRISO_D: 0.54, TESTA_FORA: 0.6}, first)
+			_want[PISCAR_E] = smoothstep(0.57, 0.69, t) * (1.0 - smoothstep(0.81, 0.93, t))
+			_add(FEEL["feliz"], second)
+		"frio":
+			_add({FRANZIR: 0.47, APERTA: 0.33, APERTADOS: 0.5}, maxf(first, second))
+		"emotivo":
+			_add({TESTA_DENTRO: 0.65, BOCA: 0.28}, first)
+			_add(FEEL["emocionado"], second)
+
+
 func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 	var goal := Vector2.ZERO
 	var convergence := 0.0
 	_fix_t -= dt
 	if look != null and a.is_inside_tree():
 		var hx := a.global_transform * a.sk.get_bone_global_pose(Bn.CABECA)
-		var d := hx.basis.orthonormalized().inverse() * ((look as Vector3) - hx * Vector3(0, 0.08, 0.06))
+		var left: Vector3 = a.gp[Bn.OLHO_E]
+		var right: Vector3 = a.gp[Bn.OLHO_D]
+		var center := (left + right) * 0.5 - (a.gp[Bn.CABECA] as Vector3)
+		var d := hx.basis.orthonormalized().inverse() * ((look as Vector3) - hx * center)
 		# Para enxergar a bola de perto, cada olho aponta um pouco para dentro.
 		if d.z > 0.0:
-			convergence = minf(3.5, rad_to_deg(atan2(0.031, d.length()))) * smoothstep(0.0, 0.4, d.z / d.length())
+			var half_gap := (hx.basis * (left - right)).length() * 0.5
+			convergence = minf(3.5, rad_to_deg(atan2(half_gap, d.length()))) * smoothstep(0.0, 0.4, d.z / d.length())
 		if d.z > -0.2 * d.length():
 			goal = Vector2(rad_to_deg(atan2(d.x, maxf(d.z, 0.05))), rad_to_deg(atan2(d.y, Vector2(d.x, maxf(d.z, 0.05)).length())))
 		if _fix_t <= 0.0:
@@ -254,7 +293,11 @@ func _lids(a: Athlete, dt: float, shut: float) -> void:
 		shut = 1.0
 	for c in [PISCAR_E, PISCAR_D]:
 		var base := maxf(_want[c], shut)
-		var slow := lerpf(val[c], base, 1.0 - exp(-dt * 9.0))
+		var rate := 9.0
+		if c == PISCAR_E and portrait_t >= 0.0 and a.info.get("traco", "") == "brincalhao":
+			# A piscadela curta precisa encostar as pálpebras antes de reabrir.
+			rate = 36.0 if base > val[c] else 15.0
+		var slow := lerpf(val[c], base, 1.0 - exp(-dt * rate))
 		# a piscada vale na hora; o resto da pálpebra é lento
 		val[c] = maxf(slow, b)
 

@@ -551,7 +551,8 @@ func _serve() -> void:
 	if q < fail:
 		_net_fault(server)
 		return
-	var L := Vector3((dx if server == 0 else dx) * HW * 0.82 + rng.randfn(0, 0.25 + 0.6 * (1.0 - q)), 0.11, -sgn * (HL * 0.78 + rng.randfn(0, 0.3) + (1.0 - q) * rng.randf_range(-1.2, 1.4)))
+	var risk := game_plan if server == 0 else 0.0
+	var L := Vector3(dx * HW * 0.82 + rng.randfn(0, (0.25 + 0.6 * (1.0 - q)) * (1.0 + 0.46 * risk)), 0.11, -sgn * (HL * 0.78 + rng.randfn(0, 0.3) + (1.0 - q) * rng.randf_range(-1.2, 1.4)))
 	var T := (1.30 if kd == "a" else 0.98) * lerpf(1.12, 0.94, q)
 	if kd == "b":
 		L.z = -sgn * HL * 0.40
@@ -563,6 +564,15 @@ func _serve() -> void:
 	_launch(bp, L, T, 13.0 if kd == "x" else 9.8, (rng.randf_range(0.16, 0.34) * (1.0 if rng.randf() < 0.5 else -1.0)) if kd == "y" else 0.0)
 	fl["wk"] = {"x": 0.6, "y": 1.6}.get(kd, 1.0)
 	_lift_over()
+	if risk != 0.0:
+		# A bola tensa recebe rotação para mergulhar depois da rede.
+		# Ajuste o tempo só após garantir a altura, preservando o arco
+		# com g·T² constante. O saque colocado fica mais alto.
+		var ratio := 1.0 - 0.09 * risk
+		var gravity := float(fl["g"]) / minf(1.0, ratio * ratio)
+		var drift := float(fl["wk"])
+		_launch(bp, L, float(fl["T"]) * ratio, gravity, float(fl["w"]))
+		fl["wk"] = drift
 	if beach:
 		out = _is_out(_bpos(float(fl["T"])))
 		for mm: Mover in M[server]:

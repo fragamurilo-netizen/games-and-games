@@ -59,12 +59,18 @@ void fragment() {
 	// de fita para fita o tom muda um pouco, e as pontas são mais claras que a raiz
 	c *= mix(0.88, 1.14, fio.x) * mix(1.0, 0.72 + 0.56 * risco, perto) * mix(1.0, t.r / 0.351, 0.55);
 	c = mix(c, c * vec3(1.35, 1.18, 1.0), smoothstep(0.45, 1.0, fio.y) * 0.45);
-	c *= mix(1.0, 0.50, molha);
+	// Reflexos de mechas vizinhas mantêm volume à distância.
+	float ribbon = 0.5 + 0.5 * sin(82.0 * fio.x + 7.0 * fio.y);
+	c *= mix(0.85, 1.18, ribbon) * mix(1.0, 0.50, molha);
 	tinta = c;
 	// entre as camadas o cabelo faz sombra nele mesmo
 	float fundo = mix(0.45, 1.0, smoothstep(0.0, 0.45, fio.z)) * mix(0.62, 1.0, smoothstep(0.0, 0.25, fio.y));
 	ALBEDO = c * mix(0.55, 1.0, fundo);
-	ALPHA = t.a;
+	// Pontas e raízes não terminam em linha reta. A fita muda de
+	// espessura acompanhando os fios e se dissolve na linha do cabelo.
+	float inner = smoothstep(0.0, 0.05, fio.y) * (1.0 - smoothstep(0.93, 1.0, fio.y));
+	float wisps = 0.68 + 0.23 * fio.x + 0.16 * mix(0.5, risco, perto);
+	ALPHA = t.a * mix(wisps, 1.0, inner);
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ALPHA_ANTIALIASING_EDGE = 0.25;
 	if (!FRONT_FACING) {
@@ -92,7 +98,7 @@ void light() {
 	float a = dot(normalize(T + NORMAL * 0.10), h);
 	float b = dot(normalize(T - NORMAL * 0.16), h);
 	float k = mix(90.0, 180.0, max(wet, suor));
-	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (0.035 + 0.10 * wet) * (1.0 - 0.6 * crespo);
+	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (0.058 + 0.10 * wet) * (1.0 - 0.6 * crespo);
 	float s2 = pow(sqrt(max(1.0 - b * b, 0.0)), 24.0);
 	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.9 + 0.004) * s2 * 0.75) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás

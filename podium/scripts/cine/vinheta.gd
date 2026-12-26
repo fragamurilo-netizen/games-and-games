@@ -106,16 +106,16 @@ func _abre() -> void:
 		var b := _in(t, 0.55) * out
 		var y := H * 0.66
 		if a > 0.01:
-			var w := maxf(text_w(str(ev["prova"]).to_upper(), 84, "destaque") + 120.0, 420.0)
+			var w := minf(W - 140.0, maxf(text_w(str(ev["prova"]).to_upper(), 84, "destaque") + 120.0, 420.0))
 			slab(Rect2(70, y, w * a, 104), CORAL, 26)
 			if a > 0.6:
-				text(Vector2(124, y + 54), str(ev["prova"]).to_upper(), 84, Color(1, 1, 1, (a - 0.6) * 2.5), "destaque", -1)
+				text(Vector2(124, y + 54), str(ev["prova"]).to_upper(), 84, Color(1, 1, 1, (a - 0.6) * 2.5), "destaque", -1, 0, w * a - 84)
 		if b > 0.01:
 			var s := "%s  ·  %s" % [str(ev["esporte"]).to_upper(), {"m": "MASCULINO", "f": "FEMININO", "x": "MISTO"}.get(str(ev.get("sexo", "")), "")]
 			var w2 := text_w(s, 30, "texto_forte") + 90.0
 			slab(Rect2(54, y + 108, w2 * b, 52), Color(NAVY, 0.92), 14)
 			if b > 0.6:
-				text(Vector2(96, y + 135), s, 30, Color(GOLD, (b - 0.6) * 2.5), "texto_forte", -1)
+				text(Vector2(96, y + 135), s, 30, Color(GOLD, (b - 0.6) * 2.5), "texto_forte", -1, 0, w2 * b - 60)
 	else:
 		_nome(dir.sport.P(), "", _in(t, 3.2))
 	if t > 0.8:
@@ -140,18 +140,21 @@ func _nome(p: Dictionary, marca: String, a: float, place := -1) -> void:
 		return
 	var n := str(p.get("time", "")) if p.has("time") else Person.full(p)
 	var y := H * 0.745
-	var w := maxf(text_w(n, 50, "destaque") + 190.0, 470.0)
+	var w := minf(W - 190, maxf(text_w(n, 50, "destaque") + 190.0, 470.0))
 	slab(Rect2(70, y, w * a, 78), Color(NAVY, 0.94), 20)
 	slab(Rect2(58, y, 14, 78), [GOLD, SILVER, BRONZE][place] if place >= 0 and place < 3 else CORAL, 6)
 	if a < 0.6:
 		return
 	var k := (a - 0.6) * 2.5
 	flag(str(p["pais"]), Rect2(104, y + 19, 54, 40))
-	text(Vector2(178, y + 41), n, 50, Color(1, 1, 1, k), "destaque", -1)
+	text(Vector2(178, y + 41), n, 50, Color(1, 1, 1, k), "destaque", -1, 0, w * a - 134)
 	var s := str(Person.country(p["pais"])["nome"])
 	if place >= 0:
 		s = ["Medalha de ouro", "Medalha de prata", "Medalha de bronze"][place] if place < 3 else "%dº lugar" % (place + 1)
 		s += "  ·  " + marca if marca != "" and not marca in ["Ouro", "Prata", "Bronze"] else ""
-	var w2 := text_w(s, 26, "texto_forte") + 76.0
+	elif not p.has("time"):
+		var tr: Array = Person.TRACO_TXT.get(str(p.get("traco", "")), Person.TRACO_TXT["calmo"])
+		s += "   ·   " + str(tr[1 if p.get("sexo", "") == "f" else 0])
+	var w2 := minf(W - 280, text_w(s, 26, "texto_forte") + 76.0)
 	slab(Rect2(60, y + 82, w2 * a, 44), Color([GOLD, SILVER, BRONZE][place] if place >= 0 and place < 3 else CORAL, 0.97), 12)
-	text(Vector2(92, y + 105), s, 26, Color(NAVY if place >= 0 and place < 3 else WHITE, k), "texto_forte", -1)
+	text(Vector2(92, y + 105), s, 26, Color(NAVY if place >= 0 and place < 3 else WHITE, k), "texto_forte", -1, 0, w2 * a - 52)

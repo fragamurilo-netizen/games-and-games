@@ -173,7 +173,9 @@ static func tick() -> void:
 			c["fresh"] = true               # corte de cena: começa de novo no lugar certo
 		c["o"] = hip
 		c["b"] = x.basis
-		run.append([a, dt, run.size()])
+		# Conserva o amortecimento por segundo mesmo com quadros irregulares.
+		var ratio := clampf(dt / float(c["last"]), 0.3, 3.0) * exp(-0.907 * dt)
+		run.append([a, dt, run.size(), ratio])
 		_pack(a, x, data)
 	if run.is_empty():
 		return
@@ -196,7 +198,7 @@ static func tick() -> void:
 				pc.encode_float(20, wind.y)
 				pc.encode_float(24, wind.z)
 				pc.encode_float(28, r[1])
-				pc.encode_float(32, clampf(float(r[1]) / float(c["last"]), 0.3, 3.0) * 0.985)
+				pc.encode_float(32, r[3])
 				pc.encode_float(36, fmod(_time, 500.0))
 				pc.encode_float(40, p["rows"])
 				pc.encode_float(44, 9.8)

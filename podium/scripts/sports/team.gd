@@ -1876,6 +1876,9 @@ func _ai_shape(dt: float) -> void:
 				else:
 					q.y = b.y * (0.42 + 0.62 * pb)
 					q.x = b.x * 0.72 + hold.x / HW * (1.0 if s == 0 else -1.0) * 0.30
+			# Mantém a linha de impedimento e as áreas proibidas intactas.
+			if s == 0 and att and ev["script"] == "team":
+				q.x *= 1.0 + 0.27 * game_plan
 			var to := W(s, q)
 			if not att and os >= 0:
 				if m == press_m:
@@ -2210,6 +2213,8 @@ func _touch(m: Mover, sp: float, dt: float) -> float:
 		if gap < 0.38 and gv <= sp:
 			gv = sp + lerpf(0.7, 2.5, clampf(sp / 7.6, 0.0, 1.0)) * (1.15 - 0.3 * skill(m))
 			m.data["toque"] = 0.16
+			# O pé que chega primeiro conduz até terminar o toque.
+			m.data.erase("pe_toque")
 			Sfx.play("quique", 0.10, 1.4)
 		gap = clampf(gap, 0.30, 1.25)
 	m.data["gap"] = gap
@@ -2257,10 +2262,13 @@ func _ball_limbs(dt: float) -> void:
 		m.data["toque"] = tq
 		m.a.ik.clear()
 		if tq > 0.0 and not m.busy():
-			var l: Vector3 = inv * m.a.bone_pos(Athlete.Bn.COXA_E + 2)
-			var q: Vector3 = inv * m.a.bone_pos(Athlete.Bn.COXA_D + 2)
+			if not m.data.has("pe_toque"):
+				var l: Vector3 = inv * m.a.bone_pos(Athlete.Bn.PE_E)
+				var q: Vector3 = inv * m.a.bone_pos(Athlete.Bn.PE_D)
+				m.data["pe_toque"] = "pe_e" if l.z > q.z else "pe_d"
 			var c := inv * bp
-			m.a.ik["pe_e" if l.z > q.z else "pe_d"] = {"pos": c + Vector3(0, 0.03, -0.20), "w": 0.65 * sin(PI * clampf(tq / 0.16, 0.0, 1.0))}
+			var u := smoothstep(0.0, 0.085, tq) * (1.0 - smoothstep(0.085, 0.16, tq))
+			m.a.ik[m.data["pe_toque"]] = {"pos": c + Vector3(0, 0.03, -0.20), "w": 0.65 * u, "toque": true}
 		return
 	if m.busy() or bp.distance_to(m.a.palm(1)) < 0.02:
 		m.a.ik.clear()
@@ -2270,8 +2278,9 @@ func _ball_limbs(dt: float) -> void:
 	var c := bp + Vector3.UP * (float(C["R"]) + 0.02)
 	c.y = maxf(c.y, top * 0.94 + float(C["R"]))
 	m.a.ik.clear()
-	if own_t > 0.12:
-		m.a.ik["mao_d" if side == 1 else "mao_e"] = {"pos": inv * c, "w": 0.95, "dedos": Vector3(0, -0.15, 1), "palma": Vector3(0, -1, 0)}
+	if own_t > 0.04:
+		var pole := Vector3(-0.55 if side == 1 else 0.55, -0.3, -1.0)
+		m.a.ik["mao_d" if side == 1 else "mao_e"] = {"pos": inv * c, "w": 0.95, "alcance": true, "polo": pole, "dedos": Vector3(0, -0.15, 1), "palma": Vector3(0, -1, 0)}
 
 
 ## Taco nas duas mãos: os braços seguem o cabo e a ponta segue a bola ou o gesto.

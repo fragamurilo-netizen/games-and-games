@@ -34,6 +34,11 @@ if [[ "$out" == *"ERROR:"* || "$out" != *"revanche e controles: tudo certo"* ]];
   echo "$out"; exit 1
 fi
 echo "revanche e controles: tudo certo"
+out="$(timeout 180 godot --headless --path . -- --tool=proportions_test 2>&1)" || { echo "$out"; exit 1; }
+if [[ "$out" == *"ERROR:"* || "$out" != *"malhas, 0 falhas"* ]]; then
+  echo "$out"; exit 1
+fi
+echo "$out" | grep -E "^Uniformes:|^Corpos:"
 ids="${1:-$(python3 -c "import json;print(' '.join(e['id'] for e in json.load(open('data/esportes.json'))['esportes']))")}"
 n=$(echo $ids | wc -w); s="${2:-1}"; ns=$(echo $s | wc -w)
 res="$(COL=110 bash tools/provas.sh "$ids" "$s" 2>&1)"; echo "$res" | grep -E "FALHOU|ERROR|registros" | head -40

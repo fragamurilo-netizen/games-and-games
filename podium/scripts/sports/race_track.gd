@@ -662,6 +662,9 @@ func _me(dt: float) -> void:
 	if float(r["stumble"]) > 0.0:
 		top *= 0.72
 	var acc: float = 1.0 / (1.28 - 0.12 * q) * float([0.93, 1.0, 1.06][blk])
+	# A aceleração mais agressiva cobra tempo na segunda parte da reta.
+	acc *= 1.0 + 0.13 * game_plan * (1.0 - smoothstep(15.0, 34.0, leg_s))
+	top *= 1.0 - 0.036 * game_plan * smoothstep(48.0, 78.0, leg_s)
 	# saída com o tronco baixo: até erguer, não chega à velocidade máxima; erguer cedo perde aceleração
 	var win := _rise_win()
 	if win.x >= 0.0:

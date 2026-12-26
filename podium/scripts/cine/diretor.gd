@@ -671,19 +671,16 @@ func _step_abre(dt: float) -> void:
 	if _t < c1:
 		_geral(_t / c1, 1.0, dt)
 	elif _t < c2:
-		if _corte != 1:
-			_corte = 1
-			if a.can_react() and not a.reacting():
-				a.fidget()
-		var u := (_t - c1) / (c2 - c1)
+		var u := smoothstep(0.0, 1.0, (_t - c1) / (c2 - c1)) if not Hud.calm else 0.65
 		var x := a.global_transform
-		var hp := a.bone_pos(4)
-		var p := hp + x.basis.z * lerpf(3.1, 2.5, u) + x.basis.x * lerpf(1.0, 0.5, u) + Vector3(0, -0.12, 0)
+		var hp := sport.portrait.frame(a, dt)
+		var p := hp + x.basis.z * lerpf(2.70, 2.22, u) + x.basis.x * lerpf(0.81, 0.30, u) + Vector3(0, 0.018, 0)
 		rcam.foco = p.distance_to(hp)
-		rcam.abertura = 1.5
-		rcam.mao = 1.6
-		rcam.place(p, hp + Vector3(0, -0.14, 0), 25.0, dt)
+		rcam.abertura = 1.55
+		rcam.mao = 0.0 if Hud.calm else 0.65
+		rcam.place(p, hp + Vector3(0, -0.135, 0) - x.basis.x * 0.115, 20.0, dt)
 	if _t >= c2 or (_t > 0.35 and (Ctl.hit("a") or Ctl.hit("ok"))):
+		sport.portrait.stop()
 		estado = ""
 		sport.cam.make_current()
 		sport._intro_cam(0.0)

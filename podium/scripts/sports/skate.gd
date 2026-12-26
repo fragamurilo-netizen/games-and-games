@@ -379,8 +379,8 @@ func _ground(dt: float) -> void:
 			return
 	if sp > 0.3:
 		# curva com os eixos: fecha mais devagar quando está rápido e raspa um pouco de velocidade
-		v = v.rotated(n.normalized(), steer * dt * (3.1 if not bmx else 2.6) * lerpf(1.12, 0.80, clampf((sp - 3.0) / 7.0, 0.0, 1.0)))
-		v *= 1.0 - absf(steer) * 0.07 * dt
+		v = v.rotated(n.normalized(), steer * dt * (1.0 - 0.17 * game_plan) * (3.1 if not bmx else 2.6) * lerpf(1.12, 0.80, clampf((sp - 3.0) / 7.0, 0.0, 1.0)))
+		v *= 1.0 - absf(steer) * (0.07 - 0.029 * game_plan) * dt
 	if man.is_empty() and not bmx and not stop and flat and sp > 2.0 and mt > 0.05 and Ctl.hit("b"):
 		_man_start()
 	lean = lerpf(lean, -steer, 1.0 - exp(-dt * 8.0))

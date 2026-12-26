@@ -315,7 +315,8 @@ func _move(i: int, dt: float) -> void:
 		_brain(i, r, u, ahead, ahead_i, drafting)
 		sprint = float(r.get("sp", 0.0))
 	r["sprint"] = move_toward(float(r.get("sprint", 0.0)), sprint, dt * 1.4)
-	var want := Vc * (0.90 + 0.14 * float(r["eff"]) + 0.095 * float(r["sprint"]))
+	var effort := game_plan if i == me else 0.0
+	var want := Vc * (0.90 + 0.14 * float(r["eff"]) + (0.095 + 0.035 * effort) * float(r["sprint"]))
 	if float(r["E"]) <= 0.02:
 		want = minf(want, Vc * 0.9)
 	if S["modo"] == "bike":
@@ -334,6 +335,7 @@ func _move(i: int, dt: float) -> void:
 	if S["modo"] == "bike":
 		rel /= clampf(1.0 - grade * (3.6 if grade > 0 else 2.2), 0.45, 1.5)
 	var cost := pow(rel, 3.0) * (float(M["draft"]) if drafting else 1.0)
+	cost *= 1.0 + 0.025 * effort
 	if gun > 3.0:
 		r["E"] = clampf(float(r["E"]) - dt * (cost - 0.87) / (0.15 * T), 0.0, 1.0)
 	var lim := float(S["w"]) * 0.5

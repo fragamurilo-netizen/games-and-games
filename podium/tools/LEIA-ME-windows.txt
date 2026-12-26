@@ -8,8 +8,19 @@ PODIUM - versão 1.1 para Windows
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
 
+Na lista de Prova livre, clique no modo ou use Tab, View (Xbox), Create (PlayStation) ou menos (Nintendo).
+- Competição usa a dificuldade e o ritmo das suas opções.
+- Treino reduz a velocidade e a dificuldade. Use o mesmo atalho ou o menu de pausa para abrir o guia.
+  Mude de dica com esquerda e direita. Enter retoma. Os resultados do treino não contam para os recordes.
+- Elite usa a dificuldade mais alta. Ganhe um ouro por prova e acompanhe o total de 152.
+
+Na apresentação, use cima e baixo ou clique nas setas para mudar de plano. Esquerda e direita mostram os atletas.
+Nos jogos de equipe, lutas, raquetes e algumas provas de resistência, também dá para mudar a tática
+na pausa com esquerda e direita. Cada escolha traz uma vantagem e um custo.
+
 Na Prova livre, escolha Revanche no resultado para repetir o sorteio com os mesmos adversários.
 Use R no teclado, X no Xbox, quadrado no PlayStation ou Y no Nintendo. Enter avança para a premiação ou volta à lista.
+Durante as revanches, cada plano mostra a melhor marca ou colocação obtida com ele do início ao fim.
 Nas corridas de pista, as parciais comparam a revanche à tentativa anterior.
 Na corrida, alterne esquerda e direita ou os botões de ombro. Cinco acertos seguidos completam a barra.
 

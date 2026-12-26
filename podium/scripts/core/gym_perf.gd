@@ -178,6 +178,7 @@ const SLOTS := {
 
 var kind := "solo"
 var rng := RandomNumberGenerator.new()
+var amplitude := 0.0
 var wk := 1.0                      # folga geral das janelas (dificuldade e acessibilidade)
 var skill := 0.7                   # só para ai()
 var E: Array = []                  # elementos da série
@@ -413,6 +414,15 @@ func _g_start(mode: String, app: float, H: float, Tm: float, wf: float) -> void:
 	g = {"id": gid, "mode": mode, "app": app, "H": H, "T": Tm, "wf": wf, "ph": 0 if app > 0.0 else 1, "t": 0.0, "h": 0.0, "e1": 0.0, "any": app <= 0.0, "tau": -H, "grade": -1}
 
 
+## O painel usa os mesmos intervalos da avaliação, inclusive na fita e na água.
+func margin(grade: int) -> float:
+	return wk * (1.0 + amplitude * (0.18 if grade == 0 else -0.12 * grade / 3.0))
+
+
+func exact_catch(fraction: float) -> float:
+	return cw * fraction * margin(0) / margin(3)
+
+
 func _g_tick(dt: float) -> bool:
 	g["t"] = float(g["t"]) + dt
 	var t := float(g["t"])
@@ -450,7 +460,9 @@ func _g_tick(dt: float) -> bool:
 	var wf := float(g["wf"]) * (1.0 - 0.3 * minf(1.0, absf(float(g["e1"])) / 0.2))
 	var gr := 4
 	for k in 4:
-		if absf(tau) <= float(TH[k]) * wk * wf:
+		# Para a mesma figura, uma execução ampla favorece a finalização
+		# exata, mas tolera menos atraso antes de perder o elemento.
+		if absf(tau) <= float(TH[k]) * margin(k) * wf:
 			gr = k
 			break
 	g["tau"] = tau
@@ -468,7 +480,7 @@ func _imp_ded() -> void:
 
 
 func _form(tau: float, wf: float) -> void:
-	_ded("Forma e amplitude", snappedf(0.06 + 0.1 * clampf(absf(tau) / (TH[0] * wk * wf), 0.0, 1.0), 0.01))
+	_ded("Forma e amplitude", snappedf(0.06 + 0.1 * clampf(absf(tau) / (TH[0] * margin(0) * wf), 0.0, 1.0), 0.01))
 
 
 # ------------------------------------------------------------------ solo
@@ -757,7 +769,7 @@ func _bars(dt: float) -> void:
 					else:
 						fl_t = 0.0
 						fl_ok = 0
-						cw = 0.17 * wk * float(e["wf"]) * (0.65 + 0.35 * trig_q) * (1.0 - minf(deficit / 0.45, 1.0))
+						cw = 0.17 * margin(3) * float(e["wf"]) * (0.65 + 0.35 * trig_q) * (1.0 - minf(deficit / 0.45, 1.0))
 						_go("voo")
 				else:
 					_ev("cedo")
@@ -780,7 +792,7 @@ func _bars(dt: float) -> void:
 				if fl_ok == 1:
 					var er := float(e["er"])
 					e["ok"] = true
-					_ded("Retomada com os braços dobrados", 0.0 if er <= cw * 0.5 else (0.1 if er <= cw * 0.8 else 0.3))
+					_ded("Retomada com os braços dobrados", 0.0 if er <= exact_catch(0.5) else (0.1 if er <= cw * 0.8 else 0.3))
 					_form(er, 1.0)
 					if str(e["t"]) == "troca":
 						bar = 1 - bar
@@ -956,10 +968,10 @@ func _fita(dt: float) -> void:
 					_ded("Lançamento não executado", 0.5)
 					_go("pos")
 					return
-				var zw := 0.09 * wk * float(e["wf"])
+				var zw := 0.09 * margin(0) * float(e["wf"])
 				var er := absf(charge - float(e["tz"]))
 				e["cer"] = charge - float(e["tz"])
-				cw = 0.13 * wk * float(e["wf"]) * (1.0 - clampf((er - zw) / 0.22, 0.0, 1.0))
+				cw = 0.13 * margin(3) * float(e["wf"]) * (1.0 - clampf((er - zw) / 0.22, 0.0, 1.0))
 				if er > zw:
 					_ded("Lançamento fora do eixo", 0.1 if er < zw + 0.1 else 0.3)
 				fl_t = 0.0
@@ -978,7 +990,7 @@ func _fita(dt: float) -> void:
 					fl_ok = -1
 			if fl_t >= Tf and fl_ok == 1:
 				e["ok"] = true
-				_ded("Pegada imprecisa", 0.0 if float(e["er"]) <= cw * 0.55 else 0.1)
+				_ded("Pegada imprecisa", 0.0 if float(e["er"]) <= exact_catch(0.55) else 0.1)
 				_form(float(e["er"]), 1.0)
 				_ev("pega")
 				_go("pos")
@@ -1019,7 +1031,7 @@ func _nado(dt: float) -> void:
 		"rit":
 			for k: String in (["a"] if hit_a else []) + (["b"] if hit_b else []) + hits:
 				_note_press(k)
-			var win := 0.17 * wk * sqrt(float(e["wf"]))
+			var win := 0.17 * margin(3) * sqrt(float(e["wf"]))
 			for n: Dictionary in notes:
 				if int(n["done"]) == 0 and tt - float(n["t"]) > win:
 					n["done"] = -1
@@ -1043,7 +1055,7 @@ func _nado(dt: float) -> void:
 				charged = true
 				charge = minf(charge + dt / 1.4, 1.25)
 			if (charged and not in_a) or charge >= 1.25 or (not charged and tt > 3.0):
-				var zw := 0.085 * wk * float(e["wf"])
+				var zw := 0.085 * margin(0) * float(e["wf"])
 				var er := absf(charge - float(e["tz"]))
 				if not charged or er > zw + 0.24:
 					_ded("Acrobacia desmontou", 0.5)
@@ -1056,7 +1068,7 @@ func _nado(dt: float) -> void:
 					_ded("Acrobacia baixa", 0.1 if er < zw + 0.1 else 0.3)
 				fl_t = 0.0
 				fl_ok = 0
-				cw = 0.12 * wk * float(e["wf"])
+				cw = 0.12 * margin(3) * float(e["wf"])
 				_ev("lanca", charge)
 				_go("voa")
 		"voa":
@@ -1067,9 +1079,9 @@ func _nado(dt: float) -> void:
 				var er := absf(fl_t - ap)
 				fl_ok = 1
 				e["er"] = er
-				_ded("Volante abriu fora do ponto", 0.0 if er <= cw * 0.6 else (0.1 if er <= cw * 1.3 else 0.3))
-				sync = clampf(sync + (0.1 if er <= cw * 0.6 else -0.1), 0.0, 1.0)
-				_ev("abre", er <= cw * 0.6)
+				_ded("Volante abriu fora do ponto", 0.0 if er <= exact_catch(0.6) else (0.1 if er <= cw * 1.3 else 0.3))
+				sync = clampf(sync + (0.1 if er <= exact_catch(0.6) else -0.1), 0.0, 1.0)
+				_ev("abre", er <= exact_catch(0.6))
 			if fl_t >= Tf:
 				if fl_ok == 0:
 					_ded("Entrada espalhada", 0.5)
@@ -1106,7 +1118,7 @@ func _notes_make() -> void:
 
 
 func _note_press(k: String) -> void:
-	var win := 0.17 * wk * sqrt(float(e["wf"]))
+	var win := 0.17 * margin(3) * sqrt(float(e["wf"]))
 	for n: Dictionary in notes:
 		if int(n["done"]) != 0:
 			continue
@@ -1118,7 +1130,7 @@ func _note_press(k: String) -> void:
 			else:
 				n["done"] = 1
 				last_err = -er
-				var pf := 0.055 * wk
+				var pf := 0.055 * margin(0)
 				_note_res(n, 0.35 + 0.65 * clampf(1.0 - maxf(0.0, absf(er) - pf) / (win - pf), 0.0, 1.0), "perfeito" if absf(er) <= pf else "bom")
 		elif er < 0.3 + win and str(n["k"]) == k:
 			n["done"] = -1

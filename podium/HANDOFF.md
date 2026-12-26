@@ -3,7 +3,57 @@
 Atualizado em 25/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **152 provas de 49 esportes**, masculino e feminino.
 
-### Revisão de personagens, movimento e controles
+### Atletas, uniformes e planos de prova
+
+Esta segunda etapa de `codex/podium-jogabilidade` parte da primeira revisão (`1d5a51e0`).
+Os modelos continuam estilizados. Todos os atletas são fictícios.
+
+- O elenco novo tem entre 18 e 39 anos. `Person._build` usa um sorteio independente para o porte.
+  `AthleteBody._shape` aplica as proporções ao corpo, às juntas e ao molde do uniforme. Os colegas
+  compartilham a modalidade do capitão. Cada um tem seu próprio porte, sem alterar a força.
+- `FineHead`, `FaceRig` e os materiais de pele, olhos e cabelo cuidam da geometria e das expressões.
+  `Portrait` acompanha a cabeça e controla as luzes do retrato. Há oito perfis com rituais, falas escritas
+  e reações. A luz principal do retrato projeta sombra a partir da qualidade Alta.
+- Os cortes de `Kits.Cut` correspondem às constantes de `athlete_kit.gdshader`. Confira o mapeamento ao
+  alterar a lista. A simulação usa o molde do corpo, a folga da peça e os parâmetros do tecido. Os acessórios
+  compartilham `athlete_accessories.gdshaderinc`.
+- A revisão do movimento trata do braço oposto ao joelho na corrida, da extensão do cotovelo e do joelho,
+  do apoio do pé e do domínio da bola. O punho vazio leva em conta a curvatura dos dedos em repouso.
+  As mãos ocupadas continuam disponíveis para o bastão ou outro equipamento.
+- Na lista da Prova livre, Tab ou View, Create ou menos alterna entre Competição, Treino e Elite.
+  O treino reduz o ritmo a no máximo 75% e oferece um guia passo a passo que congela a partida. O mesmo
+  atalho abre o guia. Use a pausa se o botão já tiver outra função. O treino não grava recordes.
+  A Elite usa a dificuldade máxima e guarda os ouros em `Save.d["elite"]`.
+- Na apresentação, cima e baixo ou as setas clicáveis mudam o plano. Esquerda e direita percorrem os atletas.
+  `TelasProvas.PLANS` explica a troca. `Sport.game_plan` vale −1, 0 ou 1 e cada modalidade interpreta o valor
+  em sua própria simulação. Em 13 grupos de provas, `live_plan` permite ajustes na pausa com esquerda
+  e direita. A melhor marca ou colocação por plano dura a série de revanches. Partidas com troca de tática
+  continuam contando para o resultado geral e ficam fora da comparação por plano.
+- `tools/ci.sh` inclui `revanche_test` e `proportions_test`. Para testar um plano, use
+  `bash tools/run.sh play_test --pad --dif=2 --plano=1 --ev=100m,50livre,basq_m --max=600`.
+  Repita com `--plano=-1`. Para conferir a interface, use
+  `bash tools/run.sh --foto menu_shot --sem3d --telas=plano:100m:1:revanche,tatica:basq_m:1,guia:100m,ouro`.
+  As telas de demonstração usam resultados simulados.
+
+O teste local conferiu 4.864 perfis e 304 malhas nas 152 provas. O teste de uniforme gerou 9.504 combinações
+dos 36 modelos nos 66 países, com os dois sexos e as versões principal e reserva. A inspeção visual em
+Vulkan por software cobriu uma amostra. Ainda vale testar a interseção do tecido em contato, os pés em
+mudanças bruscas de direção, o desempenho em GPU dedicada e controles físicos.
+
+Médias por atleta por minuto, com `bash tools/run.sh tranco_test --ev=100m,volei_m,basq_m,fut_m --sd=1 --max=18`
+e as sementes 2 e 3. O teste conta variações de velocidade angular acima de 25 rad/s entre quadros.
+
+| Prova masculina | Primeira revisão | Segunda revisão |
+| --- | ---: | ---: |
+| 100 m | 14,7 | 6,7 |
+| Vôlei | 61,2 | 48,4 |
+| Basquete | 87,7 | 46,3 |
+| Futebol | 55,0 | 29,0 |
+
+As medidas variam entre partidas. A velocidade média de deslizamento dos pés no vôlei ficou em
+0,718 m/s nas duas amostras. No basquete passou de 1,416 para 1,300 m/s.
+
+### Primeira revisão de personagens, movimento e controles
 
 - A malha e os materiais compartilhados atendem todo o elenco. A revisão mexe na leitura dos olhos e sobrancelhas,
   na barba por fazer, no rubor, na luz diurna e no relevo de dobras e costuras. O basquete ganhou regata mais ajustada.
