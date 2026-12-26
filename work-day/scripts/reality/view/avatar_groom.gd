@@ -47,7 +47,7 @@ const GROOMS := {
 	"repicado": [{"modo": "queda", "comp": 0.30, "corte": -0.085, "risca": 0.026, "sobe": 0.24, "n": 1900, "larg": 0.0050, "vol": 0.011, "camadas": 0.45, "vira": 0.020, "solto": 0.1}],
 	"longo": [{"modo": "queda", "comp": 0.43, "risca": 0.016, "sobe": 0.16, "n": 1800, "larg": 0.0055, "vol": 0.009, "camadas": 0.22}],
 	"ondulado": [{"modo": "queda", "comp": 0.42, "risca": 0.026, "sobe": 0.24, "n": 1800, "larg": 0.0055, "vol": 0.013, "camadas": 0.25, "onda": 0.013}],
-	"cacheado": [{"modo": "queda", "comp": 0.25, "risca": 0.030, "sobe": 0.42, "n": 640, "larg": 0.0085, "vol": 0.02, "camadas": 0.35, "cacho": 0.0085}],
+	"cacheado": [{"modo": "queda", "comp": 0.25, "risca": 0.018, "sobe": 0.42, "n": 640, "larg": 0.0085, "vol": 0.02, "camadas": 0.35, "cacho": 0.0085}],
 	"cacheado_curto": [{"modo": "queda", "comp": 0.105, "risca": 0.030, "sobe": 0.80, "n": 760, "larg": 0.007, "vol": 0.022, "camadas": 0.40, "cacho": 0.0070}],
 	"cachos_definidos": [{"modo": "queda", "comp": 0.17, "risca": 0.026, "sobe": 0.5, "n": 700, "larg": 0.0085, "vol": 0.02, "camadas": 0.35, "cacho": 0.0088}],
 	"cachos_longos": [{"modo": "queda", "comp": 0.34, "risca": 0.026, "sobe": 0.36, "n": 600, "larg": 0.0095, "vol": 0.02, "camadas": 0.30, "cacho": 0.0100}],
@@ -245,6 +245,7 @@ class Strips extends RefCounted:
 		# nos fios compridos a raiz desbotada do atlas viraria uma falha de centímetros no couro cabeludo
 		var long := pts[0].distance_to(pts[k >> 1]) * 2.0
 		var v0 := 0.055 * smoothstep(0.02, 0.07, long) + 0.004 if kind < 0.5 else 0.004
+		var root_w := 0.10 if kind > 0.01 and kind < 0.1 else 0.42      # mecha de beirada nasce em ponta
 		var run := 0.0
 		var ct := cos(twist)
 		var st := sin(twist)
@@ -260,7 +261,7 @@ class Strips extends RefCounted:
 			if i > 0:
 				run += pts[i].distance_to(pts[i - 1])
 			# a mecha abre em poucos milímetros: medida em fração do comprimento, a raiz do cabelo longo virava um pente
-			var hw := w0 * 0.5 * (lerpf(0.42, 1.0, minf(1.0, run / 0.007)) if kind < 0.5 else 1.0) * lerpf(1.0, taper, f * f)
+			var hw := w0 * 0.5 * (lerpf(root_w, 1.0, minf(1.0, run / 0.009)) if kind < 0.5 else 1.0) * lerpf(1.0, taper, f * f)
 			var col := Color(lerpf(root.r, tip.r, f), lerpf(root.g, tip.g, f), lerpf(root.b, tip.b, f), lerpf(ao0, ao1, f))
 			v.append(pts[i] - side * hw)
 			v.append(pts[i] + side * hw)
@@ -391,7 +392,8 @@ static func grow(o: Strips, h: Head, fx: Dictionary, lk: Dictionary, J: Dictiona
 		if maxf(dist[tri[t]], maxf(dist[tri[t + 1]], dist[tri[t + 2]])) > 0.0 and minf(dist[tri[t]], minf(dist[tri[t + 1]], dist[tri[t + 2]])) > -0.5:
 			edge.append(t)
 	for g: Dictionary in recipe(fx):
-		var rs := roots(h, int(g["n"]), P, N, ids, tri, dist, edge)
+		var dense := 1.3 if str(g["modo"]) == "curto" and float(g["topo"]) > 0.02 else 1.0
+		var rs := roots(h, int(float(g["n"]) * dense), P, N, ids, tri, dist, edge)
 		_shuffle(rs, h.rng)
 		match str(g["modo"]):
 			"curto": _short(o, h, g, fx, lk, J, rs)
@@ -464,11 +466,15 @@ static func _short(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dictio
 		var rim := smoothstep(0.0, 0.007, d)
 		if rim < 0.6 and r.randf() > 0.45 + rim:
 			continue
-		len *= lerpf(0.45, 1.0, rim) * r.randf_range(0.82, 1.14)
+		# do lado e na nuca o corte afina até a pele, como a máquina deixa: sem ponta espetada na orelha
+		var trim := lerpf(smoothstep(-0.004, 0.044, d), 1.0, top)
+		if back > 0.3 and top < 0.3:      # a tesoura para na linha da nuca
+			len = minf(len, maxf(0.005, p.y - h.mouth.y + 0.001))
+		len *= lerpf(0.45, 1.0, rim) * lerpf(0.30, 1.0, trim) * r.randf_range(0.82, 1.14)
 		var tuft: Vector3 = tufts[(int(floor(p.x * 95.0)) * 7 + int(floor(p.z * 95.0)) * 13 + int(floor(p.y * 95.0)) * 29) % 90]
 		# para onde o fio penteia, já no plano da pele
 		var dir := Vector3(0, -1.0, -0.35)
-		var lift := lerpf(up * 0.34, up, top)
+		var lift := lerpf(up * lerpf(0.12, 0.34, trim), up, top)
 		match flow:
 			"coroa":
 				var from := Vector3(h.part * 0.012, 0, h.c.z - 0.030)
@@ -490,7 +496,8 @@ static func _short(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dictio
 			"crista":
 				dir = Vector3(-signf(p.x) * 0.5, 0.4, -0.35)
 				lift = 0.96
-		dir += tuft * loose * lerpf(0.35, 0.6, top) + Vector3(r.randfn(), r.randfn() * 0.6, r.randfn()) * (0.10 + loose * 0.35)
+		var tidy := lerpf(0.35, 1.0, maxf(top, trim))
+		dir += (tuft * loose * lerpf(0.35, 0.6, top) + Vector3(r.randfn(), r.randfn() * 0.6, r.randfn()) * (0.10 + loose * 0.35)) * tidy
 		dir = (dir - n * dir.dot(n)).normalized()
 		var rows := 3 if len < 0.012 else (5 if len < 0.045 else 7)
 		var lay := r.randf()
@@ -519,10 +526,10 @@ static func _short(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dictio
 			c = [lk["hair"], lk["hair"]]
 		var tile: int = [0, 1, 2, 3][r.randi_range(0, 3)] if rim > 0.5 else [3, 4, 5][r.randi_range(0, 2)]
 		var dark := lerpf(0.42, 0.80, lay)
-		o.strip(pts, outs, float(g["larg"]) * r.randf_range(0.8, 1.25) * lerpf(0.55, 1.0, rim), r.randf_range(-0.5, 0.5), tile, c[0], c[1], dark, minf(1.0, dark + 0.35), 0.0, r.randf(), bones, ws, h.eye.y)
-		if d < 0.012 and cut < 0.5:
-			_under(o, h, pts, outs, 2, clampf(len * 0.75, 0.005, 0.020), 0.0032, 0.0021, c, dark, bones, ws)
-		if r.randf() < 0.03 + 0.10 * loose:
+		o.strip(pts, outs, float(g["larg"]) * r.randf_range(0.65, 1.15) * lerpf(0.55, 1.0, minf(rim, 0.4 + trim)), r.randf_range(-0.5, 0.5), tile, c[0], c[1], dark, minf(1.0, dark + 0.35), 0.0, r.randf(), bones, ws, h.eye.y)
+		if d < 0.014 and cut < 0.5:
+			_under(o, h, pts, outs, 3, clampf(len * 0.75, 0.005, 0.020), 0.0032, 0.0021, c, dark, bones, ws)
+		if r.randf() < (0.03 + 0.10 * loose) * top:
 			_stray(o, h, pts, outs, c, bones, ws)
 
 
@@ -555,7 +562,7 @@ static func _under(o: Strips, h: Head, pts: PackedVector3Array, outs: PackedVect
 				break
 		if a.size() < 3 or h.on_face(a[-1]):
 			continue
-		o.strip(a, oo, w * r.randf_range(0.7, 1.3), r.randf_range(-0.3, 0.3), [1, 3, 3, 4][r.randi_range(0, 3)], c[0], c[1], dark, minf(1.0, dark + 0.2), 0.02, r.randf(), bones, ws, h.eye.y, 0.45)
+		o.strip(a, oo, w * r.randf_range(0.7, 1.3), r.randf_range(-0.3, 0.3), [1, 3, 3, 4][r.randi_range(0, 3)], c[0], c[1], dark, minf(1.0, dark + 0.2), 0.02, r.randf(), bones, ws, h.eye.y, 0.18)
 
 
 ## Fio solto que foge do penteado: é ele que quebra a silhueta lisa.
@@ -647,7 +654,7 @@ static func _falling(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dict
 		cut += 0.05 * -comp
 	var fringe := float(g.get("franja", 0.0)) > 0.0
 	var where := str(g.get("so", ""))
-	var rows := clampi(int(len / 0.020) + 3, 6, 22)
+	var rows := clampi(int(len / 0.016) + 3, 6, 26)
 	var bones := PackedInt32Array([Bn.CABECA, 0, 0, 0])
 	var ws := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
 	var keep: Array = []
@@ -751,17 +758,20 @@ static func _falling(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dict
 				var flat := Vector3(outs[k].x, 0, outs[k].z).normalized()
 				pts[k] += flat * turn * e * e
 		var c: Array = _tone(h, fx, lk, J, p)
-		var dark := lerpf(0.36, 0.78, lay)
+		# no fio claro a sombra entre as mechas é rala: escura demais, vira sulco de pente
+		var pale := smoothstep(0.35, 0.75, (c[0] as Color).get_luminance())
+		var dark := lerpf(lerpf(0.36, 0.72, pale), lerpf(0.78, 0.86, pale), lay)
 		if curl > 0.0:
 			_ringlet(o, h, pts, outs, curl * (1.0 + 0.3 * float(fx["volume"])) * r.randf_range(0.75, 1.2), float(g["larg"]), c, dark, bones, ws)
 			continue
-		var tile: int = [0, 1, 2, 3][r.randi_range(0, 3)] if rim > 0.5 else [3, 4][r.randi_range(0, 1)]
+		var rim2 := smoothstep(0.0, 0.016, float(q[2]))
+		var tile: int = [0, 1, 2, 3][r.randi_range(0, 3)] if rim2 > 0.7 else [3, 4][r.randi_range(0, 1)]
 		if lay > 0.86:
 			tile = [3, 4][r.randi_range(0, 1)]
 		var split := absf(p.x - px) if p.z > h.c.z - 0.05 and p.y > h.eye.y + 0.045 else 1.0
-		if split < 0.022 or float(q[2]) < 0.012:
-			_under(o, h, pts, outs, 4 if split < 0.012 else 3, 0.034, 0.0042, 0.0026, c, dark, bones, ws)
-		o.strip(pts, outs, float(g["larg"]) * r.randf_range(0.75, 1.3), r.randf_range(-0.45, 0.45), tile, c[0], c[1], dark, minf(1.0, dark + 0.30), 0.0, r.randf(), bones, ws, h.eye.y, 0.35)
+		if split < 0.026 or float(q[2]) < 0.014:
+			_under(o, h, pts, outs, 5 if split < 0.012 else 4, 0.034 if split < 0.026 else 0.024, 0.0050, 0.0024 if split < 0.026 else 0.0015, c, dark, bones, ws)
+		o.strip(pts, outs, float(g["larg"]) * r.randf_range(0.75, 1.3) * lerpf(0.4, 1.0, rim2), r.randf_range(-0.45, 0.45), tile, c[0], c[1], dark, minf(1.0, dark + 0.30), 0.02 if rim2 < 0.7 else 0.0, r.randf(), bones, ws, h.eye.y, 0.35)
 		if r.randf() < 0.045 + 0.2 * loose:
 			_stray(o, h, pts, outs, c, bones, ws)
 
@@ -777,7 +787,7 @@ static func _ringlet(o: Strips, h: Head, line: PackedVector3Array, outs: PackedV
 	var wob := r.randf_range(3.0, 7.0)
 	var ph := r.randf() * TAU
 	var sgn := 1.0 if r.randf() < 0.5 else -1.0
-	for ply in 3:
+	for ply in 4:
 		var pts := PackedVector3Array()
 		var oo := PackedVector3Array()
 		for i in n:
@@ -788,12 +798,12 @@ static func _ringlet(o: Strips, h: Head, line: PackedVector3Array, outs: PackedV
 			var d := (line[i0 + 1] - line[i0]).normalized()
 			var x := d.cross(outs[i0]).normalized()
 			var y := x.cross(d)
-			var a := ph + sgn * t * tot / pitch * TAU + ply * 0.55 + 0.7 * sin(t * wob + ph)
-			var g: float = amp * [1.0, 0.82, 1.14][ply] * smoothstep(0.0, 0.12, t) * (1.0 - 0.30 * t) * (1.0 + 0.30 * sin(t * wob * 1.7 + ph * 2.0))
+			var a := ph + sgn * t * tot / pitch * TAU + ply * 0.42 + 0.7 * sin(t * wob + ph)
+			var g: float = amp * [1.0, 0.80, 1.16, 0.92][ply] * smoothstep(0.0, 0.12, t) * (1.0 - 0.30 * t) * (1.0 + 0.30 * sin(t * wob * 1.7 + ph * 2.0))
 			var out := x * cos(a) + y * sin(a)
 			pts.append(at + out * g)
 			oo.append((out * 0.65 + outs[i0] * 0.8).normalized())
-		o.strip(pts, oo, w * 0.55, 0.0, [0, 1, 3][r.randi_range(0, 2)], c[0], c[1], dark, minf(1.0, dark + 0.30), 0.0, r.randf(), bones, ws, h.eye.y, 0.55)
+		o.strip(pts, oo, w * r.randf_range(0.36, 0.54), r.randf_range(-0.25, 0.25), [1, 3, 4][r.randi_range(0, 2)], c[0], c[1], dark, minf(1.0, dark + 0.30), 0.0, r.randf(), bones, ws, h.eye.y, 0.55)
 
 
 static func _fuzz(o: Strips, h: Head, q: Array, lk: Dictionary, bones: PackedInt32Array, ws: PackedFloat32Array) -> void:

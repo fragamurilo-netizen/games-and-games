@@ -846,13 +846,19 @@ void creator_face(vec4 local, vec4 mask, float px, inout vec3 c, inout float rou
 		float dots = 0.0;
 		for (int k = 0; k < 3; k++) {
 			float f = 210.0 + 135.0 * float(k);
-			vec2 q = local.xy * f + seed * 11.0 + float(k) * 7.7;
+			vec2 bent = local.xy + 0.0016 * vec2(vnoise(local.xy * 170.0 + seed * 3.0), vnoise(local.yx * 170.0 + 4.0)) - 0.0008;
+			float ca = cos(0.7 + float(k) * 1.1);
+			float sa = sin(0.7 + float(k) * 1.1);
+			vec2 q = mat2(vec2(ca, sa), vec2(-sa, ca)) * bent * f + seed * 11.0 + float(k) * 7.7;      // grades giradas: sem fileira
 			vec2 id = floor(q);
 			vec2 o = vec2(hash12(id), hash12(id + 1.9)) * 0.6 + 0.2;
-			float s = 0.10 + 0.16 * hash12(id + 4.4);
-			dots += step(1.02 - 0.72 * fr, hash12(id + 2.7)) * (1.0 - smoothstep(s * 0.35, s, length(fract(q) - o))) * (0.45 + 0.55 * hash12(id + 6.1));
+			float big = hash12(id + 4.4);
+			float s = 0.10 + 0.26 * big * big;
+			// aglomera: há trechos cheios e trechos quase limpos
+			float many = fr * (0.45 + 0.9 * vnoise(local.xy * 75.0 + seed * 17.0));
+			dots += step(1.02 - 0.72 * many, hash12(id + 2.7)) * (1.0 - smoothstep(s * 0.15, s, length((fract(q) - o) * vec2(1.0, 0.75 + 0.5 * hash12(id + 8.2))))) * (0.20 + 0.70 * hash12(id + 6.1));
 		}
-		c *= vec3(1.0) - vec3(0.27, 0.40, 0.48) * clamp(dots, 0.0, 1.0) * area * fine * (0.5 + 0.7 * fr);
+		c *= vec3(1.0) - vec3(0.22, 0.38, 0.50) * clamp(dots, 0.0, 1.0) * area * fine * (0.5 + 0.7 * fr);
 	}
 	// olheira funda, arroxeada
 	float bag = exp(-pow(eye.x / 0.016, 2.0) - pow((eye.y + 0.0145 - eye.x * eye.x * 9.0) / 0.0065, 2.0));
@@ -1002,7 +1008,7 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 	c *= vec3(1.0) + vec3(0.05, -0.10, -0.08) * waterline;
 	float crack = vnoise(vec2(local.x * 1150.0 + 1.5 * vnoise(local.xy * 300.0), local.y * 130.0));
 	float lip_near = 1.0 - smoothstep(0.0005, 0.0020, px);
-	c *= 1.0 - 0.24 * lip * (1.0 - smoothstep(0.12, 0.50, crack)) * lip_near;
+	c *= 1.0 - 0.32 * lip * (1.0 - smoothstep(0.12, 0.50, crack)) * lip_near;
 	// sangue desigual, sombra onde os lábios se encostam e volume claro no meio do de baixo
 	c *= vec3(1.0) + vec3(0.03, -0.09, -0.07) * lip * (vnoise(local.xy * vec2(210.0, 330.0)) - 0.4);
 	float seam = exp(-pow((mp.y - 0.02) / 0.075, 2.0)) * lip;
@@ -1020,8 +1026,9 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 		vec2 cell = local.xy * 195.0 + seed * 14.0;
 		vec2 tile = floor(cell);
 		vec2 center = vec2(hash12(tile), hash12(tile + 1.33)) * 0.66 + 0.17;
-		float spot = 1.0 - smoothstep(0.045, 0.16, length(fract(cell) - center));
-		float freckles = step(0.72, hash12(tile + seed)) * spot * fine * (blush + 0.45 * nose);
+		float grain = hash12(tile + 5.7);
+		float spot = (1.0 - smoothstep(0.02, 0.07 + 0.12 * grain * grain, length(fract(cell) - center))) * (0.15 + 0.6 * hash12(tile + 3.1));
+		float freckles = step(0.80, hash12(tile + seed)) * spot * fine * (blush + 0.45 * nose);
 		c *= vec3(1.0) - vec3(0.32, 0.45, 0.52) * freckles * smoothstep(0.22, 0.69, seed);
 		// Pequenas rugas de expressão laterais nos rostos maduros.
 		float outer = smoothstep(0.01, 0.017, eye.x) * (1.0 - smoothstep(0.018, 0.033, eye.x));
@@ -1030,6 +1037,21 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 		c *= 1.0 - line * 0.23;
 		h -= line * 0.029;
 	}
+	// Poro: furinho irregular no nariz, na bochecha e na testa, mais aberto perto do nariz. Só de perto.
+	vec2 wrap = vec2(atan(local.x, max(local.z + 0.085, 0.004)) * 0.088, local.y);      // desenrola o rosto: de lado o poro não estica
+	float pore_near = (1.0 - smoothstep(0.00028, 0.0010, px)) * face * (1.0 - lip) * (1.0 - lid);
+	if (pore_near > 0.001) {
+		float open = clamp(0.35 + 0.65 * nose + 0.55 * (1.0 - smoothstep(0.010, 0.040, length(p - vec2(0.022, -0.030)))) + 0.2 * forehead, 0.0, 1.0);
+		vec2 q = (wrap + 0.0007 * vec2(vnoise(wrap * 420.0), vnoise(wrap.yx * 420.0 + 9.0))) * 820.0;
+		vec2 id = floor(q);
+		vec2 o = vec2(hash12(id + 0.7), hash12(id + 6.3)) * 0.6 + 0.2;
+		float pore = (1.0 - smoothstep(0.05, 0.20 + 0.22 * hash12(id + 2.9), length(fract(q) - o))) * (0.3 + 0.7 * hash12(id + 4.6));
+		float skinny = vnoise(wrap * 1500.0) * 0.5 + vnoise(wrap * 640.0) * 0.5 - 0.5;
+		c *= vec3(1.0) - vec3(0.13, 0.17, 0.18) * pore * open * pore_near;
+		c *= 1.0 + 0.09 * skinny * pore_near;
+		h -= (0.040 * pore * open - 0.030 * skinny) * pore_near;
+		rough = clamp(rough + (0.10 * pore * open - 0.12 * skinny) * pore_near, 0.3, 0.9);
+	}
 	float beard = clamp(mask.r, 0.0, 1.0);
 	if (beard > 0.001) {
 		// A pele por baixo da barba: sombra azulada e a saída de cada fio. As mechas de verdade são malha
@@ -1037,10 +1059,10 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 		float patchy = vnoise(local.xy * 210.0 + seed * 9.0);
 		vec3 color = pow(face_g.rgb * 0.92, vec3(2.2)) + vec3(0.009, 0.006, 0.004);
 		float cover = smoothstep(0.05, 0.95, beard + (patchy - 0.5) * 0.35);
-		c = mix(c, mix(c * vec3(0.72, 0.70, 0.72), color, 0.42), 0.62 * cover);
-		float near = 1.0 - smoothstep(0.00022, 0.0009, px);
+		c = mix(c, mix(c * vec3(0.72, 0.70, 0.72), color, 0.42), mix(0.30, 0.62, smoothstep(0.55, 0.95, beard)) * cover);
+		float near = 1.0 - smoothstep(0.00030, 0.0012, px);
 		if (near > 0.0) {
-			vec2 q = local.xy * vec2(1250.0, 1000.0);
+			vec2 q = wrap * vec2(1250.0, 1000.0);
 			vec2 id = floor(q);
 			vec2 o = vec2(hash12(id), hash12(id + 2.7)) * 0.56 + 0.22;
 			vec2 e = fract(q) - o;
@@ -1383,7 +1405,8 @@ void fragment() {
 	}
 	if (m == 0) {
 		float hairy = clamp(lt.r, 0.0, 1.0) * float((lay & 4096) != 0);
-		SSS_STRENGTH = 0.52 * (1.0 - hairy);
+		// pele clara espalha mais a luz; na retinta a melanina segura, mas ainda há sangue na borda da sombra
+		SSS_STRENGTH = mix(0.38, 0.58, smoothstep(0.04, 0.40, dot(c, vec3(0.3, 0.6, 0.1)))) * (1.0 - hairy);
 		// orelha, nariz e dedos contra a luz ficam vermelhos
 		SSS_TRANSMITTANCE_COLOR = vec4(0.95, 0.26, 0.13, 1.0);
 	}

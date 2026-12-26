@@ -72,9 +72,11 @@ void fragment() {
 	float rnd = info.x;
 	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float tone = mix(0.5, t.r, 0.35 + 0.65 * fine);
-	c *= 0.66 + 0.70 * tone;
+	// no fio claro o contraste de um para o outro é menor
+	float pale = smoothstep(0.10, 0.42, dot(c, vec3(0.3, 0.6, 0.1)));
+	c *= mix(0.66 + 0.70 * tone, 0.80 + 0.42 * tone, pale);
 	// raiz mais escura (o fio nasce na sombra dos vizinhos), ponta queimada de sol
-	c *= mix(0.70, 1.0, smoothstep(0.0, 0.30, info.y));
+	c *= mix(mix(0.70, 0.90, pale), 1.0, smoothstep(0.0, 0.30, info.y));
 	c = mix(c, c * vec3(1.14, 1.07, 0.98), smoothstep(0.55, 1.0, info.y) * 0.8);
 	float occ = COLOR.a * mix(0.55, 1.0, mix(0.6, t.b, fine));
 	c *= mix(0.42, 1.0, occ);

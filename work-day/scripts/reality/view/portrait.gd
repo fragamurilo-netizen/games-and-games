@@ -206,7 +206,7 @@ func _place(built: Dictionary) -> void:
 	sk.set_bone_pose_rotation(HumanBuilder.CABECA, Quaternion(Vector3.UP, -turn * 0.75) * hq)
 	sk.force_update_all_bone_transforms()
 	var size: Vector2i = _now["size"]
-	_vp.size = size * (2 if maxi(size.x, size.y) <= 512 else 1)
+	_vp.size = size * (2 if maxi(size.x, size.y) <= 760 else 1)
 	var head := _body.transform * (sk.get_bone_global_pose(HumanBuilder.CABECA).origin)
 	var hh := float(j.get("head_h", 0.23))
 	var c := head + Vector3(0, hh * 0.3, hh * 0.25)

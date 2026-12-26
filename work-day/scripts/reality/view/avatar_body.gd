@@ -914,7 +914,7 @@ static func _beard_hair(o: Groom.Strips, skin: MO, detail: Dictionary, J: Dictio
 		tot += (skin.verts[b] - skin.verts[a]).cross(skin.verts[c] - skin.verts[a]).length() * 0.5 * dens
 		sum.append(tot)
 	# por centímetro quadrado de pele: barba cheia pede mechas, a curta pede fios soltos
-	var n := clampi(int(tot * 1e4 * (26.0 if growth > 0.003 else 34.0)), 40, 2600)
+	var n := clampi(int(tot * 1e4 * (26.0 if growth > 0.003 else 74.0)), 40, 2600 if growth > 0.003 else 5200)
 	var out: Array = []
 	var e := 0
 	for i in n:
@@ -1978,7 +1978,7 @@ static func _hair(o: Groom.Strips, skin: MO, P: PackedVector3Array, NS: PackedVe
 	var front := eye_y + (0.0560 + 0.006 * own + (0.002 if man else 0.0)) * k
 	var temple := (0.003 + 0.008 * pow(float(int(lk.badge_code) % 31) / 30.0, 2.0) if man else 0.002) * k
 	var side_y := eye_y - (0.010 if man else 0.002) * k
-	var nape := mouth_y - 0.006 * k
+	var nape := mouth_y + (0.006 if man else -0.006) * k
 	var cz := head.z + 0.01
 	var pd: Dictionary = _parts["pele"]
 	var sv: PackedInt32Array = pd["v"]
@@ -1995,8 +1995,13 @@ static func _hair(o: Groom.Strips, skin: MO, P: PackedVector3Array, NS: PackedVe
 		var az := absf(atan2(p.x - head.x, p.z - cz))
 		# testa arredondada, entrada na têmpora, costeleta na frente da orelha e nuca
 		var line := front + temple * exp(-pow((az - 0.56) / 0.17, 2.0)) - 0.002 * k * exp(-pow(az / 0.12, 2.0))
-		line = lerpf(line, side_y, smoothstep(0.70, 1.20, az))
-		line = lerpf(line, nape, smoothstep(1.85, 2.6, az))
+		line = lerpf(line, side_y, smoothstep(0.64, 1.10, az))
+		if man:      # costeleta: desce na frente da orelha
+			line -= 0.020 * k * exp(-pow((az - 1.13) / 0.11, 2.0))
+		line = lerpf(line, nape, smoothstep(2.0, 2.75, az))
+		# a linha de verdade é irregular: pequenas ondas de poucos milímetros, diferentes de cada lado
+		var saz := atan2(p.x - head.x, p.z - cz)
+		line += (sin(saz * 17.0 + own * 40.0) * 0.0011 + sin(saz * 31.0 + own * 90.0) * 0.0009) * k
 		var d := p.y - line
 		if ear.size() > r and ear[r] > 0.3:
 			d = minf(d, -0.02 * (ear[r] - 0.3) / 0.7 - 0.004)
