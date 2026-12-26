@@ -8,6 +8,7 @@ const Pair = preload("res://scripts/reality/view/pair_motion.gd")
 const React = preload("res://scripts/reality/view/avatar_react.gd")
 const Acts = preload("res://scripts/reality/view/avatar_acts.gd")
 const Gaze = preload("res://scripts/reality/view/avatar_gaze.gd")
+const Feet = preload("res://scripts/reality/view/avatar_feet.gd")
 var bed_edge := {}                  # beirada da cama no referencial do corpo: {p, yaw}; vazio = deita onde está
 const SEATED := ["sentado_triste", "sentado_borda", "jogar_cartas", "sentado_rindo", "sentado_falando"]
 const MOUNT := ["bicicleta"]           # sobe e desce pelo lado, como na cama
@@ -48,6 +49,8 @@ var contacts: Array = []           # alvos de mão deste quadro: {side, at, w}
 var tread := 0.0                   # velocidade da esteira
 var step_turn := 0.0               # giro parado: 0..1, os pés acompanham
 var chair_slide := 0.0             # quanto o corpo ainda está à frente da cadeira (m)
+var feet := Feet.new()              # pé preso no chão e passo de ajuste (ver avatar_feet.gd)
+var last_dt := 0.0
 var _curl_now := Vector2(0.29, 0.29)
 var _shut := 0.0
 var _jaw_x := 0.0
@@ -57,6 +60,9 @@ var _turn_clock := 0.0
 func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	super.setup(skeleton, proportions, seed_v)
 	_personal(seed_v)
+	feet.setup(skeleton, proportions)
+	_ox.resize(BODY)
+	_ov.resize(BODY)
 
 
 ## Jeito próprio: braço, passada, quadril, postura e mão preferida saem da semente.
@@ -80,12 +86,16 @@ func _personal(seed_v: int) -> void:
 func rebase(turn: Quaternion, off: Vector3) -> void:
 	_cur_root = turn * (_rest_root + _cur_root) + off - _rest_root
 	_from_root = turn * (_rest_root + _from_root) + off - _rest_root
+	_cur_rot = _cur_rot.duplicate()
 	_cur_rot[B.RAIZ] = turn * (_cur_rot[B.RAIZ] as Quaternion)
+	_spring = false
+	_raw = []
+	_out2 = []
 	_from_rot[B.RAIZ] = turn * (_from_rot[B.RAIZ] as Quaternion)
 
 
 static func seated(p: String) -> bool:
-	return p in SEATED or HumanAnimator.is_seated_pose(p)
+	return p in SEATED or p != "chorar" and HumanAnimator.is_seated_pose(p)      # aqui se chora em pé
 
 
 # ------------------------------------------------------------------ cinemática
@@ -323,14 +333,21 @@ func update(delta: float) -> void:
 	var hip_h := float(j.get("hip", 0.9))
 	var v := tread if pose == "esteira" else speed
 	var stride := hip_h * 2.7
-	if v <= 2.6:
+	var len_k := 1.0
+	if v > 2.35 and _mocap_ok():
+		stride = MocapClips.cycle("trote") * hip_h / 0.9015
+		len_k = clampf(v / 2.7, 0.8, 1.3)
+	elif _mocap_ok():
+		# devagar o passo encurta e a cadência cai junto; depressa, os dois crescem
+		stride = MocapClips.cycle("andar") * 1.02 * hip_h / 0.9015
+		len_k = clampf(sqrt(maxf(v, 0.0) / 1.2), 0.42, 1.28)
+	else:
 		stride = hip_h * lerpf(1.1, 1.65, clampf(v / 1.6, 0.0, 1.0))
-		if _mocap_ok() and pose == "andar":
-			stride = MocapClips.cycle("andar") * hip_h / 0.9015 * lerpf(0.72, 1.05, clampf(v / 1.4, 0.0, 1.0))
-	stride *= _e("andar_vel", 1.0) * float(style["passo"])
-	_phase = fposmod(_phase + delta * v / maxf(stride, 0.1), 1.0)
+	len_k *= lerpf(1.0, _e("andar_vel", 1.0), 0.6) * float(style["passo"])
+	feet.step_len = lerpf(feet.step_len, len_k, 1.0 - exp(-8.0 * delta))
+	_phase = fposmod(_phase + delta * v / maxf(stride * feet.step_len, 0.1), 1.0)
 	_voice_slow = lerpf(_voice_slow, maxf(voice, 0.0) if talking else 0.0, 1.0 - exp(-4.5 * delta))
-	_walk_k = move_toward(_walk_k, smoothstep(0.03, 0.45, speed) if pose == "andar" else 0.0, delta * 2.5)
+	_walk_k = move_toward(_walk_k, smoothstep(0.03, 0.30, speed) if pose == "andar" else 0.0, delta * 4.0)
 	if action != "":
 		action_t += delta
 		if action_t > action_len:
@@ -338,14 +355,18 @@ func update(delta: float) -> void:
 	var tense := clampf(_e("tension") + stress * 0.5, 0.0, 1.0)
 	gaze.step(look_target, look_w, look_d, look_face, delta, clampf(_e("olhar_vaga", 1.0), 0.4, 1.8), energy, talking, tense)
 	_look_now = gaze.head
+	last_dt = delta
 	var tgt := _compute(pose)
 	var rots: Array = tgt[0]
 	var root: Vector3 = tgt[1]
+	root = _settle(rots, root, delta)
 	if _blend < 1.0:
 		_blend = minf(_blend + delta / _fade, 1.0)
 		var sat := seated(_from_pose)
 		var sit := seated(pose)
-		if (pose in LYING) != (_from_pose in LYING) and pose not in WATER and _from_pose not in WATER:
+		if _soft:
+			pass                      # a mola de _settle já leva de uma pose à outra
+		elif (pose in LYING) != (_from_pose in LYING) and pose not in WATER and _from_pose not in WATER:
 			root = _bed_transition(rots, root, _blend, pose in LYING)
 		else:
 			var k := smoothstep(0.0, 1.0, _blend)
@@ -361,6 +382,11 @@ func update(delta: float) -> void:
 		for b: int in [B.PE_E, B.PE_D]:
 			low = minf(low, fk(rots, root, b).origin.y)
 		root.y += maxf(0.0, 0.055 - low)
+	_out2 = _cur_rot
+	if lod <= 1:
+		root = feet.apply(rots, root, _rest_root, pose, _walk_k if pose == "andar" else 0.0, delta)
+	else:
+		feet.reset()
 	_cur_rot = rots
 	_cur_root = root
 	for i in rots.size():
@@ -373,6 +399,120 @@ func update(delta: float) -> void:
 	elif not _face_rested:
 		_face_rest_pose()
 		_fingers(1.0)
+
+
+# ------------------------------------------------------------------ inércia
+
+const BODY := 19                   # ossos do corpo; rosto e dedos têm a própria suavização
+## Quem chega primeiro: o tronco puxa, o braço vem atrás e a mão por último.
+const PACE := [1.1, 1.15, 1.1, 1.0, 0.95, 1.0, 0.92, 0.84, 0.74, 1.0, 0.92, 0.84, 0.74, 1.05, 1.0, 1.0, 1.05, 1.0, 1.0]
+var _soft := false                 # esta troca de pose é por inércia, não por mistura de duas poses paradas
+var _spring := false
+var _ox: Array[Vector3] = []       # quanto cada junta ainda está longe da pose (vetor de rotação) e a que velocidade
+var _ov: Array[Vector3] = []
+var _oroot := Vector3.ZERO
+var _oroot_v := Vector3.ZERO
+var _w := 9.0
+var _raw: Array = []               # pose pedida no quadro passado e no anterior
+var _raw2: Array = []
+var _raw_root := Vector3.ZERO
+var _out2: Array = []              # pose entregue dois quadros atrás
+var _root2 := Vector3.ZERO
+var _swap := false                 # acabou de trocar de pose
+
+
+static func _rv(q: Quaternion) -> Vector3:
+	if q.w < 0.0:
+		q = -q
+	var v := Vector3(q.x, q.y, q.z)
+	var n := v.length()
+	return v * (2.0 * atan2(n, q.w) / n) if n > 1e-6 else v * 2.0
+
+
+static func _qv(v: Vector3) -> Quaternion:
+	var a := v.length()
+	return Quaternion(v / a, a) if a > 1e-5 else Quaternion.IDENTITY
+
+
+## Famílias com caminho próprio (cadeira, cama, chão, água): a mistura antiga conhece o percurso.
+static func _routed(from: String, to: String) -> bool:
+	return seated(from) != seated(to) or (from in LYING) != (to in LYING) or (from in Acts.CHAO) != (to in Acts.CHAO) or (from in MOUNT) != (to in MOUNT) or (from in WATER) != (to in WATER)
+
+
+func set_pose(p: String, fade := 0.25) -> void:
+	if p == pose:
+		return
+	var was := pose
+	super.set_pose(p, fade)
+	_soft = not _routed(was, p)
+	_swap = true
+	_w = 5.2 / maxf(fade, 0.2)
+	if p == "andar" and was not in WATER:
+		# sai com a perna que está livre do peso
+		_phase = 0.10 if support_motion.side > 0.0 else 0.60
+		feet.step_len = 0.55
+
+
+## Nenhuma junta pula. A cada quadro compara a pose pedida com a anterior; se ela saltou (troca de pose, de gesto, de
+## jeito de sentar), o salto vira uma distância que uma mola sem rebote consome, partindo da velocidade que o corpo tinha.
+func _settle(rots: Array, root: Vector3, dt: float) -> Vector3:
+	var now := rots.slice(0, BODY)
+	var hit := false
+	if _swap:
+		hit = _soft
+		if not _soft:
+			_spring = false
+	elif dt > 0.0 and _raw.size() == BODY and _raw2.size() == BODY:
+		var slack := 1.0 + clampf(dt * 60.0 - 1.0, 0.0, 4.0)
+		for i in BODY:
+			var a0 := 1.0 - absf((now[i] as Quaternion).dot(_raw[i]))
+			if a0 > 0.00093 * slack * slack:      # mais de 5 graus num sessenta avos de segundo
+				var a1 := 1.0 - absf((_raw[i] as Quaternion).dot(_raw2[i]))
+				if sqrt(a0) > sqrt(maxf(a1, 0.0)) * 1.5 + 0.030 * slack:
+					hit = true
+					if i == 0 and a0 > 0.12:
+						_w = 2.6              # virar o corpo na cama leva tempo
+						break
+					_w = minf(_w if _spring else 8.0, 8.0) if i > 0 else 5.0
+		if not hit and root.distance_to(_raw_root) > 0.03 * slack:
+			hit = true
+			_w = 6.0
+	if hit and dt > 0.0:
+		var calm := _swap or _raw2.size() != BODY or _raw.size() != BODY
+		for i in BODY:
+			_ox[i] = _rv((_cur_rot[i] as Quaternion) * (now[i] as Quaternion).inverse())
+			var v := _rv((_cur_rot[i] as Quaternion) * (_out2[i] as Quaternion).inverse()) / dt if _out2.size() > i else Vector3.ZERO
+			if not calm:
+				v -= _rv((_raw[i] as Quaternion) * (_raw2[i] as Quaternion).inverse()) / dt
+			_ov[i] = v.limit_length(7.0)
+		_oroot = _cur_root - root
+		_oroot_v = ((_cur_root - _root2) / dt).limit_length(1.2) if calm else Vector3.ZERO
+		_spring = true
+	_raw2 = _raw
+	_raw = now
+	_raw_root = root
+	_root2 = _cur_root
+	_swap = false
+	if not _spring:
+		return root
+	var live := false
+	for i in BODY:
+		var w: float = _w * PACE[i]
+		var e := exp(-w * dt)
+		var x := _ox[i]
+		var j1: Vector3 = (_ov[i] + x * w) * dt
+		_ov[i] = (_ov[i] - j1 * w) * e
+		x = (x + j1) * e
+		_ox[i] = x
+		if x.length_squared() > 0.00001:
+			live = true
+			rots[i] = (_qv(x) * (rots[i] as Quaternion)).normalized()
+	var er := exp(-_w * dt)
+	var jr := (_oroot_v + _oroot * _w) * dt
+	_oroot_v = (_oroot_v - jr * _w) * er
+	_oroot = (_oroot + jr) * er
+	_spring = live or _oroot.length() > 0.001
+	return root + _oroot
 
 
 ## Deitar passa por sentar na cama; levantar faz o caminho de volta.
@@ -414,6 +554,13 @@ func _bed_transition(rots: Array, root: Vector3, k: float, lying: bool) -> Vecto
 
 func snap_pose(p: String) -> void:
 	super.snap_pose(p)
+	_spring = false
+	_swap = false
+	_soft = false
+	_raw = []
+	_raw2 = []
+	_out2 = []
+	feet.reset()
 	if look_w > 0.25:
 		gaze.fix = look_target
 	gaze.head = gaze.fix * 0.7
@@ -455,7 +602,7 @@ func _compute(p: String) -> Array:
 		var hs := 1 if door.x > 0.0 else -1
 		reach(r, root, hs, door, Vector3(-0.15 * hs, 0.55, 0.8), Vector3(0, -0.1, 1), Vector3(hs, -0.8, -0.3), smoothstep(0.0, 1.0, door_w), false)
 		r[B.PEITO] *= qy(-7.0 * hs * door_w)
-	if step_turn > 0.01 and p in ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir"]:
+	if step_turn > 0.01 and lod > 1 and p in ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir"]:
 		# girando no lugar: levanta um pé de cada vez em vez de rodar feito pião
 		for s: int in [1, -1]:
 			var up := maxf(0.0, sin(_turn_clock * TAU + (0.0 if s == 1 else PI))) * step_turn
@@ -544,6 +691,18 @@ func _feelings(r: Array, root: Vector3, p: String) -> Vector3:
 		r[B.PEITO] *= qz(0.5 * sin(t * 37.0) * tr)
 		r[B.CABECA] *= qy(0.8 * sin(t * 33.0) * tr)
 	return root
+
+
+## Correr de verdade usa o trote captado; o de conta fica para quem não tem o clipe.
+func _locomotion(r: Array, p: String) -> Vector3:
+	if p == "esgueirar" or not _mocap_ok() or not MocapClips.has("trote"):
+		return super._locomotion(r, p)
+	var rt := mocap.sample("trote", _phase * MocapClips.length("trote"), r, 1.0)
+	r[B.COLUNA] *= qx(3.0)
+	var arm := _e("andar_braco", 1.0) * lerpf(0.8, 1.1, clampf(float(style["braco"]) - 0.5, 0.0, 1.0))
+	for b: int in [B.BRACO_E, B.BRACO_D]:
+		r[b] = Quaternion.IDENTITY.slerp(r[b], clampf(arm, 0.5, 1.2))
+	return Vector3(rt.x * 0.6, rt.y * 0.8 + 0.01, 0.0)
 
 
 # ------------------------------------------------------------------ rosto e mãos
