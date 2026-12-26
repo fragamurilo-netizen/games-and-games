@@ -835,9 +835,46 @@ func _score(i: int, g: int, why: String) -> void:
 
 # ------------------------------------------------------------------ solo
 
+## O instante depois da queda não é parado: quem caiu perde o ar, encolhe as pernas e protege o pescoço; quem derrubou
+## respira, ajeita a pegada e joga o peso por cima.
+func _no_chao() -> void:
+	if mv.is_empty() or st_t <= 0.0:
+		return
+	var k: Array = (mv[1] as Array)[-1]
+	var T := home[0] if atk == 0 else away[0]
+	var U := away[0] if atk == 0 else home[0]
+	var a := (k[1] as Dictionary).duplicate()
+	var b := (k[2] as Dictionary).duplicate()
+	var e := smoothstep(0.05, 0.5, st_t)
+	var f := sin(t * 5.2)                       # respiração curta de quem acabou de fazer força
+	a["spine"] = (a.get("spine", Vector3.ZERO) as Vector3) + Vector3(3.5 * f + 5.0 * e, 3.0 * sin(t * 2.3) * e, 0)
+	a["hip"] = (a["hip"] as Vector3) + Vector3(0.018 * sin(t * 2.9) * e, -0.012 * e + 0.008 * f, 0.03 * e)
+	for h: String in ["hl", "hr"]:
+		if a.has(h):
+			a[h] = (a[h] as Vector3) + Vector3(0.02 * sin(t * 3.7 + (0.0 if h == "hl" else 2.0)), 0.015 * f, 0.02 * e) * e
+	b["spine"] = (b.get("spine", Vector3.ZERO) as Vector3) + Vector3(7.0 * e + 3.0 * f, 5.0 * sin(t * 3.1) * e, 0)
+	b["head"] = (b.get("head", Vector3.ZERO) as Vector3) + Vector3(12.0 * e, 10.0 * sin(t * 2.1) * e, 0)
+	for l: Array in [["tl", "kl", 0.0], ["tr", "kr", 2.2]]:
+		if b.has(l[0]):
+			var w := sin(t * 4.1 + float(l[2]))
+			b[l[0]] = (b[l[0]] as Vector3) + Vector3((13.0 + 9.0 * w) * e, 3.0 * w * e, 0)
+			b[l[1]] = float(b.get(l[1], 20.0)) + (20.0 + 13.0 * w) * e
+	for m: Array in [["al", "el", 0.7], ["ar", "er", 2.6]]:
+		if b.has(m[0]):
+			var w := sin(t * 3.3 + float(m[2]))
+			b[m[0]] = (b[m[0]] as Vector3) + Vector3((22.0 + 10.0 * w) * e, (-14.0 + 5.0 * w) * e, 0)
+			b[m[1]] = float(b.get(m[1], 20.0)) + (32.0 + 12.0 * w) * e
+	_put(T, atk == 1)
+	_put(U, atk == 1)
+	T.set_rig(_hs(T, a), 0.1)
+	U.set_rig(_hs(U, b), 0.1)
+
+
 ## Depois da queda: segue para o solo ou o árbitro manda levantar.
 func _floor(dt: float) -> void:
 	_run_clock(dt)
+	if draw_anim:
+		_no_chao()
 	if can_solo:
 		if judo:
 			if atk == 0:

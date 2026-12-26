@@ -536,8 +536,11 @@ func _ai_owner(dt: float) -> void:
 		m.data["dec"] = float(m.data["dec"]) - dt
 		var ru: Mover = M[1 - off][0]
 		var away_v := m.p - ru.p
-		m.go(m.p + (Vector3(signf(away_v.x + 0.01), 0, -dz(off) * 0.4) * 2.0 if away_v.length() < 3.6 else Vector3.ZERO), 4.4)
-		m.face = m.p + Vector3(0, 0, dz(off) * 5.0)
+		if away_v.length() < 3.6:
+			m.go(m.p + Vector3(signf(away_v.x + 0.01), 0, -dz(off) * 0.4) * 2.0, 4.4)
+			m.face = m.p + Vector3(0, 0, dz(off) * 5.0)
+		else:
+			_bolso(m)
 		if float(m.data["dec"]) <= 0.0:
 			m.data["dec"] = 0.25
 			var b := _best()
@@ -550,12 +553,31 @@ func _ai_owner(dt: float) -> void:
 		m.data["cool"] = 2.0
 
 
+## Lançador com a bola na mão: recua três passos depois do centro, arma a base e fica vivo nos pés, varrendo o campo com
+## os olhos de um recebedor para o outro. Parado de verdade, ninguém fica.
+func _bolso(m: Mover) -> void:
+	var g := dz(off)
+	var v := Vector3.ZERO
+	if snap_t < 1.0:
+		v = Vector3(0, 0, -g * 3.4 * (1.0 - smoothstep(0.65, 1.0, snap_t)))
+	else:
+		var u := snap_t - 1.0
+		v = Vector3(0.95 * sin(u * 3.1), 0, g * 0.55 * sin(u * 2.2 + 0.6))
+	m.go(m.p + v * 0.6, maxf(0.4, v.length()))
+	var alvo: Mover = M[off][1 + int(snap_t / 0.65) % (M[off].size() - 1)]
+	m.face = m.p + (alvo.p - m.p).normalized() * 3.0 + Vector3(0, 0, g * 3.0)
+	m.watch = alvo.p + Vector3(0, 1.5, 0)
+
+
 func _user(dt: float) -> void:
 	if own != null and own == ctl and own == M[off][0] and not thrown:
 		var d := _wdir()
-		if pend.is_empty():
-			own.go(own.p + d * 3.0 if d.length() > 0.2 else own.p, 4.6)
-		own.face = own.p + Vector3(d.x * 1.5, 0, dz(0) * 5.0)
+		if pend.is_empty() and d.length() <= 0.2:
+			_bolso(own)
+		else:
+			if pend.is_empty():
+				own.go(own.p + d * 3.0, 4.6)
+			own.face = own.p + Vector3(d.x * 1.5, 0, dz(0) * 5.0)
 		for i in range(1, 5):
 			if Ctl.hit(BTN[i]):
 				_pass_to(own, M[0][i])
