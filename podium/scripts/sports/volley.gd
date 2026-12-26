@@ -37,6 +37,7 @@ var directed := false               # gesto no analógico direito guarda a mira 
 var blk := [[], []]                # bloqueadores: {m, tc}
 var my_blk: Mover
 var serve_u := 0.0
+var serve_w := 0.0                 # quanto o saque já esperou o sacador chegar
 var ring_u := -1.0
 var ring_lab := ""
 var rally := 0
@@ -319,6 +320,7 @@ func _new_point() -> void:
 	st = "saque"
 	st_t = 0.0
 	serve_u = 0.0
+	serve_w = 0.0
 	rally = 0
 	touch = 0
 	nx = {}
@@ -392,7 +394,7 @@ func _shape(fase: String) -> void:
 				"saque":
 					base = _home(s, i)
 					if s == server and i == srv:
-						base = Vector2(1.8, HL + (1.3 if not beach else 1.0))
+						base = Vector2(1.8, HL + (3.0 if not beach else 2.5))      # recuado, para a corrida do saque em suspensão
 					elif s == server:
 						base = (DEF2[0] if beach else _def(s, i))
 				"ataque0", "ataque1":
@@ -694,12 +696,19 @@ func _serve() -> void:
 		if server == 0 and Ctl.hit("l"):
 			bcall[0] = CALLS[(CALLS.find(bcall[0]) + 1) % 3]
 			hud.pop(CALL_TXT[bcall[0]], Hud.TEAL, Vector2(hud.W * 0.5, hud.H * 0.24), 0.9)
+	if st_t >= 0.7 and st_t < 1.0 and serve_w < 2.4 and not (m.at_goal(0.35) and m.v.length() < 0.9):
+		# só lança a bola depois de chegar ao fundo e se virar para a quadra
+		serve_w += st_t - 0.7
+		st_t = 0.7
 	if st_t < 1.0:
 		press_t = -9.0
 		bp = m.a.palm(0) + Vector3(0, 0.12, 0)
 		return
 	serve_u = (st_t - 1.0) / 0.95
 	var power := serve_u
+	if m.k < 0.0 and serve_u <= 0.45:
+		# lança a bola para a frente e corre atrás dela: três passos até o salto, sem pisar na linha
+		m.go(W(server, Vector2(1.8, HL + (1.15 if not beach else 0.95))), 5.6)
 	if m.k < 0.0 and serve_u > 0.45:
 		m.hands = 1
 		m.act(_spike_keys, 0.0, 0.9, null, 0.35, 0.35 / 0.52)

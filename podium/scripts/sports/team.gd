@@ -72,6 +72,7 @@ const REG := {
 ## Distância da bola (m) em que cada um volta à guarda. Mais longe que isso, o atleta fica à vontade (Vida).
 const PERTO := {"futebol": 19.0, "handebol": 8.0, "basquete": 9.0, "3x3": 8.5, "rugby": 13.0, "flag": 12.0, "futsal": 8.5, "areia": 9.5}
 var vida: Vida
+static var novato := false          # testes: o robô joga como quem começa (corre para o gol e passa quando aperta)
 var tat := Tatica.new(self)
 var _pico := 0.0
 const Five := preload("res://scripts/sports/five_a_side.gd")
@@ -2544,6 +2545,8 @@ func _challenge(m: Mover, slide: bool) -> void:
 		ch *= byd(0.6, 0.93, 1.08)
 	else:
 		ch *= byd(1.3, 0.98, 0.86) if m == ctl else 0.75
+		# bola na mão ou na rede do taco não sai com qualquer encostada: o rival precisa conseguir armar e finalizar
+		ch *= float({"handebol": 0.5, "lacrosse": 0.75}.get(kind, 1.0))
 	if tat.serve() and (m != ctl or Ctl.bot_on):
 		ch *= float(tat.P["rouba"])
 		# de costas para o marcador, o corpo protege a bola
@@ -3371,6 +3374,13 @@ func _step_one(m: Mover, dt: float) -> void:
 			m.v = direction*velocity
 			m.go(m.p+direction,velocity)
 			m.face = m.p + direction
+	if tat.serve() and st == "jogo" and not m.air() and not m.data.has("deslize") and (m != ctl or Ctl.bot_on or Ctl.dir.length() < 0.2):
+		# quem corre para a linha sente a linha: vai tirando a velocidade de lado antes de pisar fora
+		var fora := m.v.x * signf(m.p.x)
+		if fora > 0.0:
+			var cabe := sqrt(2.0 * 7.5 * maxf(0.0, HW - 0.45 - absf(m.p.x)))
+			if fora > cabe:
+				m.v.x = signf(m.p.x) * move_toward(fora, cabe, 26.0 * dt)
 	m.step(dt, draw_anim)
 	m.acc = acceleration
 	if m.data.has("deslize"):
@@ -4030,7 +4040,7 @@ func _bot(dt: float) -> void:
 			Ctl.bot_dir = Vector2(0.3, 1)
 			Ctl.bot_btn["a"] = own_t > 0.8
 			return
-		if tat.serve():
+		if tat.serve() and not novato:
 			_bot_pensa(m, dt)
 			return
 		var g := goal_of(0)

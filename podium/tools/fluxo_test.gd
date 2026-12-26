@@ -130,8 +130,10 @@ func _run(id: String, a: Dictionary) -> void:
 				posses.append(posse_t)
 				seq.append(posse_p)
 				fim_posse["finalizou" if chutou else "parou"] += 1
+				if chutou:
+					onde[["eu", "rival"][posse_s] + " finalizou"] = int(onde.get(["eu", "rival"][posse_s] + " finalizou", 0)) + 1
 				if not chutou:
-					var kp := "%s->%s" % [fase_ant, str(s.kick.get("tipo", s.st)) + ("" if int(s.kick.get("s", -1)) != posse_s else " a favor")]
+					var kp := "%s %s->%s" % [["eu", "rival"][posse_s], fase_ant, str(s.kick.get("tipo", s.st)) + ("" if int(s.kick.get("s", -1)) != posse_s else " a favor")]
 					onde[kp] = int(onde.get(kp, 0)) + 1
 			chutou = false
 			posse_s = -1
@@ -159,8 +161,10 @@ func _run(id: String, a: Dictionary) -> void:
 						posses.append(posse_t)
 						seq.append(posse_p)
 						fim_posse["finalizou" if chutou else "perdeu"] += 1
-						if not chutou:
-							var kk := fase_ant + (" passe" if passou else " roubo")
+						if chutou:
+							onde[["eu", "rival"][posse_s] + " finalizou"] = int(onde.get(["eu", "rival"][posse_s] + " finalizou", 0)) + 1
+						else:
+							var kk: String = ["eu ", "rival "][posse_s] + fase_ant + (" passe" if passou else " roubo")
 							onde[kk] = int(onde.get(kk, 0)) + 1
 					chutou = false
 					posse_s = int(s.own.data["s"])

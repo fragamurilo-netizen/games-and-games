@@ -418,7 +418,7 @@ func _ai(dt: float) -> void:
 	if not armado:
 		# entra e sai da distância, mostra a lâmina, espera o outro errar o passo
 		f["mv"] = 1.0 if g < want - 0.25 else (-0.8 if g > want + 0.25 else [-0.7, 0.7, 0.0][rng.randi() % 3])
-		if g < 2.75 and rng.randf() < 0.07:
+		if g < 2.75 and rng.randf() < 0.025:
 			_act(1, "finta", ln)
 		elif g < 2.15 and rng.randf() < 0.35:
 			f["prep"] = 0.0
@@ -426,7 +426,7 @@ func _ai(dt: float) -> void:
 	if g < 2.5 and rng.randf() < 0.06 + 0.12 * L:
 		_act(1, "finta", ln)
 		f["plan"] = 0.36
-	elif g < 2.42 + float(LINES[ln][1]) and rng.randf() < 0.15 + 0.24 * L:
+	elif g < 2.42 + float(LINES[ln][1]) and rng.randf() < 0.13 + 0.20 * L:
 		_act(1, "afundo", ln)
 		f["prep"] = rng.randf_range(0.7, 2.4)
 	elif g < 3.1 and rng.randf() < 0.03 + 0.05 * L:
@@ -753,14 +753,14 @@ func _bot(dt: float) -> void:
 		Ctl.bot_btn["b"] = true
 		# lê a linha em três quartos das vezes
 		Ctl.bot_dir.y = float(int(o["line"])) if z > 0.25 else [1.0, 0.0, -1.0][int(t * 7.0) % 3]
-	elif float(f.get("prep", 0.0)) > 0.0:
+	elif float(f.get("prep", 0.0)) > 0.0 and not (g < 2.35 and float(o["mv"]) > 0.0):
 		f["prep"] = float(f["prep"]) - dt
-		var quer := 2.8 + 0.3 * sin(t * 2.1 + 1.0)
+		var quer := 2.95 + 0.25 * sin(t * 2.1 + 1.0)
 		Ctl.bot_dir.x = clampf((g - quer) * 2.5, -1.0, 1.0)
 		if g < 2.1:
 			f["prep"] = 0.0
-	elif g < 2.4 and int(t * 60) % 40 == 0:
-		f["prep"] = 0.8 + 1.6 * z
+	elif g < 2.5 and int(t * 60) % 14 == 0:
+		f["prep"] = 0.4 + 1.0 * z
 		_bot_attack([0.0, 1.0, -1.0, 0.0, 1.0][int(t * 0.9) % 5], 0.04 if z > 0.7 else 0.25)
 
 

@@ -112,7 +112,7 @@ func aceita(q: float) -> float:
 		return 1.0
 	if q > 0.72:
 		return 1.0            # cara a cara ninguém espera
-	var k := clampf(0.62 * t_ataque / float(P["pac"]) + 0.38 * passes / maxf(float(P["minp"]), 1.0), 0.0, 1.0)
+	var k := clampf(0.62 * t_ataque / float(P["pac"]) + 0.38 * passes / maxf(float(P["minp"]), 1.0) + (0.22 if lado == 1 and jogo.kind == "handebol" else 0.0), 0.0, 1.0)
 	return lerpf(0.08, 1.0, k * k)
 
 
@@ -138,6 +138,8 @@ func pensa(m: Mover) -> Dictionary:
 	var fome := 1.0
 	if g.kind in ["futebol", "hoquei", "lacrosse"]:
 		fome = g.byd(1.3, 1.7, 2.0) if s == 1 else 1.7
+	elif g.kind == "handebol" and s == 1:
+		fome = g.byd(1.2, 1.9, 2.4)     # o rival finalizava uma em cada oito posses e o jogo ficava fácil
 	if q > 0.0 and rng.randf() < q * aceita(q) * fome * lerpf(0.75, 1.25, g.skill(m)):
 		return {"acao": "chuta"}
 	if not m.data.has("solta"):
