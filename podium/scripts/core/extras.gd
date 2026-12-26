@@ -41,7 +41,7 @@ static func _odds(kind: String) -> Dictionary:
 
 static func _rng(p: Dictionary, salt: int) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
-	r.seed = int(p.get("semente", 1)) * 7919 + salt
+	r.seed = int(p.get("visual", p.get("semente", 1))) * 7919 + salt
 	return r
 
 

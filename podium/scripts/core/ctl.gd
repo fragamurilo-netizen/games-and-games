@@ -251,6 +251,7 @@ static func poll(dt := 1.0 / 60.0) -> void:
 			_now["r"] = _now["r"] or _pad_on(RT)
 		_now["guide"] = _key([KEY_TAB]) or _pad_on(JOY_BUTTON_BACK)
 		_now["retry"] = _key([KEY_R]) or _pad_on(JOY_BUTTON_X)
+		_now["expression"] = _key([KEY_N]) or _pad_on(JOY_BUTTON_LEFT_STICK)
 		_now["cam"] = _key([KEY_V]) or _pad_on(JOY_BUTTON_RIGHT_STICK)
 		_now["ok"] = _key([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]) or _pad_on(JOY_BUTTON_A)
 		_now["back"] = _key([KEY_ESCAPE, KEY_BACKSPACE]) or _pad_on(JOY_BUTTON_B)
@@ -414,10 +415,14 @@ static func glyph(b: String) -> Dictionary:
 	if ar.has(b):
 		return {"k": "seta", "t": ar[b]}
 	if not pad:
-		var t: String = {"ok": "Enter", "retry": "R", "guide": "Tab", "back": "Esc", "dir": "WASD", "mouse": "Mouse"}.get(b, "")
+		var t: String = {"ok": "Enter", "cam": "V", "expression": "N", "retry": "R", "guide": "Tab", "back": "Esc", "dir": "WASD", "mouse": "Mouse"}.get(b, "")
 		return {"k": "tecla", "t": t if t != "" else key_name(keys[b][0])}
 	if b == "dir" or b == "mouse":
 		return {"k": "alavanca", "t": "L" if b == "dir" else "R"}
+	if b == "expression":
+		return pad_glyph(JOY_BUTTON_LEFT_STICK)
+	if b == "cam":
+		return pad_glyph(JOY_BUTTON_RIGHT_STICK)
 	if b == "guide":
 		return pad_glyph(JOY_BUTTON_BACK)
 	if b == "retry":

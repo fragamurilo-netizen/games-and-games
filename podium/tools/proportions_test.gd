@@ -44,7 +44,31 @@ func measure(spec: Dictionary, label: String) -> void:
 	check(arm / h >= 0.26 and arm / h <= 0.35, label + " braço")
 	check(leg / h >= 0.42 and leg / h <= 0.55, label + " perna")
 	check(thigh / leg >= 0.38 and thigh / leg <= 0.62, label + " joelho")
+	# Abertura antes do ajuste de escala da piscada no shader.
+	var gap := (vertices[FineHead.LID_UP].y - vertices[FineHead.LID_DOWN].y) * 1.75 / h
+	check(gap > 0.004 and gap < 0.020, label + " abertura das pálpebras")
 	models += 1
+
+
+## Isola os traços do retrato. Com a mesma base, a geometria deve mudar,
+## mas o encaixe dos olhos e o esqueleto precisam continuar no lugar.
+func portraits() -> void:
+	for id: String in ["100m", "volei_f"]:
+		var spec: Dictionary = Roster.person(Roster.event(id), "BRA", 1)["spec"]
+		var original := AthleteBody._shape(spec)
+		var base: PackedVector3Array = original[0]
+		var other := spec.duplicate(true)
+		other.erase("retrato")  # ficha de uma edição anterior
+		var reference := AthleteBody._shape(other)
+		var neutral: PackedVector3Array = reference[0]
+		var delta := 0.0
+		for i in FineHead._face_points:
+			delta = maxf(delta, base[i].distance_to(neutral[i]))
+		check(delta > 0.0005 and delta < 0.02, id + " relevo do rosto")
+		for i in [FineHead.LID_UP, FineHead.LID_DOWN]:
+			check(base[i].is_equal_approx(neutral[i]), id + " encaixe da pálpebra")
+		check(original[1] == reference[1], id + " juntas deslocadas pelo retrato")
+		check(base == AthleteBody._shape(spec)[0], id + " rosto diferente ao remontar")
 
 
 ## Testa camisa, calção e cós nos dois uniformes de todos os países.
@@ -72,6 +96,7 @@ func wardrobe() -> void:
 func _ready() -> void:
 	AthleteBody.warm_up()
 	wardrobe()
+	portraits()
 	var countries := ["BRA", "GRE", "JPN", "USA", "AUS", "GBR", "NZL", "CAN"]
 	for ev: Dictionary in DB.sports:
 		var id := str(ev["id"])
@@ -81,6 +106,9 @@ func _ready() -> void:
 			var p := Roster.person(ev, cod, sd)
 			var spec: Dictionary = p["spec"]
 			check(int(spec["idade"]) >= 18 and p == Roster.person(ev, cod, sd), id + " ficha ou sorteio")
+			var style: String = spec["cabelo"]
+			check(style == "careca" or style in AthleteBody.FIOS or style in AthleteBody.CUTS
+				or style in AthleteBody.HAIRS, id + " corte desconhecido " + style)
 			builds[hash(spec["porte"])] = true
 			profiles += 1
 			if sd < 2:

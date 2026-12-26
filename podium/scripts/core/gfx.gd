@@ -55,6 +55,18 @@ static func _rescale(vp: Viewport) -> void:
 	vp.scaling_3d_scale = scale
 
 
+## Passe final antes dos elementos de interface. Abaixo de Alta o jogo
+## preserva o orçamento de resolução e não copia a tela para esta etapa.
+static func broadcast_grade() -> ColorRect:
+	var plane := ColorRect.new()
+	plane.set_anchors_preset(Control.PRESET_FULL_RECT)
+	plane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grade := ShaderMaterial.new()
+	grade.shader = preload("res://assets/shaders/broadcast.gdshader")
+	plane.material = grade
+	return plane
+
+
 func _init() -> void:
 	name = "Gfx"
 	process_mode = Node.PROCESS_MODE_ALWAYS

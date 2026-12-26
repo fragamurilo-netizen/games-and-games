@@ -189,41 +189,88 @@ static func visor(a: Athlete, c := Color.WHITE) -> Node3D:
 	return a.attach(4, b.node())
 
 
+## Prova do uniforme no editor. Na partida, a modalidade controla as
+## trocas de equipamento (por exemplo, de boné para capacete na rebatida).
+static func preview_kit(a: Athlete, kind: String) -> void:
+	var c: Color = a.kit.get("top_col", Color.WHITE)
+	match kind:
+		"beisebol", "cricket", "arbitro":
+			helmet(a, "bone", c.darkened(0.16))
+		"ciclismo": helmet(a, "bike", c)
+		"hipismo": helmet(a, "hipismo", Color("#15151c"))
+		"skate": helmet(a, "skate", c)
+		"esgrima": helmet(a, "esgrima")
+		"colete":
+			helmet(a, "skate", a.kit.get("top_col2", Color.WHITE))
+			vest(a, c)
+		"vela": vest(a, Hud.CORAL)
+		"dobok":
+			helmet(a, "boxe", Color("#bc2030"))
+			vest(a, Color("#bc2030"))
+		"natacao": goggles(a)
+		"goleiro": keeper_gloves(a)
+		"boxe", "boxe_azul":
+			boxing_pair(a, c)
+
+
 static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 	var b := Build.new()
 	var hd: Vector3 = a.gp[4]
 	var top := a.height() - hd.y
 	var r := top * 0.48
 	var o := Vector3(0, top * 0.62, 0.012)
+	var crown: Vector3 = a.body["L"].get("copa", Vector3(1.08 * r, o.y - 0.20 * r, o.z - 0.20 * r))
 	match kind:
 		"bone":
 			# boné de tecido: copa justa, aba curva e botão
 			b.color(c, 0.9)
-			o += Vector3(0, -r * 0.26, -r * 0.16)
-			r *= 1.08
+			r = crown.x
+			o = Vector3(0, crown.y - r * 0.08, crown.z)
 			var pc: Array = []
 			for i in 9:
 				var t := deg_to_rad(lerpf(-6, 90, i / 8.0))
 				pc.append([cos(t) * r * 1.16, sin(t) * r * 1.12])
 			b.at(Transform3D(Basis(Vector3.RIGHT, -0.04), o + Vector3(0, r * 0.08, 0)))
-			b.lathe(Vector3.ZERO, pc, 24, Vector3(0.94, 0.99, 1.20))
+			b.lathe(Vector3.ZERO, pc, 36, Vector3(0.94, 0.99, 1.20))
+			# Seis gomos, pespontos, ilhoses de ventilação e botão da copa.
+			for j in 6:
+				var arc := TAU * j / 6.0
+				var seam: Array = []
+				var radial := Vector3(sin(arc) * 0.94, 0.0, cos(arc) * 1.20)
+				for p: Array in pc:
+					seam.append(radial * float(p[0]) + Vector3.UP * float(p[1]) * 0.99)
+				b.color(c.darkened(0.15), 0.95)
+				b.tube(seam, r * 0.013, 4)
+				var angle := arc + TAU / 12.0
+				var v := Vector3(sin(angle) * 0.94, 0.0, cos(angle) * 1.20)
+				var eyelet := (v * 0.785 + Vector3.UP * 0.812) * r
+				b.color(c.darkened(0.60), 0.87)
+				b.ball(eyelet, r * 0.029, 6)
+			b.color(c.darkened(0.14), 0.9)
+			b.ball(Vector3(0, r * 1.11, 0), r * 0.074, 10, Vector3(1, 0.5, 1))
 			b.at(Transform3D.IDENTITY)
-			b.color(c.darkened(0.3), 0.9)
-			b.ball(o + Vector3(0, r * 1.13, -r * 0.16), r * 0.07, 8)
+			b.color(c.darkened(0.24), 0.84)
 			_brim(b, o, r)
 		"bike", "skate", "hipismo", "beisebol", "cricket":
 			b.color(c, 0.35)
-			var sc := (Vector3(0.93, 0.98, 1.20) if kind != "bike" else Vector3(0.95, 1.02, 1.30)) if kind != "skate" else Vector3(0.92, 0.99, 1.12)
+			var sc := Vector3(0.94, 0.96, 1.19) if kind != "bike" else Vector3(0.95, 1.02, 1.30)
 			# o crânio fica atrás do eixo da cabeça: casco centrado nele e folgado para o cabelo caber
-			o += Vector3(0, -r * 0.20, -r * 0.20)
-			r *= 1.08
+			r = crown.x
+			o = Vector3(0, crown.y + r * 0.17, crown.z)
 			var prof: Array = []
 			for i in 11:
-				var t := deg_to_rad(lerpf(-20 if kind == "bike" else -24, 90, i / 10.0))
+				var t := deg_to_rad(lerpf(-16.5, 90, i / 10.0))
 				prof.append([cos(t) * r * 1.22, sin(t) * r * 1.22])
 			# borda sobe na testa e desce na nuca
-			b.at(Transform3D(Basis(Vector3.RIGHT, -0.05), o))
-			b.lathe(Vector3.ZERO, prof, 26, sc)
+			b.at(Transform3D(Basis(Vector3.RIGHT, -0.12), o))
+			b.lathe(Vector3.ZERO, prof, 32, sc)
+			# Perfil de borracha encaixado sobre o forro do capacete.
+			var lip := []
+			for j in 32:
+				var a0 := TAU * j / 32.0
+				lip.append(Vector3(cos(a0) * float(prof[0][0]), float(prof[0][1]), sin(a0) * float(prof[0][0])) * sc)
+			b.color(Color("#242733"), 0.71)
+			b.tube(lip, 0.0032, 5, true)
 			b.at(Transform3D.IDENTITY)
 			if kind == "bike":
 				# aberturas de ventilação compridas, em leque, na casca, e regulagem na nuca
@@ -242,17 +289,19 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 				var fu := absf(eye.x) / 0.032
 				var under := Vector3(0, mouth.y - 0.066 * fu, mouth.z - 0.040 * fu)
 				for sx: float in [-1.0, 1.0]:
-					var jn := Vector3(sx * 0.081 * fu, mouth.y + 0.012 * fu, eye.z - 0.072 * fu)
+					var jn := Vector3(sx * maxf(0.081 * fu, r * 0.96), mouth.y + 0.012 * fu, eye.z - 0.072 * fu)
 					b.tube([o + Vector3(sx * r * 1.04, -r * 0.16, r * 0.50), jn], 0.003, 5)
 					b.tube([o + Vector3(sx * r * 1.02, -r * 0.20, -r * 0.60), jn], 0.003, 5)
-					b.tube([jn, Vector3(sx * 0.058 * fu, mouth.y - 0.046 * fu, mouth.z - 0.058 * fu), under], 0.003, 5)
+					b.tube([jn, Vector3(sx * maxf(0.063 * fu, r * 0.76), mouth.y - 0.040 * fu, mouth.z - 0.054 * fu), under], 0.003, 5)
 				b.color(Color("#d8dce4"), 0.4)
 				b.box(under + Vector3(0.022 * fu, 0.006, 0.004), Vector3(0.014, 0.009, 0.008))
 			if kind == "skate":
-				b.color(c.darkened(0.8), 0.7)
+				b.color(c.darkened(0.92), 0.72)
 				for sx: float in [-1.0, 1.0]:
-					for kz: float in [-0.35, 0.25]:
-						b.ball(o + Vector3(sx * r * 0.52, r * 0.98, r * kz), r * 0.085, 8, Vector3(1.0, 0.5, 1.6))
+					for kz: float in [-0.60, -0.17, 0.29]:
+						var unit := Vector3(sx * 0.61, 0.74, kz).normalized()
+						var vent := Basis(Vector3.RIGHT, -0.12) * (unit * sc * 1.188 * r)
+						b.ball(o + vent, r * 0.078, 8, Vector3(1.0, 0.62, 1.4))
 			if kind in ["hipismo", "beisebol", "cricket"]:
 				b.color(c.darkened(0.25), 0.45)
 				b.box(o + Vector3(0, -r * 0.30, r * 1.58), Vector3(r * 1.25, r * 0.09, r * 0.62), Basis(Vector3.RIGHT, 0.2))
@@ -476,44 +525,145 @@ static func club(k: int) -> Node3D:
 	return b.node()
 
 
+## A base da almofada deve apontar para o pulso. A palma empunhando
+## um cabo tem um desvio lateral de 3 cm, inadequado para esta peça.
+static func boxing_pair(a: Athlete, col: Color) -> void:
+	var skin: ShaderMaterial = a.body["skin"]
+	for side: int in [1, -1]:
+		var wrist := Bn.MAO_E if side == 1 else Bn.MAO_D
+		var middle: Vector3 = a.gp[Bn.finger(side, 2, 0)] - a.gp[wrist]
+		var axis := middle.normalized()
+		var x := Vector3.BACK.cross(axis).normalized()
+		var size := clampf(middle.length() / 0.11, 0.92, 1.13)
+		var basis := Basis(x, axis.cross(x), axis).scaled(Vector3.ONE * size)
+		var glove := boxing_glove(col, side)
+		var key := "boxing_left" if side == 1 else "boxing_right"
+		glove.tree_entered.connect(skin.set_shader_parameter.bind(key, true))
+		glove.tree_exiting.connect(skin.set_shader_parameter.bind(key, false))
+		a.attach(wrist, glove, Transform3D(basis, middle * 0.86))
+	a.grip = [1.0, 1.0]
+
+
 ## Luva de boxe: mão acolchoada, polegar à parte, punho com faixa e debrum. Origem no centro da mão, dedos em +Z.
 ## lado: 1 esquerda, -1 direita (o polegar fica para dentro).
 static func boxing_glove(c: Color, lado := 1.0) -> MeshInstance3D:
 	var b := Build.new()
-	b.color(c, 0.3)
-	b.ball(Vector3(0, 0, 0.004), 0.074, 26, Vector3(0.96, 1.10, 1.22))
-	b.ball(Vector3(-lado * 0.058, -0.012, -0.012), 0.036, 16, Vector3(0.85, 0.95, 1.55))
-	b.color(c.darkened(0.25), 0.35)
-	b.ring(Vector3(0, 0, -0.045), 0.052, 0.006, Vector3(0, 0, 1), 20, 6)
-	b.color(Color("#f4f4f4"), 0.5)
-	b.cyl(Vector3(0, 0, -0.05), Vector3(0, 0, -0.13), 0.048, 16)
-	b.color(c, 0.4)
-	b.cyl(Vector3(0, 0, -0.085), Vector3(0, 0, -0.105), 0.0492, 16)
-	b.color(c.darkened(0.35), 0.4)
-	b.ring(Vector3(0, 0, -0.13), 0.048, 0.004, Vector3(0, 0, 1), 20, 6)
+	# A almofada envolve os nós dos dedos. O dorso fica para fora
+	# e a palma em couro perfurado se dobra para dentro.
+	b.color(c, 0.39).mat("couro")
+	b.at(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))
+	b.lathe(Vector3.ZERO, [[0.041, -0.064], [0.045, -0.054], [0.055, -0.043], [0.065, -0.012], [0.073, 0.017],
+		[0.074, 0.034], [0.068, 0.056], [0.052, 0.074], [0.030, 0.083], [0.0, 0.088]], 28, Vector3(0.92, 1, 1.04))
+	b.at(Transform3D.IDENTITY)
+	var palm := Vector3(-lado * 0.045, -0.005, -0.005)
+	b.color(c.darkened(0.26), 0.59).mat("couro")
+	b.ball(palm, 0.043, 18, Vector3(0.55, 1.16, 1.39))
+	var pipe := []
+	for j in 21:
+		var arc := PI * j / 20.0
+		pipe.append(Vector3(-lado * 0.037, 0.066 * cos(arc), 0.022 + 0.059 * sin(arc)))
+	b.color(c.darkened(0.52), 0.58)
+	b.tube(pipe, 0.0022, 5)
+	b.tube([Vector3(-lado * 0.064, -0.040, 0.028), Vector3(-lado * 0.069, -0.008, 0.026),
+		Vector3(-lado * 0.066, 0.030, 0.025)], 0.0035, 6)
+	for i in 4:
+		for j in 2:
+			b.ball(palm + Vector3(-lado * 0.023, -0.024 + i * 0.011, -0.009 + j * 0.012), 0.0019, 6)
+	# Polegar curvado e preso à lateral da almofada.
+	b.color(c.darkened(0.10), 0.46).mat("couro")
+	b.tube([Vector3(-lado * 0.030, 0.040, -0.044), Vector3(-lado * 0.047, 0.049, -0.007),
+		Vector3(-lado * 0.050, 0.038, 0.021)], [0.018, 0.030, 0.024], 14)
+	b.ball(Vector3(-lado * 0.050, 0.038, 0.021), 0.024, 14)
+	b.color(c.darkened(0.25), 0.52)
+	b.ring(Vector3(0, 0, -0.054), 0.050, 0.004, Vector3.BACK, 24, 6)
+	# Punho em duas voltas, passador, debrum e etiqueta de tamanho.
+	b.color(Color("#ebece7"), 0.72).mat("tecido")
+	b.cyl(Vector3(0, 0, -0.052), Vector3(0, 0, -0.125), 0.049, 24)
+	b.color(c, 0.46).mat("couro")
+	b.cyl(Vector3(0, 0, -0.073), Vector3(0, 0, -0.112), 0.0504, 24)
+	for z: float in [-0.057, -0.073, -0.112, -0.125]:
+		b.color(c.darkened(0.24), 0.53)
+		b.ring(Vector3(0, 0, z), 0.049, 0.0021, Vector3.BACK, 24, 5)
+	b.color(c.darkened(0.28), 0.60)
+	b.box(Vector3(lado * 0.049, 0.0, -0.093), Vector3(0.006, 0.044, 0.032), Basis.IDENTITY, 0.002)
+	b.color(Color("#f1eee7"), 0.68)
+	b.box(Vector3(lado * 0.052, 0.0, -0.093), Vector3(0.002, 0.031, 0.018), Basis.IDENTITY, 0.0006)
+	if Gfx.at(Gfx.ALTA):
+		# Etiqueta de dez onças na cinta, legível dos dois lados.
+		b.color(Color("#232a33"), 0.70)
+		var x := lado * 0.05355
+		b.tube([Vector3(x, lado * 0.009, -0.095), Vector3(x, lado * 0.005, -0.098),
+			Vector3(x, lado * 0.005, -0.088)], 0.0011, 6)
+		var zero := []
+		for i in 12:
+			var arc := TAU * i / 12.0
+			zero.append(Vector3(x, -lado * 0.004 + 0.0036 * cos(arc), -0.093 + 0.005 * sin(arc)))
+		b.tube(zero, 0.0011, 6, true)
 	return b.node()
 
 
-## Luvas de goleiro: mão maior (espuma), dorso em gomos e fecho no punho.
+## O eixo entre indicador e mínimo orienta as placas do dorso. O látex
+## acompanha os dedos pelas próprias falanges, preservando o gesto de pegar.
 static func keeper_gloves(a: Athlete, c := Color("#f4f4f4"), c2 := Color("#1c1c22")) -> void:
-	for s in 2:
-		var hb := 8 if s == 0 else 12
-		a.sk.set_bone_pose_scale(hb, Vector3(1.22, 1.22, 1.22))
+	for side: int in [1, -1]:
+		var hand := Bn.MAO_E if side == 1 else Bn.MAO_D
+		var wrist: Vector3 = a.gp[hand]
+		var middle: Vector3 = a.gp[Bn.finger(side, 2, 0)] - wrist
+		var along := middle.normalized()
+		var scale := clampf(middle.length() / 0.11, 0.77, 1.22)
+		var width: Vector3 = a.gp[Bn.finger(side, 1, 0)] - a.gp[Bn.finger(side, 4, 0)]
+		var back := width.cross(along).normalized() * side
+		var across := along.cross(back)
 		var b := Build.new()
-		var d := a.palm_local(s)
-		var fwd := d.normalized()
-		var up := Vector3(0, 0, -1)          # dorso da mão (repouso: palma para a frente)
-		var side := fwd.cross(up).normalized()
-		b.color(c2, 0.6)
-		for i in 4:
-			var o := d * (0.75 + 0.14 * i) + up * 0.013
-			b.box(o, Vector3(0.012, 0.062, 0.004), Basis(side, fwd, up))
-		b.color(c2, 0.5)
-		b.ring(d * -0.18, 0.031, 0.0065, fwd, 16, 6)
-		b.color(c, 0.5)
-		b.ring(d * -0.34, 0.030, 0.005, fwd, 16, 6)
-		a.attach(hb, b.node())
-
+		var accent: Color = a.kit.get("top_col", c2)
+		b.at(Transform3D(Basis(across, along, back).scaled(Vector3.ONE * scale), Vector3.ZERO))
+		# Placa de espuma, fitas flexíveis e acolchoamento da palma.
+		b.color(c, 0.68).mat("vinil")
+		b.ball(Vector3(0, 0.062, -0.006), 0.047, 16, Vector3(1.03, 1.30, 0.61))
+		b.color(c2, 0.60)
+		b.ball(Vector3(0, 0.065, 0.012), 0.045, 14, Vector3(1.05, 1.22, 0.30))
+		for j in 4:
+			var x := (j - 1.5) * 0.021
+			b.color(c, 0.48).mat("vinil")
+			b.tube([Vector3(x * 0.72, 0.028, 0.018), Vector3(x, 0.070, 0.018),
+				Vector3(x, 0.106, 0.014)], [0.0065, 0.010, 0.009], 8)
+		for j in 3:
+			b.color(accent if j == 0 else c2, 0.48)
+			var y := 0.042 + 0.011 * j
+			b.tube([Vector3(-0.030, y, 0.025), Vector3(0, y + 0.006, 0.028), Vector3(0.030, y, 0.025)], 0.0026, 6)
+		b.color(c2, 0.76)
+		b.cyl(Vector3(0, -0.042, 0), Vector3(0, 0.008, 0), 0.036, 18)
+		b.color(c, 0.57)
+		b.cyl(Vector3(0, -0.034, 0), Vector3(0, -0.004, 0), 0.037, 18)
+		b.color(accent, 0.53)
+		b.box(Vector3(0, -0.019, 0.037), Vector3(0.043, 0.021, 0.006), Basis.IDENTITY, 0.002)
+		a.attach(hand, b.node())
+		for digit in 5:
+			var first := Bn.finger(side, digit, 0)
+			var axis: Vector3 = a.gp[first + 1] - a.gp[first]
+			var finger := Build.new()
+			var r := (0.014 if digit == 0 else (0.0108 if digit == 4 else 0.012)) * scale
+			finger.color(c, 0.55).mat("vinil")
+			finger.tube([Vector3.ZERO, axis], [r, r * 0.9], 9)
+			finger.ball(axis, r * 0.91, 9)
+			finger.color(c2, 0.64)
+			finger.ring(axis * 0.8, r * 0.93, 0.0012, axis.normalized(), 9, 4)
+			finger.color(accent, 0.51)
+			finger.tube([back * r, axis * 0.56 + back * r], 0.0021, 5)
+			a.attach(first, finger.node())
+			if Gfx.at(Gfx.ALTA):
+				# Corte enrolado da ponta. A última falange dobra para
+				# dentro da palma sem arrastar a placa dos nós dos dedos.
+				var distal: Vector3 = a.gp[first + 2] - a.gp[first + 1]
+				var dir := (distal.normalized() - back * (0.08 if digit == 0 else 0.27)).normalized()
+				var end := dir * scale * (0.020 if digit == 4 else 0.026)
+				var cap := Build.new()
+				cap.color(c, 0.63).mat("vinil")
+				cap.tube([-dir * r, dir * r * 0.25, end], [r * 0.84, r * 0.98, r * 0.92], 10)
+				cap.ball(end, r * 0.94, 10)
+				cap.color(c2, 0.66)
+				cap.ring(dir * r * 0.33, r * 0.975, 0.0008, dir, 10, 4)
+				a.attach(first + 2, cap.node(null, false))
 
 
 # ------------------------------------------------------------------ barcos

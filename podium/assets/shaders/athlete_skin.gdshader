@@ -7,6 +7,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, sss_mode_skin;
 uniform vec3 beard_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform vec3 face_dims = vec3(0.19, 0.032, 0.060); // meio ombro, meia distância ocular e olhos à boca
 uniform float eye_t = 1.34;        // altura dos olhos, na medida do tronco (c1.z)
+uniform float pigmento = 0.0;       // variação individual da pele e dos folículos do rosto
 uniform float freckles = 0.0;       // sardas nas maçãs e no nariz
 uniform float stubble = 0.0;        // barba por fazer
 uniform vec4 moles = vec4(9.0);     // duas pintas: (x, y) e (x, y) em metros a partir do meio dos olhos
@@ -157,7 +158,8 @@ void fragment() {
 	c *= mix(vec3(1.0), sangue > 0.0 ? vec3(1.06, 0.62, 0.60) : vec3(0.96, 1.10, 1.12), clamp(abs(sangue), 0.0, 1.0) * mix(0.38, 0.50, claro));
 	c *= mix(vec3(1.0), zona.g > 0.5 ? vec3(0.66, 0.54, 0.47) : vec3(1.35, 1.38, 1.40), clamp(abs(zona.g - 0.5) * 2.0, 0.0, 1.0) * mix(0.40, 1.0, hw));
 	// manchas largas e miúdas: nenhuma pele tem uma cor só
-	float ma = noise2(suv * 38.0) * 0.6 + noise2(suv * 111.0) * 0.4;
+	vec2 skin_uv = suv + hw * pigmento * vec2(0.124, 0.316);
+	float ma = noise2(skin_uv * 38.0) * 0.6 + noise2(skin_uv * 111.0) * 0.4;
 	c *= mix(vec3(0.93, 0.88, 0.86), vec3(1.06, 1.08, 1.09), ma);
 	// articulações e extremidades um pouco mais quentes
 	c = mix(c, c * vec3(1.05, 0.86, 0.82), 0.35 * step(0.5, abs(c1.w)));
@@ -165,12 +167,12 @@ void fragment() {
 	float lipm = COLOR.r;
 	float goela = COLOR.g * hw;
 	c = mix(c, mix(c, vec3(0.9, 0.72, 0.66), 0.45), COLOR.g * (1.0 - hw));
-	float hs = noise2(suv * 900.0);
+	float hs = noise2(skin_uv * 900.0);
 	// raiz do cabelo: escura e fosca, porque os fios fazem sombra nela
-	float raiz = clamp(smoothstep(0.05, 0.60, COLOR.b + (hs - 0.5) * 0.9 * COLOR.b * (1.0 - COLOR.b)) * scalp, 0.0, 1.0);
+	float raiz = clamp(smoothstep(0.025, 0.89, COLOR.b + (hs - 0.5) * 1.84 * COLOR.b * (1.0 - COLOR.b)) * scalp, 0.0, 1.0);
 	c = mix(c, hair_col * (0.3 * hs + (scalp > 0.85 && scalp < 0.95 ? 0.45 : 0.72)), raiz);      // debaixo de cabelo rente ela fica mais clara
 	// por baixo dos fios a barba é cheia: de longe lê como barba, não como pontinhos
-	float bbase = smoothstep(0.10, 0.70, COLOR.a * beard);
+	float bbase = smoothstep(0.04, 0.78, COLOR.a * beard * (0.77 + 0.46 * hs));
 	float density = clamp(max(COLOR.a * beard * (0.75 + 0.5 * hs), bbase * 0.92), 0.0, 0.96);
 	c = mix(c, beard_col * (0.8 + 0.5 * hs), density);
 	accessories(c, rough, skinny, COLOR.b);
@@ -297,7 +299,7 @@ void fragment() {
 			// Larguras em metros, presas à pele mesmo durante as expressões.
 			vec2 socket = vec2((hx - face_dims.y) / 0.022, (dy - 0.003) / 0.013);
 			float orbit = exp(-dot(socket, socket)) * hw * fr;
-			c *= mix(vec3(1.0), vec3(0.70, 0.58, 0.52), orbit);
+			c *= mix(vec3(1.0), vec3(0.72, 0.63, 0.59), orbit);
 			c *= mix(vec3(1.0), vec3(1.04, 0.89, 0.88), blush * hw);
 			rough = min(0.78, rough + 0.085 * orbit + 0.045 * blush);
 			// A bochecha se eleva ao sorrir. A pálpebra inferior bloqueia
@@ -312,7 +314,7 @@ void fragment() {
 			// Reflexo alongado na zona T e pele mais fosca na têmpora.
 			float bridge = exp(-pow(hx / 0.011, 2.0) - pow((dy + 0.013) / 0.037, 2.0));
 			float temple = smoothstep(0.040, 0.076, hx);
-			rough = clamp(rough + hw * fr * (0.06 * temple - 0.045 * bridge + 0.06 * blood), 0.34, 0.78);
+			rough = clamp(rough + hw * fr * (0.055 + 0.05 * temple - 0.031 * bridge + 0.05 * blood), 0.399, 0.78);
 			// Sombra quente sob o arco da sobrancelha, bolsa lacrimal e narinas.
 			vec2 arch = vec2((hx - face_dims.y) / 0.023, (dy - 0.007) / 0.009);
 			vec2 ala = vec2((hx - 0.012) / 0.006, (dy + 0.045) / 0.0035);
@@ -339,7 +341,7 @@ void fragment() {
 			c *= mix(vec3(1.0), vec3(0.72, 0.56, 0.50), clamp(vi, 0.0, 1.0) * 0.55);
 			// sardas, pintas e barba por fazer
 			if (freckles > 0.0) {
-				vec2 fp = vec2(c0.x * face_dims.x, c1.z * torso_m) * 430.0 + 0.7 * vec2(noise2(suv * 260.0), noise2(suv * 260.0 + 9.0));
+				vec2 fp = vec2(c0.x * face_dims.x, c1.z * torso_m) * 430.0 + 0.7 * vec2(noise2(skin_uv * 260.0), noise2(skin_uv * 260.0 + 9.0));
 				vec2 fi = floor(fp);
 				float fd = length(fract(fp) - 0.5 - 0.62 * (vec2(hash2(fi), hash2(fi + 7.3)) - 0.5)) * mix(0.8, 1.9, hash2(fi + 11.9));
 				float fz = max(blush, nose * 0.9) + 0.25 * exp(-pow((dy - 0.04) / 0.03, 2.0));
@@ -368,7 +370,7 @@ void fragment() {
 		// A divisão entre os lábios acompanha a pele ao virar o rosto.
 		float lower = 1.0 - smoothstep(-0.003, 0.002, (c1.z - eye_t) * torso_m + face_dims.z);
 		c *= 1.0 - 0.16 * lipm * (1.0 - lower);
-		rough = mix(rough, mix(0.48, 0.30, lower), lipm * 0.85);
+		rough = mix(rough, mix(0.51, 0.38, lower), lipm * 0.85);
 		// suor: primeiro o brilho nas partes oleosas, depois as gotas
 		brilho = clamp(molhado * (0.45 + 0.75 * zona.a), 0.0, 1.0);
 		if (suor > 0.05) {

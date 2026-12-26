@@ -12,6 +12,7 @@ var _last_plan := 0.0
 var plan_bests := {}              # só nesta série de revanches
 var _mixed_plan := false
 
+var editor := AthleteEditor.new()
 var hud: Hud
 var sport: Sport
 var ev: Dictionary = {}
@@ -28,6 +29,7 @@ var job := -1
 var results: Array = []
 var mode := "livre"                # livre ou jogos
 var paused := false
+var grade: ColorRect
 var filt: ColorRect
 var _said := ""
 var _pod_shot := -1
@@ -36,6 +38,7 @@ var show_fps := false              # F3
 var psel := 0
 var flash_rec := false
 var attempt := 1
+var report_page := -1
 var previous := ""
 var _reference := PackedFloat32Array()
 var _draw_seed := 0
@@ -61,6 +64,9 @@ func _ready() -> void:
 	add_child(Sfx.new())
 	add_child(Gfx.new())
 	Save.read()
+	grade = Gfx.broadcast_grade()
+	grade.visible = false
+	add_child(grade)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = Hud.new()
@@ -78,6 +84,10 @@ func _ready() -> void:
 	var fm := ShaderMaterial.new()
 	fm.shader = load("res://assets/shaders/daltonismo.gdshader")
 	filt.material = fm
+	var copy := BackBufferCopy.new()
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	filt.add_child(copy)
+	copy.show_behind_parent = true
 	fl.add_child(filt)
 	_access()
 	_menu_sound()
@@ -113,6 +123,8 @@ func _joy(d: int, on: bool) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if state == "atletas" and editor.key_input(e):
+		return
 	Ctl.feed(e)
 	if e is InputEventKey and e.is_pressed() and not e.is_echo() and (e as InputEventKey).keycode == KEY_F3:
 		show_fps = not show_fps
@@ -226,6 +238,7 @@ func _backdrop() -> void:
 ## O que o estúdio mostra em cada tela: quem está em cena, a cor da luz e o enquadramento.
 func _studio(st: Studio, dt: float) -> void:
 	st.lit = 0.0 if state == "titulo" and t < 2.2 else (0.35 if state == "titulo" else 1.0)
+	st.editing = state == "atletas"
 	st.tint = Brand.GOLD
 	var sway := 0.0 if Hud.calm else 1.0
 	var o := Vector3(sin(t * 0.21) * 0.16, sin(t * 0.17) * 0.05, 0) * sway
@@ -233,6 +246,8 @@ func _studio(st: Studio, dt: float) -> void:
 	var view := [Vector3(-0.5, 1.15, 6.9) + o, Vector3(-1.62 * wide, 1.20, 0), 33.0]
 	var hero := [Vector3(-0.6, 1.25, 5.3) + o, Vector3(-0.30 * wide, 1.00, 0), 29.0]
 	match state:
+		"atletas":
+			view = editor.preview(st, hud, dt)
 		"titulo":
 			st.show_trio()
 			view = [Vector3(0, 0.75, 7.6 - 0.5 * smoothstep(0.0, 6.0, t)) + o, Vector3(0, 2.05, 0), 38.0]
@@ -272,6 +287,7 @@ func _hero_for(st: Studio, e: Dictionary, cod: String, sd: int) -> void:
 	var key := "%s|%s|%d" % [e["id"], cod, sd]
 	if st._want != key:
 		var p := Roster.person(e, cod, sd)
+		PlayerLooks.apply_to(p)
 		p["eu"] = false
 		st.show_hero(key, p, str(e.get("kit", "atletismo")))
 
@@ -351,6 +367,7 @@ func open_event(e: Dictionary, m: String) -> void:
 	_draw_seed = int(games()["sd"]) if m == "jogos" else randi() % 100000
 	_sport_seed = 0 if m == "jogos" else randi_range(1, 2147483647)
 	people = Roster.make(e, cod, _draw_seed)
+	PlayerLooks.apply_to(people[0])
 	Sfx.play("ui_ok")
 	_go(func() -> void:
 		_clear_scene()
@@ -376,6 +393,7 @@ func _rematch() -> void:
 		hud.clear_msgs()
 		_clear_scene()
 		people = Roster.make(ev, _country, _draw_seed)
+		PlayerLooks.apply_to(people[0])
 		state = "carrega"
 		_load_event())
 
@@ -436,6 +454,7 @@ func _on_finished(rows: Array) -> void:
 			Save.d["elite"][id] = true
 			new_gold = true
 		Save.write()
+	report_page = -1
 	state = "resultado"
 	t = 0.0
 	Sfx.stop_loops()
@@ -604,6 +623,7 @@ func _exit_tree() -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	t += dt
+	grade.visible = Gfx.at(Gfx.ALTA) and state in ["prova","resultado","cerimonia","atletas"] and not get_viewport().disable_3d
 	notice_t = maxf(0.0, notice_t - dt)
 	var big := float(Save.opt("texto"))
 	if not is_equal_approx(get_tree().root.content_scale_factor, big):
@@ -731,7 +751,7 @@ func _leave_opts() -> void:
 		psel = 2
 	else:
 		_open("menu")
-		sel = 3
+		sel = 4
 
 
 var _rep := 0.0
@@ -811,7 +831,7 @@ func _menus(dt: float) -> void:
 				sel = 0
 				t = 0.0
 		"menu":
-			sel = _nav(5, sel)
+			sel = _nav(TelasInicio.items(self).size(), sel)
 			if _ok():
 				match sel:
 					0:
@@ -820,9 +840,16 @@ func _menus(dt: float) -> void:
 						else:
 							_open("programa")
 					1: _open("lista")
-					2: _open("recordes")
-					3: _open("opcoes")
-					4: get_tree().quit()
+					2:
+						editor.open(str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA"))))
+						_open("atletas")
+					3: _open("recordes")
+					4: _open("opcoes")
+					5: get_tree().quit()
+		"atletas":
+			if editor.navigate(self, dt):
+				_open("menu")
+				sel = 2
 		"pais", "pais_livre":
 			sel = _nav(DB.countries.size(), sel, 11)
 			if _back():
@@ -909,7 +936,7 @@ func _menus(dt: float) -> void:
 			sel = clampi(_nav(n, sel) + _wheel * 2, 0, maxi(0, n - 1))
 			if _back():
 				_open("menu")
-				sel = 2
+				sel = 3
 		"opcoes", "acesso":
 			var L: Array = OPTS if state == "opcoes" else ACCESS
 			var bt: Array = ["controles", "acesso", "creditos", "sai"] if state == "opcoes" else ["opcoes"]
@@ -940,7 +967,17 @@ func _menus(dt: float) -> void:
 		"resultado":
 			if t <= 0.8 or fade > 0.0:
 				return
-			if mode == "livre" and (Ctl.hit("retry") or (_clicked and _hover == "revanche")):
+			if sport != null and (Ctl.hit("guide") or (_clicked and _hover == "numeros")):
+				report_page = maxi(0,sport.report.games.size()-1) if report_page < 0 else -1
+				Sfx.play("ui_move")
+			elif report_page >= 0:
+				var step := int(Ctl.hit("right") or (_clicked and _hover == "mais")) - int(Ctl.hit("left") or (_clicked and _hover == "menos"))
+				if _back() or Ctl.hit("ok"):
+					report_page = -1
+				elif step != 0:
+					report_page = posmod(report_page + step, maxi(1,sport.report.games.size()))
+					Sfx.play("ui_move")
+			elif mode == "livre" and (Ctl.hit("retry") or (_clicked and _hover == "revanche")):
 				_rematch()
 			elif _ok() or _clicked:
 				var pos := 99
@@ -1078,6 +1115,7 @@ func _hud(h: Hud) -> void:
 	match state:
 		"titulo": TelasInicio.title(self, h)
 		"menu": TelasInicio.menu(self, h)
+		"atletas": editor.draw(h)
 		"pais", "pais_livre": TelasJogos.countries(self, h)
 		"programa": TelasJogos.program(self, h)
 		"quadro", "quadro_livre", "final": TelasJogos.table(self, h)
@@ -1097,7 +1135,11 @@ func _hud(h: Hud) -> void:
 				sport._hud(h)
 				if sport.phase == "intro":
 					TelasProvas.intro(self, h)
-		"resultado": TelasJogos.result(self, h)
+		"resultado":
+			if report_page >= 0 and sport != null:
+				TelasJogos.report(self, h)
+			else:
+				TelasJogos.result(self, h)
 		"cerimonia": TelasJogos.podium(self, h)
 	h.al = 1.0
 	if notice_t > 0.0:

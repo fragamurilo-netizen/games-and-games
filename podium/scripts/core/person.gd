@@ -2,6 +2,8 @@ class_name Person
 extends RefCounted
 ## Gera atletas: nome do país, idade, corpo, aparência e nível.
 
+const Story = preload("res://scripts/core/athlete_story.gd")
+
 const BODIES := {
 	"veloz": [[1.82, 0.05, 0.86, 0.24], [1.70, 0.05, 0.74, 0.28]],
 	"fundo": [[1.75, 0.05, 0.46, 0.10], [1.65, 0.05, 0.42, 0.14]],
@@ -27,10 +29,10 @@ const LOOKS := {
 	"pa": [["#a87450", "#744a30"], {"asian": 0.4, "african": 0.4, "caucasian": 0.2}, ["#0e0a08", "#1a100c"]],
 	"et": [["#7a5038", "#4a3022"], {"african": 0.75, "caucasian": 0.25}, ["#0e0a08"]],
 }
-const HAIR_M := ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", "curto1", "curto2", "raspado", "maquina", "maquina", "careca", "cacheado", "topete", "curto3"]
-const HAIR_F := ["rabo", "rabo_alto", "coque2", "rabo", "coque", "tranca", "rabo_alto", "chanel", "chanel2", "tranca2", "rabo_alto", "tranca", "coque", "curto2", "cacheado"]
-const HAIR_AF_M := ["raspado", "raspado", "maquina", "maquina", "afro", "cacheado", "nago", "careca", "raspado"]
-const HAIR_AF_F := ["tranca2", "coque2", "afro", "coque", "rabo_alto", "nago", "maquina", "nago", "coque"]
+const HAIR_M := ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", "degrade", "ondulado", "raspado", "maquina", "maquina", "careca", "cacheado", "topete", "curto3"]
+const HAIR_F := ["rabo", "rabo_alto", "coque2", "bob_ondas", "coque", "tranca", "rabo_alto", "chanel", "chanel2", "tranca2", "rabo_alto", "ondulado", "coque", "pixie", "cacheado"]
+const HAIR_AF_M := ["raspado", "raspado", "maquina", "crespo_curto", "afro", "cacheado", "nago", "careca", "raspado"]
+const HAIR_AF_F := ["tranca2", "coque2", "afro", "coque", "rabo_alto", "nago", "crespo_curto", "crespo_alto", "cacheado"]
 # barba modelada: nome e comprimento em metros (AthleteBody._fur)
 const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005], ["curta", 0.007], ["cheia", 0.011], ["cheia", 0.016],
 	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010]]
@@ -110,6 +112,21 @@ static func country(cod: String) -> Dictionary:
 
 static func col(cod: String, i := 0) -> Color:
 	return Color.html(country(cod)["cores"][i])
+
+
+## Variações de anatomia e acabamento têm sequência própria. Uma mudança de
+## penteado não altera os dados do atleta, os adversários nem a próxima prova.
+static func _portrait(seed_id: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_id + 31757
+	var p := {}
+	# Contornos independentes, com mais gente no meio da faixa que nos extremos.
+	for feature: String in ["face", "queixo", "zigoma", "arco", "boca", "ponte", "narina", "sulco", "pigmento", "risca", "volume", "onda", "costeleta", "bigode", "perfil"]:
+		p[feature] = snappedf(clampf(r.randfn(0.0, 0.57), -1.0, 1.0), 0.001)
+	p["fase"] = r.randf_range(0.0, TAU)
+	p["implantacao"] = r.randf_range(-0.0045, 0.005)
+	p["degrade"] = r.randf_range(0.0, 1.0)
+	return p
 
 
 ## Um atleta novo. tipo é a chave de BODIES; forte, a chave do esporte nos "fortes" do país.
@@ -205,6 +222,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 			"musculo": musculo, "gordura": gordura, "porte": build,
 			"etnia": lk[1], "pele": "#" + tone.to_html(false), "cabelo": hair, "cabelo_cor": "#" + cor.to_html(false), "barba": barba,
 			"barba_tipo": estilo, "barba_comp": comp, "barba_cor": "#" + cor_barba.to_html(false), "olhos": ey[ra.randi() % ey.size()], "genes": genes,
+			"retrato": _portrait(sem),
 			"sobrancelha": snappedf(ra.randf_range(0.0, 1.0), 0.01),
 			# marcas do rosto: sardas (pele clara), barba por fazer, duas pintas e lábios mais ou menos corados
 			"sardas": snappedf(ra.randf_range(0.35, 1.0), 0.01) if ra.randf() < (0.22 if tone.get_luminance() > 0.5 else 0.03) else 0.0,
@@ -220,12 +238,12 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 # o traço de cada atleta: rótulo (m, f), o que faz antes da prova e como comemora (Athlete.fidget e celebrate)
 const TRACO_TXT := {
 	"calmo": ["Calmo", "Calma", "Espera a chamada com as mãos na cintura, sem pressa.", "Braços para cima e um aceno para a arquibancada."],
-	"explosivo": ["Explosivo", "Explosiva", "Saltita e bate no peito para acordar o corpo.", "Braços para cima e soco no ar; quando perde, leva as mãos à cabeça."],
-	"showman": ["De palco", "De palco", "Acena, pede barulho e aplaude a torcida.", "Faz a festa: braços para cima, mão no peito e dedo para o céu."],
+	"explosivo": ["Explosivo", "Explosiva", "Saltita e bate no peito para acordar o corpo.", "Comemora com um soco no ar. Na derrota, leva as mãos à cabeça."],
+	"showman": ["De palco", "De palco", "Acena, pede barulho e aplaude a torcida.", "Ergue os braços e leva a mão ao peito."],
 	"timido": ["Tímido", "Tímida", "Fica na sua, soltando os braços.", "Um soco no ar discreto e um aceno rápido."],
 	"focado": ["Focado", "Focada", "Fecha os olhos e respira fundo.", "Braços para cima, depois aplaude os adversários."],
 	"brincalhao": ["Brincalhão", "Brincalhona", "Acena para a câmera e saltita.", "Comemora rindo, com dedo para o céu e aplausos."],
-	"frio": ["Frio", "Fria", "Mãos na cintura e olhar fixo à frente.", "Quase não comemora: um soco no ar e pronto."],
+	"frio": ["Frio", "Fria", "Mãos na cintura e olhar fixo à frente.", "Um soco no ar e pronto."],
 	"emotivo": ["Emotivo", "Emotiva", "Aponta para o céu antes de competir.", "Leva as mãos à cabeça, sem acreditar, e desaba de emoção."],
 }
 ## Falas de chegada, vitória e revanche. O traço vem do perfil, sem
@@ -234,7 +252,7 @@ const VOICE := {
 	"calmo": ["Solto os ombros. O resto eu já treinei.", "Agora eu posso olhar o placar.", "Vou respirar um pouco e tentar de novo."],
 	"explosivo": ["Preciso me mexer ou eu explodo!", "Eu ainda tenho gás pra mais uma!", "Quando é a próxima?"],
 	"showman": ["Quero ouvir a última fileira!", "Essa foi pra quem veio torcer!", "A torcida merece uma revanche."],
-	"timido": ["Minha família tá ali na frente.", "Vou guardar essa medalha pra minha mãe.", "Na próxima eu olho menos pro placar."],
+	"timido": ["Minha família tá ali na frente.", "Minha mãe vai querer ouvir cada detalhe.", "Na próxima eu olho menos pro placar."],
 	"focado": ["Já repeti cada movimento de olhos fechados.", "Deu certo. Vou anotar o que fiz.", "Já sei o que vou mudar."],
 	"brincalhao": ["Prometi uma piscada pra câmera.", "Agora a foto vai ficar boa!", "Vale melhor de três?"],
 	"frio": ["Já estudei a concorrência.", "Era o resultado que eu vim buscar.", "Quero ver o replay."],
@@ -242,32 +260,25 @@ const VOICE := {
 }
 
 
-static func quote(p: Dictionary, moment: int) -> String:
+static func quote(p: Dictionary, moment: int, ev: Dictionary = {}) -> String:
 	var lines: Array = VOICE.get(str(p.get("traco", "")), VOICE["calmo"])
-	return str(lines[moment])
+	if moment == 0:
+		return str(Story.story(p, ev, lines)["fala"])
+	return Story.reply(p, moment, lines)
 
 
-const CURIOS := [
-	"Começou no esporte aos %d anos, numa escolinha do bairro.", "Treina desde os %d anos com a mesma técnica.", "Chegou ao esporte aos %d anos, depois de tentar outros três.",
-	"Estuda educação física entre um treino e outro.", "Cursa engenharia e leva os livros para as viagens.", "Toca violão para relaxar na véspera das provas.",
-	"Não compete sem a mesma meia da sorte.", "É a primeira pessoa da família a disputar os Jogos.", "Tem uma irmã que também compete pela seleção.",
-	"Cozinha para a equipe inteira nos períodos de treino.", "Coleciona os números de peito de todas as provas.", "Dá aulas para crianças do seu clube nas férias.",
-	"Voltou de uma lesão séria há duas temporadas.", "Mudou de cidade aos 15 anos para treinar.", "Escuta sempre a mesma música antes de entrar.",
-	"Anota cada treino num caderno desde a adolescência.", "Adotou um cachorro que virou mascote da equipe.", "Quer ser técnico quando parar de competir.",
-	"Aprendeu três idiomas viajando para competir.", "Divide o quarto da vila com o melhor amigo de infância.",
-]
 const MESES := ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 static var _cities: Dictionary = {}
 
 
 ## Perfil de um atleta, tirado sempre dos mesmos sorteios (a semente dele): idade, nascimento, cidade, medidas,
 ## mão boa, jeito, ritual, comemoração, experiência e uma curiosidade. Linhas prontas para a tela em "linhas".
-static func profile(p: Dictionary) -> Dictionary:
+static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 	if _cities.is_empty():
 		_cities = DB.read("cidades").get("cidades", {"": []})
 	var sp: Dictionary = p.get("spec", {})
 	var rg := RandomNumberGenerator.new()
-	rg.seed = int(p.get("semente", 1)) + 4242
+	rg.seed = Story.identity(p) + 4242
 	var fem := str(p.get("sexo", "m")) == "f"
 	var idade := int(sp.get("idade", 25))
 	var mes := rg.randi_range(0, 11)
@@ -282,17 +293,15 @@ static func profile(p: Dictionary) -> Dictionary:
 	var jogos := clampi(1 + int((idade - 19 + rg.randi_range(-2, 2)) / 4.0), 1, 5)
 	var forca := float(p.get("forca", 0.6))
 	var estrelas := clampi(int(round(1.0 + (forca - 0.42) / 0.5 * 4.0)), 1, 5)
-	var cur := str(CURIOS[rg.randi() % CURIOS.size()])
-	if "%d" in cur:
-		cur = cur % rg.randi_range(6, 13)
-	if fem:
-		cur = cur.replace("o melhor amigo", "a melhor amiga").replace("ser técnico", "ser técnica").replace("com a mesma técnica", "com a mesma treinadora")
+	var lines: Array = VOICE.get(str(p.get("traco", "")), VOICE["calmo"])
+	var story := Story.story(p, ev, lines)
 	var mao := ("Canhot" if str(p.get("mao", "D")) == "E" else "Destr") + ("a" if fem else "o")
 	var out := {
 		"nome": full(p), "pais": str(country(str(p.get("pais", "BRA")))["nome"]), "idade": idade, "nascimento": "%d de %s de %d" % [dia, MESES[mes], ano],
 		"cidade": cidade, "altura": h, "peso": peso, "mao": mao, "jeito": str(tr[1 if fem else 0]), "ritual": str(tr[2]), "comemora": str(tr[3]),
-		"jogos": jogos, "estrelas": estrelas, "curiosidade": cur,
+		"jogos": jogos, "estrelas": estrelas,
 	}
+	out.merge(story)
 	out["linhas"] = [
 		["Idade", "%d anos · %s" % [idade, out["nascimento"]]],
 		["De", "%s, %s" % [cidade, out["pais"]]],
@@ -301,7 +310,10 @@ static func profile(p: Dictionary) -> Dictionary:
 		["Jeito", out["jeito"]],
 		["Antes da prova", out["ritual"]],
 		["Comemoração", out["comemora"]],
-		["Curiosidade", cur],
+		["Curiosidade", story["curiosidade"]],
+		["História", story["bio"]],
+		["Motivação", story["motivacao"]],
+		["Técnica", story["tecnica"]],
 	]
 	return out
 

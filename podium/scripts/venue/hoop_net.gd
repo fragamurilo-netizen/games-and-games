@@ -26,8 +26,45 @@ func _process(dt: float) -> void:
 	if not src.is_valid() or not Sport.draw_anim:
 		return
 	var p: Vector3 = src.call()
-	var v := ((p - _last) / maxf(dt, 1.0 / 120.0)).limit_length(14.0) if _seen else Vector3.ZERO
+	var v := (p - _last) / maxf(dt, 0.0001) if _seen else Vector3.ZERO
 	_last = p
 	_seen = true
+	var remaining := 0.0
+	var active := false
 	for n: NetCloth in panels:
-		n._step([p, v], 0.12, 1.0 / 60.0)
+		active = active or n.awake > 0.0
+		n.step_ball(p, v, 0.12, dt, false)
+		remaining = maxf(remaining, n.awake)
+	if not active and remaining <= 0.0:
+		return
+	# Os painéis compartilham a posição e a velocidade nas costuras.
+	for i in panels.size():
+		var a: NetCloth = panels[i]
+		a.awake = remaining
+		var b: NetCloth = panels[(i + 1) % panels.size()]
+		for j in range(1, a.NV):
+			var u := (j + 1) * a.NU - 1
+			var w := j * b.NU
+			a.P[u] = (a.P[u] + b.P[w]) * 0.5
+			a.Q[u] = (a.Q[u] + b.Q[w]) * 0.5
+			b.P[w] = a.P[u]
+			b.Q[w] = a.Q[u]
+	for n: NetCloth in panels:
+		n._draw_mesh()
+
+
+## O impacto se propaga do aro para a boca inferior. Os ganchos continuam
+## imóveis e a rede acompanha a direção e a velocidade da entrada.
+func strike(pos: Vector3, velocity: Vector3, strength: float) -> void:
+	var center := to_local(pos)
+	var incoming := global_basis.inverse() * velocity
+	var axis := Vector3(incoming.x, 0.0, incoming.z).limit_length(4.0)
+	for n: NetCloth in panels:
+		n.awake = 1.3
+		for k in n.P.size():
+			if n.pin[k]:
+				continue
+			var depth := n.uvs[k].y
+			var weight := 1.0 - 0.55 * smoothstep(0.045, 0.34, Vector2(n.H[k].x - center.x, n.H[k].z - center.z).length())
+			var pull := Vector3.DOWN * clampf(absf(incoming.y), 2.0, 6.0) * 0.7 + axis * 0.4
+			n.Q[k] -= pull * (strength * weight * depth * n._last_dt)

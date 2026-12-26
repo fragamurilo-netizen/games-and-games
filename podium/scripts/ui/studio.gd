@@ -16,6 +16,8 @@ var _tint := Brand.GOLD
 var lit := 0.0                                  # 0 só o contorno (abertura), 1 luz inteira
 var _lit := 0.0
 var trio: Array = []
+var editing := false
+var angle := 0.0
 var hero: Athlete
 var _want := ""                                 # atleta pedido
 var _have := ""
@@ -34,6 +36,8 @@ func _ready() -> void:
 	_light()
 	_stage()
 	cam = TvCam.new()
+	cam.locked = true
+	cam.mao = 0.0
 	add_child(cam)
 	cam.make_current()
 	cam.cut(Vector3(-0.6, 1.0, 7.2), Vector3(0, 1.7, 0), 38)
@@ -256,8 +260,13 @@ func _swap() -> void:
 	_have = key
 	add_child(a)
 	a.position = Vector3(0, 0.012, 0)
-	a.play("parado")
-	a.fidget()
+	if editing:
+		a.showcase()
+		Gear.preview_kit(a, _ask[1])
+		Cast.trim()
+	else:
+		a.play("parado")
+		a.fidget()
 	_spin = 0.0 if Hud.calm else 0.7
 	for q: Athlete in trio:
 		q.visible = false
@@ -272,14 +281,15 @@ func step(dt: float, view: Array) -> void:
 		_swap()
 	if hero != null:
 		_spin = lerpf(_spin, 0.0, 1.0 - exp(-4.0 * dt))
-		hero.rotation.y = -0.22 + _spin
+		hero.rotation.y = angle if editing else -0.22 + _spin
 	_tint = _tint.lerp(tint, 1.0 - exp(-4.0 * dt))
 	_lit = lerpf(_lit, lit, 1.0 - exp(-2.2 * dt))
-	_key.light_energy = 9.0 * _lit
-	_fill.light_energy = 0.35 * _lit
+	_key.light_energy = (6.1 if editing else 9.0) * _lit
+	_fill.light_energy = (1.95 if editing else 0.35) * _lit
+	_env.ambient_light_energy = 0.35 if editing else 0.10
 	for l: SpotLight3D in _wash:
 		l.light_color = _tint
-		l.light_energy = 5.0 + 5.0 * _lit
+		l.light_energy = 3.5 if editing else 5.0 + 5.0 * _lit
 	(_rims[1] as SpotLight3D).light_color = _tint.lerp(Color.WHITE, 0.45)
-	cam.to(view[0], view[1], view[2], 2.6)
+	cam.to(view[0], view[1], view[2], 9.0 if editing else 2.6)
 	cam.step(dt)

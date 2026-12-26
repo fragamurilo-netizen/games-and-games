@@ -12,9 +12,12 @@ var _hora := 0.0
 var _p: AudioStreamPlayer
 var _pausa := 0.0
 var _visto := {}
+var comments := LiveCommentary.new()
+var subtitles := {}
 
 
 func _ready() -> void:
+	subtitles = DB.read("comentarios")
 	_p = AudioStreamPlayer.new()
 	_p.bus = Mesa.bus("Locutor")
 	add_child(_p)
@@ -41,6 +44,7 @@ func cala() -> void:
 	_fila.clear()
 	_agenda.clear()
 	_p.stop()
+	get_tree().call_group("legendas", "subtitle", "", 0.0)
 
 
 func passo(dt: float) -> void:
@@ -53,13 +57,17 @@ func passo(dt: float) -> void:
 	_pausa -= dt
 	if _pausa > 0.0 or _fila.is_empty():
 		return
-	_p.stream = load(PASTA + str(_fila.pop_front()) + ".ogg")
+	var clip := str(_fila.pop_front())
+	_p.stream = load(PASTA + clip + ".ogg")
+	if Sfx.captions and subtitles.has(clip):
+		get_tree().call_group("legendas", "subtitle", subtitles[clip], _p.stream.get_length())
 	_p.volume_db = linear_to_db(maxf(volume, 0.001)) - 1.0
 	_p.play()
 
 
 func nova_prova(ev: Dictionary) -> void:
 	_visto = {}
+	comments = LiveCommentary.new()
 	cala()
 	fala(["prova_" + str(ev.get("id", ""))])
 
@@ -87,6 +95,11 @@ func ouve(s: Sport) -> void:
 				if st == "gol":
 					var lado := int((s.get("shot") as Dictionary).get("s", 0))
 					fala(["gol", "de_" + str((s.P() if lado == 0 else (s as Duel).foe_p())["pais"])], true)
+	# O lance só entra quando há silêncio. Não fica esperando na fila
+	# depois da bola sair nem concorre com o anúncio da fase.
+	var clip := comments.choose(s, _hora, _p.playing or not _fila.is_empty() or _pausa>0 or volume<=0.01)
+	if clip != "":
+		fala([clip])
 
 
 func vencedor(s: Sport) -> void:

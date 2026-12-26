@@ -29,6 +29,7 @@ var hype_base := 0.25
 var intro_len := 6.0
 var slow := 1.0                    # câmera lenta
 var portrait := Portrait.new()
+var report := EventReport.new()
 var cine: Diretor                  # abertura, replays e plano do vencedor (scripts/cine/diretor.gd)
 var _done_sent := false
 var _timers: Array = []
@@ -197,6 +198,7 @@ func step(dt: float) -> void:
 				_timers.remove_at(i)
 				f.call()
 		_tick(dt)
+		report.sample(self)
 	elif phase == "fim":
 		_after(dt)
 	hype = move_toward(hype, hype_base, dt * 0.16)
@@ -207,6 +209,8 @@ func step(dt: float) -> void:
 	if cam.shake > _shk + 0.02:
 		Ctl.rumble(cam.shake * 0.8, minf(cam.shake * 1.8, 1.0), 0.12 + cam.shake * 0.35)
 	_shk = cam.shake
+	if ev.get("script") in ["team", "basket"]:
+		cam.broadcast(self, dt)
 	cam.step(dt)
 	if not visible_anim():
 		return

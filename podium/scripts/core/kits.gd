@@ -75,7 +75,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		"natacao":
 			sp["tenis"] = false
 			if fem:
-				k.merge({"top_sleeve": -1.0, "top_hem": 0.15, "top_neck": Vector4(0.16, 0, 0.42, 0.6), "bot_leg": 0.46, "bot_waist": 0.36, "top_pattern": 0}, true)
+				k.merge({"top_sleeve": -1.0, "top_hem": 0.15, "top_neck": Vector4(0.16, 0, 0.42, 0.6), "bot_leg": 0.415, "bot_waist": 0.36, "top_pattern": 0}, true)
 			else:
 				k.merge({"top_on": 0.0, "bot_leg": 0.45, "bot_waist": 0.2}, true)
 			k.merge({"cap": 1.0, "cap_col": a, "cloth_gloss": 0.5, "wet": 1.0}, true)
@@ -110,7 +110,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		"judogi", "judogi_azul":
 			sp.merge({"tenis": false, "folga_cima": 1.5, "folga_baixo": 1.3}, true)
 			var w := Color("#f5f5f2") if kind == "judogi" else Color("#2457b8")
-			k.merge({"top_sleeve": 0.82, "top_hem": -0.22, "top_neck": Vector4(0.085 if fem else 0.42, 1.0, 0.5, 0.6), "top_col": w, "top_pattern": 0,
+			k.merge({"top_sleeve": 0.82, "top_hem": -0.22, "top_neck": Vector4(0.085 if fem else 0.36, 1.0, 0.5, 0.6), "top_col": w, "top_pattern": 0,
 				"trim_col": w.darkened(0.12), "trim_w": 0.027, "bot_leg": 0.92, "bot_col": w,
 				"design": Cut.GI, "undershirt": fem, "belt": 1.0, "belt_col": Color("#141414"), "text_col": ink(w), "code": code(cod, 2)}, true)
 		"dobok":
@@ -133,7 +133,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 				"glove": 1.0, "glove_col": Color("#e8e8ec"), "text_col": a if a.get_luminance() < 0.7 else c, "code": code(cod, 2)}, true)
 		"futebol":
 			sp.merge({"folga_cima": 0.9, "folga_baixo": 1.0}, true)
-			k.merge({"top_sleeve": 0.34, "top_hem": 0.05, "tela": 1.0, "elastico": 1.0, "top_pattern": [0, 1, 3, 5, 7][pat],
+			k.merge({"top_sleeve": 0.30, "top_hem": 0.085, "tela": 1.0, "elastico": 1.0, "top_pattern": [0, 1, 3, 5, 7][pat],
 				"design": Cut.FOOTBALL, "top_neck": Vector4(0.095, 0.64, 0.405, 0.69), "trim_w": 0.010, "bot_leg": 0.31, "bot_waist": 0.3,
 				"bot_col": b, "sock": 0.45, "sock_col": a, "number": number(p["num"], 3), "code": code("", 0)}, true)
 			if cod == "BRA" and not away:
@@ -147,7 +147,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 				"glove": 1.0, "glove_col": Color("#f4f4f4"), "code": code("", 0)}, true)
 		"hoquei":
 			sp.merge({"folga_cima": 0.9 if not fem else 0.4, "folga_baixo": 0.9 if not fem else 0.0}, true)
-			k.merge({"top_sleeve": 0.32 if not fem else -1.0, "top_hem": 0.05 if not fem else 0.10, "tela": 1.0, "elastico": 1.0,
+			k.merge({"top_sleeve": 0.32 if not fem else -1.0, "top_hem": 0.08 if not fem else 0.21, "tela": 1.0, "elastico": 1.0,
 				"top_pattern": 7, "design": Cut.HOCKEY, "bot_leg": 0.29 if not fem else 0.12, "bot_waist": 0.3,
 				"bot_col": b if b.get_luminance() < 0.85 else c, "sock": 0.45, "sock_col": a, "number": number(p["num"], 3), "code": code("", 0)}, true)
 			if fem:
@@ -162,18 +162,18 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			k.merge({"wet": 1.0, "cloth_gloss": 0.5, "cap": 1.0, "cap_col": a}, true)
 		"rugby":
 			sp.merge({"folga_cima": 0.4, "folga_baixo": 0.7}, true)
-			k.merge({"top_sleeve": 0.3, "top_hem": 0.07, "elastico": 1.0, "tela": 1.0, "top_pattern": 6 if pat % 2 else 7, "trim_w": 0.014,
+			k.merge({"top_sleeve": 0.29, "top_hem": 0.26, "tucked": true, "elastico": 1.0, "tela": 1.0, "top_pattern": 6 if pat % 2 else 7, "trim_w": 0.014,
 				"design": Cut.RUGBY, "bot_leg": 0.24, "bot_waist": 0.3, "bot_col": b, "sock": 0.43, "sock_col": a, "number": number(p["num"], 2)}, true)
 		"basquete":
 			# Regata por dentro do cós: a barra solta atravessava o calção
 			# ao levantar o joelho na bandeja e na arrancada.
 			sp.merge({"folga_cima": 0.76, "folga_baixo": 1.1}, true)
 			k.merge({"top_sleeve": -1.0, "top_hem": 0.285, "tela": 1.0, "elastico": 1.0, "top_neck": Vector4(0.16, 0.3, 0.42, 0.7),
-				"top_pattern": 0, "design": Cut.BASKETBALL, "trim_w": 0.016, "tucked": true, "bot_leg": 0.46, "bot_waist": 0.3, "bot_pattern": 20,
+				"top_pattern": 0, "design": Cut.BASKETBALL, "trim_w": 0.016, "tucked": true, "bot_leg": 0.415, "bot_waist": 0.3, "bot_pattern": 20,
 				"number": number(p["num"], 3), "sock": 0.35, "code": code(cod, 1)}, true)
 		"volei":
 			sp.merge({"folga_cima": 0.6 if not fem else 0.25, "folga_baixo": 0.5 if not fem else 0.0}, true)
-			k.merge({"top_sleeve": 0.30 if not fem else 0.16, "top_hem": 0.06 if not fem else 0.15, "tela": 1.0,
+			k.merge({"top_sleeve": 0.30 if not fem else 0.16, "top_hem": 0.085 if not fem else 0.21, "tela": 1.0,
 				"elastico": 1.0 if not fem else 0.0, "top_pattern": 0, "design": Cut.VOLLEYBALL, "trim_w": 0.009,
 				"bot_leg": 0.28 if not fem else 0.16, "bot_waist": 0.3, "bot_col": b if b.get_luminance() < 0.8 else c,
 				"number": number(p["num"], 3), "sock": 0.4, "code": code("", 0)}, true)
@@ -192,7 +192,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 					2: k.merge({"top_hem": 0.14, "bot_leg": 0.9, "elastico": 0.0}, true)
 		"raquete":
 			sp.merge({"folga_cima": 0.8 if not fem else 0.3, "folga_baixo": 1.0 if not fem else 0.0}, true)
-			k.merge({"top_sleeve": 0.36 if not fem else (-1.0 if pat % 2 else 0.16), "top_hem": 0.075 if not fem else 0.19, "tela": 1.0,
+			k.merge({"top_sleeve": 0.36 if not fem else (-1.0 if pat % 2 else 0.16), "top_hem": 0.085 if not fem else 0.23, "tela": 1.0,
 				"elastico": 1.0, "top_pattern": 0, "design": Cut.RACKET, "trim_w": 0.007, "bot_leg": 0.31 if not fem else 0.12, "bot_waist": 0.3,
 				"bot_col": Color("#f2f3f6") if a.get_luminance() < 0.7 else navy, "sock": 0.25, "code": code(cod, 2)}, true)
 			if fem:
@@ -265,15 +265,18 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		k.merge({"design": Cut.POLO if kind == "polo" else Cut.AQUATIC, "top_col": dark, "bot_col": dark,
 			"top_col2": a, "bot_col2": a, "top_col3": accent, "trim_col": b, "trim_w": 0.006,
 			"text_col": Color.WHITE, "code": code(cod, 3)}, true)
-	if kind in ["beisebol", "cricket", "ciclismo", "vela", "hipismo"]:
+	if kind in ["beisebol", "cricket", "ciclismo", "vela", "hipismo", "skate", "colete", "arbitro", "esgrima"]:
 		sp["casco"] = true
-	# medidas da roupa para o molde: barra, manga, perna e faixa na cintura
-	if float(sp.get("folga_cima", 0.0)) > 0.0:
-		sp["barra"] = k["top_hem"]
-		sp["manga"] = k["top_sleeve"]
-		sp["cinto"] = float(k.get("belt", 0.0)) > 0.0
-	if float(sp.get("folga_baixo", 0.0)) > 0.0:
-		sp["perna"] = k["bot_leg"]
+	if sp["tenis"]:
+		var model := preload("res://scripts/athlete/footwear.gd").model(kind)
+		sp["solado"] = model
+		k["shoe_model"] = model
+		k["shoe_sock_tint"] = k["sock_col"]
+		if kind in ["futebol", "goleiro", "rugby", "hoquei"]:
+			var black := Color("#171d26")
+			k["shoe_col"] = [black, Color("#e9e9e5"), Color("#212d47")][posmod(int(p["num"]), 3)]
+			k["shoe_col2"] = a if a.get_luminance() > 0.22 else accent
+	_fit(sp, k, clampf(float((p.get("spec", {}) as Dictionary).get("caimento", 0.0)), -1.0, 1.0))
 	if float(k.get("top_on", 1.0)) < 0.5:
 		sp["tem_cima"] = false
 	if float(k.get("bot_on", 1.0)) < 0.5:
@@ -284,3 +287,34 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		k["crest"] = 1.0
 	k.merge(Extras.pick(kind, p), false)
 	return [sp, k]
+
+
+## Medidas únicas para a geometria e o recorte do material. O ajuste do atleta
+## (-1 justo, 0 normal, 1 solto) respeita a elasticidade própria de cada peça.
+static func _fit(sp: Dictionary, k: Dictionary, fit: float) -> void:
+	var upper := float(sp.get("folga_cima", 0.0))
+	var lower := float(sp.get("folga_baixo", 0.0))
+	var tucked := bool(k["tucked"])
+	var belt := float(k.get("belt", 0.0)) > 0.0
+	var hem := float(k.get("top_hem", -0.2))
+	var sleeve := float(k.get("top_sleeve", 0.3))
+	var leg := float(k.get("bot_leg", 0.3))
+	if upper > 0.0:
+		sp["folga_cima"] = clampf(upper * (1.0 + 0.38 * fit), 0.12, 1.75)
+		if not tucked:
+			hem -= (0.025 if belt else 0.058) * fit
+	elif hem > 0.42:
+		hem -= 0.027 * fit
+	if lower > 0.0:
+		sp["folga_baixo"] = clampf(lower * (1.0 + 0.34 * fit), 0.15, 1.65)
+	if sleeve > 0.0:
+		sleeve = minf(0.995, sleeve + fit * (0.045 if upper > 0.0 and sleeve < 0.60 else 0.018))
+	if leg > 0.0:
+		var length := 0.040 if lower > 0.0 and leg < 0.50 else 0.018
+		leg = clampf(leg + fit * length, 0.085, 0.975)
+	if sp.has("saia"):
+		sp["saia"] = float(sp["saia"]) - 0.033 * fit
+		k["skirt_hem"] = sp["saia"]
+	k.merge({"top_hem": hem, "top_sleeve": sleeve, "bot_leg": leg}, true)
+	sp.merge({"barra": hem, "manga": sleeve, "perna": leg, "cinto": belt, "por_dentro": tucked,
+		"cintura": float(k.get("bot_waist", 0.42)), "decote": k["top_neck"]}, true)

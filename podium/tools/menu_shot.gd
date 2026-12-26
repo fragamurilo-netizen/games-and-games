@@ -142,7 +142,19 @@ func _shot(tl: String) -> void:
 		return
 	g._regras = st == "regras"
 	g.state = {"regras": "lista"}.get(st, st)
-	if st in ["lista", "regras"]:
+	g.grade.visible = st in ["atletas","editor"] and Gfx.at(Gfx.ALTA) and not get_viewport().disable_3d
+	if st in ["atletas", "editor"]:
+		g.state = "atletas"
+		g.editor.open("BRA")
+		g.editor.choose(int(tl.get_slice(":", 2)) if tl.count(":") >= 2 else 0)
+		if st == "atletas" and arg == "historia":
+			g.editor.biography = Person.profile(g.editor.draft)
+		if st == "editor":
+			g.editor.editing = true
+			g.editor.step_tab(int(arg))
+			if tl.get_slice(":", 3) == "nome":
+				g.editor.adjust(1)
+	elif st in ["lista", "regras"]:
 		for k in DB.sports.size():
 			if str(DB.sports[k]["id"]) == (arg if arg != "" else "100mb_f"):
 				g.sel = k

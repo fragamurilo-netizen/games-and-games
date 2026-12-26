@@ -5,6 +5,7 @@ extends Node
 ## --sem3d fotografa só o placar (com --stub, várias provas por minuto).
 ## --pad: o robô joga por eventos de um controle (alavancas, gatilhos e botões), lidos como os de uma pessoa.
 ## Sem fotos, roda sem tela o mais rápido possível e confere o resultado.
+## --tv testa a narração, a ficha de resultado e o enquadramento mesmo sem tela.
 var hud: Hud
 
 func _ready() -> void:
@@ -46,6 +47,8 @@ func _run(id: String, a: Dictionary) -> bool:
 	hud = Hud.new()
 	var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
 	add_child(s)
+	if photo and Gfx.at(Gfx.ALTA) and not get_viewport().disable_3d:
+		s.add_child(Gfx.broadcast_grade())
 	add_child(hud)
 	hud.sport = s
 	hud.set_process(false)
@@ -62,6 +65,11 @@ func _run(id: String, a: Dictionary) -> bool:
 	Ctl.bot_gain = 2.3 if str(ev["script"]) == "skeet" else 9.0
 	var res: Array = [null]
 	s.finished.connect(func(r: Array) -> void: res[0] = r)
+	var check_tv := OS.get_cmdline_user_args().has("--tv")
+	var stream := LiveCommentary.new()
+	var spoken := {}
+	var framed := 0
+	var frames := 0
 	var tt := 0.0
 	var mx := float(a.get("max", 400))
 	var k := 0
@@ -82,6 +90,14 @@ func _run(id: String, a: Dictionary) -> bool:
 			Sport.draw_anim = k < shots.size() and s.t + (s.pt if s.phase == "fim" else 0.0) > float(shots[k]) - 1.5
 		Ctl.poll()
 		s.step(1.0 / 60.0)
+		if check_tv:
+			var message := stream.choose(s,tt,false)
+			if message != "":
+				spoken[message] = true
+			if s.cam.sideline and s.st == "jogo":
+				frames += 1
+				if s.cam.is_position_in_frustum(s.bp):
+					framed += 1
 		hud._process(1.0 / 60.0)
 		tt += 1.0 / 60.0
 		if photo and k < shots.size() and s.t + (s.pt if s.phase == "fim" else 0.0) > shots[k] - 0.5:
@@ -111,6 +127,14 @@ func _run(id: String, a: Dictionary) -> bool:
 			if k >= shots.size() and not a.has("tudo"):
 				break
 	var ok := res[0] != null or photo
+	if check_tv and res[0] != null:
+		var pages := s.report.games.size() if s is Duel else s.report.individual(s,res[0]).size()
+		for name: String in spoken:
+			if not Locutor.existe(name):
+				print("FALHOU sem gravação ",name)
+				ok = false
+		print("TV ",id," • bola ",framed,"/",frames," • dados ",pages," • ",spoken.keys())
+		ok = ok and pages > 0 and not spoken.is_empty() and framed >= frames * 0.98
 	var line := "%s %-22s monta %4d ms, joga %5d ms, %5.1f s de prova: " % ["OK " if ok else "FALHOU", id, t1 - t0, Time.get_ticks_msec() - t1, s.t]
 	if res[0] != null:
 		for i in mini(4, res[0].size()):

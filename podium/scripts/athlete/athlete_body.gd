@@ -20,13 +20,14 @@ const HAIRS := {
 # penteados em fitas de fios (HairCards); os de HAIRS que não estão aqui são os cartões do MakeHuman
 const FIOS := {
 	"curto1": "curto", "curto2": "social", "curto3": "franjinha", "curto4": "curto", "baguncado": "medio", "topete": "escovado", "ondulado": "medio",
+	"degrade": "social", "pixie": "medio", "bob_ondas": "chanel", "crespo_alto": "afro", "crespo_curto": "afro",
 	"cacheado": "cacheado", "rabo": "rabo", "rabo_alto": "rabo_alto", "tranca": "tranca", "tranca2": "tranca", "coque": "coque", "coque2": "coque_baixo",
 	"chanel": "chanel", "chanel2": "chanel", "invertido": "chanel", "longo": "longo", "nago": "nago", "trancinha": "nago", "afro": "afro",
 }
 # cabelo cortado rente, fio por fio sobre o couro (Strands): comprimento em metros
 const CUTS := {"raspado": 0.0022, "maquina": 0.0075}
 # nos cortes curtos em fios, os lados e a nuca são de máquina: os mesmos fios, por baixo das fitas do topo
-const SIDES := {"curto1": 0.0058, "curto2": 0.0070, "curto3": 0.0085, "curto4": 0.0035, "topete": 0.0045}
+const SIDES := {"curto1": 0.0058, "curto2": 0.0070, "curto3": 0.0085, "curto4": 0.0035, "topete": 0.0045, "degrade": 0.0055}
 
 static var _topo: Dictionary = {}
 static var _lods: Dictionary = {}
@@ -119,6 +120,7 @@ static func warm_up() -> void:
 		xs.append(q.x)
 	Garment.warm_up(tq, arm, head, foot, xs)
 	HairSim.warm_up(sh[0], sh[3], arm, head)
+	HairCards.warm_up(sh[0], sh[1])
 	Strands.warm_up(sh[0], sh[1], 1.75)
 	Build.relief("pele_fina")
 	texture("pele_zonas")
@@ -209,14 +211,17 @@ static func build(spec: Dictionary) -> Dictionary:
 	base["fmt"] = int(base["fmt"]) | FineHead.attach(base["arrays"], FineHead.skin_ids(), pos_n)
 	base["lods"] = _lod("pele", base["arrays"], int(base["fmt"]))
 	surf.append(base)
-	var fur := Strands.build(base["arrays"], _beard_len(spec) > 0.0, _cut_len(spec) > 0.0)
-	out["olho"] = FineHead.fit(P, float(spec.get("altura", 1.75)), float(spec.get("palpebra", 0.18)))
+	var fur := Strands.build(base["arrays"], _beard_len(spec) > 0.0, _cut_len(spec) > 0.0, _edge_only(spec))
+	var stature := float(spec.get("altura", 1.75))
+	var opening := (P[FineHead.LID_UP].y - P[FineHead.LID_DOWN].y) * 1.75 / stature
+	var repose := float(spec.get("palpebra", 0.18)) + 0.012 + 0.11 * smoothstep(0.0098, 0.014, opening)
+	out["olho"] = FineHead.fit(P, stature, clampf(repose, 0.06, 0.40))
 	if not fur.is_empty():
 		surf.append(fur)
 	var fc := float(spec.get("folga_cima", 0.0))
 	var fb := float(spec.get("folga_baixo", 0.0))
 	var NJ := _normals(P, "justa")
-	var o := {"barra": spec.get("barra", 0.0), "manga": spec.get("manga", 0.3), "perna": spec.get("perna", 0.3), "cinto": spec.get("cinto", false)}
+	var o := spec.duplicate()   # o molde usa também as medidas do cós, da gola e o caimento escolhido
 	for q: Array in [["cima", fc], ["baixo", fb]]:
 		if bool(spec.get("tem_" + str(q[0]), true)):
 			o["folga"] = q[1]
@@ -229,7 +234,7 @@ static func build(spec: Dictionary) -> Dictionary:
 	var hair := str(spec.get("cabelo", "curto2"))
 	var hc: Color = _c(spec.get("cabelo_cor", "#1a120d"))
 	if FIOS.has(hair):
-		surf.append(HairCards.build(FIOS[hair], P, J, float(spec.get("altura", 1.75)), hc, float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
+		surf.append(HairCards.build(FIOS[hair], P, J, float(spec.get("altura", 1.75)), hc, float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0, spec))
 		var sw: Dictionary = surf[-1]["balanco"]
 		if not sw.is_empty():
 			var hb: Vector3 = g[Bn.CABECA]
@@ -241,12 +246,16 @@ static func build(spec: Dictionary) -> Dictionary:
 			out["balanco"] = sw
 	elif HAIRS.has(hair) and MhBase._cards.has(HAIRS[hair]):
 		surf.append(_proxy(P, J, MhBase._cards[HAIRS[hair]], hc, [], true, "cartao_" + str(HAIRS[hair]), float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
-	var bc := hc.darkened(0.15).lerp(_c(spec.get("pele", "#c98")), 0.12)
-	var brow := "sobrancelha_fina" if fem > 0.5 else "sobrancelha"
+	# Mesmo quando a pessoa descolore o cabelo, os pelos da sobrancelha
+	# conservam a pigmentação natural, também usada nas raízes e na barba.
+	var natural := _c(spec.get("barba_cor", hc))
+	var bc := natural.darkened(0.12).lerp(_c(spec.get("pele", "#c98")), 0.06)
+	var brow := "sobrancelha_fina" if float(spec.get("sobrancelha", 0.5)) < (0.66 if fem > 0.5 else 0.15) else "sobrancelha"
 	surf.append(_proxy(P, J, MhBase._cards[brow], bc, [], true, "cartao_" + brow))
 	surf.append(_proxy(P, J, MhBase._cards["cilios"], Color(0.05, 0.04, 0.035), [], true, "cartao_cilios"))
 	if bool(spec.get("tenis", true)):
-		surf.append(_proxy(P, J, MhBase._clothes["shoes05"], Color.WHITE, [2, 3], false, "tenis"))
+		var shoe := _proxy(P, J, MhBase._clothes["shoes05"], Color.WHITE, [2, 3], false, "tenis")
+		surf.append(preload("res://scripts/athlete/footwear.gd").new().fit(shoe, int(spec.get("solado", 0))))
 	return out
 
 
@@ -404,16 +413,18 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 	var head: PackedFloat32Array = _topo["head"]
 	var eye_y := float(L["eye_y"])
 	var hc: Vector3 = L["head"]
-	var mo: Vector3 = L["mouth"]
 	var u := float(L["H"]) / 1.75
 	var cav := _cavity(P, N)
 	var bstyle := str(spec.get("barba_tipo", ""))
 	var has_beard: bool = bstyle != "" or float(spec.get("barba", 0.0)) > 0.0 or float(spec.get("barba_rala", 0.0)) > 0.0
 	var lip_y := float(L["lip_y"])
-	var rooted: bool = not CUTS.has(spec.get("cabelo", "")) and spec.get("cabelo", "") != "careca"
-	var genes: Dictionary = spec.get("genes", {})
-	var widow := clampf(float(genes.get("testa", 0.0)), -1.0, 1.0)
-	var recess := smoothstep(24.0, 42.0, float(spec.get("idade", 25.0)))
+	var cut := str(spec.get("cabelo", "curto2"))
+	var rooted := FIOS.has(cut)
+	var line_profile := HairCards.line_profile(spec)
+	var fade := HairCards.fade(spec)
+	var profile: Dictionary = spec.get("retrato", {})
+	var jaw_h := float(profile.get("costeleta", 0.0))
+	var whisker := float(profile.get("bigode", 0.0))
 	var u2 := PackedVector2Array()
 	u2.resize(n)
 	for r in n:
@@ -427,37 +438,25 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 		var be := 0.0
 		if head[i] > 0.3:
 			# linha do cabelo: testa, têmpora, por cima da orelha e nuca
-			var th := atan2(absf(p.x), p.z - hc.z - 0.01)
-			# (a mesma linha das raízes de tools/content/gerar_cabelo.py)
-			var line := eye_y + (0.0625 + 0.006 * exp(-pow((th - 0.62) / 0.16, 2.0))) * u
-			# Pico no centro da testa e entradas que variam com o perfil.
-			line += (0.0038 * widow * exp(-pow(th / 0.24, 2.0)) + 0.006 * recess * exp(-pow((th - 0.70) / 0.18, 2.0))) * u
-			# Nos cortes longos a sombra começa sob a primeira fileira de mechas.
+			var theta := atan2(p.x, p.z - hc.z - 0.01)
+			var th := absf(theta)
+			var dy := (p.y - eye_y) / u
+			var line := 0.0625 + 0.006 * exp(-pow((th - 0.62) / 0.16, 2.0))
+			line += HairCards.line_shift(theta, line_profile)
 			if rooted:
-				line -= 0.0035 * u
-			line = lerpf(line, eye_y - 0.004 * u, smoothstep(0.85, 1.2, th))
-			line = lerpf(line, eye_y + 0.008 * u, smoothstep(1.3, 1.55, th))
-			line = lerpf(line, eye_y - 0.074 * u, smoothstep(1.75, 2.4, th))
-			sc = smoothstep(line - 0.003 * u, line + 0.012 * u, p.y) * (1.0 - smoothstep(0.1, 0.5, mear[r]))
-			# barba: costeleta, bochecha baixa, bigode e queixo
-			if has_beard and th < 1.65:
-				var hi := lerpf(mo.y + 0.018 * u, eye_y - 0.02 * u, smoothstep(0.75, 1.35, th))
-				var lo_y := lerpf(mo.y - 0.075 * u, mo.y - 0.03 * u, smoothstep(0.6, 1.4, th))
-				be = (1.0 - smoothstep(hi - 0.030 * u, hi + 0.006 * u, p.y)) * smoothstep(lo_y - 0.022 * u, lo_y + 0.012 * u, p.y)
-				be *= (1.0 - smoothstep(1.35, 1.6, th)) * (1.0 - smoothstep(0.05, 0.35, mlip[r])) * (1.0 - smoothstep(0.1, 0.4, mear[r]))
-				be *= _beard_style(bstyle, th, (p.y - lip_y) / u)
-				# Bigode em arco. A depressão no centro do lábio superior e
-				# as laterais do sulco do queixo têm menos pelos.
-				var x := absf(p.x) / u
-				var dy := (p.y - lip_y) / u
-				var top := 0.018 - 0.006 * smoothstep(0.014, 0.035, x)
-				var nose := 1.0 - smoothstep(0.022, 0.047, x)
-				be *= 1.0 - smoothstep(top - 0.006, top + 0.003, dy) * nose
-				be *= 1.0 - (1.0 - smoothstep(0.001, 0.006, x)) * smoothstep(0.002, 0.010, dy) * 0.7
-				var hollow := Vector2((x - 0.015) / 0.010, (dy + 0.014) / 0.007)
-				be *= 1.0 - 0.72 * exp(-hollow.length_squared())
-				# Abaixo do maxilar, os fios terminam antes de descer pelo pescoço.
-				be *= smoothstep(-0.070, -0.046, (p.y - mo.y) / u)
+				line -= 0.003
+			line = lerpf(line, -0.004, smoothstep(0.85, 1.2, th))
+			line = lerpf(line, 0.008, smoothstep(1.3, 1.55, th))
+			line = lerpf(line, -0.074, smoothstep(1.75, 2.4, th))
+			sc = smoothstep(line - 0.004, line + 0.010, dy) * (1.0 - smoothstep(0.1, 0.5, mear[r]))
+			if fade > 0.0:
+				# A máquina sobe pela têmpora e contorna a orelha até a nuca.
+				var temple := smoothstep(0.65, 1.14, th)
+				var rim := 0.009 + 0.043 * fade - 0.066 * smoothstep(1.5, 2.75, th)
+				sc *= 1.0 - temple * fade * (1.0 - smoothstep(rim - 0.037, rim + 0.023, dy)) * 0.94
+			if has_beard and th < 1.70:
+				be = _beard_mask(bstyle, absf(p.x) / u, (p.y - lip_y) / u, th, jaw_h, whisker)
+				be *= (1.0 - smoothstep(0.02, 0.28, mlip[r])) * (1.0 - smoothstep(0.10, 0.36, mear[r]))
 		col[r] = Color(smoothstep(0.15, 0.7, mlip[r]), smoothstep(0.2, 0.7, mnail[r]), sc, be)
 	for r: int in FineHead.mouth["fundo"]:
 		col[r].g = 1.0                        # unha na mão, fundo da boca na cabeça
@@ -469,24 +468,45 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 	return {"arrays": a, "lods": {}, "mat": "skin", "fmt": FMT}
 
 
-## Recorte da barba: onde ela existe, pelo ângulo em volta do rosto (0 na frente) e a altura a partir da boca (em alturas de 1,75 m).
-static func _beard_style(st: String, th: float, dy: float) -> float:
-	match st:
+## A linha da bochecha sobe até a costeleta. O arco do bigode cresce
+## do filtro para os cantos da boca, separado do tufo sob o lábio inferior.
+## As medidas em metros partem do lábio de cada pessoa, na escala de 1,75 m.
+static func _beard_mask(style: String, x: float, y: float, th: float, jaw_h: float, whisker: float) -> float:
+	var temple := smoothstep(0.67, 1.43, th)
+	var side := smoothstep(0.79, 1.24, th) * (1.0 - smoothstep(1.40, 1.68, th))
+	var top := -0.007 + 0.054 * temple + 0.009 * jaw_h + 0.004 * sin(th * 6.0 + 0.32)
+	var neck := -0.048 + 0.023 * smoothstep(0.49, 1.44, th)
+	var outline := smoothstep(neck - 0.013, neck + 0.005, y) * (1.0 - smoothstep(1.36, 1.66, th))
+	var cheek := smoothstep(0.020, 0.037, x) * (1.0 - smoothstep(top - 0.009, top + 0.008, y))
+	var chin := (1.0 - smoothstep(-0.024, -0.011, y)) * (1.0 - smoothstep(0.026, 0.055, x))
+	var soul := (1.0 - smoothstep(0.004, 0.013, x)) * (1.0 - smoothstep(-0.014, -0.005, y))
+	var width := 0.027 + 0.004 * whisker
+	var arc := smoothstep(0.007, width, x)
+	var upper := 0.017 + 0.002 * whisker - 0.010 * arc
+	var lower := 0.006 - 0.010 * arc
+	var moustache := smoothstep(lower - 0.003, lower + 0.002, y) * (1.0 - smoothstep(upper - 0.004, upper + 0.002, y))
+	moustache *= (1.0 - smoothstep(width - 0.004, width + 0.005, x)) * (0.35 + 0.65 * smoothstep(0.0, 0.005, x))
+	var bridge := smoothstep(0.017, 0.023, x) * (1.0 - smoothstep(width, width + 0.006, x)) * (1.0 - smoothstep(-0.001, 0.008, y))
+	var jaw := maxf(cheek, maxf(chin, soul * 0.86))
+	match style:
+		"bigode": return moustache * outline
+		"costeleta": return side * smoothstep(-0.018 + jaw_h * 0.016, 0.004 + jaw_h * 0.016, y) * cheek * outline
+		"queixo": return maxf(chin, soul) * (1.0 - smoothstep(0.019, 0.031, x)) * outline * (1.0 - smoothstep(0.42, 0.78, th))
+		"sem_bigode": return jaw * outline * (1.0 - smoothstep(-0.016, 0.002, y) * (1.0 - temple))
 		"cavanhaque":
-			var taper := 0.10 * smoothstep(-0.015, 0.012, dy) + 0.12 * (1.0 - smoothstep(-0.060, -0.027, dy))
-			return 1.0 - smoothstep(0.31 - taper, 0.53 - taper, th)
-		"bigode":
-			return (1.0 - smoothstep(0.50, 0.68, th)) * smoothstep(0.000, 0.006, dy)
-		"queixo":
-			return (1.0 - smoothstep(0.34, 0.54, th)) * (1.0 - smoothstep(-0.024, -0.013, dy))
-		"costeleta":
-			return smoothstep(0.80, 1.00, th) * smoothstep(0.016, 0.034, dy)
-		"sem_bigode":
-			return 1.0 - (1.0 - smoothstep(0.50, 0.70, th)) * smoothstep(-0.008, 0.001, dy)
-	return 1.0
+			var taper := 0.023 + 0.005 * jaw_h + 0.005 * smoothstep(-0.045, -0.012, y)
+			jaw = maxf(bridge, maxf(chin, soul) * (1.0 - smoothstep(taper - 0.005, taper + 0.004, x))) * (1.0 - smoothstep(0.54, 0.86, th))
+	return maxf(moustache, maxf(jaw, 0.85 * bridge)) * outline
+
+
+static func _edge_only(spec: Dictionary) -> bool:
+	var style := str(spec.get("cabelo", ""))
+	return FIOS.has(style) and not SIDES.has(style)
 
 
 static func _cut_len(spec: Dictionary) -> float:
+	if _edge_only(spec):
+		return 0.009
 	var style := str(spec.get("cabelo", ""))
 	return float(CUTS.get(style, SIDES.get(style, 0.0)))
 
@@ -777,17 +797,23 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var sc := _c(spec.get("pele", "#c98f64"))
 	skin.set_shader_parameter("skin_col", sc)
 	var lab := float(spec.get("labio", 0.5))
-	skin.set_shader_parameter("lip_col", sc.darkened(0.2).lerp(Color(0.6, 0.22, 0.22), (0.24 + 0.14 * lab) if not fem else (0.36 + 0.30 * lab)))
+	var rose := Color(0.61, 0.29, 0.31).lerp(sc, 0.59 * (1.0 - smoothstep(0.19, 0.64, sc.get_luminance())))
+	skin.set_shader_parameter("lip_col", sc.darkened(0.15).lerp(rose, (0.31 + 0.15 * lab) if not fem else (0.42 + 0.24 * lab)))
 	skin.set_shader_parameter("freckles", float(spec.get("sardas", 0.0)))
 	var close_cut: bool = spec.get("barba_tipo", "") == "por_fazer"
 	skin.set_shader_parameter("stubble", 1.0 if close_cut else float(spec.get("barba_rala", 0.0)))
 	var pt: Array = spec.get("pintas", [0, 0, 0, 0, 0])
 	skin.set_shader_parameter("moles", Vector4(float(pt[0]), float(pt[1]), float(pt[2]), float(pt[3])) if float(pt[4]) > 0.5 else Vector4(9, 9, 9, 9))
-	skin.set_shader_parameter("hair_col", _c(spec.get("cabelo_cor", "#1a120d")))
+	var hair_col := _c(spec.get("cabelo_cor", "#1a120d"))
+	var beard_col := _c(spec.get("barba_cor", hair_col))
+	var root_col := hair_col.lerp(beard_col, 0.39)
+	var portrait: Dictionary = spec.get("retrato", {})
+	skin.set_shader_parameter("hair_col", root_col)
+	skin.set_shader_parameter("pigmento", float(portrait.get("pigmento", 0.0)))
 	var hairn := str(spec.get("cabelo", ""))
 	var bcomp := float(spec.get("barba_comp", 0.004))
 	# por baixo dos fios a pele fica sombreada; em cabelo claro quase não se nota
-	var shade := 1.0 - 0.45 * smoothstep(0.12, 0.45, _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))).get_luminance())
+	var shade := 1.0 - 0.45 * smoothstep(0.12, 0.45, beard_col.get_luminance())
 	skin.set_shader_parameter("scalp", float(spec.get("raiz", 0.12 if hairn == "careca" else (0.85 * shade if hairn == "raspado" else (1.0 if SIDES.has(hairn) or CUTS.has(hairn) else 0.9)))))
 	skin.set_shader_parameter("beard", float(spec.get("barba", 0.0)) * (0.25 if close_cut else clampf(0.55 + bcomp * 75.0, 0.60, 0.98)) * shade)
 	var fur := ShaderMaterial.new()
@@ -797,16 +823,20 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fur.set_shader_parameter("comp_couro", _cut_len(spec))
 	fur.set_shader_parameter("lados", 0.35 if str(spec.get("barba_tipo", "")) == "longa" else 0.72)
 	fur.set_shader_parameter("altura", float(spec.get("altura", 1.75)))
-	fur.set_shader_parameter("hair_col", _c(spec.get("cabelo_cor", "#1a120d")))
-	fur.set_shader_parameter("beard_col", _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))))
-	skin.set_shader_parameter("beard_col", _c(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d"))))
+	fur.set_shader_parameter("hair_col", root_col if _edge_only(spec) else hair_col)
+	fur.set_shader_parameter("groom", Vector3(float(portrait.get("fase", 0.0)), float(portrait.get("bigode", 0.0)), 1.0 if _edge_only(spec) else 0.0))
+	fur.set_shader_parameter("beard_col", beard_col)
+	skin.set_shader_parameter("beard_col", beard_col)
 	fur.set_shader_parameter("dens", clampf(float(spec.get("barba", 0.8)), 0.55, 1.0))
-	fur.set_shader_parameter("crespo", 1.0 if (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6 else 0.0)
+	var coils: bool = hairn in ["afro", "crespo_curto", "crespo_alto", "cacheado"] or (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6
+	fur.set_shader_parameter("crespo", 1.0 if coils else 0.0)
 	skin.set_shader_parameter("shod", 1.0 if bool(spec.get("tenis", true)) else 0.0)
 	var fios := ShaderMaterial.new()
 	fios.shader = load("res://assets/shaders/fios.gdshader")
 	fios.set_shader_parameter("tex", texture("cartao_fios"))
-	fios.set_shader_parameter("crespo", 1.0 if (spec.get("etnia", {}) as Dictionary).get("african", 0.0) > 0.6 else 0.0)
+	fios.set_shader_parameter("hair_col", hair_col)
+	fios.set_shader_parameter("root_col", root_col)
+	fios.set_shader_parameter("crespo", 1.0 if coils else 0.0)
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []
 	var k := 0
@@ -948,6 +978,6 @@ static func dress(b: Dictionary, kit: Dictionary) -> void:
 			continue
 		for m: ShaderMaterial in [b["skin"]] + (b["kits"] as Array):
 			m.set_shader_parameter(key, kit[key])
-		if key in ["cap", "wet", "suor"] and b.has("fur"):
+		if key in ["cap", "wet", "suor", "headband"] and b.has("fur"):
 			(b["fur"] as ShaderMaterial).set_shader_parameter(key, kit[key])
 			(b["fios"] as ShaderMaterial).set_shader_parameter(key, kit[key])

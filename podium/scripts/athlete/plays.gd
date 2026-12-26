@@ -91,12 +91,12 @@ const HAND_PASS := [
 ## Defesa do goleiro para o lado x (m, + é a esquerda dele) na altura y. Perto: passo lateral e mãos. Longe: impulsão
 ## da perna do lado da bola, corpo esticado em linha das mãos aos pés, girado de lado no ar, e queda de lado no chão
 ## (antebraço e quadril primeiro), com a bola puxada para o peito. Contato em t = 0.35, fim em 1.3.
-static func dive(x: float, y: float) -> Array:
+static func dive(x: float, y: float, z := 0.30) -> Array:
 	var sg := 1.0 if x >= 0.0 else -1.0
 	var ax := absf(x)
 	var k := smoothstep(0.7, 1.6, ax)
-	var hy := clampf(y, 0.12, 2.35)
-	var hnd := Vector3(x, hy, 0.30)
+	var hy := clampf(y, 0.12, 2.50)
+	var hnd := Vector3(x, hy, z)
 	var near := "fl" if sg > 0 else "fr"
 	var far := "fr" if sg > 0 else "fl"
 	var nh := "hl" if sg > 0 else "hr"
@@ -123,16 +123,31 @@ static func dive(x: float, y: float) -> Array:
 	fly_d[far + "f"] = Vector3(-sg * 0.4, -0.3, 1)
 	fly_d[near + "f"] = Vector3(-sg * 0.2, -0.2, 1)
 	fly_d[near + "p"] = Vector3(0, 0.3, 1)
-	# perto: passo lateral, mãos à bola, sem sair do chão
-	var fly_s := {"hip": Vector3(sg * minf(ax * 0.35, 0.3), 0.70 + 0.12 * clampf(hy - 0.8, 0.0, 1.0), 0.04), "rot": Vector3(6, 0, sg * 8.0), "spine": Vector3(14, 0, sg * 8.0), "head": Vector3(-14, 0, 0)}
-	fly_s[nh] = hnd + Vector3(0, 0.04, 0)
-	fly_s[fh] = hnd + Vector3(-sg * 0.14, -0.06, 0.02)
-	fly_s[near] = Vector3(sg * (0.30 + minf(ax * 0.3, 0.25)), 0.085, 0.06)
-	fly_s[far] = Vector3(-sg * 0.18, 0.085, 0.0)
-	fly_s["flf"] = Vector3(sg * 0.3, 0, 1)
-	fly_s["frf"] = Vector3(sg * 0.3, 0, 1)
+	# No centro, abaixa o quadril e cobre o chão com as mãos.
+	# Para bolas acima da cabeça, estende as pernas e salta verticalmente.
+	var low := 1.0 - smoothstep(0.22, 0.90, hy)
+	var high := smoothstep(1.4, 2.0, hy)
+	var lean := clampf(x / 0.72, -1.0, 1.0)
+	var jump := maxf(hy - 1.93 + absf(lean) * 0.08, 0.0)
+	var shift := clampf(x * 0.53, -0.46, 0.46)
+	var fly_s := {"hip": Vector3(shift, 0.74 - 0.33 * low + 0.19 * high + jump, 0.04 - 0.09 * low),
+		"rot": Vector3(4, 0, lean * 9.0), "spine": Vector3(16 + 36 * low - 19 * high, 0, lean * 8.0),
+		"head": Vector3(-16 - 18 * low - 4 * high, 0, -lean * 6.0)}
+	fly_s["hl"] = hnd + Vector3(0.093, 0, 0.025 * low)
+	fly_s["hr"] = hnd + Vector3(-0.093, 0, 0.025 * low)
+	fly_s[near] = Vector3(sg * (0.26 + minf(ax * 0.45, 0.36)), 0.085 + jump, 0.06)
+	fly_s[far] = Vector3(-sg * 0.21 + shift * high, 0.085 + jump, -0.12 * low)
+	fly_s["flf"] = Vector3(0.22 + lean * 0.25, -jump, 1)
+	fly_s["frf"] = Vector3(-0.22 + lean * 0.25, -jump, 1)
 	var fly := Moves.mix(fly_s, fly_d, k)
-	fly["livre"] = k > 0.3
+	fly["livre"] = k > 0.3 or jump > 0.0
+	# Luvas abertas de frente para o chute. Abaixo da cintura as pontas
+	# dos dedos descem ao chão. No mergulho acompanham a linha do corpo.
+	for side: float in [-1, 1]:
+		var hand := "hl" if side > 0 else "hr"
+		var fingers := Vector3(lean * 0.42, lerpf(-1.0, 1.0, smoothstep(0.72, 1.13, hy)), 0.28)
+		fly[hand + "f"] = fingers.lerp(dir, k)
+		fly[hand + "n"] = Vector3(-side * 0.36, 0.0, 1.0)
 	# queda de lado: antebraço de baixo e quadril tocam primeiro, o corpo deitado de lado e as pernas juntas
 	var lx := hip_d.x + sg * 0.22
 	var land_d := {"hip": Vector3(lx, 0.17, 0.12), "rot": Vector3(4, 0, sg * 86.0), "spine": Vector3(4, 0, sg * 4.0), "head": Vector3(-8, 0, sg * 16.0), "livre": true}
@@ -152,11 +167,24 @@ static func dive(x: float, y: float) -> Array:
 	hold_d[far] = Vector3(lx - sg * 0.62, 0.13, 0.26)
 	hold_d[near] = Vector3(lx - sg * 0.56, 0.30, 0.34)
 	var land_s := fly_s.duplicate()
-	land_s["hip"] = (fly_s["hip"] as Vector3) + Vector3(0, -0.04, 0)
+	land_s["hip"] = Vector3(shift, 0.68 - 0.21 * low, 0.0)
+	for foot: String in ["fl", "fr"]:
+		land_s[foot] = (fly_s[foot] as Vector3) - Vector3.UP * jump
+	land_s["hl"] = Vector3(shift + 0.13, 1.12 - 0.60 * low, 0.41)
+	land_s["hr"] = Vector3(shift - 0.13, 1.12 - 0.60 * low, 0.41)
 	var land := Moves.mix(land_s, land_d, k)
 	var hold := Moves.mix(land_s, hold_d, k)
 	land["livre"] = k > 0.3
 	hold["livre"] = k > 0.3
+	for key: Dictionary in [rest, push, fly, land, hold]:
+		key["open_hands"] = 0.95
+		key["hlp"] = Vector3(0.71, -0.60, -0.68)
+		key["hrp"] = Vector3(-0.71, -0.60, -0.68)
+		if key != fly:
+			key["hlf"] = Vector3(-0.2, -0.15, 1)
+			key["hrf"] = Vector3(0.2, -0.15, 1)
+			key["hln"] = Vector3(-1, 0.30, 0.40)
+			key["hrn"] = Vector3(1, 0.30, 0.40)
 	return [[0.0, rest], [0.14, push], [0.35, fly], [0.62, land], [0.95, hold], [1.3, hold]]
 
 

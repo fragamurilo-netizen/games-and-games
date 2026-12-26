@@ -25,6 +25,228 @@ static var _ref_h := 1.0
 static var _mutex := Mutex.new()
 
 
+## A corrente que move o penteado pertence ao molde. Medir no primeiro
+## atleta a vestir o penteado faria a ordem de montagem mudar os demais.
+static var _base := PackedVector3Array()
+static var _eye := 0.0
+static var _center := Vector3.ZERO
+
+
+static func warm_up(P: PackedVector3Array, J: Dictionary) -> void:
+	_base = P
+	_eye = (J["l-eye"] as Vector3).y
+	_center = (J["head"] as Vector3) + Vector3(0, 0.03, 0)
+
+
+## Altura, bico central, entradas e irregularidade. Pele e fios usam a
+## mesma curva em torno da testa. Ângulo assinado diferencia as têmporas.
+static func line_profile(spec: Dictionary) -> Vector4:
+	var genes: Dictionary = spec.get("genes", {})
+	var p: Dictionary = spec.get("retrato", {})
+	var peak := float(genes.get("testa", 0.0))
+	var recess := smoothstep(23.0, 40.0, float(spec.get("idade", 25)))
+	var temples := 0.002 + 0.008 * recess + 0.003 * float(p.get("costeleta", 0.0))
+	if spec.get("sexo", "m") == "f":
+		temples *= 0.42
+	return Vector4(float(p.get("implantacao", 0.0)), peak, temples, float(p.get("fase", 0.0)))
+
+
+static func line_shift(angle: float, shape: Vector4) -> float:
+	var a := absf(angle)
+	var peak := (0.005 * shape.y - 0.0025) * exp(-pow(angle / 0.18, 2.0))
+	var corners := shape.z * exp(-pow((a - 0.69) / 0.19, 2.0))
+	return shape.x + peak + corners + 0.0015 * sin(7.0 * angle + shape.w) + 0.0008 * sin(17.0 * angle - shape.w)
+
+
+static func fade(spec: Dictionary) -> float:
+	var p: Dictionary = spec.get("retrato", {})
+	var k := float(p.get("degrade", 0.45))
+	match str(spec.get("cabelo", "")):
+		"degrade": return 1.0
+		"curto4", "topete", "maquina": return 0.52 + 0.42 * k
+		"curto1", "curto2", "curto3", "raspado": return 0.16 + 0.58 * k
+	return 0.0
+
+
+## Cada par de vértices é uma seção da mecha. O par inteiro se move
+## junto, mantendo a largura do fio e a continuidade até a ponta.
+static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: String, spec: Dictionary, hd: Vector3, eye: float, u: float) -> void:
+	var p: Dictionary = spec.get("retrato", {})
+	var cut := str(spec.get("cabelo", style))
+	var profile := line_profile(spec)
+	var part := float(p.get("risca", 0.0))
+	var wave := float(p.get("onda", 0.0))
+	var size := float(p.get("volume", 0.0))
+	var phase := profile.w
+	var coil := style == "afro" or style == "cacheado"
+	var tied := style in ["rabo", "rabo_alto", "tranca", "coque", "coque_baixo"]
+	var bob := style == "chanel"
+	var crop := cut == "pixie"
+	var waves := cut == "bob_ondas" or cut == "ondulado"
+	var quiff := style == "escovado" or cut == "degrade"
+	var neat := style == "social" or style == "curto" or style == "franjinha" or quiff
+	var tail := style in ["rabo", "rabo_alto", "tranca"]
+	var origin := Vector3(hd.x, eye, hd.z + 0.01 * u)
+	var amp := (0.008 + 0.003 * wave) if waves else (0.0018 + 0.0015 * wave)
+	var lift := 0.004 + 0.006 * size
+	var sweep := 0.014 * part
+	var root := 0.0
+	var lock := 0.0
+	for i in range(0, pos.size(), 2):
+		var f := i * 3
+		var t := fio[f + 1]
+		var k := fio[f]
+		var v := ((pos[i] + pos[i + 1]) * 0.5 - origin) / u
+		var delta := Vector3.ZERO
+		if i == 0 or k != fio[f - 6]:
+			var theta := atan2(v.x, v.z)
+			var forehead := (1.0 - smoothstep(0.84, 1.21, absf(theta))) * (1.0 - smoothstep(0.067, 0.105, v.y))
+			root = (line_shift(theta, profile) + 0.005 * (k - 0.5)) * forehead
+			lock = phase + theta * 3.0 + k * 1.9
+		var shift := root * (1.0 - smoothstep(0.0, 0.56, t))
+		# Separa as pontas de franja e as raízes junto à testa. Em cabelo
+		# preso o fio nasce estreito e abre antes da primeira curvatura.
+		if not coil:
+			var half := (pos[i + 1] - pos[i]) * 0.5
+			var narrow := (0.70 - 0.28 * k) * (1.0 - smoothstep(0.0, 0.19, t))
+			narrow += 0.55 * smoothstep(0.84, 1.0, t)
+			pos[i] += half * narrow
+			pos[i + 1] -= half * narrow
+		delta.y += shift
+		delta.z -= 0.32 * shift
+		var free := smoothstep(0.0, 0.6, t)
+		var crown := smoothstep(0.035, 0.126, v.y)
+		var lateral := signf(v.x) * smoothstep(0.025, 0.071, absf(v.x))
+		if coil:
+			# Cachos em famílias. As pontas vizinhas seguem o mesmo
+			# volume, com pequenas diferenças de curvatura entre elas.
+			var roll := sin(lock + 9.0 * t)
+			delta.y += (0.006 * part * v.x / 0.075 + 0.003 * roll) * free * crown
+			delta.x += lateral * 0.0025 * roll * free
+		elif tied:
+			# Leve elevação nas raízes antes da amarração. A trança
+			# lateral e o rabo continuam presos na origem da simulação.
+			var front := smoothstep(-0.075, -0.014, v.z)
+			delta.y += (lift + 0.0015 * sin(lock)) * front * crown * free
+			delta.x += 0.6 * sweep * crown * front * free
+			if tail:
+				var loose := (1.0 - smoothstep(-0.148, -0.099, v.z))
+				delta.x += loose * (0.016 * part + 0.005 * sin(v.y * 47.0 + lock))
+				if cut == "tranca2":
+					delta.x += 0.037 * loose
+		elif bob or style == "medio" or style == "longo":
+			var strand := sin(86.0 * v.y + lock)
+			var roll := amp * (1.15 + strand)
+			delta.x += 0.8 * sweep * crown + lateral * free * roll
+			delta.y += (lift + 0.003 * strand) * crown
+			delta.z += free * (0.004 * sin(75.0 * v.y + lock + 1.2) - 0.006 * absf(lateral))
+			if bob:
+				# Base reta, repicada ou mais curta na nuca.
+				var back := 1.0 - smoothstep(-0.075, 0.025, v.z)
+				var hem := 0.016 * part * signf(v.x) + 0.007 * (k - 0.5)
+				if cut == "chanel2" or cut == "invertido":
+					hem += 0.057 * back
+				elif waves:
+					hem += 0.022 * back + 0.010 * sin(lock)
+				delta.y += hem * (1.0 - smoothstep(-0.115, -0.015, v.y))
+			elif crop:
+				delta.y += 0.036 * smoothstep(0.24, 1.0, t) * (1.0 - crown)
+				delta.x += sweep * 0.7 * free
+		elif neat:
+			var fore := smoothstep(-0.023, 0.069, v.z)
+			var crest := free * crown
+			var tilt := 0.004 * sin(lock) + (0.016 * fore if quiff else 0.0)
+			delta.y += crest * (lift + tilt + 0.007 * part * lateral)
+			delta.x += crest * (sweep + (0.011 if cut == "curto4" else 0.0))
+			delta.z -= crest * (0.009 if quiff else 0.003) * fore
+			if style == "franjinha":
+				delta.y += fore * free * (0.006 * sin(lock) + 0.009 * part * lateral)
+		pos[i] += delta * u
+		pos[i + 1] += delta * u
+
+
+## As 17 carreiras do nagô acompanham o couro real em vez de terminar
+## paralelas acima da nuca. A textura e os três níveis de detalhe mantêm
+## a topologia do molde de gerar_cabelo.py (3 mechas de 4 fitas cada).
+const ROWS := 17
+const RIBBONS := 12
+const STEPS := 44
+const BRAID_END := 33
+
+
+static func _cornrows(pos: PackedVector3Array, P: PackedVector3Array, hd: Vector3, eye: float, u: float, spec: Dictionary) -> void:
+	if pos.size() != ROWS * RIBBONS * STEPS * 2:
+		return
+	var cap := PackedVector3Array()
+	var skin: Dictionary = MhBase._parts["pele"]
+	var ids: PackedInt32Array = skin["v"]
+	var tri: PackedInt32Array = skin["tri"]
+	var ears: PackedFloat32Array = MhBase._masks["orelhas"]
+	for i in range(0, tri.size(), 3):
+		var a := tri[i]
+		if P[ids[a]].y < eye - 0.080 * u or ears[a] > 0.1:
+			continue
+		cap.append(P[ids[a]])
+		cap.append(P[ids[tri[i + 1]]])
+		cap.append(P[ids[tri[i + 2]]])
+	var origin := Vector3(hd.x, eye + 0.019 * u, hd.z - 0.006 * u)
+	var profile := line_profile(spec)
+	var shape: Dictionary = spec.get("retrato", {})
+	var wave := float(shape.get("onda", 0.0))
+	var size := float(shape.get("volume", 0.0))
+	for row in ROWS:
+		var s := 2.0 * row / (ROWS - 1) - 1.0
+		var az := s * 1.32
+		var edge := 0.063 + line_shift(az, profile)
+		edge = lerpf(edge, 0.003, smoothstep(0.84, 1.30, absf(az)))
+		var front := Vector3(0.076 * sin(az), edge - 0.019, 0.087 * cos(az) + 0.010).normalized()
+		var top := Vector3(sin(s * 1.50), cos(s * 1.50), -0.12).normalized()
+		var back := Vector3(s * 1.22, -1.36 + 0.53 * s * s, -1.0).normalized()
+		var guides := PackedVector3Array()
+		# Onze intervalos de três passos. Os raios partem do interior
+		# e param na superfície, ignorando as orelhas.
+		for j in 12:
+			var t := j / 11.0
+			var dir := front.slerp(top, t * 2.0) if t <= 0.5 else top.slerp(back, t * 2.0 - 1.0)
+			dir.x += wave * 0.09 * sin(TAU * t) * (1.0 - s * s)
+			dir = dir.normalized()
+			var point := origin + dir * (0.09 * u)
+			for i in range(0, cap.size(), 3):
+				var hit: Variant = Geometry3D.ray_intersects_triangle(origin, dir, cap[i], cap[i + 1], cap[i + 2])
+				if hit != null:
+					point = hit
+					break
+			guides.append(point)
+		var path := PackedVector3Array()
+		for j in BRAID_END:
+			var k := j / 3
+			path.append(guides[k].cubic_interpolate(guides[k + 1], guides[maxi(0, k - 1)], guides[mini(11, k + 2)], (j % 3) / 3.0))
+		path.append(guides[11])
+		for j in range(BRAID_END + 1, STEPS):
+			var t := float(j - BRAID_END) / (STEPS - 1 - BRAID_END)
+			var tail := Vector3(-s * 0.014 * t, -0.099 + 0.016 * absf(s), -0.029 + 0.006 * sin(t * 3.0 + row))
+			path.append(guides[11] + tail * (u * t))
+		for j in STEPS:
+			var t := float(j) / (STEPS - 1)
+			var forward := (path[mini(j + 1, STEPS - 1)] - path[maxi(j - 1, 0)]).normalized()
+			var n := (path[mini(j, BRAID_END)] - origin).normalized()
+			var side := forward.cross(n).normalized()
+			n = side.cross(forward).normalized()
+			var size_k := (1.12 + 0.15 * size) * (0.34 + 0.66 * smoothstep(0.0, 0.21, t)) * (1.0 - 0.54 * smoothstep(0.78, 1.0, t))
+			var mid := path[j] + n * (0.0037 * size_k + 0.0008) * u
+			for strand in 3:
+				var a := j * 0.91 + strand * TAU / 3.0 + row * 0.24
+				var weave := side * (0.0035 * sin(a)) + n * (0.0017 * sin(2.0 * a))
+				for r in 4:
+					var phi := r * PI * 0.5 + 0.31
+					var radius := (side * cos(phi) + n * sin(phi)) * 0.0017
+					var half := (n * cos(phi) - side * sin(phi)) * (0.0020 * u * size_k)
+					var c := mid + (weave + radius) * (u * size_k)
+					var v := ((row * RIBBONS + strand * 4 + r) * STEPS + j) * 2
+					pos[v] = c - half
+					pos[v + 1] = c + half
+
+
 static func has(style: String) -> bool:
 	_open()
 	return _st.has(style)
@@ -90,12 +312,22 @@ static func _load(style: String) -> Dictionary:
 
 ## Onde a corrente do penteado passa e quanto cada ponto das fitas a segue, medido uma vez por penteado.
 ## Devolve os vértices que marcam cada nó; "w" vai em CUSTOM0.w: parte inteira = ao longo da corrente, fração = entre correntes.
-static func _chain(style: String, pos: PackedVector3Array, eye_y: float, u: float, center: Vector3) -> Dictionary:
+static func _chain(style: String, source: Dictionary) -> Dictionary:
 	_mutex.lock()
 	var e: Dictionary = _st[style]
 	if not e.has("corrente"):
 		var sw: Dictionary = SWING[style]
-		var n := pos.size()
+		var pos := PackedVector3Array()
+		var n: int = source["n"]
+		var ref: PackedInt32Array = source["ref"]
+		var w: PackedFloat32Array = source["peso"]
+		var off: PackedFloat32Array = source["desl"]
+		pos.resize(n)
+		for i in n:
+			var a := i * 3
+			pos[i] = _base[ref[a]] * w[a] + _base[ref[a + 1]] * w[a + 1] + _base[ref[a + 2]] * w[a + 2] + Vector3(off[a], off[a + 1], off[a + 2]) * (1.75 / _ref_h)
+		if style == "nago":
+			_cornrows(pos, _base, _center, _eye, 1.0, {})
 		var nn := int(sw["pontos"])
 		var cw := PackedFloat32Array()
 		cw.resize(n)
@@ -140,7 +372,7 @@ static func _chain(style: String, pos: PackedVector3Array, eye_y: float, u: floa
 		else:
 			# cabelo solto: três correntes, dos lados e atrás, e cada fio entre as duas mais próximas
 			var fio: PackedFloat32Array = e["pronto"]["fio"]
-			var top := eye_y + float(sw.get("solto", 0.0)) * u
+			var top := _eye + float(sw.get("solto", 0.0))
 			var low := 1e9
 			for q in pos:
 				low = minf(low, q.y)
@@ -154,7 +386,7 @@ static func _chain(style: String, pos: PackedVector3Array, eye_y: float, u: floa
 					s = (fio[i * 3 + 1] - float(sw["ponta"])) / (1.0 - float(sw["ponta"]))
 				if s <= 0.0:
 					continue
-				var c := clampf(1.0 + atan2(pos[i].x - center.x, center.z - pos[i].z) / 1.35, 0.0, 2.0)
+				var c := clampf(1.0 + atan2(pos[i].x - _center.x, _center.z - pos[i].z) / 1.35, 0.0, 2.0)
 				cw[i] = 1.0 + round(minf(s, 1.0) * 4000.0) + minf(c * 0.49, 0.98)
 				var k := roundf(s * (nn - 1))
 				if absf(c - roundf(c)) < 0.3 and absf(s * (nn - 1) - k) < 0.2 and k < nn:
@@ -181,7 +413,7 @@ static func _mean(pos: PackedVector3Array, ids: PackedInt32Array) -> Vector3:
 
 
 ## Superfície do penteado para o corpo P. H é a altura do atleta; casco, a altura do topo do capacete (0 = sem).
-static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float, color: Color, casco := 0.0) -> Dictionary:
+static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float, color: Color, casco := 0.0, spec: Dictionary = {}) -> Dictionary:
 	var d := _load(style)
 	var n: int = d["n"]
 	var ref: PackedInt32Array = d["ref"]
@@ -189,11 +421,25 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	var off: PackedFloat32Array = d["desl"]
 	var fio: PackedFloat32Array = d["fio"]
 	var k := H / _ref_h
+	var portrait: Dictionary = spec.get("retrato", {})
+	var volume := float(portrait.get("volume", 0.0))
+	var cut := str(spec.get("cabelo", style))
+	var stretch := Vector3.ONE
+	if style == "afro" or style == "cacheado":
+		stretch *= 1.0 + 0.20 * volume
+		if cut == "crespo_curto":
+			stretch *= Vector3(0.46, 0.61, 0.46)
+		elif cut == "crespo_alto":
+			stretch *= Vector3(0.75, 1.50, 0.92)
+	elif cut == "pixie":
+		stretch *= 0.69
+	elif cut == "degrade":
+		stretch *= Vector3(1.05, 1.4, 1.0)
 	var hd: Vector3 = J["head"]
 	var center := hd + Vector3(0, 0.03, 0)
 	var r := (casco - hd.y) * 0.48
 	var o := hd + Vector3(0, r * 1.09, 0.012 - r * 0.20)
-	var e := Vector3(1.10, 1.12, 1.34) * r
+	var e := Vector3(1.05, 1.08, 1.27) * r
 	var pos := PackedVector3Array()
 	var nrm := PackedVector3Array()
 	var col := PackedColorArray()
@@ -205,24 +451,32 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	cu.resize(n * 4)
 	for i in n:
 		var a := i * 3
-		var p := P[ref[a]] * w[a] + P[ref[a + 1]] * w[a + 1] + P[ref[a + 2]] * w[a + 2] + Vector3(off[a], off[a + 1], off[a + 2]) * k
-		if casco > 0.0 and p.y > o.y - r * 0.20:
-			var q := p - o
-			var u := (q / e).length()
-			if u > 1.0:
-				p = o + q / u
+		var p := P[ref[a]] * w[a] + P[ref[a + 1]] * w[a + 1] + P[ref[a + 2]] * w[a + 2] + Vector3(off[a], off[a + 1], off[a + 2]) * stretch * k
 		pos[i] = p
 		cu[i * 4] = fio[a]
 		cu[i * 4 + 1] = fio[a + 1]
 		cu[i * 4 + 2] = fio[a + 2]
+	if style == "nago":
+		_cornrows(pos, P, hd, (J["l-eye"] as Vector3).y, H / 1.75, spec)
+	else:
+		_comb(pos, fio, style, spec, hd, (J["l-eye"] as Vector3).y, H / 1.75)
+	if casco > 0.0:
+		for i in n:
+			# O capacete comprime as raízes. Solta o comprimento aos poucos
+			# na borda inferior para não dobrar as pontas contra o pescoço.
+			if pos[i].y > o.y - r * 0.80:
+				var q := pos[i] - o
+				var u := (q / e).length()
+				if u > 1.0:
+					pos[i] = pos[i].lerp(o + q / u, smoothstep(-0.80, -0.46, q.y / r))
 	# a normal mistura a da fita com a da cabeça, e a tangente segue o fio: a luz corre pelo volume do penteado
 	var tg := PackedFloat32Array()
 	tg.resize(n * 4)
 	for i in range(0, n - 1, 2):
 		var t := fio[i * 3 + 1]
 		var i1 := i + 2 if t < 0.999 and i + 2 < n else i
-		var i0 := i - 2 if t > 0.001 and i >= 2 else i
-		var along := pos[i1] - pos[i0]
+		var i0 := i - 2 if i >= 2 and fio[i * 3] == fio[(i - 2) * 3] else i
+		var along := (pos[i1] + pos[i1 + 1]) - (pos[i0] + pos[i0 + 1])
 		var f := (pos[i + 1] - pos[i]).cross(along)
 		if f.dot(pos[i] - center) < 0.0:
 			f = -f
@@ -236,11 +490,16 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 			tg[q * 4 + 3] = 1.0
 	var out := {}
 	if SWING.has(style) and Gfx.at(Gfx.ALTA):
-		var e2 := _chain(style, pos, (J["l-eye"] as Vector3).y, H / 1.75, center)
+		var e2 := _chain(style, d)
 		var sw: Dictionary = SWING[style]
 		var cw: PackedFloat32Array = e2["w"]
 		for i in n:
-			cu[i * 4 + 3] = cw[i]
+			var grip := cw[i]
+			if casco > 0.0 and grip >= 1.0:
+				var free := 1.0 - smoothstep(-0.80, -0.46, (pos[i].y - o.y) / r)
+				# A parte fracionária guarda a mistura das correntes laterais.
+				grip -= roundf((floorf(grip) - 1.0) * (1.0 - free))
+			cu[i * 4 + 3] = grip
 		if int(e2["correntes"]) > 0:
 			var nos := PackedVector3Array()
 			var nn := int(sw["pontos"])
@@ -261,9 +520,67 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	arr[Mesh.ARRAY_COLOR] = col
 	arr[Mesh.ARRAY_TANGENT] = tg
 	arr[Mesh.ARRAY_CUSTOM0] = cu
+	if top == "tri" and casco <= 0.0:
+		_wisps(arr, float(portrait.get("fase", 0.0)), style == "afro" or style == "cacheado", H / 1.75)
 	var lods := {}
 	for q: Array in [[0.004, "meio"], [0.011, "longe"]]:
 		if (idx[q[1]] as PackedInt32Array).size() < (idx[top] as PackedInt32Array).size():
 			lods[q[0]] = idx[q[1]]
 	return {"arrays": arr, "lods": lods, "mat": "fios", "balanco": out,
 		"fmt": Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT}
+
+
+## Fios que escapam do penteado em close. Acompanham o balanço da
+## mecha de onde saem e se curvam em torno dela. Os demais níveis de
+## detalhe continuam usando os índices originais, sem esta camada.
+static func _wisps(a: Array, phase: float, curl: bool, scale: float) -> void:
+	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var normal: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	# UVs, ossos, pesos e índices vieram do molde compartilhado por todos.
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV].duplicate()
+	var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var cu: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+	var tg: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+	var bo: PackedInt32Array = a[Mesh.ARRAY_BONES].duplicate()
+	var we: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS].duplicate()
+	var tri: PackedInt32Array = a[Mesh.ARRAY_INDEX].duplicate()
+	var ratio := 0.33 if curl else 0.14
+	var size := pos.size()
+	for i in range(0, size, 2):
+		var k := cu[i * 4]
+		if k >= ratio:
+			continue
+		var t := cu[i * 4 + 1]
+		var side := (pos[i + 1] - pos[i]).normalized()
+		var arc := phase + k * 130.0 + t * (10.0 if curl else 4.0)
+		var loose := sin(t * 2.85) * scale
+		var spread := (side * sin(arc) + normal[i] * (1.3 + cos(arc))) * loose * (0.0035 if curl else 0.0026)
+		var width := (0.00068 if curl else 0.00047) * (1.0 - 0.83 * t * t) * scale
+		var center := (pos[i + 1] + pos[i]) * 0.5 + spread
+		var j := pos.size()
+		if i > 0 and cu[i * 4 - 8] == k:
+			tri.append(j - 2)
+			tri.append(j + 1)
+			tri.append(j - 1)
+			tri.append(j - 2)
+			tri.append(j)
+			tri.append(j + 1)
+		for v in range(i, i + 2):
+			pos.append(center + side * (width if v == i + 1 else -width))
+			normal.append(normal[v])
+			uv.append(uv[v])
+			col.append(col[v])
+			for q in range(v * 4, v * 4 + 4):
+				tg.append(tg[q])
+				bo.append(bo[q])
+				we.append(we[q])
+				cu.append(1.0 - k if q == v * 4 else cu[q])
+	a[Mesh.ARRAY_VERTEX] = pos
+	a[Mesh.ARRAY_NORMAL] = normal
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_COLOR] = col
+	a[Mesh.ARRAY_CUSTOM0] = cu
+	a[Mesh.ARRAY_TANGENT] = tg
+	a[Mesh.ARRAY_BONES] = bo
+	a[Mesh.ARRAY_WEIGHTS] = we
+	a[Mesh.ARRAY_INDEX] = tri

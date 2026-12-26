@@ -225,12 +225,7 @@ func _ringside() -> void:
 
 
 func _glove(a: Athlete, col: Color) -> void:
-	for s in 2:
-		var f := (a.palm_local(s)).normalized()
-		var up := Vector3(0, 0, 1)
-		var x := up.cross(f).normalized()
-		a.attach(8 if s == 0 else 12, Gear.boxing_glove(col, 1.0 if s == 0 else -1.0), Transform3D(Basis(x, f.cross(x), f), a.palm_local(s) * 1.05 - Vector3(0.02 if s == 1 else -0.02, 0, 0)))
-	a.grip = [1.0, 1.0]
+	Gear.boxing_pair(a, col)
 
 
 func _gear() -> void:

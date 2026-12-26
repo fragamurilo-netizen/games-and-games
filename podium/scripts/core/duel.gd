@@ -80,6 +80,7 @@ func _play() -> void:
 
 
 func _open() -> void:
+	report.begin(self)
 	pts = [0, 0]
 	hud.say(NAMES[stage], "%s x %s" % [name_of(P()), name_of(foe_p())], Hud.GOLD, 1.7)
 	live = true
@@ -98,6 +99,7 @@ func _match() -> void:
 func over(win: bool, txt := "") -> void:
 	if not live:
 		return
+	report.close(self, win, txt)
 	live = false
 	log_txt.append([stage, win, txt])
 	hud.say("VITÓRIA" if win else "DERROTA", txt, Hud.GOLD if win else Hud.CORAL, 2.8)

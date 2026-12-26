@@ -9,7 +9,7 @@ extends Duel
 const D := {
 	# meia largura, meio comprimento, rede, alcance, corrida, palma até o centro da raquete, câmera lenta, altura boa de batida,
 	# raio da bola, som, peso do efeito na queda, posições de espera (à frente, normal, atrás), gasto de fôlego
-	"tenis": {"hw": 4.115, "hl": 11.885, "net": 0.95, "reach": 1.2, "run": 4.9, "L": 0.52, "slow": 0.86, "hy": 1.0, "bola": 0.05, "som": "raquete", "ks": 5.0, "base": [3.2, 12.6, 14.3], "drain": 1.0},
+	"tenis": {"hw": 4.115, "hl": 11.885, "net": 0.95, "reach": 1.2, "run": 4.9, "L": 0.52, "slow": 0.86, "hy": 1.0, "bola": 0.034, "som": "raquete", "ks": 5.0, "base": [3.2, 12.6, 14.3], "drain": 1.0},
 	"mesa": {"hw": 0.7625, "hl": 1.37, "net": 0.1525, "reach": 0.8, "run": 2.4, "L": 0.13, "slow": 0.60, "hy": 1.02, "bola": 0.02, "som": "mesa", "ks": 9.0, "base": [1.75, 2.1, 2.9], "drain": 1.7},
 	"badminton": {"hw": 2.59, "hl": 6.7, "net": 1.55, "reach": 1.3, "run": 6.0, "L": 0.52, "slow": 0.90, "hy": 1.75, "bola": 0.03, "som": "peteca", "ks": 0.0, "base": [2.5, 3.5, 4.7], "drain": 1.25},
 	"squash": {"hw": 3.2, "hl": 9.75, "net": 0.48, "reach": 1.0, "run": 4.0, "L": 0.5, "slow": 0.92, "hy": 0.9, "bola": 0.03, "som": "raquete", "ks": 0.0, "base": [-5.6, -4.1, -2.6], "drain": 1.35},
@@ -81,7 +81,7 @@ const STYLES := {
 }
 const WEAK := {"esquerda": "backhand", "curta": "bola curta", "alta": "bola alta", "folego": "fôlego"}
 const DT := 1.0 / 120.0
-const BALL_R := {"tenis": 0.033, "mesa": 0.02, "badminton": 0.034}
+const BALL_R := {"tenis": 0.034, "mesa": 0.02, "badminton": 0.034}
 const SPIN_COL := {"top": Color(1.0, 0.45, 0.35, 0.75), "corte": Color(0.45, 0.7, 1.0, 0.75), "lado": Color(1.0, 0.9, 0.3, 0.75), "": Color(1, 1, 0.8, 0.5)}
 const FATE_TXT := {"rede": "NA REDE", "lata": "NA LATA", "fora": "FORA", "chao": "NÃO CHEGOU À PAREDE", "falta": "ABAIXO DA LINHA DE SERVIÇO"}
 
@@ -150,7 +150,10 @@ var bot_e := 0.0
 var bot_k := "a"
 var bot_d := Vector2.ZERO
 var bot_su := 1.0
-var _bp0 := Vector3.ZERO            # bola no quadro anterior, para a rede sentir a batida
+var _cord := false                  # tocou a fita e passou para o outro lado
+var _net_at := -1                   # amostra do impacto na trajetória
+var _net_hit := Vector3.ZERO
+var _net_v := Vector3.ZERO
 var _board_key := ""
 var serve_t0 := 0.45
 var bot_want := 0
@@ -243,7 +246,7 @@ func _court_tenis(title: String) -> void:
 	Stage.ground(self, "quadra_verde", Vector2(60, 70), Vector3.ZERO, {"col": Color("#2f8a6a"), "col2": Color("#2b8063")})
 	Stage.ground(self, "quadra_azul", Vector2(10.97, 23.77), Vector3(0, 0.006, 0), {"col": Color("#2f62c0"), "col2": Color("#2b5ab2")})
 	Stage.lines(self, [["r", -5.485, -11.885, 5.485, 11.885], ["l", -4.115, -11.885, -4.115, 11.885], ["l", 4.115, -11.885, 4.115, 11.885], ["l", -4.115, -6.4, 4.115, -6.4], ["l", -4.115, 6.4, 4.115, 6.4], ["l", 0, -6.4, 0, 6.4]], 0.06, Color.WHITE, 0.012)
-	Stage.net(self, Vector3(-6.4, 0, 0), Vector3(6.4, 0, 0), 1.07, 0.05, 0.06, Color(0.95, 0.95, 0.95), 0.15)
+	Stage.net(self, Vector3(-6.4, 0, 0), Vector3(6.4, 0, 0), 1.07, 0.05, 0.06, Color(0.95, 0.95, 0.95), 0.156)
 	Stage.stand(self, Vector3(12, 0, -19), Vector3(-12, 0, -19), 20)
 	Stage.stand(self, Vector3(-11, 0, -18), Vector3(-11, 0, 18), 18, {"seed": 4})
 	Stage.stand(self, Vector3(11, 0, 18), Vector3(11, 0, -18), 18, {"seed": 5})
@@ -292,7 +295,7 @@ func _court_badminton(title: String) -> void:
 	var n := Node3D.new()
 	n.position.y = 0.79
 	add_child(n)
-	Stage.net(n, Vector3(-3.05, 0, 0), Vector3(3.05, 0, 0), 0.76, 0.03, 0.05)
+	Stage.net(n, Vector3(-3.05, 0, 0), Vector3(3.05, 0, 0), 0.76, 0.03, 0.05, Color(0.95, 0.95, 0.95), 0.026)
 	var b := Build.new()
 	b.color(Color("#d8dce6"), 0.4)
 	for s: float in [-1.0, 1.0]:
@@ -433,6 +436,8 @@ func _pts_txt(i: int) -> String:
 # ------------------------------------------------------------------ bola
 
 func _launch_begin(i: int) -> void:
+	_cord = false
+	_net_at = -1
 	hitter = i
 	tb = 0.0
 	tr = PackedVector3Array()
@@ -479,8 +484,8 @@ func _ballistic(p0: Vector3, L: Vector3, sp: Dictionary, q: float, bias := 0.0, 
 	var T: float = float(sp["T"]) if sp.has("T") else dist / float(sp["v"])
 	T *= lerpf(1.12, 0.95, q)
 	var nm := float(sp["nm"]) + maxf(bias, 0.0)
-	var top := TY + float(c["net"])
 	var un := clampf((0.0 - p0.z) / (L.z - p0.z), 0.02, 0.98)
+	var top := _net_height(lerpf(p0.x, L.x, un))
 	var vy := 0.0
 	for k in 60:
 		vy = (y1 - p0.y + 0.5 * g * T * T) / T
@@ -492,18 +497,51 @@ func _ballistic(p0: Vector3, L: Vector3, sp: Dictionary, q: float, bias := 0.0, 
 	var v := Vector3((L.x - p0.x - 0.5 * ax * T * T) / T, vy, (L.z - p0.z) / T)
 	# folga sorteada: se ficar negativa, a bola bate na rede
 	var m := float(sp["nm"]) + minf(bias, 0.0) + rng.randfn(0.0, 1.0) * float(sp["sn"]) * _err(q)
-	if m < 0.0:
+	if m < r * 1.6:
 		var tn := un * T
-		v.y = (top * rng.randf_range(0.35, 0.92) - p0.y + 0.5 * g * tn * tn) / tn
+		v.y = (top + maxf(m, -0.42) - p0.y + 0.5 * g * tn * tn) / tn + 0.5 * g * DT
 	speed_kmh = v.length() * 3.6 * 1.5
 	_fly(p0, v, g, ax, float(sp["e"]), float(sp["h"]), side * (1.6 if kind == "tenis" else 0.9))
+
+
+## Mesma parábola da fita visual. Nas laterais a rede está mais alta.
+func _net_height(x: float) -> float:
+	if kind == "tenis":
+		return 0.914 + 0.156 * minf(1.0, x * x / (6.4 * 6.4))
+	if kind == "badminton":
+		return 1.524 + 0.026 * minf(1.0, x * x / (3.05 * 3.05))
+	return TY + float(c["net"])
+
+
+## Uma raspada conserva parte da velocidade e levanta a bola. Um
+## impacto na malha joga a bola de volta para o lado de quem bateu.
+func _net_contact(pos: Vector3, v: Vector3) -> Vector3:
+	var r := float(BALL_R[kind])
+	var gap := (pos.y - _net_height(pos.x)) / r
+	if gap >= 1.0:
+		return v
+	_net_at = tr.size()
+	_net_hit = pos
+	_net_v = v
+	_cord = gap >= -0.07
+	snd.append([_net_at, "rede", 0.4, 1.15 if _cord else 0.82])
+	if not _cord:
+		fate = "rede"
+		fate_k = _net_at + int(0.45 / DT)
+		return Vector3(v.x * 0.17, minf(v.y, 0.0) * 0.36 - 0.18, -v.z * 0.09)
+	var clean := smoothstep(-0.07, 1.0, gap)
+	var pass_k := lerpf(0.20, 0.96, clean)
+	if kind == "badminton":
+		pass_k *= 0.63
+	var lift := minf(1.9, absf(v.z) * 0.24)
+	var vy := lerpf(lift, v.y * 0.76, clean)
+	return Vector3(v.x * pass_k, vy, v.z * pass_k).limit_length(v.length())
 
 
 func _fly(p0: Vector3, v: Vector3, g: float, ax: float, e: float, h: float, kick: float) -> void:
 	var p := p0
 	var r := float(c["bola"])
-	var netw := 0.93 if kind == "mesa" else 6.4
-	var top := TY + float(c["net"])
+	var netw := 0.915 if kind == "mesa" else 6.4
 	var first := true
 	var stop := -1
 	for k in int(8.0 / DT):
@@ -516,14 +554,15 @@ func _fly(p0: Vector3, v: Vector3, g: float, ax: float, e: float, h: float, kick
 		v.y -= g * DT
 		v.x += ax * DT
 		p += v * DT
-		if fate == "" and pz * p.z <= 0.0 and pz != p.z and p.y < top + r * 0.5 and absf(p.x) < netw and (kind != "mesa" or p.y > TY - 0.02):
-			fate = "rede"
-			fate_k = tr.size() + int(0.45 / DT)
-			snd.append([tr.size(), "quique", 0.35, 0.7])
-			p.z = pz
-			v = Vector3(v.x * 0.1, minf(v.y, 0.0) * 0.3 - 0.2, -v.z * 0.06)
-			g = 9.8
-			ax = 0.0
+		if _net_at < 0 and pz * p.z <= 0.0 and pz != p.z:
+			var c0 := tr[-1].lerp(p, pz / (pz - p.z))
+			if absf(c0.x) <= netw + r and (kind != "mesa" or c0.y > TY - r):
+				v = _net_contact(c0, v)
+				if _net_at >= 0:
+					p = c0 + v * (DT * 0.5)
+					g = 9.8
+					ax = 0.0
+					kick *= 0.3
 		var on_table := kind != "mesa" or (absf(p.x) <= 0.7625 + r and absf(p.z) <= 1.37 + r)
 		var floor_y := (TY if on_table and p.y > 0.6 else 0.0) + r
 		if p.y < floor_y and v.y < 0.0:
@@ -556,9 +595,12 @@ func _mesa_serve(i: int, L: Vector3, sp: Dictionary, q: float, side: float) -> V
 			break
 		T2 *= 1.04
 	var m := float(sp["nm"]) + rng.randfn(0.0, 1.0) * float(sp["sn"]) * _err(q)
-	if m < 0.0:
+	# A margem de segurança no saque é medida até a parte de baixo
+	# da bola. Um erro pequeno ainda pode atingir o topo da fita.
+	m += r * 0.62
+	if m < r * 1.4:
 		var tn := un * T2
-		vy2 = (top * 0.93 - TY - r + 0.5 * g * tn * tn) / tn - 0.25
+		vy2 = (top + maxf(m, -0.11) - TY - r + 0.5 * g * tn * tn) / tn + 0.5 * g * DT
 	var ax := side * 4.0
 	var v2 := Vector3((L.x - B.x - 0.5 * ax * T2 * T2) / T2, vy2, (L.z - B.z) / T2)
 	# primeira perna, de trás para a frente: chega em B com a velocidade que, quicando, vira v2
@@ -580,7 +622,7 @@ func _mesa_serve(i: int, L: Vector3, sp: Dictionary, q: float, side: float) -> V
 
 
 ## Peteca: arrasto proporcional ao quadrado da velocidade (velocidade terminal de 6,8 m/s).
-func _sh_run(p0: Vector3, dir: Vector3, speed: float, el: float, keep: bool) -> Dictionary:
+func _sh_run(p0: Vector3, dir: Vector3, speed: float, el: float, keep: bool, miss := INF) -> Dictionary:
 	var v := dir * (speed * cos(el)) + Vector3.UP * (speed * sin(el))
 	var p := p0
 	var kd := 9.8 / (6.8 * 6.8)
@@ -594,9 +636,19 @@ func _sh_run(p0: Vector3, dir: Vector3, speed: float, el: float, keep: bool) -> 
 		var sp := v.length()
 		v += (Vector3.DOWN * 9.8 - v * sp * kd) * dt
 		p += v * dt
-		if pz * p.z <= 0.0 and pz != p.z:
-			yn = p.y
+		if pz * p.z <= 0.0 and pz != p.z and kn < 0:
+			var c0 := p - v * (dt * p.z / (p.z - pz))
+			yn = c0.y
 			kn = tr.size()
+			if keep and absf(c0.x) < 3.05:
+				if miss < 0.045:
+					# O erro de lançamento se acumula durante a aproximação.
+					var dy := _net_height(c0.x) + maxf(-0.34, miss) - c0.y
+					for j in kn:
+						tr[j].y += dy * smoothstep(0.0, kn, j)
+					c0.y += dy
+				v = _net_contact(c0, v)
+				p = c0 + v * (dt * 0.5)
 		if p.y <= 0.03:
 			break
 	return {"d": Vector2(p.x - p0.x, p.z - p0.z).length(), "yn": yn, "kn": kn}
@@ -632,18 +684,7 @@ func _shuttle(p0: Vector3, L: Vector3, sp: Dictionary, q: float) -> void:
 			d += 0.45
 	var m := float(sp["nm"]) + rng.randfn(0.0, 1.0) * float(sp["sn"]) * _err(q)
 	speed_kmh = speed * 3.6
-	var res: Dictionary = _sh_run(p0, dir, speed, el, true)
-	if m < 0.0 and int(res["kn"]) > 2:
-		# bate na fita e cai do lado de quem bateu
-		var kn := int(res["kn"])
-		tr.resize(kn)
-		var qv := tr[kn - 1]
-		qv.y = minf(qv.y, float(c["net"]) - 0.08)
-		fate = "rede"
-		fate_k = kn + int(0.4 / DT)
-		for j in 70:
-			tr.append(Vector3(qv.x, maxf(0.03, qv.y - 4.9 * pow(j * DT, 2)), qv.z + signf(p0.z) * 0.03))
-		snd.append([kn, "quique", 0.3, 0.7])
+	_sh_run(p0, dir, speed, el, true, m)
 	bn = [tr.size() - 1]
 	for j in 70:
 		tr.append(tr[tr.size() - 1])
@@ -744,7 +785,7 @@ func _plan() -> void:
 					ih = k
 		"tenis":
 			# na rede: voleio antes do quique, se a bola passar ao alcance (o lob passa por cima)
-			if int(f["posz"]) > 0 and absf(fp.z) < 7.5:
+			if rally != 1 and int(f["posz"]) > 0 and absf(fp.z) < 7.5:
 				for k in range(8, b0):
 					var p := tr[k]
 					if p.z * s < 1.2 or p.y > 2.75 or p.y < 0.35:
@@ -865,6 +906,13 @@ func _tick(dt: float) -> void:
 	_kids(dt)
 	_pose(dt)
 	_ball_draw()
+	if draw_anim and kind != "squash":
+		# O impacto acontece na amostra de contato mesmo em câmera lenta
+		# ou quando a bola volta ao mesmo lado entre dois quadros.
+		var hit := _net_at >= 0 and tb >= _net_at * DT
+		NetCloth.ball(_net_hit, _net_v if hit else Vector3.ZERO, float(BALL_R[kind]), dt)
+		if hit:
+			_net_at = -1
 	_cams()
 	_board()
 
@@ -1094,7 +1142,7 @@ func _bounce1() -> void:
 			mark.visible = true
 			var call := ok
 			# o juiz de linha pode errar a bola que pega na linha
-			if ok and m < 0.10 and rng.randf() < 0.28:
+			if ok and m < 0.10 and not (_cord and rally == 1) and rng.randf() < 0.28:
 				call = false
 			if not call:
 				chal = {"m": m, "in": ok, "serve": rally == 1, "first": rally == 1 and srv_n == 1, "by": hitter, "p": p}
@@ -1109,6 +1157,15 @@ func _bounce1() -> void:
 			if rally == 1:
 				ok = p.z > -4.26 - 0.03 and p.x * srv_box > -0.03
 	if ok:
+		if _cord and rally == 1 and kind in ["mesa", "tenis"]:
+			# O saque valeu, mas tocou a fita. Repetir o mesmo saque,
+			# inclusive se já for a segunda tentativa.
+			stat["let"] += 1
+			st = "pausa"
+			st_t = 1.05
+			slow = 1.0
+			spot.visible = false
+			hud.pop("LET · REPETE O SAQUE", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.34), 1.25)
 		return
 	stat["erro"][hitter] += 1
 	if kind == "tenis" and rally == 1:
@@ -1969,11 +2026,6 @@ func _ball_draw() -> void:
 	else:
 		ball.rotate_x(0.3)
 	ball.position = p
-	if draw_anim and kind != "squash":
-		# a rede cede e volta quando a bola encosta nela
-		var gp := ball.global_position
-		NetCloth.ball(gp, (gp - _bp0) * 60.0, float(BALL_R.get(kind, 0.033)), 1.0 / 60.0)
-		_bp0 = gp
 	trail.push(p, cam.position)
 	# marca de encontro no chão
 	spot.visible = st == "rali" and hitter == 1 and ih >= 0 and not missed and fate == ""

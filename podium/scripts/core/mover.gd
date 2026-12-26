@@ -3,14 +3,44 @@ extends RefCounted
 ## Um jogador em quadra ou campo: corre para um lugar, olha para um ponto, salta e faz ações.
 ## Ações são quadros-chave de marionete (com a mão indo ao ponto de contato) ou movimentos capturados.
 
-const FT := {"fl": Vector3(0.26, 0.085, 0.06), "fr": Vector3(-0.26, 0.085, 0.0), "flp": Vector3(0.55, 0.0, 1), "frp": Vector3(-0.55, 0.0, 1), "flf": Vector3(0.25, 0, 1), "frf": Vector3(-0.25, 0, 1)}
-## Posturas paradas.
+## A direção do joelho acompanha a ponta do pé. A altura de cada
+## tornozelo vem do esqueleto do atleta, na montagem da postura.
+const FT := {"fl": Vector3(0.255, 0, 0.045), "fr": Vector3(-0.255, 0, -0.035),
+	"flp": Vector3(0.18, 0, 1), "frp": Vector3(-0.18, 0, 1),
+	"flf": Vector3(0.22, 0, 1), "frf": Vector3(-0.22, 0, 1)}
+## Espera em quadra e campo. Palmas e cotovelos têm direções próprias.
+## A orientação da mão muda antes do contato com a bola.
 const STANCE := {
-	"base": {"hip": Vector3(0, 0.84, -0.02), "spine": Vector3(20, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.26, 0.98, 0.34), "hr": Vector3(-0.26, 0.98, 0.34)},
-	"baixa": {"hip": Vector3(0, 0.74, -0.14), "spine": Vector3(38, 0, 0), "head": Vector3(-26, 0, 0), "hl": Vector3(0.22, 0.74, 0.42), "hr": Vector3(-0.22, 0.74, 0.42)},
-	"rede": {"hip": Vector3(0, 0.86, 0), "spine": Vector3(8, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.24, 1.50, 0.28), "hr": Vector3(-0.24, 1.50, 0.28)},
-	"marca": {"hip": Vector3(0, 0.78, -0.05), "spine": Vector3(22, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.58, 1.05, 0.28), "hr": Vector3(-0.58, 1.05, 0.28)},
-	"goleiro": {"hip": Vector3(0, 0.78, -0.04), "spine": Vector3(24, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.40, 0.95, 0.34), "hr": Vector3(-0.40, 0.95, 0.34)},
+	"base": {
+		"hip": Vector3(0, 0.875, -0.035), "spine": Vector3(18, 0, 0), "head": Vector3(-14, 0, 0),
+		"hl": Vector3(0.31, 0.94, 0.32), "hr": Vector3(-0.28, 0.90, 0.27),
+		"hlp": Vector3(0.62, -0.75, -1), "hrp": Vector3(-0.62, -0.75, -1),
+		"hlf": Vector3(-0.28, -0.46, 1), "hrf": Vector3(0.27, -0.57, 1),
+		"hln": Vector3(-1, 0, 0), "hrn": Vector3(1, 0, 0)},
+	"baixa": {
+		"hip": Vector3(0, 0.755, -0.115), "spine": Vector3(36, 0, 0), "head": Vector3(-28, 0, 0),
+		"hl": Vector3(0.145, 0.77, 0.49), "hr": Vector3(-0.145, 0.77, 0.47),
+		"hlp": Vector3(0.75, -1, -0.7), "hrp": Vector3(-0.75, -1, -0.7),
+		"hlf": Vector3(-0.4, -0.29, 1), "hrf": Vector3(0.4, -0.29, 1),
+		"hln": Vector3(-0.9, 0.6, 0), "hrn": Vector3(0.9, 0.6, 0)},
+	"rede": {
+		"hip": Vector3(0, 0.885, -0.018), "spine": Vector3(9, 0, 0), "head": Vector3(-10, 0, 0),
+		"hl": Vector3(0.285, 1.535, 0.36), "hr": Vector3(-0.285, 1.535, 0.36),
+		"hlp": Vector3(0.46, -1, -0.6), "hrp": Vector3(-0.46, -1, -0.6),
+		"hlf": Vector3(0.12, 1, 0.18), "hrf": Vector3(-0.12, 1, 0.18),
+		"hln": Vector3(-0.26, 0, 1), "hrn": Vector3(0.26, 0, 1)},
+	"marca": {
+		"hip": Vector3(0, 0.82, -0.085), "spine": Vector3(22, 4, 0), "head": Vector3(-17, -4, 0),
+		"hl": Vector3(0.70, 1.31, 0.33), "hr": Vector3(-0.665, 0.94, 0.35),
+		"hlp": Vector3(0.5, -1, -0.8), "hrp": Vector3(-0.5, -1, -0.7),
+		"hlf": Vector3(0.75, 0.64, 0.8), "hrf": Vector3(-0.68, -0.28, 1),
+		"hln": Vector3(-0.4, 0, 1), "hrn": Vector3(0.65, 0.3, 1)},
+	"goleiro": {
+		"hip": Vector3(0, 0.805, -0.06), "spine": Vector3(26, 0, 0), "head": Vector3(-20, 0, 0),
+		"hl": Vector3(0.415, 0.915, 0.475), "hr": Vector3(-0.415, 0.915, 0.475),
+		"hlp": Vector3(0.75, -1, -0.6), "hrp": Vector3(-0.75, -1, -0.6),
+		"hlf": Vector3(0.22, -0.65, 1), "hrf": Vector3(-0.22, -0.65, 1),
+		"hln": Vector3(-0.8, 0.35, 1), "hrn": Vector3(0.8, 0.35, 1)},
 }
 
 var a: Athlete
@@ -23,6 +53,10 @@ var top := 5.5
 var acc := 16.0
 var face: Variant = null           # ponto para onde o corpo olha parado
 var stance := "base"
+var _stance := ""
+var _ready_pose: Dictionary = {}
+var _from_pose: Dictionary = {}
+var _stance_t := 1.0
 var k := -1.0                      # tempo da ação
 var k_end := 0.0
 var k_spd := 1.0
@@ -246,19 +280,41 @@ func step(dt: float, anim := true) -> void:
 		pass
 	elif y <= 0.02 and _moving(sp, dt):
 		# corrida, freada, curva e passo de lado saem do movimento gravado; quem anda devagar mantém os braços da espera
-		var g: Dictionary = (STANCE[stance] as Dictionary).duplicate()
-		_scale(g)
-		a.guard = g
+		a.guard = _prepare(dt)
 		a.guard_w = (0.85 if stance in ["marca", "goleiro", "rede"] else 0.5) * (1.0 - smoothstep(1.2, 4.2, sp)) if not running else 0.0
 		a.crouch = {"baixa": 0.08, "marca": 0.05, "goleiro": 0.05}.get(stance, 0.0) * (1.0 - smoothstep(1.5, 4.5, sp)) - minf(_dip, 0.0)
 		a.drive(v, want, _yv)
 	else:
-		var r: Dictionary = (STANCE[stance] as Dictionary).duplicate()
+		var r := _prepare(dt)
 		r.merge(FT)
-		_scale(r)
+		var scale := a.hip_h / 0.95
+		r["fl"] = Vector3(FT.fl.x * scale, (a.gp[Athlete.Bn.PE_E] as Vector3).y, FT.fl.z * scale)
+		r["fr"] = Vector3(FT.fr.x * scale, (a.gp[Athlete.Bn.PE_D] as Vector3).y, FT.fr.z * scale)
 		_shuffle(r, dt)
 		_sink(r)
 		a.set_rig(r, 0.16)
+
+
+## Na troca entre defesa e bloqueio, dobra o joelho e abre os braços
+## gradualmente. Os pés ficam onde estavam durante a mudança de guarda.
+func _prepare(dt: float) -> Dictionary:
+	if _stance != stance:
+		_stance = stance
+		_from_pose = _ready_pose
+		_stance_t = 1.0 if _from_pose.is_empty() else 0.0
+	var to: Dictionary = STANCE[stance]
+	if _stance_t < 1.0:
+		_stance_t = minf(1.0, _stance_t + dt / 0.28)
+		var w := smoothstep(0, 1, _stance_t)
+		_ready_pose = {}
+		for key: String in to:
+			_ready_pose[key] = (_from_pose[key] as Vector3).lerp(to[key], w)
+	else:
+		_ready_pose = to
+	var r := _ready_pose.duplicate()
+	_scale(r)
+	r["open_hands"] = 1.0 if stance in ["marca", "rede", "goleiro"] else 0.45
+	return r
 
 
 ## Está se deslocando ou virando no lugar? Depois de parar, a freada gravada ainda termina antes da postura de espera.

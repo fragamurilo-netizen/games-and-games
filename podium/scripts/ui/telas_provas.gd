@@ -268,7 +268,9 @@ static func intro(g: Node, h: Hud) -> void:
 	h.grad(Rect2(0, 0, h.W * 0.62, h.H), Color(INK, 0.80), Color(INK, 0))
 	var x := M - 40.0 * (1.0 - u)
 	h.icon(ev["esporte"], Vector2(x + 34, 96), 68, col.lightened(0.25))
-	h.text(Vector2(x + 88, 78), ev["prova"], 46, Hud.WHITE, "cartaz", -1, 0, h.W * 0.52)
+	var pw := minf(470.0, h.W * 0.36)
+	var title_width := minf(h.W * 0.52, h.W - pw - 2.0 * M - 112.0)
+	h.text(Vector2(x + 88, 78), ev["prova"], 46, Hud.WHITE, "cartaz", -1, 0, title_width)
 	h.text(Vector2(x + 90, 118), "%s, %s" % [ev["esporte"], SEX[ev["sexo"]]], 23, Hud.DIM.lightened(0.25), "texto_forte", -1)
 	var w := minf(560.0, h.W * 0.38)
 	var hh := minf(400.0, h.H - 485.0)
@@ -280,16 +282,11 @@ static func intro(g: Node, h: Hud) -> void:
 		var i := clampi(g.sport.destaque, 0, ps.size() - 1)
 		var q: Dictionary = ps[i]
 		var tag := "" if not ev.get("time", false) else (", capitã" if str(q.get("sexo", "m")) == "f" else ", capitão")
-		var pw := minf(470.0, h.W * 0.36)
 		var px := h.W - pw - M + 60.0 * (1.0 - u)
-		var ph := h.profile(q, px, 62, pw, tag)
-		if ph + 194 < h.H - 88 and q.has("traco"):
-			var box := Rect2(px, 62 + ph + 52, pw, 78)
-			h.slab(box, Color(INK, 0.89), 20)
-			h.draw_rect(Rect2(box.position, Vector2(4, 78)), Hud.TEAL)
-			h.para(box.position + Vector2(18, 12), "“%s”" % Person.quote(q, 0), 22, pw - 38, Hud.WHITE, "destaque")
+		var ph := h.profile(q, px, 62, pw, tag, ev)
 		if ps.size() > 1:
-			h.text(Vector2(px, 62 + ph + 26), "Você" if q.get("eu", false) else "Adversário", 20, Hud.WHITE, "texto_forte", -1, 5)
+			var opponent := "Adversária" if q.get("sexo", "m") == "f" else "Adversário"
+			h.text(Vector2(px, 62 + ph + 26), "Você" if q.get("eu", false) else opponent, 20, Hud.WHITE, "texto_forte", -1, 5)
 			h.text(Vector2(px + pw, 62 + ph + 26), "%d de %d" % [i + 1, ps.size()], 20, Hud.WHITE, "numero", 1, 5)
 	_strategy(g, h, x, minf(555.0, h.W * 0.43))
 	h.al = 1.0

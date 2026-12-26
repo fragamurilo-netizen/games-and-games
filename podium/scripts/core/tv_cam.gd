@@ -9,6 +9,13 @@ extends Camera3D
 const MODES := ["TV", "Próxima", "Alta", "No atleta"]
 static var mode := 0
 static var shake_k := 1.0          # opção de acessibilidade: 0 tira o tremor
+var sideline := false
+var _wide: Array = []
+var _play_pos := Vector3.ZERO
+var _pace := Vector3.ZERO
+var _focal_span := 0.0
+var _ball := Vector3.ZERO
+var _aspect := 16.0 / 9.0
 var locked := false                # provas de mira mandam na câmera
 var follow: Callable               # devolve [posição, giro, distância, altura] do atleta, ou [] se não houver
 var _yaw := 0.0
@@ -102,6 +109,16 @@ func step(dt: float) -> void:
 		var tz := (_vz + w * xz) * dt
 		_vz = (_vz - w * tz) * e
 		_z = v[2] + (xz + tz) * e
+	if sideline and mode == 0 and not locked:
+		# Nos escanteios a bola fica mais perto da lente que o ponto de mira.
+		# Projete após a mola, com folga para a bola inteira e a faixa de placar.
+		# Só a abertura tem limite imediato. A volta à lente longa usa a mola.
+		var local := Basis.looking_at(_a - _p).transposed() * (_ball - _p)
+		var edge := maxf((absf(local.x)+0.24)/(_aspect*0.87), (absf(local.y)+0.24)/0.78)
+		var required := rad_to_deg(2.0 * atan2(edge, maxf(0.1, -local.z)))
+		if _z < required:
+			_z = minf(110.0, required)
+			_vz = maxf(0.0, _vz)
 	place(_p, _a, _z, dt)
 
 
@@ -139,8 +156,73 @@ func place(p: Vector3, a: Vector3, z: float, dt := 0.0) -> void:
 			ca.dof_blur_amount = clampf((26.0 - z) * 0.006, 0.0, 0.085) * abertura
 
 
+## O ataque cruza a tela da esquerda para a direita. A direção de quem
+## joga acompanha o plano horizontal da lente, inclusive no canto do campo.
+func field_dir(dir: Vector2) -> Vector3:
+	if not sideline or Ctl.bot_on:
+		return Vector3(dir.x, 0, -dir.y)
+	var right := Vector3(basis.x.x, 0, basis.x.z).normalized()
+	return right * dir.x + Vector3.UP.cross(right) * dir.y
+
+
+## A câmera principal fica na lateral, acima dos bancos. Ela abre para
+## receber o passe antes da bola e fecha aos poucos na disputa perto da meta.
+## As cobranças e comemorações usam os planos dedicados da modalidade.
+func broadcast(s: Node, dt: float) -> void:
+	var before := sideline
+	sideline = mode == 0 and live and not locked and s.phase == "play" and s.live and s.st in ["jogo", "parada"]
+	if before != sideline:
+		_snap = true
+	if not sideline:
+		return
+	_ball = s.bp
+	var length := float(s.HL)
+	var width := float(s.HW)
+	var basket := str(s.ev["script"]) == "basket"
+	var half := basket and bool(s.half)
+	var f: Vector3 = s.own.p if s.own != null else s.bp
+	f.y = 0.0
+	var velocity := (f - _play_pos) / maxf(dt, 0.001)
+	var discontinuity := not before or f.distance_to(_play_pos) > length * 0.47
+	_play_pos = f
+	_pace = Vector3.ZERO if discontinuity else _pace.lerp(velocity.limit_length(24.0), 1.0 - exp(-dt * 6.2))
+	var forward := (_pace * 0.36).limit_length(length * 0.14)
+	var interest := f + forward
+	if s.rcv != null and s.own == null:
+		interest = interest.lerp(s.rcv.p, 0.26)
+	if s.ctl != null:
+		interest = interest.lerp(s.ctl.p, 0.17)
+	var home := -length * 0.50 if half else 0.0
+	var end := -length * 0.31 if half else length * 0.73
+	var near_touch := smoothstep(width * 0.55, width, f.x)
+	var reach := length * (0.73 + 0.14 * near_touch)
+	var z := clampf(interest.z, -reach, end if half else reach)
+	var x := clampf(interest.x * (0.69 + 0.17 * near_touch), -width * 0.65, width * 0.86)
+	var target := Vector3(x, 1.32 if basket else 0.65, z)
+	var mount := Vector3(width * 1.51 + 5.0, width * 0.64 + (3.4 if basket else 4.9), home + (z-home) * 0.21)
+	# Limites da lente em metros de jogo. Uma tela 4:3 também precisa
+	# enquadrar o recebedor, sem obrigar o jogador a passar às cegas.
+	var aspect := get_viewport().get_visible_rect().size.aspect() if is_inside_tree() else 16.0 / 9.0
+	_aspect = maxf(aspect, 0.1)
+	var span := clampf(length * 0.54, 7.8, 23.0) + width * 0.26
+	span += _pace.length() * (0.11 if basket else 0.18)
+	if s.ctl != null:
+		span = maxf(span, absf(s.ctl.p.z - z) * 2.55 / maxf(1.2, aspect))
+	if basket:
+		span = maxf(span, 11.7 if half else 12.9)
+	if discontinuity:
+		_focal_span = span
+		_snap = true
+	_focal_span = lerpf(_focal_span, span, 1.0 - exp(-dt * (5.0 if span > _focal_span else 1.6)))
+	var lens := 2.0 * atan(_focal_span * 0.5 * maxf(1.0, 1.60 / maxf(aspect, 1.0)) / mount.distance_to(target))
+	_wide = [mount, target, rad_to_deg(lens)]
+	k = 6.8 if basket else 5.2
+
+
 ## A vista "TV": de mais longe, com lente longa; com tripé, de um ponto fixo.
 func _tv(dt: float) -> Array:
+	if sideline:
+		return _wide
 	var kt := maxf(tele, 1.0)
 	var d := pos - at
 	var p := at + d * kt

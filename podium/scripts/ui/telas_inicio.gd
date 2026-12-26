@@ -69,6 +69,7 @@ static func items(g: Node) -> Array:
 	var on: bool = not g.games().is_empty()
 	return [["Os Jogos", "Continue a campanha: dia %d de %d" % [mini(int(g.games()["dia"]) + 1, g.DAYS), g.DAYS] if on else "Escolha um país e dispute o quadro de medalhas em %d dias" % g.DAYS, "jogos"],
 		["Prova livre", "Qualquer uma das %d provas, de %d esportes" % [DB.sports.size(), g.filters().size() - 1], "livre"],
+		["Meus atletas", "Crie, edite e escolha quem vai representar seu país nas provas", "Atletismo"],
 		["Carreira", "Suas medalhas, seus recordes e as campanhas que você já terminou", "carreira"],
 		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair"]]
 

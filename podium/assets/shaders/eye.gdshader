@@ -79,7 +79,7 @@ void fragment() {
 		float r = length(UV2);
 		float ang = atan(UV2.y, UV2.x);
 		// esclera: branco quebrado, rosada para os cantos, com veias finas
-		vec3 c = mix(vec3(0.56, 0.545, 0.52), vec3(0.50, 0.36, 0.33), smoothstep(0.7, 1.6, r));
+		vec3 c = mix(vec3(0.47, 0.451, 0.43), vec3(0.42, 0.31, 0.29), smoothstep(0.7, 1.6, r));
 		float veins = smoothstep(0.55, 0.8, en(vec2(ang * 5.0, r * 1.6) + 7.0)) * smoothstep(0.5, 0.75, en(UV2 * 9.0 + 3.0));
 		c = mix(c, vec3(0.72, 0.30, 0.27), veins * 0.30 * smoothstep(0.6, 1.2, r));
 		// a íris ocupa um pouco mais do olho aberto: menos branco em volta, olhar menos arregalado
@@ -89,7 +89,7 @@ void fragment() {
 		vec3 side = normalize(eye_side);
 		vec2 sight = vec2(dot(VIEW, side), dot(VIEW, cross(axis, side)));
 		vec2 iris = UV2 - sight * (0.105 * (1.0 - smoothstep(0.22, 0.59, r)));
-		r = length(iris) * 0.92;
+		r = length(iris) * 0.89;
 		ang = atan(iris.y, iris.x);
 		// íris: fibras radiais, anel claro junto da pupila e anel escuro na borda
 		// Padrão estável por pessoa, com pequenas diferenças entre os olhos.

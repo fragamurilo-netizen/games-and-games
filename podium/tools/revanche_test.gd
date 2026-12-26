@@ -110,12 +110,89 @@ func wait_event() -> bool:
 	return false
 
 
+func editor_key(code: Key) -> void:
+	key(code)
+	g._process(0.016)
+	g._process(0.016)
+
+
+func editor() -> void:
+	Save.d["atletas"] = {}
+	g._open("menu")
+	g.sel = 2
+	editor_key(KEY_ENTER)
+	check(g.state == "atletas", "acesso ao editor")
+	editor_key(KEY_Q)
+	check(not g.editor.biography.is_empty(), "abre a história do atleta")
+	g.editor.choose(0)
+	check(g.editor.biography.is_empty(), "não carrega a história ao trocar de vaga")
+	editor_key(KEY_DOWN)
+	editor_key(KEY_ENTER)
+	var ed: AthleteEditor = g.editor
+	check(ed.editing and ed.slot() == "m1", "criação de atleta")
+	editor_key(KEY_ENTER)
+	check(ed.typing == "nome", "edição do nome")
+	for c: String in "Óscar":
+		var e := InputEventKey.new()
+		e.pressed = true
+		e.unicode = c.unicode_at(0)
+		if c == "Ó":
+			ed.buffer = ""
+		g._input(e)
+	var enter := InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.pressed = true
+	g._input(enter)
+	g._process(0.016)
+	check(ed.draft["nome"] == "Óscar" and ed.typing == "", "texto com acento")
+	editor_key(KEY_C)
+	var height := float(ed.draft["spec"]["altura"])
+	editor_key(KEY_RIGHT)
+	check(ed.tab == 1 and ed.draft["spec"]["altura"] > height, "altura no editor")
+	editor_key(KEY_Q)
+	check(ed.draft["spec"]["altura"] == height, "desfazer")
+	ed.step_tab(4)
+	var cut := str(ed.draft["spec"]["cabelo"])
+	button(JOY_BUTTON_DPAD_RIGHT)
+	g._process(0.016)
+	g._process(0.016)
+	check(ed.draft["spec"]["cabelo"] != cut, "corte pelo controle")
+	button(JOY_BUTTON_X)
+	g._process(0.016)
+	g._process(0.016)
+	check(PlayerLooks.active("m") == "m1" and not ed.editing, "salvar e usar")
+	# O arquivo em disco traz os números como ponto flutuante.
+	Save.d["atletas"] = JSON.parse_string(JSON.stringify(Save.d["atletas"]))
+	editor_key(KEY_ENTER)
+	check(ed.draft["nome"] == "Óscar", "reabrir ficha")
+	editor_key(KEY_C)
+	editor_key(KEY_LEFT)
+	editor_key(KEY_ESCAPE)
+	check(ed.confirm, "pergunta antes de descartar")
+	editor_key(KEY_ENTER)
+	check(is_equal_approx(ed.draft["spec"]["altura"],height), "descartar rascunho")
+	editor_key(KEY_E)
+	check(PlayerLooks.active("m") == "" and PlayerLooks.read("m1")["nome"] == "Óscar", "retirar titular mantém ficha")
+	editor_key(KEY_E)
+	var other := Roster.person(Roster.event("100m_f"), "JPN", 17)
+	var original := other.duplicate(true)
+	PlayerLooks.apply_to(other)
+	check(other == original, "titular de outra categoria")
+	editor_key(KEY_ESCAPE)
+	check(g.state == "menu" and g.sel == 2, "voltar ao menu")
+	Ctl.clear()
+
+
 func rematch() -> void:
 	g = (load("res://scripts/core/game.gd") as Script).new()
 	get_tree().root.add_child.call_deferred(g)
 	for i in 5:
 		await get_tree().process_frame
+	editor()
 	g.open_event(Roster.event("100m"), "livre")
+	var base := Roster.make(g.ev, g._country, g._draw_seed)
+	check(g.people[0]["nome"] == "Óscar" and g.people[0]["forca"] == base[0]["forca"], "titular na prova")
+	check(g.people[0]["semente"] == base[0]["semente"] and g.people.slice(1) == base.slice(1), "preserva o sorteio")
 	if not await wait_event():
 		return
 	for ev: Dictionary in DB.sports:
@@ -153,10 +230,15 @@ func rematch() -> void:
 	g._on_finished([{"p": g.people[1], "txt": "9,88", "valor": 9.88}, {"p": g.people[0], "txt": "9,94", "valor": 9.94}])
 	g.t = 1.0
 	g.fade = 0.0
+	editor_key(KEY_TAB)
+	check(g.report_page == 0 and not g.sport.report.individual(g.sport, g.results).is_empty(), "estatísticas do resultado")
+	editor_key(KEY_ESCAPE)
+	check(g.report_page == -1, "voltar das estatísticas")
 	key(KEY_R)
 	g._process(0.016)
 	if not await wait_event():
 		return
+	check(g.people[0]["nome"] == "Óscar", "titular na revanche")
 	check(g.sport.game_plan == 1.0, "a revanche lembra o plano")
 	g._compare_plan({"txt": "10,10", "valor": 10.10}, 3)
 	check(g.plan_bests.get(1, {}).get("txt") == "9,94", "melhor tempo por plano na série")

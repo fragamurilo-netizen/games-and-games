@@ -39,6 +39,21 @@ if [[ "$out" == *"ERROR:"* || "$out" != *"malhas, 0 falhas"* ]]; then
   echo "$out"; exit 1
 fi
 echo "$out" | grep -E "^Uniformes:|^Corpos:"
+out="$(timeout 120 godot --headless --path . -- --tool=stance_test 2>&1)" || { echo "$out"; exit 1; }
+if [[ "$out" == *"ERROR:"* || "$out" != *"Posturas: 0 falhas"* ]]; then
+  echo "$out"; exit 1
+fi
+echo "$out" | grep "^Posturas:"
+out="$(timeout 120 godot --headless --path . -- --tool=profile_test 2>&1)" || { echo "$out"; exit 1; }
+if [[ "$out" == *"ERROR:"* || "$out" != *"falas, 0 falhas"* ]]; then
+  echo "$out"; exit 1
+fi
+echo "$out" | grep "fichas,"
+out="$(timeout 120 godot --headless --path . -- --tool=ball_test 2>&1)" || { echo "$out"; exit 1; }
+if [[ "$out" == *"ERROR:"* || "$out" != *"verificações · 0 falhas"* ]]; then
+  echo "$out"; exit 1
+fi
+echo "$out" | grep "Física da bola"
 ids="${1:-$(python3 -c "import json;print(' '.join(e['id'] for e in json.load(open('data/esportes.json'))['esportes']))")}"
 n=$(echo $ids | wc -w); s="${2:-1}"; ns=$(echo $s | wc -w)
 res="$(COL=110 bash tools/provas.sh "$ids" "$s" 2>&1)"; echo "$res" | grep -E "FALHOU|ERROR|registros" | head -40

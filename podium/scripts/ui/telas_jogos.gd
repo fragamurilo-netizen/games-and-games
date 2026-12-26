@@ -245,6 +245,69 @@ static func result(g: Node, h: Hud) -> void:
 			_rematch_panel(g, h, mine)
 	h.al = 1.0
 	Ui.foot(h, "{ok} continua")
+	if g.sport != null:
+		var r := Rect2(M + 210, h.H - 74, 260, 56)
+		h.clickables.append([r,"numeros"])
+		h.hint_at(r.position + Vector2(4,28),"{guide} Estatísticas",21.0,Hud.GOLD)
+
+
+## A classificação fica à distância de um toque. Em chaves eliminatórias
+## cada página guarda os números da partida, mesmo quando muda o adversário.
+static func report(g: Node, h: Hud) -> void:
+	var data: EventReport = g.sport.report
+	var duels := not data.games.is_empty()
+	var game: Dictionary = data.games[g.report_page] if duels else {}
+	var player: Dictionary = g.sport.P()
+	var rows: Array = game["rows"] if duels else data.individual(g.sport,g.results)
+	Ui.shade(h,0.91)
+	var size := minf(h.W - 2*M, 1070.0)
+	var x := (h.W - size)*0.5
+	var sub: String = g.ev["prova"]
+	if duels:
+		sub += "    /    " + str(game["round"]) + "    /    %d vitórias em %d" % [data.wins,data.games.size()]
+	h.text(Vector2(x,66), "Estatísticas",46,Hud.WHITE,"cartaz",-1)
+	h.text(Vector2(x,114),sub,22,Hud.DIM,"texto_forte",-1,0,size)
+	var top := 201.0
+	var y := 168.0
+	var left := x + size*0.60
+	var right := x + size*0.88
+	h.draw_rect(Rect2(x,139,size,58),Brand.INK2)
+	h.flag(player["pais"],Rect2(x+16,y-16,43,32))
+	h.text(Vector2(x+78,y),Person.full(player),24,Hud.WHITE,"destaque",-1,0,size*0.40)
+	if duels:
+		h.text(Vector2(left,y),player["pais"],25,Hud.GOLD,"destaque")
+		h.text(Vector2(right,y),game["foe"],25,Hud.WHITE,"destaque")
+		h.text(Vector2((left+right)*0.5,y),game["score"],20,Hud.WHITE,"numero",0,0,size*0.19)
+	else:
+		h.text(Vector2(x+size-18,y),player["pais"],23,Hud.GOLD,"destaque",1)
+	var rh := minf(64.0,(h.H-294.0) / maxi(1,rows.size()))
+	for i in rows.size():
+		var line: Array = rows[i]
+		y = top+(i+0.5)*rh
+		h.draw_rect(Rect2(x,y+rh*0.5,size,1),Color(Hud.WHITE,0.15))
+		h.text(Vector2(x+16,y),line[0],minf(22,rh*0.52),Hud.DIM,"texto_forte",-1,0,size*0.48)
+		if line.size()==3:
+			h.text(Vector2(left,y),line[1],minf(28,rh*0.63),Hud.GOLD,"numero")
+			h.text(Vector2(right,y),line[2],minf(28,rh*0.63),Hud.WHITE,"numero")
+			var a := float(str(line[1]).trim_suffix("%"))
+			var b := float(str(line[2]).trim_suffix("%"))
+			if a+b > 0:
+				var span := size*0.13
+				var bar := Rect2((left+right-span)*0.5,y-3,span,6)
+				h.draw_rect(bar,Hud.WHITE)
+				bar.size.x *= a/(a+b)
+				h.draw_rect(bar,Hud.GOLD)
+		else:
+			h.text(Vector2(x+size-18,y),line[1],minf(26,rh*0.60),Hud.WHITE,"destaque",1,0,size*0.46)
+	Ui.foot(h,"{back} Resultado")
+	h.clickables.append([Rect2(M,h.H-80,215,65),"voltar"])
+	if data.games.size()>1:
+		var center := Vector2(h.W*0.5,h.H-46)
+		h.text(center,"Partida %d de %d" % [g.report_page+1,data.games.size()],22,Hud.WHITE,"texto_forte")
+		for i in [-1,1]:
+			var c := center + Vector2(i*129,0)
+			h.arrow(c,"◀" if i<0 else "▶",10,Hud.GOLD)
+			h.clickables.append([Rect2(c-Vector2(30,30),Vector2(60,60)),"menos" if i<0 else "mais"])
 
 
 ## Na prova livre, um objetivo por vez. Mostra a marca que vale a próxima
@@ -256,7 +319,7 @@ static func _rematch_panel(g: Node, h: Hud, mine: int) -> void:
 	var r := Rect2(x, y, width, 176)
 	var player: Dictionary = g.results[mine - 1]["p"]
 	if y > 242.0 and player.has("traco"):
-		var phrase := Person.quote(player, 1 if mine == 1 else 2)
+		var phrase := Person.quote(player, 1 if mine == 1 else 2, g.ev)
 		var by := str(player["nome"]) if player.has("time") else Person.full(player)
 		var top := y - (188.0 if g.training() or g.elite() else 134.0)
 		h.draw_rect(Rect2(x, top + 2, 4, 96), Hud.TEAL)

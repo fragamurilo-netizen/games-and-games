@@ -25,6 +25,8 @@ static var plate := 0.92           # opacidade das placas
 static var contrast := false       # alto contraste
 static var voice := false          # lê menus e avisos em voz alta
 static var _voice_id := ""
+var commentary := ""
+var caption_left := 0.0
 var captions: Array = []           # legendas dos sons: [texto, tempo]
 
 var W := 1600.0
@@ -60,6 +62,7 @@ func _process(dt: float) -> void:
 	_msgs = _msgs.filter(func(m: Dictionary) -> bool: return m["t"] < m["len"])
 	for m: Dictionary in _pops:
 		m["t"] += dt
+	caption_left = maxf(0.0, caption_left - dt)
 	for c: Array in captions:
 		c[1] += dt
 	captions = captions.filter(func(c: Array) -> bool: return c[1] < 2.2)
@@ -88,6 +91,12 @@ func _draw() -> void:
 		var s := 34.0 * (1.0 + 0.35 * maxf(0.0, 1.0 - u * 7.0)) * float(m["k"])
 		text((m["pos"] as Vector2) + Vector2(0, -60 * u), m["text"], s, c, "destaque", 0, 6)
 	al = 1.0
+	if caption_left > 0.0 and Sfx.captions:
+		var width := minf(W * 0.80, text_w(commentary, 24, "texto_forte") + 46)
+		var strip := Rect2((W - width) * 0.5, H - 151, width, 43)
+		rect(strip, Color(0, 0, 0, 0.84), 6)
+		draw_rect(Rect2(strip.position + Vector2(0,5),Vector2(4,33)), GOLD)
+		text(strip.get_center(), commentary, 24, WHITE, "texto_forte", 0, 0, width-32)
 	for i in captions.size():
 		var tw := text_w("[ %s ]" % captions[i][0], 24, "texto_forte") + 36
 		rect(Rect2(W - 40 - tw, H * 0.42 + i * 42, tw, 36), Color(0, 0, 0, 0.82), 6)
@@ -109,6 +118,12 @@ static func speak(s: String) -> void:
 		_voice_id = l[0]
 	DisplayServer.tts_stop()
 	DisplayServer.tts_speak(s, _voice_id)
+
+
+## O comentário fica acima dos controles até o fim da fala.
+func subtitle(line: String, seconds: float) -> void:
+	commentary = line
+	caption_left = seconds
 
 
 ## Legenda de um som importante ("apito", "trave").
@@ -138,6 +153,7 @@ func pop(t: String, color := WHITE, pos := Vector2(-1, -1), k := 1.0) -> void:
 func clear_msgs() -> void:
 	_msgs.clear()
 	_pops.clear()
+	caption_left = 0.0
 
 
 func _draw_msg(m: Dictionary) -> void:
@@ -520,30 +536,62 @@ func name_card(p: Dictionary, right := "", sub := "", x := 48.0, y := -1.0) -> v
 		draw_rect(Rect2(x, y + 70, w + rw, 4), Color(GOLD, al))
 
 
-## Ficha do atleta (Person.profile): nome, bandeira, nível e as linhas do perfil. Devolve a altura usada.
-func profile(p: Dictionary, x: float, y: float, w := 470.0, tag := "") -> float:
-	var pr := Person.profile(p)
-	var rows: Array = pr["linhas"]
-	# mede primeiro, para o fundo ter a altura certa
-	var hh := 124.0
-	var lens: Array = []
-	for r: Array in rows:
-		var lh := maxf(25.0, _para_h(str(r[1]), 18, w - 190))
-		lens.append(lh)
-		hh += lh + 9.0
+## Ficha na apresentação. Mede a história e a fala antes de desenhar para
+## reservar espaço para o seletor de adversários e a faixa de comandos.
+static func _profile_height(rows: Array, speech: String, width: float, font_size: int) -> Vector2:
+	var body := 189.0
+	var gap := 29.0 if rows.size() == 3 else 36.0
+	for row: Array in rows:
+		body += gap + (F["texto"] as Font).get_multiline_string_size(row[1], HORIZONTAL_ALIGNMENT_LEFT, width - 44.0, font_size).y
+	var voice := 24.0 + (F["destaque"] as Font).get_multiline_string_size(speech, HORIZONTAL_ALIGNMENT_LEFT, width - 40.0, font_size + 4).y
+	return Vector2(body, voice)
+
+
+func profile(p: Dictionary, x: float, y: float, w := 470.0, tag := "", ev: Dictionary = {}) -> float:
+	var pr := Person.profile(p, ev)
+	var rows := [
+		["História", pr["bio"]],
+		["Motivação", pr["motivacao"]],
+		["Técnica", pr["tecnica"]],
+		["Jeito de competir  ·  %s" % pr["jeito"], "%s %s" % [pr["ritual"], pr["comemora"]]],
+	]
+	# Com a interface a 130%, a linha de personalidade acompanha a
+	# história. Mantém biografia, motivação, técnica e a fala por inteiro.
+	if H >= 848.0:
+		rows.append(["Fora da prova", pr["curiosidade"]])
+	var compact := H < 756.0
+	if compact:
+		rows.resize(3)
+		rows[0] = ["História  ·  %s" % pr["jeito"], pr["bio"]]
+	var speech := "“%s”" % pr["fala"]
+	var sz := 19
+	var heights := _profile_height(rows, speech, w, sz)
+	while sz > 15 and y + heights.x + heights.y > H - 144.0:
+		sz -= 1
+		heights = _profile_height(rows, speech, w, sz)
 	var mine: bool = p.get("eu", false)
-	_box(Rect2(x, y, w, 100), CHALK if mine else _plate_col(Color(NAVY2, 0.96)), 0, 36, 0, 0)
-	flag(p["pais"], Rect2(x + 24, y + 26, 64, 48))
-	text(Vector2(x + 106, y + 38), str(p["sobrenome"]).to_upper(), 40, NAVY if mine else WHITE, "destaque", -1, 0, w - 230)
-	text(Vector2(x + 106, y + 72), "%s · %s%s" % [p["nome"], pr["pais"], tag], 18, Color(NAVY, 0.75) if mine else DIM, "texto_forte", -1, 0, w - 230)
-	level(Vector2(x + w - 112, y + 56), int(pr["estrelas"]), NAVY if mine else GOLD)
-	rect(Rect2(x, y + 100, w, hh - 100), Color(NAVY, 0.90), 0)
-	var yy := y + 114.0
-	for i in rows.size():
-		text(Vector2(x + 24, yy + 11), str(rows[i][0]), 17, DIM, "texto_forte", -1)
-		para(Vector2(x + 166, yy), str(rows[i][1]), 18, w - 190, WHITE)
-		yy += float(lens[i]) + 9.0
-	return hh
+	_box(Rect2(x, y, w, 90), CHALK if mine else _plate_col(Color(NAVY2, 0.96)), 0, 36, 0, 0)
+	flag(p["pais"], Rect2(x + 21, y + 22, 62, 46))
+	text(Vector2(x + 100, y + 34), str(p["sobrenome"]).to_upper(), 39, NAVY if mine else WHITE, "destaque", -1, 0, w - 218)
+	text(Vector2(x + 100, y + 66), "%s · %s%s" % [p["nome"], pr["pais"], tag], 18, Color(NAVY, 0.75) if mine else DIM, "texto_forte", -1, 0, w - 214)
+	level(Vector2(x + w - 108, y + 48), int(pr["estrelas"]), NAVY if mine else GOLD)
+	rect(Rect2(x, y + 90, w, heights.x - 90), Color(NAVY, 0.93), 0)
+	var games := "Estreia nos Jogos" if int(pr["jogos"]) == 1 else "%dª participação nos Jogos" % pr["jogos"]
+	text(Vector2(x + 22, y + 111), "%s  ·  %d anos  ·  %s" % [pr["cidade"], pr["idade"], pr["nascimento"]], 18, WHITE, "texto_forte", -1, 0, w - 44)
+	# Nas provas por categoria, exibe o limite oficial no lugar da estimativa.
+	var weight := str(ev["prova"]) if str(ev.get("prova", "")).begins_with("Até ") else "%d kg" % pr["peso"]
+	var measures := ("%.2f m  ·  %s  ·  %s" % [pr["altura"], weight, pr["mao"]]).replace(".", ",")
+	text(Vector2(x + 22, y + 137), "%s  ·  %s" % [measures, games], 17, DIM, "texto", -1, 0, w - 44)
+	rect(Rect2(x + 22, y + 159, w - 44, 1), Color(DIM, 0.32), 0)
+	var yy := y + 171.0
+	for row: Array in rows:
+		text(Vector2(x + 22, yy + 10), row[0], sz, GOLD, "texto_forte", -1, 0, w - 44)
+		yy += (29.0 if compact else 36.0) + para(Vector2(x + 22, yy + 24), row[1], sz, w - 44, WHITE)
+	var box := Rect2(x, y + heights.x, w, heights.y)
+	rect(box, Color(NAVY2, 0.96), 0)
+	rect(Rect2(box.position, Vector2(4, heights.y)), TEAL, 0)
+	para(box.position + Vector2(20, 12), speech, sz + 4, w - 40, WHITE, "destaque")
+	return heights.x + heights.y
 
 
 ## Nível de 1 a 5 em degraus que sobem.

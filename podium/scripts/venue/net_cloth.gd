@@ -1,6 +1,6 @@
 class_name NetCloth
 extends MeshInstance3D
-## Rede com física: malha de pontos com peso, presa nas bordas, que estica quando a bola bate e segura a bola.
+## Rede de fios tensionados com pontos de fixação e amortecimento.
 ## Só gasta tempo enquanto se mexe. As provas chamam NetCloth.ball() a cada passo com a posição da bola.
 
 static var nets: Array = []
@@ -16,6 +16,9 @@ var LV := PackedFloat32Array()
 var idx := PackedInt32Array()
 var uvs := PackedVector2Array()
 var awake := 0.0
+var _last_dt := 1.0 / 60.0
+var _diagonal := PackedFloat32Array()
+var _spacing := 0.0
 var give := 1.0                    # 1 solta (gol), 0.3 esticada (vôlei, tênis)
 var box := AABB()
 
@@ -35,15 +38,19 @@ func _build(a: Vector3, b: Vector3, c: Vector3, d: Vector3, o: Dictionary) -> vo
 	var pins := str(o.get("presa", "cbed"))
 	NU = clampi(int(w / float(o.get("malha", 0.4))) + 1, 6, 26)
 	NV = clampi(int(h / float(o.get("malha", 0.4))) + 1, 4, 10)
-	var down := float(o.get("barriga", 0.05)) * give
+	_spacing = maxf(w / (NU - 1), h / (NV - 1))
+	var down := float(o.get("barriga", 0.05))
+	var cord := give < 0.6 and o.has("barriga")
 	for j in NV:
 		for i in NU:
 			var u := float(i) / (NU - 1)
 			var v := float(j) / (NV - 1)
 			var p := a.lerp(b, u).lerp(d.lerp(c, u), v)
 			var pinned := (j == 0 and "c" in pins) or (j == NV - 1 and "b" in pins) or (i == 0 and "e" in pins) or (i == NU - 1 and "d" in pins)
-			if not pinned:
-				p.y -= down * sin(PI * u) * sin(PI * minf(v + 0.1, 1.0))
+			if cord:
+				p.y -= down * 4.0 * u * (1.0 - u) * (1.0 - v)
+			elif not pinned:
+				p.y -= down * give * sin(PI * u) * sin(PI * minf(v + 0.1, 1.0))
 			P.append(p)
 			pin.append(1 if pinned else 0)
 			uvs.append(Vector2(u, v))
@@ -54,6 +61,7 @@ func _build(a: Vector3, b: Vector3, c: Vector3, d: Vector3, o: Dictionary) -> vo
 			var k := j * NU + i
 			LU.append(P[k].distance_to(P[k + 1]) * (1.0 + 0.02 * give) if i < NU - 1 else 0.0)
 			LV.append(P[k].distance_to(P[k + NU]) * (1.0 + 0.02 * give) if j < NV - 1 else 0.0)
+			_diagonal.append(P[k].distance_to(P[k + NU + 1]) * 1.04 if i < NU - 1 and j < NV - 1 else 0.0)
 			if i < NU - 1 and j < NV - 1:
 				idx.append_array([k, k + 1, k + NU, k + 1, k + NU + 1, k + NU])
 	var m := ShaderMaterial.new()
@@ -100,53 +108,84 @@ func _draw_mesh() -> void:
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 
 
-## Um passo de todas as redes com a bola em p (mundo). Devolve [posição, velocidade] da bola depois do contato.
-static func ball(p: Vector3, v: Vector3, r: float, dt: float) -> Array:
-	var out := [p, v]
+## A posição já foi resolvida no modelo da prova, inclusive no teste sem tela.
+## O segmento percorrido pela bola puxa os fios mesmo se atravessar a malha
+## inteira entre dois quadros. O pano não altera a súmula.
+static func ball(p: Vector3, v: Vector3, r: float, dt: float) -> void:
+	if dt <= 0.0 or not Sport.draw_anim:
+		return
 	for n: NetCloth in nets:
 		if n.is_inside_tree():
-			n._step(out, r, dt)
-	return out
+			n.step_ball(p, v, r, dt)
 
 
-func _step(st: Array, r: float, dt: float) -> void:
+## O centro da bola cruza o plano do painel. Testa também o limite da fita
+## na coluna atingida para a rede não reagir a uma bola que passou limpa.
+func _contact(p: Vector3, motion: Vector3, radius: float) -> Vector3:
+	var a := H[0]
+	var du := H[NU - 1] - a
+	var dv := (H[-1] + H[-NU] - H[NU - 1] - a) * 0.5
+	var normal := du.cross(dv).normalized()
+	var depth := normal.dot(p - a)
+	var speed := normal.dot(motion)
+	var t := clampf(depth / speed, 0.0, 1.0) if absf(speed) > 0.00001 else 0.0
+	var c := p - motion * t
+	if absf((c - a).dot(normal)) > radius:
+		return Vector3.INF
+	var v := clampf((c - a).dot(dv) / maxf(0.00001, dv.length_squared()), 0.0, 1.0)
+	var l := a.lerp(H[-NU], v)
+	var r := H[NU - 1].lerp(H[-1], v)
+	var u := clampf((c - l).dot(r - l) / maxf(0.00001, r.distance_squared_to(l)), 0.0, 1.0)
+	var x := u * (NU - 1)
+	var i := mini(int(x), NU - 2)
+	var top := H[i].lerp(H[i + 1], x - i)
+	var foot := H[i - NU].lerp(H[i + 1 - NU], x - i)
+	var q := Geometry3D.get_closest_point_to_segment(c, top, foot)
+	return q if q.distance_squared_to(c) <= radius * radius else Vector3.INF
+
+
+func step_ball(p: Vector3, v: Vector3, r: float, dt: float, upload := true) -> void:
 	var inv := global_transform.affine_inverse()
-	var p: Vector3 = inv * (st[0] as Vector3)
-	var v: Vector3 = inv.basis * (st[1] as Vector3)
-	var near := box.grow(r + 0.25 + 0.6 * give).has_point(p)
-	if near and v.length() > 0.4:
-		awake = 1.6
-	if awake <= 0.0:
+	var local := inv * p
+	var velocity := inv.basis * v
+	var motion := velocity * dt
+	var hit := Vector3.INF
+	if velocity.length_squared() > 0.16 and motion.length_squared() < 4.0 and box.grow(r + motion.length()).has_point(local):
+		hit = _contact(local, motion, r + 0.003)
+	if hit.is_finite():
+		awake = 1.7
+	if awake <= 0.0 or dt <= 0.0:
 		return
 	awake -= dt
-	var n := P.size()
-	var damp := exp(-dt * (2.2 if give > 0.6 else 4.0))
-	for k in n:
+	var steps := clampi(ceili(dt * 90.0), 1, 8)
+	var h := minf(dt / steps, 1.0 / 60.0)
+	for sub in steps:
+		_simulate(h, hit, velocity, r)
+	if awake <= 0.0:
+		P = H.duplicate()
+		Q = H.duplicate()
+	if upload and Sport.draw_anim:
+		_draw_mesh()
+
+
+func _simulate(dt: float, hit: Vector3, velocity: Vector3, radius: float) -> void:
+	var damp := exp(-dt * lerpf(6.2, 3.5, give)) * dt / _last_dt
+	_last_dt = dt
+	var spring := lerpf(190.0, 38.0, give)
+	var contact := hit.is_finite()
+	var reach := radius + maxf(0.065, 1.45 * _spacing)
+	for k in P.size():
 		if pin[k]:
 			continue
 		var c := P[k]
-		P[k] = c + (c - Q[k]) * damp + (Vector3(0, -9.8 * 0.35 * give, 0) + (H[k] - c) * lerpf(90.0, 14.0, give)) * dt * dt
+		var delta := (c - Q[k]) * damp + (H[k] - c) * (spring * dt * dt)
+		if contact:
+			var weight := 1.0 - smoothstep(radius * 0.45, reach, H[k].distance_to(hit))
+			if weight > 0.0:
+				var push := velocity.limit_length(25.0) * dt * (0.32 + 0.46 * give)
+				delta = delta.lerp(push, weight)
+		P[k] = c + delta
 		Q[k] = c
-	# contato: a bola empurra os nós perto dela e perde velocidade na mesma medida
-	if near:
-		var push := Vector3.ZERO
-		var R := r + 0.10 + 0.12 * give
-		for k in n:
-			var d := P[k] - p
-			var l := d.length()
-			if l < R and l > 1e-5 and v.length() > 0.3:
-				var dir := (d / l * 0.35 + v.normalized()).normalized()
-				var amt := (R - l) * 0.8
-				if not pin[k]:
-					P[k] += dir * amt
-				push -= dir * amt
-		if push != Vector3.ZERO:
-			var f := v.normalized()
-			var hold := minf(push.length() * lerpf(26.0, 9.0, give), 0.45)
-			v = v * (1.0 - hold)
-			if give < 0.6:
-				v -= f * f.dot(v) * hold
-			st[1] = global_transform.basis * v
 	for it in 3:
 		for j in NV:
 			for i in NU:
@@ -155,8 +194,8 @@ func _step(st: Array, r: float, dt: float) -> void:
 					_link(k, k + 1, LU[k])
 				if j < NV - 1:
 					_link(k, k + NU, LV[k])
-	if Sport.draw_anim:
-		_draw_mesh()
+				if it == 0 and j < NV - 1 and i < NU - 1:
+					_link(k, k + NU + 1, _diagonal[k])
 
 
 func _link(a: int, b: int, L: float) -> void:

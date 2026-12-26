@@ -3,6 +3,37 @@
 Atualizado em 25/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **152 provas de 49 esportes**, masculino e feminino.
 
+### Editor, transmissão e física
+
+A terceira etapa parte de `09370959`. A escalação continua fictícia. O visual é 3D estilizado.
+
+- **Meus atletas** mantém três vagas por categoria no arquivo de jogo. `AthleteEditor` trabalha em uma
+  cópia do atleta e só grava ao salvar. `PlayerLooks` aplica o perfil ativo ao jogador antes de montar
+  a prova. País, adversários, força e sorteio continuam a cargo da competição. Os equipamentos do editor
+  servem à prévia. O caimento é salvo. Atalhos em `tools/LEIA-ME-windows.txt`.
+- `Person` separa o sorteio do retrato do sorteio competitivo. `FineHead`, `HairCards` e os materiais
+  usam esse retrato para os traços, a raiz, a ondulação e a barba. `AthleteStory` combina episódios,
+  técnica e falas pelo perfil e pela prova. Pode haver trechos em comum entre atletas.
+- `Garment`, `Kits` e o material do uniforme usam a mesma folga. `Footwear` monta a sola, o cabedal
+  e as travas sobre os ossos do pé. A postura de guarda varia por esporte. A transição de animação
+  limita os trancos nos punhos. Confira cotovelos e joelhos em mudanças de direção e em câmera lenta.
+- `Keeper` verifica o contato do corpo e das luvas com a bola. No futebol o botão Y antecipa a saída
+  do goleiro e R + A toca em profundidade. As colisões com o aro usam subpassos. O local de impacto
+  e o movimento da bola alimentam a resposta das redes de gol, cesta e quadra.
+- Na câmera de TV, `TvCam.broadcast` acompanha a jogada pela lateral. Ao alterar o enquadramento,
+  confira também a direção do controle, a finalização e o radar. O material de pós-processamento
+  `broadcast.gdshader` atua antes do placar a partir da qualidade Alta.
+- `LiveCommentary` acompanha a prova e escolhe uma frase quando há espaço na locução. Os 86 trechos
+  gravados com voz sintética no Sound ficam em `assets/sons/voz/lance_*.ogg`. As chaves de
+  `data/comentarios.json` são os nomes dos arquivos sem extensão. Preserve essas gravações ao
+  gerar novamente os anúncios da arena com o Kokoro.
+- `EventReport` guarda os números por fase em cada confronto. No resultado, abra **Estatísticas**
+  com Tab e mude a partida com esquerda e direita. Os indicadores variam conforme a modalidade.
+- `tools/ci.sh` inclui as verificações de postura, fichas e bola. `tools/provas.sh` passa `--tv`
+  para conferir a locução, os dados de resultado e a presença da bola no campo de visão lateral.
+  Para inspecionar o editor, use `bash tools/run.sh --foto menu_shot --telas=editor:4:1,atletas:historia:0`.
+  Para a simulação dos penteados, use `bash tools/run.sh cabelo_test`.
+
 ### Atletas, uniformes e planos de prova
 
 Esta segunda etapa de `codex/podium-jogabilidade` parte da primeira revisão (`1d5a51e0`).

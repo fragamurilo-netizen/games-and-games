@@ -278,8 +278,14 @@ void fragment() {
 	if (!bottom && tucked && c1.z < bot_waist - 0.004 && c0.z < 0.5) {
 		discard;
 	}
-	if (bottom && !tucked && top_on > 0.5 && cover_top() > (skirt ? 0.004 : 0.012 + 0.05 * UV2.y) && top_hem < bot_waist - 0.02) {
-		discard;
+	// Embaixo de uma barra solta fica só a pequena dobra que impede
+	// frestas. Um excesso de tecido aqui atravessa a camisa ao levantar a coxa.
+	float overlap_m = 0.0;
+	if (bottom && !tucked && top_on > 0.5 && top_hem < bot_waist - 0.02) {
+		overlap_m = cover_top();
+		if (overlap_m > (skirt ? 0.004 : 0.009 + 0.009 * UV2.y)) {
+			discard;
+		}
 	}
 	// A peça dita a resposta do tecido. Os recortes usam as coordenadas de
 	// repouso para que a estampa e a costura não deslizem durante o movimento.
@@ -316,6 +322,25 @@ void fragment() {
 			ridge += 0.0007 * tape - 0.00045 * outer * stitch(side, 0.002, px);
 		}
 		c = panels(c, true, skirt, span, ridge);
+		if (!tucked && top_on > 0.5 && top_hem < bot_waist - 0.02) {
+			float shade = smoothstep(-0.032, 0.006, overlap_m);
+			c *= 1.0 - 0.25 * shade;
+		}
+		// Frente do calção com o número do atleta em tamanho reduzido,
+		// no lado oposto ao brasão da camisa.
+		if (c0.y > 0.0 && !skirt && (number.w & 1) != 0 && (design == CUT_FOOTBALL || design == CUT_KEEPER || design == CUT_BASKETBALL || design == CUT_VOLLEYBALL || design == CUT_HOCKEY)) {
+			int n = number.y < 0 ? 1 : 2;
+			float scale = bot_leg < 0.20 ? 0.014 : 0.020;
+			float margin = design == CUT_BASKETBALL ? 0.099 : 0.058;
+			vec2 p = vec2((x + 0.092) / scale, ((bot_leg - c1.y) * limbs_m - margin) / scale);
+			float index = (n == 1 || p.x < 0.0) ? 0.0 : 1.0;
+			vec2 uv = p * vec2(0.70, 0.50) + vec2(0.50, 0.50);
+			uv.x += n == 1 ? 0.0 : 0.50 - index;
+			float mark = glyph(index == 0.0 ? number.x : number.y, uv);
+			vec3 ink = dot(bot_col, vec3(0.299, 0.587, 0.114)) > 0.36 ? vec3(0.01, 0.018, 0.04) : vec3(0.95);
+			c = mix(c, ink, mark);
+			print_mask = mark;
+		}
 	} else {
 		c = kit_pattern(top_pattern, top_col, top_col2, top_col3);
 		// estampa tom sobre tom, como nas camisas sublimadas
@@ -458,9 +483,18 @@ void fragment() {
 			if (plate > 0.1) {
 				c = transfer(c, false, vec2(0.0, bot_waist - 0.036 / torso_m), vec2(0.036, 0.012), code.xyz, 3, span);
 			}
-		} else {
+		} else if (tucked) {
+			// Ilhós duplo e cordão com as pontas seladas.
+			float eye = length(vec2(abs(x) - 0.012, wd - 0.018));
+			float grommet = stitch(eye - 0.0046, 0.0016, span) * step(0.0, c0.y);
+			c = mix(c, vec3(0.32, 0.34, 0.38), grommet);
 			c = mix(c, trim_col, cord);
+			c = mix(c, vec3(0.63), cord * step(0.076, wd));
+			ridge += 0.0018 * cord + 0.0010 * grommet;
 		}
+		float edging_band = stitch(wd - 0.006, 0.0015, span) + stitch(wd - ew + 0.006, 0.0014, span);
+		c *= 1.0 - 0.17 * edging_band;
+		ridge += 0.0017 * el - 0.0008 * edging_band;
 	}
 	if (belt_bot > 0.5 && bottom && !skirt) {
 		float wd2 = (bot_waist - c1.z) * torso_m;
@@ -544,8 +578,19 @@ void fragment() {
 	// dobras do tecido: largas na peça solta, só junto das articulações na peça justa
 	vec2 m = vec2(c0.x * 0.19 + c0.y * 0.35, bottom && !skirt ? c1.y * limbs_m : (c0.z > 0.5 ? c1.x * arm_m + 0.4 : c1.z * torso_m));
 	vec2 fu = m * mix(vec2(1.5, 1.1), vec2(1.15, 0.95), loose) + vec2(seed, seed * 0.7 + (bottom ? 0.37 : 0.0));
+	// O fio da trama acompanha o comprimento do molde. Um conjunto de
+	// vincos nasce do cós e se desfaz no peito, com o miolo livre para o número.
 	float joint = bottom ? exp(-pow((c1.y - 0.03) * 8.0, 2.0)) : max(exp(-pow((c1.z - 0.26) * 5.0, 2.0)), c0.z > 0.5 ? exp(-pow((c1.x - 0.5) * 6.0, 2.0)) : 0.0);
-	float amt = mix(0.13 + 0.45 * joint, 0.85, loose);
+	float amt = mix(0.11 + 0.37 * joint, 0.67, loose);
+	if (loose > 0.04 && c0.z < 0.5 && !skirt) {
+		float v = bottom ? (bot_waist - c1.z) * torso_m : (c1.z - (tucked ? bot_waist : top_hem)) * torso_m;
+		float drape = smoothstep(0.005, 0.045, v) * (1.0 - smoothstep(0.12, 0.27, v)) * loose;
+		float pull = max(0.0, 0.15 - abs(x)) * (0.33 + 0.21 * sin(seed * 17.0));
+		float wave = 115.0 * (v + pull) + 1.8 * sin(x * 19.0 + seed * 8.0);
+		float shadows = 0.68 * cos(wave) + 0.32 * cos(1.66 * wave + 0.33);
+		ridge += 0.0013 * drape * shadows;
+		c *= 1.0 + (0.07 * shadows - 0.025) * drape;
+	}
 	if (design == CUT_AQUATIC || design == CUT_POLO || design == CUT_NEOPRENE) {
 		amt *= 0.32;
 	}
@@ -576,7 +621,7 @@ void fragment() {
 	vec2 wu = vec2(c0.x * 0.19 + c0.y * 0.2, bottom && !skirt ? c1.y * limbs_m : c1.z * torso_m + c1.x * arm_m) * 13.0;
 	wu *= canvas ? vec2(0.54, 0.72) : (satin ? vec2(1.35, 0.72) : vec2(0.92, 0.92));
 	vec4 we = texture(malha, wu);
-	c *= mix(1.0, 0.59 + 0.74 * fo.a, amt * 0.94);
+	c *= mix(1.0, 0.66 + 0.62 * fo.a, amt * 0.92);
 	// fio a fio a cor nunca é igual: mescla fina e um desbotado leve onde o tecido estica
 	float px_m = length(fwidth(m));
 	float hea = mix(0.5, noise2(wu * 23.0), clamp(1.5 - px_m * 300.0, 0.0, 1.0)) * 0.6 + mix(0.5, noise2(wu * 61.0 + 3.0), clamp(1.5 - px_m * 800.0, 0.0, 1.0)) * 0.4;
@@ -588,13 +633,13 @@ void fragment() {
 		c *= 0.4;
 	}
 	NORMAL = sewn_normal(NORMAL, VERTEX, ridge * (1.0 - smoothstep(0.003, 0.010, span)));
-	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.38 * amt);
+	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.18 * amt);
 	// a trama só existe de perto: de longe ela viraria faixas que tremem
 	float trama = (1.0 - smoothstep(0.00085, 0.0031, px_m)) * (1.0 - 0.72 * print_mask);
 	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, (canvas ? 0.82 : 0.44) * trama);
 	ALBEDO = c;
 	float fiber = (we.a - 0.5) * trama;
-	float finish = mix(0.82, 0.32, coating) + 0.08 * buraco - 0.14 * fiber;
+	float finish = mix(0.79, 0.32, coating) + 0.08 * buraco - 0.14 * fiber;
 	finish = mix(finish, 0.51, max(print_mask, patch));
 	ROUGHNESS = mix(clamp(finish - 0.16 * welt - 0.08 * binding, 0.25, 0.95), 0.12, cris);
 	SPECULAR = mix(0.27 + 0.12 * welt + 0.14 * coating, 0.9, cris);

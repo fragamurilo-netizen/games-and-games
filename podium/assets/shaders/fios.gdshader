@@ -4,6 +4,8 @@ shader_type spatial;
 // Cada fio reflete em dois brilhos: um claro na superfície e outro da cor do cabelo, mais perto da raiz (Kajiya e Marschner).
 render_mode blend_mix, depth_draw_opaque, cull_disabled;
 uniform sampler2D tex : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec3 hair_col : source_color = vec3(0.05, 0.03, 0.02);
+uniform vec3 root_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform float alpha_cut = 0.40;
 uniform float wet = 0.0;
 uniform float suor = 0.0;
@@ -49,13 +51,19 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(tex, UV);
 	float molha = max(wet, suor * 0.7);
-	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
+	vec3 c = mix(root_col, hair_col, smoothstep(0.0, 0.27, fio.y));
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
 	// cor de cabelo de verdade: menos saturada, nunca preta de todo nem creme estourado
-	c = mix(vec3(l), c, 0.62) * min(1.0, 0.30 / max(l, 0.001));
-	c = max(c, vec3(0.016, 0.012, 0.010));
-	float perto = clamp(1.4 - fwidth(UV.x) * 700.0, 0.0, 1.0);
-	float risco = h1(floor(UV.x * 700.0) + floor(fio.x * 60.0));
+	c = mix(vec3(l), c, 0.89) * min(1.0, 0.30 / max(l, 0.001));
+	c = max(c * 0.76, vec3(0.008, 0.006, 0.005));
+	float along = UV.x * 700.0 + 0.45 * sin(fio.x * 91.0 + fio.y * 10.0);
+	float perto = clamp(1.4 - fwidth(along), 0.0, 1.0);
+	float risco = h1(floor(along) + floor(fio.x * 60.0));
+	// Grupos de fios mais escuros atravessam cada mecha. Desaparecem
+	// com a distância antes que a textura comece a cintilar.
+	float fiber = along * 0.082 + fio.x * 10.5;
+	float grain = sin(TAU * fiber) * (1.0 - smoothstep(0.2, 0.69, fwidth(fiber)));
+	c *= 1.0 + 0.21 * grain;
 	// de fita para fita o tom muda um pouco, e as pontas são mais claras que a raiz
 	c *= mix(0.88, 1.14, fio.x) * mix(1.0, 0.72 + 0.56 * risco, perto) * mix(1.0, t.r / 0.351, 0.55);
 	c = mix(c, c * vec3(1.35, 1.18, 1.0), smoothstep(0.45, 1.0, fio.y) * 0.45);
@@ -69,7 +77,7 @@ void fragment() {
 	// Pontas e raízes não terminam em linha reta. A fita muda de
 	// espessura acompanhando os fios e se dissolve na linha do cabelo.
 	float inner = smoothstep(0.0, 0.05, fio.y) * (1.0 - smoothstep(0.93, 1.0, fio.y));
-	float wisps = 0.68 + 0.23 * fio.x + 0.16 * mix(0.5, risco, perto);
+	float wisps = 0.46 + 0.31 * fio.x + 0.22 * mix(0.5, risco, perto) + 0.14 * grain;
 	ALPHA = t.a * mix(wisps, 1.0, inner);
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ALPHA_ANTIALIASING_EDGE = 0.25;
@@ -98,9 +106,9 @@ void light() {
 	float a = dot(normalize(T + NORMAL * 0.10), h);
 	float b = dot(normalize(T - NORMAL * 0.16), h);
 	float k = mix(90.0, 180.0, max(wet, suor));
-	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (0.058 + 0.10 * wet) * (1.0 - 0.6 * crespo);
+	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (0.023 + 0.10 * wet) * (1.0 - 0.6 * crespo);
 	float s2 = pow(sqrt(max(1.0 - b * b, 0.0)), 24.0);
-	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.9 + 0.004) * s2 * 0.75) * vis * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.9 + 0.004) * s2 * 0.56) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás
 	SPECULAR_LIGHT += tinta * pow(clamp(dot(-LIGHT, VIEW), 0.0, 1.0), 5.0) * 0.8 * ATTENUATION * LIGHT_COLOR / PI;
 }

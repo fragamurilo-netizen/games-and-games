@@ -38,12 +38,23 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.ssao_power = 1.6
 	e.ssao_light_affect = 0.24
 	e.ssao_detail = 0.78 if quality >= 2 else 0.5
-	e.ssao_sharpness = 0.96
+	e.ssao_sharpness = 0.88
+	e.ssao_horizon = 0.045 if quality >= 2 else 0.06
 	e.ssil_enabled = quality >= 2
 	e.ssil_radius = 3.0
-	e.ssil_intensity = 0.7
+	e.ssil_intensity = 0.76
+	e.ssil_normal_rejection = 1.15
+	e.ssil_sharpness = 0.91
 	e.glow_enabled = quality >= 1
-	e.glow_intensity = 0.35
+	e.glow_intensity = 0.32
+	if quality >= 2:
+		e.set_glow_level(0, 0.0)
+		e.set_glow_level(1, 0.34)
+		e.set_glow_level(2, 0.74)
+		e.set_glow_level(3, 0.28)
+		e.set_glow_level(4, 0.40)
+		e.glow_hdr_scale = 1.3
+		e.glow_hdr_luminance_cap = 6.8
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.adjustment_enabled = true

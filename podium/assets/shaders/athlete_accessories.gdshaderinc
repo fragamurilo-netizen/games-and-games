@@ -28,7 +28,14 @@ void accessories(inout vec3 c, inout float rough, inout float skin, float scalp_
 	}
 }
 
+// Ativo apenas enquanto a luva acolchoada está presa à mão respectiva.
+uniform bool boxing_left = false;
+uniform bool boxing_right = false;
+
 void glove_material(inout vec3 c, inout float rough, inout float skin) {
+	if (c1.w > 0.78 && (c0.x > 0.0 ? boxing_left : boxing_right)) {
+		discard;
+	}
 	if (glove > 0.0 && c0.z > 0.5) {
 		float along = (c1.x - 1.0 + glove * 0.20) * arm_m;
 		// A luva curta do ciclista termina na articulação dos dedos.

@@ -1,17 +1,21 @@
 shader_type spatial;
-// Barba e cabelo de máquina, fio por fio (scripts/athlete/strands.gd). Cada tufo é uma lâmina de quatro vértices, todos na
-// raiz: aqui ela ganha comprimento e queda, e quatro fios são recortados nela. CUSTOM0 = (canto da lâmina 0 a 3 + sorteio, desvio da raiz em alturas do
-// corpo, 0 couro ou 1 a 2 barba, do lado do rosto até o queixo). COLOR.b = couro, COLOR.a = barba.
+// Tufos de quatro fios (scripts/athlete/strands.gd). A base e a ponta de cada lâmina
+// têm dois vértices cada. A barba tem mais dois no meio, para a curva dos fios.
+// CUSTOM0 = (canto + sorteio, desvio da raiz em alturas do corpo, 0 couro ou 1 a 2
+// barba, do lado do rosto até o queixo). COLOR.b = couro, COLOR.a = barba.
+// UV na barba mede a posição em torno da boca. Na cabeça mede ângulo e altura.
 render_mode blend_mix, depth_draw_opaque, cull_disabled;
 uniform vec3 hair_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform vec3 beard_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform float dens = 0.9;
 uniform float crespo = 0.0;
 uniform float cap = 0.0;
+uniform float headband = 0.0;
 uniform float wet = 0.0;
 uniform float comp_barba = 0.0;    // metros
 uniform float comp_couro = 0.0;
 uniform float lados = 0.72;        // comprimento da barba nas bochechas, em partes do queixo
+uniform vec3 groom = vec3(0.0);    // fase individual, inclinação do bigode, só a borda do penteado
 uniform float altura = 1.75;
 uniform float farto = 1.0;         // nos níveis baixos há menos tufos, e cada um é mais largo
 #include "rosto.gdshaderinc"
@@ -28,25 +32,35 @@ void vertex() {
 	mat3 giro = rosto_giro(NORMAL, TANGENT, CUSTOM2.xyz);
 	rosto(VERTEX, NORMAL, TANGENT, CUSTOM2);
 	float q = floor(CUSTOM0.x);
-	float r = floor(fract(CUSTOM0.x) * 4096.0 + 0.5) / 4096.0;    // igual nos quatro cantos, bit a bit
+	float r = floor(fract(CUSTOM0.x) * 4096.0 + 0.5) / 4096.0;    // igual nos cantos, bit a bit
 	bool barba = CUSTOM0.w > 0.5;
 	float mask = barba ? COLOR.a : COLOR.b;
 	vec3 t = normalize(TANGENT - NORMAL * dot(TANGENT, NORMAL));
 	vec3 b = cross(NORMAL, t);
 	vec3 raiz = VERTEX + (t * CUSTOM0.y + b * CUSTOM0.z) * altura - NORMAL * 0.0003;
-	float r2 = h1(r + 0.13), r3 = h1(r + 0.57), r4 = h1(r + 0.91);
-	float cheio = barba ? dens : 1.0;
+	float seed = r + groom.x;
+	float r2 = h1(seed + 0.13), r3 = h1(seed + 0.57), r4 = h1(seed + 0.91);
+	float rim = barba ? 0.0 : groom.z;
+	float lip = barba ? (1.0 - smoothstep(0.020, 0.035, abs(UV.x))) * smoothstep(-0.006, 0.006, UV.y) : 0.0;
+	float cheio = barba ? dens : mix(1.0, 0.54, rim);
 	float comp = barba ? comp_barba * mix(lados, 1.0, clamp(CUSTOM0.w - 1.0, 0.0, 1.0)) : comp_couro;
 	// na borda os fios ficam mais curtos e mais raros
 	comp *= mix(0.72, 1.12, r2) * mix(0.55, 1.0, smoothstep(0.1, 0.8, mask));
-	bool some = r3 > cheio * smoothstep(0.18, 0.55, mask) || comp < 0.0004 || (!barba && cap > 0.5);
+	comp = mix(comp, min(comp, 0.0063 + 0.0017 * groom.y), lip);
+	comp *= mix(1.0, 0.72, rim);
+	bool some = r3 > cheio * smoothstep(0.16, 0.72, mask) || comp < 0.0004 || (!barba && (cap > 0.5 || (headband > 0.5 && UV.y > 0.042 && UV.y < 0.085)));
 	// a barba cai com o peso, o cabelo curto fica mais em pé; o crespo enrola
-	vec3 desce = giro * normalize(barba ? vec3(0.0, -1.0, 0.22) : vec3(0.0, -0.75, -0.65));
+	// Bigode segue o arco até o canto da boca. Na testa os fios nascem para cima.
+	vec3 comb = vec3(sign(UV.x) * (0.57 + 0.23 * groom.y), -0.37, 0.06);
+	vec3 cut = mix(vec3(0.0, -0.75, -0.65), vec3(sign(CUSTOM2.x) * 0.55, 0.70, -0.90), rim * (1.0 - smoothstep(0.76, 1.3, UV.x)));
+	vec3 desce = giro * normalize(barba ? mix(vec3(0.0, -1.0, 0.22), comb, lip) : cut);
 	float cai = barba ? mix(1.1, 1.6, smoothstep(0.002, 0.012, comp)) : mix(1.5, 0.65, smoothstep(0.002, 0.008, comp));
+	cai += lip * 0.58;
 	vec3 lado = normalize(cross(NORMAL, desce) + 1e-5);
 	vec3 d = normalize(NORMAL * mix(1.0, 1.25, crespo) + desce * cai * mix(1.0, 0.55, crespo) + lado * (r4 - 0.5) * mix(0.7, 2.6, crespo) + desce * (r2 - 0.5) * 0.5);
 	// fio de poucos milímetros: a lâmina deita na pele e leva várias fileiras deles, para cobrir sem gastar malha
 	float filas = clamp(floor(0.0075 / max(comp, 0.0005)), 1.0, 4.0);
+	if (lip + rim > 0.1) { filas = 1.0; }
 	if (filas > 1.5) {
 		d = normalize(d - NORMAL * (dot(d, NORMAL) - 0.17));
 		raiz += NORMAL * 0.0005;
@@ -57,8 +71,9 @@ void vertex() {
 	vec3 olho = normalize((inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz - raiz);
 	vec3 w = normalize(cross(d, olho) + lado * 0.05) * larg;
 	float x = mod(q, 2.0);
-	float y = step(1.5, q);
-	VERTEX = some ? raiz - NORMAL * 0.004 : raiz + w * (x - 0.5) * mix(1.0, 1.25, y) + d * comp * filas * y;
+	float y = floor(q * 0.5) * (barba ? 0.5 : 1.0);
+	vec3 curva = (NORMAL * 0.21 - desce * 0.07 + lado * (r4 - 0.5) * 0.14) * (4.0 * y * (1.0 - y)) / filas;
+	VERTEX = some ? raiz - NORMAL * 0.004 : raiz + w * (x - 0.5) * mix(1.0, 0.88, y) + (d * filas * y + curva) * comp;
 	fio = vec4(x, y, r, barba ? 1.0 : 0.0);
 	fino = vec3(fio_m / larg, mix(0.10, 0.42, crespo) * smoothstep(0.001, 0.008, comp), filas);
 	dir = (MODELVIEW_MATRIX * vec4(d, 0.0)).xyz;
@@ -79,7 +94,7 @@ void fragment() {
 		float ate = mix(0.62, 1.0, h1(k + 3.1));
 		// A largura mínima era de quase um pixel por fio. Num rosto menor
 		// isso fechava o tufo todo, inclusive na barba de poucos dias.
-		float g = max(fino.x * mix(0.98, 0.26, y / ate), min(px * 0.51, 0.16)) * 0.5;
+		float g = max(fino.x * mix(0.98, 0.26, y / ate), min(px * 0.49, 0.15)) * 0.5;
 		float e = (abs(fio.x - c) - g) / g + (y > ate ? 9.0 : 0.0);
 		if (e < perto) {
 			perto = e;

@@ -83,7 +83,6 @@ const DUNK1 := [
 var half := false                  # 3x3, meia quadra
 var clear_need := false            # quem recuperou ainda não saiu do arco
 var nets: Array = []
-var net_k := 0.0
 var lay := false
 var ft := {}                       # lance livre: {s, m, n, k, t, fase}
 var scr_t := 2.0                   # próximo corta-luz
@@ -318,12 +317,14 @@ func _kickoff(s: int) -> void:
 
 func gain(m: Mover) -> void:
 	var other: bool = last == null or last.data["s"] != m.data["s"]
-	var miss := missed
+	var miss := missed or not shot.is_empty()
 	var s: int = m.data["s"]
 	super.gain(m)
 	if other and not half:
 		poss[s] = 0.0
 	elif not other and miss and st == "jogo":
+		_stat("rebotes", s)
+		_stat("ofensivos", s)
 		# rebote de ataque: o relógio de posse volta a 14 (no 3x3, a 12)
 		poss[s] = 0.0 if half else minf(float(poss[s]), 15.0 * 10.0 / 24.0)
 	if other:
@@ -353,14 +354,8 @@ func _tick(dt: float) -> void:
 	for m: Mover in all:
 		if m.data.has("cst"):
 			m.data["cst"] = maxf(0.0, float(m.data["cst"]) - dt)
-	net_k = move_toward(net_k, 0.0, dt * 1.8)
 	for h: Array in hoops:
 		(h[0] as Node3D).visible = not (float(h[1]) > 0.0 and cam.position.z > HL - 3.5)
-	for i in nets.size():
-		var n: Node3D = nets[i]
-		var k := net_k if i == int(shot.get("cesta", 0)) else 0.0
-		n.scale = Vector3(1.0 - 0.18 * k, 1.0 + 0.22 * sin(k * 9.0) * k, 1.0 - 0.18 * k)
-		n.rotation = Vector3(sin(k * 14.0) * 0.22, 0, cos(k * 11.0) * 0.12) * k
 	# relógio de posse em cima das tabelas, na mesma conta do placar da tela
 	var full := 12.0 if half else 24.0
 	for h: Dictionary in clocks:
@@ -421,26 +416,47 @@ func _catchable() -> bool:
 	return shot.is_empty() or bool(shot.get("bateu", false)) and bp.y < RIM - 0.12 or bp.y < 2.2 and float(shot["t"]) > 0.6
 
 
+## Toco no trecho que a bola percorreu entre dois quadros. Os braços
+## acompanham a extensão da animação, a altura do atleta e a fase do salto.
+func _block_contact(from: Vector3, to: Vector3, origin: Vector3, yaw: float, frame: float, scale: float) -> Vector3:
+	var pose := Athlete.sample_keys(Plays.BLOCK, frame)
+	var facing := Basis(Vector3.UP, yaw)
+	for name: String in ["hl", "hr"]:
+		var hand := origin + facing * (pose[name] as Vector3) * scale
+		var arm := facing * Vector3(0, 0.24, 0.08) * scale
+		var q := Geometry3D.get_closest_points_between_segments(from, to, hand - arm, hand + arm * 0.45)
+		if q[0].distance_squared_to(q[1]) <= 0.20 * 0.20:
+			return q[0]
+	return Vector3.INF
+
+
 ## Bola no ar: toco, aro, cesta e saída de quadra.
 func _end_line(_from: Vector3) -> bool:
 	if not shot.is_empty():
 		var s := int(shot["s"])
 		var u := float(shot["t"])
-		if u < 0.22 and not shot.get("visto", false):
+		if u < 0.22 and not shot.has("falta") and not shot.get("bateu", false):
 			for m: Mover in M[1 - s]:
-				if float(m.data["blk"]) > 0.0 and m.y > 0.12 and m.dist(bp) < 1.15:
-					shot["visto"] = true
-					if rng.randf() < (0.62 if m == ctl else 0.22) * (0.7 + 0.5 * skill(m)):
-						last = m
-						lock = 0.2
-						bv = Vector3(rng.randfn(0, 2.5), 1.5, -bv.z * 0.6 + rng.randfn(0, 1.5))
-						shot = {}
-						path_t = 0.0
-						Sfx.play("quique", 1.0)
-						cam.shake = maxf(cam.shake, 0.25)
-						hype = 0.95
-						hud.pop("TOCO!", Hud.TEAL if m.data["s"] == 0 else Hud.CORAL)
-						return true
+				if float(m.data["blk"]) <= 0.0 or m.y <= 0.12 or m.dist(bp) > 1.15 or m.k < 0.0 or m.keys != Plays.BLOCK:
+					continue
+				var body := m.p + Vector3.UP * m.y
+				var hit := _block_contact(_from, bp, body, m.yaw, m.k, m.a.hip_h / 0.95)
+				if not hit.is_finite():
+					continue
+				var normal := Vector3(hit.x - body.x, 0.12, hit.z - body.z).normalized()
+				bp = hit
+				last = m
+				lock = 0.2
+				bv = (normal * 0.7 - bv.normalized() * 0.3).normalized() * bv.length() * 0.64
+				bspin *= 0.46
+				shot = {}
+				path_t = 0.0
+				Sfx.play("quique", 1.0)
+				cam.shake = maxf(cam.shake, 0.25)
+				hype = 0.95
+				_stat("tocos", int(m.data["s"]))
+				hud.pop("TOCO!", Hud.TEAL if m.data["s"] == 0 else Hud.CORAL)
+				return true
 		if _scored(_from):
 			_basket(s)
 			return true
@@ -468,7 +484,9 @@ func _scored(from: Vector3) -> bool:
 		return false
 	var g := goal_of(int(shot["s"]))
 	var c := from.lerp(bp, (from.y - RIM) / maxf(from.y - bp.y, 1e-4))
-	return Vector2(c.x - g.x, c.z - g.z).length() < RIM_R - 0.02
+	# A passagem é da esfera inteira. Dois milímetros cobrem a interpolação
+	# dos subpassos ao raspar na borda interna do tubo.
+	return Vector2(c.x - g.x, c.z - g.z).length() <= RIM_R - TUBE - float(C["R"]) + 0.002
 
 
 ## Voo da bola em passos curtos, com aro, tabela e chão.
@@ -479,7 +497,6 @@ func _advance_ball(q: Array, dt: float) -> void:
 	var u: Vector3 = q[1]
 	var R := float(C["R"])
 	var kd: float = DRAG[kind]
-	var free: bool = shot.get("livre", false)
 	for i in n:
 		var ac := -u * u.length() * kd + Vector3.DOWN * 9.8
 		p += u * h + ac * h * h * 0.5
@@ -487,73 +504,109 @@ func _advance_ball(q: Array, dt: float) -> void:
 		if p.y < R:
 			p.y = R
 			if u.y < -1.0:
-				u = Vector3(u.x * 0.94, -u.y * 0.74, u.z * 0.94)
+				u = _impact(u, Vector3.UP, R, 0.79, 0.16)
 			else:
 				u = Vector3(u.x * exp(-h * 0.4), 0, u.z * exp(-h * 0.4))
-		elif p.y > 2.6 and p.y < 4.3 and absf(p.z) > HL - 3.2 and not free:
-			var o := _hit_hoop(p, u, R)
-			p = o[0]
-			u = o[1]
+		elif p.y > 2.55 and p.y < 4.3 and absf(p.z) > HL - 3.2:
+			if st == "cesta" and p.y < RIM:
+				# O funil segura o passo da bola e reduz o desvio horizontal.
+				var center := Vector3(0, p.y, signf(p.z) * (HL - 1.575))
+				var depth := (RIM - p.y) / 0.42
+				if depth < 1.0 and p.distance_squared_to(center) < RIM_R * RIM_R:
+					var pull := sin(PI * depth)
+					u += (center - p) * 145.0 * pull * h
+					u *= exp(-h * pull * 18.0)
+					u.y = minf(-1.5, u.y)
+			else:
+				var o := _hit_hoop(p, u, R)
+				p = o[0]
+				u = o[1]
 	q[0] = p
 	q[1] = u
 
 
-## Choque com o aro (tubo circular) e com a tabela.
+## Impulso em uma bola de casca fina (I = 2 m R² / 3). O atrito
+## tangencial é limitado pelo choque normal. O giro para trás amortece a
+## tabela e o giro que sobra do aro acompanha a bola até o rebote.
+func _impact(u: Vector3, normal: Vector3, radius: float, bounce: float, friction: float) -> Vector3:
+	var incoming := -u.dot(normal)
+	if incoming <= 0.0:
+		return u
+	var j := incoming * (1.0 + bounce)
+	var surf := u + normal * incoming - bspin.cross(normal) * radius
+	var slide := (-surf * 0.4).limit_length(friction * j)
+	bspin -= normal.cross(slide) * (1.5 / radius)
+	return u + normal * j + slide
+
+
+## Choque com o tubo circular e o ponto mais próximo do retângulo da tabela,
+## inclusive nas quinas. Um raspão na lateral pode desviar a bola para fora.
 func _hit_hoop(p: Vector3, u: Vector3, R: float) -> Array:
 	var sg := signf(p.z)
 	if half and sg > 0.0:
 		return [p, u]
 	var g := Vector3(0, RIM, sg * (HL - 1.575))
-	var fl := Vector2(p.x, p.z - g.z)
-	var hit := 0.0
-	if fl.length() > 0.001:
-		fl = fl.normalized() * RIM_R
-		var c := g + Vector3(fl.x, 0, fl.y)
-		var d := p - c
-		if d.length() < R + TUBE:
-			var nn := d.normalized()
-			var vn := u.dot(nn)
-			if vn < 0.0:
-				u = (u - nn * vn * 1.55) * 0.96
-				hit = -vn
-			p = c + nn * (R + TUBE + 0.001)
-	var bz := HL - 1.2
-	var az := absf(p.z)
-	if absf(p.x) < 0.9 + R * 0.6 and p.y > 2.9 - R * 0.6 and p.y < 3.95 + R * 0.6 and absf(az - bz) < R:
-		var front := az < bz
-		var vz := u.z * sg
-		if front and vz > 0.0 or not front and vz < 0.0:
-			hit = maxf(hit, absf(vz))
-			u.z *= -0.68
-		p.z = sg * (bz - R if front else bz + R)
-	if hit > 0.0:
-		_hit = maxf(_hit, hit)
+	var flat := Vector3(p.x, 0, p.z - g.z)
+	for surface in 2:
+		var center: Vector3
+		var reach := R
+		if surface == 0:
+			if flat.length_squared() < 0.000001:
+				continue
+			center = g + flat.normalized() * RIM_R
+			reach += TUBE
+		else:
+			center = Vector3(clampf(p.x, -0.90, 0.90), clampf(p.y, 2.9, 3.95), sg * (HL - 1.2))
+			reach += 0.0065
+		var delta := p - center
+		if delta.length_squared() >= reach * reach:
+			continue
+		var normal := delta.normalized() if delta.length_squared() > 1e-10 else -u.normalized()
+		var speed := -u.dot(normal)
+		if speed > 0.0:
+			_hit = maxf(_hit, speed)
+			if surface == 0:
+				u = _impact(u, normal, R, 0.54, 0.13)
+				_rim = maxf(_rim, speed)
+			else:
+				u = _impact(u, normal, R, 0.68, 0.19)
+		p = center + normal * (reach + 0.0003)
 	return [p, u]
 
 
+var _rim := 0.0
 var _hit := 0.0
 func _free_ball(dt: float) -> void:
 	_hit = 0.0
+	_rim = 0.0
 	super._free_ball(dt)
 	if _hit > 0.4:
 		if not shot.is_empty():
 			shot["bateu"] = true
 		Sfx.play("trave", clampf(_hit * 0.09, 0.12, 0.6))
-		net_k = maxf(net_k, 0.15)
+		if _rim > 0.4 and nets.size() > 0:
+			var basket := 0 if bp.z < 0.0 or half else 1
+			if basket < nets.size():
+				(nets[basket] as HoopNet).strike(bp, bv, minf(0.18, _rim * 0.025))
 
 
 ## Ninguém adivinha o rebote antes de a bola tocar no aro.
 func _predict() -> void:
 	var h0 := _hit
+	var r0 := _rim
+	var spin := bspin
 	super._predict()
+	bspin = spin
 	_hit = h0
+	_rim = r0
 	if not shot.is_empty() and not shot.get("bateu", false):
 		chase = [null, null]
 
 
 ## A velocidade certa para cair no aro, resolvida com o mesmo voo do jogo.
 func _launch_v(from: Vector3, to: Vector3, T: float, _spin := Vector3.ZERO) -> Vector3:
-	bspin = Vector3.ZERO
+	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
+	bspin = flat.normalized().cross(Vector3.UP) * lerpf(8.0, 16.0, smoothstep(1.0, 5.5, flat.length())) if to.y > RIM - 0.2 else _spin
 	var v := (to - from) / T + Vector3.UP * 4.9 * T
 	var kd: float = DRAG[kind]
 	var n := maxi(8, int(T * 240.0))
@@ -619,7 +672,6 @@ func _user(dt: float) -> void:
 # ------------------------------------------------------------------ lance livre
 
 func _ft_start(s: int, m: Mover, n: int) -> void:
-	_stat("ll", s)
 	ft = {"s": s, "m": m, "n": n, "k": 0, "t": 0.0, "fase": ""}
 	st = "ll"
 	st_t = 0.0
@@ -701,19 +753,21 @@ func _ft_tick(dt: float) -> void:
 				pend = {}
 				var p := 0.80 + 0.14 * skill(m)
 				_launch(m, p, _time_for(4.35), false, 0.0 if absf(e) < byd(0.06, 0.045, 0.035) else e * 1.4)
+				_stat("ll", s)
 				shot["pts"] = 1
 				shot.erase("falta")
 				ft["fase"] = "voo"
 				ft["t"] = 0.0
 		"voo":
 			if _scored(_bp1):
+				_stat("ll_ok", s)
 				ft["k"] = int(ft["k"]) + 1
 				if int(ft["k"]) >= int(ft["n"]):
 					_ft_end()
 					_basket(s)
 				else:
 					pts[s] += 1
-					net_k = 1.0
+					_net_hit(bp, bv)
 					Sfx.play("rede")
 					hud.pop("+1", Hud.GOLD if s == 0 else Hud.CORAL)
 					bv = Vector3(0, -2.0, 0)
@@ -727,6 +781,7 @@ func _ft_tick(dt: float) -> void:
 				if int(ft["k"]) >= int(ft["n"]):
 					# errou o último: bola viva
 					_ft_end()
+					missed = true
 					shot = {}
 					path_t = 0.0
 					st = "jogo"
@@ -757,16 +812,24 @@ func _sigma(p: float) -> float:
 	return 0.7
 
 
+func _net_hit(p: Vector3, v: Vector3) -> void:
+	var i := 0 if half or p.z < 0.0 else 1
+	if i < nets.size():
+		(nets[i] as HoopNet).strike(p, v, 1.0)
+
+
 func _basket(s: int) -> void:
 	var n := int(shot["pts"])
 	pts[s] += n
 	st = "cesta"
 	st_t = 0.0
-	net_k = 1.0
+	_net_hit(bp, bv)
+	if shot.has("tipo"):
+		_stat("cestas", s)
 	shot["cesta"] = 0 if s == 0 or half else 1
 	pend = {}
 	rcv = null
-	bv = Vector3(bv.x * 0.15, clampf(bv.y * 0.5, -3.0, -1.6), bv.z * 0.15)
+	bv = Vector3(bv.x * 0.37, clampf(bv.y * 0.78, -5.6, -1.8), bv.z * 0.37)
 	_ref_sign("cruz" if n == (2 if half else 3) else ("alto_d" if shot.has("falta") else "lado_e" if s == 0 else "lado_d"), 1.3)
 	if shot.has("falta"):
 		hud.pop("CESTA E FALTA!", Hud.GOLD if s == 0 else Hud.CORAL)
@@ -922,37 +985,44 @@ func _layup(m: Mover, run: bool) -> void:
 func aim_at(from: Vector3, g: Vector3, p: float, bias: float) -> Vector3:
 	var dir := (g - from) * Vector3(1, 0, 1)
 	dir = dir.normalized() if dir.length() > 0.05 else Vector3(0, 0, signf(g.z))
-	var sg := _sigma(p)
+	# Perto e de frente, a tabela resgata mais bolas com o giro para trás.
+	# Calibração do desvio em 34.800 tentativas com o mesmo voo e contatos.
+	var bank := (1.0 - smoothstep(3.5, 5.5, (g + Vector3.UP * from.y).distance_to(from))) * smoothstep(0.65, 0.98, absf(dir.z))
+	var sg := _sigma(p) * lerpf(0.925, 1.11, bank)
 	return g + Vector3.UP * RIM + dir * (rng.randfn(0, sg) + bias) + dir.cross(Vector3.UP) * rng.randfn(0, sg * 0.55)
+
+
+## A bola sai das mãos acima do aro. A pressão na subida afeta a precisão
+## e um erro de poucos centímetros pode resultar em rebote no ferro.
+func _dunk_target(g: Vector3, p: float) -> Vector3:
+	var center := g + Vector3.UP * RIM
+	var offset := (bp - center) * Vector3(1, 0, 1)
+	bp = center + offset.limit_length(0.135) + Vector3.UP * maxf(0.22, bp.y - RIM)
+	var sigma := lerpf(0.095, 0.036, smoothstep(0.50, 1.0, p))
+	return center + Vector3(rng.randfn(0, sigma), 0, rng.randfn(0, sigma))
 
 
 func _launch(m: Mover, p: float, T: float, dunk := false, bias := 0.0) -> void:
 	var s: int = m.data["s"]
 	var n := _worth(m)
 	var g := goal_of(s)
-	var to := g + Vector3.UP * RIM
 	if not draw_anim:
 		bp = m.p + Vector3.UP * maxf(bp.y - m.p.y, 2.3 + m.y)
-	var ok := false
-	if dunk:
-		ok = rng.randf() < p
-		bp.y = maxf(bp.y, RIM + 0.16)
-		if not ok:
-			to += Vector3(rng.randf_range(-0.2, 0.2), 0.12, -signf(g.z) * RIM_R)
-	else:
-		# a mira erra um pouco; quem decide se cai é o choque com o aro e a tabela
-		to = aim_at(bp, g, p, bias)
+		if dunk:
+			bp += Vector3(sin(m.yaw), 0, cos(m.yaw)) * 0.48
+	var to := _dunk_target(g, p) if dunk else aim_at(bp, g, p, bias)
 	bv = _launch_v(bp, to, T)
+	if dunk:
+		bspin *= 0.24
 	_let_go(m)
 	rcv = null
-	shot = {"s": s, "T": T, "t": 0.0, "to": to, "pts": n, "enterrada": dunk and ok, "quem": m}
-	if dunk and ok:
-		shot["livre"] = true
+	shot = {"s": s, "T": T, "t": 0.0, "to": to, "pts": n, "enterrada": dunk, "quem": m}
 	# contato no arremesso
 	for o: Mover in M[1 - s]:
 		if o.dist(m.p) < 0.95 and not half_ft() and rng.randf() < (0.13 if lay else 0.07) * (1.0 if o != ctl or o.air() else 0.3):
 			shot["falta"] = true
 			tf[1 - s] += 1
+			_stat("faltas", 1 - s)
 			Sfx.play("apito", 0.7)
 			break
 	if st == "jogo":

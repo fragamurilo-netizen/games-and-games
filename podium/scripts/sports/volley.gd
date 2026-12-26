@@ -448,8 +448,12 @@ func _tick(dt: float) -> void:
 				pv.y = -pv.y * (0.08 if beach else 0.66) if pv.y < -0.8 else 0.0
 				pv.x *= 0.25 if beach else 0.86
 				pv.z *= 0.25 if beach else 0.86
-			if absf(bp.z) < 0.12 and bp.y < NET and bp.y > NET - 1.0:
-				pv.z *= -0.1
+			if absf(bp.z) < 0.11 and absf(bp.x) < HW + 0.4 and bp.y < NET and bp.y > NET - 1.0:
+				var side := signf(_bp0.z)
+				if side * pv.z < 0.0:
+					bp.z = 0.11 * side
+					pv.z *= -0.13
+					pv.y *= 0.64
 			if st_t > 1.7:
 				_after_point()
 	if sand != null:
@@ -563,6 +567,8 @@ func _serve() -> void:
 	# viagem mergulha com o giro; flutuante vem sem giro e balança
 	_launch(bp, L, T, 13.0 if kd == "x" else 9.8, (rng.randf_range(0.16, 0.34) * (1.0 if rng.randf() < 0.5 else -1.0)) if kd == "y" else 0.0)
 	fl["wk"] = {"x": 0.6, "y": 1.6}.get(kd, 1.0)
+	if _tape(server, q, fail + 0.18 + risk * 0.09):
+		return
 	_lift_over()
 	if risk != 0.0:
 		# A bola tensa recebe rotação para mergulhar depois da rede.
@@ -599,6 +605,32 @@ func _lift_over() -> void:
 		fl["wk"] = wk
 
 
+## Um ataque ou saque mal encaixado perde altura. Se pegar na fita
+## por cima, a bola passa curta e exige uma nova leitura de quem recebe.
+func _tape(s: int, quality: float, threshold: float) -> bool:
+	if quality > threshold:
+		return false
+	var a: Vector3 = fl["p0"]
+	var v: Vector3 = fl["v"]
+	if absf(v.z) < 0.1 or a.z * v.z >= 0.0:
+		return false
+	var tn := -a.z / v.z
+	for i in 3:
+		tn -= _bpos(tn).z / v.z
+	if tn <= 0.025 or tn >= float(fl["T"]):
+		return false
+	var pos := _bpos(tn)
+	var gap := pos.y - NET - (threshold - quality) * minf(2.2, tn * 12.0)
+	if gap > 0.11 or absf(pos.x) > HW + 0.4:
+		return false
+	gap = maxf(-0.65, gap)
+	v.y += (NET + gap - pos.y) / tn
+	fl["v"] = v
+	fl["T"] = tn
+	nx = {"kind": "rede", "s": s, "t": tn, "gap": gap}
+	return true
+
+
 func _net_fault(s: int) -> void:
 	var p1 := Vector3(lerpf(bp.x, 0.0, 0.2), NET - 0.35, 0.10 if s == 0 else -0.10)
 	_launch(bp, p1, maxf(0.22, bp.distance_to(p1) / 14.0))
@@ -606,6 +638,15 @@ func _net_fault(s: int) -> void:
 
 
 # ------------------------------------------------------------------ toques
+
+## Velocidade restante conforme a fração da bola acima da fita.
+func _after_net(v: Vector3, gap: float) -> Vector3:
+	if gap <= 0.0:
+		return Vector3(v.x * 0.16, minf(0.0, v.y) * 0.3, -v.z * 0.10)
+	var k := smoothstep(0.0, 0.11, gap)
+	var keep := lerpf(0.14, 0.90, k)
+	return Vector3(v.x * keep, lerpf(1.55, v.y * 0.58, k), v.z * keep).limit_length(v.length())
+
 
 func _play_ball() -> void:
 	var T := float(fl["T"])
@@ -617,9 +658,18 @@ func _play_ball() -> void:
 				if tb >= T:
 					Sfx.play("rede", 0.8)
 					last = s
-					out = true
-					_launch(bp, Vector3(bp.x, 0.11, bp.z * 6.0), 0.65)
+					bp = _bpos(T)
+					var gap := float(nx.get("gap", -0.35))
+					var incoming := (fl["v"] as Vector3) - Vector3.UP * float(fl["g"]) * T
+					var v := _after_net(incoming, gap)
+					var dt := (v.y + sqrt(v.y * v.y + 19.6 * maxf(0.0, bp.y - 0.11))) / 9.8
+					_launch(bp, bp + v * dt - Vector3.UP * 4.9 * dt * dt, dt)
+					out = gap <= 0.0 or _is_out(_bpos(dt))
 					nx = {}
+					if gap > 0.0:
+						hud.pop("NA FITA!", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.27), 0.65)
+						_receive(1 - s, clampf(v.length() * 0.035, 0.14, 0.58))
+						slow = 0.78 if s == 1 else 1.0
 				return
 			"dig":
 				_prep(tn - tb, DIG if (M[s][nx["i"]] as Mover).dist(nx["pos"]) < 1.25 else Plays.DIVE)
@@ -1088,6 +1138,8 @@ func _attack() -> void:
 	var lift := kd in ["b", "y"]
 	_launch(from, tgt, T, 13.5 if kd == "x" else (12.0 if kd == "a" else 9.8))
 	fl["wk"] = {"x": 0.3, "a": 0.5}.get(kd, 1.2)
+	if not lift and _tape(s, q, 0.43 if kd == "x" else 0.32):
+		return
 	_lift_over()
 	if beach:
 		out = _is_out(_bpos(float(fl["T"])))

@@ -168,6 +168,18 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 	var slant := float(genes.get("orelhas_abertas", 0.0))
 	var shift := float(genes.get("nariz_ponta", 0.0))
 	var arch := float(spec.get("sobrancelha", 0.5)) - 0.5
+	# A largura da mandíbula e o comprimento do terço inferior podem variar
+	# separadamente. As medidas de deslocamento abaixo estão em milímetros.
+	var portrait: Dictionary = spec.get("retrato", {})
+	var length := float(portrait.get("face", 0.0))
+	var taper := float(portrait.get("queixo", 0.0))
+	var curve := float(portrait.get("zigoma", 0.0))
+	var ridge := float(portrait.get("arco", 0.0))
+	var mouth_w := float(portrait.get("boca", 0.0))
+	var dorsum := float(portrait.get("ponte", 0.0))
+	var ala := float(portrait.get("narina", 0.0))
+	var cleft := float(portrait.get("sulco", 0.0))
+	var projection := float(portrait.get("perfil", 0.0))
 	for i in _face_points:
 		var p := (P[i] - center) / scale
 		if p.z < -0.068 or p.y > 0.065 or p.y < -0.137:
@@ -191,16 +203,39 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		var arch_mask := exp(-brow_mask.length_squared()) * front
 		var nose_mask := exp(-tip.length_squared()) * plane
 		var lip_mask := exp(-pow(low / 0.009, 2.0) - pow(x / 0.023, 2.0)) * plane
+		var hollow := Vector2((x - 0.041) / 0.017, (low - 0.005) / 0.018)
+		var wing := Vector2((x - 0.014) / 0.008, (p.y + 0.042) / 0.009)
+		var dorsal := Vector2(x / 0.011, (p.y + 0.019) / 0.020)
+		var philtrum := Vector2(x / 0.0038, (low - 0.014) / 0.007)
+		var muscle := exp(-hollow.length_squared()) * front
+		var nasal := exp(-wing.length_squared()) * plane
+		var mouth_arc := exp(-corner.length_squared()) * plane
 		var d := Vector3.ZERO
 		d.x = jawline * (side * (5.5 * jaw + 1.8 * fullness) + 0.9 * slant)
 		d.x += cheek * (side * 3.0 * cheeks + 0.7 * pitch) + base * shift * 1.1
 		d.x += nose_mask * (x / 0.016 * side * 2.3 * nose + 0.9 * shift)
 		d.y = -base * 3.0 * chin + cheek * (1.8 * cheeks + 0.65 * side * slant)
 		d.y += arch_mask * (1.3 * side * pitch + 2.1 * arch)
-		d.y += exp(-corner.length_squared()) * plane * (0.65 + side * slant)
+		d.y += mouth_arc * (0.65 + side * slant)
 		d.z = jawline * 1.9 * jaw + base * 3.8 * chin_z
 		d.z += cheek * (1.0 + 2.6 * cheeks + fullness) + arch_mask * (1.5 * brow + 0.5)
 		d.z += nose_mask * (1.5 * bridge + 0.7 * shift) + lip_mask * (0.8 + 0.9 * lip)
+		# Maçã arredondada ou alta e marcada. A depressão abaixo recua
+		# gradualmente até o masseter. O queixo pode ser largo ou afilado.
+		d.x += side * (cheek * 2.7 * curve + jawline * (2.2 * taper - 1.3 * length))
+		d.x += (p.x / 0.020) * base * 2.7 * taper
+		d.z += (cheek * 2.8 - muscle * 3.1) * curve + muscle * fullness * 2.7
+		d.y += cheek * curve * 2.3 - length * 4.3 * smoothstep(0.025, 0.093, -p.y) * front
+		d.z += base * (2.8 * projection - 2.3 * maxf(cleft, 0.0) * exp(-pow(x / 0.005, 2.0)))
+		# Ponte, asas do nariz e arco do lábio têm perfis distintos. O
+		# filtro orbital mantém as pálpebras encaixadas nos olhos originais.
+		d.z += exp(-dorsal.length_squared()) * (2.5 * dorsum + bridge) * front
+		d.x += side * (1.95 * nasal * ala + 2.4 * mouth_arc * mouth_w)
+		d.y += nasal * (0.85 * ala - 0.5 * shift)
+		d.z += nose_mask * 2.5 * projection - nasal * 1.25 * ala
+		d.z -= exp(-philtrum.length_squared()) * (0.50 + 0.5 * cleft) * plane
+		d.y += arch_mask * 2.3 * ridge * clampf((x - eye_x) / 0.014, -1.0, 1.0)
+		d.z += arch_mask * 1.5 * ridge
 		P[i] += d * (0.001 * scale * socket)
 
 

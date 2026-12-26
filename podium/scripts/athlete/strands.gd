@@ -1,12 +1,14 @@
 class_name Strands
 extends RefCounted
-## Barba e cabelo de máquina fio por fio. Os fios vêm em tufos de quatro, recortados numa lâmina de dois
-## triângulos presa a um vértice da cabeça subdividida; o CPU só copia esse vértice quatro vezes (com ossos e a linha da textura das expressões), e quem dá
-## comprimento, queda e curva é assets/shaders/barba.gdshader. Assim o fio anda junto com a boca e a bochecha.
+## Barba em lâminas articuladas, com uma seção entre a raiz e a ponta.
+## Na máquina e nos fios da testa basta uma lâmina reta. Cada ponto usa
+## os mesmos ossos e a mesma expressão da pele em que nasceu.
 
 const BARBA := 6800                    # tufos possíveis em cada região; a máscara de cada pessoa escolhe os seus
 const COURO := 9000
 const OFF := [0, 1, 2, 1, 3, 2]        # raiz esquerda, raiz direita, ponta esquerda, ponta direita
+
+const ARC := [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]
 
 static var _roots: Dictionary = {}     # região -> {ix, c0, n}
 static var _tri: Dictionary = {}
@@ -57,10 +59,13 @@ static func warm_up(P: PackedVector3Array, J: Dictionary, H: float) -> void:
 			ts.append(t)
 			acc.append(sum)
 		var want := BARBA if beard else COURO
+		var section := 6 if beard else 4
+		var uv := PackedVector2Array()
+		uv.resize(want * section)
 		var ix := PackedInt32Array()
 		var c0 := PackedFloat32Array()
-		ix.resize(want * 4)
-		c0.resize(want * 16)
+		ix.resize(want * section)
+		c0.resize(want * section * 4)
 		for s in want:
 			# um tufo em cada fatia igual de área: espalha sem moita nem falha
 			var at := acc.bsearch(sum * (s + rng.randf()) / want)
@@ -79,39 +84,60 @@ static func warm_up(P: PackedVector3Array, J: Dictionary, H: float) -> void:
 			var th := atan2(absf(p.x), p.z - hd.z - 0.01)
 			var chin := (1.0 - smoothstep(0.35, 1.0, th)) * (1.0 - smoothstep(-0.035, 0.0, (p.y - my) / u))
 			var r := (rng.randi() % 4000 + 20) / 4096.0
-			for q in 4:
-				ix[s * 4 + q] = i0
-				var o := (s * 4 + q) * 4
+			var loc := Vector2(p.x, p.y - my) / u if beard else Vector2(th, (p.y - eye) / u)
+			for q in section:
+				ix[s * section + q] = i0
+				uv[s * section + q] = loc
+				var o := (s * section + q) * 4
 				c0[o] = q + r
 				c0[o + 1] = d.dot(tg) / H
 				c0[o + 2] = d.dot(f.cross(tg)) / H
 				c0[o + 3] = (1.0 + chin) if beard else 0.0
-		# a ordem embaralhada deixa cortar a lista em qualquer ponto para longe
-		_roots[zone] = {"ix": ix, "c0": c0, "n": want}
-	var order := PackedInt32Array()
-	for n_: int in [BARBA, COURO, BARBA + COURO]:
-		order.clear()
-		for step in 4:
-			for s in range([0, 2, 1, 3][step], n_, 4):
-				order.append(s)
-		var tr := PackedInt32Array()
-		tr.resize(n_ * 6)
-		for s in n_:
-			for q in 6:
-				tr[s * 6 + q] = order[s] * 4 + int(OFF[q])
-		_tri[n_] = tr
+		_roots[zone] = {"ix": ix, "c0": c0, "uv": uv, "n": want}
+		if not beard:
+			# Penteados compridos só precisam dos fios finos do contorno.
+			# Separa-os uma vez para não desenhar o couro inteiro por baixo.
+			var rim_ix := PackedInt32Array()
+			var rim_c0 := PackedFloat32Array()
+			var rim_uv := PackedVector2Array()
+			for id in range(0, uv.size(), 4):
+				var angle := uv[id].x
+				var height := uv[id].y
+				var edge := lerpf(0.063, -0.002, smoothstep(0.84, 1.2, angle))
+				if angle < 1.60 and absf(height - edge) < (0.020 if angle < 0.84 else 0.034):
+					rim_ix.append_array(ix.slice(id, id + 4))
+					rim_c0.append_array(c0.slice(id * 4, id * 4 + 16))
+					rim_uv.append_array(uv.slice(id, id + 4))
+			_roots["borda"] = {"ix": rim_ix, "c0": rim_c0, "uv": rim_uv, "n": rim_ix.size() / 4}
+	# Intercala regiões em cada nível de detalhe. A meia distância o
+	# bigode e a nuca conservam a mesma fração de fios que a bochecha.
+	for beard_count: int in [0, BARBA]:
+		for scalp_count: int in [0, COURO, int(_roots["borda"]["n"])]:
+			if beard_count + scalp_count == 0:
+				continue
+			var tr := PackedInt32Array()
+			for step: int in [0, 2, 1, 3]:
+				for s in range(step, beard_count, 4):
+					for q in ARC:
+						tr.append(s * 6 + q)
+				for s in range(step, scalp_count, 4):
+					for q in OFF:
+						tr.append(beard_count * 6 + s * 4 + q)
+			_tri[beard_count * 6 + scalp_count * 4] = tr
 
 
 ## Superfície dos fios. a: superfície da pele com a cabeça fina e as expressões ligadas.
-static func build(a: Array, beard: bool, scalp: bool) -> Dictionary:
+static func build(a: Array, beard: bool, scalp: bool, rim_only := false) -> Dictionary:
 	if not beard and not scalp:
 		return {}
 	var ix := PackedInt32Array()
 	var c0 := PackedFloat32Array()
-	for z: Array in [["barba", beard], ["couro", scalp]]:
+	var uv := PackedVector2Array()
+	for z: Array in [["barba", beard], ["borda" if rim_only else "couro", scalp]]:
 		if z[1]:
 			ix.append_array(_roots[z[0]]["ix"])
 			c0.append_array(_roots[z[0]]["c0"])
+			uv.append_array(_roots[z[0]]["uv"])
 	var nb := (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() - FineHead.n
 	var h: Array = []
 	h.resize(Mesh.ARRAY_MAX)
@@ -125,7 +151,8 @@ static func build(a: Array, beard: bool, scalp: bool) -> Dictionary:
 	st.deindex()
 	var o := st.commit_to_arrays()
 	o[Mesh.ARRAY_CUSTOM0] = c0
-	var full: PackedInt32Array = _tri[ix.size() / 4]
+	o[Mesh.ARRAY_TEX_UV] = uv
+	var full: PackedInt32Array = _tri[ix.size()]
 	var half := full.slice(0, full.size() / 12 * 6)
 	var few := full.slice(0, full.size() / 24 * 6)
 	var top: PackedInt32Array = Gfx.pick([half, half, full])
