@@ -64,7 +64,9 @@ func _ready() -> void:
 	_key.shadow_bias = 0.02
 	_key.shadow_normal_bias = 0.6
 	_key.shadow_blur = 1.6
-	_rim.light_specular = 0.8
+	_rim.light_specular = 0.6
+	_rim.shadow_bias = 0.02
+	_rim.shadow_normal_bias = 0.6
 	_rim.light_color = Color("#e4ecff")
 
 
@@ -177,6 +179,7 @@ func _portrait(dt: float) -> void:
 	if not _key.visible:
 		return
 	_key.shadow_enabled = int(GraphicsQuality.current().get("limite_sombras_locais", 0)) > 0
+	_rim.shadow_enabled = _key.shadow_enabled
 	var back := (cam.position - _look).normalized()
 	var side := Vector3.UP.cross(back).normalized() * _side
 	var from := _look + (back * 0.80 + side * 0.85 + Vector3.UP * 0.72).normalized() * 2.1

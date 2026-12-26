@@ -37,6 +37,8 @@ func _ready() -> void:
 			await _hair()
 		"close":
 			await _close()
+		"maos":
+			await _limbs()
 		"criador", "cortes", "chapeus":
 			await _creator(str(args["folha"]))
 		_:
@@ -119,6 +121,45 @@ func _close() -> void:
 		var m: Array = [["neutro", 0.0], ["felicidade", 0.9], ["tristeza", 1.0], ["raiva", 1.0], ["medo", 0.9], ["euforia", 1.0]][i]
 		list.append([ps[i], str(i), m[0], m[1]])
 	await _shots(list, Vector2i(640, 720), 3, "close", 0.62)
+
+
+func _limbs() -> void:
+	## Mãos e pés de perto, mais o corpo mexendo de lado: cabelo solto, bíceps e chuveiro com espuma.
+	_build_stage()
+	var ps := _people(8)
+	var shots: Array = [["mao_frente", 2, "conversar", "casual", "MAO_E", Vector3(0.10, 0.05, 0.42)], ["mao_costas", 1, "em_pe", "casual", "MAO_D", Vector3(-0.40, 0.06, 0.10)], ["pes_frente", 0, "em_pe", "banho", "PE_E", Vector3(-0.10, 0.30, 0.62)],
+		["pes_lado", 3, "em_pe", "banho", "PE_D", Vector3(-0.62, 0.16, 0.12)], ["fumando", 5, "fumar", "casual", "CABECA", Vector3(0.35, 0.02, 0.85)], ["taca", 4, "beber", "festa", "CABECA", Vector3(0.40, 0.0, 0.95)],
+		["comendo", 6, "comer", "casual", "PEITO", Vector3(0.35, 0.35, 1.05)], ["biceps", 1, "treinar", "treino", "BRACO_D", Vector3(-0.55, 0.05, 0.75)], ["espuma", 2, "banho", "banho", "PEITO", Vector3(0.45, 0.10, 1.35)], ["cabelo_solto", 2, "dancar", "festa", "PEITO", Vector3(0.9, 0.2, 1.5)]]
+	for q: Array in shots:
+		var p: Dictionary = (ps[q[1]] as Dictionary).duplicate(true)
+		if q[0] == "cabelo_solto":
+			p["cabelo"] = "longo"
+			p["cabeca"] = ""
+		var a := _av(p)
+		a.set_outfit(q[3])
+		while not a.ready_body() or a.outfit_id != a._wanted:
+			a.tick({"pos": Vector3.ZERO}, 0.0, 0.0)
+			await get_tree().process_frame
+		var st := {"pos": Vector3.ZERO, "yaw": 0.0, "pose": q[2], "seat": 0.46, "talking": q[2] == "conversar", "prop": "taca"}
+		for k in (420 if q[2] == "banho" else 130):
+			st["warp"] = k == 0
+			a.tick(st, 0.033, 0.033)
+			if k % 40 == 0:
+				await get_tree().process_frame
+		var b: int = {"MAO_E": HumanBuilder.MAO_E, "MAO_D": HumanBuilder.MAO_D, "PE_E": HumanBuilder.PE_E, "PE_D": HumanBuilder.PE_D, "CABECA": HumanBuilder.CABECA, "PEITO": HumanBuilder.PEITO, "BRACO_D": HumanBuilder.BRACO_D}[q[4]]
+		var at: Vector3 = a.anim.sk.global_transform * a.anim.sk.get_bone_global_pose(b).origin
+		if str(q[4]).begins_with("MAO"):
+			at.y -= 0.07
+		cam.fov = 32
+		cam.position = at + (q[5] as Vector3)
+		cam.look_at(at)
+		for k in 5:
+			a.tick(st, 0.033, 0.033)
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [args["out"], q[0]])
+		print("foto ", q[0])
+		a.queue_free()
 
 
 func _creator(kind: String) -> void:

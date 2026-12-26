@@ -86,6 +86,7 @@ jobs:
           {"nome": "foto-chapeus", "folhas": "chapeus"},
           {"nome": "foto-emocoes", "folhas": "emocoes"},
           {"nome": "foto-close", "folhas": "close"},
+          {"nome": "foto-maos", "folhas": "maos"},
           {"nome": "foto-pares", "folhas": "pares"},
           {"nome": "foto-dancas", "folhas": "dancas"},
           {"nome": "foto-poses1", "folhas": "poses"},

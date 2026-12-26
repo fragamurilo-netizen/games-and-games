@@ -97,7 +97,7 @@ func _build() -> void:
 	e.ssao_enabled = true
 	we.environment = e
 	vp.add_child(we)
-	for q: Array in [[Vector3(-1.4, 2.5, 2.1), 2.6, Color(1.0, 0.93, 0.85), true], [Vector3(1.9, 1.8, 1.9), 1.0, Color(0.8, 0.86, 1.0), false], [Vector3(1.1, 2.6, -1.5), 2.6, Color(1.0, 0.45, 0.75), false], [Vector3(-1.4, 2.3, -1.4), 2.0, Color(0.4, 0.75, 1.0), false]]:
+	for q: Array in [[Vector3(-1.4, 2.5, 2.1), 2.6, Color(1.0, 0.93, 0.85), true], [Vector3(1.9, 1.8, 1.9), 1.0, Color(0.8, 0.86, 1.0), false], [Vector3(1.1, 2.6, -1.5), 2.6, Color(1.0, 0.45, 0.75), true], [Vector3(-1.4, 2.3, -1.4), 2.0, Color(0.4, 0.75, 1.0), true]]:
 		var l := SpotLight3D.new()
 		l.light_energy = q[1]
 		l.light_color = q[2]
