@@ -1141,8 +1141,9 @@ func player_interact(target: int, inter: String, opt := {}) -> Dictionary:
 	return social.start(p, b, Defs.db().inter_by[inter], {}, opt)
 
 
-func player_options(target: int) -> Array:
-	## Interações que fazem sentido agora com essa pessoa, as melhores primeiro.
+func player_options(target: int, all := false) -> Array:
+	## Interações que fazem sentido agora com essa pessoa, as melhores primeiro. `all` libera o que ainda não tem
+	## clima: o jogador pode tentar, e a outra pessoa responde como responderia.
 	var p: RefCounted = cast[player]
 	var b: RefCounted = cast[target]
 	var c: Dictionary = social.context(p, b)
@@ -1151,8 +1152,8 @@ func player_options(target: int) -> Array:
 	for d: Dictionary in Defs.db().inter:
 		if d["adulto"] and not cfg.get("adulto", true) or d["id"] == "apartar" or d["id"] == "jogar_bebida" and party == "":
 			continue
-		if d["cat"] != "romance" and d["id"] != "jogar" or social.allowed(d, v):
-			if d["cat"] == "romance" and not CastGen.can_attract(p, b) and d["id"] != "chamar_dancar":
+		if all or d["cat"] != "romance" and d["id"] != "jogar" or social.allowed(d, v):
+			if d["cat"] == "romance" and not CastGen.can_attract(p, b) and d["id"] != "chamar_dancar" and not all:
 				continue
 			if d["id"] in ["fofocar", "avisar"] and float(c["tem_novidade"]) <= 0.0:
 				continue
@@ -1187,6 +1188,23 @@ func player_break_up(id: int) -> Dictionary:
 	if not social.available(cast[id]):
 		return {}
 	return social.start(p, cast[id], Defs.db().inter_by["apartar"], {}, {"about": other})
+
+
+func player_walk_out() -> void:
+	## Larga a conversa no meio. Quem ficou falando sozinho sente, e sente mais se a conversa era séria.
+	var p: RefCounted = cast[player]
+	if p.conv < 0 or not convs.has(p.conv):
+		return
+	var c: Dictionary = convs[p.conv]
+	var left: float = clampf((float(c["t1"]) - now) / maxf(0.5, float(c["t1"]) - float(c["t0"])), 0.0, 1.0)
+	var deep: bool = Defs.db().inter_by[c["inter"]]["cat"] in ["emocional", "romance", "conflito"]
+	for o: int in c["who"]:
+		if o != player and left > 0.25:
+			cast[o].radd(player, Defs.AFIN, -0.05 * left * (1.6 if deep else 1.0))
+			cast[o].radd(player, Defs.RESS, 0.04 * left * (1.6 if deep else 0.6))
+			cast[o].feel(9, 0.12 * left, "largou:" + str(player))
+	social.finish(c)
+	p.next = now + 5.0
 
 
 func player_go(to: Vector3, room: String, yaw: float) -> void:

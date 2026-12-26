@@ -1,5 +1,5 @@
 extends Node
-## Joga de verdade e fotografa: --modo=, --seed=, --roteiro=a|b|c|d|p, --out=, --q=nível. Mede quadros por segundo.
+## Joga de verdade e fotografa: --modo=, --seed=, --roteiro=a|b|c|d|p|l, --out=, --q=nível. Mede quadros por segundo.
 const Game = preload("res://scripts/reality/game.gd")
 var g: Node
 var out := "user://fotos/jogo/"
@@ -209,4 +209,43 @@ func _r_p() -> void:
 	view3d(true)
 	await wait(0.5)
 	await shot("p6_voto")
+	get_tree().quit()
+
+
+func _r_l() -> void:
+	## Liberdade do participante: caixa de escrever, menu de ações e uma série de ordens escritas.
+	var s: RefCounted = g.s
+	var me: RefCounted = s.cast[s.player]
+	await skip_to(1440.0 + 800)
+	g.cam.sight.finish()
+	for o: int in s.inside:
+		if o != s.player and s.social.available(s.cast[o]) and s.cast[o].room == "A":
+			s.player_go(s.space.stand_near(s.pos_at(s.cast[o]), 1.3, 0.3), s.cast[o].room, 0.0)
+			break
+	g.speed = 1
+	await wait(3.0)
+	await shot("l0_terceira")
+	var only := arg("so", "")
+	if only == "":
+		g.hud.me.anything()
+		await wait(0.6)
+		await shot("l1_caixa")
+		g.hud.me.close()
+		g.hud.me.actions()
+		await wait(0.6)
+		await shot("l2_menu")
+		g.hud.me.close()
+	var n := 0
+	for t: String in arg("frases", "sobe na mesa da sala e dança|deita no chão|joga água em alguém|apaga a luz|acende a luz|quebra um copo|fica de cabeça pra baixo|dá tchau pra câmera|toca violão|beija o rosto de alguém").split("|"):
+		n += 1
+		g.hud.me._command(t)
+		var guard := 0
+		while guard < 500 and (me.act.get("id", "") != "livre" or me.act.has("indo") or not me.trip.is_empty()) and me.conv < 0:
+			guard += 1
+			await get_tree().process_frame
+		await wait(2.4)
+		await shot("l%02d_%s" % [n + 9, t.validate_filename().replace(" ", "_").left(24)])
+		print("  ", t, " -> ", me.act.get("id", ""), " ", me.act.get("livre", ""), " sala ", me.room)
+		s.acts.drop(me)
+		await wait(0.6)
 	get_tree().quit()

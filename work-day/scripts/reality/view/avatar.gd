@@ -60,6 +60,7 @@ var _cover: Cover
 var _rise := 0.0                    # segundos que faltam para terminar de sair da água
 var _alive := Vector4.ZERO         # rubor, lágrima, suor, cansaço (ver reality_body)
 var _pair_w := 0.0
+var _ghost := false
 var _pair_t := -1.0
 var _pair_kind := ""
 
@@ -565,6 +566,17 @@ func head_pos() -> Vector3:
 		return global_position + Vector3(0, head_h * 0.92, 0)
 	var hd: Transform3D = anim.fk(anim._cur_rot, anim._cur_root, HumanBuilder.CABECA)
 	return global_transform * (hd * Vector3(0, 0.05, 0.03))
+
+
+## Lente encostada no próprio corpo: some da imagem e fica só a sombra.
+func set_ghost(v: float) -> void:
+	var on := v > 0.5
+	if on == _ghost or body == null:
+		return
+	_ghost = on
+	for m: Node in body.find_children("*", "GeometryInstance3D", true, false) + [body]:
+		if m is GeometryInstance3D:
+			(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func _advance_beat(dt: float) -> void:

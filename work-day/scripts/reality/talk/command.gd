@@ -33,6 +33,9 @@ static func _load() -> void:
 	for k: String in Acts.cat["ativ"]:
 		for raw: String in Acts.cat["ativ"][k]:
 			_add("ativ", k, raw)
+	for k: String in Acts.cat["inter"]:
+		for raw: String in Acts.cat["inter"][k]:
+			_add("inter", k, raw)
 
 
 static func _add(t: String, id: String, raw: String) -> void:
@@ -208,6 +211,17 @@ static func _one(text: String, names: Array, me: int, near: int, qt: String) -> 
 			return {"t": "ir", "sala": room}
 		if best.is_empty():
 			return _improv(text, toks, who if b >= 0 else -1)
+	if goes and room != "" and best[0] != "inter":
+		# "ir para a cozinha" cita o lugar, não a atividade
+		var bare := flat
+		for n: String in Acts.cat["salas"][room]:
+			bare = bare.replace(" " + n + " ", " ")
+		if _score(Array(bare.split(" ", false))).is_empty():
+			return {"t": "ir", "sala": room}
+	if best[0] == "inter":
+		if who < 0:
+			return {"t": "nada", "txt": "Com quem? Chegue perto da pessoa ou escreva o nome."}
+		return {"t": "inter", "id": best[1], "alvo": who, "about": ids[1] if ids.size() > 1 else -1, "txt": qt}
 	if best[0] == "ativ":
 		if goes and room != "" and not best[1] in ["confessionario", "despensa", "varanda"] and bv < 3.0:
 			return {"t": "ir", "sala": room}

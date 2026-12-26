@@ -157,6 +157,14 @@ func _free(p: RefCounted) -> void:
 	s._end_act(p)
 
 
+func drop(p: RefCounted) -> void:
+	## O jogador mudou de ideia: para tudo onde está, inclusive o que ia fazer depois.
+	fila.clear()
+	s._update(p)
+	_free(p)
+	s.space.leave(p)
+
+
 func _stand(p: RefCounted) -> void:
 	if p.slot >= 0:
 		var sl: Dictionary = s.space.slots[p.slot]
@@ -223,13 +231,15 @@ func _begin(e: Dictionary) -> void:
 			return
 		# a pessoa saiu andando: vai atrás, até cansar
 		var gap: float = s.pos_at(q).distance_to(s.pos_at(p))
-		if gap > (3.6 if d.get("longe_ok", 0) else 1.7):
+		var stuck: bool = int(e["n"]) >= 1 and q.trip.is_empty() and gap < 3.4      # água, cama ou móvel no meio: daqui já dá
+		if gap > (3.6 if d.get("longe_ok", 0) else 1.7) and not stuck:
 			if int(e["n"]) >= 3:
 				_give_up(p)
 				return
 			e["n"] = int(e["n"]) + 1
 			_approach(p, q, 2.6 if d.get("longe_ok", 0) else 0.85)
-			var t: float = s.now + s._trip_left(p)
+			# quem chegou antes espera o outro terminar de vir
+			var t: float = s.now + maxf(s._trip_left(p), minf(s._trip_left(q), 6.0)) + 0.02
 			p.act["ini"] = t
 			p.act["ate"] = t + 0.05
 			p.next = t + 0.06
@@ -344,6 +354,9 @@ func _receive(p: RefCounted, q: RefCounted, d: Dictionary, tom: String, dur: flo
 		q.trip = {}
 		s._end_act(q)
 		_stand(q)
+		if q.loc.distance_to(p.loc) > 1.35:
+			q.loc = s.spot(q, p.loc, 0.85, atan2(q.loc.x - p.loc.x, q.loc.z - p.loc.z))
+			q.room = p.room
 		q.trip = {}
 		var dd: Vector3 = p.loc - q.loc
 		q.yaw = atan2(dd.x, dd.z)

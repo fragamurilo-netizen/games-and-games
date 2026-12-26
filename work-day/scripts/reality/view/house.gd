@@ -710,6 +710,9 @@ func _room_lights() -> void:
 		var nx := maxi(1, roundi(b.size.x / float(cfg[0])))
 		var nz := maxi(1, roundi(b.size.y / float(cfg[0])))
 		var col := DB.col(layout.rooms[letter].get("luz", "#ffdcb0"))
+		var glow: Material = _diffuser.duplicate()       # cada cômodo apaga sozinho
+		if glow is ShaderMaterial:
+			_diffusers[letter] = glow
 		for i in nx:
 			for j in nz:
 				var p := Vector3(b.position.x + b.size.x * (i + 0.5) / nx, layout.height - 0.12, b.position.y + b.size.y * (j + 0.5) / nz)
@@ -723,7 +726,7 @@ func _room_lights() -> void:
 				_panels.append(l)
 				for q: float in [-0.16, 0.16]:   # par de embutidos por ponto de luz
 					disc.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x + q, layout.height - 0.03, p.z)), 0.085, 0.085, 0.03, aro, Color.WHITE, 18)
-					disc.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x + q, layout.height - 0.034, p.z)), 0.066, 0.066, 0.006, _diffuser, Color.WHITE, 18)
+					disc.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x + q, layout.height - 0.034, p.z)), 0.066, 0.066, 0.006, glow, Color.WHITE, 18)
 	# rebatimento quente: sem ele o alto das paredes e o forro ficam azuis à noite
 	for letter: String in TETO:
 		if _is_ext(letter):
@@ -1004,6 +1007,32 @@ func _reflections() -> void:
 		_probes.append(p)
 
 
+var _diffusers: Dictionary = {}     # cômodo -> material das lâmpadas do teto
+var _dark: Dictionary = {}          # cômodo -> 0..1 apagado agora
+var _dark_want: Dictionary = {}
+var _out := false                   # a casa toda sem luz
+
+
+## Luz de cada cômodo: `off` são os apagados no interruptor; `total` é queda de energia.
+func set_dark(off: Dictionary, total: bool) -> void:
+	_out = total
+	_dark_want = off
+
+
+func _process_dark(dt: float) -> void:
+	var ch := false
+	for r: String in layout.rooms:
+		var want := 1.0 if _out or _dark_want.has(r) else 0.0
+		var now: float = _dark.get(r, 0.0)
+		if now != want:
+			_dark[r] = move_toward(now, want, dt * (9.0 if want > 0.0 else 5.0))
+			ch = true
+	if ch:
+		_refresh_lamps()
+		for r: String in _diffusers:
+			(_diffusers[r] as ShaderMaterial).set_shader_parameter("emission_strength", 2.2 * (1.0 - float(_dark.get(r, 0.0))))
+
+
 func _gain(kind: String, room: String) -> float:
 	var k := 1.0
 	match kind:
@@ -1033,7 +1062,7 @@ func _gain(kind: String, room: String) -> float:
 
 func _refresh_lamps() -> void:
 	for d in _lamps:
-		var g := _gain(d.kind, d.room)
+		var g := _gain(d.kind, d.room) * (1.0 - float(_dark.get(d.room, 0.0)))
 		var l: Light3D = d.l
 		l.light_energy = float(d.e) * g
 		l.visible = _lights_on and g > 0.015
@@ -1045,6 +1074,7 @@ func _process(dt: float) -> void:
 	_process_bolt(dt)
 	if not _built:
 		return
+	_process_dark(dt)
 	_time += dt
 	var cam := get_viewport().get_camera_3d()
 	if cam:

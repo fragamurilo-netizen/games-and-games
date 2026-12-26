@@ -6,7 +6,7 @@ const Synth := preload("res://scripts/reality/audio/synth.gd")
 const UI := ["clique", "passar", "abrir", "fechar", "notificacao", "voto", "erro", "erro_leve", "ponto", "ponto_alto", "contagem", "contagem_ja"]
 const FX := ["prova_abre", "prova_boa", "prova_fraca", "vitoria_curta", "sino", "telefone", "aplauso", "plateia", "vaia", "tensao_curta", "coracao", "eliminacao", "vinheta", "suspense",
 	"passo", "passo_1", "passo_2", "passo_3", "passo_grama", "porta", "porta_vidro", "louca", "louca_1", "mergulho", "copo", "brinde", "gelo", "panela", "geladeira", "descarga", "torneira",
-	"carta", "chave", "bloco", "disparo", "moeda", "estouro", "corda", "rangido", "vento", "acende", "bumbo", "caixa", "nota_0", "nota_1", "nota_2", "nota_3", "nota_4", "nota_5", "camera", "beijo", "tapinha", "trovao", "descarga"]
+	"carta", "chave", "bloco", "disparo", "moeda", "estouro", "corda", "rangido", "vento", "acende", "bumbo", "caixa", "nota_0", "nota_1", "nota_2", "nota_3", "nota_4", "nota_5", "camera", "beijo", "tapinha", "trovao", "descarga", "vidro", "tapa"]
 const AMB := ["amb_casa", "amb_jardim_dia", "amb_jardim_noite", "amb_piscina", "amb_cozinha", "amb_chuveiro", "amb_festa", "amb_academia", "amb_confessionario", "amb_prova", "amb_quarto_noite", "amb_chuva"]
 
 
@@ -201,6 +201,24 @@ static func make(id: String, stop := {"v": false}) -> AudioStreamWAV:
 				for k in 3: s.add(s.fm(m + [0, 14.2, 23.5][k], 1.1, 1.0, 0.2, [0.32, 0.16, 0.08][k], 0.05), i * 0.09, [0.5, 0.25, 0.14][k], (i - 1) * 0.3)
 				s.add(s.hit(4000, 12000, 0.003, 0.015), i * 0.09, 0.2)
 			peak = 0.45
+		"vidro":
+			# estouro seco e uma chuva de cacos que assenta
+			s.open(32000, 1.6, false, sem)
+			s.add(s.hit(2200, 14000, 0.004, 0.10), 0, 0.85)
+			s.add(s.drum(420, 160, 0.01, 0.03, 0.12, 1.4, 0.4), 0, 0.5)
+			for i in 34:
+				var t := 0.01 + pow(s.rng.randf(), 2.2) * 1.05
+				s.add(s.fm(s.rng.randf_range(92, 112), 0.22, s.rng.randf_range(1.6, 3.1), 0.9, s.rng.randf_range(0.02, 0.07), 0.02), t, s.rng.randf_range(0.08, 0.34) * (1.0 - t * 0.6), s.rng.randf_range(-0.5, 0.5))
+			s.room(0.8, 0.25)
+			peak = 0.7
+			stereo = false
+		"tapa":
+			s.open(32000, 0.35, false, sem)
+			s.add(s.hit(900, 7000, 0.002, 0.035), 0, 1.0)
+			s.add(s.drum(330, 150, 0.006, 0.02, 0.08, 1.4, 0.3), 0, 0.5)
+			s.room(0.5, 0.2)
+			peak = 0.7
+			stereo = false
 		"gelo":
 			s.open(32000, 0.7, false, sem)
 			for i in 5: s.add(s.fm(s.rng.randf_range(94, 104), 0.15, 2.3, 1.0, 0.03, 0.02), i * s.rng.randf_range(0.05, 0.11), s.rng.randf_range(0.2, 0.5))

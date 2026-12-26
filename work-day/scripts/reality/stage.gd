@@ -3,10 +3,13 @@ extends RefCounted
 ## para o corpo. Não decide nada; se a câmera não olhar, a temporada acontece igual.
 
 const Defs = preload("res://scripts/reality/sim/defs.gd")
+const Acts = preload("res://scripts/reality/sim/acts.gd")
 const SEATED := ["sentar", "comer", "jogo", "confessar", "vaso"]
 ## Quanto dura (em minutos de jogo) o contato de cada par; 0 = a conversa toda.
 ## Pares de confronto: aparecem quando a conversa dá errado.
 const CLASH := ["discussao", "cara_a_cara", "empurrao", "copo_na_cara"]
+## Quem faz isso fala com o público: vira para a câmera.
+const CAMERA := ["careta", "dedo", "pose", "beijo_cam", "falar_camera", "xingar_producao", "abrir_voto", "cobrir_camera"]
 const PAIR_LEN := {"empurrao": 2.0, "copo_na_cara": 2.2, "separar": 5.0, "abraco": 3.2, "beijo": 3.4, "aperto_mao": 1.6, "high_five": 1.3, "consolar": 6.0, "sussurrar": 5.0}
 
 var s: RefCounted
@@ -89,6 +92,10 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 	var sit := tag in SEATED
 	if sit or tag in ["dormir", "dormir_lider", "dormir_secreto", "sol", "piscina_borda"]:
 		st["seat"] = float(slot.get("seat", 0.46))
+	if p.conv < 0 and str(p.act.get("id", "")) in ["livre", "cena"]:
+		_free(p, st, tag, avatars)
+		return st
+	st["talking"] = p.conv < 0 and s.now < p.fala_ate
 	var base := "sentado" if sit else "em_pe"
 	match tag:
 		"piscina_borda": base = "sentado_borda"
@@ -125,6 +132,8 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 		if s.now >= float(c["t0"]) - 0.2:
 			_talk(p, c, st, sit, tag, avatars)
 			return st
+	if st["talking"]:
+		base = {"em_pe": "conversar", "sentado": "sentado_falando"}.get(base, base)
 	st["pose"] = base
 	if p.act.get("id", "") == "dormir" and _in_bed(tag):
 		st["cover"] = true
@@ -132,6 +141,41 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 		if w >= 0 and s.cast[w].night_with == p.id and s.cast[w].act.get("id", "") == "dormir" and s.cast[w].trip.is_empty() and s.cast[w].loc.distance_to(p.loc) < 1.05:
 			_side_by_side(p, s.cast[w], st)
 	return st
+
+
+func _free(p: RefCounted, st: Dictionary, tag: String, avatars: Dictionary) -> void:
+	## Ação livre ou cena: a pose vem escolhida; aqui entram o objeto na mão, o contato com o outro e o lugar.
+	var a: Dictionary = p.act
+	var on: bool = s.now < p.fala_ate
+	st["talking"] = on
+	if a.get("indo", false):
+		st["pose"] = "conversar" if on else "em_pe"
+		return
+	var pose := str(a.get("pose", "em_pe"))
+	var id := str(a.get("livre", ""))
+	st["act"] = id
+	if a.get("molha", 0):
+		st["wet"] = 1.0
+	if a.has("y"):
+		var fwd := Vector3(sin(p.yaw), 0, cos(p.yaw))
+		st["pos"] = (st["pos"] as Vector3) + Vector3(0, float(a["y"]), 0) + (fwd * 0.72 if Acts.by.get(id, {}).get("dentro", 0) else Vector3.ZERO)
+	if pose == "beber":
+		st["prop"] = str(a.get("prop", "copo"))
+	if on:
+		pose = {"em_pe": "conversar", "ouvir": "conversar", "sentado": "sentado_falando"}.get(pose, pose)
+	if tag in SEATED and pose in ["ouvir", "em_pe"]:
+		pose = "sentado"
+	st["pose"] = pose
+	var q := int(a.get("alvo", -1))
+	if q >= 0 and q != p.id and avatars.has(q) and s.cast[q].in_house():
+		st["look_at"] = avatars[q].head_pos()
+	elif id in CAMERA:
+		st["to_cam"] = true
+	for x: Dictionary in s.acts.pairs:
+		if (x["a"] == p.id or x["b"] == p.id) and s.now >= float(x["t0"]) and s.now <= float(x["t1"]):
+			var o: int = x["b"] if x["a"] == p.id else x["a"]
+			if avatars.has(o) and s.cast[o].trip.is_empty():
+				st["pair"] = {"kind": x["kind"], "role": "a" if x["a"] == p.id else "b", "partner": avatars[o], "t": (s.now - float(x["t0"])) / maxf(0.1, float(x["t1"]) - float(x["t0"]))}
 
 
 static func _in_bed(tag: String) -> bool:

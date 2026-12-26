@@ -14,6 +14,7 @@ const Plan = preload("res://scripts/reality/sim/plan.gd")
 const Kit = preload("res://scripts/reality/ui/kit.gd")
 const Archive = preload("res://scripts/reality/archive.gd")
 const Reactions = preload("res://scripts/reality/reactions.gd")
+const Marks = preload("res://scripts/reality/view/house_marks.gd")
 const SPEEDS := [0.0, 1.0, 3.0, 8.0, 40.0]
 const MIN_PER_SEC := 1.0 / 1.5
 const HUD := "res://scripts/reality/ui/hud.gd"
@@ -27,6 +28,7 @@ var reactions: RefCounted
 var avatars: Dictionary = {}
 var portrait: Node
 var audio: Node
+var marks: Node3D                    # o que ficou pelo chão
 var hud: Control
 var menu: Control
 var ui: CanvasLayer
@@ -61,6 +63,8 @@ func _ready() -> void:
 	add_child(house)
 	house.build(Plan.load_layout())
 	GraphicsQuality.apply(get_viewport(), house)
+	marks = Marks.new()
+	add_child(marks)
 	cam = TvCamera.new()
 	add_child(cam)
 	Avatar.view_cam = cam.cam
@@ -122,6 +126,8 @@ func close_season() -> void:
 		a.queue_free()
 	avatars.clear()
 	faces.clear()
+	marks.clear()
+	house.set_dark({}, false)
 	if hud != null:
 		hud.queue_free()
 		hud = null
@@ -179,6 +185,10 @@ func _enter() -> void:
 	reactions = Reactions.new()
 	reactions.setup(s, stage, avatars, audio)
 	s.happened.connect(reactions.on_event)
+	s.acts.acted.connect(reactions.on_act)
+	s.acts.spoke.connect(reactions.on_spoke)
+	s.acts.acted.connect(_on_act)
+	s.acts.acted.connect(cam.act)
 	cam.setup(s, stage, house, avatars)
 	cam.set_mode(TvCamera.Mode.TERCEIRA if s.player >= 0 else TvCamera.Mode.DIRETOR)
 	hud = load(HUD).new()
@@ -190,6 +200,7 @@ func _enter() -> void:
 	s.ceremony.connect(hud.on_ceremony)
 	s.prompted.connect(hud.on_prompt)
 	s.day_done.connect(hud.on_day)
+	s.acts.refused.connect(func(why: String) -> void: hud.notice(why, Kit.GOLD))
 	s.happened.connect(_on_event)
 	s.ceremony.connect(_on_ceremony)
 	said.clear()
@@ -270,6 +281,8 @@ func _process(dt: float) -> void:
 				st["look_at"] = eye
 			elif p.conv < 0:
 				st["look_at"] = Vector3.INF
+		if st.get("to_cam", false):
+			_face_camera(p, st)
 		if p.id == s.player and _ctl(p):
 			st["moving"] = _pl_speed > 0.1
 			if st["moving"]:
@@ -296,6 +309,8 @@ func _process(dt: float) -> void:
 	house.set_people(people)
 	house.set_swimmers(swim)
 	house.set_showers(bath)
+	house.set_dark(s.acts.luz, s.now < s.acts.apagao)
+	marks.sync(s.acts.marcas, dt)
 	_voices()
 	_light_t -= dt
 	if _light_t <= 0.0:
@@ -353,8 +368,42 @@ func _voices() -> void:
 			audio.react("riso", p.voz, at, p.id)
 		else:
 			audio.say(l["txt"], p.voz, p.emotion(), at, p.id)
+	for l: Dictionary in s.acts.lines:
+		# frase solta, fora de conversa
+		if l.has("v"):
+			continue
+		l["v"] = true
+		if not avatars.has(l["id"]) or s.now - float(l["t"]) > 3.0:
+			continue
+		var at: Vector3 = avatars[l["id"]].head_pos()
+		if at.distance_to(eye) < (17.0 if l["alto"] else 11.0):
+			var p: RefCounted = s.cast[l["id"]]
+			audio.say(l["txt"], p.voz, p.emotion(), at, p.id)
 	if said.size() > 400:
 		said.clear()
+
+
+var _faced: Dictionary = {}          # pessoa -> {ini, yaw}
+
+
+func _face_camera(p: RefCounted, st: Dictionary) -> void:
+	## Fala com o público: escolhe a câmera no começo e fica com ela, mesmo que a imagem corte.
+	var o: Dictionary = _faced.get(p.id, {})
+	if o.is_empty() or o["ini"] != p.act.get("ini", 0.0):
+		var d: Vector3 = cam.cam.global_position - (st["pos"] as Vector3)
+		o = {"ini": p.act.get("ini", 0.0), "yaw": atan2(d.x, d.z) if Vector2(d.x, d.z).length() > 0.7 and d.length() < 14.0 else p.yaw, "at": cam.cam.global_position if d.length() < 14.0 else Vector3.INF}
+		_faced[p.id] = o
+	st["yaw"] = o["yaw"]
+	st["look_at"] = o["at"]
+
+
+func _on_act(i: Dictionary) -> void:
+	## Som do que aconteceu, para quem está perto.
+	if skip_to > 0.0 or speed > 2 or not avatars.has(i["quem"]):
+		return
+	var id: String = {"quebrar_copo": "vidro", "puxar_coro": "aplauso", "aplaudir": "aplauso", "tapa": "tapa", "tapinha": "tapinha", "cumprimento_mao": "tapinha", "bater_porta": "porta", "panela": "panela", "bater_confessionario": "bumbo", "pular_piscina": "mergulho", "jogar_piscina": "mergulho", "beijo_cam": "beijo", "beijo_mao": "beijo", "beijo_rosto": "beijo", "apagar_luz": "clique", "chutar_almofada": "bumbo"}.get(i["id"], "")
+	if id != "" and audio.has_sound(id):
+		audio.play(id, avatars[i["quem"]].head_pos())
 
 
 func _on_event(e: Dictionary) -> void:
@@ -381,12 +430,15 @@ func _ctl(p: RefCounted) -> bool:
 	return not p.auto and p.conv < 0 and not p.busy and p.act.is_empty() and p.trip.is_empty()
 
 
+var _leaving := 0.0                  # há quanto tempo a pessoa está pedindo para sair da conversa andando
+
+
 func _player_move(dt: float) -> void:
 	if s.player < 0 or hold or skip_to > 0.0:
 		_pl_speed = 0.0
 		return
 	var p: RefCounted = s.cast[s.player]
-	if not p.in_house() or p.auto or p.conv >= 0 or p.busy or hud.typing() or cam.mode not in [TvCamera.Mode.TERCEIRA, TvCamera.Mode.PRIMEIRA]:
+	if not p.in_house() or p.auto or p.busy or hud.typing() or cam.mode not in [TvCamera.Mode.TERCEIRA, TvCamera.Mode.PRIMEIRA]:
 		_pl_speed = 0.0
 		return
 	var m := Vector2.ZERO
@@ -396,7 +448,16 @@ func _player_move(dt: float) -> void:
 	if Input.is_key_pressed(KEY_D): m.x += 1
 	if m == Vector2.ZERO or speed == 0:
 		_pl_speed = 0.0
+		_leaving = 0.0
 		return
+	if p.conv >= 0:
+		# andar no meio da conversa é dar as costas: precisa insistir um instante
+		_leaving += dt
+		if _leaving > 0.55 and s.convs.has(p.conv):
+			s.player_walk_out()
+		return
+	if not p.act.is_empty() or not s.acts.fila.is_empty():
+		s.acts.drop(p)
 	var b := Basis(Vector3.UP, cam.yaw)
 	var dir := (b.x * m.x + b.z * m.y).normalized()
 	_pl_speed = 3.2 if Input.is_key_pressed(KEY_SHIFT) else 1.75
