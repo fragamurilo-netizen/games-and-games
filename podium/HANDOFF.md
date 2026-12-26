@@ -32,6 +32,13 @@ relógio dos shaders anda um segundo por quadro e o desfoque sai errado.
 Medidas de `corpo_test` (corpos com braço ou mão mais de 1,8 cm dentro da pele, 14 s, semente 1): 100 m de 6,5% para 0;
 solo de 75% para 0; basquete de 1,55% para 0,24%; futebol de 0,88% para 0,11%. Trancos por minuto iguais aos de antes.
 
+**Tempos.** Partida de 2 a 3 minutos e torneio de até uns 6, na duração Normal. Futebol 155 s, hóquei 138 e rúgbi 122 de bola
+rolando, porque o campo cresceu; flag 70; menos espera entre pontos no vôlei; barra e paralelas com seis elementos em vez de
+quatro. Mais longas de propósito: pentatlo (9 min) e beisebol (7). A abertura dura de 9 a 13 s e o final de 5 a 7, e os dois podem ser pulados.
+
+`pad_test` já falhava em 10 verificações de menu antes desta etapa (não faz parte do `ci.sh`): o roteiro dele não acompanhou
+os menus novos.
+
 **Falta desta etapa:** medir em placa de vídeo real (o desfoque pede vetores de movimento, o que redesenha a torcida);
 pernas que se cruzam ainda não são tratadas; iluminação global em tempo real continua fora; rosto muito de perto ainda
 denuncia o modelo.
