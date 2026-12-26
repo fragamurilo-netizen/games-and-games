@@ -5,7 +5,7 @@
    "camada": "baixo",
    "tecido": "elastano",
    "cos": 1.45,
-   "perna": 0.55,
+   "perna": 0.38,
    "folga": 0.0016,
    "reto": 0.0
   },
@@ -20,8 +20,8 @@
   "biquini_baixo": {
    "camada": "baixo",
    "tecido": "elastano",
-   "cos": 1.65,
-   "perna": 0.42,
+   "cos": 1.25,
+   "perna": 0.22,
    "folga": 0.0016,
    "reto": 0.0
   },
@@ -1846,17 +1846,37 @@
      "descalco"
     ],
     [
-     "maio",
+     "biquini_cima",
      "biquini_baixo",
      "descalco"
     ],
     [
-     "top_treino",
-     "short_lycra",
+     "biquini_cima",
+     "biquini_baixo",
+     "descalco"
+    ],
+    [
+     "biquini_cima",
+     "biquini_baixo",
+     "descalco"
+    ],
+    [
+     "maio",
+     "biquini_baixo",
      "descalco"
     ]
    ],
    "m": [
+    [
+     "nenhuma",
+     "sunga",
+     "descalco"
+    ],
+    [
+     "nenhuma",
+     "sunga",
+     "descalco"
+    ],
     [
      "nenhuma",
      "sunga",
@@ -1869,7 +1889,7 @@
     ],
     [
      "nenhuma",
-     "short",
+     "short_tactel",
      "descalco"
     ]
    ]

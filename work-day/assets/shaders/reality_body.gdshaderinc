@@ -1285,17 +1285,9 @@ void fragment() {
 			ANISOTROPY = 0.28;
 		}
 	}
-	SSS_TRANSMITTANCE_COLOR = vec4(0.0);
 	if (m == 0) {
 		float hairy = clamp(lt.r, 0.0, 1.0) * float((lay & 4096) != 0);
 		SSS_STRENGTH = 0.46 * (1.0 - hairy);
-		// luz que atravessa orelha, asa do nariz e dedos
-		SSS_TRANSMITTANCE_COLOR = vec4(0.78, 0.20, 0.10, 1.0 - hairy);
-		SSS_TRANSMITTANCE_DEPTH = 0.022;
-		SSS_TRANSMITTANCE_BOOST = 0.12;
-		// segunda camada de brilho: a oleosidade fina por cima da pele
-		CLEARCOAT = 0.14 * (1.0 - hairy);
-		CLEARCOAT_ROUGHNESS = 0.42;
 	}
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);

@@ -603,7 +603,34 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 		face["face_a"] = Vector4(absf(J["l-eye"].x), J.mouth_c.y - J.eye_center.y, J.mouth_width, smoothstep(24.0, 68.0, age))
 		face["face_g"] = Vector4(hair.r, hair.g, hair.b, seed_v)
 		face.merge(_creator_params(p, age))
+	if J.has("scalp") and str(fx["chapeu"]) in ["bone", "bone_tras", "bucket", "gorro", "country", "palha", "turbante"]:
+		_press_hair(surfaces, J["scalp"])
 	return {"surfaces": surfaces, "j": j, "face": face, "bones": g, "extra_bones": _loose_hair(surfaces, J, g)}
+
+
+## Debaixo do chapéu o cabelo achata: nada atravessa a copa.
+static func _press_hair(surfaces: Array, s: Object) -> void:
+	var room: Vector3 = (s.r + Vector3.ONE * 0.012) * 0.93
+	for sf: Dictionary in surfaces:
+		var card := str(sf.get("card", ""))
+		if not sf["wear"] or card.begins_with("roupa"):
+			continue
+		var arr: Array = sf["arrays"]
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		for i in vs.size():
+			var d: Vector3 = vs[i] - s.c
+			if d.y < 0.004:
+				continue
+			if card == "":
+				var m := int(uv[i].x + 0.5)
+				if m != M_HAIR and m != M_CURLS and m != 9:
+					continue
+			var e := d / room
+			if e.length() > 1.0:
+				vs[i] = s.c + d.lerp(e.normalized() * room, smoothstep(0.004, 0.030, d.y))
+		arr[Mesh.ARRAY_VERTEX] = vs
+		sf["arrays"] = arr
 
 
 ## Cabelo que cai abaixo da orelha ganha três ossos soltos (atrás, esquerda, direita), com peso que cresce

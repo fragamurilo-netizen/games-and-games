@@ -726,7 +726,7 @@ static func _lie(a: Object, r: Array, p: String) -> Vector3:
 			a._arm(r, -s, 50, -4, 58, 0, 12)
 			a._arm(r, s, 82, 4, 112, 0, 0)
 			a.eyes_shut = 1.0
-			return Vector3(0, lift + float(vg.get("largura", 0.105 * H)) + 0.015, 0)
+			return Vector3(0, lift + minf(float(vg.get("largura", 0.105 * H)), 0.108 * H) + 0.008, 0)
 		_:      # de bruços, rosto virado
 			r[B.RAIZ] = a.qx(-90) * a.qy(180)
 			var root := Vector3(0, lift + float(vg.get("torax", 0.085 * H)) + 0.005, 0)
@@ -773,7 +773,7 @@ static func _lie_together(a: Object, r: Array, lift: float, br: float, vg: Dicti
 	a._arm(r, -s, 76, 2, 24, 0, 10)
 	a._arm(r, s, 70, 4, 118, 0, 0)
 	a.eyes_shut = 1.0
-	return Vector3(0, lift + float(vg.get("largura", 0.105 * float(a.H))) + 0.015, 0)
+	return Vector3(0, lift + minf(float(vg.get("largura", 0.1)), 0.108 * float(a.H)) + 0.008, 0)
 
 
 ## Na água o ponto da vaga é a lâmina d'água.

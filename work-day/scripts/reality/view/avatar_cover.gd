@@ -46,7 +46,7 @@ func step(on: bool, height: float, dt: float, snap: bool) -> void:
 static func _height(x: float, z: float) -> float:
 	var v := (z - Z0) / (Z1 - Z0)
 	# ombro e quadril altos, cintura e joelho um pouco mais baixos, volume dos pés no fim
-	var ridge := 0.335 - 0.10 * smoothstep(0.35, 0.85, v) + 0.035 * exp(-pow((v - 0.93) / 0.06, 2.0)) - 0.02 * exp(-pow((v - 0.18) / 0.08, 2.0))
+	var ridge := 0.395 - 0.13 * smoothstep(0.35, 0.85, v) + 0.035 * exp(-pow((v - 0.93) / 0.06, 2.0)) - 0.02 * exp(-pow((v - 0.18) / 0.08, 2.0))
 	var u := absf(x) / HALF
 	var h := ridge * pow(maxf(0.0, 1.0 - pow(u, 2.6)), 0.75)
 	# dobras longas que saem do corpo para a beira

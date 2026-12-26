@@ -327,14 +327,25 @@ static func tube(o: MO, pts: PackedVector3Array, r0: float, r1: float, sides: in
 	var e := base + (n - 1) * sides
 	for k in range(1, sides - 1):
 		o.tri(e, e + k, e + k + 1, 1)
+	# a luz lê o cabelo como um volume, não como uma penca de canos: a normal puxa para fora da cabeça
+	var soft := 0.30 if form == 1 else (0.45 if r0 > 0.008 else 0.68)
+	for i in range(base, o.verts.size()):
+		var out := o.verts[i] - s.c
+		out.y = maxf(out.y, -0.02)
+		o.norms[i] = o.norms[i].lerp(out.normalized(), soft).normalized()
 
 
-static func fall(s: Scalp, root: Vector3, n: Vector3, length: float, step: float, pad: float, spread: float, stiff: float) -> PackedVector3Array:
+static func fall(s: Scalp, root: Vector3, n: Vector3, length: float, step: float, pad: float, spread: float, stiff: float, loft := 1.0) -> PackedVector3Array:
 	## Queda de uma mecha: sai na direção da raiz, perde força e desce contornando cabeça e ombros.
 	var pts := PackedVector3Array([root - n * 0.002, root + n * pad])
 	var behind := root.z < s.c.z + 0.012
 	var face := smoothstep(0.02, 0.06, root.z - s.c.z)
 	var side := signf(root.x) if absf(root.x) > 0.004 else (1.0 if s.rng.randf() < 0.5 else -1.0)
+	if loft < 1.0:
+		# perto da raiz o fio deita no crânio e escorre para o lado e para trás, em vez de saltar para cima
+		var hill := Vector3(side * 0.75, -0.55, -0.45 if behind or root.y > s.c.y + s.r.y * 0.55 else 0.15)
+		hill = (hill - n * hill.dot(n)).normalized()
+		n = (n * loft + hill * (1.0 - loft)).normalized()
 	var dir := (n * 0.9 + Vector3(side * 0.35 * face, 0.12, -0.25 * (1.0 - face)) * 0.8).normalized()
 	var jit := Vector3(s.rng.randf_range(-1, 1), 0, s.rng.randf_range(-1, 1)) * spread
 	var run := 0.0
@@ -384,9 +395,9 @@ static func grow(o: MO, s: Scalp, fx: Dictionary, lk: Dictionary, J: Dictionary)
 				var p: Vector3 = ls[i][0]
 				if covered and p.y > s.eye.y + 0.055 or shaved(p, J, fx) > 0.5:
 					continue
-				var pts := fall(s, p, ls[i][1], len * s.rng.randf_range(0.92, 1.06), 0.022, r * 1.1, 0.05, 0.07)
+				var pts := fall(s, p, ls[i][1], len * s.rng.randf_range(0.92, 1.06), 0.019, r * 0.9, 0.05, 0.05, 0.12)
 				var c: Array = tone.call(p, i)
-				tube(o, pts, r, r * (0.72 if a[0] == "trancinha" else 0.85), 5, c[0], c[1], M_HAIR if a[0] == "trancinha" else M_CURLS, s, 1 if a[0] == "trancinha" else 2, float(i))
+				tube(o, pts, r, r * (0.72 if a[0] == "trancinha" else 0.62), 6, c[0], c[1], M_HAIR if a[0] == "trancinha" else M_CURLS, s, 1 if a[0] == "trancinha" else 2, float(i))
 		"cachos", "mola":
 			var len := float(a[1]) * scale
 			var amp := float(a[2]) * fat
@@ -405,7 +416,7 @@ static func grow(o: MO, s: Scalp, fx: Dictionary, lk: Dictionary, J: Dictionary)
 					for k in 9:
 						line.append(p + d * l * k / 8.0 + Vector3.DOWN * 0.012 * pow(k / 8.0, 2.0))
 				else:
-					line = fall(s, p + (ls[i][1] as Vector3) * 0.004, ls[i][1], l, 0.0095, amp + r, 0.10, 0.10)
+					line = fall(s, p + (ls[i][1] as Vector3) * 0.004, ls[i][1], l, 0.0095, amp * 0.8 + r, 0.10, 0.08, 0.38)
 				var pts := PackedVector3Array()
 				var ph := s.rng.randf() * TAU
 				var sgn := 1.0 if s.rng.randf() < 0.5 else -1.0
@@ -415,7 +426,7 @@ static func grow(o: MO, s: Scalp, fx: Dictionary, lk: Dictionary, J: Dictionary)
 					var ang := ph + sgn * k * (1.02 if a[0] == "cachos" else 1.35)
 					pts.append(line[k] + Vector3(cos(ang), 0, sin(ang)) * g)
 				var c: Array = tone.call(p, i)
-				tube(o, pts, r * 1.15, r * 0.6, 4, c[0], c[1], M_CURLS, s, 0, float(i))
+				tube(o, pts, r * 1.1, r * 0.5, 5, c[0], c[1], M_CURLS, s, 0, float(i))
 		"rabo":
 			var at := _tie(s, a[1])
 			_tail(o, s, at[0], at[1], float(a[2]) * scale, 0.026 * fat, tone, a.size() > 3, 46)

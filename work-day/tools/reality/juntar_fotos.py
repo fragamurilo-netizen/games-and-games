@@ -22,7 +22,7 @@ if __name__ == "__main__":
         big = [f for f in fs if Image.open(f).width > 1700]
         for f in big: u.append((f, "%s/%s_%s.jpg" % (dst, nome, os.path.splitext(os.path.basename(f))[0])))
         fs = [f for f in fs if f not in big]
-        for k in range(0, len(fs), 6): t.append((nome, k // 6, fs[k:k + 6], 2, 960))
+        for k in range(0, len(fs), 6): t.append((nome, k // 6, fs[k:k + 6], min(2, len(fs[k:k + 6])), 960 if len(fs) > 1 else Image.open(fs[0]).width))
     with ProcessPoolExecutor() as ex: list(ex.map(folha, t)); list(ex.map(solta, u))
     out = []
     for f in sorted(glob.glob(src + "/**/*.log", recursive=True)):
