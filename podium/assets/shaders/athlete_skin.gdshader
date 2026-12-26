@@ -335,7 +335,7 @@ void fragment() {
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.9 * tensa + 0.10 * definicao * corpo_) * lado);
 		// ventres e sulcos: relaxado o corpo é quase liso; o desenho aparece onde o músculo contrai
 		vec4 mus = texture(musculos, puv);
-		float marca = definicao * (0.20 + 0.80 * tensa + 0.10 * esforco) * corpo_;
+		float marca = definicao * (0.18 + 0.68 * tensa + 0.10 * esforco) * corpo_;
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(mus.rg, 1.0), 2.0 * marca * lado);
 		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
 		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);

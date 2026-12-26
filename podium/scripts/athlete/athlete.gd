@@ -1166,6 +1166,108 @@ func _emote() -> void:
 		"enxuga":
 			neck = 14.0 * smoothstep(0.0, 0.35, t)
 			pitch = 5.0
+	# O gesto é do corpo inteiro: o peso vai para uma perna, o quadril gira, o tronco responde e o calcanhar sobe. Sem isso
+	# dezesseis reações diferentes tinham as mesmas pernas de manequim.
+	var bom := 1.0 if dom == 1 else -1.0             # lado da mão boa (+x é a esquerda)
+	var eu := 1.0 if int(info.get("visual", info.get("semente", 0))) % 2 == 0 else -1.0
+	var lado := 0.0      # quadril para o lado, metros
+	var gira := 0.0      # quadril, graus
+	var cai := 0.0       # quadril de lado, graus (+ sobe a esquerda)
+	var torce := 0.0     # peito contra o quadril, graus
+	var dobra := 0.0     # tronco de lado, graus
+	var ponta := 0.0     # calcanhares fora do chão, metros
+	match nm:
+		"bracos":
+			var pulso := 0.5 - 0.5 * cos(t * 8.4)
+			ponta = 0.050 * u * pulso * exp(-0.35 * t)
+			crouch = 0.050 * u * (1.0 - pulso) * exp(-0.55 * t)
+			gira = 5.0 * sin(t * 2.6)
+			torce = -8.0 * sin(t * 2.6 - 0.5)
+			dobra = 3.5 * sin(t * 4.2)
+		"ceu":
+			lado = 0.022 * u * eu
+			cai = 2.0 * eu
+			gira = 2.5 * sin(t * 1.1)
+		"dedo":
+			ponta = 0.022 * u * smoothstep(0.1, 0.6, t)
+			lado = -0.030 * u * bom
+			dobra = -4.0 * bom
+			torce = 5.0 * bom
+		"punho":
+			var soco := pow(maxf(0.0, sin(t * 8.5 - 0.35)), 2.0) * exp(-t * 0.8)
+			crouch = 0.018 * u + 0.055 * u * soco
+			lado = -0.038 * u * bom
+			gira = -7.0 * bom * (0.4 + 0.6 * soco)
+			torce = 13.0 * bom * soco
+			chest += 7.0 * soco
+		"peito":
+			lado = -0.034 * u * bom + 0.008 * u * sin(t * 2.75)
+			cai = -2.5 * bom
+			gira = -4.0 * bom
+			crouch = 0.012 * u
+		"torcida":
+			lado = u * lerpf(-0.012, 0.038, salute) * bom
+			gira = 9.0 * bom * salute
+			torce = 7.0 * bom * salute
+			crouch = 0.014 * u
+		"aceno":
+			lado = -0.040 * u * bom + 0.010 * u * sin(t * 1.3)
+			cai = -3.0 * bom
+			gira = 4.0 * sin(t * 0.9)
+			dobra = 4.0 * bom + 1.5 * sin(t * 7.0 - 0.8) * bom
+			crouch = 0.008 * u
+		"aplauso":
+			lado = 0.026 * u * sin(t * 1.9 + eu)
+			cai = 1.8 * sin(t * 1.9 + eu)
+			torce = 4.5 * sin(t * 1.9 + eu - 0.4)
+			crouch = u * (0.010 + 0.007 * sin(t * 10.5 - 0.9))
+		"quadril", "cabeca", "foco":
+			# troca a perna de apoio de tempos em tempos, devagar
+			var troca := smoothstep(-0.45, 0.45, sin(t * 0.72 + eu * 0.9)) * 2.0 - 1.0
+			var quanto := 1.0 if nm == "quadril" else 0.62
+			lado = 0.046 * u * troca * quanto
+			cai = 4.0 * troca * quanto
+			gira = 4.5 * troca * quanto
+			dobra = -3.0 * troca * quanto
+			crouch = 0.010 * u
+		"lamento":
+			lado = 0.040 * u * eu
+			cai = 4.5 * eu
+			gira = 7.0 * eu + 3.0 * sin(t * 0.9)
+			torce = -5.0 * eu
+			crouch = 0.022 * u
+			chest += 6.0
+		"reclama":
+			var vai := sin(t * 2.1)
+			lado = 0.036 * u * vai
+			gira = 6.0 * vai
+			torce = -9.0 * sin(t * 2.1 - 0.5)
+			crouch += 0.012 * u
+		"pede":
+			ponta = 0.034 * u * (0.65 + 0.35 * sin(t * 4.5))
+			lado = -0.024 * u * bom
+			dobra = -5.0 * bom
+		"aponta":
+			var firma := smoothstep(0.0, 0.35, t)
+			lado = 0.030 * u * bom * firma
+			gira = 9.0 * bom * firma
+			torce = 6.0 * bom * firma
+			crouch = 0.014 * u * firma
+		"enxuga":
+			lado = -0.036 * u * bom
+			cai = -3.5 * bom
+			dobra = -3.0 * bom
+			crouch = 0.010 * u
+		"alongar":
+			lado = 0.026 * u * bom
+			torce = 9.0 * bom * smoothstep(0.0, 0.7, t)
+			crouch = 0.008 * u
+		"soltar":
+			lado = 0.024 * u * sin(t * 3.1)
+			cai = 2.0 * sin(t * 3.1)
+	if lado != 0.0:
+		crouch += absf(lado) * 0.22      # a perna que fica precisa de joelho para alcançar o chão
+	var ps := w * minf(k, 1.0) * (1.0 if standing else 0.45)
 	# A clavícula acompanha a elevação do braço. Em gestos unilaterais
 	# o ombro oposto fica livre e o tronco compensa o peso.
 	for s in 2:
@@ -1186,18 +1288,26 @@ func _emote() -> void:
 		if rise != 0.0:
 			var joint := Bn.OMBRO_E if s == 0 else Bn.OMBRO_D
 			pose.q[joint] = pose.q[joint] * Quaternion(Vector3.BACK, deg_to_rad(rise * w * (1.0 if s == 0 else -1.0)))
+	var feet: Array = []
+	var toes: Array = []
+	if standing and (crouch > 0.0 or back > 0.0 or ponta > 0.0 or lado != 0.0):
+		var antes := fk(pose.hip * hip_h, pose.q[0])
+		feet = [antes["P"][Bn.PE_E], antes["P"][Bn.PE_D]]
+		toes = [antes["Q"][Bn.PE_E] * Vector3.BACK, antes["Q"][Bn.PE_D] * Vector3.BACK]
+		pose.q[0] = pose.q[0] * _eul(Vector3(0, gira, cai) * ps)
+		pose.q[Bn.COLUNA] = pose.q[Bn.COLUNA] * _eul(Vector3(0, -0.5 * gira, -0.85 * cai) * ps)
 	pose.q[Bn.COLUNA] = pose.q[Bn.COLUNA] * Quaternion(Vector3.RIGHT, deg_to_rad(pitch * w * k))
-	pose.q[Bn.PEITO] = pose.q[Bn.PEITO] * Quaternion(Vector3.RIGHT, deg_to_rad(chest * w * k))
+	pose.q[Bn.PEITO] = pose.q[Bn.PEITO] * Quaternion(Vector3.RIGHT, deg_to_rad(chest * w * k)) * _eul(Vector3(0, torce, dobra) * ps)
+	pose.q[Bn.PESCOCO] = pose.q[Bn.PESCOCO] * _eul(Vector3(0, -0.5 * (torce + 0.5 * gira), -0.6 * dobra) * ps)
 	pose.q[Bn.PESCOCO] = pose.q[Bn.PESCOCO] * Quaternion(Vector3.RIGHT, deg_to_rad(neck * w * 0.5)) * Quaternion(Vector3.UP, deg_to_rad(yaw * w * 0.5))
 	pose.q[Bn.CABECA] = pose.q[Bn.CABECA] * Quaternion(Vector3.RIGHT, deg_to_rad(neck * w * 0.5)) * Quaternion(Vector3.UP, deg_to_rad(yaw * w * 0.5))
 	var f := fk(pose.hip * hip_h, pose.q[0])
 	var P: PackedVector3Array = f["P"]
 	var Q: Array[Quaternion] = f["Q"]
-	if standing and (crouch > 0.0 or back > 0.0):
+	if not feet.is_empty():
 		# os pés ficam onde estavam; o quadril desce e os joelhos dobram
-		var feet := [P[Bn.PE_E], P[Bn.PE_D]]
-		var toes := [Q[Bn.PE_E] * Vector3.BACK, Q[Bn.PE_D] * Vector3.BACK]
-		pose.hip.y -= crouch * w * k / hip_h
+		pose.hip.x += lado * ps / hip_h
+		pose.hip.y += (ponta * 0.92 * ps - crouch * w * k) / hip_h
 		pose.hip.z -= back * w * k / hip_h
 		f = fk(pose.hip * hip_h, pose.q[0])
 		P = f["P"]
@@ -1205,7 +1315,16 @@ func _emote() -> void:
 		for s in 2:
 			var knee: Vector3 = toes[s]
 			knee.x -= 0.04 if s == 0 else -0.04
-			_limb(Bn.COXA_E if s == 0 else Bn.COXA_D, {"pos": feet[s], "polo": knee, "dedos": toes[s], "apoio": true}, 1.0, Q, P, false, s == 0)
+			var pe: Vector3 = feet[s]
+			var bico: Vector3 = toes[s]
+			if ponta > 0.0:
+				# sobe na ponta: o tornozelo levanta e vai um pouco para a frente, por cima dos dedos
+				pe += Vector3(0, ponta, 0) * ps + bico * (ponta * 0.25 * ps)
+				bico = (bico - Vector3(0, ponta * ps / (0.135 * u), 0)).normalized()
+			_limb(Bn.COXA_E if s == 0 else Bn.COXA_D, {"pos": pe, "polo": knee, "dedos": bico, "apoio": true}, 1.0, Q, P, false, s == 0)
+			if ponta > 0.0:
+				var dedo := Bn.DEDOS_PE_E if s == 0 else Bn.DEDOS_PE_D
+				pose.q[dedo] = pose.q[dedo] * Quaternion(Vector3.RIGHT, -asin(clampf(ponta * ps / (0.135 * u), 0.0, 0.6)))
 	var B := Basis(Q[Bn.PEITO])
 	var mid := (P[Bn.BRACO_E] + P[Bn.BRACO_D]) * 0.5
 	for s in 2:
