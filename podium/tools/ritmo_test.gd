@@ -38,12 +38,16 @@ func _run(id: String, a: Dictionary) -> void:
 	var ant := {}
 	var saltos := 0
 	var pior := 0.0
+	var ditos := {}
 	var tem_st: bool = "st" in s
 	while tt < float(a.get("max", 200)) and not fim[0]:
 		Ctl.poll()
 		s.step(dt)
 		tt += dt
 		var f := str(s.phase) if s.phase != "play" or not tem_st else str(s.get("st"))
+		if f != agora and f in ["morta", "td"] and "said" in s:
+			var k := ("eu: " if int(s.get("off")) == 0 else "rival: ") + (str(s.get("said")) if f == "morta" else "TOUCHDOWN")
+			ditos[k] = int(ditos.get(k, 0)) + 1
 		if f != agora:
 			if agora != "":
 				_fecha(fases, ordem, agora, tt - ini, ini)
@@ -77,6 +81,8 @@ func _run(id: String, a: Dictionary) -> void:
 		tx += "%s %.1f · " % [ordem[i][0], ordem[i][1]]
 	if tx != "":
 		print("   ", tx)
+	if not ditos.is_empty():
+		print("   jogadas ", ditos)
 	if "stats" in s:
 		print("   stats ", s.get("stats"))
 	if "stat" in s:

@@ -2541,9 +2541,9 @@ func _challenge(m: Mover, slide: bool) -> void:
 		var progress := float(cut["t"]) / float(cut["len"])
 		ch *= lerpf(1.0, clampf(0.74 - escape*0.47, 0.26, 1.22), sin(PI * progress))
 	if m.data["s"] == 1:
-		ch *= byd(0.55, 0.8, 1.0)
+		ch *= byd(0.6, 0.93, 1.08)
 	else:
-		ch *= byd(1.35, 1.12, 0.95) if m == ctl else 0.75
+		ch *= byd(1.3, 0.98, 0.86) if m == ctl else 0.75
 	if tat.serve() and (m != ctl or Ctl.bot_on):
 		ch *= float(tat.P["rouba"])
 		# de costas para o marcador, o corpo protege a bola
@@ -3019,7 +3019,7 @@ func _vai_buscar(m: Mover) -> float:
 
 
 func _pace(s: int) -> float:
-	return 1.0 if s == 0 else byd(0.86, 0.96, 1.02) * lerpf(0.95, 1.03, lv())
+	return 1.0 if s == 0 else byd(0.86, 0.98, 1.03) * lerpf(0.95, 1.03, lv())
 
 
 ## Ninguém pisa na área do goleiro no handebol, no polo e no lacrosse.

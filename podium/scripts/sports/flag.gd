@@ -553,16 +553,17 @@ func _ai_owner(dt: float) -> void:
 		m.data["cool"] = 2.0
 
 
-## Lançador com a bola na mão: recua três passos depois do centro, arma a base e fica vivo nos pés, varrendo o campo com
+## Lançador com a bola na mão: dá dois passos para trás depois do centro, arma a base e fica vivo nos pés, varrendo o campo com
 ## os olhos de um recebedor para o outro. Parado de verdade, ninguém fica.
 func _bolso(m: Mover) -> void:
 	var g := dz(off)
 	var v := Vector3.ZERO
-	if snap_t < 1.0:
-		v = Vector3(0, 0, -g * 3.4 * (1.0 - smoothstep(0.65, 1.0, snap_t)))
+	if snap_t < 0.8:
+		v = Vector3(0, 0, -g * 1.0 * (1.0 - smoothstep(0.45, 0.8, snap_t)))
 	else:
-		var u := snap_t - 1.0
-		v = Vector3(0.95 * sin(u * 3.1), 0, g * 0.55 * sin(u * 2.2 + 0.6))
+		var u := snap_t - 0.8
+		# mexe os pés no lugar: sair da base de verdade é com o direcional (ou quando o marcador chega)
+		v = Vector3(0.62 * sin(u * 3.5), 0, g * 0.28 * sin(u * 2.4))
 	m.go(m.p + v * 0.6, maxf(0.4, v.length()))
 	var alvo: Mover = M[off][1 + int(snap_t / 0.65) % (M[off].size() - 1)]
 	m.face = m.p + (alvo.p - m.p).normalized() * 3.0 + Vector3(0, 0, g * 3.0)

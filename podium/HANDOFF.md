@@ -31,6 +31,13 @@ mais interações e tempos de jogo equilibrados.
 | Torcida com roupa de rua e olho que vira sombra de longe; cadeira azul no lugar da roxa | `crowd.gdshader` (`roupa`), `Stage._mute` | `play_test --perto=2.6` |
 | Braço e mão não atravessam tronco nem coxa. Entra e sai aos poucos, sem tranco | `anim/volume.gd`, `Athlete._desvia` | `corpo_test` (`--sem` compara) |
 | Pele, cabelo, corte, barba, olhos e sardas saem juntos, da mesma origem | `core/looks.gd` | `face_shot --paises=...` |
+| **Cabeça tática** dos coletivos (futebol, futsal, areia, hóquei, handebol, polo, lacrosse, basquete, 3x3): contra-ataque, armação e ataque; quem tem a bola pesa chute, passe, drible e segurar; a defesa contém antes do bote. O robô usa a mesma cabeça pelos botões. Perfil de cada esporte em `PERFIL` | `scripts/sports/tatica.gd`, `team.gd`, `basket.gd` (`_espaco`) | `fluxo_test` |
+| Rúgbi com chute de saída, linhas fundas, ruck de duração variável com dois protegendo e passe antes do contato (antes: 3 passes em 150 s) | `rugby.gd` (`_joga`, `_ruck`) | `fluxo_test --ev=rug_m` |
+| Lutas em ondas: estuda, troca, sai. Queda no boxe voltou a ser rara. Esgrima mede distância antes de atacar | `fight.gd` (`_fase`), `fencing.gd` (`prep`, `_volta`) | `ritmo_test` |
+| Raquetes: entre pontos o atleta freia, caminha e se posiciona (antes congelava e reaparecia); arrancada 30 para 17 m/s² | `racket.gd` (`_lugares`, `_caminha`) | `ritmo_test` |
+| Judô e luta: depois do matte quem caiu se levanta, os dois voltam às marcas e fazem nova pegada | `grapple.gd` (`_separa`, `_volta`), `Athlete.muda_base`, `Athlete.ergue` | `ossos_test --ev=judo_m` |
+| **Jogo de pernas**: pé preso ao chão, passo que começa pelo pé do lado para onde se vai, troca de peso e saltito. Corrige a guarda do boxe, que vinha com a mão esquerda e o pé direito à frente | `scripts/anim/pernas.gd`, em lutas, esgrima e raquetes | `tranco_test --quem=pernas` |
+| Ver movimento sem placa de vídeo: grava os ossos sem tela e desenha bonecos. 6 s por sequência | `tools/ossos_test.gd`, `tools/content/ossos.py` | o cabeçalho dos dois |
 | Longe da bola o atleta fica em pé, pede passe, orienta, reclama, enxuga o suor. Gestos a dois: toque de mãos, mão no ombro, ajuda a levantar | `anim/vida.gd`, `anim/interacao.gd`, `Mover.solto` e `Mover.par` | `tranco_test` |
 | Entrada: times caminham, formam a fila e a escalação aparece; nas raias, um nome por vez. Duelos têm ficha comparada | `cine/entrada.gd`, `Vinheta._entrada`, `_ficha` | `cine_shot --so=abre --t=3.6,8` |
 | Fim: roda abraçada, aperto de mão na rede, reverência no judô, abraço no ringue, rivais que cumprimentam | `cine/festa.gd` | `festa_shot --ev=tenis_m,basq_m --t=1.4,5` |
