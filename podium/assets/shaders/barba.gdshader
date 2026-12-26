@@ -190,5 +190,5 @@ void light() {
 	float dif = clamp((nl + 0.30) / 1.30, 0.0, 1.0) * mix(1.0, mix(sqrt(max(1.0 - tl * tl, 0.0)), 0.80, 0.7 * junto), 0.55);
 	DIFFUSE_LIGHT += dif * ATTENUATION * LIGHT_COLOR / PI;
 	float h = dot(T, normalize(LIGHT + VIEW));
-	SPECULAR_LIGHT += pow(sqrt(max(1.0 - h * h, 0.0)), mix(45.0, 78.0, saturation)) * (0.027 + 0.030 * saturation) * mix(1.0, 0.30, junto) * smoothstep(-0.2, 0.3, nl) * ATTENUATION * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += pow(sqrt(max(1.0 - h * h, 0.0)), mix(45.0, 78.0, saturation)) * (0.027 + 0.010 * saturation) * mix(1.0, 0.16, junto) * smoothstep(-0.2, 0.3, nl) * ATTENUATION * LIGHT_COLOR / PI;
 }

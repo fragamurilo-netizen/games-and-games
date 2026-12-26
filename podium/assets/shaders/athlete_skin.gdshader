@@ -199,7 +199,7 @@ void fragment() {
 	// A água absorvida aumenta aos poucos durante a prova. O contato
 	// direto da chuva molha a superfície antes da saturação completa.
 	float water = max(wet, stadium_rain * 0.24);
-	float rough = mix(0.68, 0.36, water);
+	float rough = mix(0.68, 0.42, water);
 	float skinny = 1.0;
 	viva = 1.0;
 	brilho = 0.0;
@@ -503,7 +503,7 @@ void fragment() {
 		brilho = clamp(film * (0.97 + 0.21 * (pigment.b - 0.5)), 0.0, 1.0);
 		// a película escorre dos pontos altos e junta nos poros: o brilho fica picotado, não de plástico
 		float picota = smoothstep(0.25, 0.75, noise2(suv * 1450.0) * 0.6 + (1.0 - fi.b) * 0.4);
-		rough = mix(rough, 0.24, brilho * mix(0.64, mix(0.46, 0.86, picota) * mix(0.8, 1.0, heat), hw));
+		rough = mix(rough, 0.24, brilho * mix(mix(0.30, 0.66, picota), mix(0.46, 0.86, picota) * mix(0.8, 1.0, heat), hw));
 		if (max(suor, water) > 0.05 && px < 0.0026) {
 			// Coordenadas em metros no corpo em repouso. A gota não
 			// desliza quando o quadro congela ou a câmera gira.
