@@ -37,19 +37,33 @@ var _ym := 0.0
 var _escala := 1.0
 
 
+## Acervos de gestos: cada esporte pode trazer o seu, no mesmo formato e com nomes próprios.
+const ACERVOS := ["lances", "lances_raquete", "lances_prancha"]
+
+
 static func load_all() -> void:
 	if not meta.is_empty():
 		return
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/animacoes/lances.json"))
-	var raw := FileAccess.get_file_as_bytes("res://assets/animacoes/lances.bin")
-	var n := int(d["quadros"])
-	_q.resize(n * 21)
-	for i in n * 21:
-		var o := i * 8
-		_q[i] = Quaternion(raw.decode_s16(o), raw.decode_s16(o + 2), raw.decode_s16(o + 4), raw.decode_s16(o + 6)).normalized()
-	_d = raw.slice(n * 168).to_float32_array()
 	Clips.load_all()
-	meta = d["lances"]
+	var tudo := {}
+	for f: String in ACERVOS:
+		var base := "res://assets/animacoes/" + f
+		if not FileAccess.file_exists(base + ".json"):
+			continue
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
+		var raw := FileAccess.get_file_as_bytes(base + ".bin")
+		var n := int(d["quadros"])
+		var q0 := _q.size()
+		_q.resize(q0 + n * 21)
+		for i in n * 21:
+			var o := i * 8
+			_q[q0 + i] = Quaternion(raw.decode_s16(o), raw.decode_s16(o + 2), raw.decode_s16(o + 4), raw.decode_s16(o + 6)).normalized()
+		_d.append_array(raw.slice(n * 168).to_float32_array())
+		for k: String in d["lances"]:
+			var m: Dictionary = d["lances"][k]
+			m["inicio"] = int(m["inicio"]) + q0 / 21
+			tudo[k] = m
+	meta = tudo
 
 
 static func duracao(n: String) -> float:

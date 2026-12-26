@@ -147,6 +147,10 @@ var _alvo_v := [Vector3.ZERO, Vector3.ZERO]
 var _alvo_d := [Vector3.ZERO, Vector3.ZERO]
 var _alvo_dv := [Vector3.ZERO, Vector3.ZERO]
 var _alvo_pulo := [0, 0]
+var _cor := [Vector3.ZERO, Vector3.ZERO]          # acerto da palma da captura até a bola, a velocidade dele e o quanto a palma já a encara
+var _cor_v := [Vector3.ZERO, Vector3.ZERO]
+var _cor_w := [0.0, 0.0]
+var _tomba := [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var _limb_y := Vector4.ZERO           # altura das coxas e das panturrilhas, para o balanço do músculo no impacto
 var _limb_v := Vector4.ZERO
 var _limb_off := Vector4.ZERO
@@ -640,26 +644,103 @@ func larga_bola() -> void:
 	_bola_d = Vector3.ZERO
 
 
-## As mãos encostam na bola que o movimento leva: cada palma vai do lugar em que a captura a pôs até a superfície, sem
-## refazer o braço. O tamanho da bola e o do braço mudam de atleta para atleta; o gesto, não.
+## As mãos encostam na bola que o movimento leva: cada palma vai do lugar em que a captura a pôs até a superfície, mexendo
+## o mínimo no braço gravado. O tamanho da bola e o do braço mudam de atleta para atleta; o gesto, não.
 func _maos_na_bola(hip: Vector3, q0: Quaternion) -> void:
 	var f := fk(hip, q0)
 	var P: PackedVector3Array = f["P"]
 	var Q: Array[Quaternion] = f["Q"]
+	var solto := bola == Vector3.INF
 	for s in 2:
-		var key := "mao_e" if s == 0 else "mao_d"
-		var w := bola_maos[s]
-		if w <= 0.01:
-			continue
 		var c: int = Bn.MAO_E if s == 0 else Bn.MAO_D
+		if ik.has("mao_e" if s == 0 else "mao_d"):
+			# o jogo já tem outro lugar para essa mão
+			_cor_w[s] = 0.0
+			_cor[s] = Vector3.ZERO
+			_cor_v[s] = Vector3.ZERO
+			continue
+		var w := 0.0 if solto else bola_maos[s]
 		var palma := P[c] + Q[c] * palm_local(s)
 		var n := Q[c] * Vector3(-1 if s == 0 else 1, 0, 0)
-		var d := (bola - palma)
-		# a palma olha para a bola, sem perder a inclinação da captura
-		var dir := (d.normalized() + n * 0.55).normalized() if d.length() > 0.03 else n
-		if dir.dot(n) < -0.2:
-			dir = n
-		ik[key] = {"pos": bola - dir * (bola_r + 0.004), "w": w, "dedos": Q[c] * (gp[Bn.finger(1 if s == 0 else -1, 2, 0)] - gp[c] as Vector3), "palma": dir, "alcance": true, "bounded": true}
+		var dir := n
+		var quer := Vector3.ZERO
+		if w > 0.01:
+			var d := bola - palma
+			# a palma olha para a bola, sem perder a inclinação da captura
+			dir = (d.normalized() + n * 0.55).normalized() if d.length() > 0.03 else n
+			if dir.dot(n) < -0.2:
+				dir = n
+			quer = bola - dir * (bola_r + 0.004) - palma
+			var l := quer.length()
+			if bola_mundo != Vector3.INF:
+				quer = quer.limit_length(0.7)
+			elif mode == 3:
+				# no drible, bola longe da palma é bola que já saiu
+				quer *= (1.0 - smoothstep(0.07, 0.17, l))
+			else:
+				quer = quer.limit_length(0.24)
+			quer *= w
+		# o acerto entra e sai como mola: quando a bola deixa a mão, o braço segue a captura em vez de correr atrás dela
+		if _adt > 0.0:
+			var y := 26.0
+			var x: Vector3 = (_cor[s] as Vector3) - quer
+			var j: Vector3 = (_cor_v[s] as Vector3) + x * y
+			var e := exp(-y * _adt)
+			_cor[s] = quer + (x + j * _adt) * e
+			_cor_v[s] = ((_cor_v[s] as Vector3) - j * y * _adt) * e
+			_cor_w[s] = lerpf(float(_cor_w[s]), w, 1.0 - exp(-_adt * 16.0))
+			if solto and float(_cor_w[s]) < 0.01:
+				_cor_w[s] = 0.0
+		var cw := float(_cor_w[s])
+		var tomba := Quaternion.IDENTITY
+		if cw > 0.02 and n.dot(dir) > -0.9:
+			tomba = Quaternion(n, dir)
+			var ang := tomba.get_angle()
+			if ang > 0.01:
+				tomba = Quaternion(tomba.get_axis().normalized(), minf(ang, 0.55) * cw)
+			_tomba[s] = (_tomba[s] as Quaternion).slerp(tomba, 1.0 - exp(-_adt * 24.0))
+		else:
+			_tomba[s] = (_tomba[s] as Quaternion).slerp(Quaternion.IDENTITY, 1.0 - exp(-_adt * 24.0))
+		_ajeita_braco(Bn.BRACO_E if s == 0 else Bn.BRACO_D, P[c] + (_cor[s] as Vector3), _tomba[s], Q, P)
+
+
+## Leva o punho a um ponto perto de onde a captura o pôs: abre ou fecha o cotovelo no eixo que ele já tem, gira o braço
+## inteiro até o alvo e conserva o giro do antebraço. A mão guarda a direção que tinha, mais a inclinação pedida.
+func _ajeita_braco(a: int, alvo: Vector3, tomba: Quaternion, Q: Array[Quaternion], P: PackedVector3Array) -> void:
+	var b := a + 1
+	var c := a + 2
+	var S := P[a]
+	var up := P[b] - S
+	var lo := P[c] - P[b]
+	var l1 := up.length()
+	var l2 := lo.length()
+	var to := alvo - S
+	var full := (l1 + l2) * 0.9995
+	var dist := to.length()
+	if dist < 0.05:
+		return
+	var soft := full * 0.03
+	var antes := (P[c] - S).length()
+	if dist > full - soft and dist > antes:
+		dist = maxf(antes, full - soft * exp(-(dist - full + soft) / soft))
+	dist = clampf(dist, absf(l1 - l2) + 0.03, full)
+	var now := acos(clampf(up.dot(lo) / (l1 * l2), -1.0, 1.0))
+	var want := acos(clampf((dist * dist - l1 * l1 - l2 * l2) / (2.0 * l1 * l2), -1.0, 1.0))
+	var axis := up.cross(lo)
+	# quase esticado, o produto vetorial perde a direção: vale o eixo do cotovelo
+	var osso := Q[a] * Vector3.LEFT
+	axis = osso if axis.length() < 0.02 * l1 * l2 else axis.normalized()
+	if axis.dot(osso) < 0.0 and now < 0.25:
+		axis = osso
+	var dobra := Quaternion(axis, want - now)
+	var lo2 := dobra * lo
+	var d0 := (up + lo2).normalized()
+	var gira := Quaternion(d0, to.normalized()) if d0.dot(to.normalized()) > -0.99 else Quaternion.IDENTITY
+	var qa := gira * Q[a]
+	var qb := gira * dobra * Q[b]
+	pose.q[a] = (Q[Bn.PARENTS[a]].inverse() * qa).normalized()
+	pose.q[b] = (qa.inverse() * qb).normalized()
+	pose.q[c] = (qb.inverse() * tomba * Q[c]).normalized()
 
 
 ## Usa a marionete: r fica valendo a cada quadro até outra ordem (ver Rig em pose_rig).
@@ -2192,7 +2273,7 @@ func _apply() -> void:
 	if _look_w <= 0.0:
 		_look_l = 0.0
 		_look_speed = Vector2.ZERO
-	if bola != Vector3.INF:
+	if bola != Vector3.INF or float(_cor_w[0]) + float(_cor_w[1]) > 0.0:
 		_maos_na_bola(hip, q0)
 	if not ik.is_empty() or _look_w > 0.0:
 		_solve_ik(hip, q0)

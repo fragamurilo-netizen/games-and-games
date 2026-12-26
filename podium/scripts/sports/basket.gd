@@ -437,7 +437,7 @@ func _na_cravada(m: Mover, at: Vector3) -> Vector3:
 func _place_ball(dt: float) -> void:
 	if own == null:
 		if draw_anim:
-			_corpos()
+			_corpos(dt)
 		super._place_ball(dt)
 		return
 	var m := own
@@ -447,7 +447,7 @@ func _place_ball(dt: float) -> void:
 	var dribbling: bool = motion.is_empty() and st == "jogo" and not m.busy() and fixo <= 0.0 and (m.data.get("quica", false) or m.data.has("cut"))
 	if draw_anim:
 		# o acervo gravado traz a bola, a mão e o corpo juntos: o lugar dela sai dele, depois da pose (_after_pose)
-		_corpos()
+		_corpos(dt)
 		m.posa = "segura" if not dribbling and motion.is_empty() and not m.busy() else ""
 		if m.data.has("crava") and m.lance != null and m.lance.t > float(m.data["crava"]["sai"]):
 			m.a.bola_mundo = _held_center(m, motion)
@@ -466,7 +466,7 @@ func _place_ball(dt: float) -> void:
 
 
 ## Quem dribla e quem marca de perto têm acervo próprio de movimento.
-func _corpos() -> void:
+func _corpos(dt: float) -> void:
 	for o: Mover in all:
 		o.a.ik.clear()
 		if o.data.has("aro"):
@@ -488,6 +488,35 @@ func _corpos() -> void:
 				o.a.baixo = 1.0 if o.dist(own.p) < 3.0 else 0.35
 				_braco_na_bola(o)
 		o.a.acervo = quer
+		_maos(o, dt)
+
+
+## Os alvos das mãos entram e saem aos poucos: o braço vai até o lugar em vez de aparecer nele.
+func _maos(o: Mover, dt: float) -> void:
+	var tem: Dictionary = o.data.get("maos", {})
+	if o == own or o.busy() and not o.data.has("aro"):
+		tem.clear()
+	if tem.is_empty() and o.a.ik.is_empty():
+		return
+	for key: String in ["mao_e", "mao_d"]:
+		var g: Dictionary = o.a.ik.get(key, {})
+		var era: Dictionary = tem.get(key, {})
+		if g.is_empty():
+			if era.is_empty():
+				continue
+			g = era.duplicate()
+			g["w"] = move_toward(float(era["w"]), 0.0, dt / 0.20)
+			if float(g["w"]) <= 0.0:
+				tem.erase(key)
+				continue
+		elif not era.is_empty():
+			g["w"] = move_toward(float(era["w"]), float(g["w"]), dt / 0.16)
+			g["pos"] = (era["pos"] as Vector3).lerp(g["pos"], 1.0 - exp(-dt * (18.0 if not o.data.has("aro") else 60.0)))
+		else:
+			g["w"] = minf(float(g["w"]), dt / 0.16 if not o.data.has("aro") else 1.0)
+		o.a.ik[key] = g
+		tem[key] = g
+	o.data["maos"] = tem
 
 
 ## Mão do drible: a que o jogador pediu; sem pedido, a mais longe de quem marca.
@@ -512,7 +541,11 @@ func _braco_na_bola(o: Mover) -> void:
 	var q := o.a.global_transform.affine_inverse() * bp
 	if q.z <= 0.0:
 		return
-	var sg := 1.0 if q.x > 0.0 else -1.0
+	# a mão da frente só troca quando a bola passa de verdade para o outro lado
+	var sg := float(o.data.get("mao_b", 1.0))
+	if absf(q.x) > 0.22:
+		sg = signf(q.x)
+		o.data["mao_b"] = sg
 	var lift := smoothstep(1.3, 2.2, q.y)
 	var pos := Vector3(sg * (0.42 - 0.14 * lift), 1.10 + 0.78 * lift, 0.47)
 	o.a.ik["mao_e" if sg > 0.0 else "mao_d"] = {"pos": pos * (o.a.hip_h / 0.95), "polo": Vector3(sg * 0.53, -0.41, -0.56), "w": 0.45 + 0.45 * lift, "alcance": true,
