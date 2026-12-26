@@ -4,10 +4,7 @@ extends FieldEvent
 ## a rampa lança e a aterrissagem precisa estar alinhada. Notas de 0 a 100.
 ## Street: 2 voltas (vale a melhor) mais 3 manobras (valem as 2 melhores). Park: 3 voltas. BMX: 2 voltas.
 
-## A +82 graus sobre a tábua, o quadril direito fica na frente (+Z).
 const Rider = preload("res://scripts/sports/rider_pose.gd")
-const STANCE := {"hip": Vector3(0, 0.86, 0), "rot": Vector3(0, 82, 0), "spine": Vector3(16, -22, 0), "head": Vector3(-6, -46, 0), "hr": Vector3(0.22, 1.08, 0.52), "hl": Vector3(-0.22, 1.12, -0.50),
-	"fr": Vector3(0.0, 0.19, 0.24), "fl": Vector3(0.0, 0.19, -0.27), "frf": Vector3(0.95, 0, 0.35), "flf": Vector3(1, 0, 0.0), "frp": Vector3(0.9, 0.2, 0.5), "flp": Vector3(0.9, 0.2, -0.3)}
 const FLIPS := {"": ["Kickflip", 6.0, 0.42], "l": ["Heelflip", 6.5, 0.42], "r": ["Pop shove-it", 5.0, 0.38], "u": ["Hardflip", 8.5, 0.52], "d": ["360 flip", 10.0, 0.58]}
 const GRABS := {"": "Indy", "l": "Melon", "r": "Mute", "u": "Nosegrab", "d": "Stalefish"}
 const B_FLIPS := {"": ["Tailwhip", 9.0, 0.62], "l": ["Barspin", 6.0, 0.45], "r": ["Decade", 9.5, 0.7], "u": ["Frontflip", 13.0, 0.95], "d": ["Backflip", 11.0, 0.9]}
@@ -72,7 +69,6 @@ var spawn := Vector3.ZERO
 var crouch := 0.0
 var push_t := 0.0
 var push_weight := 0.0
-var push_phase := 0.0
 var lean := 0.0
 var compression := 0.0
 var rebound := 0.0
@@ -98,7 +94,13 @@ var clean_catch := false
 var air_read := 0.0
 var _leg := 0
 var _bt := 0.0
-var _h: Callable
+var pista: Pista
+var corpo := Skatista.new()
+var fechada := {}                  # última sequência que valeu nota: {nome, pts, t}
+var lidas := {}                    # segundos em que cada legenda já apareceu
+var _hud_t := 0.0
+var cam_gira := 2.6
+var estalo := false                # saiu do chão batendo o tail (e não só porque o chão acabou)
 
 
 func _casting() -> Array:
@@ -136,13 +138,20 @@ func _setup() -> void:
 # ------------------------------------------------------------------ pistas
 
 func H(x: float, z: float) -> float:
-	return _h.call(x, z)
+	return pista.altura(x, z)
 
 
-func _base(half: Vector2, col: Color, col2: Color) -> void:
-	var m := Stage.floor_mat("concreto", {"col": col, "col2": col2, "park": {"rua":1,"park":2,"bmx":3}[tipo]})
-	Terrain.mesh(self, _h, Rect2(-half, half * 2.0), 0.16, m)
-	Stage.ground(self, "concreto", Vector2(160, 160), Vector3(0, -0.12, 0))
+## Arredores comuns às três pistas: calçada, arquibancadas, árvores e prédios. `half` é a pista inteira, com os decks.
+func _cerca(chao: Color) -> void:
+	var half := pista.lim.size * 0.5
+	pista.monta(self, chao)
+	var fora := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(170, 170)
+	fora.mesh = pl
+	fora.material_override = Stage.floor_mat("concreto", {"col": Color("#a8a49b"), "col2": Color("#98948c"), "rel_k": 0.25})
+	fora.position.y = -0.12
+	add_child(fora)
 	for sg: float in [-1.0, 1.0]:
 		Stage.stand(self, Vector3(sg * (half.x + 3.5), 0, sg * half.y), Vector3(sg * (half.x + 3.5), 0, -sg * half.y), 12, {})
 		Stage.stand(self, Vector3(-sg * half.x, 0, sg * (half.y + 4.0)), Vector3(sg * half.x, 0, sg * (half.y + 4.0)), 8, {})
@@ -152,89 +161,116 @@ func _base(half: Vector2, col: Color, col2: Color) -> void:
 		var a := TAU * i / 22.0
 		pal.append(Vector3(cos(a) * (half.x + 26.0), 0, sin(a) * (half.y + 26.0)))
 	Stage.trees(self, pal, "palmeira", 5)
-	preload("res://scripts/venue/perimeter.gd").park(self,half,tipo)
+	preload("res://scripts/venue/perimeter.gd").park(self, half, tipo)
 
 
+## Cano de aço na borda da rampa.
 func _coping(b: Build, pts: Array, closed := false) -> void:
-	b.color(Color("#c9ced8"), 0.25)
-	b.tube(pts, 0.036, 14, closed)
+	b.color(Color("#a9aeb4"), 0.34).mat("metal_escovado")
+	b.tube(pts, 0.031, 14, closed)
 
 
-func _rail(b: Build, a: Vector3, c: Vector3, nome: String, box := 0.0) -> void:
+## Cantoneira de aço nas duas quinas de uma borda reta (de `a` a `c`, largura `w`).
+func _cantoneira(b: Build, a: Vector3, c: Vector3, w: float) -> void:
+	var d := (c - a).normalized()
+	var x := Vector3.UP.cross(d).normalized()
+	var up_n := d.cross(x)
+	b.color(Color("#8b9097"), 0.30).mat("metal_escovado")
+	for sg: float in [-1.0, 1.0]:
+		var q := (a + c) * 0.5 + x * sg * (w * 0.5 - 0.022)
+		b.box(q + up_n * 0.001, Vector3(0.050, 0.008, a.distance_to(c)), Basis(x, up_n, d), 0.002)
+		b.box((a + c) * 0.5 + x * sg * (w * 0.5 + 0.001) - up_n * 0.022, Vector3(0.008, 0.050, a.distance_to(c)), Basis(x, up_n, d), 0.002)
+
+
+## Corrimão ou barra de aço com pés chumbados. `pe` curva a ponta para baixo.
+func _rail(b: Build, a: Vector3, c: Vector3, nome: String, cor := Color("#d2a02c"), quadrado := false) -> void:
 	rails.append({"a": a, "b": c, "nome": nome})
-	if box > 0.0:
-		return
-	b.color(Color("#d8a020"), 0.3)
-	b.cyl(a, c, 0.032, 16)
+	var d := (c - a).normalized()
 	var L := a.distance_to(c)
-	for i in int(L / 1.8) + 1:
-		var q := a.lerp(c, clampf((i * 1.8 + 0.2) / L, 0, 1))
-		var base := Vector3(q.x, H(q.x,q.z), q.z)
-		b.color("#c3a043",0.33).cyl(base,q,0.025,12)
-		b.color("#555c62",0.32).box(base+Vector3.UP*0.011,Vector3(0.16,0.022,0.13))
-		for s: float in [-1.0,1.0]:
-			var bolt := base+Vector3(s*0.056,0.02,0)
-			b.cyl(bolt,bolt+Vector3.UP*0.014,0.010,6)
+	var gasto := Color("#a7a9a8")
+	if quadrado:
+		var x := Vector3.UP.cross(d).normalized()
+		b.color(cor, 0.42).mat("metal_pintado").box((a + c) * 0.5 - Vector3.UP * 0.026, Vector3(0.058, 0.052, L), Basis(x, d.cross(x), d), 0.006)
+		b.color(gasto, 0.26).mat("metal_escovado").box((a + c) * 0.5 + d.cross(x) * 0.0005, Vector3(0.046, 0.004, L - 0.02), Basis(x, d.cross(x), d), 0.001)
+	else:
+		b.color(cor, 0.36).mat("metal_pintado").cyl(a - Vector3.UP * 0.027, c - Vector3.UP * 0.027, 0.028, 18)
+		b.color(gasto, 0.24).mat("metal_escovado").cyl(a - Vector3.UP * 0.0215, c - Vector3.UP * 0.0215, 0.0235, 14)
+	var np := maxi(1, int(roundf(L / 1.9)))
+	for i in np + 1:
+		var q := a.lerp(c, clampf((i * (L - 0.5) / np + 0.25) / L, 0, 1)) - Vector3.UP * 0.05
+		var base := Vector3(q.x, H(q.x, q.z), q.z)
+		b.color(cor, 0.40).mat("metal_pintado").cyl(base, q, 0.022, 14)
+		b.color("#6d7277", 0.42).mat("galvanizado").box(base + Vector3.UP * 0.006, Vector3(0.15, 0.012, 0.15))
+		for s: Vector3 in [Vector3(0.055, 0, 0.055), Vector3(-0.055, 0, 0.055), Vector3(0.055, 0, -0.055), Vector3(-0.055, 0, -0.055)]:
+			b.cyl(base + s + Vector3.UP * 0.012, base + s + Vector3.UP * 0.024, 0.010, 6)
 
 
+## Praça de street: patamar alto com quarter no fundo, escada de sete degraus entre duas muretas de granito, rampas de um
+## lado e de outro, caixa central com trilho, borda de granito, barra redonda e quarter na outra ponta.
 func _street() -> void:
 	bound = Vector2(9.4, 18.6)
-	_h = func(x: float, z: float) -> float:
-		var ax := absf(x)
-		var y := 0.0
-		if z < -4.0:
-			y = 1.2
-		elif ax < 2.5 and z < -1.9:
-			y = 1.2 - 0.2 * (floorf((z + 4.0) / 0.35) + 1.0)
-			y = maxf(y, 0.0)
-		elif ax < 3.1 and z < -1.4:
-			y = 1.2
-		elif ax >= 3.1 and z < -0.4:
-			y = 1.2 * (1.0 - smoothstep(0.0, 1.0, (z + 4.0) / 3.6))
-		# mureta ao lado da escada
-		if ax >= 2.5 and ax < 3.1 and z > -4.6 and z < -1.0:
-			y = 1.2 + 0.42 - maxf(0.0, (z + 4.0)) * 0.42
-			y = maxf(y, 0.0)
-		# caixa com rampa dos dois lados
-		var fx := Terrain.ramp(3.6 - ax, 0.0, 1.4)
-		var fz := Terrain.ramp(4.2 - absf(z - 7.0), 0.0, 2.6)
-		y = maxf(y, 0.85 * minf(fx, fz))
-		# borda baixa
-		if x > 5.6 and x < 6.4 and z > 3.0 and z < 9.5:
-			y = maxf(y, 0.38)
-		y += Terrain.quarter(18.6 - z, 2.3, 1.9)
-		y += Terrain.quarter(z + 18.6, 2.1, 1.6)
-		return maxf(y, Terrain.ramp(ax, 8.6, 10.4) * 1.5 + (1.2 if z < -4.0 else 0.0)) if ax > 8.6 else y
-	_base(Vector2(11, 20.6), Color("#c7c2b8"), Color("#a9a59d"))
+	pista = Pista.new(Rect2(-13, -22, 26, 44))
+	var cinza := Color("#b4b1a9")
+	var claro := Color("#c4c1b9")
+	var azul := Color("#25425f")
+	var barro := Color("#b0583c")
+	var granito := Color("#8d8f93")
+	var q := pista
+	q.caixa(-13, 13, -22, -4, 1.2, {"cor": cinza})
+	q.quarter(1, -13, 13, -18.6, -1.0, 2.1, 1.6, {"base": 1.2, "cor": claro})
+	q.caixa(-13, 13, -22, -18.6, 2.8, {"mat": 1, "cor": azul})
+	q.quarter(1, -13, 13, 18.6, 1.0, 2.3, 1.9, {"cor": claro})
+	q.caixa(-13, 13, 18.6, 22, 1.9, {"mat": 1, "cor": azul})
+	for sg: float in [-1.0, 1.0]:
+		var pr := [Vector2(8.6, 0), Vector2(10.4, 1.5), Vector2(13, 1.5)] if sg > 0.0 else [Vector2(-13, 1.5), Vector2(-10.4, 1.5), Vector2(-8.6, 0)]
+		q.perfil(0, -4, 22, pr, {"cor": claro})
+		q.perfil(0, -22, -4, pr.map(func(e: Vector2) -> Vector2: return e + Vector2(0, 1.2)), {"cor": claro, "base": 1.2})
+		# rampa ao lado da escada
+		q.perfil(1, 3.1 if sg > 0.0 else -13.0, 13.0 if sg > 0.0 else -3.1, [Vector2(-4, 1.2), Vector2(-0.4, 0)], {"mat": 1 if sg > 0.0 else 0, "cor": barro if sg > 0.0 else claro})
+		# mureta de granito que desce com a escada
+		var mx := 2.8 * sg
+		q.perfil(1, mx - 0.3, mx + 0.3, [Vector2(-4.7, 1.62), Vector2(-4.0, 1.62), Vector2(-1.55, 0.42), Vector2(-0.9, 0.42)], {"mat": 2, "cor": granito, "chanfro": 0.012})
+	q.escada(-2.5, 2.5, -4, -1.55, 1.2, 0, 7, {"cor": claro, "faixa": Color("#c98a2e")})
+	q.piramide(Rect2(-3.6, 2.8, 7.2, 8.4), Rect2(-2.2, 5.4, 4.4, 3.2), 0.85, {"mat": 1, "cor": azul, "fcor": claro})
+	q.caixa(5.6, 6.4, 3.0, 9.5, 0.38, {"mat": 2, "cor": granito, "chanfro": 0.012})
+	# no patamar: banco comprido de granito e plataforma baixa para empinar
+	q.caixa(-6.35, -5.65, -13.0, -8.4, 1.62, {"mat": 2, "cor": granito, "chanfro": 0.012, "base": 1.2})
+	q.caixa(4.4, 6.8, -13.2, -8.4, 1.38, {"mat": 1, "cor": barro, "base": 1.2})
+	q.fecha()
+	_cerca(cinza)
 	var b := Build.new()
-	_rail(b, Vector3(0, 1.92, -4.4), Vector3(0, 0.62, -1.0), "corrimão")
+	_rail(b, Vector3(0, 1.94, -4.55), Vector3(0, 0.62, -1.0), "corrimão")
 	_rail(b, Vector3(-6.0, 0.42, 3.0), Vector3(-6.0, 0.42, 9.5), "barra")
-	_rail(b, Vector3(6.0, 0.41, 3.0), Vector3(6.0, 0.41, 9.5), "borda", 1.0)
-	_rail(b, Vector3(0, 1.22, 5.2), Vector3(0, 1.22, 8.8), "trilho da caixa")
-	_rail(b, Vector3(2.8, 1.62, -4.5), Vector3(2.8, 0.42, -1.1), "mureta", 1.0)
-	_rail(b, Vector3(-2.8, 1.62, -4.5), Vector3(-2.8, 0.42, -1.1), "mureta", 1.0)
-	_coping(b, [Vector3(-8.6, 1.9, 18.6), Vector3(8.6, 1.9, 18.6)])
-	_coping(b, [Vector3(-8.6, 2.8, -18.6), Vector3(8.6, 2.8, -18.6)])
-	b.color(Hud.CORAL, 0.5)
-	for q: Array in [[5.6, 3.0, 9.5], [6.4, 3.0, 9.5]]:
-		b.box(Vector3(q[0], 0.36, (float(q[1]) + float(q[2])) * 0.5), Vector3(0.05, 0.05, 6.5))
-	b.color(Hud.TEAL, 0.5)
-	for i in 6:
-		b.box(Vector3(0, 1.21 - 0.2 * i, -3.98 + 0.35 * i), Vector3(5.0, 0.03, 0.05))
+	_rail(b, Vector3(0, 1.22, 5.2), Vector3(0, 1.22, 8.8), "trilho da caixa", Color("#cfd2d2"), true)
+	_rail(b, Vector3(6.0, 1.62, -4.4), Vector3(6.0, 0.42, -0.6), "corrimão da rampa", Color("#cfd2d2"), true)
+	rails.append({"a": Vector3(6.0, 0.41, 3.0), "b": Vector3(6.0, 0.41, 9.5), "nome": "borda"})
+	rails.append({"a": Vector3(-6.0, 1.65, -13.0), "b": Vector3(-6.0, 1.65, -8.4), "nome": "borda"})
+	_cantoneira(b, Vector3(6.0, 0.38, 3.0), Vector3(6.0, 0.38, 9.5), 0.8)
+	_cantoneira(b, Vector3(-6.0, 1.62, -13.0), Vector3(-6.0, 1.62, -8.4), 0.7)
+	for sg: float in [-1.0, 1.0]:
+		rails.append({"a": Vector3(2.8 * sg, 1.65, -4.3), "b": Vector3(2.8 * sg, 0.45, -1.4), "nome": "mureta"})
+		_cantoneira(b, Vector3(2.8 * sg, 1.62, -4.0), Vector3(2.8 * sg, 0.42, -1.55), 0.6)
+	_coping(b, [Vector3(-12.9, 1.9, 18.6), Vector3(12.9, 1.9, 18.6)])
+	_coping(b, [Vector3(-12.9, 2.8, -18.6), Vector3(12.9, 2.8, -18.6)])
 	add_child(b.node())
+	var deita := Basis(Vector3.RIGHT, -PI * 0.5)
+	Pista.letra(self, "PODIUM", Transform3D(deita, Vector3(0, 0.853, 7.0)), 0.9, Color(1, 1, 1, 0.70))
+	Pista.letra(self, "JOGOS MUNDIAIS 2028", Transform3D(Basis(Vector3.UP, PI) * deita, Vector3(0, 0.003, 13.6)), 0.95, Color(0.10, 0.18, 0.28, 0.62))
+	Pista.letra(self, "2028", Transform3D(deita, Vector3(0, 1.203, -8.6)), 1.5, Color(0.10, 0.18, 0.28, 0.55))
 	spawn = Vector3(0, 0, -12)
 
 
+## Bowl de park: piscina de cantos redondos com azulejo na borda, espinha no meio e vulcão.
 func _park() -> void:
 	bound = Vector2(9.0, 15.0)
-	_h = func(x: float, z: float) -> float:
-		var d := -Terrain.rbox(Vector2(x, z), Vector2(9.0, 15.0), 5.0)
-		var y := Terrain.quarter(d, 2.6, 2.1)
-		var s := Terrain.rbox(Vector2(x, z + 1.0), Vector2(3.4, 0.35), 0.3)
-		y = maxf(y, Terrain.quarter(s, 1.8, 1.45))
-		var c := Vector2(x + 4.6, z - 7.0).length() - 0.7
-		return maxf(y, Terrain.quarter(c, 1.5, 1.0))
-	_base(Vector2(11.5, 17.5), Color("#8fc3cf"), Color("#74a9b8"))
+	pista = Pista.new(Rect2(-11.5, -17.5, 23, 35))
+	var claro := Color("#c3c5c2")
+	var azul := Color("#2f5d78")
+	pista.contorno(Vector2.ZERO, Vector2(9.0, 15.0), 5.0, 2.6, 2.1, true, {"cor": claro, "azulejo": Color("#2d7f9a"), "tmat": 1, "tcor": azul})
+	pista.contorno(Vector2(0, -1.0), Vector2(3.4, 0.35), 0.3, 1.8, 1.45, false, {"cor": Color("#c2b7a4"), "tmat": 1, "tcor": azul})
+	pista.contorno(Vector2(-4.6, 7.0), Vector2(0.7, 0.7), 0.7, 1.5, 1.0, false, {"cor": Color("#c2b7a4"), "tmat": 1, "tcor": Color("#b0583c")})
+	pista.fecha()
+	_cerca(claro)
 	var b := Build.new()
 	var o: Array = []
 	for i in 72:
@@ -249,41 +285,49 @@ func _park() -> void:
 			else:
 				hi = mid
 		o.append(Vector3(dir.x * lo, 2.12, dir.y * lo))
-	_coping(b, o, true)
-	for sg: float in [-1.0, 1.0]:
-		_coping(b, [Vector3(-3.4, 1.47, -1.0 + 0.35 * sg), Vector3(3.4, 1.47, -1.0 + 0.35 * sg)])
+	_coping(b, Pista.volta(Vector2.ZERO, Vector2(9, 15), 5.0, 20).slice(0, -1).map(func(e: Array) -> Vector3: return Vector3(e[0].x, 2.1, e[0].y)), true)
+	_coping(b, Pista.volta(Vector2(0, -1.0), Vector2(3.4, 0.35), 0.3, 8).slice(0, -1).map(func(e: Array) -> Vector3: return Vector3(e[0].x, 1.45, e[0].y)), true)
+	_coping(b, Pista.volta(Vector2(-4.6, 7.0), Vector2(0.7, 0.7), 0.7, 8).slice(0, -1).map(func(e: Array) -> Vector3: return Vector3(e[0].x, 1.0, e[0].y)), true)
 	add_child(b.node())
+	Pista.letra(self, "PODIUM", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.003, 7.4)), 1.7, Color(0.13, 0.32, 0.44, 0.75))
+	Pista.letra(self, "JOGOS MUNDIAIS 2028", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.003, 9.1)), 0.62, Color(0.13, 0.32, 0.44, 0.70))
 	for i in o.size():
 		rails.append({"a": o[i], "b": o[(i + 1) % o.size()], "nome": "borda", "liga": true})
 	rails.append({"a": Vector3(-3.4, 1.5, -1.0), "b": Vector3(3.4, 1.5, -1.0), "nome": "crista"})
 	spawn = Vector3(0, 0, -11)
 
 
+## Pista de BMX em chapa de madeira pintada: quarters nas pontas, caixa curva no meio, espinha à direita e parede à esquerda.
 func _bmx() -> void:
 	bound = Vector2(12.0, 21.0)
-	_h = func(x: float, z: float) -> float:
-		var ax := absf(x)
-		var y := Terrain.quarter(21.0 - absf(z), 3.0, 2.5)
-		# caixa central: subida, vão e recepção
-		if ax < 3.2:
-			var u := absf(z)
-			if u < 6.4:
-				var k := Terrain.ramp(6.4 - u, 0.0, 4.4)
-				y = maxf(y, 1.75 * k * k * (1.6 - 0.6 * k))
-		# espinha à direita, meio cano à esquerda
-		if x > 5.0:
-			var s := Terrain.rbox(Vector2(x - 8.5, z), Vector2(3.2, 0.3), 0.3)
-			y = maxf(y, Terrain.quarter(s, 2.3, 1.8))
-		return maxf(y, Terrain.quarter(12.0 + x, 2.6, 2.0))
-	_base(Vector2(14.0, 23.6), Color("#d9b98f"), Color("#c39f73"))
+	pista = Pista.new(Rect2(-14, -23.6, 28, 47.2))
+	var claro := Color("#c9b79a")
+	var azul := Color("#25425f")
+	var barro := Color("#b0583c")
+	for sg: float in [-1.0, 1.0]:
+		pista.quarter(1, -14, 14, 21.0 * sg, sg, 3.0, 2.5, {"cor": claro})
+		pista.caixa(-14, 14, 21.0 if sg > 0.0 else -23.6, 23.6 if sg > 0.0 else -21.0, 2.5, {"mat": 1, "cor": azul})
+	pista.quarter(0, -23.6, 23.6, -12.0, -1.0, 2.6, 2.0, {"cor": claro})
+	pista.caixa(-14, -12, -23.6, 23.6, 2.0, {"mat": 1, "cor": azul})
+	# caixa central: subida curva, vão plano e recepção
+	var pts: Array = []
+	for i in 33:
+		var z := lerpf(-6.4, 6.4, i / 32.0)
+		var k := Terrain.ramp(6.4 - absf(z), 0.0, 4.4)
+		pts.append(Vector2(z, 1.75 * k * k * (1.6 - 0.6 * k)))
+	pista.perfil(1, -3.2, 3.2, pts, {"cor": claro, "lcor": azul, "lmat": 1})
+	pista.contorno(Vector2(8.5, 0), Vector2(3.2, 0.3), 0.3, 2.3, 1.8, false, {"cor": claro, "tmat": 1, "tcor": azul})
+	pista.fecha()
+	_cerca(Color("#b8b3a8"))
 	var b := Build.new()
 	for sg: float in [-1.0, 1.0]:
-		_coping(b, [Vector3(-12, 2.52, 21.0 * sg), Vector3(14, 2.52, 21.0 * sg)])
-		_coping(b, [Vector3(5.4, 1.82, 0.3 * sg), Vector3(11.6, 1.82, 0.3 * sg)])
-		b.color(Hud.CORAL, 0.6)
-		b.box(Vector3(0, 1.76, 2.0 * sg), Vector3(6.4, 0.03, 0.12))
-	_coping(b, [Vector3(-12, 2.02, -21), Vector3(-12, 2.02, 21)])
+		_coping(b, [Vector3(-12, 2.5, 21.0 * sg), Vector3(14, 2.5, 21.0 * sg)])
+		b.color(barro, 0.6).mat("metal_pintado")
+		b.box(Vector3(0, 1.752, 2.0 * sg), Vector3(6.4, 0.012, 0.10))
+	_coping(b, Pista.volta(Vector2(8.5, 0), Vector2(3.2, 0.3), 0.3, 8).slice(0, -1).map(func(e: Array) -> Vector3: return Vector3(e[0].x, 1.8, e[0].y)), true)
+	_coping(b, [Vector3(-12, 2.0, -21), Vector3(-12, 2.0, 21)])
 	add_child(b.node())
+	Pista.letra(self, "PODIUM", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 1.753, 0)), 1.5, Color(0.12, 0.20, 0.30, 0.75))
 	spawn = Vector3(0, 0, -15)
 
 
@@ -326,10 +370,17 @@ func _deck(c: Color, c2: Color) -> Node3D:
 				var r: Vector3 = verts[q+1 if i==0 else q]
 				b.quad(l,l+drop,r+drop,r)
 		prev = verts
-	for z: float in [-0.207,0.207]:
+	var raiz := Node3D.new()
+	var shape := b.node()
+	shape.name = "Shape"
+	raiz.add_child(shape)
+	for i in 2:
+		var z := 0.0
+		var fora := -1.0 if i == 0 else 1.0
+		b = Build.new()
 		b.color("#9ba1a7",0.39).mat("metal_escovado")
 		b.box(Vector3(0,0.087,z),Vector3(0.056,0.012,0.069))
-		b.cyl(Vector3(0,0.085,z+0.023*signf(z)),Vector3(0,0.030,z),0.011,12)
+		b.cyl(Vector3(0,0.085,z+0.023*fora),Vector3(0,0.030,z),0.011,12)
 		b.tube([Vector3(-0.077,0.029,z),Vector3(0,0.034,z),Vector3(0.077,0.029,z)],[0.010,0.017,0.010],12)
 		b.color(c2,0.57).mat("vinil")
 		b.cyl(Vector3(0,0.046,z),Vector3(0,0.066,z),0.014,16)
@@ -349,7 +400,11 @@ func _deck(c: Color, c2: Color) -> Node3D:
 			b.cyl(hub+axle*0.014,hub+axle*0.016,0.011,18)
 			b.color("#b3b9ba",0.24).mat("metal_escovado")
 			b.cyl(hub+axle*0.015,hub+axle*0.021,0.0065,6)
-	return b.node()
+		var eixo := b.node()
+		eixo.name = "Eixo%d" % i
+		eixo.position.z = 0.207 * fora
+		raiz.add_child(eixo)
+	return raiz
 
 
 func _spawn() -> void:
@@ -382,7 +437,6 @@ func _begin(i: int) -> void:
 	switch = false
 	push_t = 0.0
 	push_weight = 0.0
-	push_phase = 0.0
 	compression = 0.0
 	rebound = 0.0
 	pop_buffer = 0.0
@@ -423,14 +477,16 @@ func _tick(dt: float) -> void:
 			board_p += board_v * dt
 			board_p.y = H(board_p.x, board_p.z) + 0.05
 			board_roll += board_v.length() * dt * 3.4
-			if fall_stage == 0 and mt > (0.95 if fall_fast else 1.15):
+			if fall_stage == 0 and mt > (0.90 if fall_fast else 1.15):
 				fall_stage = 1
 				if draw_anim:
 					A().play("agachado", {"blend": 0.35})
-			if mt > 2.0 and acting:
-				_spawn()
-				mode = "chao"
-				mt = 0.0
+			if mt > (0.95 if fall_fast else 1.30):
+				# o skate volta rolando para os pés de quem se levanta
+				board_v = Vector3.ZERO
+				board_p = board_p.lerp(p, 1.0 - exp(-dt * 9.0))
+			if mt > (1.35 if fall_fast else 1.80) and acting:
+				_levanta()
 		"fim":
 			_ground(dt)
 	_bounds()
@@ -438,6 +494,23 @@ func _tick(dt: float) -> void:
 	var sp := v.length()
 	Sfx.loop("rola_skate" if not bmx else "roda", (0.12 + 0.07 * sp) if mode in ["chao", "fim"] and sp > 0.6 else 0.0, 0.7 + sp * 0.05)
 	Sfx.loop("corrimao", 0.8 if mode == "trilho" else 0.0, 1.0)
+
+
+## De pé onde caiu, embalando no rumo em que vinha; perto do fim da pista, de volta para o meio.
+func _levanta() -> void:
+	var rumo := Vector3(sin(yaw), 0, cos(yaw))
+	if absf(p.z) > bound.y - 5.5 or absf(p.x) > bound.x - 1.0:
+		rumo = Vector3(-p.x * 0.5, 0, -signf(p.z) * 6.0).normalized()
+	v = rumo * 2.8
+	yaw = atan2(v.x, v.z)
+	fw = rumo
+	up = pista.normal(p.x, p.z)
+	n = up
+	p.y = H(p.x, p.z)
+	crouch = 0.75
+	switch = false
+	mode = "chao"
+	mt = 0.0
 
 
 func _bounds() -> void:
@@ -461,7 +534,7 @@ func _ground(dt: float) -> void:
 			_wipe("TESTE")
 			return
 		_dbg_fall = maxf(_dbg_fall, 0.0)
-	n = Terrain.normal(_h, p.x, p.z)
+	n = pista.normal(p.x, p.z)
 	var sp := v.length()
 	var steer := 0.0 if stop else -Ctl.dir.x
 	# Curva pelo peso nos eixos. A velocidade limita o quanto dá para
@@ -533,7 +606,7 @@ func _ground(dt: float) -> void:
 		_launch(false)
 		return
 	p = Vector3(q.x, h, q.z)
-	var n2 := Terrain.normal(_h, p.x, p.z)
+	var n2 := pista.normal(p.x, p.z)
 	var s2 := v.length()
 	v = v - n2 * v.dot(n2)
 	if v.length() > 0.05:
@@ -586,6 +659,7 @@ func _launch(jump: bool) -> void:
 		var out := Vector3(-n.x, 0, -n.z).normalized()
 		v -= out * (v.dot(out) + 0.55)
 		p -= out * 0.10
+	estalo = jump and not steep
 	mode = "ar"
 	mt = 0.0
 	spin = 0.0
@@ -633,7 +707,12 @@ func _air(dt: float) -> void:
 		spin_v = move_toward(spin_v, 0.0, 2300.0 * dt)
 		crouch = lerpf(crouch,0.86,1.0-exp(-12.0*dt))
 	else:
-		spin_v = lerpf(spin_v, -Ctl.dir.x * (430.0 if not bmx else 360.0), 1.0 - exp(-dt * 9.0))
+		var pede := -Ctl.dir.x * (430.0 if not bmx else 360.0)
+		if absf(Ctl.dir.x) < 0.2:
+			# soltou: o corpo assenta na meia volta mais próxima em vez de parar de lado
+			var meia := roundf((spin + spin_v * 0.10) / 180.0) * 180.0
+			pede = clampf((meia - spin) * 7.0, -240.0, 240.0)
+		spin_v = lerpf(spin_v, pede, 1.0 - exp(-dt * 9.0))
 	spin += spin_v * dt
 	if not clean_catch and flip.is_empty() and (Ctl.hit("x") or pop_buffer>0.0):
 		var trick := pop_key if pop_buffer>0.0 else _key()+("+" if Ctl.held("l") and not bmx else "")
@@ -747,6 +826,7 @@ func _grind(dt: float) -> void:
 	if off or Ctl.hit("a") or absf(s) < 0.6 or rail_t > 2.2:
 		air_parts.append(["%s na %s" % [rail["nome"], r["nome"]] if str(r["nome"]) in ["barra", "borda", "mureta", "crista"] else "%s no %s" % [rail["nome"], r["nome"]], float(rail["pts"]) + 7.0 * minf(rail_t, 1.4)])
 		var jumped := Ctl.hit("a")
+		estalo = jumped
 		v.y = 2.3 if jumped else 0.9
 		if r.has("liga"):
 			var c := Vector3(-p.x, 0, -p.z).normalized()
@@ -764,7 +844,7 @@ func _grind(dt: float) -> void:
 
 
 func _land() -> void:
-	n = Terrain.normal(_h, p.x, p.z)
+	n = pista.normal(p.x, p.z)
 	var hit := -v.dot(n)
 	if clean_catch:
 		hit *= 0.89
@@ -858,15 +938,40 @@ func _bank() -> void:
 	total += pts
 	note("%s %.1f" % [name, pts])
 	if acting:
-		hud.pop("%s  +%s" % [name.to_upper(), Sport.num(pts, 1)], Hud.GOLD if pts > 14.0 else Hud.WHITE)
+		fechada = {"nome": name, "pts": pts, "t": t}
+		if pts > 14.0:
+			Ctl.rumble(0.35, 0.0, 0.09)
 		if pts > 12.0:
 			cheer(clampf(pts / 26.0, 0.5, 0.95))
 		if best_trick:
 			_close()
 
 
+## Quanto a sequência aberta já vale, antes de altura e limpeza.
+func parcial() -> float:
+	var pts := 0.0
+	for q: Array in air_parts:
+		pts += float(q[1]) * pow(0.72, int(used.get(q[0], 0)))
+	var n_p := air_parts.size()
+	if mode == "trilho":
+		pts += float(rail["pts"]) + 7.0 * minf(rail_t, 1.4)
+		n_p += 1
+	elif not man.is_empty():
+		pts += 2.0 + 5.0 * minf(float(man["t"]), 2.0)
+		n_p += 1
+	elif not flip.is_empty():
+		pts += float(flip["pts"]) * clampf(float(flip["t"]) / float(flip["dur"]), 0.0, 1.0)
+		n_p += 1
+	elif not grab.is_empty():
+		pts += 3.0 + 6.0 * minf(float(grab["t"]), 1.0)
+		n_p += 1
+	if mode == "ar" and absf(spin) > 60.0:
+		pts += absf(spin) / 60.0
+	return pts * (1.0 + 0.16 * maxi(0, n_p - 1))
+
+
 func score() -> float:
-	return clampf(100.0 * (1.0 - exp(-total / (24.0 if best_trick else float({"rua": 135.0, "park": 145.0, "bmx": 84.0}[tipo])))), 0.0, 99.5)
+	return clampf(100.0 * (1.0 - exp(-total / (24.0 if best_trick else float({"rua": 140.0, "park": 182.0, "bmx": 82.0}[tipo])))), 0.0, 99.5)
 
 
 func _close() -> void:
@@ -981,9 +1086,6 @@ func _place(dt: float) -> void:
 		B = B * Basis(Vector3.UP,PI)
 	if spin != 0.0:
 		B = B * Basis(Vector3.UP, deg_to_rad(spin))
-	B = B * Basis(Vector3.BACK, lean * 0.16 * (1.0 if mode == "chao" else 0.0))
-	if mode == "trilho":
-		B = B * Basis(Vector3.BACK, -bal * 0.30)
 	if mode == "caiu":
 		a.transform = Transform3D(Basis(Vector3.UP, yaw), p)
 		board.position = board_p
@@ -991,6 +1093,18 @@ func _place(dt: float) -> void:
 		var bk := clampf(board_v.length() / 2.0, 0.0, 1.0)
 		board.rotation = Vector3(0, yaw + board_roll * 0.6, lerpf(1.4 if bmx else PI, (1.4 if bmx else PI) + sin(board_roll * 2.0) * 1.2, bk))
 		return
+	if not bmx:
+		board.transform = corpo.tabua(self, B)
+		# o corpo cai para dentro da curva; as rodas ficam no chão e é o eixo que esterça
+		var cai := lean * (0.12 + 0.022 * minf(v.length(), 9.0)) if mode in ["chao", "fim"] else 0.0
+		if mode == "trilho":
+			cai = -bal * 0.30
+		a.transform = Transform3D(B * Basis(Vector3.BACK, cai), p)
+		_molas(lean if mode in ["chao", "fim"] else 0.0)
+		if draw_anim:
+			_skate_pose(a, dt)
+		return
+	B = B * Basis(Vector3.BACK, lean * 0.16 * (1.0 if mode == "chao" else 0.0))
 	var bb := B
 	var bp := p
 	var rider := B
@@ -1000,168 +1114,31 @@ func _place(dt: float) -> void:
 		var e := smoothstep(0.0, 1.0, u)
 		hop = sin(PI * u)
 		var kk: String = flip["k"]
-		if bmx:
-			match kk:
-				"u", "d":
-					var R := Basis(Vector3.RIGHT, TAU * e * (1.0 if kk == "u" else -1.0))
-					bb = B * R
-					rider = bb
-					bp = p + B * (Vector3(0, 0.75, 0) - R * Vector3(0, 0.75, 0))
-				"l":
-					bb = B * Basis(Vector3.UP, sin(TAU * u) * 0.5)
-				_:
-					bb = B * Basis(Vector3.UP, TAU * e)
-		else:
-			match kk:
-				"+","l+","r+","u+","d+":
-					var tech: Array = TECH[kk.trim_suffix("+")]
-					var angle := TAU * smoothstep(0.02,0.96,u)
-					bb = B * Basis(Vector3.UP,float(tech[3])*angle)*Basis(Vector3.BACK,float(tech[4])*angle)
-				"r": bb = B * Basis(Vector3.UP, PI * e)
-				"d": bb = B * Basis(Vector3.UP, TAU * e) * Basis(Vector3.BACK, TAU * e)
-				"u": bb = B * Basis(Vector3.UP, PI * e) * Basis(Vector3.BACK, TAU * e)
-				"l": bb = B * Basis(Vector3.BACK, -TAU * e)
-				_: bb = B * Basis(Vector3.BACK, TAU * e)
-			bp = p + up * 0.17 * hop
-	if mode == "ar" and not bmx and flip.is_empty():
-		# batida do tail: o bico sobe primeiro e o pé da frente nivela a tábua
-		var pk := clampf(1.0 - mt * 3.6, 0.0, 1.0) if not vert else 0.0
-		bb = bb * Basis(Vector3.RIGHT, -0.50 * pk)
-		bp += up * 0.12 * pk
-	elif mode == "trilho":
-		bb = bb * Basis(Vector3.RIGHT, float(rail["inc"]))
-	elif not man.is_empty():
-		var inc := 0.24 + 0.14 * float(man["bal"])
-		bb = bb * Basis(Vector3.RIGHT, -inc)
-		bp += up * sin(inc) * 0.21
-	if not bmx and not grab.is_empty():
-		var reach := smoothstep(0.0,0.22,float(grab.t))
-		var tilt := float({"Method":0.67,"Japan":-0.47,"Crail":-0.24}.get(grab.nome,0.0))
-		bb = bb * Basis(Vector3.BACK,tilt*reach)
-		bp += up * (0.08+0.14*absf(tilt))*reach
+		match kk:
+			"u", "d":
+				var R := Basis(Vector3.RIGHT, TAU * e * (1.0 if kk == "u" else -1.0))
+				bb = B * R
+				rider = bb
+				bp = p + B * (Vector3(0, 0.75, 0) - R * Vector3(0, 0.75, 0))
+			"l":
+				bb = B * Basis(Vector3.UP, sin(TAU * u) * 0.5)
+			_:
+				bb = B * Basis(Vector3.UP, TAU * e)
 	board.transform = Transform3D(bb, bp)
-	a.transform = Transform3D(rider, bp if bmx else p)
-	if not draw_anim:
-		return
-	if bmx:
+	a.transform = Transform3D(rider, bp)
+	if draw_anim:
 		_bike_pose(a, dt, hop)
-	else:
-		_skate_pose(a, dt, hop)
 
 
-func _skate_pose(a: Athlete, dt: float, hop: float) -> void:
-	var r := STANCE.duplicate()
-	var k := a.hip_h / 0.95
-	var lo := clampf(crouch, 0, 1)
-	var air := 1.0 if mode == "ar" else 0.0
-	var pushing := push_t > 0.065 and mode == "chao" and lo < 0.29 and man.is_empty() and not switch
-	if pushing and push_weight <= 0.0:
-		push_phase = 0.77
-	push_weight = move_toward(push_weight, 1.0 if pushing else 0.0, dt * (5.8 if pushing else 7.4))
-	if mode != "chao":
-		push_weight = 0.0
-	var load := smoothstep(0.0, 0.10, compression)
-	# Solta os dedos em voo. O cotovelo acompanha a transferência
-	# lateral sem dobrar para dentro do peito no pouso.
-	r.open_hands = lerpf(-0.37, 0.52, maxf(air, load))
-	r.hrp = Vector3(-0.51, -0.76, 0.78)
-	r.hlp = Vector3(-0.67, -0.62, -0.81)
-	a.grip = [0.19, 0.19]
-	r["hip"] = Vector3(-0.04, lerpf(0.88, 0.56, lo) + 0.10 * air + 0.06 * hop, 0)
-	r["spine"] = Vector3(lerpf(14, 42, lo), -22 + lean * 14.0, 0)
-	var arm := 0.18 * air + 0.10 * lean
-	var arc := sin(PI * clampf(mt / 0.78, 0, 1)) * air
-	r["hr"] = Vector3(0.16 + 0.13 * hop, lerpf(1.10, 0.86, lo) + arm + 0.26 * arc, 0.56 + 0.13 * arc)
-	r["hl"] = Vector3(-0.13 + 0.12 * arc, lerpf(1.12, 0.94, lo) + arm + 0.14 * air - 0.11 * hop, -0.56 - 0.18 * arc)
-	for q: String in ["hip", "hr", "hl"]:
-		r[q] = (r[q] as Vector3) * k
-	var lift := 0.24 * hop
-	# o pé fica onde a tábua está, inclinada ou não; no giro ele solta, chuta a borda e espera a tábua voltar
-	var rel := a.transform.affine_inverse() * board.transform
-	var on := 1.0 - smoothstep(0.0, 0.25, hop)
-	if not flip.is_empty() and fposmod(float(flip.t)/float(flip.dur),1.0)>0.50:
-		# A tábua é quase simétrica. Após um shove-it de meia volta os pés
-		# voltam na posição de contato oposta sobre a madeira.
-		if str(flip.k) in ["l+","r+","r","u"]:
-			rel.basis *= Basis(Vector3.UP,PI)
-	var front_foot := Vector3(0.0, 0.19 + lift + 0.05 * air, 0.23)
-	var back_foot := Vector3(0.0, 0.19 + lift, -0.27)
-	if hop > 0.0 and not flip.is_empty():
-		var u := float(flip["t"]) / float(flip["dur"])
-		var kick := sin(PI * clampf(u / 0.45, 0.0, 1.0))
-		var sd: float = {"l": 1.0, "l+":1.0, "u+":1.0, "r": 0.0, "d+":0.0}.get(str(flip["k"]), -1.0)
-		front_foot += Vector3(0.20 * sd * kick, 0.04 * kick, 0.16 * kick)
-		back_foot += Vector3(-0.10 * sd * kick if str(flip["k"]) != "l" else 0.0, 0.05 * kick, 0.0)
-	# O centro da sola fica sobre a lixa. A base de cada pé acompanha
-	# a inclinação do shape e se solta durante o giro da prancha.
+## Tábua inclina sobre as borrachas e os eixos esterçam para lados opostos.
+func _molas(l: float) -> void:
+	(board.get_node("Shape") as Node3D).rotation.z = l * 0.15
 	for i in 2:
-		var foot := "fl" if i == 0 else "fr"
-		var facing: Vector3 = r[foot + "f"]
-		var ankle: Vector3 = a.gp[Athlete.Bn.PE_E if i == 0 else Athlete.Bn.PE_D]
-		var across := facing.normalized()
-		var support := Vector3(0, 0.113 + ankle.y, -0.256 if i == 0 else 0.225) - across * 0.048 * k
-		r[foot] = (back_foot if i == 0 else front_foot).lerp(rel * support, on)
-		r[foot + "f"] = across.lerp(rel.basis * across, on).normalized()
-		r[foot + "n"] = Vector3.DOWN.lerp(-rel.basis.y, on).normalized()
-	if not man.is_empty():
-		var mb := float(man["bal"])
-		r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.10, -0.13 - 0.05 * mb)
-		r["hr"] = Vector3(0.40, 1.22 + 0.12 * mb, 0.50) * k
-		r["hl"] = Vector3(-0.40, 1.22 - 0.12 * mb, -0.50) * k
-	elif mode == "trilho":
-		r["hr"] = Vector3(0.30, 1.22 + 0.25 * bal, 0.62) * k
-		r["hl"] = Vector3(-0.30, 1.22 - 0.25 * bal, -0.62) * k
-	if not grab.is_empty():
-		var g: Array = HANDS[grab.nome]
-		var reach := smoothstep(0.0,0.20,float(grab.t))
-		r[g[0]] = (r[g[0]] as Vector3).lerp(rel * (g[1] as Vector3),reach)
-		a.grip[0 if g[0] == "hl" else 1] = lerpf(0.19, 0.84, reach)
-		r.hip = (r.hip as Vector3).lerp(Vector3(-0.04,0.57,0.0)*k,reach)
-		var twist := float({"Crail":-58.0,"Method":12.0,"Japan":-33.0}.get(grab.nome,-20.0))
-		r.spine = (r.spine as Vector3).lerp(Vector3(49,twist,lean*14.0),reach)
-		if grab.nome == "Benihana":
-			r.fl = (r.fl as Vector3).lerp(Vector3(-0.18,0.51,-0.83),reach)
-			r.hl = (r.hl as Vector3).lerp(Vector3(0.0,0.24,-0.30),reach)
-		elif grab.nome in ["Method","Japan"]:
-			r.hl = (r.hl as Vector3).lerp(Vector3(-0.34,1.34,-0.28)*k,reach)
-	elif push_weight > 0.0 and mode == "chao" and man.is_empty():
-		# remada: o pé de trás desce e empurra o chão
-		var cadence := clampf(0.95 + 0.068 * v.length(), 0.96, 1.47)
-		push_phase = fposmod(push_phase + dt * cadence, 1.0)
-		var c := push_phase
-		# No apoio a sola acompanha a velocidade do chão. No retorno,
-		# o joelho se recolhe antes de o pé passar à frente do quadril.
-		var travel := minf(0.91 * k, 0.50 * v.length() / cadence)
-		var ground := clampf(cadence * travel / maxf(v.length(), 0.1), 0.08, 0.50)
-		var lift_t := clampf((c-ground)/(1.0-ground),0.0,1.0)
-		var z := (0.36 - (c / ground if c < ground else 1.0 - smoothstep(0.0, 1.0, lift_t))) * travel
-		var recovery := sin(PI * lift_t)
-		var ankle: Vector3 = a.gp[Athlete.Bn.PE_E]
-		var y := ankle.y + 0.215 * k * recovery
-		var cycle := sin(TAU * c)
-		var pitch := -0.27 * smoothstep(0.0, 0.24, lift_t) * (1.0 - smoothstep(0.43, 0.95, lift_t))
-		var stroke := {
-			"rot":Vector3(7.0, 31.0 + 5.0 * cycle, 0.0),
-			"spine":Vector3(22.0 + 4.0 * recovery, -17.0 - 9.0 * cycle, 3.0 * cycle),
-			"head":Vector3(-15, -9, 0),
-			"hip":Vector3(-0.015, 0.77 + 0.031 * recovery, 0.046 + 0.07 * z) * k,
-			"fr":Vector3(0, (r.fr as Vector3).y, 0.155), "frf":Vector3(0.21, 0, 1), "frp":Vector3(0.14, 0.2, 1),
-			"fl":Vector3(0.224 + recovery * 0.048, y, z), "flf":Vector3(0.04, pitch, 1), "flp":Vector3(0.26, 0.2, 1),
-			"hr":Vector3(-0.32, 0.97 + 0.11 * cycle, 0.16 - 0.39 * z) * k,
-			"hl":Vector3(0.41, 0.95 - 0.09 * cycle, 0.1 + 0.41 * z) * k,
-			"hrp":Vector3(-0.7, -0.5, -0.7), "hlp":Vector3(0.76, -0.44, -0.72)}
-		var blend := smoothstep(0.0, 1.0, push_weight)
-		for key: String in stroke:
-			r[key] = (r[key] as Vector3).lerp(stroke[key], blend)
-		# Levanta a sola ao cruzar a borda, tanto na saída quanto no retorno.
-		r.fl.y += 0.125 * sin(PI * blend)
-	r.hip += Vector3(lean*0.08,-compression,-compression*0.4)
-	r.spine += Vector3(compression*85.0, -clampf(spin_v*0.045,-16.0,16.0), -lean*10.0)
-	r.hl += Vector3(-lean*0.06, compression*1.2+lean*0.12,0.0)
-	r.hr += Vector3(-lean*0.06, compression*1.2-lean*0.12,0.0)
-	if switch:
-		r.head = Vector3(-7,54,0)
-	a.set_rig(r, 0.075 if mode=="ar" else 0.12)
+		(board.get_node("Eixo%d" % i) as Node3D).rotation.y = l * (-0.14 if i == 1 else 0.14)
+
+
+func _skate_pose(a: Athlete, dt: float, _hop := 0.0) -> void:
+	corpo.pose(self, a, dt)
 
 
 func _bike_pose(a: Athlete, dt: float, hop: float) -> void:
@@ -1218,15 +1195,35 @@ func _intro_cam(u: float) -> void:
 	cam.to(Vector3(lerpf(12, 7, u), lerpf(8, 3.6, u), lerpf(bound.y, 2.0, u)), Vector3(0, 0.9, lerpf(0, -8, u)), 46, 2.5)
 
 
+## Câmera de perseguição: baixa, perto e aberta, um pouco de lado para mostrar a tábua. Abre com a velocidade, abaixa na
+## rampa para o voo crescer na tela e só dá a volta quando o atleta volta.
 func step(dt: float) -> void:
 	if phase != "intro":
 		var h := Vector2(v.x, v.z)
-		if h.length() > 1.6 and mode != "caiu":
-			cam_yaw = lerp_angle(cam_yaw, atan2(h.x, h.y), 1.0 - exp(-dt * (2.6 if mode == "chao" else 1.2)))
+		var sp := v.length()
+		if h.length() > 1.4 and mode != "caiu":
+			var alvo := atan2(h.x, h.y)
+			var volta := absf(angle_difference(cam_yaw, alvo))
+			var taxa := 3.0 if mode != "ar" else (0.5 if not vert else (4.0 if v.y < 0.5 else 0.3))
+			if mode == "chao" and volta > 1.7:
+				taxa = 4.6
+			cam_gira = lerpf(cam_gira, taxa, 1.0 - exp(-dt * 6.0))
+			cam_yaw = lerp_angle(cam_yaw, alvo, 1.0 - exp(-dt * cam_gira))
 		var d := Vector3(sin(cam_yaw), 0, cos(cam_yaw))
-		var c := p - d * (4.4 if not bmx else 5.4) + Vector3.UP * 1.9
-		c.y = maxf(c.y, H(clampf(c.x, -bound.x - 1.5, bound.x + 1.5), clampf(c.z, -bound.y - 1.5, bound.y + 1.5)) + 1.0)
-		cam.to(c, p + d * 0.9 + Vector3.UP * 0.85, 54, 6.0)
+		var x := Vector3.UP.cross(d)
+		var longe := (2.55 if not bmx else 3.3) + (0.5 if mode == "ar" else 0.0)
+		var alt := 1.45 if not bmx else 1.75
+		if mode == "ar":
+			alt = 1.15
+		var c := p - d * longe + x * 0.42 + Vector3.UP * alt
+		var lx := pista.lim.end.x + 0.6
+		var lz := pista.lim.end.y + 0.6
+		c.x = clampf(c.x, -lx, lx)
+		c.z = clampf(c.z, -lz, lz)
+		var chao := maxf(H(c.x, c.z), maxf(H(c.x + d.x * 0.7, c.z + d.z * 0.7), H(c.x - d.x * 0.5, c.z - d.z * 0.5)))
+		c.y = maxf(c.y, chao + 0.62)
+		var lente := (62.0 if not bmx else 58.0) + 7.0 * smoothstep(4.0, 10.0, sp)
+		cam.to(c, p + d * (1.5 if mode != "ar" else 0.7) + x * 0.10 + Vector3.UP * (0.78 if mode != "ar" else 0.70), lente, 6.5)
 	super.step(dt)
 
 
@@ -1237,40 +1234,16 @@ func _chase() -> Array:
 func _hud(h: Hud) -> void:
 	if phase == "intro":
 		return
-	draw_board(h)
 	if phase != "play" or not acting:
+		# entre as voltas: classificação e o que entrou na nota
+		draw_board(h)
+		for i in mini(moves.size(), 6):
+			var m: Dictionary = moves[moves.size() - 1 - i]
+			h.text(Vector2(h.W - 60, h.H * 0.46 + i * 32), "%s  %s" % [m["nome"], Sport.num(float(m["nota"]), 1)], 23, Color(Hud.WHITE, 1.0 - i * 0.12), "texto_forte", 1, 5)
 		return
-	h.clock("%d" % int(ceilf(maxf(clock, 0.0))), "Nota %s" % Sport.num(score(), 1), h.W * 0.5)
-	if link_time > 0.0:
-		h.text(Vector2(64,h.H-212), "LINHA  ×%d" % line_size, 23, Hud.GOLD, "destaque", -1, 5)
-		h.bar(Rect2(64,h.H-188,182,7), link_time / 2.4, Hud.GOLD)
-	if mode == "ar":
-		var label := str(flip.get("nome", grab.get("nome", "No ar")))
-		var good := landing <= byd(0.32,0.24,0.17) and grab.is_empty()
-		var landing_tip := "{r} firmar" if not clean_catch else "Recepção preparada"
-		h.hint("%s   ·   %d°   ·   %s s   ·   %s" % [label, roundi(absf(spin)), Sport.num(landing,2), landing_tip],h.H-113,23)
-		h.bar(Rect2(h.W*0.5-123,h.H-90,246,7),clampf(1.0-landing,0.0,1.0),Hud.TEAL if good else Hud.GOLD)
-	for i in mini(moves.size(), 6):
-		var m: Dictionary = moves[moves.size() - 1 - i]
-		h.text(Vector2(h.W - 60, h.H * 0.46 + i * 30), "%s  %s" % [m["nome"], Sport.num(float(m["nota"]), 1)], 22, Color(Hud.WHITE, 1.0 - i * 0.14), "texto_forte", 1, 5)
-	if mode == "trilho":
-		h.hint("{left}{right} equilibra  ·  {a} salta para sair", h.H - 52, 24)
-	elif not man.is_empty():
-		h.hint("{up}{down} equilibra  ·  segure {b}  ·  {a} salta e continua a sequência", h.H - 52, 24)
-	elif mode == "ar":
-		h.hint("{left}{right} gira  ·  {x} manobra  ·  segure {y} agarra%s" % ("" if bmx else "  ·  {l} técnica  {b} trilho"), h.H - 52, 24)
-	else:
-		h.hint("{left}{right} vira  ·  segure e solte {a} para saltar" + ("" if bmx else "  ·  {b} empina; no ar, encaixa no trilho"), h.H - 52, 24)
-	var e: Variant = bal if mode == "trilho" else (float(man["bal"]) if not man.is_empty() else null)
-	if e != null:
-		# barra de equilíbrio: de lado no trilho, para a frente e para trás na empinada
-		var bx := Vector2(h.W * 0.5, h.H - 150)
-		var bad := absf(float(e)) > 0.65
-		h.bar(Rect2(bx.x - 130, bx.y, 260, 10), 0.0, Hud.TEAL)
-		h.draw_circle(bx + Vector2(clampf(float(e), -1, 1) * 130, 5), 11, Hud.CORAL if bad else Hud.TEAL, true, -1, true)
-		h.text(bx + Vector2(0, -16), "Equilíbrio", 22, Hud.WHITE, "texto_forte", 0, 5)
-	if charge > 0.05 and mode == "chao":
-		h.bar(Rect2(h.W * 0.5 - 110, h.H - 118, 220, 12), charge, Hud.GOLD)
+	h.clock("%d" % int(ceilf(maxf(clock, 0.0))), "", h.W * 0.5 + 55.0)
+	PlacarSkate.desenha(h, self, clampf(t - _hud_t, 0.0, 0.1))
+	_hud_t = t
 
 
 func _time_left() -> float:
