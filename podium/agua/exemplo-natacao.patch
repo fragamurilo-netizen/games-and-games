@@ -1,0 +1,101 @@
+diff --git a/podium/scripts/sports/swim.gd b/podium/scripts/sports/swim.gd
+index 7ef924d3..4cef3a40 100644
+--- a/podium/scripts/sports/swim.gd
++++ b/podium/scripts/sports/swim.gd
+@@ -21,7 +21,7 @@ var state := "prontos"
+ var rh: Rhythm
+ var my_q := 0.7
+ var breath := 1.0
+-var water: ShaderMaterial
++var water: AguaPiscina
+ var fx: Array = []
+ var fem := false
+ var turn_q := 0.5
+@@ -34,7 +34,8 @@ func _setup() -> void:
+ 	strokes = ev["p"]["nados"]
+ 	laps = strokes.size()
+ 	vbase = float(ev["p"]["vel"])
+-	water = Venues.pool(self, 50.0, 8 * LANE + 5.0)
++	water = Venues.pool(self, 50.0, 8 * LANE + 5.0, 2.4, {"agua": {"raias": range(9).map(func(k: int) -> float: return (k - 4) * LANE)}})
++	water.sozinha = false
+ 	_lanes()
+ 	for i in people.size():
+ 		run.append({"lane": [3, 4, 2, 5, 1, 6, 0, 7][(i - me + 8) % 8], "s": 0.0, "v": 0.0, "done": -1.0, "react": rng.randf_range(0.6, 0.72), "sub": 0.0, "ph": rng.randf(), "mode": "bloco", "mt": 0.0, "lap": 0, "y": 0.75})
+@@ -201,7 +202,7 @@ func _tick(dt: float) -> void:
+ 		hype_base = 0.4 + 0.45 * clampf(float(run[me]["s"]) / (laps * 50.0), 0, 1)
+ 		for i in people.size():
+ 			_swim(i, dt)
+-		_wakes()
++		_wakes(dt)
+ 		if float(run[me]["done"]) > 0.0 and (gun > float(run[me]["done"]) + 3.2 or run.all(func(r: Dictionary) -> bool: return float(r["done"]) > 0.0)):
+ 			finish(_order(true), 1.6)
+ 	_cams()
+@@ -408,23 +409,30 @@ func _place(i: int) -> void:
+ 			(fx[i] as GPUParticles3D).emitting = false
+ 
+ 
+-func _wakes() -> void:
++func _wakes(dt: float) -> void:
+ 	if not Sport.draw_anim:
+ 		return
+-	var w := PackedVector4Array()
+ 	for i in people.size():
+ 		var r: Dictionary = run[i]
+-		var on := 0.0
++		var dr := _dir(int(r["lap"]))
++		var p := Vector3(_x(float(r["s"])), Y, _lane_z(i))
++		var era: String = r.get("era", "bloco")
+ 		if r["mode"] == "nado":
+-			on = 1.0
+-		elif r["mode"] in ["vira", "fim"] or (r["mode"] == "sub" and float(r["mt"]) < 0.5):
+-			on = 0.6
+-		var lap := int(r["lap"])
+-		var x := _x(float(r["s"]))
+-		w.append(Vector4(x - _dir(lap) * 0.9, _lane_z(i), 0.85 * on, 0.55))
+-		w.append(Vector4(x - _dir(lap) * 2.1, _lane_z(i), 0.45 * on, 0.8))
+-	water.set_shader_parameter("wakes", w)
+-	water.set_shader_parameter("n_wakes", w.size())
++			water.nadador(p, Vector3(dr * float(r["v"]), 0, 0))
++			# duas entradas de mão por ciclo no livre e nas costas, uma nos outros
++			var n := int(floorf(float(r["ph"]) * (2.0 if strokes[int(r["lap"])] in ["livre", "costas"] else 1.0)))
++			if n != int(r.get("br", -1)):
++				r["br"] = n
++				water.bracada(p + Vector3(dr * 0.75, 0, 0.22 * (1 if n % 2 else -1)))
++		if era != r["mode"]:
++			if era == "voo":
++				water.bate(p, 1.5, 0.45)
++			elif r["mode"] == "vira":
++				water.bate(p, 0.8)
++			elif r["mode"] == "fim":
++				water.bate(p, 0.5)
++			r["era"] = r["mode"]
++	water.avancar(dt)
+ 
+ 
+ func _cams() -> void:
+diff --git a/podium/scripts/venue/venues.gd b/podium/scripts/venue/venues.gd
+index 5a086a76..d5c035bf 100644
+--- a/podium/scripts/venue/venues.gd
++++ b/podium/scripts/venue/venues.gd
+@@ -97,8 +97,8 @@ static func _scoreboard(w: Node3D, p: Vector3, yaw: float) -> void:
+ 
+ ## Parque aquático: piscina de comprimento L (eixo X) e largura W, borda em y = 0.
+ ## Devolve o material da água. Superfície em y = -0.12.
+-static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}) -> ShaderMaterial:
+-	Stage.sky(w, "interno", 30.0)
++static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}) -> AguaPiscina:
++	var ceu := Stage.sky(w, "interno", 30.0)
+ 	var b := Build.new()
+ 	var tile := Color("#e4eaee")
+ 	var hx := L * 0.5
+@@ -121,7 +121,9 @@ static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}
+ 		b.box(Vector3(0, 0.005, r[0].z), r[1])
+ 	w.add_child(b.node())
+ 	Stage.arena(w, hx + ox, hz + oz, int(o.get("rows", 13)), {"seat": Color("#1f6fc0"), "seat2": Color("#17c3b2"), "height": 20.0})
+-	return Stage.water(w, Vector2(L, W), Vector3(0, -0.12, 0), o.get("agua", {}), 0.35)
++	var op := {"sol": ceu["sun"], "ceu": Color(0.55, 0.62, 0.70)}
++	op.merge(o.get("agua", {}), true)
++	return AguaPiscina.nova(w, Vector2(L, W), Vector3(0, -0.12, 0), op)
+ 
+ 
+ ## Raia de remo e canoagem: água ao longo de X, com 8 raias de w metros, chegada em x = 0.

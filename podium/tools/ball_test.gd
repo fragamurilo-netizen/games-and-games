@@ -1,0 +1,329 @@
+extends Node
+## Colisões e regras independentes da renderização. bash tools/run.sh ball_test
+
+const Keeper := preload("res://scripts/sports/keeper.gd")
+const Racket := preload("res://scripts/sports/racket.gd")
+const DT := 1.0 / 60.0
+
+var bad := 0
+var checks := 0
+
+
+func _ready() -> void:
+	_keeper()
+	_distribution()
+	_goal()
+	_high_pass()
+	_hoop()
+	_scorebook()
+	_racket()
+	_volley()
+	_cloth()
+	print("Física da bola · %d verificações · %d falhas" % [checks, bad])
+	get_tree().quit(1 if bad > 0 else 0)
+
+
+func _check(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok:
+		print("FALHA ", label)
+		bad += 1
+
+
+func _keeper() -> void:
+	var goal := Vector3(0, 0, -42)
+	var p := Vector3(5, 0, -36)
+	var base := Keeper.position(goal, p, 3.66, false)
+	var rush := Keeper.position(goal, p, 3.66, true)
+	_check(base.x > 0.0 and base.x < 3.66 and rush.distance_to(p) < base.distance_to(p), "saída fecha o ângulo")
+	var central := Keeper.aim(0.0, 1.0, 0.42, 0.8, 0.0, Vector2.ZERO, 2)
+	var plan := {"origin": goal, "look": Vector3.BACK, "aim": central}
+	var a := goal + Vector3(0, 1.0, 0.42)
+	var b := a - Vector3.BACK * 0.60
+	_check(Keeper.contact(a, b, plan, 0.42).is_equal_approx(goal + Vector3.UP), "chute forte cruza o goleiro entre dois quadros")
+	_check(not Keeper.contact(b, a, plan, 0.42).is_finite(), "sem nova defesa na volta")
+	var shift := Vector3(1.9, 0.3, 0)
+	plan.aim = Keeper.aim(1.9, 1.3, 0.14, 0.95, 0.0, Vector2.ZERO, 2)
+	_check(not Keeper.contact(a + shift, b + shift, plan, 0.14).is_finite(), "chute à queima-roupa")
+	for guess in [-1, 0, 1, 2]:
+		plan.aim = Keeper.aim(1.9, 1.3, 0.55, 0.95, 0.0, Vector2.ZERO, guess)
+		_check(Keeper.contact(a + shift, b + shift, plan, 0.55).is_finite() == (guess > 0), "lado do mergulho %d" % guess)
+	for s: float in [-1, 1]:
+		var out := Keeper.parry(Vector3(0, 0, -26), s, 1.0, 0.78)
+		_check(out.x * s > 0.0 and out.length() < 26.0, "espalmada para a lateral")
+		for y: float in [0.18, 1.0, 2.25]:
+			var keys := Plays.dive(s * 0.15, y)
+			var fly: Dictionary = keys[2][1]
+			_check(absf(fly.hl.y - y) < 0.04 and fly.fl.y >= 0.08, "altura da defesa central")
+			_check((fly.hip.y < 0.55 if y < 0.3 else fly.hip.y > 0.62), "flexão para a defesa")
+
+
+func _goal() -> void:
+	var t := TeamSport.new()
+	for kind: String in TeamSport.CFG:
+		t.kind = kind
+		t._rules()
+		t.HL = t.C.HL
+		for s: float in [-1, 1]:
+			for side: float in [-0.90, 0, 0.90]:
+				for h: float in [0.18, 0.86]:
+					t.bp = Vector3(t.C.gw * side, t.C.gh * h, t.HL * s)
+					t.bv = Vector3(side * 7.0, h * 2.5, s * 29.0)
+					var far := 0.0
+					var wide := 0.0
+					for k in 75:
+						var q := [t.bp, t.bv]
+						t._advance_ball(q, DT)
+						t.bp = q[0]
+						t.bv = q[1]
+						t._in_net()
+						far = maxf(far, absf(t.bp.z) - t.HL)
+						wide = maxf(wide, absf(t.bp.x))
+					_check(far <= float(t.C.gd) * 1.23 and wide <= t.C.gw + 0.43, "contenção na rede de %s" % kind)
+					_check(t.bp.is_finite() and t.bv.length() < 6.0, "dissipação na rede de %s" % kind)
+	t.free()
+
+
+func _high_pass() -> void:
+	var t := TeamSport.new()
+	for kind: String in ["hoquei", "futebol"]:
+		t.kind = kind
+		t.C = TeamSport.CFG[kind]
+		# Passe de 68 m do hóquei feminino, semente 2, aos 133 s.
+		var start := Vector3(10.245, t.C.R, -37.058)
+		for distance: float in [0.0, 12.0, 34.0, 68.0, 88.0]:
+			var end := start + Vector3(0, 0.6 - start.y, distance)
+			var time := distance / (float(t.C.passe) * 0.68)
+			var v := t._field_lob(start, end, time, false)
+			_check(v.is_finite() and v.length() < 34.01, "saída do passe alto de %s" % kind)
+			var q := [start, v]
+			var high := start.y
+			for k in 240:
+				t._advance_ball(q, DT)
+				high = maxf(high, q[0].y)
+				if q[1].y < 0.0 and q[0].y <= 0.65:
+					break
+			_check(high < (11.0 if kind == "hoquei" else 15.0), "altura do passe longo de %s" % kind)
+			if distance >= 12.0 and distance <= 34.0:
+				_check(absf(q[0].z - end.z) < 0.75, "alcance do passe de %s" % kind)
+	_check(t._field_lob(Vector3.UP * 2, Vector3.FORWARD * 55, 4.6, true).length() < 18.51, "limite da cobrança lateral")
+	t.free()
+
+
+func _hoop() -> void:
+	for kind: String in ["basquete", "3x3"]:
+		var b := Basket.new()
+		b.kind = kind
+		b._rules()
+		b.HL = b.C.HL
+		b.shot = {"s": 0}
+		var g := b.goal_of(0) + Vector3.UP * Basket.RIM
+		b.bp = g - Vector3.UP * 0.11
+		_check(b._scored(g + Vector3.UP * 0.10), "cesta limpa")
+		_check(not b._scored(g - Vector3.UP * 0.25), "bola de baixo para cima")
+		b.bp.x = 0.15
+		_check(not b._scored(b.bp + Vector3.UP * 0.2), "centro dentro do aro, esfera fora")
+		var rim := g + Vector3(Basket.RIM_R, 0.13, 0)
+		var hit := b._hit_hoop(rim, Vector3.DOWN * 6, 0.12)
+		_check(hit[1].y > 0.0 and hit[0].y > rim.y, "aro desvia o arremesso")
+		var corner := Vector3(0.98, 4.01, -b.HL + 1.25)
+		hit = b._hit_hoop(corner, Vector3.FORWARD * 7, 0.12)
+		_check(hit[1].x > 0.0 and hit[1].y > 0.0, "quina da tabela")
+		for s: float in [-1, 1]:
+			b.bspin = Vector3.RIGHT * s * 12
+			var v := b._impact(Vector3.FORWARD * 6, Vector3.BACK, 0.12, 0.68, 0.19)
+			var e := v.length_squared() + 0.12 * 0.12 * (2.0 / 3.0) * b.bspin.length_squared()
+			_check(v.y * s < 0.0 and v.z > 0.0 and e < 36.0, "tabela reage ao giro sem criar energia")
+		var start := Vector3(0.18, 2.18, 0.49)
+		var end := Vector3(0.18, 2.18, 0.06)
+		_check(b._block_contact(start, end, Vector3.ZERO, 0, 0.3, 1).is_finite(), "toco no alto")
+		_check(not b._block_contact(start, end, Vector3.ZERO, 0, 0, 1).is_finite(), "toco atrasado")
+		_check(not b._block_contact(start, end, Vector3.RIGHT, 0, 0.3, 1).is_finite(), "fora do alcance do toco")
+		b.rng.seed = 744
+		var baskets := [0, 0]
+		for i in 2:
+			for attempt in 120:
+				b.bp = g + Vector3(0.12, 0.22, 0)
+				var aim := b._dunk_target(b.goal_of(0), 0.5 if i == 0 else 0.96)
+				var v := b._launch_v(b.bp, aim, 0.10)
+				b.bspin *= 0.24
+				var q := [b.bp, v]
+				for k in 30:
+					var from := b.bp
+					b._advance_ball(q, DT)
+					b.bp = q[0]
+					if b._scored(from):
+						baskets[i] += 1
+						break
+		_check(baskets[0] > 0 and baskets[1] > baskets[0] + 10 and baskets[1] >= 95, "enterrada sob pressão %s" % [baskets])
+		b.free()
+
+
+func _scorebook() -> void:
+	var b := Basket.new()
+	b.kind = "basquete"
+	b._rules()
+	var shooter := Mover.new(Athlete.new(), Vector3.ZERO)
+	var rival := Mover.new(Athlete.new(), Vector3.RIGHT)
+	shooter.data = {"s": 1, "i": 0}
+	rival.data = {"s": 0, "i": 0}
+	b.M = [[rival], [shooter]]
+	b.all = [rival, shooter]
+	b.last = rival
+	b.st_t = 2.0
+	b.kick = {"m": shooter, "pos": Vector3.ZERO, "tipo": "saida", "s": 1}
+	b._dead_ball(DT)
+	_check(b.own == shooter and not b.stats.has("roubos"), "reposição não é roubo")
+	b.st = "ll"
+	b.ft = {"s": 1, "m": shooter, "k": 0, "n": 1, "t": 0.5, "fase": "voo"}
+	b.bp = Vector3(0, 1.4, 0)
+	b.own = null
+	b.shot = {"s": 1}
+	b._ft_tick(DT)
+	b.gain(rival)
+	_check(b.stats.get("rebotes") == [1, 0] and not b.stats.has("roubos"), "rebote após lance livre perdido")
+	b.gain(shooter)
+	_check(b.stats.get("roubos") == [0, 1], "roubo com bola viva")
+	shooter.a.free()
+	rival.a.free()
+	b.free()
+
+
+func _racket() -> void:
+	var r := Racket.new()
+	r.hud = Hud.new()
+	r.mark = MeshInstance3D.new()
+	r.spot = MeshInstance3D.new()
+	r.kind = "tenis"
+	r.c = Racket.D.tenis
+	_check(is_equal_approx(r._net_height(0.0), 0.914) and is_equal_approx(r._net_height(6.4), 1.07), "altura da fita")
+	for x: float in [0.0, 4.0]:
+		r._launch_begin(0)
+		r._fly(Vector3(x, 0.970, 0.27), Vector3.FORWARD * 20.0, 9.8, 0, 0.76, 0.8, 0)
+		_check((r._net_at >= 0) == (x > 0.0), "a mesma bola passa no meio e pega na fita do lado")
+	for kind: String in ["tenis", "mesa", "badminton"]:
+		r.kind = kind
+		r.c = Racket.D[kind]
+		r.TY = 0.76 if kind == "mesa" else 0.0
+		var top := Vector3.UP * r._net_height(0.0)
+		for s: float in [-1, 1]:
+			r._launch_begin(0)
+			var v := Vector3.BACK * s * 13
+			var out := r._net_contact(top + Vector3.UP * 0.012, v)
+			_check(r._cord and r.fate.is_empty() and out.z * s > 0.0 and out.length() < 13, "raspada %s" % kind)
+			r._launch_begin(0)
+			out = r._net_contact(top - Vector3.UP * 0.05, v)
+			_check(not r._cord and r.fate == "rede" and out.z * s < 0.0, "rede devolve %s" % kind)
+		# Primeiro quique dentro da área de saque. Fita repete o mesmo
+		# serviço no tênis e na mesa. No badminton o saque continua.
+		r._launch_begin(0)
+		r.st = "rali"
+		r.stat = {"let": 0}
+		r.rally = 1
+		r.srv_n = 2
+		r._cord = true
+		r.bn = [0]
+		r.tr = PackedVector3Array([Vector3(0.4, r.TY + 0.02, -0.9 if kind == "mesa" else -2.6)])
+		r._bounce1()
+		var replay := kind != "badminton"
+		_check(r.srv_n == 2 and (r.st == "pausa") == replay and r.stat["let"] == int(replay), "saque na fita %s" % kind)
+	r.hud.free()
+	r.mark.free()
+	r.spot.free()
+	r.free()
+
+
+func _volley() -> void:
+	var v := Volley.new()
+	for s: float in [-1, 1]:
+		var speed := Vector3(2, -3.4, s * 16)
+		var cord := v._after_net(speed, 0.035)
+		var full := v._after_net(speed, -0.15)
+		_check(cord.z * s > 0.0 and cord.length() < speed.length(), "vôlei na fita")
+		_check(full.z * s < 0.0 and full.length() < cord.length(), "vôlei na rede")
+		v.fl = {"p0": Vector3(0, v.NET + 0.46, -s * 1.6), "v": speed, "T": 0.6, "g": 9.8}
+		_check(v._tape(0, 0.30, 0.32) and v.nx.gap > 0.0 and v.nx.gap < 0.11, "ataque na fita")
+	v.free()
+
+
+func _cloth() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var n := NetCloth.make(root, Vector3(-6.4, 1.07, 0), Vector3(6.4, 1.07, 0), Vector3(6.4, 0, 0), Vector3(-6.4, 0, 0), {"folga": 0.3, "barriga": 0.156, "presa": "ced"})
+	n.step_ball(Vector3(0, 1, -0.3), Vector3.FORWARD * 40, 0.034, DT, false)
+	_check(n.awake <= 0.0, "bola que passa acima não mexe na rede")
+	n.step_ball(Vector3(0, 0.8, -0.3), Vector3.FORWARD * 40, 0.034, DT, false)
+	_check(n.awake > 0.0 and n.P != n.H, "a rede sente uma bola rápida")
+	for i in n.P.size():
+		if n.pin[i]:
+			_check(n.P[i] == n.H[i], "fixação do fio")
+	for k in 112:
+		n.step_ball(Vector3.ZERO, Vector3.ZERO, 0.034, DT, false)
+	_check(n.P == n.H and n.awake <= 0.0, "retorno ao repouso")
+	var hoop := HoopNet.new()
+	root.add_child(hoop)
+	hoop.build()
+	hoop.strike(Vector3.ZERO, Vector3(2, -5, 0), 1.0)
+	for panel: NetCloth in hoop.panels:
+		_check(panel.Q[0] == panel.H[0] and panel.Q[-1] != panel.H[-1], "ganchos presos, funil livre")
+	hoop.src = func() -> Vector3: return Vector3(0, -0.25, 0)
+	hoop._process(DT)
+	for i in hoop.panels.size():
+		var a: NetCloth = hoop.panels[i]
+		var b: NetCloth = hoop.panels[(i + 1) % hoop.panels.size()]
+		_check(a.P[-1] == b.P[-b.NU] and a.Q[-1] == b.Q[-b.NU], "costura da rede da cesta")
+	root.free()
+
+class Possession extends TeamSport:
+	func skill(_m: Mover) -> float:
+		return 0.85
+
+
+func _distribution() -> void:
+	var s := Possession.new()
+	s._rules()
+	s.hud = Hud.new()
+	var gk := Mover.new(Athlete.new(),Vector3(0,0,39),PI)
+	var partner := Mover.new(Athlete.new(),Vector3(2,0,24))
+	var opponent := Mover.new(Athlete.new(),Vector3(1,0,35))
+	gk.data = {"gk":true,"s":0}
+	partner.data = {"gk":false,"s":0}
+	opponent.data = {"gk":false,"s":1}
+	s.M = [[gk,partner],[opponent]]
+	s.st = "jogo"
+	s.bp = Vector3(0,1.12,38.47)
+	s.last = partner
+	_check(not s._collect(gk) and not s._protected_keeper(gk),"recuo sem agarrar")
+	for rain: float in [0.0,0.43,1.0]:
+		s.rain = rain
+		for high in [false,true]:
+			gk.release()
+			gk.yaw = PI
+			s.last = opponent
+			s.bp = Vector3(0,1.12,38.47)
+			s.bv = Vector3(0,-1.2,8.0)
+			_check(s._collect(gk) and s._protected_keeper(gk),"interceptação na área")
+			s._pass(gk,partner,high)
+			_check(s.pend.tipo==("lancamento" if high else "rolada"),"reposição pela mão")
+			var release: Callable = s.pend.f
+			s.pend.clear()
+			release.call()
+			_check(s.bv.z<0.0 and s.own==null and s.rcv==partner and not s._protected_keeper(gk),"soltura")
+			_check((s.bp.y>1.8 and s.bv.y>0.1) if high else (s.bp.y<0.2 and s.bv.y<0),"altura de saída")
+	for point in [Vector3(0,2.9,0.24),Vector3(1.3,1.27,0.2),Vector3(0,1,-0.48)]:
+		_check(not Keeper.can_collect(point,7.0,1.86,0.0),"bola fora de alcance")
+	_check(Keeper.can_collect(Vector3(0,1,0.3),18.3,1.86,0.0) and not Keeper.can_collect(Vector3(0,1,0.3),18.3,1.86,1.0),"luva molhada")
+	var shield := TeamSport._contain(partner,opponent,Vector3.ZERO,s.goal_of(1))
+	_check(shield.distance_to(s.goal_of(1))<opponent.dist(s.goal_of(1)),"contenção entre bola e gol")
+	s.last = null
+	s.own = partner
+	s.rcv = null
+	s.bp = partner.p+Vector3(0,0.11,-0.31)
+	s._knock(partner,Vector3.FORWARD)
+	_check(s.bv.z< -7.0 and s.own==null and s.rcv==partner,"bola adiantada livre")
+	s.gain(partner)
+	_check(not s.stats.has("completos"),"toque longo não conta como passe")
+	for m: Mover in [partner,gk,opponent]:
+		m.a.free()
+	s.hud.free()
+	s.free()

@@ -1,0 +1,31 @@
+# Créditos e licenças do Podium
+
+O código do Podium fica neste repositório. A marca "Jogos Mundiais 2028", os atletas,
+os nomes e os uniformes são inventados, e o jogo não tem ligação com nenhuma entidade esportiva.
+
+| O que | De onde vem | Licença |
+| --- | --- | --- |
+| Motor | [Godot Engine](https://godotengine.org) 4.7.2 | MIT |
+| Corpos, cabelos e roupas de base | Ativos do [MakeHuman / MPFB 2](https://github.com/makehumancommunity/mpfb2). Só os ativos entram; o código do MPFB 2 não é usado | CC0 1.0 |
+| Anatomia dos corpos e dos rostos | [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) 1.4.1, corpos esculpidos por Dan Ulrich (Blender Studio), levados para a malha do jogo por `tools/content/gerar_anatomia.py` | CC0 1.0 |
+| Expressões do rosto | Alvos de expressão do MPFB 2, convertidos por `tools/content/gerar_expressoes.py` | CC0 1.0 |
+| Pele, dentes e penteados em fios | Gerados por `tools/content/gerar_pele.py`, `gerar_boca.py` e `gerar_cabelo.py`; a base dos penteados e a textura dos fios vêm do Swellborn, do mesmo dono | Própria |
+| Movimentos captados | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu) | Uso livre, inclusive comercial |
+| Movimentos de apoio | Universal Animation Library, de Quaternius | CC0 1.0 |
+| Bandeiras | [flag-icons](https://github.com/lipis/flag-icons), de Panayiotis Lipiridis | MIT |
+| Letras | [Archivo](https://github.com/Omnibus-Type/Archivo), de Omnibus-Type, recortada em seis cortes por `tools/content/gerar_fontes.py` | SIL Open Font License 1.1 |
+| Marca e ícones | Desenhados para o jogo por `tools/content/gerar_marca.py` | Própria |
+| Texturas de foto de terra, rocha e casca (`foto_*`) | [Poly Haven](https://polyhaven.com), pelo pacote npm aframe-enviropacks 0.10.0 | CC0 1.0 |
+| Água | Pacote de água do jogo Maré da Ilha, do mesmo dono | Própria |
+| Sons de lance, passos e ambientes | Montados em `tools/content/sons/efeitos.py` com gravações do pacote npm [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) 0.2.6 (Kenney, OpenGameArt e FSD50K) | CC0 1.0 |
+| Pancadas e sopros das vinhetas | Pacote npm [@fastmotion/sfx](https://www.npmjs.com/package/@fastmotion/sfx) 0.7.0 | CC0 1.0 |
+| Vozes que formam a torcida | Montadas em `tools/content/sons/torcida.py` com gravações do [Speech Commands v0.02](https://arxiv.org/abs/1804.03209), de Pete Warden (Google), sobrepostas e alteradas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Músicas e vinhetas | Composições próprias (`tools/content/sons/musica.py`), tocadas pelo banco [GeneralUser GS](https://schristiancollins.com/generaluser.php) 1.471, de S. Christian Collins. O banco não vai no jogo | Composição própria; a licença do banco libera o uso em música, inclusive comercial |
+| Comentários de lance em português brasileiro | 101 falas originais com voz sintética criada no Sound da OpenAI. Textos em `data/comentarios.json` e gravações em `assets/sons/voz/lance_*.ogg` | Conteúdo gerado para o jogo, sujeito aos [termos da OpenAI](https://openai.com/policies/terms-of-use/) |
+| Voz do locutor | Sintetizada com o modelo [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voz pm_alex (`tools/content/sons/locucao.py`). O modelo não vai no jogo | Apache 2.0 |
+| Texturas, placas, céus, cavalos, equipamentos e arenas | Gerados pelos programas em `tools/content/` e pelos scripts do jogo | Própria |
+
+A base de captura de movimentos da CMU pede este aviso: os dados usados neste projeto foram obtidos de mocap.cs.cmu.edu,
+banco criado com financiamento da NSF EIA-0196217.
+
+Como cada material é gerado está em `tools/content/` e em `assets/humanos/makehuman/LEIAME.md`.

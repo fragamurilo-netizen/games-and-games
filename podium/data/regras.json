@@ -1,0 +1,206 @@
+{
+ "Atletismo": [
+  "Corridas com eliminatórias, semifinais e final; saltos e lançamentos com classificação e seis tentativas na final.",
+  "Final direta com oito atletas. Saltos e lançamentos têm menos tentativas, e na altura e na vara três falhas seguidas encerram a prova."
+ ],
+ "Natação": [
+  "Eliminatórias, semifinais e final com oito raias, em piscina de 50 metros.",
+  "Só a final, com as distâncias e os tempos reais de cada nado."
+ ],
+ "Remo": [
+  "Regata de 2.000 metros em seis raias, com eliminatórias e repescagem.",
+  "Final direta num percurso mais curto; o relógio mostra o tempo equivalente aos 2.000 metros."
+ ],
+ "Canoagem velocidade": [
+  "Provas de 500 metros em raias, com eliminatórias, semifinais e final.",
+  "Final direta num percurso mais curto, com o tempo convertido para os 500 metros."
+ ],
+ "Maratona aquática": [
+  "Dez quilômetros em águas abertas, com cerca de duas horas de prova.",
+  "A prova dura poucos minutos e o relógio corre acelerado, para o tempo final ficar igual ao de verdade."
+ ],
+ "Ciclismo de estrada": [
+  "Corrida em linha com mais de 200 quilômetros e largada em pelotão.",
+  "Só os quilômetros finais são pedalados, com o relógio acelerado."
+ ],
+ "Ciclismo de pista": [
+  "Seis ciclistas seguem a moto até faltarem três voltas e depois disputam o sprint; há várias baterias.",
+  "Uma bateria só, que já vale a medalha."
+ ],
+ "Triatlo": [
+  "1,5 km de natação, 40 km de ciclismo e 10 km de corrida, sem parar o relógio.",
+  "As três partes foram encurtadas e o relógio corre acelerado; as transições contam."
+ ],
+ "Tiro com arco": [
+  "Alvo a 70 metros. Fase de ranking com 72 flechas e depois duelos por sets.",
+  "Doze flechas valem a prova, somando os pontos."
+ ],
+ "Tiro esportivo": [
+  "Classificação com 60 tiros e final eliminatória com décimos; no skeet, 125 pratos na classificação.",
+  "Dez tiros decidem a pistola e a carabina; no skeet são oito duplas de pratos."
+ ],
+ "Golfe": [
+  "Quatro rodadas de 18 buracos em jogo por tacadas.",
+  "3, 4 ou 6 buracos, com par 3, 4 e 5, num grupo de três. Ganha quem der menos tacadas; empate decide pelo último buraco."
+ ],
+ "Levantamento de peso": [
+  "Três tentativas no arranco e três no arremesso; soma o melhor de cada.",
+  "Duas tentativas em cada movimento."
+ ],
+ "Saltos ornamentais": [
+  "Preliminar, semifinal e final com cinco ou seis saltos, notas de sete juízes.",
+  "Só a final, com três ou quatro saltos escolhidos por você."
+ ],
+ "Ginástica de trampolim": [
+  "Série de dez saltos, com notas de dificuldade, execução, tempo de voo e deslocamento.",
+  "Série de oito saltos."
+ ],
+ "Ginástica artística": [
+  "Classificação e finais por aparelho, com nota de dificuldade somada à de execução.",
+  "Só a final de cada aparelho, com séries mais curtas; no salto são duas tentativas."
+ ],
+ "Ginástica rítmica": [
+  "Individual geral com quatro aparelhos: arco, bola, maças e fita.",
+  "Uma série de fita decide a prova."
+ ],
+ "Nado artístico": [
+  "Rotinas técnica, livre e acrobática, com oito atletas na água.",
+  "Uma rotina livre encurtada."
+ ],
+ "Boxe": [
+  "Três assaltos de três minutos, com cinco juízes dando 10 pontos ao vencedor de cada assalto.",
+  "Assaltos mais curtos, em semifinal, final e disputa de bronze."
+ ],
+ "Taekwondo": [
+  "Melhor de três rounds de dois minutos, com colete e capacete eletrônicos.",
+  "Rounds mais curtos, em semifinal, final e disputa de bronze."
+ ],
+ "Esgrima": [
+  "Eliminatória direta até 15 toques, em três períodos de três minutos. Na espada, toque duplo vale para os dois.",
+  "Combates até cinco toques, em semifinal e final."
+ ],
+ "Judô": [
+  "Luta de quatro minutos; ippon encerra, e empate vai para o ponto de ouro.",
+  "Luta mais curta, em semifinal, final e disputa de bronze."
+ ],
+ "Luta livre": [
+  "Dois períodos de três minutos; vence quem fizer mais pontos ou encostar as costas do rival no tapete.",
+  "Luta mais curta, em semifinal, final e disputa de bronze."
+ ],
+ "Tênis": [
+  "Melhor de três sets, com games e tie-break.",
+  "Um set curto: vence quem chegar a quatro games. Semifinal, final e bronze."
+ ],
+ "Tênis de mesa": [
+  "Melhor de sete games de 11 pontos.",
+  "Melhor de três games de cinco pontos, com dois de vantagem."
+ ],
+ "Badminton": [
+  "Melhor de três games de 21 pontos.",
+  "Melhor de três games de cinco pontos, com dois de vantagem."
+ ],
+ "Squash": [
+  "Melhor de cinco games de 11 pontos.",
+  "Um game de seis pontos."
+ ],
+ "Vôlei": [
+  "Melhor de cinco sets de 25 pontos; o último vai a 15.",
+  "Um set de sete pontos, com dois de vantagem, em semifinal, final e bronze."
+ ],
+ "Vôlei de praia": [
+  "Melhor de três sets de 21 pontos; o último vai a 15.",
+  "Um set de sete pontos, com dois de vantagem."
+ ],
+ "Futsal": [
+  "Cinco de cada lado, dois tempos de 20 minutos e gols de 3 por 2 metros. O lateral é cobrado com o pé em até quatro segundos.",
+  "Relógio acelerado, sem impedimento. Use passes rasteiros na quadra e aproveite o pivô. Empate leva a prorrogação e pênaltis."
+ ],
+ "Futebol de areia": [
+  "Cinco de cada lado, três períodos de 12 minutos e área a nove metros da linha de fundo. As faltas são cobradas sem barreira.",
+  "Relógio acelerado, lateral com as mãos. O passe rasteiro perde força na areia. Tente levantar a bola para o pivô."
+ ],
+ "Futebol": [
+  "Dois tempos de 45 minutos, com prorrogação e pênaltis no mata-mata.",
+  "Partidas de poucos minutos, com faltas, impedimento, cartões e pênaltis. Semifinal, final e bronze."
+ ],
+ "Handebol": [
+  "Dois tempos de 30 minutos, sete jogadores de cada lado.",
+  "Partidas de poucos minutos, com tiro de sete metros."
+ ],
+ "Hóquei sobre grama": [
+  "Quatro períodos de 15 minutos; gol só vale de dentro da área.",
+  "Partidas de poucos minutos, com a mesma regra da área."
+ ],
+ "Polo aquático": [
+  "Quatro períodos de oito minutos e 30 segundos de posse.",
+  "Partidas de poucos minutos."
+ ],
+ "Lacrosse": [
+  "Formato sixes: seis contra seis, quatro períodos de oito minutos e 30 segundos de posse.",
+  "Partidas de poucos minutos."
+ ],
+ "Basquete": [
+  "Quatro períodos de dez minutos, 24 segundos de posse.",
+  "Partidas de poucos minutos, com lance livre, bola de três e relógio de posse."
+ ],
+ "Basquete 3x3": [
+  "Meia quadra, dez minutos ou 21 pontos, 12 segundos de posse. Cestas valem 1 e 2.",
+  "Partidas mais curtas, com a mesma pontuação."
+ ],
+ "Rugby 7": [
+  "Dois tempos de sete minutos. Try vale 5 e conversão vale 2.",
+  "Tempos mais curtos, com ruck, conversão e passe só para trás."
+ ],
+ "Flag football": [
+  "Cinco contra cinco, dois tempos de 20 minutos, sem contato: tirar a fita para o lance.",
+  "Partidas curtas, com quatro descidas até o meio e mais quatro até o touchdown."
+ ],
+ "Surfe": [
+  "Baterias de cerca de 30 minutos; somam-se as duas melhores ondas, com notas de 0 a 10.",
+  "Quatro ondas por bateria; valem as duas melhores."
+ ],
+ "Skate": [
+  "No street, duas voltas e cinco manobras; no park, três voltas e vale a melhor.",
+  "Street com duas voltas e três manobras; park com três voltas, valendo a melhor."
+ ],
+ "Ciclismo BMX": [
+  "Freestyle: duas voltas de 60 segundos com nota de juízes. Corrida: oito por bateria, em várias fases.",
+  "Freestyle com duas voltas; na corrida, uma bateria decide."
+ ],
+ "Mountain bike": [
+  "Cross-country olímpico: várias voltas num circuito de terra, com cerca de 1h20 de prova.",
+  "Uma volta decide, com o relógio acelerado."
+ ],
+ "Escalada esportiva": [
+  "Velocidade em duelos numa parede de 15 metros; boulder e guiada somados numa prova combinada.",
+  "As três modalidades são provas separadas. O boulder tem três problemas e a guiada, uma via."
+ ],
+ "Vela": [
+  "Série de dez a doze regatas, com medal race valendo pontos dobrados.",
+  "Uma regata de barlavento e sotavento decide."
+ ],
+ "Canoagem slalom": [
+  "Duas descidas na classificação e uma na final; tocar a porta custa 2 segundos e perder, 50. No cross, quatro descem juntos.",
+  "Uma descida no slalom; no cross, semifinal e final."
+ ],
+ "Beisebol": [
+  "Nove entradas, com três eliminados por turno.",
+  "Duas entradas. Se empatar, entradas extras já com corredor em base."
+ ],
+ "Softbol": [
+  "Sete entradas, arremesso por baixo a 13 metros.",
+  "Duas entradas. Se empatar, entradas extras já com corredor em base."
+ ],
+ "Críquete": [
+  "Formato T20: 20 overs de seis bolas para cada equipe.",
+  "Poucos overs para cada equipe. Se empatar, super over."
+ ],
+ "Hipismo": [
+  "Saltos: derrube vale 4 pontos e há tempo concedido. Adestramento: nota em porcentagem. Concurso completo: adestramento, cross-country e saltos em três dias.",
+  "Nos saltos, uma passagem de 13 obstáculos. No adestramento, onze movimentos. No concurso completo, só o cross-country."
+ ],
+ "Pentatlo moderno": [
+  "Esgrima, natação de 200 metros, pista de obstáculos e corrida com tiro a laser, em cerca de 90 minutos. Os pontos viram vantagem na largada da corrida.",
+  "As quatro etapas em sequência, com a esgrima em poucos combates e a corrida com quatro paradas no estande."
+ ]
+}

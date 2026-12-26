@@ -1,0 +1,57 @@
+PODIUM  |  Uniformes personalizados no Windows
+
+Troque o escudo, o patrocínio ou os dois. O jogo usa as mesmas artes nos
+uniformes titular e reserva da seleção. A posição muda conforme o esporte.
+Algumas peças não têm espaço para as duas estampas.
+
+INSTALAR SEM PERDER SUAS ARTES
+
+1. Abra o Podium uma vez e feche o jogo.
+
+2. Se estiver usando o pacote de exemplo, extraia o ZIP em uma pasta nova
+   em Downloads. Os dois PNGs fictícios ficam em Exemplo\BRA.
+   Você também pode usar imagens próprias.
+
+3. Pressione Windows + R, cole o caminho abaixo e pressione Enter.
+
+   %APPDATA%\Godot\app_userdata\Podium
+
+4. Nessa pasta, crie uniformes e, dentro dela, BRA, se ainda não existirem.
+   Para outra seleção, troque BRA pela sigla de três letras maiúsculas
+   exibida no Podium. Por exemplo, use FRA para a França.
+
+5. Se já houver escudo.png ou patrocinio.png, mova cada arquivo que deseja
+   trocar para uma pasta de segurança nova em Documentos. Guarde os nomes
+   originais. Se o Windows pedir para substituir algum arquivo, cancele e
+   confira a cópia de segurança.
+
+6. Copie só os PNGs escolhidos para a pasta da seleção. No caso do Brasil,
+   os arquivos devem ficar nestes locais.
+
+   %APPDATA%\Godot\app_userdata\Podium\uniformes\BRA\escudo.png
+   %APPDATA%\Godot\app_userdata\Podium\uniformes\BRA\patrocinio.png
+
+7. Reabra o jogo e confira a camisa do Brasil no futebol. No exemplo, há
+   uma flor rosa no peito e uma faixa ondulada abaixo do número.
+
+PREPARAR SUAS IMAGENS
+
+   escudo.png       Quadrado. Sugestão de 512 × 512 pixels.
+   patrocinio.png   Horizontal, proporção 4 para 1. Sugestão de 1024 × 256.
+
+Exporte em PNG colorido com fundo transparente. Cada arquivo pode ter até
+8 MiB e 2048 pixels por lado. A arte mantém as proporções. Evite margens
+vazias muito largas, pois elas reduzem a área visível do desenho.
+
+Se a estampa padrão continuar aparecendo, confira a sigla, a pasta e a
+extensão do arquivo. Ative a exibição de extensões no Explorador para
+descartar nomes como escudo.png.png. Um PNG ausente, inválido ou totalmente
+transparente mantém a arte fictícia correspondente. Feche e reabra o jogo
+sempre que trocar arquivos.
+
+VOLTAR AO UNIFORME ANTERIOR
+
+Feche o jogo. Mova apenas os PNGs que instalou para outra pasta. Se havia
+artes anteriores, devolva os arquivos guardados à pasta da seleção. Deixe
+o arquivo ausente para usar a arte original do Podium. Reabra o jogo.
+Preserve os demais arquivos e pastas para manter seus dados e partidas.
