@@ -4,6 +4,7 @@ extends RefCounted
 
 const Story = preload("res://scripts/core/athlete_story.gd")
 const Physique = preload("res://scripts/core/physique.gd")
+const Looks = preload("res://scripts/core/looks.gd")
 
 const BODIES := {
 	"veloz": [[1.82, 0.05, 0.86, 0.24], [1.70, 0.05, 0.74, 0.28]],
@@ -344,27 +345,16 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 			"labio": snappedf(ra.randf_range(0.0, 1.0), 0.01),
 		},
 	}
-	_finish_look(person.spec, sem, cor == Color("#a84a22"))
+	Looks.apply(person.spec, g, c, sem, forte)
+	_finish_look(person.spec, sem)
 	Physique.weigh_in(person.spec,event_id,sem)
 	return person
 
 
-## Cor natural, sardas e proteção da cabeça independem do sorteio
-## da prova. O editor conserva cada uma dessas escolhas separadamente.
-static func _finish_look(spec: Dictionary, sem: int, copper: bool) -> void:
+## Acabamentos que qualquer pessoa pode ter. Cor, corte, barba, olhos e sardas vêm de Looks.
+static func _finish_look(spec: Dictionary, sem: int) -> void:
 	var style := RandomNumberGenerator.new()
 	style.seed = sem + 331099
-	var head := style.randf()
-	spec["turbante"] = style.randi_range(1, 4) if head < 0.053 else (5 if head < 0.098 else 0)
-	if copper or style.randf() < (0.066 if spec["sexo"] == "f" else 0.034):
-		var tone := Color.html(REDHEADS[style.randi() % REDHEADS.size()])
-		spec["cabelo_cor"] = "#" + tone.to_html(false)
-		var root := tone.darkened(style.randf_range(0.12, 0.31)).lerp(Color("#4f261d"), 0.22)
-		spec["barba_cor"] = "#" + root.to_html(false)
-		spec["sardas"] = snappedf(style.randf_range(0.37, 1.0), 0.01) if style.randf() < 0.55 else 0.0
-		if style.randf() < 0.81:
-			spec["luzes"] = ""
-
 	var feminine: bool = spec["sexo"] == "f"
 	spec["esmalte"] = style.randi_range(1, 8) if style.randf() < (0.43 if feminine else 0.032) else 0
 	spec["piercing"] = style.randi_range(1, 3) if style.randf() < (0.28 if feminine else 0.075) else 0
