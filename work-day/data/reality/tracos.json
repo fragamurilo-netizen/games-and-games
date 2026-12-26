@@ -1,0 +1,466 @@
+{
+ "nomes": {
+  "extroversao": "Extroversão",
+  "empatia": "Empatia",
+  "ambicao": "Ambição",
+  "competitividade": "Competitividade",
+  "autoconfianca": "Autoconfiança",
+  "inseguranca": "Insegurança",
+  "impulsividade": "Impulsividade",
+  "paciencia": "Paciência",
+  "int_social": "Inteligência social",
+  "int_estrategica": "Inteligência estratégica",
+  "persuasao": "Persuasão",
+  "carisma": "Carisma",
+  "sensibilidade": "Sensibilidade",
+  "orgulho": "Orgulho",
+  "honestidade": "Honestidade",
+  "lealdade": "Lealdade",
+  "vaidade": "Vaidade",
+  "humor": "Humor",
+  "tol_frustracao": "Tolerância à frustração",
+  "nec_aprovacao": "Necessidade de aprovação",
+  "nec_atencao": "Necessidade de atenção",
+  "ciume": "Ciúme",
+  "apego": "Apego emocional",
+  "flexibilidade": "Flexibilidade",
+  "adaptacao": "Adaptação",
+  "autocontrole": "Autocontrole",
+  "sinceridade": "Sinceridade",
+  "fofoca": "Tendência à fofoca",
+  "guarda_segredo": "Guarda segredo",
+  "perdao": "Capacidade de perdoar",
+  "reconhece_erro": "Reconhece erros",
+  "evita_conflito": "Evita conflito",
+  "agressividade": "Agressividade verbal",
+  "lideranca": "Liderança",
+  "vulnerabilidade": "Vulnerabilidade",
+  "trabalho_grupo": "Trabalho em grupo",
+  "res_pressao": "Resistência à pressão",
+  "consistencia_moral": "Consistência moral",
+  "leitura_social": "Leitura social",
+  "medo_rejeicao": "Medo de rejeição",
+  "risco": "Gosto pelo risco",
+  "romantismo": "Romantismo",
+  "organizacao": "Organização",
+  "preguica": "Preguiça",
+  "matinal": "Acorda cedo"
+ },
+ "fatores": {
+  "extroversao": [
+   0.9,
+   0,
+   0,
+   -0.1,
+   0.1,
+   0
+  ],
+  "empatia": [
+   0,
+   0.8,
+   0,
+   0.1,
+   0.1,
+   0.2
+  ],
+  "ambicao": [
+   0.2,
+   -0.2,
+   0.4,
+   0,
+   0.1,
+   -0.4
+  ],
+  "competitividade": [
+   0.3,
+   -0.4,
+   0.3,
+   0,
+   0,
+   -0.2
+  ],
+  "autoconfianca": [
+   0.4,
+   0,
+   0.1,
+   -0.7,
+   0,
+   -0.1
+  ],
+  "inseguranca": [
+   -0.2,
+   0,
+   -0.1,
+   0.8,
+   0,
+   0
+  ],
+  "impulsividade": [
+   0.4,
+   -0.2,
+   -0.6,
+   0.3,
+   0.1,
+   0
+  ],
+  "paciencia": [
+   -0.2,
+   0.6,
+   0.2,
+   -0.4,
+   0,
+   0
+  ],
+  "int_social": [
+   0.4,
+   0.3,
+   0,
+   -0.2,
+   0.2,
+   0
+  ],
+  "int_estrategica": [
+   0,
+   -0.2,
+   0.3,
+   -0.2,
+   0.4,
+   -0.3
+  ],
+  "persuasao": [
+   0.5,
+   0,
+   0.1,
+   -0.2,
+   0.2,
+   -0.2
+  ],
+  "carisma": [
+   0.6,
+   0.2,
+   0,
+   -0.2,
+   0.1,
+   0
+  ],
+  "sensibilidade": [
+   0,
+   0.4,
+   0,
+   0.6,
+   0.2,
+   0
+  ],
+  "orgulho": [
+   0.1,
+   -0.5,
+   0,
+   0.1,
+   0,
+   -0.4
+  ],
+  "honestidade": [
+   0,
+   0.2,
+   0.2,
+   0,
+   0,
+   0.8
+  ],
+  "lealdade": [
+   0,
+   0.5,
+   0.2,
+   0,
+   -0.1,
+   0.5
+  ],
+  "vaidade": [
+   0.3,
+   -0.1,
+   0,
+   0.1,
+   0,
+   -0.6
+  ],
+  "humor": [
+   0.6,
+   0.1,
+   -0.2,
+   -0.2,
+   0.3,
+   0
+  ],
+  "tol_frustracao": [
+   0,
+   0.3,
+   0.2,
+   -0.7,
+   0,
+   0
+  ],
+  "nec_aprovacao": [
+   0,
+   0.1,
+   -0.1,
+   0.6,
+   0,
+   -0.2
+  ],
+  "nec_atencao": [
+   0.6,
+   -0.2,
+   -0.2,
+   0.2,
+   0,
+   -0.5
+  ],
+  "ciume": [
+   0,
+   -0.3,
+   -0.1,
+   0.6,
+   -0.1,
+   -0.2
+  ],
+  "apego": [
+   0,
+   0.4,
+   0,
+   0.5,
+   0,
+   0.1
+  ],
+  "flexibilidade": [
+   0,
+   0.5,
+   -0.1,
+   -0.2,
+   0.5,
+   0
+  ],
+  "adaptacao": [
+   0.2,
+   0.2,
+   0,
+   -0.4,
+   0.4,
+   0
+  ],
+  "autocontrole": [
+   -0.2,
+   0.2,
+   0.7,
+   -0.4,
+   0,
+   0.1
+  ],
+  "sinceridade": [
+   0.2,
+   -0.2,
+   0,
+   0,
+   0,
+   0.7
+  ],
+  "fofoca": [
+   0.5,
+   -0.1,
+   -0.3,
+   0.2,
+   0,
+   -0.4
+  ],
+  "guarda_segredo": [
+   -0.4,
+   0.2,
+   0.4,
+   0,
+   0,
+   0.4
+  ],
+  "perdao": [
+   0,
+   0.8,
+   0,
+   -0.2,
+   0.1,
+   0.1
+  ],
+  "reconhece_erro": [
+   0,
+   0.4,
+   0.2,
+   -0.1,
+   0.2,
+   0.5
+  ],
+  "evita_conflito": [
+   -0.4,
+   0.6,
+   0,
+   0.2,
+   0,
+   0
+  ],
+  "agressividade": [
+   0.3,
+   -0.7,
+   -0.2,
+   0.3,
+   0,
+   0
+  ],
+  "lideranca": [
+   0.5,
+   0,
+   0.4,
+   -0.3,
+   0.1,
+   -0.1
+  ],
+  "vulnerabilidade": [
+   0.1,
+   0.3,
+   -0.1,
+   0.6,
+   0.1,
+   0.2
+  ],
+  "trabalho_grupo": [
+   0.2,
+   0.6,
+   0.3,
+   -0.1,
+   0,
+   0.1
+  ],
+  "res_pressao": [
+   0,
+   0,
+   0.3,
+   -0.8,
+   0,
+   0
+  ],
+  "consistencia_moral": [
+   0,
+   0.2,
+   0.3,
+   0,
+   0,
+   0.7
+  ],
+  "leitura_social": [
+   0.1,
+   0.3,
+   0.1,
+   0,
+   0.4,
+   0
+  ],
+  "medo_rejeicao": [
+   -0.3,
+   0.1,
+   0,
+   0.7,
+   0,
+   0
+  ],
+  "risco": [
+   0.4,
+   -0.2,
+   -0.3,
+   -0.2,
+   0.4,
+   -0.1
+  ],
+  "romantismo": [
+   0.2,
+   0.3,
+   -0.1,
+   0.3,
+   0.2,
+   0
+  ],
+  "organizacao": [
+   0,
+   0,
+   0.8,
+   0,
+   -0.1,
+   0
+  ],
+  "preguica": [
+   -0.1,
+   0,
+   -0.7,
+   0.1,
+   0,
+   0
+  ],
+  "matinal": [
+   0,
+   0,
+   0.5,
+   0,
+   0,
+   0
+  ]
+ },
+ "emocoes": {
+  "felicidade": "Felicidade",
+  "tristeza": "Tristeza",
+  "ansiedade": "Ansiedade",
+  "raiva": "Raiva",
+  "medo": "Medo",
+  "vergonha": "Vergonha",
+  "culpa": "Culpa",
+  "orgulho": "Orgulho",
+  "esperanca": "Esperança",
+  "frustracao": "Frustração",
+  "solidao": "Solidão",
+  "saudade": "Saudade",
+  "tedio": "Tédio",
+  "entusiasmo": "Entusiasmo",
+  "desconfianca": "Desconfiança",
+  "alivio": "Alívio",
+  "estresse": "Estresse",
+  "euforia": "Euforia",
+  "exaustao": "Exaustão"
+ },
+ "relacoes": {
+  "afinidade": "Afinidade",
+  "confianca": "Confiança",
+  "respeito": "Respeito",
+  "admiracao": "Admiração",
+  "intimidade": "Intimidade",
+  "atracao": "Atração",
+  "lealdade": "Lealdade",
+  "ressentimento": "Ressentimento",
+  "rivalidade": "Rivalidade",
+  "ciume": "Ciúme",
+  "medo": "Medo",
+  "dependencia": "Dependência",
+  "compatibilidade": "Compatibilidade",
+  "interesse": "Interesse estratégico",
+  "conflitos": "Histórico de conflitos",
+  "credibilidade": "Credibilidade",
+  "reciprocidade": "Reciprocidade percebida"
+ },
+ "necessidades": {
+  "fome": "Fome",
+  "sede": "Sede",
+  "sono": "Sono",
+  "energia": "Energia",
+  "higiene": "Higiene",
+  "conforto": "Conforto",
+  "diversao": "Diversão",
+  "social": "Companhia",
+  "privacidade": "Privacidade",
+  "afeto": "Afeto",
+  "reconhecimento": "Reconhecimento",
+  "exercicio": "Atividade física",
+  "calma": "Calma"
+ }
+}

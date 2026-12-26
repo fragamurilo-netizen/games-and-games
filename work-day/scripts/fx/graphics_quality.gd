@@ -5,7 +5,7 @@ extends RefCounted
 ## oclusão de ambiente (SSAO), luz indireta (SSIL), reflexos na tela (SSR), brilho, raios de luz
 ## pela janela, detalhe das malhas e até onde os NPCs animam rosto e corpo em cheio.
 
-const ORDER := ["baixa", "media", "alta", "ultra"]
+const ORDER := ["baixa", "media", "alta", "ultra", "cinema"]
 
 
 static func levels() -> Dictionary:

@@ -1,0 +1,184 @@
+name: Vigiados (Work Day)
+# Testa e fotografa o simulador de reality show. Roda só neste branch. As fotos e os logs do último teste ficam
+# nos branches vigiados-resultados-*, sempre reescritos e sem código.
+on:
+  push:
+    branches: ['claude/work-day-reality']
+    paths: ['work-day/**', '.github/workflows/vigiados*.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vigiados-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT_VER: 4.7.2
+jobs:
+  preparar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults: { run: { working-directory: work-day, shell: bash } }
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: work-day }
+      - uses: actions/cache@v5
+        with: { path: ~/.local/bin/godot, key: godot-4.7.2-linux-x86_64 }
+      - name: Godot e placa de vídeo por software
+        run: |
+          mkdir -p ~/.local/bin; echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if [[ ! -x ~/.local/bin/godot ]]; then
+            curl -fsSL -o /tmp/g.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VER}-stable/Godot_v${GODOT_VER}-stable_linux.x86_64.zip"
+            unzip -q /tmp/g.zip -d /tmp && install -m 755 /tmp/Godot_v${GODOT_VER}-stable_linux.x86_64 ~/.local/bin/godot
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null
+      - uses: actions/cache/restore@v5
+        with:
+          path: |
+            work-day/.godot
+            work-day/**/*.import
+          key: vigiados-imp2-${{ github.run_id }}
+          restore-keys: vigiados-imp2-
+      - name: Importar
+        run: time (timeout 900 godot --headless --path . --import > /tmp/import.log 2>&1; tail -5 /tmp/import.log)
+      - uses: actions/cache/save@v5
+        with: { path: "work-day/.godot\nwork-day/**/*.import", key: 'vigiados-imp2-${{ github.run_id }}' }
+      - name: Revisão estática
+        run: python3 tools/reality/lint.py || true
+      - name: Compilar scripts, shaders e dados
+        run: SAIDA=$RUNNER_TEMP/saida bash tools/reality/nuvem.sh compilar tela 300 check
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: saida-compilar, path: '${{ runner.temp }}/saida', retention-days: 5 }
+
+  logica:
+    needs: preparar
+    permissions: { contents: write }
+    uses: ./.github/workflows/vigiados-grupo.yml
+    with:
+      grupo: logica
+      paralelo: 6
+      lista: |
+        [
+          {"nome": "falas", "cmd": "cego 600 talk_test"},
+          {"nome": "provas", "cmd": "cego 600 trial_test"},
+          {"nome": "som-efeitos", "cmd": "cego 600 audio_test -- --parte=sfx"},
+          {"nome": "som-musica", "cmd": "cego 900 audio_test -- --parte=music"},
+          {"nome": "som-voz", "cmd": "cego 600 audio_test -- --parte=voz"},
+          {"nome": "planta", "cmd": "cego 600 house_test"},
+          {"nome": "corpos", "cmd": "cego 900 avatar_test"},
+          {"nome": "temporadas-1", "massa": 1000},
+          {"nome": "temporadas-2", "massa": 21000},
+          {"nome": "temporadas-3", "massa": 41000}
+        ]
+
+  gente:
+    needs: preparar
+    permissions: { contents: write }
+    uses: ./.github/workflows/vigiados-grupo.yml
+    with:
+      grupo: gente
+      paralelo: 9
+      lista: |
+        [
+          {"nome": "foto-rosto", "folhas": "rostos"},
+          {"nome": "foto-criador", "folhas": "criador"},
+          {"nome": "foto-cortes", "folhas": "cortes"},
+          {"nome": "foto-chapeus", "folhas": "chapeus"},
+          {"nome": "foto-emocoes", "folhas": "emocoes"},
+          {"nome": "foto-close", "folhas": "close"},
+          {"nome": "foto-maos", "folhas": "maos"},
+          {"nome": "foto-pares", "folhas": "pares"},
+          {"nome": "foto-dancas", "folhas": "dancas"},
+          {"nome": "foto-poses1", "folhas": "poses"},
+          {"nome": "foto-poses2", "folhas": "poses2"},
+          {"nome": "foto-poses3", "folhas": "poses3"},
+          {"nome": "foto-roupas", "folhas": "roupas"},
+          {"nome": "foto-corpos", "folhas": "corpos pele"}
+        ]
+
+  telas:
+    needs: preparar
+    permissions: { contents: write }
+    uses: ./.github/workflows/vigiados-grupo.yml
+    with:
+      grupo: telas
+      paralelo: 3
+      lista: |
+        [
+          {"nome": "foto-menus", "cmd": "tela 1300 ui_menu_shot --fixed-fps 12 -- --so=inicio,modo,regras,elenco,salao,opcoes,ficha_completa"},
+          {"nome": "foto-editor", "cmd": "tela 1300 ui_menu_shot --fixed-fps 12 -- --casa=0"},
+          {"nome": "foto-provas", "cmd": "tela 900 trial_shot"}
+        ]
+
+  casa:
+    needs: preparar
+    permissions: { contents: write }
+    uses: ./.github/workflows/vigiados-grupo.yml
+    with:
+      grupo: casa
+      paralelo: 4
+      lista: |
+        [
+          {"nome": "foto-casa", "cmd": "tela 900 house_shot -- --so=cima_dia,cima_noite,cima_22.35_29.4_14@13,cima_22.35_29.4_14@21,cima_40_12_10@13 --q=alta"},
+          {"nome": "foto-casa-chuva", "cmd": "tela 900 house_shot -- --so=cima_24_24_22@15,jardim_a@15,varanda_a@15,piscina_a@15,sala_leste@15 --clima=chuva --q=alta"},
+          {"nome": "foto-casa-neblina", "cmd": "tela 900 house_shot -- --so=cima_24_24_30@7.5,jardim_b@7.5,varanda_b@7.5,piscina_c@7.5 --clima=neblina --q=cinema"},
+          {"nome": "foto-casa-banho", "cmd": "tela 900 house_shot -- --so=cima_22.2_34.6_7@14,academia_a@14,banheiro_box@14,varanda_a@17.7 --q=alta"}
+        ]
+
+  jogo:
+    needs: preparar
+    permissions: { contents: write }
+    uses: ./.github/workflows/vigiados-grupo.yml
+    with:
+      grupo: jogo
+      paralelo: 8
+      lista: |
+        [
+          {"nome": "foto-jogo-a", "cmd": "tela 1300 game_shot --fixed-fps 12 -- --roteiro=a --q=alta"},
+          {"nome": "foto-jogo-b", "cmd": "tela 1300 game_shot --fixed-fps 12 -- --roteiro=b --q=media"},
+          {"nome": "foto-jogo-c", "cmd": "tela 1300 game_shot --fixed-fps 12 -- --roteiro=c --q=media"},
+          {"nome": "foto-jogo-d", "cmd": "tela 1500 game_shot --fixed-fps 12 -- --roteiro=d --q=alta"},
+          {"nome": "foto-jogo-p", "cmd": "tela 1300 game_shot --fixed-fps 12 -- --roteiro=p --q=media --modo=participante"}
+        ]
+
+  compilacao:
+    needs: preparar
+    if: failure()
+    permissions: { contents: write }
+    uses: ./.github/workflows/vigiados-grupo.yml
+    with:
+      grupo: logica
+      lista: '[{"nome": "compilar", "cmd": "tela 300 check"}]'
+
+  windows:
+    # Só quando a mensagem do commit pede "[windows]" ou no disparo manual: monta o jogo para PC.
+    needs: preparar
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[windows]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: { run: { working-directory: work-day, shell: bash } }
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: work-day }
+      - uses: actions/cache/restore@v5
+        with: { path: ~/.local/bin/godot, key: godot-4.7.2-linux-x86_64, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v5
+        with: { path: "work-day/.godot\nwork-day/**/*.import", key: 'vigiados-imp2-${{ github.run_id }}', fail-on-cache-miss: true }
+      - name: Modelos de exportação
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          curl -fsSL -o /tmp/t.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VER}-stable/Godot_v${GODOT_VER}-stable_export_templates.tpz"
+          d="$HOME/.local/share/godot/export_templates/${GODOT_VER}.stable"; mkdir -p "$d"
+          unzip -q -j /tmp/t.tpz 'templates/windows_release_x86_64*' 'templates/version.txt' -d "$d"; rm /tmp/t.tpz; ls "$d"
+      - name: Exportar
+        run: |
+          mkdir -p build/windows
+          timeout 900 godot --headless --path . --export-release Windows "build/windows/Vigiados.exe" 2>&1 | tail -20
+          ls -la build/windows; test -s build/windows/Vigiados.exe && test -s build/windows/Vigiados.pck
+      - name: O pacote abre e começa uma temporada
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null
+          mkdir -p /tmp/p && cd /tmp/p && timeout 120 xvfb-run -a godot --main-pack "$GITHUB_WORKSPACE/work-day/build/windows/Vigiados.pck" --rendering-driver vulkan --audio-driver Dummy --quit-after 200 > /tmp/pck.log 2>&1 || true
+          tail -15 /tmp/pck.log; ! grep -E "SCRIPT ERROR|Parse Error|Failed to load" /tmp/pck.log
+      - uses: actions/upload-artifact@v4
+        with: { name: Vigiados-Windows, path: work-day/build/windows, retention-days: 30 }

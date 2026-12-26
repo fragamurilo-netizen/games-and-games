@@ -1,0 +1,1962 @@
+[
+ {
+  "id": "farol",
+  "nome": "O Farol",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "equilibrio": 1,
+   "resistencia": 0.9,
+   "concentracao": 0.4
+  },
+  "traits": {
+   "paciencia": 0.4,
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 240,
+  "texto": "Um poste, uma plataforma do tamanho de uma pizza e muita água embaixo. O farol gira, o vento bate e a noite é longa.",
+  "regra": "Quem ficar por último em cima da plataforma vence.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.6,
+  "cena": {
+   "sai": [
+    "{a} perde o pé quando o farol bate na cara e cai na água.",
+    "{a} tenta trocar o peso de perna e a plataforma vira."
+   ],
+   "boa": [
+    "{a} fecha os olhos e respira no ritmo do farol.",
+    "{a} acha um jeito de travar os joelhos e nem treme."
+   ]
+  }
+ },
+ {
+  "id": "varal",
+  "nome": "Varal Humano",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "forca": 1,
+   "resistencia": 0.9
+  },
+  "traits": {
+   "tol_frustracao": 0.4,
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 180,
+  "texto": "A lavanderia da casa encolheu os participantes. Todo mundo pendurado no varal, e o prendedor é a própria mão.",
+  "regra": "Segure na barra sem encostar o pé no chão; quem soltar está fora.",
+  "minigame": "barra",
+  "dificuldade": 0.65,
+  "cena": {
+   "sai": [
+    "{a} sente a mão abrir sozinha e desce do varal.",
+    "{a} encosta a ponta do pé no chão e o apito toca."
+   ],
+   "boa": [
+    "{a} muda a pegada e ganha mais uns minutos.",
+    "{a} balança o corpo de leve para aliviar o braço."
+   ]
+  }
+ },
+ {
+  "id": "fila_do_banco",
+  "nome": "Fila do Banco",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "resistencia": 1,
+   "concentracao": 0.7
+  },
+  "traits": {
+   "paciencia": 1,
+   "impulsividade": -0.5
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "tedio": -0.2
+  },
+  "duracao_min": 420,
+  "texto": "Senha na mão, um pé atrás do outro e nenhuma cadeira. O painel chama números que nunca são o seu.",
+  "regra": "Fique em pé na sua faixa, sem sentar nem encostar, até sobrar uma pessoa.",
+  "minigame": "barra",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} rasga a senha, dá risada e vai sentar.",
+    "{a} apoia a mão na parede sem perceber e está fora."
+   ],
+   "boa": [
+    "{a} conversa com o painel como se ele respondesse.",
+    "{a} vira estátua e assusta quem está do lado."
+   ]
+  }
+ },
+ {
+  "id": "camelo",
+  "nome": "Travessia do Camelo",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "equilibrio": 0.9,
+   "forca": 0.6,
+   "resistencia": 0.7
+  },
+  "traits": {
+   "tol_frustracao": 0.4
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 150,
+  "texto": "O camelo mecânico não morde, mas também não para. Areia, calor de refletor e um balanço que muda quando quer.",
+  "regra": "Fique montado no camelo; caiu na areia, acabou.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.6,
+  "cena": {
+   "sai": [
+    "{a} escorrega pelo pescoço do camelo e come areia.",
+    "{a} erra o tempo do tranco e voa para o lado."
+   ],
+   "boa": [
+    "{a} aperta as pernas e acompanha o balanço.",
+    "{a} dá um grito de vaqueiro e segue montad{x}."
+   ]
+  }
+ },
+ {
+  "id": "geladeira_aberta",
+  "nome": "Frente Fria",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "resistencia": 1,
+   "concentracao": 0.4
+  },
+  "traits": {
+   "res_pressao": 0.7,
+   "paciencia": 0.4
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 200,
+  "texto": "Neve falsa, vento verdadeiro. Os participantes ficam abraçados a um bloco de gelo esperando o verão.",
+  "regra": "Mantenha as duas mãos no bloco de gelo; tirou a mão, saiu.",
+  "minigame": "barra",
+  "dificuldade": 0.6,
+  "cena": {
+   "sai": [
+    "{a} tira a mão para soprar os dedos e perde a prova.",
+    "{a} não sente mais a ponta dos dedos e desiste."
+   ],
+   "boa": [
+    "{a} canta baixinho para esquecer o frio.",
+    "{a} esfrega um pé no outro e continua firme."
+   ]
+  }
+ },
+ {
+  "id": "onibus_lotado",
+  "nome": "Ônibus das Seis",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "equilibrio": 1,
+   "resistencia": 0.7,
+   "agilidade": 0.3
+  },
+  "traits": {
+   "paciencia": 0.4,
+   "adaptacao": 0.4
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 170,
+  "texto": "O ônibus da produção freia sem avisar, faz curva onde não tem rua e ninguém dá sinal para descer.",
+  "regra": "Segure só numa alça e não tire os pés do lugar; quem der um passo desce.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} leva uma freada e dá três passos para a frente.",
+    "{a} solta a alça para coçar o nariz e desce do ônibus."
+   ],
+   "boa": [
+    "{a} lê a curva antes e joga o corpo para o outro lado.",
+    "{a} pede para o motorista ir mais rápido."
+   ]
+  }
+ },
+ {
+  "id": "estatua",
+  "nome": "Praça das Estátuas",
+  "tipo": "resistencia",
+  "uso": [
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "concentracao": 1,
+   "resistencia": 0.6,
+   "equilibrio": 0.4
+  },
+  "traits": {
+   "autocontrole": 0.9,
+   "humor": -0.3
+  },
+  "emo": {
+   "exaustao": -0.2,
+   "ansiedade": -0.25
+  },
+  "duracao_min": 130,
+  "texto": "Tinta prateada, pombos de mentira e um palhaço que conta piada ruim. Quem rir, piscar demais ou coçar vira gente de novo.",
+  "regra": "Fique imóvel na pose que escolheu; mexeu, saiu.",
+  "minigame": "barra",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} segura a risada até não dar mais e a pose desmonta.",
+    "{a} espirra e leva a estátua junto."
+   ],
+   "boa": [
+    "{a} deixa um pombo de mentira pousar no ombro e não reage.",
+    "{a} parece feit{x} de cimento."
+   ]
+  }
+ },
+ {
+  "id": "rede_furada",
+  "nome": "Rede de Pesca",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "forca": 0.8,
+   "resistencia": 1,
+   "natacao": 0.3
+  },
+  "traits": {
+   "tol_frustracao": 0.5,
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 210,
+  "texto": "A rede sobe um palmo a cada dez minutos e a maré sobe junto. O peixe do dia pode ser você.",
+  "regra": "Fique agarrado à rede acima da linha d'água até sobrar uma pessoa.",
+  "minigame": "barra",
+  "dificuldade": 0.7,
+  "cena": {
+   "sai": [
+    "{a} deixa a perna escapar pelo buraco da rede e cai.",
+    "{a} olha para baixo, calcula a altura e se solta."
+   ],
+   "boa": [
+    "{a} encaixa o braço na malha e descansa.",
+    "{a} sobe mais um nó enquanto os outros reclamam."
+   ]
+  }
+ },
+ {
+  "id": "feira_livre",
+  "nome": "Feira Livre",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "coordenacao": 1,
+   "concentracao": 0.6,
+   "equilibrio": 0.3
+  },
+  "traits": {
+   "paciencia": 0.3,
+   "impulsividade": -0.3
+  },
+  "emo": {
+   "ansiedade": -0.25,
+   "exaustao": -0.15
+  },
+  "duracao_min": 40,
+  "texto": "Caixotes de laranja, de mamão e de uma fruta que ninguém soube dizer o nome. A barraca mais alta fica com o ponto.",
+  "regra": "Empilhe o máximo de caixotes sem derrubar a torre.",
+  "minigame": "empilhar",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} encosta o cotovelo e a torre vem abaixo.",
+    "{a} coloca o caixote torto e passa o resto da prova segurando."
+   ],
+   "boa": [
+    "{a} encaixa um caixote no outro como quem monta móvel sem sobrar parafuso.",
+    "{a} chega ao topo e nem olha para o lado."
+   ]
+  }
+ },
+ {
+  "id": "tiro_ao_pato",
+  "nome": "Quermesse",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "coordenacao": 1,
+   "concentracao": 0.8
+  },
+  "traits": {
+   "autocontrole": 0.4,
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "ansiedade": -0.3,
+   "euforia": -0.1
+  },
+  "duracao_min": 30,
+  "texto": "Barraca de tiro, bandeirinha e um urso de pelúcia que já viu coisa demais. Os alvos andam e o coração não pode ser acertado.",
+  "regra": "Acerte o miolo dos alvos em movimento e evite os corações.",
+  "minigame": "pontaria",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} acerta o urso de pelúcia e pede desculpa a ele.",
+    "{a} atira no coração e perde os pontos da rodada."
+   ],
+   "boa": [
+    "{a} acerta três miolos seguidos sem piscar.",
+    "{a} espera o alvo dourado e não erra."
+   ]
+  }
+ },
+ {
+  "id": "dj_por_um_dia",
+  "nome": "Mesa de Som",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "coordenacao": 1,
+   "memoria": 0.3,
+   "agilidade": 0.4
+  },
+  "traits": {
+   "extroversao": 0.2,
+   "autoconfianca": 0.4
+  },
+  "emo": {
+   "ansiedade": -0.25,
+   "entusiasmo": 0.15
+  },
+  "duracao_min": 30,
+  "texto": "O DJ faltou e a pista está cheia. A música é boa, o problema é quem aperta os botões.",
+  "regra": "Toque cada nota no tempo certo; erro quebra a sequência.",
+  "minigame": "ritmo",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} se empolga na dança e perde quatro notas.",
+    "{a} entra atrasad{x} e corre atrás da batida até o fim."
+   ],
+   "boa": [
+    "{a} acerta o refrão inteiro e a casa canta junto.",
+    "{a} bate o pé e não perde uma nota."
+   ]
+  }
+ },
+ {
+  "id": "alarme",
+  "nome": "Alarme Falso",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "agilidade": 1,
+   "concentracao": 0.7,
+   "coordenacao": 0.4
+  },
+  "traits": {
+   "impulsividade": -0.35,
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.3,
+   "ansiedade": -0.15
+  },
+  "duracao_min": 25,
+  "texto": "Nove botões, um alarme e nenhum manual. O azul resolve, o rosa piora.",
+  "regra": "Aperte o botão azul assim que acender e nunca aperte o rosa.",
+  "minigame": "reflexo",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} bate no botão rosa e leva uma buzina no ouvido.",
+    "{a} aperta antes da hora e perde a rodada."
+   ],
+   "boa": [
+    "{a} bate no botão antes de a luz terminar de acender.",
+    "{a} segura a mão bem em cima da armadilha."
+   ]
+  }
+ },
+ {
+  "id": "garcom",
+  "nome": "Garçom de Primeira Viagem",
+  "tipo": "habilidade",
+  "uso": [
+   "imunidade",
+   "castigo",
+   "bate_volta"
+  ],
+  "pesos": {
+   "equilibrio": 1,
+   "coordenacao": 0.7,
+   "agilidade": 0.5
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "ansiedade": -0.25,
+   "exaustao": -0.15
+  },
+  "duracao_min": 35,
+  "texto": "Bandeja cheia, piso ensaboado e um cliente que sempre muda o pedido no último segundo.",
+  "regra": "Atravesse o salão com a bandeja sem derrubar os copos.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} escorrega no sabão e serve a água no próprio colo.",
+    "{a} salva a bandeja, mas perde metade dos copos."
+   ],
+   "boa": [
+    "{a} desliza no sabão de propósito e chega primeiro.",
+    "{a} cruza o salão sem derramar uma gota."
+   ]
+  }
+ },
+ {
+  "id": "grua",
+  "nome": "A Grua",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "concentracao": 0.9,
+   "coordenacao": 0.9
+  },
+  "traits": {
+   "paciencia": 0.5
+  },
+  "emo": {
+   "ansiedade": -0.3
+  },
+  "duracao_min": 30,
+  "texto": "Uma grua, uma bola de ferro e um alvo que não fica quieto. Força demais passa, força de menos cai.",
+  "regra": "Mantenha a carga dentro da faixa pelo maior tempo possível.",
+  "minigame": "barra",
+  "dificuldade": 0.6,
+  "cena": {
+   "sai": [
+    "{a} puxa demais e a carga passa direto pela faixa.",
+    "{a} briga com a alavanca e perde a briga."
+   ],
+   "boa": [
+    "{a} controla a alavanca com dois dedos.",
+    "{a} prevê o movimento da faixa e chega antes dela."
+   ]
+  }
+ },
+ {
+  "id": "piscina_de_chaves",
+  "nome": "Fundo da Piscina",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "natacao": 1,
+   "resistencia": 0.4,
+   "concentracao": 0.5
+  },
+  "traits": {
+   "risco": 0.2,
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "Cem chaves no fundo da piscina e só cinco abrem alguma coisa. A água está na temperatura que a produção quis.",
+  "regra": "Mergulhe, ache as cinco chaves certas e abra o baú antes dos outros.",
+  "minigame": "labirinto",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} sobe sem ar e com a chave errada na mão.",
+    "{a} abre o olho embaixo d'água e se arrepende."
+   ],
+   "boa": [
+    "{a} volta de um mergulho com duas chaves.",
+    "{a} fica tanto tempo embaixo que o grupo começa a contar."
+   ]
+  }
+ },
+ {
+  "id": "marcenaria",
+  "nome": "Sobrou Parafuso",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "coordenacao": 0.9,
+   "raciocinio": 0.7
+  },
+  "traits": {
+   "paciencia": 0.6,
+   "organizacao": 0.5
+  },
+  "emo": {
+   "frustracao": -0.25,
+   "exaustao": -0.1
+  },
+  "duracao_min": 50,
+  "texto": "Uma estante, um manual em outra língua e uma ferramenta que não é a certa. Ganha quem montar algo que fique em pé.",
+  "regra": "Monte a torre de prateleiras mais alta que se sustente sozinha.",
+  "minigame": "empilhar",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} descobre que montou tudo de cabeça para baixo.",
+    "{a} aperta um parafuso e soltam três."
+   ],
+   "boa": [
+    "{a} joga o manual fora e a estante fica reta.",
+    "{a} separa as peças por tamanho e dispara."
+   ]
+  }
+ },
+ {
+  "id": "retrato_falado",
+  "nome": "Retrato da Casa",
+  "tipo": "memoria",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "memoria": 1,
+   "concentracao": 0.6
+  },
+  "traits": {
+   "organizacao": 0.2,
+   "leitura_social": 0.2
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "ansiedade": -0.2
+  },
+  "duracao_min": 35,
+  "texto": "Vinte cartas viradas e dez segredos da casa. Todo mundo jura que lembra onde estava o sofá.",
+  "regra": "Encontre os pares com o menor número de tentativas.",
+  "minigame": "pares",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} vira a mesma carta errada pela terceira vez.",
+    "{a} jurava que era ali, e não era."
+   ],
+   "boa": [
+    "{a} abre dois pares seguidos sem pensar.",
+    "{a} fecha os olhos, aponta e acerta."
+   ]
+  }
+ },
+ {
+  "id": "painel_de_luz",
+  "nome": "Painel de Luz",
+  "tipo": "memoria",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "memoria": 1,
+   "concentracao": 0.8
+  },
+  "traits": {
+   "res_pressao": 0.4
+  },
+  "emo": {
+   "ansiedade": -0.3,
+   "exaustao": -0.2
+  },
+  "duracao_min": 30,
+  "texto": "Seis luzes, seis sons e uma sequência que cresce. O painel nunca erra; já os participantes...",
+  "regra": "Repita a sequência de luzes; dois erros eliminam.",
+  "minigame": "sequencia",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} troca o verde pelo azul e o painel apaga.",
+    "{a} para no meio e a sequência some da cabeça."
+   ],
+   "boa": [
+    "{a} canta a sequência e acerta até o fim.",
+    "{a} repete dez luzes sem respirar."
+   ]
+  }
+ },
+ {
+  "id": "lista_de_compras",
+  "nome": "Lista de Compras",
+  "tipo": "memoria",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "memoria": 1,
+   "raciocinio": 0.3
+  },
+  "traits": {
+   "organizacao": 0.5
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.15
+  },
+  "duracao_min": 30,
+  "texto": "Trinta itens lidos uma vez só, por alguém que fala rápido. Arroz, vela, pilha, saudade, detergente.",
+  "regra": "Lembre o máximo de itens da lista na ordem em que foram lidos.",
+  "minigame": "pares",
+  "dificuldade": 0.45,
+  "cena": {
+   "sai": [
+    "{a} coloca papel alumínio no lugar do fermento e sai da disputa.",
+    "{a} inventa um item que nunca esteve na lista."
+   ],
+   "boa": [
+    "{a} cria uma historinha com os itens e lembra todos.",
+    "{a} devolve a lista inteira, com a vírgula."
+   ]
+  }
+ },
+ {
+  "id": "quem_disse",
+  "nome": "Quem Disse Isso?",
+  "tipo": "memoria",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "memoria": 0.9,
+   "concentracao": 0.3
+  },
+  "traits": {
+   "leitura_social": 0.9,
+   "fofoca": 0.3
+  },
+  "emo": {
+   "ansiedade": -0.15,
+   "exaustao": -0.2
+  },
+  "duracao_min": 40,
+  "texto": "Frases ditas dentro da casa voltam sem assinatura. Algumas eram para ter morrido na cozinha.",
+  "regra": "Diga quem falou cada frase; quem erra duas está fora.",
+  "minigame": "sequencia",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} atribui a frase à própria pessoa que está do lado e o clima pesa.",
+    "{a} não reconhece uma frase que {ele} mesm{x} falou."
+   ],
+   "boa": [
+    "{a} reconhece a frase pela pausa.",
+    "{a} lembra até onde a pessoa estava sentada."
+   ]
+  }
+ },
+ {
+  "id": "corredor_de_hotel",
+  "nome": "Corredor de Hotel",
+  "tipo": "memoria",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "memoria": 0.9,
+   "agilidade": 0.5,
+   "concentracao": 0.4
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "medo": -0.2,
+   "exaustao": -0.2
+  },
+  "duracao_min": 35,
+  "texto": "Portas iguais, carpete igual e a luz do corredor queimou. Em algum lugar tem cinco chaves e uma saída.",
+  "regra": "Decore o mapa em um minuto, pegue as cinco chaves e saia no escuro.",
+  "minigame": "labirinto",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} entra três vezes no mesmo quarto.",
+    "{a} jura que o corredor mudou de lugar."
+   ],
+   "boa": [
+    "{a} conta os passos e acha a porta no escuro.",
+    "{a} pega duas chaves no mesmo corredor."
+   ]
+  }
+ },
+ {
+  "id": "caixa_rapido",
+  "nome": "Caixa Rápido",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "raciocinio": 1,
+   "concentracao": 0.6
+  },
+  "traits": {
+   "res_pressao": 0.5
+  },
+  "emo": {
+   "ansiedade": -0.3,
+   "exaustao": -0.2
+  },
+  "duracao_min": 25,
+  "texto": "Fila até a porta, troco contado e a calculadora sumiu. O gerente está olhando.",
+  "regra": "Responda às contas mais rápido do que os outros; erro trava o caixa.",
+  "minigame": "soma",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} dá troco a mais e o caixa trava.",
+    "{a} conta nos dedos e faltam dedos."
+   ],
+   "boa": [
+    "{a} responde antes de a pergunta terminar.",
+    "{a} emenda cinco contas certas."
+   ]
+  }
+ },
+ {
+  "id": "contador_de_lorota",
+  "nome": "Conta Outra",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "raciocinio": 0.7,
+   "memoria": 0.3
+  },
+  "traits": {
+   "leitura_social": 0.7,
+   "int_social": 0.4
+  },
+  "emo": {
+   "ansiedade": -0.2
+  },
+  "duracao_min": 30,
+  "texto": "Três histórias, uma é mentira. O contador tem cara de quem vende carro usado.",
+  "regra": "Descubra qual história é falsa em cada rodada.",
+  "minigame": "soma",
+  "dificuldade": 0.45,
+  "cena": {
+   "sai": [
+    "{a} acredita na história do jacaré no elevador.",
+    "{a} desconfia da única história verdadeira."
+   ],
+   "boa": [
+    "{a} pega a mentira no meio da frase.",
+    "{a} faz uma pergunta só e desmonta a história."
+   ]
+  }
+ },
+ {
+  "id": "cofre",
+  "nome": "Cofre do Porão",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "raciocinio": 1,
+   "memoria": 0.5,
+   "concentracao": 0.5
+  },
+  "traits": {
+   "paciencia": 0.4,
+   "int_estrategica": 0.3
+  },
+  "emo": {
+   "frustracao": -0.25,
+   "ansiedade": -0.2
+  },
+  "duracao_min": 45,
+  "texto": "Quatro discos, uma pista em cada parede e um cofre que apita quando alguém chuta. Ele apita bastante.",
+  "regra": "Combine as pistas e abra o cofre com o menor número de tentativas.",
+  "minigame": "sequencia",
+  "dificuldade": 0.6,
+  "cena": {
+   "sai": [
+    "{a} chuta a senha e o cofre apita sem dó.",
+    "{a} lê a pista ao contrário e gasta duas tentativas."
+   ],
+   "boa": [
+    "{a} percebe que o relógio parado era uma pista.",
+    "{a} gira o último disco e escuta o clique."
+   ]
+  }
+ },
+ {
+  "id": "mudanca",
+  "nome": "Dia de Mudança",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "raciocinio": 0.9,
+   "coordenacao": 0.5,
+   "forca": 0.2
+  },
+  "traits": {
+   "organizacao": 0.6,
+   "paciencia": 0.3
+  },
+  "emo": {
+   "frustracao": -0.2,
+   "exaustao": -0.15
+  },
+  "duracao_min": 45,
+  "texto": "Um caminhão pequeno, uma mudança grande e um piano que ninguém pediu. Tudo tem que caber.",
+  "regra": "Encaixe todos os móveis no caminhão; quem deixar menos coisa na calçada vence.",
+  "minigame": "empilhar",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} deixa o piano por último e se arrepende.",
+    "{a} encaixa tudo, mas esquece a porta aberta."
+   ],
+   "boa": [
+    "{a} vira o sofá de pé e ganha meio caminhão.",
+    "{a} planeja tudo no chão antes de carregar."
+   ]
+  }
+ },
+ {
+  "id": "leilao_as_cegas",
+  "nome": "Leilão às Cegas",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "raciocinio": 0.8,
+   "concentracao": 0.2
+  },
+  "traits": {
+   "int_estrategica": 0.8,
+   "leitura_social": 0.4,
+   "impulsividade": -0.4
+  },
+  "emo": {
+   "euforia": -0.15,
+   "ansiedade": -0.15
+  },
+  "duracao_min": 35,
+  "texto": "Fichas na mão e lotes embrulhados. Pode ser um banquete, pode ser um abacaxi. Às vezes é literalmente um abacaxi.",
+  "regra": "Dê lances em segredo e termine com o maior valor em prêmios.",
+  "minigame": "caixas",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} gasta metade das fichas num abacaxi.",
+    "{a} guarda ficha demais e o leilão acaba."
+   ],
+   "boa": [
+    "{a} blefa e faz o rival pagar caro.",
+    "{a} leva o melhor lote com um lance baixinho."
+   ]
+  }
+ },
+ {
+  "id": "caixa_surpresa",
+  "nome": "Caixa Surpresa",
+  "tipo": "sorte",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo",
+   "bate_volta"
+  ],
+  "pesos": {},
+  "traits": {
+   "risco": 0.6,
+   "int_estrategica": 0.4
+  },
+  "emo": {},
+  "duracao_min": 20,
+  "texto": "Doze caixas com laço. Umas têm pontos, outras têm tinta, e a tinta não sai fácil.",
+  "regra": "Abra caixas para somar pontos e pare antes da surpresa ruim.",
+  "minigame": "caixas",
+  "dificuldade": 0.4,
+  "cena": {
+   "sai": [
+    "{a} abre a caixa da tinta e fica azul até o pescoço.",
+    "{a} insiste em mais uma caixa e perde tudo da rodada."
+   ],
+   "boa": [
+    "{a} abre a melhor caixa da mesa.",
+    "{a} para na hora exata: a próxima era tinta."
+   ]
+  }
+ },
+ {
+  "id": "numero_da_sorte",
+  "nome": "Número da Sorte",
+  "tipo": "sorte",
+  "uso": [
+   "imunidade",
+   "castigo",
+   "bate_volta"
+  ],
+  "pesos": {},
+  "traits": {
+   "risco": 0.3
+  },
+  "emo": {},
+  "duracao_min": 15,
+  "texto": "Um globo cheio de bolinhas e um número para cada pessoa. Reza, simpatia e meia da sorte são permitidas.",
+  "regra": "Seu número sai do globo e você sai da prova; o último número vence.",
+  "minigame": "caixas",
+  "dificuldade": 0.3,
+  "cena": {
+   "sai": [
+    "O número de {a} sai do globo, e {ele} bate na mesa.",
+    "A bolinha de {a} pula para fora como se tivesse pressa."
+   ],
+   "boa": [
+    "{a} beija o cartão e o número não sai.",
+    "{a} escapa por uma dezena."
+   ]
+  }
+ },
+ {
+  "id": "porta_certa",
+  "nome": "Três Portas",
+  "tipo": "sorte",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {},
+  "traits": {
+   "risco": 0.4,
+   "leitura_social": 0.3
+  },
+  "emo": {},
+  "duracao_min": 20,
+  "texto": "Três portas por rodada. Atrás de duas tem festa; atrás da outra tem um balde. O balde está cheio.",
+  "regra": "Escolha uma porta por rodada; quem achar o balde está fora.",
+  "minigame": "caixas",
+  "dificuldade": 0.35,
+  "cena": {
+   "sai": [
+    "{a} abre a porta do balde e sai pingando.",
+    "{a} troca de porta no último segundo e acha o balde."
+   ],
+   "boa": [
+    "{a} escolhe sem olhar e acerta.",
+    "{a} encosta o ouvido na porta e passa de novo."
+   ]
+  }
+ },
+ {
+  "id": "roleta_do_cardapio",
+  "nome": "Roleta do Cardápio",
+  "tipo": "sorte",
+  "uso": [
+   "castigo",
+   "imunidade"
+  ],
+  "pesos": {
+   "resistencia": 0.25
+  },
+  "traits": {
+   "risco": 0.4,
+   "tol_frustracao": 0.4
+  },
+  "emo": {},
+  "duracao_min": 25,
+  "texto": "A roleta decide o prato. Brigadeiro, jiló, brigadeiro de jiló. Ninguém é obrigado a comer, mas quem recusa sai.",
+  "regra": "Coma o que a roleta mandar; recusou, saiu.",
+  "minigame": "caixas",
+  "dificuldade": 0.35,
+  "cena": {
+   "sai": [
+    "{a} encara o brigadeiro de jiló e devolve o garfo.",
+    "A roleta para no jiló puro e {a} levanta da mesa."
+   ],
+   "boa": [
+    "{a} tira brigadeiro pela segunda vez e manda beijo para a roleta.",
+    "{a} come o jiló e pede mais só de provocação."
+   ]
+  }
+ },
+ {
+  "id": "cabo_de_guerra",
+  "nome": "Lama Neles",
+  "tipo": "equipe",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "forca": 1,
+   "resistencia": 0.6,
+   "coordenacao": 0.3
+  },
+  "traits": {
+   "trabalho_grupo": 0.8,
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 30,
+  "texto": "Uma corda, dois lados e uma poça de lama no meio que a produção levou a semana inteira preparando.",
+  "regra": "Puxe o time adversário para dentro da lama.",
+  "minigame": "cabo",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} escorrega, senta na lama e leva metade do time.",
+    "{a} puxa fora do tempo e a corda foge."
+   ],
+   "boa": [
+    "{a} grita o tempo e o time inteiro puxa junto.",
+    "{a} crava o calcanhar e a corda para de fugir."
+   ]
+  }
+ },
+ {
+  "id": "bloco_de_rua",
+  "nome": "Bloco de Rua",
+  "tipo": "equipe",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "coordenacao": 1,
+   "memoria": 0.4
+  },
+  "traits": {
+   "trabalho_grupo": 0.7,
+   "extroversao": 0.4
+  },
+  "emo": {
+   "entusiasmo": 0.15,
+   "exaustao": -0.15,
+   "ansiedade": -0.15
+  },
+  "duracao_min": 40,
+  "texto": "Cada time é uma bateria com surdo, tamborim e muita opinião. O mestre pede silêncio e ninguém ouve.",
+  "regra": "Mantenha a batida do time em sincronia até o fim do desfile.",
+  "minigame": "ritmo",
+  "dificuldade": 0.45,
+  "cena": {
+   "sai": [
+    "{a} entra no contratempo e o bloco atravessa.",
+    "{a} perde a baqueta no refrão."
+   ],
+   "boa": [
+    "{a} segura a marcação e o time se acha.",
+    "{a} puxa a virada e a casa toda dança."
+   ]
+  }
+ },
+ {
+  "id": "cozinha_industrial",
+  "nome": "Marmita Expressa",
+  "tipo": "equipe",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "cozinha": 1,
+   "agilidade": 0.4,
+   "memoria": 0.4
+  },
+  "traits": {
+   "trabalho_grupo": 0.8,
+   "organizacao": 0.5
+  },
+  "emo": {
+   "estresse": -0.2,
+   "exaustao": -0.15
+  },
+  "duracao_min": 50,
+  "texto": "Cinquenta marmitas, um fogão e um pedido que muda a cada cinco minutos. O cheiro é bom. O clima, nem tanto.",
+  "regra": "Monte as marmitas na ordem certa antes do outro time.",
+  "minigame": "sequencia",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} põe farofa na marmita de quem pediu sem farofa.",
+    "{a} queima o arroz e o time para tudo."
+   ],
+   "boa": [
+    "{a} organiza a bancada e a fila anda.",
+    "{a} monta três marmitas de uma vez."
+   ]
+  }
+ },
+ {
+  "id": "ponte",
+  "nome": "A Ponte",
+  "tipo": "equipe",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "raciocinio": 0.7,
+   "coordenacao": 0.7,
+   "forca": 0.4
+  },
+  "traits": {
+   "trabalho_grupo": 0.9,
+   "lideranca": 0.4
+  },
+  "emo": {
+   "frustracao": -0.2,
+   "exaustao": -0.1
+  },
+  "duracao_min": 45,
+  "texto": "Tábuas de tamanhos diferentes, um riacho de mentira e um engenheiro em cada participante.",
+  "regra": "Construa uma ponte que aguente o time inteiro atravessando.",
+  "minigame": "empilhar",
+  "dificuldade": 0.6,
+  "cena": {
+   "sai": [
+    "{a} pisa na tábua solta e a ponte abre no meio.",
+    "{a} discute a planta enquanto o outro time martela."
+   ],
+   "boa": [
+    "{a} vê onde falta apoio e salva a ponte.",
+    "{a} distribui as tábuas e o time acelera."
+   ]
+  }
+ },
+ {
+  "id": "mutirao",
+  "nome": "Mutirão",
+  "tipo": "equipe",
+  "uso": [
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "resistencia": 0.8,
+   "agilidade": 0.8,
+   "forca": 0.5
+  },
+  "traits": {
+   "trabalho_grupo": 0.8,
+   "preguica": -0.5
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 40,
+  "texto": "Um monte de areia de um lado, um caminhão vazio do outro e só baldes furados no meio.",
+  "regra": "Encha o caminhão do seu time antes do adversário, passando os baldes de mão em mão.",
+  "minigame": "cabo",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} deixa o balde cair no pé e a fila para.",
+    "{a} corre com um balde que já chegou vazio."
+   ],
+   "boa": [
+    "{a} tapa o furo do balde com a mão e a areia rende.",
+    "{a} acelera a fila e arrasta o time junto."
+   ]
+  }
+ },
+ {
+  "id": "tres_pernas",
+  "nome": "Três Pernas",
+  "tipo": "dupla",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "coordenacao": 1,
+   "equilibrio": 0.6,
+   "agilidade": 0.5
+  },
+  "traits": {
+   "trabalho_grupo": 0.7,
+   "flexibilidade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "Duas pessoas, três pernas e um percurso feito por alguém sem amigos.",
+  "regra": "Atravesse o percurso com a perna amarrada à da dupla.",
+  "minigame": "cabo",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} e {b} saem com pés diferentes e abraçam o chão.",
+    "{a} puxa para um lado, {b} para o outro, e a dupla roda."
+   ],
+   "boa": [
+    "{a} conta em voz alta e {b} acompanha direitinho.",
+    "{a} e {b} viram uma pessoa só na última curva."
+   ]
+  }
+ },
+ {
+  "id": "mensagem_no_vidro",
+  "nome": "Mensagem no Vidro",
+  "tipo": "dupla",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "memoria": 0.6,
+   "raciocinio": 0.7
+  },
+  "traits": {
+   "leitura_social": 0.7,
+   "trabalho_grupo": 0.5
+  },
+  "emo": {
+   "ansiedade": -0.2,
+   "raiva": -0.2
+  },
+  "duracao_min": 25,
+  "texto": "Um vidro à prova de som, uma pessoa de cada lado e só gesto. Descobre-se muito sobre alguém tentando explicar um abacaxi.",
+  "regra": "Faça a dupla adivinhar o maior número de palavras só com gestos.",
+  "minigame": "pares",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} faz um pássaro e {b} entende helicóptero.",
+    "{a} fala em voz alta sem querer e a dupla perde o ponto."
+   ],
+   "boa": [
+    "{a} levanta uma sobrancelha e {b} já sabe a palavra.",
+    "{a} e {b} acertam cinco seguidas."
+   ]
+  }
+ },
+ {
+  "id": "guia_cego",
+  "nome": "Olhos Emprestados",
+  "tipo": "dupla",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "concentracao": 0.8,
+   "equilibrio": 0.3,
+   "raciocinio": 0.4
+  },
+  "traits": {
+   "trabalho_grupo": 0.7,
+   "paciencia": 0.5,
+   "res_pressao": 0.2
+  },
+  "emo": {
+   "raiva": -0.25,
+   "ansiedade": -0.2
+  },
+  "duracao_min": 30,
+  "texto": "Uma pessoa vendada, outra gritando direções. Esquerda de quem? Boa pergunta.",
+  "regra": "Guie a dupla vendada pelo labirinto usando só a voz.",
+  "minigame": "labirinto",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} confunde esquerda com direita e {b} abraça a parede.",
+    "{a} grita, {b} grita mais alto, e ninguém anda."
+   ],
+   "boa": [
+    "{a} fala baixo e {b} anda como se enxergasse.",
+    "{a} e {b} pegam o caminho curto sem um erro."
+   ]
+  }
+ },
+ {
+  "id": "frescobol",
+  "nome": "Não Deixa Cair",
+  "tipo": "dupla",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "agilidade": 1,
+   "coordenacao": 0.9,
+   "resistencia": 0.3
+  },
+  "traits": {
+   "trabalho_grupo": 0.5
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 25,
+  "texto": "Duas raquetes, uma bolinha e uma praia de estúdio. Aqui ninguém joga contra: joga junto ou cai junto.",
+  "regra": "Mantenha a bolinha no ar; a dupla com mais toques seguidos vence.",
+  "minigame": "reflexo",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} manda a bolinha no refletor.",
+    "{a} e {b} vão na mesma bola e nenhum dos dois chega."
+   ],
+   "boa": [
+    "{a} salva uma bola impossível e {b} devolve de primeira.",
+    "{a} e {b} passam dos cem toques."
+   ]
+  }
+ },
+ {
+  "id": "chuva_no_molhado",
+  "nome": "Chuva no Molhado",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "resistencia": 1,
+   "equilibrio": 0.7,
+   "concentracao": 0.3
+  },
+  "traits": {
+   "paciencia": 0.4,
+   "res_pressao": 0.4
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 300,
+  "texto": "Um guarda-chuva furado, um banquinho torto e uma nuvem que não gosta de ninguém. A água cai gelada e a noite está só começando.",
+  "regra": "Fique em cima do banquinho sem fechar o guarda-chuva. O último seco, ou quase, vence.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.62,
+  "cena": {
+   "sai": [
+    "{a} espirra, o banquinho dança e a poça agradece.",
+    "{a} fecha o guarda-chuva por reflexo e percebe tarde demais."
+   ],
+   "boa": [
+    "{a} canta baixinho e parece que está em casa.",
+    "{a} aprende a hora da nuvem e se encolhe antes."
+   ]
+  }
+ },
+ {
+  "id": "elevador_lotado",
+  "nome": "Elevador Lotado",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "resistencia": 1,
+   "forca": 0.5,
+   "concentracao": 0.4
+  },
+  "traits": {
+   "paciencia": 0.6
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 360,
+  "texto": "Oito andares, um elevador do tamanho de um armário e uma musiquinha que não acaba. Ninguém pode soltar o botão.",
+  "regra": "Segure o botão do seu andar. Quem soltar desce.",
+  "minigame": "barra",
+  "dificuldade": 0.6,
+  "cena": {
+   "sai": [
+    "{a} solta o botão para coçar o nariz.",
+    "{a} não aguenta a musiquinha e sai dançando de raiva."
+   ],
+   "boa": [
+    "{a} troca de mão sem o botão perceber.",
+    "{a} dorme de olho aberto e não solta."
+   ]
+  }
+ },
+ {
+  "id": "mala_de_rodinha",
+  "nome": "Mala Sem Rodinha",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "forca": 1,
+   "resistencia": 0.8
+  },
+  "traits": {
+   "competitividade": 0.4
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 180,
+  "texto": "A mala pesa o que pesa uma viagem mal planejada. E a cada dez minutos alguém lembra de mais uma coisa para levar.",
+  "regra": "Mantenha a mala no alto. A cada rodada entra mais peso.",
+  "minigame": "barra",
+  "dificuldade": 0.66,
+  "cena": {
+   "sai": [
+    "{a} apoia a mala no joelho e o fiscal viu.",
+    "{a} ri de nervoso e o braço vai junto."
+   ],
+   "boa": [
+    "{a} respira, trava o braço e nem pisca.",
+    "{a} aceita mais um casaco na mala e faz cara de pouco."
+   ]
+  }
+ },
+ {
+  "id": "pastelaria",
+  "nome": "Pastel de Vento",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "coordenacao": 1,
+   "agilidade": 0.7
+  },
+  "traits": {
+   "impulsividade": -0.2,
+   "organizacao": 0.3
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 30,
+  "texto": "Massa, recheio, dobra, garfo. A fila dobra o quarteirão e o cliente quer sem cebola.",
+  "regra": "Monte os pastéis no ritmo do pedido. Pastel aberto não conta.",
+  "minigame": "ritmo",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} fecha o pastel com o dedo dentro.",
+    "{a} esquece o recheio e serve vento."
+   ],
+   "boa": [
+    "{a} vira uma máquina de fazer pastel.",
+    "{a} dobra, fecha e já está no próximo."
+   ]
+  }
+ },
+ {
+  "id": "limpador_de_janela",
+  "nome": "Vigésimo Andar",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "equilibrio": 1,
+   "coordenacao": 0.6,
+   "concentracao": 0.4
+  },
+  "traits": {
+   "risco": 0.3,
+   "impulsividade": -0.3
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 35,
+  "texto": "Um andaime que balança, um rodo comprido e uma janela que alguém sempre suja de novo.",
+  "regra": "Limpe a sua faixa sem derrubar o balde.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.56,
+  "cena": {
+   "sai": [
+    "{a} olha para baixo. Não devia.",
+    "{a} derruba o balde, e lá embaixo alguém grita."
+   ],
+   "boa": [
+    "{a} passa o rodo numa linha só.",
+    "{a} balança junto com o andaime e segue limpando."
+   ]
+  }
+ },
+ {
+  "id": "mosca_na_sopa",
+  "nome": "Mosca na Sopa",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "agilidade": 1,
+   "concentracao": 0.6
+  },
+  "traits": {
+   "impulsividade": -0.3
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 18,
+  "texto": "Dez pratos de sopa, uma mosca com muita opinião e uma colher.",
+  "regra": "Acerte a mosca, nunca a sopa. Errou, tomou banho de caldo.",
+  "minigame": "reflexo",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} acerta a sopa em cheio e fica com cheiro de legume.",
+    "{a} bate no prato vazio de novo."
+   ],
+   "boa": [
+    "{a} pega a mosca no ar.",
+    "{a} espera, espera, e só então bate."
+   ]
+  }
+ },
+ {
+  "id": "tiro_ao_alvo",
+  "nome": "Sapato na Janela",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "coordenacao": 1,
+   "concentracao": 0.7,
+   "forca": 0.2
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 22,
+  "texto": "O vizinho está cantando às três da manhã. Você tem doze sapatos.",
+  "regra": "Cada sapato que entra pela janela certa vale ponto. A janela da síndica tira dois.",
+  "minigame": "pontaria",
+  "dificuldade": 0.52,
+  "cena": {
+   "sai": [
+    "{a} acerta a síndica. Bem no meio.",
+    "{a} joga com raiva e o sapato volta."
+   ],
+   "boa": [
+    "{a} fecha um olho e coloca o sapato onde queria.",
+    "{a} emenda três janelas seguidas."
+   ]
+  }
+ },
+ {
+  "id": "album_de_familia",
+  "nome": "Álbum de Família",
+  "tipo": "memoria",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "memoria": 1,
+   "concentracao": 0.5
+  },
+  "traits": {
+   "leitura_social": 0.4
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 35,
+  "texto": "Trinta fotos antigas dos participantes, todas viradas para baixo. Tem franja, tem aparelho, tem festa junina.",
+  "regra": "Forme os pares com a foto de criança e a de hoje.",
+  "minigame": "pares",
+  "dificuldade": 0.54,
+  "cena": {
+   "sai": [
+    "{a} confunde a própria foto e a casa inteira cai na risada.",
+    "{a} vira a festa junina pela quarta vez."
+   ],
+   "boa": [
+    "{a} reconhece a franja de longe.",
+    "{a} fecha três pares e nem comemora."
+   ]
+  }
+ },
+ {
+  "id": "receita_da_vovo",
+  "nome": "Receita da Vovó",
+  "tipo": "memoria",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "memoria": 1,
+   "cozinha": 0.5
+  },
+  "traits": {
+   "organizacao": 0.3,
+   "paciencia": 0.2
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 25,
+  "texto": "A vovó falou a receita uma vez só, no telefone, com a televisão ligada.",
+  "regra": "Repita os ingredientes na ordem. A cada rodada, a vovó lembra de mais um.",
+  "minigame": "sequencia",
+  "dificuldade": 0.52,
+  "cena": {
+   "sai": [
+    "{a} põe o sal no lugar do açúcar e a vovó desliga.",
+    "{a} jurava que tinha noz-moscada."
+   ],
+   "boa": [
+    "{a} repete a receita com sotaque e tudo.",
+    "{a} acerta doze ingredientes sem respirar."
+   ]
+  }
+ },
+ {
+  "id": "conta_do_bar",
+  "nome": "Conta do Bar",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "raciocinio": 1,
+   "concentracao": 0.5
+  },
+  "traits": {
+   "res_pressao": 0.4
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 22,
+  "texto": "Nove pessoas, uma conta, um que só bebeu água e outro que sumiu na hora de pagar.",
+  "regra": "Divida certo antes que o garçom apague a luz.",
+  "minigame": "soma",
+  "dificuldade": 0.54,
+  "cena": {
+   "sai": [
+    "{a} cobra do garçom.",
+    "{a} arredonda para menos e a conta não fecha."
+   ],
+   "boa": [
+    "{a} separa a água do resto em cinco segundos.",
+    "{a} acerta até os dez por cento."
+   ]
+  }
+ },
+ {
+  "id": "saida_de_emergencia",
+  "nome": "Saída de Emergência",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "raciocinio": 0.8,
+   "memoria": 0.7,
+   "agilidade": 0.3
+  },
+  "traits": {
+   "res_pressao": 0.5
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 28,
+  "texto": "O shopping fechou. As setas mentem, a escada rolante parou e o segurança dorme.",
+  "regra": "Ache a saída com o menor número de voltas.",
+  "minigame": "labirinto",
+  "dificuldade": 0.56,
+  "cena": {
+   "sai": [
+    "{a} passa pela mesma loja de chinelo três vezes.",
+    "{a} confia na seta. A seta não merecia."
+   ],
+   "boa": [
+    "{a} ignora as setas e segue o cheiro de pipoca.",
+    "{a} vira a última esquina rindo."
+   ]
+  }
+ },
+ {
+  "id": "bilhete_premiado",
+  "nome": "Raspadinha Gigante",
+  "tipo": "sorte",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo",
+   "bate_volta"
+  ],
+  "pesos": {},
+  "traits": {
+   "risco": 0.6,
+   "int_estrategica": 0.3
+  },
+  "emo": {},
+  "duracao_min": 18,
+  "texto": "Uma raspadinha do tamanho de uma porta. Metade é prêmio, metade é ovo.",
+  "regra": "Raspe quantas quiser. Parou, levou. Errou, levou também, só que ovo.",
+  "minigame": "caixas",
+  "dificuldade": 0.4,
+  "cena": {
+   "sai": [
+    "{a} raspa mais uma e ganha uma dúzia de ovos na cabeça.",
+    "{a} insiste, e o ovo também."
+   ],
+   "boa": [
+    "{a} para com a mão coçando e leva o prêmio.",
+    "{a} raspa o canto certo de primeira."
+   ]
+  }
+ },
+ {
+  "id": "mudanca_no_quinto",
+  "nome": "Mudança no Quinto Andar",
+  "tipo": "equipe",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "forca": 0.9,
+   "coordenacao": 0.8,
+   "resistencia": 0.4
+  },
+  "traits": {
+   "trabalho_grupo": 0.8,
+   "lideranca": 0.3
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 40,
+  "texto": "Um sofá de três lugares, uma escada de um. E o zelador olhando.",
+  "regra": "O time leva tudo para cima sem encostar na parede.",
+  "minigame": "empilhar",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} prende o dedo, o sofá e a paciência do time.",
+    "{a} diz 'deixa comigo' e não deixa com ninguém."
+   ],
+   "boa": [
+    "{a} acha o ângulo e o sofá passa cantando.",
+    "{a} organiza a fila e a mudança anda sozinha."
+   ]
+  }
+ },
+ {
+  "id": "coral_do_banheiro",
+  "nome": "Coral do Banheiro",
+  "tipo": "equipe",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "concentracao": 0.7,
+   "coordenacao": 0.7,
+   "memoria": 0.4
+  },
+  "traits": {
+   "trabalho_grupo": 0.7,
+   "humor": 0.2
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 25,
+  "texto": "Cada um tem uma nota, um balde e zero talento. O maestro é um pato de borracha.",
+  "regra": "Toquem no tempo certo. Desafinou junto, vale; desafinou sozinho, sai.",
+  "minigame": "ritmo",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} entra antes de todo mundo, com muita convicção.",
+    "{a} ri no meio e derruba o balde do lado."
+   ],
+   "boa": [
+    "{a} segura o tempo e o time vai atrás.",
+    "{a} faz um solo de balde que ninguém pediu e todo mundo amou."
+   ]
+  }
+ },
+ {
+  "id": "segredo_no_fio",
+  "nome": "Telefone de Lata",
+  "tipo": "dupla",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "memoria": 0.8,
+   "concentracao": 0.8,
+   "raciocinio": 0.3
+  },
+  "traits": {
+   "leitura_social": 0.5,
+   "trabalho_grupo": 0.4
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 20,
+  "texto": "Duas latas, um barbante comprido e muito barulho no meio.",
+  "regra": "Um dita, o outro repete. Vence a dupla que errar menos palavras.",
+  "minigame": "sequencia",
+  "dificuldade": 0.52,
+  "cena": {
+   "sai": [
+    "{a} dita 'abacate' e {b} escreve 'advogado'.",
+    "{a} e {b} discutem pelo barbante, e a frase se perde."
+   ],
+   "boa": [
+    "{a} fala com os olhos e {b} entende tudo.",
+    "{a} e {b} completam a frase um do outro."
+   ]
+  }
+ }
+]

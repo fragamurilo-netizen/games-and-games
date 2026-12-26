@@ -1,0 +1,437 @@
+{
+ "mem.voto_contra": [
+  "Você votou em mim {quando}, {b}. Eu não esqueci.",
+  "[fogo] {Quando} foi meu nome que saiu da sua boca. Meu.",
+  "[fogo] Votou em mim e depois veio pedir café. Muita coragem.",
+  "[fogo] Eu contei os votos {quando}. O seu tava lá.",
+  "[doce] Você votou em mim {quando}, e olha a gente aqui conversando.",
+  "[doce] Aquele seu voto {quando} doeu, mas eu já entendi."
+ ],
+ "mem.voto": [
+  "[fez] Você votou em mim {quando}, {b}. Eu não esqueci.",
+  "[fez fogo] Seu voto {quando} me disse mais que mil conversas.",
+  "[fiz] Eu votei em você {quando}. Prefiro que saiba por mim.",
+  "Aquela votação {quando} mudou tudo entre a gente.",
+  "[doce] {Quando} eu votei com dor na barriga. Você também, né?"
+ ],
+ "mem.combinou_voto": [
+  "A gente combinou um nome {quando}. Eu cumpri. E você?",
+  "[doce] {Quando} a gente fechou voto junto e deu certo. Lembra?",
+  "[fogo] Você combinou comigo {quando} e na hora foi em outro nome.",
+  "Desde aquela conversa de voto {quando} eu tô com você nessa."
+ ],
+ "mem.briga": [
+  "Aquela briga {quando} ainda tá engasgada, {b}.",
+  "[fogo] Você gritou comigo {quando} na frente de todo mundo. Acha que eu esqueci?",
+  "[fogo] {Quando} você apontou o dedo na minha cara. Hoje não.",
+  "[fogo] Depois do que você me falou {quando}, eu não devo educação.",
+  "[doce] A gente se matou {quando} e olha só, tá aqui dividindo sofá.",
+  "[doce] Sabe aquela nossa briga {quando}? Eu nem lembro por que começou."
+ ],
+ "mem.provocacao": [
+  "[fogo] Você ficou me cutucando {quando} até eu explodir.",
+  "[fogo] {Quando} você riu da minha cara. Tá rindo agora?",
+  "[doce] Você me provocou tanto {quando} que eu até ri depois.",
+  "Aquela gracinha sua {quando} não passou batida."
+ ],
+ "mem.critica": [
+  "Você me falou umas coisas {quando} que ficaram em mim.",
+  "[fogo] {Quando} você abriu a boca pra me criticar. E o seu, já resolveu?",
+  "[doce] Aquilo que você me falou {quando}... você tinha razão, tá?",
+  "[fiz] Eu peguei pesado com você {quando}. Eu sei."
+ ],
+ "mem.acusacao": [
+  "[fez fogo] Você me acusou {quando} sem prova nenhuma. E até hoje não pediu desculpa.",
+  "[fez] {Quando} você apontou pra mim, e eu não tinha feito nada.",
+  "[fiz] Eu te acusei {quando}. Não sei se eu faria de novo.",
+  "Aquela acusação {quando} ninguém esqueceu, {b}."
+ ],
+ "mem.mentira": [
+  "[fez] Você mentiu pra mim {quando}. E mentiu bem.",
+  "[fez fogo] Aquela história que você contou {quando} não tinha uma vírgula de verdade.",
+  "[fiz] Eu não te contei tudo {quando}, {b}.",
+  "Ficou uma mentira no meio da gente desde {quando_n}."
+ ],
+ "mem.mentira_descoberta": [
+  "[fogo] Eu descobri sua mentira {quando}. Desde então eu confiro tudo.",
+  "[fogo] Você foi peg{b:o/a} na mentira {quando} e ainda quis ter razão.",
+  "A verdade apareceu {quando}. E não foi por você que eu soube.",
+  "[doce] Aquela mentira {quando} quase acabou com a gente. Quase."
+ ],
+ "mem.promessa": [
+  "Você me prometeu uma coisa {quando}. Tá de pé ainda?",
+  "[doce] Eu lembro do que você me prometeu {quando}. Dormi melhor por causa disso.",
+  "[fogo] {Quando} você me deu sua palavra. Eu tô esperando.",
+  "[fiz] O que eu te prometi {quando} continua valendo."
+ ],
+ "mem.promessa_quebrada": [
+  "[fogo] Você me deu sua palavra {quando} e jogou no lixo.",
+  "[fogo] Lembra da promessa que você fez? Pois é. Eu lembro. Você esqueceu {quando}.",
+  "Você quebrou uma promessa comigo {quando}, {b}. Isso não cola de volta.",
+  "[fiz] Eu prometi e não cumpri. {Quando} eu falhei com você."
+ ],
+ "mem.alianca": [
+  "Desde que a gente fechou {quando}, eu não falei de você pra ninguém.",
+  "[doce] {Quando} a gente apertou a mão e eu levei a sério.",
+  "[fogo] A gente fechou aliança {quando}. Isso valia alguma coisa pra você?",
+  "Eu e você, {b}. Foi o que a gente falou {quando}."
+ ],
+ "mem.rompimento": [
+  "Você largou o nosso grupo {quando}. Doeu mais que voto.",
+  "[fogo] {Quando} você virou as costas pra mim, e eu ainda te devia lealdade.",
+  "[doce] A gente rompeu no jogo {quando}, mas eu ainda gosto de você.",
+  "[fiz] Eu saí do nosso acordo {quando}. E foi difícil, mesmo que não pareça."
+ ],
+ "mem.defesa": [
+  "[fez doce] Você me defendeu {quando} quando ninguém abriu a boca. Eu vi, {b}.",
+  "[fez] Eu não esqueci que você ficou do meu lado {quando}.",
+  "[fiz fogo] Eu te defendi {quando}, {b}! E é assim que você me paga?",
+  "[fiz doce] Eu te defendi {quando} e defenderia de novo."
+ ],
+ "mem.consolo": [
+  "[fez] Você sentou comigo {quando} quando eu tava em pedaços. Isso eu não esqueço.",
+  "[fez doce] Aquele abraço {quando} me segurou aqui dentro, sabia?",
+  "[fiz] Eu te vi chorar {quando}. Tá melhor?",
+  "[fogo] {Quando} você chorou no meu ombro. No meu! E agora isso?"
+ ],
+ "mem.desabafo": [
+  "Você me contou aquelas coisas {quando} e eu fiquei pensando.",
+  "[fiz] Eu me abri com você {quando}. Não faço isso com todo mundo.",
+  "[doce] Aquela nossa conversa {quando} me fez bem, {b}.",
+  "[fogo] Eu abri meu coração {quando} e você usou contra mim."
+ ],
+ "mem.conversa": [
+  "Lembra daquela nossa conversa {quando}? Fiquei com ela na cabeça.",
+  "[doce] A gente falou até perder a hora {quando}. Foi bom.",
+  "[fogo] Na conversa {quando} você falou outra coisa, {b}.",
+  "Pensei no que você me disse {quando}."
+ ],
+ "mem.piada": [
+  "[doce] Eu ainda rio daquela besteira que você falou {quando}.",
+  "[doce] Lembra da piada {quando}? Eu acordei rindo.",
+  "[fogo] Aquela piada sua {quando} não teve graça nenhuma.",
+  "{Quando} a gente riu tanto que veio gente ver o que era."
+ ],
+ "mem.elogio": [
+  "[fez doce] Você me falou uma coisa bonita {quando}. Eu guardei.",
+  "[fez fogo] {Quando} você me elogiou. Hoje eu sei que era conversa.",
+  "[fiz] Eu falei sério quando te elogiei {quando}.",
+  "O que você me disse {quando} salvou minha semana, {b}."
+ ],
+ "mem.desculpa": [
+  "[fez] Você pediu desculpa {quando}. Eu tô tentando acreditar.",
+  "[fiz] Eu te pedi desculpa {quando} e foi de verdade.",
+  "[fogo] De que adiantou sua desculpa {quando}, se fez igual?",
+  "[doce] Aquela desculpa {quando} valeu, viu? Me desarmou."
+ ],
+ "mem.perdao": [
+  "[fez doce] Você me perdoou {quando} sem me fazer rastejar. Obrigad{o/a}.",
+  "[fiz] Eu te perdoei {quando}, mas não foi de graça. Me custou.",
+  "[fogo] Eu te perdoei {quando}. Achei que você ia aproveitar a chance.",
+  "Desde {quando_n} tá zerado entre a gente, né?"
+ ],
+ "mem.pazes": [
+  "[doce] Que bom que a gente se acertou {quando}, {b}.",
+  "A gente fez as pazes {quando}. Vamo manter assim?",
+  "[fogo] A paz durou o quê? A gente se acertou {quando}!",
+  "Desde {quando_n} eu durmo mais leve. Odeio brigar com você."
+ ],
+ "mem.abraco": [
+  "[doce] Aquele abraço seu {quando} me deu força.",
+  "[doce] Você me abraçou {quando} sem perguntar nada. Era o que eu precisava.",
+  "[fogo] {Quando} era abraço. Hoje é isso aí."
+ ],
+ "mem.flerte": [
+  "[doce] Você tava jogando charme {quando} ou eu que imaginei?",
+  "[doce] Fiquei pensando naquele seu olhar {quando}.",
+  "[fogo] {Quando} você tava chei{b:o/a} de graça comigo. Mudou rápido, hein?",
+  "A gente ficou naquele quase {quando}. Vai ficar no quase?"
+ ],
+ "mem.beijo": [
+  "[doce] Eu ainda tô pensando naquele beijo {quando}.",
+  "[doce] Lembra {quando}? A gente se beijou e você saiu rindo.",
+  "[fogo] Você me beijou {quando} e no outro dia fingiu que não me conhecia.",
+  "Aquele beijo {quando} foi de verdade ou foi festa?"
+ ],
+ "mem.fora": [
+  "[fez] Você me deu um fora {quando}. Tô inteir{o/a}, viu? Quase.",
+  "[fiz] Eu te falei não {quando}, mas não queria te ver assim.",
+  "[fogo] {Quando} eu fui sincer{o/a} e você riu.",
+  "Ficou um clima desde {quando_n}, né? Desde aquele não."
+ ],
+ "mem.casal": [
+  "[doce] Desde que a gente ficou junto {quando}, essa casa ficou menor.",
+  "[doce] Eu não planejei nada disso, e {quando} aconteceu.",
+  "[fogo] A gente tá junto desde {quando_n} e você ainda me esconde coisa?"
+ ],
+ "mem.termino": [
+  "A gente terminou {quando} e eu ainda guardo seu lugar na mesa.",
+  "[fogo] Você acabou comigo {quando} do lado da máquina de lavar. Da máquina de lavar, {b}!",
+  "[doce] Terminar {quando} foi difícil, mas eu te quero bem."
+ ],
+ "mem.danca": [
+  "[doce] Você dançou comigo {quando} e meu pé perdoou.",
+  "Aquela dança {quando} foi a melhor parte da festa.",
+  "[fogo] {Quando} você dançou comigo sorrindo e votando em mim por dentro."
+ ],
+ "mem.segredo": [
+  "[fiz] O que eu te contei {quando} tá guardado, né?",
+  "[fez doce] Seu segredo {quando_de} continua comigo, tá?",
+  "[fiz fogo] Eu te contei um segredo {quando}. Só pra você. E já tá na casa toda.",
+  "Aquilo que a gente falou {quando} não sai daqui."
+ ],
+ "mem.fofoca": [
+  "[fez fogo] Você levou meu nome pra roda {quando}. Achou que não ia chegar?",
+  "[fogo] A fofoca {quando} tinha sua assinatura, {b}.",
+  "[doce] Aquela que você me contou {quando} se confirmou, hein.",
+  "A gente falou demais {quando}. Melhor segurar."
+ ],
+ "mem.exclusao": [
+  "[fogo] Vocês me deixaram de fora {quando}. Eu fiquei olhando da porta.",
+  "{Quando} todo mundo foi chamado, menos eu. Você viu e não falou nada.",
+  "[doce] Eu me senti de lado {quando}, mas sei que não foi por mal.",
+  "[fiz] Eu te deixei de fora {quando}, e me arrependi na hora."
+ ],
+ "mem.choro": [
+  "Você chorou {quando} e eu não soube o que fazer.",
+  "[doce] Eu fiquei preocupad{o/a} com você {quando}.",
+  "[fogo] {Quando} você chorou pra câmera, e eu acreditei.",
+  "[fiz] Você me viu chorar {quando}. Não conta pra ninguém, vai."
+ ],
+ "mem.cozinhou": [
+  "[fez doce] Aquela comida que você fez {quando}, {b}... eu sonho com ela.",
+  "[fiz] Eu cozinhei pra todo mundo {quando} e ninguém lavou uma colher.",
+  "[fogo] Você cozinhou {quando} e joga na cara até hoje.",
+  "Faz de novo aquele prato {quando_de}?"
+ ],
+ "mem.louca_suja": [
+  "[fogo] A louça {quando} era sua, {b}. E quem lavou fui eu.",
+  "[fogo] {Quando} você largou a pia daquele jeito e foi tomar sol.",
+  "[doce] Tá perdoad{b:o/a} pela louça {quando_de}. Mas só essa."
+ ],
+ "mem.indicacao": [
+  "[fez] Você me indicou {quando}. Olhou na minha cara e falou meu nome.",
+  "[fez fogo] Sua indicação {quando} foi covarde, e você sabe.",
+  "[fiz] Eu te indiquei {quando}. Fiz o que eu achava certo.",
+  "[doce] Você me indicou {quando} e eu voltei mais forte. Até agradeço."
+ ],
+ "mem.paredao": [
+  "A gente dividiu a berlinda {quando}. Isso muda qualquer um.",
+  "[doce] Eu te vi na berlinda {quando} e fiquei sem ar.",
+  "[fogo] Quando eu tava na berlinda {quando}, você já tava dividindo minha cama."
+ ],
+ "mem.salvo": [
+  "[fez doce] Você me salvou {quando}, {b}. Eu te devo essa.",
+  "[fiz] Eu te tirei da reta {quando}. Não esquece.",
+  "[fogo] Eu te salvei {quando}! Eu! E você faz isso?",
+  "Ter escapado {quando} me fez ver quem tava comigo."
+ ],
+ "mem.lider": [
+  "[fogo] Você ganhou a liderança {quando} e virou outra pessoa.",
+  "[doce] Foi bonito te ver líder {quando}.",
+  "[fiz] Quando eu fui líder {quando}, você vivia na minha porta."
+ ],
+ "mem.castigo": [
+  "[fogo] Eu paguei aquele castigo {quando} por sua causa.",
+  "[doce] A gente pagou castigo junto {quando} e eu nunca ri tanto.",
+  "{Quando} foi castigo. Hoje é história."
+ ],
+ "mem.prova_venceu": [
+  "[fez doce] Você ganhou aquela prova {quando} no grito. Foi lindo.",
+  "[fez fogo] Ganhou uma prova {quando} e já acha que ganhou o programa.",
+  "[fiz] {Quando} eu ganhei e você foi {o primeiro/a primeira} a olhar pro chão."
+ ],
+ "mem.prova_perdeu": [
+  "[doce] Você perdeu {quando} de cabeça erguida. Eu reparei.",
+  "[fogo] {Quando} a gente perdeu porque você quis fazer do seu jeito.",
+  "Aquela prova {quando} ainda me dói. Dói em você também?"
+ ],
+ "mem.bebedeira": [
+  "[doce] Você lembra do que falou {quando}? Melhor não lembrar.",
+  "[fogo] {Quando} você bebeu e falou o que pensa. Eu ouvi tudo.",
+  "[fiz] Eu falei demais {quando}. Culpa do copo. E minha."
+ ],
+ "mem.festa": [
+  "[doce] A gente dançou tanto {quando} que eu mancava no outro dia.",
+  "[fogo] Na festa {quando} você passou por mim como se eu fosse a parede.",
+  "Aquela festa {quando} rendeu, hein, {b}?"
+ ],
+ "mem.chegada": [
+  "[doce] No dia que a gente chegou, você foi a primeira pessoa que sorriu pra mim.",
+  "[fogo] Você era tão legal quando chegou, {b}. O que aconteceu?",
+  "Lembra da gente chegando com mala e medo?"
+ ],
+ "mem.eliminacao": [
+  "Depois daquela eliminação {quando}, você mudou.",
+  "[doce] A gente se abraçou naquela saída {quando}, e eu senti que era de verdade.",
+  "[fogo] {Quando} saiu uma pessoa por causa do que você armou."
+ ],
+ "mem.roda_verdade": [
+  "[fogo] Você falou de mim na roda {quando} e não teve coragem de me olhar.",
+  "[doce] Você foi hones{b:to/ta} na roda {quando}. Eu respeitei.",
+  "O que você falou na roda {quando} era pra mim, né?"
+ ],
+ "mem.poder": [
+  "[fogo] Você teve o poder na mão {quando} e usou contra mim.",
+  "[doce] Você podia ter me ferrado {quando} e não fez. Obrigad{o/a}.",
+  "Quem pega poder mostra quem é. {Quando} eu vi você."
+ ],
+ "mem.telefone": [
+  "Desde aquele telefone {quando}, você tá estranh{b:o/a}. O que te falaram?",
+  "[doce] Eu te vi no telefone {quando} e torci pra ser notícia boa."
+ ],
+ "mem.comida_pouca": [
+  "[fogo] Faltou comida {quando} e você repetiu o prato, {b}.",
+  "[doce] {Quando} você dividiu seu pão comigo. Ninguém fez isso."
+ ],
+ "mc.voto_contra": [
+  "{oc} votou em mim {quando} e hoje me abraçou. Você acredita?",
+  "Eu não engoli o voto {dc} {quando}. Tá aqui, ó.",
+  "Quem votou em mim {quando} foi {oc}. Agora eu sei onde piso."
+ ],
+ "mc.voto": [
+  "O voto {dc} {quando} ninguém tava esperando.",
+  "Eu fiquei com o voto {dc} na cabeça desde {quando_n}."
+ ],
+ "mc.briga": [
+  "Aquela briga com {oc} {quando} não acabou. Só ficou quieta.",
+  "{Quando} {oc} gritou comigo e a casa inteira olhou pro prato.",
+  "Você viu o show {dc} {quando}? Eu fiquei com vergonha alheia."
+ ],
+ "mc.provocacao": [
+  "{oc} me provocou {quando} esperando eu explodir. Quase conseguiu.",
+  "{oc} passou {quando} soltando gracinha. Um dia volta."
+ ],
+ "mc.critica": [
+  "{oc} me criticou {quando}, e nem foi na minha frente.",
+  "Eu ouvi o que {oc} falou de mim {quando}. Doeu porque não é verdade."
+ ],
+ "mc.acusacao": [
+  "{oc} me acusou {quando} e nunca provou nada.",
+  "Ficou aquela acusação {dc} no ar desde {quando_n}. Alguém tá mentindo."
+ ],
+ "mc.mentira": [
+  "{oc} contou uma história {quando} que não fecha, {b}. Não fecha.",
+  "Eu sei que {oc} mentiu {quando}. Só tô esperando a hora."
+ ],
+ "mc.mentira_descoberta": [
+  "{Quando} {oc} foi peg{c:o/a} na mentira. Desde então eu confiro até o \"oi\".",
+  "Depois da mentira {dc} {quando}, você ainda acredita?"
+ ],
+ "mc.promessa": [
+  "{oc} me prometeu proteção {quando}. Prometeu pra você também?",
+  "Eu tenho a palavra {dc} desde {quando_n}. Vamo ver quanto vale."
+ ],
+ "mc.promessa_quebrada": [
+  "{oc} me deu a palavra e quebrou {quando}. Assim, na maior calma.",
+  "Promessa {dc} pra mim morreu {quando}."
+ ],
+ "mc.alianca": [
+  "Eu vi {oc} fechando com gente {quando}. Aperto de mão e tudo.",
+  "Desde {quando_n} {oc} anda com escolta. Reparou?"
+ ],
+ "mc.combinou_voto": [
+  "{oc} tava combinando voto {quando}. Baixinho, mas eu ouvi.",
+  "{Quando} {oc} fechou um nome com o povo de lá. Não sei qual."
+ ],
+ "mc.rompimento": [
+  "{oc} rachou com o grupo {quando}. Tem voto solto aí.",
+  "Depois que {oc} rompeu {quando}, ninguém sabe em quem vota."
+ ],
+ "mc.defesa": [
+  "{oc} me defendeu {quando} sem eu pedir. Isso pesa pra mim.",
+  "Quando todo mundo ficou quieto {quando}, quem falou foi {oc}."
+ ],
+ "mc.consolo": [
+  "{Quando} eu tava mal e foi {oc} que sentou comigo.",
+  "Eu tinha outra imagem {dc}. Aí {quando} me viu chorando e ficou."
+ ],
+ "mc.desabafo": [
+  "{oc} desabou {quando}. Tá carregando muita coisa.",
+  "{oc} se abriu comigo {quando}. Não é nada do que a gente pensava."
+ ],
+ "mc.conversa": [
+  "Conversei com {oc} {quando}. Tem mais coisa ali do que parece.",
+  "Na conversa com {oc} {quando}, seu nome apareceu. Duas vezes."
+ ],
+ "mc.elogio": [
+  "{oc} me elogiou {quando}. Agora eu tô com medo.",
+  "{oc} falou bem de mim {quando}. Será que é jogo?"
+ ],
+ "mc.flerte": [
+  "Eu vi {oc} de olhinho {quando}. Aquilo não era amizade, não.",
+  "{oc} jogou charme {quando} e achou que ninguém viu."
+ ],
+ "mc.beijo": [
+  "{oc} beijou {quando}! Você viu? Me fala que você viu.",
+  "O beijo {dc} {quando} já virou assunto na cozinha, no quarto e na piscina."
+ ],
+ "mc.casal": [
+  "Desde que {oc} virou casal {quando}, sumiu do jogo.",
+  "{oc} agora vota em dupla. Desde {quando_n}, pode reparar."
+ ],
+ "mc.termino": [
+  "{oc} terminou {quando} e já tá rindo na piscina. Ou finge bem.",
+  "O fim do romance {dc} {quando} mexeu com o jogo todo."
+ ],
+ "mc.segredo": [
+  "{oc} me contou uma coisa {quando} que eu não devia repetir. Mas olha...",
+  "Eu sei um negócio {dc} desde {quando_n}. Tá pesando."
+ ],
+ "mc.fofoca": [
+  "{oc} espalhou aquilo {quando}. Eu segui a trilha e chegou {nelc}.",
+  "A fofoca {quando} saiu da boca {dc}. Certeza."
+ ],
+ "mc.exclusao": [
+  "{oc} me deixou de fora {quando}. Pensa que eu não vi?",
+  "{oc} ficou sozinh{c:o/a} {quando}, e ninguém chamou. Achei triste."
+ ],
+ "mc.choro": [
+  "{oc} chorou {quando}. Chorou de soluçar, {b}.",
+  "Eu ouvi {oc} chorando {quando} e não tive coragem de entrar."
+ ],
+ "mc.louca_suja": [
+  "{oc} largou a pia imunda {quando}. E ainda saiu assobiando.",
+  "A louça {quando_de} era {dc}. Adivinha quem lavou?"
+ ],
+ "mc.indicacao": [
+  "{oc} me indicou {quando} com um sorrisinho. Eu guardei o sorrisinho.",
+  "A indicação {dc} {quando} abriu a guerra, né?"
+ ],
+ "mc.paredao": [
+  "{oc} voltou da berlinda {quando} se achando. Percebeu?",
+  "Depois da berlinda {quando}, {oc} ficou mais quiet{c:o/a}."
+ ],
+ "mc.salvo": [
+  "{oc} me salvou {quando}. Eu não consigo votar {nelc}, {b}.",
+  "{oc} escapou {quando} por muito pouco."
+ ],
+ "mc.lider": [
+  "{oc} foi líder {quando} e a casa toda virou amiga.",
+  "Quando {oc} pegou a liderança {quando}, eu vi quem é quem."
+ ],
+ "mc.prova_venceu": [
+  "{oc} ganhou {quando} e ganha de novo se deixar.",
+  "Eu nunca vi garra igual à {dc} {quando}."
+ ],
+ "mc.prova_perdeu": [
+  "{oc} perdeu {quando} e botou a culpa no resto.",
+  "{oc} ficou arrasad{c:o/a} com aquela prova {quando}."
+ ],
+ "mc.bebedeira": [
+  "{oc} bebeu {quando} e falou tudo que tava guardado.",
+  "{Quando} {oc} dormiu no jardim de tanto que bebeu."
+ ],
+ "mc.festa": [
+  "{oc} sumiu no meio da festa {quando}. Com quem? Pois é.",
+  "{oc} acabou com a pista {quando}. Eu fiquei até com inveja."
+ ],
+ "mc.roda_verdade": [
+  "{oc} falou o que quis na roda {quando}. E ouviu também.",
+  "O que {oc} disse na roda {quando} não era do jogo. Era pessoal."
+ ],
+ "mc.poder": [
+  "{oc} teve poder {quando} e a gente viu o que fez.",
+  "Se {oc} pegar poder de novo igual {quando}, a gente roda."
+ ]
+}

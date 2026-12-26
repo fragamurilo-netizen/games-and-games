@@ -1,0 +1,416 @@
+{
+ "ev.conversa": [
+  "{o1} e {o2} passaram um tempão conversando",
+  "{o1} e {o2} engataram um papo sério"
+ ],
+ "ev.piada": [
+  "{o1} soltou uma piada e a casa veio abaixo",
+  "{o1} fez {o2} chorar de rir"
+ ],
+ "ev.desabafo": [
+  "{o1} desabafou com {o2}",
+  "{o1} abriu o coração"
+ ],
+ "ev.consolo": [
+  "{o1} consolou {o2}",
+  "{o1} ficou do lado {d2} no pior momento"
+ ],
+ "ev.elogio": [
+  "{o1} se derreteu em elogio {pro2}",
+  "{o1} encheu {o2} de elogio"
+ ],
+ "ev.critica": [
+  "{o1} falou umas verdades {pro2}",
+  "{o1} criticou {o2} sem dó"
+ ],
+ "ev.provocacao": [
+  "{o1} provocou {o2}",
+  "{o1} foi cutucar {o2}"
+ ],
+ "ev.briga": [
+  "{o1} e {o2} brigaram feio",
+  "{o1} e {o2} quebraram o pau"
+ ],
+ "ev.pazes": [
+  "{o1} e {o2} fizeram as pazes",
+  "{o1} e {o2} se acertaram"
+ ],
+ "ev.desculpa": [
+  "{o1} pediu desculpa {pro2}",
+  "{o1} engoliu o orgulho e foi se desculpar com {o2}"
+ ],
+ "ev.perdao": [
+  "{o1} perdoou {o2}",
+  "{o1} deu outra chance {pro2}"
+ ],
+ "ev.abraco": [
+  "{o1} e {o2} se abraçaram",
+  "{o1} deu aquele abraço {no2}"
+ ],
+ "ev.flerte": [
+  "{o1} jogou charme {pro2}",
+  "{o1} e {o2} ficaram de olhinho"
+ ],
+ "ev.beijo": [
+  "{o1} e {o2} se beijaram",
+  "{o1} beijou {o2}"
+ ],
+ "ev.fora": [
+  "{o1} deu um fora {no2}",
+  "{o1} cortou as asinhas {d2}"
+ ],
+ "ev.casal": [
+  "{o1} e {o2} viraram casal",
+  "{o1} e {o2} assumiram o romance"
+ ],
+ "ev.termino": [
+  "{o1} e {o2} terminaram",
+  "{o1} e {o2} não são mais um casal"
+ ],
+ "ev.danca": [
+  "{o1} e {o2} dançaram coladinhos",
+  "{o1} puxou {o2} pra pista"
+ ],
+ "ev.segredo": [
+  "{o1} contou um segredo {pro2}",
+  "{o1} confiou um segredo {pro2}"
+ ],
+ "ev.fofoca": [
+  "{o1} foi fazer fofoca {pro2}",
+  "{o1} espalhou o babado pela casa"
+ ],
+ "ev.mentira": [
+  "{o1} mentiu {pro2}",
+  "{o1} contou uma mentira na maior cara lavada"
+ ],
+ "ev.mentira_descoberta": [
+  "a mentira {d1} caiu",
+  "{o1} foi peg{1:o/a} na mentira"
+ ],
+ "ev.promessa": [
+  "{o1} prometeu proteger {o2}",
+  "{o1} deu a palavra {pro2}"
+ ],
+ "ev.promessa_quebrada": [
+  "{o1} quebrou a promessa que fez {pro2}",
+  "{o1} deixou {o2} na mão"
+ ],
+ "ev.alianca": [
+  "{o1} e {o2} fecharam aliança",
+  "{o1} e {o2} agora jogam juntos"
+ ],
+ "ev.rompimento": [
+  "{o1} rompeu com {o2}",
+  "a aliança entre {n1} e {n2} acabou"
+ ],
+ "ev.defesa": [
+  "{o1} defendeu {o2} na frente de todo mundo",
+  "{o1} comprou a briga {d2}"
+ ],
+ "ev.acusacao": [
+  "{o1} acusou {o2}",
+  "{o1} apontou o dedo {pro2}"
+ ],
+ "ev.exclusao": [
+  "{o1} deixou {o2} de fora",
+  "{o2} ficou de lado e {o1} nem disfarçou"
+ ],
+ "ev.choro": [
+  "{o1} chorou",
+  "{o1} desabou em lágrimas"
+ ],
+ "ev.cozinhou": [
+  "{o1} cozinhou pra casa toda",
+  "{o1} assumiu o fogão"
+ ],
+ "ev.louca_suja": [
+  "{o1} largou a louça suja na pia",
+  "{o1} fugiu da louça de novo"
+ ],
+ "ev.combinou_voto": [
+  "{o1} e {o2} combinaram voto",
+  "{o1} foi articular voto com {o2}"
+ ],
+ "ev.voto": [
+  "{o1} votou {no2}",
+  "o voto {d1} foi {pro2}"
+ ],
+ "ev.voto_contra": [
+  "{o1} votou {no2}",
+  "{o2} levou o voto {d1}"
+ ],
+ "ev.indicacao": [
+  "{o1} indicou {o2}",
+  "{o1} mandou {o2} direto pra berlinda"
+ ],
+ "ev.paredao": [
+  "a berlinda tá formada: {lista}",
+  "a casa mandou pra berlinda: {lista}"
+ ],
+ "ev.salvo": [
+  "{o1} escapou da berlinda",
+  "{o1} se salvou"
+ ],
+ "ev.eliminacao": [
+  "{o1} foi eliminad{1:o/a}",
+  "{o1} deixou a casa"
+ ],
+ "ev.lider": [
+  "{o1} ganhou a liderança",
+  "{o1} é {1:o novo/a nova} líder"
+ ],
+ "ev.imune": [
+  "{o1} garantiu a imunidade",
+  "{o1} tá imune"
+ ],
+ "ev.castigo": [
+  "[!2] {o1} foi parar no castigo",
+  "[2] {o1} mandou {o2} pro castigo",
+  "[2] {o2} tá pagando castigo por causa {d1}"
+ ],
+ "ev.poder": [
+  "{o1} ganhou um poder no jogo",
+  "{o1} tá com o poder na mão"
+ ],
+ "ev.prova_venceu": [
+  "{o1} venceu a prova",
+  "{o1} ganhou a prova"
+ ],
+ "ev.prova_perdeu": [
+  "{o1} perdeu a prova",
+  "{o1} bateu na trave na prova"
+ ],
+ "ev.festa": [
+  "a festa pegou fogo",
+  "teve festa na casa"
+ ],
+ "ev.confessionario": [
+  "{o1} soltou o verbo no confessionário",
+  "{o1} abriu o jogo no confessionário"
+ ],
+ "ev.desistencia": [
+  "{o1} desistiu do programa",
+  "{o1} pediu pra sair"
+ ],
+ "ev.quarto_secreto": [
+  "{o1} foi pro quarto secreto",
+  "{o1} saiu, mas não saiu: tá no quarto secreto"
+ ],
+ "ev.volta": [
+  "{o1} voltou pra casa",
+  "{o1} tá de volta no jogo"
+ ],
+ "ev.roda_verdade": [
+  "{o1} e {o2} se enfrentaram na roda da verdade",
+  "{o1} falou tudo na roda da verdade"
+ ],
+ "ev.telefone": [
+  "{o1} atendeu o telefone",
+  "o telefone tocou e {o1} correu"
+ ],
+ "ev.comida_pouca": [
+  "a comida da casa tá acabando",
+  "faltou comida na casa"
+ ],
+ "ev.bebedeira": [
+  "{o1} passou da conta na bebida",
+  "{o1} exagerou no copo"
+ ],
+ "ev.saudade": [
+  "{o1} chorou de saudade de casa",
+  "{o1} sentiu falta da família"
+ ],
+ "ev.chegada": [
+  "[!muitos] {o1} entrou na casa",
+  "[!muitos] {o1} chegou na casa",
+  "[muitos] o elenco entrou na casa",
+  "[muitos] a casa encheu de gente nova"
+ ],
+ "ev.final": [
+  "a grande final chegou",
+  "tá definida a final"
+ ],
+ "ev.campeao": [
+  "{o1} ganhou o programa",
+  "{o1} é {1:o grande campeão/a grande campeã}"
+ ],
+ "ev.*": [
+  "{o1} movimentou a casa",
+  "aconteceu coisa com {o1}",
+  "[so0] a casa tá pegando fogo",
+  "[so0] o clima mudou na casa"
+ ],
+ "p.fa": [
+  "[1] {n1} NUNCA ERROU. {Ev} e eu tô de pé aplaudindo.",
+  "[1] {Ev}. Eu defendo {o1} até debaixo d'água. <tag1>",
+  "[1] {Ev} e quem reclamar vai ter que passar por mim",
+  "[1] gente, {o1} é tudo pra mim. {ev} e eu aqui chorando no ônibus",
+  "[1] ninguém solta a mão {d1} 🫶 <tag1>",
+  "[1] {ev} e já tem gente distorcendo. deixem {o1} em paz",
+  "[1 mau] {o1} erra tentando acertar. {ev}, tá, mas olha o contexto",
+  "[1 mau] ok, {ev}. ninguém é perfeito. vocês que são santos, né <tag1>",
+  "[1 bom] ORGULHO QUE CHAMA. {Ev}!!! <tag1>",
+  "[1 bom] {ev} e eu gritei tanto que o vizinho bateu na parede",
+  "[1] minha terapeuta vai ouvir muito sobre {o1} essa semana. {ev}",
+  "[1] eu só queria dar um pote de sorvete e um abraço {no1}. {ev}",
+  "[1] {Ev}. Mutirão hoje às 20h, quem ama vota <tag1>",
+  "[!1] {ev} e eu não tô sabendo lidar <tag>"
+ ],
+ "p.hater": [
+  "[1] {ev}. e ainda tem quem defenda <fora1>",
+  "[1] {o1} me dá uma preguiça que nem férias resolve. {ev}",
+  "[1] {Ev}. Alguém surpreso? Eu não.",
+  "[1] que personagem cansativ{1:o/a}, meu deus. {ev} e eu pulei o vídeo",
+  "[1] {ev}. próximo. <fora1>",
+  "[1] se {o1} ganhar eu vendo a TV",
+  "[1 bom] {ev}? sorte. só sorte. não vou elogiar",
+  "[1 bom] ah pronto, {ev} e agora vão tratar como herói. me poupe",
+  "[1] ninguém: / absolutamente ninguém: / {n1}: olha eu aqui",
+  "[1] tô há semanas avisando sobre {o1}. {ev}. de nada",
+  "[1 mau] {Ev}. A máscara não caiu, ela se jogou. <fora1>",
+  "[1] eu não odeio {o1}, eu só torço pro contrário de tudo que {e1} quer",
+  "[!1] {ev} e eu achei fraco. edição sem sal"
+ ],
+ "p.humor": [
+  "{ev} e eu aqui comendo miojo às 23h me sentindo julgad{o/a}",
+  "{ev} e eu brigando com o entregador porque veio sem maionese. cada um com seu reality",
+  "{ev} KKKKKKKKKKKK eu não tenho estrutura",
+  "eu: hoje vou dormir cedo / o programa: {ev} / eu, 3h da manhã: <tag>",
+  "{ev}. meu cachorro levantou, olhou pra TV e saiu da sala",
+  "[1] {n1} entrou no programa e esqueceu de trazer o manual",
+  "[1] a cara {d1} é a minha quando chega a fatura",
+  "[1] {ev}. eu ri tanto que a minha mãe veio ver se eu tava bem",
+  "[1] procura-se: a dignidade {d1}. última vez vista na área da piscina",
+  "[1 2] {o1} e {o2} são eu e a balança: a gente se evita e se encontra no pior dia",
+  "[2] {ev} e o resto da casa fingindo que tava contando azulejo KKKKK",
+  "[2 conflito] {ev}. a louça lá, assistindo tudo, suja e em silêncio",
+  "[2 romance] {ev} e eu aqui de par com o controle remoto",
+  "[prova] {ev} e eu cansei só de assistir",
+  "chama a NASA porque {ev}",
+  "{ev}. não tenho provas, mas também não tenho sono",
+  "alguém segura essa edição que ela tá sem freio. {ev}",
+  "o roteirista foi demitido e deixaram o estagiário. {ev}"
+ ],
+ "p.noticia": [
+  "{Ev} {nesta_parte}. Público já reage nas redes. <tag>",
+  "AGORA: {ev}. Mais informações em instantes. <tag>",
+  "{Ev}. Entenda o que aconteceu. <tag>",
+  "VÍDEO: {ev} e momento vira assunto entre fãs do programa. <tag>",
+  "[1] {Ev}. Nome {d1} entra entre os mais comentados da noite.",
+  "[1] Web reage após acontecimento na casa: {ev}. <tag>",
+  "URGENTE: {ev}.",
+  "Resumo do dia: {ev}. O que você achou? <tag>",
+  "[2] {Ev}. Relembre a trajetória dos dois no programa.",
+  "ENQUETE: {ev}. Você concorda? Responda nos comentários."
+ ],
+ "p.influencer": [
+  "gente, corre aqui: {ev}. já postei minha opinião nos stories 💅",
+  "amores, {ev} e eu JÁ SABIA. quem me acompanha viu eu falando",
+  "{ev}. comenta aqui embaixo de que lado você tá 👇",
+  "bom dia só pra quem viu que {ev} ✨",
+  "{ev}. fiz um vídeo de 14 minutos explicando. parte 1 de 6",
+  "[1] eu conheci uma pessoa igualzinha {n1} e gente... foge. {ev}",
+  "[1] look {d1} hoje? nota 9. atitude? vamos conversar. {ev}",
+  "[1] publi pausada porque {ev}. PRIORIDADES",
+  "{ev} e meu celular travou de tanta mensagem. calma, seguimores",
+  "live hoje às 22h só sobre isso: {ev} 🎤",
+  "me recuso a ficar calad{o/a}: {ev}"
+ ],
+ "p.analista": [
+  "[1] {Ev}. Na leitura de jogo, isso muda a posição {d1} na casa.",
+  "[1 2] {Ev}. Reparem quem ganha com isso: nem {n1}, nem {n2}. O terceiro grupo.",
+  "[1] Ponto de atenção: {ev}. {n1} ganha tempo de tela, e tempo de tela é voto.",
+  "[1] {Ev}. Eu manteria o olho {no1} nas próximas duas votações.",
+  "Fio: {ev}, e por que isso importa pro próximo voto (1/9)",
+  "{Ev}. O que a edição não mostrou é a conversa de antes. Contexto é tudo.",
+  "[1 mau] {Ev}. Erro de cálculo {d1}. Rejeição não avisa quando sobe.",
+  "[1 bom] {Ev}. Melhor semana {d1} até aqui, e não é por acaso.",
+  "[conflito 2] {Ev}. Conflito sem voto por trás é barulho. Esse tem voto.",
+  "[romance 2] {Ev}. Casal divide torcida ou soma? Historicamente, nos primeiros quinze dias, soma.",
+  "{Ev}. Guardem esse momento. Ele volta na reta final.",
+  "[jogo 1] {Ev}. Contei os votos possíveis: a conta tá mais apertada do que parece."
+ ],
+ "p.casual": [
+  "liguei a TV agora. {ev}? o que que eu perdi",
+  "{ev} e eu nem sabia que o programa tinha começado",
+  "minha mãe me ligou só pra falar que {ev}",
+  "não acompanho, mas {ev} e eu tenho opinião",
+  "[1] quem é {n1}? minha timeline só fala disso",
+  "[1] tava zapeando e {ev}. fiquei. acho que agora eu assisto isso",
+  "{ev}... ok, me pegaram, vou ver o próximo",
+  "fui buscar água e {ev}. não dá pra beber água em paz",
+  "no trabalho hoje só se fala nisso: {ev}",
+  "[1] não sei nada de jogo mas fui com a cara {d1}"
+ ],
+ "p.torcida": [
+  "[1] {EV}!!! PRA CIMA, {N1}!!! <tag1>",
+  "[1] BORA, NAÇÃO! {ev} e a gente não dorme hoje <tag1>",
+  "[1] TORCIDA {D1} PRESENTE 📢📢 <tag1>",
+  "[1] meta: 10 mil comentários com {n1} até meia-noite. {ev} <tag1>",
+  "[1] {ev}. quem tá com {n1} deixa um 🔥",
+  "[1 mau] mexeu com {n1}, mexeu com a gente. {ev} e vai ter volta <tag1>",
+  "[1 bom] EU DISSE. EU DISSE!!! {Ev}!!! <tag1>",
+  "[1 2] é {n1} contra {n2} e eu já escolhi meu lado faz tempo <tag1>",
+  "[1] ninguém dorme, ninguém solta o celular. {ev} <tag1>",
+  "[!1] {EV}!!! <tag> TAMO JUNTO"
+ ],
+ "tag": [
+  "#Vigiados",
+  "#Vigiados",
+  "#VigiadosAoVivo",
+  "#CasaVigiados"
+ ],
+ "tag1": [
+  "#Time{H1}",
+  "#Fica{H1}",
+  "#{H1}Campea{1:o/}",
+  "#Somos{H1}"
+ ],
+ "fora1": [
+  "#Fora{H1}",
+  "#Fora{H1}",
+  "#Tchau{H1}"
+ ],
+ "manchete": [
+  "{Ev}; casa reage",
+  "{Ev}; web se divide",
+  "{Ev}; cena vira assunto",
+  "\"{ev}\": o momento que parou a casa",
+  "[1] {Ev}, e {n1} dispara entre os mais comentados",
+  "[1 2] Clima entre {n1} e {n2} muda: {ev}",
+  "[conflito] Climão! {Ev}",
+  "[conflito 2] Barraco na casa: {ev}",
+  "[conflito 1 2] {n1} x {n2}: entenda a briga que dividiu os quartos",
+  "[romance] É romance? {Ev}",
+  "[romance 1 2] {n1} e {n2}: o casal que a casa já esperava",
+  "[jogo] Jogo vira: {ev}",
+  "[jogo 1] {n1} mexe as peças: {ev}",
+  "[emocao] Emoção na casa: {ev}",
+  "[eliminacao 1] Fim da linha: {ev}",
+  "[eliminacao 1] {n1} se despede do programa e deixa a casa em lágrimas",
+  "[prova 1] Deu {n1}! {Ev}",
+  "[festa] Noite rendeu: {ev}",
+  "[festa 1] {n1} rouba a cena na festa"
+ ],
+ "recap": [
+  "{Hora}, {ev}.",
+  "{Hora}, {ev}. A casa percebeu.",
+  "{Hora}, {ev}. E ninguém fingiu que não viu.",
+  "[1] {n1} começou o dia de um jeito e terminou de outro: {ev}.",
+  "[1 2] Entre {n1} e {n2}, o dia não passou em branco. {Ev}.",
+  "[1] Quem olhava pra {n1} já sentia. {Ev}.",
+  "[conflito] O silêncio durou pouco. {Ev}.",
+  "[conflito 2] Começou com uma frase atravessada. {Ev}, e a casa escolheu lado.",
+  "[conflito] Teve voz alta, teve porta batendo. {Ev}.",
+  "[romance 2] Primeiro foi o olhar. Depois, {ev}.",
+  "[romance] Nem todo jogo aqui é de voto. {Ev}.",
+  "[jogo] Enquanto uns descansavam, outros faziam conta. {Ev}.",
+  "[jogo] Nada aqui acontece por acaso. {Ev}.",
+  "[emocao] Tem dia que a casa pesa. {Ev}.",
+  "[emocao 1] {n1} segurou até onde deu. {Ev}.",
+  "[prova] Suor, tensão e um só resultado: {ev}.",
+  "[eliminacao 1] A porta abriu, e a casa ficou menor. {Ev}.",
+  "[festa] A música subiu e as defesas desceram. {Ev}.",
+  "[humor] Nem só de tensão vive a casa. {Ev}."
+ ]
+}

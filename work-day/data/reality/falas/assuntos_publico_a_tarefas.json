@@ -1,0 +1,277 @@
+{
+ "papo.publico": [
+  "Será que lá fora tão gostando de mim? Tipo, um pouquinho?",
+  "A gente aqui brigando por sabão em pó e o Brasil inteiro vendo. Que vergonha.",
+  "Aposto que já fizeram figurinha da minha cara.",
+  "O pessoal lá fora vê tudo, {b}. Quem tá mentindo, já era.",
+  "Eu parei de pensar no público. Mentira, pensei agora.",
+  "[nec_aprovacao>.6] Eu queria um sinalzinho só. Um aviãozinho com faixa, sei lá.",
+  "[autoconfianca>.65] Lá fora eu tô bem. Eu sinto essas coisas.",
+  "[inseguranca>.6] E se me odeiam e eu aqui, dançando?",
+  "Imagina a cara da minha família lendo comentário. Não lê, mãe!",
+  "Às vezes eu falo com a câmera do jardim. Ela é a que mais me escuta.",
+  "Tem gente que muda de voz quando a câmera vira. Presta atenção.",
+  "Se eu tiver um fã, um só, um abraço, viu? Oi, tia.",
+  "A gente nunca sabe se é o mocinho ou o vilão da história.",
+  "Cada vez que a berlinda termina a gente aprende o que o público quer. E no dia seguinte já esqueceu."
+ ],
+ "resposta.publico": [
+  "Lá fora é outro jogo. A gente só vê metade.",
+  "Eu acho que gostam de você, {b}. Você é espontâne{b:o/a}.",
+  "Não fica pensando nisso que trava.",
+  "O público gosta de verdade. Ou de barraco. Nunca sei.",
+  "Eu tenho pavor de imaginar os comentários.",
+  "Se eu voltei da última, alguém gosta de mim.",
+  "Quem se preocupa muito com câmera acaba falando com ela.",
+  "Vai que é o contrário do que a gente pensa? Já pensou?",
+  "[inimigo] Eles tão vendo tudo, sim. Inclusive você.",
+  "[humor>.6] Meu fã-clube cabe num carro. Um carro popular."
+ ],
+ "pergunta.publico": [
+  "O que você acha que tão falando de você lá fora?",
+  "Você acha que o público gosta da gente, {b}?",
+  "Quem você acha que é o favorito?",
+  "Você faria alguma coisa diferente se não tivesse câmera?",
+  "Se fosse pra berlinda agora, você voltava?"
+ ],
+ "historia.publico": [
+  "Antes de entrar eu lia comentário de reality o dia inteiro. Eu era o pior tipo de gente. Tô pagando agora.",
+  "Uma vez fui reconhecid{o/a} na rua. A pessoa achou que eu era outra. Dei autógrafo mesmo assim."
+ ],
+ "papo.fofoca": [
+  "Senta aqui que eu tenho uma. (Mas não fui eu que falei.|Mas ó, boca fechada.)",
+  "Eu não sou de fofoca, mas também não sou surd{o/a}.",
+  "Tá rolando um negócio nessa casa e só a gente não sabe.",
+  "Passei no corredor e ouvi meu nome. Aí diminuí o passo, claro.",
+  "Vi {oc} cochichando na despensa. Na despensa, {b}! Ninguém vai lá buscar arroz por vinte minutos.",
+  "Tem duas pessoas aqui que tão se pegando no olhar.",
+  "Quem anda muito de meia nessa casa sabe demais.",
+  "{oc} saiu do quarto com cara de choro. Alguma coisa teve.",
+  "[fofoca>.6] Pergunta o que quiser. Eu sei quem comeu, quem chorou e quem mentiu.",
+  "[fofoca<.35] Eu nem queria saber, mas falaram do meu lado.",
+  "De madrugada essa casa vira outra. Você dorme cedo, por isso não sabe.",
+  "O babado é antigo, mas chegou em mim hoje."
+ ],
+ "resposta.fofoca": [
+  "Mentira! Conta isso direito.",
+  "Peraí, deixa eu sentar.",
+  "Quem te contou isso?",
+  "Eu já sabia. Mas conta de novo.",
+  "Não acredito. Quer dizer, acredito.",
+  "Isso vai dar ruim, {b}.",
+  "Fala baixo, criatura.",
+  "Ai, não me conta. Tá, conta.",
+  "[fofoca<.35] Prefiro nem saber dessas coisas.",
+  "[guarda_segredo>.6] De mim não sai nada.",
+  "E você acreditou?"
+ ],
+ "pergunta.fofoca": [
+  "Qual é a boa de hoje, {b}?",
+  "O que tá rolando que eu não tô sabendo?",
+  "Teve choro de madrugada. Quem foi?",
+  "Você sabe por que {oc} tá de cara fechada?",
+  "Quem tá com quem nessa casa, afinal?"
+ ],
+ "historia.fofoca": [
+  "Espalhei uma fofoca sobre mim mesm{o/a} no trabalho, pra ver quem contava. Voltou em duas horas e eu tava grávid{o/a} e pres{o/a}.",
+  "Minha vizinha sabia da minha separação antes de mim. Ela que me deu a notícia.",
+  "Já fui {padrinho/madrinha} de fofoca que virou casamento, {b}. A linha é fina."
+ ],
+ "papo.festa": [
+  "Hoje eu só paro quando apagarem a luz. (E olhe lá.|E eu danço no escuro.)",
+  "Que roupa é essa, {b}? Arrasou!",
+  "[festa] Vem pra pista! Ficar encostado é pra amanhã.",
+  "[festa] Alguém tira {oc} do karaokê, pelo amor de Deus.",
+  "[festa] Bebe uma água no meio, tá? Conselho de quem já passou vergonha.",
+  "[!festa] Tomara que tenha festa logo. Essa casa tá precisando.",
+  "[!festa] Depois da última festa eu ainda tô achando glitter em lugar que não devia.",
+  "[extroversao<.35] Eu gosto de festa por uma hora. Depois eu gosto de cama.",
+  "[extroversao>.6] Festa sem mim é reunião.",
+  "Em festa todo mundo fala o que pensa. Por isso que eu fico perto e bebo pouco.",
+  "O problema da festa é o dia seguinte. Todo mundo com sono e com assunto.",
+  "[festa] Essa luz deixa todo mundo bonito. Até quem me deve satisfação.",
+  "[!festa] O próximo tema podia ser pijama. Eu já vou pront{o/a}.",
+  "Eu danço mal, mas danço primeiro. Alguém tem que abrir."
+ ],
+ "resposta.festa": [
+  "Me espera que eu vou também!",
+  "Meu pé já era e a noite nem começou.",
+  "Quem dança com você sai mancando, né?",
+  "Eu lembro de tudo da última. Infelizmente.",
+  "Hoje eu tô só pela comida.",
+  "Vai na frente que eu te acho.",
+  "Amanhã a gente se arrepende junto, {b}.",
+  "Você na pista é outra pessoa. Gostei dela.",
+  "[amigo] Só vou se você for.",
+  "[humor>.6] Meu quadril é de outra época. Pega leve."
+ ],
+ "pergunta.festa": [
+  "Qual tema de festa você queria, {b}?",
+  "Você é de dançar ou de ficar olhando?",
+  "Qual a pior vergonha que você já passou em festa?",
+  "Vai de quê hoje?",
+  "Quem você quer tirar pra dançar?"
+ ],
+ "historia.festa": [
+  "Fui de fantasia numa festa que não era à fantasia. De abacaxi, {b}. A noite inteira de abacaxi.",
+  "Dormi numa festa em cima dos casacos. Acordei com gente procurando a jaqueta embaixo de mim.",
+  "No casamento do meu primo eu peguei o microfone. Tão me pedindo pra devolver até hoje.",
+  "Na última festa daqui eu abracei a mesma pessoa quatro vezes achando que eram quatro pessoas."
+ ],
+ "papo.saudade": [
+  "Hoje eu acordei com saudade até do barulho da minha rua.",
+  "Tô com saudade de coisa boba, {b}. Do meu travesseiro. Da padaria.",
+  "O pior é não saber se tá tudo bem lá fora.",
+  "Eu queria cinco minutos de telefone. Cinco!",
+  "[tristeza>.4] Eu tô segurando, mas hoje tá difícil.",
+  "[noite] De noite aperta mais. Durante o dia a gente se distrai brigando.",
+  "Será que meu cachorro ainda lembra de mim?",
+  "Perdi aniversário lá em casa essa semana. Fiquei quiet{o/a} o dia inteiro por isso.",
+  "Engraçado que a gente sente falta até de quem irritava a gente.",
+  "Fecho o olho e vejo minha cozinha direitinho. Até a goteira.",
+  "Saudade {de_cidade}. Do calor, do povo, até do trânsito.",
+  "[orgulho>.6] Não vou chorar por isso, não. É cisco.",
+  "Quando essa porta abrir eu vou abraçar até o porteiro."
+ ],
+ "resposta.saudade": [
+  "Vem cá, {b}. Eu também tô assim.",
+  "Pensa que cada dia é um a menos.",
+  "Eles tão torcendo por você, pode ter certeza.",
+  "Para que eu vou chorar junto e não paro mais.",
+  "Eu não falo muito, mas sinto também.",
+  "Tenta lembrar por que você veio.",
+  "Eu tô com saudade de {comida} e da minha cama. Nessa ordem.",
+  "Chora, ué. Aqui ninguém paga por lágrima.",
+  "A gente vira meio família um do outro, né? Fazer o quê.",
+  "[!amigo] É difícil pra todo mundo.",
+  "[empatia>.6] Me conta como é lá. Eu quero imaginar."
+ ],
+ "pergunta.saudade": [
+  "De quem você sente mais falta, {b}?",
+  "O que você faria se saísse por uma hora só?",
+  "Você chora de saudade ou guarda?",
+  "Qual a primeira pessoa que você vai abraçar?"
+ ],
+ "historia.saudade": [
+  "Trabalhei fora um tempo e minha mãe mandava feijão congelado pelo correio. Chegava uma sopa. Eu comia chorando.",
+  "Minha avó guardava meu prato na mesa mesmo quando eu tava viajando. Só me contaram depois.",
+  "Uma vez voltei de surpresa pra casa e ninguém tava. Fiquei na calçada, com a mala, esperando a saudade chegar."
+ ],
+ "papo.dinheiro": [
+  "Eu devo até a alma, {b}. O banco me liga mais que minha mãe.",
+  "Com esse prêmio eu pagava tudo e ainda sobrava pra dever de novo.",
+  "Sabe quando você olha o saldo fechando um olho? Era eu.",
+  "Dinheiro não traz felicidade, mas eu queria conferir pessoalmente.",
+  "Já contei moeda pra pegar ônibus. Por isso que desperdício me irrita.",
+  "[ambicao>.6] Eu vim pelo prêmio. Quem disser que não veio tá mentindo.",
+  "Eu nunca vi tanto zero junto na minha vida igual nesse prêmio.",
+  "Tá todo mundo aqui pela experiência. Eu também. E pelo dinheiro. Mais pelo dinheiro.",
+  "[organizacao>.6] Já dividi o prêmio inteiro na cabeça. Sobrou pra um pastel.",
+  "O primeiro boleto que eu pagar eu vou emoldurar.",
+  "Eu sou de emprestar e não cobrar. Olha aí por que eu tô aqui.",
+  "Quem é pobre sabe o preço de tudo. Pode me perguntar o do arroz."
+ ],
+ "resposta.dinheiro": [
+  "Se dinheiro não fosse bom não tinha tanta gente aqui.",
+  "Meu nome tá tão sujo que nem lavanderia resolve.",
+  "Você ia gastar tudo em uma semana, {b}.",
+  "Eu guardava metade. Quer dizer, eu ia tentar.",
+  "Todo mundo aqui precisa. Uns só falam mais baixo.",
+  "Dívida tira o sono mesmo. Sei bem.",
+  "Se eu ganhar, primeiro eu sumo dos parentes.",
+  "Eu cresci ouvindo que não dava. Virou apelido.",
+  "[inimigo] Ah tá, agora vai fazer cara de coitad{b:o/a}?",
+  "[amigo] A gente sai dessa, você vai ver."
+ ],
+ "pergunta.dinheiro": [
+  "O que você faria com o prêmio, {b}?",
+  "Você é de guardar ou de gastar?",
+  "Trocaria o prêmio por alguma coisa?",
+  "Qual foi a maior besteira em que você já gastou dinheiro?",
+  "Quanto você precisava pra ficar tranquil{b:o/a}?"
+ ],
+ "historia.dinheiro": [
+  "Achei uma carteira na rua com dinheiro que dava meu aluguel. Devolvi. O homem me deu um bombom.",
+  "Comprei um carro que só virava pra direita. Passei um ano planejando rota.",
+  "Emprestei dinheiro pra um amigo e perdi os dois. O amigo fez mais falta. Acho."
+ ],
+ "papo.sono": [
+  "Eu dormi três horas. Se eu for gross{o/a}, desconta.",
+  "Alguém ronca naquele quarto que nem caminhão em subida.",
+  "Não aguento mais acordar com música, {b}. Um dia eu jogo o chinelo naquela caixa.",
+  "[manha] Não fala comigo antes do café. É pro seu bem.",
+  "[matinal>.6] Eu acordo feliz, desculpa. Eu sei que irrita.",
+  "[matinal<.35] Quem inventou manhã não gostava de gente.",
+  "[noite] Tô caindo de sono, mas se eu deitar vão falar de mim.",
+  "[exaustao>.5] Eu tô tão cansad{o/a} que chorei porque a colher caiu.",
+  "Sonhei que a gente era eliminado e o prêmio era um pão.",
+  "Meu colchão tem um buraco com o formato de outra pessoa.",
+  "Me acordaram às seis pra perguntar se eu tava dormindo.",
+  "De tarde essa casa dá uma moleza. Fecho o olho e já era.",
+  "Insônia aqui é assistir vinte pessoas dormindo em paz e sentir ódio."
+ ],
+ "resposta.sono": [
+  "Vai deitar, {b}. Eu seguro as pontas aqui.",
+  "Eu também não preguei o olho.",
+  "Tira um cochilo no sofá, ninguém liga.",
+  "Não fui eu que ronquei. Eu ronco bonito.",
+  "Dorme de lado que melhora.",
+  "Dormir é para os fracos. Eu sou fraquíssim{o/a}.",
+  "Você falou a noite toda. Sabia disso?",
+  "Hoje eu apago cedo, nem me chama.",
+  "[inimigo] Deve ser a consciência pesada.",
+  "[humor>.6] Eu acordo tão feio que o espelho pede licença."
+ ],
+ "pergunta.sono": [
+  "Dormiu bem, {b}?",
+  "Você ouviu o barulho de madrugada?",
+  "Quem é que ronca daquele jeito?",
+  "Você sonha aqui? Eu tô sonhando cada coisa.",
+  "Vai dormir agora ou fica mais um pouco?"
+ ],
+ "historia.sono": [
+  "Fui sonâmbul{o/a} até os doze. Uma vez me acharam no galinheiro. De pijama, conversando.",
+  "Dormi no ônibus e acordei na garagem. O motorista já tinha ido pra casa dele.",
+  "Essa noite eu sonhei com voto. Eu votava, votava e a cadeira não deixava eu levantar."
+ ],
+ "papo.tarefas": [
+  "Quem não lavou a louça ontem? Porque eu lavei a minha e a de um exército.",
+  "Eu varro, passa cinco minutos e parece que passou uma boiada.",
+  "Bora dividir isso, gente. Não custa. Quer dizer, custa, mas dividido.",
+  "Tem uma panela de molho desde anteontem. Já tá criando família.",
+  "[organizacao>.6] Eu não consigo relaxar com a pia desse jeito. É doença, eu sei.",
+  "[organizacao<.35] Vou lavar, vou lavar. Daqui a pouco. Hoje ainda.",
+  "[preguica>.6] Eu fico com o lixo e ninguém me cobra mais nada até sexta, pode ser?",
+  "[frustracao>.5] Eu não vim pra cá ser empregad{o/a} de ninguém.",
+  "Limpar banheiro devia dar imunidade.",
+  "Quem usa o último papel e não repõe, eu voto. Sem dó.",
+  "Lavar roupa aqui virou disputa. Tirei a minha e já tinha gente em pé esperando.",
+  "Uma vassoura, {b}. Ela não morde.",
+  "Já percebeu que são sempre os mesmos quatro limpando?"
+ ],
+ "resposta.tarefas": [
+  "Deixa que eu termino isso aí.",
+  "Eu lavei ontem e anteontem, viu? Só pra constar.",
+  "Tá, tá. Já vou.",
+  "Eu enxugo e você guarda?",
+  "Fala isso na frente de todo mundo, {b}. Aqui não adianta.",
+  "Tem gente que acha que o prato anda sozinho.",
+  "Eu faço, mas não me apressa.",
+  "Põe meu nome no banheiro que hoje eu tô generos{o/a}.",
+  "[inimigo] Você tá reclamando comigo por quê? Eu faço a minha parte.",
+  "[amigo] Vem, eu te ajudo e a gente fofoca.",
+  "[humor>.6] Minha especialidade é fiscalizar."
+ ],
+ "pergunta.tarefas": [
+  "Quem ficou com o banheiro hoje?",
+  "Me ajuda aqui com essa louça, {b}?",
+  "De quem é essa roupa na máquina?",
+  "Você já limpou alguma coisa hoje? Só curiosidade.",
+  "Quem usou a panela grande e largou ali?"
+ ],
+ "historia.tarefas": [
+  "Uma vez eu lavei roupa branca com uma meia vermelha. Trabalhei uma semana de rosa.",
+  "Minha mãe escondia a sobremesa dentro do balde de limpeza. Sabia que lá eu não mexia.",
+  "Fui limpar o ventilador ligado. Não pergunta."
+ ]
+}

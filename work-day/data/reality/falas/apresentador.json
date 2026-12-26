@@ -1,0 +1,303 @@
+{
+ "ap.abertura": [
+  "Boa noite! Tá começando mais um {programa}.",
+  "Boa noite pra você que tá em casa, e boa noite pra quem não pode sair de lá. Tá no ar o {programa}.",
+  "Dia {dia} de confinamento. E a casa já não é a mesma de ontem.",
+  "São {n} pessoas debaixo do mesmo teto, e cada uma jura que é a mais sincera.",
+  "Se você piscou essa semana, perdeu briga, perdeu beijo e perdeu amizade.",
+  "A gente apaga a luz deles, mas não apaga a conversa. Boa noite, esse é o {programa}."
+ ],
+ "ap.abertura2": [
+  "Hoje tem decisão, e tem gente que nem jantou.",
+  "Eles acham que sabem o que vai acontecer. Não sabem.",
+  "Vem comigo que a noite é longa.",
+  "Arruma o sofá, chama a família e silencia o grupo.",
+  "Vamos entrar na casa? Eles tão esperando. Alguns, tremendo."
+ ],
+ "ap.chegada": [
+  "{o1} chegou! De {cidade1} direto pra dentro da casa.",
+  "A porta abriu, e quem entra agora é {n1}. Seja bem-vind{1:o/a}.",
+  "Uma mala, um sonho e nenhuma ideia do que vem pela frente: {n1} tá na casa.",
+  "Respira fundo, {n1}. A partir de agora, todo mundo tá vendo."
+ ],
+ "ap.prova": [
+  "Atenção, casa! Todo mundo na área de provas. Hoje é dia de {prova}.",
+  "Chegou a hora. A prova é {prova}, e só uma pessoa sai daqui sorrindo.",
+  "{prova}. Decorem esse nome, porque vocês vão sonhar com ele.",
+  "Amarra o tênis e esquece a amizade por algumas horas. Vai começar: {prova}.",
+  "Quem quer ficar mais uma semana levanta a mão. Agora prova que quer. É hora de {prova}."
+ ],
+ "ap.prova2": [
+  "Valendo!",
+  "As regras são simples. Aguentar é que não é.",
+  "Vale {premio}. E vale o sossego da semana.",
+  "Quem desistir, desiste em silêncio. Quem ficar, fica inteiro.",
+  "Boa sorte. Alguns de vocês vão precisar muito."
+ ],
+ "ap.lider": [
+  "{n1}, a casa é sua! Você é {1:o novo/a nova} líder.",
+  "Temos líder! {n1}, aproveita o quarto e cuidado com as visitas.",
+  "{n1} venceu. Agora vem a parte difícil: escolher.",
+  "Parabéns, {n1}. Você acaba de ganhar uma cama boa e vários melhores amigos."
+ ],
+ "ap.indicacao": [
+  "{n1}, chegou a sua vez. Quem você indica pra berlinda, e por quê?",
+  "É com você, {n1}. A casa inteira tá te olhando.",
+  "{n1}, sem rodeio: um nome e um motivo.",
+  "Eu sei que é difícil, {n1}. Mas eu preciso de um nome.",
+  "[2] {n2}, você ouviu. {n1} te indicou. Quer responder?",
+  "[2] Tá feito. {n1} indicou {n2}, e a noite acaba de mudar.",
+  "[!1] Chegou a hora da indicação. Pensem bem, porque palavra dita não volta."
+ ],
+ "ap.voto": [
+  "Um por um, no confessionário. Entrem, sentem e falem a verdade.",
+  "A votação tá aberta. Dois passos até a cadeira, um nome, e não tem volta.",
+  "Podem começar a votar. E tentem não sair com cara de culpa."
+ ],
+ "ap.paredao": [
+  "Tá formada a berlinda: {lista}.",
+  "{lista}. Um de vocês não dorme aqui na próxima votação.",
+  "A casa falou. Vão pro voto do público: {lista}.",
+  "{lista}, a partir de agora quem decide não tá mais aí dentro."
+ ],
+ "ap.festa": [
+  "Podem deixar a mágoa no quarto. Hoje tem festa!",
+  "A pista tá aberta, o som tá alto, e amanhã a gente comenta.",
+  "Dancem, riam, e bebam água. Principalmente isso."
+ ],
+ "ap.castigo": [
+  "Alguém tem que pagar a conta, e hoje a conta é {d1}.",
+  "{n1}, sinto muito. Na verdade, nem tanto. É castigo.",
+  "{n1}, pode ir trocando de roupa. O castigo é seu."
+ ],
+ "ap.volta": [
+  "Vocês acharam que tinha acabado? {n1} tá de volta!",
+  "Casa, olhem pra porta. É, é {n1} mesmo.",
+  "{n1}, pode voltar. E dessa vez você sabe quem votou em você."
+ ],
+ "ap.quarto_secreto": [
+  "{n1}, você saiu da casa. Mas não saiu do jogo.",
+  "Não chora ainda, {n1}. Tem uma porta que ninguém conhece."
+ ],
+ "ap.salvo": [
+  "{n1}, respira. Você fica.",
+  "O público decidiu: {n1} continua na casa.",
+  "Pode soltar o ar, {n1}. Hoje não é com você."
+ ],
+ "ap.desistencia": [
+  "{n1} decidiu sair. E a gente respeita quem conhece o próprio limite.",
+  "Hoje não teve votação. {n1} escolheu a porta, e a porta tá sempre ali."
+ ],
+ "ap.final": [
+  "Eles entraram desconhecidos. Hoje o país sabe até como cada um toma café.",
+  "Sobraram {lista}. O resto da casa é eco.",
+  "É a última noite. As malas tão prontas, e as camas vazias contam a história.",
+  "Foram {dia} dias. Nenhum deles foi fácil, nenhum deles foi igual."
+ ],
+ "ap.boa_noite": [
+  "Por hoje é isso. Eles ficam. Você pode ir dormir.",
+  "Boa noite. E se alguém aí em casa também largou a louça na pia, a gente tá vendo.",
+  "Amanhã tem mais. Com essa turma, sempre tem.",
+  "Boa noite, casa. Durmam bem, se conseguirem."
+ ],
+ "ap.*": [
+  "Atenção, casa. Preciso de todo mundo na sala.",
+  "Sentem, por favor. Eu tenho um recado.",
+  "Boa noite, casa. Hoje a conversa é séria."
+ ],
+ "el.abre": [
+  "Boa noite, casa. Eu sei que ninguém aí tá respirando direito.",
+  "Senta mais perto de quem você ama, porque é agora.",
+  "Chegou a hora. Eu queria demorar mais, mas não seria justo.",
+  "Tem silêncio que faz mais barulho que briga. Esse aí é um deles.",
+  "Tem noite que essa sala parece pequena demais pro que cabe nela.",
+  "Olhem bem um pro outro. Daqui a pouco tem um lugar vazio nesse sofá.",
+  "O público votou, a conta fechou e agora sobra pra mim.",
+  "Dizem que a gente só conhece alguém na despedida. Eu acho que é antes, no jeito que a pessoa espera."
+ ],
+ "el.tema": [
+  "Hoje eu quero falar de coragem, que é uma palavra que todo mundo usa e pouca gente paga.",
+  "Hoje eu quero falar de verdade. E verdade aqui dentro tem câmera, tem plateia e tem preço.",
+  "Eu pensei muito em casa. Não nessa aí. Naquela que cada um deixou.",
+  "Tem gente que entra pra ser vista. E tem gente que entra pra se ver.",
+  "Jogo tem regra. Gente, não. É aí que complica.",
+  "Ninguém entra aqui sabendo quem é. Alguns saem sabendo.",
+  "Quem nunca errou na frente de ninguém não sabe o que é errar na frente de todo mundo.",
+  "Todo mundo aí tem dois rostos: o do primeiro dia e o de hoje."
+ ],
+ "el.origem": [
+  "[prof1 cidade1] Uma pessoa sai de {cidade1}, deixa a vida de {prof1} de lado e se tranca com desconhecidos. Isso já é muita coisa.",
+  "[prof1] Lá fora, {prof1}. Aqui dentro, alguém tentando descobrir o que sobra quando tiram o crachá.",
+  "[cidade1] {cidade1} parou hoje. Tem rua lá com cadeira na calçada, esperando essa resposta.",
+  "[sonho1] Teve um dia que essa pessoa falou em voz alta o que veio buscar: {sonho1}. Sonho dito não volta pra gaveta.",
+  "[dias] Foram {dias} dias. Parece pouco no calendário. Pergunta pra quem tava aí se foi pouco.",
+  "[!prof1] Uma mala, um abraço apertado na porta de casa, e um \"volto já\" que ninguém sabia quanto ia durar."
+ ],
+ "el.fato.briga": [
+  "Brigou {com2}, e brigou de frente. Teve quem aplaudisse e teve quem contasse voto.",
+  "Levantou a voz {com2} e pagou por cada palavra."
+ ],
+ "el.fato.provocacao": [
+  "Cutucou onde doía, e descobriu que cutucão também volta."
+ ],
+ "el.fato.beijo": [
+  "Achou um beijo no meio de uma guerra. {O2} que o diga.",
+  "Entrou pra jogar e tropeçou {no2}. Tem tropeço que vale a viagem."
+ ],
+ "el.fato.casal": [
+  "Dividiu a coberta e o medo {com2}. No confinamento, isso é quase um casamento."
+ ],
+ "el.fato.termino": [
+  "Amou e terminou sem ter pra onde ir depois. Só quem viveu sabe."
+ ],
+ "el.fato.alianca": [
+  "Deu a mão {pro2} e segurou, mesmo quando soltar era mais fácil.",
+  "Fez aliança {com2}, e aliança aqui aperta o dedo."
+ ],
+ "el.fato.rompimento": [
+  "Rompeu {com2}. E depois teve que pedir licença pra passar no corredor."
+ ],
+ "el.fato.promessa_quebrada": [
+  "Prometeu mais do que podia cumprir. Quem nunca?"
+ ],
+ "el.fato.mentira_descoberta": [
+  "Contou uma mentira que cresceu mais rápido que ela conseguia correr."
+ ],
+ "el.fato.mentira": [
+  "Escondeu o que podia, até o dia em que não pôde mais."
+ ],
+ "el.fato.lider": [
+  "Dormiu na melhor cama da casa e descobriu que liderança também tira o sono.",
+  "Teve a casa na mão. E sentiu o peso que a casa tem."
+ ],
+ "el.fato.prova_venceu": [
+  "Ganhou prova quando o corpo já tinha pedido pra parar."
+ ],
+ "el.fato.prova_perdeu": [
+  "Perdeu prova, sentou no chão, e levantou antes de alguém oferecer a mão."
+ ],
+ "el.fato.choro": [
+  "Chorou sem esconder o rosto. E tem muita força em quem não esconde."
+ ],
+ "el.fato.consolo": [
+  "Quando alguém desabava, já sabia onde ficava o ombro."
+ ],
+ "el.fato.defesa": [
+  "Defendeu {o2} quando ficar em silêncio era de graça."
+ ],
+ "el.fato.fofoca": [
+  "Falou demais, ouviu demais, e uma hora a conversa deu a volta."
+ ],
+ "el.fato.cozinhou": [
+  "Alimentou essa casa. Podem conferir: tem saudade que começa pela cozinha."
+ ],
+ "el.fato.louca_suja": [
+  "Deixou louça na pia, sim. E deixou assunto pra semana inteira."
+ ],
+ "el.fato.perdao": [
+  "Perdoou {o2}. Aqui dentro, onde cada mágoa vale voto."
+ ],
+ "el.fato.desculpa": [
+  "Pediu desculpa olhando no olho. Parece simples, até alguém tentar."
+ ],
+ "el.fato.pazes": [
+  "Fez as pazes {com2} antes que fosse tarde. Hoje isso vale mais do que ontem."
+ ],
+ "el.fato.voto_contra": [
+  "Recebeu voto de quem abraçava, e continuou abraçando."
+ ],
+ "el.fato.indicacao": [
+  "Olhou pra {n2} e disse o nome em voz alta. Indicar também marca quem indica."
+ ],
+ "el.fato.paredao": [
+  "Já tinha sentado nesse sofá com a mão gelada antes. A gente nunca se acostuma."
+ ],
+ "el.fato.piada": [
+  "Fez essa casa rir quando rir parecia falta de educação."
+ ],
+ "el.fato.festa": [
+  "Dançou como quem não deve nada. E amanheceu devendo várias explicações."
+ ],
+ "el.fato.exclusao": [
+  "Sentiu a roda se fechar. Puxou a cadeira e sentou mesmo assim."
+ ],
+ "el.fato.desabafo": [
+  "Abriu o peito sem saber quem tava anotando."
+ ],
+ "el.fato.*": [
+  "Viveu de tudo aí dentro, e nem tudo coube na edição.",
+  "Teve dia de rir na cozinha e dia de olhar pro teto até clarear.",
+  "Fez barulho em uns dias, fez falta em outros.",
+  "Escolheu lado, e lado aqui sempre cobra.",
+  "Foi amad{1:o/a} por uns, evitad{1:o/a} por outros, ignorad{1:o/a} por ninguém."
+ ],
+ "el.traco": [
+  "[t1.impulsividade>.6] Falou primeiro e pensou depois. Metade do país se reconheceu.",
+  "[t1.honestidade>.65] Não soube fingir. É uma qualidade cara num lugar como esse.",
+  "[t1.int_estrategica>.6] Jogou. E jogou bem. Só que quem joga bem vira alvo cedo.",
+  "[t1.humor>.6] Usou a graça como escudo, e às vezes o escudo caía.",
+  "[t1.sensibilidade>.6] Sentiu tudo no volume máximo, inclusive o que era cochichado.",
+  "[t1.orgulho>.6] Teve dificuldade de baixar a guarda. Quem já apanhou da vida entende.",
+  "[t1.empatia>.6] Carregou a dor dos outros como se a própria não pesasse.",
+  "[t1.lideranca>.6] Puxou a fila mesmo quando ninguém queria andar.",
+  "[t1.agressividade>.6] Bateu de frente com meio mundo, e nunca mandou recado.",
+  "[t1.evita_conflito>.6] Fugiu da briga até o dia em que a briga soube o endereço.",
+  "Teve certezas no primeiro dia. Foi trocando por perguntas."
+ ],
+ "el.virada": [
+  "Só que aqui não basta ser querid{1:o/a} na cozinha. Tem que ser entendid{1:o/a} no sofá de casa.",
+  "Mas o público vê o que a casa não vê. E vê também o que a pessoa não queria mostrar.",
+  "O jogo não é justo nem injusto. Ele só não espera.",
+  "Às vezes a gente sai porque errou. Às vezes, porque alguém acertou mais.",
+  "Ninguém sai daqui por um motivo só. Sai por uma soma.",
+  "Acontece que existe uma porta. E a porta, hoje, só abre pra um lado.",
+  "E quem fica? Fica com a cama ao lado vazia, e com uma pergunta."
+ ],
+ "el.placar": [
+  "[pct] Com {pct} dos votos,",
+  "Por decisão de quem tá em casa,",
+  "O público escolheu, e escolheu com convicção:",
+  "Sem mais volta:",
+  "[pct] {pct}. Esse é o número."
+ ],
+ "el.anuncio": [
+  "quem sai hoje é você, {n1}.",
+  "a noite termina aqui pra você, {n1}.",
+  "{n1}, a sua história na casa acaba hoje.",
+  "{n1}, pode abraçar todo mundo. É você.",
+  "quem deixa a casa é {n1}."
+ ],
+ "el.fecho": [
+  "Vem, {n1}. Aqui fora tem gente com o braço aberto faz tempo.",
+  "Vem pra cá, {n1}. A vida tava com saudade.",
+  "Levanta devagar, {n1}. E sai do jeito que você entrou: inteir{1:o/a}.",
+  "Pega a mala, {n1}. O que você viveu não cabe nela, mas leva assim mesmo.",
+  "Vem, {n1}. O jogo acabou. Você, não.",
+  "Pode vir, {n1}. E os outros, durmam. Se der.",
+  "A porta tá aberta, {n1}. Dessa vez, pra fora."
+ ],
+ "ca.abre": [
+  "Dia {dia}. Última vez que eu falo com essa casa acesa.",
+  "Acabou o jogo. Agora é só a verdade.",
+  "Vocês chegaram até aqui. Isso ninguém tira.",
+  "Eu ensaiei essa fala a semana inteira e esqueci tudo agora."
+ ],
+ "ca.meio": [
+  "Foram provas, votos, abraços de verdade e abraços de véspera.",
+  "Teve quem duvidasse. Teve dia que a própria pessoa duvidou.",
+  "[prof1 cidade1] De {cidade1} pro país inteiro. Lá, {prof1}. Aqui, um nome que ninguém vai esquecer.",
+  "[sonho1] E tinha um sonho guardado: {sonho1}. Pode tirar da gaveta.",
+  "[pct] Com {pct} dos votos, o público não deixou dúvida.",
+  "Errou, acertou, chorou, voltou. E ficou de pé."
+ ],
+ "ca.anuncio": [
+  "{1:O campeão/A campeã} do {programa} é... {N1}!",
+  "{n1}, você é {1:o grande campeão/a grande campeã} do {programa}!",
+  "Pode gritar, {n1}: você ganhou o {programa}!"
+ ],
+ "ca.fecho": [
+  "Sai daí, {n1}! Vem buscar o que é seu!",
+  "Abre essa porta, que {1:o campeão/a campeã} vai passar!",
+  "Apaguem as luzes da casa. Hoje quem brilha é {n1}."
+ ]
+}

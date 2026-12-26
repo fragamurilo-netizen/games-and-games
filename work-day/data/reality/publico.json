@@ -1,0 +1,606 @@
+{
+ "segmentos": [
+  {
+   "id": "estrategistas",
+   "nome": "Fãs de jogo",
+   "tam": 0.12,
+   "eng": 1.2,
+   "pref": {
+    "estrategia": 0.9,
+    "traicao": 0.3,
+    "lideranca": 0.5,
+    "vitoria": 0.5,
+    "autenticidade": 0.3,
+    "romance": -0.2,
+    "falsidade": -0.2,
+    "injustica": -0.3,
+    "humor": 0.2,
+    "conflito": 0.2
+   },
+   "vol": 0.5
+  },
+  {
+   "id": "carisma",
+   "nome": "Fãs de gente carismática",
+   "tam": 0.16,
+   "eng": 1.1,
+   "pref": {
+    "humor": 0.9,
+    "carinho": 0.5,
+    "autenticidade": 0.6,
+    "festa": 0.4,
+    "falsidade": -0.7,
+    "vulnerabilidade": 0.4,
+    "injustica": -0.5,
+    "conflito": -0.1
+   },
+   "vol": 0.5
+  },
+  {
+   "id": "romance",
+   "nome": "Fãs de casal",
+   "tam": 0.12,
+   "eng": 1.3,
+   "pref": {
+    "romance": 1.0,
+    "carinho": 0.6,
+    "vulnerabilidade": 0.5,
+    "traicao": -0.8,
+    "conflito": -0.2,
+    "falsidade": -0.4,
+    "injustica": -0.4
+   },
+   "vol": 0.5
+  },
+  {
+   "id": "treta",
+   "nome": "Fãs de entretenimento",
+   "tam": 0.14,
+   "eng": 1.1,
+   "pref": {
+    "conflito": 0.8,
+    "humor": 0.5,
+    "fofoca": 0.6,
+    "traicao": 0.4,
+    "festa": 0.5,
+    "estrategia": 0.3,
+    "autenticidade": 0.4,
+    "carinho": -0.1
+   },
+   "vol": 0.8
+  },
+  {
+   "id": "autentico",
+   "nome": "Quem valoriza autenticidade",
+   "tam": 0.13,
+   "eng": 0.9,
+   "pref": {
+    "autenticidade": 1.0,
+    "falsidade": -1.0,
+    "vulnerabilidade": 0.5,
+    "traicao": -0.6,
+    "injustica": -0.8,
+    "carinho": 0.3
+   },
+   "vol": 0.5
+  },
+  {
+   "id": "paz",
+   "nome": "Quem rejeita briga",
+   "tam": 0.12,
+   "eng": 0.7,
+   "pref": {
+    "conflito": -0.9,
+    "carinho": 0.7,
+    "injustica": -1.0,
+    "fofoca": -0.5,
+    "traicao": -0.6,
+    "humor": 0.4,
+    "vulnerabilidade": 0.4
+   },
+   "vol": 0.3
+  },
+  {
+   "id": "casual",
+   "nome": "Espectador casual",
+   "tam": 0.17,
+   "eng": 0.4,
+   "pref": {
+    "humor": 0.5,
+    "vitoria": 0.4,
+    "conflito": -0.1,
+    "romance": 0.3,
+    "injustica": -0.5,
+    "lideranca": 0.2,
+    "vulnerabilidade": 0.3
+   },
+   "vol": 0.6
+  },
+  {
+   "id": "onda",
+   "nome": "Quem segue o assunto do momento",
+   "tam": 0.04,
+   "eng": 0.9,
+   "pref": {
+    "conflito": 0.2,
+    "humor": 0.4,
+    "romance": 0.3,
+    "traicao": -0.3,
+    "falsidade": -0.4
+   },
+   "vol": 1.0
+  }
+ ],
+ "tipos": {
+  "conversa": [
+   {
+    "autenticidade": 0.1
+   },
+   {
+    "autenticidade": 0.1
+   }
+  ],
+  "piada": [
+   {
+    "humor": 0.8
+   },
+   {
+    "humor": 0.3
+   }
+  ],
+  "desabafo": [
+   {
+    "vulnerabilidade": 0.8,
+    "autenticidade": 0.5
+   },
+   {
+    "carinho": 0.4
+   }
+  ],
+  "consolo": [
+   {
+    "carinho": 0.9
+   },
+   {
+    "vulnerabilidade": 0.4
+   }
+  ],
+  "elogio": [
+   {
+    "carinho": 0.3
+   },
+   {}
+  ],
+  "critica": [
+   {
+    "conflito": 0.4,
+    "autenticidade": 0.3
+   },
+   {}
+  ],
+  "provocacao": [
+   {
+    "conflito": 0.6,
+    "injustica": 0.3,
+    "humor": 0.1
+   },
+   {
+    "conflito": 0.1
+   }
+  ],
+  "briga": [
+   {
+    "conflito": 1,
+    "autenticidade": 0.2,
+    "injustica": 0.25
+   },
+   {
+    "conflito": 0.6,
+    "vulnerabilidade": 0.2
+   }
+  ],
+  "pazes": [
+   {
+    "carinho": 0.6,
+    "autenticidade": 0.5
+   },
+   {
+    "carinho": 0.6
+   }
+  ],
+  "desculpa": [
+   {
+    "autenticidade": 0.6,
+    "vulnerabilidade": 0.4
+   },
+   {
+    "carinho": 0.2
+   }
+  ],
+  "perdao": [
+   {
+    "carinho": 0.7
+   },
+   {}
+  ],
+  "abraco": [
+   {
+    "carinho": 0.4
+   },
+   {
+    "carinho": 0.3
+   }
+  ],
+  "flerte": [
+   {
+    "romance": 0.6,
+    "humor": 0.1
+   },
+   {
+    "romance": 0.4
+   }
+  ],
+  "beijo": [
+   {
+    "romance": 1,
+    "festa": 0.2
+   },
+   {
+    "romance": 1
+   }
+  ],
+  "fora": [
+   {
+    "vulnerabilidade": 0.5,
+    "humor": 0.3
+   },
+   {}
+  ],
+  "casal": [
+   {
+    "romance": 1,
+    "carinho": 0.5
+   },
+   {
+    "romance": 1,
+    "carinho": 0.5
+   }
+  ],
+  "termino": [
+   {
+    "conflito": 0.3,
+    "vulnerabilidade": 0.3
+   },
+   {
+    "vulnerabilidade": 0.8
+   }
+  ],
+  "danca": [
+   {
+    "festa": 0.6,
+    "romance": 0.15,
+    "humor": 0.2
+   },
+   {
+    "festa": 0.6
+   }
+  ],
+  "segredo": [
+   {
+    "vulnerabilidade": 0.8,
+    "autenticidade": 0.6
+   },
+   {}
+  ],
+  "fofoca": [
+   {
+    "fofoca": 0.8,
+    "falsidade": 0.35
+   },
+   {
+    "fofoca": 0.3
+   }
+  ],
+  "mentira": [
+   {
+    "falsidade": 0.9,
+    "estrategia": 0.5
+   },
+   {}
+  ],
+  "mentira_descoberta": [
+   {
+    "falsidade": 1,
+    "traicao": 0.5
+   },
+   {
+    "injustica": -0.6,
+    "vulnerabilidade": 0.3
+   }
+  ],
+  "promessa": [
+   {
+    "estrategia": 0.3,
+    "carinho": 0.2
+   },
+   {}
+  ],
+  "promessa_quebrada": [
+   {
+    "traicao": 1,
+    "falsidade": 0.7,
+    "estrategia": 0.4
+   },
+   {
+    "vulnerabilidade": 0.6
+   }
+  ],
+  "alianca": [
+   {
+    "estrategia": 0.7,
+    "lideranca": 0.4
+   },
+   {
+    "estrategia": 0.5
+   }
+  ],
+  "rompimento": [
+   {
+    "conflito": 0.5,
+    "autenticidade": 0.4,
+    "traicao": 0.2
+   },
+   {}
+  ],
+  "defesa": [
+   {
+    "autenticidade": 0.6,
+    "carinho": 0.5,
+    "lideranca": 0.3
+   },
+   {}
+  ],
+  "acusacao": [
+   {
+    "conflito": 0.7,
+    "autenticidade": 0.4
+   },
+   {
+    "conflito": 0.2
+   }
+  ],
+  "exclusao": [
+   {
+    "injustica": 1
+   },
+   {
+    "vulnerabilidade": 0.7,
+    "injustica": -0.6
+   }
+  ],
+  "choro": [
+   {
+    "vulnerabilidade": 0.7
+   },
+   {}
+  ],
+  "cozinhou": [
+   {
+    "carinho": 0.4
+   },
+   {}
+  ],
+  "louca_suja": [
+   {
+    "conflito": 0.4,
+    "humor": 0.2
+   },
+   {
+    "humor": 0.2
+   }
+  ],
+  "combinou_voto": [
+   {
+    "estrategia": 0.8,
+    "lideranca": 0.3
+   },
+   {
+    "estrategia": 0.4
+   }
+  ],
+  "voto": [
+   {
+    "estrategia": 0.2
+   },
+   {}
+  ],
+  "indicacao": [
+   {
+    "lideranca": 0.5,
+    "estrategia": 0.4
+   },
+   {}
+  ],
+  "salvo": [
+   {
+    "vitoria": 0.6
+   },
+   {}
+  ],
+  "lider": [
+   {
+    "vitoria": 1,
+    "lideranca": 0.5
+   },
+   {}
+  ],
+  "imune": [
+   {
+    "vitoria": 0.7
+   },
+   {}
+  ],
+  "castigo": [
+   {
+    "injustica": 0.2,
+    "humor": 0.4
+   },
+   {
+    "vulnerabilidade": 0.3,
+    "humor": 0.3
+   }
+  ],
+  "poder": [
+   {
+    "estrategia": 0.5,
+    "vitoria": 0.3
+   },
+   {}
+  ],
+  "prova_venceu": [
+   {
+    "vitoria": 0.8
+   },
+   {}
+  ],
+  "prova_perdeu": [
+   {
+    "vulnerabilidade": 0.2
+   },
+   {}
+  ],
+  "festa": [
+   {
+    "festa": 0.4
+   },
+   {
+    "festa": 0.3
+   }
+  ],
+  "confessionario": [
+   {
+    "autenticidade": 0.6,
+    "estrategia": 0.3
+   },
+   {}
+  ],
+  "quarto_secreto": [
+   {
+    "vitoria": 0.6,
+    "vulnerabilidade": 0.4
+   },
+   {}
+  ],
+  "volta": [
+   {
+    "vitoria": 1
+   },
+   {}
+  ],
+  "roda_verdade": [
+   {
+    "conflito": 0.6,
+    "autenticidade": 0.6
+   },
+   {
+    "vulnerabilidade": 0.3
+   }
+  ],
+  "telefone": [
+   {
+    "vitoria": 0.3
+   },
+   {}
+  ],
+  "comida_pouca": [
+   {
+    "vulnerabilidade": 0.3
+   },
+   {}
+  ],
+  "bebedeira": [
+   {
+    "festa": 0.6,
+    "humor": 0.6,
+    "falsidade": 0.1
+   },
+   {}
+  ],
+  "saudade": [
+   {
+    "vulnerabilidade": 0.8,
+    "carinho": 0.3
+   },
+   {
+    "carinho": 0.4
+   }
+  ],
+  "paredao": [
+   {
+    "vulnerabilidade": 0.3
+   },
+   {}
+  ],
+  "chegada": [
+   {
+    "autenticidade": 0.2
+   },
+   {}
+  ],
+  "voto_contra": [
+   {},
+   {}
+  ],
+  "agressao": [
+   {
+    "conflito": 1,
+    "injustica": 1.7
+   },
+   {
+    "vulnerabilidade": 0.7,
+    "injustica": -0.6
+   }
+  ],
+  "expulsao": [
+   {
+    "injustica": 0.5
+   },
+   {}
+  ],
+  "advertencia": [
+   {
+    "injustica": 0.25,
+    "conflito": 0.2
+   },
+   {}
+  ],
+  "noite_juntos": [
+   {
+    "romance": 1,
+    "vulnerabilidade": 0.2
+   },
+   {
+    "romance": 1,
+    "vulnerabilidade": 0.2
+   }
+  ],
+  "separou": [
+   {
+    "carinho": 0.6,
+    "lideranca": 0.7,
+    "autenticidade": 0.4
+   },
+   {}
+  ],
+  "bebida_cara": [
+   {
+    "conflito": 1,
+    "humor": 0.5,
+    "injustica": 0.35
+   },
+   {
+    "vulnerabilidade": 0.35
+   }
+  ]
+ }
+}

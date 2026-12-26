@@ -1,0 +1,289 @@
+{
+ "_doc": "Detalhes de pele do criador. A ordem de 'desenhos' e 'lugares' é a do shader reality_body (não reordenar).",
+ "desenhos": [
+  [
+   "estrela",
+   "Estrela"
+  ],
+  [
+   "coracao",
+   "Coração"
+  ],
+  [
+   "ancora",
+   "Âncora"
+  ],
+  [
+   "rosa",
+   "Rosa"
+  ],
+  [
+   "tribal",
+   "Tribal"
+  ],
+  [
+   "onda",
+   "Onda"
+  ],
+  [
+   "sol",
+   "Sol"
+  ],
+  [
+   "lua",
+   "Lua"
+  ],
+  [
+   "borboleta",
+   "Borboleta"
+  ],
+  [
+   "seta",
+   "Seta"
+  ],
+  [
+   "triangulos",
+   "Triângulos"
+  ],
+  [
+   "mandala",
+   "Mandala"
+  ],
+  [
+   "escrita",
+   "Escrita"
+  ],
+  [
+   "folha",
+   "Folha"
+  ],
+  [
+   "raio",
+   "Raio"
+  ],
+  [
+   "olho",
+   "Olho"
+  ],
+  [
+   "faixa",
+   "Faixa"
+  ],
+  [
+   "cobra",
+   "Cobra"
+  ]
+ ],
+ "lugares": [
+  [
+   "braco_e",
+   "Braço, por fora (esquerda)"
+  ],
+  [
+   "braco_d",
+   "Braço, por fora (direita)"
+  ],
+  [
+   "biceps_e",
+   "Bíceps (esquerda)"
+  ],
+  [
+   "biceps_d",
+   "Bíceps (direita)"
+  ],
+  [
+   "antebraco_e",
+   "Antebraço, por dentro (esquerda)"
+  ],
+  [
+   "antebraco_d",
+   "Antebraço, por dentro (direita)"
+  ],
+  [
+   "antebraco_fora_e",
+   "Antebraço, por fora (esquerda)"
+  ],
+  [
+   "antebraco_fora_d",
+   "Antebraço, por fora (direita)"
+  ],
+  [
+   "mao_e",
+   "Mão (esquerda)"
+  ],
+  [
+   "mao_d",
+   "Mão (direita)"
+  ],
+  [
+   "ombro_e",
+   "Ombro (esquerda)"
+  ],
+  [
+   "ombro_d",
+   "Ombro (direita)"
+  ],
+  [
+   "escapula_e",
+   "Escápula (esquerda)"
+  ],
+  [
+   "escapula_d",
+   "Escápula (direita)"
+  ],
+  [
+   "peito_lado_e",
+   "Peito, no alto (esquerda)"
+  ],
+  [
+   "peito_lado_d",
+   "Peito, no alto (direita)"
+  ],
+  [
+   "costela_e",
+   "Costela (esquerda)"
+  ],
+  [
+   "costela_d",
+   "Costela (direita)"
+  ],
+  [
+   "quadril_e",
+   "Quadril (esquerda)"
+  ],
+  [
+   "quadril_d",
+   "Quadril (direita)"
+  ],
+  [
+   "coxa_e",
+   "Coxa (esquerda)"
+  ],
+  [
+   "coxa_d",
+   "Coxa (direita)"
+  ],
+  [
+   "panturrilha_e",
+   "Panturrilha (esquerda)"
+  ],
+  [
+   "panturrilha_d",
+   "Panturrilha (direita)"
+  ],
+  [
+   "tornozelo_e",
+   "Tornozelo (esquerda)"
+  ],
+  [
+   "tornozelo_d",
+   "Tornozelo (direita)"
+  ],
+  [
+   "pescoco_e",
+   "Pescoço, de lado (esquerda)"
+  ],
+  [
+   "pescoco_d",
+   "Pescoço, de lado (direita)"
+  ],
+  [
+   "nuca",
+   "Nuca"
+  ],
+  [
+   "costas_alto",
+   "Costas, no alto"
+  ],
+  [
+   "costas_meio",
+   "Meio das costas"
+  ],
+  [
+   "lombar",
+   "Lombar"
+  ],
+  [
+   "peito_centro",
+   "Centro do peito"
+  ],
+  [
+   "barriga",
+   "Barriga"
+  ]
+ ],
+ "cicatrizes": [
+  [
+   "",
+   "Nenhuma"
+  ],
+  [
+   "sobrancelha",
+   "Sobrancelha"
+  ],
+  [
+   "bochecha",
+   "Bochecha"
+  ],
+  [
+   "queixo",
+   "Queixo"
+  ],
+  [
+   "labio",
+   "Lábio"
+  ],
+  [
+   "testa",
+   "Testa"
+  ],
+  [
+   "nariz",
+   "Nariz"
+  ]
+ ],
+ "delineado": [
+  [
+   "",
+   "Sem"
+  ],
+  [
+   "fino",
+   "Fino"
+  ],
+  [
+   "gatinho",
+   "Gatinho"
+  ],
+  [
+   "grosso",
+   "Grosso"
+  ],
+  [
+   "esfumado",
+   "Esfumado"
+  ]
+ ],
+ "tinta": [
+  [
+   "preto",
+   "Preto"
+  ],
+  [
+   "vermelho",
+   "Vermelho"
+  ],
+  [
+   "azul",
+   "Azul"
+  ],
+  [
+   "verde",
+   "Verde"
+  ],
+  [
+   "colorida",
+   "Colorida"
+  ]
+ ]
+}

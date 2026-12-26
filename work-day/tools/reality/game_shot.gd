@@ -1,0 +1,212 @@
+extends Node
+## Joga de verdade e fotografa: --modo=, --seed=, --roteiro=a|b|c|d|p, --out=, --q=nível. Mede quadros por segundo.
+const Game = preload("res://scripts/reality/game.gd")
+var g: Node
+var out := "user://fotos/jogo/"
+
+
+func arg(k: String, d: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--" + k + "="):
+			return a.get_slice("=", 1)
+	return d
+
+
+func view3d(on: bool) -> void:
+	get_viewport().disable_3d = not on      # sem tela para ver, pular o tempo não precisa desenhar a casa
+
+
+func wait(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+
+func shot(n: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(out + n + ".jpg", 0.9)
+	if g.s and g.cam.mode == 0:
+		var c: Dictionary = g.s.convs.get(g.cam.conv_id, {})
+		print("  camera ", g.cam._kind, " conv ", c.get("inter"), " t0 ", c.get("t0"), " agora ", g.s.now, " t1 ", c.get("t1"), " falas ", c.get("lines", []).size(), " convs ", g.s.convs.size(), " vel ", g.speed, " hold ", g.hold, " skip ", g.skip_to)
+	print("foto ", n, " fps ", Engine.get_frames_per_second(), " dia ", g.s.day() if g.s else 0)
+
+
+func skip_to(t: float) -> void:
+	view3d(false)
+	g.skip_to = t
+	while g.s.now < t - 1.0:
+		if g.hud.cer.visible:
+			g.hud.cer._end()
+			g.skip_to = t
+		elif g.skip_to < 0.0 and g.s.now < t - 1.0:
+			g.skip_to = t
+		if not g.s.prompt.is_empty():
+			_auto_answer()
+			g.skip_to = t
+		await get_tree().process_frame
+	view3d(true)
+
+
+func _auto_answer() -> void:
+	var pr: Dictionary = g.s.prompt
+	if g.hud.me._ask != null:
+		g.hud.me._ask.queue_free()
+		g.hud.me._ask = null
+	g.hold = false
+	if pr["tipo"] == "prova": g.s.answer(0.6)
+	elif pr.has("n"): g.s.answer([pr["opcoes"][0]["id"], pr["opcoes"][1]["id"]])
+	else: g.s.answer(pr["opcoes"][0]["id"])
+
+
+func _ready() -> void:
+	out = arg("out", out).trim_suffix("/") + "/"
+	DirAccess.make_dir_recursive_absolute(out)
+	if arg("q", "") != "":
+		GraphicsQuality.set_level(arg("q", ""))
+		GraphicsQuality.apply(get_viewport())
+	g = Game.new()
+	add_child(g)
+	g.skip_budget = 400000        # aqui ninguém está vendo: avança o máximo por quadro
+	var m := arg("modo", "espectador")
+	g.begin({"modo": m, "seed": int(arg("seed", "7")), "regras": {"participantes": int(arg("part", "20")), "dias": 90}, "jogador": 0 if m == "participante" else -1})
+	await wait(5.0)
+	var r := arg("roteiro", "a")
+	call("_r_" + r)
+
+
+func _r_a() -> void:
+	await shot("a0_chegada")
+	await skip_to(1440.0 * 3 + 780)
+	g.speed = 1
+	await wait(4.0)
+	await shot("a1_diretor")
+	await wait(6.0)
+	await shot("a2_diretor")
+	await wait(7.0)
+	await shot("a3_diretor")
+	g.cam.set_mode(3)
+	await wait(1.5)
+	await shot("a4_cima")
+	await skip_to(1440.0 * 9 + 1400)
+	if g.hud.cer.visible: g.hud.cer._end()
+	g.speed = 1
+	g.cam.set_mode(0)
+	await wait(5.0)
+	await shot("a5_festa")
+	await wait(7.0)
+	await shot("a6_festa")
+	get_tree().quit()
+
+
+func _r_b() -> void:
+	await skip_to(1440.0 * 16 + 900)
+	for p: String in ["casa", "relacoes", "historias", "votos", "publico", "redes", "numeros", "cameras", "calendario", "menu"]:
+		g.hud.panels.show_panel(p)
+		await wait(0.6)
+		await shot("b_" + p)
+	g.hud.panels.person(g.s.inside[0])
+	for v: String in ["perfil", "relacoes", "memorias", "mente", "carreira"]:
+		g.hud.panels._view = v
+		g.hud.panels._refill()
+		await wait(0.4)
+		await shot("b_ficha_" + v)
+	get_tree().quit()
+
+
+func _r_c() -> void:
+	# deixa as cerimônias aparecerem e fotografa cada cartela
+	var seen := {}
+	var guard := 0
+	while guard < 6000 and g.s.day() < 12:
+		guard += 1
+		if g.skip_to < 0 and not g.hud.cer.visible:
+			g.skip_to = 1440.0 * 12
+		if g.hud.cer.visible:
+			var c: Control = g.hud.cer
+			var k: String = "%s_%d" % [c._kind, c.i]
+			if not seen.has(k):
+				seen[k] = 1
+				await wait(0.45)
+				await shot("c_" + k)
+			c._advance()
+		await get_tree().process_frame
+	get_tree().quit()
+
+
+func _r_d() -> void:
+	## Cenas dirigidas: cada par novo, a reação de quem está em volta e o corte da noite.
+	await skip_to(1440.0 * 6 + 1260)
+	if g.hud.cer.visible: g.hud.cer._end()
+	var s: RefCounted = g.s
+	var used: Array = []
+	for x: Array in [["beijo_longo", true, "romance"], ["amasso", true, "romance"], ["xingar", false, ""], ["dedo_na_cara", false, ""], ["jogar_bebida", false, ""], ["empurrar", false, ""], ["apartar", true, ""], ["noite_juntos", true, "romance"]]:
+		var free: Array = s.inside.filter(func(o: int) -> bool: return s.social.available(s.cast[o]) and not o in used)
+		if free.size() < 2:
+			used.clear()
+			free = s.inside.filter(func(o: int) -> bool: return s.social.available(s.cast[o]))
+		var a: RefCounted = s.cast[free[0]]
+		var b: RefCounted = null
+		for o: int in free.slice(1):
+			if x[2] == "" or preload("res://scripts/reality/sim/cast_gen.gd").can_attract(a, s.cast[o]):
+				b = s.cast[o]
+				break
+		if b == null:
+			print("sem par para ", x[0])
+			continue
+		used.append_array([a.id, b.id])
+		var c: Dictionary = s.social.start(a, b, preload("res://scripts/reality/sim/defs.gd").db().inter_by[x[0]], {}, {"ok": x[1]})
+		g.speed = 1
+		g.cam.set_mode(0)
+		var guard := 0
+		while s.now < float(c["t0"]) and guard < 900:
+			guard += 1
+			await get_tree().process_frame
+		for k in 3:
+			g.cam.conv_id = c["id"]
+			g.cam._next = g.cam._t + 9.0
+			await wait(minf(1.3, (float(c["t1"]) - float(c["t0"])) * 1.5 * 0.28))
+			await shot("d_%s_%d" % [x[0], k])
+	get_tree().quit()
+
+
+func _r_p() -> void:
+	await shot("p0")
+	var s: RefCounted = g.s
+	var me: RefCounted = s.cast[s.player]
+	await skip_to(1440.0 + 780)
+	for o: int in s.inside:
+		if o != s.player and s.social.available(s.cast[o]):
+			var b: Vector3 = s.pos_at(s.cast[o])
+			s.player_go(s.space.stand_near(b, 1.1, 0.3), s.cast[o].room, 0.0)
+			break
+	g.speed = 1
+	await wait(1.2)
+	await shot("p1_perto")
+	if g.hud.me.near >= 0:
+		g.hud.me.talk_to(g.hud.me.near)
+		await wait(0.5)
+		await shot("p2_conversa")
+		g.hud.me._free_text("oi, tudo bem? me conta da sua família")
+		await wait(5.0)
+		await shot("p3_falando")
+	g.hud.me._activities()
+	await wait(0.4)
+	await shot("p4_atividades")
+	g.hud.me.close()
+	view3d(false)
+	g.skip_to = 1440.0 * 8
+	while s.prompt.is_empty() and s.day() < 9:
+		if g.hud.cer.visible: g.hud.cer._end()
+		if g.skip_to < 0: g.skip_to = 1440.0 * 8
+		await get_tree().process_frame
+	view3d(true)
+	await wait(4.0)
+	await shot("p5_pedido_" + str(s.prompt.get("tipo", "nada")))
+	view3d(false)
+	while s.prompt.get("tipo", "") != "voto" and s.day() < 9:
+		if not s.prompt.is_empty(): _auto_answer()
+		if g.hud.cer.visible: g.hud.cer._end()
+		if g.skip_to < 0: g.skip_to = 1440.0 * 8
+		await get_tree().process_frame
+	view3d(true)
+	await wait(0.5)
+	await shot("p6_voto")
+	get_tree().quit()

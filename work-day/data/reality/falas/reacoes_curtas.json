@@ -1,0 +1,96 @@
+{
+ "chama_ducha": [
+  "Bora pra ducha? Tem espuma pra casa inteira.",
+  "Vem, {b}, banho coletivo! Já peguei o sabonete.",
+  "Tá um calor do cão. Ducha, agora, todo mundo de {b:biquíni/sunga}!",
+  "{b}, pega a toalha e vem. Guerra de espuma.",
+  "Quem chegar por último lava a louça. Ducha!",
+  "Ninguém merece esse calor. Vem se molhar comigo."
+ ],
+ "aceita_ducha": [
+  "Só vou se tiver muita espuma.",
+  "Partiu! Deixa eu trocar de roupa.",
+  "Vou, mas se molhar meu cabelo eu te mato.",
+  "Já tô descalç{o/a}. Vamos!",
+  "Boa, eu tava derretendo.",
+  "Vou, e vou jogar água gelada em todo mundo."
+ ],
+ "escuta": [
+  "Aham.",
+  "Sei.",
+  "Sério?",
+  "Tá.",
+  "É?",
+  "Hum.",
+  "Pode crer.",
+  "E aí?",
+  "Nossa.",
+  "Entendi.",
+  "Uhum.",
+  "Então...",
+  "Ué.",
+  "Tô ouvindo."
+ ],
+ "escuta_fofoca": [
+  "Mentira!",
+  "Não acredito.",
+  "Para!",
+  "Gente...",
+  "E aí, o que rolou?",
+  "Eu sabia!",
+  "Conta direito.",
+  "Quem te falou?",
+  "Cala a boca, sério?",
+  "Chocad{o/a}.",
+  "E você fez o quê?",
+  "Meu Deus."
+ ],
+ "escuta_triste": [
+  "Tô aqui.",
+  "Respira.",
+  "Eu sei.",
+  "Vem cá.",
+  "Poxa.",
+  "Calma, continua.",
+  "Faz sentido.",
+  "Que barra.",
+  "Pode chorar.",
+  "Eu também sinto isso."
+ ],
+ "escuta_bravo": [
+  "O quê?",
+  "Fala baixo.",
+  "Ah, para.",
+  "Tá bom, então.",
+  "Olha isso.",
+  "Eu?",
+  "Não foi assim.",
+  "Continua, vai.",
+  "Impressionante.",
+  "Nossa, que cena.",
+  "[palavrao>.4] Porra nenhuma.",
+  "[palavrao>.4] Que merda é essa?"
+ ],
+ "escuta_jogo": [
+  "Fechado.",
+  "Quem mais sabe?",
+  "Fala baixo.",
+  "E se der errado?",
+  "Pode ser.",
+  "Tô acompanhando.",
+  "Hum, arriscado.",
+  "E o resto do grupo?",
+  "Faz conta comigo.",
+  "Sei não..."
+ ],
+ "escuta_flerte": [
+  "Ah, é?",
+  "Para, vai.",
+  "Sei...",
+  "Olha você...",
+  "Fala de novo.",
+  "Que papo é esse?",
+  "Tá bom, né.",
+  "Gostei."
+ ]
+}

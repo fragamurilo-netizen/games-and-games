@@ -1,0 +1,150 @@
+{
+ "elogio@comida": [
+  "Quem fez isso aqui merece o meu voto. De salvação, claro.",
+  "Essa comida tava boa demais, {b}. Raspei o prato.",
+  "Você tem mão boa pra tempero, viu? Me lembrou de casa.",
+  "Se você cozinhar assim todo dia, eu te defendo até na roda.",
+  "Repeti duas vezes e ia repetir a terceira se ninguém tivesse olhando."
+ ],
+ "elogio@aparência": [
+  "Você tá lind{b:o/a} hoje, {b}. Fez alguma coisa diferente?",
+  "Esse cabelo ficou muito bom em você.",
+  "Que roupa é essa? Tá um arraso.",
+  "Até com cara de sono você fica bem. Que raiva.",
+  "Essa cor acende seu rosto."
+ ],
+ "elogio@jogo": [
+  "Você tá jogando muito bem, {b}. E sem pisar em ninguém.",
+  "Admiro como você pensa antes de falar. Eu não consigo.",
+  "Seu voto da semana passada foi corajoso.",
+  "Você enxerga coisa que ninguém enxerga aqui.",
+  "Se tem alguém que merece chegar na final, é você."
+ ],
+ "elogio@força": [
+  "Do jeito que você aguentou aquela prova, eu fiquei de boca aberta.",
+  "Você caiu e levantou rindo. Eu não sei fazer isso.",
+  "Você é mais forte do que pensa, {b}.",
+  "Depois da semana que você teve, só de tá de pé já é muito."
+ ],
+ "elogio@jeito": [
+  "Gosto do seu jeito. Você não faz tipo.",
+  "Você chega e o clima melhora. Não é todo mundo que tem isso.",
+  "Você trata todo mundo igual, com câmera ou sem câmera. Eu reparo.",
+  "É gostoso conversar com você. O tempo passa."
+ ],
+ "critica@jogo": [
+  "Seu jogo é ficar atrás dos outros, {b}. E tá todo mundo vendo.",
+  "Você vota com quem fala mais alto. Sempre.",
+  "Você muda de lado e acha que ninguém anota.",
+  "Três semanas aqui e ninguém sabe o que você pensa.",
+  "Você joga e jura que não joga. Isso que me irrita."
+ ],
+ "critica@jeito de falar": [
+  "Você não conversa, {b}. Você dá ordem.",
+  "Precisa falar desse jeito? Eu tô do seu lado, não do outro lado da rua.",
+  "Esse seu tom de quem tá dando aula cansa.",
+  "Você corta todo mundo. Eu nunca terminei uma frase com você.",
+  "Dá pra falar a mesma coisa sem pisar."
+ ],
+ "critica@preguiça": [
+  "Faz quatro dias que eu não te vejo com um pano na mão.",
+  "Você deita quando a louça aparece. Parece mágica.",
+  "Todo mundo cansado e você no sofá, {b}. De novo.",
+  "Sua cama tá mais usada que a pia."
+ ],
+ "critica@ego": [
+  "O mundo não gira em volta de você, {b}. Nem essa casa.",
+  "Tudo vira sobre você. Até o aniversário dos outros.",
+  "Você ganhou uma prova e já dá entrevista.",
+  "Desce um pouquinho daí. O ar tá ruim."
+ ],
+ "critica@louça na pia": [
+  "Essa louça na pia é sua, {b}? Porque minha não é.",
+  "Custa lavar o prato que você usou? Um prato.",
+  "Eu lavei três vezes hoje. Três. Agora é você.",
+  "A pia tá até o teto e você passou direto. Eu vi.",
+  "Não sou empregad{o/a} de ninguém. Lava o seu, eu lavo o meu."
+ ],
+ "critica@banheiro sujo": [
+  "Quem usou o banheiro e deixou daquele jeito foi você, {b}?",
+  "Tem cabelo no ralo, pasta na pia e toalha no chão. É seu.",
+  "Eu entrei no banheiro e saí. Sem usar. Tá nesse nível.",
+  "Hoje o banheiro é seu, e não adianta sumir."
+ ],
+ "critica@cama desarrumada": [
+  "Sua cama parece que passou um furacão. O quarto é de todo mundo, tá?",
+  "Tem roupa sua em três camas, {b}. Você só dorme numa.",
+  "Arruma esse canto, vai. Eu tropecei na sua mala de novo."
+ ],
+ "critica@comida que sumiu": [
+  "Tinha um pote com meu nome na geladeira. Tinha.",
+  "Quem comeu o que tava separado, {b}? Eu vi você perto.",
+  "Comida aqui é contada. Se um pega a mais, outro fica sem.",
+  "Eu não ligo pro doce. Eu ligo de ninguém ter perguntado."
+ ],
+ "provocacao@indireta na sala": [
+  "Tem gente aqui que fala de lealdade e troca de lado no almoço, né? Não vou falar quem.",
+  "Que engraçado, quem mais fala de verdade nessa sala é quem mais mente.",
+  "Hoje eu não vou dar nome. Mas a pessoa tá me ouvindo.",
+  "Cada um sabe onde a carapuça serve. Tem uma aí que veio sob medida."
+ ],
+ "provocacao@ironia": [
+  "Parabéns, {b}. Hoje você levantou antes do meio-dia.",
+  "Ai, como eu queria ter essa sua paz de quem não faz nada.",
+  "Você devia dar um curso. \"Como sumir na hora do aperto\".",
+  "Nossa, {b}, que discurso lindo. Ensaiou quanto tempo?"
+ ],
+ "provocacao@sorriso atravessado": [
+  "Eu? Tô rindo de nada, não. Pode continuar.",
+  "Nada, {b}. Lembrei de uma piada. Tava olhando pra você, só isso.",
+  "Que foi? Não posso mais sorrir?",
+  "Fala, fala. Eu adoro ouvir você falar."
+ ],
+ "provocacao@apelido": [
+  "Olha aí, chegou {b:o rei/a rainha} do cochicho.",
+  "Bom dia, {b:seu/dona} Planta. Já regaram você hoje?",
+  "E aí, {b:Senhor/Senhora} Eu Avisei?",
+  "Licença, que {b:o herói/a heroína} da casa quer passar."
+ ],
+ "piada@imitar alguém da casa": [
+  "[c] Quem sou eu? \"Gente, eu só acho que...\" É {oc}, pô!",
+  "[c] Olha eu sendo {oc}: (bota a mão na cintura) \"eu não falo mais nada\".",
+  "[!c] Adivinha quem é: \"Gente, não é por nada, mas...\". Fala, fala quem é!",
+  "[!c] Vou imitar uma pessoa daqui acordando. (geme por dez segundos) Acertou?"
+ ],
+ "piada@contar causo": [
+  "Meu vizinho criava um galo que cantava meia-noite. O galo não era louco, o vizinho que dava café pra ele.",
+  "Fui pescar com meu tio e a única coisa que ele pegou foi no sono. E o barco foi embora.",
+  "Uma vez vendi a mesma bicicleta duas vezes. Pro mesmo cara. Ele que esqueceu.",
+  "Conheci um homem que tinha medo de elevador e trabalhava no décimo quinto. Panturrilha mais bonita da cidade."
+ ],
+ "piada@trocadilho": [
+  "Sabe o que o pão falou pra manteiga? \"Você me derrete.\"",
+  "Eu ia contar uma piada de geladeira, mas ela é meio fria.",
+  "Fui comprar relógio e perdi tempo.",
+  "O ovo foi pra berlinda. Diz que tá frito.",
+  "Sabe por que a vassoura tá cansada? Porque ela varreu a noite."
+ ],
+ "piada@rir de si mesmo": [
+  "Eu me olhei no espelho hoje e pedi desculpa.",
+  "Meu talento é escolher a fila que não anda.",
+  "Eu fui tão mal na prova que a prova pediu pra parar.",
+  "Danço tão mal que já me ofereceram água achando que eu tava passando mal."
+ ],
+ "flerte@olhar demorado": [
+  "Tá me olhando por quê? Não para, só quero saber.",
+  "Você sustentou o olhar cinco segundos. Eu contei.",
+  "A gente vai falar alguma coisa ou vai ficar assim?"
+ ],
+ "flerte@elogio no pé do ouvido": [
+  "(baixinho) Você tá muito cheiros{b:o/a} hoje.",
+  "(no ouvido) Ninguém aqui sabe, mas eu te acho a melhor pessoa dessa casa.",
+  "(baixinho) Vem mais perto que eu não quero que o microfone ouça."
+ ],
+ "flerte@brincadeira de mão": [
+  "Me solta! Mentira, não solta não.",
+  "Eu leio mão, sabia? Aqui tá dizendo que você gosta de mim.",
+  "Sua mão é gelada. Deixa eu esquentar.",
+  "Para de fazer cócega que eu perco a pose, {b}!"
+ ]
+}

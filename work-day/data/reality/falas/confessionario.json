@@ -1,0 +1,559 @@
+{
+ "conf.abre": [
+  "Oi. Tudo bem? Nem sei por onde eu começo.",
+  "Deixa eu sentar direito aqui.",
+  "Tá, vamo lá.",
+  "Eu tava doid{o/a} pra vir falar.",
+  "Hoje foi puxado.",
+  "[raiva>.4] Eu tô tremendo de raiva, vou logo avisando.",
+  "[raiva>.4] Me dá um segundo que eu tô com sangue quente.",
+  "[tristeza>.4] Eu falei que não ia chorar aqui hoje.",
+  "[felicidade>.6] Olha a minha cara. Eu tô feliz e nem disfarço.",
+  "[ansiedade>.5] Minha mão tá suando, olha isso.",
+  "[exaustao>.4] Se eu dormir nessa cadeira, me deixa.",
+  "[humor>.6] Sentiram minha falta? Eu senti dessa cadeira.",
+  "[noite] Todo mundo já deitou e eu vim aqui desabafar com vocês.",
+  "Aqui é o único lugar que ninguém me interrompe.",
+  "[culpa>.4] Eu vim aqui porque eu preciso assumir uma coisa.",
+  "Só fechando essa porta eu já respiro melhor."
+ ],
+ "conf.liga": [
+  "E tem mais.",
+  "Aí junta com outra coisa.",
+  "E não foi só isso.",
+  "Outra coisa que ficou na minha cabeça:",
+  "E no meio disso tudo...",
+  "Agora, o resto da semana também pesou.",
+  "Mudando de pessoa."
+ ],
+ "conf.f.voto_contra": [
+  "{o1} votou em mim {quando}. Meu nome, inteiro, sem gaguejar.",
+  "Eu descobri que {quando} o voto {d1} veio em mim."
+ ],
+ "conf.f.voto": [
+  "[fiz] {Quando} eu votei {no1}, e não vou fingir que foi fácil.",
+  "[!fiz] O voto {d1} {quando} me deixou com a pulga atrás da orelha.",
+  "Aquela votação {quando} com {o1} no meio não me sai da cabeça."
+ ],
+ "conf.f.briga": [
+  "Eu e {o1} brigamos feio {quando}.",
+  "{Quando} eu e {o1} passamos do limite, os dois lados.",
+  "Aquela discussão com {o1} {quando} a casa inteira ouviu."
+ ],
+ "conf.f.provocacao": [
+  "[!fiz] {o1} ficou me cutucando {quando} até conseguir.",
+  "[fiz] Eu cutuquei {o1} {quando}. Sabia o que tava fazendo."
+ ],
+ "conf.f.critica": [
+  "[!fiz] {o1} me criticou {quando}, e metade eu ainda tô mastigando.",
+  "[fiz] {Quando} eu falei umas verdades {pro1}."
+ ],
+ "conf.f.acusacao": [
+  "[!fiz] {o1} me acusou {quando} na frente de todo mundo.",
+  "[fiz] Eu apontei o dedo {pro1} {quando}."
+ ],
+ "conf.f.mentira": [
+  "[!fiz] {o1} me contou uma história {quando} que não para em pé.",
+  "[fiz] Eu menti {pro1} {quando}. Aqui eu posso falar."
+ ],
+ "conf.f.mentira_descoberta": [
+  "A mentira {d1} apareceu {quando}. Eu fiquei sem chão.",
+  "[fiz] {Quando} {o1} descobriu que eu tinha mentido."
+ ],
+ "conf.f.promessa": [
+  "[!fiz] {o1} me deu a palavra {quando} que não vota em mim.",
+  "[fiz] Eu prometi proteger {o1} {quando}, e promessa minha tem peso."
+ ],
+ "conf.f.promessa_quebrada": [
+  "[!fiz] {o1} quebrou a promessa que fez pra mim. {Quando}, na maior calma.",
+  "[fiz] Eu não cumpri o que eu prometi {pro1}."
+ ],
+ "conf.f.alianca": [
+  "Eu fechei com {o1} {quando}. Agora é nós.",
+  "{Quando} eu e {o1} apertamos a mão. Aliança mesmo."
+ ],
+ "conf.f.combinou_voto": [
+  "Eu e {o1} combinamos um nome {quando}.",
+  "{Quando} teve conversa de voto com {o1}, e eu saí de lá decidid{o/a}."
+ ],
+ "conf.f.rompimento": [
+  "Eu e {o1} não somos mais aliados desde {quando_n}.",
+  "Acabou o acordo com {o1} {quando}. Acabou mesmo."
+ ],
+ "conf.f.defesa": [
+  "[!fiz] {o1} me defendeu {quando} quando ninguém quis se queimar.",
+  "[fiz] Eu comprei a briga {d1} {quando}. E compraria de novo."
+ ],
+ "conf.f.consolo": [
+  "[!fiz] {Quando} eu desabei, e quem sentou comigo foi {o1}.",
+  "[fiz] {Quando} eu fiquei com {o1} até {e1} se acalmar."
+ ],
+ "conf.f.desabafo": [
+  "[!fiz] {o1} se abriu comigo {quando}, e eu mudei a imagem que eu tinha.",
+  "[fiz] Eu falei com {o1} {quando} umas coisas que eu nunca falei aqui."
+ ],
+ "conf.f.conversa": [
+  "Eu tive uma conversa com {o1} {quando} que ficou ecoando.",
+  "{Quando} eu parei pra ouvir {o1} de verdade."
+ ],
+ "conf.f.piada": [
+  "Eu ri tanto com {o1} {quando} que me doeu a barriga.",
+  "{o1} me fez rir {quando}, bem no dia que eu precisava."
+ ],
+ "conf.f.elogio": [
+  "[!fiz] {o1} me falou uma coisa bonita {quando}.",
+  "[fiz] {Quando} eu elogiei {o1}, e foi de coração."
+ ],
+ "conf.f.desculpa": [
+  "[!fiz] {o1} veio me pedir desculpa {quando}.",
+  "[fiz] Eu engoli o orgulho e pedi desculpa {pro1} {quando}."
+ ],
+ "conf.f.perdao": [
+  "Eu e {o1} zeramos {quando}. Com perdão e tudo.",
+  "[fiz] Eu perdoei {o1} {quando}."
+ ],
+ "conf.f.pazes": [
+  "Eu fiz as pazes com {o1} {quando}.",
+  "Eu e {o1} finalmente sentamos e nos acertamos {quando}."
+ ],
+ "conf.f.abraco": [
+  "{o1} me abraçou {quando} e eu desmontei.",
+  "Teve um abraço {d1} {quando} que durou mais que o normal."
+ ],
+ "conf.f.flerte": [
+  "Rolou um clima com {o1} {quando}. Eu não sou de pedra.",
+  "{Quando} eu e {o1} ficamos naquele olha, não olha."
+ ],
+ "conf.f.beijo": [
+  "Eu beijei {o1} {quando}. Pronto. Vocês viram.",
+  "Aconteceu o beijo com {o1} {quando}, e eu ainda tô meio no ar."
+ ],
+ "conf.f.fora": [
+  "[!fiz] {o1} me deu um fora {quando}. Com educação, mas fora é fora.",
+  "[fiz] Eu tive que falar não {pro1} {quando}."
+ ],
+ "conf.f.casal": [
+  "Eu e {o1} estamos juntos. Falando assim até assusta.",
+  "Desde {quando_n} eu e {o1} viramos casal, e a casa já olha diferente."
+ ],
+ "conf.f.termino": [
+  "Eu e {o1} terminamos {quando}. E a gente dorme a três metros um do outro.",
+  "Acabou com {o1} {quando}. Aqui não tem nem pra onde ir depois."
+ ],
+ "conf.f.danca": [
+  "Eu dancei com {o1} {quando} a noite quase toda."
+ ],
+ "conf.f.segredo": [
+  "[!fiz] {o1} me contou um segredo {quando}, e eu não vou falar nem aqui.",
+  "[fiz] Eu contei um segredo {pro1} {quando}. Tomara que eu não me arrependa."
+ ],
+ "conf.f.fofoca": [
+  "[!fiz] {o1} levou meu nome pra roda {quando}.",
+  "[fiz] Eu falei {d1} pelas costas {quando}. Feio, eu sei."
+ ],
+ "conf.f.exclusao": [
+  "[!fiz] {o1} me deixou de fora {quando}, e eu vi tudo.",
+  "[fiz] Eu deixei {o1} de lado {quando} e fingi que não percebi."
+ ],
+ "conf.f.choro": [
+  "[!fiz] {o1} chorou {quando} e aquilo me pegou.",
+  "[fiz] Eu chorei {quando}, chorei feio.",
+  "[so] Eu chorei {quando} e nem sei direito por quê."
+ ],
+ "conf.f.cozinhou": [
+  "[!fiz] {o1} cozinhou {quando} e por uma hora ninguém brigou.",
+  "[fiz] Eu cozinhei pra casa toda {quando}.",
+  "[so] Eu fiz comida pra todo mundo {quando} e deu certo."
+ ],
+ "conf.f.louca_suja": [
+  "A louça {d1} ficou na pia {quando}. De novo.",
+  "[so] A pia {quando} parecia cenário de guerra."
+ ],
+ "conf.f.indicacao": [
+  "[!fiz] {o1} me indicou {quando}.",
+  "[fiz] Eu indiquei {o1} {quando}, e tive que falar olhando na cara."
+ ],
+ "conf.f.paredao": [
+  "Eu fui pra berlinda com {o1} {quando}.",
+  "[so] {Quando} eu tava na berlinda. O corpo sente antes da cabeça."
+ ],
+ "conf.f.salvo": [
+  "[!fiz] {o1} me tirou da reta {quando}.",
+  "[fiz] Eu usei minha chance pra salvar {o1} {quando}.",
+  "[so] Eu escapei {quando}. Foi por muito pouco."
+ ],
+ "conf.f.eliminacao": [
+  "{o1} saiu {quando}. A cama ainda tá do jeito que ficou.",
+  "A saída {d1} {quando} deixou um buraco nessa casa."
+ ],
+ "conf.f.lider": [
+  "[!fiz] {o1} ganhou a liderança {quando} e o jogo virou.",
+  "[fiz] Eu fui líder! Eu ainda não acredito.",
+  "[so] {Quando} eu ganhei a liderança. Eu, gente."
+ ],
+ "conf.f.imune": [
+  "[so] Eu peguei a imunidade {quando}. Uma semana de sono.",
+  "[!fiz] {o1} me deu a imunidade {quando}. Eu nem soube o que falar.",
+  "[fiz] Eu dei a imunidade {pro1} {quando}."
+ ],
+ "conf.f.castigo": [
+  "[so] Eu paguei castigo {quando}. Mico completo.",
+  "[!fiz] {o1} me mandou pro castigo {quando}.",
+  "[fiz] Eu tive que mandar {o1} pro castigo {quando}. Fácil não foi."
+ ],
+ "conf.f.poder": [
+  "{o1} ficou com o poder na mão {quando}.",
+  "[so] {Quando} eu tive um poder na mão e senti o peso."
+ ],
+ "conf.f.prova_venceu": [
+  "[so] Eu ganhei a prova {quando}! Eu queria muito.",
+  "[!fiz] {o1} ganhou aquela prova {quando}.",
+  "[fiz] Eu ganhei {quando}, com {o1} ali do lado até o fim."
+ ],
+ "conf.f.prova_perdeu": [
+  "[so] Eu perdi a prova {quando} e ainda sinto no corpo.",
+  "{Quando} eu perdi do lado {d1}, e ninguém falou nada no caminho de volta."
+ ],
+ "conf.f.festa": [
+  "[so] A festa {quando} me fez esquecer do jogo por umas horas.",
+  "Na festa {quando} eu fiquei grudad{o/a} {no1}."
+ ],
+ "conf.f.bebedeira": [
+  "[so] Eu bebi além da conta {quando}. Tô com vergonha e com sede.",
+  "{o1} passou da conta {quando} e falou o que não devia."
+ ],
+ "conf.f.roda_verdade": [
+  "Na roda {quando} {o1} e eu falamos o que tava guardado.",
+  "[so] Aquela roda {quando} mexeu com todo mundo."
+ ],
+ "conf.f.telefone": [
+  "[so] Tocou o telefone {quando} e meu coração parou.",
+  "{o1} atendeu o telefone {quando} e não contou tudo. Eu conheço aquela cara."
+ ],
+ "conf.f.comida_pouca": [
+  "[so] Faltou comida {quando}. Com fome, ninguém é legal.",
+  "Eu e {o1} contamos arroz {quando}. Contamos, gente."
+ ],
+ "conf.f.saudade": [
+  "[so] Bateu uma saudade {quando} que eu não tava esperando.",
+  "Eu e {o1} ficamos falando de casa {quando}, e pronto, choramos."
+ ],
+ "conf.f.chegada": [
+  "[so] Eu lembro de quando eu entrei aqui, com a perna bamba.",
+  "{o1} foi uma das primeiras pessoas que falou comigo aqui."
+ ],
+ "conf.f.desistencia": [
+  "{o1} desistiu {quando}. Eu entendo e não entendo."
+ ],
+ "conf.f.volta": [
+  "{o1} voltou {quando}! Tinha gente branca de susto.",
+  "[so] Voltar pra casa {quando} foi a melhor sensação da minha vida."
+ ],
+ "conf.f.*": [
+  "Aquilo com {o1} {quando} ainda tá comigo.",
+  "[so] O que aconteceu {quando} ainda tá na minha cabeça."
+ ],
+ "conf.viu": [
+  "{Quando} {ev}. Eu vi de perto.",
+  "Vocês viram que {ev} {quando}? Pois é.",
+  "{Ev} {quando}, e a casa mudou de clima na hora.",
+  "Eu tava ali quando {ev}. Fiquei sem reação.",
+  "O assunto na casa é um só: {ev}."
+ ],
+ "conf.op_ferido": [
+  "Eu fiquei com muita raiva, vou mentir pra quê?",
+  "E o pior é que eu gostava da pessoa.",
+  "Eu finjo que passou. Não passou.",
+  "Isso me machucou mais do que eu mostrei.",
+  "Pra mim ali quebrou alguma coisa.",
+  "Eu queria ter respondido melhor. Pensei na resposta perfeita no banho, claro.",
+  "Na hora eu travei. Agora eu tô aqui, com tudo entalado.",
+  "Não precisava daquilo. Não daquele jeito.",
+  "[orgulho>.6] Eu não vou correr atrás de ninguém por causa disso.",
+  "[perdao>.6] Mas eu não consigo guardar raiva por muito tempo.",
+  "[perdao<.35] Eu não perdoo fácil. É defeito, mas é meu.",
+  "[agressividade>.6] Se repetir, eu não vou ficar quiet{o/a} ouvindo.",
+  "[int_estrategica>.6] Só que raiva não vota bem. Eu vou esperar esfriar.",
+  "[reconhece_erro>.6] Eu também tive culpa. Tenho que olhar pra isso.",
+  "[empatia>.6] Eu tento entender o lado de lá. Tem dia que eu não consigo.",
+  "[inseguranca>.6] Aí eu fico pensando se o problema sou eu.",
+  "[honestidade<.35] Na frente dos outros eu ri. Aqui eu posso falar.",
+  "[humor>.6] Eu respirei fundo e lavei a louça com tanta força que quebrei um copo.",
+  "[evita_conflito>.6] Eu só não quis aumentar. Odeio barraco.",
+  "[desconfianca>.4] Agora eu olho pra todo mundo e fico contando quem sabia."
+ ],
+ "conf.op_culpa": [
+  "Eu não me orgulho disso.",
+  "Eu faria de novo? Não sei. Ontem eu dizia que sim.",
+  "Saiu. Quando eu vi, já tinha saído.",
+  "Eu sei que pegou mal lá fora. Pegou mal aqui também.",
+  "[orgulho>.6] E não vou pedir desculpa por ter opinião.",
+  "[reconhece_erro>.6] Eu errei. Pode botar isso no ar.",
+  "[reconhece_erro<.35] Mas também não fiz nada que ninguém aqui nunca fez.",
+  "[int_estrategica>.6] Teve cálculo ali, eu admito. Só não calculei como eu ia me sentir.",
+  "[empatia>.6] Eu vi a cara da pessoa. Aquilo não sai da minha cabeça.",
+  "[agressividade>.6] Eu falo na cara. Quem não aguenta, que não me procure.",
+  "[honestidade>.65] Prefiro fazer isso às claras do que sorrindo por fora.",
+  "[inseguranca>.6] Aí de noite vem a conta. Será que eu fui péssim{o/a}?",
+  "[humor>.6] Eu tenho uma boca que devia ter freio de mão.",
+  "[impulsividade>.6] Eu penso depois. É sempre depois."
+ ],
+ "conf.op_afeto": [
+  "Eu precisava disso e nem sabia.",
+  "Foi uma das coisas mais verdadeiras que eu vivi aqui.",
+  "Naquela hora eu esqueci que tinha câmera.",
+  "Lá fora parece pouco. Aqui dentro é enorme.",
+  "Dormi melhor naquela noite.",
+  "Eu não esperava, e talvez por isso tenha mexido tanto.",
+  "[sensibilidade>.6] Eu fico emocionad{o/a} só de falar.",
+  "[orgulho>.6] Eu não demonstrei muito, mas mexeu comigo.",
+  "[lealdade>.6] E comigo é assim: quem me faz bem tem meu voto do lado.",
+  "[inseguranca>.6] Tomara que seja de verdade. Eu tenho medo de acreditar.",
+  "[empatia>.6] A gente esquece que todo mundo aqui tá precisando de carinho.",
+  "[desconfianca>.4] Claro que uma parte de mim fica se perguntando o que vem depois.",
+  "[ambicao>.6] Só não posso esquecer do que eu vim fazer aqui.",
+  "[int_estrategica>.6] Se foi jogo, foi muito bem jogado. Eu escolhi acreditar."
+ ],
+ "conf.op_romance": [
+  "Eu não vim pra isso. Mas também não vou fugir.",
+  "Minha mãe vai ver isso. Oi, mãe.",
+  "Eu fico feito bob{o/a}, rindo pro teto.",
+  "Eu sei que vão falar que é jogo. Não é.",
+  "Aqui dentro tudo é mais rápido. E isso me assusta.",
+  "[romantismo>.6] Eu já tô imaginando a gente lá fora, num mercado, brigando por marca de café.",
+  "[romantismo<.35] Calma, gente. Ninguém tá casando.",
+  "[int_estrategica>.6] E eu sei que casal vira alvo. Sei muito bem.",
+  "[inseguranca>.6] Só tenho medo de gostar mais do que gostam de mim.",
+  "[ciume>.6] E se olhar torto pra outra pessoa, eu já fico daquele jeito.",
+  "[humor>.6] Meu plano de jogo era ótimo até alguém sorrir pra mim.",
+  "[timido] Eu nem sei falar disso. Tô vermelh{o/a}, né?",
+  "[desconfianca>.4] Se for estratégia, eu vou descobrir do pior jeito."
+ ],
+ "conf.op_fim": [
+  "Doeu mais do que eu achei que ia doer.",
+  "E agora é cruzar no corredor e fingir que tá tudo certo.",
+  "Ninguém tem culpa. Mas alguém dorme pior.",
+  "Aqui não tem pra quem ligar, não tem rua pra andar. Tem um sofá e vinte pessoas olhando.",
+  "[orgulho>.6] Eu tô bem. Vocês vão me ver bem.",
+  "[sensibilidade>.6] Eu chorei no banho pra ninguém ver.",
+  "[int_estrategica>.6] Pelo menos agora eu volto a pensar no jogo.",
+  "[humor>.6] Superei em dez minutos. Mentira, foram onze. Mentira, não superei.",
+  "[empatia>.6] Eu só não quero que vire guerra.",
+  "Vai passar. Tudo aqui passa, menos a fila do banheiro."
+ ],
+ "conf.op_jogo": [
+  "Agora é ver se a palavra dura até domingo.",
+  "Se der certo, a semana muda de dono.",
+  "Uma coisa é o que se fala no quarto. Outra é o que se fala nessa cadeira.",
+  "Eu fiz a conta três vezes. Deu três resultados.",
+  "Todo mundo tá jogando. Uns avisam, outros não.",
+  "Pode ser o melhor movimento que eu vi aqui. Ou o pior.",
+  "[int_estrategica>.6] Eu já tô pensando na semana que vem. Essa aqui já tá montada.",
+  "[int_estrategica<.35] Eu não sei jogar direito, eu vou no que eu sinto.",
+  "[desconfianca>.4] Mas eu não ponho a mão no fogo. Nem perto do fogo.",
+  "[honestidade>.65] Só não me peçam pra mentir olhando no olho. Aí eu não consigo.",
+  "[honestidade<.35] O que eu falei lá fora e o que eu vou fazer aqui são duas conversas.",
+  "[lealdade>.6] Se eu dei minha palavra, eu vou até o fim com ela.",
+  "[medo>.4] Se vazar, eu sou {o primeiro/a primeira} da lista.",
+  "[risco>.6] Eu gosto do risco. Desculpa, eu gosto.",
+  "[humor>.6] Eu me sinto num filme de espião em que todo mundo tá de chinelo."
+ ],
+ "conf.op_vitoria": [
+  "Eu precisava provar isso. Pra mim, antes de qualquer um.",
+  "Ainda tô com a perna mole.",
+  "Agora eu vejo quem me abraçou com os braços e quem me abraçou com os olhos.",
+  "Eu só pensava em casa. Só em casa.",
+  "[orgulho>.6] Muita gente aqui fez cara de surpresa. Eu guardei as caras.",
+  "[ambicao>.6] E isso é só o começo.",
+  "[inseguranca>.6] Eu, que sempre achei que não dava conta de nada.",
+  "[int_estrategica>.6] O problema de ganhar é que todo mundo lembra que você existe.",
+  "[humor>.6] Fiquei tão feliz que até elogiei o café. E o café tava horrível.",
+  "[sensibilidade>.6] Eu chorei antes de entender que tinha acabado.",
+  "[lideranca>.6] Agora eu quero fazer direito.",
+  "Dormi sorrindo. Sozinh{o/a}, mas sorrindo."
+ ],
+ "conf.op_triste": [
+  "Essa casa fica muito grande nessas horas.",
+  "Eu segurei na frente dos outros. Aqui eu não preciso.",
+  "A gente acha que tá preparad{o/a}. Não tá.",
+  "Aí bate a pergunta: o que que eu tô fazendo aqui?",
+  "Tem coisa que nem o prêmio paga.",
+  "[humor>.6] Eu tentei fazer piada e a piada chorou.",
+  "[orgulho>.6] Mas ninguém vai me ver no chão. Aqui não conta.",
+  "[ambicao>.6] Só que eu não cheguei até aqui pra parar agora.",
+  "[empatia>.6] E eu fico pensando em quem tá pior do que eu.",
+  "[esperanca>.4] Amanhã eu levanto. Hoje eu deixo.",
+  "[medo>.4] E eu fico pensando que a próxima pessoa pode ser eu.",
+  "[sensibilidade>.6] Eu sinto tudo dobrado aqui. O bom e o ruim."
+ ],
+ "conf.op_neutro": [
+  "Eu ainda não sei o que eu acho disso.",
+  "Tô digerindo.",
+  "Pode não ser nada. Pode ser tudo.",
+  "[int_estrategica>.6] Eu guardo essas coisas. Uma hora elas se encaixam.",
+  "[desconfianca>.4] Alguma coisa ali não me convenceu.",
+  "[humor>.6] Eu fiz cara de quem entendeu. Não entendi nada.",
+  "Essa casa faz a gente pensar demais em tudo."
+ ],
+ "conf.pessoa_ruim": [
+  "{o1} sabe ser agradável quando quer alguma coisa.",
+  "Eu não confio mais {no1}. Quero, mas não consigo.",
+  "Se eu pegar a liderança, {o1} já sabe.",
+  "Eu queria que {o1} me falasse na cara. Só isso.",
+  "{o1} acha que eu não percebo. Eu percebo tudo.",
+  "Hoje, se fosse pra votar, eu ia {no1}.",
+  "[empatia>.6] Eu sei que {o1} também sofre. Mas não dá pra descontar em mim."
+ ],
+ "conf.pessoa_boa": [
+  "{o1} é uma das poucas pessoas que me enxergam aqui.",
+  "{o1} eu quero levar pra vida.",
+  "Se um dia for eu ou {o1}, eu não sei o que eu faço.",
+  "Com {o1} eu não preciso escolher palavra.",
+  "{o1} tem um jeito meio tort{1:o/a} de cuidar, mas cuida.",
+  "Ninguém fala mal {d1} perto de mim."
+ ],
+ "conf.fecho": [
+  "É isso. Obrigad{o/a} por ouvir.",
+  "Amanhã é outro dia. Espero.",
+  "Vou lá, que se eu demorar já vão achar que eu tô tramando.",
+  "Vamo ver no que isso vai dar.",
+  "[int_estrategica>.6] Essa semana o meu voto não vai ser no susto.",
+  "[tristeza>.4] Manda um beijo pra minha família. Fala que eu tô bem. Fala isso.",
+  "[raiva>.4] Hoje eu vou dormir cedo pra não falar besteira.",
+  "[esperanca>.4] Mas eu tô aqui, né? E enquanto eu tô aqui, dá.",
+  "[ambicao>.6] Eu vou ganhar isso. Podem gravar.",
+  "[humor>.6] Posso ficar aqui mais cinco minutos? É que o ar aqui funciona.",
+  "[medo>.4] Se eu for pra berlinda, segurem na minha mão aí de casa.",
+  "[solidao>.4] É engraçado. Eu me sinto menos sozinh{o/a} falando com uma câmera.",
+  "Se vocês sabem de alguma coisa que eu não sei, pisquem a luz.",
+  "Só queria que vocês soubessem o meu lado.",
+  "[orgulho>.6] E eu vou sair daqui de cabeça erguida. Quando for a hora."
+ ],
+ "conf.vazio": [
+  "Hoje não teve nada demais, e isso me deixa mais nervos{o/a}.",
+  "Eu tô bem. Cansad{o/a}, mas bem.",
+  "Eu fico contando os dias pela janta.",
+  "Eu tô com saudade de casa. É só isso hoje.",
+  "Ninguém brigou, ninguém chorou. Estranho, né?",
+  "Eu fico observando. Às vezes aprendo mais quiet{o/a} num canto.",
+  "A cabeça da gente aqui faz barulho mesmo quando a casa tá em silêncio.",
+  "Eu penso no prêmio, penso em casa, e durmo no meio da conta."
+ ],
+ "perg.voto_contra": [
+  "{o1} votou em você {quando}. O que você sentiu quando soube?",
+  "Depois do voto {d1} {quando}, dá pra continuar convivendo igual?"
+ ],
+ "perg.voto": [
+  "Você e {n1} se cruzaram na votação {quando}. Isso mudou a relação?"
+ ],
+ "perg.briga": [
+  "{Quando} você e {n1} discutiram. Você faria alguma coisa diferente?",
+  "O que te tirou do sério naquela briga com {n1}?",
+  "A briga com {n1} {quando} acabou ou só deu uma pausa?"
+ ],
+ "perg.provocacao": [
+  "Por que as provocações entre você e {n1} te atingem tanto?"
+ ],
+ "perg.critica": [
+  "A crítica que rolou com {n1} {quando} tem algum fundo de verdade?"
+ ],
+ "perg.acusacao": [
+  "Naquela acusação {quando}, quem tá dizendo a verdade: você ou {n1}?"
+ ],
+ "perg.mentira": [
+  "Você acha que {n1} sabe a verdade sobre o que aconteceu {quando}?"
+ ],
+ "perg.mentira_descoberta": [
+  "Depois da mentira {quando}, ainda existe confiança entre você e {n1}?"
+ ],
+ "perg.promessa": [
+  "Existe uma promessa entre você e {n1}. Ela sobrevive até a final?"
+ ],
+ "perg.promessa_quebrada": [
+  "A promessa com {n1} foi quebrada {quando}. O que sobrou?"
+ ],
+ "perg.alianca": [
+  "Você e {n1} fecharam uma aliança {quando}. Quem precisa mais de quem?",
+  "Até onde vai essa aliança com {n1}?"
+ ],
+ "perg.combinou_voto": [
+  "Você conversou sobre voto com {n1} {quando}. Vai cumprir o combinado?"
+ ],
+ "perg.rompimento": [
+  "O rompimento com {n1} {quando} foi jogo ou foi pessoal?"
+ ],
+ "perg.defesa": [
+  "{Quando} teve gente comprando briga alheia: você e {n1}. Valeu a pena?"
+ ],
+ "perg.consolo": [
+  "O que mudou entre você e {n1} depois daquele momento {quando}?"
+ ],
+ "perg.beijo": [
+  "E o beijo com {n1} {quando}? É sentimento ou é carência?",
+  "O que você diria {pro1} se não tivesse nenhuma câmera?"
+ ],
+ "perg.flerte": [
+  "Tem um clima entre você e {n1}. A gente tá vendo errado?"
+ ],
+ "perg.fora": [
+  "Como ficou a convivência com {n1} depois daquele não?"
+ ],
+ "perg.casal": [
+  "Você e {n1} são casal. Se {e1} for pra berlinda, seu jogo muda?"
+ ],
+ "perg.termino": [
+  "Como é terminar com {n1} e continuar debaixo do mesmo teto?"
+ ],
+ "perg.indicacao": [
+  "A indicação {quando} envolveu você e {n1}. Foi justa?"
+ ],
+ "perg.paredao": [
+  "O que passou na sua cabeça quando você esteve na berlinda {quando}?"
+ ],
+ "perg.eliminacao": [
+  "Como tá a casa sem {n1}?"
+ ],
+ "perg.lider": [
+  "O que a liderança {quando} mudou no jeito que te tratam?"
+ ],
+ "perg.prova_venceu": [
+  "Como foi o resultado daquela prova {quando} pra você?"
+ ],
+ "perg.prova_perdeu": [
+  "O que faltou naquela prova {quando}?"
+ ],
+ "perg.choro": [
+  "Teve choro {quando}. O que tava por trás daquilo?"
+ ],
+ "perg.fofoca": [
+  "O que foi falado {quando} sobre você e {n1} é verdade?"
+ ],
+ "perg.segredo": [
+  "Você e {n1} dividem um segredo. Isso aproxima ou pesa?"
+ ],
+ "perg.exclusao": [
+  "Você sente que tem gente ficando de fora nessa casa?"
+ ],
+ "perg.bebedeira": [
+  "Você lembra de tudo que falou {quando}?"
+ ],
+ "perg.saudade": [
+  "De quem você sentiu falta {quando}?"
+ ],
+ "perg.*": [
+  "O que aconteceu {quando} entre você e {n1} ainda te incomoda?",
+  "O que você ainda não falou {pro1}?",
+  "Se você tivesse que resumir {n1} em uma palavra, qual seria?",
+  "Você confia {no1}?"
+ ],
+ "perg.geral": [
+  "Como você tá hoje?",
+  "Quem é seu maior adversário nessa casa?",
+  "Se a votação fosse agora, em quem você votaria?",
+  "O que você acha que o público tá vendo e você não?",
+  "Em quem você confia de olhos fechados?",
+  "O que você ainda não teve coragem de falar pra ninguém aqui?",
+  "O que mais te surpreendeu em você mesm{o/a} aqui dentro?",
+  "Quem você levaria pra final?"
+ ]
+}

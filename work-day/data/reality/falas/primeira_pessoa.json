@@ -1,0 +1,14 @@
+{
+ "frases": [
+  ["se compara com o irmão", "me comparo com meu irmão"], ["nunca mais se falaram", "a gente nunca mais se falou"], ["brigou com o irmão", "briguei com meu irmão"],
+  ["o casamento acabou por culpa dela", "meu casamento acabou por culpa minha"], ["o casamento acabou por culpa dele", "meu casamento acabou por culpa minha"],
+  ["ninguém a leva a sério", "ninguém me leva a sério"], ["ninguém o leva a sério", "ninguém me leva a sério"], ["sente que não estudou", "sinto que não estudei"],
+  ["se despediu do avô", "me despedi do meu avô"], ["para uma casa para a mãe", "pra uma casa pra minha mãe"], ["para a mãe", "pra minha mãe"], ["perder a mãe", "perder minha mãe"],
+  ["falar com a mãe", "falar com minha mãe"], ["dos pais", "dos meus pais"], ["ver o filho", "ver meu filho"], ["criou o filho", "criei meu filho"], ["decepcionar a família", "decepcionar minha família"],
+  ["primeira da família", "primeira da minha família"], ["primeiro da família", "primeiro da minha família"], ["para quem duvidou que consegue", "pra quem duvidou que eu consigo"],
+  ["do que gosta de", "do que gosto de"], ["do que diz na casa", "do que eu digo aqui"], ["não conta para", "não conto pra"], ["de onde veio", "de onde eu vim"], ["desde que entrou", "desde que eu entrei"],
+  ["e perdeu os dois", "e perdi os dois"], ["quer recomeçar", "quero recomeçar"], ["estudou o jogo", "estudei o jogo"], ["não deixa dormir", "não me deixa dormir"], ["para a família", "pra família"], ["tem de corrigir", "tive que corrigir"], ["teve de corrigir", "tive que corrigir"],
+  ["causa do ex", "causa do meu ex"], ["causa da ex", "causa da minha ex"], [" para ", " pra "], ["no altar", "no altar"]
+ ],
+ "verbos": {"acha": "acho", "tem": "tenho", "sente": "sinto", "esconde": "escondo", "está": "tô", "foi": "fui", "quer": "quero", "precisa": "preciso", "é": "sou", "saiu": "saí", "ganha": "ganho", "chora": "choro", "teve": "tive", "gosta": "gosto", "fala": "falo", "conta": "conto", "vive": "vivo", "se": "me", "fez": "fiz", "veio": "vim", "perde": "perco", "faz": "faço", "mora": "moro", "sabe": "sei", "pode": "posso", "vai": "vou", "sofre": "sofro", "deve": "devo", "mentiu": "menti"}
+}

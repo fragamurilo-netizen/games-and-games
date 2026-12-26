@@ -1,0 +1,205 @@
+{
+ "abre": {
+  "resistencia": [
+   "O apito toca e ninguém fala nada. {a} já procura a posição mais confortável.",
+   "Começou. {a} olha em volta para ver quem vai cair primeiro.",
+   "Todos a postos. {a} respira fundo e trava o olhar num ponto."
+  ],
+  "habilidade": [
+   "Valendo! {a} sai na frente antes de todo mundo entender a regra.",
+   "O apito toca e {a} esfrega as mãos.",
+   "Começou. {a} pede silêncio, e ninguém faz."
+  ],
+  "memoria": [
+   "Silêncio na arena. {a} mexe os lábios, decorando.",
+   "Começou. {a} aperta os olhos para guardar tudo.",
+   "O apito toca e {a} já conta nos dedos."
+  ],
+  "raciocinio": [
+   "Começou. {a} lê a regra de novo, só para ter certeza.",
+   "Valendo! {a} franze a testa e não tira mais.",
+   "O apito toca e {a} sai fazendo conta."
+  ],
+  "sorte": [
+   "Hoje ninguém precisa ser bom, só precisa ter sorte. {a} faz o sinal da cruz.",
+   "Começou. {a} diz que sentiu uma coisa boa no pé direito.",
+   "Valendo! {a} garante que nunca ganhou nem rifa."
+  ],
+  "equipe": [
+   "{t1} contra {t2}. {a} junta o time e fala baixo.",
+   "Os times se formam: {t1} e {t2}. {a} bate palma para acordar todo mundo."
+  ],
+  "dupla": [
+   "{a} e {b} se olham: vai ter que dar certo.",
+   "Duplas prontas. {a} promete a {b} que não vai gritar."
+  ]
+ },
+ "cansa": {
+  "forca": [
+   "Os braços de {a} começam a tremer.",
+   "{a} sacode a mão, e a cara diz tudo."
+  ],
+  "equilibrio": [
+   "{a} balança para um lado, para o outro, e se salva por pouco.",
+   "As pernas de {a} dançam sem música."
+  ],
+  "resistencia": [
+   "{a} está pálid{x} e pede para ninguém falar com {ele}.",
+   "O suor desce, e {a} conta os segundos em voz baixa."
+  ],
+  "cabeca": [
+   "{a} começa a falar em desistir, e ninguém responde.",
+   "A cabeça de {a} pesa mais do que o corpo."
+  ],
+  "exaustao": [
+   "{a} dormiu mal, e agora a conta chegou.",
+   "Os olhos de {a} fecham por um segundo a mais."
+  ]
+ },
+ "sai": {
+  "forca": [
+   "Os braços de {a} não respondem mais. Fim de prova para {ele}.",
+   "{a} segura até a mão abrir sozinha."
+  ],
+  "equilibrio": [
+   "{a} perde o equilíbrio e está fora.",
+   "Um tranco, um passo em falso, e {a} sai da prova."
+  ],
+  "resistencia": [
+   "{a} vai até onde o corpo deixa e se despede da prova.",
+   "O corpo de {a} diz chega, e {ele} obedece."
+  ],
+  "cabeca": [
+   "{a} olha para o céu, pensa em casa e desiste.",
+   "{a} se convence de que não dá, e aí não dá mesmo."
+  ],
+  "exaustao": [
+   "A noite sem dormir cobra a conta: {a} está fora.",
+   "{a} apaga por um instante, e é o que basta para sair."
+  ],
+  "erro": [
+   "{a} erra pela segunda vez e está fora.",
+   "Mais um erro de {a}, e a luz vermelha acende.",
+   "{a} hesita, erra e deixa a prova.",
+   "{a} pede para repetir, mas não tem repetição. Está fora.",
+   "{a} bate na própria testa: sabia essa, e errou."
+  ],
+  "sorte": [
+   "A sorte larga a mão de {a}.",
+   "Não era o dia de {a}.",
+   "{a} já desconfiava. Está fora.",
+   "{a} ri de nervoso e sai da disputa.",
+   "O azar acha {a} no meio de todo mundo."
+  ]
+ },
+ "sai_junto": [
+  "{a} e {b} saem quase no mesmo segundo.",
+  "{a} cai, e {b} vai logo atrás.",
+  "Saída dupla: {a} e {b} deixam a prova.",
+  "{a} mal sai, e {b} já está do lado de fora também.",
+  "{a} e {b} se consolam: caíram na mesma hora."
+ ],
+ "erro": [
+  "{a} erra e fica por um fio.",
+  "{a} se confunde, mas ainda tem uma chance.",
+  "Primeiro erro de {a}, que balança a cabeça."
+ ],
+ "restam": [
+  "Restam {n} na disputa. {a} faz a conta em silêncio.",
+  "Agora são só {n}. {a} evita olhar para os lados."
+ ],
+ "duelo": [
+  "Só {a} e {b}. A casa inteira para de falar.",
+  "Ficaram {a} e {b}, e ninguém quer ser o segundo.",
+  "{a} encara {b}. {b} encara o chão."
+ ],
+ "acordo": [
+  "{a} propõe um acordo a {b}, que ri e continua.",
+  "{b} oferece uma troca para {a} sair. {a} finge que não ouviu."
+ ],
+ "lidera": [
+  "{a} assume a ponta.",
+  "{a} passa à frente e olha o placar para ter certeza.",
+  "Virada: {a} é quem lidera agora."
+ ],
+ "segue": [
+  "{a} segue na frente sem dar chance.",
+  "{a} abre vantagem."
+ ],
+ "encosta": [
+  "{b} encosta em {a}, e a diferença some.",
+  "{a} sente {b} chegando."
+ ],
+ "tropeco": [
+  "{a} erra feio e perde o embalo.",
+  "{a} se enrola e vê os outros passarem.",
+  "{a} para um segundo para pensar, e um segundo é muito.",
+  "{a} reclama do material e perde tempo."
+ ],
+ "sorte_boa": [
+  "{a} escapa mais uma vez e nem {ele} acredita.",
+  "A sorte passa a mão na cabeça de {a}."
+ ],
+ "time_lidera": [
+  "{t1} abre vantagem, com {a} puxando o ritmo.",
+  "{t1} toma a frente, e {a} comanda aos gritos."
+ ],
+ "time_vira": [
+  "{t1} vira a prova! {a} não para de gritar.",
+  "Ninguém esperava, mas {t1} passa à frente com {a}."
+ ],
+ "time_racha": [
+  "{a} reclama do próprio time, e {t1} perde tempo.",
+  "{a} e {b} discutem no meio da prova. {t1} fica para trás."
+ ],
+ "vence": {
+  "resistencia": [
+   "{b} sai, e {a} vence depois de {h}! {a} demora a acreditar que pode descer.",
+   "Acabou! Depois de {h}, só resta {a}."
+  ],
+  "habilidade": [
+   "Fim de prova: {a} vence e grita até perder a voz.",
+   "{a} vence! {b} fica a um passo."
+  ],
+  "memoria": [
+   "{a} acerta a última e vence a prova!",
+   "{b} erra, {a} acerta, e a prova tem dono."
+  ],
+  "raciocinio": [
+   "{a} resolve antes de todo mundo e vence!",
+   "Resposta certa: {a} vence, e {b} bate na mesa."
+  ],
+  "sorte": [
+   "A sorte escolheu: {a} vence!",
+   "{a} vence e jura que já sabia."
+  ],
+  "equipe": [
+   "{t1} vence! {a} é carregad{x} pelo time.",
+   "Acabou: vitória de {t1}, com {a} no comando."
+  ],
+  "dupla": [
+   "{a} e {b} vencem e se abraçam até cair.",
+   "Vitória de {a} e {b}! Ninguém gritou com ninguém. Quase."
+  ]
+ },
+ "times": [
+  "Time Cajá",
+  "Time Pitanga",
+  "Time Umbu",
+  "Time Jabuticaba",
+  "Time Caju",
+  "Time Graviola"
+ ],
+ "dupla_lidera": [
+  "{t1} saem na frente, e {a} dá o ritmo.",
+  "{a} e {b} tomam a ponta sem trocar uma palavra."
+ ],
+ "dupla_vira": [
+  "{a} e {b} viram a prova aos gritos!",
+  "Ninguém esperava: {a} e {b} passam à frente."
+ ],
+ "dupla_racha": [
+  "{a} e {b} discutem no meio da prova e perdem tempo.",
+  "{a} culpa {b}, {b} culpa o chão, e o tempo corre."
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "xinga": [
+  "Vai se foder, {b}!", "Vai tomar no cu, {b}!", "Você é um{b:/a} filh{b:o/a} da puta!", "Para de falar merda, caralho!", "Que porra você quer de mim?!", "Enfia essa opinião no cu!", "Você é um{b:/a} merda! Um{b:/a} MERDA!", "Tô de saco cheio dessa sua cara!",
+  "Puta que pariu, que pessoa insuportável!", "Fala direito comigo, porra!", "Cala essa boca, desgraç{b:ado/ada}!", "Vai à merda você e esse seu grupinho!", "Tá me tirando de otári{o/a}, caralho?", "Não me enche o saco, porra!", "Foda-se! Foda-se o que você acha!", "Você não vale nada, {b}! Nada!",
+  "Eu tô put{o/a} da vida e a culpa é sua!", "Escrot{b:o/a}! É isso que você é!", "Babaca! Vou falar uma vez só pra câmera pegar: ba-ba-ca!", "[c] Você e {oc} são dois bostas!", "[amigo] Eu te defendi pra caralho e você me fode desse jeito?!", "[bebado] Eu bebi, sim, e daí? Bêbad{o/a} eu falo a verdade, porra!",
+  "[palavrao<.35] Vai te catar! Eu nem falo palavrão, mas você merece todos!", "[palavrao<.35] Você me faz perder a educação que a minha família me deu!", "[tristeza>.4] Você me humilhou, caralho! Na frente de todo mundo!", "[humor>.6] Vai se foder com educação, {b}. Por favor e obrigad{o/a}."
+ ],
+ "grito": [
+  "[palavrao>.4] Vai se foder!", "[palavrao>.4] Para de me encher o saco, porra!", "[palavrao>.4] Tira esse dedo da minha cara, caralho!", "[palavrao>.5] Tu é mentiros{b:o/a} pra caralho!", "[palavrao>.5] Que merda você tem na cabeça?!", "[palavrao>.5] Vai gritar com a puta que pariu!", "[palavrao>.45] Me erra, porra! ME ERRA!", "[palavrao>.6] Cala a porra da boca!",
+  "Me solta! Me solta que eu tô calm{o/a}!", "Vem falar aqui, vem! Perto!", "Eu tô tremendo de ódio! Olha isso!", "Olha pra mim quando eu tô falando com você!", "[bebado] Eu falo alto porque eu quero! A festa é minha também!"
+ ],
+ "rebate": [
+  "[palavrao>.45] Foda-se. Próximo assunto.", "[palavrao>.45] Que porra de argumento é esse?", "[palavrao>.5] Você fala merda e quer que eu bata palma?", "[palavrao>.4] Ah, vai cagar, {b}.", "[palavrao>.5] Caralho, você se escuta quando fala?", "[palavrao>.45] Não fode, {b}. Você sabe que foi você.", "Abaixa o tom. Agora.", "Não vem crescer pra cima de mim, não."
+ ],
+ "provocacao": [
+  "[palavrao>.45] Tá bravinh{b:o/a}? Vai chorar no confessionário, vai, caralho.", "[palavrao>.5] Sua máscara tá caindo e tá feio pra cacete.", "[palavrao>.45] Nem sua sombra aguenta essa sua conversa de merda.", "[agressividade>.6] Vai fazer o quê? Hein? Vai fazer o quê?", "Bate palma pra você mesm{b:o/a}, que ninguém mais bate.", "Você só tem coragem depois do terceiro copo."
+ ],
+ "ameaca": [
+  "[palavrao>.45] Fala meu nome de novo que o bagulho vai ficar feio pra você no voto.", "[palavrao>.5] Eu vou te tirar dessa porra dessa casa. Pode escrever.", "Encosta em mim que quem sai é você.", "Mais um passo e a produção te leva."
+ ],
+ "acusacao": [
+  "[palavrao>.45] Você fodeu comigo no voto e veio me abraçar!", "[palavrao>.45] Quem fez essa merda foi você. Assume.", "[palavrao>.5] Você é fals{b:o/a} pra caralho e todo mundo já sacou.", "Você me beijou de manhã e me vendeu de noite."
+ ],
+ "ironia": ["[palavrao>.45] Nossa, que lindo. Quase acreditei, porra.", "[palavrao>.45] Parabéns, viu? Que atuação do caralho."],
+ "riso": ["[palavrao>.4] Hahaha! Puta merda, {b}!", "[palavrao>.4] Vai se foder, que história é essa! Hahaha!", "[palavrao>.45] Caralho, eu vou fazer xixi! Hahaha!", "[palavrao>.4] Hahaha! Que merda foi essa?!"],
+ "papo": ["[palavrao>.45] Caralho, que sono da porra.", "[palavrao>.45] Hoje o dia tá uma merda ou sou eu?", "[palavrao>.5] Sinceramente? Tô cagando pra essa prova.", "[palavrao>.45] Que calor do cacete nessa casa."],
+ "desabafo": ["[palavrao>.45] Eu tô fodid{o/a} da cabeça, {b}. Sério.", "[palavrao>.45] Que saudade da porra de casa, cara.", "[palavrao>.5] Eu cansei de engolir merda calad{o/a}."],
+ "reage_fofoca": ["[palavrao>.4] Puta que pariu! Mentira!", "[palavrao>.45] Que filha da putagem!", "[palavrao>.45] Caralho, e ninguém ia me contar?!"],
+ "comemora": ["[palavrao>.4] CARALHO! PORRA! É isso!", "[palavrao>.45] Puta que pariu, eu não acredito!"],
+ "aparta": [
+  "Ei, ei, ei! Para! Chega!", "Sai daqui, {b}. Vem comigo. Vem.", "Olha pra mim, {b}. Respira. Não vale a pena.", "Gente, separa! Separa!", "Vocês vão ser expulsos, parem com isso!", "Se encostar acabou o jogo, {b}. Pensa no prêmio.", "Não, não, não. Pra lá. Os dois. Agora.",
+  "[c] {b}, larga {oc}. Vem beber uma água.", "[palavrao>.45] Porra, gente, para com essa merda!", "[autocontrole>.6] Eu vou ficar aqui no meio. Vai ter que passar por mim.", "[lideranca>.6] Acabou. Cada um pra um lado. Eu não vou falar de novo.", "Pensa na sua família vendo isso, {b}."
+ ],
+ "aparta_reage": [
+  "Me solta! Eu tô calm{o/a}!", "Tira ess{c:e cara/a mulher} da minha frente!", "Tá. Tá bom. Já parei.", "Eu não ia encostar. Eu não ia.", "[palavrao>.45] Me larga, porra! Deixa eu falar!", "Você viu o que falaram pra mim? Você viu?", "[raiva>.5] Hoje não, {b}. Hoje eu falo tudo.", "Me tira daqui antes que eu faça besteira.", "Desculpa. Eu perdi a cabeça."
+ ],
+ "chamego": [
+  "Fica mais um pouco. Só mais um pouco.", "Seu coração tá disparado, sabia?", "Eu esqueço que tem câmera quando você faz isso.", "Vem cá. Mais perto.", "Se eu pudesse parar o relógio dessa casa, era agora.", "Você beija bem pra caramba, {b}.", "Não para, não.", "Todo mundo tá olhando. Deixa olhar.", "Eu tô ferrad{o/a}, {b}. Gostando de verdade.", "[palavrao>.45] Puta merda, que beijo.", "[humor>.6] Avisa a produção que eu desmaiei.", "[romantismo>.6] Quero acordar e ver você antes do sol.", "[timido] Eu nunca fiz isso com tanta gente olhando.", "Seu cabelo tem cheiro de festa."
+ ],
+ "chama_quarto": [
+  "Dorme comigo hoje?", "Minha cama tá fria. Só tô comentando.", "Vamo pro quarto? Só nós dois.", "Você quer? De verdade? Se não quiser a gente só dorme.", "Eu não quero que essa noite acabe aqui.", "Tem espaço debaixo da minha coberta. Um lugar só.", "Se a luz apagar cedo hoje, eu não reclamo.", "[humor>.6] Posso te mostrar minha coleção de travesseiros?"
+ ],
+ "aceita_quarto": ["Eu quero.", "Achei que você nunca ia perguntar.", "Vamo. Mas apaga essa luz.", "Eu quero, sim. Vem.", "Só se você prometer não roncar.", "[timido] Quero. Mas devagar, tá?"],
+ "recusa_quarto": ["Hoje não, {b}. Fica bem comigo assim mesmo?", "Eu gosto de você, mas ainda não.", "Aqui dentro, com câmera, eu não consigo.", "Não. Mas fica aqui abraçad{b:o/a} comigo.", "Vamo com calma. Eu quero fazer isso direito."],
+ "mem.noite_juntos": ["[doce] Aquela noite {quando} não sai da minha cabeça.", "[doce] Dormi pouco {quando}. Valeu cada minuto.", "[fogo] {Quando} você dormiu do meu lado e no outro dia nem me olhou.", "Desde aquela noite {quando} eu não sei direito o que a gente é."],
+ "mem.agressao": ["[fogo] Você encostou em mim {quando}. Eu não esqueço.", "[fogo] {Quando} você passou do limite e sabe disso."],
+ "mem.separou": ["[doce] Você me segurou {quando}. Se não fosse você, eu tava fora.", "[fogo] Eu te tirei daquela briga {quando}. E é assim que você agradece?"],
+ "mem.bebida_cara": ["[fogo] Você jogou bebida em mim {quando}. Na frente da festa inteira.", "[doce] Lembra {quando}? Ainda tô devendo um copo d'água na sua cara."],
+ "mc.noite_juntos": ["{oc} não dormiu sozinh{c:o/a} {quando}. Todo mundo ouviu cochicho.", "Você viu a cama {dc} {quando}? Só tinha uma coberta mexendo.", "{Quando} apagaram a luz e {oc} sumiu do lugar."],
+ "mc.agressao": ["{oc} perdeu a cabeça {quando}. Isso não é jogo, é perigo.", "Depois do que {oc} fez {quando}, eu durmo de olho aberto."],
+ "mc.separou": ["{oc} entrou no meio da briga {quando}. Coragem, viu."],
+ "mc.bebida_cara": ["{oc} jogou a bebida {quando} e saiu andando. Cena de novela."],
+ "ev.agressao": ["{o1} empurrou {o2}", "{o1} partiu pra cima {d2}"],
+ "ev.expulsao": ["{o1} foi expuls{1:o/a}", "a produção tirou {o1} da casa"],
+ "ev.noite_juntos": ["{o1} e {o2} dormiram juntos", "{o1} e {o2} dividiram a coberta"],
+ "ev.separou": ["{o1} segurou {o2} no meio da briga", "{o1} entrou no meio da confusão e tirou {o2} de lá"],
+ "ev.bebida_cara": ["{o1} jogou bebida na cara {d2}", "{o1} virou o copo {no2}"],
+ "ev.advertencia": ["{o1} levou advertência", "a produção advertiu {o1}"],
+ "conf.f.noite_juntos": ["Eu e {o1} dormimos juntos {quando}. Não vou contar detalhe, não adianta perguntar.", "O que rolou com {o1} {quando} foi bom, foi nosso, e eu faria de novo."],
+ "conf.f.agressao": ["[fiz] Eu encostei {no1} {quando}. Não tem desculpa pra isso.", "[!fiz] {o1} me empurrou {quando}. Eu fiquei com medo, de verdade."],
+ "conf.f.separou": ["[fiz] Eu entrei no meio {quando} porque alguém tinha que entrar.", "[!fiz] {o1} me segurou {quando}. Eu devo essa."],
+ "conf.f.bebida_cara": ["[fiz] Joguei a bebida {no1} {quando}. E o pior é que eu gostei.", "[!fiz] {o1} jogou a bebida em mim {quando}. Eu contei até mil."],
+ "perg.noite_juntos": ["O que mudou depois daquela noite?", "Você se arrepende de ter dividido a cama?"],
+ "perg.agressao": ["Você entende por que aquilo não pode acontecer?", "O que passou pela sua cabeça naquele momento?"],
+ "perg.separou": ["Por que você entrou no meio daquela briga?"],
+ "perg.bebida_cara": ["Valeu a pena jogar aquele copo?"],
+ "el.fato.noite_juntos": ["Dividiu a coberta {com2} e descobriu que no dia seguinte a casa acorda mais cedo que a gente."],
+ "el.fato.separou": ["Entrou no meio de uma briga que não era sua. Tem gente que apaga incêndio com as mãos."],
+ "el.fato.bebida_cara": ["Um dia, virou um copo {no2}. A festa parou, a memória não."],
+ "ap.expulsao": ["{n1} está fora do programa. Aqui a gente discute, grita, chora. Encostar no outro, não.", "A regra é uma só e vale pra todo mundo: ninguém agride ninguém. {n1} deixa a casa agora."],
+ "ap.advertencia": ["Atenção, {n1}. Essa foi a última. Da próxima vez a porta abre."]
+}

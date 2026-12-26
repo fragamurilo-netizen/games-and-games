@@ -1,0 +1,108 @@
+# VIGIADOS: passagem para quem continua
+
+Escrito em 26/12/2026. O Work Day virou um simulador de reality show de confinamento. Dono do pedido: Eduardo.
+Branch `claude/work-day-reality`, que sai de `codex/work-day-visuais` (PR #246, ainda aberto para a `main`).
+
+## Antes de tocar em qualquer coisa
+
+1. **Não abra o jogo, o Godot nem as ferramentas no PC do Eduardo**, nem escondido, nem sem janela. Janelas de teste
+   abriram enquanto a máquina estava em uso e a ordem foi: "Teste na nuvem nao no meu pc por favor". Todo teste roda no
+   GitHub Actions.
+2. Não mexa nos outros jogos do repositório.
+3. Limite que já foi explicado ao Eduardo: **a noite do casal não tem cena**. Foi pedido o estilo The Sims (os dois
+   parados e a coberta se mexendo) e a resposta foi que a coberta se mexendo não entra. O que existe: deitam abraçados
+   debaixo do edredom, parados, a luz apaga, a câmera corta e a casa comenta de manhã.
+4. Nada de marca, vinheta, bordão ou pessoa do BBB.
+
+## O que o Eduardo pediu, nas palavras dele
+
+- "Preciso que o grafico seja fotorealista e os npcs reajam de maneira extremamente realista. O jogo é +18".
+- Criador de personagem "EXTREMAMENTE AMPLO E VARIADO": cabelo, corpo, rosto, sliders, roupas.
+- "diversos tipos de corpo, suor, molhado, bronzeado, piscina realista, pessoas vão tomar banho de sol, flerte, romance,
+  academia funcional, provas, apresentador engraçado e realista".
+- "pés e mãos bem feitos + danças bem feitas + bebidas alcoolicas causam efeito + cigarro + sistema realista de movimentos
+  e musculos + grama realista + texturas/sombras volumetricas melhores, nevoa, sol, chuva + realistic food + fisica nos cabelos".
+- "vomitos, uso de banheiro, banhos realistas, banho compartilhado (com espuma, molhados) e biquini/sunga igual é no BBB,
+  mais provas, realismo nas falas e interações".
+- A especificação inicial, de 38 seções, está na conversa do projeto (25/12). Resumo: modos Participante, Diretor,
+  Espectador e Sandbox; 12 a 30 pessoas; IA com memória, relações e estratégia; público, redes, votação, vida depois do
+  programa; temporadas sem fim.
+
+## Como testar
+
+Cada push nesta branch que mexa em `work-day/**` ou nos arquivos `vigiados*.yml` dispara
+`.github/workflows/vigiados.yml`. **Um push novo cancela a rodada anterior.** Os resultados voltam em branches sem código,
+sempre reescritos:
+
+| Branch | O que traz | Tempo visto |
+|---|---|---|
+| `vigiados-resultados-logica` | temporadas em massa, falas, provas, planta, sons, corpos | uns 3 min |
+| `vigiados-resultados-gente` | rostos, cortes, chapéus, poses, pares, danças, pele, roupas, mãos | uns 5 min |
+| `vigiados-resultados-casa` | casa de dia e de noite, chuva, neblina, ducha | uns 13 min |
+| `vigiados-resultados-telas` | menus, editor, minijogos | uns 18 min |
+| `vigiados-resultados-jogo` | cenas do jogo (roteiros a, b, c, d, p) | mais de 20 min |
+
+```powershell
+git fetch origin vigiados-resultados-logica; git show FETCH_HEAD:resumo.txt
+```
+
+`resumo.txt` começa com o commit testado e junta os erros de cada log. As folhas de foto ficam ao lado, em JPG. Se a
+compilação falhar, só `logica` volta, com o item `compilar`. Para montar a versão de Windows, ponha `[windows]` na
+mensagem do commit ou dispare o workflow à mão; sai como artefato `Vigiados-Windows`. **Esse trabalho nunca rodou.**
+
+Antes do push: `python tools/reality/lint.py` (não abre o Godot, leva 1 s). Um aviso é conhecido e falso: `logo.gd:69`.
+O lint pega `:=` com valor sem tipo, a causa de quase todo erro de compilação daqui.
+
+## Onde está cada coisa
+
+| Parte | Lugar |
+|---|---|
+| Simulação, sem tela | `scripts/reality/sim/` (`season.gd` é o relógio, `social.gd` as interações, `ceremony.gd` as noites do programa) |
+| Cola do jogo | `scripts/reality/game.gd`, `stage.gd` (simulação para pose), `reactions.gd` (reações e olhar) |
+| Corpos | `scripts/reality/view/avatar*.gd`, `pair_motion.gd` (abraço, beijo, briga), `dance.gd` |
+| Apresentador | `scripts/reality/view/presenter.gd`, falas em `data/reality/falas/apresentador*.json` |
+| Casa, clima, piscina, chuveiros | `scripts/reality/view/house*.gd` e `assets/shaders/reality_*` |
+| Falas | `scripts/reality/talk/`, `data/reality/falas/*.json` |
+| Provas, som, telas | `scripts/reality/trials/`, `audio/`, `ui/` (o criador é `ui/editor.gd`) |
+| Contratos entre as partes | `docs/reality/CONTRATOS.md` |
+
+Vários JSON são gerados: `interacoes.json` por `tools/reality/gerar_interacoes.py`; `regras.json`, `atividades.json` e
+`publico.json` por `gerar_regras.py`; `moveis.json` por `house_gerar.py`. Mude o gerador e rode de novo.
+**Exceção: `casa.json`.** Ele tem ajustes de câmera e cor feitos à mão que `house_gerar.py` desfaz. Depois de rodar esse
+gerador, recupere o `casa.json` do git e leve a mudança à mão.
+
+## Estado em 26/12, sem enfeite
+
+**Rodou na nuvem no commit `af58990`:** 12 temporadas de 90 dias sem erro (cerca de 20 s cada), falas, sons e corpos.
+**Falharam nesse commit:** planta (a ducha nova tapava uma porta) e provas (três provas novas com traço que não existe).
+As duas correções estão em `fb5e1e7`, mais novo.
+
+**Visto em foto e bom:** pele, olhos, abraços, beijos, brigas, danças, roupa de banho, marca de bronzeado, dreads, puffs,
+casa de dia e de noite, piscina, neblina, academia, minijogos.
+
+**Programado e nunca visto rodando na tela com o código novo:** apresentador nas cerimônias, reações da sala, noite do
+casal, clima dentro do jogo, ducha com espuma, passar mal, cigarro de perto, pratos e bebidas, cabelo com física, bíceps,
+retorno de quem ouve ("aham") e interrupção em briga, voz mexendo a boca. Os testes de corpo passam pelas poses, mas isso
+não diz se ficou bonito.
+
+**Defeitos conhecidos:**
+- Menus e editor saíram espremidos nas fotos. A causa provável é a tela entrar na árvore com tamanho zero; a correção
+  (`set_anchors_and_offsets_preset`) está em `9c12489` e falta conferir.
+- Cabelo escuro comprido fica com pedaços cinza e facetados atrás. Pus sombra na contraluz do estúdio; falta conferir.
+- A raiz do cabelo, bem de perto, parece um pente. A sobrancelha e a boca em repouso ainda dão cara de bravo a muita gente.
+- A chuva quase não aparecia na foto. Aumentei gotas e poças; falta conferir.
+- `mouth_level` só existe para voz tocando perto da câmera; de longe a boca usa o movimento antigo.
+- Na mistura de tempo rápido e corpo novo (treino), o corpo só troca quando a pessoa dorme, toma banho ou o tempo é pulado.
+- Desempenho num PC de verdade não foi medido depois das mudanças. Antes delas ficava entre 60 e 100 quadros por segundo.
+
+**Números da simulação para vigiar** (média por temporada, faixa entre as três levas): mentiras 20 a 28, promessas
+quebradas menos de 1, casais 1 a 1,3 (medido numa rodada anterior). O banho coletivo estava em mais de 200 e foi reduzido;
+falta medir. Promessa quebrada continua rara para um jogo de estratégia.
+
+## Por onde eu continuaria
+
+1. Ler `resumo.txt` dos cinco grupos no commit mais novo e corrigir o que falhar.
+2. Olhar as fotos de `jogo` e `telas`: são as que nunca foram vistas com o código atual.
+3. Olhar `gente-maos` (mãos, pés, comida, bebida, cigarro, espuma, cabelo solto).
+4. Rodar com `[windows]`, conferir se o pacote abre e entregar ao Eduardo.
+5. Medir desempenho com 20 pessoas numa placa de vídeo real.

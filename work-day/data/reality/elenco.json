@@ -1,0 +1,1675 @@
+{
+"nomes_f": [
+"Tainá",
+"Bruna",
+"Letícia",
+"Camila",
+"Jéssica",
+"Rayssa",
+"Yasmin",
+"Mirella",
+"Dandara",
+"Isadora",
+"Priscila",
+"Kethlen",
+"Larissa",
+"Natália",
+"Vitória",
+"Aline",
+"Sabrina",
+"Tatiane",
+"Jamile",
+"Iara",
+"Helena",
+"Cecília",
+"Thaís",
+"Eduarda",
+"Rebeca",
+"Luana",
+"Marina",
+"Raquel",
+"Débora",
+"Elaine",
+"Sônia",
+"Rosana",
+"Kátia",
+"Simone",
+"Joana",
+"Bianca",
+"Paola",
+"Amanda",
+"Gabriela",
+"Nayara",
+"Ludmila",
+"Morgana",
+"Valéria",
+"Janaína",
+"Ingrid",
+"Carolina",
+"Michele",
+"Flávia",
+"Lorena",
+"Clara",
+"Zuleica",
+"Adriele",
+"Maitê",
+"Pietra",
+"Samara",
+"Tereza"
+],
+"nomes_m": [
+"Caio",
+"Wesley",
+"Diego",
+"Rafael",
+"Thiago",
+"Murilo",
+"Jonas",
+"Everton",
+"Lucas",
+"Matheus",
+"Igor",
+"Breno",
+"Vinícius",
+"Gustavo",
+"Renan",
+"Otávio",
+"Ícaro",
+"Raul",
+"Danilo",
+"Alan",
+"Fábio",
+"Marcelo",
+"Ricardo",
+"Sérgio",
+"Paulo",
+"Edson",
+"Hugo",
+"Kauê",
+"Yuri",
+"Davi",
+"Emerson",
+"Leandro",
+"Fernando",
+"Gilson",
+"Nilton",
+"Rodrigo",
+"Vagner",
+"Arthur",
+"Henrique",
+"Bento",
+"Túlio",
+"Cássio",
+"Marlon",
+"Ramon",
+"Felipe",
+"Antônio",
+"Josué",
+"Cauã",
+"Heitor",
+"Luan",
+"Maicon",
+"Juliano",
+"Tadeu",
+"Ubiratan",
+"Samuel",
+"Pedro"
+],
+"sobrenomes": [
+"Silva",
+"Santos",
+"Oliveira",
+"Souza",
+"Lima",
+"Pereira",
+"Ferreira",
+"Alves",
+"Ribeiro",
+"Gomes",
+"Carvalho",
+"Barbosa",
+"Rocha",
+"Dias",
+"Nogueira",
+"Teixeira",
+"Moura",
+"Freitas",
+"Cardoso",
+"Moreira",
+"Batista",
+"Campos",
+"Pinheiro",
+"Azevedo",
+"Cavalcanti",
+"Macedo",
+"Furtado",
+"Bittencourt",
+"Schneider",
+"Rossi",
+"Tanaka",
+"Nakamura",
+"Haddad",
+"Farias",
+"Monteiro",
+"Peixoto",
+"Assunção",
+"Figueiredo",
+"Sampaio",
+"Xavier",
+"Queiroz",
+"Leal",
+"Brandão",
+"Amaral",
+"Coutinho",
+"Vasconcelos",
+"Tavares",
+"Krüger",
+"Bianchi",
+"Pacheco",
+"Medeiros",
+"Tupinambá",
+"Siqueira",
+"Rangel",
+"Valente"
+],
+"cidades": [
+[
+"Salvador",
+"BA"
+],
+[
+"Feira de Santana",
+"BA"
+],
+[
+"Ilhéus",
+"BA"
+],
+[
+"Recife",
+"PE"
+],
+[
+"Caruaru",
+"PE"
+],
+[
+"Olinda",
+"PE"
+],
+[
+"Petrolina",
+"PE"
+],
+[
+"Fortaleza",
+"CE"
+],
+[
+"Juazeiro do Norte",
+"CE"
+],
+[
+"Sobral",
+"CE"
+],
+[
+"São Luís",
+"MA"
+],
+[
+"Imperatriz",
+"MA"
+],
+[
+"Teresina",
+"PI"
+],
+[
+"Natal",
+"RN"
+],
+[
+"Mossoró",
+"RN"
+],
+[
+"João Pessoa",
+"PB"
+],
+[
+"Campina Grande",
+"PB"
+],
+[
+"Maceió",
+"AL"
+],
+[
+"Aracaju",
+"SE"
+],
+[
+"Belém",
+"PA"
+],
+[
+"Santarém",
+"PA"
+],
+[
+"Marabá",
+"PA"
+],
+[
+"Manaus",
+"AM"
+],
+[
+"Parintins",
+"AM"
+],
+[
+"Porto Velho",
+"RO"
+],
+[
+"Rio Branco",
+"AC"
+],
+[
+"Macapá",
+"AP"
+],
+[
+"Boa Vista",
+"RR"
+],
+[
+"Palmas",
+"TO"
+],
+[
+"Goiânia",
+"GO"
+],
+[
+"Anápolis",
+"GO"
+],
+[
+"Brasília",
+"DF"
+],
+[
+"Ceilândia",
+"DF"
+],
+[
+"Cuiabá",
+"MT"
+],
+[
+"Sinop",
+"MT"
+],
+[
+"Campo Grande",
+"MS"
+],
+[
+"Dourados",
+"MS"
+],
+[
+"São Paulo",
+"SP"
+],
+[
+"Guarulhos",
+"SP"
+],
+[
+"Campinas",
+"SP"
+],
+[
+"Santos",
+"SP"
+],
+[
+"Sorocaba",
+"SP"
+],
+[
+"Ribeirão Preto",
+"SP"
+],
+[
+"Bauru",
+"SP"
+],
+[
+"Osasco",
+"SP"
+],
+[
+"Rio de Janeiro",
+"RJ"
+],
+[
+"Niterói",
+"RJ"
+],
+[
+"Duque de Caxias",
+"RJ"
+],
+[
+"Petrópolis",
+"RJ"
+],
+[
+"Volta Redonda",
+"RJ"
+],
+[
+"Belo Horizonte",
+"MG"
+],
+[
+"Uberlândia",
+"MG"
+],
+[
+"Juiz de Fora",
+"MG"
+],
+[
+"Montes Claros",
+"MG"
+],
+[
+"Ouro Preto",
+"MG"
+],
+[
+"Vitória",
+"ES"
+],
+[
+"Vila Velha",
+"ES"
+],
+[
+"Curitiba",
+"PR"
+],
+[
+"Londrina",
+"PR"
+],
+[
+"Maringá",
+"PR"
+],
+[
+"Foz do Iguaçu",
+"PR"
+],
+[
+"Florianópolis",
+"SC"
+],
+[
+"Joinville",
+"SC"
+],
+[
+"Blumenau",
+"SC"
+],
+[
+"Chapecó",
+"SC"
+],
+[
+"Porto Alegre",
+"RS"
+],
+[
+"Caxias do Sul",
+"RS"
+],
+[
+"Pelotas",
+"RS"
+],
+[
+"Santa Maria",
+"RS"
+]
+],
+"regioes": {
+"nordeste": [
+"BA",
+"PE",
+"CE",
+"MA",
+"PI",
+"RN",
+"PB",
+"AL",
+"SE"
+],
+"norte": [
+"PA",
+"AM",
+"RO",
+"AC",
+"AP",
+"RR",
+"TO"
+],
+"centro_oeste": [
+"GO",
+"DF",
+"MT",
+"MS"
+],
+"sudeste": [
+"SP",
+"RJ",
+"MG",
+"ES"
+],
+"sul": [
+"PR",
+"SC",
+"RS"
+]
+},
+"profissoes": [
+{
+"m": "motoboy",
+"f": "motogirl",
+"classe": "baixa",
+"idade": [
+21,
+42
+],
+"tr": {
+"risco": 0.12,
+"paciencia": -0.05
+},
+"sk": {
+"agilidade": 0.12,
+"concentracao": 0.06
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "professor de história",
+"f": "professora de história",
+"classe": "media",
+"idade": [
+26,
+60
+],
+"tr": {
+"paciencia": 0.12,
+"sinceridade": 0.05
+},
+"sk": {
+"memoria": 0.12,
+"raciocinio": 0.08
+},
+"form": "licenciatura",
+"estilo": "casual"
+},
+{
+"m": "enfermeiro",
+"f": "enfermeira",
+"classe": "media",
+"idade": [
+25,
+55
+],
+"tr": {
+"empatia": 0.15,
+"res_pressao": 0.1
+},
+"sk": {
+"resistencia": 0.08,
+"concentracao": 0.05
+},
+"form": "graduação em enfermagem",
+"estilo": "casual"
+},
+{
+"m": "personal trainer",
+"f": "personal trainer",
+"classe": "media",
+"idade": [
+23,
+42
+],
+"tr": {
+"vaidade": 0.12,
+"autoconfianca": 0.08
+},
+"sk": {
+"forca": 0.2,
+"resistencia": 0.18,
+"equilibrio": 0.1
+},
+"form": "graduação em educação física",
+"estilo": "casual"
+},
+{
+"m": "cabeleireiro",
+"f": "cabeleireira",
+"classe": "baixa",
+"idade": [
+22,
+55
+],
+"tr": {
+"extroversao": 0.12,
+"fofoca": 0.12
+},
+"sk": {
+"coordenacao": 0.12
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "advogado criminalista",
+"f": "advogada criminalista",
+"classe": "alta",
+"idade": [
+27,
+58
+],
+"tr": {
+"persuasao": 0.18,
+"int_estrategica": 0.1
+},
+"sk": {
+"raciocinio": 0.12,
+"memoria": 0.1
+},
+"form": "direito",
+"estilo": "social"
+},
+{
+"m": "feirante",
+"f": "feirante",
+"classe": "baixa",
+"idade": [
+24,
+60
+],
+"tr": {
+"extroversao": 0.12,
+"persuasao": 0.08,
+"matinal": 0.25
+},
+"sk": {
+"forca": 0.08
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "chef de cozinha",
+"f": "chef de cozinha",
+"classe": "media",
+"idade": [
+26,
+55
+],
+"tr": {
+"lideranca": 0.1,
+"organizacao": 0.1,
+"paciencia": -0.08
+},
+"sk": {
+"cozinha": 0.45,
+"coordenacao": 0.08
+},
+"form": "gastronomia",
+"estilo": "casual"
+},
+{
+"m": "agente penitenciário",
+"f": "agente penitenciária",
+"classe": "media",
+"idade": [
+27,
+54
+],
+"tr": {
+"autocontrole": 0.12,
+"empatia": -0.04
+},
+"sk": {
+"forca": 0.12,
+"concentracao": 0.08
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "bancário",
+"f": "bancária",
+"classe": "media",
+"idade": [
+25,
+55
+],
+"tr": {
+"organizacao": 0.12,
+"risco": -0.08
+},
+"sk": {
+"raciocinio": 0.08
+},
+"form": "administração",
+"estilo": "social"
+},
+{
+"m": "vendedor de loja",
+"f": "vendedora de loja",
+"classe": "baixa",
+"idade": [
+21,
+48
+],
+"tr": {
+"persuasao": 0.14,
+"extroversao": 0.08
+},
+"sk": {},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "engenheiro civil",
+"f": "engenheira civil",
+"classe": "alta",
+"idade": [
+26,
+58
+],
+"tr": {
+"organizacao": 0.12,
+"int_estrategica": 0.05
+},
+"sk": {
+"raciocinio": 0.18
+},
+"form": "engenharia",
+"estilo": "social"
+},
+{
+"m": "músico de bar",
+"f": "cantora de bar",
+"classe": "baixa",
+"idade": [
+22,
+55
+],
+"tr": {
+"nec_atencao": 0.14,
+"carisma": 0.1,
+"organizacao": -0.1
+},
+"sk": {
+"memoria": 0.08,
+"coordenacao": 0.08
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "agricultor familiar",
+"f": "agricultora familiar",
+"classe": "baixa",
+"idade": [
+25,
+62
+],
+"tr": {
+"paciencia": 0.12,
+"honestidade": 0.08,
+"matinal": 0.3
+},
+"sk": {
+"forca": 0.14,
+"resistencia": 0.16
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "policial militar",
+"f": "policial militar",
+"classe": "media",
+"idade": [
+25,
+50
+],
+"tr": {
+"autocontrole": 0.08,
+"lideranca": 0.08,
+"agressividade": 0.05
+},
+"sk": {
+"forca": 0.12,
+"resistencia": 0.12
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "designer",
+"f": "designer",
+"classe": "media",
+"idade": [
+23,
+45
+],
+"tr": {
+"flexibilidade": 0.08,
+"sensibilidade": 0.06
+},
+"sk": {
+"concentracao": 0.08
+},
+"form": "design",
+"estilo": "casual"
+},
+{
+"m": "programador",
+"f": "programadora",
+"classe": "alta",
+"idade": [
+22,
+46
+],
+"tr": {
+"extroversao": -0.14,
+"int_estrategica": 0.1
+},
+"sk": {
+"raciocinio": 0.2,
+"memoria": 0.08
+},
+"form": "ciência da computação",
+"estilo": "casual"
+},
+{
+"m": "manicure",
+"f": "manicure",
+"classe": "baixa",
+"idade": [
+21,
+56
+],
+"tr": {
+"fofoca": 0.12,
+"paciencia": 0.05
+},
+"sk": {
+"coordenacao": 0.16,
+"concentracao": 0.08
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "médico plantonista",
+"f": "médica plantonista",
+"classe": "alta",
+"idade": [
+28,
+60
+],
+"tr": {
+"res_pressao": 0.14,
+"autoconfianca": 0.08
+},
+"sk": {
+"memoria": 0.14,
+"raciocinio": 0.12,
+"concentracao": 0.1
+},
+"form": "medicina",
+"estilo": "social"
+},
+{
+"m": "lutador de jiu-jitsu",
+"f": "lutadora de jiu-jitsu",
+"classe": "media",
+"idade": [
+22,
+42
+],
+"tr": {
+"competitividade": 0.18,
+"autocontrole": 0.08
+},
+"sk": {
+"forca": 0.2,
+"equilibrio": 0.16,
+"resistencia": 0.16,
+"agilidade": 0.12
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "empresário do ramo de roupas",
+"f": "dona de confecção",
+"classe": "alta",
+"idade": [
+28,
+60
+],
+"tr": {
+"lideranca": 0.14,
+"ambicao": 0.12
+},
+"sk": {},
+"form": "administração",
+"estilo": "casual"
+},
+{
+"m": "motorista de aplicativo",
+"f": "motorista de aplicativo",
+"classe": "baixa",
+"idade": [
+23,
+58
+],
+"tr": {
+"paciencia": 0.05,
+"extroversao": 0.06
+},
+"sk": {
+"concentracao": 0.08
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "psicólogo",
+"f": "psicóloga",
+"classe": "media",
+"idade": [
+26,
+58
+],
+"tr": {
+"leitura_social": 0.2,
+"empatia": 0.12,
+"autocontrole": 0.06
+},
+"sk": {
+"memoria": 0.06
+},
+"form": "psicologia",
+"estilo": "casual"
+},
+{
+"m": "dançarino",
+"f": "dançarina",
+"classe": "media",
+"idade": [
+21,
+38
+],
+"tr": {
+"extroversao": 0.08,
+"vaidade": 0.08,
+"nec_atencao": 0.08
+},
+"sk": {
+"equilibrio": 0.22,
+"coordenacao": 0.2,
+"resistencia": 0.12
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "barbeiro",
+"f": "barbeira",
+"classe": "baixa",
+"idade": [
+21,
+48
+],
+"tr": {
+"extroversao": 0.1,
+"humor": 0.08
+},
+"sk": {
+"coordenacao": 0.12
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "jornalista",
+"f": "jornalista",
+"classe": "media",
+"idade": [
+24,
+56
+],
+"tr": {
+"leitura_social": 0.12,
+"fofoca": 0.06,
+"sinceridade": 0.05
+},
+"sk": {
+"memoria": 0.1
+},
+"form": "jornalismo",
+"estilo": "casual"
+},
+{
+"m": "comissário de bordo",
+"f": "comissária de bordo",
+"classe": "media",
+"idade": [
+23,
+45
+],
+"tr": {
+"int_social": 0.12,
+"autocontrole": 0.1
+},
+"sk": {
+"equilibrio": 0.08
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "pescador",
+"f": "pescadora",
+"classe": "baixa",
+"idade": [
+24,
+60
+],
+"tr": {
+"paciencia": 0.16,
+"matinal": 0.3
+},
+"sk": {
+"natacao": 0.35,
+"forca": 0.12,
+"equilibrio": 0.12
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "influenciador digital",
+"f": "influenciadora digital",
+"classe": "alta",
+"idade": [
+21,
+36
+],
+"tr": {
+"nec_atencao": 0.18,
+"vaidade": 0.16,
+"leitura_social": 0.05
+},
+"sk": {},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "ator de teatro",
+"f": "atriz de teatro",
+"classe": "media",
+"idade": [
+23,
+52
+],
+"tr": {
+"sensibilidade": 0.08,
+"carisma": 0.08,
+"nec_atencao": 0.1
+},
+"sk": {
+"memoria": 0.14
+},
+"form": "artes cênicas",
+"estilo": "casual"
+},
+{
+"m": "gari",
+"f": "gari",
+"classe": "baixa",
+"idade": [
+23,
+54
+],
+"tr": {
+"humor": 0.08,
+"honestidade": 0.06,
+"matinal": 0.25
+},
+"sk": {
+"resistencia": 0.18,
+"forca": 0.1
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "dentista",
+"f": "dentista",
+"classe": "alta",
+"idade": [
+26,
+56
+],
+"tr": {
+"organizacao": 0.1,
+"vaidade": 0.06
+},
+"sk": {
+"coordenacao": 0.16,
+"concentracao": 0.1
+},
+"form": "odontologia",
+"estilo": "social"
+},
+{
+"m": "cuidador de idosos",
+"f": "cuidadora de idosos",
+"classe": "baixa",
+"idade": [
+24,
+60
+],
+"tr": {
+"paciencia": 0.2,
+"empatia": 0.16
+},
+"sk": {
+"forca": 0.05
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "corretor de imóveis",
+"f": "corretora de imóveis",
+"classe": "media",
+"idade": [
+25,
+60
+],
+"tr": {
+"persuasao": 0.16,
+"ambicao": 0.08
+},
+"sk": {},
+"form": "ensino médio",
+"estilo": "social"
+},
+{
+"m": "bombeiro civil",
+"f": "bombeira civil",
+"classe": "media",
+"idade": [
+23,
+46
+],
+"tr": {
+"res_pressao": 0.14,
+"trabalho_grupo": 0.12
+},
+"sk": {
+"forca": 0.14,
+"resistencia": 0.16,
+"equilibrio": 0.08
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "tatuador",
+"f": "tatuadora",
+"classe": "media",
+"idade": [
+22,
+46
+],
+"tr": {
+"sinceridade": 0.06,
+"adaptacao": 0.05
+},
+"sk": {
+"coordenacao": 0.18,
+"concentracao": 0.14
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "biólogo",
+"f": "bióloga",
+"classe": "media",
+"idade": [
+24,
+52
+],
+"tr": {
+"flexibilidade": 0.06,
+"extroversao": -0.05
+},
+"sk": {
+"memoria": 0.08,
+"raciocinio": 0.08,
+"natacao": 0.12
+},
+"form": "biologia",
+"estilo": "casual"
+},
+{
+"m": "garçom",
+"f": "garçonete",
+"classe": "baixa",
+"idade": [
+21,
+45
+],
+"tr": {
+"paciencia": 0.06,
+"trabalho_grupo": 0.08
+},
+"sk": {
+"equilibrio": 0.12,
+"memoria": 0.06
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "vaqueiro",
+"f": "vaqueira",
+"classe": "baixa",
+"idade": [
+22,
+50
+],
+"tr": {
+"orgulho": 0.06,
+"risco": 0.1,
+"matinal": 0.3
+},
+"sk": {
+"forca": 0.14,
+"equilibrio": 0.18,
+"resistencia": 0.12
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "pastor de igreja",
+"f": "missionária",
+"classe": "media",
+"idade": [
+28,
+62
+],
+"tr": {
+"persuasao": 0.12,
+"consistencia_moral": 0.12,
+"perdao": 0.12
+},
+"sk": {
+"memoria": 0.06
+},
+"form": "ensino médio",
+"estilo": "casual"
+},
+{
+"m": "servidor público",
+"f": "servidora pública",
+"classe": "media",
+"idade": [
+27,
+62
+],
+"tr": {
+"organizacao": 0.06,
+"risco": -0.1
+},
+"sk": {},
+"form": "direito",
+"estilo": "social"
+},
+{
+"m": "DJ",
+"f": "DJ",
+"classe": "media",
+"idade": [
+21,
+40
+],
+"tr": {
+"extroversao": 0.1,
+"matinal": -0.3,
+"nec_atencao": 0.08
+},
+"sk": {
+"coordenacao": 0.1
+},
+"form": "ensino médio",
+"estilo": "casual"
+}
+],
+"familias": [
+{
+"t": "criado{o} pela avó, com três irmãos numa casa de dois cômodos",
+"cl": "baixa",
+"tr": {
+"apego": 0.1,
+"res_pressao": 0.08
+},
+"porque": "familia"
+},
+{
+"t": "filh{o} únic{o}, sempre no centro das atenções dos pais",
+"cl": "",
+"tr": {
+"nec_atencao": 0.1,
+"trabalho_grupo": -0.08
+}
+},
+{
+"t": "{o} mais velh{o} de cinco, ajudou a criar os menores",
+"cl": "",
+"tr": {
+"lideranca": 0.1,
+"empatia": 0.06,
+"paciencia": 0.05
+},
+"porque": "familia"
+},
+{
+"t": "{o} caçula de uma família barulhenta",
+"cl": "",
+"tr": {
+"humor": 0.06,
+"adaptacao": 0.06
+}
+},
+{
+"t": "os pais se separaram cedo e {ele} cresceu entre duas casas",
+"cl": "",
+"tr": {
+"adaptacao": 0.1,
+"medo_rejeicao": 0.1
+}
+},
+{
+"t": "perdeu o pai na adolescência e começou a trabalhar aos quinze",
+"cl": "baixa",
+"tr": {
+"res_pressao": 0.1,
+"ambicao": 0.08
+},
+"porque": "familia"
+},
+{
+"t": "família grande de domingo, almoço para vinte",
+"cl": "",
+"tr": {
+"extroversao": 0.06,
+"trabalho_grupo": 0.08
+}
+},
+{
+"t": "pais militares, mudou de cidade sete vezes",
+"cl": "media",
+"tr": {
+"adaptacao": 0.12,
+"apego": -0.08,
+"organizacao": 0.05
+}
+},
+{
+"t": "família de comerciantes, cresceu atrás do balcão",
+"cl": "media",
+"tr": {
+"persuasao": 0.08
+}
+},
+{
+"t": "família tradicional, cobrança alta e pouco abraço",
+"cl": "alta",
+"tr": {
+"nec_aprovacao": 0.1,
+"competitividade": 0.06
+}
+},
+{
+"t": "mãe solo que trabalhava em dois empregos",
+"cl": "baixa",
+"tr": {
+"lealdade": 0.08,
+"ambicao": 0.06
+},
+"porque": "familia"
+},
+{
+"t": "cresceu em abrigo até os doze, depois foi adotad{o}",
+"cl": "",
+"tr": {
+"desconf": 0,
+"res_pressao": 0.1,
+"medo_rejeicao": 0.08
+}
+}
+],
+"hobbies": [
+"futebol de várzea",
+"videogame",
+"cozinhar",
+"corrida de rua",
+"cantar no karaokê",
+"ler romance policial",
+"dança de salão",
+"trilha",
+"pescaria",
+"crochê",
+"maquiagem",
+"academia",
+"xadrez",
+"surfe",
+"jardinagem",
+"fotografia",
+"tocar violão",
+"série de investigação",
+"costura",
+"poesia",
+"churrasco",
+"brechó",
+"jogo de tabuleiro",
+"natação",
+"capoeira",
+"astrologia",
+"moto",
+"artesanato"
+],
+"musicas": [
+"samba",
+"pagode",
+"funk",
+"sertanejo",
+"forró",
+"piseiro",
+"rock",
+"rap",
+"MPB",
+"gospel",
+"axé",
+"brega",
+"reggae",
+"eletrônica",
+"pop",
+"tecnobrega"
+],
+"comidas": [
+"feijoada",
+"acarajé",
+"pão de queijo",
+"churrasco",
+"lasanha",
+"cuscuz",
+"açaí com peixe",
+"galinhada",
+"moqueca",
+"strogonoff",
+"coxinha",
+"baião de dois",
+"pizza",
+"tapioca",
+"arroz carreteiro",
+"bolo de cenoura",
+"pastel de feira",
+"sushi"
+],
+"times": [
+"o time da cidade",
+"um time grande que só dá desgosto",
+"o time do pai",
+"nenhum time",
+"o rival do time da família",
+"a seleção e olhe lá"
+],
+"motivos": [
+{
+"id": "familia",
+"t": "quer o prêmio para comprar uma casa para a mãe",
+"tr": {
+"ambicao": 0.06,
+"risco": 0.06
+}
+},
+{
+"id": "divida",
+"t": "tem uma dívida que não deixa dormir",
+"tr": {
+"ambicao": 0.08,
+"risco": 0.08
+}
+},
+{
+"id": "fama",
+"t": "quer ser conhecid{o} no Brasil inteiro",
+"tr": {
+"nec_atencao": 0.12,
+"risco": 0.04
+}
+},
+{
+"id": "provar",
+"t": "quer provar para quem duvidou que consegue",
+"tr": {
+"orgulho": 0.08,
+"competitividade": 0.08
+}
+},
+{
+"id": "recomeco",
+"t": "saiu de um relacionamento longo e quer recomeçar",
+"tr": {
+"romantismo": 0.06,
+"vulnerabilidade": 0.06
+}
+},
+{
+"id": "aventura",
+"t": "entrou pela experiência e pela história para contar",
+"tr": {
+"risco": 0.1,
+"ambicao": -0.08
+}
+},
+{
+"id": "negocio",
+"t": "quer abrir o próprio negócio",
+"tr": {
+"ambicao": 0.08,
+"int_estrategica": 0.04
+}
+},
+{
+"id": "tratamento",
+"t": "precisa pagar o tratamento de um parente",
+"tr": {
+"ambicao": 0.1,
+"sensibilidade": 0.05
+}
+},
+{
+"id": "causa",
+"t": "quer dar voz ao lugar de onde veio",
+"tr": {
+"consistencia_moral": 0.08,
+"orgulho": 0.04
+}
+},
+{
+"id": "jogo",
+"t": "é fã do formato e estudou o jogo durante anos",
+"tr": {
+"int_estrategica": 0.14,
+"competitividade": 0.08
+}
+}
+],
+"sonhos": [
+"comprar uma casa para a mãe",
+"viajar o mundo de mochila",
+"ter um restaurante próprio",
+"ver o filho formado",
+"lançar um disco",
+"montar uma escola no bairro",
+"morar perto do mar",
+"nunca mais dever a ninguém",
+"correr uma maratona fora do país",
+"escrever um livro",
+"adotar uma criança",
+"ter um sítio com horta"
+],
+"medos": [
+"ser esquecid{o}",
+"decepcionar a família",
+"ficar sozinh{o}",
+"ser humilhad{o} em público",
+"escuro",
+"altura",
+"perder a mãe",
+"passar necessidade de novo",
+"ser traíd{o} por amigo",
+"não ser boa o suficiente|não ser bom o suficiente",
+"barata",
+"ser cancelad{o}"
+],
+"insegurancas": [
+"acha que fala demais",
+"tem vergonha do próprio corpo",
+"sente que não estudou o bastante",
+"acha que ninguém {o} leva a sério",
+"se compara com o irmão bem-sucedido",
+"tem medo de parecer falsa|tem medo de parecer falso",
+"esconde que está desempregad{o}",
+"não gosta do próprio sotaque"
+],
+"conquistas": [
+"foi {o} primeir{o} da família a entrar na faculdade",
+"quitou a casa dos pais",
+"largou o cigarro depois de quinze anos",
+"venceu um campeonato regional",
+"criou o filho sozinh{o}",
+"abriu um negócio que durou oito anos",
+"salvou uma pessoa de um afogamento",
+"aprendeu a ler música sozinh{o}"
+],
+"frustracoes": [
+"largou a faculdade no último ano",
+"foi abandonad{o} no altar",
+"perdeu o negócio na pandemia",
+"não se despediu do avô",
+"brigou com o irmão e nunca mais se falaram",
+"foi demitid{o} no aniversário",
+"deixou de tentar carreira no esporte por uma lesão",
+"emprestou dinheiro para um amigo e perdeu os dois"
+],
+"segredos": [
+"já foi reprovad{o} três vezes na seleção do programa",
+"o casamento acabou por culpa {del}",
+"está há meses sem falar com a mãe",
+"já teve o nome sujo por causa do ex|já teve o nome sujo por causa da ex",
+"mentiu a idade na inscrição e teve de corrigir",
+"tem um parente famoso e não conta para ninguém",
+"já trabalhou para a família de outra pessoa conhecida",
+"chora toda noite no banho desde que entrou",
+"tem pavor de perder, mais do que gosta de ganhar",
+"ganha bem mais do que diz na casa"
+],
+"familia_atual": [
+"solteir{o}",
+"solteir{o}, sem ninguém esperando lá fora",
+"namorando há dois anos",
+"casad{o}, com um filho",
+"casad{o}, com dois filhos",
+"divorciad{o}, com uma filha",
+"divorciad{o}, sem filhos",
+"num relacionamento enrolado",
+"viúv{o}, com filhos crescidos"
+],
+"redes": [
+"quase não usa rede social",
+"tem um perfil fechado com os parentes",
+"tem dez mil seguidores e posta todo dia",
+"já viralizou uma vez por acidente",
+"vive de rede social"
+],
+"bordoes": [
+"é sobre isso",
+"tá ligado",
+"pelo amor de Deus",
+"na moral",
+"eu vou te falar uma coisa",
+"misericórdia",
+"sem condição",
+"quem me conhece sabe",
+"deixa eu te contar",
+"é brincadeira, viu",
+"jamais",
+"aí é que tá",
+"não me testa",
+"vida que segue"
+],
+"vicios": [
+"né",
+"tipo",
+"assim",
+"mano",
+"cara",
+"sabe",
+"viu",
+"então",
+"olha",
+"gente",
+"ó",
+""
+],
+"temas": {
+"anonimos": "Anônimos",
+"celebridades": "Famosos fictícios",
+"veteranos": "Mais de 45",
+"duplas": "Duplas",
+"rivais": "Rivais lá de fora",
+"allstars": "Volta dos marcantes",
+"misto": "Misto"
+}
+}

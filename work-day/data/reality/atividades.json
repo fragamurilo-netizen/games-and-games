@@ -1,0 +1,734 @@
+[
+ {
+  "id": "dormir",
+  "nome": "Dormindo",
+  "tag": "dormir",
+  "dur": [
+   380,
+   520
+  ],
+  "need": {
+   "sono": 1,
+   "energia": 1,
+   "calma": 0.3
+  },
+  "util": {},
+  "pose": "dormir",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "pijama",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "cochilar",
+  "nome": "Cochilando",
+  "tag": "dormir",
+  "dur": [
+   40,
+   90
+  ],
+  "need": {
+   "sono": 0.25,
+   "energia": 0.25
+  },
+  "util": {
+   "preguica": 0.35
+  },
+  "pose": "deitado",
+  "hora": [
+   780,
+   1140
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "cama_pensando",
+  "nome": "Pensando na vida",
+  "tag": "dormir",
+  "dur": [
+   20,
+   60
+  ],
+  "need": {
+   "privacidade": 0.4,
+   "conforto": 0.4,
+   "energia": 0.05
+  },
+  "util": {
+   "extroversao": -0.25,
+   "preguica": 0.2
+  },
+  "pose": "deitado",
+  "hora": [
+   540,
+   1430
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 1
+ },
+ {
+  "id": "comer",
+  "nome": "Comendo",
+  "tag": "comer",
+  "dur": [
+   18,
+   35
+  ],
+  "need": {
+   "fome": 0.75,
+   "sede": 0.3,
+   "social": 0.05
+  },
+  "util": {},
+  "pose": "comer",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "beliscar",
+  "nome": "Beliscando na geladeira",
+  "tag": "geladeira",
+  "dur": [
+   4,
+   8
+  ],
+  "need": {
+   "fome": 0.25,
+   "sede": 0.3
+  },
+  "util": {
+   "impulsividade": 0.15,
+   "organizacao": -0.1
+  },
+  "pose": "em_pe",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "beber_agua",
+  "nome": "Bebendo água",
+  "tag": "geladeira",
+  "dur": [
+   2,
+   4
+  ],
+  "need": {
+   "sede": 0.8
+  },
+  "util": {},
+  "pose": "beber",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "cozinhar",
+  "nome": "Cozinhando",
+  "tag": "cozinhar",
+  "dur": [
+   35,
+   70
+  ],
+  "need": {
+   "reconhecimento": 0.2,
+   "diversao": 0.1
+  },
+  "util": {
+   "trabalho_grupo": 0.35,
+   "organizacao": 0.2,
+   "preguica": -0.6
+  },
+  "pose": "cozinhar",
+  "hora": [
+   600,
+   1290
+  ],
+  "outfit": "",
+  "ev": "cozinhou",
+  "sozinho": 0
+ },
+ {
+  "id": "lavar_louca",
+  "nome": "Lavando louça",
+  "tag": "louca",
+  "dur": [
+   12,
+   25
+  ],
+  "need": {
+   "calma": 0.04
+  },
+  "util": {
+   "organizacao": 0.6,
+   "trabalho_grupo": 0.4,
+   "preguica": -0.8
+  },
+  "pose": "lavar_louca",
+  "hora": [
+   480,
+   1430
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "limpar",
+  "nome": "Limpando a casa",
+  "tag": "limpar",
+  "dur": [
+   20,
+   40
+  ],
+  "need": {
+   "calma": 0.05
+  },
+  "util": {
+   "organizacao": 0.7,
+   "trabalho_grupo": 0.2,
+   "preguica": -0.8
+  },
+  "pose": "limpar",
+  "hora": [
+   480,
+   1200
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "lavar_roupa",
+  "nome": "Lavando roupa",
+  "tag": "lavar_roupa",
+  "dur": [
+   15,
+   30
+  ],
+  "need": {
+   "privacidade": 0.15
+  },
+  "util": {
+   "organizacao": 0.4,
+   "preguica": -0.5
+  },
+  "pose": "lavar_roupa",
+  "hora": [
+   480,
+   1200
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "banho",
+  "nome": "No banho",
+  "tag": "banho",
+  "dur": [
+   10,
+   22
+  ],
+  "need": {
+   "higiene": 1,
+   "conforto": 0.2,
+   "privacidade": 0.25,
+   "calma": 0.12
+  },
+  "util": {
+   "vaidade": 0.15
+  },
+  "pose": "banho",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "banho",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "ducha",
+  "nome": "Na ducha do jardim",
+  "tag": "ducha",
+  "dur": [
+   8,
+   18
+  ],
+  "need": {
+   "higiene": 0.7,
+   "diversao": 0.3,
+   "calma": 0.12
+  },
+  "util": {
+   "extroversao": 0.3,
+   "vaidade": 0.1
+  },
+  "pose": "banho",
+  "hora": [
+   570,
+   1140
+  ],
+  "outfit": "banho",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "passar_mal",
+  "nome": "Passando mal",
+  "tag": "vaso",
+  "dur": [
+   6,
+   12
+  ],
+  "need": {
+   "energia": 0.05
+  },
+  "util": {},
+  "pose": "vomitar",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "escovar",
+  "nome": "Escovando os dentes",
+  "tag": "pia",
+  "dur": [
+   3,
+   5
+  ],
+  "need": {
+   "higiene": 0.15
+  },
+  "util": {
+   "organizacao": 0.1
+  },
+  "pose": "escovar",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "banheiro",
+  "nome": "No banheiro",
+  "tag": "vaso",
+  "dur": [
+   4,
+   9
+  ],
+  "need": {
+   "conforto": 0.15,
+   "privacidade": 0.1
+  },
+  "util": {},
+  "pose": "sentado",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "espelho",
+  "nome": "Se arrumando no espelho",
+  "tag": "espelho",
+  "dur": [
+   8,
+   25
+  ],
+  "need": {
+   "reconhecimento": 0.15,
+   "higiene": 0.05
+  },
+  "util": {
+   "vaidade": 0.8
+  },
+  "pose": "espelho",
+  "hora": [
+   480,
+   1430
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "treinar",
+  "nome": "Treinando",
+  "tag": "treinar",
+  "dur": [
+   35,
+   70
+  ],
+  "need": {
+   "exercicio": 0.9,
+   "calma": 0.25,
+   "reconhecimento": 0.08
+  },
+  "util": {
+   "competitividade": 0.25,
+   "autoconfianca": 0.1,
+   "preguica": -0.8,
+   "vaidade": 0.2
+  },
+  "pose": "treinar",
+  "hora": [
+   480,
+   1260
+  ],
+  "outfit": "treino",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "esteira",
+  "nome": "Na esteira",
+  "tag": "esteira",
+  "dur": [
+   20,
+   45
+  ],
+  "need": {
+   "exercicio": 0.8,
+   "calma": 0.25,
+   "privacidade": 0.1
+  },
+  "util": {
+   "preguica": -0.7
+  },
+  "pose": "esteira",
+  "hora": [
+   480,
+   1260
+  ],
+  "outfit": "treino",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "nadar",
+  "nome": "Na piscina",
+  "tag": "nadar",
+  "dur": [
+   15,
+   40
+  ],
+  "need": {
+   "exercicio": 0.5,
+   "diversao": 0.6,
+   "calma": 0.2,
+   "higiene": 0.1
+  },
+  "util": {
+   "extroversao": 0.25,
+   "vaidade": 0.1
+  },
+  "pose": "nadar",
+  "hora": [
+   600,
+   1110
+  ],
+  "outfit": "banho",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "sol",
+  "nome": "Tomando sol",
+  "tag": "sol",
+  "dur": [
+   30,
+   80
+  ],
+  "need": {
+   "conforto": 0.4,
+   "calma": 0.3,
+   "diversao": 0.15
+  },
+  "util": {
+   "vaidade": 0.4,
+   "preguica": 0.2
+  },
+  "pose": "sol",
+  "hora": [
+   600,
+   960
+  ],
+  "outfit": "banho",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "piscina_borda",
+  "nome": "Na beira da piscina",
+  "tag": "piscina_borda",
+  "dur": [
+   15,
+   40
+  ],
+  "need": {
+   "diversao": 0.3,
+   "conforto": 0.2,
+   "calma": 0.2,
+   "social": 0.1
+  },
+  "util": {},
+  "pose": "sentado_borda",
+  "hora": [
+   600,
+   1380
+  ],
+  "outfit": "banho",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "sofa",
+  "nome": "De bobeira no sofá",
+  "tag": "sentar",
+  "dur": [
+   20,
+   60
+  ],
+  "need": {
+   "conforto": 0.6,
+   "energia": 0.05,
+   "social": 0.15
+  },
+  "util": {
+   "preguica": 0.45
+  },
+  "pose": "relaxar",
+  "hora": [
+   480,
+   1439
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "varanda",
+  "nome": "Olhando o jardim",
+  "tag": "conversar",
+  "dur": [
+   8,
+   25
+  ],
+  "need": {
+   "privacidade": 0.5,
+   "calma": 0.25
+  },
+  "util": {
+   "extroversao": -0.3,
+   "sensibilidade": 0.2
+  },
+  "pose": "em_pe",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 1
+ },
+ {
+  "id": "fumar",
+  "nome": "Fumando no jardim",
+  "tag": "fumo",
+  "dur": [
+   6,
+   11
+  ],
+  "need": {
+   "calma": 0.12
+  },
+  "util": {},
+  "pose": "fumar",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "jogos",
+  "nome": "Montando cartas",
+  "tag": "jogo",
+  "dur": [
+   20,
+   45
+  ],
+  "need": {
+   "diversao": 0.55,
+   "calma": 0.1
+  },
+  "util": {},
+  "pose": "jogar_cartas",
+  "hora": [
+   540,
+   1430
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "despensa",
+  "nome": "Conferindo a despensa",
+  "tag": "despensa",
+  "dur": [
+   5,
+   12
+  ],
+  "need": {
+   "privacidade": 0.2
+  },
+  "util": {
+   "organizacao": 0.3,
+   "int_estrategica": 0.1
+  },
+  "pose": "em_pe",
+  "hora": [
+   540,
+   1320
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "confessionario",
+  "nome": "No confessionário",
+  "tag": "confessar",
+  "dur": [
+   8,
+   18
+  ],
+  "need": {
+   "privacidade": 0.3,
+   "calma": 0.3,
+   "reconhecimento": 0.3
+  },
+  "util": {
+   "nec_atencao": 0.2,
+   "vulnerabilidade": 0.2
+  },
+  "pose": "sentado_falando",
+  "hora": [
+   600,
+   1430
+  ],
+  "outfit": "",
+  "ev": "confessionario",
+  "sozinho": 0
+ },
+ {
+  "id": "dancar",
+  "nome": "Dançando",
+  "tag": "dancar",
+  "dur": [
+   15,
+   40
+  ],
+  "need": {
+   "diversao": 0.8,
+   "social": 0.2,
+   "exercicio": 0.2
+  },
+  "util": {
+   "extroversao": 0.5
+  },
+  "pose": "dancar",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "festa",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "bar",
+  "nome": "No bar da festa",
+  "tag": "bar",
+  "dur": [
+   6,
+   14
+  ],
+  "need": {
+   "sede": 0.5,
+   "diversao": 0.25,
+   "social": 0.1
+  },
+  "util": {
+   "impulsividade": 0.3,
+   "autocontrole": -0.3
+  },
+  "pose": "beber",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "festa",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "dj",
+  "nome": "Mexendo na música",
+  "tag": "dj",
+  "dur": [
+   10,
+   20
+  ],
+  "need": {
+   "diversao": 0.5,
+   "reconhecimento": 0.2
+  },
+  "util": {
+   "nec_atencao": 0.3
+  },
+  "pose": "dj",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "festa",
+  "ev": "",
+  "sozinho": 0
+ }
+]
