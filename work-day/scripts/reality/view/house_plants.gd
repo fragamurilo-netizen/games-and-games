@@ -178,7 +178,7 @@ static func tree(leafs: MeshBatch, mb: MeshBatch, xf: Transform3D, rng: RandomNu
 	var top := xf * Vector3(rng.randf_range(-0.25, 0.25), h, rng.randf_range(-0.25, 0.25))
 	mb.tube(PackedVector3Array([xf.origin, xf.origin.lerp(top, 0.5) + Vector3(0.08, 0, 0.05), top]), PackedFloat32Array([0.2 * big, 0.14 * big, 0.10 * big]), tronco, Color.WHITE, 10)
 	var flor := rng.randf() < 0.35
-	var base := Color("#c0449a") if flor else Color("#4e8c38").lerp(Color("#7fa53e"), rng.randf() * 0.6)
+	var base := (Color("#d2a43c") if rng.seed % 3 else Color("#c98f9c")) if flor else Color("#4e8c38").lerp(Color("#7fa53e"), rng.randf() * 0.6)
 	for k in 6:
 		var a := k * TAU / 6.0 + rng.randf() * 0.5
 		var e := top + Vector3(cos(a) * 1.05, rng.randf_range(0.35, 1.1), sin(a) * 1.05) * big * (0.35 if k == 5 else 1.0) + (Vector3(0, 0.9 * big, 0) if k == 5 else Vector3.ZERO)
@@ -241,3 +241,21 @@ static func grass(area: Array[Rect2], density: float) -> MultiMeshInstance3D:
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+
+## Jiboia: ramos que caem da prateleira com folhas em coração alternadas.
+static func trail(mb: MeshBatch, xf: Transform3D, rng: RandomNumberGenerator) -> void:
+	for k in 6:
+		var a := rng.randf_range(-1.2, 1.2)
+		var l := rng.randf_range(0.30, 0.75)
+		var pts := PackedVector3Array()
+		var rr := PackedFloat32Array()
+		for i in 9:
+			var t := i / 8.0
+			pts.append(xf * Vector3(sin(a) * (0.06 + 0.07 * minf(t * 3.0, 1.0)) + 0.02 * sin(t * 7.0 + k), 0.05 * sin(minf(t * 3.0, 1.0) * PI) - l * t * t, cos(a) * 0.09 * minf(t * 3.0, 1.0)))
+			rr.append(0.0025)
+		mb.tube(pts, rr, leaf(), Color(0.36, 0.48, 0.20, 0.0), 4)
+		for i in range(1, 9):
+			var b := Basis(Vector3.UP, a + (1.1 if i % 2 else -1.1) + rng.randf_range(-0.4, 0.4)) * Basis(Vector3.RIGHT, rng.randf_range(1.5, 2.2))
+			blade(mb, Transform3D(xf.basis * b, pts[i]), rng.randf_range(0.055, 0.085), 0.062, 0.6, Color("#3f7f3a").lerp(Color("#9db85a"), rng.randf() * 0.7), 4, 0.1, 0.2)
+	tuft(mb, xf, rng, 8, 0.13, Color("#4d8a3c"))
