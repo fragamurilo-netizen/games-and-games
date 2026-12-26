@@ -9,6 +9,7 @@ O atlas tem 8 faixas lado a lado, da raiz (em cima) até a ponta (embaixo):
 Canais: R = tom do fio, G = lado do fio (0 esquerda, 0,5 meio, 1 direita), B = fundura (1 = por cima), A = cobertura.
 """
 import json
+import sys
 import numpy as np
 from PIL import Image
 
@@ -26,7 +27,8 @@ def tile(n, wide, wave, clump, short, crimp=0.0):
     px = np.arange(TW, dtype=np.float32)[None, :]
     order = np.linspace(0.35, 1.0, n)
     for z in order:                                   # de baixo para cima
-        x0 = rng.uniform(0.06, 0.94) * TW
+        # mais fio no meio que na beirada: a mecha não termina numa linha reta, como uma fita
+        x0 = (0.5 + 0.45 * np.clip(rng.normal() * 0.50, -1, 1)) * TW if not crimp else rng.uniform(0.06, 0.94) * TW
         mid = TW * (0.5 + 0.10 * rng.normal())
         x = x0 + (mid - x0) * clump * v ** 1.6
         for _ in range(2):
@@ -72,8 +74,8 @@ def bleed(t):
 
 
 def atlas():
-    ts = [tile(46, 7.5, 0.05, 0.30, 0.30), tile(42, 8.0, 0.07, 0.45, 0.42), tile(50, 6.5, 0.04, 0.20, 0.25),
-          tile(24, 6.5, 0.09, 0.45, 0.50), tile(17, 6.0, 0.10, 0.30, 0.55), tile(6, 5.0, 0.16, 0.10, 0.55),
+    ts = [tile(84, 5.0, 0.05, 0.30, 0.34), tile(76, 5.2, 0.07, 0.42, 0.46), tile(92, 4.8, 0.04, 0.20, 0.30),
+          tile(44, 4.8, 0.09, 0.42, 0.52), tile(28, 4.6, 0.11, 0.25, 0.58), tile(8, 4.4, 0.16, 0.10, 0.55),
           tile(38, 7.0, 0.05, 0.25, 0.35, 0.030), one()]
     img = np.concatenate([bleed(t) for t in ts], 1)
     Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save("assets/reality/fios/fios.png", compress_level=9)
@@ -202,6 +204,8 @@ def brows():
 
 if __name__ == "__main__":
     atlas()
+    if "--so-atlas" in sys.argv:
+        sys.exit()
     data = {"_doc": "Fios do rosto (tools/reality/gerar_fios.py). cilios: [coluna][linha], índices de cartoes.json > cilios. sobrancelha: raízes [a, b, c, peso b, peso c, ao longo, altura] em cartoes.json > sobrancelha.",
             "cilios": lashes()}
     data.update(brows())

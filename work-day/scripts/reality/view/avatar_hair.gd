@@ -630,7 +630,7 @@ static func headwear(o: MO, s: Scalp, fx: Dictionary, col: Color, col2: Color, H
 			_dome(o, c + Vector3(0, 0.010, -0.004), R * Vector3(1.02, 1.12, 1.03), 0.0, col, KNIT, 0.0)
 			_ring(o, c + Vector3(0, 0.014, -0.004), Vector2(R.x + 0.005, R.z + 0.006), 0.017, 0.006, col2, KNIT)
 		"country", "palha":
-			var mat := 3 if id == "country" else CLOTH
+			var mat := 13 if id == "country" else CLOTH          # feltro, não couro de sapato
 			_dome(o, c + Vector3(0, 0.024, 0), R * Vector3(0.98, 1.10, 1.02), 0.45, col, mat, 0.016 if id == "country" else 0.006)
 			_brim(o, c + Vector3(0, 0.026, 0), R, 0.085 if id == "country" else 0.095, 0.0, col, mat, 0.034 if id == "country" else 0.006)
 			_ring(o, c + Vector3(0, 0.034, 0), Vector2(R.x + 0.002, R.z + 0.003), 0.0075, 0.003, col2, 3)
@@ -707,8 +707,8 @@ static func _wrap(o: MO, c: Vector3, R: Vector3, col: Color, mat: int) -> void:
 static func _dome(o: MO, c: Vector3, R: Vector3, flat: float, col: Color, mat: int, dent: float) -> void:
 	## Copa do chapéu: meia esfera, mais reta quando flat sobe; dent faz o vinco do chapéu country.
 	var base := o.verts.size()
-	const RINGS := 9
-	const SEG := 28
+	const RINGS := 16
+	const SEG := 48
 	for i in RINGS + 1:
 		var t := float(i) / RINGS
 		var a := t * PI * 0.5
@@ -805,8 +805,8 @@ static func _ball(o: MO, c: Vector3, r: float, col: Color, mat: int) -> void:
 
 static func _blobx(o: MO, c: Vector3, r: Vector3, col: Color, mat: int) -> void:
 	var base := o.verts.size()
-	const RI := 6
-	const SG := 12
+	const RI := 8
+	const SG := 18
 	for i in RI + 1:
 		var a := PI * i / RI
 		for k in SG:

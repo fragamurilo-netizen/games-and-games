@@ -128,25 +128,25 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		vec4 tx = dtx(tex_pele, uv, vec2(0.06), dx, dy);
 		c *= 0.965 + 0.05 * tone;
 		// Poros são micro-relevo, não manchas escuras ou escamas. Preserva o tom escolhido.
-		apply_tx(tx, 0.46, 0.16, 0.075, c, dn);
+		apply_tx(tx, 0.27, 0.14, 0.085, c, dn);
 		// sangue e melanina nunca são uniformes: manchas largas e suaves, quase imperceptíveis uma a uma
 		float blood = vnoise(uv * 62.0 + 3.0) * 0.6 + vnoise(uv * 168.0 + 9.0) * 0.4 - 0.5;
 		float melanin = vnoise(uv * 31.0 + 17.0) - 0.5;
 		c *= vec3(1.0) + vec3(0.020, -0.075, -0.065) * blood * 1.5 - vec3(0.05, 0.075, 0.09) * melanin;
 		// ondulação de alguns milímetros, a que ainda aparece no enquadramento de rosto
 		vec4 tx3 = dtx(tex_pele, uv.yx + vec2(0.05, 0.11), vec2(0.23), dx.yx, dy.yx);
-		dn += (tx3.gr * 2.0 - 1.0) * 0.34;
+		dn += (tx3.gr * 2.0 - 1.0) * 0.12;
 		c *= 1.0 - 0.07 * (1.0 - tx3.b);
 		// segunda escala, mais fina: poro e linha da pele em close
 		float micro = clamp(1.0 - fw * 900.0, 0.0, 1.0);
 		if (micro > 0.0) {
 			vec4 tx2 = dtx(tex_pele, uv + vec2(0.013, 0.007), vec2(0.021), dx, dy);
-			dn += (tx2.rg * 2.0 - 1.0) * 0.52 * micro;
-			c *= 1.0 - 0.10 * micro * (1.0 - tx2.b);
+			dn += (tx2.rg * 2.0 - 1.0) * 0.46 * micro;
+			c *= 1.0 - 0.17 * micro * (1.0 - tx2.b);
 		}
-		rough = 0.54 - 0.07 * tone + 0.12 * (1.0 - tx.b);
-		spec = 0.36 * mix(0.7, 1.0, tx.b);
-		rim = 0.06;
+		rough = 0.60 - 0.07 * tone + 0.12 * (1.0 - tx.b);
+		spec = 0.34 * mix(0.6, 1.0, tx.b);
+		rim = 0.0;
 	} else if (m == 1) {
 		// malha: canelado fino, fibra e dobras
 		// malha de camiseta é fina (jérsei): o ladrilho fica pequeno e o relevo suave
@@ -213,7 +213,10 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float ring = 1.0 - smoothstep(0.46 - aa, 0.46 + aa, r);
 		float pupil = 1.0 - smoothstep(0.20 - aa, 0.20 + aa, r);
 		float close = 1.0 - smoothstep(0.055, 0.26, fw);
-		vec3 iris = c;
+		// castanho de olho é escuro e pouco saturado; laranja aceso é de boneco
+		float ilum = dot(c, vec3(0.3, 0.59, 0.11));
+		float quente = clamp((c.r - c.b) / max(c.r, 0.01), 0.0, 1.0);
+		vec3 iris = mix(c, mix(vec3(ilum), c, 0.72) * 0.74, quente);
 		if (close > 0.0 && ring > 0.0) {
 			float angle = atan(uv.y, uv.x + 1e-6);
 			float strand = vnoise(vec2(angle * 24.0, r * 6.0));
@@ -221,7 +224,7 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 			float detail = (strand - 0.5) * 1.25 + (curl - 0.5) * 0.82;
 			float collar = 1.0 - smoothstep(0.014,0.068,abs(r - 0.26 - 0.044 * curl));
 			iris *= 1.0 + close * detail;
-			iris += vec3(0.035,0.014,0.003) * close * collar;
+			iris += vec3(0.020,0.011,0.004) * close * collar;
 		}
 		// A íris é mais clara embaixo. A pálpebra faz sombra em cima.
 		iris *= 0.93 - 0.50 * smoothstep(0.31 - aa, 0.46 + aa, r);
@@ -229,7 +232,10 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float corner = smoothstep(0.45,1.0,abs(uv.x));
 		vec3 sclera = mix(vec3(0.42,0.392,0.35),vec3(0.24,0.14,0.11),corner);
 		sclera *= 1.0 - 0.39 * smoothstep(0.06,0.53,abs(uv.y));
-		vec3 col = mix(sclera,iris,ring);
+		// o limbo não é um risco: a íris escurece e se dissolve no branco em meio milímetro
+		float limbo = 1.0 - smoothstep(0.405 - aa, 0.515 + aa, r);
+		sclera = mix(sclera, sclera * vec3(0.62, 0.64, 0.70), 1.0 - smoothstep(0.46, 0.60, r));
+		vec3 col = mix(sclera,iris,limbo);
 		col = mix(col,vec3(0.003,0.002,0.003),pupil);
 		col *= 1.0 - 0.61 * smoothstep(-0.045,0.44,uv.y);
 		c = col;
@@ -937,7 +943,7 @@ void creator_face(vec4 local, vec4 mask, float px, inout vec3 c, inout float rou
 void scalp_skin(float along, vec2 suv, float px, vec3 paint, inout vec3 c, inout float rough, inout float spec) {
 	float d = (along - 0.5) * 0.04;
 	float ragged = (vnoise(suv * 150.0) - 0.5) * 0.007 + (vnoise(suv * 620.0) - 0.5) * 0.005;
-	float k = smoothstep(-0.003, 0.012, d + ragged);
+	float k = smoothstep(-0.003, 0.007, d + ragged);
 	float near = clamp(1.0 - px * 900.0, 0.0, 1.0);
 	vec2 q = suv * 900.0;
 	vec2 id = floor(q);
@@ -945,10 +951,10 @@ void scalp_skin(float along, vec2 suv, float px, vec3 paint, inout vec3 c, inout
 	float dots = (1.0 - smoothstep(0.10, 0.34, length(fract(q) - o))) * near;
 	// cabelo descolorido em pele escura: a raiz é mais clara que a pele, então o ponto não escurece
 	float pale = smoothstep(0.02, 0.14, dot(paint - c, vec3(0.2126, 0.7152, 0.0722)));
-	c = mix(c, paint, k * mix(0.7, 0.92, pale));
+	c = mix(c, paint, k * mix(0.86, 0.92, pale));
 	c *= 1.0 - k * mix(0.30, 0.16 + 0.58 * dots, near) * (1.0 - 0.78 * pale);
 	rough = mix(rough, 0.72, k);
-	spec = mix(spec, 0.20, k);
+	spec = mix(spec, 0.10, k);
 }
 
 // Coordenadas em metros, na malha de repouso em torno do ponto entre
@@ -984,11 +990,26 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 	c *= 1.0 - face * (0.25*chin + 0.21*corner + fold*(0.041 + 0.137*age) + 0.135*wing);
 	c *= vec3(1.0) + vec3(0.069, -0.087, -0.062) * (blush * (0.68 + 0.62 * seed) + nose * 0.48);
 	c *= 1.0 - 0.14 * lip * (1.0 - lower_lip);
-	rough = clamp(rough + 0.08 * blush + 0.045 * age - 0.115 * nose, 0.37, 0.79);
+	// Oleosidade por região: nariz e meio da testa brilham, bochecha e lateral são foscas, e a pálpebra e a
+	// linha d'água junto do olho são úmidas. Manchas largas quebram o reflexo contínuo de plástico.
+	float forehead = smoothstep(0.022, 0.045, p.y) * (1.0 - smoothstep(0.018, 0.046, p.x)) * face;
+	float flank = smoothstep(0.040, 0.066, p.x) * face;
+	float patchy = vnoise(local.xy * 95.0 + seed * 21.0) * 0.6 + vnoise(local.xy * 260.0 + seed * 5.0) * 0.4 - 0.5;
+	rough = clamp(rough + 0.07 * blush + 0.045 * age - 0.13 * nose - 0.055 * forehead + 0.09 * flank + 0.13 * patchy * face, 0.36, 0.84);
+	spec *= 1.0 - 0.35 * flank - 0.18 * blush;
+	float waterline = lid * (1.0 - smoothstep(0.0095, 0.0135, length(eye * vec2(0.72, 1.25))));
+	rough = mix(rough, 0.30, 0.65 * waterline);
+	c *= vec3(1.0) + vec3(0.05, -0.10, -0.08) * waterline;
 	float crack = vnoise(vec2(local.x * 1150.0 + 1.5 * vnoise(local.xy * 300.0), local.y * 130.0));
-	c *= 1.0 - 0.16 * lip * (1.0 - smoothstep(0.12, 0.45, crack)) * (1.0 - smoothstep(0.0004, 0.0016, px));
+	float lip_near = 1.0 - smoothstep(0.0005, 0.0020, px);
+	c *= 1.0 - 0.24 * lip * (1.0 - smoothstep(0.12, 0.50, crack)) * lip_near;
+	// sangue desigual, sombra onde os lábios se encostam e volume claro no meio do de baixo
+	c *= vec3(1.0) + vec3(0.03, -0.09, -0.07) * lip * (vnoise(local.xy * vec2(210.0, 330.0)) - 0.4);
+	float seam = exp(-pow((mp.y - 0.02) / 0.075, 2.0)) * lip;
+	c *= 1.0 - 0.38 * seam;
+	c *= 1.0 + 0.13 * lip * exp(-pow(mp.x / 0.42, 2.0) - pow((mp.y + 0.20) / 0.11, 2.0));
 	h += 0.030 * lip * (crack - 0.5) * (1.0 - smoothstep(0.0004, 0.0016, px));
-	rough = mix(rough, 0.50 - 0.08 * lower_lip + 0.10 * (1.0 - crack), lip);
+	rough = mix(rough, 0.55 - 0.09 * lower_lip + 0.14 * (1.0 - crack), lip);
 	spec = mix(spec, 0.34, lip);
 	// no canto da boca a carne se encosta: sem brilho, senão a luz de trás acende um risco branco
 	rough = mix(rough, 0.86, corner);
@@ -1160,6 +1181,7 @@ void fragment() {
 		tattoo(face_j, suv, fw, c);
 		tattoo(face_k, suv, fw, c);
 		if (lt.r < -0.001) {
+			dn *= 1.0 - 0.75 * smoothstep(0.45, 0.6, -lt.r);
 			scalp_skin(-lt.r, suv, fw / 1.9, pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)), c, rough, spec);
 		}
 		if (lt.b + max(lt.r, 0.0) > 0.001 && face_px < 0.02) {
@@ -1370,6 +1392,14 @@ void fragment() {
 	SSS_TRANSMITTANCE_BOOST = 0.0;
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);
+	if (m == 0) {
+		// de raspão o reflexo de Schlick vira espelho branco na têmpora e no ombro; a pele tem penugem e poro
+		float raso = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		float couro = (lay & 4096) != 0 ? step(0.5, -lt.r) : 0.0;
+		spec *= 1.0 - 0.72 * raso * raso;
+		ROUGHNESS = min(1.0, ROUGHNESS + 0.16 * raso * raso);
+		spec *= 1.0 - 0.6 * couro;
+	}
 	SPECULAR = clamp(spec, 0.0, 1.0);
 	// O brilho usa tangente e binormal em todo pixel, mesmo sem anisotropia. A malha não tem tangente:
 	// sem isto a conta sai errada e a pele ganha pontos brancos no queixo e no pescoço.

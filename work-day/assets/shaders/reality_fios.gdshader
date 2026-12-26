@@ -19,6 +19,7 @@ varying vec3 v_dir;
 varying vec3 v_tint;
 varying float v_shine;
 varying vec2 v_gloss;      // aspereza do fio, água
+varying float v_occ;       // o fundo da mecha e a raiz não brilham
 
 float hash11(float p) {
 	p = fract(p * 0.1031);
@@ -72,11 +73,11 @@ void fragment() {
 	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float tone = mix(0.5, t.r, 0.35 + 0.65 * fine);
 	c *= 0.66 + 0.70 * tone;
-	// raiz mais escura, ponta queimada de sol
-	c *= mix(0.80, 1.0, smoothstep(0.0, 0.25, info.y));
-	c = mix(c, c * vec3(1.16, 1.09, 0.98) + vec3(0.004, 0.0025, 0.001), smoothstep(0.55, 1.0, info.y) * 0.8);
-	float occ = COLOR.a * mix(0.62, 1.0, mix(0.6, t.b, fine));
-	c *= mix(0.50, 1.0, occ);
+	// raiz mais escura (o fio nasce na sombra dos vizinhos), ponta queimada de sol
+	c *= mix(0.70, 1.0, smoothstep(0.0, 0.30, info.y));
+	c = mix(c, c * vec3(1.14, 1.07, 0.98), smoothstep(0.55, 1.0, info.y) * 0.8);
+	float occ = COLOR.a * mix(0.55, 1.0, mix(0.6, t.b, fine));
+	c *= mix(0.42, 1.0, occ);
 	float rough = 0.42 + 0.12 * hash11(rnd * 91.0);
 	float wet = 0.0;
 	float s = mod(soak, 2.0) * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
@@ -85,14 +86,16 @@ void fragment() {
 		c *= mix(1.0, 0.52, wet);
 		rough = mix(rough, 0.22, wet);
 	}
-	c = max(c, vec3(0.011, 0.009, 0.008));      // cabelo preto ainda é um castanho muito escuro
+	c = max(c, vec3(0.0075, 0.0056, 0.0046));      // cabelo preto ainda é um castanho muito escuro
 	ALBEDO = c;
 	ROUGHNESS = mix(0.62, 0.42, wet);
-	SPECULAR = info.w > 1.5 ? 0.06 : mix(0.13, 0.30, wet);
+	SPECULAR = (info.w > 1.5 ? 0.04 : mix(0.06, 0.30, wet)) * occ;
 	AO = occ;
-	AO_LIGHT_AFFECT = 0.35;
+	AO_LIGHT_AFFECT = 0.45;
 	NORMAL = n;
-	v_dir = normalize(along + NORMAL * ((t.r - 0.5) * 0.18 * fine + (hash11(rnd * 57.0) - 0.5) * 0.14));
+	// cada fio e cada mecha têm a escama num ângulo: o brilho se parte em riscos em vez de uma faixa lisa
+	v_dir = normalize(along + NORMAL * ((t.r - 0.5) * 0.34 * fine + (hash11(rnd * 57.0) - 0.5) * 0.20));
+	v_occ = occ * occ * smoothstep(0.02, 0.22, info.y) * mix(0.75, 0.35 + 1.3 * t.r, fine);
 	v_tint = c;
 	// crespo espalha a luz para todo lado: quase sem brilho corrido
 	float curly = info.w > 0.1 && info.w < 0.5 ? 1.0 : 0.0;
@@ -118,16 +121,19 @@ void light() {
 	DIFFUSE_LIGHT += lit * mix(wrap, wrap * sin_tl, 0.55) / PI;
 	if (v_gloss.y > -0.5) {
 		vec3 h = normalize(LIGHT + VIEW);
-		float facing = clamp((nl + 0.20) / 0.75, 0.0, 1.0);
-		vec3 d1 = normalize(v_dir - NORMAL * 0.10);
-		vec3 d2 = normalize(v_dir + NORMAL * 0.14);
-		float p1 = mix(190.0, 42.0, clamp((v_gloss.x - 0.2) / 0.36, 0.0, 1.0));
-		float fres = 0.55 + 0.45 * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 3.0);
-		float white = lobe(d1, h, p1) * (0.050 + 0.10 * max(v_gloss.y, 0.0)) * fres;
-		vec3 inner = sqrt(max(v_tint, vec3(0.0))) * lobe(d2, h, p1 * 0.24) * 0.13;
-		// contraluz: a borda da cabeleira acende
+		float facing = clamp((nl + 0.10) / 0.70, 0.0, 1.0);
+		vec3 d1 = normalize(v_dir - NORMAL * 0.12);
+		vec3 d2 = normalize(v_dir + NORMAL * 0.16);
+		float p1 = mix(230.0, 90.0, clamp((v_gloss.x - 0.2) / 0.36, 0.0, 1.0));
+		float vh = 1.0 - clamp(dot(VIEW, h), 0.0, 1.0);
+		float fres = 0.45 + 0.55 * vh * vh * vh;
+		// Quanto mais claro o fio, menos o brilho da superfície se destaca dele. No escuro ele é estreito e
+		// fraco: se passar da cor do fio, o cabelo preto vira prata.
+		float white = lobe(d1, h, p1) * (0.030 + 0.12 * max(v_gloss.y, 0.0)) * fres;
+		vec3 inner = pow(max(v_tint, vec3(0.0)), vec3(0.78)) * lobe(d2, h, p1 * 0.16) * 0.26;
+		// contraluz: a borda da cabeleira acende na cor do fio
 		float through = pow(clamp(dot(-LIGHT, VIEW) * 0.5 + 0.5, 0.0, 1.0), 6.0) * sin_tl;
-		vec3 back = sqrt(max(v_tint, vec3(0.0))) * v_tint * 3.0 * through * 0.35;
-		SPECULAR_LIGHT += lit * ((white + inner) * facing * v_shine + back) * SPECULAR_AMOUNT;
+		vec3 back = sqrt(max(v_tint, vec3(0.0))) * v_tint * through;
+		SPECULAR_LIGHT += lit * ((white + inner) * facing * v_shine * v_occ + back * mix(0.35, 1.0, v_occ)) * SPECULAR_AMOUNT;
 	}
 }

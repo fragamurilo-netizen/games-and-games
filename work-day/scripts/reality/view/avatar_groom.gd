@@ -245,6 +245,7 @@ class Strips extends RefCounted:
 		# nos fios compridos a raiz desbotada do atlas viraria uma falha de centímetros no couro cabeludo
 		var long := pts[0].distance_to(pts[k >> 1]) * 2.0
 		var v0 := 0.055 * smoothstep(0.02, 0.07, long) + 0.004 if kind < 0.5 else 0.004
+		var run := 0.0
 		var ct := cos(twist)
 		var st := sin(twist)
 		for i in k:
@@ -256,7 +257,10 @@ class Strips extends RefCounted:
 			var up := side.cross(d)
 			side = side * ct + up * st
 			var f := float(i) / (k - 1)
-			var hw := w0 * 0.5 * (lerpf(0.14, 1.0, minf(1.0, f * 4.5)) if kind < 0.5 else 1.0) * lerpf(1.0, taper, f * f)
+			if i > 0:
+				run += pts[i].distance_to(pts[i - 1])
+			# a mecha abre em poucos milímetros: medida em fração do comprimento, a raiz do cabelo longo virava um pente
+			var hw := w0 * 0.5 * (lerpf(0.42, 1.0, minf(1.0, run / 0.007)) if kind < 0.5 else 1.0) * lerpf(1.0, taper, f * f)
 			var col := Color(lerpf(root.r, tip.r, f), lerpf(root.g, tip.g, f), lerpf(root.b, tip.b, f), lerpf(ao0, ao1, f))
 			v.append(pts[i] - side * hw)
 			v.append(pts[i] + side * hw)
@@ -464,7 +468,7 @@ static func _short(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dictio
 		var tuft: Vector3 = tufts[(int(floor(p.x * 95.0)) * 7 + int(floor(p.z * 95.0)) * 13 + int(floor(p.y * 95.0)) * 29) % 90]
 		# para onde o fio penteia, já no plano da pele
 		var dir := Vector3(0, -1.0, -0.35)
-		var lift := lerpf(up * 0.55, up, top)
+		var lift := lerpf(up * 0.34, up, top)
 		match flow:
 			"coroa":
 				var from := Vector3(h.part * 0.012, 0, h.c.z - 0.030)
@@ -486,7 +490,7 @@ static func _short(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dictio
 			"crista":
 				dir = Vector3(-signf(p.x) * 0.5, 0.4, -0.35)
 				lift = 0.96
-		dir += tuft * loose * 0.6 + Vector3(r.randfn(), r.randfn() * 0.6, r.randfn()) * (0.10 + loose * 0.35)
+		dir += tuft * loose * lerpf(0.35, 0.6, top) + Vector3(r.randfn(), r.randfn() * 0.6, r.randfn()) * (0.10 + loose * 0.35)
 		dir = (dir - n * dir.dot(n)).normalized()
 		var rows := 3 if len < 0.012 else (5 if len < 0.045 else 7)
 		var lay := r.randf()
@@ -502,7 +506,7 @@ static func _short(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dictio
 			at += go * step
 			var m := (at - h.c).normalized()
 			if len > 0.010:
-				at = h.push(at, 0.0015 + vol * lay * minf(1.0, t * 2.0), true)
+				at = h.push(at, 0.0015 + vol * lay * minf(1.0, t * 2.0) * lerpf(0.55, 1.0, top), true)
 				# o peso e o pente deitam o fio depois que ele sai da raiz
 				var lay_down := dir - m * dir.dot(m)
 				go = go.lerp((lay_down.normalized() + Vector3(0, -0.25 * t, 0)).normalized(), 0.42 if flow != "crista" else 0.04).normalized()
@@ -516,8 +520,42 @@ static func _short(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dictio
 		var tile: int = [0, 1, 2, 3][r.randi_range(0, 3)] if rim > 0.5 else [3, 4, 5][r.randi_range(0, 2)]
 		var dark := lerpf(0.42, 0.80, lay)
 		o.strip(pts, outs, float(g["larg"]) * r.randf_range(0.8, 1.25) * lerpf(0.55, 1.0, rim), r.randf_range(-0.5, 0.5), tile, c[0], c[1], dark, minf(1.0, dark + 0.35), 0.0, r.randf(), bones, ws, h.eye.y)
+		if d < 0.012 and cut < 0.5:
+			_under(o, h, pts, outs, 2, clampf(len * 0.75, 0.005, 0.020), 0.0032, 0.0021, c, dark, bones, ws)
 		if r.randf() < 0.03 + 0.10 * loose:
 			_stray(o, h, pts, outs, c, bones, ws)
+
+
+## Raiz cheia: mechas finas e curtas em volta da principal, no mesmo rumo. Sem elas a linha do cabelo acaba num
+## degrau e a risca aparece como dentes de pente. `frac` = parte do comprimento, `far` = distância em metros.
+static func _under(o: Strips, h: Head, pts: PackedVector3Array, outs: PackedVector3Array, many: int, reach: float, far: float, w: float, c: Array, dark: float, bones: PackedInt32Array, ws: PackedFloat32Array) -> void:
+	var r := h.rng
+	var n := outs[0]
+	var x := n.cross(Vector3(0.3, 1.0, 0.2)).normalized()
+	var y := x.cross(n)
+	for i in many:
+		var off := (x * r.randfn() + y * r.randfn()) * far * 0.6
+		off = off.limit_length(far * 1.4)
+		var want := reach * r.randf_range(0.6, 1.15)
+		var a := PackedVector3Array([h.push(pts[0] + off, -0.0012, true)])
+		var oo := PackedVector3Array([n])
+		var run := 0.0
+		var sway := (x * r.randfn() + y * r.randfn()) * 0.10
+		for k in range(1, pts.size()):
+			var step := pts[k] - pts[k - 1]
+			var l := step.length()
+			var cut := minf(1.0, (want - run) / maxf(l, 0.0001))
+			# passos curtos perto da raiz: a mecha curta também precisa curvar
+			var parts := 2 if l > 0.008 else 1
+			for q in parts:
+				a.append(h.push(a[-1] + (step + sway * l) * cut / parts, 0.0008 + 0.0006 * k, true))
+				oo.append(outs[k])
+			run += l
+			if run >= want:
+				break
+		if a.size() < 3 or h.on_face(a[-1]):
+			continue
+		o.strip(a, oo, w * r.randf_range(0.7, 1.3), r.randf_range(-0.3, 0.3), [1, 3, 3, 4][r.randi_range(0, 3)], c[0], c[1], dark, minf(1.0, dark + 0.2), 0.02, r.randf(), bones, ws, h.eye.y, 0.45)
 
 
 ## Fio solto que foge do penteado: é ele que quebra a silhueta lisa.
@@ -720,6 +758,9 @@ static func _falling(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dict
 		var tile: int = [0, 1, 2, 3][r.randi_range(0, 3)] if rim > 0.5 else [3, 4][r.randi_range(0, 1)]
 		if lay > 0.86:
 			tile = [3, 4][r.randi_range(0, 1)]
+		var split := absf(p.x - px) if p.z > h.c.z - 0.05 and p.y > h.eye.y + 0.045 else 1.0
+		if split < 0.022 or float(q[2]) < 0.012:
+			_under(o, h, pts, outs, 4 if split < 0.012 else 3, 0.034, 0.0042, 0.0026, c, dark, bones, ws)
 		o.strip(pts, outs, float(g["larg"]) * r.randf_range(0.75, 1.3), r.randf_range(-0.45, 0.45), tile, c[0], c[1], dark, minf(1.0, dark + 0.30), 0.0, r.randf(), bones, ws, h.eye.y, 0.35)
 		if r.randf() < 0.045 + 0.2 * loose:
 			_stray(o, h, pts, outs, c, bones, ws)
@@ -930,6 +971,8 @@ static func _pulled(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dicti
 		var c: Array = _tone(h, fx, lk, J, p)
 		var dark := lerpf(0.45, 0.85, lay)
 		o.strip(pts, outs, float(g["larg"]) * r.randf_range(0.8, 1.25), r.randf_range(-0.22, 0.22), [0, 1, 2, 2][r.randi_range(0, 3)] if rim > 0.5 else 3, c[0], c[1], dark, minf(dark + 0.1, 0.8), 0.0, r.randf(), bones, ws, h.eye.y, 0.9)
+		if float(q[2]) < 0.012:
+			_under(o, h, pts, outs, 2, 0.022, 0.0036, 0.0020, c, dark, bones, ws)
 		if r.randf() < 0.05 + 0.2 * maxf(0.0, float(fx["frizz"])):
 			_stray(o, h, pts, outs, c, bones, ws)
 
@@ -1109,9 +1152,13 @@ static func brows(o: Strips, rng: RandomNumberGenerator, kind: String, pos: Pack
 		var u := float(q[5])
 		var hi := float(q[6])
 		p.y += hi * thick * 0.0022
+		# em repouso ela arqueia de leve e a cauda desce; reta e baixa no canto do nariz, todo mundo parecia bravo
+		p.y += 0.0016 * (1.0 - smoothstep(0.0, 0.30, u)) + 0.0024 * sin(PI * pow(u, 0.8)) - 0.0010 * smoothstep(0.75, 1.0, u)
+		if u < 0.14 and rng.randf() > 0.35 + 4.0 * u:
+			continue                       # a cabeça da sobrancelha nasce rala, sem começo quadrado
 		var side := signf(p.x)
 		# no canto do nariz o fio sobe; no meio deita para fora; por cima ele desce e por baixo ele sobe
-		var ang := lerpf(1.30, -0.12, smoothstep(0.0, 0.42, u)) - 0.34 * hi * smoothstep(0.05, 0.30, u) - 0.22 * smoothstep(0.55, 1.0, u) + rng.randfn() * 0.10
+		var ang := lerpf(1.12, -0.08, smoothstep(0.0, 0.36, u)) - 0.34 * hi * smoothstep(0.05, 0.30, u) - 0.22 * smoothstep(0.55, 1.0, u) + rng.randfn() * 0.10
 		var d := Vector3(side * cos(ang), sin(ang), 0.0)
 		d = (d - n * d.dot(n)).normalized()
 		var len := rng.randf_range(0.0042, 0.0070) * lerpf(1.0, 0.70, smoothstep(0.55, 1.0, u)) * lerpf(0.75, 1.0, smoothstep(0.0, 0.12, u)) * (1.0 + 0.25 * thick)

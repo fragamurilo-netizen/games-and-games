@@ -264,6 +264,13 @@ static func target_weights(p: Dictionary, j: Dictionary) -> Dictionary:
 				out["breast/female-%s-averagemuscle-averageweight-%s-averagefirmness" % [ak, "maxcup" if bust > 0.0 else "mincup"]] = float(a[ak]) * absf(bust)
 	# genes de rosto e corpo
 	var genes: Dictionary = (j["f"] as Dictionary).duplicate()
+	# lábio de verdade tem uns 16 a 19 mm de altura fechado; o da malha base passa disso e parece borracha.
+	# O gene cheio continua cheio, só não dobra de tamanho.
+	# olho da malha base é pequeno para a cabeça: a fenda real tem uns 30 mm
+	genes["olhos_tam"] = float(genes.get("olhos_tam", 0.0)) * 0.8 + 0.34
+	for lip: String in ["labios", "labio_sup"]:
+		var lv := float(genes.get(lip, 0.0))
+		genes[lip] = (lv * 0.72 if lv > 0.0 else lv) - (0.30 if float(j["fem"]) > 0.5 else 0.14)
 	genes.merge(b)
 	for gene: String in _cfg.get("genes", {}):
 		if not genes.has(gene):
@@ -1412,6 +1419,10 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 			# Densidade da barba, sem tingir a pele nas pontas. A camada de
 			# pelos no material usa a coordenada do rosto em repouso.
 			c = c.lerp(tint, beard_k * 0.38)
+		if absf(P[i].y - mouth.y) < 0.022 and absf(P[i].x) < float(J.mouth_width):
+			# céu da boca, gengiva e bochecha por dentro: vermelho escuro, senão a boca aberta mostra pele
+			var inside := smoothstep(0.009, 0.016, mouth.z - P[i].z) * (1.0 - smoothstep(0.80, 1.0, absf(P[i].x) / float(J.mouth_width))) * (1.0 - smoothstep(0.014, 0.022, absf(P[i].y - mouth.y)))
+			c = c.lerp(Color(0.30, 0.10, 0.10), inside)
 		var bwv := []
 		for k in 4:
 			var w := _weights[i * 4 + k]
@@ -1466,9 +1477,9 @@ static func _mouth_corner(bwv: Array, p: Vector3, J: Dictionary) -> Array:
 	var m: Vector3 = J.mouth_c
 	var half: float = J.mouth_width
 	var side := 1.0 if p.x >= 0.0 else -1.0
-	var dx := (absf(p.x) - half) / (half * (0.62 if absf(p.x) < half else 0.75))
+	var dx := (absf(p.x) - half) / (half * (0.74 if absf(p.x) < half else 0.85))
 	var dy := (p.y - m.y) / (0.013 if p.y < m.y else 0.019)
-	var k := 0.9 * exp(-dx * dx * 1.1 - dy * dy)
+	var k := 0.64 * exp(-dx * dx * 1.1 - dy * dy)
 	if k < 0.04 or p.z < m.z - 0.055:
 		k = 0.0
 	var bone := Bn.BOCA_E if side > 0.0 else Bn.BOCA_D
@@ -1961,7 +1972,7 @@ static func _hair(o: Groom.Strips, skin: MO, P: PackedVector3Array, NS: PackedVe
 	var mouth_y := (J["mouth_c"] as Vector3).y
 	var own := float(int(lk.badge_code) % 97) / 96.0
 	var front := eye_y + (0.0560 + 0.006 * own + (0.002 if man else 0.0)) * k
-	var temple := (0.0085 + 0.007 * float(int(lk.badge_code) % 31) / 30.0 if man else 0.004) * k
+	var temple := (0.003 + 0.008 * pow(float(int(lk.badge_code) % 31) / 30.0, 2.0) if man else 0.002) * k
 	var side_y := eye_y - (0.010 if man else 0.002) * k
 	var nape := mouth_y - 0.006 * k
 	var cz := head.z + 0.01
@@ -1979,8 +1990,8 @@ static func _hair(o: Groom.Strips, skin: MO, P: PackedVector3Array, NS: PackedVe
 			continue
 		var az := absf(atan2(p.x - head.x, p.z - cz))
 		# testa arredondada, entrada na têmpora, costeleta na frente da orelha e nuca
-		var line := front + temple * exp(-pow((az - 0.62) / 0.20, 2.0)) - 0.002 * k * exp(-pow(az / 0.12, 2.0))
-		line = lerpf(line, side_y, smoothstep(0.80, 1.20, az))
+		var line := front + temple * exp(-pow((az - 0.56) / 0.17, 2.0)) - 0.002 * k * exp(-pow(az / 0.12, 2.0))
+		line = lerpf(line, side_y, smoothstep(0.70, 1.20, az))
 		line = lerpf(line, nape, smoothstep(1.85, 2.6, az))
 		var d := p.y - line
 		if ear.size() > r and ear[r] > 0.3:
@@ -1999,7 +2010,7 @@ static func _hair(o: Groom.Strips, skin: MO, P: PackedVector3Array, NS: PackedVe
 		var tone := root
 		if str(fx["tinta"]) != "luzes":
 			tone = Hair.tint(root, (lk["streaks"] as Color).darkened(0.35), fx, P[sv[r]], J)
-		skin.cols[r] = skin.cols[r].lerp(tone, smoothstep(0.0, 0.020, dist[r]) * 0.88)
+		skin.cols[r] = skin.cols[r].lerp(tone, smoothstep(-0.001, 0.010, dist[r]) * 0.90)
 		if skin.lay_top[r * 4] <= 0.0:
 			skin.lay_top[r * 4] = -(clampf(dist[r] / 0.04, -0.5, 0.5) + 0.5)
 	var h := Groom.Head.new()
@@ -2068,8 +2079,78 @@ static func _accessories(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J
 		(hp["arc"] as Array).append(Vector3(ex * cos(t), ey + (top_y + lift - ey) * sin(t), ez - 0.004))
 	hp["cup"] = Vector3(ex + 0.004, ey - 0.012, ez + 0.006)
 	hp["mouth"] = mouth + Vector3(0.028, -0.004, 0.02)
-	HumanBuilder.accessories_on(o, j, lk, g, V, torso, hp)
+	var plain := lk
+	if "brincos" in (lk["acc"] as Array) or "colar" in (lk["acc"] as Array):
+		plain = lk.duplicate()
+		plain["acc"] = (lk["acc"] as Array).filter(func(k: String) -> bool: return k not in ["brincos", "colar"])
+	HumanBuilder.accessories_on(o, j, plain, g, V, torso, hp)
+	if "colar" in (lk["acc"] as Array):
+		_necklace(o, V, torso, J, j, lk, not (fit["top"] as Dictionary).is_empty())
 	_jewels(o, P, J, lk, hp, eye_y)
+
+
+## Corrente fina deitada na base do pescoço. Em cada direção mede até onde a pele (ou a roupa) chega e sobe pelo
+## trapézio quando o ombro é largo demais: assim ela nunca vira um bambolê solto no ar.
+static func _necklace(o: MO, V: PackedVector3Array, torso: PackedInt32Array, J: Dictionary, j: Dictionary, lk: Dictionary, dressed: bool) -> void:
+	const N := 48
+	const BAND := 0.008
+	const ROWS := 26
+	var H := float(j["H"]) / 1.7
+	var neck: Vector3 = J["neck"]
+	var low := neck.y - 0.085 * H
+	var far := PackedFloat32Array()
+	far.resize(N * ROWS)
+	var ids := torso.duplicate()
+	for i in _parts["pele"]["v"] as PackedInt32Array:
+		if _region_of(i) in [0, 3]:
+			ids.append(i)
+	for i in ids:
+		var p := V[i]
+		var r := int((p.y - low) / BAND)
+		if r < 0 or r >= ROWS:
+			continue
+		var d := Vector2(p.x, p.z - neck.z)
+		var l := d.length()
+		if l > 0.17:
+			continue
+		var a := roundi(atan2(d.x, d.y) / TAU * N)
+		for da: int in [-1, 0, 1]:
+			var k := r * N + posmod(a + da, N)
+			far[k] = maxf(far[k], l)
+	var drop := (0.040 + 0.018 * float(int(lk.badge_code) % 13) / 12.0) * H
+	var rad := PackedFloat32Array()
+	var ys := PackedFloat32Array()
+	for k in N:
+		var c := cos(TAU * k / N)                       # 1 = frente, -1 = nuca
+		var y := lerpf(neck.y + 0.030 * H, neck.y - drop, pow(maxf(0.0, c * 0.5 + 0.5), 1.4))
+		var lim := lerpf(0.074, 0.125, smoothstep(0.35, 0.95, c)) * H
+		var got := 0.0
+		for turn in 14:
+			var r := clampi(int((y - low) / BAND), 0, ROWS - 1)
+			got = far[r * N + k]
+			if got < 0.02:
+				got = far[clampi(r + 1, 0, ROWS - 1) * N + k]
+			if got <= lim and got > 0.02:
+				break
+			y += 0.005
+		rad.append(clampf(got, 0.045, lim))
+		ys.append(y)
+	for turn in 3:                                      # a corrente é esticada pelo peso: sem degraus
+		var r0 := rad.duplicate()
+		var y0 := ys.duplicate()
+		for k in N:
+			rad[k] = maxf(r0[k] - 0.0015, (r0[posmod(k - 1, N)] + 2.0 * r0[k] + r0[(k + 1) % N]) * 0.25)
+			ys[k] = (y0[posmod(k - 1, N)] + 2.0 * y0[k] + y0[(k + 1) % N]) * 0.25
+	var pts: Array = []
+	for k in N + 1:
+		var a := TAU * (k % N) / N
+		pts.append(Vector3(sin(a) * (rad[k % N] + 0.0016), ys[k % N], neck.z + cos(a) * (rad[k % N] + 0.0016)))
+	var bw := [[Bn.PEITO, 0.7], [Bn.PESCOCO, 0.3]]
+	var metal: Color = lk["metal_col"]
+	HumanBuilder._tube(o, pts, 0.00085, metal, M_METAL, bw, 1.0, 5)
+	if int(lk.badge_code) % 3 != 0 and not dressed or int(lk.badge_code) % 3 == 1:
+		var tip: Vector3 = pts[0]
+		HumanBuilder._blob(o, tip + Vector3(0, -0.0065, 0.0008), Vector3(0.0036, 0.0052, 0.0014), metal.lightened(0.1), M_METAL, bw, 8, 16)
 
 
 ## Argola, alargador, piercings e gargantilha, medidos na pele deste corpo.
@@ -2080,6 +2161,15 @@ static func _jewels(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary,
 	var mouth: Vector3 = J["mouth_c"]
 	for s: int in [1, -1]:
 		var lobe: Vector3 = hp["lobe"][s]
+		if "brincos" in acc:
+			match int(lk.badge_code) % 3:
+				0:
+					_blob(o, lobe + Vector3(0.0008 * s, 0.0022, 0.0004), Vector3(0.0021, 0.0025, 0.0025), metal, M_METAL)
+				1:
+					_ring(o, lobe + Vector3(0.0006 * s, -0.0052, 0.0), 0.0072, 0.0007, Vector3(0, 0, 1), Vector3(0, 1, 0), metal, hb, TAU)
+				_:
+					_ring(o, lobe + Vector3(0.0006 * s, -0.0022, 0.0), 0.0038, 0.0004, Vector3(0, 0, 1), Vector3(0, 1, 0), metal, hb, TAU)
+					_blob(o, lobe + Vector3(0.0006 * s, -0.0112, 0.0), Vector3(0.0022, 0.0056, 0.0022), metal, M_METAL)
 		if "argola" in acc:
 			_ring(o, lobe + Vector3(0.001 * s, -0.0135, 0.0), 0.0145, 0.0011, Vector3(0, 0, 1), Vector3(0, 1, 0), metal, hb, TAU)
 		if "alargador" in acc:
@@ -2126,16 +2216,16 @@ static func _jewels(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary,
 
 static func _ring(o: MO, c: Vector3, rad: float, thick: float, u: Vector3, v: Vector3, col: Color, bw: Array, arc: float) -> void:
 	var pts: Array = []
-	for k in 19:
-		var a := arc * k / 18.0 + PI * 0.5
+	for k in 29:
+		var a := arc * k / 28.0 + PI * 0.5
 		pts.append(c + (u.normalized() * cos(a) + v.normalized() * sin(a)) * rad)
 	HumanBuilder._tube(o, pts, thick, col, HumanBuilder.M_METAL, bw, 1.0, 6)
 
 
 ## Cada triângulo vira quatro (pontos médios compartilhados entre vizinhos).
 static func _blob(o: MO, c: Vector3, r: Vector3, col: Color, mat: int) -> void:
-	var rows := 7
-	var segs := 12
+	var rows := 9
+	var segs := 18
 	var base := o.verts.size()
 	for a in rows + 1:
 		var th := PI * a / rows
@@ -2170,28 +2260,28 @@ static func _glasses(o: MO, J: Dictionary, j: Dictionary, lk: Dictionary) -> voi
 	var front := maxf(el.z, er.z) + 0.03
 	var width := clampf(el.distance_to(er) * 0.395, 0.021, 0.027)
 	var height := width * (0.8 if sun else 0.67)
-	var radius := 0.0021 if sun else 0.0015
+	var radius := 0.0014 if sun else 0.0010
 	var exponent := 0.76
 	if kind == "quadrado":
 		exponent = 0.45
-		radius = 0.0022
+		radius = 0.0015
 		height = width * 0.73
 	elif kind == "redondo":
 		exponent = 1.0
 		width *= 0.87
 		height = width
-		radius = 0.0012
+		radius = 0.0007
 	var bridge: Array = []
 	for side: int in [1, -1]:
 		var eye := el if side == 1 else er
 		var center := Vector3(eye.x, eye.y - 0.003, front)
 		var rim := []
-		for k in 25:
-			var a := TAU * float(k) / 24.0
+		for k in 41:
+			var a := TAU * float(k) / 40.0
 			var x := signf(cos(a)) * pow(absf(cos(a)), exponent)
 			var y := signf(sin(a)) * pow(absf(sin(a)), exponent)
 			rim.append(center + Vector3(x * width, y * height, -0.002 * x * x))
-		HumanBuilder._tube(o, rim, radius, col, M_METAL, hb, 1.0, 6)
+		HumanBuilder._tube(o, rim, radius, col, M_METAL, hb, 1.0, 8)
 		if sun:
 			HumanBuilder._blob(o, center, Vector3(width, height, 0.002), Color("1e2736"), M_METAL, hb, 5, 16)
 		bridge.append(center + Vector3(-side * width, 0.004, -0.002))
@@ -2199,6 +2289,6 @@ static func _glasses(o: MO, J: Dictionary, j: Dictionary, lk: Dictionary) -> voi
 		var temple := eye + Vector3(side * 0.043, 0.007, -0.056) * float(j.H) / 1.7
 		HumanBuilder._tube(o, [hinge, hinge + Vector3(side * 0.007, 0, -0.003), temple,
 			temple + Vector3(0, -0.011, -0.018)], radius, col, M_METAL, hb, 1.25, 6)
-		HumanBuilder._box(o, hinge, Vector3(0.0023, 0.0013, 0.002), metal, M_METAL, hb)
+		HumanBuilder._box(o, hinge, Vector3(0.0014, 0.0011, 0.0014), metal, M_METAL, hb)
 	var peak := (bridge[0] as Vector3).lerp(bridge[1], 0.5) + Vector3(0, 0.003, 0.003)
 	HumanBuilder._tube(o, [bridge[0], peak, bridge[1]], radius, col, M_METAL, hb)

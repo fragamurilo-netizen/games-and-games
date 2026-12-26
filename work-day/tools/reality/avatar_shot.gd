@@ -33,6 +33,18 @@ func _ready() -> void:
 			args[a.substr(2).get_slice("=", 0)] = a.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(args["out"])
 	Wardrobe.data()
+	# --folha=close,elenco,corpos tira várias numa abertura só (as de palco ficam por último)
+	for kind: String in str(args["folha"]).split(","):
+		args["folha"] = kind
+		await _one()
+	print("pronto em ", Time.get_ticks_msec(), " ms")
+	Leave.close(get_tree())
+
+
+func _one() -> void:
+	for old in get_children():
+		old.queue_free()
+	world = null
 	match str(args["folha"]):
 		"rostos", "elenco":
 			await _faces()
@@ -50,8 +62,6 @@ func _ready() -> void:
 			await _bedside(str(args["folha"]))
 		_:
 			await _stage()
-	print("pronto em ", Time.get_ticks_msec(), " ms")
-	Leave.close(get_tree())
 
 
 func _cast(n: int) -> Array:
@@ -133,11 +143,18 @@ func _shots(list: Array, cell: Vector2i, cols: int, name_: String, zoom := 1.0) 
 
 func _close() -> void:
 	## Só o rosto, grande: é aqui que se vê se a pele, o olho e o cabelo convencem.
-	var ps := _people(12)
+	## --de=6 começa em outra pessoa; --quem=0,4 só essas; --humor=neutro põe todo mundo na mesma expressão.
+	var from := int(args.get("de", "0"))
+	var ps := _people(from + 6)
+	var only: PackedStringArray = str(args.get("quem", "")).split(",", false)
 	var list: Array = []
 	for i in 6:
+		if not only.is_empty() and str(i) not in only:
+			continue
 		var m: Array = [["neutro", 0.0], ["felicidade", 0.9], ["tristeza", 1.0], ["raiva", 1.0], ["medo", 0.9], ["euforia", 1.0]][i]
-		list.append([ps[i], str(i), m[0], m[1]])
+		if args.has("humor"):
+			m = [args["humor"], 0.9]
+		list.append([ps[from + i], str(i), m[0], m[1]])
 	await _shots(list, Vector2i(640, 720), 3, "close", 0.62)
 
 
