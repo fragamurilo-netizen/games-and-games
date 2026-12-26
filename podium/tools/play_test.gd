@@ -18,6 +18,8 @@ func _ready() -> void:
 		if "=" in s:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
 	TvCam.mode = int(a.get("cam", 0))
+	if a.has("q"):
+		Gfx.apply(int(a["q"]))      # 0 a 4: fotos em sequência saem muito mais depressa com menos qualidade
 	if OS.get_cmdline_user_args().has("--sem3d"):
 		# só o placar, sobre um fundo liso: rápido, para conferir muitas provas
 		get_viewport().disable_3d = true

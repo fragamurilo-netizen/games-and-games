@@ -610,12 +610,29 @@ func _pose() -> void:
 		var pb := fposmod(ph + 0.55, 1.0)
 		fr += Vector3(0, maxf(0, sin(pa * TAU)) * amp * 0.45, -cos(pa * TAU) * amp)
 		fl += Vector3(0, maxf(0, sin(pb * TAU)) * amp * 0.45, -cos(pb * TAU) * amp)
-		r["fr"] = fr
-		r["fl"] = fl
-		r["hip"] = (r["hip"] as Vector3) + Vector3(0, sin(t * 5.0 + i * 2) * 0.008, 0)
 		var hs := a.hip_h / 0.95
+		if not f.has("pernas"):
+			f["pernas"] = Pernas.new(5 + i * 13)
+		var L: Pernas = f["pernas"]
+		if f["st"] in ["afundo", "flecha"]:
+			r["fr"] = fr
+			r["fl"] = fl
+			L.solta()
 		for n: String in ["hip", "hr", "fl", "fr"]:
 			r[n] = (r[n] as Vector3) * hs
+		if not f["st"] in ["afundo", "flecha"] and draw_anim:
+			# marcha e rompe com o pé preso ao chão: na frente vai o da frente, para trás sai o de trás
+			if not L.ligado():
+				L.comeca(a)
+			L.salto = 0.017 if st == "luta" else 0.006
+			L.hz = 2.15
+			L.passo(1.0 / 60.0, a.global_transform, Vector3(f["v"], 0, 0), r["fl"], r["fr"], r.get("flf", Vector3(0.9, 0, 0.2)), r.get("frf", Vector3(0, 0, 1)))
+			var inv := a.global_transform.affine_inverse()
+			r["fl"] = L.pe(0, inv)
+			r["fr"] = L.pe(1, inv)
+			r["flf"] = L.ponta(0, inv)
+			r["frf"] = L.ponta(1, inv)
+			r["hip"] = (r["hip"] as Vector3) + L.quadril
 		a.set_rig(r, 0.05)
 		var w3: Node3D = a.get_meta("arma")
 		if f["st"] == "presa":

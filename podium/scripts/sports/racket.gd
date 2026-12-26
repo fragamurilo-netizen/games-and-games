@@ -2132,7 +2132,7 @@ func _pose(dt: float) -> void:
 				if (ct as Vector3).length() > 3.0:
 					ct = null
 			var r := Strokes.one(a, keys, f["k"], ct, float(c["L"]))
-			_steps(f, r, v, dt, a, 0.6)
+			_base(i, f, r, v, dt, a, 0.0)
 			a.set_rig(r, 0.10)
 		elif st != "rali" and sp > 0.45 and (f["p"] as Vector3).distance_to(f.get("lugar", f["p"])) > (0.0 if st != "saque" else 0.9):
 			# entre os pontos: anda de frente para onde vai, raquete baixa
@@ -2140,11 +2140,13 @@ func _pose(dt: float) -> void:
 			a.guard_w = move_toward(a.guard_w, 0.0, dt * 3.0)
 			a.crouch = 0.0
 			a.drive(v, v, 0.0)
+			_solta_base(f)
 		elif sp > 2.5:
 			var want := atan2(v.x, v.z) - base
 			# de costas para a rede só quando corre para trás de verdade
 			f["yaw"] = lerp_angle(float(f["yaw"]), wrapf(want, -PI, PI), 1.0 - exp(-dt * 12.0))
 			a.run_at(sp)
+			_solta_base(f)
 		else:
 			f["yaw"] = lerp_angle(float(f["yaw"]), 0.0, 1.0 - exp(-dt * (12.0 if st == "rali" else 4.5)))
 			var r := Strokes.one(a, Strokes.FOREHAND, 0.0)
@@ -2160,25 +2162,61 @@ func _pose(dt: float) -> void:
 				a.guard_w = 0.9
 				a.crouch = 0.05
 				a.drive(v, v, 0.0)
+				_solta_base(f)
 			else:
-				_steps(f, r, v, dt, a, 1.0)
+				if kind == "tenis" and st == "saque" and i == server and sp < 0.3:
+					# quem saca espera de lado para a rede, como vai sacar
+					r = Strokes.one(a, Strokes.SERVE, 0.0)
+					r["hip"] = (r["hip"] as Vector3) + Vector3(0, 0.055, 0)
+					var u := _quica()
+					if u >= 0.0:
+						# a mão empurra a bola para baixo e espera por ela na altura da cintura; o tronco se debruça
+						r["spine"] = Vector3(24, -10, 0)
+						r["head"] = Vector3(2, 40, 0)
+						r["hl"] = Vector3(0.20, 0.84 + 0.10 * cos(u * TAU), 0.44)
+						r["hr"] = Vector3(-0.20, 0.92, 0.30)
+				_base(i, f, r, v, dt, a, 1.0)
 				a.set_rig(r, 0.18)
 		a.grip = [0.4, 1.0]
 		# os olhos acompanham a bola (ou a peteca) durante o jogo
 		a.look = ball.global_position if ball != null and ball.visible and ball.is_inside_tree() and a.global_position.distance_to(ball.global_position) > 0.7 else null
 
 
-## Passos laterais curtos enquanto se ajusta.
-func _steps(f: Dictionary, r: Dictionary, v: Vector3, dt: float, a: Athlete, k: float) -> void:
-	var lv3 := a.basis.inverse() * v
-	var sp := Vector2(lv3.x, lv3.z).length()
-	f["ph"] = float(f["ph"]) + dt * (1.2 + sp * 1.5)
-	var ph := float(f["ph"]) * TAU
-	var am := clampf(sp / 2.0, 0.0, 1.0) * k
-	var d := Vector3(lv3.x, 0, lv3.z).normalized() * 0.16 * am if sp > 0.1 else Vector3.ZERO
-	r["fl"] = (r["fl"] as Vector3) + d * cos(ph) + Vector3(0, maxf(0, sin(ph)) * 0.09 * am, 0)
-	r["fr"] = (r["fr"] as Vector3) - d * cos(ph) + Vector3(0, maxf(0, -sin(ph)) * 0.09 * am, 0)
-	r["hip"] = (r["hip"] as Vector3) + Vector3(0, sin(t * 6.0) * 0.012 * (1.0 - am), 0)
+## Pés presos ao chão com passos de verdade, e o corpo vivo enquanto a bola vem: saltita, troca o peso, ajeita a base.
+func _base(i: int, f: Dictionary, r: Dictionary, v: Vector3, dt: float, a: Athlete, k: float) -> void:
+	if not f.has("pernas"):
+		f["pernas"] = Pernas.new(11 + i * 17)
+	var L: Pernas = f["pernas"]
+	if not L.ligado():
+		L.comeca(a)
+	var tenso := 1.0 if st == "rali" or st == "saque" and serve_u > -0.5 else 0.35
+	L.salto = float({"tenis": 0.027, "badminton": 0.034, "squash": 0.016, "mesa": 0.020}[kind]) * k * tenso
+	L.hz = float({"tenis": 1.75, "badminton": 2.0, "squash": 1.6, "mesa": 2.2}[kind]) * lerpf(0.72, 1.0, tenso)
+	L.passo(dt, a.global_transform, v, r["fl"], r["fr"], r.get("flf", Vector3(0.2, 0, 1)), r.get("frf", Vector3(-0.2, 0, 1)))
+	var inv := a.global_transform.affine_inverse()
+	for s in 2:
+		r["fl" if s == 0 else "fr"] = L.pe(s, inv)
+		r["flf" if s == 0 else "frf"] = L.ponta(s, inv)
+	r["hip"] = (r["hip"] as Vector3) + L.quadril * (0.35 + 0.65 * k)
+	if k > 0.5:
+		# os braços têm peso: sobem e descem um pouco atrás do corpo
+		f["arm_y"] = lerpf(float(f.get("arm_y", 0.0)), L.quadril.y, 1.0 - exp(-dt * 11.0))
+		f["arm_x"] = lerpf(float(f.get("arm_x", 0.0)), L.quadril.x, 1.0 - exp(-dt * 6.0))
+		for h: String in ["hl", "hr"]:
+			if r.has(h):
+				r[h] = (r[h] as Vector3) + Vector3(float(f["arm_x"]) * 1.3, float(f["arm_y"]) * 1.5, 0)
+
+
+func _solta_base(f: Dictionary) -> void:
+	if f.has("pernas"):
+		(f["pernas"] as Pernas).solta()
+
+
+## Tênis: quem saca quica a bola enquanto espera, já na marca. Fase do quique (0 na mão, meio no chão) ou -1.
+func _quica() -> float:
+	if kind != "tenis" or st != "saque" or serve_u >= 0.0 or (F[server]["v"] as Vector3).length() > 0.3 or (F[server]["p"] as Vector3).distance_to(F[server].get("lugar", F[server]["p"])) > 0.32:
+		return -1.0
+	return fposmod(st_t / 0.54, 1.0)
 
 
 func _ball_draw() -> void:
@@ -2188,16 +2226,10 @@ func _ball_draw() -> void:
 		if serve_u < 0.0:
 			var na_mao := a.palm(0) + Vector3(0, 0.04, 0)
 			ball.position = na_mao
-			if kind == "tenis" and _na_marca() and (f["v"] as Vector3).length() < 0.3:
-				# quica a bola antes de sacar, cada um no seu ritmo
-				var u := fposmod((st_t - float(f.get("chegou", st_t))) / 0.52, 1.0)
-				ball.position.y = lerpf(na_mao.y, float(BALL_R[kind]), sin(u * PI) if u < 1.0 else 0.0)
-				if not f.has("chegou"):
-					f["chegou"] = st_t
-			else:
-				f.erase("chegou")
+			var u := _quica()
+			if u >= 0.0:
+				ball.position.y = lerpf(na_mao.y, float(BALL_R[kind]), sin(u * PI))
 		else:
-			f.erase("chegou")
 			var hp := _hit_point(server)
 			var h := a.palm(0) + Vector3(0, 0.04, 0)
 			var u := clampf(serve_u, 0, 1.2)

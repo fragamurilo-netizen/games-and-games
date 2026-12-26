@@ -274,6 +274,48 @@ func _place() -> void:
 			continue
 		var d: Vector3 = (o["pos"] as Vector3) - (f["pos"] as Vector3)
 		a.rotation.y = lerp_angle(a.rotation.y, atan2(d.x, d.z), 0.35)
+		if draw_anim:
+			_pernas(i, a, f)
+
+
+## Base de lutador: mão e pé esquerdos na frente, pé de trás aberto e com o calcanhar solto. Vale para tudo menos o chute.
+func _pernas(i: int, a: Athlete, f: Dictionary) -> void:
+	if not f.has("pernas"):
+		f["pernas"] = Pernas.new(7 + i * 31)
+		f["pw"] = 0.0
+	var L: Pernas = f["pernas"]
+	var chute: bool = f["st"] == "golpe" and str(AT[f["k"]]["l"]).begins_with("pe")
+	var quer := 0.0 if chute or not st in ["luta", "kalyeo", "espera"] or a.clip == "parado" or not f["st"] in ["livre", "golpe", "esquiva", "dor"] else 1.0
+	f["pw"] = move_toward(float(f["pw"]), quer, 5.5 / 60.0)
+	if quer <= 0.0 and float(f["pw"]) <= 0.0:
+		L.solta()
+		return
+	if quer > 0.0 and not L.ligado():
+		L.comeca(a)
+	var u := a.hip_h / 0.94
+	var cansa := 1.0 - float(f["sta"]) / 100.0
+	var solto: bool = f["st"] == "livre" and not f["gd"]
+	L.salto = ((0.034 if tkd else 0.015) * (1.0 if solto else 0.35)) * lerpf(1.0, 0.45, cansa)
+	L.hz = (2.35 if tkd else 1.75) * lerpf(1.0, 0.8, cansa) * (1.0 + 0.05 * i)
+	var soco: bool = f["st"] == "golpe"
+	# no direto o calcanhar de trás gira para fora e empurra
+	var gira := 0.0
+	if soco and str(AT[f["k"]]["l"]) == "mao_d":
+		gira = sin(clampf(float(f["t"]) / 0.5, 0.0, 1.0) * PI)
+	L.passo(1.0 / 60.0, a.global_transform, (f["vel"] as Vector3) if f["st"] == "livre" else Vector3.ZERO,
+		Vector3(0.15, 0.092, 0.25) * u, Vector3(-0.17, 0.118 + 0.03 * gira, -0.25) * u,
+		Vector3(-0.28, 0.0, 1.0), Vector3(-0.72 + 0.62 * gira, -0.30 - 0.25 * gira, 0.85))
+	var inv := a.global_transform.affine_inverse()
+	var w := smoothstep(0.0, 1.0, float(f["pw"]))
+	var ik := a.ik.duplicate()
+	# no chute a perna que bate sai na frente; o pé de apoio larga o chão por último
+	ik["pe_e"] = L.alvo(0, inv, 1.0 if quer > 0.0 else w)
+	ik["pe_d"] = L.alvo(1, inv, 1.0 if quer > 0.0 else w * w)
+	a.ik = ik
+	if f["st"] == "livre":
+		a.hip_offset = (L.quadril + Vector3(0, -0.055 * u, 0.0)) * w
+	elif f["st"] in ["golpe", "dor"]:
+		a.hip_offset = Vector3(L.quadril.x, minf(a.hip_offset.y, -0.055 * u * w), L.quadril.z)
 
 
 func _intro_cam(u: float) -> void:

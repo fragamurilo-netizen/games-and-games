@@ -2658,6 +2658,13 @@ func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVecto
 	var pole: Vector3
 	if g.has("polo"):
 		pole = g["polo"]
+		var pw := float(g.get("polo_w", 1.0))
+		if pw < 1.0:
+			# entra no joelho pedido aos poucos, a partir do que o movimento já fazia
+			var nat := (P[b] - S) - dir * (P[b] - S).dot(dir)
+			pole = pole - dir * pole.dot(dir)
+			if nat.length_squared() > 0.0009 and pole.length_squared() > 1e-6:
+				pole = nat.normalized().slerp(pole.normalized(), pw)
 	else:
 		pole = (P[b] - S) - dir * (P[b] - S).dot(dir)
 		if pole.length() < 0.02:
