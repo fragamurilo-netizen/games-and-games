@@ -634,7 +634,7 @@ func _tick(dt: float) -> void:
 					bp.z = 0.11 * side
 					pv.z *= -0.13
 					pv.y *= 0.64
-			if st_t > 1.7:
+			if st_t > 1.5:
 				_after_point()
 	if sand != null:
 		sand.track(ath, dt)

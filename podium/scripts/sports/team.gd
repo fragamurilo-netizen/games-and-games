@@ -72,6 +72,7 @@ const REG := {
 ## Distância da bola (m) em que cada um volta à guarda. Mais longe que isso, o atleta fica à vontade (Vida).
 const PERTO := {"futebol": 19.0, "handebol": 8.0, "basquete": 9.0, "3x3": 8.5, "rugby": 13.0, "flag": 12.0, "futsal": 8.5, "areia": 9.5}
 var vida: Vida
+var _pico := 0.0
 const Five := preload("res://scripts/sports/five_a_side.gd")
 var pitch := "campo"
 var beach_sand: Sand
@@ -810,6 +811,9 @@ func _tick(dt: float) -> void:
 			return
 	if own == null and st != "parada":
 		_free_ball(dt)
+	if draw_anim:
+		# velocidade do chute no pé, para o cartão do gol: na rede a bola já perdeu metade
+		_pico = maxf(_pico, bv.length()) if own == null and st == "jogo" else (_pico if st == "gol" else 0.0)
 	if draw_anim and kind != "polo":
 		if vida == null:
 			vida = Vida.new(int(rng.seed) & 0xffff)
@@ -1742,7 +1746,7 @@ func _goal_in(s: int) -> void:
 	var auto: bool = last != null and last.data["s"] != s
 	var who_p: Dictionary = last.a.info if last != null else P()
 	note("gol %d (%d a %d)" % [s, pts[0], pts[1]])
-	arte.gol(s, who_p, _clock().get_slice(":", 0).lstrip("0") + "'", bv.length(), auto)
+	arte.gol(s, who_p, _clock().get_slice(":", 0).lstrip("0") + "'", maxf(_pico, bv.length()), auto)
 	hud.say("GOL!", "%s · %s" % ["Contra" if auto else str(who_p.get("sobrenome", "")), name_of(P() if s == 0 else foe_p())], Hud.GOLD if s == 0 else Hud.CORAL, 2.8)
 	Sfx.play("rede")
 	if s == 0:

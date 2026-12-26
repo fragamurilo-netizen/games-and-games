@@ -10,7 +10,7 @@ extends RefCounted
 ## Gesto base (solo, trave, saídas): aperte {a} no anel (impulso), segure (grupa, gira ou abre o espacate) e solte
 ## quando a barra chegar ao dourado. O erro em segundos vira cravada, passo, mãos no chão ou queda.
 
-const BASE := {"solo": 3.0, "trave": 3.2, "barra": 3.5, "paralelas": 3.5, "fita": 3.0, "nado": 2.6}
+const BASE := {"solo": 3.0, "trave": 3.2, "barra": 2.5, "paralelas": 2.72, "fita": 3.0, "nado": 2.6}
 const DED := [0.0, 0.1, 0.3, 0.5, 1.0]
 const TH := [0.045, 0.095, 0.16, 0.24]
 const GRADE := ["CRAVOU", "PASSO PEQUENO", "PASSO GRANDE", "MÃOS NO CHÃO", "QUEDA"]
@@ -107,6 +107,14 @@ const SLOTS := {
 			["Contramovimento carpado", 0.4, 1.1, {"Tf": 0.62, "req": 0.3, "p": "car"}],
 			["Mortal à frente com retomada", 0.6, 0.92, {"Tf": 0.68, "req": 0.5, "p": "duplo", "um": 1}],
 			["Duplo mortal com pirueta sobre a barra", 0.9, 0.7, {"Tf": 0.8, "req": 0.7, "p": "duplo", "tw": 360.0}]]],
+		["Pegada cubital", "pir", [
+			["Gigante cubital", 0.2, 1.2, {"tw": 180.0, "req": 0.15}],
+			["Gigante cubital com pirueta", 0.3, 1.0, {"tw": 360.0, "req": 0.25}],
+			["Gigante cubital com dupla pirueta", 0.5, 0.78, {"tw": 720.0, "req": 0.38}]]],
+		["3ª largada", "larg", [
+			["Contramovimento afastado com meia-volta", 0.4, 1.1, {"Tf": 0.62, "req": 0.3, "p": "afa", "tw": 180.0}],
+			["Contramovimento esticado com pirueta", 0.5, 0.95, {"Tf": 0.68, "req": 0.45, "p": "est", "tw": 360.0}],
+			["Duplo mortal carpado sobre a barra", 0.8, 0.75, {"Tf": 0.78, "req": 0.66, "p": "duplo"}]]],
 		["Saída", "said", [
 			["Duplo esticado", 0.3, 1.15, {"need": 720.0, "T": 1.05, "sh": "est", "req": 0.3}],
 			["Duplo esticado com pirueta", 0.5, 0.95, {"need": 720.0, "T": 1.1, "sh": "est", "tw": 360.0, "req": 0.45}],
@@ -125,6 +133,14 @@ const SLOTS := {
 			["Contramovimento afastado", 0.4, 1.15, {"Tf": 0.62, "req": 0.3, "p": "afa"}],
 			["Contramovimento carpado", 0.5, 1.0, {"Tf": 0.64, "req": 0.45, "p": "car"}],
 			["Mortal à frente com retomada", 0.7, 0.8, {"Tf": 0.7, "req": 0.6, "p": "duplo", "um": 1}]]],
+		["Pirueta na parada de mãos", "pir", [
+			["Gigante com meia pirueta", 0.2, 1.2, {"tw": 180.0, "req": 0.15}],
+			["Gigante com pirueta", 0.3, 1.0, {"tw": 360.0, "req": 0.25}],
+			["Gigante com pirueta e meia", 0.5, 0.8, {"tw": 540.0, "req": 0.35}]]],
+		["2ª largada", "larg", [
+			["Contramovimento carpado com meia-volta", 0.4, 1.1, {"Tf": 0.62, "req": 0.3, "p": "car", "tw": 180.0}],
+			["Contramovimento esticado", 0.5, 0.98, {"Tf": 0.66, "req": 0.45, "p": "est"}],
+			["Mortal afastado com retomada", 0.7, 0.78, {"Tf": 0.7, "req": 0.6, "p": "duplo", "um": 1}]]],
 		["Saída", "said", [
 			["Duplo grupado", 0.3, 1.15, {"need": 720.0, "T": 1.0, "sh": "gru", "req": 0.3}],
 			["Duplo carpado", 0.5, 0.95, {"need": 720.0, "T": 1.05, "sh": "car", "req": 0.45}],
