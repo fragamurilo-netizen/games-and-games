@@ -12,6 +12,7 @@ uniform float freckles = 0.0;       // sardas nas maçãs e no nariz
 uniform float stubble = 0.0;        // barba por fazer
 uniform vec4 moles = vec4(9.0);     // duas pintas: (x, y) e (x, y) em metros a partir do meio dos olhos
 uniform float shod = 0.0;
+uniform float sand_amount = 0.0;
 // marcas e acessórios pintados na pele (Extras): tatuagens, mangas de compressão, munhequeiras, fitas e faixa de cabeça
 uniform ivec4 tattoo = ivec4(0);    // estilo no braço esquerdo, no direito, na panturrilha e no pescoço (0 = sem)
 uniform float tattoo_seed = 0.0;
@@ -123,6 +124,7 @@ vec2 droplets(vec2 p, float amount, float px) {
 uniform vec2 folgas = vec2(0.0);    // folga da camisa e do calção
 
 #include "athlete_accessories.gdshaderinc"
+#include "extremidades.gdshaderinc"
 
 // Marcas ancoradas à pele de repouso. A celulite produz sombra rasante,
 // sem pintar pontos escuros. O filtro retira detalhes menores que um pixel.
@@ -197,7 +199,7 @@ void fragment() {
 	c = mix(c, lip_col * vec3(0.98, 0.75, 0.81), COLOR.r * 0.89);
 	float lipm = COLOR.r;
 	float goela = COLOR.g * hw;
-	c = mix(c, mix(c, vec3(0.9, 0.72, 0.66), 0.45), COLOR.g * (1.0 - hw));
+
 	float hs = noise2(skin_uv * 900.0);
 	// raiz do cabelo: escura e fosca, porque os fios fazem sombra nela
 	float raiz = clamp(smoothstep(0.025, 0.89, COLOR.b + (hs - 0.5) * 1.84 * COLOR.b * (1.0 - COLOR.b)) * scalp, 0.0, 1.0);
@@ -333,22 +335,14 @@ void fragment() {
 		// Unhas acetinadas e sulcos junto à cutícula. A máscara é a da
 		// própria mão ou pé e não atravessa luvas, meias nem o uniforme.
 		if (abs(c1.w) > 0.35 && hw < 0.01) {
-			float nail = smoothstep(0.27, 0.90, COLOR.g);
-			float edge = 4.0 * nail * (1.0 - nail);
-			float joint = smoothstep(0.02, 0.60, -curva) * smoothstep(0.39, 0.82, abs(c1.w));
-			float pad = smoothstep(0.55, 0.92, rel.b) * (0.4 + 0.6 * fi.b);
-			// Nós dos dedos e leito da unha ficam mais pálidos ao
-			// fechar a mão. Nos pés, o impulso pressiona os dedos.
 			vec2 pressure = c1.w > 0.0 ? pegada.xy : pegada.zw;
-			float grip_load = lft ? pressure.x : pressure.y;
-			c *= 1.0 - vec3(0.10, 0.14, 0.17) * (joint + 0.68 * edge);
-			c *= 1.0 + vec3(0.085, 0.013, -0.012) * pad;
-			c = mix(c, c * vec3(1.09, 0.92, 0.92) + vec3(0.032, 0.020, 0.019), nail);
-			float pale = grip_load * (0.11 * nail + 0.054 * smoothstep(0.08, 0.41, curva));
-			c = mix(c, c * vec3(1.04, 1.17, 1.18) + vec3(0.26, 0.23, 0.20), pale);
-			rough = mix(rough + 0.04 * joint, 0.32 + 0.060 * fi.b, nail);
-			NORMAL = sobe(NORMAL, VERTEX, 0.00028 * nail - 0.00011 * edge);
-			shield *= 1.0 - 0.75 * nail;
+			float grip = lft ? pressure.x : pressure.y;
+			float height = fingertips(c, rough, grip, px, curva, COLOR.g);
+			if (c1.w > 0.0) {
+				height += palm(c, grip, px);
+			}
+			NORMAL = sobe(NORMAL, VERTEX, height);
+			shield *= 1.0 - 0.73 * COLOR.g;
 		}
 		if (hw > 0.0) {
 			float hx = abs(c0.x) * face_dims.x;
@@ -506,6 +500,10 @@ void fragment() {
 			c += vec3(0.11, 0.126, 0.138) * sky * (bead + 0.24 * track);
 		}
 		c *= 1.0 - 0.10 * brilho;
+		if (sand_amount > 0.001 && hw < 0.01) {
+			float sand_h = beach_contact(c, rough, brilho, water, px);
+			NORMAL = sobe(NORMAL, VERTEX, sand_h);
+		}
 	}
 	if (goela > 0.0) {
 		// por dentro da boca: mucosa escura e úmida

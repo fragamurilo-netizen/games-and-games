@@ -25,6 +25,8 @@ const PLANS := {
 const RED := Color("#d8303a")
 const BLUE := Color("#2a5ad0")
 
+const RingRopes := preload("res://scripts/venue/ring_ropes.gd")
+var ropes: RingRopes
 var tkd := false
 var AT: Dictionary = BOX
 var F: Array = []
@@ -137,22 +139,18 @@ func _ring() -> void:
 		var q: Vector3 = P4[(i + 1) % 4]
 		var d: Vector3 = (q - (P4[i] as Vector3)).normalized()
 		for k in 4:
-			var y := 1.30 + k * 0.30
+			var y := RingRopes.Y0 + k * RingRopes.STEP
 			var a0: Vector3 = (P4[i] as Vector3) * 0.95 + Vector3(0, y, 0)
 			var a1: Vector3 = q * 0.95 + Vector3(0, y, 0)
-			b.color([RED, Color("#f4f4f4"), BLUE, Color("#f4f4f4")][k], 0.6)
-			b.cyl(a0 + d * 0.32, a1 - d * 0.32, 0.02, 8)
 			# tensores: esticador de metal e gancho no poste
 			b.color(Color("#b9bec9"), 0.3)
-			b.cyl(a0, a0 + d * 0.32, 0.012, 6)
-			b.cyl(a1 - d * 0.32, a1, 0.012, 6)
+			b.cyl(a0, a0 + d * RingRopes.SCREW, 0.012, 6)
+			b.cyl(a1 - d * RingRopes.SCREW, a1, 0.012, 6)
 			b.cyl(a0 + d * 0.12, a0 + d * 0.26, 0.026, 8)
 			b.cyl(a1 - d * 0.26, a1 - d * 0.12, 0.026, 8)
-		# espaçadores verticais que unem as quatro cordas
-		b.color(Color("#f4f4f4"), 0.7)
-		for u: float in [0.33, 0.67]:
-			var m: Vector3 = ((P4[i] as Vector3) * 0.95).lerp(q * 0.95, u)
-			b.box(m + Vector3(0, 1.75, 0), Vector3(0.035, 0.94, 0.035))
+	ropes = RingRopes.new()
+	ropes.setup(P4, cs)
+	add_child(ropes)
 	# degraus nos cantos vermelho e azul e no canto neutro de trás
 	Props.steps(b, Props.xf(Vector3(-3.8, 0, 2.7), -90.0), 1.1, 0.9, 5, RED.darkened(0.45))
 	Props.steps(b, Props.xf(Vector3(3.8, 0, -2.7), 90.0), 1.1, 0.9, 5, BLUE.darkened(0.45))
@@ -171,6 +169,15 @@ func _ring() -> void:
 		n.visible = false
 		add_child(n)
 		stools.append(n)
+
+
+func replay_surface() -> PackedVector3Array:
+	return ropes.snapshot() if ropes != null and not tkd else PackedVector3Array()
+
+
+func display_surface(samples: PackedVector3Array) -> void:
+	if ropes != null and not tkd:
+		ropes.display(samples)
 
 
 func _corner(i: int) -> Vector3:
@@ -356,6 +363,10 @@ func _tick(dt: float) -> void:
 			for i in 2:
 				_step_f(i, dt)
 	_place()
+	if ropes != null and draw_anim:
+		for f: Dictionary in F:
+			ropes.follow(f["a"])
+		ropes.advance(dt)
 	_ref(dt)
 	_cams()
 	board_t -= dt
@@ -766,7 +777,11 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		# o corpo de quem leva cede na direção do golpe; no gancho e no cruzado a cabeça também gira
 		var side := 1.0 if str(m["l"]).ends_with("_e") else -1.0
 		var turn := side * (0.9 if str(m.get("kind", "")) in ["gancho", "giro"] else 0.25)
-		oa.shove(oa.global_position - (F[i]["a"] as Athlete).global_position, clampf(float(m["dmg"]) * pw / 8.0, 0.25, 1.5) * (1.0 if full else 0.35), 1.0 if high else 0.35, turn)
+		var direction := oa.global_position - (F[i]["a"] as Athlete).global_position
+		var force := clampf(float(m["dmg"]) * pw / 8.0, 0.25, 1.5) * (1.0 if full else 0.35)
+		oa.shove(direction, force, 1.0 if high else 0.35, turn)
+		if ropes != null:
+			ropes.impact(oa, direction.normalized() * force * 3.75, high)
 	# no taekwondo quem acerta primeiro corta o chute que o outro ainda não soltou
 	if full and o["st"] != "golpe" or full and float(m["dmg"]) * pw > 6.5 or full and tkd and not o["hit"]:
 		o["st"] = "dor"

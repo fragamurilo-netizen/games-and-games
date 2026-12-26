@@ -27,15 +27,20 @@ var _dyn: Array = []               # os que já se moveram; a posição na lista
 var _dyn0: Array = []              # onde estavam antes do primeiro movimento
 var _mdyn: Array = []
 var _sks: Array = []
+var _nets: Array = []
+var _active_net := {}
+var _surface_source := false
 var _dirty := true
 var _turn := 0
 var _live := {}
 var _i := 0
 var _ev := 0
+var _shown := -INF
 
 
 func _init(p_root: Node3D) -> void:
 	root = p_root
+	_surface_source = root.has_method("replay_surface") and root.has_method("display_surface")
 	rec = self
 
 
@@ -51,6 +56,8 @@ func clear() -> void:
 	_dyn0.clear()
 	_mdyn.clear()
 	_sks.clear()
+	_nets.clear()
+	_active_net.clear()
 	_dirty = true
 
 
@@ -80,6 +87,8 @@ func _scan() -> void:
 		_mesh.append((d as MeshInstance3D).mesh if d is MeshInstance3D else null)
 		if d is Skeleton3D:
 			_sks.append(d)
+		if d is NetCloth and not _surface_source:
+			_nets.append(d)
 
 
 func record(dt: float, cam: TvCam) -> void:
@@ -147,6 +156,9 @@ func _grab(with_faces := true) -> Dictionary:
 	# salvo para restaurar a cena, preserva todas as rotações sem perda.
 	var many := with_faces and _sks.size() > 10
 	var hands := PackedByteArray()
+	# Água, areia e suor. A mesma captura sem perda restaura a prova.
+	var surface := PackedVector3Array()
+	surface.resize(_sks.size())
 	if many:
 		hands.resize(_sks.size() * HAND_BYTES)
 	for s: Variant in _sks:
@@ -156,6 +168,9 @@ func _grab(with_faces := true) -> Dictionary:
 		var sk := s as Skeleton3D
 		var q: Array = [sk.get_bone_pose_position(0)]
 		var body := sk.get_parent() is Athlete
+		if body:
+			var a := sk.get_parent() as Athlete
+			surface[p.size()] = Vector3(float(a.body.get("cloth_water",0.0)),a.sand,a._suor_was)
 		if body and with_faces:
 			(sk.get_parent() as Athlete).face.capture(faces, p.size() * FaceRig.TOTAL)
 		var compact := many and body and sk.get_bone_count() == Athlete.Bn.TOTAL
@@ -167,7 +182,15 @@ func _grab(with_faces := true) -> Dictionary:
 			for b in sk.get_bone_count():
 				q.append(sk.get_bone_pose_position(b))
 		p.append(q)
-	return {"x": x, "v": v, "m": m, "p": p, "faces": faces, "hands": hands}
+	var frame := {"x": x, "v": v, "m": m, "p": p, "faces": faces, "hands": hands, "surface": surface}
+	if _surface_source:
+		frame["ropes"] = root.call("replay_surface")
+	# Só uma rede em movimento precisa de coordenadas por quadro.
+	for i in _nets.size():
+		var net := _nets[i] as NetCloth
+		if is_instance_valid(net) and net.awake>0.0:
+			frame[i] = net.P.duplicate()
+	return frame
 
 
 ## Os quatro controles por mão reconstroem as falanges com a anatomia
@@ -244,6 +267,11 @@ func begin(c: Dictionary) -> void:
 ## Põe a cena no instante t do recorte. speed: velocidade em que está passando (partículas e sons acompanham).
 func seek(c: Dictionary, t: float, speed: float, sound := true) -> void:
 	var f: Array = c["f"]
+	if t < _shown:
+		# Reposiciona a fila sem disparar eventos de trás para a frente.
+		_ev = 0
+		sound = false
+	_shown = t
 	if _i >= f.size() or float(f[_i]["t"]) > t:
 		_i = 0
 	while _i < f.size() - 2 and float(f[_i + 1]["t"]) <= t:
@@ -269,11 +297,42 @@ func seek(c: Dictionary, t: float, speed: float, sound := true) -> void:
 
 
 func rewind() -> void:
+	_shown = -INF
 	_i = 0
 	_ev = 0
 
 
+static func _blend_nodes(a: PackedVector3Array, b: PackedVector3Array, u: float) -> PackedVector3Array:
+	if a.size()!=b.size() or u<=0.0:
+		return a
+	if u>=1.0:
+		return b
+	var result := PackedVector3Array()
+	result.resize(a.size())
+	for k in a.size():
+		result[k] = a[k].lerp(b[k],u)
+	return result
+
+
 func _put(a: Dictionary, b: Dictionary, u: float) -> void:
+	if _surface_source and a.has("ropes"):
+		root.call("display_surface",_blend_nodes(a.ropes,b.get("ropes",a.ropes),u))
+	for i in _nets.size():
+		var net := _nets[i] as NetCloth
+		if not is_instance_valid(net):
+			continue
+		if not a.has(i) and not b.has(i) and not _active_net.has(i) and net.awake<=0.0:
+			continue
+		# Troca só os vértices visíveis. Ao retomar, a simulação conserva
+		# as posições e a velocidade que tinha no início da repetição.
+		var live := net.P
+		net.P = _blend_nodes(a.get(i,net.H),b.get(i,net.H),u)
+		net._draw_mesh()
+		net.P = live
+		if a.has(i) or b.has(i):
+			_active_net[i] = true
+		else:
+			_active_net.erase(i)
 	var ax: Array = a["x"]
 	var bx: Array = b["x"]
 	for i in _dyn.size():
@@ -301,6 +360,8 @@ func _put(a: Dictionary, b: Dictionary, u: float) -> void:
 	var bf: PackedByteArray = b["faces"]
 	var ah: PackedByteArray = a["hands"]
 	var bh: PackedByteArray = b["hands"]
+	var sa: PackedVector3Array = a.get("surface",PackedVector3Array())
+	var sb: PackedVector3Array = b.get("surface",PackedVector3Array())
 	# O relógio da prova para enquanto o replay é exibido. Usar a idade
 	# do quadro permite retroceder a água sem gravar canais adicionais.
 	var rewind := clock - lerpf(float(a.get("t", clock)), float(b.get("t", clock)), u)
@@ -315,6 +376,9 @@ func _put(a: Dictionary, b: Dictionary, u: float) -> void:
 		for k in (p.size() - 1 if body else n):
 			sk.set_bone_pose_rotation(k, (p[k + 1] as Quaternion).slerp(q[k + 1], u))
 		if body:
+			if i < sa.size():
+				var appearance := sa[i] if is_same(p,q) or i >= sb.size() else sa[i].lerp(sb[i],u)
+				_surface(sk.get_parent() as Athlete,appearance)
 			sk.set_bone_pose_position(0, (p[0] as Vector3).lerp(q[0], u))
 			if p.size() == Athlete.Bn.DEDOS_E + 1 and (i + 1) * HAND_BYTES <= ah.size():
 				_display_hands(sk.get_parent() as Athlete, ah, ah if is_same(p, q) else bh, i * HAND_BYTES, u)
@@ -323,6 +387,22 @@ func _put(a: Dictionary, b: Dictionary, u: float) -> void:
 		else:
 			for k in n:
 				sk.set_bone_pose_position(k, (p[1 + n + k] as Vector3).lerp(q[1 + n + k], u))
+
+
+static func _surface(athlete: Athlete, sample: Vector3) -> void:
+	if not is_equal_approx(float(athlete.body.get("cloth_water",0.0)),sample.x):
+		athlete.set_wetness(sample.x)
+	athlete.set_sand(sample.y)
+	if is_equal_approx(athlete._suor_was,sample.z):
+		return
+	# O medidor de esforço ao vivo não avança ao arrastar a régua.
+	athlete._suor_was = sample.z
+	for key: String in ["skin","fur","fios","shoe"]:
+		var mat: ShaderMaterial = athlete.body.get(key)
+		if mat != null:
+			mat.set_shader_parameter("suor",sample.z)
+	for mat: ShaderMaterial in athlete.body.get("kits",[]):
+		mat.set_shader_parameter("suor",sample.z)
 
 
 ## Entre dois lugares, sem perder a escala (interpolate_with estraga bases com escala zero).

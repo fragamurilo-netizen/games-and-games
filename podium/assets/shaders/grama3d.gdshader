@@ -79,6 +79,12 @@ void fragment() {
 	if (kind == 9) { c *= 1.0 + 0.18 * gust * tt; }
 	if (tinta.a > 0.0) { c = mix(c, tinta.rgb * (0.72 + 0.28 * tt), tinta.a * 0.93); }
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	// As lâminas inclinam a normal seguindo a direção de corte e a rajada.
+	vec2 lean = dir*(st-0.5)*0.27 + wd*0.055 + (vec2(fract(tone*39.8),fract(tone*14.6))-0.5)*0.27;
+	vec3 tip_normal = normalize(vec3(lean.x,1.0,lean.y));
+	NORMAL = normalize(mix(NORMAL,mat3(VIEW_MATRIX)*tip_normal,0.24+0.64*tt));
+	BACKLIGHT = c * (0.11+tt*0.24);
+	AO = mix(0.69,1.0,tt);
 	float sheen = stadium_rain * (0.56 + 0.44*tt);
 	ALBEDO = c * (1.0 - 0.19 * sheen);
 	ROUGHNESS = 0.82 - 0.55 * sheen;

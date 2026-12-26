@@ -12,6 +12,8 @@ const ALTA := 2
 const ULTRA := 3
 const CINEMA := 4
 const NAMES := ["Baixa", "Média", "Alta", "Ultra", "Cinematográfica"]
+const GRADES := ["Natural", "Transmissão", "Cinema", "Sem filtro"]
+static var profile := 0
 const FPS := [0, 30, 60, 120]      # metas de quadros da opção "Resolução automática" (0 = desligada)
 
 const SCALE := [0.6, 0.77, 1.0, 1.0, 1.0]
@@ -45,7 +47,12 @@ static func apply(n: int, fps := 0) -> void:
 		return
 	var vp := (Engine.get_main_loop() as SceneTree).root
 	vp.msaa_3d = MSAA[level]
-	RenderingServer.directional_shadow_atlas_set_size(SHADOW[level], true)
+	RenderingServer.directional_shadow_atlas_set_size(SHADOW[level], level < ALTA)
+	var quality: RenderingServer.ShadowQuality = pick([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
+		RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA])
+	RenderingServer.directional_soft_shadow_filter_set_quality(quality)
+	RenderingServer.positional_soft_shadow_filter_set_quality(quality)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), target > 0)
 	_rescale(vp)
 
@@ -63,6 +70,7 @@ static func broadcast_grade() -> ColorRect:
 	plane.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var grade := ShaderMaterial.new()
 	grade.shader = preload("res://assets/shaders/broadcast.gdshader")
+	grade.set_shader_parameter("look", profile)
 	plane.material = grade
 	return plane
 

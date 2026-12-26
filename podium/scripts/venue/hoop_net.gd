@@ -23,7 +23,7 @@ func build(r_top := 0.235, r_bot := 0.125, h := 0.42, n := 12) -> void:
 
 
 func _process(dt: float) -> void:
-	if not src.is_valid() or not Sport.draw_anim:
+	if Replay.playing or not src.is_valid() or not Sport.draw_anim:
 		return
 	var p: Vector3 = src.call()
 	var v := (p - _last) / maxf(dt, 0.0001) if _seen else Vector3.ZERO

@@ -182,15 +182,39 @@ func _give_bow(i: int) -> void:
 
 func _arrow_mesh() -> MeshInstance3D:
 	var ar := Build.new()
-	ar.color(Color("#22252d"), 0.4)
-	ar.cyl(Vector3.ZERO, Vector3(0, 0, 0.74), 0.0035, 6)
-	ar.color(Color("#c8ccd6"), 0.3)
-	ar.cyl(Vector3(0, 0, 0.72), Vector3(0, 0, 0.76), 0.0045, 6)
-	ar.color(Hud.GOLD, 0.6)
+	# Mesma silhueta usada no voo. O encaixe, a pintura e as aletas
+	# continuam na malha quando a flecha fica cravada no alvo.
+	ar.color("#202534",0.36).mat("metal_escovado")
+	ar.cyl(Vector3.ZERO,Vector3(0,0,0.74),0.0035,16)
+	ar.color("#c8ccd6",0.28)
+	ar.cyl(Vector3(0,0,0.72),Vector3(0,0,0.747),0.0041,16)
+	ar.tube([Vector3(0,0,0.746),Vector3(0,0,0.754),Vector3(0,0,0.76)],[0.0041,0.0035,0.00025],16)
+	ar.color("#fff8df",0.48).mat("plastico")
+	ar.cyl(Vector3(0,0,0.014),Vector3(0,0,0.114),0.00362,16)
+	for i in 3:
+		ar.color(["#38e2c3","#202c49","#ffa920"][i],0.4)
+		ar.cyl(Vector3(0,0,0.100+i*0.011),Vector3(0,0,0.107+i*0.011),0.00378,16)
+	ar.color("#fb8621",0.30)
+	ar.cyl(Vector3.ZERO,Vector3(0,0,0.016),0.0038,16)
+	for side: float in [-1.0,1.0]:
+		ar.rbox(Vector3(side*0.0025,0,-0.0025),Vector3(0.002,0.005,0.006),0.0009)
 	for k in 3:
-		var a := TAU * k / 3
-		ar.quad(Vector3(0, 0, 0.02), Vector3(cos(a) * 0.016, sin(a) * 0.016, 0.02), Vector3(cos(a) * 0.012, sin(a) * 0.012, 0.09), Vector3(0, 0, 0.1))
-		ar.quad(Vector3(0, 0, 0.02), Vector3(0, 0, 0.1), Vector3(cos(a) * 0.012, sin(a) * 0.012, 0.09), Vector3(cos(a) * 0.016, sin(a) * 0.016, 0.02))
+		var root := Vector3.ZERO
+		var edge := Vector3.ZERO
+		for i in 15:
+			var u := i/14.0
+			var a := TAU*k/3.0+u*0.30
+			var z := Vector3.BACK*(0.018+0.075*u)
+			var radial := Vector3(cos(a),sin(a),0)
+			var h := 0.012*(0.44+0.56*sin(pow(u,0.71)*PI))*(1.0-smoothstep(0.55,1.0,u))
+			var r := z+radial*0.0034
+			var e := z+radial*(0.0042+h)+Vector3(-sin(a),cos(a),0)*h*0.21
+			if i>0:
+				ar.color(("#ff7b16" if k==0 else "#1fd2b9") if i!=4 else "#102642",0.53)
+				ar.quad(root,edge,e,r)
+				ar.quad(root,r,e,edge)
+			root = r
+			edge = e
 	return ar.node()
 
 

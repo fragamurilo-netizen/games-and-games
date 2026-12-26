@@ -21,7 +21,7 @@ static func surface(cut: Array, rain: float) -> Vector2:
 
 static func light(parent: Node3D, env: Environment, sun: DirectionalLight3D, sky: ShaderMaterial, night: bool, rain: float) -> void:
 	sky.set_shader_parameter("storm", rain)
-	sky.set_shader_parameter("layers", 9 if Gfx.at(Gfx.ULTRA) else (5 if Gfx.at(Gfx.ALTA) and rain > 0.0 else 0))
+	sky.set_shader_parameter("layers", int(Gfx.pick([0,0,5,9,12])))
 	if rain > 0.0:
 		sun.light_energy *= lerpf(1.0,0.40,rain)
 		sun.shadow_opacity *= lerpf(1.0,0.48,rain)

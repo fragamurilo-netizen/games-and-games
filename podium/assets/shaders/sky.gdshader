@@ -38,7 +38,7 @@ float cloud3(vec3 p) {
 	return mix(n(uv),n(uv+vec2(19.13,13.07)),smoothstep(0.0,1.0,fract(p.y)));
 }
 
-vec3 cloud_deck(vec3 color, vec3 d, vec3 sun, vec3 haze) {
+vec3 cloud_deck(vec3 color, vec3 d, vec3 sun, vec3 haze, vec2 observer) {
 	vec3 volume = vec3(0.0);
 	float transmit = 1.0;
 	float path = 1.0 / max(0.085, d.y);
@@ -46,19 +46,21 @@ vec3 cloud_deck(vec3 color, vec3 d, vec3 sun, vec3 haze) {
 	vec2 wind = TIME*vec2(0.008,-0.003);
 	for (int i=0; i<layers; i++) {
 		float y = (float(i)+0.5)/steps;
-		vec3 p = vec3(d.xz*path*(1.4+y*0.79)+wind,y*1.4).xzy;
+		vec3 p = vec3(d.xz*path*(1.4+y*0.79)+wind+observer*0.00079,y*1.4).xzy;
 		float base = cloud3(p);
 		float billow = 0.68*base + 0.22*cloud3(p*3.21) + 0.10*cloud3(p*7.13);
 		float density = smoothstep(0.52,0.81,billow+0.4*storm) * (1.0-smoothstep(0.65,1.0,y));
 		float opacity = 1.0-exp(-min(path,3.8)*density*(1.6+storm*2.4)/steps);
-		float shade = clamp(0.6+y*0.7+(base-cloud3(p+sun*0.26))*1.8,0.17,1.7);
+		float shadow = cloud3(p+sun*0.24);
+		float rim = pow(max(dot(d,sun),0.0),14.0)*(1.0-density);
+		float shade = clamp(0.52+y*0.76+(base-shadow)*2.25+rim*0.86,0.17,2.2);
 		vec3 lit = vec3(0.56,0.64,0.73)*0.66 + sol_cor*shade*(1.1-storm*0.76);
 		lit *= mix(ganho,0.056,noite);
 		volume += lit*opacity*transmit;
 		transmit *= 1.0-opacity;
 		if (transmit<0.02) {break;}
 	}
-	return mix(haze,color*transmit+volume,smoothstep(0.01,0.28,d.y));
+	return mix(mix(color,haze,0.08+storm*0.52),color*transmit+volume,smoothstep(0.01,0.24,d.y));
 }
 
 void sky() {
@@ -116,7 +118,7 @@ void sky() {
 		c = mix(hz * 0.92, g, smoothstep(0.0, 0.10, -el));
 	}
 	if (el > 0.0 && layers > 0 && !AT_CUBEMAP_PASS) {
-		c = cloud_deck(c,d,sd,hz);
+		c = cloud_deck(c,d,sd,hz,POSITION.xz);
 	}
 	if(storm > 0.0) {
 		float value = dot(c,vec3(0.2126,0.7152,0.0722));

@@ -72,6 +72,8 @@ var _shots: Array = []             # planos do replay em andamento
 var _shot := -1
 var original_view := false
 var real_time := false
+var paused := false
+var _jog := 0.0
 var _wipe := -1.0
 var _then: Callable
 var _since := 99.0
@@ -338,6 +340,8 @@ func _rola(sh: Array) -> void:
 
 
 func _proximo() -> void:
+	paused = false
+	_jog = 0.0
 	_shot += 1
 	_t = 0.0
 	if _shot >= _shots.size():
@@ -478,30 +482,68 @@ func _chao(s: Dictionary) -> float:
 	return minf(0.0, (s["f"] as Vector3).y - 0.5)
 
 
+## Na pausa, um toque anda uma amostra gravada. Mantendo a seta
+## pressionada, a leitura contínua começa depois de um breve intervalo.
+func _transport(s: Dictionary, dt: float) -> bool:
+	if Ctl.hit("x"):
+		paused = not paused
+	var before := float(s.t)
+	var next := before
+	var dir := int(Ctl.held("right"))-int(Ctl.held("left"))
+	if Ctl.hit("l"):
+		next = float(s.t0)
+		paused = false
+	elif Ctl.hit("r"):
+		next = float(s.tm)
+		paused = true
+	elif dir != 0:
+		if Ctl.hit("right") or Ctl.hit("left"):
+			_jog = 0.0
+			next += dir*(rep.rate if paused else 0.40)
+		else:
+			_jog += dt
+			if _jog > 0.25:
+				next += dir*dt*(0.72 if paused else 1.85)
+	else:
+		_jog = 0.0
+	s.t = clampf(next,float(s.t0),float(s.t1))
+	return not is_equal_approx(before,float(s.t))
+
+
 func _step_replay(dt: float) -> void:
 	var s: Dictionary = _shots[_shot]
 	# a velocidade cai chegando ao lance e volta depois dele
 	var near := 1.0 - smoothstep(float(s["w"]) * 0.5, float(s["w"]) * 1.3, absf(float(s["t"]) - float(s["tm"])))
+	var moved := false
 	if not Ctl.bot_on and _wipe < 0.0:
+		moved = _transport(s,dt)
 		if Ctl.hit("cam"):
 			original_view = not original_view
 			s["fa"] = _foco(s, float(s["t"]))
 		if Ctl.hit("y"):
 			real_time = not real_time
 	var v := 1.0 if real_time else lerpf(float(s["v"]), float(s["vs"]), near)
+	if paused:
+		v = 0.0
 	s["vel"] = v
-	s["t"] = minf(float(s["t"]) + dt * v, float(s["t1"]))
-	rep.seek(s["c"], float(s["t"]), v)
-	for a in sport.ath:
-		if is_instance_valid(a):
-			(a as Athlete).moved(dt * v)
+	if not moved:
+		s["t"] = minf(float(s["t"]) + dt * v, float(s["t1"]))
+	rep.seek(s["c"],float(s["t"]),v,not paused and not moved)
+	if moved:
+		s.fa = _foco(s,float(s.t))
+	if v>0.0 or moved:
+		for a in sport.ath:
+			if is_instance_valid(a):
+				(a as Athlete).moved(dt*v if not moved else rep.rate)
 	var u := (float(s["t"]) - float(s["t0"])) / maxf(0.01, float(s["t1"]) - float(s["t0"]))
-	_quadro(s, u, dt)
-	Sfx.crowd(0.28)
+	_quadro(s,u,0.0 if paused or moved else dt)
+	Sfx.crowd(0.12 if paused else 0.28)
 	if _wipe >= 0.0 and _then.is_valid():
 		return
 	if _pulou():
 		_cobre(_acaba)
+	elif paused or moved:
+		return
 	elif u >= 1.0:
 		_proximo()
 	elif _shot == _shots.size() - 1 and (float(s["t1"]) - float(s["t"])) / v < FECHO:
@@ -509,6 +551,7 @@ func _step_replay(dt: float) -> void:
 
 
 func _acaba() -> void:
+	paused = false
 	rep.restore()
 	for n: Node3D in _ocultos:
 		n.visible = true

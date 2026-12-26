@@ -647,7 +647,9 @@ func _exit_tree() -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	t += dt
-	grade.visible = Gfx.at(Gfx.ALTA) and state in ["prova","resultado","cerimonia","atletas"] and not get_viewport().disable_3d
+	if not grade.visible:
+		(grade.material as ShaderMaterial).set_shader_parameter("look",Gfx.profile)
+	grade.visible = Gfx.profile != 3 and Gfx.at(Gfx.ALTA) and state in ["prova","resultado","cerimonia","atletas"] and not get_viewport().disable_3d
 	notice_t = maxf(0.0, notice_t - dt)
 	var big := float(Save.opt("texto"))
 	if not is_equal_approx(get_tree().root.content_scale_factor, big):
@@ -1092,6 +1094,7 @@ const OPTS := [
 	["Comandos na tela", "dicas", "l", ["Sempre", "Automático", "Nunca"], "Placar", "No automático, a linha de comandos se recolhe depois de alguns segundos e volta quando o comando muda."],
 	["Classificação na prova", "quadro", "l", ["Completa", "Três primeiros e você", "Escondida"], "Placar", "Quanto da lista de posições fica na tela durante a disputa."],
 	["Fundo das placas", "placas", "n", [0.92, 1.0, 0.75, 0.55], "Placar", "Opacidade do fundo atrás dos textos do placar."],
+	["Perfil de cor", "perfil_cor", "l", Gfx.GRADES, "Imagem", "O mapa de tons AgX comprime a luz da cena. A partir da qualidade Alta, escolha a cor da imagem sem alterar o placar. Sem filtro desativa a etapa final."],
 	["Qualidade gráfica", "quality", "l", Gfx.NAMES, "Imagem", "Luz, sombra, público e nitidez. Se o jogo engasgar, baixe um nível."],
 	["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"], "Imagem", "Desenha a cena um pouco menor quando a placa de vídeo não dá conta da meta. Menus e placar continuam nítidos."],
 	["Tela cheia", "full", "b", [], "Imagem", "Ocupa a tela inteira, sem a borda da janela."],

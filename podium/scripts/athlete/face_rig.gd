@@ -121,7 +121,7 @@ func say(text: String) -> void:
 
 
 func talking() -> bool:
-	return _talk != ""
+	return not _talk.is_empty() or _talk_t > 0.0
 
 
 func _add(d: Dictionary, k: float) -> void:
@@ -197,7 +197,7 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 			r *= 0.68
 		elif c in [SORRISO_E, SORRISO_D]:
 			r *= 0.78 + (asym if c == SORRISO_E else -asym)
-		if _talk != "" and c in [BOCA, BICO, ESTICA, APERTADOS]:
+		if c in [BOCA, BICO, ESTICA, APERTADOS] and talking():
 			r = 28.0
 		val[c] = lerpf(val[c], _want[c], 1.0 - exp(-dt * r))
 	_eyes(a, dt, look)
@@ -337,7 +337,7 @@ func _weather(a: Athlete) -> void:
 		_want[PISCAR_D] = maxf(_want[PISCAR_D], squeeze * (0.32 - asym * 0.84))
 	if _spray > 0.005:
 		_add({PISCAR_E: 0.94, PISCAR_D: 0.94, APERTA: 0.65, NARIZ: 0.5, APERTADOS: 0.42}, _spray)
-	if a.arfar > 0.25 and _talk.is_empty():
+	if a.arfar > 0.25 and not talking():
 		var out := 0.5 - 0.5 * sin(a._pant_t * TAU)
 		_add({BICO: 0.34, APERTADOS: 0.30}, out * a.arfar * (1.0 - _feel_w))
 
@@ -377,16 +377,17 @@ func _microexp(dt: float, strain: float) -> void:
 
 ## Boca que acompanha o texto, sílaba por sílaba; sem texto, quem está no movimento de conversa fala qualquer coisa.
 func _speech(dt: float, a: Athlete) -> void:
-	if _talk == "" and a.mode == 0 and a.clip == "falando" and _rg.randf() < dt * 0.7:
+	if not talking() and a.mode == 0 and a.clip == "falando" and _rg.randf() < dt * 0.7:
 		var s := ""
 		for i in _rg.randi_range(5, 16):
 			s += "ptmbsdlrv"[_rg.randi() % 9] + "aaeeioou"[_rg.randi() % 8]
 			if _rg.randf() < 0.2:
 				s += " "
 		_talk = s
-	if _talk == "":
+	# A última letra já saiu da fila, mas os lábios ainda a articulam.
+	_talk_t = maxf(0.0, _talk_t - dt)
+	if not talking():
 		return
-	_talk_t -= dt
 	if _talk_t <= 0.0:
 		var ch := _talk[0]
 		_talk = _talk.substr(1)
@@ -398,6 +399,9 @@ func _speech(dt: float, a: Athlete) -> void:
 		elif ch in CLOSED:
 			_syl = [0.0, 0.1, 0.0, 0.8]
 			_talk_t = 0.07
+		elif ch in "tdln":
+			_syl = [0.12, 0.0, 0.33, 0.14]
+			_talk_t = 0.056
 		elif ch in "fv":
 			_syl = [0.07, 0.0, 0.26, 0.44]
 			_talk_t = 0.082

@@ -88,15 +88,21 @@ void fragment() {
 	float bv = texture(ruido, p * 0.017 + wd * hora * 0.01).r;
 	float f = carneiros * smoothstep(0.10, 0.45, crista * smoothstep(0.42, 0.68, bv + raj * 0.2)) * smoothstep(0.35, 0.75, grao + crista * 0.3);
 	f = max(f, smoothstep(0.30, 0.95, esp * (0.45 + grao * 0.95)) * 0.95);
-	f *= 1.0;
+	// Faixa de espuma onde a onda quebra e veio translúcido sob a crista.
+	float edge = clamp((wp.z-costa_z)*0.24,0.0,1.0);
+	float wash = smoothstep(0.36,0.8,grao+0.12*sin(wp.x*2.6-hora*3.2)+h*0.3);
+	f = max(f,(1.0-smoothstep(0.07,0.95,edge))*wash*0.87);
 	vec3 vw = normalize(wp - CAMERA_POSITION_WORLD);
 	float sobe = clamp(h * 0.9 + 0.35, 0.0, 1.0);
 	vec3 c = mix(fundo, raso, 0.16 + 0.42 * sobe * (0.35 + 0.65 * nv));
 	c = mix(c, raso * 1.25, clamp(esp * 0.55, 0.0, 0.6));
 	c *= 1.0 - 0.38 * clamp(raj, 0.0, 1.0) + 0.22 * clamp(-raj, 0.0, 1.0);
-	ALBEDO = mix(c, cor_espuma, f);
+	float fresnel = pow(1.0-nv,5.0);
+	c = mix(c,raso*(1.17+0.30*grao),0.45*(1.-edge));
+	c *= vec3(0.94,1.04,1.03)*(1.-0.18*fresnel);
+	ALBEDO = mix(c, cor_espuma*(0.81+0.29*grao), f);
 	// luz que atravessa a crista contra o sol
-	EMISSION = raso * 0.16 * sobe * sobe * pow(1.0 - nv, 2.0) * (1.0 - f);
+	EMISSION = raso * (0.36*sobe*sobe*pow(1.0-nv,2.0)+0.15*crista+0.06*fresnel) * (1.0 - f);
 	ROUGHNESS = mix(clamp(0.10 + px * 0.014 + 0.12 * max(raj, 0.0), 0.08, 0.34), 0.85, f);
 	SPECULAR = mix(0.5, 0.2, f);
 	METALLIC = 0.0;

@@ -147,6 +147,7 @@ var esforco := 0.0
 var strain := 0.0
 var cansaco := 0.0
 var suor := 0.0
+var sand := 0.0
 var _suor_was := 0.0
 var _flush_was := 0.0
 ## Pé travado no chão durante o apoio dos ciclos de andar e correr (não patina).
@@ -241,6 +242,21 @@ func set_wetness(amount: float) -> void:
 		var mat: ShaderMaterial = body.get(part)
 		if mat != null:
 			mat.set_shader_parameter("wet", wet)
+
+
+## O contato com a areia deixa grãos na pele, nas roupas e no calçado.
+## O esporte controla a remoção por lavagem e movimento.
+func set_sand(amount: float) -> void:
+	var value := clampf(amount, 0.0, 1.0) if is_finite(amount) else 0.0
+	if is_equal_approx(sand, value):
+		return
+	sand = value
+	for part: String in ["skin", "shoe"]:
+		var mat: ShaderMaterial = body.get(part)
+		if mat != null:
+			mat.set_shader_parameter("sand_amount", sand)
+	for mat: ShaderMaterial in body.get("kits", []):
+		mat.set_shader_parameter("sand_amount", sand)
 
 
 ## Calculado uma vez a partir do corpo já personalizado. Também funciona
@@ -2168,6 +2184,15 @@ func solve_rig(r: Dictionary, p: Pose) -> void:
 			var arm := key.begins_with("mao")
 			var left := key.ends_with("_e")
 			var a: int = (Bn.BRACO_E if left else Bn.BRACO_D) if arm else (Bn.COXA_E if left else Bn.COXA_D)
+			# O rig de uma ação começa com os ossos em repouso. Um tornozelo
+			# afastado pode projetar o joelho reto para dentro da outra perna.
+			# Só completa os polos ausentes, com a perna abaixo do quadril.
+			if not arm and not goals[key].has("polo"):
+				var leg: Vector3 = p.q[0].inverse()*(goals[key].pos-f.P[a])
+				if leg.y < -0.32*hip_h:
+					var side := 1.0 if left else -1.0
+					var spread := clampf(0.16+leg.x*side*0.88/hip_h,0.07,0.76)
+					goals[key]["polo"] = p.q[0]*Vector3(side*spread,0.0,1.0)
 			_limb(a, goals[key], 1.0, f["Q"], f["P"], arm, left)
 	pose = keep
 

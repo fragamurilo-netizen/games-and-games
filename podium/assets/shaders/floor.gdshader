@@ -43,10 +43,15 @@ void fragment() {
 		sp = 0.32;
 	} else if (kind == 2 || kind == 9) {
 		// gramado: de perto as lâminas 3D (cascas) cobrem o piso, que escurece como a terra entre os tufos
+		// Parallaxe curta na base dos tufos. A marcação do campo não se desloca.
+		vec3 sight = normalize(CAMERA_POSITION_WORLD-wp);
+		float root = n(p*97.0)*0.47 + n(p*41.0)*0.53;
+		p -= sight.xz*(root-0.5)*min(0.016,alt)*mid / max(0.4,sight.y);
 		float wear = turf_wear(p);
 		float stp = turf_stripe(p);
 		c = turf_col(p, stp, wear, near, mid) * turf_lean(p, stp, CAMERA_POSITION_WORLD.xz);
 		if (alt > 0.0) { c *= mix(1.0, 0.6, turf_vis(px, cel) * (1.0 - 0.7 * wear)); }
+		c *= 1.0+0.19*(root-0.5)*near;
 		r = kind == 2 ? 0.86 : 0.9;
 		sp = kind == 2 ? 0.18 : 0.25;
 	} else if (kind == 3) {

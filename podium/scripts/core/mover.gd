@@ -355,7 +355,7 @@ func _prepare(dt: float) -> Dictionary:
 		_stance_t = 1.0 if _from_pose.is_empty() else 0.0
 	var to: Dictionary = STANCE[stance]
 	if _stance_t < 1.0:
-		_stance_t = minf(1.0, _stance_t + dt / 0.28)
+		_stance_t = minf(1.0, _stance_t + dt / 0.30)
 		var w := smoothstep(0, 1, _stance_t)
 		_ready_pose = {}
 		for key: String in to:

@@ -15,13 +15,11 @@ float en(vec2 p) {
 	return mix(mix(eh(i), eh(i + vec2(1, 0)), f.x), mix(eh(i + vec2(0, 1)), eh(i + vec2(1, 1)), f.x), f.y);
 }
 
-varying vec3 repouso;
 varying vec3 eye_forward;
 varying vec3 eye_side;
 uniform float jaw = 0.49;            // giro da mandíbula com a boca toda aberta
 
 void vertex() {
-	repouso = CUSTOM2.xyz * 0.02;
 	eye_forward = vec3(0.0, 0.0, 1.0);
 	eye_side = vec3(1.0, 0.0, 0.0);
 	rosto(VERTEX, NORMAL, TANGENT, CUSTOM2);
@@ -53,37 +51,62 @@ void vertex() {
 
 void fragment() {
 	if (UV2.x > 9.0) {
-		float fundura = fract(UV2.x);
+		// UV2 reserva uma unidade de profundidade até o fundo. O último
+		// milímetro nunca volta à mesma luz dos incisivos.
+		float fundura = clamp(UV2.x - 10.0, 0.0, 1.0);
 		bool lingua = UV2.y > 1.5;
 		bool gengiva = !lingua && COLOR.g > 0.5;
 		vec3 c;
+		float expose = clamp(expr_c.w + 0.39 * max(expr_c.x, expr_c.y), 0.0, 1.0);
+		float enamel = 1.0;
 		if (lingua) {
-			c = vec3(0.40, 0.135, 0.125) * (0.85 + 0.3 * en(repouso.xz * 900.0));
-			ROUGHNESS = 0.42;
+			float groove = exp(-pow(abs(UV.x) / 0.0015, 2.0));
+			float papilla = en(UV * vec2(1650.0,1150.0));
+			c = vec3(0.42, 0.105, 0.096) * (0.77 + 0.48 * papilla) * (1.0 - groove * 0.17);
+			ROUGHNESS = 0.31 + 0.19 * papilla;
 		} else if (gengiva) {
-			c = vec3(0.46, 0.17, 0.155);
-			ROUGHNESS = 0.30;
+			float tip = smoothstep(0.14,0.86,abs(2.0 * COLOR.r - 1.0));
+			c = mix(vec3(0.38,0.093,0.080),vec3(0.54,0.194,0.154),tip);
+			ROUGHNESS = 0.39;
 		} else {
-			// esmalte: marfim, mais quente perto da gengiva e quase transparente na ponta
-			c = mix(vec3(0.70, 0.67, 0.59), vec3(0.62, 0.53, 0.40), smoothstep(0.35, 0.85, COLOR.r));
-			c = mix(c, vec3(0.62, 0.64, 0.64), 1.0 - smoothstep(0.0, 0.16, COLOR.r));
-			c *= 0.94 + 0.10 * COLOR.b;
-			ROUGHNESS = 0.24;
+			// COLOR.a mede a posição através de um único dente. A dentina
+			// é quente na raiz, a borda de esmalte transmite luz fria.
+			float side = 2.0 * COLOR.a - 1.0;
+			float contact = smoothstep(0.68,0.99,abs(side));
+			float height = COLOR.r;
+			float edge = 1.0 - smoothstep(0.01,0.18,height);
+			float variation = 0.55 * COLOR.b + 0.45 * fract(iris_seed * 0.73);
+			c = mix(vec3(0.58,0.515,0.445),vec3(0.435,0.32,0.215),smoothstep(0.30,0.86,height));
+			c = mix(c, vec3(0.47,0.47,0.455), edge * 0.66);
+			c *= (0.91 + 0.15 * variation) * (1.0 - 0.34 * contact);
+			float lobe = cos(side * 9.5 + height * 1.2);
+			c *= 1.0 + 0.037 * lobe * (1.0 - contact);
+			ROUGHNESS = 0.34 + 0.064 * contact + 0.019 * lobe;
+			enamel = (1.0 - 0.7 * contact) * (1.0 - 0.42 * smoothstep(0.28,0.73,height));
 		}
-		// a boca é uma caverna: a luz some depressa para dentro
-		float luz = mix(1.0, 0.10, smoothstep(0.06, 0.62, fundura)) * mix(0.55, 1.0, smoothstep(0.0, 0.5, expr_c.w + 0.5 * max(expr_c.x, expr_c.y)));
-		luz *= mix(0.32, 1.0, smoothstep(0.0, 0.22, expr_c.w + 0.42 * max(expr_c.x, expr_c.y)));
-		ALBEDO = c * luz;
-		SPECULAR = 0.45 * luz;
-		AO = luz * 0.55;
-		AO_LIGHT_AFFECT = 0.6;
+		// A borda dos lábios projeta sombra no esmalte. Os dentes de
+		// baixo recebem menos luz e aparecem atrás dos incisivos de cima.
+		float deep = smoothstep(0.06, 0.59, fundura);
+		float light_in = (1.0 - 0.95 * deep) * mix(0.23, 0.86, smoothstep(0.01, 0.57, expose));
+		light_in *= mix(0.19, 1.0, smoothstep(0.0, 0.23, expose));
+		if (UV2.y > 0.5 && !lingua) {
+			light_in *= 0.75;
+		}
+		ALBEDO = c * light_in;
+		SPECULAR = 0.34 * light_in * enamel;
+		AO = light_in * enamel;
+		AO_LIGHT_AFFECT = 0.68;
 	} else {
 		float r = length(UV2);
 		float ang = atan(UV2.y, UV2.x);
 		// esclera: branco quebrado, rosada para os cantos, com veias finas
 		vec3 c = mix(vec3(0.47, 0.451, 0.43), vec3(0.42, 0.31, 0.29), smoothstep(0.7, 1.6, r));
-		float veins = smoothstep(0.55, 0.8, en(vec2(ang * 5.0, r * 1.6) + 7.0)) * smoothstep(0.5, 0.75, en(UV2 * 9.0 + 3.0));
-		c = mix(c, vec3(0.72, 0.30, 0.27), veins * 0.30 * smoothstep(0.6, 1.2, r));
+		float vessel = ang * 6.6 + en(UV2 * 7.4 + iris_seed) * 0.52;
+		float veins = 1.0 - smoothstep(0.006, 0.075, abs(fract(vessel) - 0.5));
+		veins *= 1.0 - smoothstep(0.03, 0.19, fwidth(UV2.x));
+		c = mix(c, vec3(0.56, 0.19, 0.13), veins * 0.36 * smoothstep(0.51, 1.12, r));
+		float corner = smoothstep(0.47, 1.12, -UV2.x * (UV.x - UV.y));
+		c *= mix(vec3(1.0),vec3(0.98,0.70,0.67),corner);
 		// a íris ocupa um pouco mais do olho aberto: menos branco em volta, olhar menos arregalado
 		// A íris fica atrás da superfície da córnea. O deslocamento depende
 		// da incidência do olhar e some junto ao limbo.
@@ -99,7 +122,10 @@ void fragment() {
 		float fib = en(vec2(ang * 9.0 + phase, r * 2.0)) * 0.55 + en(vec2(ang * 26.0, r * 6.0 + phase)) * 0.45;
 		vec3 pigment = mix(iris_col, vec3(dot(iris_col, vec3(0.25, 0.63, 0.12))), 0.20);
 		vec3 ic = pigment * mix(1.55, 0.74, smoothstep(0.16, 0.5, r));
-		ic *= 0.70 + 0.65 * fib;
+		float spoke = sin(ang * 93.0 + phase + 2.8 * fib + 1.34 * sin(ang * 16.0 + 6.3 * r));
+		float crisp = 1.0 - smoothstep(0.017, 0.069, fwidth(r));
+		ic *= 0.61 + 0.82 * fib + 0.13 * crisp * spoke;
+		ic += vec3(0.011,0.009,0.005) * ((1.0 - r) * 0.6 + 0.58 * fib);
 		ic = mix(ic, pigment * 1.62 + vec3(0.07, 0.05, 0.01), (1.0 - smoothstep(0.19, 0.30, r)) * 0.5);
 		// Linha irregular junto à pupila, com fibras mais claras entre
 		// as criptas. Desaparece progressivamente nos planos abertos.
@@ -117,14 +143,14 @@ void fragment() {
 		float aa = clamp(fwidth(r) * 0.47, 0.015, 0.12);
 		// A pupila contrai quando a pálpebra se aperta. A mudança
 		// acompanha a duração da expressão guardada na reprodução.
-		float pupil = 0.208 + 0.020 * sin(iris_seed) + 0.026 * expr_a.z - 0.021 * expr_a.w;
+		float pupil = 0.190 + 0.020 * sin(iris_seed) + 0.026 * expr_a.z - 0.021 * expr_a.w;
 		c = mix(c, vec3(0.004, 0.004, 0.006), 1.0 - smoothstep(pupil - aa, pupil + aa, r));
 		c *= 0.96 - 0.10 * smoothstep(0.47, 0.93, r);
 		// sombra da pálpebra de cima
 		float blink = clamp(dot(UV, expr_a.xy), 0.0, 1.0);
-		float shift_lid = 0.33 * blink + 0.084 * expr_a.w - 0.085 * expr_a.z;
+		float shift_lid = 0.33 * blink + 0.076 * expr_a.w - 0.085 * expr_a.z + 0.38 * expr_k.z;
 		float lid = smoothstep(-0.15, 0.44, UV2.y + shift_lid);
-		c *= 1.0 - 0.69 * lid;
+		c *= 1.0 - 0.66 * lid;
 		c *= 1.0 - 0.45 * smoothstep(0.55, 1.25, abs(UV2.x));
 		c *= 1.0 - 0.22 * (1.0 - smoothstep(-0.9, -0.3, UV2.y));
 		ALBEDO = c;
@@ -135,16 +161,16 @@ void fragment() {
 		// brilho da córnea: o reflexo do céu que dá vida ao olhar
 		// O reflexo se desloca sobre a córnea com a câmera.
 		vec2 shift = clamp(NORMAL.xy, vec2(-0.55), vec2(0.55)) * 0.14 - sight * 0.21;
-		vec2 glint = UV2 + shift - vec2(-0.16, 0.155);
-		float hl = 1.0 - smoothstep(0.048 - aa, 0.090 + aa, length(glint * vec2(0.86, 1.22)));
-		hl += 0.45 * (1.0 - smoothstep(0.02, 0.05, length(UV2 - vec2(0.19, -0.15))));
+		vec2 glint = UV2 + shift - vec2(-0.145, 0.092);
+		float hl = 1.0 - smoothstep(0.057 - aa, 0.098 + aa, length(glint * vec2(0.86, 1.22)));
+		hl += 0.45 * (1.0 - smoothstep(0.02, 0.05, length(UV2 - vec2(0.22, -0.12))));
 		// Uma fonte ampla e uma estreita na superfície curva da córnea.
 		// O menisco lacrimal acompanha a borda da pálpebra inferior.
 		vec2 soft = (UV2 + shift - vec2(-0.05, 0.12)) * vec2(1.22, 3.6);
 		float panel = (1.0 - smoothstep(0.20, 0.43, length(soft))) * (1.0 - lid);
 		float rim_y = UV2.y + 0.395 - 0.28 * UV2.x * UV2.x - 0.11 * expr_a.w;
 		float tear = (1.0 - smoothstep(0.003, 0.032 + aa, abs(rim_y))) * smoothstep(0.10, 0.24, -UV2.y);
-		float reflectance = 1.14 * hl + 0.15 * panel + tear * (0.072 + 0.09 * stadium_rain);
+		float reflectance = 1.55 * hl + 0.14 * panel + tear * (0.072 + 0.09 * stadium_rain);
 		EMISSION = vec3(0.85, 0.91, 1.0) * reflectance * (1.0 - blink) *
 				(1.0 - smoothstep(0.055, 0.12, aa)) * (1.0 - smoothstep(0.50, 0.84, r));
 	}

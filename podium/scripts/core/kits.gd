@@ -144,10 +144,11 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			if cod == "BRA" and not away:
 				k.merge({"sock_col": Color("#f5f6f9"), "top_pattern": 0, "bot_col": c}, true)
 		"goleiro":
-			sp.merge({"folga_cima": 0.8, "folga_baixo": 1.0}, true)
-			var gk := Color("#ff7a1a") if not (a.r > 0.75 and a.g < 0.45) else Color("#19b8e8")
-			k.merge({"top_sleeve": 0.94, "top_hem": 0.05, "elastico": 1.0, "top_col": gk, "top_pattern": 0, "design": Cut.KEEPER,
-				"trim_col": navy, "top_col2": gk.darkened(0.45), "bot_leg": 0.31, "bot_waist": 0.3, "bot_col": gk.darkened(0.25), "sock": 0.45,
+			sp.merge({"folga_cima": 0.73, "folga_baixo": 0.91, "cotoveleiras": true}, true)
+			var gk := Color("#ff6819") if not (a.r > 0.75 and a.g < 0.45) else Color("#18bee3")
+			k.merge({"top_sleeve": 0.937, "top_hem": 0.065, "tela": 0.76, "elastico": 1.0, "top_col": gk, "top_pattern": 0, "design": Cut.KEEPER,
+				"trim_col": navy, "trim_w": 0.010, "top_col2": gk.lerp(navy, 0.56), "top_col3": gk.lightened(0.38),
+				"top_neck": Vector4(0.088, 0.47, 0.402, 0.69), "bot_leg": 0.36, "bot_waist": 0.31, "bot_col": gk.darkened(0.20), "sock": 0.45,
 				"sock_col": gk, "number": number(1, 3), "text_col": Color("#101426"),
 				"glove": 1.0, "glove_col": Color("#f4f4f4"), "code": code("", 0)}, true)
 		"hoquei":
@@ -186,7 +187,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			sp["tenis"] = false
 			sp.merge({"folga_cima": 0.6 if not fem else 0.0, "folga_baixo": 0.95 if not fem else 0.0}, true)
 			var dk := c if c.get_luminance() < 0.8 else a
-			k.merge({"top_sleeve": -1.0, "top_hem": 0.06, "top_pattern": 0, "design": Cut.BEACH, "trim_w": 0.008, "bot_leg": 0.40,
+			k.merge({"top_sleeve": -1.0, "top_hem": 0.06, "tucked": not fem, "top_pattern": 0, "design": Cut.BEACH, "trim_w": 0.008, "bot_leg": 0.40,
 				"bot_waist": 0.3, "bot_col": dk, "elastico": 1.0, "number": number(p["num"] % 2 + 1, 3), "code": code("", 0)}, true)
 			if fem:
 				# o regulamento deixa cada dupla escolher: duas peças, regata com short ou legging

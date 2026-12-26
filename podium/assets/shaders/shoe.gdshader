@@ -9,6 +9,8 @@ uniform int model = 0;
 uniform int edition = 0;
 uniform float wet = 0.0;
 global uniform float stadium_rain;
+#include "kit_sand.gdshaderinc"
+uniform vec3 lace_move[8];
 
 const int FIELD = 1;
 const int TRACK = 2;
@@ -25,12 +27,21 @@ const int EYELET = 3;
 const int CORD = 4;
 const int STRAP = 5;
 const int DIAL = 6;
+const int BOW = 7;
+const int TIP = 8;
 
 // Coordenadas do pé em repouso. O recorte da gáspea continua no mesmo
 // ponto quando a planta do pé gira ou dobra sobre a articulação dos dedos.
 varying vec4 foot;
 void vertex() {
 	foot = CUSTOM0;
+	// O peso é zero nas duas extremidades das alças e no início
+	// da ponteira. Todo o cruzamento por baixo permanece fixo.
+	if (CUSTOM0.w > 6.5) {
+		float u = clamp(UV.x, 0.0, 1.0);
+		float flex = CUSTOM0.w > 7.5 ? u * u * (2.0 - u) : 4.0 * u * (1.0 - u);
+		VERTEX += lace_move[clamp(int(CUSTOM0.y + 0.5), 0, 7)] * flex;
+	}
 }
 
 float seam(float dist, float radius, float pixel) {
@@ -245,12 +256,19 @@ void fragment() {
 	}
 	float sock = smoothstep(-pixel, pixel, lip) * (1.0 - smoothstep(0.37, 0.48, u));
 	float rim = seam(lip + 0.005, 0.0048, pixel) * (1.0 - smoothstep(0.36, 0.46, u));
-	float ribs = sin((z + side * 0.08) * 1350.0) * (1.0 - smoothstep(0.001, 0.003, pixel));
+	// Canelado acompanha a curvatura do tornozelo. A malha
+	// sanfonada se comprime sobre o vinco do peito do pé.
+	float wale = (z + side * 0.08 + 0.0016 * sin(130.0 * h)) * 1520.0;
+	float ribs = (0.70 * sin(wale) + 0.30 * sin(wale * 2.0 + 0.8)) * (1.0 - smoothstep(0.001, 0.003, pixel));
+	float elastic = cos((h + 0.003 * sin(36.0 * z)) * 506.0) * (1.0 - smoothstep(0.095, 0.142, h));
+	float knit = cos(h * 3190.0 + 1.5 * sin(wale)) * oxford;
+	float cuff = (0.079 * ribs + 0.048 * elastic + 0.033 * knit) * sock;
+	seam_line += cuff * 0.0016;
 	c = mix(c, mix(graphite, accent, 0.34), rim);
 	if (field) {
 		c = mix(c, graphite, seam(lip + 0.011, 0.0014, pixel) * (1.0 - smoothstep(0.30, 0.44, u)));
 	}
-	c = mix(c, sock_tint * (0.92 + 0.055 * ribs), sock);
+	c = mix(c, sock_tint * (0.93 + cuff), sock);
 	c *= mix(0.56, 1.0, t.g);
 	float thread = cos(UV.x * 1120.0) * cos(UV.y * 1120.0) * (1.0 - smoothstep(0.001, 0.003, pixel));
 	c *= 1.0 - (field ? 0.078 : 0.12) * thread * (1.0 - panel) * (1.0 - sock);
@@ -277,7 +295,7 @@ void fragment() {
 	}
 	c = mix(mid, c, upper) * (1.0 - 0.39 * welt);
 	float height = seam_line + 0.0019 * cord + 0.0007 * ring + 0.0008 * rim - 0.0008 * edge - 0.0006 * welt - 0.0009 * tread * plate;
-	float rough = mix(field ? 0.39 : 0.72, mix(0.57 - 0.10 * panel, 0.83, max(sock, cord)), upper);
+	float rough = mix(field ? 0.39 : 0.72, mix(0.65 - 0.09 * panel, 0.89, max(sock, cord)), upper);
 	float metal = 0.0;
 	int part = int(foot.w + 0.5);
 	if (part == STUD) {
@@ -301,12 +319,16 @@ void fragment() {
 		height = 0.0;
 		rough = 0.30;
 		metal = 0.43;
-	} else if (part == CORD) {
-		float weave = 0.5 + 0.5 * cos(UV.x * 346.0 + UV.y * 24.0);
-		vec3 lace = (model == SKATE || combat) ? ivory : mix(col, accent, field ? 0.11 : 0.033);
-		c = mix(lace, contrast, 0.036) * (0.88 + 0.12 * weave);
-		height = 0.0;
-		rough = 0.78;
+	} else if (part == CORD || part == BOW || part == TIP) {
+		float count = part == BOW ? 558.0 : (part == TIP ? 391.0 : 279.0);
+		float res = 1.0 - smoothstep(1.7, 3.35, fwidth(UV.x) * count);
+		float braid = cos(UV.x * count + UV.y * 25.133) * cos(UV.x * count - UV.y * 25.133) * res;
+		float ferrule = part == TIP ? smoothstep(0.76,0.79,UV.x) : 0.0;
+		vec3 lace = (model == SKATE || combat) ? ivory : mix(col, accent, field ? 0.042 : 0.035);
+		c = mix(lace, contrast, 0.036) * (0.89 + 0.20 * braid);
+		c = mix(c, mix(accent, graphite, 0.12 + 0.78 * smoothstep(0.93,0.95,UV.x)), ferrule);
+		height = 0.00010 * braid * (1.0 - ferrule);
+		rough = mix(0.86, 0.41, ferrule);
 	}
 	if (part == STRAP) {
 		float piping = 1.0 - smoothstep(0.02, 0.09, min(UV.y, 1.0 - UV.y));
@@ -322,6 +344,7 @@ void fragment() {
 		height = 0.0;
 		rough = 0.30;
 	}
+	float cloth = part == 0 ? sock : ((part == CORD || part == BOW || part == TIP || part == TONGUE) ? 1.0 : 0.0);
 	float film = max(wet, stadium_rain * 0.42);
 	if (film > 0.0) {
 		// Borda da sola e atacadores retêm mais água. A película
@@ -330,10 +353,17 @@ void fragment() {
 		vec2 id = floor(q);
 		float grain = fract(sin(dot(id, vec2(14.37, 97.5))) * 16425.2);
 		float water = (1.0 - smoothstep(0.031, 0.14, dot(fract(q)-0.5, fract(q)-0.5))) * smoothstep(0.66, 0.94, grain) * oxford;
-		float absorb = part == CORD || part == TONGUE ? 0.44 : mix(0.27, 0.12, upper);
+		float absorb = mix(mix(0.27, 0.12, upper), 0.44, cloth);
 		c *= 1.0 - absorb * film;
-		rough = mix(rough, 0.22 - 0.15 * water, film * 0.86);
+		rough = mix(rough, 0.29 + 0.24 * cloth - 0.15 * water, film * 0.86);
 		height += water * film * 0.00071;
+	}
+	float grains = 0.0;
+	if (sand_amount > 0.001 && part <= STUD) {
+		float edge_zone = 1.0 - smoothstep(0.017, 0.104, h);
+		float dose = part == STUD ? 1.0 : 0.14 + 0.29 * sock + edge_zone * (0.65 + 0.24 * max(toe,plate));
+		grains = grit(c, height, vec2(z + h * 0.53, side * 0.115 + h), dose, film, pixel);
+		rough = mix(rough, 0.88 - 0.28 * film, grains);
 	}
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
@@ -345,6 +375,6 @@ void fragment() {
 	NORMAL = normalize(NORMAL - (dx * dFdx(height) + dy * dFdy(height)) * sign(det) * detail / max(abs(det), 1e-9));
 	ALBEDO = c;
 	ROUGHNESS = rough;
-	SPECULAR = 0.36;
+	SPECULAR = 0.34 - 0.14 * cloth - 0.09 * grains;
 	METALLIC = metal;
 }

@@ -561,7 +561,7 @@ static func _eyes(P: PackedVector3Array, H: float) -> Dictionary:
 		var c := MhBase._centroid(P, v)
 		var base := pos.size()
 		var eye := part.begins_with("olho")
-		var down := Vector3.ZERO if eye else Vector3(0, -0.0065, -0.007) * k
+		var down := Vector3.ZERO if eye else Vector3(0, -0.0057, -0.0068) * k
 		for r in v.size():
 			var d := P[v[r]] - c
 			pos.append(P[v[r]] + down)
@@ -571,8 +571,9 @@ static func _eyes(P: PackedVector3Array, H: float) -> Dictionary:
 				uv2.append(Vector2(d.x, d.y) * (0.5 / 0.0061) if d.z > 0.0 else Vector2(3, 3))
 				bo.append_array([Bn.OLHO_E if part == "olho_e" else Bn.OLHO_D, 0, 0, 0])
 			else:
-				uv.append(Vector2.ZERO)
-				uv2.append(Vector2(10.0 + clampf((lip.z - pos[base + r].z) / 0.05, 0.0, 1.0), 2))
+				# Coordenada da língua em repouso para o sulco e as papilas.
+				uv.append(Vector2(d.x, d.z) / k)
+				uv2.append(Vector2(10.0 + clampf((lip.z - pos[base + r].z) / (0.05 * k), 0.0, 0.996), 2))
 				bo.append_array([Bn.CABECA, 0, 0, 0])
 			we.append_array([1.0, 0.0, 0.0, 0.0])
 			col.append(Color(0.5, 0.2, 0.2))
@@ -581,6 +582,7 @@ static func _eyes(P: PackedVector3Array, H: float) -> Dictionary:
 	var mp: PackedVector3Array = mo["p"]
 	var mn: PackedVector3Array = mo["n"]
 	var mc: PackedFloat32Array = mo["cor"]
+	var side: PackedFloat32Array = mo["lateral"]
 	var mt: PackedInt32Array = mo["tri"]
 	var ax: Vector2 = mo["eixo"]
 	var b0 := pos.size()
@@ -588,11 +590,19 @@ static func _eyes(P: PackedVector3Array, H: float) -> Dictionary:
 		# Folga entre o incisivo e o lábio em repouso. A abertura da
 		# mandíbula usa o mesmo recuo, inclusive nos lábios mais finos.
 		var q := mp[i] - Vector3(0.0, 0.0010, 0.0014)
+		# Incisivos centrais mais compridos, com os dois cantos arredondados.
+		# A face externa não avança contra os lábios.
+		if mc[i * 4 + 1] < 0.5:
+			var edge := pow(absf(side[i] * 2.0 - 1.0), 3.0)
+			var upper := mc[i * 4 + 3] < 0.5
+			var reach := 0.00068 if upper else 0.00024
+			var tip := 1.0 - smoothstep(0.05, 0.52, mc[i * 4])
+			q.y += (1.0 if upper else -1.0) * tip * (edge * 0.00028 - reach * (1.0 - smoothstep(0.007, 0.017, absf(q.x))))
 		pos.append(lip + q * k)
 		nrm.append(mn[i])
 		uv.append((Vector2(q.y, q.z) - ax) * k)
-		uv2.append(Vector2(10.0 + clampf(-q.z / 0.05, 0.0, 1.0), mc[i * 4 + 3]))
-		col.append(Color(mc[i * 4], mc[i * 4 + 1], mc[i * 4 + 2]))
+		uv2.append(Vector2(10.0 + clampf(-q.z / 0.05, 0.0, 0.996), mc[i * 4 + 3]))
+		col.append(Color(mc[i * 4], mc[i * 4 + 1], mc[i * 4 + 2], side[i]))
 		bo.append_array([Bn.CABECA, 0, 0, 0])
 		we.append_array([1.0, 0.0, 0.0, 0.0])
 	for t in range(0, mt.size(), 3):

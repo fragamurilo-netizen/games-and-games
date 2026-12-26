@@ -4,6 +4,7 @@ extends Node
 ## que seguem o corpo, sentem gravidade, vento e velocidade, e devolvem a forma pronta numa textura
 ## que o shader do uniforme lê. Sem placa (testes sem tela) ou longe da câmera, a roupa só acompanha o corpo.
 
+const LaceMotion := preload("res://scripts/athlete/lace_motion.gd")
 const STRIDE := 64                  # vec4 por atleta no buffer de ossos
 const MAX := 48
 const FAR := 38.0
@@ -63,7 +64,7 @@ static func _u(b: int, r: RID, t := RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER)
 
 ## Liga a física nas peças soltas de um corpo montado. mats: material de cada peça.
 static func dress(a: Athlete, pieces: Array) -> void:
-	if pieces.is_empty() or not on or DisplayServer.get_name() == "headless":
+	if (pieces.is_empty() and not LaceMotion.applies(a.spec)) or not on or DisplayServer.get_name() == "headless":
 		return
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
 		# a placa de vídeo só aceita estes pedidos da linha principal: ficam para o primeiro quadro em cena
@@ -124,6 +125,8 @@ static func _dress(a: Athlete, pieces: Array) -> void:
 				fabric.z *= 0.32
 		ps.append({"fabric": fabric, "n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
 	a.cloth = {"p": ps, "fresh": true, "live": false, "dt": 0.0, "last": 1.0 / 60.0, "o": Vector3.ZERO, "b": Basis.IDENTITY}
+	if LaceMotion.applies(a.spec):
+		a.cloth["laces"] = LaceMotion.new()
 	_list.append(a)
 
 
@@ -179,6 +182,10 @@ static func tick() -> void:
 			c["fresh"] = true
 			for p: Dictionary in c["p"]:
 				(p["mat"] as ShaderMaterial).set_shader_parameter("cloth_on", 1.0 if near else 0.0)
+		var laces: LaceMotion = c.get("laces")
+		var close := near and laces != null and a.global_position.distance_to(eye) * cam.fov < 630.0
+		if laces != null and not close:
+			laces.sleep(a.body["shoe"])
 		if not near:
 			c["dt"] = 0.0
 			continue
@@ -193,6 +200,12 @@ static func tick() -> void:
 			c["fresh"] = true               # corte de cena: começa de novo no lugar certo
 		c["o"] = hip
 		c["b"] = x.basis
+		if close:
+			laces.tick(a, dt, x, c["fresh"])
+		if c["p"].is_empty():
+			c["last"] = dt
+			c["fresh"] = false
+			continue
 		# Conserva o amortecimento por segundo mesmo com quadros irregulares.
 		var ratio := clampf(dt / float(c["last"]), 0.3, 3.0) * exp(-0.907 * dt)
 		run.append([a, dt, run.size(), ratio])

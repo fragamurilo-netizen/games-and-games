@@ -61,6 +61,7 @@ float stitch(float offset, float radius, float pixel) {
 
 #include "kit_crest.gdshaderinc"
 #include "kit_combat.gdshaderinc"
+#include "kit_sand.gdshaderinc"
 
 // Converte a altura de uma costura na inclinação do tecido em espaço de câmera.
 vec3 sewn_normal(vec3 n, vec3 pos, float height) {
@@ -196,14 +197,49 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 			float angle = (bot_leg - leg) * limbs_m - 0.032 - 0.04 * panel;
 			c = mix(c, top_col2, stitch(angle, 0.005, s));
 		}
-	} else if (design == CUT_KEEPER && !bottom) {
-		// Camisa de goleiro com reforços no cotovelo.
-		float cell = abs(fract((t + ax * 1.7) * 7.0) - 0.5);
-		c = mix(c, top_col2, 0.46 * smoothstep(0.18, 0.44, cell) * smoothstep(0.4, 1.0, t));
-		if (sleeve) {
-			float pad = 1.0 - smoothstep(0.105, 0.115, abs(arm - 0.54));
-			c = mix(c, navy, pad * 0.86);
-			height += 0.0016 * pad;
+	} else if (design == CUT_KEEPER) {
+		// A proteção se estende do quadril à costura lateral. Na camisa,
+		// o recorte do ombro aponta para a pala sob o braço.
+		if (bottom) {
+			float arc = side + 0.044 * smoothstep(0.13, 0.38, leg) - 0.061;
+			float panel = lateral * (1.0 - smoothstep(-s,s,arc));
+			float pipe = lateral * stitch(arc + 0.006, 0.0018, s);
+			c = mix(c, navy, panel);
+			c = mix(c, top_col3, pipe);
+			height += 0.0016 * panel + 0.00062 * pipe;
+		} else if (sleeve) {
+			float down = arm * arm_m;
+			float z = c0.y - eixo_braco.y;
+			float line = (arm - 0.355) * arm_m - 0.60 * z;
+			float pip = stitch(line + 0.009, 0.0022, s);
+			float slash = (fract(line * 41.0) - 0.5) / 41.0;
+			float stripe = stitch(slash, 0.0046, s) * smoothstep(0.0, 0.19, arm);
+			c = mix(c, top_col2, 0.53 * stripe);
+			c = mix(c, navy, smoothstep(-s,s,line));
+			c = mix(c, top_col3, pip);
+			// Seis almofadas costuradas sobre o dorso do cotovelo.
+			float y = (arm - 0.535) * arm_m;
+			float mask = max(abs(y) - 0.071 + 0.40 * max(0.0,z + 0.014), z - 0.019);
+			float pad = 1.0 - smoothstep(-s, s, mask);
+			float seam = stitch(mask + 0.0035, 0.0009, s);
+			float groove = (fract((y + 1.42 * z * z) * 43.0) - 0.5) / 43.0;
+			float quilt = smoothstep(0.0006, 0.006, abs(groove)) * pad;
+			vec3 shell = mix(navy, vec3(0.044,0.059,0.084), quilt);
+			c = mix(c, shell, pad);
+			c = mix(c, top_col, 0.54 * seam + stitch(down - 0.855 * arm_m, 0.0026, s));
+			height += 0.0019 * quilt + 0.00053 * (pip + seam);
+		} else {
+			float arc = ax - 0.14 + 0.046 * smoothstep(0.2,0.83,t) - 0.057 * smoothstep(0.8,1.0,t);
+			float wedge = smoothstep(-s,s,arc);
+			float angle = ax - 0.48 * t * torso_m - 0.018 * sin(t * 6.1);
+			float dash = (fract(angle * 43.0) - 0.5) / 43.0;
+			float chevron = stitch(dash, 0.004, s) * smoothstep(0.017,0.155,ax);
+			c = mix(c, top_col2, 0.42 * chevron + 0.56 * wedge);
+			float side_inset = smoothstep(0.056,0.058,arc);
+			float pipe = stitch(arc - 0.049, 0.0023, s);
+			c = mix(c, navy, side_inset);
+			c = mix(c, top_col3, pipe);
+			height += 0.00053 * pipe;
 		}
 	} else if (design == CUT_VOLLEYBALL && !bottom) {
 		float arc = t - 0.82 + 0.18 * c0.x;
@@ -389,7 +425,7 @@ void fragment() {
 	bool canvas = belt > 0.5 && top_sleeve > 0.0;
 	bool satin = elastico > 1.5;
 	float loose = UV2.y;
-	float coating = (satin && bottom) ? 0.74 : (canvas ? 0.0 : max(cloth_gloss, wet * 0.70));
+	float coating = (satin && bottom) ? 0.74 : (canvas ? 0.0 : cloth_gloss);
 	float ridge = 0.0;
 	float patch = 0.0;
 	float print_mask = 0.0;
@@ -648,7 +684,7 @@ void fragment() {
 	}
 	// Capilaridade escurece o fio sem tornar o tecido translúcido.
 	c *= 1.0 - fabric_water * vec3(0.68, 0.69, 0.62);
-	coating = min(0.88, coating + 0.37 * fabric_water + (0.27 - 0.155 * absorption) * film);
+	coating = min(0.88, coating + 0.21 * fabric_water + (0.21 - 0.13 * absorption) * film);
 	// dobras do tecido: largas na peça solta, só junto das articulações na peça justa
 	vec2 m = vec2(c0.x * 0.19 + c0.y * 0.35, bottom && !skirt ? c1.y * limbs_m : (c0.z > 0.5 ? c1.x * arm_m + 0.4 : c1.z * torso_m));
 	vec2 fu = m * mix(vec2(1.5, 1.1), vec2(1.15, 0.95), loose) + vec2(seed, seed * 0.7 + (bottom ? 0.37 : 0.0));
@@ -734,6 +770,7 @@ void fragment() {
 	c = mix(c, vec3(1.0), 0.018 * stretch * (1.0 - print_mask));
 	// fio a fio a cor nunca é igual: mescla fina e um desbotado leve onde o tecido estica
 	float px_m = length(fwidth(m));
+	float yarn = 0.0;
 	// Piquê de jogo, trama aberta nas laterais e cetim de boxe
 	// refletem a luz em direções diferentes. Um único passo por ponto.
 	if (!canvas && !tie && px_m < 0.0045) {
@@ -746,6 +783,14 @@ void fragment() {
 		float side_panel = smoothstep(0.071, 0.138, abs(x));
 		float open_mesh = mix(0.29, 1.0, side_panel) * tela;
 		float fiber_depth = knit * free_thread * (0.22 + 0.72 * open_mesh);
+		// As colunas da malharia formam pequenos V intercalados,
+		// largos no piquê e estreitos no tecido de compressão.
+		float ply = 1.0 - smoothstep(0.00036, 0.00135, px_m);
+		vec2 wale = warp * mix(vec2(680.0, 730.0), vec2(425.0, 460.0), clamp(loose,0.0,1.0));
+		float twist = cos(6.2832 * (wale.y + abs(fract(wale.x) - 0.5)));
+		yarn = (0.57 * twist + 0.43 * cos(wale.x * 6.2832)) * ply * free_thread * (1.0 - 0.67 * coating);
+		c *= 1.0 + 0.115 * yarn;
+		ridge += 0.00012 * yarn;
 		if (satin && bottom) {
 			float diagonal = cos(2100.0 * (warp.y - 0.47 * warp.x));
 			fiber_depth = 0.19 * diagonal * free_thread;
@@ -787,6 +832,19 @@ void fragment() {
 	} else if (canvas) {
 		c = gi_weave(c, bottom, warp, px_m, ridge);
 	}
+	float grains = 0.0;
+	if (sand_amount > 0.001) {
+		// O quadril, a lateral da coxa e a dobra da barra retêm
+		// mais grãos na aterrissagem que a parte alta do peito.
+		float hem = 1.0 - smoothstep(0.0, 0.089, d);
+		float outer = smoothstep(0.050,0.14,abs(x));
+		float seat = 1.0 - smoothstep(-0.081,-0.007,c0.y);
+		float zone = bottom ? 0.25 + 0.23 * outer + 0.33 * seat + 0.30 * hem : 0.09 + 0.36 * hem + 0.15 * outer;
+		if (!bottom && c0.z < 0.5) {
+			zone *= 1.0 - 0.64 * smoothstep(0.28, 0.67, c1.z);
+		}
+		grains = grit(c, ridge, m + vec2(seed, seed * 0.74), zone, fabric_water, px_m);
+	}
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 		c *= 0.4;
@@ -798,14 +856,17 @@ void fragment() {
 	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, (canvas ? 0.68 : 0.31) * trama * (1.0 - 0.39 * film));
 	ALBEDO = c;
 	float fiber = (we.a - 0.5) * trama;
-	float finish = mix(0.82, 0.29, coating) + 0.08 * buraco - 0.14 * fiber;
-	finish = mix(finish, 0.48 - 0.15 * film, print_mask);
-	finish = mix(finish, 0.59 - 0.26 * film, patch);
-	finish = mix(finish, 0.26 - 0.11 * film, film * (0.64 - 0.30 * absorption));
-	finish = mix(finish, 0.13, bead);
-	ROUGHNESS = mix(clamp(finish - 0.16 * welt - 0.08 * binding, 0.25, 0.95), 0.12, cris);
-	SPECULAR = mix(0.27 + 0.12 * welt + 0.14 * coating + 0.080 * film + 0.27 * bead, 0.9, cris);
-	RIM = mix(0.20, 0.32, loose) * (1.0 - coating);
+	// A água escurece o fio absorvente. Só os pingos e as
+	// películas sobre as estampas produzem reflexos concentrados.
+	float finish = mix(0.89, 0.47, coating) + 0.070 * buraco - 0.19 * fiber + 0.051 * yarn;
+	finish = mix(finish, 0.56 - 0.13 * film, print_mask);
+	finish = mix(finish, 0.72 - 0.16 * film, patch);
+	finish = mix(finish, 0.31 + 0.25 * absorption, film * (0.72 - 0.38 * absorption));
+	finish = mix(finish, 0.16, bead);
+	finish = mix(finish, 0.88 - 0.28 * fabric_water, grains);
+	ROUGHNESS = mix(clamp(finish - 0.086 * welt - 0.05 * binding, 0.22, 0.97), 0.12, cris);
+	SPECULAR = mix(0.19 + 0.068 * welt + 0.12 * coating + 0.043 * film + 0.31 * bead, 0.9, cris);
+	RIM = mix(0.115, 0.185, loose) * (1.0 - coating);
 	RIM_TINT = 0.7;
 	AO = mix(1.0, 0.5 + 0.7 * fo.a, amt);
 	AO_LIGHT_AFFECT = 0.3;

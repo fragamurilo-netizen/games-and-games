@@ -17,12 +17,18 @@ void accessories(inout vec3 c, inout float rough, inout float skin, float scalp_
 		float ds = c1.w < -0.5 ? 1.0 : (c1.y - (1.0 - sock)) * limbs_m;
 		if (ds > 0.0) {
 			float edge = 1.0 - smoothstep(0.033, 0.036, ds);
-			float weave = (c0.x * 0.19 + c0.y) * 1660.0;
-			float ribs = sin(weave) * (1.0 - smoothstep(1.1, 3.1, fwidth(weave)));
+			float weave = (c0.x * 0.19 + c0.y + 0.0011 * sin(ds * 113.0)) * 1580.0;
+			float focus = 1.0 - smoothstep(1.1, 3.1, fwidth(weave));
+			float ribs = (0.72 * sin(weave) + 0.28 * sin(weave * 2.0 + 0.8)) * focus;
 			float pin = abs(ds - 0.019);
-			float trim = 1.0 - smoothstep(0.004, 0.006, pin);
-			c = mix(sock_col, trim_col, trim) * (0.99 - edge * 0.08 + (0.06 + 0.10 * edge) * ribs);
-			rough = 0.86;
+			float trim = 1.0 - smoothstep(0.0030, 0.0040, pin);
+			trim += 1.0 - smoothstep(0.00095, 0.0018, abs(pin - 0.009));
+			float fold = 1.0 - smoothstep(0.0009, 0.0036, abs(ds - 0.036));
+			float crosswise = cos(ds * 2070.0 + sin(weave)) * focus;
+			float tension = 0.077 * cos(ds * 233.0 + 0.89 * sin(c0.x * 10.0)) * smoothstep(0.76,0.96,c1.y);
+			c = mix(sock_col, trim_col, trim) * (0.95 - edge * 0.08 + (0.093 + 0.075 * edge) * ribs);
+			c *= 1.0 - 0.22 * fold + tension + 0.063 * crosswise;
+			rough = 0.89 + ribs * 0.048;
 			skin = 0.0;
 		}
 	}

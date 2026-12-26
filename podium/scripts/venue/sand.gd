@@ -10,11 +10,12 @@ var nz := 0
 var h := PackedFloat32Array()
 var tex: ImageTexture
 var mat: ShaderMaterial
-var grains: Array = []
-var _g := 0
+const Spray := preload("res://scripts/venue/sand_spray.gd")
+var grains: Spray
 var _dirty := false
 var _wait := 0.0
-var _feet := {}                    # atleta -> [pé e no chão, pé d no chão, posição e, posição d]
+var _feet := {}
+var _bodies := {}
 
 
 ## big: tamanho do pano em volta (0 = só a caixa). wear: quantas pegadas antigas.
@@ -49,8 +50,8 @@ static func make(parent: Node3D, r: Rect2, y := 0.0, big := 0.0, wear := 260, o:
 		# quatro panos em volta da caixa deformável
 		for q: Array in [[-hb, -hb, hb, r.position.y - c.y], [-hb, r.end.y - c.y, hb, hb], [-hb, r.position.y - c.y, r.position.x - c.x, r.end.y - c.y], [r.end.x - c.x, r.position.y - c.y, hb, r.end.y - c.y]]:
 			s._plane(Rect2(c.x + float(q[0]), c.y + float(q[1]), float(q[2]) - float(q[0]), float(q[3]) - float(q[1])), 0.16, m2)
-	for i in 5:
-		s.grains.append(Fx.burst(s, "areia", 70))
+	s.grains = Spray.new()
+	s.add_child(s.grains)
 	s._upload()
 	return s
 
@@ -86,8 +87,8 @@ func _plane(r: Rect2, step: float, m: Material) -> void:
 ## Afunda uma elipse (meia largura a, meio comprimento b) virada para yaw; a areia deslocada vira borda.
 func dent(p: Vector3, yaw: float, a: float, b: float, deep: float, rim := 0.35) -> void:
 	var q := to_local(p) if is_inside_tree() else p
-	var cx := (q.x - area.position.x) / res
-	var cz := (q.z - area.position.y) / res
+	var cx := (q.x - area.position.x) / area.size.x * nx
+	var cz := (q.z - area.position.y) / area.size.y * nz
 	var R := maxf(a, b) * 1.7 / res
 	var ca := cos(yaw)
 	var sa := sin(yaw)
@@ -101,9 +102,9 @@ func dent(p: Vector3, yaw: float, a: float, b: float, deep: float, rim := 0.35) 
 			var k := j * nx + i
 			var v := h[k]
 			if u < 1.0:
-				h[k] = lerpf(v, minf(v, 0.0) * 0.35 - deep, (1.0 - u * u) * 0.92 + 0.08)
+				h[k] = lerpf(v, maxf(-0.135, minf(v, minf(v, 0.0) * 0.35 - deep)), (1.0 - u * u) * 0.92 + 0.08)
 			else:
-				h[k] = minf(v + deep * rim * sin(PI * (u - 1.0) / 0.65), 0.05)
+				h[k] = minf(v + deep * rim * sin(PI * (u - 1.0) / 0.65) * smoothstep(-0.048, 0.0, v), 0.05)
 	_dirty = true
 
 
@@ -113,53 +114,150 @@ func foot(p: Vector3, yaw: float, k := 1.0) -> void:
 	dent(p + f * 0.06, yaw, 0.062, 0.095, 0.040 * k)
 
 
-func puff(p: Vector3, dir := Vector3.UP) -> void:
-	if not Sport.draw_anim:
+## Coordenadas locais, iguais às do mapa de deslocamento.
+func _index(p: Vector3) -> int:
+	var uv := (Vector2(p.x, p.z) - area.position) / area.size
+	if uv.x < 0.0 or uv.y < 0.0 or uv.x >= 1.0 or uv.y >= 1.0:
+		return -1
+	return int(uv.y * nz) * nx + int(uv.x * nx)
+
+
+func surface(p: Vector3) -> float:
+	var i := _index(p)
+	return h[i] if i >= 0 else 0.0
+
+
+func deposit(p: Vector3, dh: float) -> void:
+	var i := _index(p)
+	if i >= 0:
+		h[i] = minf(0.05, h[i] + dh)
+		_dirty = true
+
+
+## A passagem pelo mesmo sulco empurra o monte à frente. Não forma anéis
+## empilhados dentro da pegada quando a sola derrapa.
+func _slide(p: Vector3, shift: Vector3, width: float, depth: float) -> void:
+	var yaw := atan2(shift.x, shift.z)
+	var n := clampi(ceili(shift.length() / width), 1, 9)
+	for i in n + 1:
+		dent(p + shift * (float(i) / n), yaw, width, width * 1.3, depth, 0.14 if i < n else 0.57)
+
+
+func _dirty_kit(a: Athlete, amount: float, limit := 1.0) -> void:
+	if a.sand < limit:
+		a.set_sand(lerpf(a.sand, limit, clampf(amount, 0.0, 1.0)))
+
+
+## O ponto é a marca oficial mais próxima da tábua. Os dois sulcos
+## começam nela e se alongam conforme a velocidade horizontal da queda.
+func landing(a: Athlete, p: Vector3, velocity: Vector3) -> void:
+	if not Sport.draw_anim or _index(to_local(p)) < 0:
 		return
-	_g = (_g + 1) % grains.size()
-	Fx.at(grains[_g], Vector3(p.x, global_position.y + 0.04, p.z), dir)
+	var dir := Vector3(velocity.x, 0, velocity.z).normalized()
+	var energy := clampf(-velocity.y * 0.18, 0.45, 1.2)
+	var shift := dir * clampf(velocity.length() * 0.042, 0.16, 0.48)
+	for side: float in [-1.0, 1.0]:
+		var heel := p + dir * 0.108 + dir.cross(Vector3.UP) * side * 0.12
+		_slide(heel, shift, 0.083, 0.093 * energy)
+		grains.emit(to_local(heel + shift * 0.45), dir + dir.cross(Vector3.UP) * side * 0.55, 1.35 * energy)
+	_dirty_kit(a, 0.32 + energy * 0.37)
+	_upload()
 
 
-## Marca os pés de quem está em cima e devolve a poeira de quem corre ou cai.
+func ball_hit(p: Vector3, velocity: Vector3) -> void:
+	if not Sport.draw_anim or _index(to_local(p)) < 0:
+		return
+	var shift := Vector3(velocity.x, 0.0, velocity.z) * 0.012
+	var power := clampf(-velocity.y * 0.06, 0.18, 1.05)
+	_slide(p, shift.limit_length(0.23), 0.097, power * 0.045)
+	grains.emit(to_local(p), shift, power)
+	_upload()
+
+
+func _step_foot(a: Athlete, s: int, t: Transform3D, dt: float, st: Array) -> void:
+	var f := Vector3(t.basis.z.x, 0.0, t.basis.z.z).normalized()
+	var p := t.origin + f * 0.052
+	var prev: Vector3 = st[s]
+	var old: Vector3 = st[s + 2]
+	var dist := p.distance_to(prev)
+	var continuous := dist < minf(1.0, 24.0 * dt + 0.04)
+	var low := p.y - global_position.y < (0.15 if old.is_finite() else 0.128)
+	var local := to_local(p)
+	if not low or _index(local) < 0:
+		st[s + 2] = Vector3.INF
+	elif not old.is_finite() or not continuous:
+		var v := (p - prev) / dt if continuous else Vector3.ZERO
+		var effort := clampf((maxf(0, -v.y) + 0.35 * v.length()) * 0.145, 0.0, 1.0)
+		foot(p, atan2(f.x, f.z), 0.53 + 0.76 * effort)
+		if effort > 0.26:
+			grains.emit(local, -f, effort * 0.62)
+		_dirty_kit(a, 0.066 + effort * 0.062, 0.32)
+		st[s + 2] = p
+	elif p.distance_squared_to(old) > 0.0064:
+		var shift := Vector3(p.x - old.x, 0, p.z - old.z)
+		if shift.length() > 0.078:
+			_slide(old, shift, 0.061, 0.027)
+			if dist / dt > 3.0:
+				grains.emit(local, shift, 0.25)
+			st[s + 2] = p
+	st[s] = p
+
+
+func _body(a: Athlete) -> void:
+	var hp := a.bone_pos(Bn.RAIZ)
+	var old: Vector3 = _bodies.get(a, Vector3.INF)
+	if hp.y - global_position.y > 0.39 or _index(to_local(hp)) < 0:
+		_bodies.erase(a)
+		return
+	var chest := a.bone_pos(Bn.PEITO)
+	var dir := Vector3(chest.x - hp.x, 0.0, chest.z - hp.z)
+	if not old.is_finite() or hp.distance_to(old) > 0.85:
+		dent(hp, atan2(dir.x, dir.z), 0.185, 0.24, 0.063, 0.45)
+		grains.emit(to_local(hp), dir, 0.93)
+		_dirty_kit(a, 0.54)
+	elif hp.distance_to(old) > 0.13:
+		_slide(old, hp - old, 0.175, 0.048)
+		grains.emit(to_local(hp), hp - old, 0.38)
+	else:
+		return
+	if chest.y - global_position.y < 0.32:
+		_slide(hp, dir, 0.16, 0.042)
+		for b: int in [Bn.MAO_E, Bn.MAO_D, Bn.CANELA_E, Bn.CANELA_D]:
+			var limb := a.bone_pos(b)
+			if limb.y - global_position.y < 0.15:
+				dent(limb, atan2(dir.x, dir.z), 0.068, 0.105, 0.033)
+	_bodies[a] = hp
+
+
 func track(list: Array, dt: float) -> void:
-	if not Sport.draw_anim:
+	if not Sport.draw_anim or dt <= 0.0:
 		return
 	for a: Athlete in list:
 		if not is_instance_valid(a) or not a.visible:
 			continue
-		var st: Array = _feet.get(a, [false, false, Vector3.ZERO, Vector3.ZERO])
-		for s in 2:
-			var b := Bn.PE_E if s == 0 else Bn.PE_D
-			var p := a.sk.global_transform * a.sk.get_bone_global_pose(b).origin
-			var v := ((p - (st[2 + s] as Vector3)) / maxf(dt, 0.001)).length()
-			var low := p.y - global_position.y < 0.135
-			if low and not st[s]:
-				var f := a.sk.global_transform.basis * (a.sk.get_bone_global_pose(b).basis * Vector3(0, 0, 1))
-				if area.has_point(Vector2(p.x, p.z)):
-					foot(p + Vector3(f.x, 0, f.z) * 0.05, atan2(f.x, f.z), clampf(0.7 + v * 0.06, 0.7, 1.35))
-				if v > 3.0:
-					puff(p, (Vector3.UP * 0.9 - Vector3(f.x, 0, f.z) * 0.6).normalized())
-			st[s] = p.y - global_position.y < 0.155
-			st[2 + s] = p
-		var hp := a.sk.global_transform * a.sk.get_bone_global_pose(0).origin
-		if hp.y - global_position.y < 0.42 and area.has_point(Vector2(hp.x, hp.z)):
-			# corpo no chão: mergulho ou queda
-			if _wait <= 0.0:
-				var z := a.sk.global_transform.basis.z
-				dent(hp, atan2(z.x, z.z), 0.17, 0.30, 0.05, 0.5)
-				if (hp - (st[2] as Vector3)).length() > 0.0 and not bool(st[4] if st.size() > 4 else false):
-					puff(hp)
-			if st.size() > 4:
-				st[4] = true
-			else:
-				st.append(true)
-		elif st.size() > 4:
-			st[4] = false
-		_feet[a] = st
+		if not _feet.has(a):
+			_feet[a] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
+		_step_foot(a, 0, a.bone_xf(Bn.PE_E), dt, _feet[a])
+		_step_foot(a, 1, a.bone_xf(Bn.PE_D), dt, _feet[a])
+		_body(a)
+	grains.advance(dt, self)
 	_wait -= dt
 	if _dirty and _wait <= 0.0:
 		_wait = 0.06
 		_upload()
+
+
+## O fiscal nivela a caixa entre as tentativas. A marca anterior não
+## pode passar por uma segunda marca do salto atual.
+func rake() -> void:
+	if not Sport.draw_anim:
+		return
+	h.fill(0.0)
+	grains.count = 0
+	grains.multimesh.visible_instance_count = 0
+	_feet.clear()
+	_bodies.clear()
+	_upload()
 
 
 func _upload() -> void:

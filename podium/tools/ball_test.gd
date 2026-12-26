@@ -11,6 +11,7 @@ var checks := 0
 
 func _ready() -> void:
 	_keeper()
+	_distribution()
 	_goal()
 	_high_pass()
 	_hoop()
@@ -272,3 +273,57 @@ func _cloth() -> void:
 		var b: NetCloth = hoop.panels[(i + 1) % hoop.panels.size()]
 		_check(a.P[-1] == b.P[-b.NU] and a.Q[-1] == b.Q[-b.NU], "costura da rede da cesta")
 	root.free()
+
+class Possession extends TeamSport:
+	func skill(_m: Mover) -> float:
+		return 0.85
+
+
+func _distribution() -> void:
+	var s := Possession.new()
+	s._rules()
+	s.hud = Hud.new()
+	var gk := Mover.new(Athlete.new(),Vector3(0,0,39),PI)
+	var partner := Mover.new(Athlete.new(),Vector3(2,0,24))
+	var opponent := Mover.new(Athlete.new(),Vector3(1,0,35))
+	gk.data = {"gk":true,"s":0}
+	partner.data = {"gk":false,"s":0}
+	opponent.data = {"gk":false,"s":1}
+	s.M = [[gk,partner],[opponent]]
+	s.st = "jogo"
+	s.bp = Vector3(0,1.12,38.47)
+	s.last = partner
+	_check(not s._collect(gk) and not s._protected_keeper(gk),"recuo sem agarrar")
+	for rain: float in [0.0,0.43,1.0]:
+		s.rain = rain
+		for high in [false,true]:
+			gk.release()
+			gk.yaw = PI
+			s.last = opponent
+			s.bp = Vector3(0,1.12,38.47)
+			s.bv = Vector3(0,-1.2,8.0)
+			_check(s._collect(gk) and s._protected_keeper(gk),"interceptação na área")
+			s._pass(gk,partner,high)
+			_check(s.pend.tipo==("lancamento" if high else "rolada"),"reposição pela mão")
+			var release: Callable = s.pend.f
+			s.pend.clear()
+			release.call()
+			_check(s.bv.z<0.0 and s.own==null and s.rcv==partner and not s._protected_keeper(gk),"soltura")
+			_check((s.bp.y>1.8 and s.bv.y>0.1) if high else (s.bp.y<0.2 and s.bv.y<0),"altura de saída")
+	for point in [Vector3(0,2.9,0.24),Vector3(1.3,1.27,0.2),Vector3(0,1,-0.48)]:
+		_check(not Keeper.can_collect(point,7.0,1.86,0.0),"bola fora de alcance")
+	_check(Keeper.can_collect(Vector3(0,1,0.3),18.3,1.86,0.0) and not Keeper.can_collect(Vector3(0,1,0.3),18.3,1.86,1.0),"luva molhada")
+	var shield := TeamSport._contain(partner,opponent,Vector3.ZERO,s.goal_of(1))
+	_check(shield.distance_to(s.goal_of(1))<opponent.dist(s.goal_of(1)),"contenção entre bola e gol")
+	s.last = null
+	s.own = partner
+	s.rcv = null
+	s.bp = partner.p+Vector3(0,0.11,-0.31)
+	s._knock(partner,Vector3.FORWARD)
+	_check(s.bv.z< -7.0 and s.own==null and s.rcv==partner,"bola adiantada livre")
+	s.gain(partner)
+	_check(not s.stats.has("completos"),"toque longo não conta como passe")
+	for m: Mover in [partner,gk,opponent]:
+		m.a.free()
+	s.hud.free()
+	s.free()

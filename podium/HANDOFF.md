@@ -3,6 +3,35 @@
 Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **152 provas de 49 esportes**, masculino e feminino.
 
+### Reposição, areia e controle do replay
+
+A nona etapa parte de `6abb1721`. Para reproduzir a defesa no futebol,
+chame o goleiro com Z. Com a bola nas mãos, indique um colega e aperte
+Espaço para rolar ou Q para lançar. A reposição automática sai após cinco
+segundos. Na ponta, Q procura um alvo dentro da área. Toque C duas vezes
+em até 320 ms com direção para adiantar a bola. Sem a bola, Q cerca o
+adversário e C + Q chama um segundo marcador com custo de fôlego.
+
+- `Keeper` decide entre interceptar, encaixar e espalmar conforme o
+  alcance, a direção da bola e o piso molhado. Os polos de flexão guiam
+  joelhos e cotovelos na reposição. `stance_test` acompanha a separação
+  dos joelhos e a velocidade dos punhos em duas alturas de atleta.
+- No replay, E pausa, esquerda e direita percorrem a gravação, C pausa
+  no lance e Z volta ao começo do plano. V muda a câmera, Q muda o ritmo.
+  `Replay` copia os pontos das redes em movimento e das cordas do ringue.
+  `replay_control_test` verifica o retorno ao jogo. As partículas, o relevo
+  da areia e as simulações locais de cabelo, tecido e cadarço não têm
+  histórico por vértice.
+- `Sand` recebe a pisada e o pouso. `SandSpray` projeta os grãos.
+  `sand_rope_test` testa a areia, a propagação na rede de vôlei e a
+  resposta das cordas a 30, 60 e 120 Hz. As figuras em primeiro plano
+  têm cadarços com inércia, meias com trama, dentes e unhas individuais.
+- Em Opções → Imagem → Perfil de cor, Alta ou superior permite escolher
+  o acabamento depois de AgX. A saída é SDR. O céu usa a posição da câmera,
+  a água usa profundidade e refração e as placas exibem marcas fictícias
+  dos dois lados. Confira a pena da flecha, os encaixes e as empunhaduras
+  de perto com a câmera de mira.
+
 ### Chuva, contato e equipamento
 
 A oitava etapa parte de `1618b724`. Em Opções → Jogo → Clima em campo, force
@@ -25,8 +54,8 @@ usa `--sd=1` para seco, `--sd=2` para garoa e `--sd=6` para chuva forte.
   impacto. O empurrão substitui o choque entre os jogadores de pé.
 - `HandPose` articula as falanges. O replay compacto guarda as duas mãos em
   oito bytes por atleta por quadro. O antepé acompanha o apoio. Ao rever o
-  lance, as gotas na pele seguem o relógio da gravação. A quantidade de água
-  do tecido continua sendo a do instante atual do atleta.
+  lance, as gotas na pele seguem o relógio da gravação. A nona etapa também grava a
+  umidade do tecido, o suor e a areia do atleta.
 - Tecido, calçados, cabelo, barba, olhos e pele reagem à umidade. Preserve o
   alinhamento entre `cloth.gd` e `cloth.glsl` ao alterar os 80 bytes dos
   parâmetros de simulação. A marca fictícia Vora aparece nas bolas e o

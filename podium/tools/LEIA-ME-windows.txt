@@ -14,11 +14,25 @@ Futebol e basquete
 - Com a bola, use C + Shift para fazer um elástico no futebol ou trocar a mão por trás
   das costas no basquete e no 3x3. No Xbox, use RT + LB no futebol e RT + B no basquete.
   Indique a saída sem puxar para trás. Para cabecear no cruzamento, segure E perto do gol.
+- No futebol, indique a direção e toque C duas vezes para adiantar a bola e correr atrás dela.
+  A bola fica livre. Use quando houver espaço. Pela ponta, perto da linha de fundo, Q cruza na área.
+- Na defesa, segure Q para cercar. Com C + Q, um companheiro ajuda a pressionar. Isso gasta fôlego.
+  Segure Z para adiantar o goleiro. Depois de encaixar, mire e aperte Espaço para rolar ou Q para
+  lançar com a mão. O goleiro repõe sozinho depois de cinco segundos.
 - No futebol, C + Q lança no espaço. Para chutar rasteiro, segure C quando soltar E.
   Para encobrir o goleiro, segure E, toque Q e solte E. Em Opções > Jogo, Gramado altera o corte,
   a velocidade da bola e o quique. Por partida escolhe entre seis tipos.
 - No basquete e no 3x3, C + Espaço faz um passe picado a partir de 2,1 metros.
   A três metros ou mais do aro, segure E, toque Q e solte E no verde para um arco mais alto.
+
+Imagem e replay
+- Em Opções > Imagem > Perfil de cor, a partir da qualidade Alta, experimente Natural,
+  Transmissão ou Cinema. Sem filtro desativa o tratamento final. A cena usa AgX para
+  converter a luz em HDR interno para exibição em SDR.
+- No replay, E pausa e retoma. Toque esquerda ou direita para percorrer 0,4 segundo ou um quadro
+  da gravação em pausa. Segure para continuar. C pausa no lance. Z reinicia o plano.
+  V alterna entre a câmera do jogo e a do replay. Q alterna velocidade normal e câmera lenta.
+  Enter pula o replay. Os comandos que aparecem na tela acompanham a configuração dos botões.
 
 Clima em campo
 - Em Opções > Jogo, escolha Por partida, Seco, Garoa ou Chuva forte. A escolha vale para

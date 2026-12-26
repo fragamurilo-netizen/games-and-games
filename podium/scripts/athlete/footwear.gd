@@ -4,7 +4,7 @@ extends RefCounted
 
 # Mesmos índices do material shoe.gdshader.
 enum Style { TRAINER, FIELD, TRACK, COURT, COMBAT, ROAD, SKATE, DISTANCE, HOOPS }
-enum Part { UPPER, STUD, TONGUE, EYELET, CORD, STRAP, DIAL }
+enum Part { UPPER, STUD, TONGUE, EYELET, CORD, STRAP, DIAL, BOW, TIP }
 const AROUND := 8
 const ROWS := 6
 const TURF := [
@@ -77,10 +77,12 @@ func _last(count: int, side: int, style: int) -> void:
 	var lo := Vector3.ONE * INF
 	var hi := -lo
 	var foot := PackedInt32Array()
+	var high := 0.0
 	for i in count:
 		var p := pos[i]
 		if p.x * side > 0.0:
 			foot.append(i)
+			high = maxf(high, p.y)
 			if p.y < 0.08:
 				lo = lo.min(p)
 				hi = hi.max(p)
@@ -100,6 +102,9 @@ func _last(count: int, side: int, style: int) -> void:
 	var field := style == Style.FIELD
 	var track := style == Style.TRACK
 	var padded := style == Style.HOOPS or style == Style.SKATE
+	# No meião de campo a borda entra sob a malha da canela. Na
+	# meia curta, manter a orla acima da pele mesmo no apoio do pé.
+	var inset := 0.0045 if style in [Style.FIELD, Style.HOOPS, Style.COURT] else 0.00145
 	var taper := 0.91 if field or track else (0.96 if style in [Style.ROAD, Style.DISTANCE, Style.COMBAT] else 1.0)
 	for i in foot:
 		var p := pos[i]
@@ -117,7 +122,11 @@ func _last(count: int, side: int, style: int) -> void:
 		p.y = maxf(p.y, lift)
 		p.x = lerpf(p.x, axis + (p.x - axis) * taper, 1.0 - smoothstep(0.047, 0.086, h))
 		if h > 0.07:
-			p += Vector3(nrm[i].x, 0, nrm[i].z) * smoothstep(0.070, 0.10, h) * 0.0025 * unit
+			# Acima do tornozelo, comprimir a borda contra a panturrilha.
+			# A malha tem o último anel a cerca de 4 cm do penúltimo.
+			var cuff := 1.0 - smoothstep(0.009, 0.045, (high - p.y) / unit)
+			var radial := Vector3(nrm[i].x, 0.0, nrm[i].z).normalized()
+			p += radial * smoothstep(0.070, 0.10, h) * (0.0021 - inset * cuff) * unit
 		if field:
 			# Biqueira baixa com espaço para o hálux do lado interno.
 			# O arco medial recua. A face externa apoia as mudanças de direção.
@@ -409,22 +418,38 @@ func _cord(from: PackedVector4Array, to: PackedVector4Array, over: bool) -> void
 	_strand(path, refs)
 
 
-## Nó duplo baixo, rente à língua. As pontas entram sob o cruzamento seguinte.
+## Nó duplo baixo, rente à língua. Os dois ramos de cada alça se prendem no mesmo nó.
 func _knot(pin: Vector4) -> void:
 	for side: int in [-1, 1]:
 		var path := PackedVector3Array()
 		var refs := PackedInt32Array()
-		for i in 17:
-			var t := TAU * i / 16.0
-			var x := (1.0 - cos(t)) * 0.125 * side
-			var z := 0.437 + 0.022 * sin(t) + x * 0.024
+		for i in 21:
+			var t := TAU * i / 20.0
+			var x := (1.0 - cos(t)) * 0.146 * side
+			var z := 0.437 + 0.031 * sin(t) + x * 0.039
 			var sample := _surface(x, z)
 			if sample.w < 0.0:
 				return
-			var h := 0.009 + 0.0012 * side + 0.004 * sin(t) - absf(x) * 0.009
+			var h := 0.010 + 0.0012 * side + 0.003 * sin(t) - absf(x) * 0.004
 			path.append(Vector3(sample.x, sample.y + h * _unit, sample.z))
 			refs.append(int(sample.w))
-		_strand(path, refs)
+		var group := (0 if _side == 1 else 4) + (1 if side == 1 else 0)
+		_strand(path, refs, Vector3.UP, group)
+		# Ponteiras assimétricas soltas sobre o cabedal, sem vínculo
+		# com o cruzamento abaixo. O nó continua preso à língua.
+		path.clear()
+		refs.clear()
+		for i in 13:
+			var u := i / 12.0
+			var x := side * (0.290 * u + 0.041 * sin(u * PI * 1.8))
+			var z := 0.437 + u * (0.148 + 0.012 * side)
+			var sample := _surface(x, z)
+			if sample.w < 0.0:
+				return
+			var h := 0.010 + 0.003 * sin(PI * u) - 0.003 * u
+			path.append(Vector3(sample.x, sample.y + h * _unit, sample.z))
+			refs.append(int(sample.w))
+		_strand(path, refs, Vector3.UP, group + 2)
 	var knot := Vector3(pin.x, pin.y + 0.010 * _unit, pin.z + 0.0014 * _unit)
 	var loop := PackedVector3Array()
 	var pins := PackedInt32Array()
@@ -435,16 +460,36 @@ func _knot(pin: Vector4) -> void:
 	_strand(loop, pins, Vector3.RIGHT)
 
 
-func _strand(path: PackedVector3Array, refs: PackedInt32Array, axis := Vector3.UP) -> void:
+func _strand(path: PackedVector3Array, refs: PackedInt32Array, axis := Vector3.UP, group := -1) -> void:
 	var start := pos.size()
+	var tip := group >= 0 and group % 4 >= 2
+	var part := Part.TIP if tip else (Part.BOW if group >= 0 else Part.CORD)
+	if group >= 0:
+		# Os ramos soltos passam sobre o relevo dos ilhoses. Suavizar
+		# os desníveis da língua sem deslocar o nó ou as ponteiras.
+		for pass_i in 3:
+			var prev := path[0]
+			for i in range(1, path.size() - 1):
+				var p := path[i]
+				path[i].y = 0.50 * p.y + 0.25 * (prev.y + path[i + 1].y)
+				prev = p
 	for i in path.size():
+		var u := float(i) / (path.size() - 1)
+		var welt := smoothstep(0.72, 0.83, u) if tip else 0.0
+		var width := lerpf(_lace_width, 0.00136, welt)
 		var along := (path[mini(path.size() - 1, i + 1)] - path[maxi(0, i - 1)]).normalized()
 		var across := along.cross(axis).normalized()
 		var up := across.cross(along)
 		var ref := refs[i]
 		for j in 6:
 			var arc := TAU * j / 6.0
-			var p := path[i] + (across * cos(arc) * _lace_width + up * sin(arc) * 0.0012) * _unit
-			_point(p, across * cos(arc) + up * 1.4 * sin(arc), ref, Part.CORD, float(i) / (path.size() - 1), j / 6.0)
+			var p := path[i] + (across * cos(arc) * width + up * sin(arc) * (0.0012 + 0.00016 * welt)) * _unit
+			_point(p, across * cos(arc) + up * 1.4 * sin(arc), ref, part, u, j / 6.0)
+			if group >= 0:
+				local[local.size() - 3] = float(group)
 		if i > 0:
 			_join(start + 6 * (i - 1), 6)
+	if tip:
+		var cap := pos.size() - 6
+		for j in range(1, 5):
+			idx.append_array([cap, cap + j + 1, cap + j])

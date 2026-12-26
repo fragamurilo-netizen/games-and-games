@@ -1,6 +1,6 @@
 class_name HairSim
 extends RefCounted
-## Física dos cabelos curtos, dos cachos e das mechas compridas. Cada penteado tem uma ou três correntes de poucos
+## Física dos cabelos curtos, dos cachos e das mechas compridas. Cada penteado tem de uma a três correntes de poucos
 ## pontos presas à cabeça; o que as move é o andar medido do corpo (inércia, ar, peso), sem ler a animação. O shader
 ## fios.gdshader dobra as fitas pela corrente. Os penteados e onde a corrente passa estão em HairCards.
 ##
@@ -29,6 +29,8 @@ var w := 0.0                           # quanto a física aparece (entra e sai a
 var tail := true
 var compact := false                  # volume de cachos, coques, franjas
 var _wet := 0.0
+var _air_phase := 0.0
+var _tuft_radius := 0.0
 var _chest := Transform3D.IDENTITY     # cabeça no último quadro, em relação às costas
 var _mean := PackedVector3Array()     # desvios das três mechas soltas em relação ao penteado
 var nc := 1                            # correntes
@@ -177,6 +179,8 @@ func _setup(d: Dictionary) -> void:
 	var gp: Array = who.gp
 	var off: Vector3 = (gp[AthleteBody.Bn.CABECA] as Vector3) - (gp[AthleteBody.Bn.PEITO] as Vector3)
 	var fat: float = d["grossura"]
+	_tuft_radius = fat
+	_air_phase = fposmod(float(who.spec.get("retrato", {}).get("fase", 0.0)), TAU)
 	for i in n:
 		if i % nn > 0:
 			seg[i] = rest[i] - rest[i - 1]
@@ -282,12 +286,17 @@ func _advance(want: float) -> void:
 		w = want
 	else:
 		var vh := go / dt
+		# A esteira varia pela distância percorrida no ar. Se o atleta
+		# parar no ar calmo, não fica uma oscilação de fundo.
+		var speed := minf(22.0, (Cloth.wind - vh).length())
+		var freq := 0.51 * speed
 		if _fresh == 1:
 			v.fill(vh)
 			_fresh = 0
 		_vh = vh
 		var m := clampi(int(ceil(t / STEP)), 1, 14)
 		for k in m:
+			_air_phase = fposmod(_air_phase + TAU * freq * t / m, TAU)
 			var f := float(k + 1) / m
 			var basis := Basis(_q.slerp(q, f))
 			if compact:
@@ -324,6 +333,9 @@ func _springs(h: float, B: Basis) -> void:
 		var force_air := (rel * (drag_air * rel.length())).limit_length(40.0)
 		# A água pesa na ponta das mechas mesmo quando o vento cessa.
 		var acc := force_air + (tip - p[j]) * ks[1] + GRAV * (0.42 * _wet)
+		# A mecha mais alta recebe o vento antes da mecha protegida.
+		var lift := smoothstep(2.0, 10.0, rel.length()) * (1.0 - _wet * 0.68)
+		acc += B.x * (sin(_air_phase + c * 1.92) * 3.8 * lift)
 		var vel := (v[j] - drive) * decay + acc * h
 		var next := p[j] + (vel + drive - _vh) * h
 		var bend := (next - tip).limit_length(cap[j])
@@ -358,7 +370,16 @@ func _step(h: float, B: Basis, ci: Transform3D, damp: float) -> void:
 			# ar: o vento e a corrida
 			var rel := Cloth.wind - r
 			var acc := GRAV + up * gc[i] * (1.0 - 0.24 * _wet)
-			acc += (rel * (rel.length() * air * lerpf(0.65, 1.22, float(i) / (nn - 1)))).limit_length(55.0)
+			var portion := float(i) / (nn - 1)
+			# O fio atravessado em relação ao vento sofre mais arrasto
+			# do que o fio alinhado. A esteira leva tempo até as pontas.
+			var axis := (x - p[j - 1]).normalized()
+			var normal_flow := rel - axis * rel.dot(axis) * (0.68 if tail else 0.43)
+			var pressure := rel.length() * air * lerpf(0.58, 1.24, portion)
+			var swirl := sin(_air_phase - 3.85 * portion + 1.41 * c)
+			var lateral := Vector3(rel.z, 0.0, -rel.x)
+			var lift := 0.17 * portion * (1.0 - 0.74 * _wet) * smoothstep(2.0, 8.0, rel.length())
+			acc += ((normal_flow + lateral * (swirl * lift)) * pressure).limit_length(55.0)
 			# o rabo tenta seguir reto o trecho anterior; o cabelo solto volta ao lugar do penteado
 			if tail:
 				acc += (p[j - 1] + B * seg[j] - x) * ks[i] + (p[j - 1] + dir * (ln[j] / maxf(dir.length(), 0.001)) - x) * kb
@@ -368,6 +389,18 @@ func _step(h: float, B: Basis, ci: Transform3D, damp: float) -> void:
 				acc += (_mean[i] - deflection) * (54.0 + 118.0 * _wet) - deflection * ks[i]
 			r = _vh + ((r - _vh) * soft + (v[j - 1] - r) * rub + acc * h).limit_length(9.0)
 			p[j] = x + (r - _vh) * h
+		# Duas tranças não ocupam o mesmo espaço na mudança de direção.
+		# A força crescente separa as duas sem trocar a ordem das raízes.
+		if tail and nc == 2:
+			var other := (1 - c) * nn
+			for i in range(1, nn):
+				var j := o + i
+				var diff := p[j] - p[other + i]
+				var radius := _tuft_radius * lerpf(1.88, 0.81, float(i) / (nn - 1))
+				var dist := diff.length()
+				if dist < radius:
+					var axis := diff / dist if dist > 0.0001 else B.x * (-1.0 if c == 0 else 1.0)
+					p[j] += axis * minf(1.3 * h, 0.56 * (radius - dist))
 		# fios não esticam; duas passadas repartem o puxão, a última prende da raiz para a ponta
 		for z in 2:
 			for i in range(1, nn):
@@ -414,7 +447,15 @@ func _step(h: float, B: Basis, ci: Transform3D, damp: float) -> void:
 				if along < limit * ln[j]:
 					d += prev * (limit * ln[j] - along)
 			p[j] = p[j - 1] + d * (ln[j] / maxf(d.length(), 1e-5))
-			v[j] = _vh + (p[j] - _x0[j]) / h
+			# Durante o contato, o atrito dissipa parte da velocidade
+			# tangencial em vez de quicar de volta contra o pescoço.
+			var vel := (p[j] - _x0[j]) / h
+			if y.z > z and y.z < z + 0.16:
+				var normal := ci.basis.transposed().z
+				var speed_in := vel.dot(normal)
+				vel -= normal * maxf(0.0, speed_in)
+				vel *= exp(-h * (3.4 + 5.2 * _wet))
+			v[j] = _vh + vel
 
 
 func _depth(x: float, y: float) -> float:

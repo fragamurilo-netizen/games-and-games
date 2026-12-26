@@ -18,6 +18,7 @@ func _ready() -> void:
 		a.set_process(false)
 		_measure(a)
 		_point(a, 1 if pair[0] == "solo" else -1)
+		_keeper_knees(a)
 		a.free()
 	print("Posturas: %d falhas" % bad)
 	get_tree().quit(1 if bad > 0 else 0)
@@ -92,4 +93,24 @@ func _point(a: Athlete, side: int) -> void:
 	var ring := a.bone_pos(Bn.finger(side, 3, 2)) - a.bone_pos(Bn.finger(side, 3, 0))
 	if index.normalized().y < 0.8 or ring.normalized().y > 0.4 or not grip.is_equal_approx(a.sk.get_bone_pose_rotation(b)):
 		print("FALHOU indicador ou pegada ", side)
+		bad += 1
+
+
+## O goleiro precisa abrir a base ao encaixar e transferir o peso sem
+## projetar um joelho sobre o outro na saída por baixo ou por cima.
+func _keeper_knees(a: Athlete) -> void:
+	var keeper := preload("res://scripts/sports/keeper.gd")
+	var m := Mover.new(a,Vector3.ZERO)
+	m.stance = "goleiro"
+	var narrow := INF
+	for keys: Array in [keeper.hold_pose(1.16,0),keeper.delivery(true),keeper.delivery(false)]:
+		m.act(keys)
+		for frame in 36:
+			m.step(DT)
+			a.advance(DT)
+			if frame>=6:
+				var width := a.bone_pos(Bn.CANELA_E).x-a.bone_pos(Bn.CANELA_D).x
+				narrow = minf(narrow,width)
+	print("Base do goleiro, menor distância lateral entre joelhos %.1f cm" % (narrow*100.0))
+	if narrow<0.11:
 		bad += 1

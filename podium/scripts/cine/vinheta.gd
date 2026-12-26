@@ -90,12 +90,21 @@ func _replay() -> void:
 	var peak := clampf((s["tm"] - s["t0"]) / maxf(0.01, s["t1"] - s["t0"]), 0, 1)
 	draw_rect(Rect2(r.position.x + r.size.x*peak - 1, y + 55, 3, 11), WHITE)
 	var angle := "NO AR" if dir.original_view else "CÂMERA %02d" % (dir._shot + 1)
-	var speed := "%s×" % Sport.num(l[0],2)
+	var speed := "PAUSA" if dir.paused else "%s×" % Sport.num(l[0],2)
 	slab(Rect2(W - 318,y,258,52), Color(NAVY,0.92), 14)
 	text(Vector2(W-294,y+26),angle,21,WHITE,"texto_forte",-1)
 	text(Vector2(W-81,y+26),speed,26,GOLD,"numero",1)
 	var buttons := "{cam} " + ("Câmera do replay" if dir.original_view else "Câmera original") + "     {y} " + ("Câmera lenta" if dir.real_time else "Tempo real")
+	buttons += "    {x} " + ("Retomar" if dir.paused else "Pausa") + "    {left}{right} " + ("Quadro" if dir.paused else "Buscar") + "    {r} Lance    {l} Início"
 	var base := H - H*0.062 - 34
+	if dir.paused:
+		var bar := Rect2(82,base-62,W-164,7)
+		draw_rect(bar,Color(NAVY,0.92))
+		draw_rect(Rect2(bar.position,Vector2(bar.size.x*u,7)),GOLD)
+		draw_rect(Rect2(bar.position.x+bar.size.x*peak-1,base-67,3,17),CORAL)
+		draw_circle(Vector2(bar.position.x+bar.size.x*u,base-58.5),8,WHITE)
+		var rel := float(s.t)-float(s.tm)
+		text(Vector2(W*0.5,base-91),("+" if rel>0 else "")+Sport.num(rel,2)+" s",25,WHITE,"numero",0,3)
 	slab(Rect2(60,base-21,hint_w(buttons,20)+42,42), Color(NAVY,0.88),12)
 	hint_at(Vector2(80,base),buttons,20,WHITE)
 	if dir._t > 0.7:

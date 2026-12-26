@@ -278,6 +278,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	var neck: Vector4 = o.get("decote", Vector4(0.11, 0, 0.42, 0.72))
 	var gi := belt and part == 0 and sleeve > 0.0 and slack > 0.0
 	var style := int(o.get("street_style", 0))
+	var keeper := part == 0 and bool(o.get("cotoveleiras", false))
 	var broad := gi or style in [1, 2, 3]
 	var size := _girth(P, arm, cage, L, part == 0, u) if slack > 0.0 and part != 2 else 0.0
 	var C := PackedVector3Array()
@@ -380,6 +381,14 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				var elbow := 1.0 - smoothstep(0.015, 0.107, absf(al - 0.5))
 				q += N[i] * (0.003 * u * elbow)
 				free *= 1.0 - 0.32 * elbow
+				if keeper:
+					# A espuma segue a face de fora do cotovelo sem repuxar
+					# a parte interna. O punho estreito entra sob a luva.
+					var shell := 1.0 - smoothstep(0.073, 0.144, absf(al - 0.535))
+					var outer := 1.0 - smoothstep(-0.016, 0.032, dv.z / u)
+					var wrist := smoothstep(0.63, 0.92, al)
+					q += N[i] * (0.0065 * shell * outer - 0.003 * wrist) * u
+					free *= 1.0 - 0.53 * maxf(shell, wrist)
 			elif part == 0:
 				var d := Vector2(p.x, p.z - cz)
 				var rr2 := d.length()

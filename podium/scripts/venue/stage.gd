@@ -199,6 +199,27 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		_haze = {"dia": Color("#a9c3e0"), "manha": Color("#b9c4cf"), "tarde": Color("#c8b09a"), "noite": Color("#101838")}[kind]
 		e.fog_sky_affect = 0.0
 		FieldWeather.light(parent, e, sun, m, nt, parent.rain if parent is Sport else 0.0)
+	# AgX trabalha na luz linear de alta faixa dinâmica, antes do letreiro.
+	# Preserva o detalhe das áreas claras no sol e nos holofotes do salão.
+	var indoor := kind == "interno"
+	var dark := kind == "noite"
+	e.tonemap_agx_white = 10.0 if indoor or dark else 12.0
+	e.tonemap_agx_contrast = 1.36 if indoor else 1.34
+	e.tonemap_exposure *= 1.06 if indoor else 1.04
+	if Gfx.at(Gfx.ALTA):
+		# Reservar resolução para dedos e sola, sem perder a lateral oposta.
+		var reach := sun.directional_shadow_max_distance
+		sun.directional_shadow_split_1 = clampf((5.9 if indoor else 7.8)/reach,0.032,0.11)
+		sun.directional_shadow_split_2 = clampf((16.0 if indoor else 23.0)/reach,0.11,0.26)
+		sun.directional_shadow_split_3 = 0.47 if reach < 140.0 else 0.37
+		sun.directional_shadow_fade_start = 0.84
+		sun.shadow_normal_bias = 0.59 if Gfx.at(Gfx.ULTRA) else 0.69
+		sun.shadow_bias = 0.023 if Gfx.at(Gfx.ULTRA) else 0.031
+		sun.shadow_blur = 1.86 if indoor else clampf(sun.shadow_blur,1.1,2.0)
+		e.ssao_radius = 0.32 if indoor else 0.28
+		e.ssao_intensity = 2.15 if indoor else 1.9
+		e.ssao_sharpness = 0.72
+		e.ssao_detail = 0.93
 	parent.add_child(we)
 	parent.add_child(sun)
 	Lights.make(parent, sun, e, kind == "interno")
@@ -418,6 +439,7 @@ static func water(parent: Node3D, size: Vector2, pos: Vector3, over: Dictionary 
 	mi.mesh = pm
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/water.gdshader")
+	m.set_shader_parameter("optical",Gfx.at(Gfx.ALTA))
 	for k: String in over:
 		m.set_shader_parameter(k, over[k])
 	mi.material_override = m
@@ -933,6 +955,7 @@ static func boards(parent: Node3D, a: Vector3, b: Vector3, h := 0.9, row := 0, t
 		_board_mat = ShaderMaterial.new()
 		_board_mat.shader = load("res://assets/shaders/placa_led.gdshader")
 		_board_mat.set_shader_parameter("tex", _boards)
+		_board_mat.set_shader_parameter("ads",load("res://assets/marcas/arena.svg"))
 	var L := a.distance_to(b)
 	var unit := h * 16.0
 	var n := maxi(1, int(ceilf(L / unit)))
@@ -958,6 +981,13 @@ static func boards(parent: Node3D, a: Vector3, b: Vector3, h := 0.9, row := 0, t
 			st.set_uv2(mt[k])
 			st.add_vertex(p[k])
 		if two:
+			# O verso precisa de triângulos próprios e de leitura da esquerda para a direita.
+			for k: int in [0,1,2,0,2,3]:
+				st.set_color(Color.WHITE)
+				st.set_normal(-nrm)
+				st.set_uv(Vector2(u1-uv[k].x,uv[k].y))
+				st.set_uv2(mt[k])
+				st.add_vertex(p[k])
 			continue
 		# caixa: costas, tampa de cima e os dois topos
 		var bk := -nrm * 0.07

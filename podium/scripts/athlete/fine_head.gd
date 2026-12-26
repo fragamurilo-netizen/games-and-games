@@ -135,7 +135,29 @@ static func _open_mouth() -> void:
 		for i in v.size():
 			v[i] = Vector3(f[i * 3], f[i * 3 + 1], f[i * 3 + 2])
 		out[k] = v
+	out["lateral"] = _tooth_axis(out["cor"])
 	mouth = out
+
+
+## Cada coroa em gerar_boca.py tem sete anéis de 14 amostras e o
+## centro da ponta. A gengiva é outra superfície. A coordenada vai de
+## zero a um através da largura, inclusive nos molares inclinados.
+static func _tooth_axis(colors: PackedFloat32Array) -> PackedFloat32Array:
+	const SIDES := 14
+	const COUNT := SIDES * 7 + 1
+	var coord := PackedFloat32Array()
+	coord.resize(colors.size() / 4)
+	coord.fill(0.5)
+	var i := 0
+	while i + COUNT <= coord.size():
+		if colors[i * 4 + 1] > 0.5:
+			i += 1
+			continue
+		for j in COUNT - 1:
+			var arc := cos(TAU * float(j % SIDES) / SIDES)
+			coord[i + j] += 0.5 * signf(arc) * pow(absf(arc), 0.72)
+		i += COUNT
+	return coord
 
 
 static func _cut(b: PackedByteArray, span: Array) -> PackedByteArray:
@@ -372,7 +394,11 @@ static func skin_ids() -> PackedInt32Array:
 ## Abertura do olho desta pessoa em relação à do rosto em que a piscada foi feita, a escala do corpo e a pálpebra em repouso.
 static func fit(P: PackedVector3Array, H: float, rest := 0.18) -> Vector4:
 	var k := H / 1.75
-	return Vector4(clampf((P[LID_UP].y - P[LID_DOWN].y) / (LID_GAP * k), 0.6, 1.7), k, rest, 0.0)
+	var gap := (P[LID_UP].y - P[LID_DOWN].y) / (LID_GAP * k)
+	# Uma órbita estreita pede menos fechamento de repouso. A pálpebra
+	# ainda percorre a abertura completa no último instante da piscada.
+	var lowered := rest * lerpf(0.46, 0.91, smoothstep(0.78, 1.28, gap))
+	return Vector4(clampf(gap, 0.6, 1.7), k, lowered, 0.0)
 
 
 static func setup(m: ShaderMaterial) -> void:

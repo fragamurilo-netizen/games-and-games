@@ -44,7 +44,6 @@ var phase_q := 0.0
 var step2 := false
 var land_x := 0.0
 var pit: Sand
-var sand: GPUParticles3D
 var px := 0.0                      # começo da caixa de areia
 # distância e triplo
 var mark_off := 0.0                # ajuste da marca de corrida (m; positivo = mais perto da tábua)
@@ -128,7 +127,6 @@ func _setup() -> void:
 		wind_ph = rng.randf() * TAU
 	else:
 		_build_bar()
-	_sand_fx()
 	_furniture()
 	var a := A()
 	for i in people.size():
@@ -157,31 +155,6 @@ func _send_home(i: int) -> void:
 	a.position = home[i]
 	a.rotation.y = 0.5 - 0.3 * (i % 3)
 	a.play(["parado", "parado", "falando"][i % 3], {"blend": 0.0})
-
-
-func _sand_fx() -> void:
-	sand = GPUParticles3D.new()
-	sand.emitting = false
-	sand.one_shot = true
-	sand.amount = 70
-	sand.lifetime = 0.7
-	sand.explosiveness = 0.95
-	var pm := ParticleProcessMaterial.new()
-	pm.direction = Vector3(0.7, 1, 0)
-	pm.spread = 38
-	pm.initial_velocity_min = 1.0
-	pm.initial_velocity_max = 3.6
-	pm.gravity = Vector3(0, -9.8, 0)
-	pm.scale_min = 0.5
-	pm.color = Color("#d8bd84")
-	sand.process_material = pm
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.035, 0.035, 0.035)
-	var mt := StandardMaterial3D.new()
-	mt.vertex_color_use_as_albedo = true
-	bm.material = mt
-	sand.draw_pass_1 = bm
-	add_child(sand)
 
 
 func _bar_x() -> float:
@@ -378,6 +351,8 @@ func _next_h(h: float) -> float:
 # ------------------------------------------------------------------ tentativa do jogador
 
 func _begin(_n: int) -> void:
+	if pit != null:
+		pit.rake()
 	run_len = 34.0 if kind != "altura" else 16.0
 	s = -run_len
 	v = 0.0
@@ -701,18 +676,12 @@ func _land_keys() -> Array:
 
 
 ## Marcas na areia e som da queda.
-func _sand_land(x: float) -> void:
-	sand.position = Vector3(x + 0.35, 0.05, Z)
-	sand.restart()
-	if pit != null and x > px - 0.3:
-		for sg: float in [-1.0, 1.0]:
-			pit.dent(Vector3(x + 0.42, 0, Z + sg * 0.11), PI * 0.5, 0.075, 0.14, 0.10, 0.4)
-		pit.dent(Vector3(x + 0.80, 0, Z), PI * 0.5, 0.21, 0.34, 0.085, 0.55)
-		pit.puff(Vector3(x + 0.5, 0, Z), Vector3(0.8, 0.9, 0.2).normalized())
-		pit.puff(Vector3(x + 0.6, 0, Z), Vector3(0.8, 0.9, -0.2).normalized())
-	Sfx.play("bracada", 0.9, 0.6)
+func _sand_land(a: Athlete, x: float, v_in: Vector3) -> void:
+	if pit != null and x >= px:
+		pit.landing(a, Vector3(x, pit.position.y, Z), v_in)
+		Sfx.play("bracada", 0.9, 0.6)
 	if cursor != null:
-		cursor.position.x = clampf(x + 0.42, px, px + 9.5)
+		cursor.position.x = clampf(x, px, px + 9.5)
 
 
 func _jump(dt: float) -> void:
@@ -764,11 +733,11 @@ func _jump(dt: float) -> void:
 		st = "areia"
 		fly = 0.0
 		a.play_keys(_land_keys(), {"blend": 0.06})
-		_sand_land(land_x)
 		cam.shake = 0.35
 		slow = 1.0
 		# marca do calcanhar: com os pés bem à frente ganha-se até 22 cm; sentar para trás perde 20
 		var heel := 0.2 + (0.22 * land_q if land_q >= 0.0 else (-0.2 if land_q > -1.5 else 0.0))
+		_sand_land(a, land_x + heel, Vector3(v0.x, v0.y - 9.81 * fly_len, 0))
 		var d := floorf((land_x + heel - BOARD) * 100.0) / 100.0
 		if land_x < px:
 			fault = "NÃO CHEGOU À AREIA"
@@ -814,6 +783,8 @@ static func _v_for(d: float, deg: float, drop: float) -> float:
 
 
 func _rival_turn(i: int) -> void:
+	if pit != null:
+		pit.rake()
 	st = "rival"
 	_send_home(me)
 	var m := rival_mark(i)
@@ -870,7 +841,7 @@ func _rival_h_step(dt: float) -> void:
 	var lx := a.position.x
 	a.position.y = 0.0
 	a.play_keys(_land_keys(), {"blend": 0.06, "speed": 1.6})
-	_sand_land(lx)
+	_sand_land(a, lx + 0.42, Vector3(float(rj["vx"]), float(rj["vy"]) - 9.81 * T, 0))
 	var m := floorf((lx + 0.42 - BOARD) * 100.0) / 100.0
 	rj = {}
 	_ump_pose(-1 if foul else 1)

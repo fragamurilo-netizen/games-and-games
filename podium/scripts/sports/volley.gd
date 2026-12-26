@@ -41,6 +41,9 @@ var ring_lab := ""
 var rally := 0
 var win_pts := 7
 var dust: GPUParticles3D
+const VolleyNet := preload("res://scripts/venue/volley_net.gd")
+var net: VolleyNet
+var _dive := _dive_keys()
 var sand: Sand
 var _bp0 := Vector3(0, 5, 0)
 var bot_q := {}
@@ -134,10 +137,9 @@ func _setup() -> void:
 		_court_beach()
 	else:
 		_court_hall()
-	var nn := Node3D.new()
-	nn.position.y = NET - 1.0
-	add_child(nn)
-	Stage.net(nn, Vector3(-HW - 0.4, 0, 0), Vector3(HW + 0.4, 0, 0), 1.0, 0.1, 0.07)
+	net = VolleyNet.new()
+	net.setup(HW + 0.4, NET)
+	add_child(net)
 	PropsJogo.volley_posts(self, HW, HW + 0.9, NET, Hud.CORAL if beach else Color("#2a55c0"), {"praia": beach})
 	ball = Gear.ball("praia" if beach else "volei", 1.12)
 	add_child(ball)
@@ -148,6 +150,18 @@ func _setup() -> void:
 	_surround()
 	_new_point()
 	_step_movers(0.02)
+
+
+func replay_surface() -> PackedVector3Array:
+	if net == null:
+		return PackedVector3Array()
+	# A forma de descanso é imutável e pode ser compartilhada.
+	return net.P.duplicate() if net.awake > 0.0 else net.H
+
+
+func display_surface(samples: PackedVector3Array) -> void:
+	if net != null:
+		net.display(samples)
 
 
 func _court_hall() -> void:
@@ -501,6 +515,8 @@ func _tick(dt: float) -> void:
 			if absf(bp.z) < 0.11 and absf(bp.x) < HW + 0.4 and bp.y < NET and bp.y > NET - 1.0:
 				var side := signf(_bp0.z)
 				if side * pv.z < 0.0:
+					if draw_anim:
+						net.strike(bp, pv)
 					bp.z = 0.11 * side
 					pv.z *= -0.13
 					pv.y *= 0.64
@@ -510,7 +526,7 @@ func _tick(dt: float) -> void:
 		sand.track(ath, dt)
 	if draw_anim and dt > 0.0:
 		# a rede cede e volta quando a bola encosta
-		NetCloth.ball(bp, (bp - _bp0) / dt, 0.11, dt)
+		net.advance(bp, (bp - _bp0) / dt, dt, st == "saque" or nx.get("kind", "") == "rede")
 	_bp0 = bp
 	_guide(dt)
 	_step_movers(dt)
@@ -726,6 +742,8 @@ func _play_ball() -> void:
 					bp = _bpos(T)
 					var gap := float(nx.get("gap", -0.35))
 					var incoming := (fl["v"] as Vector3) - Vector3.UP * float(fl["g"]) * T + wind * float(fl.get("wk", 1.0)) * T
+					if draw_anim:
+						net.strike(bp, incoming)
 					var v := _after_net(incoming, gap)
 					var dt := (v.y + sqrt(v.y * v.y + 19.6 * maxf(0.0, bp.y - 0.11))) / 9.8
 					_launch(bp, bp + v * dt - Vector3.UP * 4.9 * dt * dt, dt)
@@ -737,7 +755,7 @@ func _play_ball() -> void:
 						slow = 0.78 if s == 1 else 1.0
 				return
 			"dig":
-				_prep(tn - tb, DIG if (M[s][nx["i"]] as Mover).dist(nx["pos"]) < 1.25 else Plays.DIVE)
+				_prep(tn - tb, DIG if (M[s][nx["i"]] as Mover).dist(nx["pos"]) < 1.25 else _dive)
 				if tb >= tn:
 					_dig()
 			"set":
@@ -753,15 +771,35 @@ func _play_ball() -> void:
 		_floor()
 
 
+## O cotovelo abre para o lado no peixinho. A palma esquerda serve de
+## apoio enquanto a direita busca a bola e, em seguida, as duas freiam.
+static func _dive_keys() -> Array:
+	var keys := Plays.DIVE.duplicate(true)
+	for frame: Array in keys:
+		var k: Dictionary = frame[1]
+		var t: float = frame[0]
+		var low := smoothstep(0.02, 0.25, t) * (1.0 - smoothstep(1.24, 1.6, t))
+		k["head"] = (k["head"] as Vector3) - Vector3.RIGHT * 9.0 * low
+		for hand: String in ["hl", "hr"]:
+			var side := 1.0 if hand == "hl" else -1.0
+			k[hand + "p"] = Vector3(side, lerpf(-0.64, 0.12, low), -0.32)
+			k[hand + "f"] = Vector3(0.08 * side, -0.15, 1.0)
+			k[hand + "n"] = Vector3.DOWN
+			var target: Vector3 = k[hand]
+			target.y = maxf(target.y, 0.086)
+			k[hand] = target
+	return keys
+
+
 ## Prepara o toque: corre até a bola e arma o movimento para a hora certa.
 func _prep(left: float, kk: Array) -> void:
 	var m: Mover = M[nx["s"]][nx["i"]]
 	if left < 0.35 and m.k < 0.0 and not nx.has("armou"):
 		nx["armou"] = true
-		m.hands = 1 if kk == Plays.DIVE else 2
+		m.hands = 1 if kk == _dive else 2
 		m.ct_off = [Vector3(0.04, -0.10, 0.02), Vector3(-0.04, -0.10, 0.02)] if kk == DIG else ([Vector3(0.12, -0.02, -0.05), Vector3(-0.12, -0.02, -0.05)] if kk == Plays.SET else [Vector3.ZERO, Vector3(0, -0.05, 0)])
 		m.act(kk, 0.35 - maxf(left, 0.02), -1.0, nx["pos"], 0.35)
-		if kk == Plays.DIVE:
+		if kk == _dive:
 			m.freeze = true
 
 
@@ -1277,15 +1315,17 @@ func _floor() -> void:
 		return
 	var w := last if not out else 1 - last
 	Sfx.play("quique", 0.9, 0.8)
+	# O passo pode ultrapassar o fim do voo. A marca pertence ao instante
+	# exato de contato, com a deriva do vento e a velocidade de entrada.
+	var T := float(fl["T"])
+	bp = _bpos(T)
+	pv = (fl["v"] as Vector3) - Vector3.UP * float(fl["g"]) * T + wind * float(fl.get("wk", 1.0)) * T
 	if sand != null:
-		sand.dent(bp, 0.0, 0.11, 0.11, 0.035)
-		sand.puff(bp)
+		sand.ball_hit(bp, pv)
 	else:
 		Fx.at(dust, Vector3(bp.x, 0.03, bp.z))
 	st = "ponto"
 	st_t = 0.0
-	var iv: Vector3 = fl["v"]
-	pv = Vector3(iv.x, iv.y - float(fl["g"]) * float(fl["T"]), iv.z)
 	pv = Vector3(pv.x * (0.2 if beach else 0.7), absf(pv.y) * (0.06 if beach else 0.6), pv.z * (0.2 if beach else 0.7))
 	slow = 1.0
 	pts[w] += 1
@@ -1352,7 +1392,7 @@ func _guide(_dt: float) -> void:
 		var m: Mover = M[s][nx["i"]]
 		var off := W(s, Vector2(0, 0.52 if kd == "dig" else 0.12))
 		var g := pos + off
-		if m.k < 0.0 or kd == "dig" and m.keys != Plays.DIVE:
+		if m.k < 0.0 or kd == "dig" and m.keys != _dive:
 			var sp := 6.2
 			if s == 0:
 				sp *= byd(1.0, 0.86, 0.70)

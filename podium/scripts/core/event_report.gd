@@ -78,7 +78,7 @@ func close(s: Node, win: bool, score: String) -> void:
 			var portion := roundi(pos[0] * 100.0 / (pos[0] + pos[1]))
 			rows.append(["Posse de bola", "%d%%" % portion, "%d%%" % (100-portion)])
 		var metrics := {"chutes":"Finalizações", "defesas":"Defesas", "passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "profundidade":"Em profundidade", "colocados":"Chutes colocados", "elastico":"Elásticos", "cabecadas":"Cabeçadas", "desvios":"Desvios", "carrinhos":"Carrinhos", "atritos":"Discussões", "empurroes":"Empurrões", "rasteiros":"Chutes rasteiros", "coberturas":"Por cobertura", "primeira":"De primeira", "roubos":"Roubadas",
-			"espalmadas":"Espalmadas", "encaixes":"Encaixes", "rebotes":"Rebotes"}
+			"adiantadas":"Toques longos", "roladas_gk":"Reposições rasteiras", "lancamentos_gk":"Lançamentos do goleiro", "interceptacoes_gk":"Saídas do goleiro", "espalmadas":"Espalmadas", "encaixes":"Encaixes", "rebotes":"Rebotes"}
 		if label == "basket":
 			metrics = {"chutes":"Arremessos", "cestas":"Cestas de quadra", "tri_ok":"De fora do arco", "ll":"Lances livres", "ll_ok":"Lances livres convertidos", "rebotes":"Rebotes", "ofensivos":"Rebotes ofensivos", "tocos":"Tocos",
 				"passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "costas":"Por trás das costas", "atritos":"Discussões", "empurroes":"Empurrões", "picados":"Passes picados", "arco_alto":"Arco alto", "primeira":"Passes rápidos", "roubos":"Roubadas", "faltas":"Faltas"}

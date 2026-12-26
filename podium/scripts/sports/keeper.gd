@@ -72,3 +72,56 @@ static func parry(speed: Vector3, x: float, goal_side: float, stretch: float) ->
 	var away := signf(x) if absf(x) > 0.03 else (1.0 if speed.x >= 0.0 else -1.0)
 	var out := Vector3(away * lerpf(0.31, 0.55, stretch), lerpf(0.22, 0.13, stretch), goal_side * lerpf(0.55, -0.16, stretch))
 	return out.normalized() * speed.length() * lerpf(0.31, 0.52, stretch)
+
+
+## A posição dos punhos é dada no espaço local do goleiro. Os polegares
+## ficam atrás da bola e a perna que recebe o peso acompanha o tronco.
+static func hold_pose(height: float, offset: float) -> Array:
+	var h := clampf(height,0.22,2.16)
+	var crouch := 1.0-smoothstep(0.26,1.13,h)
+	var lean := clampf(offset,-0.35,0.35)
+	var ready := {"hip":Vector3(lean*0.52,0.88-crouch*0.36,0.02),
+		"spine":Vector3(9+crouch*47,0,-lean*25),"head":Vector3(-7-crouch*16,0,lean*10),
+		"hl":Vector3(lean+0.108,h,0.44),"hr":Vector3(lean-0.108,h,0.44),
+		"fl":Vector3(0.26,0.085,0.10),"fr":Vector3(-0.25,0.085,-0.15)}
+	var set := {"hip":Vector3(0,0.86,0),"spine":Vector3(8,0,0),"head":Vector3(-5,0,0),
+		"hl":Vector3(0.106,1.21,0.32),"hr":Vector3(-0.106,1.21,0.32),
+		"fl":Vector3(0.16,0.085,0.09),"fr":Vector3(-0.16,0.085,-0.13)}
+	for hand in ["hl","hr"]:
+		var inward := -1.0 if hand=="hl" else 1.0
+		ready[hand+"f"] = Vector3(0.17*inward,1.0-2.0*crouch,0.48)
+		set[hand+"f"] = Vector3(0.15*inward,0.58,0.96)
+		for key: Dictionary in [ready,set]:
+			key[hand+"n"] = Vector3(inward,0.18,0.28)
+	for key: Dictionary in [ready,set]:
+		key["flp"] = Vector3(0.34,0,1)
+		key["frp"] = Vector3(-0.34,0,1)
+		key["hlp"] = Vector3(0.65,-0.44,-0.70)
+		key["hrp"] = Vector3(-0.65,-0.44,-0.70)
+	return [[0.0,ready],[0.31+crouch*0.22,set],[6.5,set]]
+
+
+static func delivery(high: bool) -> Array:
+	var wind := {"hip":Vector3(0,0.81,-0.04),"spine":Vector3(-9 if high else 27,32,4),"head":Vector3(2 if high else -18,-22,0),
+		"hl":Vector3(0.27,1.37,0.48),"hr":Vector3(-0.40,1.63 if high else 0.66,-0.41),
+		"fl":Vector3(0.17,0.085,0.31),"fr":Vector3(-0.18,0.085,-0.26)}
+	var send := {"hip":Vector3(0,0.84 if high else 0.53,0.17),"spine":Vector3(14 if high else 52,-14,-8),"head":Vector3(-12 if high else -28,7,3),
+		"hl":Vector3(0.41,1.03,-0.08),"hr":Vector3(-0.19,1.93 if high else 0.19,0.64),
+		"hrf":Vector3(0,-0.42,1),"hrn":Vector3(0,0.35,0.78),
+		"fl":Vector3(0.17,0.085,0.31),"fr":Vector3(-0.18,0.15,-0.26)}
+	var finish := {"hip":Vector3(0,0.83,0.10),"spine":Vector3(19,-20,0),"head":Vector3(-14,15,0),
+		"hl":Vector3(0.30,0.91,-0.16),"hr":Vector3(0.05,1.23,0.55),
+		"fl":Vector3(0.17,0.085,0.31),"fr":Vector3(-0.18,0.085,0.02)}
+	for key: Dictionary in [wind,send,finish]:
+		key["flp"] = Vector3(0.25,0,1)
+		key["frp"] = Vector3(-0.42,0,1)
+		key["hlp"] = Vector3(0.75,-0.51,-0.45)
+		key["hrp"] = Vector3(-0.8,0.0,-0.52) if high else Vector3(-0.72,-0.18,-0.75)
+	return [[0.0,hold_pose(1.21,0.0)[1][1]],[0.16,wind],[0.32,send],[0.63,finish]]
+
+
+static func can_collect(local: Vector3, speed: float, height: float, wet: float) -> bool:
+	if local.z < -0.18 or local.z > 0.94 or local.y > height*1.21+0.27:
+		return false
+	var spread := 0.55+0.12*smoothstep(0.3,1.3,local.y)
+	return absf(local.x)<spread and speed<19.5-2.2*wet and local.y>0.0
