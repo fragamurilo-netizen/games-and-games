@@ -439,16 +439,16 @@ func _face_layer(delta: float) -> void:
 		sk.set_bone_pose_rotation(Bn.PALPEBRA_D, lid)
 	# canto da boca: sobe e abre no sorriso, desce na tristeza, aperta na raiva
 	var hh := float(j.get("head_h", 0.23))
-	var sm := clampf(_e("sorriso") + 0.75 * laugh - 0.5 * cry, -1.0, 1.15)
+	var sm := clampf(_e("sorriso") + 0.75 * laugh - 0.5 * cry + 0.13, -1.0, 1.25)      # em repouso a boca não cai
 	var wide := _e("boca_larga")
 	for side: int in [1, -1]:
 		var bb: int = Bn.BOCA_E if side == 1 else Bn.BOCA_D
 		if _face_rest.has(bb):
 			var up := maxf(sm, 0.0)
-			sk.set_bone_pose_position(bb, (_face_rest[bb] as Vector3) + Vector3(side * (0.030 * up + 0.034 * wide), 0.044 * sm - 0.012 * absf(sm), -0.020 * up) * hh)
+			sk.set_bone_pose_position(bb, (_face_rest[bb] as Vector3) + Vector3(side * (0.040 * up + 0.034 * wide), 0.060 * sm - 0.012 * absf(sm), -0.026 * up) * hh)
 	if not talking and encounter.weight < 0.01:
-		jaw_open = maxf(jaw_open, maxf(_e("boca_abre"), 0.0) * 1.7 + 2.6 * maxf(sm - 0.7, 0.0))
-	_jaw_x = lerpf(_jaw_x, jaw_open, 1.0 - exp(-16.0 * delta))
+		jaw_open = maxf(jaw_open, maxf(_e("boca_abre"), 0.0) * 1.7 + 7.0 * maxf(sm - 0.62, 0.0))
+	_jaw_x = jaw_open if portrait else lerpf(_jaw_x, jaw_open, 1.0 - exp(-16.0 * delta))
 	if talking and voice >= 0.0:
 		# a mandíbula segue o volume da voz que está tocando, não um vaivém qualquer
 		_voice_x = lerpf(_voice_x, voice, 1.0 - exp(-28.0 * delta))

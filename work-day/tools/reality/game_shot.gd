@@ -64,6 +64,7 @@ func _ready() -> void:
 		GraphicsQuality.apply(get_viewport())
 	g = Game.new()
 	add_child(g)
+	g.skip_budget = 400000        # aqui ninguém está vendo: avança o máximo por quadro
 	var m := arg("modo", "espectador")
 	g.begin({"modo": m, "seed": int(arg("seed", "7")), "regras": {"participantes": int(arg("part", "20")), "dias": 90}, "jogador": 0 if m == "participante" else -1})
 	await wait(5.0)

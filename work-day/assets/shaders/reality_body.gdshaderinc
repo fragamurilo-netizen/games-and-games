@@ -1225,6 +1225,9 @@ void fragment() {
 		RIM_TINT = 0.8;
 	}
 	// encharcado: tecido escurece e perde o fosco; pele e cabelo brilham; linha d'água suave
+	if (m == 0) {
+		rough = max(rough, mix(0.44, 0.07, clamp(alive.y + alive.z, 0.0, 1.0)));
+	}
 	float sw = mod(soak, 2.0) * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
 	if (sw > 0.001) {
 		bool cloth = m == 1 || m == 2 || m == 7 || m == 13 || m == 14;

@@ -496,13 +496,19 @@ static func _tie(s: Scalp, where: String) -> Array:
 
 
 static func _tail(o: MO, s: Scalp, at: Vector3, dir: Vector3, len: float, r: float, tone: Callable, curly: bool, n: int) -> void:
+	if not curly:
+		# miolo do rabo: um corpo só, com a textura de fio correndo no comprimento, e fios soltos por cima
+		var axis := fall(s, at, dir, len * 0.92, 0.016, r * 0.75, 0.0, 0.06)
+		var c0: Array = tone.call(at, 1)
+		_lock(o, s, axis, r, c0[0], c0[1])
+		n = 26
 	for i in n:
 		var ang := s.rng.randf() * TAU
 		var x := dir.cross(Vector3.UP).normalized()
 		var y := x.cross(dir)
 		var off := (x * cos(ang) + y * sin(ang)) * sqrt(s.rng.randf())
 		var p := at + off * r * 0.45
-		var line := fall(s, p, (dir + off * 0.35).normalized(), len * s.rng.randf_range(0.78, 1.04), 0.020 if not curly else 0.011, 0.007, 0.05, 0.055)
+		var line := fall(s, p, (dir + off * 0.35).normalized(), len * s.rng.randf_range(0.78, 1.04), 0.017 if not curly else 0.011, 0.007, 0.03, 0.055)
 		if curly:
 			var ph := s.rng.randf() * TAU
 			for k in line.size():
@@ -512,7 +518,38 @@ static func _tail(o: MO, s: Scalp, at: Vector3, dir: Vector3, len: float, r: flo
 			for k in line.size():
 				line[k] += bulge * sin(PI * clampf(float(k) / maxi(line.size() - 1, 1) * 1.15, 0.0, 1.0)) * 0.55
 		var c: Array = tone.call(p, i)
-		tube(o, line, r * 0.30 if not curly else 0.0052, r * 0.07 if not curly else 0.0032, 5 if not curly else 4, c[0], c[1], M_CURLS if curly else M_HAIR, s, 0, float(i))
+		tube(o, line, r * 0.15 if not curly else 0.0052, r * 0.03 if not curly else 0.0032, 5, c[0], c[1], M_CURLS if curly else M_HAIR, s, 0, float(i))
+
+
+static func _lock(o: MO, s: Scalp, pts: PackedVector3Array, r: float, col: Color, tip: Color) -> void:
+	## Mecha grossa e lisa: fina no elástico, cheia no meio, em pincel na ponta.
+	var n := pts.size()
+	if n < 3:
+		return
+	const SIDES := 16
+	var base := o.verts.size()
+	var run := 0.0
+	for i in n:
+		var d := (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var x := d.cross(Vector3.BACK)
+		x = (x if x.length() > 0.2 else d.cross(Vector3.RIGHT)).normalized()
+		var y := x.cross(d).normalized()
+		if i > 0:
+			run += pts[i].distance_to(pts[i - 1])
+		var t := float(i) / (n - 1)
+		var rr := r * (0.42 + 0.58 * smoothstep(0.0, 0.22, t)) * (1.0 - 0.86 * smoothstep(0.55, 1.0, t))
+		var bw := bones_at(pts[i].y, s)
+		for k in SIDES:
+			var a := TAU * k / SIDES
+			var wob := 1.0 + 0.10 * sin(a * 3.0 + t * 5.0) + 0.05 * sin(a * 7.0 - t * 9.0)
+			var nn := (x * cos(a) + y * sin(a)).normalized()
+			o.add(pts[i] + nn * rr * wob, nn, col.lerp(tip, t), M_HAIR, Vector2(a * r * 1.4, -run), bw)
+	for i in n - 1:
+		for k in SIDES:
+			var a0 := base + i * SIDES + k
+			var a1 := base + i * SIDES + (k + 1) % SIDES
+			o.tri(a0, a1, a0 + SIDES)
+			o.tri(a1, a1 + SIDES, a0 + SIDES)
 
 
 static func _plait(o: MO, s: Scalp, at: Vector3, dir: Vector3, len: float, r: float, tone: Callable) -> void:
@@ -576,21 +613,29 @@ static func _bun(o: MO, s: Scalp, at: Vector3, up: Vector3, r: float, tone: Call
 
 
 static func _puff(o: MO, s: Scalp, at: Vector3, r: float, n: int, tone: Callable, scale: float) -> void:
-	## Volume crespo preso: molas curtas saindo de um ponto em todas as direções de fora.
+	## Volume crespo preso: um miolo escuro com textura de cacho e molinhas finas saindo por toda a volta.
 	var up := (at - s.c).normalized()
-	for i in n:
+	var core: Array = tone.call(at, 1)
+	_ballx(o, at, r * scale * 0.90, (core[0] as Color).darkened(0.18), M_CURLS)
+	for i in n * 2:
 		var d := Vector3(s.rng.randfn(), s.rng.randfn(), s.rng.randfn()).normalized()
-		if d.dot(up) < -0.25:
+		if d.dot(up) < -0.35:
 			d = d.bounce(up)
 		var ph := s.rng.randf() * TAU
+		var side := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized()
+		var up2 := side.cross(d)
+		# cada molinha deita um pouco na superfície antes de sair
+		var lean := (side * s.rng.randf_range(-1, 1) + up2 * s.rng.randf_range(-1, 1)) * 0.55
 		var pts := PackedVector3Array()
-		for k in 9:
-			var t := k / 8.0
-			var side := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized()
-			var up2 := side.cross(d)
-			pts.append(at + d * r * scale * (0.25 + 0.85 * t) + (side * cos(ph + k * 1.4) + up2 * sin(ph + k * 1.4)) * 0.0062 + Vector3.DOWN * 0.012 * t * t)
+		for k in 13:
+			var t := k / 12.0
+			pts.append(at + (d + lean * t).normalized() * r * scale * (0.74 + 0.42 * t) + (side * cos(ph + k * 0.95) + up2 * sin(ph + k * 0.95)) * 0.0042)
 		var c: Array = tone.call(at + d * r, i)
-		tube(o, pts, 0.0062, 0.0038, 4, c[0], c[1], M_CURLS, s, 0, float(i))
+		tube(o, pts, 0.0030, 0.0020, 4, c[0], c[1], M_CURLS, s, 0, float(i))
+
+
+static func _ballx(o: MO, c: Vector3, r: float, col: Color, mat: int) -> void:
+	_blobx(o, c, Vector3.ONE * r, col, mat)
 
 
 static func _band(o: MO, s: Scalp, at: Vector3, dir: Vector3, lk: Dictionary) -> void:
@@ -626,8 +671,8 @@ static func headwear(o: MO, s: Scalp, fx: Dictionary, col: Color, col2: Color, H
 			_visor(o, c + Vector3(0, 0.024, f * (R.z - 0.006)), 0.074, 0.070, f, col2)
 			_ball(o, c + Vector3(0, 0.018 + R.y * 0.98, 0), 0.006, col2, CLOTH)
 		"bucket":
-			_dome(o, c + Vector3(0, 0.020, 0), R * Vector3(1.0, 0.92, 1.0), 0.35, col, CLOTH, 0.0)
-			_brim(o, c + Vector3(0, 0.022, 0), R, 0.052, -0.030, col, CLOTH, 0.0)
+			_dome(o, c + Vector3(0, 0.014, 0.003), R * Vector3(1.07, 1.0, 1.10), 0.35, col, CLOTH, 0.0)
+			_brim(o, c + Vector3(0, 0.016, 0.003), R * Vector3(1.07, 1.0, 1.10), 0.050, -0.030, col, CLOTH, 0.0)
 		"gorro":
 			_dome(o, c + Vector3(0, 0.010, -0.004), R * Vector3(1.02, 1.12, 1.03), 0.0, col, KNIT, 0.0)
 			_ring(o, c + Vector3(0, 0.014, -0.004), Vector2(R.x + 0.005, R.z + 0.006), 0.017, 0.006, col2, KNIT)
@@ -645,8 +690,8 @@ static func headwear(o: MO, s: Scalp, fx: Dictionary, col: Color, col2: Color, H
 					var y := 0.024 + 0.0085 * k + sin(a + tilt * 3.0) * 0.016 + cos(a) * tilt * 0.03
 					var g := sqrt(maxf(0.12, 1.0 - pow(maxf(y, 0.0) / (R.y * 1.18), 2.0)))
 					pts.append(c + Vector3(sin(a) * (R.x + 0.010) * g, y, cos(a) * (R.z + 0.010) * g))
-				tube(o, pts, 0.0135, 0.0135, 6, col if k % 3 != 1 else col2, col if k % 3 != 1 else col2, CLOTH, s)
-			_dome(o, c + Vector3(0, 0.030, 0), R * Vector3(0.99, 1.06, 0.99), 0.0, col, CLOTH, 0.0)
+				tube(o, pts, 0.0155, 0.0155, 8, col if k % 3 != 1 else col2, col if k % 3 != 1 else col2, CLOTH, s)
+			_dome(o, c + Vector3(0, 0.022, 0), R * Vector3(1.09, 1.16, 1.09), 0.0, col, CLOTH, 0.0)
 			_ball(o, c + Vector3(0, 0.078, R.z * 0.80), 0.020, col2, CLOTH)
 		"bandana":
 			_ring(o, c + Vector3(0, 0.046, 0), Vector2(R.x - 0.003, R.z - 0.003), 0.024, 0.003, col, CLOTH, 0.012)

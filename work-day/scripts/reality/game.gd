@@ -36,6 +36,7 @@ var _wx := {"tipo": "sol", "chuva": 0.0, "nuvem": 0.0, "nevoa": 0.0}
 var mode := "espectador"
 var speed := 1
 var hold := false                    # interface pediu pausa (escolha, cerimônia, minigame)
+var skip_budget := 14000             # microssegundos de simulação por quadro no avanço do tempo
 var skip_to := -1.0                  # avanço rápido até este instante
 var skip_kind := ""
 var faces: Dictionary = {}           # id -> textura do retrato
@@ -235,7 +236,7 @@ func _process(dt: float) -> void:
 		if skip_to > 0.0:
 			# avanço: gasta até 14 ms por quadro, sem travar a tela
 			var t0 := Time.get_ticks_usec()
-			while Time.get_ticks_usec() - t0 < 14000 and skip_to > 0.0 and s.prompt.is_empty() and not hold and not s.finished:
+			while Time.get_ticks_usec() - t0 < skip_budget and skip_to > 0.0 and s.prompt.is_empty() and not hold and not s.finished:
 				s.run_until(minf(skip_to, s.now + 10.0))
 				if s.now >= skip_to - 0.01:
 					stop_skip()

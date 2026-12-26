@@ -617,6 +617,15 @@ void fragment() {
 				+ 0.22 * mix(0.5, vnoise(vec2(puv.x * 1100.0, 7.7)), fd(6900.0, fw));
 		}
 		// A borda pertence à mecha, não ao pixel da tela. Não rasteja durante a animação.
+#ifdef VIGIADOS
+		// raiz esfumada: perto da borda sobram só alguns fios finos, em vez de um recorte
+		if (lb.r > 0.006 && fw < 0.004 && lt.a < 0.017) {
+			float fio = vnoise(vec2(puv.x * 1500.0, puv.y * 70.0)) * 0.7 + vnoise(vec2(puv.x * 620.0, puv.y * 40.0)) * 0.3;
+			if (fio > smoothstep(-lb.r, 0.017, lt.a) + 0.22) {
+				discard;
+			}
+		}
+#endif
 		if (lt.a < -lb.r * clamp(fn * 1.25 - 0.1, 0.0, 1.0)) {
 			discard;
 		}
@@ -761,6 +770,14 @@ void fragment() {
 	rough = mix(rough, 0.25, cv_wet * 0.5);
 	// encharcado: tecido escurece e perde o fosco; pele e cabelo brilham; linha d'água suave
 	float sw = mod(soak, 2.0) * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
+#ifdef VIGIADOS
+	if (m == 4 || m == 15 || m == 9) {
+		// cabelo escuro absorve a luz: o brilho é menor e puxa para a cor do fio
+		float hl = dot(c, vec3(0.3, 0.59, 0.11));
+		spec *= mix(0.22, 0.85, smoothstep(0.02, 0.30, hl));
+		rough = min(1.0, rough + 0.10);
+	}
+#endif
 	float foam_k = floor(soak * 0.5 + 0.001) / 10.0;
 	if (foam_k > 0.05 && (m == 4 || m == 15)) {
 		// xampu: o cabelo some debaixo da espuma
