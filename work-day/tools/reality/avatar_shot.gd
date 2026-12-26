@@ -1,9 +1,10 @@
 extends Node
 ## Fotos dos corpos do reality. Precisa de janela:
 ##   godot --path . --resolution 1600x900 -- --tool=reality/avatar_shot --out=PASTA --folha=rostos
-## folhas: rostos, corpos, roupas, poses, poses2, poses3, pares, dancas, emocoes, close. --semente=N
+## folhas: rostos, corpos, roupas, poses, poses2, poses3, pares, dancas, emocoes, close, criador, cortes, chapeus. --semente=N
 ## --filtro=a,b mostra só essas poses; --rot=graus gira todo mundo; --t=segundos de animação.
 
+const Hair = preload("res://scripts/reality/view/avatar_hair.gd")
 const Avatar = preload("res://scripts/reality/view/avatar.gd")
 const Wardrobe = preload("res://scripts/reality/view/avatar_wardrobe.gd")
 const Portrait = preload("res://scripts/reality/view/portrait.gd")
@@ -33,6 +34,10 @@ func _ready() -> void:
 			await _moods()
 		"cabelos":
 			await _hair()
+		"close":
+			await _close()
+		"criador", "cortes", "chapeus":
+			await _creator(str(args["folha"]))
 		_:
 			await _stage()
 	print("pronto em ", Time.get_ticks_msec(), " ms")
@@ -81,6 +86,78 @@ func _faces() -> void:
 	await _wait(studio, tex, ps.size())
 	var cols := 8 if ps.size() > 12 else 3
 	_sheet(tex, labels, cols, cell, "rostos" + str(args["nome"]))
+
+
+func _shots(list: Array, cell: Vector2i, cols: int, name_: String, zoom := 1.0) -> void:
+	## lista: [aparência, nome, humor, força]. Uma foto de cada, na ordem, e uma folha a cada 24.
+	var studio := Portrait.new()
+	add_child(studio)
+	studio.framing = zoom
+	var tex: Array = []
+	var names: Array = []
+	for i in list.size():
+		var q: Array = list[i]
+		studio.mood = q[2]
+		studio.mood_w = q[3]
+		studio.request(q[0], i, cell, func(t: Texture2D) -> void: tex.append(t))
+		while studio.pending() > 0:
+			await get_tree().process_frame
+		names.append(q[1])
+		if tex.size() == 24 or i == list.size() - 1:
+			_sheet(tex, names, cols, cell, "%s_%d" % [name_, i / 24])
+			tex = []
+			names = []
+	studio.queue_free()
+
+
+func _close() -> void:
+	## Só o rosto, grande: é aqui que se vê se a pele, o olho e o cabelo convencem.
+	var ps := _people(12)
+	var list: Array = []
+	for i in 6:
+		var m: Array = [["neutro", 0.0], ["felicidade", 0.9], ["tristeza", 1.0], ["raiva", 1.0], ["medo", 0.9], ["euforia", 1.0]][i]
+		list.append([ps[i], str(i), m[0], m[1]])
+	await _shots(list, Vector2i(640, 720), 3, "close", 0.62)
+
+
+func _creator(kind: String) -> void:
+	var ps := _people(8)
+	var list: Array = []
+	match kind:
+		"cortes":
+			var k := 0
+			for id: String in Hair.STYLES:
+				var p: Dictionary = (ps[(k * 3) % 8] as Dictionary).duplicate(true)
+				p["cabelo"] = id
+				p["cabeca"] = ""
+				p["cabelo_cor"] = ["#2b1d15", "#6e4a2c", "#14100e", "#a97142", "#7a341c", "#e2c98f"][k % 6]
+				list.append([p, id, "neutro", 0.0])
+				k += 1
+		"chapeus":
+			var k := 0
+			for id: String in Hair.HATS:
+				if id != "":
+					var p: Dictionary = (ps[k % 8] as Dictionary).duplicate(true)
+					p["cabeca"] = id
+					p["cor_cabeca"] = ["#c1121f", "#1c1c22", "#2f7a5a", "#d0a12c"][k % 4]
+					list.append([p, id, "felicidade", 0.5])
+					k += 1
+			for a: String in ["argola", "alargador", "gargantilha", "piercing_nariz", "septo", "piercing_sobrancelha", "piercing_labio"]:
+				var p: Dictionary = (ps[2 if k % 2 == 0 else 4] as Dictionary).duplicate(true)
+				p["acessorios"] = [a]
+				p["cabelo"] = "coque"
+				list.append([p, a, "neutro", 0.0])
+				k += 1
+		_:
+			# combinações sorteadas do criador inteiro: formas, pele, tatuagem, maquiagem, cabelo e acessório
+			var rng := RandomNumberGenerator.new()
+			rng.seed = int(args["semente"]) + 5
+			for i in 24:
+				var p: Dictionary = Wardrobe.random_looks("f" if i % 2 == 0 else "m", rng.randi_range(21, 66), rng)
+				for f: String in p.get("formas", {}):
+					p["formas"][f] = clampf(float(p["formas"][f]) * 1.8, -1.0, 1.0)
+				list.append([p, str(i), ["neutro", "felicidade", "desconfianca"][i % 3], 0.6])
+	await _shots(list, Vector2i(320, 360), 6, kind)
 
 
 func _hair() -> void:

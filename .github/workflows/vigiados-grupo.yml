@@ -1,0 +1,75 @@
+name: Vigiados, um grupo de testes
+# Chamado por vigiados.yml. Roda cada item da lista numa máquina e publica logs e fotos do grupo no branch
+# vigiados-resultados-GRUPO, sempre reescrito e sem código.
+on:
+  workflow_call:
+    inputs:
+      grupo: { type: string, required: true }
+      lista: { type: string, required: true }
+      paralelo: { type: number, default: 6 }
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ inputs.paralelo }}
+      matrix:
+        include: ${{ fromJSON(inputs.lista) }}
+    defaults: { run: { working-directory: work-day, shell: bash } }
+    env:
+      SAIDA: ${{ github.workspace }}/saida
+      NOME: ${{ matrix.nome }}
+      CMD: ${{ matrix.cmd }}
+      MASSA: ${{ matrix.massa }}
+      FOLHAS: ${{ matrix.folhas }}
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: work-day }
+      - uses: actions/cache/restore@v5
+        with: { path: ~/.local/bin/godot, key: godot-4.7.2-linux-x86_64, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v5
+        with: { path: work-day/.godot, key: 'vigiados-import-${{ github.run_id }}', fail-on-cache-miss: true }
+      - run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          if [[ "$NOME" == foto-* || "$CMD" == tela* ]]; then sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null; fi
+      - name: Rodar
+        run: |
+          mkdir -p "$SAIDA"
+          if [[ -n "$MASSA" ]]; then
+            GODOT=godot timeout 1200 python3 tools/reality/massa.py 4 4 --base=$MASSA --seg=280 2>&1 | tee "$SAIDA/$NOME.log"; exit ${PIPESTATUS[0]}
+          elif [[ -n "$FOLHAS" ]]; then
+            ruim=0; for f in $FOLHAS; do bash tools/reality/nuvem.sh "gente-$f" tela 420 avatar_shot -- --folha=$f || ruim=1; done; exit $ruim
+          else
+            read -r modo lim ferr resto <<< "$CMD"; bash tools/reality/nuvem.sh "$NOME" $modo $lim $ferr $resto
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'saida-${{ inputs.grupo }}-${{ matrix.nome }}', path: saida, retention-days: 5 }
+
+  publicar:
+    needs: testar
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: work-day/tools/reality }
+      - uses: actions/download-artifact@v4
+        with: { path: junto, pattern: 'saida-${{ inputs.grupo }}-*' }
+      - name: Folhas de contato, resumo e publicação
+        env:
+          COMMIT: ${{ github.sha }}
+          RAMO: vigiados-resultados-${{ inputs.grupo }}
+        run: |
+          python3 -m pip install -q pillow
+          find junto -name '*.wav' -delete
+          python3 work-day/tools/reality/juntar_fotos.py junto pronto
+          { echo "commit $COMMIT"; cat pronto/resumo.txt; } > r.txt && mv r.txt pronto/resumo.txt
+          cd pronto && git init -q -b "$RAMO" && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "Resultado dos testes de $COMMIT"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 -w0)" push -q -f "https://github.com/${{ github.repository }}.git" "$RAMO"
