@@ -209,6 +209,7 @@ func _enter() -> void:
 	s.acts.spoke.connect(reactions.on_spoke)
 	s.acts.acted.connect(_on_act)
 	s.acts.acted.connect(cam.act)
+	s.happened.connect(cam.on_event)
 	cam.setup(s, stage, house, avatars)
 	cam.set_mode(TvCamera.Mode.TERCEIRA if s.player >= 0 else TvCamera.Mode.DIRETOR)
 	hud = load(HUD).new()

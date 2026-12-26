@@ -169,8 +169,8 @@ func _r_d() -> void:
 			guard += 1
 			await get_tree().process_frame
 		for k in 3:
-			g.cam.conv_id = c["id"]
-			g.cam._next = g.cam._t + 9.0
+			if g.cam.conv_id != c["id"]:
+				g.cam.watch(c["id"])
 			await wait(minf(1.3, (float(c["t1"]) - float(c["t0"])) * 1.5 * 0.28))
 			await shot("d_%s_%d" % [x[0], k])
 	Leave.close(get_tree())
