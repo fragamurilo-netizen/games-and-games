@@ -1,0 +1,63 @@
+commit d67bba830e1b4aa97264988bf9d3269a7c5facf7
+==================== compilar.log
+RESUMO compilar: 8 s, código 1, linhas de erro 13
+1x SCRIPT ERROR: Parse Error: Cannot infer the type of "v" variable because the value doesn't have a set type.
+      at: GDScript::reload (res://scripts/reality/sim/social.gd:719)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+      at: GDScript::reload (res://scripts/reality/sim/season.gd:0)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x SCRIPT ERROR: Parse Error: Cannot infer the type of "shy" variable because the value doesn't have a set type.
+      at: GDScript::reload (res://scripts/reality/reactions.gd:265)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+      at: GDScript::reload (res://scripts/reality/game.gd:0)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x ERROR: Failed to load script "res://scripts/reality/game.gd" with error "Compilation failed".
+      at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x SCRIPT ERROR: Parse Error: Could not preload resource script "res://scripts/reality/ui/editor.gd".
+      at: GDScript::reload (res://scripts/reality/ui/cast_view.gd:9)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x SCRIPT ERROR: Parse Error: Could not resolve script "res://scripts/reality/ui/editor.gd".
+      at: GDScript::reload (res://scripts/reality/ui/cast_view.gd:9)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x SCRIPT ERROR: Parse Error: Cannot infer the type of "e" variable because the value doesn't have a set type.
+      at: GDScript::reload (res://scripts/reality/ui/cast_view.gd:421)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x ERROR: Failed to load script "res://scripts/reality/ui/cast_view.gd" with error "Parse error".
+      at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x SCRIPT ERROR: Parse Error: Function "_restore" has the same name as a previously declared function.
+      at: GDScript::reload (res://scripts/reality/ui/editor.gd:396)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x ERROR: Failed to load script "res://scripts/reality/ui/editor.gd" with error "Parse error".
+      at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+      [0] _walk (res://tools/reality/check.gd:24)
+1x FALHA res://scripts/reality/reactions.gd
+1x FALHA res://scripts/reality/sim/social.gd
+1x FALHA res://scripts/reality/ui/cast_view.gd
+1x FALHA res://scripts/reality/ui/editor.gd
+1x FALHA res://assets/shaders/reality_fumaca.gdshader
+-- fim do log --
+SCRIPT ERROR: Parse Error: Function "_restore" has the same name as a previously declared function.
+          at: GDScript::reload (res://scripts/reality/ui/editor.gd:396)
+          GDScript backtrace (most recent call first):
+              [0] _walk (res://tools/reality/check.gd:24)
+              [1] _walk (res://tools/reality/check.gd:38)
+              [2] _ready (res://tools/reality/check.gd:11)
+              [3] _ready (res://scripts/main.gd:18)
+ERROR: Failed to load script "res://scripts/reality/ui/editor.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _walk (res://tools/reality/check.gd:24)
+       [1] _walk (res://tools/reality/check.gd:38)
+       [2] _ready (res://tools/reality/check.gd:11)
+       [3] _ready (res://scripts/main.gd:18)
+conferidos 142 arquivos, 5 com problema
+FALHA res://scripts/reality/reactions.gd
+FALHA res://scripts/reality/sim/social.gd
+FALHA res://scripts/reality/ui/cast_view.gd
+FALHA res://scripts/reality/ui/editor.gd
+FALHA res://assets/shaders/reality_fumaca.gdshader
+RESUMO compilar: 8 s, código 1, linhas de erro 13
