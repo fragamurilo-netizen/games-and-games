@@ -2,6 +2,7 @@ extends Node
 ## Fotos da casa: --tool=reality/house_shot --out=DIR [--so=id1,id2] [--hora=12] [--q=alta] [--festa=1] [--evento=eliminacao] [--fps=1]
 ## ids: "cima_dia", "cima_noite", "cima_tarde", "cima_x_z_dist" ou qualquer câmera fixa de casa.json. Sufixo "@21" muda a hora.
 
+const Leave = preload("res://scripts/reality/leave.gd")
 const Plan := preload("res://scripts/reality/sim/plan.gd")
 const House := preload("res://scripts/reality/view/house.gd")
 const FESTAS := {"neon": ["#ff2f8f", "#29c8ff", "#8a3cff", "#ffb02e"], "tropical": ["#ff7a1f", "#1fd08a", "#ffd23f", "#ff3f6e"]}
@@ -92,4 +93,4 @@ func _ready() -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.save_jpg("%s/%s%s.jpg" % [a.out, nome.replace("@", "_h"), ("_" + a.festa if a.festa != "" else "") + ("_" + a.evento if a.evento != "" else "") + ("_" + a.clima if a.clima != "" else "")], 0.92)
 		print("foto ", nome)
-	get_tree().quit()
+	Leave.close(get_tree())

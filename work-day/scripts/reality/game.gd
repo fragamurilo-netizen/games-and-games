@@ -14,12 +14,14 @@ const Plan = preload("res://scripts/reality/sim/plan.gd")
 const Kit = preload("res://scripts/reality/ui/kit.gd")
 const Archive = preload("res://scripts/reality/archive.gd")
 const Reactions = preload("res://scripts/reality/reactions.gd")
+const Leave = preload("res://scripts/reality/leave.gd")
 const Marks = preload("res://scripts/reality/view/house_marks.gd")
 const SPEEDS := [0.0, 1.0, 3.0, 8.0, 40.0]
 const MIN_PER_SEC := 1.0 / 1.5
 const HUD := "res://scripts/reality/ui/hud.gd"
 const MENU := "res://scripts/reality/ui/menu.gd"
 
+var _closing := false
 var s: RefCounted                    # temporada
 var house: Node3D
 var cam: Node3D
@@ -50,7 +52,24 @@ var _hour := -1.0
 var _walk_room := ""
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		close_app()
+
+
+## Sair do programa, pelo menu ou pelo X da janela. O som que ainda estava sendo feito é largado.
+func close_app() -> void:
+	if _closing:
+		return
+	_closing = true
+	if s != null and not s.finished and hud != null:
+		save("auto")             # quem fecha no X continua de onde parou
+	audio._stop.v = true
+	Leave.close(get_tree())
+
+
 func _ready() -> void:
+	get_tree().auto_accept_quit = false
 	DirAccess.make_dir_recursive_absolute("user://vigiados")
 	audio = Audio.new()
 	add_child(audio)
@@ -118,7 +137,7 @@ func open_menu() -> void:
 		menu.setup({"portrait": portrait, "audio": audio})
 	menu.start.connect(begin)
 	menu.load_save.connect(load_season)
-	menu.quit.connect(func() -> void: get_tree().quit())
+	menu.quit.connect(func() -> void: close_app())
 	audio.music("tensao_leve" if audio.has_sound("tensao_leve") else "emocao", 2.0)
 
 

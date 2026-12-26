@@ -1,5 +1,6 @@
 extends Node
 ## Joga de verdade e fotografa: --modo=, --seed=, --roteiro=a|b|c|d|p|l|m, --out=, --q=nível. Mede quadros por segundo.
+const Leave = preload("res://scripts/reality/leave.gd")
 const Game = preload("res://scripts/reality/game.gd")
 var g: Node
 var out := "user://fotos/jogo/"
@@ -101,7 +102,7 @@ func _r_a() -> void:
 	await shot("a5_festa")
 	await wait(7.0)
 	await shot("a6_festa")
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _r_b() -> void:
@@ -116,7 +117,7 @@ func _r_b() -> void:
 		g.hud.panels._refill()
 		await wait(0.4)
 		await shot("b_ficha_" + v)
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _r_c() -> void:
@@ -136,7 +137,7 @@ func _r_c() -> void:
 				await shot("c_" + k)
 			c._advance()
 		await get_tree().process_frame
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _r_d() -> void:
@@ -172,7 +173,7 @@ func _r_d() -> void:
 			g.cam._next = g.cam._t + 9.0
 			await wait(minf(1.3, (float(c["t1"]) - float(c["t0"])) * 1.5 * 0.28))
 			await shot("d_%s_%d" % [x[0], k])
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _r_p() -> void:
@@ -217,7 +218,7 @@ func _r_p() -> void:
 	view3d(true)
 	await wait(0.5)
 	await shot("p6_voto")
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _r_l() -> void:
@@ -256,7 +257,7 @@ func _r_l() -> void:
 		print("  ", t, " -> ", me.act.get("id", ""), " ", me.act.get("livre", ""), " sala ", me.room)
 		s.acts.drop(me)
 		await wait(0.6)
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _r_m() -> void:
@@ -283,4 +284,4 @@ func _r_m() -> void:
 		for k in int(arg("por", "3")):
 			await wait(3.0 if k == 0 else 4.5)
 			await shot("m_%s_%d" % [h.replace(".", "_"), k])
-	get_tree().quit()
+	Leave.close(get_tree())

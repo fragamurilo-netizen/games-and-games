@@ -5,6 +5,7 @@ extends Node
 ## cama e bicicleta mostram a sequência de chegar, deitar (ou montar), levantar e sair.
 ## --filtro=a,b mostra só essas poses; --rot=graus gira todo mundo; --zoom=0.6 fecha no rosto; --t=segundos de animação.
 
+const Leave = preload("res://scripts/reality/leave.gd")
 const Hair = preload("res://scripts/reality/view/avatar_hair.gd")
 const Avatar = preload("res://scripts/reality/view/avatar.gd")
 const Wardrobe = preload("res://scripts/reality/view/avatar_wardrobe.gd")
@@ -50,7 +51,7 @@ func _ready() -> void:
 		_:
 			await _stage()
 	print("pronto em ", Time.get_ticks_msec(), " ms")
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _cast(n: int) -> Array:
