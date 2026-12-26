@@ -29,7 +29,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(args["out"])
 	Wardrobe.data()
 	match str(args["folha"]):
-		"rostos":
+		"rostos", "elenco":
 			await _faces()
 		"emocoes":
 			await _moods()
@@ -45,6 +45,13 @@ func _ready() -> void:
 			await _stage()
 	print("pronto em ", Time.get_ticks_msec(), " ms")
 	get_tree().quit()
+
+
+func _cast(n: int) -> Array:
+	## Gente como o jogo sorteia: lugar, profissão e jeito mandam na aparência.
+	var s: RefCounted = load("res://scripts/reality/sim/season.gd").new()
+	s.create({"participantes": n}, int(args["semente"]))
+	return s.cast
 
 
 func _people(n: int) -> Array:
@@ -77,7 +84,8 @@ func _wait(studio: Node, n: Array, count: int) -> void:
 func _faces() -> void:
 	var studio := Portrait.new()
 	add_child(studio)
-	var ps := _people(int(args["n"]))
+	var cast := _cast(int(args["n"])) if str(args["folha"]) == "elenco" else []
+	var ps := _people(int(args["n"])) if cast.is_empty() else cast.map(func(q: RefCounted) -> Dictionary: return q.looks)
 	studio.framing = float(args.get("zoom", "1"))
 	var cell := Vector2i(320, 360) if ps.size() > 12 else Vector2i(640, 720)
 	var tex: Array = []
@@ -85,6 +93,8 @@ func _faces() -> void:
 	for i in ps.size():
 		var p: Dictionary = ps[i]
 		labels.append("%d:%s%d %s %s %s" % [i, p["sexo"], p["idade"], p["biotipo"], p["cabelo"], p["barba"]])
+		if not cast.is_empty():
+			print("%d %s, %d, %s, %s | %s %s mel %.2f %s | %s" % [i, cast[i].nome, cast[i].idade, cast[i].profissao, cast[i].bio["origem"], p["textura"], p["cabelo"], p["melanina"], p["estilo"], p["barba"]])
 		studio.request(p, int(p["semente"]), cell, func(t: Texture2D) -> void: tex.append(t))
 	await _wait(studio, tex, ps.size())
 	var cols := 8 if ps.size() > 12 else 3

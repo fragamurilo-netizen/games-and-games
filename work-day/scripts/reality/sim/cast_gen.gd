@@ -145,16 +145,21 @@ func _person(sexo: String, tema: String, i: int) -> RefCounted:
 		"humor": p.t("humor"), "palavrao": clampf(0.2 + p.t("agressividade") * 0.5 - p.t("autocontrole") * 0.3 + rng.randfn(0, 0.1), 0.0, 0.8),
 		"bordao": pick(el["bordoes"]), "vicio": pick(el["vicios"]), "tom": clampf(rng.randfn(0.66 if sexo == "f" else 0.32, 0.1), 0.05, 0.95), "ritmo": clampf(0.5 + (p.t("extroversao") - 0.5) * 0.5 + rng.randfn(0, 0.1), 0.1, 0.95)}
 	p.bio["bordao"] = p.voz["bordao"]
-	p.looks = _looks(p)
+	p.looks = _looks(p, str(pr["f"]), str(pr["classe"]))
+	# o sobrenome acompanha a origem que o corpo mostra
+	if _wd != null and p.looks.has("ancestralidade"):
+		var sn := str(_wd.Persona.surname(p.looks["ancestralidade"], p.uf, p.nome.trim_prefix(p.apelido + " "), rng))
+		if sn != "":
+			p.nome = p.apelido + " " + sn
 	return p
 
 
-func _looks(p: RefCounted) -> Dictionary:
+func _looks(p: RefCounted, prof := "", classe := "") -> Dictionary:
 	if _wd == null and ResourceLoader.exists(WARDROBE):
 		_wd = load(WARDROBE)
 	if _wd != null:
-		var d: Dictionary = _wd.random_looks(p.sexo, p.idade, rng)
-		d["musculo"] = clampf(lerpf(float(d.get("musculo", 0.3)), p.skills["forca"], 0.6), 0.05, 0.9)
+		var d: Dictionary = _wd.random_looks(p.sexo, p.idade, rng, {"uf": p.uf, "regiao": p.regiao, "profissao": prof, "classe": classe, "traits": p.traits})
+		d["musculo"] = clampf(lerpf(float(d.get("musculo", 0.3)), p.skills["forca"], 0.45), 0.05, 0.9)
 		return d
 	return {"altura": 1.7, "peso": 0.45, "musculo": 0.3, "pele": "#c68a63", "cabelo": "curto", "cabelo_cor": "#1b1410", "blusa": "camiseta", "cor_blusa": "#2c3e50", "calca": "calca_jeans", "cor_calca": "#1c2833", "calcado": "tenis"}
 

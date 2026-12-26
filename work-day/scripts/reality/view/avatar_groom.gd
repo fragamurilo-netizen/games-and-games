@@ -12,6 +12,9 @@ const Hair = preload("res://scripts/reality/view/avatar_hair.gd")
 const TILES := 8.0
 const AZ := 48
 const EL := 24
+const TX := 10
+const TY := 22
+const CELL := 0.022
 
 ## Penteados. modo: "curto" (acompanha o crânio), "queda" (cai com o peso), "armado" (crespo em volume), "preso" (vai até o elástico).
 ## topo, lado, nuca, comp = comprimento em metros; sobe = quanto sai do crânio (0..1); vol = folga entre as camadas;
@@ -70,6 +73,56 @@ class Head extends RefCounted:
 	var s: Object                              # Hair.Scalp: medidas do pescoço e do tronco
 	var rng := RandomNumberGenerator.new()
 	var part := 1.0
+	var zf := PackedFloat32Array()             # frente e costas do pescoço e do tronco, em casas de CELL metros
+	var zb := PackedFloat32Array()
+
+	## Relevo do pescoço, do ombro e do peito: é nele que o cabelo comprido se apoia.
+	func fill_trunk(P: PackedVector3Array, ids: PackedInt32Array, dist: PackedFloat32Array) -> void:
+		zf.resize(TX * TY)
+		zf.fill(-9.0)
+		zb.resize(TX * TY)
+		zb.fill(9.0)
+		for i in ids.size():
+			if dist[i] > -0.99:
+				continue                   # queixo e rosto ficam com a grade da cabeça
+			var p := P[ids[i]]
+			var v := roundi((neck_y + 0.10 - p.y) / CELL)
+			var u := roundi(absf(p.x) / CELL)
+			if v < 0 or v >= TY or u >= TX:
+				continue
+			zf[v * TX + u] = maxf(zf[v * TX + u], p.z)
+			zb[v * TX + u] = minf(zb[v * TX + u], p.z)
+		# casas sem vértice entre duas cheias
+		for turn in 2:
+			for y in TY:
+				for x in TX:
+					var k := y * TX + x
+					if zf[k] > -8.0:
+						continue
+					for q: Array in [[k - 1, k + 1, x > 0 and x < TX - 1], [k - TX, k + TX, y > 0 and y < TY - 1]]:
+						if q[2] and zf[q[0]] > -8.0 and zf[q[1]] > -8.0:
+							zf[k] = (zf[q[0]] + zf[q[1]]) * 0.5
+							zb[k] = (zb[q[0]] + zb[q[1]]) * 0.5
+							break
+
+	## [frente, costas] do corpo naquele x e y; frente < costas quando ali não há corpo.
+	func trunk(p: Vector3) -> Vector2:
+		var v := (neck_y + 0.10 - p.y) / CELL
+		var u := absf(p.x) / CELL
+		if v < 0.0 or v >= TY - 1 or u >= TX - 1 or zf.is_empty():
+			return Vector2(-9.0, 9.0)
+		var f := 0.0
+		var b := 0.0
+		var w := 0.0
+		for y in 2:
+			for x in 2:
+				var k := (int(v) + y) * TX + int(u) + x
+				var q := absf(1.0 - y - (v - floorf(v))) * absf(1.0 - x - (u - floorf(u)))
+				if zf[k] > -8.0:
+					f += zf[k] * q
+					b += zb[k] * q
+					w += q
+		return Vector2(f, b) / w if w > 0.35 else Vector2(-9.0, 9.0)
 
 	func fill(P: PackedVector3Array, ids: PackedInt32Array, dist: PackedFloat32Array, ears: PackedFloat32Array, flat: bool) -> void:
 		## flat: cabelo preso, a grade ignora a orelha (o fio passa em volta dela, não por cima).
@@ -153,15 +206,10 @@ class Head extends RefCounted:
 				if l < r:
 					p = c + n * r
 		if p.y < neck_y + 0.10:
-			var m: Vector3 = s.limits(p.y)
-			var low: Vector3 = s.limits(minf(p.y, neck_y - 0.02))
-			var ease := smoothstep(neck_y + 0.10, neck_y - 0.01, p.y)
-			var ax := absf(p.x)
-			if ax < maxf(m.z, low.z * ease):
-				if behind:
-					p.z = minf(p.z, lerpf(p.z, minf(m.x, low.x) - pad - 0.006, ease))
-				else:
-					p.z = maxf(p.z, lerpf(p.z, maxf(m.y, low.y) + pad + 0.006, ease))
+			var q := trunk(p)
+			var room := pad + 0.012 * smoothstep(neck_y + 0.01, neck_y - 0.04, p.y)       # a roupa
+			if q.x > q.y and p.z > q.y - room and p.z < q.x + room:
+				p.z = q.y - room if behind else q.x + room
 		return p
 
 
@@ -485,12 +533,12 @@ static func _stray(o: Strips, h: Head, pts: PackedVector3Array, outs: PackedVect
 
 
 ## Queda de um fio-guia: sai da raiz, escorre pelo crânio e desce. `fr` = fio da franja.
-static func _guide(h: Head, p: Vector3, n: Vector3, len: float, rows: int, lift: float, pad: float, px: float, fr: bool, loose: float) -> PackedVector3Array:
+static func _guide(h: Head, p: Vector3, n: Vector3, len: float, rows: int, lift: float, pad: float, px: float, fr: bool, loose: float, cling := 0.0) -> PackedVector3Array:
 	var r := h.rng
 	var side := signf(p.x - px) if absf(p.x - px) > 0.0015 else (1.0 if r.randf() < 0.5 else -1.0)
 	var back := smoothstep(0.012, -0.035, p.z - h.c.z)
-	var behind := p.z < h.c.z + 0.004
-	var first := Vector3(side * 0.9, 0.15, lerpf(-0.45, -0.8, back))
+	var behind := goes_back(h, p)
+	var first := Vector3(side * 0.9 * (1.0 - 0.9 * back), 0.15, lerpf(-0.45, -0.8, back))
 	if fr:
 		first = Vector3(p.x * 4.0, 0.1, 1.0)
 	first = (first - n * first.dot(n)).normalized()
@@ -507,20 +555,42 @@ static func _guide(h: Head, p: Vector3, n: Vector3, len: float, rows: int, lift:
 		if fr:
 			want += Vector3(0, 0, 0.55 * smoothstep(-0.2, 0.7, m.y))
 		else:
-			var face := smoothstep(0.0, 0.055, at.z - h.c.z) * (1.0 - smoothstep(0.058, 0.080, absf(at.x)))
-			want += Vector3(side * (0.55 * maxf(0.0, m.y) + 1.5 * face), 0.35 * face, -0.45 * back * maxf(0.0, m.y) - 0.45 * face)
+			var face := smoothstep(0.0, 0.055, at.z - h.c.z) * (1.0 - smoothstep(0.054, 0.072, absf(at.x)))
+			want += Vector3(side * (0.55 * maxf(0.0, m.y) * (1.0 - back) + 1.5 * face), 0.35 * face, -0.45 * back * maxf(0.0, m.y) - 0.45 * face)
+			# o cabelo se reparte aos poucos entre o peito e as costas antes de chegar no ombro
+			want.z += (-0.34 if behind else 0.10) * smoothstep(h.eye.y - 0.05, h.neck_y + 0.02, at.y)
 			# abaixo da orelha o peso traz o cabelo para perto do pescoço, até o ombro
-			want.x -= signf(at.x) * 0.42 * smoothstep(0.074, 0.100, absf(at.x)) * smoothstep(h.eye.y - 0.02, h.eye.y - 0.09, at.y)
+			want.x -= signf(at.x) * 0.5 * smoothstep(0.066, 0.092, absf(at.x)) * smoothstep(h.eye.y - 0.03, h.eye.y - 0.09, at.y)
 		if near:
 			want -= m * minf(0.0, want.dot(m))
 		want = want.normalized()
 		dir = dir.lerp(want, clampf(0.16 + run * 9.0, 0.16, 0.62)).normalized()
-		at = h.push(at + dir * step, pad, behind)
-		if not fr and at.z > h.c.z + 0.035 and at.y < h.eye.y + 0.050 and absf(at.x) < 0.070:
-			at.x = side * lerpf(absf(at.x), 0.074, 0.5)       # nada cai na frente dos olhos
+		at += dir * step
+		if cling > 0.0 and not fr:
+			# o peso deita o fio no crânio: sem isto ele sai reto da risca e vira um capacete
+			var d := at - h.c
+			var l := d.length()
+			var u := d / l
+			var gap := l - h.radius(u) - pad - lift * 0.034 * smoothstep(0.0, 0.03, run)
+			if gap > 0.0 and gap < 0.05:
+				at -= u * gap * cling * 0.8 * smoothstep(-0.62, -0.30, u.y)
+		at = h.push(at, pad, behind)
+		if not fr and at.z > h.c.z + 0.035 and at.y < h.eye.y + 0.050 and absf(at.x) < 0.064:
+			at.x = side * lerpf(absf(at.x), 0.067, 0.5)       # nada cai na frente dos olhos
 		out.append(at)
 		run += step
 	return out
+
+
+## Da metade de trás da cabeça o cabelo cai nas costas; da frente, no peito.
+static func goes_back(h: Head, p: Vector3) -> bool:
+	return p.z < h.c.z + 0.022
+
+
+## Na beirada da testa e na risca o fio nasce deitado; o volume só aparece mais para dentro.
+static func _flat(h: Head, p: Vector3, px: float, rim: float) -> float:
+	var top := smoothstep(0.045, 0.075, p.y - h.eye.y) * smoothstep(-0.04, 0.0, p.z - h.c.z)
+	return lerpf(0.25, 1.0, smoothstep(0.0, 0.035, rim)) * lerpf(1.0, lerpf(0.2, 1.0, smoothstep(0.0, 0.035, absf(p.x - px))), top)
 
 
 static func _falling(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dictionary, J: Dictionary, rs: Array) -> void:
@@ -558,7 +628,7 @@ static func _falling(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dict
 		var p: Vector3 = q[0]
 		var fr := fringe and p.z > h.c.z + 0.030 and absf(p.x) < 0.058
 		var l := 0.115 if fr else len
-		gp.append(_guide(h, p, q[1], l, rows, lift, 0.004, px, fr, loose))
+		gp.append(_guide(h, p, q[1], l, rows, lift * (_flat(h, p, px, float(q[2])) if curl <= 0.0 else 1.0), 0.003, px, fr, loose, 1.0 if curl <= 0.0 else 0.0))
 		gf.append(fr)
 		root.append(p)
 	if ng == 0:
@@ -592,13 +662,14 @@ static func _falling(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dict
 		var ga: PackedVector3Array = gp[b1]
 		var gb: PackedVector3Array = gp[b2] if b2 >= 0 else ga
 		var mixk := clampf(d1 / maxf(d1 + d2, 1e-9), 0.0, 0.5)
-		if ga[-1].distance_to(gb[-1]) > 0.075 or ga[rows >> 1].distance_to(gb[rows >> 1]) > 0.06:
+		if goes_back(h, root[b1]) != goes_back(h, root[maxi(b2, 0)]) or ga[-1].distance_to(gb[-1]) > 0.075 or ga[rows >> 1].distance_to(gb[rows >> 1]) > 0.06:
 			mixk = 0.0                     # guias de lados diferentes: a média passaria no meio do rosto
 		var lay := r.randf()
 		var off := p - ga[0].lerp(gb[0], mixk)
 		var tuck := r.randf_range(0.35, 0.75)
 		var part := 1.0 - layered * pow(r.randf(), 0.8) * (1.0 - 0.35 * lay)
-		var behind := p.z < h.c.z + 0.004
+		var behind := goes_back(h, root[b1])
+		var puff := vol * (_flat(h, p, px, float(q[2])) if curl <= 0.0 else 1.0)
 		var pts := PackedVector3Array()
 		var outs := PackedVector3Array()
 		var stop := h.eye.y + r.randf_range(0.010, 0.019) if fr else cut + r.randf_range(-0.006, 0.006) - layered * 0.02 * r.randf()
@@ -616,11 +687,11 @@ static func _falling(o: Strips, h: Head, g: Dictionary, fx: Dictionary, lk: Dict
 			if at.y < h.eye.y - 0.06:
 				m.y *= 0.25
 			m = m.normalized()
-			at += m * vol * lay * smoothstep(0.0, 0.18, t)
+			at += m * puff * lay * smoothstep(0.0, 0.18, t)
 			if wave > 0.0:
 				var ph := (at.y - h.eye.y) * 52.0 + b1 * 0.7
 				at += (m * sin(ph) + m.cross(Vector3.UP) * cos(ph) * 0.8) * wave * smoothstep(0.10, 0.5, t)
-			at = h.push(at, 0.003 + 0.4 * vol * lay, behind)
+			at = h.push(at, 0.003 + 0.4 * puff * lay, behind)
 			if not fr and h.on_face(at):
 				pts.clear()
 				break

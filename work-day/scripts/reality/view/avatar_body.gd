@@ -1990,6 +1990,7 @@ static func _hair(o: Groom.Strips, skin: MO, P: PackedVector3Array, NS: PackedVe
 	h.neck_y = (J["neck"] as Vector3).y
 	h.part = J["part_side"]
 	h.rng.seed = int(lk.badge_code) + 7
+	h.fill_trunk(P, sv, dist)
 	h.fill(P, sv, dist, ear, str(fx["base"]) == "puxado")
 	J["groom"] = h
 	Groom.grow(o, h, fx, lk, J, P, NS, sv, pd["tri"], dist)

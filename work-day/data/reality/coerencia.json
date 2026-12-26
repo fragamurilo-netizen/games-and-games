@@ -1,0 +1,86 @@
+{
+ "_doc": "O que combina com o quê numa pessoa: origem por estado, sobrenome, estilo por profissão, lugar, idade e jeito, e o penteado, a tintura, a barba e a maquiagem que saem disso. Lido por scripts/reality/view/avatar_persona.gd. Origem: [peso, europeia, africana, indígena, asiática].",
+ "origem": {
+  "nordeste": [[0.17, 0.82, 0.12, 0.06, 0.0], [0.47, 0.44, 0.38, 0.18, 0.0], [0.3, 0.12, 0.85, 0.03, 0.0], [0.05, 0.2, 0.1, 0.7, 0.0], [0.01, 0.06, 0.0, 0.0, 0.94]],
+  "BA": [[0.1, 0.8, 0.15, 0.05, 0.0], [0.36, 0.38, 0.5, 0.12, 0.0], [0.51, 0.1, 0.88, 0.02, 0.0], [0.03, 0.2, 0.12, 0.68, 0.0]],
+  "norte": [[0.12, 0.8, 0.08, 0.12, 0.0], [0.42, 0.34, 0.24, 0.42, 0.0], [0.14, 0.16, 0.78, 0.06, 0.0], [0.31, 0.12, 0.06, 0.82, 0.0], [0.01, 0.06, 0.0, 0.0, 0.94]],
+  "centro_oeste": [[0.29, 0.84, 0.09, 0.07, 0.0], [0.42, 0.46, 0.34, 0.2, 0.0], [0.18, 0.13, 0.83, 0.04, 0.0], [0.09, 0.14, 0.06, 0.8, 0.0], [0.02, 0.05, 0.0, 0.0, 0.95]],
+  "sudeste": [[0.32, 0.9, 0.07, 0.03, 0.0], [0.33, 0.5, 0.42, 0.08, 0.0], [0.27, 0.1, 0.87, 0.03, 0.0], [0.02, 0.15, 0.08, 0.77, 0.0], [0.06, 0.05, 0.0, 0.0, 0.95]],
+  "sul": [[0.6, 0.96, 0.02, 0.02, 0.0], [0.21, 0.62, 0.28, 0.1, 0.0], [0.13, 0.12, 0.86, 0.02, 0.0], [0.03, 0.2, 0.05, 0.75, 0.0], [0.03, 0.05, 0.0, 0.0, 0.95]],
+  "": [[0.29, 0.88, 0.08, 0.04, 0.0], [0.36, 0.48, 0.38, 0.14, 0.0], [0.25, 0.12, 0.85, 0.03, 0.0], [0.06, 0.14, 0.08, 0.78, 0.0], [0.04, 0.05, 0.0, 0.0, 0.95]]
+ },
+ "sobrenomes": {
+  "asi": ["Tanaka", "Nakamura", "Yamamoto", "Sato", "Kobayashi", "Watanabe", "Suzuki", "Ishikawa", "Takahashi", "Hayashi", "Chen", "Kim"],
+  "eur_sul": ["Schneider", "Krüger", "Rossi", "Bianchi", "Schmitt", "Zanella", "Becker", "Ferrari", "Kowalski", "Weber", "Dalla Costa", "Hoffmann"],
+  "ind": ["Tupinambá", "Potiguara", "Baré", "Terena", "Kaingang", "Tukano"],
+  "restritos": ["Tanaka", "Nakamura", "Schneider", "Krüger", "Rossi", "Bianchi", "Tupinambá"]
+ },
+ "ousadia": {"basico": 0.22, "praiano": 0.38, "urbano": 0.7, "sertanejo": 0.25, "fashion": 0.62, "social": 0.14, "esportivo": 0.4, "alternativo": 1.0, "romantico": 0.3},
+ "profissao": {
+  "motogirl": {"urbano": 3, "basico": 2, "esportivo": 1}, "professora de história": {"basico": 3, "alternativo": 1.5, "romantico": 1.5, "social": 1}, "enfermeira": {"basico": 3, "romantico": 2, "esportivo": 1},
+  "personal trainer": {"esportivo": 6, "basico": 1, "fashion": 0.5}, "cabeleireira": {"fashion": 3, "urbano": 1.5, "romantico": 1, "alternativo": 1}, "advogada criminalista": {"social": 4, "fashion": 1.5, "basico": 1},
+  "feirante": {"basico": 4, "sertanejo": 1, "praiano": 1}, "chef de cozinha": {"basico": 3, "alternativo": 1.5, "social": 1}, "agente penitenciária": {"basico": 3, "esportivo": 2}, "bancária": {"social": 3, "basico": 2, "romantico": 1},
+  "vendedora de loja": {"fashion": 2, "basico": 2, "romantico": 1.5, "urbano": 1.5}, "engenheira civil": {"basico": 3, "social": 2.5, "esportivo": 1}, "cantora de bar": {"fashion": 2, "alternativo": 2, "sertanejo": 1.5, "romantico": 1},
+  "agricultora familiar": {"sertanejo": 4, "basico": 2}, "policial militar": {"basico": 3, "esportivo": 3, "sertanejo": 1}, "designer": {"alternativo": 2.5, "urbano": 2, "fashion": 2, "basico": 1}, "programadora": {"basico": 3, "urbano": 2, "alternativo": 1.5},
+  "manicure": {"fashion": 2, "romantico": 2, "basico": 2, "praiano": 1}, "médica plantonista": {"social": 2.5, "basico": 2, "esportivo": 1.5}, "lutadora de jiu-jitsu": {"esportivo": 5, "urbano": 1.5, "praiano": 1}, "dona de confecção": {"fashion": 4, "social": 2},
+  "motorista de aplicativo": {"basico": 4, "social": 1, "esportivo": 1}, "psicóloga": {"basico": 2, "romantico": 2, "alternativo": 1, "social": 1.5}, "dançarina": {"fashion": 2, "esportivo": 2, "urbano": 2, "praiano": 1}, "barbeira": {"urbano": 3.5, "alternativo": 2, "basico": 1},
+  "jornalista": {"social": 2, "basico": 2, "fashion": 1.5}, "comissária de bordo": {"social": 2, "fashion": 2, "basico": 1.5}, "pescadora": {"praiano": 4, "basico": 2}, "influenciadora digital": {"fashion": 4, "praiano": 1.5, "urbano": 1.5},
+  "atriz de teatro": {"alternativo": 2.5, "romantico": 1.5, "fashion": 1.5, "basico": 1}, "gari": {"basico": 4, "urbano": 1.5, "esportivo": 1}, "dentista": {"social": 2.5, "basico": 2, "fashion": 1, "romantico": 1}, "cuidadora de idosos": {"basico": 3, "romantico": 2},
+  "corretora de imóveis": {"social": 3, "fashion": 1.5}, "bombeira civil": {"esportivo": 3, "basico": 2}, "tatuadora": {"alternativo": 5, "urbano": 2}, "bióloga": {"praiano": 2, "alternativo": 2, "basico": 2}, "garçonete": {"basico": 3, "urbano": 2, "fashion": 1},
+  "vaqueira": {"sertanejo": 8}, "missionária": {"social": 2, "romantico": 2, "basico": 2}, "servidora pública": {"social": 2, "basico": 3}, "DJ": {"urbano": 4, "alternativo": 2, "fashion": 2},
+  "": {"basico": 2.4, "praiano": 1.2, "urbano": 1.4, "sertanejo": 0.9, "fashion": 1.2, "social": 1.2, "esportivo": 1.1, "alternativo": 0.9, "romantico": 1.1}
+ },
+ "farda": ["policial militar", "agente penitenciária", "bombeira civil"],
+ "forte": ["personal trainer", "lutadora de jiu-jitsu", "bombeira civil", "dançarina", "policial militar", "vaqueira", "pescadora"],
+ "oculos_mais": ["programadora", "professora de história", "servidora pública", "bióloga", "designer", "jornalista", "advogada criminalista", "engenheira civil"],
+ "litoral": ["RJ", "BA", "CE", "SC", "ES", "PE", "RN", "AL", "SE", "PB", "MA"],
+ "interior": ["GO", "MT", "MS", "TO", "RO"],
+ "idade_estilo": {"velho": {"urbano": 0.12, "alternativo": 0.35, "fashion": 0.55, "esportivo": 0.6, "social": 1.5, "basico": 1.6, "romantico": 1.2}, "novo": {"social": 0.45}},
+ "traco_estilo": {"fashion": "vaidade", "social": "organizacao", "alternativo": "risco", "urbano": "impulsividade", "romantico": "romantismo", "basico": "adaptacao"},
+ "penteados": {
+  "_doc": "fio (l liso, o ondulado, c cacheado, k crespo) e peso por sexo, faixa de idade, ousadia 0..1 e o quanto cada fio pesa quando difere",
+  "careca": {"fio": "lock", "m": 0.6, "idade": [27, 70], "ous": 0.1, "cresce": 1}, "raspado": {"fio": "lock", "m": 0.8, "idade": [21, 70], "ous": 0.15}, "militar": {"fio": "lock", "m": 1.1, "idade": [21, 70], "ous": 0.0},
+  "degrade": {"fio": "lock", "m": 2.4, "idade": [21, 46], "ous": 0.25}, "black_baixo": {"fio": "kc", "m": 2.2, "f": 0.35, "idade": [21, 70], "ous": 0.2}, "curto": {"fio": "lo", "m": 2.0, "idade": [21, 70], "ous": 0.0}, "curto_fino": {"fio": "lo", "m": 1.6, "idade": [26, 70], "ous": 0.0},
+  "curto_cheio": {"fio": "lo", "m": 1.2, "idade": [21, 60], "ous": 0.1}, "curto_solto": {"fio": "lo", "m": 0.8, "idade": [21, 42], "ous": 0.3}, "social": {"fio": "lo", "m": 1.4, "idade": [30, 70], "ous": 0.0}, "risca_lateral": {"fio": "lo", "m": 0.8, "idade": [28, 70], "ous": 0.05},
+  "topete": {"fio": "lo", "m": 1.2, "idade": [21, 42], "ous": 0.28}, "topete_alto": {"fio": "lo", "m": 0.35, "idade": [21, 33], "ous": 0.55}, "onda_moderna": {"fio": "lo", "m": 0.7, "idade": [21, 36], "ous": 0.45}, "baguncado": {"fio": "lo", "m": 0.5, "idade": [21, 38], "ous": 0.4},
+  "pixie": {"fio": "lo", "f": 0.35, "idade": [26, 70], "ous": 0.45}, "undercut": {"fio": "lo", "m": 0.45, "idade": [21, 38], "ous": 0.6}, "moicano": {"fio": "lo", "m": 0.05, "idade": [21, 34], "ous": 0.95}, "moicano_crespo": {"fio": "k", "m": 0.12, "idade": [21, 36], "ous": 0.85},
+  "mullet": {"fio": "lo", "m": 0.22, "idade": [21, 34], "ous": 0.8}, "chanel": {"fio": "lo", "f": 0.45, "idade": [30, 70], "ous": 0.3}, "franja": {"fio": "l", "f": 0.45, "idade": [21, 42], "ous": 0.38}, "medio": {"fio": "lo", "f": 1.5, "idade": [21, 70], "ous": 0.0},
+  "medio_curvo": {"fio": "lo", "f": 1.1, "idade": [24, 70], "ous": 0.0}, "medio_bico": {"fio": "l", "f": 0.5, "idade": [24, 60], "ous": 0.3}, "medio_reto": {"fio": "l", "f": 0.8, "idade": [21, 60], "ous": 0.1}, "repicado": {"fio": "lo", "f": 0.8, "idade": [26, 65], "ous": 0.2},
+  "long_bob": {"fio": "lo", "f": 1.4, "idade": [23, 62], "ous": 0.1, "m": 0.05}, "lateral_raspada": {"fio": "lo", "f": 0.12, "idade": [21, 38], "ous": 0.95}, "longo_medio": {"fio": "lo", "f": 1.8, "idade": [21, 56], "ous": 0.0}, "longo": {"fio": "lo", "f": 2.1, "idade": [21, 48], "ous": 0.05, "m": 0.04},
+  "longo_muito": {"fio": "l", "f": 0.3, "idade": [21, 36], "ous": 0.25}, "ondulado": {"fio": "o", "f": 3.0, "idade": [21, 52], "ous": 0.0}, "ondulado_medio": {"fio": "o", "f": 2.4, "idade": [21, 65], "ous": 0.0, "m": 0.12},
+  "black": {"fio": "k", "f": 1.3, "m": 0.7, "idade": [21, 58], "ous": 0.3}, "black_power": {"fio": "k", "f": 0.7, "m": 0.35, "idade": [21, 50], "ous": 0.55}, "black_quadrado": {"fio": "k", "m": 0.25, "idade": [21, 34], "ous": 0.65}, "cacheado": {"fio": "ck", "f": 2.4, "idade": [21, 62], "ous": 0.0},
+  "cacheado_curto": {"fio": "ck", "f": 0.8, "m": 2.0, "idade": [21, 65], "ous": 0.1}, "cachos_definidos": {"fio": "ck", "f": 1.9, "m": 0.4, "idade": [21, 58], "ous": 0.15}, "cachos_longos": {"fio": "c", "f": 1.8, "idade": [21, 48], "ous": 0.05}, "crespo_definido": {"fio": "k", "f": 1.7, "m": 0.8, "idade": [21, 62], "ous": 0.15},
+  "abacaxi": {"fio": "ck", "f": 0.7, "idade": [21, 44], "ous": 0.35}, "puff_duplo": {"fio": "k", "f": 0.15, "idade": [21, 28], "ous": 0.8}, "twist": {"fio": "k", "f": 0.45, "m": 0.7, "idade": [21, 42], "ous": 0.45}, "box_braids": {"fio": "k", "f": 1.9, "idade": [21, 50], "ous": 0.25},
+  "box_braids_longa": {"fio": "k", "f": 1.1, "idade": [21, 40], "ous": 0.4}, "box_braids_chanel": {"fio": "k", "f": 0.6, "idade": [21, 52], "ous": 0.35}, "box_braids_rabo": {"fio": "k", "f": 0.8, "idade": [21, 44], "ous": 0.3}, "dreads_curto": {"fio": "k", "m": 0.4, "idade": [21, 45], "ous": 0.7},
+  "dreads_longo": {"fio": "k", "m": 0.35, "f": 0.25, "idade": [24, 55], "ous": 0.8}, "nago": {"fio": "k", "m": 0.5, "f": 0.3, "idade": [21, 36], "ous": 0.55}, "nago_longa": {"fio": "k", "f": 0.8, "idade": [21, 42], "ous": 0.4}, "boxeadora": {"fio": "k", "f": 0.35, "idade": [21, 36], "ous": 0.45},
+  "trancas": {"fio": "lo", "f": 0.2, "idade": [21, 34], "ous": 0.35}, "tranca_lateral": {"fio": "lo", "f": 0.45, "idade": [21, 40], "ous": 0.2}, "tranca_unica": {"fio": "lo", "f": 0.4, "idade": [21, 60], "ous": 0.1}, "tranca_alta": {"fio": "lo", "f": 0.2, "idade": [21, 36], "ous": 0.4},
+  "rabo": {"fio": "lo", "f": 1.4, "idade": [21, 58], "ous": 0.0}, "rabo_alto": {"fio": "lo", "f": 1.0, "idade": [21, 42], "ous": 0.1}, "rabo_baixo": {"fio": "lo", "f": 0.9, "idade": [21, 66], "ous": 0.0}, "rabo_lateral": {"fio": "lo", "f": 0.1, "idade": [21, 32], "ous": 0.5},
+  "rabo_cacheado": {"fio": "ck", "f": 1.2, "idade": [21, 50], "ous": 0.1}, "maria_chiquinha": {"fio": "lo", "f": 0.02, "idade": [21, 25], "ous": 0.95}, "maria_trancas": {"fio": "lo", "f": 0.03, "idade": [21, 26], "ous": 0.95}, "coque": {"fio": "lock", "f": 0.8, "idade": [21, 66], "ous": 0.0},
+  "coque_alto": {"fio": "lock", "f": 0.7, "idade": [21, 48], "ous": 0.15}, "coque_baixo": {"fio": "lock", "f": 0.8, "idade": [30, 70], "ous": 0.0}, "dois_coques": {"fio": "lo", "f": 0.03, "idade": [21, 26], "ous": 0.95}, "samurai": {"fio": "lo", "m": 0.35, "idade": [23, 40], "ous": 0.65}
+ },
+ "presos_treino": ["rabo", "rabo_alto", "rabo_cacheado", "coque", "coque_alto", "box_braids_rabo", "boxeadora", "nago_longa", "tranca_unica"],
+ "tintura": {
+  "_doc": "[cor, peso, ousadia]; chance por sexo; clara até 0,3 de melanina, media até 0,55, escura acima",
+  "chance": {"f": 0.36, "m": 0.05},
+  "clara": [["#c9a05c", 3, 0.1], ["#b98d52", 2.5, 0.0], ["#d3bd8c", 0.7, 0.4], ["#8f6238", 2.5, 0.0], ["#7a341c", 1.2, 0.3], ["#5e1a28", 0.7, 0.45], ["#17151a", 0.8, 0.2]],
+  "media": [["#8f6238", 3, 0.0], ["#7d5130", 3, 0.0], ["#b98d52", 0.8, 0.35], ["#5e1a28", 1.1, 0.35], ["#6f2f1b", 1.0, 0.3], ["#17151a", 0.8, 0.1]],
+  "escura": [["#6b4026", 2.4, 0.15], ["#84552f", 1.1, 0.35], ["#4f1724", 1.6, 0.3], ["#5f2616", 1.1, 0.35], ["#cdb27c", 0.22, 0.8]],
+  "fantasia": [["#a8406a", 1.2], ["#35508f", 1.0], ["#4d3172", 1.0], ["#2f6b5c", 0.6]],
+  "nevou": ["degrade", "raspado", "militar", "cacheado_curto", "black_baixo", "twist"]
+ },
+ "batom": {"chance": {"basico": 0.14, "praiano": 0.1, "urbano": 0.26, "sertanejo": 0.3, "fashion": 0.6, "social": 0.42, "esportivo": 0.05, "alternativo": 0.32, "romantico": 0.38}, "clara": ["#b8606a", "#c47a72", "#b04a5a", "#a93f38"], "media": ["#a5505a", "#9a463f", "#8d3f4d", "#a8323a"], "escura": ["#7a2f3f", "#8a3540", "#6a2434", "#93393a"]},
+ "blush": {"clara": ["#e08a7a", "#d9707a"], "media": ["#c4574f", "#c9655a"], "escura": ["#8f352f", "#9a3c34"]},
+ "make": {"basico": 0.35, "praiano": 0.25, "urbano": 0.5, "sertanejo": 0.5, "fashion": 0.92, "social": 0.7, "esportivo": 0.15, "alternativo": 0.65, "romantico": 0.7},
+ "tatuagem": {"basico": 0.28, "praiano": 0.45, "urbano": 0.62, "sertanejo": 0.18, "fashion": 0.36, "social": 0.12, "esportivo": 0.45, "alternativo": 0.85, "romantico": 0.22},
+ "barba": {
+  "geral": {"nenhuma": 4, "rala": 3.4, "cheia": 2.2, "cavanhaque": 1.0, "bigode": 0.5},
+  "pouca": {"nenhuma": 6.5, "rala": 1.6, "bigode": 0.35, "cavanhaque": 0.35},
+  "extra": {"alternativo": {"lenhador": 1.2, "bigode": 1.0}, "urbano": {"lenhador": 0.5, "cavanhaque": 0.6}, "sertanejo": {"cheia": 1.0, "bigode": 0.8, "costeletas": 0.4}, "social": {"nenhuma": 2.0}, "fashion": {"rala": 1.5, "ancora": 0.3}},
+  "farda": {"nenhuma": 6, "rala": 1.5, "bigode": 0.4}
+ },
+ "enfeite": {
+  "brincos_m": {"urbano": 0.4, "alternativo": 0.5, "fashion": 0.35, "praiano": 0.15}, "relogio": {"social": 0.6, "esportivo": 0.45, "basico": 0.2, "fashion": 0.35, "sertanejo": 0.3}, "pulseira": {"praiano": 0.5, "alternativo": 0.5, "fashion": 0.45, "romantico": 0.4, "basico": 0.18, "urbano": 0.3},
+  "anel": {"alternativo": 0.5, "fashion": 0.4, "social": 0.25, "romantico": 0.3, "basico": 0.12}, "colar": {"romantico": 0.4, "fashion": 0.4, "praiano": 0.3, "urbano": 0.25, "social": 0.3, "basico": 0.12, "alternativo": 0.25}
+ },
+ "chapeu": {"sertanejo": ["country", 0.3, ["#8a6b45", "#2a211b", "#cbb48c"]], "urbano": ["bone", 0.24, ["#17181c", "#e8e4da", "#35508f"]], "esportivo": ["bone", 0.14, ["#23262b", "#e63946", "#f5f5f5"]], "alternativo": ["gorro", 0.14, ["#23232a", "#5c1f2b", "#4a5d4e"]], "praiano": ["bucket", 0.1, ["#e9e0cc", "#2f6f8f"]]}
+}

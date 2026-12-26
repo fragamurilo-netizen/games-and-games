@@ -11,6 +11,7 @@ const Audience = preload("res://scripts/reality/sim/audience.gd")
 const Narrative = preload("res://scripts/reality/sim/narrative.gd")
 const CastGen = preload("res://scripts/reality/sim/cast_gen.gd")
 const Ceremony = preload("res://scripts/reality/sim/ceremony.gd")
+const Acts = preload("res://scripts/reality/sim/acts.gd")
 
 signal happened(ev: Dictionary)
 signal ceremony(kind: String, steps: Array)
@@ -64,6 +65,7 @@ var strat: RefCounted
 var audience: RefCounted
 var story: RefCounted
 var cer: RefCounted
+var acts: RefCounted
 var stats := {"dec": 0, "conv": 0}
 var _id := 100
 var freq: Dictionary = {}                   # quantas vezes cada interação aconteceu
@@ -141,6 +143,8 @@ func _mods() -> void:
 	story.setup(self)
 	cer = Ceremony.new()
 	cer.setup(self)
+	acts = Acts.new()
+	acts.setup(self)
 
 
 func next_id() -> int:
@@ -270,6 +274,9 @@ func run_until(t: float, max_steps := 2000000) -> void:
 				bt = convs[k]["t1"]
 				bc = convs[k]
 				kind = 2
+		if not cer.active and acts.next_abs() < bt:
+			bt = acts.next_abs()
+			kind = 5
 		var nd := (floorf((now - 360.0) / 1440.0) + 1.0) * 1440.0 + 360.0      # virada do dia às 6h
 		if nd <= bt and nd > now:
 			now = nd
@@ -292,6 +299,8 @@ func run_until(t: float, max_steps := 2000000) -> void:
 				cer.begin(a)
 			4:
 				cer.step()
+			5:
+				acts.step()
 
 
 func can_vote(p: RefCounted) -> bool:
@@ -427,8 +436,12 @@ func _decide(p: RefCounted) -> void:
 		return                 # o fim de uma coisa já puxou outra (passou mal no bar)
 	if p.is_player and not p.auto and not cruise:
 		p.next = now + 10.0
+		if not acts.fila.is_empty():
+			acts.next_order(p)
 		return
 	stats["dec"] += 1
+	if acts.spontaneous(p):
+		return
 	var ua := best_activity(p)
 	var us := {}
 	if inside.size() > 1 and p.needs[2] > 0.12 and not (ua.get("id", "") == "dormir" and ua["u"] > 1.5):
@@ -660,8 +673,11 @@ func _end_act(p: RefCounted) -> void:
 		frac = clampf((now - float(p.act["ini"])) / maxf(1.0, total), 0.0, 1.0)
 		for x: Array in a["need_c"]:
 			p.needs[x[0]] = clampf(p.needs[x[0]] + float(x[1]) * frac * (0.75 if p.id in basic and x[0] == 0 else 1.0), 0.0, 1.0)
+	var was: Dictionary = p.act
 	p.act = {}
 	match id:
+		"livre", "cena":
+			acts.finish(p, was, clampf((now - float(was["ini"])) / maxf(0.5, float(was["ate"]) - float(was["ini"])), 0.0, 1.0))
 		"dormir":
 			p.needs[2] = clampf(p.needs[2] + frac * 0.2, 0.0, 1.0)
 			if p.night_with >= 0:
@@ -705,6 +721,7 @@ func _end_act(p: RefCounted) -> void:
 					event("cozinhou", [p.id], p.room, 0.25, {}, false)
 		"lavar_louca", "limpar":
 			sujeira = maxf(0.0, sujeira - 0.28 * frac)
+			acts.clean(p.room)
 			for o: int in inside:
 				if o != p.id and cast[o].room == p.room:
 					cast[o].radd(p.id, Defs.RESP, 0.012)
@@ -1193,7 +1210,7 @@ func to_dict() -> Dictionary:
 		"nominated": nominated, "punished": punished, "secret": secret, "last_win": E.call(last_win), "basic": basic, "party": party, "party_def": party_def, "party_until": party_until, "sujeira": sujeira, "comida_pronta": comida_pronta,
 		"vote_heat": vote_heat, "next_vote": next_vote, "flags": E.call(flags), "out_order": out_order, "results": E.call(results), "trials": E.call(trials), "champion": champion, "finished": finished, "player": player, "prompt": E.call(prompt),
 		"id": _id, "freq": freq, "worn": worn, "groups": E.call(strat.groups), "aud": audience.to_dict(), "arcs": E.call(story.arcs), "days": E.call(story.days), "best": E.call(story.best), "day_evs": _day_evs.map(func(e: Dictionary) -> int: return e["id"]),
-		"occ": Array(space.occ), "cer": E.call(cer.to_dict()), "talk": talk.to_dict() if talk != null and talk.has_method("to_dict") else {}}
+		"occ": Array(space.occ), "cer": E.call(cer.to_dict()), "acts": E.call(acts.to_dict()), "talk": talk.to_dict() if talk != null and talk.has_method("to_dict") else {}}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -1223,6 +1240,7 @@ func from_dict(d: Dictionary) -> void:
 	_day_evs = events.filter(func(e: Dictionary) -> bool: return e["id"] in ids)
 	space.occ = PackedInt32Array(d["occ"])
 	cer.from_dict(D.call(d["cer"]))
+	acts.from_dict(D.call(d.get("acts", {})))
 	rng.state = str(d["rng"]).to_int()
 	trng.state = str(d["trng"]).to_int()
 	if talk != null and talk.has_method("from_dict"):
