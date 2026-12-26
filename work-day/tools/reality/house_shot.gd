@@ -81,7 +81,7 @@ func _ready() -> void:
 			for i in 5:
 				h.set_weather(w, 10.0)
 		h.set_swimmers([Vector4(20.0, 28.3, 1.0, 0.0), Vector4(25.0, 30.5, 0.4, 2.0)])
-		for i in (32 if a.evento == "" else 90):
+		for i in (int(a.get("quadros", "32")) if a.evento == "" else 90):
 			await get_tree().process_frame
 		if a.fps != "":
 			RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)

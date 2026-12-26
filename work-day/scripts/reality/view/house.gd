@@ -22,6 +22,8 @@ const ALL := 0xFFFFF
 const OUT_Z := 18.0            # daqui para fora é varanda, jardim, piscina, festa e provas
 const MURO := 4.0
 const LAJE := 3.36
+const SATURA := 0.96
+const EMBUTIDO := 7.0          # brilho do disco das luminárias de teto
 ## murais na parede norte da sala: tipo do shader e quatro cores
 const MURAL := {
 	"A": [0, "#f0b98c", "#dd6a42", "#fbe0b4", "#7a2f22"], "B": [1, "#1f4a38", "#3f8a55", "#a9c95a", "#12301f"],
@@ -738,7 +740,7 @@ func pool(xf: Transform3D, size: Vector2) -> void:
 
 func _room_lights() -> void:
 	var disc := MeshBatch.new()
-	_diffuser = Mats.surface({"p": "liso", "a": "#fff2dc", "ec": "#ffe0b0", "e": 2.2, "bump": 0, "v": 0}).duplicate()
+	_diffuser = Mats.surface({"p": "liso", "a": "#fff2dc", "ec": "#ffe6c4", "e": EMBUTIDO, "bump": 0, "v": 0}).duplicate()
 	var aro := Mats.surface("metal_preto")
 	for letter: String in TETO:
 		if not _room_bounds.has(letter):
@@ -1055,16 +1057,21 @@ func _environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.30
 	env.tonemap_exposure = 1.3
-	env.ssao_radius = 0.7
-	env.ssao_intensity = 2.4
+	env.tonemap_agx_contrast = 1.4
+	# oclusão curta e só na luz indireta: firma o encosto do móvel sem sujar parede e forro
+	env.ssao_radius = 0.42
+	env.ssao_intensity = 2.0
+	env.ssao_power = 1.5
+	env.ssao_light_affect = 0.3
+	env.ssil_intensity = 0.7
 	env.glow_intensity = 0.34
 	env.glow_bloom = 0.02
 	env.glow_hdr_threshold = 1.15
 	env.glow_hdr_luminance_cap = 5.0
 	env.fog_density = 0.0007
 	# câmera de estúdio, não pôster: cor perto do real e contraste vindo da luz
-	env.adjustment_saturation = 0.9
-	env.adjustment_contrast = 1.05
+	env.adjustment_saturation = SATURA
+	env.adjustment_contrast = 1.0
 	sun.directional_shadow_max_distance = 60.0
 
 
@@ -1110,13 +1117,13 @@ func _process_dark(dt: float) -> void:
 	if ch:
 		_refresh_lamps()
 		for r: String in _diffusers:
-			(_diffusers[r] as ShaderMaterial).set_shader_parameter("emission_strength", 2.2 * (1.0 - float(_dark.get(r, 0.0))))
+			(_diffusers[r] as ShaderMaterial).set_shader_parameter("emission_strength", EMBUTIDO * (1.0 - float(_dark.get(r, 0.0))))
 
 
 func _gain(kind: String, room: String) -> float:
 	var k := 1.0
 	match kind:
-		"teto": k = lerpf(1.0, 0.92, _day) if not _is_ext(room) else _night
+		"teto": k = lerpf(1.0, 0.74, _day) if not _is_ext(room) else _night
 		"abajur", "pendente": k = lerpf(1.0, 0.6, _day)
 		"neon": k = lerpf(1.0, 0.45, _day)
 		"jardim", "flood", "piscina": k = _night
@@ -1153,7 +1160,7 @@ func _refresh_lamps() -> void:
 		for r: String in layout.rooms:
 			var ext := _is_ext(r)
 			var g := _gain("flood" if ext else "teto", r) * (1.0 - float(_dark.get(r, 0.0))) if _lights_on else 0.0
-			salas[r] = Color(g, g, g, _night if ext else 1.0)
+			salas[r] = HouseLight.balance(r, g, _night if ext else 1.0)
 		luz.rooms(salas)
 
 
@@ -1212,6 +1219,7 @@ static func nivel_alto(q: Dictionary) -> bool:
 
 
 var _gi := false
+var _penumbra := true           # sombra do sol que abre com a distância; pede anti-serrilhado temporal
 var _sun_e := 0.0
 var _wx := {"tipo": "sol", "chuva": 0.0, "nuvem": 0.1, "nevoa": 0.0}
 var _wet := 0.0
@@ -1260,7 +1268,9 @@ func _weather_light() -> void:
 	var rain: float = _wx["chuva"]
 	sun.light_energy = _sun_e * (1.0 - 0.88 * cloud) + _bolt * 2.6
 	sun.visible = sun.light_energy > 0.01
-	sun.light_angular_distance = lerpf(0.5, 5.0, cloud)     # céu fechado não faz sombra dura
+	# céu fechado não faz sombra dura; sem anti-serrilhado temporal a penumbra larga vira pontinhos, então ela sai do filtro
+	sun.light_angular_distance = lerpf(0.5, 5.0, cloud) if _penumbra else 0.0
+	sun.shadow_blur = 1.15 if _penumbra else lerpf(1.0, 2.6, cloud)
 	if luz.ok:
 		_bounce.visible = false
 		var s := sun.light_color.srgb_to_linear() * sun.light_energy
@@ -1270,7 +1280,7 @@ func _weather_light() -> void:
 		luz.daylight(_dia_f, s, c.lerp(cinza, cloud * 0.8) + Color(0.75, 0.82, 1.0) * _bolt * 1.4)
 	_sky.set_shader_parameter("cobertura", cloud)
 	_sky.set_shader_parameter("clarao", _bolt)
-	env.adjustment_saturation = lerpf(0.9, 0.84, cloud * _day)
+	env.adjustment_saturation = SATURA * lerpf(1.0, 0.93, cloud * _day)
 	var haze := maxf(fog, rain * 0.35)
 	if haze > 0.02:
 		# névoa por distância: a sala continua limpa, o jardim some no branco
@@ -1361,7 +1371,7 @@ func set_daylight(t: float) -> void:
 	var a := PI * f
 	var to_sun := Vector3(cos(a), maxf(0.05, sin(a) * 1.05), 0.62).normalized()
 	sun.basis = Basis.looking_at(-to_sun)
-	_sun_e = float(d.sol) * 1.75
+	_sun_e = float(d.sol) * 2.3
 	sun.light_color = (d.sol_cor as Color).lerp(Color("#ffe2b8"), 0.35 * _day)
 	_bounce.light_color = Color("#ffe3bd").lerp(Color("#5a78c8"), _night)
 	_bounce.light_energy = lerpf(0.08, 0.30, _day)
@@ -1374,11 +1384,11 @@ func set_daylight(t: float) -> void:
 	_sky.set_shader_parameter("noite", _night)
 	_sky.set_shader_parameter("deriva", hora * 0.12)
 	_sky.set_shader_parameter("energia", 1.0)
-	env.background_energy_multiplier = lerpf(0.45, 1.0, _day) if _night > 0.0 else float(d.ceu)
+	env.background_energy_multiplier = (lerpf(0.45, 1.0, _day) if _night > 0.0 else float(d.ceu)) * lerpf(1.0, 1.25, _day)
 	env.ambient_light_color = Color("#8ea2dc").lerp(Color("#f3ead9"), _day)
 	_dia_f = f
 	_ceu_cor = (d.ceu_horizonte as Color).lerp(d.ceu_topo, 0.45)
-	_ceu_f = lerpf(0.16, 0.95, _day) * lerpf(1.0, float(d.ceu), 0.5)
+	_ceu_f = lerpf(0.16, 1.3, _day) * lerpf(1.0, float(d.ceu), 0.5)
 	_ambient()
 	_weather_light()
 	env.fog_light_color = (d.ceu_horizonte as Color)
@@ -1592,6 +1602,12 @@ func apply_quality(q: Dictionary) -> void:
 	RenderingServer.sub_surface_scattering_set_scale(0.055, 0.012)
 	var big := int(q.get("sombra", 4096))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if big >= 4096 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	# dois cortes: o primeiro vai até o meio do jardim, senão a viga da pérgola fica menor que um ponto do mapa
+	sun.directional_shadow_split_1 = 0.07 if big >= 4096 else 0.26
+	sun.directional_shadow_split_2 = 0.18
+	sun.directional_shadow_split_3 = 0.42
+	sun.directional_shadow_blend_splits = big >= 4096
+	_penumbra = str(q.get("aa", "")).contains("taa")
 	sun.directional_shadow_max_distance = clampf(44.0 * float(q.get("sombra_dist", 1.6)), 30.0, 76.0)
 	var locais := bool(q.get("sombra_luminarias", false))
 	_shadow_budget = clampi(int(q.get("limite_sombras_locais", 0)), 0, _panels.size()) if locais else 0
@@ -1603,6 +1619,8 @@ func apply_quality(q: Dictionary) -> void:
 	if _grass:
 		_grass.visible = bool(q.get("detalhes", true))
 	var nivel := 0 if big <= 1024 else (1 if big <= 2048 else (2 if big <= 4096 else 3))
+	if _water:
+		_water.set_shader_parameter("passos", [0, 10, 18, 26][nivel])
 	mirrors.setup(env, [0, 0, 1, 2][nivel], 640 if nivel < 3 else 960)
 	if party:
 		party.quality(nivel)

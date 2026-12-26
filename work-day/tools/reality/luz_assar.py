@@ -3,7 +3,8 @@
 
 Uso, na pasta work-day (depois de luz_exportar.gd):
     pip install numpy numba embreex
-    python3 tools/reality/luz_assar.py PASTA_DO_EXPORTAR [--raios=256]
+    python3 tools/reality/luz_assar.py PASTA_DO_EXPORTAR [--raios=256] [--voltas=5] [--nucleos=4] [--saida=DIR]
+Prova curta, sem tocar nos dados do jogo (uns 2 min): --raios=24 --voltas=2 --saida=/tmp/luz_prova
 
 O que sai (lido por scripts/reality/view/house_light.gd, amostrado por reality_luz.gdshaderinc):
 - volume.bin: grade de 25 cm sobre a casa e o quintal. Para cada camada (céu, luminárias e nove posições
@@ -18,6 +19,7 @@ bastam para a luz ir da varanda ao fundo do corredor.
 """
 import json
 import multiprocessing as mp
+import resource
 import sys
 import time
 import zlib
@@ -369,9 +371,14 @@ def suaviza(vol, sala, forca=0.5):
         v[:] = s / w[..., None]
 
 
+def opcao(nome, padrao):
+    return next((type(padrao)(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--%s=" % nome)), padrao)
+
+
 def main():
     pasta = sys.argv[1]
-    nr = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--raios=")), 256)
+    nr = opcao("raios", 256)
+    voltas = opcao("voltas", VOLTAS)
     t0 = time.time()
     prepara(pasta)
     info = G["info"]
@@ -396,8 +403,8 @@ def main():
     total = np.zeros_like(vol)
     ids = np.arange(n, dtype=np.int64)
     np.random.default_rng(1).shuffle(ids)
-    with mp.get_context("fork").Pool(4) as pool:
-        for volta in range(VOLTAS):
+    with mp.get_context("fork").Pool(opcao("nucleos", 4)) as pool:
+        for volta in range(voltas):
             r = nr if volta < 2 else max(64, nr // 3)
             feitos = 0
             novo[:] = 0
@@ -409,15 +416,13 @@ def main():
             vol[:] = novo
             total += novo
             print("volta %d: %.0f s, céu %.3f, lâmpadas %.3f, sol do meio-dia %.3f" % (volta, time.time() - t0, *[novo.reshape(n, CAMADAS, 3, 4)[:, c, 1, 0].mean() for c in (0, 1, 6)]), flush=True)
-        np.save("/tmp/luz_total.npy", total)
-        np.save("/tmp/luz_vis.npy", vis)
         piso = np.stack(pool.map(linha_piso, range(D * PISO), chunksize=8))
         for ax in (0, 1):                               # meia-luz lisa: o chuvisco dos raios vira degradê
             piso = piso * 0.5 + (np.roll(piso, 1, ax) + np.roll(piso, -1, ax)) * 0.25
-        np.save("/tmp/luz_piso.npy", piso)
         print("piso: %.0f s" % (time.time() - t0), flush=True)
     grava(total, vis, piso, sala, W, D)
-    print("pronto: %.0f s" % (time.time() - t0))
+    mb = lambda q: resource.getrusage(q).ru_maxrss / 1024
+    print("pronto: %.0f s; memória: processo principal %.0f MB, maior ajudante %.0f MB" % (time.time() - t0, mb(resource.RUSAGE_SELF), mb(resource.RUSAGE_CHILDREN)))
 
 
 def grava(total, vis, piso, sala, W, D):
@@ -426,7 +431,7 @@ def grava(total, vis, piso, sala, W, D):
     total = total.copy()
     suaviza(total, sala, 0.35)
     v = total.reshape(n, CAMADAS, 3, 4)
-    dest = RAIZ / "data/reality/luz"
+    dest = Path(opcao("saida", str(RAIZ / "data/reality/luz")))
     dest.mkdir(parents=True, exist_ok=True)
     partes = []
     peso = np.array([0.2126, 0.7152, 0.0722], np.float32)

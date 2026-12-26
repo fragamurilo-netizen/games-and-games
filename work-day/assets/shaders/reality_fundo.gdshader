@@ -7,6 +7,7 @@ uniform vec3 b : source_color = vec3(0.32, 0.78, 0.80);
 uniform vec3 luz : source_color = vec3(0.10, 0.70, 1.0);
 varying vec3 w;
 varying vec3 nn;
+varying float rede;       // luz do sol dobrada pelas ondas: 1 = média
 
 float h12(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -51,7 +52,15 @@ void fragment() {
 	}
 	ALBEDO = col;
 	ROUGHNESS = 0.35;
+	SPECULAR = 0.1;                 // debaixo d'água o azulejo quase não espelha
 	float cs = min(caustica(uv * 0.55 + 3.0), 1.2);
-	EMISSION = col * cs * mix(0.85, 0.0, cv_night) + luz * col * (0.55 + cs * 1.1) * cv_night;
+	rede = 0.62 + cs * 1.5;
+	EMISSION = luz * col * (0.55 + cs * 1.1) * cv_night;
 	LUZ_DA_CASA
+}
+
+// A rede clara é o próprio sol: some na sombra, na nuvem e à noite.
+void light() {
+	float k = LIGHT_IS_DIRECTIONAL ? rede : 1.0;
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * k;
 }

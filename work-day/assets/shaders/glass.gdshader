@@ -43,9 +43,17 @@ void fragment() {
 	// acumular opacidade duas vezes e mantém as mesas legíveis entre salas.
 	float grazing = 1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
 	float fres = grazing * grazing * grazing * grazing;
+	if (cv_luz_liga > 0.5) {
+		// duas faces por chapa: a soma dos dois reflexos, com o verde do ferro quando o olhar atravessa mais vidro
+		float f1 = 0.04 + 0.96 * fres * grazing;
+		fres = 2.0 * f1 / (1.0 + f1);
+	}
 	float frosted = smoothstep(0.32, 0.55, opacity);
 	ALBEDO = tint.rgb * mix(0.52, 0.92, frosted);
-	ROUGHNESS = mix(0.10, 0.62, frosted);
+	ROUGHNESS = mix(cv_luz_liga > 0.5 ? 0.04 : 0.10, 0.62, frosted);
+	if (cv_luz_liga > 0.5) {
+		ALBEDO *= mix(vec3(1.0), vec3(0.72, 0.95, 0.86), grazing * (1.0 - frosted));
+	}
 	METALLIC = 0.0;
 	SPECULAR = 0.52;
 	float night_glow = cv_night * lit;
