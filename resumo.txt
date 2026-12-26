@@ -1,0 +1,85 @@
+commit aea650d68ba964730074bea40c8efb40656b5b6f
+==================== foto-editor.log
+RESUMO foto-editor: 234 s, código 0, linhas de erro 0
+1x ERROR: Condition "!is_inside_tree()" is true.
+      at: grab_focus (scene/gui/control.cpp:3001)
+1x ERROR: 10 resources still in use at exit (run with --verbose for details).
+      at: clear (core/io/resource.cpp:822)
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+1x ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+-- fim do log --
+foto editor_historia (retratos 2422 ms)
+foto editor_mente (retratos 2371 ms)
+foto editor_voz (retratos 3451 ms)
+ok     prévia recebeu a altura
+ok     editor salva na ficha
+ok     elenco sobrevive à volta às regras
+ok     cfg: modo, jogador, elenco
+ok     cfg: regras
+ok     cfg: semente e programa
+ok     Season aceita o cfg e roda 10 horas
+ok     modo diretor sem jogador
+ok     modo espectador sem jogador
+ok     modo sandbox sem jogador
+falhas: 0
+WARNING: 37 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 10 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+RESUMO foto-editor: 234 s, código 0, linhas de erro 0
+
+==================== foto-menus.log
+RESUMO foto-menus: 429 s, código 0, linhas de erro 0
+2x ERROR: Condition "!is_inside_tree()" is true.
+      at: grab_focus (scene/gui/control.cpp:3001)
+      at: grab_focus (scene/gui/control.cpp:3001)
+1x ERROR: 10 resources still in use at exit (run with --verbose for details).
+      at: clear (core/io/resource.cpp:822)
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+1x ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+-- fim do log --
+corpo no editor: 9604 ms
+ok     prévia recebeu a altura
+ok     editor salva na ficha
+ok     elenco sobrevive à volta às regras
+ok     cfg: modo, jogador, elenco
+ok     cfg: regras
+ok     cfg: semente e programa
+ok     Season aceita o cfg e roda 10 horas
+ok     modo diretor sem jogador
+ok     modo espectador sem jogador
+ok     modo sandbox sem jogador
+falhas: 0
+WARNING: 7 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 37 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 10 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+RESUMO foto-menus: 429 s, código 0, linhas de erro 0
+
+==================== foto-provas.log
+RESUMO foto-provas: 8 s, código 0, linhas de erro 0
+-- fim do log --
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.318 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 20.1.2, 256 bits)
+
+foto equilibrio
+foto barra
+foto sequencia
+foto pares
+foto ritmo
+foto labirinto
+foto empilhar
+foto soma
+foto reflexo
+foto pontaria
+foto caixas
+foto cabo
+RESUMO foto-provas: 8 s, código 0, linhas de erro 0
