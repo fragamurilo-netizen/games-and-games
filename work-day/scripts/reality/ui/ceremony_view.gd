@@ -161,7 +161,7 @@ func recap(d: int) -> void:
 			v.add_child(p)
 		_box.add_child(v)
 		var a := say("resumo")
-		var z := body if not body.is_empty() else evs[0]
+		var z: Dictionary = body if not body.is_empty() else evs[0]
 		var b := joke(z)
 		_said = a + " " + b
 		text(_said, 24, Kit.GOLD, 960)

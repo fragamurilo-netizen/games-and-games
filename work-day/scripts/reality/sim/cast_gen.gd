@@ -102,6 +102,9 @@ func _person(sexo: String, tema: String, i: int) -> RefCounted:
 		p.traits[tn] = clampf(0.5 + x * 0.185, 0.03, 0.97)
 	for sk: String in Defs.SKILLS:
 		p.skills[sk] = clampf(rng.randfn(0.46, 0.15), 0.05, 0.95)
+	# hábitos: quem fuma e quanto aguenta de bebida
+	p.smoker = rng.randf() < 0.13 + p.traits.get("impulsividade", 0.5) * 0.16
+	p.toler = clampf(rng.randfn(0.5, 0.18), 0.08, 0.95)
 	var motivo: Dictionary = pick(el["motivos"])
 	var fams: Array = (el["familias"] as Array).filter(func(x: Dictionary) -> bool: return x["cl"] == "" or x["cl"] == pr["classe"])
 	var fam: Dictionary = pick(fams)

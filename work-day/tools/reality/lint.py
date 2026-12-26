@@ -114,7 +114,7 @@ def check(f):
                 infer = m.group(3) == ":=" or b.startswith("var %s :=" % nm)
                 scope[-1][1][nm] = "?" if infer else (m.group(2) or "")
         m = re.match(r"^(?:static )?var (\w+) := (.+)$", b)
-        if m and start == 0:
+        if m:
             e = m.group(2).strip().rstrip("\\"); tp = top(e)
             if not re.search(r" as \w|==|!=|<|>|\band\b|\bor\b|\bnot\b|\bin\b|\bis\b", tp):
                 if GENERIC.search(tp): out.append((n, "ERRO := genérica: " + e[:90]))

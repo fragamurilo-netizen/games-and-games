@@ -517,6 +517,27 @@
   "sozinho": 1
  },
  {
+  "id": "fumar",
+  "nome": "Fumando no jardim",
+  "tag": "fumo",
+  "dur": [
+   6,
+   11
+  ],
+  "need": {
+   "calma": 0.12
+  },
+  "util": {},
+  "pose": "fumar",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
   "id": "jogos",
   "nome": "Montando cartas",
   "tag": "jogo",

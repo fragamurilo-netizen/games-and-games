@@ -159,7 +159,7 @@ func run_trial(def: Dictionary, who: Array, ps: float) -> Dictionary:
 			var x := 0.0
 			for w: String in def["pesos"]:
 				x += p.skills.get(w, 0.5) * float(def["pesos"][w])
-			sc[p.id] = x + rng.randfn(0.0, 0.16) - p.fatigue * 0.1 if not (human(p.id) and ps >= 0.0) else ps
+			sc[p.id] = x + rng.randfn(0.0, 0.16) - p.fatigue * 0.1 - p.hang * 0.14 if not (human(p.id) and ps >= 0.0) else ps
 		var od := sc.keys()
 		od.sort_custom(func(a: int, b: int) -> bool: return sc[a] > sc[b])
 		r = {"ordem": od, "placar": sc, "momentos": []}

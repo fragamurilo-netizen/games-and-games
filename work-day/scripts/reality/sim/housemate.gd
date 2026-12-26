@@ -62,6 +62,11 @@ var last_upd := 0.0
 var fala := ""
 var fala_ate := 0.0
 var drunk := 0.0
+var toler := 0.5               # aguenta bebida: 0 = fica alto com um copo
+var hang := 0.0                # ressaca do dia
+var smoker := false
+var nic := 1.0                 # 1 = satisfeito, 0 = subindo pelas paredes
+var peak := 0.0                # quão bêbado chegou a ficar na noite
 var tan := 0.0                 # bronzeado ganho na casa (0..1)
 var burn := 0.0                # queimadura de sol (0..1), some em dois ou três dias
 var fit := 0.0                 # treino acumulado; muda força, fôlego e, aos poucos, o corpo
@@ -125,7 +130,17 @@ func init_state(n: int) -> void:
 
 
 func t(k: String) -> float:
-	return float(traits.get(k, 0.5))
+	var v := float(traits.get(k, 0.5))
+	if drunk > 0.15:
+		# a bebida solta o freio: menos controle, mais impulso, mais verdade, mais barulho
+		match k:
+			"autocontrole": v *= 1.0 - 0.55 * drunk
+			"impulsividade": v += (1.0 - v) * 0.45 * drunk
+			"honestidade", "extroversao", "vulnerabilidade": v += (1.0 - v) * 0.28 * drunk
+			"leitura_social": v *= 1.0 - 0.4 * drunk
+	if smoker and nic < 0.25 and k == "autocontrole":
+		v -= 0.12
+	return v
 
 
 func emo_v(k: String) -> float:

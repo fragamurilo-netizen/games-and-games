@@ -82,6 +82,7 @@ func create(c: Dictionary, sd: int, cards: Array = [], player_ix := -1) -> void:
 	cfg.merge(c, true)
 	seed_v = sd
 	rng.seed = hash([sd, "vigiados"])
+	cfg["clima_seed"] = sd
 	trng.seed = hash([sd, "texto"])
 	_mods()
 	cast = CastGen.new().make(int(cfg["participantes"]), str(cfg.get("tema", "anonimos")), rng, cards)
@@ -275,6 +276,9 @@ func run_until(t: float, max_steps := 2000000) -> void:
 			_new_day()
 			continue
 		now = maxf(now, bt)
+		if now > _sky_t:
+			_sky_t = now + 10.0
+			_sky()
 		match kind:
 			0:
 				return
@@ -292,6 +296,62 @@ func run_until(t: float, max_steps := 2000000) -> void:
 
 func can_vote(p: RefCounted) -> bool:
 	return p.in_house() and p.id != lider and now < next_vote and next_vote - now < 4320.0
+
+
+var _wday := -1
+var _wx := {}
+var _sky_t := 0.0
+
+
+func _weather_day(d: int) -> Dictionary:
+	## O tempo do dia sai só da semente e do dia: não depende do que aconteceu na casa.
+	if d == _wday:
+		return _wx
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([cfg.get("clima_seed", 1), "clima", d])
+	var x := r.randf()
+	_wday = d
+	_wx = {"tipo": "sol", "nuvem": r.randf_range(0.0, 0.25), "ini": 0.0, "fim": 0.0, "forca": 0.0, "nevoa": 0.0}
+	if x < 0.20:
+		_wx["tipo"] = "nublado"
+		_wx["nuvem"] = r.randf_range(0.55, 0.9)
+	elif x < 0.36:
+		_wx.merge({"tipo": "chuva", "nuvem": r.randf_range(0.7, 0.95), "ini": r.randf_range(480.0, 1080.0), "forca": r.randf_range(0.35, 0.7)}, true)
+		_wx["fim"] = float(_wx["ini"]) + r.randf_range(90.0, 420.0)
+	elif x < 0.43:
+		_wx.merge({"tipo": "tempestade", "nuvem": 0.55, "ini": r.randf_range(900.0, 1260.0), "forca": 1.0}, true)
+		_wx["fim"] = float(_wx["ini"]) + r.randf_range(50.0, 150.0)
+	elif x < 0.52:
+		_wx["tipo"] = "neblina"
+		_wx["nevoa"] = r.randf_range(0.6, 1.0)
+	return _wx
+
+
+func weather() -> Dictionary:
+	## {tipo, chuva 0..1, nuvem 0..1, nevoa 0..1} agora.
+	var w := _weather_day(int(now / 1440.0))
+	var m := minute()
+	var rain := 0.0
+	var cloud: float = w["nuvem"]
+	if float(w["forca"]) > 0.0:
+		rain = smoothstep(float(w["ini"]), float(w["ini"]) + 14.0, m) * (1.0 - smoothstep(float(w["fim"]) - 18.0, float(w["fim"]), m)) * float(w["forca"])
+		cloud = lerpf(cloud, 1.0, smoothstep(float(w["ini"]) - 60.0, float(w["ini"]), m) * (1.0 - smoothstep(float(w["fim"]), float(w["fim"]) + 50.0, m)))
+	var fog: float = float(w["nevoa"]) * smoothstep(240.0, 330.0, m) * (1.0 - smoothstep(500.0, 640.0, m))
+	return {"tipo": w["tipo"], "chuva": rain, "nuvem": maxf(cloud, fog * 0.6), "nevoa": fog}
+
+
+const OUTSIDE := ["sol", "nadar", "piscina_borda", "fumar"]
+
+
+func _sky() -> void:
+	## Começou a chover: quem estava no sol ou na piscina corre para dentro.
+	if float(weather()["chuva"]) < 0.25:
+		return
+	for o: int in inside:
+		var p: RefCounted = cast[o]
+		if p.conv < 0 and p.act.get("id", "") in ["sol", "nadar", "piscina_borda"] and float(p.act["ate"]) > now + 3.0:
+			p.act["ate"] = now + rng.randf_range(0.2, 2.5)
+			p.next = p.act["ate"]
 
 
 func _update(p: RefCounted) -> void:
@@ -329,6 +389,15 @@ func _update(p: RefCounted) -> void:
 	if p.needs[8] < 0.15: p.feel(16, 0.025 * h, "falta_privacidade")
 	p.drunk = maxf(0.0, p.drunk - 0.13 * h)
 	p.sweat = maxf(0.0, p.sweat - 0.8 * h)
+	p.hang = maxf(0.0, p.hang - 0.11 * h)
+	if p.hang > 0.25:
+		p.feel(16, 0.03 * h * p.hang, "ressaca")
+		p.needs[1] = maxf(0.0, p.needs[1] - 0.05 * h * p.hang)
+	if p.smoker and not asleep:
+		p.nic = maxf(0.0, p.nic - 0.21 * h)
+		if p.nic < 0.2:
+			p.feel(16, 0.035 * h, "abstinencia")
+			p.feel(3, 0.015 * h, "abstinencia")
 	p.burn = maxf(0.0, p.burn - 0.014 * h)
 	p.tan = maxf(0.0, p.tan - 0.0007 * h)
 
@@ -354,6 +423,8 @@ func _decide(p: RefCounted) -> void:
 			p.next = p.act["ate"]
 			return
 	_end_act(p)
+	if not p.act.is_empty():
+		return                 # o fim de uma coisa já puxou outra (passou mal no bar)
 	if p.is_player and not p.auto and not cruise:
 		p.next = now + 10.0
 		return
@@ -377,12 +448,15 @@ func _decide(p: RefCounted) -> void:
 func best_activity(p: RefCounted) -> Dictionary:
 	var m := minute()
 	var all: Array = []
+	var wx := weather()
 	var night = m > 1380.0 - (p.t("matinal") - 0.5) * 100.0 or m < 480.0 - (p.t("matinal") - 0.5) * 170.0
 	for a: Dictionary in Defs.db().ativ:
 		var id: String = a["id"]
 		if m < a["hora"][0] or m > a["hora"][1]:
 			continue
 		if a["tag"] in ["dancar", "bar", "dj"] and party == "":
+			continue
+		if id == "fumar" and (not p.smoker or p.nic > 0.72 or float(wx["chuva"]) > 0.5):
 			continue
 		if id == "bar" and (not cfg["alcool"] or p.drunk > 0.75):
 			continue
@@ -417,10 +491,17 @@ func best_activity(p: RefCounted) -> Dictionary:
 			"treinar", "esteira", "nadar":
 				if p.needs[3] < 0.3: u -= 0.4
 				if party != "": u -= 0.5
+			"fumar":
+				u = -0.15 + (1.0 - p.nic) * 1.25 + p.emo[16] * 0.35 + p.drunk * 0.3
+				for o: int in inside:
+					if cast[o].act.get("id", "") == "fumar" and o != p.id and (p.rel[o] as PackedFloat32Array)[Defs.AFIN] > 0.0:
+						u += 0.22          # a rodinha chama
 			"sol", "piscina_borda":
 				if party != "": u -= 0.5
 		if party != "" and not a["tag"] in ["dancar", "bar", "dj", "dormir", "vaso"]:
 			u -= 0.25
+		if id in OUTSIDE and id != "fumar":
+			u -= float(wx["chuva"]) * 3.0 + (float(wx["nuvem"]) * (0.7 if id == "sol" else 0.35)) + float(wx["nevoa"]) * 0.5
 		var rc: float = now - float(p.recent.get(-100 - int(a.get("ix", 0)), -9999.0))
 		if rc < 300.0 and id != "dormir":
 			u -= 0.35 * exp(-rc / 120.0)
@@ -440,6 +521,13 @@ func _slot_for(p: RefCounted, tag: String) -> int:
 			return space.free_slot("dormir_lider", p.loc, rng)
 		if p.bed >= 0 and (space.occ[p.bed] < 0 or space.occ[p.bed] == p.id):
 			return p.bed
+	if tag == "fumo":
+		# fuma-se do lado de fora
+		for r: String in (["F", "E", "G"] if party != "" else ["E", "G", "F"]):
+			var out: int = space.free_slot("conversar", p.loc, rng, r)
+			if out >= 0:
+				return out
+		return -1
 	return space.free_slot(tag, p.loc, rng)
 
 
@@ -502,7 +590,7 @@ func total_min(_p: RefCounted, a: Dictionary, frac: float) -> float:
 
 func _sunbathe(p: RefCounted, mins: float, k: float) -> void:
 	## Sol de verdade: bronzeia devagar, e quem esquece o protetor paga à noite. Pele clara queima antes.
-	var sun := sin(clampf((minute() / 60.0 - 6.2) / 12.0, 0.0, 1.0) * PI)
+	var sun := sin(clampf((minute() / 60.0 - 6.2) / 12.0, 0.0, 1.0) * PI) * (1.0 - 0.75 * float(weather()["nuvem"]))
 	if sun <= 0.05:
 		return
 	var dose := mins / 60.0 * k * sun
@@ -515,6 +603,25 @@ func _sunbathe(p: RefCounted, mins: float, k: float) -> void:
 			p.feel(16, 0.14, "queimou_sol")
 			p.feel(9, 0.12, "queimou_sol")
 			p.needs[4] = maxf(0.0, p.needs[4] - 0.3)
+
+
+func _sick(p: RefCounted) -> void:
+	## Bebeu demais: corre para o banheiro, passa vergonha, e quem gosta vai cuidar.
+	p.drunk = maxf(0.35, p.drunk - 0.35)
+	p.feel(6, 0.3, "passou_mal")
+	p.needs[4] = maxf(0.0, p.needs[4] - 0.4)
+	var best := -1
+	var bv := 0.28
+	for o: int in inside:
+		var q: RefCounted = cast[o]
+		var v: float = (q.rel[p.id] as PackedFloat32Array)[Defs.AFIN] * 0.8 + q.t("empatia") * 0.4 - q.drunk * 0.4
+		if o != p.id and v > bv:
+			bv = v
+			best = o
+	if best >= 0:
+		cast[best].goal("consolar", p.id, "consolar", 0.95, now)
+		cast[best].next = minf(cast[best].next, now + rng.randf_range(1.0, 6.0))
+	do_activity(p, "banheiro")
 
 
 func _train(p: RefCounted, id: String, frac: float) -> void:
@@ -560,7 +667,15 @@ func _end_act(p: RefCounted) -> void:
 			if p.night_with >= 0:
 				_morning_after(p)
 			p.outfit = "casual"
+			# acordou: o que bebeu ontem cobra hoje, mais de quem aguenta menos
+			p.hang = clampf((p.peak - 0.38) * 1.5 * (1.3 - p.toler), 0.0, 1.0) if frac > 0.4 else p.hang
+			if p.hang > 0.35:
+				p.needs[3] = maxf(0.1, p.needs[3] - 0.35 * p.hang)
+				p.needs[1] = maxf(0.05, p.needs[1] - 0.4 * p.hang)
+				if p.peak > 0.85:
+					p.feel(6, 0.22, "ressaca")      # vergonha do que lembra, e do que não lembra
 			p.drunk = 0.0
+			p.peak = 0.0
 		"comer":
 			sujeira = minf(1.0, sujeira + 0.035)
 			comida_pronta = maxf(0.0, comida_pronta - 0.07)
@@ -568,10 +683,16 @@ func _end_act(p: RefCounted) -> void:
 		"beliscar", "bar":
 			sujeira = minf(1.0, sujeira + 0.012)
 			if id == "bar":
-				p.drunk = minf(1.0, p.drunk + rng.randf_range(0.12, 0.26))
+				p.drunk = minf(1.0, p.drunk + rng.randf_range(0.12, 0.26) * (1.4 - p.toler * 0.8) * (1.0 + maxf(0.0, 0.4 - p.needs[0])))
+				p.peak = maxf(p.peak, p.drunk)
 				p.feel(17, 0.12, "festa")
 				if p.drunk > 0.8 and rng.randf() < 0.3:
 					event("bebedeira", [p.id], p.room, 0.5, {}, false)
+				if p.drunk > 0.88 and rng.randf() < 0.45 * (1.2 - p.toler):
+					_sick(p)
+		"fumar":
+			p.nic = minf(1.0, p.nic + 0.9 * frac)
+			p.feel(16, -0.06, "cigarro")
 		"cozinhar":
 			comida_pronta = minf(1.0, comida_pronta + 0.45 + p.skills["cozinha"] * 0.4)
 			sujeira = minf(1.0, sujeira + 0.1)
@@ -794,6 +915,7 @@ func script_conv(c: Dictionary, d: Dictionary) -> void:
 	if about == null and c["info"] >= 0 and infos.has(c["info"]):
 		about = cast[infos[c["info"]]["a"]]
 	var mem: Dictionary = social_mem(a, b)
+	var raining: bool = float(weather()["chuva"]) > 0.25
 	var last := -1
 	for i in moves.size():
 		var mv := str(moves[i])
@@ -806,7 +928,7 @@ func script_conv(c: Dictionary, d: Dictionary) -> void:
 			who = b.id if who == a.id else a.id
 		var sp: RefCounted = cast[who]
 		var to: RefCounted = b if who != b.id else a
-		var x := {"a": sp, "b": to, "c": about, "topic": c["topic"], "mem": mem if i == 0 or mv == "recorda" else {}, "tone": c["tone"], "d": {"form": c["form"], "ok": c["ok"], "info": infos.get(c["info"], {}), "dia": day(), "hora": minute() / 60.0, "alvo": c["about"], "publico": 0},
+		var x := {"a": sp, "b": to, "c": about, "topic": c["topic"], "mem": mem if i == 0 or mv == "recorda" else {}, "tone": c["tone"], "d": {"form": c["form"], "ok": c["ok"], "info": infos.get(c["info"], {}), "dia": day(), "hora": minute() / 60.0, "alvo": c["about"], "publico": 0, "chuva": raining},
 			"first": i == 0, "group": c["who"].size() > 2}
 		var txt: String = talk.line(mv, x, trng)
 		if txt != "":

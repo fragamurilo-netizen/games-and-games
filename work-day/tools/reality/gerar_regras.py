@@ -65,6 +65,7 @@ W("atividades.json",[
  A("piscina_borda","Na beira da piscina","piscina_borda",[15,40],{"diversao":.3,"conforto":.2,"calma":.2,"social":.1},{},"sentado_borda",[600,1380],"banho"),
  A("sofa","De bobeira no sofá","sentar",[20,60],{"conforto":.6,"energia":.05,"social":.15},{"preguica":.45},"relaxar",[480,1439]),
  A("varanda","Olhando o jardim","conversar",[8,25],{"privacidade":.5,"calma":.25},{"extroversao":-.3,"sensibilidade":.2},"em_pe",soz=1),
+ A("fumar","Fumando no jardim","fumo",[6,11],{"calma":.12},{},"fumar",[0,1440]),
  A("jogos","Montando cartas","jogo",[20,45],{"diversao":.55,"calma":.1},{},"jogar_cartas",[540,1430]),
  A("despensa","Conferindo a despensa","despensa",[5,12],{"privacidade":.2},{"organizacao":.3,"int_estrategica":.1},"em_pe",[540,1320]),
  A("confessionario","No confessionário","confessar",[8,18],{"privacidade":.3,"calma":.3,"reconhecimento":.3},{"nec_atencao":.2,"vulnerabilidade":.2},"sentado_falando",[600,1430],ev="confessionario"),
