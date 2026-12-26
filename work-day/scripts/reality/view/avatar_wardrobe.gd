@@ -47,7 +47,10 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 	elif Color.html(hue).v > 0.6:
 		mel = minf(mel, 0.24)
 	p["melanina"] = mel
-	p["pele"] = Anatomy.skin_color(mel, float(p["subtom"]))
+	# a luz do estúdio e da casa clareia a pele: do pardo para cima o tom desce um pouco e ganha cor
+	var skin := Color.html(Anatomy.skin_color(minf(0.99, mel + 0.17 * smoothstep(0.28, 0.62, mel)), float(p["subtom"])))
+	skin.s = minf(1.0, skin.s * (1.0 + 0.14 * smoothstep(0.2, 0.6, mel)))
+	p["pele"] = "#" + skin.to_html(false)
 	p["textura"] = Anatomy._pick_texture(rng, anc, {}, {})
 	p["cabelo_cor"] = hue
 	# rosto: um tipo marcante, a origem e a variação da pessoa
@@ -59,8 +62,9 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 	for k: String in Anatomy.FACE_GENES:
 		var v := rng.randfn(0.0, 0.44)
 		for o: String in anc:
-			v += float(anc[o]) * float((bias.get(k, {}) as Dictionary).get(o, 0.0))
-		v = lerpf(v, float(type.get(k, v)), 0.8 * type_k)
+			v += 1.25 * float(anc[o]) * float((bias.get(k, {}) as Dictionary).get(o, 0.0))
+		# o tipo marcante soma na origem, nunca a apaga
+		v += 0.62 * type_k * float(type.get(k, 0.0))
 		if k in ["olhos_dist", "orelhas", "orelhas_abertas", "olhos_incl", "sobrancelha_osso"]:
 			v *= 0.7       # nesses, o extremo vira caricatura
 		# passa de leve do comum e quase nunca chega à ponta do controle, que é coisa do editor
@@ -123,10 +127,14 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 static func _details(p: Dictionary, _sexo: String, idade: int, mel: float, rng: RandomNumberGenerator, ctx: Dictionary) -> void:
 	var shapes: Dictionary = shapes_data()
 	var f := {}
+	var pull: Dictionary = Persona.data()["formas_origem"]
 	for id: String in shapes:
 		var g := str(shapes[id]["grupo"])
-		var sd: float = {"Assimetria": 0.34, "Proporção": 0.24, "Tronco": 0.22, "Pernas": 0.28, "Braços": 0.26}.get(g, 0.32)
+		var sd: float = {"Assimetria": 0.17, "Proporção": 0.24, "Tronco": 0.22, "Pernas": 0.28, "Braços": 0.26}.get(g, 0.32)
 		var v := rng.randfn(0.0, sd)
+		for o: String in pull:
+			if pull[o] is Dictionary:
+				v += float((p["ancestralidade"] as Dictionary).get(o, 0.0)) * float((pull[o] as Dictionary).get(id, 0.0))
 		if id in ["covinha", "queixo_furo", "papada", "bolsa", "bochecha_baixa", "orelha_ponta", "corcunda"]:
 			v = maxf(0.0, v - 0.12) if id != "orelha_ponta" else v * 0.4
 		if id in ["papada", "bolsa", "bochecha_baixa"]:

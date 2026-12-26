@@ -988,6 +988,9 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 	h += 0.030 * lip * (crack - 0.5) * (1.0 - smoothstep(0.0004, 0.0016, px));
 	rough = mix(rough, 0.50 - 0.08 * lower_lip + 0.10 * (1.0 - crack), lip);
 	spec = mix(spec, 0.34, lip);
+	// no canto da boca a carne se encosta: sem brilho, senão a luz de trás acende um risco branco
+	rough = mix(rough, 0.86, corner);
+	spec *= 1.0 - 0.85 * corner;
 	// Pinta e sardas variam por pessoa. Some antes de ficar subpixel.
 	float fine = 1.0 - smoothstep(0.0007, 0.0032, px);
 	if (face * fine > 0.001) {
@@ -1006,21 +1009,24 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 	}
 	float beard = clamp(mask.r, 0.0, 1.0);
 	if (beard > 0.001) {
-		float direction = (local.y - face_a.y) / max(face_a.z, 0.012);
-		vec2 tangent_uv = vec2(local.x * (1.0 + 0.17 * clamp(direction, -1.0, 1.0)), local.y);
-		float lock = vnoise(tangent_uv * vec2(490.0, 165.0) + seed);
-		float grain = mix(0.5, lock, fine);
-		float depth = smoothstep(0.07, 1.055, beard + (grain - 0.5) * 0.69);
+		// A pele por baixo da barba: sombra azulada e a saída de cada fio. As mechas de verdade são malha
+		// (avatar_groom.gd); pintar fio comprido aqui vira borrão.
+		float patchy = vnoise(local.xy * 210.0 + seed * 9.0);
 		vec3 color = pow(face_g.rgb * 0.92, vec3(2.2)) + vec3(0.009, 0.006, 0.004);
-		// Mechas acompanham a curvatura do queixo. Evita blocos de cor no maxilar.
-		float strand = 0.5;
-		if (fine > 0.0) {
-			vec2 dir = tangent_uv * vec2(1170.0, 204.0);
-			strand = mix(0.5, vnoise(dir + vec2(lock * 1.8,seed)), fine);
+		float cover = smoothstep(0.05, 0.95, beard + (patchy - 0.5) * 0.35);
+		c = mix(c, mix(c * vec3(0.72, 0.70, 0.72), color, 0.42), 0.62 * cover);
+		float near = 1.0 - smoothstep(0.00022, 0.0009, px);
+		if (near > 0.0) {
+			vec2 q = local.xy * vec2(1250.0, 1000.0);
+			vec2 id = floor(q);
+			vec2 o = vec2(hash12(id), hash12(id + 2.7)) * 0.56 + 0.22;
+			vec2 e = fract(q) - o;
+			e.x += e.y * (hash12(id + 5.1) - 0.5) * 0.8;
+			float hair = 1.0 - smoothstep(0.10, 0.26, length(e * vec2(1.0, 0.52)));
+			hair *= step(hash12(id + 9.4), cover * 1.05) * near;
+			c = mix(c, color * 0.7, 0.72 * hair);
+			h += 0.03 * hair;
 		}
-		color *= 0.33 + 0.96 * grain + 0.59 * strand;
-		c = mix(c, color, 0.94 * depth);
-		h += ((grain - 0.5) * 0.05 + (strand - 0.5)*0.021) * beard;
 		rough = mix(rough, 0.76, beard);
 		spec = mix(spec, 0.23, beard);
 	}

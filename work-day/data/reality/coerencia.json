@@ -9,6 +9,13 @@
   "sul": [[0.6, 0.96, 0.02, 0.02, 0.0], [0.21, 0.62, 0.28, 0.1, 0.0], [0.13, 0.12, 0.86, 0.02, 0.0], [0.03, 0.2, 0.05, 0.75, 0.0], [0.03, 0.05, 0.0, 0.0, 0.95]],
   "": [[0.29, 0.88, 0.08, 0.04, 0.0], [0.36, 0.48, 0.38, 0.14, 0.0], [0.25, 0.12, 0.85, 0.03, 0.0], [0.06, 0.14, 0.08, 0.78, 0.0], [0.04, 0.05, 0.0, 0.0, 0.95]]
  },
+ "formas_origem": {
+  "_doc": "para onde cada origem puxa as formas finas do rosto (formas.json), somado à variação da pessoa",
+  "afr": {"narina_larg": 0.45, "nariz_dorso": 0.35, "nariz_raiz": -0.2, "boca_proj": 0.3, "labio_meio": 0.3, "nariz_proj": -0.2, "nariz_bola": 0.25},
+  "asi": {"nariz_raiz": -0.35, "nariz_proj": -0.3, "maca_alt": 0.25, "olho_abert": -0.2, "nariz_bola": 0.15, "sobr_alt": 0.15},
+  "ind": {"maca_alt": 0.3, "nariz_dorso": 0.25, "maxilar_ang": 0.2, "olho_abert": -0.12, "narina_larg": 0.15, "nariz_curva": 0.12},
+  "eur": {"nariz_proj": 0.22, "narina_larg": -0.2, "nariz_curva": 0.1, "nariz_dorso": -0.15, "queixo_comp": 0.1}
+ },
  "sobrenomes": {
   "asi": ["Tanaka", "Nakamura", "Yamamoto", "Sato", "Kobayashi", "Watanabe", "Suzuki", "Ishikawa", "Takahashi", "Hayashi", "Chen", "Kim"],
   "eur_sul": ["Schneider", "Krüger", "Rossi", "Bianchi", "Schmitt", "Zanella", "Becker", "Ferrari", "Kowalski", "Weber", "Dalla Costa", "Hoffmann"],

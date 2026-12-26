@@ -64,7 +64,7 @@ func _ready() -> void:
 			for f in 12:
 				var t1 := Time.get_ticks_usec()
 				a.tick({"pos": Vector3(i * 3.0, 0, 0), "yaw": 0.4, "pose": pose, "warp": f == 0, "talking": k % 2 == 0, "emotion": EMOTIONS[(k + i) % 19], "emo_w": 0.8,
-					"drunk": 0.5 if k % 5 == 0 else 0.0, "look_at": Vector3(i * 3.0 + 1.0, 1.5, 2.0), "energy": 0.3 + 0.07 * (k % 10)}, 0.31, DT)
+					"drunk": 0.5 if k % 5 == 0 else 0.0, "look_at": Vector3(i * 3.0 + 1.0, 1.5, 2.0), "energy": 0.3 + 0.07 * (k % 10), "seat": 0.97 if pose == "bicicleta" else 0.46}, 0.31, DT)
 				cost += Time.get_ticks_usec() - t1
 				_body_ok(a, pose)
 		for s: String in Dance.STYLES:

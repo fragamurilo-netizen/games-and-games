@@ -437,7 +437,7 @@ static func _lean_to(an: Object, r: Array, root: Vector3, goal: Vector3, w: floa
 	var err: Vector3 = goal - an.mouth_at(r, root)
 	for i: int in bones + [B.CABECA]:
 		r[i] = (keep[i] as Quaternion).slerp(r[i], w)
-	var push := Vector3(clampf(err.x, -0.05, 0.05), clampf(err.y, -0.17, 0.075), clampf(err.z, -0.07, 0.10)) * w
+	var push := Vector3(clampf(err.x, -0.05, 0.05), clampf(err.y, -0.25, 0.10), clampf(err.z, -0.07, 0.13)) * w
 	if an.seated(an.pose):
 		return root + push * Vector3(1, 0.2, 1)
 	for s: int in [1, -1]:
