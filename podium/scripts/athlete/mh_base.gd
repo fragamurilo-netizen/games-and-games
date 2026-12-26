@@ -103,6 +103,9 @@ static func target_weights(q: Dictionary) -> Dictionary:
 			var bust := clampf(float(q.get("busto", -0.35)), -1.0, 1.0) * 0.8
 			out["breast/female-%s-averagemuscle-averageweight-%s-averagefirmness" % [ak, "maxcup" if bust > 0.0 else "mincup"]] = ga * absf(bust)
 	out["realista/" + gk] = 1.0          # corpo e rosto esculpidos (tools/content/gerar_anatomia.py)
+	var cut := definition(float(q["musculo"]), float(q["gordura"]), gk == "female")
+	if cut > 0.01:
+		out["musculos/" + gk] = cut          # ventres de braços e pernas (tools/content/gerar_musculos.py)
 	var genes: Dictionary = q["genes"]
 	for gene: String in genes:
 		var v := float(genes[gene])
@@ -115,6 +118,13 @@ static func target_weights(q: Dictionary) -> Dictionary:
 			var tn: String = ts[pair + (1 if v > 0.0 else 0)]
 			out[tn] = float(out.get(tn, 0.0)) + k
 	return out
+
+
+## Definição muscular de braços e pernas: sobe com o músculo e some debaixo da gordura. O alvo da malha e o relevo da pele
+## usam o mesmo peso.
+static func definition(muscle: float, fat: float, female: bool) -> float:
+	var d := clampf(0.22 + 1.05 * muscle - 0.95 * maxf(fat - 0.12, 0.0), 0.0, 1.2)
+	return d * (0.62 if female else 1.0)
 
 
 static func _read_json(path: String) -> Dictionary:

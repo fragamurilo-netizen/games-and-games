@@ -2,7 +2,7 @@ shader_type spatial;
 // Penteado em fitas (scripts/athlete/hair_cards.gd). CUSTOM0 = (sorteio da fita, da raiz à ponta 0..1, distância da pele 0..1,
 // lugar na corrente que balança: parte inteira = da raiz (1) à ponta (4001), fração = entre as correntes; 0 = preso à cabeça).
 // Cada fio reflete em dois brilhos: um claro na superfície e outro da cor do cabelo, mais perto da raiz (Kajiya e Marschner).
-render_mode blend_mix, depth_draw_opaque, cull_disabled;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, alpha_to_coverage;
 uniform sampler2D tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 hair_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform vec3 root_col : source_color = vec3(0.05, 0.03, 0.02);
@@ -14,11 +14,13 @@ varying float water;
 uniform float suor = 0.0;
 uniform float crespo = 0.0;
 uniform float curl = 0.0;
+uniform float nasce = 0.095;       // parte do fio em que ele sai da pele: pouco no cabelo comprido e preso, senão a testa fica careca
 // cabelo que balança (HairSim): para cada nó, três linhas do movimento a partir do repouso
 uniform int mechas = 0;
 uniform int nos = 6;
 uniform vec4 mecha[54];
 varying vec4 fio;
+varying float beira;               // de um lado ao outro da fita, -1 a 1 (os vértices vêm em pares)
 varying vec3 dir;
 varying vec3 tinta;
 
@@ -28,6 +30,7 @@ float h1(float x) {
 
 void vertex() {
 	fio = CUSTOM0;
+	beira = float(VERTEX_ID & 1) * 2.0 - 1.0;
 	water = max(wet, stadium_rain * 0.24);
 	if (mechas > 0 && CUSTOM0.w >= 1.0) {
 		// cada fita responde um pouco diferente: as pontas se abrem em vez de andar como uma peça só
@@ -110,7 +113,7 @@ void fragment() {
 	// Reflexos de mechas vizinhas mantêm volume à distância.
 	float ribbon = 0.5 + 0.5 * sin(82.0 * fio.x + 7.0 * fio.y);
 	// A sombra acompanha a curvatura do feixe e não o retângulo da fita.
-	float arc = 2.0 * fract(UV.x * 8.0) - 1.0;
+	float arc = beira;
 	float curvature = arc * (1.0 - smoothstep(0.15, 0.68, fwidth(arc)));
 	c *= 1.0 - 0.20 * curvature * curvature;
 	// A eumelanina escurece a base. As fibras de cobre variam em
@@ -128,10 +131,20 @@ void fragment() {
 	ALBEDO = c * mix(0.55, 1.0, fundo);
 	// Pontas e raízes não terminam em linha reta. A fita muda de
 	// espessura acompanhando os fios e se dissolve na linha do cabelo.
-	float inner = smoothstep(0.0, 0.095 + 0.27 * curl, fio.y) * (1.0 - smoothstep(0.78, 1.0, fio.y));
+	float inner = smoothstep(0.0, nasce + 0.27 * curl, fio.y) * (1.0 - smoothstep(0.78, 1.0, fio.y));
 	float edge = smoothstep(0.54, 0.98, abs(curvature));
 	float wisps = 0.46 + 0.31 * fio.x + 0.22 * mix(0.5, risco, perto) + 0.14 * grain;
 	ALPHA = t.a * mix(wisps, 1.0, inner) * (1.0 - edge * (0.60 - 0.16 * grain));
+	// Cada fio tem o seu comprimento, e os da beira são mais curtos: a mecha termina desfiada, não como uma folha.
+	float um = uv.x * 340.0 + 0.5 * sweep;
+	float dele = h1(floor(um) + floor(fio.x * 83.0));
+	float ate = mix(0.60, 1.03, dele) - 0.26 * arc * arc * (1.0 - 0.6 * curl);
+	float longe = smoothstep(0.35, 1.1, fwidth(um));
+	// A raiz também: fio a fio, em pontos diferentes da pele, sem a borda reta da fita.
+	float sai = nasce * mix(0.1, 2.6, h1(dele * 91.7 + 3.1)) * (0.45 + 0.85 * arc * arc);
+	ALPHA *= mix(smoothstep(sai - 0.12 * nasce, sai + 0.25 * nasce, fio.y), 1.0, max(curl, 0.6 * smoothstep(0.35, 1.1, fwidth(um))));
+	ate = mix(ate, 0.83 - 0.22 * arc * arc, longe);
+	ALPHA *= 1.0 - (1.0 - 0.75 * curl) * smoothstep(ate - 0.05 - 0.13 * longe, ate + 0.03 + 0.10 * longe, fio.y);
 	// A tensão superficial agrega as fibras antes da ponta. A raiz e
 	// a cobertura nos planos abertos preservam a silhueta.
 	float bunch = (0.41 + 0.42 * grain + 0.17 * ribbon) * smoothstep(0.42, 1.0, fio.y);
@@ -142,8 +155,10 @@ void fragment() {
 	ALPHA *= 1.0 + curl * (0.10 + 0.17 * (1.0 - smoothstep(0.19, 0.53, fio.z)));
 	// COLOR.a acompanha a implantação calculada para a pessoa.
 	ALPHA *= smoothstep(0.02, 0.84, COLOR.a + 0.15 * grain + 0.09 * (fio.x - 0.5));
-	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+	// A borda do fio cobre parte do pixel (MSAA), em vez de terminar em quadradinhos. O meio da transição fica em alpha_cut.
+	ALPHA_SCISSOR_THRESHOLD = max(alpha_cut - 0.25, 0.02);
 	ALPHA_ANTIALIASING_EDGE = 0.25;
+	ALPHA_TEXTURE_COORDINATE = uv * vec2(textureSize(tex, 0));
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}

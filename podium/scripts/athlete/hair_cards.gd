@@ -164,8 +164,9 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 			pos[i+1] -= tip
 		else:
 			var half := (pos[i + 1] - pos[i]) * 0.5
-			var narrow := (0.70 - 0.28 * k) * (1.0 - smoothstep(0.0, 0.19, t))
-			narrow += 0.55 * smoothstep(0.84, 1.0, t)
+			# num fio de 28 cm preso no elástico, 19% seriam 5 cm de raiz rala na testa
+			var narrow := (0.70 - 0.28 * k) * (1.0 - smoothstep(0.0, 0.03 if tied else 0.19, t))
+			narrow += 0.30 * smoothstep(0.84, 1.0, t)
 			pos[i] += half * narrow
 			pos[i + 1] -= half * narrow
 		delta.y += shift
@@ -660,7 +661,7 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	elif cut == "pixie":
 		stretch *= 0.69
 	elif cut == "degrade":
-		stretch *= Vector3(1.05, 1.4, 1.0)
+		stretch *= Vector3(1.03, 1.2, 1.0)
 	var hd: Vector3 = J["head"]
 	var center := hd + Vector3(0, 0.03, 0)
 	var r := (casco - hd.y) * 0.48

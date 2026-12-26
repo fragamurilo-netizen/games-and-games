@@ -128,6 +128,7 @@ static func warm_up() -> void:
 	Strands.warm_up(sh[0], sh[1], 1.75)
 	Build.relief("pele_fina")
 	texture("pele_zonas")
+	texture("musculos")
 	glyphs()
 
 
@@ -1005,6 +1006,11 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("pele_fina", Build.relief("pele_fina"))
 	skin.set_shader_parameter("pele_zonas", texture("pele_zonas"))
 	skin.set_shader_parameter("pele_relevo", texture("pele_relevo_f" if fem else "pele_relevo_m"))
+	skin.set_shader_parameter("musculos", texture("musculos"))
+	var cut := MhBase.definition(tone, soft, fem)
+	skin.set_shader_parameter("definicao", cut)
+	# veia aparece em quem é seco e forte; varia de pessoa para pessoa
+	skin.set_shader_parameter("veias", clampf(1.25 * tone - 1.5 * soft + 0.22 * sin(phase * 5.0) - (0.45 if fem else 0.0), 0.0, 1.0))
 	skin.set_shader_parameter("vincos", clampf((float(spec.get("idade", 25)) - 24.0) / 16.0, 0.0, 1.0))
 	skin.set_shader_parameter("cicatriz", float(spec.get("cicatriz", 0.0)))
 	skin.set_shader_parameter("eye_t", (float(L["eye_y"]) - float(L["crotch"])) / float(L["torso"]))
@@ -1063,6 +1069,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	if not highlights.is_empty():
 		fios.set_shader_parameter("accent", _c(highlights))
 	fios.set_shader_parameter("crespo", 1.0 if coils else 0.0)
+	fios.set_shader_parameter("nasce", 0.016 if FIOS.get(hairn, "") in ["rabo", "rabo_alto", "tranca", "coque", "coque_baixo"] else (0.05 if FIOS.get(hairn, "") in ["longo", "chanel", "medio"] else 0.095))
 	fios.set_shader_parameter("curl", 1.0 if FIOS.get(hairn, "") in ["afro","cacheado"] else 0.0)
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []

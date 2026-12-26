@@ -26,6 +26,9 @@ uniform vec4 tape = vec4(0.0);      // fita: joelho esq., joelho dir., punhos, f
 uniform vec3 tape_col : source_color = vec3(0.1, 0.5, 0.9);
 uniform float headband = 0.0;
 uniform vec3 headband_col : source_color = vec3(1.0);           // com tênis, o pé não precisa ser desenhado
+uniform sampler2D musculos : filter_linear_mipmap_anisotropic, repeat_disable;      // tools/content/gerar_musculos.py
+uniform float definicao = 0.0;      // o mesmo peso do alvo de forma
+uniform float veias = 0.0;
 uniform sampler2D pele_relevo : filter_linear_mipmap_anisotropic, repeat_disable;   // tools/content/gerar_pele.py
 uniform sampler2D pele_zonas : filter_linear_mipmap, repeat_disable;
 uniform sampler2D pele_fina : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -222,8 +225,8 @@ void fragment() {
 
 	float hs = noise2(skin_uv * 900.0);
 	// raiz do cabelo: escura e fosca, porque os fios fazem sombra nela
-	float raiz = clamp(smoothstep(0.025, 0.89, COLOR.b + (hs - 0.5) * 1.84 * COLOR.b * (1.0 - COLOR.b)) * scalp, 0.0, 1.0);
-	c = mix(c, hair_col * (0.3 * hs + (scalp > 0.85 && scalp < 0.95 ? 0.45 : 0.72)), raiz);      // debaixo de cabelo rente ela fica mais clara
+	float raiz = clamp(smoothstep(0.025, mix(0.89, 0.52, smoothstep(0.86, 0.92, scalp)), COLOR.b + (hs - 0.5) * 1.84 * COLOR.b * (1.0 - COLOR.b)) * scalp, 0.0, 1.0);
+	c = mix(c, hair_col * (0.3 * hs + (scalp > 0.85 && scalp < 0.95 ? 0.36 : 0.60)), raiz);      // debaixo de cabelo rente ela fica mais clara
 	// por baixo dos fios a barba é cheia: de longe lê como barba, não como pontinhos
 	float bbase = smoothstep(0.04, 0.78, COLOR.a * beard * (0.77 + 0.46 * hs));
 	float density = clamp(max(COLOR.a * beard * (0.75 + 0.5 * hs), bbase * 0.92), 0.0, 0.96);
@@ -324,7 +327,13 @@ void fragment() {
 	if (skinny > 0.5) {
 		vec3 fn = NORMAL;
 		float lado = sign(dot(dFdx(VERTEX), cross(dFdy(VERTEX), fn)) + 1e-20);
-		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.9 * tensa) * lado);
+		// peito, abdômen e costas vêm do corpo esculpido; quem é mais seco mostra mais
+		float corpo_ = 1.0 - hw;
+		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.9 * tensa + 0.30 * definicao * corpo_) * lado);
+		// ventres e sulcos de braços e pernas: o músculo em ação salta mais
+		vec4 mus = texture(musculos, puv);
+		float marca = definicao * (0.78 + 0.70 * tensa + 0.18 * esforco) * corpo_;
+		NORMAL = relief(NORMAL, VERTEX, suv, vec3(mus.rg, 1.0), 2.0 * marca * lado);
 		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
 		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
 		float poro = mix(0.59, 1.32, zona.b);
@@ -332,6 +341,11 @@ void fragment() {
 		float irregular = 0.0;
 		if (hw < 0.01 && px < 0.008 && abs(c1.w) < 0.2) {
 			irregular = relevo_corpo(c, px);
+		}
+		float veia = mus.b * veias * (0.40 + 0.60 * max(esforco, 0.7 * tensa)) * corpo_;
+		if (veia > 0.004 && px < 0.006) {
+			irregular += 0.0009 * veia * (1.0 - smoothstep(0.0025, 0.006, px));
+			c *= mix(vec3(1.0), mix(vec3(0.84, 0.93, 0.97), vec3(0.87, 0.90, 0.92), claro), 0.62 * veia);
 		}
 		// A malha muda de silhueta. A normal acompanha a inclinação do volume.
 		NORMAL = sobe(NORMAL, VERTEX, irregular + tensa * massa * (0.63 + 0.25 * derme.w));
@@ -345,7 +359,7 @@ void fragment() {
 		float sunspot = (pigment.a - 0.5) * (0.16 + 0.08 * hw);
 		c *= max(vec3(0.65), 1.0 + blood * vec3(0.28, -0.69, -0.91) + sunspot * vec3(0.68, 0.83, 1.02));
 		// dobras guardam sombra quente; as saliências são mais claras
-		float curva = (rel.a - 0.5) * 2.0;
+		float curva = clamp((rel.a - 0.5) * (2.0 + 1.6 * definicao * corpo_) + (mus.a - 0.5) * 1.15 * marca, -1.0, 1.0);
 		c *= mix(vec3(1.0), vec3(0.62, 0.44, 0.38), clamp(-curva, 0.0, 1.0) * 0.75);
 		c *= 1.0 + 0.16 * clamp(curva, 0.0, 1.0);
 		c *= mix(vec3(0.70, 0.52, 0.47), vec3(1.0), smoothstep(0.15, 0.85, rel.b));

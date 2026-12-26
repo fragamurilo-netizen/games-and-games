@@ -4,7 +4,7 @@ shader_type spatial;
 // CUSTOM0 = (canto + sorteio, desvio da raiz em alturas do corpo, 0 couro ou 1 a 2
 // barba, do lado do rosto até o queixo). COLOR.b = couro, COLOR.a = barba.
 // UV na barba mede a posição em torno da boca. Na cabeça mede ângulo e altura.
-render_mode blend_mix, depth_draw_opaque, cull_disabled;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, alpha_to_coverage;
 uniform vec3 hair_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform vec3 beard_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform float dens = 0.9;
@@ -53,7 +53,7 @@ void vertex() {
 	float curl = mix(0.25,0.82,crespo) + 0.13 * field;
 	float jaw = barba ? smoothstep(0.018,0.055,abs(UV.x)) : 0.0;
 	float collar = barba ? smoothstep(0.011,0.061, -UV.y) : 0.0;
-	float cheio = barba ? dens * (0.985 + 0.094 * field) : mix(1.0, 0.49, rim);
+	float cheio = barba ? dens * (0.985 + 0.094 * field) : mix(1.0, 0.62, rim);
 	float comp = barba ? comp_barba * mix(lados, 1.0, clamp(CUSTOM0.w - 1.0, 0.0, 1.0)) : comp_couro;
 	// na borda os fios ficam mais curtos e mais raros
 	comp *= mix(0.67, 1.15, r2) * mix(0.40, 1.0, smoothstep(0.08, 0.83, mask));
@@ -63,7 +63,7 @@ void vertex() {
 	comp *= 1.0 - 0.30 * jaw * smoothstep(0.008,0.041,UV.y);
 	comp *= 1.0 - 0.24 * lip * (1.0 - smoothstep(0.001,0.006,abs(UV.x)));
 	comp = mix(comp, min(comp, 0.0063 + 0.0017 * groom.y), lip);
-	comp *= mix(1.0, 0.72, rim);
+	comp *= mix(1.0, 0.60, rim);
 	bool some = r3 > cheio * smoothstep(0.16, 0.72, mask) || comp < 0.0004 || (!barba && (cap > 0.5 || (headband > 0.5 && UV.y > 0.042 && UV.y < 0.085)));
 	// a barba cai com o peso, o cabelo curto fica mais em pé; o crespo enrola
 	// Bigode segue o arco até o canto da boca. Na testa os fios nascem para cima.
@@ -124,6 +124,7 @@ void fragment() {
 	y -= fila;
 	float perto = 9.0;
 	float qual = 0.0;
+	float vazio = 1.0;                 // parte do pixel que nenhum dos fios cobre
 	for (int i = 0; i < 4; i++) {
 		float k = fio.z * 37.0 + float(i) * 5.3 + fila * 2.9;
 		float c = (float(i) + 0.5 + (h1(k) - 0.5) * 0.9) * 0.25 + (h1(k + 1.7) - 0.5) * 2.0 * fino.y * y * y;
@@ -133,23 +134,32 @@ void fragment() {
 		// isso fechava o tufo todo, inclusive na barba de poucos dias.
 		float g = max(fino.x * mix(0.98, 0.26, y / ate), min(px * 0.49, 0.15)) * 0.5;
 		float e = (abs(fio.x - c) - g) / g + (y > ate ? 9.0 : 0.0);
+		if (y <= ate) {
+			float larg = max(px, 1e-5);
+			vazio *= 1.0 - clamp((min(fio.x + 0.5 * larg, c + g) - max(fio.x - 0.5 * larg, c - g)) / larg, 0.0, 1.0);
+		}
 		if (e < perto) {
 			perto = e;
 			qual = float(i);
 		}
 	}
-	if (perto > 0.0) {
+	if (vazio > 0.96) {
 		discard;
 	}
+	ALPHA = 1.0 - vazio;
+	ALPHA_SCISSOR_THRESHOLD = 0.04;
+	ALPHA_ANTIALIASING_EDGE = 0.34;
 	float sorte = fio.z * 13.0 + qual * 0.37 + fila * 0.61;
 	vec3 col = max(barba ? beard_col : hair_col, vec3(0.012, 0.010, 0.009));
 	// barba e cabelo claros são cor de palha, não dourado: limita o brilho e a saturação da cor
 	float cl = dot(col, vec3(0.3, 0.5, 0.2));
 	col *= min(1.0, (barba ? 0.25 : 0.33) / max(cl, 0.001));
 	col = mix(vec3(dot(col, vec3(0.3, 0.5, 0.2))), col, 0.78);
-	float r = h1(sorte + 0.31);
+	// de longe os tons vizinhos se misturam num só: sorteio por fio ali vira pontilhado
+	float perto_ = 1.0 - smoothstep(0.045, 0.21, px);
+	float r = mix(0.52, h1(sorte + 0.31), mix(0.25, 1.0, perto_));
 	float strand = barba ? 1.0 : 0.0;
-	float edge = smoothstep(-0.85,0.0,perto);
+	float edge = smoothstep(-0.85, 0.0, min(perto, 0.0));
 	col *= (0.77 + 0.39 * smoothstep(0.03,0.96,y)) * (1.0 - 0.18 * edge);
 	col += vec3(0.031,0.023,0.017) * strand * smoothstep(0.92,1.0,r);
 	// fio a fio o tom muda, e alguns são mais claros e quentes
@@ -158,7 +168,7 @@ void fragment() {
 	// da raiz, inclusive quando as pontas estão iluminadas.
 	float copper = smoothstep(0.062, 0.214, hair_col.r - hair_col.g) * (1.0 - smoothstep(0.15,0.36,hair_col.b));
 	col *= mix(vec3(1.0), vec3(0.67,0.47,0.39), barba ? 0.0 : copper);
-	col = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.015, 0.009, 0.003), step(0.84, h1(sorte + 0.77)) * 0.6);
+	col = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.015, 0.009, 0.003), step(0.84, h1(sorte + 0.77)) * 0.6 * perto_);
 	ALBEDO = max(col, vec3(0.016, 0.013, 0.012)) * mix(0.86, 1.22, y) * mix(1.0, 0.54, saturation);
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
