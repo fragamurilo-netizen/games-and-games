@@ -1,6 +1,7 @@
 extends Node
 ## Fotografa a transmissão de uma prova: abertura, vinheta, replays e plano do vencedor. O robô joga.
 ## --ev=ID[,ID] --sd=1 --out=/tmp/c [--so=abre,replay,vencedor] [--dur=0|1|2] [--q=0 a 4] [--quadros=5 grava um .jpg a cada N quadros, para vídeo]
+## --t=2.6,4,6 escolhe os instantes dentro do primeiro estado de --so e acaba depois deles
 ## --video: roda a prova inteira quadro a quadro, para o Godot gravar com imagem e som (tools/video.sh). --escala=0.5 pesa menos sem placa de vídeo
 ## Com --seco não fotografa: só confere que tudo começa e acaba, e que o resultado é igual ao da prova sem transmissão.
 var a := {}
@@ -108,7 +109,9 @@ func _run(id: String, cine: bool) -> String:
 		if every > 0:
 			snap = n % every == 0
 		else:
-			for w: float in {"abre": [0.9, 2.5, 4.4], "replay": [0.9, 2.2, 3.6], "vencedor": [1.2, 3.6]}.get(st, []):
+			for w: float in [] if not a.has("t") else str(a["t"]).split_floats(","):
+				snap = snap or absf(at - w) < 0.008
+			for w: float in {} if a.has("t") else {"abre": [0.9, 2.5, 4.4], "replay": [0.9, 2.2, 3.6], "vencedor": [1.2, 3.6]}.get(st, []):
 				snap = snap or absf(at - w) < 0.008
 			snap = snap or ("vinheta" in only and (absf(s.cine._wipe - 0.25) < 0.008 or absf(s.cine._wipe - 0.62) < 0.008))
 		# o tecido por software é caro: só nos últimos quadros antes da foto
@@ -123,6 +126,8 @@ func _run(id: String, cine: bool) -> String:
 				await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("%s_%s_%03d_%s.jpg" % [out, id, k, st], 0.9)
 			k += 1
+			if a.has("t") and k >= str(a["t"]).split_floats(",").size():
+				return "fotos"          # --t: só os instantes pedidos do primeiro estado
 			if OS.has_environment("MS"):
 				print("  foto em %d ms" % (Time.get_ticks_msec() - u2))
 	if a.has("video"):

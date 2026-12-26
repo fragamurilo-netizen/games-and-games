@@ -89,6 +89,8 @@ var _ad := 1.0
 var _sobe := 0.0
 var _detail: AthleteShot
 var _detail_cut := -1
+var entrada: Entrada              # times em fila ou finalistas nas raias
+var _ent := false
 
 
 func _init(s: Sport) -> void:
@@ -721,7 +723,19 @@ func _abre() -> void:
 	_corte = -1
 	rcam.make_current()
 	Sfx.vinheta("abertura")
+	entrada = Entrada.new()
+	_ent = false
 	_step_abre(0.0)
+
+
+## Tempo da abertura sem contar a entrada em cena: é por ele que o retrato e a tarja do atleta se guiam.
+func t_abre() -> float:
+	var fim := entrada.dur if entrada != null else 0.0
+	return _t if _t < Portrait.POSE else maxf(Portrait.POSE, _t - fim)
+
+
+func na_entrada() -> bool:
+	return estado == "abre" and _ent and entrada.tipo != "" and _t >= Portrait.POSE and _t < Portrait.POSE + entrada.dur
 
 
 ## Vista aérea que desce sobre o local da prova (u 0 no alto, 1 perto), partindo do enquadramento que a prova escolheu.
@@ -749,7 +763,21 @@ func _step_abre(dt: float) -> void:
 	var a := sport.portrait.athlete(sport, sport.me)
 	var c1 := Portrait.POSE if a != null else 3.0
 	var c2 := Portrait.END if a != null else c1
-	if _t < c1:
+	if a != null and _t >= c1 and not _ent:
+		_ent = true
+		if _detail != null:
+			_detail.stop()
+			_detail = null
+		entrada.begin(sport)
+	var tt := t_abre()
+	if na_entrada():
+		var te := _t - Portrait.POSE
+		entrada.step(te, dt)
+		entrada.camera(rcam, te, dt)
+	elif _ent and entrada.tipo != "":
+		entrada.end()
+		sport.portrait.present(sport, rcam, a, tt, dt)
+	elif _t < c1:
 		if a != null and _t >= ENTRADA and _detail_cut < 0:
 			_detail_cut = 0
 			_detail = AthleteShot.new()
@@ -757,10 +785,12 @@ func _step_abre(dt: float) -> void:
 				_detail = null
 		if _detail == null or not _detail.show(rcam, _t, c1 - ENTRADA, dt):
 			_geral(0.54 if Hud.calm else 0.12 + 0.80 * _t / c1, 1.0, dt)
-	elif _t < c2:
+	elif tt < c2:
 		_detail = null
-		sport.portrait.present(sport, rcam, a, _t, dt)
-	if _t >= c2 or (_t > 0.35 and (Ctl.hit("a") or Ctl.hit("ok"))):
+		sport.portrait.present(sport, rcam, a, tt, dt)
+	if tt >= c2 or (_t > 0.35 and (Ctl.hit("a") or Ctl.hit("ok"))):
+		if entrada != null:
+			entrada.end()
 		if _detail != null:
 			_detail.stop()
 		_detail = null

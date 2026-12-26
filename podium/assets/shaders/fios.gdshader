@@ -94,8 +94,8 @@ void fragment() {
 	}
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
 	// cor de cabelo de verdade: menos saturada, nunca preta de todo nem creme estourado
-	c = mix(vec3(l), c, 0.89) * min(1.0, 0.215 / max(l, 0.001));
-	c = max(c * 0.76, vec3(0.008, 0.006, 0.005));
+	c = mix(vec3(l), c, 0.74) * min(1.0, 0.205 / max(l, 0.001));
+	c = max(c * 0.76, vec3(0.006, 0.0046, 0.0038));
 	float along = uv.x * 700.0 + 0.45 * sin(fio.x * 91.0 + fio.y * 10.0);
 	float perto = clamp(1.4 - fwidth(along), 0.0, 1.0);
 	float risco = h1(floor(along) + floor(fio.x * 60.0));
@@ -151,7 +151,7 @@ void fragment() {
 	NORMAL = normalize(NORMAL + BINORMAL * (curvature * 0.21 + grain * 0.078 + 0.19 * shade + 0.10 * (tuft - 0.5)));
 	dir = normalize(TANGENT + 0.27 * curl * BINORMAL * sin(lock_turn) + NORMAL * ((risco - 0.5) * 0.22 * perto + (fio.x - 0.5) * 0.10 + 0.045 * grain + 0.16 * shade + 0.12 * (tuft - 0.5)));
 	ROUGHNESS = mix(0.62, 0.39 + 0.11 * ribbon, molha);
-	SPECULAR = 0.12;
+	SPECULAR = 0.05;
 	AO = fundo;
 	AO_LIGHT_AFFECT = 0.55;
 }
@@ -168,10 +168,12 @@ void light() {
 	float a = dot(normalize(T + NORMAL * 0.10), h);
 	float b = dot(normalize(T - NORMAL * 0.16), h);
 	float sheen = max(water, suor * 0.58);
-	float k = mix(86.0 - 18.0 * crespo, 183.0, sheen);
-	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (0.061 + 0.064 * sheen) * (1.0 - 0.49 * crespo);
+	// fio escuro reflete a mesma faixa de luz, só que estreita: um brilho largo o deixava grisalho
+	float claro = smoothstep(0.015, 0.16, dot(tinta, vec3(0.3, 0.59, 0.11)));
+	float k = mix(mix(210.0, 96.0, claro) - 18.0 * crespo, 230.0, sheen);
+	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (mix(0.024, 0.052, claro) + 0.060 * sheen) * (1.0 - 0.49 * crespo);
 	float s2 = pow(sqrt(max(1.0 - b * b, 0.0)), 24.0);
-	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.62 + 0.006) * s2 * 0.48) * vis * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.62 + 0.0015) * s2 * 0.48) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás
 	// O pigmento absorve mais azul do que vermelho. Na contraluz
 	// o contorno das pontas transmite mais luz que a raiz compacta.

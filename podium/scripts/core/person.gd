@@ -60,9 +60,12 @@ static func _styling(sem: int, base: String, sex: String, sport: String) -> Arra
 	if r.randf() < chance:
 		base = styles[r.randi() % styles.size()]
 	var sheen := ""
+	var curto: bool = base in ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", "degrade", "crespo_curto", "crespo_fade", "pixie"]
 	if base not in ["careca", "maquina", "raspado"] and r.randf() < (0.57 if beach or street else 0.15):
 		var palette: Array = DYE if r.randf() < (0.44 if street else 0.07) else HIGHLIGHTS
 		sheen = palette[r.randi() % palette.size()]
+		if curto and not street:
+			sheen = ""          # luzes em cabelo curto viravam manchas
 	return [base, sheen]
 
 
@@ -304,11 +307,16 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 		cor = Color.html("#a84a22")        # ruivo
 	elif ra.randf() < 0.035:
 		cor = Color.html("#d8c08a")        # descolorido
+	# Cabelo claro natural em pele escura é raro: puxa para o castanho-escuro. O descolorido de propósito continua.
+	if cor.to_html(false) != "d8c08a":
+		var escura := 1.0 - smoothstep(0.38, 0.62, tone.get_luminance())
+		cor = cor.lerp(Color.html("#1c120c"), escura * smoothstep(0.10, 0.30, cor.get_luminance()) * 0.88)
 	var grisalho := clampf((float(idade) - 31.0) / 16.0, 0.0, 0.4) * ra.randf()
 	cor = cor.lerp(Color(0.62, 0.62, 0.62), grisalho)
 	cor_barba = cor_barba.lerp(Color(0.62, 0.62, 0.62), grisalho * 1.3)
 	var ey: Array = EYES.get(g, ["#3a2414", "#2e1c10", "#4a2c18"])
-	if style_rng.randf() < 0.18:
+	# Olho claro acompanha a pele clara. Em pele escura existe, mas é raro.
+	if style_rng.randf() < 0.18 * smoothstep(0.34, 0.60, tone.get_luminance()):
 		ey = EYES["eu"]
 	# o que é só do rosto novo tem outro sorteio, para não mudar o resto da pessoa
 	var rn := RandomNumberGenerator.new()

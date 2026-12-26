@@ -552,6 +552,9 @@ void fragment() {
 	}
 	rough = mix(rough, 0.95, max(raiz, density));
 	viva = skinny * (1.0 - goela) * (1.0 - max(raiz, density));
+	// Pele de verdade, medida com espectrômetro, é bem menos saturada que a tinta: o vermelho vem do espalhamento, não da cor.
+	float lm = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	c = mix(c, mix(vec3(lm), c, 0.80) * vec3(0.985, 1.0, 1.03), viva);
 	ALBEDO = c;
 	// Alarga os reflexos menores que um pixel em vez de deixar pontos
 	// brancos piscando quando a câmera se afasta.
@@ -586,11 +589,11 @@ void light() {
 		vec3 h = normalize(VIEW + LIGHT);
 		float nh = clamp(dot(NORMAL, h), 0.0, 1.0);
 		float nv = max(dot(NORMAL, VIEW), 0.05);
-		float f = 0.022 + 0.978 * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0);
+		float f = 0.028 + 0.972 * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0);
 		float a = max(ROUGHNESS * ROUGHNESS, 0.032);
 		float k = a * 0.5;
 		float vis = 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
-		float d = mix(ggx(nh, a), ggx(nh, a * 0.42), 0.06 * viva + 0.25 * brilho);
+		float d = mix(ggx(nh, a), ggx(nh, a * 0.42), 0.13 * viva + 0.25 * brilho);
 		SPECULAR_LIGHT += d * vis * f * nl * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

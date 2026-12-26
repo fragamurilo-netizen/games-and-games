@@ -123,7 +123,7 @@ func _pula() -> void:
 func _abre() -> void:
 	var s := dir.sport
 	var ev := s.ev
-	var t := dir._t
+	var t := dir.t_abre()
 	var x := maxf(50, W * 0.048)
 	var y := H * 0.062 + 26
 	# Identidade da transmissão na área segura da TV.
@@ -135,8 +135,10 @@ func _abre() -> void:
 	text(Vector2(x+165,y+22),"AO VIVO",16,WHITE,"texto_forte",-1)
 	text(Vector2(W-x,y+21),"JOGOS MUNDIAIS   /   2028",21,WHITE,"texto_forte",1,5)
 	var has_subject := s.portrait.subject != null
-	var show_title := t < Portrait.POSE or not has_subject
+	var show_title := dir._t < Portrait.POSE or not has_subject and not dir.na_entrada()
 	var progress := t / (Portrait.END if has_subject or t < Portrait.POSE else 3.0)
+	if dir.entrada != null and dir.entrada.dur > 0.0:
+		progress = dir._t / (Portrait.END + dir.entrada.dur)
 	var rail := Rect2(x, H * 0.938 - 8, W - 2*x, 3)
 	draw_rect(rail,Color(WHITE,0.26))
 	draw_rect(Rect2(rail.position, Vector2(rail.size.x * clampf(progress,0,1), 3)),GOLD)
@@ -178,10 +180,69 @@ func _abre() -> void:
 				slab(Rect2(left,top+124,text_w(line,22,"texto_forte")+44,46),Color(CHALK,k),10)
 				text(Vector2(left+22,top+147),line,22,NAVY,"texto_forte",-1)
 			al = 1.0
+	elif dir.na_entrada():
+		_entrada(dir._t - Portrait.POSE)
 	else:
 		_nome(s.P(), "", 1.0 if calm else _in(t,Portrait.POSE,0.28))
 	if t > 0.55:
 		_pula()
+
+
+## Entrada em cena: a escalação do time na lateral, ou a raia e o nome de cada finalista.
+func _entrada(t: float) -> void:
+	var e := dir.entrada
+	var s := dir.sport
+	var who := e.atual()
+	if e.tipo == "raias":
+		if who.is_empty():
+			return
+		var i := e.gente.size() - e.foco if s.ev.get("script") == "swim" else e.foco + 1
+		var run: Variant = s.get("run")
+		var k := s.ath.find(e.gente[e.foco])
+		if run is Array and k >= 0 and k < run.size() and run[k] is Dictionary and run[k].has("lane"):
+			i = int(run[k]["lane"]) + 1
+		var y := H * 0.938 - 128.0
+		var n := Person.full(who)
+		var w := maxf(text_w(n, 44, "destaque") + 214.0, 470.0)
+		slab(Rect2(60, y, w, 74), Color(NAVY, 0.94), 18)
+		slab(Rect2(60, y, 74, 74), GOLD if who.get("eu", false) else TEAL, 18)
+		text(Vector2(97, y + 39), str(i), 46, NAVY, "numero")
+		flag(str(who["pais"]), Rect2(156, y + 20, 48, 34))
+		text(Vector2(222, y + 39), n, 44, WHITE, "destaque", -1, 0, w - 190)
+		return
+	if not s is Duel:
+		return
+	var d := s as Duel
+	if e.foco < 0:
+		# os dois times andando: o confronto no rodapé
+		var a := _in(t, 0.15)
+		var y := H * 0.938 - 110.0
+		var c := W * 0.5
+		al = a
+		slab(Rect2(c - 420, y, 840, 72), Color(NAVY, 0.93), 20)
+		flag(d.P()["pais"], Rect2(c - 388, y + 19, 50, 35))
+		text(Vector2(c - 322, y + 38), d.name_of(d.P()), 36, WHITE, "destaque", -1, 0, 270)
+		text(Vector2(c, y + 38), "×", 38, GOLD, "destaque")
+		flag(d.foe_p()["pais"], Rect2(c + 338, y + 19, 50, 35))
+		text(Vector2(c + 322, y + 38), d.name_of(d.foe_p()), 36, WHITE, "destaque", 1, 0, 270)
+		al = 1.0
+		return
+	var n := e.gente.size()
+	var row := clampf(H * 0.56 / maxf(n, 1), 30.0, 46.0)
+	var top := H * 0.5 - row * n * 0.5 - 6.0
+	var x := maxf(50, W * 0.048)
+	slab(Rect2(x, top - 62, 392, 54), Color(NAVY, 0.95), 16)
+	flag(d.P()["pais"], Rect2(x + 16, top - 50, 42, 30))
+	text(Vector2(x + 72, top - 34), "ESCALAÇÃO", 27, GOLD, "destaque", -1)
+	text(Vector2(x + 376, top - 34), str(d.P()["pais"]), 25, WHITE, "destaque", 1)
+	for k in n:
+		var p: Dictionary = e.gente[n - 1 - k].info       # do capitão para a ponta
+		var on := n - 1 - k == e.foco
+		var y := top + k * row
+		rect(Rect2(x, y, 392, row - 3), Color(GOLD, 0.96) if on else Color(NAVY, 0.80), 5)
+		var ink := NAVY if on else WHITE
+		text(Vector2(x + 34, y + row * 0.5), str(p.get("num", k + 1)), row * 0.60, ink, "numero")
+		text(Vector2(x + 66, y + row * 0.5), str(p.get("sobrenome", "")), row * 0.58, ink, "texto_forte", -1, 0, 300)
 
 
 func _vencedor() -> void:

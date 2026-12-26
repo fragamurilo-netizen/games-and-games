@@ -100,7 +100,7 @@ void fragment() {
 		float r = length(UV2);
 		float ang = atan(UV2.y, UV2.x);
 		// esclera: branco quebrado, rosada para os cantos, com veias finas
-		vec3 c = mix(vec3(0.413, 0.392, 0.376), vec3(0.369, 0.277, 0.26), smoothstep(0.7, 1.6, r));
+		vec3 c = mix(vec3(0.352, 0.330, 0.315), vec3(0.300, 0.215, 0.198), smoothstep(0.7, 1.6, r));
 		float vessel = ang * 6.6 + en(UV2 * 7.4 + iris_seed) * 0.52;
 		float veins = 1.0 - smoothstep(0.006, 0.075, abs(fract(vessel) - 0.5));
 		veins *= 1.0 - smoothstep(0.03, 0.19, fwidth(UV2.x));
@@ -121,7 +121,7 @@ void fragment() {
 		float phase = iris_seed + UV.x * 3.17;
 		float fib = en(vec2(ang * 9.0 + phase, r * 2.0)) * 0.55 + en(vec2(ang * 26.0, r * 6.0 + phase)) * 0.45;
 		vec3 pigment = mix(iris_col, vec3(dot(iris_col, vec3(0.25, 0.63, 0.12))), 0.20);
-		vec3 ic = pigment * mix(1.55, 0.74, smoothstep(0.16, 0.5, r));
+		vec3 ic = pigment * mix(1.05, 0.52, smoothstep(0.16, 0.5, r));
 		float spoke = sin(ang * 93.0 + phase + 2.8 * fib + 1.34 * sin(ang * 16.0 + 6.3 * r));
 		float crisp = 1.0 - smoothstep(0.017, 0.069, fwidth(r));
 		ic *= 0.61 + 0.82 * fib + 0.13 * crisp * spoke;
@@ -155,7 +155,7 @@ void fragment() {
 		c *= 1.0 - 0.45 * smoothstep(0.55, 1.25, abs(UV2.x));
 		c *= 1.0 - 0.22 * (1.0 - smoothstep(-0.9, -0.3, UV2.y));
 		ALBEDO = c;
-		ROUGHNESS = 0.18 + 0.15 * smoothstep(0.45, 0.80, r);
+		ROUGHNESS = 0.12 + 0.16 * smoothstep(0.45, 0.80, r);
 		SPECULAR = 0.37 * (1.0 - 0.64 * lid);
 		AO = 1.0 - 0.55 * lid;
 		AO_LIGHT_AFFECT = 0.62;
@@ -174,8 +174,8 @@ void fragment() {
 		// A lágrima se acumula junto ao canto interno. A faixa é
 		// mais estreita que o reflexo da arquibancada na córnea.
 		float wet_edge = tear * (0.093 + 0.098 * stadium_rain + 0.062 * expr_b.x);
-		float reflectance = 1.31 * hl + 0.11 * panel + wet_edge;
+		float reflectance = 0.62 * hl + 0.035 * panel + 0.6 * wet_edge;
 		EMISSION = vec3(0.85, 0.91, 1.0) * reflectance * (1.0 - blink) *
-				(1.0 - smoothstep(0.055, 0.12, aa)) * (1.0 - smoothstep(0.50, 0.84, r));
+				(1.0 - smoothstep(0.030, 0.075, aa)) * (1.0 - smoothstep(0.50, 0.84, r));
 	}
 }
