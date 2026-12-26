@@ -279,6 +279,10 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	var gi := belt and part == 0 and sleeve > 0.0 and slack > 0.0
 	var style := int(o.get("street_style", 0))
 	var keeper := part == 0 and bool(o.get("cotoveleiras", false))
+	var satin := bool(o.get("cetim", false))
+	var curve := float(o.get("recorte_perna", 0.0))
+	var canvas := gi and not bool(o.get("dobok", false))
+	var gi_pants := belt and part == 1 and sleeve > 0.0 and not bool(o.get("dobok", false))
 	var broad := gi or style in [1, 2, 3]
 	var size := _girth(P, arm, cage, L, part == 0, u) if slack > 0.0 and part != 2 else 0.0
 	var C := PackedVector3Array()
@@ -327,6 +331,13 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				var fold := smoothstep(0.0, 0.6, k) * cos(8.0 * th + 0.18)
 				rad = maxf(d.length() + 0.008, hips + 0.010) + ((0.016 + 0.007 * fit) * k + 0.005 * fold) * u
 				y += (0.019 * pow(absf(cos(th)), 8.0) - 0.006 * sin(th)) * k * u
+				if canvas:
+					# Folga na lateral da aba para cobrir a calça no quadril.
+					var opening := smoothstep(0.18, 0.90, k)
+					var side := pow(absf(cos(th)), 3.0)
+					var flare := 0.007 + 0.003 * fit + 0.027 * side + 0.002 * sin(13.0 * th)
+					rad = hips + u * (0.012 + flare * opening + 0.003 * fold)
+					y -= 0.012 * u * opening * (0.55 + 0.45 * maxf(0.0, sin(th)))
 			else:
 				# Pequenas ondulações que continuam até a barra livre.
 				rad += 0.005 * u * slack * sin(th * 9.0 + k) * smoothstep(0.0, 0.75, k)
@@ -339,6 +350,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			c0[r] = Vector4(p.x / float(L["sh_x"]), p.z - float(L["neck_z"]), 0, 0)
 			c1[r] = Vector4(0, 0, (y - crotch) / torso, 0)
 			var movement := 0.018 + k * (0.058 if part == 2 or belt else 0.027) * clampf(slack, 0.5, 1.4)
+			if canvas:
+				movement = 0.009 + 0.037 * k * slack * (1.0 - 0.49 * absf(cos(th)))
 			ex[r] = Vector2(movement * u, 1.0 + 8.0 * k)
 			continue
 		var cc := AthleteBody.customs(i, p, L)
@@ -381,6 +394,14 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				var elbow := 1.0 - smoothstep(0.015, 0.107, absf(al - 0.5))
 				q += N[i] * (0.003 * u * elbow)
 				free *= 1.0 - 0.32 * elbow
+				if canvas:
+					# Pano denso no lado de fora do cotovelo. As pregas
+					# longitudinais sobram entre punho e antebraço.
+					var angle := atan2(dv.z, dv.x)
+					var flutes := sin(7.0 * angle + 4.1 * al) + 0.53 * cos(11.0 * angle - 6.2 * al)
+					var forearm := smoothstep(0.32, 0.66, al) * (1.0 - 0.72 * cuff)
+					q += N[i] * u * ((0.0041 * forearm + 0.0011) * flutes - 0.0026 * cuff)
+					free *= 1.0 - 0.20 * forearm
 				if keeper:
 					# A espuma segue a face de fora do cotovelo sem repuxar
 					# a parte interna. O punho estreito entra sob a luva.
@@ -414,6 +435,10 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					var folds := 0.58 * sin(line) + 0.33 * sin(1.75 * line)
 					q += N[i] * (0.0032 * u * slack / fabric.x) * mid * (side_panel * folds + maxf(0.0, -sin(th)))
 					free *= 1.0 - 0.27 * side_panel * smoothstep(0.54, 0.76, t)
+				if canvas:
+					var under := smoothstep(0.23, 0.39, t) * (1.0 - smoothstep(0.54, 0.74, t))
+					var ripple := sin(21.0 * th + 9.0 * t) + 0.55 * cos(29.0 * th - 11.0 * t)
+					q += N[i] * u * under * (0.0039 * ripple + 0.003)
 				if belt:
 					free *= smoothstep(0.03, 0.20, absf(t - 0.24))
 					# Faixa amarrada. O pano engrossa no nó e afunda no cós.
@@ -468,6 +493,14 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				# O cós tem volume e passa por fora da regata presa.
 				if tucked:
 					q += N[i] * (0.012 * u) * (1.0 - smoothstep(0.025, 0.10, absf(t - waist)))
+				if satin:
+					# O elástico largo prende a cintura. O cetim abre em
+					# pregas sob o cós e forma uma bainha arredondada.
+					var wd := (waist - t) * torso / u
+					var band := 1.0 - smoothstep(0.062, 0.081, wd)
+					var pleat := sin(156.0 * p.x + 94.0 * p.z + 7.0 * t)
+					var pinch := smoothstep(0.059, 0.091, wd) * (1.0 - smoothstep(0.15, 0.35, wd))
+					q += N[i] * u * (0.004 * band + (0.004 * pleat + 0.005) * pinch)
 				var cuff := 1.0 - smoothstep(0.0, 0.035, absf(leg - al2))
 				q += N[i] * (0.004 * u) * cuff
 				# Leve rebaixo da entreperna, sem esticar o cós para baixo.
@@ -508,6 +541,16 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			q = q.lerp(p + N[i] * (0.0032 * u), collar)
 			q += N[i] * roll * (0.008 if belt else 0.003) * u
 			free *= (1.0 - 0.7 * roll) * (1.0 - collar)
+		elif curve > 0.0 and slack == 0.0 and arm[i] < 0.5 and t < 0.42:
+			# O debrum acompanha a linha arqueada do recorte do shader.
+			# Espessura dupla na borda, sem a barra reta sobre a coxa.
+			var line := curve * smoothstep(0.12, 0.95, absf(c0[r].x)) - 0.03
+			var depth := (t - line) * torso / u
+			var trim := 1.0 - smoothstep(0.003, 0.024, absf(depth - 0.005))
+			var liner := 1.0 - smoothstep(0.014, 0.047, absf(depth - 0.025))
+			q += N[i] * u * (0.0024 * trim + 0.0012 * liner)
+			if part == 1:
+				q += N[i] * u * 0.002 * (1.0 - smoothstep(0.010, 0.042, absf(t - waist + 0.016)))
 		elif part == 1 and slack == 0.0:
 			var band := 1.0 - smoothstep(0.010, 0.042, absf(t - waist + 0.016))
 			var cuff := 1.0 - smoothstep(0.0, 0.032, absf(c1[r].y - leg))
@@ -524,7 +567,11 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var gap := absf(x) - line if dobok or t > 0.985 - depth else x - line
 			var pad := 1.0 - smoothstep(0.012, 0.036, absf(gap - 0.021))
 			pad *= smoothstep(0.24, 0.33, t) * (1.0 - smoothstep(0.956, 1.016, t))
-			q += N[i] * u * pad * (0.006 if dobok else 0.014)
+			q += N[i] * u * pad * (0.006 if dobok else 0.010)
+			if not dobok:
+				var overlap := smoothstep(0.32,0.55,t) * (1.0 - smoothstep(0.69,0.78,t))
+				var edge := 1.0 - smoothstep(0.0, 0.024, absf(gap - 0.004))
+				q += Vector3.BACK * u * (0.005 * edge + 0.005 * pad * overlap)
 			free *= 1.0 - 0.65 * pad
 		# Folga reunida perto da cintura, manga e coxa. A ondulação entra
 		# na forma de repouso da simulação, inclusive quando a física desliga.
@@ -541,6 +588,42 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var crease := 0.69 * sin(phase) + 0.31 * sin(phase * 1.73 + 0.7)
 			var room := maxf((q - p).dot(N[i]) - 0.004 * u, 0.0)
 			q += N[i] * maxf(-room, amplitude * crease)
+		if gi_pants:
+			# A aba cobre o alto da calça. A perna volta à largura de
+			# competição antes do reforço do joelho, sem uma quina na lateral.
+			var covered := smoothstep(hem - 0.29, hem - 0.015, t)
+			var outer := smoothstep(0.038, 0.123, absf(p.x) / u)
+			var under := covered * (0.48 + 0.42 * outer)
+			q = q.lerp(p + N[i] * (0.008 * u), under)
+			free *= 1.0 - 0.86 * under
+		if canvas:
+			# Ajuste local de repouso: o algodão se apoia no acrômio e
+			# no peito. O punho segue a medida do próprio antebraço.
+			# Não usar o raio máximo do bíceps na terminação da manga.
+			var gap := (q - p).dot(N[i]) / u
+			var limit: float
+			if arm[i] > 0.5:
+				var al: float = c1[r].x
+				var cap := smoothstep(0.015, 0.31, al)
+				var elbow := 1.0 - smoothstep(0.035, 0.17, absf(al - 0.515))
+				var wrist := smoothstep(0.61, 0.90, al)
+				var crease := 0.0026 * sin(59.0 * al + 52.0 * p.z / u)
+				limit = 0.007 + cap * (0.010 + 0.005 * fit + 0.005 * elbow + 0.012 * wrist + crease)
+				free = minf(free, 0.004 + 0.020 * cap)
+			else:
+				# A faixa comprime a cintura. O cruzamento da lapela
+				# conserva a espessura das duas camadas na frente.
+				var cinch := 1.0 - smoothstep(0.030, 0.108, absf(t - 0.24))
+				var support := smoothstep(0.67, 0.93, t)
+				var center := 1.0 - smoothstep(0.05, 0.155, absf(p.x) / u)
+				var overlap := center * smoothstep(0.0, 0.067, p.z / u)
+				var ease := 0.016 + 0.005 * fit + 0.0024 * sin(57.0 * t + p.x * 45.0 / u)
+				limit = lerpf(ease, 0.0065, support) + overlap * (0.010 - 0.004 * support)
+				limit = lerpf(limit, 0.009 + 0.002 * overlap, cinch)
+				free = minf(free, (0.016 - 0.012 * support) * (1.0 - 0.96 * cinch))
+			# Transição contínua para preservar as pregas menores.
+			if gap > limit * 0.7:
+				q -= N[i] * u * (gap - limit * 0.7) * smoothstep(0.7 * limit, 1.6 * limit, gap) * 0.81
 		# Margem de contato calculada na normal do corpo, inclusive
 		# quando a curva da peça aponta em outra direção. A bainha
 		# justa continua apoiada e o tecido solto mantém seu volume.
@@ -607,6 +690,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	if gi:
 		kind = GiBelt.TAG
 		tp = _topo[kind]
+		if not o.get("dobok", false):
+			_grip_points(L, pos, a0, a1, u)
 		GiBelt.sew(pos, uv, uv2, a0, a1, sim, L)
 		n = tp["n"]
 		idx = tp["idx"]
@@ -626,6 +711,34 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	a[Mesh.ARRAY_CUSTOM1] = a1.to_byte_array().to_float32_array()
 	return {"arrays": a, "lods": AthleteBody._lod(kind, a), "mat": "kit%d" % part, "fmt": AthleteBody.FMT,
 		"sim": sim.to_byte_array() if slack > 0.0 or part == 2 else PackedByteArray(), "topo": kind}
+
+
+## Pontos de pega do próprio casaco. O índice serve tanto para o
+## posicionamento dos dedos como para a restrição na simulação.
+static func _grip_points(L: Dictionary, pos: PackedVector3Array, c0: PackedVector4Array, c1: PackedVector4Array, u: float) -> void:
+	var lapel := -1
+	var sleeve := -1
+	var dl := INF
+	var ds := INF
+	var arm := (L["el_r"] as Vector3).lerp(L["wr_r"], 0.30)
+	var outer := arm + Vector3(-0.045, 0.0, 0.066) * u
+	for i in pos.size():
+		if c0[i].z > 0.67 and pos[i].x < 0.0:
+			var dist := pos[i].distance_squared_to(outer)
+			if dist < ds:
+				sleeve = i
+				ds = dist
+		elif c0[i].z < 0.20 and c0[i].y > 0.04 and c0[i].x > 0.0:
+			var v := (c1[i].z - 0.677) * (0.19 * 0.46 / 0.308)
+			var dist := Vector2(c0[i].x * 0.19 - v - 0.022, (c1[i].z - 0.791) * float(L["torso"])).length_squared()
+			if dist < dl:
+				lapel = i
+				dl = dist
+	if lapel >= 0 and sleeve >= 0:
+		L["gi_lapel"] = lapel
+		L["gi_sleeve"] = sleeve
+		L["gi_lapel_rest"] = pos[lapel]
+		L["gi_sleeve_rest"] = pos[sleeve]
 
 
 ## Contorno do tronco por ângulo: no peito, na borda do recorte e no quadril (com as pernas).

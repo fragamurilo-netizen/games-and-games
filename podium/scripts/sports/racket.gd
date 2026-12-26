@@ -266,8 +266,26 @@ func _court_mesa(title: String) -> void:
 	Stage.sky(self, "interno", 60)
 	Stage.ground(self, "lona", Vector2(20, 22), Vector3.ZERO, {"col": Color("#39415e"), "col2": Color("#353d58")})
 	var b := Build.new()
-	b.color(Color("#1f4fa8"), 0.5)
-	b.box(Vector3(0, 0.745, 0), Vector3(1.525, 0.03, 2.74))
+	b.color(Color("#175282"),0.63).mat("vinil")
+	b.box(Vector3(0,0.745,0),Vector3(1.525,0.03,2.74),Basis.IDENTITY,0.003)
+	# Saia de alumínio, perfil do tampo, manípulos de aperto e a cinta dos postes.
+	for d: float in [-1.0,1.0]:
+		b.color(Color("#192531"),0.36).mat("metal_escovado")
+		b.box(Vector3(d*0.745,0.701,0),Vector3(0.024,0.058,2.716),Basis.IDENTITY,0.003)
+		b.box(Vector3(0,0.701,d*1.35),Vector3(1.47,0.058,0.026),Basis.IDENTITY,0.003)
+		b.cyl(Vector3(d*0.83,0.665,0),Vector3(d*0.83,0.769,0),0.005,12)
+		b.box(Vector3(d*0.84,0.77,0),Vector3(0.16,0.018,0.045),Basis.IDENTITY,0.004)
+		b.cyl(Vector3(d*0.915,0.756,0),Vector3(d*0.915,0.922,0),0.011,16)
+		b.color(Color("#e35729"),0.44).mat("borracha")
+		b.cyl(Vector3(d*0.83,0.654,0),Vector3(d*0.83,0.677,0),0.017,12)
+		b.box(Vector3(d*0.758,0.709,0),Vector3(0.002,0.006,2.696))
+		b.color(Color("#e8ebee"),0.56)
+		b.cyl(Vector3(d*0.915,0.904,0),Vector3(d*0.915,0.925,0),0.012,16)
+		for j in 4:
+			var z := (-1.0 if j<2 else 1.0)*(0.36+0.87*(j%2))
+			b.cyl(Vector3(d*0.755,0.688,z),Vector3(d*0.759,0.688,z),0.004,8)
+	add_child(b.node())
+	b = Build.new()
 	b.color(Color.WHITE, 0.6)
 	for s: float in [-1.0, 1.0]:
 		b.box(Vector3(0.7525 * s, 0.7605, 0), Vector3(0.02, 0.002, 2.74))
@@ -281,7 +299,7 @@ func _court_mesa(title: String) -> void:
 		for x: float in [-0.5, 0.5]:
 			b.box(Vector3(x, 0.37, 0.75 * s), Vector3(0.06, 0.74, 0.06))
 			b.cyl(Vector3(x - 0.04, 0.03, 0.75 * s), Vector3(x + 0.04, 0.03, 0.75 * s), 0.03, 8)
-		b.box(Vector3(0.80 * s, 0.80, 0), Vector3(0.05, 0.20, 0.03))
+		b.box(Vector3(0.80 * s, 0.742, 0), Vector3(0.05, 0.060, 0.03))
 		b.box(Vector3(0.78 * s, 0.72, 0), Vector3(0.09, 0.03, 0.06))
 	add_child(b.node())
 	var n := Node3D.new()

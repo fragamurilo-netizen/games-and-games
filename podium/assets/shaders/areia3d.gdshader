@@ -19,6 +19,7 @@ uniform vec2 dir_r = vec2(1.0, 0.0); // direção em que o rastelo foi puxado
 uniform float umido = 0.0;           // superfície úmida (caixa molhada antes da prova)
 varying vec3 wp;
 varying float alt;
+varying vec2 slope;
 float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030) * 1.7); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
 float n(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -48,6 +49,7 @@ float fino(vec2 p, float m, float near) {
 }
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	slope = -NORMAL.xz / max(NORMAL.y, 0.18);
 	alt = altura(wp.xz);
 	VERTEX.y += alt;
 	wp.y += alt;
@@ -60,6 +62,7 @@ void fragment() {
 	float perto = clamp(1.3 - dist * 0.05, 0.25, 1.0);
 	float near = clamp(1.6 - dist * 0.09, 0.0, 1.0);
 	vec2 g = vec2(altura(p + vec2(e, 0.0)) - altura(p - vec2(e, 0.0)), altura(p + vec2(0.0, e)) - altura(p - vec2(0.0, e))) / (2.0 * e);
+	g += slope;
 	float ef = 0.006;
 	float f0 = fino(p, m, near);
 	g += vec2(fino(p + vec2(ef, 0.0), m, near) - f0, fino(p + vec2(0.0, ef), m, near) - f0) / ef;
@@ -68,7 +71,8 @@ void fragment() {
 	g -= (t1.xy * 2.0 - 1.0) * vec2(1.0, -1.0) * 0.55 * perto;
 	g -= (t2.xy * 2.0 - 1.0) * vec2(1.0, -1.0) * 0.35 * perto;
 	// cada grão um nada inclinado: de perto a superfície fica granulada na luz rasante
-	float gr = clamp(1.2 - fwidth(p.x) * 190.0, 0.0, 1.0);
+	float pixel = max(fwidth(p.x), fwidth(p.y));
+	float gr = clamp(1.2 - pixel * 190.0, 0.0, 1.0);
 	vec2 cel = floor(p * 420.0);
 	g += (vec2(h(cel + 3.1), h(cel + 8.7)) - 0.5) * 0.9 * gr;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-g.x, 1.0, -g.y)), 0.0)).xyz);
@@ -86,7 +90,7 @@ void fragment() {
 	float tipo = h(cel + 17.0);
 	vec3 gc = tipo < 0.08 ? vec3(0.34, 0.27, 0.20) : tipo < 0.18 ? vec3(1.05, 0.86, 0.74) : tipo < 0.22 ? vec3(1.18, 1.14, 1.06) : vec3(1.0);
 	c *= mix(vec3(1.0), gc * (1.0 + (grao - 0.5) * 0.34), gr);
-	float gr2 = clamp(1.2 - fwidth(p.x) * 700.0, 0.0, 1.0);
+	float gr2 = clamp(1.2 - pixel * 700.0, 0.0, 1.0);
 	c *= 1.0 + (h(floor(p * 1100.0)) - 0.5) * 0.22 * gr2;
 	c *= 0.80 + 0.30 * t1.a;
 	float brilho = step(0.991, h(cel + 5.0)) * gr;

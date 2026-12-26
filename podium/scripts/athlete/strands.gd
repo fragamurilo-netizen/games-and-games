@@ -1,6 +1,6 @@
 class_name Strands
 extends RefCounted
-## Barba em lâminas articuladas, com uma seção entre a raiz e a ponta.
+## Barba em lâminas articuladas, com duas seções entre a raiz e a ponta.
 ## Na máquina e nos fios da testa basta uma lâmina reta. Cada ponto usa
 ## os mesmos ossos e a mesma expressão da pele em que nasceu.
 
@@ -8,7 +8,8 @@ const BARBA := 6800                    # tufos possíveis em cada região; a má
 const COURO := 9000
 const OFF := [0, 1, 2, 1, 3, 2]        # raiz esquerda, raiz direita, ponta esquerda, ponta direita
 
-const ARC := [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]
+const BEARD_STEPS := 8
+const ARC := [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6, 5, 7, 6]
 
 static var _roots: Dictionary = {}     # região -> {ix, c0, n}
 static var _tri: Dictionary = {}
@@ -55,11 +56,11 @@ static func warm_up(P: PackedVector3Array, J: Dictionary, H: float) -> void:
 			if f.dot(m - c) <= 0.0:
 				continue                     # lado de dentro (boca, narina)
 			# o bigode é a parte mais vista e a mais estreita: leva mais fios
-			sum += f.length() * (2.6 if beard and th < 0.75 and m.y > my else 1.0)
+			sum += f.length() * (3.6 if beard and th < 0.56 and m.y > my - 0.004 * u else 1.0)
 			ts.append(t)
 			acc.append(sum)
 		var want := BARBA if beard else COURO
-		var section := 6 if beard else 4
+		var section := BEARD_STEPS if beard else 4
 		var uv := PackedVector2Array()
 		uv.resize(want * section)
 		var ix := PackedInt32Array()
@@ -119,11 +120,11 @@ static func warm_up(P: PackedVector3Array, J: Dictionary, H: float) -> void:
 			for step: int in [0, 2, 1, 3]:
 				for s in range(step, beard_count, 4):
 					for q in ARC:
-						tr.append(s * 6 + q)
+						tr.append(s * BEARD_STEPS + q)
 				for s in range(step, scalp_count, 4):
 					for q in OFF:
-						tr.append(beard_count * 6 + s * 4 + q)
-			_tri[beard_count * 6 + scalp_count * 4] = tr
+						tr.append(beard_count * BEARD_STEPS + s * 4 + q)
+			_tri[beard_count * BEARD_STEPS + scalp_count * 4] = tr
 
 
 ## Superfície dos fios. a: superfície da pele com a cabeça fina e as expressões ligadas.

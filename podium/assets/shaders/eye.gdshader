@@ -100,7 +100,7 @@ void fragment() {
 		float r = length(UV2);
 		float ang = atan(UV2.y, UV2.x);
 		// esclera: branco quebrado, rosada para os cantos, com veias finas
-		vec3 c = mix(vec3(0.47, 0.451, 0.43), vec3(0.42, 0.31, 0.29), smoothstep(0.7, 1.6, r));
+		vec3 c = mix(vec3(0.413, 0.392, 0.376), vec3(0.369, 0.277, 0.26), smoothstep(0.7, 1.6, r));
 		float vessel = ang * 6.6 + en(UV2 * 7.4 + iris_seed) * 0.52;
 		float veins = 1.0 - smoothstep(0.006, 0.075, abs(fract(vessel) - 0.5));
 		veins *= 1.0 - smoothstep(0.03, 0.19, fwidth(UV2.x));
@@ -143,7 +143,8 @@ void fragment() {
 		float aa = clamp(fwidth(r) * 0.47, 0.015, 0.12);
 		// A pupila contrai quando a pálpebra se aperta. A mudança
 		// acompanha a duração da expressão guardada na reprodução.
-		float pupil = 0.190 + 0.020 * sin(iris_seed) + 0.026 * expr_a.z - 0.021 * expr_a.w;
+		float pupil = 0.212 + 0.018 * sin(iris_seed) + 0.021 * expr_a.z - 0.018 * expr_a.w;
+		pupil += 0.016 * expr_b.x - 0.012 * expr_b.z;
 		c = mix(c, vec3(0.004, 0.004, 0.006), 1.0 - smoothstep(pupil - aa, pupil + aa, r));
 		c *= 0.96 - 0.10 * smoothstep(0.47, 0.93, r);
 		// sombra da pálpebra de cima
@@ -170,7 +171,10 @@ void fragment() {
 		float panel = (1.0 - smoothstep(0.20, 0.43, length(soft))) * (1.0 - lid);
 		float rim_y = UV2.y + 0.395 - 0.28 * UV2.x * UV2.x - 0.11 * expr_a.w;
 		float tear = (1.0 - smoothstep(0.003, 0.032 + aa, abs(rim_y))) * smoothstep(0.10, 0.24, -UV2.y);
-		float reflectance = 1.55 * hl + 0.14 * panel + tear * (0.072 + 0.09 * stadium_rain);
+		// A lágrima se acumula junto ao canto interno. A faixa é
+		// mais estreita que o reflexo da arquibancada na córnea.
+		float wet_edge = tear * (0.093 + 0.098 * stadium_rain + 0.062 * expr_b.x);
+		float reflectance = 1.31 * hl + 0.11 * panel + wet_edge;
 		EMISSION = vec3(0.85, 0.91, 1.0) * reflectance * (1.0 - blink) *
 				(1.0 - smoothstep(0.055, 0.12, aa)) * (1.0 - smoothstep(0.50, 0.84, r));
 	}

@@ -33,6 +33,7 @@ var out := false                   # a bola vai cair fora
 var press_t := -9.0
 var press_k := "a"
 var press_d := Vector2.ZERO
+var directed := false               # gesto no analógico direito guarda a mira até o toque
 var blk := [[], []]                # bloqueadores: {m, tc}
 var my_blk: Mover
 var serve_u := 0.0
@@ -103,6 +104,19 @@ var flags: Array = []              # bandeiras de vento da praia
 var tendencies: Array[Vector3] = []  # paralela/diagonal, curta/funda, lado do destino
 var defense_read := Vector3.ZERO
 var rival_style := "equilibrado"
+
+
+var _spike_keys := _bounded(SPIKE)
+var _block_keys := _bounded(BLOCK)
+var _dig_keys := _bounded(DIG)
+var _set_keys := _bounded(Plays.SET)
+
+
+static func _bounded(source: Array) -> Array:
+	var keys := source.duplicate(true)
+	for frame: Array in keys:
+		frame[1]["bounded"] = true
+	return keys
 
 
 func _side(p: Dictionary, fora: bool) -> Array:
@@ -429,20 +443,54 @@ func _def(s: int, i: int) -> Vector2:
 ## g acima de 9,8 é a bola que gira para a frente e mergulha; w é o balanço da bola flutuante.
 func _launch(p0: Vector3, p1: Vector3, T: float, g := 9.8, w := 0.0) -> void:
 	var v := (p1 - p0) / T
-	v.y += 0.5 * g * T
-	fl = {"p0": p0, "v": v, "g": g, "T": T, "w": w, "wk": 1.0}
+	# Arrasto horizontal médio do trecho. A velocidade inicial compensa
+	# a perda até o alvo. A deriva do vento continua independente.
+	var flat := Vector3(v.x, 0, v.z)
+	var drag := -flat * minf(0.56 / T, 0.024 * flat.length())
+	v += (Vector3.UP * g - drag) * (0.5 * T)
+	fl = {"p0": p0, "v": v, "g": g, "T": T, "w": w, "wk": 1.0, "drag": drag, "wave": T}
 	tb = 0.0
-	trail.clear()
+	if trail:
+		trail.clear()
+
+
+func _accel() -> Vector3:
+	return (fl.get("drag", Vector3.ZERO) as Vector3) + wind * float(fl.get("wk", 1.0)) - Vector3.UP * float(fl["g"])
+
+
+## Derivada da trajetória, inclusive da oscilação do saque flutuante.
+func _velocity(u: float) -> Vector3:
+	var v := (fl["v"] as Vector3) + _accel() * u
+	var amp := float(fl.get("w", 0.0))
+	if amp != 0.0:
+		var total := float(fl.get("wave", fl["T"]))
+		var a := PI * clampf(u / total, 0.0, 1.0)
+		v.x += amp * PI / total * (3.0 * cos(3.0 * a) * sin(a) + sin(3.0 * a) * cos(a))
+	return v
+
+
+## O eixo acompanha a trajetória. A bola flutuante quase não gira,
+## a viagem e a cortada mergulham com rotação para a frente.
+func _spin() -> Vector3:
+	if st == "saque":
+		return Vector3.RIGHT * (0.65 if st_t > 1.0 else 0.0)
+	var v := pv if st == "ponto" else _velocity(tb)
+	var axis := Vector3.UP.cross(v)
+	var speed := axis.length()
+	var rate := clampf(speed * 0.45 + (float(fl["g"]) - 9.8) * 8.5, 0.5, 43.0)
+	if st == "ponto":
+		rate = minf(40, speed / 0.11)
+	elif float(fl.get("w", 0.0)) != 0.0:
+		rate = 0.82
+	return axis.normalized() * rate
 
 
 func _bpos(u: float) -> Vector3:
-	var q := (fl["p0"] as Vector3) + (fl["v"] as Vector3) * u - Vector3(0, 0.5 * float(fl["g"]) * u * u, 0)
+	var q := (fl["p0"] as Vector3) + (fl["v"] as Vector3) * u + _accel() * (0.5 * u * u)
 	var w := float(fl.get("w", 0.0))
 	if w != 0.0:
-		var k := clampf(u / float(fl["T"]), 0.0, 1.0)
+		var k := clampf(u / float(fl.get("wave", fl["T"])), 0.0, 1.0)
 		q.x += w * sin(k * TAU * 1.5) * sin(PI * k)
-	if wind != Vector3.ZERO:
-		q += _drift(u)
 	return q
 
 
@@ -455,23 +503,56 @@ func _is_out(L: Vector3) -> bool:
 	return absf(L.x) > HW + 0.10 or absf(L.z) > HL + 0.10
 
 
-## Bola a caminho do chão em L do lado s: quem defende e onde.
-func _receive(s: int, hard: float) -> void:
-	var T := float(fl["T"])
+## Instante em que a bola passa pela altura h na descida.
+func _descending(h: float) -> float:
 	var vy := (fl["v"] as Vector3).y
 	var g := float(fl["g"])
-	var h := 0.80
 	var y0 := (fl["p0"] as Vector3).y
-	var th := (vy + sqrt(maxf(0.0, vy * vy + 2.0 * g * (y0 - h)))) / g
-	th = clampf(th, 0.12, T)
+	return clampf((vy + sqrt(maxf(0.0, vy * vy + 2.0 * g * (y0 - h)))) / g, 0.0, float(fl["T"]))
+
+
+## Estima arrancada, troca de direção e recuperação com base na
+## velocidade atual. Na areia a aceleração disponível é menor.
+func _arrival(m: Mover, target: Vector3) -> float:
+	var path := Vector3(target.x - m.p.x, 0.0, target.z - m.p.z)
+	var distance := maxf(0.0, path.length() - 0.55)
+	var limit := 6.2 * m.pace
+	var initial := clampf(m.v.dot(path.normalized()), -limit, limit)
+	var acc := maxf(1.0, m.acc * 0.86)
+	var vmax := minf(sqrt(initial * initial + 2.0 * distance * acc), limit)
+	var run := (vmax - initial) / acc
+	var cruise := maxf(0, distance - run * (initial + vmax) * 0.5) / limit
+	var recover := 0.32 if m.air() else 0.0
+	if m.k >= 0.0 and m.keys == _dive:
+		recover += maxf(0.0, 1.27 - m.k)
+	return run + cruise + recover
+
+
+## Decide pelo peixinho ainda a tempo de lançar o corpo. Recalcula
+## a posição da bola baixa na trajetória real, sem mover a bola.
+func _dig_plan(m: Mover) -> void:
+	nx["read"] = true
+	var low_time := _descending(0.205)
+	var low := _bpos(low_time)
+	var left := low_time - tb
+	var stop := minf(maxf(left, 0.0), m.v.length() / maxf(1.0, m.acc))
+	var slide := m.v * stop * 0.5
+	var reach := m.dist(low - slide)
+	if m.air() or m.dist(nx["pos"]) < 1.24 or reach < 1.12 or left < 0.085:
+		return
+	nx["dive"] = true
+	nx["t"] = low_time
+	nx["pos"] = low
+
+
+func _receive(s: int, hard: float) -> void:
+	var th := _descending(0.80)
 	var pd := _bpos(th)
 	var best := 1e9
 	var bi := 0
 	for i in N:
 		var m: Mover = M[s][i]
-		var c := maxf(0.0, m.dist(pd) - 0.5) / 5.0
-		if m.air():
-			c += 0.35
+		var c := _arrival(m, pd)
 		if i == 0 and not beach:
 			c += 0.30
 		if i == 4 and not beach:
@@ -486,13 +567,40 @@ func _receive(s: int, hard: float) -> void:
 	m.release()
 
 
-func _tick(dt: float) -> void:
-	st_t += dt
+## O direcional esquerdo move e permite corrigir a mira até o contato.
+## Um gesto com o direito aponta e toca sem desviar a corrida.
+func _read_control() -> void:
+	var flick := Ctl.flick
+	var key := ""
 	for b: String in ["a", "x", "b", "y"]:
 		if Ctl.hit(b):
-			press_t = t
-			press_k = b
-			press_d = Ctl.dir
+			key = b
+			break
+	if key.is_empty() and flick.is_zero_approx():
+		return
+	press_t = t
+	press_k = "a" if key.is_empty() else key
+	directed = not flick.is_zero_approx()
+	press_d = flick if directed else Ctl.dir
+
+
+func _aim() -> Vector2:
+	if not directed and Ctl.dir.length_squared() > 0.0225:
+		return Ctl.dir
+	return press_d
+
+
+## Correção proporcional. Mesmo o primeiro terço do curso da alavanca
+## serve para ajustar a passada e o deslocamento lateral do bloqueio.
+func _chase_speed(to: Vector3, stick: Vector2) -> float:
+	var base := 6.2 * byd(1.05, 0.86, 0.70)
+	var push := maxf(0, Vector3(stick.x, 0, -stick.y).dot(to.normalized()))
+	return lerpf(base, 7.6, push * smoothstep(0.20, 0.80, to.length()))
+
+
+func _tick(dt: float) -> void:
+	st_t += dt
+	_read_control()
 	match st:
 		"saque":
 			_serve()
@@ -537,7 +645,9 @@ func _tick(dt: float) -> void:
 		var f: Node3D = flags[i]
 		f.rotation.y = atan2(-wind.z, wind.x) + sin(t * (3.0 + wind.length() * 3.0) + i) * (0.35 - 0.2 * minf(wind.length(), 1.0))
 	ball.position = bp
-	ball.rotate_x(dt * 7.0)
+	var spin := _spin()
+	if spin.length_squared() > 0.0001:
+		ball.rotate(spin.normalized(), dt * spin.length())
 	if st != "saque":
 		trail.push(bp, cam.position)
 	_cams()
@@ -547,6 +657,9 @@ func _step_movers(dt: float) -> void:
 	for s in 2:
 		for m: Mover in M[s]:
 			m.face = Vector3(bp.x, 0, bp.z) if st != "saque" else Vector3(m.p.x, 0, 0)
+			if m.k >= 0.0 and m.keys == _dive:
+				# No chão, o olhar acompanha a bola sem girar o corpo inteiro.
+				m.face = m.ct if m.k < 0.35 else null
 			m.watch = bp if st != "saque" else null      # os olhos seguem a bola
 			m.step(dt, draw_anim)
 
@@ -574,7 +687,7 @@ func _serve() -> void:
 	var power := serve_u
 	if m.k < 0.0 and serve_u > 0.45:
 		m.hands = 1
-		m.act(SPIKE, 0.0, 0.9, null, 0.35, 0.35 / 0.52)
+		m.act(_spike_keys, 0.0, 0.9, null, 0.35, 0.35 / 0.52)
 		m.leap(0.38, 0.52)
 		m.goal = m.p + W(server, Vector2(0, -0.8))
 	var hand: Vector3 = m.p + W(server, Vector2(0.10, -0.55)) + Vector3(0, HC - 0.45, 0)
@@ -585,17 +698,19 @@ func _serve() -> void:
 	var q := 0.6
 	var kd := "a"
 	var dx := 0.0
+	var depth := 0.0
 	if server == 0:
-		if press_t > 0.0 and t - press_t < 0.05 and serve_u > 0.55:
-			go = serve_u >= 0.88
-			if go or serve_u < 0.88:
-				q = clampf(1.0 - absf(serve_u - 1.0) * 2.6, 0.05, 1.0)
-				kd = press_k
-				dx = press_d.x
-				go = true
+		# No fácil, armazena o comando ainda no lançamento da bola.
+		var window := byd(0.55, 0.15, 0.05)
+		if press_t >= 0.0 and t - press_t < window and serve_u >= byd(0.86, 0.69, 0.55):
+			q = clampf(1.0 - absf(serve_u - 1.0) * byd(2.0, 2.6, 2.6), 0.05, 1.0)
+			kd = press_k
+			dx = _aim().x
+			depth = _aim().y
+			go = true
 		elif serve_u > 1.22:
 			go = true
-			q = 0.25
+			q = byd(0.52, 0.25, 0.25)
 	elif serve_u >= 1.0:
 		go = true
 		q = clampf(rng.randfn(0.55 + 0.3 * lv(), 0.16), 0.02, 1.0)
@@ -629,6 +744,12 @@ func _serve() -> void:
 		T = 1.35
 	elif kd == "y":
 		T = 1.16
+	if server == 0:
+		# Para trás, saque curto. Para a frente, procura a linha de fundo.
+		L.z -= depth * HL * (0.12 if depth > 0.0 or kd == "b" else 0.28)
+		if dif == 0 and q >= 0.5:
+			L.x = clampf(L.x, -HW + 0.36, HW - 0.36)
+			L.z = clampf(L.z, -HL + 0.42, -1.55)
 	out = _is_out(L)
 	# viagem mergulha com o giro; flutuante vem sem giro e balança
 	_launch(bp, L, T, 13.0 if kd == "x" else 9.8, (rng.randf_range(0.16, 0.34) * (1.0 if rng.randf() < 0.5 else -1.0)) if kd == "y" else 0.0)
@@ -661,7 +782,7 @@ func _serve() -> void:
 func _cross_time() -> float:
 	var z := (fl["p0"] as Vector3).z
 	var v := (fl["v"] as Vector3).z
-	var a := wind.z * float(fl.get("wk", 1.0))
+	var a := _accel().z
 	var delta := v * v - 2.0 * a * z
 	if delta < 0.0 or absf(v) < 0.01 or z * v >= 0:
 		return -1.0
@@ -741,12 +862,11 @@ func _play_ball() -> void:
 					last = s
 					bp = _bpos(T)
 					var gap := float(nx.get("gap", -0.35))
-					var incoming := (fl["v"] as Vector3) - Vector3.UP * float(fl["g"]) * T + wind * float(fl.get("wk", 1.0)) * T
+					var incoming := _velocity(T)
 					if draw_anim:
 						net.strike(bp, incoming)
 					var v := _after_net(incoming, gap)
-					var dt := (v.y + sqrt(v.y * v.y + 19.6 * maxf(0.0, bp.y - 0.11))) / 9.8
-					_launch(bp, bp + v * dt - Vector3.UP * 4.9 * dt * dt, dt)
+					var dt := _rebound(v)
 					out = gap <= 0.0 or _is_out(_bpos(dt))
 					nx = {}
 					if gap > 0.0:
@@ -755,12 +875,18 @@ func _play_ball() -> void:
 						slow = 0.78 if s == 1 else 1.0
 				return
 			"dig":
-				_prep(tn - tb, DIG if (M[s][nx["i"]] as Mover).dist(nx["pos"]) < 1.25 else _dive)
+				if not _leave_long(s):
+					if tn - tb < 0.35 and not nx.has("read"):
+						_dig_plan(M[s][nx["i"]])
+						tn = float(nx["t"])
+					_prep(tn - tb, _dive if nx.get("dive", false) else _dig_keys)
 				if tb >= tn:
+					bp = _bpos(tn)
 					_dig()
 			"set":
-				_prep(tn - tb, Plays.SET)
+				_prep(tn - tb, _set_keys)
 				if tb >= tn:
+					bp = _bpos(tn)
 					_lift()
 			"atk":
 				_approach(tn - tb)
@@ -775,8 +901,29 @@ func _play_ball() -> void:
 ## apoio enquanto a direita busca a bola e, em seguida, as duas freiam.
 static func _dive_keys() -> Array:
 	var keys := Plays.DIVE.duplicate(true)
-	for frame: Array in keys:
+	# A perna de trás sobe primeiro. Só recolhe o pé da frente depois
+	# de elevar a bacia, deixando espaço para a passagem do joelho.
+	keys.insert(1, [0.105, Athlete.sample_keys(keys, 0.105)])
+	keys.insert(5, [1.11, Athlete.sample_keys(keys, 1.11)])
+	keys[1][1]["hip"] = Vector3(0, 0.64, 0.20)
+	keys[5][1]["hip"] = Vector3(0, 0.47, 0.66)
+	keys[6][1]["hip"] = Vector3(0, 0.63, 0.62)
+	keys[6][1]["rot"] = Vector3(39, 0, 0)
+	# Inclinação da coxa no mundo, altura do tornozelo e ponta do pé.
+	var left := [Vector3(-55,0.088,0), Vector3(-12,0.15,0), Vector3(56,0.22,0.82),
+		Vector3(79,0.25,1), Vector3(84,0.14,1), Vector3(51,0.14,0.67),
+		Vector3(-47,0.10,0), Vector3(-38,0.085,0)]
+	var right := [Vector3(-28,0.15,0), Vector3(19,0.23,0.28), Vector3(63,0.34,0.92),
+		Vector3(83,0.37,1), Vector3(86,0.18,1), Vector3(46,0.17,0.66),
+		Vector3(2,0.19,0.08), Vector3(-27,0.086,0)]
+	for i in keys.size():
+		var frame: Array = keys[i]
 		var k: Dictionary = frame[1]
+		for field in ["flf", "frf"]:
+			k.erase(field)
+		k["leg_l"] = left[i]
+		k["leg_r"] = right[i]
+		k["bounded"] = true
 		var t: float = frame[0]
 		var low := smoothstep(0.02, 0.25, t) * (1.0 - smoothstep(1.24, 1.6, t))
 		k["head"] = (k["head"] as Vector3) - Vector3.RIGHT * 9.0 * low
@@ -786,6 +933,16 @@ static func _dive_keys() -> Array:
 			k[hand + "f"] = Vector3(0.08 * side, -0.15, 1.0)
 			k[hand + "n"] = Vector3.DOWN
 			var target: Vector3 = k[hand]
+			# A mão de defesa desliza sob a bola. A outra se abre para
+			# receber o peso no pouso e ajudar na recuperação.
+			if hand == "hr" and (i == 3 or i == 4):
+				target.z = 1.61 if i == 3 else 1.54
+				target.y = 0.108
+				k[hand + "f"] = Vector3(0.02, 0.04, 1.0)
+				k[hand + "p"] = Vector3(-0.84, 0.15, -0.24)
+			if hand == "hl" and i == 3:
+				target.x = 0.35
+				target.y = 0.092
 			target.y = maxf(target.y, 0.086)
 			k[hand] = target
 	return keys
@@ -797,23 +954,53 @@ func _prep(left: float, kk: Array) -> void:
 	if left < 0.35 and m.k < 0.0 and not nx.has("armou"):
 		nx["armou"] = true
 		m.hands = 1 if kk == _dive else 2
-		m.ct_off = [Vector3(0.04, -0.10, 0.02), Vector3(-0.04, -0.10, 0.02)] if kk == DIG else ([Vector3(0.12, -0.02, -0.05), Vector3(-0.12, -0.02, -0.05)] if kk == Plays.SET else [Vector3.ZERO, Vector3(0, -0.05, 0)])
+		m.ct_off = [Vector3(0.04, -0.10, 0.02), Vector3(-0.04, -0.10, 0.02)] if kk == _dig_keys else ([Vector3(0.12, -0.02, -0.05), Vector3(-0.12, -0.02, -0.05)] if kk == _set_keys else [Vector3.ZERO, Vector3(0, -0.095, 0)])
 		m.act(kk, 0.35 - maxf(left, 0.02), -1.0, nx["pos"], 0.35)
 		if kk == _dive:
 			m.freeze = true
+			# Impulso final. A frenagem do próprio Mover dissipa a
+			# velocidade na areia ou no piso, sem transportar a raiz.
+			var to := (nx["pos"] as Vector3) - m.p
+			to.y = 0.0
+			var extra := maxf(to.length() - m.a.hip_h * 1.57, 0.0)
+			var speed := minf(sqrt(2.0 * m.acc * extra), 5.6)
+			m.v = m.v.move_toward(to.normalized() * speed, 2.7)
 
 
 ## Qualidade do toque do jogador pela hora do aperto. -1 = não apertou.
 func _timing(w := 0.36) -> float:
 	var e := t - press_t
-	if e > w + 0.12 or press_t < 0.0:
+	var ideal := byd(0.195, 0.12, 0.10)
+	w *= byd(1.18, 1.0, 1.0)
+	if e > w + ideal + 0.02 or press_t < 0.0:
 		return -1.0
-	return clampf(1.0 - maxf(0.0, e - 0.10) / w, 0.12, 1.0)
+	return clampf(1.0 - maxf(0.0, e - ideal) / w, 0.12, 1.0)
 
 
 func _praise(q: float) -> void:
 	if q > 0.88:
 		hud.pop("PERFEITO!", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.32), 0.8)
+
+
+## Sem pedido explícito, não lança o atleta em uma bola que sai.
+func _leave_long(side: int) -> bool:
+	return side == 0 and dif == 0 and out and _timing(0.525) < 0.0
+
+
+## Segurar a manchete ajuda no fácil. O toque preciso continua melhor
+## e o jogador pode deixar uma bola longa sair sem acionar a defesa.
+func _first_touch(hard: float, held: bool) -> float:
+	var pt := _timing(0.42 * byd(1.25, 1.0, 0.85))
+	if dif == 0:
+		if out and pt < 0.0:
+			return -1.0
+		if held:
+			return maxf(pt, 0.57)
+		if pt < 0.0 and hard < 0.50:
+			return 0.42
+	if dif == 1 and pt < 0.0 and hard < 0.3:
+		return 0.30
+	return pt
 
 
 func _dig() -> void:
@@ -824,17 +1011,14 @@ func _dig() -> void:
 	var q := 0.0
 	var ok := false
 	if s == 0:
-		var pt := _timing(0.42 * byd(1.25, 1.0, 0.85))
+		var pt := _first_touch(hard, Ctl.held("a"))
 		if pt < 0.0:
-			if hard < 0.3 and dif < 2:
-				pt = 0.30
-			else:
-				nx = {}
-				return
+			nx = {}
+			return
 		var lim := byd(2.3, 1.9, 1.6)
 		# pancada exige tempo: atrasado, a bola espirra do braço
 		ok = d < lim and pt > hard * byd(0.3, 0.6, 0.75)
-		q = pt * (1.0 - 0.5 * smoothstep(0.7, lim, d)) - hard * 0.35 * rng.randf()
+		q = pt * (1.0 - 0.5 * smoothstep(0.7, lim, d)) - hard * byd(0.19, 0.35, 0.35) * rng.randf()
 		if ok:
 			_praise(q)
 	else:
@@ -854,7 +1038,10 @@ func _dig() -> void:
 	last_i = nx["i"]
 	rally += 1
 	press_t = -9.0
-	if hard > 0.6 and q > 0.3:
+	if nx.get("dive", false):
+		note("peixinho %d" % s)
+		hud.pop("PEIXINHO!", Hud.TEAL, Vector2(hud.W * 0.5, hud.H * 0.25), 0.78)
+	elif hard > 0.6 and q > 0.3:
 		cheer(0.7)
 		hud.pop("QUE DEFESA!", Hud.TEAL, Vector2(hud.W * 0.5, hud.H * 0.25), 0.9)
 	if q < 0.10:
@@ -886,6 +1073,15 @@ func _dig() -> void:
 	_shape("ataque%d" % s)
 
 
+## A componente dominante separa meio, ponta, saída e ataque do fundo.
+static func _set_choice(aim: Vector2) -> int:
+	if aim.length_squared() < 0.0625:
+		return 1
+	if absf(aim.y) > absf(aim.x):
+		return 2 if aim.y > 0 else 4
+	return 3 if aim.x > 0 else 1
+
+
 func _lift() -> void:
 	var s: int = nx["s"]
 	var m: Mover = M[s][nx["i"]]
@@ -906,10 +1102,11 @@ func _lift() -> void:
 			_praise(q)
 			tip = press_k == "b"
 			alta = press_k == "x"
-		var dx := press_d.x if pt >= 0.0 else Ctl.dir.x
-		var dy := press_d.y if pt >= 0.0 else Ctl.dir.y
+		var aim := _aim() if pt >= 0.0 else Ctl.dir
+		var dx := aim.x
+		var dy := aim.y
 		dw = Vector3(dx, 0, -dy)
-		ch = 3 if dx > 0.3 else (2 if dy > 0.4 and dx > -0.3 else (4 if dy < -0.4 and dx > -0.3 else 1))
+		ch = _set_choice(aim)
 		if pt >= 0.0 and press_k == "y":
 			ch = 6
 	else:
@@ -993,7 +1190,7 @@ func _lift() -> void:
 	tp.y = HC * lerpf(0.93, 1.0, q)
 	if beach and wind != Vector3.ZERO:
 		# o vento leva o levantamento: o levantador compensa (o jogador apontando contra o vento)
-		var comp := 0.35 + 0.5 * L if s == 1 else 0.3 + 0.65 * clampf(dw.dot(-wind.normalized()), 0.0, 1.0)
+		var comp := 0.35 + 0.5 * L if s == 1 else lerpf(byd(0.65, 0.36, 0.30), 0.95, clampf(dw.dot(-wind.normalized()), 0.0, 1.0))
 		var dr := wind * 0.5 * T * T
 		_launch(bp, tp - dr * comp, T)
 		var real := _bpos(T)
@@ -1107,7 +1304,7 @@ func _approach(left: float) -> void:
 		m.ct_off = [Vector3.ZERO, Vector3(0, -0.10, -0.06)]
 		var need := maxf(0.35, pos.y - 2.08 * m.a.hip_h / 0.95 - 0.05)
 		m.leap(need, maxf(left, 0.2))
-		m.act(SPIKE, 0.0, 0.9, pos, 0.35, 0.35 / maxf(left, 0.2))
+		m.act(_spike_keys, 0.0, 0.9, pos, 0.35, 0.35 / maxf(left, 0.2))
 		var land := pos + back * 0.22 - W(s, Vector2(0.16, 0))
 		m.v = Vector3(land.x - m.p.x, 0, land.z - m.p.z) / maxf(left, 0.2)
 		m.goal = land
@@ -1119,18 +1316,21 @@ func _approach(left: float) -> void:
 		var bm: Mover = b["m"]
 		var go := false
 		var tc := 0.30
-		if o == 0 and b["k"] == 0 and not (dif == 0 and press_t < 0.0):
-			if press_t > 0.0 and t - press_t < 0.03 and left < 0.75:
+		if o == 0 and b["k"] == 0:
+			if press_t >= 0.0 and t - press_t < byd(0.29, 0.105, 0.03) and left < byd(0.40, 0.57, 0.75):
 				go = true
 				b["jump"] = tb + tc
 				press_t = -9.0
+			elif dif == 0 and left <= 0.28:
+				go = true
+				b["jump"] = tb + tc
 		elif tb >= float(b["jump"]) - tc:
 			go = true
 		if go:
 			b["on"] = true
 			bm.hands = 2
 			bm.leap(0.62 if ev["sexo"] == "m" else 0.52, tc)
-			bm.act(BLOCK, 0.0)
+			bm.act(_block_keys, 0.0)
 			bm.freeze = true
 
 
@@ -1160,9 +1360,7 @@ func _attack() -> void:
 		var pt := _timing(0.40)
 		q = 0.22 if pt < 0.0 else pt
 		kd = press_k if pt >= 0.0 else "a"
-		var dd := press_d if pt >= 0.0 else Ctl.dir
-		if absf(Ctl.dir.x) > 0.3:
-			dd = Ctl.dir
+		var dd := _aim() if pt >= 0.0 else Ctl.dir
 		ax = dd.x
 		ay = dd.y
 		if pt >= 0.0:
@@ -1187,7 +1385,9 @@ func _attack() -> void:
 			var cross := absf(bp.z) / maxf(0.1, absf(bp.z - c.z))
 			var g := 9.0
 			for o2: Mover in M[0]:
-				g = minf(g, o2.dist(c))
+				# O defensor que já sai para a diagonal deixa a linha
+				# livre, mesmo que ainda esteja próximo dela.
+				g = minf(g, lerpf(o2.dist(c), _arrival(o2, c) * 4.8, L))
 			for b: Dictionary in blk[0]:
 				if kd in ["a", "x"] and b["on"]:
 					g -= 1.8 * (1.0 - smoothstep(0.4, 1.0, absf((b["m"] as Mover).p.x - lerpf(bp.x, c.x, cross))))
@@ -1278,18 +1478,39 @@ func _attack() -> void:
 	_receive(o, hard)
 
 
+## Depois da fita ou do bloqueio a velocidade já é conhecida. O arrasto
+## deve reduzir o alcance, sem acrescentar potência na saída do choque.
+func _rebound(v: Vector3) -> float:
+	var T := maxf(0.01, (v.y + sqrt(v.y * v.y + 19.6 * maxf(0.0, bp.y - 0.11))) / 9.8)
+	var flat := Vector3(v.x, 0.0, v.z)
+	fl = {"p0": bp, "v": v, "T": T, "g": 9.8, "wk": 1.0,
+		"drag": -flat * minf(0.56 / T, 0.024 * flat.length())}
+	tb = 0.0
+	if trail:
+		trail.clear()
+	return T
+
+
+## O centro da mão fecha o ângulo, as pontas desviam a bola para fora.
+static func _wall(v: Vector3, edge: float, quality: float) -> Vector3:
+	var lateral := v.x * 0.32 + edge * absf(v.z) * 0.20
+	var down := -maxf(1.0, absf(v.y) * 0.50 + absf(v.z) * 0.20 * quality)
+	return Vector3(lateral, down, -v.z * lerpf(0.24, 0.47, quality)).limit_length(v.length() * 0.72)
+
+
 func _blocked(o: int, m: Mover, xc: float, tim: float) -> void:
 	var r := rng.randf()
+	var edge := clampf((xc - m.p.x) / 0.62, -1.0, 1.0)
+	var incoming := _velocity(float(nx["t"]))
 	var sg := 1.0 if o == 0 else -1.0
 	Sfx.play("soco", 1.0, 0.75)
 	bp.z = 0.02 * sg
 	last_i = m.data["i"]
-	if r < 0.52 + 0.2 * tim:
+	if r < 0.57 + 0.2 * tim - 0.17 * absf(edge):
 		# ponto de bloqueio, com chance de cobertura
-		var L := Vector3(xc + rng.randf_range(-1.2, 1.2), 0.11, -sg * rng.randf_range(1.2, 3.4))
 		last = o
-		out = _is_out(L)
-		_launch(bp, L, 0.42)
+		var T := _rebound(_wall(incoming, edge, tim))
+		out = _is_out(_bpos(T))
 		hud.pop("BLOQUEIO!", Hud.GOLD if o == 0 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.3), 1.2)
 		cheer(0.8)
 		_receive(1 - o, 1.0)
@@ -1319,7 +1540,7 @@ func _floor() -> void:
 	# exato de contato, com a deriva do vento e a velocidade de entrada.
 	var T := float(fl["T"])
 	bp = _bpos(T)
-	pv = (fl["v"] as Vector3) - Vector3.UP * float(fl["g"]) * T + wind * float(fl.get("wk", 1.0)) * T
+	pv = _velocity(T)
 	if sand != null:
 		sand.ball_hit(bp, pv)
 	else:
@@ -1392,15 +1613,12 @@ func _guide(_dt: float) -> void:
 		var m: Mover = M[s][nx["i"]]
 		var off := W(s, Vector2(0, 0.52 if kd == "dig" else 0.12))
 		var g := pos + off
-		if m.k < 0.0 or kd == "dig" and m.keys != _dive:
+		if kd == "dig" and _leave_long(s):
+			m.goal = m.p
+		elif m.k < 0.0 or kd == "dig" and m.keys != _dive:
 			var sp := 6.2
 			if s == 0:
-				sp *= byd(1.0, 0.86, 0.70)
-				var d := Vector3(Ctl.dir.x, 0, -Ctl.dir.y)
-				if d.length() > 0.3 and kd == "dig":
-					var to := Vector3(g.x - m.p.x, 0, g.z - m.p.z)
-					if to.length() > 0.5 and d.dot(to.normalized()) > 0.3:
-						sp = 7.6
+				sp = _chase_speed(Vector3(g.x - m.p.x, 0, g.z - m.p.z), Ctl.dir)
 			else:
 				sp *= lerpf(0.80, 1.05, lv())
 				if tb < lerpf(0.26, 0.10, lv()):
@@ -1409,6 +1627,10 @@ func _guide(_dt: float) -> void:
 		if s == 0:
 			ring_u = 1.0 - left / 0.75
 			ring_lab = "PASSE" if kd == "dig" and float(nx["hard"]) < 0.3 else ("DEFESA" if kd == "dig" else "LEVANTE")
+			if nx.get("dive", false):
+				ring_lab = "PEIXINHO"
+			if kd == "dig" and _leave_long(s):
+				ring_lab = "FORA"
 	elif kd == "atk":
 		if s == 0:
 			ring_u = 1.0 - left / 0.75
@@ -1416,8 +1638,8 @@ func _guide(_dt: float) -> void:
 		elif my_blk and not blk[0].is_empty() and not blk[0][0]["on"]:
 			ring_u = 1.0 - (left - 0.28) / 0.7
 			ring_lab = "BLOQUEIO"
-			if absf(Ctl.dir.x) > 0.3:
-				my_blk.goal.x = clampf(my_blk.goal.x + Ctl.dir.x * _dt * 3.0, -HW, HW)
+			if absf(Ctl.dir.x) > 0.02:
+				my_blk.goal.x = clampf(my_blk.goal.x + Ctl.dir.x * _dt * 3.8, -HW, HW)
 
 
 func _who() -> Mover:
@@ -1463,6 +1685,8 @@ func _hud(h: Hud) -> void:
 		h.draw_colored_polygon(PackedVector2Array([c + Vector2(-13, -20), c + Vector2(13, -20), c]), Hud.GOLD)
 	if st == "saque" and server == 0 and serve_u > 0.0:
 		h.ring(serve_u, absf(serve_u - 1.0) < 0.1, "a", "SAQUE", Vector2(h.W * 0.74, h.H * 0.56))
+	elif ring_lab == "FORA":
+		h.text(Vector2(h.W * 0.8, h.H * 0.58), "DEIXE SAIR", 25, Hud.GOLD, "texto_forte", 0, 4)
 	elif ring_u > 0.0:
 		h.ring(ring_u, absf(ring_u - 1.0) < 0.14, "a", ring_lab, Vector2(h.W * 0.80, h.H * 0.58))
 	# rodízio (quadra), vento e sinal de bloqueio (praia), passe que chegou ao levantador
@@ -1487,7 +1711,9 @@ func _hud(h: Hud) -> void:
 	if t < 45.0 or ring_lab == "LEVANTE":
 		var s := "{dir} mira  ·  {a} saque seguro  {x} viagem (forte, erra mais)  {y} flutuante"
 		match ring_lab:
-			"PASSE", "DEFESA": s = "{a} na hora em que a bola chega  ·  {dir} corre"
+			"FORA": s = "Deixe a bola sair sem tocar"
+			"PASSE", "DEFESA", "PEIXINHO":
+				s = "Segure {a} para defender ou toque na hora certa  ·  {dir} corre" if dif == 0 else "{a} na hora em que a bola chega  ·  {dir} corre"
 			"LEVANTE": s = "{left} ponta  {up} meio  {right} saída  {down} pipe  + {a}   {y} china   {x} bola alta   {b} de segunda" if not beach else "{a} levanta ({dir} contra o vento corrige)  ·  {b} larga de segunda"
 			"ATAQUE": s = "{dir} mira  ·  {a} cortada  {x} pancada  {b} largada  {y} por cima"
 			"BLOQUEIO": s = "{a} salta no bloqueio  ·  {left} {right} ajusta"

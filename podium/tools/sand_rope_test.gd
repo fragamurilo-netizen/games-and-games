@@ -65,7 +65,35 @@ func _sand() -> void:
 	check(Array(bed.h).max() < 0.051 and Array(bed.h).min() > -0.136, "altura limitada")
 	bed.rake()
 	check(Array(bed.h).max() == 0.0 and Array(bed.h).min() == 0.0, "nivelamento entre tentativas")
+	p.y = 0.3
+	bed.hoof(2, p, Vector3.BACK, 8.0)
+	check(bed.grains.count == 0, "casco no ar")
+	p.y = 0.04
+	bed.hoof(2, p, Vector3.BACK, 8.0)
+	n = bed.grains.count
+	check(n > 0 and bed.surface(p) < -0.05, "casco no chão")
+	bed.hoof(2, p, Vector3.BACK, 8.0)
+	check(bed.grains.count == n, "um impulso por apoio")
+	var total := _volume(bed.h)
+	before = bed.h.duplicate()
+	for i in 15:
+		bed._settle(1.0 / 60.0)
+	check(bed.h != before and absf(total - _volume(bed.h)) < 0.00001, "a crista desce sem perder volume")
+	bed.rake()
+	bed.terrain = func(x: float, z: float) -> float: return 2.0 + x * 0.1 + z * 0.13
+	bed.bunker_hit(Vector3.ZERO, Vector3(12, 9, 0), true)
+	check(bed.surface(Vector3.ZERO) < 1.99 and bed.grains._p[0].y > 2.0, "tacada acompanha a altura do bunker")
+	for i in 120:
+		bed.track([], 1./60.)
+	check(bed.grains.count == 0, "assentamento na encosta")
 	w.free()
+
+
+func _volume(heights: PackedFloat32Array) -> float:
+	var sum := 0.0
+	for y in heights:
+		sum += y
+	return sum
 
 
 func _ring(hz: int) -> void:

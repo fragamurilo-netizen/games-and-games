@@ -260,10 +260,13 @@ float gomo(float x, float c, float r) {
 	return exp(-d * d);
 }
 
-float musculo(vec4 a, vec4 b) {
+// x é o relevo. y é o deslizamento longitudinal do ventre muscular.
+// O impulso já vem filtrado da velocidade de cada junta, também no replay.
+vec2 musculo(vec4 a, vec4 b) {
 	if (massa <= 0.0 || a.w > 0.4 || abs(b.w) > 0.3) {
-		return 0.0;
+		return vec2(0.0);
 	}
+	float glide = 0.0;
 	bool esq = a.x > 0.0;
 	float h = 0.0;
 	float shoulder = esq ? carga.x : carga.y;
@@ -284,7 +287,16 @@ float musculo(vec4 a, vec4 b) {
 		h += (0.27 * pull + 0.14 * carga.z) * gomo(u, 0.616, 0.084);
 		h += grip * (0.15 + 0.29 * f) * gomo(u, 0.694 - 0.025 * d, 0.103);
 		h += (0.54 * shoulder + 0.12 * carga.z) * gomo(u, 0.082, 0.101);
-		h *= volume.x * smoothstep(0.43, 0.86, a.z);
+		// Braquiorradial e extensores aparecem em pontos opostos ao fechar a mão.
+		h += grip*(1.0-f)*0.21*gomo(u,0.618+0.027*d,0.064);
+		h += pull*0.16*gomo(u,0.383-0.041*d,0.074);
+		float arm_weight = volume.x * smoothstep(0.43, 0.86, a.z);
+		h *= arm_weight;
+		// O bíceps acompanha a flexão e o tríceps puxa na volta.
+		// A máscara zera antes do cotovelo e do punho.
+		float arm_pull = mix(-0.15, 0.24, f) * gomo(u, 0.266, 0.108);
+		float forearm = (0.05 + 0.055 * grip) * gomo(u, 0.665, 0.095);
+		glide = rate * arm_weight * apoio_muscular.x * (arm_pull + forearm);
 	} else if (b.y > 0.0) {
 		float v = b.y;
 		float z = a.y - (v < 0.5 ? mix(eixo_perna.x, eixo_perna.y, v * 2.0) : mix(eixo_perna.y, eixo_perna.z, v * 2.0 - 1.0));
@@ -303,12 +315,22 @@ float musculo(vec4 a, vec4 b) {
 		float calf = max(0.64 * d, pe) + 0.37 * support;
 		h += (1.0 - f) * calf * volume.w * gomo(v, 0.663 - 0.028 * pe, 0.091);
 		h += (1.0 - f) * 0.28 * support * volume.w * gomo(v, 0.776, 0.086);
+		// O apoio desloca o volume proximal. A cabeça lateral do quadríceps
+		// sobe durante a extensão e a canela tensiona na fase de balanço.
+		h += (1.0-f)*volume.z*(0.39*support+0.24*drive)*gomo(v,0.103+0.035*d,0.104);
+		h += f*volume.y*max(-rate,0.0)*0.23*gomo(v,0.34+0.033*d,0.063);
+		h += f*0.15*max(0.0,1.0-pe)*d*gomo(v,0.687,0.117);
 		h *= smoothstep(0.0, 0.098, v);
+		// Na extensão o volume anterior sobe. Na flexão o grupo
+		// posterior encurta e a panturrilha responde à saída do pé.
+		float thigh_pull = mix(0.21 * volume.z, -0.245 * volume.y, f) * gomo(v, 0.248, 0.11);
+		float calf_pull = (0.17 * support + 0.08 * rate) * volume.w * (1.0 - f) * gomo(v, 0.655, 0.09);
+		glide = apoio_muscular.y * (rate * thigh_pull + calf_pull);
 	} else {
 		// A lateral da caixa torácica acompanha o esforço dos braços.
 		h = (0.17 * shoulder + 0.12 * carga.z) * gomo(abs(a.x), 0.74, 0.19) * gomo(b.z, 0.68, 0.15);
 	}
-	return clamp(h, 0.0, 1.20);
+	return vec2(clamp(h, 0.0, 1.20), clamp(glide, -0.22, 0.22));
 }
 
 #ifdef CLOTH
@@ -328,14 +350,25 @@ void vertex() {
 		NORMAL = texelFetch(cloth_tex, vc + ivec2(0, cloth_rows), 0).xyz;
 	}
 #endif
-	tensa = musculo(CUSTOM0, CUSTOM1);
+	vec2 flex = musculo(CUSTOM0, CUSTOM1);
+	tensa = flex.x;
 	VERTEX += NORMAL * (tensa * massa);
+	// Mesma translação nos dois materiais, limitada a dois milímetros.
+	VERTEX.y += flex.y * min(massa, 0.009);
 	// Deslocamento comum, de poucos milímetros, ancorado à anatomia em
 	// repouso. Tecido e pele seguem o mesmo vetor, sem inflar a superfície.
 	if (massa > 0.0 && CUSTOM0.w < 0.2 && CUSTOM0.z < 0.6 && abs(CUSTOM1.w) < 0.10) {
 		float fade = (1.0 - smoothstep(0.10, 0.60, CUSTOM0.z)) * (1.0 - smoothstep(0.0, 0.20, CUSTOM0.w));
 		float upper = gomo(CUSTOM1.z, 0.67, 0.214) * apoio_muscular.x;
 		float lower = gomo(CUSTOM1.z, 0.085, 0.197) * apoio_muscular.y;
+		// A contração estabiliza o lado ativo. O centro do tronco
+		// responde menos que a lateral durante uma mudança de direção.
+		float side_mix = smoothstep(-0.26, 0.26, CUSTOM0.x);
+		float brace_arm = mix(carga.y, carga.x, side_mix);
+		float brace_leg = mix(pegada.w, pegada.z, side_mix);
+		float side_weight = 0.77 + 0.23 * smoothstep(0.06, 0.62, abs(CUSTOM0.x));
+		upper *= side_weight * (1.0 - 0.22 * brace_arm);
+		lower *= side_weight * (1.0 - 0.18 * brace_leg);
 		VERTEX.xy += fade * (inercia_corpo.xy * upper + inercia_corpo.zw * lower);
 	}
 #ifdef CLOTH

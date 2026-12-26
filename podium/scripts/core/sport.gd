@@ -19,6 +19,8 @@ var dif := 1                       # 0 fácil, 1 normal, 2 difícil
 var rng := RandomNumberGenerator.new()
 var cam: TvCam
 var rain := 0.0
+const Padding = preload("res://scripts/venue/mat_contact.gd")
+var cushion: Padding
 var _soaked := -1.0
 var crowd_event := Vector4(0, -1, 0, 0)
 var hud: Hud
@@ -275,6 +277,8 @@ func step(dt: float) -> void:
 		if a.visible:
 			a.tick(dt)
 	_after_pose(dt)
+	if cushion != null:
+		cushion.step(ath,dt)
 	if TvCam.mode == TvCam.FIRST:
 		cam.step(dt)
 	cine.record(dt)

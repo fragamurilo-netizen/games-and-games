@@ -230,7 +230,7 @@ func _gym() -> void:
 func _floor_carpet(parent: Node3D, c: Vector3, col: Color, half_line: float) -> void:
 	var b := Build.new()
 	b.color(col.darkened(0.25), 0.9)
-	b.box(c + Vector3(0, 0.05, 0), Vector3(14, 0.1, 14))
+	b.box(c + Vector3(0, 0.04, 0), Vector3(14, 0.08, 14))
 	parent.add_child(b.node())
 	Stage.ground(parent, "lona", Vector2(13.9, 13.9), c + Vector3(0, 0.102, 0), {"col": col, "col2": col.darkened(0.05)})
 	var l := Stage.lines(parent, [["r", -half_line, -half_line, half_line, half_line]], 0.05, Color.WHITE, 0.108)
@@ -447,10 +447,10 @@ func _intro_cam(u: float) -> void:
 
 
 func _play() -> void:
-	if kind == "solo" and GymPerf.masc:
-		pass                           # o solo masculino é sem música
+	if kind == "solo":
+		Sfx.music("")  # A música começa no primeiro movimento da série feminina.
 	else:
-		Sfx.music({"solo": "samba", "fita": "valsa", "nado": "valsa", "trave": "tensao", "barra": "tensao", "paralelas": "tensao"}[kind], 0.8)
+		Sfx.music({"fita": "valsa", "nado": "valsa", "trave": "tensao", "barra": "tensao", "paralelas": "tensao"}[kind], 0.8)
 	mode = "monta"
 	mt = 0.0
 	_board()
@@ -515,6 +515,8 @@ func _monta(dt: float) -> void:
 
 
 func _start_serie() -> void:
+	if kind == "solo" and not GymPerf.masc:
+		Sfx.music("giro",0.84)
 	if rv_v != null:
 		if not rivals.has(rv):
 			rv_v.p.run_ai()

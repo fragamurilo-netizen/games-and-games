@@ -109,7 +109,12 @@ void sky() {
 		cc = mix(hz, cc, exp(-dist / 24.0));
 		c = mix(c, cc, t.a * smoothstep(0.0, 0.012, el));
 		if (!AT_CUBEMAP_PASS && noite < 0.5) {
-			c += LIGHT0_COLOR * smoothstep(0.99990, 0.99997, ch) * 60.0 * (1.0 - t.a);
+			// Raio angular de 0,266 grau, halo de aerossóis e borda mais quente no poente.
+			float radius = sqrt(max(0.0,2.0-2.0*ch));
+			float disk = 1.0-smoothstep(0.00365,0.00564,radius);
+			float extinction = smoothstep(0.004,0.065,sd.y);
+			vec3 sun_light = LIGHT0_COLOR*mix(vec3(1.0,0.53,0.22),vec3(1.0),smoothstep(0.,0.32,sd.y));
+			c += sun_light*(disk*84.0+0.79/(1.0+radius*radius*645.0))*extinction*(1.0-t.a);
 			c += sol_cor * (pow(ch, 1800.0) * 3.0 + pow(ch, 90.0) * 0.10) * (1.0 - t.a * 0.6);
 		}
 	} else {

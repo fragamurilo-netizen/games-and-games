@@ -64,6 +64,7 @@ var keys_loop := false
 var layers: Dictionary = {}        # osso -> Vector3 (graus) somado ao giro local
 var hip_offset := Vector3.ZERO     # metros, somado ao quadril
 var hip_turn := Quaternion.IDENTITY
+var _floor_motion := false
 var ik: Dictionary = {}            # "mao_e","mao_d","pe_e","pe_d" -> {pos, w, polo, dedos, palma} em espaço do atleta
 var portrait_look: Variant = null
 var _glance: Athlete
@@ -597,6 +598,7 @@ func _surface_motion(dt: float) -> void:
 
 
 func _step(dt: float) -> void:
+	_floor_motion = false
 	if mode == 4 or not _rise.is_empty():
 		_fall_q.assign(pose.q)
 	match mode:
@@ -703,7 +705,7 @@ func _carry(dt: float) -> void:
 				_tmp.hip = Vector3(0, _tmp.hip.y, 0)
 				now.hip = Vector3(0, now.hip.y, 0)
 		inertia.start(pose, now, _tmp, dt, _snap_len)
-	elif (mode == 1 or mode == 2) and not inertia.on and inertia.jolt(pose, dt):
+	elif (mode == 1 or mode == 2) and not _floor_motion and not inertia.on and inertia.jolt(pose, dt):
 		inertia.start(pose, null, null, dt, 0.16)
 	_snap_len = -1.0
 	if inertia.on:
@@ -2034,6 +2036,101 @@ func _nudge(a: int, goal: Vector3, Q: Array[Quaternion], P: PackedVector3Array) 
 	pose.q[c] = Q[b].inverse() * Q[c]
 
 
+## Pernas em mergulho e recuperação. O joelho flexiona em um só plano.
+## Calcula o ângulo da canela pela altura do pé, sem inverter a sola ao
+## passar pela vertical. O chão restringe o joelho, o calcanhar e os dedos.
+func _floor_leg(p: Pose, side: int, key: Vector3) -> void:
+	var leg := Bn.COXA_E if side == 0 else Bn.COXA_D
+	var toe := Bn.DEDOS_PE_E if side == 0 else Bn.DEDOS_PE_D
+	var ra: Vector3 = gp[leg + 1] - gp[leg]
+	var rb: Vector3 = gp[leg + 2] - gp[leg + 1]
+	var u := hip_h / 0.95
+	var hip: float = p.hip.y * hip_h + (p.q[0] * (gp[leg] - gp[0])).y
+	var lower := acos(clampf((hip - 0.076 * u) / ra.length(), 0.0, 1.0))
+	var thigh := deg_to_rad(key.x)
+	if absf(thigh) < lower:
+		thigh = -lower if thigh < 0.0 else lower
+	var knee: float = hip - ra.length() * cos(thigh)
+	var stretch := clampf(key.z, 0.0, 1.0)
+	var yaw := (1.0 if side == 0 else -1.0) * lerpf(0.085, -0.095, stretch)
+	var align := Quaternion(Vector3.UP, yaw)
+	var upper := align * Quaternion(Vector3.RIGHT, thigh) * Quaternion(ra.normalized(), Vector3.DOWN)
+	var heel := Vector3(0.0, -(gp[leg + 2] as Vector3).y, -0.048 * u)
+	var tip := (gp[toe] as Vector3) - (gp[leg + 2] as Vector3) + Vector3(0, -0.019, 0.067) * u
+	var height := key.y * u
+	var shin: Quaternion
+	var foot: Quaternion
+	for i in 4:
+		var angle := acos(clampf((knee - height) / rb.length(), -1.0, 1.0))
+		angle = clampf(angle, thigh + 0.065, thigh + 2.44)
+		shin = align * Quaternion(Vector3.RIGHT, angle) * Quaternion(rb.normalized(), Vector3.DOWN)
+		var pitch := lerpf(maxf(-angle, -0.49), 0.89, stretch)
+		foot = align * Quaternion(Vector3.RIGHT, angle + pitch)
+		var needed := 0.005 * u - minf((foot * tip).y, (foot * heel).y)
+		if needed <= height + 0.0005:
+			break
+		height = needed
+	p.q[leg] = p.q[0].inverse() * upper
+	p.q[leg + 1] = upper.inverse() * shin
+	p.q[leg + 2] = shin.inverse() * foot
+
+
+## Flexão e desvio do punho são independentes. A pronação é resolvida
+## no antebraço antes de limitar o giro restante.
+static func _wrist(q: Quaternion, fist := false) -> Quaternion:
+	var v := q.get_euler()
+	var arc := Vector2(v.x / 0.52, v.z / 1.13).limit_length(0.37 if fist else 1.0)
+	return Quaternion.from_euler(Vector3(arc.x * 0.52, clampf(v.y, -0.32, 0.32), arc.y * 1.13))
+
+
+## Ajuste depois que os dois lutadores já assumiram suas poses. Inclui a
+## distância entre o pulso e a superfície da luva ou a palma. O contato
+## não alonga os ossos e nunca dispara um segundo passo de animação.
+func hand_contact(side: int, target: Vector3, elbow_dir: Vector3, palm_dir: Vector3, weight: float, glove := false) -> void:
+	if weight <= 0.001 or not target.is_finite():
+		return
+	var left := side == 0
+	var arm := Bn.BRACO_E if left else Bn.BRACO_D
+	var wrist := arm + 2
+	var middle: Vector3 = gp[Bn.finger(1 if left else -1, 2, 0)] - gp[wrist]
+	var depth := middle.length() * 0.9
+	var offset := 0.03
+	if glove:
+		# Mesmo acolchoamento e escala de Gear.boxing_pair().
+		depth = middle.length() * 0.86 + 0.088 * clampf(middle.length() / 0.11, 0.92, 1.13)
+		offset = 0.0
+	var inv := global_transform.affine_inverse()
+	var normal := (inv.basis * palm_dir).normalized()
+	var f := fk(sk.get_bone_pose_position(0), sk.get_bone_pose_rotation(0))
+	var origin: Vector3 = f.P[arm]
+	var to := inv * target - normal * offset - origin
+	var l1 := (gp[arm + 1] as Vector3).distance_to(gp[arm])
+	var l2 := (gp[wrist] as Vector3).distance_to(gp[arm + 1]) + depth
+	var dist := clampf(to.length(), absf(l1 - l2) + 0.02, l1 + l2 - 0.004)
+	var dir := to.normalized()
+	var pole := (inv.basis * elbow_dir).slide(dir).normalized()
+	var reach := (l1 * l1 + dist * dist - l2 * l2) / (2.0 * dist)
+	var joint := dir * reach + pole * sqrt(maxf(0.0, l1 * l1 - reach * reach))
+	var forward := (dir * dist - joint).normalized()
+	var goal := {"pos": origin + dir * dist - forward * depth, "polo": joint,
+		"dedos": forward, "palma": normal, "bounded": true, "palma_no_alvo": false}
+	if glove:
+		goal["luva"] = true
+	var start := [pose.q[arm], pose.q[arm + 1], pose.q[wrist]]
+	_limb(arm, goal, 1.0, f.Q, f.P, true, left)
+	if not glove:
+		# A trava do punho pode deslocar a palma em relação à manga.
+		# Corrige apenas a posição do pulso, mantendo a mesma trava.
+		var palm_at: Vector3 = f.P[wrist] + f.Q[wrist] * palm_local(side)
+		var correction := (inv * target - palm_at).limit_length(0.05)
+		if correction.length_squared() > 0.000025:
+			goal["pos"] = f.P[wrist] + correction
+			_limb(arm, goal, 1.0, f.Q, f.P, true, left)
+	for i in 3:
+		pose.q[arm + i] = (start[i] as Quaternion).slerp(pose.q[arm + i], weight)
+		sk.set_bone_pose_rotation(arm + i, pose.q[arm + i])
+
+
 ## Dois ossos até o alvo. Dobra: cotovelo e joelho com o eixo certo do corpo.
 func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVector3Array, arm: bool, left: bool) -> void:
 	var b := a + 1
@@ -2101,12 +2198,23 @@ func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVecto
 	var q1 := (_basis_from(d1, h) * _basis_from(ra, h0).transposed()).get_rotation_quaternion()
 	var q2 := (_basis_from(d2, h) * _basis_from(rb, h0).transposed()).get_rotation_quaternion()
 	if has_hand and arm:
-		# metade do giro da mão acontece no antebraço
+		# Distribui o giro da mão entre o antebraço e o pulso.
 		var rel := q2.inverse() * hand_q
 		var ax := rb.normalized()
 		var tw := 2.0 * atan2(Vector3(rel.x, rel.y, rel.z).dot(ax), rel.w)
 		tw = wrapf(tw, -PI, PI)
-		q2 = q2 * Quaternion(ax, tw * 0.5)
+		var pronation := clampf(tw * 0.87, -1.48, 1.48) if g.has("bounded") else tw * 0.5
+		q2 = q2 * Quaternion(ax, pronation)
+		if g.has("bounded"):
+			hand_q = q2 * _wrist(q2.inverse() * hand_q, g.has("luva"))
+	elif has_hand and g.has("bounded"):
+		# O pé aponta na direção pedida, mas a sola acompanha a canela.
+		# O eixo vertical da arena fica ambíguo quando os dedos apontam
+		# para baixo no salto, provocando uma inversão de meia volta.
+		var toes := q2.inverse() * (g["dedos"] as Vector3).normalized()
+		var flex := clampf(atan2(-toes.y, toes.z), -0.49, 0.89)
+		var turn := clampf(asin(clampf(toes.x, -1.0, 1.0)), -0.19, 0.19)
+		hand_q = q2 * Quaternion(Vector3.UP, turn) * Quaternion(Vector3.RIGHT, flex)
 	pose.q[a] = Q[par].inverse() * q1
 	pose.q[b] = q1.inverse() * q2
 	if has_hand:
@@ -2159,12 +2267,16 @@ func solve_rig(r: Dictionary, p: Pose) -> void:
 			p.q[bi] = Quaternion(Vector3(0, 0, 1), deg_to_rad(an.y * side[4])) * Quaternion(Vector3(1, 0, 0), deg_to_rad(-an.x)) * Quaternion(Vector3(0, 1, 0), deg_to_rad(an.z * side[4]))
 			p.q[bi + 1] = Quaternion(Vector3(1, 0, 0), deg_to_rad(float(r.get(side[2], 5.0))))
 			p.q[bi + 2] = Quaternion(Vector3(1, 0, 0), deg_to_rad(float(r.get("a" + str(side[1])[1] + "k", 0.0))))
+	if r.has("leg_l") and r.has("leg_r"):
+		_floor_motion = true
+		_floor_leg(p, 0, r["leg_l"])
+		_floor_leg(p, 1, r["leg_r"])
 	var keep := pose
 	pose = p
 	var goals := {}
 	for g: Array in [["hl", "mao_e"], ["hr", "mao_d"], ["fl", "pe_e"], ["fr", "pe_d"]]:
 		var k: String = g[0]
-		if not r.has(k):
+		if not r.has(k) or (k[0] == "f" and r.has("leg_l")):
 			continue
 		var t := {"pos": r[k], "w": 1.0}
 		if r.has(k + "p"):
@@ -2177,6 +2289,8 @@ func solve_rig(r: Dictionary, p: Pose) -> void:
 			t["palma_no_alvo"] = false
 		else:
 			t["dedos"] = Vector3(0, 0, 1)
+		if r.has("bounded"):
+			t["bounded"] = true
 		goals[g[1]] = t
 	if not goals.is_empty():
 		var f := fk(p.hip * hip_h, p.q[0])

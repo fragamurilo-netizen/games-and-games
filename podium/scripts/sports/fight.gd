@@ -586,7 +586,7 @@ func _step_f(i: int, dt: float) -> void:
 			var high := _high(f, m)
 			var tgt := op.bone_pos(4) + Vector3(0, 0.08, 0) if high else op.bone_pos(2)
 			tgt -= u * (0.13 if str(m["l"]).begins_with("mao") else 0.18)
-			if dist < float(m["reach"]) + 0.25 and str(m["l"]).begins_with("mao"):
+			if tkd and dist < float(m["reach"]) + 0.25 and str(m["l"]).begins_with("mao"):
 				a.ik = {m["l"]: {"pos": a.to_local(tgt), "w": smoothstep(0, 1, w)}}
 			# o soco sai do quadril: o tronco gira para o lado do braço que bate e volta (só a pose)
 			var tw := 0.0
@@ -686,6 +686,55 @@ func _sep() -> void:
 		F[1]["pos"] = (F[1]["pos"] as Vector3) + u * k
 
 
+## Superfície de contato medida no rosto de cada oponente. A esquiva
+## bem-sucedida deixa o golpe seguir a trajetória original do clipe.
+static func _target(a: Athlete, high: bool, kind: String, block: bool) -> Vector3:
+	var marks: Dictionary = a.body["L"]
+	var scale := a.height() / 1.75
+	var at := a.bone_xf(Athlete.Bn.CABECA if high else Athlete.Bn.PEITO)
+	var p := Vector3(0, -0.053, float(marks["chest"])) * scale
+	if high:
+		p = (marks["mouth"] as Vector3) - (marks["head"] as Vector3)
+		p.y += (0.028 if kind == "reto" else -0.018) * scale
+		p.z += 0.022 * scale
+		if kind == "gancho":
+			p.x -= 0.057 * scale
+			p.z -= 0.025 * scale
+	if block:
+		p.z += 0.125 * scale
+	return at * p
+
+
+func _after_pose(_dt: float) -> void:
+	if tkd or st != "luta" or F.size() != 2:
+		return
+	for i in 2:
+		var f: Dictionary = F[i]
+		if f["st"] != "golpe":
+			continue
+		var o: Dictionary = F[1 - i]
+		var m: Dictionary = AT[f["k"]]
+		var dt := float(f["t"]) * float(f.get("sp", 1.0)) - Clips.peak(m["c"], m["l"])
+		var weight := 1.0 - smoothstep(0.021, 0.17, absf(dt))
+		if weight <= 0.0 or f["hit"] and int(f["landed"]) < 0:
+			continue
+		if not f["hit"] and o["st"] == "esquiva" and float(o["esq"]) > 0.0:
+			if _evades(o["dk"], m["kind"], f["low"], int(o["rope"])):
+				continue
+		var a: Athlete = f["a"]
+		var b: Athlete = o["a"]
+		if a.position.distance_to(b.position) > float(m["reach"]) + 0.05:
+			continue
+		var left := str(m["l"]) == "mao_e"
+		var forward := (b.position - a.position).normalized()
+		var outside := Vector3.UP.cross(forward) * (1.0 if left else -1.0)
+		var block: bool = int(f["landed"]) == 0 if f["hit"] else o["gd"] and bool(o["gl"]) == bool(f["low"])
+		var target := _target(b, not f["low"], m["kind"], block)
+		var elbow := Vector3.DOWN + outside * (1.7 if m["kind"] == "gancho" else 0.52)
+		var palm := -outside + Vector3.DOWN * (1.3 if m["kind"] == "reto" else 0.12)
+		a.hand_contact(0 if left else 1, target, elbow, palm, weight, true)
+
+
 func _impact(i: int, m: Dictionary, dist: float) -> void:
 	var f: Dictionary = F[i]
 	var o: Dictionary = F[1 - i]
@@ -736,6 +785,9 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 	elif blocked:
 		pw *= 0.2
 		o["sta"] = maxf(0.0, float(o["sta"]) - 4.0 - float(m["dmg"]) * 0.5)
+	# Distingue a luva que encontra a defesa (0) do golpe no ar (-1).
+	if blocked and not tkd:
+		f["landed"] = 0
 	var full := not blocked
 	# taekwondo: o colete eletrônico só marca chute com força; sem fôlego o chute não registra
 	if tkd and full and float(f["sta"]) < 12.0 and str(m["l"]).begins_with("pe"):
@@ -743,7 +795,7 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		if i == 0:
 			hud.pop("SEM FORÇA: NÃO MARCOU", Hud.CORAL)
 	Sfx.play("soco", 0.9 if full else 0.4, rng.randf_range(0.9, 1.15) * (0.85 if float(m["dmg"]) > 8 else 1.0))
-	Fx.at(fx, hp)
+	Fx.at(fx, hp if tkd else _target(oa, high, m["kind"], blocked))
 	if tkd:
 		if full:
 			var g := int(m["pts"]) + (1 if f["up"] else 0)

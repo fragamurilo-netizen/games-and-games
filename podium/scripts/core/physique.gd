@@ -125,6 +125,34 @@ static func training(key: String) -> Vector4:
 	return Vector4.ZERO
 
 
+## Distribuição de volume por grupo muscular, como fração da seção de
+## repouso. Ordem: extensores de quadril, quadríceps, panturrilha e
+## antebraço. A chave de prova distingue treinos dentro do mesmo esporte.
+static func muscle_load(key: String) -> Vector4:
+	match key:
+		"atletismo", "barreiras": return Vector4(0.021, 0.012, 0.026, 0.0)
+		"saltos_pista", "altura": return Vector4(0.014, 0.007, 0.024, 0.0)
+		"meio_fundo", "triatlo": return Vector4(0.003, -0.006, 0.013, 0.0)
+		"maratona": return Vector4(-0.017, -0.019, -0.015, -0.014)
+		"peso": return Vector4(0.018, 0.024, 0.008, 0.026)
+		"arremesso", "dardo": return Vector4(0.013, 0.010, 0.004, 0.025)
+		"keirin", "bmx": return Vector4(0.015, 0.029, 0.020, 0.008)
+		"ciclismo": return Vector4(0.001, 0.025, 0.016, -0.009)
+		"volei_praia": return Vector4(0.019, 0.018, 0.030, 0.002)
+		"volei", "basquete", "basquete3": return Vector4(0.006, 0.011, 0.022, 0.003)
+		"futebol", "hoquei", "skate": return Vector4(0.011, 0.017, 0.022, -0.009)
+		"taekwondo", "esgrima": return Vector4(0.005, 0.017, 0.016, 0.006)
+		"judo", "luta", "rugby": return Vector4(0.013, 0.012, 0.008, 0.034)
+		"boxe", "handebol", "beisebol", "softbol", "cricket": return Vector4(0.002, 0.001, 0.010, 0.025)
+		"ginastica", "saltos", "trampolim": return Vector4(0.005, 0.012, 0.019, 0.016)
+		"natacao", "aguas", "polo": return Vector4(0.0, -0.006, -0.012, 0.014)
+		"remo": return Vector4(0.009, 0.018, -0.005, 0.032)
+		"canoagem", "slalom", "vela", "surfe": return Vector4(0.0, 0.001, 0.004, 0.032)
+		"escalada": return Vector4(-0.004, -0.004, 0.005, 0.060)
+		"tenis", "mesa", "squash", "badminton": return Vector4(0.003, 0.004, 0.012, 0.032)
+	return Vector4.ZERO
+
+
 const WEIGHT_CLASSES := {
 	"peso_m":94, "peso_f":69, "boxe_m":80, "boxe_f":60, "tkd_m":68,
 	"tkd":57, "judo_m":90, "judo_f":57, "luta":86, "luta_f":62,

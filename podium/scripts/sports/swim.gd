@@ -715,7 +715,7 @@ func _swim(i: int, dt: float) -> void:
 	if state == "fora":
 		return
 	if r["mode"] == "sub" and before == "voo":
-		Fx.at(fx[i], Vector3(_x(float(r["s"])), Y, _lane_z(i)))
+		Fx.at(fx[i], Vector3(_x(float(r["s"]))-0.10,Y,_lane_z(i)))
 		if mine or absi(int(r["lane"]) - int(run[me]["lane"])) == 1:
 			Sfx.play("mergulho", 0.7 if mine else 0.3)
 		if mine:
@@ -915,6 +915,15 @@ func _touch(i: int) -> void:
 	a.set_rig({"hip": Vector3(0, -0.72, 0), "rot": Vector3(-6, 0, 0), "al": Vector3(20, 70, 0), "el": 40.0, "ar": Vector3(150 if pos == 1 else 20, 20 if pos == 1 else 70, 0), "er": 15.0 if pos == 1 else 40.0, "tl": Vector3(30, 6, 0), "kl": 40.0, "tr": Vector3(10, 6, 0), "kr": 30.0}, 0.4)
 
 
+## A posição do quadril é balística no voo. A ponta dos dedos fura a
+## superfície antes do quadril, seguida pelo tronco e pelos pés.
+const FLIGHT_TIME := 0.62
+static func entry_height(u: float, hips: float, back: bool) -> float:
+	var start := 0.15 if back else 0.76+hips*0.69
+	var end := Y-0.22
+	return lerpf(start,end,u)+0.5*9.81*FLIGHT_TIME*FLIGHT_TIME*u*(1.0-u)
+
+
 func _dive_anim(i: int) -> void:
 	if not Sport.draw_anim:
 		return
@@ -926,8 +935,10 @@ func _dive_anim(i: int) -> void:
 		a.rotation.y = PI / 2
 	else:
 		a.play_keys([[0.0, {"rot": Vector3(72, 0, 0), "spine": Vector3(5, 0, 0), "al": Vector3(110, 10, 0), "ar": Vector3(110, 10, 0), "tl": Vector3(50, 3, 0), "kl": 60.0, "tr": Vector3(10, 3, 0), "kr": 40.0}],
+			[0.13, {"rot":Vector3(69,0,0),"spine":Vector3(-7,0,0),"head":Vector3(7,0,0),"al":Vector3(161,7,0),"ar":Vector3(161,7,0),"tl":Vector3(23,3,0),"kl":25.0,"tr":Vector3(-7,3,0),"kr":13.0}],
 			[0.28, {"rot": Vector3(86, 0, 0), "spine": Vector3(-6, 0, 0), "head": Vector3(10, 0, 0), "al": Vector3(176, 2, 0), "ar": Vector3(176, 2, 0), "tl": Vector3(0, 2, 0), "kl": 6.0, "tr": Vector3(-8, 2, 0), "kr": 10.0}],
-			[0.62, {"rot": Vector3(118, 0, 0), "spine": Vector3(6, 0, 0), "head": Vector3(12, 0, 0), "al": Vector3(178, -6, 0), "ar": Vector3(178, -6, 0), "tl": Vector3(2, 1, 0), "kl": 4.0, "tr": Vector3(2, 1, 0), "kr": 4.0}]], {"blend": 0.08})
+			[0.48, {"rot":Vector3(113,0,0),"spine":Vector3(4,0,0),"head":Vector3(4,0,0),"al":Vector3(178,-5,0),"ar":Vector3(178,-5,0),"tl":Vector3(4,1,0),"kl":5.0,"tr":Vector3(4,1,0),"kr":5.0}],
+			[0.62, {"rot": Vector3(117, 0, 0), "spine": Vector3(-4, 0, 0), "head": Vector3(2, 0, 0), "al": Vector3(178, -6, 0), "ar": Vector3(178, -6, 0), "tl": Vector3(2, 1, 0), "kl": 4.0, "tr": Vector3(2, 1, 0), "kr": 4.0}]], {"blend": 0.08})
 
 
 # ------------------------------------------------------------------ desenho
@@ -945,9 +956,8 @@ func _place(i: int) -> void:
 	match r["mode"]:
 		"voo":
 			var u := clampf(float(r["mt"]) / 0.62, 0, 1)
-			var h0 := 0.76 + a.hip_h * 0.85 if strokes[0] != "costas" else 0.15
-			var y := lerpf(h0, Y - 0.35, u) + (1.4 if strokes[0] != "costas" else 2.2) * u * (1 - u) * 0.75
-			a.position = Vector3(x - 0.3, y - a.hip_h, z)
+			var y := entry_height(u,a.hip_h,strokes[0]=="costas")
+			a.position = Vector3(x-0.30*(1.0-smoothstep(0.0,0.78,u)),y-a.hip_h,z)
 		"sub":
 			var mt := float(r["mt"])
 			var d := float(r["s"]) - lap * 50.0
@@ -1016,6 +1026,11 @@ func _wakes(dt: float) -> void:
 		var dr := _dir(int(r["lap"]))
 		var p := Vector3(_x(float(r["s"])), Y, _lane_z(i))
 		var era: String = r["era"]
+		if r["mode"] == "voo" and not r.has("punho"):
+			var hands := (ath[i].palm(0)+ath[i].palm(1))*0.5
+			if float(r.mt)>0.32 and hands.y<=Y+0.02:
+				r["punho"] = true
+				water.bate(Vector3(hands.x,Y,p.z),0.46,0.13)
 		if r["mode"] == "nado":
 			water.nadador(p, Vector3(dr * float(r["v"]), 0, 0))
 			# duas entradas de mão por ciclo no livre e nas costas, uma nos outros
@@ -1025,7 +1040,7 @@ func _wakes(dt: float) -> void:
 				water.bracada(p + Vector3(dr * 0.75, 0, 0.22 * (1 if n % 2 else -1)))
 		if era != r["mode"]:
 			if era == "voo":
-				water.bate(p, 1.5, 0.45)
+				water.bate(p,lerpf(1.66,0.98,float(r.dive)),0.37)
 			elif r["mode"] == "vira":
 				water.bate(p, 0.8)
 			elif r["mode"] == "fim":

@@ -39,6 +39,7 @@ const STYLE_M := ["moicano", "cortina", "mullet", "crespo_fade", "halo", "repica
 const STYLE_F := ["coques_duplos", "trancas_duplas", "rabos_duplos", "repicado", "surf", "nago_longo", "halo", "mullet"]
 const STREET_M := ["mullet", "mullet", "nago_longo", "repicado", "surf", "cortina", "crespo_fade", "moicano"]
 const STREET_F := ["trancas_duplas", "rabos_duplos", "repicado", "surf", "nago_longo", "mullet", "tranca2"]
+const REDHEADS := ["#813725", "#a84a22", "#bc5126", "#c86d33", "#dc8a48", "#d49968"]
 const HIGHLIGHTS := ["#bf804a", "#d7ad76", "#bb6137", "#dfcda7", "#d3cbce"]
 const DYE := ["#d6809b", "#965ca0", "#457da6", "#57a598", "#9f324d"]
 
@@ -123,26 +124,42 @@ static func _build(sem: int, kind: String, sport: String, key: String, female: b
 	var balance := clampf(r.randfn(0.0, 0.9), -1.8, 1.8)
 	var upper := clampf(training.x + 0.35 * power + 0.30 * balance, -0.65, 1.35)
 	var lower := clampf(training.y + 0.38 * power - 0.29 * balance, -0.6, 1.9)
+	# Sorteio independente: dois atletas igualmente fortes podem ter
+	# comprimentos de segmentos e distribuição de massa bem distintos.
+	var body_rng := RandomNumberGenerator.new()
+	body_rng.seed = sem + 440729
+	var outline := clampf(body_rng.randfn(0.0, 0.72), -1.4, 1.4)
+	var taper := clampf(body_rng.randfn(0.0, 0.70), -1.4, 1.4)
+	var drive := clampf(body_rng.randfn(0.0, 0.68), -1.3, 1.3)
+	var load := Physique.muscle_load(key)
+	# No atletismo, os 100 m e o revezamento usam a chave geral.
+	var explosive := sport in ["volei_praia", "bmx", "futebol"] or key in ["atletismo", "saltos_pista", "barreiras", "keirin"]
+	var posterior := clampf(0.31 * power - 0.33 * balance + 0.49 * drive, -1.0, 1.0)
+	if explosive:
+		lower += 0.10 + 0.10 * posterior
 	if lower > 0.9:
 		lower = 0.9 + 0.55 * tanh((lower - 0.9) / 0.55)
-	genes["ombros"] = clampf(1.15 * float(genes["ombros"]) + 0.31 * frame + 0.55 * upper, -0.85, 1.0)
-	genes["quadril"] = clampf(1.15 * float(genes["quadril"]) + 0.26 * frame + 0.19 * lower, -0.70, 0.80)
-	genes["cintura"] = clampf(float(genes["cintura"]) + 0.30 * frame - 0.16 * upper, -0.70, 0.75)
-	genes["m_bracos"] = clampf(0.78 * upper + r.randfn(0.0, 0.16), -0.48, 1.0)
+	genes["ombros"] = clampf(1.15 * float(genes["ombros"]) + 0.31 * frame + 0.53 * upper + 0.13 * taper, -0.85, 1.0)
+	genes["quadril"] = clampf(1.15 * float(genes["quadril"]) + 0.26 * frame + 0.19 * lower - 0.13 * taper, -0.70, 0.80)
+	genes["cintura"] = clampf(float(genes["cintura"]) + 0.30 * frame - 0.16 * upper - 0.10 * taper, -0.70, 0.75)
+	genes["m_bracos"] = clampf(0.78 * upper + r.randfn(0.0, 0.16), -0.45, 1.0)
 	genes["m_peito"] = clampf(upper * (0.16 if female else 0.49), -0.24, 0.60)
-	genes["gluteo"] = clampf(0.39 * lower + r.randfn(0.0, 0.20), -0.34, 0.70)
-	var legs := clampf(training.w + r.randfn(-0.002 * frame, 0.008), -0.018, 0.018)
+	genes["gluteo"] = clampf(0.36 * lower + 0.14 * posterior + 2.4 * load.x + r.randfn(0.0, 0.20), -0.34, 0.70)
+	var legs := clampf(training.w + 0.0046 * outline + r.randfn(-0.002 * frame, 0.008), -0.018, 0.018)
+	var reserve := 0.056 * frame + r.randfn(0.0, 0.038) + adjust.y
+	var reach := (1.0 if female else 1.015) + training.z + 0.009 * outline + r.randfn(legs * 0.42, 0.021)
+	var thigh := 0.099 * lower + 0.36 * load.y + 0.009 * drive - 0.012 * outline
 	return {
-		"massa": 0.084 * power + adjust.x, "reserva": 0.056 * frame + r.randfn(0.0, 0.038) + adjust.y,
-		"envergadura": clampf((1.0 if female else 1.015) + training.z + r.randfn(legs * 0.42, 0.021), 0.96, 1.085),
-		"pernas": legs, "tibia": r.randf_range(-0.008, 0.008),
-		"coxa": maxf(-0.06, 0.105 * lower - 0.021 * maxf(0.0, lower - 0.90)),
-		"panturrilha": 0.096 * lower + r.randf_range(-0.055, 0.055),
-		"antebraco": 0.071 * upper + (0.035 if sport in ["escalada", "tenis", "remo", "canoagem"] else 0.0),
-		"torax": clampf(0.052 * upper + 0.038 * frame + (0.028 if female else 0.0) + r.randfn(0.0, 0.022), -0.06, 0.115),
-		"abdome": clampf(0.049 * frame - 0.024 * upper + r.randfn(0.0, 0.026), -0.075, 0.096),
-		"extensores": clampf(0.064 * lower + r.randfn(0.0, 0.022), -0.04, 0.11),
-		"quadriceps": clampf(0.061 * lower + r.randfn(0.0, 0.024), -0.045, 0.105),
+		"massa": 0.084 * power + adjust.x, "reserva": reserve,
+		"envergadura": clampf(reach, 0.96, 1.085),
+		"pernas": legs, "tibia": clampf(r.randf_range(-0.007, 0.007) + 0.002 * outline, -0.008, 0.008),
+		"coxa": clampf(thigh, -0.06, 0.14),
+		"panturrilha": clampf(0.083 * lower + load.z - 0.009 * outline + r.randf_range(-0.055, 0.055), -0.08, 0.18),
+		"antebraco": clampf(0.071 * upper + load.w + body_rng.randfn(0.0, 0.017), -0.055, 0.15),
+		"torax": clampf(0.052 * upper + 0.038 * frame + 0.015 * taper + (0.028 if female else 0.0) + r.randfn(0.0, 0.022), -0.06, 0.115),
+		"abdome": clampf(0.049 * frame - 0.024 * upper - 0.013 * taper + r.randfn(0.0, 0.026), -0.075, 0.096),
+		"extensores": clampf(0.056 * lower + load.x + 0.021 * posterior + r.randfn(0.0, 0.020), -0.04, 0.11),
+		"quadriceps": clampf(0.056 * lower + load.y - 0.016 * drive + r.randfn(0.0, 0.019), -0.045, 0.105),
 	}
 
 
@@ -319,8 +336,26 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 			"labio": snappedf(ra.randf_range(0.0, 1.0), 0.01),
 		},
 	}
+	_finish_look(person.spec, sem, cor == Color("#a84a22"))
 	Physique.weigh_in(person.spec,event_id,sem)
 	return person
+
+
+## Cor natural, sardas e proteção da cabeça independem do sorteio
+## da prova. O editor conserva cada uma dessas escolhas separadamente.
+static func _finish_look(spec: Dictionary, sem: int, copper: bool) -> void:
+	var style := RandomNumberGenerator.new()
+	style.seed = sem + 331099
+	var head := style.randf()
+	spec["turbante"] = style.randi_range(1, 4) if head < 0.053 else (5 if head < 0.098 else 0)
+	if copper or style.randf() < (0.066 if spec["sexo"] == "f" else 0.034):
+		var tone := Color.html(REDHEADS[style.randi() % REDHEADS.size()])
+		spec["cabelo_cor"] = "#" + tone.to_html(false)
+		var root := tone.darkened(style.randf_range(0.12, 0.31)).lerp(Color("#4f261d"), 0.22)
+		spec["barba_cor"] = "#" + root.to_html(false)
+		spec["sardas"] = snappedf(style.randf_range(0.37, 1.0), 0.01) if style.randf() < 0.55 else 0.0
+		if style.randf() < 0.81:
+			spec["luzes"] = ""
 
 
 # o traço de cada atleta: rótulo (m, f), o que faz antes da prova e como comemora (Athlete.fidget e celebrate)

@@ -257,6 +257,10 @@ static func preview_kit(a: Athlete, kind: String) -> void:
 			boxing_pair(a, c)
 
 
+static func turban(a: Athlete, style: int, c: Color, accent: Color) -> Node3D:
+	return preload("res://scripts/athlete/headwear.gd").turban(a, style, c, accent)
+
+
 static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 	var b := Build.new()
 	var hd: Vector3 = a.gp[4]
@@ -266,35 +270,7 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 	var crown: Vector3 = a.body["L"].get("copa", Vector3(1.08 * r, o.y - 0.20 * r, o.z - 0.20 * r))
 	match kind:
 		"bone":
-			# boné de tecido: copa justa, aba curva e botão
-			b.color(c, 0.9)
-			r = crown.x
-			o = Vector3(0, crown.y - r * 0.08, crown.z)
-			var pc: Array = []
-			for i in 9:
-				var t := deg_to_rad(lerpf(-6, 90, i / 8.0))
-				pc.append([cos(t) * r * 1.16, sin(t) * r * 1.12])
-			b.at(Transform3D(Basis(Vector3.RIGHT, -0.04), o + Vector3(0, r * 0.08, 0)))
-			b.lathe(Vector3.ZERO, pc, 36, Vector3(0.94, 0.99, 1.20))
-			# Seis gomos, pespontos, ilhoses de ventilação e botão da copa.
-			for j in 6:
-				var arc := TAU * j / 6.0
-				var seam: Array = []
-				var radial := Vector3(sin(arc) * 0.94, 0.0, cos(arc) * 1.20)
-				for p: Array in pc:
-					seam.append(radial * float(p[0]) + Vector3.UP * float(p[1]) * 0.99)
-				b.color(c.darkened(0.15), 0.95)
-				b.tube(seam, r * 0.013, 4)
-				var angle := arc + TAU / 12.0
-				var v := Vector3(sin(angle) * 0.94, 0.0, cos(angle) * 1.20)
-				var eyelet := (v * 0.785 + Vector3.UP * 0.812) * r
-				b.color(c.darkened(0.60), 0.87)
-				b.ball(eyelet, r * 0.029, 6)
-			b.color(c.darkened(0.14), 0.9)
-			b.ball(Vector3(0, r * 1.11, 0), r * 0.074, 10, Vector3(1, 0.5, 1))
-			b.at(Transform3D.IDENTITY)
-			b.color(c.darkened(0.24), 0.84)
-			_brim(b, o, r)
+			preload("res://scripts/athlete/headwear.gd").cap(b, crown, c)
 		"bike", "skate", "hipismo", "beisebol", "cricket":
 			b.color(c, 0.35)
 			var sc := Vector3(0.94, 0.96, 1.19) if kind != "bike" else Vector3(0.95, 1.02, 1.30)
@@ -646,26 +622,91 @@ static func boxing_pair(a: Athlete, col: Color) -> void:
 	a.grip = [1.0, 1.0]
 
 
+## Corte longitudinal da espuma. O dorso avança sobre os nós dos dedos,
+## a palma é achatada e a última seção volta em direção à mão fechada.
+const KNUCKLES := [
+	Vector4(0.000,0.045,0.047,-0.063),Vector4(0.002,0.048,0.052,-0.048),
+	Vector4(0.009,0.051,0.065,-0.017),Vector4(0.010,0.057,0.075,0.007),
+	Vector4(0.006,0.062,0.078,0.034),Vector4(0.001,0.058,0.072,0.054),
+	Vector4(-0.004,0.046,0.061,0.071),Vector4(-0.008,0.028,0.044,0.082),
+	Vector4(-0.010,0.012,0.024,0.087),Vector4(-0.010,0.0,0.0,0.088)
+]
+
+
+static func _pad_point(row: int, angle: float) -> Vector3:
+	var s: Vector4 = KNUCKLES[row]
+	var x := cos(angle)
+	var y := sin(angle)
+	var p := Vector3(s.x+signf(x)*pow(absf(x),0.82)*s.y,signf(y)*pow(absf(y),0.82)*s.z,s.w)
+	# O enchimento é mais espesso sobre o indicador e o dedo médio.
+	p.z += 0.003*sin(angle)*sin(row*PI/9.0)
+	return p
+
+
+static func _pad_normal(row: int, angle: float) -> Vector3:
+	if row == 9:
+		return Vector3.BACK
+	var tangent := _pad_point(row,angle+0.015)-_pad_point(row,angle-0.015)
+	var across := _pad_point(row+1,angle)-_pad_point(maxi(0,row-1),angle)
+	return tangent.cross(across).normalized()
+
+
+static func _knuckles(b: Build, c: Color, side: float) -> void:
+	var steps := 48 if Gfx.at(Gfx.ALTA) else 28
+	var flip := Vector3(side,1,1)
+	for k in steps:
+		var angle := TAU*k/steps
+		var end := TAU*(k+1)/steps
+		var face := cos((angle+end)*0.5)>-0.38
+		b.color(c if face else c.darkened(0.26),0.42 if face else 0.58).mat("couro")
+		for row in 9:
+			var lo := flip*_pad_point(row,angle)
+			var hi := flip*_pad_point(row,end)
+			var tip := flip*_pad_point(row+1,angle)
+			var top := flip*_pad_point(row+1,end)
+			var a := flip*_pad_normal(row,angle)
+			var d := flip*_pad_normal(row,end)
+			var f := flip*_pad_normal(row+1,angle)
+			var g := flip*_pad_normal(row+1,end)
+			b._trin(lo,a,hi,d,tip,f)
+			if row<8:
+				b._trin(hi,d,top,g,tip,f)
+	# As duas costuras seguem a junção do couro com o painel respirável.
+	for edge: float in [-1.0,1.0]:
+		var theta := edge*1.96
+		var seam := []
+		for row in 9:
+			var pos := flip*_pad_point(row,theta)
+			seam.append(pos)
+			if row>0 and Gfx.at(Gfx.ALTA):
+				var previous := flip*_pad_point(row-1,theta-edge*0.064)
+				var current := flip*_pad_point(row,theta-edge*0.064)
+				var offset := flip*_pad_normal(row,theta)*0.0010
+				b.color(c.lightened(0.25),0.72).mat("tecido")
+				for j in 4:
+					b.cyl(previous.lerp(current,j*0.25)+offset,previous.lerp(current,j*0.25+0.15)+offset,0.00053,5)
+		b.color(c.darkened(0.48),0.56).mat("couro")
+		b.tube(seam,0.00155,7)
+	# Dupla nervura de proteção sobre o dorso.
+	for j in 2:
+		var stripe := []
+		for n in 17:
+			var a := lerpf(-0.48,0.48,n/16.0)
+			var row := 2+j
+			stripe.append(flip*(_pad_point(row,a)+_pad_normal(row,a)*0.0006))
+		b.color(c.darkened(0.12),0.38).mat("couro")
+		b.tube(stripe,0.00135,6)
+	b.at(Transform3D.IDENTITY)
+
+
 ## Luva de boxe: mão acolchoada, polegar à parte, punho com faixa e debrum. Origem no centro da mão, dedos em +Z.
 ## lado: 1 esquerda, -1 direita (o polegar fica para dentro).
 static func boxing_glove(c: Color, lado := 1.0) -> MeshInstance3D:
 	var b := Build.new()
-	# A almofada envolve os nós dos dedos. O dorso fica para fora
-	# e a palma em couro perfurado se dobra para dentro.
-	b.color(c, 0.39).mat("couro")
-	b.at(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))
-	b.lathe(Vector3.ZERO, [[0.041, -0.064], [0.045, -0.054], [0.055, -0.043], [0.065, -0.012], [0.073, 0.017],
-		[0.074, 0.034], [0.068, 0.056], [0.052, 0.074], [0.030, 0.083], [0.0, 0.088]], 28, Vector3(0.92, 1, 1.04))
-	b.at(Transform3D.IDENTITY)
+	_knuckles(b,c,lado)
 	var palm := Vector3(-lado * 0.045, -0.005, -0.005)
 	b.color(c.darkened(0.26), 0.59).mat("couro")
 	b.ball(palm, 0.043, 18, Vector3(0.55, 1.16, 1.39))
-	var pipe := []
-	for j in 21:
-		var arc := PI * j / 20.0
-		pipe.append(Vector3(-lado * 0.037, 0.066 * cos(arc), 0.022 + 0.059 * sin(arc)))
-	b.color(c.darkened(0.52), 0.58)
-	b.tube(pipe, 0.0022, 5)
 	b.tube([Vector3(-lado * 0.064, -0.040, 0.028), Vector3(-lado * 0.069, -0.008, 0.026),
 		Vector3(-lado * 0.066, 0.030, 0.025)], 0.0035, 6)
 	for i in 4:
@@ -674,8 +715,10 @@ static func boxing_glove(c: Color, lado := 1.0) -> MeshInstance3D:
 	# Polegar curvado e preso à lateral da almofada.
 	b.color(c.darkened(0.10), 0.46).mat("couro")
 	b.tube([Vector3(-lado * 0.030, 0.040, -0.044), Vector3(-lado * 0.047, 0.049, -0.007),
-		Vector3(-lado * 0.050, 0.038, 0.021)], [0.018, 0.030, 0.024], 14)
-	b.ball(Vector3(-lado * 0.050, 0.038, 0.021), 0.024, 14)
+		Vector3(-lado * 0.050, 0.038, 0.021)], [0.018, 0.030, 0.024], 22)
+	b.ball(Vector3(-lado * 0.050, 0.038, 0.021), 0.024, 24)
+	b.color(c.darkened(0.38), 0.59).mat("couro")
+	b.tube([Vector3(-lado*0.052,0.068,-0.022),Vector3(-lado*0.062,0.071,-0.004),Vector3(-lado*0.071,0.056,0.010),Vector3(-lado*0.074,0.039,0.021)],0.0016,8)
 	b.color(c.darkened(0.25), 0.52)
 	b.ring(Vector3(0, 0, -0.054), 0.050, 0.004, Vector3.BACK, 24, 6)
 	# Punho em duas voltas, passador, debrum e etiqueta de tamanho.
@@ -686,6 +729,10 @@ static func boxing_glove(c: Color, lado := 1.0) -> MeshInstance3D:
 	for z: float in [-0.057, -0.073, -0.112, -0.125]:
 		b.color(c.darkened(0.24), 0.53)
 		b.ring(Vector3(0, 0, z), 0.049, 0.0021, Vector3.BACK, 24, 5)
+	b.color(c.darkened(0.33),0.66).mat("couro")
+	for j in 3:
+		var z := -0.105 + 0.010*j
+		b.tube([Vector3(-0.048*lado,-0.018,z),Vector3(-0.053*lado,0.0,z+0.003),Vector3(-0.048*lado,0.018,z+0.005)],0.00165,7)
 	b.color(c.darkened(0.28), 0.60)
 	b.box(Vector3(lado * 0.049, 0.0, -0.093), Vector3(0.006, 0.044, 0.032), Basis.IDENTITY, 0.002)
 	b.color(Color("#f1eee7"), 0.68)
@@ -894,7 +941,7 @@ const BALLS := {
 
 
 const BALL_TIPO := {"futebol": 0, "handebol": 0, "basquete": 1, "polo": 1, "volei": 2, "praia": 2, "tenis": 3, "beisebol": 4, "softbol": 4,
-	"cricket": 5, "golfe": 6, "hoquei": 6, "mesa": 7, "lacrosse": 7, "squash": 8}
+	"cricket": 5, "golfe": 6, "hoquei": 6, "mesa": 9, "lacrosse": 7, "squash": 8}
 static var _ball_mesh: Dictionary = {}
 
 

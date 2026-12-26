@@ -13,6 +13,8 @@ const ULTRA := 3
 const CINEMA := 4
 const NAMES := ["Baixa", "Média", "Alta", "Ultra", "Cinematográfica"]
 const GRADES := ["Natural", "Transmissão", "Cinema", "Sem filtro"]
+const EDGES := ["Por qualidade", "Temporal (TAA)", "FSR 2 · Qualidade", "FSR 2 · Equilibrado"]
+static var reconstruction := 0
 static var profile := 0
 const FPS := [0, 30, 60, 120]      # metas de quadros da opção "Resolução automática" (0 = desligada)
 
@@ -38,15 +40,27 @@ static func pick(a: Array) -> Variant:
 	return a[mini(level, a.size() - 1)]
 
 
-static func apply(n: int, fps := 0) -> void:
+static func max_scale() -> float:
+	if reconstruction == 2:
+		return 0.667
+	if reconstruction == 3:
+		return 0.588
+	return SCALE[level]
+
+
+static func apply(n: int, fps := 0, method := 0) -> void:
+	reconstruction = clampi(method,0,EDGES.size()-1)
+	if RenderingServer.get_current_rendering_method() != "forward_plus":
+		reconstruction = 0
 	level = clampi(n, 0, NAMES.size() - 1)
 	target = fps
 	Stage.quality = mini(level, 2)
-	scale = SCALE[level]
+	scale = max_scale()
 	if DisplayServer.get_name() == "headless":
 		return
 	var vp := (Engine.get_main_loop() as SceneTree).root
-	vp.msaa_3d = MSAA[level]
+	vp.msaa_3d = MSAA[level] if reconstruction == 0 else Viewport.MSAA_DISABLED
+	vp.use_taa = reconstruction == 1
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW[level], level < ALTA)
 	var quality: RenderingServer.ShadowQuality = pick([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
@@ -58,7 +72,13 @@ static func apply(n: int, fps := 0) -> void:
 
 
 static func _rescale(vp: Viewport) -> void:
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	if reconstruction >= 2:
+		# O FSR 2 faz sua própria acumulação temporal. Evite uma segunda passagem.
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
+		vp.fsr_sharpness = 0.42
+	else:
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		vp.fsr_sharpness = 0.2
 	vp.scaling_3d_scale = scale
 
 
@@ -91,7 +111,7 @@ func _process(dt: float) -> void:
 	_hold -= dt
 	if _hold > 0.0:
 		return
-	var s := next_scale(scale, gpu_ms, 1000.0 / target, SCALE[level])
+	var s := next_scale(scale, gpu_ms, 1000.0 / target, max_scale())
 	if absf(s - scale) > 0.001:
 		scale = s
 		_hold = 0.5                # espera o efeito aparecer na medida antes de mexer de novo

@@ -1,7 +1,42 @@
 # Podium: passagem de trabalho
 
 Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
-(`claude/project-thread-u9rf15`, commit `9a5b4680`). **152 provas de 49 esportes**, masculino e feminino.
+(`claude/project-thread-u9rf15`, commit `9a5b4680`). **156 provas de 51 esportes**, masculino e feminino.
+
+### Futsal, futebol de areia, vôlei e contato
+
+A décima etapa parte de `3e27be1e`. Em Prova livre, há quatro novas opções
+com cinco jogadores por lado. No futsal, faça a croqueta com dois toques de
+Shift em até 280 ms. Na praia, teste um lançamento com Q. A areia amortece
+o quique e freia a condução. Confira os tempos, a área e a reposição de cada
+modalidade em `five_a_side.gd`, `team.gd` e nas regras do menu.
+
+- Em Opções → Jogo, a resposta Progressiva dos analógicos dá mais precisão no
+  centro. Linear preserva o perfil anterior e Rápida antecipa a arrancada.
+  V ou clique no analógico direito percorre oito vistas. As duas novas são
+  Lateral baixa e Panorâmica. `indoor_test` também testa a inversa que o
+  controle simulado usa e a prioridade das câmeras de mira.
+- Nos dois vôlei, mire com um gesto curto no analógico direito sem largar
+  a corrida. No fácil, segure A para receber. Veja em `volley_motion_test`
+  a escolha do defensor, o voo, as assistências, o contato e a recuperação.
+  A rotação do pé tem limites locais durante a extensão do peixinho.
+- `Sand` forma sulcos e cristas nas quedas e nos apoios. O material solto
+  escorre para a célula vizinha mais baixa. O hipismo usa os quatro cascos.
+  No golfe, cada bunker tem seu próprio mapa sobre a encosta. As trajetórias
+  previstas não alteram o relevo. `sand_rope_test` mede também a conservação
+  de volume durante o assentamento. As praias distantes são cenográficas.
+- `joint_limit_test` cobre os limites dos membros e os contatos de luta.
+  A projeção do judogi acompanha cintura, peito e quadril. As mãos puxam
+  a manga e a lapela por duas âncoras. `cloth.gd` e `cloth.glsl` trocam
+  112 bytes de constantes. Ainda pode haver interseção de dedos nas dobras
+  em planos fechados. No boxe, confira guarda e contato com a luva nova.
+- Há 15 tatuagens e cinco ajustes de pelos na aba Detalhes, além de novos
+  tons de cabelo, barba, sardas, turbantes e cortes de competição. Confira
+  os ilhoses, a costura das meias e as unhas em câmera próxima.
+- Em Imagem → Estabilidade 3D, o renderizador oferece TAA e FSR 2 conforme
+  o dispositivo. Não há DLSS nesta compilação. A faixa instrumental original
+  `giro.ogg` acompanha o solo feminino. Os efeitos de compressão no tablado
+  e no tatame respondem ao contato das mãos, dos pés e do tronco.
 
 ### Reposição, areia e controle do replay
 

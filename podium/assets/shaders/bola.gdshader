@@ -133,6 +133,14 @@ void fragment() {
 		float dm = 1.0 - smoothstep(0.22, 0.44, d);
 		col = c1 * (1.0 - 0.16 * dm * (1.0 - smoothstep(0.02, 0.06, aa)));
 		rough = 0.3;
+	} else if (tipo == 9) {
+		// ABS fosco de 40 mm, com rebarba da junção entre os dois hemisférios.
+		float joint_edge = 1.0-smoothstep(0.001,0.006+aa,abs(n.y));
+		float grain = n3(n*178.0)-0.5;
+		col = vec3(0.92,0.93,0.91)*(1.0 + grain*0.075*closeup);
+		seam = 0.22*joint_edge*closeup;
+		relief = (0.0011*grain+0.0024*joint_edge)*closeup;
+		rough = 0.51 + grain*0.125*closeup;
 	} else if (tipo == 8) {
 		float dot_ = max(dot(n, normalize(vec3(0.3, 0.9, 0.3))), dot(n, normalize(vec3(-0.3, -0.9, -0.3))));
 		col = mix(c1, c2, smoothstep(0.985, 0.99, dot_));
@@ -162,7 +170,7 @@ void fragment() {
 	float side = dot(n,axis) < 0.0 ? -1.0 : 1.0;
 	vec3 horizontal = normalize(cross(vec3(0.0,1.0,0.0),axis));
 	vec3 vertical = cross(axis,horizontal);
-	float size = (tipo==3 || tipo==6 || tipo==7) ? 0.49 : (tipo==0 ? 0.62 : 0.70);
+	float size = tipo==9 ? 0.85 : (tipo==3 || tipo==6 || tipo==7) ? 0.49 : (tipo==0 ? 0.62 : 0.70);
 	vec2 ink_uv = vec2(dot(n,horizontal)*side, -dot(n,vertical)*3.3684)/size+0.5;
 	float ink = texture(sponsor,clamp(ink_uv,vec2(0.0),vec2(1.0))).a * closeup;
 	float plaque = 1.0-smoothstep(0.51,0.56+aa,length(max(abs(ink_uv-0.5)-vec2(0.32,0.1),vec2(0.0))*vec2(2.52,1.22)));
@@ -172,6 +180,22 @@ void fragment() {
 	vec3 press = tipo==8 || tipo==21 ? vec3(0.94,0.83,0.58) : vec3(0.006,0.015,0.024);
 	col = mix(col, press, ink*0.96);
 	rough = mix(rough,0.48,ink);
+	if (tipo==9){
+		// Selo de três estrelas acima da marca, impresso em cada polo.
+		vec2 q = vec2((ink_uv.x-0.5)*0.85,(ink_uv.y-0.5)*0.252)+vec2(0.0,0.22);
+		q.x -= clamp(round(q.x/0.16),-1.0,1.0)*0.16;
+		float star = 0.045+0.016*cos(5.0*atan(q.x,-q.y+0.00001));
+		float stamp = 1.0-smoothstep(star,star+max(0.003,aa),length(q));
+		col = mix(col,press,stamp*closeup);
+	}
+	if ((tipo==0 || tipo==2) && closeup>0.0) {
+		// Pontos afundados ao longo da junção. A distância entre eles desaparece na câmera de TV.
+		float along = dot(n,vec3(67.0,49.0,57.0));
+		float thread = smoothstep(0.43,0.89,cos(along*TAU))*seam*closeup*(1.0-smoothstep(0.004,0.014,aa));
+		relief += 0.0045*thread;
+		seam *= 1.0-0.70*thread;
+		col = mix(col,vec3(0.81,0.79,0.72),0.52*thread);
+	}
 	col = mix(col, col * 0.28, seam);
 	if (stadium_rain > 0.0){
 		float wet = stadium_rain*(0.35+0.65*smoothstep(0.22,0.70,n3(n*17.0)));

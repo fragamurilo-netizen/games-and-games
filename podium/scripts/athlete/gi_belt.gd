@@ -4,7 +4,7 @@ extends RefCounted
 
 const ROWS := 15
 const WIDTH := 7
-const COUNT := 4
+const COUNT := 5
 const TAG := "cima_gi"
 
 
@@ -77,7 +77,10 @@ static func sew(pos: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVect
 		front[i] = maxf(front[i], front[i - 1] - 0.006 * u)
 	for i in range(ROWS - 2, -1, -1):
 		front[i] = maxf(front[i], front[i + 1] - 0.006 * u)
-	depth = maxf(depth, front[0])
+	# O nó nasce na própria volta da faixa. A parte mais saliente
+	# da aba serve só de apoio às pontas, nunca ao centro do nó.
+	if depth <= 0.0:
+		depth = front[0]
 	for strip in COUNT:
 		var knot := strip >= 2
 		var side := -1.0 if strip % 2 == 0 else 1.0
@@ -85,18 +88,29 @@ static func sew(pos: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVect
 			var t := float(row) / (ROWS - 1)
 			var path: Vector3
 			var wide: Vector3
-			if knot:
-				var d := (t - 0.5) * 0.056
-				path = Vector3(-side * d * 0.64, -d, 0.011 + 0.024 * sin(t * PI) + 0.008 * side)
-				wide = Vector3(1.0, -side * 0.64, 0.0).normalized() * (0.019 + 0.004 * sin(PI * t))
+			if strip == 4:
+				# A volta horizontal entra na cintura dos dois lados,
+				# por baixo do nó. O perfil mostra a dobra da amarração
+				# mesmo se a lombar girar em relação ao quadril.
+				var x := (0.5 - t) * 0.108
+				path = Vector3(x, -0.002, -0.018 + 0.039 * sin(t * PI))
+				wide = Vector3(0.0, -0.019, 0.0)
+			elif knot:
+				var d := (t - 0.5) * 0.045
+				var loop := sin(t * PI)
+				path = Vector3(-side * d * 0.78, -d, -0.010 + (0.036 + 0.005 * side) * loop)
+				wide = Vector3(1.0, -side * 0.78, 0.0).normalized() * (0.015 + 0.006 * loop)
 			else:
 				var drop := 0.218 + side * 0.011
 				var reach := 0.079 + side * 0.015
 				var x := 0.009 + reach * (1.0 - exp(-3.2 * t))
 				var y := 0.008 - drop * (0.48 * t + 0.52 * t * t)
 				var h := maxf(front[row] - depth, -0.010 * u) / u
-				var z := 0.016 + 0.014 * sin(PI * minf(t * 1.42, 1.0))
-				path = Vector3(side * x, y, z + h + 0.003 * side)
+				# A raiz entra por dentro da dobra central. A ponta
+				# cai junto da aba solta, sem uma segunda curva no ar.
+				var root := smoothstep(0.0, 0.36, t)
+				var z := lerpf(0.006, 0.013, root) + 0.007 * sin(t * PI)
+				path = Vector3(side * x, y, z + h * root + 0.002 * side)
 				wide = Vector3(drop * (0.48 + 1.04 * t), side * reach * 3.2 * exp(-3.2 * t), -0.046 * side * sin(PI * t)).normalized() * 0.022
 			for col in WIDTH:
 				var s := float(col) / (WIDTH - 1)
@@ -109,7 +123,7 @@ static func sew(pos: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVect
 				uv2.append(Vector2(-2.0 if knot else -1.0, 0.0))
 				a0.append(Vector4(p.x / float(measurements["sh_x"]), p.z - float(measurements["neck_z"]), 0.0, 0.0))
 				a1.append(Vector4(0, 0, (p.y - crotch) / torso, 0))
-				var free := 0.0 if knot else 0.054 * u * smoothstep(0.075, 1.0, t)
+				var free := 0.0 if knot else 0.048 * u * smoothstep(0.13, 1.0, t)
 				var contact := 0.0 if knot else floorf(76.0 * smoothstep(0.29, 0.73, t))
 				sim.append(Vector4(p.x, p.y, p.z, free))
 				sim.append(Vector4(0, 0, 0, contact + 0.021))

@@ -4,7 +4,7 @@ extends RefCounted
 
 # Mesmos índices do material shoe.gdshader.
 enum Style { TRAINER, FIELD, TRACK, COURT, COMBAT, ROAD, SKATE, DISTANCE, HOOPS }
-enum Part { UPPER, STUD, TONGUE, EYELET, CORD, STRAP, DIAL, BOW, TIP }
+enum Part { UPPER, STUD, TONGUE, EYELET, CORD, STRAP, DIAL, BOW, TIP, EYESTAY }
 const AROUND := 8
 const ROWS := 6
 const TURF := [
@@ -126,7 +126,9 @@ func _last(count: int, side: int, style: int) -> void:
 			# A malha tem o último anel a cerca de 4 cm do penúltimo.
 			var cuff := 1.0 - smoothstep(0.009, 0.045, (high - p.y) / unit)
 			var radial := Vector3(nrm[i].x, 0.0, nrm[i].z).normalized()
-			p += radial * smoothstep(0.070, 0.10, h) * (0.0021 - inset * cuff) * unit
+			# A sanfona da meia aperta só acima da borda acolchoada.
+			var rib := 0.0 if style == Style.COMBAT else smoothstep(0.092, 0.129, h)
+			p += radial * smoothstep(0.070, 0.10, h) * (0.0021 - inset * cuff - 0.0028 * rib) * unit
 		if field:
 			# Biqueira baixa com espaço para o hálux do lado interno.
 			# O arco medial recua. A face externa apoia as mudanças de direção.
@@ -144,10 +146,12 @@ func _last(count: int, side: int, style: int) -> void:
 			# A entressola abre uma plataforma lateral de apoio. Na corrida
 			# longa a espuma se projeta atrás e curva na ponta para a passada.
 			var wall := Vector3(nrm[i].x, 0.0, nrm[i].z)
-			var edge := 1.0 - smoothstep(0.009, 0.033, h)
+			var edge := 1.0 - smoothstep(0.011, 0.035, h)
 			var collar := (1.0 - smoothstep(0.0, 0.024, absf(h - 0.090))) * (1.0 - smoothstep(0.30, 0.43, t))
 			if padded:
-				p += wall * unit * (0.005 * edge + 0.004 * collar)
+				# Aba lateral da entressola para aterrissagens.
+				var wing := smoothstep(0.43, 0.64, t) * (1.0 - smoothstep(0.67, 0.87, t))
+				p += wall * unit * ((0.005 + 0.004 * wing) * edge + 0.004 * collar)
 				p.y += 0.004 * unit * smoothstep(0.026, 0.055, h) * smoothstep(0.50, 0.75, t)
 			elif style == Style.DISTANCE:
 				p += wall * unit * (0.005 * edge + 0.0015 * collar)
@@ -180,7 +184,7 @@ func _last(count: int, side: int, style: int) -> void:
 	if style == Style.ROAD:
 		_straps()
 	else:
-		_laces()
+		_laces(style)
 
 
 ## Travas moldadas à placa de campo e pregos cônicos curtos na pista.
@@ -347,7 +351,34 @@ func _straps() -> void:
 			_join(base + 20 * (row - 1), 20)
 
 
-func _laces() -> void:
+## As duas vistas de reforço ficam costuradas sobre o cabedal. Cada
+## fileira acompanha o peito do pé real, inclusive em pés mais estreitos.
+func _eyestay(sign_side: int, style: int) -> void:
+	var padded := style in [Style.HOOPS, Style.COMBAT, Style.SKATE]
+	var first := pos.size()
+	for j in 13:
+		var v := j / 12.0
+		var scallop := 0.5 - 0.5 * cos(TAU * j * 0.5)
+		var edge := 0.116 if padded else (0.068 if style == Style.TRACK else 0.084)
+		var radius := edge * (0.74 + 0.26 * scallop)
+		for k in 5:
+			var u := k / 4.0
+			var x := (0.18 + (2.0 * u - 1.0) * radius) * sign_side
+			var hit := _surface(x, 0.410 + 0.264 * v)
+			if hit.w < 0.0:
+				return
+			var ref := int(hit.w)
+			var up := nrm[ref].lerp(Vector3.UP, 0.29).normalized()
+			var lip := 0.00024 + 0.00082 * sin(u * PI)
+			var p := Vector3(hit.x, hit.y, hit.z) + up * _unit * lip
+			_point(p, up, ref, Part.EYESTAY, u, v)
+		if j > 0:
+			_join(first + (j - 1) * 5, 5, false)
+
+
+func _laces(style: int) -> void:
+	_eyestay(-1, style)
+	_eyestay(1, style)
 	var rows: Array[PackedVector4Array] = []
 	# Aba acolchoada que acompanha a curvatura entre os ilhoses.
 	for j in ROWS + 2:
@@ -394,7 +425,7 @@ func _eyelet(hit: Vector4) -> void:
 		for k in AROUND:
 			var t := TAU * k / AROUND
 			var out := tangent * cos(t) + up.cross(tangent) * sin(t)
-			var p := center + out * radius + up * _unit * (0.00195 if i == 1 else 0.00015)
+			var p := center + out * radius + up * _unit * (0.00252 if i == 1 else 0.00081)
 			_point(p, up + out * (1.0 - 2.0 * u), ref, Part.EYELET, u, float(k) / AROUND)
 		if i > 0:
 			_join(start + (i - 1) * AROUND, AROUND)
@@ -412,7 +443,7 @@ func _cord(from: PackedVector4Array, to: PackedVector4Array, over: bool) -> void
 		var sample := a.lerp(b, 1.0 - u if over else u)
 		var h := sin(u * PI)
 		var p := Vector3(sample.x, sample.y, sample.z)
-		p.y += (0.0004 + h * (0.0064 if over else 0.0038)) * _unit
+		p.y += (0.0010 + h * (0.0064 if over else 0.0038)) * _unit
 		path.append(p)
 		refs.append(int(from[i].w) if (i < 3) != over else int(to[i].w))
 	_strand(path, refs)

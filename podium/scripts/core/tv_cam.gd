@@ -6,7 +6,7 @@ extends Camera3D
 ## enquadramento, com a perspectiva achatada e o fundo desfocado) e, nas provas que pedem, fica presa a um ponto
 ## (tripé), girando e dando zoom para acompanhar, e troca de ponto com corte seco.
 
-const MODES := ["TV", "Próxima", "Alta", "No atleta", "1ª pessoa", "Tática"]
+const MODES := ["TV", "Próxima", "Alta", "No atleta", "1ª pessoa", "Tática", "Lateral baixa", "Panorâmica"]
 const FIRST := 4
 static var steady := false
 static var eye_angle := 76.0
@@ -292,6 +292,17 @@ func _view() -> Array:
 		var sight: Array = eyes.call()
 		if sight.size() in [3,4]:
 			return _first(sight)
+	if mode in [6, 7]:
+		# Conserva o lado da TV para que uma troca de lente não inverta o controle.
+		var horizontal := Vector3(d.x, 0.0, d.z)
+		var axis := horizontal.normalized() if horizontal.length_squared() > 0.001 else Vector3.BACK
+		if mode == 6:
+			var lens := at + axis * maxf(2.4, L * 0.91)
+			lens.y = maxf(1.08, at.y + clampf(d.y * 0.28, 0.24, 3.6))
+			return [lens, at, clampf(zoom * 1.07, 34.0, 59.0)]
+		var high := at + axis * (horizontal.length() * 1.08 + 0.45)
+		high.y = at.y + maxf(1.6, maxf(d.y, 0.0) * 1.08 + L * 0.16)
+		return [high, at, clampf(zoom * 1.18, 43.0, 65.0)]
 	if mode == 5:
 		# Sem girar os eixos de controle, abrir o jogo até o lado oposto.
 		var rear := Vector3(d.x, 0, d.z).normalized()

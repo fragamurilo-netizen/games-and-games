@@ -334,6 +334,11 @@ func step(dt: float, anim := true) -> void:
 		a.guard = _prepare(dt)
 		a.guard_w = (0.85 if stance in ["marca", "goleiro", "rede"] else 0.5) * (1.0 - smoothstep(1.2, 4.2, sp)) if not running else 0.0
 		a.crouch = {"baixa": 0.08, "marca": 0.05, "goleiro": 0.05}.get(stance, 0.0) * (1.0 - smoothstep(1.5, 4.5, sp)) - minf(_dip + _load.y, 0.0)
+		# Em velocidade de caminhada o braço ganha liberdade conforme cresce a passada.
+		# A guarda esportiva continua mais alta que a dos atletas em trânsito.
+		if not running and stance in ["base","baixa"] and sp<2.8:
+			var swing := smoothstep(0.32,1.6,sp)*(1.0-smoothstep(1.9,2.8,sp))
+			a.guard_w *= 1.0-(0.39+_who*0.32)*swing
 		a.drive(v, want, _yv)
 	else:
 		var r := _prepare(dt)

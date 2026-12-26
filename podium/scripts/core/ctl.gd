@@ -47,6 +47,8 @@ static var bot_pad := false        # testes: o robô joga mandando eventos de um
 static var bot_gain := 9.0         # escala que a prova em teste dá à alavanca de mira
 static var mouse_sens := 1.0
 static var stick_sens := 1.0
+const CURVES := ["Linear", "Progressiva", "Rápida"]
+static var curve := 1
 static var dead := 0.18            # zona morta das alavancas
 static var invert := false         # mira vertical invertida
 static var vibra := 0.8            # força da vibração (0 desliga)
@@ -221,10 +223,31 @@ static func _pad_on(b: int) -> bool:
 ## Alavanca com zona morta redonda e resposta suave.
 static func _stick(ax: JoyAxis, ay: JoyAxis) -> Vector2:
 	var v := Vector2(Input.get_joy_axis(dev, ax), Input.get_joy_axis(dev, ay))
-	var l := v.length()
-	if l <= dead:
+	return stick_vector(v, curve, dead)
+
+
+## A curva altera a força sem desviar o ângulo nas diagonais. A borda
+## de saturação dá curso completo mesmo com um controle gasto.
+static func stick_vector(v: Vector2, response: int, zone: float) -> Vector2:
+	var inner := clampf(zone, 0.0, 0.70)
+	var length := v.length()
+	if length <= inner:
 		return Vector2.ZERO
-	return v / l * minf((l - dead) / (0.95 - dead), 1.0)
+	var power := minf(1.0, (length - inner) / (0.95 - inner))
+	return v / length * power * (1.0 + _bend(response) * (power - 1.0))
+
+
+static func _bend(response: int) -> float:
+	return 0.42 if response == 1 else (-0.48 if response == 2 else 0.0)
+
+
+## Inversa para o controle simulado pelos testes. Evita cancelar casas
+## decimais perto do centro e também vale para a resposta linear.
+static func _raw(power: float) -> float:
+	var k := _bend(curve)
+	var a := 1.0 - k
+	var travel := 2.0 * power / (a + sqrt(a * a + 4.0 * k * power))
+	return lerpf(dead, 0.95, travel)
 
 
 static func button(k: String) -> int:
@@ -350,14 +373,14 @@ static func _as_pad(dt: float) -> void:
 			e.pressed = on
 			Input.parse_input_event(e)
 	var d := bot_dir.limit_length(1.0)
-	var raw := d.normalized() * (dead + d.length() * (0.95 - dead)) if d.length() > 0.001 else Vector2.ZERO
+	var raw := d.normalized() * _raw(d.length()) if d.length() > 0.001 else Vector2.ZERO
 	_send_axis(JOY_AXIS_LEFT_X, raw.x)
 	_send_axis(JOY_AXIS_LEFT_Y, -raw.y)
 	# a mira do robô vem em passos; aqui vira o quanto a alavanca teria de inclinar (no máximo, toda)
 	var want := bot_aim / maxf(dt * 0.9 * bot_gain * stick_sens, 0.0001)
 	var m := minf(want.length(), 1.0)
 	var v := (-0.35 + sqrt(0.1225 + 2.6 * m)) / 1.3
-	raw = want.normalized() * (dead + v * (0.95 - dead)) if m > 0.001 else Vector2.ZERO
+	raw = want.normalized() * _raw(v) if m > 0.001 else Vector2.ZERO
 	_send_axis(JOY_AXIS_RIGHT_X, raw.x)
 	_send_axis(JOY_AXIS_RIGHT_Y, raw.y)
 	Input.flush_buffered_events()

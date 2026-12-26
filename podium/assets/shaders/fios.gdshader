@@ -13,6 +13,7 @@ global uniform float stadium_rain;
 varying float water;
 uniform float suor = 0.0;
 uniform float crespo = 0.0;
+uniform float curl = 0.0;
 // cabelo que balança (HairSim): para cada nó, três linhas do movimento a partir do repouso
 uniform int mechas = 0;
 uniform int nos = 6;
@@ -58,10 +59,26 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 t = texture(tex, UV);
+	// Dentro de um cacho, a fibra também dá uma volta curta em
+	// torno do eixo. O recuo impede amostrar o cartão vizinho no atlas.
+	vec2 uv = UV;
+	float lock_turn = 26.0 * fio.y + 11.0 * fio.x;
+	uv.x += 0.0046 * curl * sin(lock_turn) * (1.0 - abs(fract(UV.x * 8.0) - 0.5) * 2.0);
+	vec4 t = texture(tex, uv);
 	// Cada mecha seca no seu ritmo. O suor fica sobretudo nas raízes.
 	float molha = max(water * (0.92 + 0.08 * fio.x), suor * mix(0.76, 0.22, fio.y));
-	vec3 c = mix(root_col, hair_col, smoothstep(0.0, 0.32, fio.y));
+	vec3 c = mix(root_col, hair_col, smoothstep(0.08, 0.57, fio.y));
+	// Fibras de larguras diferentes se agrupam em mechas. A curva
+	// muda ao longo do fio e há menos separação na raiz molhada.
+	float sweep = 0.18 * sin(fio.y * 7.2 + 31.6 * fio.x) + 0.039 * sin(fio.y * 24.0 + fio.x);
+	float strand = 193.0 * uv.x + sweep + 0.06 * sin(71.0 * uv.x + fio.x * 29.0);
+	float sharp = 1.0 - smoothstep(0.19,0.68, fwidth(strand));
+	float bundle_f = (strand + 3.7 * fio.x) * 0.27;
+	float tx = smoothstep(0.1,0.83,fract(bundle_f));
+	float tuft = mix(h1(floor(bundle_f)), h1(floor(bundle_f) + 1.0), tx);
+	tuft = mix(0.5, tuft, 1.0 - smoothstep(0.28,0.95,fwidth(bundle_f)));
+	float shade = sharp * (0.5 - abs(fract(strand) - 0.5) * 2.0);
+	c *= mix(0.64,1.31,tuft) * (1.0 + shade * 0.61);
 	if (accent.a > 0.0) {
 		// O mesmo grupo mantém a cor desde a raiz até a ponta. A tintura
 		// varia em altura e densidade, sem cintilar durante a animação.
@@ -79,7 +96,7 @@ void fragment() {
 	// cor de cabelo de verdade: menos saturada, nunca preta de todo nem creme estourado
 	c = mix(vec3(l), c, 0.89) * min(1.0, 0.215 / max(l, 0.001));
 	c = max(c * 0.76, vec3(0.008, 0.006, 0.005));
-	float along = UV.x * 700.0 + 0.45 * sin(fio.x * 91.0 + fio.y * 10.0);
+	float along = uv.x * 700.0 + 0.45 * sin(fio.x * 91.0 + fio.y * 10.0);
 	float perto = clamp(1.4 - fwidth(along), 0.0, 1.0);
 	float risco = h1(floor(along) + floor(fio.x * 60.0));
 	// Grupos de fios mais escuros atravessam cada mecha. Desaparecem
@@ -96,6 +113,12 @@ void fragment() {
 	float arc = 2.0 * fract(UV.x * 8.0) - 1.0;
 	float curvature = arc * (1.0 - smoothstep(0.15, 0.68, fwidth(arc)));
 	c *= 1.0 - 0.20 * curvature * curvature;
+	// A eumelanina escurece a base. As fibras de cobre variam em
+	// pigmentação no mesmo feixe, com reflexos finos junto às pontas.
+	float copper = smoothstep(0.11,0.35,hair_col.r - hair_col.g) * (1.0 - smoothstep(0.20,0.46,hair_col.b));
+	float root = 1.0 - smoothstep(0.20,0.83,fio.y);
+	c *= mix(vec3(1.0), vec3(0.72,0.59,0.48) * (1.0 - 0.23 * root + 0.19 * (fio.x - 0.5)), copper);
+	c *= mix(0.88, 1.0, smoothstep(0.21, 0.88, fio.y));
 	c *= mix(0.85, 1.18, ribbon) * mix(1.0, 0.43 + 0.09 * ribbon, molha);
 	tinta = c;
 	// entre as camadas o cabelo faz sombra nele mesmo
@@ -103,7 +126,7 @@ void fragment() {
 	ALBEDO = c * mix(0.55, 1.0, fundo);
 	// Pontas e raízes não terminam em linha reta. A fita muda de
 	// espessura acompanhando os fios e se dissolve na linha do cabelo.
-	float inner = smoothstep(0.0, 0.095, fio.y) * (1.0 - smoothstep(0.78, 1.0, fio.y));
+	float inner = smoothstep(0.0, 0.095 + 0.27 * curl, fio.y) * (1.0 - smoothstep(0.78, 1.0, fio.y));
 	float edge = smoothstep(0.54, 0.98, abs(curvature));
 	float wisps = 0.46 + 0.31 * fio.x + 0.22 * mix(0.5, risco, perto) + 0.14 * grain;
 	ALPHA = t.a * mix(wisps, 1.0, inner) * (1.0 - edge * (0.60 - 0.16 * grain));
@@ -111,6 +134,12 @@ void fragment() {
 	// a cobertura nos planos abertos preservam a silhueta.
 	float bunch = (0.41 + 0.42 * grain + 0.17 * ribbon) * smoothstep(0.42, 1.0, fio.y);
 	ALPHA *= 1.0 - molha * 0.38 * bunch * edge;
+	float split = 0.15 + 0.43 * edge + 0.52 * smoothstep(0.61, 1.0, fio.y);
+	ALPHA *= 1.0 - split * (0.87 * max(0.0, -shade) + 0.26 * (1.0 - tuft));
+	// Sob a camada de anéis, os fios fecham as frestas da raiz.
+	ALPHA *= 1.0 + curl * (0.10 + 0.17 * (1.0 - smoothstep(0.19, 0.53, fio.z)));
+	// COLOR.a acompanha a implantação calculada para a pessoa.
+	ALPHA *= smoothstep(0.02, 0.84, COLOR.a + 0.15 * grain + 0.09 * (fio.x - 0.5));
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ALPHA_ANTIALIASING_EDGE = 0.25;
 	if (!FRONT_FACING) {
@@ -119,8 +148,8 @@ void fragment() {
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = normalize(NORMAL - 1.1 * dot(NORMAL, VIEW) * VIEW);
 	}
-	NORMAL = normalize(NORMAL + BINORMAL * (curvature * 0.21 + grain * 0.067));
-	dir = normalize(TANGENT + NORMAL * ((risco - 0.5) * 0.22 * perto + (fio.x - 0.5) * 0.10 + 0.045 * grain));
+	NORMAL = normalize(NORMAL + BINORMAL * (curvature * 0.21 + grain * 0.078 + 0.19 * shade + 0.10 * (tuft - 0.5)));
+	dir = normalize(TANGENT + 0.27 * curl * BINORMAL * sin(lock_turn) + NORMAL * ((risco - 0.5) * 0.22 * perto + (fio.x - 0.5) * 0.10 + 0.045 * grain + 0.16 * shade + 0.12 * (tuft - 0.5)));
 	ROUGHNESS = mix(0.62, 0.39 + 0.11 * ribbon, molha);
 	SPECULAR = 0.12;
 	AO = fundo;
@@ -140,9 +169,9 @@ void light() {
 	float b = dot(normalize(T - NORMAL * 0.16), h);
 	float sheen = max(water, suor * 0.58);
 	float k = mix(86.0 - 18.0 * crespo, 183.0, sheen);
-	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (0.038 + 0.076 * sheen) * (1.0 - 0.49 * crespo);
+	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (0.061 + 0.064 * sheen) * (1.0 - 0.49 * crespo);
 	float s2 = pow(sqrt(max(1.0 - b * b, 0.0)), 24.0);
-	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.82 + 0.006) * s2 * 0.64) * vis * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.62 + 0.006) * s2 * 0.48) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás
 	SPECULAR_LIGHT += tinta * pow(clamp(dot(-LIGHT, VIEW), 0.0, 1.0), 5.0) * 0.8 * ATTENUATION * LIGHT_COLOR / PI;
 }

@@ -290,6 +290,32 @@ func _stance(bl := 0.12) -> void:
 		a.strain = 0.35 + 0.35 * mvk
 
 
+## A manga acompanha o braço que segura a lapela. Primeiro posicionamos
+## as duas mãos direitas e só então medimos a manga de cada braço.
+func _after_pose(_dt: float) -> void:
+	if not judo or home.is_empty() or away.is_empty():
+		return
+	var weight := 1.0 if st == "pega" or st == "espera" and phase == "intro" else 0.0
+	if st == "golpe":
+		weight = 1.0 - smoothstep(0.055, 0.29, mv_t)
+	var force := clampf(0.25 + 0.52 * (pf - rf).length() + 0.3 * bal.length(), 0.25, 1.0)
+	var actors := [home[0], away[0]]
+	for side: int in [1, 0]:
+		for i in 2:
+			var a: Athlete = actors[i]
+			var b: Athlete = actors[1 - i]
+			if weight > 0.0:
+				var forward := _ax() * (1.0 if i == 0 else -1.0)
+				var lateral := Vector3.UP.cross(forward)
+				var anchor := Cloth.lapel(b) if side == 1 else Cloth.sleeve(b)
+				var pull := -forward * (0.020 + 0.025 * force)
+				var normal := lateral * (0.76 if side == 1 else -0.84) + forward * 0.45
+				var elbow := lateral * (-0.45 if side == 1 else 0.53) + Vector3.DOWN - forward * 0.14
+				a.hand_contact(side, anchor + pull, elbow, normal, weight)
+			if side == 0:
+				Cloth.grip(b, a.palm(1), a.palm(0), weight * force)
+
+
 func _intro_cam(u: float) -> void:
 	_stance()
 	cam.to(Vector3(-2.6 + u, H + 1.6, 4.0), Vector3(0, H + 0.95, 0), 40, 3.0)

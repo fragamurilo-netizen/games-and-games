@@ -30,6 +30,7 @@ var H: Dictionary = {}
 var L := 100.0
 var off := 0.0
 var root: Node3D
+var beds: Array[Sand] = []
 var ball: Node3D
 var trail: Trail
 var bp := Vector3.ZERO
@@ -325,6 +326,7 @@ func _gmat(kind: String, over: Dictionary) -> ShaderMaterial:
 
 
 func _load_hole(n: int) -> void:
+	beds.clear()
 	hi = n
 	var hn := int(order[n])
 	H = HOLES[hn]
@@ -434,7 +436,14 @@ func _build_hole(r: RandomNumberGenerator) -> void:
 		mp.append(["agua", waterp[k]])
 	# bancas fundas, com areia riscada de rastelo
 	for k in sands.size():
-		_overlay(sandp[k], 0.75, 0.045, Stage.floor_mat("areia", {"rastelo": 1.0}))
+		if Sport.draw_anim:
+			var bounds := Rect2(sandp[k][0], Vector2.ZERO)
+			for pt: Vector2 in sandp[k]:
+				bounds = bounds.expand(pt)
+			var bed := Sand.make(root, bounds.grow(0.45), 0.0, 0.0, 0, {"res": 0.032, "ondula": 0.005}, false)
+			bed.terrain = _bunker_y
+			beds.append(bed)
+			_overlay(sandp[k], 0.16 if Stage.quality >= 2 else 0.24, 0.045, bed.mat)
 		mp.append(["areia", sandp[k]])
 	# árvores: bosque dos dois lados e as de destaque (todas param a bola)
 	tgrid = {}
@@ -952,7 +961,20 @@ func _type_ok(tp: int) -> bool:
 	return true
 
 
+func _bunker_y(x: float, z: float) -> float:
+	return _h(x, z) + 0.045
+
+
+func _impact(p: Vector3, velocity: Vector3, club: bool) -> void:
+	for i in beds.size():
+		if _bu(p.x, p.z, sands[i]) > 0.0:
+			beds[i].bunker_hit(p, velocity, club)
+			break
+
+
 func _tick(dt: float) -> void:
+	for bed in beds:
+		bed.track(ath, dt)
 	st_t += dt
 	slow = 1.0
 	match st:
@@ -1043,10 +1065,12 @@ func _strike() -> void:
 	elif absf(err) > 0.08:
 		hud.pop("TORTA!", Hud.CORAL)
 	if lie == "areia":
+		_impact(bp, B["v"], true)
 		Fx.at(fx_sand, bp)
 
 
 func _fly(dt: float) -> void:
+	var incoming: Vector3 = B["v"]
 	var e := _ball_step(B, dt, true)
 	bp = B["p"]
 	var bv: Vector3 = B["v"]
@@ -1057,6 +1081,7 @@ func _fly(dt: float) -> void:
 	match e:
 		"quique":
 			if _surface(bp.x, bp.z) == "areia":
+				_impact(bp, incoming, false)
 				Fx.at(fx_sand, bp)
 			Sfx.play("quique", 0.3, 1.4)
 		"arvore":
@@ -1258,6 +1283,8 @@ func _rival_tick(dt: float) -> void:
 		return
 	if not bool(rv["said"]):
 		rv["said"] = true
+		if pts.size() > 1:
+			_impact(pts[0], ((pts[1] as Vector3) - pts[0]) * 20.0, true)
 		Sfx.play("golfe", 0.35 if putt else 0.6, 1.2 if putt else 1.0)
 	var dur := clampf(pts.size() * 0.05 / 2.4, 0.8, 2.6)
 	var u2 := clampf((st_t - t0) / dur, 0.0, 1.0)
@@ -1274,6 +1301,8 @@ func _rival_tick(dt: float) -> void:
 		q["n"] = rv["n"]
 		q["done"] = rv["fin"]
 		rb.position = rv["np"]
+		if pts.size() > 1:
+			_impact(rb.position, ((pts[-1] as Vector3) - pts[-2]) * 20.0, false)
 		if str(rv["ev"]) == "buraco" or bool(rv["fin"]):
 			rb.visible = false
 		hud.pop("%s: %s" % [people[i]["pais"], rv["msg"]], Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.32), 1.0)

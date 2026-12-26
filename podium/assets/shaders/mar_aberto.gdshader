@@ -98,6 +98,10 @@ void fragment() {
 	c = mix(c, raso * 1.25, clamp(esp * 0.55, 0.0, 0.6));
 	c *= 1.0 - 0.38 * clamp(raj, 0.0, 1.0) + 0.22 * clamp(-raj, 0.0, 1.0);
 	float fresnel = pow(1.0-nv,5.0);
+	// Mais bolhas na frente da onda, espuma separada em filetes no refluxo.
+	float runup = abs(edge-0.24-0.086*sin(0.72*wp.x-hora*2.16)-0.10*h);
+	f = max(f,(1.0-smoothstep(0.012,0.14,runup))*smoothstep(0.15,0.74,grao));
+	c *= 1.0+0.12*(1.0-nv)*sobe;
 	c = mix(c,raso*(1.17+0.30*grao),0.45*(1.-edge));
 	c *= vec3(0.94,1.04,1.03)*(1.-0.18*fresnel);
 	ALBEDO = mix(c, cor_espuma*(0.81+0.29*grao), f);

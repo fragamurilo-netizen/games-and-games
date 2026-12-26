@@ -134,6 +134,45 @@ func legs_and_ink() -> void:
 			"tatuagens do atleta salvo ao trocar de modalidade")
 
 
+## Exercita a mesma geração usada nas provas, sem forçar os visuais
+## do editor. A seleção de acessórios não deve consumir o sorteio global.
+func looks() -> void:
+	var red := [0, 0]
+	var covers := {}
+	var art := {}
+	var event := Roster.event("100m_f")
+	seed(133)
+	var expected := randi()
+	seed(133)
+	for sd in 512:
+		var p := Roster.person(event, "BRA", sd)
+		var spec: Dictionary = p.spec
+		var cut: String = spec.cabelo
+		var style := int(spec.turbante)
+		covers[style] = true
+		check(AthleteEditor.HEADWEAR.has(style), "acessório desconhecido")
+		if spec.cabelo_cor in Person.REDHEADS:
+			red[int(spec.sardas > 0.0)] += 1
+			check(AthleteEditor.HAIR.has(spec.cabelo_cor), "ruivo fora da paleta")
+		var ink: Vector4i = Extras.pick("boxe", p).tattoo
+		check(ink == Extras.pick("boxe_azul", p).tattoo, "tatuagem mudou no canto azul")
+		for code in [ink.x, ink.y]:
+			art[code] = true
+		if style > 0:
+			var shirt: Dictionary = Kits.make("atletismo", p)[0]
+			check(shirt.get("casco", false), "falta medir a copa do acessório")
+			if style < 5:
+				check(shirt.cabelo == "raspado", "cabelo fora do turbante")
+			check(cut == spec.cabelo, "penteado perdido ao vestir o acessório")
+			for kit: String in ["natacao", "beisebol", "ciclismo", "boxe"]:
+				check(Extras._cover(kit, p) == 0, "acessório incompatível com " + kit)
+	check(red[0] > 0 and red[1] > 0, "ruivas com e sem sardas")
+	check(covers.size() == AthleteEditor.HEADWEAR.size(), "variedade de acessórios")
+	for k in [0, 11, 12, 13, 14, 15]:
+		check(art.has(k), "variedade de tatuagens no boxe")
+	check(randi() == expected, "sorteio global alterado pela aparência")
+
+
 func _ready() -> void:
 	AthleteBody.warm_up()
 	wardrobe()
@@ -176,5 +215,6 @@ func _ready() -> void:
 	for pair: Array in [["basq_f", "solo", 0.21], ["basq_m", "solo_m", 0.23],
 			["altura", "maratona_f", 0.12], ["peso_arr", "peso_m", 0.12]]:
 		check(means[pair[0]] - means[pair[1]] > pair[2], "estatura de %s e %s" % [pair[0], pair[1]])
+	looks()
 	print("Corpos: %d perfis, %d malhas, %d falhas" % [profiles, models, bad])
 	get_tree().quit(1 if bad > 0 else 0)

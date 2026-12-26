@@ -14,7 +14,33 @@ uniform float rel_r = 0.0;       // quanto o canal B mexe na aspereza (mapas mat
 uniform float rastelo = 0.0;     // areia (4): sulcos de rastelo, 0 a 1
 uniform int park = 0;
 varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+uniform int num_supports = 0;
+uniform vec4 supports[10];
+varying float compression;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (kind == 4) {
+		// Ondulações largas nas faixas costeiras de cenário.
+		float dune = 0.031 * sin(wp.x * 0.17 + wp.z * 0.43) + 0.024 * sin(wp.z * 0.32 - wp.x * 0.12);
+		wp.y += dune;
+		VERTEX.y += dune;
+	}
+	float h = 0.0;
+	vec2 gradient = vec2(0.0);
+	for (int i=0;i<num_supports;i++) {
+		vec4 pad = supports[i];
+		vec2 d = (wp.xz-pad.xy)/pad.z;
+		float q = max(0.0,1.0-dot(d,d));
+		float depth = q*q*pad.w;
+		if(depth>h){
+			h = depth;
+			gradient = d*4.0*q*pad.w/pad.z;
+		}
+	}
+	compression = h;
+	VERTEX.y -= h;
+	NORMAL = normalize(NORMAL-vec3(gradient.x,0.0,gradient.y));
+}
 void fragment() {
 	vec2 p = wp.xz;
 	if (p.x > furo.x && p.x < furo.z && p.y > furo.y && p.y < furo.w) {
@@ -272,7 +298,7 @@ void fragment() {
 		}
 	}
 	r = clamp(r,0.05,1.0);
-	ALBEDO = c;
+	ALBEDO = c * (1.0-min(compression*18.0,0.21));
 	ROUGHNESS = r;
 	SPECULAR = sp;
 }

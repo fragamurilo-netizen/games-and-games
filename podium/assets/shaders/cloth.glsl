@@ -25,9 +25,11 @@ layout(push_constant, std430) uniform Pc {
 	float ratio;
 	float time;
 	float rows;
-	float grav;
+	uint coat;    // tamanho da jaqueta sem as duas pontas da faixa
 	vec4 fabric;  // rigidez, arrasto, absorção, água externa
 	vec4 fit;     // suor, altura da virilha, comprimento do tronco, escala
+	vec4 lapel;   // deslocamento da pega e índice do fio + 1 + força/2
+	vec4 sleeve;
 } pc;
 
 const uint NONE = 0xffffffffu;
@@ -62,6 +64,29 @@ void capsule(inout vec3 x, vec4 a, vec4 b, float k, vec3 m) {
 	}
 }
 
+// A pega comprime o pano entre os dedos. A vizinhança vem da
+// posição no molde, para não prender outra dobra que passe por ali.
+float grip(inout vec3 s, vec3 m, vec3 origin, vec4 pin, bool sleeve) {
+	uint at = uint(pin.w) - 1u;
+	if (at >= pc.n) { return 0.0; }
+	vec3 d = (origin - rest[2u * at].xyz) / pc.fit.w;
+	float radius = sleeve ? 0.129 : 0.183;
+	float r = length(d);
+	if (r >= radius) { return 0.0; }
+	float weight = min(1.0, fract(pin.w) * 2.0);
+	float lock = weight * (1.0 - smoothstep(0.008, 0.053, r));
+	float take = weight * (1.0 - smoothstep(0.006, radius, r));
+	float pull = dot(pin.xyz, m);
+	vec3 drag = pin.xyz - m * pull;
+	vec2 q = sleeve ? vec2(d.x - 0.7*d.y, d.z + 0.3*d.x) : d.xy;
+	float angle = atan(q.y, q.x + 1e-7);
+	float wave = 0.56 * sin(7.0 * angle + r * 11.0) + 0.44 * sin(11.0 * angle - r * 19.0);
+	float lift = mix(0.005, max(0.008, pull / pc.fit.w), 1.0 - smoothstep(0.006, radius, r));
+	float fold = (0.004 + wave * 0.008) * smoothstep(0.014, 0.055, r);
+	s += take * (drag * (1.0 - 0.32 * r / radius) + m * pc.fit.w * max(lift + fold, 0.0));
+	return lock;
+}
+
 void main() {
 	uint i = gl_GlobalInvocationID.x;
 	if (i >= pc.n) {
@@ -88,6 +113,7 @@ void main() {
 	} else {
 		damp = tg[i * 2u + 1u].w;
 	}
+	bool canvas = i < pc.coat;
 	float stiffness = pc.fabric.x;
 	float water = pc.fabric.w;
 	float maxd = r0.w * (1.0 - 0.37 * damp - 0.11 * water);
@@ -103,12 +129,19 @@ void main() {
 		}
 		s /= max(dot(w, vec4(1.0)), 1e-4);
 		m = normalize(m);
+		float held = 0.0;
+		if (pc.lapel.w > 0.0) {
+			held = grip(s, m, r0.xyz, pc.lapel, false);
+		}
+		if (pc.sleeve.w > 0.0) {
+			held = max(held, grip(s, m, r0.xyz, pc.sleeve, true));
+		}
 		vec3 old = pc.fresh == 1u ? s : tg[i * 2u].xyz;
 		// Corrida e mudança de direção: o contato transmite parte do
 		// deslocamento à roupa antes de calcular a força do vento.
 		float speed = length(s - old) / max(pc.dt, 1e-4);
 		float contact = smoothstep(1.8, 9.4, speed) * (1.0 - smoothstep(0.045, 0.095, maxd));
-		tg[i * 2u] = vec4(s, contact);
+		tg[i * 2u] = vec4(s, held > 0.0 ? -held : contact);
 		tg[i * 2u + 1u] = vec4(m, damp);
 		if (pc.fresh == 1u) {
 			pa[i] = vec4(s, 1.0);
@@ -135,7 +168,14 @@ void main() {
 		float vn = dot(rel, m);
 		float drag = pc.fabric.y * (1.0 - damp * 0.45 - water * 0.22);
 		vec3 pressure = m * (0.42 * vn * abs(vn) + g * rl * rl * 0.43) + rel * 0.35;
-		vec3 acc = vec3(0.0, -pc.grav, 0.0) + pressure * drag;
+		vec3 acc = vec3(0.0, -9.8, 0.0) + pressure * drag;
+		// Atrito da sarja pesada. A margem para o corpo sustenta a
+		// parte de cima da manga e o peso puxa o avesso para baixo.
+		if (canvas) {
+			float support = smoothstep(0.08, 0.81, m.y);
+			v = mix(v, vs, 1.0 - exp(-pc.dt * (7.1 + 12.0 * support)));
+			acc -= m * support * max(dot(pressure, m) * drag, 0.0);
+		}
 		// A água que chega de fora aproxima a malha da pele em toda a
 		// área de contato. As abas sem corpo por baixo continuam livres.
 		if (fract(r1.w) < 0.985) {
@@ -147,7 +187,7 @@ void main() {
 		// As pontas encharcadas pesam mais sobre a costura. No
 		// tronco, o atrito do tecido úmido amortece as oscilações.
 		float spring = (11.43 * stiffness + (fract(r1.w) < 0.985 ? 1.7 : -2.8) * damp) * pc.dt;
-		x = s + (x - s) / (1.0 + spring * spring);
+		x = s + (x - s) * (1.0 - held) / (1.0 + spring * spring);
 		prev[i] = pa[i];
 		pa[i] = vec4(x, 1.0);
 		return;
@@ -200,6 +240,10 @@ void main() {
 		w = max(w, 1.0);
 		x += corr / w * 0.85 + (avg - avt) / w * (0.10 * stiffness);
 		vec3 o = x - s;
+		// Dentro da mão o ponto permanece preso mesmo após resolver
+		// as distâncias dos fios. Ao soltar, a inércia volta gradualmente.
+		float held = max(0.0, -tg[i * 2u].w);
+		maxd *= 1.0 - held;
 		float ol = length(o);
 		if (ol > maxd) {
 			x = s + o * (maxd / ol);
@@ -210,7 +254,7 @@ void main() {
 			// Limita o deslizamento separadamente da folga normal.
 			// Evita que um punho, debrum ou bainha migre para o lado
 			// oposto da articulação numa passada curta e veloz.
-			float contact = tg[i * 2u].w;
+			float contact = max(0.0, tg[i * 2u].w);
 			float room = gap * 0.25;
 			// Capilaridade junto ao corpo: só aproxima dentro da folga
 			// já medida no molde, sem atravessar a pele ou o cós.
@@ -219,7 +263,20 @@ void main() {
 			vec3 slide = x - s - m * lift;
 			float travel = (0.008 + 0.73 * room + 0.22 * maxd) * (1.0 - 0.33 * contact - 0.12 * damp);
 			slide *= min(1.0, travel / max(length(slide), 1e-5));
-			lift = mix(lift, min(-cling, lift), 0.24 * damp);
+			lift = mix(lift, min(-cling, lift), 0.24 * damp * (1.0 - held));
+			if (canvas) {
+				// Contato unilateral com o molde animado. O lado de cima
+				// assenta no ombro ou antebraço. A parte inferior pode
+				// pender e oscilar. A mão puxa o próprio alvo s, sem soltar
+				// a região inteira quando fecha os dedos sobre a lapela.
+				float support = smoothstep(0.01, 0.74, m.y);
+				float hang = smoothstep(0.18, 0.92, -m.y);
+				float slack = 0.004 + 0.011 * hang + 0.003 * (1.0 - support);
+				lift = min(lift, slack * pc.fit.w);
+				lift = mix(lift, min(lift, -room * 0.86), 0.23 * support * (1.0 - held));
+				float rise = max(0.0, slide.y - 0.004 * pc.fit.w);
+				slide *= 1.0 - 0.78 * rise / max(0.001, slide.y);
+			}
 			x = s + slide + m * max(lift, -room * (1.0 - 0.19 * contact));
 		}
 		float k = floor(r1.w) / 64.0;   // entra aos poucos abaixo do quadril

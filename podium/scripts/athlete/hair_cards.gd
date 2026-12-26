@@ -155,7 +155,11 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 		# Separa as pontas de franja e as raízes junto à testa. Em cabelo
 		# preso o fio nasce estreito e abre antes da primeira curvatura.
 		if coil:
-			var tip := (pos[i + 1] - pos[i]) * (0.09 + 0.31 * smoothstep(0.69, 1.0, t))
+			# A base é opaca. As mechas externas são mais finas e o
+			# último giro do cacho afila sem virar uma ponta triangular.
+			var under := 1.0 - smoothstep(0.12, 0.28, fio[f + 2])
+			var narrow := 0.108 + 0.038 * k - 0.061 * under
+			var tip := (pos[i + 1] - pos[i]) * (narrow + 0.244 * smoothstep(0.59, 1.0, t))
 			pos[i] += tip
 			pos[i+1] -= tip
 		else:
@@ -172,7 +176,13 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 		if coil:
 			# Cachos em famílias. As pontas vizinhas seguem o mesmo
 			# volume, com pequenas diferenças de curvatura entre elas.
-			var roll := sin(lock + 9.0 * t)
+			var roll := sin(lock + t * (7.6 + 2.8 * wave))
+			var coil_size := smoothstep(0.12,0.40, fio[f + 2]) * free
+			var spread := (v - Vector3(0, 0.04, -0.054)).normalized()
+			# Grupos de cachos seguem a curvatura da cabeça. As pontas
+			# fecham para dentro em ritmos diferentes em cada grupo.
+			var ripple := 0.0038 * sin(69.0 * v.x + 28.0 * v.z + phase) + 0.0036 * cos(75.0 * v.y + lock)
+			delta += spread * (ripple - 0.008 * smoothstep(0.73, 1.0, t)) * coil_size
 			delta.y += (0.006 * part * v.x / 0.075 + 0.003 * roll) * free * crown
 			delta.x += lateral * 0.0025 * roll * free
 		elif tied:
@@ -271,7 +281,7 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 			var mid := (pos[i] + pos[i+1]) * 0.5
 			if i > 0 and fio[i*3-6] == fio[i*3] and fio[i*3] == fio[i*3+6]:
 				var after := (pos[i+2] + pos[i+3]) * 0.5
-				var smooth := (previous + after - 2.0 * mid) * (0.11 if coil else 0.16)
+				var smooth := (previous + after - 2.0 * mid) * (0.159 if coil else 0.16)
 				pos[i] += smooth
 				pos[i+1] += smooth
 			previous = mid
@@ -676,6 +686,20 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 		_cornrows(pos, P, hd, (J["l-eye"] as Vector3).y, H / 1.75, spec)
 	else:
 		_comb(pos, fio, style, spec, hd, (J["l-eye"] as Vector3).y, H / 1.75)
+	if style == "afro" or style == "cacheado":
+		# A camada de base usa fitas largas. Dissolva só as que caem
+		# sobre a testa. A máscara fica em repouso e acompanha a pele.
+		var eye := (J["l-eye"] as Vector3).y
+		var u := 1.75 / H
+		for i in n:
+			var y := (pos[i].y - eye) * u
+			if y < 0.079:
+				var az := absf(atan2(pos[i].x - hd.x, pos[i].z - hd.z - 0.010 / u))
+				var front := 1.0 - smoothstep(0.68, 1.12, az)
+				var line := (1.0 - smoothstep(0.045, 0.077, y)) * front
+				var tint := color
+				tint.a = 1.0 - line
+				col[i] = tint
 	if PAIRS.has(cut):
 		_split(cut, pos, fio, H / 1.75, portrait)
 	var pin := PackedFloat32Array()
@@ -782,7 +806,7 @@ static func _wisps(a: Array, phase: float, curl: bool, scale: float) -> void:
 	var bo: PackedInt32Array = a[Mesh.ARRAY_BONES].duplicate()
 	var we: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS].duplicate()
 	var tri: PackedInt32Array = a[Mesh.ARRAY_INDEX].duplicate()
-	var ratio := 0.40 if curl else 0.21
+	var ratio := 0.81 if curl else 0.47
 	var size := pos.size()
 	for i in range(0, size, 2):
 		var k := cu[i * 4]
@@ -790,10 +814,26 @@ static func _wisps(a: Array, phase: float, curl: bool, scale: float) -> void:
 			continue
 		var t := cu[i * 4 + 1]
 		var side := (pos[i + 1] - pos[i]).normalized()
-		var arc := phase + k * 130.0 + t * (10.0 if curl else 4.0)
+		var arc := phase + k * 130.0 + t * (13.0 + 6.8 * k if curl else 4.0)
 		var loose := sin(t * 2.85) * scale
 		var spread := (side * sin(arc) + normal[i] * (1.3 + cos(arc))) * loose * (0.0035 if curl else 0.0026)
-		var width := (0.00068 if curl else 0.00047) * (1.0 - 0.83 * t * t) * scale
+		if curl:
+			# A mecha externa tem a mesma ligação que o cacho, mas
+			# abre mais uma volta fina em torno da sua própria tangente.
+			var tangent := Vector3(tg[i*4], tg[i*4+1], tg[i*4+2])
+			var wrap := normal[i].cross(tangent).normalized()
+			var direction := wrap * sin(arc) + normal[i] * cos(arc)
+			var loose_end := smoothstep(0.14, 0.36, cu[i*4+2])
+			spread = (0.0035 * normal[i] + (0.0028 + 0.0023 * k) * direction) * loose * loose_end
+			side = (side * 0.34 + wrap * cos(arc) - normal[i] * sin(arc)).normalized()
+		else:
+			# Fios que se soltam perto das têmporas ou escapam da
+			# escova cruzam a mecha sem formar uma franja rígida.
+			var along := Vector3(tg[i*4], tg[i*4+1], tg[i*4+2])
+			var bow := sin(PI * t) * (0.0018 + 0.0026 * sin(67.0 * k)) * scale
+			spread += (side * (0.83 + 0.47 * sin(arc)) + normal[i] * 0.52) * bow
+			spread += along * (0.0016 * cos(arc * 1.3) * t * scale)
+		var width := (0.00073 if curl else 0.00037) * (1.0 - 0.82 * t * t) * scale
 		var center := (pos[i + 1] + pos[i]) * 0.5 + spread
 		var j := pos.size()
 		if i > 0 and cu[i * 4 - 8] == k:

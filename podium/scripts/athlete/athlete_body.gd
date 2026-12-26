@@ -493,11 +493,14 @@ static func _beard_mask(style: String, x: float, y: float, th: float, jaw_h: flo
 	var width := 0.027 + 0.004 * whisker
 	var arc := smoothstep(0.007, width, x)
 	var upper := 0.017 + 0.002 * whisker - 0.010 * arc
-	var lower := 0.006 - 0.010 * arc
+	var lower := 0.0053 - 0.0093 * arc
 	var moustache := smoothstep(lower - 0.003, lower + 0.002, y) * (1.0 - smoothstep(upper - 0.004, upper + 0.002, y))
-	moustache *= (1.0 - smoothstep(width - 0.004, width + 0.005, x)) * (0.35 + 0.65 * smoothstep(0.0, 0.005, x))
+	moustache *= (1.0 - smoothstep(width - 0.004, width + 0.005, x)) * (0.54 + 0.46 * smoothstep(0.0, 0.005, x))
 	var bridge := smoothstep(0.017, 0.023, x) * (1.0 - smoothstep(width, width + 0.006, x)) * (1.0 - smoothstep(-0.001, 0.008, y))
-	var jaw := maxf(cheek, maxf(chin, soul * 0.86))
+	# O volume diminui junto ao pescoço. A costeleta transita
+	# para o desenho do maxilar sem um degrau horizontal.
+	var taper_neck := smoothstep(neck - 0.004, neck + 0.014, y)
+	var jaw := maxf(cheek, maxf(chin, soul * 0.86)) * (0.63 + 0.37 * taper_neck)
 	match style:
 		"bigode": return moustache * outline
 		"costeleta": return side * smoothstep(-0.018 + jaw_h * 0.016, 0.004 + jaw_h * 0.016, y) * cheek * outline
@@ -859,6 +862,10 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var portrait: Dictionary = spec.get("retrato", {})
 	skin.set_shader_parameter("hair_col", root_col)
 	skin.set_shader_parameter("pigmento", float(portrait.get("pigmento", 0.0)))
+	# A fase já pertence à pessoa. Nenhum sorteio extra na escalação.
+	var pelos := clampi(int(spec.get("pelos", -1)), -1, 3)
+	var natural_hair := smoothstep(0.25, 0.97, float(portrait.get("fase", 0.0)) / TAU)
+	skin.set_shader_parameter("body_hair", natural_hair * (0.44 if fem else 0.89) if pelos < 0 else pelos / 3.0)
 	var hairn := str(spec.get("cabelo", ""))
 	var bcomp := float(spec.get("barba_comp", 0.004))
 	# por baixo dos fios a pele fica sombreada; em cabelo claro quase não se nota
@@ -889,6 +896,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	if not highlights.is_empty():
 		fios.set_shader_parameter("accent", _c(highlights))
 	fios.set_shader_parameter("crespo", 1.0 if coils else 0.0)
+	fios.set_shader_parameter("curl", 1.0 if FIOS.get(hairn, "") in ["afro","cacheado"] else 0.0)
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []
 	var k := 0

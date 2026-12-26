@@ -209,19 +209,50 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 ## ou ao desapontamento. Os reflexos do esforço e da queda seguem ativos.
 func _reaction(dt: float, amount: float) -> void:
 	_reaction_age += dt
-	var attack := smoothstep(0.045, 0.29, _reaction_age)
+	# O tempo de reação pertence à pessoa. Um lado do rosto inicia
+	# a resposta com poucos centésimos de segundo de diferença.
+	var attack := smoothstep(0.032, 0.219 + 0.127 * _phase, _reaction_age)
 	var first := 1.0 - smoothstep(0.15, 0.43, _reaction_age)
 	match _feel:
 		"euforia", "feliz", "emocionado":
 			_add({TESTA_DENTRO:0.34, TESTA_FORA:0.42, ABERTOS:0.43, BOCA:0.13}, amount * first)
-			_add(FEEL[_feel], amount * (0.38 + 0.62 * attack))
+			_add(FEEL[_feel], amount * (0.25 + 0.75 * attack))
+			var pause := smoothstep(0.23,0.37,_reaction_age) * (1.0 - smoothstep(0.37,0.56,_reaction_age))
+			var first_side := SORRISO_E if asym > 0.0 else SORRISO_D
+			_want[first_side] = minf(1.0, _want[first_side] + amount * (1.0 - attack) * 0.17)
+			_want[BOCA] *= 1.0 - 0.21 * pause
+			# A testa relaxa ao reconhecer a vitória. Os olhos sorriem
+			# com um pequeno atraso e o maxilar fecha ao recuperar o ar.
+			var relief := smoothstep(0.21, 0.61, _reaction_age)
+			var exhale := smoothstep(0.51, 1.14 + 0.41 * _phase, _reaction_age)
+			_want[TESTA_FORA] *= 1.0 - 0.54 * relief * amount
+			_want[TESTA_DENTRO] *= 1.0 - 0.32 * relief * amount
+			_want[BOCA] *= 1.0 - (0.57 if _feel == "euforia" else 0.32) * exhale * amount
+			_add({BOCHECHA:0.66, APERTA:0.30}, amount * relief)
+			if _feel == "emocionado":
+				_add({PISCAR_E:0.62, PISCAR_D:0.62}, amount * relief * (1.0 - exhale))
 		"triste", "frustrado":
 			_add(FEEL[_feel], amount * (0.55 + 0.45 * attack))
 			var sigh := smoothstep(0.34, 0.66, _reaction_age) * (1.0 - smoothstep(0.84, 1.25, _reaction_age))
 			_want[APERTADOS] *= 1.0 - 0.84 * sigh * amount
 			_add({BOCA:0.18, BICO:0.14, PISCAR_E:0.22, PISCAR_D:0.22}, amount * sigh)
-		"surpresa", "dor":
-			_add(FEEL[_feel], amount * (0.59 + 0.41 * first))
+		"dor":
+			# Fechamento breve no impacto, seguido da expiração. A mão
+			# volta à guarda e o olhar pode reencontrar o adversário.
+			_add(FEEL[_feel], amount * (0.48 + 0.52 * first))
+			var hit := 1.0 - smoothstep(0.09, 0.22, _reaction_age)
+			_add({PISCAR_E:1.0, PISCAR_D:1.0, APERTADOS:0.91}, amount * hit)
+			_want[BOCA] *= 1.0 - 0.88 * hit
+			_add({BOCA:0.43, BICO:0.31}, amount * (1.0 - first) * (1.0 - smoothstep(0.42,0.83,_reaction_age)))
+		"surpresa":
+			_add(FEEL[_feel], amount * (0.43 + 0.57 * first))
+		"garra":
+			# Antes do grito os lábios se comprimem. A tensão do rosto
+			# recua antes de os cantos da boca voltarem ao repouso.
+			var peak := attack * (1.0 - smoothstep(0.49, 1.21, _reaction_age))
+			_add(FEEL[_feel], amount * (0.56 + 0.44 * peak))
+			_add({APERTADOS:0.83, FRANZIR:0.72}, amount * (1.0 - attack))
+			_want[BOCA] *= 0.12 + 0.88 * attack
 		_:
 			_add(FEEL[_feel], amount)
 
@@ -237,6 +268,11 @@ func _signature(a: Athlete) -> void:
 	var strength := 1.0 + 0.25 * float(p.get("expressao", 0.0))
 	var brow := strength + 0.34 * float(p.get("sobrolho", 0.0))
 	var grin := strength + 0.26 * float(p.get("sorriso", 0.0))
+	# Um impulso involuntário é curto. A musculatura sustenta
+	# o sorriso com pausas irregulares, sem congelar a mandíbula.
+	var change := 0.54 * sin(4.7 * _surface_time + _phase * TAU) + 0.46 * sin(7.8 * _surface_time + _phase)
+	grin *= 0.934 + 0.056 * change
+	brow *= 0.924 - 0.089 * change
 	_want[SORRISO_E] = clampf(_want[SORRISO_E] * grin * (1.0 + asym), 0.0, 1.0)
 	_want[SORRISO_D] = clampf(_want[SORRISO_D] * grin * (1.0 - asym), 0.0, 1.0)
 	for c: int in [TESTA_DENTRO, TESTA_FORA, FRANZIR]:
@@ -262,7 +298,12 @@ func _signature(a: Athlete) -> void:
 		var wave := open * sin(_cycle * TAU * 5.0) * (0.58 + 0.42 * cos(_cycle * TAU))
 		_want[BOCA] = clampf(_want[BOCA] + lift * (0.12 * laugh + wave * 0.061), 0.0, 0.78)
 		_want[APERTA] = clampf(_want[APERTA] * (1.0 - 0.22 * lift) + lift * 0.042 * wave, 0.0, 0.92)
-		_want[BOCHECHA] = maxf(_want[BOCHECHA], smile * 0.38)
+		# A pálpebra inferior sobe com o músculo da bochecha. A
+		# tensão se distribui pela boca em vez de puxar só os cantos.
+		_want[BOCHECHA] = maxf(_want[BOCHECHA], smile * (0.47 + 0.07 * change))
+		_want[ESTICA] = maxf(_want[ESTICA], 0.42 * lift)
+		_want[APERTA] = maxf(_want[APERTA], 0.26 * lift)
+		_want[BOCA] = maxf(_want[BOCA], 0.13 * lift * (0.84 + 0.24 * laugh))
 	# Ao apertar os olhos, o rosto não consegue também abri-los ao máximo.
 	_want[ABERTOS] *= 1.0 - _want[APERTA]
 	_want[TESTA_FORA] *= 1.0 - 0.8 * _want[FRANZIR]
@@ -535,7 +576,13 @@ func _lids(a: Athlete, dt: float, shut: float) -> void:
 		shut = 1.0
 	for c in [PISCAR_E, PISCAR_D]:
 		var base := maxf(_want[c], shut)
-		var rate := 34.0 if _spray > 0.23 else 9.0
+		# O piscar completo continua simétrico. Em repouso, os dois
+		# lados cedem de modo sutil e independente ao sorriso ou à fadiga.
+		var raise := _want[SORRISO_E if c == PISCAR_E else SORRISO_D]
+		var squint := _want[BOCHECHA] * raise * 0.093 + 0.092 * a.cansaco
+		base = maxf(base, squint * (1.0 - _want[ABERTOS]))
+		var reflex := _feel == "dor" and _reaction_age < 0.22 and _feel_w > 0.0
+		var rate := 38.0 if _spray > 0.23 or reflex else 9.0
 		if c == PISCAR_E and portrait_t >= 0.0 and a.info.get("traco", "") == "brincalhao":
 			# A piscadela curta precisa encostar as pálpebras antes de reabrir.
 			rate = 36.0 if base > val[c] else 15.0

@@ -63,7 +63,20 @@ float fingertips(inout vec3 c, inout float rough, float pressure, float pixel, f
 	c += pressure * 0.062 * smoothstep(0.10,0.41,curvature) * vec3(0.29,0.24,0.19);
 	c = mix(c, bed, nail);
 	rough = mix(rough + 0.052 * joint, 0.335 + 0.034 * stria, nail);
-	return detail * (nail * (0.00021 + 0.00029 * max(0.0,1.0 - sq.x)) - 0.00019 * edge);
+	// O bordo da unha é translúcido. Pele mais espessa no apoio
+	// dos dedos e linhas finas do lado da cutícula.
+	float relief = 0.0;
+	if (pixel < 0.0021) {
+		float cuticle = risco(d - 1.13,0.096 + aa) * smoothstep(0.0,0.49,q.y);
+		float glint = risco(q.x + 0.34 - q.y * 0.07,0.14 + aa) * plate;
+		float pad = (1.0 - smoothstep(1.02,1.84,d)) * (1.0 - nail);
+		float ridge = risco(q.y - 1.68 + 0.17 * sq.x,0.082 + aa) * (1.0 - smoothstep(0.56,1.13,abs(q.x)));
+		c *= 1.0 + detail * (vec3(0.092,0.032,0.016) * pad - vec3(0.09,0.17,0.21) * ridge + glint * 0.043);
+		c += vec3(0.043,0.031,0.024) * cuticle * detail;
+		rough -= glint * detail * 0.075;
+		relief = 0.00016 * cuticle - 0.00015 * ridge + 0.00012 * pad;
+	}
+	return detail * (relief + nail * (0.00021 + 0.00029 * max(0.0,1.0 - sq.x)) - 0.00019 * edge);
 }
 
 // Distância a partir do punho no molde, em metros. O sulco junto ao
@@ -110,9 +123,12 @@ float beach_contact(inout vec3 c, inout float rough, inout float glow, float wat
 	if (zone < 0.005) {
 		return 0.0;
 	}
+	// No pé descalço já há grãos antes de o contato sujar a canela.
+	// Os pequenos aglomerados na base dos dedos se leem em plano médio.
+	float deposit = mix(sand_amount, sqrt(sand_amount), foot);
 	vec2 uv = suv * 124.0 + derme.x * vec2(9.7, 4.8);
 	float islands = 0.62 * noise2(uv * 0.76) + 0.38 * noise2(uv * 2.31);
-	float fill = clamp(zone * sand_amount * (0.66 + 0.53 * islands + 0.29 * water), 0.0, 1.0);
+	float fill = clamp(zone * deposit * (0.66 + 0.53 * islands + 0.29 * water), 0.0, 1.0);
 	float cluster = smoothstep(0.69, 1.13, islands + fill * 0.67) * fill;
 	// Duas escalas de ruído quebram a regularidade da grade de grãos.
 	// Os pontos subpixel viram cobertura média na distância de jogo.
@@ -124,12 +140,56 @@ float beach_contact(inout vec3 c, inout float rough, inout float glow, float wat
 	float show = smoothstep(-0.12, 0.18, 0.72 * fill + 0.39 * cluster - limit);
 	vec2 offset = fract(cells) - 0.27 - vec2(hash2(seed),hash2(seed+8.1)) * 0.46;
 	float grain = (1.0 - smoothstep(0.18, 0.39, length(offset))) * show;
-	float solid = mix(0.182 * fill, grain, fine);
-	float coat = clamp(0.49 * cluster + 0.86 * solid, 0.0, 0.92);
+	float solid = mix((0.22 + 0.18 * foot) * fill, grain, fine);
+	float grit = 0.0;
+	if (foot > 0.01) {
+		float clod = noise2(uv * 4.3 + 5.68);
+		grit = smoothstep(0.73, 1.01, clod + islands * 0.29) * foot * fill;
+	}
+	float coat = clamp(0.62 * cluster + 0.91 * solid + 0.58 * grit, 0.0, 0.96);
 	vec3 sand = mix(vec3(0.604,0.448,0.248),vec3(0.275,0.171,0.078),water);
 	sand *= 0.79 + 0.39 * islands + 0.45 * fine * (hash2(seed+4.0) - 0.5);
 	c = mix(c, sand, coat);
 	rough = mix(rough, 0.88 - 0.28 * water, coat);
 	glow *= 1.0 - 0.84 * coat;
-	return 0.00024 * grain * fine + 0.00017 * cluster;
+	return 0.00024 * grain * fine + 0.00024 * cluster + 0.00049 * grit;
+}
+
+// Folículos em duas fileiras desencontradas. A distância é medida em
+// metros na pose de origem para que o pelo acompanhe o membro dobrado.
+float filament(vec2 q, float aa, float tilt, float curl) {
+	vec2 id = floor(q);
+	float n = hash2(id);
+	float len = 0.25 + 0.44 * n;
+	vec2 z = fract(q) - vec2(0.22 + 0.56 * hash2(id + 1.7), 0.04 + 0.24 * hash2(id + 8.1));
+	float t = clamp(z.y / len, 0.0, 1.0);
+	float bend = (tilt + 0.28 * (n - 0.5)) * t + curl * t * (1.0 - t);
+	float width = (0.041 - 0.031 * t) * (0.64 + 0.51 * body_hair);
+	float d = length(vec2(z.x - bend, (z.y - t * len) * 1.8));
+	float shaft = 1.0 - smoothstep(width - aa, width + aa, d);
+	float root = 1.0 - smoothstep(0.008,0.079 + aa,length(z));
+	return (shaft * min(1.0, 1.88 * width / aa) + 0.18 * root) * smoothstep(n - 0.05,n + 0.17,body_hair);
+}
+
+void limb_hair(inout vec3 c, inout float rough, float px, float water) {
+	bool arm = c0.z > 0.73;
+	float u = arm ? c1.x : c1.y;
+	if (u < 0.20 || u > 0.995 || (!arm && c1.z > 0.11)) {
+		return;
+	}
+	float angle = arm ? ink_angle(arm_axis_x,eixo_braco,u) : ink_angle(leg_axis_x,eixo_perna,u);
+	float side = 1.0 - smoothstep(1.28,3.02,abs(angle));
+	float zone = smoothstep(0.20,0.56,u) * (1.0 - smoothstep(0.89,0.995,u));
+	float detail = 1.0 - smoothstep(0.00064,0.0019,px);
+	vec2 p = vec2(angle * (arm ? 0.044 : 0.058), u * (arm ? arm_m : limbs_m));
+	float wav = noise2(p * 37.0 + derme.x * 19.0) - 0.5;
+	vec2 q = (p + vec2(0.0036 * wav,0.0045 * wav)) * vec2(279.0,124.0) + derme.x * 125.0;
+	float tilt = clamp(0.164 * sin(angle + 0.73) + 0.21 * wav,-0.22,0.22);
+	float aa = max(0.013,px * 161.0);
+	float curl = (0.46 - 0.29 * water) * wav;
+	float fibre = filament(q,aa,tilt,curl) + filament(q + vec2(5.47,7.56),aa,tilt,-curl);
+	float mask = min(0.85,detail * fibre * zone * side * (0.72 + 0.37 * body_hair));
+	vec3 dye = mix(min(beard_col,c * 0.89),c * 0.36,0.29);
+	c = mix(c, dye, mask);
+	rough = mix(rough, 0.66 - 0.28 * water, mask);
 }

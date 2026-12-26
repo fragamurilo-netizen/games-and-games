@@ -16,10 +16,14 @@ var _dirty := false
 var _wait := 0.0
 var _feet := {}
 var _bodies := {}
+var _hooves := {}
+var terrain: Callable
+var _loose: Dictionary[int, float] = {}
+var _settling := false
 
 
 ## big: tamanho do pano em volta (0 = só a caixa). wear: quantas pegadas antigas.
-static func make(parent: Node3D, r: Rect2, y := 0.0, big := 0.0, wear := 260, o: Dictionary = {}) -> Sand:
+static func make(parent: Node3D, r: Rect2, y := 0.0, big := 0.0, wear := 260, o: Dictionary = {}, plane := true) -> Sand:
 	var s := Sand.new()
 	s.area = r
 	s.res = float(o.get("res", 0.035))
@@ -37,10 +41,11 @@ static func make(parent: Node3D, r: Rect2, y := 0.0, big := 0.0, wear := 260, o:
 	# caixa de salto (sem pano em volta): nivelada, rastelada e molhada; praia: montinhos, marolas e passada de rodo
 	var d := {"rastelo": 1.0, "montes": 0.12, "umido": 0.35, "marolas": 0.0} if big <= 0.0 else {"rastelo": 0.3, "montes": 0.45, "umido": 0.0, "marolas": 1.0}
 	d["dir_r"] = Vector2(1, 0) if r.size.x >= r.size.y else Vector2(0, 1)
-	d.merge(o)
+	d.merge(o, true)
 	o = d
 	s.mat = s._material(o)
-	s._plane(r, 0.04 if big <= 0.0 else (0.06 if Stage.quality >= 2 else 0.08), s.mat)
+	if plane:
+		s._plane(r, 0.04 if big <= 0.0 else (0.06 if Stage.quality >= 2 else 0.08), s.mat)
 	if big > 0.0:
 		var o2 := o.duplicate()
 		o2["rastelo"] = 0.0
@@ -50,6 +55,7 @@ static func make(parent: Node3D, r: Rect2, y := 0.0, big := 0.0, wear := 260, o:
 		# quatro panos em volta da caixa deformável
 		for q: Array in [[-hb, -hb, hb, r.position.y - c.y], [-hb, r.end.y - c.y, hb, hb], [-hb, r.position.y - c.y, r.position.x - c.x, r.end.y - c.y], [r.end.x - c.x, r.position.y - c.y, hb, r.end.y - c.y]]:
 			s._plane(Rect2(c.x + float(q[0]), c.y + float(q[1]), float(q[2]) - float(q[0]), float(q[3]) - float(q[1])), 0.16, m2)
+	s._settling = true
 	s.grains = Spray.new()
 	s.add_child(s.grains)
 	s._upload()
@@ -104,6 +110,8 @@ func dent(p: Vector3, yaw: float, a: float, b: float, deep: float, rim := 0.35) 
 			if u < 1.0:
 				h[k] = lerpf(v, maxf(-0.135, minf(v, minf(v, 0.0) * 0.35 - deep)), (1.0 - u * u) * 0.92 + 0.08)
 			else:
+				if _settling and deep > 0.016 and _loose.size() < 600:
+					_loose[k] = 0.32
 				h[k] = minf(v + deep * rim * sin(PI * (u - 1.0) / 0.65) * smoothstep(-0.048, 0.0, v), 0.05)
 	_dirty = true
 
@@ -122,9 +130,67 @@ func _index(p: Vector3) -> int:
 	return int(uv.y * nz) * nx + int(uv.x * nx)
 
 
+func level(p: Vector3) -> float:
+	return float(terrain.call(p.x, p.z)) if terrain.is_valid() else 0.0
+
+
 func surface(p: Vector3) -> float:
 	var i := _index(p)
-	return h[i] if i >= 0 else 0.0
+	return level(p) + (h[i] if i >= 0 else 0.0)
+
+
+## Só o material recém-deslocado desliza. Acima do ângulo de repouso,
+## parte da crista cai na célula mais baixa, conservando o volume.
+func _settle(dt: float) -> void:
+	var amount := 0.46 * (1.0 - exp(-dt * 14.0))
+	for k: int in _loose.keys():
+		_loose[k] -= dt
+		if _loose[k] <= 0.0 or k < nx or k >= h.size() - nx or k % nx in [0, nx - 1]:
+			_loose.erase(k)
+			continue
+		var dest := k - 1 if h[k - 1] < h[k + 1] else k + 1
+		if h[k - nx] < h[dest]:
+			dest = k - nx
+		if h[k + nx] < h[dest]:
+			dest = k + nx
+		var excess := h[k] - h[dest] - res * 0.64
+		if excess > 0.0005:
+			var moved := minf(excess * amount, maxf(0.0, h[k]))
+			h[k] -= moved
+			h[dest] += moved
+			_dirty = true
+		else:
+			_loose.erase(k)
+
+
+## Um impacto por apoio, com recuo na direção contrária ao galope.
+func hoof(index: int, p: Vector3, forward: Vector3, speed: float) -> void:
+	var q := to_local(p)
+	if q.y > 0.075 or _index(q) < 0:
+		_hooves.erase(index)
+		return
+	if q.y > 0.036 or _hooves.has(index):
+		return
+	_hooves[index] = true
+	var effort := clampf(speed / 8.0, 0.0, 1.0)
+	var dir := Vector3(forward.x, 0, forward.z).normalized()
+	dent(p, atan2(dir.x, dir.z), 0.093, 0.104, 0.029 + 0.037 * effort, 0.42)
+	if speed > 0.6:
+		grains.emit(q, -dir, 0.12 + 0.65 * effort)
+
+
+## O taco retira uma fatia de areia. A bola abre uma marca mais estreita.
+func bunker_hit(p: Vector3, velocity: Vector3, club: bool) -> void:
+	if not Sport.draw_anim or _index(to_local(p)) < 0:
+		return
+	var dir := Vector3(velocity.x, 0, velocity.z).normalized()
+	var strength := clampf(velocity.length() / 28.0, 0.28, 1.0)
+	if club:
+		_slide(p - dir * 0.075, dir * 0.26, 0.076, 0.036)
+	else:
+		_slide(p, dir * 0.036, 0.045, 0.027 * strength)
+	grains.emit(to_local(p), dir, strength * (1.2 if club else 0.32))
+	_upload()
 
 
 func deposit(p: Vector3, dh: float) -> void:
@@ -181,9 +247,8 @@ func _step_foot(a: Athlete, s: int, t: Transform3D, dt: float, st: Array) -> voi
 	var old: Vector3 = st[s + 2]
 	var dist := p.distance_to(prev)
 	var continuous := dist < minf(1.0, 24.0 * dt + 0.04)
-	var low := p.y - global_position.y < (0.15 if old.is_finite() else 0.128)
 	var local := to_local(p)
-	if not low or _index(local) < 0:
+	if _index(local) < 0 or local.y - level(local) >= (0.15 if old.is_finite() else 0.128):
 		st[s + 2] = Vector3.INF
 	elif not old.is_finite() or not continuous:
 		var v := (p - prev) / dt if continuous else Vector3.ZERO
@@ -206,7 +271,7 @@ func _step_foot(a: Athlete, s: int, t: Transform3D, dt: float, st: Array) -> voi
 func _body(a: Athlete) -> void:
 	var hp := a.bone_pos(Bn.RAIZ)
 	var old: Vector3 = _bodies.get(a, Vector3.INF)
-	if hp.y - global_position.y > 0.39 or _index(to_local(hp)) < 0:
+	if _index(to_local(hp)) < 0 or hp.y - global_position.y - level(to_local(hp)) > 0.39:
 		_bodies.erase(a)
 		return
 	var chest := a.bone_pos(Bn.PEITO)
@@ -240,6 +305,8 @@ func track(list: Array, dt: float) -> void:
 		_step_foot(a, 0, a.bone_xf(Bn.PE_E), dt, _feet[a])
 		_step_foot(a, 1, a.bone_xf(Bn.PE_D), dt, _feet[a])
 		_body(a)
+	if not _loose.is_empty():
+		_settle(dt)
 	grains.advance(dt, self)
 	_wait -= dt
 	if _dirty and _wait <= 0.0:
@@ -257,6 +324,8 @@ func rake() -> void:
 	grains.multimesh.visible_instance_count = 0
 	_feet.clear()
 	_bodies.clear()
+	_hooves.clear()
+	_loose.clear()
 	_upload()
 
 

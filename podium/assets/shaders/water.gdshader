@@ -87,7 +87,13 @@ void fragment() {
 		vec3 floor_rgb = textureLod(bottom,sample_uv,0.).rgb;
 		vec3 absorb = exp(-vec3(0.54,0.18,0.095)*depth*(1.28-clarity*0.67));
 		vec3 trans = absorb * clarity * (1.-fr)*(1.-fo);
+		// A faixa de luz junto à borda acompanha a ondulação e respeita a profundidade.
 		float edge = 1.0-smoothstep(0.0,0.14,depth);
+		float meniscus = edge*smoothstep(0.0,0.02,depth)*(1.0-fo);
+		float caustic = pow(clamp(1.0-abs(2.0*ca-1.0),0.0,1.0),4.0)*fade;
+		floor_rgb *= 1.0+0.21*caustic*smoothstep(0.07,0.62,depth);
+		ROUGHNESS = mix(ROUGHNESS,0.16,meniscus);
+		SPECULAR = 0.52+0.23*meniscus;
 		trans = mix(trans,vec3(0.94),edge*(1.-fo));
 		ALBEDO = c*(1.-trans);
 		EMISSION = floor_rgb*trans*(0.98+0.26*pow(1.0-ca,7.)*fade);

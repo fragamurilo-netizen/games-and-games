@@ -9,6 +9,7 @@ const COATS := ["castanho", "alazao", "tordilho", "zaino", "preto", "branco"]
 
 var kind := "saltos"
 var horse: Horse
+var footing: Sand
 var path := Curve3D.new()
 var L := 1.0
 var s := 0.0
@@ -111,14 +112,19 @@ func _place(dt: float) -> void:
 	horse.v = v
 	if dt > 0.0:
 		horse.step(dt)
+		if footing != null:
+			for i in horse.hoofs.size():
+				footing.hoof(i, horse.to_global(horse.hoofs[i]), t.basis.z, v)
+			footing.track([], dt)
 		if horse.steps > 0 and v > 0.5:
 			Sfx.play("galope" if v > 4.0 else "passo", 0.22 + 0.05 * horse.steps, randf_range(0.92, 1.08))
 
 
 func _arena_jumps() -> void:
 	Stage.sky(self, str(ev["p"].get("ceu", "dia")), 40.0)
-	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.02, 0))
-	Stage.ground(self, "areia", Vector2(96, 64), Vector3.ZERO)
+	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.15, 0))
+	if Sport.draw_anim:
+		footing = Sand.make(self, Rect2(-48, -32, 96, 64), 0.0, 0.0, 240, {"res": 0.071, "ondula": 0.009, "rastelo": 0.62})
 	Stage.hills(self, 420, 60)
 	Stage.stand(self, Vector3(44, 0, -37), Vector3(-44, 0, -37), 14)
 	Stage.stand(self, Vector3(-44, 0, 37), Vector3(44, 0, 37), 14, {"seed": 5})
@@ -634,8 +640,9 @@ func _rivals() -> void:
 
 func _arena_dressage() -> void:
 	Stage.sky(self, str(ev["p"].get("ceu", "tarde")), 30.0)
-	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.02, 0))
-	Stage.ground(self, "areia", Vector2(34, 76), Vector3.ZERO)
+	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.15, 0))
+	if Sport.draw_anim:
+		footing = Sand.make(self, Rect2(-17, -38, 34, 76), 0.0, 0.0, 240, {"res": 0.071, "ondula": 0.009, "rastelo": 0.62})
 	Stage.hills(self, 420, 60)
 	Stage.stand(self, Vector3(-21, 0, -36), Vector3(-21, 0, 36), 12)
 	Stage.stand(self, Vector3(21, 0, 36), Vector3(21, 0, -36), 12, {"seed": 4})

@@ -89,6 +89,8 @@ const HABITS := {
 # Três decisões técnicas de cada prova, seguidas de uma fala sobre a primeira.
 # A mesma pessoa mantém sua história quando muda de modalidade no editor.
 const SKILLS := {
+	"futsal": ["Amortece com a sola e gira para o lado de fora da marcação.", "Atrai a dobra e rola de calcanhar para a entrada do ala.", "Troca o pé de apoio na croqueta para abrir o chute cruzado.", "Quando o pivô segura, eu já estou no segundo pau."],
+	"areia": ["Levanta a bola com os dedos do pé para fugir do quique irregular.", "Cava a areia com o apoio antes de emendar o voleio.", "Amortece na coxa e deixa a bola no alto para a devolução.", "Se eu deixar cair, cada montinho pode mudar a jogada."],
 	"100m": ["Empurra os blocos com os dois pés e ergue o tronco aos poucos.", "Mantém as mãos soltas para poupar tensão nos últimos metros.", "Acelera com passadas curtas e só alonga quando ganha velocidade.", "O primeiro passo é pra frente. O alto vem depois."],
 	"110mb": ["Ataca a barreira com o joelho alto e puxa a perna de trás bem rente.", "Busca o chão rápido para manter três passadas entre barreiras.", "Mantém o peito à frente para passar baixo sobre o obstáculo.", "Se eu subir demais, perco tempo lá em cima."],
 	"4x100": ["Arranca ao ver o bastão cruzar a marca combinada e recebe sem olhar.", "Mantém a palma da mão firme até sentir o bastão.", "Chama a troca só quando já consegue alcançar a mão da frente.", "Quando eu vejo a marca, confio em quem vem atrás."],

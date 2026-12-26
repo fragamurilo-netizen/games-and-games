@@ -41,6 +41,12 @@ void rosto(inout vec3 v, inout vec3 n, vec3 t, vec4 c2) {
 	for (int i = 0; i < 16; i++) {
 		if (abs(w[i]) > 0.002) {
 			vec4 a = texelFetch(expr_tex, c + ivec2(0, i * 2 * expr_rows), 0);
+			// O risório alarga os lábios. O zigomático só leva
+			// os cantos ao máximo quando o maxilar também se abre.
+			if (i == 8 || i == 9) {
+				a.y *= mix(0.64, 0.84, smoothstep(0.10, 0.65, expr_c.w));
+				a.x *= 1.09;
+			}
 			dp += a.xyz * w[i];
 			puff += a.w * 4.0 * clamp(w[i] * (1.0 - w[i]), 0.0, 0.25);
 			dn += texelFetch(expr_tex, c + ivec2(0, (i * 2 + 1) * expr_rows), 0).xyz * w[i];

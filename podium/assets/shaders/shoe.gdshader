@@ -29,6 +29,7 @@ const int STRAP = 5;
 const int DIAL = 6;
 const int BOW = 7;
 const int TIP = 8;
+const int EYESTAY = 9;
 
 // Coordenadas do pé em repouso. O recorte da gáspea continua no mesmo
 // ponto quando a planta do pé gira ou dobra sobre a articulação dos dedos.
@@ -37,7 +38,7 @@ void vertex() {
 	foot = CUSTOM0;
 	// O peso é zero nas duas extremidades das alças e no início
 	// da ponteira. Todo o cruzamento por baixo permanece fixo.
-	if (CUSTOM0.w > 6.5) {
+	if (CUSTOM0.w > 6.5 && CUSTOM0.w < 8.5) {
 		float u = clamp(UV.x, 0.0, 1.0);
 		float flex = CUSTOM0.w > 7.5 ? u * u * (2.0 - u) : 4.0 * u * (1.0 - u);
 		VERTEX += lace_move[clamp(int(CUSTOM0.y + 0.5), 0, 7)] * flex;
@@ -87,6 +88,12 @@ vec3 rubber(vec3 base, vec3 accent, float u, float x, float pixel, inout float g
 void fragment() {
 	vec4 t = texture(tex, UV);
 	float h = foot.x;
+	// A malha da meia termina num anel regular ainda sobre a
+	// canela. A borda do molde original varia entre as panturrilhas.
+	float sock_end = model == COMBAT ? 0.167 : (model == HOOPS ? 0.143 : 0.132);
+	if (foot.w < 0.5 && h > sock_end) {
+		discard;
+	}
 	float side = foot.y;
 	float u = foot.z;
 	float x = abs(side) * 0.115;
@@ -101,6 +108,11 @@ void fragment() {
 	vec3 base = field ? col * (0.94 + 0.06 * t.b) : mix(col, col2, 0.13 * smoothstep(0.45, 0.84, t.b));
 	vec3 contrast = dot(col, vec3(0.30, 0.59, 0.11)) > 0.45 ? graphite : ivory;
 	vec3 accent = mix(col2, contrast, 0.13);
+	vec3 flash = edition == 0 ? vec3(0.92,0.25,0.054) : (edition == 1 ? vec3(0.74,0.98,0.045) : vec3(0.12,0.87,0.84));
+	if (track) {
+		// Sapatilhas de pista com placa contrastante e reforço leve.
+		accent = edition == 1 ? vec3(0.115,0.024,0.31) : mix(col2,graphite,0.54);
+	}
 	float bumper = (field || track) ? 0.010 : (combat ? 0.012 : 0.017);
 	bumper += 0.008 * (1.0 - smoothstep(0.03, 0.19, u));
 	bumper += 0.014 * smoothstep(0.82, 1.0, u);
@@ -161,6 +173,15 @@ void fragment() {
 		c = mix(c, mix(base, graphite, 0.50), insert);
 		overlay = seam(brace - 0.013, 0.0012, pixel) * flank;
 		ventilation = max(insert, toe);
+	} else if (model == COURT) {
+		// Proteção lateral de borracha para as mudanças de direção.
+		float guard = z - 0.094 + 0.025 * cos(h * 50.0);
+		float brace = max(abs(guard) - 0.032, h - 0.064);
+		insert = (1.0 - smoothstep(-pixel,pixel,brace)) * flank;
+		c = mix(c, mix(accent,graphite,0.38), insert);
+		strap = seam(brace + 0.009,0.0028,pixel) * flank;
+		overlay = seam(brace - 0.004,0.0014,pixel) * flank;
+		ventilation = 1.0 - max(panel, insert);
 	} else if (model == SKATE) {
 		strap = 0.0;
 		float canvas = smoothstep(-0.002, 0.002, min(heel_line, -toe_line));
@@ -218,6 +239,52 @@ void fragment() {
 	seam_line += 0.00125 * strap + 0.00068 * overlay - 0.00093 * pits;
 	c *= 1.0 - 0.34 * edge;
 
+	// Contraforte moldado, envolvente sobre o calcanhar, costurado
+	// ao quarto do cabedal. Os filetes seguem as curvas da peça.
+	float edge_z = z - 0.064 + 0.38 * h;
+	float yoke = h - 0.056 + 0.26 * z + 0.009 * sin(21.0 * z);
+	float backing = max(edge_z, yoke);
+	float fox = 1.0 - smoothstep(-pixel, pixel, backing);
+	float row_seam = seam(backing + 0.005, 0.00082, pixel);
+	float edging = seam(backing, 0.0015, pixel);
+	float sink = seam(backing + 0.009,0.0027,pixel);
+	float stripe = seam(z + h * 0.21 - 0.023, 0.0052, pixel) * fox;
+	if (model != SKATE) {
+		c = mix(c,mix(accent,graphite,0.59),0.93 * fox);
+		c = mix(c,model == HOOPS ? ivory : flash,0.92 * stripe);
+		c = mix(c,contrast,0.56 * edging);
+		c *= 1.0 - 0.32 * row_seam * dashed - 0.14 * sink;
+		seam_line += 0.0008 * fox - 0.00063 * row_seam + 0.0012 * stripe;
+	}
+	if (field || track || model == DISTANCE) {
+		// Painel lateral assimétrico e borda refletiva. Os canais de
+		// tração na chuteira ficam mais largos na face interna.
+		float plane = 0.065 - 0.19 * z + 0.009 * sin(35.0 * z);
+		float shape = h - plane;
+		float size = (field ? 0.011 : 0.0065) * (0.73 + 0.27 * sin(u * 10.0));
+		float ends = max(0.064 - z, z - 0.19);
+		float boundary = length(vec2(max(0.0, ends), shape)) - size;
+		float zone = smoothstep(0.017,0.032,x) * (1.0 - smoothstep(0.048,0.071,h));
+		float guard = zone * (1.0 - smoothstep(-pixel,pixel,boundary));
+		float piping = seam(boundary + 0.0017,0.00061,pixel) * zone;
+		float flute = z + 0.85 * h + 0.003 * sin(h * 118.0);
+		float pitch = (fract(flute * 71.0) - 0.5) / 71.0;
+		float bite = seam(pitch,0.0015,pixel) * guard;
+		c = mix(c,mix(accent, graphite, field ? 0.53 : 0.14), guard * 0.92);
+		c = mix(c,flash,0.77 * piping);
+		c = mix(c,accent,0.78 * bite);
+		seam_line += 0.0012 * guard + 0.0008 * bite + 0.00072 * piping;
+	} else if (model == HOOPS || combat) {
+		// Peça alta presa por costura dupla e gomos de amortecimento.
+		float pad = abs(h - 0.077 - 0.012 * sin(z * 29.0)) - 0.019;
+		float ankle_cap = length(max(vec2(0.0), vec2(pad+0.014,z - 0.071 + h * 0.056))) - 0.014;
+		float foam = 1.0 - smoothstep(-pixel,pixel,ankle_cap);
+		float stitch = max(seam(ankle_cap+0.003,0.00071,pixel),seam(ankle_cap+0.006,0.00053,pixel));
+		c = mix(c,mix(accent,graphite,0.36),foam);
+		c = mix(c,base,stitch * dashed);
+		seam_line += 0.0023 * foam - 0.00079 * stitch;
+	}
+
 	// Língua e seis pares de ilhoses. Cada diagonal une dois ilhoses.
 	float tongue = 1.0 - smoothstep(0.017 - pixel, 0.018 + pixel, x);
 	float instep = smoothstep(0.034, 0.050, h) * smoothstep(0.36, 0.41, u) * (1.0 - smoothstep(0.64, 0.69, u));
@@ -268,7 +335,9 @@ void fragment() {
 	if (field) {
 		c = mix(c, graphite, seam(lip + 0.011, 0.0014, pixel) * (1.0 - smoothstep(0.30, 0.44, u)));
 	}
-	c = mix(c, sock_tint * (0.93 + cuff), sock);
+	float turnover = seam(sock_end - h - 0.004,0.0012,pixel);
+	c = mix(c, sock_tint * (0.93 + cuff - 0.17 * turnover), sock);
+	seam_line += 0.00062 * turnover * sock;
 	c *= mix(0.56, 1.0, t.g);
 	float thread = cos(UV.x * 1120.0) * cos(UV.y * 1120.0) * (1.0 - smoothstep(0.001, 0.003, pixel));
 	c *= 1.0 - (field ? 0.078 : 0.12) * thread * (1.0 - panel) * (1.0 - sock);
@@ -283,6 +352,18 @@ void fragment() {
 		float cut = h - bumper + 0.007 + sin(z * 55.0) * 0.004;
 		mid = mix(mid, accent, seam(cut, 0.0024, pixel));
 		mid *= 1.0 - 0.08 * cos(h * 1760.0) * oxford;
+	}
+	if (model == COURT || model == HOOPS || model == DISTANCE) {
+		float flex = h - bumper + 0.012 + 0.007 * sin(46.0 * z);
+		float air = max(abs(flex) - 0.005, abs(z - 0.043) - 0.032);
+		float window = 1.0 - smoothstep(-pixel,pixel,air);
+		mid = mix(mid,mix(accent,graphite,0.67),window);
+		mid = mix(mid,model == HOOPS ? flash : accent,seam(air + 0.002,0.00093,pixel));
+		mid *= 1.0 - 0.31 * seam(air - 0.001,0.0011,pixel);
+		float lug = (fract((z - h * 0.74) * 65.0) - 0.5) / 65.0;
+		mid *= 1.0 - 0.13 * seam(lug,0.002,pixel) * smoothstep(0.52,0.81,u);
+	} else if (track) {
+		mid = mix(ivory,accent,seam(h - bumper + 0.004,0.004,pixel));
 	}
 	outsole = rubber(outsole, accent, u, side * 0.115, pixel, tread);
 	mid = mix(mid, outsole, plate);
@@ -314,6 +395,17 @@ void fragment() {
 		c = mix(c, accent, 1.0 - smoothstep(0.02, 0.04, abs(UV.y - 0.06)));
 		height = 0.0;
 		rough = 0.69;
+	} else if (part == EYESTAY) {
+		// Duas vistas em material mais denso com pesponto aparente.
+		float dis = min(UV.x, 1.0 - UV.x);
+		float edge_strip = 1.0 - smoothstep(0.028,0.103,dis);
+		float dash = smoothstep(0.12,0.30,abs(fract(UV.y * 23.0) - 0.5));
+		float st = 1.0 - smoothstep(0.008,0.038,abs(dis-0.127));
+		c = mix(accent, graphite, track ? 0.13 : 0.42);
+		c *= 1.0 - 0.51 * edge_strip;
+		c = mix(c, model == SKATE ? ivory : col, 0.65 * st * dash);
+		height = 0.00039 * st * dash;
+		rough = 0.60;
 	} else if (part == EYELET) {
 		c = mix(mix(col, graphite, 0.52), graphite, smoothstep(0.4, 0.77, UV.x));
 		height = 0.0;
@@ -325,6 +417,12 @@ void fragment() {
 		float braid = cos(UV.x * count + UV.y * 25.133) * cos(UV.x * count - UV.y * 25.133) * res;
 		float ferrule = part == TIP ? smoothstep(0.76,0.79,UV.x) : 0.0;
 		vec3 lace = (model == SKATE || combat) ? ivory : mix(col, accent, field ? 0.042 : 0.035);
+		if (model == HOOPS || model == COURT) {
+			lace = mix(contrast, accent, 0.58);
+		} else if (track || field) {
+			float tracer = 1.0 - smoothstep(0.055,0.14,abs(fract(UV.y * 2.0 + UV.x * 2.0) - 0.5));
+			lace = mix(lace,accent,0.47 * tracer * res);
+		}
 		c = mix(lace, contrast, 0.036) * (0.89 + 0.20 * braid);
 		c = mix(c, mix(accent, graphite, 0.12 + 0.78 * smoothstep(0.93,0.95,UV.x)), ferrule);
 		height = 0.00010 * braid * (1.0 - ferrule);

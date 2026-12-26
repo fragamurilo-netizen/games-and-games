@@ -7,6 +7,8 @@ static var _drops: Shader
 
 
 static func intensity(ev: Dictionary, seed_id: int) -> float:
+	if ev.get("p",{}).has("modalidade"):
+		return 0.0
 	if str(ev.get("p", {}).get("tipo", "")) not in ["futebol","lacrosse","hoquei","rugby","flag"] and str(ev.get("script", "")) not in ["rugby","flag"]:
 		return 0.0
 	if mode == 0:

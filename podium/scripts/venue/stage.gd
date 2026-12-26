@@ -293,11 +293,20 @@ static func ground(parent: Node3D, kind: String, size: Vector2, pos := Vector3.Z
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = size
+	if kind == "areia" and Sport.draw_anim:
+		pm.subdivide_width = clampi(int(size.x / 2.6), 4, 360)
+		pm.subdivide_depth = clampi(int(size.y / 2.6), 4, 360)
 	mi.mesh = pm
 	if kind == "grama" and parent is Sport and is_zero_approx(pos.y) and not over.has("corte"):
 		over = Grass.cut_options(parent.rng.seed,over)
 	mi.material_override = floor_mat(kind, Grass.prep(kind, pos.y, over))
 	mi.position = pos
+	if parent is Sport and Sport.draw_anim and is_zero_approx(pos.x) and is_zero_approx(pos.z):
+		var gym := kind=="lona" and str(parent.ev.get("p",{}).get("tipo","")) in ["solo","fita"]
+		if kind=="tatame" or gym:
+			if parent.cushion == null:
+				parent.cushion = Sport.Padding.new()
+			parent.cushion.bind(mi,gym)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	var h := size * 0.5

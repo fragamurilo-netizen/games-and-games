@@ -23,6 +23,66 @@ static var _late: Array = []        # [atleta, peças] vestidos em segundo plano
 static var _lock := Mutex.new()
 
 
+## Segue exatamente os pesos da malha do judogi, inclusive na rotação
+## do ombro. A posição de repouso independe da mão que faz a pegada.
+static func _grip_point(a: Athlete, key: String) -> Vector3:
+	var marks: Dictionary = a.body.get("L", {})
+	if not marks.has(key):
+		# A simulação simplificada pode reusar um corpo sem quimono.
+		if key == "gi_lapel":
+			return a.bone_xf(AthleteBody.Bn.PEITO) * (Vector3(0.055, 0.088, 0.147) * (a.height() / 1.75))
+		var elbow := a.bone_xf(AthleteBody.Bn.ANTEBRACO_D)
+		return elbow.origin.lerp(a.bone_pos(AthleteBody.Bn.MAO_D), 0.30) + elbow.basis * Vector3(-0.045, 0.0, 0.066) * (a.height() / 1.75)
+	var tp: Dictionary = Garment._topo[Garment.GiBelt.TAG]
+	var skin: PackedByteArray = tp["skin"]
+	var rest: Vector3 = marks[key + "_rest"]
+	var j := int(marks[key]) * 8
+	var p := Vector3.ZERO
+	var total := 0.0
+	for k in 4:
+		var w := float(skin[j + 4 + k])
+		if w > 0.0:
+			var b := skin[j + k]
+			p += (a.bone_xf(b) * (rest - (a.gp[b] as Vector3))) * w
+			total += w
+	return p / maxf(total, 1.0)
+
+
+static func lapel(a: Athlete) -> Vector3:
+	return _grip_point(a, "gi_lapel")
+
+
+static func sleeve(a: Athlete) -> Vector3:
+	return _grip_point(a, "gi_sleeve")
+
+
+## Centros das palmas em coordenadas da arena. Soltar com força zero.
+static func grip(a: Athlete, lapel_hand: Vector3, sleeve_hand: Vector3, strength: float) -> void:
+	if a.cloth.is_empty() or not (a.body["L"] as Dictionary).has("gi_lapel"):
+		return
+	var w := clampf(strength, 0.0, 1.0) if is_finite(strength) else 0.0
+	if w == 0.0 or not lapel_hand.is_finite() or not sleeve_hand.is_finite():
+		a.cloth.erase("grip")
+		return
+	a.cloth["grip"] = [lapel_hand, sleeve_hand, w]
+
+
+## O último componente leva o índice do vértice e metade da força.
+## As mãos podem passar perto do adversário sem prendê-lo na projeção.
+static func _pin(pc: PackedByteArray, at: int, a: Athlete, key: String, hand: Vector3, w: float) -> float:
+	var u := a.height() / 1.75
+	var delta := hand - _grip_point(a, key)
+	w *= 1.0 - smoothstep(0.090 * u, 0.178 * u, delta.length())
+	if w <= 0.002:
+		return 0.0
+	delta = delta.limit_length(0.054 * u)
+	pc.encode_float(at, delta.x)
+	pc.encode_float(at + 4, delta.y)
+	pc.encode_float(at + 8, delta.z)
+	pc.encode_float(at + 12, 1.0 + float(a.body["L"][key]) + w * 0.5)
+	return w
+
+
 ## Água externa (chuva, respingo, saída da água). O suor vem de Athlete._exert
 ## e a roupa aquática conserva a umidade mínima definida pelo traje.
 static func set_wetness(a: Athlete, amount: float) -> void:
@@ -123,7 +183,7 @@ static func _dress(a: Athlete, pieces: Array) -> void:
 				fabric = Vector3(0.89, 1.06, 0.19)
 			else:
 				fabric.z *= 0.32
-		ps.append({"fabric": fabric, "n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
+		ps.append({"judogi": kind == Garment.GiBelt.TAG and a.body["L"].has("gi_lapel"), "fabric": fabric, "n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
 	a.cloth = {"p": ps, "fresh": true, "live": false, "dt": 0.0, "last": 1.0 / 60.0, "o": Vector3.ZERO, "b": Basis.IDENTITY}
 	if LaceMotion.applies(a.spec):
 		a.cloth["laces"] = LaceMotion.new()
@@ -225,7 +285,7 @@ static func tick() -> void:
 		for p: Dictionary in a.cloth["p"]:
 			var fabric: Vector3 = p["fabric"]
 			var pc := PackedByteArray()
-			pc.resize(80)
+			pc.resize(112)
 			pc.encode_u32(0, p["n"])
 			pc.encode_u32(4, int(r[2]) * STRIDE)
 			pc.encode_u32(12, 1 if a.cloth["fresh"] else 0)
@@ -236,7 +296,8 @@ static func tick() -> void:
 			pc.encode_float(32, r[3])
 			pc.encode_float(36, fmod(_time, 500.0))
 			pc.encode_float(40, p["rows"])
-			pc.encode_float(44, 9.8)
+			# A malha do obi vem depois da última partícula do casaco.
+			pc.encode_u32(44, int(Garment._topo["cima_s"]["n"]) if p["judogi"] else 0)
 			pc.encode_float(48, fabric.x)
 			pc.encode_float(52, fabric.y)
 			pc.encode_float(56, fabric.z)
@@ -247,12 +308,23 @@ static func tick() -> void:
 			pc.encode_float(68, float(a.body["L"]["crotch"]))
 			pc.encode_float(72, float(a.body["L"]["torso"]))
 			pc.encode_float(76, a.height() / 1.75)
+			pc.encode_float(92, 0.0)
+			pc.encode_float(108, 0.0)
+			if p["judogi"]:
+				var pull := Vector2.ZERO
+				if a.cloth.has("grip"):
+					var hold: Array = a.cloth["grip"]
+					pull.x = _pin(pc, 80, a, "gi_lapel", hold[0], hold[2])
+					pull.y = _pin(pc, 96, a, "gi_sleeve", hold[1], hold[2])
+				if pull != p.get("pull", Vector2.ZERO):
+					p["pull"] = pull
+					(p["mat"] as ShaderMaterial).set_shader_parameter("gi_pull", pull)
 			jobs.append([p["set"], pc, ceili(int(p["n"]) / 64.0)])
 	for s: int in [0, 1, 2, 1, 2, 1, 2, 1, 2, 3]:
 		for job: Array in jobs:
 			job[1].encode_u32(8, s)
 			_rd.compute_list_bind_uniform_set(cl, job[0], 0)
-			_rd.compute_list_set_push_constant(cl, job[1], 80)
+			_rd.compute_list_set_push_constant(cl, job[1], job[1].size())
 			_rd.compute_list_dispatch(cl, job[2], 1, 1)
 		_rd.compute_list_add_barrier(cl)
 	_rd.compute_list_end()

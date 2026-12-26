@@ -8,6 +8,7 @@ uniform vec3 beard_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform vec3 face_dims = vec3(0.19, 0.032, 0.060); // meio ombro, meia distância ocular e olhos à boca
 uniform float eye_t = 1.34;        // altura dos olhos, na medida do tronco (c1.z)
 uniform float pigmento = 0.0;       // variação individual da pele e dos folículos do rosto
+uniform float body_hair = 0.0;
 uniform float freckles = 0.0;       // sardas nas maçãs e no nariz
 uniform float stubble = 0.0;        // barba por fazer
 uniform vec4 moles = vec4(9.0);     // duas pintas: (x, y) e (x, y) em metros a partir do meio dos olhos
@@ -154,6 +155,25 @@ float relevo_corpo(inout vec3 cor, float pixel) {
 		cor *= 1.0 - spot * vec3(0.38, 0.46, 0.49);
 	}
 	return height * (1.0 - smoothstep(0.0030, 0.008, pixel));
+}
+
+// Melanina em ilhas. O raio, a elipse e a cor de cada sarda
+// pertencem à pessoa e à região da pele, nunca ao pixel da tela.
+float speckle(vec2 p, float density, float px, float rate) {
+	vec2 uv = p * rate;
+	uv.x += 0.47 * floor(uv.y);
+	vec2 cell = floor(uv);
+	float seed = hash2(cell + 3.23);
+	float visible_spot = smoothstep(0.0, 0.12, density - seed);
+	vec2 delta = fract(uv) - 0.27 - 0.46 * vec2(hash2(cell),hash2(cell + 11.72));
+	float shape = hash2(cell - 5.13);
+	delta.x += delta.y * (shape - 0.5) * 0.79;
+	delta.y *= 0.79 + 0.48 * hash2(cell + 1.7);
+	float radius = mix(0.105, 0.238, shape);
+	float aa = clamp(px * rate * 0.53 + 0.047, 0.043, 0.28);
+	float dot_ = 1.0 - smoothstep(radius - aa, radius + aa, length(delta));
+	float resolvable = 1.0 - smoothstep(0.28, 0.73, px * rate);
+	return mix(0.054 * density, visible_spot * dot_ * (0.39 + 0.57 * hash2(cell + 3.9)), resolvable);
 }
 
 void fragment() {
@@ -330,6 +350,9 @@ void fragment() {
 		c *= 1.0 + 0.16 * clamp(curva, 0.0, 1.0);
 		c *= mix(vec3(0.70, 0.52, 0.47), vec3(1.0), smoothstep(0.15, 0.85, rel.b));
 		rough = mix(0.62, 0.40, zona.a) + (fi.a - 0.5) * 0.22;
+		if (body_hair > 0.01 && px < 0.0019 && hw < 0.01 && abs(c1.w) < 0.2) {
+			limb_hair(c, rough, px, water);
+		}
 		float heat = 0.0;
 		float shield = 1.0;
 		// Unhas acetinadas e sulcos junto à cutícula. A máscara é a da
@@ -362,6 +385,8 @@ void fragment() {
 			float smile = c0.x > 0.0 ? expr_c.x : expr_c.y;
 			vec2 pad = vec2((hx - face_dims.y - 0.007) / 0.024, (dy + 0.022 - smile * 0.006) / 0.012);
 			float malar = exp(-dot(pad, pad)) * hw * fr;
+			float flush = clamp(esforco * 0.45 + suor * 0.59, 0.0, 0.94);
+			c *= 1.0 + vec3(0.081,-0.092,-0.11) * flush * (malar + 0.57 * blush);
 			vec2 lid = vec2((hx - face_dims.y) / 0.016, (dy + 0.008 - smile * 0.002) / 0.0038);
 			float lash = exp(-dot(lid, lid)) * hw * fr;
 			c *= (1.0 - 0.16 * lash) * (1.0 + (0.07 + 0.10 * smile) * malar);
@@ -408,12 +433,22 @@ void fragment() {
 			c *= mix(vec3(1.0), vec3(0.72, 0.56, 0.50), clamp(vi, 0.0, 1.0) * 0.55);
 			// sardas, pintas e barba por fazer
 			if (freckles > 0.0) {
-				vec2 fp = vec2(c0.x * face_dims.x, c1.z * torso_m) * 430.0 + 0.7 * vec2(noise2(skin_uv * 260.0), noise2(skin_uv * 260.0 + 9.0));
-				vec2 fi = floor(fp);
-				float fd = length(fract(fp) - 0.5 - 0.62 * (vec2(hash2(fi), hash2(fi + 7.3)) - 0.5)) * mix(0.8, 1.9, hash2(fi + 11.9));
-				float fz = max(blush, nose * 0.9) + 0.25 * exp(-pow((dy - 0.04) / 0.03, 2.0));
-				float dot_ = (1.0 - smoothstep(0.10, 0.24, fd)) * step(0.45, hash2(fi + 3.1)) * clamp(fz * 1.6, 0.0, 1.0) * fr;
-				c = mix(c, c * vec3(0.66, 0.50, 0.42), dot_ * freckles * 0.75);
+				// Meça o arco da maçã do rosto, não sua projeção frontal.
+				// A pinta mantém a largura mesmo no retrato de perfil.
+				float azimuth = atan(c0.x * face_dims.x, max(c0.y,0.004));
+				vec2 pt = vec2(azimuth * 0.089, dy);
+				vec2 fp = pt + vec2(0.71, 0.89) * derme.x;
+				float scatter = noise2(fp * 68.0);
+				fp += vec2(noise2(fp * 128.0),noise2(fp.yx * 153.0)) * 0.0016;
+				float flank = risco(dy + 0.024 + 1.9 * hx * hx, 0.015);
+				float zone = max(0.7 * blush, max(0.89 * flank, bridge));
+				zone = (zone + 0.23 * risco(dy - 0.039,0.022)) * fr * (1.0 - orbit);
+				float spread = clamp((0.41 + 0.72 * freckles) * zone * (0.54 + 0.96 * scatter), 0.0, 0.88);
+				float spots = speckle(fp, spread, px, 184.0);
+				spots += 0.83 * speckle(fp.yx + 0.71, 0.77 * spread, px, 317.0);
+				float mask = clamp((spots + scatter * 0.071 * zone) * (0.44 + 0.73 * freckles), 0.0, 0.96);
+				c *= 1.0 - vec3(0.56,0.73,0.77) * mask * hw;
+				rough += 0.043 * mask;
 			}
 			float sx = c0.x * face_dims.x;
 			float mo = (1.0 - smoothstep(0.0012, 0.0022, length(vec2(sx - moles.x, dy - moles.y)))) + (1.0 - smoothstep(0.0009, 0.0017, length(vec2(sx - moles.z, dy - moles.w))));
@@ -475,11 +510,13 @@ void fragment() {
 			float distortion = area / max(1e-12, dot(du,du) + dot(dv,dv));
 			float skin = shield * (1.0 - max(raiz, density)) * (1.0 - goela);
 			skin *= smoothstep(0.08, 0.31, distortion);
-			float sweat = smoothstep(0.075, 0.90, suor) * oil;
-			float amount = max(max(0.93 * water, 0.47 * stadium_rain), sweat * (0.54 + 0.32 * heat));
+			// A primeira transpiração amacia a pele antes de haver gotas
+			// de tamanho suficiente para escorrer até a mandíbula.
+			float sweat = smoothstep(0.027, 0.77, suor) * min(1.0, 0.15 + 0.92 * oil);
+			float amount = max(max(0.93 * water, 0.47 * stadium_rain), sweat * (0.68 + 0.26 * heat));
 			vec2 fine = vec2(0.0);
 			if (px < 0.00125) {
-				fine = droplets(p, amount * 0.75, px) * (1.0 - smoothstep(0.00049, 0.00125, px));
+				fine = droplets(p, amount * 0.91, px) * (1.0 - smoothstep(0.00049, 0.00125, px));
 			}
 			// Na horizontal ou de cabeça para baixo, a gota deixa
 			// de descer pelo mesmo sulco. A película fina permanece.
@@ -487,7 +524,7 @@ void fragment() {
 			vec2 slope = vec2(du.y, dv.y);
 			float down = dot(slope, vec2(dFdx(world_y), dFdy(world_y))) / max(1e-11, dot(slope,slope));
 			float runoff = smoothstep(0.20, 0.85, down) * (1.0 - smoothstep(0.0011, 0.0026, px));
-			vec3 large = rivulet(p, max(water, sweat * (0.52 + 0.31 * heat)), runoff, px);
+			vec3 large = rivulet(p, max(water, smoothstep(0.19,0.89,sweat) * (0.58 + 0.29 * heat)), runoff, px);
 			float bead = max(fine.y, large.y) * skin;
 			float track = large.z * skin;
 			float drop_h = max(fine.x, large.x) * skin;
@@ -497,7 +534,10 @@ void fragment() {
 			c *= 1.0 - 0.15 * track - 0.085 * bead;
 			// O céu forma um pequeno reflexo frio na calota de cada gota.
 			float sky = smoothstep(0.27, 0.92, (mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL)).y);
-			c += vec3(0.11, 0.126, 0.138) * sky * (bead + 0.24 * track);
+			float glint = smoothstep(0.69, 0.96, sky) * smoothstep(0.1, 0.86, bead);
+			c += vec3(0.117, 0.133, 0.16) * (sky * (bead + 0.24 * track) + 0.33 * glint);
+			// A gota concentra uma linha curta de luz na margem inferior.
+			c += vec3(0.072, 0.059, 0.046) * (1.0 - sky) * smoothstep(0.55, 0.99, bead);
 		}
 		c *= 1.0 - 0.10 * brilho;
 		if (sand_amount > 0.001 && hw < 0.01) {
