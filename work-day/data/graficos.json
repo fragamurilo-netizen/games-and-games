@@ -1,14 +1,14 @@
 {
- "_doc": "Qualidade gráfica (scripts/fx/graphics_quality.gd) e luz ao longo do dia (OfficeBuilder.set_daylight). 'niveis': o que cada nível liga. escala = resolução 3D (1 = nativa; abaixo disso usa FSR); aa = taa, msaa2, msaa4, fxaa ou nada; sombra = tamanho do mapa de sombra do sol; sombra_suave = 0..5; sombra_dist = alcance da sombra do sol (fator da maior medida do andar); ssao, ssil, ssr, glow, luz_janelas (rebote lateral do céu), volumetrico (raios de luz pela janela), sombra_luminarias e limite_sombras_locais (spots mais próximos do foco), atlas_local (lado do atlas de sombras dos spots em pixels), sombra_detalhada (contorno exato dos móveis), reflexo_salao (captura estática), ssr_passos (orçamento de reflexos em tela); lod_bias = quanto antes troca para malha simples (maior = mais detalhe); npc_rosto_m = até quantos metros da câmera o rosto anima; npc_lod_m = distâncias em que a animação passa a pular quadros; detalhes = objetos miúdos do escritório (cabos, tomadas, papéis). 'dia': cor e força do sol, do céu e das luminárias por hora (interpolado).",
+ "_doc": "Qualidade gráfica (scripts/fx/graphics_quality.gd) e luz ao longo do dia (OfficeBuilder.set_daylight). 'niveis': o que cada nível liga. escala = resolução 3D (1 = nativa; abaixo disso usa FSR; acima, desenha maior que a tela e reduz); aa = taa, msaa2, msaa4, fxaa ou nada; sombra = tamanho do mapa de sombra do sol; sombra_suave = 0..5; sombra_dist = alcance da sombra do sol (fator da maior medida do andar); ssao, ssil, ssr, glow, luz_janelas (rebote lateral do céu), volumetrico (raios de luz pela janela), sombra_luminarias e limite_sombras_locais (spots mais próximos do foco), atlas_local (lado do atlas de sombras dos spots em pixels), sombra_detalhada (contorno exato dos móveis), reflexo_salao (captura estática), ssr_passos (orçamento de reflexos em tela); lod_bias = quanto antes troca para malha simples (maior = mais detalhe); npc_rosto_m = até quantos metros da câmera o rosto anima; npc_lod_m = distâncias em que a animação passa a pular quadros; detalhes = objetos miúdos do escritório (cabos, tomadas, papéis). efeitos = capricho de SSAO, SSIL, névoa e filtro de textura, 0 a 4; grama = fração dos tufos do jardim e grama_m = até quantos metros eles aparecem (os três: scripts/reality/ui/desempenho.gd e house.gd). 'dia': cor e força do sol, do céu e das luminárias por hora (interpolado).",
  "padrao": "alta",
  "niveis": {
   "baixa": {
-   "nome": "Baixa",
+   "nome": "Baixo",
    "escala": 0.67,
    "aa": "fxaa",
    "sombra": 1024,
    "sombra_suave": 0,
-   "sombra_dist": 0.9,
+   "sombra_dist": 0.7,
    "ssao": false,
    "ssil": false,
    "ssr_passos": 16,
@@ -31,15 +31,18 @@
    ],
    "detalhes": false,
    "nitidez": 0,
-   "luz_global": false
+   "luz_global": false,
+   "efeitos": 0,
+   "grama": 0.3,
+   "grama_m": 12.0
   },
   "media": {
-   "nome": "Média",
-   "escala": 0.85,
+   "nome": "Médio",
+   "escala": 0.8,
    "aa": "msaa2",
    "sombra": 2048,
    "sombra_suave": 2,
-   "sombra_dist": 1.2,
+   "sombra_dist": 1.0,
    "ssao": true,
    "ssil": false,
    "ssr_passos": 16,
@@ -52,7 +55,7 @@
    "glow": true,
    "volumetrico": false,
    "sombra_luminarias": false,
-   "lod_bias": 1.0,
+   "lod_bias": 0.8,
    "npc_rosto_m": 10.0,
    "npc_lod_m": [
     12.0,
@@ -62,15 +65,18 @@
    ],
    "detalhes": true,
    "nitidez": 0.12,
-   "luz_global": false
+   "luz_global": false,
+   "efeitos": 1,
+   "grama": 0.6,
+   "grama_m": 18.0
   },
   "alta": {
-   "nome": "Alta",
+   "nome": "Alto",
    "escala": 1.0,
    "aa": "taa",
    "sombra": 4096,
    "sombra_suave": 3,
-   "sombra_dist": 1.6,
+   "sombra_dist": 1.4,
    "ssao": true,
    "ssil": true,
    "ssr_passos": 32,
@@ -83,17 +89,20 @@
    "glow": true,
    "volumetrico": false,
    "sombra_luminarias": true,
-   "lod_bias": 1.5,
-   "npc_rosto_m": 16.0,
+   "lod_bias": 1.2,
+   "npc_rosto_m": 15.0,
    "npc_lod_m": [
-    16.0,
-    26.0,
-    40.0,
-    60.0
+    15.0,
+    25.0,
+    38.0,
+    55.0
    ],
    "detalhes": true,
    "nitidez": 0.22,
-   "luz_global": false
+   "luz_global": false,
+   "efeitos": 2,
+   "grama": 1.0,
+   "grama_m": 26.0
   },
   "ultra": {
    "nome": "Ultra",
@@ -101,7 +110,7 @@
    "aa": "msaa4_taa",
    "sombra": 8192,
    "sombra_suave": 5,
-   "sombra_dist": 1.8,
+   "sombra_dist": 1.6,
    "ssao": true,
    "ssil": true,
    "ssr_passos": 64,
@@ -114,21 +123,24 @@
    "glow": true,
    "volumetrico": true,
    "sombra_luminarias": true,
-   "lod_bias": 2.5,
-   "npc_rosto_m": 24.0,
+   "lod_bias": 1.8,
+   "npc_rosto_m": 20.0,
    "npc_lod_m": [
-    22.0,
-    34.0,
-    50.0,
-    80.0
+    20.0,
+    32.0,
+    48.0,
+    75.0
    ],
    "detalhes": true,
    "nitidez": 0.28,
-   "luz_global": false
+   "luz_global": false,
+   "efeitos": 3,
+   "grama": 1.0,
+   "grama_m": 34.0
   },
   "cinema": {
-   "nome": "Fotorrealista",
-   "escala": 1.0,
+   "nome": "Cinematográfico",
+   "escala": 1.25,
    "aa": "msaa4_taa",
    "sombra": 8192,
    "sombra_suave": 5,
@@ -145,17 +157,20 @@
    "glow": true,
    "volumetrico": true,
    "sombra_luminarias": true,
-   "lod_bias": 4.0,
-   "npc_rosto_m": 34.0,
+   "lod_bias": 3.0,
+   "npc_rosto_m": 30.0,
    "npc_lod_m": [
-    30.0,
-    46.0,
-    64.0,
-    95.0
+    28.0,
+    44.0,
+    62.0,
+    90.0
    ],
    "detalhes": true,
    "nitidez": 0.32,
-   "luz_global": true
+   "luz_global": true,
+   "efeitos": 4,
+   "grama": 1.0,
+   "grama_m": 48.0
   }
  },
  "dia": [
