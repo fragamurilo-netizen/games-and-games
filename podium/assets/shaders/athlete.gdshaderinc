@@ -245,23 +245,33 @@ vec3 kit_text(vec3 c, float gate) {
 instance uniform vec4 dobra : instance_index(8) = vec4(0.0);    // cotovelo esquerdo e direito, joelho esquerdo e direito: 0 reto, 1 fechado
 instance uniform vec4 forca : instance_index(9) = vec4(0.0);    // pé esticado esquerdo e direito, coxa à frente esquerda e direita
 instance uniform vec4 impulso : instance_index(10) = vec4(0.0); // + fecha, − estende (mesma ordem de dobra)
-instance uniform vec4 carga : instance_index(11) = vec4(0.0); // elevação dos braços, esforço geral
+instance uniform vec4 carga : instance_index(11) = vec4(0.0); // elevação dos braços, esforço geral, ar no peito (−1 a 1)
 instance uniform vec4 inercia_corpo : instance_index(12) = vec4(0.0); // tronco xy, bacia xy, em metros
 instance uniform vec4 pegada : instance_index(13) = vec4(0.0); // mãos fechadas, impulso dos pés
+instance uniform vec4 balanco : instance_index(14) = vec4(0.0); // coxas e panturrilhas, em metros
 uniform vec2 apoio_muscular = vec2(0.0);
 uniform vec4 volume = vec4(1.0);             // braço, quadríceps, posteriores e panturrilha
 uniform vec3 eixo_braco = vec3(0.0);        // z do osso no ombro, cotovelo e punho, a partir do pescoço
 uniform vec3 eixo_perna = vec3(0.0);        // no quadril, joelho e tornozelo
 uniform float massa = 0.0;                  // metros no ponto mais alto; 0 desliga
 varying float tensa;
+uniform vec3 arm_axis_x = vec3(0.18);       // x do osso, em metros: ombro, cotovelo e punho
+uniform vec3 leg_axis_x = vec3(0.09);       // quadril, joelho e tornozelo
+uniform float ombro_m = 0.18;               // CUSTOM0.x vem em larguras de ombro
 
 float gomo(float x, float c, float r) {
 	float d = (x - c) / r;
 	return exp(-d * d);
 }
 
-// x é o relevo. y é o deslizamento longitudinal do ventre muscular.
-// O impulso já vem filtrado da velocidade de cada junta, também no replay.
+// Quanto o ponto está de frente para um músculo. lado: direção do osso até a pele, (frente, fora); beira: cosseno da meia largura.
+float face_de(vec2 lado, vec2 rumo, float beira) {
+	return smoothstep(beira, 1.0, dot(lado, rumo));
+}
+
+// Contração, músculo por músculo. Cada ventre tem lugar no osso e lado próprios; ao contrair ele encurta, engrossa e anda
+// para a origem. Dobrar a junta já engrossa um pouco o músculo (ele encurta mesmo sem força); o resto vem da ativação,
+// que AthleteBody.flex liga depressa e solta devagar. x é o relevo; y, o deslizamento ao longo do osso.
 vec2 musculo(vec4 a, vec4 b) {
 	if (massa <= 0.0 || a.w > 0.4 || abs(b.w) > 0.3) {
 		return vec2(0.0);
@@ -272,57 +282,55 @@ vec2 musculo(vec4 a, vec4 b) {
 	float shoulder = min(esq ? carga.x : carga.y, 1.0);
 	if (a.z > 0.5) {
 		float u = b.x;
-		float z = a.y - (u < 0.5 ? mix(eixo_braco.x, eixo_braco.y, u * 2.0) : mix(eixo_braco.y, eixo_braco.z, u * 2.0 - 1.0));
-		float f = smoothstep(-0.024, 0.034, z);
+		vec2 osso = u < 0.5 ? mix(vec2(eixo_braco.x, arm_axis_x.x), vec2(eixo_braco.y, arm_axis_x.y), u * 2.0) : mix(vec2(eixo_braco.y, arm_axis_x.y), vec2(eixo_braco.z, arm_axis_x.z), u * 2.0 - 1.0);
+		vec2 lado = normalize(vec2(a.y - osso.x, abs(a.x) * ombro_m - osso.y) + vec2(1e-5, 0.0));
 		float d = esq ? dobra.x : dobra.y;
 		float rate = esq ? impulso.x : impulso.y;
-		// O ventre do bíceps encurta e se aproxima do ombro na flexão.
-		// O tríceps é que sobressai ao empurrar e ao terminar um arremesso.
-		float pull = clamp(0.78 * d + 0.39 * max(rate, 0.0) + 0.23 * d * carga.z, 0.0, 1.0);
-		float push = 0.16 * d + 0.65 * max(-rate, 0.0) + 0.32 * (1.0 - d) * carga.z;
-		float flexor = pull * gomo(u, 0.32 - 0.060 * d, 0.127 - 0.030 * d);
-		float extensor = push * gomo(u, 0.25, 0.126);
-		h = mix(extensor, flexor, f);
 		float grip = esq ? pegada.x : pegada.y;
-		h += (0.27 * pull + 0.14 * carga.z) * gomo(u, 0.616, 0.084);
-		h += grip * (0.15 + 0.29 * f) * gomo(u, 0.694 - 0.025 * d, 0.103);
-		h += (0.54 * shoulder + 0.12 * carga.z) * gomo(u, 0.082, 0.101);
-		// Braquiorradial e extensores aparecem em pontos opostos ao fechar a mão.
-		h += grip*(1.0-f)*0.21*gomo(u,0.618+0.027*d,0.064);
-		h += pull*0.16*gomo(u,0.383-0.041*d,0.074);
+		float bic = clamp(0.50 * d + 0.60 * max(rate, 0.0) + 0.40 * d * carga.z, 0.0, 1.15);
+		float tri = clamp(0.95 * max(-rate, 0.0) + 0.40 * (1.0 - d) * carga.z + 0.12 * shoulder, 0.0, 1.0);
+		h = bic * gomo(u, 0.315 - 0.050 * bic, 0.120 - 0.038 * bic) * face_de(lado, vec2(1.0, -0.05), 0.22);
+		h += 0.30 * bic * gomo(u, 0.410, 0.050) * face_de(lado, vec2(0.53, 0.85), 0.45);
+		h += tri * gomo(u, 0.225 - 0.020 * tri, 0.100) * face_de(lado, vec2(-0.68, 0.73), 0.35);
+		h += 0.85 * tri * gomo(u, 0.265 - 0.020 * tri, 0.120) * face_de(lado, vec2(-0.87, -0.49), 0.30);
+		h += (0.62 * shoulder + 0.12 * carga.z) * gomo(u, 0.090 - 0.018 * shoulder, 0.105) * face_de(lado, vec2(0.0, 1.0), -0.35);
+		// antebraço: o braquiorradial ajuda o bíceps; flexores e extensores trabalham com a mão
+		h += (0.42 * bic + 0.20 * grip) * gomo(u, 0.560, 0.062) * face_de(lado, vec2(0.55, 0.84), 0.40);
+		h += 0.46 * grip * gomo(u, 0.625, 0.085) * face_de(lado, vec2(0.25, -0.97), 0.15);
+		h += (0.34 * grip + 0.10 * carga.z) * gomo(u, 0.620, 0.080) * face_de(lado, vec2(-0.77, 0.64), 0.30);
 		float arm_weight = volume.x * smoothstep(0.43, 0.86, a.z);
 		h *= arm_weight;
-		// O bíceps acompanha a flexão e o tríceps puxa na volta.
-		// A máscara zera antes do cotovelo e do punho.
+		float f = smoothstep(-0.3, 0.3, lado.x);
 		float arm_pull = mix(-0.15, 0.24, f) * gomo(u, 0.266, 0.108);
 		float forearm = (0.05 + 0.055 * grip) * gomo(u, 0.665, 0.095);
 		glide = rate * arm_weight * apoio_muscular.x * (arm_pull + forearm);
 	} else if (b.y > 0.0) {
 		float v = b.y;
-		float z = a.y - (v < 0.5 ? mix(eixo_perna.x, eixo_perna.y, v * 2.0) : mix(eixo_perna.y, eixo_perna.z, v * 2.0 - 1.0));
-		float f = smoothstep(-0.040, 0.055, z);
+		vec2 osso = v < 0.5 ? mix(vec2(eixo_perna.x, leg_axis_x.x), vec2(eixo_perna.y, leg_axis_x.y), v * 2.0) : mix(vec2(eixo_perna.y, leg_axis_x.y), vec2(eixo_perna.z, leg_axis_x.z), v * 2.0 - 1.0);
+		vec2 lado = normalize(vec2(a.y - osso.x, abs(a.x) * ombro_m - osso.y) + vec2(1e-5, 0.0));
 		float d = esq ? dobra.z : dobra.w;
 		float pe = esq ? forca.x : forca.y;
 		float cx = esq ? forca.z : forca.w;
 		float rate = esq ? impulso.z : impulso.w;
-		float drive = max(cx, 0.44 * d + 0.66 * max(-rate, 0.0)) + 0.18 * carga.z;
-		float curl = 0.72 * d + 0.38 * max(rate, 0.0);
-		// Na extensão, o vasto medial fica mais aparente junto ao joelho.
-		float quad = gomo(v, 0.25, 0.119) + 0.40 * gomo(v, 0.39, 0.053);
-		h = f * drive * volume.y * quad;
-		h += (1.0 - f) * curl * volume.z * gomo(v, 0.32 - 0.05 * d, 0.119);
 		float support = esq ? pegada.z : pegada.w;
-		float calf = max(0.64 * d, pe) + 0.37 * support;
-		h += (1.0 - f) * calf * volume.w * gomo(v, 0.663 - 0.028 * pe, 0.091);
-		h += (1.0 - f) * 0.28 * support * volume.w * gomo(v, 0.776, 0.086);
-		// O apoio desloca o volume proximal. A cabeça lateral do quadríceps
-		// sobe durante a extensão e a canela tensiona na fase de balanço.
-		h += (1.0-f)*volume.z*(0.39*support+0.24*drive)*gomo(v,0.103+0.035*d,0.104);
-		h += f*volume.y*max(-rate,0.0)*0.23*gomo(v,0.34+0.033*d,0.063);
-		h += f*0.15*max(0.0,1.0-pe)*d*gomo(v,0.687,0.117);
+		float quad = clamp(max(0.80 * cx, 0.26 * d + 0.80 * max(-rate, 0.0)) + 0.22 * support + 0.16 * carga.z, 0.0, 1.15);
+		float isq = clamp(0.42 * d + 0.55 * max(rate, 0.0) + 0.34 * support, 0.0, 1.1);
+		float calf = clamp(max(0.30 * d, pe) + 0.45 * support, 0.0, 1.15);
+		float q = 0.80 * quad * gomo(v, 0.225 - 0.015 * quad, 0.105) * face_de(lado, vec2(1.0, 0.07), 0.55);
+		q += quad * gomo(v, 0.275 - 0.012 * quad, 0.110) * face_de(lado, vec2(0.66, 0.75), 0.35);
+		// a gota do vasto medial salta no fim da extensão e murcha com o joelho dobrado
+		q += 0.95 * quad * (1.0 - 0.65 * d) * gomo(v, 0.402, 0.050) * face_de(lado, vec2(0.72, -0.69), 0.45);
+		h = q * volume.y;
+		float p = isq * gomo(v, 0.275 - 0.035 * d, 0.115 - 0.020 * d) * (face_de(lado, vec2(-0.81, 0.59), 0.40) + 0.9 * face_de(lado, vec2(-0.94, -0.34), 0.45));
+		p += (0.36 * support + 0.22 * quad) * gomo(v, 0.095 + 0.030 * d, 0.095) * face_de(lado, vec2(-1.0, 0.1), 0.0);
+		h += p * volume.z;
+		float g = calf * gomo(v, 0.640 - 0.030 * pe, 0.074 - 0.010 * pe) * face_de(lado, vec2(-0.79, -0.61), 0.28);
+		g += 0.82 * calf * gomo(v, 0.630 - 0.030 * pe, 0.066 - 0.008 * pe) * face_de(lado, vec2(-0.83, 0.56), 0.30);
+		g += (0.24 * support + 0.18 * pe) * gomo(v, 0.745, 0.060) * smoothstep(0.35, 0.95, abs(lado.y));
+		h += g * volume.w;
+		h += 0.26 * (1.0 - pe) * max(d, 0.7 * max(rate, 0.0)) * gomo(v, 0.630, 0.075) * face_de(lado, vec2(0.83, 0.56), 0.50);
 		h *= smoothstep(0.0, 0.098, v);
-		// Na extensão o volume anterior sobe. Na flexão o grupo
-		// posterior encurta e a panturrilha responde à saída do pé.
+		float f = smoothstep(-0.4, 0.5, lado.x);
 		float thigh_pull = mix(0.21 * volume.z, -0.245 * volume.y, f) * gomo(v, 0.248, 0.11);
 		float calf_pull = (0.17 * support + 0.08 * rate) * volume.w * (1.0 - f) * gomo(v, 0.655, 0.09);
 		glide = apoio_muscular.y * (rate * thigh_pull + calf_pull);
@@ -331,6 +339,20 @@ vec2 musculo(vec4 a, vec4 b) {
 		h = (0.17 * shoulder + 0.12 * carga.z) * gomo(abs(a.x), 0.74, 0.19) * gomo(b.z, 0.68, 0.15);
 	}
 	return vec2(clamp(h, 0.0, 1.20), clamp(glide, -0.22, 0.22));
+}
+
+// Coxa e panturrilha balançam quando o pé bate no chão: o músculo desce, engrossa embaixo e volta. O balanço é uma mola
+// calculada em Athlete._surface_motion; aqui só se espalha pela massa do músculo.
+vec3 balanca(vec4 a, vec4 b, vec3 n) {
+	if (a.z > 0.5 || a.w > 0.4 || b.y <= 0.0 || abs(b.w) > 0.3) {
+		return vec3(0.0);
+	}
+	vec2 s = a.x > 0.0 ? balanco.xz : balanco.yw;
+	float tras = 1.0 - smoothstep(-0.03, 0.045, a.y - mix(eixo_perna.y, eixo_perna.z, 0.5));
+	float coxa = gomo(b.y, 0.25, 0.130);
+	float pant = gomo(b.y, 0.640, 0.090) * (0.25 + 0.75 * tras);
+	float incha = s.x * coxa * (b.y - 0.25) / 0.130 + s.y * pant * (b.y - 0.640) / 0.090;
+	return vec3(0.0, s.x * coxa + s.y * pant, 0.0) - n * incha * 0.45;
 }
 
 #ifdef CLOTH
@@ -352,7 +374,7 @@ void vertex() {
 #endif
 	vec2 flex = musculo(CUSTOM0, CUSTOM1);
 	tensa = flex.x;
-	VERTEX += NORMAL * (tensa * massa);
+	VERTEX += NORMAL * (tensa * massa) + balanca(CUSTOM0, CUSTOM1, NORMAL);
 	// Braço acima da cabeça: o deltoide se junta em cima do ombro e o dorsal estica da costela até o braço. Sem isso a
 	// pele dobra só no osso e o braço parece um cilindro encostado no tronco. Pele e uniforme se movem juntos.
 	float alto = max((CUSTOM0.x > 0.0 ? carga.x : carga.y) - 1.0, 0.0);
@@ -361,6 +383,13 @@ void vertex() {
 		float flanco = gomo(ax, 0.86, 0.22) * gomo(CUSTOM1.z, 0.665, 0.125) * (1.0 - smoothstep(0.45, 0.95, CUSTOM0.z)) * (1.0 - 0.9 * smoothstep(0.025, 0.075, CUSTOM0.y));
 		float topo = gomo(CUSTOM1.x, 0.06, 0.12) * smoothstep(0.25, 0.7, CUSTOM0.z) + 0.55 * gomo(ax, 0.80, 0.18) * gomo(CUSTOM1.z, 0.93, 0.09) * (1.0 - smoothstep(0.3, 0.7, CUSTOM0.z));
 		VERTEX += NORMAL * alto * (0.021 * flanco + 0.010 * topo);
+	}
+	// Respiração: a costela abre para a frente e para os lados, a barriga vem junto um pouco menos.
+	if (carga.w != 0.0 && massa > 0.0 && CUSTOM0.w < 0.2 && CUSTOM0.z < 0.6) {
+		float frente = smoothstep(-0.05, 0.05, CUSTOM0.y);
+		float costela = gomo(CUSTOM1.z, 0.66, 0.20) * mix(0.30, 1.0, frente) * 0.0068;
+		float barriga = gomo(CUSTOM1.z, 0.24, 0.17) * frente * (1.0 - smoothstep(0.5, 0.9, abs(CUSTOM0.x))) * 0.0050;
+		VERTEX += NORMAL * carga.w * (costela + barriga) * (1.0 - smoothstep(0.2, 0.6, CUSTOM0.z));
 	}
 	// Mesma translação nos dois materiais, limitada a dois milímetros.
 	VERTEX.y += flex.y * min(massa, 0.009);

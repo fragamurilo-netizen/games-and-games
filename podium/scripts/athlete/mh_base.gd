@@ -105,7 +105,7 @@ static func target_weights(q: Dictionary) -> Dictionary:
 	out["realista/" + gk] = 1.0          # corpo e rosto esculpidos (tools/content/gerar_anatomia.py)
 	var cut := definition(float(q["musculo"]), float(q["gordura"]), gk == "female")
 	if cut > 0.01:
-		out["musculos/" + gk] = cut          # ventres de braços e pernas (tools/content/gerar_musculos.py)
+		out["musculos/" + gk] = cut * 0.40   # em repouso o volume é discreto; a contração vem do shader; ventres de braços e pernas (tools/content/gerar_musculos.py)
 	var genes: Dictionary = q["genes"]
 	for gene: String in genes:
 		var v := float(genes[gene])

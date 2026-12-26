@@ -329,10 +329,10 @@ void fragment() {
 		float lado = sign(dot(dFdx(VERTEX), cross(dFdy(VERTEX), fn)) + 1e-20);
 		// peito, abdômen e costas vêm do corpo esculpido; quem é mais seco mostra mais
 		float corpo_ = 1.0 - hw;
-		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.9 * tensa + 0.30 * definicao * corpo_) * lado);
-		// ventres e sulcos de braços e pernas: o músculo em ação salta mais
+		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.9 * tensa + 0.10 * definicao * corpo_) * lado);
+		// ventres e sulcos: relaxado o corpo é quase liso; o desenho aparece onde o músculo contrai
 		vec4 mus = texture(musculos, puv);
-		float marca = definicao * (0.78 + 0.70 * tensa + 0.18 * esforco) * corpo_;
+		float marca = definicao * (0.20 + 0.80 * tensa + 0.10 * esforco) * corpo_;
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(mus.rg, 1.0), 2.0 * marca * lado);
 		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
 		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
@@ -359,7 +359,7 @@ void fragment() {
 		float sunspot = (pigment.a - 0.5) * (0.16 + 0.08 * hw);
 		c *= max(vec3(0.65), 1.0 + blood * vec3(0.28, -0.69, -0.91) + sunspot * vec3(0.68, 0.83, 1.02));
 		// dobras guardam sombra quente; as saliências são mais claras
-		float curva = clamp((rel.a - 0.5) * (2.0 + 1.6 * definicao * corpo_) + (mus.a - 0.5) * 1.15 * marca, -1.0, 1.0);
+		float curva = clamp((rel.a - 0.5) * (2.0 + 0.4 * definicao * corpo_) + (mus.a - 0.5) * 1.15 * marca, -1.0, 1.0);
 		c *= mix(vec3(1.0), vec3(0.62, 0.44, 0.38), clamp(-curva, 0.0, 1.0) * 0.75);
 		c *= 1.0 + 0.16 * clamp(curva, 0.0, 1.0);
 		c *= mix(vec3(0.70, 0.52, 0.47), vec3(1.0), smoothstep(0.15, 0.85, rel.b));

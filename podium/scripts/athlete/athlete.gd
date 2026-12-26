@@ -116,6 +116,16 @@ var _mass_speed := Vector4.ZERO
 var _mass_offset := Vector4.ZERO
 var _mass_velocity := Vector4.ZERO
 var _mass_sent := Vector4.ZERO
+var acabamento := Acabamento.new()
+var _alvo := [Vector3.ZERO, Vector3.ZERO]        # alvo da mão no quadro anterior, a velocidade dele e o que falta alcançar
+var _alvo_v := [Vector3.ZERO, Vector3.ZERO]
+var _alvo_d := [Vector3.ZERO, Vector3.ZERO]
+var _alvo_dv := [Vector3.ZERO, Vector3.ZERO]
+var _limb_y := Vector4.ZERO           # altura das coxas e das panturrilhas, para o balanço do músculo no impacto
+var _limb_v := Vector4.ZERO
+var _limb_off := Vector4.ZERO
+var _limb_off_v := Vector4.ZERO
+var _limb_sent := Vector4.ZERO
 var _flex: Array = []              # ângulos, esforço e velocidade das articulações
 var hair: HairSim = null           # movimento das mechas e dos cachos
 
@@ -563,7 +573,7 @@ func moved(dt: float) -> void:
 		hair.dt += dt
 	if _flex_on:
 		if _cam_dist() < 24.0:
-			AthleteBody.flex(body, _flex, dt, maxf(esforco, strain))
+			AthleteBody.flex(body, _flex, dt, maxf(esforco, strain), acabamento.ar)
 			if int(spec.get("idade", 0)) >= 18:
 				_surface_motion(dt)
 		elif not _flex.is_empty():
@@ -577,6 +587,7 @@ func moved(dt: float) -> void:
 func _surface_motion(dt: float) -> void:
 	var top := bone_pos(Bn.PEITO)
 	var base := bone_pos(Bn.RAIZ)
+	_limb_motion(dt)
 	var gap := dt <= 0.0001 or dt > 0.090 or base.distance_squared_to(_mass_base) > 1.0
 	if gap or _mass_samples == 0:
 		_mass_offset = Vector4.ZERO
@@ -602,6 +613,37 @@ func _surface_motion(dt: float) -> void:
 	if _mass_offset.distance_squared_to(_mass_sent) > 1.6e-9 or (_mass_samples == 1 and _mass_sent != Vector4.ZERO):
 		_mass_sent = _mass_offset
 		(body["mesh"] as MeshInstance3D).set_instance_shader_parameter(&"inercia_corpo", _mass_sent)
+
+
+## Coxas e panturrilhas soltas do osso por uma mola fraca (uns 10 Hz, pouco amortecida): no impacto do pé o músculo desce,
+## engrossa embaixo e volta em dois ou três balanços. Quem tem mais gordura balança mais; o músculo contraído, menos.
+func _limb_motion(dt: float) -> void:
+	var y := Vector4.ZERO
+	for s in 2:
+		var leg := Bn.COXA_E if s == 0 else Bn.COXA_D
+		var knee := bone_pos(leg + 1).y
+		y[s] = (bone_pos(leg).y + knee) * 0.5
+		y[s + 2] = (knee + bone_pos(leg + 2).y) * 0.5
+	if _mass_samples == 0 or dt <= 0.0001 or dt > 0.034:
+		_limb_v = Vector4.ZERO
+		_limb_off = Vector4.ZERO
+		_limb_off_v = Vector4.ZERO
+	else:
+		var v := (y - _limb_y) / dt
+		if _mass_samples > 1:
+			var soft := lerpf(0.17, 0.44, clampf(float(spec.get("gordura", 0.3)), 0.0, 1.0))
+			var push := ((_limb_v - v) / dt).clampf(-70.0, 70.0) * soft
+			var steps := 2 if dt > 0.018 else 1
+			var h := dt / steps
+			for i in steps:
+				_limb_off_v += (push - _limb_off * 4200.0 - _limb_off_v * 34.0) * h
+				_limb_off += _limb_off_v * h
+			_limb_off = _limb_off.clampf(-0.007, 0.007)
+		_limb_v = v
+	_limb_y = y
+	if _limb_off.distance_squared_to(_limb_sent) > 4e-8:
+		_limb_sent = _limb_off
+		(body["mesh"] as MeshInstance3D).set_instance_shader_parameter(&"balanco", _limb_sent)
 
 
 func _step(dt: float) -> void:
@@ -1828,6 +1870,10 @@ func _apply() -> void:
 	hip = _plant(hip, q0)
 	if desvia and mode in [1, 3] and (_cam_dist() < 38.0 or not lod):
 		_separa(hip, q0)
+	if mode != 4 and _rise.is_empty() and is_inside_tree() and (_cam_dist() < 38.0 or not lod):
+		acabamento.aplica(self, hip, q0, _adt)
+	else:
+		acabamento.esquece()
 	sk.set_bone_pose_position(0, hip)
 	sk.set_bone_pose_rotation(0, q0)
 	for i in range(1, 19):
@@ -1856,6 +1902,8 @@ func _apply() -> void:
 				spread = move_toward(_spread[s], spread, 9.0 * _adt)
 			if spread != 0.0 and _emo_grip[s] < 0.0:
 				gs = minf(gs, 0.05 + 0.18 * (1.0 - absf(spread)))
+		if acabamento.dedos[s] != 0.0 and not held[s] and _cam_dist() < 16.0:
+			gs = clampf(gs + acabamento.dedos[s], 0.0, 1.0)
 		var fist := smoothstep(0.45, 1.0, gs) * emo_w if not held[s] and _emo_grip[s] > 0.8 else 0.0
 		var point := smoothstep(0.0, 0.7, emo_w) if emo == "dedo" and _emo_grip[s] > 0.8 and not held[s] else 0.0
 		if absf(_grip[s] - gs) > 0.01 or absf(_fist[s] - fist) > 0.01 or absf(_point[s] - point) > 0.01 or absf(_spread[s] - spread) > 0.001:
@@ -2198,7 +2246,7 @@ func _solve_ik(hip: Vector3, q0: Quaternion) -> void:
 		if arm and g.has("alcance"):
 			var side := 0 if left else 1
 			var start := [pose.q[a], pose.q[a + 1], pose.q[a + 2]]
-			_limb(a, g, w, Q, P, arm, left)
+			_limb(a, _mao_continua(side, g), w, Q, P, arm, left)
 			_reach_pose[side] = [pose.q[a], pose.q[a + 1], pose.q[a + 2]]
 			for i in 3:
 				pose.q[a + i] = start[i]
@@ -2207,6 +2255,41 @@ func _solve_ik(hip: Vector3, q0: Quaternion) -> void:
 			if arm:
 				_reach[0 if left else 1] = 0.0
 			_limb(a, g, w, Q, P, arm, left)
+
+
+## Quando a jogada troca o alvo da mão de um quadro para o outro (do drible para o arremesso, do passe para a recepção), o
+## alvo pula meio metro. A mão parte de onde estava, com a velocidade que tinha, e alcança o alvo novo em uns 0,12 s.
+func _mao_continua(s: int, g: Dictionary) -> Dictionary:
+	var alvo: Vector3 = g["pos"]
+	if _adt <= 0.0:
+		if _alvo_d[s] == Vector3.ZERO:
+			return g
+	elif _reach[s] <= 0.0 or _adt > 0.05:
+		_alvo_d[s] = Vector3.ZERO
+		_alvo_dv[s] = Vector3.ZERO
+		_alvo_v[s] = Vector3.ZERO
+	else:
+		var v := (alvo - (_alvo[s] as Vector3)) / _adt
+		if (v - (_alvo_v[s] as Vector3)).length() * _adt > 0.05:
+			_alvo_d[s] = (_alvo[s] as Vector3) + (_alvo_d[s] as Vector3) + (_alvo_v[s] as Vector3) * _adt - alvo
+			v = _alvo_v[s]
+		if (_alvo_d[s] as Vector3) != Vector3.ZERO:
+			var y := 27.0
+			var j: Vector3 = (_alvo_dv[s] as Vector3) + (_alvo_d[s] as Vector3) * y
+			var e := exp(-y * _adt)
+			_alvo_d[s] = ((_alvo_d[s] as Vector3) + j * _adt) * e
+			_alvo_dv[s] = ((_alvo_dv[s] as Vector3) - j * y * _adt) * e
+			if (_alvo_d[s] as Vector3).length_squared() < 1e-6:
+				_alvo_d[s] = Vector3.ZERO
+				_alvo_dv[s] = Vector3.ZERO
+		_alvo_v[s] = v.limit_length(9.0)
+	if _adt > 0.0:
+		_alvo[s] = alvo
+	if _alvo_d[s] == Vector3.ZERO:
+		return g
+	var o := g.duplicate()
+	o["pos"] = alvo + (_alvo_d[s] as Vector3)
+	return o
 
 
 ## Aproximação e soltura da bola. Só afeta a condução, nunca uma pegada rígida.

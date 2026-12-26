@@ -3,7 +3,7 @@ extends Node
 ##  * trancos: giro de um osso que muda mais de LIM rad/s de um quadro para o outro (por atleta e minuto);
 ##  * patinada: velocidade média do pé que está apoiado no chão (m/s);
 ##  * custo: µs por atleta e quadro.
-## bash tools/run.sh tranco_test --ev=fut_m,volei_m [--sd=1] [--max=40]
+## bash tools/run.sh tranco_test --ev=fut_m,volei_m [--sd=1] [--max=40] [--quem=1] (lista cada tranco de braço)
 const LIM := 25.0
 const B := [2, 4, 6, 7, 10, 11, 13, 14, 16, 17]
 
@@ -93,6 +93,10 @@ func _run(id: String, a: Dictionary) -> void:
 						if j > LIM:
 							hit = true
 							osso[B[k]] = int(osso.get(B[k], 0)) + 1
+							if a.has("quem") and B[k] in [6, 7, 10, 11]:
+								var lado := "mao_e" if B[k] < 9 else "mao_d"
+								var g: Dictionary = at.ik.get(lado, {})
+								print("t=%.3f atl %2d %-12s %5.0f rad/s  %s  w %.2f reach %.2f polo %s idade %.2f held %s dt_alvo %.3f" % [tt, i, Athlete.Bn.NAMES[B[k]], j, "/".join([at.clip, str(at.mode), at.emo]), float(g.get("w", -1.0)), at._reach[0 if B[k] < 9 else 1], str(g.get("polo", "-")).left(24), at.acabamento._idade[0 if B[k] < 9 else 3], at.held[0 if B[k] < 9 else 1], ((g.get("pos", Vector3.ZERO) as Vector3) - (m.get("alvo", {}).get(lado, Vector3.ZERO) as Vector3)).length()])
 				if hit:
 					jolts += 1
 					var nm := "%s/%d%s%s%s" % [at.clip, at.mode, "+ik" if not at.ik.is_empty() else "", "+" + at.emo if at.emo != "" else "", "~" if at.inertia.on else ""]
@@ -108,7 +112,11 @@ func _run(id: String, a: Dictionary) -> void:
 						var pv: Vector2 = pat.get(pk, Vector2.ZERO)
 						pat[pk] = pv + Vector2(sl, 1)
 						sn += 1
-			mem[i] = {"q": q, "w": w, "f": ft, "p": at.global_position}
+			var alvo := {}
+			for k: String in ["mao_e", "mao_d"]:
+				if at.ik.has(k):
+					alvo[k] = at.ik[k].get("pos", Vector3.ZERO)
+			mem[i] = {"q": q, "w": w, "f": ft, "p": at.global_position, "alvo": alvo}
 	var mins := maxf(n * dt / 60.0, 0.001)
 	var tops: Array = who.keys()
 	tops.sort_custom(func(x: String, y: String) -> bool: return who[x] > who[y])

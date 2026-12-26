@@ -1,7 +1,5 @@
 // Desenhos próprios em coordenadas cilíndricas da pose de repouso.
 // Uma volta vai de -PI a PI. Zero é a face externa, PI/2 é a frente.
-uniform vec3 arm_axis_x = vec3(0.18);
-uniform vec3 leg_axis_x = vec3(0.09);
 
 float ink_axis(vec3 axis, float t) {
 	return t < 0.5 ? mix(axis.x, axis.y, t * 2.0) : mix(axis.y, axis.z, t * 2.0 - 1.0);

@@ -970,8 +970,10 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var ap := Vector3((L["hp_l"] as Vector3).z - nz, (L["kn_l"] as Vector3).z - nz, (L["an_l"] as Vector3).z - nz)
 	skin.set_shader_parameter("eixo_braco", ab)
 	skin.set_shader_parameter("eixo_perna", ap)
-	skin.set_shader_parameter("arm_axis_x", Vector3((L["sh_l"] as Vector3).x, (L["el_l"] as Vector3).x, (L["wr_l"] as Vector3).x))
-	skin.set_shader_parameter("leg_axis_x", Vector3((L["hp_l"] as Vector3).x, (L["kn_l"] as Vector3).x, (L["an_l"] as Vector3).x))
+	var ax := Vector3((L["sh_l"] as Vector3).x, (L["el_l"] as Vector3).x, (L["wr_l"] as Vector3).x)
+	var lx := Vector3((L["hp_l"] as Vector3).x, (L["kn_l"] as Vector3).x, (L["an_l"] as Vector3).x)
+	skin.set_shader_parameter("arm_axis_x", ax)
+	skin.set_shader_parameter("leg_axis_x", lx)
 	var frame: Dictionary = spec.get("porte", {})
 	var traits: Dictionary = spec.get("genes", {})
 	var phase := float(spec.get("retrato", {}).get("fase", 0.0))
@@ -997,6 +999,9 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		for m: ShaderMaterial in [skin] + kits:
 			m.set_shader_parameter("apoio_muscular", support)
 			m.set_shader_parameter("massa", mass)
+			m.set_shader_parameter("arm_axis_x", ax)
+			m.set_shader_parameter("leg_axis_x", lx)
+			m.set_shader_parameter("ombro_m", L["sh_x"])
 			m.set_shader_parameter("volume", shape.clampf(0.75, 1.25))
 	for kit in kits:
 		kit.set_shader_parameter("dobras", Build.relief("dobras"))
@@ -1171,7 +1176,7 @@ static func _hair_proc(tx: Texture2D) -> float:
 ## Mede no esqueleto final, depois da IK e também no replay. A velocidade
 ## angular distingue a flexão da extensão mesmo quando o ângulo é igual.
 ## Os últimos ângulos brutos não dependem do limiar de envio ao shader.
-static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0) -> void:
+static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0, air := 0.0) -> void:
 	var sk: Skeleton3D = b["skeleton"]
 	var gp: Array = b["bones"]
 	var a := Vector4.ZERO
@@ -1198,22 +1203,38 @@ static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0) -> void:
 		var bend := Quaternion.IDENTITY.angle_to(sk.get_bone_pose_rotation(middle))
 		tension[s] = smoothstep(0.28, 1.16, bend)
 		tension[s + 2] = smoothstep(0.10, 0.66, -sk.get_bone_pose_rotation(Bn.DEDOS_PE_E + s).get_euler().x)
-	var first := last.size() != 7
+	var first := last.size() != 10
 	var drive := Vector4.ZERO
 	if first:
-		last.assign([a, c, drive, load, angles, drive, tension])
+		last.assign([a, c, drive, load, angles, drive, tension, c, load, tension])      # enviados; depois o estado de cada ativação
 	elif dt > 0.0 and dt <= 0.16:
-		tension = (last[6] as Vector4).lerp(tension, 1.0 - exp(-dt * 22.0))
+		# o músculo liga em uns 40 ms e leva o triplo para soltar
+		tension = _activate(last[9], tension, dt)
+		c = _activate(last[7], c, dt)
+		load = _activate(last[8], load, dt)
 		var rate := (angles - (last[4] as Vector4)) / (dt * 8.0)
-		drive = (last[5] as Vector4).lerp(rate.clampf(-1.0, 1.0), 1.0 - exp(-dt * 17.0))
+		drive = _activate(last[5], rate.clampf(-1.0, 1.0), dt)
 	last[4] = angles
 	last[5] = drive
+	last[7] = c
+	last[8] = load
+	load.w = air                     # peito cheio ou vazio (Acabamento)
+	last[9] = tension
 	var mi: MeshInstance3D = b["mesh"]
 	_flex_param(mi, last, 0, &"dobra", a, first)
 	_flex_param(mi, last, 1, &"forca", c, first)
 	_flex_param(mi, last, 2, &"impulso", drive, first)
 	_flex_param(mi, last, 3, &"carga", load, first)
 	_flex_param(mi, last, 6, &"pegada", tension, first)
+
+
+static func _activate(from: Vector4, to: Vector4, dt: float) -> Vector4:
+	var on := 1.0 - exp(-dt * 25.0)
+	var off := 1.0 - exp(-dt * 8.5)
+	for i in 4:
+		var rising := absf(to[i]) > absf(from[i]) or to[i] * from[i] < 0.0
+		from[i] = lerpf(from[i], to[i], on if rising else off)
+	return from
 
 
 static func _flex_param(mi: MeshInstance3D, last: Array, i: int, key: StringName, value: Vector4, first: bool) -> void:
