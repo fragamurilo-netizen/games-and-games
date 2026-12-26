@@ -87,7 +87,7 @@ float fbm(vec2 p) {
 // Linha suave de largura w (em unidades de uv) com antisserrilhado pelo fw.
 float seam(float d, float w, float fw) {
 	// de longe a junta é mais fina que um pixel: clareia na proporção em vez de virar um risco grosso
-	return (1.0 - smoothstep(w, w + fw * 1.5, d)) * clamp(2.0 * w / fw, 0.0, 1.0);
+	return (1.0 - smoothstep(w, w + fw * 0.8, d)) * clamp(2.0 * w / fw, 0.0, 1.0);
 }
 
 // Voronoi simples: x = distância à borda aproximada, y = id da célula.
@@ -151,7 +151,7 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		vec2 cell = floor(q);
 		vec2 f = fract(q);
 		vec2 dd = min(f, 1.0 - f) * scale;
-		float g = max(seam(dd.x, 0.003, fw), seam(dd.y, 0.003, fw));
+		float g = max(seam(dd.x, 0.0019, fw), seam(dd.y, 0.0019, fw));
 		float r = hash12(cell);
 		vec3 tile = ca * (0.95 + 0.08 * r * var) + vec3(0.02) * fbm(uv * 8.0);
 		col = mix(tile, cb, g);
@@ -348,7 +348,7 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		vec2 q = uv / 0.25;
 		vec2 f = fract(q);
 		vec2 dd = min(f, 1.0 - f) * 0.25;
-		float j = max(seam(dd.x, 0.003, fw), seam(dd.y, 0.003, fw));
+		float j = max(seam(dd.x, 0.0019, fw), seam(dd.y, 0.0019, fw));
 		float detail = clamp(1.0 - fw * 20.0, 0.0, 1.0);
 		float relief = 0.0;
 		if (scale < 1.5) {

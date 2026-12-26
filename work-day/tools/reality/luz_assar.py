@@ -330,7 +330,7 @@ def linha_piso(z):
         w = atenua(l, rel[q], dist[q]) * rel[q][:, 1] / dist[q] * sum(l["cor"])
         m = w > 0.004
         q, w = q[m], w[m]
-        for j in range(10):
+        for j in range(24):
             o = P[q] + np.stack([rng.uniform(-.02, .02, len(q)), np.zeros(len(q)), rng.uniform(-.02, .02, len(q))], 1).astype(np.float32)
             a = np.array(l["p"], np.float32) + (rng.normal(0, 0.09, (len(q), 3)) * [1, .2, 1]).astype(np.float32) - o
             dd = np.linalg.norm(a, axis=1)
@@ -412,6 +412,8 @@ def main():
         np.save("/tmp/luz_total.npy", total)
         np.save("/tmp/luz_vis.npy", vis)
         piso = np.stack(pool.map(linha_piso, range(D * PISO), chunksize=8))
+        for ax in (0, 1):                               # meia-luz lisa: o chuvisco dos raios vira degradê
+            piso = piso * 0.5 + (np.roll(piso, 1, ax) + np.roll(piso, -1, ax)) * 0.25
         np.save("/tmp/luz_piso.npy", piso)
         print("piso: %.0f s" % (time.time() - t0), flush=True)
     grava(total, vis, piso, sala, W, D)

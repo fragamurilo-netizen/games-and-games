@@ -77,7 +77,7 @@ func _ready() -> void:
 	h.set_people(PackedVector3Array([Vector3(-90, 0, -90)]))
 	for d: Dictionary in h._doors:                 # porta de folha fechada; a de correr da varanda fica como vive: aberta
 		d.n.position = d.p0 + d.slide * d.padrao
-		d.n.rotation.y = d.giro * d.padrao
+		d.n.rotation.y = 0.0
 	var tris := PackedFloat32Array()
 	var n := 0
 	var resumo := {}

@@ -1,5 +1,5 @@
 extends Node
-## Joga de verdade e fotografa: --modo=, --seed=, --roteiro=a|b|c|d|p|l, --out=, --q=nível. Mede quadros por segundo.
+## Joga de verdade e fotografa: --modo=, --seed=, --roteiro=a|b|c|d|p|l|m, --out=, --q=nível. Mede quadros por segundo.
 const Game = preload("res://scripts/reality/game.gd")
 var g: Node
 var out := "user://fotos/jogo/"
@@ -256,4 +256,28 @@ func _r_l() -> void:
 		print("  ", t, " -> ", me.act.get("id", ""), " ", me.act.get("livre", ""), " sala ", me.room)
 		s.acts.drop(me)
 		await wait(0.6)
+	get_tree().quit()
+
+
+func _r_m() -> void:
+	## Momentos da casa como o diretor mostra, sem a interface: --horas=8.5,13,17.5,21 --por=3 --dia=4 [--cena=id] [--hud=1]
+	var s: RefCounted = g.s
+	var dia := int(arg("dia", "4"))
+	var cena := arg("cena", "")
+	g.hud.visible = arg("hud", "0") == "1"
+	for h: String in arg("horas", "8.5,13,17.5,21").split(","):
+		await skip_to(1440.0 * dia + float(h) * 60.0)
+		if g.hud.cer.visible: g.hud.cer._end()
+		g.speed = 1
+		g.cam.set_mode(0)
+		if cena != "":
+			for id: String in cena.split(","):
+				print("  cena ", id, " -> ", s.acts.cenas.start(s.acts.cenas.by[id]))
+				for k in int(arg("por", "3")):
+					await wait(3.2)
+					await shot("m_%s_%s_%d" % [h.replace(".", "_"), id, k])
+			continue
+		for k in int(arg("por", "3")):
+			await wait(3.0 if k == 0 else 4.5)
+			await shot("m_%s_%d" % [h.replace(".", "_"), k])
 	get_tree().quit()

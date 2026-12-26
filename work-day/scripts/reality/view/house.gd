@@ -31,9 +31,9 @@ const MURAL := {
 	"F": [4, "#35215a", "#ff4f9a", "#ffb02e", "#29b6d8"], "R": [4, "#25435a", "#f2a33a", "#f3e3c8", "#e4573d"],
 	"G": [4, "#f0e4cf", "#e4704a", "#f2b84b", "#1f7a78"], "P": [4, "#f0e4cf", "#1f9a8f", "#f2b84b", "#e4704a"]}
 ## luminárias de teto: passo em metros, energia, ângulo
-const TETO := {"S": [3.7, 3.0, 58.0], "K": [3.6, 2.1, 66.0], "J": [4.2, 2.4, 56.0], "H": [4.4, 2.2, 54.0], "M": [4.0, 3.0, 62.0], "D": [4.0, 2.4, 62.0],
-	"V": [4.0, 2.6, 62.0], "A": [3.6, 1.9, 64.0], "B": [3.6, 2.2, 64.0], "W": [3.4, 1.8, 62.0], "L": [3.6, 2.2, 58.0], "X": [3.6, 2.0, 58.0], "C": [5.0, 1.1, 60.0],
-	"E": [4.4, 2.3, 60.0]}
+const TETO := {"S": [3.7, 3.0, 66.0], "K": [3.6, 2.1, 72.0], "J": [4.2, 2.4, 66.0], "H": [4.4, 2.2, 66.0], "M": [4.0, 3.0, 72.0], "D": [4.0, 2.4, 72.0],
+	"V": [4.0, 2.6, 72.0], "A": [3.6, 1.9, 74.0], "B": [3.6, 2.2, 74.0], "W": [3.4, 1.8, 72.0], "L": [3.6, 2.2, 70.0], "X": [3.6, 2.0, 68.0], "C": [5.0, 1.1, 62.0],
+	"E": [4.4, 2.3, 68.0]}
 
 var mirrors: Node
 var luz := HouseLight.new()             # luz que rebate, calculada antes
@@ -737,7 +737,7 @@ func _room_lights() -> void:
 				var p := Vector3(b.position.x + b.size.x * (i + 0.5) / nx, layout.height - 0.12, b.position.y + b.size.y * (j + 0.5) / nz)
 				var l := spot(p, col, float(cfg[1]), 5.6, float(cfg[2]), "teto")
 				l.spot_attenuation = 0.75
-				l.spot_angle_attenuation = 0.55
+				l.spot_angle_attenuation = 0.5
 				l.shadow_blur = 1.6
 				l.shadow_bias = 0.045
 				l.shadow_normal_bias = 0.8
@@ -873,6 +873,62 @@ func _garden() -> void:
 		mb.rbox(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)), Vector3(18.3 + rng.randf_range(-0.05, 0.05), 0.012, 21.5 + k * 0.72)), Vector3(0.8, 0.04, 0.5), 0.012, placa)
 
 
+## Serra em volta: relevo de verdade em coroa, com crista, vale e mata (a cor e as copas ficam no shader).
+static func _hills(mid: Vector3) -> ArrayMesh:
+	const VOLTA := 260
+	const RAIOS := 30
+	var n := FastNoiseLite.new()
+	n.seed = 77
+	n.frequency = 0.0052
+	n.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	n.fractal_octaves = 5
+	var big := FastNoiseLite.new()
+	big.seed = 12
+	big.frequency = 0.0021
+	var v := PackedVector3Array()
+	for k in RAIOS + 1:
+		var r := 190.0 + 470.0 * pow(float(k) / RAIOS, 1.25)
+		for i in VOLTA:
+			var a := TAU * i / VOLTA
+			var x := cos(a) * r
+			var z := sin(a) * r
+			var rise := smoothstep(205.0, 470.0, r)
+			var crest := 0.5 + 0.5 * n.get_noise_2d(x, z)
+			var mass := clampf(0.62 + 0.75 * big.get_noise_2d(x, z), 0.15, 1.2)
+			v.append(mid + Vector3(x, -3.0 + rise * mass * (16.0 + 118.0 * crest * crest), z))
+	var idx := PackedInt32Array()
+	var nn := PackedVector3Array()
+	nn.resize(v.size())
+	for k in RAIOS:
+		for i in VOLTA:
+			var a := k * VOLTA + i
+			var b := k * VOLTA + (i + 1) % VOLTA
+			var c := b + VOLTA
+			var d := a + VOLTA
+			for t: Array in [[a, b, c], [a, c, d]]:
+				var f := (v[t[2]] - v[t[0]]).cross(v[t[1]] - v[t[0]])
+				if f.y < 0.0:
+					f = -f
+					idx.append_array([t[0], t[2], t[1]])
+				else:
+					idx.append_array(t)
+				for q: int in t:
+					nn[q] += f
+	for i in nn.size():
+		nn[i] = nn[i].normalized()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/shaders/reality_morro.gdshader")
+	m.surface_set_material(0, mat)
+	return m
+
+
 func _surroundings() -> void:
 	var W := float(layout.W)
 	var D := float(layout.D)
@@ -919,24 +975,7 @@ func _surroundings() -> void:
 			Plants.tree(lb, tb, Transform3D(Basis.IDENTITY, p), rng, tr, rng.randf_range(1.7, 2.4))
 	_add(lb.commit(), "ArvoresFora", EXT_MASK, false, false)
 	_add(tb.commit(), "TroncosFora", EXT_MASK, false, false)
-	var hb := MeshBatch.new()
-	var hm := StandardMaterial3D.new()
-	hm.vertex_color_use_as_albedo = true
-	hm.roughness = 1.0
-	for layer_ in 2:
-		var n := 96
-		var raio := 330.0 + layer_ * 170.0
-		for k in n:
-			var pts: Array = []
-			for i in 2:
-				var a := TAU * (k + i) / n
-				var hh := (24.0 + layer_ * 30.0) * (0.5 + 0.5 * sin(a * 5.0 + layer_ * 2.0) * sin(a * 3.0 + 1.0)) + 16.0 * absf(sin(a * 11.0 + layer_)) + 7.0 * sin(a * 23.0) + 9.0
-				pts.append([Vector3(W * 0.5 + cos(a) * raio, -2, D * 0.5 + sin(a) * raio), hh])
-			var c := Color("#3c5c34").lerp(Color("#7f9aa8"), 0.15 + 0.4 * layer_).srgb_to_linear()
-			var up: Vector3 = Vector3.UP
-			var inw: Vector3 = (Vector3(W * 0.5, 0, D * 0.5) - (pts[0][0] as Vector3)).normalized()
-			hb.quad(pts[0][0], pts[1][0], pts[1][0] + up * pts[1][1], pts[0][0] + up * pts[0][1], (inw + up * 0.5).normalized(), hm, c)
-	_add(hb.commit(), "Morros", EXT_MASK, false, false)
+	_add(_hills(Vector3(W * 0.5, 0, D * 0.5)), "Morros", EXT_MASK, false, false)
 
 
 func _cameras_mesh() -> void:
@@ -1003,7 +1042,7 @@ func _environment() -> void:
 	env.glow_hdr_luminance_cap = 5.0
 	env.fog_density = 0.0007
 	# câmera de estúdio, não pôster: cor perto do real e contraste vindo da luz
-	env.adjustment_saturation = 0.98
+	env.adjustment_saturation = 0.9
 	env.adjustment_contrast = 1.05
 	sun.directional_shadow_max_distance = 60.0
 
@@ -1208,7 +1247,7 @@ func _weather_light() -> void:
 		luz.daylight(_dia_f, s, c.lerp(cinza, cloud * 0.8) + Color(0.75, 0.82, 1.0) * _bolt * 1.4)
 	_sky.set_shader_parameter("cobertura", cloud)
 	_sky.set_shader_parameter("clarao", _bolt)
-	env.adjustment_saturation = lerpf(0.98, 0.9, cloud * _day)
+	env.adjustment_saturation = lerpf(0.9, 0.84, cloud * _day)
 	var haze := maxf(fog, rain * 0.35)
 	if haze > 0.02:
 		# névoa por distância: a sala continua limpa, o jardim some no branco

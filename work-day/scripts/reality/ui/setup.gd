@@ -18,7 +18,7 @@ const MODES := [
 ]
 const THEMES := {
 	"anonimos": "Gente comum, de todo canto do país.", "celebridades": "Todos já chegam com fama e com reputação a perder.",
-	"veteranos": "Só gente com mais de 45 anos.", "duplas": "Cada pessoa entra com alguém que já conhece e confia.",
+	"veteranos": "Só gente com mais de 45 anos.", "duplas": "Cada pessoa entra com alguém de confiança.",
 	"rivais": "Cada pessoa reencontra um desafeto lá de fora.", "allstars": "Personalidades fortes voltando para a casa.",
 	"misto": "Famosos e desconhecidos dividindo o quarto."}
 const TOGGLES := [
@@ -192,10 +192,12 @@ class ModeCard extends Button:
 	var on := false
 	var k := 0.0
 	var h := 0.0
-	var t := 0.0
+	var t := randf() * 40.0
+	var photo: Texture2D
 
 	func _init(p_m: Array) -> void:
 		m = p_m
+		photo = load("res://assets/reality/menu/%s.webp" % m[0])
 		custom_minimum_size = Vector2(380, 690)
 		for s: String in ["normal", "hover", "pressed", "focus"]:
 			add_theme_stylebox_override(s, StyleBoxEmpty.new())
@@ -224,119 +226,22 @@ class ModeCard extends Button:
 		(get_child(0) as Control).offset_bottom = -20 + up
 		var r := Rect2(Vector2.ZERO, size)
 		draw_style_box(K.box(K.PANEL.lerp(Color("2a1140"), k), 18, 0), r)
-		var art := Rect2(12, 12, size.x - 24, size.y - 275)
-		draw_set_transform(Vector2(art.position.x, art.position.y + up))
-		Art.paint(self, m[0], art.size, t, maxf(k, h * 0.6))
-		draw_set_transform(Vector2(0, up))
+		# foto do próprio jogo (tools/reality/cartoes.py): passeia devagar e chega perto quando escolhida
+		var art := Rect2(12, 12, size.x - 24, size.y - 262)
+		var full := photo.get_size()
+		var cut := art.size * minf(full.x / art.size.x, full.y / art.size.y) / (1.05 + 0.07 * maxf(k, h * 0.6))
+		var at := (full - cut) * (Vector2(0.5, 0.5) + 0.5 * Vector2(sin(t * 0.11), cos(t * 0.083)))
+		var shade := 0.72 + 0.28 * maxf(k, h)
+		draw_texture_rect_region(photo, art, Rect2(at, cut), Color(shade, shade, shade))
+		var low := Rect2(art.position.x, art.end.y - 110, art.size.x, 110)
+		var c0 := K.PANEL.lerp(Color("2a1140"), k)
+		draw_polygon(PackedVector2Array([low.position, Vector2(low.end.x, low.position.y), low.end, Vector2(low.position.x, low.end.y)]), PackedColorArray([Color(c0, 0), Color(c0, 0), c0, c0]))
 		var b := K.box(Color(0, 0, 0, 0), 18, int(3 + 2 * k), K.LINE.lerp(K.CYAN, h).lerp(K.PINK, k), 0)
 		draw_style_box(b, r)
 		if k > 0.05:
 			var c := Vector2(size.x - 46, 46)
 			draw_circle(c, 22 * k, K.PINK, true, -1, true)
 			draw_polyline(PackedVector2Array([c + Vector2(-9, 0) * k, c + Vector2(-2, 8) * k, c + Vector2(10, -8) * k]), K.WHITE, 5, true)
-
-
-class Art:
-	## Ilustrações dos modos, em formas chapadas e luz de estúdio.
-	static func grad(ci: CanvasItem, r: Rect2, a: Color, b: Color) -> void:
-		ci.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([a, a, b, b]))
-
-	static func person(ci: CanvasItem, c: Vector2, s: float, col: Color, hair := 0) -> void:
-		## Busto: c = centro da cabeça, s = raio.
-		var body := PackedVector2Array()
-		for i in 21:
-			var a := PI + PI * i / 20.0
-			body.append(c + Vector2(cos(a) * s * 2.05, s * 3.25 + sin(a) * s * 1.75))
-		body.append(c + Vector2(s * 2.05, s * 6.4))
-		body.append(c + Vector2(-s * 2.05, s * 6.4))
-		if hair == 1:
-			ci.draw_circle(c + Vector2(0, -s * 0.1), s * 1.3, col.darkened(0.35), true, -1, true)
-			ci.draw_rect(Rect2(c + Vector2(-s * 1.3, 0), Vector2(s * 2.6, s * 1.6)), col.darkened(0.35))
-		elif hair == 2:
-			ci.draw_circle(c + Vector2(0, -s * 0.35), s * 1.42, col.darkened(0.35), true, -1, true)
-		ci.draw_rect(Rect2(c + Vector2(-s * 0.4, s * 0.6), Vector2(s * 0.8, s * 1.2)), col)
-		ci.draw_colored_polygon(body, col)
-		ci.draw_circle(c, s, col, true, -1, true)
-		if hair == 3:
-			ci.draw_circle(c + Vector2(0, -s * 1.15), s * 0.45, col.darkened(0.35), true, -1, true)
-
-	static func paint(ci: CanvasItem, id: String, z: Vector2, t: float, k: float) -> void:
-		var u := z.x / 360.0
-		match id:
-			"participante":
-				grad(ci, Rect2(Vector2.ZERO, z), Color("3a1257"), Color("0d1230"))
-				for i in 2:      # refletores
-					var x := z.x * (0.2 + 0.6 * i)
-					var w := sin(t * 0.7 + i * 2.0) * 40.0 * u
-					var c := Color(K.PINK if i == 0 else K.CYAN, 0.3 + 0.2 * k)
-					ci.draw_polygon(PackedVector2Array([Vector2(x - 8, 0), Vector2(x + 8, 0), Vector2(z.x * 0.5 + 130 * u + w, z.y), Vector2(z.x * 0.5 - 130 * u + w, z.y)]), PackedColorArray([c, c, Color(c, 0), Color(c, 0)]))
-				for q: Array in [[0.12, 0.60, 25, 1], [0.33, 0.52, 25, 2], [0.68, 0.53, 25, 0], [0.89, 0.60, 25, 3]]:
-					person(ci, Vector2(z.x * q[0], z.y * q[1]), q[2] * u, Color("2a2f63"), q[3])
-				var me := Vector2(z.x * 0.5, z.y * 0.5 - 4.0 * k)
-				person(ci, me + Vector2(5, 0) * u, 41 * u, K.CYAN, 0)
-				person(ci, me, 41 * u, K.PINK, 0)
-				grad(ci, Rect2(0, z.y * 0.78, z.x, z.y * 0.22), Color(K.PANEL, 0), Color(K.PANEL, 1))
-			"diretor":
-				grad(ci, Rect2(Vector2.ZERO, z), Color("0c2a44"), Color("0a0f26"))
-				var sel := int(t * 0.8) % 6
-				var cw := (z.x - 56 * u) / 2.0
-				var ch := (z.y - 110 * u) / 3.0
-				var tints := ["37508f", "6a2f6e", "1f6b66", "7a4a22", "2f3f7d", "23603f"]
-				for i in 6:
-					var r := Rect2(20 * u + (i % 2) * (cw + 16 * u), 20 * u + (i / 2) * (ch + 12 * u), cw, ch)
-					grad(ci, r, Color(tints[i]).lightened(0.15), Color(tints[i]).darkened(0.45))
-					for j in 1 + (i * 2 + 1) % 3:
-						var s := 11.0 * u
-						var q := Vector2(r.position.x + cw * (0.28 + 0.24 * j) + sin(t * 0.6 + i + j) * 4, r.position.y + ch * 0.5)
-						ci.draw_circle(q, s, Color(tints[i]).lightened(0.55))
-						ci.draw_rect(Rect2(q + Vector2(-s * 1.4, s * 1.3), Vector2(s * 2.8, r.end.y - q.y - s * 1.3)), Color(tints[i]).lightened(0.55))
-					ci.draw_rect(r, K.RED if i == sel else Color("1b2550"), false, 5 if i == sel else 3)
-				for i in 9:      # mesa de corte
-					var on := i == sel
-					ci.draw_rect(Rect2(20 * u + i * (z.x - 40 * u) / 9.0, z.y - 48 * u, (z.x - 40 * u) / 9.0 - 8 * u, 26 * u), K.RED if on else Color("33407a"))
-			"espectador":
-				grad(ci, Rect2(Vector2.ZERO, z), Color("0a0f26"), Color("05070f"))
-				var f := 0.8 + 0.2 * sin(t * 3.1) * sin(t * 1.7)
-				var tv := Rect2(z.x * 0.14, z.y * 0.13, z.x * 0.72, z.y * 0.4)
-				for i in 6:
-					ci.draw_rect(tv.grow(i * 9.0 * u), Color(K.CYAN, 0.04 * f))
-				grad(ci, tv, Color("0f7f9a").lightened(0.1 * f), Color("4a1a6b"))
-				person(ci, Vector2(tv.position.x + tv.size.x * 0.34, tv.position.y + tv.size.y * 0.42), 17 * u, Color("ff8fb8"), 1)
-				person(ci, Vector2(tv.position.x + tv.size.x * 0.66, tv.position.y + tv.size.y * 0.42), 17 * u, Color("ffd77a"), 0)
-				ci.draw_rect(Rect2(tv.position.x - 4, tv.end.y, tv.size.x + 8, z.y * 0.06), Color("0a0f26"))
-				ci.draw_rect(tv, Color("05070f"), false, 8)
-				ci.draw_polygon(PackedVector2Array([Vector2(tv.position.x, tv.end.y + 6), Vector2(tv.end.x, tv.end.y + 6), Vector2(z.x, z.y), Vector2(0, z.y)]), PackedColorArray([Color(K.CYAN, 0.2 * f), Color(K.CYAN, 0.2 * f), Color(K.CYAN, 0), Color(K.CYAN, 0)]))
-				for q: Array in [[0.32, 24, 2], [0.53, 21, 1], [0.72, 24, 0]]:
-					person(ci, Vector2(z.x * q[0], z.y * 0.71 + sin(t * 1.3 + q[0] * 9) * 2), q[1] * u, Color("1c2448"), q[2])
-				ci.draw_style_box(K.box(Color("2b1746"), 22, 0), Rect2(z.x * 0.08, z.y * 0.83, z.x * 0.84, z.y * 0.3))
-				ci.draw_rect(Rect2(0, z.y, z.x, z.y * 0.14), K.PANEL.lerp(Color("2a1140"), k))
-			_:
-				grad(ci, Rect2(Vector2.ZERO, z), Color("123a4a"), Color("0b1026"))
-				var o := Vector2(z.x * 0.5, z.y * 0.4)
-				var cols := ["ff2e7e", "19e3ff", "ffc93c", "3ddc97"]
-				for i in 4:      # quatro cômodos em perspectiva isométrica
-					var g := Vector2(i % 2, i / 2)
-					var lift := maxf(0.0, sin(t * 0.9 + i * 1.6)) * 26.0 * u * (0.4 + 0.6 * k)
-					var e := 78.0 * u
-					var c := o + Vector2((g.x - g.y) * e, (g.x + g.y - 1.0) * e * 0.55 - lift)
-					var top := Color(cols[i])
-					var a := c + Vector2(0, -e * 0.55)
-					var b := c + Vector2(e, 0)
-					var d := c + Vector2(0, e * 0.55)
-					var w := c + Vector2(-e, 0)
-					var dn := Vector2(0, 22 * u)
-					ci.draw_colored_polygon(PackedVector2Array([a, b, d, w]), top.darkened(0.25))
-					ci.draw_colored_polygon(PackedVector2Array([w, d, d + dn, w + dn]), top.darkened(0.55))
-					ci.draw_colored_polygon(PackedVector2Array([d, b, b + dn, d + dn]), top.darkened(0.68))
-					var wall := Vector2(0, -46 * u)
-					ci.draw_colored_polygon(PackedVector2Array([w, a, a + wall, w + wall]), Color(top.lightened(0.25), 0.9))
-					ci.draw_colored_polygon(PackedVector2Array([a, b, b + wall, a + wall]), Color(top, 0.9))
-				for i in 3:      # controles
-					var y := z.y - (74 - i * 25) * u
-					var v := 0.5 + 0.38 * sin(t * (0.5 + i * 0.22) + i * 2.0)
-					ci.draw_line(Vector2(z.x * 0.16, y), Vector2(z.x * 0.84, y), Color("33407a"), 6 * u)
-					ci.draw_line(Vector2(z.x * 0.16, y), Vector2(z.x * lerpf(0.16, 0.84, v), y), K.CYAN, 6 * u)
-					ci.draw_circle(Vector2(z.x * lerpf(0.16, 0.84, v), y), 10 * u, K.WHITE, true, -1, true)
 
 
 # ------------------------------------------------------------------ passo 2

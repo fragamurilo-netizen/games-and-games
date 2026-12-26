@@ -57,7 +57,7 @@ static func iris(a: CameraAttributesPractical) -> void:
 
 func _ready() -> void:
 	cam.near = 0.08
-	cam.far = 500.0
+	cam.far = 900.0
 	cam.fov = 45.0
 	cam.attributes = _dof
 	iris(_dof)

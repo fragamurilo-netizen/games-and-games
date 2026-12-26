@@ -108,8 +108,127 @@ static func _glow(hex: String, e := 2.0, cut := 0) -> Material:
 
 
 static func _pillow(c: Dictionary, x: float, y: float, z: float, s: float, mat: Material, yaw := 0.0, tilt := -0.3) -> void:
-	## Almofada estufada: esfera achatada com quinas (superelipse barata por duas esferas e uma caixa macia).
-	(c.mb as MeshBatch).rbox(_t(c, x, y, z, yaw, tilt), Vector3(s, s, s * 0.3), s * 0.145, mat, Color.WHITE, 3)
+	_stuffed(c, _t(c, x, y, z, yaw, tilt), Vector3(s, s, s * 0.36), mat)
+
+
+## Almofada ou travesseiro estufado, deitado no plano xy de `xf`: as quinas espicham, o meio dos lados recolhe
+## para a costura e o pano enruga perto dela.
+static func _stuffed(c: Dictionary, xf: Transform3D, size: Vector3, mat: Material, box := 4.0, edge := 0.46, pinch := 0.09, crease := 1.0) -> void:
+	const N := 12
+	var n := FastNoiseLite.new()
+	n.seed = (c.rng as RandomNumberGenerator).randi()
+	n.frequency = 1.1
+	for side: float in [1.0, -1.0]:
+		var rings: Array = []
+		for k in N + 1:
+			var r := PackedVector3Array()
+			var v := sin((float(k) / N - 0.5) * PI)            # mais pontos perto da costura
+			for i in N + 1:
+				var u := sin((float(i) / N - 0.5) * PI)
+				var fat := pow(maxf(0.0, (1.0 - pow(absf(u), box)) * (1.0 - pow(absf(v), box))), edge)
+				var bump := n.get_noise_3d(u * 1.6, v * 1.6, side) * 0.16 * (1.0 - fat * 0.5) + n.get_noise_2d(u * 4.5 + side * 9.0, v * 4.5) * 0.05
+				var p := Vector3(u * (1.0 - pinch * (1.0 - v * v)), v * (1.0 - pinch * (1.0 - u * u)), side * fat * (1.0 + bump * crease))
+				r.append(xf * (p * size * 0.5))
+			rings.append(r)
+		(c.mb as MeshBatch).loft(rings, mat, false, false, Color.WHITE, [], xf.basis.z * side)
+
+
+## Almofadão de estofado: mesmas medidas de uma caixa, mas cheio de pena, com costura no meio da espessura.
+static func _plush(c: Dictionary, x: float, y: float, z: float, size: Vector3, mat: Material, yaw := 0.0, pitch := 0.0) -> void:
+	var xf := _t(c, x, y, z, yaw, pitch)
+	if size.y <= size.x and size.y <= size.z:
+		xf.basis = xf.basis * Basis(Vector3.RIGHT, -PI * 0.5)
+		size = Vector3(size.x, size.z, size.y)
+	elif size.x < size.z:
+		xf.basis = xf.basis * Basis(Vector3.UP, PI * 0.5)
+		size = Vector3(size.z, size.y, size.x)
+	_stuffed(c, xf, size * Vector3(1.0, 1.0, 1.14), mat, 9.0, 0.36, 0.012, 0.55)
+
+
+## Pano estendido sobre a cama: acompanha a quina arredondada, cai dos lados com pregas e, no pé, a ponta sobra.
+## `z0`..`z1` é o trecho coberto no comprimento; `foot` diz se ele cai também no pé da cama.
+static func _drape(c: Dictionary, w: float, z0: float, z1: float, top: float, drop: float, mat: Material, foot := true, puff := 0.012) -> void:
+	const R := 0.06                          # raio da quina do colchão com a colcha por cima
+	var n := FastNoiseLite.new()
+	n.seed = (c.rng as RandomNumberGenerator).randi()
+	n.frequency = 1.0
+	var reach := R * PI * 0.5 + drop         # quanto pano passa da borda
+	var hx := w * 0.5 - R
+	var hz := z1 - (R if foot else 0.0)
+	var along: Array = []
+	var nz := maxi(3, roundi((hz - z0) / 0.085))
+	for k in nz + 1:
+		along.append(lerpf(z0, hz, float(k) / nz))
+	if foot:
+		for k in 7:
+			along.append(hz + reach * (k + 1) / 7.0)
+	var across: Array = []
+	for k in 8:
+		across.append(-hx - reach * (1.0 - k / 8.0))
+	var nx := maxi(6, roundi(hx * 2.0 / 0.085))
+	for k in nx + 1:
+		across.append(lerpf(-hx, hx, float(k) / nx))
+	for k in 8:
+		across.append(hx + reach * (k + 1) / 8.0)
+	var rings: Array = []
+	for b: float in along:
+		var r := PackedVector3Array()
+		for a: float in across:
+			var o := Vector2(signf(a) * maxf(0.0, absf(a) - hx), maxf(0.0, b - hz) if foot else 0.0)
+			var q := o.length()
+			var d := o / q if q > 0.0001 else Vector2.ZERO
+			var arc := minf(q / R, PI * 0.5)
+			var fall := maxf(0.0, q - R * PI * 0.5)
+			var hang := smoothstep(0.0, 1.0, fall / maxf(drop, 0.01))
+			# prega: corre pela borda e só abre perto da barra
+			var run := (b if absf(d.x) > 0.7 else a) * 9.0 + (d.x + d.y * 2.0) * 3.0
+			var fold := (sin(run + 2.2 * n.get_noise_2d(run * 0.35, d.x * 5.0)) * 0.5 + n.get_noise_2d(run * 0.9, 7.0)) * 0.028 * hang
+			var out := R * sin(arc) + 0.02 * hang + fold
+			var y := top - R * (1.0 - cos(arc)) - fall * (1.0 - 0.10 * hang)
+			var flat := 1.0 - clampf(q / (R * 1.5), 0.0, 1.0)
+			y += puff * flat * (n.get_noise_2d(a * 2.6, b * 2.6) * 1.5 + n.get_noise_2d(a * 7.0 + 31.0, b * 7.0) * 0.55)
+			r.append((c.xf as Transform3D) * Vector3(clampf(a, -hx, hx) + d.x * out, maxf(y, 0.085), (minf(b, hz) if foot else b) + d.y * out))
+		rings.append(r)
+	_sheet(c.mb, rings, mat)
+
+
+## Manta largada sobre o sofá: segue o caminho (z, y) e desce torta, com pregas soltas.
+static func _throw(c: Dictionary, x: float, w: float, path: Array, mat: Material) -> void:
+	var n := FastNoiseLite.new()
+	n.seed = (c.rng as RandomNumberGenerator).randi()
+	n.frequency = 1.0
+	var rows: Array = []
+	for k in path.size():
+		var r := PackedVector3Array()
+		var p: Vector2 = path[k]
+		var v := float(k) / (path.size() - 1)
+		for i in 17:
+			var u := i / 16.0 - 0.5
+			var wave := (n.get_noise_2d(u * 6.0, v * 1.2) + 0.5 * n.get_noise_2d(u * 15.0, 9.0 + v * 2.0)) * 0.035
+			r.append((c.xf as Transform3D) * Vector3(x + u * w * (1.0 - 0.10 * sin(v * PI)) + 0.05 * n.get_noise_2d(v * 3.0, 4.0) + 0.06 * (v - 0.5), p.y + maxf(0.0, wave) * (0.35 if v > 0.65 else 1.0), p.x - absf(wave) * (1.0 if v > 0.6 else 0.0)))
+		rows.append(r)
+	rows.reverse()                       # _sheet quer as fileiras no sentido de +z
+	_sheet(c.mb, rows, mat)
+
+
+## Folha de pano a partir de fileiras de pontos, lisa, com a frente sempre do lado de cima.
+static func _sheet(mb: MeshBatch, rows: Array, mat: Material) -> void:
+	var s: Dictionary = mb._s(mat)
+	var base: int = s["v"].size()
+	var nr := rows.size()
+	var np: int = (rows[0] as PackedVector3Array).size()
+	for k in nr:
+		var r: PackedVector3Array = rows[k]
+		var ra: PackedVector3Array = rows[maxi(k - 1, 0)]
+		var rb: PackedVector3Array = rows[mini(k + 1, nr - 1)]
+		for i in np:
+			mb._vert(s, r[i], (rb[i] - ra[i]).cross(r[mini(i + 1, np - 1)] - r[maxi(i - 1, 0)]).normalized(), Color.WHITE)
+	for k in nr - 1:
+		for i in np - 1:
+			var a := base + k * np + i
+			var facing: Vector3 = s["n"][a] + s["n"][a + np + 1]
+			mb._tri_idx(s, a, a + 1, a + np + 1, facing)
+			mb._tri_idx(s, a, a + np + 1, a + np, facing)
 
 
 static func _tube(c: Dictionary, pts: Array, r: float, mat: Material, col := Color.WHITE, segs := 8) -> void:
@@ -214,37 +333,16 @@ static func _cama(c: Dictionary) -> void:
 	for k in gomos:
 		var x := -w * 0.5 + w * (k + 0.5) / gomos
 		_rbox(c, x, alt * 0.5 + 0.08, -1.02, Vector3(w / gomos - 0.006, alt, 0.1), 0.04, _m(c, "cabeceira"))
-	# colcha: tampo com ondas leves e caimento dos lados
-	var nx := 12
-	var nz := 16
-	var z0 := -0.42
-	var z1 := 1.045
-	var top := func(i: int, k: int) -> Vector3:
-		var u := float(i) / nx * 2.0 - 1.0
-		var v := float(k) / nz
-		var x := u * (w * 0.5 + 0.035)
-		var y := 0.553 + 0.010 * sin(u * 5.0 + v * 7.0 + w) + 0.007 * sin(v * 17.0 + u * 3.0)
-		var e := maxf(absf(u) - 0.86, 0.0) / 0.14
-		var f := maxf(v - 0.95, 0.0) / 0.05
-		y -= 0.03 * e * e + 0.03 * f * f
-		return Vector3(x, y, lerpf(z0, z1, v))
-	for i in nx:
-		for k in nz:
-			var p: Array = [top.call(i, k), top.call(i + 1, k), top.call(i + 1, k + 1), top.call(i, k + 1)]
-			var n: Vector3 = ((p[3] - p[0]) as Vector3).cross(p[1] - p[0]).normalized()
-			mb.quad(c.xf * p[0], c.xf * p[1], c.xf * p[2], c.xf * p[3], (c.xf as Transform3D).basis * n, colcha)
-	for sx: float in [-1, 1]:
-		_box(c, sx * (w * 0.5 + 0.03), 0.41, (z0 + z1) * 0.5, Vector3(0.012, 0.25, z1 - z0), colcha)
-	_box(c, 0, 0.41, z1, Vector3(w + 0.07, 0.25, 0.012), colcha)
-	_rbox(c, 0, 0.562, z0 + 0.06, Vector3(w + 0.085, 0.04, 0.26), 0.018, _m(c, "travesseiro"))   # dobra do lençol
-	_rbox(c, 0, 0.565, 0.68, Vector3(w + 0.1, 0.035, 0.46), 0.015, _m(c, "manta"))
-	for sx: float in [-1, 1]:
-		_box(c, sx * (w * 0.5 + 0.045), 0.42, 0.68, Vector3(0.012, 0.29, 0.44), _m(c, "manta"))
+	# colcha, manta no pé e o lençol dobrado por cima, cada pano com o próprio caimento
+	_drape(c, w + 0.05, -0.42, 1.06, 0.566, rng.randf_range(0.20, 0.25), colcha)
+	_drape(c, w + 0.075, 0.46 + rng.randf_range(-0.05, 0.03), 0.90, 0.580, rng.randf_range(0.17, 0.27), _m(c, "manta"), false, 0.009)
+	_drape(c, w + 0.07, -0.50, -0.24 + rng.randf_range(-0.03, 0.02), 0.582, rng.randf_range(0.10, 0.17), _m(c, "travesseiro"), false, 0.010)
 	var heads := 2 if w > 1.3 else 1
 	for k in heads:
 		var x := (k - (heads - 1) * 0.5) * w * 0.48
-		mb.rbox(_t(c, x, 0.60, -0.72, rng.randf_range(-0.08, 0.08), -0.22), Vector3(minf(0.66, w * 0.42 + 0.2), 0.15, 0.42), 0.072, _m(c, "travesseiro"), Color.WHITE, 3)
-		_pillow(c, x + rng.randf_range(-0.04, 0.04), 0.70, -0.50, 0.36, _m(c, "manta"), rng.randf_range(-0.25, 0.25), -0.75)
+		var flat := _t(c, x, 0.615, -0.74, rng.randf_range(-0.1, 0.1), -PI * 0.5 + rng.randf_range(0.10, 0.24))
+		_stuffed(c, flat, Vector3(minf(0.68, w * 0.42 + 0.22), 0.46, 0.19), _m(c, "travesseiro"))
+		_pillow(c, x + rng.randf_range(-0.05, 0.05), 0.73, -0.52, 0.38, _m(c, "manta"), rng.randf_range(-0.3, 0.3), -0.75)
 
 
 static func _criado(c: Dictionary) -> void:
@@ -312,16 +410,16 @@ static func _sofa_u(c: Dictionary) -> void:
 	_box(c, 0, 0.045, 1.85, Vector3(7.9, 0.09, 0.7), _s("metal_preto"))
 	# assentos soltos
 	for k in 7:
-		_rbox(c, -2.76 + k * 0.92, 0.365, 1.76, Vector3(0.905, 0.17, 0.72), 0.06, fab, Color.WHITE)
+		_plush(c, -2.76 + k * 0.92, 0.365, 1.76, Vector3(0.905, 0.17, 0.72), fab)
 	for sx: float in [-1, 1]:
-		_rbox(c, sx * 3.62, 0.365, 1.80, Vector3(0.80, 0.17, 0.80), 0.06, fab)
+		_plush(c, sx * 3.62, 0.365, 1.80, Vector3(0.80, 0.17, 0.80), fab)
 		for k in 4:
-			_rbox(c, sx * 3.59, 0.365, -1.71 + k * 0.905, Vector3(0.70, 0.17, 0.89), 0.06, fab)
+			_plush(c, sx * 3.59, 0.365, -1.71 + k * 0.905, Vector3(0.70, 0.17, 0.89), fab)
 		_rbox(c, sx * 3.665, 0.38, -2.18, Vector3(0.83, 0.50, 0.14), 0.05, fab)   # braço da ponta
 		for k in 5:
-			_rbox(c, sx * 4.0, 0.60, -1.72 + k * 0.905, Vector3(0.2, 0.52, 0.89), 0.075, fab)
+			_plush(c, sx * 4.0, 0.60, -1.72 + k * 0.905, Vector3(0.2, 0.52, 0.89), fab)
 	for k in 9:
-		_rbox(c, -3.6 + k * 0.9, 0.60, 2.2, Vector3(0.89, 0.52, 0.2), 0.075, fab)
+		_plush(c, -3.6 + k * 0.9, 0.60, 2.2, Vector3(0.89, 0.52, 0.2), fab)
 	# almofadas em grupos
 	var rng: RandomNumberGenerator = c.rng
 	for x: float in [-3.45, -3.1, -1.9, -0.45, -0.12, 1.2, 2.55, 3.15, 3.5]:
@@ -329,8 +427,8 @@ static func _sofa_u(c: Dictionary) -> void:
 	for sx: float in [-1, 1]:
 		for z: float in [-1.75, -0.55, 0.6]:
 			_pillow(c, sx * 3.83, 0.66, z + rng.randf_range(-0.1, 0.1), rng.randf_range(0.40, 0.46), al[rng.randi() % 3], -sx * PI * 0.5 + rng.randf_range(-0.2, 0.2), -0.35)
-	_rbox(c, 2.0, 0.462, 1.62, Vector3(0.62, 0.025, 0.5), 0.01, al[2])   # manta jogada
-	_box(c, 2.0, 0.33, 1.375, Vector3(0.62, 0.26, 0.012), al[2])
+	_throw(c, 2.0, 0.62, [Vector2(2.02, 0.80), Vector2(2.0, 0.62), Vector2(1.96, 0.50), Vector2(1.86, 0.474), Vector2(1.7, 0.476), Vector2(1.55, 0.474), Vector2(1.43, 0.462), Vector2(1.375, 0.43),
+		Vector2(1.36, 0.36), Vector2(1.355, 0.28), Vector2(1.35, 0.20), Vector2(1.345, 0.15)], al[2])
 
 
 static func _sofa_reto(c: Dictionary, ext: bool) -> void:
@@ -349,8 +447,8 @@ static func _sofa_reto(c: Dictionary, ext: bool) -> void:
 		for sx: float in [-1, 1]:
 			_rbox(c, sx * (w * 0.5 - 0.075), 0.38, -0.03, Vector3(0.15, 0.42, 0.84), 0.06, fab)
 	for k in 3:
-		_rbox(c, -0.67 + k * 0.67, 0.355, 0.03, Vector3(0.655, 0.16, 0.7), 0.055, fab)
-		_rbox(c, -0.67 + k * 0.67, 0.62, -0.31, Vector3(0.655, 0.46, 0.17), 0.07, fab, Color.WHITE, 0.0, -0.12)
+		_plush(c, -0.67 + k * 0.67, 0.355, 0.03, Vector3(0.655, 0.16, 0.7), fab)
+		_plush(c, -0.67 + k * 0.67, 0.62, -0.31, Vector3(0.655, 0.46, 0.17), fab, 0.0, -0.12)
 	var rng: RandomNumberGenerator = c.rng
 	for x: float in [-0.8, 0.82]:
 		_pillow(c, x, 0.62, -0.13, 0.42, _m(c, "almofada1"), rng.randf_range(-0.3, 0.3), -0.35)
@@ -361,7 +459,7 @@ static func _poltrona_r(c: Dictionary) -> void:
 	_cyl(c, 0, 0, 0, 0.27, 0.26, 0.03, _m(c, "pe"), Color.WHITE, 24)
 	_cyl(c, 0, 0.03, 0, 0.04, 0.04, 0.18, _m(c, "pe"))
 	_cyl(c, 0, 0.2, 0, 0.33, 0.37, 0.13, fab, Color.WHITE, 24)
-	_rbox(c, 0, 0.375, 0.04, Vector3(0.6, 0.13, 0.6), 0.06, fab)
+	_plush(c, 0, 0.375, 0.04, Vector3(0.6, 0.13, 0.6), fab)
 	for k in 13:   # concha contínua: encosto alto no centro, braço nas pontas
 		var a := (k - 6) * 0.285
 		var hh := lerpf(0.30, 0.62, pow(maxf(0.0, cos(a * 0.92)), 1.3))
