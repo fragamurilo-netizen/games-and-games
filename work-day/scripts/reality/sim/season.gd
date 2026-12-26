@@ -340,7 +340,7 @@ func weather() -> Dictionary:
 	return {"tipo": w["tipo"], "chuva": rain, "nuvem": maxf(cloud, fog * 0.6), "nevoa": fog}
 
 
-const OUTSIDE := ["sol", "nadar", "piscina_borda", "fumar"]
+const OUTSIDE := ["sol", "nadar", "piscina_borda", "fumar", "ducha"]
 
 
 func _sky() -> void:
@@ -349,7 +349,7 @@ func _sky() -> void:
 		return
 	for o: int in inside:
 		var p: RefCounted = cast[o]
-		if p.conv < 0 and p.act.get("id", "") in ["sol", "nadar", "piscina_borda"] and float(p.act["ate"]) > now + 3.0:
+		if p.conv < 0 and p.act.get("id", "") in ["sol", "nadar", "piscina_borda", "ducha"] and float(p.act["ate"]) > now + 3.0:
 			p.act["ate"] = now + rng.randf_range(0.2, 2.5)
 			p.next = p.act["ate"]
 
@@ -454,7 +454,7 @@ func best_activity(p: RefCounted) -> Dictionary:
 		var id: String = a["id"]
 		if m < a["hora"][0] or m > a["hora"][1]:
 			continue
-		if a["tag"] in ["dancar", "bar", "dj"] and party == "":
+		if a["tag"] in ["dancar", "bar", "dj"] and party == "" or id == "passar_mal":
 			continue
 		if id == "fumar" and (not p.smoker or p.nic > 0.72 or float(wx["chuva"]) > 0.5):
 			continue
@@ -478,7 +478,7 @@ func best_activity(p: RefCounted) -> Dictionary:
 				u += (1.0 - comida_pronta) * 0.45 + (p.skills["cozinha"] - 0.5) * 0.5 - (0.6 if comida_pronta > 0.7 else 0.0)
 			"lavar_louca", "limpar":
 				u += (sujeira - 0.35) * 0.7
-			"banho":
+			"banho", "ducha":
 				u += -0.5 if p.needs[4] > 0.6 else 0.05
 			"confessionario":
 				u += -0.12 + p.emo[16] * 0.3 + p.emo[6] * 0.3 + p.emo[2] * 0.2 + vote_heat * 0.15 - (0.8 if now - float(p.recent.get(-1, -99999.0)) < 2000.0 else 0.0)
@@ -621,7 +621,7 @@ func _sick(p: RefCounted) -> void:
 	if best >= 0:
 		cast[best].goal("consolar", p.id, "consolar", 0.95, now)
 		cast[best].next = minf(cast[best].next, now + rng.randf_range(1.0, 6.0))
-	do_activity(p, "banheiro")
+	do_activity(p, "passar_mal")
 
 
 func _train(p: RefCounted, id: String, frac: float) -> void:
@@ -791,6 +791,19 @@ func place_pair(a: RefCounted, b: RefCounted, priv: bool) -> Dictionary:
 	return {"room": b.room, "pos": b.loc, "t": now + _trip_left(a)}
 
 
+func place_bath(a: RefCounted, b: RefCounted) -> Dictionary:
+	## Ducha do jardim: cada um no seu chuveiro, de roupa de banho.
+	for q: RefCounted in [a, b]:
+		_end_act(q)
+	for q: RefCounted in [a, b]:
+		var sl: int = space.free_slot("ducha", a.loc, rng)
+		if sl < 0 or float(weather()["chuva"]) > 0.4:
+			return place_pair(a, b, false)
+		_go(q, sl)
+		q.outfit = "banho"
+	return {"room": a.room, "pos": a.loc, "t": now + maxf(_trip_left(a), _trip_left(b)) + 0.5}
+
+
 func place_bed(a: RefCounted, b: RefCounted) -> Dictionary:
 	## Os dois vão para a cama de quem convidou (ou para o quarto do líder).
 	_end_act(a)
@@ -876,6 +889,12 @@ func join_circle(q: RefCounted, conv: Dictionary, place: Dictionary) -> void:
 	if q.slot >= 0 and space.slots[q.slot]["tag"] in ["sentar", "comer", "jogo"] and q.loc.distance_to(place["pos"]) < 4.0:
 		return
 	_end_act(q)
+	if conv["inter"] == "banho_espuma":
+		var sl: int = space.free_slot("ducha", q.loc, rng)
+		if sl >= 0:
+			_go(q, sl)
+			q.outfit = "banho"
+			return
 	space.leave(q)
 	var k: int = conv["who"].find(q.id)
 	var to: Vector3 = spot(q, place["pos"], 1.2, cast[conv["b"]].yaw + 0.9 * k * (1 if k % 2 == 0 else -1))
@@ -934,6 +953,44 @@ func script_conv(c: Dictionary, d: Dictionary) -> void:
 		if txt != "":
 			c["lines"].append({"t": c["t0"] + dur * (i + 0.15) / moves.size(), "id": who, "para": to.id, "mv": mv, "txt": txt})
 			last = who
+	if rich:
+		_listen_back(c, d)
+
+
+const BACK := {"fofoca": "escuta_fofoca", "emocional": "escuta_triste", "conflito": "escuta_bravo", "estrategia": "escuta_jogo", "romance": "escuta_flerte"}
+const CUT := ["Deixa eu falar! ", "Não, não, ", "Para! ", "Escuta aqui, ", "Eu não terminei! ", "Peraí, "]
+
+
+func _listen_back(c: Dictionary, d: Dictionary) -> void:
+	## Conversa de gente: quem ouve solta um "aham" no meio, e em briga um atropela o outro.
+	var l: Array = c["lines"]
+	var out: Array = []
+	var hot: bool = d["cat"] == "conflito" and not c["ok"]
+	for i in l.size():
+		var x: Dictionary = l[i]
+		var nxt: float = l[i + 1]["t"] if i + 1 < l.size() else c["t1"]
+		var words: PackedStringArray = str(x["txt"]).split(" ")
+		if hot and i + 1 < l.size() and words.size() > 7 and l[i + 1]["id"] != x["id"] and trng.randf() < 0.4:
+			# interrompido: a frase morre no meio e a resposta vem por cima
+			x["txt"] = " ".join(words.slice(0, int(words.size() * trng.randf_range(0.5, 0.75)))).trim_suffix(",").trim_suffix(".") + "..."
+			l[i + 1]["t"] = lerpf(float(x["t"]), nxt, 0.55)
+			if trng.randf() < 0.45:
+				var nt := str(l[i + 1]["txt"])
+				l[i + 1]["txt"] = CUT[trng.randi() % CUT.size()] + (nt if nt.begins_with(cast[x["id"]].apelido) else nt.left(1).to_lower() + nt.substr(1))
+			out.append(x)
+			continue
+		out.append(x)
+		if words.size() > 9 and trng.randf() < 0.42:
+			var who: int = x["para"]
+			if c["who"].size() > 2 and trng.randf() < 0.5:
+				who = c["who"][trng.randi() % c["who"].size()]
+			if who == x["id"]:
+				continue
+			var kind := str(BACK.get(d["cat"], "escuta")) if trng.randf() < 0.7 else "escuta"
+			var t: String = talk.line(kind, {"a": cast[who], "b": cast[x["id"]], "c": null, "topic": c["topic"], "mem": {}, "tone": c["tone"], "d": {}, "first": false, "group": false}, trng)
+			if t != "" and t != "Hum.":
+				out.append({"t": lerpf(float(x["t"]), nxt, trng.randf_range(0.45, 0.7)), "id": who, "para": x["id"], "mv": "escuta", "txt": t})
+	c["lines"] = out
 
 
 func social_mem(a: RefCounted, b: RefCounted) -> Dictionary:

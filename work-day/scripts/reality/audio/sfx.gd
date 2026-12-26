@@ -6,7 +6,7 @@ const Synth := preload("res://scripts/reality/audio/synth.gd")
 const UI := ["clique", "passar", "abrir", "fechar", "notificacao", "voto", "erro", "erro_leve", "ponto", "ponto_alto", "contagem", "contagem_ja"]
 const FX := ["prova_abre", "prova_boa", "prova_fraca", "vitoria_curta", "sino", "telefone", "aplauso", "plateia", "vaia", "tensao_curta", "coracao", "eliminacao", "vinheta", "suspense",
 	"passo", "passo_1", "passo_2", "passo_3", "passo_grama", "porta", "porta_vidro", "louca", "louca_1", "mergulho", "copo", "brinde", "gelo", "panela", "geladeira", "descarga", "torneira",
-	"carta", "chave", "bloco", "disparo", "moeda", "estouro", "corda", "rangido", "vento", "acende", "bumbo", "caixa", "nota_0", "nota_1", "nota_2", "nota_3", "nota_4", "nota_5", "camera", "beijo", "tapinha", "trovao"]
+	"carta", "chave", "bloco", "disparo", "moeda", "estouro", "corda", "rangido", "vento", "acende", "bumbo", "caixa", "nota_0", "nota_1", "nota_2", "nota_3", "nota_4", "nota_5", "camera", "beijo", "tapinha", "trovao", "descarga"]
 const AMB := ["amb_casa", "amb_jardim_dia", "amb_jardim_noite", "amb_piscina", "amb_cozinha", "amb_chuveiro", "amb_festa", "amb_academia", "amb_confessionario", "amb_prova", "amb_quarto_noite", "amb_chuva"]
 
 
@@ -256,6 +256,12 @@ static func make(id: String, stop := {"v": false}) -> AudioStreamWAV:
 			s.add(s.note(83, 0.06, {"kind": "sqr", "s": 0.7, "r": 0.02, "cut0": 7000.0}), 0, 0.4)
 			s.add(s.note(88, 0.3, {"kind": "sqr", "s": 0.3, "d": 0.12, "r": 0.15, "cut0": 7000.0}), 0.06, 0.4)
 			peak = 0.42
+		"descarga":
+			s.open(32000, 3.4, false, sem)
+			s.add(s.hit(240, 2600, 0.9, 3.0, 0.12, "a"), 0, 0.8, 0.1)
+			s.add(s.hit(90, 700, 0.7, 2.6, 0.25, "b"), 0.15, 0.7, -0.2)
+			for i in 14: s.add(s.drum(320 + 40 * (i % 5), 190, 0.04, 0.03, 0.12), 1.3 + i * 0.12, 0.10)
+			s.room(0.8, 0.3)
 		"trovao":
 			s.open(32000, 4.6, false, sem)
 			s.add(s.hit(700, 5200, 0.07, 0.5, 0.002, "a"), 0, 0.55, 0.25)

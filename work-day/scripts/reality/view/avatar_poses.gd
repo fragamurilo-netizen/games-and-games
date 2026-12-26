@@ -42,7 +42,7 @@ static func compute(a: Object, p: String) -> Array:
 		"ouvir", "discutir", "chorar", "rir", "cozinhar", "lavar_louca", "escovar", "espelho", "banho", "dj", "limpar", "lavar_roupa", "apontar", "treinar", "fumar":
 			_reset(a)
 			return [r, _standing(a, r, p)]
-		"esteira", "celebrar", "prova_equilibrio", "prova_segurar", "saco", "bicicleta":
+		"esteira", "celebrar", "prova_equilibrio", "prova_segurar", "saco", "bicicleta", "vomitar":
 			_reset(a)
 			return [r, _effort(a, r, p)]
 		"sentado", "sentado_falando", "sentado_triste", "sentado_borda", "jogar_cartas", "relaxar", "sentado_rindo":
@@ -288,19 +288,38 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 				_:
 					put(a, r, root, hand, G["quadril"], w)
 		"banho":
-			var mode: float = fposmod(t / 6.5 + a._var * 5.0, 1.0)
-			var hair := smoothstep(0.0, 0.1, mode) * (1.0 - smoothstep(0.55, 0.66, mode))
-			r[B.CABECA] *= a.qx(-13.0 * hair + 8.0 * (1.0 - hair))
-			r[B.PEITO] *= a.qx(-4.0 * hair)
-			a.eyes_shut = 0.95 * hair
+			# molha o rosto, lava o cabelo, ensaboa braço, ensaboa tronco, enxágua
+			var cyc: float = fposmod(t / 34.0 + a._var * 0.9, 1.0)
 			var hd: Transform3D = a.fk(r, root, B.CABECA)
-			var rub := sin(t * 7.0)
-			put(a, r, root, hand, G["ombro_opp"], 1.0, Vector3(0, 0.05 * sin(t * 2.6), 0.0))
-			put(a, r, root, other, G["barriga"], 1.0, Vector3(0.03 * sin(t * 2.2), 0, 0))
+			var win := func(from: float, to: float) -> float: return smoothstep(from, from + 0.03, cyc) * (1.0 - smoothstep(to - 0.03, to, cyc))
+			var face: float = win.call(0.0, 0.16)
+			var hair: float = win.call(0.14, 0.42)
+			var arm: float = win.call(0.40, 0.60)
+			var body: float = win.call(0.58, 0.80)
+			var rinse: float = win.call(0.78, 1.0)
+			a.foam = clampf(smoothstep(0.18, 0.32, cyc) * (1.0 - smoothstep(0.82, 0.95, cyc)), 0.0, 1.0)
+			r[B.CABECA] *= a.qx(-20.0 * face + 12.0 * hair + 6.0 * body - 22.0 * rinse)
+			r[B.PEITO] *= a.qx(-5.0 * face - 6.0 * rinse) * a.qy(8.0 * sin(t * 0.9) * body)
+			r[B.COLUNA] *= a.qz(2.5 * sin(t * 0.8)) * a.qx(7.0 * body)
+			a.eyes_shut = maxf(0.95 * hair, maxf(0.9 * face, 0.85 * rinse))
+			hd = a.fk(r, root, B.CABECA)
+			var rub := sin(t * 7.5)
 			for s: int in [1, -1]:
-				var pt := hd * Vector3(s * (0.062 + 0.008 * rub), 0.125 + 0.012 * rub * s, -0.015)
-				a.reach(r, root, s, pt, Vector3(-0.55 * s, 0.75, -0.4), Vector3(-s, -0.45, 0), Vector3(s, -0.15, 0.5), hair)
-			_curls(a, 1, 0.3, 0.3)
+				# rosto: as duas mãos passam da testa ao queixo
+				var fy := lerpf(0.055, -0.045, 0.5 - 0.5 * cos(t * 2.4))
+				a.reach(r, root, s, hd * Vector3(0.036 * s, fy, 0.098), hd.basis * Vector3(-0.2 * s, 0.95, -0.2), hd.basis * Vector3(-0.2 * s, 0, -1), Vector3(0.8 * s, -1.0, 0.1), maxf(face, rinse * 0.9))
+				a.reach(r, root, s, hd * Vector3(s * (0.062 + 0.008 * rub), 0.125 + 0.014 * rub * s, -0.015), Vector3(-0.55 * s, 0.75, -0.4), Vector3(-s, -0.45, 0), Vector3(s, -0.15, 0.5), hair)
+			if arm > 0.01:
+				# um braço estendido, a outra mão desliza do pulso ao ombro
+				var sd := 1 if cyc < 0.50 else -1
+				a._arm(r, sd, lerpf(0.0, 62.0, arm), 14, 22)
+				var up: Transform3D = a.fk(r, root, B.BRACO_E if sd == 1 else B.BRACO_D)
+				var wr: Transform3D = a.fk(r, root, B.MAO_E if sd == 1 else B.MAO_D)
+				var on := up.origin.lerp(wr.origin, 0.52 + 0.40 * sin(t * 2.7)) + Vector3(-0.030 * sd, 0.022, 0.030)
+				a.reach(r, root, -sd, on, (wr.origin - up.origin).normalized().lerp(Vector3(sd, 0, 0), 0.6), Vector3(sd * 0.4, -0.7, -0.4), Vector3(-sd, -0.7, 0.2), arm)
+			put(a, r, root, hand, G["ombro_opp"], body, Vector3(0, 0.06 * sin(t * 2.6), 0.0))
+			put(a, r, root, other, G["barriga"], body, Vector3(0.04 * sin(t * 2.2), 0.05 * sin(t * 1.7), 0))
+			_curls(a, 1, 0.28, 0.28)
 		"dj":
 			var b: float = a.beat
 			var hit := pow(absf(cos(PI * b)), 2.0)
@@ -453,6 +472,26 @@ static func _effort(a: Object, r: Array, p: String) -> Vector3:
 	var t: float = a.t
 	var root := Vector3.ZERO
 	match p:
+		"vomitar":
+			# de joelhos no vaso: mãos na borda, o corpo contrai em ondas
+			var thigh := float(a.j.get("hip", 0.9)) - float(a.j.get("knee", 0.48))
+			var wave: float = fposmod(t, 5.2)
+			var heave := pow(sin(PI * clampf(wave / 1.3, 0.0, 1.0)), 2.0)
+			root = Vector3(0, thigh + 0.055 - float(a.j.get("hip", 0.9)), 0)
+			r[B.COLUNA] = a.qx(38.0 + 9.0 * heave)
+			r[B.PEITO] = a.qx(16.0 + 7.0 * heave)
+			r[B.PESCOCO] = a.qx(6.0)
+			r[B.CABECA] = a.qx(10.0 + 8.0 * heave)
+			for s: int in [1, -1]:
+				a._leg(r, s, 4, 96, 34, 5)
+				a.reach(r, root, s, Vector3(0.175 * s, 0.43, 0.44), Vector3(-0.2 * s, -0.1, 1), Vector3(0, -1, 0), Vector3(s, -0.3, -0.5))
+			_curls(a, 1, 0.55, 0.55)
+			a.eyes_shut = 0.5 + 0.5 * heave
+			a.jaw_open = 3.0 + 13.0 * heave
+			if heave > 0.45:
+				var hx: Transform3D = a.fk(r, root, B.CABECA)
+				a.items.append(["jato", Transform3D(hx.basis.orthonormalized(), a.mouth_at(r, root))])
+			a.stress = maxf(a.stress, 0.6)
 		"bicicleta":
 			var ph: float = t * 7.4
 			root = Vector3(0, float(a.seat_h) + 0.05 * H - float(a.j.get("hip", 0.9)) + 0.006 * sin(ph * 2.0), 0)

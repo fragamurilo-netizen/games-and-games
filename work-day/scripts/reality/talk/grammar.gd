@@ -43,7 +43,7 @@ static func load_all() -> void:
 		return
 	_loaded = true
 	for f: String in ["assuntos_familia_a_relacionamento", "assuntos_passado_a_pessoa", "assuntos_publico_a_tarefas", "convivio_e_conflito", "romance_fofoca_alianca",
-			"voto_e_casa", "adulto", "formas", "memoria", "vocabulario", "confessionario", "redes_e_edicao", "apresentador", "apresentador_humor"]:
+			"voto_e_casa", "adulto", "formas", "memoria", "vocabulario", "confessionario", "redes_e_edicao", "apresentador", "apresentador_humor", "reacoes_curtas"]:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + f + ".json"))
 		if not d is Dictionary:
 			push_error("falas: JSON inválido " + f)

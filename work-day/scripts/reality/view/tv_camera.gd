@@ -253,7 +253,7 @@ func _director(dt: float) -> void:
 
 func _wander() -> void:
 	## Sem conversa boa: passeia por quem está fazendo alguma coisa à vista.
-	var l: Array = s.inside.filter(func(o: int) -> bool: return not (s.cast[o].act.get("id", "") in ["banho", "banheiro"]))
+	var l: Array = s.inside.filter(func(o: int) -> bool: return not (s.cast[o].act.get("id", "") in ["banho", "banheiro", "passar_mal"]))
 	if l.is_empty():
 		return
 	subject = l[randi() % l.size()]
@@ -399,7 +399,7 @@ func _follow(_dt: float) -> void:
 	if subject < 0 or not s.cast[subject].in_house():
 		set_mode(Mode.DIRETOR)
 		return
-	if s.cast[subject].act.get("id", "") in ["banho", "banheiro"]:
+	if s.cast[subject].act.get("id", "") in ["banho", "banheiro", "passar_mal"]:
 		_track_point(subject)
 		return
 	_orbit(subject, clampf(dist * 0.13, 1.4, 6.0))

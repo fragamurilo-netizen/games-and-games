@@ -55,6 +55,8 @@ W("atividades.json",[
  A("limpar","Limpando a casa","limpar",[20,40],{"calma":.05},{"organizacao":.7,"trabalho_grupo":.2,"preguica":-.8},"limpar",[480,1200]),
  A("lavar_roupa","Lavando roupa","lavar_roupa",[15,30],{"privacidade":.15},{"organizacao":.4,"preguica":-.5},"lavar_roupa",[480,1200]),
  A("banho","No banho","banho",[10,22],{"higiene":1,"conforto":.2,"privacidade":.25,"calma":.12},{"vaidade":.15},"banho",outfit="banho"),
+ A("ducha","Na ducha do jardim","ducha",[8,18],{"higiene":.7,"diversao":.3,"calma":.12},{"extroversao":.3,"vaidade":.1},"banho",[570,1140],"banho"),
+ A("passar_mal","Passando mal","vaso",[6,12],{"energia":.05},{},"vomitar",[0,1440]),
  A("escovar","Escovando os dentes","pia",[3,5],{"higiene":.15},{"organizacao":.1},"escovar"),
  A("banheiro","No banheiro","vaso",[4,9],{"conforto":.15,"privacidade":.1},{},"sentado"),
  A("espelho","Se arrumando no espelho","espelho",[8,25],{"reconhecimento":.15,"higiene":.05},{"vaidade":.8},"espelho",[480,1430]),

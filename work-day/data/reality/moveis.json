@@ -1900,6 +1900,76 @@
    }
   ]
  },
+ "r_ducha": {
+  "forma": "r_ducha",
+  "mat": {
+   "deck": "madeira_ripada",
+   "metal": "latao_escovado"
+  },
+  "bloqueia": [
+   [
+    -1.4,
+    -0.62,
+    1.4,
+    -0.42
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "ducha",
+    "p": [
+     -0.88,
+     0.1
+    ],
+    "giro": 0,
+    "pose": "banho",
+    "entrada": [
+     -0.88,
+     1.75
+    ]
+   },
+   {
+    "tag": "ducha",
+    "p": [
+     0,
+     0.1
+    ],
+    "giro": 0,
+    "pose": "banho",
+    "entrada": [
+     0,
+     1.75
+    ]
+   },
+   {
+    "tag": "ducha",
+    "p": [
+     0.88,
+     0.1
+    ],
+    "giro": 0,
+    "pose": "banho",
+    "entrada": [
+     0.88,
+     1.75
+    ]
+   },
+   {
+    "tag": "ducha",
+    "p": [
+     0.1,
+     0.98
+    ],
+    "giro": 0,
+    "pose": "banho",
+    "entrada": [
+     0.1,
+     1.75
+    ]
+   }
+  ],
+  "larg": 2.8
+ },
  "r_varal": {
   "forma": "r_varal",
   "mat": {

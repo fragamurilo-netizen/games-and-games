@@ -2131,6 +2131,16 @@
    "jogar agua em voce=5",
    "bora pra piscina=4.8",
    "piscina=2.8"
+  ],
+  "banho_espuma": [
+   "vamos pra ducha=5",
+   "bora pra ducha=5",
+   "ducha=3.4",
+   "banho coletivo=5.2",
+   "guerra de espuma=5.2",
+   "tomar banho juntos=4.6",
+   "banho de espuma=5",
+   "se molhar comigo=4.6"
   ]
  },
  "tom": {

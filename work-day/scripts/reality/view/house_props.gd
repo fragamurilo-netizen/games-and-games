@@ -42,6 +42,7 @@ static func draw(c: Dictionary) -> bool:
 		"r_aparador": _aparador_r(c)
 		"r_pendente": _pendente_r(c)
 		"r_box": _box_banho(c)
+		"r_ducha": _ducha(c)
 		"r_cabine_vaso": _cabine_vaso(c)
 		"r_pias": _pias(c)
 		"r_toalheiro": _toalheiro(c)
@@ -671,10 +672,21 @@ static func _box_banho(c: Dictionary) -> void:
 	var frost: Material = c.casa.shared("fosco", f)
 	for sx: float in [-1, 1]:
 		_box(c, sx * 0.56, 1.03, 0, Vector3(0.012, 1.94, 1.1), frost)
-	# porta de correr em duas folhas e tampo jateado: ninguém vê o banho por cima
-	_box(c, -0.27, 1.03, 0.555, Vector3(0.56, 1.94, 0.012), frost)
-	_box(c, 0.27, 1.03, 0.578, Vector3(0.56, 1.94, 0.012), frost)
-	_box(c, 0, 2.006, 0, Vector3(1.12, 0.012, 1.14), frost)
+	# porta de correr de vidro claro: na casa todo mundo toma banho de biquíni ou sunga
+	var clear := StandardMaterial3D.new()
+	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.albedo_color = Color(0.80, 0.92, 0.93, 0.13)
+	clear.roughness = 0.06
+	clear.metallic_specular = 0.6
+	clear.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var vidro: Material = c.casa.shared("box_claro", clear)
+	_box(c, -0.27, 1.03, 0.555, Vector3(0.56, 1.94, 0.012), vidro)
+	_box(c, 0.27, 1.03, 0.578, Vector3(0.56, 1.94, 0.012), vidro)
+	_cyl(c, 0, 2.12, 0.0, 0.10, 0.075, 0.03, metal, Color.WHITE, 26)
+	_tube(c, [Vector3(0, 2.0, -0.54), Vector3(0, 2.17, -0.48), Vector3(0, 2.18, -0.2), Vector3(0, 2.14, 0.0)], 0.012, metal)
+	_rbox(c, 0.38, 1.18, -0.49, Vector3(0.26, 0.02, 0.12), 0.006, metal)
+	_cyl(c, 0.32, 1.19, -0.49, 0.026, 0.026, 0.16, _s("#ff7a9c"), Color.WHITE, 14)
+	_cyl(c, 0.43, 1.19, -0.49, 0.022, 0.028, 0.19, _s("#8ad0e8"), Color.WHITE, 14)
 	for p: Vector3 in [Vector3(-0.56, 0, 0.565), Vector3(0.56, 0, 0.565), Vector3(-0.56, 0, -0.55), Vector3(0.56, 0, -0.55)]:
 		_box(c, p.x, 1.03, p.z, Vector3(0.025, 1.98, 0.03), metal)
 	for z: float in [-0.55, 0.567]:
@@ -682,6 +694,32 @@ static func _box_banho(c: Dictionary) -> void:
 	for sx: float in [-0.56, 0.56]:
 		_box(c, sx, 2.02, 0, Vector3(0.03, 0.03, 1.12), metal)
 	_box(c, 0.05, 1.05, 0.605, Vector3(0.016, 0.36, 0.018), metal)
+
+
+## Ducha coletiva do jardim: deque, parede de azulejo com olhos da marca, três chuveiros e ganchos com toalha.
+static func _ducha(c: Dictionary) -> void:
+	var metal := _m(c, "metal")
+	var deck := _m(c, "deck")
+	for k in 15:
+		_rbox(c, -1.31 + k * 0.187, 0.035, 0.42, Vector3(0.172, 0.05, 1.95), 0.008, deck)
+	for z: float in [-0.45, 0.42, 1.30]:
+		_box(c, 0, 0.012, z, Vector3(2.75, 0.024, 0.07), metal)
+	var tile: Material = c.casa.clean({"p": "ceramica", "a": "#1f8f8a", "b": "#f4e6cf", "s": 0.1, "r": 0.18}, 0)
+	_rbox(c, 0, 1.2, -0.53, Vector3(2.8, 2.4, 0.13), 0.015, tile)
+	_rbox(c, 0, 2.42, -0.53, Vector3(2.88, 0.05, 0.19), 0.01, metal)
+	for x: float in [-0.88, 0.0, 0.88]:
+		_tube(c, [Vector3(x, 1.0, -0.45), Vector3(x, 2.12, -0.45), Vector3(x, 2.23, -0.36), Vector3(x, 2.25, -0.12), Vector3(x, 2.24, 0.06)], 0.013, metal)
+		_cyl(c, x, 2.19, 0.09, 0.11, 0.085, 0.03, metal, Color.WHITE, 28)
+		_cyl(c, x, 2.182, 0.09, 0.10, 0.10, 0.006, _s("inox"), Color.WHITE, 28)
+		_hcyl(c, x, 1.05, -0.42, 0.03, 0.12, metal)
+		_rbox(c, x + 0.26, 1.25, -0.41, Vector3(0.24, 0.02, 0.12), 0.006, metal)
+		_cyl(c, x + 0.21, 1.26, -0.41, 0.026, 0.026, 0.15, _s("#ff7a9c"), Color.WHITE, 14)
+		_cyl(c, x + 0.30, 1.26, -0.41, 0.022, 0.028, 0.18, _s("#ffd15a"), Color.WHITE, 14)
+	for k in 3:
+		_rbox(c, 1.44, 1.35, -0.25 + k * 0.42, Vector3(0.05, 0.62, 0.30), 0.02, _s(["#e4573d", "#f2a33a", "#29a0c0"][k]))
+	_box(c, 1.46, 1.68, 0.17, Vector3(0.03, 0.03, 1.35), metal)
+	_box(c, 1.46, 0.85, 0.82, Vector3(0.03, 1.7, 0.03), metal)
+	c.casa.lamp(_t(c, 0, 2.3, 0.2).origin, Color("#ffd9a0"), 0.8, 3.4, "jardim")
 
 
 static func _cabine_vaso(c: Dictionary) -> void:

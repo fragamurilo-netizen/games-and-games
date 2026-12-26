@@ -262,7 +262,7 @@ func start(a: RefCounted, b: RefCounted, d: Dictionary, c: Dictionary = {}, opt:
 		about = _any_other(a, b)
 	# onde: assunto reservado procura canto vazio
 	var privado = float(d["priv"]) > 0.55 and s.party == ""
-	var place: Dictionary = s.place_bed(a, b) if d["id"] == "noite_juntos" else s.place_pair(a, b, privado)
+	var place: Dictionary = s.place_bed(a, b) if d["id"] == "noite_juntos" else (s.place_bath(a, b) if d["id"] == "banho_espuma" and (not opt.has("ok") or opt["ok"]) else s.place_pair(a, b, privado))
 	if d["id"] == "noite_juntos":
 		privado = true
 	var dur = rng.randf_range(d["dur"][0], d["dur"][1]) * (0.75 + 0.5 * a.t("extroversao"))
@@ -429,6 +429,14 @@ func finish(conv: Dictionary) -> void:
 	_witness(conv, d, ev, a, b, ok)
 	if id_hit(d):
 		s.cer.assault(a, b)
+	if d["id"] == "banho_espuma":
+		for o: int in conv["who"]:
+			var q: RefCounted = s.cast[o]
+			if q.outfit == "banho":
+				q.outfit = "casual"
+				q.needs[4] = 1.0
+				q.sweat = 0.0
+				q.needs[6] = minf(1.0, q.needs[6] + 0.25)
 	if d["id"] == "noite_juntos" and ok:
 		a.night_with = b.id
 		b.night_with = a.id

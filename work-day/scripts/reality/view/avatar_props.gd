@@ -25,6 +25,23 @@ func sync(a: Object) -> void:
 			var n: Node3D
 			if id == "baforada":
 				n = _smoke(16, 1.5, 0.55, 0.035)
+			elif id == "jato":
+				var j := CPUParticles3D.new()
+				j.amount = 46
+				j.lifetime = 0.42
+				j.local_coords = false
+				j.direction = Vector3(0, -0.4, 1)
+				j.spread = 7.0
+				j.initial_velocity_min = 0.7
+				j.initial_velocity_max = 1.2
+				j.gravity = Vector3(0, -9.8, 0)
+				var pingo := _ball(0.0052)
+				pingo.radial_segments = 6
+				pingo.rings = 3
+				pingo.material = _mat("#a8944e", 0.25)
+				j.mesh = pingo
+				j.layers = HumanBuilder.BODY_LAYER
+				n = j
 			else:
 				var mi := MeshInstance3D.new()
 				mi.mesh = mesh(id)

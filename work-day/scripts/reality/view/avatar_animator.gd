@@ -11,6 +11,7 @@ const LYING := ["dormir", "deitado", "sol", "deitado_junto", "abdominal"]
 var voice := -1.0                  # abertura da boca pela voz (0..1); -1 = sem som por perto
 var _voice_x := 0.0
 var drink := "copo"                # o que está no copo agora
+var foam := 0.0                   # espuma de sabão no corpo
 var lie_side := 1.0                # para que lado fica o par na cama
 const WATER := ["nadar", "boiar"]
 
@@ -378,7 +379,7 @@ func _loosen(r: Array, p: String) -> void:
 
 
 func _mannerism(r: Array, p: String) -> void:
-	if p in LYING or p in WATER or p in ["comer", "beber", "fumar"]:
+	if p in LYING or p in WATER or p in ["comer", "beber", "fumar", "vomitar", "banho"]:
 		return
 	r[B.COLUNA] *= qx(float(style["coluna"]) * 0.7)
 	r[B.PEITO] *= qx(float(style["peito"]) * 0.7)

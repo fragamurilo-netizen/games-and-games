@@ -114,6 +114,8 @@ rec("r_banco", "r_banco", {"assento": "madeira_ripada", "pe": "metal_preto"}, [(
     [vaga("sentar", (x, .02), 0, "sentado", .45, (x, .7)) for x in (-.35, .35)])
 rec("r_lavadora", "r_lavadora", {"corpo": liso("#eef0f0", .3), "vidro": "vidro_escuro"}, [(-.32, -.32, .32, .32)], [vaga("lavar_roupa", (0, .74), 180, "lavar_roupa")])
 rec("r_tanque", "r_tanque", {"loucas": "porcelana", "metal": "inox", "corpo": "madeira_branca"}, [(-.5, -.3, .5, .3)], [vaga("lavar_roupa", (0, .7), 180, "lavar_roupa")])
+rec("r_ducha", "r_ducha", {"deck": "madeira_ripada", "metal": "latao_escovado"}, [(-1.4, -.62, 1.4, -.42)],
+    [vaga("ducha", (x, z), 0, "banho", None, (x, 1.75)) for x, z in ((-.88, .1), (0, .1), (.88, .1), (.1, .98))], larg=2.8)
 rec("r_varal", "r_varal", {"metal": "aluminio"}, [(-.8, -.3, .8, .3)])
 rec("r_prateleira", "r_prateleira", {"corpo": "mesa_carvalho", "metal": "metal_preto"}, [(-1.0, -.25, 1.0, .25)], [vaga("despensa", (0, .7), 180, "em_pe")])
 rec("r_limpeza", "r_limpeza", {"balde": liso("#f2b13a", .4), "cabo": "mesa_carvalho"}, [], [vaga("limpar", (.55, .55), 200, "limpar")])
@@ -373,7 +375,7 @@ por("r_mesa_canto", 22.1, 18.55); por("r_mesa_canto", 28.1, 18.55); por("r_plant
 roda(4, 18.0, 19.9); roda(5, 25.4, 19.7); roda(3, 32.6, 19.8)
 
 # --- jardim
-por("r_varal", 1.0, 19.6, 90); por("r_canteiro", 2.8, 20.6, 180); por("r_limpeza", 4.3, 18.7, 180)
+por("r_ducha", 39.2, 18.75); por("r_varal", 1.0, 19.6, 90); por("r_canteiro", 2.8, 20.6, 180); por("r_limpeza", 4.3, 18.7, 180)
 por("r_canteiro", 41.0, 20.6, 180); por("r_banco", 43.6, 19.5, 270); por("r_arvore", 37.0, 20.2); por("r_canteiro", 37.8, 18.35, 0) if False else None
 por("r_fogueira", 22.5, 23.0, 0, "fogueira")
 por("r_rede", 16.6, 22.2, 0); por("r_rede", 28.3, 23.9, 0, mat={"poste": "tronco", "pano": tecido("#e2513f", "#f3e3c8")})

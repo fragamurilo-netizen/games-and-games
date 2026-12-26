@@ -1289,6 +1289,51 @@ func _process_bolt(dt: float) -> void:
 		_weather_light()
 
 
+var _jets: Array = []
+
+
+func set_showers(at: Array) -> void:
+	## Água caindo e vapor em cada chuveiro ligado.
+	while _jets.size() < at.size():
+		var p := GPUParticles3D.new()
+		p.amount = 190
+		p.lifetime = 0.42
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		pm.emission_sphere_radius = 0.085
+		pm.direction = Vector3.DOWN
+		pm.spread = 5.0
+		pm.initial_velocity_min = 3.6
+		pm.initial_velocity_max = 4.4
+		pm.gravity = Vector3(0, -7.0, 0)
+		p.process_material = pm
+		var q := QuadMesh.new()
+		q.size = Vector2(0.008, 0.16)
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://assets/shaders/reality_chuva.gdshader")
+		m.set_shader_parameter("claro", 1.0)
+		q.material = m
+		p.draw_pass_1 = q
+		p.visibility_aabb = AABB(Vector3(-0.6, -2.4, -0.6), Vector3(1.2, 2.6, 1.2))
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(p)
+		var v := preload("res://scripts/reality/view/avatar_props.gd")._smoke(12, 3.2, 0.14, 0.10)
+		v.direction = Vector3.UP
+		v.spread = 60.0
+		v.position = Vector3(0, -1.5, 0)
+		v.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		v.emission_sphere_radius = 0.35
+		v.layers = ALL & ~Mirrors.LAYER
+		p.add_child(v)
+		_jets.append([p, v])
+	for i in _jets.size():
+		var on := i < at.size()
+		_jets[i][0].emitting = on
+		_jets[i][1].emitting = on
+		if on:
+			_jets[i][0].global_position = (at[i] as Vector3) + Vector3(0, 2.16, 0.0)
+
+
 func set_swimmers(l: Array) -> void:
 	## Quem está na água: [x, z, força, fase]. Cada um faz as próprias ondas e espuma.
 	if _water == null or l.is_empty() and _swim == 0:

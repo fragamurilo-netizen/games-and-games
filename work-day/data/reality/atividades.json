@@ -268,6 +268,53 @@
   "sozinho": 0
  },
  {
+  "id": "ducha",
+  "nome": "Na ducha do jardim",
+  "tag": "ducha",
+  "dur": [
+   8,
+   18
+  ],
+  "need": {
+   "higiene": 0.7,
+   "diversao": 0.3,
+   "calma": 0.12
+  },
+  "util": {
+   "extroversao": 0.3,
+   "vaidade": 0.1
+  },
+  "pose": "banho",
+  "hora": [
+   570,
+   1140
+  ],
+  "outfit": "banho",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "passar_mal",
+  "nome": "Passando mal",
+  "tag": "vaso",
+  "dur": [
+   6,
+   12
+  ],
+  "need": {
+   "energia": 0.05
+  },
+  "util": {},
+  "pose": "vomitar",
+  "hora": [
+   0,
+   1440
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
   "id": "escovar",
   "nome": "Escovando os dentes",
   "tag": "pia",

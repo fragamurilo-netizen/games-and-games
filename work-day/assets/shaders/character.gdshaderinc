@@ -72,6 +72,10 @@ float fd(float freq, float fw) {
 	return clamp(1.5 - fw * freq * 0.5, 0.0, 1.0);
 }
 
+vec2 uv_foam(vec2 u) {
+	return u * 95.0;
+}
+
 void vertex() {
 	mid = int(UV.x + 0.5);
 	lay = int(UV.y + 0.5);
@@ -756,7 +760,15 @@ void fragment() {
 	}
 	rough = mix(rough, 0.25, cv_wet * 0.5);
 	// encharcado: tecido escurece e perde o fosco; pele e cabelo brilham; linha d'água suave
-	float sw = soak * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
+	float sw = mod(soak, 2.0) * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
+	float foam_k = floor(soak * 0.5 + 0.001) / 10.0;
+	if (foam_k > 0.05 && (m == 4 || m == 15)) {
+		// xampu: o cabelo some debaixo da espuma
+		float fb = vnoise(uv_foam(puv) * 1.0) * 0.6 + vnoise(uv_foam(puv) * 2.7) * 0.4;
+		float fm = smoothstep(1.0 - foam_k, 1.12 - foam_k, fb + 0.25);
+		c = mix(c, vec3(0.90, 0.93, 0.95), fm);
+		rough = mix(rough, 0.5, fm);
+	}
 	if (sw > 0.001) {
 		bool cloth = m == 1 || m == 2 || m == 7 || m == 13 || m == 14;
 		c *= mix(1.0, cloth ? 0.5 : ((m == 4 || m == 15) ? 0.7 : 0.94), sw);

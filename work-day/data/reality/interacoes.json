@@ -402,6 +402,101 @@
 "adulto": false
 },
 {
+"id": "banho_espuma",
+"nome": "Chamar pra ducha de espuma",
+"cat": "humor",
+"base": -0.05,
+"util": {
+"t.extroversao": 0.5,
+"t.humor": 0.4,
+"r.afinidade": 0.6,
+"r.intimidade": 0.3,
+"e.tedio": 0.3,
+"s.higiene": 0.5,
+"k.noite": -1.6,
+"k.manha": -0.2
+},
+"rec": {
+"r.afinidade": 0.8,
+"t.extroversao": 0.4,
+"t.humor": 0.3,
+"r.ressentimento": -1.0
+},
+"ok": {
+"ab": {
+"afinidade": 0.03,
+"intimidade": 0.03
+},
+"ba": {
+"afinidade": 0.03,
+"intimidade": 0.03
+},
+"ea": {
+"felicidade": 0.14,
+"tedio": -0.3,
+"estresse": -0.1
+},
+"eb": {
+"felicidade": 0.14,
+"tedio": -0.3,
+"estresse": -0.1
+}
+},
+"no": {
+"ab": {
+"afinidade": -0.015,
+"reciprocidade": -0.03
+},
+"ba": {
+"afinidade": -0.01
+},
+"ea": {
+"frustracao": 0.05
+},
+"eb": {
+"tedio": 0.04
+}
+},
+"ev": "piada",
+"moves": [
+"chama_ducha",
+"aceita_ducha",
+"riso",
+"piada",
+"riso",
+"papo"
+],
+"moves_no": [
+"chama_ducha",
+"desconversa"
+],
+"dur": [
+8,
+16
+],
+"priv": 0,
+"cond": [
+[
+"r.afinidade",
+">",
+0.18
+],
+[
+"k.noite",
+"<",
+0.5
+]
+],
+"topics": [],
+"pair": "",
+"interp": "humor",
+"forca": 0.35,
+"sobre": "",
+"tom": "neutro",
+"variantes": [],
+"adulto": false
+},
+{
 "id": "pregar_peca",
 "nome": "Pregar uma peça",
 "cat": "humor",

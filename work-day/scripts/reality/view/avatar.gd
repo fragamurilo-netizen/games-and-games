@@ -55,6 +55,7 @@ var _chair := 0.0                  # 0 em pé na frente da cadeira, 1 sentado ne
 var _turning := 0.0
 var _left_seat := Vector3.INF
 var _wet := 0.0
+var _foam := 0.0
 var _cover: Cover
 var _rise := 0.0                    # segundos que faltam para terminar de sair da água
 var _alive := Vector4.ZERO         # rubor, lágrima, suor, cansaço (ver reality_body)
@@ -446,7 +447,9 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 		wet = 1.0
 	wet = maxf(wet, clampf(float(st.get("rain", 0.0)) * 1.3, 0.0, 0.9))
 	_wet = move_toward(_wet, wet, dt_real * (0.6 if wet > _wet else 0.03))
-	_mesh.set_instance_shader_parameter("soak", _wet)
+	_foam = move_toward(_foam, anim.foam if pose == "banho" else 0.0, dt_real * (0.35 if pose == "banho" else 0.12))
+	# soak leva a água (0..1) e, de 2 em 2, a espuma em décimos
+	_mesh.set_instance_shader_parameter("soak", clampf(_wet, 0.0, 1.0) + 2.0 * floorf(_foam * 10.0))
 	_mesh.set_instance_shader_parameter("soak_h", 3.0)
 	# sangue, lágrima e suor seguem a cena com o tempo do corpo: o rubor sobe rápido e some devagar
 	var red := 0.0

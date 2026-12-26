@@ -10,7 +10,7 @@ const Wardrobe = preload("res://scripts/reality/view/avatar_wardrobe.gd")
 const Portrait = preload("res://scripts/reality/view/portrait.gd")
 const POSES := ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir", "andar", "apontar", "espelho", "banho", "celebrar",
 	"dj", "cozinhar", "lavar_louca", "escovar", "limpar", "lavar_roupa", "beber", "treinar", "esteira", "prova_equilibrio", "prova_segurar",
-	"sentado", "sentado_falando", "sentado_triste", "comer", "relaxar", "sentado_borda", "jogar_cartas", "dormir", "deitado", "sol", "nadar", "boiar", "saco", "bicicleta", "abdominal", "deitado_junto", "fumar"]
+	"sentado", "sentado_falando", "sentado_triste", "comer", "relaxar", "sentado_borda", "jogar_cartas", "dormir", "deitado", "sol", "nadar", "boiar", "saco", "bicicleta", "abdominal", "deitado_junto", "fumar", "vomitar"]
 const SKIN := ["normal", "suado", "molhado", "bronzeado", "queimado", "bronze+agua"]
 const PAIRS := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "discussao", "high_five", "maos_dadas", "sussurrar", "beijo_longo", "agarrado", "cara_a_cara", "empurrao", "copo_na_cara", "separar"]
 const DANCES := ["samba", "funk", "forro", "sertanejo", "eletronica", "timido", "animado", "desajeitado"]

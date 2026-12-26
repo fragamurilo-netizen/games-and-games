@@ -31,6 +31,7 @@ var hud: Control
 var menu: Control
 var ui: CanvasLayer
 var lens: ColorRect
+var _was: Dictionary = {}
 var _wx := {"tipo": "sol", "chuva": 0.0, "nuvem": 0.0, "nevoa": 0.0}
 var mode := "espectador"
 var speed := 1
@@ -251,6 +252,7 @@ func _process(dt: float) -> void:
 	_private_night()
 	var people := PackedVector3Array()
 	var swim: Array = []
+	var bath: Array = []
 	for p: RefCounted in s.cast:
 		var a: Node3D = avatars[p.id]
 		if not p.in_house():
@@ -282,11 +284,17 @@ func _process(dt: float) -> void:
 			st["mouth"] = audio.mouth_level(p.id)
 		if st["pose"] in ["nadar", "boiar"] and st["visible"] and swim.size() < 8:
 			swim.append(Vector4(st["pos"].x, st["pos"].z, 1.0 if st["pose"] == "nadar" else 0.3, p.id * 1.7))
+		if st["shower"] and st["visible"] and bath.size() < 5:
+			bath.append(st["pos"])
+		if _was.get(p.id, "") == "banheiro" and p.act.get("id", "") != "banheiro" and _cam_room() == "W" and live > 0.0:
+			audio.play("descarga")
+		_was[p.id] = p.act.get("id", "")
 		a.selected = p.id == cam.subject or p.id == s.player
 		a.tick(st, minf(dt, 0.1) * clampf(SPEEDS[speed], 0.0, 1.6) if not hold and skip_to < 0.0 else dt * 0.6, dt)
 		people.append(st["pos"])
 	house.set_people(people)
 	house.set_swimmers(swim)
+	house.set_showers(bath)
 	_voices()
 	_light_t -= dt
 	if _light_t <= 0.0:
@@ -333,7 +341,7 @@ func _voices() -> void:
 	for k: int in s.convs:
 		var c: Dictionary = s.convs[k]
 		var l: Dictionary = stage.line_now(c)
-		if l.is_empty() or said.get(k, -1.0) == l["t"]:
+		if l.is_empty() or float(said.get(k, -1.0)) >= float(l["t"]):
 			continue
 		said[k] = l["t"]
 		var at: Vector3 = avatars[l["id"]].head_pos()

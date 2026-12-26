@@ -13,7 +13,7 @@ const Portrait = preload("res://scripts/reality/view/portrait.gd")
 const B = preload("res://scripts/actors/human_builder.gd")
 const POSES := ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir", "andar", "sentado", "sentado_falando", "sentado_triste", "comer",
 	"beber", "cozinhar", "lavar_louca", "escovar", "espelho", "banho", "dormir", "deitado", "sol", "nadar", "boiar", "treinar", "esteira",
-	"dancar", "dj", "limpar", "lavar_roupa", "relaxar", "celebrar", "prova_equilibrio", "prova_segurar", "sentado_borda", "jogar_cartas", "apontar", "saco", "bicicleta", "abdominal", "deitado_junto", "fumar"]
+	"dancar", "dj", "limpar", "lavar_roupa", "relaxar", "celebrar", "prova_equilibrio", "prova_segurar", "sentado_borda", "jogar_cartas", "apontar", "saco", "bicicleta", "abdominal", "deitado_junto", "fumar", "vomitar"]
 const EMOTIONS := ["felicidade", "tristeza", "ansiedade", "raiva", "medo", "vergonha", "culpa", "orgulho", "esperanca", "frustracao", "solidao",
 	"saudade", "tedio", "entusiasmo", "desconfianca", "alivio", "estresse", "euforia", "exaustao"]
 const DT := 1.0 / 30.0

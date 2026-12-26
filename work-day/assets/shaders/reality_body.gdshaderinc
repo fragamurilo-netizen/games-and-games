@@ -1225,7 +1225,7 @@ void fragment() {
 		RIM_TINT = 0.8;
 	}
 	// encharcado: tecido escurece e perde o fosco; pele e cabelo brilham; linha d'água suave
-	float sw = soak * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
+	float sw = mod(soak, 2.0) * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
 	if (sw > 0.001) {
 		bool cloth = m == 1 || m == 2 || m == 7 || m == 13 || m == 14;
 		c *= mix(1.0, cloth ? 0.5 : ((m == 4 || m == 15) ? 0.7 : 0.94), sw);
@@ -1244,6 +1244,22 @@ void fragment() {
 				h += 0.14 * bead * sqrt(max(0.0, 1.0 - pow(gd / gs, 2.0)));
 			}
 		}
+	}
+	float foam_k = floor(soak * 0.5 + 0.001) / 10.0;
+	if (foam_k > 0.05 && m == 0) {
+		// espuma: ilhas de bolha que escorrem devagar, mais no peito, ombro e braço
+		vec3 q = lb.xyz;
+		vec2 fp = vec2(q.x * 1.3 + q.z, q.y);
+		float ilha = vnoise(vec2(fp.x * 13.0, fp.y * 9.0 + TIME * 0.22)) * 0.65 + vnoise(vec2(fp.x * 31.0, fp.y * 24.0 + TIME * 0.35)) * 0.35;
+		float alto = smoothstep(-0.95, -0.15, q.y) * (1.0 - clamp(lt.b, 0.0, 1.0));
+		float fm = smoothstep(1.02 - 0.72 * foam_k, 1.10 - 0.72 * foam_k, ilha + 0.22 * alto);
+		vec2 bq = fp * 240.0;
+		vec2 bi = floor(bq);
+		float bolha = 1.0 - smoothstep(0.2, 0.5, length(fract(bq) - 0.5 - 0.25 * (vec2(hash12(bi), hash12(bi + 3.7)) - 0.5)));
+		c = mix(c, vec3(0.90, 0.93, 0.96) * (0.88 + 0.12 * bolha), fm);
+		rough = mix(rough, 0.42, fm);
+		spec = mix(spec, 0.5, fm);
+		h += fm * (0.35 + 0.30 * bolha * clamp(1.0 - fw * 500.0, 0.0, 1.0));
 	}
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);

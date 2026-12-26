@@ -140,7 +140,7 @@ func tick(dt: float) -> void:
 		if s.now < float(c["t0"]):
 			continue
 		var l: Dictionary = stage.line_now(c)
-		if not l.is_empty() and _heard.get(k, -1.0) != l["t"]:
+		if not l.is_empty() and float(_heard.get(k, -1.0)) < float(l["t"]) and l["mv"] != "escuta":
 			_heard[k] = l["t"]
 			if s.now - float(l["t"]) < 4.0:
 				_line(c, l)
@@ -174,7 +174,7 @@ func _line(c: Dictionary, l: Dictionary) -> void:
 		_noise[c["room"]] = {"who": sp, "to": int(l.get("para", -1)), "t": rng.randf_range(3.0, 6.0)}
 		for o: int in s.inside:
 			var p: RefCounted = s.cast[o]
-			if o in c["who"] or p.act.get("id", "") in ["dormir", "banho"]:
+			if o in c["who"] or p.act.get("id", "") in ["dormir", "banho", "ducha", "passar_mal"]:
 				continue
 			var d: float = s.pos_at(p).distance_to(at)
 			if d > 9.0 or p.room != c["room"] and d > 5.0:
@@ -272,7 +272,7 @@ func _next(p: RefCounted) -> Dictionary:
 		return {"at": other, "t": rng.randf_range(1.4, 4.2) * (1.0 + hot), "off": Vector3(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.07, 0.02), 0.0)}
 	if _noise.has(p.room) and _noise[p.room]["who"] != p.id:
 		return {"at": _noise[p.room]["who"] if rng.randf() < 0.6 or _noise[p.room]["to"] < 0 else _noise[p.room]["to"], "t": rng.randf_range(1.5, 3.5), "off": Vector3.ZERO}
-	if p.act.get("id", "") in ["dormir", "cochilar", "banho", "escovar"] or not p.trip.is_empty() and rng.randf() < 0.6:
+	if p.act.get("id", "") in ["dormir", "cochilar", "banho", "ducha", "passar_mal", "escovar"] or not p.trip.is_empty() and rng.randf() < 0.6:
 		return {"at": -1, "t": 2.0, "off": Vector3.ZERO}
 	# olhar roubado: quem atrai, quem incomoda, quem passa
 	var best := -1

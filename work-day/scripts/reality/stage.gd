@@ -33,11 +33,17 @@ func speaker(c: Dictionary) -> int:
 
 func line_now(c: Dictionary) -> Dictionary:
 	var cur := {}
+	var main := {}
 	for l: Dictionary in c["lines"]:
 		if l["t"] <= s.now:
 			cur = l
+			if l["mv"] != "escuta":
+				main = l
 		else:
 			break
+	# o "aham" dura um instante; depois a legenda volta para quem estava falando
+	if not cur.is_empty() and cur["mv"] == "escuta" and s.now - float(cur["t"]) > 0.9 and not main.is_empty():
+		return main
 	return cur
 
 
@@ -75,7 +81,7 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 	var tr := travel(p)
 	var moving: bool = tr[2]
 	var st := {"pos": tr[0], "yaw": tr[1], "moving": moving, "visible": p.in_house(), "talking": false, "emotion": p.emotion(), "emo_w": p.emo_level(), "energy": p.needs[3], "stress": p.emo[16],
-		"seat": -1.0, "prop": "", "cover": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": p.sweat, "tan": p.tan, "burn": p.burn, "drunk": p.drunk, "warp": false, "pair": {}, "pose": "andar" if moving else "em_pe"}
+		"seat": -1.0, "prop": "", "cover": false, "shower": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": p.sweat, "tan": p.tan, "burn": p.burn, "drunk": p.drunk, "warp": false, "pair": {}, "pose": "andar" if moving else "em_pe"}
 	if moving:
 		return st
 	var slot: Dictionary = s.space.slots[p.slot] if p.slot >= 0 else {}
@@ -95,6 +101,12 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 		if tag == "treinar" and slot.get("pose", "") in ["saco", "bicicleta", "abdominal"]:
 			base = slot["pose"]
 			st["seat"] = float(slot.get("seat", 0.05))
+		if base == "banho":
+			st["shower"] = true
+		if base == "vomitar":
+			# de joelhos, virado para o vaso
+			st["yaw"] = float(st["yaw"]) + PI
+			st["pos"] = (st["pos"] as Vector3) + Vector3(sin(p.yaw), 0, cos(p.yaw)) * 0.72
 		if base == "jogar_cartas" and not sit:
 			base = "em_pe"
 		if base == "beber":
@@ -149,6 +161,10 @@ func _talk(p: RefCounted, c: Dictionary, st: Dictionary, sit: bool, tag: String,
 	var hot: bool = d["cat"] == "conflito" and not c["ok"]
 	if sit:
 		st["pose"] = "sentado_falando" if on else ("sentado_triste" if st["emotion"] in ["tristeza", "saudade", "solidao"] else "sentado")
+	elif tag == "ducha":
+		st["pose"] = "banho" if not on else "conversar"
+		st["shower"] = true
+		return
 	elif tag in ["nadar", "piscina_borda", "sol"] or tag.begins_with("dormir"):
 		st["pose"] = {"nadar": "boiar", "piscina_borda": "sentado_borda", "sol": "sol"}.get(tag, "deitado")
 		return

@@ -1412,5 +1412,554 @@
     "{a} e {b} passam dos cem toques."
    ]
   }
+ },
+ {
+  "id": "chuva_no_molhado",
+  "nome": "Chuva no Molhado",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "resistencia": 1,
+   "equilibrio": 0.7,
+   "concentracao": 0.3
+  },
+  "traits": {
+   "paciencia": 0.4,
+   "res_pressao": 0.4
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 300,
+  "texto": "Um guarda-chuva furado, um banquinho torto e uma nuvem que não gosta de ninguém. A água cai gelada e a noite está só começando.",
+  "regra": "Fique em cima do banquinho sem fechar o guarda-chuva. O último seco, ou quase, vence.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.62,
+  "cena": {
+   "sai": [
+    "{a} espirra, o banquinho dança e a poça agradece.",
+    "{a} fecha o guarda-chuva por reflexo e percebe tarde demais."
+   ],
+   "boa": [
+    "{a} canta baixinho e parece que está em casa.",
+    "{a} aprende a hora da nuvem e se encolhe antes."
+   ]
+  }
+ },
+ {
+  "id": "elevador_lotado",
+  "nome": "Elevador Lotado",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "resistencia": 1,
+   "forca": 0.5,
+   "concentracao": 0.4
+  },
+  "traits": {
+   "paciencia": 0.6,
+   "empatia": 0.1
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 360,
+  "texto": "Oito andares, um elevador do tamanho de um armário e uma musiquinha que não acaba. Ninguém pode soltar o botão.",
+  "regra": "Segure o botão do seu andar. Quem soltar desce.",
+  "minigame": "barra",
+  "dificuldade": 0.6,
+  "cena": {
+   "sai": [
+    "{a} solta o botão para coçar o nariz.",
+    "{a} não aguenta a musiquinha e sai dançando de raiva."
+   ],
+   "boa": [
+    "{a} troca de mão sem o botão perceber.",
+    "{a} dorme de olho aberto e não solta."
+   ]
+  }
+ },
+ {
+  "id": "mala_de_rodinha",
+  "nome": "Mala Sem Rodinha",
+  "tipo": "resistencia",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "forca": 1,
+   "resistencia": 0.8
+  },
+  "traits": {
+   "competitividade": 0.4
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 180,
+  "texto": "A mala pesa o que pesa uma viagem mal planejada. E a cada dez minutos alguém lembra de mais uma coisa para levar.",
+  "regra": "Mantenha a mala no alto. A cada rodada entra mais peso.",
+  "minigame": "barra",
+  "dificuldade": 0.66,
+  "cena": {
+   "sai": [
+    "{a} apoia a mala no joelho e o fiscal viu.",
+    "{a} ri de nervoso e o braço vai junto."
+   ],
+   "boa": [
+    "{a} respira, trava o braço e nem pisca.",
+    "{a} aceita mais um casaco na mala e faz cara de pouco."
+   ]
+  }
+ },
+ {
+  "id": "pastelaria",
+  "nome": "Pastel de Vento",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "coordenacao": 1,
+   "agilidade": 0.7
+  },
+  "traits": {
+   "impulsividade": -0.2,
+   "organizacao": 0.3
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 30,
+  "texto": "Massa, recheio, dobra, garfo. A fila dobra o quarteirão e o cliente quer sem cebola.",
+  "regra": "Monte os pastéis no ritmo do pedido. Pastel aberto não conta.",
+  "minigame": "ritmo",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} fecha o pastel com o dedo dentro.",
+    "{a} esquece o recheio e serve vento."
+   ],
+   "boa": [
+    "{a} vira uma máquina de fazer pastel.",
+    "{a} dobra, fecha e já está no próximo."
+   ]
+  }
+ },
+ {
+  "id": "limpador_de_janela",
+  "nome": "Vigésimo Andar",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "equilibrio": 1,
+   "coordenacao": 0.6,
+   "concentracao": 0.4
+  },
+  "traits": {
+   "risco": 0.3,
+   "impulsividade": -0.3
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 35,
+  "texto": "Um andaime que balança, um rodo comprido e uma janela que alguém sempre suja de novo.",
+  "regra": "Limpe a sua faixa sem derrubar o balde.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.56,
+  "cena": {
+   "sai": [
+    "{a} olha para baixo. Não devia.",
+    "{a} derruba o balde, e lá embaixo alguém grita."
+   ],
+   "boa": [
+    "{a} passa o rodo numa linha só.",
+    "{a} balança junto com o andaime e segue limpando."
+   ]
+  }
+ },
+ {
+  "id": "mosca_na_sopa",
+  "nome": "Mosca na Sopa",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "agilidade": 1,
+   "concentracao": 0.6
+  },
+  "traits": {
+   "impulsividade": -0.3
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 18,
+  "texto": "Dez pratos de sopa, uma mosca com muita opinião e uma colher.",
+  "regra": "Acerte a mosca, nunca a sopa. Errou, tomou banho de caldo.",
+  "minigame": "reflexo",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} acerta a sopa em cheio e fica com cheiro de legume.",
+    "{a} bate no prato vazio de novo."
+   ],
+   "boa": [
+    "{a} pega a mosca no ar.",
+    "{a} espera, espera, e só então bate."
+   ]
+  }
+ },
+ {
+  "id": "tiro_ao_alvo",
+  "nome": "Sapato na Janela",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "coordenacao": 1,
+   "concentracao": 0.7,
+   "forca": 0.2
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 22,
+  "texto": "O vizinho está cantando às três da manhã. Você tem doze sapatos.",
+  "regra": "Cada sapato que entra pela janela certa vale ponto. A janela da síndica tira dois.",
+  "minigame": "pontaria",
+  "dificuldade": 0.52,
+  "cena": {
+   "sai": [
+    "{a} acerta a síndica. Bem no meio.",
+    "{a} joga com raiva e o sapato volta."
+   ],
+   "boa": [
+    "{a} fecha um olho e coloca o sapato onde queria.",
+    "{a} emenda três janelas seguidas."
+   ]
+  }
+ },
+ {
+  "id": "album_de_familia",
+  "nome": "Álbum de Família",
+  "tipo": "memoria",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "memoria": 1,
+   "concentracao": 0.5
+  },
+  "traits": {
+   "leitura_social": 0.4,
+   "empatia": 0.2
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 35,
+  "texto": "Trinta fotos antigas dos participantes, todas viradas para baixo. Tem franja, tem aparelho, tem festa junina.",
+  "regra": "Forme os pares com a foto de criança e a de hoje.",
+  "minigame": "pares",
+  "dificuldade": 0.54,
+  "cena": {
+   "sai": [
+    "{a} confunde a própria foto e a casa inteira cai na risada.",
+    "{a} vira a festa junina pela quarta vez."
+   ],
+   "boa": [
+    "{a} reconhece a franja de longe.",
+    "{a} fecha três pares e nem comemora."
+   ]
+  }
+ },
+ {
+  "id": "receita_da_vovo",
+  "nome": "Receita da Vovó",
+  "tipo": "memoria",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "memoria": 1,
+   "cozinha": 0.5
+  },
+  "traits": {
+   "organizacao": 0.3,
+   "paciencia": 0.2
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 25,
+  "texto": "A vovó falou a receita uma vez só, no telefone, com a televisão ligada.",
+  "regra": "Repita os ingredientes na ordem. A cada rodada, a vovó lembra de mais um.",
+  "minigame": "sequencia",
+  "dificuldade": 0.52,
+  "cena": {
+   "sai": [
+    "{a} põe o sal no lugar do açúcar e a vovó desliga.",
+    "{a} jurava que tinha noz-moscada."
+   ],
+   "boa": [
+    "{a} repete a receita com sotaque e tudo.",
+    "{a} acerta doze ingredientes sem respirar."
+   ]
+  }
+ },
+ {
+  "id": "conta_do_bar",
+  "nome": "Conta do Bar",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "raciocinio": 1,
+   "concentracao": 0.5
+  },
+  "traits": {
+   "res_pressao": 0.4,
+   "honestidade": 0.1
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 22,
+  "texto": "Nove pessoas, uma conta, um que só bebeu água e outro que sumiu na hora de pagar.",
+  "regra": "Divida certo antes que o garçom apague a luz.",
+  "minigame": "soma",
+  "dificuldade": 0.54,
+  "cena": {
+   "sai": [
+    "{a} cobra do garçom.",
+    "{a} arredonda para menos e a conta não fecha."
+   ],
+   "boa": [
+    "{a} separa a água do resto em cinco segundos.",
+    "{a} acerta até os dez por cento."
+   ]
+  }
+ },
+ {
+  "id": "saida_de_emergencia",
+  "nome": "Saída de Emergência",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "raciocinio": 0.8,
+   "memoria": 0.7,
+   "agilidade": 0.3
+  },
+  "traits": {
+   "res_pressao": 0.5
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 28,
+  "texto": "O shopping fechou. As setas mentem, a escada rolante parou e o segurança dorme.",
+  "regra": "Ache a saída com o menor número de voltas.",
+  "minigame": "labirinto",
+  "dificuldade": 0.56,
+  "cena": {
+   "sai": [
+    "{a} passa pela mesma loja de chinelo três vezes.",
+    "{a} confia na seta. A seta não merecia."
+   ],
+   "boa": [
+    "{a} ignora as setas e segue o cheiro de pipoca.",
+    "{a} vira a última esquina rindo."
+   ]
+  }
+ },
+ {
+  "id": "bilhete_premiado",
+  "nome": "Raspadinha Gigante",
+  "tipo": "sorte",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo",
+   "bate_volta"
+  ],
+  "pesos": {},
+  "traits": {
+   "risco": 0.6,
+   "int_estrategica": 0.3
+  },
+  "emo": {},
+  "duracao_min": 18,
+  "texto": "Uma raspadinha do tamanho de uma porta. Metade é prêmio, metade é ovo.",
+  "regra": "Raspe quantas quiser. Parou, levou. Errou, levou também, só que ovo.",
+  "minigame": "caixas",
+  "dificuldade": 0.4,
+  "cena": {
+   "sai": [
+    "{a} raspa mais uma e ganha uma dúzia de ovos na cabeça.",
+    "{a} insiste, e o ovo também."
+   ],
+   "boa": [
+    "{a} para com a mão coçando e leva o prêmio.",
+    "{a} raspa o canto certo de primeira."
+   ]
+  }
+ },
+ {
+  "id": "mudanca_no_quinto",
+  "nome": "Mudança no Quinto Andar",
+  "tipo": "equipe",
+  "uso": [
+   "lider",
+   "imunidade",
+   "castigo"
+  ],
+  "pesos": {
+   "forca": 0.9,
+   "coordenacao": 0.8,
+   "resistencia": 0.4
+  },
+  "traits": {
+   "trabalho_grupo": 0.8,
+   "lideranca": 0.3
+  },
+  "emo": {
+   "exaustao": -0.25,
+   "estresse": -0.12
+  },
+  "duracao_min": 40,
+  "texto": "Um sofá de três lugares, uma escada de um. E o zelador olhando.",
+  "regra": "O time leva tudo para cima sem encostar na parede.",
+  "minigame": "empilhar",
+  "dificuldade": 0.55,
+  "cena": {
+   "sai": [
+    "{a} prende o dedo, o sofá e a paciência do time.",
+    "{a} diz 'deixa comigo' e não deixa com ninguém."
+   ],
+   "boa": [
+    "{a} acha o ângulo e o sofá passa cantando.",
+    "{a} organiza a fila e a mudança anda sozinha."
+   ]
+  }
+ },
+ {
+  "id": "coral_do_banheiro",
+  "nome": "Coral do Banheiro",
+  "tipo": "equipe",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "concentracao": 0.7,
+   "coordenacao": 0.7,
+   "memoria": 0.4
+  },
+  "traits": {
+   "trabalho_grupo": 0.7,
+   "humor": 0.2
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 25,
+  "texto": "Cada um tem uma nota, um balde e zero talento. O maestro é um pato de borracha.",
+  "regra": "Toquem no tempo certo. Desafinou junto, vale; desafinou sozinho, sai.",
+  "minigame": "ritmo",
+  "dificuldade": 0.5,
+  "cena": {
+   "sai": [
+    "{a} entra antes de todo mundo, com muita convicção.",
+    "{a} ri no meio e derruba o balde do lado."
+   ],
+   "boa": [
+    "{a} segura o tempo e o time vai atrás.",
+    "{a} faz um solo de balde que ninguém pediu e todo mundo amou."
+   ]
+  }
+ },
+ {
+  "id": "segredo_no_fio",
+  "nome": "Telefone de Lata",
+  "tipo": "dupla",
+  "uso": [
+   "lider",
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "memoria": 0.8,
+   "concentracao": 0.8,
+   "raciocinio": 0.3
+  },
+  "traits": {
+   "leitura_social": 0.5,
+   "trabalho_grupo": 0.4
+  },
+  "emo": {
+   "ansiedade": -0.28,
+   "exaustao": -0.18
+  },
+  "duracao_min": 20,
+  "texto": "Duas latas, um barbante comprido e muito barulho no meio.",
+  "regra": "Um dita, o outro repete. Vence a dupla que errar menos palavras.",
+  "minigame": "sequencia",
+  "dificuldade": 0.52,
+  "cena": {
+   "sai": [
+    "{a} dita 'abacate' e {b} escreve 'advogado'.",
+    "{a} e {b} discutem pelo barbante, e a frase se perde."
+   ],
+   "boa": [
+    "{a} fala com os olhos e {b} entende tudo.",
+    "{a} e {b} completam a frase um do outro."
+   ]
+  }
  }
 ]
