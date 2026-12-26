@@ -1,0 +1,146 @@
+commit aea650d68ba964730074bea40c8efb40656b5b6f
+==================== foto-jogo-a.log
+RESUMO foto-jogo-a: 1103 s, código 0, linhas de erro 0
+1x ERROR: 22 resources still in use at exit (run with --verbose for details).
+      at: clear (core/io/resource.cpp:822)
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+1x ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+-- fim do log --
+foto a0_chegada fps 1.0 dia 1
+  camera  conv <null> t0 <null> agora 5102.66666666667 t1 <null> falas 0 convs 6 vel 1 hold false skip -1.0
+foto a1_diretor fps 1.0 dia 4
+  camera dois conv perguntar_vida t0 5102.32422247996 agora 5106.72222222223 t1 5111.99439572852 falas 6 convs 6 vel 1 hold false skip -1.0
+foto a2_diretor fps 1.0 dia 4
+  camera dois conv perguntar_vida t0 5102.32422247996 agora 5111.44444444447 t1 5111.99439572852 falas 6 convs 6 vel 1 hold false skip -1.0
+foto a3_diretor fps 1.0 dia 4
+foto a4_cima fps 1.0 dia 4
+  camera robo conv cantar_junto t0 14349.6507908588 agora 14363.3888888888 t1 14365.1689606742 falas 9 convs 2 vel 1 hold false skip -1.0
+foto a5_festa fps 1.0 dia 10
+  camera ombro conv chamar_dancar t0 14363.3817239093 agora 14368.111111111 t1 14379.6637538382 falas 9 convs 1 vel 1 hold false skip -1.0
+foto a6_festa fps 1.0 dia 10
+WARNING: 7 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 76 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 22 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+RESUMO foto-jogo-a: 1103 s, código 0, linhas de erro 0
+
+==================== foto-jogo-b.log
+RESUMO foto-jogo-b: 364 s, código 0, linhas de erro 0
+1x ERROR: 11 resources still in use at exit (run with --verbose for details).
+      at: clear (core/io/resource.cpp:822)
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+1x ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+-- fim do log --
+  camera dois conv recordar t0 23942.5810244883 agora 23943.9999999999 t1 23951.3875988173 falas 4 convs 4 vel 1 hold false skip -1.0
+foto b_calendario fps 1.0 dia 17
+  camera dois conv recordar t0 23942.5810244883 agora 23944.4444444444 t1 23951.3875988173 falas 4 convs 4 vel 1 hold false skip -1.0
+foto b_menu fps 1.0 dia 17
+  camera dois conv recordar t0 23942.5810244883 agora 23944.7222222222 t1 23951.3875988173 falas 4 convs 4 vel 1 hold false skip -1.0
+foto b_ficha_perfil fps 2.0 dia 17
+  camera dois conv recordar t0 23942.5810244883 agora 23944.9999999999 t1 23951.3875988173 falas 4 convs 4 vel 1 hold false skip -1.0
+foto b_ficha_relacoes fps 1.0 dia 17
+  camera robo conv recordar t0 23942.5810244883 agora 23945.2777777777 t1 23951.3875988173 falas 4 convs 2 vel 1 hold false skip -1.0
+foto b_ficha_memorias fps 1.0 dia 17
+  camera robo conv recordar t0 23942.5810244883 agora 23945.5555555555 t1 23951.3875988173 falas 4 convs 3 vel 1 hold false skip -1.0
+foto b_ficha_mente fps 1.0 dia 17
+  camera robo conv recordar t0 23942.5810244883 agora 23945.8333333332 t1 23951.3875988173 falas 4 convs 3 vel 1 hold false skip -1.0
+foto b_ficha_carreira fps 1.0 dia 17
+WARNING: 45 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 11 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+RESUMO foto-jogo-b: 364 s, código 0, linhas de erro 0
+
+==================== foto-jogo-c.log
+RESUMO foto-jogo-c: 748 s, código 0, linhas de erro 0
+1x ERROR: 11 resources still in use at exit (run with --verbose for details).
+      at: clear (core/io/resource.cpp:822)
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+1x ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+-- fim do log --
+  camera  conv <null> t0 <null> agora 9963.38333333333 t1 <null> falas 0 convs 0 vel 1 hold true skip -1.0
+foto c_paredao_5 fps 1.0 dia 7
+  camera  conv <null> t0 <null> agora 9963.38333333333 t1 <null> falas 0 convs 0 vel 1 hold true skip -1.0
+foto c_paredao_6 fps 1.0 dia 7
+  camera dois conv criticar t0 11391.115906328 agora 11393.3833333333 t1 11398.8558145494 falas 5 convs 4 vel 1 hold true skip -1.0
+foto c_roda_verdade_0 fps 1.0 dia 8
+  camera  conv <null> t0 <null> agora 12873.3833333333 t1 <null> falas 0 convs 1 vel 1 hold true skip -1.0
+foto c_eliminacao_0 fps 1.0 dia 9
+  camera  conv <null> t0 <null> agora 12873.3833333333 t1 <null> falas 0 convs 1 vel 1 hold true skip -1.0
+foto c_eliminacao_1 fps 1.0 dia 9
+  camera  conv <null> t0 <null> agora 12873.3833333333 t1 <null> falas 0 convs 1 vel 1 hold true skip -1.0
+foto c_eliminacao_2 fps 1.0 dia 9
+  camera  conv <null> t0 <null> agora 12873.3833333333 t1 <null> falas 0 convs 1 vel 1 hold true skip -1.0
+foto c_eliminacao_3 fps 1.0 dia 9
+WARNING: 45 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 11 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+RESUMO foto-jogo-c: 748 s, código 0, linhas de erro 0
+
+==================== foto-jogo-d.log
+RESUMO foto-jogo-d: 583 s, código 0, linhas de erro 0
+1x ERROR: 11 resources still in use at exit (run with --verbose for details).
+      at: clear (core/io/resource.cpp:822)
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+1x ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+-- fim do log --
+foto d_beijo_longo_0 fps 1.0 dia 7
+  camera perto conv beijo_longo t0 9901.56396490832 agora 9903.38888888884 t1 9912.29453596596 falas 6 convs 5 vel 1 hold false skip -1.0
+foto d_beijo_longo_1 fps 1.0 dia 7
+  camera dois conv beijo_longo t0 9901.56396490832 agora 9904.27777777772 t1 9912.29453596596 falas 6 convs 5 vel 1 hold false skip -1.0
+foto d_beijo_longo_2 fps 1.0 dia 7
+sem par para amasso
+sem par para xingar
+sem par para dedo_na_cara
+sem par para jogar_bebida
+sem par para empurrar
+sem par para apartar
+sem par para noite_juntos
+WARNING: 7 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 45 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 11 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+RESUMO foto-jogo-d: 583 s, código 0, linhas de erro 0
+
+==================== foto-jogo-p.log
+RESUMO foto-jogo-p: 462 s, código 0, linhas de erro 0
+1x ERROR: 11 resources still in use at exit (run with --verbose for details).
+      at: clear (core/io/resource.cpp:822)
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+1x ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+      at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+-- fim do log --
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.318 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 20.1.2, 256 bits)
+
+foto p0 fps 1.0 dia 1
+foto p1_perto fps 1.0 dia 2
+foto p2_conversa fps 1.0 dia 2
+foto p3_falando fps 1.0 dia 2
+foto p4_atividades fps 1.0 dia 2
+foto p5_pedido_prova fps 2.0 dia 4
+foto p6_voto fps 1.0 dia 7
+WARNING: 45 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 11 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+RESUMO foto-jogo-p: 462 s, código 0, linhas de erro 0
