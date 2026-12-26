@@ -390,6 +390,9 @@ func watched() -> Dictionary:
 func _captions() -> void:
 	var c := watched() if g.skip_to < 0.0 and g.speed < 4 and not cer.visible else {}
 	var l: Dictionary = g.stage.line_now(c) if not c.is_empty() else {}
+	var solo := _solo() if g.skip_to < 0.0 and g.speed < 4 and not cer.visible else {}
+	if not solo.is_empty() and (l.is_empty() or float(solo["t"]) > float(l["t"])):
+		l = solo
 	if l.is_empty() or s.now - float(l["t"]) > 9.0:
 		_sub_box.visible = false
 		_cur_line = {}
@@ -401,9 +404,25 @@ func _captions() -> void:
 	_sub_name.text = s.cast[l["id"]].apelido.to_upper()
 	_sub_txt.text = l["txt"]
 	Kit.set_face(_sub_face, g.faces.get(l["id"]))
-	var d: Dictionary = Defs.db().inter_by[c["inter"]]
-	_topic.text = "" if secret() and s.player != c["a"] else str(d["nome"]).to_lower()
+	if l == solo:
+		_topic.text = "falando alto" if l["alto"] else ""
+	else:
+		_topic.text = "" if secret() and s.player != c["a"] else str(Defs.db().inter_by[c["inter"]]["nome"]).to_lower()
 	_sub_box.reset_size()
+
+
+func _solo() -> Dictionary:
+	## A última frase solta que dá para ouvir daqui.
+	var eye: Vector3 = g.cam.cam.global_position if s.player < 0 else g.avatars[s.player].head_pos()
+	if s.player < 0 and g.cam.mode == 3:
+		return {}
+	for i in range(s.acts.lines.size() - 1, -1, -1):
+		var l: Dictionary = s.acts.lines[i]
+		if s.now - float(l["t"]) > 1.4 + str(l["txt"]).length() * 0.045:
+			break
+		if g.avatars.has(l["id"]) and g.avatars[l["id"]].head_pos().distance_to(eye) < (16.0 if l["alto"] else 8.0):
+			return l
+	return {}
 
 
 # ------------------------------------------------------------------ avisos

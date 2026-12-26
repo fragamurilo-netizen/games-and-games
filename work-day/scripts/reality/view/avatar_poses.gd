@@ -4,6 +4,8 @@ extends RefCounted
 
 const B = preload("res://scripts/actors/human_builder.gd")
 const Dance = preload("res://scripts/reality/view/dance.gd")
+const Acts = preload("res://scripts/reality/view/avatar_acts.gd")
+const Use = preload("res://scripts/reality/view/avatar_use.gd")
 
 ## Gestos: por mão, [x para fora, y, z] em frações da altura; dedos; palma; fechamento da mão
 ## (negativo = indicador esticado). Escritos para a esquerda; a direita é o espelho.
@@ -39,7 +41,7 @@ static func compute(a: Object, p: String) -> Array:
 			if not a.talking:
 				_reset(a)
 				return [r, _standing(a, r, "ouvir")]
-		"ouvir", "discutir", "chorar", "rir", "cozinhar", "lavar_louca", "escovar", "espelho", "banho", "dj", "limpar", "lavar_roupa", "apontar", "treinar", "fumar":
+		"ouvir", "discutir", "chorar", "rir", "lavar_louca", "escovar", "espelho", "banho", "dj", "limpar", "lavar_roupa", "apontar", "treinar", "fumar":
 			_reset(a)
 			return [r, _standing(a, r, p)]
 		"esteira", "celebrar", "prova_equilibrio", "prova_segurar", "saco", "bicicleta", "vomitar":
@@ -48,7 +50,7 @@ static func compute(a: Object, p: String) -> Array:
 		"sentado", "sentado_falando", "sentado_triste", "sentado_borda", "jogar_cartas", "relaxar", "sentado_rindo":
 			_reset(a)
 			return [r, _seat(a, r, p)]
-		"dormir", "deitado", "sol", "deitado_junto", "abdominal":
+		"dormir", "deitado", "sol", "deitado_junto", "abdominal", "supino":
 			_reset(a)
 			return [r, _lie(a, r, p)]
 		"nadar", "boiar":
@@ -66,6 +68,12 @@ static func compute(a: Object, p: String) -> Array:
 				if a.meal.bite > 0.2:
 					a.items.append(["comida", Transform3D(a.meal.fork, a.meal.tip)])
 			return base
+	if p in Acts.POSES:
+		_reset(a)
+		return [r, Acts.compute(a, r, p)]
+	if p in Use.POSES:
+		_reset(a)
+		return [r, Use.compute(a, r, p)]
 	return []
 
 
@@ -234,18 +242,6 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 			r[B.CABECA] *= a.qx(lerpf(-15.0, 2.0, fold)) * a.qz(5.0 * sin(t * 0.6))
 			put(a, r, root, hand, G["barriga"])
 			put(a, r, root, other, G["barriga"] if a._var < 0.4 else (G["peito"] if a._var < 0.7 else G["quadril"]))
-		"cozinhar":
-			r[B.COLUNA] *= a.qx(6)
-			a._head(r, 20)
-			var c := t * 3.4
-			var pan := Vector3(0.02 * hand, 0.955, 0.42)
-			a.items.append(["frigideira", Transform3D(Basis(Vector3.UP, deg_to_rad(-65.0 * hand)), pan)])
-			var tip := pan + Vector3(0.055 * cos(c), 0.03, 0.05 * sin(c))
-			var grip := tip + Vector3(0.07 * hand, 0.19, -0.13)
-			a.reach(r, root, hand, grip, Vector3(-0.55 * hand, -0.45, 0.75), Vector3(-hand, 0.2, 0.2), Vector3(hand, -0.8, -0.4))
-			a.items.append(["espatula", _stick(grip, tip)])
-			a.reach(r, root, other, pan + Vector3(0.23 * other, 0.035, -0.11), Vector3(-0.8 * other, -0.1, 0.6), Vector3(0, -1, 0), Vector3(other, -0.8, -0.4))
-			_curls(a, hand, 0.8, 0.8)
 		"lavar_louca":
 			r[B.COLUNA] *= a.qx(9)
 			a._head(r, 24)
@@ -728,6 +724,8 @@ static func _lie(a: Object, r: Array, p: String) -> Vector3:
 		kind = 6
 	elif p == "abdominal":
 		return _crunch(a, r, lift, back)
+	elif p == "supino":
+		return _press(a, r, lift, back)
 	elif p == "deitado_junto":
 		return _lie_together(a, r, lift, br, vg)
 	match kind:
@@ -797,6 +795,29 @@ static func _crunch(a: Object, r: Array, lift: float, back: float) -> Vector3:
 		a.reach(r, root, s, hd * Vector3(0.062 * s, 0.035, -0.055), hd.basis * Vector3(-0.8 * s, 0.4, -0.2), hd.basis * Vector3(0, 0, 1), Vector3(s, 0.05, 0.1))
 	a.jaw_open = 3.0 * u
 	a.eyes_shut = 0.35 * u
+	return root
+
+
+## Supino com halteres: costas no banco, pés no chão. Desce contando e sobe com força.
+static func _press(a: Object, r: Array, lift: float, back: float) -> Vector3:
+	var H: float = a.H
+	var c := fposmod(a.t * 0.36, 1.0)
+	var u := smoothstep(0.0, 0.34, c) * (1.0 - smoothstep(0.44, 1.0, c))
+	r[B.RAIZ] = a.qx(-90)
+	r[B.PEITO] = a.qx(-4.0)
+	r[B.CABECA] = a.qx(5.0)
+	var root := Vector3(0, lift + back, 0)
+	var shake: float = 0.004 * sin(a.t * 23.0) * u * clampf(a.pose_t / 20.0, 0.0, 1.0)
+	for s: int in [1, -1]:
+		a._leg(r, s, -3, 84, 6, 11)
+	var ch: Transform3D = a.fk(r, root, B.PEITO)
+	for s: int in [1, -1]:
+		var at := Vector3(lerpf(0.205, 0.085, u) * s, lerpf(0.015, 0.06, u), lerpf(0.105, 0.375, u) + shake) * H
+		a.reach(r, root, s, ch * at, ch.basis * Vector3(-0.1 * s, 0.12, 1.0), ch.basis * Vector3(0, -1, 0.1), ch.basis * Vector3(s, -0.45, -0.7))
+		a.items.append(["halter", s])
+	_curls(a, 1, 0.92, 0.92)
+	a.jaw_open = 1.0 + 4.0 * smoothstep(0.02, 0.2, c) * (1.0 - smoothstep(0.3, 0.45, c))
+	a.eyes_shut = 0.3 * u
 	return root
 
 

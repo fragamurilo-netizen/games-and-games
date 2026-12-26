@@ -18,16 +18,19 @@ const Dance = preload("res://scripts/reality/view/dance.gd")
 const SkinMat = preload("res://scripts/reality/view/avatar_skin.gd")
 
 const CHAIR_STEP := 0.30           # para na frente da cadeira e recua ao sentar
+const EDGE := 0.50                 # de quem está em pé ao lado da cama até onde o quadril senta
 const DEFAULTS := {"pos": Vector3.ZERO, "yaw": 0.0, "pose": "em_pe", "moving": false, "visible": true, "talking": false,
 	"emotion": "neutro", "emo_w": 0.0, "energy": 0.8, "stress": 0.2, "seat": -1.0, "prop": "", "look_at": Vector3.INF, "sweat": 0.0,
-	"drunk": 0.0, "warp": false, "pair": {}}
-const SEAT_H := {"sentado_borda": 0.0, "dormir": 0.5, "deitado": 0.5, "sol": 0.36, "deitado_junto": 0.56, "abdominal": 0.05}
+	"drunk": 0.0, "warp": false, "pair": {}, "door": Vector3.INF, "gate": Vector3.INF, "out": 0.0, "lag": 0.0, "pace": 0.0}
+const SEAT_H := {"sentado_borda": 0.0, "dormir": 0.5, "deitado": 0.5, "sol": 0.36, "deitado_junto": 0.56, "abdominal": 0.05, "supino": 0.495}
 
 static var view_cam: Camera3D = null
 ## Distâncias (m) em que a animação passa a pular quadros e em que o rosto desliga.
 static var lod_m: Array = [14.0, 24.0, 38.0, 55.0]
 static var face_m := 14.0
 static var party_beat := 0.0
+static var plan: OfficeLayout       # a planta, para o desvio não empurrar ninguém para dentro da parede
+static var crowd: Array = []       # todos os corpos em cena, para um desviar do outro
 static var _beat_owner := 0
 static var _beat_frame := -1
 
@@ -54,12 +57,20 @@ var _shown := false
 var _chair := 0.0                  # 0 em pé na frente da cadeira, 1 sentado nela
 var _turning := 0.0
 var _left_seat := Vector3.INF
+var _round := {}                   # cadeira com encosto entre a pessoa e o assento: {p, f, s} para dar a volta
 var _wet := 0.0
 var _foam := 0.0
 var _cover: Cover
+var _gate := {}                    # beirada da cama para onde a simulação mandou, no mesmo formato
+var _getting_up := false
+var _pace := 0.0                   # m/s que a simulação (ou o jogador correndo) pede
+var _lag := 0.0                    # metros de caminho que faltam até onde a simulação já está
+var _bed := {}                     # cama onde está deitado: {g: onde fica em pé, y: para onde olha ali}
 var _rise := 0.0                    # segundos que faltam para terminar de sair da água
 var _alive := Vector4.ZERO         # rubor, lágrima, suor, cansaço (ver reality_body)
 var _pair_w := 0.0
+var _was := 0.0
+var _ghost := false
 var _pair_t := -1.0
 var _pair_kind := ""
 
@@ -181,7 +192,7 @@ func _poll_job() -> void:
 	if old != null:
 		# continua no mesmo instante da animação: a roupa muda, o gesto não pula
 		for k: String in ["t", "pose_t", "_phase", "beat", "dance_style", "pose", "_from_pose", "_blend", "_fade", "_cur_root", "_from_root",
-				"seat_h", "lie_h", "speed", "_walk_k", "emo", "energy", "stress", "look_target", "_look_now", "look_w", "drunk", "cry", "laugh",
+				"seat_h", "lie_h", "speed", "_walk_k", "emo", "energy", "stress", "look_target", "_look_now", "look_w", "gaze", "drunk", "cry", "laugh",
 				"react", "pair", "face_on", "lod", "talking", "chair_slide", "_curl_now"]:
 			next.set(k, old.get(k))
 		next._cur_rot = old._cur_rot.duplicate()
@@ -203,7 +214,13 @@ func _poll_job() -> void:
 		_start_job()
 
 
+func _enter_tree() -> void:
+	if not self in crowd:
+		crowd.append(self)
+
+
 func _exit_tree() -> void:
+	crowd.erase(self)
 	if _job != null and is_queued_for_deletion():
 		_job.drop()
 		_job = null
@@ -239,7 +256,7 @@ func tick(state: Dictionary, dt_jogo: float, dt_real: float) -> void:
 	var pose := str(st["pose"])
 	var moving := bool(st["moving"])
 	if moving:
-		pose = "andar"
+		pose = "nadar" if st.get("swim", false) else "andar"
 	var pd: Dictionary = st["pair"] if st["pair"] is Dictionary else {}
 	_sync_pair(pd, dt_jogo, warp)
 	var target := sim_pos
@@ -250,18 +267,21 @@ func tick(state: Dictionary, dt_jogo: float, dt_real: float) -> void:
 		target = sim_pos.lerp(pl["pos"], _pair_w)
 		target.y = sim_pos.y
 		face = lerp_angle(sim_yaw, float(pl["yaw"]), _pair_w)
+	_gate = {"g": st["gate"], "y": float(st["out"])} if (st["gate"] as Vector3).is_finite() else {}
+	_lag = float(st["lag"])
+	_pace = float(st["pace"])
 	pose = _move(target, face, pose, moving, warp, dt_jogo, dt_real)
 	_drive(st, pose, warp, dt_jogo, dt_real, other)
 
 
 static func _floor_pose(p: String) -> bool:
-	return Anim.seated(p) or p in Anim.LYING or p in Anim.WATER
+	return Anim.seated(p) or p in Anim.LYING or p in Anim.WATER or p in Anim.Acts.CHAO
 
 
 ## Anda até o alvo e devolve a pose possível agora (não senta enquanto ainda está chegando).
 func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool, dt_jogo: float, dt_real: float) -> String:
 	var seat_pose := Anim.seated(pose) and pose != "sentado_borda"
-	var bed := pose in Anim.LYING
+	var bed := pose in Anim.LYING or pose in Anim.MOUNT
 	var fwd := Vector3(sin(face), 0, cos(face))
 	if warp:
 		position = target
@@ -271,7 +291,39 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 		_turning = 0.0
 		_chair = 1.0 if seat_pose else 0.0
 		rotation.y = _yaw
+		_bed = _gate if bed else {}
 		return pose
+	# deitado: ajeita-se no colchão; para sair, senta na beirada e só anda depois de ficar de pé
+	var down: bool = anim.pose in Anim.LYING or anim.pose in Anim.MOUNT
+	if down and (bed or not _bed.is_empty()):
+		var near := Vector2(target.x - position.x, target.z - position.z).length() < 1.0
+		if bed and near:
+			position = position.move_toward(target, 0.35 * dt_real)
+			_yaw = lerp_angle(_yaw, face, 1.0 - exp(-2.0 * dt_real))
+			rotation.y = _yaw
+			_vel = Vector3.ZERO
+			_speed = 0.0
+			return pose
+		if not _bed.is_empty():
+			_rebase(_bed["g"], _bed["y"])
+			anim.bed_edge = {"p": Vector3(0, 0, -EDGE), "yaw": 0.0} if anim.pose in Anim.LYING else {}
+			_bed = {}
+			_getting_up = true
+			return "em_pe"
+	if _getting_up:
+		_getting_up = anim._blend < 0.93 and (anim._from_pose in Anim.LYING or anim._from_pose in Anim.MOUNT)
+		_vel = Vector3.ZERO
+		_speed = 0.0
+		_turning = 0.0
+		rotation.y = _yaw
+		if _getting_up:
+			return "em_pe"
+	var into := bed and not _gate.is_empty()
+	var there := target
+	var lie := face
+	if into:
+		target = Vector3(_gate["g"].x, target.y, _gate["g"].z)
+		face = float(_gate["y"])
 	# saindo da água o corpo primeiro fica de pé, depois anda: senão o quadril sobe um metro num piscar
 	if pose in Anim.WATER:
 		_rise = 0.0
@@ -289,11 +341,13 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	var goal := target
 	var here := position
 	if seat_pose and _chair <= 0.0:
-		goal = target + fwd * CHAIR_STEP
+		goal = _around(target, fwd, here, true)
 	elif not moving and _left_seat.is_finite() and _left_seat.distance_to(target) < 0.25:
 		goal = Vector3(here.x, target.y, here.z)      # levantou e a simulação ainda não mandou sair
 	else:
 		_left_seat = Vector3.INF
+		if not _round.is_empty() and _chair <= 0.0:
+			goal = _leave_chair(target, here)
 	var gap := goal - here
 	var flat := Vector2(gap.x, gap.z).length()
 	var paired := _pair_w > 0.0 and not anim.pair.is_empty()
@@ -308,7 +362,7 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 			position = here + Vector3(sin(_yaw), 0, cos(_yaw)) * CHAIR_STEP
 			_vel = Vector3.ZERO
 			_shift_anim(CHAIR_STEP)
-			_left_seat = target
+			_left_seat = target if target.distance_to(here) < 0.25 else Vector3.INF
 		rotation.y = _yaw
 		_speed = 0.0
 		return "em_pe" if moving else pose
@@ -326,13 +380,22 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	var spin := absf(angle_difference(before, _yaw)) / maxf(dt_real, 0.0001)
 	# mola com teto: alcança a simulação sem escorregar nem disparar
 	var ratio := dt_jogo / maxf(dt_real, 0.0001) if dt_real > 0.0 else 1.0
-	# atrasado, o corpo aperta o passo, mas nunca passa de uma corrida leve
-	var top := minf(maxf(1.75, 1.75 * ratio) * (1.0 + maxf(0.0, flat - 1.2) * 0.9), 3.3 * maxf(1.0, ratio))
+	# atrasado, o corpo aperta o passo; correr mesmo só se ficou muito para trás
+	var late := maxf(flat, _lag)
+	var brisk := maxf(1.75, _pace * 1.12)
+	var top := minf(maxf(brisk, brisk * ratio) * (1.0 + maxf(0.0, late - 1.2) * 0.10), maxf(brisk, 2.15 if late < 9.0 else 3.3) * maxf(1.0, ratio))
 	var vel := Vector3(gap.x, 0, gap.z) * 6.5
 	if vel.length() > top:
 		vel = vel.normalized() * top
 	vel *= lerpf(0.06, 1.0, free) if flat > 0.18 else 1.0
-	_vel = _vel.lerp(vel, 1.0 - exp(-11.0 * dt_real))
+	if flat > 0.35 and not paired and ratio < 4.0:
+		vel += _avoid(gap.normalized() if gap.length() > 0.01 else fwd, vel.length())
+		if anim.drunk > 0.15:
+			# bêbado não anda em linha reta
+			vel += Vector3(cos(_yaw), 0, -sin(_yaw)) * sin(anim.t * 1.35 + anim._var * 7.0) * 0.45 * anim.drunk * minf(vel.length(), 1.2)
+	# arranca com o peso do corpo e freia num passo só
+	var speeding := vel.length() > _vel.length()
+	_vel = _vel.lerp(vel, 1.0 - exp(-(6.0 if speeding else 10.0) * maxf(1.0, ratio) * dt_real))
 	var step := _vel * dt_real
 	if step.length() > flat:
 		step = step.normalized() * flat if flat > 0.0001 else Vector3.ZERO
@@ -343,7 +406,7 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	_speed = lerpf(_speed, v, 1.0 - exp(-10.0 * dt_real))
 	_turning = lerpf(_turning, clampf((spin - 0.5) / 1.6, 0.0, 1.0) if _speed < 0.25 else 0.0, 1.0 - exp(-9.0 * dt_real))
 	if moving:
-		return "andar"
+		return pose
 	var close := flat < 0.07 and absf(angle_difference(_yaw, face)) < 0.16
 	if seat_pose:
 		if _chair <= 0.0:
@@ -359,9 +422,90 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 		return pose
 	if (bed or pose == "sentado_borda") and not close:
 		return "andar" if _speed > 0.12 else "em_pe"
+	if into:
+		var edge: Vector3 = target - Vector3(sin(face), 0, cos(face)) * EDGE - there
+		edge.y = 0.0
+		_bed = _gate
+		_rebase(there, lie)
+		anim.bed_edge = {"p": edge.rotated(Vector3.UP, -lie), "yaw": angle_difference(lie, face)} if pose in Anim.LYING else {}
+		return pose
+	if bed:
+		anim.bed_edge = {}
 	if flat > 0.12 and _speed > 0.16 and out not in Anim.WATER and not paired:
 		return "andar"
 	return out
+
+
+## Ninguém atravessa o encosto: quem chega por trás passa entre as cadeiras e só então entra na frente do assento.
+func _around(seat: Vector3, fwd: Vector3, here: Vector3, coming: bool) -> Vector3:
+	var side := Vector3(fwd.z, 0, -fwd.x)
+	var rel := here - seat
+	var f := rel.dot(fwd)
+	var sd := rel.dot(side)
+	if coming and f >= 0.14 or not coming and f <= -0.40:
+		return Vector3.INF if not coming else seat + fwd * CHAIR_STEP
+	if _round.is_empty() or (_round["p"] as Vector3).distance_to(seat) > 0.2:
+		_round = {"p": seat, "f": fwd, "s": signf(sd) if absf(sd) > 0.02 else (1.0 if get_instance_id() % 2 == 0 else -1.0)}
+	var gate := seat + side * 0.36 * float(_round["s"])
+	if absf(sd) < 0.27:
+		return gate + fwd * (minf(f, -0.42) if coming else maxf(f, CHAIR_STEP))
+	return gate + fwd * (CHAIR_STEP if coming else -0.55)
+
+
+## Saindo da mesa: pelo lado, até passar do encosto. Quem vai para a frente do assento sai direto.
+func _leave_chair(target: Vector3, here: Vector3) -> Vector3:
+	var seat: Vector3 = _round["p"]
+	var fwd: Vector3 = _round["f"]
+	if here.distance_to(seat) > 1.0 or (target - seat).dot(fwd) > 0.2:
+		_round = {}
+		return target
+	var g := _around(seat, fwd, here, false)
+	if not g.is_finite():
+		_round = {}
+		return target
+	return g
+
+
+## Desvio de quem está no caminho: sai para o lado mais livre e vira o ombro ao passar.
+func _avoid(dir: Vector3, v: float) -> Vector3:
+	var out := Vector3.ZERO
+	var side_v := Vector3(dir.z, 0, -dir.x)
+	var shoulder := 0.0
+	if v < 0.2:
+		return out
+	for o: Node3D in crowd:
+		if o == self or not is_instance_valid(o) or not o.visible or absf(o.position.y - position.y) > 0.8:
+			continue
+		var d := o.position - position
+		d.y = 0.0
+		var ahead := d.dot(dir)
+		var side := d.dot(side_v)
+		if ahead < -0.15 or ahead > 1.35 or absf(side) > 0.62:
+			continue
+		if plan != null and plan.nav.is_point_solid(plan.to_cell((o.position + position) * 0.5)):
+			continue                      # do outro lado da parede ou do móvel não atrapalha
+		var near := (1.0 - ahead / 1.35) if ahead > 0.0 else 1.0
+		var away := -signf(side) if absf(side) > 0.04 else (1.0 if get_instance_id() < o.get_instance_id() else -1.0)
+		out += side_v * away * (0.62 - absf(side)) * (0.5 + near) * 2.4
+		shoulder = -away * near
+	if plan != null and out != Vector3.ZERO and plan.nav.is_point_solid(plan.to_cell(position + out.normalized() * 0.34)):
+		out = Vector3.ZERO                # sem espaço para o lado: só vira o ombro
+	anim.dodge = lerpf(anim.dodge, shoulder, 0.12)
+	return out.limit_length(0.75 * v)
+
+
+## Leva o nó para outro ponto e outro rumo com o corpo parado no mesmo lugar da cena.
+func _rebase(to: Vector3, yaw: float) -> void:
+	var turn := Quaternion(Vector3.UP, _yaw - yaw)
+	var off := (position - to).rotated(Vector3.UP, -yaw)
+	anim.rebase(turn, Vector3(off.x, 0, off.z))
+	position = Vector3(to.x, position.y, to.z)
+	_yaw = yaw
+	rotation.y = yaw
+	set_meta("yaw0", yaw)
+	_vel = Vector3.ZERO
+	_speed = 0.0
+	_turning = 0.0
 
 
 ## O nó pulou `z` metros para a frente: desconta do quadril para ninguém ver.
@@ -379,6 +523,8 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	else:
 		anim.seat_h = seat if seat > 0.2 else 0.46
 	anim.speed = _speed if pose == "andar" else 0.0
+	anim.accel = lerpf(anim.accel, clampf((anim.speed - _was) / maxf(dt_jogo, 0.001), -4.0, 4.0) if dt_jogo > 0.0 else 0.0, 1.0 - exp(-7.0 * dt_real))
+	_was = anim.speed
 	anim.tread = 2.8 if pose == "esteira" else 0.0
 	var spin := angle_difference(float(get_meta("yaw0", _yaw)), _yaw) / maxf(dt_real, 0.0001) if dt_real > 0.0 else 0.0
 	set_meta("yaw0", _yaw)
@@ -389,6 +535,7 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	anim.drunk = lerpf(anim.drunk, clampf(float(st["drunk"]), 0.0, 1.0), 1.0 - exp(-2.0 * dt_real))
 	anim.talking = bool(st["talking"])
 	anim.drink = str(st["prop"]) if str(st["prop"]) != "" else "copo"
+	anim.act_prop = str(st.get("act", ""))
 	anim.voice = float(st.get("mouth", -1.0))
 	var emotion := str(st["emotion"])
 	var ew := clampf(float(st["emo_w"]), 0.0, 1.0)
@@ -406,6 +553,12 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	anim.cry = move_toward(anim.cry, 1.0 if pose == "chorar" else (smoothstep(0.8, 1.0, ew) * 0.7 if emotion == "tristeza" else 0.0), dt_real * 1.5)
 	anim.laugh = move_toward(anim.laugh, 1.0 if pose == "rir" else (smoothstep(0.75, 1.0, ew) * 0.5 if emotion == "euforia" else 0.0), dt_real * 2.5)
 	_look(st["look_at"], other)
+	var dw: Vector3 = st["door"]
+	if dw.is_finite() and pose in ["andar", "em_pe"]:
+		anim.door = global_transform.affine_inverse() * dw
+		anim.door_w = move_toward(anim.door_w, 1.0, dt_real * 4.5)
+	else:
+		anim.door_w = move_toward(anim.door_w, 0.0, dt_real * 2.6)
 	anim.dance_style = dance_style
 	anim.beat = party_beat
 	if pose == "comer":
@@ -439,12 +592,13 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 			_cover.tint(hash(name) if looks.is_empty() else int(looks.get("semente", 7)))
 			add_child(_cover)
 		anim.lie_side = float(st.get("lie_side", 1.0))
-		var tucked: bool = bool(st.get("cover", false)) and pose in Anim.LYING and (warp or anim.pose_t > 2.0)
+		var tucked: bool = bool(st.get("cover", false)) and pose in Anim.LYING and (warp or anim.pose_t > 2.5)
 		_cover.step(tucked, seat if seat > 0.05 else 0.56, dt_real, warp)
 	# suor, banho e piscina molham a pele e o cabelo; seca aos poucos
 	var wet := clampf(float(st["sweat"]), 0.0, 1.0) * 0.4
 	if pose in ["banho", "nadar", "boiar"]:
 		wet = 1.0
+	wet = maxf(wet, float(st.get("wet", 0.0)))
 	wet = maxf(wet, clampf(float(st.get("rain", 0.0)) * 1.3, 0.0, 0.9))
 	_wet = move_toward(_wet, wet, dt_real * (0.6 if wet > _wet else 0.03))
 	_foam = move_toward(_foam, anim.foam if pose == "banho" else 0.0, dt_real * (0.35 if pose == "banho" else 0.12))
@@ -480,11 +634,15 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 
 static func _fade(from: String, to: String) -> float:
 	if (from in Anim.LYING) != (to in Anim.LYING):
-		return 2.3
+		return 2.7 if to in Anim.LYING else 2.2
+	if (from in Anim.MOUNT) != (to in Anim.MOUNT):
+		return 1.3
 	if Anim.seated(from) != Anim.seated(to):
 		return 1.1 if Anim.seated(to) else 1.2
 	if (from in Anim.WATER) != (to in Anim.WATER):
 		return 1.5
+	if (from in Anim.Acts.CHAO) != (to in Anim.Acts.CHAO):
+		return 0.75 if to == "desmaio" else 1.35
 	if to == "andar" or from == "andar":
 		return 0.28
 	if to in ["celebrar", "discutir"]:
@@ -501,11 +659,13 @@ func _look(at: Variant, other: Node3D) -> void:
 	if not p.is_finite():
 		anim.look_w = 0.0
 		return
-	var eye := global_transform * Vector3(0, head_h * 0.93 + anim._cur_root.y, 0.05)
+	var eye := head_pos()
 	var d := global_transform.basis.inverse() * (p - eye)
 	if d.length() < 0.12:
 		anim.look_w = 0.0
 		return
+	anim.look_d = d.length()
+	anim.look_face = true
 	anim.look_target = Vector2(atan2(d.x, d.z), -atan2(d.y, Vector2(d.x, d.z).length()))
 	# atrás das costas ninguém olha
 	anim.look_w = 1.0 - smoothstep(1.9, 2.5, absf(anim.look_target.x))
@@ -556,11 +716,27 @@ func react(kind: String, force := 1.0, delay := 0.0) -> void:
 
 # ------------------------------------------------------------------ medidas e detalhe
 
+## De pé e livre para andar: já saiu da cadeira, da cama ou da água.
+func settled() -> bool:
+	return not _getting_up and _chair <= 0.0 and _rise <= 0.0
+
+
 func head_pos() -> Vector3:
 	if anim == null:
 		return global_position + Vector3(0, head_h * 0.92, 0)
 	var hd: Transform3D = anim.fk(anim._cur_rot, anim._cur_root, HumanBuilder.CABECA)
 	return global_transform * (hd * Vector3(0, 0.05, 0.03))
+
+
+## Lente encostada no próprio corpo: some da imagem e fica só a sombra.
+func set_ghost(v: float) -> void:
+	var on := v > 0.5
+	if on == _ghost or body == null:
+		return
+	_ghost = on
+	for m: Node in body.find_children("*", "GeometryInstance3D", true, false) + [body]:
+		if m is GeometryInstance3D:
+			(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func _advance_beat(dt: float) -> void:

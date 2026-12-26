@@ -1,25 +1,30 @@
 extends Node
 ## Fotos dos corpos do reality. Precisa de janela:
 ##   godot --path . --resolution 1600x900 -- --tool=reality/avatar_shot --out=PASTA --folha=rostos
-## folhas: rostos, corpos, roupas, poses, poses2, poses3, pares, dancas, emocoes, close, criador, cortes, chapeus. --semente=N
-## --filtro=a,b mostra só essas poses; --rot=graus gira todo mundo; --t=segundos de animação.
+## folhas: rostos, corpos, roupas, poses, poses2, poses3, livre1 a livre3, pares, dancas, emocoes, close, criador, cortes, chapeus. --semente=N
+## cama e bicicleta mostram a sequência de chegar, deitar (ou montar), levantar e sair.
+## --filtro=a,b mostra só essas poses; --rot=graus gira todo mundo; --zoom=0.6 fecha no rosto; --t=segundos de animação.
 
+const Leave = preload("res://scripts/reality/leave.gd")
 const Hair = preload("res://scripts/reality/view/avatar_hair.gd")
 const Avatar = preload("res://scripts/reality/view/avatar.gd")
 const Wardrobe = preload("res://scripts/reality/view/avatar_wardrobe.gd")
 const Portrait = preload("res://scripts/reality/view/portrait.gd")
 const POSES := ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir", "andar", "apontar", "espelho", "banho", "celebrar",
 	"dj", "cozinhar", "lavar_louca", "escovar", "limpar", "lavar_roupa", "beber", "treinar", "esteira", "prova_equilibrio", "prova_segurar",
-	"sentado", "sentado_falando", "sentado_triste", "comer", "relaxar", "sentado_borda", "jogar_cartas", "dormir", "deitado", "sol", "nadar", "boiar", "saco", "bicicleta", "abdominal", "deitado_junto", "fumar", "vomitar"]
+	"sentado", "sentado_falando", "sentado_triste", "comer", "relaxar", "sentado_borda", "jogar_cartas", "dormir", "deitado", "sol", "nadar", "boiar", "saco", "bicicleta", "abdominal", "supino", "deitado_junto", "fumar", "vomitar"]
 const SKIN := ["normal", "suado", "molhado", "bronzeado", "queimado", "bronze+agua"]
-const PAIRS := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "discussao", "high_five", "maos_dadas", "sussurrar", "beijo_longo", "agarrado", "cara_a_cara", "empurrao", "copo_na_cara", "separar"]
+const PAIRS := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "discussao", "high_five", "maos_dadas", "sussurrar", "beijo_longo", "agarrado", "cara_a_cara", "empurrao", "copo_na_cara", "separar", "cocegas", "cafune", "beijo_rosto", "tapinha", "tapa"]
 const DANCES := ["samba", "funk", "forro", "sertanejo", "eletronica", "timido", "animado", "desajeitado"]
 const MOODS := ["neutro", "felicidade", "tristeza", "ansiedade", "raiva", "medo", "vergonha", "culpa", "orgulho", "esperanca", "frustracao",
 	"solidao", "saudade", "tedio", "entusiasmo", "desconfianca", "alivio", "estresse", "euforia", "exaustao"]
 
-var args := {"out": "user://fotos/corpos", "folha": "rostos", "semente": "7", "filtro": "", "rot": "0", "t": "3.0", "nome": "", "n": "24"}
+var args := {"out": "user://fotos/corpos", "folha": "rostos", "semente": "7", "filtro": "", "rot": "0", "t": "3.0", "nome": "", "n": "24", "zoom": "1"}
 var world: Node3D
 var cam: Camera3D
+
+
+var _dressed := 0
 
 
 func _ready() -> void:
@@ -29,7 +34,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(args["out"])
 	Wardrobe.data()
 	match str(args["folha"]):
-		"rostos":
+		"rostos", "elenco":
 			await _faces()
 		"emocoes":
 			await _moods()
@@ -41,10 +46,19 @@ func _ready() -> void:
 			await _limbs()
 		"criador", "cortes", "chapeus":
 			await _creator(str(args["folha"]))
+		"cama", "bicicleta":
+			await _bedside(str(args["folha"]))
 		_:
 			await _stage()
 	print("pronto em ", Time.get_ticks_msec(), " ms")
-	get_tree().quit()
+	Leave.close(get_tree())
+
+
+func _cast(n: int) -> Array:
+	## Gente como o jogo sorteia: lugar, profissão e jeito mandam na aparência.
+	var s: RefCounted = load("res://scripts/reality/sim/season.gd").new()
+	s.create({"participantes": n}, int(args["semente"]))
+	return s.cast
 
 
 func _people(n: int) -> Array:
@@ -77,7 +91,8 @@ func _wait(studio: Node, n: Array, count: int) -> void:
 func _faces() -> void:
 	var studio := Portrait.new()
 	add_child(studio)
-	var ps := _people(int(args["n"]))
+	var cast := _cast(int(args["n"])) if str(args["folha"]) == "elenco" else []
+	var ps := _people(int(args["n"])) if cast.is_empty() else cast.map(func(q: RefCounted) -> Dictionary: return q.looks)
 	studio.framing = float(args.get("zoom", "1"))
 	var cell := Vector2i(320, 360) if ps.size() > 12 else Vector2i(640, 720)
 	var tex: Array = []
@@ -85,6 +100,8 @@ func _faces() -> void:
 	for i in ps.size():
 		var p: Dictionary = ps[i]
 		labels.append("%d:%s%d %s %s %s" % [i, p["sexo"], p["idade"], p["biotipo"], p["cabelo"], p["barba"]])
+		if not cast.is_empty():
+			print("%d %s, %d, %s, %s | %s %s mel %.2f %s | %s" % [i, cast[i].nome, cast[i].idade, cast[i].profissao, cast[i].bio["origem"], p["textura"], p["cabelo"], p["melanina"], p["estilo"], p["barba"]])
 		studio.request(p, int(p["semente"]), cell, func(t: Texture2D) -> void: tex.append(t))
 	await _wait(studio, tex, ps.size())
 	var cols := 8 if ps.size() > 12 else 3
@@ -96,6 +113,7 @@ func _shots(list: Array, cell: Vector2i, cols: int, name_: String, zoom := 1.0) 
 	var studio := Portrait.new()
 	add_child(studio)
 	studio.framing = zoom
+	studio.side = deg_to_rad(float(args["rot"]))
 	var tex: Array = []
 	var names: Array = []
 	for i in list.size():
@@ -169,10 +187,19 @@ func _creator(kind: String) -> void:
 		"cortes":
 			var k := 0
 			for id: String in Hair.STYLES:
+				if args["filtro"] != "" and not id in str(args["filtro"]).split(","):
+					k += 1
+					continue
 				var p: Dictionary = (ps[(k * 3) % 8] as Dictionary).duplicate(true)
 				p["cabelo"] = id
 				p["cabeca"] = ""
 				p["cabelo_cor"] = ["#2b1d15", "#6e4a2c", "#14100e", "#a97142", "#7a341c", "#e2c98f"][k % 6]
+				if args.has("cor"):      # --cor=#cdb98c --escura=1: o caso difícil, fio claro em pele retinta
+					p["cabelo_cor"] = str(args["cor"])
+				if args.has("escura"):
+					ps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["melanina"]) > float(b["melanina"]))
+					p = (ps[0] as Dictionary).duplicate(true)
+					p.merge({"cabelo": id, "cabeca": "", "cabelo_cor": str(args.get("cor", "#14100e"))}, true)
 				list.append([p, id, "neutro", 0.0])
 				k += 1
 		"chapeus":
@@ -199,7 +226,7 @@ func _creator(kind: String) -> void:
 				for f: String in p.get("formas", {}):
 					p["formas"][f] = clampf(float(p["formas"][f]) * 1.8, -1.0, 1.0)
 				list.append([p, str(i), ["neutro", "felicidade", "desconfianca"][i % 3], 0.6])
-	await _shots(list, Vector2i(320, 360), 6, kind)
+	await _shots(list, Vector2i(320, 360), 6, kind + str(args["nome"]), float(args["zoom"]))
 
 
 func _hair() -> void:
@@ -312,6 +339,10 @@ func _stage() -> void:
 		"poses": list = POSES.slice(0, 12)
 		"poses2": list = POSES.slice(12, 24)
 		"poses3": list = POSES.slice(24)
+		"usos": list = Avatar.Anim.Poses.Use.POSES
+		"livre1": list = Avatar.Anim.Acts.POSES.slice(0, 12)
+		"livre2": list = Avatar.Anim.Acts.POSES.slice(12, 24)
+		"livre3": list = Avatar.Anim.Acts.POSES.slice(24)
 		"pares": list = PAIRS
 		"dancas": list = DANCES
 		"pele": list = SKIN + SKIN
@@ -342,7 +373,7 @@ func _stage() -> void:
 			var sb := {"pos": at + Vector3(0.4, 0, 0).rotated(Vector3.UP, rot), "yaw": -PI * 0.5 + rot, "pose": "em_pe"}
 			if p == "maos_dadas":
 				sa["yaw"] = rot
-			if p in ["consolar", "sussurrar"]:
+			if p in ["consolar", "sussurrar", "tapinha", "beijo_rosto"]:
 				sb["yaw"] = rot
 			avs.append([a, sa, p, b, sb])
 			_label(p, at + Vector3(0, 2.1, 0))
@@ -369,18 +400,19 @@ func _stage() -> void:
 					st["pose"] = "dancar"
 					tag = list[i]
 				_:
-					var pose := str(list[i])
+					var pose := str(list[i]).get_slice(":", 0)       # "chao:violao" = pose com o objeto da ação
 					st["pose"] = pose
-					tag = pose
+					st["act"] = str(list[i]).get_slice(":", 1) if ":" in str(list[i]) else ""
+					tag = str(list[i])
 					if pose in ["nadar", "boiar", "sol", "sentado_borda", "banho"]:
 						a.set_outfit("banho")
-					elif pose in ["treinar", "esteira", "saco", "bicicleta", "abdominal"]:
+					elif pose in ["treinar", "esteira", "saco", "bicicleta", "abdominal", "supino"]:
 						a.set_outfit("treino")
 					elif pose in ["prova_equilibrio", "prova_segurar"]:
 						a.set_outfit("prova")
 					elif pose in ["dormir", "deitado", "deitado_junto"]:
 						a.set_outfit("pijama")
-					if pose in ["dormir", "deitado", "sol", "nadar", "boiar", "abdominal", "deitado_junto"] and args["rot"] == "0":
+					if pose in ["dormir", "deitado", "sol", "nadar", "boiar", "abdominal", "supino", "deitado_junto"] and args["rot"] == "0":
 						st["yaw"] = 1.25
 					if pose in ["conversar", "discutir", "sentado_falando"]:
 						st["talking"] = true
@@ -388,7 +420,7 @@ func _stage() -> void:
 						st["cover"] = true
 					if pose == "bicicleta":
 						st["seat"] = 0.97
-					if pose in ["dormir", "deitado", "sol", "abdominal", "deitado_junto"]:
+					if pose in ["dormir", "deitado", "sol", "abdominal", "supino", "deitado_junto"]:
 						st["seat"] = 0.45
 						_block(Vector3(0.9, 0.45, 1.95), at + Vector3(0, 0.225, 0), Color(0.75, 0.74, 0.78))
 						(world.get_child(world.get_child_count() - 1) as Node3D).rotation.y = float(st["yaw"])
@@ -434,9 +466,62 @@ func _stage() -> void:
 	print(nm, " ", list)
 
 
+## Deitar e levantar quadro a quadro, com as mesmas beiradas que a casa usa.
+func _bedside(kind: String) -> void:
+	_build_stage()
+	var bed := kind == "cama"
+	if bed:
+		_block(Vector3(1.06, 0.56, 2.08), Vector3(0, 0.28, -0.04), Color(0.80, 0.78, 0.74))
+		_block(Vector3(1.06, 1.1, 0.08), Vector3(0, 0.55, -1.12), Color(0.45, 0.30, 0.24))
+	else:
+		_block(Vector3(0.10, 0.92, 0.10), Vector3(0, 0.46, -0.27), Color(0.2, 0.2, 0.22))
+		_block(Vector3(0.10, 1.10, 0.10), Vector3(0, 0.55, 0.42), Color(0.2, 0.2, 0.22))
+	var a := _av(_people(int(args["n"]) if int(args["n"]) < 24 else 1)[-1])
+	while not a.ready_body() or a.outfit_id != a._wanted:
+		a.tick({"pos": Vector3.ZERO}, 0.0, 0.0)
+		await get_tree().process_frame
+	cam.fov = 34
+	cam.position = Vector3(4.4, 2.3, 3.4)
+	cam.look_at(Vector3(0.35, 0.6, 0.1))
+	var gate := Vector3(0.83, 0, 0.17) if bed else Vector3(0.58, 0, -0.27)
+	var there := Vector3(0, 0, 0.02) if bed else Vector3(0, 0, -0.27)
+	var out := PI * 0.5 if bed else 0.0
+	var pose := str(args["filtro"]) if args["filtro"] != "" else ("deitado" if bed else "bicicleta")
+	var img: Image = null
+	var cell := Vector2i(400, 300)
+	var shot := 0
+	for k in 330:
+		var t := k * 0.033
+		var st := {"pos": there, "yaw": 0.0, "pose": pose, "seat": 0.56 if bed else 0.97, "gate": gate, "out": out}
+		if t < 1.4:
+			st = {"pos": gate + Vector3(0, 0, 1.6) * (1.0 - t / 1.4), "yaw": PI, "pose": "andar", "moving": true}
+		elif t > 6.6:
+			st = {"pos": gate + Vector3(0, 0, 1.6) * clampf((t - 6.6) / 1.4, 0.0, 1.0), "yaw": 0.0, "pose": "andar" if t < 8.0 else "em_pe", "moving": t < 8.0}
+		st["warp"] = k == 0
+		a.tick(st, 0.033, 0.033)
+		if t > float(args.get("desde", "1.1")) and k % int(args.get("passo", "12")) == 0 and shot < 20 and not (t > 4.9 and t < 6.5):
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var q := get_viewport().get_texture().get_image()
+			q.convert(Image.FORMAT_RGB8)
+			q.resize(cell.x * 4 / 3, cell.y, Image.INTERPOLATE_LANCZOS)
+			if img == null:
+				img = Image.create(cell.x * 5, cell.y * 4, false, Image.FORMAT_RGB8)
+			img.blit_rect(q, Rect2i(Vector2i(cell.x / 6, 0), cell), Vector2i(shot % 5, shot / 5) * cell)
+			shot += 1
+	img.save_png("%s/%s%s.png" % [args["out"], kind, args["nome"]])
+	print(kind, " ", shot, " quadros")
+
+
 func _av(p: Dictionary) -> Node3D:
 	var a := Avatar.new()
 	world.add_child(a)
+	var pieces: PackedStringArray = str(args.get("pecas", "")).split(",", false)      # --pecas=vestido_curto,regata+saia_curta: uma por pessoa
+	if not pieces.is_empty():
+		var two := pieces[_dressed % pieces.size()].split("+")
+		_dressed += 1
+		p = p.duplicate(true)
+		p["armario"] = {"casual": [{"blusa": two[0], "calca": two[1] if two.size() > 1 else "", "cor_blusa": "#7f6aa8", "cor_calca": "#2f3a52", "estampa_blusa": "liso"}]}
 	a.setup(p, int(p["semente"]))
 	a.selected = true
 	return a

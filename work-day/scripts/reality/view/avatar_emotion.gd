@@ -51,10 +51,10 @@ static func params(name: String, w: float) -> Dictionary:
 	for k: String in adj:
 		out[k] = float(out.get(k, 0.0)) + float(adj[k]) * w
 	# a sobrancelha dos cartões descansa com cara de bravo: relaxa a base
-	out["inclina_sob"] = float(out["inclina_sob"]) + 5.0
-	out["sobrancelha"] = float(out["sobrancelha"]) + 0.06
+	out["inclina_sob"] = float(out["inclina_sob"]) + 6.5
+	out["sobrancelha"] = float(out["sobrancelha"]) + 0.08
 	out["palpebra"] = float(out["palpebra"]) + 2.5
-	out["sorriso"] = float(out["sorriso"]) + 0.08
+	out["sorriso"] = float(out["sorriso"]) + 0.14
 	out["sorriso"] = clampf(float(out["sorriso"]), -1.0, 1.0)
 	out["sobrancelha"] = clampf(float(out["sobrancelha"]), -0.7, 0.9)
 	out["franze"] = clampf(float(out["franze"]), 0.0, 1.2)

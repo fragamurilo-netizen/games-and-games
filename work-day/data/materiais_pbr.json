@@ -6,7 +6,7 @@
     "reboco": "grey_plaster", "ceramica": "interior_tiles", "cimento": "grey_plaster"
   },
   "por_nome": {
-    "inox": "", "aluminio": "", "metal_preto": "",
+    "inox": "", "aluminio": "", "metal_preto": "", "latao_escovado": "",
     "mesa_branca": "oak_veneer_01", "madeira_escura": "american_walnut_veneer",
     "lambri": "american_walnut_veneer", "nogueira_movel": "american_walnut_veneer",
     "pedra_bancada": "marble_01", "porcelanato_claro": "marble_01", "taco_nogueira": "american_walnut_veneer"
@@ -18,7 +18,7 @@
     "poly_wool_herringbone": [0.78, 0.181, 0.72, 0.75],
     "rough_linen": [0.36, 0.437, 0.68, 0.72],
     "brown_leather": [0.64, 0.039, 0.68, 0.62],
-    "grey_plaster": [1.8, 0.234, 0.30, 0.24],
+    "grey_plaster": [1.8, 0.234, 0.18, 0.24],
     "interior_tiles": [2.4, 0.323, 0.50, 0.50],
     "marble_01": [2.5, 0.325, 0.82, 0.38],
     "metal_plate": [1.2, 0.032, 0.36, 0.26]

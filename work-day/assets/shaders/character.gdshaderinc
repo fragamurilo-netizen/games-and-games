@@ -554,6 +554,8 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 	}
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	// cor do vértice vem em sRGB (paletas do JSON): converte para linear
 	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
@@ -835,7 +837,12 @@ void fragment() {
 	if (m == 0) {
 		SSS_STRENGTH = 0.31 * (1.0 - clamp(lt.r, 0.0, 1.0) * float((lay & 4096) != 0));
 	}
+#ifdef VIGIADOS
+	// pano e cabelo pretos de verdade ainda devolvem luz: sem piso a dobra some e vira um buraco
+	c = max(c, vec3((m == 4 || m == 15) ? 0.011 : ((m == 1 || m == 2 || m == 7 || m == 13 || m == 14) ? 0.026 : 0.0)));
+#endif
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);
 	SPECULAR = clamp(spec, 0.0, 1.0);
+	LUZ_DA_CASA
 }

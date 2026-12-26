@@ -141,7 +141,9 @@ func allowed(d: Dictionary, v: PackedFloat32Array) -> bool:
 
 
 func available(b: RefCounted) -> bool:
-	return b.status == "casa" and b.conv < 0 and (b.trip.is_empty() or s.now >= float(b.trip["t1"]) - 0.5) and not (b.act.get("id", "") in ["dormir", "cochilar", "banho", "banheiro", "confessionario"]) and not b.busy
+	if b.act.get("indo", false) or b.is_player and not b.auto and not s.acts.fila.is_empty():
+		return false             # está indo fazer uma coisa: ninguém puxa pelo braço no caminho
+	return b.status == "casa" and b.conv < 0 and (b.trip.is_empty() or s.now >= float(b.trip["t1"]) - 0.5) and not (b.act.get("id", "") in ["dormir", "cochilar", "banho", "banheiro", "confessionario", "cena"]) and not b.busy
 
 
 func pick_target(a: RefCounted) -> Array:

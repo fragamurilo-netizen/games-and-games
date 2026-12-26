@@ -1,0 +1,6642 @@
+{
+ "cenas": [
+  {
+   "id": "barata",
+   "nome": "Barata!",
+   "peso": 1.0,
+   "tom": "engracado",
+   "forca": 0.42,
+   "papeis": {
+    "a": {
+     "tr": {
+      "sensibilidade": 1.0,
+      "autoconfianca": -0.8,
+      "risco": -0.6
+     }
+    },
+    "b": {
+     "tr": {
+      "risco": 1.0,
+      "autoconfianca": 0.7,
+      "evita_conflito": -0.3
+     },
+     "jogador": 0
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "BARATA! BARATA!",
+       "Gente, tem uma barata aqui! Uma barata!",
+       "Ai, meu Deus, é uma barata voadora!"
+      ],
+      "alto": 1,
+      "pose": "gritar",
+      "dur": 1.5,
+      "susto": 1,
+      "emo": {
+       "medo": 0.35
+      }
+     },
+     {
+      "d": 0.7,
+      "q": "todos",
+      "reage": [
+       "susto",
+       "susto",
+       "boca_aberta",
+       "recua"
+      ]
+     },
+     {
+      "d": 0.8,
+      "q": "a",
+      "fala": [
+       "Tira, tira, tira!",
+       "Ela tá olhando pra mim!",
+       "Eu não vou descer daqui enquanto isso não morrer!"
+      ],
+      "pose": "pular",
+      "dur": 2.4,
+      "alto": 1
+     },
+     {
+      "d": 0.9,
+      "q": "b",
+      "fala": [
+       "Onde? Cadê ela?",
+       "Calma. Deixa comigo.",
+       "Me dá esse chinelo aqui."
+      ],
+      "ao": "a",
+      "perto": 1.3
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "pose": "agachado",
+      "dur": 2.2
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "b",
+       "base": 0.55,
+       "tr": {
+        "risco": 0.6,
+        "autoconfianca": 0.4
+       }
+      },
+      "sim": "mata",
+      "nao": "foge",
+      "espera": 1.8
+     }
+    ],
+    "mata": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Pronto. Morreu.",
+       "Já era.",
+       "Foi. Pode respirar."
+      ],
+      "pose": "chutar",
+      "dur": 1.0,
+      "efeito": "tapinha",
+      "ao": "a"
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Tira isso de perto de mim!",
+       "Você é meu herói, sabia?",
+       "Eu te devo a minha vida."
+      ],
+      "ao": "b",
+      "rel": {
+       "afinidade": 0.05,
+       "respeito": 0.03
+      },
+      "emo": {
+       "alivio": 0.3
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "palmas",
+       "riso",
+       "sorriso"
+      ]
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} subiu o tom por causa de uma barata, e {b} resolveu no chinelo",
+        "Barata na casa: {a} gritou, {b} matou"
+       ]
+      }
+     }
+    ],
+    "foge": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Ih... sumiu.",
+       "Ela entrou ali embaixo. Perdi.",
+       "Gente, ela voou. Eu não sei onde tá."
+      ],
+      "ao": "a",
+      "pose": "em_pe"
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Como assim, SUMIU?",
+       "Então ninguém dorme hoje!",
+       "Eu não fico nesse cômodo. Não fico."
+      ],
+      "ao": "b",
+      "alto": 1,
+      "pose": "tapar_ouvidos",
+      "dur": 1.6,
+      "emo": {
+       "ansiedade": 0.2
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "todos",
+      "reage": [
+       "boca_aberta",
+       "riso_preso",
+       "recua",
+       "testa"
+      ]
+     },
+     {
+      "d": 1.4,
+      "fim": {
+       "txt": [
+        "A barata sumiu, e {a} se recusa a voltar para o cômodo",
+        "{b} deixou a barata escapar e a casa ficou em alerta"
+       ]
+      }
+     },
+     {
+      "d": 0.4,
+      "q": "a",
+      "sai": 1
+     }
+    ]
+   },
+   "salas": "SKABJ",
+   "cada": 16,
+   "se": [
+    "calmo"
+   ]
+  },
+  {
+   "id": "apagao",
+   "nome": "Apagão",
+   "peso": 0.8,
+   "tom": "neutro",
+   "forca": 0.6,
+   "papeis": {
+    "a": {
+     "tr": {
+      "extroversao": 0.8,
+      "nec_atencao": 0.6
+     }
+    },
+    "b": {
+     "tr": {
+      "sensibilidade": 0.9,
+      "autoconfianca": -0.6
+     }
+    },
+    "c": {
+     "tr": {
+      "humor": 0.9
+     },
+     "opcional": 1,
+     "longe": 1
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "mundo": [
+       "apagao:13"
+      ],
+      "efeito": "clique",
+      "susto": 1
+     },
+     {
+      "d": 0.5,
+      "q": "a",
+      "fala": [
+       "ÊÊÊÊ! Acabou a luz!",
+       "Opa! Quem apagou?",
+       "Gente? GENTE? Tá tudo escuro!"
+      ],
+      "alto": 1,
+      "pose": "gritar",
+      "dur": 1.4
+     },
+     {
+      "d": 0.6,
+      "q": "todos",
+      "reage": [
+       "susto",
+       "susto",
+       "boca_aberta",
+       "recua"
+      ],
+      "emo": {
+       "medo": 0.05,
+       "entusiasmo": 0.12
+      }
+     },
+     {
+      "d": 0.9,
+      "q": "b",
+      "fala": [
+       "Quem tá aí? Quem encostou em mim?",
+       "Eu não gosto disso. Não gosto.",
+       "Alguém segura a minha mão, por favor?"
+      ],
+      "emo": {
+       "medo": 0.3
+      },
+      "pose": "roer_unha",
+      "dur": 2
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Vem todo mundo pra cá, senta aqui!",
+       "Todo mundo junto, ninguém se perde!"
+      ],
+      "alto": 1,
+      "junta": 7,
+      "pose_junta": "chao",
+      "fica": 8.0,
+      "pose": "chao",
+      "dur": 9
+     },
+     {
+      "d": 2.2,
+      "q": "c",
+      "fala": [
+       "Dizem que nessa casa morava uma senhora que nunca saiu...",
+       "Vocês ouviram esse barulho? Não? Só eu?",
+       "A última pessoa que ficou no escuro aqui foi eliminada, viu?"
+      ],
+      "tom": "engracado"
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "fala": [
+       "Para com isso, {c}! É sério!",
+       "Não tem graça nenhuma!",
+       "Eu vou embora. Eu vou embora agora."
+      ],
+      "alto": 1
+     },
+     {
+      "d": 1.2,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ]
+     },
+     {
+      "d": 2.6,
+      "q": "a",
+      "fala": [
+       "Tá... mas até que é gostoso, né? Todo mundo aqui.",
+       "Faz tempo que a gente não ficava assim, junto.",
+       "Olha só, sem luz não tem jogo. Só gente."
+      ]
+     },
+     {
+      "d": 2.2,
+      "mundo": [
+       "luz_volta"
+      ],
+      "efeito": "clique"
+     },
+     {
+      "d": 0.4,
+      "q": "todos",
+      "fala": [
+       "ÊÊÊÊÊ!"
+      ],
+      "reage": [
+       "palmas",
+       "riso",
+       "sorriso"
+      ],
+      "alto": 1,
+      "emo": {
+       "felicidade": 0.12,
+       "alivio": 0.12
+      },
+      "efeito": "aplauso"
+     },
+     {
+      "d": 0.7,
+      "q": "b",
+      "fala": [
+       "Graças a Deus!",
+       "Nunca mais apaguem isso."
+      ]
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "A luz caiu, e a casa inteira se juntou no escuro",
+        "Apagão: medo, piada e todo mundo no chão da sala"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "SKJE",
+   "cada": 22,
+   "dia": 3,
+   "gente": 7,
+   "se": [
+    "noite",
+    "calmo"
+   ],
+   "hora": [
+    19.5,
+    25
+   ]
+  },
+  {
+   "id": "queimou",
+   "nome": "Queimou a comida",
+   "peso": 1.2,
+   "tom": "irritante",
+   "forca": 0.38,
+   "papeis": {
+    "a": {
+     "est": "cozinhando"
+    },
+    "b": {
+     "tr": {
+      "paciencia": -0.6,
+      "leitura_social": 0.5
+     },
+     "longe": 1
+    },
+    "c": {
+     "tr": {
+      "humor": 1.0
+     },
+     "longe": 1,
+     "opcional": 1
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "mundo": [
+       "fumaca:11"
+      ]
+     },
+     {
+      "d": 2.0,
+      "q": "b",
+      "fala": [
+       "Que cheiro é esse?",
+       "Tá queimando alguma coisa!",
+       "Gente, tem fumaça na cozinha!"
+      ],
+      "alto": 1,
+      "ao": "a"
+     },
+     {
+      "d": 0.7,
+      "q": "a",
+      "fala": [
+       "Ai! O arroz!",
+       "Não, não, não, não!",
+       "Meu Deus, eu esqueci a panela!"
+      ],
+      "alto": 1,
+      "pose": "tossir",
+      "dur": 2.4,
+      "emo": {
+       "vergonha": 0.25,
+       "estresse": 0.15
+      },
+      "efeito": "panela"
+     },
+     {
+      "d": 1.3,
+      "q": "todos",
+      "reage": [
+       "testa",
+       "recua",
+       "boca_aberta",
+       "riso_preso"
+      ]
+     },
+     {
+      "d": 0.8,
+      "q": "c",
+      "fala": [
+       "Hoje o cardápio é carvão?",
+       "Chama os bombeiros e o garçom.",
+       "Tá no ponto: ponto de interrogação."
+      ],
+      "ao": "a",
+      "perto": 2.0,
+      "tom": "engracado"
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "a",
+       "base": 0.5,
+       "tr": {
+        "humor": 0.8,
+        "paciencia": 0.6,
+        "orgulho": -0.4
+       }
+      },
+      "sim": "ri",
+      "nao": "explode",
+      "espera": 0.6
+     }
+    ],
+    "ri": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Pode rir. Eu também riria.",
+       "Quem quiser reclamar, a frigideira tá ali.",
+       "É defumado. Vocês não entendem de cozinha."
+      ],
+      "pose": "rir",
+      "dur": 2.2
+     },
+     {
+      "d": 1.0,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ]
+     },
+     {
+      "d": 1.2,
+      "fim": {
+       "txt": [
+        "{a} queimou a comida e riu junto com todo mundo",
+        "Fumaça na cozinha: {a} transformou o jantar em carvão"
+       ]
+      }
+     }
+    ],
+    "explode": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Se tá achando ruim, vem você cozinhar pra vinte!",
+       "Eu cozinho todo dia e é isso que eu escuto?",
+       "Ninguém ajuda, mas todo mundo tem opinião."
+      ],
+      "alto": 1,
+      "pose": "discutir",
+      "dur": 2.4,
+      "ao": "b",
+      "emo": {
+       "raiva": 0.3
+      },
+      "rel": {
+       "ressentimento": 0.05
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "b",
+      "fala": [
+       "Calma, ninguém falou nada demais.",
+       "Era só ficar de olho na panela.",
+       "Tá bom, tá bom. Desculpa."
+      ],
+      "ao": "a",
+      "pose": "ouvir",
+      "relao": {
+       "ressentimento": 0.03
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "revira_olhos",
+       "nega",
+       "suspira",
+       "bufa",
+       "desvia"
+      ]
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} queimou o jantar e estourou com quem reclamou",
+        "A panela queimou, e {a} também"
+       ],
+       "tom": "agressivo"
+      }
+     }
+    ]
+   },
+   "cada": 6,
+   "gente": 5
+  },
+  {
+   "id": "agua_fria",
+   "nome": "Banho gelado",
+   "peso": 1.0,
+   "tom": "engracado",
+   "forca": 0.2,
+   "papeis": {
+    "a": {
+     "est": "banho",
+     "tr": {
+      "extroversao": 0.4
+     }
+    },
+    "b": {
+     "tr": {
+      "humor": 0.9
+     },
+     "longe": 1
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "AI! Tá GELADA!",
+       "Acabou a água quente! Quem gastou tudo?",
+       "Não! Agora não! Eu tô cheio de shampoo!"
+      ],
+      "alto": 1,
+      "fala_so": 1
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "Canta que esquenta!",
+       "Banho frio faz bem pra pele!",
+       "Quem mandou demorar?"
+      ],
+      "alto": 1
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Vai rindo! Amanhã é você!",
+       "Eu vou lembrar disso, hein!",
+       "Alguém liga essa água, pelo amor de Deus!"
+      ],
+      "alto": 1,
+      "fala_so": 1
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "Acabou a água quente no meio do banho de {a}",
+        "{a} gritou no chuveiro gelado, e {b} achou ótimo"
+       ]
+      }
+     }
+    ]
+   },
+   "cada": 5
+  },
+  {
+   "id": "canta_banho",
+   "nome": "Show no chuveiro",
+   "peso": 0.9,
+   "tom": "engracado",
+   "forca": 0.18,
+   "papeis": {
+    "a": {
+     "est": "banho",
+     "tr": {
+      "extroversao": 0.8,
+      "autoconfianca": 0.5
+     }
+    },
+    "b": {
+     "tr": {
+      "humor": 0.6
+     },
+     "longe": 1
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "♪ Lá lá laaaá, lá lá laaaaá! ♪",
+       "♪ Eu nasci pra brilhaaaar! ♪",
+       "♪ Oooh, oooh, oooooh! ♪"
+      ],
+      "alto": 1,
+      "fala_so": 1
+     },
+     {
+      "d": 1.8,
+      "q": "b",
+      "fala": [
+       "Gente, quem tá gritando?",
+       "Alguém avisa que o microfone tá ligado.",
+       "Até que afina, hein?"
+      ],
+      "alto": 1
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "♪ E ninguém vai me paraaaar! ♪",
+       "Obrigado, obrigado! Tem mais!"
+      ],
+      "alto": 1,
+      "fala_so": 1
+     },
+     {
+      "d": 1.0,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ]
+     },
+     {
+      "d": 0.6,
+      "fim": {
+       "txt": [
+        "{a} fez um show inteiro no chuveiro",
+        "O banho de {a} virou programa musical"
+       ]
+      }
+     }
+    ]
+   },
+   "cada": 6
+  },
+  {
+   "id": "quebrou",
+   "nome": "Quebrou, e agora?",
+   "peso": 0.9,
+   "tom": "neutro",
+   "forca": 0.35,
+   "papeis": {
+    "a": {
+     "tr": {
+      "impulsividade": 0.6
+     }
+    },
+    "b": {
+     "tr": {
+      "organizacao": 0.9,
+      "leitura_social": 0.6
+     },
+     "longe": 1
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Ops...",
+       "Ih.",
+       "Não, não, não..."
+      ],
+      "efeito": "vidro",
+      "susto": 1,
+      "mundo": [
+       "marca:caco"
+      ],
+      "pose": "testa_mao",
+      "dur": 1.4
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "pose": "agachado",
+      "dur": 2.4
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "fala": [
+       "Que barulho foi esse?",
+       "O que quebrou?",
+       "Quem foi?"
+      ],
+      "alto": 1,
+      "ao": "a",
+      "perto": 1.6
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "a",
+       "base": 0.45,
+       "tr": {
+        "honestidade": 1.0,
+        "reconhece_erro": 0.7,
+        "autocontrole": -0.2
+       }
+      },
+      "sim": "assume",
+      "nao": "mente",
+      "espera": 0.6
+     }
+    ],
+    "assume": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Fui eu. Escorregou da minha mão.",
+       "Eu quebrei. Já tô limpando.",
+       "Foi sem querer, desculpa. Cuidado com o pé."
+      ],
+      "ao": "b",
+      "pose": "ouvir",
+      "relao": {
+       "confianca": 0.05,
+       "respeito": 0.03
+      }
+     },
+     {
+      "d": 1.2,
+      "q": "b",
+      "fala": [
+       "Relaxa. Pega a vassoura que eu te ajudo.",
+       "Acontece. Só não pisa descalço.",
+       "Obrigad[o|a] por falar."
+      ],
+      "ao": "a",
+      "mundo": [
+       "limpa"
+      ]
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} quebrou um copo e assumiu na hora"
+       ],
+       "tom": "generoso",
+       "forca": 0.2
+      }
+     }
+    ],
+    "mente": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Quando eu cheguei já tava assim.",
+       "Sei lá, deve ter sido o vento.",
+       "Não vi. Acho que foi o {alvo}."
+      ],
+      "ao": "b",
+      "pose": "cruzar",
+      "dur": 2,
+      "emo": {
+       "culpa": 0.25,
+       "ansiedade": 0.15
+      },
+      "reage": "coca_nuca"
+     },
+     {
+      "d": 1.3,
+      "q": "b",
+      "fala": [
+       "O vento. Sei.",
+       "Engraçado, porque só tem você aqui.",
+       "Aham. E o seu pé tá molhado por quê?"
+      ],
+      "ao": "a",
+      "rel": {
+       "confianca": -0.09,
+       "respeito": -0.03
+      },
+      "reage": "duvida"
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "reage": "engole"
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{a} quebrou um copo e jogou a culpa no vento; {b} não acreditou",
+        "Um copo quebrado, uma mentira pequena e {b} de olho em {a}"
+       ],
+       "tom": "irritante",
+       "forca": 0.42
+      }
+     }
+    ]
+   },
+   "salas": "KSJE",
+   "cada": 9
+  },
+  {
+   "id": "tropeco",
+   "nome": "Tombo",
+   "peso": 1.1,
+   "tom": "engracado",
+   "forca": 0.34,
+   "papeis": {
+    "a": {
+     "tr": {
+      "impulsividade": 0.4
+     }
+    },
+    "b": {
+     "tr": {
+      "empatia": 0.7
+     },
+     "raio": 6
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Ôôôpa!",
+       "Ai!",
+       "Eita!"
+      ],
+      "alto": 1,
+      "pose": "desmaio",
+      "dur": 2.2,
+      "susto": 1,
+      "efeito": "bumbo"
+     },
+     {
+      "d": 0.5,
+      "q": "todos",
+      "reage": [
+       "susto",
+       "boca_aberta",
+       "testa",
+       "riso_preso"
+      ]
+     },
+     {
+      "d": 0.7,
+      "q": "b",
+      "fala": [
+       "Machucou?!",
+       "Nossa, você tá bem?",
+       "Não levanta ainda! Mexe o pé."
+      ],
+      "ao": "a",
+      "perto": 0.95,
+      "alto": 1,
+      "pose": "ouvir",
+      "relao": {
+       "afinidade": 0.04
+      }
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "a",
+       "base": 0.6,
+       "tr": {
+        "humor": 0.9,
+        "orgulho": -0.7,
+        "vaidade": -0.4
+       }
+      },
+      "sim": "ri",
+      "nao": "braba",
+      "espera": 1.6
+     }
+    ],
+    "ri": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Tô ótim[o|a]. O chão é que não sei.",
+       "Alguém filmou? Claro que filmaram.",
+       "Esse tapete me odeia desde o primeiro dia."
+      ],
+      "pose": "rir",
+      "dur": 2.2,
+      "ao": "b"
+     },
+     {
+      "d": 0.7,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ],
+      "emo": {
+       "felicidade": 0.08
+      }
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} caiu no meio da casa e levantou rindo",
+        "Tombo do dia: {a}, com nota dez da plateia"
+       ]
+      }
+     }
+    ],
+    "braba": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Não tem graça.",
+       "Podem parar de rir?",
+       "Quem deixou isso no meio do caminho?"
+      ],
+      "alto": 1,
+      "pose": "cruzar",
+      "dur": 2,
+      "emo": {
+       "vergonha": 0.3,
+       "raiva": 0.15
+      }
+     },
+     {
+      "d": 0.9,
+      "q": "todos",
+      "reage": [
+       "riso_preso",
+       "desvia",
+       "testa"
+      ]
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} caiu e não achou graça nenhuma"
+       ],
+       "tom": "irritante"
+      }
+     },
+     {
+      "d": 0.3,
+      "q": "a",
+      "sai": 1
+     }
+    ]
+   },
+   "salas": "SKJEGF",
+   "cada": 8
+  },
+  {
+   "id": "gato",
+   "nome": "Visita no jardim",
+   "peso": 0.8,
+   "tom": "carinhoso",
+   "forca": 0.4,
+   "papeis": {
+    "a": {
+     "tr": {
+      "sensibilidade": 0.6
+     }
+    },
+    "b": {
+     "tr": {
+      "humor": 0.5
+     },
+     "longe": 1,
+     "raio": 14
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Gente! Tem um gato no jardim!",
+       "Vem ver! Vem ver! Um gatinho no muro!",
+       "Shhh! Ninguém corre. Tem um gato ali."
+      ],
+      "alto": 1,
+      "lugar": {
+       "vai": [
+        "conversar"
+       ],
+       "sala": "G"
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "pose": "agachado",
+      "dur": 6.0,
+      "junta": 5,
+      "pose_junta": "ouvir",
+      "fica": 7.0
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "fala": [
+       "Olha a cara dele! Parece o {alvo}.",
+       "Ele já entrou com mais seguidores que eu.",
+       "Vota nele. Eu voto nele pra ganhar."
+      ],
+      "ao": "a",
+      "perto": 1.2
+     },
+     {
+      "d": 1.2,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega",
+       "sorriso",
+       "mao_peito",
+       "palmas",
+       "olhos_molhados"
+      ]
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Vai se chamar Paredão.",
+       "Vem cá, vem. Ninguém vai te eliminar, não.",
+       "Que saudade do meu bichinho..."
+      ],
+      "emo": {
+       "saudade": 0.15,
+       "felicidade": 0.2
+      }
+     },
+     {
+      "d": 2.0,
+      "q": "a",
+      "fala": [
+       "Ah... foi embora.",
+       "Pulou o muro. Quem dera fosse fácil assim.",
+       "Tchau, amigo. Conta lá fora que a gente tá bem."
+      ],
+      "pose": "em_pe"
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "suspira",
+       "sorriso",
+       "sorriso_torto"
+      ],
+      "emo": {
+       "felicidade": 0.1
+      }
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "Um gato visitou o jardim e parou a casa",
+        "O gato do muro ganhou nome e torcida"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "GEPF",
+   "cada": 24,
+   "se": [
+    "seco",
+    "calmo"
+   ],
+   "hora": [
+    9,
+    23
+   ]
+  },
+  {
+   "id": "varal",
+   "nome": "Corre, a chuva!",
+   "peso": 1.3,
+   "tom": "engracado",
+   "forca": 0.32,
+   "papeis": {
+    "a": {
+     "tr": {
+      "organizacao": 0.8
+     }
+    },
+    "b": {
+     "tr": {
+      "humor": 0.5,
+      "risco": 0.8,
+      "extroversao": 0.4
+     },
+     "longe": 1,
+     "raio": 20
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "A roupa! A roupa no varal!",
+       "Gente, tá chovendo! Quem tem roupa lá fora?"
+      ],
+      "alto": 1,
+      "pose": "correr_lugar",
+      "dur": 1.2
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "lugar": {
+       "vai": [
+        "conversar",
+        "varanda"
+       ],
+       "sala": "G"
+      }
+     },
+     {
+      "d": 0.6,
+      "q": "b",
+      "fala": [
+       "Deixa molhar! Vem!",
+       "Faz quanto tempo que você não toma banho de chuva?",
+       "Uhuuul!"
+      ],
+      "alto": 1,
+      "ao": "a",
+      "perto": 1.8,
+      "acao_visual": 1
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "pose": "pular",
+      "dur": 4.0,
+      "mundo": [
+       "molha"
+      ],
+      "emo": {
+       "euforia": 0.25
+      }
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Você é louc<o|a>!",
+       "Eu tô ensopad[o|a] e a culpa é sua!",
+       "Ah, quer saber? Dane-se!"
+      ],
+      "ao": "b",
+      "pose": "rir",
+      "dur": 3,
+      "mundo": [
+       "molha"
+      ],
+      "emo": {
+       "felicidade": 0.25
+      },
+      "rel": {
+       "afinidade": 0.05,
+       "intimidade": 0.04
+      }
+     },
+     {
+      "d": 1.6,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ]
+     },
+     {
+      "d": 1.4,
+      "fim": {
+       "txt": [
+        "Foram salvar a roupa e acabaram dançando na chuva: {a} e {b}",
+        "{b} arrastou {a} para o banho de chuva"
+       ]
+      }
+     }
+    ]
+   },
+   "cada": 7,
+   "se": [
+    "chuva"
+   ]
+  },
+  {
+   "id": "ronco",
+   "nome": "Ronco",
+   "peso": 1.5,
+   "tom": "irritante",
+   "forca": 0.3,
+   "papeis": {
+    "a": {
+     "est": "dormindo",
+     "tr": {
+      "paciencia": -0.2
+     }
+    },
+    "b": {
+     "est": "dormindo",
+     "tr": {
+      "paciencia": -0.9,
+      "agressividade": 0.3
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Não acredito...",
+       "De novo isso?",
+       "Alguém vira ess<e|a> criatura de lado?"
+      ],
+      "ao": "a",
+      "pose": "deitado",
+      "dur": 3,
+      "acorda": 1,
+      "emo": {
+       "frustracao": 0.2
+      }
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "fala": [
+       "Psiu. Ei! Você tá roncando.",
+       "{a}... {a}! Vira de lado.",
+       "Pelo amor de Deus, {a}."
+      ],
+      "ao": "a",
+      "pose": "deitado",
+      "dur": 3
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "b",
+       "base": 0.45,
+       "tr": {
+        "agressividade": 0.8,
+        "humor": 0.5,
+        "evita_conflito": -0.8
+       }
+      },
+      "sim": "travesseiro",
+      "nao": "sofa",
+      "espera": 0.6
+     }
+    ],
+    "travesseiro": [
+     {
+      "d": 0,
+      "q": "b",
+      "pose": "arremessar",
+      "dur": 1.0,
+      "ao": "a",
+      "mundo": [
+       "marca:travesseiro"
+      ],
+      "efeito": "bumbo"
+     },
+     {
+      "d": 0.6,
+      "q": "a",
+      "fala": [
+       "QUE FOI? O QUE FOI?",
+       "Hã? Quem me bateu?",
+       "Tá doid<o|a>?"
+      ],
+      "ao": "b",
+      "pose": "deitado",
+      "acorda": 1,
+      "dur": 3,
+      "alto": 1,
+      "emo": {
+       "frustracao": 0.2
+      },
+      "rel": {
+       "ressentimento": 0.03
+      }
+     },
+     {
+      "d": 1.1,
+      "q": "b",
+      "fala": [
+       "Você tava serrando uma árvore inteira.",
+       "Eu tô acordad[o|a] faz duas horas por sua causa."
+      ],
+      "ao": "a",
+      "pose": "deitado"
+     },
+     {
+      "d": 1.1,
+      "q": "a",
+      "fala": [
+       "Eu? Eu não ronco.",
+       "Mentira. Eu nem tava dormindo.",
+       "Quem ronca é o {alvo}."
+      ],
+      "ao": "b",
+      "pose": "deitado"
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{b} acordou {a} na base do travesseiro por causa do ronco",
+        "{a} jura que não ronca; {b} jura que não dorme"
+       ],
+       "tom": "engracado"
+      }
+     }
+    ],
+    "sofa": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Chega. Vou pra sala.",
+       "Desisto. O sofá é meu."
+      ],
+      "pose": "em_pe",
+      "dur": 1.4
+     },
+     {
+      "d": 0.6,
+      "fim": {
+       "txt": [
+        "{b} trocou a cama pelo sofá por causa do ronco de {a}"
+       ]
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "b",
+      "acao": "dormir_sofa"
+     }
+    ]
+   },
+   "salas": "AB",
+   "cada": 4,
+   "hora": [
+    0.8,
+    5.5
+   ]
+  },
+  {
+   "id": "pesadelo",
+   "nome": "Pesadelo",
+   "peso": 0.9,
+   "tom": "triste",
+   "forca": 0.4,
+   "papeis": {
+    "a": {
+     "est": "dormindo",
+     "emo": {
+      "ansiedade": 1.0,
+      "medo": 0.8,
+      "estresse": 0.5
+     }
+    },
+    "b": {
+     "est": "dormindo",
+     "tr": {
+      "empatia": 1.0
+     },
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.8
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Não... não... NÃO!",
+       "Me solta! ME SOLTA!",
+       "Mãe? MÃE!"
+      ],
+      "alto": 1,
+      "pose": "deitado",
+      "acorda": 1,
+      "dur": 3,
+      "susto": 1,
+      "emo": {
+       "medo": 0.35
+      }
+     },
+     {
+      "d": 1.2,
+      "q": "b",
+      "fala": [
+       "{a}? O que foi?",
+       "Ei, ei. Calma. Foi sonho."
+      ],
+      "ao": "a",
+      "pose": "deitado",
+      "acorda": 1,
+      "dur": 2
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "Respira comigo. Já passou.",
+       "Tô aqui. Ninguém vai te fazer nada.",
+       "Quer água? Quer que eu fique aqui?"
+      ],
+      "ao": "a",
+      "perto": 0.8,
+      "pose": "agachado",
+      "dur": 5
+     },
+     {
+      "d": 1.6,
+      "q": "a",
+      "fala": [
+       "Sonhei que eu saía daqui e ninguém lembrava de mim.",
+       "Era a minha casa, mas vazia. Não tinha ninguém.",
+       "Que vergonha... desculpa acordar vocês."
+      ],
+      "ao": "b",
+      "pose": "deitado",
+      "emo": {
+       "alivio": 0.25
+      },
+      "rel": {
+       "intimidade": 0.08,
+       "confianca": 0.07,
+       "afinidade": 0.05
+      }
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "fala": [
+       "Acordar pra isso eu acordo sempre.",
+       "Vergonha nenhuma. Dorme, que eu espero."
+      ],
+      "ao": "a",
+      "pose": "agachado",
+      "dur": 3,
+      "rel": {
+       "intimidade": 0.05
+      }
+     },
+     {
+      "d": 1.6,
+      "fim": {
+       "txt": [
+        "{a} acordou de um pesadelo, e {b} ficou do lado até passar",
+        "Madrugada difícil para {a}; {b} segurou a barra"
+       ],
+       "tom": "carinhoso"
+      }
+     }
+    ]
+   },
+   "salas": "AB",
+   "cada": 9,
+   "hora": [
+    1,
+    6
+   ]
+  },
+  {
+   "id": "sonambulo",
+   "nome": "Sonâmbulo",
+   "peso": 0.45,
+   "tom": "estranho",
+   "forca": 0.45,
+   "papeis": {
+    "a": {
+     "est": "dormindo",
+     "emo": {
+      "estresse": 0.8,
+      "ansiedade": 0.6
+     }
+    },
+    "b": {
+     "longe": 1,
+     "raio": 60,
+     "tr": {
+      "humor": 0.4
+     },
+     "opcional": 1
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "As galinhas... fecharam o portão das galinhas?",
+       "Não pode votar no abajur.",
+       "Mais três... faltam mais três..."
+      ],
+      "acorda": 1,
+      "pose": "em_pe",
+      "dur": 2
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "lugar": {
+       "vai": [
+        "conversar"
+       ],
+       "sala": "K"
+      },
+      "pose": "andar_leve"
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "{a}? Tá tudo bem?",
+       "Você tá... dormindo?",
+       "Gente. Gente. Vem ver isso."
+      ],
+      "ao": "a",
+      "perto": 1.5
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Já paguei o ônibus.",
+       "Fala pra produção que o sapato é da minha avó.",
+       "O leite não gosta de você."
+      ],
+      "pose": "em_pe"
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "Tá certo. Vamos dormir, vamos?",
+       "Meu Deus. Dizem que não pode acordar, né?"
+      ],
+      "ao": "a",
+      "reage": "riso_preso"
+     },
+     {
+      "d": 1.8,
+      "q": "a",
+      "fala": [
+       "Hã? Por que eu tô na cozinha?",
+       "O quê? Que horas são?"
+      ],
+      "reage": "espanto",
+      "emo": {
+       "vergonha": 0.2
+      }
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} levantou dormindo e foi conversar com a geladeira",
+        "Sonambulismo na casa: {a} deu ordens às galinhas"
+       ],
+       "tom": "engracado"
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "a",
+      "sai": 1
+     }
+    ]
+   },
+   "salas": "AB",
+   "cada": 30,
+   "uma_vez": 1,
+   "hora": [
+    2,
+    5
+   ]
+  },
+  {
+   "id": "insonia",
+   "nome": "Insônia a dois",
+   "peso": 1.3,
+   "tom": "carinhoso",
+   "forca": 0.36,
+   "papeis": {
+    "a": {
+     "est": "dormindo",
+     "emo": {
+      "ansiedade": 1.0,
+      "saudade": 0.7,
+      "tristeza": 0.5
+     }
+    },
+    "b": {
+     "est": "dormindo",
+     "emo": {
+      "ansiedade": 0.8,
+      "saudade": 0.5
+     },
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.6
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Não consigo dormir...",
+       "Chega. Vou levantar."
+      ],
+      "acorda": 1,
+      "pose": "deitado",
+      "dur": 1.4
+     },
+     {
+      "d": 1.2,
+      "q": "a",
+      "lugar": {
+       "vai": [
+        "conversar",
+        "sentar"
+       ],
+       "sala": "K"
+      }
+     },
+     {
+      "d": 3.0,
+      "q": "b",
+      "acorda": 1,
+      "pose": "em_pe",
+      "dur": 1.0
+     },
+     {
+      "d": 0.6,
+      "q": "b",
+      "fala": [
+       "Você também?",
+       "Achei que era só eu.",
+       "Tem alguém acordad<o|a> nessa casa, então."
+      ],
+      "ao": "a",
+      "perto": 1.1
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Cabeça não desliga.",
+       "Fico repassando o dia todo na cabeça.",
+       "É o silêncio. De dia não dá tempo de pensar."
+      ],
+      "ao": "b",
+      "rel": {
+       "intimidade": 0.05
+      }
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "fala": [
+       "De madrugada tudo parece maior.",
+       "Conta. Ninguém tá ouvindo. Bom... quase ninguém."
+      ],
+      "ao": "a"
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} e {b} se encontraram na cozinha de madrugada, sem sono",
+        "Duas insônias e uma conversa baixa: {a} e {b}"
+       ]
+      }
+     },
+     {
+      "d": 0.3,
+      "q": "a",
+      "ao": "b",
+      "inter": "desabafar",
+      "ok": 1
+     }
+    ]
+   },
+   "salas": "AB",
+   "cada": 6,
+   "hora": [
+    1.5,
+    5
+   ]
+  },
+  {
+   "id": "noia",
+   "nome": "Conversa no escuro",
+   "peso": 0.9,
+   "tom": "neutro",
+   "forca": 0.3,
+   "papeis": {
+    "a": {
+     "est": "dormindo",
+     "tr": {
+      "int_estrategica": 0.8,
+      "inseguranca": 0.5
+     }
+    },
+    "b": {
+     "est": "dormindo",
+     "rel": [
+      [
+       "a",
+       "confianca",
+       1.0
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Tá acordad<o|a>?",
+       "Ei. Psiu. {b}."
+      ],
+      "ao": "b",
+      "acorda": 1,
+      "pose": "deitado",
+      "dur": 3
+     },
+     {
+      "d": 1.3,
+      "q": "b",
+      "fala": [
+       "Agora eu tô.",
+       "Hmm? Que foi?",
+       "Fala baixo."
+      ],
+      "ao": "a",
+      "acorda": 1,
+      "pose": "deitado",
+      "dur": 3
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "O {alvo} tá muito quieto. Você não achou?",
+       "E se for a gente no domingo?",
+       "Contei os votos de novo. Não fecha."
+      ],
+      "ao": "b",
+      "pose": "deitado",
+      "mundo": [
+       "voto"
+      ]
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "fala": [
+       "Amanhã a gente vê isso. Dorme.",
+       "Eu pensei a mesma coisa hoje no almoço.",
+       "Você pensa demais. Mas tá certo."
+      ],
+      "ao": "a",
+      "pose": "deitado",
+      "rel": {
+       "confianca": 0.03
+      }
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Tá. Boa noite.",
+       "Não consigo desligar."
+      ],
+      "pose": "deitado"
+     },
+     {
+      "d": 0.6,
+      "fim": {
+       "txt": [
+        "Estratégia no escuro: {a} e {b} cochicharam de cama em cama"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "AB",
+   "cada": 5,
+   "dia": 4,
+   "hora": [
+    0.3,
+    4
+   ]
+  },
+  {
+   "id": "riso",
+   "nome": "Crise de riso",
+   "peso": 1.3,
+   "tom": "engracado",
+   "forca": 0.36,
+   "papeis": {
+    "a": {
+     "tr": {
+      "humor": 1.0
+     },
+     "emo": {
+      "felicidade": 0.5
+     }
+    },
+    "b": {
+     "tr": {
+      "humor": 0.6
+     },
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.7
+      ]
+     ],
+     "raio": 6
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Não olha pra mim. Não olha pra mim que eu vou rir.",
+       "Você viu a cara d<ele|ela>?",
+       "Lembrei de um negócio..."
+      ],
+      "ao": "b",
+      "perto": 1.2,
+      "reage": "riso_preso"
+     },
+     {
+      "d": 1.0,
+      "q": "b",
+      "reage": "riso_preso",
+      "ao": "a"
+     },
+     {
+      "d": 0.8,
+      "q": "a",
+      "fala": [
+       "Hahaha! Para! Para!",
+       "Hahahaha!"
+      ],
+      "pose": "rir",
+      "dur": 5.5,
+      "alto": 1,
+      "emo": {
+       "euforia": 0.25
+      }
+     },
+     {
+      "d": 0.6,
+      "q": "b",
+      "fala": [
+       "Hahaha! Você começou!",
+       "Ai, minha barriga!"
+      ],
+      "pose": "rir",
+      "dur": 5.0,
+      "ao": "a",
+      "alto": 1,
+      "emo": {
+       "euforia": 0.25
+      },
+      "rel": {
+       "afinidade": 0.05,
+       "intimidade": 0.03
+      }
+     },
+     {
+      "d": 1.2,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "sorriso",
+       "duvida",
+       "nega"
+      ],
+      "emo": {
+       "felicidade": 0.06
+      }
+     },
+     {
+      "d": 1.8,
+      "q": "a",
+      "fala": [
+       "Chega... ai... eu tô chorando.",
+       "Não lembro nem do que eu tava rindo."
+      ],
+      "pose": "rir",
+      "dur": 2
+     },
+     {
+      "d": 1.2,
+      "fim": {
+       "txt": [
+        "{a} e {b} tiveram uma crise de riso sem motivo",
+        "Ninguém entendeu a piada, mas {a} e {b} choraram de rir"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "SKJABGEP",
+   "cada": 5
+  },
+  {
+   "id": "verdade",
+   "nome": "Verdade ou consequência",
+   "peso": 1.0,
+   "tom": "engracado",
+   "forca": 0.5,
+   "papeis": {
+    "a": {
+     "tr": {
+      "extroversao": 1.0,
+      "lideranca": 0.5,
+      "fofoca": 0.5
+     }
+    },
+    "b": {
+     "raio": 12,
+     "tr": {
+      "extroversao": 0.3
+     }
+    },
+    "c": {
+     "raio": 12,
+     "tr": {
+      "honestidade": 0.4
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Roda! Todo mundo no chão! Verdade ou consequência!",
+       "Vamos brincar? Verdade ou consequência, valendo tudo!"
+      ],
+      "alto": 1,
+      "pose": "palmas",
+      "dur": 1.6
+     },
+     {
+      "d": 0.8,
+      "q": "a",
+      "pose": "chao",
+      "dur": 9,
+      "junta": 6,
+      "pose_junta": "chao",
+      "fica": 13
+     },
+     {
+      "d": 0.6,
+      "q": "b",
+      "ao": "a",
+      "perto": 1.5,
+      "pose": "chao",
+      "dur": 9
+     },
+     {
+      "d": 0.6,
+      "q": "c",
+      "ao": "a",
+      "perto": 1.6,
+      "pose": "chao",
+      "dur": 9
+     },
+     {
+      "d": 2.0,
+      "q": "a",
+      "fala": [
+       "{b}, verdade: quem você não levaria pra final?",
+       "{b}, verdade: em quem você votaria se fosse agora?",
+       "{b}, verdade: quem aqui é falso?"
+      ],
+      "ao": "b",
+      "pose": "chao",
+      "dur": 9
+     },
+     {
+      "d": 0.6,
+      "q": "todos",
+      "reage": [
+       "boca_aberta",
+       "riso_preso",
+       "espanto"
+      ]
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "b",
+       "base": 0.42,
+       "tr": {
+        "sinceridade": 0.9,
+        "risco": 0.6,
+        "int_estrategica": -0.6
+       }
+      },
+      "sim": "fala",
+      "nao": "foge",
+      "espera": 1.4
+     }
+    ],
+    "fala": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "{alvo}. Pronto, falei.",
+       "Já que é verdade... {alvo}.",
+       "Todo mundo sabe que é o {alvo}."
+      ],
+      "pose": "chao",
+      "dur": 8,
+      "alto": 1,
+      "mundo": [
+       "voto"
+      ]
+     },
+     {
+      "d": 0.6,
+      "q": "todos",
+      "reage": [
+       "boca_aberta",
+       "espanto",
+       "testa",
+       "riso_preso",
+       "olhos_molhados"
+      ]
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "EITA!",
+       "Não acredito que você falou!",
+       "Olha... corajos<o|a>, hein?"
+      ],
+      "ao": "b",
+      "pose": "chao",
+      "dur": 6,
+      "alto": 1
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "É brincadeira, gente. Mais ou menos.",
+       "Não me arrependo."
+      ],
+      "pose": "chao",
+      "dur": 5,
+      "emo": {
+       "ansiedade": 0.12
+      }
+     },
+     {
+      "d": 1.4,
+      "fim": {
+       "txt": [
+        "Na roda de verdade ou consequência, {b} entregou um alvo na frente de todo mundo",
+        "Brincadeira séria: {b} disse o nome que não levaria para a final"
+       ],
+       "tom": "corajoso",
+       "forca": 0.62
+      }
+     }
+    ],
+    "foge": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Consequência! Troco pra consequência!",
+       "Passo! Prefiro pagar mico."
+      ],
+      "pose": "chao",
+      "dur": 5,
+      "reage": "riso_preso"
+     },
+     {
+      "d": 0.9,
+      "q": "a",
+      "fala": [
+       "Então imita alguém da casa! Agora!",
+       "Galinha! Dá a volta na sala de galinha!"
+      ],
+      "ao": "b",
+      "pose": "chao",
+      "dur": 8
+     },
+     {
+      "d": 1.2,
+      "q": "b",
+      "fala": [
+       "Eu vou me arrepender disso...",
+       "Có, có, có, cocóóó!"
+      ],
+      "pose": "galinha",
+      "dur": 4,
+      "alto": 1
+     },
+     {
+      "d": 0.9,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ],
+      "emo": {
+       "felicidade": 0.1
+      },
+      "efeito": "aplauso"
+     },
+     {
+      "d": 1.6,
+      "q": "c",
+      "fala": [
+       "Dez! Nota dez!",
+       "Isso vai pro ao vivo, com certeza.",
+       "Nunca mais eu olho pra você do mesmo jeito."
+      ],
+      "ao": "b",
+      "pose": "chao",
+      "dur": 3
+     },
+     {
+      "d": 1.4,
+      "fim": {
+       "txt": [
+        "{b} fugiu da pergunta e pagou mico na roda",
+        "Entre a verdade e a galinha, {b} escolheu a galinha"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "SGFE",
+   "cada": 9,
+   "dia": 3,
+   "gente": 6,
+   "se": [
+    "calmo"
+   ],
+   "hora": [
+    15,
+    24.5
+   ]
+  },
+  {
+   "id": "roda_violao",
+   "nome": "Roda de violão",
+   "peso": 1.0,
+   "tom": "carinhoso",
+   "forca": 0.36,
+   "papeis": {
+    "a": {
+     "tr": {
+      "carisma": 0.6,
+      "sensibilidade": 0.6
+     }
+    },
+    "b": {
+     "raio": 14,
+     "tr": {
+      "extroversao": 0.4
+     }
+    },
+    "c": {
+     "raio": 16,
+     "tr": {
+      "humor": 0.5
+     },
+     "opcional": 1
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Essa aqui a minha mãe cantava.",
+       "Peraí que eu lembro de uma.",
+       "Quem sabe canta. Quem não sabe finge."
+      ],
+      "pose": "chao",
+      "objeto": "violao",
+      "dur": 14,
+      "junta": 5,
+      "pose_junta": "chao",
+      "fica": 12
+     },
+     {
+      "d": 2.6,
+      "q": "b",
+      "fala": [
+       "♪ Laiá, laiá, laiááá... ♪",
+       "♪ Oh, oh, oh, saudadeee... ♪"
+      ],
+      "ao": "a",
+      "perto": 1.6,
+      "pose": "cantar",
+      "dur": 5
+     },
+     {
+      "d": 1.6,
+      "q": "todos",
+      "reage": [
+       "sorriso",
+       "mao_peito",
+       "olhos_molhados",
+       "palmas"
+      ],
+      "emo": {
+       "felicidade": 0.08,
+       "saudade": 0.08
+      }
+     },
+     {
+      "d": 1.8,
+      "q": "c",
+      "fala": [
+       "Desafinou, mas com sentimento.",
+       "Toca aquela! Você sabe qual!",
+       "Eu vou chorar. Já tô chorando."
+      ],
+      "ao": "a"
+     },
+     {
+      "d": 2.4,
+      "q": "a",
+      "fala": [
+       "Obrigad[o|a], obrigad[o|a]. Não aceito pedido, só elogio.",
+       "Bonito, né? Que coisa boa."
+      ],
+      "pose": "chao",
+      "objeto": "violao",
+      "dur": 3,
+      "emo": {
+       "felicidade": 0.2,
+       "orgulho": 0.1
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "palmas",
+       "palmas",
+       "sorriso"
+      ],
+      "efeito": "aplauso"
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} puxou o violão, e a casa cantou junto",
+        "Roda de violão com {a}: teve coro e teve choro"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "SGEF",
+   "cada": 8,
+   "se": [
+    "calmo",
+    "seco"
+   ],
+   "hora": [
+    17,
+    25
+   ]
+  },
+  {
+   "id": "travesseiros",
+   "nome": "Guerra de travesseiro",
+   "peso": 1.0,
+   "tom": "engracado",
+   "forca": 0.36,
+   "papeis": {
+    "a": {
+     "tr": {
+      "humor": 1.0,
+      "impulsividade": 0.4
+     }
+    },
+    "b": {
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.8
+      ]
+     ],
+     "tr": {
+      "humor": 0.5
+     }
+    },
+    "c": {
+     "opcional": 1,
+     "tr": {
+      "humor": 0.4,
+      "paciencia": -0.2
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Ei, {b}! Pega!",
+       "Acorda pra vida!"
+      ],
+      "ao": "b",
+      "perto": 1.8,
+      "pose": "arremessar",
+      "dur": 1.0,
+      "mundo": [
+       "marca:travesseiro"
+      ],
+      "efeito": "bumbo"
+     },
+     {
+      "d": 0.8,
+      "q": "b",
+      "fala": [
+       "Ah, é? AH, É?",
+       "Você não fez isso.",
+       "Agora você mexeu com quem não devia!"
+      ],
+      "ao": "a",
+      "alto": 1,
+      "reage": "boca_aberta"
+     },
+     {
+      "d": 0.7,
+      "q": "b",
+      "pose": "arremessar",
+      "dur": 1.0,
+      "ao": "a",
+      "mundo": [
+       "marca:travesseiro"
+      ],
+      "efeito": "bumbo",
+      "rel": {
+       "afinidade": 0.05
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "c",
+      "fala": [
+       "GUERRAAAA!",
+       "Eu também quero!"
+      ],
+      "ao": "a",
+      "pose": "arremessar",
+      "dur": 1.0,
+      "alto": 1,
+      "mundo": [
+       "marca:travesseiro"
+      ],
+      "efeito": "bumbo"
+     },
+     {
+      "d": 0.7,
+      "q": "a",
+      "fala": [
+       "Dois contra um não vale!",
+       "Socorro! Socorro!"
+      ],
+      "pose": "pular",
+      "dur": 2,
+      "alto": 1,
+      "emo": {
+       "euforia": 0.25
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ],
+      "emo": {
+       "felicidade": 0.12
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "b",
+      "fala": [
+       "Trégua! Trégua!",
+       "Entrou pena na minha boca."
+      ],
+      "pose": "rir",
+      "dur": 2.2,
+      "ao": "a",
+      "emo": {
+       "euforia": 0.2
+      }
+     },
+     {
+      "d": 1.2,
+      "fim": {
+       "txt": [
+        "Guerra de travesseiro no quarto: {a} começou, {b} terminou",
+        "Voou travesseiro para todo lado, e ninguém perdeu"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "AB",
+   "cada": 9,
+   "hora": [
+    10,
+    25
+   ]
+  },
+  {
+   "id": "aniversario",
+   "nome": "Festa surpresa",
+   "peso": 0.55,
+   "tom": "generoso",
+   "forca": 0.6,
+   "papeis": {
+    "a": {
+     "jogador": 0,
+     "tr": {
+      "carisma": 0.2
+     },
+     "raio": 30
+    },
+    "b": {
+     "longe": 1,
+     "tr": {
+      "empatia": 0.6,
+      "lideranca": 0.5
+     },
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       1.0
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Shhh! {a} faz aniversário hoje! Todo mundo pra sala, quietinho!",
+       "Gente, é o aniversário d<ele|ela>! Corre, corre!"
+      ],
+      "lugar": {
+       "vai": [
+        "conversar"
+       ],
+       "sala": "J"
+      },
+      "junta": 9,
+      "pose_junta": "palmas",
+      "fica": 12,
+      "alto": 1
+     },
+     {
+      "d": 3.4,
+      "q": "a",
+      "fala": [
+       "Ué. Cadê todo mundo?",
+       "Por que tá esse silêncio?"
+      ],
+      "ao": "b",
+      "perto": 1.8
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "fala": [
+       "SURPRESAAAA!",
+       "PARABÉNS!"
+      ],
+      "alto": 1,
+      "ao": "a",
+      "pose": "pular",
+      "dur": 1.6,
+      "susto": 1,
+      "efeito": "aplauso"
+     },
+     {
+      "d": 0.5,
+      "q": "a",
+      "reage": "boca_aberta",
+      "emo": {
+       "felicidade": 0.5,
+       "saudade": 0.2
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "fala": [
+       "♪ Parabéns pra você, nessa data queridaaa! ♪"
+      ],
+      "reage": [
+       "palmas",
+       "palmas",
+       "sorriso"
+      ]
+     },
+     {
+      "d": 0.2,
+      "q": "b",
+      "fala": [
+       "♪ Parabéns pra você, nessa data queridaaa! ♪"
+      ],
+      "ao": "a",
+      "pose": "cantar",
+      "dur": 3.5,
+      "alto": 1
+     },
+     {
+      "d": 2.6,
+      "q": "a",
+      "fala": [
+       "Eu achei que ninguém sabia...",
+       "Vocês não existem. Eu tô tremendo.",
+       "É o primeiro longe da minha família. Obrigad[o|a]. De verdade."
+      ],
+      "ao": "b",
+      "pose": "chorar",
+      "dur": 2.6,
+      "rel": {
+       "afinidade": 0.12,
+       "intimidade": 0.08
+      }
+     },
+     {
+      "d": 1.8,
+      "q": "b",
+      "ao": "a",
+      "perto": 0.8,
+      "par": "abraco",
+      "dur": 2.6,
+      "rel": {
+       "afinidade": 0.05
+      }
+     },
+     {
+      "d": 2.4,
+      "q": "todos",
+      "reage": [
+       "sorriso",
+       "mao_peito",
+       "palmas",
+       "olhos_molhados"
+      ],
+      "emo": {
+       "felicidade": 0.12
+      }
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "A casa fez festa surpresa para {a}, que chorou de verdade",
+        "{b} organizou a surpresa, e {a} desabou de emoção"
+       ]
+      }
+     }
+    ]
+   },
+   "cada": 26,
+   "uma_vez": 1,
+   "dia": 4,
+   "gente": 6,
+   "se": [
+    "calmo"
+   ],
+   "hora": [
+    14,
+    23
+   ],
+   "salas": "SKJGEAB"
+  },
+  {
+   "id": "treinao",
+   "nome": "Treino coletivo",
+   "peso": 0.9,
+   "tom": "neutro",
+   "forca": 0.26,
+   "papeis": {
+    "a": {
+     "tr": {
+      "competitividade": 0.7,
+      "lideranca": 0.7
+     }
+    },
+    "b": {
+     "tr": {
+      "preguica": 0.9,
+      "humor": 0.4
+     },
+     "raio": 12
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Bora, bora! Vinte polichinelos!",
+       "Quem é que vai treinar comigo?",
+       "Levanta! O corpo agradece!"
+      ],
+      "alto": 1,
+      "pose": "polichinelo",
+      "dur": 9,
+      "junta": 4,
+      "pose_junta": "polichinelo",
+      "fica": 7
+     },
+     {
+      "d": 2.2,
+      "q": "b",
+      "fala": [
+       "Eu tô treinando a mente.",
+       "Me chama quando for alongamento.",
+       "Já corri hoje. Corri de você."
+      ],
+      "ao": "a",
+      "perto": 2.2
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "b",
+       "base": 0.45,
+       "tr": {
+        "flexibilidade": 0.6,
+        "preguica": -0.8,
+        "nec_aprovacao": 0.5
+       }
+      },
+      "sim": "vai",
+      "nao": "nao",
+      "espera": 1.2
+     }
+    ],
+    "vai": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Dez! Só dez e eu te deixo em paz!"
+      ],
+      "ao": "b",
+      "pose": "polichinelo",
+      "dur": 5
+     },
+     {
+      "d": 0.9,
+      "q": "b",
+      "fala": [
+       "Tá! Um... dois... dois e meio...",
+       "Se eu morrer, a culpa é sua!"
+      ],
+      "pose": "polichinelo",
+      "dur": 3.4,
+      "mundo": [
+       "suor:0.6"
+      ],
+      "nec": {
+       "exercicio": 0.3
+      }
+     },
+     {
+      "d": 1.8,
+      "q": "b",
+      "fala": [
+       "Chega. Vi Deus.",
+       "Quantos foram? Três?"
+      ],
+      "pose": "desmaio",
+      "dur": 2.6
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ]
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} botou a casa para treinar, e {b} quase não sobreviveu"
+       ]
+      }
+     }
+    ],
+    "nao": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Depois reclama que perde prova.",
+       "Na hora da prova eu lembro disso, hein?"
+      ],
+      "ao": "b",
+      "relao": {
+       "afinidade": -0.02
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "b",
+      "fala": [
+       "Na hora da prova a gente conversa.",
+       "Eu ganho no cérebro."
+      ],
+      "ao": "a",
+      "pose": "cruzar",
+      "dur": 2
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} chamou todo mundo para o treino; {b} ficou só na torcida"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "GMEF",
+   "cada": 6,
+   "se": [
+    "seco"
+   ],
+   "hora": [
+    7,
+    20
+   ]
+  },
+  {
+   "id": "aula_danca",
+   "nome": "Aula de dança",
+   "peso": 1.0,
+   "tom": "engracado",
+   "forca": 0.3,
+   "papeis": {
+    "a": {
+     "tr": {
+      "extroversao": 0.7,
+      "carisma": 0.4
+     }
+    },
+    "b": {
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.7
+      ],
+      [
+       "a",
+       "atracao",
+       0.4
+      ]
+     ],
+     "tr": {
+      "flexibilidade": 0.3
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Vem cá que eu te ensino.",
+       "Você não sabe dançar isso? Dá a mão."
+      ],
+      "ao": "b",
+      "perto": 0.9
+     },
+     {
+      "d": 1.0,
+      "q": "b",
+      "fala": [
+       "Eu tenho dois pés esquerdos.",
+       "Se eu pisar no seu pé, a culpa é sua."
+      ],
+      "ao": "a"
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Dois pra lá, dois pra cá. Solta o quadril!",
+       "Olha pra mim, não pro chão!"
+      ],
+      "ao": "b",
+      "par": "danca_junto",
+      "dur": 5.5,
+      "rel": {
+       "afinidade": 0.04,
+       "intimidade": 0.05
+      },
+      "relao": {
+       "afinidade": 0.05,
+       "intimidade": 0.05
+      }
+     },
+     {
+      "d": 2.8,
+      "q": "todos",
+      "reage": [
+       "palmas",
+       "riso",
+       "sorriso"
+      ]
+     },
+     {
+      "d": 2.8,
+      "q": "b",
+      "fala": [
+       "Ai! Desculpa!",
+       "Peguei! Olha, peguei!",
+       "Tá vendo? Pisei."
+      ],
+      "ao": "a",
+      "reage": "riso",
+      "emo": {
+       "felicidade": 0.2
+      }
+     },
+     {
+      "d": 1.2,
+      "fim": {
+       "txt": [
+        "{a} deu aula de dança para {b} no meio da casa",
+        "{b} aprendeu dois passos e pisou em três pés"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "SEGFJ",
+   "cada": 7
+  },
+  {
+   "id": "ioga",
+   "nome": "Aula de meditação",
+   "peso": 0.8,
+   "tom": "engracado",
+   "forca": 0.3,
+   "papeis": {
+    "a": {
+     "tr": {
+      "autocontrole": 0.8,
+      "paciencia": 0.6
+     }
+    },
+    "b": {
+     "raio": 14,
+     "tr": {
+      "humor": 1.0,
+      "autocontrole": -0.6
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Senta, fecha o olho, solta o ombro.",
+       "Hoje a gente vai respirar. Só isso."
+      ],
+      "alto": 1,
+      "pose": "meditar",
+      "dur": 11,
+      "junta": 5,
+      "pose_junta": "meditar",
+      "fica": 8
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "ao": "a",
+      "perto": 1.7,
+      "pose": "meditar",
+      "dur": 7
+     },
+     {
+      "d": 1.8,
+      "q": "a",
+      "fala": [
+       "Inspira... segura... solta...",
+       "Deixa o pensamento passar..."
+      ],
+      "pose": "meditar",
+      "dur": 8,
+      "nec": {
+       "calma": 0.3
+      }
+     },
+     {
+      "d": 2.2,
+      "q": "b",
+      "fala": [
+       "Pfff...",
+       "Desculpa. Desculpa. Pode continuar.",
+       "Minha barriga roncou. Foi mal."
+      ],
+      "pose": "chao",
+      "dur": 5,
+      "reage": "riso_preso"
+     },
+     {
+      "d": 1.0,
+      "q": "todos",
+      "reage": [
+       "riso_preso",
+       "riso",
+       "riso",
+       "suspira"
+      ]
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Eu tô vendo quem é, hein?",
+       "Era pra acalmar, gente..."
+      ],
+      "ao": "b",
+      "pose": "chao",
+      "dur": 3,
+      "reage": "riso_preso"
+     },
+     {
+      "d": 1.2,
+      "q": "b",
+      "fala": [
+       "Hahaha! Não dá! Não dá!"
+      ],
+      "pose": "rir",
+      "dur": 2.4,
+      "alto": 1
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} tentou guiar uma meditação; {b} teve ataque de riso",
+        "Durou um minuto e meio a paz de {a}"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "GEPM",
+   "cada": 11,
+   "se": [
+    "seco",
+    "calmo"
+   ],
+   "hora": [
+    7,
+    19
+   ]
+  },
+  {
+   "id": "estrelas",
+   "nome": "Deitados na grama",
+   "peso": 1.0,
+   "tom": "carinhoso",
+   "forca": 0.32,
+   "papeis": {
+    "a": {
+     "tr": {
+      "sensibilidade": 0.8,
+      "romantismo": 0.5
+     },
+     "emo": {
+      "saudade": 0.5
+     }
+    },
+    "b": {
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.8
+      ],
+      [
+       "a",
+       "atracao",
+       0.6
+      ]
+     ],
+     "raio": 16
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Olha esse céu...",
+       "Faz tempo que eu não parava pra olhar pra cima."
+      ],
+      "lugar": {
+       "vai": [
+        "conversar"
+       ],
+       "sala": "G"
+      },
+      "pose": "desmaio",
+      "dur": 14
+     },
+     {
+      "d": 3.0,
+      "q": "b",
+      "fala": [
+       "Tem lugar aí?",
+       "Posso deitar aqui?"
+      ],
+      "ao": "a",
+      "perto": 0.95
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "pose": "desmaio",
+      "dur": 9,
+      "ao": "a"
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Será que lá fora tá todo mundo olhando a mesma lua?",
+       "Minha avó dizia que estrela é gente que foi embora.",
+       "Aqui dentro a gente esquece que o mundo é grande."
+      ],
+      "pose": "desmaio",
+      "dur": 7,
+      "rel": {
+       "intimidade": 0.06
+      }
+     },
+     {
+      "d": 2.4,
+      "q": "b",
+      "fala": [
+       "Você fica diferente quando não tá jogando.",
+       "Se eu sair daqui, é disso que eu vou lembrar.",
+       "Fica quiet<o|a> e escuta. Tem grilo."
+      ],
+      "pose": "desmaio",
+      "dur": 5,
+      "rel": {
+       "intimidade": 0.07,
+       "afinidade": 0.05
+      },
+      "emo": {
+       "felicidade": 0.15
+      }
+     },
+     {
+      "d": 3.0,
+      "fim": {
+       "txt": [
+        "{a} e {b} ficaram na grama olhando o céu",
+        "Noite calma: {a} e {b}, a grama e as estrelas"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "GEPFS",
+   "cada": 8,
+   "se": [
+    "noite",
+    "seco",
+    "calmo"
+   ],
+   "gente": 4
+  },
+  {
+   "id": "saudade_mesa",
+   "nome": "Saudade de casa",
+   "peso": 1.0,
+   "tom": "triste",
+   "forca": 0.46,
+   "papeis": {
+    "a": {
+     "min_emo": [
+      "saudade",
+      0.25
+     ],
+     "emo": {
+      "saudade": 1.0
+     },
+     "tr": {
+      "vulnerabilidade": 0.5
+     }
+    },
+    "b": {
+     "raio": 14,
+     "tr": {
+      "empatia": 1.0
+     },
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.6
+      ]
+     ]
+    },
+    "c": {
+     "raio": 16,
+     "tr": {
+      "sensibilidade": 0.6
+     },
+     "opcional": 1
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Hoje a minha filha faria a apresentação da escola.",
+       "Lá em casa, essa hora, a mesa tá posta.",
+       "Eu queria só ouvir a voz da minha mãe. Só um minuto."
+      ],
+      "emo": {
+       "tristeza": 0.2
+      }
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "fala": [
+       "Vem cá.",
+       "Conta dela. Como ela é?",
+       "Eles tão te vendo. E tão orgulhosos."
+      ],
+      "ao": "a",
+      "perto": 0.85
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "pose": "chorar",
+      "dur": 5,
+      "ao": "b",
+      "emo": {
+       "tristeza": 0.15
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "b",
+      "ao": "a",
+      "par": "consolar",
+      "dur": 4.5,
+      "rel": {
+       "intimidade": 0.05,
+       "afinidade": 0.05
+      },
+      "relao": {
+       "intimidade": 0.09,
+       "afinidade": 0.08,
+       "confianca": 0.06
+      }
+     },
+     {
+      "d": 1.6,
+      "q": "c",
+      "fala": [
+       "Para que eu choro também...",
+       "Já foi. Tô chorando."
+      ],
+      "ao": "a",
+      "perto": 1.3,
+      "reage": "olhos_molhados",
+      "emo": {
+       "saudade": 0.2
+      }
+     },
+     {
+      "d": 1.4,
+      "q": "todos",
+      "reage": [
+       "olhos_molhados",
+       "mao_peito",
+       "suspira"
+      ],
+      "emo": {
+       "saudade": 0.06
+      }
+     },
+     {
+      "d": 2.0,
+      "q": "a",
+      "fala": [
+       "Obrigad[o|a]. Precisava botar pra fora.",
+       "Que bobagem... passou."
+      ],
+      "ao": "b",
+      "emo": {
+       "alivio": 0.35
+      }
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} desabou de saudade, e {b} não saiu do lado",
+        "Saudade bateu forte em {a} hoje"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "SJKGEAB",
+   "cada": 5,
+   "dia": 5
+  },
+  {
+   "id": "choro_escondido",
+   "nome": "Choro escondido",
+   "peso": 1.1,
+   "tom": "triste",
+   "forca": 0.44,
+   "papeis": {
+    "a": {
+     "min_emo": [
+      "tristeza",
+      0.3
+     ],
+     "emo": {
+      "tristeza": 1.0,
+      "solidao": 0.7
+     }
+    },
+    "b": {
+     "longe": 1,
+     "raio": 60,
+     "tr": {
+      "empatia": 0.9,
+      "leitura_social": 0.6
+     },
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.5
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "lugar": {
+       "vai": [
+        "conversar"
+       ],
+       "sala": "V"
+      },
+      "pose": "cruzar"
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "pose": "chorar",
+      "dur": 9,
+      "emo": {
+       "solidao": 0.05
+      }
+     },
+     {
+      "d": 3.4,
+      "q": "b",
+      "fala": [
+       "{a}? Tava te procurando.",
+       "Ei... o que aconteceu?",
+       "Achei que tinha ouvido alguém aqui."
+      ],
+      "ao": "a",
+      "perto": 1.0
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "a",
+       "base": 0.55,
+       "tr": {
+        "vulnerabilidade": 0.9,
+        "orgulho": -0.7
+       },
+       "rel": [
+        [
+         "b",
+         "confianca",
+         0.7
+        ]
+       ]
+      },
+      "sim": "abre",
+      "nao": "fecha",
+      "espera": 1.3
+     }
+    ],
+    "abre": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Cansei de fingir que tá tudo bem.",
+       "Ninguém me escolhe pra nada. Nunca.",
+       "Eu achei que aguentava mais."
+      ],
+      "ao": "b",
+      "pose": "chorar",
+      "dur": 4,
+      "rel": {
+       "intimidade": 0.1,
+       "confianca": 0.08
+      }
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "ao": "a",
+      "par": "abraco",
+      "dur": 4.0
+     },
+     {
+      "d": 1.0,
+      "q": "b",
+      "fala": [
+       "Você não precisa ser forte o tempo todo.",
+       "Chora. Eu fico aqui."
+      ],
+      "ao": "a"
+     },
+     {
+      "d": 2.8,
+      "q": "a",
+      "fala": [
+       "Não conta pra ninguém, tá?",
+       "Obrigad[o|a] por ter vindo."
+      ],
+      "ao": "b",
+      "emo": {
+       "alivio": 0.35
+      }
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{b} encontrou {a} chorando escondid<o|a> e ficou",
+        "{a} se escondeu para chorar; {b} achou"
+       ],
+       "tom": "carinhoso"
+      }
+     }
+    ],
+    "fecha": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Tá tudo bem. É alergia.",
+       "Me deixa um pouco, por favor.",
+       "Não é nada. Pode ir."
+      ],
+      "ao": "b",
+      "pose": "cruzar",
+      "dur": 3,
+      "reage": "desvia"
+     },
+     {
+      "d": 1.3,
+      "q": "b",
+      "fala": [
+       "Tá. Mas eu tô ali, se quiser.",
+       "Alergia. Tá bom."
+      ],
+      "ao": "a",
+      "relao": {
+       "afinidade": 0.03
+      }
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} chorou escondid[o|a] e disse que era alergia"
+       ]
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "b",
+      "sai": 1
+     }
+    ]
+   },
+   "cada": 5,
+   "dia": 4
+  },
+  {
+   "id": "cabelo",
+   "nome": "Salão improvisado",
+   "peso": 0.9,
+   "tom": "carinhoso",
+   "forca": 0.22,
+   "papeis": {
+    "a": {
+     "tr": {
+      "vaidade": 0.7,
+      "empatia": 0.3
+     }
+    },
+    "b": {
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.9
+      ],
+      [
+       "a",
+       "intimidade",
+       0.5
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Deixa eu mexer nesse cabelo.",
+       "Vem cá que eu dou um jeito nisso."
+      ],
+      "ao": "b",
+      "perto": 0.9
+     },
+     {
+      "d": 1.0,
+      "q": "b",
+      "fala": [
+       "Pode, mas não corta!",
+       "Você sabe o que tá fazendo?"
+      ],
+      "ao": "a"
+     },
+     {
+      "d": 0.8,
+      "q": "a",
+      "ao": "b",
+      "par": "cafune",
+      "dur": 5.0,
+      "rel": {
+       "intimidade": 0.04,
+       "afinidade": 0.03
+      },
+      "relao": {
+       "intimidade": 0.05,
+       "afinidade": 0.05
+      }
+     },
+     {
+      "d": 2.0,
+      "q": "b",
+      "fala": [
+       "Que delícia... pode continuar até o fim do programa.",
+       "Tô quase dormindo em pé."
+      ],
+      "ao": "a",
+      "emo": {
+       "felicidade": 0.18
+      },
+      "nec": {
+       "afeto": 0.25
+      }
+     },
+     {
+      "d": 2.6,
+      "q": "a",
+      "fala": [
+       "Pronto. Tá capa de revista.",
+       "Agora sim, pode ir pro ao vivo."
+      ],
+      "ao": "b"
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} arrumou o cabelo de {b}, e virou papo de salão"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "ABWSE",
+   "cada": 5,
+   "hora": [
+    8,
+    24
+   ]
+  },
+  {
+   "id": "louca",
+   "nome": "Quem deixou essa pia assim?",
+   "peso": 1.4,
+   "tom": "irritante",
+   "forca": 0.46,
+   "papeis": {
+    "a": {
+     "tr": {
+      "organizacao": 1.0,
+      "paciencia": -0.7,
+      "sinceridade": 0.4
+     }
+    },
+    "b": {
+     "tr": {
+      "organizacao": -0.9
+     },
+     "longe": 1,
+     "raio": 14
+    },
+    "c": {
+     "tr": {
+      "evita_conflito": 0.6,
+      "trabalho_grupo": 0.6
+     },
+     "longe": 1,
+     "raio": 14,
+     "opcional": 1
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Quem foi que deixou essa pia assim?",
+       "Reunião de louça! Agora!",
+       "Eu não sou empregad[o|a] de ninguém aqui, não!"
+      ],
+      "alto": 1,
+      "efeito": "panela",
+      "emo": {
+       "raiva": 0.2,
+       "frustracao": 0.2
+      },
+      "junta": 4,
+      "fica": 7
+     },
+     {
+      "d": 1.0,
+      "q": "todos",
+      "reage": [
+       "revira_olhos",
+       "nega",
+       "suspira",
+       "bufa",
+       "desvia",
+       "testa"
+      ]
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "Ih, começou.",
+       "Eu lavei ontem.",
+       "Não olha pra mim."
+      ],
+      "ao": "a",
+      "perto": 1.8,
+      "pose": "cruzar",
+      "dur": 3
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Ontem? Você nunca encostou nessa esponja!",
+       "Engraçado que na hora de comer todo mundo aparece."
+      ],
+      "ao": "b",
+      "pose": "discutir",
+      "dur": 3,
+      "alto": 1,
+      "rel": {
+       "ressentimento": 0.05
+      }
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "b",
+       "base": 0.4,
+       "tr": {
+        "reconhece_erro": 0.8,
+        "evita_conflito": 0.6,
+        "orgulho": -0.6,
+        "agressividade": -0.5
+       }
+      },
+      "sim": "lava",
+      "nao": "briga",
+      "espera": 0.6
+     }
+    ],
+    "lava": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Tá certo. Hoje é minha.",
+       "Desculpa. Eu lavo, vai."
+      ],
+      "ao": "a",
+      "reage": "suspira",
+      "relao": {
+       "respeito": 0.05,
+       "ressentimento": -0.04
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Obrigad[o|a]. Era só isso.",
+       "Milagre em rede nacional."
+      ],
+      "ao": "b"
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{a} cobrou a louça, e {b} assumiu a pia"
+       ],
+       "tom": "corajoso",
+       "forca": 0.3
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "b",
+      "acao": "faxina"
+     }
+    ],
+    "briga": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Quem te elegeu fiscal?",
+       "Fala direito comigo!",
+       "Todo dia é esse sermão. Cansou."
+      ],
+      "ao": "a",
+      "alto": 1,
+      "pose": "discutir",
+      "dur": 2.6,
+      "rel": {
+       "ressentimento": 0.06,
+       "rivalidade": 0.04
+      },
+      "emo": {
+       "raiva": 0.2
+      }
+     },
+     {
+      "d": 1.2,
+      "q": "c",
+      "fala": [
+       "Gente, gente. Eu lavo. Pronto.",
+       "Para, para. É uma panela, não é a final."
+      ],
+      "ao": "a",
+      "perto": 1.6,
+      "tom": "generoso"
+     },
+     {
+      "d": 1.2,
+      "q": "todos",
+      "reage": [
+       "testa",
+       "nega",
+       "revira_olhos"
+      ]
+     },
+     {
+      "d": 0.9,
+      "fim": {
+       "txt": [
+        "A pia suja virou bate-boca entre {a} e {b}",
+        "Louça suja se lava em casa: {a} contra {b}"
+       ],
+       "tom": "agressivo"
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "a",
+      "ao": "b",
+      "inter": "cobrar_louca",
+      "ok": 0
+     }
+    ]
+   },
+   "salas": "KJS",
+   "cada": 5,
+   "se": [
+    "suja"
+   ],
+   "gente": 5,
+   "hora": [
+    8,
+    24
+   ]
+  },
+  {
+   "id": "pudim",
+   "nome": "Quem comeu?",
+   "peso": 1.0,
+   "tom": "irritante",
+   "forca": 0.48,
+   "papeis": {
+    "a": {
+     "tr": {
+      "agressividade": 0.4,
+      "organizacao": 0.4
+     },
+     "emo": {
+      "frustracao": 0.4
+     }
+    },
+    "b": {
+     "rel": [
+      [
+       "a",
+       "ressentimento",
+       0.3
+      ]
+     ],
+     "longe": 1,
+     "raio": 14
+    },
+    "c": {
+     "tr": {
+      "honestidade": -0.8,
+      "humor": 0.5
+     },
+     "longe": 1,
+     "raio": 14
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Quem comeu o MEU pudim?",
+       "Tinha nome. NOME! No pote!",
+       "Eu guardei um pedaço de bolo aqui. Cadê?"
+      ],
+      "alto": 1,
+      "pose": "discutir",
+      "dur": 2.4,
+      "junta": 4,
+      "fica": 8,
+      "emo": {
+       "raiva": 0.2
+      }
+     },
+     {
+      "d": 1.2,
+      "q": "c",
+      "reage": "engole",
+      "emo": {
+       "culpa": 0.2
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Foi você, {b}?",
+       "{b}, olha pra mim. Foi você."
+      ],
+      "ao": "b",
+      "perto": 1.5
+     },
+     {
+      "d": 1.2,
+      "q": "b",
+      "fala": [
+       "Eu? Nem gosto de doce!",
+       "Tá me acusando de quê?",
+       "Prova. Prova que fui eu."
+      ],
+      "ao": "a",
+      "reage": "boca_aberta",
+      "rel": {
+       "ressentimento": 0.05,
+       "confianca": -0.04
+      }
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "c",
+       "base": 0.35,
+       "tr": {
+        "honestidade": 1.0,
+        "reconhece_erro": 0.6,
+        "medo_rejeicao": -0.3
+       }
+      },
+      "sim": "confessa",
+      "nao": "cala",
+      "espera": 1.4
+     }
+    ],
+    "confessa": [
+     {
+      "d": 0,
+      "q": "c",
+      "fala": [
+       "Fui eu. Foi de madrugada. Eu tava com fome.",
+       "Tá bom! Fui eu! Tava uma delícia!"
+      ],
+      "ao": "a",
+      "perto": 1.7,
+      "pose": "ouvir",
+      "emo": {
+       "vergonha": 0.2,
+       "alivio": 0.15
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "boca_aberta",
+       "espanto",
+       "testa",
+       "riso_preso",
+       "olhos_molhados",
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ]
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Você ficou ouvindo eu acusar <o|a> outr<o|a>?!",
+       "Eu não tô com raiva. Tô decepcionad[o|a]."
+      ],
+      "ao": "c",
+      "rel": {
+       "confianca": -0.05,
+       "respeito": 0.02
+      }
+     },
+     {
+      "d": 1.2,
+      "q": "b",
+      "fala": [
+       "E o meu pedido de desculpa?",
+       "Tô esperando, viu?"
+      ],
+      "ao": "a"
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Desculpa, {b}. Foi mal.",
+       "Tá, tá. Errei."
+      ],
+      "ao": "b",
+      "relao": {
+       "ressentimento": -0.04
+      }
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{c} confessou o crime do pudim depois de {a} acusar {b}",
+        "Mistério da geladeira resolvido: foi {c}"
+       ],
+       "tom": "engracado"
+      }
+     }
+    ],
+    "cala": [
+     {
+      "d": 0,
+      "q": "c",
+      "fala": [
+       "Nossa, que absurdo fazerem isso.",
+       "Quem faz uma coisa dessas, né?"
+      ],
+      "ao": "a",
+      "reage": "coca_nuca"
+     },
+     {
+      "d": 1.2,
+      "q": "a",
+      "fala": [
+       "Eu vou descobrir. Podem ter certeza.",
+       "Daqui a pouco a edição mostra, e eu vou rir."
+      ],
+      "alto": 1,
+      "rel": {
+       "afinidade": 0.0
+      }
+     },
+     {
+      "d": 0.9,
+      "q": "todos",
+      "reage": [
+       "duvida",
+       "riso_preso",
+       "desvia"
+      ]
+     },
+     {
+      "d": 0.9,
+      "fim": {
+       "txt": [
+        "{a} acusou {b} de comer o pudim; quem comeu foi {c}, e ficou quiet[o|a]",
+        "O público sabe quem comeu o pudim. {a} não sabe"
+       ],
+       "forca": 0.55
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "a",
+      "ao": "b",
+      "inter": "acusar",
+      "ok": 0
+     }
+    ]
+   },
+   "salas": "KJS",
+   "cada": 10,
+   "dia": 3,
+   "gente": 6
+  },
+  {
+   "id": "ar",
+   "nome": "Guerra do ar-condicionado",
+   "peso": 1.0,
+   "tom": "irritante",
+   "forca": 0.3,
+   "papeis": {
+    "a": {
+     "tr": {
+      "paciencia": -0.4
+     }
+    },
+    "b": {
+     "tr": {
+      "flexibilidade": -0.7,
+      "orgulho": 0.4
+     }
+    },
+    "c": {
+     "opcional": 1,
+     "tr": {
+      "humor": 0.7
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Quem desligou o ar?",
+       "Tá um forno isso aqui. Eu vou ligar."
+      ],
+      "ao": "b"
+     },
+     {
+      "d": 1.2,
+      "q": "b",
+      "fala": [
+       "Eu. Tô com frio.",
+       "Se ligar, eu desligo de novo."
+      ],
+      "ao": "a",
+      "perto": 1.6
+     },
+     {
+      "d": 1.2,
+      "q": "a",
+      "fala": [
+       "Então põe um casaco! Eu não posso tirar a pele!",
+       "Vinte e três graus. É o mínimo."
+      ],
+      "ao": "b",
+      "pose": "discutir",
+      "dur": 2
+     },
+     {
+      "d": 1.0,
+      "q": "c",
+      "fala": [
+       "Eu voto por abrir a janela e acabar com o casamento de vocês.",
+       "Isso dura até a final, já vi."
+      ],
+      "ao": "a",
+      "reage": "riso_preso",
+      "tom": "engracado"
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "b",
+       "base": 0.45,
+       "tr": {
+        "flexibilidade": 0.9,
+        "paciencia": 0.5
+       },
+       "rel": [
+        [
+         "a",
+         "afinidade",
+         0.6
+        ]
+       ]
+      },
+      "sim": "acordo",
+      "nao": "birra",
+      "espera": 0.6
+     }
+    ],
+    "acordo": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Tá. Uma hora ligado, uma desligado.",
+       "Liga, então. Mas eu durmo com a sua coberta."
+      ],
+      "ao": "a",
+      "relao": {
+       "afinidade": 0.04
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Fechado.",
+       "Negócio."
+      ],
+      "ao": "b",
+      "par": "aperto_mao",
+      "dur": 2.0
+     },
+     {
+      "d": 1.6,
+      "fim": {
+       "txt": [
+        "{a} e {b} assinaram a paz do ar-condicionado"
+       ],
+       "tom": "engracado",
+       "forca": 0.2
+      }
+     }
+    ],
+    "birra": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Não. E acabou.",
+       "Quer calor humano? Se vira."
+      ],
+      "ao": "a",
+      "pose": "cruzar",
+      "dur": 3,
+      "rel": {
+       "ressentimento": 0.04
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Inacreditável.",
+       "É por isso que ninguém te aguenta."
+      ],
+      "ao": "b",
+      "rel": {
+       "ressentimento": 0.06
+      },
+      "reage": "bufa"
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "O ar-condicionado dividiu o quarto: {a} no calor, {b} no frio"
+       ]
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "a",
+      "sai": 1
+     }
+    ]
+   },
+   "salas": "ABS",
+   "cada": 6
+  },
+  {
+   "id": "banheiro_fila",
+   "nome": "Fila do banheiro",
+   "peso": 1.1,
+   "tom": "irritante",
+   "forca": 0.24,
+   "papeis": {
+    "a": {
+     "est": "banho",
+     "tr": {
+      "vaidade": 0.6
+     }
+    },
+    "b": {
+     "longe": 1,
+     "raio": 40,
+     "tr": {
+      "paciencia": -0.7
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Tem gente aí há quarenta minutos!",
+       "Ô de casa! Vai morar aí?"
+      ],
+      "lugar": {
+       "vai": [
+        "conversar"
+       ],
+       "sala": "W"
+      },
+      "alto": 1
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "Tem mais gente que toma banho nessa casa!",
+       "A água é de todo mundo, viu?"
+      ],
+      "alto": 1,
+      "efeito": "porta",
+      "pose": "cruzar",
+      "dur": 4
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Já vai! Tô tirando o creme!",
+       "Cinco minutinhos!",
+       "Beleza leva tempo!"
+      ],
+      "alto": 1,
+      "fala_so": 1
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "Você falou cinco minutos faz vinte!",
+       "Eu vou tomar banho de mangueira."
+      ],
+      "alto": 1,
+      "pose": "cruzar",
+      "dur": 2,
+      "emo": {
+       "frustracao": 0.15
+      },
+      "rel": {
+       "ressentimento": 0.02
+      },
+      "ao": "a"
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "riso_preso",
+       "revira_olhos",
+       "concorda"
+      ]
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{a} trancou o banheiro, e {b} perdeu a paciência na porta"
+       ]
+      }
+     }
+    ]
+   },
+   "cada": 4,
+   "gente": 7,
+   "hora": [
+    7,
+    23
+   ]
+  },
+  {
+   "id": "imitacao",
+   "nome": "Imitação pega no pulo",
+   "peso": 1.0,
+   "tom": "engracado",
+   "forca": 0.46,
+   "papeis": {
+    "a": {
+     "tr": {
+      "humor": 1.0,
+      "nec_atencao": 0.4
+     }
+    },
+    "b": {
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.6
+      ]
+     ]
+    },
+    "c": {
+     "longe": 1,
+     "raio": 40,
+     "tr": {
+      "orgulho": 0.3
+     },
+     "rel": [
+      [
+       "a",
+       "ressentimento",
+       0.3
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Olha, olha: quem sou eu?",
+       "Adivinha quem é."
+      ],
+      "ao": "b",
+      "perto": 1.8,
+      "junta": 3,
+      "fica": 8
+     },
+     {
+      "d": 1.2,
+      "q": "a",
+      "fala": [
+       "\"Eu sou uma pessoa muito transparente, gente.\"",
+       "\"Eu não falo pelas costas. Nunca!\"",
+       "\"No meu jogo mando eu!\""
+      ],
+      "pose": "discursar",
+      "dur": 4,
+      "alto": 1
+     },
+     {
+      "d": 0.9,
+      "q": "b",
+      "fala": [
+       "Hahaha! É igualzinho <ao|à> {c}!",
+       "Faz o andar! Faz o andar!"
+      ],
+      "pose": "rir",
+      "dur": 3,
+      "alto": 1
+     },
+     {
+      "d": 1.0,
+      "q": "c",
+      "ao": "a",
+      "perto": 2.2,
+      "pose": "cruzar",
+      "dur": 6
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "reage": "boca_aberta",
+      "ao": "c"
+     },
+     {
+      "d": 0.7,
+      "q": "c",
+      "fala": [
+       "Continua. Tá ótimo.",
+       "Não para por minha causa, não."
+      ],
+      "ao": "a",
+      "pose": "cruzar",
+      "dur": 4
+     },
+     {
+      "d": 0.6,
+      "q": "a",
+      "reage": "engole",
+      "emo": {
+       "vergonha": 0.35
+      },
+      "ao": "c",
+      "pose": "em_pe"
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "c",
+       "base": 0.5,
+       "tr": {
+        "humor": 1.0,
+        "orgulho": -0.8
+       },
+       "rel": [
+        [
+         "a",
+         "afinidade",
+         0.6
+        ]
+       ]
+      },
+      "sim": "ri",
+      "nao": "fecha",
+      "espera": 1.4
+     }
+    ],
+    "ri": [
+     {
+      "d": 0,
+      "q": "c",
+      "fala": [
+       "Faltou a mão na cintura. Assim, ó.",
+       "Hahaha! Eu falo assim mesmo?"
+      ],
+      "ao": "a",
+      "pose": "pose",
+      "dur": 2.6,
+      "alto": 1,
+      "rel": {
+       "afinidade": 0.05
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ],
+      "emo": {
+       "felicidade": 0.08
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Eu amo você, sabia?",
+       "Meu coração parou agora."
+      ],
+      "ao": "c",
+      "reage": "testa",
+      "rel": {
+       "afinidade": 0.06,
+       "respeito": 0.04
+      }
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{c} flagrou {a} fazendo sua imitação e ensinou o gesto certo"
+       ]
+      }
+     }
+    ],
+    "fecha": [
+     {
+      "d": 0,
+      "q": "c",
+      "fala": [
+       "Engraçadíssimo.",
+       "Na minha frente você não faz, né?",
+       "Anotado."
+      ],
+      "ao": "a",
+      "rel": {
+       "ressentimento": 0.1,
+       "afinidade": -0.08
+      },
+      "emo": {
+       "raiva": 0.2,
+       "vergonha": 0.15
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Era brincadeira...",
+       "Não é o que parece."
+      ],
+      "ao": "c",
+      "reage": "coca_nuca"
+     },
+     {
+      "d": 0.6,
+      "q": "todos",
+      "reage": [
+       "desvia",
+       "testa",
+       "riso_preso"
+      ]
+     },
+     {
+      "d": 0.9,
+      "fim": {
+       "txt": [
+        "{a} imitava {c} para a plateia quando {c} entrou"
+       ],
+       "tom": "irritante",
+       "forca": 0.55
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "c",
+      "sai": 1
+     }
+    ]
+   },
+   "salas": "SKJGEAB",
+   "cada": 8,
+   "dia": 3,
+   "gente": 5
+  },
+  {
+   "id": "grupinho",
+   "nome": "Quando a porta abre",
+   "peso": 1.4,
+   "tom": "estranho",
+   "forca": 0.44,
+   "papeis": {
+    "a": {
+     "tr": {
+      "int_estrategica": 0.8
+     }
+    },
+    "b": {
+     "rel": [
+      [
+       "a",
+       "confianca",
+       0.9
+      ]
+     ],
+     "raio": 7
+    },
+    "c": {
+     "longe": 1,
+     "raio": 40,
+     "rel": [
+      [
+       "a",
+       "confianca",
+       -0.4
+      ]
+     ],
+     "tr": {
+      "leitura_social": 0.4
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Fala baixo. O nome é {alvo}.",
+       "Fecha com a gente e ninguém precisa saber."
+      ],
+      "ao": "b",
+      "perto": 0.9,
+      "mundo": [
+       "voto"
+      ]
+     },
+     {
+      "d": 0.8,
+      "q": "a",
+      "ao": "b",
+      "par": "sussurrar",
+      "dur": 3.4
+     },
+     {
+      "d": 2.0,
+      "q": "c",
+      "ao": "a",
+      "perto": 2.4
+     },
+     {
+      "d": 1.2,
+      "q": "b",
+      "fala": [
+       "...e aí eu falei pra minha mãe que o bolo queimou.",
+       "...então, o segredo do feijão é a folha de louro.",
+       "Nossa, que calor hoje, né?"
+      ],
+      "ao": "a",
+      "alto": 1,
+      "reage": "coca_nuca"
+     },
+     {
+      "d": 1.0,
+      "q": "c",
+      "fala": [
+       "Interrompi alguma coisa?",
+       "Podem continuar. Do bolo, né?",
+       "Engraçado: toda vez que eu entro, o assunto acaba."
+      ],
+      "ao": "a",
+      "reage": "duvida",
+      "rel": {
+       "confianca": -0.07
+      },
+      "emo": {
+       "desconfianca": 0.3
+      }
+     },
+     {
+      "d": 1.2,
+      "q": "a",
+      "fala": [
+       "Imagina! Senta aí.",
+       "Que isso. A gente já tava saindo."
+      ],
+      "ao": "c",
+      "reage": "sorriso_torto"
+     },
+     {
+      "d": 1.2,
+      "q": "c",
+      "fala": [
+       "Aham.",
+       "Sei."
+      ],
+      "ao": "b",
+      "rel": {
+       "confianca": -0.05
+      }
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{c} entrou, e a conversa de {a} e {b} virou receita de bolo",
+        "Silêncio suspeito: {a} e {b} mudaram de assunto quando {c} chegou"
+       ],
+       "tom": "irritante"
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "c",
+      "sai": 1
+     }
+    ]
+   },
+   "salas": "ABDVKE",
+   "cada": 4,
+   "dia": 4,
+   "gente": 5
+  },
+  {
+   "id": "mesma_porta",
+   "nome": "Sozinhos na cozinha",
+   "peso": 1.0,
+   "tom": "estranho",
+   "forca": 0.3,
+   "papeis": {
+    "a": {
+     "tr": {
+      "orgulho": 0.3
+     }
+    },
+    "b": {
+     "rel": [
+      [
+       "a",
+       "ressentimento",
+       1.2
+      ],
+      [
+       "a",
+       "rivalidade",
+       0.6
+      ],
+      [
+       "a",
+       "afinidade",
+       -0.5
+      ]
+     ],
+     "longe": 1,
+     "raio": 25
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "b",
+      "ao": "a",
+      "perto": 1.0
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Pode passar.",
+       "Vai você."
+      ],
+      "ao": "b",
+      "reage": "desvia"
+     },
+     {
+      "d": 1.1,
+      "q": "b",
+      "fala": [
+       "Não, pode ir.",
+       "Você chegou primeiro."
+      ],
+      "ao": "a",
+      "reage": "desvia"
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "...",
+       "Tá quente hoje, né?"
+      ],
+      "ao": "b",
+      "reage": "suspira"
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "b",
+       "base": 0.4,
+       "tr": {
+        "perdao": 0.8,
+        "humor": 0.6,
+        "orgulho": -0.7
+       },
+       "rel": [
+        [
+         "a",
+         "ressentimento",
+         -0.6
+        ]
+       ]
+      },
+      "sim": "quebra",
+      "nao": "gela",
+      "espera": 1.4
+     }
+    ],
+    "quebra": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "A gente é ridículo, né?",
+       "Até quando isso, hein?"
+      ],
+      "ao": "a",
+      "reage": "riso_preso",
+      "rel": {
+       "ressentimento": -0.08,
+       "afinidade": 0.05
+      }
+     },
+     {
+      "d": 1.1,
+      "q": "a",
+      "fala": [
+       "Muito. Muito ridículo.",
+       "Eu nem lembro mais como começou."
+      ],
+      "ao": "b",
+      "reage": "riso",
+      "rel": {
+       "ressentimento": -0.08,
+       "afinidade": 0.05
+      }
+     },
+     {
+      "d": 0.9,
+      "fim": {
+       "txt": [
+        "{a} e {b} quebraram o gelo na cozinha"
+       ],
+       "tom": "carinhoso",
+       "forca": 0.42
+      }
+     }
+    ],
+    "gela": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Hum.",
+       "Com licença."
+      ],
+      "reage": "revira_olhos"
+     },
+     {
+      "d": 0.9,
+      "q": "a",
+      "reage": "bufa",
+      "emo": {
+       "frustracao": 0.12
+      }
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "Dava para cortar o clima com faca: {a} e {b} na mesma cozinha"
+       ]
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "b",
+      "sai": 1
+     }
+    ]
+   },
+   "salas": "KDWV",
+   "cada": 6,
+   "dia": 4
+  },
+  {
+   "id": "nome_errado",
+   "nome": "Nome errado",
+   "peso": 0.6,
+   "tom": "irritante",
+   "forca": 0.62,
+   "papeis": {
+    "a": {
+     "comprometido": 1,
+     "jogador": 0
+    },
+    "b": {
+     "par": "a",
+     "longe": 1,
+     "raio": 14,
+     "est": ""
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Amor, pega ali pra mim, {alvo}? Quer dizer...",
+       "Tô indo, {alvo}. Ai."
+      ],
+      "ao": "b",
+      "perto": 1.0,
+      "reage": "boca_aberta",
+      "emo": {
+       "vergonha": 0.4,
+       "medo": 0.15
+      }
+     },
+     {
+      "d": 0.9,
+      "q": "b",
+      "fala": [
+       "Do que você me chamou?",
+       "Repete."
+      ],
+      "ao": "a",
+      "alto": 1,
+      "pose": "cruzar",
+      "dur": 3,
+      "emo": {
+       "raiva": 0.3
+      },
+      "rel": {
+       "confianca": -0.08
+      }
+     },
+     {
+      "d": 0.6,
+      "q": "todos",
+      "reage": [
+       "boca_aberta",
+       "espanto",
+       "testa",
+       "riso_preso",
+       "olhos_molhados"
+      ]
+     },
+     {
+      "d": 1.2,
+      "q": "a",
+      "fala": [
+       "Foi sem querer! A gente tava falando disso agora há pouco!",
+       "Eu troco nome de todo mundo, você sabe!"
+      ],
+      "ao": "b",
+      "reage": "coca_nuca"
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "b",
+       "base": 0.35,
+       "tr": {
+        "humor": 0.8,
+        "ciume": -1.0,
+        "autoconfianca": 0.6
+       }
+      },
+      "sim": "ri",
+      "nao": "sai",
+      "espera": 1.2
+     }
+    ],
+    "ri": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Dorme no sofá hoje, seu besta.",
+       "Eu devia te trocar também."
+      ],
+      "ao": "a",
+      "reage": "riso_preso"
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ]
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{a} trocou o nome de {b} e escapou por pouco"
+       ],
+       "tom": "engracado",
+       "forca": 0.45
+      }
+     }
+    ],
+    "sai": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Fica com {alvo}, então.",
+       "Não fala comigo hoje."
+      ],
+      "ao": "a",
+      "alto": 1,
+      "rel": {
+       "ciume": 0.15,
+       "ressentimento": 0.1,
+       "afinidade": -0.06
+      },
+      "emo": {
+       "tristeza": 0.2
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "a",
+      "fala": [
+       "Volta aqui! {b}!",
+       "Eu sou um<|a> idiota."
+      ],
+      "ao": "b",
+      "reage": "testa",
+      "emo": {
+       "culpa": 0.35
+      }
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{a} chamou {b} pelo nome errado, e o casal rachou na frente de todo mundo"
+       ]
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "b",
+      "sai": 1
+     }
+    ]
+   },
+   "cada": 14,
+   "dia": 5
+  },
+  {
+   "id": "ciume_olho",
+   "nome": "Ciúme à vista",
+   "peso": 1.0,
+   "tom": "irritante",
+   "forca": 0.5,
+   "papeis": {
+    "c": {
+     "comprometido": 1,
+     "tr": {
+      "ciume": 1.0
+     }
+    },
+    "a": {
+     "par": "c",
+     "raio": 10
+    },
+    "b": {
+     "raio": 10,
+     "rel": [
+      [
+       "a",
+       "atracao",
+       0.8
+      ],
+      [
+       "a",
+       "afinidade",
+       0.5
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Você fica bem de azul, sabia?",
+       "Só você pra me fazer rir hoje."
+      ],
+      "ao": "a",
+      "perto": 0.9,
+      "reage": "sorriso"
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "Para, bob<o|a>.",
+       "Hahaha! Você não existe."
+      ],
+      "ao": "b",
+      "reage": "riso"
+     },
+     {
+      "d": 0.8,
+      "q": "c",
+      "ao": "a",
+      "reage": "trinca",
+      "emo": {
+       "raiva": 0.2,
+       "ansiedade": 0.15
+      },
+      "pose": "cruzar",
+      "dur": 4
+     },
+     {
+      "d": 1.4,
+      "q": "c",
+      "fala": [
+       "Tá animado aí, né?",
+       "Atrapalho?"
+      ],
+      "ao": "a",
+      "perto": 1.3,
+      "alto": 1
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "a",
+       "base": 0.45,
+       "tr": {
+        "empatia": 0.6,
+        "int_social": 0.6,
+        "impulsividade": -0.5
+       }
+      },
+      "sim": "acalma",
+      "nao": "piora",
+      "espera": 1.2
+     }
+    ],
+    "acalma": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Vem cá, ciument<o|a>. É só com você.",
+       "Ninguém aqui me tira de você."
+      ],
+      "ao": "c",
+      "par": "abraco",
+      "dur": 3.0,
+      "rel": {
+       "afinidade": 0.04
+      },
+      "relao": {
+       "ciume": -0.05
+      }
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "reage": "desvia"
+     },
+     {
+      "d": 1.4,
+      "fim": {
+       "txt": [
+        "{c} sentiu ciúme de {b}, e {a} resolveu no abraço"
+       ],
+       "tom": "carinhoso",
+       "forca": 0.36
+      }
+     }
+    ],
+    "piora": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Agora eu não posso nem conversar?",
+       "Lá vem você com isso."
+      ],
+      "ao": "c",
+      "pose": "discutir",
+      "dur": 2.4,
+      "alto": 1
+     },
+     {
+      "d": 1.0,
+      "q": "c",
+      "fala": [
+       "Conversar. Tá bom. Conversar.",
+       "Pergunta pro Brasil o que ele achou."
+      ],
+      "ao": "a",
+      "alto": 1,
+      "rel": {
+       "ciume": 0.1,
+       "ressentimento": 0.06
+      },
+      "relao": {
+       "ressentimento": 0.05
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "boca_aberta",
+       "espanto",
+       "testa",
+       "riso_preso",
+       "olhos_molhados"
+      ]
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "Ciúme na frente das câmeras: {c} cobrou {a} por causa de {b}"
+       ]
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "c",
+      "ao": "a",
+      "inter": "cena_ciume",
+      "ok": 0
+     }
+    ]
+   },
+   "salas": "SKJGEPF",
+   "cada": 6,
+   "dia": 5
+  },
+  {
+   "id": "dr_ouvida",
+   "nome": "A casa inteira ouviu",
+   "peso": 0.8,
+   "tom": "irritante",
+   "forca": 0.46,
+   "papeis": {
+    "a": {
+     "comprometido": 1,
+     "emo": {
+      "frustracao": 0.6,
+      "raiva": 0.5
+     }
+    },
+    "b": {
+     "par": "a",
+     "raio": 14
+    },
+    "c": {
+     "longe": 1,
+     "raio": 25,
+     "tr": {
+      "fofoca": 1.0
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "A gente precisa conversar. Agora.",
+       "Você acha isso normal? Eu não acho."
+      ],
+      "ao": "b",
+      "perto": 1.1,
+      "alto": 1
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "Fala baixo, a casa toda tá ouvindo.",
+       "De novo isso?"
+      ],
+      "ao": "a"
+     },
+     {
+      "d": 1.2,
+      "q": "a",
+      "fala": [
+       "Que ouçam!",
+       "Eu não tenho nada pra esconder!"
+      ],
+      "ao": "b",
+      "alto": 1,
+      "pose": "discutir",
+      "dur": 2.4
+     },
+     {
+      "d": 0.9,
+      "q": "c",
+      "fala": [
+       "Shhh! Escuta, escuta!",
+       "Pega a pipoca."
+      ],
+      "reage": "boca_aberta",
+      "tom": "engracado"
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "riso_preso",
+       "testa",
+       "desvia",
+       "boca_aberta"
+      ]
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{a} e {b} discutiram a relação com a casa de plateia",
+        "DR em alto volume: {a} e {b}"
+       ]
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "a",
+      "ao": "b",
+      "inter": "tirar_satisfacao"
+     }
+    ]
+   },
+   "salas": "ABSGEJ",
+   "cada": 8,
+   "dia": 6
+  },
+  {
+   "id": "escuta_pega",
+   "nome": "Ouvido na porta",
+   "peso": 1.0,
+   "tom": "estranho",
+   "forca": 0.5,
+   "papeis": {
+    "a": {
+     "tr": {
+      "fofoca": 1.0,
+      "inseguranca": 0.4
+     }
+    },
+    "b": {
+     "longe": 1,
+     "raio": 40,
+     "tr": {
+      "sinceridade": 0.4
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "lugar": {
+       "vai": [
+        "conversar"
+       ],
+       "sala": "H"
+      },
+      "pose": "escutar_porta"
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "pose": "escutar_porta",
+      "dur": 7,
+      "emo": {
+       "ansiedade": 0.1
+      }
+     },
+     {
+      "d": 2.8,
+      "q": "b",
+      "ao": "a",
+      "perto": 1.3
+     },
+     {
+      "d": 1.6,
+      "q": "b",
+      "fala": [
+       "Perdeu alguma coisa aí?",
+       "Tá boa a novela?",
+       "Quer um copo pra ouvir melhor?"
+      ],
+      "ao": "a",
+      "alto": 1
+     },
+     {
+      "d": 0.5,
+      "q": "a",
+      "fala": [
+       "AI! Que susto!",
+       "Eu tava... amarrando o sapato.",
+       "Achei que tinha alguém passando mal!"
+      ],
+      "ao": "b",
+      "reage": "susto",
+      "emo": {
+       "vergonha": 0.4
+      },
+      "relao": {
+       "confianca": -0.08,
+       "respeito": -0.04
+      }
+     },
+     {
+      "d": 1.3,
+      "q": "b",
+      "fala": [
+       "Você tá descalç<o|a>.",
+       "Claro. Muito nobre."
+      ],
+      "ao": "a",
+      "reage": "riso_preso"
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{b} pegou {a} com o ouvido colado na porta",
+        "{a} jura que não estava ouvindo atrás da porta"
+       ],
+       "tom": "engracado"
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "a",
+      "sai": 1
+     }
+    ]
+   },
+   "cada": 9,
+   "dia": 4,
+   "gente": 6,
+   "hora": [
+    9,
+    26
+   ]
+  },
+  {
+   "id": "eu_amo_voces",
+   "nome": "Discurso de fim de festa",
+   "peso": 1.6,
+   "tom": "engracado",
+   "forca": 0.48,
+   "papeis": {
+    "a": {
+     "bebado": 0.5,
+     "tr": {
+      "extroversao": 0.8
+     }
+    },
+    "b": {
+     "raio": 14,
+     "tr": {
+      "empatia": 0.6
+     },
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.6
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "ATENÇÃO! Eu quero falar uma coisa!",
+       "Para o som! PARA O SOM!"
+      ],
+      "alto": 1,
+      "pose": "discursar",
+      "dur": 9,
+      "junta": 5,
+      "fica": 8
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Eu amo vocês. TODOS vocês. Até quem votou em mim.",
+       "Vocês são a minha família. Menos dois. Vocês sabem quem são."
+      ],
+      "alto": 1,
+      "pose": "discursar",
+      "dur": 6,
+      "emo": {
+       "euforia": 0.3
+      }
+     },
+     {
+      "d": 1.4,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega",
+       "testa"
+      ]
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "Tá bom, tá bom. Vamos beber uma água?",
+       "Desce, vai. Lindo discurso."
+      ],
+      "ao": "a",
+      "perto": 1.0
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Você é a melhor pessoa desse mundo, sabia?",
+       "Eu não tô bêbad[o|a]. O chão é que tá torto."
+      ],
+      "ao": "b",
+      "par": "abraco",
+      "dur": 3.0,
+      "rel": {
+       "afinidade": 0.06
+      }
+     },
+     {
+      "d": 2.4,
+      "q": "b",
+      "reage": "riso_preso",
+      "ao": "a"
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{a} parou a festa para declarar amor à casa inteira",
+        "Discurso da noite: {a}, com {b} segurando pela cintura"
+       ]
+      }
+     }
+    ]
+   },
+   "se": [
+    "festa"
+   ],
+   "cada": 5
+  },
+  {
+   "id": "derrubou",
+   "nome": "Banho de drinque",
+   "peso": 1.4,
+   "tom": "irritante",
+   "forca": 0.4,
+   "papeis": {
+    "a": {
+     "bebado": 0.25,
+     "tr": {
+      "impulsividade": 0.3
+     }
+    },
+    "b": {
+     "raio": 10,
+     "tr": {
+      "vaidade": 0.4
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "ao": "b",
+      "perto": 0.9
+     },
+     {
+      "d": 0.6,
+      "q": "a",
+      "fala": [
+       "Opa!",
+       "Ai, não!",
+       "Ih, molhei!"
+      ],
+      "ao": "b",
+      "par": "copo_na_cara",
+      "dur": 1.6,
+      "efeito": "vidro",
+      "mundo": [
+       "marca:bebida"
+      ],
+      "alto": 1
+     },
+     {
+      "d": 0.7,
+      "q": "b",
+      "reage": "boca_aberta",
+      "ao": "a",
+      "emo": {
+       "raiva": 0.15
+      }
+     },
+     {
+      "d": 0.6,
+      "q": "todos",
+      "reage": [
+       "boca_aberta",
+       "espanto",
+       "testa",
+       "riso_preso",
+       "olhos_molhados"
+      ]
+     },
+     {
+      "d": 0.6,
+      "q": "a",
+      "fala": [
+       "Desculpa! Desculpa! Foi sem querer!",
+       "Eu juro que foi o tapete!"
+      ],
+      "ao": "b",
+      "reage": "testa",
+      "emo": {
+       "vergonha": 0.3
+      }
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "b",
+       "base": 0.5,
+       "tr": {
+        "paciencia": 0.8,
+        "humor": 0.6,
+        "vaidade": -0.6
+       },
+       "rel": [
+        [
+         "a",
+         "afinidade",
+         0.7
+        ]
+       ]
+      },
+      "sim": "ri",
+      "nao": "raiva",
+      "espera": 0.6
+     }
+    ],
+    "ri": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Tava com calor mesmo.",
+       "Pelo menos era do bom."
+      ],
+      "ao": "a",
+      "pose": "rir",
+      "dur": 2.0,
+      "rel": {
+       "afinidade": 0.03
+      }
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} deu um banho de drinque em {b}, e os dois riram"
+       ],
+       "tom": "engracado"
+      }
+     }
+    ],
+    "raiva": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Olha a minha roupa! OLHA!",
+       "Sem querer, sei. Justo em mim?"
+      ],
+      "ao": "a",
+      "alto": 1,
+      "pose": "discutir",
+      "dur": 2.6,
+      "rel": {
+       "ressentimento": 0.09,
+       "afinidade": -0.05
+      }
+     },
+     {
+      "d": 1.2,
+      "q": "a",
+      "reage": "recua",
+      "ao": "b"
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{a} derrubou bebida em {b}, que não acreditou no \"sem querer\""
+       ]
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "b",
+      "sai": 1
+     }
+    ]
+   },
+   "se": [
+    "festa"
+   ],
+   "cada": 5
+  },
+  {
+   "id": "ressaca",
+   "nome": "Fala baixo",
+   "peso": 1.8,
+   "tom": "engracado",
+   "forca": 0.3,
+   "papeis": {
+    "a": {
+     "ressaca": 0.3
+    },
+    "b": {
+     "tr": {
+      "humor": 0.9,
+      "empatia": -0.3
+     },
+     "longe": 1,
+     "raio": 25
+    },
+    "c": {
+     "opcional": 1,
+     "longe": 1,
+     "raio": 25,
+     "tr": {
+      "empatia": 0.9
+     }
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Fala baixo...",
+       "Quem deixou o sol ligado?",
+       "Eu nunca mais bebo na minha vida."
+      ],
+      "pose": "tapar_ouvidos",
+      "dur": 4
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "BOM DIAAAA!",
+       "LEVANTA QUE O DIA TÁ LINDO!"
+      ],
+      "alto": 1,
+      "ao": "a",
+      "perto": 1.4,
+      "efeito": "panela",
+      "pose": "gritar",
+      "dur": 1.6
+     },
+     {
+      "d": 0.7,
+      "q": "a",
+      "fala": [
+       "Eu te odeio. Eu te odeio tanto.",
+       "Sai de perto de mim."
+      ],
+      "ao": "b",
+      "pose": "tapar_ouvidos",
+      "dur": 3,
+      "rel": {
+       "ressentimento": 0.02
+      }
+     },
+     {
+      "d": 1.0,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ]
+     },
+     {
+      "d": 0.9,
+      "q": "b",
+      "fala": [
+       "Lembra o que você fez ontem? Não? Que pena...",
+       "Quer que eu conte ou espera a edição?"
+      ],
+      "ao": "a",
+      "reage": "riso_preso"
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "fala": [
+       "O que eu fiz? O QUE EU FIZ?",
+       "Não me conta. Não quero saber."
+      ],
+      "ao": "b",
+      "emo": {
+       "vergonha": 0.25,
+       "ansiedade": 0.15
+      },
+      "reage": "boca_aberta"
+     },
+     {
+      "d": 1.3,
+      "q": "c",
+      "fala": [
+       "Toma água, vai. E come alguma coisa.",
+       "Deixa quiet<o|a>, gente."
+      ],
+      "ao": "a",
+      "perto": 1.0,
+      "tom": "generoso",
+      "relao": {
+       "afinidade": 0.05
+      }
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "Ressaca: {a} pediu silêncio, e {b} trouxe a panela",
+        "O dia seguinte cobrou de {a}, com juros de {b}"
+       ]
+      }
+     }
+    ]
+   },
+   "cada": 3,
+   "hora": [
+    8,
+    14
+   ]
+  },
+  {
+   "id": "salva_bebado",
+   "nome": "Hora de ir para a cama",
+   "peso": 1.4,
+   "tom": "generoso",
+   "forca": 0.36,
+   "papeis": {
+    "a": {
+     "bebado": 0.7
+    },
+    "b": {
+     "raio": 14,
+     "tr": {
+      "empatia": 1.0,
+      "autocontrole": 0.4
+     },
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.6
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Tá rodando... tá tudo rodando...",
+       "Eu vou só sentar aqui um pouquinho."
+      ],
+      "pose": "chao",
+      "dur": 6
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "Opa, opa. Chega por hoje.",
+       "Me dá esse copo. Agora água."
+      ],
+      "ao": "a",
+      "perto": 0.9
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "fala": [
+       "Você é um anjo. Você tem asa?",
+       "Não conta pra minha mãe."
+      ],
+      "ao": "b",
+      "pose": "chao",
+      "dur": 4
+     },
+     {
+      "d": 1.4,
+      "q": "b",
+      "fala": [
+       "Tenho. Vamos, levanta. Devagar.",
+       "Sua mãe tá vendo ao vivo. Vem."
+      ],
+      "ao": "a",
+      "reage": "riso_preso",
+      "relao": {
+       "confianca": 0.08,
+       "afinidade": 0.08
+      },
+      "rel": {
+       "afinidade": 0.02
+      }
+     },
+     {
+      "d": 1.4,
+      "q": "a",
+      "ao": "b",
+      "par": "maos_dadas",
+      "dur": 2.0
+     },
+     {
+      "d": 1.2,
+      "fim": {
+       "txt": [
+        "{b} tirou o copo da mão de {a} e levou para a água",
+        "{b} cuidou de {a} no fim da festa"
+       ]
+      }
+     }
+    ]
+   },
+   "se": [
+    "festa"
+   ],
+   "cada": 4
+  },
+  {
+   "id": "farinha",
+   "nome": "Guerra de farinha",
+   "peso": 0.8,
+   "tom": "engracado",
+   "forca": 0.4,
+   "papeis": {
+    "a": {
+     "est": "cozinhando",
+     "tr": {
+      "humor": 0.5
+     }
+    },
+    "b": {
+     "longe": 1,
+     "raio": 12,
+     "tr": {
+      "humor": 0.9,
+      "impulsividade": 0.5
+     },
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.7
+      ]
+     ]
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Hum, que cheiro bom. O que é isso aqui?",
+       "Precisa de ajuda, chef?"
+      ],
+      "ao": "a",
+      "perto": 1.0
+     },
+     {
+      "d": 1.2,
+      "q": "b",
+      "fala": [
+       "Tem uma coisa no seu rosto. Aqui, ó."
+      ],
+      "ao": "a",
+      "pose": "arremessar",
+      "dur": 1.0,
+      "mundo": [
+       "marca:comida"
+      ]
+     },
+     {
+      "d": 0.7,
+      "q": "a",
+      "reage": "boca_aberta",
+      "ao": "b"
+     },
+     {
+      "d": 0.6,
+      "q": "a",
+      "fala": [
+       "Você. Não. Fez. Isso.",
+       "Ah, você quer farinha?"
+      ],
+      "ao": "b",
+      "alto": 1
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "a",
+       "base": 0.6,
+       "tr": {
+        "humor": 1.0,
+        "organizacao": -0.7,
+        "paciencia": 0.3
+       }
+      },
+      "sim": "guerra",
+      "nao": "seca",
+      "espera": 0.6
+     }
+    ],
+    "guerra": [
+     {
+      "d": 0,
+      "q": "a",
+      "pose": "arremessar",
+      "dur": 1.0,
+      "ao": "b",
+      "mundo": [
+       "marca:comida",
+       "sujeira:0.15"
+      ],
+      "efeito": "bumbo",
+      "emo": {
+       "euforia": 0.25
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "b",
+      "fala": [
+       "Para! No cabelo não!",
+       "Trégua! TRÉGUA!"
+      ],
+      "ao": "a",
+      "pose": "rir",
+      "dur": 3,
+      "alto": 1,
+      "rel": {
+       "afinidade": 0.06,
+       "intimidade": 0.05
+      },
+      "relao": {
+       "afinidade": 0.06,
+       "intimidade": 0.05
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega",
+       "nega"
+      ]
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} e {b} transformaram a cozinha em guerra de farinha"
+       ]
+      }
+     }
+    ],
+    "seca": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Eu tô trabalhando aqui. Limpa.",
+       "Muito engraçado. Agora limpa."
+      ],
+      "ao": "b",
+      "pose": "cruzar",
+      "dur": 2,
+      "reage": "bufa"
+     },
+     {
+      "d": 1.0,
+      "q": "b",
+      "fala": [
+       "Credo, que humor.",
+       "Tá bom, tá bom, foi mal."
+      ],
+      "ao": "a",
+      "reage": "encolhe"
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{b} brincou com a farinha, e {a} não achou graça"
+       ],
+       "tom": "irritante",
+       "forca": 0.25
+      }
+     }
+    ]
+   },
+   "cada": 9
+  },
+  {
+   "id": "vinganca",
+   "nome": "O troco",
+   "peso": 0.9,
+   "tom": "engracado",
+   "forca": 0.36,
+   "papeis": {
+    "a": {
+     "tr": {
+      "humor": 0.9,
+      "autocontrole": 0.3
+     }
+    },
+    "b": {
+     "rel": [
+      [
+       "a",
+       "afinidade",
+       0.6
+      ]
+     ],
+     "tr": {
+      "autoconfianca": -0.4
+     },
+     "longe": 1,
+     "raio": 14
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Shhh. Ninguém fala nada.",
+       "Agora vocês vão ver."
+      ],
+      "pose": "andar_leve",
+      "dur": 2,
+      "reage": "riso_preso"
+     },
+     {
+      "d": 1.0,
+      "q": "a",
+      "ao": "b",
+      "perto": 0.95,
+      "pose": "andar_leve"
+     },
+     {
+      "d": 0.6,
+      "q": "a",
+      "fala": [
+       "BUUU!",
+       "AAAAAH!"
+      ],
+      "ao": "b",
+      "alto": 1,
+      "susto": 1,
+      "pose": "gritar",
+      "dur": 1.0
+     },
+     {
+      "d": 0.3,
+      "q": "b",
+      "fala": [
+       "AAAAAAAAI!",
+       "QUE SUSTO, DESGRAÇA!",
+       "Meu coração! MEU CORAÇÃO!"
+      ],
+      "ao": "a",
+      "alto": 1,
+      "reage": "susto",
+      "emo": {
+       "medo": 0.35
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "a",
+      "fala": [
+       "Hahaha! Sua cara! A sua cara!",
+       "Um a zero!"
+      ],
+      "pose": "rir",
+      "dur": 3,
+      "ao": "b",
+      "emo": {
+       "euforia": 0.2
+      }
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "riso",
+       "riso",
+       "riso_preso",
+       "palmas",
+       "nega"
+      ]
+     },
+     {
+      "d": 1.0,
+      "q": "b",
+      "fala": [
+       "Vai ter volta. Dorme de olho aberto.",
+       "Eu vou te matar. Com carinho, mas vou."
+      ],
+      "ao": "a",
+      "reage": "riso_preso",
+      "rel": {
+       "afinidade": 0.03,
+       "intimidade": 0.03
+      }
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} deu um susto em {b} que a casa inteira ouviu",
+        "Susto do dia: {b} pulou, {a} chorou de rir"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "SKJABGEHW",
+   "cada": 6
+  },
+  {
+   "id": "oracao",
+   "nome": "Agradecer antes de comer",
+   "peso": 0.8,
+   "tom": "calmo",
+   "forca": 0.24,
+   "papeis": {
+    "a": {
+     "tr": {
+      "empatia": 0.5,
+      "consistencia_moral": 0.7
+     }
+    },
+    "b": {
+     "raio": 14
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Antes de todo mundo comer, posso falar uma coisa?",
+       "Dá a mão, gente. Rapidinho."
+      ],
+      "alto": 1,
+      "junta": 6,
+      "pose_junta": "ouvir",
+      "fica": 6
+     },
+     {
+      "d": 2.0,
+      "q": "a",
+      "fala": [
+       "Obrigad[o|a] por essa comida e por quem fez.",
+       "Que ninguém aqui esqueça de onde veio.",
+       "Que amanhã a gente ainda consiga sentar junto."
+      ],
+      "pose": "reverencia",
+      "dur": 2.4
+     },
+     {
+      "d": 1.8,
+      "q": "b",
+      "fala": [
+       "Amém. Agora passa o arroz.",
+       "Amém!"
+      ],
+      "ao": "a",
+      "reage": "sorriso"
+     },
+     {
+      "d": 0.8,
+      "q": "todos",
+      "reage": [
+       "concorda",
+       "sorriso",
+       "mao_peito"
+      ],
+      "emo": {
+       "felicidade": 0.06
+      }
+     },
+     {
+      "d": 0.8,
+      "fim": {
+       "txt": [
+        "{a} pediu um minuto de gratidão antes do almoço"
+       ]
+      }
+     }
+    ]
+   },
+   "salas": "JKS",
+   "cada": 9,
+   "se": [
+    "refeicao"
+   ],
+   "gente": 6
+  },
+  {
+   "id": "voto_vespera",
+   "nome": "Véspera",
+   "peso": 1.4,
+   "tom": "estranho",
+   "forca": 0.4,
+   "papeis": {
+    "a": {
+     "tr": {
+      "inseguranca": 0.8
+     },
+     "emo": {
+      "ansiedade": 0.8
+     }
+    },
+    "b": {
+     "rel": [
+      [
+       "a",
+       "confianca",
+       0.7
+      ]
+     ],
+     "raio": 12
+    }
+   },
+   "passos": {
+    "ini": [
+     {
+      "d": 0,
+      "q": "a",
+      "fala": [
+       "Olha no meu olho: você vai votar em mim?",
+       "Me fala a verdade. Eu tô na sua lista?"
+      ],
+      "ao": "b",
+      "perto": 0.95
+     },
+     {
+      "d": 1.2,
+      "q": "b",
+      "ao": "a",
+      "reage": "engole"
+     },
+     {
+      "d": 0.4,
+      "se": {
+       "q": "b",
+       "base": 0.6,
+       "tr": {
+        "sinceridade": 0.3
+       },
+       "rel": [
+        [
+         "a",
+         "afinidade",
+         0.8
+        ],
+        [
+         "a",
+         "lealdade",
+         0.6
+        ]
+       ]
+      },
+      "sim": "nao_vou",
+      "nao": "enrola",
+      "espera": 1.2
+     }
+    ],
+    "nao_vou": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Não. E se alguém for, eu te aviso.",
+       "Você é a última pessoa em quem eu votaria."
+      ],
+      "ao": "a",
+      "relao": {
+       "confianca": 0.08,
+       "lealdade": 0.05
+      }
+     },
+     {
+      "d": 1.2,
+      "q": "a",
+      "fala": [
+       "Precisava ouvir isso.",
+       "Tá. Eu acredito."
+      ],
+      "ao": "b",
+      "par": "abraco",
+      "dur": 2.6,
+      "emo": {
+       "alivio": 0.35
+      }
+     },
+     {
+      "d": 2.2,
+      "fim": {
+       "txt": [
+        "{a} perguntou na cara, e {b} garantiu que não vota"
+       ],
+       "tom": "carinhoso",
+       "forca": 0.36
+      }
+     }
+    ],
+    "enrola": [
+     {
+      "d": 0,
+      "q": "b",
+      "fala": [
+       "Voto é secreto, né?",
+       "Eu ainda tô pensando...",
+       "Que pergunta é essa, do nada?"
+      ],
+      "ao": "a",
+      "reage": "desvia"
+     },
+     {
+      "d": 1.2,
+      "q": "a",
+      "fala": [
+       "Entendi. Já respondeu.",
+       "Era só isso que eu queria saber."
+      ],
+      "ao": "b",
+      "rel": {
+       "confianca": -0.12,
+       "ressentimento": 0.05
+      },
+      "emo": {
+       "ansiedade": 0.25
+      }
+     },
+     {
+      "d": 1.0,
+      "fim": {
+       "txt": [
+        "{a} perguntou o voto de {b} e não gostou da resposta"
+       ],
+       "tom": "irritante",
+       "forca": 0.5
+      }
+     },
+     {
+      "d": 0.2,
+      "q": "a",
+      "sai": 1
+     }
+    ]
+   },
+   "cada": 5,
+   "dia": 5,
+   "se": [
+    "voto"
+   ]
+  }
+ ]
+}

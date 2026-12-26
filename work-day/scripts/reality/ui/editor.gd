@@ -270,6 +270,7 @@ func _stage() -> void:
 	back.material_override = bm
 	_vp.add_child(back)
 	_cam = Camera3D.new()
+	_cam.cull_mask = 0x7FFFF                # estúdio: sem a luz da casa (reality_luz.gdshaderinc)
 	_cam.fov = 24.0
 	_vp.add_child(_cam)
 	_av = Avatar.new()

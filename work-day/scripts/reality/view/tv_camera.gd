@@ -37,17 +37,33 @@ var _side := 1.0
 var _cut := false
 var _drag := 0
 var _dof := CameraAttributesPractical.new()
+var _fill := SpotLight3D.new()   # preenchimento fraco no eixo da câmera, sem sombra: abre o lado escuro do rosto
 var _key := SpotLight3D.new()    # luz de retrato: modela o rosto como refletor de estúdio, só nas pessoas
 var _rim := SpotLight3D.new()    # contraluz que separa o cabelo do fundo
+var sight := preload("res://scripts/reality/view/sight.gd").new()
+var _step := 0.0
+var _boom := 3.0               # distância real da câmera de terceira pessoa
 var _seen: Dictionary = {}     # conversa -> já mostrada (evita ficar preso)
+
+
+## Íris automática de câmera de estúdio: abre um pouco no cômodo escuro e fecha no claro. A faixa é
+## curta de propósito, para a noite continuar noite e o quarto apagado continuar apagado.
+static func iris(a: CameraAttributesPractical) -> void:
+	a.auto_exposure_enabled = true
+	a.auto_exposure_scale = 0.24
+	a.auto_exposure_speed = 1.4
+	a.auto_exposure_min_sensitivity = 158.0      # 0,198 de luz média: abre até 1,2 vez
+	a.auto_exposure_max_sensitivity = 276.0      # 0,345: fecha até 0,7
 
 
 func _ready() -> void:
 	cam.near = 0.08
-	cam.far = 500.0
+	cam.far = 900.0
 	cam.fov = 45.0
 	cam.attributes = _dof
+	iris(_dof)
 	add_child(cam)
+	add_child(sight)
 	cam.make_current()
 	for l: SpotLight3D in [_key, _rim]:
 		l.light_cull_mask = Body.BODY_LAYER
@@ -64,6 +80,14 @@ func _ready() -> void:
 	_key.shadow_bias = 0.02
 	_key.shadow_normal_bias = 0.6
 	_key.shadow_blur = 1.6
+	_fill.light_cull_mask = Body.BODY_LAYER
+	_fill.spot_angle = 30.0
+	_fill.spot_attenuation = 0.6
+	_fill.light_specular = 0.12
+	_fill.light_bake_mode = Light3D.BAKE_DISABLED
+	_fill.light_color = Color("#ffe9d6")
+	_fill.visible = false
+	add_child(_fill)
 	_rim.light_specular = 0.6
 	_rim.shadow_bias = 0.02
 	_rim.shadow_normal_bias = 0.6
@@ -77,6 +101,9 @@ func setup(season: RefCounted, st: RefCounted, h: Node3D, av: Dictionary) -> voi
 	avatars = av
 	layout = season.space.layout
 	points = h.camera_points()
+	sight.avatars = av
+	if sight.get_child_count() == 0:
+		sight.setup(h)
 	if layout != null:
 		target = Vector3(layout.W * 0.5, 0, layout.D * 0.5)
 		fly = target + Vector3(0, 7, 14)
@@ -92,6 +119,11 @@ func set_mode(m: int) -> void:
 	if house != null:
 		house.set_cutaway(mode == Mode.CIMA)
 	_dof.dof_blur_far_enabled = false
+	if mode == Mode.TERCEIRA:
+		pitch = -0.42        # na altura dos olhos, um pouco por cima do ombro
+		dist = clampf(dist, 20.0, 26.0)
+	if s != null and avatars.has(s.player) and is_instance_valid(avatars[s.player]):
+		avatars[s.player].set_ghost(0.0)
 	if mode == Mode.FIXA and not points.is_empty():
 		_name(points[point_i]["nome"])
 	else:
@@ -140,6 +172,7 @@ func _process(dt: float) -> void:
 	if house == null:
 		return
 	_t += dt
+	_step = dt
 	match mode:
 		Mode.DIRETOR: _director(dt)
 		Mode.FIXA: _fixed(dt)
@@ -167,15 +200,24 @@ func _process(dt: float) -> void:
 
 
 func _portrait(dt: float) -> void:
-	## A luz de rosto só entra no plano fechado e acompanha o eixo da câmera, sempre do lado oposto ao da sombra.
-	var d := cam.position.distance_to(_look)
-	var on: float = clampf(1.0 - (d - 2.6) / 2.2, 0.0, 1.0) if mode in [Mode.DIRETOR, Mode.SEGUIR, Mode.TERCEIRA] else 0.0
+	## A luz de rosto acompanha o eixo da câmera, do lado oposto ao da sombra. Vale o tamanho da pessoa no quadro, não a
+	## distância: a câmera fixa do corredor fecha com lente longa e sem isto o rosto fica preto contra a parede clara.
+	var tall := 2.0 * cam.position.distance_to(_look) * tan(deg_to_rad(cam.fov * 0.5))
+	var on: float = clampf(1.0 - (tall - 2.1) / 4.4, 0.0, 1.0) if mode in [Mode.DIRETOR, Mode.SEGUIR, Mode.TERCEIRA] and _kind != "" else 0.0
 	var night: float = house.get("_night") if house.get("_night") != null else 0.0
-	var e := lerpf(0.55, 0.85, night) * on
+	# pele escura pede mais luz para ler o mesmo rosto; fotógrafo de TV compensa pessoa por pessoa
+	var dark := 0.0
+	if subject >= 0 and s != null and subject < s.cast.size():
+		dark = clampf((float(s.cast[subject].looks.get("melanina", 0.4)) - 0.35) / 0.55, 0.0, 1.0)
+	var e := lerpf(0.55, 0.85, night) * on * lerpf(1.0, 1.7, dark)
+	if _cut:
+		_side = _free_side()
 	_key.light_energy = e if _cut else lerpf(_key.light_energy, e, 1.0 - exp(-4.0 * dt))
 	_rim.light_energy = _key.light_energy * 1.25
 	_key.visible = _key.light_energy > 0.02
 	_rim.visible = _key.visible
+	_fill.visible = _key.visible
+	_fill.light_energy = _key.light_energy * 0.32
 	if not _key.visible:
 		return
 	_key.shadow_enabled = int(GraphicsQuality.current().get("limite_sombras_locais", 0)) > 0
@@ -189,6 +231,24 @@ func _portrait(dt: float) -> void:
 	if from.distance_to(_look) > 0.1 and side.length() > 0.5:
 		_key.look_at_from_position(from, _look, Vector3.UP)
 		_rim.look_at_from_position(behind, _look, Vector3.UP)
+		_fill.look_at_from_position(_look + (back + Vector3.UP * 0.12).normalized() * 2.4, _look, Vector3.UP)
+
+
+## No plano por cima do ombro, quem está de costas taparia a luz: ela entra pelo outro lado.
+func _free_side() -> float:
+	var right := cam.global_transform.basis.x
+	var axis := _look - cam.position
+	var w := 0.0
+	for i: int in avatars:
+		var a: Node3D = avatars[i]
+		if i == subject or not is_instance_valid(a) or not a.visible:
+			continue
+		var d := a.position - cam.position
+		var f := d.dot(axis) / maxf(axis.length_squared(), 0.01)
+		var x := (d - axis * f).dot(right)
+		if f > 0.05 and f < 0.9 and absf(x) < 1.3:
+			w += signf(x) * (1.3 - absf(x))
+	return -signf(w) if absf(w) > 0.05 else _side
 
 
 func _head(i: int) -> Vector3:
@@ -231,7 +291,68 @@ func worth(c: Dictionary) -> float:
 	return v
 
 
+## Uma cena da casa em andamento (sim/situations.gd): abre no geral, corta para quem fala e volta ao geral
+## de vez em quando para mostrar quem está ouvindo.
+func _scene(r: Dictionary) -> bool:
+	var sp := int(r["agora"])
+	if not avatars.has(sp) or not s.cast[sp].in_house():
+		return false
+	var on: Array = [sp]
+	var a := _head(sp)
+	var near := -1
+	for o: Variant in r["quem"]:
+		var i := int(o)
+		if i != sp and avatars.has(i) and s.cast[i].in_house() and _head(i).distance_to(a) < 5.0:
+			on.append(i)
+			if near < 0 or _head(i).distance_to(a) < _head(near).distance_to(a):
+				near = i
+	var new: bool = _scene_t0 != float(r["t0"])
+	var lost := _kind != "" and _blocked()
+	var turn := sp != _last_sp and _t > 1.6
+	if not (new or _kind == "" or lost or turn or _t > 6.5):
+		_hold()
+		return true
+	if new:
+		_scene_t0 = float(r["t0"])
+		_scene_n = 0
+	_scene_n += 1
+	_last_sp = sp
+	var l: Array = []
+	if on.size() > 1:
+		var mid := Vector3.ZERO
+		var wide := 0.0
+		for i: int in on:
+			mid += _head(i)
+		mid /= on.size()
+		for i: int in on:
+			wide = maxf(wide, Vector2(_head(i).x - mid.x, _head(i).z - mid.z).length())
+		if _scene_n % 4 == 1:
+			l = _robots(r["sala"], on, mid, wide + 1.0)
+		if _pick(l, "").is_empty():
+			l = _options({"a": sp, "b": near, "room": s.cast[sp].room}, sp, _scene_n == 1)
+	if _pick(l, "").is_empty():
+		l = _solo_options(sp)
+	var x := _pick(l, _kind)
+	if x.is_empty():
+		_fallback(sp, s.cast[sp].room)
+	else:
+		_use(x)
+	_t = 0.0
+	return true
+
+
+var _scene_t0 := -1.0
+var _scene_n := 0
+
+
 func _director(dt: float) -> void:
+	var r: Dictionary = s.acts.cenas.focus()
+	if not r.is_empty():
+		var now := worth(s.convs[conv_id]) if conv_id >= 0 and s.convs.has(conv_id) else 0.0
+		if (_scene_t0 == float(r["t0"]) or float(r["forca"]) + 0.1 > now) and _scene(r):
+			conv_id = -1
+			_next = 0.6
+			return
 	if _t > _next or (conv_id >= 0 and not s.convs.has(conv_id)):
 		var best := -1
 		var bv := 0.12
@@ -250,8 +371,21 @@ func _director(dt: float) -> void:
 	if conv_id >= 0 and s.convs.has(conv_id):
 		_seen[conv_id] = float(_seen.get(conv_id, 0.0)) + dt
 		_conversation(s.convs[conv_id])
-	elif subject >= 0:
-		_track_point(subject)
+	elif subject >= 0 and s.cast[subject].in_house():
+		_alone(subject)
+
+
+func _alone(i: int) -> void:
+	var h := _head(i)
+	if _kind == "" or _blocked() or _kind != "robo" and _anchor.distance_to(h) > 1.8:
+		var x := _pick(_solo_options(i), "")
+		_anchor = h
+		if x.is_empty():
+			_fallback(i, s.cast[i].room)
+		else:
+			_use(x)
+	else:
+		_hold()
 
 
 func _wander() -> void:
@@ -259,9 +393,16 @@ func _wander() -> void:
 	var l: Array = s.inside.filter(func(o: int) -> bool: return not (s.cast[o].act.get("id", "") in ["banho", "banheiro", "passar_mal"]))
 	if l.is_empty():
 		return
-	subject = l[randi() % l.size()]
+	# mais chance para quem está fazendo coisa que rende imagem
+	var bv := -1.0
+	for o: int in l:
+		var a: Dictionary = s.cast[o].act
+		var v := randf() + (0.5 if str(a.get("id", "")) in ["livre", "cena"] else 0.0) + (0.2 if s.cast[o].trip.is_empty() else 0.0) - (0.6 if a.get("id", "") in ["dormir", "cochilar"] else 0.0)
+		if v > bv and o != subject:
+			bv = v
+			subject = o
 	_next = randf_range(5.0, 8.0)
-	_cut = true
+	_kind = ""
 
 
 func _best_point(p: Vector3, room: String) -> Dictionary:
@@ -291,91 +432,205 @@ func _track_point(i: int) -> void:
 	_name(c["nome"])
 
 
+## Um plano possível: {k: tipo, pos, look, fov, nome, v: nota}. A nota premia rosto visível e quadro limpo.
+func _shot(k: String, pos: Vector3, look: Vector3, fov: float, on: Array, name_: String, v: float) -> Dictionary:
+	## `on` são as pessoas que precisam aparecer. Devolve {} se a lente bate em parede, móvel ou gente.
+	if pos.y < 0.35 or pos.y > 2.85 and k != "robo":
+		return {}
+	for i: int in on:
+		var h := _head(i)
+		if not sight.sees(pos, h, on):
+			return {}
+		if k in ["dois", "solo"] and sight.open_to(h - Vector3(0, minf(0.42, h.y * 0.5), 0), pos) < 0.97:
+			v -= 0.35
+	var f := avatars[on[0]] as Node3D
+	var to := pos - _head(on[0])
+	to.y = 0.0
+	if f != null and to.length() > 0.05:
+		v += f.global_transform.basis.z.normalized().dot(to.normalized()) * 0.55        # de frente para quem importa
+	if k != "robo" and layout != null and layout.room_at(pos) != layout.room_at(_head(on[0])):
+		v -= 0.25
+	if k != "robo":
+		# móvel colado na lente come metade do quadro: melhor outro canto
+		var fd := (look - pos).normalized()
+		var rt := fd.cross(Vector3.UP).normalized()
+		for sd: float in [-0.62, -0.30, 0.30, 0.62]:
+			if sight.open_to(pos, pos + (fd + rt * sd).normalized() * minf(1.1, pos.distance_to(look) * 0.7)) < 1.0:
+				v -= 0.26
+	return {"k": k, "pos": pos, "look": look, "fov": fov, "nome": name_, "on": on, "v": v + randf() * 0.35}
+
+
+func _pick(l: Array, not_kind: String) -> Dictionary:
+	var best := {}
+	for x: Dictionary in l:
+		if not x.is_empty() and (best.is_empty() or float(x["v"]) - (0.45 if x["k"] == not_kind else 0.0) > float(best["v"]) - (0.45 if best["k"] == not_kind else 0.0)):
+			best = x
+	return best
+
+
+func _use(x: Dictionary) -> void:
+	_kind = x["k"]
+	_pos = x["pos"]
+	_look = x["look"]
+	_fov = x["fov"]
+	_shot_on = x["on"]
+	_look_room = _head(_shot_on[0]) if not _shot_on.is_empty() else _look
+	_shot_far = _pos.distance_to(_look_room)
+	_name(x["nome"])
+	_dof.dof_blur_far_enabled = _kind in ["ombro", "perto"]
+	_dof.dof_blur_far_distance = _pos.distance_to(_look) + 1.6
+	_dof.dof_blur_far_transition = 3.0
+	_dof.dof_blur_amount = 0.06
+	_cut = true
+	_lost = 0.0
+
+
+func _robots(room: String, on: Array, mid: Vector3, wide: float) -> Array:
+	## Câmeras fixas da casa que enxergam a cena; de outro cômodo só se a vista estiver aberta.
+	var out: Array = []
+	for c: Dictionary in points:
+		var p: Vector3 = c["pos"]
+		var d := p.distance_to(mid)
+		if d < 1.4 or d > 13.0:
+			continue
+		out.append(_shot("robo", p, mid - Vector3(0, 0.22, 0), clampf(rad_to_deg(2.0 * atan(wide / d)), 13.0, 50.0), on, c["nome"], (0.32 if c["sala"] == room else -0.1) - d * 0.03))
+	return out
+
+
 func _conversation(c: Dictionary) -> void:
 	var sp: int = stage.speaker(c)
 	if sp < 0:
 		sp = c["a"]
-	if _kind == "" or (sp != _last_sp and _t > 2.2) or _t > 7.0:
-		var opts := ["dois", "ombro", "perto", "robo"] if c["who"].size() <= 2 else ["robo", "dois", "perto"]
-		if _kind == "":
-			opts = ["robo", "dois"]
-		opts.erase(_kind)
-		_kind = opts[randi() % opts.size()]
-		_side = 1.0 if randf() < 0.5 else -1.0
+	var lost := _kind != "" and _blocked()
+	if _kind == "" or lost or (sp != _last_sp and _t > 2.2) or _t > 7.0:
 		_last_sp = sp
-		if _t > 2.2:
-			_t = 0.0
-		_cut = true
-		_frame(c, sp)
-	elif _kind in ["robo", "perto"]:
-		_frame(c, _last_sp)
+		var x := _pick(_options(c, sp, _kind == ""), _kind)
+		if x.is_empty():
+			_fallback(sp, c["room"])
+			return
+		_t = 0.0 if _t > 2.2 or lost else _t
+		_use(x)
+	else:
+		_hold()
 
 
-func _frame(c: Dictionary, sp: int) -> void:
-	var a := _head(sp)
+func _options(c: Dictionary, sp: int, first: bool) -> Array:
 	var lis: int = c["b"] if sp != c["b"] else c["a"]
+	var a := _head(sp)
 	var b := _head(lis)
 	var mid := (a + b) * 0.5
 	var ax := b - a
 	ax.y = 0.0
 	if ax.length() < 0.3:
 		ax = Vector3(0.6, 0, 0)
-	var n := Vector3(-ax.z, 0, ax.x).normalized() * _side
-	var room: String = c["room"]
-	if _kind != "robo":
-		_name(s.space.room_name(room))
-	_dof.dof_blur_far_enabled = _kind in ["ombro", "perto"]
-	match _kind:
-		"dois":
-			var w := maxf(1.9, ax.length() * 1.25)
-			var p := mid + n * w + Vector3(0, 0.12, 0)
-			var q := clear_reach(mid, p)
-			if q.distance_to(mid) < 1.25:
-				_side = -_side
-				q = clear_reach(mid, mid - n * w + Vector3(0, 0.12, 0))
-			if q.distance_to(mid) < 1.1:
-				_kind = "robo"
-				_frame(c, sp)
-				return
-			_pos = q
-			_look = mid - Vector3(0, 0.18, 0)
-			_fov = 42.0
-		"ombro":
-			var back := ax.normalized()
-			var p := b + back * 0.75 + n * 0.42 + Vector3(0, 0.14, 0)
-			var q := clear_reach(b, p)
-			if q.distance_to(b) < 0.6:
-				_kind = "robo"
-				_frame(c, sp)
-				return
-			_pos = q
-			_look = a - Vector3(0, 0.08, 0)
-			_fov = 34.0
-		"perto":
-			var f := (ax.normalized() + n * 0.55).normalized()
-			_pos = clear_reach(a, a + f * 1.35 + Vector3(0, 0.03, 0))
-			if _pos.distance_to(a) < 0.8:
-				_kind = "robo"
-				_frame(c, sp)
-				return
-			_look = a - Vector3(0, 0.06, 0)
-			_fov = 32.0
-		_:
-			var pt := _best_point(mid, room)
-			if pt.is_empty():
-				_kind = "dois"
-				var p2 := clear_reach(mid, mid + n * 2.4 + Vector3(0, 0.5, 0))
-				_pos = p2
-				_look = mid
-				_fov = 45.0
-				return
-			_pos = pt["pos"]
-			_look = mid - Vector3(0, 0.25, 0)
-			_fov = clampf(rad_to_deg(2.0 * atan((0.9 + ax.length() * 0.5) / maxf(1.0, _pos.distance_to(mid)))), 14.0, 50.0)
-			_name(pt["nome"])
-	_dof.dof_blur_far_distance = _pos.distance_to(a) + 1.6
-	_dof.dof_blur_far_transition = 3.0
-	_dof.dof_blur_amount = 0.06
+	var dir := ax.normalized()
+	var nm: String = s.space.room_name(c["room"])
+	var wide: float = 0.85 + ax.length() * 0.5
+	var l := _robots(c["room"], [sp, lis], mid, wide)
+	var w := maxf(1.7, ax.length() * 1.2)
+	for sd: float in [1.0, -1.0]:
+		var n := Vector3(-dir.z, 0, dir.x) * sd
+		for h: float in [0.02, 0.22]:
+			l.append(_shot("dois", mid + n * w + Vector3(0, h, 0), mid - Vector3(0, 0.16, 0), 42.0, [sp, lis], nm, 0.55 if first else 0.35))
+		l.append(_shot("dois", mid + (n + dir * 0.55).normalized() * w * 1.15 + Vector3(0, 0.08, 0), mid - Vector3(0, 0.14, 0), 40.0, [sp, lis], nm, 0.35))
+		if first:
+			continue
+		# por cima do ombro de quem ouve: o próprio ouvinte fica na borda, desfocado
+		for e: float in [0.40, 0.52]:
+			var p := b + dir * 0.72 + n * e + Vector3(0, 0.12, 0)
+			l.append(_shot("ombro", p, a - Vector3(0, 0.07, 0), 33.0, [sp], nm, 0.5) if not sight.person_between(p, a, [sp]) else {})
+		for e: float in [0.35, 0.7]:
+			var f := (dir + n * e).normalized()
+			l.append(_shot("perto", a + f * 1.3 + Vector3(0, 0.02, 0), a - Vector3(0, 0.05, 0), 30.0, [sp], nm, 0.4))
+	return l
+
+
+func _solo_options(i: int) -> Array:
+	## Uma pessoa fazendo alguma coisa: corpo inteiro ou meio corpo, de frente ou em três quartos.
+	var h := _head(i)
+	var nm: String = s.space.room_name(s.cast[i].room)
+	var low := h.y < 1.05                       # sentado no chão, deitado, de cabeça para baixo
+	var look := Vector3(h.x, maxf(0.35, h.y - (0.12 if low else 0.42)), h.z)
+	var l := _robots(s.cast[i].room, [i], look, 1.15)
+	var fw: Vector3 = (avatars[i] as Node3D).global_transform.basis.z if avatars.has(i) else Vector3.BACK
+	fw.y = 0.0
+	fw = fw.normalized() if fw.length() > 0.1 else Vector3.BACK
+	for a: float in [0.0, 0.45, -0.45, 0.95, -0.95, 1.6, -1.6]:
+		var d := fw.rotated(Vector3.UP, a)
+		for r: float in [1.9, 2.7, 3.6]:
+			l.append(_shot("solo", look + d * r + Vector3(0, 0.30 if not low else 0.55, 0), look, 40.0 if r > 2.0 else 44.0, [i], nm, 0.42 - absf(r - 2.7) * 0.08))
+	return l
+
+
+var _shot_on: Array = []
+var _shot_far := 3.0
+var _look_room := Vector3.ZERO      # onde a pessoa estava quando o plano abriu
+var _lost := 0.0
+var _check := 0.0
+var _anchor := Vector3.INF
+
+
+func _blocked() -> bool:
+	## O quadro atual perdeu o rosto? Só conta depois de um instante: gente passa na frente.
+	_check -= _step
+	if _check <= 0.0:
+		_check = 0.2
+		var bad := false
+		var gone := false
+		for i: int in _shot_on:
+			var h := _head(i)
+			var out: bool = avatars.has(i) and not (avatars[i] as Node3D).visible
+			var seen := not out and sight.sees(_pos, h, _shot_on)
+			bad = bad or not seen
+			# saiu do cômodo ou fechou a porta: não volta, corta já. Porta não segura o olhar do diretor, por isso a sala conta
+			var far := h.distance_to(_pos)
+			if _kind in ["solo", "dois"] and (far < 1.05 or far > _shot_far * 2.0 + 1.0):
+				gone = true             # veio para cima da lente ou já vai longe
+			gone = gone or out or not seen and layout != null and layout.room_at(h) != layout.room_at(_look_room)
+		_lost = 9.0 if gone else (_lost + 0.2 if bad else 0.0)
+	return _lost > 0.7
+
+
+func _hold() -> void:
+	## Mantém o plano e acompanha a cabeça com atraso, como operador.
+	if _shot_on.is_empty():
+		return
+	var m := Vector3.ZERO
+	for i: int in _shot_on:
+		m += _head(i)
+	m /= _shot_on.size()
+	var drop: float = {"dois": 0.16, "ombro": 0.07, "perto": 0.05, "robo": 0.22, "solo": 0.12 if m.y < 1.05 else 0.42}.get(_kind, 0.2)
+	_look = Vector3(m.x, maxf(0.35, m.y - drop), m.z)
+
+
+func _fallback(i: int, _room: String) -> void:
+	## Nenhum plano limpo: chega perto por onde der, encostando a câmera no que estiver livre.
+	var h := _head(i)
+	var best := Vector3.INF
+	var bd := 0.0
+	for k in 12:
+		var d := Vector3(sin(k * TAU / 12.0), 0.10, cos(k * TAU / 12.0)).normalized()
+		var p := sight.reach(h, h + d * 2.4)
+		var v := p.distance_to(h) + d.dot((avatars[i] as Node3D).global_transform.basis.z) * 0.5
+		if v > bd and not sight.person_between(p, h, [i]):
+			bd = v
+			best = p
+	if best.is_finite():
+		_use({"k": "perto", "pos": best, "look": h - Vector3(0, 0.1, 0), "fov": 44.0, "nome": s.space.room_name(s.cast[i].room), "on": [i], "v": 0.0})
+
+
+func act(i: Dictionary) -> void:
+	## Alguém fez uma coisa que vale mostrar: o diretor corta para lá, se nada melhor estiver no ar.
+	if mode != Mode.DIRETOR:
+		return
+	var f := float(preload("res://scripts/reality/sim/acts.gd").by.get(i["id"], {}).get("forca", i.get("forca", 0.1)))
+	var now := worth(s.convs[conv_id]) if conv_id >= 0 and s.convs.has(conv_id) else 0.0
+	if f + (0.15 if i["alto"] else 0.0) > now * 0.75 and _t > 2.0:
+		conv_id = -1
+		subject = i["quem"]
+		_kind = ""
+		_t = 0.0
+		_next = 5.0 + f * 6.0
 
 
 # ------------------------------------------------------------------ outras câmeras
@@ -392,8 +647,9 @@ func _fixed(_dt: float) -> void:
 func _orbit(i: int, r: float) -> void:
 	var h := _head(i)
 	var off := Vector3(sin(yaw) * cos(pitch * 0.35), -sin(pitch * 0.35), cos(yaw) * cos(pitch * 0.35)) * r
-	_pos = clear_reach(h, h + off)
-	_pos.y = clampf(_pos.y, 0.4, 2.7)
+	if h.y + off.y < 0.4:
+		off.y = 0.4 - h.y
+	_pos = sight.reach(h, h + off)
 	_look = h - Vector3(0, 0.12, 0)
 	_fov = 45.0
 
@@ -442,7 +698,7 @@ func _fly(dt: float) -> void:
 	_fov = 55.0
 
 
-func _third(_dt: float) -> void:
+func _third(dt: float) -> void:
 	if s.player < 0:
 		return
 	if s.cast[s.player].conv >= 0 and s.convs.has(s.cast[s.player].conv) and s.convs[s.cast[s.player].conv]["t0"] <= s.now:
@@ -450,20 +706,48 @@ func _third(_dt: float) -> void:
 		var o: int = c["b"] if c["a"] == s.player else c["a"]
 		var a := _head(s.player)
 		var h := _head(o)
-		var ax := (a - h)
-		ax.y = 0
-		var n := Vector3(-ax.z, 0, ax.x).normalized()
-		_pos = clear_reach(a, a + ax.normalized() * 0.9 + n * 0.55 + Vector3(0, 0.18, 0))
+		# por cima do ombro do jogador, do lado que tiver vista; só troca de lado quando perde o rosto
+		if _kind != "papo" or _blocked():
+			var ax := a - h
+			ax.y = 0.0
+			ax = ax.normalized() if ax.length() > 0.1 else Vector3.BACK
+			var best := {}
+			for sd: float in [1.0, -1.0]:
+				var n := Vector3(-ax.z, 0, ax.x) * sd
+				for z: Array in [[0.95, 0.52, 0.16], [0.75, 0.75, 0.12], [0.35, 1.05, 0.10], [-0.35, 1.25, 0.08]]:
+					var p: Vector3 = a + ax * z[0] + n * z[1] + Vector3(0, z[2], 0)
+					var q := sight.reach(a + Vector3(0, 0.05, 0), p)
+					# o rosto do outro limpo e o próprio jogador inteiro na borda: nada de batente entre a lente e o ombro
+					if q.distance_to(p) > 0.3 or not sight.sees(q, h, [o]) or sight.open_to(q, a - Vector3(0, 0.12, 0)) < 0.985 or sight.open_to(q, a - Vector3(0, 0.45, 0)) < 0.97:
+						continue
+					var v: float = z[0] + randf() * 0.1
+					if best.is_empty() or v > float(best["v"]):
+						best = {"k": "papo", "pos": q, "look": h - Vector3(0, 0.1, 0), "fov": 42.0, "nome": label, "on": [o], "v": v}
+			if best.is_empty():
+				var q := sight.reach(a, a + (a - h).normalized() * 0.3 + Vector3(0, 0.45, 0))
+				best = {"k": "papo", "pos": q, "look": h - Vector3(0, 0.1, 0), "fov": 50.0, "nome": label, "on": [], "v": 0.0}
+			var cut := _cut or _kind != "papo"
+			_use(best)
+			_cut = cut and cam.position.distance_to(_pos) > 2.5
 		_look = h - Vector3(0, 0.1, 0)
-		_fov = 42.0
 		return
+	_kind = ""
+	_dof.dof_blur_far_enabled = false
+	# pivô um pouco acima e ao lado do ombro; o braço da câmera encolhe na hora e volta devagar
 	var h := _head(s.player)
-	var pt := clampf(pitch * 0.5, -0.9, 0.35)
-	var off := Vector3(sin(yaw) * cos(pt), -sin(pt), cos(yaw) * cos(pt)) * clampf(dist * 0.12, 1.8, 5.0)
-	_pos = clear_reach(h, h + off)
-	_pos.y = clampf(_pos.y, 0.3, 2.9)
-	_look = h
-	_fov = 55.0
+	h.y = maxf(h.y, 0.75)
+	var pt := clampf(pitch * 0.5, -1.1, 0.35)
+	var dir := Vector3(sin(yaw) * cos(pt), -sin(pt), cos(yaw) * cos(pt))
+	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	var want := clampf(dist * 0.12, 1.8, 5.0)
+	var piv := sight.reach(h, h + right * 0.34 + Vector3(0, 0.10, 0), 0.10)
+	var got := sight.reach(piv, piv + dir * want).distance_to(piv)
+	_boom = minf(_boom, got) if got < _boom else lerpf(_boom, got, 1.0 - exp(-2.2 * dt))
+	_pos = piv + dir * maxf(0.42, _boom)
+	_look = piv - Vector3(0, 0.06, 0)
+	_fov = lerpf(66.0, 55.0, clampf((_boom - 0.6) / 1.6, 0.0, 1.0))        # apertado, a lente abre
+	if avatars.has(s.player):
+		avatars[s.player].set_ghost(clampf((0.85 - _boom) / 0.35, 0.0, 1.0))
 
 
 func _first(_dt: float) -> void:

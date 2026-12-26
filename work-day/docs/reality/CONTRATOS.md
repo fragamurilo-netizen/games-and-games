@@ -97,6 +97,30 @@ limpar, lavar_roupa, relaxar, celebrar, prova_equilibrio, prova_segurar, sentado
 Pares: abraco, beijo, aperto_mao, danca_junto, consolar, discussao, high_five, maos_dadas, sussurrar.
 `scripts/reality/view/portrait.gd`: `request(looks, seed, size:Vector2i, cb:Callable)` devolve `Texture2D` do rosto (cache em memória).
 
+Poses novas (26/12): as de `avatar_acts.gd` (ações livres: chao, meditar, flexao, bananeira, careta, dedo, regar, escutar_porta…, lista em
+`POSES`) e as de `avatar_use.gd` (uso das coisas: cozinhar em etapas, petiscar, prateleira, cafe, cabide, sinuca, respirar). Outros campos de `st`:
+`act` (id da ação livre, escolhe o objeto na mão), `door` (ponto onde a mão empurra a porta) e `rain`.
+`avatar_gaze.gd` decide olho e cabeça: `look_at` é o alvo; o olho salta primeiro e a cabeça vai atrás.
+
+## Ações livres e situações
+- `scripts/reality/sim/acts.gd` (`season.acts`): `do(p, id, {alvo, txt…}) -> ""` ou o motivo da recusa; `order(p, pedido)` executa o que
+  `talk/command.gd` entendeu de um texto; `drop(p)` larga; sinais `acted(info)`, `spoke(info)`, `refused(txt)`. Estado que a tela lê: `luz`
+  (cômodos no escuro), `apagao`, `marcas` (o que ficou pelo chão, desenhado por `house_marks.gd`), `fumaca`.
+  Catálogo em `data/reality/livre.json` ← `tools/reality/gerar_livre.py`.
+- `scripts/reality/sim/situations.gd` (`season.acts.cenas`): cenas com elenco, falas e desvios; `start(cena, forçar)`, `focus()` devolve a cena
+  mais forte no ar (o diretor de câmera segue `agora` e `quem`). Catálogo em `data/reality/situacoes.json` ← `gerar_situacoes.py`.
+- Teclas do jogador: `T` escreve qualquer coisa, `G` abre o menu de ações.
+
+## Câmera
+`tv_camera.gd` escolhe entre planos com nota (`_shot`, `_options`, `_solo_options`, `_robots`) e só aceita o que `sight.gd` diz que está à vista:
+`open_to(a, b)` fração livre do caminho, `sees(a, b, quem)`, `reach(de, até, raio)`. Os sólidos saem das malhas da casa, na camada 21.
+
+## Luz calculada
+`tools/reality/luz_exportar.gd` tira da casa montada os triângulos, as cores e as luminárias; `tools/reality/luz_assar.py` solta raios e grava
+`data/reality/luz/`; `house_light.gd` carrega; `assets/shaders/reality_luz.gdshaderinc` aplica (`LUZ_DA_CASA` na última linha do `fragment()`).
+Todo shader novo que apareça dentro da casa precisa dessa linha, senão fica com a luz de fora. Câmera de estúdio (retrato, editor, palco) usa
+`cull_mask = 0x7FFFF`, que desliga a luz da casa. **Mudou planta, móvel fixo, cor de parede ou luminária: refaça o cálculo** (uns 15 min em 4 núcleos).
+
 ## Fala (Fala → integrador)
 `scripts/reality/talk/talk.gd` (extends RefCounted):
 - `line(move:String, ctx:Dictionary, rng) -> String`. `ctx`: `{a:pessoa que fala, b:ouvinte ou null, c:terceiro ou null, topic:String,

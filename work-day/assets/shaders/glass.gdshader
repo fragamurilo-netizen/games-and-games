@@ -29,6 +29,8 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	if (abs(building_id - cv_cut_building) < 0.5) {
 		vec3 fwd = normalize(main_fwd);
@@ -49,4 +51,5 @@ void fragment() {
 	float night_glow = cv_night * lit;
 	EMISSION = glow.rgb * night_glow * 1.6;
 	ALPHA = clamp(opacity + fres * 0.53 + night_glow * 0.45, 0.0, 0.97);
+	LUZ_DA_CASA
 }

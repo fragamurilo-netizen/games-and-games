@@ -23,6 +23,8 @@ float folha(vec2 p, float a, vec2 o, float s) {
 	return (abs(p.y) < 0.5 && abs(p.x) < w) ? 1.0 - 0.55 * smoothstep(0.03, 0.0, abs(p.x)) : 0.0;
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	if (cortado()) {
 		discard;
@@ -53,4 +55,5 @@ void fragment() {
 	ROUGHNESS = 0.62;
 	SPECULAR = 0.3;
 	BACKLIGHT = c * 0.45;
+	LUZ_DA_CASA
 }

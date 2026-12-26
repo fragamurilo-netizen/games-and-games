@@ -5,6 +5,7 @@ extends RefCounted
 const Gr = preload("res://scripts/reality/talk/grammar.gd")
 const Scene = preload("res://scripts/reality/talk/scene.gd")
 const Parse = preload("res://scripts/reality/talk/parse.gd")
+const Acts = preload("res://scripts/reality/sim/acts.gd")
 
 const WINDOW := 600             # quantas falas para trás uma frase idêntica é evitada
 ## Em que movimentos a lembrança entra, e com que chance.
@@ -442,6 +443,10 @@ func _frame(ev: Dictionary, who: Array, star: int, rng: RandomNumberGenerator) -
 
 
 func post(ev: Dictionary, profile: Variant, names: Array, rng: RandomNumberGenerator) -> String:
+	if _ready_line(ev) != "":
+		Acts.load_all()
+		var l: Array = Acts.cat["posts"].get(str(ev["tipo"]).trim_prefix("livre_"), Acts.cat["posts"]["neutro"])
+		return str(l[rng.randi() % l.size()]).replace("{t}", _ready_line(ev).trim_suffix("."))
 	var tp := str(profile.get("tipo", profile.get("perfil", "casual"))) if profile is Dictionary else str(profile)
 	var who := _names_of(ev, names)
 	var star := 0
@@ -484,11 +489,20 @@ static func _again(t: String, s: RefCounted) -> String:
 	return t
 
 
+static func _ready_line(ev: Dictionary) -> String:
+	## Ação livre já vem com a frase pronta, porque é única.
+	return str(ev["d"].get("manchete", "")) if ev.get("d") is Dictionary else ""
+
+
 func headline(ev: Dictionary, names: Array, rng: RandomNumberGenerator) -> String:
+	if _ready_line(ev) != "":
+		return _ready_line(ev)
 	return _one("manchete", _frame(ev, _names_of(ev, names), 0, rng), rng)
 
 
 func recap(ev: Dictionary, names: Array, rng: RandomNumberGenerator) -> String:
+	if _ready_line(ev) != "":
+		return _ready_line(ev).trim_suffix(".") + "."
 	var s := _frame(ev, _names_of(ev, names), 0, rng)
 	return _again(_one("recap", s, rng), s)
 

@@ -67,12 +67,13 @@ func setup(env: Environment, count: int, res: int) -> void:
 		_views.append({"vp": vp, "cam": cam, "item": -1})
 
 
-func ambient(col: Color, energy: float, bg: float) -> void:
+## Mesma hora e mesmo tempo da câmera de verdade. Sem copiar a névoa, o espelho mostrava noite ao meio-dia.
+func follow(env: Environment) -> void:
 	for v in _views:
 		var e: Environment = v.cam.environment
-		e.ambient_light_color = col
-		e.ambient_light_energy = energy
-		e.background_energy_multiplier = bg
+		for k: String in ["ambient_light_color", "ambient_light_energy", "background_energy_multiplier", "fog_enabled", "fog_mode", "fog_density",
+				"fog_light_color", "fog_light_energy", "fog_sun_scatter", "fog_depth_begin", "fog_depth_end", "fog_depth_curve", "fog_sky_affect", "fog_aerial_perspective"]:
+			e.set(k, env.get(k))
 
 
 func _process(_dt: float) -> void:

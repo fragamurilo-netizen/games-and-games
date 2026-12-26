@@ -13,9 +13,10 @@ const Portrait = preload("res://scripts/reality/view/portrait.gd")
 const B = preload("res://scripts/actors/human_builder.gd")
 const POSES := ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir", "andar", "sentado", "sentado_falando", "sentado_triste", "comer",
 	"beber", "cozinhar", "lavar_louca", "escovar", "espelho", "banho", "dormir", "deitado", "sol", "nadar", "boiar", "treinar", "esteira",
-	"dancar", "dj", "limpar", "lavar_roupa", "relaxar", "celebrar", "prova_equilibrio", "prova_segurar", "sentado_borda", "jogar_cartas", "apontar", "saco", "bicicleta", "abdominal", "deitado_junto", "fumar", "vomitar"]
+	"dancar", "dj", "limpar", "lavar_roupa", "relaxar", "celebrar", "prova_equilibrio", "prova_segurar", "sentado_borda", "jogar_cartas", "apontar", "saco", "bicicleta", "abdominal", "supino", "deitado_junto", "fumar", "vomitar"]
 const EMOTIONS := ["felicidade", "tristeza", "ansiedade", "raiva", "medo", "vergonha", "culpa", "orgulho", "esperanca", "frustracao", "solidao",
 	"saudade", "tedio", "entusiasmo", "desconfianca", "alivio", "estresse", "euforia", "exaustao"]
+const NO_CHAO := ["desmaio", "flexao", "bananeira"]        # a cabeça perto do piso faz parte
 const DT := 1.0 / 30.0
 
 var fails: Array = []
@@ -56,15 +57,26 @@ func _ready() -> void:
 	for a: Node3D in avs:
 		check(a.ready_body(), "corpo não montou")
 	print("%d corpos em %d ms" % [n, Time.get_ticks_msec() - t0])
+	var all: Array = POSES + Avatar.Anim.Acts.POSES + Avatar.Anim.Poses.Use.POSES
+	var only := ""
+	var frames := 12
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pares="):        # confere só esses pares
+			only = a.substr(8)
+			all = ["em_pe"]
+		elif a.begins_with("--poses="):      # só essas poses, por um ciclo inteiro
+			only = "nenhum"
+			all = Array(a.substr(8).split(","))
+			frames = 64
 	var cost := 0
 	for i in avs.size():
 		var a: Node3D = avs[i]
-		for k in POSES.size():
-			var pose: String = POSES[k]
-			for f in 12:
+		for k in all.size():
+			var pose: String = all[k]
+			for f in frames:
 				var t1 := Time.get_ticks_usec()
 				a.tick({"pos": Vector3(i * 3.0, 0, 0), "yaw": 0.4, "pose": pose, "warp": f == 0, "talking": k % 2 == 0, "emotion": EMOTIONS[(k + i) % 19], "emo_w": 0.8,
-					"drunk": 0.5 if k % 5 == 0 else 0.0, "look_at": Vector3(i * 3.0 + 1.0, 1.5, 2.0), "energy": 0.3 + 0.07 * (k % 10)}, 0.31, DT)
+					"drunk": 0.5 if k % 5 == 0 else 0.0, "look_at": Vector3(i * 3.0 + 1.0, 1.5, 2.0), "energy": 0.3 + 0.07 * (k % 10), "seat": 0.97 if pose == "bicicleta" else 0.46}, 0.31, DT)
 				cost += Time.get_ticks_usec() - t1
 				_body_ok(a, pose)
 		for s: String in Dance.STYLES:
@@ -73,15 +85,17 @@ func _ready() -> void:
 				a.tick({"pos": Vector3(i * 3.0, 0, 0), "pose": "dancar", "warp": f == 0}, 0.17, DT)
 				_body_ok(a, "danca_" + s)
 				_feet_ok(a, "danca_" + s, 0.13)
-	print("pose por quadro: %.0f us" % (float(cost) / (avs.size() * POSES.size() * 12)))
+	print("pose por quadro: %.0f us" % (float(cost) / (avs.size() * all.size() * frames)))
 	for i in range(0, n, 1):
 		var a: Node3D = avs[i]
 		var b: Node3D = avs[(i + 1 + i % 5) % n]
 		if a == b:
 			continue
 		for kind: String in Pair.KINDS:
-			_pair(a, b, kind)
+			if only == "" or kind in only.split(","):
+				_pair(a, b, kind)
 	_transitions(avs[0])
+	_chair_round(avs[0])
 	await _swap(avs[1])
 	await _portrait(avs[2])
 	for k: String in worst:
@@ -150,7 +164,7 @@ func _body_ok(a: Node3D, tag: String) -> void:
 		check(d.z < 0.22, "joelho ao contrário em %s" % tag)
 	if tag not in Avatar.Anim.LYING and tag not in Avatar.Anim.WATER and not tag.begins_with("transição"):
 		var top: Vector3 = an.fk(an._cur_rot, an._cur_root, B.CABECA).origin
-		check(top.y > 0.55, "cabeça no chão em " + tag)
+		check(top.y > 0.55 or tag in NO_CHAO, "cabeça no chão em " + tag)
 
 
 func _feet_ok(a: Node3D, tag: String, up: float) -> void:
@@ -217,6 +231,27 @@ func _transitions(a: Node3D) -> void:
 		if step[0] != "andar":
 			check(Vector2(a.position.x - from.x, a.position.z - from.z).length() < 0.42, "não chegou ao lugar em %s: %s" % [step[0], str(a.position)])
 			check(a.anim.pose == step[0], "pose não entrou: %s ficou %s" % [step[0], a.anim.pose])
+
+
+## Cadeira de mesa com encosto: quem chega por trás dá a volta, senta, come, levanta e sai sem atravessar o encosto.
+func _chair_round(a: Node3D) -> void:
+	var seat := Vector3(3, 0, 1)
+	var back := seat + Vector3(0, 0, -0.24)          # encosto; a pessoa sentada olha para +z
+	var door := Vector3(0.5, 0, -2)
+	var behind := seat + Vector3(0, 0, -0.48)
+	a.tick({"pos": door, "yaw": 0.0, "pose": "em_pe", "warp": true}, DT, DT)
+	var near := INF
+	var sat := false
+	for step: Array in [["andar", door, behind, 3.4], ["comer", seat, seat, 5.0], ["andar", behind, door, 6.0]]:
+		for f in int(float(step[3]) / DT):
+			var pos: Vector3 = (step[1] as Vector3).move_toward(step[2], 1.2 * f * DT)
+			a.tick({"pos": pos, "yaw": 0.0, "pose": step[0], "moving": step[0] == "andar" and pos != step[2]}, DT, DT)
+			if a.anim.pose == "andar" or a.anim.pose == "em_pe":
+				near = minf(near, Vector2(a.position.x - back.x, a.position.z - back.z).length())
+			sat = sat or a.anim.pose == "comer"
+	check(sat, "não sentou na cadeira com encosto")
+	check(near > 0.2, "atravessou o encosto da cadeira (%.2f m)" % near)
+	check(a.position.distance_to(door) < 0.5, "não saiu da mesa: %s" % str(a.position))
 
 
 func _swap(a: Node3D) -> void:

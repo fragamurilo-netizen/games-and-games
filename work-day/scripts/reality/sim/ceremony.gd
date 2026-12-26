@@ -533,11 +533,11 @@ func come_back(x: Dictionary) -> void:
 
 
 func warn(p: RefCounted, why: String) -> void:
-	## Advertência da produção. A segunda tira do programa.
+	## Advertência da produção. A terceira tira do programa.
 	p.st["advertencias"] = int(p.st.get("advertencias", 0)) + 1
 	p.feel(5, 0.3, "advertencia")
 	p.feel(4, 0.25, "advertencia")
-	if int(p.st["advertencias"]) >= 2:
+	if int(p.st["advertencias"]) >= 3:
 		expel(p, why)
 		return
 	s.event("advertencia", [p.id], p.room, 0.6, {"motivo": why}, false)

@@ -35,6 +35,8 @@ void vertex() {
 	nn = NORMAL;
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	vec2 uv = abs(nn.y) > 0.5 ? w.xz : (abs(nn.x) > 0.5 ? w.zy : w.xy);
 	vec2 c = uv / 0.10;
@@ -51,4 +53,5 @@ void fragment() {
 	ROUGHNESS = 0.35;
 	float cs = min(caustica(uv * 0.55 + 3.0), 1.2);
 	EMISSION = col * cs * mix(0.85, 0.0, cv_night) + luz * col * (0.55 + cs * 1.1) * cv_night;
+	LUZ_DA_CASA
 }

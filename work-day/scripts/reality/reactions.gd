@@ -208,6 +208,41 @@ func on_event(e: Dictionary) -> void:
 				do(p, pick({"susto": 1.2, "boca_aberta": 1.0, "testa": 0.5, "recua": 0.6}), 1.1)
 
 
+func on_act(i: Dictionary) -> void:
+	## Alguém fez uma coisa fora do comum: cada um que viu reage do seu jeito, no seu tempo, e olha.
+	var who: RefCounted = s.cast[i["quem"]]
+	var at: Vector3 = s.pos_at(who)
+	for o: int in s.inside:
+		var p: RefCounted = s.cast[o]
+		if o == i["quem"] or p.act.get("id", "") in ["dormir", "cochilar", "banho", "ducha", "passar_mal", "banheiro"]:
+			continue
+		var d: float = s.pos_at(p).distance_to(at)
+		var near: bool = p.room == i["sala"] and d < 9.0
+		if o == int(i["alvo"]):
+			var k := str(i["reage"])
+			do(p, k if k != "" and (i["ok"] or k == "susto") else s.acts.react_kind(i["tom"], 0.6 if i["ok"] else -0.6), 1.05)
+			_eyes[o] = {"at": i["quem"], "t": rng.randf_range(2.0, 5.0), "off": Vector3.ZERO}
+			continue
+		if int(i["susto"]) > 0 and near:
+			do(p, "susto", clampf(1.2 - d * 0.08, 0.4, 1.1), d)
+		if i["reac"].has(o):
+			do(p, i["reac"][o], clampf(1.1 - d * 0.05, 0.5, 1.0), d)
+		if near and p.conv < 0 or i["reac"].has(o) or i["alto"] and d < 11.0:
+			if rng.randf() < 0.85:
+				_eyes[o] = {"at": i["quem"], "t": rng.randf_range(1.6, 5.5), "off": Vector3.ZERO, "wait": delay(p, d)}
+
+
+func on_spoke(l: Dictionary) -> void:
+	## Frase solta: quem está perto olha para quem falou.
+	var who: RefCounted = s.cast[l["id"]]
+	for o: int in s.inside:
+		var p: RefCounted = s.cast[o]
+		if o == l["id"] or p.conv >= 0 or p.room != who.room or p.act.get("id", "") in ["dormir", "cochilar", "banho", "ducha"]:
+			continue
+		if rng.randf() < 0.7:
+			_eyes[o] = {"at": l["id"], "t": rng.randf_range(1.2, 3.2), "off": Vector3.ZERO, "wait": delay(p, s.pos_at(p).distance_to(s.pos_at(who)))}
+
+
 # ------------------------------------------------------------------ rosto e olhar
 
 func mood(p: RefCounted, st: Dictionary) -> void:
@@ -270,6 +305,9 @@ func _next(p: RefCounted) -> Dictionary:
 			# desvia: pensa no que dizer, foge do olhar
 			return {"at": other, "t": rng.randf_range(0.5, 1.5), "off": Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.75, 0.1), rng.randf_range(-0.7, 0.7))}
 		return {"at": other, "t": rng.randf_range(1.4, 4.2) * (1.0 + hot), "off": Vector3(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.07, 0.02), 0.0)}
+	var al := int(p.act.get("alvo", -1)) if str(p.act.get("id", "")) in ["livre", "cena"] else -1
+	if al >= 0 and al != p.id and s.cast[al].in_house() and rng.randf() < 0.85:
+		return {"at": al, "t": rng.randf_range(1.2, 3.6), "off": Vector3(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.06, 0.02), 0.0)}
 	if _noise.has(p.room) and _noise[p.room]["who"] != p.id:
 		return {"at": _noise[p.room]["who"] if rng.randf() < 0.6 or _noise[p.room]["to"] < 0 else _noise[p.room]["to"], "t": rng.randf_range(1.5, 3.5), "off": Vector3.ZERO}
 	if p.act.get("id", "") in ["dormir", "cochilar", "banho", "ducha", "passar_mal", "escovar"] or not p.trip.is_empty() and rng.randf() < 0.6:

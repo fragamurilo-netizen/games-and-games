@@ -48,7 +48,7 @@ W("atividades.json",[
  A("cochilar","Cochilando","dormir",[40,90],{"sono":.25,"energia":.25},{"preguica":.35},"deitado",[780,1140]),
  A("cama_pensando","Pensando na vida","dormir",[20,60],{"privacidade":.4,"conforto":.4,"energia":.05},{"extroversao":-.25,"preguica":.2},"deitado",[540,1430],soz=1),
  A("comer","Comendo","comer",[18,35],{"fome":.75,"sede":.3,"social":.05},{},"comer"),
- A("beliscar","Beliscando na geladeira","geladeira",[4,8],{"fome":.25,"sede":.3},{"impulsividade":.15,"organizacao":-.1},"em_pe"),
+ A("beliscar","Beliscando na geladeira","geladeira",[4,8],{"fome":.25,"sede":.3},{"impulsividade":.15,"organizacao":-.1},"petiscar"),
  A("beber_agua","Bebendo água","geladeira",[2,4],{"sede":.8},{},"beber"),
  A("cozinhar","Cozinhando","cozinhar",[35,70],{"reconhecimento":.2,"diversao":.1},{"trabalho_grupo":.35,"organizacao":.2,"preguica":-.6},"cozinhar",[600,1290],ev="cozinhou"),
  A("lavar_louca","Lavando louça","louca",[12,25],{"calma":.04},{"organizacao":.6,"trabalho_grupo":.4,"preguica":-.8},"lavar_louca",[480,1430]),
@@ -66,14 +66,17 @@ W("atividades.json",[
  A("sol","Tomando sol","sol",[30,80],{"conforto":.4,"calma":.3,"diversao":.15},{"vaidade":.4,"preguica":.2},"sol",[600,960],"banho"),
  A("piscina_borda","Na beira da piscina","piscina_borda",[15,40],{"diversao":.3,"conforto":.2,"calma":.2,"social":.1},{},"sentado_borda",[600,1380],"banho"),
  A("sofa","De bobeira no sofá","sentar",[20,60],{"conforto":.6,"energia":.05,"social":.15},{"preguica":.45},"relaxar",[480,1439]),
- A("varanda","Olhando o jardim","conversar",[8,25],{"privacidade":.5,"calma":.25},{"extroversao":-.3,"sensibilidade":.2},"em_pe",soz=1),
+ A("varanda","Olhando o jardim","conversar",[8,25],{"privacidade":.5,"calma":.25},{"extroversao":-.3,"sensibilidade":.2},"respirar",soz=1),
  A("fumar","Fumando no jardim","fumo",[6,11],{"calma":.12},{},"fumar",[0,1440]),
  A("jogos","Montando cartas","jogo",[20,45],{"diversao":.55,"calma":.1},{},"jogar_cartas",[540,1430]),
- A("despensa","Conferindo a despensa","despensa",[5,12],{"privacidade":.2},{"organizacao":.3,"int_estrategica":.1},"em_pe",[540,1320]),
+ A("despensa","Conferindo a despensa","despensa",[5,12],{"privacidade":.2},{"organizacao":.3,"int_estrategica":.1},"prateleira",[540,1320]),
  A("confessionario","No confessionário","confessar",[8,18],{"privacidade":.3,"calma":.3,"reconhecimento":.3},{"nec_atencao":.2,"vulnerabilidade":.2},"sentado_falando",[600,1430],ev="confessionario"),
  A("dancar","Dançando","dancar",[15,40],{"diversao":.8,"social":.2,"exercicio":.2},{"extroversao":.5},"dancar",outfit="festa"),
  A("bar","No bar da festa","bar",[6,14],{"sede":.5,"diversao":.25,"social":.1},{"impulsividade":.3,"autocontrole":-.3},"beber",outfit="festa"),
- A("dj","Mexendo na música","dj",[10,20],{"diversao":.5,"reconhecimento":.2},{"nec_atencao":.3},"dj",outfit="festa")
+ A("dj","Mexendo na música","dj",[10,20],{"diversao":.5,"reconhecimento":.2},{"nec_atencao":.3},"dj",outfit="festa"),
+ A("cafe","Tomando um café","cafe",[5,12],{"sede":.35,"energia":.06,"calma":.1,"social":.05},{"organizacao":.05},"cafe",[390,1230]),
+ A("sinuca","Jogando sinuca","sinuca",[15,35],{"diversao":.6,"social":.12,"calma":.05},{"competitividade":.3,"extroversao":.1},"sinuca",[540,1430]),
+ A("guarda_roupa","Escolhendo roupa","guarda_roupa",[4,9],{"reconhecimento":.1,"privacidade":.05},{"vaidade":.5},"cabide",[450,1380])
 ])
 S=lambda id,nome,tam,eng,pref,vol=.5: dict(id=id,nome=nome,tam=tam,eng=eng,pref=pref,vol=vol)
 W("publico.json",{"segmentos":[
@@ -101,7 +104,11 @@ W("publico.json",{"segmentos":[
   "roda_verdade":[{"conflito":.6,"autenticidade":.6},{"vulnerabilidade":.3}],"telefone":[{"vitoria":.3},{}],"comida_pouca":[{"vulnerabilidade":.3},{}],"bebedeira":[{"festa":.6,"humor":.6,"falsidade":.1},{}],"saudade":[{"vulnerabilidade":.8,"carinho":.3},{"carinho":.4}],
   "paredao":[{"vulnerabilidade":.3},{}],"chegada":[{"autenticidade":.2},{}],"voto_contra":[{},{}],
   "agressao":[{"conflito":1,"injustica":1.7},{"vulnerabilidade":.7,"injustica":-.6}],"expulsao":[{"injustica":.5},{}],"advertencia":[{"injustica":.25,"conflito":.2},{}],"noite_juntos":[{"romance":1,"vulnerabilidade":.2},{"romance":1,"vulnerabilidade":.2}],
-  "separou":[{"carinho":.6,"lideranca":.7,"autenticidade":.4},{}],"bebida_cara":[{"conflito":1,"humor":.5,"injustica":.35},{"vulnerabilidade":.35}]}})
+  "separou":[{"carinho":.6,"lideranca":.7,"autenticidade":.4},{}],"bebida_cara":[{"conflito":1,"humor":.5,"injustica":.35},{"vulnerabilidade":.35}],
+  # ações livres e cenas da casa: o tom diz como o público lê
+  "livre_engracado":[{"humor":.8,"autenticidade":.2},{"humor":.3}],"livre_carinhoso":[{"carinho":.7},{"carinho":.4}],"livre_generoso":[{"carinho":.6,"lideranca":.2},{"carinho":.2}],"livre_corajoso":[{"autenticidade":.5,"lideranca":.3},{}],
+  "livre_irritante":[{"conflito":.35,"injustica":.3,"humor":.25},{"vulnerabilidade":.1}],"livre_agressivo":[{"conflito":.8,"injustica":.35},{"vulnerabilidade":.2}],"livre_nojento":[{"humor":.3,"injustica":.25},{}],"livre_triste":[{"vulnerabilidade":.8},{"carinho":.4}],
+  "livre_estranho":[{"autenticidade":.3,"humor":.3},{}],"livre_calmo":[{"autenticidade":.2},{}],"livre_neutro":[{},{}]}})
 N={"extroversao":"Extroversão","empatia":"Empatia","ambicao":"Ambição","competitividade":"Competitividade","autoconfianca":"Autoconfiança","inseguranca":"Insegurança","impulsividade":"Impulsividade","paciencia":"Paciência","int_social":"Inteligência social","int_estrategica":"Inteligência estratégica","persuasao":"Persuasão","carisma":"Carisma","sensibilidade":"Sensibilidade","orgulho":"Orgulho","honestidade":"Honestidade","lealdade":"Lealdade","vaidade":"Vaidade","humor":"Humor","tol_frustracao":"Tolerância à frustração","nec_aprovacao":"Necessidade de aprovação","nec_atencao":"Necessidade de atenção","ciume":"Ciúme","apego":"Apego emocional","flexibilidade":"Flexibilidade","adaptacao":"Adaptação","autocontrole":"Autocontrole","sinceridade":"Sinceridade","fofoca":"Tendência à fofoca","guarda_segredo":"Guarda segredo","perdao":"Capacidade de perdoar","reconhece_erro":"Reconhece erros","evita_conflito":"Evita conflito","agressividade":"Agressividade verbal","lideranca":"Liderança","vulnerabilidade":"Vulnerabilidade","trabalho_grupo":"Trabalho em grupo","res_pressao":"Resistência à pressão","consistencia_moral":"Consistência moral","leitura_social":"Leitura social","medo_rejeicao":"Medo de rejeição","risco":"Gosto pelo risco","romantismo":"Romantismo","organizacao":"Organização","preguica":"Preguiça","matinal":"Acorda cedo"}
 # fatores latentes (extroversao, amabilidade, consciencia, instabilidade, abertura, honestidade): correlacionam os traços
 F={"extroversao":[.9,0,0,-.1,.1,0],"empatia":[0,.8,0,.1,.1,.2],"ambicao":[.2,-.2,.4,0,.1,-.4],"competitividade":[.3,-.4,.3,0,0,-.2],"autoconfianca":[.4,0,.1,-.7,0,-.1],"inseguranca":[-.2,0,-.1,.8,0,0],"impulsividade":[.4,-.2,-.6,.3,.1,0],"paciencia":[-.2,.6,.2,-.4,0,0],"int_social":[.4,.3,0,-.2,.2,0],"int_estrategica":[0,-.2,.3,-.2,.4,-.3],"persuasao":[.5,0,.1,-.2,.2,-.2],"carisma":[.6,.2,0,-.2,.1,0],"sensibilidade":[0,.4,0,.6,.2,0],"orgulho":[.1,-.5,0,.1,0,-.4],"honestidade":[0,.2,.2,0,0,.8],"lealdade":[0,.5,.2,0,-.1,.5],"vaidade":[.3,-.1,0,.1,0,-.6],"humor":[.6,.1,-.2,-.2,.3,0],"tol_frustracao":[0,.3,.2,-.7,0,0],"nec_aprovacao":[0,.1,-.1,.6,0,-.2],"nec_atencao":[.6,-.2,-.2,.2,0,-.5],"ciume":[0,-.3,-.1,.6,-.1,-.2],"apego":[0,.4,0,.5,0,.1],"flexibilidade":[0,.5,-.1,-.2,.5,0],"adaptacao":[.2,.2,0,-.4,.4,0],"autocontrole":[-.2,.2,.7,-.4,0,.1],"sinceridade":[.2,-.2,0,0,0,.7],"fofoca":[.5,-.1,-.3,.2,0,-.4],"guarda_segredo":[-.4,.2,.4,0,0,.4],"perdao":[0,.8,0,-.2,.1,.1],"reconhece_erro":[0,.4,.2,-.1,.2,.5],"evita_conflito":[-.4,.6,0,.2,0,0],"agressividade":[.3,-.7,-.2,.3,0,0],"lideranca":[.5,0,.4,-.3,.1,-.1],"vulnerabilidade":[.1,.3,-.1,.6,.1,.2],"trabalho_grupo":[.2,.6,.3,-.1,0,.1],"res_pressao":[0,0,.3,-.8,0,0],"consistencia_moral":[0,.2,.3,0,0,.7],"leitura_social":[.1,.3,.1,0,.4,0],"medo_rejeicao":[-.3,.1,0,.7,0,0],"risco":[.4,-.2,-.3,-.2,.4,-.1],"romantismo":[.2,.3,-.1,.3,.2,0],"organizacao":[0,0,.8,0,-.1,0],"preguica":[-.1,0,-.7,.1,0,0],"matinal":[0,0,.5,0,0,0]}

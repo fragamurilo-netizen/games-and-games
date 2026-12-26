@@ -67,11 +67,41 @@ O lint pega `:=` com valor sem tipo, a causa de quase todo erro de compilação 
 | Contratos entre as partes | `docs/reality/CONTRATOS.md` |
 
 Vários JSON são gerados: `interacoes.json` por `tools/reality/gerar_interacoes.py`; `regras.json`, `atividades.json` e
-`publico.json` por `gerar_regras.py`; `moveis.json` por `house_gerar.py`. Mude o gerador e rode de novo.
-**Exceção: `casa.json`.** Ele tem ajustes de câmera e cor feitos à mão que `house_gerar.py` desfaz. Depois de rodar esse
-gerador, recupere o `casa.json` do git e leve a mudança à mão.
+`publico.json` por `gerar_regras.py`; `moveis.json` e `casa.json` por `house_gerar.py`. Mude o gerador e rode de novo.
+Os ajustes de câmera e cor que antes só existiam no `casa.json` já estão no gerador: rodar não desfaz mais nada.
 
-## Estado em 26/12, sem enfeite
+## Continuação na nuvem, 26/12 (branch `claude/project-thread-cqwb5v`, PR #304)
+
+Pedidos novos do dono nesta etapa, nas palavras dele: "Busque ao maximo, em tudo, o fotorealismo"; "Melhorar tbm, comportamento, jeito de andar e
+interagir com as coisas + liberdade de fazer o que quiser ( DE VERDADE, TUDO QUE QUISER ) com um personagem controlado + aleatoridade e realismo das
+situaçoes assistindo + olhares, expressoes, comportamentos mais realistas"; "fotorealista tbm é saber combinação de cabelo, cor de pele, etnia e
+estilo de cada personagem pra n ficar irreal né...".
+
+| O que entrou | Onde |
+|---|---|
+| Elenco coerente: ascendência decide pele, cabelo, barba, traço e nome combinam com a pessoa | `data/reality/coerencia.json`, `view/avatar_persona.gd` |
+| Jogador escreve qualquer coisa e a pessoa faz; 99 ações com consequência | `sim/acts.gd`, `talk/command.gd`, `data/reality/livre.json` |
+| 45 situações da casa com 81 desfechos | `sim/situations.gd`, `data/reality/situacoes.json` |
+| Andar com o humor, desvio de gente, mão na porta, olhar natural | `view/avatar.gd`, `avatar_gaze.gd`, `avatar_animator.gd` |
+| Uso das coisas da casa em etapas, supino no banco | `view/avatar_use.gd`, `avatar_poses.gd` |
+| Saia e vestido como pano: quatro ossos soltos | `_skirt` em `avatar_body.gd`, `_skirt_step` em `avatar_animator.gd` |
+| Trajeto medido pelo caminho a pé, e o corpo atrasado segue o caminho em vez de cortar pela mesa | `way` e `walk_min` em `sim/space.gd`, `_follow` em `stage.gd` |
+| Cama, espreguiçadeira, supino e bicicleta se usam pela beirada: senta, apoia as mãos, gira as pernas | `_bedsides` em `sim/plan.gd`, `_rebase` em `view/avatar.gd`, `_bed_transition` em `avatar_animator.gd` |
+| Produtos com rótulo, sem marca | `tools/reality/rotulos.py`, `_label_*` em `view/house_props.gd` |
+| Cartões de modo com fotos do jogo | `tools/reality/cartoes.py` |
+| Câmera que nunca atravessa parede e segue as situações | `view/tv_camera.gd`, `view/sight.gd` |
+| Luz que rebate, calculada por raios | `tools/reality/luz_*.{gd,py}`, `view/house_light.gd`, `assets/shaders/reality_luz.gdshaderinc` |
+
+Testes desta etapa, todos sem tela: `acts_test`, `cenas_test`, `avatar_test` (aceita `--poses=` e `--pares=`), `season_test`, `talk_test`,
+`quadro_test` (tempo do programa por quadro com 20 pessoas: 7 ms na nuvem). `avatar_shot --pecas=vestido_midi,regata+saia_curta` veste as peças pedidas.
+`passo_test` falha se alguém corre pela casa sem motivo e `movel_test` se alguém fica em pé dentro de móvel; os dois acompanham a casa em 1x.
+`controle_test` aperta W, A, S e D de verdade com o personagem deitado, sentado, comendo e treinando, e falha se ele ficar preso.
+Para fechar o programa use `scripts/reality/leave.gd`, nunca `get_tree().quit()` direto: com tarefa de fundo na fila o motor trava ao sair.
+`sair_test --cru=1` mostra o defeito e `sair_test` mostra que a saída nova fecha.
+`avatar_shot --folha=cama` (ou `bicicleta`) mostra quadro a quadro o deitar e o levantar.
+Na nuvem, com tela, rode **um `game_shot` por vez**: o desenho por processador chega a 11 GB de memória.
+
+## Estado na passagem anterior (commit `af58990`), sem enfeite
 
 **Rodou na nuvem no commit `af58990`:** 12 temporadas de 90 dias sem erro (cerca de 20 s cada), falas, sons e corpos.
 **Falharam nesse commit:** planta (a ducha nova tapava uma porta) e provas (três provas novas com traço que não existe).
@@ -93,6 +123,7 @@ não diz se ficou bonito.
 - A chuva quase não aparecia na foto. Aumentei gotas e poças; falta conferir.
 - `mouth_level` só existe para voz tocando perto da câmera; de longe a boca usa o movimento antigo.
 - Na mistura de tempo rápido e corpo novo (treino), o corpo só troca quando a pessoa dorme, toma banho ou o tempo é pulado.
+- (26/12) Menus, raiz do cabelo, chuva e cenas do jogo já foram conferidos em foto e corrigidos no PR #304.
 - Desempenho num PC de verdade não foi medido depois das mudanças. Antes delas ficava entre 60 e 100 quadros por segundo.
 
 **Números da simulação para vigiar** (média por temporada, faixa entre as três levas): mentiras 20 a 28, promessas

@@ -4,6 +4,11 @@ extends Control
 const Kit = preload("res://scripts/reality/ui/kit.gd")
 const Defs = preload("res://scripts/reality/sim/defs.gd")
 const Minigame = preload("res://scripts/reality/trials/minigame.gd")
+const Command = preload("res://scripts/reality/talk/command.gd")
+const Acts = preload("res://scripts/reality/sim/acts.gd")
+const Parse = preload("res://scripts/reality/talk/parse.gd")
+## Ideias para quem abre a caixa e não sabe por onde começar.
+const IDEIAS := ["subir na mesa e gritar que ninguém me segura", "ir até o jardim e deitar no chão", "imitar galinha", "apagar a luz e dar um susto em alguém", "dar um beijo na câmera", "bater panela para acordar todo mundo", "tocar violão na fogueira", "roubar comida da geladeira", "construir um foguete com o sofá", "chorar no canto", "pular na piscina de roupa", "convocar uma reunião e abrir meu voto", "fazer flexão", "puxar um coro com meu nome"]
 const CATS := {"convivio": "Conviver", "humor": "Humor", "emocional": "Emoção", "conflito": "Conflito", "romance": "Romance", "estrategia": "Jogo", "fofoca": "Fofoca"}
 const CCOL := {"convivio": "3ddc97", "humor": "ffc93c", "emocional": "8fb4ff", "conflito": "ff4d4d", "romance": "ff2e7e", "estrategia": "19e3ff", "fofoca": "c04dff"}
 const NEEDS := ["fome", "sede", "sono", "higiene", "diversao", "social", "privacidade", "calma"]
@@ -22,6 +27,7 @@ var _goal: Label
 var _menu: PanelContainer
 var _ask: Control
 var _cat := "convivio"
+var _act_cat := "corpo"
 var _t := 0.0
 var _auto: Button
 var _seen_conv := -1
@@ -56,8 +62,10 @@ func setup(h: Control) -> void:
 	_goal.custom_minimum_size = Vector2(300, 0)
 	v.add_child(_goal)
 	var row := Kit.hbox(6)
-	row.add_child(Kit.button("O que fazer aqui", func() -> void: _activities(), 16))
-	_auto = Kit.button("Piloto: desligado", _toggle_auto, 16)
+	row.add_child(Kit.button("Fazer qualquer coisa  [T]", func() -> void: anything(), 16, Kit.PINK))
+	row.add_child(Kit.button("Ações  [G]", func() -> void: actions(), 16))
+	row.add_child(Kit.button("Rotina", func() -> void: _activities(), 16))
+	_auto = Kit.button("Piloto: ligado" if me().auto else "Piloto: desligado", _toggle_auto, 16)
 	_auto.tooltip_text = "Ligado, seu participante age sozinho conforme a personalidade dele."
 	row.add_child(_auto)
 	v.add_child(row)
@@ -174,14 +182,19 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_R:
 			if near_slot >= 0 and _menu == null and p.conv < 0:
 				_do(_act_for(s.space.slots[near_slot]["tag"]), near_slot)
+		KEY_T:
+			if _menu == null:
+				anything()
+				get_viewport().set_input_as_handled()       # o T não vira a primeira letra
+		KEY_G:
+			if _menu == null:
+				actions()
 		KEY_X:
 			if p.conv >= 0 and s.convs.has(p.conv):
 				s.convs[p.conv]["t1"] = s.now + 0.05
 				p.next = s.now + 0.1
-			elif not p.act.is_empty():
-				s._update(p)
-				s._end_act(p)
-				s.space.leave(p)
+			elif not p.act.is_empty() or not s.acts.fila.is_empty():
+				s.acts.drop(p)
 				p.next = s.now + 5.0
 		KEY_ESCAPE:
 			if _menu != null:
@@ -246,6 +259,188 @@ func _activities() -> void:
 	v.add_child(Kit.button("Fechar", close, 18))
 
 
+# ------------------------------------------------------------------ liberdade
+
+func anything(start := "") -> void:
+	## Caixa de texto: escreve o que quiser e a pessoa faz. Enquanto escreve, aparecem as ações parecidas.
+	if me().busy:
+		hud.notice("Agora não dá: a produção está com todo mundo reunido.", Kit.GOLD)
+		return
+	var v := _frame(820, false)
+	v.add_child(Kit.label("FAÇA OU DIGA QUALQUER COISA", 30, Kit.WHITE, Kit.TITLE))
+	v.add_child(Kit.label("Escreva como quiser. Dá para juntar passos (“ir até a piscina e depois pular”), falar entre aspas e chamar pelo nome.", 17, Kit.SOFT, Kit.BODY, true))
+	var row := Kit.hbox(8)
+	var ed := LineEdit.new()
+	ed.add_theme_font_size_override("font_size", 24)
+	ed.placeholder_text = IDEIAS[randi() % IDEIAS.size()]
+	ed.size_flags_horizontal = SIZE_EXPAND_FILL
+	ed.max_length = 220
+	row.add_child(ed)
+	row.add_child(Kit.button("Fazer", func() -> void: _command(ed.text), 20, Kit.PINK))
+	v.add_child(row)
+	var sug := HFlowContainer.new()
+	sug.add_theme_constant_override("h_separation", 6)
+	sug.add_theme_constant_override("v_separation", 6)
+	sug.custom_minimum_size = Vector2(0, 120)
+	v.add_child(sug)
+	var fill := func(t: String) -> void:
+		Kit.clear(sug)
+		for x: Array in _suggest(t):
+			sug.add_child(Kit.button(x[0], func() -> void: _pick_action(x[1]), 17, Color(CCOL["romance"], 0.0)))
+	ed.text_changed.connect(fill)
+	ed.text_submitted.connect(func(t: String) -> void: _command(t))
+	ed.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
+			close()
+			accept_event())
+	ed.text = start
+	fill.call(start)
+	ed.grab_focus.call_deferred()
+	ed.set_deferred("caret_column", start.length())
+	v.add_child(Kit.label("Enter faz. Esc fecha. X ou andar interrompe o que você estiver fazendo.", 15, Kit.SOFT))
+
+
+func _suggest(t: String) -> Array:
+	## [texto do botão, id]: as ações que combinam com o que já foi escrito; sem texto, as que cabem no momento.
+	var out: Array = []
+	var words := Parse.plain(t).split(" ", false)
+	var last := words[-1] if not words.is_empty() else ""
+	var fl: Dictionary = s.acts.flags(me())
+	for d: Dictionary in Acts.cat["acoes"]:
+		if d["id"] == "improviso" or str(d.get("alvo", "")) == "pessoa" and near < 0 and last == "":
+			continue
+		var v := 0.0
+		if last != "":
+			var n := " " + Parse.plain(d["nome"])
+			for w: String in words:
+				if w.length() > 2 and n.contains(" " + w.left(maxi(3, w.length() - 2))):
+					v += 1.0 + w.length() * 0.1
+			for raw: String in d["pal"]:
+				if last.length() > 2 and raw.begins_with(last.left(5)):
+					v = maxf(v, 0.8)
+			if v <= 0.0:
+				continue
+		else:
+			v = float(d["npc"]) * 0.4 + float(absi(hash("%s%d" % [d["id"], int(s.now / 6.0)])) % 100) * 0.01
+			for q: String in d.get("se", []):
+				v += 0.6 if fl.get(q, false) else 0.0
+			if str(d.get("alvo", "")) == "pessoa":
+				v += 0.2
+		var nm: String = d["nome"]
+		if str(d.get("alvo", "")) == "pessoa" and near >= 0:
+			nm += " (%s)" % s.cast[near].apelido
+		out.append([nm, d["id"], v])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
+	return out.slice(0, 9)
+
+
+func actions(cat := "") -> void:
+	## Todas as ações livres por assunto.
+	if me().busy:
+		hud.notice("Agora não dá: a produção está com todo mundo reunido.", Kit.GOLD)
+		return
+	Acts.load_all()
+	var v := _frame(640)
+	v.add_child(Kit.label("O QUE VOCÊ QUER FAZER?", 30, Kit.WHITE, Kit.TITLE))
+	var tabs := Kit.hbox(4)
+	v.add_child(tabs)
+	var list := GridContainer.new()
+	list.columns = 2
+	list.add_theme_constant_override("h_separation", 6)
+	list.add_theme_constant_override("v_separation", 6)
+	var fill := func(c: String) -> void:
+		_act_cat = c
+		Kit.clear(list)
+		for d: Dictionary in Acts.cat["acoes"]:
+			if d["cat"] == c and d["id"] != "improviso":
+				var b := Kit.button(d["nome"], func() -> void: _pick_action(d["id"]), 18)
+				b.size_flags_horizontal = SIZE_EXPAND_FILL
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				list.add_child(b)
+		for t in tabs.get_children():
+			t.modulate = Color.WHITE if t.get_meta("c") == c else Color(1, 1, 1, 0.55)
+	for c: String in Acts.cat["cats"]:
+		var t := Kit.button(Acts.cat["cats"][c], func() -> void: fill.call(c), 17, Kit.PANEL2)
+		t.set_meta("c", c)
+		tabs.add_child(t)
+	fill.call(cat if cat != "" else _act_cat)
+	var sc := Kit.scroll(list)
+	sc.custom_minimum_size = Vector2(0, 430)
+	v.add_child(sc)
+	var row := Kit.hbox(6)
+	row.add_child(Kit.button("Escrever outra coisa  [T]", func() -> void: anything(), 18, Kit.PINK))
+	row.add_child(Kit.button("Fechar", close, 18))
+	v.add_child(row)
+
+
+func _pick_action(id: String) -> void:
+	var d: Dictionary = Acts.by[id]
+	if str(d.get("alvo", "")) != "pessoa":
+		_run([{"t": "livre", "id": id, "alvo": -1, "txt": ""}])
+	elif near >= 0:
+		_run([{"t": "livre", "id": id, "alvo": near, "txt": ""}])
+	else:
+		var v := _frame(560)
+		v.add_child(Kit.label(str(d["nome"]).to_upper(), 30, Kit.WHITE, Kit.TITLE))
+		v.add_child(Kit.label("Com quem? Você vai até a pessoa.", 20, Kit.SOFT))
+		_grid(v, s.inside.filter(func(o: int) -> bool: return o != s.player), func(o: int) -> void: _run([{"t": "livre", "id": id, "alvo": o, "txt": ""}]))
+		v.add_child(Kit.button("Voltar", func() -> void: actions(), 17))
+
+
+func _command(t: String) -> void:
+	t = t.strip_edges()
+	if t == "":
+		return
+	var l: Array = Command.run(t, s.cast.map(func(p: RefCounted) -> String: return p.apelido), s.player, near)
+	if l.is_empty():
+		return
+	_run(l)
+
+
+func _run(l: Array, sure := false) -> void:
+	## Executa os passos em ordem. O que não tem volta pede confirmação antes.
+	if not sure:
+		for o: Dictionary in l:
+			var why := ""
+			if o["t"] == "livre" and Acts.by[o["id"]].has("aviso"):
+				why = Acts.by[o["id"]]["aviso"]
+			elif o["t"] == "inter" and o["id"] == "empurrar":
+				why = "Agressão dá expulsão. Se a produção entender assim, o seu jogo acaba hoje."
+			if why != "":
+				var w := _frame(520)
+				w.add_child(Kit.label("TEM CERTEZA?", 32, Kit.RED, Kit.TITLE))
+				w.add_child(Kit.label(why, 20, Kit.SOFT, Kit.BODY, true))
+				w.add_child(Kit.button("Fazer mesmo assim", func() -> void: _run(l, true), 19, Kit.RED))
+				w.add_child(Kit.button("Pensar melhor", close, 19))
+				return
+	close()
+	var p := me()
+	s.acts.fila.clear()
+	if l[0]["t"] in ["cuidado", "nada"]:
+		_note(l[0])
+		if l[0]["t"] == "nada":
+			return
+	var no: String = s.acts.order(p, l[0])
+	if no != "" and l[0]["t"] != "cuidado":
+		hud.notice(no, Kit.GOLD)
+		return
+	s.acts.fila = l.slice(1)
+	if g.speed == 0 or g.speed > 1:
+		g.speed = 1
+	g.audio.play("clique")
+
+
+func _note(o: Dictionary) -> void:
+	## Resposta da produção ao que não vira cena.
+	if o["t"] == "nada":
+		hud.notice(o["txt"], Kit.GOLD)
+		return
+	var v := _frame(620, false)
+	v.add_child(Kit.label("A PRODUÇÃO ESTÁ COM VOCÊ", 30, Kit.WHITE, Kit.TITLE))
+	v.add_child(Kit.label(o["txt"], 21, Kit.WHITE, Kit.BODY, true))
+	v.add_child(Kit.button("Continuar", close, 19, Kit.PINK))
+
+
 func talk_to(i: int) -> void:
 	target = i
 	var p := me()
@@ -275,7 +470,7 @@ func talk_to(i: int) -> void:
 	hv.add_child(Kit.label(feel_words(r), 18, Kit.CYAN, Kit.BODY, true))
 	h.add_child(hv)
 	v.add_child(h)
-	var opts: Array = s.player_options(i)
+	var opts: Array = s.player_options(i, true)
 	var tabs := Kit.hbox(4)
 	v.add_child(tabs)
 	var list := GridContainer.new()
@@ -407,12 +602,7 @@ func _start(id: String, opt: Dictionary, own := "") -> void:
 	if c.is_empty():
 		hud.notice("%s não quer papo agora" % s.cast[target].apelido, Kit.GOLD)
 		return
-	c["t1"] = minf(float(c["t1"]), float(c["t0"]) + 14.0)      # conversa do jogador não arrasta
-	if own != "" and not c["lines"].is_empty():
-		c["lines"][0]["txt"] = own
-	var n: int = c["lines"].size()
-	for i in n:
-		c["lines"][i]["t"] = float(c["t0"]) + (float(c["t1"]) - float(c["t0"])) * (i + 0.05) / n
+	s.acts.compress(c, own)
 	g.speed = 1
 
 
@@ -428,11 +618,11 @@ func _free_text(t: String) -> void:
 	var about := int(r["about"])
 	if id == "combinar_voto" and not s.can_vote(me()):
 		id = "falar_estrategia"
-	if id in ["chamar_dancar"] and s.party == "" or id == "beijar" and (me().rel[target] as PackedFloat32Array)[Defs.INTI] < 0.1:
+	if id in ["chamar_dancar"] and s.party == "":
 		id = "flertar"
 	# o que a frase pede e a situação não permite vira a versão mais leve da mesma intenção
 	var can := {}
-	for o: Dictionary in s.player_options(target):
+	for o: Dictionary in s.player_options(target, true):
 		can[o["id"]] = true
 	var steps := {"noite_juntos": "amasso", "amasso": "beijo_longo", "beijo_longo": "beijar", "beijar": "flertar", "massagem": "elogiar", "dividir_coberta": "abracar", "xingar": "discutir_alto", "dedo_na_cara": "discutir_alto", "jogar_bebida": "discutir_alto", "empurrar": "discutir_alto", "apartar": "consolar"}
 	while not can.has(id) and steps.has(id):

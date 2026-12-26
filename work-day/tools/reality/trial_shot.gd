@@ -1,5 +1,6 @@
 extends Node
 ## Fotos dos minigames em andamento: -- --tool=reality/trial_shot --out=DIR [--so=id,id] (com janela).
+const Leave = preload("res://scripts/reality/leave.gd")
 const Mini := preload("res://scripts/reality/trials/minigame.gd")
 
 func _ready() -> void:
@@ -39,7 +40,7 @@ func _ready() -> void:
 			await _snap("%s/%s_fim.png" % [out, id])
 		m.queue_free()
 		print("foto ", id)
-	get_tree().quit()
+	Leave.close(get_tree())
 
 func _run(m, secs: float) -> void:
 	for i in int(secs * 60.0) - 6:

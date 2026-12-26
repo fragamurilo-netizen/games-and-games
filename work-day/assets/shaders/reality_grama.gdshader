@@ -2,8 +2,8 @@ shader_type spatial;
 // Gramado: variação larga, faixas de corte, fios finos perto da câmera e contato com os móveis.
 uniform sampler2D contato : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform vec2 vao = vec2(0.0);
-uniform vec3 a : source_color = vec3(0.24, 0.42, 0.14);
-uniform vec3 b : source_color = vec3(0.42, 0.55, 0.22);
+uniform vec3 a : source_color = vec3(0.25, 0.37, 0.15);
+uniform vec3 b : source_color = vec3(0.43, 0.50, 0.25);
 uniform float faixas = 1.0;
 varying vec3 w;
 float h(vec2 p) {
@@ -20,6 +20,8 @@ float n(vec2 p) {
 void vertex() {
 	w = VERTEX;
 }
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	vec2 p = w.xz;
 	float fw = max(fwidth(p.x), fwidth(p.y));
@@ -36,4 +38,5 @@ void fragment() {
 		AO = texture(contato, p / vao).r;
 		AO_LIGHT_AFFECT = 0.8;
 	}
+	LUZ_DA_CASA
 }

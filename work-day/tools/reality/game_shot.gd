@@ -1,5 +1,6 @@
 extends Node
-## Joga de verdade e fotografa: --modo=, --seed=, --roteiro=a|b|c|d|p, --out=, --q=nível. Mede quadros por segundo.
+## Joga de verdade e fotografa: --modo=, --seed=, --roteiro=a|b|c|d|p|l|m, --out=, --q=nível. Mede quadros por segundo.
+const Leave = preload("res://scripts/reality/leave.gd")
 const Game = preload("res://scripts/reality/game.gd")
 var g: Node
 var out := "user://fotos/jogo/"
@@ -17,6 +18,13 @@ func view3d(on: bool) -> void:
 
 
 func wait(t: float) -> void:
+	## Só desenha a casa no fim da espera: bastam alguns quadros para a imagem assentar.
+	const FIM := 0.75
+	if t > FIM + 0.2 and not get_viewport().disable_3d:
+		view3d(false)
+		await get_tree().create_timer(t - FIM).timeout
+		view3d(true)
+		t = FIM
 	await get_tree().create_timer(t).timeout
 
 
@@ -26,6 +34,7 @@ func shot(n: String) -> void:
 	if g.s and g.cam.mode == 0:
 		var c: Dictionary = g.s.convs.get(g.cam.conv_id, {})
 		print("  camera ", g.cam._kind, " conv ", c.get("inter"), " t0 ", c.get("t0"), " agora ", g.s.now, " t1 ", c.get("t1"), " falas ", c.get("lines", []).size(), " convs ", g.s.convs.size(), " vel ", g.speed, " hold ", g.hold, " skip ", g.skip_to)
+	print("  memória: tela %d MB (texturas %d, malhas %d), programa %d MB" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576])
 	print("foto ", n, " fps ", Engine.get_frames_per_second(), " dia ", g.s.day() if g.s else 0)
 
 
@@ -93,7 +102,7 @@ func _r_a() -> void:
 	await shot("a5_festa")
 	await wait(7.0)
 	await shot("a6_festa")
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _r_b() -> void:
@@ -108,7 +117,7 @@ func _r_b() -> void:
 		g.hud.panels._refill()
 		await wait(0.4)
 		await shot("b_ficha_" + v)
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _r_c() -> void:
@@ -128,7 +137,7 @@ func _r_c() -> void:
 				await shot("c_" + k)
 			c._advance()
 		await get_tree().process_frame
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _r_d() -> void:
@@ -164,7 +173,7 @@ func _r_d() -> void:
 			g.cam._next = g.cam._t + 9.0
 			await wait(minf(1.3, (float(c["t1"]) - float(c["t0"])) * 1.5 * 0.28))
 			await shot("d_%s_%d" % [x[0], k])
-	get_tree().quit()
+	Leave.close(get_tree())
 
 
 func _r_p() -> void:
@@ -209,4 +218,70 @@ func _r_p() -> void:
 	view3d(true)
 	await wait(0.5)
 	await shot("p6_voto")
-	get_tree().quit()
+	Leave.close(get_tree())
+
+
+func _r_l() -> void:
+	## Liberdade do participante: caixa de escrever, menu de ações e uma série de ordens escritas.
+	var s: RefCounted = g.s
+	var me: RefCounted = s.cast[s.player]
+	await skip_to(1440.0 + 800)
+	g.cam.sight.finish()
+	for o: int in s.inside:
+		if o != s.player and s.social.available(s.cast[o]) and s.cast[o].room == "A":
+			s.player_go(s.space.stand_near(s.pos_at(s.cast[o]), 1.3, 0.3), s.cast[o].room, 0.0)
+			break
+	g.speed = 1
+	await wait(3.0)
+	await shot("l0_terceira")
+	var only := arg("so", "")
+	if only == "":
+		g.hud.me.anything()
+		await wait(0.6)
+		await shot("l1_caixa")
+		g.hud.me.close()
+		g.hud.me.actions()
+		await wait(0.6)
+		await shot("l2_menu")
+		g.hud.me.close()
+	var n := 0
+	for t: String in arg("frases", "sobe na mesa da sala e dança|deita no chão|joga água em alguém|apaga a luz|acende a luz|quebra um copo|fica de cabeça pra baixo|dá tchau pra câmera|toca violão|beija o rosto de alguém").split("|"):
+		n += 1
+		g.hud.me._command(t)
+		var guard := 0
+		while guard < 500 and (me.act.get("id", "") != "livre" or me.act.has("indo") or not me.trip.is_empty()) and me.conv < 0:
+			guard += 1
+			await get_tree().process_frame
+		await wait(2.4)
+		await shot("l%02d_%s" % [n + 9, t.validate_filename().replace(" ", "_").left(24)])
+		print("  ", t, " -> ", me.act.get("id", ""), " ", me.act.get("livre", ""), " sala ", me.room)
+		s.acts.drop(me)
+		await wait(0.6)
+	Leave.close(get_tree())
+
+
+func _r_m() -> void:
+	## Momentos da casa como o diretor mostra, sem a interface: --horas=8.5,13,17.5,21 --por=3 --dia=4 [--cena=id] [--hud=1]
+	var s: RefCounted = g.s
+	var dia := int(arg("dia", "4"))
+	var cena := arg("cena", "")
+	print("  pronto para pular, ", Time.get_ticks_msec(), " ms")
+	for h: String in arg("horas", "8.5,13,17.5,21").split(","):
+		g.hud.visible = true
+		await skip_to(1440.0 * dia + float(h) * 60.0)
+		print("  chegou às ", h, ", ", Time.get_ticks_msec(), " ms")
+		g.hud.visible = arg("hud", "0") == "1"
+		if g.hud.cer.visible: g.hud.cer._end()
+		g.speed = 1
+		g.cam.set_mode(0)
+		if cena != "":
+			for id: String in cena.split(","):
+				print("  cena ", id, " -> ", s.acts.cenas.start(s.acts.cenas.by[id]))
+				for k in int(arg("por", "3")):
+					await wait(3.2)
+					await shot("m_%s_%s_%d" % [h.replace(".", "_"), id, k])
+			continue
+		for k in int(arg("por", "3")):
+			await wait(3.0 if k == 0 else 4.5)
+			await shot("m_%s_%d" % [h.replace(".", "_"), k])
+	Leave.close(get_tree())

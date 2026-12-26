@@ -11,6 +11,7 @@ const Audience = preload("res://scripts/reality/sim/audience.gd")
 const Narrative = preload("res://scripts/reality/sim/narrative.gd")
 const CastGen = preload("res://scripts/reality/sim/cast_gen.gd")
 const Ceremony = preload("res://scripts/reality/sim/ceremony.gd")
+const Acts = preload("res://scripts/reality/sim/acts.gd")
 
 signal happened(ev: Dictionary)
 signal ceremony(kind: String, steps: Array)
@@ -64,6 +65,7 @@ var strat: RefCounted
 var audience: RefCounted
 var story: RefCounted
 var cer: RefCounted
+var acts: RefCounted
 var stats := {"dec": 0, "conv": 0}
 var _id := 100
 var freq: Dictionary = {}                   # quantas vezes cada interação aconteceu
@@ -108,6 +110,7 @@ func create(c: Dictionary, sd: int, cards: Array = [], player_ix := -1) -> void:
 		p.last_upd = now
 		p.next = now + 5 + p.id * 4.0
 	event("chegada", inside.duplicate(), "S", 0.6, {}, false)
+	acts.cenas.begin()
 
 
 func _arrive() -> void:
@@ -131,6 +134,7 @@ func _arrive() -> void:
 func _mods() -> void:
 	space = Space.new()
 	space.setup()
+	space.host = weakref(self)
 	social = Social.new()
 	social.setup(self)
 	strat = Strategy.new()
@@ -141,6 +145,8 @@ func _mods() -> void:
 	story.setup(self)
 	cer = Ceremony.new()
 	cer.setup(self)
+	acts = Acts.new()
+	acts.setup(self)
 
 
 func next_id() -> int:
@@ -270,6 +276,9 @@ func run_until(t: float, max_steps := 2000000) -> void:
 				bt = convs[k]["t1"]
 				bc = convs[k]
 				kind = 2
+		if not cer.active and acts.next_abs() < bt:
+			bt = acts.next_abs()
+			kind = 5
 		var nd := (floorf((now - 360.0) / 1440.0) + 1.0) * 1440.0 + 360.0      # virada do dia às 6h
 		if nd <= bt and nd > now:
 			now = nd
@@ -292,6 +301,8 @@ func run_until(t: float, max_steps := 2000000) -> void:
 				cer.begin(a)
 			4:
 				cer.step()
+			5:
+				acts.step()
 
 
 func can_vote(p: RefCounted) -> bool:
@@ -427,8 +438,12 @@ func _decide(p: RefCounted) -> void:
 		return                 # o fim de uma coisa já puxou outra (passou mal no bar)
 	if p.is_player and not p.auto and not cruise:
 		p.next = now + 10.0
+		if not acts.fila.is_empty():
+			acts.next_order(p)
 		return
 	stats["dec"] += 1
+	if acts.spontaneous(p):
+		return
 	var ua := best_activity(p)
 	var us := {}
 	if inside.size() > 1 and p.needs[2] > 0.12 and not (ua.get("id", "") == "dormir" and ua["u"] > 1.5):
@@ -561,11 +576,18 @@ func _go(p: RefCounted, slot: int) -> void:
 
 func _walk(p: RefCounted, to: Vector3, room: String, yaw: float) -> void:
 	var from := pos_at(p)
-	var t: float = space.walk_min(from, to)
+	var t: float = space.walk_min(from, to) / pace(p)
 	p.trip = {"de": from, "para": to, "t0": now, "t1": now + t} if t > 0.15 else {}
 	p.loc = to
 	p.room = room
 	p.yaw = yaw
+
+
+func pace(p: RefCounted) -> float:
+	## Cada um tem o seu passo, e o dia manda nele: bravo anda duro e rápido, triste arrasta o pé, bêbado se enrola.
+	var k: float = 0.84 + p.t("extroversao") * 0.12 + p.t("competitividade") * 0.12 - p.t("preguica") * 0.16 + p.needs[3] * 0.14
+	k += p.emo[3] * 0.28 + maxf(p.emo[2], p.emo[16]) * 0.16 + maxf(p.emo[13], p.emo[17]) * 0.14 - p.emo[1] * 0.24 - p.emo[18] * 0.26 - p.emo[12] * 0.12
+	return clampf(k * (1.0 - 0.25 * p.drunk), 0.62, 1.45)
 
 
 func _trip_left(p: RefCounted) -> float:
@@ -646,7 +668,7 @@ func pos_at(p: RefCounted) -> Vector3:
 	if p.trip.is_empty() or now >= float(p.trip["t1"]):
 		return p.loc
 	var f := (now - float(p.trip["t0"])) / maxf(0.01, float(p.trip["t1"]) - float(p.trip["t0"]))
-	return (p.trip["de"] as Vector3).lerp(p.trip["para"], f)
+	return space.along(p.trip["de"], p.trip["para"], f)[0]
 
 
 func _end_act(p: RefCounted) -> void:
@@ -660,8 +682,11 @@ func _end_act(p: RefCounted) -> void:
 		frac = clampf((now - float(p.act["ini"])) / maxf(1.0, total), 0.0, 1.0)
 		for x: Array in a["need_c"]:
 			p.needs[x[0]] = clampf(p.needs[x[0]] + float(x[1]) * frac * (0.75 if p.id in basic and x[0] == 0 else 1.0), 0.0, 1.0)
+	var was: Dictionary = p.act
 	p.act = {}
 	match id:
+		"livre", "cena":
+			acts.finish(p, was, clampf((now - float(was["ini"])) / maxf(0.5, float(was["ate"]) - float(was["ini"])), 0.0, 1.0))
 		"dormir":
 			p.needs[2] = clampf(p.needs[2] + frac * 0.2, 0.0, 1.0)
 			if p.night_with >= 0:
@@ -705,6 +730,7 @@ func _end_act(p: RefCounted) -> void:
 					event("cozinhou", [p.id], p.room, 0.25, {}, false)
 		"lavar_louca", "limpar":
 			sujeira = maxf(0.0, sujeira - 0.28 * frac)
+			acts.clean(p.room)
 			for o: int in inside:
 				if o != p.id and cast[o].room == p.room:
 					cast[o].radd(p.id, Defs.RESP, 0.012)
@@ -1124,8 +1150,9 @@ func player_interact(target: int, inter: String, opt := {}) -> Dictionary:
 	return social.start(p, b, Defs.db().inter_by[inter], {}, opt)
 
 
-func player_options(target: int) -> Array:
-	## Interações que fazem sentido agora com essa pessoa, as melhores primeiro.
+func player_options(target: int, all := false) -> Array:
+	## Interações que fazem sentido agora com essa pessoa, as melhores primeiro. `all` libera o que ainda não tem
+	## clima: o jogador pode tentar, e a outra pessoa responde como responderia.
 	var p: RefCounted = cast[player]
 	var b: RefCounted = cast[target]
 	var c: Dictionary = social.context(p, b)
@@ -1134,8 +1161,8 @@ func player_options(target: int) -> Array:
 	for d: Dictionary in Defs.db().inter:
 		if d["adulto"] and not cfg.get("adulto", true) or d["id"] == "apartar" or d["id"] == "jogar_bebida" and party == "":
 			continue
-		if d["cat"] != "romance" and d["id"] != "jogar" or social.allowed(d, v):
-			if d["cat"] == "romance" and not CastGen.can_attract(p, b) and d["id"] != "chamar_dancar":
+		if all or d["cat"] != "romance" and d["id"] != "jogar" or social.allowed(d, v):
+			if d["cat"] == "romance" and not CastGen.can_attract(p, b) and d["id"] != "chamar_dancar" and not all:
 				continue
 			if d["id"] in ["fofocar", "avisar"] and float(c["tem_novidade"]) <= 0.0:
 				continue
@@ -1172,6 +1199,23 @@ func player_break_up(id: int) -> Dictionary:
 	return social.start(p, cast[id], Defs.db().inter_by["apartar"], {}, {"about": other})
 
 
+func player_walk_out() -> void:
+	## Larga a conversa no meio. Quem ficou falando sozinho sente, e sente mais se a conversa era séria.
+	var p: RefCounted = cast[player]
+	if p.conv < 0 or not convs.has(p.conv):
+		return
+	var c: Dictionary = convs[p.conv]
+	var left: float = clampf((float(c["t1"]) - now) / maxf(0.5, float(c["t1"]) - float(c["t0"])), 0.0, 1.0)
+	var deep: bool = Defs.db().inter_by[c["inter"]]["cat"] in ["emocional", "romance", "conflito"]
+	for o: int in c["who"]:
+		if o != player and left > 0.25:
+			cast[o].radd(player, Defs.AFIN, -0.05 * left * (1.6 if deep else 1.0))
+			cast[o].radd(player, Defs.RESS, 0.04 * left * (1.6 if deep else 0.6))
+			cast[o].feel(9, 0.12 * left, "largou:" + str(player))
+	social.finish(c)
+	p.next = now + 5.0
+
+
 func player_go(to: Vector3, room: String, yaw: float) -> void:
 	var p: RefCounted = cast[player]
 	if p.conv >= 0 or p.busy:
@@ -1193,7 +1237,7 @@ func to_dict() -> Dictionary:
 		"nominated": nominated, "punished": punished, "secret": secret, "last_win": E.call(last_win), "basic": basic, "party": party, "party_def": party_def, "party_until": party_until, "sujeira": sujeira, "comida_pronta": comida_pronta,
 		"vote_heat": vote_heat, "next_vote": next_vote, "flags": E.call(flags), "out_order": out_order, "results": E.call(results), "trials": E.call(trials), "champion": champion, "finished": finished, "player": player, "prompt": E.call(prompt),
 		"id": _id, "freq": freq, "worn": worn, "groups": E.call(strat.groups), "aud": audience.to_dict(), "arcs": E.call(story.arcs), "days": E.call(story.days), "best": E.call(story.best), "day_evs": _day_evs.map(func(e: Dictionary) -> int: return e["id"]),
-		"occ": Array(space.occ), "cer": E.call(cer.to_dict()), "talk": talk.to_dict() if talk != null and talk.has_method("to_dict") else {}}
+		"occ": Array(space.occ), "cer": E.call(cer.to_dict()), "acts": E.call(acts.to_dict()), "talk": talk.to_dict() if talk != null and talk.has_method("to_dict") else {}}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -1223,6 +1267,7 @@ func from_dict(d: Dictionary) -> void:
 	_day_evs = events.filter(func(e: Dictionary) -> bool: return e["id"] in ids)
 	space.occ = PackedInt32Array(d["occ"])
 	cer.from_dict(D.call(d["cer"]))
+	acts.from_dict(D.call(d.get("acts", {})))
 	rng.state = str(d["rng"]).to_int()
 	trng.state = str(d["trng"]).to_int()
 	if talk != null and talk.has_method("from_dict"):

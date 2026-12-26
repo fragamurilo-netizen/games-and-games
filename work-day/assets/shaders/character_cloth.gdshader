@@ -81,6 +81,8 @@ float tailoring(vec4 coord, vec4 model, vec3 aa) {
 	return result;
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	vec2 dx = dFdx(tuv);
 	vec2 dy = dFdy(tuv);
@@ -135,7 +137,7 @@ void fragment() {
 	// Bainha em centímetros no tecido, independente da escala da textura.
 	float hem = 1.0 - smoothstep(0.012 - aa, 0.012 + aa, sleeve_edge);
 	float stitch = (1.0 - smoothstep(0.0005, 0.0015 + aa, abs(sleeve_edge - 0.01))) * (1.0 - smoothstep(0.001, 0.006, aa));
-	ALBEDO = c * mix(1.0, ao, 0.25) * (1.0 - 0.09 * hem - 0.2 * stitch);
+	ALBEDO = max(c, vec3(0.022)) * mix(1.0, ao, 0.25) * (1.0 - 0.09 * hem - 0.2 * stitch);
 	if (trim.x > 0.5 && trim.x < 6.5) {
 		ALBEDO *= tailoring(panel, trim, stitch_pixel);
 	}
@@ -203,4 +205,5 @@ void fragment() {
 	SPECULAR = leather ? 0.48 : (fabric == 7 ? 0.34 : 0.24);
 	RIM = leather ? 0.0 : (fabric == 13 ? 0.16 : 0.055);
 	RIM_TINT = 0.88;
+	LUZ_DA_CASA
 }

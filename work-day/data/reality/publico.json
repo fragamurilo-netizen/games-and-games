@@ -601,6 +601,90 @@
    {
     "vulnerabilidade": 0.35
    }
+  ],
+  "livre_engracado": [
+   {
+    "humor": 0.8,
+    "autenticidade": 0.2
+   },
+   {
+    "humor": 0.3
+   }
+  ],
+  "livre_carinhoso": [
+   {
+    "carinho": 0.7
+   },
+   {
+    "carinho": 0.4
+   }
+  ],
+  "livre_generoso": [
+   {
+    "carinho": 0.6,
+    "lideranca": 0.2
+   },
+   {
+    "carinho": 0.2
+   }
+  ],
+  "livre_corajoso": [
+   {
+    "autenticidade": 0.5,
+    "lideranca": 0.3
+   },
+   {}
+  ],
+  "livre_irritante": [
+   {
+    "conflito": 0.35,
+    "injustica": 0.3,
+    "humor": 0.25
+   },
+   {
+    "vulnerabilidade": 0.1
+   }
+  ],
+  "livre_agressivo": [
+   {
+    "conflito": 0.8,
+    "injustica": 0.35
+   },
+   {
+    "vulnerabilidade": 0.2
+   }
+  ],
+  "livre_nojento": [
+   {
+    "humor": 0.3,
+    "injustica": 0.25
+   },
+   {}
+  ],
+  "livre_triste": [
+   {
+    "vulnerabilidade": 0.8
+   },
+   {
+    "carinho": 0.4
+   }
+  ],
+  "livre_estranho": [
+   {
+    "autenticidade": 0.3,
+    "humor": 0.3
+   },
+   {}
+  ],
+  "livre_calmo": [
+   {
+    "autenticidade": 0.2
+   },
+   {}
+  ],
+  "livre_neutro": [
+   {},
+   {}
   ]
  }
 }
