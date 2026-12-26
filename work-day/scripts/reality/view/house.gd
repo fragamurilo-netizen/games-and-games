@@ -1182,9 +1182,11 @@ func _process(dt: float) -> void:
 	if antes != _ev_f or (party != null and party.forca > 0.0 and party.forca < 1.0):
 		_refresh_lamps()
 	for f in _flames:
-		f.n.visible = _night > 0.05
+		var dry := 1.0 - smoothstep(0.12, 0.45, _wet)      # chuva apaga a fogueira
+		f.n.visible = _night > 0.05 and dry > 0.02
+		f.n.scale = Vector3.ONE * lerpf(0.35, 1.0, dry)
 		if _night > 0.05:
-			f.l.light_energy = 3.4 * _gain("fogo", "G") * (0.85 + 0.15 * sin(_time * 11.0) * sin(_time * 7.3) + 0.08 * sin(_time * 23.0))
+			f.l.light_energy = 3.4 * dry * _gain("fogo", "G") * (0.85 + 0.15 * sin(_time * 11.0) * sin(_time * 7.3) + 0.08 * sin(_time * 23.0))
 	for d in _doors:
 		var want: float = d.padrao
 		if not people.is_empty():

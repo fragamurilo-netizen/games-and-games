@@ -1247,14 +1247,19 @@ static func _espreguicadeira(c: Dictionary) -> void:
 
 static func _guarda_sol(c: Dictionary) -> void:
 	_cyl(c, 0, 0, 0, 0.24, 0.22, 0.07, _s("soco_pedra"), Color.WHITE, 20)
-	_cyl(c, 0, 0.05, 0, 0.024, 0.024, 2.5, _m(c, "pe"))
+	# haste lateral: o pé fica no muro e a copa pende para o lado da piscina, sem atravessar a parede
+	const OX := -0.82
+	_cyl(c, 0, 0.05, 0, 0.028, 0.026, 2.55, _m(c, "pe"))
+	_tube(c, [Vector3(0.0, 2.52, 0), Vector3(-0.14, 2.70, 0), Vector3(-0.42, 2.78, 0), Vector3(OX, 2.76, 0)], 0.02, _m(c, "pe"))
+	_tube(c, [Vector3(0.0, 1.95, 0), Vector3(-0.42, 2.76, 0)], 0.012, _s("metal_preto"))
+	_cyl(c, OX, 2.5, 0, 0.018, 0.018, 0.28, _m(c, "pe"))
 	var mb: MeshBatch = c.leaf_solid
 	for k in 8:
 		var a := TAU * k / 8.0
 		var b := TAU * (k + 1) / 8.0
-		var p0: Vector3 = c.xf * Vector3(0, 2.6, 0)
-		var p1: Vector3 = c.xf * Vector3(cos(a) * 1.25, 2.12, sin(a) * 1.25)
-		var p2: Vector3 = c.xf * Vector3(cos(b) * 1.25, 2.12, sin(b) * 1.25)
+		var p0: Vector3 = c.xf * Vector3(OX, 2.6, 0)
+		var p1: Vector3 = c.xf * Vector3(OX + cos(a) * 1.2, 2.12, sin(a) * 1.2)
+		var p2: Vector3 = c.xf * Vector3(OX + cos(b) * 1.2, 2.12, sin(b) * 1.2)
 		var n := (p1 - p0).cross(p2 - p0).normalized()
 		if n.y < 0:
 			n = -n
