@@ -44,10 +44,28 @@ func _run(id: String, a: Dictionary) -> void:
 	var onde := {}
 	var cruz := 0                    # canelas ou pés um dentro do outro
 	var pc := {}
+	var pes := {}                    # último lugar da planta de cada pé: atleta -> [Vector3, Vector3]
+	var ap := Vector4.ZERO           # soma do deslize do apoio, quadros, quadros patinando, quadros sem trava
 	while tt < mx and not end[0]:
 		Ctl.poll()
 		s.step(1.0 / 60.0)
 		tt += 1.0 / 60.0
+		for at: Athlete in s.ath:
+			# deslize do pé que sustenta o corpo ao correr em campo
+			if not is_instance_valid(at) or not at.visible or at.mode != 3 or s.phase != "play":
+				pes.erase(at)
+				continue
+			var f := [at.global_transform * at.bone_pos_local(28), at.global_transform * at.bone_pos_local(29)]
+			var ant: Variant = pes.get(at)
+			pes[at] = f
+			if ant == null or at._nv.length() < 0.8:
+				continue
+			var k := 0 if (f[0] as Vector3).y < (f[1] as Vector3).y else 1
+			if (f[k] as Vector3).y - at.global_position.y > (at.gp[28 + k] as Vector3).y + 0.012:
+				continue
+			var d := (f[k] as Vector3) - (ant[k] as Vector3)
+			var v := Vector2(d.x, d.z).length() * 60.0
+			ap += Vector4(v, 1, 1 if v > 0.6 else 0, 0 if at._lk_on[k] else 1)
 		if int(tt * 60.0) % 3 != 0:
 			continue
 		for at: Athlete in s.ath:
@@ -86,6 +104,7 @@ func _run(id: String, a: Dictionary) -> void:
 	var tx := ""
 	for k in mini(6, tops.size()):
 		tx += " %s=%d" % [tops[k], onde[tops[k]]]
+	print("   pé de apoio desliza %.2f m/s em média, %.0f%% dos quadros acima de 0,6 m/s, %.0f%% sem trava" % [ap.x / maxf(ap.y, 1), 100.0 * ap.z / maxf(ap.y, 1), 100.0 * ap.w / maxf(ap.y, 1)])
 	print("   pernas cruzadas %.2f%% %s" % [100.0 * cruz / maxi(n, 1), pc])
 	print("%-12s %5d corpos, %5.2f%% com braço dentro, pior %.1f cm |%s" % [id, n, 100.0 * ruim / maxi(n, 1), pior * 100.0, tx])
 	Ctl.bot_on = false

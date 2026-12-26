@@ -1731,6 +1731,7 @@ func _desvia(hip: Vector3, q0: Quaternion) -> void:
 			_leva(a, _dv_w[s], _dv_e[s], Q, P)
 
 
+var _passa := Vector2.ZERO           # altura extra do pé em balanço, por lado
 var _dv_p := Vector3.ZERO            # quanto a perna livre está desviada da outra
 
 ## Uma canela não passa por dentro da outra no passo cruzado: a perna que está no ar abre o bastante para a de apoio.
@@ -1953,6 +1954,7 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 			_lk_on[s] = false
 			continue
 		var o: Vector3 = _lk_off[s]
+		var era: Vector3 = _lk_dr[s]
 		if dt > 0.0:
 			var vz := (ball.z - (_lk_prev[s] as Vector3).z) / dt
 			var vl := Vector2(ball.x - (_lk_prev[s] as Vector3).x, ball.z - (_lk_prev[s] as Vector3).z).length() / dt
@@ -2025,6 +2027,16 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 			# nenhum pé entra no chão
 			if steps or loco:
 				lift += maxf(0.0, floor_y - 0.002 - (o.y + lift))
+		if steps and dt > 0.0:
+			# Pé que cruza rente ao chão parece patinar: em balanço ele passa alguns centímetros acima, e desce para pisar.
+			var agora := gt * (ball + o)
+			var rente := 1.0 - smoothstep(0.02 * u, 0.075 * u, (gt.basis * (ball + o)).y - rest + lift)
+			var anda := 0.0 if bool(_lk_on[s]) or era == Vector3.ZERO else smoothstep(0.7, 2.6, Vector2(agora.x - era.x, agora.z - era.z).length() / dt)
+			var quer := 0.052 * u * rente * anda
+			_passa[s] = lerpf(_passa[s], quer, 1.0 - exp(-dt * (30.0 if quer > _passa[s] else 20.0)))
+		elif not steps:
+			_passa[s] = 0.0
+		lift += _passa[s]
 		var goal := nat + o + Vector3(0, lift, 0)
 		if ball_touch.has("toque"):
 			# O tornozelo entra na direção da bola, mantendo a dobra da passada.
@@ -2100,6 +2112,11 @@ func fk(hip: Vector3, q0: Quaternion) -> Dictionary:
 ## Posição (mundo) de um osso no quadro desenhado.
 func bone_pos(b: int) -> Vector3:
 	return (global_transform if is_inside_tree() else Mount.world(self)) * sk.get_bone_global_pose(b).origin
+
+
+## A mesma posição, no espaço do atleta.
+func bone_pos_local(b: int) -> Vector3:
+	return sk.transform * sk.get_bone_global_pose(b).origin
 
 
 func bone_xf(b: int) -> Transform3D:
