@@ -362,6 +362,38 @@ static func mesh(id: String) -> Mesh:
 				P.append([_cyl(0.022, 0.022, 0.03, 18), Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0.091 * s, 0.03, 0.004)), _mat("#ff6a13", 0.4)])
 		"caixa":
 			P = [[_box(Vector3(0.30, 0.20, 0.22)), I, _mat("#ff6a13", 0.55)], [_box(Vector3(0.304, 0.05, 0.224)), I, _mat("#f7f3ea", 0.55)]]
+		"colher":
+			var steel := _mat("#cdd3d8", 0.25, 0.85)
+			P = [[_cyl(0.0052, 0.0052, 0.24, 10), Transform3D(along, Vector3(0, 0, 0.09)), _mat("#8a5a34", 0.7)], [_ball(0.026), Transform3D(Basis().scaled(Vector3(0.35, 0.9, 1.3)), Vector3(0, 0, 0.232)), steel]]
+		"panela":
+			var alu := _mat("#b9bdc1", 0.32, 0.8)
+			var side_on := Basis(Vector3.BACK, PI * 0.5)
+			P = [[_cyl(0.092, 0.098, 0.105, 32), Transform3D(side_on, Vector3(0, 0, 0.235)), alu], [_cyl(0.099, 0.101, 0.008, 32), Transform3D(side_on, Vector3(-0.052, 0, 0.235)), alu], [_box(Vector3(0.016, 0.026, 0.16)), Transform3D(Basis(), Vector3(-0.030, 0, 0.065)), _mat("#1b1c1f", 0.5)]]
+		"regador":
+			# pendurado na mão: a palma fica na alça, o bico aponta para onde vão os dedos (-Y)
+			var tin := _mat("#3f7f6a", 0.42, 0.25)
+			var up := Basis(Vector3.RIGHT, PI * 0.5)
+			P = [[_cyl(0.074, 0.070, 0.15, 28), Transform3D(up, Vector3(0, 0.0, -0.135)), tin], [_cyl(0.071, 0.071, 0.004, 28), Transform3D(up, Vector3(0, 0, -0.058)), _mat("#2f6352", 0.5, 0.2)],
+				[_cyl(0.007, 0.014, 0.21, 14), Transform3D(Basis(Vector3.RIGHT, PI - 0.85), Vector3(0, -0.145, -0.115)), tin], [_cyl(0.024, 0.014, 0.022, 18), Transform3D(Basis(Vector3.RIGHT, PI - 0.85), Vector3(0, -0.222, -0.030)), tin]]
+			for k in 9:
+				var g := PI * k / 8.0
+				P.append([_ball(0.0085), Transform3D(Basis(), Vector3(0, cos(g) * 0.062, -0.058 + sin(g) * 0.060)), tin])
+		"almofada":
+			P = [[_ball(0.17), Transform3D(Basis().scaled(Vector3(0.36, 1.0, 1.0)), Vector3(0, -0.10, 0.03)), _mat("#d9763f", 0.95)], [_box(Vector3(0.05, 0.27, 0.27)), Transform3D(Basis(), Vector3(0, -0.10, 0.03)), _mat("#cf6c37", 0.95)]]
+		"batom_mao":
+			P = [[_cyl(0.0085, 0.0085, 0.040, 14), Transform3D(Basis(), Vector3(0, -0.055, 0.030)), _mat("#1c1a1e", 0.25, 0.4)], [_cyl(0.0062, 0.0062, 0.022, 14), Transform3D(Basis(), Vector3(0, -0.084, 0.030)), _mat("#b3122e", 0.35)]]
+		"violao":
+			# tampo para +Z, braço para +X
+			var wood := _mat("#b9743a", 0.32)
+			var dark := _mat("#2b1710", 0.45)
+			var face := Basis(Vector3.RIGHT, PI * 0.5)
+			P = [[_cyl(0.186, 0.186, 0.092, 44), Transform3D(face, Vector3(-0.13, 0, 0)), _mat("#8a4a22", 0.35)], [_cyl(0.140, 0.140, 0.092, 40), Transform3D(face, Vector3(0.075, 0, 0)), _mat("#8a4a22", 0.35)],
+				[_cyl(0.183, 0.183, 0.004, 44), Transform3D(face, Vector3(-0.13, 0, 0.047)), wood], [_cyl(0.137, 0.137, 0.004, 40), Transform3D(face, Vector3(0.075, 0, 0.047)), wood],
+				[_cyl(0.047, 0.047, 0.002, 30), Transform3D(face, Vector3(0.035, 0, 0.0505)), dark], [_box(Vector3(0.022, 0.12, 0.010)), Transform3D(Basis(), Vector3(-0.17, 0, 0.053)), dark],
+				[_box(Vector3(0.47, 0.050, 0.022)), Transform3D(Basis(), Vector3(0.42, 0, 0.042)), dark], [_box(Vector3(0.15, 0.066, 0.016)), Transform3D(Basis(Vector3.UP, 0.18), Vector3(0.725, 0, 0.030)), _mat("#6d3a1c", 0.4)]]
+			for k in 6:
+				P.append([_box(Vector3(0.82, 0.0009, 0.0009)), Transform3D(Basis(), Vector3(0.24, (k - 2.5) * 0.0075, 0.0585)), _mat("#d8d2c0", 0.3, 0.6)])
+				P.append([_ball(0.006), Transform3D(Basis(), Vector3(0.69 + 0.035 * (k % 3), 0.040 if k < 3 else -0.040, 0.030)), _mat("#d9d9d9", 0.2, 0.9)])
 		_:
 			P = [[_ball(0.02), I, _mat("#ffffff")]]
 	_meshes[id] = _join(P)

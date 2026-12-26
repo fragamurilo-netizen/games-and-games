@@ -255,7 +255,7 @@ func tick(state: Dictionary, dt_jogo: float, dt_real: float) -> void:
 
 
 static func _floor_pose(p: String) -> bool:
-	return Anim.seated(p) or p in Anim.LYING or p in Anim.WATER
+	return Anim.seated(p) or p in Anim.LYING or p in Anim.WATER or p in Anim.Acts.CHAO
 
 
 ## Anda até o alvo e devolve a pose possível agora (não senta enquanto ainda está chegando).
@@ -389,6 +389,7 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	anim.drunk = lerpf(anim.drunk, clampf(float(st["drunk"]), 0.0, 1.0), 1.0 - exp(-2.0 * dt_real))
 	anim.talking = bool(st["talking"])
 	anim.drink = str(st["prop"]) if str(st["prop"]) != "" else "copo"
+	anim.act_prop = str(st.get("act", ""))
 	anim.voice = float(st.get("mouth", -1.0))
 	var emotion := str(st["emotion"])
 	var ew := clampf(float(st["emo_w"]), 0.0, 1.0)
@@ -445,6 +446,7 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	var wet := clampf(float(st["sweat"]), 0.0, 1.0) * 0.4
 	if pose in ["banho", "nadar", "boiar"]:
 		wet = 1.0
+	wet = maxf(wet, float(st.get("wet", 0.0)))
 	wet = maxf(wet, clampf(float(st.get("rain", 0.0)) * 1.3, 0.0, 0.9))
 	_wet = move_toward(_wet, wet, dt_real * (0.6 if wet > _wet else 0.03))
 	_foam = move_toward(_foam, anim.foam if pose == "banho" else 0.0, dt_real * (0.35 if pose == "banho" else 0.12))
@@ -485,6 +487,8 @@ static func _fade(from: String, to: String) -> float:
 		return 1.1 if Anim.seated(to) else 1.2
 	if (from in Anim.WATER) != (to in Anim.WATER):
 		return 1.5
+	if (from in Anim.Acts.CHAO) != (to in Anim.Acts.CHAO):
+		return 0.75 if to == "desmaio" else 1.35
 	if to == "andar" or from == "andar":
 		return 0.28
 	if to in ["celebrar", "discutir"]:

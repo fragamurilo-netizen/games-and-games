@@ -4,6 +4,7 @@ extends RefCounted
 
 const B = preload("res://scripts/actors/human_builder.gd")
 const Dance = preload("res://scripts/reality/view/dance.gd")
+const Acts = preload("res://scripts/reality/view/avatar_acts.gd")
 
 ## Gestos: por mão, [x para fora, y, z] em frações da altura; dedos; palma; fechamento da mão
 ## (negativo = indicador esticado). Escritos para a esquerda; a direita é o espelho.
@@ -66,6 +67,9 @@ static func compute(a: Object, p: String) -> Array:
 				if a.meal.bite > 0.2:
 					a.items.append(["comida", Transform3D(a.meal.fork, a.meal.tip)])
 			return base
+	if p in Acts.POSES:
+		_reset(a)
+		return [r, Acts.compute(a, r, p)]
 	return []
 
 

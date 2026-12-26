@@ -6,7 +6,7 @@ extends RefCounted
 ##              xf: Transform3D do esqueleto do parceiro para o meu, beat}
 
 const B = preload("res://scripts/actors/human_builder.gd")
-const KINDS := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "discussao", "high_five", "maos_dadas", "sussurrar", "beijo_longo", "agarrado", "cara_a_cara", "empurrao", "copo_na_cara", "separar"]
+const KINDS := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "discussao", "high_five", "maos_dadas", "sussurrar", "beijo_longo", "agarrado", "cara_a_cara", "empurrao", "copo_na_cara", "separar", "cocegas", "cafune", "beijo_rosto", "tapinha", "tapa"]
 ## Pares em que as mãos (ou bocas) precisam mesmo encostar.
 const TOUCH := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "high_five", "maos_dadas", "sussurrar", "beijo_longo", "agarrado"]
 
@@ -14,13 +14,13 @@ const TOUCH := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "hig
 static func weight(kind: String, t: float) -> float:
 	var a := 0.16
 	var b := 0.86
-	if kind in ["danca_junto", "maos_dadas", "discussao", "beijo_longo", "agarrado", "cara_a_cara", "separar"]:
+	if kind in ["danca_junto", "maos_dadas", "discussao", "beijo_longo", "agarrado", "cara_a_cara", "separar", "cafune"]:
 		a = 0.08
 		b = 0.94
 	elif kind == "high_five":
 		a = 0.3
 		b = 0.7
-	elif kind in ["empurrao", "copo_na_cara"]:
+	elif kind in ["empurrao", "copo_na_cara", "tapa"]:
 		a = 0.1
 		b = 0.88
 	return smoothstep(0.0, a, t) * (1.0 - smoothstep(b, 1.0, t))
@@ -54,6 +54,14 @@ static func distance(kind: String, a: Object, b: Object) -> float:
 			return front + 0.62
 		"separar":
 			return _vg(a, "torax", 0.085) + _vg(b, "torax", 0.085) + 0.30
+		"tapa", "cocegas":
+			return front + 0.24
+		"cafune":
+			return front + 0.15
+		"beijo_rosto":
+			return _vg(a, "torax", 0.085) + _vg(b, "largura", 0.11) + 0.10
+		"tapinha":
+			return _vg(a, "torax", 0.085) + _vg(b, "largura", 0.11) + 0.20
 		"aperto_mao":
 			return maxf(0.74, front + 0.34) * (a.H + b.H) / 3.4
 		"high_five":
@@ -81,16 +89,16 @@ static func placement(kind: String, role: String, pa: Vector3, ya: float, pb: Ve
 			# lado a lado, mesma direção: B à esquerda de A
 			var left := Vector3(cos(ya), 0, -sin(ya))
 			return {"pos": mid + left * d * (-0.5 if role == "a" else 0.5), "yaw": ya}
-		"consolar", "sussurrar":
+		"consolar", "sussurrar", "tapinha", "beijo_rosto":
 			# B fica onde está; A chega pelo lado
 			if role == "b":
 				return {"pos": pb, "yaw": yb}
 			var bx := Vector3(cos(yb), 0, -sin(yb))
 			var bz := Vector3(sin(yb), 0, cos(yb))
 			var side := 1.0 if (pa - pb).dot(bx) >= 0.0 else -1.0
-			var ang := 0.62 if kind == "consolar" else 0.22
+			var ang := 0.62 if kind in ["consolar", "tapinha", "beijo_rosto"] else 0.22
 			var at := pb + (bx * side * cos(ang) + bz * sin(ang)) * d
-			var to := pb + bz * (0.05 if kind == "consolar" else 0.0) - at
+			var to := pb + bz * (0.05 if kind in ["consolar", "tapinha", "beijo_rosto"] else 0.0) - at
 			return {"pos": at, "yaw": atan2(to.x, to.z)}
 	var yaw := atan2(dir.x, dir.z)
 	if role == "a":
@@ -395,6 +403,97 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 				for s: int in [1, -1]:
 					an.Poses.put(an, r, root, s, rest, w)
 				an.Poses.cycle(an, r, root, [["solta", "aponta"], ["aberta", "aberta"], ["corta", "corta"], ["quadril", "aponta"], ["peito", "aberta"]], 1.35, lead, Vector3(0, 0.045, 0.035))
+		"cocegas":
+			var wig := sin(t * 17.0)
+			if me_a:
+				r[B.COLUNA] *= an.qx(13.0 * w) * an.qz(4.0 * sin(t * 2.7) * w)
+				r[B.CABECA] *= an.qx(-7.0 * w)
+				for s: int in [1, -1]:
+					var wv := 0.02 * sin(t * 15.0 + s) * H
+					var rib := _their(o, xf, B.COLUNA, Vector3((_vg(o, "largura", 0.11) + 0.010) * -s, 0.075 * o.H + wv, 0.035))
+					an.reach(r, root, s, rib, Vector3(-0.2 * s, 0.25, 0.95), Vector3(-s, 0, 0.1), Vector3(s, -0.7, -0.3), w)
+				_curl(an, 0.32 + 0.22 * wig, 0.32 - 0.22 * wig, w)
+				an.laugh = maxf(an.laugh, 0.45 * w)
+			else:
+				# encolhe, torce e tenta segurar as mãos do outro
+				r[B.COLUNA] *= an.qx(9.0 * w) * an.qz(9.0 * sin(t * 4.1) * w) * an.qy(12.0 * sin(t * 2.9 + 1.0) * w)
+				r[B.PEITO] *= an.qx(7.0 * w)
+				r[B.CABECA] *= an.qx((-13.0 + 9.0 * sin(t * 3.3)) * w) * an.qz(-8.0 * sin(t * 4.1) * w)
+				root.y -= 0.014 * H * w * (1.0 + sin(t * 4.1))
+				for s: int in [1, -1]:
+					var fa := B.ANTEBRACO_D if s == 1 else B.ANTEBRACO_E
+					an.reach(r, root, s, _their(o, xf, fa, Vector3(0, -0.10 * o.H, 0.045)), Vector3(-0.4 * s, -0.2, 0.8), Vector3(0, -1, 0), Vector3(s, -0.8, -0.2), 0.85 * w, false)
+				_curl(an, 0.5, 0.5, w)
+				an.laugh = maxf(an.laugh, w)
+		"cafune":
+			var stroke := sin(t * 1.35)
+			if me_a:
+				r[B.CABECA] *= an.qz(7.0 * w) * an.qx(3.0 * w)
+				var near := B.CABECA
+				var pt := _their(o, xf, near, Vector3(0.068, 0.085 + 0.030 * stroke, -0.028 - 0.022 * stroke))
+				pt = _within(an, r, root, -1, pt, _their(o, xf, near, Vector3(0.082, 0.02, 0.02)))
+				an.reach(r, root, -1, pt, Vector3(0.25, 0.75, 0.55), Vector3(0.9, -0.2, 0.2), Vector3(-1, -0.6, -0.1), w)
+				var arm := _their(o, xf, B.BRACO_D, Vector3(-0.047, -0.075 * o.H, 0.012))
+				an.reach(r, root, 1, arm, Vector3(-0.1, 0.5, 0.85), Vector3(-1, 0, 0.1), Vector3(1, -0.8, -0.1), w)
+				_curl(an, 0.2, 0.22 + 0.08 * stroke, w)
+			else:
+				r[B.CABECA] *= an.qz((-10.0 + 1.5 * stroke) * w) * an.qx(6.0 * w)
+				an.eyes_shut = maxf(an.eyes_shut, 0.85 * w)
+				an.reach(r, root, 1, _their(o, xf, B.COLUNA, Vector3(-_vg(o, "largura", 0.11) - 0.008, 0.02 * o.H, 0.03)), Vector3(-0.1, 0.1, 1), Vector3(-1, 0, 0), Vector3(1, -0.8, -0.2), w)
+				_curl(an, 0.2, 0.24, w)
+		"beijo_rosto":
+			if me_a:
+				var side := 1.0 if (xf.affine_inverse() * Vector3.ZERO).x > 0.0 else -1.0
+				var near := smoothstep(0.26, 0.42, tt) * (1.0 - smoothstep(0.58, 0.76, tt))
+				var cheek := _their(o, xf, B.CABECA, Vector3(0.060 * side, -0.012, 0.052))
+				root = _lean_to(an, r, root, cheek - fwd * 0.012, near * w)
+				an.eyes_shut = maxf(an.eyes_shut, near)
+				var arm := _their(o, xf, B.BRACO_E if side > 0.0 else B.BRACO_D, Vector3(0.046 * side, -0.05 * o.H, 0.012))
+				var s := 1 if (xf.basis * Vector3(0, 0, 1)).x > 0.0 else -1
+				an.reach(r, root, s, arm, fwd * 0.7 + Vector3(0, 0.6, 0), fwd, Vector3(s, -0.8, -0.1), w)
+				_curl(an, 0.2, 0.2, w)
+			else:
+				var s := 1.0 if xf.origin.x > 0.0 else -1.0
+				var near := smoothstep(0.26, 0.42, tt)
+				r[B.CABECA] *= an.qz(-7.0 * s * near * w) * an.qx(-3.0 * near * w)
+				an.eyes_shut = maxf(an.eyes_shut, 0.7 * near * (1.0 - smoothstep(0.6, 0.8, tt)))
+		"tapinha":
+			if me_a:
+				r[B.COLUNA] *= an.qx(5.0 * w)
+				r[B.CABECA] *= an.qz(4.0 * w)
+				var side := 1 if fwd.dot(xf.basis * Vector3(1, 0, 0)) < 0.0 else -1
+				var rear := -1 if (xf.basis * Vector3(0, 0, 1)).x > 0.0 else 1
+				var tap := absf(sin(t * 7.0)) * 0.05 * (1.0 - smoothstep(0.7, 0.8, tt))
+				var pt := _their(o, xf, B.PEITO, Vector3(0.030 * side, 0.075 * o.H, -_vg(o, "costas", 0.075) - 0.004 - tap))
+				pt = _within(an, r, root, rear, pt, _their(o, xf, B.OMBRO_E if side == 1 else B.OMBRO_D, Vector3(0.075 * o.H * side, 0.035 * o.H + tap, -0.02)))
+				an.reach(r, root, rear, pt, fwd + Vector3(0, 0.3, 0), xf.basis * Vector3(0, 0, 1), Vector3(rear, -0.45, 0.0), w)
+				_curl(an, 0.14, 0.14, w)
+			else:
+				var tap := absf(sin(t * 7.0))
+				r[B.COLUNA] *= an.qx((3.0 + 1.6 * tap) * w)
+				r[B.CABECA] *= an.qx((5.0 - 2.0 * tap) * w)
+		"tapa":
+			var hit := smoothstep(0.30, 0.38, tt)
+			var after := smoothstep(0.46, 0.66, tt)
+			if me_a:
+				var cheek := _their(o, xf, B.CABECA, Vector3(0.085, -0.02, 0.045))
+				var cock := Vector3(-0.42, 0.86 * H, 0.10)
+				var past := cheek + Vector3(0.30, -0.06, -0.10)
+				var at := cock.lerp(cheek, hit).lerp(past, smoothstep(0.38, 0.47, tt)).lerp(Vector3(-0.17, 0.48 * H, 0.05), after)
+				r[B.PEITO] *= an.qy((-20.0 * (1.0 - hit) + 22.0 * hit * (1.0 - after)) * w)
+				r[B.COLUNA] *= an.qx(6.0 * hit * (1.0 - after) * w)
+				an.reach(r, root, -1, at, Vector3(0.25, 0.8, 0.5).lerp(Vector3(0, -1, 0.1), after), Vector3(1, 0, 0.1), Vector3(-1, -0.5, -0.2), w, false)
+				_curl(an, 0.5, 0.05 + 0.2 * after, w)
+			else:
+				var hold2 := smoothstep(0.46, 0.60, tt)
+				r[B.CABECA] *= an.qy(-38.0 * hit * (1.0 - 0.5 * after) * w) * an.qx(8.0 * hit * w)
+				r[B.PEITO] *= an.qy(-10.0 * hit * (1.0 - after) * w)
+				r[B.COLUNA] *= an.qz(4.0 * hit * (1.0 - after) * w)
+				an.eyes_shut = maxf(an.eyes_shut, hit * (1.0 - smoothstep(0.5, 0.62, tt)))
+				an.jaw_open = maxf(an.jaw_open, 6.0 * hit)
+				var hd: Transform3D = an.fk(r, root, B.CABECA)
+				an.reach(r, root, 1, hd * Vector3(0.080, -0.022, 0.030), hd.basis * Vector3(-0.1, 0.9, -0.2), hd.basis * Vector3(-1, 0, 0), Vector3(1, -0.7, 0.2), hold2 * w, false)
+				_curl(an, 0.1, 0.3, hold2 * w)
 	return root
 
 

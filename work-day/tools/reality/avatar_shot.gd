@@ -1,7 +1,7 @@
 extends Node
 ## Fotos dos corpos do reality. Precisa de janela:
 ##   godot --path . --resolution 1600x900 -- --tool=reality/avatar_shot --out=PASTA --folha=rostos
-## folhas: rostos, corpos, roupas, poses, poses2, poses3, pares, dancas, emocoes, close, criador, cortes, chapeus. --semente=N
+## folhas: rostos, corpos, roupas, poses, poses2, poses3, livre1 a livre3, pares, dancas, emocoes, close, criador, cortes, chapeus. --semente=N
 ## --filtro=a,b mostra só essas poses; --rot=graus gira todo mundo; --zoom=0.6 fecha no rosto; --t=segundos de animação.
 
 const Hair = preload("res://scripts/reality/view/avatar_hair.gd")
@@ -12,7 +12,7 @@ const POSES := ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir", "and
 	"dj", "cozinhar", "lavar_louca", "escovar", "limpar", "lavar_roupa", "beber", "treinar", "esteira", "prova_equilibrio", "prova_segurar",
 	"sentado", "sentado_falando", "sentado_triste", "comer", "relaxar", "sentado_borda", "jogar_cartas", "dormir", "deitado", "sol", "nadar", "boiar", "saco", "bicicleta", "abdominal", "deitado_junto", "fumar", "vomitar"]
 const SKIN := ["normal", "suado", "molhado", "bronzeado", "queimado", "bronze+agua"]
-const PAIRS := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "discussao", "high_five", "maos_dadas", "sussurrar", "beijo_longo", "agarrado", "cara_a_cara", "empurrao", "copo_na_cara", "separar"]
+const PAIRS := ["abraco", "beijo", "aperto_mao", "danca_junto", "consolar", "discussao", "high_five", "maos_dadas", "sussurrar", "beijo_longo", "agarrado", "cara_a_cara", "empurrao", "copo_na_cara", "separar", "cocegas", "cafune", "beijo_rosto", "tapinha", "tapa"]
 const DANCES := ["samba", "funk", "forro", "sertanejo", "eletronica", "timido", "animado", "desajeitado"]
 const MOODS := ["neutro", "felicidade", "tristeza", "ansiedade", "raiva", "medo", "vergonha", "culpa", "orgulho", "esperanca", "frustracao",
 	"solidao", "saudade", "tedio", "entusiasmo", "desconfianca", "alivio", "estresse", "euforia", "exaustao"]
@@ -326,6 +326,9 @@ func _stage() -> void:
 		"poses": list = POSES.slice(0, 12)
 		"poses2": list = POSES.slice(12, 24)
 		"poses3": list = POSES.slice(24)
+		"livre1": list = Avatar.Anim.Acts.POSES.slice(0, 12)
+		"livre2": list = Avatar.Anim.Acts.POSES.slice(12, 24)
+		"livre3": list = Avatar.Anim.Acts.POSES.slice(24)
 		"pares": list = PAIRS
 		"dancas": list = DANCES
 		"pele": list = SKIN + SKIN
@@ -356,7 +359,7 @@ func _stage() -> void:
 			var sb := {"pos": at + Vector3(0.4, 0, 0).rotated(Vector3.UP, rot), "yaw": -PI * 0.5 + rot, "pose": "em_pe"}
 			if p == "maos_dadas":
 				sa["yaw"] = rot
-			if p in ["consolar", "sussurrar"]:
+			if p in ["consolar", "sussurrar", "tapinha", "beijo_rosto"]:
 				sb["yaw"] = rot
 			avs.append([a, sa, p, b, sb])
 			_label(p, at + Vector3(0, 2.1, 0))
@@ -383,9 +386,10 @@ func _stage() -> void:
 					st["pose"] = "dancar"
 					tag = list[i]
 				_:
-					var pose := str(list[i])
+					var pose := str(list[i]).get_slice(":", 0)       # "chao:violao" = pose com o objeto da ação
 					st["pose"] = pose
-					tag = pose
+					st["act"] = str(list[i]).get_slice(":", 1) if ":" in str(list[i]) else ""
+					tag = str(list[i])
 					if pose in ["nadar", "boiar", "sol", "sentado_borda", "banho"]:
 						a.set_outfit("banho")
 					elif pose in ["treinar", "esteira", "saco", "bicicleta", "abdominal"]:

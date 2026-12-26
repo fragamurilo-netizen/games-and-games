@@ -6,6 +6,7 @@ extends HumanAnimator
 const Poses = preload("res://scripts/reality/view/avatar_poses.gd")
 const Pair = preload("res://scripts/reality/view/pair_motion.gd")
 const React = preload("res://scripts/reality/view/avatar_react.gd")
+const Acts = preload("res://scripts/reality/view/avatar_acts.gd")
 const SEATED := ["sentado_triste", "sentado_borda", "jogar_cartas", "sentado_rindo", "sentado_falando"]
 const LYING := ["dormir", "deitado", "sol", "deitado_junto", "abdominal"]
 var voice := -1.0                  # abertura da boca pela voz (0..1); -1 = sem som por perto
@@ -28,6 +29,8 @@ var beat := 0.0                    # batidas da música (dança, DJ)
 var dance_style := ""
 var pair := {}                     # preenchido pelo Avatar (ver pair_motion.gd)
 var curl := Vector2(0.24, 0.24)    # dedos: x esquerda, y direita. Negativo = apontando
+var lone := 0                      # dedo que fica sozinho em pé quando a mão "aponta": 0/1 indicador, 2 médio
+var act_prop := ""                 # id da ação livre, para escolher o objeto na mão
 var eyes_shut := 0.0
 var jaw_open := 0.0
 var items: Array = []              # objetos na mão: [id, lado] ou [id, Transform3D no esqueleto]
@@ -278,6 +281,12 @@ func update(delta: float) -> void:
 			root = _from_root.lerp(root, k)
 			if sat != sit and pose != "sentado_borda" and _from_pose != "sentado_borda":
 				root = _chair_transition(rots, _from_root, end, _blend, sit)
+	if _blend < 1.0 and (pose in Acts.CHAO or _from_pose in Acts.CHAO):
+		# descendo ou levantando, o pé não atravessa o piso
+		var low := INF
+		for b: int in [B.PE_E, B.PE_D]:
+			low = minf(low, fk(rots, root, b).origin.y)
+		root.y += maxf(0.0, 0.055 - low)
 	_cur_rot = rots
 	_cur_root = root
 	for i in rots.size():
@@ -320,6 +329,7 @@ func _compute(p: String) -> Array:
 	items.clear()
 	contacts.clear()
 	curl = Vector2(0.24, 0.24)
+	lone = 0
 	eyes_shut = 0.0
 	jaw_open = 0.0
 	look = 0.0
@@ -379,7 +389,7 @@ func _loosen(r: Array, p: String) -> void:
 
 
 func _mannerism(r: Array, p: String) -> void:
-	if p in LYING or p in WATER or p in ["comer", "beber", "fumar", "vomitar", "banho"]:
+	if p in LYING or p in WATER or p in Acts.CHAO or p in ["comer", "beber", "fumar", "vomitar", "banho"]:
 		return
 	r[B.COLUNA] *= qx(float(style["coluna"]) * 0.7)
 	r[B.PEITO] *= qx(float(style["peito"]) * 0.7)
@@ -387,6 +397,8 @@ func _mannerism(r: Array, p: String) -> void:
 
 
 func _look_layer(r: Array, p: String) -> void:
+	if p in Acts.SEM_OLHAR:
+		return
 	var lying := p in LYING or p == "boiar"
 	var y := clampf(rad_to_deg(_look_now.x), -74.0, 74.0) * (0.4 if lying else 1.0)
 	var x := clampf(rad_to_deg(_look_now.y), -30.0, 34.0) * (0.3 if lying else 1.0)
@@ -412,7 +424,7 @@ func _feelings(r: Array, root: Vector3, p: String) -> Vector3:
 		r[B.OMBRO_D] *= qz(-2.5 * ha)
 		eyes_shut = maxf(eyes_shut, 0.5 * laugh)
 		jaw_open = maxf(jaw_open, (7.0 + 4.0 * ha) * laugh)
-	if drunk > 0.02 and p not in LYING and p not in WATER:
+	if drunk > 0.02 and p not in LYING and p not in WATER and p not in Acts.CHAO:
 		var a := sin(t * 0.83 + _var * 6.0) + 0.5 * sin(t * 1.37 + 1.0)
 		var b := sin(t * 0.67 + 2.0 + _var * 4.0)
 		var k := drunk * (0.5 if seated(p) else 1.0)
@@ -476,7 +488,7 @@ func _fingers(k: float) -> void:
 		var ax: Vector3 = _hand_a[0 if side == 1 else 1]
 		for f in range(1, 5):
 			var flex := g * (0.78 + 0.13 * f) + 0.02 * sin(t * 0.9 + f + _var * 9.0)
-			if point and f == 1:
+			if point and f == maxi(lone, 1):
 				flex = 0.03
 			var spread := (2.5 - f) * (3.0 - 4.5 * minf(g * 2.0, 1.0))
 			for sg in 3:
