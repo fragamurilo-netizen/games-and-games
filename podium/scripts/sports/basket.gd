@@ -1344,7 +1344,7 @@ func _quality(m: Mover) -> float:
 	# recebeu livre na jogada: arremessa de primeira
 	if float(m.data.get("cst", 0.0)) > 0.0 and own_t < 1.2 and pr < 0.45 and (d < 2.7 or d > 6.8):
 		q += 0.5
-	return clampf(q + smoothstep(3.2, 7.0, float(poss[s])) * 0.6, 0.0, 1.0)
+	return clampf(q + smoothstep(7.0, 13.0, float(poss[s])) * 0.6 if not half else q + smoothstep(5.0, 10.0, float(poss[s])) * 0.6, 0.0, 1.0)
 
 
 ## No 3x3 quem recupera a bola primeiro sai do arco.
@@ -1381,6 +1381,7 @@ func _ai_shape(dt: float) -> void:
 		_screen(dt)
 	if own != null and st == "jogo":
 		var s := int(own.data["s"])
+		_espaco(s, dt)
 		_run_play(s, dt)
 		_team_defense(1 - s)
 	if half:
@@ -1424,6 +1425,80 @@ func _box_out() -> void:
 
 
 # ------------------------------------------------------------------ jogadas, defesa e faltas
+
+## Vagas do ataque armado: x para o lado e distância da cesta em direção ao meio. Quatro abertos e um perto do aro; no 3x3, dois abertos.
+const VAGAS := [Vector2(-6.75, 0.3), Vector2(-5.6, 4.7), Vector2(0.0, 7.5), Vector2(5.6, 4.7), Vector2(6.75, 0.3), Vector2(-3.2, 7.0), Vector2(3.2, 7.0)]
+
+
+## Espaçamento: cada um guarda uma vaga aberta longe da bola e dos colegas, o pivô fica do lado fraco perto do aro. Quem
+## passa pode cortar para a cesta, e a vaga que ele deixa é reposta. Quando alguém infiltra, os outros abrem para o canto.
+func _espaco(s: int, dt: float) -> void:
+	if tat.modo == "contra" or prog(s, own.p) < (0.0 if half else 0.44):
+		return
+	var g := goal_of(s)
+	var back := -signf(g.z)
+	var pivo: Mover = M[s][int(C["n"]) - 1]
+	if pivo == own:
+		pivo = M[s][int(C["n"]) - 2]
+	var usadas: Array[int] = []
+	var gente: Array[Mover] = []
+	for m: Mover in M[s]:
+		if m == own or m == ctl and s == 0 or m.busy() or float(m.data["stun"]) > 0.0 or float(m.data["scr"]) > 0.0:
+			continue
+		gente.append(m)
+	# quem já está mais perto de uma vaga escolhe primeiro
+	gente.sort_custom(func(a: Mover, b: Mover) -> bool: return int(a.data["i"]) < int(b.data["i"]))
+	var dentro := own.data.has("infiltra") or arc(own.p, s) < 5.0
+	for m: Mover in gente:
+		var corta := float(m.data["run"]) > 0.25
+		if m == pivo and not half:
+			# lado fraco: embaixo do aro ou na cabeça do garrafão, conforme a bola
+			var fraco := -signf(own.p.x + 0.01)
+			var alto := fmod(t * 0.13 + float(m.data["ph"]), 1.0) < 0.42 and not dentro
+			var q := Vector3(fraco * (1.4 if alto else 2.7), 0, g.z + back * (4.7 if alto else 0.9))
+			if corta:
+				q = Vector3(g.x + signf(own.p.x) * 0.9, 0, g.z + back * 1.2)
+			_vai(m, q, corta)
+			continue
+		if corta:
+			# corte: por trás do marcador até o aro; no fim da corrida repõe uma vaga
+			_vai(m, Vector3(signf(m.p.x) * 0.7, 0, g.z + back * 1.0), true)
+			m.data.erase("vaga")
+			continue
+		var melhor := -1
+		var nota := 1e9
+		var antes := int(m.data.get("vaga", -1))
+		for i in VAGAS.size():
+			if i in usadas:
+				continue
+			var v: Vector2 = VAGAS[i]
+			var c := Vector3(v.x, 0, g.z + back * v.y)
+			var db := own.dist(c)
+			var n := m.dist(c) * 0.55 + maxf(0.0, 5.2 - db) * 2.6 - (1.6 if i == antes else 0.0) + (0.9 if i >= 5 else 0.0)
+			if dentro:
+				n += 0.6 * v.y          # a bola entrou: abre para o canto e para a ala
+			for o: Mover in gente:
+				if o != m and o.data.has("vaga") and int(o.data["vaga"]) != i:
+					var w: Vector2 = VAGAS[int(o.data["vaga"])]
+					n += maxf(0.0, 4.0 - w.distance_to(v)) * 0.9
+			if n < nota:
+				nota = n
+				melhor = i
+		m.data["vaga"] = melhor
+		usadas.append(melhor)
+		var v2: Vector2 = VAGAS[melhor]
+		var to := Vector3(v2.x, 0, g.z + back * v2.y)
+		# parado na vaga ele não é poste: finge que entra e volta para receber
+		var ciclo := fmod(t * 0.27 + float(m.data["ph"]), 1.0)
+		if ciclo < 0.20 and m.dist(to) < 2.4 and not dentro:
+			to += (g - to).normalized() * 1.9
+		_vai(m, to, false)
+
+
+func _vai(m: Mover, to: Vector3, corta: bool) -> void:
+	var d := m.dist(to)
+	m.go(to, float(C["sprint"]) * 0.88 if corta else lerpf(1.8, float(C["run"]), smoothstep(0.6, 4.0, d)))
+	m.face = own.p
 
 func _pick_dir(d: Vector2) -> String:
 	if d.length() < 0.3:
@@ -1564,7 +1639,7 @@ func _tackle(m: Mover, slide := false) -> void:
 	if o == null or own != o or int(o.data["s"]) == int(m.data["s"]) or st != "jogo" or safe > 0.0 or m.dist(o.p) > 1.5:
 		return
 	var beh := (o.p - m.p).normalized().dot(Vector3(sin(o.yaw), 0, cos(o.yaw)))
-	var ch := (0.10 + 0.14 * maxf(beh, 0.0)) * (1.0 if m == ctl else 0.7)
+	var ch := (0.10 + 0.14 * maxf(beh, 0.0)) * (1.0 if m == ctl and not Ctl.bot_on else 0.42)
 	if rng.randf() < ch:
 		_bfoul(m, o)
 
