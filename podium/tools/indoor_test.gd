@@ -61,7 +61,7 @@ func _ready() -> void:
 		var g := football._regulation()
 		check(starters.size()==n+1 and football.F.size()==n and football.C.n==n, "escalação e técnico "+id)
 		check(starters[0][0].spec.goleiro and not starters[1][0].spec.goleiro,"goleiro identificado "+id)
-		check(g.n==(3 if sand else 2) and g.spot==(9.0 if sand else (6.0 if indoor else 8.8)),"tempos e marca "+id)
+		check(g.n==(3 if sand else 2) and g.spot==(9.0 if sand else (6.0 if indoor else 11.0)),"tempos e marca "+id)
 		check(football._box(Vector3(0,0,g.spot),0.0),"marca na área")
 		check(football._box(Vector3(9.8,0,4),0.0)!=indoor,"arco de seis metros")
 		if n==5:

@@ -148,7 +148,7 @@ func _aperto(d: Duel, w: Athlete, sc: String) -> void:
 		eixo = Vector3(1, 0, 0)
 	else:
 		eixo = Vector3(1, 0, 0)
-		vao = {"abraco": 0.24, "reverencia": 0.85, "mao": 0.44}[_modo]
+		vao = {"abraco": 0.19, "reverencia": 0.85, "mao": 0.44}[_modo]
 	centro = c
 	for i in 2:
 		var q := a if i == 0 else b
@@ -197,7 +197,7 @@ func _step_aperto(t: float) -> void:
 					if a.held[s]:
 						continue
 					var sg := 1.0 if s == 0 else -1.0
-					a.ik["mao_e" if s == 0 else "mao_d"] = {"pos": Vector3(sg * 0.13, (1.30 if (s == 0) == (i == 0) else 1.08) * a.hip_h / 0.95, 0.62), "w": w, "polo": Vector3(sg, -0.35, 0.1), "dedos": Vector3(-sg * 0.75, 0.1, 0.5), "palma": Vector3(0, 0, -1)}
+					a.ik["mao_e" if s == 0 else "mao_d"] = {"pos": Vector3(sg * 0.06, (1.24 if (s == 0) == (i == 0) else 1.02) * a.hip_h / 0.95, 0.47), "w": w, "polo": Vector3(sg, -0.55, -0.15), "dedos": Vector3(-sg * 0.75, 0.1, 0.5), "palma": Vector3(0, 0, -1)}
 			"reverencia":
 				var k := sin(PI * clampf((t - 0.25) / 1.7, 0.0, 1.0))
 				a.layers[Athlete.Bn.COLUNA] = Vector3(26.0 * k, 0, 0)

@@ -58,11 +58,15 @@ func _ready() -> void:
 	s.results = [{"p": s.people[0]}, {"p": s.people[1]}]
 	w.emote("torcida")
 	d._vencedor()
-	for i in 270:
+	var rival := s.ath[1]
+	var longe := rival.global_position.distance_to(w.global_position)
+	for i in ceili(d.festa.dur / DT) + 4:
 		d.hold(DT)
 		_bounds(d)
-		if i == 80:
-			_check(d._detail != null and d._detail.kind == "dupla", "dupla na chegada")
+		if i == 190:
+			# o segundo colocado sai de longe e chega para cumprimentar
+			var perto := rival.global_position.distance_to(w.global_position)
+			_check(longe > 2.0 and perto > 0.6 and perto < 1.4, "rival cumprimenta na chegada")
 		if i == 159:
 			_check(d._detail != null and d._detail.kind == "reacao", "close na comemoração")
 			await _photo(d, "reacao")
