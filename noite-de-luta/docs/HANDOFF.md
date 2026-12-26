@@ -1,5 +1,20 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 214 de 26/12/2026 — CagePulse MMA 3.99.0 (versionCode 246) — Fighter Stats e luta 3D com fintas, clinch colado e direção de câmera
+
+Pedido do dono: melhorar o fluxo, as animações, o comportamento dos atletas, o gráfico e as câmeras de transmissão, e criar uma tela de Fighter Stats com os números de cada lutador. Feita sobre a 3.98.0 (Rodada 213). Guia em "Gestos entre os golpes" e "Câmeras da luta" no [LUTA_3D.md](LUTA_3D.md).
+
+- **O que estava errado.** Entre um golpe e outro os dois só balançavam na guarda, e a finta que o motor marcava não aparecia no 3D, porque a captura cobre os braços. No clinch a dupla andava para a grade na mesma velocidade e ficava uns 4 s agarrada a um braço de distância. Na pegada de cintura defendida os braços dos dois ficavam esticados no ar. Todas as câmeras da luta em pé pareciam a mesma, e o giro lento acabava atrás de um dos atletas. Cabelo comprido escuro ficava grisalho no contraluz.
+- **Comportamento.** `guard_play.gd` (novo): jab que não sai, mão tateando, direto ameaçado, troca de nível, cabeça fora da linha e ombro, com peso por escola. A finta do motor aparece e o outro reage um instante depois. Não pontua, não cansa e não toca no motor.
+- **Fluxo.** `_close_in` fecha a distância do clinch no meio segundo da entrada (de 5,6 para 2,9 U). `_lock_stuffed` prende as mãos dos dois na pegada de cintura que não derruba. A guarda do wrestler subiu da coxa para a altura do peito.
+- **Câmeras.** Seis planos de verdade (`LIVE`): aberto, lateral, fechado, ombro, grua e pegada. Cada corte muda o ângulo, foge do árbitro e procura os rostos; só se corta quando a troca acaba. O round abre na grua. No clinch demorado a lente fecha nos troncos. Na queda a câmera corre junto, sem cortar ninguém na borda.
+- **Gráfico.** Acabamento de transmissão (nitidez, contraste, sombra fria e luz quente), torcida fora de foco na lente longa, mais acesa perto da jaula e com flashes no nocaute, suor sem mancha recortada, cabelo sem grisalho.
+- **Fighter Stats.** Menu, ficha do atleta e ficha comparativa da luta levam à tela. Lista da categoria em 14 medidas, na liga ou no mundo; página de cada lutador com hexágono, posição na categoria, alvos, métodos e luta a luta; frente a frente entre dois. `scripts/systems/fighter_stats.gd` só lê `CareerStats`: não sorteia e não muda o save além do que a ficha já guardava.
+- **Ensaios.** `fighter_stats_runner` (novo, no CI) confere contas, navegação e textos dentro da tela. `luta3d_filme.gd --diario` escreve o lance, o plano e a distância.
+- **Motor da luta.** Sem mudança: resultado, golpes e estatísticas são os mesmos.
+- **Verificação.** `check_scripts` e as provas de luta, câmera, luz, reprise, menus e toques passaram. Fighter Stats conferido em imagem no celular em pé e deitado e no tablet, claro e escuro.
+- **Limites.** Os números de antes do jogo seguem as regras de `CareerStats`. Lutas do histórico real mostram resultado, round e método, sem golpes. Sem teste em aparelho Android físico.
+
 ## Rodada 213 de 23/12/2026 — CagePulse MMA 3.98.0 (versionCode 245) — Luta 3D: corpos com pele de verdade, músculo desenhado, calção amassado e joelho que cede
 
 O pedido original desta frente pedia para "melhorar imensamente o gráfico do 3d, os corpos"; até a 3.97.0 a malha e a pele tinham sido só conferidas. Esta rodada cuida dos corpos. Feita sobre a 3.97.0 (Rodada 212, PR 295). Guia em "Pele, músculo e pano" no [LUTA_3D.md](LUTA_3D.md).

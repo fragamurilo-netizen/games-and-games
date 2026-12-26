@@ -194,7 +194,10 @@ static func method_row(caption: String, n: int, total: int, color: Color) -> VBo
 ## O bloco "Estatísticas" da página do atleta.
 static func stats_card(w: GameWorld, f: Fighter) -> Control:
 	var card := UIKit.card("Card", UITokens.S2)
-	card.add_child(UIKit.label("Estatísticas", "Section"))
+	if f.is_pro():
+		card.add_child(UIKit.section_header("Estatísticas", "Fighter Stats", UIManager.push.bind("fighter_stats", {"id": f.id})))
+	else:
+		card.add_child(UIKit.label("Estatísticas", "Section"))
 	var r := CareerStats.rates(f)
 	if int(r["n"]) <= 0:
 		card.add_child(UIKit.label("Sem lutas contadas ainda.", "Muted", true))

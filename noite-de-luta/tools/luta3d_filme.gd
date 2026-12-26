@@ -1,6 +1,6 @@
 extends SceneTree
 ## Filma a luta de verdade do motor na vista 3D, quadro a quadro, para comparar antes e depois de uma mudança.
-## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 720x480 --script res://tools/luta3d_filme.gd -- --dir=/tmp/filme [--de=4] [--ate=16] [--par=boxe,muay_thai] [--semente=11] [--cam=tv|perto|frente|busto|inteiro] [--cada=2] [--div=M77]
+## xvfb-run -a -s "-screen 0 1400x1000x24" godot --audio-driver Dummy --path . --resolution 720x480 --script res://tools/luta3d_filme.gd -- --dir=/tmp/filme [--de=4] [--ate=16] [--par=boxe,muay_thai] [--semente=11] [--cam=tv|perto|frente|busto|inteiro] [--cada=2] [--div=M77] [--diario]
 ## Depois: ffmpeg -framerate 30 -i /tmp/filme/%04d.png -pix_fmt yuv420p filme.mp4
 ## `--cam=perto` filma de lado na altura do quadril; `--cam=frente` olha por trás de um atleta, para ver a bacia de frente.
 
@@ -17,6 +17,7 @@ func _initialize() -> void:
 	var cam := "tv"
 	var every := 2
 	var div := "M77"
+	var diary := false
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	AppSettings.fight_quality = 3
 	for a in OS.get_cmdline_user_args():
@@ -36,6 +37,8 @@ func _initialize() -> void:
 			every = int(a.get_slice("=", 1))
 		elif a.begins_with("--div="):
 			div = a.get_slice("=", 1)
+		elif a == "--diario":
+			diary = true
 		elif a.begins_with("--qualidade="):
 			AppSettings.fight_quality = int(a.get_slice("=", 1))
 	var size := DisplayServer.window_get_size()
@@ -84,6 +87,11 @@ func _initialize() -> void:
 		view._process(dt)
 		real += dt
 		tick += 1
+		if diary and tick % 12 == 0 and real >= from:
+			var act: Dictionary = st._act
+			var beat: Dictionary = act.get("b", {})
+			print("%6.2f %s/%s %.2f pos=%s plano=%s idade=%.1f gap=%.2f" % [real, act.get("type", "-"), beat.get("k", ""), float(act.get("p", 0.0)), st.st.pos, view._shot, view._shot_age,
+				absf((st.rigs[1] as Rig2D).px - (st.rigs[0] as Rig2D).px)])
 		if real < from or tick % every != 0:
 			continue
 		if cam != "tv":
