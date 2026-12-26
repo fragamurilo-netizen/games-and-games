@@ -12,7 +12,7 @@ extends RefCounted
 ## perto e longe da área. sobe: a partir de onde (0 a 1) a defesa sai no portador. conduz: velocidade com a cabeça erguida.
 ## rouba: quanto do bote dá certo. ideal: distância de um passe comum. arma: até onde vai a armação.
 const PERFIL := {
-	"futebol": {"rouba": 0.50, "pac": 0.0, "minp": 0, "solta": [1.0, 2.5], "bote": [1.5, 2.7], "cerca": 1.6, "longe": 3.2, "sobe": 0.0, "conduz": 3.9, "ideal": 14.0, "arma": 0.55, "campo": 7.0},
+	"futebol": {"rouba": 0.44, "pac": 0.0, "minp": 0, "solta": [0.9, 2.1], "bote": [2.0, 3.5], "cerca": 1.6, "longe": 3.2, "sobe": 0.0, "conduz": 3.9, "ideal": 14.0, "arma": 0.55, "campo": 7.0},
 	"futsal": {"rouba": 0.42, "pac": 3.4, "minp": 2, "solta": [0.8, 1.8], "bote": [1.5, 2.6], "cerca": 1.4, "longe": 2.3, "sobe": 0.0, "conduz": 2.9, "ideal": 8.0, "arma": 0.52, "campo": 4.0},
 	"areia": {"rouba": 0.45, "pac": 3.0, "minp": 2, "solta": [0.5, 1.2], "bote": [1.6, 2.8], "cerca": 1.5, "longe": 2.6, "sobe": 0.0, "conduz": 2.6, "ideal": 8.5, "arma": 0.50, "campo": 4.0},
 	"hoquei": {"rouba": 0.50, "pac": 0.0, "minp": 0, "solta": [1.0, 2.2], "bote": [1.6, 2.8], "cerca": 1.6, "longe": 3.0, "sobe": 0.0, "conduz": 3.8, "ideal": 13.0, "arma": 0.58, "campo": 6.5},
@@ -138,14 +138,20 @@ func pensa(m: Mover) -> Dictionary:
 	var fome := 1.0
 	if g.kind in ["futebol", "hoquei", "lacrosse"]:
 		fome = g.byd(1.3, 1.7, 2.0) if s == 1 else 1.7
+		if s == 1 and g.pitch == "campo" and g.kind == "futebol":
+			fome *= 1.45      # na frente da área o rival arrisca o chute em vez de rodar até perder a bola
 	elif g.kind == "handebol" and s == 1:
 		fome = g.byd(1.2, 1.9, 2.4)     # o rival finalizava uma em cada oito posses e o jogo ficava fácil
 	if q > 0.0 and rng.randf() < q * aceita(q) * fome * lerpf(0.75, 1.25, g.skill(m)):
 		return {"acao": "chuta"}
+	if _k == "futebol" and jogo.pitch == "campo" and modo != "arma":
+		var c := _no_ataque(m, s, pr)
+		if not c.is_empty():
+			return c
 	if not m.data.has("solta"):
 		var f: Array = P["solta"]
 		m.data["solta"] = rng.randf_range(f[0], f[1])
-	var tempo := g.own_t > float(m.data["solta"]) * (1.0 - 0.55 * pr) * (0.72 if modo == "ataca" else 1.0)
+	var tempo := g.own_t > float(m.data["solta"]) * (1.0 - 0.55 * pr) * (0.72 if modo == "ataca" else 1.0) * (0.75 if s == 1 and _k == "futebol" else 1.0)
 	var o := opcao(m)
 	var alvo: Mover = o[0]
 	if alvo != null:
@@ -173,6 +179,43 @@ func pensa(m: Mover) -> Dictionary:
 		if rng.randf() < vontade * g.skill(m):
 			m.data["infiltra"] = rng.randf_range(1.0, 1.7)
 	return {"acao": "segue"}
+
+
+## Futebol de campo perto da área: enfiada para quem está partindo e bola cruzada (ou rolada para trás) da ponta.
+func _no_ataque(m: Mover, s: int, pr: float) -> Dictionary:
+	var g := jogo
+	var pm := g.prog(s, m.p)
+	var frente := Vector3(0, 0, g.dz(s))
+	if g.own_t < 0.30:
+		return {}
+	if pm > 0.80 and absf(m.p.x) > g.HW * 0.44:
+		var na_area := g._cross_to(s)
+		# quanto mais perto do fundo ou mais apertado, mais cedo sai o cruzamento
+		var pede := 0.10 + 0.65 * smoothstep(0.84, 0.95, pm) + 0.35 * pr
+		if na_area != null and m.dist(na_area.p) > 8.0 and g.rng.randf() < pede:
+			var atras := g.prog(s, na_area.p) < pm - 0.01 and g._lane(m, na_area.p) > 1.5
+			g._stat("cruzamentos", s)
+			return {"acao": "passa", "alvo": na_area, "alto": not atras}
+	var melhor: Mover = null
+	var nota := 0.0
+	for o: Mover in g.M[s]:
+		if o == m or o.data["gk"] or o.data.has("fora") or o.busy() or float(o.data["run"]) < 0.3:
+			continue
+		var d := m.dist(o.p)
+		if d < 7.0 or d > 30.0 or g.prog(s, o.p) < pm + 0.02 or g.prog(s, o.p) > 0.90:
+			continue
+		var cai := o.p + frente * 6.0
+		var livre := 9.0
+		for r: Mover in g.M[1 - s]:
+			livre = minf(livre, r.dist(cai) + (2.0 if r.data["gk"] else 0.0))
+		var n := minf(g._lane(m, cai), 2.6) + livre * 0.30 - absf(d - 15.0) * 0.04
+		if livre > 3.4 and n > nota and n > 2.3:
+			nota = n
+			melhor = o
+	if melhor != null and g.rng.randf() < 0.55:
+		m.data["enfiada"] = true
+		return {"acao": "passa", "alvo": melhor, "alto": false}
+	return {}
 
 
 ## Melhor companheiro para esta fase: [quem, nota, caminho livre em metros].
@@ -208,7 +251,8 @@ func opcao(m: Mover) -> Array:
 			"contra":
 				n += ganho * 7.5
 			"arma":
-				n += ganho * 3.6 + 0.45 * absf(o.p.x - m.p.x) / g.HW
+				# no futebol de 11 a bola também volta e vira de lado até a defesa abrir: o avanço pesa menos
+				n += ganho * (2.3 if _k == "futebol" else 3.6) + 0.45 * absf(o.p.x - m.p.x) / g.HW
 				if ganho > 0.0 and pr < 0.25:
 					n += 0.25
 			_:
@@ -251,6 +295,10 @@ func rumo(m: Mover, dt: float) -> Array:
 		if float(m.data["infiltra"]) <= 0.0:
 			m.data.erase("infiltra")
 	var campo := float(P["campo"])
+	if _k == "futebol" and g.pitch == "campo" and modo == "ataca" and aperto(m) <= 0.62:
+		var r := _conduz_ataque(m, s, gol, frente, espaco)
+		if not r.is_empty():
+			return r
 	if modo == "contra" or m.data.has("infiltra") or (float(P["pac"]) <= 0.0 and modo == "ataca"):
 		# acelera para o gol desviando de quem está na frente
 		var dir := ((gol - m.p) * Vector3(1, 0, 1)).normalized()
@@ -280,6 +328,25 @@ func rumo(m: Mover, dt: float) -> Array:
 		# parou alguém na frente: anda de lado procurando o passe
 		return [m.p + Vector3(float(m.data.get("desv", 0.3)), 0, frente.z * 0.2).normalized() * 2.0, float(P["conduz"]) * 0.45]
 	return _posicional(m, s, gol, espaco)
+
+
+## Campo de ataque no futebol de 11. Na ponta, desce rente à linha para cruzar; no meio com gente à frente, abre para o lado
+## em vez de se enfiar na marcação. Com o caminho livre devolve vazio e o portador acelera para o gol.
+func _conduz_ataque(m: Mover, s: int, gol: Vector3, frente: Vector3, espaco: float) -> Array:
+	var g := jogo
+	var pm := g.prog(s, m.p)
+	var campo := float(P["campo"])
+	var run := float(g.C["run"])
+	if absf(m.p.x) > g.HW * 0.46 and pm < 0.955:
+		var ld := signf(m.p.x)
+		var fundo := Vector3(ld * g.HW * lerpf(0.80, 0.66, smoothstep(0.84, 0.95, pm)), 0, gol.z - frente.z * 4.5)
+		return [m.p + ((fundo - m.p) * Vector3(1, 0, 1)).normalized() * 3.0, lerpf(run * 0.72, float(g.C["sprint"]) * 0.90, smoothstep(campo * 0.5, campo * 1.7, espaco))]
+	if espaco < campo * 1.15 and g._lane(m, m.p + (gol - m.p).normalized() * campo) < 1.5:
+		var abre := float(m.data.get("desv", 0.3))
+		if absf(abre) < 0.25:
+			abre = 0.25 if m.p.x < 0.0 else -0.25
+		return [m.p + Vector3(signf(abre), 0, frente.z * (0.30 if espaco > 4.0 else -0.15)).normalized() * 3.0, float(P["conduz"]) * lerpf(0.62, 0.95, smoothstep(3.0, campo, espaco))]
+	return []
 
 
 ## No ataque armado o portador ocupa o seu lugar e balança a defesa, em vez de se enfiar nela.

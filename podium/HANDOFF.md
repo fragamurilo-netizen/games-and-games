@@ -3,6 +3,31 @@
 Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **156 provas de 51 esportes**, masculino e feminino.
 
+### Futebol e basquete no nível de um jogo de cada um
+
+Pedido da dona: melhorar muito os dois, com animação, gráfico e fluxo de jogo dedicado. Branch `claude/project-thread-dtbxpg`,
+que parte da `main` em `f9102837`. Os outros esportes não mudam: o que era comum e foi mexido entrou desligado para eles.
+
+| O que | Onde | Como conferir |
+| --- | --- | --- |
+| Gestos gravados da CMU no lugar da marionete: drible (44 trechos), guarda (18), arremesso, suspensão, lance livre, bandeja, giro e passes de basquete, passe e chute de futebol. A enterrada usa a passada e o salto da bandeja, com os braços desenhados | `tools/content/gerar_jogo.py` grava `quique`, `guarda`, `lances` e `lances_futebol` em `assets/animacoes`; tocam em `scripts/anim/lance.gd` e `steps.gd` | `lance_shot`, `gesto_shot` |
+| A bola fica na palma e acompanha a mão no quique | `basket.gd` (`_place_ball`), `Mover` | `jogada_shot`, `drible_dbg` |
+| O pé encontra a bola: o trajeto do corpo é ajustado para o contato, a cobrança tem corrida, a condução adianta a bola no tempo da passada e o domínio estica a perna e amortece | `scripts/sports/pe_na_bola.gd` | `bola_shot --j=passe,chute,falta,conducao,dominio` |
+| Basquete: ataque armado com corta-luz, cantos ocupados e corte | `tatica_basquete.gd` | `fluxo_test --ev=basq_m`, `court_read_test` |
+| Futebol: lateral que passa, área que se enche, enfiada, cruzamento e bola que gira. Posse média de 7 para 9 s, de 2 para 2,6 passes | `tatica.gd` (`_no_ataque`, `_conduz_ataque`), `team.gd` (`_sobe_ataque`) | `fluxo_test --ev=fut_m` |
+| Quadra com verniz que reflete, símbolo no centro, plateia na penumbra | `scripts/venue/quadra_basquete.gd`, `floor.gdshader` (`verniz`) | `play_test --ev=basq_m --fotos=8` |
+| Estádio: gramado, linhas calculadas por pixel, placas de LED, rede em caixa, e o horário sorteado por torneio (`"hora": "sorteio"`) | `scripts/venue/campo_futebol.gd`, `linha_campo.gdshader` | `play_test --ev=fut_m --fotos=14 --hora=noite` |
+| Placares de transmissão, fichas, radar, medidor do arremesso e força do chute | `scripts/ui/placar_tv.gd` | as mesmas fotos |
+
+Medidas (semente 1, 40 s): trancos do basquete de 41 para 21 por minuto e deslize do pé de 0,21 para 0,16 m/s; no futebol o pior
+tranco caiu de 106 para 75 rad/s e o deslize de 0,15 para 0,10 m/s, mas a contagem de trancos subiu de 16 para 20 por minuto. Braço dentro do corpo no futebol: de 0,69% para 0,33%.
+
+No 3x3 a jogada armada só valia depois da linha do arco, então o time quase não rodava a bola: agora vale desde a saída do arco e
+o ataque armado passou de 37% para cerca de 70% do tempo.
+
+**Falta.** Cabeceio e defesa do goleiro continuam como estavam. Quadros por segundo com placa de
+vídeo não foram medidos: aqui só há vídeo por software.
+
 ### Rumo ao fotorrealismo: imagem, corpos, aparência, entradas e finais
 
 A décima segunda etapa parte de `9c72df25` (o PR #302 já na `main`), na branch `claude/magical-carson-pkay43`. O dono pediu

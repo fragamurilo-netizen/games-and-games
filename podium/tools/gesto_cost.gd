@@ -9,7 +9,7 @@ func _ready() -> void:
 		"chute (clipe antigo)": func(m: Mover) -> void: m.clip("chute", {"from": 0.58, "speed": 1.35, "blend": 0.09, "loop": false}, 0.6),
 		"chute (trilha nova)": func(m: Mover) -> void: m.act(Plays.KICK, 0.187, 0.787, null, 0.35, 1.0),
 		"arremesso (clipe antigo)": func(m: Mover) -> void: m.clip("arremesso_basquete", {"from": 0.36, "speed": 1.05, "blend": 0.12, "loop": false}, 1.25),
-		"arremesso (trilha nova)": func(m: Mover) -> void: m.act(Basket.JUMPER, 0.0, 1.25),
+		"arremesso (gesto inteiro)": func(m: Mover) -> void: m.gesto("suspensao", {"em": 0.62, "mira": m.p + Vector3(0, 0, 5)}),
 	}
 	for nm: String in cases:
 		var M: Array[Mover] = []

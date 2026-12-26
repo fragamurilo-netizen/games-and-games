@@ -1,0 +1,104 @@
+{
+ "fps": 60,
+ "quadros": 1000,
+ "raio": 0.12379,
+ "lances": {
+  "arremesso": {
+   "quadros": 86,
+   "duracao": 1.4333,
+   "fonte": "CMU 86_14",
+   "marcos": {
+    "solta": 0.67
+   },
+   "inicio": 0
+  },
+  "arremesso_b": {
+   "quadros": 80,
+   "duracao": 1.3333,
+   "fonte": "CMU 86_14",
+   "marcos": {
+    "solta": 0.68
+   },
+   "inicio": 86
+  },
+  "suspensao": {
+   "quadros": 95,
+   "duracao": 1.5833,
+   "fonte": "CMU 124_05",
+   "marcos": {
+    "solta": 0.74
+   },
+   "inicio": 166
+  },
+  "livre": {
+   "quadros": 135,
+   "duracao": 2.25,
+   "fonte": "CMU 124_04",
+   "marcos": {
+    "solta": 1.4
+   },
+   "inicio": 261
+  },
+  "bandeja": {
+   "quadros": 111,
+   "duracao": 1.85,
+   "fonte": "CMU 124_06",
+   "marcos": {
+    "solta": 1.24
+   },
+   "inicio": 396
+  },
+  "finta": {
+   "quadros": 123,
+   "duracao": 2.05,
+   "fonte": "CMU 102_20",
+   "marcos": {
+    "alto": 0.75
+   },
+   "inicio": 507
+  },
+  "passe_peito": {
+   "quadros": 65,
+   "duracao": 1.0833,
+   "fonte": "CMU 15_12",
+   "marcos": {
+    "solta": 0.35
+   },
+   "inicio": 630
+  },
+  "giro": {
+   "quadros": 81,
+   "duracao": 1.35,
+   "fonte": "CMU 102_11",
+   "marcos": {
+    "solta": 0.7
+   },
+   "inicio": 695
+  },
+  "giro_b": {
+   "quadros": 75,
+   "duracao": 1.25,
+   "fonte": "CMU 102_12",
+   "marcos": {
+    "solta": 0.76
+   },
+   "inicio": 776
+  },
+  "segura": {
+   "quadros": 80,
+   "duracao": 1.3333,
+   "fonte": "CMU 102_20",
+   "marcos": {},
+   "inicio": 851
+  },
+  "passe_alto": {
+   "quadros": 69,
+   "duracao": 1.15,
+   "fonte": "CMU 15_12",
+   "marcos": {
+    "solta": 0.54
+   },
+   "inicio": 931
+  }
+ }
+}

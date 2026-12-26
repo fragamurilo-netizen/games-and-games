@@ -198,6 +198,7 @@ func broadcast(s: Node, dt: float) -> void:
 	var width := float(s.HW)
 	var basket := str(s.ev["script"]) == "basket"
 	var half := basket and bool(s.half)
+	var campo: bool = str(s.ev["script"]) == "team" and s.kind == "futebol" and s.pitch == "campo"
 	var f: Vector3 = s.own.p if s.own != null else s.bp
 	f.y = 0.0
 	var velocity := (f - _play_pos) / maxf(dt, 0.001)
@@ -218,17 +219,21 @@ func broadcast(s: Node, dt: float) -> void:
 	var x := clampf(interest.x * (0.69 + 0.17 * near_touch), -width * 0.65, width * 0.86)
 	var target := Vector3(x, 1.32 if basket else 0.65, z)
 	# Num campo de 68 m a conta pela largura punha a câmera dentro da arquibancada: ela para na plataforma, à frente do anel
-	var mount := Vector3(minf(width * 1.51 + 5.0, width + 18.4), minf(width * 0.64 + (3.4 if basket else 4.9), 22.0), home + (z-home) * 0.21)
+	var mount := Vector3(minf(width * 1.51 + 5.0, width + 18.4), minf(width * 0.64 + (2.7 if basket else 4.9), 22.0), home + (z-home) * (0.46 if campo else 0.21))
 	# Limites da lente em metros de jogo. Uma tela 4:3 também precisa
 	# enquadrar o recebedor, sem obrigar o jogador a passar às cegas.
 	var aspect := get_viewport().get_visible_rect().size.aspect() if is_inside_tree() else 16.0 / 9.0
 	_aspect = maxf(aspect, 0.1)
 	var span := clampf(length * 0.54, 7.8, 23.0) + width * 0.26
+	if campo:
+		# futebol de 11 na distância de um jogo de futebol: cerca de 40 m de lado a lado, com quem recebe sempre dentro
+		span = 22.5
 	span += _pace.length() * (0.11 if basket else 0.18)
 	if s.ctl != null:
 		span = maxf(span, absf(s.ctl.p.z - z) * 2.55 / maxf(1.2, aspect))
 	if basket:
-		span = maxf(span, 11.7 if half else 12.9)
+		# meia quadra de ponta a ponta no quadro, com os atletas em torno de um quinto da altura da tela
+		span = maxf(span, 9.8 if half else 10.3)
 	if discontinuity:
 		_focal_span = span
 		_snap = true
