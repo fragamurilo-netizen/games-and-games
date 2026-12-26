@@ -1625,6 +1625,69 @@ func repose() -> void:
 	_adt = d
 
 
+static var ombros := true
+
+## O movimento captado vem com a clavícula erguida de 20 a 30 graus mesmo com o braço solto: todos ficavam de ombro
+## encolhido e pescoço enterrado. Aqui ela segue o ritmo de um ombro de verdade: quase parada até o braço passar de uns
+## 45 graus, depois sobe um grau a cada quatro. O braço mantém a direção; mão que segura ou alcança algo mantém o lugar.
+func _ombros() -> void:
+	for s in 2:
+		var o := Bn.OMBRO_E if s == 0 else Bn.OMBRO_D
+		var a := o + 1
+		var r: Vector3 = (gp[a] as Vector3) - (gp[o] as Vector3)
+		var L := r.length()
+		var qo := pose.q[o]
+		var c := (qo * r) / L
+		var qa := qo * pose.q[a]
+		var d := qa * ((gp[a + 1] as Vector3) - (gp[a] as Vector3))
+		var braco := d.angle_to(Vector3.DOWN)
+		var rest := asin(clampf(r.y / L, -1.0, 1.0))
+		var tem := asin(clampf(c.y, -1.0, 1.0)) - rest
+		var quer := 0.026 + 0.25 * maxf(0.0, braco - 0.78)
+		quer = minf(quer, 0.56)
+		# conserva um pouco do que foi captado: respiração, esforço e o encolher de ombros de propósito
+		var novo := quer + clampf((tem - quer) * 0.17, -0.09, 0.12)
+		if absf(novo - tem) < 0.004:
+			continue
+		var y := sin(clampf(novo + rest, -1.3, 1.3))
+		var h := Vector2(c.x, c.z)
+		if h.length() < 0.05:
+			continue
+		h = h.normalized() * sqrt(maxf(0.0, 1.0 - y * y))
+		var c2 := Vector3(h.x, y, h.y)
+		var qn := (Quaternion(c, c2) * qo).normalized() if c.dot(c2) < 0.999999 else qo
+		pose.q[o] = qn
+		pose.q[a] = (qn.inverse() * qa).normalized()
+		# com a mão ocupada ou no alto, o braço compensa o que o ombro desceu
+		var fixa := 1.0 if held[s] or (held[1 - s] and _perto_das_maos()) else smoothstep(1.15, 1.75, braco)
+		if fixa > 0.0:
+			_segura_mao(a, (qo * r - qn * r) * fixa, qn)
+
+
+## As duas mãos no mesmo cabo (taco, remo, espingarda).
+func _perto_das_maos() -> bool:
+	return ik.has("mao_e") or ik.has("mao_d") or sk.get_bone_global_pose(Bn.MAO_E).origin.distance_squared_to(sk.get_bone_global_pose(Bn.MAO_D).origin) < 0.09
+
+
+## Leva o punho por dw (no espaço do peito) dobrando ou esticando o cotovelo, com o ombro já no lugar novo.
+func _segura_mao(a: int, dw: Vector3, clav: Quaternion) -> void:
+	var Q: Array[Quaternion] = []
+	Q.resize(19)
+	var P := PackedVector3Array()
+	P.resize(19)
+	var par: int = Bn.PARENTS[a]
+	Q[par] = clav
+	Q[a] = clav * pose.q[a]
+	Q[a + 1] = Q[a] * pose.q[a + 1]
+	Q[a + 2] = Q[a + 1] * pose.q[a + 2]
+	P[a] = Vector3.ZERO
+	P[a + 1] = Q[a] * ((gp[a + 1] as Vector3) - (gp[a] as Vector3))
+	P[a + 2] = P[a + 1] + Q[a + 1] * ((gp[a + 2] as Vector3) - (gp[a + 1] as Vector3))
+	var mao := Q[a + 2]
+	_leva(a, dw, Vector3.ZERO, Q, P)
+	pose.q[a + 2] = (Q[a + 1].inverse() * mao).normalized()       # a mão continua virada para onde estava
+
+
 static var desvia := true
 var _dv_w := [Vector3.ZERO, Vector3.ZERO]        # desvio do punho em uso, por lado (espaço do atleta)
 var _dv_e := [Vector3.ZERO, Vector3.ZERO]        # e do cotovelo
@@ -1742,6 +1805,8 @@ func _leva(a: int, dw: Vector3, de: Vector3, Q: Array[Quaternion], P: PackedVect
 
 ## Aplica pose, alvos e dedos no esqueleto.
 func _apply() -> void:
+	if ombros and _adt > 0.0 and mode != 4:
+		_ombros()
 	var hip := pose.hip * hip_h + hip_offset + dip + Vector3(0, _emo_lift, 0)
 	var q0 := hip_turn * pose.q[0]
 	var target: Variant = _attention()

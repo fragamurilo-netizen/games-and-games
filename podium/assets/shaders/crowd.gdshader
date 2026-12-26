@@ -28,6 +28,18 @@ varying vec2 pat;
 varying flat float part;
 varying vec3 rp;                      // posição em repouso, origem entre os olhos: x lado, y altura, z frente
 float rnd(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+// Roupa de rua: muito preto, cinza, branco e jeans; o resto são cores da paleta, cada peça com o seu tom e o seu desbotado.
+vec3 roupa(float a, float b) {
+	float k = rnd(a * 3.7 + b * 1.9);
+	float v = rnd(a * 11.3 + b * 5.7);
+	if (k < 0.24) { return vec3(0.012, 0.013, 0.016) * (1.0 + 3.0 * v); }
+	if (k < 0.38) { return vec3(0.62, 0.61, 0.58) * (0.62 + 0.38 * v); }
+	if (k < 0.48) { return vec3(0.17, 0.175, 0.18) * (0.5 + v); }
+	if (k < 0.62) { return mix(vec3(0.020, 0.036, 0.085), vec3(0.10, 0.17, 0.30), v); }
+	vec3 c = pal[int(rnd(a * 7.13 + b * 3.7) * 11.99)];
+	c *= vec3(0.82, 0.82, 0.82) + 0.36 * vec3(rnd(a * 17.1), rnd(b * 23.3 + a), rnd(b * 31.7));
+	return mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.62 + 0.38 * rnd(b * 3.1)) * (0.45 + 0.75 * v);
+}
 vec3 grab(int v, int p, int n) { return texelFetch(poses, ivec2(v, p * 2 + n), 0).xyz; }
 void vertex() {
 	int v = int(UV.x + 0.5);
@@ -97,8 +109,8 @@ void vertex() {
 	else if (part < 5.5) { cc = skin * vec3(0.85, 0.45, 0.42); }
 	else { cc = pal[int(rnd(cu.w * 17.0) * 11.99)] * 0.8; }
 	// camisa: cores do país (em blocos de uns 9 m, com mistura nas bordas) ou roupa comum
-	sa = pal[int(rnd(cu.x * 7.13 + cu.w * 3.7) * 11.99)];
-	sb = pal[int(rnd(cu.x * 3.31 + cu.y * 9.7) * 11.99)];
+	sa = roupa(cu.x, cu.w);
+	sb = roupa(cu.w + 0.31, cu.y);
 	if (times > 0 && fanatic && rnd(cu.x * 5.5 + cu.w * 2.1) < torcida) {
 		float blk = rnd(dot(floor(orig.xz / 9.0), vec2(1.37, 5.11)));
 		int t = int(fract(blk + rnd(cu.w * 3.3) * 0.3) * float(times + 1));
@@ -212,19 +224,23 @@ void fragment() {
 			vec3 pele = cc / max(COLOR.g, 0.3);
 			float cara = step(0.0, rp.z) * step(abs(rp.y + 0.02), 0.13);
 			vec2 e = vec2(abs(rp.x) - 0.0315, rp.y);
-			float aber = 0.0052 + 0.0016 * rnd(cu.x * 77.0);
-			float ol = e.x * e.x / (0.0150 * 0.0150) + e.y * e.y / (aber * aber);
+			float aber = 0.0036 + 0.0012 * rnd(cu.x * 77.0);
+			float ol = e.x * e.x / (0.0132 * 0.0132) + e.y * e.y / (aber * aber);
 			float f = cara * step(0.045, rp.z);
-			float ei = length(e - vec2(-0.0015, 0.0008));
+			float ei = length(e - vec2(-0.0012, 0.0006)) * 1.12;
+			// de alguns metros para trás o olho vira sombra da órbita, não um desenho
+			float nitido = 1.0 - smoothstep(0.0010, 0.0030, px);
+			vec2 orb = vec2(e.x / 0.021, (e.y - 0.003) / 0.013);
+			c *= 1.0 - 0.42 * f * exp(-dot(orb, orb));
 			vec3 iris = mix(vec3(0.05, 0.025, 0.012), vec3(0.16, 0.20, 0.20), step(0.8, rnd(cu.w * 13.0)) * step(cu.z, 0.4));
-			vec3 olho = mix(iris, vec3(0.50, 0.47, 0.44), smoothstep(0.0052, 0.0064, ei));
+			vec3 olho = mix(iris, cc / max(COLOR.g, 0.3) * 0.25 + vec3(0.19, 0.175, 0.165), smoothstep(0.0050, 0.0066, ei));
 			olho = mix(vec3(0.004), olho, smoothstep(0.0020, 0.0028, ei));
 			olho *= 0.55 + 0.45 * smoothstep(aber, -aber, e.y);
-			c = mix(c, c * 0.6, f * perto * (1.0 - smoothstep(1.0, 1.8, ol)));       // cílios e contorno
-			c = mix(c, olho, f * perto * (1.0 - smoothstep(0.85, 1.05, ol)));
-			r = mix(r, 0.12, f * perto * step(ol, 1.0));
+			c = mix(c, c * 0.66, f * nitido * (1.0 - smoothstep(1.0, 1.7, ol)));       // cílios e contorno
+			c = mix(c, olho, f * nitido * (1.0 - smoothstep(0.80, 1.10, ol)));
+			r = mix(r, 0.22, f * nitido * step(ol, 1.0));
 			float sob = (1.0 - smoothstep(0.0025, 0.0060, abs(e.y - 0.0205 + e.x * e.x * 9.0))) * (1.0 - smoothstep(0.016, 0.022, abs(e.x + 0.001)));
-			c = mix(c, c * 0.42, f * perto * sob * 0.6);
+			c = mix(c, c * 0.50, f * nitido * sob * 0.5);
 			c = mix(c, c * vec3(1.10, 0.86, 0.82), cara * perto * 0.5 * (1.0 - smoothstep(0.012, 0.030, length(vec2(abs(rp.x) - 0.040, rp.y + 0.040)))));
 			float barba = cara * smoothstep(-0.035, -0.055, rp.y) * step(0.45, rnd(cu.w * 29.0)) * step(0.002, COLOR.g);
 			c *= 1.0 - 0.16 * barba * perto;

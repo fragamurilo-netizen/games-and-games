@@ -143,7 +143,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			var bounce := DirectionalLight3D.new()
 			bounce.rotation_degrees = Vector3(12, sun_yaw + 155.0, 0)
 			bounce.light_color = Color(0.89, 0.93, 1.0) if kind == "dia" else Color(1.0, 0.88, 0.78)
-			bounce.light_energy = 0.26 if kind == "dia" else 0.32
+			bounce.light_energy = 0.46 if kind == "dia" else 0.50
 			bounce.light_specular = 0.0
 			parent.add_child(bounce)
 		e.glow_hdr_threshold = 2.6      # só o sol, metal e LED brilham: o céu claro não vira véu
@@ -195,7 +195,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		if not nt and Gfx.at(Gfx.ALTA):
 			e.ssil_intensity = 0.91
 			e.ssil_radius = 2.15
-			e.ambient_light_energy *= 0.96
+			e.ambient_light_energy *= 1.16
 			e.tonemap_white = 5.8
 		_haze = {"dia": Color("#a9c3e0"), "manha": Color("#b9c4cf"), "tarde": Color("#c8b09a"), "noite": Color("#101838")}[kind]
 		e.fog_sky_affect = 0.0
@@ -826,8 +826,11 @@ static func stand(parent: Node3D, a: Vector3, b: Vector3, rows: int, o: Dictiona
 
 ## Cor de plástico gasto pelo sol, para as cadeiras não gritarem.
 static func _mute(c: Color) -> Color:
+	# cadeira roxa quase não existe em arena de verdade: a cor da marca vira o azul de estádio
+	if c.h > 0.68 and c.h < 0.86 and c.s > 0.3:
+		c = Color("#2c4f86")
 	var g := c.get_luminance()
-	return c.lerp(Color(g, g, g), 0.42).darkened(0.18)
+	return c.lerp(Color(g, g, g), 0.48).darkened(0.22)
 
 
 static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vector3, rows: int, o: Dictionary) -> Array:
