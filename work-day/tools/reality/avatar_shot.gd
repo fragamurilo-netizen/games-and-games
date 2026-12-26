@@ -2,6 +2,7 @@ extends Node
 ## Fotos dos corpos do reality. Precisa de janela:
 ##   godot --path . --resolution 1600x900 -- --tool=reality/avatar_shot --out=PASTA --folha=rostos
 ## folhas: rostos, corpos, roupas, poses, poses2, poses3, livre1 a livre3, pares, dancas, emocoes, close, criador, cortes, chapeus. --semente=N
+## cama e bicicleta mostram a sequência de chegar, deitar (ou montar), levantar e sair.
 ## --filtro=a,b mostra só essas poses; --rot=graus gira todo mundo; --zoom=0.6 fecha no rosto; --t=segundos de animação.
 
 const Hair = preload("res://scripts/reality/view/avatar_hair.gd")
@@ -44,6 +45,8 @@ func _ready() -> void:
 			await _limbs()
 		"criador", "cortes", "chapeus":
 			await _creator(str(args["folha"]))
+		"cama", "bicicleta":
+			await _bedside(str(args["folha"]))
 		_:
 			await _stage()
 	print("pronto em ", Time.get_ticks_msec(), " ms")
@@ -460,6 +463,53 @@ func _stage() -> void:
 	var nm := "%s%s" % [kind, args["nome"]]
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [args["out"], nm])
 	print(nm, " ", list)
+
+
+## Deitar e levantar quadro a quadro, com as mesmas beiradas que a casa usa.
+func _bedside(kind: String) -> void:
+	_build_stage()
+	var bed := kind == "cama"
+	if bed:
+		_block(Vector3(1.06, 0.56, 2.08), Vector3(0, 0.28, -0.04), Color(0.80, 0.78, 0.74))
+		_block(Vector3(1.06, 1.1, 0.08), Vector3(0, 0.55, -1.12), Color(0.45, 0.30, 0.24))
+	else:
+		_block(Vector3(0.10, 0.92, 0.10), Vector3(0, 0.46, -0.27), Color(0.2, 0.2, 0.22))
+		_block(Vector3(0.10, 1.10, 0.10), Vector3(0, 0.55, 0.42), Color(0.2, 0.2, 0.22))
+	var a := _av(_people(int(args["n"]) if int(args["n"]) < 24 else 1)[-1])
+	while not a.ready_body() or a.outfit_id != a._wanted:
+		a.tick({"pos": Vector3.ZERO}, 0.0, 0.0)
+		await get_tree().process_frame
+	cam.fov = 34
+	cam.position = Vector3(4.4, 2.3, 3.4)
+	cam.look_at(Vector3(0.35, 0.6, 0.1))
+	var gate := Vector3(0.83, 0, 0.17) if bed else Vector3(0.58, 0, -0.27)
+	var there := Vector3(0, 0, 0.02) if bed else Vector3(0, 0, -0.27)
+	var out := PI * 0.5 if bed else 0.0
+	var pose := str(args["filtro"]) if args["filtro"] != "" else ("deitado" if bed else "bicicleta")
+	var img: Image = null
+	var cell := Vector2i(400, 300)
+	var shot := 0
+	for k in 330:
+		var t := k * 0.033
+		var st := {"pos": there, "yaw": 0.0, "pose": pose, "seat": 0.56 if bed else 0.97, "gate": gate, "out": out}
+		if t < 1.4:
+			st = {"pos": gate + Vector3(0, 0, 1.6) * (1.0 - t / 1.4), "yaw": PI, "pose": "andar", "moving": true}
+		elif t > 6.6:
+			st = {"pos": gate + Vector3(0, 0, 1.6) * clampf((t - 6.6) / 1.4, 0.0, 1.0), "yaw": 0.0, "pose": "andar" if t < 8.0 else "em_pe", "moving": t < 8.0}
+		st["warp"] = k == 0
+		a.tick(st, 0.033, 0.033)
+		if t > float(args.get("desde", "1.1")) and k % int(args.get("passo", "12")) == 0 and shot < 20 and not (t > 4.9 and t < 6.5):
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var q := get_viewport().get_texture().get_image()
+			q.convert(Image.FORMAT_RGB8)
+			q.resize(cell.x * 4 / 3, cell.y, Image.INTERPOLATE_LANCZOS)
+			if img == null:
+				img = Image.create(cell.x * 5, cell.y * 4, false, Image.FORMAT_RGB8)
+			img.blit_rect(q, Rect2i(Vector2i(cell.x / 6, 0), cell), Vector2i(shot % 5, shot / 5) * cell)
+			shot += 1
+	img.save_png("%s/%s%s.png" % [args["out"], kind, args["nome"]])
+	print(kind, " ", shot, " quadros")
 
 
 func _av(p: Dictionary) -> Node3D:

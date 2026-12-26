@@ -170,6 +170,11 @@ func _ready() -> void:
 		z.run_until(z.now + 60.0)
 		_free(z, z.cast[0])
 		for o: int in z.inside:
+			# espera a brecha: o jogador e a outra pessoa podem estar no meio de uma conversa
+			var wait := 0
+			while o != 0 and wait < 12 and (z.cast[0].conv >= 0 or not z.social.available(z.cast[o])):
+				z.run_until(z.now + 1.0)
+				wait += 1
 			if o != 0 and z.social.available(z.cast[o]) and z.cast[0].conv < 0:
 				var c: Dictionary = z.player_interact(o, "noite_juntos")
 				if not c.is_empty():

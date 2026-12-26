@@ -8,7 +8,9 @@ const Pair = preload("res://scripts/reality/view/pair_motion.gd")
 const React = preload("res://scripts/reality/view/avatar_react.gd")
 const Acts = preload("res://scripts/reality/view/avatar_acts.gd")
 const Gaze = preload("res://scripts/reality/view/avatar_gaze.gd")
+var bed_edge := {}                  # beirada da cama no referencial do corpo: {p, yaw}; vazio = deita onde está
 const SEATED := ["sentado_triste", "sentado_borda", "jogar_cartas", "sentado_rindo", "sentado_falando"]
+const MOUNT := ["bicicleta"]           # sobe e desce pelo lado, como na cama
 const LYING := ["dormir", "deitado", "sol", "deitado_junto", "abdominal", "supino"]
 var voice := -1.0                  # abertura da boca pela voz (0..1); -1 = sem som por perto
 var _voice_x := 0.0
@@ -72,6 +74,14 @@ func _personal(seed_v: int) -> void:
 		"torto": rng.randf_range(-0.30, 0.30), "sobe": rng.randf_range(-1.0, 1.0),        # ninguém sorri nem ergue a sobrancelha igual dos dois lados
 	}
 	gaze.setup(seed_v)
+
+
+## O nó mudou de lugar e de rumo sem o corpo sair de onde está: refaz a pose atual no referencial novo.
+func rebase(turn: Quaternion, off: Vector3) -> void:
+	_cur_root = turn * (_rest_root + _cur_root) + off - _rest_root
+	_from_root = turn * (_rest_root + _from_root) + off - _rest_root
+	_cur_rot[B.RAIZ] = turn * (_cur_rot[B.RAIZ] as Quaternion)
+	_from_rot[B.RAIZ] = turn * (_from_rot[B.RAIZ] as Quaternion)
 
 
 static func seated(p: String) -> bool:
@@ -366,6 +376,7 @@ func update(delta: float) -> void:
 
 
 ## Deitar passa por sentar na cama; levantar faz o caminho de volta.
+## Com `bed_edge` a pessoa senta na beirada, virada para fora, e gira o corpo com as pernas no alto.
 func _bed_transition(rots: Array, root: Vector3, k: float, lying: bool) -> Vector3:
 	var mid := _base()
 	var keep := seat_h
@@ -377,9 +388,27 @@ func _bed_transition(rots: Array, root: Vector3, k: float, lying: bool) -> Vecto
 	_arm(mid, -1, -18, 14, 22)
 	var u := smoothstep(0.0, 0.48, k)
 	var w := smoothstep(0.46, 1.0, k)
+	if not bed_edge.is_empty():
+		var turn := Quaternion(Vector3.UP, float(bed_edge["yaw"]))
+		mroot = turn * mroot + (bed_edge["p"] as Vector3)
+		mid[B.RAIZ] = turn * (mid[B.RAIZ] as Quaternion)
 	var out := _from_root.lerp(mroot, u).lerp(root, w)
+	var aim := rots.duplicate()
 	for i in rots.size():
 		rots[i] = (_from_rot[i] as Quaternion).slerp(mid[i], u).slerp(rots[i], w)
+	if not bed_edge.is_empty():
+		# as pernas passam por cima da beirada, não por dentro do colchão
+		var up := sin(PI * (w if lying else 1.0 - u)) if (w > 0.0 if lying else u < 1.0) else 0.0
+		# e os braços apoiam no colchão até o tronco chegar: a mão só vai para a nuca com a pessoa já deitada
+		var hold := smoothstep(0.78, 1.0, k) if lying else smoothstep(0.0, 0.2, k)
+		for i: int in [B.BRACO_E, B.ANTEBRACO_E, B.MAO_E, B.BRACO_D, B.ANTEBRACO_D, B.MAO_D]:
+			if lying and w > 0.0:
+				rots[i] = (mid[i] as Quaternion).slerp(aim[i], hold)
+			elif not lying and w <= 0.0:
+				rots[i] = (_from_rot[i] as Quaternion).slerp(mid[i], hold)
+		rots[B.COXA_E] *= qx(-34.0 * up)
+		rots[B.COXA_D] *= qx(-30.0 * up)
+		out.y += 0.05 * up
 	return out
 
 

@@ -85,7 +85,8 @@ estilo de cada personagem pra n ficar irreal né...".
 | Andar com o humor, desvio de gente, mão na porta, olhar natural | `view/avatar.gd`, `avatar_gaze.gd`, `avatar_animator.gd` |
 | Uso das coisas da casa em etapas, supino no banco | `view/avatar_use.gd`, `avatar_poses.gd` |
 | Saia e vestido como pano: quatro ossos soltos | `_skirt` em `avatar_body.gd`, `_skirt_step` em `avatar_animator.gd` |
-| Trajeto medido pelo caminho a pé, para ninguém correr | `walk_min` em `sim/space.gd` |
+| Trajeto medido pelo caminho a pé, e o corpo atrasado segue o caminho em vez de cortar pela mesa | `way` e `walk_min` em `sim/space.gd`, `_follow` em `stage.gd` |
+| Cama, espreguiçadeira, supino e bicicleta se usam pela beirada: senta, apoia as mãos, gira as pernas | `_bedsides` em `sim/plan.gd`, `_rebase` em `view/avatar.gd`, `_bed_transition` em `avatar_animator.gd` |
 | Produtos com rótulo, sem marca | `tools/reality/rotulos.py`, `_label_*` em `view/house_props.gd` |
 | Cartões de modo com fotos do jogo | `tools/reality/cartoes.py` |
 | Câmera que nunca atravessa parede e segue as situações | `view/tv_camera.gd`, `view/sight.gd` |
@@ -93,6 +94,8 @@ estilo de cada personagem pra n ficar irreal né...".
 
 Testes desta etapa, todos sem tela: `acts_test`, `cenas_test`, `avatar_test` (aceita `--poses=` e `--pares=`), `season_test`, `talk_test`,
 `quadro_test` (tempo do programa por quadro com 20 pessoas: 7 ms na nuvem). `avatar_shot --pecas=vestido_midi,regata+saia_curta` veste as peças pedidas.
+`passo_test` falha se alguém corre pela casa sem motivo e `movel_test` se alguém fica em pé dentro de móvel; os dois acompanham a casa em 1x.
+`avatar_shot --folha=cama` (ou `bicicleta`) mostra quadro a quadro o deitar e o levantar.
 Na nuvem, com tela, rode **um `game_shot` por vez**: o desenho por processador chega a 11 GB de memória.
 
 ## Estado na passagem anterior (commit `af58990`), sem enfeite

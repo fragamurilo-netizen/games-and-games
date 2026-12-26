@@ -28,7 +28,7 @@ const MURAL := {
 	"L": [2, "#5a2452", "#7c3f73", "#e0b45a", "#3d1335"], "X": [3, "#6e1524", "#e4573d", "#f3e3c8", "#1a0a0e"],
 	"H": [3, "#1f5f66", "#f2a33a", "#f3e3c8", "#123a40"], "V": [5, "#8fc4c9", "#f2b84b", "#f8efe0", "#e4573d"],
 	"M": [4, "#e8e2d6", "#f25c3a", "#34363c", "#f2b84b"], "D": [5, "#f3ecdc", "#f2b84b", "#f8efe0", "#1f7a78"], "J": [5, "#cf6a48", "#8f3a2c", "#f3e3c8", "#f2b84b"],
-	"F": [4, "#35215a", "#ff4f9a", "#ffb02e", "#29b6d8"], "R": [4, "#25435a", "#f2a33a", "#f3e3c8", "#e4573d"],
+	"F": [4, "#9a5f80", "#ff4f9a", "#ffb02e", "#29b6d8"], "R": [4, "#3d7c97", "#f2a33a", "#f3e3c8", "#e4573d"],
 	"G": [4, "#f0e4cf", "#e4704a", "#f2b84b", "#1f7a78"], "P": [4, "#f0e4cf", "#1f9a8f", "#f2b84b", "#e4704a"]}
 ## luminárias de teto: passo em metros, energia, ângulo
 const TETO := {"S": [3.7, 3.0, 66.0], "K": [3.6, 2.1, 72.0], "J": [4.2, 2.4, 66.0], "H": [4.4, 2.2, 66.0], "M": [4.0, 3.0, 72.0], "D": [4.0, 2.4, 72.0],
@@ -1383,7 +1383,7 @@ func set_daylight(t: float) -> void:
 	_weather_light()
 	env.fog_light_color = (d.ceu_horizonte as Color)
 	env.fog_light_energy = lerpf(0.3, 1.0, _day)
-	mirrors.ambient(env.ambient_light_color, env.ambient_light_energy, env.background_energy_multiplier)
+	mirrors.follow(env)
 	if _water:
 		_water.set_shader_parameter("ceu", (d.ceu_horizonte as Color).lerp(d.ceu_topo, 0.45) * lerpf(0.35, 1.0, _day))
 	for m in _night_mats:
@@ -1606,4 +1606,4 @@ func apply_quality(q: Dictionary) -> void:
 	mirrors.setup(env, [0, 0, 1, 2][nivel], 640 if nivel < 3 else 960)
 	if party:
 		party.quality(nivel)
-	mirrors.ambient(env.ambient_light_color, env.ambient_light_energy, env.background_energy_multiplier)
+	mirrors.follow(env)

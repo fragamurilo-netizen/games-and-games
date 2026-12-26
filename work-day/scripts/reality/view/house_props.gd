@@ -23,7 +23,7 @@ static func draw(c: Dictionary) -> bool:
 		"r_mesa_canto": _mesa_canto(c)
 		"r_rack": _rack(c)
 		"r_tapete": _tapete_r(c)
-		"r_planta": Plants.pot(c.mb, c.xf, c.rng, _m(c, "vaso"))
+		"r_planta": _folhagem(c)
 		"r_estante": _estante_r(c)
 		"r_quadro": _quadro(c)
 		"r_espelho_corpo", "r_espelho_parede": _espelho(c)
@@ -238,6 +238,34 @@ static func _tube(c: Dictionary, pts: Array, r: float, mat: Material, col := Col
 		pv.append((c.xf as Transform3D) * p)
 		rr.append(r)
 	(c.mb as MeshBatch).tube(pv, rr, mat, col, segs)
+
+
+## Planta de vaso. Folha que passaria da parede encosta nela e dobra, como numa casa de verdade.
+static func _folhagem(c: Dictionary) -> void:
+	var mb: MeshBatch = c.mb
+	var s: Dictionary = mb._s(Plants.leaf())
+	var from: int = (s["v"] as PackedVector3Array).size()
+	Plants.pot(mb, c.xf, c.rng, _m(c, "vaso"))
+	var plan: OfficeLayout = c.casa.layout
+	var o: Vector3 = (c.xf as Transform3D).origin
+	var room := plan.room_at(o)
+	var lim: Array = []                         # [eixo, sentido, distância até a parede]
+	for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		for k in 30:
+			var r := plan.room_at(o + d * k * 0.05)
+			if r != room and plan._edge_kind(room, r) != "":
+				lim.append([d, k * 0.05 - 0.12])
+				break
+	if lim.is_empty():
+		return
+	var v: PackedVector3Array = s["v"]
+	for i in range(from, v.size()):
+		for l: Array in lim:
+			var out := (v[i] - o).dot(l[0]) - float(l[1]) + 0.06
+			if out > 0.0:
+				# os últimos centímetros se espremem contra a parede e a folha sobe um pouco
+				v[i] += (l[0] as Vector3) * (0.06 * (1.0 - exp(-out / 0.06)) - out) + Vector3.UP * out * 0.35
+	s["v"] = v
 
 
 static func _bottle(c: Dictionary, x: float, y: float, z: float, col: Color, h := 0.3, cell := -1) -> void:

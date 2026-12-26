@@ -4,6 +4,7 @@ extends RefCounted
 
 const Defs = preload("res://scripts/reality/sim/defs.gd")
 const Acts = preload("res://scripts/reality/sim/acts.gd")
+const Anim = preload("res://scripts/reality/view/avatar_animator.gd")
 const SEATED := ["sentar", "comer", "jogo", "confessar", "vaso"]
 ## Quanto dura (em minutos de jogo) o contato de cada par; 0 = a conversa toda.
 ## Pares de confronto: aparecem quando a conversa dá errado.
@@ -12,13 +13,14 @@ const CLASH := ["discussao", "cara_a_cara", "empurrao", "copo_na_cara"]
 const CAMERA := ["careta", "dedo", "pose", "beijo_cam", "falar_camera", "xingar_producao", "abrir_voto", "cobrir_camera"]
 const PAIR_LEN := {"empurrao": 2.0, "copo_na_cara": 2.2, "separar": 5.0, "abraco": 3.2, "beijo": 3.4, "aperto_mao": 1.6, "high_five": 1.3, "consolar": 6.0, "sussurrar": 5.0}
 
+const AHEAD := 0.5            # o corpo mira meio metro à frente no caminho, então faz a curva em vez de cortar pela mesa
+
 var s: RefCounted
-var _paths: Dictionary = {}       # id -> {k: chave da viagem, pts, len}
+var _trail: Dictionary = {}      # id -> {t0, pts, at: comprimento até cada ponto, s: quanto o corpo já andou, sim: comprimento da viagem}
 
 
 func setup(season: RefCounted) -> void:
 	s = season
-	_paths.clear()
 
 
 func lights_out(c: Dictionary) -> bool:
@@ -55,36 +57,91 @@ func travel(p: RefCounted) -> Array:
 	if p.trip.is_empty() or s.now >= float(p.trip["t1"]):
 		return [p.loc, p.yaw, false]
 	var k: float = p.trip["t0"]
-	var c: Dictionary = _paths.get(p.id, {})
-	if c.is_empty() or c["k"] != k:
-		var from: Vector3 = p.trip["de"]
-		var pts := PackedVector3Array([from])
-		if s.space.layout != null:
-			pts.append_array(s.space.layout.path(from, p.trip["para"]))
-		else:
-			pts.append(p.trip["para"])
-		var len := 0.0
-		for i in range(1, pts.size()):
-			len += pts[i].distance_to(pts[i - 1])
-		c = {"k": k, "pts": pts, "len": len}
-		_paths[p.id] = c
-	var f := clampf((s.now - k) / maxf(0.01, float(p.trip["t1"]) - k), 0.0, 1.0)
-	var d: float = c["len"] * f
-	var pts: PackedVector3Array = c["pts"]
-	for i in range(1, pts.size()):
-		var g := pts[i].distance_to(pts[i - 1])
-		if d <= g or i == pts.size() - 1:
-			var dir := pts[i] - pts[i - 1]
-			return [pts[i - 1].lerp(pts[i], clampf(d / maxf(g, 0.001), 0.0, 1.0)), atan2(dir.x, dir.z) if dir.length() > 0.02 else p.yaw, true]
-		d -= g
-	return [p.loc, p.yaw, false]
+	var at: Array = s.space.along(p.trip["de"], p.trip["para"], (s.now - k) / maxf(0.01, float(p.trip["t1"]) - k))
+	var dir: Vector3 = at[1]
+	return [at[0], atan2(dir.x, dir.z) if dir.length() > 0.02 else p.yaw, true]
 
 
-func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
+## O corpo sai atrasado (levanta da cadeira, sai da cama, vira) e a simulação já foi. Aqui ele segue o próprio caminho,
+## pelas portas e em volta dos móveis, em vez de correr em linha reta atrás do ponto. Devolve [posição, direção, andando, atraso].
+func _follow(p: RefCounted, avatars: Dictionary, warp: bool) -> Array:
 	var tr := travel(p)
+	var body: Node3D = avatars.get(p.id)
+	if body == null or warp or not body.visible or s.space.layout == null:
+		_trail.erase(p.id)
+		return tr + [0.0]
+	var here := Vector3(body.position.x, 0.0, body.position.z)
+	var c: Dictionary = _trail.get(p.id, {})
+	if tr[2] and (c.is_empty() or c["t0"] != p.trip["t0"] or c["para"] != p.trip["para"]):
+		c = _lay(here, p.trip["para"])
+		c["t0"] = p.trip["t0"]
+		c["para"] = p.trip["para"]
+		c["sim"] = _lay(p.trip["de"], p.trip["para"])["len"]
+		_trail[p.id] = c
+	if c.is_empty() or c["para"] != p.loc:
+		_trail.erase(p.id)
+		return tr + [0.0]
+	# anda no caminho até o ponto mais perto do corpo, sem voltar
+	var best := INF
+	var at: float = c["s"]
+	for k in 13:
+		var x: float = float(c["s"]) + k * 0.1
+		var d := here.distance_squared_to(_on(c, x)[0]) if x <= float(c["len"]) + 0.1 else INF
+		if d < best:
+			best = d
+			at = minf(x, c["len"])
+	c["s"] = at
+	var rem := 0.0
+	if tr[2]:
+		rem = float(c["sim"]) * (1.0 - clampf((s.now - float(p.trip["t0"])) / maxf(0.01, float(p.trip["t1"]) - float(p.trip["t0"])), 0.0, 1.0))
+	elif float(c["len"]) - at < 0.25:
+		_trail.erase(p.id)
+		return tr + [0.0]
+	var goal := maxf(float(c["len"]) - rem, at)
+	var to := _on(c, minf(at + AHEAD, goal))
+	return [to[0], to[1], true, goal - at]
+
+
+func _lay(a: Vector3, b: Vector3) -> Dictionary:
+	var pts: PackedVector3Array = s.space.way(a, b)
+	var at := PackedFloat32Array([0.0])
+	for i in range(1, pts.size()):
+		at.append(at[i - 1] + pts[i].distance_to(pts[i - 1]))
+	return {"pts": pts, "at": at, "len": at[-1], "s": 0.0}
+
+
+func _on(c: Dictionary, x: float) -> Array:
+	var pts: PackedVector3Array = c["pts"]
+	var at: PackedFloat32Array = c["at"]
+	for i in range(1, pts.size()):
+		if x <= at[i] or i == pts.size() - 1:
+			var d := pts[i] - pts[i - 1]
+			return [pts[i - 1].lerp(pts[i], clampf((x - at[i - 1]) / maxf(at[i] - at[i - 1], 0.001), 0.0, 1.0)), atan2(d.x, d.z)]
+	return [pts[-1], 0.0]
+
+
+func state(p: RefCounted, avatars: Dictionary, warp := false) -> Dictionary:
+	var st := _state(p, avatars, warp)
+	if p.slot < 0 or bool(st["moving"]) or not s.space.slots[p.slot].has("gate"):
+		return st
+	# cama se usa deitado ou sentado; qualquer coisa de pé acontece ao lado dela
+	var slot: Dictionary = s.space.slots[p.slot]
+	if p.act.get("id", "") == "livre" and _in_bed(str(slot["tag"])) and st["pose"] in ["em_pe", "ouvir", "conversar"]:
+		st["pose"] = "deitado"
+	if st["pose"] in Anim.LYING or st["pose"] in Anim.MOUNT:
+		st["gate"] = slot["gate"]
+		st["out"] = slot["out"]
+	elif p.loc.distance_to(slot["pos"]) < 0.3:
+		st["pos"] = (slot["gate"] as Vector3) + Vector3(0, (st["pos"] as Vector3).y, 0)
+		st["yaw"] = slot["out"]
+	return st
+
+
+func _state(p: RefCounted, avatars: Dictionary, warp: bool) -> Dictionary:
+	var tr := _follow(p, avatars, warp)
 	var moving: bool = tr[2]
 	var st := {"pos": tr[0], "yaw": tr[1], "moving": moving, "visible": p.in_house(), "talking": false, "emotion": p.emotion(), "emo_w": p.emo_level(), "energy": p.needs[3], "stress": p.emo[16],
-		"seat": -1.0, "prop": "", "cover": false, "shower": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": p.sweat, "tan": p.tan, "burn": p.burn, "drunk": p.drunk, "warp": false, "pair": {}, "pose": "andar" if moving else "em_pe"}
+		"seat": -1.0, "prop": "", "cover": false, "shower": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": p.sweat, "tan": p.tan, "burn": p.burn, "drunk": p.drunk, "warp": false, "pair": {}, "lag": tr[3], "pose": "andar" if moving else "em_pe"}
 	if moving:
 		return st
 	var slot: Dictionary = s.space.slots[p.slot] if p.slot >= 0 else {}
@@ -130,6 +187,7 @@ func state(p: RefCounted, avatars: Dictionary) -> Dictionary:
 			_side_by_side(p, s.cast[c["b"] if p.id == c["a"] else c["a"]], st)
 			return st
 		if s.now >= float(c["t0"]) - 0.2:
+			st["pose"] = base
 			_talk(p, c, st, sit, tag, avatars)
 			return st
 	if st["talking"]:
@@ -212,6 +270,8 @@ func _talk(p: RefCounted, c: Dictionary, st: Dictionary, sit: bool, tag: String,
 	elif tag in ["nadar", "piscina_borda", "sol"] or tag.begins_with("dormir"):
 		st["pose"] = {"nadar": "boiar", "piscina_borda": "sentado_borda", "sol": "sol"}.get(tag, "deitado")
 		return
+	elif st["pose"] in ["bicicleta", "supino", "abdominal", "esteira"]:
+		return                      # conversa sem parar o exercício
 	elif hot:
 		st["pose"] = "discutir" if on else "ouvir"
 	elif not l.is_empty() and l["mv"] == "riso":

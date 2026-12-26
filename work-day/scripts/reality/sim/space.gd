@@ -6,6 +6,7 @@ const WALK := 1.95               # metros de caminho por minuto de jogo: em 1x, 
 const QUOTA := {"dormir": 24, "dormir_lider": 2, "dormir_secreto": 2, "sentar": 30, "comer": 16, "cozinhar": 3, "geladeira": 1, "louca": 2, "banho": 3, "pia": 3,
 	"vaso": 2, "espelho": 3, "lavar_roupa": 2, "treinar": 4, "esteira": 2, "nadar": 6, "sol": 6, "piscina_borda": 4, "dancar": 24, "bar": 3, "dj": 1, "prova": 30,
 	"confessar": 1, "despensa": 2, "conversar": 44, "limpar": 4, "jogo": 4}
+const SEATS := ["sentar", "comer", "jogo", "confessar", "vaso"]
 const ROOM_OF := {"dormir": "A", "dormir_lider": "L", "dormir_secreto": "X", "sentar": "S", "comer": "J", "cozinhar": "K", "geladeira": "K", "louca": "K", "banho": "W",
 	"pia": "W", "vaso": "W", "espelho": "W", "lavar_roupa": "V", "treinar": "M", "esteira": "M", "nadar": "P", "sol": "G", "piscina_borda": "P", "dancar": "F", "bar": "F",
 	"dj": "F", "prova": "R", "confessar": "C", "despensa": "D", "conversar": "SKJABGPMEV", "limpar": "SKGW", "jogo": "E"}
@@ -17,6 +18,7 @@ var occ := PackedInt32Array()    # vaga -> pessoa (-1 livre)
 var rooms: Dictionary = {}       # letra -> nome
 var center: Dictionary = {}
 var entrance := Vector3(2, 0, 2)
+var host: WeakRef                # a temporada, só para saber a hora
 
 
 func setup() -> void:
@@ -25,6 +27,10 @@ func setup() -> void:
 	if layout != null and layout.slots.size() > 100:
 		for s: Dictionary in layout.slots:
 			slots.append({"i": slots.size(), "tag": s["tag"], "pos": s["pos"], "yaw": s["yaw"], "pose": s["pose"], "seat": s["seat"], "approach": s["approach"], "room": layout.room_at(s["approach"]) if s["room"] == "" else s["room"]})
+			if s.has("gate"):
+				slots[-1].merge({"gate": s["gate"], "out": s["out"]})
+			if (s["pos"] as Vector3).distance_to(s["approach"]) > 0.25:
+				_doors[_spot(s["pos"])] = slots.size() - 1
 		for k: String in layout.rooms:
 			rooms[k] = layout.room_name(k)
 			center[k] = layout.room_center(k)
@@ -75,24 +81,79 @@ func take(p: RefCounted, i: int) -> void:
 func leave(p: RefCounted) -> void:
 	if p.slot >= 0 and occ[p.slot] == p.id:
 		occ[p.slot] = -1
+	if p.slot >= 0 and slots[p.slot].has("gate") and (p.trip.is_empty() or host != null and host.get_ref().now >= float(p.trip["t1"])) and p.loc.distance_to(slots[p.slot]["pos"]) < 0.3:
+		p.loc = slots[p.slot]["gate"]        # quem larga a cama fica de pé ao lado dela, não no meio do colchão
 	p.slot = -1
 
 
-var _ways: Dictionary = {}      # caminhos já medidos: par de células -> metros
+var _doors: Dictionary = {}     # ponto do assento -> vaga, para quem se alcança pela entrada
+var _ways: Dictionary = {}      # caminhos já achados: par de células -> pontos do meio
+
+
+## Caminho a pé de `a` até `b`, com as pontas exatas. A simulação e o corpo usam o mesmo, senão um sai correndo atrás do outro.
+## Assento se alcança pela entrada dele, e a cama termina na beirada: dali o corpo senta e deita.
+func way(a: Vector3, b: Vector3) -> PackedVector3Array:
+	var pts := PackedVector3Array([a])
+	if layout != null:
+		var tail := PackedVector3Array()
+		var da: int = _doors.get(_spot(a), -1)
+		var db: int = _doors.get(_spot(b), -1)
+		if da == db and da >= 0:
+			return PackedVector3Array([a, b])
+		if da >= 0:
+			a = slots[da]["approach"]
+			if slots[da].has("gate"):
+				pts.clear()
+			pts.append(a)
+		if db >= 0:
+			if not slots[db].has("gate") and not slots[db]["tag"] in SEATS:
+				tail.append(b)        # no assento quem termina é o corpo: para em frente, vira e senta
+			b = slots[db]["approach"]
+		var ca := layout.to_cell(a)
+		var cb := layout.to_cell(b)
+		if ca != cb:
+			var k := Vector4i(ca.x, ca.y, cb.x, cb.y)
+			if not _ways.has(k):
+				if _ways.size() > 60000:
+					_ways.clear()
+				var mid := layout.path(layout.cell_pos(ca), layout.cell_pos(cb))
+				_ways[k] = mid.slice(0, maxi(0, mid.size() - 1))
+			pts.append_array(_ways[k])
+		pts.append(b)
+		pts.append_array(tail)
+		return pts
+	pts.append(b)
+	return pts
+
+
+func _spot(p: Vector3) -> Vector2i:
+	return Vector2i(roundi(p.x * 25.0), roundi(p.z * 25.0))
 
 
 ## Minutos a pé pelo caminho de verdade (portas e móveis incluídos), senão o corpo teria de correr para chegar na hora.
 func walk_min(a: Vector3, b: Vector3) -> float:
 	if layout == null:
 		return a.distance_to(b) * 1.25 / WALK
-	var ca := layout.to_cell(a)
-	var cb := layout.to_cell(b)
-	var k := Vector4i(ca.x, ca.y, cb.x, cb.y)
-	if not _ways.has(k):
-		if _ways.size() > 60000:
-			_ways.clear()
-		_ways[k] = layout.walk_distance(layout.cell_pos(ca), layout.cell_pos(cb))
-	return maxf(float(_ways[k]), a.distance_to(b)) / WALK
+	var pts := way(a, b)
+	var l := 0.0
+	for i in range(1, pts.size()):
+		l += pts[i].distance_to(pts[i - 1])
+	return l / WALK
+
+
+## Onde está quem já andou a fração `f` do caminho: [ponto, direção].
+func along(a: Vector3, b: Vector3, f: float) -> Array:
+	var pts := way(a, b)
+	var l := 0.0
+	for i in range(1, pts.size()):
+		l += pts[i].distance_to(pts[i - 1])
+	var d := l * clampf(f, 0.0, 1.0)
+	for i in range(1, pts.size()):
+		var g := pts[i].distance_to(pts[i - 1])
+		if d <= g or i == pts.size() - 1:
+			return [pts[i - 1].lerp(pts[i], clampf(d / maxf(g, 0.001), 0.0, 1.0)), pts[i] - pts[i - 1]]
+		d -= g
+	return [b, Vector3.ZERO]
 
 
 func room_name(k: String) -> String:

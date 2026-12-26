@@ -244,6 +244,7 @@ func _process(dt: float) -> void:
 			_menu_cam()
 		return
 	var g := 0.0
+	var before: float = s.now
 	if not s.finished and s.prompt.is_empty() and not hold:
 		if skip_to > 0.0:
 			# avanço: gasta até 14 ms por quadro, sem travar a tela
@@ -273,8 +274,10 @@ func _process(dt: float) -> void:
 				a.tick({"visible": false}, 0.0, dt)
 				a.visible = false
 			continue
-		var st: Dictionary = stage.state(p, avatars)
-		st["warp"] = skip_to > 0.0 or speed == 4
+		# no quadro em que o avanço termina o relógio ainda pulou: sem isto a casa inteira sai correndo atrás do atraso
+		var warp: bool = skip_to > 0.0 or speed == 4 or s.now - before > 1.5
+		var st: Dictionary = stage.state(p, avatars, warp)
+		st["warp"] = warp
 		if live > 0.0 and st["visible"]:
 			reactions.mood(p, st)
 			var eye: Vector3 = reactions.gaze(p, live)

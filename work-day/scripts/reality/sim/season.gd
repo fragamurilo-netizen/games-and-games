@@ -134,6 +134,7 @@ func _arrive() -> void:
 func _mods() -> void:
 	space = Space.new()
 	space.setup()
+	space.host = weakref(self)
 	social = Social.new()
 	social.setup(self)
 	strat = Strategy.new()
@@ -667,7 +668,7 @@ func pos_at(p: RefCounted) -> Vector3:
 	if p.trip.is_empty() or now >= float(p.trip["t1"]):
 		return p.loc
 	var f := (now - float(p.trip["t0"])) / maxf(0.01, float(p.trip["t1"]) - float(p.trip["t0"]))
-	return (p.trip["de"] as Vector3).lerp(p.trip["para"], f)
+	return space.along(p.trip["de"], p.trip["para"], f)[0]
 
 
 func _end_act(p: RefCounted) -> void:

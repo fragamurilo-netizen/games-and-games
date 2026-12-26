@@ -191,9 +191,10 @@ func _process(dt: float) -> void:
 
 
 func _portrait(dt: float) -> void:
-	## A luz de rosto só entra no plano fechado e acompanha o eixo da câmera, sempre do lado oposto ao da sombra.
-	var d := cam.position.distance_to(_look)
-	var on: float = clampf(1.0 - (d - 2.6) / 2.2, 0.0, 1.0) if mode in [Mode.DIRETOR, Mode.SEGUIR, Mode.TERCEIRA] and _kind != "" else 0.0
+	## A luz de rosto acompanha o eixo da câmera, do lado oposto ao da sombra. Vale o tamanho da pessoa no quadro, não a
+	## distância: a câmera fixa do corredor fecha com lente longa e sem isto o rosto fica preto contra a parede clara.
+	var tall := 2.0 * cam.position.distance_to(_look) * tan(deg_to_rad(cam.fov * 0.5))
+	var on: float = clampf(1.0 - (tall - 2.1) / 4.4, 0.0, 1.0) if mode in [Mode.DIRETOR, Mode.SEGUIR, Mode.TERCEIRA] and _kind != "" else 0.0
 	var night: float = house.get("_night") if house.get("_night") != null else 0.0
 	var e := lerpf(0.55, 0.85, night) * on
 	_key.light_energy = e if _cut else lerpf(_key.light_energy, e, 1.0 - exp(-4.0 * dt))
