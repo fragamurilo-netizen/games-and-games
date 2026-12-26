@@ -81,6 +81,8 @@ float tailoring(vec4 coord, vec4 model, vec3 aa) {
 	return result;
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	vec2 dx = dFdx(tuv);
 	vec2 dy = dFdy(tuv);
@@ -203,4 +205,5 @@ void fragment() {
 	SPECULAR = leather ? 0.48 : (fabric == 7 ? 0.34 : 0.24);
 	RIM = leather ? 0.0 : (fabric == 13 ? 0.16 : 0.055);
 	RIM_TINT = 0.88;
+	LUZ_DA_CASA
 }

@@ -416,7 +416,7 @@ func _rules() -> Control:
 		se.text = str(cfg["seed"]), 22))
 	l.add_child(sd)
 	# direita: números grandes, intensidade e chaves
-	var d := K.vbox(18)
+	var d := K.vbox(12)
 	d.size_flags_horizontal = SIZE_EXPAND_FILL
 	h.add_child(d)
 	var big := K.hbox(18)
@@ -431,13 +431,13 @@ func _rules() -> Control:
 	lv.add_child(_level("dinamicas", "Surpresas", [[0.0, "Nunca"], [0.3, "Raras"], [0.6, "Normais"], [1.0, "Sempre"]], "Telefone, veto, voto em dobro."))
 	lv.add_child(_level("dificuldade", "Dificuldade", [[0.25, "Leve"], [0.5, "Justa"], [0.8, "Dura"]], "Exigência das provas que você joga."))
 	var g := GridContainer.new()
-	g.columns = 5
+	g.columns = 4
 	g.size_flags_vertical = SIZE_EXPAND_FILL
-	g.add_theme_constant_override("h_separation", 14)
-	g.add_theme_constant_override("v_separation", 14)
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 10)
 	for t: Array in TOGGLES:
 		g.add_child(_toggle(t))
-	d.add_child(g)
+	d.add_child(K.scroll(g))      # em tela baixa a lista rola, sem invadir o rodapé
 	return h
 
 
@@ -503,7 +503,7 @@ func _level(key: String, name_: String, opts: Array, help: String) -> Control:
 
 
 func _toggle(t: Array) -> Control:
-	var c := _card(16)
+	var c := _card(12)
 	c[0].size_flags_vertical = SIZE_EXPAND_FILL
 	var on: bool = cfg["regras"][t[0]]
 	var name_ := K.label(t[1], 26, K.WHITE, K.HEAD)
@@ -516,9 +516,12 @@ func _toggle(t: Array) -> Control:
 		tint.call(v))
 	s.name = t[0]
 	tint.call(on)
-	c[1].add_child(s)
-	c[1].add_child(L.gap(0, 2))
-	c[1].add_child(name_)
+	var h := K.hbox(12)
+	s.size_flags_vertical = SIZE_SHRINK_CENTER
+	h.add_child(s)
+	name_.size_flags_horizontal = SIZE_EXPAND_FILL
+	h.add_child(name_)
+	c[1].add_child(h)
 	c[1].add_child(help)
 	return c[0]
 

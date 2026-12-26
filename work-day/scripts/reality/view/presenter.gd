@@ -122,6 +122,7 @@ func _build() -> void:
 		vp.add_child(b)
 		_bars.append(m)
 	_cam = Camera3D.new()
+	_cam.cull_mask = 0x7FFFF                # estúdio: sem a luz da casa (reality_luz.gdshaderinc)
 	_cam.fov = 24.0
 	_cam.position = Vector3(0.10, 1.50, 2.75)
 	vp.add_child(_cam)

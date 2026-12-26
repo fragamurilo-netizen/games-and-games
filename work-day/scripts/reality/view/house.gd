@@ -11,6 +11,7 @@ const Plants := preload("res://scripts/reality/view/house_plants.gd")
 const Mirrors := preload("res://scripts/reality/view/house_mirrors.gd")
 const Party := preload("res://scripts/reality/view/house_party.gd")
 const Screen := preload("res://scripts/reality/view/house_screen.gd")
+const HouseLight := preload("res://scripts/reality/view/house_light.gd")
 const FONT := preload("res://assets/fonts/BarlowCondensed-ExtraBoldItalic.ttf")
 
 ## zona de luz por sala (bit da camada de render); salas vizinhas com parede ficam em zonas diferentes
@@ -30,11 +31,12 @@ const MURAL := {
 	"F": [4, "#35215a", "#ff4f9a", "#ffb02e", "#29b6d8"], "R": [4, "#25435a", "#f2a33a", "#f3e3c8", "#e4573d"],
 	"G": [4, "#f0e4cf", "#e4704a", "#f2b84b", "#1f7a78"], "P": [4, "#f0e4cf", "#1f9a8f", "#f2b84b", "#e4704a"]}
 ## luminárias de teto: passo em metros, energia, ângulo
-const TETO := {"S": [3.7, 3.0, 58.0], "K": [3.6, 1.8, 60.0], "J": [4.2, 2.4, 56.0], "H": [4.4, 2.2, 54.0], "M": [4.0, 3.0, 62.0], "D": [4.0, 2.4, 62.0],
-	"V": [4.0, 2.6, 62.0], "A": [3.6, 2.4, 60.0], "B": [3.6, 2.5, 60.0], "W": [3.4, 1.8, 62.0], "L": [3.6, 2.2, 58.0], "X": [3.6, 2.0, 58.0], "C": [5.0, 1.1, 60.0],
+const TETO := {"S": [3.7, 3.0, 58.0], "K": [3.6, 2.1, 66.0], "J": [4.2, 2.4, 56.0], "H": [4.4, 2.2, 54.0], "M": [4.0, 3.0, 62.0], "D": [4.0, 2.4, 62.0],
+	"V": [4.0, 2.6, 62.0], "A": [3.6, 1.9, 64.0], "B": [3.6, 2.2, 64.0], "W": [3.4, 1.8, 62.0], "L": [3.6, 2.2, 58.0], "X": [3.6, 2.0, 58.0], "C": [5.0, 1.1, 60.0],
 	"E": [4.4, 2.3, 60.0]}
 
 var mirrors: Node
+var luz := HouseLight.new()             # luz que rebate, calculada antes
 var party: Node3D
 var screen: SubViewport
 var hora := 12.0
@@ -94,6 +96,8 @@ func build(l: OfficeLayout, context := {}) -> void:
 			var s := Vector2(f.def.tam[0], f.def.tam[1])
 			_pool = Rect2(Vector2(f.xf.origin.x, f.xf.origin.z) - s * 0.5, s)
 	_environment()
+	luz.load_all(layout.rows)
+	luz.turn(true)
 	_floors()
 	_walls()
 	_furniture()
@@ -218,7 +222,17 @@ func _side_mat(room: String, horiz: bool, side: int) -> Material:
 	var spec: Variant = layout.rooms[room].get("parede", "tinta_areia")
 	if spec is Dictionary and spec.get("p", "") == "ceramica":
 		return clean(spec, 1)
+	if spec is Dictionary:
+		# tinta de parede de verdade é menos pura que a do catálogo, ainda mais quando o próprio rebote a tinge
+		var d := (spec as Dictionary).duplicate()
+		d["a"] = "#" + dull(DB.col(d.get("a", "#e9d3b0")), 0.38).to_html(false)
+		return Mats.surface(d, 1)
 	return Mats.surface(spec, 1)
+
+
+static func dull(c: Color, k: float) -> Color:
+	var g := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+	return c.lerp(Color(g, g, g), k)
 
 
 func mural(room: String) -> Material:
@@ -229,7 +243,7 @@ func mural(room: String) -> Material:
 		m.shader = preload("res://assets/shaders/reality_mural.gdshader")
 		m.set_shader_parameter("tipo", d[0])
 		for k in 4:
-			m.set_shader_parameter("abcd"[k], Color(str(d[k + 1])))
+			m.set_shader_parameter("abcd"[k], dull(Color(str(d[k + 1])), 0.32))
 		_shared[key] = m
 	return _shared[key]
 
@@ -472,6 +486,11 @@ func spot(p: Vector3, col: Color, e: float, range_: float, ang: float, kind: Str
 	return l
 
 
+## A câmera de TV compensa a lâmpada quente: o branco da casa sai quase branco, só um pouco dourado.
+static func balanced(c: Color) -> Color:
+	return c.lerp(Color("#fff3e4"), 0.76)
+
+
 func _register(l: Light3D, col: Color, e: float, kind: String) -> void:
 	l.light_color = col
 	l.light_energy = e
@@ -709,7 +728,7 @@ func _room_lights() -> void:
 		var b: Rect2i = _room_bounds[letter]
 		var nx := maxi(1, roundi(b.size.x / float(cfg[0])))
 		var nz := maxi(1, roundi(b.size.y / float(cfg[0])))
-		var col := DB.col(layout.rooms[letter].get("luz", "#ffdcb0"))
+		var col := balanced(DB.col(layout.rooms[letter].get("luz", "#ffdcb0")))
 		var glow: Material = _diffuser.duplicate()       # cada cômodo apaga sozinho
 		if glow is ShaderMaterial:
 			_diffusers[letter] = glow
@@ -740,13 +759,14 @@ func _room_lights() -> void:
 			var o := lamp(Vector3(c.x, 1.5, c.y), DB.col(layout.rooms[letter].get("luz", "#ffdcb0")).lerp(Color("#ffc890"), 0.4), 0.95, 7.5, "teto")
 			o.omni_attenuation = 0.7
 			o.light_specular = 0.0
+			o.set_meta("preenche", true)          # some quando a luz calculada está carregada
 	_low_only.append(_add(disc.commit(), "Embutidos", ALL & ~Mirrors.LAYER, false, false))
 	# fitas de LED coloridas junto ao forro, com luz que lava a parede
 	for q: Array in [["A", Vector3(5, 2.6, 3.5), "#ff8a4d", 0.8], ["B", Vector3(15, 2.6, 3.5), "#7dffa0", 0.6], ["L", Vector3(31.5, 2.6, 1.0), "#ffd15a", 0.6],
 		["X", Vector3(37.5, 2.5, 5.6), "#ff3040", 1.3], ["M", Vector3(43, 2.4, 11.5), "#ff7a3c", 0.9], ["K", Vector3(5.8, 2.2, 15.5), "#ffb060", 0.7],
 		["S", Vector3(22, 2.4, 16.8), "#ff8a5a", 0.8], ["S", Vector3(35.2, 2.4, 12.0), "#ff5a8a", 0.7], ["J", Vector3(19.8, 2.2, 9.9), "#ffb060", 0.8]]:
 		_cur_room = q[0]
-		lamp(q[1], Color(str(q[2])), q[3], 5.0, "neon")
+		lamp(q[1], Color(str(q[2])).lerp(Color("#ffe6cc"), 0.25), float(q[3]) * 0.55, 5.0, "neon")
 
 
 	for q: Array in [["F", Vector3(3.0, 2.8, 23.0), "#c06bff", 2.2, 8.0], ["F", Vector3(12.4, 2.8, 24.0), "#ff6fb0", 1.8, 8.0], ["F", Vector3(12.0, 2.8, 33.6), "#ffb070", 1.8, 7.0], ["F", Vector3(1.6, 2.8, 33.6), "#7a6bff", 1.8, 7.0],
@@ -765,14 +785,14 @@ func _ceiling() -> void:
 		if _is_ext(letter):
 			continue
 		var b := Rect2(_room_bounds[letter])
-		var mat := Mats.surface({"p": "madeira", "a": "#a98a68", "b": "#7d6247", "s": 1.4, "r": 0.7}) if letter in "SJL" else Mats.surface({"p": "liso", "a": "#efe4d2", "r": 0.94, "bump": 0, "v": 0.1})
+		var mat := Mats.surface({"p": "madeira", "a": "#b3a48e", "b": "#8f8069", "s": 1.4, "r": 0.82}) if letter in "SJL" else Mats.surface({"p": "liso", "a": "#efe4d2", "r": 0.94, "bump": 0, "v": 0.1})
 		under.quad(Vector3(b.position.x, y, b.position.y), Vector3(b.end.x, y, b.position.y), Vector3(b.end.x, y, b.end.y), Vector3(b.position.x, y, b.end.y), Vector3.DOWN, mat)
 		slab.box_at(Vector3(b.get_center().x, y + 0.08, b.get_center().y), Vector3(b.size.x, 0.12, b.size.y), StandardMaterial3D.new())
 		var cor := {"A": "#ff9a4d", "B": "#7dff9a", "L": "#ffd15a", "X": "#ff3040", "H": "#ffb466", "M": "#ff7a3c", "S": "#ffb466", "C": "#ff3b63"}
 		if cor.has(letter):   # sanca iluminada
 			for s: Array in [[b.get_center().x, b.position.y + 0.12, b.size.x - 0.3, 0.03], [b.get_center().x, b.end.y - 0.12, b.size.x - 0.3, 0.03],
 				[b.position.x + 0.12, b.get_center().y, 0.03, b.size.y - 0.3], [b.end.x - 0.12, b.get_center().y, 0.03, b.size.y - 0.3]]:
-				under.box(Transform3D(Basis.IDENTITY, Vector3(s[0], y - 0.05, s[1])), Vector3(s[2], 0.02, s[3]), Props._glow(cor[letter], 2.0))
+				under.box(Transform3D(Basis.IDENTITY, Vector3(s[0], y - 0.05, s[1])), Vector3(s[2], 0.02, s[3]), Props._glow("#" + Color(str(cor[letter])).lerp(Color("#ffe6cc"), 0.45).to_html(false), 1.7))
 	_low_only.append(_add(under.commit(), "Forro", ALL & ~Mirrors.LAYER, false, false))
 	var sm := _add(slab.commit(), "Laje", 1)
 	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -974,7 +994,7 @@ func _environment() -> void:
 	sky_mat = null
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.30
-	env.tonemap_exposure = 1.12
+	env.tonemap_exposure = 1.3
 	env.ssao_radius = 0.7
 	env.ssao_intensity = 2.4
 	env.glow_intensity = 0.34
@@ -983,7 +1003,7 @@ func _environment() -> void:
 	env.glow_hdr_luminance_cap = 5.0
 	env.fog_density = 0.0007
 	# câmera de estúdio, não pôster: cor perto do real e contraste vindo da luz
-	env.adjustment_saturation = 1.04
+	env.adjustment_saturation = 0.98
 	env.adjustment_contrast = 1.05
 	sun.directional_shadow_max_distance = 60.0
 
@@ -1064,8 +1084,17 @@ func _refresh_lamps() -> void:
 	for d in _lamps:
 		var g := _gain(d.kind, d.room) * (1.0 - float(_dark.get(d.room, 0.0)))
 		var l: Light3D = d.l
+		if luz.ok and l.has_meta("preenche"):
+			g = 0.0
 		l.light_energy = float(d.e) * g
 		l.visible = _lights_on and g > 0.015
+	if luz.ok:
+		var salas := {}
+		for r: String in layout.rooms:
+			var ext := _is_ext(r)
+			var g := _gain("flood" if ext else "teto", r) * (1.0 - float(_dark.get(r, 0.0))) if _lights_on else 0.0
+			salas[r] = Color(g, g, g, _night if ext else 1.0)
+		luz.rooms(salas)
 
 
 # ================================================================== quadro a quadro
@@ -1170,9 +1199,16 @@ func _weather_light() -> void:
 	sun.light_energy = _sun_e * (1.0 - 0.88 * cloud) + _bolt * 2.6
 	sun.visible = sun.light_energy > 0.01
 	sun.light_angular_distance = lerpf(0.5, 5.0, cloud)     # céu fechado não faz sombra dura
+	if luz.ok:
+		_bounce.visible = false
+		var s := sun.light_color.srgb_to_linear() * sun.light_energy
+		# nuvem apaga o sol e espalha a luz dele pelo céu inteiro, já sem cor
+		var c := _ceu_cor.srgb_to_linear() * _ceu_f
+		var cinza := Color.WHITE * (c.get_luminance() * lerpf(1.0, 1.25, _day))
+		luz.daylight(_dia_f, s, c.lerp(cinza, cloud * 0.8) + Color(0.75, 0.82, 1.0) * _bolt * 1.4)
 	_sky.set_shader_parameter("cobertura", cloud)
 	_sky.set_shader_parameter("clarao", _bolt)
-	env.adjustment_saturation = lerpf(1.04, 0.93, cloud * _day)
+	env.adjustment_saturation = lerpf(0.98, 0.9, cloud * _day)
 	var haze := maxf(fog, rain * 0.35)
 	if haze > 0.02:
 		# névoa por distância: a sala continua limpa, o jardim some no branco
@@ -1233,9 +1269,22 @@ func _make_rain() -> void:
 	_splash = mk.call("res://assets/shaders/reality_respingo.gdshader", ring, 3600, 0.34, 0.035, 0.0)
 
 
+var _dia_f := 0.5               # 0 nascer do sol, 1 pôr do sol
+var _ceu_cor := Color.WHITE
+var _ceu_f := 0.5
+
+
+func _exit_tree() -> void:
+	luz.turn(false)
+
+
 func _ambient() -> void:
-	## Com luz global ligada a luz de preenchimento cai: quem clareia o canto é o rebote.
-	if env != null:
+	## Com a luz calculada, a cor do ambiente é a do céu e só vale fora da grade (rua, morros). Com a luz
+	## global do motor a de preenchimento cai: quem clareia o canto é o rebote.
+	if env != null and luz.ok:
+		env.ambient_light_color = _ceu_cor
+		env.ambient_light_energy = _ceu_f
+	elif env != null:
 		env.ambient_light_energy = lerpf(0.24, 0.52, _day) * (0.34 if _gi else 1.0)
 
 
@@ -1265,6 +1314,9 @@ func set_daylight(t: float) -> void:
 	_sky.set_shader_parameter("energia", 1.0)
 	env.background_energy_multiplier = lerpf(0.45, 1.0, _day) if _night > 0.0 else float(d.ceu)
 	env.ambient_light_color = Color("#8ea2dc").lerp(Color("#f3ead9"), _day)
+	_dia_f = f
+	_ceu_cor = (d.ceu_horizonte as Color).lerp(d.ceu_topo, 0.45)
+	_ceu_f = lerpf(0.16, 0.95, _day) * lerpf(1.0, float(d.ceu), 0.5)
 	_ambient()
 	_weather_light()
 	env.fog_light_color = (d.ceu_horizonte as Color)
@@ -1427,6 +1479,29 @@ func set_focus(p: Vector3) -> void:
 	RenderingServer.global_shader_parameter_set("cv_focus", p)
 
 
+## As luminárias com sombra ao vivo são as que iluminam o quadro: as mais perto de um ponto à frente da lente,
+## e nunca uma apagada. A sombra dos móveis já vem da luz calculada; estas são para as pessoas.
+func _update_shadows(force := false) -> void:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var p := CameraRig.focus
+	if camera != null and not CameraRig.cutaway_enabled:
+		p = camera.global_position - camera.global_basis.z * 3.4
+	p.y = 1.0
+	if not force and _shadow_focus.distance_squared_to(p) < 0.6:
+		return
+	_shadow_focus = p
+	var near: Array[SpotLight3D] = []
+	if _shadow_budget > 0:
+		near = _panels.filter(func(l: SpotLight3D) -> bool: return l.visible and l.light_energy > 0.02)
+		near.sort_custom(func(a: SpotLight3D, b: SpotLight3D) -> bool:
+			return a.position.distance_squared_to(p) < b.position.distance_squared_to(p))
+		near.resize(mini(_shadow_budget, near.size()))
+	for l in _panels:
+		var on := near.has(l)
+		if on != l.shadow_enabled:
+			l.shadow_enabled = on
+
+
 func apply_quality(q: Dictionary) -> void:
 	_quality = q
 	if env == null or not _built:
@@ -1439,7 +1514,7 @@ func apply_quality(q: Dictionary) -> void:
 	env.volumetric_fog_enabled = bool(q.get("volumetrico", false))
 	env.volumetric_fog_density = 0.006
 	# luz global de verdade: a cor do piso sobe na parede, o sol que entra pela varanda ilumina o fundo da sala
-	var gi := bool(q.get("luz_global", false))
+	var gi := bool(q.get("luz_global", false)) and not luz.ok      # a luz calculada já traz o rebote
 	env.sdfgi_enabled = gi
 	if gi:
 		env.sdfgi_cascades = 4

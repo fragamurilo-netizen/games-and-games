@@ -220,9 +220,9 @@ planta += [linha(("F", 14), ("G", 17), ("R", 13))] * 2
 assert len(planta) == D
 
 salas = {
-    "S": {"nome": "Sala", "piso": {"p": "madeira", "a": "#b98a5a", "b": "#8a5f38", "s": 1.4, "r": .36, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#e9d3b0", "s": .6, "bump": .3}, "luz": "#ffdcb0"},
+    "S": {"nome": "Sala", "piso": {"p": "madeira", "a": "#b39470", "b": "#8c6d4b", "s": 1.4, "r": .36, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#e9d3b0", "s": .6, "bump": .3}, "luz": "#ffdcb0"},
     "K": {"nome": "Cozinha", "piso": {"p": "ladrilho_hidraulico", "a": "#d6c4a0", "b": "#256560", "s": .4, "r": .4}, "parede": {"p": "reboco", "a": "#e8c98f", "s": .6, "bump": .3}, "luz": "#ffe6c4"},
-    "J": {"nome": "Sala de jantar", "piso": {"p": "madeira", "a": "#b98a5a", "b": "#8a5f38", "s": 1.4, "r": .36, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#cf6a48", "s": .6, "bump": .3}, "luz": "#ffd6a4"},
+    "J": {"nome": "Sala de jantar", "piso": {"p": "madeira", "a": "#b39470", "b": "#8c6d4b", "s": 1.4, "r": .36, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#cf6a48", "s": .6, "bump": .3}, "luz": "#ffd6a4"},
     "A": {"nome": "Quarto Areia", "piso": {"p": "madeira", "a": "#d2ad7e", "b": "#a37d50", "s": 1.2, "r": .42, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#eeb98a", "s": .6, "bump": .3}, "luz": "#ffd2a0", "tema": "areia"},
     "B": {"nome": "Quarto Mata", "piso": {"p": "madeira", "a": "#8b6039", "b": "#5b3b20", "s": 1.2, "r": .42, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#4f8a63", "s": .6, "bump": .3}, "luz": "#ffe0b0", "tema": "mata"},
     "L": {"nome": "Quarto do líder", "piso": {"p": "carpete", "a": "#4c2a50", "b": "#38203c", "s": .4, "bump": .2, "v": .5}, "parede": {"p": "reboco", "a": "#7c3f73", "s": .6, "bump": .3}, "luz": "#ffcf98"},
@@ -236,7 +236,7 @@ salas = {
     "F": {"nome": "Área de festas", "piso": {"p": "cimento", "a": "#5b5561", "r": .45, "v": 1.2}, "parede": {"p": "reboco", "a": "#3a2a52", "s": .6, "bump": .5}, "luz": "#ffc6e0", "ext": True},
     "R": {"nome": "Área de provas", "piso": {"p": "cimento", "a": "#2f6f8a", "r": .6, "v": 1.2}, "parede": {"p": "reboco", "a": "#25435a", "s": .6, "bump": .5}, "luz": "#fff6e4", "ext": True},
     "X": {"nome": "Quarto secreto", "piso": {"p": "carpete", "a": "#2a2a30", "b": "#1d1d22", "s": .4, "bump": .2, "v": .5}, "parede": {"p": "reboco", "a": "#8f2433", "s": .6, "bump": .3}, "luz": "#ffcfb0"},
-    "H": {"nome": "Corredor", "piso": {"p": "madeira", "a": "#b98a5a", "b": "#8a5f38", "s": 1.4, "r": .36, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#1f5f66", "s": .6, "bump": .3}, "luz": "#ffd9a8"},
+    "H": {"nome": "Corredor", "piso": {"p": "madeira", "a": "#b39470", "b": "#8c6d4b", "s": 1.4, "r": .36, "bump": .18, "v": .6}, "parede": {"p": "reboco", "a": "#1f5f66", "s": .6, "bump": .3}, "luz": "#ffd9a8"},
     "E": {"nome": "Varanda", "piso": {"p": "ceramica", "a": "#cdb592", "b": "#97805f", "s": .8, "r": .5, "v": .5}, "parede": {"p": "reboco", "a": "#e9d3b0", "s": .6, "bump": .4}, "luz": "#ffd8a6", "ext": True},
 }
 portas = [

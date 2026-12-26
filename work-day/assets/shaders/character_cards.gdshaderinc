@@ -18,6 +18,8 @@ void vertex() {
 	cut = CUSTOM1.rg;
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	vec4 t = texture(tex, tuv);
 	vec3 dpx = dFdx(VERTEX);
@@ -95,4 +97,5 @@ void fragment() {
 	SPECULAR = base_spec;
 	AO = mix(0.6, 1.0, t.a);
 	AO_LIGHT_AFFECT = 0.4;
+	LUZ_DA_CASA
 }

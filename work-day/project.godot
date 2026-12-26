@@ -10,7 +10,11 @@ config/description="Simulador de reality show de confinamento. Pessoas com hist√
 config/version="0.2.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="res://assets/reality/marca/icone.png"
+config/windows_native_icon="res://assets/reality/marca/icone.ico"
+boot_splash/bg_color=Color(0.0235, 0.0353, 0.0863, 1)
+boot_splash/image="res://assets/reality/marca/abertura.png"
+boot_splash/stretch_mode=1
 
 [autoload]
 
@@ -47,6 +51,70 @@ limits/global_shader_variables/buffer_size=65536
 
 [shader_globals]
 
+cv_luz_liga={
+"type": "float",
+"value": 0.0
+}
+cv_luz_origem={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+cv_luz_dims={
+"type": "vec3",
+"value": Vector3(4, 4, 4)
+}
+cv_luz_ceu={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+cv_luz_sol={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+cv_luz_hora={
+"type": "float",
+"value": 0.0
+}
+cv_luz_ceu_c={
+"type": "sampler3D",
+"value": ""
+}
+cv_luz_ceu_d={
+"type": "sampler3D",
+"value": ""
+}
+cv_luz_sol_a_c={
+"type": "sampler3D",
+"value": ""
+}
+cv_luz_sol_a_d={
+"type": "sampler3D",
+"value": ""
+}
+cv_luz_sol_b_c={
+"type": "sampler3D",
+"value": ""
+}
+cv_luz_sol_b_d={
+"type": "sampler3D",
+"value": ""
+}
+cv_luz_lamp_c={
+"type": "sampler3D",
+"value": ""
+}
+cv_luz_lamp_d={
+"type": "sampler3D",
+"value": ""
+}
+cv_luz_salas={
+"type": "sampler2D",
+"value": ""
+}
+cv_luz_piso={
+"type": "sampler2D",
+"value": ""
+}
 cv_hide_a0={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

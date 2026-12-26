@@ -5,6 +5,7 @@ extends RefCounted
 const B = preload("res://scripts/actors/human_builder.gd")
 const Dance = preload("res://scripts/reality/view/dance.gd")
 const Acts = preload("res://scripts/reality/view/avatar_acts.gd")
+const Use = preload("res://scripts/reality/view/avatar_use.gd")
 
 ## Gestos: por mão, [x para fora, y, z] em frações da altura; dedos; palma; fechamento da mão
 ## (negativo = indicador esticado). Escritos para a esquerda; a direita é o espelho.
@@ -40,7 +41,7 @@ static func compute(a: Object, p: String) -> Array:
 			if not a.talking:
 				_reset(a)
 				return [r, _standing(a, r, "ouvir")]
-		"ouvir", "discutir", "chorar", "rir", "cozinhar", "lavar_louca", "escovar", "espelho", "banho", "dj", "limpar", "lavar_roupa", "apontar", "treinar", "fumar":
+		"ouvir", "discutir", "chorar", "rir", "lavar_louca", "escovar", "espelho", "banho", "dj", "limpar", "lavar_roupa", "apontar", "treinar", "fumar":
 			_reset(a)
 			return [r, _standing(a, r, p)]
 		"esteira", "celebrar", "prova_equilibrio", "prova_segurar", "saco", "bicicleta", "vomitar":
@@ -70,6 +71,9 @@ static func compute(a: Object, p: String) -> Array:
 	if p in Acts.POSES:
 		_reset(a)
 		return [r, Acts.compute(a, r, p)]
+	if p in Use.POSES:
+		_reset(a)
+		return [r, Use.compute(a, r, p)]
 	return []
 
 
@@ -238,18 +242,6 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 			r[B.CABECA] *= a.qx(lerpf(-15.0, 2.0, fold)) * a.qz(5.0 * sin(t * 0.6))
 			put(a, r, root, hand, G["barriga"])
 			put(a, r, root, other, G["barriga"] if a._var < 0.4 else (G["peito"] if a._var < 0.7 else G["quadril"]))
-		"cozinhar":
-			r[B.COLUNA] *= a.qx(6)
-			a._head(r, 20)
-			var c := t * 3.4
-			var pan := Vector3(0.02 * hand, 0.955, 0.42)
-			a.items.append(["frigideira", Transform3D(Basis(Vector3.UP, deg_to_rad(-65.0 * hand)), pan)])
-			var tip := pan + Vector3(0.055 * cos(c), 0.03, 0.05 * sin(c))
-			var grip := tip + Vector3(0.07 * hand, 0.19, -0.13)
-			a.reach(r, root, hand, grip, Vector3(-0.55 * hand, -0.45, 0.75), Vector3(-hand, 0.2, 0.2), Vector3(hand, -0.8, -0.4))
-			a.items.append(["espatula", _stick(grip, tip)])
-			a.reach(r, root, other, pan + Vector3(0.23 * other, 0.035, -0.11), Vector3(-0.8 * other, -0.1, 0.6), Vector3(0, -1, 0), Vector3(other, -0.8, -0.4))
-			_curls(a, hand, 0.8, 0.8)
 		"lavar_louca":
 			r[B.COLUNA] *= a.qx(9)
 			a._head(r, 24)

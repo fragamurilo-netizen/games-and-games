@@ -13,6 +13,8 @@ float h(vec2 p) {
 void vertex() {
 	w = VERTEX;
 }
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	vec2 g = w.xz / 0.5;
 	vec2 c = floor(g);
@@ -33,4 +35,5 @@ void fragment() {
 	SPECULAR = 0.6;
 	vec3 parado = cores[int(mod(c.x + c.y, 2.0))] * 0.10 * smoothstep(0.5, 0.2, m);
 	EMISSION = (col * e * 1.15 * ligada + parado * (1.0 - ligada) * (0.3 + cv_night)) * (1.0 - junta);
+	LUZ_DA_CASA
 }

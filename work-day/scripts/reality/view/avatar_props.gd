@@ -325,6 +325,46 @@ static func mesh(id: String) -> Mesh:
 			for k in 9:
 				var g := k * 2.4
 				P.append([_ball(0.014), Transform3D(Basis(), Vector3(cos(g) * 0.012 * sqrt(k) * 2.2, 0.027, sin(g) * 0.012 * sqrt(k) * 2.2)), _mat(["#c0392b", "#6f9e3f", "#f1d9a0"][k % 3], 0.7)])
+		"tabua":
+			var lad := _mat("#c99a63", 0.75)
+			P = [[_box(Vector3(0.32, 0.018, 0.21)), I, lad]]
+			var red := _mat("#c8372b", 0.35)
+			var green := _mat("#4f8d35", 0.6)
+			P.append(_many(_cyl(0.026, 0.026, 0.005, 18), [Transform3D(Basis(), Vector3(0.09, 0.012, 0.03)), Transform3D(Basis(Vector3.BACK, 0.25), Vector3(0.105, 0.016, 0.0)), Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0.085, 0.015, -0.035)), Transform3D(Basis(), Vector3(0.12, 0.012, -0.05))], red))
+			P.append([_ball(0.029), Transform3D(Basis().scaled(Vector3(1, 0.86, 1)), Vector3(-0.09, 0.033, 0.02)), red])
+			var bits: Array = []
+			for k in 14:
+				bits.append(Transform3D(Basis.from_euler(Vector3(k, k * 1.7, k * 0.6)), Vector3(0.02 + 0.045 * cos(k * 2.4) * sqrt(k / 14.0), 0.013, 0.055 + 0.04 * sin(k * 2.4) * sqrt(k / 14.0))))
+			P.append(_many(_box(Vector3(0.009, 0.004, 0.012)), bits, green))
+		"faca":
+			var aco := _mat("#cfd5da", 0.18, 0.9)
+			P = [[_box(Vector3(0.017, 0.024, 0.115)), Transform3D(Basis(), Vector3(0, 0.004, 0.0)), _mat("#1d1e21", 0.5)], [_box(Vector3(0.0022, 0.034, 0.12)), Transform3D(Basis(), Vector3(0, 0, 0.117)), aco], [_box(Vector3(0.0020, 0.022, 0.05)), Transform3D(Basis(Vector3.RIGHT, 0.10), Vector3(0, -0.005, 0.195)), aco]]
+		"colher_pau":
+			var pau := _mat("#a8713f", 0.75)
+			P = [[_cyl(0.0055, 0.0075, 0.21, 10), Transform3D(along, Vector3(0, 0, 0.075)), pau], [_ball(0.021), Transform3D(Basis().scaled(Vector3(1.0, 0.38, 1.35)), Vector3(0, 0, 0.198)), pau], [_ball(0.014), Transform3D(Basis().scaled(Vector3(1.0, 0.4, 1.2)), Vector3(0, 0.006, 0.198)), _mat("#c46a2a", 0.35)]]
+		"pote":
+			var louca := _mat("#e9e3d6", 0.3)
+			P = [[_cyl(0.040, 0.058, 0.052, 26), I, louca], [_cyl(0.053, 0.053, 0.004, 26), Transform3D(Basis(), Vector3(0, 0.021, 0)), _mat("#8a5a2c", 0.8)]]
+			var petisco: Array = []
+			for k in 9:
+				petisco.append(Transform3D(Basis.from_euler(Vector3(k, k * 2.1, k * 0.7)), Vector3(cos(k * 2.4) * 0.013 * sqrt(k), 0.028, sin(k * 2.4) * 0.013 * sqrt(k))))
+			P.append(_many(_ball(0.0115), petisco, _mat("#d19a48", 0.75)))
+		"conserva0", "conserva1", "conserva2":
+			var n := int(id.right(1))
+			P = [[_cyl(0.037, 0.037, 0.105, 28), I, _mat("#c9ced2", 0.28, 0.85)], [_cyl(0.0375, 0.0375, 0.082, 28), I, _mat(["#b8322a", "#2f7d4a", "#e0a02a"][n], 0.5)], [_cyl(0.0378, 0.0378, 0.026, 28), Transform3D(Basis(), Vector3(0, 0.012, 0)), _mat("#f4efe2", 0.55)]]
+		"caneca":
+			var ceram := _mat("#f1ece1", 0.22)
+			P = [[_cyl(0.036, 0.040, 0.092, 28), I, ceram], [_cyl(0.0365, 0.0365, 0.003, 28), Transform3D(Basis(), Vector3(0, 0.0452, 0)), _mat("#3a2012", 0.12)]]
+			var alca: Array = []
+			for k in 7:
+				var q := -1.25 + k * 0.42
+				alca.append(Transform3D(Basis(Vector3.BACK, q), Vector3(0.038 + 0.023 * cos(q), 0.026 * sin(q), 0)))
+			P.append(_many(_cyl(0.0052, 0.0052, 0.015, 8), alca, ceram))
+		"garrafa_cafe":
+			P = [[_cyl(0.052, 0.047, 0.20, 30), Transform3D(Basis(), Vector3(0, -0.02, 0)), _mat("#23262b", 0.35, 0.3)], [_cyl(0.046, 0.034, 0.045, 30), Transform3D(Basis(), Vector3(0, 0.10, 0)), _mat("#c9ced2", 0.25, 0.85)], [_cyl(0.030, 0.030, 0.022, 24), Transform3D(Basis(), Vector3(0, 0.132, 0)), _mat("#17181a", 0.5)],
+				[_cyl(0.007, 0.007, 0.13, 10), Transform3D(Basis(), Vector3(0.066, 0.0, 0)), _mat("#17181a", 0.5)]]
+		"taco":
+			P = [[_cyl(0.0145, 0.0085, 0.70, 14), Transform3D(along, Vector3(0, 0, 0.35)), _mat("#3a1f14", 0.25)], [_cyl(0.0085, 0.0058, 0.70, 14), Transform3D(along, Vector3(0, 0, 1.05)), _mat("#dcb47a", 0.25)], [_cyl(0.0056, 0.0058, 0.014, 12), Transform3D(along, Vector3(0, 0, 1.407)), _mat("#3f6fb0", 0.9)]]
 		"prato":
 			var china := _mat("#f3efe6", 0.2)
 			P = [[_cyl(0.075, 0.115, 0.014, 32), I, china], [_cyl(0.078, 0.078, 0.004, 32), Transform3D(Basis(), Vector3(0, 0.0075, 0)), _mat("#e2ddd0", 0.25)]]

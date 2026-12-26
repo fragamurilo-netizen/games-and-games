@@ -326,6 +326,7 @@ func _stage() -> void:
 		"poses": list = POSES.slice(0, 12)
 		"poses2": list = POSES.slice(12, 24)
 		"poses3": list = POSES.slice(24)
+		"usos": list = Avatar.Anim.Poses.Use.POSES
 		"livre1": list = Avatar.Anim.Acts.POSES.slice(0, 12)
 		"livre2": list = Avatar.Anim.Acts.POSES.slice(12, 24)
 		"livre3": list = Avatar.Anim.Acts.POSES.slice(24)

@@ -20,6 +20,8 @@ float n(vec2 p) {
 void vertex() {
 	w = VERTEX;
 }
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	vec2 p = w.xz;
 	float fw = max(fwidth(p.x), fwidth(p.y));
@@ -36,4 +38,5 @@ void fragment() {
 		AO = texture(contato, p / vao).r;
 		AO_LIGHT_AFFECT = 0.8;
 	}
+	LUZ_DA_CASA
 }

@@ -554,6 +554,8 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 	}
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	// cor do vértice vem em sRGB (paletas do JSON): converte para linear
 	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
@@ -838,4 +840,5 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);
 	SPECULAR = clamp(spec, 0.0, 1.0);
+	LUZ_DA_CASA
 }

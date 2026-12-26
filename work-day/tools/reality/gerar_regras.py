@@ -48,7 +48,7 @@ W("atividades.json",[
  A("cochilar","Cochilando","dormir",[40,90],{"sono":.25,"energia":.25},{"preguica":.35},"deitado",[780,1140]),
  A("cama_pensando","Pensando na vida","dormir",[20,60],{"privacidade":.4,"conforto":.4,"energia":.05},{"extroversao":-.25,"preguica":.2},"deitado",[540,1430],soz=1),
  A("comer","Comendo","comer",[18,35],{"fome":.75,"sede":.3,"social":.05},{},"comer"),
- A("beliscar","Beliscando na geladeira","geladeira",[4,8],{"fome":.25,"sede":.3},{"impulsividade":.15,"organizacao":-.1},"em_pe"),
+ A("beliscar","Beliscando na geladeira","geladeira",[4,8],{"fome":.25,"sede":.3},{"impulsividade":.15,"organizacao":-.1},"petiscar"),
  A("beber_agua","Bebendo água","geladeira",[2,4],{"sede":.8},{},"beber"),
  A("cozinhar","Cozinhando","cozinhar",[35,70],{"reconhecimento":.2,"diversao":.1},{"trabalho_grupo":.35,"organizacao":.2,"preguica":-.6},"cozinhar",[600,1290],ev="cozinhou"),
  A("lavar_louca","Lavando louça","louca",[12,25],{"calma":.04},{"organizacao":.6,"trabalho_grupo":.4,"preguica":-.8},"lavar_louca",[480,1430]),
@@ -66,14 +66,17 @@ W("atividades.json",[
  A("sol","Tomando sol","sol",[30,80],{"conforto":.4,"calma":.3,"diversao":.15},{"vaidade":.4,"preguica":.2},"sol",[600,960],"banho"),
  A("piscina_borda","Na beira da piscina","piscina_borda",[15,40],{"diversao":.3,"conforto":.2,"calma":.2,"social":.1},{},"sentado_borda",[600,1380],"banho"),
  A("sofa","De bobeira no sofá","sentar",[20,60],{"conforto":.6,"energia":.05,"social":.15},{"preguica":.45},"relaxar",[480,1439]),
- A("varanda","Olhando o jardim","conversar",[8,25],{"privacidade":.5,"calma":.25},{"extroversao":-.3,"sensibilidade":.2},"em_pe",soz=1),
+ A("varanda","Olhando o jardim","conversar",[8,25],{"privacidade":.5,"calma":.25},{"extroversao":-.3,"sensibilidade":.2},"respirar",soz=1),
  A("fumar","Fumando no jardim","fumo",[6,11],{"calma":.12},{},"fumar",[0,1440]),
  A("jogos","Montando cartas","jogo",[20,45],{"diversao":.55,"calma":.1},{},"jogar_cartas",[540,1430]),
- A("despensa","Conferindo a despensa","despensa",[5,12],{"privacidade":.2},{"organizacao":.3,"int_estrategica":.1},"em_pe",[540,1320]),
+ A("despensa","Conferindo a despensa","despensa",[5,12],{"privacidade":.2},{"organizacao":.3,"int_estrategica":.1},"prateleira",[540,1320]),
  A("confessionario","No confessionário","confessar",[8,18],{"privacidade":.3,"calma":.3,"reconhecimento":.3},{"nec_atencao":.2,"vulnerabilidade":.2},"sentado_falando",[600,1430],ev="confessionario"),
  A("dancar","Dançando","dancar",[15,40],{"diversao":.8,"social":.2,"exercicio":.2},{"extroversao":.5},"dancar",outfit="festa"),
  A("bar","No bar da festa","bar",[6,14],{"sede":.5,"diversao":.25,"social":.1},{"impulsividade":.3,"autocontrole":-.3},"beber",outfit="festa"),
- A("dj","Mexendo na música","dj",[10,20],{"diversao":.5,"reconhecimento":.2},{"nec_atencao":.3},"dj",outfit="festa")
+ A("dj","Mexendo na música","dj",[10,20],{"diversao":.5,"reconhecimento":.2},{"nec_atencao":.3},"dj",outfit="festa"),
+ A("cafe","Tomando um café","cafe",[5,12],{"sede":.35,"energia":.06,"calma":.1,"social":.05},{"organizacao":.05},"cafe",[390,1230]),
+ A("sinuca","Jogando sinuca","sinuca",[15,35],{"diversao":.6,"social":.12,"calma":.05},{"competitividade":.3,"extroversao":.1},"sinuca",[540,1430]),
+ A("guarda_roupa","Escolhendo roupa","guarda_roupa",[4,9],{"reconhecimento":.1,"privacidade":.05},{"vaidade":.5},"cabide",[450,1380])
 ])
 S=lambda id,nome,tam,eng,pref,vol=.5: dict(id=id,nome=nome,tam=tam,eng=eng,pref=pref,vol=vol)
 W("publico.json",{"segmentos":[

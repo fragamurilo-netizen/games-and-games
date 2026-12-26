@@ -44,6 +44,8 @@ void vertex() {
 	body_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - NODE_POSITION_WORLD.y;
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	vec4 t = texture(fios, UV2);
 	vec2 texel = UV2 * vec2(2048.0, 1024.0);
@@ -96,6 +98,7 @@ void fragment() {
 	SPECULAR *= 1.0 - 0.6 * curly;
 	v_shine = 1.0 - 0.72 * curly;
 	v_gloss = vec2(rough, info.w > 1.5 ? -1.0 : wet);
+	LUZ_DA_CASA
 }
 
 float lobe(vec3 dir, vec3 h, float power) {

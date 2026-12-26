@@ -413,7 +413,12 @@ func _world(m: String, p: RefCounted, run: Dictionary) -> void:
 	match k:
 		"apagao": acts.apagao = s.now + float(v)
 		"luz_volta": acts.apagao = 0.0
-		"fumaca": acts.fumaca = {"sala": p.room, "pos": s.pos_at(p), "t0": s.now, "ate": s.now + float(v)}
+		"fumaca":
+			var at: Vector3 = s.pos_at(p)
+			if p.slot >= 0:                 # sai da panela, não de quem cozinha
+				var yaw: float = s.space.slots[p.slot]["yaw"]
+				at += Vector3(sin(yaw), 0, cos(yaw)) * 0.55
+			acts.fumaca = {"sala": p.room, "pos": at, "t0": s.now, "ate": s.now + float(v)}
 		"voto":
 			# deixou escapar em quem pensa em votar
 			var tg: int = p.vote_target if p.vote_target >= 0 and s.cast[p.vote_target].in_house() else s.social.foe(p, -1)

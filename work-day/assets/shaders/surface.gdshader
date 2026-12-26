@@ -86,7 +86,8 @@ float fbm(vec2 p) {
 
 // Linha suave de largura w (em unidades de uv) com antisserrilhado pelo fw.
 float seam(float d, float w, float fw) {
-	return 1.0 - smoothstep(w, w + fw * 1.5, d);
+	// de longe a junta é mais fina que um pixel: clareia na proporção em vez de virar um risco grosso
+	return (1.0 - smoothstep(w, w + fw * 1.5, d)) * clamp(2.0 * w / fw, 0.0, 1.0);
 }
 
 // Voronoi simples: x = distância à borda aproximada, y = id da célula.
@@ -427,6 +428,8 @@ void vertex() {
 	grain_normal = NORMAL;
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	// Recorte de paredes do prédio onde está o foco (jogador ou binóculo).
 	if (cut_mode == 1 && shadow_pass < 0.5 && abs(building_id - cv_cut_building) < 0.5) {
@@ -546,6 +549,28 @@ void fragment() {
 		vec3 slope = T * detail.x - B * detail.y;
 		n = normalize(n + (slope - n * dot(n, slope)) * map_params.w);
 	}
+	if (pattern == 10 && fw < 0.03) {
+		// estofado e colcha nunca ficam lisos: ondas largas de uso, medidas em três pontos
+		// (a derivada da tela vem em blocos de 2x2 e deixava o pano com cara de plástico)
+		vec2 q = uv * 3.1 + 0.9 * vec2(sin(uv.y * 5.3 + uv.x * 1.7), sin(uv.x * 4.1 - uv.y * 2.3));
+		float fold = fbm(q);
+		vec2 slope = vec2(fbm(q + vec2(0.09, 0.0)) - fold, fbm(q + vec2(0.0, 0.09)) - fold) / 0.09;
+		slope *= 0.085 * clamp(bump * 3.0, 0.0, 1.0) * (1.0 - smoothstep(0.012, 0.03, fw));
+		n = normalize(n - T * slope.x - B * slope.y);
+		albedo *= 0.90 + 0.20 * smoothstep(0.3, 0.7, fold);      // pelo do pano deitado para cada lado
+	} else if (pattern == 13) {
+		// tapete pisado: o pelo deitado muda de tom em manchas largas, e de perto aparecem os tufos
+		float brush = smoothstep(0.40, 0.60, fbm(uv * vec2(1.5, 2.3) + fbm(uv * 0.9) * 1.4));
+		albedo *= mix(0.90, 1.04, brush);
+		float near = 1.0 - smoothstep(0.006, 0.02, fw);
+		if (near > 0.0) {
+			vec2 q = uv * 38.0;
+			float tuft = vnoise(q);
+			vec2 slope = vec2(vnoise(q + vec2(0.3, 0.0)) - tuft, vnoise(q + vec2(0.0, 0.3)) - tuft) / 0.3;
+			n = normalize(n - (T * slope.x + B * slope.y) * 0.32 * near);
+			albedo *= 1.0 - 0.22 * near * smoothstep(0.55, 0.15, tuft);
+		}
+	}
 	// A rotação da peça transporta também o relevo e a escovação.
 	n = normalize(MODEL_NORMAL_MATRIX * n);
 	albedo *= COLOR.rgb * tint.rgb;
@@ -586,7 +611,14 @@ void fragment() {
 			ANISOTROPY = 0.58 * metal;
 		}
 	}
+	if (pattern == 10 || pattern == 13) {      // a penugem do tecido pega luz de raspão
+		RIM = 0.3;
+		RIM_TINT = 0.75;
+	} else if (pattern == 4) {                 // piso pisado: brilho desigual, de pano e de sola
+		ROUGHNESS = clamp(ROUGHNESS + (fbm(uv * 0.8) - 0.45) * 0.34, 0.12, 1.0);
+	}
 	if (emission_strength > 0.0) {
 		EMISSION = emission_color.rgb * emission_strength;
 	}
+	LUZ_DA_CASA
 }

@@ -20,6 +20,8 @@ float lam(vec2 p, float ang, float s, float larg) {
 	return (p.y > 0.0 && p.y < 1.0) ? w - abs(p.x) : -1.0;
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	if (cortado()) {
 		discard;
@@ -117,4 +119,5 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
+	LUZ_DA_CASA
 }

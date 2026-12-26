@@ -8,6 +8,8 @@ void vertex() {
 	p = VERTEX;
 	nn = NORMAL;
 }
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	float u = abs(nn.x) > 0.5 ? p.z : p.x;
 	float fade = 1.0 - smoothstep(0.004, 0.02, fwidth(u));
@@ -20,4 +22,5 @@ void fragment() {
 	ROUGHNESS = 0.22;
 	SPECULAR = 0.6;
 	EMISSION = tom * 0.03;
+	LUZ_DA_CASA
 }

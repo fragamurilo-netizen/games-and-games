@@ -45,11 +45,22 @@ var _boom := 3.0               # distância real da câmera de terceira pessoa
 var _seen: Dictionary = {}     # conversa -> já mostrada (evita ficar preso)
 
 
+## Íris automática de câmera de estúdio: abre um pouco no cômodo escuro e fecha no claro. A faixa é
+## curta de propósito, para a noite continuar noite e o quarto apagado continuar apagado.
+static func iris(a: CameraAttributesPractical) -> void:
+	a.auto_exposure_enabled = true
+	a.auto_exposure_scale = 0.24
+	a.auto_exposure_speed = 1.4
+	a.auto_exposure_min_sensitivity = 158.0      # 0,198 de luz média: abre até 1,2 vez
+	a.auto_exposure_max_sensitivity = 276.0      # 0,345: fecha até 0,7
+
+
 func _ready() -> void:
 	cam.near = 0.08
 	cam.far = 500.0
 	cam.fov = 45.0
 	cam.attributes = _dof
+	iris(_dof)
 	add_child(cam)
 	add_child(sight)
 	cam.make_current()
@@ -244,7 +255,68 @@ func worth(c: Dictionary) -> float:
 	return v
 
 
+## Uma cena da casa em andamento (sim/situations.gd): abre no geral, corta para quem fala e volta ao geral
+## de vez em quando para mostrar quem está ouvindo.
+func _scene(r: Dictionary) -> bool:
+	var sp := int(r["agora"])
+	if not avatars.has(sp) or not s.cast[sp].in_house():
+		return false
+	var on: Array = [sp]
+	var a := _head(sp)
+	var near := -1
+	for o: Variant in r["quem"]:
+		var i := int(o)
+		if i != sp and avatars.has(i) and s.cast[i].in_house() and _head(i).distance_to(a) < 5.0:
+			on.append(i)
+			if near < 0 or _head(i).distance_to(a) < _head(near).distance_to(a):
+				near = i
+	var new: bool = _scene_t0 != float(r["t0"])
+	var lost := _kind != "" and _blocked()
+	var turn := sp != _last_sp and _t > 1.6
+	if not (new or _kind == "" or lost or turn or _t > 6.5):
+		_hold()
+		return true
+	if new:
+		_scene_t0 = float(r["t0"])
+		_scene_n = 0
+	_scene_n += 1
+	_last_sp = sp
+	var l: Array = []
+	if on.size() > 1:
+		var mid := Vector3.ZERO
+		var wide := 0.0
+		for i: int in on:
+			mid += _head(i)
+		mid /= on.size()
+		for i: int in on:
+			wide = maxf(wide, Vector2(_head(i).x - mid.x, _head(i).z - mid.z).length())
+		if _scene_n % 4 == 1:
+			l = _robots(r["sala"], on, mid, wide + 1.0)
+		if _pick(l, "").is_empty():
+			l = _options({"a": sp, "b": near, "room": s.cast[sp].room}, sp, _scene_n == 1)
+	if _pick(l, "").is_empty():
+		l = _solo_options(sp)
+	var x := _pick(l, _kind)
+	if x.is_empty():
+		_fallback(sp, s.cast[sp].room)
+	else:
+		_use(x)
+	_t = 0.0
+	return true
+
+
+var _scene_t0 := -1.0
+var _scene_n := 0
+
+
 func _director(dt: float) -> void:
+	var r: Dictionary = s.acts.cenas.focus()
+	if not r.is_empty():
+		var now := worth(s.convs[conv_id]) if conv_id >= 0 and s.convs.has(conv_id) else 0.0
+		if (_scene_t0 == float(r["t0"]) or float(r["forca"]) + 0.1 > now) and _scene(r):
+			conv_id = -1
+			_next = 0.6
+			return
 	if _t > _next or (conv_id >= 0 and not s.convs.has(conv_id)):
 		var best := -1
 		var bv := 0.12
@@ -589,7 +661,8 @@ func _third(dt: float) -> void:
 				for z: Array in [[0.95, 0.52, 0.16], [0.75, 0.75, 0.12], [0.35, 1.05, 0.10], [-0.35, 1.25, 0.08]]:
 					var p: Vector3 = a + ax * z[0] + n * z[1] + Vector3(0, z[2], 0)
 					var q := sight.reach(a + Vector3(0, 0.05, 0), p)
-					if q.distance_to(p) > 0.3 or not sight.sees(q, h, [o]):
+					# o rosto do outro limpo e o próprio jogador inteiro na borda: nada de batente entre a lente e o ombro
+					if q.distance_to(p) > 0.3 or not sight.sees(q, h, [o]) or sight.open_to(q, a - Vector3(0, 0.12, 0)) < 0.985 or sight.open_to(q, a - Vector3(0, 0.45, 0)) < 0.97:
 						continue
 					var v: float = z[0] + randf() * 0.1
 					if best.is_empty() or v > float(best["v"]):

@@ -145,6 +145,7 @@ func _setup_studio() -> void:
 	_light(Vector3(0.95, 0.85, -1.4), 2.3, Color(1.0, 0.95, 0.9), true)
 	_light(Vector3(-1.2, 0.6, -1.3), 1.3, Color(0.75, 0.85, 1.0), true)
 	_cam = Camera3D.new()
+	_cam.cull_mask = 0x7FFFF                # estúdio: sem a luz da casa (reality_luz.gdshaderinc)
 	_cam.fov = 20.0
 	_vp.add_child(_cam)
 	_back = MeshInstance3D.new()

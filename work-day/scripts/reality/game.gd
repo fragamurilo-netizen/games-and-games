@@ -318,6 +318,7 @@ func _process(dt: float) -> void:
 	house.set_showers(bath)
 	house.set_dark(s.acts.luz, s.now < s.acts.apagao)
 	marks.sync(s.acts.marcas, dt)
+	marks.smoke(s.acts.fumaca, s.now)
 	_voices()
 	_light_t -= dt
 	if _light_t <= 0.0:

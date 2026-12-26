@@ -8,7 +8,7 @@ const FESTAS := {"neon": ["#ff2f8f", "#29c8ff", "#8a3cff", "#ffb02e"], "tropical
 
 
 func _ready() -> void:
-	var a := {"out": "user://casa", "so": "cima_dia,cima_noite", "hora": "13", "q": "alta", "festa": "", "evento": "", "fps": "", "clima": "", "giro": "-28"}
+	var a := {"out": "user://casa", "so": "cima_dia,cima_noite", "hora": "13", "q": "alta", "festa": "", "evento": "", "fps": "", "clima": "", "giro": "-28", "iris": "1"}
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and s.contains("="):
 			a[s.substr(2).get_slice("=", 0)] = s.substr(s.find("=") + 1)
@@ -32,6 +32,10 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.near = 0.05
 	cam.far = 900.0
+	if a.iris != "0":
+		var at := CameraAttributesPractical.new()
+		preload("res://scripts/reality/view/tv_camera.gd").iris(at)
+		cam.attributes = at
 	add_child(cam)
 	cam.make_current()
 	var pts := {}

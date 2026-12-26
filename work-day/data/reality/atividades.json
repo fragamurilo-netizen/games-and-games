@@ -111,7 +111,7 @@
    "impulsividade": 0.15,
    "organizacao": -0.1
   },
-  "pose": "em_pe",
+  "pose": "petiscar",
   "hora": [
    0,
    1440
@@ -554,7 +554,7 @@
    "extroversao": -0.3,
    "sensibilidade": 0.2
   },
-  "pose": "em_pe",
+  "pose": "respirar",
   "hora": [
    0,
    1440
@@ -621,7 +621,7 @@
    "organizacao": 0.3,
    "int_estrategica": 0.1
   },
-  "pose": "em_pe",
+  "pose": "prateleira",
   "hora": [
    540,
    1320
@@ -728,6 +728,82 @@
    1440
   ],
   "outfit": "festa",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "cafe",
+  "nome": "Tomando um café",
+  "tag": "cafe",
+  "dur": [
+   5,
+   12
+  ],
+  "need": {
+   "sede": 0.35,
+   "energia": 0.06,
+   "calma": 0.1,
+   "social": 0.05
+  },
+  "util": {
+   "organizacao": 0.05
+  },
+  "pose": "cafe",
+  "hora": [
+   390,
+   1230
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "sinuca",
+  "nome": "Jogando sinuca",
+  "tag": "sinuca",
+  "dur": [
+   15,
+   35
+  ],
+  "need": {
+   "diversao": 0.6,
+   "social": 0.12,
+   "calma": 0.05
+  },
+  "util": {
+   "competitividade": 0.3,
+   "extroversao": 0.1
+  },
+  "pose": "sinuca",
+  "hora": [
+   540,
+   1430
+  ],
+  "outfit": "",
+  "ev": "",
+  "sozinho": 0
+ },
+ {
+  "id": "guarda_roupa",
+  "nome": "Escolhendo roupa",
+  "tag": "guarda_roupa",
+  "dur": [
+   4,
+   9
+  ],
+  "need": {
+   "reconhecimento": 0.1,
+   "privacidade": 0.05
+  },
+  "util": {
+   "vaidade": 0.5
+  },
+  "pose": "cabide",
+  "hora": [
+   450,
+   1380
+  ],
+  "outfit": "",
   "ev": "",
   "sozinho": 0
  }

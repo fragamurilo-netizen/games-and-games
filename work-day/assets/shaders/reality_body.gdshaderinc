@@ -1032,6 +1032,8 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 	}
 }
 
+#include "res://assets/shaders/reality_luz.gdshaderinc"
+
 void fragment() {
 	// cor do vértice vem em sRGB (paletas do JSON): converte para linear
 	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
@@ -1375,4 +1377,5 @@ void fragment() {
 	TANGENT = lado * inversesqrt(max(dot(lado, lado), 1e-8));
 	BINORMAL = cross(NORMAL, TANGENT);
 	ANISOTROPY = trama ? 0.28 : 0.0;
+	LUZ_DA_CASA
 }

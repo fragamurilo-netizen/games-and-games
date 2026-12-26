@@ -1,0 +1,137 @@
+extends Node
+## Tira da casa montada tudo o que o cálculo da luz precisa: triângulos com a cor média e o brilho próprio, e as luminárias.
+## --tool=reality/luz_exportar --out=DIR. Depois: python3 tools/reality/luz_assar.py DIR
+## Formato de casa.bin: n de triângulos (u32), depois por triângulo 9 floats de posição, 3 de cor e 3 de brilho.
+
+const Plan := preload("res://scripts/reality/sim/plan.gd")
+const House := preload("res://scripts/reality/view/house.gd")
+const SEM_BRILHO := ["Embutidos", "Festao"]       # pontinhos: a luz deles já entra como luminária
+const FORA := ["Telhado", "ArvoresFora", "TroncosFora", "Morros", "Grama"]
+
+func _cor(m: Material, d: String, padrao := Color(0.5, 0.5, 0.5)) -> Color:
+	var v: Variant = (m as ShaderMaterial).get_shader_parameter(d)
+	return (v as Color).srgb_to_linear() if v is Color else padrao
+
+
+## [cor média linear, brilho linear, transparente]
+func _material(m: Material) -> Array:
+	var preto := Color(0, 0, 0)
+	if m is StandardMaterial3D:
+		var s := m as StandardMaterial3D
+		var e := preto
+		if s.emission_enabled:
+			e = s.emission.srgb_to_linear() * s.emission_energy_multiplier
+		return [s.albedo_color.srgb_to_linear(), e, s.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED]
+	if not m is ShaderMaterial:
+		return [Color(0.5, 0.5, 0.5), preto, false]
+	var sm := m as ShaderMaterial
+	var nome := sm.shader.resource_path.get_file().get_basename()
+	match nome:
+		"surface":
+			var a := _cor(m, "color_a")
+			var b := _cor(m, "color_b")
+			var p: Variant = sm.get_shader_parameter("pattern")
+			var mix_ := 0.0
+			match int(p) if p != null else 0:
+				4, 24: mix_ = 0.36
+				16: mix_ = 0.35
+				12: mix_ = 0.4
+				17: mix_ = 0.4
+				3, 6: mix_ = 0.05
+			var f: Variant = sm.get_shader_parameter("emission_strength")
+			var e := preto
+			if f != null and float(f) > 0.0:
+				e = _cor(m, "emission_color") * float(f)
+			return [a.lerp(b, mix_), e, false]
+		"reality_mural":
+			return [(_cor(m, "a") * 0.5 + _cor(m, "b") * 0.25 + _cor(m, "c") * 0.15 + _cor(m, "d") * 0.1), preto, false]
+		"reality_grama":
+			return [Color(0.055, 0.11, 0.025), preto, false]
+		"reality_folha", "foliage":
+			return [Color(0.05, 0.10, 0.025), preto, false]
+		"glass", "reality_agua", "reality_vidro", "reality_feixe", "reality_fumaca":
+			return [preto, preto, true]
+		"reality_fundo", "reality_pista", "":
+			return [Color(0.06, 0.06, 0.07), preto, false]
+		"reality_espelho":
+			return [Color(0.45, 0.45, 0.45), preto, false]
+		"reality_tela", "reality_led":
+			return [Color(0.03, 0.03, 0.03), Color(0.35, 0.33, 0.45), false]
+		"reality_fosco":
+			return [Color(0.75, 0.78, 0.78), preto, true]
+	print("material sem regra: ", nome)
+	return [Color(0.4, 0.4, 0.4), preto, false]
+
+
+func _ready() -> void:
+	var out := "user://luz"
+	for s in OS.get_cmdline_user_args():
+		if s.begins_with("--out="):
+			out = s.substr(6)
+	DirAccess.make_dir_recursive_absolute(out)
+	var l: OfficeLayout = Plan.load_layout()
+	var h := House.new()
+	add_child(h)
+	h.build(l)
+	h.set_daylight(21.5)
+	h.set_people(PackedVector3Array([Vector3(-90, 0, -90)]))
+	for d: Dictionary in h._doors:                 # porta de folha fechada; a de correr da varanda fica como vive: aberta
+		d.n.position = d.p0 + d.slide * d.padrao
+		d.n.rotation.y = d.giro * d.padrao
+	var tris := PackedFloat32Array()
+	var n := 0
+	var resumo := {}
+	for c in h.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or str(mi.name) in FORA or mi.get_parent() is SubViewport:
+			continue
+		var xf := mi.global_transform
+		for i in mi.mesh.get_surface_count():
+			var m: Material = mi.material_override if mi.material_override else mi.get_active_material(i)
+			var r := _material(m)
+			if r[2]:
+				continue
+			var arr := mi.mesh.surface_get_arrays(i)
+			if arr.is_empty() or mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+			var base: Color = r[0]
+			var e: Color = r[1] if not str(mi.name) in SEM_BRILHO else Color(0, 0, 0)
+			resumo[str(mi.name)] = int(resumo.get(str(mi.name), 0)) + idx.size() / 3
+			for k in range(0, idx.size() - 2, 3):
+				var a := xf * v[idx[k]]
+				var b := xf * v[idx[k + 1]]
+				var d := xf * v[idx[k + 2]]
+				var q := cols[idx[k]] if not cols.is_empty() else Color.WHITE
+				tris.append_array([a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z, base.r * q.r, base.g * q.g, base.b * q.b, e.r, e.g, e.b])
+				n += 1
+	var f := FileAccess.open(out + "/casa.bin", FileAccess.WRITE)
+	f.store_32(n)
+	f.store_buffer(tris.to_byte_array())
+	f.close()
+	var luzes: Array = []
+	for d: Dictionary in h._lamps:
+		var lt: Light3D = d.l
+		if d.kind in ["evento", "fogo"]:
+			continue
+		var c: Color = (d.c as Color).srgb_to_linear()
+		var p := lt.global_position
+		var dir := -lt.global_basis.z
+		luzes.append({"sala": d.room, "tipo": d.kind, "p": [p.x, p.y, p.z], "d": [dir.x, dir.y, dir.z], "cor": [c.r * d.e, c.g * d.e, c.b * d.e],
+			"foco": lt is SpotLight3D, "alcance": lt.spot_range if lt is SpotLight3D else lt.omni_range, "angulo": lt.spot_angle if lt is SpotLight3D else 180.0,
+			"at": lt.spot_attenuation if lt is SpotLight3D else lt.omni_attenuation, "at_ang": lt.spot_angle_attenuation if lt is SpotLight3D else 1.0, "mascara": lt.light_cull_mask, "preenche": lt.has_meta("preenche")})
+	var ext: Array = []
+	for r: String in l.rooms:
+		if h._is_ext(r):
+			ext.append(r)
+	f = FileAccess.open(out + "/casa.json", FileAccess.WRITE)
+	var zonas := {}
+	for r: String in l.rooms:
+		zonas[r] = h._lay(r)
+	f.store_string(JSON.stringify({"zonas": zonas, "W": l.W, "D": l.D, "altura": l.height, "planta": Array(l.rows), "ext": ext, "luzes": luzes}))
+	f.close()
+	print("triângulos: ", n, "; luminárias: ", luzes.size())
+	print(resumo)
+	get_tree().quit()

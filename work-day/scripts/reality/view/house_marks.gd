@@ -39,6 +39,61 @@ func sync(marcas: Array, dt: float) -> void:
 
 func clear() -> void:
 	sync([], 0.0)
+	smoke({}, 0.0)
+
+
+var _smoke: GPUParticles3D
+
+
+## Fumaça da panela esquecida: {pos, ate} de acts.fumaca enquanto dura; vazio para de sair e o resto se desfaz.
+func smoke(f: Dictionary, now: float) -> void:
+	var on := not f.is_empty() and now < float(f.get("ate", 0.0))
+	if not on:
+		if _smoke != null:
+			_smoke.emitting = false
+		return
+	if _smoke == null:
+		_smoke = GPUParticles3D.new()
+		_smoke.amount = 34
+		_smoke.lifetime = 9.0
+		_smoke.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 5, 6))
+		_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := ParticleProcessMaterial.new()
+		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		m.emission_sphere_radius = 0.10
+		m.direction = Vector3.UP
+		m.spread = 14.0
+		m.gravity = Vector3.ZERO
+		m.initial_velocity_min = 0.42
+		m.initial_velocity_max = 0.62
+		m.damping_min = 0.065           # para rente ao forro
+		m.damping_max = 0.085
+		m.scale_min = 0.7
+		m.scale_max = 1.2
+		var c := Curve.new()
+		c.add_point(Vector2(0.0, 0.18))
+		c.add_point(Vector2(0.35, 0.65))
+		c.add_point(Vector2(1.0, 1.0))
+		var ct := CurveTexture.new()
+		ct.curve = c
+		m.scale_curve = ct
+		m.turbulence_enabled = true
+		m.turbulence_noise_strength = 0.35
+		m.turbulence_noise_scale = 2.2
+		m.turbulence_influence_min = 0.03
+		m.turbulence_influence_max = 0.08
+		_smoke.process_material = m
+		var q := QuadMesh.new()
+		q.size = Vector2(1.7, 1.7)
+		var sm := ShaderMaterial.new()
+		sm.shader = preload("res://assets/shaders/reality_fumo.gdshader")
+		q.material = sm
+		_smoke.draw_pass_1 = q
+		_smoke.emitting = false
+		add_child(_smoke)
+	if not _smoke.emitting:
+		_smoke.position = (f["pos"] as Vector3) + Vector3(0, 1.05, 0)
+		_smoke.emitting = true
 
 
 static func _glass() -> StandardMaterial3D:

@@ -71,7 +71,27 @@ Vários JSON são gerados: `interacoes.json` por `tools/reality/gerar_interacoes
 **Exceção: `casa.json`.** Ele tem ajustes de câmera e cor feitos à mão que `house_gerar.py` desfaz. Depois de rodar esse
 gerador, recupere o `casa.json` do git e leve a mudança à mão.
 
-## Estado em 26/12, sem enfeite
+## Continuação na nuvem, 26/12 (branch `claude/project-thread-cqwb5v`, PR #304)
+
+Pedidos novos do dono nesta etapa, nas palavras dele: "Busque ao maximo, em tudo, o fotorealismo"; "Melhorar tbm, comportamento, jeito de andar e
+interagir com as coisas + liberdade de fazer o que quiser ( DE VERDADE, TUDO QUE QUISER ) com um personagem controlado + aleatoridade e realismo das
+situaçoes assistindo + olhares, expressoes, comportamentos mais realistas"; "fotorealista tbm é saber combinação de cabelo, cor de pele, etnia e
+estilo de cada personagem pra n ficar irreal né...".
+
+| O que entrou | Onde |
+|---|---|
+| Elenco coerente: ascendência decide pele, cabelo, barba, traço e nome combinam com a pessoa | `data/reality/coerencia.json`, `view/avatar_persona.gd` |
+| Jogador escreve qualquer coisa e a pessoa faz; 99 ações com consequência | `sim/acts.gd`, `talk/command.gd`, `data/reality/livre.json` |
+| 45 situações da casa com 81 desfechos | `sim/situations.gd`, `data/reality/situacoes.json` |
+| Andar com o humor, desvio de gente, mão na porta, olhar natural | `view/avatar.gd`, `avatar_gaze.gd`, `avatar_animator.gd` |
+| Uso das coisas da casa em etapas | `view/avatar_use.gd` |
+| Câmera que nunca atravessa parede e segue as situações | `view/tv_camera.gd`, `view/sight.gd` |
+| Luz que rebate, calculada por raios | `tools/reality/luz_*.{gd,py}`, `view/house_light.gd`, `assets/shaders/reality_luz.gdshaderinc` |
+
+Testes desta etapa, todos sem tela: `acts_test`, `cenas_test`, `avatar_test` (aceita `--poses=` e `--pares=`), `season_test`, `talk_test`.
+Na nuvem, com tela, rode **um `game_shot` por vez**: o desenho por processador chega a 11 GB de memória.
+
+## Estado na passagem anterior (commit `af58990`), sem enfeite
 
 **Rodou na nuvem no commit `af58990`:** 12 temporadas de 90 dias sem erro (cerca de 20 s cada), falas, sons e corpos.
 **Falharam nesse commit:** planta (a ducha nova tapava uma porta) e provas (três provas novas com traço que não existe).
