@@ -435,9 +435,9 @@ static func ajusta(r: Dictionary, n: String, t: float, alvo: Vector3, k := 1.0) 
 			var gi := Quaternion(eixo.normalized(), incl)
 			r["q"] = Quaternion.IDENTITY.slerp(gi, w) * (r["q"] as Quaternion)
 			d -= (Basis(gi) * c0 - c0) * L
-	var h := Vector3(clampf(d.x * 0.42, -0.40, 0.40), clampf(d.y * 0.45, -0.20 if not alto else -0.10, 0.045 if not alto else 0.12), clampf(d.z * 0.45, -0.14, 0.34))
+	var h := Vector3(clampf(d.x * 0.42, -0.40, 0.40), clampf(d.y * 0.62, -0.34 if not alto else -0.10, 0.045 if not alto else 0.12), clampf(d.z * 0.45, -0.14, 0.34))
 	r["hip"] = (r["hip"] as Vector3) + h * w
-	r["spine"] = (r["spine"] as Vector3) + Vector3(clampf(-d.y * 26.0, -5.0, 15.0), 0, clampf(-d.x * 24.0, -15.0, 15.0)) * w
+	r["spine"] = (r["spine"] as Vector3) + Vector3(clampf(-d.y * 34.0, -5.0, 22.0), 0, clampf(-d.x * 24.0, -15.0, 15.0)) * w
 	r["hr"] = (r["hr"] as Vector3) + d * w
 	r["hl"] = (r["hl"] as Vector3) + Vector3(h.x, d.y * 0.35, h.z) * w
 	# bola longe: o pé daquele lado abre junto

@@ -18,6 +18,7 @@ var bateu := false
 var pernas: Pernas
 var torce := 0.0                     # quanto o tronco gira a mais que o quadril durante a corrida (graus)
 var yaw := 0.0
+var frente := 0.0                    # giro de quem olha a rede
 var avanco := 0.0                    # metros para a frente que o golpe andou e a prova precisa somar à posição
 var _arm := Vector2.ZERO
 var _w_ik := 0.0
@@ -64,11 +65,13 @@ func passo(d: Dictionary, dt: float) -> void:
 	var est: String = d["estado"]
 	var sp := v.length()
 	a.position = p
+	frente = base
 	if mix < 1.0:
 		mix = minf(1.0, mix + dt / 0.16)
 	_w_ik = 0.0
 	a.ik.erase("mao_d")
 	a.ik.erase("mao_e")
+	a.hip_offset *= exp(-dt * 12.0)
 	match est:
 		"saque":
 			modo = "saque"
@@ -83,7 +86,7 @@ func passo(d: Dictionary, dt: float) -> void:
 			var planta := sp < 1.1 or (tc > -0.34 and float(d["preciso"]) < 3.0)
 			if modo == "golpe" and (sp < 2.2 or tc > -0.45):
 				planta = true
-			if modo == "corre" and tc > -0.17:
+			if modo == "corre" and tc > -0.17 and sp > 2.0:
 				planta = false
 			if planta and tc > Golpe.inicio(n) - 0.05:
 				modo = "golpe"
@@ -129,12 +132,8 @@ func bate(ponto: Vector3) -> void:
 	bateu = true
 	_agora = true
 	tc = 0.0
-	alvo = _mesa().affine_inverse() * bola
-
-
-## Referencial do golpe: a posição do atleta, de frente para a rede.
-func _mesa() -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, yaw), a.position)
+	# no referencial do golpe: a posição do atleta, de frente para a rede, ainda que ele esteja correndo de lado
+	alvo = Transform3D(Basis(Vector3.UP, frente), a.position).affine_inverse() * bola
 
 
 func _quadro(t: float) -> Dictionary:
@@ -214,8 +213,12 @@ func _corre(dt: float, v: Vector3, base: float) -> void:
 	# bola longe do corpo na corrida: o tronco se joga na direção dela
 	var perto := smoothstep(-0.26, -0.04, tc) * (1.0 - smoothstep(0.08, 0.34, tc))
 	var dif := Basis(Vector3.UP, -rel) * (alvo - Golpe.contato(n, k()))
-	_pende = Vector2(clampf(dif.z * 34.0 - dif.y * 26.0, -8.0, 38.0), clampf(-dif.x * 34.0, -26.0, 26.0)) * perto
+	_pende = Vector2(clampf(dif.z * 34.0 - dif.y * 34.0, -8.0, 48.0), clampf(-dif.x * 34.0, -26.0, 26.0)) * perto
 	_tronco()
+	# e o corpo todo chega um passo adiante quando nem assim a raquete alcança
+	var lon := Vector3(dif.x, 0, dif.z)
+	a.hip_offset = lon.normalized() * clampf(lon.length() - 0.16, 0.0, 0.75) * perto if lon.length() > 0.01 else Vector3.ZERO
+	a.hip_offset.y = clampf(dif.y * 0.36, -0.24, 0.0) * perto
 	_w_ik = smoothstep(-0.16, -0.03, tc) * (1.0 - smoothstep(0.05, 0.26, tc))
 	_maos_no_alvo(r, a.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, base), a.position), _w_ik, float(r["w2"]) > 0.9)
 	a.grip = [0.35, 1.0]

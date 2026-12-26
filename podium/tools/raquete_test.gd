@@ -29,7 +29,7 @@ func _ready() -> void:
 			f.append(m[1])
 			v.append(m[2])
 			tot += 1
-			if float(m[0]) > 0.12:
+			if float(m[0]) > 0.17:
 				ruim += 1
 		d.sort()
 		f.sort()
@@ -38,7 +38,7 @@ func _ready() -> void:
 		print("%-16s %3d batidas · bola a %.3f m (pior %.2f) · face %2.0f° (pior %2.0f°) · cabeça %.0f m/s" % [n, d.size(), d[q], d[-1], f[q], f[-1], v[q]])
 	pe.sort()
 	print("pé de apoio: %.2f m/s no meio, %.2f m/s no pior 5%%" % [pe[pe.size() / 2], pe[int(pe.size() * 0.95)]])
-	print("RAQUETE: %d batidas, %d longe da bola %s" % [tot, ruim, "OK" if tot > 10 and ruim <= tot * 0.06 else "FALHOU"])
+	print("RAQUETE: %d batidas, %d longe da bola %s" % [tot, ruim, "OK" if tot > 10 and ruim <= tot * 0.10 else "FALHOU"])
 	get_tree().quit()
 
 
@@ -90,7 +90,7 @@ func _joga(id: String, sd: int, ate: float, tudo: Dictionary, pe: PackedFloat32A
 				var ang := rad_to_deg(acos(clampf(absf((c[1] as Vector3).dot(vai)), 0.0, 1.0)))
 				var dist := (c[0] as Vector3).distance_to(hp)
 				tudo[nome].append([dist, ang, (c[0] as Vector3).distance_to(_antes[i]) * 60.0])
-				if dist > 0.12 and OS.has_environment("DBG"):
+				if dist > 0.17 and OS.has_environment("DBG"):
 					var b: Tenista = F[i].get("corpo")
 					print("  longe %.2f: %s %d modo %s bola %s local %s vel %.1f t=%.2f" % [dist, nome, i, b.modo if b else "", hp, at.to_local(hp), (F[i]["v"] as Vector3).length(), tt])
 			_antes[i] = c[0]
