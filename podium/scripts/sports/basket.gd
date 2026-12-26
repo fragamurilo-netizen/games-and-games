@@ -48,6 +48,8 @@ var refs: Array = []               # [{a, st}]
 var boards: Array = []             # placar da mesa
 var faces: Array = []              # telão
 var _sc_t := 0.0
+var anel: MeshInstance3D            # anel no piso sob o atleta comandado
+var _anel_a := 0.0
 
 
 func _rules() -> void:
@@ -108,11 +110,10 @@ func arc(p: Vector3, s: int) -> float:
 # ------------------------------------------------------------------ quadra
 
 func _venue() -> void:
+	hud.pop_y = 0.20
 	if half:
 		Stage.sky(self, "dia", 35.0)
-		Stage.ground(self, "asfalto", Vector2(300, 300), Vector3(0, -0.05, 0))
-		Stage.ground(self, "lona", Vector2(HW * 2 + 6, HL + 6), Vector3(0, 0, -HL / 2), {"col": Color("#e0603a"), "col2": Color("#d85a36")})
-		Stage.ground(self, "lona", Vector2(HW * 2, HL), Vector3(0, 0.004, -HL / 2), {"col": Color("#2a4fa8"), "col2": Color("#274a9e")})
+		QuadraBasquete.rua(self, HW, HL)
 		var x := HW + 3.4
 		Stage.stand(self, Vector3(x + 1, 0, -HL - 3.6), Vector3(-x - 1, 0, -HL - 3.6), 14, {"seed": 4})
 		Stage.stand(self, Vector3(-x, 0, -HL - 3), Vector3(-x, 0, 8), 11, {"seed": 5})
@@ -125,8 +126,8 @@ func _venue() -> void:
 	else:
 		Stage.sky(self, "interno", 40.0)
 		Stage.arena(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
-		Stage.ground(self, "lona", Vector2(HW * 2 + 8, HL * 2 + 8), Vector3.ZERO, {"col": Color("#1c2c6a"), "col2": Color("#1b2a65")})
-		Stage.ground(self, "madeira", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0))
+		QuadraBasquete.arena(self, HW, HL)
+		QuadraBasquete.luz.call_deferred(self)
 		preload("res://scripts/venue/perimeter.gd").court(self, HW+4.0, HL+4.0)
 	var it: Array = [["r", -HW, -HL, HW, 0.0 if half else HL]]
 	for s: float in ([-1.0] if half else [-1.0, 1.0]):
@@ -138,13 +139,11 @@ func _venue() -> void:
 		for sx: float in [-6.6, 6.6]:
 			it.append(["l", sx, s * HL, sx, s * (HL - 2.98)])
 		it.append(["c", 0.0, hz, 1.25, a, 180.0 + a])
-		Stage.patch(self, "lona", PackedVector2Array([Vector2(-2.45, minf(s * HL, s * (HL - 5.8))), Vector2(2.45, minf(s * HL, s * (HL - 5.8))), Vector2(2.45, maxf(s * HL, s * (HL - 5.8))), Vector2(-2.45, maxf(s * HL, s * (HL - 5.8)))]), 0.008,
-			{"col": Color("#d84a3a") if half else Color("#2a3f9a"), "col2": Color("#cf4637") if half else Color("#273b91")})
 		_hoop(s)
 	if not half:
 		it.append(["l", -HW, 0.0, HW, 0.0])
 		it.append(["c", 0.0, 0.0, 1.8, 0.0, 360.0])
-	Stage.lines(self, it, 0.05, Color.WHITE, 0.014)
+	Stage.lines(self, it, 0.05, Color.WHITE, 0.016)
 	_surround()
 
 
@@ -556,6 +555,7 @@ func _braco_na_bola(o: Mover) -> void:
 
 ## Depois da pose: a bola fica onde o movimento gravado a pôs, e o quique soa quando ela toca o piso.
 func _after_pose(dt: float) -> void:
+	_anel(dt)
 	_no_aro(dt)
 	if own == null or not is_instance_valid(ball) or own.a.bola == Vector3.INF:
 		return
@@ -1799,31 +1799,94 @@ func _cams() -> void:
 
 
 func _hud(h: Hud) -> void:
+	h.caption_y = h.H - 214.0
 	super._hud(h)
-	if interval_active():
+	if interval_active() or phase != "play":
 		return
-	if phase == "play" and st != "pen":
-		var lim := 7 if half else 5
-		var ft := "Faltas  %d · %d" % [tf[0], tf[1]]
-		h.text(Vector2(h.W * 0.5, 160), ft, 19, Hud.WHITE, "texto_forte", 0, 4)
-		var dtx := "Defesa: %s" % (("zona 1-2" if half else "zona 2-3") if defz[0] == "zona" else "individual")
-		var ptx: String = ("Jogada: " + PLAYS[play[0]["k"]]) if not (play[0] as Dictionary).is_empty() else ""
-		h.text(Vector2(48, h.H - 116), dtx + ("   " + ptx if ptx != "" else ""), 19, Hud.WHITE, "texto_forte", -1, 4)
-		if int(tf[1]) >= lim:
-			h.text(Vector2(h.W * 0.5, 184), "Rival estourou as faltas: cada falta dele vale 2 lances", 18, Hud.GOLD, "texto_forte", 0, 4)
-		elif int(tf[0]) >= lim:
-			h.text(Vector2(h.W * 0.5, 184), "Seu time estourou as faltas: cuidado no roubo", 18, Hud.CORAL, "texto_forte", 0, 4)
-		if scr_sw > 0.0:
-			h.hint("CORTA-LUZ!  {y} troca de marcação", h.H * 0.3, 28)
-	if phase == "play" and st == "ll" and int(ft["s"]) == 0 and str(ft["fase"]) == "mira":
-		h.hint("Segure {x} e solte na faixa verde", h.H - 90, 26)
-	if phase == "play" and st == "jogo" and own != null:
-		var lim := 12.0 if half else 15.0
-		var r := clampf(1.0 - float(poss[own.data["s"]]) / lim, 0.0, 1.0) * (12.0 if half else 24.0)
-		h.text(Vector2(h.W * 0.5, 132), "Posse %d" % ceili(r), 24, Hud.CORAL if r < 5.0 else Hud.WHITE, "texto_forte", 0, 5)
-		if ctl != null and own == ctl and charge >= 0.0 and draw_anim:
-			var c := _spt(ctl.p + Vector3(0, 2.15 + ctl.y, 0))
-			var lab := "DESEQUILIBRADO" if float(ctl.data.get("bal", 0.0)) > 3.4 else ("CONTESTADO" if _contested(ctl) else ("MARCADO" if _pressure(ctl) > 0.55 else "LIVRE"))
-			h.text(c + Vector2(0, -96), lab, 20, Hud.TEAL if lab == "LIVRE" else Hud.CORAL, "texto_forte", 0, 4)
-		if half and clear_need and own.data["s"] == 0:
-			h.text(Vector2(h.W * 0.5, h.H * 0.26), "Leve a bola para fora do arco", 30, Hud.GOLD, "texto_forte", 0, 6)
+	if scr_sw > 0.0:
+		h.hint("CORTA-LUZ!  {y} troca de marcação", h.H * 0.3, 28)
+	if st == "ll" and int(ft["s"]) == 0 and str(ft["fase"]) == "mira":
+		h.hint("Segure {x} e solte na faixa verde", h.H * 0.3, 26)
+	if st == "jogo" and own != null and half and clear_need and own.data["s"] == 0:
+		h.text(Vector2(h.W * 0.5, h.H * 0.26), "Leve a bola para fora do arco", 30, Hud.GOLD, "texto_forte", 0, 6)
+
+
+func _hint_y(h: Hud) -> float:
+	return h.H - 160.0
+
+
+## Segundos que faltam na posse, como o relógio em cima da tabela mostra; -1 sem posse.
+func _posse() -> float:
+	if st != "jogo" or own == null or not shot.is_empty():
+		return -1.0
+	var lim := 12.0 if half else 15.0
+	return clampf(1.0 - float(poss[own.data["s"]]) / lim, 0.0, 1.0) * (12.0 if half else 24.0)
+
+
+func _hud_placar(h: Hud) -> void:
+	if cam.subjective:
+		super._hud_placar(h)
+		return
+	var per_tx := "PRO" if extra > 0 else ("3x3" if half else "%dº" % (per + 1))
+	PlacarTV.basquete(h, {"a": P(), "b": foe_p(), "pa": pts[0], "pb": pts[1], "periodo": per_tx, "relogio": _clock(), "posse": _posse(),
+		"dono": int(own.data["s"]) if own != null else -1, "faltas": tf, "limite": 7 if half else 5, "fase": NAMES[stage]})
+
+
+## Medidor do arremesso ao lado do atleta, como a pessoa espera de um jogo de basquete: o arco enche e a faixa verde é a hora de soltar.
+func _hud_alvo(h: Hud) -> void:
+	if own != null and own != ctl:
+		var q := _spt(_topo(own))
+		h.draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -14), q + Vector2(8, -14), q + Vector2(0, -3)]), Hud.CORAL if own.data["s"] == 1 else Hud.WHITE)
+	if charge < 0.0:
+		return
+	var pe := _spt(ctl.p + Vector3(0, ctl.y, 0))
+	var topo := _spt(ctl.p + Vector3(0, 2.0 + ctl.y, 0))
+	var alto := pe.distance_to(topo)
+	var lab := "DESEQUILIBRADO" if float(ctl.data.get("bal", 0.0)) > 3.4 else ("CONTESTADO" if _contested(ctl) else ("MARCADO" if _pressure(ctl) > 0.55 else "LIVRE"))
+	PlacarTV.medidor(h, pe.lerp(topo, 0.56), clampf(alto * 0.62, 58.0, 130.0), charge, zone, lab, Hud.TEAL if lab == "LIVRE" else Hud.CORAL)
+
+
+func _hud_ficha(h: Hud) -> void:
+	if ctl == null or cam.subjective:
+		super._hud_ficha(h)
+		return
+	var nota := ("Zona 1-2" if half else "Zona 2-3") if defz[0] == "zona" else "Marcação individual"
+	if own != null and own.data["s"] == 0:
+		nota = "" if (play[0] as Dictionary).is_empty() else str(PLAYS[play[0]["k"]])
+	PlacarTV.atleta(h, ctl.a.info, PlacarTV.cores(P(), foe_p())[0], stam, nota)
+
+
+## A câmera mostra a meia quadra inteira: o mapa só faz falta na câmera do atleta.
+func _radar(h: Hud) -> void:
+	if cam.subjective:
+		super._radar(h)
+
+
+# ------------------------------------------------------------------ anel de quem está no comando
+
+func _anel(dt: float) -> void:
+	if not draw_anim:
+		return
+	if anel == null:
+		anel = MeshInstance3D.new()
+		var q := PlaneMesh.new()
+		q.size = Vector2(1.7, 1.7)
+		anel.mesh = q
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/anel.gdshader")
+		anel.material_override = m
+		anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(anel)
+	var on := ctl != null and phase == "play" and st in ["jogo", "parada"] and not cam.subjective and not cine.no_ar()
+	var m2 := anel.material_override as ShaderMaterial
+	_anel_a = move_toward(_anel_a, 1.0 if on else 0.0, dt * 5.0)
+	anel.visible = _anel_a > 0.01
+	if not anel.visible or ctl == null:
+		return
+	anel.position = Vector3(ctl.p.x, 0.022, ctl.p.z)
+	var c := PlacarTV.cores(P(), foe_p())[0] as Color
+	m2.set_shader_parameter("cor", c.lerp(Color.WHITE, 0.25) if c.get_luminance() < 0.18 else c)
+	m2.set_shader_parameter("folego", stam)
+	m2.set_shader_parameter("forca", _anel_a)
+	var v := Vector2(ctl.v.x, ctl.v.z)
+	m2.set_shader_parameter("rumo", v.normalized() if v.length() > 0.7 else Vector2.ZERO)

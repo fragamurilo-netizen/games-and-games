@@ -12,6 +12,7 @@ uniform float rel_m = 1.0;       // metros por repetição
 uniform float rel_k = 0.0;       // força
 uniform float rel_a = 0.0;       // quanto a altura escurece
 uniform float rel_r = 0.0;       // quanto o canal B mexe na aspereza (mapas mat_*)
+uniform float verniz = 0.0;      // madeira (3): assoalho de arena recém-encerado, reflete a cena quase como espelho (0 a 1)
 uniform float rastelo = 0.0;     // areia (4): sulcos de rastelo, 0 a 1
 uniform int park = 0;
 varying vec3 wp;
@@ -123,6 +124,9 @@ void fragment() {
 		c *= 1.0-0.048*wear*traffic;
 		CLEARCOAT = 0.12*(1.0-jn);
 		CLEARCOAT_ROUGHNESS = clamp(r*1.32,0.22,0.65);
+		r *= 1.0 - 0.55 * verniz;
+		sp = mix(sp, 1.0, verniz);
+		METALLIC = 0.30 * verniz * (1.0 - 0.7 * jn);
 	} else if (kind == 4) {
 		c = mix(col, col2, fb(p * 1.3) * 0.6);
 		// grãos de tipos diferentes (claros, rosados, escuros) e manchas mais úmidas

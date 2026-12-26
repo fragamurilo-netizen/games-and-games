@@ -44,6 +44,7 @@ var _mem := {}                     # valores que deslizam: chave -> [valor, quad
 var _frame := 0
 var _dt := 0.016
 var _tip := ["", 0.0]
+var pop_y := 0.62                  # altura dos avisos curtos sem lugar marcado; quem joga no meio da tela sobe isto
 static var _sb := StyleBoxFlat.new()
 var clickables: Array = []         # [Rect2, id] do quadro atual (menus com mouse)
 
@@ -155,7 +156,7 @@ func pop(t: String, color := WHITE, pos := Vector2(-1, -1), k := 1.0) -> void:
 	elif color == CORAL:
 		Ctl.rumble(0.0, 0.35, 0.14)
 	if pos.x < 0:
-		pos = Vector2(W * 0.5, H * 0.62)
+		pos = Vector2(W * 0.5, H * pop_y)
 	_pops.append({"t": 0.0, "text": t, "color": color, "pos": pos, "k": k})
 
 

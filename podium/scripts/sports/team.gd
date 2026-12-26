@@ -3905,31 +3905,52 @@ func _hud(h: Hud) -> void:
 	if interval_active():
 		intermission.draw(self, h)
 		return
-	h.score(P(), foe_p(), str(pts[0]), str(pts[1]), _clock(), NAMES[stage] + _per_txt(), [], cam.subjective)
+	_hud_placar(h)
 	if st == "pen":
 		_pen_hud(h)
 		return
 	if draw_anim and ctl != null and st != "gol":
-		var top := 2.15 if kind != "polo" else 0.95
-		var c := _spt(ctl.p + Vector3(0, top + ctl.y, 0))
-		h.draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -18), c + Vector2(12, -18), c]), Hud.GOLD)
-		if own != null and own != ctl:
-			var q := _spt(own.p + Vector3(0, top, 0))
-			h.draw_circle(q + Vector2(0, -8), 6, Hud.CORAL, true, -1, true)
-		if own == ctl and own != null:
-			h.text(c + Vector2(0, -34), str(ctl.a.info.get("sobrenome", "")), 21, Hud.WHITE, "texto_forte", 0, 5)
-		if charge >= 0.0:
-			h.bar(Rect2(c.x - 60, c.y - 74, 120, 14), charge, Hud.CORAL if charge > 0.86 else Hud.TEAL, zone)
-	h.bar(Rect2(48, h.H - 70, 200, 14), stam, Hud.TEAL if stam > 0.25 else Hud.CORAL)
-	h.text(Vector2(48, h.H - 88), "Fôlego", 19, Hud.WHITE, "texto_forte", -1, 4)
+		_hud_alvo(h)
+	_hud_ficha(h)
 	_radar(h)
 	if t < 50.0 and st != "gol":
 		if kind=="futebol" and own!=null and own==ctl and own.data.get("caught",false):
-			h.hint("{dir} mira  {a} rola com a mão  {y} lança por cima",h.H-44,22)
+			h.hint("{dir} mira  {a} rola com a mão  {y} lança por cima",_hint_y(h),22)
 		elif own != null and own == ctl:
-			h.hint(hint_on, h.H - 44, 22)
+			h.hint(hint_on, _hint_y(h), 22)
 		else:
-			h.hint(hint_off, h.H - 44, 22)
+			h.hint(hint_off, _hint_y(h), 22)
+
+
+func _hint_y(h: Hud) -> float:
+	return h.H - 44.0
+
+
+func _hud_placar(h: Hud) -> void:
+	h.score(P(), foe_p(), str(pts[0]), str(pts[1]), _clock(), NAMES[stage] + _per_txt(), [], cam.subjective)
+
+
+## Um palmo acima da cabeça, onde ela estiver: agachado para marcar, no ar ou dentro d'água.
+func _topo(m: Mover) -> Vector3:
+	return m.a.sk.global_transform * m.a.sk.get_bone_global_pose(Athlete.Bn.CABECA).origin + Vector3(0, 0.36, 0)
+
+
+## Seta sobre quem a pessoa comanda, ponto sobre o companheiro com a bola e a barra de força.
+func _hud_alvo(h: Hud) -> void:
+	var c := _spt(_topo(ctl))
+	h.draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -18), c + Vector2(12, -18), c]), Hud.GOLD)
+	if own != null and own != ctl:
+		var q := _spt(_topo(own))
+		h.draw_circle(q + Vector2(0, -8), 6, Hud.CORAL, true, -1, true)
+	if own == ctl and own != null:
+		h.text(c + Vector2(0, -34), str(ctl.a.info.get("sobrenome", "")), 21, Hud.WHITE, "texto_forte", 0, 5)
+	if charge >= 0.0:
+		h.bar(Rect2(c.x - 60, c.y - 74, 120, 14), charge, Hud.CORAL if charge > 0.86 else Hud.TEAL, zone)
+
+
+func _hud_ficha(h: Hud) -> void:
+	h.bar(Rect2(48, h.H - 70, 200, 14), stam, Hud.TEAL if stam > 0.25 else Hud.CORAL)
+	h.text(Vector2(48, h.H - 88), "Fôlego", 19, Hud.WHITE, "texto_forte", -1, 4)
 
 
 func _per_txt() -> String:

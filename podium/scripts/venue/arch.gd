@@ -189,6 +189,7 @@ static func ribbon(parent: Node3D, segs: Array, h: float, row := 0) -> void:
 		Stage._board_mat = ShaderMaterial.new()
 		Stage._board_mat.shader = load("res://assets/shaders/placa_led.gdshader")
 		Stage._board_mat.set_shader_parameter("tex", Stage._boards)
+		Stage._board_mat.set_shader_parameter("ads", load("res://assets/marcas/arena.svg"))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var unit := h * 16.0
