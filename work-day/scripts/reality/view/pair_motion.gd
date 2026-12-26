@@ -120,7 +120,8 @@ static func _within(an: Object, r: Array, root: Vector3, side: int, far: Vector3
 		var q := far.lerp(near, k / 8.0)
 		if sh.origin.distance_to(q) < span * 0.985:
 			return q
-	return near
+	# nem assim alcança: a mão para no ar, no meio do caminho, em vez de esticar o braço
+	return sh.origin + sh.origin.direction_to(near) * span * 0.96
 
 
 static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
@@ -411,6 +412,7 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 				for s: int in [1, -1]:
 					var wv := 0.02 * sin(t * 15.0 + s) * H
 					var rib := _their(o, xf, B.COLUNA, Vector3((_vg(o, "largura", 0.11) + 0.010) * -s, 0.075 * o.H + wv, 0.035))
+					rib = _within(an, r, root, s, rib, _their(o, xf, B.COLUNA, Vector3(_vg(o, "largura", 0.11) * -0.55 * s, 0.03 * o.H + wv, _vg(o, "torax", 0.085) + 0.012)))
 					an.reach(r, root, s, rib, Vector3(-0.2 * s, 0.25, 0.95), Vector3(-s, 0, 0.1), Vector3(s, -0.7, -0.3), w)
 				_curl(an, 0.32 + 0.22 * wig, 0.32 - 0.22 * wig, w)
 				an.laugh = maxf(an.laugh, 0.45 * w)
@@ -422,7 +424,8 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 				root.y -= 0.014 * H * w * (1.0 + sin(t * 4.1))
 				for s: int in [1, -1]:
 					var fa := B.ANTEBRACO_D if s == 1 else B.ANTEBRACO_E
-					an.reach(r, root, s, _their(o, xf, fa, Vector3(0, -0.10 * o.H, 0.045)), Vector3(-0.4 * s, -0.2, 0.8), Vector3(0, -1, 0), Vector3(s, -0.8, -0.2), 0.85 * w, false)
+					var grab := _within(an, r, root, s, _their(o, xf, fa, Vector3(0, -0.10 * o.H, 0.045)), _their(o, xf, fa, Vector3(0, -0.14 * o.H, 0.03)))
+					an.reach(r, root, s, grab, Vector3(-0.4 * s, -0.2, 0.8), Vector3(0, -1, 0), Vector3(s, -0.8, -0.2), 0.85 * w, false)
 				_curl(an, 0.5, 0.5, w)
 				an.laugh = maxf(an.laugh, w)
 		"cafune":
@@ -431,15 +434,19 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 				r[B.CABECA] *= an.qz(7.0 * w) * an.qx(3.0 * w)
 				var near := B.CABECA
 				var pt := _their(o, xf, near, Vector3(0.068, 0.085 + 0.030 * stroke, -0.028 - 0.022 * stroke))
-				pt = _within(an, r, root, -1, pt, _their(o, xf, near, Vector3(0.082, 0.02, 0.02)))
+				# quem é bem mais baixo passa a mão no rosto e no pescoço em vez do cabelo
+				pt = _within(an, r, root, -1, pt, _their(o, xf, near, Vector3(0.078, -0.03, 0.05)))
+				pt = _within(an, r, root, -1, pt, _their(o, xf, B.OMBRO_E, Vector3(0.07 * o.H, 0.03 * o.H, 0.04)))
 				an.reach(r, root, -1, pt, Vector3(0.25, 0.75, 0.55), Vector3(0.9, -0.2, 0.2), Vector3(-1, -0.6, -0.1), w)
-				var arm := _their(o, xf, B.BRACO_D, Vector3(-0.047, -0.075 * o.H, 0.012))
+				var arm := _within(an, r, root, 1, _their(o, xf, B.BRACO_D, Vector3(-0.047, -0.075 * o.H, 0.012)), _their(o, xf, B.ANTEBRACO_D, Vector3(-0.03, -0.03 * o.H, 0.03)))
 				an.reach(r, root, 1, arm, Vector3(-0.1, 0.5, 0.85), Vector3(-1, 0, 0.1), Vector3(1, -0.8, -0.1), w)
 				_curl(an, 0.2, 0.22 + 0.08 * stroke, w)
 			else:
 				r[B.CABECA] *= an.qz((-10.0 + 1.5 * stroke) * w) * an.qx(6.0 * w)
+				r[B.COLUNA] *= an.qx(clampf(taller * 70.0, 0.0, 15.0) * w)        # o mais alto se abaixa para ganhar o carinho
 				an.eyes_shut = maxf(an.eyes_shut, 0.85 * w)
-				an.reach(r, root, 1, _their(o, xf, B.COLUNA, Vector3(-_vg(o, "largura", 0.11) - 0.008, 0.02 * o.H, 0.03)), Vector3(-0.1, 0.1, 1), Vector3(-1, 0, 0), Vector3(1, -0.8, -0.2), w)
+				var hold_at := _within(an, r, root, 1, _their(o, xf, B.COLUNA, Vector3(-_vg(o, "largura", 0.11) - 0.008, 0.02 * o.H, 0.03)), _their(o, xf, B.COLUNA, Vector3(-_vg(o, "largura", 0.11) * 0.6, 0.06 * o.H, _vg(o, "torax", 0.085))))
+				an.reach(r, root, 1, hold_at, Vector3(-0.1, 0.1, 1), Vector3(-1, 0, 0), Vector3(1, -0.8, -0.2), w)
 				_curl(an, 0.2, 0.24, w)
 		"beijo_rosto":
 			if me_a:

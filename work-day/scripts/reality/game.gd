@@ -287,6 +287,13 @@ func _process(dt: float) -> void:
 			st["moving"] = _pl_speed > 0.1
 			if st["moving"]:
 				st["pose"] = "andar"
+			if p.conv < 0 and not (st["look_at"] as Vector3).is_finite() and cam.mode == 5:
+				# o corpo acompanha para onde você aponta a câmera
+				var f: Vector3 = -cam.cam.global_transform.basis.z
+				if f.dot(Vector3(sin(a._yaw), 0, cos(a._yaw))) > 0.05:
+					st["look_at"] = a.head_pos() + f * 4.0
+		if st["moving"] and st["visible"]:
+			st["door"] = house.door_hand(a.position, Vector3(sin(a._yaw), 0, cos(a._yaw)))
 		if a.outfit_id != p.outfit and not (p.outfit == "banho" and p.act.get("id", "") != "nadar" and p.act.get("id", "") != "sol" and p.act.get("id", "") != "piscina_borda" and a.outfit_id != ""):
 			a.set_outfit(p.outfit)
 		if p.look_rev != int(a.get_meta("rev", 0)) and (p.act.get("id", "") in ["dormir", "banho"] or skip_to > 0.0):
@@ -402,6 +409,8 @@ func _on_act(i: Dictionary) -> void:
 	if skip_to > 0.0 or speed > 2 or not avatars.has(i["quem"]):
 		return
 	var id: String = {"quebrar_copo": "vidro", "puxar_coro": "aplauso", "aplaudir": "aplauso", "tapa": "tapa", "tapinha": "tapinha", "cumprimento_mao": "tapinha", "bater_porta": "porta", "panela": "panela", "bater_confessionario": "bumbo", "pular_piscina": "mergulho", "jogar_piscina": "mergulho", "beijo_cam": "beijo", "beijo_mao": "beijo", "beijo_rosto": "beijo", "apagar_luz": "clique", "chutar_almofada": "bumbo"}.get(i["id"], "")
+	if str(i.get("efeito", "")) != "":
+		id = i["efeito"]
 	if id != "" and audio.has_sound(id):
 		audio.play(id, avatars[i["quem"]].head_pos())
 

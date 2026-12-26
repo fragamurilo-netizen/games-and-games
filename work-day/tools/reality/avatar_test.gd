@@ -16,6 +16,7 @@ const POSES := ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir", "and
 	"dancar", "dj", "limpar", "lavar_roupa", "relaxar", "celebrar", "prova_equilibrio", "prova_segurar", "sentado_borda", "jogar_cartas", "apontar", "saco", "bicicleta", "abdominal", "deitado_junto", "fumar", "vomitar"]
 const EMOTIONS := ["felicidade", "tristeza", "ansiedade", "raiva", "medo", "vergonha", "culpa", "orgulho", "esperanca", "frustracao", "solidao",
 	"saudade", "tedio", "entusiasmo", "desconfianca", "alivio", "estresse", "euforia", "exaustao"]
+const NO_CHAO := ["desmaio", "flexao", "bananeira"]        # a cabeça perto do piso faz parte
 const DT := 1.0 / 30.0
 
 var fails: Array = []
@@ -56,11 +57,17 @@ func _ready() -> void:
 	for a: Node3D in avs:
 		check(a.ready_body(), "corpo não montou")
 	print("%d corpos em %d ms" % [n, Time.get_ticks_msec() - t0])
+	var all: Array = POSES + Avatar.Anim.Acts.POSES
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pares="):        # confere só esses pares
+			only = a.substr(8)
+			all = ["em_pe"]
 	var cost := 0
 	for i in avs.size():
 		var a: Node3D = avs[i]
-		for k in POSES.size():
-			var pose: String = POSES[k]
+		for k in all.size():
+			var pose: String = all[k]
 			for f in 12:
 				var t1 := Time.get_ticks_usec()
 				a.tick({"pos": Vector3(i * 3.0, 0, 0), "yaw": 0.4, "pose": pose, "warp": f == 0, "talking": k % 2 == 0, "emotion": EMOTIONS[(k + i) % 19], "emo_w": 0.8,
@@ -73,14 +80,15 @@ func _ready() -> void:
 				a.tick({"pos": Vector3(i * 3.0, 0, 0), "pose": "dancar", "warp": f == 0}, 0.17, DT)
 				_body_ok(a, "danca_" + s)
 				_feet_ok(a, "danca_" + s, 0.13)
-	print("pose por quadro: %.0f us" % (float(cost) / (avs.size() * POSES.size() * 12)))
+	print("pose por quadro: %.0f us" % (float(cost) / (avs.size() * all.size() * 12)))
 	for i in range(0, n, 1):
 		var a: Node3D = avs[i]
 		var b: Node3D = avs[(i + 1 + i % 5) % n]
 		if a == b:
 			continue
 		for kind: String in Pair.KINDS:
-			_pair(a, b, kind)
+			if only == "" or kind in only.split(","):
+				_pair(a, b, kind)
 	_transitions(avs[0])
 	await _swap(avs[1])
 	await _portrait(avs[2])
@@ -150,7 +158,7 @@ func _body_ok(a: Node3D, tag: String) -> void:
 		check(d.z < 0.22, "joelho ao contrário em %s" % tag)
 	if tag not in Avatar.Anim.LYING and tag not in Avatar.Anim.WATER and not tag.begins_with("transição"):
 		var top: Vector3 = an.fk(an._cur_rot, an._cur_root, B.CABECA).origin
-		check(top.y > 0.55, "cabeça no chão em " + tag)
+		check(top.y > 0.55 or tag in NO_CHAO, "cabeça no chão em " + tag)
 
 
 func _feet_ok(a: Node3D, tag: String, up: float) -> void:

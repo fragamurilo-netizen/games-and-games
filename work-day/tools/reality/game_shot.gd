@@ -17,6 +17,13 @@ func view3d(on: bool) -> void:
 
 
 func wait(t: float) -> void:
+	## Só desenha a casa no fim da espera: bastam alguns quadros para a imagem assentar.
+	const FIM := 0.75
+	if t > FIM + 0.2 and not get_viewport().disable_3d:
+		view3d(false)
+		await get_tree().create_timer(t - FIM).timeout
+		view3d(true)
+		t = FIM
 	await get_tree().create_timer(t).timeout
 
 
@@ -26,6 +33,7 @@ func shot(n: String) -> void:
 	if g.s and g.cam.mode == 0:
 		var c: Dictionary = g.s.convs.get(g.cam.conv_id, {})
 		print("  camera ", g.cam._kind, " conv ", c.get("inter"), " t0 ", c.get("t0"), " agora ", g.s.now, " t1 ", c.get("t1"), " falas ", c.get("lines", []).size(), " convs ", g.s.convs.size(), " vel ", g.speed, " hold ", g.hold, " skip ", g.skip_to)
+	print("  memória: tela %d MB (texturas %d, malhas %d), programa %d MB" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576])
 	print("foto ", n, " fps ", Engine.get_frames_per_second(), " dia ", g.s.day() if g.s else 0)
 
 

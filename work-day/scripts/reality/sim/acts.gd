@@ -6,6 +6,7 @@ extends RefCounted
 
 const Defs = preload("res://scripts/reality/sim/defs.gd")
 const HM = preload("res://scripts/reality/sim/housemate.gd")
+const Situations = preload("res://scripts/reality/sim/situations.gd")
 const PRIVADO := ["banho", "ducha", "banheiro", "passar_mal", "confessionario"]
 const SONO := ["dormir", "cochilar"]
 const SENTA := ["sentar", "comer", "jogo", "confessar", "vaso", "dormir", "dormir_lider", "dormir_secreto", "sol", "piscina_borda"]
@@ -50,10 +51,12 @@ func setup(season: RefCounted) -> void:
 	s = season
 	rng = s.rng
 	load_all()
+	cenas = Situations.new()
+	cenas.setup(s, self)
 
 
 func to_dict() -> Dictionary:
-	return {"queue": queue, "pairs": pairs, "luz": luz, "apagao": apagao, "marcas": marcas, "recados": recados, "sumiu": sumiu, "som": som, "fumaca": fumaca, "fila": fila, "cool": _cool}
+	return {"queue": queue, "pairs": pairs, "luz": luz, "apagao": apagao, "marcas": marcas, "recados": recados, "sumiu": sumiu, "som": som, "fumaca": fumaca, "fila": fila, "cool": _cool, "cenas": cenas.to_dict()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -61,6 +64,7 @@ func from_dict(d: Dictionary) -> void:
 		set(k, d.get(k, get(k)))
 	apagao = float(d.get("apagao", 0.0))
 	_cool = d.get("cool", {})
+	cenas.from_dict(d.get("cenas", {}))
 
 
 # ------------------------------------------------------------------ agenda curta
@@ -92,8 +96,7 @@ func step() -> void:
 		"sumiu": _missing()
 		"recado": _note()
 		"cena":
-			if cenas != null:
-				cenas.step(e)
+			cenas.step(e)
 
 
 # ------------------------------------------------------------------ fazer
@@ -853,7 +856,7 @@ func finish(p: RefCounted, a: Dictionary, frac: float) -> void:
 			p.needs[i] = clampf(p.needs[i] + float(d["nec"][k]) * maxf(frac, 0.3), 0.0, 1.0)
 	if not som.is_empty() and s.now >= float(som["ate"]) - 0.05:
 		som = {}
-	if p.slot >= 0 and not (str(a.get("pose", "")) in ["relaxar", "deitado"]):
+	if p.slot >= 0 and not (str(a.get("pose", "")) in ["relaxar", "deitado"]) and not a.has("volta"):
 		s.space.leave(p)
 
 

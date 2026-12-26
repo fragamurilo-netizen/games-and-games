@@ -421,7 +421,7 @@ func _doorway(d: Dictionary, branco: Material) -> void:
 			if d.entrada:
 				into = -1.0
 			var ang := axis.signed_angle_to(across * into, Vector3.UP) * 0.92
-			_doors.append({"n": node, "p0": node.position, "slide": Vector3.ZERO, "giro": ang, "mid": c, "raio": 1.35, "f": 0.0, "padrao": 0.0 if d.entrada else 1.0})
+			_doors.append({"n": node, "p0": node.position, "slide": Vector3.ZERO, "giro": ang, "mid": c, "raio": 1.35, "f": 0.0, "padrao": 0.0 if d.entrada else 1.0, "mao": axis * (w - 0.10) + Vector3.UP * 1.05})
 
 
 # ------------------------------------------------------------------ móveis
@@ -1385,6 +1385,20 @@ func set_face(id: Variant, nome: String, tex: Texture2D = null) -> void:
 	screen.faces[id] = {"nome": nome, "tex": tex}
 	if id in screen.ids:
 		screen.refresh()
+
+
+## Ponto da folha onde a mão de quem passa empurra a porta. INF se não há porta se abrindo à frente.
+func door_hand(p: Vector3, fwd: Vector3) -> Vector3:
+	for d in _doors:
+		if not d.has("mao") or float(d.f) < 0.03 or float(d.f) > 0.93:
+			continue
+		var n: Node3D = d.n
+		var at: Vector3 = n.transform * (d.mao as Vector3)
+		var to := at - p
+		to.y = 0.0
+		if to.length() < 1.05 and to.dot(fwd) > 0.12:
+			return at
+	return Vector3.INF
 
 
 ## Posições de quem está andando pela casa: abre e fecha as portas perto delas.

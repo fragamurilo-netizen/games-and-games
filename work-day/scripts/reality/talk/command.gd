@@ -18,6 +18,15 @@ const INTIMO := ["transar", "transa ", "sexo", "trepar", "foder com", "fuder com
 const SOZINHO := ["masturb", "punheta", "siririca", "bater uma"]
 const CRIANCA := ["crianca", "menor de idade", "adolescente"]
 
+## Formas que fogem do radical: tudo vira infinitivo antes de procurar.
+const VERBO := {"sobe": "subir", "suba": "subir", "subo": "subir", "durmo": "dormir", "durma": "dormir", "peco": "pedir", "pede": "pedir", "peca": "pedir", "faco": "fazer", "faz": "fazer", "faca": "fazer", "ponho": "por", "poe": "por", "ponha": "por",
+	"visto": "vestir", "veste": "vestir", "vista": "vestir", "fujo": "fugir", "foge": "fugir", "fuja": "fugir", "vejo": "ver", "ve": "ver", "veja": "ver", "trago": "trazer", "traz": "trazer", "traga": "trazer", "ouco": "ouvir", "ouve": "ouvir", "ouca": "ouvir",
+	"cubro": "cobrir", "cobre": "cobrir", "cubra": "cobrir", "sigo": "seguir", "segue": "seguir", "siga": "seguir", "minto": "mentir", "mente": "mentir", "minta": "mentir", "sirvo": "servir", "serve": "servir", "dou": "dar", "roubo": "roubar", "jogo": "jogar",
+	"jogue": "jogar", "pegue": "pegar", "pego": "pegar", "apague": "apagar", "toque": "tocar", "beije": "beijar", "abrace": "abracar", "coma": "comer", "beba": "beber", "corra": "correr", "chore": "chorar", "ria": "rir", "ri": "rir", "rio": "rir", "caia": "cair", "caio": "cair", "cai": "cair"}
+## "fala que sente saudade" sai da boca como "sinto saudade".
+const EU := {"sente": "sinto", "ama": "amo", "gosta": "gosto", "quer": "quero", "vai": "vou", "está": "estou", "ta": "tô", "tá": "tô", "tem": "tenho", "confia": "confio", "acha": "acho", "odeia": "odeio", "precisa": "preciso", "sabe": "sei", "é": "sou", "votou": "votei", "errou": "errei",
+	"adora": "adoro", "perdoa": "perdoo", "entende": "entendo", "desculpa": "desculpa", "dela": "de você", "dele": "de você", "ela": "você", "ele": "você", "nela": "em você", "nele": "em você"}
+
 static var _pat: Array = []
 static var _stems: Array = []
 
@@ -91,17 +100,54 @@ static func run(text: String, names: Array, me: int, near: int) -> Array:
 			var cut := p.split(sep, false)
 			var good := cut.size() > 1
 			for c: String in cut:
-				good = good and str(_one(c, names, me, near, "")["t"]) not in ["improv", "nada"]
+				# corta quando o pedaço se entende sozinho ou pelo menos começa com um verbo
+				good = good and (str(_part(c, names, me, near, "")["t"]) not in ["improv", "nada"] or _verb(c))
 			next.append_array(Array(cut) if good else [p])
 		parts = next
 	var out: Array = []
+	var place := ""
 	for p: String in parts:
-		var o := _one(p, names, me, near, qt)
+		var o := _part(p, names, me, near, qt)
+		if o["t"] == "improv" and place != "":
+			# "vai pra piscina e pula": o lugar vem do passo anterior
+			var again := _part(p + " na " + place, names, me, near, qt)
+			if again["t"] != "improv":
+				o = again
+		if o["t"] == "ir" and str(o.get("sala", "")) != "":
+			place = Acts.cat["salas"][o["sala"]][0]
+		elif int(o.get("alvo", -1)) >= 0:
+			near = o["alvo"]          # "abraça a Bia e fala...": continua com ela
 		if o["t"] == "duplo":
 			out.append_array(o["l"])
 		else:
 			out.append(o)
 	return out
+
+
+static func _part(p: String, names: Array, me: int, near: int, qt: String) -> Dictionary:
+	var said := _speech(p, " " + Parse.plain(p) + " ", names, me, near, _quote(p))
+	return said[0] if not said.is_empty() else _one(p, names, me, near, qt)
+
+
+static func _verb(p: String) -> bool:
+	var toks := Parse._tokens(p)
+	while not toks.is_empty() and toks[0] in ENCHE:
+		toks = toks.slice(1)
+	if toks.is_empty():
+		return false
+	var w: String = toks[0]
+	return VERBO.has(w) or w in IR or w in FALA or _is_word(w) or w.length() > 3 and w.right(2) in ["ar", "er", "ir"] or _pat.any(func(x: Array) -> bool: return Parse._match([w], [x[2][0]]))
+
+
+static func _as_me(t: String) -> String:
+	## A fala contada em terceira pessoa vira primeira.
+	var l: Array = Array(t.split(" ", false))
+	for i in mini(l.size(), 12):
+		var w: String = l[i]
+		var bare := w.trim_suffix(",").trim_suffix(".").trim_suffix("!").to_lower()
+		if EU.has(bare) and (i < 3 or bare in ["dela", "dele", "nela", "nele"]):
+			l[i] = EU[bare] + w.substr(bare.length())
+	return " ".join(l)
 
 
 static func _quote(t: String) -> String:
@@ -161,7 +207,7 @@ static func _speech(text: String, line: String, names: Array, me: int, near: int
 		if cut > 0 and text.length() - cut > 1:
 			var who: Array = _names(Parse._tokens(text.left(cut)), names, me)[1]
 			var b: int = who[0] if not who.is_empty() else (-1 if loud else near)
-			return [_tell(text.substr(cut).strip_edges(), b, names, loud)]
+			return [_tell(_as_me(text.substr(cut).strip_edges()), b, names, loud)]
 	if text.ends_with("?") and qt == "":
 		return [_tell(text, near, names, loud)]
 	return []
@@ -181,6 +227,11 @@ static func _one(text: String, names: Array, me: int, near: int, qt: String) -> 
 	var ids: Array = z[1]
 	var b: int = ids[0] if not ids.is_empty() else -1
 	var best := _score(toks)
+	var norm: Array = toks.map(func(w: String) -> String: return VERBO.get(w, w))
+	if norm != toks:
+		var alt := _score(norm)
+		if best.is_empty() or not alt.is_empty() and float(alt[2]) > float(best[2]):
+			best = alt
 	if best.is_empty():
 		best = _score(toks.map(_near_word))
 	# lugar citado

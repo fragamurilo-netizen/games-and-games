@@ -99,6 +99,9 @@ func set_mode(m: int) -> void:
 	if house != null:
 		house.set_cutaway(mode == Mode.CIMA)
 	_dof.dof_blur_far_enabled = false
+	if mode == Mode.TERCEIRA:
+		pitch = -0.42        # na altura dos olhos, um pouco por cima do ombro
+		dist = clampf(dist, 20.0, 26.0)
 	if s != null and avatars.has(s.player) and is_instance_valid(avatars[s.player]):
 		avatars[s.player].set_ghost(0.0)
 	if mode == Mode.FIXA and not points.is_empty():
@@ -492,7 +495,7 @@ func act(i: Dictionary) -> void:
 	## Alguém fez uma coisa que vale mostrar: o diretor corta para lá, se nada melhor estiver no ar.
 	if mode != Mode.DIRETOR:
 		return
-	var f := float(preload("res://scripts/reality/sim/acts.gd").by.get(i["id"], {}).get("forca", 0.1))
+	var f := float(preload("res://scripts/reality/sim/acts.gd").by.get(i["id"], {}).get("forca", i.get("forca", 0.1)))
 	var now := worth(s.convs[conv_id]) if conv_id >= 0 and s.convs.has(conv_id) else 0.0
 	if f + (0.15 if i["alto"] else 0.0) > now * 0.75 and _t > 2.0:
 		conv_id = -1

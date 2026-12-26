@@ -110,6 +110,7 @@ func create(c: Dictionary, sd: int, cards: Array = [], player_ix := -1) -> void:
 		p.last_upd = now
 		p.next = now + 5 + p.id * 4.0
 	event("chegada", inside.duplicate(), "S", 0.6, {}, false)
+	acts.cenas.begin()
 
 
 func _arrive() -> void:
@@ -574,11 +575,18 @@ func _go(p: RefCounted, slot: int) -> void:
 
 func _walk(p: RefCounted, to: Vector3, room: String, yaw: float) -> void:
 	var from := pos_at(p)
-	var t: float = space.walk_min(from, to)
+	var t: float = space.walk_min(from, to) / pace(p)
 	p.trip = {"de": from, "para": to, "t0": now, "t1": now + t} if t > 0.15 else {}
 	p.loc = to
 	p.room = room
 	p.yaw = yaw
+
+
+func pace(p: RefCounted) -> float:
+	## Cada um tem o seu passo, e o dia manda nele: bravo anda duro e rápido, triste arrasta o pé, bêbado se enrola.
+	var k: float = 0.84 + p.t("extroversao") * 0.12 + p.t("competitividade") * 0.12 - p.t("preguica") * 0.16 + p.needs[3] * 0.14
+	k += p.emo[3] * 0.28 + maxf(p.emo[2], p.emo[16]) * 0.16 + maxf(p.emo[13], p.emo[17]) * 0.14 - p.emo[1] * 0.24 - p.emo[18] * 0.26 - p.emo[12] * 0.12
+	return clampf(k * (1.0 - 0.25 * p.drunk), 0.62, 1.45)
 
 
 func _trip_left(p: RefCounted) -> float:

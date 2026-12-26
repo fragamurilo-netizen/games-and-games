@@ -129,7 +129,7 @@ A("improviso", "Improvisar", "corpo", "conversar", [3, 7], "estranho", .3, [])
 
 # ------------------------------------------------------------------ rotina que já existe, por texto
 ATIV = {
- "dormir": ["dorm*=3", "ir pra cama=4", "vou deitar=2"], "cochilar": ["cochil*=4", "soneca=4"], "comer": ["com*r|como|almoc*|jant*|lanch*=3.2", "estou com fome=4"], "beliscar": ["belisc*=4", "peg* algo na geladeira=4"],
+ "dormir": ["dorm*=3", "ir pra cama=4", "vou deitar=2"], "cochilar": ["cochil*=4", "soneca=4"], "comer": ["com*r|como|almoc*|jant*|lanch*=3.2", "estou com fome=4"], "beliscar": ["belisc*=4", "peg* algo|comida|lanche|fruta|doce na|da geladeira=4.4", "abr* a geladeira=4", "assalt* a geladeira=4.4"],
  "beber_agua": ["beb* agua=4", "estou com sede=4"], "cozinhar": ["cozinh*=3.2", "faze* comida=3.6", "prepar* o|a almoco|jantar|comida=4"], "lavar_louca": ["lav* a|os|as louca|pratos=5"], "limpar": ["pass* pano=4", "limp* o chao=4"],
  "lavar_roupa": ["lav* roupa|as=4"], "banho": ["tom* banho=4", "me lav*=4"], "ducha": ["ducha=4"], "escovar": ["escov* os dentes=5"], "banheiro": ["xixi|coco=4", "us* o banheiro=4.6"], "espelho": ["olh* no espelho=5", "pente*=3.6"],
  "treinar": ["trein*=3.4", "malh*=3.2", "muscul*=3", "academia=2.4"], "esteira": ["esteira=4.4"], "nadar": ["nad*r=4"], "sol": ["tom* sol=5", "bronze*=5"], "piscina_borda": ["borda da piscina=5", "pes na agua=5"],
