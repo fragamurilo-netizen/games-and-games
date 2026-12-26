@@ -650,6 +650,33 @@ func _leap_ball(m: Mover, q: Vector3, tc: float) -> void:
 	m.data["blk"] = 0.5
 
 
+## Resolve a altura do passe com o mesmo choque que a partida usa.
+## A bola tem de quicar antes da recepção. Não se toca na rotação real
+## durante as tentativas do solucionador.
+func floor_velocity(from: Vector3, target: Vector3, duration: float) -> Vector3:
+	var flat := (target-from).slide(Vector3.UP)
+	var start := flat/clampf(duration,0.32,1.05)*1.10
+	var saved := bspin
+	var lo := 0.0
+	var hi := 17.0
+	var radius := float(C["R"])
+	var t_pass := clampf(duration,0.32,1.05)
+	for i in 9:
+		start.y = -(lo+hi)*0.5
+		bspin = Vector3.ZERO
+		var trial := [from,start]
+		_advance_ball(trial,t_pass)
+		var end: Vector3 = trial[0]
+		var hit: bool = from.y + start.y*t_pass - 4.9*t_pass*t_pass < radius
+		if end.y < target.y or not hit:
+			lo = -start.y
+		else:
+			hi = -start.y
+		start += (target-end).slide(Vector3.UP)/t_pass
+	bspin = saved
+	return start
+
+
 func _user(dt: float) -> void:
 	if scr_sw > 0.0:
 		scr_sw -= dt
@@ -847,6 +874,7 @@ func _basket(s: int) -> void:
 		cheer(0.95 if big or n == 3 else 0.6)
 	else:
 		hype = maxf(hype, 0.55)
+	crowd_reaction(bp, (0.95 if big or n == 3 else 0.6) if s == 0 else 0.52)
 	if half and pts[s] >= 21:
 		_end()
 	elif half and golden:
@@ -923,6 +951,8 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 	if m.dist(goal_of(s)) < (3.0 if m == ctl else 2.7):
 		_layup(m, rng.randf() < 0.5)
 		return
+	var arc_shot := high_arc if m==ctl else (_contested(m) and m.dist(goal_of(s))<5.9 and skill(m)>0.56)
+	high_arc = false
 	var wait := 0.0
 	var e := 0.0
 	if m != ctl:
@@ -947,7 +977,10 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 		# quem arremessa correndo ou desequilibrado erra mais; quem recebe parado e solta logo acerta mais
 		base -= 0.16 * smoothstep(2.4, 5.0, bal)
 		if _contested(m):
-			base -= 0.10
+			base -= 0.035 if arc_shot else 0.10
+		if arc_shot:
+			base -= 0.055*smoothstep(4.2,8.0,d)
+			_stat("arco_alto",s)
 		if cs:
 			base += 0.06
 		var good := byd(0.075, 0.055, 0.04) if m == ctl else 0.045
@@ -962,7 +995,7 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 				hud.pop("CEDO" if pw < 0.72 else "TARDE", Hud.WHITE)
 			else:
 				base -= 0.34
-		_launch(m, clampf(base, 0.03, 0.95), _time_for(d), false, bias)}
+		_launch(m, clampf(base, 0.03, 0.95), _time_for(d) + (0.18 if arc_shot else 0.0), false, bias)}
 
 
 func _layup(m: Mover, run: bool) -> void:
@@ -1025,6 +1058,9 @@ func _launch(m: Mover, p: float, T: float, dunk := false, bias := 0.0) -> void:
 	for o: Mover in M[1 - s]:
 		if o.dist(m.p) < 0.95 and not half_ft() and rng.randf() < (0.13 if lay else 0.07) * (1.0 if o != ctl or o.air() else 0.3):
 			shot["falta"] = true
+			var away := (m.p-o.p).normalized()
+			m.contact(away*1.47,0.81,0.62)
+			o.contact(-away*1.02,0.64,-0.35)
 			tf[1 - s] += 1
 			_stat("faltas", 1 - s)
 			Sfx.play("apito", 0.7)
@@ -1301,6 +1337,13 @@ func _bfoul(m: Mover, o: Mover) -> void:
 	Sfx.play("apito")
 	o.data["stun"] = 0.5
 	m.data["stun"] = 0.6
+	var axis := (o.p-m.p).normalized()
+	var speed := maxf(0.0,(m.v-o.v).dot(axis))
+	m.contact(-axis*clampf(0.75+speed*0.18,0.75,2.1),0.75,0.3)
+	if speed > 4.3 and not o.air():
+		o.body_fall((axis*1.75+o.v*0.27).limit_length(3.15),1.6)
+	else:
+		o.contact(axis*clampf(0.95+speed*0.2,0.9,2.2),0.7,-0.55)
 	note("falta de %d (%d no período)" % [fs, tf[fs]])
 	var lim := 7 if half else 5
 	if int(tf[fs]) >= lim:

@@ -44,6 +44,8 @@ var _feel := ""
 var _feel_k := 0.0
 var _feel_t := 0.0                 # quanto ainda dura
 var _feel_w := 0.0
+var _reaction_age := 0.0
+var _micro_duration := 0.0
 var asym := 0.0                    # todo rosto é um pouco torto ao sorrir
 var _tempo := 1.0
 var _steady := 1.0
@@ -90,8 +92,11 @@ func _init(sem := 0) -> void:
 func feel(n: String, k := 1.0, dur := 1.5) -> void:
 	if not FEEL.has(n):
 		return
+	# Repetir a emoção a cada passo sustenta o gesto, sem repetir a partida.
+	if _feel != n or _feel_t <= 0.0:
+		_reaction_age = 0.0
 	_feel = n
-	_feel_k = k
+	_feel_k = clampf(k, 0.0, 1.0)
 	_feel_t = dur
 
 
@@ -140,7 +145,7 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 	_feel_t -= dt
 	_feel_w = move_toward(_feel_w, 1.0 if _feel_t > 0.0 else 0.0, dt * (9.0 if _feel_t > 0.0 else 1.8))
 	if _feel_w > 0.0 and _feel != "":
-		_add(FEEL[_feel], _feel_k * _feel_w)
+		_reaction(dt, _feel_k * _feel_w)
 	_motion(a, dt)
 	# o que o jogo pede direto (expr): sorriso e testa vão de -1 a 1
 	var sm := float(ex.get("sorriso", 0.0))
@@ -184,6 +189,27 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 	apply(a.sk)
 
 
+## A notícia chega aos olhos antes da boca. A surpresa cede ao sorriso
+## ou ao desapontamento. Os reflexos do esforço e da queda seguem ativos.
+func _reaction(dt: float, amount: float) -> void:
+	_reaction_age += dt
+	var attack := smoothstep(0.045, 0.29, _reaction_age)
+	var first := 1.0 - smoothstep(0.15, 0.43, _reaction_age)
+	match _feel:
+		"euforia", "feliz", "emocionado":
+			_add({TESTA_DENTRO:0.34, TESTA_FORA:0.42, ABERTOS:0.43, BOCA:0.13}, amount * first)
+			_add(FEEL[_feel], amount * (0.38 + 0.62 * attack))
+		"triste", "frustrado":
+			_add(FEEL[_feel], amount * (0.55 + 0.45 * attack))
+			var sigh := smoothstep(0.34, 0.66, _reaction_age) * (1.0 - smoothstep(0.84, 1.25, _reaction_age))
+			_want[APERTADOS] *= 1.0 - 0.84 * sigh * amount
+			_add({BOCA:0.18, BICO:0.14, PISCAR_E:0.22, PISCAR_D:0.22}, amount * sigh)
+		"surpresa", "dor":
+			_add(FEEL[_feel], amount * (0.59 + 0.41 * first))
+		_:
+			_add(FEEL[_feel], amount)
+
+
 ## O traço escolhe o gesto. A anatomia da própria pessoa escolhe a
 ## intensidade, o lado que responde primeiro e o ritmo das pálpebras.
 func _signature(a: Athlete) -> void:
@@ -203,16 +229,28 @@ func _signature(a: Athlete) -> void:
 		_want[c] = minf(1.0, _want[c] * strength)
 	# Um riso pode esconder ou mostrar os dentes. O maxilar acompanha a expiração
 	# sem interferir na articulação das palavras, aplicada logo em seguida.
+	# O sorriso e os cantos caídos são movimentos opostos da boca.
+	# A emoção dominante prevalece sobre o humor de fundo.
 	var smile := (_want[SORRISO_E] + _want[SORRISO_D]) * 0.5
+	var cancel := minf(_want[TRISTE], smile)
+	_want[TRISTE] -= cancel
+	_want[SORRISO_E] = maxf(0.0, _want[SORRISO_E] - cancel)
+	_want[SORRISO_D] = maxf(0.0, _want[SORRISO_D] - cancel)
+	smile -= cancel
 	var laugh := float(p.get("risada", 0.0))
 	if smile > 0.2:
 		var lift := smoothstep(0.2, 0.9, smile)
-		var wave := 0.5 + 0.5 * sin(_cycle * TAU * 5.0)
-		_want[BOCA] = clampf(_want[BOCA] + lift * (0.14 * laugh + wave * 0.10 - 0.04), 0.0, 0.84)
-		_want[APERTA] = minf(0.92, _want[APERTA] + lift * 0.09 * wave)
+		# Só a gargalhada acompanha o pulso da expiração. O sorriso
+		# contido mantém a mandíbula estável e deixa os olhos visíveis.
+		var open := smoothstep(0.19, 0.54, _want[BOCA])
+		var wave := open * sin(_cycle * TAU * 5.0) * (0.58 + 0.42 * cos(_cycle * TAU))
+		_want[BOCA] = clampf(_want[BOCA] + lift * (0.12 * laugh + wave * 0.061), 0.0, 0.78)
+		_want[APERTA] = clampf(_want[APERTA] * (1.0 - 0.22 * lift) + lift * 0.042 * wave, 0.0, 0.92)
 		_want[BOCHECHA] = maxf(_want[BOCHECHA], smile * 0.38)
 	# Ao apertar os olhos, o rosto não consegue também abri-los ao máximo.
 	_want[ABERTOS] *= 1.0 - _want[APERTA]
+	_want[TESTA_FORA] *= 1.0 - 0.8 * _want[FRANZIR]
+	_want[APERTADOS] *= 1.0 - smoothstep(0.16, 0.52, _want[BOCA])
 
 
 ## O impulso vem da velocidade medida no corpo, independente de como a
@@ -284,11 +322,14 @@ func _microexp(dt: float, strain: float) -> void:
 	_micro_t -= dt
 	if _micro_t <= 0.0:
 		_micro = MICRO[_rg.randi() % MICRO.size()]
-		_micro_l = _rg.randf_range(0.18, 0.5)
+		_micro_duration = _rg.randf_range(0.24, 0.58)
+		_micro_l = _micro_duration
 		_micro_t = _rg.randf_range(2.5, 8.0)
 	if _micro_l > 0.0:
 		_micro_l -= dt
-		_add(_micro, 0.75 * (1.0 - strain))
+		var lift := smoothstep(0.0, 0.10, _micro_duration - _micro_l)
+		var ease := smoothstep(0.0, 0.18, _micro_l)
+		_add(_micro, 0.64 * lift * ease * (1.0 - strain))
 
 
 ## Boca que acompanha o texto, sílaba por sílaba; sem texto, quem está no movimento de conversa fala qualquer coisa.
@@ -403,8 +444,15 @@ func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 		_fix_t = _rg.randf_range(0.5, 2.6) * (1.6 if calm < 1.0 else 1.0)
 	if not track:
 		goal = _course(a)
+		if _feel_w > 0.0 and a.esforco < 0.35 and a.emo_w < 0.2:
+			# Um breve desvio, sem perder a bola nem o olhar para a entrevista.
+			var glance := smoothstep(0.12, 0.32, _reaction_age) * (1.0 - smoothstep(0.69, 1.18, _reaction_age))
+			if _feel in ["triste", "frustrado", "exausto"]:
+				goal.y -= 8.5 * glance * _feel_w
+			elif _feel in ["emocionado", "euforia"]:
+				goal.y += 4.2 * glance * _feel_w
 	var steady := maxf(_drive, clampf(a.esforco, 0.0, 1.0))
-	goal = (goal + _fix * ((1.0 - 0.80 * steady) / _steady)).clamp(Vector2(-33, -24), Vector2(33, 20))
+	goal = (goal + _fix.limit_length(13.0) * ((1.0 - 0.80 * steady) / maxf(_steady, 0.8))).clamp(Vector2(-33, -24), Vector2(33, 20))
 	if not track and steady < 0.45 and (goal - _goal_was).length() > 14.0 and _rg.randf() < 0.55:
 		blink()              # troca grande de olhar quase sempre vem com uma piscada
 	_goal_was = goal
@@ -460,7 +508,9 @@ func apply(sk: Skeleton3D) -> void:
 		var down := clampf(-_eye.y * 0.014, -0.12, 0.34)
 		for c in [PISCAR_E, PISCAR_D]:
 			_out[c] = clampf(val[c] + maxf(down, 0.0) * (1.0 - val[c]), 0.0, 1.0)
-		_out[ABERTOS] = clampf(maxf(val[ABERTOS], -down * 2.0) * (1.0 - val[PISCAR_E]), 0.0, 1.0)
+		var close := maxf(val[PISCAR_E], val[PISCAR_D])
+		_out[ABERTOS] = clampf(maxf(val[ABERTOS], -down * 2.0) * (1.0 - close), 0.0, 1.0)
+		_out[APERTA] *= 1.0 - 0.74 * minf(val[PISCAR_E], val[PISCAR_D])
 		_out[BOCA] = val[BOCA] * (1.0 - 0.6 * val[APERTADOS])
 		FineHead.express_v(_mesh, _out)
 	for s: int in [1, -1]:

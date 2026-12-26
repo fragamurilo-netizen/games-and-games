@@ -7,6 +7,7 @@ render_mode cull_disabled;
 // Parte da torcida veste as cores dos países da prova (time_cor: duas cores por país), em blocos de arquibancada;
 // alguns assistem de pé, e na comemoração a ola atravessa as fileiras.
 global uniform float crowd_hype;
+global uniform vec4 crowd_event;
 global uniform float crowd_light;
 uniform sampler2D poses : filter_nearest, repeat_disable;
 uniform vec3 pal[12] : source_color;
@@ -36,13 +37,20 @@ void vertex() {
 	bool foot = INSTANCE_CUSTOM.y < 0.0; // de pé na beira da estrada
 	float tm = TIME;
 	float cyc = 0.5 + 0.5 * sin(tm * 0.13 + ph * 3.0);
-	float clap = smoothstep(0.0, 0.18, crowd_hype * 1.15 - 0.12 - en * 0.55);
-	float up = smoothstep(0.0, 0.16, crowd_hype * 1.2 - 0.42 - en * 0.75);
+	// Uma arquibancada vê o lance antes da outra. O setor próximo puxa as palmas.
+	float lag = 0.09 + min(0.9, length(orig.xz - crowd_event.xz) / 150.0) + 0.24 * fract(ph * 1.71);
+	float t = crowd_event.y - lag;
+	float surge = smoothstep(0.0, 0.21, t) * (1.0 - smoothstep(0.54, 1.55, t)) * crowd_event.w;
+	float base = crowd_hype * (1.0 - crowd_event.w * (1.0 - smoothstep(0.0, 0.75, t)));
+	float clap = smoothstep(0.0, 0.18, max(base, surge) * 1.15 - 0.12 - en * 0.74);
+	float up = smoothstep(0.0, 0.16, max(base * 0.91, surge * 1.21) - 0.42 - en * 0.79);
 	// ola: quando a festa é grande, uma onda de gente levantando corre pela arquibancada
-	float ola = smoothstep(0.55, 0.95, sin(dot(orig.xz, vec2(0.11, 0.07)) - tm * 2.3)) * smoothstep(0.5, 0.72, crowd_hype);
-	if (fanatic) { up = max(up, ola); }
+	float ola = smoothstep(0.55, 0.95, sin(dot(orig.xz, vec2(0.11, 0.07)) - tm * 2.3)) * smoothstep(0.5, 0.72, base);
+	if (fanatic) { up = max(up, ola); } else { up = 0.0; clap = 0.0; }
 	float w1 = smoothstep(0.62, 0.72, cyc) * (1.0 - clap);
 	float beat = 0.5 + 0.5 * sin(tm * (13.0 + 4.0 * en) + ph);
+	float section = dot(floor(orig.xz / 7.0), vec2(1.5, 0.65));
+	beat = mix(beat, 0.5 + 0.5 * sin(tm * 14.0 + section + ph * 0.12), surge * 0.9);
 	float fist = 0.5 + 0.5 * sin(tm * (6.0 + 3.0 * en) + ph * 2.0);
 	vec3 a = mix(grab(v, 0, 0), grab(v, 1, 0), w1);
 	vec3 na = mix(grab(v, 0, 1), grab(v, 1, 1), w1);

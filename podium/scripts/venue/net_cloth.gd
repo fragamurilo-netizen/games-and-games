@@ -20,6 +20,7 @@ var uvs := PackedVector2Array()
 var awake := 0.0
 var _last_dt := 1.0 / 60.0
 var _diagonal := PackedFloat32Array()
+var _cross := PackedFloat32Array()
 var _spacing := 0.0
 var give := 1.0                    # 1 solta (gol), 0.3 esticada (vôlei, tênis)
 var box := AABB()
@@ -63,6 +64,7 @@ func _build(a: Vector3, b: Vector3, c: Vector3, d: Vector3, o: Dictionary) -> vo
 			var k := j * NU + i
 			LU.append(P[k].distance_to(P[k + 1]) * (1.0 + 0.02 * give) if i < NU - 1 else 0.0)
 			LV.append(P[k].distance_to(P[k + NU]) * (1.0 + 0.02 * give) if j < NV - 1 else 0.0)
+			_cross.append(P[k + 1].distance_to(P[k + NU]) * 1.04 if i < NU - 1 and j < NV - 1 else 0.0)
 			_diagonal.append(P[k].distance_to(P[k + NU + 1]) * 1.04 if i < NU - 1 and j < NV - 1 else 0.0)
 			if i < NU - 1 and j < NV - 1:
 				idx.append_array([k, k + 1, k + NU, k + 1, k + NU + 1, k + NU])
@@ -172,6 +174,12 @@ func step_ball(p: Vector3, v: Vector3, r: float, dt: float, upload := true) -> v
 	if awake <= 0.0:
 		P = H.duplicate()
 		Q = H.duplicate()
+	elif awake < 0.18:
+		# A tensão volta aos poucos sem saltar ao entrar em repouso.
+		var settle := 1.0 - pow(awake / (awake + dt), 2.0)
+		for k in P.size():
+			P[k] = P[k].lerp(H[k], settle)
+			Q[k] = Q[k].lerp(H[k], settle)
 	if upload and Sport.draw_anim:
 		_draw_mesh()
 
@@ -204,7 +212,7 @@ func _simulate(dt: float, hit: Vector3, velocity: Vector3, radius: float) -> voi
 					_link(k, k + NU, LV[k])
 				if it == 0 and j < NV - 1 and i < NU - 1:
 					_link(k, k + NU + 1, _diagonal[k])
-					_link(k+1,k+NU,H[k+1].distance_to(H[k+NU])*1.04)
+					_link(k + 1, k + NU, _cross[k])
 
 
 func _link(a: int, b: int, L: float) -> void:

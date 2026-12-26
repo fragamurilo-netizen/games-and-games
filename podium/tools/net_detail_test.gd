@@ -59,7 +59,6 @@ func _ready() -> void:
 	hoop.position = Vector3(0,3.05,4.0)
 	hoop.build()
 	check(hoop.panels.size()==12,"doze ganchos")
-	hoop.src = func() -> Vector3: return Vector3(0,3.75,4.0)
 	hoop.set_process(false)
 	var b := Build.new()
 	var ring: Array = []
@@ -70,17 +69,24 @@ func _ready() -> void:
 	ball.visible = false
 	var basket := Gear.ball("basquete")
 	world.add_child(basket)
+	hoop.src = func() -> Vector3: return basket.position
 	basket.position = Vector3(0,3.27,4)
 	await frame("aro",Vector3(0.9,3.22,5.18),Vector3(0,3.0,4),31)
 	hoop.strike(Vector3(0,3.02,4),Vector3(1,-5.2,0),0.9)
 	for j in 120:
+		basket.position = Vector3(0.034, 3.18 - (j+1)*0.078, 4)
 		hoop._process(1.0/60)
 		if j==4:
-			basket.position = Vector3(0,2.79,4)
 			await frame("cesta",Vector3(0.9,3.22,5.18),Vector3(0,3.0,4),31)
 		for i in hoop.panels.size():
 			var a: NetCloth = hoop.panels[i]
 			var next: NetCloth = hoop.panels[(i+1)%hoop.panels.size()]
+			if j < 10:
+				for k in a.P.size():
+					if a.pin[k]:
+						check(a.P[k] == a.H[k],"gancho imóvel")
+					else:
+						check(a.to_global(a.P[k]).distance_to(basket.position) > 0.1229,"fio fora da bola")
 			for k in a.NV:
 				var rim := a.P[(k+1)*a.NU-1]
 				check(rim.is_finite() and rim.distance_to(next.P[k*next.NU]) < 0.0001,"costura do aro")

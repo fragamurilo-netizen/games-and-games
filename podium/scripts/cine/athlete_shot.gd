@@ -14,6 +14,7 @@ var _center := Vector3.ZERO
 var _span := 0.0
 var _distance := 0.0
 var _start := 0.0
+var _reply := false
 
 
 ## O BoneAttachment pode atualizar depois do passo da câmera. Guarda os
@@ -118,6 +119,7 @@ func begin(dir: Diretor, a: Athlete, intro: bool, close: bool, time: float) -> b
 		return false
 	subject = a
 	_start = time
+	_reply = false
 	var gear: bool = (a.held[0] or a.held[1]) and _equipment(a)
 	if intro and gear:
 		kind = "material"
@@ -150,7 +152,15 @@ func begin(dir: Diretor, a: Athlete, intro: bool, close: bool, time: float) -> b
 	_distance *= safe.y
 	if partner != null:
 		a.glance_at(partner, 0.72 if intro else 1.16)
-		partner.glance_at(a, 0.53 if intro else 1.35)
+		# Um sorriso correspondido nas apresentações, conforme o jeito dos dois.
+		var adults := int(a.info.get("spec", {}).get("idade", 0)) >= 18 and int(partner.info.get("spec", {}).get("idade", 0)) >= 18
+		var outgoing := str(a.info.get("traco", "")) in ["showman", "brincalhao", "emotivo"]
+		var pair := int(a.info.get("semente", 0)) + int(partner.info.get("semente", 0))
+		_reply = intro and adults and outgoing and pair % 3 == 1
+		if _reply:
+			a.feel("feliz", 0.56, 0.79)
+		else:
+			partner.glance_at(a, 0.53 if intro else 1.35)
 		if not intro and partner.can_react() and not partner.reacting() and not partner.held.has(true):
 			partner.emote_seq([["aplauso", 1.8]])
 	return true
@@ -174,7 +184,16 @@ func show(cam: TvCam, time: float, duration: float, dt: float) -> bool:
 	var points := _points()
 	var u := smoothstep(0.0, duration, time - _start)
 	var gain := 1.0 - exp(-dt * 7.0)
-	_center = _center.lerp(_middle(points), gain)
+	var framing := _middle(points)
+	if kind == "dupla":
+		if _reply and time - _start > 0.24:
+			_reply = false
+			partner.feel("feliz", 0.47, 0.82)
+			partner.glance_at(subject, 0.68)
+		# Transfere a atenção para quem respondeu sem tirar o colega de quadro.
+		var offset := partner.global_position - subject.global_position
+		framing += offset.limit_length(1.6) * lerpf(-0.06, 0.06, smoothstep(0.12, 0.73, u))
+	_center = _center.lerp(framing, gain)
 	var pos := _center + _axis * _distance * (1.0 - 0.048 * u)
 	var right := Vector3.UP.cross(_axis)
 	var aspect := maxf(0.5, cam.get_viewport().get_visible_rect().size.aspect())

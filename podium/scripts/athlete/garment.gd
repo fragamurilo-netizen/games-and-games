@@ -6,6 +6,7 @@ extends RefCounted
 ##
 ## Peças: "cima_j" e "baixo_j" coladas, "cima_s" e "baixo_s" soltas, "saia".
 
+const GiBelt := preload("res://scripts/athlete/gi_belt.gd")
 const RINGS := 7
 static var _topo: Dictionary = {}
 static var _mutex := Mutex.new()
@@ -31,6 +32,7 @@ static func warm_up(tq: PackedFloat32Array, arm: PackedFloat32Array, head: Packe
 			if keep:
 				tris.append_array([v[idx[t]], v[idx[t + 1]], v[idx[t + 2]]])
 		_topo[kind] = _make(tris, tq, arm, xs, kind == "cima_s" or kind == "saia")
+	_topo[GiBelt.TAG] = GiBelt.topology(_topo["cima_s"])
 
 
 static func _make(tris: PackedInt32Array, tq: PackedFloat32Array, arm: PackedFloat32Array, xs: PackedFloat32Array, extrude: bool) -> Dictionary:
@@ -274,6 +276,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	var waist := float(o.get("cintura", 0.3))
 	var fit := clampf(float(o.get("caimento", 0.0)), -1.0, 1.0)
 	var neck: Vector4 = o.get("decote", Vector4(0.11, 0, 0.42, 0.72))
+	var gi := belt and part == 0 and sleeve > 0.0 and slack > 0.0
+	var style := int(o.get("street_style", 0))
+	var broad := gi or style in [1, 2, 3]
 	var size := _girth(P, arm, cage, L, part == 0, u) if slack > 0.0 and part != 2 else 0.0
 	var C := PackedVector3Array()
 	var c0 := PackedVector4Array()
@@ -316,7 +321,11 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				rad = hips + (0.007 + (0.044 + fit * 0.015) * k + 0.020 * rib * smoothstep(0.06, 0.75, k)) * u
 				y += (0.003 * rib - 0.007 * sin(th)) * k * u
 			elif belt:
-				rad = maxf(d.length() + 0.008, hips + 0.010) + ((0.025 + 0.009 * fit) * k) * u
+				# Duas abas do judogi caem sobrepostas. A costura lateral
+				# encurta perto da coxa e a dobra da frente segue a lapela.
+				var fold := smoothstep(0.0, 0.6, k) * cos(8.0 * th + 0.18)
+				rad = maxf(d.length() + 0.008, hips + 0.010) + ((0.016 + 0.007 * fit) * k + 0.005 * fold) * u
+				y += (0.019 * pow(absf(cos(th)), 8.0) - 0.006 * sin(th)) * k * u
 			else:
 				# Pequenas ondulações que continuam até a barra livre.
 				rad += 0.005 * u * slack * sin(th * 9.0 + k) * smoothstep(0.0, 0.75, k)
@@ -351,7 +360,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				# A manga acompanha a seção local. Usar só o maior raio do braço
 				# fazia a boca das camisas abrir em cone, sobretudo nos atletas fortes.
 				var cut := lerpf(size * 0.93, size * 0.80, opening) + (0.015 if belt else 0.005) * slack
-				cut = minf(cut, (rr / u) + (0.039 if belt else 0.012) * slack + 0.005)
+				if style in [1, 2]:
+					cut += 0.010 * opening
+				cut = minf(cut, (rr / u) + (0.035 if belt else (0.020 if broad else 0.012)) * slack + 0.005)
 				var want := (cut + 0.004 * fit + 0.002) * u * (1.0 - taper * smoothstep(0.5, 1.0, al))
 				if rr > 1e-4:
 					var ease := (0.0045 + 0.006 * slack) * u
@@ -360,6 +371,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				# Punho duplo. Nas mangas longas a costura fecha o corte.
 				var cuff := 1.0 - smoothstep(0.0, 0.044, absf(sleeve - al))
 				q += N[i] * cuff * 0.0032 * u
+				if broad:
+					q.y -= opening * (0.009 if gi else 0.014) * u
+					q += N[i] * u * 0.004 * sin(47.0 * al + p.z * 12.0) * opening * (1.0 - cuff)
 				free *= (1.0 - 0.68 * cuff) / maxf(fabric.x, 1.0)
 				# O cotovelo dobra dentro da manga. A manga longa tem
 				# margem para fechar, sem prender a boca do quimono.
@@ -385,7 +399,10 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					free *= smoothstep(0.03, 0.20, absf(t - 0.24))
 					# Faixa amarrada. O pano engrossa no nó e afunda no cós.
 					var knot := (1.0 - smoothstep(0.018, 0.054, absf(p.x) / u)) * smoothstep(0.025, 0.070, p.z / u)
-					q += N[i] * u * (0.004 + knot * 0.012) * (1.0 - smoothstep(0.025, 0.072, absf(t - 0.24)))
+					q += N[i] * u * (0.007 + knot * 0.003) * (1.0 - smoothstep(0.035, 0.071, absf(t - 0.24)))
+					# A amarração franze o tecido acima e abaixo das voltas da faixa.
+					var gather := exp(-pow((absf(t - 0.24) - 0.096) / 0.062, 2.0))
+					q += N[i] * u * (0.007 + 0.004 * sin(th * 19.0 + t * 10.0)) * gather
 				elif tucked:
 					var anchor := 1.0 - smoothstep(0.0, 0.090, t - waist)
 					var gather := exp(-pow((t - waist - 0.075) / 0.045, 2.0))
@@ -413,6 +430,15 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						want3 = lerpf(want3, lerpf(0.053, 0.080, wide) * u, smoothstep(0.55, 0.95, al2))
 					elif al2 > 0.45:
 						want3 = lerpf(want3, 0.076 * u * (0.82 + 0.16 * slack), smoothstep(0.45, 0.85, al2))
+					if style > 0:
+						# Sarja de skate e de freestyle, mais reta sobre o
+						# tornozelo. Na pista o punho fecha longe da corrente.
+						var ankle := smoothstep(0.62, 0.94, al2)
+						if style == 4:
+							want3 = lerpf(want3, 0.043 * u, ankle)
+						else:
+							want3 = maxf(want3, u * lerpf(0.083, 0.071 if style == 3 else 0.081, ankle))
+							want3 += 0.004 * u * ankle * sin(al2 * 80.0 + 23.0 * p.z)
 					if rr3 > 1e-4:
 						var pq := on2 + dv2 / rr3 * lerpf(rr3 + ease, maxf(rr3 + ease, want3), open)
 						pq.y = p.y
@@ -439,7 +465,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				weight *= smoothstep(-0.18, -0.015, t) * (1.0 - smoothstep(0.06, 0.23, t))
 			else:
 				weight *= smoothstep(0.30, 0.54, t) * (1.0 - smoothstep(0.76, 0.93, t))
-				depth -= 0.022 * u * pow(p.x / (0.142 * u), 2.0)
+				depth -= (0.012 if broad else 0.022) * u * pow(p.x / (0.142 * u), 2.0)
 			q.z += weight * smoothstep(0.0, 0.46, slack) * clampf(depth + 0.012 * u - q.z, 0.0, 0.055 * u)
 		# Gola, debrum da alça e punho ganham espessura mesmo com a
 		# física desligada. As mesmas medidas orientam o corte no shader.
@@ -462,6 +488,19 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var cuff := 1.0 - smoothstep(0.0, 0.032, absf(c1[r].y - leg))
 			var grip := 1.0 - smoothstep(0.0, 0.038, absf(c1[r].y - leg + 0.030))
 			q += N[i] * (0.002 * band + 0.0028 * cuff + 0.0015 * grip) * u
+		# A lapela acolchoada acompanha o decote e engrossa onde a
+		# esquerda cruza por cima da direita. O dobok fecha num V simples.
+		if gi and arm[i] < 0.35 and p.z > 0.0 and t > 0.22:
+			var dobok := bool(o.get("dobok", false))
+			var depth := 0.205 if dobok else 0.308
+			var slope := 0.19 * neck.z / depth
+			var line := (t - 0.985 + depth) * slope
+			var x := c0[r].x * 0.19
+			var gap := absf(x) - line if dobok or t > 0.985 - depth else x - line
+			var pad := 1.0 - smoothstep(0.012, 0.036, absf(gap - 0.021))
+			pad *= smoothstep(0.24, 0.33, t) * (1.0 - smoothstep(0.956, 1.016, t))
+			q += N[i] * u * pad * (0.006 if dobok else 0.014)
+			free *= 1.0 - 0.65 * pad
 		# Folga reunida perto da cintura, manga e coxa. A ondulação entra
 		# na forma de repouso da simulação, inclusive quando a física desliga.
 		if free > 0.0 and part != 2:
@@ -538,6 +577,15 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 		if part == 0 and q0.z < 0.5:
 			push = maxf(push, 0.92 * smoothstep(0.14, 0.03, (p.y - float(L["hip"])) / u))   # a barriga da camisa sobe com a coxa erguida
 		sim[i * 2 + 1] = Vector4(0, 0, 0, floorf(push * 64.0) + (minf(e.y * 4.0, 0.98) if e.y < 1.0 else 0.99))
+	var uv := PackedVector2Array()
+	uv.resize(n)
+	if gi:
+		kind = GiBelt.TAG
+		tp = _topo[kind]
+		GiBelt.sew(pos, uv, uv2, a0, a1, sim, L)
+		n = tp["n"]
+		idx = tp["idx"]
+		nrm.resize(n)
 	for t in range(0, idx.size(), 3):
 		var f := (pos[idx[t + 2]] - pos[idx[t]]).cross(pos[idx[t + 1]] - pos[idx[t]])
 		nrm[idx[t]] += f
@@ -547,8 +595,6 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 		var m := nrm[i].normalized()
 		nrm[i] = m
 		sim[i * 2 + 1] = Vector4(m.x, m.y, m.z, sim[i * 2 + 1].w)
-	var uv := PackedVector2Array()
-	uv.resize(n)
 	var a := AthleteBody._arrays(pos, nrm, uv, idx, tp["bones"], tp["weights"])
 	a[Mesh.ARRAY_TEX_UV2] = uv2
 	a[Mesh.ARRAY_CUSTOM0] = a0.to_byte_array().to_float32_array()

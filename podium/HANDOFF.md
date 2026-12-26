@@ -1,7 +1,42 @@
 # Podium: passagem de trabalho
 
-Atualizado em 25/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
+Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **152 provas de 49 esportes**, masculino e feminino.
+
+### Movimentos, contato e escolhas na partida
+
+A sétima etapa parte de `fc459efe`. Consulte os comandos em `tools/LEIA-ME-windows.txt`
+ou abra o treino da modalidade. O perfil de controle do futebol difere do basquete.
+
+- Futebol, basquete e 3x3 aceitam o pedido de devolução até 310 ms antes da recepção,
+  a menos de 5 m da bola. O desvio desfaz o pedido. Mire para redirecionar o passe.
+  Em `TeamSport`, a avaliação das opções usa a posição projetada do companheiro.
+  O goleiro adiantado favorece a cobertura. Há arremesso de arco alto em `Basket`
+  e um cálculo do passe com quique que usa a trajetória do próprio jogo.
+- `Grass.MOWING` oferece seis tipos de gramado e uma seleção pela semente da partida.
+  No futebol, altura, arrasto e quique mudam juntos. Os demais esportes que usam
+  o gramado compartilham as variações visuais. O feltro da bola de tênis tem
+  geometria própria para as câmeras próximas. O aro prende 12 painéis com bordas
+  compartilhadas. Cada painel afasta os nós do volume da bola.
+- `SkateRun` inclui dez movimentos avançados para street e park. O atleta solta
+  e recolhe os pés, troca de base após uma meia-volta e amortece a recepção.
+  A base do skate é lateral. Com 82 graus de giro no quadril, o pé direito está
+  junto ao bico (+Z). Confira os dois joelhos sempre que alterar os polos.
+- `Mover` e `Athlete` absorvem o impulso segundo a direção e a altura do contato.
+  A recuperação parte da pose da queda. O movimento secundário do tronco e da
+  bacia acompanha pele e roupa e leva a compressão da peça em conta.
+  É uma aproximação. Ainda pode haver deslizamento e sobreposição em poses extremas.
+- O editor tem 38 cortes, 26 cores de base e 12 opções de mechas. Há movimento
+  independente de duas mechas, capacete de BMX, quatro conjuntos para skate e BMX,
+  lapela de judô, gola de taekwondo e pontas de faixa articuladas.
+- A reação da torcida usa a posição do lance e a defasagem por setor no shader.
+  Nos planos de dupla, a câmera transfere a atenção para quem responde. A troca
+  de olhares e sorrisos na apresentação depende dos perfis e da idade dos dois.
+- `play_options_test` verifica devoluções, desvios, quique e gramado.
+  `park_moves_test` testa as dez manobras e o 180 em rampa a 30, 60 e 120 Hz.
+  `surface_test` mede cinco bolas. Para fotos, rode por exemplo
+  `bash tools/run.sh --foto surface_test --out=/tmp/bola`. A mesma sintaxe vale
+  para `net_detail_test` e `park_moves_test`.
 
 ### Arena, primeira pessoa e perfis individuais
 

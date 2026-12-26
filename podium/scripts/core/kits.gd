@@ -114,15 +114,15 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 				"top_pattern": 0, "trim_w": 0.02, "shoe_col": a.darkened(0.3)}, true)
 		"judogi", "judogi_azul":
 			sp.merge({"tenis": false, "folga_cima": 1.5, "folga_baixo": 1.3}, true)
-			var w := Color("#f5f5f2") if kind == "judogi" else Color("#2457b8")
-			k.merge({"top_sleeve": 0.915, "top_hem": -0.22, "top_neck": Vector4(0.085 if fem else 0.36, 1.0, 0.5, 0.6), "top_col": w, "top_pattern": 0,
+			var w := Color("#edece7") if kind == "judogi" else Color("#204490")
+			k.merge({"top_sleeve": 0.915, "top_hem": -0.22, "top_neck": Vector4(0.085 if fem else 0.308, 1.0, 0.46, 0.6), "top_col": w, "top_pattern": 0,
 				"trim_col": w.darkened(0.12), "trim_w": 0.027, "bot_leg": 0.92, "bot_col": w,
-				"design": Cut.GI, "undershirt": fem, "belt": 1.0, "belt_col": Color("#141414"), "text_col": ink(w), "code": code(cod, 2)}, true)
+				"design": Cut.GI, "undershirt": fem, "belt": 1.0, "belt_col": Color("#22232c"), "text_col": ink(w), "code": code(cod, 2)}, true)
 		"dobok":
-			sp.merge({"tenis": false, "folga_cima": 1.2, "folga_baixo": 1.3}, true)
-			k.merge({"top_sleeve": 0.887, "top_hem": -0.14, "top_neck": Vector4(0.2, 1.0, 0.5, 0.6), "top_col": Color("#f6f6f6"),
+			sp.merge({"tenis": false, "folga_cima": 1.04, "folga_baixo": 1.12, "dobok": true}, true)
+			k.merge({"top_sleeve": 0.887, "top_hem": -0.14, "dobok": true, "top_neck": Vector4(0.205, 1.0, 0.46, 0.6), "top_col": Color("#f6f6f6"),
 				"top_pattern": 0, "trim_col": Color("#15151a"), "trim_w": 0.027, "bot_leg": 0.95, "bot_col": Color("#f6f6f6"),
-				"design": Cut.GI, "belt": 1.0, "belt_col": Color("#141414"), "text_col": Color("#15151a"), "code": code(cod, 2)}, true)
+				"design": Cut.GI, "belt": 1.0, "belt_col": Color("#25262d"), "text_col": Color("#15151a"), "code": code(cod, 2)}, true)
 		"boxe", "boxe_azul":
 			sp.merge({"folga_cima": 0.4, "folga_baixo": 1.15}, true)
 			var bc := Color("#c8182c") if kind == "boxe" else Color("#1c54c0")
@@ -235,9 +235,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 				"sock": 0.48, "sock_col": Color("#17120f"), "shoe_col": Color("#17120f"), "shoe_col2": Color("#17120f"), "glove": 1.0, "glove_col": Color("#f2f2f2")}, true)
 			k["text_col"] = ink(k["top_col"])
 		"skate":
-			sp.merge({"folga_cima": 1.15, "folga_baixo": 1.2}, true)
-			k.merge({"top_sleeve": 0.40, "top_hem": 0.02, "top_pattern": 0, "design": Cut.SKATE, "trim_w": 0.008, "trim_col": a.darkened(0.08),
-				"bot_leg": 0.92, "bot_col": Color("#2a3148"), "shoe_col": a}, true)
+			_street(sp, k, p, a, b, cod)
 		"escalada":
 			# camiseta regata leve; mulheres com legging, homens com bermuda
 			sp["folga_cima"] = 0.5 if not fem else 0.0
@@ -278,10 +276,12 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		k.merge({"design": Cut.POLO if kind == "polo" else Cut.AQUATIC, "top_col": dark, "bot_col": dark,
 			"top_col2": a, "bot_col2": a, "top_col3": accent, "trim_col": b, "trim_w": 0.006,
 			"text_col": Color.WHITE, "code": code(cod, 3)}, true)
+	if kind == "ciclismo" and str(p.get("prova_id", "")).begins_with("bmx_race"):
+		_street(sp, k, p, a, b, cod)
 	if kind in ["beisebol", "cricket", "ciclismo", "vela", "hipismo", "skate", "colete", "arbitro", "esgrima"]:
 		sp["casco"] = true
 	if sp["tenis"]:
-		var model := preload("res://scripts/athlete/footwear.gd").model(kind)
+		var model := preload("res://scripts/athlete/footwear.gd").model("skate" if sp.has("street_style") else kind)
 		sp["solado"] = model
 		k["shoe_model"] = model
 		k["shoe_sock_tint"] = k["sock_col"]
@@ -308,6 +308,56 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 	return [sp, k]
 
 
+## O freestyle e o BMX de pista usam moldes diferentes dos usados no
+## ciclismo de estrada. As cores secundárias são da delegação do atleta.
+static func _street(sp: Dictionary, k: Dictionary, p: Dictionary, a: Color, b: Color, cod: String) -> void:
+	var event := str(p.get("prova_id", ""))
+	var style := 1
+	if event.begins_with("skate_park"):
+		style = 2
+	elif event.begins_with("bmx_free"):
+		style = 3
+	elif event.begins_with("bmx_race"):
+		style = 4
+	var variant := posmod(int(p.get("semente", 1)), 3)
+	var graphite := Color("#1c2028")
+	var bone := Color("#eae5d7")
+	var pants: Color = [Color("#917855"), Color("#586250"), Color("#5a6b83")][variant]
+	var shoe: Color = [bone, graphite, Color("#534038")][variant]
+	var team := b if a.get_luminance() > 0.76 and b.get_luminance() < 0.70 else a
+	var shirt := graphite.lerp(team, 0.105)
+	var arm := 0.427
+	var hem := 0.063
+	match style:
+		2:
+			shirt = bone
+			arm = 0.488
+			pants = Color("#344052")
+		3:
+			shirt = Color("#e5e0d6")
+			pants = Color("#35373f")
+			arm = 0.935
+			hem = 0.028
+		4:
+			shirt = a
+			pants = Color("#222531")
+			arm = 0.962
+			hem = 0.233
+			shoe = graphite
+	var race := style == 4
+	sp.merge({"street_style":style, "folga_cima":0.56 if race else (1.02 if style == 3 else 1.34),
+		"folga_baixo":0.49 if race else (0.88 if style == 3 else 1.21)}, true)
+	k.merge({"design":Cut.SKATE, "street_style":style, "street_accent":team, "street_ink":graphite,
+		"top_col":shirt, "top_col2":b, "top_sleeve":arm, "top_hem":hem, "top_pattern":0,
+		"top_neck":Vector4(0.072 if race else 0.083, 0.6 if race else 0.0, 0.385, 0.7),
+		"trim_w":0.014, "trim_col":graphite, "bot_leg":0.946 if race else 0.935, "bot_waist":0.291,
+		"bot_col":pants, "shoe_col":shoe, "shoe_col2":bone, "sock":0.21, "sock_col":graphite,
+		"glove":1.0 if race else (0.68 if style == 3 else 0.0), "glove_col":graphite,
+		"cloth_gloss":0.22 if race else 0.053, "tela":0.72 if race else 0.0, "tucked":race,
+		"number":number(p["num"], 2 if race or style == 2 else 0), "code":code(cod, 0),
+		"text_col":ink(shirt)}, true)
+
+
 ## Massa e elasticidade do pano, transmitidas à física de cada peça.
 ## x = rigidez relativa, y = resposta ao ar, z = retenção de suor.
 static func _finish(sp: Dictionary, k: Dictionary, cod: String) -> void:
@@ -326,9 +376,10 @@ static func _finish(sp: Dictionary, k: Dictionary, cod: String) -> void:
 	k.merge({"crest": 0.0, "team_ratio": 0.0, "sponsor_ratio": 0.0})
 	var cloth := Vector3(1.0, 1.0, 0.69)
 	match cut:
-		Cut.GI: cloth = Vector3(1.53, 0.40, 1.0)         # trançado grosso
+		Cut.GI: cloth = Vector3(1.16, 0.73, 0.68) if k.get("dobok", false) else Vector3(1.53, 0.40, 1.0)         # trançado grosso
 		Cut.FENCING, Cut.RIDING, Cut.PRECISION: cloth = Vector3(1.42, 0.50, 0.54)
-		Cut.SKATE, Cut.BASEBALL, Cut.CRICKET: cloth = Vector3(1.18, 0.82, 0.91)
+		Cut.SKATE: cloth = Vector3(1.27, 0.72, 0.48) if k["street_style"] == 4 else Vector3(1.14, 0.89, 0.88)
+		Cut.BASEBALL, Cut.CRICKET: cloth = Vector3(1.18, 0.82, 0.91)
 		Cut.RUGBY, Cut.KEEPER: cloth = Vector3(1.25, 0.69, 0.65)
 		Cut.BASKETBALL, Cut.BOXING: cloth = Vector3(0.93, 1.16, 0.75)
 		Cut.SPRINT, Cut.CLIMBING, Cut.WEIGHT, Cut.WRESTLING, Cut.CYCLING, Cut.GYM, Cut.ROWING:

@@ -4,10 +4,11 @@ extends RefCounted
 ## para que os controles não alterem uma malha em montagem na outra thread.
 const CUTS := {
 	"raspado":"Raspado", "maquina":"Máquina", "degrade":"Degradê", "curto1":"Curto", "curto2":"Social",
-	"curto3":"Franja", "curto4":"Curto alto", "topete":"Topete", "pixie":"Pixie", "baguncado":"Desfiado",
-	"ondulado":"Ondulado", "cacheado":"Cacheado", "crespo_curto":"Crespo curto", "crespo_alto":"Crespo alto",
-	"afro":"Afro", "nago":"Nagô", "chanel":"Chanel", "chanel2":"Chanel curvo", "bob_ondas":"Chanel ondulado",
+	"curto3":"Franja", "cortina":"Franja cortina", "moicano":"Moicano", "curto4":"Curto alto", "topete":"Topete", "pixie":"Pixie", "baguncado":"Desfiado",
+	"ondulado":"Ondulado", "mullet":"Mullet", "repicado":"Wolf cut", "surf":"Ondas de praia", "cacheado":"Cacheado", "crespo_curto":"Crespo curto", "crespo_alto":"Crespo alto",
+	"afro":"Afro", "crespo_fade":"Crespo degradê", "halo":"Afro arredondado", "nago":"Nagô", "nago_longo":"Nagô em ondas", "chanel":"Chanel", "chanel2":"Chanel curvo", "bob_ondas":"Chanel ondulado",
 	"longo":"Longo", "rabo":"Rabo baixo", "rabo_alto":"Rabo alto", "coque":"Coque alto", "coque2":"Coque baixo",
+	"rabos_duplos":"Rabos duplos", "coques_duplos":"Coques duplos", "trancas_duplas":"Tranças duplas",
 	"tranca":"Trança", "tranca2":"Trança lisa", "careca":"Sem cabelo"
 }
 const BEARDS := {"":"Sem barba", "por_fazer":"Por fazer", "curta":"Curta", "cheia":"Cheia", "longa":"Longa",
@@ -16,7 +17,12 @@ const FABRIC := {-1:"Justo", 0:"Normal", 1:"Solto"}
 const HAIR := {"#100e0d":"Preto", "#26180f":"Café", "#402a20":"Castanho", "#67402c":"Avelã", "#814028":"Acaju",
 	"#a94f26":"Cobre", "#b68c58":"Mel", "#dcc48e":"Loiro", "#eddabe":"Platinado", "#80756b":"Grisalho",
 	"#c2bdb5":"Prata", "#ddb395":"Loiro rosé", "#7d2636":"Bordô", "#643548":"Ameixa",
-	"#584372":"Violeta", "#303e64":"Azul-noite", "#146160":"Petróleo", "#d7738c":"Rosa"}
+	"#584372":"Violeta", "#303e64":"Azul-noite", "#146160":"Petróleo", "#d7738c":"Rosa",
+	"#211f29":"Grafite", "#64503e":"Castanho frio", "#9e633e":"Canela", "#c7a67f":"Loiro escuro",
+	"#acabad":"Cinza gelo", "#512723":"Mogno", "#412733":"Amora", "#2d554a":"Verde-musgo"}
+const STREAKS := {"":"Sem mechas", "#bf804a":"Caramelo", "#d7ad76":"Mel", "#bb6137":"Cobre", "#dfcda7":"Palha",
+	"#d3cbce":"Prata", "#d6809b":"Rosa", "#965ca0":"Violeta", "#457da6":"Azul", "#57a598":"Turquesa",
+	"#9f324d":"Cereja", "#503322":"Chocolate", "#241a18":"Café"}
 const SKIN := {"#34221c":"Ônix", "#40281f":"Mogno", "#482d23":"Cacau", "#5d392b":"Café", "#654035":"Umbra", "#704737":"Ébano", "#754836":"Cedro", "#7d4b3b":"Castanha", "#8b563d":"Canela", "#a26b48":"Bronze",
 	"#ab705b":"Argila", "#b57a58":"Âmbar", "#bf8668":"Caramelo", "#c88e69":"Mel", "#d69d7a":"Dourado", "#e1ad86":"Areia", "#eab498":"Pêssego",
 	"#edbaab":"Rosado", "#efc3a6":"Marfim", "#f0c9b4":"Baunilha", "#f4d2bf":"Porcelana"}
@@ -38,7 +44,8 @@ const PANELS := {
 		["Têmporas","retrato.tempora"],["Altura das maçãs","genes.macas"],["Ângulo do maxilar","retrato.masseter"],
 		["Largura do queixo","genes.queixo"],["Abertura das orelhas","genes.orelhas_abertas"],["Cicatriz","cicatriz",[0.0,1.0,0.05]]],
 	"Cabelo":[["Corte","cabelo",CUTS],["Cor dos fios","cabelo_cor",HAIR],["Raiz e sobrancelha","barba_cor",HAIR],["Volume","retrato.volume"],
-		["Risca","retrato.risca"],["Ondulação","retrato.onda"],["Linha do cabelo","retrato.implantacao",[-0.0045,0.005,0.0005]],["Degradê","retrato.degrade",[0,1,0.05]]],
+		["Risca","retrato.risca"],["Ondulação","retrato.onda"],["Linha do cabelo","retrato.implantacao",[-0.0045,0.005,0.0005]],["Degradê","retrato.degrade",[0,1,0.05]],
+		["Mechas e pontas","luzes",STREAKS]],
 	"Barba":[["Estilo","barba_tipo",BEARDS],["Cor natural","barba_cor",HAIR],["Comprimento","barba_comp",[0.002,0.030,0.001]],
 		["Densidade","barba",[0.2,1.0,0.05]],["Bigode","retrato.bigode"],["Costeletas","retrato.costeleta"],["Sombra","barba_rala",[0,1,0.05]]],
 	"Detalhes":[["Tatuagem","tatuagem",INK_STYLES],["Glúteos","genes.gluteo",[-0.34,0.70,0.02]],
@@ -131,7 +138,7 @@ func choose(i: int) -> void:
 func _defaults(card: Dictionary) -> void:
 	var spec: Dictionary = card["spec"]
 	spec["tatuagem"] = int(spec.get("tatuagem", -1))
-	spec.merge({"afastamento_mm":0.0, "genes":{}, "porte":{}, "retrato":{}, "palpebra":0.18, "cicatriz":0.0, "sobrancelha":0.5})
+	spec.merge({"luzes":"", "afastamento_mm":0.0, "genes":{}, "porte":{}, "retrato":{}, "palpebra":0.18, "cicatriz":0.0, "sobrancelha":0.5})
 	spec["genes"].merge({"gluteo":0.0})
 	spec["porte"].merge({"extensores":0.0})
 	# Zero reproduz as feições anteriores ao editor avançado.
@@ -177,8 +184,12 @@ func rows() -> Array:
 	var fields: Array = PANELS.values()[tab]
 	if tab == 5 and draft["spec"]["barba_tipo"] == "":
 		return [fields[0], fields[1], fields[-1]]
-	if tab == 4 and draft["spec"]["cabelo"] == "careca":
-		return [fields[0], fields[2]]
+	if tab == 4:
+		var cut: String = draft["spec"]["cabelo"]
+		if cut == "careca":
+			return [fields[0], fields[2]]
+		if cut in ["maquina", "raspado"]:
+			return [fields[0], fields[1], fields[2], fields[6], fields[7]]
 	return fields
 
 
@@ -240,7 +251,7 @@ func _randomize_group(path: String) -> void:
 	for panel: int in RANDOM_PANELS[path]:
 		for field: Array in PANELS.values()[panel]:
 			var prop: String = field[1]
-			if prop in ["cabelo_cor", "barba_cor", "cicatriz", "sardas"]:
+			if prop in ["cabelo_cor", "barba_cor", "luzes", "cicatriz", "sardas"]:
 				continue
 			if prop.contains("."):
 				var sub := prop.get_slice(".",1)
@@ -597,7 +608,7 @@ func draw_field(h: Hud, field: Array, i: int, r: Rect2, s: float) -> void:
 	var center := x+w*0.715
 	if cfg is Dictionary:
 		label = str(cfg.get(val,"Original"))
-		if path in ["pele","olhos","cabelo_cor","barba_cor"]:
+		if path in ["pele","olhos","cabelo_cor","barba_cor"] or (path == "luzes" and val != ""):
 			h.draw_circle(Vector2(x+w*0.55,y),14*s,c)
 			h.draw_circle(Vector2(x+w*0.55,y),12*s,Color.html(str(val)))
 			center += 25*s

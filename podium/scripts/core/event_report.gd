@@ -77,11 +77,11 @@ func close(s: Node, win: bool, score: String) -> void:
 		if pos.size() == 2 and pos[0] + pos[1] > 0.03:
 			var portion := roundi(pos[0] * 100.0 / (pos[0] + pos[1]))
 			rows.append(["Posse de bola", "%d%%" % portion, "%d%%" % (100-portion)])
-		var metrics := {"chutes":"Finalizações", "defesas":"Defesas", "passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "profundidade":"Em profundidade", "colocados":"Chutes colocados", "roubos":"Roubadas",
+		var metrics := {"chutes":"Finalizações", "defesas":"Defesas", "passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "profundidade":"Em profundidade", "colocados":"Chutes colocados", "rasteiros":"Chutes rasteiros", "coberturas":"Por cobertura", "primeira":"De primeira", "roubos":"Roubadas",
 			"espalmadas":"Espalmadas", "encaixes":"Encaixes", "rebotes":"Rebotes"}
 		if label == "basket":
 			metrics = {"chutes":"Arremessos", "cestas":"Cestas de quadra", "tri_ok":"De fora do arco", "ll":"Lances livres", "ll_ok":"Lances livres convertidos", "rebotes":"Rebotes", "ofensivos":"Rebotes ofensivos", "tocos":"Tocos",
-				"passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "roubos":"Roubadas", "faltas":"Faltas"}
+				"passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "picados":"Passes picados", "arco_alto":"Arco alto", "primeira":"Passes rápidos", "roubos":"Roubadas", "faltas":"Faltas"}
 		for k: String in metrics:
 			if d.get(k) is Array:
 				rows.append([metrics[k],str(d[k][0]),str(d[k][1])])

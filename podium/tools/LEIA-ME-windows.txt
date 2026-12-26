@@ -8,6 +8,23 @@ PODIUM - versão 1.1 para Windows
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
 
+Futebol e basquete
+- Aperte Espaço pouco antes de receber. Sem indicar direção, você devolve para quem passou.
+  Aponte para outro colega para redirecionar o passe.
+- No futebol, C + Q lança no espaço. Para chutar rasteiro, segure C quando soltar E.
+  Para encobrir o goleiro, segure E, toque Q e solte E. Em Opções > Jogo, Gramado altera o corte,
+  a velocidade da bola e o quique. Por partida escolhe entre seis tipos.
+- No basquete e no 3x3, C + Espaço faz um passe picado a partir de 2,1 metros.
+  A três metros ou mais do aro, segure E, toque Q e solte E no verde para um arco mais alto.
+
+Skate street e park
+- Segure Espaço e solte para saltar. Com Z pressionado, E seleciona um flip avançado.
+  Na ordem sem direção, esquerda, direita, cima e baixo, as opções são Double kickflip,
+  Inward heelflip, Varial kickflip, Laser flip e 360 shove-it.
+- No ar, segure Z + Q para Benihana, Method, Crail, Japan ou Tailgrab, na mesma ordem.
+  Solte Q antes da aterrissagem. Toque C pouco antes de pousar para firmar os pés no shape.
+- No controle padrão Xbox para skate, Espaço equivale a A, E a X, Q a Y, Z a LB e C a RB.
+
 Durante a disputa, V ou um clique no analógico direito alterna entre TV, Próxima, Alta,
 No atleta, 1ª pessoa e Tática. A visão em primeira pessoa acompanha o atleta em ação.
 Cenas de apresentação, replays e miras de precisão mantêm seus próprios enquadramentos.

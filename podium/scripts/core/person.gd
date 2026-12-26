@@ -34,6 +34,37 @@ const HAIR_M := ["curto1", "curto2", "curto3", "curto4", "baguncado", "topete", 
 const HAIR_F := ["rabo", "rabo_alto", "coque2", "bob_ondas", "coque", "tranca", "rabo_alto", "chanel", "chanel2", "tranca2", "rabo_alto", "ondulado", "coque", "pixie", "cacheado"]
 const COILS_M := ["raspado", "degrade", "maquina", "crespo_curto", "afro", "cacheado", "nago", "careca", "crespo_alto"]
 const COILS_F := ["tranca2", "coque2", "afro", "coque", "rabo_alto", "nago", "crespo_curto", "crespo_alto", "cacheado"]
+# Cortes e luzes da prova. Todos os estilos ficam disponíveis no editor.
+const STYLE_M := ["moicano", "cortina", "mullet", "crespo_fade", "halo", "repicado", "nago_longo"]
+const STYLE_F := ["coques_duplos", "trancas_duplas", "rabos_duplos", "repicado", "surf", "nago_longo", "halo", "mullet"]
+const STREET_M := ["mullet", "mullet", "nago_longo", "repicado", "surf", "cortina", "crespo_fade", "moicano"]
+const STREET_F := ["trancas_duplas", "rabos_duplos", "repicado", "surf", "nago_longo", "mullet", "tranca2"]
+const HIGHLIGHTS := ["#bf804a", "#d7ad76", "#bb6137", "#dfcda7", "#d3cbce"]
+const DYE := ["#d6809b", "#965ca0", "#457da6", "#57a598", "#9f324d"]
+
+
+## O sorteio da estética é independente da modalidade física, do rosto
+## e da simulação. O capacete deixa à mostra a nuca e as pontas longas.
+static func _styling(sem: int, base: String, sex: String, sport: String) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = sem + 96013
+	var street := sport in ["skate", "bmx"]
+	var beach := sport in ["surfe", "volei_praia"]
+	var styles: Array = STYLE_F if sex == "f" else STYLE_M
+	if street:
+		styles = STREET_F if sex == "f" else STREET_M
+	elif beach:
+		styles = ["surf", "mullet", "repicado", "trancas_duplas", "rabos_duplos"] if sex == "f" else ["surf", "cortina", "mullet", "ondulado"]
+	var chance := 0.78 if street else (0.51 if beach else 0.21)
+	if r.randf() < chance:
+		base = styles[r.randi() % styles.size()]
+	var sheen := ""
+	if base not in ["careca", "maquina", "raspado"] and r.randf() < (0.57 if beach or street else 0.15):
+		var palette: Array = DYE if r.randf() < (0.44 if street else 0.07) else HIGHLIGHTS
+		sheen = palette[r.randi() % palette.size()]
+	return [base, sheen]
+
+
 # barba modelada: nome e comprimento em metros (AthleteBody._fur)
 const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005], ["curta", 0.007], ["cheia", 0.011], ["cheia", 0.016],
 	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010]]
@@ -231,7 +262,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	tone = tone.lerp(mix["tone"], mix["weight"])
 	var curls := style_rng.randf() < 0.23 + 0.47 * float(mix["shape"].get("african", 0.0))
 	var hl: Array = (COILS_M if curls else HAIR_M) if sexo == "m" else (COILS_F if curls else HAIR_F)
-	var hair: String = hl[ra.randi() % hl.size()]
+	var style := _styling(sem, hl[ra.randi() % hl.size()], sexo, forte)
 	var estilo := ""
 	var comp := 0.0
 	var dens := 0.0
@@ -248,9 +279,10 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 		dens = style_rng.randf_range(0.6, 0.94)
 	var barba := dens
 	cor = cor.lightened(ra.randf_range(0.0, 0.10)).darkened(ra.randf_range(0.0, 0.25))
-	if style_rng.randf() < 0.15:
-		cor = Color.html(LOOKS["eu"][2][style_rng.randi() % LOOKS["eu"][2].size()])
 	var cor_barba := cor
+	if style_rng.randf() < 0.15:
+		# Descolorir o cabelo não descolore também barba e sobrancelhas.
+		cor = Color.html(LOOKS["eu"][2][style_rng.randi() % LOOKS["eu"][2].size()])
 	if g == "eu" and ra.randf() < 0.05:
 		cor = Color.html("#a84a22")        # ruivo
 	elif ra.randf() < 0.035:
@@ -274,7 +306,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 		"spec": {
 			"sexo": sexo, "idade": idade, "altura": snappedf(altura, 0.01),
 			"musculo": musculo, "gordura": gordura, "porte": build,
-			"etnia": mix["shape"], "pele": "#" + tone.to_html(false), "cabelo": hair, "cabelo_cor": "#" + cor.to_html(false), "barba": barba,
+			"etnia": mix["shape"], "pele": "#" + tone.to_html(false), "cabelo": style[0], "luzes": style[1], "cabelo_cor": "#" + cor.to_html(false), "barba": barba,
 			"barba_tipo": estilo, "barba_comp": comp, "barba_cor": "#" + cor_barba.to_html(false), "olhos": ey[ra.randi() % ey.size()], "genes": genes,
 			"retrato": _portrait(sem),
 			"sobrancelha": snappedf(ra.randf_range(0.0, 1.0), 0.01),

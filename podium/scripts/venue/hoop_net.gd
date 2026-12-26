@@ -49,7 +49,20 @@ func _process(dt: float) -> void:
 			a.Q[u] = (a.Q[u] + b.Q[w]) * 0.5
 			b.P[w] = a.P[u]
 			b.Q[w] = a.Q[u]
+	# A bola afasta os fios também na saída do funil. A correção vale
+	# nas duas bordas da costura e não libera os ganchos presos ao aro.
+	var center := to_local(p)
 	for n: NetCloth in panels:
+		if center.length_squared() < 0.49:
+			for k in n.P.size():
+				if n.pin[k]:
+					continue
+				var d := n.P[k] - center
+				if d.length_squared() < 0.123 * 0.123:
+					var axis := d.normalized() if d.length_squared() > 0.000001 else Vector3(n.H[k].x, 0, n.H[k].z).normalized()
+					var fix := axis * 0.123 - d
+					n.P[k] += fix
+					n.Q[k] += fix * 0.78
 		n._draw_mesh()
 
 

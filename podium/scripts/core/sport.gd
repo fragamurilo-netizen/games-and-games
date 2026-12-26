@@ -18,6 +18,7 @@ var game_plan := 0.0               # -1 e +1 são as duas escolhas de técnica d
 var dif := 1                       # 0 fácil, 1 normal, 2 difícil
 var rng := RandomNumberGenerator.new()
 var cam: TvCam
+var crowd_event := Vector4(0, -1, 0, 0)
 var hud: Hud
 var ath: Array[Athlete] = []
 var phase := "intro"               # intro, play, fim
@@ -43,6 +44,8 @@ var destaque_cam := false              # o jogador passou pelos atletas: a câme
 
 
 func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
+	if draw_anim:
+		RenderingServer.global_shader_parameter_set("crowd_event", crowd_event)
 	ev = p_ev
 	people = p_people
 	hud = p_hud
@@ -225,6 +228,11 @@ func step(dt: float) -> void:
 	elif phase == "fim":
 		_after(dt)
 	hype = move_toward(hype, hype_base, dt * 0.16)
+	if draw_anim and crowd_event.y >= 0.0:
+		crowd_event.y += dt
+		if crowd_event.y > 3.0:
+			crowd_event = Vector4(0, -1, 0, 0)
+		RenderingServer.global_shader_parameter_set("crowd_event", crowd_event)
 	Stage.hype(clampf(hype, 0, 1))
 	Sfx.crowd(0.35 + 0.65 * clampf(hype, 0, 1))
 	Sfx.prova(self, dt)
@@ -281,7 +289,15 @@ func after(sec: float, f: Callable) -> void:
 	_timers.append([sec, f])
 
 
+func crowd_reaction(point: Vector3, strength: float) -> void:
+	if not draw_anim or (crowd_event.y < 0.46 and crowd_event.w > strength):
+		return
+	crowd_event = Vector4(point.x, 0, point.z, clampf(strength, 0, 1))
+
+
 func cheer(v := 0.8) -> void:
+	if v >= 0.50 and cam != null:
+		crowd_reaction(cam.at, v)
 	if v >= 1.0:
 		Ctl.rumble(0.5, 0.35, 0.45)
 	hype = maxf(hype, v)

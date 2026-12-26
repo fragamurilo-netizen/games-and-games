@@ -240,7 +240,7 @@ static func preview_kit(a: Athlete, kind: String) -> void:
 	match kind:
 		"beisebol", "cricket", "arbitro":
 			helmet(a, "bone", c.darkened(0.16))
-		"ciclismo": helmet(a, "bike", c)
+		"ciclismo": helmet(a, "integral" if a.kit.get("street_style", 0) == 4 else "bike", c)
 		"hipismo": helmet(a, "hipismo", Color("#15151c"))
 		"skate": helmet(a, "skate", c)
 		"esgrima": helmet(a, "esgrima")
@@ -359,17 +359,44 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 				for k: float in [-1.0, 1.0]:
 					b.ball(o + Vector3(k * r * 0.98, -r * 0.62, r * 0.10), r * 0.52, 12, Vector3(0.22, 0.85, 0.85))
 		"integral":
-			b.color(c, 0.3)
+			# A viseira parte da sobrancelha e o arco inferior contorna o
+			# maxilar. A abertura fica na altura dos olhos deste atleta.
+			var eyes := float(a.body["L"]["eye_y"]) - hd.y
+			r = crown.x
+			o = Vector3(0, eyes + r * 0.42, crown.z)
+			var edge := Color("#191e29")
+			b.color(c, 0.34)
 			var pr: Array = []
-			for i in 11:
-				var t := deg_to_rad(lerpf(-42, 90, i / 10.0))
-				pr.append([cos(t) * r * 1.2, sin(t) * r * 1.2])
-			b.lathe(o + Vector3(0, r * 0.02, -r * 0.16), pr, 22, Vector3(0.9, 1.0, 1.02))
-			b.tube([o + Vector3(-r * 1.0, -r * 0.55, r * 0.05), o + Vector3(-r * 0.72, -r * 0.92, r * 1.05), o + Vector3(0, -r * 0.98, r * 1.5), o + Vector3(r * 0.72, -r * 0.92, r * 1.05), o + Vector3(r * 1.0, -r * 0.55, r * 0.05)], r * 0.24, 8)
-			b.color(c.darkened(0.45), 0.4)
-			b.box(o + Vector3(0, r * 0.92, r * 1.05), Vector3(r * 1.35, r * 0.08, r * 1.0), Basis(Vector3.RIGHT, -0.12))
-			b.color(Color("#141820"), 0.12)
-			b.ball(o + Vector3(0, r * 0.02, r * 0.55), r * 0.86, 14, Vector3(0.95, 0.42, 0.72))
+			for i in 13:
+				var t := deg_to_rad(lerpf(-16, 90, i / 12.0))
+				pr.append([cos(t) * r * 1.26, sin(t) * r * 1.26])
+			b.at(Transform3D(Basis(Vector3.RIGHT, -0.135), o))
+			b.lathe(Vector3.ZERO, pr, 36, Vector3(0.97, 0.98, 1.20))
+			b.at(Transform3D.IDENTITY)
+			b.color(edge, 0.54)
+			_brim(b, o, r, 0.072)
+			# Reforços laterais do casco, acolchoamento e pino da aba.
+			for side: float in [-1.0, 1.0]:
+				b.color(c, 0.34)
+				b.ball(o + Vector3(side * 0.94, -0.48, -0.10) * r, r, 14, Vector3(0.27, 0.76, 0.74))
+				b.color(edge, 0.60)
+				b.ball(o + Vector3(side * 0.918, -0.54, 0.29) * r, r, 12, Vector3(0.215, 0.568, 0.49))
+				b.rivet(o + Vector3(side * 1.14, -0.12, 0.51) * r, Vector3(side, 0, 0), 0.007)
+			var bar: Array = []
+			var seam: Array = []
+			for j in 17:
+				var t := (float(j) / 16.0 - 0.5) * PI
+				var p := Vector3(0.985 * sin(t), -0.71 - 0.76 * cos(t), 0.29 + 1.39 * cos(t))
+				bar.append(o + p * r)
+				seam.append(o + (p + Vector3(0, 0.17, 0.025)) * r)
+			b.color(c, 0.36)
+			b.tube(bar, r * 0.209, 10)
+			b.color(edge, 0.64)
+			b.tube(seam, r * 0.062, 7)
+			b.rbox(o + Vector3(0, -1.47, 1.86) * r, Vector3(0.64, 0.32, 0.095) * r, 0.006)
+			b.color(c.lightened(0.15), 0.42)
+			for vent in range(-2, 3):
+				b.box(o + Vector3(vent * 0.107, -1.47, 1.91) * r, Vector3(0.027, 0.208, 0.021) * r)
 		"boxe":
 			b.color(c, 0.45)
 			b.ball(o + Vector3(0, r * 0.16, -r * 0.30), r * 1.20, 20, Vector3(0.86, 0.98, 0.98))
@@ -850,7 +877,7 @@ static func _ball_node(key: String, tipo: int, c1: Color, c2: Color, c3: Color, 
 		var sm := SphereMesh.new()
 		sm.radius = 1.0
 		sm.height = 2.0
-		sm.radial_segments = (64 if R > 0.05 else 40) if Stage.quality >= 2 else (48 if R > 0.05 else 28)
+		sm.radial_segments = (112 if R > 0.05 else 84) if Stage.quality >= 2 else (48 if R > 0.05 else 28)
 		sm.rings = sm.radial_segments / 2
 		# a esfera vira malha com a escala da bola já aplicada (as ovais não são redondas)
 		var arr := sm.get_mesh_arrays()
@@ -876,6 +903,8 @@ static func _ball_node(key: String, tipo: int, c1: Color, c2: Color, c3: Color, 
 		_ball_mesh[mk] = am
 	var mi := MeshInstance3D.new()
 	mi.mesh = _ball_mesh[mk]
+	if key == "tenis":
+		preload("res://scripts/venue/ball_felt.gd").attach(mi,R)
 	return mi
 
 

@@ -246,6 +246,8 @@ instance uniform vec4 dobra : instance_index(8) = vec4(0.0);    // cotovelo esqu
 instance uniform vec4 forca : instance_index(9) = vec4(0.0);    // pé esticado esquerdo e direito, coxa à frente esquerda e direita
 instance uniform vec4 impulso : instance_index(10) = vec4(0.0); // + fecha, − estende (mesma ordem de dobra)
 instance uniform vec4 carga : instance_index(11) = vec4(0.0); // elevação dos braços, esforço geral
+instance uniform vec4 inercia_corpo : instance_index(12) = vec4(0.0); // tronco xy, bacia xy, em metros
+uniform vec2 apoio_muscular = vec2(0.0);
 uniform vec4 volume = vec4(1.0);             // braço, quadríceps, posteriores e panturrilha
 uniform vec3 eixo_braco = vec3(0.0);        // z do osso no ombro, cotovelo e punho, a partir do pescoço
 uniform vec3 eixo_perna = vec3(0.0);        // no quadril, joelho e tornozelo
@@ -322,6 +324,14 @@ void vertex() {
 #endif
 	tensa = musculo(CUSTOM0, CUSTOM1);
 	VERTEX += NORMAL * (tensa * massa);
+	// Deslocamento comum, de poucos milímetros, ancorado à anatomia em
+	// repouso. Tecido e pele seguem o mesmo vetor, sem inflar a superfície.
+	if (massa > 0.0 && CUSTOM0.w < 0.2 && CUSTOM0.z < 0.6 && abs(CUSTOM1.w) < 0.10) {
+		float fade = (1.0 - smoothstep(0.10, 0.60, CUSTOM0.z)) * (1.0 - smoothstep(0.0, 0.20, CUSTOM0.w));
+		float upper = gomo(CUSTOM1.z, 0.67, 0.214) * apoio_muscular.x;
+		float lower = gomo(CUSTOM1.z, 0.085, 0.197) * apoio_muscular.y;
+		VERTEX.xy += fade * (inercia_corpo.xy * upper + inercia_corpo.zw * lower);
+	}
 #ifdef CLOTH
 	// A curva dos cotovelos e joelhos ocupa espaço na face externa.
 	// O reforço faz parte da roupa mesmo com a simulação distante.
@@ -343,6 +353,8 @@ void vertex() {
 	VERTEX += NORMAL * spare;
 	// a barra da camisa e a saia ficam por fora do calção: um tiquinho mais perto da câmera
 	float over = UV2.y * (UV2.x > 1.5 ? 1.0 : (UV2.x < 0.5 ? smoothstep(0.30, 0.10, CUSTOM1.z) * step(CUSTOM0.z, 0.5) : 0.0));
+	// Pontas e nó da faixa do quimono acompanham o relevo da aba.
+	if (UV2.x < -0.5) { over = 1.12; }
 	if (over > 0.0) {
 		vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 		vp.xyz *= 1.0 - mix(0.035, 0.030, cloth_on) * over / max(length(vp.xyz), 0.5);

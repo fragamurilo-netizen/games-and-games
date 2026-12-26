@@ -7,6 +7,31 @@ extends RefCounted
 ## Outras chaves de `over` para gramado: "cel" (tamanho da touceira), "corte" (0 faixas, 1 xadrez, 2 liso),
 ## "gasto" (lista de Vector4 x, z, raio x, raio z com as áreas gastas).
 
+const MOWING := ["Por partida", "Transversal", "Xadrez", "Diagonal", "Losangos", "Longitudinal", "Natural"]
+static var mowing := 0
+
+# Padrão, eixo, escala do corte, altura em mm, arrasto e restituição.
+const PITCHES := [
+	[0, Vector2(0,1), 1.00, 28, 0.42, 1.00, "#46602f","#546f38"],
+	[1, Vector2(0,1), 1.12, 25, 0.39, 1.03, "#345c32","#4b753e"],
+	[0, Vector2(0.7071,0.7071), 1.20, 23, 0.365, 1.05, "#356331","#4b793d"],
+	[1, Vector2(0.7071,0.7071), 1.10, 27, 0.41, 1.01, "#335c35","#4d723d"],
+	[0, Vector2(1,0), 0.91, 30, 0.45, 0.97, "#486432","#57733e"],
+	[2, Vector2(1,0), 1.00, 34, 0.49, 0.93, "#475c29","#4b6f37"],
+]
+
+
+static func pitch(seed_id: int) -> Array:
+	return PITCHES[posmod(seed_id,PITCHES.size()) if mowing == 0 else clampi(mowing-1,0,PITCHES.size()-1)]
+
+
+static func cut_options(seed_id: int, over: Dictionary) -> Dictionary:
+	var v := pitch(seed_id)
+	var o := over.duplicate()
+	o.merge({"corte":v[0],"dir":v[1],"scale":v[2],"alt":v[3]*0.001,"col":Color(v[6]),"col2":Color(v[7])})
+	return o
+
+
 const LAWN := 0.028                # altura do gramado de jogo
 const KEYS := ["kind", "col", "col2", "scale", "dir", "corte", "alt", "cel", "gasto", "gasto_n", "furo"]
 

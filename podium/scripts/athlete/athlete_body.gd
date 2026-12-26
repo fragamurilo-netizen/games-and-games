@@ -19,6 +19,8 @@ const HAIRS := {
 }
 # penteados em fitas de fios (HairCards); os de HAIRS que não estão aqui são os cartões do MakeHuman
 const FIOS := {
+	"moicano":"escovado", "cortina":"franjinha", "mullet":"medio", "repicado":"chanel", "surf":"longo",
+	"crespo_fade":"afro", "halo":"afro", "nago_longo":"nago", "rabos_duplos":"rabo", "trancas_duplas":"tranca", "coques_duplos":"coque",
 	"curto1": "curto", "curto2": "social", "curto3": "franjinha", "curto4": "curto", "baguncado": "medio", "topete": "escovado", "ondulado": "medio",
 	"degrade": "social", "pixie": "medio", "bob_ondas": "chanel", "crespo_alto": "afro", "crespo_curto": "afro",
 	"cacheado": "cacheado", "rabo": "rabo", "rabo_alto": "rabo_alto", "tranca": "tranca", "tranca2": "tranca", "coque": "coque", "coque2": "coque_baixo",
@@ -27,7 +29,7 @@ const FIOS := {
 # cabelo cortado rente, fio por fio sobre o couro (Strands): comprimento em metros
 const CUTS := {"raspado": 0.0022, "maquina": 0.0075}
 # nos cortes curtos em fios, os lados e a nuca são de máquina: os mesmos fios, por baixo das fitas do topo
-const SIDES := {"curto1": 0.0058, "curto2": 0.0070, "curto3": 0.0085, "curto4": 0.0035, "topete": 0.0045, "degrade": 0.0055}
+const SIDES := {"moicano":0.003, "cortina":0.008, "crespo_fade":0.0035, "curto1": 0.0058, "curto2": 0.0070, "curto3": 0.0085, "curto4": 0.0035, "topete": 0.0045, "degrade": 0.0055}
 
 static var _topo: Dictionary = {}
 static var _lods: Dictionary = {}
@@ -674,7 +676,11 @@ static func _proxy(P: PackedVector3Array, J: Dictionary, cd: Dictionary, color: 
 		cu[r * 4] = p.y
 	if "sobrancelha" in mat:                # fica logo acima da pele, não enterrada nela
 		for r in n:
-			pos[r] += Vector3(signf(pos[r].x) * 0.0010, 0.0010, 0.0042)
+			pos[r] += Vector3(signf(pos[r].x) * 0.0010, 0.0010, 0.0032)
+			# Distância à linha média em frações da distância entre os olhos.
+			# A textura rareia por dentro, inclusive em órbitas próximas.
+			cu[r * 4 + 1] = pos[r].x / maxf(0.02, absf((J["l-eye"] as Vector3).x))
+			cu[r * 4 + 2] = 1.0
 	var idx := PackedInt32Array()
 	for t in range(0, tri.size(), 3):
 		if not parts.is_empty() and not part_of[pv[tri[t]]] in parts:
@@ -803,7 +809,12 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		for m: ShaderMaterial in kits:
 			m.set_shader_parameter("eixo_braco", ab)
 			m.set_shader_parameter("eixo_perna", ap)
+		# Peças de compressão diminuem o movimento secundário. Pele e tecido
+		# usam exatamente a mesma resposta, inclusive na borda de cada peça.
+		var ease := Vector2(float(spec.get("folga_cima", 0.0)), float(spec.get("folga_baixo", 0.0))).clampf(0.0, 1.0)
+		var support := (Vector2(0.66, 0.73) + ease * 0.26) * clampf(0.93 + 0.20 * soft - 0.10 * tone, 0.80, 1.0)
 		for m: ShaderMaterial in [skin] + kits:
+			m.set_shader_parameter("apoio_muscular", support)
 			m.set_shader_parameter("massa", mass)
 			m.set_shader_parameter("volume", shape.clampf(0.75, 1.25))
 	for kit in kits:
@@ -855,7 +866,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fur.set_shader_parameter("beard_col", beard_col)
 	skin.set_shader_parameter("beard_col", beard_col)
 	fur.set_shader_parameter("dens", clampf(float(spec.get("barba", 0.8)), 0.55, 1.0))
-	var coils: bool = hairn in ["afro", "crespo_curto", "crespo_alto", "cacheado"] or float(portrait.get("onda", 0.0)) > 0.72
+	var coils: bool = hairn in ["halo", "crespo_fade", "afro", "crespo_curto", "crespo_alto", "cacheado"] or float(portrait.get("onda", 0.0)) > 0.72
 	fur.set_shader_parameter("crespo", 1.0 if coils else 0.0)
 	skin.set_shader_parameter("shod", 1.0 if bool(spec.get("tenis", true)) else 0.0)
 	var fios := ShaderMaterial.new()
@@ -863,6 +874,9 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fios.set_shader_parameter("tex", texture("cartao_fios"))
 	fios.set_shader_parameter("hair_col", hair_col)
 	fios.set_shader_parameter("root_col", root_col)
+	var highlights := str(spec.get("luzes", ""))
+	if not highlights.is_empty():
+		fios.set_shader_parameter("accent", _c(highlights))
 	fios.set_shader_parameter("crespo", 1.0 if coils else 0.0)
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []

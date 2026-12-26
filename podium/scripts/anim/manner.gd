@@ -76,29 +76,32 @@ static func _x(p: Pose, b: int, a: float) -> void:
 ## Na captura de corrida a mão da frente fica na cintura. Em velocidade de
 ## pista, o cotovelo abre atrás e fecha à frente. O ponto alto coincide com
 ## a subida da coxa oposta no próprio clipe, inclusive no passo espelhado.
-func sprint(a: Athlete, speed: float) -> void:
-	var k := smoothstep(4.8, 8.6, speed) * 0.92
+func sprint(a: Athlete, speed: float, time := -1.0, mirrored := false) -> void:
+	if time < 0.0:
+		time = a.clip_t
+		mirrored = a.mirror
+	var k := smoothstep(3.5, 7.5, speed) * 0.94
 	if k <= 0.001:
 		return
 	var p := a.pose
-	var beat := TAU * (a.clip_t / Clips.length("corrida") - 0.52)
+	var beat := TAU * (time / Clips.length("corrida") - 0.52)
 	var chest := p.q[0] * p.q[1] * p.q[2]
 	for s in 2:
 		if a.held[s] or a.ik.has("mao_e" if s == 0 else "mao_d"):
 			continue
 		var sg := 1.0 if s == 0 else -1.0
-		var sign_phase := sg if a.mirror else -sg
+		var sign_phase := sg if mirrored else -sg
 		var drive := sign_phase * sin(beat)
 		var flex := sign_phase * sin(beat - 0.13)
 		var sh := Bn.OMBRO_E if s == 0 else Bn.OMBRO_D
-		var upper := deg_to_rad(-11.0 + 49.0 * drive)
-		var elbow := deg_to_rad(91.0 + 21.0 * flex)
+		var upper := deg_to_rad(-8.0 + 41.0 * drive)
+		var elbow := deg_to_rad(86.0 + 14.0 * flex)
 		# O braço passa por fora das costelas e a mão volta perto da linha
 		# do rosto, sem cruzar o peito. Punho acompanha o antebraço.
-		var lift := Quaternion(Vector3.BACK, sg * deg_to_rad(3.5 + 2.5 * drive) * k)
+		var lift := Quaternion(Vector3.BACK, sg * deg_to_rad(1.6 + 1.2 * drive) * k)
 		p.q[sh] = p.q[sh] * lift
-		var q := Quaternion(Vector3.BACK, sg * deg_to_rad(4.0)) * Quaternion(Vector3.RIGHT, -upper)
-		var fore := Quaternion(Vector3.RIGHT, -upper - elbow) * Quaternion(Vector3.BACK, -sg * (deg_to_rad(13.0 + 11.0 * drive) + arc * drive))
+		var q := Quaternion(Vector3.BACK, sg * deg_to_rad(6.5)) * Quaternion(Vector3.RIGHT, -upper)
+		var fore := Quaternion(Vector3.RIGHT, -upper - elbow) * Quaternion(Vector3.BACK, -sg * (deg_to_rad(12.0 + 6.0 * drive) + arc * drive * 0.68))
 		p.q[sh + 1] = p.q[sh + 1].slerp((chest * p.q[sh]).inverse() * q, k)
 		p.q[sh + 2] = p.q[sh + 2].slerp(q.inverse() * fore, k)
 		p.q[sh + 3] = p.q[sh + 3].slerp(Quaternion(Vector3.RIGHT, deg_to_rad(5.0)), k)
@@ -134,13 +137,42 @@ func _stride(a: Athlete, w: float) -> void:
 		p.q[i + 2] = (root * p.q[i] * p.q[i + 1]).inverse() * foot
 
 
+## O acervo mistura peitorais voltados para cima e inclinações muito
+## grandes da coluna. Na corrida, a caixa torácica acompanha a bacia.
+## Corrige a inclinação no espaço do atleta e preserva giro e balanço.
+func _balance(p: Pose, speed: float, w: float) -> void:
+	var stride := smoothstep(2.5, 8.0, speed)
+	var target := deg_to_rad(6.5 + 4.0 * stride) + lean * 0.45
+	var root := p.q[0]
+	var spine := root * p.q[1]
+	var axis := spine * Vector3.UP
+	var pitch := atan2(axis.z, axis.y)
+	var lower := clampf((target - pitch) * 0.69, -0.26, 0.32) * w
+	spine = Quaternion(Vector3.RIGHT, lower) * spine
+	p.q[1] = root.inverse() * spine
+	var chest := spine * p.q[2]
+	axis = chest * Vector3.UP
+	pitch = atan2(axis.z, axis.y)
+	var upper := clampf((target - pitch) * 0.84, -0.37, 0.62) * w
+	chest = Quaternion(Vector3.RIGHT, upper) * chest
+	p.q[2] = spine.inverse() * chest
+	# Olhar à frente, sem torcer o pescoço para compensar uma curvatura
+	# extrema da captura. O alvo explícito da modalidade vem depois.
+	var neck := chest * p.q[3]
+	axis = neck * Vector3.UP
+	var head := clampf(-atan2(axis.z, axis.y), -0.27, 0.27) * w * 0.72
+	p.q[3] = chest.inverse() * Quaternion(Vector3.RIGHT, head) * neck
+
+
 ## on: se o movimento de agora aceita o jeito (corrida, caminhada, espera); arms: quanto os braços estão livres;
 ## run: velocidade (m/s); tired, pant: 0 a 1.
 func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 	if not _set and not a.info.is_empty():
 		read(a.info, a.spec)
 	_w = move_toward(_w, 1.0 if on else 0.0, dt * 3.5)
-	if _w <= 0.0:
+	# Durante a queda a simulação assume os braços e o apoio das mãos.
+	# Reaplicar o balanço da corrida sobre essas rotações pode inverter o ombro.
+	if _w <= 0.0 or a.mode == 4 or not a._rise.is_empty():
 		return
 	var p := a.pose
 	var w := smoothstep(0.0, 1.0, _w)
@@ -163,6 +195,13 @@ func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 	var b := sin(_br * TAU) * (0.25 + air) * (0.35 + 0.65 * still) * w
 	_x(p, Bn.PEITO, deg_to_rad(-2.4) * b)
 	_x(p, Bn.PESCOCO, deg_to_rad(1.8) * b)
+	var running := 0.0
+	if on and not a.root_motion and arms > 0.0:
+		running = smoothstep(1.7, 3.6, run) * w * arms
+		if a.mode == 3:
+			running *= smoothstep(0.15, 0.9, a._dv.y / maxf(0.1, a._dv.length()))
+		if running > 0.001:
+			_balance(p, run, running * (1.0 - 0.2 * c))
 	for s in 2:
 		var sg := 1.0 if s == 0 else -1.0
 		var sh: int = Bn.OMBRO_E if s == 0 else Bn.OMBRO_D
@@ -173,6 +212,6 @@ func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 		var up: int = sh + 1
 		var wrist := arc * k * sg * (1.0 - still)
 		p.q[up + 2] = p.q[up + 2] * Quaternion(Vector3.UP, wrist)
-		var g := 1.0 + (swing + uneven * sg - 1.0) * k - 0.14 * c * arms
-		p.q[up] = Quaternion(Vector3.BACK, sg * (wide * k + deg_to_rad(4.0) * c * arms)) * Quaternion.IDENTITY.slerp(p.q[up], g)
+		var g := 1.0 + (swing + uneven * sg - 1.0) * k * (1.0 - 0.48 * running) - 0.14 * c * arms
+		p.q[up] = Quaternion(Vector3.BACK, sg * (wide * k + deg_to_rad(2.4) * running + deg_to_rad(4.0) * c * arms)) * Quaternion.IDENTITY.slerp(p.q[up], g)
 		p.q[up + 1] = Quaternion.IDENTITY.slerp(p.q[up + 1], 1.0 + (bend - 1.0) * k - 0.10 * c * arms)

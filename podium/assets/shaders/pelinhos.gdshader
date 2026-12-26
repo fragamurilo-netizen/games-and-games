@@ -5,7 +5,10 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_d
 uniform float cheia = 1.55;           // quanto a sobrancelha é fechada
 #include "rosto.gdshaderinc"
 
+varying vec2 brow;
+
 void vertex() {
+	brow = CUSTOM0.yz;
 	rosto(VERTEX, NORMAL, TANGENT, CUSTOM2);
 }
 
@@ -19,7 +22,11 @@ void fragment() {
 	// O tom segue os pelos da textura. A borda rareia sem virar
 	// uma faixa sólida sobre a pálpebra ou a sobrancelha.
 	float fibre = mix(0.86, 1.07, smoothstep(0.12, 0.78, t.a));
-	ALPHA = 0.97 * (1.0 - exp(-t.a * cheia * fibre * 2.4));
+	float mask = mix(1.0, smoothstep(0.14, 0.41, abs(brow.x)), brow.y);
+	// Os pelos nascem mais verticais junto ao nariz e deitam na cauda.
+	float phase = UV.x * 49.0 + UV.y * mix(4.0, 26.0, smoothstep(0.3, 1.5, abs(brow.x)));
+	float fine = (1.0 - smoothstep(0.11, 0.53, fwidth(phase))) * sin(TAU * phase);
+	ALPHA = 0.97 * mask * (1.0 - exp(-t.a * cheia * fibre * (1.95 + 0.42 * fine)));
 	ROUGHNESS = 0.8;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;

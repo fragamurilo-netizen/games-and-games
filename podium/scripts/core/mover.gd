@@ -83,6 +83,11 @@ var _ph := randf()
 var _yv := 0.0                     # giro do corpo (rad/s)
 var _fall_t := -1.0                # queda em curso (body_fall)
 var _fall_len := 1.8
+var _fall_pose := PackedVector3Array()
+var _fall_delay := 0.0
+var _impact_t := -1.0
+var _impact := Vector3.ZERO
+var _load := Vector3.ZERO
 var _fall_push := Vector3.ZERO
 var _still := 1.0                  # tempo parado
 ## Para onde os olhos vão (Vector3 no mundo). Sem isso, a cabeça segue o contato da ação ou o ponto de `face`.
@@ -134,21 +139,47 @@ func act(kk: Array, from := 0.0, end := -1.0, contact: Variant = null, ct_time :
 	clip_t = 0.0
 
 
+## Contato sem queda. Impulso em m/s no mundo, altura relativa do golpe.
+## A perna recebe a carga e o tronco reage. Não altera o controle de jogo.
+func contact(push: Vector3, high := 0.63, spin := 0.0) -> void:
+	if not push.is_finite() or push.length_squared() < 0.001 or a.fallen():
+		return
+	var k := clampf(push.length() / (2.2 * float(_fit.balance)), 0.0, 1.1)
+	a.shove(push, k, clampf(high, 0.0, 1.0), clampf(spin, -1.0, 1.0))
+	var local := Basis(Vector3.UP, -yaw) * push.normalized()
+	_impact = Vector3(local.x * 0.052, -lerpf(0.100, 0.048, clampf(high, 0.0, 1.0)), local.z * 0.040) * k
+	_impact_t = 0.0
+
+
 ## Só a imagem: durante a ação ou o atordoamento em curso o corpo cai com física, empurrado para push (m/s, mundo),
 ## fica no chão e levanta a tempo. total: segundos entre cair e estar de pé. Não muda onde o jogador está nem o que pode fazer.
 func body_fall(push: Vector3, total := 1.8) -> void:
 	_fall_t = 0.0
-	_fall_len = total
+	_fall_len = maxf(total, 0.20)
 	_fall_push = push
+	# Nos primeiros instantes o pé ainda segura o corpo. Guarda a pose
+	# para a simulação herdar a velocidade dos membros na perda de apoio.
+	_fall_delay = minf(0.083, _fall_len * 0.10) if not air() and not a.fallen() else 0.0
+	_fall_pose.clear()
+	if _fall_delay > 0.0:
+		_fall_pose = a.fk(a.pose.hip * a.hip_h, a.pose.q[0])["P"]
+		var side := (Basis(Vector3.UP, -yaw) * push).x
+		contact(push, 0.35, clampf(-0.26 * side, -0.48, 0.48))
 
 
 ## Um passo da queda. Devolve true enquanto o corpo está por conta dela.
 func _falling(dt: float) -> bool:
 	if _fall_t < 0.0:
 		return false
-	if _fall_t == 0.0:
-		a.tumble(_fall_push)
+	var elapsed := _fall_t
 	_fall_t += dt
+	if _fall_t < _fall_delay:
+		return false
+	if elapsed < _fall_delay or elapsed == 0.0:
+		a.tumble(_fall_push, 1.0, _fall_pose, elapsed)
+		_fall_pose.clear()
+		_impact_t = -1.0
+		_load = Vector3.ZERO
 	var up := minf(1.15, _fall_len * 0.55)
 	# precisou andar antes da hora: levanta já
 	if _fall_t > 0.7 and v.length() > 1.2:
@@ -214,9 +245,11 @@ func step(dt: float, anim := true) -> void:
 	_air_y = maxf(_air_y, y) if y > 0.02 else 0.0
 	if _land_t >= 0.0:
 		_land_t += dt
-		var lt := _land_t / 0.42
-		_dip = -_land_d * sin(PI * minf(lt, 1.0)) * (1.0 - 0.35 * lt) if lt < 1.0 else 0.0
-		if lt >= 1.0:
+		# A primeira compressão é mais rápida que a extensão. A volta
+		# amortece até velocidade zero, em vez de cortar a senoide no fim.
+		var lt := _land_t / (0.082 + _land_d * 0.22)
+		_dip = -_land_d * lt * exp(1.0 - lt) * (1.0 - smoothstep(0.20, 0.52, _land_t))
+		if _land_t >= 0.52:
 			_land_t = -1.0
 	elif _j0 < 0.0 or y > 0.02:
 		_dip = move_toward(_dip, 0.0, dt * 0.6)
@@ -278,7 +311,16 @@ func step(dt: float, anim := true) -> void:
 		a.look = w
 	if not anim:
 		_fall_t = -1.0
+		_impact_t = -1.0
+		_load = Vector3.ZERO
 		return
+	if _impact_t >= 0.0:
+		_impact_t += dt
+		var compression := _impact_t / 0.091
+		_load = _impact * compression * compression * exp(2.0 - 2.0 * compression)
+		if _impact_t > 0.54:
+			_impact_t = -1.0
+			_load = Vector3.ZERO
 	if _falling(dt):
 		pass
 	elif k >= 0.0:
@@ -291,7 +333,7 @@ func step(dt: float, anim := true) -> void:
 		# corrida, freada, curva e passo de lado saem do movimento gravado; quem anda devagar mantém os braços da espera
 		a.guard = _prepare(dt)
 		a.guard_w = (0.85 if stance in ["marca", "goleiro", "rede"] else 0.5) * (1.0 - smoothstep(1.2, 4.2, sp)) if not running else 0.0
-		a.crouch = {"baixa": 0.08, "marca": 0.05, "goleiro": 0.05}.get(stance, 0.0) * (1.0 - smoothstep(1.5, 4.5, sp)) - minf(_dip, 0.0)
+		a.crouch = {"baixa": 0.08, "marca": 0.05, "goleiro": 0.05}.get(stance, 0.0) * (1.0 - smoothstep(1.5, 4.5, sp)) - minf(_dip + _load.y, 0.0)
 		a.drive(v, want, _yv)
 	else:
 		var r := _prepare(dt)
@@ -337,9 +379,13 @@ func _moving(sp: float, dt: float) -> bool:
 
 ## Desce o quadril da marionete (os pés ficam no chão e os joelhos dobram).
 func _sink(r: Dictionary) -> void:
-	if absf(_dip) > 0.002 and r.has("hip") and y <= 0.02:
-		r["hip"] = (r["hip"] as Vector3) + Vector3(0, _dip, 0)
-		r["spine"] = (r.get("spine", Vector3.ZERO) as Vector3) + Vector3(-_dip * 90.0, 0, 0)
+	if (absf(_dip) > 0.002 or _impact_t >= 0.0) and r.has("hip") and y <= 0.02:
+		# Pés e alvos de contato permanecem no lugar. A bacia recua para
+		# distribuir o impacto pela cadeia do quadril, joelhos e tornozelos.
+		var settle := _dip + _load.y
+		r["hip"] = (r["hip"] as Vector3) + _load + Vector3(0, _dip, 0.32 * settle)
+		r["spine"] = (r.get("spine", Vector3.ZERO) as Vector3) + Vector3(-settle * 83.0, 0, 0)
+		r["head"] = (r.get("head", Vector3.ZERO) as Vector3) + Vector3(settle * 38.0, 0, 0)
 
 
 func _scale(r: Dictionary) -> void:

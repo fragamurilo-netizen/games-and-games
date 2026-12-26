@@ -4,11 +4,28 @@ extends FieldEvent
 ## a rampa lança e a aterrissagem precisa estar alinhada. Notas de 0 a 100.
 ## Street: 2 voltas (vale a melhor) mais 3 manobras (valem as 2 melhores). Park: 3 voltas. BMX: 2 voltas.
 
-const STANCE := {"hip": Vector3(0, 0.86, 0), "rot": Vector3(0, 82, 0), "spine": Vector3(16, -22, 0), "head": Vector3(-6, -46, 0), "hl": Vector3(0.22, 1.08, 0.52), "hr": Vector3(-0.22, 1.12, -0.50),
-	"fl": Vector3(0.0, 0.19, 0.24), "fr": Vector3(0.0, 0.19, -0.27), "flf": Vector3(0.95, 0, 0.35), "frf": Vector3(1, 0, 0.0), "flp": Vector3(0.9, 0.2, 0.5), "frp": Vector3(0.9, 0.2, -0.3)}
+## A +82 graus sobre a tábua, o quadril direito fica na frente (+Z).
+const STANCE := {"hip": Vector3(0, 0.86, 0), "rot": Vector3(0, 82, 0), "spine": Vector3(16, -22, 0), "head": Vector3(-6, -46, 0), "hr": Vector3(0.22, 1.08, 0.52), "hl": Vector3(-0.22, 1.12, -0.50),
+	"fr": Vector3(0.0, 0.19, 0.24), "fl": Vector3(0.0, 0.19, -0.27), "frf": Vector3(0.95, 0, 0.35), "flf": Vector3(1, 0, 0.0), "frp": Vector3(0.9, 0.2, 0.5), "flp": Vector3(0.9, 0.2, -0.3)}
 const FLIPS := {"": ["Kickflip", 6.0, 0.42], "l": ["Heelflip", 6.5, 0.42], "r": ["Pop shove-it", 5.0, 0.38], "u": ["Hardflip", 8.5, 0.52], "d": ["360 flip", 10.0, 0.58]}
 const GRABS := {"": "Indy", "l": "Melon", "r": "Mute", "u": "Nosegrab", "d": "Stalefish"}
 const B_FLIPS := {"": ["Tailwhip", 9.0, 0.62], "l": ["Barspin", 6.0, 0.45], "r": ["Decade", 9.5, 0.7], "u": ["Frontflip", 13.0, 0.95], "d": ["Backflip", 11.0, 0.9]}
+# Nome, valor, tempo, voltas em torno do eixo vertical e do eixo longo.
+const TECH := {
+	"": ["Double kickflip",12.0,0.70,0.0,2.0],
+	"l": ["Inward heelflip",10.0,0.57,0.5,-1.0],
+	"r": ["Varial kickflip",8.0,0.50,-0.5,1.0],
+	"u": ["Laser flip",13.5,0.66,-1.0,-1.0],
+	"d": ["360 shove-it",8.0,0.50,1.0,0.0],
+}
+const EXT_GRABS := {"":"Benihana","u":"Japan","d":"Tailgrab","l":"Method","r":"Crail"}
+const HANDS := {
+	"Indy":["hl",Vector3(0.12,0.15,-0.02)], "Melon":["hr",Vector3(-0.12,0.15,0.02)],
+	"Mute":["hr",Vector3(0.12,0.15,0.10)], "Nosegrab":["hr",Vector3(0,0.20,0.40)],
+	"Stalefish":["hl",Vector3(-0.12,0.15,-0.12)], "Tailgrab":["hl",Vector3(0,0.19,-0.37)],
+	"Method":["hr",Vector3(-0.11,0.15,0.10)], "Crail":["hl",Vector3(0.04,0.17,0.35)],
+	"Benihana":["hl",Vector3(0.01,0.17,-0.36)], "Japan":["hr",Vector3(0.10,0.16,0.25)]
+}
 const B_GRABS := {"": "No-hander", "l": "Can-can", "r": "Turndown", "u": "Superman", "d": "Tuck no-hander"}
 
 var tipo := "rua"
@@ -54,6 +71,11 @@ var spawn := Vector3.ZERO
 var crouch := 0.0
 var push_t := 0.0
 var lean := 0.0
+var compression := 0.0
+var rebound := 0.0
+var pop_buffer := 0.0
+var pop_key := ""
+var ride_side := 0.0
 var bound := Vector2(9, 20)
 var man := {}                      # manual (empinada): {t, bal, dr, dt}
 var bal := 0.0                     # equilíbrio no trilho
@@ -355,6 +377,10 @@ func _begin(i: int) -> void:
 	cb_h = 0.0
 	cb_err = 0.0
 	switch = false
+	compression = 0.0
+	rebound = 0.0
+	pop_buffer = 0.0
+	ride_side = 0.0
 	crouch = 0.0
 	charge = 0.0
 	best_trick = tipo == "rua" and i >= 2
@@ -432,6 +458,16 @@ func _ground(dt: float) -> void:
 	n = Terrain.normal(_h, p.x, p.z)
 	var sp := v.length()
 	var steer := 0.0 if stop else -Ctl.dir.x
+	# Curva pelo peso nos eixos. A velocidade limita o quanto dá para
+	# fechar sem escorregar. A transferência de lado leva alguns quadros.
+	var grip := 1.0 - 0.23*smoothstep(6.0,11.5,sp)
+	ride_side = move_toward(ride_side,steer,dt*(10.8 if bmx else 14.0)*grip)
+	steer = ride_side
+	if not bmx and Ctl.hit("x") and (charge>0.04 or Ctl.up("a")):
+		pop_buffer = 0.16
+		pop_key = _key()+("+" if Ctl.held("l") else "")
+	else:
+		pop_buffer = maxf(0.0,pop_buffer-dt)
 	var flat := n.y > 0.94
 	if not man.is_empty():
 		_manual(dt, sp, flat)
@@ -567,8 +603,11 @@ func _key() -> String:
 
 
 func _air(dt: float) -> void:
+	# Arco balístico com passo central, resistência maior com os braços abertos.
+	var drag := (0.002 if bmx else 0.0032) * (1.0 - 0.32*crouch)
+	v *= exp(-drag*v.length()*dt)
+	p += v * dt + Vector3.DOWN * 4.9 * dt*dt
 	v.y -= 9.8 * dt
-	p += v * dt
 	air_top = maxf(air_top, p.y)
 	crouch = lerpf(crouch, 0.55, 1.0 - exp(-dt * 8.0))
 	stick_time = maxf(0.0,stick_time-dt)
@@ -590,9 +629,13 @@ func _air(dt: float) -> void:
 	else:
 		spin_v = lerpf(spin_v, -Ctl.dir.x * (430.0 if not bmx else 360.0), 1.0 - exp(-dt * 9.0))
 	spin += spin_v * dt
-	if not clean_catch and flip.is_empty() and Ctl.hit("x"):
-		var f: Array = (B_FLIPS if bmx else FLIPS)[_key()]
-		flip = {"nome": f[0], "pts": f[1], "dur": float(f[2]), "t": 0.0, "k": _key()}
+	if not clean_catch and flip.is_empty() and (Ctl.hit("x") or pop_buffer>0.0):
+		var trick := pop_key if pop_buffer>0.0 else _key()+("+" if Ctl.held("l") and not bmx else "")
+		pop_buffer = 0.0
+		if not grab.is_empty():
+			_end_grab()
+		var f: Array = TECH[trick.trim_suffix("+")] if trick.ends_with("+") else (B_FLIPS if bmx else FLIPS)[trick]
+		flip = {"nome": f[0], "pts": f[1], "dur": float(f[2]), "t": 0.0, "k": trick}
 		Sfx.play("vento_passa", 0.4, 1.3)
 	if not flip.is_empty():
 		flip["t"] = float(flip["t"]) + dt
@@ -601,7 +644,8 @@ func _air(dt: float) -> void:
 			flip = {}
 	if not clean_catch and Ctl.held("y") and flip.is_empty():
 		if grab.is_empty():
-			grab = {"nome": (B_GRABS if bmx else GRABS)[_key()], "t": 0.0}
+			var options := B_GRABS if bmx else (EXT_GRABS if Ctl.held("l") else GRABS)
+			grab = {"nome": options[_key()], "t": 0.0}
 		grab["t"] = float(grab["t"]) + dt
 	elif not grab.is_empty():
 		_end_grab()
@@ -751,7 +795,8 @@ func _land() -> void:
 	Fx.at(dust, p)
 	if hit > 5.0:
 		cam.shake = 0.18
-	crouch = 1.0
+	rebound = minf(3.2,maxf(hit,0.0)*0.52)
+	crouch = maxf(crouch,lerpf(0.38,0.93,smoothstep(1.5,7.2,hit)))
 	# velocidade segue a rampa
 	var s := v.length()
 	v = v - n * v.dot(n)
@@ -891,8 +936,20 @@ func rival_mark(i: int) -> float:
 
 func _place(dt: float) -> void:
 	var a := A()
+	var step := minf(dt,1.0/30.0)
+	rebound -= (205.0*compression + 21.0*rebound)*step
+	compression = clampf(compression + rebound*step,0.0,0.116)
 	var k := 1.0 - exp(-dt * 16.0) if dt > 0.0 else 1.0
 	var tup := n
+	if mode=="chao" and n.y>0.45:
+		# O apoio na transição passa pelas rodas da frente e de trás.
+		var wheel := 0.49 if bmx else 0.185
+		var front := Vector3(sin(yaw),0,cos(yaw))
+		var ray := front*wheel
+		var dh := H(p.x+ray.x,p.z+ray.z)-H(p.x-ray.x,p.z-ray.z)
+		if absf(dh) < 2.8*wheel:
+			var slope := front*2.0*wheel+Vector3.UP*dh
+			tup = n.slide(slope.normalized()).normalized()
 	if mode == "ar":
 		tup = up.lerp(Vector3.UP if not vert else up, 0.04).normalized()
 		if vert:
@@ -914,6 +971,8 @@ func _place(dt: float) -> void:
 		fw = fw.lerp(hd, k).normalized() if fw.dot(hd) > -0.9 else hd
 	var f := (fw - up * fw.dot(up)).normalized()
 	var B := Basis(up.cross(f).normalized(), up, f).orthonormalized()
+	if switch and not bmx:
+		B = B * Basis(Vector3.UP,PI)
 	if spin != 0.0:
 		B = B * Basis(Vector3.UP, deg_to_rad(spin))
 	B = B * Basis(Vector3.BACK, lean * 0.16 * (1.0 if mode == "chao" else 0.0))
@@ -948,6 +1007,10 @@ func _place(dt: float) -> void:
 					bb = B * Basis(Vector3.UP, TAU * e)
 		else:
 			match kk:
+				"+","l+","r+","u+","d+":
+					var tech: Array = TECH[kk.trim_suffix("+")]
+					var angle := TAU * smoothstep(0.02,0.96,u)
+					bb = B * Basis(Vector3.UP,float(tech[3])*angle)*Basis(Vector3.BACK,float(tech[4])*angle)
 				"r": bb = B * Basis(Vector3.UP, PI * e)
 				"d": bb = B * Basis(Vector3.UP, TAU * e) * Basis(Vector3.BACK, TAU * e)
 				"u": bb = B * Basis(Vector3.UP, PI * e) * Basis(Vector3.BACK, TAU * e)
@@ -965,6 +1028,11 @@ func _place(dt: float) -> void:
 		var inc := 0.24 + 0.14 * float(man["bal"])
 		bb = bb * Basis(Vector3.RIGHT, -inc)
 		bp += up * sin(inc) * 0.21
+	if not bmx and not grab.is_empty():
+		var reach := smoothstep(0.0,0.22,float(grab.t))
+		var tilt := float({"Method":0.67,"Japan":-0.47,"Crail":-0.24}.get(grab.nome,0.0))
+		bb = bb * Basis(Vector3.BACK,tilt*reach)
+		bp += up * (0.08+0.14*absf(tilt))*reach
 	board.transform = Transform3D(bb, bp)
 	a.transform = Transform3D(rider, bp if bmx else p)
 	if not draw_anim:
@@ -983,55 +1051,78 @@ func _skate_pose(a: Athlete, _dt: float, hop: float) -> void:
 	r["hip"] = Vector3(-0.04, lerpf(0.88, 0.56, lo) + 0.10 * air + 0.06 * hop, 0)
 	r["spine"] = Vector3(lerpf(14, 42, lo), -22 + lean * 14.0, 0)
 	var arm := 0.18 * air + 0.10 * lean
-	r["hl"] = Vector3(0.24, lerpf(1.10, 0.86, lo) + arm + 0.16 * air, 0.56)
-	r["hr"] = Vector3(-0.20, lerpf(1.12, 0.94, lo) + arm + 0.18 * air, -0.56)
-	for q: String in ["hip", "hl", "hr"]:
+	var arc := sin(PI * clampf(mt / 0.78, 0, 1)) * air
+	r["hr"] = Vector3(0.16 + 0.13 * hop, lerpf(1.10, 0.86, lo) + arm + 0.26 * arc, 0.56 + 0.13 * arc)
+	r["hl"] = Vector3(-0.13 + 0.12 * arc, lerpf(1.12, 0.94, lo) + arm + 0.14 * air - 0.11 * hop, -0.56 - 0.18 * arc)
+	for q: String in ["hip", "hr", "hl"]:
 		r[q] = (r[q] as Vector3) * k
 	var lift := 0.24 * hop
 	# o pé fica onde a tábua está, inclinada ou não; no giro ele solta, chuta a borda e espera a tábua voltar
 	var rel := a.transform.affine_inverse() * board.transform
 	var on := 1.0 - smoothstep(0.0, 0.25, hop)
-	var fl0 := Vector3(0.0, 0.19 + lift + 0.05 * air, 0.23)
-	var fr0 := Vector3(0.0, 0.19 + lift, -0.27)
+	if not flip.is_empty() and fposmod(float(flip.t)/float(flip.dur),1.0)>0.50:
+		# A tábua é quase simétrica. Após um shove-it de meia volta os pés
+		# voltam na posição de contato oposta sobre a madeira.
+		if str(flip.k) in ["l+","r+","r","u"]:
+			rel.basis *= Basis(Vector3.UP,PI)
+	var front_foot := Vector3(0.0, 0.19 + lift + 0.05 * air, 0.23)
+	var back_foot := Vector3(0.0, 0.19 + lift, -0.27)
 	if hop > 0.0 and not flip.is_empty():
 		var u := float(flip["t"]) / float(flip["dur"])
 		var kick := sin(PI * clampf(u / 0.45, 0.0, 1.0))
-		var sd: float = {"l": 1.0, "r": 0.0}.get(str(flip["k"]), -1.0)
-		fl0 += Vector3(0.20 * sd * kick, 0.04 * kick, 0.16 * kick)
-		fr0 += Vector3(-0.10 * sd * kick if str(flip["k"]) != "l" else 0.0, 0.05 * kick, 0.0)
-	r["fl"] = fl0.lerp(rel * Vector3(0, 0.19, 0.23), on)
-	r["fr"] = fr0.lerp(rel * Vector3(0, 0.19, -0.27), on)
+		var sd: float = {"l": 1.0, "l+":1.0, "u+":1.0, "r": 0.0, "d+":0.0}.get(str(flip["k"]), -1.0)
+		front_foot += Vector3(0.20 * sd * kick, 0.04 * kick, 0.16 * kick)
+		back_foot += Vector3(-0.10 * sd * kick if str(flip["k"]) != "l" else 0.0, 0.05 * kick, 0.0)
+	r["fr"] = front_foot.lerp(rel * Vector3(0, 0.19, 0.23), on)
+	r["fl"] = back_foot.lerp(rel * Vector3(0, 0.19, -0.27), on)
 	if not man.is_empty():
 		var mb := float(man["bal"])
 		r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.10, -0.13 - 0.05 * mb)
-		r["hl"] = Vector3(0.40, 1.22 + 0.12 * mb, 0.50) * k
-		r["hr"] = Vector3(-0.40, 1.22 - 0.12 * mb, -0.50) * k
+		r["hr"] = Vector3(0.40, 1.22 + 0.12 * mb, 0.50) * k
+		r["hl"] = Vector3(-0.40, 1.22 - 0.12 * mb, -0.50) * k
 	elif mode == "trilho":
-		r["hl"] = Vector3(0.30, 1.22 + 0.25 * bal, 0.62) * k
-		r["hr"] = Vector3(-0.30, 1.22 - 0.25 * bal, -0.62) * k
+		r["hr"] = Vector3(0.30, 1.22 + 0.25 * bal, 0.62) * k
+		r["hl"] = Vector3(-0.30, 1.22 - 0.25 * bal, -0.62) * k
 	if not grab.is_empty():
-		var g := {"Indy": ["hr", Vector3(0.12, 0.15, -0.02)], "Melon": ["hl", Vector3(-0.12, 0.15, 0.02)], "Mute": ["hl", Vector3(0.12, 0.15, 0.10)], "Nosegrab": ["hl", Vector3(0.0, 0.2, 0.40)], "Stalefish": ["hr", Vector3(-0.12, 0.15, -0.12)]}[grab["nome"]] as Array
-		r[g[0]] = g[1]
-		r["hip"] = Vector3(-0.04, 0.50, 0) * k
-		r["spine"] = Vector3(50, -20, 0)
+		var g: Array = HANDS[grab.nome]
+		var reach := smoothstep(0.0,0.20,float(grab.t))
+		r[g[0]] = (r[g[0]] as Vector3).lerp(rel * (g[1] as Vector3),reach)
+		r.hip = (r.hip as Vector3).lerp(Vector3(-0.04,0.57,0.0)*k,reach)
+		var twist := float({"Crail":-58.0,"Method":12.0,"Japan":-33.0}.get(grab.nome,-20.0))
+		r.spine = (r.spine as Vector3).lerp(Vector3(49,twist,lean*14.0),reach)
+		if grab.nome == "Benihana":
+			r.fl = (r.fl as Vector3).lerp(Vector3(-0.18,0.51,-0.83),reach)
+			r.hl = (r.hl as Vector3).lerp(Vector3(0.0,0.24,-0.30),reach)
+		elif grab.nome in ["Method","Japan"]:
+			r.hl = (r.hl as Vector3).lerp(Vector3(-0.34,1.34,-0.28)*k,reach)
 	elif push_t > 0.15 and mode == "chao" and lo < 0.3 and man.is_empty():
 		# remada: o pé de trás desce e empurra o chão
 		var c := fposmod(push_t * 1.25, 1.0)
-		var z := lerpf(0.30, -0.75, clampf(c / 0.5, 0, 1)) if c < 0.5 else lerpf(-0.75, 0.30, (c - 0.5) / 0.5)
-		var y := 0.09 + (0.0 if c < 0.45 else 0.26 * sin(PI * (c - 0.45) / 0.55))
+		# No apoio a sola acompanha a velocidade do chão. No retorno,
+		# o joelho se recolhe antes de o pé passar à frente do quadril.
+		var ground := minf(0.48,1.25*0.98/maxf(v.length(),0.1))
+		var lift_t := clampf((c-ground)/(1.0-ground),0.0,1.0)
+		var z := lerpf(0.31,-0.67,c/ground) if c<ground else lerpf(-0.67,0.31,smoothstep(0.0,1.0,lift_t))
+		var y := 0.094 + 0.23*sin(PI*lift_t)
 		r["rot"] = Vector3(8, 30, 0)
 		r["spine"] = Vector3(24, -14, 0)
 		r["head"] = Vector3(-14, -10, 0)
 		r["hip"] = Vector3(0.0, 0.80, 0.10) * k
-		r["fl"] = Vector3(0.0, 0.19, 0.20)
-		r["flf"] = Vector3(0.35, 0, 1)
-		r["flp"] = Vector3(0.2, 0.2, 1)
-		r["fr"] = Vector3(-0.21, y, z)
-		r["frf"] = Vector3(-0.1, -0.35 if z < -0.3 else 0.0, 1)
-		r["frp"] = Vector3(-0.1, 0.2, 1)
-		r["hl"] = Vector3(0.42, 1.0 + 0.1 * sin(TAU * c), 0.18) * k
-		r["hr"] = Vector3(-0.40, 1.0 - 0.1 * sin(TAU * c), 0.25) * k
-	a.set_rig(r, 0.16)
+		r["fr"] = Vector3(0.0, 0.19, 0.20)
+		r["frf"] = Vector3(0.35, 0, 1)
+		r["frp"] = Vector3(0.2, 0.2, 1)
+		r["fl"] = Vector3(0.23, y, z)
+		r["flf"] = Vector3(0.1, -0.35 if z < -0.3 else 0.0, 1)
+		r["flp"] = Vector3(0.18, 0.2, 1)
+		r["hr"] = Vector3(-0.34, 1.0 + 0.1 * sin(TAU * c), 0.34) * k
+		r["hl"] = Vector3(0.44, 1.0 - 0.1 * sin(TAU * c), -0.06) * k
+	r.hip += Vector3(lean*0.08,-compression,-compression*0.4)
+	r.spine += Vector3(compression*85.0, -clampf(spin_v*0.045,-16.0,16.0), -lean*10.0)
+	r.hl += Vector3(-lean*0.06, compression*1.2+lean*0.12,0.0)
+	r.hr += Vector3(-lean*0.06, compression*1.2-lean*0.12,0.0)
+	if switch:
+		r.head = Vector3(-7,54,0)
+	a.set_rig(r, 0.075 if mode=="ar" else 0.12)
 
 
 func _bike_pose(a: Athlete, dt: float, hop: float) -> void:
@@ -1048,7 +1139,7 @@ func _bike_pose(a: Athlete, dt: float, hop: float) -> void:
 	var r := Moves.bike(a, fakie, b, 1.0, 0.0)
 	var k := a.hip_h / 0.95
 	var lo := clampf(crouch, 0, 1)
-	r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.16 * lo * k, -0.10 * lo)
+	r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.16 * lo * k - compression, -0.10 * lo)
 	if hop > 0.0 and not str(flip["k"]) in ["u", "d"]:
 		# a bicicleta gira debaixo do corpo encolhido
 		r["fl"] = Vector3(0.16, 0.72, 0.05)
@@ -1119,7 +1210,7 @@ func _hud(h: Hud) -> void:
 	elif not man.is_empty():
 		h.hint("{up}{down} equilibra  ·  segure {b}  ·  {a} salta e continua a sequência", h.H - 52, 24)
 	elif mode == "ar":
-		h.hint("{left}{right} gira  ·  {x} manobra  ·  segure {y} agarra%s" % ("" if bmx else "  ·  {b} trilho"), h.H - 52, 24)
+		h.hint("{left}{right} gira  ·  {x} manobra  ·  segure {y} agarra%s" % ("" if bmx else "  ·  {l} técnica  {b} trilho"), h.H - 52, 24)
 	else:
 		h.hint("{left}{right} vira  ·  segure e solte {a} para saltar" + ("" if bmx else "  ·  {b} empina; no ar, encaixa no trilho"), h.H - 52, 24)
 	var e: Variant = bal if mode == "trilho" else (float(man["bal"]) if not man.is_empty() else null)

@@ -23,6 +23,8 @@ const SWING := {
 ## Cortes curtos, cachos e coques. O miolo fica preso ao couro e a
 ## superfície responde com três molas. Valores em N/kg/m, mm e arrasto.
 const SPRINGS := {
+	"coques_duplos": Vector3(1450, 12, 0.12), "cortina": Vector3(1670, 11, 0.15),
+	"moicano": Vector3(2450, 8, 0.12), "crespo_fade":Vector3(1630, 11, 0.14), "halo":Vector3(860, 18, 0.19),
 	"curto": Vector3(4700, 3, 0.09), "social": Vector3(4100, 4, 0.10),
 	"franjinha": Vector3(2450, 8, 0.14), "escovado": Vector3(2800, 7, 0.12),
 	"coque": Vector3(1900, 10, 0.08), "coque_baixo": Vector3(2250, 8, 0.08),
@@ -44,7 +46,9 @@ static func _springs(style: String, cut: String, pos: PackedVector3Array, cu: Pa
 		var d := (q - hd) / scale
 		var j := i * 4
 		var free := smoothstep(0.02, 0.93, cu[j + 1]) * lerpf(0.33, 1.0, cu[j + 2])
-		if bun:
+		if cut == "coques_duplos":
+			free = smoothstep(0.116, 0.177, d.y) * smoothstep(0.013, 0.052, absf(d.x))
+		elif bun:
 			free = smoothstep(0.093, 0.144, -d.z)
 		var side := clampf(1.0 + d.x / (0.04 if bun else 0.074), 0.0, 2.0)
 		var weight := 1.0 + roundf(free * 4000.0) + 0.49 * side
@@ -106,9 +110,9 @@ static func fade(spec: Dictionary) -> float:
 	var p: Dictionary = spec.get("retrato", {})
 	var k := float(p.get("degrade", 0.45))
 	match str(spec.get("cabelo", "")):
-		"degrade": return 1.0
+		"degrade", "moicano", "crespo_fade": return 1.0
 		"curto4", "topete", "maquina": return 0.52 + 0.42 * k
-		"curto1", "curto2", "curto3", "raspado": return 0.16 + 0.58 * k
+		"curto1", "curto2", "curto3", "raspado", "cortina": return 0.16 + 0.58 * k
 	return 0.0
 
 
@@ -150,7 +154,11 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 		var shift := root * (1.0 - smoothstep(0.0, 0.56, t))
 		# Separa as pontas de franja e as raízes junto à testa. Em cabelo
 		# preso o fio nasce estreito e abre antes da primeira curvatura.
-		if not coil:
+		if coil:
+			var tip := (pos[i + 1] - pos[i]) * (0.09 + 0.31 * smoothstep(0.69, 1.0, t))
+			pos[i] += tip
+			pos[i+1] -= tip
+		else:
 			var half := (pos[i + 1] - pos[i]) * 0.5
 			var narrow := (0.70 - 0.28 * k) * (1.0 - smoothstep(0.0, 0.19, t))
 			narrow += 0.55 * smoothstep(0.84, 1.0, t)
@@ -179,6 +187,12 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 				if cut == "tranca2":
 					delta.x += 0.037 * loose
 		elif bob or style == "medio" or style == "longo":
+			# A risca expõe apenas o couro. As fitas vizinhas se cruzam
+			# no topo, mesmo quando o volume eleva a raiz.
+			var bridge := crown * (1.0 - smoothstep(0.011, 0.042, absf(v.x)))
+			delta.x -= bridge * tanh(v.x * 220.0) * (0.009 + k * 0.009)
+			delta.x += bridge * 0.008 * sin(430.0 * k)
+			delta.y -= bridge * maxf(lift, 0.0) * 0.56
 			var strand := sin(86.0 * v.y + lock)
 			var roll := amp * (1.15 + strand)
 			delta.x += 0.8 * sweep * crown + lateral * free * roll
@@ -205,8 +219,154 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 			delta.z -= crest * (0.009 if quiff else 0.003) * fore
 			if style == "franjinha":
 				delta.y += fore * free * (0.006 * sin(lock) + 0.009 * part * lateral)
+		# As silhuetas partem da mesma implantação. Só as pontas livres
+		# se afastam do couro; a nuca e a testa têm caimentos distintos.
+		match cut:
+			"moicano":
+				var ridge := 1.0 - smoothstep(0.006, 0.044, absf(v.x - part * 0.006))
+				delta.y += free * crown * (ridge * (0.029 + 0.008 * size) - 0.014)
+				delta.x -= free * crown * (v.x * 0.24 + sweep * 0.62)
+				delta.z -= free * ridge * crown * 0.024
+			"cortina":
+				var front := smoothstep(0.021, 0.070, v.z)
+				var divide := tanh((v.x + 0.005 * part + 0.004 * sin(lock)) * 110.0)
+				var curtain := free * front
+				delta.x += 0.014 * divide * curtain
+				delta.y += (0.002 - 0.031 * absf(divide) + 0.008 * sin(lock + k * 6.0)) * curtain
+				delta.z += (0.011 + 0.004 * sin(PI * t)) * curtain
+			"mullet":
+				var back := 1.0 - smoothstep(-0.083, -0.022, v.z)
+				var ends := free * (1.0 - crown)
+				delta.y += ends * (0.052 - 0.119 * back + 0.009 * cos(lock + 12.0 * k))
+				delta.x -= 0.021 * lateral * ends * (1.0 - 0.61 * back)
+				delta.z -= ends * back * (0.012 + 0.009 * cos(7.0 * t + lock))
+			"repicado":
+				var ends := smoothstep(0.25, 0.97, t)
+				var fall := 1.0 - smoothstep(-0.085, 0.028, v.z)
+				delta.y += ends * (0.061 - 0.085 * fall + 0.026 * (k - 0.5))
+				delta.x += lateral * ends * (0.008 + 0.009 * cos(13.0 * t + lock))
+				delta.z -= (0.008 + 0.011 * sin(t * 10.0)) * ends
+			"surf":
+				var ends := smoothstep(0.06, 0.87, t)
+				var flow := 36.0 * v.y + lock
+				delta.x += ends * (0.004 * lateral + 0.007 * sin(flow))
+				delta.y += ends * (0.065 + 0.033 * (k - 0.5))
+				delta.z += ends * (0.009 * cos(flow) - 0.010)
+			"crespo_fade":
+				var peak := smoothstep(0.038, 0.117, v.y)
+				delta.x -= lateral * 0.015 * free * (1.0 - peak)
+				delta.y += free * peak * (0.014 - 0.007 * absf(lateral))
+			"halo":
+				var rim := free * smoothstep(-0.035, 0.048, v.y)
+				delta.x += rim * (0.012 * lateral + 0.003 * cos(lock))
+				delta.y += (0.025 * (1.0 - crown) - 0.012 * crown) * free
+				delta.z -= free * (0.004 + 0.004 * sin(lock + t * 12.0))
 		pos[i] += delta * u
 		pos[i + 1] += delta * u
+	# As fitas compridas têm mais distância entre amostras que o cabelo
+	# curto. Arredonda as quinas sem puxar uma raiz nem misturar mechas.
+	if style in ["longo", "chanel", "medio"] or coil:
+		var previous := Vector3.ZERO
+		for i in range(0, pos.size() - 2, 2):
+			var mid := (pos[i] + pos[i+1]) * 0.5
+			if i > 0 and fio[i*3-6] == fio[i*3] and fio[i*3] == fio[i*3+6]:
+				var after := (pos[i+2] + pos[i+3]) * 0.5
+				var smooth := (previous + after - 2.0 * mid) * (0.11 if coil else 0.16)
+				pos[i] += smooth
+				pos[i+1] += smooth
+			previous = mid
+
+
+# Fitas do acabamento em gerar_cabelo.py, separadas das camadas que
+# assentam no crânio. A divisão é por fita inteira, inclusive na volta
+# do cabelo que prende o elástico. Os índices dos três níveis não mudam.
+const PAIRS := {"coques_duplos":Vector2i(150,16), "trancas_duplas":Vector2i(45,34), "rabos_duplos":Vector2i(190,13)}
+
+
+static func _split(cut: String, pos: PackedVector3Array, fio: PackedFloat32Array, u: float, p: Dictionary) -> void:
+	var layout: Vector2i = PAIRS[cut]
+	var bun := cut == "coques_duplos"
+	var first := pos.size() - layout.x * layout.y * 2
+	var wrap := first if bun else first - 26 * 12 * 2
+	var knot := Vector3.ZERO
+	for strip in layout.x:
+		var j := first + strip * layout.y * 2
+		knot += (pos[j] + pos[j + 1]) * 0.5
+	knot /= float(layout.x)
+	# Cada metade busca um ponto na lateral da nuca. O centro de cada
+	# coque fica acima e atrás da têmpora. O diâmetro varia com o volume.
+	var volume := float(p.get("volume", 0.0))
+	var wave := float(p.get("onda", 0.0))
+	var spread := (0.058 if bun else 0.054) + 0.004 * volume
+	var rise := 0.003 if bun else -0.019
+	var forward := 0.058 if bun else 0.024
+	var knot_shift := Vector3(spread, rise, forward) * u
+	var side := 0.0
+	for i in range(0, wrap, 2):
+		var f := i * 3
+		if i == 0 or fio[f] != fio[f - 6]:
+			side = signf(pos[i].x + 0.0016 * sin(71.0 * fio[f]))
+		var falloff := 1.0 - smoothstep(0.006, 0.078, pos[i].distance_to(knot) / u)
+		var direction := Vector3(side, 1.0, 1.0)
+		var pull := knot_shift * direction * (falloff * smoothstep(0.35, 1.0, fio[f + 1]))
+		pos[i] += pull
+		pos[i + 1] += pull
+	for i in range(wrap, pos.size(), 2):
+		var strip := (i - wrap) / 24 if i < first else (i - first) / (layout.y * 2)
+		side = -1.0 if strip % 2 == 0 else 1.0
+		var mount := knot + knot_shift * Vector3(side, 1.0, 1.0)
+		var t := fio[i * 3 + 1] if i >= first else 0.0
+		var size := 0.84 + 0.14 * volume
+		var scale := Vector3.ONE * size
+		if not bun:
+			scale.y = 0.86 + 0.05 * side * wave
+			var swing := smoothstep(0.0, 0.84, t)
+			mount.x += side * (0.021 + 0.010 * sin(t * TAU + wave)) * swing * u
+			mount.z -= (0.013 + 0.009 * sin(t * PI)) * swing * u
+		# As voltas do coque atravessam também o miolo. Se todas dessem
+		# a volta no mesmo eixo, apareceria um furo na vista de frente.
+		var turn := Basis(Vector3.UP, sin(strip * 2.37) * 1.47) if bun else Basis.IDENTITY
+		for j in range(i, i + 2):
+			pos[j] = mount + turn * ((pos[j] - knot) * scale)
+
+
+## Duas amarrações, dois centros de massa. Usa a distância da própria
+## mecha ao elástico. A parte fracionária de CUSTOM0.w escolhe a corrente.
+static func _two_tails(cut: String, pos: PackedVector3Array, cu: PackedFloat32Array, sw: Dictionary, pin: PackedFloat32Array) -> Dictionary:
+	var layout: Vector2i = PAIRS[cut]
+	var first := pos.size() - layout.x * layout.y * 2
+	var nn := int(sw["pontos"])
+	var nodes := PackedVector3Array()
+	for c in 2:
+		var path := PackedVector3Array()
+		var lengths := PackedFloat32Array()
+		for step in layout.y:
+			var center := Vector3.ZERO
+			var count := 0
+			for strip in range(c, layout.x, 2):
+				var i := first + (strip * layout.y + step) * 2
+				center += (pos[i] + pos[i + 1]) * 0.5
+				count += 1
+			path.append(center / count)
+			lengths.append(0.0 if step == 0 else lengths[-1] + path[-1].distance_to(path[-2]))
+		var total := maxf(lengths[-1], 0.001)
+		for strip in range(c, layout.x, 2):
+			for step in layout.y:
+				var i := first + (strip * layout.y + step) * 2
+				var free := 1.0 if pin.is_empty() else minf(pin[i], pin[i+1])
+				var grip := 1.0 + roundf(4000.0 * free * lengths[step] / total) + c * 0.49
+				cu[i * 4 + 3] = grip
+				cu[(i + 1) * 4 + 3] = grip
+		var step := 1
+		for j in nn:
+			var at := total * j / (nn - 1)
+			while step < layout.y - 1 and lengths[step] < at:
+				step += 1
+			var t := (at - lengths[step-1]) / maxf(0.0001, lengths[step] - lengths[step-1])
+			nodes.append(path[step-1].lerp(path[step], t))
+	return {"rabo":true, "correntes":2, "pontos":nn, "ar":float(sw["ar"]) * 1.08, "dobra":sw["dobra"],
+		"grossura":float(sw["grossura"]) * 0.83, "limite":9.0, "rigidez":PackedFloat32Array(sw["rigidez"]),
+		"segura":PackedFloat32Array(sw["segura"]), "nos":nodes}
 
 
 ## As 17 carreiras do nagô acompanham o couro real em vez de terminar
@@ -236,6 +396,7 @@ static func _cornrows(pos: PackedVector3Array, P: PackedVector3Array, hd: Vector
 	var origin := Vector3(hd.x, eye + 0.019 * u, hd.z - 0.006 * u)
 	var profile := line_profile(spec)
 	var shape: Dictionary = spec.get("retrato", {})
+	var long_braids: bool = spec.get("cabelo", "") == "nago_longo"
 	var wave := float(shape.get("onda", 0.0))
 	var size := float(shape.get("volume", 0.0))
 	for row in ROWS:
@@ -253,6 +414,8 @@ static func _cornrows(pos: PackedVector3Array, P: PackedVector3Array, hd: Vector
 			var t := j / 11.0
 			var dir := front.slerp(top, t * 2.0) if t <= 0.5 else top.slerp(back, t * 2.0 - 1.0)
 			dir.x += wave * 0.09 * sin(TAU * t) * (1.0 - s * s)
+			if long_braids:
+				dir.x += 0.088 * sin(TAU * t * 2.0) * (1.0 - s * s)
 			dir = dir.normalized()
 			var point := origin + dir * (0.09 * u)
 			for i in range(0, cap.size(), 3):
@@ -269,6 +432,10 @@ static func _cornrows(pos: PackedVector3Array, P: PackedVector3Array, hd: Vector
 		for j in range(BRAID_END + 1, STEPS):
 			var t := float(j - BRAID_END) / (STEPS - 1 - BRAID_END)
 			var tail := Vector3(-s * 0.014 * t, -0.099 + 0.016 * absf(s), -0.029 + 0.006 * sin(t * 3.0 + row))
+			if long_braids:
+				tail.y -= 0.104 + 0.014 * cos(row * 1.7)
+				tail.z -= 0.022 + 0.007 * sin(row * 2.1)
+				tail.x += 0.029 * s + 0.008 * sin(t * 5.0 + row)
 			path.append(guides[11] + tail * (u * t))
 		for j in STEPS:
 			var t := float(j) / (STEPS - 1)
@@ -277,14 +444,15 @@ static func _cornrows(pos: PackedVector3Array, P: PackedVector3Array, hd: Vector
 			var side := forward.cross(n).normalized()
 			n = side.cross(forward).normalized()
 			var size_k := (1.12 + 0.15 * size) * (0.34 + 0.66 * smoothstep(0.0, 0.21, t)) * (1.0 - 0.54 * smoothstep(0.78, 1.0, t))
-			var mid := path[j] + n * (0.0037 * size_k + 0.0008) * u
+			var sweep := 1.0 + 0.38 * sin(PI * t) * (1.0 - 0.34 * absf(s))
+			var mid := path[j] + n * (0.0041 * size_k + 0.0008) * u
 			for strand in 3:
 				var a := j * 0.91 + strand * TAU / 3.0 + row * 0.24
-				var weave := side * (0.0035 * sin(a)) + n * (0.0017 * sin(2.0 * a))
+				var weave := side * (0.0035 * sweep * sin(a)) + n * (0.0017 * sin(2.0 * a))
 				for r in 4:
 					var phi := r * PI * 0.5 + 0.31
 					var radius := (side * cos(phi) + n * sin(phi)) * 0.0017
-					var half := (n * cos(phi) - side * sin(phi)) * (0.0020 * u * size_k)
+					var half := (n * cos(phi) - side * sin(phi)) * (0.0022 * u * size_k * sweep)
 					var c := mid + (weave + radius) * (u * size_k)
 					var v := ((row * RIBBONS + strand * 4 + r) * STEPS + j) * 2
 					pos[v] = c - half
@@ -473,6 +641,10 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 		stretch *= 1.0 + 0.20 * volume
 		if cut == "crespo_curto":
 			stretch *= Vector3(0.46, 0.61, 0.46)
+		elif cut == "crespo_fade":
+			stretch *= Vector3(0.47, 0.82, 0.58)
+		elif cut == "halo":
+			stretch *= Vector3(1.04, 0.91, 1.0)
 		elif cut == "crespo_alto":
 			stretch *= Vector3(0.75, 1.50, 0.92)
 	elif cut == "pixie":
@@ -504,15 +676,21 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 		_cornrows(pos, P, hd, (J["l-eye"] as Vector3).y, H / 1.75, spec)
 	else:
 		_comb(pos, fio, style, spec, hd, (J["l-eye"] as Vector3).y, H / 1.75)
+	if PAIRS.has(cut):
+		_split(cut, pos, fio, H / 1.75, portrait)
+	var pin := PackedFloat32Array()
 	if casco > 0.0:
+		pin.resize(n)
+		pin.fill(1.0)
 		for i in n:
 			# O capacete comprime as raízes. Solta o comprimento aos poucos
 			# na borda inferior para não dobrar as pontas contra o pescoço.
 			if pos[i].y > o.y - r * 0.80:
 				var q := pos[i] - o
 				var u := (q / e).length()
+				pin[i] = 1.0 - smoothstep(-0.80, -0.46, q.y / r)
 				if u > 1.0:
-					pos[i] = pos[i].lerp(o + q / u, smoothstep(-0.80, -0.46, q.y / r))
+					pos[i] = pos[i].lerp(o + q / u, 1.0 - pin[i])
 	# a normal mistura a da fita com a da cabeça, e a tangente segue o fio: a luz corre pelo volume do penteado
 	var tg := PackedFloat32Array()
 	tg.resize(n * 4)
@@ -535,6 +713,8 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	var out := {}
 	if SPRINGS.has(style) and Gfx.at(Gfx.ALTA) and casco <= 0.0:
 		out = _springs(style, cut, pos, cu, hd, H / 1.75)
+	elif cut in ["rabos_duplos", "trancas_duplas"] and Gfx.at(Gfx.MEDIA):
+		out = _two_tails(cut, pos, cu, SWING[style], pin)
 	elif SWING.has(style) and Gfx.at(Gfx.MEDIA):
 		var e2 := _chain(style, d)
 		var sw: Dictionary = SWING[style]
@@ -542,7 +722,7 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 		for i in n:
 			var grip := cw[i]
 			if casco > 0.0 and grip >= 1.0:
-				var free := 1.0 - smoothstep(-0.80, -0.46, (pos[i].y - o.y) / r)
+				var free := pin[i]
 				# A parte fracionária guarda a mistura das correntes laterais.
 				grip -= roundf((floorf(grip) - 1.0) * (1.0 - free))
 			cu[i * 4 + 3] = grip
@@ -560,6 +740,18 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 				nos.append(_mean(pos, m[0]).lerp(_mean(pos, m[1]), m[2]))
 			out = {"rabo": sw.has("fitas"), "correntes": e2["correntes"], "pontos": sw["pontos"], "ar": sw["ar"], "dobra": sw.get("dobra", 0.0), "grossura": sw["grossura"], "limite": sw.get("limite", 9.0),
 				"rigidez": PackedFloat32Array(sw["rigidez"]), "segura": PackedFloat32Array(sw["segura"]), "nos": nos}
+	# O comprimento que sobra abaixo do casco ou da nuca muda a inércia,
+	# mesmo quando a topologia de partida é a mesma.
+	if not out.is_empty():
+		match cut:
+			"mullet":
+				out.merge({"rigidez":PackedFloat32Array([0,390,215]), "limite":0.40, "ar":0.108},true)
+			"repicado":
+				out.merge({"rigidez":PackedFloat32Array([0,590,332,182]), "limite":0.56},true)
+			"surf":
+				out.merge({"rigidez":PackedFloat32Array([0,550,290,164,85]), "limite":0.68, "ar":0.126},true)
+			"nago_longo":
+				out.merge({"rigidez":PackedFloat32Array([0,223,83]), "limite":0.68, "ar":0.087},true)
 	var idx: Dictionary = d["idx"]
 	var top: String = Gfx.pick(["longe", "meio", "tri"])      # nos níveis baixos, menos camadas mesmo de perto
 	var arr := AthleteBody._arrays(pos, nrm, d["uv"], idx[top], d["bones"], d["weights"])
@@ -590,7 +782,7 @@ static func _wisps(a: Array, phase: float, curl: bool, scale: float) -> void:
 	var bo: PackedInt32Array = a[Mesh.ARRAY_BONES].duplicate()
 	var we: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS].duplicate()
 	var tri: PackedInt32Array = a[Mesh.ARRAY_INDEX].duplicate()
-	var ratio := 0.33 if curl else 0.14
+	var ratio := 0.40 if curl else 0.21
 	var size := pos.size()
 	for i in range(0, size, 2):
 		var k := cu[i * 4]

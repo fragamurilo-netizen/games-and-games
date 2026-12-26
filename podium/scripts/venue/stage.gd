@@ -272,6 +272,8 @@ static func ground(parent: Node3D, kind: String, size: Vector2, pos := Vector3.Z
 	var pm := PlaneMesh.new()
 	pm.size = size
 	mi.mesh = pm
+	if kind == "grama" and parent is Sport and is_zero_approx(pos.y) and not over.has("corte"):
+		over = Grass.cut_options(parent.rng.seed,over)
 	mi.material_override = floor_mat(kind, Grass.prep(kind, pos.y, over))
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

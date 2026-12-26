@@ -34,7 +34,10 @@ void fragment() {
 	vec3 col = c1;
 	float seam = 0.0;      // 1 no fundo da costura
 	float rough = rug;
+	float relief = 0.0;
+	float channel = 0.0;
 	float aa = fwidth(n.x) + fwidth(n.y) + fwidth(n.z);
+	float closeup = 1.0 - smoothstep(0.018,0.085,aa);
 	if (tipo == 0) {
 		// icosaedro truncado: 12 pentágonos e 20 hexágonos; a costura é a fronteira entre os dois gomos mais próximos
 		float d1 = 9.0; float d2 = 9.0; bool pent = false;
@@ -47,14 +50,31 @@ void fragment() {
 			if (d < d1) { d2 = d1; d1 = d; pent = false; } else if (d < d2) { d2 = d; }
 		}
 		col = pent ? c2 : c1;
-		seam = 1.0 - smoothstep(0.012, 0.030 + aa, d2 - d1);
+		float e = d2 - d1;
+		seam = 1.0 - smoothstep(0.008, 0.023 + aa, e);
+		// Friso da solda térmica e grão prensado do painel.
+		float lip = smoothstep(0.012,0.025,e) * (1.0-smoothstep(0.026,0.045,e));
+		float grain = n3(n*99.0) - 0.5;
+		relief = (0.0024*grain + 0.002*lip)*closeup;
+		col *= 1.0 + closeup*(grain*0.13 + 0.08*lip);
+		rough = 0.39 + 0.18*grain*closeup;
 	} else if (tipo == 1) {
 		float w = 0.022 + aa;
 		float l = min(min(abs(n.x), abs(n.y)), abs(abs(n.z) - 0.55 - 0.25 * n.y * n.y));
 		seam = 1.0 - smoothstep(w * 0.6, w, l);
 		col = mix(c1 * (0.86 + 0.28 * n3(n * 70.0)), c2, seam);
-		seam *= 0.5;
-		rough = 0.62;
+		// Grânulos arredondados em fileiras alternadas, interrompidos pelo sulco.
+		float row = asin(clamp(n.y,-1.0,1.0))*51.0;
+		float count = max(6.0,round(318.0*length(n.xz)));
+		float u = atan(n.z,n.x)*count/6.2831853 + 0.5*mod(floor(row),2.0);
+		float filtered = 1.0 - smoothstep(0.12,0.55,aa*22.0);
+		vec2 cell = fract(vec2(u,row))-0.5;
+		float dome = (1.0-smoothstep(0.13,0.49,length(cell))) * (1.0-seam)*filtered;
+		relief = 0.0028*dome;
+		col *= 1.0 + dome*0.15 - closeup*(1.0-seam)*0.09;
+		channel = seam;
+		seam *= 0.4;
+		rough = 0.69 - 0.17*dome;
 	} else if (tipo == 2) {
 		vec3 a = abs(n);
 		vec2 uv; float par;
@@ -67,13 +87,21 @@ void fragment() {
 		float e = min(min(fract(s), 1.0 - fract(s)) / 1.5, 1.0 - abs(t.x));
 		seam = 1.0 - smoothstep(0.012, 0.03 + aa * 2.0, e);
 		col = idx == 1.0 ? c2 : (mod(par, 2.0) < 0.5 ? c1 : c3);
+		float dimples = (1.0-smoothstep(0.14,0.36,length(fract(t*59.0)-0.5)))*(1.0-smoothstep(0.10,0.60,aa*30.0));
+		col *= 1.0-0.13*dimples*closeup;
+		relief = -0.0016 * dimples * (1.0 - seam) * closeup;
 	} else if (tipo == 3 || tipo == 4) {
 		float ph = atan(n.x, n.z);
 		float w = n.y - 0.45 * sin(2.0 * ph);
 		if (tipo == 3) {
-			seam = 1.0 - smoothstep(0.03, 0.05 + aa, abs(w));
-			col = mix(c1 * (0.9 + 0.2 * n3(n * 160.0)), c2, seam);
-			seam *= 0.25;
+			float line = abs(n.y+0.8*(n.x*n.x-n.z*n.z));
+			float nap = (n3(n*162.0)-0.5)*closeup;
+			float stripe = 1.0-smoothstep(0.049,0.074+aa,line+nap*0.017);
+			col = mix(c1 * (1.0+nap*0.29),c2,stripe);
+			col += vec3(0.16,0.19,0.05)*pow(1.0-max(dot(NORMAL,VIEW),0.0),3.0);
+			relief = 0.0038*nap*(1.0-stripe);
+			channel = stripe*0.68;
+			seam = stripe*0.07;
 			rough = 0.95;
 		} else {
 			seam = 1.0 - smoothstep(0.006, 0.014 + aa, abs(w));
@@ -119,6 +147,14 @@ void fragment() {
 		}
 	}
 	col = mix(col, col * 0.28, seam);
+	// Relevo em espaço da câmera. Usa as derivadas da superfície, sem
+	// precisar de coordenadas UV ou tangentes nas emendas da esfera.
+	relief -= max(channel,seam)*0.009;
+	vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
+	vec3 sx = cross(dy,NORMAL), sy = cross(NORMAL,dx);
+	float det = dot(dx,sx);
+	vec3 slope = dFdx(relief)*sx + dFdy(relief)*sy;
+	NORMAL = normalize(NORMAL - sign(det)*slope*esc.x*closeup / max(abs(det),1.0e-12));
 	ALBEDO = col;
 	ROUGHNESS = clamp(rough + seam * 0.3, 0.1, 1.0);
 	SPECULAR = 0.45;

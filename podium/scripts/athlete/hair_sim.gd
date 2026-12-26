@@ -433,11 +433,17 @@ func _show(xi: Basis, ho: Vector3, B: Basis) -> void:
 			var r := HB * rest[j]
 			var x := r.lerp(xi * p[j], w)
 			var R := Basis.IDENTITY
-			if tail and i > 0:
+			# A torção movimenta também a direção do brilho. Nas mechas
+			# soltas usa só uma parte do giro para não abrir fendas entre elas.
+			if i > 0:
 				var a := HB * (rest[mini(j + 1, c * nn + nn - 1)] - rest[j - 1])
 				var b := xi * (p[mini(j + 1, c * nn + nn - 1)] - p[j - 1])
 				if a.length_squared() > 1e-8 and b.length_squared() > 1e-8:
-					R = Basis(Quaternion.IDENTITY.slerp(Quaternion(a.normalized(), b.normalized()), w))
+					var rotation := Quaternion(a.normalized(), b.normalized())
+					var influence := 1.0 if tail else (0.32 if compact else 0.20)
+					if not tail:
+						influence = minf(influence, 0.115 / maxf(0.001, rotation.get_angle()))
+					R = Basis(Quaternion.IDENTITY.slerp(rotation, w * influence))
 			var o := ho + x - R * (ho + r)
 			_rows[j * 3] = Vector4(R.x.x, R.y.x, R.z.x, o.x)
 			_rows[j * 3 + 1] = Vector4(R.x.y, R.y.y, R.z.y, o.y)
